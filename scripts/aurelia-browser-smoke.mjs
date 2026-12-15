@@ -100,7 +100,8 @@ async function run(profile){
     assert.ok(g.lastWeekSummary.transactions.some(x=>x.kind==="batches"&&x.amount>0),"lot pays immediately");
     assert.equal(g.lastWeekSummary.cashFlow.reconciliation,0);
     assert.ok([g.api,g.solvent,g.eccipient,g.vials].every(n=>n>=0));
-    result.steps.push("first-payout");
+    await page.getByTestId("campus-feedback").filter({hasText:"Lotto consegnato"}).waitFor({state:"visible",timeout:5000});
+    result.steps.push("first-payout","delivery-feedback");
     result.firstPayoutWeek=g.week;
     result.batches=g.stats.batches;
     result.cash=g.cash;
