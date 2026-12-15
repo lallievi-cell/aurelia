@@ -391,3 +391,39 @@ test("two simultaneous release jobs share a finite QC budget",()=>{
   assert.ok(g.productionReport.deliveries.length<=1);
   assert.equal(g.lastWeekSummary.cashFlow.reconciliation,0);
 });
+
+const activity=load("src/tycoon/engine/activity.ts");
+test("production animations reflect real room activity and not just powered equipment",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+  const pilot=g.rooms.find(r=>r.type==="pilot"),qc=g.rooms.find(r=>r.type==="qc");
+  assert.equal(activity.roomActivity(g,pilot).kind,"idle");
+  assert.deepEqual(activity.roomActivity(g,pilot).machineIds,[]);
+  assert.equal(activity.roomActivity(g,qc).crewWorking,false);
+  g=model.acceptOffer(g,g.offers[0].id);
+  g=model.tick(g);
+  assert.equal(activity.roomActivity(g,pilot).kind,"making");
+  assert.equal(activity.roomActivity(g,pilot).crewWorking,true);
+  const qa=g.staff.find(s=>s.role==="qa");
+  g=model.assign(g,qa.id,null);
+  for(let i=0;i<4;i++)g=model.tick(g);
+  assert.equal(activity.roomActivity(g,pilot).kind,"waiting");
+  assert.deepEqual(activity.roomActivity(g,pilot).machineIds,[]);
+  assert.equal(activity.roomActivity(g,qc).kind,"blocked");
+  g=model.assign(g,qa.id,qc.id);
+  g=model.tick(g);
+  assert.ok(g.productionReport.qcByRoom[qc.id]>0);
+  assert.ok(g.productionReport.handoffs.some(h=>h.fromRoomId===pilot.id&&h.toRoomId===qc.id));
+  assert.equal(activity.roomActivity(g,qc).kind,"checking");
+  assert.ok(Math.abs(Object.values(g.productionReport.qcByRoom).reduce((a,b)=>a+b,0)-g.productionReport.qcUsed)<1e-8);
+});
+test("visual transfer paths follow existing corridor cells and never cross walls",()=>{
+  const {game:g}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+  const from=g.rooms.find(r=>r.type==="pilot"),to=g.rooms.find(r=>r.type==="qc");
+  const path=activity.corridorRoute(g,from,to);
+  assert.ok(path.length>0);
+  assert.ok(path.every(c=>g.tiles[c.r][c.c].corridor&&!g.tiles[c.r][c.c].roomId));
+  for(let i=1;i<path.length;i++)assert.equal(Math.abs(path[i].c-path[i-1].c)+Math.abs(path[i].r-path[i-1].r),1);
+  const disconnected=structuredClone(g);
+  for(const row of disconnected.tiles)for(const tile of row)tile.corridor=false;
+  assert.deepEqual(activity.corridorRoute(disconnected,from,to),[]);
+});
