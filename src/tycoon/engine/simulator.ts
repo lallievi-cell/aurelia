@@ -10,7 +10,7 @@ export type ScenarioResult = {
   batches: number; cash: number; minCash: number; debt: number; reputation: number;
   quality: number; revenue: number; operating: number; investing: number; financing: number;
   reconciliationErrors: number; maxBacklog: number; negativeCashWeeks: number;
-  setupErrors: string[];
+  setupErrors: string[]; bankrupt: boolean; actualWeeks: number; receivables: number;
 };
 
 export function setupPilot(g: M.Game): { game: M.Game; errors: string[] } {
@@ -48,6 +48,7 @@ function decide(g: M.Game, strategy: Strategy): M.Game {
     choices.sort((a,b) => strategy === "prudent" ? (a.cost ?? 0)-(b.cost ?? 0) : (b.cost ?? 0)-(a.cost ?? 0));
     if (choices[0]) apply(M.resolveDecision(g, choices[0].id));
   }
+  if(M.canRestructure(g)) apply(M.restructureCompany(g));
   const reserve = strategy === "prudent" ? 600_000 : 150_000;
   if (g.cash > reserve) {
     for (const id of ["gmp", "analitica"] as const) {
@@ -91,6 +92,7 @@ export function simulate(strategy: Strategy, seed: number, weeks: number): Scena
     let minCash=g.cash, firstBatchWeek: number|null=null, maxBacklog=0, negativeCashWeeks=0;
     let revenue=0, operating=0, investing=0, financing=0, reconciliationErrors=0;
     for(let i=0;i<weeks;i++){
+      if(g.distress?.bankrupt) break;
       if(strategy!=="idle") g=decide(g,strategy);
       maxBacklog=Math.max(maxBacklog,g.jobs.length);
       g=M.tick(g);
@@ -106,6 +108,7 @@ export function simulate(strategy: Strategy, seed: number, weeks: number): Scena
     }
     return {strategy,seed,weeks,firstBatchWeek,batches:g.stats.batches,cash:g.cash,minCash,
       debt:g.finance?.loan??0,reputation:g.reputation,quality:g.quality,revenue,operating,
-      investing,financing,reconciliationErrors,maxBacklog,negativeCashWeeks,setupErrors:setup.errors};
+      investing,financing,reconciliationErrors,maxBacklog,negativeCashWeeks,setupErrors:setup.errors,
+      bankrupt:!!g.distress?.bankrupt,actualWeeks:g.week-1,receivables:M.workingCapital(g).receivables};
   });
 }
