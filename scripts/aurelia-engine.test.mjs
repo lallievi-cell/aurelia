@@ -328,3 +328,66 @@ test("guidance follows actual readiness rather than tutorial counters",()=>{
   const signed=model.acceptOffer(game,game.offers[0].id);
   assert.equal(guidance.campusHint(signed).step,7);
 });
+
+
+test("lot progress increases across internal production phases and resets only for next lot",()=>{
+  const {game}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+  const signed=model.acceptOffer(game,game.offers[0].id);
+  const job=signed.jobs[0];
+  job.status="active";
+  job.step="reazione";job.progress=1;
+  const reaction=model.lotProgress(job);
+  job.step="filtro";job.progress=0;
+  assert.equal(model.lotProgress(job),reaction);
+  job.progress=1;
+  const filtration=model.lotProgress(job);
+  job.step="rilascio";job.progress=0;
+  assert.equal(model.lotProgress(job),filtration);
+  job.progress=1;
+  assert.equal(model.lotProgress(job),1);
+});
+test("lot materials are reserved once and never consumed again on reload or QC wait",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+  g=model.acceptOffer(g,g.offers[0].id);
+  const qa=g.staff.find(s=>s.role==="qa");
+  g=model.assign(g,qa.id,null);
+  const opening=g.api;
+  const need=g.jobs[0].api;
+  g=model.tick(g);
+  assert.equal(g.api,opening-need);
+  assert.equal(g.jobs[0].materialsReserved,true);
+  g=model.normalize(JSON.parse(JSON.stringify(g)));
+  for(let i=0;i<5;i++)g=model.tick(g);
+  assert.equal(g.stats.batches,0);
+  assert.equal(g.jobs[0].step,"rilascio");
+  assert.equal(g.api,opening-need);
+  const qc=g.rooms.find(r=>r.type==="qc");
+  g=model.assign(g,qa.id,qc.id);
+  g=model.tick(g);
+  assert.ok(g.productionReport.qcUsed<=g.productionReport.qcCapacity+1e-8);
+});
+test("two simultaneous release jobs share a finite QC budget",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+  // Stress fixture: an additional connected, powered pilot beyond campaign unlock limits.
+  const source=g.rooms.find(r=>r.type==="pilot");
+  const second={...structuredClone(source),id:"test-second",c:0,r:5};
+  const power={id:"test-power",type:"power",level:1,c:6,r:3,w:2,h:2,expanded:false,halt:0,slots:[{item:{defId:"trasformatore",level:1}}]};
+  for(const room of [second,power]){
+    g.rooms.push(room);
+    for(const tile of model.roomTiles(room))g.tiles[tile.r][tile.c].roomId=room.id;
+  }
+  g.staff.push({...g.staff.find(s=>s.role==="operator"),id:"test-op",roomId:second.id});
+  for(const room of [source,second]){
+    g=model.acceptOffer(g,g.offers[0].id);
+    const job=g.jobs.at(-1);
+    Object.assign(job,{status:"active",roomId:room.id,step:"rilascio",progress:0,materialsReserved:true});
+    assert.equal(model.roomOnline(g,g.rooms.find(r=>r.id===room.id)),true);
+    assert.equal(model.gearOn(g,room.id,0),true);
+  }
+  assert.equal(model.qcCapacity(g),1.4);
+  g=model.tick(g);
+  assert.ok(g.productionReport.qcUsed<=1.4+1e-8);
+  assert.ok(g.productionReport.waitingQC>=1);
+  assert.ok(g.productionReport.deliveries.length<=1);
+  assert.equal(g.lastWeekSummary.cashFlow.reconciliation,0);
+});
