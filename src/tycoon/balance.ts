@@ -1,0 +1,36 @@
+/** Legacy-calibrated V2 baseline. Change values here, not in the tick loop. */
+export const BALANCE = {
+  foundation: { cash: 2_400_000, reputation: 46, quality: 42, power: 6 },
+  production: {
+    workRate: 3, filterWithEquipment: 1.15, filterWithoutEquipment: 0.35,
+    releaseRate: 1.2, learningSpeed: 0.15,
+    baseScrap: 0.04, qualityGapDivisor: 140, knowledgeRiskReduction: 0.05,
+    minScrap: 0.02, maxScrap: 0.45,
+    latePenalty: 0.08, scrapPenalty: 0.40, unfilledGmpMultiplier: 0.90,
+    pilot: { speed: 0.7, base: 0.6, level: 0.2 },
+    plant: { speed: 1, base: 0.55, level: 0.15 },
+    sterile: { speed: 0.62, base: 0.6, level: 0.13 },
+    roomBase: 0.85, roomLevel: 0.05,
+    crewBase: 0.88, crewSkill: 0.04, fastTrait: 1.05,
+  },
+  contracts: {
+    pay: { pilota: 130_000, standard: 155_000, premium: 200_000, sterile: 240_000 },
+    quality: { pilota: 46, standard: 58, premium: 70, sterile: 74 },
+    transferMultiplier: 0.7, campaignMultiplier: 1.06,
+  },
+  finance: { ledgerWeeks: 52, rankRewardRate: 0.02, rankRewardCap: 1_000_000 },
+  clinical: { phase1: 0.10, phase2: 0.18, phase3: 0.26, minRisk: 0.03, maxRisk: 0.50 },
+} as const;
+
+export function baseLineSpeed(kind: "pilot" | "plant" | "sterile", machineLevel: number, roomLevel: number) {
+  const b = BALANCE.production;
+  const line = b[kind];
+  return line.speed * (line.base + line.level * machineLevel) * (b.roomBase + b.roomLevel * roomLevel);
+}
+
+export function productionRisk(qualityRequired: number, coverage: number, knowledge: number, modifiers = 0) {
+  const b = BALANCE.production;
+  const raw = b.baseScrap + Math.max(0, qualityRequired - coverage) / b.qualityGapDivisor
+    - Math.max(0, Math.min(100, knowledge)) / 100 * b.knowledgeRiskReduction + modifiers;
+  return Math.max(b.minScrap, Math.min(b.maxScrap, raw));
+}
