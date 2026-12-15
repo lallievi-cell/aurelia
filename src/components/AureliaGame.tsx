@@ -10,7 +10,6 @@ import {
   GEAR,
   INDICATION_BOOK,
   INDICATIONS,
-  LESSONS,
   MAT_LABEL,
   NEXT_STAGE,
   PARCELS,
@@ -19,7 +18,6 @@ import {
   STAGE_LABEL,
   TECH,
   acceptOffer,
-  advanceLesson,
   advanceProgram,
   anchorsOf,
   assign,
@@ -85,7 +83,6 @@ import {
   roomOnline,
   seatsFor,
   scienceRate,
-  skipLesson,
   setAutoBuy,
   setPrice,
   SHAPE_LABEL,
@@ -106,6 +103,8 @@ import {
   trialRisk,
   tuneOffer,
   upgradeGear,
+  upgradeGearCost,
+  canUpgradeGear,
   upgradeRoom,
   upgradeRoomCost,
   waitingProgram,
@@ -125,6 +124,7 @@ import {
 } from "@/tycoon/model";
 import { clearGame, loadGame, saveGame } from "@/tycoon/save";
 import { campusHint, roomIssue } from "@/tycoon/engine/guidance";
+import { buyIntroUpgrade, introUpgrades, setGuideHidden, weekDurationMs, canAdvance, shouldPauseForDelivery } from "@/tycoon/engine/session";
 import { fireConfetti } from "@/tycoon/celebrate";
 import { xpForSkill } from "@/tycoon/staff_xp";
 import { DecisionModal } from "@/components/DecisionModal";
@@ -194,11 +194,11 @@ export function AureliaGame() {
   // Keyboard shortcuts (Space = play/pause, 1/2/4 = speed)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.repeat || (e.target instanceof HTMLElement && (e.target.matches("input,textarea,select,button")||e.target.isContentEditable))) return;
       if (e.code === "Space") {
         e.preventDefault();
         unlockAudio();
-        setPlaying((p) => !p);
+        if(canAdvance(gameRef.current))setPlaying((p) => !p);
       } else if (e.key === "1") {
         setSpeed(1);
       } else if (e.key === "2") {
@@ -215,34 +215,31 @@ export function AureliaGame() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  // Dedicated tick loop responding to play and speed
+  // One authoritative tick per timeout. Never catch up after a hidden tab or pause.
+  const simulationBlocked=!canAdvance(game);
+  useEffect(()=>{
+    const onVisibility=()=>{if(document.hidden)setPlaying(false);};
+    document.addEventListener("visibilitychange",onVisibility);
+    return ()=>document.removeEventListener("visibilitychange",onVisibility);
+  },[]);
+  useEffect(()=>{
+    if(simulationBlocked&&playing)setPlaying(false);
+  },[simulationBlocked,playing]);
   useEffect(() => {
-    if (!booted || !playing || !game) return;
-    if (waitingProgram(game) || game.pendingDecision || game.distress?.bankrupt) return;
-
-    const intervalMs = speed === 4 ? 250 : speed === 2 ? 500 : 1000;
-    const timer = window.setInterval(() => {
-      setGame((prev) => {
-        if (!prev || waitingProgram(prev) || prev.pendingDecision || prev.distress?.bankrupt) return prev;
-        const stepped = tick(prev);
-        if (stepped.pendingDecision || stepped.distress?.bankrupt) {
-          setPlaying(false);
-        }
-        if (
-          stepped.chapter !== prev.chapter ||
-          (stepped.achievements && stepped.achievements.length > (prev.achievements?.length ?? 0))
-        ) {
-          fireConfetti(true);
-        }
-        gameRef.current = stepped;
-        saveGame(stepped);
-        blip(460);
-        return stepped;
-      });
-    }, intervalMs);
-
-    return () => window.clearInterval(timer);
-  }, [booted, playing, speed, game?.week, game?.pendingDecision]);
+    if (!booted || !playing || simulationBlocked || !game || document.hidden) return;
+    const timer=window.setTimeout(()=>{
+      const previous=gameRef.current;
+      if(document.hidden||!canAdvance(previous)){setPlaying(false);return;}
+      const stepped=tick(previous);
+      if(!canAdvance(stepped)||shouldPauseForDelivery(previous,stepped))setPlaying(false);
+      if(stepped.chapter!==previous.chapter||(stepped.achievements?.length??0)>(previous.achievements?.length??0))fireConfetti(true);
+      gameRef.current=stepped;
+      saveGame(stepped);
+      setGame(stepped);
+      blip(460);
+    },weekDurationMs(speed));
+    return ()=>window.clearTimeout(timer);
+  },[booted,playing,speed,game?.week,simulationBlocked]);
 
   useEffect(() => {
     if (!booted || tab !== "map") return;
@@ -275,7 +272,9 @@ export function AureliaGame() {
   function found() {
     unlockAudio();
     cam.current = { panX: 0, panY: 0, zoom: 1, user: false };
-    commit(newGame(company, focus), setGame);
+    const founded=newGame(company,focus);
+    gameRef.current=founded;setPlaying(false);setSpeed(1);setShowGuide(false);
+    commit(founded,setGame);
   }
 
   function apply(next: Game | string) {
@@ -284,6 +283,7 @@ export function AureliaGame() {
       setToast(next);
       return;
     }
+    gameRef.current=next;
     commit(next, setGame);
   }
 
@@ -391,6 +391,8 @@ export function AureliaGame() {
 
   const room = game.rooms.find((item) => item.id === roomId) ?? null;
   const nextHint = campusHint(game);
+  const upgrades=introUpgrades(game);
+  const running=playing&&!simulationBlocked;
   const lastNet = game.lastWeekSummary?.net ?? 0;
 
   return (
@@ -435,11 +437,13 @@ export function AureliaGame() {
             <button
               type="button"
               aria-label="Avanza di una settimana"
+              disabled={running||simulationBlocked}
               onClick={() => {
+                if(!canAdvance(gameRef.current)||running)return;
                 soundClick();
-                apply(tick(game));
+                apply(tick(gameRef.current));
               }}
-              title="Avanza di 1 settimana (tasto Spazio)"
+              title="Avanza di una settimana mentre sei in pausa"
               className="grid h-11 w-11 place-items-center rounded-full bg-paper hover:bg-amber hover:text-ink text-ink transition-colors cursor-pointer active:scale-95"
             >
               <Plus className="h-4 w-4" />
@@ -447,11 +451,13 @@ export function AureliaGame() {
 
             <button
               type="button"
-              aria-label={playing ? "Metti in pausa" : "Fai scorrere le settimane"}
+              aria-label={running ? "Metti in pausa" : "Fai scorrere le settimane"}
+              disabled={simulationBlocked}
+              aria-pressed={running}
               onClick={() => {
                 soundClick();
                 unlockAudio();
-                setPlaying((v) => !v);
+                if(canAdvance(gameRef.current))setPlaying((v) => !v);
               }}
               title={playing ? "Pausa (Spazio)" : "Avvia simulazione (Spazio)"}
               className={`grid h-11 w-11 place-items-center rounded-full transition-all cursor-pointer active:scale-95 ${
@@ -465,6 +471,8 @@ export function AureliaGame() {
 
             <button
               type="button"
+              data-testid="simulation-speed"
+              aria-label={`Velocità ${speed}×`}
               title="Velocità simulazione: 1x, 2x, 4x (tasti 1, 2, 4)"
               onClick={() => {
                 soundClick();
@@ -508,15 +516,17 @@ export function AureliaGame() {
         </div>
       )}
       <div className="flex shrink-0 items-center gap-2 border-b border-line bg-paper px-3 py-1.5 text-xs">
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold text-ink">{nextHint.step? "Primo lotto · "+nextHint.step+"/7 — ":""}{nextHint.title}</p>
+        {(!game.guideHidden||nextHint.tone==="warning")?<><div className="min-w-0 flex-1">
+          <p className="truncate font-semibold text-ink">{nextHint.step? "Primo ciclo · "+nextHint.step+"/8 — ":""}{nextHint.title}</p>
           <p className="truncate text-mist">{nextHint.detail}</p>
         </div>
         <button data-testid="campus-next-action" type="button" className="min-h-11 shrink-0 rounded-xl bg-teal px-3 font-semibold text-card" onClick={()=>{
-          setMovingRoomId(null);setCell(null);setRoomId(null);setTab(nextHint.tab);
+          setMovingRoomId(null);setCell(null);setRoomId(null);setTab(nextHint.tab);setShowGuide(false);
+          if(nextHint.intent==="upgrade"){setPlaying(false);setShowGuide(true);return;}
+          if(nextHint.intent==="play"){if(canAdvance(gameRef.current))setPlaying(true);return;}
           if(nextHint.roomId)setRoomId(nextHint.roomId);
           else if(nextHint.cell)setCell(nextHint.cell);
-        }}>{nextHint.action}</button>
+        }}>{nextHint.intent==="play"&&running?"Osserva":nextHint.action}</button></>:<p className="flex-1 text-mist">Guida nascosta · {running?"In attività":"In pausa"}</p>}
         <button type="button" aria-label="Guida e risorse" aria-expanded={showGuide} className="min-h-11 min-w-11 shrink-0 rounded-xl border border-line bg-card font-bold" onClick={()=>setShowGuide(v=>!v)}>?</button>
       </div>
       {(power?.off.length??0)>0 && <button type="button" className="shrink-0 bg-amber/15 px-3 py-1 text-left text-xs font-medium text-ink" onClick={()=>{setTab("map");setCell(null);setRoomId(power!.off[0]!.roomId);}}>Attrezzature senza corrente · Tocca per controllare</button>}
@@ -529,6 +539,8 @@ export function AureliaGame() {
               selectedCell={cell}
               movingRoomId={movingRoomId}
               inspectorOpen={Boolean(roomId || cell)}
+              playing={running}
+              speed={speed}
               onSelectRoom={(id) => {
                 if (movingRoomId) return;
                 setRoomId(id);
@@ -674,9 +686,22 @@ export function AureliaGame() {
               <span>Materiali {game.api}/{capOf(game,"api")}</span><span>Solvente {game.solvent}</span>
               <span>Ricerca {Math.floor(game.science)}</span><span>Energia {power?.demand}/{power?.supply} kW</span>
             </div>
-            {game.lesson < LESSONS.length && <div className="mt-3 border-t border-line pt-2">
-              <p className="font-semibold">{LESSONS[game.lesson]!.title}</p><p className="text-sm text-mist">{LESSONS[game.lesson]!.text}</p>
-              <div className="flex gap-2 mt-2"><button type="button" className="min-h-11 flex-1" onClick={()=>apply(skipLesson(game))}>Salta</button><button type="button" className="min-h-11 flex-1 rounded-xl bg-teal text-card" onClick={()=>apply(advanceLesson(game))}>Avanti</button></div>
+            <div className="mt-3 border-t border-line pt-3">
+              <p className="font-semibold">{nextHint.title}</p><p className="text-sm text-mist">{nextHint.detail}</p>
+              <button data-testid="guide-visibility" type="button" className="mt-2 min-h-11 w-full rounded-xl border border-line font-medium" onClick={()=>{apply(setGuideHidden(game,!game.guideHidden));setShowGuide(false);}}>{game.guideHidden?"Mostra suggerimenti":"Gioca senza suggerimenti"}</button>
+              <p className="mt-1 text-xs text-mist">Puoi riattivarli qui. Gli avvisi importanti restano visibili.</p>
+            </div>
+            {upgrades.length>0&&<div data-testid="first-improvements" className="mt-3 grid gap-2 border-t border-line pt-3">
+              <h3 className="font-display text-lg">Investi nella crescita</h3>
+              <p className="text-xs text-mist">Due miglioramenti facoltativi. Scegli quello più utile per il prossimo ordine.</p>
+              {upgrades.map(choice=><button key={choice.id} data-testid={`first-upgrade-${choice.id}`} type="button" disabled={!!choice.blocked} className="rounded-xl border border-line bg-paper p-3 text-left disabled:opacity-60 hover:border-teal" onClick={()=>{
+                const next=buyIntroUpgrade(game,choice.id);apply(next);
+                if(typeof next!=="string"){soundLevelUp();setShowGuide(false);setCell(null);setRoomId(choice.roomId);setTab("map");setToast("Miglioramento installato: "+choice.title);}
+              }}>
+                <span className="flex items-center justify-between gap-2 font-semibold"><span>{choice.title}</span><span>{euro(choice.cost)}</span></span>
+                <span className="mt-1 block text-sm text-mist">{choice.description}</span>
+                {choice.blocked&&<span className="block text-xs text-amber">{choice.blocked}</span>}
+              </button>)}
             </div>}
             {game.log.length>0&&<p className="mt-2 text-xs text-mist">Ultima notizia: {game.log[0]?.text}</p>}
           </section>
@@ -702,6 +727,7 @@ export function AureliaGame() {
             game={game}
             c={cell.c}
             r={cell.r}
+            suggestedRoom={!game.guideHidden&&nextHint.cell?.c===cell.c&&nextHint.cell?.r===cell.r?nextHint.suggestedRoom:undefined}
             apply={apply}
             close={() => setCell(null)}
             bought={() => {
@@ -867,7 +893,7 @@ function scienceHint(game: Game) {
   return "Nessuno produce scienza. Lascia uno scienziato in panchina, oppure mettilo nel lab di scoperta con l'LC-MS acceso.";
 }
 
-function BuildSheet({ game, c, r, apply, close, bought }: { game: Game; c: number; r: number; apply: (g: Game | string) => void; close: () => void; bought: () => void }) {
+function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom }: { game: Game; c: number; r: number; suggestedRoom?: RoomType; apply: (g: Game | string) => void; close: () => void; bought: () => void }) {
   const parcel = parcelAt(c, r);
   const tile = game.tiles[r]![c]!;
   const [want, setWant] = useState<"path" | "room" | null>(tile?.corridor ? "path" : null);
@@ -974,7 +1000,7 @@ function BuildSheet({ game, c, r, apply, close, bought }: { game: Game; c: numbe
                     className={`rounded-2xl border p-3 text-left transition-all active:scale-[0.98] cursor-pointer shadow-xs ${
                       block
                         ? "border-line/40 bg-paper/50 opacity-60 cursor-not-allowed"
-                        : "border-line bg-paper hover:border-teal hover:bg-card hover:shadow-md"
+                        : def.type===suggestedRoom?"border-teal bg-teal/10 ring-2 ring-teal/20":"border-line bg-paper hover:border-teal hover:bg-card hover:shadow-md"
                     }`}
                     onClick={() => {
                       soundClick();
@@ -1046,13 +1072,13 @@ function RoomPanel({
                 {s.name}
                 <span className="block text-sm text-mist">{TRAIT_LABEL[s.trait]} · abilità {s.skill}</span>
               </span>
-              <button type="button" className="min-h-11 rounded-full px-3 text-sm text-teal hover:bg-teal/10 transition-colors" onClick={() => { soundClick(); apply(assign(game, s.id, null)); }}>
+              <button type="button" className="min-h-11 rounded-full px-3 text-sm text-teal hover:bg-teal/10 transition-colors" data-testid={`unassign-${s.role}`} onClick={() => { soundClick(); apply(assign(game, s.id, null)); }}>
                 Togli
               </button>
             </div>
           ))}
           {free.map((s) => (
-            <button key={s.id} data-testid={`assign-${s.role}`} type="button" className="min-h-11 rounded-xl border border-line px-3 text-left hover:border-teal transition-colors" onClick={() => { soundClick(); apply(assign(game, s.id, id)); }}>
+            <button key={s.id} data-testid={`assign-${s.role}`} type="button" className={`min-h-11 rounded-xl border px-3 text-left hover:border-teal transition-colors ${status.title==="Manca il personale"&&!game.guideHidden?"border-teal bg-teal/10":"border-line"}`} onClick={() => { soundClick(); apply(assign(game, s.id, id)); }}>
               Assegna {s.name} · {TRAIT_LABEL[s.trait]}
             </button>
           ))}
@@ -1064,7 +1090,7 @@ function RoomPanel({
           const open = pick === index;
           return (
             <div key={index} className="rounded-xl border border-dashed border-line p-2">
-              <button data-testid={`gear-slot-${index}`} type="button" className="min-h-11 w-full text-left text-sm" onClick={() => { soundClick(); setPick(open ? null : index); }}>
+              <button data-testid={`gear-slot-${index}`} type="button" className={`min-h-11 w-full text-left text-sm ${status.title==="Manca l'attrezzatura"&&!game.guideHidden?"text-teal font-semibold":""}`} onClick={() => { soundClick(); setPick(open ? null : index); }}>
                 Posto {index + 1} · {open ? "scegli qui sotto" : "tocca per arredare"}
               </button>
               {open ? <GearChoices game={game} roomType={room.type} roomId={id} index={index} apply={apply} /> : null}
@@ -1085,8 +1111,8 @@ function RoomPanel({
             <p className="text-sm">{gearNote(item.defId)}</p>
             <div className="mt-2 flex gap-2">
               {item.level < spec.maxLevel ? (
-                <button type="button" className="min-h-11 flex-1 rounded-full bg-ink text-sm text-card hover:bg-teal active:scale-95 transition-all shadow-xs" onClick={() => { soundClick(); apply(upgradeGear(game, id, index)); }}>
-                  Potenzia · {euro(spec.cost * item.level)}
+                <button type="button" disabled={!!canUpgradeGear(game,id,index)} title={canUpgradeGear(game,id,index)??undefined} className="min-h-11 flex-1 rounded-full bg-ink text-sm text-card hover:bg-teal active:scale-95 transition-all shadow-xs disabled:opacity-50" onClick={() => { soundClick(); apply(upgradeGear(game, id, index)); }}>
+                  {item.defId==="bilancia"?"Calibra":"Potenzia"} · {euro(upgradeGearCost(item))}
                 </button>
               ) : null}
               {item.defId !== "scrivania" ? (
@@ -1154,7 +1180,7 @@ function GearChoices({ game, roomType, roomId, index, apply }: { game: Game; roo
             ))}
           </div>
         ) : (
-          <button key={item.id} data-testid={`install-gear-${item.id}`} type="button" className="min-h-11 rounded-lg bg-paper px-2 py-2 text-left text-sm hover:border-teal border border-transparent transition-colors active:scale-[0.99]" onClick={() => { soundCash(); apply(installGear(game, roomId, index, item.id)); }}>
+          <button key={item.id} data-testid={`install-gear-${item.id}`} type="button" disabled={!!canInstall(game,roomId,index,item.id)} className="min-h-11 rounded-lg bg-paper px-2 py-2 text-left text-sm hover:border-teal border border-transparent transition-colors active:scale-[0.99] disabled:opacity-50" onClick={() => { soundCash(); apply(installGear(game, roomId, index, item.id)); }}>
             <span className="block font-medium">{item.name} · {euro(item.cost)}</span>
             <span className="block text-xs text-mist">{gearNote(item.id)}</span>
             {canInstall(game, roomId, index, item.id) ? <span className="block text-mist">{canInstall(game, roomId, index, item.id)}</span> : null}

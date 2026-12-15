@@ -228,6 +228,8 @@ export type Game = {
   };
   history: number[];
   lesson: number;
+  guideHidden?: boolean;
+  firstImprovement?: "speed"|"quality"|"legacy";
   ledger?: WeekLedger[];
   lastWeekSummary?: WeekLedger;
   finance?: FinanceState;
@@ -395,7 +397,7 @@ export const GEAR: GearDef[] = [
   { id: "gdp", name: "Logger GDP", kind: "util", room: "shipping", tech: "lancio", cost: 35_000, upkeep: 1_000, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "reattore", name: "Reattore da banco", kind: "machine", room: "pilot", tech: null, cost: 85_000, upkeep: 3_000, kw: 3, supply: 0, maxLevel: 3, limit: 1, levelTech: { 2: "reattore50", 3: "scaleup" } },
   { id: "cappa", name: "Cappa", kind: "furn", room: "pilot", tech: "gmp", cost: 20_000, upkeep: 0, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
-  { id: "filtro-pilota", name: "Filtro in linea", kind: "machine", room: "pilot", tech: "analitica", cost: 60_000, upkeep: 2_000, kw: 2, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "filtro-pilota", name: "Filtro in linea", kind: "machine", room: "pilot", tech: "analitica", cost: BALANCE.session.filterCost, upkeep: 2_000, kw: 2, supply: 0, maxLevel: 1, limit: 1 },
   { id: "reattore-gmp", name: "Reattore GMP", kind: "machine", room: "plant", tech: "classeC", cost: 420_000, upkeep: 12_000, kw: 6, supply: 0, maxLevel: 3, limit: 1 },
   { id: "filtro", name: "Filtro pressa", kind: "machine", room: "plant", tech: "classeC", cost: 140_000, upkeep: 4_000, kw: 2, supply: 0, maxLevel: 1, limit: 1 },
   { id: "riempimento", name: "Linea di riempimento", kind: "machine", room: "plant", tech: "packaging", cost: 180_000, upkeep: 5_000, kw: 3, supply: 0, maxLevel: 1, limit: 1 },
@@ -410,7 +412,7 @@ export const GEAR: GearDef[] = [
   { id: "blister", name: "Blisteratrice", kind: "machine", room: "pack", tech: "packaging", cost: 120_000, upkeep: 4_000, kw: 3, supply: 0, maxLevel: 3, limit: 1 },
   { id: "astuccio", name: "Astucciatrice", kind: "machine", room: "pack", tech: "packaging", cost: 80_000, upkeep: 2_000, kw: 2, supply: 0, maxLevel: 1, limit: 1 },
   { id: "serial", name: "Serializzazione", kind: "util", room: "pack", tech: "lancio", cost: 100_000, upkeep: 2_000, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
-  { id: "bilancia", name: "Bilancia e pH", kind: "furn", room: "qc", tech: null, cost: 12_000, upkeep: 0, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "bilancia", name: "Bilancia e pH", kind: "furn", room: "qc", tech: null, cost: 12_000, upkeep: 0, kw: 0, supply: 0, maxLevel: 2, limit: 1 },
   { id: "hplc", name: "HPLC", kind: "machine", room: "qc", tech: "analitica", cost: 160_000, upkeep: 4_000, kw: 2, supply: 0, maxLevel: 3, limit: 1 },
   { id: "micro", name: "Microbiologia", kind: "machine", room: "qc", tech: "analitica", cost: 140_000, upkeep: 4_000, kw: 2, supply: 0, maxLevel: 3, limit: 1, needExpand: true },
   { id: "climatica", name: "Camera climatica", kind: "machine", room: "stability", tech: "stabilita", cost: 150_000, upkeep: 4_000, kw: 3, supply: 0, maxLevel: 1, limit: 1 },
@@ -1040,7 +1042,7 @@ export function canInstall(g: Game, roomId: string, index: number, defId: string
   const def = GEAR.find((item) => item.id === defId);
   if (!room || !def) return "Non si può.";
   if (def.room !== room.type) return "Stanza sbagliata.";
-  if (def.tech && !hasTech(g, def.tech)) return `Prima la tecnica «${techDef(def.tech).name}».`;
+  if (def.tech && !hasTech(g, def.tech) && !(defId==="filtro-pilota"&&g.stats.batches>0)) return `Prima la tecnica «${techDef(def.tech).name}».`;
   if (def.needExpand && !room.expanded) return "Prima allarga la stanza.";
   if (index < 0 || index >= room.slots.length || room.slots[index]!.item) return "Posto occupato.";
   if (room.slots.filter((s) => s.item?.defId === defId).length >= def.limit) return "Ne hai già una.";
@@ -1056,6 +1058,7 @@ export function installGear(g: Game, roomId: string, index: number, defId: strin
   const def = gearDef(defId);
   postCash(next, "capex", -(def.cost));
   room.slots[index]!.item = { defId, level: 1, mat: def.mats ? mat : undefined };
+  if(defId==="filtro-pilota"&&next.stats.batches>0&&!next.firstImprovement)next.firstImprovement="speed";
   pushLog(next, `${def.name} installata in ${roomDef(room.type).name}.`, "good");
   markGoals(next);
   return next;
@@ -1069,21 +1072,31 @@ export function removeGear(g: Game, roomId: string, index: number) {
   room.slots[index]!.item = null;
   return next;
 }
+export function upgradeGearCost(item:Gear){
+  return item.defId==="bilancia"?BALANCE.session.calibrationCost:gearDef(item.defId).cost*item.level;
+}
+export function canUpgradeGear(g:Game,roomId:string,index:number){
+  const item=g.rooms.find(r=>r.id===roomId)?.slots[index]?.item;
+  if(!item)return "Attrezzatura non disponibile.";
+  const def=gearDef(item.defId);
+  if(item.level>=def.maxLevel)return "È già al massimo.";
+  if(item.defId==="bilancia"&&g.stats.batches===0)return "Consegna prima un lotto.";
+  const tech=def.levelTech?.[item.level+1];
+  if(tech&&!hasTech(g,tech))return `Prima la tecnica «${techDef(tech).name}».`;
+  if(g.cash<upgradeGearCost(item))return "Cassa insufficiente.";
+  return null;
+}
 export function upgradeGear(g: Game, roomId: string, index: number) {
-  const next = structuredClone(g) as Game;
-  const room = next.rooms.find((r) => r.id === roomId);
-  const item = room?.slots[index]?.item;
-  if (!room || !item) return g;
-  const def = gearDef(item.defId);
-  if (item.level >= def.maxLevel) return "È già al massimo.";
-  const tech = def.levelTech?.[item.level + 1];
-  if (tech && !hasTech(next, tech)) return `Prima la tecnica «${techDef(tech).name}».`;
-  const cost = def.cost * item.level;
-  if (next.cash < cost) return "Cassa insufficiente.";
-  postCash(next, "capex", -(cost));
-  item.level += 1;
-  const label = item.defId === "reattore" ? (item.level === 2 ? "Reattore 50 L" : "Reattore 200 L") : def.name;
-  pushLog(next, `${label} sale a livello ${item.level}.`, "good");
+  const err=canUpgradeGear(g,roomId,index);
+  if(err)return err;
+  const next=structuredClone(g) as Game;
+  const item=next.rooms.find(r=>r.id===roomId)!.slots[index]!.item!;
+  const def=gearDef(item.defId);
+  postCash(next,"capex",-upgradeGearCost(item));
+  item.level+=1;
+  if(item.defId==="bilancia"&&!next.firstImprovement)next.firstImprovement="quality";
+  const label=item.defId==="reattore"?(item.level===2?"Reattore 50 L":"Reattore 200 L"):def.name;
+  pushLog(next,`${label} sale a livello ${item.level}.`,"good");
   return next;
 }
 
@@ -1575,6 +1588,12 @@ function heal(g: Game) {
   for (const job of g.jobs) patchJob(g, job);
   g.pipeline ??= [];
   g.lesson ??= 0;
+  g.guideHidden ??= false;
+  if(!g.firstImprovement&&g.stats.batches>0){
+    if(g.rooms.some(r=>r.slots.some(s=>s.item?.defId==="filtro-pilota")))g.firstImprovement="speed";
+    else if(g.rooms.some(r=>r.slots.some(s=>s.item?.defId==="bilancia"&&s.item.level>=2)))g.firstImprovement="quality";
+    else if(g.stats.batches>3)g.firstImprovement="legacy";
+  }
   for (const program of g.pipeline) {
     program.modality ??= "chimica";
     program.heat ??= 0;
@@ -1882,6 +1901,7 @@ export function jobPace(g: Game, job: Job) {
 export function coverage(g: Game) {
   let score = 20 + g.quality * 0.45;
   if (hasGear(g, "bilancia")) score += 4;
+  score += Math.max(0,itemLevel(g,"bilancia")-1)*BALANCE.session.calibrationCoverage;
   score += 7 * itemLevel(g, "hplc");
   score += 5 * itemLevel(g, "micro");
   if (hasGear(g, "climatica")) score += 6;
@@ -1947,7 +1967,7 @@ export function qcRoomCapacity(g:Game,room:Room){
   const b=BALANCE.production;
   const instruments=room.slots.reduce((sum,slot,index)=>{
     if(!slot.item || !gearOn(g,room.id,index))return sum;
-    return sum+(slot.item.defId==="bilancia"?b.qcBasicCapacity:slot.item.defId==="hplc"?b.qcHplcCapacityPerLevel*slot.item.level:0);
+    return sum+(slot.item.defId==="bilancia"?b.qcBasicCapacity+Math.max(0,slot.item.level-1)*BALANCE.session.calibrationCapacity:slot.item.defId==="hplc"?b.qcHplcCapacityPerLevel*slot.item.level:0);
   },0);
   const people=staffIn(g,room.id,"qa").reduce((sum,s)=>sum+b.qcAnalystCapacity*(0.85+0.05*s.skill),0);
   return Math.min(instruments,people);
@@ -3064,7 +3084,8 @@ export function gearNote(id: string) {
     generatore: "Ogni livello dà 8 kW.",
     freezer: "Ogni livello tiene più flaconi.",
     filtro: "L'impianto va il 12% più svelto.",
-    "filtro-pilota": "Il pilota va l'8% più svelto.",
+    "filtro-pilota": "Filtrazione molto più rapida; il pilota lavora anche l’8% più velocemente.",
+    bilancia: "Il livello 2 migliora affidabilità e capacità dei controlli, se ci sono analisti sufficienti.",
     riempimento: "L'impianto va il 15% più svelto, e non perde il 10% sull'incasso.",
     isolatore: "Senza, la suite è lenta e scarta di più.",
     pw: "Senza il PW la suite non parte.",

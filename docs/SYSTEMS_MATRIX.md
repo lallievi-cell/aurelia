@@ -1,0 +1,35 @@
+# Systems audit and traceability — 2026-12-15
+This is a source-level audit (not human or visual playtest). R0–R1.2 automated gate passed, public Pages deploy succeeded. Keep working functionality; replace bad designs in bounded increments. Status names: verified baseline / partial / legacy / absent / proposed.
+
+| System | Current evidence / issue | Decision | Package | Acceptance evidence |
+|---|---|---|---|---|
+| Core loop | UI-only first paid lot week 4, both viewports | retain | M1 | first upgrade, QC loss/recovery, tutorial skip |
+| Time | 1× tick 1s, 4× 250ms; compressed for watching animations | redesign pace | M1 | pause and speed invariants, human timing |
+| UI | simplified objective HUD, still legacy large tabs, landscape scene ~181px high | improve contextual flow | M1/M7 | screenshots + viewport checks |
+| Contracts | immediate payout, forecast, legacy clauses, no clear guided choice across styles | simplify and diversify | M1/M4 | legal, achievable options; risk/reward tests |
+| Production | finite shared QC, atomic lot reservation, delivery feedback | retain and extend | M1/M3 | no duplicate pay, blocked recovery, visible queues |
+| QC | actual per-room workload, aggregate work budget | retain; station assignment later | M2/M3 | capacity and assignment invariants |
+| Staff | skills, traits, XP/morale field; decorative patrols/poses, no full autonomous needs | rebuild behavior not entire engine | M2 | task/route/reservation/energy tests |
+| Room graph | onlineSet floods all room tiles; visual transfer BFS only corridors | replace with door graph, migrate layouts | M2/M3 | no wall shortcuts, repair suggestions |
+| Construction | fixed footprints/slots, move/expand; limited creative design | retain first slice, rotate and personalize | M3 | preview/collision/undo/save tests |
+| Power/materials | power budget, auto-buy, stocks | simplify UI, preserve invariants | M3 | visible outage/recovery, no negatives |
+| Quality | target convergence, audit cooldown, probabilistic risk | keep simple reliability; remove grind | M4 | predictable risk, no repeated audit reward |
+| Economy | ledger correct, optional advanced financial UI, legacy rank rewards | keep cash/loans; remove compulsory finance | M4 | steady income/idle failure, exploit tests |
+| Research | real clinical stages, passive science from unassigned staff, shared capacity issue | redesign as unlocks + 3-stage project | M5 | finite staffed capacity, old save map |
+| Market | product sales use shared global share without stock conservation | redesign demand/stock | M5 | no output without stock/capacity |
+| Events | forced decision modal, legacy regulatory text | contextual, short, cooldown | M4/M6 | no repeated interruptions, recoverability |
+| Campaign | generic goals/chapter, no full star/scenario system | build scenario 1 then expand | M6/M8 | persistence/unlock/reward once |
+| 3D | state-driven equipment labels/poses and effects; full scene rebuild on updates, autonomous routes not yet implemented | preserve aesthetic, profile and improve | M2/M3/M7 | actual screenshots/FPS/memory |
+| Audio | procedural chimes, no full mix/settings | coherent original feedback | M7 | mute, no repeated sound on reload |
+| QA | 30 engine tests + UI smoke + static Pages release | expand coverage, do not bypass | all/M9 | regression matrix, paired seeds, human/device evidence |
+| Saves | version 3 localStorage, no full campaign slots yet | migrate explicitly, backup, no resets | all/M6 | old fixture, round-trip, recovery |
+
+## Reference design evidence
+- Two Point Hospital: https://www.twopointstudios.com/it/giochi/two-point-hospital — build and decorate, employee management, prestige/happiness.
+- Two Point Campus: https://www.twopointstudios.com/games/two-point-campus — campus customization, staffing and student-centered life.
+- Two Point Campus creativity tools: https://www.twopointstudios.com/ko/node/1888 — flexible layout.
+- Cities: Skylines II traffic: https://www.paradoxinteractive.com/games/cities-skylines-ii/features/traffic-ai — agent flows.
+- Cities: Skylines II economy: https://www.paradoxinteractive.com/games/cities-skylines-ii/features/economy-production — interdependent resources.
+- Cities: Skylines II progression: https://www.paradoxinteractive.com/games/cities-skylines-ii/features/game-progression — milestone unlocks.
+- Stellaris: https://www.paradoxinteractive.com/games/stellaris/about — choices, discovery, strategic stories.
+These are references for principles, not requirements to reproduce their complexity or copyrighted assets.

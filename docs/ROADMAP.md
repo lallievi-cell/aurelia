@@ -1,59 +1,66 @@
-# AURELIA 2.0 — Roadmap reset (fun first)
-2026-12-15. This replaces the previous 0–14 finance/industrial-simulation roadmap. Implement ONE bounded work package at a time; follow AGENTS.project.md. Each package includes UX/art feedback, tests, and save compatibility; do not defer all visual work to the end. Targets below are hypotheses to validate, not guaranteed final balance.
+# AURELIA — Master roadmap v3.0
+2026-12-15. Supersedes R0–R8 ordering; preserves completed work. GDD.md is the gameplay contract; SYSTEMS_MATRIX.md traces existing systems. Work package means design acceptance + code + visual/UX + verification + release evidence. No arbitrary percentage progress; status: proposed, active, coded, automated-pass, playtested, released. Release coherent increments to existing Pages URL after gates; not every intermediate commit. Dependency graph: M0 → M1 → M2 → M3; M4 builds on M1–3; M5 builds on M2–4; M6 integrates M1–5; M7 runs throughout, full polish after slice; M8 after M6/M7; M9 final. Critical path first complete scenario, then campaign. Never start multiple large rewrites at once.
 
-## R0 — Stabilize and simplify the current base
-Status: in progress. Previous technical foundation (deterministic outcomes, time gates, ledger, smoke simulations) is useful. Finance simplification already committed: new contracts pay immediately; legacy terms respected; optional advanced finance. Keep bankruptcy recoverable and understandable. Stop finance-first expansion.
-- R0.1 Validate last simplification CI, fix genuine regression if any. Record exact head, CI, existing limitations.
-- R0.2 Default UI audit: only essential cash, objectives, contracts and room signals; remove needless financial language from normal flow. Optional features never mandatory for first star. Confirm legacy contracts still pay correctly.
-- R0.3 Establish browser smoke route from new game through first paid lot, save/reload and mobile view. Capture before screenshots if tools permit. Repair lockfile if reproducible. No main merge until tests and release checks.
-Exit: no blocking technical regression; default first loop intelligible; document evidence and unavailable tests.
+## M0 — Product contract and baseline [design ready; baseline released]
+M0.1 Audit GDD, system inventory, scope, competitor principles, target audience and platform. Deliver GDD, matrix, roadmap, instructions. This reset retains R0–R1.2 verified. M0.2 Evidence: public deploy Pages run 49638783118 success, 30 tests, first delivery feedback, desktop/mobile smoke, no physical-device FPS/human test. Snapshot main commit 3438d53c71915eb40f1e2b0da4d3796e310d6c0b. Next M1.1. Do not redo proven accounting foundations.
+Exit: one source of truth; measurable gates; migration plan and backlog; no misleading claims.
 
-## R1 — First playable vertical slice: a living pilot campus
-Highest priority. Use existing map, rooms, hiring and contract engine. Do not add layers of financial or biotech realism.
-- R1.1 Production readability: three player-facing states (Produzione, Controllo, Consegna), readable batch progress and explicit block reason with action. Show work queue and highlight the responsible room. Track individual lot ID internally only as required for visual/state correctness. Reserve materials exactly once, conserve time, no release without QC. Shared QC throughput capped; test two lines competing and QC loss/recovery. Maintain baseline throughput for a single pilot, calibrate if not.
-- R1.2 Visual feedback: actual machine working/idle animation, operator activity, visible transfer or handoff, payout/finish flourish and short original sound. State-driven, not fake decorative progress. Camera/selection stays responsive. If existing 3D architecture cannot render transfer yet, clearly distinguish interim UI signal from true animation.
-- R1.3 Guided start: action-driven objectives (build pilot, equip, hire/assign, build QC, accept order, deliver). Highlight next room/action, allow skipping tutorial. First payout target 3–5 minutes in interactive test. First upgrade meaningful and affordable.
-Exit: browser test end-to-end including no QC and recovery, mobile layout, no negative inventory, payout exactly once, no data loss.
+## M1 — Core loop / first 15 minutes [highest priority]
+M1.1 First-session flow: audit currently compressed clock, guided construction, next action, pause/speed; show actual first-delivery upgrade choices, highlight legal build/gear/assignment targets; skip/reopen help; no mandatory legacy tutorial. Compare 6/10/15s week pacing with scripted flow, choose provisional value with visible motion; preserve deterministic tick. Add UI test for tutorial skip/recovery/first upgrade. Do not silently remove old saves.
+M1.2 Contract board and onboarding contract: routine/rush/specialist templates, clear payoff/time/readiness, guaranteed viable introductory order, forecast and actual consistency, remove unnecessary clause negotiation from default. Add no-QC and recovery UI case; prevent double payout/penalties.
+M1.3 Production experience: lot rail, actual queue cues, handoff and payout, remove misleading decorative state. Preserve finite QC and atomic materials; test blocked/cancel/room move. Choose first upgrade speed vs reliability with clear effect.
+M1.4 First-loop economy tune (not financial overhaul): setup cost share, payback, downtime grace; paired 20 seeds, check idle vs sensible vs overloaded. First interactive sessions with target 3–5 min payout and 15–25 min first star. If human testing unavailable mark it so.
+Exit: beginner completes first contract and upgrade, understands next decision, no forced micro, static build smoke and old save. Release M1 alpha.
 
-## R2 — People and personality
-- R2.1 Autonomous state machine: walk/work/break/idle with understandable role. Two core needs (energy and happiness); skill remains. No forced per-person micro.
-- R2.2 Rest room, decoration, simple training and 4–6 original traits with visible behavior. Traits have clear, bounded benefit/tradeoff. Hiring cards understandable.
-- R2.3 Staff room indicators, expressive animation, idle/wait detection, simple assignment recommendations; protect against starvation and pathing deadlocks.
-Exit: a player can distinguish understaffed, tired and blocked; break improves performance without disrupting all work; actual visual/behavior tests.
+## M2 — People and autonomous activity [depends on M1; door graph first]
+M2.1 Navigation foundation: room doors and corridor graph match visuals, reachability cache, pathfind cardinal adjacency, no transit through other rooms, save migration and disconnected fixes. Shared movement representation, avoid conflicting legacy onlineSet. Build regression fixtures including dead ends, deletion, two rooms and unreachable targets.
+M2.2 Task/station reservation: operator and analyst select eligible jobs, walk/work/handoff/wait, priority, cancellation/recovery; state-driven animation interpolation, no teleport on tick/selection. Science tasks reserved later M5. Existing simulated work remains authoritative until task model validated. Test no duplicate station assignment, lost workers, blocked queue.
+M2.3 Needs and comfort: energy/happiness, breaks with hysteresis, simple rest zone, workload and training. Bound productivity effect; avoid all staff breaking simultaneously. Add stable defaults to old saves; UI needs/intent. Playtest workload and recovery.
+M2.4 Personality: distinct names/appearance, 6 traits with mechanical/visual effects, skill/XP/training, hiring comparison, occasional anecdotes. No fake perks. Role unlocks and auto assignment; no mandatory individual tasks.
+Exit: actual staff behaviors correlate with engine work; routes and breaks work, player can diagnose, no starvation; screenshots and device/UX evidence where possible. Release M2.
 
-## R3 — Campus planning and room charm
-- R3.1 Real corridor/door connectivity and reliable routing. Distinct from power network; no path through locked rooms. Preserve save layout or migrate without trapping staff.
-- R3.2 Room ratings: functional equipment, comfort/decor, reachability. Build/move/rotate/preview with mobile controls and undo where safe. Add limited original furniture.
-- R3.3 Maintenance/jams and visible queues; repair via a simple action or automated staff if role justified. Spatial tradeoffs, not mandatory complex utilities. Lighting/scene/camera polish throughout.
-Exit: layout matters and fixes are visible; no pathing/performance regressions; clear screenshots where available.
+## M3 — Construction, layout, logistics and campus charm [depends on M2.1]
+M3.1 Build interaction: tool palette, rotate/move/expand, valid footprint/door/cost preview, cancel, undo safe actions, snapping, phone touch gestures, camera focus. Preserve legacy layout; no automatic deletion.
+M3.2 Room design: catalog by function, furniture placement (comfort/decor/workstation), unique decor diminishing returns, attractive vs efficient layout. First rest room, practical storage, original props; no dozens of purely decorative placeholders. Flexible footprint only after fixed-room UX verified.
+M3.3 Capacity and service flow: station/QC queue visibly distributed, route distance/congestion bounded, simple power shortage and maintenance with actionable fix; auto supplies default; introduce repair staff only if task adds real choice.
+M3.4 Construction and scene polish: transitions, doors, equipment shape, lighting, environment variety. Profile rebuild costs, cache static geometry and preserve agents; no visual-quality regression. Use screenshot comparisons, frame budget and touch tests.
+Exit: different legal layouts meaningfully affect operation; no clipping/shortcuts; can build a campus that looks unique; old save works. Release M3.
 
-## R4 — Goals, stars and scenario 1
-- R4.1 Objective engine, track specific actions and one-time rewards. Three stars with progressively richer objectives (first delivery; stable throughput & staff; balanced expansion and happy campus). No IPO requirements.
-- R4.2 Campaign map and original characters/short announcements, satisfying star celebration. Unlock next scenario; preserve sandbox option.
-- R4.3 Playtest scenario 1 end-to-end; tune opening costs, pace, warnings, failure grace and goals. Repeatable reward checks.
-Exit: first campus is a complete satisfying slice; playtested before producing more maps.
+## M4 — Economic decisions, quality, orders and events [depends on M1–3]
+M4.1 Balance simple cash economy and prices; weekly net, loans and fair loss/recovery. Remove default rank/IPO pressure; legacy finance optional/migration, no new accounting. Simulate 20 paired seeds 52/104/260 weeks; report distribution, insolvency, exploitation, utilization.
+M4.2 Quality as reliability: evaluate risk formula, staff/QC/equipment effects, visible reasons and counterplay. Remove audit grinding; predictable warning, limited consequence.
+M4.3 Contract variety and loyalty: distinct work/capacity/due/reward; queue priority, reputation and return clients; tuning volume vs premium. Introduce product categories only with actual production capabilities.
+M4.4 Context events: 8 original situation-driven incidents, cooldown, choice and consequence, nonmodal unless critical; staff humor, repair or rush opportunities. Test repeated event, recovery, no impossible costs.
+Exit: at least two viable strategies (volume vs reliability), no dominant exploit; tradeoffs clear. Release M4.
 
-## R5 — New rooms and research
-- R5.1 Streamlined unlock tree: larger reactor, quality equipment, packaging and biologics suite. Three distinct early upgrade choices: speed, reliability, comfort/capacity.
-- R5.2 Product families with distinct visible machinery and a simple tradeoff, e.g. tablets (fast volume), proteins (quality-sensitive), advanced therapies (slow/high reward). Abstract, not real manufacturing protocol.
-- R5.3 Simplify legacy R&D pipeline to research projects, milestones, visible rewards; optional legacy details only until safe migration. Staff/research interplay, avoid idle timers without decisions.
-Exit: each new room/family changes play; no redundant prerequisites or infinite grind.
+## M5 — Research, specialization and market [depends on M2–4]
+M5.1 Typed tech tree with 3 branches, preview and unique unlocks; finite staffed research allocation, no idle free science after migration. Keep legacy research state mapped.
+M5.2 Discovery/Develop/Launch prototype with fiction and simple choices, license vs own production. Three product families; distinct machine, work/cost/risk/demand. Do not copy real protocols or introduce dozens of trial gates.
+M5.3 Supply-constrained own products: stock in/out, demand per family, simple price tier, rivalry/loyalty; compete for production/QC capacity. Verify no sales without stock, no duplicate product revenue.
+M5.4 Strategy calibration: volume/premium/innovation bots use legal actions; meaningful opportunity costs, no mandatory investor; compare common seeds and human play. Reveal systems progressively.
+Exit: three play styles make different layouts and choices, all viable within tuned conditions. Release M5.
 
-## R6 — Contracts, events and replayability
-- R6.1 Clear contract categories: routine, rush, specialist; meaningful time/reward/quality difference, visible risks and reputation. Queue overload choices; no financial instruments.
-- R6.2 Short events with personality and visual consequence; cooldown and recoverability, no repeated interruptions.
-- R6.3 Add distinct player strategies: high throughput, premium quality, research-driven; simulate and playtest them. No single dominant strategy or pointless bottleneck.
-Exit: varied decisions and fair outcomes; simulations across multiple seeds and user testing.
+## M6 — Complete scenario 1 and campaign infrastructure [depends on M1–5; prototype objectives earlier in M1]
+M6.1 Scenario definition/goal engine, stable objective IDs, 1–3 stars and one-time rewards, persist career separately. Tutorial campaign with first star as teaching, later stars mastery; do not gate on IPO.
+M6.2 Campaign map, scene intro/outro, original advisor characters and short dialogue, retry/continue, sandbox, save slots and legacy migration. Reward visual/sound.
+M6.3 Finish L'officina as vertical slice: handcrafted map, content unlock pacing, complete win/recovery loop, humor, tutorial and star conditions. Test 1→3 stars, repeat, save and reopen. Human onboarding and first star evidence.
+Exit: first campus feels like a complete small game. STOP expansion if slice not compelling. Release scenario 1 beta.
 
-## R7 — Expand campaign one campus at a time
-Planned original campuses (names provisional): 1 L'officina, 2 Il campus in crescita, 3 La fabbrica in fermento, 4 Una nuova frontiera, 5 La sfida dei biologici, 6 Il campus dei sogni. Each introduces one main mechanic, unique layout and theme, 1–3 stars and optional challenges. Expand beyond six only after evidence of quality and variety. No bulk reskins.
-Exit per campus: complete art/UX/goals and tested progression, no placeholder scenario.
+## M7 — Presentation and UX [continuous; final pass before M8]
+M7.1 Art bible: original silhouette, materials, color, iconography, character and room design; actual reference boards only with appropriate assets. Build asset catalog + licensing/provenance, no generic icons as final art.
+M7.2 UI design system: HUD, room/staff/contract/tech panels, menus, tooltips, feedback, portrait and landscape layouts, accessible settings and controls. Screenshot audit at each release, no arbitrary layout rewrites.
+M7.3 Animation/camera/audio: state-driven work, walk, break, construction, celebrations; blend transitions, stable camera and selection, original music/ambience/effects, mute/reduced motion. Quality checks on real scenes.
+M7.4 Performance: measure desktop/mobile early and late maps, frame percentiles/draw calls/memory, optimize static scene caching, reuse and LOD without degraded quality; 30-minute session/rotate/resize/context recovery. No claims of 60fps until measured.
+Exit: consistent polished direction with screenshots and physical-device observations; complete accessibility/UX review.
 
-## R8 — Final polish and release readiness
-Cohesive art, HUD/menu, animations/audio, responsive mobile and desktop, performance profiling (target smooth 60fps on capable device, measured), save migration/reload, accessibility and onboarding. Regression matrix for all scenarios; run extended automated balance simulations and actual playtests. Repair CI, ensure reproducible dependencies, verify deployment target before merge. No automatic claims about AAA or review scores.
+## M8 — Campaign expansion [depends on M6/M7 slice gate]
+M8.1 Campus in crescita (people/comfort). M8.2 Fabbrica in fermento (capacity/traffic). M8.3 Nuova frontiera (research/choices). M8.4 Sfida dei biologici (quality). M8.5 Campus dei sogni (combined strategy).
+For each separately: unique map layout and visual theme, one primary new challenge, tailored 3-star objectives, narrative and content, balance across seeds, UI/asset review, complete playtest, release. No bulk reskins, no unchecked five-map commit. Sandbox and difficulty tuning after core campaign. Optional content only after core is good.
 
-## Balance and verification
-First slice provisional targets: first payout 3–5 min, first star 15–25 min; typical utilization 65–85%, positive stable income with sensible layout/staff, warning before failure; no guaranteed success if idle. Keep fixed and variable costs internally but expose simple actionable results. Use seed-driven comparison of idle/prudent/aggressive; add behavior-driven agents as systems mature. Automated agents are evidence of invariants and pacing, never proof of fun. Assess with actual new-player playtest and report sample size and limitations.
+## M9 — Release candidate
+M9.1 Regression suite: all scenarios/stars, old saves/migrations, no-QC recovery, late campus performance, mobile controls, accessibility, audio, browser compatibility, crashes and WebGL loss. Lockfile reproducible; verify actual Pages bundle.
+M9.2 Balance/playtests: at least 5 new players if available, observe actions not self-reported satisfaction only; revise targets based on evidence; paired seed simulation and long sessions. Fix critical bugs first.
+M9.3 Final content QA, localization/copy, onboarding, credits, release notes, rollback instructions, exact public deployment verification. No false AAA rating. Publish release candidate then final only after gates.
 
-## Deferred / explicitly rejected
-No new accounting, mandatory invoice ageing, advanced finance gates, regulatory paperwork, ERP-style logistics, mandatory employee micro, extra dashboards, or clinical realism for its own sake. Existing useful math stays internal. Legacy advanced financial tools can be removed later only with a deliberate compatibility and UI review.
+## Execution protocol
+For each work package: read GDD + status + source → write a brief implementation contract (rules, data migration, edge cases, UI, tests) → implement coherent changes → verify engine/typecheck/static build/browser → update status → merge PR/release if validated → record public URL and evidence → next. If CI fails stop next feature until repaired. Report concrete changes and evidence rather than aspirational percentages. Luca can test online throughout. Any changed design rule goes in GDD before code; acceptance criteria cannot be weakened merely to pass. Legacy R0–R1.2 already released; do not rerun them as new milestones. Current next M1.1.

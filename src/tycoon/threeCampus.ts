@@ -116,6 +116,8 @@ export class ThreeCampus {
   private options: ThreeCampusOptions;
   private lastTime = performance.now();
   private startTime = performance.now();
+  private workTime=0;
+  private playbackRate=0;
 
   // Camera & 4-Quadrant 360 Rotation
   private camTarget = new THREE.Vector3(0, 0, 0);
@@ -303,6 +305,8 @@ export class ThreeCampus {
     this.camera.bottom = -frustumSize / 2;
     this.camera.updateProjectionMatrix();
   }
+
+  public setPlayback(playing:boolean,speed:1|2|4){this.playbackRate=playing?Math.min(speed,2):0;}
 
   public setOptions(options: Partial<ThreeCampusOptions>) {
     this.options = { ...this.options, ...options };
@@ -2966,7 +2970,10 @@ export class ThreeCampus {
   // ------------------------------------------
   // RENDER LOOP & REAL-TIME ANIMATIONS
   // ------------------------------------------
-  private updateAnimations(delta: number, time: number) {
+  private updateAnimations(realDelta: number, _time: number) {
+    const delta=realDelta*this.playbackRate;
+    this.workTime+=delta;
+    const time=this.workTime;
     for (const item of this.animatedSpinners) {
       item.mesh.rotation.y += item.speed * delta;
     }
@@ -2976,7 +2983,7 @@ export class ThreeCampus {
     }
 
     for(let i=this.activityMotions.length-1;i>=0;i--){
-      const motion=this.activityMotions[i]!;motion.age+=delta;
+      const motion=this.activityMotions[i]!;motion.age+=motion.kind==="reward"?realDelta:delta;
       const f=Math.min(1,motion.age/motion.duration);
       if(motion.kind==="reward"){
         motion.object.position.copy(motion.points[0]!);motion.object.position.y+=f*0.85;
@@ -2988,6 +2995,7 @@ export class ThreeCampus {
       }
       if(f>=1){this.activityEffects.remove(motion.object);this.disposeHierarchy(motion.object);this.activityMotions.splice(i,1);}
     }
+    if(delta===0)return;
     for (const agent of this.staffAgents) {
       // Animate floating role gem
       if (agent.roleGem) {

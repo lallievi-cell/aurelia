@@ -26,6 +26,8 @@ export interface Campus3DProps {
   selectedCell: { c: number; r: number } | null;
   movingRoomId: string | null;
   inspectorOpen?: boolean;
+  playing:boolean;
+  speed:1|2|4;
   onSelectRoom: (roomId: string) => void;
   onSelectTile: (cell: { c: number; r: number }) => void;
   onSelectParcel: (parcelId: string) => void;
@@ -41,6 +43,8 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   selectedCell,
   movingRoomId,
   inspectorOpen,
+  playing,
+  speed,
   onSelectRoom,
   onSelectTile,
   onSelectParcel,
@@ -133,6 +137,8 @@ export const Campus3D: React.FC<Campus3DProps> = ({
       });
     }
   }, [onSelectRoom, onSelectTile, onSelectParcel, onMoveRoom, onDemolishTile]);
+
+  useEffect(()=>{campusRef.current?.setPlayback(playing,speed);},[playing,speed]);
 
   // Sync game & selection
   useEffect(() => {
