@@ -44,6 +44,7 @@ import {
   RANKS,
 } from "@/tycoon/valuation";
 import { ACHIEVEMENTS_LIST, type Achievement } from "@/tycoon/achievements";
+import { operationalRevenue } from "@/tycoon/engine/cash";
 import { analyzeFinancialHealth, type WeekLedger } from "@/tycoon/ledger";
 
 interface FinanceViewProps {
@@ -68,7 +69,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
   const loan = game.finance?.loan ?? 0;
   const equityPct = game.finance?.equityOwned ?? 100;
   const ratingInfo = useMemo(() => {
-    const annualRev = (game.ledger ?? []).slice(-52).reduce((s, l) => s + l.revenue.total, 0);
+    const annualRev = (game.ledger ?? []).slice(-52).reduce((s, l) => s + operationalRevenue(l), 0);
     return calculateCreditRating(annualRev, game.cash, loan, game.reputation);
   }, [game.ledger, game.cash, loan, game.reputation]);
 
@@ -82,7 +83,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
     [game.cash, ledgerHistory]
   );
 
-  const lastWeek = game.lastWeekSummary ?? {
+  const lastWeek: WeekLedger = game.lastWeekSummary ?? {
     week: game.week,
     revenue: { batches: 0, commerce: 0, licenses: 0, goals: 0, grants: 0, finance: 0, total: 0 },
     expenses: { payroll: 0, upkeep: 0, materials: 0, penalties: 0, research: 0, interest: 0, total: 0 },
@@ -244,6 +245,18 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
             </div>
           </div>
 
+          {lastWeek.cashFlow && (
+            <div className="rounded-2xl border border-line bg-card p-3 grid gap-2">
+              <h3 className="font-semibold text-sm text-ink">Movimenti di cassa</h3>
+              <div className="grid grid-cols-2 gap-2 text-sm">
+                <span>Attività operative</span><strong className="text-right">{euro(lastWeek.cashFlow.operating)}</strong>
+                <span>Investimenti e dismissioni</span><strong className="text-right">{euro(lastWeek.cashFlow.investing)}</strong>
+                <span>Finanziamenti</span><strong className="text-right">{euro(lastWeek.cashFlow.financing)}</strong>
+                <span>Variazione di cassa</span><strong className="text-right">{euro(lastWeek.cashFlow.total)}</strong>
+                <span>Scostamento contabile</span><strong className="text-right">{euro(lastWeek.cashFlow.reconciliation)}</strong>
+              </div>
+            </div>
+          )}
           {/* Recharts Area Chart */}
           <div className="rounded-3xl border border-line bg-card p-4">
             <h3 className="font-display text-base text-ink mb-1">Andamento Economico (Ultime 24 sett.)</h3>
