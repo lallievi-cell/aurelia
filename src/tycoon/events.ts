@@ -1,3 +1,5 @@
+import { postCash } from "@/tycoon/engine/cash";
+import { nextRandom } from "@/tycoon/engine/foundation";
 import { clamp, euro, type Game } from "@/tycoon/model";
 import { addFloating } from "@/tycoon/floating";
 
@@ -32,7 +34,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         cost: 65_000,
         blurb: "Assumi un team di ex-ispettori per allineare subito i registri.",
         apply: (g) => {
-          g.cash -= 65_000;
+          postCash(g, "event", -65_000);
           g.quality = clamp(g.quality + 5, 0, 100);
           g.reputation = clamp(g.reputation + 4, 0, 100);
           addFloating("-65k €", "bad", 1, 1);
@@ -51,7 +53,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
           } else {
             g.quality = clamp(g.quality - 4, 0, 100);
             g.reputation = clamp(g.reputation - 5, 0, 100);
-            g.cash -= 40_000;
+            postCash(g, "event", -40_000);
             return { log: "Rilievi dell'autorità: prescrizioni da sanare e sanzione di 40.000 €.", tone: "bad" };
           }
         },
@@ -71,7 +73,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         cost: 40_000,
         blurb: "Aumenta lo stipendio del 15% e versa un bonus immediato.",
         apply: (g) => {
-          g.cash -= 40_000;
+          postCash(g, "event", -40_000);
           const sci = g.staff.find((s) => s.role === "scientist" && s.skill >= 4);
           if (sci) {
             sci.salary = Math.round(sci.salary * 1.15);
@@ -85,7 +87,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Non cedere al ricatto",
         blurb: "Rifiuta di alzare lo stipendio e rischia che se ne vada.",
         apply: (g) => {
-          if (Math.random() > 0.45) {
+          if (nextRandom(g, g.seq) > 0.45) {
             const sciIdx = g.staff.findIndex((s) => s.role === "scientist" && s.skill >= 4);
             if (sciIdx >= 0) {
               const gone = g.staff.splice(sciIdx, 1)[0]!;
@@ -109,7 +111,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Accetta la fornitura urgente",
         blurb: "Sforzo straordinario: incasso di 220.000 € e balzo di reputazione.",
         apply: (g) => {
-          g.cash += 220_000;
+          postCash(g, "batches", 220_000);
           g.reputation = clamp(g.reputation + 8, 0, 100);
           g.stats.batches += 1;
           g.stats.revenue += 220_000;
@@ -140,7 +142,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         cost: 50_000,
         blurb: "Spendi per depositare il brevetto di processo e abbattere i costi futuri.",
         apply: (g) => {
-          g.cash -= 50_000;
+          postCash(g, "event", -50_000);
           g.science += 4;
           g.reputation = clamp(g.reputation + 5, 0, 100);
           return { log: "Brevetto 'Green Chemistry' concesso: prestigio e riconoscimento accademico.", tone: "good" };
@@ -171,7 +173,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         cost: 120_000,
         blurb: "Fai scorta a prezzo concordato per proteggere le linee per 6 mesi.",
         apply: (g) => {
-          g.cash -= 120_000;
+          postCash(g, "event", -120_000);
           g.solvent += 15;
           g.api += 10;
           return { log: "Magazzini pieni: Aurelia è protetta dall'impennata dei costi di mercato.", tone: "good" };
@@ -201,8 +203,8 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         cost: 30_000,
         blurb: "Massimizza la probabilità di vincere il finanziamento a fondo perduto.",
         apply: (g) => {
-          g.cash -= 30_000;
-          g.cash += 380_000;
+          postCash(g, "event", -30_000);
+          postCash(g, "grants", 380_000);
           g.science += 8;
           addFloating("+350k €", "gold", 1, 1);
           return { log: "Vittoria al bando europeo! 380.000 € a fondo perduto e +8 scienza.", tone: "good" };
@@ -231,7 +233,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         cost: 75_000,
         blurb: "Pezzi originali trasportati in aereo: ripartenza in 48 ore senza perdere il lotto.",
         apply: (g) => {
-          g.cash -= 75_000;
+          postCash(g, "event", -75_000);
           g.quality = clamp(g.quality + 2, 0, 100);
           addFloating("-75k €", "bad", 1, 1);
           return { log: "Riparazione perfetta: l'impianto è tornato subito a pieno regime.", tone: "good" };
@@ -261,7 +263,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         cost: 90_000,
         blurb: "Acquisisci 30 unità di API purissimo a meno di un terzo del valore di mercato.",
         apply: (g) => {
-          g.cash -= 90_000;
+          postCash(g, "event", -90_000);
           g.api += 25;
           addFloating("+25 API", "gold", 1, 1);
           return { log: "Asta giudiziaria vinta: magazzino rifornito con 25 scorte di API!", tone: "good" };
@@ -290,7 +292,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         cost: 45_000,
         blurb: "Invita stampa e comitati locali mostrando le analisi WFI e i filtri a carboni.",
         apply: (g) => {
-          g.cash -= 45_000;
+          postCash(g, "event", -45_000);
           g.reputation = clamp(g.reputation + 7, 0, 100);
           g.quality = clamp(g.quality + 3, 0, 100);
           return { log: "Trasparenza premiata: l'inchiesta si trasforma in un encomio per Aurelia!", tone: "good" };
@@ -320,7 +322,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         cost: 35_000,
         blurb: "Bonus welfare e mensa convenzionata: morale al massimo e produttività raddoppiata.",
         apply: (g) => {
-          g.cash -= 35_000;
+          postCash(g, "event", -35_000);
           for (const s of g.staff) {
             s.morale = Math.min(100, (s.morale ?? 75) + 25);
           }
@@ -354,7 +356,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         cost: 50_000,
         blurb: "Decontaminazione totale certificata e ritaratura dei filtri HEPA.",
         apply: (g) => {
-          g.cash -= 50_000;
+          postCash(g, "event", -50_000);
           g.quality = clamp(g.quality + 6, 0, 100);
           return { log: "Sanitizzazione profonda eseguita: conformità sterile certificata al 100%.", tone: "good" };
         },
@@ -365,8 +367,8 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         cost: 15_000,
         blurb: "Intervento economico minimo senza fermare le lavorazioni.",
         apply: (g) => {
-          g.cash -= 15_000;
-          if (Math.random() > 0.5) {
+          postCash(g, "event", -15_000);
+          if (nextRandom(g, g.seq) > 0.5) {
             g.quality = clamp(g.quality - 5, 0, 100);
             return { log: "L'intervento rapido non è bastato: scartate alcune fiale non conformi.", tone: "bad" };
           }
@@ -388,7 +390,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         cost: 80_000,
         blurb: "Accellera la scoperta di candidati farmaco e genera +10 scienza.",
         apply: (g) => {
-          g.cash -= 80_000;
+          postCash(g, "event", -80_000);
           g.science += 10;
           addFloating("+10 Sci", "gold", 1, 1);
           return { log: "Modello IA integrato: i ricercatori generano lead molecolari in poche ore!", tone: "good" };
@@ -417,7 +419,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         cost: 95_000,
         blurb: "Impianto fotovoltaico da 200 kW: abbatti i costi di mantenimento per sempre.",
         apply: (g) => {
-          g.cash -= 95_000;
+          postCash(g, "event", -95_000);
           g.reputation = clamp(g.reputation + 4, 0, 100);
           addFloating("-95k €", "bad", 1, 1);
           return { log: "Pannelli solari allacciati: sito Aurelia ad alta efficienza 'Green Plant'.", tone: "good" };
@@ -428,7 +430,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Assorbi le bollette in bilancio",
         blurb: "Paga le maggiorazioni senza investire in impianti nuovi.",
         apply: (g) => {
-          g.cash -= 25_000;
+          postCash(g, "event", -25_000);
           return { log: "Bollette straordinarie pagate (-25.000 € di cassa).", tone: "bad" };
         },
       },
@@ -447,7 +449,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         cost: 60_000,
         blurb: "Approccio scientifico inattaccabile che rassicura le autorità etiche.",
         apply: (g) => {
-          g.cash -= 60_000;
+          postCash(g, "event", -60_000);
           g.quality = clamp(g.quality + 5, 0, 100);
           g.reputation = clamp(g.reputation + 3, 0, 100);
           return { log: "Effetto collaterale circoscritto a un dosaggio errato: trial ripartito in totale sicurezza.", tone: "good" };
@@ -458,7 +460,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Aggiorna solo la scheda posologica",
         blurb: "Modifica il protocollo senza fermare i centri clinici.",
         apply: (g) => {
-          if (Math.random() > 0.4) {
+          if (nextRandom(g, g.seq) > 0.4) {
             g.reputation = clamp(g.reputation - 5, 0, 100);
             return { log: "Il comitato etico ha chiesto chiarimenti formali con un lieve richiamo.", tone: "bad" };
           }
@@ -480,7 +482,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         cost: 130_000,
         blurb: "Aggiunge immediatamente una molecola avanzata in pipeline e +12 scienza.",
         apply: (g) => {
-          g.cash -= 130_000;
+          postCash(g, "event", -130_000);
           g.science += 12;
           g.reputation = clamp(g.reputation + 6, 0, 100);
           addFloating("+12 Sci", "gold", 1, 1);
@@ -510,7 +512,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         cost: 180_000,
         blurb: "Investimento d'élite che spalanca l'approvazione rapida sui mercati USA.",
         apply: (g) => {
-          g.cash -= 180_000;
+          postCash(g, "event", -180_000);
           g.playerShare = clamp(g.playerShare + 4, 0, 50);
           g.reputation = clamp(g.reputation + 8, 0, 100);
           addFloating("+4% Quota", "gold", 1, 1);
@@ -540,7 +542,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         cost: 40_000,
         blurb: "Presentati ai clienti scontenti come il partner CDMO affidabile.",
         apply: (g) => {
-          g.cash -= 40_000;
+          postCash(g, "event", -40_000);
           g.playerShare = clamp(g.playerShare + 3, 0, 50);
           const topRival = g.rivals.reduce((prev, curr) => (curr.share > prev.share ? curr : prev), g.rivals[0]!);
           topRival.share = clamp(topRival.share - 3, 5, 50);
@@ -571,7 +573,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         cost: 55_000,
         blurb: "Arruolamento velocizzato nei trial clinici e legame speciale con i medici.",
         apply: (g) => {
-          g.cash -= 55_000;
+          postCash(g, "event", -55_000);
           g.science += 6;
           g.reputation = clamp(g.reputation + 5, 0, 100);
           return { log: "Borse attivate: arruolamento dei pazienti più veloce del 30%!", tone: "good" };
@@ -600,8 +602,8 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         cost: 35_000,
         blurb: "Perizia asseverata che blinda i crediti d'imposta ed evita sanzioni.",
         apply: (g) => {
-          g.cash -= 35_000;
-          g.cash += 90_000; // credito sbloccato!
+          postCash(g, "event", -35_000);
+          postCash(g, "grants", 90_000); // credito sbloccato!
           return { log: "Perizia inattaccabile: crediti R&S sbloccati (+90.000 € di rimborso fiscale).", tone: "good" };
         },
       },
@@ -610,8 +612,8 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Fornisci documentazione interna standard",
         blurb: "Gestisci la pratica con l'ufficio contabile interno.",
         apply: (g) => {
-          if (Math.random() > 0.4) {
-            g.cash -= 40_000;
+          if (nextRandom(g, g.seq) > 0.4) {
+            postCash(g, "event", -40_000);
             return { log: "Rilievi formali: concordato con pagamento di 40.000 €.", tone: "bad" };
           }
           return { log: "Pratica fiscale chiusa con esito regolare.", tone: "good" };
