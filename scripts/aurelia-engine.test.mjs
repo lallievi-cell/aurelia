@@ -118,3 +118,52 @@ test("falling below a historical company rank cannot pay a promotion bonus", () 
   assert.equal(next.stats.highestValuation, 400000000);
   assert.ok(!next.log.some(entry => entry.text.includes("PROMOZIONE AZIENDALE")));
 });
+
+const cash = load("src/tycoon/engine/cash.ts");
+const floating = load("src/tycoon/floating.ts");
+
+test("financing, capex and operations reconcile without inflating revenue", () => {
+  let g = model.newGame("Aurelia", "sintesi");
+  const opening = g.cash;
+  g = model.borrowMoney(g, 100000);
+  g = model.acceptInvestmentRound(g, "pre_seed");
+  cash.postCash(g, "capex", -50000);
+  cash.postCash(g, "batches", 130000);
+  cash.postCash(g, "materials", -25000);
+  const summary = cash.summarizeCash(g, opening);
+  assert.equal(summary.cashFlow.financing, 400000);
+  assert.equal(summary.cashFlow.investing, -50000);
+  assert.equal(summary.cashFlow.operating, 105000);
+  assert.equal(summary.revenue.total, 130000);
+  assert.equal(summary.cashFlow.reconciliation, 0);
+  assert.equal(summary.cashEnd - summary.cashStart, summary.cashFlow.total);
+});
+
+test("actions survive save and are recorded once at the next closing", () => {
+  let g = model.newGame("Aurelia", "sintesi");
+  g = model.borrowMoney(g, 100000);
+  g = model.normalize(JSON.parse(JSON.stringify(g)));
+  g = model.tick(g);
+  assert.equal(g.lastWeekSummary.cashFlow.financing, 100000);
+  assert.equal(g.lastWeekSummary.cashFlow.reconciliation, 0);
+  assert.equal(g.pendingCash.length, 0);
+  g = model.tick(g);
+  assert.equal(g.lastWeekSummary.cashFlow.financing, 0);
+  assert.equal(g.lastWeekSummary.cashFlow.reconciliation, 0);
+});
+
+for (const weeks of [52, 104, 260]) {
+  test("headless idle baseline reconciles across " + weeks + " weeks", () => {
+    floating.withoutFloating(() => {
+      let g = model.newGame("Aurelia", "sintesi");
+      for (let i=0; i<weeks; i++) {
+        g = model.tick(g);
+        assert.equal(g.lastWeekSummary.cashFlow.reconciliation, 0, "week " + g.week);
+        assert.ok(Number.isSafeInteger(g.cash));
+        assert.ok([g.api,g.solvent,g.eccipient,g.vials].every(n => n >= 0));
+      }
+      assert.equal(g.week, weeks + 1);
+      assert.ok(g.ledger.length <= 52);
+    });
+  });
+}
