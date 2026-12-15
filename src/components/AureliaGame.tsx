@@ -380,7 +380,7 @@ export function AureliaGame() {
   const lastNet = game.lastWeekSummary?.net ?? 0;
 
   return (
-    <div className="flex h-dvh flex-col bg-paper text-ink">
+    <div data-testid="aurelia-game" className="flex h-dvh flex-col bg-paper text-ink">
       <header className="hud safe-top z-20 flex items-center justify-between gap-1.5 px-3 pb-2 backdrop-blur-md">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <div className="relative shrink-0">
@@ -498,7 +498,7 @@ export function AureliaGame() {
           <p className="truncate font-semibold text-ink">{nextHint.step? "Primo lotto · "+nextHint.step+"/7 — ":""}{nextHint.title}</p>
           <p className="truncate text-mist">{nextHint.detail}</p>
         </div>
-        <button type="button" className="min-h-11 shrink-0 rounded-xl bg-teal px-3 font-semibold text-card" onClick={()=>{
+        <button data-testid="campus-next-action" type="button" className="min-h-11 shrink-0 rounded-xl bg-teal px-3 font-semibold text-card" onClick={()=>{
           setMovingRoomId(null);setCell(null);setRoomId(null);setTab(nextHint.tab);
           if(nextHint.roomId)setRoomId(nextHint.roomId);
           else if(nextHint.cell)setCell(nextHint.cell);
@@ -506,7 +506,7 @@ export function AureliaGame() {
         <button type="button" aria-label="Guida e risorse" aria-expanded={showGuide} className="min-h-11 min-w-11 shrink-0 rounded-xl border border-line bg-card font-bold" onClick={()=>setShowGuide(v=>!v)}>?</button>
       </div>
       {(power?.off.length??0)>0 && <button type="button" className="shrink-0 bg-amber/15 px-3 py-1 text-left text-xs font-medium text-ink" onClick={()=>{setTab("map");setCell(null);setRoomId(power!.off[0]!.roomId);}}>Attrezzature senza corrente · Tocca per controllare</button>}
-      <main className="relative min-h-0 flex-1">
+      <main data-testid="game-stage" className="relative min-h-0 flex-1">
         {tab === "map" ? (
           viewMode === "3d" ? (
             <Campus3D
@@ -796,6 +796,7 @@ function Sheet({
 
   return (
     <section
+      data-testid="campus-inspector"
       className={`sheet absolute z-30 transition-all duration-300 ease-out flex flex-col ${
         collapsed
           ? "inset-x-0 bottom-0 md:inset-x-auto md:right-4 md:bottom-20 md:top-auto md:w-[410px] rounded-t-3xl md:rounded-3xl shadow-xl"
@@ -953,6 +954,7 @@ function BuildSheet({ game, c, r, apply, close, bought }: { game: Game; c: numbe
                 return (
                   <button
                     key={def.type}
+                    data-testid={`build-room-${def.type}`}
                     type="button"
                     disabled={Boolean(block)}
                     className={`rounded-2xl border p-3 text-left transition-all active:scale-[0.98] cursor-pointer shadow-xs ${
@@ -1035,7 +1037,7 @@ function RoomPanel({
             </div>
           ))}
           {free.map((s) => (
-            <button key={s.id} type="button" className="min-h-11 rounded-xl border border-line px-3 text-left hover:border-teal transition-colors" onClick={() => { soundClick(); apply(assign(game, s.id, id)); }}>
+            <button key={s.id} data-testid={`assign-${s.role}`} type="button" className="min-h-11 rounded-xl border border-line px-3 text-left hover:border-teal transition-colors" onClick={() => { soundClick(); apply(assign(game, s.id, id)); }}>
               Assegna {s.name} · {TRAIT_LABEL[s.trait]}
             </button>
           ))}
@@ -1047,7 +1049,7 @@ function RoomPanel({
           const open = pick === index;
           return (
             <div key={index} className="rounded-xl border border-dashed border-line p-2">
-              <button type="button" className="min-h-11 w-full text-left text-sm" onClick={() => { soundClick(); setPick(open ? null : index); }}>
+              <button data-testid={`gear-slot-${index}`} type="button" className="min-h-11 w-full text-left text-sm" onClick={() => { soundClick(); setPick(open ? null : index); }}>
                 Posto {index + 1} · {open ? "scegli qui sotto" : "tocca per arredare"}
               </button>
               {open ? <GearChoices game={game} roomType={room.type} roomId={id} index={index} apply={apply} /> : null}
@@ -1137,7 +1139,7 @@ function GearChoices({ game, roomType, roomId, index, apply }: { game: Game; roo
             ))}
           </div>
         ) : (
-          <button key={item.id} type="button" className="min-h-11 rounded-lg bg-paper px-2 py-2 text-left text-sm hover:border-teal border border-transparent transition-colors active:scale-[0.99]" onClick={() => { soundCash(); apply(installGear(game, roomId, index, item.id)); }}>
+          <button key={item.id} data-testid={`install-gear-${item.id}`} type="button" className="min-h-11 rounded-lg bg-paper px-2 py-2 text-left text-sm hover:border-teal border border-transparent transition-colors active:scale-[0.99]" onClick={() => { soundCash(); apply(installGear(game, roomId, index, item.id)); }}>
             <span className="block font-medium">{item.name} · {euro(item.cost)}</span>
             <span className="block text-xs text-mist">{gearNote(item.id)}</span>
             {canInstall(game, roomId, index, item.id) ? <span className="block text-mist">{canInstall(game, roomId, index, item.id)}</span> : null}
@@ -1339,7 +1341,7 @@ function Letter({ game, offer, open, apply, toggle, signed }: { game: Game; offe
   const fit = ready.length ? `${ready[0]!.name} può prenderlo.` : lines.some((line) => line.fit) ? "La linea c'è, ma non è pronta: il contratto aspetta in coda." : "Non hai ancora la linea. Firmare lo mette in coda.";
   const spec = gap > 12 ? "Specifica sopra il QC: più scarti." : gap > 2 ? "Specifica appena sopra la copertura." : "Il QC copre la specifica.";
   return (
-    <article className="letter px-4 py-3 pl-5">
+    <article data-testid={`offer-${offer.tier}`} data-offer-id={offer.id} className="letter px-4 py-3 pl-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal">{SHAPE_LABEL[offer.shape] ?? "Busta"} · {TIER_LABEL[offer.tier]}</p>
@@ -1395,7 +1397,7 @@ function Letter({ game, offer, open, apply, toggle, signed }: { game: Game; offe
       ) : (
         <div className="mt-3 grid grid-cols-2 gap-2">
           <button type="button" className="min-h-11 rounded-full bg-paper text-sm hover:bg-line/40 transition-colors" onClick={() => { soundClick(); toggle(); }}>Tratta</button>
-          <button type="button" className="min-h-11 rounded-full bg-teal font-semibold text-card hover:opacity-95 active:scale-95 transition-all shadow-sm" onClick={() => { soundCash(); apply(acceptOffer(game, offer.id)); }}>Firma</button>
+          <button data-testid="sign-offer" type="button" className="min-h-11 rounded-full bg-teal font-semibold text-card hover:opacity-95 active:scale-95 transition-all shadow-sm" onClick={() => { soundCash(); apply(acceptOffer(game, offer.id)); }}>Firma</button>
         </div>
       )}
     </article>
@@ -1828,6 +1830,7 @@ function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }
             <p className="mt-1 text-sm text-mist">{TRAIT_NOTE[member.trait]}</p>
             {full ? <p className="mt-2 text-sm text-amber">La direzione è piena. Alza il suo livello.</p> : (
               <button
+                data-testid={`hire-${member.role}`}
                 type="button"
                 className="mt-2 min-h-12 w-full rounded-full bg-teal font-semibold text-card hover:opacity-95 active:scale-95 transition-all shadow-xs"
                 onClick={() => {
