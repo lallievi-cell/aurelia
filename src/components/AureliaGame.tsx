@@ -35,6 +35,8 @@ import {
   capOf,
   coverage,
   contractForecast,
+  paymentTerms,
+  canRestructure,
   declineOffer,
   demandOf,
   deskLines,
@@ -203,14 +205,14 @@ export function AureliaGame() {
   // Dedicated tick loop responding to play and speed
   useEffect(() => {
     if (!booted || !playing || !game) return;
-    if (waitingProgram(game) || game.pendingDecision) return;
+    if (waitingProgram(game) || game.pendingDecision || game.distress?.bankrupt) return;
 
     const intervalMs = speed === 4 ? 250 : speed === 2 ? 500 : 1000;
     const timer = window.setInterval(() => {
       setGame((prev) => {
-        if (!prev || waitingProgram(prev) || prev.pendingDecision) return prev;
+        if (!prev || waitingProgram(prev) || prev.pendingDecision || prev.distress?.bankrupt) return prev;
         const stepped = tick(prev);
-        if (stepped.pendingDecision) {
+        if (stepped.pendingDecision || stepped.distress?.bankrupt) {
           setPlaying(false);
         }
         if (
@@ -487,6 +489,25 @@ export function AureliaGame() {
         </div>
       </header>
 
+      {(game.distress?.negativeWeeks??0)>0 && !game.distress?.bankrupt && (
+        <div role="alert" className="bg-amber/15 border-y border-amber/30 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+          <span>Liquidità negativa · {game.distress?.negativeWeeks}/6 settimane. Recupera la cassa prima dell'insolvenza.</span>
+          {canRestructure(game) && <button className="shrink-0 rounded-full bg-ink px-3 py-2 text-card" onClick={()=>{setPlaying(false);setTab("world");}}>Piano di salvataggio</button>}
+        </div>
+      )}
+      {game.distress?.bankrupt && (
+        <div role="alertdialog" aria-modal="true" className="fixed inset-0 z-[100] grid place-items-center bg-ink/90 p-5 text-card">
+          <section className="max-w-sm text-center grid gap-4">
+            <p className="text-xs tracking-widest uppercase text-amber">Fine partita · settimana {game.week}</p>
+            <h2 className="font-display text-4xl">Insolvenza</h2>
+            <p>La cassa è rimasta negativa per sei settimane consecutive. L'attività è cessata.</p>
+            <p>Lotti consegnati: {game.stats.batches} · Cassa: {euro(game.cash)}</p>
+            <button className="rounded-full bg-teal py-3 font-semibold" onClick={()=>{if(!armReset){setArmReset(true);return;} clearGame();setGame(null);setPlaying(false);setArmReset(false);setRoomId(null);setCell(null);}}>
+              {armReset?"Conferma nuova partita":"Avvia una nuova azienda"}
+            </button>
+          </section>
+        </div>
+      )}
       {/* Telemetry Dashboard Meters */}
       <div className="grid grid-cols-4 gap-1.5 border-b border-line/60 bg-paper/90 backdrop-blur-md px-2.5 py-1.5 text-[11px] shadow-xs">
         <div
@@ -1396,6 +1417,7 @@ function Letter({ game, offer, open, apply, toggle, signed }: { game: Game; offe
   const left = Math.max(0, offer.expires - game.week);
   const mats = (["api", "solvent", "eccipient", "vials"] as const).filter((key) => offer[key] > 0);
   const estimate = contractForecast(game,offer);
+  const terms=paymentTerms(game,offer);
   const gap = offer.quality - coverage(game);
   const lines = deskLines(game, offer.tier);
   const ready = lines.filter((line) => line.ready);
@@ -1424,6 +1446,8 @@ function Letter({ game, offer, open, apply, toggle, signed }: { game: Game; offe
         {offer.science ? ` · +${offer.science} scienza` : ""}
       </p>
       <div className="mt-2 rounded-xl bg-paper/70 p-3 text-xs grid grid-cols-2 gap-1">
+        <span className="text-mist">Anticipo alla firma</span><strong className="text-right">{euro(terms.advance)}</strong>
+        <span className="text-mist">Saldo per lotto</span><strong className="text-right">+{terms.delayWeeks} sett. dal rilascio</strong>
         <span className="text-mist">Costo stimato</span><strong className="text-right">{estimate.expectedCost===null?"—":euro(estimate.expectedCost)}</strong>
         <span className="text-mist">Contributo ai costi fissi</span><strong className="text-right">{euro(estimate.contribution)}</strong>
         <span className="text-mist">Margine atteso</span><strong className={`text-right ${(estimate.margin??0)<0?"text-amber":"text-teal"}`}>{estimate.margin===null?"—":estimate.margin.toFixed(1)+"%"}</strong>
