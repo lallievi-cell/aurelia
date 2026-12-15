@@ -27,6 +27,8 @@ import {
   borrowMoney,
   repayMoney,
   acceptInvestmentRound,
+  investmentGate,
+  creditOffer,
   acquireRival,
   extendPatent,
 } from "@/tycoon/model";
@@ -35,7 +37,7 @@ import { fireConfetti } from "@/tycoon/celebrate";
 import {
   type CreditRating,
   type InvestmentRound,
-  calculateCreditRating,
+  roundEquityPercent,
 } from "@/tycoon/finance";
 import {
   calculateEnterpriseValuation,
@@ -44,7 +46,6 @@ import {
   RANKS,
 } from "@/tycoon/valuation";
 import { ACHIEVEMENTS_LIST, type Achievement } from "@/tycoon/achievements";
-import { operationalRevenue } from "@/tycoon/engine/cash";
 import { analyzeFinancialHealth, type WeekLedger } from "@/tycoon/ledger";
 
 interface FinanceViewProps {
@@ -68,10 +69,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
   // Credit Rating & Debt
   const loan = game.finance?.loan ?? 0;
   const equityPct = game.finance?.equityOwned ?? 100;
-  const ratingInfo = useMemo(() => {
-    const annualRev = (game.ledger ?? []).slice(-52).reduce((s, l) => s + operationalRevenue(l), 0);
-    return calculateCreditRating(annualRev, game.cash, loan, game.reputation);
-  }, [game.ledger, game.cash, loan, game.reputation]);
+  const ratingInfo = useMemo(() => creditOffer(game), [game]);
 
   const availableCredit = Math.max(0, ratingInfo.maxLoan - loan);
   const weeklyRatePct = (ratingInfo.interestRate * 100).toFixed(2);
@@ -507,8 +505,8 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
           <div className="space-y-2.5">
             {rounds.map((round) => {
               const alreadyTaken = round.completed;
-              const meetsBatches = game.stats.batches >= (round.needBatches ?? 0);
-              const canTake = !alreadyTaken && meetsBatches;
+              const gate = investmentGate(game,round);
+              const canTake = !alreadyTaken && !gate;
 
               return (
                 <div
@@ -538,14 +536,14 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
                         +{euro(round.cashRaised)}
                       </span>
                       <span className="text-[11px] text-amber">
-                        -{round.equityPercent}% quote
+                        {(alreadyTaken?round.equityPercent:roundEquityPercent(round)).toFixed(2)}% post-money
                       </span>
                     </div>
                   </div>
 
                   <div className="mt-3 flex items-center justify-between text-xs pt-2 border-t border-line/40">
                     <span className="text-mist">
-                      {round.needBatches ? `Richiede ${round.needBatches} lotti consegnati` : "Nessun prerequisito"}
+                      {alreadyTaken ? "Round chiuso" : gate ?? "Requisiti soddisfatti"}
                     </span>
 
                     {alreadyTaken ? (
