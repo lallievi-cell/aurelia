@@ -1743,7 +1743,8 @@ function refreshOffers(g: Game, force: boolean) {
   if(releaseReady(g)){
     const liveTier=(["pilota","standard","premium","sterile"] as Tier[]).find(t=>deskLines(g,t).some(l=>l.fit&&!!lineOf(g,g.rooms.find(r=>r.id===l.id)!)));
     if(liveTier&&!g.offers.some(o=>contractKind(o)==="routine"&&contractForecast(g,o).feasible)){
-      const replace=g.offers.findIndex(o=>!o.intro&&!contractForecast(g,o).feasible);
+      let replace=g.offers.findIndex(o=>!o.intro&&!contractForecast(g,o).feasible);
+      if(replace<0)replace=g.offers.findIndex(o=>!o.intro&&contractKind(o)!=="routine");
       if(g.offers.length<cap||replace>=0){
         if(g.offers.length>=cap)g.offers.splice(replace,1);
         pushOffer(g,undefined,{kind:"routine",tier:liveTier});
