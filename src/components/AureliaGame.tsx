@@ -52,7 +52,9 @@ import {
   hire,
   hireCost,
   houseGate,
-  jobPace,
+  productionStatus,
+  lotProgress,
+  qcCapacity,
   installGear,
   labPace,
   launchProduct,
@@ -83,8 +85,6 @@ import {
   roomOnline,
   seatsFor,
   scienceRate,
-  sellerOn,
-  siteRead,
   skipLesson,
   setAutoBuy,
   setPrice,
@@ -617,7 +617,7 @@ export function AureliaGame() {
           )
         ) : (
           <div className="absolute inset-0 min-w-0 overflow-x-hidden overflow-y-auto px-4 py-4 pb-28">
-            {tab === "deals" ? <Deals game={game} apply={apply} /> : null}
+            {tab === "deals" ? <Deals game={game} apply={apply} onRoom={(id)=>{setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
             {tab === "research" ? <Research game={game} apply={apply} indication={indication} setIndication={setIndication} /> : null}
             {tab === "tech" ? <TechTree game={game} apply={apply} /> : null}
             {tab === "team" ? <Team game={game} apply={apply} /> : null}
@@ -1022,6 +1022,7 @@ function RoomPanel({
         {room.halt > 0 ? ` · ferma ${room.halt} sett.` : ""} · posti {slotsFor(room)}
       </p>
       <div className={`rounded-xl border p-3 ${status.tone==="warning"?"border-amber/50 bg-amber/10":"border-teal/30 bg-teal/5"}`}><p className="font-semibold">{status.title}</p><p className="text-sm text-mist">{status.detail}</p></div>
+      {room.type==="qc"&&<p className="text-sm text-mist">Capacità dei controlli nel campus: {qcCapacity(game)>0?"attiva":"non disponibile"} · {game.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length} lotti in attesa.</p>}
       <p className="text-sm">{def.blurb}</p>
       {def.role ? (
         <div className="grid gap-2">
@@ -1159,7 +1160,7 @@ const CLAUSES: { key: "rush" | "tight" | "penalty"; name: string; text: string }
   { key: "penalty", name: "Penale", text: "Il primo scarto o il ritardo costa. Paga +8%." },
 ];
 
-function Deals({ game, apply }: { game: Game; apply: (g: Game | string) => void }) {
+function Deals({ game, apply, onRoom }: { game: Game; apply: (g: Game | string) => void; onRoom:(id:string)=>void }) {
   const [open, setOpen] = useState<string | null>(null);
   const clients = game.clients ?? [];
   const jobs = [...game.jobs].sort((a, b) => (a.status === b.status ? (a.due ?? 0) - (b.due ?? 0) : a.status === "active" ? -1 : 1));
@@ -1170,24 +1171,25 @@ function Deals({ game, apply }: { game: Game; apply: (g: Game | string) => void 
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal">Sala</p>
         <h2 className="font-display text-4xl leading-none">Contratti</h2>
         <p className="mt-2 text-sm leading-snug text-mist">
-          {sellerOn(game) ? "La sala tiene quattro buste e alza l'incasso di ogni lotto." : "Tre buste alla volta. Con la sala e un commerciale diventano quattro, e pagano meglio."} {siteRead(game)}
+          Scegli un ordine, prepara il laboratorio e osserva i lotti fino alla consegna.
         </p>
       </div>
 
       <section className="grid gap-2">
-        <h3 className="font-display text-2xl">In macchina</h3>
-        {jobs.length ? jobs.map((job) => <JobCard key={job.id} game={game} job={job} apply={apply} />) : <p className="rounded-2xl border border-dashed border-line px-3 py-4 text-sm text-mist">Nessun lotto in macchina. Firma una busta.</p>}
+        <h3 className="font-display text-2xl">Ordini in lavorazione</h3>
+        {game.productionReport?.deliveries.map(lot=><div key={lot.lotId} className="rounded-xl border border-teal/30 bg-teal/10 p-3 text-sm"><p className="font-semibold text-teal">Lotto consegnato · {lot.paidNow?"+":""}{euro(lot.amount)}</p><p>{lot.client}{lot.paidNow?" · Incassato":" · Fatturato"}</p></div>)}
+        {jobs.length ? jobs.map((job) => <JobCard key={job.id} game={game} job={job} apply={apply} onRoom={onRoom} />) : <p className="rounded-2xl border border-dashed border-line px-3 py-4 text-sm text-mist">Nessun ordine attivo. Scegline uno qui sotto.</p>}
       </section>
 
       <section className="grid gap-3">
-        <h3 className="font-display text-2xl">Sul tavolo</h3>
+        <h3 className="font-display text-2xl">Nuovi ordini</h3>
         {offers.length ? offers.map((offer) => (
           <Letter key={offer.id} game={game} offer={offer} open={open === offer.id} apply={apply} toggle={() => setOpen(open === offer.id ? null : offer.id)} signed={() => setOpen(null)} />
         )) : <p className="text-sm text-mist">Il tavolo è vuoto. Le case riscrivono entro un paio di settimane.</p>}
       </section>
 
       <section className="grid gap-2">
-        <h3 className="font-display text-2xl">Le case</h3>
+        <h3 className="font-display text-2xl">Clienti</h3>
         <div className="-mx-4 flex w-[calc(100%+2rem)] min-w-0 gap-2 overflow-x-auto px-4 pb-1">
           {clients.map((client) => (
             <div key={client.id} className="flex w-28 shrink-0 flex-col gap-1 rounded-2xl border border-line bg-card px-2 py-2">
@@ -1259,7 +1261,7 @@ function OrderButton({ label, have, cap, onClick }: { label: string; have: numbe
 
 function BatchRail({ job, light }: { job: Job; light?: boolean }) {
   const done = job.done ?? 0;
-  const progress = job.progress ?? 0;
+  const progress = lotProgress(job);
   return (
     <div className="flex gap-1.5">
       {Array.from({ length: job.batches }, (_, i) => {
@@ -1281,7 +1283,8 @@ function dueLabel(game: Game, job: Job) {
   return left === -1 ? "in ritardo di una settimana" : `in ritardo di ${-left} sett.`;
 }
 
-function JobCard({ game, job, apply }: { game: Game; job: Job; apply: (g: Game | string) => void }) {
+function JobCard({ game, job, apply, onRoom }: { game: Game; job: Job; apply: (g: Game | string) => void; onRoom:(id:string)=>void }) {
+  const status=productionStatus(game,job);
   const late = game.week > (job.due ?? game.week);
   const room = game.rooms.find((r) => r.id === job.roomId);
   const lines = deskLines(game, job.tier).filter((line) => line.fit);
@@ -1294,18 +1297,16 @@ function JobCard({ game, job, apply }: { game: Game; job: Job; apply: (g: Game |
           <p className="text-sm">{job.done}/{job.batches}</p>
         </div>
         <div className="mt-3"><BatchRail job={job} light /></div>
-        <div className="mt-2 grid grid-cols-3 gap-1 text-center text-[10px] font-semibold uppercase tracking-wide">
-          {(["reazione", "filtro", "rilascio"] as const).map((id, index) => {
-            const at = ["reazione", "filtro", "rilascio"].indexOf(job.step ?? "reazione");
-            const label = id === "reazione" ? "Reazione" : id === "filtro" ? "Filtro" : "Rilascio";
-            return <span key={id} className={`rounded-full py-1 ${index < at ? "bg-teal text-card" : index === at ? "bg-amber text-ink" : "bg-white/10 text-white/45"}`}>{label}</span>;
+        <div className="mt-2 grid grid-cols-3 gap-1 text-center text-xs font-semibold">
+          {["Produzione","Controllo","Consegna"].map((label,index)=>{
+            const stage=job.step==="rilascio"?1:0;
+            return <span key={label} className={`rounded-lg py-2 ${index<stage?"bg-teal text-card":index===stage?"bg-amber text-ink":"bg-white/10 text-white/70"}`}>{label}</span>;
           })}
         </div>
-        <p className={`mt-2 text-sm ${late ? "text-amber" : "text-white/70"}`}>
-          {room ? roomDef(room.type).name : "Linea"} · {dueLabel(game, job)}
-          {job.scrap ? ` · ${job.scrap} scarti` : ""}
-          <span className="block">{jobPace(game, job)}</span>
-        </p>
+        <p className={`mt-3 text-sm font-semibold ${status.blocked?"text-amber":"text-white"}`}>{status.label}</p>
+        <p className="text-sm text-white/80">{status.detail}</p>
+        <p className="mt-1 text-xs text-white/70">{room?roomDef(room.type).name:"Linea"} · {dueLabel(game,job)}{job.scrap?` · ${job.scrap} scarti`:""}</p>
+        {status.roomId&&<button type="button" className="mt-2 min-h-11 rounded-xl bg-white/10 px-3 text-sm text-card" onClick={()=>onRoom(status.roomId!)}>Vai alla stanza</button>}
       </article>
     );
   }
@@ -1313,7 +1314,7 @@ function JobCard({ game, job, apply }: { game: Game; job: Job; apply: (g: Game |
     <article className="letter queue px-4 py-3 pl-5">
       <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-amber">In coda · {SHAPE_LABEL[job.shape] ?? TIER_LABEL[job.tier]}</p>
       <h4 className="mt-1 font-display text-2xl leading-none">{job.client}</h4>
-      <p className={`mt-1 text-sm ${late ? "text-amber" : "text-mist"}`}>{dueLabel(game, job)} · {jobPace(game, job)}</p>
+      <p className={`mt-1 text-sm ${late ? "text-amber" : "text-mist"}`}>{dueLabel(game, job)} · {status.detail}</p>
       {lines.length ? (
         <div className="mt-2 flex flex-wrap gap-1.5">
           <button type="button" className={`min-h-11 rounded-full px-3 text-sm ${job.prefer ? "bg-card" : "bg-ink text-card"}`} onClick={() => apply(pinJob(game, job.id, null))}>Prima libera</button>
