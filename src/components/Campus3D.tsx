@@ -174,6 +174,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
     <div className="relative w-full h-full overflow-hidden select-none bg-paper">
       {/* 3D WebGL Canvas */}
       <div
+        data-testid="campus-scene"
         ref={containerRef}
         className={`absolute inset-0 w-full h-full touch-none ${
           bulldozer
