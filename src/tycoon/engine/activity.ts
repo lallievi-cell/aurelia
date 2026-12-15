@@ -1,11 +1,16 @@
-import { gearOn, productionStatus, qcRoomCapacity, roomOnline, type Game, type Room } from "@/tycoon/model";
+import { gearOn, gearOperational, productionStatus, qcRoomCapacity, roomOnline, researchPlan, type Game, type Room } from "@/tycoon/model";
 import { roomIssue } from "@/tycoon/engine/guidance";
 export type Activity = {kind:"idle"|"making"|"checking"|"waiting"|"blocked";label:string;machineIds:string[];crewWorking:boolean};
 const productionRooms = ["pilot","plant","sterile"];
 export function roomActivity(g:Game,room:Room):Activity|null{
   const idle:Activity={kind:"idle",label:"Pronta",machineIds:[],crewWorking:false};
-  if(!productionRooms.includes(room.type)&&room.type!=="qc")return null;
+  if(!productionRooms.includes(room.type)&&room.type!=="qc"&&room.type!=="discovery")return null;
   const issue=roomIssue(g,room);
+  if(room.type==="discovery"){
+    const lab=researchPlan(g).labs.find(l=>l.roomId===room.id);
+    if(!lab)return {...idle,kind:"blocked",label:issue.title};
+    return {kind:"making",label:lab.projectId?"Ricerca progetto":"Nuove conoscenze",machineIds:room.slots.filter((s,i)=>s.item&&["banco","lcms","sintetizzatore"].includes(s.item.defId)&&gearOperational(g,room.id,i)).map(s=>s.item!.defId),crewWorking:true};
+  }
   if(room.type==="qc"){
     const ready=qcRoomCapacity(g,room)>0;
     if(!ready)return {kind:"blocked",label:issue.title==="Stanza operativa"?"Controllo non pronto":issue.title,machineIds:[],crewWorking:false};
