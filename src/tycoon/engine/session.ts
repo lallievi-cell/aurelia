@@ -1,0 +1,38 @@
+import { BALANCE } from "@/tycoon/balance";
+import { canInstall, canUpgradeGear, gearDef, gearOn, installGear, powerReport, roomOnline, upgradeGear, upgradeGearCost, waitingProgram, type Game } from "@/tycoon/model";
+export type Speed=1|2|4;
+export const weekDurationMs=(speed:Speed)=>BALANCE.session.weekMs/speed;
+export function canAdvance(g:Game|null|undefined):g is Game{
+  return !!g&&!g.distress?.bankrupt&&!g.pendingDecision&&!waitingProgram(g);
+}
+export function shouldPauseForDelivery(previous:Game,next:Game){
+  return !previous.guideHidden&&previous.stats.batches===0&&next.stats.batches>0;
+}
+export function setGuideHidden(g:Game,hidden:boolean):Game{return {...g,guideHidden:hidden};}
+export type IntroUpgrade={id:"speed"|"quality"; title:string;description:string;cost:number;roomId:string;index:number;blocked:string|null};
+export function introUpgrades(g:Game):IntroUpgrade[]{
+  if(g.stats.batches===0||g.firstImprovement)return [];
+  const choices:IntroUpgrade[]=[];
+  const pilot=g.rooms.find(r=>r.type==="pilot");
+  if(pilot&&!pilot.slots.some(s=>s.item?.defId==="filtro-pilota")){
+    const index=pilot.slots.findIndex(s=>!s.item);
+    if(index>=0){
+      const def=gearDef("filtro-pilota"),power=powerReport(g);
+      const blocked=canInstall(g,pilot.id,index,def.id)||(!roomOnline(g,pilot)||pilot.halt>0?"Prima rendi operativa la stanza.":power.demand+def.kw>power.supply?"Serve più energia.":null);
+      choices.push({id:"speed",title:"Più velocità",description:"Installa un filtro: accorcia la lavorazione e libera prima la linea. Usa 2 kW.",cost:def.cost,roomId:pilot.id,index,blocked});
+    }
+  }
+  const qc=g.rooms.find(r=>r.type==="qc"&&r.slots.some(s=>s.item?.defId==="bilancia"&&s.item.level===1));
+  if(qc){
+    const index=qc.slots.findIndex(s=>s.item?.defId==="bilancia"&&s.item.level===1);
+    const blocked=canUpgradeGear(g,qc.id,index)||(!gearOn(g,qc.id,index)?"Prima rendi operativo il controllo.":null);
+    choices.push({id:"quality",title:"Più affidabilità",description:"Calibra gli strumenti: meno scarti e più capacità di controllo con analisti sufficienti.",cost:upgradeGearCost(qc.slots[index]!.item!),roomId:qc.id,index,blocked});
+  }
+  return choices;
+}
+export function buyIntroUpgrade(g:Game,id:IntroUpgrade["id"]):Game|string{
+  const choice=introUpgrades(g).find(c=>c.id===id);
+  if(!choice)return "Miglioramento non disponibile.";
+  if(choice.blocked)return choice.blocked;
+  return id==="speed"?installGear(g,choice.roomId,choice.index,"filtro-pilota"):upgradeGear(g,choice.roomId,choice.index);
+}
