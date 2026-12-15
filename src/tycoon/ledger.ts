@@ -76,14 +76,15 @@ export function analyzeFinancialHealth(cash: number, history: WeekLedger[]): Fin
   }
 
   const sample = history.slice(-12); // last 12 weeks
-  const totalRev = sample.reduce((acc, l) => acc + l.revenue.total, 0);
+  const totalRev = sample.reduce((acc, l) => acc + l.revenue.batches + l.revenue.commerce + l.revenue.licenses, 0);
   const totalExp = sample.reduce((acc, l) => acc + l.expenses.total, 0);
   const revenueAverage = Math.round(totalRev / sample.length);
   const expenseAverage = Math.round(totalExp / sample.length);
   const netAverage = revenueAverage - expenseAverage;
 
   const marginPercent = revenueAverage > 0 ? Math.round((netAverage / revenueAverage) * 100) : -100;
-  const burnRate = netAverage < 0 ? -netAverage : 0;
+  const avgOperatingCash = sample.reduce((sum,l)=>sum+(l.cashFlow?.operating??l.net),0)/sample.length;
+  const burnRate = Math.max(0, Math.round(-avgOperatingCash));
   const runwayWeeks = burnRate > 0 ? (cash > 0 ? Math.floor(cash / burnRate) : 0) : Infinity;
 
   let status: FinancialHealth["status"] = "solid";
