@@ -1,3 +1,4 @@
+import { BALANCE, baseLineSpeed, productionRisk } from "@/tycoon/balance";
 import { nextRandom, seedFromString, spendPhaseTime, validMoney } from "@/tycoon/engine/foundation";
 import { type WeekLedger } from "@/tycoon/ledger";
 import { postCash, summarizeCash, operationalRevenue, type CashEntry } from "@/tycoon/engine/cash";
@@ -595,9 +596,9 @@ export function newGame(name: string, focus: Focus): Game {
     name: name.trim().slice(0, 22) || "Aurelia",
     focus,
     week: 1,
-    cash: 2_400_000,
-    reputation: 46,
-    quality: 42,
+    cash: BALANCE.foundation.cash,
+    reputation: BALANCE.foundation.reputation,
+    quality: BALANCE.foundation.quality,
     seq: 1,
     rngState: seedFromString(`${name}:${focus}`),
     pendingCash: [],
@@ -746,7 +747,7 @@ export function roomOnline(g: Game, room: Room) {
 export type PowerReport = { supply: number; demand: number; off: { roomId: string; index: number }[] };
 
 export function powerReport(g: Game): PowerReport {
-  let supply = 6 + (hasMastery(g, "utilities") && g.rooms.some((r) => r.type === "power" && r.halt === 0 && roomOnline(g, r)) ? 2 : 0);
+  let supply = BALANCE.foundation.power + (hasMastery(g, "utilities") && g.rooms.some((r) => r.type === "power" && r.halt === 0 && roomOnline(g, r)) ? 2 : 0);
   const loads: { roomId: string; index: number; kw: number; supply: number }[] = [];
   for (const room of g.rooms) {
     if (!roomOnline(g, room) || room.halt > 0) continue;
@@ -1428,8 +1429,8 @@ function crewMul(g: Game, room: Room) {
   const ops = staffIn(g, room.id, "operator");
   if (!ops.length) return 1;
   const skill = ops.reduce((sum, member) => sum + member.skill, 0) / ops.length;
-  let mul = 0.88 + 0.04 * skill;
-  if (ops.some((member) => member.trait === "svelto")) mul *= 1.05;
+  let mul = BALANCE.production.crewBase + BALANCE.production.crewSkill * skill;
+  if (ops.some((member) => member.trait === "svelto")) mul *= BALANCE.production.fastTrait;
   return mul;
 }
 function lineOf(g: Game, room: Room) {
@@ -1439,7 +1440,7 @@ function lineOf(g: Game, room: Room) {
   const lv = (id: string) => room.slots.find((s) => s.item?.defId === id)?.item?.level ?? 0;
   if (room.type === "pilot" && on("reattore")) {
     const m = lv("reattore");
-    let vel = 0.7 * (0.6 + 0.2 * m) * (0.85 + 0.05 * room.level);
+    let vel = baseLineSpeed("pilot", m, room.level);
     if (on("filtro-pilota")) vel *= 1.08;
     if (hasMastery(g, "reattore50")) vel *= 1.06;
     vel *= crewMul(g, room);
@@ -1448,7 +1449,7 @@ function lineOf(g: Game, room: Room) {
   if (room.type === "plant" && on("reattore-gmp")) {
     if (!gownOk(g)) return null;
     const m = lv("reattore-gmp");
-    let vel = 1 * (0.55 + 0.15 * m) * (0.85 + 0.05 * room.level);
+    let vel = baseLineSpeed("plant", m, room.level);
     if (on("filtro")) vel *= 1.12;
     if (on("riempimento")) vel *= 1.15;
     if (hasTech(g, "continuo")) vel += hasMastery(g, "continuo") ? 0.36 : 0.25;
@@ -1459,7 +1460,7 @@ function lineOf(g: Game, room: Room) {
   if (room.type === "sterile" && on("bioreattore")) {
     if (!gownOk(g) || !itemOn(g, "pw")) return null;
     const m = lv("bioreattore");
-    let vel = 0.62 * (0.6 + 0.13 * m) * (0.85 + 0.05 * room.level);
+    let vel = baseLineSpeed("sterile", m, room.level);
     vel *= on("isolatore") ? 1 : 0.5;
     if (itemOn(g, "wfi")) vel *= 1.1;
     if (hasMastery(g, "acque") && itemOn(g, "wfi")) vel *= 1.05;
@@ -1645,12 +1646,12 @@ function pushOffer(g: Game, fixed?: { client: Client; tier: Tier; shape: Shape; 
   const client = fixed?.client ?? pickClient(g, tier);
   let batches = shape === "fornitura" || tier === "premium" ? 3 : 2;
   if (tier === "sterile") batches = 2;
-  const payEach = tier === "pilota" ? 130_000 : tier === "standard" ? 155_000 : tier === "premium" ? 200_000 : 240_000;
-  const shapeMul = shape === "trasferimento" ? 0.7 : shape === "fornitura" ? 1.06 : 1;
+  const payEach = BALANCE.contracts.pay[tier];
+  const shapeMul = shape === "trasferimento" ? BALANCE.contracts.transferMultiplier : shape === "fornitura" ? BALANCE.contracts.campaignMultiplier : 1;
   const scale = tier === "premium" && hasMastery(g, "stabilita") ? 1.04 : 1;
   const clauses: Clauses = shape === "urgenza" ? { rush: true, tight: false, penalty: true } : { rush: false, tight: false, penalty: false };
   const basePay = Math.round(batches * payEach * shapeMul * trustMul(client.trust) * deskMood(g) * (fixed?.payMul ?? 1) * scale);
-  const baseQuality = tier === "pilota" ? 46 : tier === "standard" ? 58 : tier === "premium" ? 70 : 74;
+  const baseQuality = BALANCE.contracts.quality[tier];
   g.offers.push({
     id: nid(g, "o"),
     client: client.name,
@@ -1787,11 +1788,11 @@ export function jobPace(g: Game, job: Job) {
     const note = chainNote(g, job);
     const order = STEPS;
     const at = Math.max(0, order.indexOf(job.step ?? "reazione"));
-    const practiced = 1 + ((g.processes.find((p) => p.id === job.processId)?.known ?? 0) / 100) * 0.15;
+    const practiced = 1 + ((g.processes.find((p) => p.id === job.processId)?.known ?? 0) / 100) * BALANCE.production.learningSpeed;
     const unit = (step: Step) => {
       const mul = stepMul(g, room, line.kind, step);
       if (mul <= 0) return 99;
-      return 1 / Math.max(0.15, line.vel * 3 * mul * practiced);
+      return 1 / Math.max(0.15, line.vel * BALANCE.production.workRate * mul * practiced);
     };
     if (unit(job.step ?? "reazione") >= 90) return note ?? "Fermo.";
     let weeks = unit(job.step ?? "reazione") * Math.max(0, 1 - job.progress);
@@ -1861,8 +1862,8 @@ export function releaseReady(g: Game) {
 
 function stepMul(g: Game, room: Room, kind: "pilot" | "plant" | "sterile", step: Step) {
   if (step === "reazione") return 1;
-  if (step === "filtro") return filterOn(g, room, kind) ? 1.15 : 0.35;
-  return releaseReady(g) ? 1.2 : 0;
+  if (step === "filtro") return filterOn(g, room, kind) ? BALANCE.production.filterWithEquipment : BALANCE.production.filterWithoutEquipment;
+  return releaseReady(g) ? BALANCE.production.releaseRate : 0;
 }
 
 export function chainNote(g: Game, job: Job) {
@@ -1882,7 +1883,7 @@ function produce(g: Game) {
     if (job.done >= job.batches || g.week <= job.due) continue;
     if (g.week <= job.due + 4) g.reputation = clamp(g.reputation - 1, 0, 100);
     if (job.clauses.penalty && !job.lateHit) {
-      const hit = Math.round(job.pay * 0.08);
+      const hit = Math.round(job.pay * BALANCE.production.latePenalty);
       postCash(g, "penalties", -(hit));
       job.lateHit = true;
       pushLog(g, `${job.client}: penale di ritardo ${euro(hit)}.`, "bad");
@@ -1913,7 +1914,7 @@ function produce(g: Game) {
     if (!room || !line) continue;
     const okMats = () => tryFill(g, "api", job.api) && tryFill(g, "solvent", job.solvent) && tryFill(g, "eccipient", job.eccipient) && tryFill(g, "vials", job.vials);
     const proc = g.processes.find((item) => item.id === job.processId);
-    const practiced = 1 + ((proc?.known ?? 0) / 100) * 0.15;
+    const practiced = 1 + ((proc?.known ?? 0) / 100) * BALANCE.production.learningSpeed;
     // Each phase consumes actual time and rechecks its own prerequisites.
     // Legacy saves may contain excess progress from the former carry-over model.
     job.progress = clamp(job.progress, 0, 1);
@@ -1928,7 +1929,7 @@ function produce(g: Game) {
         }
         break;
       }
-      const work = spendPhaseTime(job.progress, line.vel * 3 * mul * practiced, remaining);
+      const work = spendPhaseTime(job.progress, line.vel * BALANCE.production.workRate * mul * practiced, remaining);
       job.progress = work.progress;
       remaining = work.remaining;
       if (!work.completed) break;
@@ -1953,7 +1954,7 @@ function produce(g: Game) {
         continue;
       }
       job.progress = 0;
-      let fail = 0.04 + Math.max(0, job.quality - coverage(g)) / 140;
+      let fail = 0;
       if (job.tier === "sterile" && !itemOn(g, "isolatore")) fail += 0.1;
       if (job.tier === "sterile" && !hasGear(g, "micro")) fail += 0.06;
       if (room.slots.some((s) => s.item?.defId === "cip" && gearOn(g, room.id, room.slots.indexOf(s)))) fail -= 0.04;
@@ -1963,8 +1964,7 @@ function produce(g: Game) {
       if (staffIn(g, room.id, "operator").some((member) => member.trait === "preciso")) fail -= 0.012;
       if (g.staff.some((member) => member.trait === "preciso" && member.role === "qa" && g.rooms.find((r) => r.id === member.roomId)?.type === "qc")) fail -= 0.008;
       const known = g.processes.find((item) => item.id === job.processId)?.known ?? 0;
-      fail -= (known / 100) * 0.05;
-      fail = clamp(fail, 0.02, 0.45);
+      fail = productionRisk(job.quality, coverage(g), known, fail);
       if (nextRandom(g, g.seq) < fail) {
         job.scrap += 1;
         job.step = "reazione";
@@ -1976,7 +1976,7 @@ function produce(g: Game) {
         nudgeRival(g, 0.5);
         addFloating("Scarto!", "bad", room.c, room.r);
         if (job.clauses.penalty && !job.penalScrap) {
-          const hit = Math.round((job.pay / job.batches) * 0.4);
+          const hit = Math.round((job.pay / job.batches) * BALANCE.production.scrapPenalty);
           postCash(g, "penalties", -(hit));
           job.penalScrap = true;
           pushLog(g, `${job.client}: scarto con penale ${euro(hit)}.`, "bad");
@@ -1990,7 +1990,7 @@ function produce(g: Game) {
         if (blister) slice = Math.round(slice * (1 + 0.05 * blister));
         if (hasGear(g, "astuccio")) slice = Math.round(slice * 1.06);
         if (commercial) slice = Math.round(slice * sellerCut(g));
-        if (line.kind === "plant" && !line.fill) slice = Math.round(slice * 0.9);
+        if (line.kind === "plant" && !line.fill) slice = Math.round(slice * BALANCE.production.unfilledGmpMultiplier);
         postCash(g, "batches", slice);
         g.stats.revenue += slice;
         addFloating(`+${euro(slice)}`, "good", room.c, room.r);
@@ -2056,14 +2056,14 @@ function marketMul(program: Program) {
   return 0.92 + (indicationOf(program.indication).pull - 1) * 0.35;
 }
 export function trialRisk(g: Game, program: Program) {
-  const base = program.stage === "phase1" ? 0.1 : program.stage === "phase2" ? 0.18 : program.stage === "phase3" ? 0.26 : 0;
+  const base = program.stage === "phase1" || program.stage === "phase2" || program.stage === "phase3" ? BALANCE.clinical[program.stage] : 0;
   if (!base) return 0;
   let chance = base + indicationOf(program.indication).risk * 0.45 - g.quality / 500;
   if (hasGear(g, "biostat")) chance -= 0.06;
   if ((program.heat ?? 0) >= 3) chance += 0.04;
   if (hasMastery(g, "clinica3")) chance -= 0.03;
   if (g.staff.some((member) => member.role === "clinical" && member.trait === "calmo" && member.roomId)) chance -= 0.015;
-  return clamp(chance, 0.03, 0.5);
+  return clamp(chance, BALANCE.clinical.minRisk, BALANCE.clinical.maxRisk);
 }
 export function licenseValue(program: Program, g?: Game) {
   const bonus = program.stage === "phase3" ? 700_000 : program.stage === "phase2" ? 380_000 : program.stage === "phase1" ? 180_000 : 0;
@@ -2678,7 +2678,7 @@ export function tick(g: Game) {
   const previousRank = currentRank(previousPeak);
   // Only award once when exceeding the historical high-water rank.
   if (cRank.minValuation > previousRank.minValuation) {
-    const bonusCash = Math.min(1_000_000, Math.round(cRank.minValuation * 0.02));
+    const bonusCash = Math.min(BALANCE.finance.rankRewardCap, Math.round(cRank.minValuation * BALANCE.finance.rankRewardRate));
     if (bonusCash > 0) {
       postCash(next, "goals", bonusCash);
       next.reputation = clamp(next.reputation + 5, 0, 100);
@@ -2690,7 +2690,7 @@ export function tick(g: Game) {
   const currentLedger = summarizeCash(next, openingCash);
   next.pendingCash = [];
   if (next.finance) {
-    const annualRevenue = [...(next.ledger ?? []).slice(-51), currentLedger]
+    const annualRevenue = [...(next.ledger ?? []).slice(-(BALANCE.finance.ledgerWeeks - 1)), currentLedger]
       .reduce((sum, entry) => sum + operationalRevenue(entry), 0);
     const cred = calculateCreditRating(annualRevenue, next.cash, next.finance.loan, next.reputation);
     next.finance.creditRating = cred.rating;
@@ -2701,7 +2701,7 @@ export function tick(g: Game) {
   next.lastWeekSummary = currentLedger;
   next.ledger ??= [];
   next.ledger.push(currentLedger);
-  if (next.ledger.length > 52) next.ledger.shift();
+  if (next.ledger.length > BALANCE.finance.ledgerWeeks) next.ledger.shift();
 
   next.history.push(Math.round(next.cash));
   if (next.history.length > 52) next.history.shift();
