@@ -1,3 +1,4 @@
+import { nextRandom, seedFromString, spendPhaseTime, validMoney } from "@/tycoon/engine/foundation";
 import { type WeekLedger, createEmptyLedger, finalizeLedger } from "@/tycoon/ledger";
 import { addFloating } from "@/tycoon/floating";
 import { type FinanceState, initialFinanceState, calculateCreditRating } from "@/tycoon/finance";
@@ -175,6 +176,7 @@ export type Game = {
   reputation: number;
   quality: number;
   seq: number;
+  rngState?: number;
   owned: ParcelId[];
   tiles: Tile[][];
   rooms: Room[];
@@ -595,6 +597,7 @@ export function newGame(name: string, focus: Focus): Game {
     reputation: 46,
     quality: 42,
     seq: 1,
+    rngState: seedFromString(`${name}:${focus}`),
     owned: ["fondazione"],
     tiles: blankTiles(),
     rooms: [],
@@ -1534,6 +1537,7 @@ function patchPerson(s: Staff, hired: boolean, week: number) {
   else s.leave ??= week + 5;
 }
 function heal(g: Game) {
+  g.rngState ??= seedFromString(`${g.name}:${g.focus}:${g.week}:${g.seq}`);
   g.mastered ??= [];
   g.mastered = g.mastered.filter((id) => g.tech.includes(id));
   g.staff ??= [];
@@ -1778,10 +1782,11 @@ export function jobPace(g: Game, job: Job) {
     const note = chainNote(g, job);
     const order = STEPS;
     const at = Math.max(0, order.indexOf(job.step ?? "reazione"));
+    const practiced = 1 + ((g.processes.find((p) => p.id === job.processId)?.known ?? 0) / 100) * 0.15;
     const unit = (step: Step) => {
       const mul = stepMul(g, room, line.kind, step);
       if (mul <= 0) return 99;
-      return 1 / Math.max(0.15, line.vel * 3 * mul);
+      return 1 / Math.max(0.15, line.vel * 3 * mul * practiced);
     };
     if (unit(job.step ?? "reazione") >= 90) return note ?? "Fermo.";
     let weeks = unit(job.step ?? "reazione") * Math.max(0, 1 - job.progress);
@@ -1844,9 +1849,10 @@ function filterOn(g: Game, room: Room, kind: "pilot" | "plant" | "sterile") {
 }
 
 export function releaseReady(g: Game) {
-  const qc = g.rooms.find((room) => room.type === "qc" && roomOnline(g, room) && room.halt === 0);
-  if (!qc || staffIn(g, qc.id, "qa").length === 0) return false;
-  return hasGear(g, "bilancia") || hasGear(g, "hplc");
+  return g.rooms.some((room) => room.type === "qc" && roomOnline(g, room) && room.halt === 0 &&
+    staffIn(g, room.id, "qa").length > 0 && room.slots.some((slot, index) =>
+      (slot.item?.defId === "bilancia" || slot.item?.defId === "hplc") && gearOn(g, room.id, index)));
+
 }
 
 function stepMul(g: Game, room: Room, kind: "pilot" | "plant" | "sterile", step: Step) {
@@ -1905,18 +1911,24 @@ function produce(g: Game, ledger?: WeekLedger) {
     const okMats = () => tryFill(g, "api", job.api, ledger) && tryFill(g, "solvent", job.solvent, ledger) && tryFill(g, "eccipient", job.eccipient, ledger) && tryFill(g, "vials", job.vials, ledger);
     const proc = g.processes.find((item) => item.id === job.processId);
     const practiced = 1 + ((proc?.known ?? 0) / 100) * 0.15;
-    const step = job.step ?? "reazione";
-    const mul = stepMul(g, room, line.kind, step);
-    if (mul <= 0) {
-      if (g.week % 2 === 0) {
-        nudgeRival(g, 0.35);
-        pushLog(g, `${job.client} è in quarantena. Un rivale prende quota.`, "bad");
-      }
-      continue;
-    }
-    job.progress = Math.min(8, job.progress + line.vel * 3 * mul * practiced);
+    // Each phase consumes actual time and rechecks its own prerequisites.
+    // Legacy saves may contain excess progress from the former carry-over model.
+    job.progress = clamp(job.progress, 0, 1);
+    let remaining = 1;
     let warned = false;
-    while (job.progress >= 1 && job.done < job.batches) {
+    while (remaining > 1e-9 && job.done < job.batches) {
+      const mul = stepMul(g, room, line.kind, job.step ?? "reazione");
+      if (mul <= 0) {
+        if (g.week % 2 === 0) {
+          nudgeRival(g, 0.35);
+          pushLog(g, `${job.client} è in quarantena. Un rivale prende quota.`, "bad");
+        }
+        break;
+      }
+      const work = spendPhaseTime(job.progress, line.vel * 3 * mul * practiced, remaining);
+      job.progress = work.progress;
+      remaining = work.remaining;
+      if (!work.completed) break;
       if (job.step === "reazione") {
         if (!okMats() || have(g, "api") < job.api || have(g, "solvent") < job.solvent || have(g, "eccipient") < job.eccipient || have(g, "vials") < job.vials) {
           job.progress = 1;
@@ -1924,7 +1936,7 @@ function produce(g: Game, ledger?: WeekLedger) {
           warned = true;
           break;
         }
-        job.progress -= 1;
+        job.progress = 0;
         g.api -= job.api;
         g.solvent -= job.solvent;
         g.eccipient -= job.eccipient;
@@ -1933,11 +1945,11 @@ function produce(g: Game, ledger?: WeekLedger) {
         continue;
       }
       if (job.step === "filtro") {
-        job.progress -= 1;
+        job.progress = 0;
         job.step = "rilascio";
         continue;
       }
-      job.progress -= 1;
+      job.progress = 0;
       let fail = 0.04 + Math.max(0, job.quality - coverage(g)) / 140;
       if (job.tier === "sterile" && !itemOn(g, "isolatore")) fail += 0.1;
       if (job.tier === "sterile" && !hasGear(g, "micro")) fail += 0.06;
@@ -1950,7 +1962,7 @@ function produce(g: Game, ledger?: WeekLedger) {
       const known = g.processes.find((item) => item.id === job.processId)?.known ?? 0;
       fail -= (known / 100) * 0.05;
       fail = clamp(fail, 0.02, 0.45);
-      if (roll(g.week * 17 + job.done + g.seq) < fail) {
+      if (nextRandom(g, g.seq) < fail) {
         job.scrap += 1;
         job.step = "reazione";
         learnProcess(g, job, false);
@@ -1976,7 +1988,7 @@ function produce(g: Game, ledger?: WeekLedger) {
         if (blister) slice = Math.round(slice * (1 + 0.05 * blister));
         if (hasGear(g, "astuccio")) slice = Math.round(slice * 1.06);
         if (commercial) slice = Math.round(slice * sellerCut(g));
-        if (line.kind === "plant" && !("fill" in line && line.fill)) slice = Math.round(slice * 0.9);
+        if (line.kind === "plant" && !line.fill) slice = Math.round(slice * 0.9);
         g.cash += slice;
         g.stats.revenue += slice;
         if (ledger) ledger.revenue.batches += slice;
@@ -2173,7 +2185,7 @@ function research(g: Game) {
         const authority = AUTHORITIES.find((a) => a.name === program.authority) ?? AUTHORITIES[0]!;
         const preciso = g.staff.some((member) => member.role === "regulatory" && member.trait === "preciso" && g.rooms.find((r) => r.id === member.roomId)?.type === "regulatory");
         const bonus = (staffSkill(g, "regulatory", "regulatory") ? 0.1 : 0) + g.quality / 320 + (hasGear(g, "dossier") ? 0.06 : 0) + (preciso ? 0.03 : 0);
-        if (roll(g.week * 5 + g.seq) > authority.strict - bonus) {
+        if (nextRandom(g, g.seq) > authority.strict - bonus) {
           program.stage = "approved";
           g.stats.approvals += 1;
           g.reputation = clamp(g.reputation + 8, 0, 100);
@@ -2340,7 +2352,7 @@ export function advanceProgram(g: Game, id: string, authorityId?: string) {
   }
   if (next.cash < cost) return "Cassa insufficiente.";
   const chance = trialRisk(next, program);
-  if (chance && roll(next.week * 3 + next.seq) < chance) {
+  if (chance && nextRandom(next, next.seq) < chance) {
     next.cash -= Math.round(cost * 0.35);
     program.stage = "failed";
     program.waiting = false;
@@ -2667,18 +2679,18 @@ export function tick(g: Game) {
 
   // Enterprise valuation & credit check
   const val = calculateEnterpriseValuation(next);
+  const previousPeak = next.stats.highestValuation ?? next.valuation ?? 0;
   next.valuation = val.total;
-  next.stats.highestValuation = Math.max(next.stats.highestValuation ?? 0, val.total);
+  next.stats.highestValuation = Math.max(previousPeak, val.total);
 
   const cRank = currentRank(val.total);
-  const prevRankId = (next.stats as any).lastRankId;
-  if (!prevRankId) {
-    (next.stats as any).lastRankId = cRank.id;
-  } else if (prevRankId !== cRank.id) {
-    (next.stats as any).lastRankId = cRank.id;
+  const previousRank = currentRank(previousPeak);
+  // Only award once when exceeding the historical high-water rank.
+  if (cRank.minValuation > previousRank.minValuation) {
     const bonusCash = Math.min(1_000_000, Math.round(cRank.minValuation * 0.02));
     if (bonusCash > 0) {
       next.cash += bonusCash;
+      currentLedger.revenue.goals += bonusCash;
       next.reputation = clamp(next.reputation + 5, 0, 100);
       pushLog(next, `PROMOZIONE AZIENDALE: Aurelia sale a '${cRank.title}'! Premio crescita +${euro(bonusCash)}. (${cRank.perk})`, "good");
       addFloating(`GRADO: ${cRank.title}`, "gold", 1, 1);
@@ -2686,7 +2698,9 @@ export function tick(g: Game) {
   }
 
   if (next.finance) {
-    const cred = calculateCreditRating(next.stats.revenue, next.cash, next.finance.loan, next.reputation);
+    const annualRevenue = [...(next.ledger ?? []).slice(-51), currentLedger]
+      .reduce((sum, entry) => sum + entry.revenue.batches + entry.revenue.commerce + entry.revenue.licenses, 0);
+    const cred = calculateCreditRating(annualRevenue, next.cash, next.finance.loan, next.reputation);
     next.finance.creditRating = cred.rating;
     next.finance.weeklyInterestRate = cred.interestRate;
     next.finance.maxLoan = cred.maxLoan;
@@ -2721,6 +2735,7 @@ export function resolveDecision(g: Game, choiceId: string): Game {
 }
 
 export function borrowMoney(g: Game, amount: number): Game | string {
+  if (!validMoney(amount)) return "Importo non valido.";
   const next = structuredClone(g) as Game;
   next.finance ??= initialFinanceState();
   if (next.finance.loan + amount > next.finance.maxLoan) {
@@ -2734,6 +2749,7 @@ export function borrowMoney(g: Game, amount: number): Game | string {
 }
 
 export function repayMoney(g: Game, amount: number): Game | string {
+  if (!validMoney(amount)) return "Importo non valido.";
   const next = structuredClone(g) as Game;
   next.finance ??= initialFinanceState();
   if (next.finance.loan <= 0) return "Nessun debito in essere.";
