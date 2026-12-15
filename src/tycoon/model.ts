@@ -1,4 +1,4 @@
-import { openContract, deliverMilestone, collectReceivables, type Receivable, type ContractPayment } from "@/tycoon/engine/workingCapital";
+import { deliverMilestone, collectReceivables, type Receivable, type ContractPayment } from "@/tycoon/engine/workingCapital";
 import { BALANCE, baseLineSpeed, productionRisk } from "@/tycoon/balance";
 import { nextRandom, seedFromString, spendPhaseTime, validMoney } from "@/tycoon/engine/foundation";
 import { type WeekLedger } from "@/tycoon/ledger";
@@ -1715,13 +1715,6 @@ function refreshOffers(g: Game, force: boolean) {
   }
 }
 
-export function paymentTerms(g: Game, offer: Offer) {
-  const b=BALANCE.finance;
-  const eligible=releaseReady(g) && deskLines(g,offer.tier).some(l=>l.ready) && g.jobs.length<b.maxAdvanceBacklog;
-  return { advance: eligible?Math.round(offer.pay*(offer.clauses.rush?b.rushAdvanceFraction:b.advanceFraction)):0,
-    delayWeeks:offer.clauses.rush?b.rushDelayWeeks:b.invoiceDelayWeeks };
-}
-
 export function workingCapital(g: Game) {
   return { receivables:(g.receivables??[]).reduce((sum,i)=>sum+i.amount,0),
     advances:g.jobs.reduce((sum,j)=>sum+(j.payment?.advanceRemaining??0),0),
@@ -1734,9 +1727,8 @@ export function acceptOffer(g: Game, id: string) {
   const idx = next.offers.findIndex((o) => o.id === id);
   if (idx < 0) return g;
   const offer = next.offers.splice(idx, 1)[0]!;
-  const terms=paymentTerms(next,offer);
-  const payment=openContract(next,terms.advance,terms.delayWeeks);
-  next.jobs.push({ ...offer, payment, status: "queued", done: 0, roomId: null, progress: 0, due: next.week + offer.dueWeeks, scrap: 0, prefer: null, lateHit: false, penalScrap: false, step: "reazione" });
+  // Standard gameplay: immediate payment on release. Previously signed contracts retain their terms.
+  next.jobs.push({ ...offer, status: "queued", done: 0, roomId: null, progress: 0, due: next.week + offer.dueWeeks, scrap: 0, prefer: null, lateHit: false, penalScrap: false, step: "reazione" });
   pushLog(next, `Firmato ${offer.client}: ${offer.batches} lotti entro la settimana ${next.week + offer.dueWeeks}.`, "info");
   markGoals(next);
   return next;
@@ -2065,7 +2057,7 @@ function produce(g: Game) {
         if (commercial) slice = Math.round(slice * sellerCut(g));
         if (line.kind === "plant" && !line.fill) slice = Math.round(slice * BALANCE.production.unfilledGmpMultiplier);
         if(job.payment) deliverMilestone(g,job.payment,job.id+":"+job.done,job.client,slice,job.batches-job.done+1);
-        else postCash(g, "batches", slice); // existing signed contracts retain original terms
+        else postCash(g, "batches", slice); // Standard: immediate, satisfying payout
         g.stats.revenue += slice;
         addFloating(job.payment?`Fattura ${euro(slice)}`:`+${euro(slice)}`, "good", room.c, room.r);
 
