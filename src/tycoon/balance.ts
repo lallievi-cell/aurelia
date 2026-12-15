@@ -1,5 +1,6 @@
 /** Legacy-calibrated V2 baseline. Change values here, not in the tick loop. */
 export const BALANCE = {
+  session: { weekMs: 10_000, filterCost:60_000, calibrationCost:45_000, calibrationCapacity:0.35, calibrationCoverage:6 },
   foundation: { cash: 2_400_000, reputation: 46, quality: 42, power: 6 },
   production: {
     qcBasicCapacity: 1.4, qcHplcCapacityPerLevel: 1.25, qcAnalystCapacity: 1.8,
