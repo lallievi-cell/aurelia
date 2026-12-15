@@ -122,3 +122,6 @@ Source: src/tycoon/model.ts at content SHA 11c8a2f9bad1513658c9de8a8d9a594f2ec09
 - Initial parcel 8×8 and hard room count caps restrict choices. Room layout depends on fixed anchors and parcel type; no general multi-room decorative object catalog. Rework build space and doors before expanding object count.
 - Four materials api/solvent/eccipient/vials do not create real family-specific choices; vials capacity tied to freezers. Redesign into coarse supply classes, automatic procurement, separate cold storage when relevant. Preserve legacy stock and signed job material quantities.
 - Current M1.2 contract categories vary reward/time/quality; production families remain tiers of one largely shared loop. New content needs distinctive service routes, bottlenecks and equipment interactions.
+
+## C1.2 implementation delta
+Existing IDs `scoperta`, `utilities`, `discovery`, `power`, `banco`, `lcms` retained. Research/energy access after one delivery independent of accumulated science; both room types permitted in foundation/logistics. Basic bench and one assigned scientist produce knowledge or one discovery/lead project, local analyzer boosts output. No new catalog entries. Later research stages and full unlock graph validation remain open.
