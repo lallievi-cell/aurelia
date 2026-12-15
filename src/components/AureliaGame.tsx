@@ -1425,6 +1425,7 @@ function Letter({ game, offer, open, apply, toggle, signed }: { game: Game; offe
       </p>
       <div className="mt-2 rounded-xl bg-paper/70 p-3 text-xs grid grid-cols-2 gap-1">
         <span className="text-mist">Costo stimato</span><strong className="text-right">{estimate.expectedCost===null?"—":euro(estimate.expectedCost)}</strong>
+        <span className="text-mist">Contributo ai costi fissi</span><strong className="text-right">{euro(estimate.contribution)}</strong>
         <span className="text-mist">Margine atteso</span><strong className={`text-right ${(estimate.margin??0)<0?"text-amber":"text-teal"}`}>{estimate.margin===null?"—":estimate.margin.toFixed(1)+"%"}</strong>
         <span className="text-mist">Consegna stimata</span><strong className={`text-right ${estimate.deadlineRisk?"text-amber":"text-ink"}`}>{estimate.expectedWeeks===null?"Linea/QC non pronto":estimate.expectedWeeks+" sett."}</strong>
         <span className="text-mist">Rischio scarto base</span><strong className="text-right">{(100*estimate.risk).toFixed(1)}%</strong>
