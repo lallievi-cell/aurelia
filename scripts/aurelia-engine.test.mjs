@@ -200,3 +200,36 @@ test("compare three baseline strategies across multiple deterministic seeds", ()
     assert.ok(results[2].batches>results[0].batches);
   }
 });
+
+const finance = load("src/tycoon/finance.ts");
+test("borrowing cannot improve a company's credit ceiling merely by raising cash",()=>{
+  const base=finance.calculateCreditRating(0,2400000,0,46);
+  const levered=finance.calculateCreditRating(0,2600000,200000,46);
+  assert.ok(levered.maxLoan<=base.maxLoan);
+  assert.ok(base.maxLoan<=500000);
+});
+test("rounds require order and apply multiplicative dilution",()=>{
+  let g=model.newGame("Aurelia","sintesi");
+  g.stats.batches=100;
+  assert.equal(typeof model.acceptInvestmentRound(g,"ipo"),"string");
+  const opening=g.cash;
+  const terms=g.finance.rounds[0];
+  g=model.acceptInvestmentRound(g,"pre_seed");
+  assert.equal(g.cash,opening+300000);
+  assert.equal(g.finance.equityOwned,finance.dilutedFounderOwnership(100,finance.roundEquityPercent(terms)));
+  assert.equal(typeof model.acceptInvestmentRound(g,"pre_seed"),"string");
+  assert.equal(finance.dilutedFounderOwnership(80,10),72);
+});
+test("contract forecast detects missing line and prices actual factory capacity",()=>{
+  const blank=model.newGame("Aurelia","sintesi");
+  assert.equal(model.contractForecast(blank,blank.offers[0]).feasible,false);
+  const {game,errors}=simulator.setupPilot(blank);
+  assert.deepEqual(errors,[]);
+  const offer=game.offers.find(o=>o.tier==="pilota");
+  const quote=model.contractForecast(game,offer);
+  assert.equal(quote.feasible,true);
+  assert.ok(quote.expectedWeeks>0 && quote.materialCost>0);
+  assert.equal(quote.profit,offer.pay-quote.expectedCost);
+  assert.equal(quote.recommendedPrice,Math.ceil(quote.expectedCost/0.8));
+  assert.equal(model.contractForecast(game,{...offer,quality:100}).risk>=quote.risk,true);
+});
