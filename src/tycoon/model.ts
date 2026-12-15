@@ -3,7 +3,7 @@ import { nextRandom, seedFromString, spendPhaseTime, validMoney } from "@/tycoon
 import { type WeekLedger } from "@/tycoon/ledger";
 import { postCash, summarizeCash, operationalRevenue, type CashEntry } from "@/tycoon/engine/cash";
 import { addFloating } from "@/tycoon/floating";
-import { type FinanceState, initialFinanceState, calculateCreditRating } from "@/tycoon/finance";
+import { type FinanceState, type InvestmentRound, initialFinanceState, calculateCreditRating, roundEquityPercent, dilutedFounderOwnership } from "@/tycoon/finance";
 import { type DecisionEvent, DECISION_EVENTS } from "@/tycoon/events";
 import { type VeteranPerk, grantStaffWorkXP } from "@/tycoon/staff_xp";
 import { calculateEnterpriseValuation, currentRank, RANKS } from "@/tycoon/valuation";
@@ -1776,6 +1776,50 @@ export function pinJob(g: Game, id: string, roomId: string | null) {
   return next;
 }
 
+export type ContractForecast = {
+  feasible: boolean; expectedWeeks: number | null; backlogWeeks: number;
+  materialCost: number; overhead: number | null; expectedCost: number | null;
+  profit: number | null; margin: number | null; risk: number;
+  deadlineRisk: boolean; expectedPenalty: number; recommendedPrice: number | null;
+};
+
+function estimatedLotWeeks(g: Game, offer: Offer, line: NonNullable<ReturnType<typeof lineOf>>) {
+  if (!releaseReady(g)) return Infinity;
+  const knowledge = g.processes.find(p => p.id === offer.processId)?.known ?? 0;
+  const rate = line.vel * BALANCE.production.workRate * (1 + knowledge / 100 * BALANCE.production.learningSpeed);
+  return STEPS.reduce((sum, step) => sum + 1 / (rate * stepMul(g,line.room,line.kind,step)),0);
+}
+
+/** Planning estimate, not a guarantee: current configuration/prices, expected scrap and queue. */
+export function contractForecast(g: Game, offer: Offer): ContractForecast {
+  const knowledge = g.processes.find(p => p.id === offer.processId)?.known ?? 0;
+  const risk = productionRisk(offer.quality,coverage(g),knowledge);
+  const attempts = offer.batches / (1 - risk);
+  const materialCost = Math.round(attempts * (offer.api * apiPrice(g) + offer.solvent * matPrice(g,"solvent") +
+    offer.eccipient * matPrice(g,"eccipient") + offer.vials * matPrice(g,"vials")));
+  const compatible = g.rooms.map(r=>lineOf(g,r)).filter((l): l is NonNullable<typeof l> => l!==null)
+    .filter(l=>fitsTier(offer.tier,l.kind,l.m));
+  const candidates = compatible.map(line=>{
+    const processing=estimatedLotWeeks(g,offer,line)*attempts;
+    const queue=g.jobs.filter(j=>j.roomId===line.room.id || (j.status==="queued" && (j.prefer===line.room.id ||
+      (!j.prefer && fitsTier(j.tier,line.kind,line.m)))))
+      .reduce((sum,j)=>sum+estimatedLotWeeks(g,j,line)*Math.max(0,j.batches-j.done),0);
+    return {processing,queue,total:processing+queue};
+  }).filter(c=>Number.isFinite(c.total)).sort((a,b)=>a.total-b.total);
+  const best=candidates[0];
+  const feasible=!!best && (["api","solvent","eccipient","vials"] as const).every(k=>capOf(g,k)>=offer[k] || have(g,k)>=offer[k]);
+  const expectedWeeks=feasible?Math.max(1,Math.ceil(best!.total)):null;
+  const deadlineRisk=expectedWeeks===null || expectedWeeks>offer.dueWeeks;
+  const expectedPenalty=offer.clauses.penalty ? Math.round((deadlineRisk ? offer.pay*BALANCE.production.latePenalty : 0) +
+    (1-Math.pow(1-risk,offer.batches))*offer.pay/offer.batches*BALANCE.production.scrapPenalty) : 0;
+  const overhead=feasible?Math.round(best!.processing*weeklyFixedCost(g).total/Math.max(1,compatible.length)):null;
+  const expectedCost=overhead===null?null:materialCost+overhead+expectedPenalty;
+  const profit=expectedCost===null?null:offer.pay-expectedCost;
+  return {feasible,expectedWeeks,backlogWeeks:best?Math.ceil(best.queue):0,materialCost,overhead,expectedCost,profit,
+    margin:profit===null?null:100*profit/Math.max(1,offer.pay),risk,deadlineRisk,expectedPenalty,
+    recommendedPrice:expectedCost===null?null:Math.ceil(expectedCost/(1-BALANCE.finance.contractTargetMargin))};
+}
+
 export function jobPace(g: Game, job: Job) {
   const dueLeft = (job.due ?? g.week + (job.dueWeeks ?? 8)) - g.week;
   const shortShelf = (["api", "solvent", "eccipient", "vials"] as const).find((key) => job[key] > 0 && have(g, key) < job[key] && capOf(g, key) < job[key]);
@@ -2446,7 +2490,7 @@ function commerce(g: Game) {
   g.playerShare = clamp(g.playerShare + drift, 0, cap);
 }
 
-function upkeep(g: Game) {
+export function weeklyFixedCost(g: Game) {
   let facilityBurn = 0;
   let payrollBurn = 0;
   for (const room of g.rooms) {
@@ -2455,7 +2499,11 @@ function upkeep(g: Game) {
   }
   for (const tile of g.tiles.flat()) if (tile.corridor) facilityBurn += 400;
   for (const s of g.staff) payrollBurn += s.salary;
+  return {facility: Math.round(facilityBurn), payroll: Math.round(payrollBurn), total: Math.round(facilityBurn)+Math.round(payrollBurn)};
+}
 
+function upkeep(g: Game) {
+  const {facility: facilityBurn, payroll: payrollBurn} = weeklyFixedCost(g);
   postCash(g, "payroll", -Math.round(payrollBurn));
   postCash(g, "upkeep", -Math.round(facilityBurn));
   g.stats.totalWagesPaid = (g.stats.totalWagesPaid ?? 0) + Math.round(payrollBurn);
@@ -2725,10 +2773,35 @@ export function resolveDecision(g: Game, choiceId: string): Game {
   return next;
 }
 
+export function creditOffer(g: Game) {
+  const annual = (g.ledger ?? []).slice(-BALANCE.finance.ledgerWeeks).reduce((sum,l)=>sum+operationalRevenue(l),0);
+  return calculateCreditRating(annual,g.cash,g.finance?.loan??0,g.reputation);
+}
+
+export function investmentGate(g: Game, round: InvestmentRound): string | null {
+  if (round.completed) return "Round già completato.";
+  const rounds = g.finance?.rounds ?? initialFinanceState().rounds;
+  const index = rounds.findIndex(r=>r.id===round.id);
+  if (index>0 && !rounds.slice(0,index).every(r=>r.completed)) return "Completa prima i round precedenti.";
+  if (g.stats.batches < (round.needBatches??0)) return "Servono "+round.needBatches+" lotti consegnati.";
+  if (round.needTech && !g.tech.includes(round.needTech as TechId)) return "Tecnologia richiesta: "+round.needTech+".";
+  if (round.needDrugPhase && !g.pipeline.some(p=>p.stage===round.needDrugPhase)) return "Fase R&S richiesta: "+round.needDrugPhase+".";
+  if (index>0 && calculateEnterpriseValuation(g).total < round.valuationPre*BALANCE.finance.roundValuationGate)
+    return "Valutazione minima: "+euro(round.valuationPre*BALANCE.finance.roundValuationGate)+".";
+  if (round.id==="ipo" && !g.products.length && g.stats.licenses<2) return "Serve un prodotto lanciato o due licenze concluse.";
+  if (dilutedFounderOwnership(g.finance?.equityOwned??100,roundEquityPercent(round)) < 100*(1-BALANCE.finance.maxFounderDilution)-0.0001)
+    return "Quota fondatore insufficiente.";
+  return null;
+}
+
 export function borrowMoney(g: Game, amount: number): Game | string {
   if (!validMoney(amount)) return "Importo non valido.";
   const next = structuredClone(g) as Game;
   next.finance ??= initialFinanceState();
+  const credit = creditOffer(next);
+  next.finance.maxLoan = credit.maxLoan;
+  next.finance.creditRating = credit.rating;
+  next.finance.weeklyInterestRate = credit.interestRate;
   if (next.finance.loan + amount > next.finance.maxLoan) {
     return `La banca rifiuta: fido massimo ${euro(next.finance.maxLoan)}. Rating attuale ${next.finance.creditRating}.`;
   }
@@ -2757,13 +2830,13 @@ export function acceptInvestmentRound(g: Game, roundId: string): Game | string {
   const next = structuredClone(g) as Game;
   next.finance ??= initialFinanceState();
   const round = next.finance.rounds.find((r) => r.id === roundId);
-  if (!round || round.completed) return "Round non disponibile o già completato.";
-  if (round.needBatches && next.stats.batches < round.needBatches) {
-    return `Servono almeno ${round.needBatches} lotti consegnati per questo investitore.`;
-  }
+  if (!round) return "Round non disponibile.";
+  const gate = investmentGate(next,round);
+  if (gate) return gate;
+  round.equityPercent = Math.round(roundEquityPercent(round)*100)/100;
   round.completed = true;
   postCash(next, "equity", round.cashRaised);
-  next.finance.equityOwned = Math.max(10, next.finance.equityOwned - round.equityPercent);
+  next.finance.equityOwned = dilutedFounderOwnership(next.finance.equityOwned, roundEquityPercent(round));
   if (round.id === "ipo") {
     next.finance.ipoDone = true;
     pushLog(next, `CAMPANELLA SUONATA! Quotazione in Borsa (IPO) completata: raccolti ${euro(round.cashRaised)}!`, "good");
