@@ -32,6 +32,7 @@ import {
   capOf,
   coverage,
   contractForecast,
+  contractKind,
   canRestructure,
   declineOffer,
   demandOf,
@@ -1204,7 +1205,9 @@ function Deals({ game, apply, onRoom }: { game: Game; apply: (g: Game | string) 
   const [open, setOpen] = useState<string | null>(null);
   const clients = game.clients ?? [];
   const jobs = [...game.jobs].sort((a, b) => (a.status === b.status ? (a.due ?? 0) - (b.due ?? 0) : a.status === "active" ? -1 : 1));
-  const offers = [...game.offers].sort((a, b) => a.expires - b.expires);
+  const quotes=new Map(game.offers.map(o=>[o.id,contractForecast(game,o)]));
+  const rank=(o:Offer)=>o.intro?0:!quotes.get(o.id)?.feasible?4:quotes.get(o.id)?.deadlineRisk?3:contractKind(o)==="routine"?1:2;
+  const offers=[...game.offers].sort((a,b)=>rank(a)-rank(b)||a.expires-b.expires||a.id.localeCompare(b.id));
   return (
     <div className="mx-auto grid max-w-lg gap-5">
       <div>
@@ -1224,7 +1227,7 @@ function Deals({ game, apply, onRoom }: { game: Game; apply: (g: Game | string) 
       <section className="grid gap-3">
         <h3 className="font-display text-2xl">Nuovi ordini</h3>
         {offers.length ? offers.map((offer) => (
-          <Letter key={offer.id} game={game} offer={offer} open={open === offer.id} apply={apply} toggle={() => setOpen(open === offer.id ? null : offer.id)} signed={() => setOpen(null)} />
+          <Letter key={offer.id} game={game} offer={offer} estimate={quotes.get(offer.id)!} open={open === offer.id} apply={apply} toggle={() => setOpen(open === offer.id ? null : offer.id)} signed={() => setOpen(null)} />
         )) : <p className="text-sm text-mist">Il tavolo è vuoto. Le case riscrivono entro un paio di settimane.</p>}
       </section>
 
@@ -1370,79 +1373,49 @@ function JobCard({ game, job, apply, onRoom }: { game: Game; job: Job; apply: (g
   );
 }
 
-function Letter({ game, offer, open, apply, toggle, signed }: { game: Game; offer: Offer; open: boolean; apply: (g: Game | string) => void; toggle: () => void; signed: () => void }) {
-  const client = game.clients?.find((c) => c.id === offer.clientId);
-  const clauses = offer.clauses ?? { rush: false, tight: false, penalty: false };
-  const left = Math.max(0, offer.expires - game.week);
-  const mats = (["api", "solvent", "eccipient", "vials"] as const).filter((key) => offer[key] > 0);
-  const estimate = contractForecast(game,offer);
-  const gap = offer.quality - coverage(game);
-  const lines = deskLines(game, offer.tier);
-  const ready = lines.filter((line) => line.ready);
-  const fit = ready.length ? `${ready[0]!.name} può prenderlo.` : lines.some((line) => line.fit) ? "La linea c'è, ma non è pronta: il contratto aspetta in coda." : "Non hai ancora la linea. Firmare lo mette in coda.";
-  const spec = gap > 12 ? "Specifica sopra il QC: più scarti." : gap > 2 ? "Specifica appena sopra la copertura." : "Il QC copre la specifica.";
-  return (
-    <article data-testid={`offer-${offer.tier}`} data-offer-id={offer.id} className="letter px-4 py-3 pl-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal">{SHAPE_LABEL[offer.shape] ?? "Busta"} · {TIER_LABEL[offer.tier]}</p>
-          <h4 className="mt-1 font-display text-3xl leading-none">{offer.client}</h4>
-          {client ? <p className="mt-1 text-sm text-mist">{client.note}</p> : null}
-        </div>
-        <span className="seal shrink-0" style={{ background: TIER_INK[offer.tier] }}>{TIER_SEAL[offer.tier]}</span>
+function Letter({game,offer,estimate,open,apply,toggle,signed}:{game:Game;offer:Offer;estimate:ReturnType<typeof contractForecast>;open:boolean;apply:(g:Game|string)=>void;toggle:()=>void;signed:()=>void}){
+  const kind=contractKind(offer),label=offer.intro?"Primo ordine":kind==="routine"?"Ordinario":kind==="rush"?"Urgente":"Specialistico";
+  const ready=estimate.feasible&&!estimate.deadlineRisk;
+  const status=!estimate.feasible?"Prepara il campus":estimate.deadlineRisk?"Rischio di ritardo":"Pronto da accettare";
+  const client=game.clients.find(c=>c.id===offer.clientId);
+  const left=Math.max(0,offer.expires-game.week);
+  const clauses=offer.clauses;
+  return <article data-testid={`offer-${offer.tier}`} data-offer-id={offer.id} data-contract-kind={kind} data-intro={offer.intro?"true":"false"} className="rounded-2xl border border-line bg-card p-3 shadow-sm">
+    <div className="flex items-start justify-between gap-2">
+      <div className="min-w-0">
+        <p className={`text-xs font-bold uppercase tracking-wide ${kind==="rush"?"text-amber":"text-teal"}`}>{label}</p>
+        <h4 className="font-display text-2xl leading-tight">{offer.client}</h4>
+        <p className="text-xs text-mist">{TIER_LABEL[offer.tier]}{client?.last?" · Cliente abituale":""}</p>
       </div>
-      <p className="mt-3 text-sm leading-snug">{offer.blurb}</p>
-      {game.processes?.find((item) => item.id === offer.processId) ? (
-        <p className="mt-2 text-sm">
-          {game.processes.find((item) => item.id === offer.processId)!.name} · noto al {Math.round(game.processes.find((item) => item.id === offer.processId)!.known)}%.
-          {game.processes.find((item) => item.id === offer.processId)!.known >= 40 ? " La linea è già pratica." : " Processo nuovo: un filo più lento."}
-        </p>
-      ) : null}
-      <p className="mt-2 font-display text-3xl leading-none text-teal">{euro(offer.pay)}</p>
-      <p className="mt-1 text-sm text-mist">
-        {offer.batches} lotti · {offer.dueWeeks ?? 8} sett. · qualità {offer.quality}
-        {offer.science ? ` · +${offer.science} scienza` : ""}
-      </p>
-      <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-        <div className="rounded-xl bg-card p-2"><p className="text-xs text-mist">Incasso per lotto</p><strong className="text-teal">{euro(Math.round(offer.pay/offer.batches))}</strong></div>
-        <div className="rounded-xl bg-card p-2"><p className="text-xs text-mist">Consegna stimata</p><strong className={estimate.deadlineRisk?"text-amber":"text-ink"}>{estimate.expectedWeeks===null?"Linea da preparare":estimate.expectedWeeks+" sett."}</strong></div>
+      <div className="shrink-0 text-right">
+        <p className="font-display text-2xl text-teal">{euro(offer.pay)}</p>
+        <p className="text-xs text-mist">{offer.batches} {offer.batches===1?"lotto":"lotti"}</p>
       </div>
-      <p className="mt-2 text-sm font-medium">{!estimate.feasible?"Prima prepara la linea e il QC.":estimate.deadlineRisk?"Attenzione: rischi di consegnare in ritardo.":(estimate.margin??0)<0?"Margine ridotto: controlla i costi.":"Buona opportunità per il tuo sito."}</p>
-      <p className={`mt-1 text-sm ${left <= 2 ? "text-amber" : "text-mist"}`}>{left <= 1 ? "Ultima settimana sul tavolo" : `Sparisce tra ${left} sett.`}</p>
-      <div className="mt-2 flex flex-wrap gap-1.5">
-        {mats.map((key) => <span key={key} className="rounded-full bg-card px-2 py-1 text-xs text-mist">{MAT_LABEL[key]} {offer[key]}</span>)}
-        {clauses.rush ? <span className="rounded-full bg-ink px-2 py-1 text-xs text-card">Stretto</span> : null}
-        {clauses.tight ? <span className="rounded-full bg-ink px-2 py-1 text-xs text-card">Specifica</span> : null}
-        {clauses.penalty ? <span className="rounded-full bg-ink px-2 py-1 text-xs text-card">Penale</span> : null}
-      </div>
-      {open ? (
-        <div className="mt-3 grid gap-2">
-          {CLAUSES.map((clause) => (
-            <button key={clause.key} type="button" aria-pressed={clauses[clause.key]} className={`min-h-14 rounded-xl px-3 text-left ${clauses[clause.key] ? "bg-ink text-card" : "bg-card"}`} onClick={() => { soundClick(); apply(tuneOffer(game, offer.id, clause.key)); }}>
-              <span className="block text-sm font-medium">{clause.name}</span>
-              <span className={`block text-xs ${clauses[clause.key] ? "text-white/70" : "text-mist"}`}>{clause.text}</span>
-            </button>
-          ))}
-          <p className="text-sm text-mist">{fit} {spec}</p>
-          <details className="rounded-xl bg-paper/70 p-2 text-xs">
-            <summary className="cursor-pointer font-medium">Dettagli della stima</summary>
-            <div className="mt-2 grid grid-cols-2 gap-1">
-              <span>Costo stimato</span><strong className="text-right">{estimate.expectedCost===null?"—":euro(estimate.expectedCost)}</strong>
-              <span>Margine atteso</span><strong className="text-right">{estimate.margin===null?"—":estimate.margin.toFixed(1)+"%"}</strong>
-              <span>Rischio scarto</span><strong className="text-right">{(100*estimate.risk).toFixed(1)}%</strong>
-            </div>
-          </details>
-          <button type="button" className="min-h-12 rounded-full bg-teal font-semibold text-card hover:opacity-95 active:scale-95 transition-all shadow-sm" onClick={() => { soundCash(); signed(); apply(acceptOffer(game, offer.id)); }}>Firma così</button>
-          <button type="button" className="min-h-11 rounded-full text-sm text-mist hover:text-ink transition-colors" onClick={() => { soundClick(); signed(); apply(declineOffer(game, offer.id)); }}>Rimanda la busta</button>
-        </div>
-      ) : (
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <button type="button" className="min-h-11 rounded-full bg-paper text-sm hover:bg-line/40 transition-colors" onClick={() => { soundClick(); toggle(); }}>Tratta</button>
-          <button data-testid="sign-offer" type="button" className="min-h-11 rounded-full bg-teal font-semibold text-card hover:opacity-95 active:scale-95 transition-all shadow-sm" onClick={() => { soundCash(); apply(acceptOffer(game, offer.id)); }}>Firma</button>
-        </div>
-      )}
-    </article>
-  );
+    </div>
+    <p className="mt-2 text-sm">{offer.intro?"Impara senza scarti casuali: servono comunque produzione e controllo.":kind==="rush"?"Più denaro per una consegna rapida.":kind==="specialist"?"Più denaro, ma serve maggiore affidabilità.":"Un ordine regolare con tempi comodi."}</p>
+    <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+      <div className="rounded-xl bg-paper p-2"><p className="text-xs text-mist">Entro</p><strong>{offer.dueWeeks} sett.</strong></div>
+      <div className="rounded-xl bg-paper p-2"><p className="text-xs text-mist">Tempo stimato</p><strong>{estimate.expectedWeeks===null?"Non pronto":estimate.expectedWeeks+" sett."}</strong></div>
+    </div>
+    <div className={`mt-2 rounded-xl p-2 text-sm ${ready?"bg-teal/10 text-ink":"bg-amber/15 text-ink"}`}>
+      <p data-testid="contract-readiness" className="font-semibold">{status}</p>
+      <p className="text-xs">{estimate.blockedReason??(estimate.deadlineRisk?"Libera una linea o migliora il controllo prima di accettare.":kind==="specialist"?"Controlla l'affidabilità del campus.":"Stima basata sulla capacità e sulla coda attuali.")}</p>
+    </div>
+    {clauses.penalty&&<p className="mt-1 text-xs text-mist">Ritardo: penale una tantum di {euro(Math.round(offer.pay*.08))}.{!offer.contractKind?" Possibile penale per scarto.":""}</p>}
+    <p className="mt-1 text-xs text-mist">{offer.intro?"Disponibile fino al primo ordine accettato.":`Disponibile ancora ${left} sett.`}</p>
+    <div className="mt-3 grid grid-cols-2 gap-2">
+      <button type="button" className="min-h-11 rounded-xl border border-line text-sm" aria-expanded={open} onClick={()=>{soundClick();toggle();}}>{open?"Meno dettagli":"Dettagli"}</button>
+      <button data-testid="sign-offer" type="button" disabled={!estimate.feasible||offer.expires<game.week} className="min-h-11 rounded-xl bg-teal font-semibold text-card disabled:opacity-50" onClick={()=>{soundCash();signed();apply(acceptOffer(game,offer.id));}}>Accetta</button>
+    </div>
+    {open&&<div className="mt-2 grid gap-2 border-t border-line pt-2 text-sm">
+      <p>Incasso per lotto: <strong>{euro(Math.floor(offer.pay/offer.batches))}</strong></p>
+      <p>Materiali: {(["api","solvent","eccipient","vials"] as const).filter(k=>offer[k]>0).map(k=>MAT_LABEL[k]+" "+offer[k]).join(" · ")}</p>
+      <p>Rischio stimato di scarto: {(estimate.risk*100).toFixed(1)}%</p>
+      <p>Costi stimati: {estimate.expectedCost===null?"—":euro(estimate.expectedCost)}</p>
+      {!offer.contractKind&&<><p className="text-xs text-mist">Condizioni della vecchia offerta</p>{CLAUSES.map(clause=><button key={clause.key} type="button" aria-pressed={clauses[clause.key]} className={`min-h-11 rounded-xl border border-line p-2 text-left ${clauses[clause.key]?"bg-teal/10":"bg-paper"}`} onClick={()=>apply(tuneOffer(game,offer.id,clause.key))}>{clause.name} · {clause.text}</button>)}</>}
+      <button data-testid="decline-offer" type="button" className="min-h-11 rounded-xl border border-line text-mist" onClick={()=>{soundClick();signed();apply(declineOffer(game,offer.id));}}>Rifiuta senza penalità</button>
+    </div>}
+  </article>;
 }
 
 const TRACK: Stage[] = ["discovery", "lead", "preclinical", "patent", "phase1", "phase2", "phase3", "dossier", "review"];
@@ -1767,7 +1740,7 @@ function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }
       {visible.map((member) => {
         const seats = seatsFor(game, member);
         return (
-          <article key={member.id} className="badge px-3 py-3" style={{ boxShadow: `inset 5px 0 0 ${ROLE_INK[member.role]}, 0 8px 18px rgba(18,38,44,.05)` }}>
+          <article key={member.id} data-testid={`staff-${member.role}`} className="badge px-3 py-3" style={{ boxShadow: `inset 5px 0 0 ${ROLE_INK[member.role]}, 0 8px 18px rgba(18,38,44,.05)` }}>
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="seal sm" style={{ background: ROLE_INK[member.role] }}>{mono(member.name)}</span>

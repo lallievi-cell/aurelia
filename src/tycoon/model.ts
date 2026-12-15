@@ -114,7 +114,10 @@ export type Staff = {
   veteran?: VeteranPerk;
 };
 export type Client = { id: string; name: string; trust: number; taste: Tier; note: string; last: number };
+export type ContractKind="routine"|"rush"|"specialist";
 export type Offer = {
+  contractKind?:ContractKind;
+  intro?:boolean;
   id: string;
   client: string;
   clientId: string;
@@ -229,6 +232,7 @@ export type Game = {
   history: number[];
   lesson: number;
   guideHidden?: boolean;
+  introState?:"available"|"accepted"|"completed"|"declined"|"legacy";
   firstImprovement?: "speed"|"quality"|"legacy";
   ledger?: WeekLedger[];
   lastWeekSummary?: WeekLedger;
@@ -612,6 +616,7 @@ export function newGame(name: string, focus: Focus): Game {
     seq: 1,
     rngState: seedFromString(`${name}:${focus}`),
     pendingCash: [],
+    introState:"available",
     pendingBatchRevenue: 0,
     receivables: [],
     distress: {negativeWeeks:0,bankrupt:false},
@@ -1544,8 +1549,10 @@ function patchOffer(g: Game, o: Offer) {
   o.science ??= 0;
   o.blurb ??= BLURB[o.shape];
   o.clientId ??= BOOK.find((b) => b.name === o.client)?.id ?? "lumen";
-  o.quality = o.baseQuality + (o.clauses.tight ? 8 : 0);
-  o.pay = priced(o.basePay, o.clauses);
+  if(!o.contractKind){
+    o.quality ??= o.baseQuality+(o.clauses.tight?8:0);
+    o.pay ??= priced(o.basePay,o.clauses);
+  }
   g.processes ??= [];
   if (!o.processId) o.processId = ensureProcess(g, o.clientId, o.client, o.tier).id;
 }
@@ -1584,6 +1591,7 @@ function heal(g: Game) {
   if (!Array.isArray(g.clients) || g.clients.length === 0) g.clients = clientBook();
   else for (const seed of clientBook()) if (!g.clients.some((c) => c.id === seed.id)) g.clients.push(seed);
   g.processes ??= [];
+  g.introState ??= "legacy";
   for (const offer of g.offers) patchOffer(g, offer);
   for (const job of g.jobs) patchJob(g, job);
   g.pipeline ??= [];
@@ -1668,50 +1676,49 @@ function pickShape(g: Game, tier: Tier, dice: number): Shape {
   if (tier !== "pilota" && dice > 0.22) return "fornitura";
   return "campione";
 }
-function pushOffer(g: Game, fixed?: { client: Client; tier: Tier; shape: Shape; payMul?: number }) {
+export function contractKind(offer:Offer):ContractKind{
+  return offer.contractKind??(offer.clauses?.rush?"rush":offer.clauses?.tight?"specialist":"routine");
+}
+function specialistReady(g:Game,tier:Tier){
+  return g.stats.batches>0&&releaseReady(g)&&coverage(g)>=BALANCE.contracts.quality[tier]+BALANCE.contracts.specialistQuality-2;
+}
+function pushOffer(g: Game, fixed?: { client: Client; tier: Tier; shape: Shape; payMul?: number }, forced?:{kind:ContractKind;tier?:Tier;intro?:boolean}) {
   const canStd = gearList(g, "reattore").some((h) => h.item.level >= 2) || hasGear(g, "reattore-gmp");
   const canPrem = hasGear(g, "climatica") || (itemLevel(g, "reattore-gmp") >= 2 && hasGear(g, "hplc"));
   const canBio = hasGear(g, "bioreattore");
   const dice = roll(g.week * 13 + g.seq);
-  let tier: Tier = fixed?.tier ?? "pilota";
-  if (!fixed) {
-    if (canBio && dice > 0.74 && g.reputation >= 50) tier = "sterile";
-    else if (canPrem && dice > 0.56 && g.reputation >= 40) tier = "premium";
-    else if (canStd && dice > 0.34 && g.reputation >= 36) tier = "standard";
+  let tier: Tier = forced?.tier??fixed?.tier??"pilota";
+  if(!fixed&&!forced?.tier){
+    if(canBio&&dice>0.74&&g.reputation>=50)tier="sterile";
+    else if(canPrem&&dice>0.56&&g.reputation>=40)tier="premium";
+    else if(canStd&&dice>0.34&&g.reputation>=36)tier="standard";
   }
-  const shape = fixed?.shape ?? pickShape(g, tier, dice);
-  const client = fixed?.client ?? pickClient(g, tier);
-  let batches = shape === "fornitura" || tier === "premium" ? 3 : 2;
-  if (tier === "sterile") batches = 2;
-  const payEach = BALANCE.contracts.pay[tier];
-  const shapeMul = shape === "trasferimento" ? BALANCE.contracts.transferMultiplier : shape === "fornitura" ? BALANCE.contracts.campaignMultiplier : 1;
-  const scale = tier === "premium" && hasMastery(g, "stabilita") ? 1.04 : 1;
-  const clauses: Clauses = shape === "urgenza" ? { rush: true, tight: false, penalty: true } : { rush: false, tight: false, penalty: false };
-  const basePay = Math.round(batches * payEach * shapeMul * trustMul(client.trust) * deskMood(g) * (fixed?.payMul ?? 1) * scale);
-  const baseQuality = BALANCE.contracts.quality[tier];
-  g.offers.push({
-    id: nid(g, "o"),
-    client: client.name,
-    clientId: client.id,
-    title: `${SHAPE_LABEL[shape]} ${client.name}`,
-    tier,
-    shape,
-    batches,
-    basePay,
-    pay: priced(basePay, clauses),
-    api: tier === "pilota" ? 1 : 2,
-    solvent: tier === "sterile" ? 0 : 1,
-    eccipient: tier === "sterile" ? 0 : 1,
-    vials: tier === "sterile" ? 2 : 0,
-    baseQuality,
-    quality: baseQuality,
-    expires: g.week + (shape === "urgenza" ? 4 : 6),
-    dueWeeks: spanWeeks(shape, batches, clauses.rush) + (tier === "premium" && hasTech(g, "stabilita") ? (hasMastery(g, "stabilita") ? 3 : 2) : 0),
-    clauses,
-    blurb: BLURB[shape],
-    science: shape === "trasferimento" ? 3 : 0,
-    processId: ensureProcess(g, client.id, client.name, tier).id,
-  });
+  const b=BALANCE.contracts;
+  const kind:ContractKind=forced?.kind??(fixed?"routine":g.stats.batches>0&&dice>0.7&&specialistReady(g,tier)?"specialist":g.stats.batches>0&&dice>0.42?"rush":"routine");
+  const intro=forced?.intro===true;
+  const shape:Shape=kind==="rush"?"urgenza":fixed?.shape??(intro||tier==="pilota"?"campione":"fornitura");
+  const client=fixed?.client??pickClient(g,tier);
+  const batches=intro?1:kind==="rush"?1+Number(dice>0.75):tier==="premium"||shape==="fornitura"?3:2;
+  const reward=kind==="rush"?b.rushReward:kind==="specialist"?b.specialistReward:1;
+  const basePay=Math.round(batches*b.pay[tier]*trustMul(client.trust)*deskMood(g)*(fixed?.payMul??1));
+  const baseQuality=b.quality[tier];
+  const clauses:Clauses={rush:kind==="rush",tight:kind==="specialist",penalty:kind==="rush"};
+  const offer:Offer={
+    id:nid(g,"o"),client:client.name,clientId:client.id,title:client.name,tier,shape,batches,basePay,
+    contractKind:kind,intro,pay:Math.round(basePay*reward),api:tier==="pilota"?1:2,
+    solvent:tier==="sterile"?0:1,eccipient:tier==="sterile"?0:1,vials:tier==="sterile"?2:0,
+    baseQuality,quality:baseQuality+(kind==="specialist"?b.specialistQuality:0),
+    expires:intro?Number.MAX_SAFE_INTEGER:g.week+(kind==="rush"?4:6),
+    dueWeeks:intro?b.introMinWeeks:spanWeeks(shape,batches,kind==="rush"),
+    clauses,blurb:intro?"Un primo ordine per imparare: prepara, controlla e consegna.":kind==="rush"?"Una consegna veloce, con una ricompensa maggiore.":kind==="specialist"?"Un cliente cerca lotti particolarmente affidabili.":"Un ordine regolare per far lavorare il campus.",
+    science:0,processId:ensureProcess(g,client.id,client.name,tier).id,
+  };
+  const estimate=contractForecast(g,offer);
+  const buffer=kind==="rush"?b.rushBuffer:kind==="specialist"?b.specialistBuffer:b.routineBuffer;
+  if(estimate.expectedWeeks!==null){
+    offer.dueWeeks=Math.max(kind==="rush"?2:offer.dueWeeks,estimate.expectedWeeks+buffer);
+  }
+  g.offers.push(offer);
   return true;
 }
 function followOn(g: Game, job: Job) {
@@ -1726,18 +1733,30 @@ function followOn(g: Game, job: Job) {
 
 function refreshOffers(g: Game, force: boolean) {
   heal(g);
-  g.offers = g.offers.filter((o) => o.expires >= g.week);
-  const cap = deskCap(g);
-  if (!force && g.offers.length >= cap) return;
-  let target = cap;
-  if (!force && g.week % 3 !== 1) target = g.offers.length === 0 ? Math.min(2, cap) : Math.min(cap, g.offers.length + (g.week % 2 === 0 ? 1 : 0));
-  let guard = 0;
-  while (g.offers.length < target && guard < 8) {
-    guard += 1;
-    pushOffer(g);
+  g.offers=g.offers.filter(o=>o.expires>=g.week);
+  const cap=deskCap(g);
+  if(g.introState==="available"&&g.stats.batches===0&&!g.offers.some(o=>o.intro)){
+    if(g.offers.length>=cap)g.offers.pop();
+    pushOffer(g,undefined,{kind:"routine",tier:"pilota",intro:true});
   }
+  // An achievable routine remains available even if other offers require new equipment.
+  if(releaseReady(g)){
+    const liveTier=(["pilota","standard","premium","sterile"] as Tier[]).find(t=>deskLines(g,t).some(l=>l.fit&&!!lineOf(g,g.rooms.find(r=>r.id===l.id)!)));
+    if(liveTier&&!g.offers.some(o=>contractKind(o)==="routine"&&contractForecast(g,o).feasible)){
+      let replace=g.offers.findIndex(o=>!o.intro&&!contractForecast(g,o).feasible);
+      if(replace<0)replace=g.offers.findIndex(o=>!o.intro&&contractKind(o)!=="routine");
+      if(g.offers.length<cap||replace>=0){
+        if(g.offers.length>=cap)g.offers.splice(replace,1);
+        pushOffer(g,undefined,{kind:"routine",tier:liveTier});
+      }
+    }
+  }
+  if(!force&&g.offers.length>=cap)return;
+  let target=cap;
+  if(!force&&g.week%3!==1)target=g.offers.length===0?Math.min(2,cap):Math.min(cap,g.offers.length+(g.week%2===0?1:0));
+  for(let guard=0;g.offers.length<target&&guard<8;guard++)pushOffer(g);
 }
-
+ 
 export function workingCapital(g: Game) {
   return { receivables:(g.receivables??[]).reduce((sum,i)=>sum+i.amount,0),
     advances:g.jobs.reduce((sum,j)=>sum+(j.payment?.advanceRemaining??0),0),
@@ -1748,8 +1767,10 @@ export function acceptOffer(g: Game, id: string) {
   const next = structuredClone(g) as Game;
   heal(next);
   const idx = next.offers.findIndex((o) => o.id === id);
-  if (idx < 0) return g;
+  if (idx < 0 || next.offers[idx]!.expires<next.week || next.jobs.some(j=>j.id===id)) return g;
   const offer = next.offers.splice(idx, 1)[0]!;
+  if(offer.intro){if(next.introState!=="available")return g;next.introState="accepted";}
+  else if(next.introState==="available"){next.introState="declined";next.offers=next.offers.filter(o=>!o.intro);}
   // Standard gameplay: immediate payment on release. Previously signed contracts retain their terms.
   next.jobs.push({ ...offer, status: "queued", done: 0, roomId: null, progress: 0, due: next.week + offer.dueWeeks, scrap: 0, prefer: null, lateHit: false, penalScrap: false, step: "reazione" });
   pushLog(next, `Firmato ${offer.client}: ${offer.batches} lotti entro la settimana ${next.week + offer.dueWeeks}.`, "info");
@@ -1761,7 +1782,7 @@ export function tuneOffer(g: Game, id: string, key: keyof Clauses) {
   const next = structuredClone(g) as Game;
   heal(next);
   const offer = next.offers.find((o) => o.id === id);
-  if (!offer) return g;
+  if (!offer || offer.contractKind) return g;
   offer.clauses[key] = !offer.clauses[key];
   offer.pay = priced(offer.basePay, offer.clauses);
   offer.quality = offer.baseQuality + (offer.clauses.tight ? 8 : 0);
@@ -1775,9 +1796,8 @@ export function declineOffer(g: Game, id: string) {
   const idx = next.offers.findIndex((o) => o.id === id);
   if (idx < 0) return g;
   const offer = next.offers.splice(idx, 1)[0]!;
-  const client = next.clients.find((c) => c.id === offer.clientId);
-  if (client) client.trust = clamp(client.trust - 1, 0, 100);
-  pushLog(next, `Rimandata la busta di ${offer.client}.`, "info");
+  if(offer.intro&&next.introState==="available")next.introState="declined";
+  pushLog(next, `Ordine di ${offer.client} rifiutato, nessuna penalità.`, "info");
   return next;
 }
 
@@ -1821,45 +1841,66 @@ export function pinJob(g: Game, id: string, roomId: string | null) {
 }
 
 export type ContractForecast = {
-  feasible: boolean; expectedWeeks: number | null; backlogWeeks: number;
+  feasible: boolean; blockedReason:string|null; expectedWeeks: number | null; backlogWeeks: number;
   materialCost: number; overhead: number | null; expectedCost: number | null;
   profit: number | null; margin: number | null; contribution: number; risk: number;
   deadlineRisk: boolean; expectedPenalty: number; recommendedPrice: number | null;
 };
 
-function estimatedLotWeeks(g: Game, offer: Offer, line: NonNullable<ReturnType<typeof lineOf>>) {
-  if (!releaseReady(g)) return Infinity;
-  const knowledge = g.processes.find(p => p.id === offer.processId)?.known ?? 0;
-  const rate = line.vel * BALANCE.production.workRate * (1 + knowledge / 100 * BALANCE.production.learningSpeed);
-  return STEPS.reduce((sum, step) => sum + 1 / (rate * stepMul(g,line.room,line.kind,step)),0);
+type ProductionLine=NonNullable<ReturnType<typeof lineOf>>;
+function riskForLine(g:Game,offer:Offer,line?:ProductionLine){
+  if(offer.intro)return 0;
+  let modifiers=0;
+  const room=line?.room;
+  if(offer.tier==="sterile"&&!itemOn(g,"isolatore"))modifiers+=0.1;
+  if(offer.tier==="sterile"&&!hasGear(g,"micro"))modifiers+=0.06;
+  if(room?.slots.some((s,k)=>s.item?.defId==="cip"&&gearOn(g,room.id,k)))modifiers-=0.04;
+  if(hasMastery(g,"gmp")&&gownOk(g))modifiers-=0.01;
+  if(line?.kind==="plant"&&hasMastery(g,"scaleup"))modifiers-=0.01;
+  if(line?.kind==="sterile"&&hasMastery(g,"asettico"))modifiers-=0.02;
+  if(room&&staffIn(g,room.id,"operator").some(s=>s.trait==="preciso"))modifiers-=0.012;
+  if(g.staff.some(s=>s.trait==="preciso"&&s.role==="qa"&&g.rooms.find(r=>r.id===s.roomId)?.type==="qc"))modifiers-=0.008;
+  return productionRisk(offer.quality,coverage(g),g.processes.find(p=>p.id===offer.processId)?.known??0,modifiers);
 }
-
-/** Planning estimate, not a guarantee: current configuration/prices, expected scrap and queue. */
+function phaseTimes(g:Game,offer:Offer,line:ProductionLine){
+  const knowledge=g.processes.find(p=>p.id===offer.processId)?.known??0;
+  const rate=line.vel*BALANCE.production.workRate*(1+knowledge/100*BALANCE.production.learningSpeed);
+  return STEPS.map(step=>1/(rate*stepMul(g,line.room,line.kind,step)));
+}
+function remainingLineWeeks(g:Game,job:Job,line:ProductionLine){
+  const times=phaseTimes(g,job,line),total=times.reduce((a,b)=>a+b,0);
+  const lots=Math.max(0,job.batches-job.done);
+  if(!lots)return 0;
+  const at=job.status==="active"?Math.max(0,STEPS.indexOf(job.step)):0;
+  const progress=job.status==="active"?clamp(job.progress,0,1):0;
+  const spent=times.slice(0,at).reduce((a,b)=>a+b,0)+(times[at]??0)*progress;
+  return Math.max(0,total*lots/(1-riskForLine(g,job,line))-spent);
+}
+ 
+/** Conservative planning estimate, not a guarantee: current capacity, shared QC, risk and queue. */
 export function contractForecast(g: Game, offer: Offer): ContractForecast {
-  const knowledge = g.processes.find(p => p.id === offer.processId)?.known ?? 0;
-  const risk = productionRisk(offer.quality,coverage(g),knowledge);
-  const attempts = offer.batches / (1 - risk);
-  const materialCost = Math.round(attempts * (offer.api * apiPrice(g) + offer.solvent * matPrice(g,"solvent") +
-    offer.eccipient * matPrice(g,"eccipient") + offer.vials * matPrice(g,"vials")));
-  const compatible = g.rooms.map(r=>lineOf(g,r)).filter((l): l is NonNullable<typeof l> => l!==null)
-    .filter(l=>fitsTier(offer.tier,l.kind,l.m));
-  const candidates = compatible.map(line=>{
-    const processing=estimatedLotWeeks(g,offer,line)*attempts;
-    const queue=g.jobs.filter(j=>j.roomId===line.room.id || (j.status==="queued" && (j.prefer===line.room.id ||
-      (!j.prefer && fitsTier(j.tier,line.kind,line.m)))))
-      .reduce((sum,j)=>sum+estimatedLotWeeks(g,j,line)*Math.max(0,j.batches-j.done),0);
-    return {processing,queue,total:processing+queue};
-  }).filter(c=>Number.isFinite(c.total)).sort((a,b)=>a.total-b.total);
-  const best=candidates[0];
-  const feasible=!!best && (["api","solvent","eccipient","vials"] as const).every(k=>capOf(g,k)>=offer[k] || have(g,k)>=offer[k]);
+  const qc=qcCapacity(g),plan=materialPlan(g,offer);
+  const compatible=g.rooms.map(r=>lineOf(g,r)).filter((l):l is ProductionLine=>l!==null).filter(l=>fitsTier(offer.tier,l.kind,l.m));
+  const candidates=qc>0?compatible.map(line=>{
+    const risk=riskForLine(g,offer,line),attempts=offer.batches/(1-risk);
+    const processing=phaseTimes(g,offer,line).reduce((a,b)=>a+b,0)*attempts;
+    const queue=g.jobs.filter(j=>j.roomId===line.room.id||(j.status==="queued"&&(j.prefer===line.room.id||(!j.prefer&&fitsTier(j.tier,line.kind,line.m)))))
+      .reduce((sum,j)=>sum+Math.ceil(remainingLineWeeks(g,j,line)),0);
+    const qcQueue=g.jobs.reduce((sum,j)=>sum+Math.max(0,(j.batches-j.done)/(1-riskForLine(g,j))- (j.status==="active"&&j.step==="rilascio"?clamp(j.progress,0,1):0)),0);
+    return {risk,processing,queue,total:Math.max(processing+queue,(qcQueue+attempts)/qc)};
+  }).filter(c=>Number.isFinite(c.total)).sort((a,b)=>a.total-b.total):[];
+  const best=candidates[0],risk=best?.risk??riskForLine(g,offer);
+  const attempts=offer.batches/(1-risk);
+  const materialCost=Math.round(attempts*(offer.api*apiPrice(g)+offer.solvent*matPrice(g,"solvent")+offer.eccipient*matPrice(g,"eccipient")+offer.vials*matPrice(g,"vials")));
+  const feasible=!!best&&plan.ready;
+  const blockedReason=!compatible.length?"Prepara una linea compatibile e un operatore.":qc<=0?"Prepara il controllo qualità e un analista.":plan.missing?"Controlla scorte, magazzino e riordino automatico.":!plan.ready?"Serve denaro per acquistare i materiali.":!best?"La linea non è operativa.":null;
   const expectedWeeks=feasible?Math.max(1,Math.ceil(best!.total)):null;
-  const deadlineRisk=expectedWeeks===null || expectedWeeks>offer.dueWeeks;
-  const expectedPenalty=offer.clauses.penalty ? Math.round((deadlineRisk ? offer.pay*BALANCE.production.latePenalty : 0) +
-    (1-Math.pow(1-risk,offer.batches))*offer.pay/offer.batches*BALANCE.production.scrapPenalty) : 0;
+  const deadlineRisk=expectedWeeks===null||expectedWeeks>offer.dueWeeks;
+  const expectedPenalty=offer.clauses.penalty?Math.round((deadlineRisk?offer.pay*BALANCE.production.latePenalty:0)+(!offer.contractKind?(1-Math.pow(1-risk,offer.batches))*offer.pay/offer.batches*BALANCE.production.scrapPenalty:0)):0;
   const overhead=feasible?Math.round(best!.processing*weeklyFixedCost(g).total/Math.max(1,compatible.length)):null;
   const expectedCost=overhead===null?null:materialCost+overhead+expectedPenalty;
   const profit=expectedCost===null?null:offer.pay-expectedCost;
-  return {feasible,expectedWeeks,backlogWeeks:best?Math.ceil(best.queue):0,materialCost,overhead,expectedCost,profit,
+  return {feasible,blockedReason,expectedWeeks,backlogWeeks:best?Math.ceil(best.queue):0,materialCost,overhead,expectedCost,profit,
     margin:profit===null?null:100*profit/Math.max(1,offer.pay),contribution:offer.pay-materialCost-expectedPenalty,risk,deadlineRisk,expectedPenalty,
     recommendedPrice:expectedCost===null?null:Math.ceil(expectedCost/(1-BALANCE.finance.contractTargetMargin))};
 }
@@ -1923,7 +1964,7 @@ function add(g: Game, key: MatKey | "vials", n: number) {
   else g.vials += n;
 }
 const LOT_MATERIALS = ["api", "solvent", "eccipient", "vials"] as const;
-function materialPlan(g:Game,job:Job){
+function materialPlan(g:Game,job:Offer){
   const shortages=LOT_MATERIALS.map(key=>({key,need:Math.max(0,job[key]-have(g,key))}));
   const missing=shortages.find(({key,need})=>need>0&&(!g.autoBuy||capOf(g,key)<job[key]));
   const cost=shortages.reduce((sum,{key,need})=>sum+need*(key==="api"?apiPrice(g):matPrice(g,key)),0);
@@ -2032,14 +2073,15 @@ function produce(g: Game) {
   }
   const lines = g.rooms.map((room) => lineOf(g, room)).filter((x) => x !== null);
   const open = () => lines.filter((candidate) => !g.jobs.some((other) => other.roomId === candidate!.room.id && other.status === "active"));
-  for (const job of g.jobs) {
+  const dispatch=[...g.jobs].sort((a,b)=>a.due-b.due||a.id.localeCompare(b.id));
+  for (const job of dispatch) {
     if (job.status !== "queued" || !job.prefer) continue;
     const line = open().find((candidate) => candidate!.room.id === job.prefer && fitsTier(job.tier, candidate!.kind, candidate!.m));
     if (!line) continue;
     job.roomId = line.room.id;
     job.status = "active";
   }
-  for (const job of g.jobs) {
+  for (const job of dispatch) {
     if (job.status !== "queued" || job.prefer) continue;
     const line = open().find((candidate) => fitsTier(job.tier, candidate!.kind, candidate!.m));
     if (!line) continue;
@@ -2107,17 +2149,7 @@ function produce(g: Game) {
         continue;
       }
       job.progress = 0;
-      let fail = 0;
-      if (job.tier === "sterile" && !itemOn(g, "isolatore")) fail += 0.1;
-      if (job.tier === "sterile" && !hasGear(g, "micro")) fail += 0.06;
-      if (room.slots.some((s) => s.item?.defId === "cip" && gearOn(g, room.id, room.slots.indexOf(s)))) fail -= 0.04;
-      if (hasMastery(g, "gmp") && gownOk(g)) fail -= 0.01;
-      if (line.kind === "plant" && hasMastery(g, "scaleup")) fail -= 0.01;
-      if (line.kind === "sterile" && hasMastery(g, "asettico")) fail -= 0.02;
-      if (staffIn(g, room.id, "operator").some((member) => member.trait === "preciso")) fail -= 0.012;
-      if (g.staff.some((member) => member.trait === "preciso" && member.role === "qa" && g.rooms.find((r) => r.id === member.roomId)?.type === "qc")) fail -= 0.008;
-      const known = g.processes.find((item) => item.id === job.processId)?.known ?? 0;
-      fail = productionRisk(job.quality, coverage(g), known, fail);
+      const fail=riskForLine(g,job,line);
       const completedLotId=lotId(job);
       job.materialsReserved=false;
       if (nextRandom(g, g.seq) < fail) {
@@ -2131,7 +2163,7 @@ function produce(g: Game) {
         if (client) client.trust = clamp(client.trust - 2, 0, 100);
         nudgeRival(g, 0.5);
         addFloating("Scarto!", "bad", room.c, room.r);
-        if (job.clauses.penalty && !job.penalScrap) {
+        if (!job.contractKind && job.clauses.penalty && !job.penalScrap) {
           const hit = Math.round((job.pay / job.batches) * BALANCE.production.scrapPenalty);
           postCash(g, "penalties", -(hit));
           job.penalScrap = true;
@@ -2142,7 +2174,9 @@ function produce(g: Game) {
         job.step = "reazione";
         learnProcess(g, job, true);
         g.stats.batches += 1;
-        let slice = Math.round(job.pay / job.batches);
+        const perLot=Math.floor(job.pay/job.batches);
+        let slice=job.contractKind?(job.done===job.batches?job.pay-perLot*(job.batches-1):perLot):Math.round(job.pay/job.batches);
+        if(job.intro)g.introState="completed";
         if (blister) slice = Math.round(slice * (1 + 0.05 * blister));
         if (hasGear(g, "astuccio")) slice = Math.round(slice * 1.06);
         if (commercial) slice = Math.round(slice * sellerCut(g));

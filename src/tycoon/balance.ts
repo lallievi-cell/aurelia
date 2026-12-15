@@ -19,6 +19,7 @@ export const BALANCE = {
     pay: { pilota: 130_000, standard: 155_000, premium: 200_000, sterile: 240_000 },
     quality: { pilota: 46, standard: 58, premium: 70, sterile: 74 },
     transferMultiplier: 0.7, campaignMultiplier: 1.06,
+    routineBuffer:2, rushBuffer:0, specialistBuffer:2, rushReward:1.25, specialistReward:1.30, specialistQuality:8, introMinWeeks:8,
   },
   finance: {
     ledgerWeeks: 52, rankRewardRate: 0.02, rankRewardCap: 1_000_000,

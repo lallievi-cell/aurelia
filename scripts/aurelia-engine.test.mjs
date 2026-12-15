@@ -487,3 +487,100 @@ test("M1.1 old mature saves do not repeat first-investment onboarding",()=>{
   assert.equal(restored.firstImprovement,"legacy");
   assert.deepEqual(session.introUpgrades(restored),[]);
 });
+
+test("M1.2 protected first order across 20 deterministic starts, no release without QC",()=>{
+  for(let seed=1;seed<=20;seed++){
+    let {game:g,errors}=simulator.setupPilot(model.newGame("Aurelia "+seed,"sintesi"));
+    assert.deepEqual(errors,[]);
+    const offers=g.offers.filter(o=>o.intro);
+    assert.equal(offers.length,1);
+    const intro=offers[0];
+    assert.equal(intro.batches,1);
+    assert.equal(model.contractKind(intro),"routine");
+    assert.equal(model.contractForecast(g,intro).risk,0);
+    assert.ok(intro.dueWeeks>=8);
+    g=model.acceptOffer(g,intro.id);
+    assert.equal(g.introState,"accepted");
+    assert.equal(model.acceptOffer(g,intro.id),g);
+    const qa=g.staff.find(s=>s.role==="qa"),qc=g.rooms.find(r=>r.type==="qc");
+    g=model.assign(g,qa.id,null);
+    for(let i=0;i<4;i++)g=model.tick(g);
+    assert.equal(g.stats.batches,0);
+    assert.equal(g.jobs.find(j=>j.id===intro.id).step,"rilascio");
+    g=model.normalize(JSON.parse(JSON.stringify(g)));
+    g=model.assign(g,qa.id,qc.id);
+    for(let i=0;i<4&&g.stats.batches===0;i++)g=model.tick(g);
+    assert.equal(g.stats.batches,1);
+    assert.equal(g.introState,"completed");
+    assert.equal(g.productionReport.deliveries.filter(d=>d.jobId===intro.id).length,1);
+    assert.equal(g.productionReport.deliveries.find(d=>d.jobId===intro.id).amount,intro.pay);
+    assert.equal(g.lastWeekSummary.cashFlow.reconciliation,0);
+    assert.equal(g.jobs.some(j=>j.id===intro.id),false);
+    assert.equal(g.offers.some(o=>o.intro),false);
+    g=model.normalize(JSON.parse(JSON.stringify(g)));
+    g=model.tick(g);
+    assert.equal(g.stats.batches,1);
+  }
+});
+test("M1.2 declining or expiring unsigned offers is harmless and terms remain fixed",()=>{
+  let g=model.newGame("Aurelia","sintesi");
+  const intro=g.offers.find(o=>o.intro),ordinary=g.offers.find(o=>!o.intro);
+  const trust=g.clients.map(c=>c.trust),rep=g.reputation;
+  g=model.declineOffer(g,intro.id);
+  assert.equal(g.introState,"declined");
+  assert.deepEqual(g.clients.map(c=>c.trust),trust);
+  assert.equal(g.reputation,rep);
+  const o=g.offers.find(o=>o.id===ordinary.id);
+  assert.equal(model.tuneOffer(g,o.id,"rush"),g);
+  g=model.normalize(JSON.parse(JSON.stringify(g)));
+  assert.deepEqual(g.offers.find(x=>x.id===o.id),o);
+  const expired=structuredClone(g);expired.week=o.expires+1;
+  assert.equal(model.acceptOffer(expired,o.id),expired);
+  g=model.tick(g);
+  assert.equal(g.offers.some(o=>o.intro),false);
+});
+test("M1.2 forecasts react to materials, shared control capacity and existing queue",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+  const intro=g.offers.find(o=>o.intro),other=g.offers.find(o=>!o.intro);
+  const base=model.contractForecast(g,other);
+  assert.ok(base.feasible);
+  const noStock={...g,api:0,autoBuy:false};
+  assert.equal(model.contractForecast(noStock,other).feasible,false);
+  assert.equal(model.contractForecast({...noStock,autoBuy:true,cash:0},other).feasible,false);
+  const qa=g.staff.find(s=>s.role==="qa");
+  const noQC=model.assign(g,qa.id,null);
+  assert.equal(model.contractForecast(noQC,other).feasible,false);
+  assert.match(model.contractForecast(noQC,other).blockedReason,/controllo/);
+  g=model.acceptOffer(g,intro.id);
+  assert.ok(model.contractForecast(g,other).expectedWeeks>=base.expectedWeeks);
+});
+test("M1.2 new quotes distinguish routine, urgent and specialist terms and preserve legacy signed jobs",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+  const initial=g.offers.filter(o=>!o.intro);
+  assert.ok(initial.every(o=>model.contractKind(o)==="routine"));
+  g=model.acceptOffer(g,g.offers[0].id);
+  for(let i=0;i<8&&g.stats.batches===0;i++)g=model.tick(g);
+  // A well equipped specialist site can receive all three categories; observe actual generated quotes.
+  g.quality=95;g.reputation=80;
+  const seen=new Set();
+  for(let i=0;i<36;i++){
+    for(const o of [...g.offers]){
+      seen.add(model.contractKind(o));
+      const kind=model.contractKind(o);
+      assert.equal(o.pay,Math.round(o.basePay*(kind==="rush"?1.25:kind==="specialist"?1.3:1)));
+      assert.equal(o.quality,o.baseQuality+(kind==="specialist"?8:0));
+      assert.equal(o.clauses.penalty,kind==="rush");
+      g=model.declineOffer(g,o.id);
+    }
+    g=model.tick(g);
+  }
+  assert.deepEqual([...seen].sort(),["routine","rush","specialist"]);
+  const {game:old}=simulator.setupPilot(model.newGame("Legacy","sintesi"));
+  delete old.introState;old.offers.forEach(o=>{delete o.contractKind;delete o.intro;});
+  let signed=model.acceptOffer(old,old.offers[0].id);
+  const legacy=signed.jobs[0];legacy.pay=legacy.basePay+17;legacy.due=37;
+  const restored=model.normalize(JSON.parse(JSON.stringify(signed)));
+  assert.equal(restored.jobs[0].pay,legacy.pay);
+  assert.equal(restored.jobs[0].due,37);
+  assert.equal(restored.introState,"legacy");
+});

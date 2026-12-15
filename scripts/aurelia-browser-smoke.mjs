@@ -94,7 +94,8 @@ async function run(profile){
     await assign("qa","qc");
     result.steps.push("qc-recovery");
     await next();
-    const offer=page.getByTestId("offer-pilota").first();
+    const offer=page.getByTestId("offer-pilota").filter({hasText:"Primo ordine"}).first();
+    await offer.getByTestId("contract-readiness").getByText("Pronto da accettare",{exact:true}).waitFor({state:"visible"});
     const offerId=await offer.getAttribute("data-offer-id");
     await offer.getByTestId("sign-offer").click();
     assert.ok((await read(page)).jobs.some(j=>j.id===offerId));
@@ -109,7 +110,15 @@ async function run(profile){
     await page.waitForTimeout(2800);
     assert.equal((await read(page)).week,pausedWeek,"paused clock cannot advance");
     result.steps.push("pause");
-    await page.getByRole("button",{name:"Fai scorrere le settimane",exact:true}).click();
+    await page.getByRole("button",{name:"Staff",exact:true}).click();
+    await page.getByTestId("staff-qa").getByRole("button",{name:"Panchina",exact:true}).click();
+    for(let i=0;i<4;i++)await page.getByRole("button",{name:"Avanza di una settimana",exact:true}).click();
+    const held=await read(page);
+    assert.equal(held.stats.batches,0,"no payout without staffed QC");
+    assert.equal(held.jobs.find(j=>j.id===offerId).step,"rilascio");
+    await assign("qa","qc");
+    result.steps.push("held-lot-recovered");
+    await next();
     await page.getByTestId("campus-feedback").filter({hasText:"Lotto consegnato"}).waitFor({state:"visible",timeout:60000});
     let g=await read(page);
     await page.getByRole("button",{name:"Fai scorrere le settimane",exact:true}).waitFor({state:"visible",timeout:5000});
