@@ -14,6 +14,7 @@ export type ExpenseBreakdown = {
   materials: number;
   penalties: number;
   research: number;
+  other?: number;
   interest: number;
   total: number;
 };
@@ -24,6 +25,9 @@ export type WeekLedger = {
   expenses: ExpenseBreakdown;
   net: number;
   cashEnd: number;
+  cashStart?: number;
+  cashFlow?: { operating: number; investing: number; financing: number; total: number; reconciliation: number };
+  transactions?: import("@/tycoon/engine/cash").CashEntry[];
 };
 
 export function createEmptyLedger(week: number, cash: number): WeekLedger {
@@ -38,10 +42,10 @@ export function createEmptyLedger(week: number, cash: number): WeekLedger {
 
 export function finalizeLedger(ledger: WeekLedger, cashEnd: number): WeekLedger {
   const rev = ledger.revenue;
-  rev.total = rev.batches + rev.commerce + rev.licenses + rev.goals + rev.grants + rev.finance;
+  rev.total = rev.batches + rev.commerce + rev.licenses + rev.goals + rev.grants; // legacy finance field retained, excluded from operating revenue
 
   const exp = ledger.expenses;
-  exp.total = exp.payroll + exp.upkeep + exp.materials + exp.penalties + exp.research + exp.interest;
+  exp.total = exp.payroll + exp.upkeep + exp.materials + exp.penalties + exp.research + exp.interest + (exp.other ?? 0);
 
   ledger.net = rev.total - exp.total;
   ledger.cashEnd = cashEnd;
