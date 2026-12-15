@@ -60,7 +60,7 @@ export function DecisionModal({ game, decision, onSelect }: DecisionModalProps) 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-cocoa/70 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+    <div role="dialog" aria-modal="true" data-testid="campus-event" className="fixed inset-0 z-50 flex items-center justify-center bg-cocoa/70 backdrop-blur-sm p-4 animate-in fade-in duration-200">
       <div className="relative w-full max-w-lg rounded-3xl bg-card border border-line shadow-2xl p-5 md:p-6 overflow-hidden">
         {/* Top category pill */}
         <div className="flex items-center justify-between gap-2">
@@ -92,6 +92,7 @@ export function DecisionModal({ game, decision, onSelect }: DecisionModalProps) 
             return (
               <button
                 key={choice.id}
+                data-testid="event-choice"
                 type="button"
                 disabled={!canAfford}
                 onClick={() => onSelect(choice.id)}
