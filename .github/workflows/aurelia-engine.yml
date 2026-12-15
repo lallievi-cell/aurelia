@@ -1,0 +1,24 @@
+name: Aurelia Engine
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Engine regression tests
+        run: node --test scripts/aurelia-engine.test.mjs
+      - name: TypeScript validation
+        run: npm run typecheck
+      - name: Frontend build without database migration
+        run: npm run build:dev
