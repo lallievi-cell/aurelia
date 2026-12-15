@@ -53,7 +53,7 @@ export function campusHint(g:Game):CampusHint{
   if(g.stats.batches===0){
     if(!pilot)return buildHint(g,"pilot",1);
     const p=roomIssue(g,pilot);
-    if(p.tone==="warning"&&p.title!=="Lotto in attesa"){
+    if(p.tone==="warning"&&p.title!=="In attesa del controllo"&&p.title!=="Controllo occupato"){
       if(p.title==="Manca il personale"&&!g.staff.some(s=>s.role==="operator"&&!s.roomId))
         return hint("Assumi un operatore","Serve una persona per far funzionare il pilota.","Personale","team",3,"warning");
       return hint(p.title,p.detail,"Apri pilota","map",p.title==="Manca il personale"?3:2,"warning",pilot.id);
