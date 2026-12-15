@@ -261,16 +261,26 @@ test("advance, delivery and invoice payment never double-count sales or cash",()
   assert.equal(receipt.cashFlow.operating,425);
   assert.equal(receipt.cashFlow.reconciliation,0);
 });
-test("customer advance increases cash and liability equally",()=>{
+test("standard contracts pay on release without advances or receivables",()=>{
   const {game}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
   const offer=game.offers[0];
-  const terms=model.paymentTerms(game,offer);
-  assert.ok(terms.advance>0);
-  const signed=model.acceptOffer(game,offer.id);
-  assert.equal(model.workingCapital(signed).advances,terms.advance);
-  assert.equal(signed.jobs[0].payment.advanceRemaining,terms.advance);
+  let signed=model.acceptOffer(game,offer.id);
+  assert.equal(model.workingCapital(signed).advances,0);
+  assert.equal(signed.jobs[0].payment,undefined);
+  signed=model.normalize(JSON.parse(JSON.stringify(signed)));
+  for(let i=0;i<30 && signed.stats.batches===0;i++) signed=model.tick(signed);
+  assert.ok(signed.stats.batches>0);
+  assert.equal(model.workingCapital(signed).receivables,0);
+  assert.ok(signed.lastWeekSummary.transactions.some(x=>x.kind==="batches" && x.amount>0));
+  assert.equal(signed.lastWeekSummary.cashFlow.reconciliation,0);
+});
+test("legacy signed payment terms survive saving and loading",()=>{
+  const {game}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+  const signed=model.acceptOffer(game,game.offers[0].id);
+  signed.jobs[0].payment=workingCapitalEngine.openContract(signed,15000,3);
   const saved=model.normalize(JSON.parse(JSON.stringify(signed)));
-  assert.equal(model.workingCapital(saved).advances,terms.advance);
+  assert.equal(model.workingCapital(saved).advances,15000);
+  assert.equal(saved.jobs[0].payment.delayWeeks,3);
 });
 test("insolvency ends idle game and emergency recapitalization is costly and one-off",()=>{
   const result=simulator.simulate("idle",42,260);
