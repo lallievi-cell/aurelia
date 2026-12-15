@@ -60,15 +60,18 @@ function decide(g: M.Game, strategy: Strategy): M.Game {
     }
   }
   if (strategy === "aggressive" && g.cash < reserve) {
-    const round = g.finance?.rounds.find(r=>!r.completed && (r.needBatches ?? 0)<=g.stats.batches);
+    const round = g.finance?.rounds.find(r=>!M.investmentGate(g,r));
     if (round) apply(M.acceptInvestmentRound(g,round.id));
   }
   const backlog = strategy === "prudent" ? 1 : 3;
   const offers = g.offers.filter(o=>o.tier==="pilota" && (strategy==="aggressive" || !o.clauses.rush));
-  offers.sort((a,b)=> b.pay/b.batches-a.pay/a.batches || a.id.localeCompare(b.id));
+  const estimates = new Map(offers.map(o=>[o.id,M.contractForecast(g,o)]));
+  offers.sort((a,b)=> (estimates.get(b.id)?.margin??-100)-(estimates.get(a.id)?.margin??-100) || a.id.localeCompare(b.id));
   if (M.releaseReady(g) && g.rooms.some(r=>r.type==="pilot")) {
     for (const o of offers) {
       if (g.jobs.length>=backlog) break;
+      const estimate=M.contractForecast(g,o);
+      if(strategy==="prudent" && (!estimate.feasible || estimate.deadlineRisk || (estimate.margin??-100)<0)) continue;
       apply(M.acceptOffer(g,o.id));
     }
   }
