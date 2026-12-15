@@ -1,3 +1,4 @@
+import { BALANCE } from "@/tycoon/balance";
 export type CreditRating = "AAA" | "AA" | "A" | "BBB" | "BB" | "B" | "CCC" | "D";
 
 export type InvestmentRoundId = "pre_seed" | "seed" | "series_a" | "series_b" | "pre_ipo" | "ipo";
@@ -118,9 +119,10 @@ export function calculateCreditRating(revenuePastYear: number, cash: number, deb
   else if (revenuePastYear > 500_000) score += 10;
   else if (revenuePastYear > 100_000) score += 4;
 
-  // Liquidity
-  if (cash > 2_000_000) score += 15;
-  else if (cash > 500_000) score += 10;
+  // Borrowed cash cannot improve the liquidity score.
+  const netCash = cash - debt;
+  if (netCash > 2_000_000) score += 15;
+  else if (netCash > 500_000) score += 10;
   else if (cash < 0) score -= 25;
 
   // Debt ratio
@@ -170,6 +172,19 @@ export function calculateCreditRating(revenuePastYear: number, cash: number, deb
     maxLoan = 50_000;
   }
 
-  const weeklyInterestRate = annualRate / 52;
+  const credit = BALANCE.finance;
+  const economicLimit = credit.startupCredit + Math.max(0, revenuePastYear) * credit.revenueCreditMultiple;
+  const collateralLimit = credit.startupCredit + Math.max(0, netCash) * credit.equityCreditMultiple;
+  maxLoan = Math.floor(Math.min(maxLoan, economicLimit, collateralLimit) / 1000) * 1000;
+  if (cash < 0) maxLoan = Math.min(maxLoan, Math.max(0, debt));
+  const weeklyInterestRate = Math.pow(1 + annualRate, 1 / 52) - 1;
   return { rating, interestRate: weeklyInterestRate, maxLoan };
+}
+
+/** A round sells a fraction of the post-money company, not percentage points of founder ownership. */
+export function roundEquityPercent(round: Pick<InvestmentRound, "cashRaised" | "valuationPre">) {
+  return 100 * round.cashRaised / (round.valuationPre + round.cashRaised);
+}
+export function dilutedFounderOwnership(current: number, percent: number) {
+  return Math.round(current * (1 - percent / 100) * 100) / 100;
 }
