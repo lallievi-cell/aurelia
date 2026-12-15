@@ -29,6 +29,9 @@ import {
   acceptInvestmentRound,
   investmentGate,
   creditOffer,
+  workingCapital,
+  canRestructure,
+  restructureCompany,
   acquireRival,
   extendPatent,
 } from "@/tycoon/model";
@@ -68,6 +71,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
 
   // Credit Rating & Debt
   const loan = game.finance?.loan ?? 0;
+  const working = workingCapital(game);
   const equityPct = game.finance?.equityOwned ?? 100;
   const ratingInfo = useMemo(() => creditOffer(game), [game]);
 
@@ -255,6 +259,20 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
               </div>
             </div>
           )}
+          <div className="rounded-2xl border border-line bg-card p-3 grid gap-2">
+            <h3 className="font-semibold text-sm text-ink">Capitale circolante</h3>
+            <div className="grid grid-cols-2 gap-2 text-sm">
+              <span>Fatture da incassare</span><strong className="text-right">{euro(working.receivables)}</strong>
+              <span>Incassi entro 1 settimana</span><strong className="text-right">{euro(working.dueNextWeek)}</strong>
+              <span>Anticipi da maturare</span><strong className="text-right">{euro(working.advances)}</strong>
+            </div>
+            <p className="text-xs text-mist">Il ricavo matura al rilascio; il saldo viene incassato alla scadenza.</p>
+          </div>
+          {canRestructure(game) && <div className="rounded-2xl border border-amber/50 bg-amber/10 p-3 grid gap-2">
+            <h3 className="font-semibold text-ink">Ricapitalizzazione di emergenza</h3>
+            <p className="text-xs">Una sola volta: cassa ripristinata a 280.000 €, cessione del 25% post-money e perdita di 10 punti reputazione. Il debito rimane.</p>
+            <button className="rounded-full bg-ink text-card min-h-10" onClick={()=>apply(restructureCompany(game))}>Accetta il piano di salvataggio</button>
+          </div>}
           {/* Recharts Area Chart */}
           <div className="rounded-3xl border border-line bg-card p-4">
             <h3 className="font-display text-base text-ink mb-1">Andamento Economico (Ultime 24 sett.)</h3>
