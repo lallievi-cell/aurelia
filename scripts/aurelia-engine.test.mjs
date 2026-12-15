@@ -157,12 +157,14 @@ for (const weeks of [52, 104, 260]) {
     floating.withoutFloating(() => {
       let g = model.newGame("Aurelia", "sintesi");
       for (let i=0; i<weeks; i++) {
+        if(g.distress?.bankrupt) break;
         g = model.tick(g);
         assert.equal(g.lastWeekSummary.cashFlow.reconciliation, 0, "week " + g.week);
         assert.ok(Number.isSafeInteger(g.cash));
         assert.ok([g.api,g.solvent,g.eccipient,g.vials].every(n => n >= 0));
       }
-      assert.equal(g.week, weeks + 1);
+      assert.ok(g.week===weeks+1 || g.distress?.bankrupt);
+      if(g.distress?.bankrupt) assert.equal(model.tick(g),g);
       assert.ok(g.ledger.length <= 52);
     });
   });
@@ -232,4 +234,61 @@ test("contract forecast detects missing line and prices actual factory capacity"
   assert.equal(quote.profit,offer.pay-quote.expectedCost);
   assert.equal(quote.recommendedPrice,Math.ceil(quote.expectedCost/0.8));
   assert.equal(model.contractForecast(game,{...offer,quality:100}).risk>=quote.risk,true);
+});
+
+const workingCapitalEngine=load("src/tycoon/engine/workingCapital.ts");
+test("advance, delivery and invoice payment never double-count sales or cash",()=>{
+  const g={cash:1000,week:1};
+  const payment=workingCapitalEngine.openContract(g,150,3);
+  assert.equal(g.cash,1150);
+  const first=cash.summarizeCash(g,1000);
+  assert.equal(first.revenue.batches,0);
+  assert.equal(first.cashFlow.operating,150);
+  g.pendingCash=[];g.week=2;
+  workingCapitalEngine.deliverMilestone(g,payment,"a:1","Client",500,2);
+  assert.equal(payment.advanceRemaining,75);
+  assert.equal(g.receivables[0].amount,425);
+  const release=cash.summarizeCash(g,1150);
+  assert.equal(release.revenue.batches,500);
+  assert.equal(release.cashFlow.operating,0);
+  g.pendingCash=[];g.pendingBatchRevenue=0;g.week=4;
+  assert.equal(workingCapitalEngine.collectReceivables(g),0);
+  g.week=5;
+  assert.equal(workingCapitalEngine.collectReceivables(g),425);
+  assert.equal(workingCapitalEngine.collectReceivables(g),0);
+  const receipt=cash.summarizeCash(g,1150);
+  assert.equal(receipt.revenue.batches,0);
+  assert.equal(receipt.cashFlow.operating,425);
+  assert.equal(receipt.cashFlow.reconciliation,0);
+});
+test("customer advance increases cash and liability equally",()=>{
+  const {game}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+  const offer=game.offers[0];
+  const terms=model.paymentTerms(game,offer);
+  assert.ok(terms.advance>0);
+  const signed=model.acceptOffer(game,offer.id);
+  assert.equal(model.workingCapital(signed).advances,terms.advance);
+  assert.equal(signed.jobs[0].payment.advanceRemaining,terms.advance);
+  const saved=model.normalize(JSON.parse(JSON.stringify(signed)));
+  assert.equal(model.workingCapital(saved).advances,terms.advance);
+});
+test("insolvency ends idle game and emergency recapitalization is costly and one-off",()=>{
+  const result=simulator.simulate("idle",42,260);
+  assert.equal(result.bankrupt,true);
+  assert.ok(result.actualWeeks<260);
+  let g=model.newGame("Aurelia","sintesi");
+  g.cash=-200000;g.distress={negativeWeeks:2,bankrupt:false};
+  assert.equal(model.canRestructure(g),true);
+  const rescued=model.restructureCompany(g);
+  assert.equal(rescued.cash,280000);
+  assert.equal(rescued.finance.equityOwned,75);
+  assert.equal(rescued.refinanced,true);
+  assert.equal(typeof model.restructureCompany(rescued),"string");
+});
+test("a basic QC does not yield perfect quality; audit is not repeatable",()=>{
+  const {game}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+  assert.ok(model.qualityTarget(game)<80);
+  const audited=model.audit(game);
+  assert.equal(typeof audited,"object");
+  assert.equal(typeof model.audit(audited),"string");
 });
