@@ -62,6 +62,7 @@ type SubTab = "pnl" | "bank" | "equity" | "mna" | "achievements" | "log";
 
 export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) {
   const [subTab, setSubTab] = useState<SubTab>("pnl");
+  const [advanced,setAdvanced]=useState(false);
   const [achFilter, setAchFilter] = useState<Achievement["category"] | "tutti">("tutti");
 
   // Valuation & Corporate Rank
@@ -180,20 +181,20 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
           active={subTab === "pnl"}
           onClick={() => setSubTab("pnl")}
           icon={<TrendingUp className="h-4 w-4" />}
-          label="Bilancio P&L"
+          label="Bilancio"
         />
         <SubTabBtn
           active={subTab === "bank"}
           onClick={() => setSubTab("bank")}
           icon={<CreditCard className="h-4 w-4" />}
-          label="Banca & Fido"
+          label="Prestiti"
         />
-        <SubTabBtn
+        {advanced && <SubTabBtn
           active={subTab === "equity"}
           onClick={() => setSubTab("equity")}
           icon={<CircleDollarSign className="h-4 w-4" />}
-          label="Round Azionari"
-        />
+          label="Investitori"
+        />}
         <SubTabBtn
           active={subTab === "mna"}
           onClick={() => setSubTab("mna")}
@@ -214,6 +215,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
         />
       </div>
 
+      <button type="button" className="self-start text-xs text-mist underline underline-offset-2" onClick={()=>{if(advanced && subTab==="equity")setSubTab("pnl");setAdvanced(!advanced);}}>{advanced?"Nascondi finanza avanzata":"Mostra finanza avanzata"}</button>
       {/* SUBTAB 1: BILANCIO P&L */}
       {subTab === "pnl" && (
         <div className="grid gap-4">
@@ -247,7 +249,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
             </div>
           </div>
 
-          {lastWeek.cashFlow && (
+          {advanced && lastWeek.cashFlow && (
             <div className="rounded-2xl border border-line bg-card p-3 grid gap-2">
               <h3 className="font-semibold text-sm text-ink">Movimenti di cassa</h3>
               <div className="grid grid-cols-2 gap-2 text-sm">
@@ -259,15 +261,15 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
               </div>
             </div>
           )}
-          <div className="rounded-2xl border border-line bg-card p-3 grid gap-2">
-            <h3 className="font-semibold text-sm text-ink">Capitale circolante</h3>
+          {(advanced || working.receivables>0 || working.advances>0) && <div className="rounded-2xl border border-line bg-card p-3 grid gap-2">
+            <h3 className="font-semibold text-sm text-ink">Pagamenti in sospeso</h3>
             <div className="grid grid-cols-2 gap-2 text-sm">
               <span>Fatture da incassare</span><strong className="text-right">{euro(working.receivables)}</strong>
               <span>Incassi entro 1 settimana</span><strong className="text-right">{euro(working.dueNextWeek)}</strong>
               <span>Anticipi da maturare</span><strong className="text-right">{euro(working.advances)}</strong>
             </div>
-            <p className="text-xs text-mist">Il ricavo matura al rilascio; il saldo viene incassato alla scadenza.</p>
-          </div>
+            <p className="text-xs text-mist">Le vecchie commesse conservano le condizioni concordate. Le nuove pagano al rilascio.</p>
+          </div>}
           {canRestructure(game) && <div className="rounded-2xl border border-amber/50 bg-amber/10 p-3 grid gap-2">
             <h3 className="font-semibold text-ink">Ricapitalizzazione di emergenza</h3>
             <p className="text-xs">Una sola volta: cassa ripristinata a 280.000 €, cessione del 25% post-money e perdita di 10 punti reputazione. Il debito rimane.</p>
