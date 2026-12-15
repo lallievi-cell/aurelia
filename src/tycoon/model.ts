@@ -1779,7 +1779,7 @@ export function pinJob(g: Game, id: string, roomId: string | null) {
 export type ContractForecast = {
   feasible: boolean; expectedWeeks: number | null; backlogWeeks: number;
   materialCost: number; overhead: number | null; expectedCost: number | null;
-  profit: number | null; margin: number | null; risk: number;
+  profit: number | null; margin: number | null; contribution: number; risk: number;
   deadlineRisk: boolean; expectedPenalty: number; recommendedPrice: number | null;
 };
 
@@ -1816,7 +1816,7 @@ export function contractForecast(g: Game, offer: Offer): ContractForecast {
   const expectedCost=overhead===null?null:materialCost+overhead+expectedPenalty;
   const profit=expectedCost===null?null:offer.pay-expectedCost;
   return {feasible,expectedWeeks,backlogWeeks:best?Math.ceil(best.queue):0,materialCost,overhead,expectedCost,profit,
-    margin:profit===null?null:100*profit/Math.max(1,offer.pay),risk,deadlineRisk,expectedPenalty,
+    margin:profit===null?null:100*profit/Math.max(1,offer.pay),contribution:offer.pay-materialCost-expectedPenalty,risk,deadlineRisk,expectedPenalty,
     recommendedPrice:expectedCost===null?null:Math.ceil(expectedCost/(1-BALANCE.finance.contractTargetMargin))};
 }
 
