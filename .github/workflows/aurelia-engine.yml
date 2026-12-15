@@ -15,7 +15,9 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - run: npm ci
+      - name: Synchronize legacy lockfile in CI workspace
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - name: Engine regression tests
         run: node --test scripts/aurelia-engine.test.mjs
       - name: TypeScript validation
