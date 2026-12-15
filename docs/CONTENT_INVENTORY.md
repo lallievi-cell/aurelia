@@ -1,0 +1,124 @@
+# Content inventory — source audit, 2026-12-15
+Source: src/tycoon/model.ts at content SHA 11c8a2f9bad1513658c9de8a8d9a594f2ec09a14; threeCampus.ts content SHA bbb8340aab0623224d302505f0250178f7b99eba. This is a catalog census and proposed disposition, not a claim that each item works. Existing ids are stable; never remove a serialized id without migration. Counts: 19 rooms, 56 gear entries, 25 technologies; 6 roles, 10 clients, 8 indications, 4 material keys including vials. References outside catalog are textual hits only; not proof of actual effect or asset quality. Every retained/new entry needs executable effect test, UI copy, visual asset/interaction, price and dependency checks.
+
+## Rooms (all existing IDs)
+| ID | Name | Shell € | Footprint | Proposed disposition | Target | Reason |
+|---|---|---:|---|---|---|---|
+| hq | Direzione | 0 | 2×2 | retain | Direzione | Orders and hiring; no mandatory investor gate |
+| gown | Spogliatoio | 40000 | 2×2 | merge | Supporto operativo | Optional reliability equipment integrated in production; preserve legacy room |
+| warehouse | Magazzino | 70000 | 3×2 | redesign | Magazzino | Shared stock capacity and reachable storage, automated replenishment |
+| quarantine | Quarantena | 55000 | 2×2 | merge | Controllo qualità | QC staging/storage, not a mandatory dedicated building |
+| cold | Cella frigo | 80000 | 2×2 | retain | Magazzino refrigerato | Biologic/advanced input stock; reliability and temperature events only after family unlock |
+| shipping | Spedizioni | 60000 | 2×2 | retain | Spedizioni | Finite outbound capacity for own products; early contract delivery automatic |
+| pilot | Locale pilota | 90000 | 3×2 | retain | Laboratorio pilota | Small lots, first machine and optional filter |
+| plant | Impianto GMP | 220000 | 4×3 | redesign | Produzione industriale | Parallel workstations and scale; not a checklist of mandatory utilities |
+| pack | Confezionamento | 100000 | 3×2 | retain | Confezionamento | Actual finishing work for packaged products, not a global payout multiplier |
+| sterile | Suite sterile | 260000 | 4×3 | redesign | Bioproduzione | Distinct biological work and cold supply, not simply higher tier |
+| qc | Laboratorio QC | 45000 | 2×2 | retain | Controllo qualità | Finite capacity, staff and usable instruments |
+| stability | Stabilità | 75000 | 2×2 | redesign | Lab affidabilità | Optional specialist/research benefit; distinct job and bounded capacity |
+| discovery | Lab scoperta | 110000 | 3×2 | retain | Ricerca | Staffed research stations, finite shared project time |
+| preclinical | Lab preclinico | 160000 | 3×3 | merge | Sviluppo prodotti | Abstract testing/development, no procedural clinical simulation |
+| phase1 | Unità fase I | 180000 | 3×2 | legacy | Sviluppo prodotti | Legacy saves only until mapped to development; no new mandatory room |
+| phase23 | Unità fase II/III | 260000 | 4×3 | legacy | Sviluppo prodotti | Legacy saves only until mapped to development; no new mandatory room |
+| regulatory | Affari regolatori | 90000 | 2×2 | legacy | Lancio e partnership | Legacy saved rooms remain; simplify into one launch/partner decision |
+| power | Centralina | 70000 | 2×2 | retain | Servizi tecnici | Single power supply budget; connected and active equipment |
+| water | Acque | 85000 | 2×2 | merge | Servizi tecnici | Abstract water/utility service; no separate mandatory network |
+
+## Equipment and objects (all existing IDs)
+| ID | Name | Room | Price € | Disposition | Model references outside gear catalog | 3D literal references |
+|---|---|---|---:|---|---:|---:|
+| scrivania | Scrivania | hq | 0 | retain | 2 | 0 |
+| sala | Sala contratti | hq | 30000 | redesign | 3 | 0 |
+| armadietti | Armadietti | gown | 12000 | repurpose | 2 | 1 |
+| badge | Monitoraggio accessi | gown | 25000 | merge | 1 | 0 |
+| scaffale | Scaffale | warehouse | 25000 | redesign | 2 | 1 |
+| transpallet | Transpallet | warehouse | 18000 | redesign | 2 | 1 |
+| accettazione | Banco accettazione | warehouse | 22000 | redesign | 4 | 0 |
+| gabbia | Gabbia di quarantena | quarantine | 40000 | merge | 2 | 1 |
+| registro | Registro lotti | quarantine | 15000 | merge | 1 | 0 |
+| freezer | Freezer | cold | 55000 | retain | 3 | 1 |
+| allarme | Allarme temperatura | cold | 20000 | redesign | 2 | 0 |
+| baia | Baia di carico | shipping | 45000 | redesign | 2 | 1 |
+| gdp | Logger GDP | shipping | 35000 | merge | 1 | 0 |
+| reattore | Reattore da banco | pilot | 85000 | retain | 10 | 2 |
+| cappa | Cappa | pilot | 20000 | redesign | 1 | 1 |
+| filtro-pilota | Filtro in linea | pilot | 60000 | retain | 6 | 2 |
+| reattore-gmp | Reattore GMP | plant | 420000 | redesign | 8 | 2 |
+| filtro | Filtro pressa | plant | 140000 | retain | 8 | 2 |
+| riempimento | Linea di riempimento | plant | 180000 | redesign | 2 | 1 |
+| cip | CIP | plant | 90000 | redesign | 2 | 1 |
+| hvac | HVAC di sala | plant | 110000 | merge | 1 | 0 |
+| ipc | Banco IPC | plant | 25000 | redesign | 1 | 0 |
+| bioreattore | Bioreattore | sterile | 780000 | retain | 5 | 2 |
+| isolatore | Isolatore | sterile | 260000 | retain | 3 | 3 |
+| fill-sterile | Riempimento asettico | sterile | 220000 | redesign | 0 | 1 |
+| hvacb | HVAC classe B | sterile | 160000 | merge | 1 | 0 |
+| vestizione | Banco vestizione | sterile | 20000 | repurpose | 0 | 1 |
+| blister | Blisteratrice | pack | 120000 | redesign | 2 | 1 |
+| astuccio | Astucciatrice | pack | 80000 | redesign | 1 | 1 |
+| serial | Serializzazione | pack | 100000 | merge | 2 | 1 |
+| bilancia | Bilancia e pH | qc | 12000 | retain | 9 | 1 |
+| hplc | HPLC | qc | 160000 | retain | 7 | 3 |
+| micro | Microbiologia | qc | 140000 | redesign | 2 | 1 |
+| climatica | Camera climatica | stability | 150000 | retain | 4 | 1 |
+| archivio-stab | Archivio stabilità | stability | 30000 | merge | 1 | 0 |
+| banco | Banco chimico | discovery | 20000 | retain | 5 | 0 |
+| lcms | LC-MS | discovery | 210000 | retain | 3 | 2 |
+| sintetizzatore | Sintetizzatore | discovery | 160000 | retain | 2 | 1 |
+| saggi | Piattaforma saggi | preclinical | 180000 | redesign | 3 | 1 |
+| toss | Tossicologia in vitro | preclinical | 150000 | merge | 1 | 0 |
+| freezer-campioni | Freezer campioni | preclinical | 40000 | repurpose | 1 | 1 |
+| pharmacy | Pharmacy clinica | phase1 | 40000 | legacy | 2 | 1 |
+| monitor-1 | Monitoraggio | phase1 | 120000 | legacy | 2 | 1 |
+| letti | Unità letti | phase1 | 90000 | legacy | 1 | 2 |
+| unitdose | Unit dose | phase23 | 160000 | legacy | 2 | 1 |
+| monitor-2 | Monitoraggio centrale | phase23 | 140000 | legacy | 2 | 1 |
+| biostat | Biostatistica | phase23 | 80000 | repurpose | 2 | 0 |
+| pv | Farmacovigilanza | phase23 | 50000 | legacy | 1 | 0 |
+| imp | Magazzino IMP | phase23 | 70000 | legacy | 1 | 1 |
+| tmf | Archivio TMF | phase23 | 60000 | legacy | 3 | 0 |
+| dossier | Archivio dossier | regulatory | 70000 | legacy | 19 | 0 |
+| brevetti-desk | Banco brevetti | regulatory | 40000 | repurpose | 3 | 0 |
+| trasformatore | Trasformatore | power | 80000 | retain | 2 | 1 |
+| generatore | Gruppo elettrogeno | power | 70000 | redesign | 2 | 1 |
+| pw | Loop PW | water | 100000 | merge | 3 | 1 |
+| wfi | Loop WFI | water | 170000 | merge | 3 | 1 |
+
+## Technologies (all existing IDs)
+| ID | Name | Cash € | Science | Proposed concept |
+|---|---|---:|---:|---|
+| gmp | GMP di base | 28000 | 5 | quality fundamentals |
+| acquisti | Ufficio acquisti | 24000 | 4 | smart storage |
+| formazione | Formazione | 20000 | 4 | training |
+| commerciale | Sala contratti | 30000 | 5 | client relations |
+| reattore50 | Reattore 50 L | 70000 | 8 | pilot capacity |
+| classeC | Classe C | 140000 | 12 | industrial production |
+| analitica | Analitica | 90000 | 12 | advanced testing |
+| scaleup | Scale-up | 160000 | 14 | industrial efficiency |
+| freddo | Catena del freddo | 80000 | 10 | cold chain |
+| packaging | Packaging | 60000 | 8 | finishing |
+| utilities | Utilities | 70000 | 10 | technical services |
+| scoperta | Scoperta | 100000 | 12 | research lab |
+| acque | Acque | 90000 | 12 | technical services (merge) |
+| asettico | Processo asettico | 220000 | 18 | bioproduction |
+| preclinica | Preclinica | 140000 | 16 | product development |
+| brevetti | Brevetti | 80000 | 14 | partnership & ownership |
+| clinica1 | Clinica I | 180000 | 18 | product development (legacy) |
+| clinica2 | Clinica II | 200000 | 20 | product development (legacy) |
+| clinica3 | Clinica III | 220000 | 22 | product development (legacy) |
+| affari | Affari regolatori | 120000 | 18 | launch (legacy) |
+| stabilita | Stabilità | 110000 | 16 | specialist reliability |
+| licenze | Licensing | 100000 | 14 | partnership |
+| lancio | Lancio globale | 280000 | 26 | own products |
+| continuo | Processo continuo | 320000 | 28 | automation |
+| piattaforma | Piattaforma | 360000 | 30 | parallel research |
+
+## Concrete source findings
+- coverage() checks hasGear/itemLevel globally; some inactive/unconnected equipment may count toward quality although actual QC capacity uses powered staffed rooms. Correct local service vs global unlocked knowledge; tests for removal, shutdown and second room. 
+- capOf() counts shelves and freezers without connectivity/power checks. Distinguish installed storage from serviceable stock. Do not delete inventory on shutdown; block access or show overflow warning.
+- scienceRate() awards 0.4/0.46 per week to unassigned scientists; staffed research uses globally highest LC-MS. labPace() gives concurrent projects shared/global equipment benefits; replace with finite room-local work allocation and explicit onboarding research path (do not create circular prerequisite).
+- commerce() loops products multiplying shared market share by demand without conserving stock or production capacity. Replace with shared capacity and product-specific stock before adding new product catalog.
+- gearNote() contains outdated descriptions; some listed objects (fill-sterile, vestizione) have no direct string reference in model outside catalog. Generic cost/placement still applies. Validate actual effect before deciding to retire. 
+- Initial parcel 8×8 and hard room count caps restrict choices. Room layout depends on fixed anchors and parcel type; no general multi-room decorative object catalog. Rework build space and doors before expanding object count.
+- Four materials api/solvent/eccipient/vials do not create real family-specific choices; vials capacity tied to freezers. Redesign into coarse supply classes, automatic procurement, separate cold storage when relevant. Preserve legacy stock and signed job material quantities.
+- Current M1.2 contract categories vary reward/time/quality; production families remain tiers of one largely shared loop. New content needs distinctive service routes, bottlenecks and equipment interactions.
