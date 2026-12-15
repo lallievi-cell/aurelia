@@ -71,6 +71,14 @@ async function run(profile){
     assert.equal((await read(page)).stats.batches,0);
     result.initialLayout=await checkLayout(page,name+" initial");
     await snap("01-new-campus");
+    await page.getByRole("button",{name:"Guida e risorse"}).click();
+    await page.getByTestId("guide-visibility").click();
+    assert.equal((await read(page)).guideHidden,true);
+    assert.equal(await page.getByTestId("campus-next-action").count(),0);
+    await page.getByRole("button",{name:"Guida e risorse"}).click();
+    await page.getByTestId("guide-visibility").click();
+    assert.equal((await read(page)).guideHidden,false);
+    result.steps.push("guide-hide-reopen");
     await build("pilot");
     await equip("pilot","reattore");
     await assign("operator","pilot");
@@ -81,6 +89,10 @@ async function run(profile){
     assert.ok((await read(page)).staff.some(s=>s.role==="qa"));
     result.steps.push("hire-qa");
     await assign("qa","qc");
+    await page.getByTestId("campus-inspector").getByTestId("unassign-qa").click();
+    assert.equal((await read(page)).staff.some(s=>s.role==="qa"&&s.roomId),false);
+    await assign("qa","qc");
+    result.steps.push("qc-recovery");
     await next();
     const offer=page.getByTestId("offer-pilota").first();
     const offerId=await offer.getAttribute("data-offer-id");
@@ -88,26 +100,39 @@ async function run(profile){
     assert.ok((await read(page)).jobs.some(j=>j.id===offerId));
     result.steps.push("sign-order");
     await snap("02-order");
+    await page.getByTestId("simulation-speed").click();
+    await page.getByTestId("simulation-speed").click();
+    await next();
+    await checkScene(page);
+    await page.getByRole("button",{name:"Metti in pausa",exact:true}).click();
+    const pausedWeek=(await read(page)).week;
+    await page.waitForTimeout(2800);
+    assert.equal((await read(page)).week,pausedWeek,"paused clock cannot advance");
+    result.steps.push("pause");
+    await page.getByRole("button",{name:"Fai scorrere le settimane",exact:true}).click();
+    await page.getByTestId("campus-feedback").filter({hasText:"Lotto consegnato"}).waitFor({state:"visible",timeout:60000});
     let g=await read(page);
-    for(let i=0;i<24&&g.stats.batches===0;i++){
-      if(g.pendingDecision){
-        await page.getByTestId("campus-event").locator('[data-testid="event-choice"]:enabled').first().click();
-      }
-      await page.getByRole("button",{name:"Avanza di una settimana",exact:true}).click();
-      g=await read(page);
-    }
+    await page.getByRole("button",{name:"Fai scorrere le settimane",exact:true}).waitFor({state:"visible",timeout:5000});
     assert.ok(g.stats.batches>0,"first lot must be delivered through UI");
     assert.ok(g.lastWeekSummary.transactions.some(x=>x.kind==="batches"&&x.amount>0),"lot pays immediately");
     assert.equal(g.lastWeekSummary.cashFlow.reconciliation,0);
     assert.ok([g.api,g.solvent,g.eccipient,g.vials].every(n=>n>=0));
-    await page.getByTestId("campus-feedback").filter({hasText:"Lotto consegnato"}).waitFor({state:"visible",timeout:5000});
-    result.steps.push("first-payout","delivery-feedback");
+    result.steps.push("first-payout","delivery-feedback","first-delivery-auto-pause");
     result.firstPayoutWeek=g.week;
     result.batches=g.stats.batches;
     result.cash=g.cash;
     await page.getByRole("button",{name:"Campus",exact:true}).click();
     await checkScene(page);
     await snap("03-first-payout");
+    await next();
+    await page.getByTestId("first-improvements").waitFor({state:"visible"});
+    const improvement=name==="desktop"?"speed":"quality";
+    await snap("04-first-choice");
+    await page.getByTestId("first-upgrade-"+improvement).click();
+    g=await read(page);
+    assert.equal(g.firstImprovement,improvement);
+    assert.ok(g.rooms.some(r=>r.slots.some(s=>improvement==="speed"?s.item?.defId==="filtro-pilota":s.item?.defId==="bilancia"&&s.item.level===2)));
+    result.steps.push("upgrade-"+improvement);
     await page.reload({waitUntil:"domcontentloaded"});
     await checkScene(page);
     const restored=await read(page);
@@ -115,6 +140,7 @@ async function run(profile){
     assert.equal(restored.stats.batches,g.stats.batches);
     assert.equal(restored.week,g.week);
     assert.equal(restored.jobs.length,g.jobs.length);
+    assert.equal(restored.firstImprovement,g.firstImprovement);
     result.steps.push("reload");
     result.finalLayout=await checkLayout(page,name+" reload");
     if(name==="mobile"){
