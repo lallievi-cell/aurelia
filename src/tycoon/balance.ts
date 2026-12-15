@@ -23,7 +23,15 @@ export const BALANCE = {
     startupCredit: 500_000, revenueCreditMultiple: 0.45, equityCreditMultiple: 0.25,
     roundValuationGate: 0.60, maxFounderDilution: 0.90,
     contractTargetMargin: 0.20, cashReserveWeeks: 12, warningRunwayWeeks: 6,
+    advanceFraction: 0.15, rushAdvanceFraction: 0.25, invoiceDelayWeeks: 3, rushDelayWeeks: 2,
+    maxAdvanceBacklog: 3, rescueAfterWeeks: 2, bankruptcyAfterWeeks: 6,
+    rescueCashTarget: 280_000, rescueDilution: 25, cdmoProfitMultiple: 3,
+    minimumValuationHistory: 12,
+
   },
+  quality: { basicTarget: 40, skillFactor: 2.5, convergence: 0.08,
+    gmp: 5, analytics: 8, hplc: 4, stability: 5, quarantine: 3, mastery: 3,
+    maxTarget: 95, cleanLotGain: 0.15, auditGain: 3, auditCooldownWeeks: 12 },
   clinical: { phase1: 0.10, phase2: 0.18, phase3: 0.26, minRisk: 0.03, maxRisk: 0.50 },
 } as const;
 
