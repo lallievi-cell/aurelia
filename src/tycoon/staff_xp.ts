@@ -1,3 +1,4 @@
+import { seedFromString } from "@/tycoon/engine/foundation";
 import { type Staff, type Role } from "@/tycoon/model";
 
 export type VeteranPerk = {
@@ -53,7 +54,7 @@ export function grantStaffWorkXP(staff: Staff, roleMatch: boolean): { leveledUp:
     let perk: VeteranPerk | undefined;
     if (s.skill >= 5 && !s.veteran) {
       const perks = VETERAN_PERKS[s.role] || [];
-      perk = perks[Math.floor(Math.random() * perks.length)];
+      perk = perks[seedFromString(`${s.id}:${s.role}:${s.skill}`) % perks.length];
       s.veteran = perk;
     }
     return { leveledUp: true, newSkill: s.skill, veteranPerk: perk };

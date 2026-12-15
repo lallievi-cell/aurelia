@@ -1,0 +1,78 @@
+import { canPlace, deskLines, gearOn, onlineSet, releaseReady, roomOnline, staffIn, roomDef, productionStatus,
+  type Game, type Room, type RoomType, type BriefTab } from "@/tycoon/model";
+
+export type CampusHint={title:string; detail:string; action:string; tab:BriefTab; roomId?:string;
+  cell?:{c:number;r:number}; tone:"next"|"warning"|"good"; step?:number};
+
+function buildCell(g:Game,type:"pilot"|"qc"){
+  const connected=onlineSet(g);
+  const def=roomDef(type);
+  const preferred=type==="pilot"?{c:4,r:0}:{c:4,r:3};
+  const cells=[preferred,...g.tiles.flatMap((row,r)=>row.map((_,c)=>({c,r})))];
+  return cells.find(({c,r})=>{
+    if(canPlace(g,type,c,r))return false;
+    for(let i=0;i<def.w;i++){
+      if(connected.has(`${c+i},${r-1}`)||connected.has(`${c+i},${r+def.h}`))return true;
+    }
+    for(let i=0;i<def.h;i++){
+      if(connected.has(`${c-1},${r+i}`)||connected.has(`${c+def.w},${r+i}`))return true;
+    }
+    return false;
+  });
+}
+function hint(title:string,detail:string,action:string,tab:BriefTab,step:number,tone:CampusHint["tone"]="next",roomId?:string):CampusHint{
+  return {title,detail,action,tab,step,tone,roomId};
+}
+function buildHint(g:Game,type:"pilot"|"qc",step:number):CampusHint{
+  const cell=buildCell(g,type);
+  const name=type==="pilot"?"il laboratorio pilota":"il laboratorio di controllo";
+  return {...hint("Costruisci "+name,cell?"Posizionalo vicino a un corridoio collegato.":"Libera spazio o estendi un corridoio collegato.","Costruisci","map",step),cell};
+}
+export function roomIssue(g:Game,room:Room):{title:string;detail:string;tone:CampusHint["tone"]}{
+  if(!roomOnline(g,room))return {title:"Stanza scollegata",detail:"Collegala alla direzione con un corridoio.",tone:"warning"};
+  if(room.halt>0)return {title:"In pausa",detail:`Riparte tra ${room.halt} settimane.`,tone:"warning"};
+  const machines:Partial<Record<RoomType,string[]>>={pilot:["reattore"],plant:["reattore-gmp"],sterile:["bioreattore"],qc:["bilancia","hplc"]};
+  const required=machines[room.type];
+  if(required){
+    const installed=room.slots.map((s,i)=>({s,i})).filter(({s})=>s.item&&required.includes(s.item.defId));
+    if(!installed.length)return {title:"Manca l'attrezzatura",detail:room.type==="qc"?"Installa una bilancia o un HPLC.":"Installa il macchinario di produzione.",tone:"warning"};
+    if(!installed.some(({i})=>gearOn(g,room.id,i)))return {title:"Attrezzatura spenta",detail:"Controlla corrente e collegamenti del campus.",tone:"warning"};
+  }
+  const role=roomDef(room.type).role;
+  if(role&&staffIn(g,room.id,role).length===0)return {title:"Manca il personale",detail:"Assegna un dipendente adatto a questa stanza.",tone:"warning"};
+  const job=g.jobs.find(j=>j.roomId===room.id&&j.status==="active");
+  if(job){const status=productionStatus(g,job);return {title:status.label,detail:status.detail,tone:status.blocked?"warning":"good"};}
+  if(room.type==="qc"){const waiting=g.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length;return {title:waiting?"Lotti da controllare":"Controllo pronto",detail:waiting?`${waiting} lotti in attesa nel campus.`:"Può controllare i lotti in arrivo.",tone:"good"};}
+  if(required)return {title:"Pronta per lavorare",detail:"Accetta un ordine compatibile per avviare la produzione.",tone:"good"};
+  return {title:"Stanza operativa",detail:"Collegata e disponibile.",tone:"good"};
+}
+export function campusHint(g:Game):CampusHint{
+  if(g.cash<0)return hint("Rischio chiusura","Ripristina la cassa o usa il piano di salvataggio.","Bilancio","world",0,"warning");
+  const pilot=g.rooms.find(r=>r.type==="pilot");
+  const qc=g.rooms.find(r=>r.type==="qc");
+  if(g.stats.batches===0){
+    if(!pilot)return buildHint(g,"pilot",1);
+    const p=roomIssue(g,pilot);
+    if(p.tone==="warning"&&p.title!=="In attesa del controllo"&&p.title!=="Controllo occupato"){
+      if(p.title==="Manca il personale"&&!g.staff.some(s=>s.role==="operator"&&!s.roomId))
+        return hint("Assumi un operatore","Serve una persona per far funzionare il pilota.","Personale","team",3,"warning");
+      return hint(p.title,p.detail,"Apri pilota","map",p.title==="Manca il personale"?3:2,"warning",pilot.id);
+    }
+    if(!qc)return buildHint(g,"qc",4);
+    if(!releaseReady(g)){
+      const q=roomIssue(g,qc);
+      if(q.title==="Manca il personale"&&!g.staff.some(s=>s.role==="qa"&&!s.roomId))
+        return hint("Assumi un analista","Il controllo qualità deve verificare i lotti.","Personale","team",5,"warning");
+      return hint(q.title,q.detail,"Apri controllo","map",5,"warning",qc.id);
+    }
+    if(g.jobs.length===0)return hint("Accetta il primo ordine","Scegli un contratto pilota e prepara la consegna.","Contratti","deals",6);
+    return hint("Consegna il primo lotto","Avvia il tempo e osserva il lavoro. Controlla gli ordini se si fermano.","Ordini","deals",7,"good");
+  }
+  const blocked=g.jobs.find(j=>j.status==="active"&&j.step==="rilascio"&&!releaseReady(g));
+  if(blocked)return hint("Lotto in attesa di controllo","Ripristina il laboratorio e l'analista.","Controllo",qc?"map":"deals",0,"warning",qc?.id);
+  const late=g.jobs.find(j=>g.week>j.due);
+  if(late)return hint("Ordine in ritardo",late.client+": controlla la linea e la coda.","Ordini","deals",0,"warning");
+  if(!g.jobs.length&&g.offers.length&&deskLines(g,"pilota").some(l=>l.ready))
+    return hint("Pronto per nuovi ordini","Hai capacità libera: scegli la prossima commessa.","Contratti","deals",0,"good");
+  return hint("Fai crescere il campus",`${g.stats.batches} lotti consegnati. Migliora macchine e ambienti.`,"Tecnologie","tech",0,"good");
+}

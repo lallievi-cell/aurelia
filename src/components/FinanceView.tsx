@@ -27,6 +27,11 @@ import {
   borrowMoney,
   repayMoney,
   acceptInvestmentRound,
+  investmentGate,
+  creditOffer,
+  workingCapital,
+  canRestructure,
+  restructureCompany,
   acquireRival,
   extendPatent,
 } from "@/tycoon/model";
@@ -35,7 +40,7 @@ import { fireConfetti } from "@/tycoon/celebrate";
 import {
   type CreditRating,
   type InvestmentRound,
-  calculateCreditRating,
+  roundEquityPercent,
 } from "@/tycoon/finance";
 import {
   calculateEnterpriseValuation,
@@ -57,6 +62,7 @@ type SubTab = "pnl" | "bank" | "equity" | "mna" | "achievements" | "log";
 
 export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) {
   const [subTab, setSubTab] = useState<SubTab>("pnl");
+  const [advanced,setAdvanced]=useState(false);
   const [achFilter, setAchFilter] = useState<Achievement["category"] | "tutti">("tutti");
 
   // Valuation & Corporate Rank
@@ -66,11 +72,9 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
 
   // Credit Rating & Debt
   const loan = game.finance?.loan ?? 0;
+  const working = workingCapital(game);
   const equityPct = game.finance?.equityOwned ?? 100;
-  const ratingInfo = useMemo(() => {
-    const annualRev = (game.ledger ?? []).slice(-52).reduce((s, l) => s + l.revenue.total, 0);
-    return calculateCreditRating(annualRev, game.cash, loan, game.reputation);
-  }, [game.ledger, game.cash, loan, game.reputation]);
+  const ratingInfo = useMemo(() => creditOffer(game), [game]);
 
   const availableCredit = Math.max(0, ratingInfo.maxLoan - loan);
   const weeklyRatePct = (ratingInfo.interestRate * 100).toFixed(2);
@@ -82,7 +86,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
     [game.cash, ledgerHistory]
   );
 
-  const lastWeek = game.lastWeekSummary ?? {
+  const lastWeek: WeekLedger = game.lastWeekSummary ?? {
     week: game.week,
     revenue: { batches: 0, commerce: 0, licenses: 0, goals: 0, grants: 0, finance: 0, total: 0 },
     expenses: { payroll: 0, upkeep: 0, materials: 0, penalties: 0, research: 0, interest: 0, total: 0 },
@@ -114,8 +118,9 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
 
   return (
     <div className="mx-auto grid max-w-2xl gap-4">
+      {!advanced && <div className="rounded-3xl border border-line bg-card p-4"><p className="text-sm text-mist">Denaro disponibile</p><h2 className="font-display text-3xl text-ink">{euro(game.cash)}</h2><p className="mt-1 text-sm text-mist">{game.cash<0?"Recupera liquidità prima che il sito chiuda.":health.burnRate>0?"Stai spendendo più di quanto incassi: cerca nuovi ordini.":game.stats.batches===0?"Prepara il primo ordine per iniziare a guadagnare.":"Controlla il bilancio e investi nel campus."}</p></div>}
       {/* Top Corporate Rank Banner */}
-      <div className="rounded-3xl border border-line bg-card p-4 md:p-5 shadow-sm">
+      {advanced && <div className="rounded-3xl border border-line bg-card p-4 md:p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
@@ -169,7 +174,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
             />
           </div>
         </div>
-      </div>
+      </div>}
 
       {/* Navigation Sub-Tabs */}
       <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
@@ -177,26 +182,26 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
           active={subTab === "pnl"}
           onClick={() => setSubTab("pnl")}
           icon={<TrendingUp className="h-4 w-4" />}
-          label="Bilancio P&L"
+          label="Bilancio"
         />
         <SubTabBtn
           active={subTab === "bank"}
           onClick={() => setSubTab("bank")}
           icon={<CreditCard className="h-4 w-4" />}
-          label="Banca & Fido"
+          label="Prestiti"
         />
-        <SubTabBtn
+        {advanced && <SubTabBtn
           active={subTab === "equity"}
           onClick={() => setSubTab("equity")}
           icon={<CircleDollarSign className="h-4 w-4" />}
-          label="Round Azionari"
-        />
-        <SubTabBtn
+          label="Investitori"
+        />}
+        {(advanced || game.products.length>0) && <SubTabBtn
           active={subTab === "mna"}
           onClick={() => setSubTab("mna")}
           icon={<Compass className="h-4 w-4" />}
-          label="Rivali & Mercato"
-        />
+          label="Mercato"
+        />}
         <SubTabBtn
           active={subTab === "achievements"}
           onClick={() => setSubTab("achievements")}
@@ -211,39 +216,55 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
         />
       </div>
 
+      <button type="button" className="self-start text-xs text-mist underline underline-offset-2" onClick={()=>{if(advanced && (subTab==="equity"||(subTab==="mna"&&!game.products.length)))setSubTab("pnl");setAdvanced(!advanced);}}>{advanced?"Nascondi finanza avanzata":"Mostra finanza avanzata"}</button>
       {/* SUBTAB 1: BILANCIO P&L */}
       {subTab === "pnl" && (
         <div className="grid gap-4">
           {/* KPI Summary Cards */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5">
             <div className="rounded-2xl border border-line bg-card p-3">
-              <span className="text-[11px] font-medium text-mist uppercase">Ricavi Ultima Sett.</span>
+              <span className="text-[11px] font-medium text-mist uppercase">Entrate della settimana</span>
               <p className="mt-1 font-display text-lg text-teal">+{euro(lastWeek.revenue.total)}</p>
-              <span className="text-[11px] text-mist">da lotti e prodotti</span>
+              <span className="text-[11px] text-mist">ordini, prodotti e premi</span>
             </div>
             <div className="rounded-2xl border border-line bg-card p-3">
-              <span className="text-[11px] font-medium text-mist uppercase">Costi Operativi</span>
+              <span className="text-[11px] font-medium text-mist uppercase">Spese della settimana</span>
               <p className="mt-1 font-display text-lg text-amber">-{euro(lastWeek.expenses.total)}</p>
-              <span className="text-[11px] text-mist">stipendi e impianti</span>
+              <span className="text-[11px] text-mist">personale, materiali e impianti</span>
             </div>
-            <div className="rounded-2xl border border-line bg-card p-3">
-              <span className="text-[11px] font-medium text-mist uppercase">Margine Medio</span>
-              <p className={`mt-1 font-display text-lg ${health.marginPercent >= 0 ? "text-teal" : "text-red-600"}`}>
-                {health.marginPercent > 0 ? `+${health.marginPercent}%` : `${health.marginPercent}%`}
-              </p>
-              <span className="text-[11px] text-mist">{health.statusLabel}</span>
-            </div>
-            <div className="rounded-2xl border border-line bg-card p-3">
-              <span className="text-[11px] font-medium text-mist uppercase">Autonomia Cassa</span>
-              <p className="mt-1 font-display text-lg text-ink">
-                {health.runwayWeeks === Infinity ? "Illimitata" : `${health.runwayWeeks} sett.`}
-              </p>
-              <span className="text-[11px] text-mist">
-                {health.burnRate > 0 ? `Burn: ${euro(health.burnRate)}/sett` : "Flusso positivo"}
-              </span>
+            <div className="rounded-2xl border border-line bg-card p-3 col-span-2">
+              <span className="text-xs font-medium text-mist">Risultato della settimana</span>
+              <p className={`mt-1 font-display text-2xl ${lastWeek.net>=0?"text-teal":"text-amber"}`}>{lastWeek.net>=0?"+":""}{euro(lastWeek.net)}</p>
+              <p className="text-xs text-mist">{game.cash<0?"Cassa in rosso":health.burnRate>0?`Riserva stimata: ${health.runwayWeeks} settimane`:"Nessun consumo netto medio di cassa"}</p>
             </div>
           </div>
 
+          {advanced && lastWeek.cashFlow && (
+            <div className="rounded-2xl border border-line bg-card p-3 grid gap-2">
+              <h3 className="font-semibold text-sm text-ink">Movimenti di cassa</h3>
+              <div className="grid grid-cols-2 gap-2 text-sm">
+                <span>Attività operative</span><strong className="text-right">{euro(lastWeek.cashFlow.operating)}</strong>
+                <span>Investimenti e dismissioni</span><strong className="text-right">{euro(lastWeek.cashFlow.investing)}</strong>
+                <span>Finanziamenti</span><strong className="text-right">{euro(lastWeek.cashFlow.financing)}</strong>
+                <span>Variazione di cassa</span><strong className="text-right">{euro(lastWeek.cashFlow.total)}</strong>
+                <span>Scostamento contabile</span><strong className="text-right">{euro(lastWeek.cashFlow.reconciliation)}</strong>
+              </div>
+            </div>
+          )}
+          {(advanced || working.receivables>0 || working.advances>0) && <div className="rounded-2xl border border-line bg-card p-3 grid gap-2">
+            <h3 className="font-semibold text-sm text-ink">Pagamenti in sospeso</h3>
+            <div className="grid grid-cols-2 gap-2 text-sm">
+              <span>Fatture da incassare</span><strong className="text-right">{euro(working.receivables)}</strong>
+              <span>Incassi entro 1 settimana</span><strong className="text-right">{euro(working.dueNextWeek)}</strong>
+              <span>Anticipi da maturare</span><strong className="text-right">{euro(working.advances)}</strong>
+            </div>
+            <p className="text-xs text-mist">Le vecchie commesse conservano le condizioni concordate. Le nuove pagano al rilascio.</p>
+          </div>}
+          {canRestructure(game) && <div className="rounded-2xl border border-amber/50 bg-amber/10 p-3 grid gap-2">
+            <h3 className="font-semibold text-ink">Salvataggio del campus</h3>
+            <p className="text-xs">Una sola volta: cassa ripristinata a 280.000 €, cessione del 25% post-money e perdita di 10 punti reputazione. Il debito rimane.</p>
+            <button className="rounded-full bg-ink text-card min-h-10" onClick={()=>apply(restructureCompany(game))}>Salva il campus</button>
+          </div>}
           {/* Recharts Area Chart */}
           <div className="rounded-3xl border border-line bg-card p-4">
             <h3 className="font-display text-base text-ink mb-1">Andamento Economico (Ultime 24 sett.)</h3>
@@ -279,7 +300,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
           </div>
 
           {/* Breakdown Table */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {advanced && <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {/* Revenue breakdown */}
             <div className="rounded-2xl border border-line bg-card p-4">
               <h4 className="font-semibold text-sm text-teal flex items-center gap-1.5 mb-2">
@@ -333,7 +354,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
                 </div>
               </div>
             </div>
-          </div>
+          </div>}
         </div>
       )}
 
@@ -344,12 +365,12 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
             <div className="flex items-center justify-between gap-3">
               <div>
                 <span className="text-xs font-semibold text-mist uppercase tracking-wider">
-                  Sportello Bancario Industriale
+                  Banca
                 </span>
-                <h3 className="font-display text-2xl text-ink">Linea di Credito</h3>
+                <h3 className="font-display text-2xl text-ink">Prendi un prestito</h3>
               </div>
               <div className="text-right">
-                <span className="text-xs text-mist block">Rating Creditizio</span>
+                <span className="text-xs text-mist block">Affidabilità</span>
                 <span className="inline-block px-3 py-1 rounded-xl bg-ink text-card font-display text-lg">
                   {ratingInfo.rating}
                 </span>
@@ -357,8 +378,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
             </div>
 
             <p className="mt-2 text-sm text-mist leading-relaxed">
-              Il rating creditizio dipende dalla tua reputazione, dal fatturato e dal debito.
-              Un rating elevato permette di accedere a fidi più alti con tassi agevolati.
+              Prendi in prestito denaro per espandere il campus. Ogni settimana paghi interessi finché non restituisci il prestito.
             </p>
 
             <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2.5 bg-paper/60 p-3 rounded-2xl border border-line/60">
@@ -367,7 +387,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
                 <span className="font-semibold text-ink">{weeklyRatePct}% /sett</span>
               </div>
               <div>
-                <span className="text-[11px] text-mist block">Fido Massimo</span>
+                <span className="text-[11px] text-mist block">Limite prestito</span>
                 <span className="font-semibold text-ink">{euro(ratingInfo.maxLoan)}</span>
               </div>
               <div>
@@ -381,7 +401,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
             {/* Borrow Actions */}
             <div className="mt-4">
               <h4 className="text-xs font-semibold text-mist uppercase mb-2">
-                Accedi al Credito (Fido disponibile: {euro(availableCredit)})
+                Disponibile: {euro(availableCredit)}
               </h4>
               <div className="grid grid-cols-3 gap-2">
                 <button
@@ -494,8 +514,8 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
           <div className="space-y-2.5">
             {rounds.map((round) => {
               const alreadyTaken = round.completed;
-              const meetsBatches = game.stats.batches >= (round.needBatches ?? 0);
-              const canTake = !alreadyTaken && meetsBatches;
+              const gate = investmentGate(game,round);
+              const canTake = !alreadyTaken && !gate;
 
               return (
                 <div
@@ -525,14 +545,14 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
                         +{euro(round.cashRaised)}
                       </span>
                       <span className="text-[11px] text-amber">
-                        -{round.equityPercent}% quote
+                        {(alreadyTaken?round.equityPercent:roundEquityPercent(round)).toFixed(2)}% post-money
                       </span>
                     </div>
                   </div>
 
                   <div className="mt-3 flex items-center justify-between text-xs pt-2 border-t border-line/40">
                     <span className="text-mist">
-                      {round.needBatches ? `Richiede ${round.needBatches} lotti consegnati` : "Nessun prerequisito"}
+                      {alreadyTaken ? "Round chiuso" : gate ?? "Requisiti soddisfatti"}
                     </span>
 
                     {alreadyTaken ? (

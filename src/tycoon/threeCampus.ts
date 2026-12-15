@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { roomActivity, corridorRoute } from "@/tycoon/engine/activity";
 import {
   grassTexture,
   paverTexture,
@@ -88,7 +89,8 @@ interface StaffAgent {
   targetPos: THREE.Vector3;
   homePos: THREE.Vector3;
   patrolPoints: THREE.Vector3[];
-  state: "working" | "walking";
+  state: "working" | "walking" | "idle";
+  fixedStation?:boolean;
   stateTimer: number;
   walkCycle: number;
   seed: number;
@@ -143,6 +145,8 @@ export class ThreeCampus {
   private staffGroup = new THREE.Group();
   private effectsGroup = new THREE.Group();
   private phantomGroup = new THREE.Group();
+  private activityEffects = new THREE.Group();
+  private activityMotions:{object:THREE.Object3D;points:THREE.Vector3[];age:number;duration:number;kind:"transfer"|"reward"}[]=[];
 
   // Gameplay Modes
   private movingRoomId: string | null = null;
@@ -241,6 +245,7 @@ export class ThreeCampus {
     this.scene.add(this.staffGroup);
     this.scene.add(this.effectsGroup);
     this.scene.add(this.phantomGroup);
+    this.scene.add(this.activityEffects);
 
     // 6. Listeners (with touch pinch support)
     this.setupEventListeners();
@@ -331,6 +336,7 @@ export class ThreeCampus {
   }
 
   public setOverlayMode(mode: "normal" | "power" | "quality" | "staff") {
+    if(this.overlayMode===mode)return;
     this.overlayMode = mode;
     this.rebuildScene();
   }
@@ -657,7 +663,9 @@ export class ThreeCampus {
   // SYNC & BUILD 3D SCENE
   // ==========================================
   public update(game: Game, selectedRoomId: string | null, selectedCell: { c: number; r: number } | null) {
-    const isFirstLoad = !this.currentGame;
+    const previous=this.currentGame;
+    const isFirstLoad = !previous;
+    if(previous===game&&this.selectedRoomId===selectedRoomId&&this.selectedCell?.c===selectedCell?.c&&this.selectedCell?.r===selectedCell?.r)return;
     this.currentGame = game;
     this.selectedRoomId = selectedRoomId;
     this.selectedCell = selectedCell;
@@ -667,10 +675,15 @@ export class ThreeCampus {
     }
 
     this.rebuildScene();
+    if(previous&&game.week>previous.week&&game.productionReport?.week===game.week)this.playProductionEvents(game);
   }
 
   private disposeHierarchy(obj: THREE.Object3D) {
     obj.traverse((child) => {
+      if((child as THREE.Sprite).isSprite){
+        const sprite=child as THREE.Sprite;
+        sprite.material.map?.dispose();sprite.material.dispose();
+      }
       if ((child as THREE.Mesh).isMesh) {
         const mesh = child as THREE.Mesh;
         if (mesh.geometry) {
@@ -1674,6 +1687,7 @@ export class ThreeCampus {
     const theme = ROOM_THEMES[room.type] || ROOM_THEMES.pilot;
     const online = roomOnline(game, room);
     const isSelected = this.selectedRoomId === room.id;
+    const activity=roomActivity(game,room);
 
     const roomW = room.w * TILE_SIZE;
     const roomD = room.h * TILE_SIZE;
@@ -2189,7 +2203,8 @@ export class ThreeCampus {
           slotWorldX,
           0.16,
           slotWorldZ,
-          !isGearOff
+          !isGearOff,
+          !isGearOff&&(activity?activity.machineIds.includes(slot.item.defId):true)
         );
       }
     });
@@ -2213,8 +2228,17 @@ export class ThreeCampus {
       }
       patrolPoints.push(new THREE.Vector3(roomW * 0.35, 0.16, roomD * 0.35));
 
-      this.createAnimatedStaffAgent(staffMember.id, staffMember.role, room.id, roomRoot, hX, 0.16, hZ, patrolPoints);
+      const station=activity?.crewWorking?anchors[room.slots.findIndex(slot=>slot.item&&activity.machineIds.includes(slot.item.defId))]:undefined;
+      const workX=station?(station.c+0.5-COLS/2)*TILE_SIZE-posX:hX;
+      const workZ=station?Math.min(roomD/2-0.4,(station.r+0.5-ROWS/2)*TILE_SIZE-posZ+0.65+index*0.28):hZ;
+      this.createAnimatedStaffAgent(staffMember.id, staffMember.role, room.id, roomRoot, workX, 0.16, workZ, patrolPoints,activity?.crewWorking);
     });
+
+    if(activity&&activity.kind!=="idle"&&this.overlayMode==="normal"){
+      const badge=this.activityLabel(activity.label,activity.kind==="blocked"||activity.kind==="waiting"?"#a96516":"#146c58");
+      badge.position.set(0,wallHeight+0.95,0);
+      roomRoot.add(badge);
+    }
 
     // 8. SELECTION HIGHLIGHT
     if (isSelected) {
@@ -2383,7 +2407,8 @@ export class ThreeCampus {
     x: number,
     y: number,
     z: number,
-    isOnline: boolean
+    isOnline: boolean,
+    working: boolean
   ) {
     const group = new THREE.Group();
     group.position.set(x, y, z);
@@ -2406,7 +2431,9 @@ export class ThreeCampus {
       const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.2, 8), metalMat);
       motor.position.y = height + 0.25;
       group.add(motor);
-      this.animatedSpinners.push({ mesh: motor, speed: 6 });
+      const handle=new THREE.Mesh(new THREE.BoxGeometry(0.28,0.045,0.065),new THREE.MeshStandardMaterial({color:0x207d69,roughness:0.45}));
+      handle.position.y=0.11;motor.add(handle);
+      if(working)this.animatedSpinners.push({ mesh: motor, speed: 6 });
 
       const liquidColor = 0xf59e0b;
       const glassGauge = new THREE.Mesh(
@@ -2414,13 +2441,13 @@ export class ThreeCampus {
         new THREE.MeshStandardMaterial({
           color: isOnline ? liquidColor : 0x64748b,
           emissive: isOnline ? liquidColor : 0x000000,
-          emissiveIntensity: isOnline ? 0.65 : 0,
+          emissiveIntensity: working ? 0.65 : isOnline ? 0.08 : 0,
           roughness: 0.1,
         })
       );
       glassGauge.position.set(radius * 0.9, height * 0.5 + 0.15, 0);
       group.add(glassGauge);
-      if (isOnline) {
+      if (working) {
         this.animatedEmissives.push({ mat: glassGauge.material as THREE.MeshStandardMaterial, baseColor: liquidColor, speed: 4 });
       }
 
@@ -2473,7 +2500,7 @@ export class ThreeCampus {
         new THREE.MeshStandardMaterial({
           color: isOnline ? liquidColor : 0x475569,
           emissive: isOnline ? liquidColor : 0x000000,
-          emissiveIntensity: isOnline ? 0.8 : 0,
+          emissiveIntensity: working ? 0.8 : isOnline ? 0.08 : 0,
         })
       );
       gauge.position.set(radius * 0.9, height * 0.5 + 0.2, 0);
@@ -2575,7 +2602,7 @@ export class ThreeCampus {
       wheel.rotation.z = Math.PI / 2;
       wheel.position.set(-0.2, 0.55, 0);
       group.add(wheel);
-      this.animatedSpinners.push({ mesh: wheel, speed: 4 });
+      if(working)this.animatedSpinners.push({ mesh: wheel, speed: 4 });
 
       const arm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.35, 0.08), metalMat);
       arm.position.set(0.2, 0.58, 0);
@@ -2681,7 +2708,55 @@ export class ThreeCampus {
       group.add(mon);
     }
 
+    // A compact activity lamp on actual production and QC equipment.
+    if(["reattore","reattore-gmp","bioreattore","filtro","filtro-pilota","isolatore","bilancia","hplc"].includes(defId)){
+      const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.065,8,6),new THREE.MeshStandardMaterial({
+        color:working?0x49d5a5:isOnline?0x64748b:0xc46b53,emissive:working?0x23a57b:0x000000,emissiveIntensity:working?0.65:0
+      }));
+      lamp.position.set(0.35,0.88,0.29);group.add(lamp);
+      if(working)this.animatedEmissives.push({mat:lamp.material,baseColor:0x23a57b,speed:3});
+    }
     parent.add(group);
+  }
+
+  private activityLabel(label:string,color:string){
+    const canvas=document.createElement("canvas");canvas.width=512;canvas.height=128;
+    const ctx=canvas.getContext("2d")!;
+    ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(6,6,500,116,36);ctx.fill();
+    ctx.strokeStyle="#fff6e5";ctx.lineWidth=5;ctx.stroke();
+    ctx.font="bold 39px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillStyle="#ffffff";ctx.fillText(label,256,64,465);
+    const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+    const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false}));
+    sprite.scale.set(3.2,0.8,1);sprite.renderOrder=10;return sprite;
+  }
+  private playProductionEvents(game:Game){
+    const report=game.productionReport;if(!report)return;
+    const center=(r:Room)=>new THREE.Vector3((r.c+r.w/2-COLS/2)*TILE_SIZE,0.8,(r.r+r.h/2-ROWS/2)*TILE_SIZE);
+    const add=(object:THREE.Object3D,points:THREE.Vector3[],duration:number,kind:"transfer"|"reward")=>{
+      while(this.activityMotions.length>=12){const old=this.activityMotions.shift()!;this.activityEffects.remove(old.object);this.disposeHierarchy(old.object);}
+      object.position.copy(points[0]!);this.activityEffects.add(object);this.activityMotions.push({object,points,age:0,duration,kind});
+    };
+    for(const h of (report.handoffs??[]).slice(0,6)){
+      const from=game.rooms.find(r=>r.id===h.fromRoomId),to=game.rooms.find(r=>r.id===h.toRoomId);if(!from||!to)continue;
+      const route=corridorRoute(game,from,to);
+      if(!route.length){
+        // No real corridor path: signal the handoff at QC, never fly through walls.
+        const pos=center(to);pos.y=2.6;
+        add(this.activityLabel("Campione ricevuto","#197a69"),[pos],1.3,"reward");continue;
+      }
+      const parcel=new THREE.Group();
+      const caseMesh=new THREE.Mesh(new THREE.BoxGeometry(0.38,0.26,0.30),new THREE.MeshStandardMaterial({color:0x1b7a64,roughness:0.45}));
+      const cap=new THREE.Mesh(new THREE.BoxGeometry(0.40,0.07,0.32),new THREE.MeshStandardMaterial({color:0xe9cb8b,roughness:0.5}));
+      cap.position.y=0.16;parcel.add(caseMesh,cap);
+      const points=route.map(p=>new THREE.Vector3((p.c+0.5-COLS/2)*TILE_SIZE,0.65,(p.r+0.5-ROWS/2)*TILE_SIZE));
+      add(parcel,points,Math.min(2.2,0.65+0.25*points.length),"transfer");
+    }
+    for(const delivery of report.deliveries.slice(0,6)){
+      const room=game.rooms.find(r=>r.id===delivery.roomId);if(!room)continue;
+      const pos=center(room);pos.y=2.8+0.4*(room.level-1);
+      add(this.activityLabel(delivery.paidNow?"+"+euro(delivery.amount):"Lotto consegnato","#146c58"),[pos],2,"reward");
+    }
   }
 
   // ==========================================
@@ -2695,7 +2770,8 @@ export class ThreeCampus {
     x: number,
     y: number,
     z: number,
-    patrolPoints: THREE.Vector3[]
+    patrolPoints: THREE.Vector3[],
+    crewWorking?:boolean
   ) {
     const group = new THREE.Group();
     group.position.set(x, y, z);
@@ -2877,7 +2953,8 @@ export class ThreeCampus {
       targetPos: new THREE.Vector3(x, y, z),
       homePos: new THREE.Vector3(x, y, z),
       patrolPoints,
-      state: "working",
+      state: crewWorking===false?"idle":"working",
+      fixedStation:crewWorking!==undefined,
       stateTimer: 2 + Math.random() * 4,
       walkCycle: Math.random() * Math.PI * 2,
       seed: Math.random() * 10,
@@ -2898,6 +2975,19 @@ export class ThreeCampus {
       em.mat.emissiveIntensity = 0.5 + Math.sin(time * em.speed) * 0.35;
     }
 
+    for(let i=this.activityMotions.length-1;i>=0;i--){
+      const motion=this.activityMotions[i]!;motion.age+=delta;
+      const f=Math.min(1,motion.age/motion.duration);
+      if(motion.kind==="reward"){
+        motion.object.position.copy(motion.points[0]!);motion.object.position.y+=f*0.85;
+        if((motion.object as THREE.Sprite).isSprite)(motion.object as THREE.Sprite).material.opacity=Math.min(1,(1-f)*4);
+      }else{
+        const at=f*(motion.points.length-1);const lo=Math.floor(at),hi=Math.min(lo+1,motion.points.length-1);
+        motion.object.position.copy(motion.points[lo]!).lerp(motion.points[hi]!,at-lo);
+        motion.object.position.y+=Math.sin(Math.PI*f)*0.3;
+      }
+      if(f>=1){this.activityEffects.remove(motion.object);this.disposeHierarchy(motion.object);this.activityMotions.splice(i,1);}
+    }
     for (const agent of this.staffAgents) {
       // Animate floating role gem
       if (agent.roleGem) {
@@ -2907,6 +2997,11 @@ export class ThreeCampus {
 
       agent.stateTimer -= delta;
 
+      if(agent.state==="idle"){
+        agent.rightArm.rotation.x=Math.sin(time*1.5+agent.seed)*0.06;
+        agent.leftArm.rotation.x=0;agent.leftLegGroup.rotation.x=0;agent.rightLegGroup.rotation.x=0;
+        continue;
+      }
       if (agent.state === "working") {
         agent.group.position.y = agent.currentPos.y + Math.sin(time * 3 + agent.seed) * 0.015;
         agent.rightArm.rotation.x = Math.sin(time * 4 + agent.seed) * 0.3 - 0.2;
@@ -2914,7 +3009,7 @@ export class ThreeCampus {
         agent.leftLegGroup.rotation.x = 0;
         agent.rightLegGroup.rotation.x = 0;
 
-        if (agent.stateTimer <= 0) {
+        if (!agent.fixedStation && agent.stateTimer <= 0) {
           const nextTarget = agent.patrolPoints[Math.floor(Math.random() * agent.patrolPoints.length)] || agent.homePos;
           agent.targetPos.copy(nextTarget);
           agent.state = "walking";
@@ -2993,6 +3088,7 @@ export class ThreeCampus {
     this.clearGroup(this.staffGroup);
     this.clearGroup(this.effectsGroup);
     this.clearGroup(this.phantomGroup);
+    this.clearGroup(this.activityEffects);this.activityMotions=[];
 
     this.renderer.dispose();
     if (this.container.contains(this.renderer.domElement)) {

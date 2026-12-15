@@ -1,3 +1,4 @@
+import { BALANCE } from "@/tycoon/balance";
 import { PARCELS, ROOMS, GEAR, type Game, type Program, type Room } from "@/tycoon/model";
 
 export type CompanyRank = {
@@ -37,8 +38,11 @@ export function calculateEnterpriseValuation(g: Game): {
   pipelineVal: number;
   commercialVal: number;
   reputationMultiplier: number;
+  cdmoValue: number;
+  workingCapitalValue: number;
 } {
-  const cashVal = Math.max(0, g.cash);
+  // This displayed total is an equity-value proxy, not pure enterprise value.
+  const cashVal = g.cash;
 
   // Facilities & Real Estate
   let facilitiesVal = 0;
@@ -88,8 +92,15 @@ export function calculateEnterpriseValuation(g: Game): {
   const commercialVal = Math.round(annualDrugRev * 3.5);
 
   const reputationMultiplier = 0.8 + (g.reputation / 100) * 0.4; // 0.8 to 1.2
-  const subtotal = cashVal + facilitiesVal + pipelineVal + commercialVal;
-  const total = Math.round(subtotal * reputationMultiplier);
+  const recent=(g.ledger??[]).slice(-52);
+  // Conservative CDMO operating earnings proxy, excludes equity, grants and product sales.
+  const cdmoProfit=recent.reduce((sum,l)=>sum+l.revenue.batches-l.expenses.payroll-l.expenses.upkeep-l.expenses.materials-l.expenses.penalties-(l.expenses.other??0),0);
+  const cdmoValue=recent.length>=BALANCE.finance.minimumValuationHistory
+    ?Math.round(Math.max(0,cdmoProfit)*52/recent.length*BALANCE.finance.cdmoProfitMultiple):0;
+  const workingCapitalValue=(g.receivables??[]).reduce((sum,i)=>sum+i.amount,0)
+    -g.jobs.reduce((sum,j)=>sum+(j.payment?.advanceRemaining??0),0);
+  const operatingValue = (Math.max(facilitiesVal,cdmoValue) + pipelineVal + commercialVal) * reputationMultiplier;
+  const total = Math.max(0, Math.round(operatingValue + cashVal + workingCapitalValue - (g.finance?.loan ?? 0)));
 
   return {
     total,
@@ -97,6 +108,8 @@ export function calculateEnterpriseValuation(g: Game): {
     facilitiesVal,
     pipelineVal,
     commercialVal,
+    cdmoValue,
+    workingCapitalValue,
     reputationMultiplier: Math.round(reputationMultiplier * 100) / 100,
   };
 }

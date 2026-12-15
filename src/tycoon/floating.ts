@@ -13,8 +13,16 @@ export type FloatingItem = {
 // In-memory active floating items queue
 let floatingQueue: FloatingItem[] = [];
 let seq = 0;
+let muted = false;
+
+export function withoutFloating<T>(run: () => T): T {
+  const previous = muted;
+  muted = true;
+  try { return run(); } finally { muted = previous; }
+}
 
 export function addFloating(text: string, tone: FloatingTone, c: number, r: number, durationMs = 1800) {
+  if (muted) return;
   seq += 1;
   const item: FloatingItem = {
     id: `fl_${seq}_${Date.now()}`,

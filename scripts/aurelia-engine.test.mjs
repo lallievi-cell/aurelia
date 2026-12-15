@@ -1,0 +1,429 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import test from "node:test";
+import ts from "typescript";
+
+// Load actual TS simulation modules without starting React, Vite or a database.
+const root = fileURLToPath(new URL("../", import.meta.url));
+const cache = new Map();
+function load(path) {
+  const filename = resolve(root, path);
+  if (cache.has(filename)) return cache.get(filename).exports;
+  const mod = { exports: {} };
+  cache.set(filename, mod);
+  const nativeRequire = createRequire(filename);
+  const localRequire = (id) => id.startsWith("@/")
+    ? load("src/" + id.slice(2) + ".ts")
+    : nativeRequire(id);
+  const compiled = ts.transpileModule(readFileSync(filename, "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
+  }).outputText;
+  new Function("require", "module", "exports", "__filename", "__dirname", compiled)(
+    localRequire, mod, mod.exports, filename, dirname(filename)
+  );
+  return mod.exports;
+}
+
+const foundation = load("src/tycoon/engine/foundation.ts");
+const model = load("src/tycoon/model.ts");
+const valuation = load("src/tycoon/valuation.ts");
+
+test("phase time is conserved across stages", () => {
+  const reaction = foundation.spendPhaseTime(0, 2, 1);
+  assert.equal(reaction.completed, true);
+  assert.equal(reaction.remaining, 0.5);
+  const filter = foundation.spendPhaseTime(0, 0.5, reaction.remaining);
+  assert.equal(filter.completed, false);
+  assert.equal(filter.progress, 0.25);
+  assert.equal(filter.remaining, 0);
+});
+
+test("seeded random state survives JSON save and produces distinct draws", () => {
+  const a = { rngState: foundation.seedFromString("Aurelia") };
+  const draws = Array.from({ length: 10 }, () => foundation.nextRandom(a, 0));
+  assert.ok(draws.every(n => n >= 0 && n < 1));
+  assert.equal(new Set(draws).size, draws.length);
+  const saved = JSON.parse(JSON.stringify(a));
+  assert.equal(foundation.nextRandom(a, 0), foundation.nextRandom(saved, 0));
+});
+
+test("identical saved states give identical simulation results", () => {
+  const a = model.newGame("Aurelia", "sintesi");
+  const b = JSON.parse(JSON.stringify(a));
+  let x = a, y = b;
+  for (let i = 0; i < 12; i++) {
+    x = model.tick(x); y = model.tick(y);
+    assert.deepEqual(x, y);
+  }
+  assert.equal(a.week, 1);
+});
+
+test("legacy v3 save gets a stable RNG state without changing the version", () => {
+  const g = model.newGame("Aurelia", "sintesi");
+  delete g.rngState;
+  const a = model.normalize(structuredClone(g));
+  const b = model.normalize(structuredClone(g));
+  assert.equal(a.v, 3);
+  assert.equal(a.rngState, b.rngState);
+  assert.ok(Number.isInteger(a.rngState));
+});
+
+test("loan and repayment reject invalid amounts; debt does not create equity value", () => {
+  const g = model.newGame("Aurelia", "sintesi");
+  for (const invalid of [-1, 0, NaN, Infinity, 1.5]) {
+    assert.equal(typeof model.borrowMoney(g, invalid), "string");
+    assert.equal(typeof model.repayMoney(g, invalid), "string");
+  }
+  const borrowed = model.borrowMoney(g, 100000);
+  assert.equal(typeof borrowed, "object");
+  assert.equal(borrowed.cash - g.cash, 100000);
+  assert.equal(borrowed.finance.loan, 100000);
+  assert.equal(valuation.calculateEnterpriseValuation(borrowed).total,
+    valuation.calculateEnterpriseValuation(g).total);
+  const repaid = model.repayMoney(borrowed, 100000);
+  assert.equal(repaid.cash, g.cash);
+  assert.equal(repaid.finance.loan, 0);
+});
+
+test("production cannot jump from filtration to release without a staffed QC", () => {
+  let g = model.newGame("Aurelia", "sintesi");
+  const pilot = { id: "test-pilot", type: "pilot", level: 1, c: 4, r: 1,
+    w: 3, h: 2, expanded: false, halt: 0,
+    slots: [{ item: { defId: "reattore", level: 1 } }, { item: null }, { item: null }] };
+  g.rooms.push(pilot);
+  for (const tile of model.roomTiles(pilot)) {
+    g.tiles[tile.r][tile.c].roomId = pilot.id;
+    g.tiles[tile.r][tile.c].corridor = false;
+  }
+  g.staff.find(s => s.role === "operator").roomId = pilot.id;
+  g = model.acceptOffer(g, g.offers[0].id);
+  const job = g.jobs[0];
+  Object.assign(job, { tier: "pilota", status: "active", roomId: pilot.id,
+    step: "filtro", progress: 0.99 });
+  assert.equal(model.roomOnline(g, pilot), true);
+  assert.equal(model.releaseReady(g), false);
+  const next = model.tick(g);
+  assert.equal(next.jobs[0].step, "rilascio");
+  assert.equal(next.jobs[0].done, 0);
+  assert.equal(next.stats.batches, 0);
+});
+
+test("falling below a historical company rank cannot pay a promotion bonus", () => {
+  const g = model.newGame("Aurelia", "sintesi");
+  g.stats.highestValuation = 400000000;
+  const next = model.tick(g);
+  assert.equal(next.stats.highestValuation, 400000000);
+  assert.ok(!next.log.some(entry => entry.text.includes("PROMOZIONE AZIENDALE")));
+});
+
+const cash = load("src/tycoon/engine/cash.ts");
+const floating = load("src/tycoon/floating.ts");
+
+test("financing, capex and operations reconcile without inflating revenue", () => {
+  let g = model.newGame("Aurelia", "sintesi");
+  const opening = g.cash;
+  g = model.borrowMoney(g, 100000);
+  g = model.acceptInvestmentRound(g, "pre_seed");
+  cash.postCash(g, "capex", -50000);
+  cash.postCash(g, "batches", 130000);
+  cash.postCash(g, "materials", -25000);
+  const summary = cash.summarizeCash(g, opening);
+  assert.equal(summary.cashFlow.financing, 400000);
+  assert.equal(summary.cashFlow.investing, -50000);
+  assert.equal(summary.cashFlow.operating, 105000);
+  assert.equal(summary.revenue.total, 130000);
+  assert.equal(summary.cashFlow.reconciliation, 0);
+  assert.equal(summary.cashEnd - summary.cashStart, summary.cashFlow.total);
+});
+
+test("actions survive save and are recorded once at the next closing", () => {
+  let g = model.newGame("Aurelia", "sintesi");
+  g = model.borrowMoney(g, 100000);
+  g = model.normalize(JSON.parse(JSON.stringify(g)));
+  g = model.tick(g);
+  assert.equal(g.lastWeekSummary.cashFlow.financing, 100000);
+  assert.equal(g.lastWeekSummary.cashFlow.reconciliation, 0);
+  assert.equal(g.pendingCash.length, 0);
+  g = model.tick(g);
+  assert.equal(g.lastWeekSummary.cashFlow.financing, 0);
+  assert.equal(g.lastWeekSummary.cashFlow.reconciliation, 0);
+});
+
+for (const weeks of [52, 104, 260]) {
+  test("headless idle baseline reconciles across " + weeks + " weeks", () => {
+    floating.withoutFloating(() => {
+      let g = model.newGame("Aurelia", "sintesi");
+      for (let i=0; i<weeks; i++) {
+        if(g.distress?.bankrupt) break;
+        g = model.tick(g);
+        assert.equal(g.lastWeekSummary.cashFlow.reconciliation, 0, "week " + g.week);
+        assert.ok(Number.isSafeInteger(g.cash));
+        assert.ok([g.api,g.solvent,g.eccipient,g.vials].every(n => n >= 0));
+      }
+      assert.ok(g.week===weeks+1 || g.distress?.bankrupt);
+      if(g.distress?.bankrupt) assert.equal(model.tick(g),g);
+      assert.ok(g.ledger.length <= 52);
+    });
+  });
+}
+
+const balance = load("src/tycoon/balance.ts");
+const simulator = load("src/tycoon/engine/simulator.ts");
+
+test("baseline formula equivalence and monotonic quality effects", () => {
+  assert.ok(Math.abs(balance.baseLineSpeed("pilot",1,1)-0.504)<1e-10);
+  assert.ok(balance.productionRisk(70,80,40)<balance.productionRisk(70,40,40));
+  assert.ok(balance.productionRisk(70,40,100)<balance.productionRisk(70,40,0));
+  assert.equal(balance.productionRisk(100,0,0,100),0.45);
+});
+
+test("automated pilot setup uses legal actions and produces released batches", () => {
+  const result = simulator.simulate("prudent", 42, 52);
+  assert.deepEqual(result.setupErrors,[]);
+  assert.ok(result.batches>0);
+  assert.ok(result.firstBatchWeek!==null);
+  assert.equal(result.reconciliationErrors,0);
+  assert.deepEqual(result,simulator.simulate("prudent",42,52));
+});
+
+test("compare three baseline strategies across multiple deterministic seeds", () => {
+  for (const seed of [42,73,109]) {
+    const results=["idle","prudent","aggressive"].map(s=>simulator.simulate(s,seed,104));
+    for (const result of results) {
+      assert.equal(result.reconciliationErrors,0);
+      assert.deepEqual(result.setupErrors,[]);
+      assert.ok(Number.isSafeInteger(result.cash));
+      console.log("AURELIA_BENCHMARK",JSON.stringify(result));
+    }
+    assert.ok(results[1].batches>results[0].batches);
+    assert.ok(results[2].batches>results[0].batches);
+  }
+});
+
+const finance = load("src/tycoon/finance.ts");
+test("borrowing cannot improve a company's credit ceiling merely by raising cash",()=>{
+  const base=finance.calculateCreditRating(0,2400000,0,46);
+  const levered=finance.calculateCreditRating(0,2600000,200000,46);
+  assert.ok(levered.maxLoan<=base.maxLoan);
+  assert.ok(base.maxLoan<=500000);
+});
+test("rounds require order and apply multiplicative dilution",()=>{
+  let g=model.newGame("Aurelia","sintesi");
+  g.stats.batches=100;
+  assert.equal(typeof model.acceptInvestmentRound(g,"ipo"),"string");
+  const opening=g.cash;
+  const terms=g.finance.rounds[0];
+  g=model.acceptInvestmentRound(g,"pre_seed");
+  assert.equal(g.cash,opening+300000);
+  assert.equal(g.finance.equityOwned,finance.dilutedFounderOwnership(100,finance.roundEquityPercent(terms)));
+  assert.equal(typeof model.acceptInvestmentRound(g,"pre_seed"),"string");
+  assert.equal(finance.dilutedFounderOwnership(80,10),72);
+});
+test("contract forecast detects missing line and prices actual factory capacity",()=>{
+  const blank=model.newGame("Aurelia","sintesi");
+  assert.equal(model.contractForecast(blank,blank.offers[0]).feasible,false);
+  const {game,errors}=simulator.setupPilot(blank);
+  assert.deepEqual(errors,[]);
+  const offer=game.offers.find(o=>o.tier==="pilota");
+  const quote=model.contractForecast(game,offer);
+  assert.equal(quote.feasible,true);
+  assert.ok(quote.expectedWeeks>0 && quote.materialCost>0);
+  assert.equal(quote.profit,offer.pay-quote.expectedCost);
+  assert.equal(quote.recommendedPrice,Math.ceil(quote.expectedCost/0.8));
+  assert.equal(model.contractForecast(game,{...offer,quality:100}).risk>=quote.risk,true);
+});
+
+const workingCapitalEngine=load("src/tycoon/engine/workingCapital.ts");
+test("advance, delivery and invoice payment never double-count sales or cash",()=>{
+  const g={cash:1000,week:1};
+  const payment=workingCapitalEngine.openContract(g,150,3);
+  assert.equal(g.cash,1150);
+  const first=cash.summarizeCash(g,1000);
+  assert.equal(first.revenue.batches,0);
+  assert.equal(first.cashFlow.operating,150);
+  g.pendingCash=[];g.week=2;
+  workingCapitalEngine.deliverMilestone(g,payment,"a:1","Client",500,2);
+  assert.equal(payment.advanceRemaining,75);
+  assert.equal(g.receivables[0].amount,425);
+  const release=cash.summarizeCash(g,1150);
+  assert.equal(release.revenue.batches,500);
+  assert.equal(release.cashFlow.operating,0);
+  g.pendingCash=[];g.pendingBatchRevenue=0;g.week=4;
+  assert.equal(workingCapitalEngine.collectReceivables(g),0);
+  g.week=5;
+  assert.equal(workingCapitalEngine.collectReceivables(g),425);
+  assert.equal(workingCapitalEngine.collectReceivables(g),0);
+  const receipt=cash.summarizeCash(g,1150);
+  assert.equal(receipt.revenue.batches,0);
+  assert.equal(receipt.cashFlow.operating,425);
+  assert.equal(receipt.cashFlow.reconciliation,0);
+});
+test("standard contracts pay on release without advances or receivables",()=>{
+  const {game}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+  const offer=game.offers[0];
+  let signed=model.acceptOffer(game,offer.id);
+  assert.equal(model.workingCapital(signed).advances,0);
+  assert.equal(signed.jobs[0].payment,undefined);
+  signed=model.normalize(JSON.parse(JSON.stringify(signed)));
+  for(let i=0;i<30 && signed.stats.batches===0;i++) signed=model.tick(signed);
+  assert.ok(signed.stats.batches>0);
+  assert.equal(model.workingCapital(signed).receivables,0);
+  assert.ok(signed.lastWeekSummary.transactions.some(x=>x.kind==="batches" && x.amount>0));
+  assert.equal(signed.lastWeekSummary.cashFlow.reconciliation,0);
+});
+test("legacy signed payment terms survive saving and loading",()=>{
+  const {game}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+  const signed=model.acceptOffer(game,game.offers[0].id);
+  signed.jobs[0].payment=workingCapitalEngine.openContract(signed,15000,3);
+  const saved=model.normalize(JSON.parse(JSON.stringify(signed)));
+  assert.equal(model.workingCapital(saved).advances,15000);
+  assert.equal(saved.jobs[0].payment.delayWeeks,3);
+});
+test("insolvency ends idle game and emergency recapitalization is costly and one-off",()=>{
+  const result=simulator.simulate("idle",42,260);
+  assert.equal(result.bankrupt,true);
+  assert.ok(result.actualWeeks<260);
+  let g=model.newGame("Aurelia","sintesi");
+  g.cash=-200000;g.distress={negativeWeeks:2,bankrupt:false};
+  assert.equal(model.canRestructure(g),true);
+  const rescued=model.restructureCompany(g);
+  assert.equal(rescued.cash,280000);
+  assert.equal(rescued.finance.equityOwned,75);
+  assert.equal(rescued.refinanced,true);
+  assert.equal(typeof model.restructureCompany(rescued),"string");
+});
+test("a basic QC does not yield perfect quality; audit is not repeatable",()=>{
+  const {game}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+  assert.ok(model.qualityTarget(game)<80);
+  const audited=model.audit(game);
+  assert.equal(typeof audited,"object");
+  assert.equal(typeof model.audit(audited),"string");
+});
+
+const guidance = load("src/tycoon/engine/guidance.ts");
+test("new campus points to a legal connected pilot location, then a machine",()=>{
+  let g=model.newGame("Aurelia","sintesi");
+  const first=guidance.campusHint(g);
+  assert.equal(first.step,1);
+  assert.ok(first.cell);
+  assert.equal(model.canPlace(g,"pilot",first.cell.c,first.cell.r),null);
+  g=model.placeRoom(g,"pilot",first.cell.c,first.cell.r);
+  const pilot=g.rooms.find(r=>r.type==="pilot");
+  assert.equal(model.roomOnline(g,pilot),true);
+  assert.equal(guidance.campusHint(g).roomId,pilot.id);
+  assert.equal(guidance.roomIssue(g,pilot).title,"Manca l'attrezzatura");
+});
+test("guidance follows actual readiness rather than tutorial counters",()=>{
+  const {game,errors}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+  assert.deepEqual(errors,[]);
+  assert.equal(guidance.campusHint(game).tab,"deals");
+  assert.equal(guidance.campusHint(game).step,6);
+  const qa=game.staff.find(s=>s.role==="qa");
+  const without=model.assign(game,qa.id,null);
+  assert.equal(guidance.campusHint(without).step,5);
+  assert.equal(guidance.campusHint(without).tab,"map");
+  const signed=model.acceptOffer(game,game.offers[0].id);
+  assert.equal(guidance.campusHint(signed).step,7);
+});
+
+
+test("lot progress increases across internal production phases and resets only for next lot",()=>{
+  const {game}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+  const signed=model.acceptOffer(game,game.offers[0].id);
+  const job=signed.jobs[0];
+  job.status="active";
+  job.step="reazione";job.progress=1;
+  const reaction=model.lotProgress(job);
+  job.step="filtro";job.progress=0;
+  assert.equal(model.lotProgress(job),reaction);
+  job.progress=1;
+  const filtration=model.lotProgress(job);
+  job.step="rilascio";job.progress=0;
+  assert.equal(model.lotProgress(job),filtration);
+  job.progress=1;
+  assert.equal(model.lotProgress(job),1);
+});
+test("lot materials are reserved once and never consumed again on reload or QC wait",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+  g=model.acceptOffer(g,g.offers[0].id);
+  const qa=g.staff.find(s=>s.role==="qa");
+  g=model.assign(g,qa.id,null);
+  const opening=g.api;
+  const need=g.jobs[0].api;
+  g=model.tick(g);
+  assert.equal(g.api,opening-need);
+  assert.equal(g.jobs[0].materialsReserved,true);
+  g=model.normalize(JSON.parse(JSON.stringify(g)));
+  for(let i=0;i<5;i++)g=model.tick(g);
+  assert.equal(g.stats.batches,0);
+  assert.equal(g.jobs[0].step,"rilascio");
+  assert.equal(g.api,opening-need);
+  const qc=g.rooms.find(r=>r.type==="qc");
+  g=model.assign(g,qa.id,qc.id);
+  g=model.tick(g);
+  assert.ok(g.productionReport.qcUsed<=g.productionReport.qcCapacity+1e-8);
+});
+test("two simultaneous release jobs share a finite QC budget",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+  // Stress fixture: an additional connected, powered pilot beyond campaign unlock limits.
+  const source=g.rooms.find(r=>r.type==="pilot");
+  const second={...structuredClone(source),id:"test-second",c:0,r:5};
+  const power={id:"test-power",type:"power",level:1,c:6,r:3,w:2,h:2,expanded:false,halt:0,slots:[{item:{defId:"trasformatore",level:1}}]};
+  for(const room of [second,power]){
+    g.rooms.push(room);
+    for(const tile of model.roomTiles(room))g.tiles[tile.r][tile.c].roomId=room.id;
+  }
+  g.staff.push({...g.staff.find(s=>s.role==="operator"),id:"test-op",roomId:second.id});
+  for(const room of [source,second]){
+    g=model.acceptOffer(g,g.offers[0].id);
+    const job=g.jobs.at(-1);
+    Object.assign(job,{status:"active",roomId:room.id,step:"rilascio",progress:0,materialsReserved:true});
+    assert.equal(model.roomOnline(g,g.rooms.find(r=>r.id===room.id)),true);
+    assert.equal(model.gearOn(g,room.id,0),true);
+  }
+  assert.equal(model.qcCapacity(g),1.4);
+  g=model.tick(g);
+  assert.ok(g.productionReport.qcUsed<=1.4+1e-8);
+  assert.ok(g.productionReport.waitingQC>=1);
+  assert.ok(g.productionReport.deliveries.length<=1);
+  assert.equal(g.lastWeekSummary.cashFlow.reconciliation,0);
+});
+
+const activity=load("src/tycoon/engine/activity.ts");
+test("production animations reflect real room activity and not just powered equipment",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+  const pilot=g.rooms.find(r=>r.type==="pilot"),qc=g.rooms.find(r=>r.type==="qc");
+  assert.equal(activity.roomActivity(g,pilot).kind,"idle");
+  assert.deepEqual(activity.roomActivity(g,pilot).machineIds,[]);
+  assert.equal(activity.roomActivity(g,qc).crewWorking,false);
+  g=model.acceptOffer(g,g.offers[0].id);
+  g=model.tick(g);
+  assert.equal(activity.roomActivity(g,pilot).kind,"making");
+  assert.equal(activity.roomActivity(g,pilot).crewWorking,true);
+  const qa=g.staff.find(s=>s.role==="qa");
+  g=model.assign(g,qa.id,null);
+  for(let i=0;i<4;i++)g=model.tick(g);
+  assert.equal(activity.roomActivity(g,pilot).kind,"waiting");
+  assert.deepEqual(activity.roomActivity(g,pilot).machineIds,[]);
+  assert.equal(activity.roomActivity(g,qc).kind,"blocked");
+  g=model.assign(g,qa.id,qc.id);
+  g=model.tick(g);
+  assert.ok(g.productionReport.qcByRoom[qc.id]>0);
+  assert.ok(g.productionReport.handoffs.some(h=>h.fromRoomId===pilot.id&&h.toRoomId===qc.id));
+  assert.equal(activity.roomActivity(g,qc).kind,"checking");
+  assert.ok(Math.abs(Object.values(g.productionReport.qcByRoom).reduce((a,b)=>a+b,0)-g.productionReport.qcUsed)<1e-8);
+});
+test("visual transfer paths follow existing corridor cells and never cross walls",()=>{
+  const {game:g}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+  const from=g.rooms.find(r=>r.type==="pilot"),to=g.rooms.find(r=>r.type==="qc");
+  const path=activity.corridorRoute(g,from,to);
+  assert.ok(path.length>0);
+  assert.ok(path.every(c=>g.tiles[c.r][c.c].corridor&&!g.tiles[c.r][c.c].roomId));
+  for(let i=1;i<path.length;i++)assert.equal(Math.abs(path[i].c-path[i-1].c)+Math.abs(path[i].r-path[i-1].r),1);
+  const disconnected=structuredClone(g);
+  for(const row of disconnected.tiles)for(const tile of row)tile.corridor=false;
+  assert.deepEqual(activity.corridorRoute(disconnected,from,to),[]);
+});

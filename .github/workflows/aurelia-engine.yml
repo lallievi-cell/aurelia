@@ -1,0 +1,49 @@
+name: Aurelia Engine
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Synchronize legacy lockfile in CI workspace
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
+      - name: Engine regression tests
+        run: node --test scripts/aurelia-engine.test.mjs
+      - name: TypeScript validation
+        run: npm run typecheck
+      - name: Frontend build without database migration
+        run: npm run build:dev
+      - name: Install Chromium for browser smoke tests
+        run: npx playwright install --with-deps chromium
+      - name: Browser first-lot smoke test (desktop and mobile)
+        env:
+          VITE_AUTH_ENABLED: 'false'
+        run: |
+          mkdir -p test-results/aurelia-browser
+          npm run dev > test-results/aurelia-browser/server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:8080/ >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8080/ >/dev/null
+          node scripts/aurelia-browser-smoke.mjs
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aurelia-browser-smoke
+          path: test-results/aurelia-browser/
+          if-no-files-found: ignore

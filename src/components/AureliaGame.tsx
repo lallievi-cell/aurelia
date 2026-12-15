@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Box, Building2, ChevronDown, ChevronUp, Droplets, FastForward, FlaskConical, GitBranch, Globe2, Landmark, Map as MapIcon, Minus, Move, PackageCheck, Pause, Play, Plus, Radio, ScrollText, Users, X, Zap } from "lucide-react";
+import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, FlaskConical, GitBranch, Globe2, Landmark, Map as MapIcon, Minus, Move, Pause, Play, Plus, ScrollText, Users, X } from "lucide-react";
 import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp } from "@/tycoon/audio";
 import { Campus3D } from "@/components/Campus3D";
 import { drawCampus, fitZoom, loadCampusArt, pickSign, pickTile, cameraBounds, type Cam } from "@/tycoon/draw";
@@ -24,7 +24,6 @@ import {
   anchorsOf,
   assign,
   audit,
-  briefOf,
   buyParcel,
   buyTech,
   canCorridor,
@@ -34,6 +33,8 @@ import {
   canPlace,
   capOf,
   coverage,
+  contractForecast,
+  canRestructure,
   declineOffer,
   demandOf,
   deskLines,
@@ -51,7 +52,9 @@ import {
   hire,
   hireCost,
   houseGate,
-  jobPace,
+  productionStatus,
+  lotProgress,
+  qcCapacity,
   installGear,
   labPace,
   launchProduct,
@@ -82,8 +85,6 @@ import {
   roomOnline,
   seatsFor,
   scienceRate,
-  sellerOn,
-  siteRead,
   skipLesson,
   setAutoBuy,
   setPrice,
@@ -123,7 +124,7 @@ import {
   type Stage,
 } from "@/tycoon/model";
 import { clearGame, loadGame, saveGame } from "@/tycoon/save";
-import { calculateEnterpriseValuation, currentRank } from "@/tycoon/valuation";
+import { campusHint, roomIssue } from "@/tycoon/engine/guidance";
 import { fireConfetti } from "@/tycoon/celebrate";
 import { xpForSkill } from "@/tycoon/staff_xp";
 import { DecisionModal } from "@/components/DecisionModal";
@@ -151,10 +152,12 @@ export function AureliaGame() {
   const [speed, setSpeed] = useState<1 | 2 | 4>(1);
   const [indication, setIndication] = useState(INDICATIONS[0]!);
   const [armReset, setArmReset] = useState(false);
+  const [showGuide,setShowGuide]=useState(false);
   const [viewMode, setViewMode] = useState<"3d" | "2d">("3d");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const cam = useRef<Cam>({ panX: 0, panY: 0, zoom: 1, user: false });
   const gameRef = useRef<Game | null>(null);
+  const deliveryCursor=useRef<{week:number;batches:number}|null>(null);
   const cellRef = useRef<{ c: number; r: number } | null>(null);
   const drag = useRef({ x: 0, y: 0, panX: 0, panY: 0, moved: false, active: false });
   const touchMap = useRef<Map<number, { x: number; y: number }>>(new Map());
@@ -174,6 +177,19 @@ export function AureliaGame() {
     const id = window.setTimeout(() => setToast(null), 2600);
     return () => window.clearTimeout(id);
   }, [toast]);
+
+  useEffect(()=>{
+    if(!game){deliveryCursor.current=null;return;}
+    const previous=deliveryCursor.current;
+    deliveryCursor.current={week:game.week,batches:game.stats.batches};
+    // Do not celebrate a saved delivery again on initial load or when opening a room.
+    if(!previous||game.week<=previous.week||game.stats.batches<=previous.batches)return;
+    const deliveries=game.productionReport?.deliveries??[];
+    if(!deliveries.length)return;
+    const paid=deliveries.filter(d=>d.paidNow).reduce((sum,d)=>sum+d.amount,0);
+    if(paid>0)soundCash();else soundSuccess();
+    setToast((deliveries.length===1?"Lotto consegnato":deliveries.length+" lotti consegnati")+(paid>0?" · +"+euro(paid):" · Fatturato"));
+  },[game?.week,game?.stats.batches]);
 
   // Keyboard shortcuts (Space = play/pause, 1/2/4 = speed)
   useEffect(() => {
@@ -202,14 +218,14 @@ export function AureliaGame() {
   // Dedicated tick loop responding to play and speed
   useEffect(() => {
     if (!booted || !playing || !game) return;
-    if (waitingProgram(game) || game.pendingDecision) return;
+    if (waitingProgram(game) || game.pendingDecision || game.distress?.bankrupt) return;
 
     const intervalMs = speed === 4 ? 250 : speed === 2 ? 500 : 1000;
     const timer = window.setInterval(() => {
       setGame((prev) => {
-        if (!prev || waitingProgram(prev) || prev.pendingDecision) return prev;
+        if (!prev || waitingProgram(prev) || prev.pendingDecision || prev.distress?.bankrupt) return prev;
         const stepped = tick(prev);
-        if (stepped.pendingDecision) {
+        if (stepped.pendingDecision || stepped.distress?.bankrupt) {
           setPlaying(false);
         }
         if (
@@ -374,11 +390,11 @@ export function AureliaGame() {
   }
 
   const room = game.rooms.find((item) => item.id === roomId) ?? null;
-  const valInfo = calculateEnterpriseValuation(game);
+  const nextHint = campusHint(game);
   const lastNet = game.lastWeekSummary?.net ?? 0;
 
   return (
-    <div className="flex h-dvh flex-col bg-paper text-ink">
+    <div data-testid="aurelia-game" className="flex h-dvh flex-col bg-paper text-ink">
       <header className="hud safe-top z-20 flex items-center justify-between gap-1.5 px-3 pb-2 backdrop-blur-md">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <div className="relative shrink-0">
@@ -389,21 +405,7 @@ export function AureliaGame() {
             />
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-bold tracking-[0.18em] text-teal uppercase">{game.chapter}</span>
-              <button
-                type="button"
-                onClick={() => {
-                  soundClick();
-                  setTab("world");
-                }}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-card/90 border border-line/60 text-[10px] font-semibold text-ink hover:border-teal cursor-pointer shadow-xs transition-colors"
-                title="Valutazione e Grado d'Impresa"
-              >
-                <Building2 className="h-2.5 w-2.5 text-teal" />
-                <span className="truncate max-w-[90px] sm:max-w-none">{currentRank(valInfo.total).title}</span>
-              </button>
-            </div>
+            <p className="truncate text-[10px] font-semibold tracking-wide text-teal uppercase">{game.chapter}</p>
             <p className="truncate font-display text-xl leading-none tracking-tight">{game.name}</p>
             <p className="text-[11px] text-mist font-medium">anno {yearOf(game.week)}</p>
           </div>
@@ -438,7 +440,7 @@ export function AureliaGame() {
                 apply(tick(game));
               }}
               title="Avanza di 1 settimana (tasto Spazio)"
-              className="grid h-9 w-9 place-items-center rounded-full bg-paper hover:bg-amber hover:text-ink text-ink transition-colors cursor-pointer active:scale-95"
+              className="grid h-11 w-11 place-items-center rounded-full bg-paper hover:bg-amber hover:text-ink text-ink transition-colors cursor-pointer active:scale-95"
             >
               <Plus className="h-4 w-4" />
             </button>
@@ -452,7 +454,7 @@ export function AureliaGame() {
                 setPlaying((v) => !v);
               }}
               title={playing ? "Pausa (Spazio)" : "Avvia simulazione (Spazio)"}
-              className={`grid h-9 w-9 place-items-center rounded-full transition-all cursor-pointer active:scale-95 ${
+              className={`grid h-11 w-11 place-items-center rounded-full transition-all cursor-pointer active:scale-95 ${
                 playing
                   ? "bg-amber text-ink ring-2 ring-amber/50 animate-pulse shadow-md"
                   : "bg-ink text-card hover:bg-teal"
@@ -469,7 +471,7 @@ export function AureliaGame() {
                 unlockAudio();
                 setSpeed((s) => (s === 1 ? 2 : s === 2 ? 4 : 1));
               }}
-              className="h-9 px-2 rounded-full bg-paper hover:border-teal flex items-center gap-1 text-xs font-bold text-ink cursor-pointer active:scale-95 transition-all"
+              className="h-11 px-2 rounded-full bg-paper hover:border-teal flex items-center gap-1 text-xs font-bold text-ink cursor-pointer active:scale-95 transition-all"
             >
               <span
                 className={`h-2 w-2 rounded-full ${
@@ -486,85 +488,39 @@ export function AureliaGame() {
         </div>
       </header>
 
-      {/* Telemetry Dashboard Meters */}
-      <div className="grid grid-cols-4 gap-1.5 border-b border-line/60 bg-paper/90 backdrop-blur-md px-2.5 py-1.5 text-[11px] shadow-xs">
-        <div
-          className="meter flex items-center gap-1 px-2 py-1 rounded-lg bg-card/85 border border-line/60 select-none"
-          title="Capacità e Scorte API (Principio Attivo)"
-        >
-          <PackageCheck className="h-3.5 w-3.5 text-teal shrink-0" />
-          <span className="font-semibold text-ink text-[10px]">API</span>
-          <span className="font-mono text-mist font-semibold ml-auto text-[10px]">
-            {game.api}/{capOf(game, "api")}
-          </span>
-        </div>
-
-        <div
-          className="meter flex items-center gap-1 px-2 py-1 rounded-lg bg-card/85 border border-line/60 select-none"
-          title="Scorte Solventi di sintesi"
-        >
-          <Droplets className="h-3.5 w-3.5 text-amber shrink-0" />
-          <span className="font-semibold text-ink text-[10px]">Sol</span>
-          <span className="font-mono text-mist font-semibold ml-auto text-[10px]">
-            {game.solvent}
-          </span>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            soundClick();
-            setToast(scienceHint(game));
-          }}
-          className="meter flex items-center gap-1 px-2 py-1 rounded-lg bg-card/85 border border-line/60 hover:border-teal cursor-pointer select-none transition-colors"
-          title="Scienza e Ricerca accumulata (tocca per consigli)"
-        >
-          <FlaskConical className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-          <span className="font-semibold text-ink text-[10px]">Sci</span>
-          <span className="font-mono text-mist font-semibold ml-auto text-[10px]">
-            {Math.floor(game.science)}
-          </span>
-        </button>
-
-        <div
-          className="meter flex items-center gap-1 px-2 py-1 rounded-lg bg-card/85 border border-line/60 select-none"
-          title="Rete Elettrica: Fabbisogno / Erogazione Impianti"
-        >
-          <Zap
-            className={`h-3.5 w-3.5 shrink-0 ${
-              (power?.demand ?? 0) > (power?.supply ?? 0)
-                ? "text-red-500 animate-pulse"
-                : "text-amber"
-            }`}
-          />
-          <span className="font-semibold text-ink text-[10px]">kW</span>
-          <span
-            className={`font-mono font-semibold ml-auto text-[10px] ${
-              (power?.demand ?? 0) > (power?.supply ?? 0) ? "text-red-600 font-bold" : "text-mist"
-            }`}
-          >
-            {power?.demand}/{power?.supply}
-          </span>
-        </div>
-      </div>
-
-      {game.log.length > 0 && (
-        <div
-          onClick={() => setTab("world")}
-          className="flex items-center gap-2 border-b border-line/60 bg-paper/95 px-3 py-1 text-xs text-mist cursor-pointer hover:bg-card transition-colors overflow-hidden"
-          title="Clicca per aprire il registro completo"
-        >
-          <span className="shrink-0 font-bold uppercase tracking-wider text-[10px] text-teal flex items-center gap-1">
-            <Radio className="h-3 w-3 text-amber animate-pulse" /> Notizie
-          </span>
-          <span className="truncate text-ink">
-            <strong className="text-mist font-normal">s.{game.log[0]?.week} · </strong>
-            {game.log[0]?.text}
-          </span>
+      {(game.distress?.negativeWeeks??0)>0 && !game.distress?.bankrupt && (
+        <div role="alert" className="bg-amber/15 border-y border-amber/30 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+          <span>Liquidità negativa · {game.distress?.negativeWeeks}/6 settimane. Recupera la cassa prima dell'insolvenza.</span>
+          {canRestructure(game) && <button className="shrink-0 rounded-full bg-ink px-3 py-2 text-card" onClick={()=>{setPlaying(false);setTab("world");}}>Piano di salvataggio</button>}
         </div>
       )}
-
-      <main className="relative min-h-0 flex-1">
+      {game.distress?.bankrupt && (
+        <div role="alertdialog" aria-modal="true" className="fixed inset-0 z-[100] grid place-items-center bg-ink/90 p-5 text-card">
+          <section className="max-w-sm text-center grid gap-4">
+            <p className="text-xs tracking-widest uppercase text-amber">Fine partita · settimana {game.week}</p>
+            <h2 className="font-display text-4xl">Insolvenza</h2>
+            <p>La cassa è rimasta negativa per sei settimane consecutive. L'attività è cessata.</p>
+            <p>Lotti consegnati: {game.stats.batches} · Cassa: {euro(game.cash)}</p>
+            <button className="rounded-full bg-teal py-3 font-semibold" onClick={()=>{if(!armReset){setArmReset(true);return;} clearGame();setGame(null);setPlaying(false);setArmReset(false);setRoomId(null);setCell(null);}}>
+              {armReset?"Conferma nuova partita":"Avvia una nuova azienda"}
+            </button>
+          </section>
+        </div>
+      )}
+      <div className="flex shrink-0 items-center gap-2 border-b border-line bg-paper px-3 py-1.5 text-xs">
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold text-ink">{nextHint.step? "Primo lotto · "+nextHint.step+"/7 — ":""}{nextHint.title}</p>
+          <p className="truncate text-mist">{nextHint.detail}</p>
+        </div>
+        <button data-testid="campus-next-action" type="button" className="min-h-11 shrink-0 rounded-xl bg-teal px-3 font-semibold text-card" onClick={()=>{
+          setMovingRoomId(null);setCell(null);setRoomId(null);setTab(nextHint.tab);
+          if(nextHint.roomId)setRoomId(nextHint.roomId);
+          else if(nextHint.cell)setCell(nextHint.cell);
+        }}>{nextHint.action}</button>
+        <button type="button" aria-label="Guida e risorse" aria-expanded={showGuide} className="min-h-11 min-w-11 shrink-0 rounded-xl border border-line bg-card font-bold" onClick={()=>setShowGuide(v=>!v)}>?</button>
+      </div>
+      {(power?.off.length??0)>0 && <button type="button" className="shrink-0 bg-amber/15 px-3 py-1 text-left text-xs font-medium text-ink" onClick={()=>{setTab("map");setCell(null);setRoomId(power!.off[0]!.roomId);}}>Attrezzature senza corrente · Tocca per controllare</button>}
+      <main data-testid="game-stage" className="relative min-h-0 flex-1">
         {tab === "map" ? (
           viewMode === "3d" ? (
             <Campus3D
@@ -675,7 +631,7 @@ export function AureliaGame() {
           )
         ) : (
           <div className="absolute inset-0 min-w-0 overflow-x-hidden overflow-y-auto px-4 py-4 pb-28">
-            {tab === "deals" ? <Deals game={game} apply={apply} /> : null}
+            {tab === "deals" ? <Deals game={game} apply={apply} onRoom={(id)=>{setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
             {tab === "research" ? <Research game={game} apply={apply} indication={indication} setIndication={setIndication} /> : null}
             {tab === "tech" ? <TechTree game={game} apply={apply} /> : null}
             {tab === "team" ? <Team game={game} apply={apply} /> : null}
@@ -711,26 +667,20 @@ export function AureliaGame() {
           />
         )}
 
-        {game.lesson < LESSONS.length ? (
-          <div className="absolute bottom-3 left-3 right-16 z-20 rounded-2xl bg-ink px-3 py-3 text-card shadow-lg">
-            <p className="text-[10px] font-semibold tracking-[0.16em] text-teal uppercase">Guida {game.lesson + 1} di {LESSONS.length}</p>
-            <p className="mt-1 font-display text-2xl leading-none">{LESSONS[game.lesson]!.title}</p>
-            <p className="mt-2 text-sm leading-snug text-white/80">{LESSONS[game.lesson]!.text}</p>
-            <div className="mt-3 flex gap-2">
-              <button type="button" className="min-h-11 flex-1 rounded-full text-sm text-white/70" onClick={() => apply(skipLesson(game))}>Salta</button>
-              <button type="button" className="min-h-11 flex-1 rounded-full bg-teal font-semibold" onClick={() => apply(advanceLesson(game))}>{game.lesson === LESSONS.length - 1 ? "Ho capito" : "Avanti"}</button>
+        {showGuide && (
+          <section aria-label="Guida e risorse" className="absolute top-2 right-3 left-3 z-30 ml-auto max-w-xs max-h-[85%] overflow-y-auto rounded-2xl bg-card p-3 text-ink shadow-lg border border-line">
+            <div className="flex justify-between items-center"><h2 className="font-display text-xl">Il tuo campus</h2><button type="button" aria-label="Chiudi guida" className="min-h-11 min-w-11" onClick={()=>setShowGuide(false)}>✕</button></div>
+            <div className="grid grid-cols-2 gap-2 text-sm">
+              <span>Materiali {game.api}/{capOf(game,"api")}</span><span>Solvente {game.solvent}</span>
+              <span>Ricerca {Math.floor(game.science)}</span><span>Energia {power?.demand}/{power?.supply} kW</span>
             </div>
-          </div>
-        ) : tab === "map" && !room && !cell ? (
-          <div className="absolute bottom-3 left-3 right-16 grid gap-1">
-            {briefOf(game).slice(0, 2).map((item) => (
-              <button key={item.text} type="button" onClick={() => item.tab !== "map" && setTab(item.tab)} className="truncate rounded-full border border-white/70 bg-card/90 px-3 py-2 text-left text-sm shadow-md backdrop-blur">
-                <span className="text-mist">Ora · </span>
-                {item.text}
-              </button>
-            ))}
-          </div>
-        ) : null}
+            {game.lesson < LESSONS.length && <div className="mt-3 border-t border-line pt-2">
+              <p className="font-semibold">{LESSONS[game.lesson]!.title}</p><p className="text-sm text-mist">{LESSONS[game.lesson]!.text}</p>
+              <div className="flex gap-2 mt-2"><button type="button" className="min-h-11 flex-1" onClick={()=>apply(skipLesson(game))}>Salta</button><button type="button" className="min-h-11 flex-1 rounded-xl bg-teal text-card" onClick={()=>apply(advanceLesson(game))}>Avanti</button></div>
+            </div>}
+            {game.log.length>0&&<p className="mt-2 text-xs text-mist">Ultima notizia: {game.log[0]?.text}</p>}
+          </section>
+        )}
 
         {tab === "map" && viewMode === "2d" ? (
           <div className="absolute right-3 bottom-3 flex flex-col gap-2">
@@ -743,7 +693,7 @@ export function AureliaGame() {
           </div>
         ) : null}
 
-        {toast ? <p className="absolute top-3 right-3 left-3 z-40 rounded-2xl bg-ink px-3 py-2 text-sm text-card shadow-lg">{toast}</p> : null}
+        {toast ? <p role="status" data-testid="campus-feedback" className="absolute top-3 right-3 left-3 z-40 rounded-2xl bg-ink px-3 py-2 text-sm text-card shadow-lg">{toast}</p> : null}
         {waiting && playing ? <p className="absolute top-16 right-16 left-3 rounded-xl bg-amber px-3 py-2 text-sm text-ink">{waiting.code} aspetta una decisione. Pausa.</p> : null}
 
         {tab === "map" && cell ? (
@@ -784,14 +734,14 @@ export function AureliaGame() {
       </main>
 
       <nav className="dock safe-bot z-20">
-        <Nav icon={<MapIcon />} label="Mappa" on={tab === "map"} click={() => setTab("map")} />
+        <Nav icon={<MapIcon />} label="Campus" on={tab === "map"} click={() => setTab("map")} />
         <Nav icon={<ScrollText />} label="Contratti" on={tab === "deals"} click={() => setTab("deals")} dot={game.offers.length > 0} />
         <Nav icon={<FlaskConical />} label="Ricerca" on={tab === "research"} click={() => setTab("research")} dot={game.pipeline.some((item) => item.waiting)} />
-        <Nav icon={<GitBranch />} label="Tecniche" on={tab === "tech"} click={() => setTab("tech")} dot={TECH.some((tech) => !hasTech(game, tech.id) && !techGate(game, tech.id))} />
-        <Nav icon={<Users />} label="Persone" on={tab === "team"} click={() => setTab("team")} dot={peopleWaiting(game)} />
+        <Nav icon={<GitBranch />} label="Tecnologie" on={tab === "tech"} click={() => setTab("tech")} dot={TECH.some((tech) => !hasTech(game, tech.id) && !techGate(game, tech.id))} />
+        <Nav icon={<Users />} label="Staff" on={tab === "team"} click={() => setTab("team")} dot={peopleWaiting(game)} />
         <Nav
           icon={<Landmark />}
-          label="Finanza"
+          label="Bilancio"
           on={tab === "world"}
           click={() => setTab("world")}
           dot={Boolean(game.pendingDecision || (game.finance && game.finance.loan > 0))}
@@ -860,6 +810,7 @@ function Sheet({
 
   return (
     <section
+      data-testid="campus-inspector"
       className={`sheet absolute z-30 transition-all duration-300 ease-out flex flex-col ${
         collapsed
           ? "inset-x-0 bottom-0 md:inset-x-auto md:right-4 md:bottom-20 md:top-auto md:w-[410px] rounded-t-3xl md:rounded-3xl shadow-xl"
@@ -1017,6 +968,7 @@ function BuildSheet({ game, c, r, apply, close, bought }: { game: Game; c: numbe
                 return (
                   <button
                     key={def.type}
+                    data-testid={`build-room-${def.type}`}
                     type="button"
                     disabled={Boolean(block)}
                     className={`rounded-2xl border p-3 text-left transition-all active:scale-[0.98] cursor-pointer shadow-xs ${
@@ -1076,12 +1028,15 @@ function RoomPanel({
   const crew = staffIn(game, id);
   const free = game.staff.filter((s) => !s.roomId && def.role && s.role === def.role);
   const online = roomOnline(game, room);
+  const status=roomIssue(game,room);
   return (
     <div className="grid gap-3">
       <p className="text-sm text-mist">
         {def.w}×{def.h} · livello {room.level} · {online ? "collegata" : "non collegata alla direzione"}
         {room.halt > 0 ? ` · ferma ${room.halt} sett.` : ""} · posti {slotsFor(room)}
       </p>
+      <div className={`rounded-xl border p-3 ${status.tone==="warning"?"border-amber/50 bg-amber/10":"border-teal/30 bg-teal/5"}`}><p className="font-semibold">{status.title}</p><p className="text-sm text-mist">{status.detail}</p></div>
+      {room.type==="qc"&&<p className="text-sm text-mist">Capacità dei controlli nel campus: {qcCapacity(game)>0?"attiva":"non disponibile"} · {game.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length} lotti in attesa.</p>}
       <p className="text-sm">{def.blurb}</p>
       {def.role ? (
         <div className="grid gap-2">
@@ -1097,7 +1052,7 @@ function RoomPanel({
             </div>
           ))}
           {free.map((s) => (
-            <button key={s.id} type="button" className="min-h-11 rounded-xl border border-line px-3 text-left hover:border-teal transition-colors" onClick={() => { soundClick(); apply(assign(game, s.id, id)); }}>
+            <button key={s.id} data-testid={`assign-${s.role}`} type="button" className="min-h-11 rounded-xl border border-line px-3 text-left hover:border-teal transition-colors" onClick={() => { soundClick(); apply(assign(game, s.id, id)); }}>
               Assegna {s.name} · {TRAIT_LABEL[s.trait]}
             </button>
           ))}
@@ -1109,7 +1064,7 @@ function RoomPanel({
           const open = pick === index;
           return (
             <div key={index} className="rounded-xl border border-dashed border-line p-2">
-              <button type="button" className="min-h-11 w-full text-left text-sm" onClick={() => { soundClick(); setPick(open ? null : index); }}>
+              <button data-testid={`gear-slot-${index}`} type="button" className="min-h-11 w-full text-left text-sm" onClick={() => { soundClick(); setPick(open ? null : index); }}>
                 Posto {index + 1} · {open ? "scegli qui sotto" : "tocca per arredare"}
               </button>
               {open ? <GearChoices game={game} roomType={room.type} roomId={id} index={index} apply={apply} /> : null}
@@ -1199,7 +1154,7 @@ function GearChoices({ game, roomType, roomId, index, apply }: { game: Game; roo
             ))}
           </div>
         ) : (
-          <button key={item.id} type="button" className="min-h-11 rounded-lg bg-paper px-2 py-2 text-left text-sm hover:border-teal border border-transparent transition-colors active:scale-[0.99]" onClick={() => { soundCash(); apply(installGear(game, roomId, index, item.id)); }}>
+          <button key={item.id} data-testid={`install-gear-${item.id}`} type="button" className="min-h-11 rounded-lg bg-paper px-2 py-2 text-left text-sm hover:border-teal border border-transparent transition-colors active:scale-[0.99]" onClick={() => { soundCash(); apply(installGear(game, roomId, index, item.id)); }}>
             <span className="block font-medium">{item.name} · {euro(item.cost)}</span>
             <span className="block text-xs text-mist">{gearNote(item.id)}</span>
             {canInstall(game, roomId, index, item.id) ? <span className="block text-mist">{canInstall(game, roomId, index, item.id)}</span> : null}
@@ -1219,7 +1174,7 @@ const CLAUSES: { key: "rush" | "tight" | "penalty"; name: string; text: string }
   { key: "penalty", name: "Penale", text: "Il primo scarto o il ritardo costa. Paga +8%." },
 ];
 
-function Deals({ game, apply }: { game: Game; apply: (g: Game | string) => void }) {
+function Deals({ game, apply, onRoom }: { game: Game; apply: (g: Game | string) => void; onRoom:(id:string)=>void }) {
   const [open, setOpen] = useState<string | null>(null);
   const clients = game.clients ?? [];
   const jobs = [...game.jobs].sort((a, b) => (a.status === b.status ? (a.due ?? 0) - (b.due ?? 0) : a.status === "active" ? -1 : 1));
@@ -1230,24 +1185,25 @@ function Deals({ game, apply }: { game: Game; apply: (g: Game | string) => void 
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal">Sala</p>
         <h2 className="font-display text-4xl leading-none">Contratti</h2>
         <p className="mt-2 text-sm leading-snug text-mist">
-          {sellerOn(game) ? "La sala tiene quattro buste e alza l'incasso di ogni lotto." : "Tre buste alla volta. Con la sala e un commerciale diventano quattro, e pagano meglio."} {siteRead(game)}
+          Scegli un ordine, prepara il laboratorio e osserva i lotti fino alla consegna.
         </p>
       </div>
 
       <section className="grid gap-2">
-        <h3 className="font-display text-2xl">In macchina</h3>
-        {jobs.length ? jobs.map((job) => <JobCard key={job.id} game={game} job={job} apply={apply} />) : <p className="rounded-2xl border border-dashed border-line px-3 py-4 text-sm text-mist">Nessun lotto in macchina. Firma una busta.</p>}
+        <h3 className="font-display text-2xl">Ordini in lavorazione</h3>
+        {game.productionReport?.deliveries.map(lot=><div key={lot.lotId} className="rounded-xl border border-teal/30 bg-teal/10 p-3 text-sm"><p className="font-semibold text-teal">Lotto consegnato · {lot.paidNow?"+":""}{euro(lot.amount)}</p><p>{lot.client}{lot.paidNow?" · Incassato":" · Fatturato"}</p></div>)}
+        {jobs.length ? jobs.map((job) => <JobCard key={job.id} game={game} job={job} apply={apply} onRoom={onRoom} />) : <p className="rounded-2xl border border-dashed border-line px-3 py-4 text-sm text-mist">Nessun ordine attivo. Scegline uno qui sotto.</p>}
       </section>
 
       <section className="grid gap-3">
-        <h3 className="font-display text-2xl">Sul tavolo</h3>
+        <h3 className="font-display text-2xl">Nuovi ordini</h3>
         {offers.length ? offers.map((offer) => (
           <Letter key={offer.id} game={game} offer={offer} open={open === offer.id} apply={apply} toggle={() => setOpen(open === offer.id ? null : offer.id)} signed={() => setOpen(null)} />
         )) : <p className="text-sm text-mist">Il tavolo è vuoto. Le case riscrivono entro un paio di settimane.</p>}
       </section>
 
       <section className="grid gap-2">
-        <h3 className="font-display text-2xl">Le case</h3>
+        <h3 className="font-display text-2xl">Clienti</h3>
         <div className="-mx-4 flex w-[calc(100%+2rem)] min-w-0 gap-2 overflow-x-auto px-4 pb-1">
           {clients.map((client) => (
             <div key={client.id} className="flex w-28 shrink-0 flex-col gap-1 rounded-2xl border border-line bg-card px-2 py-2">
@@ -1319,7 +1275,7 @@ function OrderButton({ label, have, cap, onClick }: { label: string; have: numbe
 
 function BatchRail({ job, light }: { job: Job; light?: boolean }) {
   const done = job.done ?? 0;
-  const progress = job.progress ?? 0;
+  const progress = lotProgress(job);
   return (
     <div className="flex gap-1.5">
       {Array.from({ length: job.batches }, (_, i) => {
@@ -1341,7 +1297,8 @@ function dueLabel(game: Game, job: Job) {
   return left === -1 ? "in ritardo di una settimana" : `in ritardo di ${-left} sett.`;
 }
 
-function JobCard({ game, job, apply }: { game: Game; job: Job; apply: (g: Game | string) => void }) {
+function JobCard({ game, job, apply, onRoom }: { game: Game; job: Job; apply: (g: Game | string) => void; onRoom:(id:string)=>void }) {
+  const status=productionStatus(game,job);
   const late = game.week > (job.due ?? game.week);
   const room = game.rooms.find((r) => r.id === job.roomId);
   const lines = deskLines(game, job.tier).filter((line) => line.fit);
@@ -1354,18 +1311,16 @@ function JobCard({ game, job, apply }: { game: Game; job: Job; apply: (g: Game |
           <p className="text-sm">{job.done}/{job.batches}</p>
         </div>
         <div className="mt-3"><BatchRail job={job} light /></div>
-        <div className="mt-2 grid grid-cols-3 gap-1 text-center text-[10px] font-semibold uppercase tracking-wide">
-          {(["reazione", "filtro", "rilascio"] as const).map((id, index) => {
-            const at = ["reazione", "filtro", "rilascio"].indexOf(job.step ?? "reazione");
-            const label = id === "reazione" ? "Reazione" : id === "filtro" ? "Filtro" : "Rilascio";
-            return <span key={id} className={`rounded-full py-1 ${index < at ? "bg-teal text-card" : index === at ? "bg-amber text-ink" : "bg-white/10 text-white/45"}`}>{label}</span>;
+        <div className="mt-2 grid grid-cols-3 gap-1 text-center text-xs font-semibold">
+          {["Produzione","Controllo","Consegna"].map((label,index)=>{
+            const stage=job.step==="rilascio"?1:0;
+            return <span key={label} className={`rounded-lg py-2 ${index<stage?"bg-teal text-card":index===stage?"bg-amber text-ink":"bg-white/10 text-white/70"}`}>{label}</span>;
           })}
         </div>
-        <p className={`mt-2 text-sm ${late ? "text-amber" : "text-white/70"}`}>
-          {room ? roomDef(room.type).name : "Linea"} · {dueLabel(game, job)}
-          {job.scrap ? ` · ${job.scrap} scarti` : ""}
-          <span className="block">{jobPace(game, job)}</span>
-        </p>
+        <p className={`mt-3 text-sm font-semibold ${status.blocked?"text-amber":"text-white"}`}>{status.label}</p>
+        <p className="text-sm text-white/80">{status.detail}</p>
+        <p className="mt-1 text-xs text-white/70">{room?roomDef(room.type).name:"Linea"} · {dueLabel(game,job)}{job.scrap?` · ${job.scrap} scarti`:""}</p>
+        {status.roomId&&<button type="button" className="mt-2 min-h-11 rounded-xl bg-white/10 px-3 text-sm text-card" onClick={()=>onRoom(status.roomId!)}>Vai alla stanza</button>}
       </article>
     );
   }
@@ -1373,7 +1328,7 @@ function JobCard({ game, job, apply }: { game: Game; job: Job; apply: (g: Game |
     <article className="letter queue px-4 py-3 pl-5">
       <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-amber">In coda · {SHAPE_LABEL[job.shape] ?? TIER_LABEL[job.tier]}</p>
       <h4 className="mt-1 font-display text-2xl leading-none">{job.client}</h4>
-      <p className={`mt-1 text-sm ${late ? "text-amber" : "text-mist"}`}>{dueLabel(game, job)} · {jobPace(game, job)}</p>
+      <p className={`mt-1 text-sm ${late ? "text-amber" : "text-mist"}`}>{dueLabel(game, job)} · {status.detail}</p>
       {lines.length ? (
         <div className="mt-2 flex flex-wrap gap-1.5">
           <button type="button" className={`min-h-11 rounded-full px-3 text-sm ${job.prefer ? "bg-card" : "bg-ink text-card"}`} onClick={() => apply(pinJob(game, job.id, null))}>Prima libera</button>
@@ -1394,13 +1349,14 @@ function Letter({ game, offer, open, apply, toggle, signed }: { game: Game; offe
   const clauses = offer.clauses ?? { rush: false, tight: false, penalty: false };
   const left = Math.max(0, offer.expires - game.week);
   const mats = (["api", "solvent", "eccipient", "vials"] as const).filter((key) => offer[key] > 0);
+  const estimate = contractForecast(game,offer);
   const gap = offer.quality - coverage(game);
   const lines = deskLines(game, offer.tier);
   const ready = lines.filter((line) => line.ready);
   const fit = ready.length ? `${ready[0]!.name} può prenderlo.` : lines.some((line) => line.fit) ? "La linea c'è, ma non è pronta: il contratto aspetta in coda." : "Non hai ancora la linea. Firmare lo mette in coda.";
   const spec = gap > 12 ? "Specifica sopra il QC: più scarti." : gap > 2 ? "Specifica appena sopra la copertura." : "Il QC copre la specifica.";
   return (
-    <article className="letter px-4 py-3 pl-5">
+    <article data-testid={`offer-${offer.tier}`} data-offer-id={offer.id} className="letter px-4 py-3 pl-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal">{SHAPE_LABEL[offer.shape] ?? "Busta"} · {TIER_LABEL[offer.tier]}</p>
@@ -1421,6 +1377,11 @@ function Letter({ game, offer, open, apply, toggle, signed }: { game: Game; offe
         {offer.batches} lotti · {offer.dueWeeks ?? 8} sett. · qualità {offer.quality}
         {offer.science ? ` · +${offer.science} scienza` : ""}
       </p>
+      <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+        <div className="rounded-xl bg-card p-2"><p className="text-xs text-mist">Incasso per lotto</p><strong className="text-teal">{euro(Math.round(offer.pay/offer.batches))}</strong></div>
+        <div className="rounded-xl bg-card p-2"><p className="text-xs text-mist">Consegna stimata</p><strong className={estimate.deadlineRisk?"text-amber":"text-ink"}>{estimate.expectedWeeks===null?"Linea da preparare":estimate.expectedWeeks+" sett."}</strong></div>
+      </div>
+      <p className="mt-2 text-sm font-medium">{!estimate.feasible?"Prima prepara la linea e il QC.":estimate.deadlineRisk?"Attenzione: rischi di consegnare in ritardo.":(estimate.margin??0)<0?"Margine ridotto: controlla i costi.":"Buona opportunità per il tuo sito."}</p>
       <p className={`mt-1 text-sm ${left <= 2 ? "text-amber" : "text-mist"}`}>{left <= 1 ? "Ultima settimana sul tavolo" : `Sparisce tra ${left} sett.`}</p>
       <div className="mt-2 flex flex-wrap gap-1.5">
         {mats.map((key) => <span key={key} className="rounded-full bg-card px-2 py-1 text-xs text-mist">{MAT_LABEL[key]} {offer[key]}</span>)}
@@ -1437,13 +1398,21 @@ function Letter({ game, offer, open, apply, toggle, signed }: { game: Game; offe
             </button>
           ))}
           <p className="text-sm text-mist">{fit} {spec}</p>
+          <details className="rounded-xl bg-paper/70 p-2 text-xs">
+            <summary className="cursor-pointer font-medium">Dettagli della stima</summary>
+            <div className="mt-2 grid grid-cols-2 gap-1">
+              <span>Costo stimato</span><strong className="text-right">{estimate.expectedCost===null?"—":euro(estimate.expectedCost)}</strong>
+              <span>Margine atteso</span><strong className="text-right">{estimate.margin===null?"—":estimate.margin.toFixed(1)+"%"}</strong>
+              <span>Rischio scarto</span><strong className="text-right">{(100*estimate.risk).toFixed(1)}%</strong>
+            </div>
+          </details>
           <button type="button" className="min-h-12 rounded-full bg-teal font-semibold text-card hover:opacity-95 active:scale-95 transition-all shadow-sm" onClick={() => { soundCash(); signed(); apply(acceptOffer(game, offer.id)); }}>Firma così</button>
           <button type="button" className="min-h-11 rounded-full text-sm text-mist hover:text-ink transition-colors" onClick={() => { soundClick(); signed(); apply(declineOffer(game, offer.id)); }}>Rimanda la busta</button>
         </div>
       ) : (
         <div className="mt-3 grid grid-cols-2 gap-2">
           <button type="button" className="min-h-11 rounded-full bg-paper text-sm hover:bg-line/40 transition-colors" onClick={() => { soundClick(); toggle(); }}>Tratta</button>
-          <button type="button" className="min-h-11 rounded-full bg-teal font-semibold text-card hover:opacity-95 active:scale-95 transition-all shadow-sm" onClick={() => { soundCash(); apply(acceptOffer(game, offer.id)); }}>Firma</button>
+          <button data-testid="sign-offer" type="button" className="min-h-11 rounded-full bg-teal font-semibold text-card hover:opacity-95 active:scale-95 transition-all shadow-sm" onClick={() => { soundCash(); apply(acceptOffer(game, offer.id)); }}>Firma</button>
         </div>
       )}
     </article>
@@ -1876,6 +1845,7 @@ function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }
             <p className="mt-1 text-sm text-mist">{TRAIT_NOTE[member.trait]}</p>
             {full ? <p className="mt-2 text-sm text-amber">La direzione è piena. Alza il suo livello.</p> : (
               <button
+                data-testid={`hire-${member.role}`}
                 type="button"
                 className="mt-2 min-h-12 w-full rounded-full bg-teal font-semibold text-card hover:opacity-95 active:scale-95 transition-all shadow-xs"
                 onClick={() => {
