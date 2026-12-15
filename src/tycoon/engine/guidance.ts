@@ -1,4 +1,4 @@
-import { canPlace, deskLines, gearOn, onlineSet, releaseReady, roomOnline, staffIn, roomDef,
+import { canPlace, deskLines, gearOn, onlineSet, releaseReady, roomOnline, staffIn, roomDef, productionStatus,
   type Game, type Room, type RoomType, type BriefTab } from "@/tycoon/model";
 
 export type CampusHint={title:string; detail:string; action:string; tab:BriefTab; roomId?:string;
@@ -41,9 +41,8 @@ export function roomIssue(g:Game,room:Room):{title:string;detail:string;tone:Cam
   const role=roomDef(room.type).role;
   if(role&&staffIn(g,room.id,role).length===0)return {title:"Manca il personale",detail:"Assegna un dipendente adatto a questa stanza.",tone:"warning"};
   const job=g.jobs.find(j=>j.roomId===room.id&&j.status==="active");
-  if(job&&job.step==="rilascio"&&!releaseReady(g))return {title:"Lotto in attesa",detail:"Prepara il laboratorio di controllo con un analista.",tone:"warning"};
-  if(job)return {title:"Al lavoro",detail:`${job.client}: ${job.done}/${job.batches} lotti consegnati.`,tone:"good"};
-  if(room.type==="qc")return {title:"Controllo pronto",detail:"Può controllare i lotti in arrivo.",tone:"good"};
+  if(job){const status=productionStatus(g,job);return {title:status.label,detail:status.detail,tone:status.blocked?"warning":"good"};}
+  if(room.type==="qc"){const waiting=g.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length;return {title:waiting?"Lotti da controllare":"Controllo pronto",detail:waiting?`${waiting} lotti in attesa nel campus.`:"Può controllare i lotti in arrivo.",tone:"good"};}
   if(required)return {title:"Pronta per lavorare",detail:"Accetta un ordine compatibile per avviare la produzione.",tone:"good"};
   return {title:"Stanza operativa",detail:"Collegata e disponibile.",tone:"good"};
 }
