@@ -18,7 +18,12 @@ export const BALANCE = {
     quality: { pilota: 46, standard: 58, premium: 70, sterile: 74 },
     transferMultiplier: 0.7, campaignMultiplier: 1.06,
   },
-  finance: { ledgerWeeks: 52, rankRewardRate: 0.02, rankRewardCap: 1_000_000 },
+  finance: {
+    ledgerWeeks: 52, rankRewardRate: 0.02, rankRewardCap: 1_000_000,
+    startupCredit: 500_000, revenueCreditMultiple: 0.45, equityCreditMultiple: 0.25,
+    roundValuationGate: 0.60, maxFounderDilution: 0.90,
+    contractTargetMargin: 0.20, cashReserveWeeks: 12, warningRunwayWeeks: 6,
+  },
   clinical: { phase1: 0.10, phase2: 0.18, phase3: 0.26, minRisk: 0.03, maxRisk: 0.50 },
 } as const;
 
