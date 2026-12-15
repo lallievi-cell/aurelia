@@ -1,8 +1,9 @@
+import { introUpgrades } from "@/tycoon/engine/session";
 import { canPlace, deskLines, gearOn, onlineSet, releaseReady, roomOnline, staffIn, roomDef, productionStatus,
   type Game, type Room, type RoomType, type BriefTab } from "@/tycoon/model";
 
 export type CampusHint={title:string; detail:string; action:string; tab:BriefTab; roomId?:string;
-  cell?:{c:number;r:number}; tone:"next"|"warning"|"good"; step?:number};
+  cell?:{c:number;r:number}; suggestedRoom?: "pilot"|"qc"; intent?:"play"|"upgrade"; tone:"next"|"warning"|"good"; step?:number};
 
 function buildCell(g:Game,type:"pilot"|"qc"){
   const connected=onlineSet(g);
@@ -26,7 +27,7 @@ function hint(title:string,detail:string,action:string,tab:BriefTab,step:number,
 function buildHint(g:Game,type:"pilot"|"qc",step:number):CampusHint{
   const cell=buildCell(g,type);
   const name=type==="pilot"?"il laboratorio pilota":"il laboratorio di controllo";
-  return {...hint("Costruisci "+name,cell?"Posizionalo vicino a un corridoio collegato.":"Libera spazio o estendi un corridoio collegato.","Costruisci","map",step),cell};
+  return {...hint("Costruisci "+name,cell?"Posizionalo vicino a un corridoio collegato.":"Libera spazio o estendi un corridoio collegato.","Costruisci","map",step),cell,suggestedRoom:type};
 }
 export function roomIssue(g:Game,room:Room):{title:string;detail:string;tone:CampusHint["tone"]}{
   if(!roomOnline(g,room))return {title:"Stanza scollegata",detail:"Collegala alla direzione con un corridoio.",tone:"warning"};
@@ -66,12 +67,13 @@ export function campusHint(g:Game):CampusHint{
       return hint(q.title,q.detail,"Apri controllo","map",5,"warning",qc.id);
     }
     if(g.jobs.length===0)return hint("Accetta il primo ordine","Scegli un contratto pilota e prepara la consegna.","Contratti","deals",6);
-    return hint("Consegna il primo lotto","Avvia il tempo e osserva il lavoro. Controlla gli ordini se si fermano.","Ordini","deals",7,"good");
+    return {...hint("Consegna il primo lotto","Avvia il tempo e osserva il campus al lavoro.","Avvia","map",7,"good"),intent:"play"};
   }
   const blocked=g.jobs.find(j=>j.status==="active"&&j.step==="rilascio"&&!releaseReady(g));
   if(blocked)return hint("Lotto in attesa di controllo","Ripristina il laboratorio e l'analista.","Controllo",qc?"map":"deals",0,"warning",qc?.id);
   const late=g.jobs.find(j=>g.week>j.due);
   if(late)return hint("Ordine in ritardo",late.client+": controlla la linea e la coda.","Ordini","deals",0,"warning");
+  if(introUpgrades(g).some(c=>!c.blocked))return {...hint("Il tuo primo investimento","Scegli un campus più veloce o più affidabile.","Migliora","map",8,"good"),intent:"upgrade"};
   if(!g.jobs.length&&g.offers.length&&deskLines(g,"pilota").some(l=>l.ready))
     return hint("Pronto per nuovi ordini","Hai capacità libera: scegli la prossima commessa.","Contratti","deals",0,"good");
   return hint("Fai crescere il campus",`${g.stats.batches} lotti consegnati. Migliora macchine e ambienti.`,"Tecnologie","tech",0,"good");
