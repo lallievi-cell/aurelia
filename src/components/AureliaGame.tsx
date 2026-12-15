@@ -35,7 +35,6 @@ import {
   capOf,
   coverage,
   contractForecast,
-  paymentTerms,
   canRestructure,
   declineOffer,
   demandOf,
@@ -1417,7 +1416,6 @@ function Letter({ game, offer, open, apply, toggle, signed }: { game: Game; offe
   const left = Math.max(0, offer.expires - game.week);
   const mats = (["api", "solvent", "eccipient", "vials"] as const).filter((key) => offer[key] > 0);
   const estimate = contractForecast(game,offer);
-  const terms=paymentTerms(game,offer);
   const gap = offer.quality - coverage(game);
   const lines = deskLines(game, offer.tier);
   const ready = lines.filter((line) => line.ready);
@@ -1445,16 +1443,11 @@ function Letter({ game, offer, open, apply, toggle, signed }: { game: Game; offe
         {offer.batches} lotti · {offer.dueWeeks ?? 8} sett. · qualità {offer.quality}
         {offer.science ? ` · +${offer.science} scienza` : ""}
       </p>
-      <div className="mt-2 rounded-xl bg-paper/70 p-3 text-xs grid grid-cols-2 gap-1">
-        <span className="text-mist">Anticipo alla firma</span><strong className="text-right">{euro(terms.advance)}</strong>
-        <span className="text-mist">Saldo per lotto</span><strong className="text-right">+{terms.delayWeeks} sett. dal rilascio</strong>
-        <span className="text-mist">Costo stimato</span><strong className="text-right">{estimate.expectedCost===null?"—":euro(estimate.expectedCost)}</strong>
-        <span className="text-mist">Contributo ai costi fissi</span><strong className="text-right">{euro(estimate.contribution)}</strong>
-        <span className="text-mist">Margine atteso</span><strong className={`text-right ${(estimate.margin??0)<0?"text-amber":"text-teal"}`}>{estimate.margin===null?"—":estimate.margin.toFixed(1)+"%"}</strong>
-        <span className="text-mist">Consegna stimata</span><strong className={`text-right ${estimate.deadlineRisk?"text-amber":"text-ink"}`}>{estimate.expectedWeeks===null?"Linea/QC non pronto":estimate.expectedWeeks+" sett."}</strong>
-        <span className="text-mist">Rischio scarto base</span><strong className="text-right">{(100*estimate.risk).toFixed(1)}%</strong>
-        <span className="col-span-2 text-mist">Stima a capacità e prezzi attuali, inclusi costi fissi allocati e coda.</span>
+      <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+        <div className="rounded-xl bg-card p-2"><p className="text-xs text-mist">Incasso per lotto</p><strong className="text-teal">{euro(Math.round(offer.pay/offer.batches))}</strong></div>
+        <div className="rounded-xl bg-card p-2"><p className="text-xs text-mist">Consegna stimata</p><strong className={estimate.deadlineRisk?"text-amber":"text-ink"}>{estimate.expectedWeeks===null?"Linea da preparare":estimate.expectedWeeks+" sett."}</strong></div>
       </div>
+      <p className="mt-2 text-sm font-medium">{!estimate.feasible?"Prima prepara la linea e il QC.":estimate.deadlineRisk?"Attenzione: rischi di consegnare in ritardo.":(estimate.margin??0)<0?"Margine ridotto: controlla i costi.":"Buona opportunità per il tuo sito."}</p>
       <p className={`mt-1 text-sm ${left <= 2 ? "text-amber" : "text-mist"}`}>{left <= 1 ? "Ultima settimana sul tavolo" : `Sparisce tra ${left} sett.`}</p>
       <div className="mt-2 flex flex-wrap gap-1.5">
         {mats.map((key) => <span key={key} className="rounded-full bg-card px-2 py-1 text-xs text-mist">{MAT_LABEL[key]} {offer[key]}</span>)}
@@ -1471,6 +1464,14 @@ function Letter({ game, offer, open, apply, toggle, signed }: { game: Game; offe
             </button>
           ))}
           <p className="text-sm text-mist">{fit} {spec}</p>
+          <details className="rounded-xl bg-paper/70 p-2 text-xs">
+            <summary className="cursor-pointer font-medium">Dettagli della stima</summary>
+            <div className="mt-2 grid grid-cols-2 gap-1">
+              <span>Costo stimato</span><strong className="text-right">{estimate.expectedCost===null?"—":euro(estimate.expectedCost)}</strong>
+              <span>Margine atteso</span><strong className="text-right">{estimate.margin===null?"—":estimate.margin.toFixed(1)+"%"}</strong>
+              <span>Rischio scarto</span><strong className="text-right">{(100*estimate.risk).toFixed(1)}%</strong>
+            </div>
+          </details>
           <button type="button" className="min-h-12 rounded-full bg-teal font-semibold text-card hover:opacity-95 active:scale-95 transition-all shadow-sm" onClick={() => { soundCash(); signed(); apply(acceptOffer(game, offer.id)); }}>Firma così</button>
           <button type="button" className="min-h-11 rounded-full text-sm text-mist hover:text-ink transition-colors" onClick={() => { soundClick(); signed(); apply(declineOffer(game, offer.id)); }}>Rimanda la busta</button>
         </div>
