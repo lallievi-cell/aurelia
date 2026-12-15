@@ -167,3 +167,36 @@ for (const weeks of [52, 104, 260]) {
     });
   });
 }
+
+const balance = load("src/tycoon/balance.ts");
+const simulator = load("src/tycoon/engine/simulator.ts");
+
+test("baseline formula equivalence and monotonic quality effects", () => {
+  assert.ok(Math.abs(balance.baseLineSpeed("pilot",1,1)-0.504)<1e-10);
+  assert.ok(balance.productionRisk(70,80,40)<balance.productionRisk(70,40,40));
+  assert.ok(balance.productionRisk(70,40,100)<balance.productionRisk(70,40,0));
+  assert.equal(balance.productionRisk(100,0,0,100),0.45);
+});
+
+test("automated pilot setup uses legal actions and produces released batches", () => {
+  const result = simulator.simulate("prudent", 42, 52);
+  assert.deepEqual(result.setupErrors,[]);
+  assert.ok(result.batches>0);
+  assert.ok(result.firstBatchWeek!==null);
+  assert.equal(result.reconciliationErrors,0);
+  assert.deepEqual(result,simulator.simulate("prudent",42,52));
+});
+
+test("compare three baseline strategies across multiple deterministic seeds", () => {
+  for (const seed of [42,73,109]) {
+    const results=["idle","prudent","aggressive"].map(s=>simulator.simulate(s,seed,104));
+    for (const result of results) {
+      assert.equal(result.reconciliationErrors,0);
+      assert.deepEqual(result.setupErrors,[]);
+      assert.ok(Number.isSafeInteger(result.cash));
+      console.log("AURELIA_BENCHMARK",JSON.stringify(result));
+    }
+    assert.ok(results[1].batches>results[0].batches);
+    assert.ok(results[2].batches>results[0].batches);
+  }
+});
