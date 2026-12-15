@@ -1,5 +1,6 @@
 import { nextRandom, seedFromString, spendPhaseTime, validMoney } from "@/tycoon/engine/foundation";
-import { type WeekLedger, createEmptyLedger, finalizeLedger } from "@/tycoon/ledger";
+import { type WeekLedger } from "@/tycoon/ledger";
+import { postCash, summarizeCash, operationalRevenue, type CashEntry } from "@/tycoon/engine/cash";
 import { addFloating } from "@/tycoon/floating";
 import { type FinanceState, initialFinanceState, calculateCreditRating } from "@/tycoon/finance";
 import { type DecisionEvent, DECISION_EVENTS } from "@/tycoon/events";
@@ -177,6 +178,7 @@ export type Game = {
   quality: number;
   seq: number;
   rngState?: number;
+  pendingCash?: CashEntry[];
   owned: ParcelId[];
   tiles: Tile[][];
   rooms: Room[];
@@ -598,6 +600,7 @@ export function newGame(name: string, focus: Focus): Game {
     quality: 42,
     seq: 1,
     rngState: seedFromString(`${name}:${focus}`),
+    pendingCash: [],
     owned: ["fondazione"],
     tiles: blankTiles(),
     rooms: [],
@@ -835,7 +838,7 @@ export function placeCorridor(g: Game, c: number, r: number) {
   const err = canCorridor(g, c, r);
   if (err) return err;
   const next = structuredClone(g) as Game;
-  next.cash -= 8_000;
+  postCash(next, "capex", -(8_000));
   next.tiles[r]![c]!.corridor = true;
   markGoals(next);
   return next;
@@ -845,7 +848,7 @@ export function removeCorridor(g: Game, c: number, r: number) {
   if (!tile?.corridor) return g;
   const next = structuredClone(g) as Game;
   next.tiles[r]![c]!.corridor = false;
-  next.cash += 4_000;
+  postCash(next, "assetSale", 4_000);
   return next;
 }
 
@@ -872,7 +875,7 @@ export function placeRoom(g: Game, type: RoomType, c: number, r: number) {
   if (err) return err;
   const def = roomDef(type);
   const next = structuredClone(g) as Game;
-  next.cash -= def.shell;
+  postCash(next, "capex", -(def.shell));
   const room: Room = {
     id: nid(next, "s"),
     type,
@@ -903,7 +906,7 @@ export function removeRoom(g: Game, id: string) {
   for (const job of next.jobs) if (job.prefer === id) job.prefer = null;
   for (const t of roomTiles(room)) next.tiles[t.r]![t.c]!.roomId = null;
   next.rooms = next.rooms.filter((r) => r.id !== id);
-  next.cash += Math.round(roomDef(room.type).shell * 0.5);
+  postCash(next, "assetSale", Math.round(roomDef(room.type).shell * 0.5));
   return next;
 }
 
@@ -989,7 +992,7 @@ export function expandRoom(g: Game, id: string) {
   const next = structuredClone(g) as Game;
   const room = next.rooms.find((r) => r.id === id)!;
   const def = roomDef(room.type);
-  next.cash -= Math.round(def.shell * 0.7);
+  postCash(next, "capex", -(Math.round(def.shell * 0.7)));
   if (def.expand === "s") room.h += 2;
   else room.w += 1;
   room.expanded = true;
@@ -1014,7 +1017,7 @@ export function upgradeRoom(g: Game, id: string) {
   }
   const cost = upgradeRoomCost(room);
   if (next.cash < cost) return "Cassa insufficiente.";
-  next.cash -= cost;
+  postCash(next, "capex", -(cost));
   room.level += 1;
   pushLog(next, `${roomDef(room.type).name} sale a livello ${room.level}.`, "good");
   return next;
@@ -1039,7 +1042,7 @@ export function installGear(g: Game, roomId: string, index: number, defId: strin
   const next = structuredClone(g) as Game;
   const room = next.rooms.find((r) => r.id === roomId)!;
   const def = gearDef(defId);
-  next.cash -= def.cost;
+  postCash(next, "capex", -(def.cost));
   room.slots[index]!.item = { defId, level: 1, mat: def.mats ? mat : undefined };
   pushLog(next, `${def.name} installata in ${roomDef(room.type).name}.`, "good");
   markGoals(next);
@@ -1050,7 +1053,7 @@ export function removeGear(g: Game, roomId: string, index: number) {
   const room = next.rooms.find((r) => r.id === roomId);
   const item = room?.slots[index]?.item;
   if (!room || !item || item.defId === "scrivania") return g;
-  next.cash += Math.round(gearDef(item.defId).cost * item.level * 0.4);
+  postCash(next, "assetSale", Math.round(gearDef(item.defId).cost * item.level * 0.4));
   room.slots[index]!.item = null;
   return next;
 }
@@ -1065,7 +1068,7 @@ export function upgradeGear(g: Game, roomId: string, index: number) {
   if (tech && !hasTech(next, tech)) return `Prima la tecnica «${techDef(tech).name}».`;
   const cost = def.cost * item.level;
   if (next.cash < cost) return "Cassa insufficiente.";
-  next.cash -= cost;
+  postCash(next, "capex", -(cost));
   item.level += 1;
   const label = item.defId === "reattore" ? (item.level === 2 ? "Reattore 50 L" : "Reattore 200 L") : def.name;
   pushLog(next, `${label} sale a livello ${item.level}.`, "good");
@@ -1080,7 +1083,7 @@ export function buyParcel(g: Game, id: ParcelId) {
   if (parcel.tech && !hasTech(g, parcel.tech)) return `Prima la tecnica «${techDef(parcel.tech).name}».`;
   if (g.cash < parcel.cost) return "Cassa insufficiente.";
   const next = structuredClone(g) as Game;
-  next.cash -= parcel.cost;
+  postCash(next, "capex", -(parcel.cost));
   next.owned.push(id);
   pushLog(next, `Lotto ${parcel.name} acquistato.`, "good");
   markGoals(next);
@@ -1095,7 +1098,7 @@ export function buyTech(g: Game, id: TechId) {
   const next = structuredClone(g) as Game;
   heal(next);
   next.science -= tech.sci;
-  next.cash -= tech.cash;
+  postCash(next, "research", -(tech.cash));
   next.tech.push(id);
   if (id === "gmp") next.quality = clamp(next.quality + 4, 0, 100);
   pushLog(next, `Tecnica firmata: ${tech.name}.`, "good");
@@ -1263,7 +1266,7 @@ export function masterTech(g: Game, id: TechId) {
   const next = structuredClone(g) as Game;
   heal(next);
   next.science -= cost.sci;
-  next.cash -= cost.cash;
+  postCash(next, "research", -(cost.cash));
   next.mastered.push(id);
   pushLog(next, `Tecnica approfondita: ${tech.name}.`, "good");
   return next;
@@ -1289,7 +1292,7 @@ export function hire(g: Game, id: string) {
   if (next.cash < cost) return "Cassa insufficiente.";
   const hired = next.candidates.splice(idx, 1)[0]!;
   hired.leave = 0;
-  next.cash -= cost;
+  postCash(next, "staff", -(cost));
   next.staff.push(hired);
   pushLog(next, `${hired.name} entra. ${TRAIT_LABEL[hired.trait]}.`, "good");
   return next;
@@ -1299,7 +1302,7 @@ export function dismiss(g: Game, id: string) {
   const gone = next.staff.find((s) => s.id === id);
   if (!gone) return g;
   next.staff = next.staff.filter((s) => s.id !== id);
-  next.cash -= gone.salary * 2;
+  postCash(next, "staff", -(gone.salary * 2));
   pushLog(next, `${gone.name} esce. Liquidazione ${euro(gone.salary * 2)}.`, "info");
   return next;
 }
@@ -1330,7 +1333,7 @@ export function train(g: Game, id: string) {
   if (member.skill >= 6) return "È già al massimo.";
   const cost = trainCost(next, member.skill);
   if (next.cash < cost) return "Cassa insufficiente.";
-  next.cash -= cost;
+  postCash(next, "staff", -(cost));
   member.skill += 1;
   member.salary = Math.round(member.salary * 1.08);
   pushLog(next, `${member.name} sale ad abilità ${member.skill}.`, "good");
@@ -1388,13 +1391,14 @@ export function peopleWaiting(g: Game) {
 }
 
 export function orderMat(g: Game, key: MatKey | "vials", units: number) {
+  if (!Number.isSafeInteger(units) || units <= 0) return g;
   const next = structuredClone(g) as Game;
   const have = key === "api" ? next.api : key === "solvent" ? next.solvent : key === "eccipient" ? next.eccipient : next.vials;
   const room = capOf(next, key) - have;
   const n = Math.max(0, Math.min(units, room));
   const cost = n * matPrice(next, key);
   if (n <= 0 || next.cash < cost) return g;
-  next.cash -= cost;
+  postCash(next, "materials", -(cost));
   if (key === "api") next.api += n;
   else if (key === "solvent") next.solvent += n;
   else if (key === "eccipient") next.eccipient += n;
@@ -1410,7 +1414,7 @@ export function audit(g: Game) {
   if (!hasGear(g, "bilancia")) return "Serve la bilancia nel QC.";
   if (g.cash < 40_000) return "Cassa insufficiente.";
   const next = structuredClone(g) as Game;
-  next.cash -= 40_000;
+  postCash(next, "event", -(40_000));
   next.quality = clamp(next.quality + 6, 0, 100);
   pushLog(next, "Audit interno. La qualità sale.", "good");
   return next;
@@ -1537,6 +1541,7 @@ function patchPerson(s: Staff, hired: boolean, week: number) {
   else s.leave ??= week + 5;
 }
 function heal(g: Game) {
+  g.pendingCash ??= [];
   g.rngState ??= seedFromString(`${g.name}:${g.focus}:${g.week}:${g.seq}`);
   g.mastered ??= [];
   g.mastered = g.mastered.filter((id) => g.tech.includes(id));
@@ -1827,15 +1832,14 @@ function add(g: Game, key: MatKey | "vials", n: number) {
   else if (key === "eccipient") g.eccipient += n;
   else g.vials += n;
 }
-function tryFill(g: Game, key: MatKey | "vials", need: number, ledger?: WeekLedger) {
+function tryFill(g: Game, key: MatKey | "vials", need: number) {
   if (need <= 0 || have(g, key) >= need) return true;
   if (!g.autoBuy) return false;
   const n = need - have(g, key);
   if (capOf(g, key) - have(g, key) < n) return false;
   const cost = n * (key === "api" ? apiPrice(g) : matPrice(g, key));
   if (g.cash < cost) return false;
-  g.cash -= cost;
-  if (ledger) ledger.expenses.materials += cost;
+  postCash(g, "materials", -(cost));
   add(g, key, n);
   return true;
 }
@@ -1872,15 +1876,14 @@ export function chainNote(g: Game, job: Job) {
   return releaseReady(g) ? "In rilascio. Il QC sta firmando." : "In quarantena. Serve il QC collegato, con un analista.";
 }
 
-function produce(g: Game, ledger?: WeekLedger) {
+function produce(g: Game) {
   heal(g);
   for (const job of g.jobs) {
     if (job.done >= job.batches || g.week <= job.due) continue;
     if (g.week <= job.due + 4) g.reputation = clamp(g.reputation - 1, 0, 100);
     if (job.clauses.penalty && !job.lateHit) {
       const hit = Math.round(job.pay * 0.08);
-      g.cash -= hit;
-      if (ledger) ledger.expenses.penalties += hit;
+      postCash(g, "penalties", -(hit));
       job.lateHit = true;
       pushLog(g, `${job.client}: penale di ritardo ${euro(hit)}.`, "bad");
     } else if (g.week === job.due + 1) pushLog(g, `${job.client} è oltre la data.`, "bad");
@@ -1908,7 +1911,7 @@ function produce(g: Game, ledger?: WeekLedger) {
     const room = g.rooms.find((r) => r.id === job.roomId);
     const line = room ? lineOf(g, room) : null;
     if (!room || !line) continue;
-    const okMats = () => tryFill(g, "api", job.api, ledger) && tryFill(g, "solvent", job.solvent, ledger) && tryFill(g, "eccipient", job.eccipient, ledger) && tryFill(g, "vials", job.vials, ledger);
+    const okMats = () => tryFill(g, "api", job.api) && tryFill(g, "solvent", job.solvent) && tryFill(g, "eccipient", job.eccipient) && tryFill(g, "vials", job.vials);
     const proc = g.processes.find((item) => item.id === job.processId);
     const practiced = 1 + ((proc?.known ?? 0) / 100) * 0.15;
     // Each phase consumes actual time and rechecks its own prerequisites.
@@ -1974,8 +1977,7 @@ function produce(g: Game, ledger?: WeekLedger) {
         addFloating("Scarto!", "bad", room.c, room.r);
         if (job.clauses.penalty && !job.penalScrap) {
           const hit = Math.round((job.pay / job.batches) * 0.4);
-          g.cash -= hit;
-          if (ledger) ledger.expenses.penalties += hit;
+          postCash(g, "penalties", -(hit));
           job.penalScrap = true;
           pushLog(g, `${job.client}: scarto con penale ${euro(hit)}.`, "bad");
         } else pushLog(g, `Lotto ${job.client} fuori specifica.`, "bad");
@@ -1989,9 +1991,8 @@ function produce(g: Game, ledger?: WeekLedger) {
         if (hasGear(g, "astuccio")) slice = Math.round(slice * 1.06);
         if (commercial) slice = Math.round(slice * sellerCut(g));
         if (line.kind === "plant" && !line.fill) slice = Math.round(slice * 0.9);
-        g.cash += slice;
+        postCash(g, "batches", slice);
         g.stats.revenue += slice;
-        if (ledger) ledger.revenue.batches += slice;
         addFloating(`+${euro(slice)}`, "good", room.c, room.r);
 
         for (const op of staffIn(g, room.id, "operator")) {
@@ -2108,7 +2109,7 @@ function takeVials(g: Game, n: number): string | null {
   if (capOf(g, "vials") < n) return "Lo scaffale flaconi non regge 4 pezzi.";
   const cost = missing * matPrice(g, "vials");
   if (g.cash < cost) return "Cassa corta per i flaconi del lotto clinico.";
-  g.cash -= cost;
+  postCash(g, "materials", -(cost));
   g.vials -= n - missing;
   return null;
 }
@@ -2263,7 +2264,7 @@ export function takeProcess(g: Game, id: string) {
   heal(next);
   const proc = next.processes.find((item) => item.id === id);
   if (!proc) return g;
-  next.cash -= 80_000;
+  postCash(next, "research", -(80_000));
   next.science -= 6;
   proc.house = true;
   const modality: Modality = proc.tier === "sterile" ? "biologico" : "chimica";
@@ -2297,7 +2298,7 @@ export function startProgram(g: Game, indication: string, modality: Modality = "
   if (g.cash < 70_000) return "Cassa insufficiente.";
   const next = structuredClone(g) as Game;
   heal(next);
-  next.cash -= 70_000;
+  postCash(next, "research", -(70_000));
   const code = `AUR-${140 + next.pipeline.length}`;
   const rival = roll(next.seq + next.week) > 0.62 ? next.rivals[Math.floor(roll(next.seq * 5 + next.week) * next.rivals.length)] : null;
   next.pipeline.push({
@@ -2335,7 +2336,7 @@ export function advanceProgram(g: Game, id: string, authorityId?: string) {
     const authority = AUTHORITIES.find((a) => a.id === authorityId) ?? AUTHORITIES[0]!;
     if (authority.id === "fda" && !hasGear(next, "serial")) return "La FDA chiede la serializzazione.";
     if (next.cash < cost) return "Cassa insufficiente.";
-    next.cash -= cost;
+    postCash(next, "research", -(cost));
     program.stage = "review";
     program.waiting = false;
     program.progress = 0;
@@ -2353,7 +2354,7 @@ export function advanceProgram(g: Game, id: string, authorityId?: string) {
   if (next.cash < cost) return "Cassa insufficiente.";
   const chance = trialRisk(next, program);
   if (chance && nextRandom(next, next.seq) < chance) {
-    next.cash -= Math.round(cost * 0.35);
+    postCash(next, "research", -(Math.round(cost * 0.35)));
     program.stage = "failed";
     program.waiting = false;
     const hit = hasGear(next, "pv") ? 2 : 4;
@@ -2361,7 +2362,7 @@ export function advanceProgram(g: Game, id: string, authorityId?: string) {
     pushLog(next, `${program.code} si ferma in ${STAGE_LABEL[step.stage]}.`, "bad");
     return next;
   }
-  next.cash -= cost;
+  postCash(next, "research", -(cost));
   if (program.stage === "patent") program.patented = true;
   program.stage = step.stage;
   program.waiting = step.stage === "patent";
@@ -2380,7 +2381,7 @@ export function licenseOut(g: Game, id: string) {
   const pay = licenseValue(program, next);
   program.stage = "licensed";
   program.waiting = false;
-  next.cash += pay;
+  postCash(next, "licenses", pay);
   next.stats.licenses += 1;
   next.stats.revenue += pay;
   next.reputation = clamp(next.reputation + 3, 0, 100);
@@ -2417,7 +2418,7 @@ export function setPrice(g: Game, id: string, price: number) {
   return next;
 }
 
-function commerce(g: Game, ledger?: WeekLedger) {
+function commerce(g: Game) {
   if (!g.products.length) return;
   const cap = shareCap(g);
   const ship = (hasGear(g, "baia") ? 1 : 0.75) * (hasMastery(g, "packaging") ? 1.05 : 1);
@@ -2428,9 +2429,8 @@ function commerce(g: Game, ledger?: WeekLedger) {
     else if (product.price < 90) drift += 0.15;
     const pandemic = g.mod?.label.includes("Pandemia") && product.indication === "Respiratorio" ? 1.35 : 1;
     const revenue = Math.round(g.playerShare * demandOf(g) * (product.price / 100) * 1100 * ship * serialOk * pandemic);
-    g.cash += revenue;
+    postCash(g, "commerce", revenue);
     g.stats.revenue += revenue;
-    if (ledger) ledger.revenue.commerce += revenue;
     const hq = g.rooms.find((r) => r.type === "hq") || g.rooms[0];
     if (hq && revenue > 0 && g.week % 3 === 0) {
       addFloating(`+${euro(revenue)}`, "good", hq.c, hq.r);
@@ -2446,7 +2446,7 @@ function commerce(g: Game, ledger?: WeekLedger) {
   g.playerShare = clamp(g.playerShare + drift, 0, cap);
 }
 
-function upkeep(g: Game, ledger?: WeekLedger) {
+function upkeep(g: Game) {
   let facilityBurn = 0;
   let payrollBurn = 0;
   for (const room of g.rooms) {
@@ -2456,19 +2456,14 @@ function upkeep(g: Game, ledger?: WeekLedger) {
   for (const tile of g.tiles.flat()) if (tile.corridor) facilityBurn += 400;
   for (const s of g.staff) payrollBurn += s.salary;
 
-  const totalBurn = facilityBurn + payrollBurn;
-  g.cash -= Math.round(totalBurn);
-  if (ledger) {
-    ledger.expenses.payroll += Math.round(payrollBurn);
-    ledger.expenses.upkeep += Math.round(facilityBurn);
-  }
+  postCash(g, "payroll", -Math.round(payrollBurn));
+  postCash(g, "upkeep", -Math.round(facilityBurn));
   g.stats.totalWagesPaid = (g.stats.totalWagesPaid ?? 0) + Math.round(payrollBurn);
 
   // Interest on loans
   if (g.finance && g.finance.loan > 0) {
     const interest = Math.round(g.finance.loan * g.finance.weeklyInterestRate);
-    g.cash -= interest;
-    if (ledger) ledger.expenses.interest += interest;
+    postCash(g, "interest", -(interest));
     g.stats.totalInterestPaid = (g.stats.totalInterestPaid ?? 0) + interest;
   }
 
@@ -2503,7 +2498,7 @@ function upkeep(g: Game, ledger?: WeekLedger) {
   }
 }
 
-function worldEvent(g: Game, ledger?: WeekLedger) {
+function worldEvent(g: Game) {
   // Decision events trigger check
   if (!g.pendingDecision && g.week > 10 && roll(g.week * 23 + g.seq) > 0.45) {
     const eligible = DECISION_EVENTS.filter((e) => !g.eventHistory?.includes(e.id) && e.canTrigger(g));
@@ -2538,17 +2533,15 @@ function worldEvent(g: Game, ledger?: WeekLedger) {
     if (g.quality < 60) {
       const weeks = hasGear(g, "generatore") ? 1 : 2;
       for (const room of g.rooms) if (room.type === "pilot" || room.type === "plant" || room.type === "sterile") room.halt = Math.max(room.halt, weeks);
-      g.cash -= 80_000;
-      if (ledger) ledger.expenses.penalties += 80_000;
+      postCash(g, "penalties", -(80_000));
       pushLog(g, "Ispezione. Linee ferme e una multa.", "bad");
     } else pushLog(g, "Ispezione superata.", "good");
   } else if (n === 2) {
     g.mod = { label: "Crisi dei solventi", apiMul: 1.35, demandAdd: 0, until: g.week + 5 };
     pushLog(g, "Crisi dei solventi.", "bad");
   } else if (n === 3 && hasGear(g, "banco")) {
-    g.cash += 160_000;
+    postCash(g, "grants", 160_000);
     g.science += 3;
-    if (ledger) ledger.revenue.grants += 160_000;
     pushLog(g, "Bando di ricerca. Cassa e scienza.", "good");
   } else if (n === 4) {
     g.candidates.push(person(g, "operator", 4, g.week + 4));
@@ -2580,7 +2573,7 @@ function candidates(g: Game) {
 
 function maybeRefinance(g: Game) {
   if (g.cash < -1_200_000 && !g.refinanced) {
-    g.cash = 280_000;
+    postCash(g, "rescue", 280_000 - g.cash);
     g.reputation = clamp(g.reputation - 10, 0, 100);
     g.refinanced = true;
     pushLog(g, "I soci rifinanziano una volta sola.", "bad");
@@ -2604,13 +2597,12 @@ function rivalPress(g: Game) {
   }
 }
 
-function markGoals(g: Game, ledger?: WeekLedger) {
+function markGoals(g: Game) {
   const done = new Set(g.goals);
   const give = (id: string, text: string, cash: number) => {
     if (done.has(id)) return;
     g.goals.push(id);
-    g.cash += cash;
-    if (ledger) ledger.revenue.goals += cash;
+    postCash(g, "goals", cash);
     addFloating(`+${euro(cash)}`, "gold", 1, 1);
     pushLog(g, `${text} Premio ${euro(cash)}.`, "good");
   };
@@ -2635,8 +2627,7 @@ function markGoals(g: Game, ledger?: WeekLedger) {
     if (!g.achievements.includes(ach.id) && ach.isUnlocked(g)) {
       g.achievements.push(ach.id);
       if (ach.rewardCash) {
-        g.cash += ach.rewardCash;
-        if (ledger) ledger.revenue.goals += ach.rewardCash;
+        postCash(g, "goals", ach.rewardCash);
       }
       if (ach.rewardSci) {
         g.science += ach.rewardSci;
@@ -2662,19 +2653,19 @@ export function tick(g: Game) {
   const next = structuredClone(g) as Game;
   heal(next);
   next.week += 1;
-  const currentLedger = createEmptyLedger(next.week, next.cash);
+  const openingCash = next.ledger?.at(-1)?.cashFlow ? next.ledger.at(-1)!.cashEnd : next.cash - (next.pendingCash ?? []).reduce((sum, entry) => sum + entry.amount, 0);
 
   if (next.mod && next.week > next.mod.until) next.mod = null;
-  upkeep(next, currentLedger);
-  produce(next, currentLedger);
+  upkeep(next);
+  produce(next);
   research(next);
-  commerce(next, currentLedger);
-  worldEvent(next, currentLedger);
+  commerce(next);
+  worldEvent(next);
   rivalPress(next);
   candidates(next);
   refreshOffers(next, false);
   maybeRefinance(next);
-  markGoals(next, currentLedger);
+  markGoals(next);
   refreshChapter(next);
 
   // Enterprise valuation & credit check
@@ -2689,24 +2680,24 @@ export function tick(g: Game) {
   if (cRank.minValuation > previousRank.minValuation) {
     const bonusCash = Math.min(1_000_000, Math.round(cRank.minValuation * 0.02));
     if (bonusCash > 0) {
-      next.cash += bonusCash;
-      currentLedger.revenue.goals += bonusCash;
+      postCash(next, "goals", bonusCash);
       next.reputation = clamp(next.reputation + 5, 0, 100);
       pushLog(next, `PROMOZIONE AZIENDALE: Aurelia sale a '${cRank.title}'! Premio crescita +${euro(bonusCash)}. (${cRank.perk})`, "good");
       addFloating(`GRADO: ${cRank.title}`, "gold", 1, 1);
     }
   }
 
+  const currentLedger = summarizeCash(next, openingCash);
+  next.pendingCash = [];
   if (next.finance) {
     const annualRevenue = [...(next.ledger ?? []).slice(-51), currentLedger]
-      .reduce((sum, entry) => sum + entry.revenue.batches + entry.revenue.commerce + entry.revenue.licenses, 0);
+      .reduce((sum, entry) => sum + operationalRevenue(entry), 0);
     const cred = calculateCreditRating(annualRevenue, next.cash, next.finance.loan, next.reputation);
     next.finance.creditRating = cred.rating;
     next.finance.weeklyInterestRate = cred.interestRate;
     next.finance.maxLoan = cred.maxLoan;
   }
 
-  finalizeLedger(currentLedger, next.cash);
   next.lastWeekSummary = currentLedger;
   next.ledger ??= [];
   next.ledger.push(currentLedger);
@@ -2742,7 +2733,7 @@ export function borrowMoney(g: Game, amount: number): Game | string {
     return `La banca rifiuta: fido massimo ${euro(next.finance.maxLoan)}. Rating attuale ${next.finance.creditRating}.`;
   }
   next.finance.loan += amount;
-  next.cash += amount;
+  postCash(next, "loanDraw", amount);
   pushLog(next, `Accreditato prestito bancario di ${euro(amount)}. Fido residuo ${euro(next.finance.maxLoan - next.finance.loan)}.`, "good");
   addFloating(`+${euro(amount)}`, "good", 1, 1);
   return next;
@@ -2755,7 +2746,7 @@ export function repayMoney(g: Game, amount: number): Game | string {
   if (next.finance.loan <= 0) return "Nessun debito in essere.";
   const pay = Math.min(amount, next.finance.loan);
   if (next.cash < pay) return "Cassa insufficiente per rimborsare il prestito.";
-  next.cash -= pay;
+  postCash(next, "loanRepayment", -(pay));
   next.finance.loan -= pay;
   pushLog(next, `Rimborsati ${euro(pay)} del fido bancario. Debito residuo ${euro(next.finance.loan)}.`, "good");
   addFloating(`-${euro(pay)}`, "info", 1, 1);
@@ -2771,7 +2762,7 @@ export function acceptInvestmentRound(g: Game, roundId: string): Game | string {
     return `Servono almeno ${round.needBatches} lotti consegnati per questo investitore.`;
   }
   round.completed = true;
-  next.cash += round.cashRaised;
+  postCash(next, "equity", round.cashRaised);
   next.finance.equityOwned = Math.max(10, next.finance.equityOwned - round.equityPercent);
   if (round.id === "ipo") {
     next.finance.ipoDone = true;
@@ -2801,7 +2792,7 @@ export function acquireRival(g: Game, rivalId: string): Game | string {
     return `Fondi insufficienti per l'acquisizione: servono ${euro(cost)}.`;
   }
 
-  next.cash -= cost;
+  postCash(next, "capex", -(cost));
   (rival as any).acquired = true;
   const absorbedShare = Math.round(rival.share * 0.75);
   rival.share = Math.max(0, rival.share - absorbedShare);
@@ -2824,7 +2815,7 @@ export function extendPatent(g: Game, productId: string): Game | string {
   if (next.cash < cost) return `Servono ${euro(cost)} per i trial della nuova formulazione.`;
   if (next.science < sciCost) return `Servono almeno ${sciCost} punti scienza per la nuova formulazione.`;
 
-  next.cash -= cost;
+  postCash(next, "research", -(cost));
   next.science -= sciCost;
   product.patentLeft = (product.patentLeft ?? 0) + 120;
   product.price = clamp(product.price + 10, 70, 180);
