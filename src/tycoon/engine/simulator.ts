@@ -55,7 +55,7 @@ function decide(g: M.Game, strategy: Strategy): M.Game {
       if (!M.hasTech(g,id) && !M.techGate(g,id)) apply(M.buyTech(g,id));
     }
     const pilot = g.rooms.find(r => r.type === "pilot");
-    if (pilot && M.hasTech(g,"analitica") && !pilot.slots.some(s => s.item?.defId === "filtro-pilota")) {
+    if (pilot && (g.stats.batches>0||M.hasTech(g,"analitica")) && !pilot.slots.some(s => s.item?.defId === "filtro-pilota")) {
       const slot = pilot.slots.findIndex(s=>!s.item);
       if (slot >= 0) apply(M.installGear(g,pilot.id,slot,"filtro-pilota"));
     }
