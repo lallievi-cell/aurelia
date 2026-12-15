@@ -71,7 +71,9 @@ function decide(g: M.Game, strategy: Strategy): M.Game {
     for (const o of offers) {
       if (g.jobs.length>=backlog) break;
       const estimate=M.contractForecast(g,o);
-      if(strategy==="prudent" && (!estimate.feasible || estimate.deadlineRisk || (estimate.margin??-100)<0)) continue;
+      // Idle fixed costs are sunk for the week. A contribution-positive startup order can limit burn.
+      if(strategy==="prudent" && (!estimate.feasible || estimate.deadlineRisk ||
+        ((estimate.margin??-100)<0 && !(g.jobs.length===0 && estimate.contribution>0)))) continue;
       apply(M.acceptOffer(g,o.id));
     }
   }
