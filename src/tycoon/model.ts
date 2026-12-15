@@ -795,6 +795,19 @@ export function gearOn(g: Game, roomId: string, index: number) {
   if (!room || room.halt > 0 || !room.slots[index]?.item || !roomOnline(g, room)) return false;
   return !powerReport(g).off.some((hit) => hit.roomId === roomId && hit.index === index);
 }
+/** Powered equipment is not necessarily a staffed service. Keep hasGear for ownership/unlocks. */
+export function gearOperational(g:Game,roomId:string,index:number){
+  const room=g.rooms.find(r=>r.id===roomId);
+  if(!room||!gearOn(g,roomId,index))return false;
+  const item=room.slots[index]?.item;
+  if(!item)return false;
+  if(item.defId==="scrivania")return true;
+  const role=roomDef(room.type).role;
+  return !role||staffIn(g,room.id,role).length>0;
+}
+function operationalLevel(g:Game,id:string,roomId?:string){
+  return Math.max(0,...gearList(g,id).filter(h=>(!roomId||h.room.id===roomId)&&gearOperational(g,h.room.id,h.index)).map(h=>h.item.level));
+}
 function itemOn(g: Game, defId: string) {
   return gearList(g, defId).some((hit) => gearOn(g, hit.room.id, hit.index) && roomOnline(g, hit.room) && hit.room.halt === 0);
 }
@@ -805,12 +818,12 @@ function itemLevel(g: Game, defId: string) {
 }
 
 export function apiPrice(g: Game) {
-  const mul = (g.mod ? g.mod.apiMul : 1) * (hasGear(g, "accettazione") ? 0.92 : 1) * (hasMastery(g, "acquisti") ? 0.96 : 1);
+  const mul = (g.mod ? g.mod.apiMul : 1) * (itemOn(g, "accettazione") ? 0.92 : 1) * (hasMastery(g, "acquisti") ? 0.96 : 1);
   return Math.round(g.market.apiPrice * mul);
 }
 export function matPrice(g: Game, key: MatKey | "vials") {
   const mul = key === "vials" || !g.mod ? 1 : g.mod.apiMul;
-  const desk = key !== "vials" && hasGear(g, "accettazione") ? 0.92 : 1;
+  const desk = key !== "vials" && itemOn(g, "accettazione") ? 0.92 : 1;
   const buy = key !== "vials" && hasMastery(g, "acquisti") ? 0.96 : 1;
   return Math.round(MAT_PRICE[key] * mul * desk * buy);
 }
@@ -821,14 +834,14 @@ export function demandOf(g: Game) {
 export function capOf(g: Game, key: MatKey | "vials") {
   if (key === "vials") {
     let n = 0;
-    for (const hit of gearList(g, "freezer")) n += 18 * hit.item.level * hit.room.level;
+    for (const hit of gearList(g, "freezer")) if(gearOn(g,hit.room.id,hit.index))n += 18 * hit.item.level * hit.room.level;
     return hasMastery(g, "freddo") ? Math.round(n * 1.15) : n;
   }
   let n = 12;
   for (const room of g.rooms.filter((r) => r.type === "warehouse")) {
-    const bonus = room.slots.some((s) => s.item?.defId === "transpallet") ? 1.1 : 1;
-    for (const slot of room.slots) {
-      if (slot.item?.defId === "scaffale" && slot.item.mat === key) n += Math.round(25 * slot.item.level * room.level * bonus);
+    const bonus = room.slots.some((s,i) => s.item?.defId === "transpallet" && gearOn(g,room.id,i)) ? 1.1 : 1;
+    for (const [i,slot] of room.slots.entries()) {
+      if (slot.item?.defId === "scaffale" && slot.item.mat === key && gearOn(g,room.id,i)) n += Math.round(25 * slot.item.level * room.level * bonus);
     }
   }
   return n;
@@ -1051,7 +1064,7 @@ export function canInstall(g: Game, roomId: string, index: number, defId: string
   if (def.needExpand && !room.expanded) return "Prima allarga la stanza.";
   if (index < 0 || index >= room.slots.length || room.slots[index]!.item) return "Posto occupato.";
   if (room.slots.filter((s) => s.item?.defId === defId).length >= def.limit) return "Ne hai già una.";
-  if (def.mats && !mat) return "Scegli l'ingrediente.";
+  if (def.mats && (!mat||!["api","solvent","eccipient"].includes(mat))) return "Scegli un materiale valido.";
   if (g.cash < def.cost) return "Cassa insufficiente.";
   return null;
 }
@@ -1453,7 +1466,7 @@ export function audit(g: Game) {
 }
 
 function gownOk(g: Game) {
-  return g.rooms.some((r) => r.type === "gown" && roomOnline(g, r) && r.slots.some((s) => s.item?.defId === "armadietti"));
+  return itemOn(g,"armadietti");
 }
 
 function crewMul(g: Game, room: Room) {
@@ -1615,7 +1628,7 @@ function heal(g: Game) {
   g.valuation ??= 3_500_000;
 }
 export function sellerOn(g: Game) {
-  return g.staff.some((s) => s.role === "commercial" && s.roomId && g.rooms.find((r) => r.id === s.roomId)?.type === "hq") && hasGear(g, "sala");
+  return operationalLevel(g,"sala")>0;
 }
 export function sellerCut(g: Game) {
   if (!sellerOn(g)) return 1;
@@ -1700,7 +1713,7 @@ function pushOffer(g: Game, fixed?: { client: Client; tier: Tier; shape: Shape; 
   const client=fixed?.client??pickClient(g,tier);
   const batches=intro?1:kind==="rush"?1+Number(dice>0.75):tier==="premium"||shape==="fornitura"?3:2;
   const reward=kind==="rush"?b.rushReward:kind==="specialist"?b.specialistReward:1;
-  const basePay=Math.round(batches*b.pay[tier]*trustMul(client.trust)*deskMood(g)*(fixed?.payMul??1));
+  const basePay=Math.round(batches*b.pay[tier]*trustMul(client.trust)*deskMood(g)*(fixed?.payMul??1)*sellerCut(g));
   const baseQuality=b.quality[tier];
   const clauses:Clauses={rush:kind==="rush",tight:kind==="specialist",penalty:kind==="rush"};
   const offer:Offer={
@@ -1852,15 +1865,15 @@ function riskForLine(g:Game,offer:Offer,line?:ProductionLine){
   if(offer.intro)return 0;
   let modifiers=0;
   const room=line?.room;
-  if(offer.tier==="sterile"&&!itemOn(g,"isolatore"))modifiers+=0.1;
-  if(offer.tier==="sterile"&&!hasGear(g,"micro"))modifiers+=0.06;
+  if(offer.tier==="sterile"&&!(room?operationalLevel(g,"isolatore",room.id):operationalLevel(g,"isolatore")))modifiers+=0.1;
+  if(offer.tier==="sterile"&&!operationalLevel(g,"micro"))modifiers+=0.06;
   if(room?.slots.some((s,k)=>s.item?.defId==="cip"&&gearOn(g,room.id,k)))modifiers-=0.04;
   if(hasMastery(g,"gmp")&&gownOk(g))modifiers-=0.01;
   if(line?.kind==="plant"&&hasMastery(g,"scaleup"))modifiers-=0.01;
   if(line?.kind==="sterile"&&hasMastery(g,"asettico"))modifiers-=0.02;
   if(room&&staffIn(g,room.id,"operator").some(s=>s.trait==="preciso"))modifiers-=0.012;
-  if(g.staff.some(s=>s.trait==="preciso"&&s.role==="qa"&&g.rooms.find(r=>r.id===s.roomId)?.type==="qc"))modifiers-=0.008;
-  return productionRisk(offer.quality,coverage(g),g.processes.find(p=>p.id===offer.processId)?.known??0,modifiers);
+  if(g.staff.some(s=>s.trait==="preciso"&&s.role==="qa"&&g.rooms.some(r=>r.id===s.roomId&&qcRoomCapacity(g,r)>0)))modifiers-=0.008;
+  return productionRisk(offer.quality,coverage(g,room?.id),g.processes.find(p=>p.id===offer.processId)?.known??0,modifiers);
 }
 function phaseTimes(g:Game,offer:Offer,line:ProductionLine){
   const knowledge=g.processes.find(p=>p.id===offer.processId)?.known??0;
@@ -1939,19 +1952,20 @@ export function jobPace(g: Game, job: Job) {
   return dueLeft < 4 ? "In coda, e la data è vicina." : "Parte appena la linea è libera.";
 }
 
-export function coverage(g: Game) {
+/** Campus reliability uses live QC/support; line-specific instruments only affect that line. */
+export function coverage(g: Game, roomId?:string) {
   let score = 20 + g.quality * 0.45;
-  if (hasGear(g, "bilancia")) score += 4;
-  score += Math.max(0,itemLevel(g,"bilancia")-1)*BALANCE.session.calibrationCoverage;
-  score += 7 * itemLevel(g, "hplc");
-  score += 5 * itemLevel(g, "micro");
-  if (hasGear(g, "climatica")) score += 6;
-  if (hasTech(g, "analitica")) score += 8;
-  if (hasMastery(g, "analitica")) score += 5;
-  if (hasGear(g, "ipc")) score += 3;
-  if (hasGear(g, "registro")) score += 2;
-  if (!hasGear(g, "gabbia")) score -= 4;
-  return score;
+  const basic=operationalLevel(g,"bilancia");
+  if(basic>0)score+=4+Math.max(0,basic-1)*BALANCE.session.calibrationCoverage;
+  score+=7*operationalLevel(g,"hplc");
+  score+=5*operationalLevel(g,"micro");
+  if(operationalLevel(g,"climatica"))score+=6;
+  if(hasTech(g,"analitica"))score+=8;
+  if(hasMastery(g,"analitica"))score+=5;
+  if(roomId&&operationalLevel(g,"ipc",roomId))score+=3;
+  if(itemOn(g,"registro"))score+=2;
+  if(!itemOn(g,"gabbia"))score-=4;
+  return clamp(score,0,100);
 }
 
 function have(g: Game, key: MatKey | "vials") {
@@ -2088,7 +2102,7 @@ function produce(g: Game) {
     job.roomId = line.room.id;
     job.status = "active";
   }
-  const blister = itemLevel(g, "blister");
+  const blister = operationalLevel(g, "blister");
   const commercial = sellerOn(g);
   // Give existing QC work priority; then earlier deadlines, stable order.
   const ordered=[...g.jobs].sort((a,b)=>Number(b.step==="rilascio")-Number(a.step==="rilascio")||a.due-b.due||a.id.localeCompare(b.id));
@@ -2177,10 +2191,14 @@ function produce(g: Game) {
         const perLot=Math.floor(job.pay/job.batches);
         let slice=job.contractKind?(job.done===job.batches?job.pay-perLot*(job.batches-1):perLot):Math.round(job.pay/job.batches);
         if(job.intro)g.introState="completed";
-        if (blister) slice = Math.round(slice * (1 + 0.05 * blister));
-        if (hasGear(g, "astuccio")) slice = Math.round(slice * 1.06);
-        if (commercial) slice = Math.round(slice * sellerCut(g));
-        if (line.kind === "plant" && !line.fill) slice = Math.round(slice * BALANCE.production.unfilledGmpMultiplier);
+        // New signed offers have fixed quoted payout; packaging will become a separate service.
+        // Old signed orders retain the legacy bonus rules (only if equipment is operational).
+        if(!job.contractKind){
+          if (blister) slice = Math.round(slice * (1 + 0.05 * blister));
+          if (operationalLevel(g,"astuccio")) slice = Math.round(slice * 1.06);
+          if (commercial) slice = Math.round(slice * sellerCut(g));
+          if (line.kind === "plant" && !line.fill) slice = Math.round(slice * BALANCE.production.unfilledGmpMultiplier);
+        }
         if(job.payment) deliverMilestone(g,job.payment,job.id+":"+job.done,job.client,slice,job.batches-job.done+1);
         else postCash(g, "batches", slice); // Standard: immediate, satisfying payout
         report.deliveries.push({jobId:job.id,lotId:completedLotId,client:job.client,roomId:room.id,amount:slice,paidNow:!job.payment});
@@ -2654,10 +2672,9 @@ export function weeklyFixedCost(g: Game) {
 export function qualityTarget(g: Game) {
   const b=BALANCE.quality;
   const qa=g.staff.filter(s=>s.role==="qa" && g.rooms.some(r=>r.id===s.roomId &&
-    ["qc","stability"].includes(r.type) && roomOnline(g,r) && r.halt===0));
+    (qcRoomCapacity(g,r)>0 || (r.type==="stability"&&operationalLevel(g,"climatica",r.id)>0))));
   const skill=qa.length?Math.max(...qa.map(s=>s.skill)):0;
-  const activeLevel=(id:string)=>Math.max(0,...gearList(g,id).filter(h=>roomOnline(g,h.room) && h.room.halt===0 &&
-    h.room.slots.some((slot,i)=>slot.item===h.item && gearOn(g,h.room.id,i))).map(h=>h.item.level));
+  const activeLevel=(id:string)=>operationalLevel(g,id);
   const value=b.basicTarget+b.skillFactor*skill+(hasTech(g,"gmp")?b.gmp:0)
     +(hasTech(g,"analitica")?b.analytics:0)+activeLevel("hplc")*b.hplc
     +(activeLevel("climatica")?b.stability:0)+(activeLevel("gabbia")?b.quarantine:0)
@@ -3101,14 +3118,16 @@ export function skipLesson(g: Game) {
 
 export function gearNote(id: string) {
   const notes: Record<string, string> = {
-    scaffale: "Ogni livello tiene più materiale. Sale anche col livello della stanza.",
+    scaffale: "25 unità aggiuntive per livello dello scaffale e della stanza, quando è utilizzabile.",
+    accettazione: "Acquisti di materiali base e consumabili: −8% se il banco è operativo.",
+    transpallet: "Aumenta del 10% la capacità degli scaffali nella stessa stanza.",
     reattore: "Livello 1: solo lotti pilota. 2: contratti standard. 3: più svelto.",
     "reattore-gmp": "Ogni livello alza la velocità. Al 2, con l'HPLC, arrivano i lotti di scala.",
     bioreattore: "Ogni livello alza la velocità. Senza isolatore la suite va a metà.",
-    hplc: "Ogni livello alza la copertura di 7. I lotti difficili scartano meno.",
+    hplc: "Con un analista: +1,25 unità di controllo a settimana e +7 affidabilità per livello. La capacità è limitata dal personale.",
     micro: "Copre i lotti sterili. Chiede la stanza allargata.",
-    blister: "Ogni livello fa pagare i lotti il 5% in più.",
-    astuccio: "I lotti incassano un altro 6%.",
+    blister: "Bonus sui vecchi contratti, se operativa. Il confezionamento dei nuovi prodotti sarà un servizio dedicato.",
+    astuccio: "Bonus sui vecchi contratti, se operativo. Non cambia il prezzo dei nuovi ordini firmati.",
     lcms: "Senza, il lab non fa scienza. Ogni livello ne fa di più.",
     saggi: "Fa correre la preclinica. Ogni livello un po' di più.",
     "monitor-1": "Ogni livello accelera la fase I.",
@@ -3116,18 +3135,18 @@ export function gearNote(id: string) {
     dossier: "Dal livello 2 l'autorità legge due settimane in meno.",
     trasformatore: "Ogni livello dà 10 kW. Di più se la centralina è alta.",
     generatore: "Ogni livello dà 8 kW.",
-    freezer: "Ogni livello tiene più flaconi.",
+    freezer: "18 unità refrigerate per livello dello strumento e della stanza. Da spento non aumenta lo spazio di riordino.",
     filtro: "L'impianto va il 12% più svelto.",
     "filtro-pilota": "Filtrazione molto più rapida; il pilota lavora anche l’8% più velocemente.",
-    bilancia: "Il livello 2 migliora affidabilità e capacità dei controlli, se ci sono analisti sufficienti.",
-    riempimento: "L'impianto va il 15% più svelto, e non perde il 10% sull'incasso.",
+    bilancia: "Con un analista: 1,4 unità di controllo a settimana. Calibrazione: +0,35 capacità e +6 affidabilità.",
+    riempimento: "La linea va il 15% più veloce quando è operativo; i nuovi ordini mantengono il compenso firmato.",
     isolatore: "Senza, la suite è lenta e scarta di più.",
     pw: "Senza il PW la suite non parte.",
     wfi: "La suite va il 10% più svelta.",
     cip: "Sull'impianto, meno scarti.",
     armadietti: "Senza, impianto e suite non partono.",
-    sala: "Con un commerciale in direzione le buste pagano di più, e sono quattro.",
-    climatica: "Apre i contratti di scala e gli dà due settimane in più.",
+    sala: "Con un commerciale operativo: quattro offerte disponibili e compensi migliori sulle nuove offerte.",
+    climatica: "Con un analista: migliora l’affidabilità del campus e contribuisce allo sblocco di offerte avanzate.",
     banco: "Senza il banco non parte nessuna molecola.",
     sintetizzatore: "Il lead corre il 20% più svelto.",
     pharmacy: "Senza, non si entra in clinica.",

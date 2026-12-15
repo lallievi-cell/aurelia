@@ -54,6 +54,8 @@ import {
   productionStatus,
   lotProgress,
   qcCapacity,
+  qcRoomCapacity,
+  gearOperational,
   installGear,
   labPace,
   launchProduct,
@@ -1063,7 +1065,8 @@ function RoomPanel({
         {room.halt > 0 ? ` · ferma ${room.halt} sett.` : ""} · posti {slotsFor(room)}
       </p>
       <div className={`rounded-xl border p-3 ${status.tone==="warning"?"border-amber/50 bg-amber/10":"border-teal/30 bg-teal/5"}`}><p className="font-semibold">{status.title}</p><p className="text-sm text-mist">{status.detail}</p></div>
-      {room.type==="qc"&&<p className="text-sm text-mist">Capacità dei controlli nel campus: {qcCapacity(game)>0?"attiva":"non disponibile"} · {game.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length} lotti in attesa.</p>}
+      {room.type==="qc"&&<div data-testid="qc-service" className="rounded-xl bg-paper p-3 text-sm"><p className="font-semibold">Capacità di controllo</p><p>{qcRoomCapacity(game,room).toFixed(2).replace(".",",")} lotti equivalenti / sett. in questa stanza</p><p className="text-mist">Campus: {qcCapacity(game).toFixed(2).replace(".",",")} · {game.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length} in attesa</p><p className="text-xs text-mist">Conta il limite più basso tra strumenti e analisti.</p></div>}
+      {(room.type==="warehouse"||room.type==="cold")&&<div className="rounded-xl bg-paper p-3 text-sm"><p className="font-semibold">Scorte del campus</p>{(room.type==="cold"?["vials"] as const:["api","solvent","eccipient"] as const).map(key=><p key={key}>{MAT_LABEL[key]}: {game[key]}/{capOf(game,key)} {game[key]>capOf(game,key)?"· scorte conservate, riordino limitato":""}</p>)}</div>}
       <p className="text-sm">{def.blurb}</p>
       {def.role ? (
         <div className="grid gap-2">
@@ -1107,7 +1110,7 @@ function RoomPanel({
               {item.mat ? ` · ${MAT_LABEL[item.mat]}` : ""}
             </p>
             <p className="text-sm text-mist">
-              Livello {item.level}/{spec.maxLevel} · {on ? "alimentata" : "senza corrente"}
+              Livello {item.level}/{spec.maxLevel} · {!online?"Scollegata":room.halt>0?"In pausa":!on?"Senza corrente":gearOperational(game,id,index)?"Operativa":"In attesa di personale"}
             </p>
             <p className="text-sm">{gearNote(item.defId)}</p>
             <div className="mt-2 flex gap-2">
@@ -1139,7 +1142,7 @@ function RoomPanel({
           {canExpand(game, id) ? ` · ${canExpand(game, id)}` : ""}
         </button>
       ) : null}
-      {room.type === "qc" && hasGear(game, "bilancia") ? (
+      {room.type === "qc" && qcRoomCapacity(game,room)>0 ? (
         <button type="button" className="min-h-11 rounded-full bg-teal font-semibold text-card hover:opacity-95 active:scale-95 transition-all shadow-xs" onClick={() => { soundSuccess(); apply(audit(game)); }}>
           Audit · 40 mila €
         </button>
@@ -1175,8 +1178,8 @@ function GearChoices({ game, roomType, roomId, index, apply }: { game: Game; roo
         item.mats ? (
           <div key={item.id} className="grid grid-cols-3 gap-1">
             {(["api", "solvent", "eccipient"] as MatKey[]).map((mat) => (
-              <button key={mat} type="button" className="min-h-11 rounded-lg bg-paper text-xs hover:border-teal border border-transparent transition-colors" onClick={() => { soundCash(); apply(installGear(game, roomId, index, item.id, mat)); }}>
-                Scaffale {MAT_LABEL[mat]}
+              <button key={mat} type="button" disabled={!!canInstall(game,roomId,index,item.id,mat)} title={canInstall(game,roomId,index,item.id,mat)??undefined} className="min-h-11 rounded-lg bg-paper text-xs hover:border-teal border border-transparent transition-colors disabled:opacity-50" onClick={() => { soundCash(); apply(installGear(game, roomId, index, item.id, mat)); }}>
+                {MAT_LABEL[mat]} · {euro(item.cost)}
               </button>
             ))}
           </div>

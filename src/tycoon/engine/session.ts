@@ -1,5 +1,5 @@
 import { BALANCE } from "@/tycoon/balance";
-import { canInstall, canUpgradeGear, gearDef, gearOn, installGear, powerReport, roomOnline, upgradeGear, upgradeGearCost, waitingProgram, type Game } from "@/tycoon/model";
+import { canInstall, canUpgradeGear, gearDef, gearOperational, installGear, powerReport, roomOnline, upgradeGear, upgradeGearCost, waitingProgram, type Game } from "@/tycoon/model";
 export type Speed=1|2|4;
 export const weekDurationMs=(speed:Speed)=>BALANCE.session.weekMs/speed;
 export function canAdvance(g:Game|null|undefined):g is Game{
@@ -25,7 +25,7 @@ export function introUpgrades(g:Game):IntroUpgrade[]{
   const qc=g.rooms.find(r=>r.type==="qc"&&r.slots.some(s=>s.item?.defId==="bilancia"&&s.item.level===1));
   if(qc){
     const index=qc.slots.findIndex(s=>s.item?.defId==="bilancia"&&s.item.level===1);
-    const blocked=canUpgradeGear(g,qc.id,index)||(!gearOn(g,qc.id,index)?"Prima rendi operativo il controllo.":null);
+    const blocked=canUpgradeGear(g,qc.id,index)||(!gearOperational(g,qc.id,index)?"Prima rendi operativo il controllo.":null);
     choices.push({id:"quality",title:"Più affidabilità",description:"Calibra gli strumenti: meno scarti e più capacità di controllo con analisti sufficienti.",cost:upgradeGearCost(qc.slots[index]!.item!),roomId:qc.id,index,blocked});
   }
   return choices;
