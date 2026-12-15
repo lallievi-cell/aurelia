@@ -1740,7 +1740,7 @@ function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }
       {visible.map((member) => {
         const seats = seatsFor(game, member);
         return (
-          <article key={member.id} className="badge px-3 py-3" style={{ boxShadow: `inset 5px 0 0 ${ROLE_INK[member.role]}, 0 8px 18px rgba(18,38,44,.05)` }}>
+          <article key={member.id} data-testid={`staff-${member.role}`} className="badge px-3 py-3" style={{ boxShadow: `inset 5px 0 0 ${ROLE_INK[member.role]}, 0 8px 18px rgba(18,38,44,.05)` }}>
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="seal sm" style={{ background: ROLE_INK[member.role] }}>{mono(member.name)}</span>
