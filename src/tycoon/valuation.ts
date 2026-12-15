@@ -38,7 +38,8 @@ export function calculateEnterpriseValuation(g: Game): {
   commercialVal: number;
   reputationMultiplier: number;
 } {
-  const cashVal = Math.max(0, g.cash);
+  // This displayed total is an equity-value proxy, not pure enterprise value.
+  const cashVal = g.cash;
 
   // Facilities & Real Estate
   let facilitiesVal = 0;
@@ -88,8 +89,8 @@ export function calculateEnterpriseValuation(g: Game): {
   const commercialVal = Math.round(annualDrugRev * 3.5);
 
   const reputationMultiplier = 0.8 + (g.reputation / 100) * 0.4; // 0.8 to 1.2
-  const subtotal = cashVal + facilitiesVal + pipelineVal + commercialVal;
-  const total = Math.round(subtotal * reputationMultiplier);
+  const operatingValue = (facilitiesVal + pipelineVal + commercialVal) * reputationMultiplier;
+  const total = Math.max(0, Math.round(operatingValue + cashVal - (g.finance?.loan ?? 0)));
 
   return {
     total,
