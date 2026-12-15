@@ -1,3 +1,4 @@
+import { openContract, deliverMilestone, collectReceivables, type Receivable, type ContractPayment } from "@/tycoon/engine/workingCapital";
 import { BALANCE, baseLineSpeed, productionRisk } from "@/tycoon/balance";
 import { nextRandom, seedFromString, spendPhaseTime, validMoney } from "@/tycoon/engine/foundation";
 import { type WeekLedger } from "@/tycoon/ledger";
@@ -148,6 +149,7 @@ export type Job = Offer & {
   lateHit: boolean;
   penalScrap: boolean;
   step: Step;
+  payment?: ContractPayment;
 };
 export type Program = {
   id: string;
@@ -180,6 +182,10 @@ export type Game = {
   seq: number;
   rngState?: number;
   pendingCash?: CashEntry[];
+  pendingBatchRevenue?: number;
+  receivables?: Receivable[];
+  distress?: { negativeWeeks: number; bankrupt: boolean; bankruptcyWeek?: number };
+  lastAuditWeek?: number;
   owned: ParcelId[];
   tiles: Tile[][];
   rooms: Room[];
@@ -602,6 +608,9 @@ export function newGame(name: string, focus: Focus): Game {
     seq: 1,
     rngState: seedFromString(`${name}:${focus}`),
     pendingCash: [],
+    pendingBatchRevenue: 0,
+    receivables: [],
+    distress: {negativeWeeks:0,bankrupt:false},
     owned: ["fondazione"],
     tiles: blankTiles(),
     rooms: [],
@@ -1412,11 +1421,13 @@ export function setAutoBuy(g: Game, on: boolean) {
   return next;
 }
 export function audit(g: Game) {
-  if (!hasGear(g, "bilancia")) return "Serve la bilancia nel QC.";
+  if (!releaseReady(g)) return "Serve un QC attivo con analista.";
+  if (g.lastAuditWeek!==undefined && g.week-g.lastAuditWeek<BALANCE.quality.auditCooldownWeeks) return "Audit disponibile ogni 12 settimane.";
   if (g.cash < 40_000) return "Cassa insufficiente.";
   const next = structuredClone(g) as Game;
   postCash(next, "event", -(40_000));
-  next.quality = clamp(next.quality + 6, 0, 100);
+  next.lastAuditWeek=next.week;
+  next.quality = clamp(next.quality + BALANCE.quality.auditGain, 0, 100);
   pushLog(next, "Audit interno. La qualità sale.", "good");
   return next;
 }
@@ -1543,6 +1554,9 @@ function patchPerson(s: Staff, hired: boolean, week: number) {
 }
 function heal(g: Game) {
   g.pendingCash ??= [];
+  g.pendingBatchRevenue ??= 0;
+  g.receivables ??= [];
+  g.distress ??= {negativeWeeks:0,bankrupt:false};
   g.rngState ??= seedFromString(`${g.name}:${g.focus}:${g.week}:${g.seq}`);
   g.mastered ??= [];
   g.mastered = g.mastered.filter((id) => g.tech.includes(id));
@@ -1701,13 +1715,28 @@ function refreshOffers(g: Game, force: boolean) {
   }
 }
 
+export function paymentTerms(g: Game, offer: Offer) {
+  const b=BALANCE.finance;
+  const eligible=releaseReady(g) && deskLines(g,offer.tier).some(l=>l.ready) && g.jobs.length<b.maxAdvanceBacklog;
+  return { advance: eligible?Math.round(offer.pay*(offer.clauses.rush?b.rushAdvanceFraction:b.advanceFraction)):0,
+    delayWeeks:offer.clauses.rush?b.rushDelayWeeks:b.invoiceDelayWeeks };
+}
+
+export function workingCapital(g: Game) {
+  return { receivables:(g.receivables??[]).reduce((sum,i)=>sum+i.amount,0),
+    advances:g.jobs.reduce((sum,j)=>sum+(j.payment?.advanceRemaining??0),0),
+    dueNextWeek:(g.receivables??[]).filter(i=>i.dueWeek<=g.week+1).reduce((sum,i)=>sum+i.amount,0) };
+}
+
 export function acceptOffer(g: Game, id: string) {
   const next = structuredClone(g) as Game;
   heal(next);
   const idx = next.offers.findIndex((o) => o.id === id);
   if (idx < 0) return g;
   const offer = next.offers.splice(idx, 1)[0]!;
-  next.jobs.push({ ...offer, status: "queued", done: 0, roomId: null, progress: 0, due: next.week + offer.dueWeeks, scrap: 0, prefer: null, lateHit: false, penalScrap: false, step: "reazione" });
+  const terms=paymentTerms(next,offer);
+  const payment=openContract(next,terms.advance,terms.delayWeeks);
+  next.jobs.push({ ...offer, payment, status: "queued", done: 0, roomId: null, progress: 0, due: next.week + offer.dueWeeks, scrap: 0, prefer: null, lateHit: false, penalScrap: false, step: "reazione" });
   pushLog(next, `Firmato ${offer.client}: ${offer.batches} lotti entro la settimana ${next.week + offer.dueWeeks}.`, "info");
   markGoals(next);
   return next;
@@ -2035,9 +2064,10 @@ function produce(g: Game) {
         if (hasGear(g, "astuccio")) slice = Math.round(slice * 1.06);
         if (commercial) slice = Math.round(slice * sellerCut(g));
         if (line.kind === "plant" && !line.fill) slice = Math.round(slice * BALANCE.production.unfilledGmpMultiplier);
-        postCash(g, "batches", slice);
+        if(job.payment) deliverMilestone(g,job.payment,job.id+":"+job.done,job.client,slice,job.batches-job.done+1);
+        else postCash(g, "batches", slice); // existing signed contracts retain original terms
         g.stats.revenue += slice;
-        addFloating(`+${euro(slice)}`, "good", room.c, room.r);
+        addFloating(job.payment?`Fattura ${euro(slice)}`:`+${euro(slice)}`, "good", room.c, room.r);
 
         for (const op of staffIn(g, room.id, "operator")) {
           const res = grantStaffWorkXP(op, true);
@@ -2048,7 +2078,7 @@ function produce(g: Game) {
         }
 
         g.reputation = clamp(g.reputation + 0.5, 0, 100);
-        g.quality = clamp(g.quality + 0.3, 0, 100);
+        g.quality = clamp(g.quality + BALANCE.quality.cleanLotGain * Math.max(0,1-g.quality/100), 0, 100);
         if (job.done >= job.batches) {
           const client = g.clients.find((c) => c.id === job.clientId);
           if (client) {
@@ -2502,6 +2532,20 @@ export function weeklyFixedCost(g: Game) {
   return {facility: Math.round(facilityBurn), payroll: Math.round(payrollBurn), total: Math.round(facilityBurn)+Math.round(payrollBurn)};
 }
 
+export function qualityTarget(g: Game) {
+  const b=BALANCE.quality;
+  const qa=g.staff.filter(s=>s.role==="qa" && g.rooms.some(r=>r.id===s.roomId &&
+    ["qc","stability"].includes(r.type) && roomOnline(g,r) && r.halt===0));
+  const skill=qa.length?Math.max(...qa.map(s=>s.skill)):0;
+  const activeLevel=(id:string)=>Math.max(0,...gearList(g,id).filter(h=>roomOnline(g,h.room) && h.room.halt===0 &&
+    h.room.slots.some((slot,i)=>slot.item===h.item && gearOn(g,h.room.id,i))).map(h=>h.item.level));
+  const value=b.basicTarget+b.skillFactor*skill+(hasTech(g,"gmp")?b.gmp:0)
+    +(hasTech(g,"analitica")?b.analytics:0)+activeLevel("hplc")*b.hplc
+    +(activeLevel("climatica")?b.stability:0)+(activeLevel("gabbia")?b.quarantine:0)
+    +(hasMastery(g,"gmp")?b.mastery:0);
+  return Math.min(b.maxTarget,value);
+}
+
 function upkeep(g: Game) {
   const {facility: facilityBurn, payroll: payrollBurn} = weeklyFixedCost(g);
   postCash(g, "payroll", -Math.round(payrollBurn));
@@ -2530,16 +2574,8 @@ function upkeep(g: Game) {
   }
 
   for (const room of g.rooms) if (room.halt > 0) room.halt -= 1;
-  const qa = g.staff.filter((member) => member.role === "qa" && ["qc", "stability"].includes(g.rooms.find((r) => r.id === member.roomId)?.type ?? ""));
-  if (qa.length) {
-    const inQc = qa.filter((member) => g.rooms.find((r) => r.id === member.roomId)?.type === "qc");
-    const pool = inQc.length ? inQc : qa;
-    let gain = (inQc.length ? 0.22 : 0.12) * Math.max(...pool.map((member) => member.skill));
-    if (pool.some((member) => member.trait === "calmo")) gain *= 1.25;
-    g.quality = clamp(g.quality + gain, 0, 100);
-  } else if (g.stats.batches > 0 && g.quality > 30) {
-    g.quality = clamp(g.quality - 0.25, 0, 100);
-  }
+  const target=qualityTarget(g);
+  g.quality=clamp(g.quality+(target-g.quality)*BALANCE.quality.convergence,0,100);
   if (hasGear(g, "freezer") && !hasGear(g, "allarme") && g.vials > 0 && roll(g.week * 9) < 0.02) {
     g.vials = Math.round(g.vials * 0.8);
     pushLog(g, "Un freezer va fuori range. Perdi flaconi.", "bad");
@@ -2619,12 +2655,32 @@ function candidates(g: Game) {
   if (g.candidates.length > 5) g.candidates.shift();
 }
 
-function maybeRefinance(g: Game) {
-  if (g.cash < -1_200_000 && !g.refinanced) {
-    postCash(g, "rescue", 280_000 - g.cash);
-    g.reputation = clamp(g.reputation - 10, 0, 100);
-    g.refinanced = true;
-    pushLog(g, "I soci rifinanziano una volta sola.", "bad");
+export function canRestructure(g: Game): boolean {
+  return !g.distress?.bankrupt && !g.refinanced && g.cash<0 && (g.distress?.negativeWeeks??0)>=BALANCE.finance.rescueAfterWeeks;
+}
+
+export function restructureCompany(g: Game): Game | string {
+  if(!canRestructure(g)) return "Ricapitalizzazione di emergenza non disponibile.";
+  const next=structuredClone(g) as Game;
+  heal(next);
+  const amount=BALANCE.finance.rescueCashTarget-next.cash;
+  postCash(next,"rescue",amount);
+  next.finance!.equityOwned=dilutedFounderOwnership(next.finance!.equityOwned,BALANCE.finance.rescueDilution);
+  next.reputation=clamp(next.reputation-10,0,100);
+  next.refinanced=true;
+  next.distress!.negativeWeeks=0;
+  pushLog(next,"Ricapitalizzazione di emergenza: "+euro(amount)+". Ceduto il 25% post-money, reputazione -10.","bad");
+  return next;
+}
+
+function updateDistress(g: Game) {
+  const state=g.distress??={negativeWeeks:0,bankrupt:false};
+  state.negativeWeeks=g.cash<0?state.negativeWeeks+1:0;
+  if(state.negativeWeeks===BALANCE.finance.rescueAfterWeeks) pushLog(g,"Crisi di liquidità: serve una ristrutturazione immediata.","bad");
+  if(state.negativeWeeks>=BALANCE.finance.bankruptcyAfterWeeks){
+    state.bankrupt=true;
+    state.bankruptcyWeek=g.week;
+    pushLog(g,"Insolvenza: attività cessata. La partita è terminata.","bad");
   }
 }
 
@@ -2698,12 +2754,15 @@ function refreshChapter(g: Game) {
 }
 
 export function tick(g: Game) {
+  if(g.distress?.bankrupt) return g;
   const next = structuredClone(g) as Game;
   heal(next);
   next.week += 1;
   const openingCash = next.ledger?.at(-1)?.cashFlow ? next.ledger.at(-1)!.cashEnd : next.cash - (next.pendingCash ?? []).reduce((sum, entry) => sum + entry.amount, 0);
 
   if (next.mod && next.week > next.mod.until) next.mod = null;
+  const collected=collectReceivables(next);
+  if(collected) pushLog(next,"Incassate fatture: "+euro(collected)+".","good");
   upkeep(next);
   produce(next);
   research(next);
@@ -2712,7 +2771,6 @@ export function tick(g: Game) {
   rivalPress(next);
   candidates(next);
   refreshOffers(next, false);
-  maybeRefinance(next);
   markGoals(next);
   refreshChapter(next);
 
@@ -2735,8 +2793,10 @@ export function tick(g: Game) {
     }
   }
 
+  updateDistress(next);
   const currentLedger = summarizeCash(next, openingCash);
   next.pendingCash = [];
+  next.pendingBatchRevenue = 0;
   if (next.finance) {
     const annualRevenue = [...(next.ledger ?? []).slice(-(BALANCE.finance.ledgerWeeks - 1)), currentLedger]
       .reduce((sum, entry) => sum + operationalRevenue(entry), 0);
