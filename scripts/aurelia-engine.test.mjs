@@ -584,3 +584,60 @@ test("M1.2 new quotes distinguish routine, urgent and specialist terms and prese
   assert.equal(restored.jobs[0].due,37);
   assert.equal(restored.introState,"legacy");
 });
+
+const catalog=load("src/tycoon/engine/catalog.ts");
+test("C1.1 all existing catalog definitions pass reference and graph validation",()=>{
+  assert.equal(model.ROOMS.length,19);
+  assert.equal(model.GEAR.length,56);
+  assert.equal(model.TECH.length,25);
+  assert.deepEqual(catalog.catalogErrors(),[]);
+  const broken=structuredClone(model.TECH);
+  broken[0].need=[broken[0].id];
+  assert.ok(catalog.catalogErrors(model.ROOMS,model.GEAR,broken).some(e=>e.includes("cycle")));
+  assert.ok(catalog.catalogErrors(model.ROOMS,[...model.GEAR,model.GEAR[0]],model.TECH).some(e=>e.includes("duplicate")));
+});
+test("C1.1 installed but unstaffed or halted QC gives no operational quality bonus",()=>{
+  const {game:g}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+  const qc=g.rooms.find(r=>r.type==="qc"),qa=g.staff.find(s=>s.role==="qa");
+  const ready=model.coverage(g);
+  assert.ok(model.gearOperational(g,qc.id,0));
+  const unstaffed=model.assign(g,qa.id,null);
+  assert.equal(model.hasGear(unstaffed,"bilancia"),true);
+  assert.equal(model.gearOperational(unstaffed,qc.id,0),false);
+  assert.equal(model.qcCapacity(unstaffed),0);
+  assert.equal(model.coverage(unstaffed),ready-4);
+  const halted=structuredClone(g);halted.rooms.find(r=>r.id===qc.id).halt=2;
+  assert.equal(model.coverage(halted),ready-4);
+  assert.equal(model.qcCapacity(halted),0);
+  assert.ok(model.qualityTarget(halted)<model.qualityTarget(g));
+});
+test("C1.1 inactive storage stops adding capacity without destroying saved stock",()=>{
+  const {game:g}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+  const wh=g.rooms.find(r=>r.type==="warehouse");
+  assert.equal(model.capOf(g,"api"),37);
+  const stocked=model.orderMat(g,"api",27);
+  assert.equal(stocked.api,37);
+  const halted=structuredClone(stocked);
+  halted.rooms.find(r=>r.id===wh.id).halt=2;
+  assert.equal(model.capOf(halted,"api"),12);
+  assert.equal(halted.api,37);
+  assert.equal(model.orderMat(halted,"api",1),halted);
+  const restored=model.normalize(JSON.parse(JSON.stringify(halted)));
+  assert.equal(restored.api,37);
+  const sold=model.removeGear(restored,wh.id,0);
+  assert.equal(sold.api,37);
+  assert.equal(model.capOf(sold,"api"),12);
+});
+test("C1.1 fixed quote survives a new commercial team between signature and delivery",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+  const offer=g.offers.find(o=>o.intro);
+  g=model.acceptOffer(g,offer.id);
+  // Stress fixture: establish a commercial desk after signing, not an additional income source.
+  const hq=g.rooms.find(r=>r.type==="hq");
+  hq.slots[1].item={defId:"sala",level:1};
+  g.staff.push({...g.staff[0],id:"test-seller",role:"commercial",roomId:hq.id,skill:3,trait:"negoziatore"});
+  assert.ok(model.sellerCut(g)>1);
+  for(let i=0;i<8&&g.stats.batches===0;i++)g=model.tick(g);
+  assert.equal(g.stats.batches,1);
+  assert.equal(g.productionReport.deliveries.find(d=>d.jobId===offer.id).amount,offer.pay);
+});
