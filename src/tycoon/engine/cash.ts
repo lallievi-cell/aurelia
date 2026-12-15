@@ -2,10 +2,10 @@ import { createEmptyLedger, finalizeLedger, type WeekLedger } from "@/tycoon/led
 
 export type CashKind = "batches" | "commerce" | "licenses" | "goals" | "grants" |
   "payroll" | "upkeep" | "materials" | "penalties" | "research" | "interest" |
-  "staff" | "event" | "capex" | "assetSale" | "loanDraw" | "loanRepayment" | "equity" | "rescue";
+  "staff" | "event" | "capex" | "assetSale" | "loanDraw" | "loanRepayment" | "equity" | "rescue" | "customerAdvance" | "invoiceCollection";
 
 export type CashEntry = { week: number; kind: CashKind; amount: number };
-export type CashState = { cash: number; week: number; pendingCash?: CashEntry[] };
+export type CashState = { cash: number; week: number; pendingCash?: CashEntry[]; pendingBatchRevenue?: number };
 
 export function postCash(g: CashState, kind: CashKind, amount: number) {
   if (!Number.isSafeInteger(amount) || !Number.isSafeInteger(g.cash + amount))
@@ -29,6 +29,7 @@ export function summarizeCash(g: CashState, openingCash: number): WeekLedger {
         ledger.revenue[kind] += amount; break;
       case "payroll": case "upkeep": case "materials": case "penalties": case "research": case "interest":
         ledger.expenses[kind] -= amount; break;
+      case "customerAdvance": case "invoiceCollection": break;
       case "staff": case "event":
         ledger.expenses.other = (ledger.expenses.other ?? 0) - amount; break;
       case "capex": case "assetSale": flows.investing += amount; continue;
@@ -37,6 +38,7 @@ export function summarizeCash(g: CashState, openingCash: number): WeekLedger {
     }
     flows.operating += amount;
   }
+  ledger.revenue.batches += g.pendingBatchRevenue ?? 0;
   flows.total = flows.operating + flows.investing + flows.financing;
   flows.reconciliation = g.cash - openingCash - flows.total;
   ledger.cashFlow = flows;
