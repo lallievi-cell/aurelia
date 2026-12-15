@@ -302,3 +302,29 @@ test("a basic QC does not yield perfect quality; audit is not repeatable",()=>{
   assert.equal(typeof audited,"object");
   assert.equal(typeof model.audit(audited),"string");
 });
+
+const guidance = load("src/tycoon/engine/guidance.ts");
+test("new campus points to a legal connected pilot location, then a machine",()=>{
+  let g=model.newGame("Aurelia","sintesi");
+  const first=guidance.campusHint(g);
+  assert.equal(first.step,1);
+  assert.ok(first.cell);
+  assert.equal(model.canPlace(g,"pilot",first.cell.c,first.cell.r),null);
+  g=model.placeRoom(g,"pilot",first.cell.c,first.cell.r);
+  const pilot=g.rooms.find(r=>r.type==="pilot");
+  assert.equal(model.roomOnline(g,pilot),true);
+  assert.equal(guidance.campusHint(g).roomId,pilot.id);
+  assert.equal(guidance.roomIssue(g,pilot).title,"Manca l'attrezzatura");
+});
+test("guidance follows actual readiness rather than tutorial counters",()=>{
+  const {game,errors}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+  assert.deepEqual(errors,[]);
+  assert.equal(guidance.campusHint(game).tab,"deals");
+  assert.equal(guidance.campusHint(game).step,6);
+  const qa=game.staff.find(s=>s.role==="qa");
+  const without=model.assign(game,qa.id,null);
+  assert.equal(guidance.campusHint(without).step,5);
+  assert.equal(guidance.campusHint(without).tab,"map");
+  const signed=model.acceptOffer(game,game.offers[0].id);
+  assert.equal(guidance.campusHint(signed).step,7);
+});
