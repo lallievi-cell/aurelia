@@ -1923,6 +1923,8 @@ export type ProductionReport = {
   week:number; qcCapacity:number; qcUsed:number; waitingQC:number;
   deliveries:{jobId:string; lotId:string; client:string; roomId:string; amount:number; paidNow:boolean}[];
   scrapped:number;
+  qcByRoom?:Record<string,number>;
+  handoffs?:{lotId:string;fromRoomId:string;toRoomId:string}[];
 };
 export function lotProgress(job:Job){
   if(job.status!=="active")return 0;
@@ -1940,17 +1942,17 @@ function filterOn(g: Game, room: Room, kind: "pilot" | "plant" | "sterile") {
   return room.slots.some((slot, index) => slot.item?.defId === id && gearOn(g, room.id, index));
 }
 
-export function qcCapacity(g: Game) {
+export function qcRoomCapacity(g:Game,room:Room){
+  if(room.type!=="qc"||!roomOnline(g,room)||room.halt>0)return 0;
   const b=BALANCE.production;
-  return g.rooms.filter(r=>r.type==="qc" && roomOnline(g,r) && r.halt===0).reduce((total,room)=>{
-    const instruments=room.slots.reduce((sum,slot,index)=>{
-      if(!slot.item || !gearOn(g,room.id,index))return sum;
-      return sum+(slot.item.defId==="bilancia"?b.qcBasicCapacity:slot.item.defId==="hplc"?b.qcHplcCapacityPerLevel*slot.item.level:0);
-    },0);
-    const people=staffIn(g,room.id,"qa").reduce((sum,s)=>sum+b.qcAnalystCapacity*(0.85+0.05*s.skill),0);
-    return total+Math.min(instruments,people);
+  const instruments=room.slots.reduce((sum,slot,index)=>{
+    if(!slot.item || !gearOn(g,room.id,index))return sum;
+    return sum+(slot.item.defId==="bilancia"?b.qcBasicCapacity:slot.item.defId==="hplc"?b.qcHplcCapacityPerLevel*slot.item.level:0);
   },0);
+  const people=staffIn(g,room.id,"qa").reduce((sum,s)=>sum+b.qcAnalystCapacity*(0.85+0.05*s.skill),0);
+  return Math.min(instruments,people);
 }
+export function qcCapacity(g:Game){return g.rooms.reduce((sum,room)=>sum+qcRoomCapacity(g,room),0);}
 export function releaseReady(g:Game){return qcCapacity(g)>0;}
 
 export function productionStatus(g:Game,job:Job):{label:string;detail:string;blocked:boolean;roomId:string|null;progress:number}{
@@ -1993,7 +1995,10 @@ export function chainNote(g: Game, job: Job) {
 
 function produce(g: Game) {
   heal(g);
-  const report:ProductionReport={week:g.week,qcCapacity:qcCapacity(g),qcUsed:0,waitingQC:0,deliveries:[],scrapped:0};
+  const labs=g.rooms.map(room=>({id:room.id,capacity:qcRoomCapacity(g,room)})).filter(l=>l.capacity>0);
+  const qcByRoom:Record<string,number>={};
+  const handoffs:NonNullable<ProductionReport['handoffs']>=[];
+  const report:ProductionReport={week:g.week,qcCapacity:labs.reduce((sum,l)=>sum+l.capacity,0),qcUsed:0,waitingQC:0,deliveries:[],scrapped:0,qcByRoom,handoffs};
   g.productionReport=report;
   for (const job of g.jobs) {
     if (job.done >= job.batches || g.week <= job.due) continue;
@@ -2057,7 +2062,17 @@ function produce(g: Game) {
       if(available<=1e-9)break;
       const before=job.progress;
       const work=spendPhaseTime(before,rate,available);
-      if(checking)report.qcUsed+=Math.max(0,work.progress-before);
+      if(checking){
+        let used=Math.max(0,work.progress-before);
+        report.qcUsed+=used;
+        for(const lab of labs){
+          const share=Math.min(used,Math.max(0,lab.capacity-(qcByRoom[lab.id]??0)));
+          if(share<=1e-9)continue;
+          if(before<=1e-9&&!handoffs.some(h=>h.lotId===lotId(job)))handoffs.push({lotId:lotId(job),fromRoomId:room.id,toRoomId:lab.id});
+          qcByRoom[lab.id]=(qcByRoom[lab.id]??0)+share;
+          used-=share;
+        }
+      }
       job.progress=work.progress;
       remaining=Math.max(0,remaining-(available-work.remaining));
       if (!work.completed) break;
