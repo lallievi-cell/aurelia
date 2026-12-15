@@ -34,6 +34,7 @@ import {
   canPlace,
   capOf,
   coverage,
+  contractForecast,
   declineOffer,
   demandOf,
   deskLines,
@@ -1394,6 +1395,7 @@ function Letter({ game, offer, open, apply, toggle, signed }: { game: Game; offe
   const clauses = offer.clauses ?? { rush: false, tight: false, penalty: false };
   const left = Math.max(0, offer.expires - game.week);
   const mats = (["api", "solvent", "eccipient", "vials"] as const).filter((key) => offer[key] > 0);
+  const estimate = contractForecast(game,offer);
   const gap = offer.quality - coverage(game);
   const lines = deskLines(game, offer.tier);
   const ready = lines.filter((line) => line.ready);
@@ -1421,6 +1423,13 @@ function Letter({ game, offer, open, apply, toggle, signed }: { game: Game; offe
         {offer.batches} lotti · {offer.dueWeeks ?? 8} sett. · qualità {offer.quality}
         {offer.science ? ` · +${offer.science} scienza` : ""}
       </p>
+      <div className="mt-2 rounded-xl bg-paper/70 p-3 text-xs grid grid-cols-2 gap-1">
+        <span className="text-mist">Costo stimato</span><strong className="text-right">{estimate.expectedCost===null?"—":euro(estimate.expectedCost)}</strong>
+        <span className="text-mist">Margine atteso</span><strong className={`text-right ${(estimate.margin??0)<0?"text-amber":"text-teal"}`}>{estimate.margin===null?"—":estimate.margin.toFixed(1)+"%"}</strong>
+        <span className="text-mist">Consegna stimata</span><strong className={`text-right ${estimate.deadlineRisk?"text-amber":"text-ink"}`}>{estimate.expectedWeeks===null?"Linea/QC non pronto":estimate.expectedWeeks+" sett."}</strong>
+        <span className="text-mist">Rischio scarto base</span><strong className="text-right">{(100*estimate.risk).toFixed(1)}%</strong>
+        <span className="col-span-2 text-mist">Stima a capacità e prezzi attuali, inclusi costi fissi allocati e coda.</span>
+      </div>
       <p className={`mt-1 text-sm ${left <= 2 ? "text-amber" : "text-mist"}`}>{left <= 1 ? "Ultima settimana sul tavolo" : `Sparisce tra ${left} sett.`}</p>
       <div className="mt-2 flex flex-wrap gap-1.5">
         {mats.map((key) => <span key={key} className="rounded-full bg-card px-2 py-1 text-xs text-mist">{MAT_LABEL[key]} {offer[key]}</span>)}
