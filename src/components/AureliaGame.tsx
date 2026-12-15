@@ -157,6 +157,7 @@ export function AureliaGame() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const cam = useRef<Cam>({ panX: 0, panY: 0, zoom: 1, user: false });
   const gameRef = useRef<Game | null>(null);
+  const deliveryCursor=useRef<{week:number;batches:number}|null>(null);
   const cellRef = useRef<{ c: number; r: number } | null>(null);
   const drag = useRef({ x: 0, y: 0, panX: 0, panY: 0, moved: false, active: false });
   const touchMap = useRef<Map<number, { x: number; y: number }>>(new Map());
@@ -176,6 +177,19 @@ export function AureliaGame() {
     const id = window.setTimeout(() => setToast(null), 2600);
     return () => window.clearTimeout(id);
   }, [toast]);
+
+  useEffect(()=>{
+    if(!game){deliveryCursor.current=null;return;}
+    const previous=deliveryCursor.current;
+    deliveryCursor.current={week:game.week,batches:game.stats.batches};
+    // Do not celebrate a saved delivery again on initial load or when opening a room.
+    if(!previous||game.week<=previous.week||game.stats.batches<=previous.batches)return;
+    const deliveries=game.productionReport?.deliveries??[];
+    if(!deliveries.length)return;
+    const paid=deliveries.filter(d=>d.paidNow).reduce((sum,d)=>sum+d.amount,0);
+    if(paid>0)soundCash();else soundSuccess();
+    setToast((deliveries.length===1?"Lotto consegnato":deliveries.length+" lotti consegnati")+(paid>0?" · +"+euro(paid):" · Fatturato"));
+  },[game?.week,game?.stats.batches]);
 
   // Keyboard shortcuts (Space = play/pause, 1/2/4 = speed)
   useEffect(() => {
@@ -679,7 +693,7 @@ export function AureliaGame() {
           </div>
         ) : null}
 
-        {toast ? <p className="absolute top-3 right-3 left-3 z-40 rounded-2xl bg-ink px-3 py-2 text-sm text-card shadow-lg">{toast}</p> : null}
+        {toast ? <p role="status" data-testid="campus-feedback" className="absolute top-3 right-3 left-3 z-40 rounded-2xl bg-ink px-3 py-2 text-sm text-card shadow-lg">{toast}</p> : null}
         {waiting && playing ? <p className="absolute top-16 right-16 left-3 rounded-xl bg-amber px-3 py-2 text-sm text-ink">{waiting.code} aspetta una decisione. Pausa.</p> : null}
 
         {tab === "map" && cell ? (
