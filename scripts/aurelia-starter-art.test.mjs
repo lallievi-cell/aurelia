@@ -122,7 +122,7 @@ test("resolution budget avoids blanket phone downgrade and adapts with hysteresi
   for(let i=0;i<40;i++)budget.observe(40);assert.equal(budget.tier,"high","interrupted measurement cannot accumulate slow windows");
 });
 
-import { ContactShadows, contactShadowPixels, createCampusLighting, SHADOW_BUDGET } from "../src/tycoon/art/campusLighting.ts";
+import { ContactShadows, contactShadowPixels, createCampusLighting, SHADOW_BUDGET, campusShadowFrame } from "../src/tycoon/art/campusLighting.ts";
 test("contact shadow batch uses actual footprints, reuses capacity and disposes resources",()=>{
   const pixels=contactShadowPixels(32);
   assert.equal(pixels.length,32*32*4);
@@ -488,4 +488,27 @@ test("all six staff roles have articulated limbs, deterministic identity and gro
    if(role!=="operator")assert.ok(rig.arms[1].end.children.length>1,"accessories attached to hand");
   }finally{geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());}
  }
+});
+
+test("shadow frustum fits the occupied campus and remains stable on camera-independent updates",()=>{
+ const region={minX:-18,maxX:-8,minZ:-12,maxZ:0};
+ const small=campusShadowFrame(region,1024),large=campusShadowFrame({minX:-30,maxX:30,minZ:-28,maxZ:28},1024);
+ assert.ok(small.radius<42&&large.radius>small.radius);
+ assert.deepEqual(campusShadowFrame(region,1024),small);
+ const scene=new THREE.Scene(),rig=createCampusLighting(scene),renderer={shadowMap:{enabled:false,autoUpdate:true,needsUpdate:false},toneMappingExposure:1};
+ try{
+  rig.configure(renderer,"balanced");rig.setRegion(region);
+  const sun=scene.children.find(o=>o.isDirectionalLight&&o.position.y===42);
+  assert.deepEqual(rig.getFrame(),small);
+  assert.equal(sun.shadow.camera.right,small.radius);
+  assert.equal(sun.target.position.x,small.x);assert.equal(sun.target.position.z,small.z);
+  sun.updateMatrixWorld(true);sun.target.updateMatrixWorld(true);sun.shadow.updateMatrices(sun);
+  for(const x of [region.minX-4,region.maxX+4])for(const z of [region.minZ-4,region.maxZ+4])for(const y of [0,4]){
+   const p=new THREE.Vector3(x,y,z).project(sun.shadow.camera);
+   assert.ok(Math.abs(p.x)<1&&Math.abs(p.y)<1&&Math.abs(p.z)<1,"shadow camera covers caster and receiver bounds "+JSON.stringify(p));
+  }
+  rig.beforeRender(renderer,0,false);renderer.shadowMap.needsUpdate=false;
+  rig.setRegion(region);rig.beforeRender(renderer,1,false);assert.equal(renderer.shadowMap.needsUpdate,false);
+  rig.setRegion({minX:-25,maxX:5,minZ:-12,maxZ:0});rig.beforeRender(renderer,2,false);assert.equal(renderer.shadowMap.needsUpdate,true);
+ }finally{rig.dispose();}
 });
