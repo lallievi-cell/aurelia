@@ -416,3 +416,44 @@ test("focused room projection fits the uncovered viewport in four quadrants",()=
   }
  }
 });
+
+import { createRoomSelection, placeRoomLabels, visibleRoomHit } from "../src/tycoon/art/roomReadability.ts";
+
+test("room selection uses eight physical corner brackets without a covering plane",()=>{
+ const group=createRoomSelection(7.2,4.8,"pilot-1");
+ const geometries=new Set(),materials=new Set();
+ assert.equal(group.userData.roomId,"pilot-1");
+ assert.equal(group.children.length,8);
+ for(const mesh of group.children){
+  geometries.add(mesh.geometry);materials.add(mesh.material);
+  assert.ok(mesh.position.y>.16&&mesh.position.y<.22);
+  assert.ok(Math.abs(mesh.position.x)>2.7&&Math.abs(mesh.position.z)>1.65);
+  assert.equal(mesh.material.depthTest,true);
+ }
+ assert.equal(geometries.size,2);assert.equal(materials.size,1);
+ geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
+});
+
+test("room labels prefer selected rooms and issues and do not overlap or clip",()=>{
+ const placed=placeRoomLabels([
+  {id:"active",x:110,y:80,width:100,height:25,priority:1},
+  {id:"warning",x:112,y:82,width:100,height:25,priority:3},
+  {id:"selected",x:115,y:80,width:100,height:25,priority:11},
+  {id:"independent",x:110,y:130,width:100,height:25,priority:1},
+  {id:"edge",x:5,y:30,width:100,height:25,priority:99},
+ ],390,200);
+ assert.deepEqual(placed.map(p=>p.id),["selected","independent"]);
+ assert.deepEqual(placeRoomLabels([{id:"a",x:110,y:80,width:100,height:25,priority:1},{id:"b",x:110,y:80,width:100,height:25,priority:3}],390,200).map(p=>p.id),["b"]);
+});
+
+test("equipment and visible walls resolve to their room while cutaway walls and labels are ignored",()=>{
+ const room=new THREE.Group();room.userData={type:"room",roomId:"pilot-1"};
+ const asset=createStarterAsset("reattore",1);
+ room.add(asset.root);
+ const mesh=asset.root.getObjectsByProperty("isMesh",true)[0];
+ assert.ok(mesh);assert.equal(visibleRoomHit(mesh),room);
+ const wall=new THREE.Group();room.add(wall);const panel=new THREE.Mesh(new THREE.BoxGeometry(1,1,.1),new THREE.MeshBasicMaterial());wall.add(panel);
+ assert.equal(visibleRoomHit(panel),room);wall.visible=false;assert.equal(visibleRoomHit(panel),null);
+ const sprite=new THREE.Sprite();room.add(sprite);assert.equal(visibleRoomHit(sprite),null);
+ asset.dispose();panel.geometry.dispose();panel.material.dispose();sprite.material.dispose();
+});
