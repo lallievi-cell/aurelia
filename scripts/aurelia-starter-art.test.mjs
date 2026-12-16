@@ -854,3 +854,40 @@ test("personality derives from existing traits and expressions respect authorita
   }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
  }
 });
+
+import {turnStaff,gaitEnvelope,localApproachDistance,poseBlendWeight} from "../src/tycoon/art/staffLocomotion.ts";
+import {captureStaffPose,blendStaffPose} from "../src/tycoon/art/staffRig.ts";
+test("locomotion turns by shortest arc, eases stride and preserves grounded transition",()=>{
+ const a=Math.PI-.05,b=-Math.PI+.05;
+ assert.ok(Math.abs(turnStaff(a,b,.01)-a)<=.0700001);
+ assert.ok(Math.abs(Math.atan2(Math.sin(turnStaff(a,b,.1)-b),Math.cos(turnStaff(a,b,.1)-b)))<1e-8);
+ assert.equal(turnStaff(a,b,.01,true),b);
+ let gait=0;for(let i=0;i<60;i++)gait=gaitEnvelope(gait,.02,1/60);
+ assert.ok(gait>.99&&gait<=1);
+ let slow=gait;for(let i=0;i<30;i++)slow=gaitEnvelope(slow,0,1/60);
+ assert.ok(slow<.001);
+ assert.ok(localApproachDistance(.1,.05)<.05);
+ assert.equal(localApproachDistance(1,.05),.05);
+ assert.ok(Math.abs((1-poseBlendWeight(1/30))-(1-poseBlendWeight(1/60))**2)<1e-8);
+ const rig=createStaffRig("operator","locomotion-test"),gs=new Set(),ms=new Set();
+ rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+ try{
+  poseStaffRig(rig,"walking",1,1.4);
+  const old=captureStaffPose(rig);
+  poseStaffRig(rig,"working",1,0,{gesture:"rest",strength:0,work:"reactor"});
+  const target=rig.arms[1].joint.rotation.x;
+  blendStaffPose(rig,old,1/60);
+  assert.notEqual(rig.arms[1].joint.rotation.x,target);
+  assert.equal(rig.root.userData.workMotion,"reactor");
+  for(let i=0;i<60;i++){
+   const prev=captureStaffPose(rig);poseStaffRig(rig,"working",1,0,{gesture:"rest",strength:0,work:"reactor"});blendStaffPose(rig,prev,1/60);
+   rig.root.updateMatrixWorld(true);
+   assert.ok(Math.abs(Math.min(...rig.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y)))<.006);
+  }
+  assert.ok(Math.abs(rig.arms[1].joint.rotation.x-target)<1e-6);
+  poseSeatedStaff(rig,"divano",.32*.82,1,1);
+  const seat=captureStaffPose(rig),height=rig.body.position.y;
+  blendStaffPose(rig,old,.016);assert.equal(rig.body.position.y,height);
+  poseStaffRig(rig,"idle",2,0);blendStaffPose(rig,seat,.016);assert.equal(rig.legs[0].pivot.rotation.x,0);
+ }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+});
