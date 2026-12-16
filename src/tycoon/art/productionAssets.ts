@@ -25,7 +25,7 @@ class ProductionKit{
  private lamp?:THREE.MeshStandardMaterial;
  private rotor?:THREE.Group;
  private mat(key:Finish){
-  let m=this.mats.get(key);if(!m){m=new THREE.MeshStandardMaterial(finishes[key]);this.mats.set(key,m);}
+  let m=this.mats.get(key);if(!m){m=new THREE.MeshStandardMaterial({emissiveIntensity:0,...finishes[key]});this.mats.set(key,m);}
   return m;
  }
  private mesh(parent:THREE.Object3D,key:string,build:()=>THREE.BufferGeometry,finish:Finish,x:number,y:number,z:number){
