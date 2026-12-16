@@ -68,6 +68,8 @@ async function capture(page,result,label){
   const gardenCount=game.tiles.flat().filter(t=>t.ground==="garden"&&!t.roomId&&!t.corridor).length;
   assert.ok(stats.landscape?.perimeter?.pieces>150&&stats.landscape.perimeter.batches<=12,"perimeter batches must be present");
   assert.ok(stats.landscape.gardens.batches<=12);
+  assert.deepEqual(stats.architecture,["aurelia-entrance","aurelia-parking","aurelia-utilities"]);
+  assert.equal(stats.siteSigns,3,"all exterior signs must exist in the rendered scene");
   assert.equal(stats.landscape.gardens.pieces===0,gardenCount===0,"garden scene matches active garden tiles");
   const known=new Set(["reattore","filtro-pilota","cappa","bilancia","hplc"]);
   const expected=game.rooms.flatMap(r=>r.slots.flatMap(s=>s.item&&known.has(s.item.defId)?[{id:s.item.defId,level:s.item.level}]:[]));
