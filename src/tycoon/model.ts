@@ -117,6 +117,8 @@ export type Client = { id: string; name: string; trust: number; taste: Tier; not
 export type ContractKind="routine"|"rush"|"specialist";
 export type Offer = {
   contractKind?:ContractKind;
+  /** Fixed late penalty quoted at creation; absent on legacy offers/jobs. */
+  latePenaltyAmount?:number;
   intro?:boolean;
   id: string;
   client: string;
@@ -1695,6 +1697,13 @@ function pickShape(g: Game, tier: Tier, dice: number): Shape {
 export function contractKind(offer:Offer):ContractKind{
   return offer.contractKind??(offer.clauses?.rush?"rush":offer.clauses?.tight?"specialist":"routine");
 }
+/** New urgent orders risk only their quoted premium; old agreements retain their original 8%. */
+export function latePenaltyFor(offer:Offer){
+  if(!offer.clauses.penalty)return 0;
+  return Number.isSafeInteger(offer.latePenaltyAmount)&&offer.latePenaltyAmount!>=0
+    ?Math.min(offer.pay,offer.latePenaltyAmount!)
+    :Math.round(offer.pay*BALANCE.production.latePenalty);
+}
 function specialistReady(g:Game,tier:Tier){
   return g.stats.batches>0&&releaseReady(g)&&coverage(g)>=BALANCE.contracts.quality[tier]+BALANCE.contracts.specialistQuality-2;
 }
@@ -1721,12 +1730,12 @@ function pushOffer(g: Game, fixed?: { client: Client; tier: Tier; shape: Shape; 
   const clauses:Clauses={rush:kind==="rush",tight:kind==="specialist",penalty:kind==="rush"};
   const offer:Offer={
     id:nid(g,"o"),client:client.name,clientId:client.id,title:client.name,tier,shape,batches,basePay,
-    contractKind:kind,intro,pay:Math.round(basePay*reward),api:tier==="pilota"?1:2,
+    contractKind:kind,intro,pay:Math.round(basePay*reward),latePenaltyAmount:kind==="rush"?Math.round(basePay*reward)-basePay:undefined,api:tier==="pilota"?1:2,
     solvent:tier==="sterile"?0:1,eccipient:tier==="sterile"?0:1,vials:tier==="sterile"?2:0,
     baseQuality,quality:baseQuality+(kind==="specialist"?b.specialistQuality:0),
     expires:intro?Number.MAX_SAFE_INTEGER:g.week+(kind==="rush"?4:6),
     dueWeeks:intro?b.introMinWeeks:spanWeeks(shape,batches,kind==="rush"),
-    clauses,blurb:intro?"Un primo ordine per imparare: prepara, controlla e consegna.":kind==="rush"?"Una consegna veloce, con una ricompensa maggiore.":kind==="specialist"?"Un cliente cerca lotti particolarmente affidabili.":"Un ordine regolare per far lavorare il campus.",
+    clauses,blurb:intro?"Un primo ordine per imparare: prepara, controlla e consegna.":kind==="rush"?"Una consegna veloce: il bonus è garantito solo rispettando la scadenza.":kind==="specialist"?"Un cliente cerca lotti particolarmente affidabili.":"Un ordine regolare per far lavorare il campus.",
     science:0,processId:ensureProcess(g,client.id,client.name,tier).id,
   };
   const estimate=contractForecast(g,offer);
@@ -1939,7 +1948,7 @@ export function contractForecast(g: Game, offer: Offer): ContractForecast {
   const blockedReason=!compatible.length?"Prepara una linea compatibile e un operatore.":qc<=0?"Prepara il controllo qualità e un analista.":!plan.ready?plan.detail:!best?"La linea non è operativa.":null;
   const expectedWeeks=feasible?Math.max(1,Math.ceil(best!.total)):null;
   const deadlineRisk=expectedWeeks===null||expectedWeeks>offer.dueWeeks;
-  const expectedPenalty=offer.clauses.penalty?Math.round((deadlineRisk?offer.pay*BALANCE.production.latePenalty:0)+(!offer.contractKind?(1-Math.pow(1-risk,offer.batches))*offer.pay/offer.batches*BALANCE.production.scrapPenalty:0)):0;
+  const expectedPenalty=offer.clauses.penalty?Math.round((deadlineRisk?latePenaltyFor(offer):0)+(!offer.contractKind?(1-Math.pow(1-risk,offer.batches))*offer.pay/offer.batches*BALANCE.production.scrapPenalty:0)):0;
   const overhead=feasible?Math.round(best!.processing*weeklyFixedCost(g).total/Math.max(1,compatible.length)):null;
   const expectedCost=overhead===null?null:materialCost+overhead+expectedPenalty;
   const profit=expectedCost===null?null:offer.pay-expectedCost;
@@ -2106,7 +2115,7 @@ function produce(g: Game) {
     if (job.done >= job.batches || g.week <= job.due) continue;
     if (g.week <= job.due + 4) g.reputation = clamp(g.reputation - 1, 0, 100);
     if (job.clauses.penalty && !job.lateHit) {
-      const hit = Math.round(job.pay * BALANCE.production.latePenalty);
+      const hit = latePenaltyFor(job);
       postCash(g, "penalties", -(hit));
       job.lateHit = true;
       pushLog(g, `${job.client}: penale di ritardo ${euro(hit)}.`, "bad");
