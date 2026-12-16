@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { IdleGesture } from "./staffIdle";
 import type { AmbientActivity } from "./staffIdleActivities";
 import type { SocialGesture } from "./staffSocial";
+import { sampleWorkMotion,type WorkMotion } from "./staffWorkMotion";
 import type { Role } from "../model";
 
 export type StaffRigPose="walking"|"blocked"|"idle"|"waiting"|"ready"|"working"|"support"|"resting";
@@ -126,7 +127,7 @@ export function createStaffRig(role:Role,id:string):StaffRig{
  poseStaffRig(rig,"idle",0,0);
  return rig;
 }
-export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:number,ambient?:{gesture:IdleGesture;strength:number;task?:AmbientActivity|null;social?:SocialGesture|null}){
+export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:number,ambient?:{gesture:IdleGesture;strength:number;task?:AmbientActivity|null;social?:SocialGesture|null;work?:WorkMotion|null}){
  const resting=pose==="resting";
  const walking=pose==="walking",working=pose==="working"||pose==="support",ready=pose==="ready";
  const s=Math.sin(phase),t=time*3+rig.seed*6.28;
@@ -140,7 +141,7 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
   arm.pivot.rotation.set(walking?(handheld?-.32:-sign*s*.33):working?(i===0?-.44:-.57)+Math.sin(t+i)*.075:ready?-.17:0,0,(i===0?1:-1)*.075);
   arm.joint.rotation.x=walking?(handheld?-.52:-.12):working?-.64+(i===1?Math.sin(t*1.6)*.12:0):ready?-.3:0;
  }
- rig.body.position.y=-lowest;
+ rig.body.position.y=-lowest;rig.body.rotation.x=0;
  rig.head.rotation.set(working?.14+Math.sin(t)*.025:0,walking?0:Math.sin(t*.35)*.035,0);
  const idle=pose==="idle"||pose==="waiting"||pose==="blocked"||resting;
  if(idle&&ambient){
@@ -194,6 +195,19 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
    rig.arms[0].pivot.rotation.x=.045*breathe;rig.arms[1].pivot.rotation.x=-.045*breathe;
   }
  }else rig.body.rotation.z=0;
+ const motion=working?ambient?.work??null:null;
+ if(motion){
+  const m=sampleWorkMotion(motion,time,rig.seed);
+  for(let i=0;i<2;i++){
+   const arm=rig.arms[i]!;
+   arm.pivot.rotation.set(m.shoulder[i]!,0,m.spread[i]!);
+   arm.joint.rotation.x=m.elbow[i]!;
+  }
+  rig.head.rotation.x=m.headPitch;rig.head.rotation.y=m.headYaw;
+  // Lean at the neck instead of rotating the grounded leg hierarchy.
+  rig.head.rotation.x+=m.lean;
+ }
+ rig.root.userData.workMotion=motion;
  if(resting){rig.head.rotation.x=.06+Math.sin(time*1.7+rig.seed)*.035;for(const arm of rig.arms){arm.pivot.rotation.x=-.12;arm.joint.rotation.x=-.24;}}
  rig.root.userData.pose=pose;
  rig.root.userData.ambientGesture=idle?ambient?.gesture??"rest":null;
