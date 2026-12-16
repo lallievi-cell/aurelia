@@ -525,3 +525,38 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
 .aurelia-vacancy-options{display:grid;gap:4px}
 .aurelia-vacancy-options button{background:#315b50;color:#fffdf6;border-color:#315b50}
 .aurelia-vacancy-row button:focus-visible{outline:2px solid #397f70;outline-offset:1px}
+
+/* UX2.7c — consistent candidate comparison */
+.aurelia-recruit-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.aurelia-recruit-summary>div{display:grid;align-content:start;gap:4px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;min-width:0}
+.aurelia-recruit-summary small,.aurelia-recruit-context small{font-size:.75rem;line-height:1.25;color:var(--mist)}
+.aurelia-recruit-summary strong{font-size:.9rem;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.aurelia-candidate-card{display:grid;gap:10px}
+.aurelia-recruit-context{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;font-size:.78rem}
+.aurelia-recruit-context>span{font-weight:600;max-width:100%}
+
+/* UX2.7d — shared staff career, compact roster and individual inspector */
+.aurelia-career-panel{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px;min-width:0}
+.aurelia-career-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.aurelia-career-heading span,.aurelia-career-heading small{font-size:.75rem;color:var(--mist)}
+.aurelia-career-progress{height:7px;overflow:hidden;border-radius:99px;background:color-mix(in srgb,currentColor 12%,transparent)}
+.aurelia-career-progress i{display:block;height:100%;background:#358c7f;border-radius:inherit}
+.aurelia-career-veteran{display:grid;gap:3px;padding:8px;border:1px solid #b68b49;border-radius:8px}
+.aurelia-career-veteran small{font-size:.75rem;color:var(--mist)}
+.aurelia-career-training>summary{min-height:44px}
+.aurelia-career-training>div{padding-top:8px}
+
+/* UX2.7e — welfare controls and compact staff workspace */
+.aurelia-welfare-panel>summary{min-height:44px}
+.aurelia-welfare-panel>div{padding-top:8px;min-width:0}
+.aurelia-welfare-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.aurelia-welfare-metrics>div{display:grid;gap:4px;padding:8px 10px;border:1px solid #c5d2c6;border-radius:8px;min-width:0}
+.aurelia-welfare-metrics strong{font-size:1.15rem;font-variant-numeric:tabular-nums}
+.aurelia-welfare-metrics small,.aurelia-welfare-room small{font-size:.75rem;line-height:1.3;color:#526b61;overflow-wrap:anywhere}
+.aurelia-welfare-room,.aurelia-welfare-action{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 10px;text-align:left;border:1px solid #c5d2c6;border-radius:8px;min-width:0;overflow-wrap:anywhere}
+.aurelia-welfare-room>span{display:grid;gap:3px;min-width:0}
+.aurelia-welfare-room>span:last-child{text-align:right;flex-shrink:0}
+.aurelia-welfare-room[data-status]:not([data-status="ready"]){border-color:#b68b49}
+.aurelia-welfare-action:disabled{opacity:.5;cursor:not-allowed}
+.aurelia-welfare-attention{display:grid;gap:5px}
+@media(max-width:420px){.aurelia-staff-attention>div{padding:7px}.aurelia-staff-console .aurelia-roster-filter button{overflow-wrap:anywhere;line-height:1.2}.aurelia-career-panel{padding:8px}.aurelia-recruit-summary>div{padding:7px}.aurelia-welfare-room{font-size:.85rem}}

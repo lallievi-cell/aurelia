@@ -206,6 +206,13 @@ async function run(profile){
     // Real UI welfare purchases; only the energy test fixture below changes saved values.
     await page.getByRole("button",{name:"Staff",exact:true}).click();
     await page.getByTestId("staff-needs").first().waitFor({state:"visible"});
+    const welfarePanel=page.getByTestId("staff-comfort");
+    const openWelfarePanel=async()=>{
+      await welfarePanel.waitFor({state:"visible"});
+      if(await welfarePanel.getAttribute("open")===null)await welfarePanel.locator("summary").click();
+      await welfarePanel.getByTestId("welfare-metrics").waitFor({state:"visible"});
+    };
+    await openWelfarePanel();
     const preferred=name==="desktop"?"lounge":"canteen";
     const type=await page.getByTestId("welfare-build-"+preferred).isEnabled()?preferred:"lounge";
     const shortcut=page.getByTestId("welfare-build-"+type);
@@ -219,7 +226,8 @@ async function run(profile){
     assert.ok(welfareRoom);
     const openWelfare=async()=>{
       await page.getByRole("button",{name:"Staff",exact:true}).click();
-      await page.getByTestId("staff-comfort").getByRole("button",{name:new RegExp(type==="lounge"?"Sala relax ·":"Mensa ·")}).click();
+      await openWelfarePanel();
+      await welfarePanel.getByTestId("welfare-room-"+welfareRoom.id).click();
       await welfareInspector.getByTestId("welfare-service").waitFor({state:"visible"});
     };
     for(const [index,id] of (type==="lounge"?["divano","caffe"]:["tavolo-mensa","bancone-mensa"]).entries()){

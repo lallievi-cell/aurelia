@@ -1721,3 +1721,56 @@ test("vacancy board uses actual room capacity and only offers compatible unassig
  g=model.assign(g,operator.id,pilot.id);
  assert.ok(!vacancies.staffVacancies(g).some(r=>r.available.some(s=>s.id===operator.id)));
 });
+
+const recruitment=load("src/tycoon/engine/recruitmentOverview.ts");
+test("recruitment comparison uses real costs, command limits and stable sorting without mutation",()=>{
+ const g=model.newGame("Recruitment comparison","sintesi");
+ assert.ok(g.candidates.length>0);
+ const before=JSON.stringify(g),summary=recruitment.recruitmentOverview(g,"tutti","salary");
+ assert.equal(summary.rows.length,g.candidates.length);
+ for(let i=0;i<summary.rows.length;i++){
+  const r=summary.rows[i];
+  assert.equal(r.cost,model.hireCost(r.member.skill));
+  assert.equal(r.remainingCash,g.cash-r.cost);
+  if(i)assert.ok(summary.rows[i-1].member.salary<=r.member.salary);
+ }
+ assert.equal(JSON.stringify(g),before);
+ const poor={...g,cash:0};
+ assert.ok(recruitment.recruitmentOverview(poor).rows.every(r=>r.reason==="cash"||r.reason==="capacity"));
+ const role=g.candidates[0].role;
+ assert.ok(recruitment.recruitmentOverview(g,role).rows.every(r=>r.member.role===role));
+ const full={...g,staff:Array.from({length:model.headroom(g)},(_,i)=>({...g.candidates[0],id:"fixture-"+i}))};
+ assert.ok(recruitment.recruitmentOverview(full).rows.every(r=>r.reason==="capacity"));
+});
+
+const careerModule=load("src/tycoon/engine/staffCareer.ts");
+test("career preview follows cumulative XP and real paid training rules",()=>{
+ const g=model.newGame("Career preview","sintesi");
+ const member={...g.candidates[0],skill:2,xp:100,salary:1234,veteran:undefined};
+ const before=JSON.stringify(g),row=careerModule.staffCareer(g,member);
+ assert.equal(row.target,200);assert.equal(row.remaining,100);assert.equal(row.progress,50);
+ assert.equal(row.cost,model.trainCost(g,2));assert.equal(row.nextSalary,1333);assert.equal(row.nextSkill,3);
+ assert.equal(row.reason,model.hasTech(g,"formazione")?(g.cash<row.cost?"cash":null):"tech");
+ const max=careerModule.staffCareer(g,{...member,skill:6});
+ assert.equal(max.target,null);assert.equal(max.reason,"max");assert.equal(max.nextSalary,member.salary);
+ assert.equal(careerModule.staffCareer(g,{...member,xp:500}).progress,100);
+ assert.equal(JSON.stringify(g),before);
+});
+
+const welfareModule=load("src/tycoon/engine/staffWelfare.ts");
+test("welfare distinguishes live capacity, tracked roles and missing historical visits",()=>{
+ const g=model.newGame("Welfare overview","sintesi");
+ const operator={...g.candidates[0],id:"welfare-op",role:"operator",energy:35,morale:70};
+ const analyst={...operator,id:"welfare-qa",role:"qa",energy:65,morale:90};
+ const researcher={...operator,id:"welfare-research",role:"scientist",energy:0,morale:0};
+ const fixture={...g,staff:[operator,analyst,researcher],productionReport:undefined};
+ const before=JSON.stringify(fixture),view=welfareModule.staffWelfare(fixture);
+ assert.equal(view.tracked,2);assert.equal(view.averageEnergy,50);assert.equal(view.averageMorale,80);
+ assert.deepEqual(view.tired.map(s=>s.id),["welfare-op"]);assert.equal(view.visits,null);
+ assert.equal(view.seats,model.loungeSeats(fixture).length);
+ assert.equal(JSON.stringify(fixture),before);
+ const report={week:fixture.week,staffLoungeVisits:{}};
+ assert.equal(welfareModule.staffWelfare({...fixture,productionReport:report}).visits,0);
+ assert.equal(welfareModule.staffWelfare({...fixture,productionReport:{...report,week:fixture.week-1}}).visits,null);
+ assert.equal(welfareModule.staffWelfare({...fixture,staff:[]}).averageEnergy,null);
+});
