@@ -891,3 +891,43 @@ test("locomotion turns by shortest arc, eases stride and preserves grounded tran
   poseStaffRig(rig,"idle",2,0);blendStaffPose(rig,seat,.016);assert.equal(rig.legs[0].pivot.rotation.x,0);
  }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
 });
+
+import {staffDetail} from "../src/tycoon/art/staffDetail.ts";
+test("staff detail adapts to zoom with hysteresis and keeps the same instanced poses and colors",()=>{
+ assert.equal(staffDetail(60,"distant","balanced"),"close");
+ assert.equal(staffDetail(42,"close","balanced"),"close");
+ assert.equal(staffDetail(36,"close","balanced"),"medium");
+ assert.equal(staffDetail(12,"medium","balanced"),"distant");
+ assert.equal(staffDetail(22,"distant","balanced"),"distant");
+ assert.equal(staffDetail(28,"distant","balanced"),"medium");
+ assert.equal(staffDetail(45,"medium","low"),"medium");
+ const output=new THREE.Group(),scene=new THREE.Scene();scene.add(output);
+ const rigs=Array.from({length:24},(_,i)=>createStaffRig(["operator","scientist","qa","clinical","regulatory","commercial"][i%6],"detail-"+i));
+ const gs=new Set(),ms=new Set();
+ for(const rig of rigs){scene.add(rig.root);rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});}
+ const batch=new StaffBatch(output);
+ try{
+  batch.setRigs(rigs);batch.update();
+  const full=batch.stats();
+  const matrices=()=>output.children.map(m=>Array.from(m.instanceMatrix.array.slice(0,m.count*16)));
+  const colors=()=>output.children.map(m=>Array.from(m.instanceColor.array.slice(0,m.count*3)));
+  const before=matrices(),palette=colors();
+  const objects=[...output.children];
+  assert.equal(batch.setDetail("medium"),true);
+  const mid=batch.stats();assert.ok(mid.triangles<full.triangles*.6);
+  assert.equal(batch.setDetail("distant"),true);
+  const far=batch.stats();assert.ok(far.triangles<full.triangles*.3);
+  assert.equal(far.batches,4);assert.equal(far.parts,full.parts);
+  assert.equal(far.fullTriangles,full.triangles);
+  assert.deepEqual(matrices(),before);assert.deepEqual(colors(),palette);
+  assert.ok(output.children.every((o,i)=>o===objects[i]));
+  const cached=output.children.map(o=>o.geometry);
+  batch.setDetail("close");assert.equal(batch.stats().triangles,full.triangles);
+  batch.setDetail("distant");assert.ok(output.children.every((o,i)=>o.geometry===cached[i]));
+  assert.equal(batch.setDetail("distant"),false);
+  batch.setRigs(rigs.slice(0,6));batch.update();
+  assert.equal(batch.stats().batches,4);assert.equal(batch.stats().detail,"distant");
+  assert.ok(batch.stats().triangles<batch.stats().fullTriangles*.3);
+ }finally{batch.dispose();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+ assert.equal(output.children.length,0);
+});
