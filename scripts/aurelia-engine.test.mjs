@@ -1582,3 +1582,40 @@ test("M2.3 canteen visits conserve time and morale stays bounded",()=>{
   assert.equal(plain.energy,food.energy);assert.ok(food.morale>plain.morale&&relax.morale>food.morale);
   assert.ok(relax.morale<=100&&relax.energy<=100);
 });
+
+test("M2.3 welfare capacity scales to eight eligible staff without duplicate seats or lost work",()=>{
+  let {game:g,roomId}=loungeFixture("canteen");
+  g=model.installGear(g,roomId,0,"tavolo-mensa");
+  g=model.installGear(g,roomId,1,"bancone-mensa");
+  const source=g.staff.find(s=>s.role==="operator"&&s.roomId);
+  assert.ok(source);
+  const state=g.staffMotion[source.id];
+  assert.equal(state.state,"arrived");
+  const trip=motion.staffRestRoundTrip(g,source.id,roomId);
+  assert.ok(trip&&trip.length/motion.STEPS_PER_WEEK<.7,"fixture must allow useful spare-time visits");
+  const run=(game,count)=>{
+    const trial=structuredClone(game);
+    // Controlled allocator stress fixture; not a legal hiring/assignment scenario.
+    trial.staff=Array.from({length:count},(_,i)=>({...source,id:"welfare-stress-"+i,energy:40,resting:false}));
+    trial.staffMotion=Object.fromEntries(trial.staff.map(s=>[s.id,{...structuredClone(state),traversed:[{...state.cell}]}]));
+    const work=Object.fromEntries(trial.staff.map(s=>[s.id,.05])),original=structuredClone(work),rest={},visits={};
+    needs.planIdleLoungeVisits(trial,model.loungeSeats(trial),rest,visits,work);
+    assert.deepEqual(work,original);
+    const used=Object.values(visits);
+    assert.equal(new Set(used.map(v=>v.roomId+":"+v.stationIndex+":"+v.seat)).size,used.length);
+    for(const [id,v] of Object.entries(visits)){
+      assert.ok(v.travel+rest[id]+work[id]<=1+1e-8);
+      assert.ok(v.rest>0&&v.moraleBonus===4);
+      assert.equal(trial.staff.find(s=>s.id===id).roomId,source.roomId);
+    }
+    needs.planIdleLoungeVisits(trial,model.loungeSeats(trial),rest,visits,work);
+    assert.equal(Object.keys(visits).length,used.length);
+    return used.length;
+  };
+  assert.equal(run(g,2),2);
+  assert.equal(run(g,4),4);
+  assert.equal(run(g,8),4,"one table saturates at four reservations");
+  const expanded=model.installGear(g,roomId,2,"tavolo-mensa");
+  assert.equal(typeof expanded,"object");
+  assert.equal(run(expanded,8),8,"second table doubles finite recovery capacity");
+});
