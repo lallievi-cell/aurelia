@@ -44,7 +44,8 @@ export type RoomType =
   | "regulatory"
   | "power"
   | "water"
-  | "lounge";
+  | "lounge"
+  | "canteen";
 export type TechId =
   | "gmp"
   | "acquisti"
@@ -376,6 +377,7 @@ export const TECH: TechDef[] = [
 ];
 
 export const ROOMS: RoomDef[] = [
+  { type: "canteen", name: "Mensa", blurb: "Tavoli e bancone ristoro per recuperare energia e migliorare il morale, con quattro posti per tavolo.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 55_000, upkeep: 1_200, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: null, max: 3, role: null, roleLabel: "", need: {} },
   { type: "lounge", name: "Sala relax", blurb: "Con un divano il personale recupera energia durante le pause. Il caffè migliora il recupero.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 30_000, upkeep: 300, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: null, max: 4, role: null, roleLabel: "", need: {} },
   { type: "hq", name: "Direzione", blurb: "Già in piedi.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 0, upkeep: 12_000, parcels: ["fondazione"], tech: null, max: 1, role: "commercial", roleLabel: "Commerciali", need: {} },
   { type: "gown", name: "Spogliatoio", blurb: "Serve prima dell'impianto e della suite.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 40_000, upkeep: 2_000, parcels: ["fondazione", "produzione"], tech: "gmp", max: 1, role: null, roleLabel: "", need: { 2: "badge" } },
@@ -399,6 +401,8 @@ export const ROOMS: RoomDef[] = [
 ];
 
 export const GEAR: GearDef[] = [
+  { id: "tavolo-mensa", name: "Tavolo con sedute", kind: "furn", room: "canteen", tech: null, cost: 14_000, upkeep: 0, kw: 0, supply: 0, maxLevel: 1, limit: 2 },
+  { id: "bancone-mensa", name: "Bancone ristoro", kind: "util", room: "canteen", tech: null, cost: 24_000, upkeep: 800, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "divano", name: "Divano", kind: "furn", room: "lounge", tech: null, cost: 10_000, upkeep: 0, kw: 0, supply: 0, maxLevel: 1, limit: 2 },
   { id: "caffe", name: "Distributore di caffè", kind: "util", room: "lounge", tech: null, cost: 8_000, upkeep: 0, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "scrivania", name: "Scrivania", kind: "furn", room: "hq", tech: null, cost: 0, upkeep: 0, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
@@ -940,7 +944,7 @@ export function removeCorridor(g: Game, c: number, r: number) {
 export function canPlace(g: Game, type: RoomType, c: number, r: number) {
   const def = roomDef(type);
   if (type === "hq") return "La direzione c'è già.";
-  if(type==="lounge"&&g.stats.batches===0)return "Disponibile dopo il primo lotto consegnato.";
+  if((type==="lounge"||type==="canteen")&&g.stats.batches===0)return "Disponibile dopo il primo lotto consegnato.";
   if (def.tech && !hasTech(g, def.tech)) return `Prima la tecnica «${techDef(def.tech).name}».`;
   if (countType(g, type) >= maxRooms(g, type)) return "Non puoi averne un'altra.";
   if (g.cash < def.shell) return "Cassa insufficiente.";
@@ -2155,11 +2159,15 @@ export function qcServiceBudget(g:Game,room:Room,actualWeek=false,rest:RestPlan=
 /** Every installed powered/connected sofa offers two distinct weekly seats. */
 export function loungeSeats(g:Game):LoungeSeat[]{
   const seats:LoungeSeat[]=[];
-  for(const room of g.rooms.filter(r=>r.type==="lounge"&&roomOnline(g,r)&&r.halt<=0)){
+  for(const room of g.rooms.filter(r=>(r.type==="lounge"||r.type==="canteen")&&roomOnline(g,r)&&r.halt<=0)){
     const coffee=room.slots.some((s,i)=>s.item?.defId==="caffe"&&gearOn(g,room.id,i));
+    const food=room.slots.some((s,i)=>s.item?.defId==="bancone-mensa"&&gearOn(g,room.id,i));
     room.slots.forEach((s,i)=>{
       if(s.item?.defId==="divano"&&gearOn(g,room.id,i)){
-        for(let seat=0;seat<2;seat++)seats.push({roomId:room.id,stationIndex:i,seat,recovery:coffee?120:100});
+        for(let seat=0;seat<2;seat++)seats.push({roomId:room.id,stationIndex:i,seat,recovery:coffee?120:100,moraleBonus:8});
+      }
+      if(food&&s.item?.defId==="tavolo-mensa"&&gearOn(g,room.id,i)){
+        for(let seat=0;seat<4;seat++)seats.push({roomId:room.id,stationIndex:i,seat,recovery:120,moraleBonus:4});
       }
     });
   }
@@ -3329,6 +3337,10 @@ export function skipLesson(g: Game) {
 
 export function gearNote(id: string) {
   const notes: Record<string, string> = {
+    "tavolo-mensa":"Quattro posti per le pause automatiche. Richiede un bancone ristoro operativo nella stessa mensa.",
+    "bancone-mensa":"Rende utilizzabili i tavoli della mensa; recupero energia rapido, richiede 1 kW.",
+    divano:"Due posti per le pause automatiche; la sala relax favorisce il morale.",
+    caffe:"Aumenta il recupero energia dei divani nella stessa sala relax quando è alimentato.",
     scaffale: "25 unità aggiuntive per livello dello scaffale e della stanza, quando è utilizzabile. Non consuma elettricità.",
     accettazione: "Acquisti di materiali base e consumabili: −8% se il banco è operativo.",
     transpallet: "Aumenta del 10% la capacità degli scaffali nella stessa stanza.",
@@ -3373,6 +3385,7 @@ export function gearNote(id: string) {
 }
 
 export function roomLevelNote(type: RoomType) {
+  if(type==="canteen"||type==="lounge")return "La capacità dipende dai posti installati, non dal livello della stanza.";
   if (type === "pilot" || type === "plant" || type === "sterile") return "Ogni livello rende la linea circa il 6% più svelta. Il mantenimento sale. Al 3 entra un posto in più.";
   if (type === "warehouse") return "Gli scaffali tengono di più. Il mantenimento sale. Al 3 entra un posto in più.";
   if (type === "power") return "Il trasformatore rende di più. Al 3 entra un posto in più.";
