@@ -140,7 +140,7 @@ async function run(profile){
     const still=await stats();
     assert.equal(still.frames,paused.frames,"paused idle scene must not redraw");
     await page.keyboard.press("e");
-    await page.waitForFunction(()=>{const c=document.querySelector('[data-testid="campus-scene"] canvas');const x=JSON.parse(c?.dataset.renderStats||"null");return x&&!x.camera.moving;});
+    await page.waitForFunction(angle=>{const c=document.querySelector('[data-testid="campus-scene"] canvas');const x=JSON.parse(c?.dataset.renderStats||"null");return x&&!x.camera.moving&&Math.abs(Math.atan2(Math.sin(x.camera.angle-angle),Math.cos(x.camera.angle-angle))+Math.PI/2)<.01;},still.camera.angle);
     await page.waitForTimeout(900);
     const rotated=await stats();
     assert.ok(rotated.frames>still.frames,"camera rotation must invalidate paused frame");
