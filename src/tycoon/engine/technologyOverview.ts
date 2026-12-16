@@ -28,3 +28,19 @@ export function technologyOverview(g:Game){
  });
  return {graph,rows,branches,owned:rows.filter(r=>r.state==="owned"||r.state==="mastered").length,mastered:rows.filter(r=>r.state==="mastered").length,ready:rows.filter(r=>r.state==="ready").length,blocked:rows.filter(r=>r.state==="blocked").length};
 }
+
+/** Stable topological columns. No new edges; all coordinates are presentation only. */
+export function technologyLayout(graph=technologyGraph()){
+ const width=166,height=70,gapX=42,gapY=16,pad=14;
+ const columns=Array.from({length:Math.max(0,...graph.nodes.map(n=>n.depth))+1},(_,i)=>graph.nodes.filter(n=>n.depth===i));
+ const maxRows=Math.max(1,...columns.map(c=>c.length));
+ const nodes=columns.flatMap((column,depth)=>column.map((node,row)=>({...node,x:pad+depth*(width+gapX),y:pad+(maxRows-column.length)*(height+gapY)/2+row*(height+gapY),width,height})));
+ const byId=new Map(nodes.map(n=>[n.id,n]));
+ const edges=graph.edges.map(edge=>{
+  const from=byId.get(edge.from)!,to=byId.get(edge.to)!;
+  const x1=from.x+width,y1=from.y+height/2,x2=to.x,y2=to.y+height/2;
+  const bend=(x2-x1)*.5;
+  return {...edge,path:`M ${x1} ${y1} C ${x1+bend} ${y1}, ${x2-bend} ${y2}, ${x2} ${y2}`};
+ });
+ return {nodes,edges,width:pad*2+columns.length*width+Math.max(0,columns.length-1)*gapX,height:pad*2+maxRows*height+(maxRows-1)*gapY};
+}
