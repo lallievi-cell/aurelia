@@ -105,7 +105,6 @@ import {
   techOpens,
   TIER_LABEL,
   TRAIT_LABEL,
-  TRAIT_NOTE,
   resolveDecision,
   tick,
   train,
@@ -137,6 +136,7 @@ import { campusHint, roomIssue } from "@/tycoon/engine/guidance";
 import { buyIntroUpgrade, introUpgrades, setGuideHidden, weekDurationMs, canAdvance, shouldPauseForDelivery } from "@/tycoon/engine/session";
 import { fireConfetti } from "@/tycoon/celebrate";
 import { xpForSkill } from "@/tycoon/staff_xp";
+import { traitDescription } from "@/tycoon/engine/staffTraits";
 import { DecisionModal } from "@/components/DecisionModal";
 import { FinanceView } from "@/components/FinanceView";
 
@@ -1848,7 +1848,7 @@ function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }
             </div>
             {member.veteran && (
               <div className="mt-1.5 p-2 rounded-xl bg-amber/10 border border-amber/25 text-xs">
-                <span className="font-bold text-amber block">⭐ Tratto Veterano: {member.veteran.name}</span>
+                <span className="font-bold text-amber block">⭐ Titolo veterano: {member.veteran.name}</span>
                 <span className="text-mist">{member.veteran.note}</span>
               </div>
             )}
@@ -1864,7 +1864,7 @@ function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }
               </div>
             )}
             <p className="mt-2 text-sm">{dutyOf(game, member)}</p>
-            <p className="text-sm text-mist">{TRAIT_NOTE[member.trait]}</p>
+            <p className="text-sm text-mist">{traitDescription(member)}</p>
             <div className="mt-2 flex flex-wrap gap-1">
               {member.roomId ? (
                 <button
@@ -1925,7 +1925,7 @@ function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }
               </span>
             </div>
             <div className="mt-2"><Pips n={member.skill} /></div>
-            <p className="mt-1 text-sm text-mist">{TRAIT_NOTE[member.trait]}</p>
+            <p className="mt-1 text-sm text-mist">{traitDescription(member)}</p>
             {full ? <p className="mt-2 text-sm text-amber">La direzione è piena. Alza il suo livello.</p> : (
               <button
                 data-testid={`hire-${member.role}`}
