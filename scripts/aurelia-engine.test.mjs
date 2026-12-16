@@ -596,8 +596,8 @@ test("M1.2 new quotes distinguish routine, urgent and specialist terms and prese
 
 const catalog=load("src/tycoon/engine/catalog.ts");
 test("C1.1 all existing catalog definitions pass reference and graph validation",()=>{
-  assert.equal(model.ROOMS.length,20);
-  assert.equal(model.GEAR.length,58);
+  assert.equal(model.ROOMS.length,21);
+  assert.equal(model.GEAR.length,60);
   assert.equal(model.TECH.length,25);
   assert.deepEqual(catalog.catalogErrors(),[]);
   const broken=structuredClone(model.TECH);
