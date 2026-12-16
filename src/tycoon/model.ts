@@ -2159,7 +2159,7 @@ export function loungeSeats(g:Game):LoungeSeat[]{
     const coffee=room.slots.some((s,i)=>s.item?.defId==="caffe"&&gearOn(g,room.id,i));
     room.slots.forEach((s,i)=>{
       if(s.item?.defId==="divano"&&gearOn(g,room.id,i)){
-        for(let seat=0;seat<2;seat++)seats.push({roomId:room.id,stationIndex:i,seat,recovery:coffee?70:60});
+        for(let seat=0;seat<2;seat++)seats.push({roomId:room.id,stationIndex:i,seat,recovery:coffee?120:100});
       }
     });
   }
