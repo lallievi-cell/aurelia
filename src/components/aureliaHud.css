@@ -560,3 +560,15 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
 .aurelia-welfare-action:disabled{opacity:.5;cursor:not-allowed}
 .aurelia-welfare-attention{display:grid;gap:5px}
 @media(max-width:420px){.aurelia-staff-attention>div{padding:7px}.aurelia-staff-console .aurelia-roster-filter button{overflow-wrap:anywhere;line-height:1.2}.aurelia-career-panel{padding:8px}.aurelia-recruit-summary>div{padding:7px}.aurelia-welfare-room{font-size:.85rem}}
+
+/* UX2.9a — research workbench: state hierarchy before project detail */
+.aurelia-research-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.aurelia-research-summary>div{display:grid;gap:4px;padding:8px;border:1px solid #c5d2c6;border-radius:8px;background:#f8f9ef;min-width:0}
+.aurelia-research-summary small{font-size:.72rem;line-height:1.25;color:#526b61;overflow-wrap:anywhere}
+.aurelia-research-summary strong{font-size:1.25rem;color:#23483f;font-variant-numeric:tabular-nums}
+.aurelia-research-entry{min-width:0;display:grid;gap:4px}
+.aurelia-research-status{display:grid;gap:3px;padding:9px 11px;border:1px solid #b9cbbf;border-left:4px solid #358c7f;border-radius:8px;background:#edf2e8;color:#23483f;font-size:.8rem}
+.aurelia-research-status span,.aurelia-research-status small{overflow-wrap:anywhere}
+.aurelia-research-entry[data-status="blocked"] .aurelia-research-status,.aurelia-research-entry[data-status="decision"] .aurelia-research-status{border-left-color:#b68b49;background:#f8eed9;color:#654822}
+.aurelia-research-entry[data-status="queued"] .aurelia-research-status{border-left-color:#849487}
+@media(max-width:480px){.aurelia-research-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
