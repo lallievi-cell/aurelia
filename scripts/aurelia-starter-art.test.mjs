@@ -192,3 +192,34 @@ test("camera framing fits projected room bounds across all cardinal views",()=>{
   assert.deepEqual(anchoredPan({x:4,z:6},{x:1,z:7}),{x:3,z:-1});
   assert.ok(Math.abs(decayPan(1/30)-decayPan(1/60)**2)<1e-9);
 });
+
+import { gardenLayout, perimeterLayout, createLandscape } from "../src/tycoon/art/landscape.ts";
+test("deterministic garden variants stay on their own tile",()=>{
+  for(let x=-20;x<=20;x+=2.4)for(let z=-20;z<=20;z+=2.4){
+    const p={x,z},parts=gardenLayout([p]);
+    assert.deepEqual(parts,gardenLayout([p]));
+    for(const t of parts){
+      const rx=(Math.abs(Math.cos(t.angle))*t.sx+Math.abs(Math.sin(t.angle))*t.sz)/2;
+      const rz=(Math.abs(Math.sin(t.angle))*t.sx+Math.abs(Math.cos(t.angle))*t.sz)/2;
+      assert.ok(Math.abs(t.x-x)+rx<=1.2+1e-8,"garden width");
+      assert.ok(Math.abs(t.z-z)+rz<=1.2+1e-8,"garden depth");
+    }
+  }
+});
+test("perimeter furniture never occupies playable grid; instanced batch has bounded draws",()=>{
+  const parts=perimeterLayout(48,38.4);
+  assert.deepEqual(parts,perimeterLayout(48,38.4));
+  for(const p of parts){
+    const rx=(Math.abs(Math.cos(p.angle))*p.sx+Math.abs(Math.sin(p.angle))*p.sz)/2;
+    const rz=(Math.abs(Math.sin(p.angle))*p.sx+Math.abs(Math.cos(p.angle))*p.sz)/2;
+    assert.ok(Math.abs(p.x)-rx>=24||Math.abs(p.z)-rz>=19.2,"perimeter stays outside playable grid");
+  }
+  const root=createLandscape(parts,"test-landscape");
+  try{
+    assert.ok(parts.length>150);
+    assert.ok(root.children.length<=12);
+    assert.equal(root.children.reduce((sum,m)=>sum+m.count,0),parts.length);
+    assert.ok(root.children.every(m=>m.isInstancedMesh&&m.instanceColor&&m.boundingSphere));
+    assert.deepEqual(createLandscape([],"empty").children,[]);
+  }finally{root.children.forEach(m=>{m.dispose();m.geometry.dispose();m.material.dispose();});}
+});
