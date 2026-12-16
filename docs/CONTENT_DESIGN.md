@@ -94,3 +94,6 @@ C6 scenario 1 content lock (M6): six core rooms, 24–32 objects target, 3 contr
 C7 art/asset/UX (M7 throughout): design and animation coverage per catalog item, coherent icons and tooltips, no placeholders for locked final slice. Physical device performance budget and screenshots.
 C8 scenario-driven expansion (M8): introduce new pools gradually; every map adds unique content and a new problem, not reskins. Final campaign targets remain ranges; remove unused duplicates.
 Every content package must update inventory/disposition and GDD, implement effect + visual/UI + test + calibration + migration, run CI and publish verified Pages. New content is complete only if discoverable, usable, visible, meaningful, affordable, balanced enough for current slice, and tested.
+
+## C1.3 production flow implementation
+Existing room/item definitions unchanged. Shared deterministic queue planner assigns each flexible order to one line in the forecast; actual dispatch selects fastest free compatible line with same pin-first/deadline order. Material readiness separates storage, manual replenishment and cash; shared status and compact workload UI distinguish waiting from actual outage. Forecast remains conservative, no full scheduling guarantee. See docs/implementation/C1.3.md.
