@@ -99,3 +99,6 @@ Every content package must update inventory/disposition and GDD, implement effec
 Existing room/item definitions unchanged. Shared deterministic queue planner assigns each flexible order to one line in the forecast; actual dispatch selects fastest free compatible line with same pin-first/deadline order. Material readiness separates storage, manual replenishment and cash; shared status and compact workload UI distinguish waiting from actual outage. Forecast remains conservative, no full scheduling guarantee. See docs/implementation/C1.3.md.
 
 M1.4b candidate calibration: unfiltered .85, filtered 1.15 plus existing line bonus; new pilot base 135k; specialist entry coverage gap 8 below target, with actual QC and a delivered lot. New urgent bonus forfeited on lateness (legacy quotes unaffected). See docs/implementation/M1.4b.md; pending paired rerun.
+
+## C2 — Estensione benessere approvata
+La Mensa è un servizio distinto dalla Sala relax, non una nuova barra della fame. ID stabili `canteen`, `tavolo-mensa`, `bancone-mensa`; capacità 4 posti/tavolo solo con bancone acceso e connessione; condivide l'allocatore pause di `lounge`, `divano`, `caffe`. Prezzi, recupero, morale e limiti in GDD §7.1. Nessuna attribuzione produttiva senza tempo disponibile. Valori da calibrare.
