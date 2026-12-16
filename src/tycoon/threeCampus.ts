@@ -8,6 +8,8 @@ import { createCampusLighting, ContactShadows, type ContactFootprint } from "@/t
 import { RenderBudget, renderPixelRatio, terrainSignature } from "@/tycoon/art/renderBudget";
 import { createStarterAsset, hasStarterAsset, type StarterAsset, type AssetActivity } from "@/tycoon/art/starterAssets";
 import { ROOM_ART } from "@/tycoon/art/direction";
+import { addRoomSignage } from "@/tycoon/art/roomSignage";
+import { roomFloorFinish } from "@/tycoon/art/floorCharacter";
 import { createStarterInterior, interiorReservations, isStarterInterior } from "@/tycoon/art/starterInteriors";
 import { campusNavigation } from "@/tycoon/engine/navigation";
 import { staffPresentation, type StaffPresentation } from "@/tycoon/engine/staffPresentation";
@@ -17,7 +19,7 @@ import {
   grassTexture,
   paverTexture,
   asphaltTexture,
-  epoxyTexture,
+  roomFinishTexture,
   concreteTexture,
   skyTexture,
   withRepeat,
@@ -1132,7 +1134,7 @@ export class ThreeCampus {
     const smartDoor = this.findSmartRoomDoor(room, game);
 
     // 1. FLOOR COLOR BASED ON OVERLAY MODE
-    const starterTheme = isStarterInterior(room.type) ? ROOM_ART[room.type] : null;
+    const starterTheme = ROOM_ART[room.type]??null;
     let floorColor = online ? (starterTheme ? new THREE.Color(starterTheme.floor).getHex() : theme.floor) : 0x94a3b8;
     let emissiveColor = 0x000000;
     let emissiveInt = 0;
@@ -1154,21 +1156,22 @@ export class ThreeCampus {
       emissiveInt = 0.3;
     }
 
-    // High-gloss Cleanroom Floor Slab with subtle beveled border
-    const epoxyTex = withRepeat(epoxyTexture(), Math.max(1, room.w), Math.max(1, room.h));
+    // Functional matte finish; diagnostic overlays retain a neutral resin base.
+    const floorFinish=roomFloorFinish(room.type,this.overlayMode==="normal");
+    const finishTex=withRepeat(roomFinishTexture(floorFinish.finish),Math.max(1,room.w),Math.max(1,room.h));
     const floorGeo = new THREE.BoxGeometry(roomW * 0.98, 0.16, roomD * 0.98);
     const floorMat = new THREE.MeshStandardMaterial({
-      map: epoxyTex,
+      map: finishTex,
       color: floorColor,
       emissive: emissiveColor,
       emissiveIntensity: emissiveInt,
-      roughness: starterTheme ? 0.72 : 0.18,
-      metalness: starterTheme ? 0 : 0.1,
+      roughness:floorFinish.roughness,
+      metalness:floorFinish.metalness,
     });
     const floorMesh = new THREE.Mesh(floorGeo, floorMat);
     floorMesh.position.y = 0.08;
     floorMesh.receiveShadow = true;
-    floorMesh.userData = { type: "room", roomId: room.id };
+    floorMesh.userData = { type: "room", roomId: room.id, finish:floorFinish.finish };
     roomRoot.add(floorMesh);
     this.interactiveMeshes.push(floorMesh);
 
@@ -1193,6 +1196,7 @@ export class ThreeCampus {
       accent:starterTheme?.trim??theme.accent,online,roomType:room.type,
       windows:theme.motif!=="power"&&theme.motif!=="dock"&&theme.motif!=="water",
     });
+    addRoomSignage(envelope.root,room.type,roomW,roomD,wallHeight,smartDoor.exists?smartDoor.wall:undefined,ROOM_ART[room.type]?.trim??"#64928C");
     envelope.setViewAngle(this.cameraAngle);
     this.roomEnvelopes.push(envelope);
     roomRoot.add(envelope.root);
@@ -2069,7 +2073,7 @@ export class ThreeCampus {
       if(now-this.lastEvidenceMs>=500||!continuous){
         this.lastEvidenceMs=now;
         const info=this.renderer.info;
-        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,z:this.camTarget.z,moving:!!this.cameraMotion},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null,roomEnvelopes:this.roomEnvelopes.map(e=>e.root.userData),interiors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>c.name.startsWith("aurelia-interior-")).map(c=>({roomId:r.userData.roomId,...c.userData})))});
+        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,z:this.camTarget.z,moving:!!this.cameraMotion},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,roomSigns:this.buildingsGroup.getObjectsByProperty("name","aurelia-room-plaque").map(p=>({roomId:p.parent?.parent?.parent?.parent?.userData.roomId,...p.userData,visible:p.parent?.visible})),corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null,roomEnvelopes:this.roomEnvelopes.map(e=>e.root.userData),floors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>typeof c.userData.finish==="string").map(c=>({roomId:r.userData.roomId,finish:c.userData.finish}))),interiors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>c.name.startsWith("aurelia-interior-")).map(c=>({roomId:r.userData.roomId,...c.userData})))});
       }
     } catch {
       // Catch transient context loss on mobile
