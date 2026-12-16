@@ -135,6 +135,7 @@ import {
 } from "@/tycoon/model";
 import { clearGame, loadGame, saveGame } from "@/tycoon/save";
 import { campusHint, roomIssue } from "@/tycoon/engine/guidance";
+import { staffPresentation } from "@/tycoon/engine/staffPresentation";
 import { buyIntroUpgrade, introUpgrades, setGuideHidden, weekDurationMs, canAdvance, shouldPauseForDelivery } from "@/tycoon/engine/session";
 import { fireConfetti } from "@/tycoon/celebrate";
 import { xpForSkill } from "@/tycoon/staff_xp";
@@ -871,6 +872,7 @@ function Sheet({
           <button
             type="button"
             aria-label={collapsed ? "Espandi scheda" : "Riduci scheda"}
+            aria-expanded={!collapsed}
             title={collapsed ? "Espandi" : "Riduci a barra"}
             onClick={() => setCollapsed((v) => !v)}
             className="grid h-9 w-9 place-items-center rounded-full bg-paper hover:bg-card border border-line/70 text-mist hover:text-ink transition-all cursor-pointer active:scale-95 shadow-2xs"
@@ -1044,17 +1046,28 @@ function RoomPanel({
   const connection=online?null:connectionPlan(game,room);
   const installed=room.slots.filter(s=>s.item).length;
   const operational=room.slots.filter((s,i)=>s.item&&gearOperational(game,id,i)).length;
+  const presentations=new Map(staffPresentation(game).filter(p=>p.roomId===id).map(p=>[p.staffId,p]));
+  const poseLabels={walking:"In arrivo",blocked:"Percorso bloccato",idle:"In attesa",waiting:"In attesa",ready:"Pronto alla postazione",working:"In lavorazione",support:"Supporto operativo"} as const;
+  const shortcuts=[...(def.role?[{id:"room-crew-section",label:"Personale",icon:Users}]:[]),{id:"room-equipment-section",label:"Attrezzature",icon:Box},{id:"room-development-section",label:"Sviluppo",icon:GitBranch},{id:"room-layout-section",label:"Disposizione",icon:Move}];
   return (
     <div data-testid="room-management" className="aurelia-room-panel grid gap-3">
+      <nav className="aurelia-room-shortcuts" aria-label="Sezioni della stanza">
+        {shortcuts.map(({id:section,label,icon:Icon})=><button key={section} type="button" aria-label={"Vai a "+label.toLowerCase()} data-testid={"jump-"+section} onClick={event=>{
+          const panel=event.currentTarget.closest("[data-testid=room-management]");
+          const body=event.currentTarget.closest(".aurelia-sheet-body");
+          const target=panel?.querySelector(`[data-testid="${section}"]`);
+          if(body&&target)body.scrollTop+=target.getBoundingClientRect().top-body.getBoundingClientRect().top-6;
+        }}><Icon className="h-4 w-4" aria-hidden="true"/><span>{label}</span></button>)}
+      </nav>
       <section data-testid="room-status-summary" aria-label="Stato della stanza" className="aurelia-room-status">
         <div className="flex items-center justify-between gap-2">
           <span className="aurelia-room-kicker">Stato operativo</span>
           <span className="aurelia-room-level">Liv. {room.level} · {room.w}×{room.h}</span>
         </div>
         <div className="aurelia-room-indicators">
-          <div><span>Macchinari</span><strong>{operational}/{installed}</strong><small>operativi / installati</small></div>
-          <div><span>Postazioni</span><strong>{installed}/{anchorsOf(room)}</strong><small>occupate</small></div>
-          {def.role&&<div><span>Personale</span><strong>{crew.length}/{slotsFor(room)}</strong><small>assegnato / posti</small></div>}
+          <div><span>Macchinari</span><strong>{operational}/{installed}</strong><small>operativi / installati</small><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:installed?100*operational/installed+"%":"0%"}}/></span></div>
+          <div><span>Postazioni</span><strong>{installed}/{anchorsOf(room)}</strong><small>occupate</small><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:100*installed/Math.max(1,anchorsOf(room))+"%"}}/></span></div>
+          {def.role&&<div><span>Personale</span><strong>{crew.length}/{slotsFor(room)}</strong><small>assegnato / posti</small><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:100*crew.length/Math.max(1,slotsFor(room))+"%"}}/></span></div>}
         </div>
         <div className={`aurelia-room-condition ${status.tone==="warning"?"is-warning":"is-ready"}`}>
           <p className="font-semibold">{status.title}</p>
@@ -1071,10 +1084,11 @@ function RoomPanel({
           <h3 className="aurelia-section-title"><Users className="h-4 w-4"/> Personale <span>{crew.length} assegnati</span></h3>
           {crew.length===0&&free.length===0&&<p className="text-sm text-mist">Nessun addetto disponibile. Puoi assumere personale dalla sezione Staff.</p>}
           {crew.map((s) => (
-            <div key={s.id} className="flex items-center justify-between rounded-xl bg-paper px-3 py-2">
-              <span>
-                {s.name}
+            <div key={s.id} className="aurelia-crew-row flex items-center justify-between rounded-xl bg-paper px-3 py-2">
+              <span className="min-w-0">
+                <span className="aurelia-crew-name">{s.name}</span>
                 <span className="block text-sm text-mist">{TRAIT_LABEL[s.trait]} · abilità {s.skill}</span>
+                <span data-testid={"room-staff-state-"+s.id} data-pose={presentations.get(s.id)?.pose??"idle"} className="aurelia-crew-state">{poseLabels[presentations.get(s.id)?.pose??"idle"]}</span>
               </span>
               <button type="button" className="min-h-11 rounded-full px-3 text-sm text-teal hover:bg-teal/10 transition-colors" data-testid={`unassign-${s.role}`} onClick={() => { soundClick(); apply(assign(game, s.id, null)); }}>
                 Togli
@@ -1105,15 +1119,16 @@ function RoomPanel({
         }
         const spec = gearDef(item.defId);
         const on = gearOn(game, id, index);
+        const gearState=!online?"Scollegata":room.halt>0?"In pausa":!on?"Senza corrente":gearOperational(game,id,index)?"Operativa":"In attesa di personale";
         return (
-          <div key={index} className="aurelia-gear-slot is-equipped">
+          <div key={index} className="aurelia-gear-slot is-equipped" data-state={gearState==="Operativa"?"ready":"waiting"}>
             <p className="aurelia-room-kicker">Postazione {index+1}</p>
             <p className="font-medium">
               {item.defId === "reattore" && item.level === 2 ? "Reattore 50 L" : item.defId === "reattore" && item.level === 3 ? "Reattore 200 L" : spec.name}
               {item.mat ? ` · ${MAT_LABEL[item.mat]}` : ""}
             </p>
             <p className="text-sm text-mist">
-              Livello {item.level}/{spec.maxLevel} · {!online?"Scollegata":room.halt>0?"In pausa":!on?"Senza corrente":gearOperational(game,id,index)?"Operativa":"In attesa di personale"}
+              Livello {item.level}/{spec.maxLevel} · <span className="aurelia-gear-state">{gearState}</span>
             </p>
             <p className="text-sm">{gearNote(item.defId)}</p>
             <div className="mt-2 flex gap-2">

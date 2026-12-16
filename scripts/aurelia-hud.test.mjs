@@ -94,6 +94,11 @@ try{
    await panel.waitFor({state:"visible"});
    for(const section of ["room-status-summary","room-crew-section","room-equipment-section","room-development-section","room-layout-section"])
      assert.equal(await panel.getByTestId(section).count(),1,"missing "+section);
+   const shortcuts=panel.getByRole("navigation",{name:"Sezioni della stanza"});
+   assert.equal(await shortcuts.getByRole("button").count(),4);
+   await shortcuts.getByTestId("jump-room-equipment-section").click();
+   await page.waitForFunction(()=>{const body=document.querySelector(".aurelia-sheet-body");const target=document.querySelector('[data-testid="room-equipment-section"]');if(!body||!target)return false;const b=body.getBoundingClientRect(),t=target.getBoundingClientRect();return body.scrollTop>0&&t.top<b.bottom&&t.bottom>b.top;});
+   assert.equal(await panel.locator(".aurelia-room-meter").count(),3);
    const slot=panel.getByTestId("gear-slot-0");
    await slot.click();assert.equal(await slot.getAttribute("aria-expanded"),"true");
    const gear=panel.getByTestId("gear-catalog");
@@ -114,6 +119,12 @@ try{
    const room=g.rooms.find(r=>r.type==="pilot");
    assert.ok(room.slots.some(s=>s.item?.defId==="reattore"));
    assert.ok(g.staff.some(s=>s.roomId===room.id&&s.role==="operator"));
+   const operator=g.staff.find(s=>s.roomId===room.id&&s.role==="operator");
+   const state=panel.getByTestId("room-staff-state-"+operator.id);
+   assert.ok(["walking","blocked","idle","waiting","ready","working","support"].includes(await state.getAttribute("data-pose")));
+   if(g.staffMotion?.[operator.id]?.state==="walking")assert.equal(await state.innerText(),"In arrivo");
+   assert.equal(await panel.locator(".aurelia-gear-slot.is-equipped .aurelia-gear-state").count(),1);
+
    assert.ok((await panel.getByTestId("room-status-summary").innerText()).includes("1/1"));
    const roomCapture=await capture(page,p,"room-management");
    assert.ok(roomCapture.inspector&&roomCapture.inspector.h>0);
