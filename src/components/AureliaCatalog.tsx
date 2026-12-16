@@ -1,8 +1,10 @@
 import { useEffect,useState,useRef } from "react";
-import type { RoomDef,GearDef } from "@/tycoon/model";
-import { euro } from "@/tycoon/model";
+import type { RoomDef,GearDef,MatKey } from "@/tycoon/model";
+import { euro, MAT_LABEL, techDef } from "@/tycoon/model";
 import { ROOM_ART } from "@/tycoon/art/direction";
 import { Box,Check,LockKeyhole,Plug,Zap,Users,Grid2X2,Layers } from "lucide-react";
+
+import { AtelierCommand, AtelierEmpty, AtelierStatus } from "./atelier/Atelier";
 
 const KIND:Record<GearDef["kind"],string>={machine:"Macchinario",furn:"Arredo",util:"Impianto",supply:"Servizio"};
 
@@ -79,4 +81,44 @@ export function GearCatalogCard({item,note,block,onBuy}:{item:GearDef;note:strin
     <div className="aurelia-catalog-main"><GearCatalogInfo item={item} note={note}/>
     {block?<span className="aurelia-catalog-block"><LockKeyhole size={13}/>{block}</span>:<span className="aurelia-catalog-ready"><Check size={13}/> Installa</span>}</div>
   </button>;
+}
+
+type GearEntry={item:GearDef;note:string;block:string|null;variants:{mat:MatKey;block:string|null}[]};
+export function GearBrowser({entries,index,cash,onInstall}:{entries:GearEntry[];index:number;cash:number;onInstall:(id:string,mat?:MatKey)=>void}){
+ const [query,setQuery]=useState(""),[kind,setKind]=useState<GearDef["kind"]|"all">("all"),[available,setAvailable]=useState(false);
+ const [selected,setSelected]=useState<string|null>(null),[material,setMaterial]=useState<MatKey|null>(null);
+ const host=useRef<HTMLDivElement>(null),detail=useRef<HTMLDivElement>(null);
+ const entry=entries.find(e=>e.item.id===selected);
+ const groups=(Object.keys(KIND) as GearDef["kind"][]).filter(k=>entries.some(e=>e.item.kind===k));
+ const term=query.trim().toLocaleLowerCase("it");
+ const filtered=entries.filter(e=>(kind==="all"||e.item.kind===kind)&&(!available||!e.block)&&(!term||[e.item.name,e.note,KIND[e.item.kind]].join(" ").toLocaleLowerCase("it").includes(term)));
+ const selectedVariant=entry?.variants.find(v=>v.mat===material);
+ const reason=entry?.block??(entry?.item.mats?(selectedVariant?selectedVariant.block:"Scegli il materiale da conservare."):null);
+ useEffect(()=>{if(selected)detail.current?.focus();},[selected]);
+ function back(){const id=selected;setSelected(null);setMaterial(null);requestAnimationFrame(()=>host.current?.querySelector<HTMLButtonElement>('[data-testid="install-gear-'+id+'"]')?.focus());}
+ return <div ref={host} data-testid="gear-catalog" data-view={entry?"detail":"browse"} className="atelier-gear-browser">
+   <div className="aurelia-catalog-header"><div><span className="aurelia-room-kicker">Postazione {index+1}</span><strong>Attrezzature</strong></div><small>{entries.filter(g=>!g.block).length}/{entries.length} disponibili</small></div>
+   {entry?<div className="atelier-gear-detail" data-testid="gear-install-detail" ref={detail} tabIndex={-1}>
+     <AtelierCommand glyph="arrow" onClick={back}>Torna alle attrezzature</AtelierCommand>
+     <GearPreview id={entry.item.id} name={entry.item.name}/>
+     <span className="aurelia-room-kicker">{KIND[entry.item.kind]}</span>
+     <h3>{entry.item.name}</h3>
+     <p className="atelier-gear-description">{entry.note}</p>
+     <div className="atelier-build-costs"><div><span>Acquisto</span><strong>{euro(entry.item.cost)}</strong></div><div><span>Mantenimento</span><strong>{euro(entry.item.upkeep)}/sett.</strong></div><div><span>Cassa dopo acquisto</span><strong>{euro(cash-entry.item.cost)}</strong></div></div>
+     <GearFacts item={entry.item}/>
+     <p className="atelier-gear-description">Tecnologia: {entry.item.tech?techDef(entry.item.tech).name:"Nessuna"}</p>
+     {entry.item.mats&&<div className="atelier-gear-variants" role="group" aria-label="Materiale da conservare"><strong>Materiale da conservare</strong>{entry.variants.map(({mat,block})=><button type="button" className="aurelia-material-choice" key={mat} data-testid={"gear-material-"+mat} disabled={!!block} aria-pressed={material===mat} onClick={()=>setMaterial(mat)}><strong>{MAT_LABEL[mat]}</strong><small>{block??(material===mat?"Selezionato":"Scegli")}</small></button>)}</div>}
+     {reason?<AtelierStatus tone="blocked">{reason}</AtelierStatus>:<AtelierStatus tone="ready">Pronto per l'installazione</AtelierStatus>}
+     <AtelierCommand data-testid="confirm-gear-install" glyph="check" variant="primary" disabled={!!reason} onClick={()=>onInstall(entry.item.id,material??undefined)}>Installa · {euro(entry.item.cost)}</AtelierCommand>
+   </div>:<>
+     <div className="atelier-build-filters"><label className="atelier-build-search"><input type="search" aria-label="Cerca attrezzatura" placeholder="Cerca attrezzatura..." value={query} onChange={e=>setQuery(e.target.value)}/></label><AtelierCommand glyph="check" aria-pressed={available} onClick={()=>setAvailable(v=>!v)}>Disponibili</AtelierCommand></div>
+     {groups.length>1&&<div className="atelier-build-families" role="group" aria-label="Categorie attrezzature"><AtelierCommand aria-pressed={kind==="all"} onClick={()=>setKind("all")}>Tutte</AtelierCommand>{groups.map(k=><AtelierCommand key={k} aria-pressed={kind===k} onClick={()=>setKind(k)}>{KIND[k]}</AtelierCommand>)}</div>}
+     <div className="atelier-build-count" role="status">{filtered.length} attrezzature</div>
+     <div className="atelier-gear-grid">{filtered.map(({item,note,block})=><button key={item.id} type="button" data-testid={"install-gear-"+item.id} data-availability={block?"blocked":"available"} className="aurelia-catalog-card atelier-gear-card" disabled={!!block} onClick={()=>{setMaterial(null);setSelected(item.id);}}>
+       <GearPreview id={item.id} name={item.name}/>
+       <div className="atelier-gear-card-info"><span className="aurelia-room-kicker">{KIND[item.kind]}</span><strong>{item.name}</strong><p>{note}</p><GearFacts item={item}/><div className="aurelia-catalog-price"><strong>{euro(item.cost)}</strong><small>{euro(item.upkeep)}/sett.</small></div>{block?<span className="aurelia-catalog-block"><LockKeyhole size={13}/>{block}</span>:<span className="aurelia-catalog-ready"><Check size={13}/> Dettagli e acquisto</span>}</div>
+     </button>)}</div>
+     {!filtered.length&&<AtelierEmpty glyph="search" title="Nessuna attrezzatura corrisponde" action={<AtelierCommand onClick={()=>{setQuery("");setKind("all");setAvailable(false);}}>Azzera filtri</AtelierCommand>}>Prova un’altra ricerca o categoria.</AtelierEmpty>}
+   </>}
+ </div>;
 }
