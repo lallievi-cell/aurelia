@@ -73,10 +73,11 @@ test("floor patterns are deterministic, bounded and never use world geometry",()
 });
 
 import { ROOM_SIGN_CODES,roomSignPlan,roomSignCode } from "../src/tycoon/art/roomSignage.ts";
-test("room signage covers all existing types and lounge, with opposite non-door walls",()=>{
-  assert.equal(Object.keys(ROOM_SIGN_CODES).length,20);
-  assert.equal(new Set(Object.values(ROOM_SIGN_CODES).map(x=>x[0])).size,20);
+test("room signage covers all existing types including welfare rooms, with opposite non-door walls",()=>{
+  assert.equal(Object.keys(ROOM_SIGN_CODES).length,21);
+  assert.equal(new Set(Object.values(ROOM_SIGN_CODES).map(x=>x[0])).size,21);
   for(const type of Object.keys(ROOM_SIGN_CODES))assert.ok(roomSignCode(type).every(Boolean));
+  assert.deepEqual(roomSignCode("canteen"),["MEN","MENSA"]);
   assert.deepEqual(roomSignCode("unknown"),["",""]);
   for(const width of [2.4,4.8,7.2])for(const depth of [2.4,4.8,7.2])for(const height of [1.65,1.97,2.29])for(const door of [undefined,"N","E","S","W"]){
     const p=roomSignPlan(width,depth,height,door);

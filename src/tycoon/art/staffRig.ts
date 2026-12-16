@@ -3,7 +3,7 @@ import type { IdleGesture } from "./staffIdle";
 import type { AmbientActivity } from "./staffIdleActivities";
 import type { Role } from "../model";
 
-export type StaffRigPose="walking"|"blocked"|"idle"|"waiting"|"ready"|"working"|"support";
+export type StaffRigPose="walking"|"blocked"|"idle"|"waiting"|"ready"|"working"|"support"|"resting";
 type Limb={pivot:THREE.Group;joint:THREE.Group;end:THREE.Group};
 export type StaffRig={root:THREE.Group;body:THREE.Group;head:THREE.Group;arms:[Limb,Limb];legs:[Limb,Limb];marker:THREE.Mesh;role:Role;seed:number};
 const palette:Record<Role,{coat:string;trousers:string;gloves:string;cover:string;accent:string}>={
@@ -91,6 +91,7 @@ export function createStaffRig(role:Role,id:string):StaffRig{
  return rig;
 }
 export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:number,ambient?:{gesture:IdleGesture;strength:number;task?:AmbientActivity|null}){
+ const resting=pose==="resting";
  const walking=pose==="walking",working=pose==="working"||pose==="support",ready=pose==="ready";
  const s=Math.sin(phase),t=time*3+rig.seed*6.28;
  let lowest=Infinity;
@@ -105,7 +106,7 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
  }
  rig.body.position.y=-lowest;
  rig.head.rotation.set(working?.14+Math.sin(t)*.025:0,walking?0:Math.sin(t*.35)*.035,0);
- const idle=pose==="idle"||pose==="waiting"||pose==="blocked";
+ const idle=pose==="idle"||pose==="waiting"||pose==="blocked"||resting;
  if(idle&&ambient){
   const k=ambient.strength,breathe=Math.sin(time*1.9+rig.seed*6.28);
   rig.body.rotation.z=.035*breathe;
@@ -146,6 +147,7 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
    rig.arms[0].pivot.rotation.x=.045*breathe;rig.arms[1].pivot.rotation.x=-.045*breathe;
   }
  }else rig.body.rotation.z=0;
+ if(resting){rig.head.rotation.x=.06+Math.sin(time*1.7+rig.seed)*.035;for(const arm of rig.arms){arm.pivot.rotation.x=-.12;arm.joint.rotation.x=-.24;}}
  rig.root.userData.pose=pose;
  rig.root.userData.ambientGesture=idle?ambient?.gesture??"rest":null;
  rig.root.userData.ambientActivity=idle?ambient?.task?.activity??null:null;

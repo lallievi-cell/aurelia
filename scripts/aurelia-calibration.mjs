@@ -44,3 +44,23 @@ for(const row of summary)console.log("AURELIA_CALIBRATION",JSON.stringify(row));
 mkdirSync("test-results/aurelia-calibration",{recursive:true});
 writeFileSync("test-results/aurelia-calibration/results.json",JSON.stringify({seeds,summary,trials:trials.map(({trace,...t})=>t)},null,2));
 assert.equal(trials.length,140);
+
+const loungeTrials=[];
+for(const mode of ["sofa","coffee","canteen"]){
+  const group=[];
+  for(const seed of seeds){
+    const t=calibration.starterTrial("base",seed,mode);
+    assert.deepEqual(t.errors,[],mode+" "+seed);
+    for(const s of t.samples)assert.equal(s.reconciliationErrors,0);
+    group.push(t);loungeTrials.push(t);
+  }
+  const comparisons=group.map(t=>{
+    const base=trials.find(x=>x.profile==="base"&&x.seed===t.seed);
+    return {seed:t.seed,at:t.samples.map((s,i)=>({week:[52,104,260][i],extraLots:s.batches-base.samples[i].batches,extraCoreNet:s.coreNet-base.samples[i].coreNet,visits:s.restVisits??0,bankrupt:s.bankrupt}))};
+  });
+  const result=calibration.summarizeTrials(group).find(x=>x.profile==="base");
+  const median=values=>values.slice().sort((a,b)=>a-b)[Math.floor((values.length-1)/2)];
+  console.log("AURELIA_LOUNGE_CALIBRATION",JSON.stringify({mode,n:group.length,result,paired:[0,1,2].map(i=>({week:[52,104,260][i],extraLots:median(comparisons.map(t=>t.at[i].extraLots)),extraCoreNet:median(comparisons.map(t=>t.at[i].extraCoreNet)),visits:median(comparisons.map(t=>t.at[i].visits)),bankrupt:comparisons.filter(t=>t.at[i].bankrupt).length}))}));
+}
+writeFileSync("test-results/aurelia-calibration/lounge.json",JSON.stringify(loungeTrials.map(({trace,...t})=>t),null,2));
+assert.equal(loungeTrials.length,60);

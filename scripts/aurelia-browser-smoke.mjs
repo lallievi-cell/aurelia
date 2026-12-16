@@ -203,6 +203,35 @@ async function run(profile){
     result.arrivedStaff=await checkArrivedStaffStances(page);
     result.steps.push("reload","arrived-staff-clear-of-equipment");
     await snap("06-staff-stance");
+    // Real UI welfare purchases; only the energy test fixture below changes saved values.
+    await page.getByRole("button",{name:"Staff",exact:true}).click();
+    await page.getByTestId("staff-needs").first().waitFor({state:"visible"});
+    const preferred=name==="desktop"?"lounge":"canteen";
+    const type=await page.getByTestId("welfare-build-"+preferred).isEnabled()?preferred:"lounge";
+    const shortcut=page.getByTestId("welfare-build-"+type);
+    assert.ok(await shortcut.isEnabled(),"starter campus must have a connected welfare site");
+    await shortcut.click();
+    const welfareInspector=page.getByTestId("campus-inspector");
+    await welfareInspector.getByRole("button",{name:/^Stanza/}).click();
+    await welfareInspector.getByTestId("build-room-"+type).click();
+    await welfareInspector.getByTestId("confirm-room-build").click();
+    const welfareRoom=(await read(page)).rooms.find(r=>r.type===type);
+    assert.ok(welfareRoom);
+    const openWelfare=async()=>{
+      await page.getByRole("button",{name:"Staff",exact:true}).click();
+      await page.getByTestId("staff-comfort").getByRole("button",{name:new RegExp(type==="lounge"?"Sala relax ·":"Mensa ·")}).click();
+      await welfareInspector.getByTestId("welfare-service").waitFor({state:"visible"});
+    };
+    for(const [index,id] of (type==="lounge"?["divano","caffe"]:["tavolo-mensa","bancone-mensa"]).entries()){
+      await openWelfare();
+      await welfareInspector.getByTestId("gear-slot-"+index).click();
+      await welfareInspector.getByTestId("install-gear-"+id).click();
+      await welfareInspector.getByTestId("confirm-gear-install").click();
+      assert.equal((await read(page)).rooms.find(r=>r.id===welfareRoom.id).slots[index].item.defId,id);
+    }
+    await openWelfare();
+    await snap("welfare-furnished");
+    result.steps.push("welfare-purchase-"+type,"welfare-equipment","staff-needs");
     result.finalLayout=await checkLayout(page,name+" reload");
     if(name==="mobile"){
       await page.setViewportSize({width:844,height:390});

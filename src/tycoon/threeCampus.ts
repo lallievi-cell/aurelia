@@ -24,7 +24,7 @@ import { createStarterInterior, interiorReservations, isStarterInterior } from "
 import { campusNavigation } from "@/tycoon/engine/navigation";
 import { staffPresentation, type StaffPresentation } from "@/tycoon/engine/staffPresentation";
 import { planStaffStance,isStaffStanceClear,type BoundsXZ,type PointXZ } from "@/tycoon/art/staffStance";
-import { syncStaffPlayback, advanceStaffPlayback, displayedStaffPose, type StaffPlayback } from "@/tycoon/engine/staffPlayback";
+import { syncStaffPlayback, advanceStaffPlayback, displayedStaffPose, activeRestStop, type StaffPlayback } from "@/tycoon/engine/staffPlayback";
 import { roomActivity, corridorRoute } from "@/tycoon/engine/activity";
 import {
   grassTexture,
@@ -81,6 +81,8 @@ const ROOM_THEMES: Record<
     motif: "hazard" | "sterile" | "dock" | "clinical" | "office" | "water" | "power";
   }
 > = {
+  lounge: {floor:0xe7d8bf,wall:0x688675,accent:0xb28a58,trim:0x466c42,name:"Sala relax",grade:"AREA PERSONALE",motif:"office"},
+  canteen: {floor:0xe8dbb6,wall:0xc28953,accent:0xa46a37,trim:0x785134,name:"Mensa",grade:"AREA PERSONALE",motif:"office"},
   hq: { floor: 0xf8fafc, wall: 0x1b7a64, accent: 0xc88812, trim: 0x8a5a34, name: "Direzione Generale", grade: "EXECUTIVE HQ", motif: "office" },
   gown: { floor: 0xf1f5f9, wall: 0x4a6b63, accent: 0x0284c7, trim: 0x38bdf8, name: "Spogliatoio Airlock", grade: "ISO 7 / CNC", motif: "sterile" },
   warehouse: { floor: 0xe2e8f0, wall: 0x6e4a28, accent: 0xd97706, trim: 0xf59e0b, name: "Magazzino GMP", grade: "MAG / CNC", motif: "dock" },
@@ -1369,9 +1371,9 @@ export class ThreeCampus {
   private publishStaffPositions(){
     this.lastStaffEvidenceMs=performance.now();this.staffEvidenceDirty=false;
     this.renderer.domElement.dataset.staffAgents=JSON.stringify(this.staffAgents.map(a=>{
-      const stance=this.staffStances.get(a.id),p=a.group.position;
+      const stance=this.staffStances.get(a.id),p=a.group.position,stop=a.routePlayback?activeRestStop(a.routePlayback):undefined;
       return {id:a.id,meshId:a.group.uuid,roomId:a.roomId,pose:a.presentation?.pose,rigPose:a.rig.root.userData.pose,rigVersion:2,stationIndex:a.presentation?.stationIndex,
-        position:{x:p.x,y:p.y,z:p.z},ambientGesture:a.rig.root.userData.ambientGesture??null,ambientActivity:a.rig.root.userData.ambientActivity??null,idleDestination:this.idleRoutes.get(a.id)?.at(-1)??null,idleRoute:this.idleRoutes.get(a.id)??null,physicalRoomId:stance?.roomId??null,stance:stance?{x:stance.point.x,z:stance.point.z,clear:stance.clear}:null,
+        position:{x:p.x,y:p.y,z:p.z},ambientGesture:a.rig.root.userData.ambientGesture??null,ambientActivity:a.rig.root.userData.ambientActivity??null,idleDestination:this.idleRoutes.get(a.id)?.at(-1)??null,idleRoute:this.idleRoutes.get(a.id)??null,physicalRoomId:stop?.visit.roomId??stance?.roomId??null,restVisit:stop?.visit??null,stance:stance?{x:stance.point.x,z:stance.point.z,clear:stance.clear}:null,
         settled:!a.routePlayback?.pending.length&&Math.hypot(p.x-(stance?.point.x??p.x),p.z-(stance?.point.z??p.z))<.04};
     }));
   }
@@ -2154,6 +2156,26 @@ export class ThreeCampus {
       const pose=displayedStaffPose(agent.routePlayback??previous,row);
       const priorVisual=agent.group.position.clone();
       agent.group.position.copy(agent.currentPos);
+      const stop=activeRestStop(agent.routePlayback??previous);
+      const restRoom=stop?this.currentGame.rooms.find(r=>r.id===stop.visit.roomId):undefined;
+      const item=stop&&restRoom?.slots[stop.visit.stationIndex]?.item;
+      const seatAnchor=stop&&restRoom&&item&&["divano","tavolo-mensa"].includes(item.defId)?anchorTiles(restRoom)[stop.visit.stationIndex]:undefined;
+      if(stop&&seatAnchor&&item){
+        // The visit and seat come from the simulation, not an idle animation.
+        const progress=1-stop.remaining/stop.total,blend=THREE.MathUtils.clamp(Math.min(progress*5,(1-progress)*5),0,1);
+        const seat=this.staffWorld(seatAnchor),dining=item.defId==="tavolo-mensa";
+        seat.x+=(stop.visit.seat%2===0?-.37:.37)*.82;
+        seat.z+=dining?(stop.visit.seat<2?-.64:.64)*.82:.025*.82;
+        const facing=dining?(stop.visit.seat<2?0:Math.PI):0;
+        agent.group.position.lerp(seat,blend);
+        agent.group.position.y+=.04*blend;
+        agent.group.rotation.y=facing;
+        poseStaffRig(agent.rig,"resting",time,agent.walkCycle);
+        for(const leg of agent.rig.legs){leg.pivot.rotation.x=-1.52*blend;leg.joint.rotation.x=1.48*blend;leg.end.rotation.x=.04*blend;}
+        agent.rig.body.position.y-=.13*blend;
+        agent.rig.root.userData.ambientGesture="rest";
+        continue;
+      }
       if(moving){
         agent.group.rotation.y=Math.atan2(movement.x,movement.z);
         agent.walkCycle+=movement.length()*6.2;

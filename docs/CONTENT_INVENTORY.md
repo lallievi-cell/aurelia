@@ -127,3 +127,13 @@ Source: src/tycoon/model.ts at content SHA 11c8a2f9bad1513658c9de8a8d9a594f2ec09
 Existing IDs `scoperta`, `utilities`, `discovery`, `power`, `banco`, `lcms` retained. Research/energy access after one delivery independent of accumulated science; both room types permitted in foundation/logistics. Basic bench and one assigned scientist produce knowledge or one discovery/lead project, local analyzer boosts output. No new catalog entries. Later research stages and full unlock graph validation remain open.
 
 M1.4a/b: shelf now passive 0 kW, same cost/capacity; unfiltered pilot speed candidate .85, pilot base quote 135k, specialist eligibility revised, new rush penalty fixed at quoted premium. No IDs removed.
+
+### C2 welfare — nuovi ID nella candidata
+| ID | Nome | Tipo | Stato |
+|---|---|---|---|
+| lounge | Sala relax | stanza 2×2 | candidata recuperata da #31 |
+| canteen | Mensa | stanza 3×2 | candidata |
+| divano | Divano | arredo 2 posti | candidata |
+| caffe | Distributore di caffè | servizio 1 kW | candidata |
+| tavolo-mensa | Tavolo con sedute | arredo 4 posti | candidata |
+| bancone-mensa | Bancone ristoro | servizio 1 kW | candidata |
