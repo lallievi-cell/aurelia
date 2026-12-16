@@ -970,7 +970,7 @@ function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom }: { game:
             className="mt-3 min-h-11 w-full rounded-full bg-paper hover:bg-line/40 text-sm font-medium border border-line text-mist hover:text-red-500 transition-colors cursor-pointer"
             onClick={() => { soundCash(); apply(removeCorridor(game, c, r)); close(); }}
           >
-            Togli il corridoio · tornano 4 mila €
+            Togli il corridoio · {corridorRefund(game,c,r)?"tornano 4 mila €":"nessun rimborso"}
           </button>
         ) : (
           <div className="mt-3 space-y-2">
