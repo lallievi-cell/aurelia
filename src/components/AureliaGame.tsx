@@ -3,7 +3,7 @@ import "./aureliaHud.css";
 import { AtelierCommand, AtelierIcon, AtelierReadout } from "./atelier/Atelier";
 import { AtelierWorkspace } from "./atelier/AtelierWorkspace";
 import { AtelierCommandDeck } from "./atelier/AtelierCommandDeck";
-import { GearCatalogCard, GearCatalogInfo } from "./AureliaCatalog";
+import { GearBrowser } from "./AureliaCatalog";
 import { AtelierBuildCatalog } from "./atelier/AtelierBuildCatalog";
 import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Minus, Move, Plus, ScrollText, Users, X } from "lucide-react";
 import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, soundWarning, soundBuild, soundInstall, soundTransfer, readAudioSettings, setAudioSettings, setCampusAmbience, releaseCampusAudio, type AudioSettings } from "@/tycoon/audio";
@@ -1147,27 +1147,9 @@ function GearChoices({ game, roomType, roomId, index, apply }: { game: Game; roo
   const gear=GEAR.filter(item=>item.room===roomType&&item.id!=="scrivania").map(item=>{
     const variants=item.mats?mats.map(mat=>({mat,block:canInstall(game,roomId,index,item.id,mat)})):[];
     const block=item.mats?(variants.every(v=>!!v.block)?variants[0]!.block:null):canInstall(game,roomId,index,item.id);
-    return {item,block,variants};
+    return {item,block,variants,note:gearNote(item.id)};
   }).sort((a,b)=>Number(!!a.block)-Number(!!b.block));
-  return (
-    <div data-testid="gear-catalog" className="mt-2 grid gap-2">
-      <div className="aurelia-catalog-header"><div><span className="aurelia-room-kicker">Postazione {index+1}</span><strong>Attrezzature</strong></div><small>{gear.filter(g=>!g.block).length}/{gear.length} disponibili</small></div>
-      {gear.map(({item,block,variants})=>item.mats?(
-        <div key={item.id} className="aurelia-catalog-card aurelia-catalog-gear" data-availability={block?"blocked":"available"}>
-          <div className="aurelia-catalog-main">
-            <GearCatalogInfo item={item} note={gearNote(item.id)}/>
-            <span className="aurelia-room-kicker">Materiale da conservare</span>
-            <div className="grid gap-1">
-              {variants.map(({mat,block:reason})=><button key={mat} type="button" disabled={!!reason} data-testid={`install-gear-${item.id}-${mat}`} className="aurelia-material-choice" onClick={()=>{apply(installGear(game,roomId,index,item.id,mat));}}>
-                <strong>{MAT_LABEL[mat]}</strong><small>{reason??"Installa"}</small>
-              </button>)}
-            </div>
-          </div>
-        </div>
-      ):<GearCatalogCard key={item.id} item={item} note={gearNote(item.id)} block={block} onBuy={()=>{apply(installGear(game,roomId,index,item.id));}}/>)}
-      {gear.length===0&&<p className="text-sm text-mist">Nessuna attrezzatura aggiuntiva disponibile per questa stanza.</p>}
-    </div>
-  );
+  return <GearBrowser entries={gear} index={index} cash={game.cash} onInstall={(id,mat)=>apply(installGear(game,roomId,index,id,mat))}/>;
 }
 
 const TIER_INK: Record<Offer["tier"], string> = { pilota: "#c88812", standard: "#1b7a64", premium: "#8a4e12", sterile: "#2c5d78" };
