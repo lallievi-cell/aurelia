@@ -720,6 +720,7 @@ function welfareSofa(k:ProductionKit){
 }
 function welfareCoffee(k:ProductionKit){
  k.box(.80,.89,.62,0,.445,0,"graphite");k.box(.74,.26,.055,0,.73,.33,"teal");k.box(.39,.17,.04,0,.74,.37,"screen");
+ for(const x of [-.16,0,.16])k.box(.065,.045,.02,x,.60,.37,"ivory");
  k.box(.58,.30,.055,0,.36,.33,"steel");k.box(.51,.035,.28,0,.22,.41,"graphite");k.cyl(.055,.11,0,.31,.43,"ivory");k.status(.28,.78,.37);
 }
 function welfareTable(k:ProductionKit){
