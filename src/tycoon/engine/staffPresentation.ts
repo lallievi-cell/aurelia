@@ -1,0 +1,54 @@
+import { staffTaskPlan, type StaffTask } from "@/tycoon/engine/staffTasks";
+import { campusNavigation, type Cell } from "@/tycoon/engine/navigation";
+import { gearOn, lotId, type Game, type Staff, type ProductionWork } from "@/tycoon/model";
+
+export type StaffPresentation = {
+  staffId:string; role:Staff["role"]; roomId:string|null;
+  cell:Cell; target:Cell|null; path:Cell[]; remaining:Cell[];
+  replayToken:string|null;
+  pose:"walking"|"blocked"|"idle"|"waiting"|"ready"|"working"|"support";
+  stationIndex:number|null; jobId:string|null;
+  /** Historical work for a bounded playback, never a current station reservation. */
+  lastWork:Pick<ProductionWork,"roomId"|"stationIndex"|"jobId"|"lotId"|"phase"|"amount">|null;
+};
+const copy=(p:Cell):Cell=>({c:p.c,r:p.r});
+const arrived=(g:Game,s:Staff)=> {
+  const m=g.staffMotion?.[s.id];
+  return !!s.roomId&&m?.state==="arrived"&&g.tiles[m.cell.r]?.[m.cell.c]?.roomId===s.roomId;
+};
+/** Renderer-only snapshot. Never mutates simulation or consumes capacity. */
+export function staffPresentation(g:Game):StaffPresentation[]{
+  const nav=campusNavigation(g);
+  const hq=g.rooms.find(r=>r.type==="hq");
+  const fallback=hq?(nav.doors.get(hq.id)?.inside??{c:hq.c,r:hq.r}):{c:0,r:0};
+  const tasks=new Map(staffTaskPlan(g).map(t=>[t.staffId,t]));
+  const work=g.productionReport?.week===g.week?g.productionReport.work??[]:[];
+  const occupied=new Set<string>();
+  const people=[...g.staff].sort((a,b)=>a.id.localeCompare(b.id));
+  const live=(s:Staff,t:StaffTask|undefined)=>{
+    if(!arrived(g,s)||!t||t.stationIndex===null||!t.roomId||!t.jobId||!gearOn(g,t.roomId,t.stationIndex))return false;
+    return g.jobs.some(j=>j.id===t.jobId&&j.status==="active"&&(t.intent==="check"?j.step==="rilascio":j.roomId===s.roomId&&j.step!=="rilascio"));
+  };
+  return people.map(s=>{
+    const m=g.staffMotion?.[s.id],t=tasks.get(s.id);
+    const cell=copy(m?.cell??fallback),path=(m?.traversed??[cell]).map(copy);
+    const row:StaffPresentation={staffId:s.id,role:s.role,roomId:s.roomId,cell,target:m?.target?copy(m.target):null,path,remaining:(m?.remaining??[]).map(copy),replayToken:path.length>1?g.week+":"+s.id+":"+path.map(p=>p.c+","+p.r).join(";"):null,pose:"idle",stationIndex:null,jobId:null,lastWork:null};
+    if(m?.state==="blocked"||t?.intent==="blocked"){row.pose="blocked";return row;}
+    if(m?.state==="walking"){row.pose="walking";return row;}
+    if(!arrived(g,s))return row;
+    const history=work.filter(w=>w.staffId===s.id&&w.roomId===s.roomId&&w.amount>0&&gearOn(g,w.roomId,w.stationIndex)).at(-1);
+    if(history)row.lastWork={roomId:history.roomId,stationIndex:history.stationIndex,jobId:history.jobId,lotId:history.lotId,phase:history.phase,amount:history.amount};
+    if(live(s,t)){
+      const key=t!.roomId+":"+t!.stationIndex;
+      if(!occupied.has(key)){
+        occupied.add(key);row.stationIndex=t!.stationIndex;row.jobId=t!.jobId;
+        const job=g.jobs.find(j=>j.id===t!.jobId)!;
+        row.pose=history?.jobId===job.id&&history.lotId===lotId(job)&&history.phase===job.step&&history.stationIndex===row.stationIndex?"working":"ready";
+        return row;
+      }
+    }
+    if(t?.intent==="support"&&t.jobId&&g.jobs.some(j=>j.id===t.jobId&&j.status==="active"&&j.roomId===s.roomId&&j.step!=="rilascio")){row.pose="support";row.jobId=t.jobId;}
+    else if(t?.intent==="wait"||t?.intent==="check"||t?.intent==="produce")row.pose="waiting";
+    return row;
+  });
+}

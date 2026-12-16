@@ -1221,3 +1221,43 @@ test("M2.2c1 stranded analyst contributes zero QC service even with powered inst
   assert.equal(model.productionStatus(next,next.jobs[0]).label,"Analisti bloccati");
   assert.equal(activity.roomActivity(next,qc).crewWorking,false);
 });
+
+const presentation=load("src/tycoon/engine/staffPresentation.ts");
+test("M2.2c2 one immutable visual snapshot per staff; stable replay token and no replay after load",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Presentation", "sintesi"));
+  const op=g.staff.find(s=>s.role==="operator");
+  const before=JSON.stringify(g),initial=presentation.staffPresentation(g);
+  assert.equal(initial.length,g.staff.length);
+  assert.equal(new Set(initial.map(s=>s.staffId)).size,g.staff.length);
+  assert.equal(initial.find(s=>s.staffId===op.id).pose,"walking");
+  assert.equal(initial.find(s=>s.staffId===op.id).stationIndex,null);
+  assert.equal(JSON.stringify(g),before);
+  g=model.tick(g);
+  const a=presentation.staffPresentation(g),b=presentation.staffPresentation({...g,staff:[...g.staff].reverse()});
+  assert.deepEqual(a,b);
+  assert.ok(a.find(s=>s.staffId===op.id).replayToken);
+  assert.equal(presentation.staffPresentation(model.normalize(JSON.parse(JSON.stringify(g)))).find(s=>s.staffId===op.id).replayToken,null);
+  a.find(s=>s.staffId===op.id).cell.c=-99;
+  assert.notEqual(g.staffMotion[op.id].cell.c,-99);
+});
+test("M2.2c2 historical work is not a permanent live reservation and powered station identity is exact",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Visual work", "sintesi"));
+  const op=g.staff.find(s=>s.role==="operator"),pilot=g.rooms.find(r=>r.type==="pilot");
+  g=model.acceptOffer(g,g.offers.find(o=>o.intro).id);
+  g=model.tick(g);
+  const row=presentation.staffPresentation(g).find(s=>s.staffId===op.id);
+  assert.ok(row.lastWork);
+  assert.equal(row.lastWork.roomId,pilot.id);
+  assert.ok(model.gearOn(g,pilot.id,row.lastWork.stationIndex));
+  const historical=structuredClone(g);historical.jobs=[];
+  const idle=presentation.staffPresentation(historical).find(s=>s.staffId===op.id);
+  assert.ok(idle.lastWork);
+  assert.equal(idle.stationIndex,null);
+  assert.notEqual(idle.pose,"working");
+  const off=structuredClone(g);
+  off.rooms.find(r=>r.id===pilot.id).halt=1;
+  const blocked=presentation.staffPresentation(off).find(s=>s.staffId===op.id);
+  assert.equal(blocked.pose,"blocked");
+  assert.equal(blocked.stationIndex,null);
+  assert.equal(blocked.lastWork,null);
+});
