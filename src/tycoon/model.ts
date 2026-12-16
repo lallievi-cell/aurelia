@@ -1429,6 +1429,61 @@ export function assign(g: Game, staffId: string, roomId: string | null) {
   refreshStaffMotion(next);
   return next;
 }
+export type StaffAssignmentSuggestion={staffId:string;roomId:string;reason:string};
+
+/** A one-shot, conservative allocation plan. Never moves assigned staff or
+ * hires workers, buys assets, advances time, consumes RNG, or assigns rest seats.
+ * First fill useful vacant primary stations; further crew remain manual. */
+export function staffAssignmentPlan(g:Game):StaffAssignmentSuggestion[]{
+  const nav=campusNavigation(g),hq=g.rooms.find(r=>r.type==="hq");
+  const occupied=new Set(g.staff.flatMap(s=>s.roomId?[s.roomId]:[]));
+  const result:StaffAssignmentSuggestion[]=[];
+  const on=(r:Room,id:string)=>r.slots.some((s,i)=>s.item?.defId===id&&gearOn(g,r.id,i));
+  const activeStage=(stages:string[])=>g.pipeline.some(p=>!p.waiting&&stages.includes(p.stage));
+  // Score only a genuine powered service. Secondary stations are deliberately
+  // conservative: a spare hire must never dilute the skill of an existing crew.
+  const roomPriority=(r:Room):{score:number;reason:string}|null=>{
+    const active=g.jobs.some(j=>j.status==="active"&&j.roomId===r.id);
+    switch(r.type){
+      case "pilot": return on(r,"reattore")?{score:70+(active?25:0),reason:"Linea pilota pronta"}:null;
+      case "plant": return on(r,"reattore-gmp")&&gownOk(g)?{score:68+(active?25:0),reason:"Linea GMP pronta"}:null;
+      case "sterile": return on(r,"bioreattore")&&gownOk(g)&&itemOn(g,"pw")?{score:68+(active?25:0),reason:"Suite sterile pronta"}:null;
+      case "qc": return on(r,"bilancia")||on(r,"hplc")?{score:80+(g.jobs.some(j=>j.status==="active"&&j.step==="rilascio")?25:0),reason:"Controllo qualità disponibile"}:null;
+      case "pack": return on(r,"blister")||on(r,"astuccio")?{score:25,reason:"Confezionamento attrezzato"}:null;
+      case "stability": return on(r,"climatica")?{score:25,reason:"Studio di stabilità disponibile"}:null;
+      case "discovery": return on(r,"banco")?{score:60+(g.researchPriority!=="knowledge"&&activeStage(["discovery","lead"])?25:0),reason:"Banco di ricerca disponibile"}:null;
+      case "preclinical": return on(r,"saggi")&&activeStage(["preclinical"])?{score:90,reason:"Progetto preclinico in corso"}:null;
+      case "phase1": return on(r,"pharmacy")&&on(r,"letti")&&activeStage(["phase1"])?{score:85,reason:"Studio di fase I in corso"}:null;
+      case "phase23": return on(r,"unitdose")&&(activeStage(["phase2"])||(on(r,"tmf")&&activeStage(["phase3"])))?{score:85,reason:"Studio di fase II/III in corso"}:null;
+      case "regulatory": return on(r,"dossier")&&activeStage(["dossier"])?{score:85,reason:"Dossier in preparazione"}:null;
+      case "hq": return on(r,"sala")?{score:45,reason:"Sala contratti disponibile"}:null;
+      default:return null;
+    }
+  };
+  const rooms=g.rooms.filter(r=>!occupied.has(r.id)&&r.halt<=0&&nav.rooms.has(r.id)&&slotsFor(r)>0&&roomDef(r.type).role)
+    .flatMap(r=>{const p=roomPriority(r);return p?[{r,...p}]:[];})
+    .sort((a,b)=>b.score-a.score||(hq?(doorRoute(nav,hq.id,a.r.id).length||Infinity)-(doorRoute(nav,hq.id,b.r.id).length||Infinity):0)||a.r.id.localeCompare(b.r.id));
+  const bench=g.staff.filter(s=>!s.roomId).sort((a,b)=>b.skill-a.skill||a.id.localeCompare(b.id));
+  const used=new Set<string>();
+  for(const {r,reason} of rooms){
+    const worker=bench.find(s=>!used.has(s.id)&&s.role===roomDef(r.type).role);
+    if(!worker)continue;
+    used.add(worker.id);result.push({staffId:worker.id,roomId:r.id,reason});
+  }
+  return result;
+}
+export function autoAssignBench(g:Game):Game|string{
+  const plan=staffAssignmentPlan(g);
+  if(!plan.length)return "Nessuna postazione utile libera per il personale in panchina.";
+  const next=structuredClone(g) as Game;
+  for(const item of plan){
+    const worker=next.staff.find(s=>s.id===item.staffId);
+    if(worker&&!worker.roomId)worker.roomId=item.roomId;
+  }
+  markGoals(next);refreshStaffMotion(next);
+  pushLog(next,`Assegnazione assistita: ${plan.length} dipendent${plan.length===1?"e":"i"} verso postazioni disponibili.`,"info");
+  return next;
+}
 export function trainCost(g: Game, skill: number) {
   return Math.round((18_000 + skill * 8_000) * (hasMastery(g, "formazione") ? 0.85 : 1));
 }
