@@ -5,6 +5,8 @@ on:
     paths:
       - 'docs/visual/studies/**'
       - 'scripts/aurelia-ux2-study.mjs'
+      - 'scripts/aurelia-ux2-atelier.mjs'
+      - 'pages/public/ux2/**'
       - '.github/workflows/aurelia-ux2-study.yml'
   workflow_dispatch:
 permissions:
@@ -23,6 +25,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
       - run: node scripts/aurelia-ux2-study.mjs
+      - run: node scripts/aurelia-ux2-atelier.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -30,4 +33,6 @@ jobs:
           path: |
             test-results/aurelia-ux2-study/
             docs/visual/studies/ux2-directions.html
+            test-results/aurelia-atelier/
+            pages/public/ux2/
           if-no-files-found: error
