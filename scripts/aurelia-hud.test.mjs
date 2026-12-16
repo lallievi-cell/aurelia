@@ -537,6 +537,14 @@ try{
    await technologies.getByTestId("tech-map-open-detail").click();
    assert.equal(await technologies.getByTestId("tech-scaleup").evaluate(el=>el===document.activeElement),true);
    assert.equal(await technologies.evaluate(el=>el.scrollWidth>el.clientWidth+2),false);
+   const scaleupCard=technologies.getByTestId("tech-scaleup");
+   assert.equal(await scaleupCard.getByTestId("tech-base-cost").locator(":scope > div").count(),2);
+   const unlockDisclosure=scaleupCard.getByTestId("tech-unlocks");
+   await unlockDisclosure.locator("summary").click();
+   assert.ok(await unlockDisclosure.getByTestId("tech-unlock-upgrade-reattore-3").isVisible());
+   await unlockDisclosure.locator("summary").click();
+   await scaleupCard.getByRole("button",{name:/Analitica/}).click();
+   assert.ok(await technologies.getByTestId("tech-analitica").isVisible());
    await technologyMap.locator("summary").click();
    await capture(page,p,"technology-branch");
    await page.getByRole("navigation",{name:"Gestione campus"}).getByRole("button",{name:"Staff",exact:true}).click();
