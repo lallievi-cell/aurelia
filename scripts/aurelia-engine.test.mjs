@@ -964,7 +964,8 @@ test("M2.1b migration restores old wall-linked warehouse only once, without chan
   // Exact prior starter corridor layout.
   for(const r of [3,4,5])g.tiles[r][3].corridor=false;
   delete g.navigationVersion;delete g.freeConnectionTiles;
-  const before=structuredClone(g);
+  // Compare persisted data, not in-memory undefined optional fields omitted by JSON.
+  const before=JSON.parse(JSON.stringify(g));
   const migrated=model.normalize(JSON.parse(JSON.stringify(g)));
   const wh=migrated.rooms.find(r=>r.type==="warehouse");
   assert.equal(migrated.navigationVersion,1);
