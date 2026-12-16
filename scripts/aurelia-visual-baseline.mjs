@@ -1,0 +1,128 @@
+// V0.1: independent visual evidence, never a hardware performance certification.
+import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import { chromium } from "playwright";
+
+const url = process.env.AURELIA_TEST_URL || "http://127.0.0.1:8080/aurelia/";
+const dir = "test-results/aurelia-visual";
+const saveKey = "aurelia-cdmo-v1";
+const samplesMs = 3000;
+const report = { revision: process.env.AURELIA_REVISION || process.env.GITHUB_SHA || "unknown",
+  url, browserMode: "headless Chromium / ANGLE SwiftShader (software GPU, not real-device FPS)",
+  samplesMs, profiles: [] };
+await mkdir(dir, {recursive:true});
+const browser = await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+report.browserVersion=browser.version();
+const profiles=[
+  {name:"desktop",viewport:{width:1440,height:900},deviceScaleFactor:1},
+  {name:"portrait",viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true},
+  {name:"landscape",viewport:{width:844,height:390},deviceScaleFactor:2,isMobile:true,hasTouch:true},
+];
+const read=page=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)||"null"),saveKey);
+async function capture(page,result,label){
+  const canvas=page.getByTestId("campus-scene").locator("canvas");
+  await canvas.waitFor({state:"visible",timeout:60000});
+  await page.waitForFunction(()=>{const c=document.querySelector('[data-testid="campus-scene"] canvas');return c&&c.width>0&&c.height>0;});
+  assert.equal(await page.getByText("Accelerazione 3D non disponibile",{exact:true}).count(),0);
+  // Let shader compilation and pending layout settle before measuring.
+  await page.waitForTimeout(1000);
+  const metrics=await page.evaluate(async duration=>{
+    const canvas=document.querySelector('[data-testid="campus-scene"] canvas');
+    const stage=document.querySelector('[data-testid="game-stage"]');
+    if(!canvas||!stage)throw Error("Missing campus canvas or stage");
+    const box=canvas.getBoundingClientRect(), sr=stage.getBoundingClientRect();
+    const inspector=document.querySelector('[data-testid="campus-inspector"]')?.getBoundingClientRect();
+    const clippedArea=r=>Math.max(0,Math.min(innerWidth,r.right)-Math.max(0,r.left))*Math.max(0,Math.min(innerHeight,r.bottom)-Math.max(0,r.top));
+    const overlap=inspector?Math.max(0,Math.min(innerWidth,box.right,inspector.right)-Math.max(0,box.left,inspector.left))*Math.max(0,Math.min(innerHeight,box.bottom,inspector.bottom)-Math.max(0,box.top,inspector.top)):0;
+    const intervals=[];
+    await new Promise(resolve=>{
+      let first=null,last=null;
+      function frame(t){
+        if(first===null)first=t;
+        if(last!==null)intervals.push(t-last);
+        last=t;
+        if(t-first>=duration){resolve();return;}
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    });
+    const sorted=intervals.slice().sort((a,b)=>a-b);
+    const pct=p=>sorted.length?Number(sorted[Math.min(sorted.length-1,Math.ceil(p*sorted.length)-1)].toFixed(2)):null;
+    return {viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},canvas:{cssWidth:box.width,cssHeight:box.height,pixelWidth:canvas.width,pixelHeight:canvas.height},
+      stageHeight:sr.height,stageWidth:sr.width,canvasViewportShare:clippedArea(box)/(innerWidth*innerHeight),
+      canvasShareMinusInspector:Math.max(0,clippedArea(box)-overlap)/(innerWidth*innerHeight),
+      overflow:{x:document.documentElement.scrollWidth-innerWidth,y:document.documentElement.scrollHeight-innerHeight},
+      raf:{count:intervals.length,p50:pct(.50),p95:pct(.95),p99:pct(.99),over33ms:intervals.filter(x=>x>33.33).length}};
+  },samplesMs);
+  // rAF interval is a responsiveness proxy, not GPU render time or actual device FPS.
+  assert.ok(metrics.canvas.cssWidth>0&&metrics.canvas.cssHeight>0);
+  assert.ok(metrics.raf.count>0);
+  assert.ok(metrics.overflow.x<=2&&metrics.overflow.y<=2,"Page overflow: "+JSON.stringify(metrics.overflow));
+  const game=await read(page);
+  const shot= result.name+"-"+label+".png";
+  await page.screenshot({path:dir+"/"+shot,animations:"disabled",timeout:60000});
+  result.captures.push({label,screenshot:shot,rooms:game.rooms.map(r=>({type:r.type,c:r.c,r:r.r,w:r.w,h:r.h,items:r.slots.flatMap(s=>s.item?[s.item.defId]:[])})),week:game.week,metrics});
+}
+async function run(profile){
+  const {name,...options}=profile;
+  const result={name,complete:false,captures:[],errors:[]};
+  const context=await browser.newContext(options);
+  const page=await context.newPage();
+  page.setDefaultTimeout(30000);
+  page.on("pageerror",err=>result.errors.push(err.message));
+  page.on("console",msg=>{if(msg.type()==="error"&&/ThreeCampus initialization error|WebGL context lost/i.test(msg.text()))result.errors.push(msg.text());});
+  const next=()=>page.getByTestId("campus-next-action").click();
+  const inspector=()=>page.getByTestId("campus-inspector");
+  async function build(type){
+    await next();
+    await inspector().getByRole("button",{name:/^Stanza/}).click();
+    await inspector().getByTestId("build-room-"+type).click();
+    assert.ok((await read(page)).rooms.some(r=>r.type===type));
+  }
+  async function equip(type,gear){
+    await next();
+    await inspector().getByTestId("gear-slot-0").click();
+    await inspector().getByTestId("install-gear-"+gear).click();
+    assert.ok((await read(page)).rooms.find(r=>r.type===type).slots.some(s=>s.item?.defId===gear));
+  }
+  async function assign(type,role){
+    await next();
+    await inspector().getByTestId("assign-"+role).first().click();
+    const g=await read(page);
+    assert.ok(g.staff.some(s=>s.role===role&&s.roomId===g.rooms.find(r=>r.type===type).id));
+  }
+  try{
+    await page.goto(url,{waitUntil:"domcontentloaded"});
+    await page.getByRole("button",{name:"Apri il lotto",exact:true}).click();
+    await capture(page,result,"01-starter");
+    await build("pilot");
+    await equip("pilot","reattore");
+    await assign("pilot","operator");
+    await build("qc");
+    await equip("qc","bilancia");
+    await next();
+    await page.getByTestId("hire-qa").first().click();
+    await assign("qc","qa");
+    await capture(page,result,"02-furnished-inspector");
+    await next();
+    const offer=page.getByTestId("offer-pilota").filter({hasText:"Primo ordine"}).first();
+    await offer.getByTestId("contract-readiness").getByText("Pronto da accettare",{exact:true}).waitFor({state:"visible"});
+    await offer.getByTestId("sign-offer").click();
+    await page.getByRole("button",{name:"Campus",exact:true}).click();
+    // Reload gives a consistent paused layout without inspector selection.
+    await page.reload({waitUntil:"domcontentloaded"});
+    await capture(page,result,"03-furnished-paused");
+    assert.deepEqual(result.errors,[]);
+    result.complete=true;
+  }catch(err){
+    result.failure=String(err);
+    await page.screenshot({path:dir+"/"+name+"-failure.png",timeout:15000}).catch(()=>{});
+  }finally{await context.close();}
+  return result;
+}
+try{
+  for(const p of profiles)report.profiles.push(await run(p));
+  await writeFile(dir+"/report.json",JSON.stringify(report,null,2));
+  console.log("AURELIA_VISUAL",JSON.stringify(report));
+  assert.ok(report.profiles.every(p=>p.complete),"Visual capture failed; inspect report and screenshots");
+}finally{await browser.close();}
