@@ -47,6 +47,15 @@ try{
    await page.waitForTimeout(500);
    const name="logistics-"+label+".png";await page.screenshot({path:out+"/"+name,fullPage:true,timeout:60000});report.screenshots.push(name);
  }
+ await page.goto("http://127.0.0.1:8081/?family=packaging",{waitUntil:"domcontentloaded"});
+ await page.locator('body[data-ready="true"]').waitFor({timeout:60000});
+ assert.equal(await page.locator(".asset canvas").count(),5);
+ for(const id of ["blister","astuccio","serial","hvac","hvacb"])assert.equal(await page.locator('[data-asset="'+id+'"] canvas').count(),1);
+ for(const [label,action] of [["idle",null],["working","Al lavoro"],["offline","Non operativo"],["reverse","Ruota vista"]]){
+   if(action)await page.getByRole("button",{name:action,exact:true}).click();
+   await page.waitForTimeout(500);
+   const name="packaging-"+label+".png";await page.screenshot({path:out+"/"+name,fullPage:true,timeout:60000});report.screenshots.push(name);
+ }
  assert.deepEqual(report.errors,[]);
 }finally{
  await writeFile(out+"/report.json",JSON.stringify(report,null,2));
