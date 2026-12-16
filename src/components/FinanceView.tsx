@@ -117,8 +117,10 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
   const rounds = game.finance?.rounds ?? [];
 
   return (
-    <div className="mx-auto grid max-w-2xl gap-4">
-      {!advanced && <div className="rounded-3xl border border-line bg-card p-4"><p className="text-sm text-mist">Denaro disponibile</p><h2 className="font-display text-3xl text-ink">{euro(game.cash)}</h2><p className="mt-1 text-sm text-mist">{game.cash<0?"Recupera liquidità prima che il sito chiuda.":health.burnRate>0?"Stai spendendo più di quanto incassi: cerca nuovi ordini.":game.stats.batches===0?"Prepara il primo ordine per iniziare a guadagnare.":"Controlla il bilancio e investi nel campus."}</p></div>}
+    <div data-testid="finance-console" className="aurelia-finance-console mx-auto grid max-w-2xl gap-4">
+      <header className="aurelia-finance-hero"><p className="aurelia-finance-kicker">DIREZIONE FINANZIARIA</p><h2>Bilancio e capitale</h2><p>Settimana {game.week} · Gestione economica del campus</p><div className="aurelia-finance-cash"><span>Liquidità disponibile</span><strong data-testid="finance-cash">{euro(game.cash)}</strong><small>{game.cash<0?"Cassa in rosso":health.burnRate>0?"Consumo medio di cassa":"Nessun consumo netto medio di cassa"}</small></div></header>
+      <div data-testid="finance-capital-summary" className="aurelia-finance-metrics"><div><span>Debito residuo</span><strong>{euro(loan)}</strong></div><div><span>Credito disponibile</span><strong>{euro(availableCredit)}</strong></div><div><span>Riserva stimata</span><strong>{game.cash<0?"Esaurita":health.burnRate>0?health.runwayWeeks+" sett.":"—"}</strong></div></div>
+      {!advanced && <p className="aurelia-finance-advice" data-warning={game.cash<0||health.burnRate>0}>{game.cash<0?"Recupera liquidità prima che il sito chiuda.":health.burnRate>0?"Stai spendendo più di quanto incassi: cerca nuovi ordini.":game.stats.batches===0?"Prepara il primo ordine per iniziare a guadagnare.":"Controlla il bilancio e investi nel campus."}</p>}
       {/* Top Corporate Rank Banner */}
       {advanced && <div className="rounded-3xl border border-line bg-card p-4 md:p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -177,7 +179,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
       </div>}
 
       {/* Navigation Sub-Tabs */}
-      <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+      <div className="aurelia-finance-tabs" role="group" aria-label="Sezioni bilancio">
         <SubTabBtn
           active={subTab === "pnl"}
           onClick={() => setSubTab("pnl")}
@@ -216,12 +218,12 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
         />
       </div>
 
-      <button type="button" className="self-start text-xs text-mist underline underline-offset-2" onClick={()=>{if(advanced && (subTab==="equity"||(subTab==="mna"&&!game.products.length)))setSubTab("pnl");setAdvanced(!advanced);}}>{advanced?"Nascondi finanza avanzata":"Mostra finanza avanzata"}</button>
+      <button type="button" aria-expanded={advanced} className="aurelia-finance-advanced self-start text-xs text-mist" onClick={()=>{if(advanced && (subTab==="equity"||(subTab==="mna"&&!game.products.length)))setSubTab("pnl");setAdvanced(!advanced);}}>{advanced?"Nascondi finanza avanzata":"Mostra finanza avanzata"}</button>
       {/* SUBTAB 1: BILANCIO P&L */}
       {subTab === "pnl" && (
         <div className="grid gap-4">
           {/* KPI Summary Cards */}
-          <div className="grid grid-cols-2 gap-2.5">
+          <div data-testid="finance-week-summary" className="aurelia-finance-week grid grid-cols-2 gap-2.5">
             <div className="rounded-2xl border border-line bg-card p-3">
               <span className="text-[11px] font-medium text-mist uppercase">Entrate della settimana</span>
               <p className="mt-1 font-display text-lg text-teal">+{euro(lastWeek.revenue.total)}</p>
@@ -232,7 +234,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
               <p className="mt-1 font-display text-lg text-amber">-{euro(lastWeek.expenses.total)}</p>
               <span className="text-[11px] text-mist">personale, materiali e impianti</span>
             </div>
-            <div className="rounded-2xl border border-line bg-card p-3 col-span-2">
+            <div className="aurelia-finance-net rounded-2xl border border-line bg-card p-3 col-span-2" data-negative={lastWeek.net<0}>
               <span className="text-xs font-medium text-mist">Risultato della settimana</span>
               <p className={`mt-1 font-display text-2xl ${lastWeek.net>=0?"text-teal":"text-amber"}`}>{lastWeek.net>=0?"+":""}{euro(lastWeek.net)}</p>
               <p className="text-xs text-mist">{game.cash<0?"Cassa in rosso":health.burnRate>0?`Riserva stimata: ${health.runwayWeeks} settimane`:"Nessun consumo netto medio di cassa"}</p>
@@ -266,9 +268,9 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
             <button className="rounded-full bg-ink text-card min-h-10" onClick={()=>apply(restructureCompany(game))}>Salva il campus</button>
           </div>}
           {/* Recharts Area Chart */}
-          <div className="rounded-3xl border border-line bg-card p-4">
-            <h3 className="font-display text-base text-ink mb-1">Andamento Economico (Ultime 24 sett.)</h3>
-            <p className="text-xs text-mist mb-3">Confronto tra ricavi (verde) e uscite operative (ambra).</p>
+          <div data-testid="finance-history" className="rounded-3xl border border-line bg-card p-4">
+            <h3 className="font-display text-base text-ink mb-1">Ricavi e costi · ultime 24 settimane</h3>
+            <div className="aurelia-finance-legend"><span>Ricavi</span><span>Costi</span></div>
             <div className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
@@ -399,10 +401,10 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
             </div>
 
             {/* Borrow Actions */}
-            <div className="mt-4">
-              <h4 className="text-xs font-semibold text-mist uppercase mb-2">
-                Disponibile: {euro(availableCredit)}
-              </h4>
+            <div className="mt-4" data-testid="finance-credit">
+              <h4 className="text-xs font-semibold text-mist uppercase mb-2">Disponibile: {euro(availableCredit)}</h4>
+              <div className="aurelia-credit-meter" role="progressbar" aria-label="Credito utilizzato" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(100,100*loan/Math.max(1,ratingInfo.maxLoan)))}><i style={{width:Math.min(100,100*loan/Math.max(1,ratingInfo.maxLoan))+"%"}}/></div>
+              <p className="mb-2 text-xs text-mist">Interessi sul debito attuale: {euro(loan*ratingInfo.interestRate)} / sett.</p>
               <div className="grid grid-cols-3 gap-2">
                 <button
                   type="button"
@@ -888,7 +890,8 @@ function SubTabBtn({
         soundClick();
         onClick();
       }}
-      className={`min-h-10 shrink-0 flex items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-all cursor-pointer ${
+      aria-pressed={active}
+      className={`min-h-11 flex items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-all cursor-pointer ${
         active
           ? "bg-ink text-card shadow-sm scale-[1.02]"
           : "bg-card border border-line text-mist hover:text-ink hover:border-teal/40"
