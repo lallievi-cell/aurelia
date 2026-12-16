@@ -146,6 +146,7 @@ import {
   type Program,
   type RoomType,
   type Stage,
+  type TechId,
 } from "@/tycoon/model";
 import { clearGame, loadGame, saveGame } from "@/tycoon/save";
 import { energyOf,moraleOf } from "@/tycoon/engine/staffNeeds";
@@ -159,7 +160,7 @@ import { researchOverview,pipelineBoard,type ResearchStatus } from "@/tycoon/eng
 import { researchDossier } from "@/tycoon/engine/researchDossier";
 import { researchStrategy } from "@/tycoon/engine/researchStrategy";
 import { researchLabOverview } from "@/tycoon/engine/researchLabOverview";
-import { technologyOverview } from "@/tycoon/engine/technologyOverview";
+import { technologyOverview,technologyLayout } from "@/tycoon/engine/technologyOverview";
 import { DecisionModal } from "@/components/DecisionModal";
 import { FinanceView } from "@/components/FinanceView";
 
@@ -1780,6 +1781,27 @@ function ResearchCapacity({game,apply,onRoom}:{game:Game;apply:(g:Game|string)=>
   </section>;
 }
 
+function TechnologyMap({overview,selected,onSelect}:{overview:ReturnType<typeof technologyOverview>;selected:TechId|null;onSelect:(id:TechId)=>void}){
+ const layout=technologyLayout(overview.graph);
+ const rowById=new Map(overview.rows.map(r=>[r.tech.id,r]));
+ const selectedNode=layout.nodes.find(n=>n.id===selected);
+ const related=new Set<TechId>(selectedNode?[selectedNode.id,...selectedNode.need,...selectedNode.unlocks]:[]);
+ const labels:Record<string,string>={ready:"Disponibile",blocked:"Bloccata",owned:"Sbloccata",mastered:"Approfondita"};
+ return <details className="aurelia-inspector-disclosure aurelia-technology-map" data-testid="technology-map">
+   <summary><span><strong>Albero tecnologico</strong><small>{layout.nodes.length} tecnologie · {layout.edges.length} dipendenze</small></span><ChevronDown className="h-4 w-4" aria-hidden="true"/></summary>
+   <div className="aurelia-technology-map-body">
+    <p className="text-sm text-mist">Scorri la mappa e seleziona un nodo. I collegamenti tratteggiati attraversano rami diversi.</p>
+    <div className="aurelia-tech-map-legend">{Object.entries(labels).map(([state,label])=><span key={state} data-state={state}><i/>{label}</span>)}</div>
+    <div className="aurelia-tech-map-scroll" tabIndex={0} role="region" aria-label="Mappa delle dipendenze tecnologiche" data-testid="technology-map-scroll">
+      <div className="aurelia-tech-map-canvas" style={{width:layout.width,height:layout.height}}>
+        <svg width={layout.width} height={layout.height} className="aurelia-tech-map-edges" aria-hidden="true"><defs><marker id="aurelia-tech-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L6 3 L0 6 Z" fill="context-stroke"/></marker></defs>{layout.edges.map(edge=><path key={edge.from+"-"+edge.to} data-edge={edge.from+"-"+edge.to} data-cross={edge.crossBranch} data-highlight={selected!==null&&(edge.from===selected||edge.to===selected)} data-dim={selected!==null&&edge.from!==selected&&edge.to!==selected} d={edge.path} markerEnd="url(#aurelia-tech-arrow)"/>)}</svg>
+        {layout.nodes.map(node=>{const row=rowById.get(node.id)!;return <button type="button" className="aurelia-tech-map-node" key={node.id} style={{left:node.x,top:node.y,width:node.width,height:node.height}} data-testid={"tech-node-"+node.id} data-state={row.state} data-related={selected===null||related.has(node.id)} aria-pressed={selected===node.id} onClick={()=>onSelect(node.id)}><small>{BRANCH_LABEL[node.branch]}</small><strong>{row.tech.name}</strong><span>{labels[row.state]}</span></button>;})}
+      </div>
+    </div>
+    {selectedNode&&<div className="aurelia-tech-map-selection" aria-live="polite"><strong>{rowById.get(selectedNode.id)?.tech.name}</strong><span>Prerequisiti diretti: {selectedNode.need.length?selectedNode.need.map(id=>rowById.get(id)?.tech.name).join(" · "):"Nessuno"}</span><span>Consente di proseguire verso: {selectedNode.unlocks.length?selectedNode.unlocks.map(id=>rowById.get(id)?.tech.name).join(" · "):"Nessuna tecnologia successiva"}</span></div>}
+   </div>
+ </details>;
+}
 function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string) => void;onRoom:(id:string)=>void }) {
   const branches = ["casa", "impianto", "qualita", "molecole"] as const;
   const [branch, setBranch] = useState<Branch>("casa");
@@ -1787,6 +1809,15 @@ function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string
   const overview=technologyOverview(game);
   const ready=(id:Branch)=>overview.branches.find(b=>b.branch===id)?.ready??0;
   const [techFilter,setTechFilter]=useState<"all"|"ready"|"owned"|"blocked">("all");
+  const [selectedTech,setSelectedTech]=useState<TechId|null>(null);
+  const [techTarget,setTechTarget]=useState<TechId|null>(null);
+  useEffect(()=>{
+    if(!techTarget)return;
+    const target=document.querySelector<HTMLElement>('[data-testid="tech-'+techTarget+'"]');
+    target?.scrollIntoView({block:"start",behavior:"instant"});
+    target?.focus({preventScroll:true});
+    setTechTarget(null);
+  },[techTarget,branch,techFilter]);
   const list=overview.rows.filter(r=>r.tech.branch===branch&&(techFilter==="all"||(techFilter==="owned"?r.state==="owned"||r.state==="mastered":r.state===techFilter)));
   return (
     <div data-testid="technology-console" className="aurelia-science-console atelier-console atelier-technologies mx-auto grid gap-3">
@@ -1799,6 +1830,8 @@ function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string
       </header>
       <div className="aurelia-research-summary" data-testid="technology-status-summary"><div><small>Sbloccate</small><strong>{overview.owned}/{overview.rows.length}</strong></div><div><small>Disponibili</small><strong>{overview.ready}</strong></div><div><small>Bloccate</small><strong>{overview.blocked}</strong></div><div><small>Approfondite</small><strong>{overview.mastered}</strong></div></div>
       <ResearchCapacity game={game} apply={apply} onRoom={onRoom}/>
+      <TechnologyMap overview={overview} selected={selectedTech} onSelect={id=>{const row=overview.rows.find(r=>r.tech.id===id);if(!row)return;setSelectedTech(id);setBranch(row.tech.branch);setTechFilter("all");}}/>
+      {selectedTech&&<button type="button" className="aurelia-strategy-link" data-testid="tech-map-open-detail" onClick={()=>{const row=overview.rows.find(r=>r.tech.id===selectedTech);if(row){setBranch(row.tech.branch);setTechFilter("all");setTechTarget(selectedTech);}}}>Apri scheda selezionata</button>}
       <div className="aurelia-tech-branches" role="group" aria-label="Rami tecnologici">
         {branches.map((id) => {
           const n = ready(id);
@@ -1822,7 +1855,7 @@ function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string
         const stamp = deep ? "Approfondita" : owned ? "Sbloccata" : gate ? "Bloccata" : "Disponibile";
         const ink = deep ? "#12262c" : owned ? "#1b7a64" : gate ? "#8aa0a6" : "#c88812";
         return (
-          <article key={tech.id} data-testid={"tech-"+tech.id} data-tech-state={deep?"mastered":owned?"owned":gate?"blocked":"ready"} className={`aurelia-science-card aurelia-tech-card blueprint px-3 py-3 ${deep ? "deep" : owned ? "in" : ""}`}>
+          <article key={tech.id} tabIndex={-1} data-testid={"tech-"+tech.id} data-tech-state={deep?"mastered":owned?"owned":gate?"blocked":"ready"} className={`aurelia-science-card aurelia-tech-card blueprint px-3 py-3 ${deep ? "deep" : owned ? "in" : ""}`}>
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="text-[11px] tracking-wide text-mist uppercase">{ERA_LABEL[tech.era]}</p>
