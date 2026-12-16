@@ -697,3 +697,22 @@ test("colleagues approach a reserved meeting space, converse and return without 
  const third={id:"c",roomId:"lab",point:{x:0,z:2},eligible:false,idleRoute:[{x:0,z:2},{x:0,z:-2}]};
  assert.equal(planSocialPairs([...people,third],rooms).length,0,"a third party's reserved route takes precedence");
 });
+
+import {isCommonIdle,mayVisitRefreshment,planBreakVisit,atBreakStop} from "../src/tycoon/art/staffBreak.ts";
+test("HQ breaks use existing safe space and never override work or cleanroom restrictions",()=>{
+ assert.equal(isCommonIdle("hq",null,"hq","idle",null),true);
+ assert.equal(isCommonIdle("pilot",null,"lab","idle",null),false);
+ assert.equal(isCommonIdle("hq","lab","hq","idle",null),false);
+ assert.equal(isCommonIdle("hq","hq","hq","working",0),false);
+ assert.equal(mayVisitRefreshment("hq","commercial"),true);
+ assert.equal(mayVisitRefreshment("hq","operator"),false);
+ assert.equal(mayVisitRefreshment("sterile","commercial"),false);
+ const room={minX:-3,maxX:3,minZ:-3,maxZ:3},corner={minX:-.6,maxX:.6,minZ:-2,maxZ:-1.5};
+ const route=planBreakVisit({x:0,z:0},room,corner,[corner],[]);
+ assert.ok(route&&route.length===2);
+ assert.ok(idleSegmentClear(route[0],route[1],room,[corner],[]));
+ assert.equal(atBreakStop(route,idleRouteLength(route),0),true);
+ assert.equal(atBreakStop(route,idleRouteLength(route),1),false);
+ assert.equal(atBreakStop(route,0,0),false);
+ assert.equal(planBreakVisit({x:0,z:0},room,corner,[corner],[ [{x:0,z:0}] ]),null);
+});
