@@ -1626,7 +1626,7 @@ test("room performance is read-only and reconciles fixed direct costs with the c
  const before=JSON.stringify(g),rows=g.rooms.map(r=>metrics.roomMetrics(g,r));
  const costs=model.weeklyFixedCost(g),corridors=g.tiles.flat().filter(t=>t.corridor).length;
  assert.equal(Math.round(rows.reduce((n,r)=>n+r.facility,0))+400*corridors,costs.facility);
- assert.equal(Math.round(rows.reduce((n,r)=>n+r.payroll,0)),costs.payroll);
+ assert.equal(Math.round(rows.reduce((n,r)=>n+r.payroll,0)+g.staff.filter(s=>!g.rooms.some(r=>r.id===s.roomId)).reduce((n,s)=>n+s.salary,0)),costs.payroll);
  assert.equal(JSON.stringify(g),before);
  const pilot=g.rooms.find(r=>r.type==="pilot"),qc=g.rooms.find(r=>r.type==="qc");
  const nominal=metrics.roomMetrics(g,pilot).nominal;
