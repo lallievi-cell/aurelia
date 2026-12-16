@@ -1,3 +1,5 @@
+import {idleSegmentClear,type IdleRoute} from "./staffIdleRoutes.ts";
+import type {BoundsXZ,PointXZ} from "./staffStance.ts";
 export const WELFARE_SEAT_TOP=.32;
 export const WELFARE_ASSET_SCALE=.82;
 export type SeatKind="divano"|"tavolo-mensa";
@@ -21,13 +23,23 @@ export function seatPhase(progress:number,reduced=false){
 }
 /** Hip above seat, shin vertical and sole at floor; preserve rig leg lengths. */
 export function seatedLegs(height:number,blend:number){
- const b=clamp(blend),bodyY=(height-.365)*b;
- const angle=Math.acos(clamp((height+.095-.27)/.19));
- return {bodyY,hip:-angle*b,knee:angle*b,ankle:0};
+ const b=clamp(blend),angle=Math.acos(clamp((height+.095-.27)/.19))*b;
+ return {bodyY:.19*(Math.cos(angle)-1),hip:-angle,knee:angle,ankle:0};
 }
 export function seatedActivity(kind:SeatKind,time:number,seed:number){
  const t=(Math.max(0,time)+seed*4)%7;
  const sip=kind==="tavolo-mensa"?ease((t-3.1)/.55)*ease((5.1-t)/.55):0;
  const eat=kind==="tavolo-mensa"?ease((t-.3)/.55)*ease((2.7-t)/.55):0;
  return {sip,eat,gesture:sip>.2?"drink":eat>.2?"eat":"relax"};
+}
+
+/** A short bounded route from the door to the standing position. No crossing
+ * installed furniture on the way to the seat; the last sitting motion is local. */
+export function planSeatApproach(home:PointXZ,approach:PointXZ,room:BoundsXZ,obstacles:readonly BoundsXZ[]):IdleRoute|null{
+ if(idleSegmentClear(home,approach,room,obstacles,[]))return [home,approach];
+ const candidates=[{x:home.x,z:approach.z},{x:approach.x,z:home.z}];
+ for(const x of [room.minX+.52,room.maxX-.52])for(const z of [home.z,approach.z,(room.minZ+room.maxZ)/2])candidates.push({x,z});
+ for(const z of [room.minZ+.52,room.maxZ-.52])for(const x of [home.x,approach.x,(room.minX+room.maxX)/2])candidates.push({x,z});
+ const paths=candidates.filter(p=>idleSegmentClear(home,p,room,obstacles,[])&&idleSegmentClear(p,approach,room,obstacles,[])).sort((a,b)=>Math.hypot(a.x-home.x,a.z-home.z)+Math.hypot(a.x-approach.x,a.z-approach.z)-Math.hypot(b.x-home.x,b.z-home.z)-Math.hypot(b.x-approach.x,b.z-approach.z));
+ return paths.length?[home,paths[0]!,approach]:null;
 }
