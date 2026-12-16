@@ -6,6 +6,10 @@ export const PRODUCTION_ASSETS={
  "reattore-gmp":{room:"plant",name:"Reattore GMP",maxLevel:3},
  bioreattore:{room:"sterile",name:"Bioreattore",maxLevel:3},
  isolatore:{room:"sterile",name:"Isolatore",maxLevel:1},
+ filtro:{room:"plant",name:"Filtro pressa",maxLevel:1},
+ cip:{room:"plant",name:"CIP",maxLevel:1},
+ riempimento:{room:"plant",name:"Linea di riempimento",maxLevel:1},
+ "fill-sterile":{room:"sterile",name:"Riempimento asettico",maxLevel:1},
 } as const;
 export type ProductionAssetId=keyof typeof PRODUCTION_ASSETS;
 export const hasProductionAsset=(id:string):id is ProductionAssetId=>Object.prototype.hasOwnProperty.call(PRODUCTION_ASSETS,id);
@@ -149,8 +153,74 @@ function isolator(k:ProductionKit){
  k.console(.46,1.56,.39,.36);
  k.box(.28,.10,.32,-.51,1.69,-.20,"ivory");
 }
+function filterPress(k:ProductionKit){
+ k.base(); 
+ // Open frame, parallel filter plates, compressed pack and discharge tray.
+ for(const x of [-.67,.67])for(const z of [-.37,.37])k.box(.075,1.08,.075,x,.68,z,"steel");
+ for(const z of [-.37,.37])for(const y of [.24,1.19])k.box(1.40,.07,.07,0,y,z,"teal");
+ k.box(1.40,.07,.73,0,.33,0,"steel");
+ for(let i=0;i<8;i++){
+  const x=-.47+i*.116;k.box(.068,.66,.59,x,.80,0,"ivory");k.box(.073,.10,.65,x,1.10,0,"graphite");
+ }
+ k.box(.13,.74,.66,-.60,.80,0,"teal");k.box(.13,.74,.66,.43,.80,0,"steel");
+ k.cyl(.095,.28,.59,.79,0,"steel").rotation.z=Math.PI/2;
+ k.cyl(.13,.14,.71,.79,0,"teal").rotation.z=Math.PI/2;
+ k.pipe([[-.60,1.17,0],[-.60,1.29,0],[.40,1.29,0],[.40,1.17,0]],.027,"steel");
+ k.pipe([[-.60,.47,0],[-.60,.28,0],[.33,.28,0]],.026,"steel");
+ k.box(.31,.18,.28,.47,.25,-.28,"teal");k.console(.53,1.19,.25,.30);
+}
+function cipSkid(k:ProductionKit){
+ k.base();
+ for(const x of [-.45,.09]){
+  for(const z of [-.13,.13])k.cyl(.034,.22,x,.23,z,"steel");
+  k.cyl(.22,.68,x,.68,-.10,"steel");
+  k.dome(.22,.095,x,1.02,-.10,"steel");k.dome(.22,.08,x,.34,-.10,"steel");
+  k.cyl(.24,.045,x,1.04,-.10,"teal");k.cyl(.045,.15,x,1.15,-.10,"steel");
+  k.box(.065,.30,.028,x,.68,.138,"graphite");
+  k.box(.032,.21,.023,x,.68,.159,"bag");
+ }
+ k.pipe([[-.45,1.23,-.10],[-.45,1.36,-.10],[.09,1.36,-.10],[.09,1.23,-.10]],.027,"steel");
+ k.pipe([[-.45,.34,-.10],[-.45,.26,.27],[.26,.26,.27],[.26,.46,.27]],.025,"steel");
+ k.box(.28,.22,.33,.31,.31,.25,"teal");k.cyl(.10,.12,.31,.34,.45,"steel").rotation.x=Math.PI/2;
+ k.box(.28,.69,.36,.61,.49,-.16,"ivory");k.console(.61,1.02,-.15,.29);
+ k.drive(.31,.51,.25);
+}
+function fillLine(k:ProductionKit,aseptic:boolean){
+ k.base(1.70,1.12);
+ for(const x of [-.59,.59])for(const z of [-.35,.35])k.box(.11,.49,.11,x,.38,z,"steel");
+ k.box(1.58,.12,.86,0,.64,0,"ivory");
+ k.box(1.52,.07,.36,0,.76,.10,"graphite");
+ for(const z of [-.11,.31])k.box(1.58,.045,.045,0,.84,z,"steel");
+ for(const x of [-.57,-.34,-.11,.12,.35,.58]){
+  k.cyl(.053,.15,x,.87,.10,"bag");k.cyl(.040,.035,x,.96,.10,"steel");
+ }
+ k.box(.59,.12,.52,-.14,1.23,.04,"teal");
+ for(const x of [-.34,-.14,.06])k.cyl(.024,.23,x,1.06,.10,"steel");
+ k.box(.075,.57,.075,-.45,1.01,-.20,"steel");
+ k.box(.075,.57,.075,.22,1.01,-.20,"steel");
+ k.pipe([[-.14,1.30,.04],[-.14,1.43,.04],[.46,1.43,.04],[.46,1.11,.04]],.023,"steel");
+ k.cyl(.15,.26,.46,1.10,.04,"steel");
+ k.console(.58,1.42,-.22,.30);
+ if(aseptic){
+  k.box(1.65,.095,.99,0,1.66,0,"teal");
+  k.box(1.60,.78,.045,0,1.24,-.46,"ivory");
+  for(const x of [-.79,.79]){
+   k.box(.06,.79,.92,x,1.24,0,"ivory");
+   k.box(.035,.76,.035,x*.94,1.24,.47,"steel");
+  }
+  k.box(1.46,.65,.035,0,1.23,.47,"glass");
+  for(const x of [-.35,.18]){
+   k.cyl(.105,.026,x,1.16,.495,"graphite").rotation.x=Math.PI/2;
+   k.cyl(.066,.032,x,1.16,.518,"bag").rotation.x=Math.PI/2;
+  }
+ }else{
+  k.box(.72,.08,.51,-.14,1.52,.04,"ivory");
+  for(const x of [-.49,.21])k.box(.04,.40,.04,x,1.30,.29,"steel");
+  k.box(.66,.34,.025,-.14,1.31,.30,"glass");
+ }
+}
 export function createProductionAsset(id:ProductionAssetId,level=1):StarterAsset{
  const k=new ProductionKit(),n=Number.isFinite(level)?Math.max(1,Math.min(PRODUCTION_ASSETS[id].maxLevel,Math.floor(level))):1;
- if(id==="reattore-gmp")gmp(k,n);else if(id==="bioreattore")singleUse(k,n);else isolator(k);
+ switch(id){case "reattore-gmp":gmp(k,n);break;case "bioreattore":singleUse(k,n);break;case "isolatore":isolator(k);break;case "filtro":filterPress(k);break;case "cip":cipSkid(k);break;case "riempimento":fillLine(k,false);break;case "fill-sterile":fillLine(k,true);break;}
  return k.finish(id);
 }
