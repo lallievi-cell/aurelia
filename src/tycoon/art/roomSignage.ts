@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { RoomType } from "../model";
 export const ROOM_SIGN_CODES:Record<RoomType|"lounge",readonly [string,string]>={
- hq:["HQ","DIREZIONE"],gown:["ACC","SPOGLIATOIO"],warehouse:["LOG","MAGAZZINO"],quarantine:["QTN","QUARANTENA"],cold:["CLD","CATENA DEL FREDDO"],shipping:["SHP","SPEDIZIONI"],pilot:["PD","LAB PILOTA"],plant:["GMP","PRODUZIONE"],pack:["PKG","CONFEZIONAMENTO"],sterile:["ASP","ASETTICO"],qc:["QC","CONTROLLO QUALITÀ"],stability:["STB","STABILITÀ"],discovery:["R&D","RICERCA"],preclinical:["PRE","PRECLINICA"],phase1:["CL1","CLINICA I"],phase23:["CL2","CLINICA II–III"],regulatory:["REG","REGOLATORIO"],power:["PWR","ENERGIA"],water:["WFI","ACQUA"],lounge:["REL","SALA RELAX"]
+ hq:["HQ","DIREZIONE"],gown:["ACC","SPOGLIATOIO"],warehouse:["LOG","MAGAZZINO"],quarantine:["QTN","QUARANTENA"],cold:["CLD","CATENA DEL FREDDO"],shipping:["SHP","SPEDIZIONI"],pilot:["PD","LAB PILOTA"],plant:["GMP","PRODUZIONE"],pack:["PKG","CONFEZIONAMENTO"],sterile:["ASP","ASETTICO"],qc:["QC","CONTROLLO QUALITÀ"],stability:["STB","STABILITÀ"],discovery:["R&D","RICERCA"],preclinical:["PRE","PRECLINICA"],phase1:["CL1","CLINICA I"],phase23:["CL2","CLINICA II–III"],regulatory:["REG","REGOLATORIO"],power:["PWR","ENERGIA"],water:["WFI","ACQUA"],lounge:["REL","SALA RELAX"],canteen:["MEN","MENSA"]
 };
 type Side="N"|"E"|"S"|"W";
 type SignPlan={side:Side;width:number;y:number;inside:number};
