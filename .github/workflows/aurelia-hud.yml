@@ -6,6 +6,7 @@ on:
       - 'src/components/AureliaGame.tsx'
       - 'src/components/aureliaHud.css'
       - 'src/components/AureliaCatalog.tsx'
+      - 'src/components/FinanceView.tsx'
       - 'src/tycoon/art/catalogPreviews.ts'
       - 'scripts/aurelia-hud.test.mjs'
       - '.github/workflows/aurelia-hud.yml'
