@@ -238,7 +238,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
         onEndDemolish={()=>setBulldozer(false)} onToggle2D={onToggle2D}
         rooms={activeRooms} installed={totalProps} slots={totalSlots}
         moving={!!movingRoomId&&!!movingRoom} onCancelMove={onCancelMove}/>
-      <AtelierCameraTools inspector={!!inspectorOpen} selected={!!selectedRoomId||!!selectedStaffId}
+      <AtelierCameraTools inspector={!!inspectorOpen} selected={!!selectedRoomId||!!selectedStaffId} staffSelected={!!selectedStaffId}
         onRotate={direction=>campusRef.current?.rotateView(direction)}
         onZoom={factor=>campusRef.current?.setZoom(factor)}
         onFocus={()=>selectedStaffId?campusRef.current?.focusSelectedStaff():campusRef.current?.focusSelectedRoom()} onReset={()=>campusRef.current?.resetView()}/>
