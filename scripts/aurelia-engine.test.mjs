@@ -1829,3 +1829,21 @@ test("scientific dossier previews decisions without mutating state or consuming 
  assert.ok(researchDossierModule.researchDossier(poor,clinical).gate);
  assert.equal(JSON.stringify(g),before);
 });
+
+const researchStrategyModule=load("src/tycoon/engine/researchStrategy.ts");
+test("research strategy compares independent investment and licensing outcomes without mutation",()=>{
+ let {g}=setupResearch();g=model.startProgram(g,"Infezioni","chimica");assert.equal(typeof g,"object");
+ const p={...g.pipeline[0],stage:"phase2",waiting:true,patented:true};
+ const state={...g,cash:2000000,pipeline:[p,{...p,id:"approved-fixture",stage:"approved",waiting:false},{...p,id:"failed-fixture",stage:"failed",waiting:false}]};
+ const before=JSON.stringify(state),view=researchStrategyModule.researchStrategy(state);
+ assert.equal(view.projects.length,2);
+ const row=view.projects.find(r=>r.program.id===p.id);
+ const cost=model.researchCost(state,p),risk=model.trialRisk(state,p);
+ assert.equal(row.advance.total,cost);assert.equal(row.advance.cashAfterSuccess,state.cash-cost);
+ assert.equal(row.advance.risk,risk);assert.equal(row.advance.cashAfterFailure,state.cash-Math.round(cost*.35));
+ assert.equal(row.license.cashAfter,state.cash+model.licenseValue(p,state));
+ assert.equal(row.license.blocked,model.hasTech(state,"licenze")?null:"Sblocca la tecnologia Licensing.");
+ assert.equal(view.projects.find(r=>r.program.id==="approved-fixture").launch,true);
+ assert.equal(JSON.stringify(state),before);
+ assert.equal(researchStrategyModule.researchStrategy({...state,pipeline:[]}).ready,0);
+});
