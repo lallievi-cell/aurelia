@@ -67,6 +67,9 @@ async function capture(page,result,label){
   assert.equal(stats.corridors.masks.reduce((sum,n)=>sum+n,0),corridorCount,"all modules classified");
   assert.ok(stats.corridors.batches<=7,"corridor architecture is batched");
   assert.ok(stats.corridors.thresholds<=game.rooms.length,"only authoritative room entrances");
+  assert.equal(stats.roomEnvelopes?.length,game.rooms.length,"live room envelope per saved room");
+  assert.ok(stats.roomEnvelopes.every(e=>e.sides===4&&e.cutaways.length===2),"four wall kits with two visible upper walls at diagonal");
+  assert.equal(stats.roomEnvelopes.filter(e=>e.door!==null).length,stats.corridors.thresholds,"doors and corridor thresholds agree");
   const installedCount=game.rooms.reduce((n,r)=>n+r.slots.filter(s=>s.item).length,0);
   assert.equal(stats.contactShadows,installedCount,"one contact footprint for each installed workstation");
   assert.equal(typeof stats.shadowMap,"boolean","shadow budget must be reported");
@@ -158,8 +161,23 @@ async function run(profile){
     assert.equal(rotated.sceneBuilds,still.sceneBuilds,"camera rotation must not rebuild scene");
     const angleDelta=Math.atan2(Math.sin(rotated.camera.angle-still.camera.angle),Math.cos(rotated.camera.angle-still.camera.angle));
     assert.ok(Math.abs(angleDelta+Math.PI/2)<.01,"quarter-turn must end at the correct angle");
-    await page.keyboard.press("q");
-    await page.waitForTimeout(1000);
+    // Verify the live renderer from the remaining quadrants, not just the model factory.
+    const expectedCut=a=>["N","E","S","W"].filter(side=>({N:-Math.cos(a),E:Math.sin(a),S:Math.cos(a),W:-Math.sin(a)})[side]>.055);
+    const checkWalls=(s)=>assert.ok(s.roomEnvelopes.every(e=>JSON.stringify(e.cutaways)===JSON.stringify(expectedCut(s.camera.angle))),"all live walls follow camera quadrant");
+    checkWalls(still);checkWalls(rotated);
+    const rotations=[still,rotated];
+    await page.screenshot({path:dir+"/"+name+"-04-cutaway.png",animations:"disabled",timeout:60000});
+    for(let i=0;i<3;i++){
+      const prior=await stats();
+      await page.keyboard.press("e");
+      await page.waitForFunction(angle=>{const c=document.querySelector('[data-testid="campus-scene"] canvas');const x=JSON.parse(c?.dataset.renderStats||"null");return x&&!x.camera.moving&&Math.abs(Math.atan2(Math.sin(x.camera.angle-angle),Math.cos(x.camera.angle-angle))+Math.PI/2)<.01;},prior.camera.angle);
+      const nextAngle=await stats();
+      checkWalls(nextAngle);
+      assert.equal(nextAngle.sceneBuilds,still.sceneBuilds,"cutaway changes must retain scene");
+      rotations.push(nextAngle);
+      if(i<2)await page.screenshot({path:dir+"/"+name+"-0"+(5+i)+"-cutaway.png",animations:"disabled",timeout:60000});
+    }
+    result.cutawayRotations=rotations.map(s=>({angle:s.camera.angle,walls:s.roomEnvelopes}));
     // Wheel anchor regression: off-center pointer remains over the same ground point.
     const cv=page.getByTestId("campus-scene").locator("canvas");
     const box=await cv.boundingBox();assert.ok(box);
