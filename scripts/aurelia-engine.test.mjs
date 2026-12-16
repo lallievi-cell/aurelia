@@ -880,3 +880,54 @@ test("M1.4b starting quality investment unlocks specialist opportunity without r
   }
   assert.ok(seen.has("specialist"),"quality-only path must expose specialist work");
 });
+
+const navigation=load("src/tycoon/engine/navigation.ts");
+test("M2.1a room walls are not corridors; starter pilot and QC use the same accessible doorway tile",()=>{
+  const {game:g}=simulator.setupPilot(model.newGame("Navigation","sintesi"));
+  const nav=navigation.campusNavigation(g);
+  const hq=g.rooms.find(r=>r.type==="hq"),pilot=g.rooms.find(r=>r.type==="pilot"),qc=g.rooms.find(r=>r.type==="qc"),wh=g.rooms.find(r=>r.type==="warehouse");
+  assert.ok(nav.rooms.has(hq.id));
+  assert.ok(nav.rooms.has(pilot.id));
+  assert.ok(nav.rooms.has(qc.id));
+  assert.equal(nav.rooms.has(wh.id),false);
+  assert.deepEqual(navigation.doorRoute(nav,pilot.id,qc.id),[{c:4,r:2}]);
+  assert.deepEqual(navigation.doorRoute(nav,hq.id,wh.id),[]);
+  assert.equal(nav.corridors.has("1,1"),false);
+  assert.equal(nav.doors.get(pilot.id).side,"S");
+  assert.equal(nav.doors.get(qc.id).side,"N");
+});
+test("M2.1a door selection prefers a connected candidate over a detached corridor",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Navigation","sintesi"));
+  const pilot=g.rooms.find(r=>r.type==="pilot");
+  // Existing connected south entrance, detached corridor along north/east.
+  g.tiles[0][7].corridor=true;
+  const nav=navigation.campusNavigation(g);
+  assert.equal(nav.reachable.has("7,0"),false);
+  assert.equal(nav.rooms.has(pilot.id),true);
+  assert.deepEqual(nav.doors.get(pilot.id).outside,{c:4,r:2});
+  const candidates=navigation.doorCandidates(g,pilot);
+  assert.ok(candidates.some(d=>d.outside.c===7&&d.outside.r===0));
+  const disconnected=model.removeCorridor(g,4,2);
+  assert.equal(navigation.campusNavigation(disconnected).rooms.has(pilot.id),false);
+  g=model.placeCorridor(disconnected,4,2);
+  assert.equal(typeof g,"object");
+  assert.equal(navigation.campusNavigation(g).rooms.has(pilot.id),true);
+});
+test("M2.1a shortest routes are cardinal and never traverse occupied cells",()=>{
+  const g=model.newGame("Topology","sintesi");
+  // Pure geometry fixture: two terminal rooms around a corridor loop.
+  for(const row of g.tiles)for(const t of row){t.corridor=false;t.roomId=null;}
+  const mk=(id,type,c,r)=>({id,type,c,r,w:1,h:1,level:1,expanded:false,halt:0,slots:[]});
+  const hq=mk("hq","hq",1,1),dest=mk("dest","qc",5,1),wall=mk("wall","warehouse",3,2);
+  g.rooms=[hq,dest,wall];
+  for(const room of g.rooms)g.tiles[room.r][room.c].roomId=room.id;
+  for(const [c,r] of [[1,2],[2,2],[3,2],[4,2],[5,2],[2,3],[3,3],[4,3],[6,1]])g.tiles[r][c].corridor=true;
+  const nav=navigation.campusNavigation(g);
+  assert.equal(nav.corridors.has("3,2"),false);
+  assert.deepEqual(navigation.doorRoute(nav,"hq","dest"),[{c:1,r:2},{c:2,r:2},{c:2,r:3},{c:3,r:3},{c:4,r:3},{c:4,r:2},{c:5,r:2}]);
+  assert.equal(nav.reachable.has("6,1"),false);
+  g.tiles[3][3].corridor=false;
+  const broken=navigation.campusNavigation(g);
+  assert.equal(broken.rooms.has("dest"),false);
+  assert.deepEqual(navigation.doorRoute(broken,"hq","dest"),[]);
+});
