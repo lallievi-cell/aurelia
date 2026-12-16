@@ -462,6 +462,15 @@ try{
    assert.equal(await actionFilter.getAttribute("aria-pressed"),"true");
    assert.ok((await actionFilter.boundingBox()).height>=44);
    await projectFilters.getByRole("button",{name:"Tutti",exact:true}).click();
+   const strategyPanel=research.getByTestId("research-strategy");
+   assert.equal(await strategyPanel.getAttribute("open"),null);
+   const strategySummary=strategyPanel.locator("summary");
+   assert.ok((await strategySummary.boundingBox()).height>=44);
+   await strategySummary.click();
+   assert.equal(await strategyPanel.getAttribute("open"),"");
+   assert.ok(await strategyPanel.getByTestId("strategy-empty").isVisible());
+   await strategySummary.click();
+   assert.equal(await strategyPanel.getAttribute("open"),null);
    const lifecycle=research.getByTestId("research-lifecycle");
    assert.equal(await lifecycle.locator("[data-testid^='pipeline-stage-']").count(),11);
    const clinicalStage=lifecycle.getByTestId("pipeline-stage-phase1");
