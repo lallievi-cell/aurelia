@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { planIdleRoute,sampleIdleRoutine,sampleIdleRoute,type IdleRoute } from "@/tycoon/art/staffIdleRoutes";
 import { idleActivity } from "@/tycoon/art/staffIdleActivities";
+import { planSocialPairs,socialBeat,type SocialPair } from "@/tycoon/art/staffSocial";
+import { isCommonIdle,mayVisitRefreshment,planBreakVisit,atBreakStop } from "@/tycoon/art/staffBreak";
 import { equipmentEvents,type EquipmentEvent } from "@/tycoon/art/equipmentEvents";
 import { createEquipmentPreview,type EquipmentPreview } from "@/tycoon/art/equipmentPreview";
 import { createSampleTrolley,sampleTransfer,productionEffectKey } from "@/tycoon/art/productionEffects";
@@ -147,6 +149,9 @@ export class ThreeCampus {
   private workTime=0;
   private idleRoutes=new Map<string,IdleRoute>();
   private idleRoutines=new Map<string,{key:string;age:number}>();
+  private breakVisitors=new Set<string>();
+  private socialPairs=new Map<string,SocialPair>();
+  private socialAges=new Map<string,number>();
   private playbackRate=0;
   private staffSpeed:1|2|4=1;
 
@@ -804,7 +809,7 @@ export class ThreeCampus {
     if(previous&&(game.week<previous.week||game.name!==previous.name||game.focus!==previous.focus)){
       this.finishEquipmentMotion();delete this.renderer.domElement.dataset.equipmentEvent;
       this.finishConstruction();this.setEquipmentPreview(null);delete this.renderer.domElement.dataset.constructionEvent;
-      this.staffBatch.setRigs([]);this.clearGroup(this.staffGroup);this.staffAgents=[];this.idleRoutines.clear();this.idleRoutes.clear();
+      this.staffBatch.setRigs([]);this.clearGroup(this.staffGroup);this.staffAgents=[];this.idleRoutines.clear();this.idleRoutes.clear();this.breakVisitors.clear();this.socialPairs.clear();this.socialAges.clear();
       this.clearGroup(this.activityEffects);this.activityMotions=[];this.eventKeys.clear();this.eventWeek=-1;this.eventCounts={transfers:0,deliveries:0,fallbacks:0};
     }
     this.currentGame = game;
@@ -1330,7 +1335,7 @@ export class ThreeCampus {
     if(stationIndex!==undefined)this.staffStationBounds.set(room.id+":"+stationIndex,b);
   }
   private planStaffStances(game:Game,rows:StaffPresentation[]){
-    this.staffStances.clear();this.idleRoutes.clear();
+    this.staffStances.clear();this.idleRoutes.clear();this.breakVisitors.clear();
     const occupied=new Map<string,PointXZ[]>();
     // Working staff reserve their station frontage first. Stable IDs break ties.
     const ordered=[...rows].sort((a,b)=>Number(b.stationIndex!==null)-Number(a.stationIndex!==null)||a.staffId.localeCompare(b.staffId));
@@ -1348,16 +1353,30 @@ export class ThreeCampus {
     }
     for(const row of ordered){
       const stance=this.staffStances.get(row.staffId),room=game.rooms.find(r=>r.id===stance?.roomId);
-      if(!stance||!room||row.roomId!==room.id||!["idle","waiting"].includes(row.pose)||row.stationIndex!==null)continue;
+      if(!stance||!room||!isCommonIdle(room.type,row.roomId,room.id,row.pose,row.stationIndex))continue;
       const reserved=[...this.staffStances].filter(([id,s])=>id!==row.staffId&&s.roomId===room.id).map(([id,s])=>this.idleRoutes.get(id)??[s.point]);
-      const route=planIdleRoute(stance.point,this.roomStaffBounds(room),this.staffObstacles.get(room.id)??[],reserved,staffSeed(row.staffId));
+      const obstacles=this.staffObstacles.get(room.id)??[],bounds=this.roomStaffBounds(room);
+      let visit:IdleRoute|null=null;
+      if(mayVisitRefreshment(room.type,row.role)&&this.breakVisitors.size===0){
+        const corner=this.buildingsGroup.children.find(o=>o.userData.roomId===room.id)?.getObjectByName("aurelia-hq-refreshments");
+        if(corner?.parent){const b=new THREE.Box3().setFromObject(corner.parent);if(!b.isEmpty())visit=planBreakVisit(stance.point,bounds,{minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z},obstacles,reserved);}
+      }
+      if(visit)this.breakVisitors.add(row.staffId);
+      const route=visit??planIdleRoute(stance.point,bounds,obstacles,reserved,staffSeed(row.staffId));
       if(route)this.idleRoutes.set(row.staffId,route);
     }
+    this.socialPairs.clear();
+    const candidates=ordered.flatMap(row=>{const s=this.staffStances.get(row.staffId);return s?[{id:row.staffId,roomId:s.roomId,point:s.point,idleRoute:this.idleRoutes.get(row.staffId),eligible:!this.breakVisitors.has(row.staffId)&&isCommonIdle(game.rooms.find(r=>r.id===s.roomId)?.type??"pilot",row.roomId,s.roomId,row.pose,row.stationIndex)}]:[];});
+    const rooms=new Map(game.rooms.map(r=>[r.id,{bounds:this.roomStaffBounds(r),obstacles:this.staffObstacles.get(r.id)??[]}]));
+    const pairs=planSocialPairs(candidates,rooms),keys=new Set(pairs.map(p=>p.key));
+    for(const key of this.socialAges.keys())if(!keys.has(key))this.socialAges.delete(key);
+    for(const pair of pairs){this.socialPairs.set(pair.a,pair);this.socialPairs.set(pair.b,pair);if(!this.socialAges.has(pair.key))this.socialAges.set(pair.key,0);}
   }
   private idleRoutineKey(row:StaffPresentation){
     const stance=this.staffStances.get(row.staffId);
-    if(!stance||stance.roomId!==row.roomId||row.stationIndex!==null||!["idle","waiting"].includes(row.pose))return null;
-    return JSON.stringify([stance.roomId,stance.point.x,stance.point.z,(this.idleRoutes.get(row.staffId)??[]).map(p=>[p.x,p.z])]);
+    const room=this.currentGame?.rooms.find(r=>r.id===stance?.roomId);
+    if(!stance||!room||!isCommonIdle(room.type,row.roomId,stance.roomId,row.pose,row.stationIndex))return null;
+    return JSON.stringify([stance.roomId,stance.point.x,stance.point.z,(this.idleRoutes.get(row.staffId)??[]).map(p=>[p.x,p.z]),this.socialPairs.get(row.staffId)?.key??null,this.breakVisitors.has(row.staffId)]);
   }
   private staffStation(row:StaffPresentation):THREE.Vector3{
     return this.staffStances.get(row.staffId)?.point??this.staffWorld(row.cell);
@@ -1373,7 +1392,7 @@ export class ThreeCampus {
     this.renderer.domElement.dataset.staffAgents=JSON.stringify(this.staffAgents.map(a=>{
       const stance=this.staffStances.get(a.id),p=a.group.position,stop=a.routePlayback?activeRestStop(a.routePlayback):undefined;
       return {id:a.id,meshId:a.group.uuid,roomId:a.roomId,pose:a.presentation?.pose,rigPose:a.rig.root.userData.pose,rigVersion:2,stationIndex:a.presentation?.stationIndex,
-        position:{x:p.x,y:p.y,z:p.z},ambientGesture:a.rig.root.userData.ambientGesture??null,ambientActivity:a.rig.root.userData.ambientActivity??null,idleDestination:this.idleRoutes.get(a.id)?.at(-1)??null,idleRoute:this.idleRoutes.get(a.id)??null,physicalRoomId:stop?.visit.roomId??stance?.roomId??null,restVisit:stop?.visit??null,stance:stance?{x:stance.point.x,z:stance.point.z,clear:stance.clear}:null,
+        position:{x:p.x,y:p.y,z:p.z},ambientGesture:a.rig.root.userData.ambientGesture??null,ambientActivity:a.rig.root.userData.ambientActivity??null,socialGesture:a.rig.root.userData.socialGesture??null,socialPartner:a.rig.root.userData.socialPartner??null,breakVisit:this.breakVisitors.has(a.id),idleDestination:this.idleRoutes.get(a.id)?.at(-1)??null,idleRoute:this.idleRoutes.get(a.id)??null,physicalRoomId:stop?.visit.roomId??stance?.roomId??null,restVisit:stop?.visit??null,stance:stance?{x:stance.point.x,z:stance.point.z,clear:stance.clear}:null,
         settled:!a.routePlayback?.pending.length&&Math.hypot(p.x-(stance?.point.x??p.x),p.z-(stance?.point.z??p.z))<.04};
     }));
   }
@@ -1401,6 +1420,7 @@ export class ThreeCampus {
       const key=this.idleRoutineKey(row),routine=this.idleRoutines.get(row.staffId);
       const preserveIdle=!!key&&routine?.key===key&&!topologyChanged&&!agent.routePlayback.pending.length&&!advancedWhilePaused;
       if(!preserveIdle){
+        const pair=this.socialPairs.get(row.staffId);if(pair)this.socialAges.set(pair.key,0);
         if(key)this.idleRoutines.set(row.staffId,{key,age:0});else this.idleRoutines.delete(row.staffId);
       }
       if(!agent.routePlayback.pending.length&&!preserveIdle){
@@ -2132,6 +2152,17 @@ export class ThreeCampus {
       if(f>=1){this.activityEffects.remove(motion.object);this.disposeHierarchy(motion.object);this.activityMotions.splice(i,1);}
     }
     if(delta===0)return;
+    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const socialReady=new Set<string>(),checkedPairs=new Set<string>();
+    if(!reduced){
+      const agents=new Map(this.staffAgents.map(a=>[a.id,a]));
+      for(const pair of this.socialPairs.values()){
+        if(checkedPairs.has(pair.key))continue;checkedPairs.add(pair.key);
+        const ready=[pair.a,pair.b].every(id=>{const a=agents.get(id),r=a?.presentation;return !!(a&&r&&a.routePlayback&&!a.routePlayback.pending.length&&!activeRestStop(a.routePlayback)&&this.idleRoutineKey(r)&&a.currentPos.distanceTo(this.staffStation(r))<.04);});
+        if(ready){socialReady.add(pair.key);this.socialAges.set(pair.key,(this.socialAges.get(pair.key)??0)+realDelta);}
+        else this.socialAges.set(pair.key,0);
+      }
+    }
     for(const agent of this.staffAgents){
       const row=agent.presentation,previous=agent.routePlayback;
       if(!row||!previous||!this.currentGame)continue;
@@ -2184,14 +2215,28 @@ export class ThreeCampus {
         const station=this.staffStances.get(agent.id)?.station;
         if(station&&Math.hypot(agent.currentPos.x-this.staffStation(row).x,agent.currentPos.z-this.staffStation(row).z)<.04)agent.group.rotation.y=Math.atan2((station.minX+station.maxX)/2-agent.currentPos.x,(station.minZ+station.maxZ)/2-agent.currentPos.z);
         const settled=pose==="walking"?"idle":pose;
-        const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const key=this.idleRoutineKey(row),route=this.idleRoutes.get(agent.id)??null;
         if(!reduced&&!previous.pending.length&&key&&["idle","waiting"].includes(settled)){
           let routine=this.idleRoutines.get(agent.id);
           if(!routine||routine.key!==key){routine={key,age:0};this.idleRoutines.set(agent.id,routine);}
           routine.age+=realDelta;
-          const sample=sampleIdleRoutine(routine.age,agent.rig.seed,route);
-          const room=this.currentGame.rooms.find(r=>r.id===row.roomId);
+          const pair=this.socialPairs.get(agent.id);
+          const social=pair?socialBeat(socialReady.has(pair.key)?this.socialAges.get(pair.key)??0:0,pair,agent.id):null;
+          const sample=sampleIdleRoutine(social?social.soloAge:routine.age,agent.rig.seed,route,!!social);
+          if(social?.hold&&social.position){
+            agent.group.position.x=social.position.x;agent.group.position.z=social.position.z;
+            if(social.face&&Math.hypot(social.face.x-social.position.x,social.face.z-social.position.z)>.015){
+              const angle=Math.atan2(social.face.x-social.position.x,social.face.z-social.position.z),diff=Math.atan2(Math.sin(angle-agent.group.rotation.y),Math.cos(angle-agent.group.rotation.y));
+              agent.group.rotation.y+=THREE.MathUtils.clamp(diff,-realDelta*7,realDelta*7);
+            }
+            if(social.walking){
+              agent.walkCycle+=agent.group.position.distanceTo(priorVisual)*6.2;
+              poseStaffRig(agent.rig,"walking",routine.age,agent.walkCycle);
+              agent.rig.root.userData.ambientGesture="walk";agent.rig.root.userData.socialPartner=pair?pair.a===agent.id?pair.b:pair.a:null;
+            }else poseStaffRig(agent.rig,settled,routine.age,agent.walkCycle,{gesture:"rest",strength:0,social:social.gesture});
+            continue;
+          }
+          const room=this.currentGame.rooms.find(r=>r.id===this.staffStances.get(agent.id)?.roomId);
           const task=room?idleActivity(agent.rig.role,room.type,routine.age,agent.rig.seed,sample.beat.gesture,sample.beat.strength):null;
           const ambient={...sample.beat,task};
           if(route){
@@ -2203,6 +2248,9 @@ export class ThreeCampus {
               agent.walkCycle+=agent.group.position.distanceTo(priorVisual)*6.2;
               poseStaffRig(agent.rig,"walking",routine.age,agent.walkCycle);
               agent.rig.root.userData.ambientGesture="walk";
+            }else if(this.breakVisitors.has(agent.id)&&atBreakStop(route,sample.offset,sample.direction)){
+              poseStaffRig(agent.rig,settled,routine.age,agent.walkCycle,{gesture:"rest",strength:0});
+              agent.rig.root.userData.ambientGesture="break";
             }else poseStaffRig(agent.rig,settled,routine.age,agent.walkCycle,ambient);
           }else poseStaffRig(agent.rig,settled,routine.age,agent.walkCycle,ambient);
         }else poseStaffRig(agent.rig,settled,time,agent.walkCycle);
