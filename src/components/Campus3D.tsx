@@ -10,6 +10,7 @@ export interface Campus3DProps {
   selectedCell: { c: number; r: number } | null;
   movingRoomId: string | null;
   buildPreviewType?: RoomType | null;
+  buildTarget?: {c:number;r:number}|null;
   inspectorOpen?: boolean;
   playing:boolean;
   speed:1|2|4;
@@ -28,6 +29,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   selectedCell,
   movingRoomId,
   buildPreviewType,
+  buildTarget,
   inspectorOpen,
   playing,
   speed,
@@ -133,7 +135,8 @@ export const Campus3D: React.FC<Campus3DProps> = ({
     }
   }, [game, selectedRoomId, selectedCell]);
 
-  useEffect(()=>{campusRef.current?.setBuildPreview(!movingRoomId&&!bulldozer&&selectedCell?buildPreviewType??null:null,selectedCell);},[game,selectedCell,buildPreviewType,movingRoomId,bulldozer]);
+  useEffect(()=>{if(buildPreviewType)setBulldozer(false);},[buildPreviewType]);
+  useEffect(()=>{campusRef.current?.setBuildPreview(!movingRoomId&&!bulldozer&&selectedCell?buildPreviewType??null:null,buildTarget??selectedCell);},[game,selectedCell,buildTarget,buildPreviewType,movingRoomId,bulldozer]);
 
   // An open/collapsed inspector changes the usable view, not the canvas size.
   useEffect(()=>{
@@ -184,7 +187,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
         className={`absolute inset-0 w-full h-full touch-none ${
           bulldozer
             ? "cursor-crosshair"
-            : movingRoomId
+            : movingRoomId||buildPreviewType
             ? "cursor-copy"
             : "cursor-grab active:cursor-grabbing"
         }`}
@@ -212,8 +215,8 @@ export const Campus3D: React.FC<Campus3DProps> = ({
         </div>
       )}
 
-      <AtelierMapTools overlay={overlay} onOverlay={setOverlay} bulldozer={bulldozer}
-        onDemolish={()=>{if(movingRoomId)onCancelMove?.();setBulldozer(v=>!v);}}
+      <AtelierMapTools placing={!!buildPreviewType} overlay={overlay} onOverlay={setOverlay} bulldozer={bulldozer}
+        onDemolish={()=>{if(buildPreviewType)return;if(movingRoomId)onCancelMove?.();setBulldozer(v=>!v);}}
         onEndDemolish={()=>setBulldozer(false)} onToggle2D={onToggle2D}
         rooms={activeRooms} installed={totalProps} slots={totalSlots}
         moving={!!movingRoomId&&!!movingRoom} onCancelMove={onCancelMove}/>
