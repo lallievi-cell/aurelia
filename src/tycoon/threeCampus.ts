@@ -743,8 +743,8 @@ export class ThreeCampus {
       if(!this.movingRoomId&&!this.bulldozerMode&&!this.buildPreviewGroup.children.length){
         const surface=intersects.find(hit=>visibleRoomHit(hit.object)!==null);
         for(let node:THREE.Object3D|null=surface?.object??null;node;node=node.parent){
-          const slot=node.userData.emptySlot;
-          if(slot&&this.currentGame?.rooms.find(r=>r.id===slot.roomId)?.slots[slot.index]&&!this.currentGame.rooms.find(r=>r.id===slot.roomId)?.slots[slot.index]?.item&&this.options.onSelectSlot){this.options.onSelectSlot(slot.roomId,slot.index);return;}
+          const slot=node.userData.emptySlot??(typeof node.userData.equipmentSlot==="number"?{roomId:data.roomId,index:node.userData.equipmentSlot}:null);
+          if(slot&&this.currentGame?.rooms.find(r=>r.id===slot.roomId)?.slots[slot.index]&&this.options.onSelectSlot){this.options.onSelectSlot(slot.roomId,slot.index);return;}
           if(node===topHit)break;
         }
       }
@@ -987,11 +987,12 @@ export class ThreeCampus {
     delete this.renderer.domElement.dataset.selectedSlot;
     if(room&&this.selectedSlotIndex!==null){
       const slot=room.slots[this.selectedSlotIndex],anchor=anchorTiles(room)[this.selectedSlotIndex];
-      if(slot&&!slot.item&&anchor){
-        const ring=createRoomSelection(1.32,1.32,room.id);ring.name="aurelia-slot-selection";
+      if(slot&&anchor){
+        const size=slot.item?2.12:1.32;
+        const ring=createRoomSelection(size,size,room.id);ring.name="aurelia-slot-selection";
         ring.position.set((anchor.c+.5-COLS/2)*TILE_SIZE,.045,(anchor.r+.5-ROWS/2)*TILE_SIZE);
         this.selectionGroup.add(ring);
-        this.renderer.domElement.dataset.selectedSlot=JSON.stringify({roomId:room.id,index:this.selectedSlotIndex,c:anchor.c,r:anchor.r});
+        this.renderer.domElement.dataset.selectedSlot=JSON.stringify({roomId:room.id,index:this.selectedSlotIndex,c:anchor.c,r:anchor.r,occupied:!!slot.item});
       }
     }
     this.selectionUpdates++;this.frameDirty=true;
@@ -2190,6 +2191,16 @@ export class ThreeCampus {
           return [{roomId:room.id,index,x:(p.x+1)*this.container.clientWidth/2,y:(1-p.y)*this.container.clientHeight/2}];
         }):[];
         this.renderer.domElement.dataset.slotTargets=JSON.stringify(targets);
+        const equipmentTargets=room?room.slots.flatMap((slot,index)=>{
+          if(!slot.item)return [];
+          const parts=this.buildingsGroup.children.find(o=>o.userData.roomId===room.id)?.children.filter(o=>o.userData.equipmentSlot===index)??[];
+          if(!parts.length)return [];
+          const bounds=new THREE.Box3();for(const part of parts)bounds.expandByObject(part);
+          if(bounds.isEmpty())return [];
+          const p=bounds.getCenter(new THREE.Vector3()).project(this.camera);
+          return [{roomId:room.id,index,x:(p.x+1)*this.container.clientWidth/2,y:(1-p.y)*this.container.clientHeight/2}];
+        }):[];
+        this.renderer.domElement.dataset.equipmentTargets=JSON.stringify(equipmentTargets);
         const info=this.renderer.info;
         this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,selectionRoomId:this.selectionGroup.getObjectByName("aurelia-room-selection")?.userData.roomId??null,roomLabels:{total:this.roomLabels.length,visible:this.placedRoomLabels},rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,staffContactShadows:this.staffContactShadows?.count??0,staffBatch:this.staffBatch.stats(),equipmentBatch:this.starterArt.reduce((total,e)=>({sourceParts:total.sourceParts+e.batch.sourceParts,drawParts:total.drawParts+e.batch.drawParts,instances:total.instances+e.batch.instances,batches:total.batches+e.batch.batches}),{sourceParts:0,drawParts:0,instances:0,batches:0}),shadowFrame:this.lightRig?.getFrame()??null,productionEffects:{week:this.eventWeek,...this.eventCounts,active:this.activityMotions.length},shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,y:this.camTarget.y,z:this.camTarget.z,moving:!!this.cameraMotion,focusedRoomId:this.focusedRoomId,safeRect:this.focusRect},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,roomSigns:this.buildingsGroup.getObjectsByProperty("name","aurelia-room-plaque").map(p=>({roomId:p.parent?.parent?.parent?.parent?.userData.roomId,...p.userData,visible:p.parent?.visible})),corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null,roomEnvelopes:this.roomEnvelopes.map(e=>e.root.userData),floors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>typeof c.userData.finish==="string").map(c=>({roomId:r.userData.roomId,finish:c.userData.finish}))),interiors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>c.name.startsWith("aurelia-interior-")).map(c=>({roomId:r.userData.roomId,...c.userData})))});
       }
