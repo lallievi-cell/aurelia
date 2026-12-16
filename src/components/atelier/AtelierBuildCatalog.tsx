@@ -14,10 +14,11 @@ const families={
 type Family=keyof typeof families;
 const roomFamily:Record<RoomType,Family>={hq:"infrastructure",gown:"infrastructure",warehouse:"logistics",quarantine:"logistics",cold:"logistics",shipping:"logistics",pilot:"production",plant:"production",pack:"production",sterile:"production",qc:"quality",stability:"quality",discovery:"science",preclinical:"science",phase1:"clinic",phase23:"clinic",regulatory:"science",power:"infrastructure",water:"infrastructure"};
 type Entry={def:RoomDef;block:string|null};
-export function AtelierBuildCatalog({entries,suggested,cash,onBuild,onPreview}:{entries:Entry[];suggested?:RoomType;cash:number;onBuild:(type:RoomType)=>void;onPreview:(type:RoomType|null)=>void}){
+export function AtelierBuildCatalog({entries,suggested,cash,onBuild,onPreview,target,origin,onTarget,getBlock}:{entries:Entry[];suggested?:RoomType;cash:number;onBuild:(type:RoomType)=>void;onPreview:(type:RoomType|null)=>void;target:{c:number;r:number};origin:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void;getBlock:(type:RoomType)=>string|null}){
  const [family,setFamily]=useState<Family|"all">("all"),[query,setQuery]=useState(""),[readyOnly,setReadyOnly]=useState(false),[selected,setSelected]=useState<RoomType|null>(null);
  const host=useRef<HTMLDivElement>(null),detail=useRef<HTMLDivElement>(null);
  const entry=entries.find(e=>e.def.type===selected);
+ const block=entry?getBlock(entry.def.type):null;
  const groups=(Object.keys(families) as Family[]).filter(f=>entries.some(e=>roomFamily[e.def.type]===f));
  const filtered=entries.filter(e=>(family==="all"||roomFamily[e.def.type]===family)&&(!readyOnly||!e.block)&&(!query.trim()||[e.def.name,e.def.blurb,families[roomFamily[e.def.type]].label].join(" ").toLocaleLowerCase("it").includes(query.trim().toLocaleLowerCase("it"))));
  useEffect(()=>{if(selected)detail.current?.focus();},[selected]);
@@ -30,10 +31,14 @@ export function AtelierBuildCatalog({entries,suggested,cash,onBuild,onPreview}:{
    <div className="atelier-build-detail-head"><span>{families[roomFamily[entry.def.type]].label}</span><h3>{entry.def.name}</h3><p>{entry.def.blurb}</p></div>
    <div className="atelier-build-costs"><div><span>Costruzione</span><strong>{euro(entry.def.shell)}</strong></div><div><span>Mantenimento</span><strong>{euro(entry.def.upkeep)}/sett.</strong></div><div><span>Cassa dopo costruzione</span><strong>{euro(cash-entry.def.shell)}</strong></div></div>
    <dl className="atelier-build-specs"><div><dt>Ingombro</dt><dd>{entry.def.w} × {entry.def.h}</dd></div><div><dt>Postazioni</dt><dd>{entry.def.anchors}</dd></div><div><dt>Personale</dt><dd>{entry.def.roleLabel||"Non richiesto"}</dd></div><div><dt>Tecnologia</dt><dd>{entry.def.tech?techDef(entry.def.tech).name:"Nessuna"}</dd></div></dl>
-   <p className="atelier-build-note">In vista 3D la sagoma sulla mappa mostra l’ingombro alla casella selezionata: verde se disponibile, rossa se bloccata. Nessun acquisto fino alla conferma.</p>
+   <div className="atelier-build-placement" data-testid="build-placement" data-valid={String(!block)}>
+    <strong>Scegli dove costruire</strong><p>Tocca la mappa per spostare la sagoma, oppure usa le frecce. Nessun acquisto fino alla conferma.</p>
+    <div className="atelier-build-position"><span data-testid="build-position">Casella {target.c}, {target.r}</span><AtelierCommand onClick={()=>onTarget(origin)} disabled={target.c===origin.c&&target.r===origin.r}>Ripristina</AtelierCommand></div>
+    <div className="atelier-build-nudge" role="group" aria-label="Sposta anteprima sulla griglia">{([{dc:-1,dr:0,label:"Colonna precedente",symbol:"←"},{dc:0,dr:-1,label:"Riga precedente",symbol:"↑"},{dc:0,dr:1,label:"Riga successiva",symbol:"↓"},{dc:1,dr:0,label:"Colonna successiva",symbol:"→"}]).map(d=><AtelierCommand key={d.label} aria-label={d.label} onClick={()=>onTarget({c:target.c+d.dc,r:target.r+d.dr})}>{d.symbol}</AtelierCommand>)}</div>
+   </div>
    <p className="atelier-build-note">La stanza viene costruita vuota. Attrezzature e personale hanno costi separati.</p>
-   {entry.block?<AtelierStatus tone="blocked">{entry.block}</AtelierStatus>:<AtelierStatus tone="ready">Posizione disponibile</AtelierStatus>}
-   <AtelierCommand data-testid="confirm-room-build" variant="primary" glyph="build" disabled={!!entry.block} onClick={()=>onBuild(entry.def.type)}>Costruisci · {euro(entry.def.shell)}</AtelierCommand>
+   {block?<AtelierStatus tone="blocked">{block}</AtelierStatus>:<AtelierStatus tone="ready">Posizione disponibile</AtelierStatus>}
+   <AtelierCommand data-testid="confirm-room-build" variant="primary" glyph="build" disabled={!!block} onClick={()=>onBuild(entry.def.type)}>Costruisci · {euro(entry.def.shell)}</AtelierCommand>
   </div>:<>
    <div className="atelier-build-filters">
     <label className="atelier-build-search"><AtelierIcon name="search"/><input type="search" aria-label="Cerca stanza" placeholder="Cerca stanza..." value={query} onChange={e=>setQuery(e.target.value)}/></label>
