@@ -451,3 +451,6 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
 .aurelia-service-line strong{font-size:13px;overflow-wrap:anywhere}
 .aurelia-service-line span{font-size:11px;color:#526b61}
 @media(max-height:500px){.aurelia-service-context{padding:8px;gap:6px}.aurelia-service-metrics>div{padding:6px}}
+
+.aurelia-performance-period{font-size:10px;font-weight:750;color:#526b61;letter-spacing:.045em;text-transform:uppercase;margin-top:3px}
+.aurelia-performance .aurelia-service-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,90px),1fr))}
