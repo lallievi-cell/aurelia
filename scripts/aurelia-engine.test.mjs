@@ -1742,3 +1742,17 @@ test("recruitment comparison uses real costs, command limits and stable sorting 
  const full={...g,staff:Array.from({length:model.headroom(g)},(_,i)=>({...g.candidates[0],id:"fixture-"+i}))};
  assert.ok(recruitment.recruitmentOverview(full).rows.every(r=>r.reason==="capacity"));
 });
+
+const careerModule=load("src/tycoon/engine/staffCareer.ts");
+test("career preview follows cumulative XP and real paid training rules",()=>{
+ const g=model.newGame("Career preview","sintesi");
+ const member={...g.candidates[0],skill:2,xp:100,salary:1234,veteran:undefined};
+ const before=JSON.stringify(g),row=careerModule.staffCareer(g,member);
+ assert.equal(row.target,200);assert.equal(row.remaining,100);assert.equal(row.progress,50);
+ assert.equal(row.cost,model.trainCost(g,2));assert.equal(row.nextSalary,1333);assert.equal(row.nextSkill,3);
+ assert.equal(row.reason,model.hasTech(g,"formazione")?(g.cash<row.cost?"cash":null):"tech");
+ const max=careerModule.staffCareer(g,{...member,skill:6});
+ assert.equal(max.target,null);assert.equal(max.reason,"max");assert.equal(max.nextSalary,member.salary);
+ assert.equal(careerModule.staffCareer(g,{...member,xp:500}).progress,100);
+ assert.equal(JSON.stringify(g),before);
+});
