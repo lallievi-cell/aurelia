@@ -1,4 +1,5 @@
 import { deliverMilestone, collectReceivables, type Receivable, type ContractPayment } from "@/tycoon/engine/workingCapital";
+import { allocateStaff, reserveStations, type WorkStation } from "@/tycoon/engine/staffAllocation";
 import { campusNavigation, missingConnection, cellKey, type Cell } from "@/tycoon/engine/navigation";
 import { BALANCE, baseLineSpeed, productionRisk } from "@/tycoon/balance";
 import { nextRandom, seedFromString, spendPhaseTime, validMoney } from "@/tycoon/engine/foundation";
@@ -113,6 +114,7 @@ export type Staff = {
   xp?: number;
   morale?: number;
   veteran?: VeteranPerk;
+  autoAssign?:boolean;
 };
 export type Client = { id: string; name: string; trust: number; taste: Tier; note: string; last: number };
 export type ContractKind="routine"|"rush"|"specialist";
@@ -1400,8 +1402,83 @@ export function assign(g: Game, staffId: string, roomId: string | null) {
     if (used >= slotsFor(room)) return "Non ci sono posti.";
   }
   member.roomId = roomId;
+  member.autoAssign=false;
   markGoals(next);
   return next;
+}
+export function supportsAutoAssignment(role:Role){return role==="operator"||role==="qa"||role==="scientist";}
+/** Powered primary stations. Existing manual staffing and weekly service budgets stay authoritative. */
+export function staffStations(g:Game):WorkStation[]{
+  const stations:WorkStation[]=[];
+  for(const room of g.rooms){
+    if(!roomOnline(g,room)||room.halt>0)continue;
+    const def=roomDef(room.type),role=def.role;
+    if(!role||!supportsAutoAssignment(role))continue;
+    const primary=room.type==="pilot"?["reattore"]:room.type==="plant"?["reattore-gmp"]:room.type==="sterile"?["bioreattore"]:room.type==="qc"?["bilancia","hplc"]:room.type==="discovery"?["banco"]:[];
+    if(room.type==="plant"&&!gownOk(g))continue;
+    if(room.type==="sterile"&&(!gownOk(g)||!itemOn(g,"pw")))continue;
+    for(const [slot,itemSlot] of room.slots.entries()){
+      const item=itemSlot.item;
+      if(!item||!primary.includes(item.defId)||!gearOn(g,room.id,slot))continue;
+      let demand=0;
+      if(role==="operator"){
+        const kind=room.type==="pilot"?"pilot":room.type==="plant"?"plant":"sterile";
+        const active=g.jobs.find(j=>j.status==="active"&&j.roomId===room.id);
+        const waiting=g.jobs.filter(j=>j.status==="queued"&&(!j.prefer||j.prefer===room.id)&&fitsTier(j.tier,kind,item.level));
+        // Preserve active orders, including lots waiting for QC; do not steal their operator.
+        demand=active?100:waiting.length?50+Math.min(10,waiting.length):0;
+      }else if(role==="qa"){
+        demand=g.jobs.some(j=>j.status==="active"&&j.step==="rilascio")?80:g.jobs.length?40:0;
+      }else demand=30;
+      stations.push({roomId:room.id,slot,role,demand,label:gearDef(item.defId).name});
+      // Existing model supports one production line / one research bench per room.
+      if(role!=="qa")break;
+    }
+  }
+  return stations;
+}
+function reconcileAutoStaff(g:Game){
+  if(!g.staff.some(s=>s.autoAssign))return;
+  const assignments=allocateStaff(g.staff,staffStations(g),new Map(g.rooms.map(r=>[r.id,slotsFor(r)])));
+  for(const s of g.staff)if(s.autoAssign&&supportsAutoAssignment(s.role)){
+    s.roomId=assignments.get(s.id)??null;
+  }
+}
+export function setAutoAssignment(g:Game,id:string,enabled:boolean):Game{
+  const member=g.staff.find(s=>s.id===id);
+  if(!member||!supportsAutoAssignment(member.role))return g;
+  const next=structuredClone(g) as Game;
+  next.staff.find(s=>s.id===id)!.autoAssign=enabled;
+  if(enabled)reconcileAutoStaff(next);
+  markGoals(next);
+  return next;
+}
+export type StaffTask={staffId:string;roomId:string|null;station:number|null;state:"idle"|"ready"|"working"|"waiting"|"blocked"|"support";label:string;workId:string|null};
+/** Renderer-facing derived task snapshot; no independent progress or duplicate serialized state. */
+export function staffTaskPlan(g:Game):StaffTask[]{
+  const reservations=reserveStations(g.staff,staffStations(g)),research=researchPlan(g);
+  return g.staff.map(s=>{
+    const room=g.rooms.find(r=>r.id===s.roomId);
+    const station=reservations.find(r=>r.staffId===s.id)?.slot??null;
+    const task=(state:StaffTask["state"],label:string,workId:string|null=null):StaffTask=>({staffId:s.id,roomId:room?.id??null,station,state,label,workId});
+    if(!room)return task("idle",s.autoAssign?"Cerca una postazione libera":"In attesa di assegnazione");
+    if(!roomOnline(g,room)||room.halt>0)return task("blocked","Stanza non operativa");
+    if(!supportsAutoAssignment(s.role)||!["pilot","plant","sterile","qc","discovery"].includes(room.type))return task("support","Attività di supporto");
+    if(station===null)return task("support","Supporto alla stanza · nessuna postazione riservata");
+    if(s.role==="operator"){
+      const job=g.jobs.find(j=>j.status==="active"&&j.roomId===room.id);
+      if(!job)return task("ready","Pronto per il prossimo ordine");
+      const status=productionStatus(g,job);
+      return task(status.blocked?"blocked":job.step==="rilascio"?"waiting":"working",status.label,job.id);
+    }
+    if(s.role==="qa"){
+      const report=g.productionReport,worked=report?.week===g.week&&(report.qcByRoom?.[room.id]??0)>0;
+      const queue=g.jobs.some(j=>j.status==="active"&&j.step==="rilascio");
+      return task(worked?"working":queue?"waiting":"ready",worked?"Controlli della settimana":queue?"Campioni in attesa":"Pronto per i controlli");
+    }
+    const lab=research.labs.find(l=>l.roomId===room.id&&l.scientistId===s.id);
+    return lab?task("working",lab.projectId?"Ricerca progetto":"Nuove conoscenze",lab.projectId):task("ready","In attesa di un banco libero");
+  });
 }
 export function trainCost(g: Game, skill: number) {
   return Math.round((18_000 + skill * 8_000) * (hasMastery(g, "formazione") ? 0.85 : 1));
@@ -1438,7 +1515,7 @@ export function dutyOf(g: Game, member: Staff) {
   if (!member.roomId) {
     const bench: Record<Role, string> = {
       operator: "In panchina. Senza un operatore la linea non parte.",
-      scientist: "In panchina. Rende poca scienza, il laboratorio è fermo.",
+      scientist: "In attesa di assegnazione. Serve un laboratorio operativo per produrre conoscenza.",
       qa: "In panchina. Il QC non alza la qualità.",
       commercial: "In panchina. I contratti non prendono il premio.",
       clinical: "In panchina. Le fasi cliniche non avanzano.",
@@ -2970,6 +3047,7 @@ export function tick(g: Game) {
   const openingCash = next.ledger?.at(-1)?.cashFlow ? next.ledger.at(-1)!.cashEnd : next.cash - (next.pendingCash ?? []).reduce((sum, entry) => sum + entry.amount, 0);
 
   if (next.mod && next.week > next.mod.until) next.mod = null;
+  reconcileAutoStaff(next);
   const collected=collectReceivables(next);
   if(collected) pushLog(next,"Incassate fatture: "+euro(collected)+".","good");
   upkeep(next);
