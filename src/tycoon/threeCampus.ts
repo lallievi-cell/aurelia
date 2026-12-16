@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { staffIdentity, staffWorkGesture } from "@/tycoon/engine/staffIdentity";
 import { createRoomEnvelope, WALL_THICKNESS, type RoomEnvelope } from "@/tycoon/art/roomEnvelope";
 import { corridorModules, createCorridorArchitecture } from "@/tycoon/art/corridorArchitecture";
 import { exteriorSitePlan, createEntrance, createParking, createUtilityYard } from "@/tycoon/art/exteriorArchitecture";
@@ -1104,7 +1105,7 @@ export class ThreeCampus {
         agent.currentPos.copy(this.staffWorld(row.cell));agent.group.position.copy(agent.currentPos);
       }
     }
-    this.renderer.domElement.dataset.staffAgents=JSON.stringify(this.staffAgents.map(a=>({id:a.id,meshId:a.group.uuid,roomId:a.roomId,pose:a.presentation?.pose,stationIndex:a.presentation?.stationIndex})));
+    this.renderer.domElement.dataset.staffAgents=JSON.stringify(this.staffAgents.map(a=>({id:a.id,meshId:a.group.uuid,roomId:a.roomId,pose:a.presentation?.pose,stationIndex:a.presentation?.stationIndex,identity:a.group.userData.staffIdentity})));
     this.frameDirty=true;
   }
 
@@ -1800,6 +1801,8 @@ export class ThreeCampus {
   ) {
     const group = new THREE.Group();
     group.position.set(x, y, z);
+    const identity=staffIdentity(id);
+    group.userData.staffIdentity=identity.key;
 
     // Role-specific attire & accessories
     let suitColor = 0xffffff;
@@ -1841,7 +1844,7 @@ export class ThreeCampus {
 
     const suitMat = new THREE.MeshStandardMaterial({ color: suitColor, roughness: 0.45 });
     const limbMat = new THREE.MeshStandardMaterial({ color: suitColor, roughness: 0.5 });
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.4 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: identity.skin, roughness: 0.65 });
     const bootMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 });
     const gloveMat = new THREE.MeshStandardMaterial({ color: gloveColor, roughness: 0.3 });
 
@@ -1854,7 +1857,7 @@ export class ThreeCampus {
     // ID Badge lanyard on chest
     const badge = new THREE.Mesh(
       new THREE.BoxGeometry(0.06, 0.08, 0.02),
-      new THREE.MeshBasicMaterial({ color: 0x0284c7 })
+      new THREE.MeshBasicMaterial({ color: identity.badge })
     );
     badge.position.set(0.04, 0.46, 0.13);
     group.add(badge);
@@ -1865,13 +1868,27 @@ export class ThreeCampus {
     head.castShadow = true;
     group.add(head);
 
-    // Hair / Bouffant Cleanroom Cap
+    // Role-required headwear stays recognizable; visible hair is individual.
+    const capped=role==="operator"||role==="clinical";
+    if(!capped)headCoverColor=identity.hair;
     const hairCap = new THREE.Mesh(
       new THREE.SphereGeometry(0.125, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2),
       new THREE.MeshStandardMaterial({ color: headCoverColor, roughness: 0.6 })
     );
     hairCap.position.y = 0.70;
+    if(!capped){
+      hairCap.scale.y=identity.style==="crop"?.62:identity.style==="rounded"?1.25:.95;
+      if(identity.style==="side")hairCap.rotation.z=.16;
+    }
     group.add(hairCap);
+    if(!capped&&identity.style==="bun"){
+      const bun=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),hairCap.material);
+      bun.position.set(0,.78,-.095);group.add(bun);
+    }
+    if(!capped&&identity.style==="side"){
+      const sweep=new THREE.Mesh(new THREE.SphereGeometry(.083,8,6),hairCap.material);
+      sweep.scale.set(1,.48,.8);sweep.position.set(.03,.765,.055);group.add(sweep);
+    }
 
     // Safety Goggles Translucent Visor
     const goggles = new THREE.Mesh(
@@ -1879,7 +1896,11 @@ export class ThreeCampus {
       new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65, roughness: 0.1 })
     );
     goggles.position.set(0, 0.69, 0.09);
-    group.add(goggles);
+    if(role==="operator"||role==="qa"||role==="scientist")group.add(goggles);
+    else if(identity.glasses){
+      goggles.material.color.setHex(0x263839);goggles.material.opacity=.85;
+      goggles.scale.set(.95,.75,.45);group.add(goggles);
+    }else{goggles.geometry.dispose();goggles.material.dispose();}
 
     // Legs with boots pivoting from the hip
     const leftLegGroup = new THREE.Group();
@@ -2074,8 +2095,9 @@ export class ThreeCampus {
       }else{
         agent.leftLegGroup.rotation.x=0;agent.rightLegGroup.rotation.x=0;
         const working=pose==="working"||pose==="support";
-        agent.leftArm.rotation.x=working?Math.cos(time*3+agent.seed)*0.15:0;
-        agent.rightArm.rotation.x=working?Math.sin(time*4+agent.seed)*0.3-0.2:Math.sin(time*1.5+agent.seed)*0.06;
+        const gesture=staffWorkGesture(row.role,row.trait);
+        agent.leftArm.rotation.x=working?Math.cos(time*3*gesture.cadence+agent.seed)*0.15*gesture.amplitude:0;
+        agent.rightArm.rotation.x=working?Math.sin(time*4*gesture.cadence+agent.seed)*0.3*gesture.amplitude+gesture.offset:Math.sin(time*1.5+agent.seed)*0.06;
       }
     }
   }
