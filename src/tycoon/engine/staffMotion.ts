@@ -10,7 +10,7 @@ export type StaffMotion = {
   /** Last tick's path including its starting cell, for visual interpolation. */
   traversed:Cell[];
 };
-const STEPS_PER_WEEK=3;
+export const STEPS_PER_WEEK=24;
 const adjacent=(p:Cell):Cell[]=>[{c:p.c+1,r:p.r},{c:p.c,r:p.r+1},{c:p.c-1,r:p.r},{c:p.c,r:p.r-1}];
 const same=(a:Cell,b:Cell)=>a.c===b.c&&a.r===b.r;
 const validCell=(g:Game,p:unknown):p is Cell=>{
@@ -64,7 +64,7 @@ function route(g:Game,from:Cell,to:Cell,nav:ReturnType<typeof campusNavigation>)
 function entrance(room:Room,nav:ReturnType<typeof campusNavigation>):Cell{
   return nav.doors.get(room.id)?.inside??{c:room.c,r:room.r};
 }
-/** Mutates only the optional movement dictionary. No production capacity or economic effects. */
+/** Update route state. A tick's traversed steps define the remaining service time. */
 export function refreshStaffMotion(g:Game,advance=false):void{
   const nav=campusNavigation(g),hq=g.rooms.find(r=>r.type==="hq");
   if(!hq){g.staffMotion={};return;}
@@ -83,4 +83,11 @@ export function refreshStaffMotion(g:Game,advance=false):void{
     next[s.id]={cell,target,state:path===null?"blocked":remaining.length?"walking":s.roomId?"arrived":"idle",remaining,traversed:advance?[start,...steps]:[start]};
   }
   g.staffMotion=next;
+}
+
+/** Only call after advancing motion at the start of the weekly tick. */
+export function staffWorkFraction(g:Game,staffId:string):number{
+  const m=g.staffMotion?.[staffId];
+  if(!m||m.state!=="arrived")return 0;
+  return Math.max(0,Math.min(1,1-Math.max(0,m.traversed.length-1)/STEPS_PER_WEEK));
 }
