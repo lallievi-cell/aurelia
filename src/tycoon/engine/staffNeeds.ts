@@ -28,7 +28,7 @@ export function arrivedWorkTime(remaining:number,spent:number,available:number):
 }
 export function nextNeeds(staff:Pick<Staff,"energy"|"morale">,time:StaffWeekTime,recovery:number=NEEDS.restRecovery){
   const t=staffWeekTime(time.work,time.travel,time.rest);
-  const energy=bound(energyOf(staff)-NEEDS.workDrain*t.work-NEEDS.travelDrain*t.travel+NEEDS.idleRecovery*t.idle+bound(finite(recovery,NEEDS.restRecovery),NEEDS.restRecovery,70)*t.rest,0,100);
+  const energy=bound(energyOf(staff)-NEEDS.workDrain*t.work-NEEDS.travelDrain*t.travel+NEEDS.idleRecovery*t.idle+bound(finite(recovery,NEEDS.restRecovery),NEEDS.restRecovery,120)*t.rest,0,100);
   const target=bound(75+5*t.idle+5*t.rest-10*Math.max(0,35-energy)/35,65,80);
   const morale=bound(moraleOf(staff)+(target-moraleOf(staff))*NEEDS.moraleRate,0,100);
   return {energy,morale};
@@ -80,10 +80,18 @@ export function planStaffRest(g:Game,seats:LoungeSeat[]=[],visits:Record<string,
     const choices=free.flatMap((seat,index)=>{
       if(!paths.has(seat.roomId))paths.set(seat.roomId,staffRestRoundTrip(g,s.id,seat.roomId));
       const path=paths.get(seat.roomId);if(!path)return [];
-      const travel=path.length/STEPS_PER_WEEK,rest=reserved-travel;
-      const gain=seat.recovery*rest-NEEDS.travelDrain*travel-NEEDS.restRecovery*reserved;
-      return rest>0&&gain>1e-8?[{seat,index,path,travel,rest,gain}]:[];
-    }).sort((a,b)=>b.gain-a.gain||a.travel-b.travel||a.seat.roomId.localeCompare(b.seat.roomId)||a.seat.stationIndex-b.seat.stationIndex||a.seat.seat-b.seat.seat);
+      const travel=path.length/STEPS_PER_WEEK;
+      // A useful lounge visit may reserve a longer, less frequent break.
+      // Protect at least 35% of a sole worker's post-arrival service window.
+      const ceiling=available*(backup?1:0.65);
+      const priorTravel=1-available;
+      const toTarget=(NEEDS.breakEnd-energyOf(s)+NEEDS.workDrain*available+NEEDS.travelDrain*priorTravel+(seat.recovery+NEEDS.travelDrain)*travel)/(seat.recovery+NEEDS.workDrain);
+      const pause=Math.min(ceiling,Math.max(reserved,toTarget));
+      const rest=pause-travel;
+      // Compare recovery per reserved service time to local rest of equal duration.
+      const gain=seat.recovery*rest-NEEDS.travelDrain*travel-NEEDS.restRecovery*pause;
+      return rest>0&&gain>1e-8?[{seat,index,path,travel,rest,gain,pause}]:[];
+    }).sort((a,b)=>b.gain/b.pause-a.gain/a.pause||a.travel-b.travel||a.seat.roomId.localeCompare(b.seat.roomId)||a.seat.stationIndex-b.seat.stationIndex||a.seat.seat-b.seat.seat);
     const choice=choices[0];
     const before=(g.staffMotion?.[s.id]?.traversed.length??1)-1;
     if(choice&&recordStaffRestTrip(g,s.id,choice.path)){
