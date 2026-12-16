@@ -28,9 +28,9 @@ export function createCampusLighting(scene:THREE.Scene){
   scene.add(hemisphere,sun,fill);
   let tier:QualityTier|null=null,dirty=true,lastShadow=-Infinity;
   return {
-    configure(renderer:THREE.WebGLRenderer,next:QualityTier){
+    configure(renderer:THREE.WebGLRenderer,next:QualityTier,force=false){
       const size=SHADOW_BUDGET[next].mapSize;
-      if(tier===next)return;
+      if(tier===next&&!force)return;
       tier=next;dirty=true;
       if(sun.shadow.mapSize.x!==size&&size>0){
         sun.shadow.map?.dispose();sun.shadow.map=null;
