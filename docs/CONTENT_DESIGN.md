@@ -32,7 +32,7 @@ Target first playable slice 24–32 distinct items (roughly 12 functional, 12–
 |---|---:|---|---|---|
 | Desk | 0 legacy | HQ | existing staff/contract access | start |
 | Bench reactor | 85000 | pilot | base line | start |
-| Inline filter | 60000 | pilot | M1.1 filtration .35→1.15, +8% line, +2 kW | first delivery |
+| Inline filter | 60000 | pilot | M1.1 filtration .85→1.15, +8% line, +2 kW | first delivery |
 | Basic analysis bench | 12000 | QC | 1.4 QC work/wk | start |
 | Calibration | 45000 | QC | +.35 capacity capped by analyst, +6 active coverage | first delivery |
 | Rapid analyzer (new) | 85000–115000 | QC | proposed +.8 throughput, no extra reliability bonus | M3 |
@@ -97,3 +97,5 @@ Every content package must update inventory/disposition and GDD, implement effec
 
 ## C1.3 production flow implementation
 Existing room/item definitions unchanged. Shared deterministic queue planner assigns each flexible order to one line in the forecast; actual dispatch selects fastest free compatible line with same pin-first/deadline order. Material readiness separates storage, manual replenishment and cash; shared status and compact workload UI distinguish waiting from actual outage. Forecast remains conservative, no full scheduling guarantee. See docs/implementation/C1.3.md.
+
+M1.4b candidate calibration: unfiltered .85, filtered 1.15 plus existing line bonus; new pilot base 135k; specialist entry coverage gap 8 below target, with actual QC and a delivered lot. New urgent bonus forfeited on lateness (legacy quotes unaffected). See docs/implementation/M1.4b.md; pending paired rerun.
