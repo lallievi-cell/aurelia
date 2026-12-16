@@ -1451,10 +1451,10 @@ test("M2.3c lounge unlock, finite installed seats and powered coffee benefit",()
   assert.equal(typeof sofa,"object");
   assert.equal(g.cash-sofa.cash,10000);
   assert.equal(model.loungeSeats(sofa).length,2);
-  assert.ok(model.loungeSeats(sofa).every(s=>s.recovery===60));
+  assert.ok(model.loungeSeats(sofa).every(s=>s.recovery===100));
   const coffee=model.installGear(sofa,roomId,1,"caffe");
   assert.equal(typeof coffee,"object");
-  if(model.gearOn(coffee,roomId,1))assert.ok(model.loungeSeats(coffee).every(s=>s.recovery===70));
+  if(model.gearOn(coffee,roomId,1))assert.ok(model.loungeSeats(coffee).every(s=>s.recovery===120));
   const halted=structuredClone(coffee);halted.rooms.find(r=>r.id===roomId).halt=1;
   assert.equal(model.loungeSeats(halted).length,0);
   const removed=model.removeGear(coffee,roomId,0);
