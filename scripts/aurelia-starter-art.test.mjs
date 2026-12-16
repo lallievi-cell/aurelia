@@ -785,3 +785,38 @@ test("physical room wardrobe preserves identity, gait and role across GMP, lab a
   try{batch.setRigs(rigs);batch.update();assert.equal(batch.stats().batches,4);}finally{batch.dispose();}
  }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
 });
+
+import {welfareSeat,seatPhase,seatedLegs,seatedActivity,planSeatApproach,WELFARE_SEAT_TOP,WELFARE_ASSET_SCALE} from "../src/tycoon/art/staffSeat.ts";
+import {poseSeatedStaff} from "../src/tycoon/art/staffRig.ts";
+test("welfare seating uses unique real cushion positions and grounded transitions",()=>{
+ const height=WELFARE_SEAT_TOP*WELFARE_ASSET_SCALE;
+ assert.equal(welfareSeat("divano",2),null);assert.equal(welfareSeat("tavolo-mensa",4),null);
+ const seats=Array.from({length:4},(_,i)=>welfareSeat("tavolo-mensa",i));
+ assert.equal(new Set(seats.map(s=>s.x+":"+s.z)).size,4);
+ assert.equal(seats[0].yaw,0);assert.equal(seats[2].yaw,Math.PI);
+ assert.equal(seatPhase(0).approach,0);assert.equal(seatPhase(.5).sit,1);assert.equal(seatPhase(1).approach,0);
+ assert.equal(seatPhase(.1).walk,true);assert.equal(seatPhase(.9).walk,true);
+ const rig=createStaffRig("operator","seat-test","campus"),gs=new Set(),ms=new Set();
+ rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+ try{
+  for(const kind of ["divano","tavolo-mensa"])for(let i=0;i<=20;i++){
+   poseSeatedStaff(rig,kind,height,i/20,i/3);
+   rig.root.updateMatrixWorld(true);
+   const soles=rig.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y);
+   assert.ok(Math.abs(Math.min(...soles))<.006,kind+" ground contact "+soles);
+   assert.equal(rig.root.userData.workMotion,null);
+   assert.equal(rig.root.userData.socialGesture,null);
+  }
+  assert.ok(Math.abs(.365+seatedLegs(height,1).bodyY-height)<1e-8);
+  assert.ok(Array.from({length:70},(_,i)=>seatedActivity("tavolo-mensa",i*.1,0).gesture).includes("drink"));
+  assert.ok(Array.from({length:70},(_,i)=>seatedActivity("tavolo-mensa",i*.1,0).gesture).includes("eat"));
+  poseStaffRig(rig,"walking",4,1);assert.equal(rig.root.userData.seatedActivity,null);assert.equal(rig.marker.position.y,1.28);
+ }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+ const room={minX:-3,maxX:3,minZ:-3,maxZ:3},a={x:-1.7,z:0},b={x:1.7,z:0};
+ assert.ok(planSeatApproach(a,b,room,[]));
+ const obstacle={minX:-.3,maxX:.3,minZ:-.3,maxZ:.3};
+ const route=planSeatApproach(a,b,room,[obstacle]);
+ assert.ok(route&&route.length===3);
+ assert.ok(route.slice(1).every((p,i)=>idleSegmentClear(route[i],p,room,[obstacle],[])));
+ assert.equal(planSeatApproach(a,b,room,[{minX:-.2,maxX:.2,minZ:-3,maxZ:3}]),null);
+});
