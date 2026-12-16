@@ -1,4 +1,4 @@
-import {labPace,researchGate,researchPlan,roomDef,type Game} from "@/tycoon/model";
+import {labPace,researchGate,researchPlan,roomDef,type Game,type Stage} from "@/tycoon/model";
 export type ResearchStatus="decision"|"blocked"|"queued"|"working"|"review"|"approved"|"archived";
 export function researchOverview(game:Game){
  const plan=researchPlan(game);
@@ -22,4 +22,17 @@ export function researchOverview(game:Game){
  const order:Record<ResearchStatus,number>={decision:0,approved:1,blocked:2,queued:3,working:4,review:5,archived:6};
  rows.sort((a,b)=>order[a.status]-order[b.status]||a.program.code.localeCompare(b.program.code,"it"));
  return {rows,plan,counts:{decision:rows.filter(r=>r.status==="decision"||r.status==="approved").length,blocked:rows.filter(r=>r.status==="blocked").length,queued:rows.filter(r=>r.status==="queued").length,working:rows.filter(r=>r.status==="working").length,review:rows.filter(r=>r.status==="review").length}};
+}
+
+/** Ordered game stages, grouped by the real development lifecycle.
+ * Failed/licensed have no known exit stage: keep them in the archive. */
+export const PIPELINE_GROUPS=[
+ {id:"discovery",label:"Scoperta",stages:["discovery","lead"]},
+ {id:"preclinical",label:"Validazione",stages:["preclinical","patent"]},
+ {id:"clinical",label:"Clinica",stages:["phase1","phase2","phase3"]},
+ {id:"regulatory",label:"Autorizzazione",stages:["dossier","review"]},
+ {id:"market",label:"Mercato",stages:["approved","launched"]}
+] as const satisfies readonly {id:string;label:string;stages:readonly Stage[]}[];
+export function pipelineBoard(game:Pick<Game,"pipeline">){
+ return PIPELINE_GROUPS.map(group=>({...group,stages:group.stages.map(stage=>({stage,programs:game.pipeline.filter(p=>p.stage===stage).map(p=>({id:p.id,code:p.code}))}))}));
 }
