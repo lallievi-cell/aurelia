@@ -21,6 +21,11 @@ export const PRODUCTION_ASSETS={
  generatore:{room:"power",name:"Gruppo elettrogeno",maxLevel:3},
  pw:{room:"water",name:"Loop PW",maxLevel:1},
  wfi:{room:"water",name:"Loop WFI",maxLevel:1},
+ blister:{room:"pack",name:"Blisteratrice",maxLevel:3},
+ astuccio:{room:"pack",name:"Astucciatrice",maxLevel:1},
+ serial:{room:"pack",name:"Serializzazione",maxLevel:1},
+ hvac:{room:"plant",name:"HVAC di sala",maxLevel:1},
+ hvacb:{room:"sterile",name:"HVAC classe B",maxLevel:1},
 } as const;
 export type ProductionAssetId=keyof typeof PRODUCTION_ASSETS;
 export const hasProductionAsset=(id:string):id is ProductionAssetId=>Object.prototype.hasOwnProperty.call(PRODUCTION_ASSETS,id);
@@ -371,8 +376,74 @@ function waterLoop(k:ProductionKit,hot:boolean){
  if(hot){for(const x of [-.47,-.31])k.box(.055,.48,.06,x,.76,.21,"gold");k.pipe([[.26,1.36,-.05],[.53,1.36,-.05],[.53,1.26,.31],[.05,1.26,.31]],.026,"gold");}
  else{k.box(.28,.12,.055,-.39,.74,.205,"teal");}
 }
+function packConveyor(k:ProductionKit){
+ k.base();for(const x of [-.59,.59])for(const z of [-.35,.35])k.box(.09,.49,.09,x,.38,z,"steel");
+ k.box(1.55,.12,.87,0,.64,0,"ivory");k.box(1.50,.075,.39,0,.75,.16,"graphite");
+ for(const z of [-.06,.38])k.box(1.54,.05,.05,0,.83,z,"steel");
+ for(const x of [-.71,.71]){k.cyl(.065,.40,x,.76,.16,"steel").rotation.x=Math.PI/2;}
+}
+function blisterLine(k:ProductionKit,level:number){
+ packConveyor(k);const h=1.30+.13*(level-1);
+ k.box(.82,h-.67,.54,-.04,.67+(h-.67)/2,-.20,"ivory");
+ for(const x of [-.45,.37])k.box(.055,h-.74,.055,x,.78+(h-.74)/2,.22,"steel");
+ k.box(.83,.095,.64,-.04,h-.04,-.04,"teal");
+ k.box(.72,h-.88,.033,-.04,(h+.78)/2,.245,"glass");
+ k.box(.48,.07,.29,-.04,1.02,-.02,"steel");
+ for(const x of [-.58,-.28,.04,.36,.61]){
+  k.box(.20,.025,.27,x,.81,.15,"steel");
+  for(const z of [.08,.22])for(const dx of [-.048,.048])k.cyl(.036,.035,x+dx,.844,z,"bag");
+ }
+ k.cyl(.14,.20,-.61,1.15,-.23,"gold").rotation.x=Math.PI/2;
+ k.cyl(.05,.24,-.61,1.15,-.23,"steel").rotation.x=Math.PI/2;
+ k.console(.53,h-.04,-.10,.29);
+ if(level>=2)k.box(.29,.12,.28,.53,.98,-.10,"teal");
+ if(level>=3){k.box(.29,.10,.26,-.04,h+.07,-.12,"graphite");k.status(-.04,h+.15,.04);}
+}
+function cartoner(k:ProductionKit){
+ packConveyor(k);
+ k.box(.78,.68,.59,-.10,1.08,-.12,"ivory");
+ k.box(.64,.42,.035,-.10,1.10,.192,"glass");
+ for(const x of [-.45,.25])k.box(.05,.55,.055,x,1.09,.22,"teal");
+ for(let i=0;i<5;i++)k.box(.27,.025,.39,-.59,.88+i*.045,-.18,"gold");
+ k.box(.33,.085,.44,-.59,.82,-.18,"steel");
+ for(const x of [.22,.43,.65]){
+  k.box(.17,.14,.27,x,.86,.16,"ivory");k.box(.13,.035,.275,x,.90,.16,"teal");
+ }
+ k.box(.22,.15,.25,-.10,.93,.12,"graphite");
+ k.console(.53,1.29,-.16,.31);
+}
+function serialization(k:ProductionKit){
+ packConveyor(k);
+ for(const x of [-.32,.32])k.box(.07,.67,.075,x,1.12,-.10,"steel");
+ k.box(.73,.12,.55,0,1.47,-.02,"teal");
+ for(const x of [-.23,0,.23]){k.box(.11,.12,.16,x,1.33,.16,"graphite");k.cyl(.039,.025,x,1.25,.16,"glass");}
+ for(const x of [-.58,-.27,.05,.37,.62]){
+  k.box(.18,.15,.26,x,.86,.16,"ivory");
+  for(let i=0;i<5;i++)k.box(.012,.036,.018,x-.055+i*.024,.89,.299,"graphite");
+ }
+ k.box(.31,.43,.40,.55,.97,-.22,"ivory");
+ k.console(.55,1.42,-.19,.31);
+ k.box(.21,.045,.18,-.56,.84,-.23,"gold");
+}
+function airHandler(k:ProductionKit,clean:boolean){
+ k.base();const h=clean?1.52:1.28;
+ for(const x of [-.48,0,.48])k.box(.45,h-.12,.87,x,.14+(h-.12)/2,-.03,"ivory");
+ k.box(1.48,.085,.93,0,.14+h-.07,-.03,"steel");
+ for(const x of [-.48,0,.48]){
+  k.box(.39,.73,.043,x,.79,.43,"teal");
+  for(let j=0;j<7;j++)k.box(.30,.028,.023,x,.54+j*.075,.463,"graphite");
+  k.box(.044,.17,.055,x+.15,1.08,.46,"steel");
+ }
+ for(const x of [-.45,.45]){
+  k.cyl(.18,.12,x,h+.07,-.04,"steel");
+  k.cyl(.14,.13,x,h+.19,-.04,"graphite");
+ }
+ k.box(.43,.11,.32,0,h+.075,-.04,"steel");
+ k.box(.24,.09,.028,0,1.13,.465,"screen");k.status(.14,1.13,.49);
+ if(clean){k.box(.37,.13,.048,-.48,1.25,.46,"gold");k.box(.37,.13,.048,.48,1.25,.46,"gold");}
+}
 export function createProductionAsset(id:ProductionAssetId,level=1,matKey?:MatKey):StarterAsset{
  const k=new ProductionKit(),n=Number.isFinite(level)?Math.max(1,Math.min(PRODUCTION_ASSETS[id].maxLevel,Math.floor(level))):1;
- switch(id){case "reattore-gmp":gmp(k,n);break;case "bioreattore":singleUse(k,n);break;case "isolatore":isolator(k);break;case "filtro":filterPress(k);break;case "cip":cipSkid(k);break;case "riempimento":fillLine(k,false);break;case "fill-sterile":fillLine(k,true);break;case "lcms":lcms(k,n);break;case "micro":microbiology(k,n);break;case "climatica":climatic(k);break;case "saggi":assay(k,n);break;case "scaffale":warehouseRack(k,n,matKey);break;case "freezer":freezer(k,n);break;case "trasformatore":transformer(k,n);break;case "generatore":generator(k,n);break;case "pw":waterLoop(k,false);break;case "wfi":waterLoop(k,true);break;}
+ switch(id){case "reattore-gmp":gmp(k,n);break;case "bioreattore":singleUse(k,n);break;case "isolatore":isolator(k);break;case "filtro":filterPress(k);break;case "cip":cipSkid(k);break;case "riempimento":fillLine(k,false);break;case "fill-sterile":fillLine(k,true);break;case "lcms":lcms(k,n);break;case "micro":microbiology(k,n);break;case "climatica":climatic(k);break;case "saggi":assay(k,n);break;case "scaffale":warehouseRack(k,n,matKey);break;case "freezer":freezer(k,n);break;case "trasformatore":transformer(k,n);break;case "generatore":generator(k,n);break;case "pw":waterLoop(k,false);break;case "wfi":waterLoop(k,true);break;case "blister":blisterLine(k,n);break;case "astuccio":cartoner(k);break;case "serial":serialization(k);break;case "hvac":airHandler(k,false);break;case "hvacb":airHandler(k,true);break;}
  return k.finish(id);
 }

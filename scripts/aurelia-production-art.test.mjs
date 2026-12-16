@@ -29,7 +29,7 @@ for(const [id,meta] of Object.entries(PRODUCTION_ASSETS)){
 }
 test("new GMP assets do not collide with starter IDs; levels clamp safely",()=>{
  assert.ok(!hasProductionAsset("reattore")&&!hasProductionAsset("toString")&&!hasProductionAsset("unknown"));
- for(const id of ["reattore-gmp","bioreattore","lcms","micro","saggi","scaffale","freezer","trasformatore","generatore"]){
+ for(const id of ["reattore-gmp","bioreattore","lcms","micro","saggi","scaffale","freezer","trasformatore","generatore","blister"]){
   const a=createProductionAsset(id,1),b=createProductionAsset(id,99),c=createProductionAsset(id,NaN);
   try{
    assert.ok(new THREE.Box3().setFromObject(b.root).max.y>new THREE.Box3().setFromObject(a.root).max.y);
