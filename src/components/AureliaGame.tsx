@@ -144,7 +144,7 @@ import {
 } from "@/tycoon/model";
 import { clearGame, loadGame, saveGame } from "@/tycoon/save";
 import { energyOf,moraleOf } from "@/tycoon/engine/staffNeeds";
-import { campusHint, roomIssue } from "@/tycoon/engine/guidance";
+import { campusHint, roomIssue,loungeBuildCell } from "@/tycoon/engine/guidance";
 import { staffPresentation } from "@/tycoon/engine/staffPresentation";
 import { buyIntroUpgrade, introUpgrades, setGuideHidden, weekDurationMs, canAdvance, shouldPauseForDelivery } from "@/tycoon/engine/session";
 import { fireConfetti } from "@/tycoon/celebrate";
@@ -638,7 +638,7 @@ export function AureliaGame() {
             {tab === "deals" ? <Deals game={game} apply={apply} onRoom={(id)=>{setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
             {tab === "research" ? <Research game={game} apply={apply} indication={indication} setIndication={setIndication} /> : null}
             {tab === "tech" ? <TechTree game={game} apply={apply} /> : null}
-            {tab === "team" ? <Team game={game} apply={apply} onRoom={id=>{setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
+            {tab === "team" ? <Team game={game} apply={apply} onBuildSite={site=>{setMovingRoomId(null);setRoomId(null);setCell(site);setTab("map");}} onRoom={id=>{setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
             {tab === "world" ? (
               <FinanceView
                 game={game}
@@ -1764,7 +1764,7 @@ function Pips({ n }: { n: number }) {
   );
 }
 
-function Team({ game, apply,onRoom }: { game: Game; apply: (g: Game | string) => void;onRoom:(id:string)=>void }) {
+function Team({ game, apply,onRoom,onBuildSite }: { game: Game; apply: (g: Game | string) => void;onRoom:(id:string)=>void;onBuildSite:(site:{c:number;r:number})=>void }) {
   const [role, setRole] = useState<Role | "tutti">("tutti");
   const cap = headroom(game);
   const bench = game.staff.filter((member) => !member.roomId).reduce((sum, member) => sum + member.salary, 0);
@@ -1786,7 +1786,7 @@ function Team({ game, apply,onRoom }: { game: Game; apply: (g: Game | string) =>
         </p>
       </header>
       <div data-testid="staff-metrics" className="aurelia-staff-metrics"><div><span>Assegnati</span><strong>{assigned}/{game.staff.length}</strong></div><div><span>In arrivo</span><strong>{travelling}</strong></div><div data-warning={blocked>0}><span>Percorso bloccato</span><strong>{blocked}</strong></div><div><span>Candidati</span><strong>{game.candidates.length}</strong></div></div>
-      {game.stats.batches>0&&<section data-testid="staff-comfort" className="aurelia-room-status grid gap-2"><p className="font-semibold">Benessere del personale</p><p className="text-sm text-mist">Costruisci una mensa o una sala relax vicino alle linee: il personale usa automaticamente i posti disponibili.</p><div className="grid gap-1">{game.rooms.filter(r=>r.type==="lounge"||r.type==="canteen").map(r=><button type="button" className="min-h-11 rounded-xl border border-line px-3 text-left" key={r.id} onClick={()=>onRoom(r.id)}>{roomDef(r.type).name} · {loungeSeats(game).filter(s=>s.roomId===r.id).length} posti</button>)}</div></section>}
+      {game.stats.batches>0&&<section data-testid="staff-comfort" className="aurelia-room-status grid gap-2"><p className="font-semibold">Benessere del personale</p><p className="text-sm text-mist">Costruisci una mensa o una sala relax vicino alle linee: il personale usa automaticamente i posti disponibili.</p><div className="grid gap-1">{game.rooms.filter(r=>r.type==="lounge"||r.type==="canteen").map(r=><button type="button" className="min-h-11 rounded-xl border border-line px-3 text-left" key={r.id} onClick={()=>onRoom(r.id)}>{roomDef(r.type).name} · {loungeSeats(game).filter(s=>s.roomId===r.id).length} posti</button>)}{(["lounge","canteen"] as const).map(type=>{const site=loungeBuildCell(game,type);return <button key={type} type="button" data-testid={"welfare-build-"+type} className="min-h-11 rounded-xl border border-line px-3 text-left disabled:opacity-50" disabled={!site} onClick={()=>site&&onBuildSite(site)}>{site?"Trova spazio per "+roomDef(type).name:"Nessuno spazio collegato per "+roomDef(type).name}</button>;})}</div></section>}
       <nav className="aurelia-staff-shortcuts" aria-label="Sezioni personale">{[{id:"staff-roster",label:"Dipendenti"},{id:"staff-recruitment",label:"Assunzioni"}].map(section=><button type="button" key={section.id} onClick={e=>e.currentTarget.closest("[data-testid=staff-console]")?.querySelector(`[data-testid="${section.id}"]`)?.scrollIntoView({block:"start",behavior:"instant"})}>{section.label}</button>)}</nav>
       <div className="aurelia-staff-filters" role="group" aria-label="Filtra personale per ruolo">
         <button type="button" aria-pressed={role==="tutti"} onClick={() => setRole("tutti")} className={`min-h-11 shrink-0 rounded-full px-3 text-sm ${role === "tutti" ? "bg-ink text-card" : "bg-card"}`}>Tutti</button>
