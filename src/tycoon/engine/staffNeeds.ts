@@ -1,3 +1,4 @@
+import { traitFatigue } from "@/tycoon/engine/staffTraits";
 import type { Game, Staff } from "@/tycoon/model";
 import { STEPS_PER_WEEK, staffWorkFraction, staffRestRoundTrip, recordStaffRestTrip } from "@/tycoon/engine/staffMotion";
 
@@ -26,9 +27,9 @@ export function arrivedWorkTime(remaining:number,spent:number,available:number):
   const arrival=1-bound(finite(available,0),0,1);
   return Math.max(0,end-Math.max(start,arrival));
 }
-export function nextNeeds(staff:Pick<Staff,"energy"|"morale">,time:StaffWeekTime,recovery:number=NEEDS.restRecovery){
+export function nextNeeds(staff:Pick<Staff,"energy"|"morale">&Partial<Pick<Staff,"role"|"trait">>,time:StaffWeekTime,recovery:number=NEEDS.restRecovery){
   const t=staffWeekTime(time.work,time.travel,time.rest);
-  const energy=bound(energyOf(staff)-NEEDS.workDrain*t.work-NEEDS.travelDrain*t.travel+NEEDS.idleRecovery*t.idle+bound(finite(recovery,NEEDS.restRecovery),NEEDS.restRecovery,70)*t.rest,0,100);
+  const energy=bound(energyOf(staff)-NEEDS.workDrain*t.work*(staff.role?traitFatigue({role:staff.role,trait:staff.trait}):1)-NEEDS.travelDrain*t.travel+NEEDS.idleRecovery*t.idle+bound(finite(recovery,NEEDS.restRecovery),NEEDS.restRecovery,70)*t.rest,0,100);
   const target=bound(75+5*t.idle+5*t.rest-10*Math.max(0,35-energy)/35,65,80);
   const morale=bound(moraleOf(staff)+(target-moraleOf(staff))*NEEDS.moraleRate,0,100);
   return {energy,morale};
