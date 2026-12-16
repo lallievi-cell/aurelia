@@ -211,7 +211,24 @@ try{
      assert.equal(await card.locator(blocked?".aurelia-catalog-block":".aurelia-catalog-ready").count(),1);
    }
    await capture(page,p,"construction-catalog");
+   const search=catalog.getByRole("searchbox",{name:"Cerca stanza"});
+   await search.fill("nessuna stanza corrisponde xyz");
+   assert.equal(await catalog.locator('[data-atelier="empty"]').count(),1);
+   await catalog.getByRole("button",{name:"Azzera filtri",exact:true}).click();
+   await catalog.getByRole("group",{name:"Categorie stanze"}).getByRole("button",{name:"Produzione",exact:true}).click();
+   assert.equal(await pilot.count(),1);
+   assert.equal(await catalog.getByTestId("build-room-warehouse").count(),0);
+   const beforeBuild=await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")));
    await pilot.click();
+   const detail=catalog.getByTestId("room-build-detail");
+   assert.equal(await detail.count(),1);
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).cash),beforeBuild.cash);
+   assert.ok((await detail.innerText()).includes("Cassa dopo costruzione"));
+   await capture(page,p,"construction-detail");
+   await detail.getByRole("button",{name:"Torna al catalogo"}).click();
+   assert.equal(await catalog.getAttribute("data-view"),"browse");
+   await pilot.click();
+   await catalog.getByTestId("confirm-room-build").click();
    const feedback=page.getByTestId("campus-feedback");
    await feedback.waitFor({state:"visible"});
    assert.equal(await feedback.getAttribute("data-tone"),"success");
