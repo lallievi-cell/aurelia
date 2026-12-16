@@ -820,3 +820,37 @@ test("welfare seating uses unique real cushion positions and grounded transition
  assert.ok(route.slice(1).every((p,i)=>idleSegmentClear(route[i],p,room,[obstacle],[])));
  assert.equal(planSeatApproach(a,b,room,[{minX:-.2,maxX:.2,minZ:-3,maxZ:3}]),null);
 });
+
+import {staffPersonality,staffExpression,expressionSample} from "../src/tycoon/art/staffPersonality.ts";
+import {applyStaffExpression} from "../src/tycoon/art/staffRig.ts";
+test("personality derives from existing traits and expressions respect authoritative activity",()=>{
+ const traits=["preciso","svelto","curioso","calmo","chiaro","negoziatore"];
+ assert.equal(new Set(traits.map(t=>JSON.stringify(staffPersonality(t)))).size,6);
+ assert.ok(staffPersonality("svelto").tempo>staffPersonality("calmo").tempo);
+ assert.equal(staffExpression("blocked",100,100),"concerned");
+ assert.equal(staffExpression("working",20,90),"focused");
+ assert.equal(staffExpression("resting",20,40),"relaxed");
+ assert.equal(staffExpression("idle",20,90),"tired");
+ assert.equal(staffExpression("waiting",80,90),"pleased");
+ assert.equal(staffExpression("idle"),"neutral");
+ const profile=staffPersonality("curioso");
+ assert.ok(expressionSample("neutral",.12,0,profile).eye<.2);
+ assert.equal(expressionSample("neutral",.12,0,profile,true).eye,1);
+ for(const attire of ["campus","gmp"]){
+  const rig=createStaffRig("operator","expression-test",attire),gs=new Set(),ms=new Set();
+  rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+  try{
+   poseStaffRig(rig,"working",1,0,{gesture:"rest",strength:0,work:"reactor"});
+   const before=rig.arms.map(a=>[a.pivot.rotation.x,a.joint.rotation.x]);
+   applyStaffExpression(rig,"focused",1,profile);
+   assert.deepEqual(rig.arms.map(a=>[a.pivot.rotation.x,a.joint.rotation.x]),before);
+   assert.equal(rig.root.userData.workMotion,"reactor");
+   assert.equal(rig.root.userData.expression,"focused");
+   assert.equal(rig.face.eyes.length,attire==="campus"?2:0);
+   poseStaffRig(rig,"idle",2,0);
+   applyStaffExpression(rig,"tired",2,profile,true);
+   assert.equal(rig.root.userData.expression,"tired");
+   if(attire==="campus")assert.ok(rig.face.eyes.every(e=>Math.abs(e.scale.y-.016*.68)<1e-8));
+  }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+ }
+});
