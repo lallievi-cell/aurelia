@@ -61,6 +61,8 @@ async function capture(page,result,label){
   const game=await read(page);
   const stats=JSON.parse(await canvas.getAttribute("data-render-stats")||"null");
   assert.ok(stats&&stats.frames>0&&stats.terrainBuilds>=1&&stats.calls>0,"render instrumentation must reflect a drawn scene");
+  assert.ok(stats.roomLabels.visible.length<=stats.roomLabels.total);
+  assert.equal(new Set(stats.roomLabels.visible).size,stats.roomLabels.visible.length);
   metrics.renderer=stats;
   const corridorCount=game.tiles.flat().filter(t=>t.corridor&&!t.roomId).length;
   assert.equal(stats.corridors?.modules,corridorCount,"rendered corridor modules follow saved layout");
@@ -171,6 +173,7 @@ async function run(profile){
     await page.waitForFunction(()=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"null");return s?.camera.focusedRoomId&&!s.camera.moving;});
     const focused=await stats();
     assert.equal(focused.sceneBuilds,focusBefore.sceneBuilds,"focus does not rebuild campus");
+    assert.equal(focused.selectionRoomId,focused.camera.focusedRoomId,"selection brackets follow the actual selected room");
     assert.ok(focused.camera.safeRect.right>focused.camera.safeRect.left);
     assert.ok(focused.camera.safeRect.bottom>focused.camera.safeRect.top);
     await capture(page,result,"02b-focused-room");
