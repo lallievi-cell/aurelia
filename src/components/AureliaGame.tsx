@@ -154,6 +154,7 @@ import { staffPresentation } from "@/tycoon/engine/staffPresentation";
 import { buyIntroUpgrade, introUpgrades, setGuideHidden, weekDurationMs, canAdvance, shouldPauseForDelivery } from "@/tycoon/engine/session";
 import { fireConfetti } from "@/tycoon/celebrate";
 import { staffCareer } from "@/tycoon/engine/staffCareer";
+import { staffWelfare } from "@/tycoon/engine/staffWelfare";
 import { DecisionModal } from "@/components/DecisionModal";
 import { FinanceView } from "@/components/FinanceView";
 
@@ -1876,6 +1877,25 @@ function StaffInspector({game,member,apply,onRoom,onTeam}:{game:Game;member:Game
  </div>;
 }
 
+function StaffWelfarePanel({game,onRoom,onBuildSite,onStaff}:{game:Game;onRoom:(id:string)=>void;onBuildSite:(site:{c:number;r:number})=>void;onStaff:(id:string)=>void}){
+ const welfare=staffWelfare(game);
+ const status={disconnected:"Da collegare al campus",paused:"Temporaneamente sospesa",unequipped:"Attrezzature mancanti o non operative",ready:"Operativa"} as const;
+ return <details className="aurelia-inspector-disclosure aurelia-welfare-panel" data-testid="staff-comfort">
+  <summary><span><strong>Benessere del personale</strong><small>{welfare.active?welfare.tired.length+" con energia bassa · "+welfare.seats+" posti pausa":"Si attiva dopo la prima consegna"}</small></span><ChevronDown className="h-4 w-4" aria-hidden="true"/></summary>
+  <div className="grid gap-2">
+   {!welfare.active?<p className="text-sm text-mist">Il recupero e le pause entrano in gioco dopo la prima consegna.</p>:<>
+    <p className="text-sm text-mist">Operatori e controllo qualità recuperano energia automaticamente. Mensa e sala relax possono rendere più efficaci le pause.</p>
+    <div className="aurelia-welfare-metrics" data-testid="welfare-metrics"><div><small>Energia media</small><strong>{welfare.averageEnergy===null?"—":welfare.averageEnergy+"%"}</strong></div><div><small>Morale medio</small><strong>{welfare.averageMorale===null?"—":welfare.averageMorale+"%"}</strong></div><div><small>Posti pausa operativi</small><strong>{welfare.seats}</strong></div><div><small>Visite registrate in settimana</small><strong>{welfare.visits??"—"}</strong></div></div>
+    <small className="text-mist">Energia e morale: {welfare.tracked} dipendenti di produzione e QC. I posti indicano la capacità attuale, non l'occupazione in tempo reale.</small>
+    {welfare.tired.length>0&&<div className="aurelia-welfare-attention"><strong>Energia bassa · {welfare.tired.length}</strong>{welfare.tired.map(s=><button type="button" className="aurelia-welfare-action" key={s.id} onClick={()=>onStaff(s.id)}><span>{s.name}</span><strong>{Math.round(energyOf(s))}%</strong></button>)}</div>}
+    <strong className="text-sm">Spazi per le pause</strong>
+    {welfare.rooms.length===0&&<p className="text-sm text-mist">Non hai ancora una mensa o una sala relax.</p>}
+    {welfare.rooms.map(r=><button type="button" key={r.id} className="aurelia-welfare-room" data-status={r.status} onClick={()=>onRoom(r.id)}><span><strong>{r.name}</strong><small>{status[r.status]}</small></span><span><strong>{r.seats} posti</strong><small>Visite: {r.visits??"—"}</small></span></button>)}
+    {(["lounge","canteen"] as const).map(type=>{const site=loungeBuildCell(game,type);return <button key={type} type="button" data-testid={"welfare-build-"+type} className="aurelia-welfare-action" disabled={!site} onClick={()=>site&&onBuildSite(site)}>{site?"Trova spazio per "+roomDef(type).name:"Nessuno spazio collegato per "+roomDef(type).name}</button>;})}
+   </>}
+  </div>
+ </details>;
+}
 function Team({ game, apply,onRoom,onBuildSite,onStaff }: { game: Game; apply: (g: Game | string) => void;onRoom:(id:string)=>void;onBuildSite:(site:{c:number;r:number})=>void;onStaff:(id:string)=>void }) {
   const [role, setRole] = useState<Role | "tutti">("tutti");
   const [filter,setFilter]=useState<RosterFilter>("all");
@@ -1900,7 +1920,7 @@ function Team({ game, apply,onRoom,onBuildSite,onStaff }: { game: Game; apply: (
       </header>
       <div data-testid="staff-metrics" className="aurelia-staff-metrics"><div><span>Assegnati</span><strong>{assigned}/{game.staff.length}</strong></div><div><span>In arrivo</span><strong>{travelling}</strong></div><div data-warning={blocked>0}><span>Percorso bloccato</span><strong>{blocked}</strong></div><div><span>Candidati</span><strong>{game.candidates.length}</strong></div></div>
       <div className="aurelia-staff-attention" data-testid="staff-attention-summary"><div><strong>{overview.unassigned} da assegnare</strong><small>{euro(bench)}/sett. di stipendi senza assegnazione</small></div><div><strong>{overview.attention} da verificare</strong><small>Percorso bloccato o energia sotto 35%</small></div></div>
-      {game.stats.batches>0&&<section data-testid="staff-comfort" className="aurelia-room-status grid gap-2"><p className="font-semibold">Benessere del personale</p><p className="text-sm text-mist">Costruisci una mensa o una sala relax vicino alle linee: il personale usa automaticamente i posti disponibili.</p><div className="grid gap-1">{game.rooms.filter(r=>r.type==="lounge"||r.type==="canteen").map(r=><button type="button" className="min-h-11 rounded-xl border border-line px-3 text-left" key={r.id} onClick={()=>onRoom(r.id)}>{roomDef(r.type).name} · {loungeSeats(game).filter(s=>s.roomId===r.id).length} posti</button>)}{(["lounge","canteen"] as const).map(type=>{const site=loungeBuildCell(game,type);return <button key={type} type="button" data-testid={"welfare-build-"+type} className="min-h-11 rounded-xl border border-line px-3 text-left disabled:opacity-50" disabled={!site} onClick={()=>site&&onBuildSite(site)}>{site?"Trova spazio per "+roomDef(type).name:"Nessuno spazio collegato per "+roomDef(type).name}</button>;})}</div></section>}
+      <StaffWelfarePanel game={game} onRoom={onRoom} onBuildSite={onBuildSite} onStaff={onStaff}/>
       <nav className="aurelia-staff-shortcuts" aria-label="Sezioni personale">{[{id:"staff-roster",label:"Dipendenti"},{id:"staff-recruitment",label:"Assunzioni"}].map(section=><button type="button" key={section.id} onClick={e=>e.currentTarget.closest("[data-testid=staff-console]")?.querySelector(`[data-testid="${section.id}"]`)?.scrollIntoView({block:"start",behavior:"instant"})}>{section.label}</button>)}</nav>
       <div className="aurelia-staff-filters" role="group" aria-label="Filtra personale per ruolo">
         <button type="button" aria-pressed={role==="tutti"} onClick={() => setRole("tutti")} className={`min-h-11 shrink-0 rounded-full px-3 text-sm ${role === "tutti" ? "bg-ink text-card" : "bg-card"}`}>Tutti</button>
