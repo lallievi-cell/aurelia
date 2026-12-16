@@ -163,6 +163,7 @@ import { researchLabOverview } from "@/tycoon/engine/researchLabOverview";
 import { technologyOverview,technologyLayout } from "@/tycoon/engine/technologyOverview";
 import { technologyDossier,type TechnologyUnlock } from "@/tycoon/engine/technologyDossier";
 import { technologyRoute } from "@/tycoon/engine/technologyRoute";
+import { technologyMastery,masteryOverview } from "@/tycoon/engine/technologyMastery";
 import { DecisionModal } from "@/components/DecisionModal";
 import { FinanceView } from "@/components/FinanceView";
 
@@ -1837,6 +1838,21 @@ function TechnologyRoutePanel({game,id,onSelect}:{game:Game;id:TechId;onSelect:(
   </div>
  </details>;
 }
+function MasteryPanel({game,id,apply}:{game:Game;id:TechId;apply:(g:Game|string)=>void}){
+ const m=technologyMastery(game,id);
+ const labels={locked:"Prima sblocca la tecnologia",blocked:"Requisiti mancanti",ready:"Approfondimento disponibile",mastered:"Bonus acquisito"};
+ return <details className="aurelia-inspector-disclosure aurelia-mastery-panel" data-testid="tech-mastery" data-mastery-state={m.state}>
+ <summary><span><strong>Specializzazione</strong><small>{labels[m.state]}</small></span><ChevronDown className="h-4 w-4" aria-hidden="true"/></summary>
+ <div className="grid gap-2"><p className="aurelia-mastery-benefit"><strong>{m.state==="mastered"?"Beneficio acquisito":"Beneficio aggiuntivo"}</strong><span>{m.benefit}</span></p>
+ <div className="aurelia-tech-price" data-testid="mastery-cost"><div><small>{m.state==="mastered"?"Costo di riferimento":"Investimento aggiuntivo"}</small><strong>{euro(m.cost.cash)}</strong></div><div><small>Conoscenza richiesta</small><strong>{m.cost.sci}</strong></div></div>
+ {m.state!=="mastered"&&<><p className="text-sm text-mist">Lo sblocco di base e la specializzazione sono investimenti distinti.</p><div className="aurelia-mastery-checks"><span data-ok={m.state!=="locked"}>{m.state==="locked"?"○":"✓"} Tecnologia di base</span>{m.state!=="locked"&&<span data-ok={!m.usageGate}>{m.usageGate?"○ "+m.usageGate:"✓ Requisito di utilizzo soddisfatto"}</span>}<span data-ok={m.cashMissing===0}>{m.cashMissing>0?"○ Mancano "+euro(m.cashMissing):"✓ Liquidità sufficiente"}</span><span data-ok={m.scienceMissing===0}>{m.scienceMissing>0?"○ Mancano "+Math.ceil(m.scienceMissing)+" punti conoscenza":"✓ Conoscenza sufficiente"}</span></div>{m.gate&&<p className="text-sm text-amber">{m.gate}</p>}<button type="button" className="min-h-12 w-full rounded-full bg-ink font-semibold text-card disabled:opacity-50" disabled={m.state!=="ready"} onClick={()=>{soundLevelUp();apply(masterTech(game,id));}}>Approfondisci · {euro(m.cost.cash)}</button></>}
+ </div></details>;
+}
+function MasteryOverviewPanel({game,onSelect}:{game:Game;onSelect:(id:TechId)=>void}){
+ const view=masteryOverview(game);
+ const candidates=view.rows.filter(r=>r.state==="ready"||r.state==="blocked").sort((a,b)=>Number(b.state==="ready")-Number(a.state==="ready"));
+ return <details className="aurelia-inspector-disclosure aurelia-mastery-overview" data-testid="mastery-overview"><summary><span><strong>Specializzazioni del campus</strong><small>{view.mastered}/{view.rows.length} approfondite · {view.ready} disponibili</small></span><ChevronDown className="h-4 w-4" aria-hidden="true"/></summary><div className="grid gap-2"><div className="aurelia-research-summary" data-testid="mastery-summary"><div><small>Acquisite</small><strong>{view.mastered}</strong></div><div><small>Disponibili</small><strong>{view.ready}</strong></div><div><small>Requisiti mancanti</small><strong>{view.blocked}</strong></div><div><small>Da sbloccare</small><strong>{view.locked}</strong></div></div>{candidates.length===0&&<p className="text-sm text-mist">Nessun approfondimento da valutare tra le tecnologie sbloccate.</p>}{candidates.map(m=><button type="button" key={m.id} data-mastery-candidate={m.state} className="aurelia-mastery-candidate" onClick={()=>onSelect(m.id)}><strong>{m.name}</strong><small>{m.state==="ready"?"Disponibile · "+euro(m.cost.cash):m.gate}</small><span>{m.benefit}</span></button>)}</div></details>;
+}
 function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string) => void;onRoom:(id:string)=>void }) {
   const branches = ["casa", "impianto", "qualita", "molecole"] as const;
   const [branch, setBranch] = useState<Branch>("casa");
@@ -1865,6 +1881,7 @@ function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string
       </header>
       <div className="aurelia-research-summary" data-testid="technology-status-summary"><div><small>Sbloccate</small><strong>{overview.owned}/{overview.rows.length}</strong></div><div><small>Disponibili</small><strong>{overview.ready}</strong></div><div><small>Bloccate</small><strong>{overview.blocked}</strong></div><div><small>Approfondite</small><strong>{overview.mastered}</strong></div></div>
       <ResearchCapacity game={game} apply={apply} onRoom={onRoom}/>
+      <MasteryOverviewPanel game={game} onSelect={id=>{const target=overview.rows.find(r=>r.tech.id===id);if(target){setSelectedTech(id);setBranch(target.tech.branch);setTechFilter("all");setTechTarget(id);}}}/>
       <TechnologyMap overview={overview} selected={selectedTech} onSelect={id=>{const row=overview.rows.find(r=>r.tech.id===id);if(!row)return;setSelectedTech(id);setBranch(row.tech.branch);setTechFilter("all");}}/>
       {selectedTech&&<button type="button" className="aurelia-strategy-link" data-testid="tech-map-open-detail" onClick={()=>{const row=overview.rows.find(r=>r.tech.id===selectedTech);if(row){setBranch(row.tech.branch);setTechFilter("all");setTechTarget(selectedTech);}}}>Apri scheda selezionata</button>}
       <div className="aurelia-tech-branches" role="group" aria-label="Rami tecnologici">
@@ -1884,8 +1901,6 @@ function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string
         const owned = row.state==="owned"||row.state==="mastered";
         const deep = row.state==="mastered";
         const gate = row.gate;
-        const again = owned && !deep ? masteryGate(game, tech.id) : null;
-        const cost = masteryCost(tech.id);
         const dossier=technologyDossier(game,tech.id);
         const stamp = deep ? "Approfondita" : owned ? "Sbloccata" : gate ? "Bloccata" : "Disponibile";
         const ink = deep ? "#12262c" : owned ? "#1b7a64" : gate ? "#8aa0a6" : "#c88812";
@@ -1899,7 +1914,6 @@ function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string
               <span className="aurelia-tech-state shrink-0" style={{ color: ink }}>{stamp}</span>
             </div>
             <p className="mt-2 text-sm">{tech.blurb}</p>
-            <p className="mt-1 text-sm text-mist">{deep ? tech.deep : `Se la approfondisci: ${tech.deep}`}</p>
             <div className="aurelia-tech-price" data-testid="tech-base-cost"><div><small>Costo ricerca</small><strong>{euro(dossier.cash)}</strong></div><div><small>Conoscenza richiesta</small><strong>{dossier.science}</strong></div></div>
             <TechnologyUnlocks items={dossier.unlocks}/>
             {!owned&&<TechnologyRoutePanel game={game} id={tech.id} onSelect={id=>{const target=overview.rows.find(r=>r.tech.id===id);if(target){setSelectedTech(id);setBranch(target.tech.branch);setTechFilter("all");setTechTarget(id);}}}/>} 
@@ -1918,19 +1932,7 @@ function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string
                 Sblocca · {euro(tech.cash)}{tech.sci>0?` · ${tech.sci} conoscenza`:""}
               </button>
             ) : null}
-            {owned && !deep && again ? <p className="mt-2 text-sm text-amber">{again}</p> : null}
-            {owned && !deep && !again ? (
-              <button
-                type="button"
-                className="mt-3 min-h-12 w-full rounded-full bg-ink font-semibold text-card hover:bg-teal active:scale-95 transition-all shadow-xs"
-                onClick={() => {
-                  soundLevelUp();
-                  apply(masterTech(game, tech.id));
-                }}
-              >
-                Approfondisci · {euro(cost.cash)} · scienza {cost.sci}
-              </button>
-            ) : null}
+            <MasteryPanel game={game} id={tech.id} apply={apply}/>
           </article>
         );
       })}
