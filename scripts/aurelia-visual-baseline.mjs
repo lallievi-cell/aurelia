@@ -149,6 +149,7 @@ async function run(profile){
     await next();
     await inspector().getByTestId("gear-slot-0").click();
     await inspector().getByTestId("install-gear-"+gear).click();
+    await inspector().getByTestId("confirm-gear-install").click();
     assert.ok((await read(page)).rooms.find(r=>r.type===type).slots.some(s=>s.item?.defId===gear));
   }
   async function assign(type,role){
