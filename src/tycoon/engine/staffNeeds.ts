@@ -1,0 +1,102 @@
+import type { Game, Staff } from "@/tycoon/model";
+import { STEPS_PER_WEEK, staffWorkFraction, staffRestRoundTrip, recordStaffRestTrip } from "@/tycoon/engine/staffMotion";
+
+export const NEEDS={workDrain:6,travelDrain:4,idleRecovery:5,restRecovery:28,breakStart:35,breakEnd:75,emergency:15,moraleRate:0.1} as const;
+const bound=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
+const finite=(n:unknown,fallback:number)=>typeof n==="number"&&Number.isFinite(n)?n:fallback;
+export const energyOf=(s:Pick<Staff,"energy">)=>bound(finite(s.energy,100),0,100);
+export const moraleOf=(s:Pick<Staff,"morale">)=>bound(finite(s.morale,75),0,100);
+export function energyFactor(energy:number){return 0.90+0.10*bound(finite(energy,100),0,100)/100;}
+export function wantsRest(energy:number,alreadyResting:boolean){
+  const e=bound(finite(energy,100),0,100);
+  return alreadyResting?e<NEEDS.breakEnd:e<=NEEDS.breakStart;
+}
+export type StaffWeekTime={work:number;travel:number;rest:number;idle:number};
+/** Explicit conserved fractions; reserve travel/rest first, cap work to remaining time. */
+export function staffWeekTime(work:number,travel:number,rest=0):StaffWeekTime{
+  travel=bound(finite(travel,0),0,1);
+  rest=bound(finite(rest,0),0,1-travel);
+  work=bound(finite(work,0),0,1-travel-rest);
+  return {work,travel,rest,idle:Math.max(0,1-travel-rest-work)};
+}
+/** Work interval overlap with individual arrival, in fractions of a week. */
+export function arrivedWorkTime(remaining:number,spent:number,available:number):number{
+  const start=1-bound(finite(remaining,0),0,1);
+  const end=Math.min(1,start+bound(finite(spent,0),0,1));
+  const arrival=1-bound(finite(available,0),0,1);
+  return Math.max(0,end-Math.max(start,arrival));
+}
+export function nextNeeds(staff:Pick<Staff,"energy"|"morale">,time:StaffWeekTime,recovery:number=NEEDS.restRecovery){
+  const t=staffWeekTime(time.work,time.travel,time.rest);
+  const energy=bound(energyOf(staff)-NEEDS.workDrain*t.work-NEEDS.travelDrain*t.travel+NEEDS.idleRecovery*t.idle+bound(finite(recovery,NEEDS.restRecovery),NEEDS.restRecovery,70)*t.rest,0,100);
+  const target=bound(75+5*t.idle+5*t.rest-10*Math.max(0,35-energy)/35,65,80);
+  const morale=bound(moraleOf(staff)+(target-moraleOf(staff))*NEEDS.moraleRate,0,100);
+  return {energy,morale};
+}
+export function normalizeNeeds(staff:Staff){staff.energy=energyOf(staff);staff.morale=moraleOf(staff);staff.resting=staff.resting===true;}
+/** Called once after production. Other roles wait for authoritative work attribution. */
+export function updateStaffNeeds(g:Game){
+  for(const s of g.staff){
+    normalizeNeeds(s);
+    if(s.role!=="operator"&&s.role!=="qa")continue;
+    const steps=Math.max(0,(g.staffMotion?.[s.id]?.traversed.length??1)-1);
+    const work=g.productionReport?.week===g.week?g.productionReport.staffWorkTime?.[s.id]??0:0;
+    const rest=g.productionReport?.week===g.week?g.productionReport.staffRestTime?.[s.id]??0:0;
+    const visit=g.productionReport?.week===g.week?g.productionReport.staffLoungeVisits?.[s.id]:undefined;
+    Object.assign(s,nextNeeds(s,staffWeekTime(work,steps/STEPS_PER_WEEK,rest),visit?.recovery));
+    if(energyOf(s)>=NEEDS.breakEnd)s.resting=false;
+  }
+}
+
+export type RestPlan=Record<string,number>;
+export type LoungeSeat={roomId:string;stationIndex:number;seat:number;recovery:number};
+export type LoungeVisit=LoungeSeat&{travel:number;arrivalStep:number;rest:number};
+/** Reserve local rest before work. At most one break per assigned role/room.
+ * A sole available worker keeps a positive service window, even at emergency energy.
+ * Lounge travel can replace part of the reserved break only when net recovery improves.
+ */
+export function planStaffRest(g:Game,seats:LoungeSeat[]=[],visits:Record<string,LoungeVisit>={}):RestPlan{
+  const plan:RestPlan={};
+  if(g.stats.batches===0)return plan;
+  const groups=new Map<string,Staff[]>();
+  for(const s of g.staff){
+    if(s.role!=="operator"&&s.role!=="qa")continue;
+    s.resting=!!s.roomId&&wantsRest(energyOf(s),s.resting===true);
+    if(!s.roomId||staffWorkFraction(g,s.id)<=0)continue;
+    const key=s.roomId+":"+s.role;
+    const crew=groups.get(key)??[];crew.push(s);groups.set(key,crew);
+  }
+  const selected=[...groups.values()].flatMap(crew=>{
+    const s=crew.filter(s=>s.resting).sort((a,b)=>energyOf(a)-energyOf(b)||a.id.localeCompare(b.id))[0];
+    return s?[{s,crew}]:[];
+  }).sort((a,b)=>energyOf(a.s)-energyOf(b.s)||a.s.id.localeCompare(b.s.id));
+  const free=[...seats];
+  for(const {s,crew} of selected){
+    const available=staffWorkFraction(g,s.id);
+    const backup=crew.some(p=>p.id!==s.id&&staffWorkFraction(g,p.id)>=0.5);
+    const reserved=available*(backup?1:energyOf(s)<=NEEDS.emergency?0.5:0.35);
+    plan[s.id]=reserved;
+    const paths=new Map<string,ReturnType<typeof staffRestRoundTrip>>();
+    const choices=free.flatMap((seat,index)=>{
+      if(!paths.has(seat.roomId))paths.set(seat.roomId,staffRestRoundTrip(g,s.id,seat.roomId));
+      const path=paths.get(seat.roomId);if(!path)return [];
+      const travel=path.length/STEPS_PER_WEEK,rest=reserved-travel;
+      const gain=seat.recovery*rest-NEEDS.travelDrain*travel-NEEDS.restRecovery*reserved;
+      return rest>0&&gain>1e-8?[{seat,index,path,travel,rest,gain}]:[];
+    }).sort((a,b)=>b.gain-a.gain||a.travel-b.travel||a.seat.roomId.localeCompare(b.seat.roomId)||a.seat.stationIndex-b.seat.stationIndex||a.seat.seat-b.seat.seat);
+    const choice=choices[0];
+    const before=(g.staffMotion?.[s.id]?.traversed.length??1)-1;
+    if(choice&&recordStaffRestTrip(g,s.id,choice.path)){
+      plan[s.id]=choice.rest;
+      visits[s.id]={...choice.seat,travel:choice.travel,arrivalStep:before+choice.path.length/2,rest:choice.rest};
+      free.splice(choice.index,1);
+    }
+  }
+  return plan;
+}
+export function serviceTime(g:Game,id:string,rest:RestPlan){
+  return Math.max(0,staffWorkFraction(g,id)-(rest[id]??0));
+}
+export function serviceEfficiency(s:Staff,enabled:boolean){
+  return enabled?energyFactor(energyOf(s)):1;
+}
