@@ -29,14 +29,14 @@ export function AtelierMapTools(p:ToolsProps){
   {p.bulldozer&&<div data-testid="campus-mode-notice" className="atelier-mode-notice" data-mode="demolish"><Trash2 className="atelier-icon"/><div><strong>Demolizione attiva</strong><span>Tocca un corridoio o una stanza vuota per rimuoverli con rimborso.</span></div><AtelierCommand onClick={p.onEndDemolish}>Fine</AtelierCommand></div>}
  </div>;
 }
-type CameraProps={inspector:boolean;selected:boolean;onRotate:(direction:-1|1)=>void;onZoom:(factor:number)=>void;onFocus:()=>void;onReset:()=>void};
+type CameraProps={inspector:boolean;selected:boolean;staffSelected?:boolean;onRotate:(direction:-1|1)=>void;onZoom:(factor:number)=>void;onFocus:()=>void;onReset:()=>void};
 export function AtelierCameraTools(p:CameraProps){
  return <div data-testid="campus-camera-controls" data-inspector={p.inspector} className="atelier-camera-tray aurelia-camera-controls absolute z-10 pointer-events-auto" role="group" aria-label="Telecamera 3D">
   <AtelierCommand variant="deck" iconOnly aria-label="Ruota 3D a sinistra" title="Ruota a sinistra (Q)" onClick={()=>p.onRotate(-1)}><RotateCcw/></AtelierCommand>
   <AtelierCommand variant="deck" iconOnly aria-label="Ruota 3D a destra" title="Ruota a destra (E)" onClick={()=>p.onRotate(1)}><RotateCw/></AtelierCommand>
   <AtelierCommand variant="deck" iconOnly aria-label="Zoom avanti 3D" title="Zoom avanti" onClick={()=>p.onZoom(.85)}><ZoomIn/></AtelierCommand>
   <AtelierCommand variant="deck" iconOnly aria-label="Zoom indietro 3D" title="Zoom indietro" onClick={()=>p.onZoom(1.15)}><ZoomOut/></AtelierCommand>
-  {p.selected&&<AtelierCommand variant="deck" iconOnly glyph="focus" aria-label="Inquadra stanza 3D" title="Inquadra la stanza" onClick={p.onFocus}/>}
+  {p.selected&&<AtelierCommand variant="deck" iconOnly glyph="focus" aria-label={p.staffSelected?"Inquadra dipendente 3D":"Inquadra stanza 3D"} title={p.staffSelected?"Inquadra il dipendente":"Inquadra la stanza"} onClick={p.onFocus}/>}
   <AtelierCommand variant="deck" iconOnly glyph="campus" aria-label="Ricentra vista 3D" title="Ricentra il campus" onClick={p.onReset}/>
  </div>;
 }
