@@ -208,6 +208,23 @@ async function run(profile){
       result.landscapeLayout=await checkLayout(page,"landscape");
       await snap("04-landscape");
     }
+    // Isolated fixture in this test context: replay a new arrival via a manual,
+    // paused week without relying on the continuous animation loop.
+    const arrival=await read(page),operator=arrival.staff.find(s=>s.role==="operator"&&s.roomId);
+    const hq=arrival.rooms.find(r=>r.type==="hq");
+    assert.ok(operator&&hq);
+    arrival.staffMotion[operator.id]={cell:{c:hq.c,r:hq.r},target:null,state:"idle",remaining:[],traversed:[{c:hq.c,r:hq.r}]};
+    await page.evaluate(({key,value})=>localStorage.setItem(key,JSON.stringify(value)),{key:saveKey,value:arrival});
+    await page.reload({waitUntil:"domcontentloaded"});
+    await checkScene(page);
+    assert.equal((await read(page)).staffMotion[operator.id].state,"walking");
+    const beforeArrival=await checkStaffAgents(page);
+    assert.equal(beforeArrival.find(a=>a.id===operator.id).physicalRoomId,hq.id,"assignment alone cannot teleport operator");
+    await page.getByRole("button",{name:"Avanza di una settimana",exact:true}).click();
+    await page.waitForFunction(({key,id})=>JSON.parse(localStorage.getItem(key)||"null")?.staffMotion?.[id]?.state==="arrived",{key:saveKey,id:operator.id});
+    await checkArrivedStaffStances(page);
+    await snap("07-paused-arrival");
+    result.steps.push("paused-week-staff-arrival-visible");
     assert.deepEqual(errors,[],"uncaught browser errors");
     result.completed=true;
     console.log("AURELIA_BROWSER",JSON.stringify(result));
