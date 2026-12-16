@@ -1529,3 +1529,29 @@ test("M2.3c compact starter site can use lounge with sole workers and finite ser
   }
   assert.equal(new Set(Object.values(visits).map(v=>v.roomId+":"+v.stationIndex+":"+v.seat)).size,Object.keys(visits).length);
 });
+
+test("M2.3c preventive lounge recovery uses spare time, preserves work and reserves seats once",()=>{
+  const calibration=load("src/tycoon/engine/starterCalibration.ts");
+  let {game:g}=simulator.setupPilot(model.newGame("Preventive lounge","sintesi"));
+  g=model.tick(model.tick(g));g.stats.batches=1;
+  g=calibration.buyCalibrationLounge(g,"coffee");
+  assert.equal(typeof g,"object");
+  const crew=g.staff.filter(s=>s.role==="operator"||s.role==="qa");
+  for(const s of crew)s.energy=55;
+  const before=structuredClone(g),work=Object.fromEntries(crew.map(s=>[s.id,.1])),rest={},visits={};
+  needs.planIdleLoungeVisits(g,model.loungeSeats(g),rest,visits,work);
+  assert.ok(Object.keys(visits).length>0);
+  assert.deepEqual(work,Object.fromEntries(crew.map(s=>[s.id,.1])));
+  for(const [id,v] of Object.entries(visits)){
+    const available=motion.staffWorkFraction(before,id);
+    assert.ok(work[id]+v.travel+rest[id]<=available+1e-8);
+    assert.ok(needs.nextNeeds(before.staff.find(s=>s.id===id),needs.staffWeekTime(work[id],1-motion.staffWorkFraction(g,id),rest[id]),v.recovery).energy>needs.nextNeeds(before.staff.find(s=>s.id===id),needs.staffWeekTime(work[id],1-available)).energy);
+  }
+  assert.equal(new Set(Object.values(visits).map(v=>v.roomId+":"+v.stationIndex+":"+v.seat)).size,Object.keys(visits).length);
+  const old=JSON.stringify(visits);
+  needs.planIdleLoungeVisits(g,model.loungeSeats(g),rest,visits,work);
+  for(const id of Object.keys(JSON.parse(old)))assert.deepEqual(visits[id],JSON.parse(old)[id]);
+  const full=structuredClone(before),fullWork=Object.fromEntries(crew.map(s=>[s.id,1])),fullRest={},fullVisits={};
+  needs.planIdleLoungeVisits(full,model.loungeSeats(full),fullRest,fullVisits,fullWork);
+  assert.deepEqual(fullVisits,{});
+});
