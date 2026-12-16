@@ -32,11 +32,11 @@ function buildHint(g:Game,type:"pilot"|"qc",step:number):CampusHint{
 export function roomIssue(g:Game,room:Room):{title:string;detail:string;tone:CampusHint["tone"]}{
   if(!roomOnline(g,room))return {title:"Stanza scollegata",detail:"Collegala alla direzione con un corridoio.",tone:"warning"};
   if(room.halt>0)return {title:"In pausa",detail:`Riparte tra ${room.halt} settimane.`,tone:"warning"};
-  const machines:Partial<Record<RoomType,string[]>>={pilot:["reattore"],plant:["reattore-gmp"],sterile:["bioreattore"],qc:["bilancia","hplc"]};
+  const machines:Partial<Record<RoomType,string[]>>={pilot:["reattore"],plant:["reattore-gmp"],sterile:["bioreattore"],qc:["bilancia","hplc"],discovery:["banco"]};
   const required=machines[room.type];
   if(required){
     const installed=room.slots.map((s,i)=>({s,i})).filter(({s})=>s.item&&required.includes(s.item.defId));
-    if(!installed.length)return {title:"Manca l'attrezzatura",detail:room.type==="qc"?"Installa una bilancia o un HPLC.":"Installa il macchinario di produzione.",tone:"warning"};
+    if(!installed.length)return {title:"Manca l'attrezzatura",detail:room.type==="qc"?"Installa una bilancia o un HPLC.":room.type==="discovery"?"Installa un banco di ricerca.":"Installa il macchinario di produzione.",tone:"warning"};
     if(!installed.some(({i})=>gearOn(g,room.id,i)))return {title:"Attrezzatura spenta",detail:"Controlla corrente e collegamenti del campus.",tone:"warning"};
   }
   const role=roomDef(room.type).role;
@@ -44,6 +44,7 @@ export function roomIssue(g:Game,room:Room):{title:string;detail:string;tone:Cam
   const job=g.jobs.find(j=>j.roomId===room.id&&j.status==="active");
   if(job){const status=productionStatus(g,job);return {title:status.label,detail:status.detail,tone:status.blocked?"warning":"good"};}
   if(room.type==="qc"){const waiting=g.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length;return {title:waiting?"Lotti da controllare":"Controllo pronto",detail:waiting?`${waiting} lotti in attesa nel campus.`:"Può controllare i lotti in arrivo.",tone:"good"};}
+  if(room.type==="discovery")return {title:"Ricerca attiva",detail:"Lo scienziato lavora alla priorità scelta.",tone:"good"};
   if(required)return {title:"Pronta per lavorare",detail:"Accetta un ordine compatibile per avviare la produzione.",tone:"good"};
   return {title:"Stanza operativa",detail:"Collegata e disponibile.",tone:"good"};
 }

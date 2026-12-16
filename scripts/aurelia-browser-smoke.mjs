@@ -142,6 +142,15 @@ async function run(profile){
     assert.equal(g.firstImprovement,improvement);
     assert.ok(g.rooms.some(r=>r.slots.some(s=>improvement==="speed"?s.item?.defId==="filtro-pilota":s.item?.defId==="bilancia"&&s.item.level===2)));
     result.steps.push("upgrade-"+improvement);
+    await page.getByRole("button",{name:"Tecnologie",exact:true}).click();
+    await page.getByTestId("unlock-research").click();
+    assert.ok((await read(page)).tech.includes("scoperta"));
+    await page.getByTestId("research-priority-knowledge").click();
+    g=await read(page);
+    assert.equal(g.researchPriority,"knowledge");
+    await snap("05-research");
+    result.steps.push("research-unlock","research-priority");
+    await page.getByRole("button",{name:"Campus",exact:true}).click();
     await page.reload({waitUntil:"domcontentloaded"});
     await checkScene(page);
     const restored=await read(page);
@@ -150,6 +159,8 @@ async function run(profile){
     assert.equal(restored.week,g.week);
     assert.equal(restored.jobs.length,g.jobs.length);
     assert.equal(restored.firstImprovement,g.firstImprovement);
+    assert.equal(restored.researchPriority,"knowledge");
+    assert.ok(restored.tech.includes("scoperta"));
     result.steps.push("reload");
     result.finalLayout=await checkLayout(page,name+" reload");
     if(name==="mobile"){

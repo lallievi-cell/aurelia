@@ -86,6 +86,8 @@ import {
   roomOnline,
   seatsFor,
   scienceRate,
+  researchPlan,
+  setResearchPriority,
   setAutoBuy,
   setPrice,
   SHAPE_LABEL,
@@ -1066,6 +1068,7 @@ function RoomPanel({
       </p>
       <div className={`rounded-xl border p-3 ${status.tone==="warning"?"border-amber/50 bg-amber/10":"border-teal/30 bg-teal/5"}`}><p className="font-semibold">{status.title}</p><p className="text-sm text-mist">{status.detail}</p></div>
       {room.type==="qc"&&<div data-testid="qc-service" className="rounded-xl bg-paper p-3 text-sm"><p className="font-semibold">Capacità di controllo</p><p>{qcRoomCapacity(game,room).toFixed(2).replace(".",",")} lotti equivalenti / sett. in questa stanza</p><p className="text-mist">Campus: {qcCapacity(game).toFixed(2).replace(".",",")} · {game.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length} in attesa</p><p className="text-xs text-mist">Conta il limite più basso tra strumenti e analisti.</p></div>}
+      {room.type==="discovery"&&<div data-testid="research-room-service" className="rounded-xl bg-paper p-3 text-sm"><p className="font-semibold">Attività di ricerca</p>{(()=>{const lab=researchPlan(game).labs.find(l=>l.roomId===room.id);return <p>{!lab?"Prepara il banco e assegna uno scienziato.":lab.projectId?"Progetto in lavorazione · "+lab.projectWork.toFixed(2)+" unità / sett.":lab.science.toFixed(2)+" punti conoscenza / sett."}</p>;})()}</div>}
       {(room.type==="warehouse"||room.type==="cold")&&<div className="rounded-xl bg-paper p-3 text-sm"><p className="font-semibold">Scorte del campus</p>{(room.type==="cold"?["vials"] as const:["api","solvent","eccipient"] as const).map(key=><p key={key}>{MAT_LABEL[key]}: {game[key]}/{capOf(game,key)} {game[key]>capOf(game,key)?"· scorte conservate, riordino limitato":""}</p>)}</div>}
       <p className="text-sm">{def.blurb}</p>
       {def.role ? (
@@ -1433,7 +1436,7 @@ function Research({ game, apply, indication, setIndication }: { game: Game; appl
   const picked = INDICATION_BOOK.find((item) => item.name === indication) ?? INDICATION_BOOK[0]!;
   const slots = 1 + (hasTech(game, "piattaforma") ? 1 : 0);
   const active = game.pipeline.filter((item) => !["failed", "launched", "licensed"].includes(item.stage)).length;
-  const labReady = game.rooms.some((room) => room.type === "discovery" && staffIn(game, room.id, "scientist").length > 0 && hasGear(game, "banco"));
+  const labReady = researchPlan(game).labs.length>0;
   const rate = scienceRate(game);
   const open = game.pipeline.filter((item) => !["failed", "launched", "licensed"].includes(item.stage)).sort((a, b) => Number(b.waiting) - Number(a.waiting));
   const closed = game.pipeline.filter((item) => ["failed", "launched", "licensed"].includes(item.stage));
@@ -1442,9 +1445,10 @@ function Research({ game, apply, indication, setIndication }: { game: Game; appl
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal">Quaderno</p>
         <h2 className="font-display text-4xl leading-none">Ricerca</h2>
-        <p className="mt-2 text-sm leading-snug text-mist">I contratti pagano il laboratorio. Un processo maturo, portato in casa, parte già dal lead. La qualità dei lotti entra nei trial.</p>
+        <p className="mt-2 text-sm leading-snug text-mist">I contratti finanziano il laboratorio. Scegli se dedicare gli scienziati alle tecnologie o ai tuoi progetti.</p>
       </div>
 
+      <ResearchCapacity game={game} apply={apply}/>
       <section className="notebook min-w-0 px-4 py-3 pl-5">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal">Nuova pagina</p>
         <div className="mt-2 grid grid-cols-2 gap-2">
@@ -1464,7 +1468,7 @@ function Research({ game, apply, indication, setIndication }: { game: Game; appl
         <p className="mt-1 text-sm text-mist">Trial {picked.risk >= 0.16 ? "alto" : picked.risk >= 0.11 ? "medio" : "basso"} · mercato {picked.pull >= 1.25 ? "grosso" : picked.pull >= 1.05 ? "largo" : "stretto"}</p>
         <p className="mt-2 text-sm text-mist">Pagine {active}/{slots} · scienza {Math.floor(game.science)} · circa {rate.toFixed(1).replace(".", ",")} a settimana</p>
         {!labReady ? <p className="mt-2 text-sm text-amber">Serve il lab di scoperta, il banco chimico e uno scienziato dentro.</p> : null}
-        <button type="button" className="mt-3 min-h-12 w-full rounded-full bg-teal font-semibold text-card" onClick={() => apply(startProgram(game, picked.name, modality))}>Apri la pagina · 70 mila €</button>
+        <button type="button" disabled={!labReady||active>=slots||game.cash<70000} className="mt-3 min-h-12 w-full rounded-full bg-teal font-semibold text-card disabled:opacity-50" onClick={() => apply(startProgram(game, picked.name, modality))}>Avvia progetto · 70 mila €</button>
       </section>
 
       <section className="grid gap-3">
@@ -1602,6 +1606,24 @@ function StudyPage({ game, program, apply }: { game: Game; program: Program; app
   );
 }
 
+function ResearchCapacity({game,apply}:{game:Game;apply:(g:Game|string)=>void}){
+  const plan=researchPlan(game),priority=game.researchPriority??"projects";
+  return <section data-testid="research-capacity" className="rounded-2xl border border-line bg-card p-3">
+    <p className="font-display text-xl">Il tuo laboratorio</p>
+    <p className="text-sm text-mist">{plan.labs.length} {plan.labs.length===1?"laboratorio operativo":"laboratori operativi"} · {plan.science.toFixed(2).replace(".",",")} conoscenza / sett. · {Object.keys(plan.projects).length} progetti in lavorazione</p>
+    {!hasTech(game,"scoperta")?<div className="mt-2 text-sm">
+      <p>Consegna il primo lotto per sbloccare il laboratorio. Non servono punti conoscenza per iniziare.</p>
+      <button data-testid="unlock-research" type="button" disabled={!!techGate(game,"scoperta")} className="mt-2 min-h-11 w-full rounded-xl bg-teal font-medium text-card disabled:opacity-50" onClick={()=>apply(buyTech(game,"scoperta"))}>Sblocca ricerca · {euro(100000)}</button>
+      {techGate(game,"scoperta")&&<p className="text-xs text-mist">{techGate(game,"scoperta")}</p>}
+    </div>:plan.labs.length===0?<p className="mt-2 text-sm">Costruisci il laboratorio su un lotto disponibile, collegalo, installa il banco e assegna uno scienziato. Non è necessario acquistare un LC-MS.</p>:null}
+    <p className="mt-3 text-sm font-medium">Priorità dei laboratori</p>
+    <div className="mt-1 grid grid-cols-2 gap-2">
+      {(["knowledge","projects"] as const).map(id=><button key={id} type="button" data-testid={`research-priority-${id}`} aria-pressed={priority===id} className={`min-h-11 rounded-xl border border-line px-2 text-sm ${priority===id?"bg-teal text-card":"bg-paper"}`} onClick={()=>apply(setResearchPriority(game,id))}>{id==="knowledge"?"Tecnologie":"Progetti"}</button>)}
+    </div>
+    <p className="mt-1 text-xs text-mist">{priority==="knowledge"?"Gli scienziati accumulano conoscenza; i progetti di scoperta attendono.":"Prima i progetti, poi la conoscenza nei laboratori liberi. Ogni laboratorio svolge un'attività alla volta."}</p>
+  </section>;
+}
+
 function TechTree({ game, apply }: { game: Game; apply: (g: Game | string) => void }) {
   const branches = ["casa", "impianto", "qualita", "molecole"] as const;
   const [branch, setBranch] = useState<Branch>("casa");
@@ -1612,11 +1634,12 @@ function TechTree({ game, apply }: { game: Game; apply: (g: Game | string) => vo
     <div className="mx-auto grid max-w-lg gap-3">
       <header className="blueprint px-4 py-3">
         <p className="text-[11px] tracking-widest text-mist uppercase">Fascicolo di sito</p>
-        <h2 className="font-display text-3xl">Tecniche</h2>
+        <h2 className="font-display text-3xl">Tecnologie</h2>
         <p className="text-sm text-mist">
           Scienza {Math.floor(game.science)} · entra {rate.toFixed(1).replace(".", ",")}/sett. · {game.tech.length} di {TECH.length} in casa
         </p>
       </header>
+      <ResearchCapacity game={game} apply={apply}/>
       <div className="flex w-full min-w-0 gap-2 overflow-x-auto pb-1">
         {branches.map((id) => {
           const n = ready(id);
@@ -1668,7 +1691,7 @@ function TechTree({ game, apply }: { game: Game; apply: (g: Game | string) => vo
                   apply(buyTech(game, tech.id));
                 }}
               >
-                Firma · {euro(tech.cash)} · scienza {tech.sci}
+                Sblocca · {euro(tech.cash)}{tech.sci>0?` · ${tech.sci} conoscenza`:""}
               </button>
             ) : null}
             {owned && !deep && again ? <p className="mt-2 text-sm text-amber">{again}</p> : null}

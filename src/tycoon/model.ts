@@ -232,6 +232,7 @@ export type Game = {
   history: number[];
   lesson: number;
   guideHidden?: boolean;
+  researchPriority?:"knowledge"|"projects";
   introState?:"available"|"accepted"|"completed"|"declined"|"legacy";
   firstImprovement?: "speed"|"quality"|"legacy";
   ledger?: WeekLedger[];
@@ -346,8 +347,8 @@ export const TECH: TechDef[] = [
   { id: "scaleup", era: "mid", branch: "impianto", name: "Scale-up", blurb: "Il banco arriva a 200 L. In scoperta entra il sintetizzatore.", deep: "Sull'impianto GMP uno scarto è un filo più raro.", cash: 160_000, sci: 14, need: ["reattore50", "analitica"] },
   { id: "freddo", era: "mid", branch: "casa", name: "Catena del freddo", blurb: "Cella frigo, freezer e allarme per i flaconi.", deep: "I freezer tengono il 15% di flaconi in più.", cash: 80_000, sci: 10, need: ["gmp"] },
   { id: "packaging", era: "mid", branch: "casa", name: "Packaging", blurb: "Confezionamento, blister e baia di carico.", deep: "Il farmaco tuo incassa il 5% in più.", cash: 60_000, sci: 8, need: ["gmp"] },
-  { id: "utilities", era: "mid", branch: "impianto", name: "Utilities", blurb: "La centralina porta i kW oltre i 6 di base.", deep: "Centralina collegata: +2 kW.", cash: 70_000, sci: 10, need: ["classeC"] },
-  { id: "scoperta", era: "mid", branch: "molecole", name: "Scoperta", blurb: "Apre il lotto scienza e il laboratorio.", deep: "Gli scienziati rendono il 12% di scienza in più.", cash: 100_000, sci: 12, need: ["gmp"] },
+  { id: "utilities", era: "early", branch: "impianto", name: "Energia del campus", blurb: "Dopo il primo lotto puoi espandere l’alimentazione, anche prima dell’industria.", deep: "Centralina collegata: +2 kW.", cash: 70_000, sci: 0, need: [] },
+  { id: "scoperta", era: "early", branch: "molecole", name: "Laboratorio di ricerca", blurb: "Dopo il primo lotto puoi costruire un laboratorio e ottenere conoscenza con uno scienziato.", deep: "I laboratori operativi rendono il 12% di conoscenza in più.", cash: 100_000, sci: 0, need: [] },
   { id: "acque", era: "mid", branch: "impianto", name: "Acque", blurb: "Loop PW e WFI. Senza PW la suite non parte.", deep: "Con il WFI acceso la suite va il 5% più svelta.", cash: 90_000, sci: 12, need: ["utilities"] },
   { id: "asettico", era: "late", branch: "impianto", name: "Processo asettico", blurb: "Apre la suite sterile e il bioreattore.", deep: "In suite, gli scarti calano.", cash: 220_000, sci: 18, need: ["classeC", "freddo", "acque"] },
   { id: "preclinica", era: "late", branch: "molecole", name: "Preclinica", blurb: "Saggi e tossicologia. Solo quella stanza fa la preclinica.", deep: "La preclinica corre il 12% più svelta.", cash: 140_000, sci: 16, need: ["scoperta"] },
@@ -360,7 +361,7 @@ export const TECH: TechDef[] = [
   { id: "licenze", era: "late", branch: "molecole", name: "Licensing", blurb: "Puoi cedere una molecola già brevettata.", deep: "La cessione rende l'8% in più.", cash: 100_000, sci: 14, need: ["brevetti"] },
   { id: "lancio", era: "oltre", branch: "molecole", name: "Lancio globale", blurb: "Serializzazione e GDP. Il tetto di quota passa a 48.", deep: "Il tetto sale a 54. Il brevetto nuovo dura 60 settimane.", cash: 280_000, sci: 26, need: ["affari", "packaging"] },
   { id: "continuo", era: "oltre", branch: "impianto", name: "Processo continuo", blurb: "L'impianto GMP chiude i lotti più spesso.", deep: "Li chiude ancora più spesso.", cash: 320_000, sci: 28, need: ["scaleup", "classeC"] },
-  { id: "piattaforma", era: "oltre", branch: "molecole", name: "Piattaforma", blurb: "Secondo lab di scoperta e due molecole in parallelo.", deep: "Il campus produce 0,25 scienza in più a settimana.", cash: 360_000, sci: 30, need: ["lancio"] },
+  { id: "piattaforma", era: "oltre", branch: "molecole", name: "Piattaforma", blurb: "Secondo lab di scoperta e due molecole in parallelo.", deep: "Ogni laboratorio dedicato alla conoscenza produce 0,25 punti in più a settimana.", cash: 360_000, sci: 30, need: ["lancio"] },
 ];
 
 export const ROOMS: RoomDef[] = [
@@ -376,12 +377,12 @@ export const ROOMS: RoomDef[] = [
   { type: "sterile", name: "Suite sterile", blurb: "Biologici. Serve il loop acque e tanto freddo.", w: 4, h: 3, anchors: 6, anchorsExpanded: 6, shell: 260_000, upkeep: 22_000, parcels: ["produzione"], tech: "asettico", max: 1, role: "operator", roleLabel: "Operatori", need: { 2: "hvacb", 3: "wfi-ready" } },
   { type: "qc", name: "Laboratorio QC", blurb: "Bilancia subito, HPLC quando hai l'analitica.", w: 2, h: 2, anchors: 2, anchorsExpanded: 3, shell: 45_000, upkeep: 3_000, parcels: ["fondazione", "scienza"], tech: null, max: 2, role: "qa", roleLabel: "Analisti", expand: "e", need: {} },
   { type: "stability", name: "Stabilità", blurb: "Apre i contratti premium lunghi.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 75_000, upkeep: 4_000, parcels: ["scienza"], tech: "stabilita", max: 1, role: "qa", roleLabel: "Analisti", need: {} },
-  { type: "discovery", name: "Lab scoperta", blurb: "Dalla scoperta al lead. Non fa la preclinica.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 110_000, upkeep: 8_000, parcels: ["scienza"], tech: "scoperta", max: 1, role: "scientist", roleLabel: "Scienziati", need: {} },
+  { type: "discovery", name: "Laboratorio di ricerca", blurb: "Un banco e uno scienziato producono conoscenza oppure lavorano a un progetto.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 110_000, upkeep: 8_000, parcels: ["fondazione","logistica","scienza"], tech: "scoperta", max: 1, role: "scientist", roleLabel: "Scienziati", need: {} },
   { type: "preclinical", name: "Lab preclinico", blurb: "Solo la preclinica, in vitro.", w: 3, h: 3, anchors: 4, anchorsExpanded: 4, shell: 160_000, upkeep: 10_000, parcels: ["scienza"], tech: "preclinica", max: 1, role: "scientist", roleLabel: "Scienziati", need: { 2: "freezer-campioni" } },
   { type: "phase1", name: "Unità fase I", blurb: "Uno studio alla volta.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 180_000, upkeep: 12_000, parcels: ["clinica"], tech: "clinica1", max: 1, role: "clinical", roleLabel: "Clinici", need: {} },
   { type: "phase23", name: "Unità fase II/III", blurb: "La fase III chiede l'archivio TMF.", w: 4, h: 3, anchors: 6, anchorsExpanded: 6, shell: 260_000, upkeep: 16_000, parcels: ["clinica"], tech: "clinica2", max: 1, role: "clinical", roleLabel: "Clinici", need: {} },
   { type: "regulatory", name: "Affari regolatori", blurb: "Brevetti e invio all'autorità.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 90_000, upkeep: 6_000, parcels: ["scienza", "clinica"], tech: "affari", max: 1, role: "regulatory", roleLabel: "Regolatori", need: {} },
-  { type: "power", name: "Centralina", blurb: "Senza, resti a 6 kW.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 70_000, upkeep: 3_000, parcels: ["produzione"], tech: "utilities", max: 1, role: null, roleLabel: "", need: {} },
+  { type: "power", name: "Centralina", blurb: "Aumenta l’energia disponibile per macchine e ricerca.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 70_000, upkeep: 3_000, parcels: ["fondazione","logistica","produzione"], tech: "utilities", max: 1, role: null, roleLabel: "", need: {} },
   { type: "water", name: "Acque", blurb: "Loop PW obbligatorio per la suite.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 85_000, upkeep: 4_000, parcels: ["produzione"], tech: "acque", max: 1, role: null, roleLabel: "", need: {} },
 ];
 
@@ -1186,7 +1187,8 @@ function proofOf(g: Game, id: TechId) {
     case "packaging":
       return batches >= 4 ? null : "Consegna 4 lotti, poi confezioni.";
     case "scoperta":
-      return batches >= 6 ? null : "Prima sei lotti. Il lab si paga con l'officina.";
+    case "utilities":
+      return batches >= 1 ? null : "Consegna il primo lotto per sbloccare questa opportunità.";
     case "acque":
       return g.rooms.some((r) => r.type === "power") ? null : "Prima la centralina, poi il loop.";
     case "asettico":
@@ -1610,6 +1612,7 @@ function heal(g: Game) {
   g.pipeline ??= [];
   g.lesson ??= 0;
   g.guideHidden ??= false;
+  g.researchPriority ??= "projects";
   if(!g.firstImprovement&&g.stats.batches>0){
     if(g.rooms.some(r=>r.slots.some(s=>s.item?.defId==="filtro-pilota")))g.firstImprovement="speed";
     else if(g.rooms.some(r=>r.slots.some(s=>s.item?.defId==="bilancia"&&s.item.level>=2)))g.firstImprovement="quality";
@@ -2227,8 +2230,8 @@ function produce(g: Game) {
             pushLog(g, `${job.client}: il processo resta, +${job.science} scienza.`, "good");
           }
           const clean = job.done;
-          if (clean > 0 && g.staff.some((member) => member.role === "scientist")) {
-            const learned = Math.round(clean * 0.4 * 10) / 10;
+          if (clean > 0) {
+            const learned = Math.round(clean * BALANCE.research.productionExperience * 10) / 10;
             g.science += learned;
             pushLog(g, `Dal lavoro di ${job.client} il sito impara +${learned.toFixed(1).replace(".", ",")} scienza.`, "good");
           }
@@ -2248,17 +2251,39 @@ function staffSkill(g: Game, role: Role, type: RoomType) {
   if (!list.length) return 0;
   return list.reduce((sum, s) => sum + s.skill, 0) / list.length;
 }
-export function scienceRate(g: Game) {
-  let n = 0;
-  for (const s of g.staff) {
-    if (s.role !== "scientist") continue;
-    const room = g.rooms.find((r) => r.id === s.roomId);
-    if (!room) n += s.trait === "curioso" ? 0.46 : 0.4;
-    else if (room.type === "discovery" && roomOnline(g, room) && room.halt === 0) n += 0.35 * s.skill * itemLevel(g, "lcms") * (s.trait === "curioso" ? 1.15 : 1);
+export type ResearchLab={roomId:string;scientistId:string;science:number;projectId:string|null;projectWork:number};
+export type ResearchPlan={labs:ResearchLab[];science:number;projects:Record<string,{roomId:string;speed:number}>};
+export function researchPlan(g:Game):ResearchPlan{
+  const b=BALANCE.research;
+  const labs:ResearchLab[]=[];
+  const projects:ResearchPlan["projects"]={};
+  const queued=g.researchPriority==="knowledge"?[]:g.pipeline.filter(p=>!p.waiting&&(p.stage==="discovery"||p.stage==="lead"));
+  for(const room of g.rooms.filter(r=>r.type==="discovery")){
+    if(!operationalLevel(g,"banco",room.id))continue;
+    const staff=staffIn(g,room.id,"scientist").slice().sort((a,b)=>b.skill-a.skill||a.id.localeCompare(b.id))[0];
+    if(!staff)continue;
+    const level=operationalLevel(g,"lcms",room.id);
+    const program=queued.shift();
+    let science=(b.baseScience+b.analyzerSciencePerLevel*level)*(staff.skill/3)*(staff.trait==="curioso"?b.curiousScience:1);
+    if(hasMastery(g,"scoperta"))science*=b.discoveryMastery;
+    if(hasMastery(g,"piattaforma"))science+=b.platformScience;
+    let projectWork=0;
+    if(program){
+      projectWork=b.baseProjectWork*(0.7+b.analyzerProjectPerLevel*level)*(staff.skill/3);
+      if(program.stage==="lead"&&operationalLevel(g,"sintetizzatore",room.id))projectWork*=1.2;
+      projectWork*=program.modality==="biologico"?(g.focus==="biologici"?1.12:0.9):g.focus==="biologici"?0.92:1;
+      if(staff.trait==="curioso")projectWork*=b.curiousProject;
+      projects[program.id]={roomId:room.id,speed:projectWork};
+      science=0;
+    }
+    labs.push({roomId:room.id,scientistId:staff.id,science,projectId:program?.id??null,projectWork});
   }
-  if (hasMastery(g, "scoperta")) n *= 1.12;
-  if (hasMastery(g, "piattaforma")) n += 0.25;
-  return n;
+  return {labs,science:labs.reduce((sum,l)=>sum+l.science,0),projects};
+}
+export function scienceRate(g:Game){return researchPlan(g).science;}
+export function setResearchPriority(g:Game,priority:"knowledge"|"projects"):Game{
+  if(priority!=="knowledge"&&priority!=="projects")return g;
+  return {...g,researchPriority:priority};
 }
 function indicationOf(name: string) {
   return INDICATION_BOOK.find((item) => item.name === name) ?? INDICATION_BOOK[0]!;
@@ -2324,9 +2349,8 @@ function takeVials(g: Game, n: number): string | null {
   g.vials -= n - missing;
   return null;
 }
-export function labPace(g: Game, program: Program): { speed: number; need: number; text: string } {
+export function labPace(g: Game, program: Program, plan=researchPlan(g)): { speed: number; need: number; text: string } {
   const need = STAGE_NEED[program.stage] ?? 4;
-  const modality = program.modality ?? "chimica";
   if (program.stage === "review") return { speed: 0, need: Math.max(program.reviewLeft, 0), text: program.authority ? `${program.authority} sta leggendo.` : "In lettura." };
   if (program.stage === "patent") return { speed: 0, need: 1, text: "Il brevetto si deposita, non si aspetta." };
   if (["failed", "launched", "licensed", "approved"].includes(program.stage)) return { speed: 0, need: 1, text: STAGE_LABEL[program.stage] };
@@ -2334,16 +2358,10 @@ export function labPace(g: Game, program: Program): { speed: number; need: numbe
   let speed = 0;
   let block = "Fermo.";
   if (program.stage === "discovery" || program.stage === "lead") {
-    const s = staffSkill(g, "scientist", "discovery");
-    if (!g.rooms.some((r) => r.type === "discovery")) block = "Manca il lab di scoperta.";
-    else if (!s) block = "Metti uno scienziato nel lab di scoperta.";
-    else if (!hasGear(g, "banco")) block = "Manca il banco chimico.";
-    else {
-      speed = 0.45 * (0.7 + 0.2 * itemLevel(g, "lcms")) * (s / 3);
-      if (program.stage === "lead" && hasGear(g, "sintetizzatore")) speed *= 1.2;
-      speed *= modality === "biologico" ? (g.focus === "biologici" ? 1.12 : 0.9) : g.focus === "biologici" ? 0.92 : 1;
-      if (g.staff.some((member) => member.trait === "curioso" && member.role === "scientist" && g.rooms.find((r) => r.id === member.roomId)?.type === "discovery")) speed *= 1.08;
-    }
+    speed=plan.projects[program.id]?.speed??0;
+    if(!plan.labs.length)block="Serve un laboratorio operativo con banco e scienziato.";
+    else if(g.researchPriority==="knowledge")block="Il laboratorio è dedicato alla conoscenza. Cambia priorità per riprendere.";
+    else if(!speed)block="In coda: gli altri progetti occupano i laboratori.";
   } else if (program.stage === "preclinical") {
     const s = staffSkill(g, "scientist", "preclinical");
     if (!g.rooms.some((r) => r.type === "preclinical")) block = "Manca la preclinica.";
@@ -2383,12 +2401,9 @@ export function labPace(g: Game, program: Program): { speed: number; need: numbe
   const weeks = Math.max(1, Math.ceil(Math.max(0, need - program.progress) / speed));
   return { speed, need, text: `Ancora circa ${weeks} ${weeks === 1 ? "settimana" : "settimane"}.` };
 }
-function scienceOf(g: Game) {
-  g.science += scienceRate(g);
-}
-
 function research(g: Game) {
-  scienceOf(g);
+  const plan=researchPlan(g);
+  g.science+=plan.science;
   for (const program of g.pipeline) {
     if (["failed", "launched", "licensed", "approved"].includes(program.stage)) continue;
     if (program.stage === "review") {
@@ -2424,7 +2439,7 @@ function research(g: Game) {
         pushLog(g, program.heat >= 3 ? `${name} pubblica un analogo di ${program.code}.` : `${name} stringe su ${program.code}.`, program.heat >= 3 ? "bad" : "info");
       }
     }
-    const pace = labPace(g, program);
+    const pace = labPace(g, program,plan);
     if (pace.speed <= 0) continue;
     if ((program.stage === "phase2" || program.stage === "phase3") && hasGear(g, "imp")) {
       if (g.api > 0) g.api -= 1;
@@ -2460,7 +2475,7 @@ export function houseGate(g: Game, id: string): string | null {
   const proc = g.processes.find((item) => item.id === id);
   if (!proc || proc.house) return proc ? "Già in casa." : "Processo assente.";
   if (proc.known < 50) return `Noto al ${Math.round(proc.known)}%. A 50 entra in casa.`;
-  if (!g.rooms.some((room) => room.type === "discovery" && staffIn(g, room.id, "scientist").length > 0 && hasGear(g, "banco"))) return "Serve il lab di scoperta, con banco e uno scienziato.";
+  if (!researchPlan(g).labs.length) return "Serve il lab di scoperta, con banco e uno scienziato.";
   const active = g.pipeline.filter((item) => !["failed", "launched", "licensed"].includes(item.stage)).length;
   if (active >= 1 + (hasTech(g, "piattaforma") ? 1 : 0)) return "La pipeline è piena.";
   if (g.science < 6) return "Servono 6 punti scienza.";
@@ -2502,7 +2517,7 @@ export function takeProcess(g: Game, id: string) {
 }
 
 export function startProgram(g: Game, indication: string, modality: Modality = "chimica") {
-  if (!g.rooms.some((r) => r.type === "discovery" && staffIn(g, r.id, "scientist").length && hasGear(g, "banco"))) return "Metti uno scienziato nel lab con il banco chimico.";
+  if (!researchPlan(g).labs.length) return "Metti uno scienziato nel lab con il banco chimico.";
   const active = g.pipeline.filter((p) => !["failed", "launched", "licensed"].includes(p.stage)).length;
   const slots = 1 + (hasTech(g, "piattaforma") ? 1 : 0);
   if (active >= slots) return "La pipeline è piena.";
@@ -3128,7 +3143,7 @@ export function gearNote(id: string) {
     micro: "Copre i lotti sterili. Chiede la stanza allargata.",
     blister: "Bonus sui vecchi contratti, se operativa. Il confezionamento dei nuovi prodotti sarà un servizio dedicato.",
     astuccio: "Bonus sui vecchi contratti, se operativo. Non cambia il prezzo dei nuovi ordini firmati.",
-    lcms: "Senza, il lab non fa scienza. Ogni livello ne fa di più.",
+    lcms: "Aumenta conoscenza e velocità dei progetti del laboratorio in cui è installato.",
     saggi: "Fa correre la preclinica. Ogni livello un po' di più.",
     "monitor-1": "Ogni livello accelera la fase I.",
     "monitor-2": "Ogni livello accelera la fase II.",
@@ -3147,7 +3162,7 @@ export function gearNote(id: string) {
     armadietti: "Senza, impianto e suite non partono.",
     sala: "Con un commerciale operativo: quattro offerte disponibili e compensi migliori sulle nuove offerte.",
     climatica: "Con un analista: migliora l’affidabilità del campus e contribuisce allo sblocco di offerte avanzate.",
-    banco: "Senza il banco non parte nessuna molecola.",
+    banco: "Con uno scienziato operativo: conoscenza o un progetto alla volta. Non servono strumenti avanzati per iniziare.",
     sintetizzatore: "Il lead corre il 20% più svelto.",
     pharmacy: "Senza, non si entra in clinica.",
     letti: "Insieme alla pharmacy fanno partire la fase I.",

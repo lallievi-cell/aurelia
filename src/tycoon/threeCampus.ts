@@ -2713,7 +2713,7 @@ export class ThreeCampus {
     }
 
     // A compact activity lamp on actual production and QC equipment.
-    if(["reattore","reattore-gmp","bioreattore","filtro","filtro-pilota","isolatore","bilancia","hplc"].includes(defId)){
+    if(["reattore","reattore-gmp","bioreattore","filtro","filtro-pilota","isolatore","bilancia","hplc","banco","lcms","sintetizzatore"].includes(defId)){
       const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.065,8,6),new THREE.MeshStandardMaterial({
         color:working?0x49d5a5:isOnline?0x64748b:0xc46b53,emissive:working?0x23a57b:0x000000,emissiveIntensity:working?0.65:0
       }));
