@@ -807,6 +807,8 @@ test("C1.3 normal occupied line and QC queue are not breakdowns; stale QC report
   Object.assign(g.jobs[0],{status:"active",roomId:pilot.id,step:"rilascio",materialsReserved:true,progress:0});
   assert.equal(model.productionStatus(g,g.jobs[1]).blocked,false);
   assert.equal(model.productionStatus(g,g.jobs[1]).issue,"queue");
+  // This fixture represents a staffed, already occupied QC, not staff in transit.
+  load("src/tycoon/engine/staffMotion.ts").refreshStaffMotion(g,true);
   g.productionReport={week:g.week,qcCapacity:1.4,qcUsed:1.4,waitingQC:1,deliveries:[],scrapped:0};
   assert.equal(model.productionStatus(g,g.jobs[0]).label,"Controllo occupato");
   assert.equal(model.productionStatus(g,g.jobs[0]).blocked,false);
@@ -1199,6 +1201,8 @@ test("M2.2c1 stranded operator cannot reserve stock or record work in otherwise 
   assert.equal(motion.staffWorkFraction(next,op.id),0);
   assert.equal(next.jobs[0].materialsReserved,false);
   assert.ok(!next.productionReport.work.some(w=>w.roomId===pilot.id));
+  assert.equal(model.productionStatus(next,next.jobs[0]).label,"Operatore bloccato");
+  assert.equal(activity.roomActivity(next,pilot).crewWorking,false);
 });
 test("M2.2c1 stranded analyst contributes zero QC service even with powered instrument",()=>{
   let {game:g}=simulator.setupPilot(model.newGame("Stranded QA","sintesi"));
@@ -1214,4 +1218,6 @@ test("M2.2c1 stranded analyst contributes zero QC service even with powered inst
   assert.equal(next.productionReport.qcUsed,0);
   assert.equal(next.jobs[0].progress,0);
   assert.equal(next.jobs[0].step,"rilascio");
+  assert.equal(model.productionStatus(next,next.jobs[0]).label,"Analisti bloccati");
+  assert.equal(activity.roomActivity(next,qc).crewWorking,false);
 });
