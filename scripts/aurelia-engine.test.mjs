@@ -1829,3 +1829,42 @@ test("scientific dossier previews decisions without mutating state or consuming 
  assert.ok(researchDossierModule.researchDossier(poor,clinical).gate);
  assert.equal(JSON.stringify(g),before);
 });
+
+const researchStrategyModule=load("src/tycoon/engine/researchStrategy.ts");
+test("research strategy compares independent investment and licensing outcomes without mutation",()=>{
+ let {g}=setupResearch();g=model.startProgram(g,"Infezioni","chimica");assert.equal(typeof g,"object");
+ const p={...g.pipeline[0],stage:"phase2",waiting:true,patented:true};
+ const state={...g,cash:2000000,pipeline:[p,{...p,id:"approved-fixture",stage:"approved",waiting:false},{...p,id:"failed-fixture",stage:"failed",waiting:false}]};
+ const before=JSON.stringify(state),view=researchStrategyModule.researchStrategy(state);
+ assert.equal(view.projects.length,2);
+ const row=view.projects.find(r=>r.program.id===p.id);
+ const cost=model.researchCost(state,p),risk=model.trialRisk(state,p);
+ assert.equal(row.advance.total,cost);assert.equal(row.advance.cashAfterSuccess,state.cash-cost);
+ assert.equal(row.advance.risk,risk);assert.equal(row.advance.cashAfterFailure,state.cash-Math.round(cost*.35));
+ assert.equal(row.license.cashAfter,state.cash+model.licenseValue(p,state));
+ assert.equal(row.license.blocked,model.hasTech(state,"licenze")?null:"Sblocca la tecnologia Licensing.");
+ assert.equal(view.projects.find(r=>r.program.id==="approved-fixture").launch,true);
+ assert.equal(JSON.stringify(state),before);
+ assert.equal(researchStrategyModule.researchStrategy({...state,pipeline:[]}).ready,0);
+});
+
+const researchLabModule=load("src/tycoon/engine/researchLabOverview.ts");
+test("laboratory board uses actual allocation and distinguishes missing scientist, bench and queue",()=>{
+ let {g,labId,scientistId}=setupResearch();
+ const initial=researchLabModule.researchLabOverview(g);
+ assert.equal(initial.operational,model.researchPlan(g).labs.length);
+ assert.equal(initial.knowledge,1);
+ assert.equal(initial.labs.find(l=>l.id===labId).state,"knowledge");
+ assert.equal(initial.science,model.scienceRate(g));
+ const off=model.assign(g,scientistId,null);
+ assert.equal(researchLabModule.researchLabOverview(off).labs.find(l=>l.id===labId).state,"staff");
+ const noBench={...g,rooms:g.rooms.map(r=>r.id===labId?{...r,slots:r.slots.map(s=>({...s,item:null}))}:r)};
+ assert.equal(researchLabModule.researchLabOverview(noBench).labs.find(l=>l.id===labId).state,"bench");
+ g=model.startProgram(g,"Infezioni","chimica");
+ assert.equal(typeof g,"object");
+ const before=JSON.stringify(g),row=researchLabModule.researchLabOverview(g);
+ assert.equal(row.projects,1);assert.equal(row.labs.find(l=>l.id===labId).project.id,g.pipeline[0].id);
+ const priority=researchLabModule.researchLabOverview(model.setResearchPriority(g,"knowledge"));
+ assert.equal(priority.knowledge,1);assert.equal(priority.queued[0].id,g.pipeline[0].id);
+ assert.equal(JSON.stringify(g),before);
+});
