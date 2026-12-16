@@ -753,3 +753,35 @@ test("working station choreography distinguishes equipment and never leaks into 
   assert.equal(staffWorkMotion("support"),"support");
  }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
 });
+
+import {staffAttire,defaultStaffAttire} from "../src/tycoon/art/staffAttire.ts";
+test("physical room wardrobe preserves identity, gait and role across GMP, lab and common areas",()=>{
+ assert.equal(staffAttire("plant"),"gmp");assert.equal(staffAttire("sterile"),"gmp");
+ for(const room of ["pilot","qc","discovery","gown"])assert.equal(staffAttire(room),"lab");
+ for(const room of ["canteen","lounge","hq",null,undefined])assert.equal(staffAttire(room),"campus");
+ assert.equal(defaultStaffAttire("operator"),"gmp");
+ const rigs=["campus","lab","gmp"].map(attire=>createStaffRig("operator","same-worker",attire));
+ const gs=new Set(),ms=new Set();
+ try{
+  for(const rig of rigs){
+   assert.equal(rig.role,"operator");assert.equal(rig.root.userData.staffId,"same-worker");
+   assert.deepEqual(rig.root.userData.identity,rigs[0].root.userData.identity);
+   assert.equal(rig.seed,rigs[0].seed);
+   assert.equal(rig.marker.material.color.getHex(),rigs[0].marker.material.color.getHex());
+   rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+   for(const pose of ["walking","working","resting","idle"]){
+    poseStaffRig(rig,pose,1,.8);
+    rig.root.updateMatrixWorld(true);
+    assert.ok(Math.abs(Math.min(...rig.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y)))<.006);
+   }
+  }
+  assert.deepEqual(rigs.map(r=>r.root.userData.attire),["campus","lab","gmp"]);
+  const colors=rig=>{const c=[];rig.root.traverse(o=>{if(o.isMesh)c.push(o.material.color.getHex());});return c;};
+  assert.notDeepEqual(colors(rigs[0]),colors(rigs[1]));
+  assert.notDeepEqual(colors(rigs[1]),colors(rigs[2]));
+  const scene=new THREE.Scene(),output=new THREE.Group();scene.add(output);
+  for(const rig of rigs)scene.add(rig.root);
+  const batch=new StaffBatch(output);
+  try{batch.setRigs(rigs);batch.update();assert.equal(batch.stats().batches,4);}finally{batch.dispose();}
+ }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+});
