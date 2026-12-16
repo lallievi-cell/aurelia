@@ -541,3 +541,35 @@ test("audio settings normalize invalid values without changing game state",()=>{
  assert.equal(normalizeAudioSettings({volume:-1}).volume,0);
  assert.equal(normalizeAudioSettings({volume:NaN}).volume,AUDIO_DEFAULTS.volume);
 });
+
+import {StaffBatch} from "../src/tycoon/art/staffBatch.ts";
+test("articulated personnel share four GPU batches without losing transforms or colors",()=>{
+ const scene=new THREE.Scene(),sources=new THREE.Group(),output=new THREE.Group();scene.add(sources,output);
+ const roles=["operator","scientist","qa","clinical","regulatory","commercial"];
+ const rigs=Array.from({length:24},(_,i)=>createStaffRig(roles[i%6],"batch-"+i));
+ const gs=new Set(),ms=new Set();
+ for(let i=0;i<rigs.length;i++){const rig=rigs[i];rig.root.position.set(i*.8,.16,i%3);sources.add(rig.root);rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});}
+ const batch=new StaffBatch(output);
+ try{
+  batch.setRigs(rigs);batch.update();
+  const stats=batch.stats();
+  assert.ok(stats.parts>650&&stats.batches===4,JSON.stringify(stats));
+  assert.equal(output.children.reduce((sum,m)=>sum+m.count,0),stats.parts);
+  assert.ok(output.children.every(m=>m.isInstancedMesh&&m.instanceColor));
+  assert.ok(output.children.every(m=>m.material.color.getHex()===0xffffff));
+  for(const rig of rigs)rig.root.traverse(o=>{if(o.isMesh)assert.equal(o.visible,false);});
+  const matrices=()=>output.children.map(m=>Array.from(m.instanceMatrix.array.slice(0,m.count*16)));
+  const before=matrices();
+  for(const rig of rigs)poseStaffRig(rig,"walking",.7,1.4);
+  batch.update(true);assert.notDeepEqual(matrices(),before);
+  const markerBatch=output.children.find(m=>m.geometry.type==="OctahedronGeometry");
+  const marker=rigs[0].marker,actual=new THREE.Matrix4(),color=new THREE.Color();
+  markerBatch.getMatrixAt(0,actual);markerBatch.getColorAt(0,color);
+  assert.ok(actual.elements.every((v,i)=>Math.abs(v-marker.matrixWorld.elements[i])<1e-5));
+  assert.ok(Math.abs(color.r-marker.material.color.r)<1e-6&&Math.abs(color.g-marker.material.color.g)<1e-6&&Math.abs(color.b-marker.material.color.b)<1e-6);
+  batch.setRigs(rigs.slice(0,1));batch.update();
+  assert.ok(batch.stats().parts<55&&batch.stats().batches===4);
+  batch.setRigs([]);batch.update();assert.equal(batch.stats().parts,0);assert.equal(batch.stats().batches,0);
+ }finally{batch.dispose();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+ assert.equal(output.children.length,0);
+});
