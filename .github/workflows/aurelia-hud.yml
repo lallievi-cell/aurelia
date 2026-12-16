@@ -1,0 +1,48 @@
+name: Aurelia HUD
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/components/AureliaGame.tsx'
+      - 'src/components/aureliaHud.css'
+      - 'scripts/aurelia-hud.test.mjs'
+      - '.github/workflows/aurelia-hud.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hud-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  responsive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npx vite build --config vite.pages.config.ts
+      - run: npx playwright install --with-deps chromium
+      - name: Test responsive HUD
+        run: |
+          mkdir -p test-results/aurelia-hud
+          npx vite preview --config vite.pages.config.ts --host 127.0.0.1 --port 8080 --strictPort > test-results/aurelia-hud/server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/aurelia/ >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8080/aurelia/ >/dev/null
+          node scripts/aurelia-hud.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aurelia-hud-evidence
+          path: test-results/aurelia-hud/
+          if-no-files-found: ignore
