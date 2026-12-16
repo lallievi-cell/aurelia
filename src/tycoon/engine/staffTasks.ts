@@ -1,5 +1,5 @@
 import { campusNavigation, doorRoute, type Cell } from "@/tycoon/engine/navigation";
-import { gearOn, productionStatus, qcRoomCapacity, type Game, type Job, type Room, type Staff } from "@/tycoon/model";
+import { gearOn, productionStationIndex, productionStatus, qcRoomCapacity, type Game, type Job, type Room, type Staff } from "@/tycoon/model";
 
 /**
  * M2.2a — deterministic task INTENT snapshot, not an additional work budget.
@@ -24,13 +24,6 @@ const byDue = (a:Job,b:Job) => a.due-b.due || byId(a,b);
 function stationIndices(g:Game,room:Room,ids:readonly string[]) {
   return room.slots.flatMap((s,i)=>s.item && ids.includes(s.item.defId) && gearOn(g,room.id,i) ? [i] : []);
 }
-function productionStation(g:Game,room:Room,job:Job):number|null {
-  const reactor=room.type==="pilot"?"reattore":room.type==="plant"?"reattore-gmp":"bioreattore";
-  const filter=room.type==="pilot"?"filtro-pilota":room.type==="plant"?"filtro":"isolatore";
-  // A line without an optional filter still runs the slower manual phase.
-  const preferred=job.step==="filtro"?stationIndices(g,room,[filter])[0]:undefined;
-  return preferred ?? stationIndices(g,room,[reactor])[0] ?? null;
-}
 export function staffTaskPlan(g:Game): StaffTask[] {
   const nav=campusNavigation(g);
   const people=[...g.staff].sort(byId);
@@ -54,7 +47,7 @@ export function staffTaskPlan(g:Game): StaffTask[] {
     const status=productionStatus(g,job);
     if(status.blocked){for(const s of crew)set(s,"blocked","line-blocked",null,job.id);continue;}
     if(job.step==="rilascio"){for(const s of crew)set(s,"wait","qc-queue",null,job.id);continue;}
-    const station=productionStation(g,room,job);
+    const station=productionStationIndex(g,room,job.step);
     if(station===null){for(const s of crew)set(s,"blocked","no-station",null,job.id);continue;}
     set(crew[0]!,"produce","production",station,job.id);
     // Existing aggregate crew contribution remains unchanged; do not put two people on one machine.
