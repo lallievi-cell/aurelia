@@ -1899,7 +1899,7 @@ function orderedQueue(g:Game){
 }
 function selectLine(g:Game,job:Offer,lines:ProductionLine[],loads:Map<string,number>,prefer?:string|null){
   return lines.filter(l=>(!prefer||l.room.id===prefer)&&fitsTier(job.tier,l.kind,l.m))
-    .map(line=>({line,finish:(loads.get(line.room.id)??0)+phaseTimes(g,job,line).reduce((a,b)=>a+b,0)*job.batches/(1-riskForLine(g,job,line))}))
+    .map(line=>({line,finish:(loads.get(line.room.id)??0)+phaseTimes(g,job,line).filter(Number.isFinite).reduce((a,b)=>a+b,0)*job.batches/(1-riskForLine(g,job,line))}))
     .sort((a,b)=>a.finish-b.finish||a.line.room.id.localeCompare(b.line.room.id))[0]?.line;
 }
 export function productionQueuePlan(g:Game){
@@ -1948,38 +1948,14 @@ export function contractForecast(g: Game, offer: Offer): ContractForecast {
     recommendedPrice:expectedCost===null?null:Math.ceil(expectedCost/(1-BALANCE.finance.contractTargetMargin))};
 }
 
-export function jobPace(g: Game, job: Job) {
-  const dueLeft = (job.due ?? g.week + (job.dueWeeks ?? 8)) - g.week;
-  const shortShelf = (["api", "solvent", "eccipient", "vials"] as const).find((key) => job[key] > 0 && have(g, key) < job[key] && capOf(g, key) < job[key]);
-  if (job.status === "active" && job.roomId) {
-    const room = g.rooms.find((item) => item.id === job.roomId);
-    const line = room ? lineOf(g, room) : null;
-    if (!room || !line) return "La linea è spenta. La data scorre lo stesso.";
-    if (!job.materialsReserved && job.step==="reazione" && shortShelf) return "Aumenta lo spazio del magazzino.";
-    if (!job.materialsReserved && job.step==="reazione" && !g.autoBuy && (["api", "solvent", "eccipient", "vials"] as const).some((key) => job[key] > have(g, key))) return "Riordino spento e manca materiale.";
-    const note = chainNote(g, job);
-    const order = STEPS;
-    const at = Math.max(0, order.indexOf(job.step ?? "reazione"));
-    const practiced = 1 + ((g.processes.find((p) => p.id === job.processId)?.known ?? 0) / 100) * BALANCE.production.learningSpeed;
-    const unit = (step: Step) => {
-      const mul = stepMul(g, room, line.kind, step);
-      if (mul <= 0) return 99;
-      return 1 / Math.max(0.15, line.vel * BALANCE.production.workRate * mul * practiced);
-    };
-    if (unit(job.step ?? "reazione") >= 90) return note ?? "Fermo.";
-    let weeks = unit(job.step ?? "reazione") * Math.max(0, 1 - job.progress);
-    for (let i = at + 1; i < order.length; i++) weeks += unit(order[i]!);
-    const whole = order.reduce((sum, step) => sum + unit(step), 0);
-    weeks += Math.max(0, job.batches - job.done - 1) * whole;
-    const rounded = Math.max(1, Math.ceil(weeks));
-    const where = note ? `${note} ` : "";
-    if (dueLeft >= 0 && rounded > dueLeft) return `${where}Ci vogliono circa ${rounded} sett., ne restano ${dueLeft}.`;
-    return `${where}Circa ${rounded} ${rounded === 1 ? "settimana" : "settimane"}.`;
-  }
-  const lines = deskLines(g, job.tier);
-  if (!lines.length) return "Nessuna linea. La data scade anche se il lotto è fermo.";
-  if (!lines.some((line) => line.ready)) return lines.find((line) => line.fit)?.why ?? "Nessuna linea adatta. La data scorre.";
-  return dueLeft < 4 ? "In coda, e la data è vicina." : "Parte appena la linea è libera.";
+export function jobPace(g:Game,job:Job){
+  const status=productionStatus(g,job);
+  if(status.blocked||job.status!=="active")return status.detail;
+  if(!releaseReady(g))return "Serve il controllo qualità per completare il lotto.";
+  const room=g.rooms.find(r=>r.id===job.roomId),line=room?lineOf(g,room):null;
+  if(!line)return status.detail;
+  const weeks=Math.max(1,Math.ceil(remainingLineWeeks(g,job,line)));
+  return `${status.detail} Circa ${weeks} sett. di lavoro sulla linea, oltre a eventuali attese del controllo.`;
 }
 
 /** Campus reliability uses live QC/support; line-specific instruments only affect that line. */
