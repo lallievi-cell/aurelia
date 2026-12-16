@@ -257,3 +257,26 @@
 .aurelia-shell .atelier-build-blueprint{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;padding:8px;align-items:center;}
 .aurelia-shell .atelier-build-blueprint .atelier-room-thumbnail{max-width:240px;border-radius:4px;justify-self:center;}
 .aurelia-shell .atelier-build-blueprint>small{grid-column:1/-1;}
+
+/* Atelier equipment: compact browsing, explicit purchasing, no nested buttons. */
+.aurelia-shell .atelier-gear-browser{display:grid;gap:8px;min-width:0;margin-top:8px;}
+.aurelia-shell .atelier-gear-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;}
+.aurelia-shell .atelier-gear-card{display:flex;flex-direction:column;align-items:stretch;gap:0;min-width:0;padding:0;overflow:hidden;text-align:left;background:#f8f5e8;border:1px solid #a4b2a1;border-radius:7px;box-shadow:0 2px 0 #53685130;color:#243832;}
+.aurelia-shell .atelier-gear-card:disabled{opacity:1;background:#e8e7d8;color:#52645b;box-shadow:none;}
+.aurelia-shell .atelier-gear-card:hover:not(:disabled){border-color:#285d50;background:#e8eddf;}
+.aurelia-shell .atelier-gear-card>.aurelia-gear-preview{aspect-ratio:4/3;min-height:0;border:0;border-bottom:1px solid #a4b2a1;border-radius:0;}
+.aurelia-shell .atelier-gear-card>.aurelia-gear-preview img{max-height:none;}
+.aurelia-shell .atelier-gear-card-info{display:grid;gap:5px;padding:8px;min-width:0;align-content:start;}
+.aurelia-shell .atelier-gear-card-info>strong{font:750 13px/1.25 system-ui,sans-serif;overflow-wrap:anywhere;}
+.aurelia-shell .atelier-gear-card-info>p{font-size:11px;line-height:1.35;color:#52645b;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.aurelia-shell .atelier-gear-card-info .aurelia-catalog-price{display:flex;flex-wrap:wrap;gap:4px;align-items:baseline;}
+.aurelia-shell .atelier-gear-detail{display:grid;gap:8px;min-width:0;}
+.aurelia-shell .atelier-gear-detail:focus{outline:none;}
+.aurelia-shell .atelier-gear-detail>h3{font:600 24px/1.15 Georgia,serif;color:#243832;}
+.aurelia-shell .atelier-gear-detail>.aurelia-gear-preview{aspect-ratio:16/9;min-height:110px;}
+.aurelia-shell .atelier-gear-detail>.aurelia-gear-preview img{max-height:200px;}
+.aurelia-shell .atelier-gear-detail>[data-testid="confirm-gear-install"]{width:100%;min-height:48px;}
+.aurelia-shell .atelier-gear-description{font-size:12px;line-height:1.4;color:#52645b;}
+.aurelia-shell .atelier-gear-variants{display:grid;gap:5px;}
+.aurelia-shell .atelier-gear-variants button[aria-pressed=true]{border:2px solid #285d50;background:#e2eee3;}
+@media(max-width:350px){.aurelia-shell .atelier-gear-grid{grid-template-columns:minmax(0,1fr);}}
