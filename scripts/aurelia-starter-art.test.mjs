@@ -628,7 +628,7 @@ test("idle routes reserve swept paths, avoid furniture and start at home",()=>{
 
 import {idleActivity} from "../src/tycoon/art/staffIdleActivities.ts";
 test("idle activities reflect professional roles and do not replace productive poses",()=>{
- const tasks=(role,room)=>new Set(Array.from({length:12},(_,i)=>idleActivity(role,room,i*20,.2,"check",1)?.activity));
+ const tasks=(role,room)=>new Set(Array.from({length:12},(_,i)=>idleActivity(role,room,i*13+.1,.2,"check",1)?.activity));
  assert.deepEqual(tasks("operator","sterile"),new Set(["gloves","inspect"]));
  assert.deepEqual(tasks("operator","pilot"),new Set(["gloves","inspect","organize"]));
  assert.ok(tasks("scientist","discovery").has("record"));
