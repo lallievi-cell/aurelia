@@ -992,3 +992,62 @@ test("M2.1b corridor patrol walks only neighboring reachable cells and returns h
   assert.equal(new Set(path.map(navigation.cellKey)).size,nav.reachable.size);
   assert.ok(path.every((p,i)=>nav.reachable.has(navigation.cellKey(p))&&(!i||Math.abs(p.c-path[i-1].c)+Math.abs(p.r-path[i-1].r)===1)));
 });
+
+const staffTasks=load("src/tycoon/engine/staffTasks.ts");
+test("M2.2a task intent is stable and read-only; active pilot selects a powered station",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Task intents","sintesi"));
+  g=model.acceptOffer(g,g.offers.find(o=>o.intro).id);
+  g=model.tick(g);
+  const job=g.jobs[0],pilot=g.rooms.find(r=>r.type==="pilot");
+  Object.assign(job,{status:"active",roomId:pilot.id,step:"reazione"});
+  const before=JSON.stringify(g),a=staffTasks.staffTaskPlan(g);
+  assert.equal(JSON.stringify(g),before);
+  assert.deepEqual(a,staffTasks.staffTaskPlan(JSON.parse(before)));
+  assert.deepEqual(a,staffTasks.staffTaskPlan({...g,staff:[...g.staff].reverse(),rooms:[...g.rooms].reverse()}));
+  const task=a.find(t=>t.intent==="produce");
+  assert.ok(task);
+  assert.equal(task.jobId,job.id);
+  assert.equal(task.roomId,pilot.id);
+  assert.equal(pilot.slots[task.stationIndex].item.defId,"reattore");
+  assert.equal(model.gearOn(g,pilot.id,task.stationIndex),true);
+  assert.equal(new Set(a.map(t=>t.staffId)).size,g.staff.length);
+});
+test("M2.2a QC reserves each job and station at most once and exposes real corridor route",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("QC tasks","sintesi"));
+  g=model.acceptOffer(g,g.offers.find(o=>o.intro).id);
+  g=model.tick(g);
+  const job=g.jobs[0],pilot=g.rooms.find(r=>r.type==="pilot"),qc=g.rooms.find(r=>r.type==="qc");
+  Object.assign(job,{status:"active",roomId:pilot.id,step:"rilascio"});
+  const qa=g.staff.find(s=>s.role==="qa"&&s.roomId===qc.id);
+  g.staff.push({...qa,id:"second-qa"});
+  const a=staffTasks.staffTaskPlan(g),checks=a.filter(t=>t.intent==="check");
+  assert.equal(checks.length,1);
+  assert.equal(checks[0].jobId,job.id);
+  assert.equal(checks[0].roomId,qc.id);
+  assert.deepEqual(checks[0].sampleRoute,navigation.doorRoute(navigation.campusNavigation(g),pilot.id,qc.id));
+  const reserved=a.filter(t=>t.stationIndex!==null).map(t=>t.roomId+":"+t.stationIndex);
+  assert.equal(new Set(reserved).size,reserved.length);
+  assert.equal(a.find(t=>t.roomId===pilot.id&&t.intent==="wait").jobId,job.id);
+  assert.equal(a.filter(t=>t.roomId===qc.id&&t.intent==="wait").length,1);
+  // An unplugged station cannot retain a reservation.
+  qc.slots.forEach(s=>s.item=null);
+  assert.equal(staffTasks.staffTaskPlan(g).filter(t=>t.intent==="check").length,0);
+});
+test("M2.2a disconnected room releases its station without changing material reservations",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Task recovery","sintesi"));
+  g=model.acceptOffer(g,g.offers.find(o=>o.intro).id);
+  g=model.tick(g);
+  const pilot=g.rooms.find(r=>r.type==="pilot");
+  const job=g.jobs[0],reserved=job.materialsReserved;
+  Object.assign(job,{status:"active",roomId:pilot.id,step:"reazione"});
+  g=model.removeCorridor(model.removeCorridor(g,4,2),3,1);
+  const broken=staffTasks.staffTaskPlan(g).find(t=>t.roomId===pilot.id);
+  assert.equal(broken.intent,"blocked");
+  assert.equal(broken.stationIndex,null);
+  assert.equal(g.jobs[0].materialsReserved,reserved);
+  for(const p of model.connectionPlan(g,pilot)){g=model.placeCorridor(g,p.c,p.r);assert.equal(typeof g,"object");}
+  assert.equal(staffTasks.staffTaskPlan(g).find(t=>t.roomId===pilot.id).intent,"produce");
+  const op=g.staff.find(s=>s.roomId===pilot.id&&s.role==="operator");
+  g=model.assign(g,op.id,null);
+  assert.equal(staffTasks.staffTaskPlan(g).find(t=>t.staffId===op.id).intent,"idle");
+});
