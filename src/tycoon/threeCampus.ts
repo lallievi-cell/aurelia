@@ -1190,7 +1190,7 @@ export class ThreeCampus {
     const envelope=createRoomEnvelope({
       width:roomW,depth:roomD,height:wallHeight,
       door:smartDoor.exists?{side:smartDoor.wall,offset:smartDoor.wall==="N"||smartDoor.wall==="S"?smartDoor.relX:smartDoor.relZ}:undefined,
-      accent:starterTheme?.trim??theme.accent,online,
+      accent:starterTheme?.trim??theme.accent,online,roomType:room.type,
       windows:theme.motif!=="power"&&theme.motif!=="dock"&&theme.motif!=="water",
     });
     envelope.setViewAngle(this.cameraAngle);
