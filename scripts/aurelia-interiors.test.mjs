@@ -44,3 +44,30 @@ test("live starter footprints reserve all allocated stations and cardinal walkin
   }
   assert.equal(planInterior({kind:"qc",width:2.4,depth:2.4,occupied:interiorReservations(1,1,[{c:0,r:0}])}),null);
 });
+
+import { floorMarks, roomFloorFinish } from "../src/tycoon/art/floorCharacter.ts";
+test("functional floor finish families cover existing rooms and future lounge",()=>{
+  const families={timber:["hq","regulatory","lounge"],industrial:["warehouse","shipping","pack","quarantine"],resin:["pilot","plant","sterile","cold"],terrazzo:["qc","discovery","preclinical","stability"],vinyl:["phase1","phase23","gown"],rubber:["power","water"]};
+  for(const [finish,types] of Object.entries(families))for(const type of types){
+    const p=roomFloorFinish(type,true);
+    assert.equal(p.finish,finish);assert.ok(p.roughness>=.6&&p.roughness<=1);
+    assert.equal(p.metalness,0);
+    assert.equal(roomFloorFinish(type,false).finish,"resin");
+  }
+  assert.equal(roomFloorFinish("unknown",true).finish,"resin");
+});
+test("floor patterns are deterministic, bounded and never use world geometry",()=>{
+  for(const finish of ["timber","industrial","resin","terrazzo","rubber","vinyl"]){
+    const marks=floorMarks(finish);
+    assert.deepEqual(marks,floorMarks(finish));
+    assert.ok(marks.length<=300);
+    for(const m of marks){
+      assert.ok(m.x>=0&&m.y>=0&&m.w>0&&m.h>0);
+      assert.ok(m.x+m.w<=1+1e-8&&m.y+m.h<=1+1e-8);
+      assert.ok(m.gray>=200&&m.gray<=255);
+    }
+    if(finish==="resin"||finish==="terrazzo")assert.equal(marks.length,0);
+    else assert.ok(marks.length>0);
+  }
+  assert.notDeepEqual(floorMarks("vinyl"),floorMarks("industrial"));
+});
