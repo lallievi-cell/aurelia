@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { idleBeat,idleDestination } from "@/tycoon/art/staffIdle";
+import { planIdleRoute,sampleIdleRoutine,sampleIdleRoute,type IdleRoute } from "@/tycoon/art/staffIdleRoutes";
 import { equipmentEvents,type EquipmentEvent } from "@/tycoon/art/equipmentEvents";
 import { createEquipmentPreview,type EquipmentPreview } from "@/tycoon/art/equipmentPreview";
 import { createSampleTrolley,sampleTransfer,productionEffectKey } from "@/tycoon/art/productionEffects";
@@ -142,8 +142,8 @@ export class ThreeCampus {
   private lastTime = performance.now();
   private startTime = performance.now();
   private workTime=0;
-  private idleTime=0;
-  private idleDestinations=new Map<string,PointXZ>();
+  private idleRoutes=new Map<string,IdleRoute>();
+  private idleRoutines=new Map<string,{key:string;age:number}>();
   private playbackRate=0;
   private staffSpeed:1|2|4=1;
 
@@ -801,7 +801,7 @@ export class ThreeCampus {
     if(previous&&(game.week<previous.week||game.name!==previous.name||game.focus!==previous.focus)){
       this.finishEquipmentMotion();delete this.renderer.domElement.dataset.equipmentEvent;
       this.finishConstruction();this.setEquipmentPreview(null);delete this.renderer.domElement.dataset.constructionEvent;
-      this.staffBatch.setRigs([]);this.clearGroup(this.staffGroup);this.staffAgents=[];
+      this.staffBatch.setRigs([]);this.clearGroup(this.staffGroup);this.staffAgents=[];this.idleRoutines.clear();this.idleRoutes.clear();
       this.clearGroup(this.activityEffects);this.activityMotions=[];this.eventKeys.clear();this.eventWeek=-1;this.eventCounts={transfers:0,deliveries:0,fallbacks:0};
     }
     this.currentGame = game;
@@ -1326,7 +1326,7 @@ export class ThreeCampus {
     if(stationIndex!==undefined)this.staffStationBounds.set(room.id+":"+stationIndex,b);
   }
   private planStaffStances(game:Game,rows:StaffPresentation[]){
-    this.staffStances.clear();this.idleDestinations.clear();
+    this.staffStances.clear();this.idleRoutes.clear();
     const occupied=new Map<string,PointXZ[]>();
     // Working staff reserve their station frontage first. Stable IDs break ties.
     const ordered=[...rows].sort((a,b)=>Number(b.stationIndex!==null)-Number(a.stationIndex!==null)||a.staffId.localeCompare(b.staffId));
@@ -1345,10 +1345,15 @@ export class ThreeCampus {
     for(const row of ordered){
       const stance=this.staffStances.get(row.staffId),room=game.rooms.find(r=>r.id===stance?.roomId);
       if(!stance||!room||row.roomId!==room.id||!["idle","waiting"].includes(row.pose)||row.stationIndex!==null)continue;
-      const others=[...this.staffStances].filter(([id,s])=>id!==row.staffId&&s.roomId===room.id).map(([,s])=>s.point);
-      const dest=idleDestination(stance.point,this.roomStaffBounds(room),this.staffObstacles.get(room.id)??[],others,staffSeed(row.staffId));
-      if(dest)this.idleDestinations.set(row.staffId,dest);
+      const reserved=[...this.staffStances].filter(([id,s])=>id!==row.staffId&&s.roomId===room.id).map(([id,s])=>this.idleRoutes.get(id)??[s.point]);
+      const route=planIdleRoute(stance.point,this.roomStaffBounds(room),this.staffObstacles.get(room.id)??[],reserved,staffSeed(row.staffId));
+      if(route)this.idleRoutes.set(row.staffId,route);
     }
+  }
+  private idleRoutineKey(row:StaffPresentation){
+    const stance=this.staffStances.get(row.staffId);
+    if(!stance||stance.roomId!==row.roomId||row.stationIndex!==null||!["idle","waiting"].includes(row.pose))return null;
+    return JSON.stringify([stance.roomId,stance.point.x,stance.point.z,(this.idleRoutes.get(row.staffId)??[]).map(p=>[p.x,p.z])]);
   }
   private staffStation(row:StaffPresentation):THREE.Vector3{
     return this.staffStances.get(row.staffId)?.point??this.staffWorld(row.cell);
@@ -1364,7 +1369,7 @@ export class ThreeCampus {
     this.renderer.domElement.dataset.staffAgents=JSON.stringify(this.staffAgents.map(a=>{
       const stance=this.staffStances.get(a.id),p=a.group.position;
       return {id:a.id,meshId:a.group.uuid,roomId:a.roomId,pose:a.presentation?.pose,rigPose:a.rig.root.userData.pose,rigVersion:2,stationIndex:a.presentation?.stationIndex,
-        position:{x:p.x,y:p.y,z:p.z},ambientGesture:a.rig.root.userData.ambientGesture??null,idleDestination:this.idleDestinations.get(a.id)??null,physicalRoomId:stance?.roomId??null,stance:stance?{x:stance.point.x,z:stance.point.z,clear:stance.clear}:null,
+        position:{x:p.x,y:p.y,z:p.z},ambientGesture:a.rig.root.userData.ambientGesture??null,idleDestination:this.idleRoutes.get(a.id)?.at(-1)??null,idleRoute:this.idleRoutes.get(a.id)??null,physicalRoomId:stance?.roomId??null,stance:stance?{x:stance.point.x,z:stance.point.z,clear:stance.clear}:null,
         settled:!a.routePlayback?.pending.length&&Math.hypot(p.x-(stance?.point.x??p.x),p.z-(stance?.point.z??p.z))<.04};
     }));
   }
@@ -1375,7 +1380,7 @@ export class ThreeCampus {
     this.planStaffStances(game,rows);
     const ids=new Set(rows.map(r=>r.staffId));
     for(const agent of this.staffAgents.filter(a=>!ids.has(a.id))){
-      this.staffGroup.remove(agent.group);this.disposeHierarchy(agent.group);
+      this.staffGroup.remove(agent.group);this.disposeHierarchy(agent.group);this.idleRoutines.delete(agent.id);
     }
     this.staffAgents=this.staffAgents.filter(a=>ids.has(a.id));
     for(const row of rows){
@@ -1389,9 +1394,13 @@ export class ThreeCampus {
       const advancedWhilePaused=this.playbackRate===0&&!!previous&&(previous.authoritative.c!==row.cell.c||previous.authoritative.r!==row.cell.r);
       agent.routePlayback=syncStaffPlayback(invalidated||advancedWhilePaused?undefined:previous,row);
       agent.presentation=row;agent.roomId=row.roomId??"corridor";
-      if(!agent.routePlayback.pending.length){
-        // A paused manual tick or a rebuilt room must show the saved position
-        // immediately, not leave the agent buried in its former station.
+      const key=this.idleRoutineKey(row),routine=this.idleRoutines.get(row.staffId);
+      const preserveIdle=!!key&&routine?.key===key&&!topologyChanged&&!agent.routePlayback.pending.length&&!advancedWhilePaused;
+      if(!preserveIdle){
+        if(key)this.idleRoutines.set(row.staffId,{key,age:0});else this.idleRoutines.delete(row.staffId);
+      }
+      if(!agent.routePlayback.pending.length&&!preserveIdle){
+        // Manual ticks and changed layouts settle to the authoritative safe stance.
         this.settleStaffAgent(agent,row);
       }
     }
@@ -2096,7 +2105,7 @@ export class ThreeCampus {
     const delta=realDelta*this.playbackRate;
     this.advanceConstruction(realDelta);this.advanceEquipmentMotion(realDelta);
     this.workTime+=delta;
-    if(delta>0)this.idleTime+=realDelta;
+
     const time=this.workTime;
     if(delta>0)for(const e of this.starterArt)if(e.activity==="working")e.asset.pose(e.activity,time);
     for (const item of this.animatedSpinners) {
@@ -2141,6 +2150,7 @@ export class ThreeCampus {
       const movement=agent.currentPos.clone().sub(start);
       const moving=movement.lengthSq()>1e-8;
       const pose=displayedStaffPose(agent.routePlayback??previous,row);
+      const priorVisual=agent.group.position.clone();
       agent.group.position.copy(agent.currentPos);
       if(moving){
         agent.group.rotation.y=Math.atan2(movement.x,movement.z);
@@ -2151,17 +2161,23 @@ export class ThreeCampus {
         if(station&&Math.hypot(agent.currentPos.x-this.staffStation(row).x,agent.currentPos.z-this.staffStation(row).z)<.04)agent.group.rotation.y=Math.atan2((station.minX+station.maxX)/2-agent.currentPos.x,(station.minZ+station.maxZ)/2-agent.currentPos.z);
         const settled=pose==="walking"?"idle":pose;
         const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const stance=this.staffStances.get(agent.id),home=this.staffStation(row),dest=this.idleDestinations.get(agent.id);
-        if(!reduced&&!previous.pending.length&&stance?.roomId===row.roomId&&["idle","waiting"].includes(settled)&&row.stationIndex===null){
-          const beat=idleBeat(this.idleTime,agent.rig.seed,!!dest);
-          if(dest){
-            agent.group.position.x=home.x+(dest.x-home.x)*beat.fraction;agent.group.position.z=home.z+(dest.z-home.z)*beat.fraction;
-          }
-          if(dest&&beat.direction){
-            agent.group.rotation.y=Math.atan2((dest.x-home.x)*beat.direction,(dest.z-home.z)*beat.direction);
-            poseStaffRig(agent.rig,"walking",this.idleTime,this.idleTime*7.5+agent.seed);
-            agent.rig.root.userData.ambientGesture="walk";
-          }else poseStaffRig(agent.rig,settled,this.idleTime,agent.walkCycle,beat);
+        const key=this.idleRoutineKey(row),route=this.idleRoutes.get(agent.id)??null;
+        if(!reduced&&!previous.pending.length&&key&&["idle","waiting"].includes(settled)){
+          let routine=this.idleRoutines.get(agent.id);
+          if(!routine||routine.key!==key){routine={key,age:0};this.idleRoutines.set(agent.id,routine);}
+          routine.age+=realDelta;
+          const sample=sampleIdleRoutine(routine.age,agent.rig.seed,route);
+          if(route){
+            const p=sampleIdleRoute(route,sample.offset);
+            agent.group.position.x=p.point.x;agent.group.position.z=p.point.z;
+            if(sample.direction){
+              const angle=p.angle+(sample.direction<0?Math.PI:0),diff=Math.atan2(Math.sin(angle-agent.group.rotation.y),Math.cos(angle-agent.group.rotation.y));
+              agent.group.rotation.y+=THREE.MathUtils.clamp(diff,-realDelta*7,realDelta*7);
+              agent.walkCycle+=agent.group.position.distanceTo(priorVisual)*6.2;
+              poseStaffRig(agent.rig,"walking",routine.age,agent.walkCycle);
+              agent.rig.root.userData.ambientGesture="walk";
+            }else poseStaffRig(agent.rig,settled,routine.age,agent.walkCycle,sample.beat);
+          }else poseStaffRig(agent.rig,settled,routine.age,agent.walkCycle,sample.beat);
         }else poseStaffRig(agent.rig,settled,time,agent.walkCycle);
       }
     }
