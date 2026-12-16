@@ -55,6 +55,16 @@ try{
    p.commandBounds=commandBounds;
    const starter=await capture(page,p,"starter");
    assert.ok(starter.share>=minShare,"map area "+starter.share+" below "+minShare);
+   const guideToggle=page.locator(".aurelia-objective").getByRole("button",{name:"Guida e risorse",exact:true});
+   await guideToggle.click();
+   const guide=page.getByTestId("campus-guide");
+   await guide.waitFor({state:"visible"});
+   assert.equal(await guide.getByTestId("guide-resources").locator("> div").count(),4);
+   const journey=guide.getByTestId("guide-journey");
+   assert.equal(await journey.locator("span").count(),8);
+   assert.equal(await journey.locator('[aria-current="step"]').count(),1);
+   await capture(page,p,"guidance");
+   await guide.getByRole("button",{name:"Chiudi guida",exact:true}).click();
    const next=page.getByTestId("campus-next-action");
    await next.click();
    const inspector=page.getByTestId("campus-inspector");
@@ -89,6 +99,12 @@ try{
    }
    await capture(page,p,"construction-catalog");
    await pilot.click();
+   const feedback=page.getByTestId("campus-feedback");
+   await feedback.waitFor({state:"visible"});
+   assert.equal(await feedback.getAttribute("data-tone"),"success");
+   assert.ok((await feedback.innerText()).includes("costruita"));
+   await feedback.getByRole("button",{name:"Chiudi notifica",exact:true}).click();
+
    await next.click();
    const panel=inspector.getByTestId("room-management");
    await panel.waitFor({state:"visible"});

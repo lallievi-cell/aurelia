@@ -159,7 +159,8 @@ export function AureliaGame() {
   const [cell, setCell] = useState<{ c: number; r: number } | null>(null);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [movingRoomId, setMovingRoomId] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{message:string;tone:"success"|"warning"|"info"} | null>(null);
+  function notify(message:string,tone:"success"|"warning"|"info"="info"){setToast({message,tone});}
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<1 | 2 | 4>(1);
   const [indication, setIndication] = useState(INDICATIONS[0]!);
@@ -186,7 +187,7 @@ export function AureliaGame() {
 
   useEffect(() => {
     if (!toast) return;
-    const id = window.setTimeout(() => setToast(null), 2600);
+    const id = window.setTimeout(() => setToast(null), toast.tone==="warning"?7000:3600);
     return () => window.clearTimeout(id);
   }, [toast]);
 
@@ -200,7 +201,7 @@ export function AureliaGame() {
     if(!deliveries.length)return;
     const paid=deliveries.filter(d=>d.paidNow).reduce((sum,d)=>sum+d.amount,0);
     if(paid>0)soundCash();else soundSuccess();
-    setToast((deliveries.length===1?"Lotto consegnato":deliveries.length+" lotti consegnati")+(paid>0?" · +"+euro(paid):" · Fatturato"));
+    notify((deliveries.length===1?"Lotto consegnato":deliveries.length+" lotti consegnati")+(paid>0?" · +"+euro(paid):" · Fatturato"),"success");
   },[game?.week,game?.stats.batches]);
 
   // Keyboard shortcuts (Space = play/pause, 1/2/4 = speed)
@@ -292,11 +293,21 @@ export function AureliaGame() {
   function apply(next: Game | string) {
     unlockAudio();
     if (typeof next === "string") {
-      setToast(next);
+      notify(next,"warning");
       return;
     }
+    const previous=gameRef.current;
     gameRef.current=next;
     commit(next, setGame);
+    if(previous&&next.week===previous.week){
+      const built=next.rooms.find(r=>!previous.rooms.some(p=>p.id===r.id));
+      const hired=next.staff.find(p=>!previous.staff.some(s=>s.id===p.id));
+      const assigned=next.staff.find(p=>p.roomId&&previous.staff.some(s=>s.id===p.id&&s.roomId!==p.roomId));
+      if(built)notify(roomDef(built.type).name+" costruita","success");
+      else if(hired)notify(hired.name+" · assunzione completata","success");
+      else if(assigned)notify(assigned.name+" · assegnazione confermata","success");
+      else if(next.rooms.some(r=>r.slots.some((slot,i)=>slot.item&&!previous.rooms.find(p=>p.id===r.id)?.slots[i]?.item)))notify("Attrezzatura installata","success");
+    }
   }
 
   function onPointerDown(e: React.PointerEvent<HTMLCanvasElement>) {
@@ -357,7 +368,7 @@ export function AureliaGame() {
     if (!hit) return;
     const tile = game.tiles[hit.r]![hit.c]!;
     if (tile.ground === "garden") {
-      setToast("Il cortile resta verde.");
+      notify("Il cortile resta verde.","info");
       return;
     }
     if (tile.roomId) {
@@ -564,7 +575,7 @@ export function AureliaGame() {
                 if (movingRoomId) return;
                 const tile = game.tiles[hit.r]?.[hit.c];
                 if (tile?.ground === "garden") {
-                  setToast("Il cortile resta verde.");
+                  notify("Il cortile resta verde.","info");
                   return;
                 }
                 if (tile?.roomId) {
@@ -585,17 +596,17 @@ export function AureliaGame() {
               onMoveRoom={(idToMove, targetCell) => {
                 const res = moveRoom(game, idToMove, targetCell.c, targetCell.r);
                 if (typeof res === "string") {
-                  setToast(res);
+                  notify(res,"warning");
                   return;
                 }
                 soundSuccess();
                 apply(res);
                 setMovingRoomId(null);
-                setToast("Stanza ricollocata con successo!");
+                notify("Stanza ricollocata con successo!","success");
               }}
               onCancelMove={() => {
                 setMovingRoomId(null);
-                setToast("Spostamento stanza annullato.");
+                notify("Spostamento stanza annullato.","info");
               }}
               onDemolishTile={(hit) => {
                 const tile = game.tiles[hit.r]?.[hit.c];
@@ -604,29 +615,29 @@ export function AureliaGame() {
                   soundCash();
                   const res = removeCorridor(game, hit.c, hit.r);
                   apply(res);
-                  setToast(corridorRefund(game,hit.c,hit.r)?"Corridoio demolito (+4.000 €).":"Collegamento gratuito rimosso.");
+                  notify(corridorRefund(game,hit.c,hit.r)?"Corridoio demolito (+4.000 €).":"Collegamento gratuito rimosso.","success");
                   return;
                 }
                 if (tile.roomId) {
                   const r = game.rooms.find((item) => item.id === tile.roomId);
                   if (!r) return;
                   if (r.type === "hq") {
-                    setToast("La direzione non può essere rimossa.");
+                    notify("La direzione non può essere rimossa.","warning");
                     return;
                   }
                   if (r.slots.some((s) => s.item)) {
-                    setToast("Prima togli macchine e arredi dalla stanza.");
+                    notify("Prima togli macchine e arredi dalla stanza.","warning");
                     return;
                   }
                   if (game.jobs.some((j) => j.roomId === r.id)) {
-                    setToast("C'è un lotto attivo in lavorazione.");
+                    notify("C'è un lotto attivo in lavorazione.","warning");
                     return;
                   }
                   soundCash();
                   const res = removeRoom(game, r.id);
                   apply(res);
                   if (roomId === r.id) setRoomId(null);
-                  setToast(`Guscio ${roomDef(r.type).name} demolito (+${euro(Math.round(roomDef(r.type).shell * 0.5))}).`);
+                  notify(`Guscio ${roomDef(r.type).name} demolito (+${euro(Math.round(roomDef(r.type).shell * 0.5))}).`,"success");
                 }
               }}
               onToggle2D={() => setViewMode("2d")}
@@ -694,14 +705,17 @@ export function AureliaGame() {
         )}
 
         {showGuide && (
-          <section aria-label="Guida e risorse" className="absolute top-2 right-3 left-3 z-30 ml-auto max-w-xs max-h-[85%] overflow-y-auto rounded-2xl bg-card p-3 text-ink shadow-lg border border-line">
-            <div className="flex justify-between items-center"><h2 className="font-display text-xl">Il tuo campus</h2><button type="button" aria-label="Chiudi guida" className="min-h-11 min-w-11" onClick={()=>setShowGuide(false)}>✕</button></div>
-            <div className="grid grid-cols-2 gap-2 text-sm">
-              <span>Materiali {game.api}/{capOf(game,"api")}</span><span>Solvente {game.solvent}</span>
-              <span>Ricerca {Math.floor(game.science)}</span><span>Energia {power?.demand}/{power?.supply} kW</span>
+          <section data-testid="campus-guide" aria-label="Guida e risorse" className="aurelia-guide absolute top-2 right-3 left-3 z-30 ml-auto max-w-xs max-h-[85%] overflow-y-auto rounded-2xl bg-card p-3 text-ink shadow-lg border border-line">
+            <div className="aurelia-guide-head flex justify-between items-center"><div><p>CONTROLLO CAMPUS</p><h2 className="font-display text-xl">Guida e risorse</h2></div><button type="button" aria-label="Chiudi guida" className="min-h-11 min-w-11" onClick={()=>setShowGuide(false)}><X className="mx-auto h-5 w-5"/></button></div>
+            <div className="aurelia-guide-resources" data-testid="guide-resources">
+              <div><span>API</span><strong>{game.api}/{capOf(game,"api")}</strong></div><div><span>Solvente</span><strong>{game.solvent}/{capOf(game,"solvent")}</strong></div>
+              <div><span>Conoscenza</span><strong>{Math.floor(game.science)}</strong></div><div><span>Energia</span><strong>{power?.demand??0}/{power?.supply??0} kW</strong></div>
             </div>
             <div className="mt-3 border-t border-line pt-3">
-              <p className="font-semibold">{nextHint.title}</p><p className="text-sm text-mist">{nextHint.detail}</p>
+              <div className="aurelia-guide-current" data-tone={nextHint.tone}>
+                <p className="aurelia-guide-label">{nextHint.tone==="warning"?"ATTENZIONE":"PROSSIMO OBIETTIVO"}</p><p className="font-semibold">{nextHint.title}</p><p className="text-sm text-mist">{nextHint.detail}</p>
+                {!!nextHint.step&&<div data-testid="guide-journey" className="aurelia-guide-journey" aria-label={"Primo ciclo, obiettivo "+nextHint.step+" di 8"}>{["Pilota","Strumenti","Operatore","Controllo","Analista","Ordine","Lotto","Crescita"].map((label,i)=><span key={label} data-current={i+1===nextHint.step} aria-current={i+1===nextHint.step?"step":undefined}><b>{i+1}</b>{label}</span>)}</div>}
+              </div>
               <button data-testid="guide-visibility" type="button" className="mt-2 min-h-11 w-full rounded-xl border border-line font-medium" onClick={()=>{apply(setGuideHidden(game,!game.guideHidden));setShowGuide(false);}}>{game.guideHidden?"Mostra suggerimenti":"Gioca senza suggerimenti"}</button>
               <p className="mt-1 text-xs text-mist">Puoi riattivarli qui. Gli avvisi importanti restano visibili.</p>
             </div>
@@ -710,7 +724,7 @@ export function AureliaGame() {
               <p className="text-xs text-mist">Due miglioramenti facoltativi. Scegli quello più utile per il prossimo ordine.</p>
               {upgrades.map(choice=><button key={choice.id} data-testid={`first-upgrade-${choice.id}`} type="button" disabled={!!choice.blocked} className="rounded-xl border border-line bg-paper p-3 text-left disabled:opacity-60 hover:border-teal" onClick={()=>{
                 const next=buyIntroUpgrade(game,choice.id);apply(next);
-                if(typeof next!=="string"){soundLevelUp();setShowGuide(false);setCell(null);setRoomId(choice.roomId);setTab("map");setToast("Miglioramento installato: "+choice.title);}
+                if(typeof next!=="string"){soundLevelUp();setShowGuide(false);setCell(null);setRoomId(choice.roomId);setTab("map");notify("Miglioramento installato: "+choice.title,"success");}
               }}>
                 <span className="flex items-center justify-between gap-2 font-semibold"><span>{choice.title}</span><span>{euro(choice.cost)}</span></span>
                 <span className="mt-1 block text-sm text-mist">{choice.description}</span>
@@ -732,7 +746,7 @@ export function AureliaGame() {
           </div>
         ) : null}
 
-        {toast ? <p role="status" data-testid="campus-feedback" className="absolute top-3 right-3 left-3 z-40 rounded-2xl bg-ink px-3 py-2 text-sm text-card shadow-lg">{toast}</p> : null}
+        {toast ? <div data-testid="campus-feedback" data-tone={toast.tone} className="aurelia-feedback absolute z-40"><div role="status" className="aurelia-feedback-message"><span className="aurelia-feedback-label">{toast.tone==="success"?"COMPLETATO":toast.tone==="warning"?"ATTENZIONE":"CAMPUS"}</span><p>{toast.message}</p></div><button type="button" aria-label="Chiudi notifica" onClick={()=>setToast(null)}><X className="h-4 w-4"/></button></div> : null}
         {waiting && playing ? <p className="absolute top-16 right-16 left-3 rounded-xl bg-amber px-3 py-2 text-sm text-ink">{waiting.code} aspetta una decisione. Pausa.</p> : null}
 
         {tab === "map" && cell ? (
@@ -766,7 +780,7 @@ export function AureliaGame() {
               onStartMove={(targetId) => {
                 setMovingRoomId(targetId);
                 setRoomId(null);
-                setToast("Modalità spostamento attiva: tocca una casella libera per ricollocare la stanza.");
+                notify("Modalità spostamento attiva: tocca una casella libera per ricollocare la stanza.","info");
               }}
             />
           </Sheet>
