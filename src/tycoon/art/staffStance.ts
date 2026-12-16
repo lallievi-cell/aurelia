@@ -11,11 +11,13 @@ export function isStaffStanceClear(p:PointXZ,room:BoundsXZ,obstacles:readonly Bo
 /** Presentation only: a stable, safe position near a station's front or an entrance.
  * Never changes the authoritative cell, travel fraction, assignment or job state. */
 export function planStaffStance(room:BoundsXZ,desired:PointXZ,obstacles:readonly BoundsXZ[],occupied:readonly PointXZ[]=[],station?:BoundsXZ):PointXZ|null{
- const target=station?{x:(station.minX+station.maxX)/2,z:station.maxZ+STAFF_CLEARANCE+.09}:desired;
+ const blocking=obstacles.find(b=>desired.x>b.minX-STAFF_CLEARANCE&&desired.x<b.maxX+STAFF_CLEARANCE&&desired.z>b.minZ-STAFF_CLEARANCE&&desired.z<b.maxZ+STAFF_CLEARANCE);
+ const frontage=station??blocking;
+ const target=frontage?{x:(frontage.minX+frontage.maxX)/2,z:frontage.maxZ+STAFF_CLEARANCE+.09}:desired;
  const candidates:PointXZ[]=[target];
- if(station){
-  const midX=(station.minX+station.maxX)/2,midZ=(station.minZ+station.maxZ)/2,d=STAFF_CLEARANCE+.09;
-  candidates.push({x:station.minX-d,z:midZ},{x:station.maxX+d,z:midZ},{x:midX,z:station.minZ-d});
+ if(frontage){
+  const midX=(frontage.minX+frontage.maxX)/2,midZ=(frontage.minZ+frontage.maxZ)/2,d=STAFF_CLEARANCE+.09;
+  candidates.push({x:frontage.minX-d,z:midZ},{x:frontage.maxX+d,z:midZ},{x:midX,z:frontage.minZ-d});
  }
  // Include a regular lattice and wall/obstacle boundaries so narrow aisles are found.
  const axis=(min:number,max:number,goal:number,edges:number[])=>{
