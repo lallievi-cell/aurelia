@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createBuildGhost } from "@/tycoon/art/buildGhost";
 import { createSampleTrolley,sampleTransfer,productionEffectKey } from "@/tycoon/art/productionEffects";
 import { StaffBatch } from "@/tycoon/art/staffBatch";
 import { createStaffRig,poseStaffRig,type StaffRig } from "@/tycoon/art/staffRig";
@@ -59,6 +60,7 @@ export interface ThreeCampusOptions {
   onMoveRoom?: (roomId: string, targetCell: { c: number; r: number }) => void;
   onDemolishTile?: (cell: { c: number; r: number }) => void;
   onHoverTile?: (cell: { c: number; r: number } | null) => void;
+  onBuildTarget?: (cell:{c:number;r:number})=>void;
 }
 
 const ROOM_THEMES: Record<
@@ -176,6 +178,8 @@ export class ThreeCampus {
   private staffEvidenceDirty=true;
   private effectsGroup = new THREE.Group();
   private phantomGroup = new THREE.Group();
+  private buildGhostGroup=new THREE.Group();
+  private buildDraft:{type:RoomType;c:number;r:number;valid:boolean}|null=null;
   private activityEffects = new THREE.Group();
   private selectionGroup = new THREE.Group();
   private terrainKey:string|null=null;
@@ -311,7 +315,7 @@ export class ThreeCampus {
     this.scene.add(this.propsGroup);
     this.scene.add(this.staffGroup,this.staffBatchGroup);
     this.scene.add(this.effectsGroup);
-    this.scene.add(this.phantomGroup);
+    this.scene.add(this.phantomGroup,this.buildGhostGroup);
     this.scene.add(this.activityEffects);
     this.scene.add(this.selectionGroup);
 
@@ -376,6 +380,19 @@ export class ThreeCampus {
     const m=this.cameraMotion,angle=(m?.toAngle??this.cameraAngle)-direction*Math.PI/2;
     if(this.focusedRoomId&&this.frameFocusedRoom(angle))return;
     this.beginCameraMotion(angle,m?.toTarget??this.camTarget,m?.toZoom??this.currentZoom);
+  }
+
+  public setBuildDraft(draft:{type:RoomType;c:number;r:number;valid:boolean}|null){
+    const old=this.buildDraft;
+    if(!draft&&!old)return;
+    if(draft&&old&&draft.type===old.type&&draft.c===old.c&&draft.r===old.r&&draft.valid===old.valid)return;
+    this.buildDraft=draft;this.clearGroup(this.buildGhostGroup);
+    if(draft){
+      const def=roomDef(draft.type),ghost=createBuildGhost(def.w*TILE_SIZE,def.h*TILE_SIZE,draft.valid);
+      ghost.position.set((draft.c+def.w/2-COLS/2)*TILE_SIZE,0,(draft.r+def.h/2-ROWS/2)*TILE_SIZE);
+      this.buildGhostGroup.add(ghost);
+    }
+    this.frameDirty=true;
   }
 
   public setMovingRoom(roomId: string | null) {
@@ -717,6 +734,14 @@ export class ThreeCampus {
     this.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
 
     this.raycaster.setFromCamera(this.mouse, this.camera);
+    if(this.buildDraft){
+      const point=this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-.16),new THREE.Vector3());
+      if(point){
+        const c=Math.floor(point.x/TILE_SIZE+COLS/2),r=Math.floor(point.z/TILE_SIZE+ROWS/2);
+        if(c>=0&&c<COLS&&r>=0&&r<ROWS)this.options.onBuildTarget?.({c,r});
+      }
+      return;
+    }
     const intersects = this.raycaster.intersectObjects(this.interactiveMeshes, true);
 
     const topHit=intersects.map(hit=>visibleRoomHit(hit.object)).find(hit=>hit!==null);
@@ -2020,7 +2045,7 @@ export class ThreeCampus {
       if(now-this.lastEvidenceMs>=500||!continuous){
         this.lastEvidenceMs=now;
         const info=this.renderer.info;
-        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,selectionRoomId:this.selectionGroup.getObjectByName("aurelia-room-selection")?.userData.roomId??null,roomLabels:{total:this.roomLabels.length,visible:this.placedRoomLabels},rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,staffContactShadows:this.staffContactShadows?.count??0,staffBatch:this.staffBatch.stats(),shadowFrame:this.lightRig?.getFrame()??null,productionEffects:{week:this.eventWeek,...this.eventCounts,active:this.activityMotions.length},shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,y:this.camTarget.y,z:this.camTarget.z,moving:!!this.cameraMotion,focusedRoomId:this.focusedRoomId,safeRect:this.focusRect},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,roomSigns:this.buildingsGroup.getObjectsByProperty("name","aurelia-room-plaque").map(p=>({roomId:p.parent?.parent?.parent?.parent?.userData.roomId,...p.userData,visible:p.parent?.visible})),corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null,roomEnvelopes:this.roomEnvelopes.map(e=>e.root.userData),floors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>typeof c.userData.finish==="string").map(c=>({roomId:r.userData.roomId,finish:c.userData.finish}))),interiors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>c.name.startsWith("aurelia-interior-")).map(c=>({roomId:r.userData.roomId,...c.userData})))});
+        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,buildDraft:this.buildDraft,selectionRoomId:this.selectionGroup.getObjectByName("aurelia-room-selection")?.userData.roomId??null,roomLabels:{total:this.roomLabels.length,visible:this.placedRoomLabels},rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,staffContactShadows:this.staffContactShadows?.count??0,staffBatch:this.staffBatch.stats(),shadowFrame:this.lightRig?.getFrame()??null,productionEffects:{week:this.eventWeek,...this.eventCounts,active:this.activityMotions.length},shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,y:this.camTarget.y,z:this.camTarget.z,moving:!!this.cameraMotion,focusedRoomId:this.focusedRoomId,safeRect:this.focusRect},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,roomSigns:this.buildingsGroup.getObjectsByProperty("name","aurelia-room-plaque").map(p=>({roomId:p.parent?.parent?.parent?.parent?.userData.roomId,...p.userData,visible:p.parent?.visible})),corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null,roomEnvelopes:this.roomEnvelopes.map(e=>e.root.userData),floors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>typeof c.userData.finish==="string").map(c=>({roomId:r.userData.roomId,finish:c.userData.finish}))),interiors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>c.name.startsWith("aurelia-interior-")).map(c=>({roomId:r.userData.roomId,...c.userData})))});
       }
     } catch {
       // Catch transient context loss on mobile
@@ -2043,7 +2068,7 @@ export class ThreeCampus {
     this.staffBatch.dispose();this.staffBatchGroup.removeFromParent();
     this.clearGroup(this.staffGroup);
     this.clearGroup(this.effectsGroup);
-    this.clearGroup(this.phantomGroup);
+    this.clearGroup(this.phantomGroup);this.clearGroup(this.buildGhostGroup);
     this.clearGroup(this.activityEffects);this.activityMotions=[];
 
     this.contactShadows?.dispose();this.contactShadows=null;
