@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { createBuildGhost } from "@/tycoon/art/buildGhost";
 import { createSampleTrolley,sampleTransfer,productionEffectKey } from "@/tycoon/art/productionEffects";
+import { batchEquipment, type EquipmentBatchStats } from "@/tycoon/art/equipmentBatch";
 import { StaffBatch } from "@/tycoon/art/staffBatch";
 import { createStaffRig,poseStaffRig,type StaffRig } from "@/tycoon/art/staffRig";
 import { createRoomSelection, placeRoomLabels, visibleRoomHit } from "@/tycoon/art/roomReadability";
@@ -217,7 +218,7 @@ export class ThreeCampus {
   private animatedSpinners: AnimatedSpinner[] = [];
   private animatedEmissives: AnimatedEmissive[] = [];
   // Detach owned prototype resources before legacy hierarchy disposal.
-  private starterArt: {asset:StarterAsset;id:string;level:number;activity:AssetActivity}[]=[];
+  private starterArt: {asset:StarterAsset;id:string;level:number;activity:AssetActivity;batch:EquipmentBatchStats}[]=[];
   private disposeStarterArt(){for(const entry of this.starterArt)entry.asset.dispose();this.starterArt=[];}
   private publishStarterArtEvidence(){this.renderer.domElement.dataset.starterAssets=JSON.stringify(this.starterArt.filter(e=>e.asset.root.parent).map(({id,level,activity})=>({id,level,activity})));}
 
@@ -1521,12 +1522,12 @@ export class ThreeCampus {
     working: boolean
   ) {
     if(hasStarterAsset(defId)||hasProductionAsset(defId)){
-      const asset=hasStarterAsset(defId)?createStarterAsset(defId,level):createProductionAsset(defId,level,matKey);
+      const {asset,stats:batch}=batchEquipment(hasStarterAsset(defId)?createStarterAsset(defId,level):createProductionAsset(defId,level,matKey));
       // Preserve actual slot center and legacy crew clearance; no new placement logic.
       asset.root.position.set(x,y,z);asset.root.scale.setScalar(.82);
       const activity:AssetActivity=!isOnline?"offline":working?"working":"idle";
       asset.pose(activity,this.workTime);parent.add(asset.root);
-      this.starterArt.push({asset,id:defId,level,activity});
+      this.starterArt.push({asset,id:defId,level,activity,batch});
       return;
     }
     const group = new THREE.Group();
@@ -2045,7 +2046,7 @@ export class ThreeCampus {
       if(now-this.lastEvidenceMs>=500||!continuous){
         this.lastEvidenceMs=now;
         const info=this.renderer.info;
-        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,buildDraft:this.buildDraft,selectionRoomId:this.selectionGroup.getObjectByName("aurelia-room-selection")?.userData.roomId??null,roomLabels:{total:this.roomLabels.length,visible:this.placedRoomLabels},rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,staffContactShadows:this.staffContactShadows?.count??0,staffBatch:this.staffBatch.stats(),shadowFrame:this.lightRig?.getFrame()??null,productionEffects:{week:this.eventWeek,...this.eventCounts,active:this.activityMotions.length},shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,y:this.camTarget.y,z:this.camTarget.z,moving:!!this.cameraMotion,focusedRoomId:this.focusedRoomId,safeRect:this.focusRect},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,roomSigns:this.buildingsGroup.getObjectsByProperty("name","aurelia-room-plaque").map(p=>({roomId:p.parent?.parent?.parent?.parent?.userData.roomId,...p.userData,visible:p.parent?.visible})),corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null,roomEnvelopes:this.roomEnvelopes.map(e=>e.root.userData),floors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>typeof c.userData.finish==="string").map(c=>({roomId:r.userData.roomId,finish:c.userData.finish}))),interiors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>c.name.startsWith("aurelia-interior-")).map(c=>({roomId:r.userData.roomId,...c.userData})))});
+        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,buildDraft:this.buildDraft,selectionRoomId:this.selectionGroup.getObjectByName("aurelia-room-selection")?.userData.roomId??null,roomLabels:{total:this.roomLabels.length,visible:this.placedRoomLabels},rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,staffContactShadows:this.staffContactShadows?.count??0,staffBatch:this.staffBatch.stats(),equipmentBatch:this.starterArt.reduce((total,e)=>({sourceParts:total.sourceParts+e.batch.sourceParts,drawParts:total.drawParts+e.batch.drawParts,instances:total.instances+e.batch.instances,batches:total.batches+e.batch.batches}),{sourceParts:0,drawParts:0,instances:0,batches:0}),shadowFrame:this.lightRig?.getFrame()??null,productionEffects:{week:this.eventWeek,...this.eventCounts,active:this.activityMotions.length},shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,y:this.camTarget.y,z:this.camTarget.z,moving:!!this.cameraMotion,focusedRoomId:this.focusedRoomId,safeRect:this.focusRect},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,roomSigns:this.buildingsGroup.getObjectsByProperty("name","aurelia-room-plaque").map(p=>({roomId:p.parent?.parent?.parent?.parent?.userData.roomId,...p.userData,visible:p.parent?.visible})),corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null,roomEnvelopes:this.roomEnvelopes.map(e=>e.root.userData),floors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>typeof c.userData.finish==="string").map(c=>({roomId:r.userData.roomId,finish:c.userData.finish}))),interiors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>c.name.startsWith("aurelia-interior-")).map(c=>({roomId:r.userData.roomId,...c.userData})))});
       }
     } catch {
       // Catch transient context loss on mobile
