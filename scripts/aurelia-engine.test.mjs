@@ -1510,3 +1510,61 @@ test("M2.3c reserved sofa dwell plays exactly once and pauses with the simulatio
   assert.equal(playback.syncStaffPlayback(end,row),end);
   assert.equal(playback.activeRestStop(playback.syncStaffPlayback(undefined,row)),undefined);
 });
+
+const xp=load("src/tycoon/staff_xp.ts");
+test("M2.4a actual work XP is bounded; training and veteran recognition use the same cumulative scale",()=>{
+  const s={id:"progress",role:"operator",skill:4,salary:10000,xp:xp.xpForSkill(4)-1,morale:75};
+  assert.equal(xp.serviceXP(s,0),0);
+  assert.equal(xp.serviceXP(s,0.5),12);
+  assert.equal(xp.serviceXP(s,100),24);
+  assert.equal(xp.serviceXP(s,NaN),0);
+  const level=xp.grantStaffXP(s,1);
+  assert.equal(level.leveledUp,true);
+  assert.equal(s.skill,5);
+  assert.equal(s.salary,10800);
+  assert.ok(s.veteran.id);
+  assert.match(s.veteran.note,/Nessun bonus aggiuntivo attivo/);
+  const id=s.veteran.id;
+  assert.equal(xp.promoteStaff(s),true);
+  assert.equal(s.skill,6);
+  assert.ok(s.xp>=xp.xpForSkill(5));
+  assert.equal(s.veteran.id,id);
+  assert.equal(xp.promoteStaff(s),false);
+  assert.equal(xp.grantStaffXP(s,9999).leveledUp,false);
+});
+test("M2.4a assigned idle operators and analysts earn no phantom experience",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Actual XP","sintesi"));
+  g=model.normalize(g);
+  const crew=g.staff.filter(s=>s.role==="operator"||s.role==="qa");
+  const baseline=new Map(crew.map(s=>[s.id,s.xp]));
+  g=model.tick(g);
+  for(const s of g.staff.filter(s=>baseline.has(s.id)))assert.equal(s.xp,baseline.get(s.id));
+  g=model.acceptOffer(g,g.offers.find(o=>o.intro).id);
+  for(let i=0;i<8;i++){
+    const old=new Map(g.staff.map(s=>[s.id,{...s}]));
+    g=model.tick(g);
+    for(const s of g.staff.filter(s=>baseline.has(s.id))){
+      const before=old.get(s.id);
+      if(before.skill>=6)continue;
+      const expected=xp.serviceXP(before,g.productionReport.staffWorkTime[s.id]??0);
+      assert.equal(s.xp,Math.min(xp.xpForSkill(6),(before.xp??0)+expected));
+    }
+  }
+});
+test("M2.4a paid training preserves cumulative experience and charges the existing fee once",()=>{
+  const g=model.newGame("Training","sintesi");
+  g.tech.push("formazione");
+  const member=g.staff.find(s=>s.role==="operator");
+  member.skill=4;member.xp=1;
+  const cost=model.trainCost(g,4);
+  const next=model.train(g,member.id);
+  assert.equal(typeof next,"object");
+  assert.equal(g.cash-next.cash,cost);
+  const trained=next.staff.find(s=>s.id===member.id);
+  assert.equal(trained.skill,5);
+  assert.equal(trained.xp,xp.xpForSkill(4));
+  assert.ok(trained.veteran);
+  assert.equal(g.staff.find(s=>s.id===member.id).skill,4);
+  const loaded=model.normalize(JSON.parse(JSON.stringify(next)));
+  assert.equal(loaded.staff.find(s=>s.id===member.id).veteran.id,trained.veteran.id);
+});
