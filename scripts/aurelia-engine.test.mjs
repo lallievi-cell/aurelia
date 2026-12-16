@@ -1663,3 +1663,27 @@ test("welfare capacity is current but historical seat use is not inferred from i
  g=model.removeGear(g,room.id,0);
  assert.deepEqual(metrics.roomMetrics(g,g.rooms.find(r=>r.id===room.id)).welfare,{seats:0,visits:2,occupied:2});
 });
+
+const diagnostics=load("src/tycoon/engine/roomDiagnostics.ts");
+test("room diagnostics are structured, prioritized and read-only",()=>{
+ let {game:g}=simulator.setupPilot(model.newGame("Diagnostics","sintesi"));
+ const pilot=g.rooms.find(r=>r.type==="pilot"),qc=g.rooms.find(r=>r.type==="qc");
+ const before=JSON.stringify(g),initial=diagnostics.roomDiagnostics(g,pilot);
+ assert.equal(JSON.stringify(g),before);
+ assert.ok(!initial.some(i=>i.code==="missing-equipment"||i.code==="staff"));
+ const op=g.staff.find(s=>s.role==="operator");
+ g=model.assign(g,op.id,null);
+ let issues=diagnostics.roomDiagnostics(g,g.rooms.find(r=>r.id===pilot.id));
+ assert.ok(issues.some(i=>i.code==="staff"&&i.severity==="blocked"&&i.action.section==="room-crew-section"));
+ g=model.removeGear(g,pilot.id,0);
+ issues=diagnostics.roomDiagnostics(g,g.rooms.find(r=>r.id===pilot.id));
+ assert.equal(issues[0].code,"missing-equipment");assert.equal(issues[0].action.section,"room-equipment-section");
+ assert.ok(issues.some(i=>i.code==="staff"));
+ const paused={...qc,halt:2};assert.deepEqual(diagnostics.roomDiagnostics(g,paused).map(i=>i.code),["halt"]);
+ const budget=model.qcServiceBudget(g,qc);
+ const instrument=budget.stations.reduce((n,s)=>n+s.left,0),analyst=budget.analysts.reduce((n,s)=>n+s.left,0);
+ if(instrument>0&&analyst>0&&Math.abs(instrument-analyst)>.01){
+  const limit=diagnostics.roomDiagnostics(g,qc).find(i=>i.code==="qc-limit");
+  assert.equal(limit.severity,"advice");assert.equal(limit.action.section,instrument<analyst?"room-equipment-section":"room-crew-section");
+ }
+});
