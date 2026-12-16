@@ -508,6 +508,17 @@ try{
    assert.ok(operatorId);
    assert.ok(["walking","blocked","idle","waiting","ready","working","support"].includes(await operatorCard.getAttribute("data-pose")));
    assert.ok(await operatorCard.getByTestId("staff-assignment-"+operatorId).count());
+   const careerPanel=operatorCard.getByTestId("staff-career-"+operatorId);
+   assert.ok(await careerPanel.count());
+   if(await careerPanel.getAttribute("data-training-state")!=="max"){
+     const careerProgress=careerPanel.getByRole("progressbar",{name:"Esperienza verso il prossimo livello"});
+     const value=Number(await careerProgress.getAttribute("aria-valuenow"));
+     assert.ok(value>=0&&value<=100);
+     await careerPanel.locator("summary").click();
+     const trainingAction=careerPanel.getByTestId("train-"+operatorId);
+     assert.equal(await trainingAction.isEnabled(),await careerPanel.getAttribute("data-training-state")==="available");
+     await careerPanel.locator("summary").click();
+   }
    const rosterSearch=roster.getByRole("searchbox",{name:"Cerca dipendente"});
    assert.ok((await rosterSearch.boundingBox()).height>=44);
    const nameText=await operatorCard.getByTestId("inspect-staff-"+operatorId).innerText();
