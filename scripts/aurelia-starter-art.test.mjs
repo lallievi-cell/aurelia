@@ -457,3 +457,30 @@ test("equipment and visible walls resolve to their room while cutaway walls and 
  const sprite=new THREE.Sprite();room.add(sprite);assert.equal(visibleRoomHit(sprite),null);
  asset.dispose();panel.geometry.dispose();panel.material.dispose();sprite.material.dispose();
 });
+
+import {createStaffCharacter,poseStaffCharacter} from "../src/tycoon/art/staffCharacter.ts";
+for(const role of ["operator","scientist","qa","clinical","regulatory","commercial"]){
+ test("staff "+role+" — articulated silhouette, stable root and attached tools",()=>{
+  const rig=createStaffCharacter("fixture-"+role,role);
+  rig.group.position.set(1,2,3);
+  poseStaffCharacter(rig,"idle",0,0,false);
+  rig.group.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(rig.body),size=bounds.getSize(new THREE.Vector3());
+  assert.ok(size.y>=1.0&&size.y<=1.15,"height "+size.y);
+  assert.ok(size.x<=.56,"width "+size.x);
+  assert.ok(Math.abs(bounds.min.y-2)<.025,"grounded feet");
+  const gs=new Set(),ms=new Set();let count=0;
+  rig.group.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);count++;}});
+  assert.ok(count<40);assert.ok(ms.size<=7);
+  const hand=rig.rightElbow.children[2];
+  const before=hand.getWorldPosition(new THREE.Vector3());
+  poseStaffCharacter(rig,"working",1,0,false);rig.group.updateMatrixWorld(true);
+  assert.ok(before.distanceTo(hand.getWorldPosition(new THREE.Vector3()))>.05);
+  poseStaffCharacter(rig,"walking",2,Math.PI/2,true);
+  assert.ok(rig.leftLegGroup.rotation.x>0&&rig.rightLegGroup.rotation.x<0);
+  assert.deepEqual(rig.group.position.toArray(),[1,2,3]);
+  poseStaffCharacter(rig,"ready",0,0,false);
+  assert.equal(rig.leftKnee.rotation.x,0);assert.equal(rig.rightKnee.rotation.x,0);
+  gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());
+ });
+}
