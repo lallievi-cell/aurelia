@@ -79,9 +79,16 @@ export function createStarterInterior(o:InteriorOptions){
     for(const x of [-.55,.55])box(.08,.07,.29,x,.035,0,ink);
     box(.30,.04,.22,-.38,.67,.03,ink);
     for(let i=0;i<3;i++)box(.25,.023,.18,-.38,.70+i*.025,.03,i===1?"#BC795B":ivory);
-    box(.29,.19,.05,.38,.80,-.08,ink);
-    box(.23,.13,.012,.38,.80,-.049,"#91B4AC",.42);
-    box(.055,.085,.045,.38,.675,-.08,steel);
+    // Compact refreshment station on the existing reception cabinet.
+    const coffee=new THREE.Group();coffee.name="aurelia-hq-refreshments";g.add(coffee);
+    for(const part of [
+      box(.32,.24,.32,.38,.76,-.015,ink),
+      box(.27,.04,.30,.38,.89,-.015,steel),
+      box(.20,.09,.025,.38,.79,.155,"#91B4AC",.42),
+      box(.25,.035,.16,.38,.655,.14,steel),
+      box(.075,.085,.075,.38,.715,.15,ivory),
+      box(.045,.025,.025,.43,.715,.15,ivory),
+    ])coffee.add(part);
   }else if(o.kind==="warehouse"){
     // Storage rack with restrained, legible inventory shapes; no inventory stat claims.
     for(const x of [-.64,.64])for(const z of [-.18,.18])box(.055,1.18,.055,x,.59,z,ink);

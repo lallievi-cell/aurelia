@@ -1,12 +1,17 @@
 import * as THREE from "three";
-import { planIdleRoute,sampleIdleRoutine,sampleIdleRoute,type IdleRoute } from "@/tycoon/art/staffIdleRoutes";
+import { planIdleRoute,sampleIdleRoutine,sampleIdleRoute,idleRouteLength,type IdleRoute } from "@/tycoon/art/staffIdleRoutes";
 import { idleActivity } from "@/tycoon/art/staffIdleActivities";
+import { staffWorkMotion } from "@/tycoon/art/staffWorkMotion";
+import { staffAttire } from "@/tycoon/art/staffAttire";
+import { welfareSeat,seatPhase,planSeatApproach } from "@/tycoon/art/staffSeat";
+import { planSocialPairs,socialBeat,type SocialPair } from "@/tycoon/art/staffSocial";
+import { isCommonIdle,mayVisitRefreshment,planBreakVisit,atBreakStop } from "@/tycoon/art/staffBreak";
 import { equipmentEvents,type EquipmentEvent } from "@/tycoon/art/equipmentEvents";
 import { createEquipmentPreview,type EquipmentPreview } from "@/tycoon/art/equipmentPreview";
 import { createSampleTrolley,sampleTransfer,productionEffectKey } from "@/tycoon/art/productionEffects";
 import { batchEquipment, type EquipmentBatchStats } from "@/tycoon/art/equipmentBatch";
 import { StaffBatch } from "@/tycoon/art/staffBatch";
-import { createStaffRig,poseStaffRig,staffSeed,type StaffRig } from "@/tycoon/art/staffRig";
+import { createStaffRig,poseStaffRig,poseSeatedStaff,staffSeed,type StaffRig } from "@/tycoon/art/staffRig";
 import { createRoomSelection, placeRoomLabels, visibleRoomHit } from "@/tycoon/art/roomReadability";
 import { createRoomEnvelope, WALL_THICKNESS, type RoomEnvelope } from "@/tycoon/art/roomEnvelope";
 import { corridorModules, createCorridorArchitecture } from "@/tycoon/art/corridorArchitecture";
@@ -121,6 +126,7 @@ interface StaffAgent {
   walkCycle: number;
   seed: number;
   routePlayback?:StaffPlayback;
+  seatApproach?:{key:string;route:IdleRoute|null};
   presentation?:StaffPresentation;
 }
 
@@ -147,6 +153,9 @@ export class ThreeCampus {
   private workTime=0;
   private idleRoutes=new Map<string,IdleRoute>();
   private idleRoutines=new Map<string,{key:string;age:number}>();
+  private breakVisitors=new Set<string>();
+  private socialPairs=new Map<string,SocialPair>();
+  private socialAges=new Map<string,number>();
   private playbackRate=0;
   private staffSpeed:1|2|4=1;
 
@@ -804,7 +813,7 @@ export class ThreeCampus {
     if(previous&&(game.week<previous.week||game.name!==previous.name||game.focus!==previous.focus)){
       this.finishEquipmentMotion();delete this.renderer.domElement.dataset.equipmentEvent;
       this.finishConstruction();this.setEquipmentPreview(null);delete this.renderer.domElement.dataset.constructionEvent;
-      this.staffBatch.setRigs([]);this.clearGroup(this.staffGroup);this.staffAgents=[];this.idleRoutines.clear();this.idleRoutes.clear();
+      this.staffBatch.setRigs([]);this.clearGroup(this.staffGroup);this.staffAgents=[];this.idleRoutines.clear();this.idleRoutes.clear();this.breakVisitors.clear();this.socialPairs.clear();this.socialAges.clear();
       this.clearGroup(this.activityEffects);this.activityMotions=[];this.eventKeys.clear();this.eventWeek=-1;this.eventCounts={transfers:0,deliveries:0,fallbacks:0};
     }
     this.currentGame = game;
@@ -1330,7 +1339,7 @@ export class ThreeCampus {
     if(stationIndex!==undefined)this.staffStationBounds.set(room.id+":"+stationIndex,b);
   }
   private planStaffStances(game:Game,rows:StaffPresentation[]){
-    this.staffStances.clear();this.idleRoutes.clear();
+    this.staffStances.clear();this.idleRoutes.clear();this.breakVisitors.clear();
     const occupied=new Map<string,PointXZ[]>();
     // Working staff reserve their station frontage first. Stable IDs break ties.
     const ordered=[...rows].sort((a,b)=>Number(b.stationIndex!==null)-Number(a.stationIndex!==null)||a.staffId.localeCompare(b.staffId));
@@ -1348,32 +1357,69 @@ export class ThreeCampus {
     }
     for(const row of ordered){
       const stance=this.staffStances.get(row.staffId),room=game.rooms.find(r=>r.id===stance?.roomId);
-      if(!stance||!room||row.roomId!==room.id||!["idle","waiting"].includes(row.pose)||row.stationIndex!==null)continue;
+      if(!stance||!room||!isCommonIdle(room.type,row.roomId,room.id,row.pose,row.stationIndex))continue;
       const reserved=[...this.staffStances].filter(([id,s])=>id!==row.staffId&&s.roomId===room.id).map(([id,s])=>this.idleRoutes.get(id)??[s.point]);
-      const route=planIdleRoute(stance.point,this.roomStaffBounds(room),this.staffObstacles.get(room.id)??[],reserved,staffSeed(row.staffId));
+      const obstacles=this.staffObstacles.get(room.id)??[],bounds=this.roomStaffBounds(room);
+      let visit:IdleRoute|null=null;
+      if(mayVisitRefreshment(room.type,row.role)&&this.breakVisitors.size===0){
+        const corner=this.buildingsGroup.children.find(o=>o.userData.roomId===room.id)?.getObjectByName("aurelia-hq-refreshments");
+        if(corner?.parent){const b=new THREE.Box3().setFromObject(corner.parent);if(!b.isEmpty())visit=planBreakVisit(stance.point,bounds,{minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z},obstacles,reserved);}
+      }
+      if(visit)this.breakVisitors.add(row.staffId);
+      const route=visit??planIdleRoute(stance.point,bounds,obstacles,reserved,staffSeed(row.staffId));
       if(route)this.idleRoutes.set(row.staffId,route);
     }
+    this.socialPairs.clear();
+    const candidates=ordered.flatMap(row=>{const s=this.staffStances.get(row.staffId);return s?[{id:row.staffId,roomId:s.roomId,point:s.point,idleRoute:this.idleRoutes.get(row.staffId),eligible:!this.breakVisitors.has(row.staffId)&&isCommonIdle(game.rooms.find(r=>r.id===s.roomId)?.type??"pilot",row.roomId,s.roomId,row.pose,row.stationIndex)}]:[];});
+    const rooms=new Map(game.rooms.map(r=>[r.id,{bounds:this.roomStaffBounds(r),obstacles:this.staffObstacles.get(r.id)??[]}]));
+    const pairs=planSocialPairs(candidates,rooms),keys=new Set(pairs.map(p=>p.key));
+    for(const key of this.socialAges.keys())if(!keys.has(key))this.socialAges.delete(key);
+    for(const pair of pairs){this.socialPairs.set(pair.a,pair);this.socialPairs.set(pair.b,pair);if(!this.socialAges.has(pair.key))this.socialAges.set(pair.key,0);}
   }
   private idleRoutineKey(row:StaffPresentation){
     const stance=this.staffStances.get(row.staffId);
-    if(!stance||stance.roomId!==row.roomId||row.stationIndex!==null||!["idle","waiting"].includes(row.pose))return null;
-    return JSON.stringify([stance.roomId,stance.point.x,stance.point.z,(this.idleRoutes.get(row.staffId)??[]).map(p=>[p.x,p.z])]);
+    const room=this.currentGame?.rooms.find(r=>r.id===stance?.roomId);
+    if(!stance||!room||!isCommonIdle(room.type,row.roomId,stance.roomId,row.pose,row.stationIndex))return null;
+    return JSON.stringify([stance.roomId,stance.point.x,stance.point.z,(this.idleRoutes.get(row.staffId)??[]).map(p=>[p.x,p.z]),this.socialPairs.get(row.staffId)?.key??null,this.breakVisitors.has(row.staffId)]);
   }
   private staffStation(row:StaffPresentation):THREE.Vector3{
     return this.staffStances.get(row.staffId)?.point??this.staffWorld(row.cell);
   }
+  private updateStaffAttire(agent:StaffAgent){
+    const game=this.currentGame;if(!game)return false;
+    const c=Math.floor(agent.currentPos.x/TILE_SIZE+COLS/2),r=Math.floor(agent.currentPos.z/TILE_SIZE+ROWS/2);
+    const roomId=game.tiles[r]?.[c]?.roomId;
+    const room=game.rooms.find(r=>r.id===roomId);
+    const attire=staffAttire(room?.type);
+    if(agent.rig.root.userData.attire===attire)return false;
+    const old=agent.rig;
+    // Keep agent/group identity, position, route and walk phase; replace only owned art.
+    agent.rig=createStaffRig(agent.role,agent.id,attire);
+    agent.group.remove(old.root);this.disposeHierarchy(old.root);agent.group.add(agent.rig.root);
+    this.staffEvidenceDirty=true;
+    return true;
+  }
+  private stationWorkMotion(row:StaffPresentation,pose:StaffPresentation["pose"]){
+    const stance=this.staffStances.get(row.staffId);
+    if(pose==="support")return staffWorkMotion(pose);
+    if(!stance?.station||stance.roomId!==row.roomId||row.stationIndex===null||!row.jobId)return null;
+    const gear=this.currentGame?.rooms.find(r=>r.id===row.roomId)?.slots[row.stationIndex]?.item;
+    return staffWorkMotion(pose,gear?.defId);
+  }
   private settleStaffAgent(agent:StaffAgent,row:StaffPresentation){
     agent.currentPos.copy(this.staffStation(row));agent.group.position.copy(agent.currentPos);
+    this.updateStaffAttire(agent);
     const station=this.staffStances.get(row.staffId)?.station;
     if(station)agent.group.rotation.y=Math.atan2((station.minX+station.maxX)/2-agent.currentPos.x,(station.minZ+station.maxZ)/2-agent.currentPos.z);
-    poseStaffRig(agent.rig,row.pose==="walking"?"idle":row.pose,this.workTime,agent.walkCycle);
+    const pose=row.pose==="walking"?"idle":row.pose;
+    poseStaffRig(agent.rig,pose,this.workTime,agent.walkCycle,{gesture:"rest",strength:0,work:this.stationWorkMotion(row,pose)});
   }
   private publishStaffPositions(){
     this.lastStaffEvidenceMs=performance.now();this.staffEvidenceDirty=false;
     this.renderer.domElement.dataset.staffAgents=JSON.stringify(this.staffAgents.map(a=>{
       const stance=this.staffStances.get(a.id),p=a.group.position,stop=a.routePlayback?activeRestStop(a.routePlayback):undefined;
-      return {id:a.id,meshId:a.group.uuid,roomId:a.roomId,pose:a.presentation?.pose,rigPose:a.rig.root.userData.pose,rigVersion:2,stationIndex:a.presentation?.stationIndex,
-        position:{x:p.x,y:p.y,z:p.z},ambientGesture:a.rig.root.userData.ambientGesture??null,ambientActivity:a.rig.root.userData.ambientActivity??null,idleDestination:this.idleRoutes.get(a.id)?.at(-1)??null,idleRoute:this.idleRoutes.get(a.id)??null,physicalRoomId:stop?.visit.roomId??stance?.roomId??null,restVisit:stop?.visit??null,stance:stance?{x:stance.point.x,z:stance.point.z,clear:stance.clear}:null,
+      return {id:a.id,meshId:a.group.uuid,roomId:a.roomId,pose:a.presentation?.pose,rigPose:a.rig.root.userData.pose,rigVersion:a.rig.root.userData.rigVersion,attire:a.rig.root.userData.attire,stationIndex:a.presentation?.stationIndex,
+        position:{x:p.x,y:p.y,z:p.z},ambientGesture:a.rig.root.userData.ambientGesture??null,ambientActivity:a.rig.root.userData.ambientActivity??null,workMotion:a.rig.root.userData.workMotion??null,socialGesture:a.rig.root.userData.socialGesture??null,socialPartner:a.rig.root.userData.socialPartner??null,breakVisit:this.breakVisitors.has(a.id),idleDestination:this.idleRoutes.get(a.id)?.at(-1)??null,idleRoute:this.idleRoutes.get(a.id)??null,physicalRoomId:stop?.visit.roomId??stance?.roomId??null,restVisit:stop?.visit??null,seatedActivity:a.rig.root.userData.seatedActivity??null,seatBlend:a.rig.root.userData.seatBlend??0,stance:stance?{x:stance.point.x,z:stance.point.z,clear:stance.clear}:null,
         settled:!a.routePlayback?.pending.length&&Math.hypot(p.x-(stance?.point.x??p.x),p.z-(stance?.point.z??p.z))<.04};
     }));
   }
@@ -1401,6 +1447,7 @@ export class ThreeCampus {
       const key=this.idleRoutineKey(row),routine=this.idleRoutines.get(row.staffId);
       const preserveIdle=!!key&&routine?.key===key&&!topologyChanged&&!agent.routePlayback.pending.length&&!advancedWhilePaused;
       if(!preserveIdle){
+        const pair=this.socialPairs.get(row.staffId);if(pair)this.socialAges.set(pair.key,0);
         if(key)this.idleRoutines.set(row.staffId,{key,age:0});else this.idleRoutines.delete(row.staffId);
       }
       if(!agent.routePlayback.pending.length&&!preserveIdle){
@@ -2132,6 +2179,18 @@ export class ThreeCampus {
       if(f>=1){this.activityEffects.remove(motion.object);this.disposeHierarchy(motion.object);this.activityMotions.splice(i,1);}
     }
     if(delta===0)return;
+    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const socialReady=new Set<string>(),checkedPairs=new Set<string>();
+    if(!reduced){
+      const agents=new Map(this.staffAgents.map(a=>[a.id,a]));
+      for(const pair of this.socialPairs.values()){
+        if(checkedPairs.has(pair.key))continue;checkedPairs.add(pair.key);
+        const ready=[pair.a,pair.b].every(id=>{const a=agents.get(id),r=a?.presentation;return !!(a&&r&&a.routePlayback&&!a.routePlayback.pending.length&&!activeRestStop(a.routePlayback)&&this.idleRoutineKey(r)&&a.currentPos.distanceTo(this.staffStation(r))<.04);});
+        if(ready){socialReady.add(pair.key);this.socialAges.set(pair.key,(this.socialAges.get(pair.key)??0)+realDelta);}
+        else this.socialAges.set(pair.key,0);
+      }
+    }
+    let wardrobeChanged=false;
     for(const agent of this.staffAgents){
       const row=agent.presentation,previous=agent.routePlayback;
       if(!row||!previous||!this.currentGame)continue;
@@ -2151,6 +2210,7 @@ export class ThreeCampus {
           agent.currentPos.copy(this.staffWorld(agent.routePlayback.cell));
         }
       }else approach(this.staffStation(row),localBudget);
+      if(this.updateStaffAttire(agent))wardrobeChanged=true;
       const movement=agent.currentPos.clone().sub(start);
       const moving=movement.lengthSq()>1e-8;
       const pose=displayedStaffPose(agent.routePlayback??previous,row);
@@ -2159,23 +2219,35 @@ export class ThreeCampus {
       const stop=activeRestStop(agent.routePlayback??previous);
       const restRoom=stop?this.currentGame.rooms.find(r=>r.id===stop.visit.roomId):undefined;
       const item=stop&&restRoom?.slots[stop.visit.stationIndex]?.item;
-      const seatAnchor=stop&&restRoom&&item&&["divano","tavolo-mensa"].includes(item.defId)?anchorTiles(restRoom)[stop.visit.stationIndex]:undefined;
-      if(stop&&seatAnchor&&item){
-        // The visit and seat come from the simulation, not an idle animation.
-        const progress=1-stop.remaining/stop.total,blend=THREE.MathUtils.clamp(Math.min(progress*5,(1-progress)*5),0,1);
-        const seat=this.staffWorld(seatAnchor),dining=item.defId==="tavolo-mensa";
-        seat.x+=(stop.visit.seat%2===0?-.37:.37)*.82;
-        seat.z+=dining?(stop.visit.seat<2?-.64:.64)*.82:.025*.82;
-        const facing=dining?(stop.visit.seat<2?0:Math.PI):0;
-        agent.group.position.lerp(seat,blend);
-        agent.group.position.y+=.04*blend;
-        agent.group.rotation.y=facing;
-        poseStaffRig(agent.rig,"resting",time,agent.walkCycle);
-        for(const leg of agent.rig.legs){leg.pivot.rotation.x=-1.52*blend;leg.joint.rotation.x=1.48*blend;leg.end.rotation.x=.04*blend;}
-        agent.rig.body.position.y-=.13*blend;
-        agent.rig.root.userData.ambientGesture="rest";
-        continue;
+      const seatSpec=stop&&item?welfareSeat(item.defId,stop.visit.seat):null;
+      if(stop&&restRoom&&seatSpec&&item){
+        const furniture=this.buildingsGroup.children.find(o=>o.userData.roomId===restRoom.id)?.children.find(o=>o.userData.equipmentSlot===stop.visit.stationIndex);
+        if(furniture){
+          const seat=furniture.localToWorld(new THREE.Vector3(seatSpec.x,seatSpec.y,seatSpec.z));
+          const approach=furniture.localToWorld(new THREE.Vector3(seatSpec.approachX,0,seatSpec.approachZ));
+          const key=JSON.stringify([restRoom.id,stop.visit.stationIndex,stop.visit.seat,agent.currentPos.x,agent.currentPos.z,approach.x,approach.z]);
+          if(agent.seatApproach?.key!==key)agent.seatApproach={key,route:planSeatApproach(agent.currentPos,approach,this.roomStaffBounds(restRoom),this.staffObstacles.get(restRoom.id)??[])};
+          const route=agent.seatApproach.route;
+          if(route){
+            const progress=1-stop.remaining/stop.total,phase=seatPhase(progress,reduced),sample=sampleIdleRoute(route,phase.approach*idleRouteLength(route));
+            agent.group.position.set(sample.point.x,approach.y,sample.point.z);
+            if(phase.walk){
+              const angle=sample.angle+(progress>.82?Math.PI:0);
+              agent.group.rotation.y=angle;
+              agent.walkCycle+=agent.group.position.distanceTo(priorVisual)*6.2;
+              poseStaffRig(agent.rig,"walking",time,agent.walkCycle);
+            }else{
+              agent.group.position.lerp(new THREE.Vector3(seat.x,approach.y,seat.z),phase.sit);
+              agent.group.rotation.y=seatSpec.yaw;
+              poseSeatedStaff(agent.rig,item.defId==="divano"?"divano":"tavolo-mensa",seat.y-approach.y,phase.sit,time,reduced);
+            }
+            continue;
+          }
+        }
+        // A blocked or missing presentation route never fabricates a seat.
+        poseStaffRig(agent.rig,"resting",reduced?0:time,agent.walkCycle);continue;
       }
+      agent.seatApproach=undefined;
       if(moving){
         agent.group.rotation.y=Math.atan2(movement.x,movement.z);
         agent.walkCycle+=movement.length()*6.2;
@@ -2184,14 +2256,28 @@ export class ThreeCampus {
         const station=this.staffStances.get(agent.id)?.station;
         if(station&&Math.hypot(agent.currentPos.x-this.staffStation(row).x,agent.currentPos.z-this.staffStation(row).z)<.04)agent.group.rotation.y=Math.atan2((station.minX+station.maxX)/2-agent.currentPos.x,(station.minZ+station.maxZ)/2-agent.currentPos.z);
         const settled=pose==="walking"?"idle":pose;
-        const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const key=this.idleRoutineKey(row),route=this.idleRoutes.get(agent.id)??null;
         if(!reduced&&!previous.pending.length&&key&&["idle","waiting"].includes(settled)){
           let routine=this.idleRoutines.get(agent.id);
           if(!routine||routine.key!==key){routine={key,age:0};this.idleRoutines.set(agent.id,routine);}
           routine.age+=realDelta;
-          const sample=sampleIdleRoutine(routine.age,agent.rig.seed,route);
-          const room=this.currentGame.rooms.find(r=>r.id===row.roomId);
+          const pair=this.socialPairs.get(agent.id);
+          const social=pair?socialBeat(socialReady.has(pair.key)?this.socialAges.get(pair.key)??0:0,pair,agent.id):null;
+          const sample=sampleIdleRoutine(social?social.soloAge:routine.age,agent.rig.seed,route,!!social);
+          if(social?.hold&&social.position){
+            agent.group.position.x=social.position.x;agent.group.position.z=social.position.z;
+            if(social.face&&Math.hypot(social.face.x-social.position.x,social.face.z-social.position.z)>.015){
+              const angle=Math.atan2(social.face.x-social.position.x,social.face.z-social.position.z),diff=Math.atan2(Math.sin(angle-agent.group.rotation.y),Math.cos(angle-agent.group.rotation.y));
+              agent.group.rotation.y+=THREE.MathUtils.clamp(diff,-realDelta*7,realDelta*7);
+            }
+            if(social.walking){
+              agent.walkCycle+=agent.group.position.distanceTo(priorVisual)*6.2;
+              poseStaffRig(agent.rig,"walking",routine.age,agent.walkCycle);
+              agent.rig.root.userData.ambientGesture="walk";agent.rig.root.userData.socialPartner=pair?pair.a===agent.id?pair.b:pair.a:null;
+            }else poseStaffRig(agent.rig,settled,routine.age,agent.walkCycle,{gesture:"rest",strength:0,social:social.gesture});
+            continue;
+          }
+          const room=this.currentGame.rooms.find(r=>r.id===this.staffStances.get(agent.id)?.roomId);
           const task=room?idleActivity(agent.rig.role,room.type,routine.age,agent.rig.seed,sample.beat.gesture,sample.beat.strength):null;
           const ambient={...sample.beat,task};
           if(route){
@@ -2203,11 +2289,15 @@ export class ThreeCampus {
               agent.walkCycle+=agent.group.position.distanceTo(priorVisual)*6.2;
               poseStaffRig(agent.rig,"walking",routine.age,agent.walkCycle);
               agent.rig.root.userData.ambientGesture="walk";
+            }else if(this.breakVisitors.has(agent.id)&&atBreakStop(route,sample.offset,sample.direction)){
+              poseStaffRig(agent.rig,settled,routine.age,agent.walkCycle,{gesture:"rest",strength:0});
+              agent.rig.root.userData.ambientGesture="break";
             }else poseStaffRig(agent.rig,settled,routine.age,agent.walkCycle,ambient);
           }else poseStaffRig(agent.rig,settled,routine.age,agent.walkCycle,ambient);
-        }else poseStaffRig(agent.rig,settled,time,agent.walkCycle);
+        }else poseStaffRig(agent.rig,settled,reduced?0:time,agent.walkCycle,{gesture:"rest",strength:0,work:this.stationWorkMotion(row,settled)});
       }
     }
+    if(wardrobeChanged)this.staffBatch.setRigs(this.staffAgents.map(a=>a.rig));
     this.staffEvidenceDirty=true;
   }
 

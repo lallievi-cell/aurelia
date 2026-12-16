@@ -466,8 +466,11 @@ test("all six staff roles have articulated limbs, deterministic identity and gro
   const geos=new Set(),mats=new Set();let meshes=0;
   rig.root.traverse(o=>{if(o.isMesh){meshes++;geos.add(o.geometry);mats.add(o.material);}});
   try{
-   assert.ok(meshes>=24&&meshes<=55);
+   assert.ok(meshes>=40&&meshes<=70);
    assert.ok(geos.size<=4&&mats.size<=12);
+   let triangles=0;rig.root.traverse(o=>{if(o.isMesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});
+   assert.ok(triangles<=16000,role+" triangle budget "+triangles);
+   assert.equal(rig.root.userData.rigVersion,3);
    for(const arm of rig.arms){assert.equal(arm.joint.parent,arm.pivot);assert.equal(arm.end.parent,arm.joint);}
    for(const leg of rig.legs){assert.equal(leg.joint.parent,leg.pivot);assert.equal(leg.end.parent,leg.joint);}
    const box=new THREE.Box3();
@@ -568,7 +571,7 @@ test("articulated personnel share four GPU batches without losing transforms or 
   assert.ok(actual.elements.every((v,i)=>Math.abs(v-marker.matrixWorld.elements[i])<1e-5));
   assert.ok(Math.abs(color.r-marker.material.color.r)<1e-6&&Math.abs(color.g-marker.material.color.g)<1e-6&&Math.abs(color.b-marker.material.color.b)<1e-6);
   batch.setRigs(rigs.slice(0,1));batch.update();
-  assert.ok(batch.stats().parts<55&&batch.stats().batches===4);
+  assert.ok(batch.stats().parts<=70&&batch.stats().batches===4);
   batch.setRigs([]);batch.update();assert.equal(batch.stats().parts,0);assert.equal(batch.stats().batches,0);
  }finally{batch.dispose();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
  assert.equal(output.children.length,0);
@@ -647,4 +650,173 @@ test("idle activities reflect professional roles and do not replace productive p
   assert.notDeepEqual(rig.arms.map(a=>[a.pivot.rotation.x,a.joint.rotation.x]),gloves);
   poseStaffRig(rig,"working",4,0);assert.equal(rig.root.userData.ambientActivity,null);
  }finally{geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());}
+});
+
+import {planSocialPairs,socialBeat} from "../src/tycoon/art/staffSocial.ts";
+test("idle conversations pair nearby colleagues only, alternate turns and yield to real work",()=>{
+ const bounds={minX:-4,maxX:4,minZ:-4,maxZ:4},rooms=new Map([["lab",{bounds,obstacles:[]}],["other",{bounds,obstacles:[]}]]);
+ const people=[{id:"a",roomId:"lab",point:{x:0,z:0}},{id:"b",roomId:"lab",point:{x:1.2,z:0}},{id:"c",roomId:"other",point:{x:0,z:0}},{id:"d",roomId:"lab",point:{x:0,z:1.2},eligible:false}];
+ const pairs=planSocialPairs(people,rooms);
+ assert.equal(pairs.length,1);const pair=pairs[0];assert.equal(pair.a,"a");assert.equal(pair.b,"b");
+ assert.equal(planSocialPairs(people.slice(0,2),new Map([["lab",{bounds,obstacles:[{minX:.5,maxX:.7,minZ:-.2,maxZ:.2}]}]])).length,0);
+ assert.equal(planSocialPairs([people[0],{...people[1],point:{x:4,z:0}}],rooms).length,0);
+ assert.equal(socialBeat(2.2,pair,"a").gesture.kind,"speak");
+ assert.equal(socialBeat(2.2,pair,"b").gesture.kind,"listen");
+ assert.equal(socialBeat(3.8,pair,"a").gesture.kind,"listen");
+ assert.equal(socialBeat(3.8,pair,"b").gesture.kind,"speak");
+ assert.equal(socialBeat(8,pair,"a").hold,true);
+ assert.ok(Math.abs(socialBeat(10,pair,"a").soloAge-1)<1e-8);
+ assert.equal(socialBeat(28,pair,"a").hold,true);
+ const rig=createStaffRig("operator","social-test"),geos=new Set(),mats=new Set();rig.root.traverse(o=>{if(o.isMesh){geos.add(o.geometry);mats.add(o.material);}});
+ try{
+  poseStaffRig(rig,"waiting",2,0,{gesture:"rest",strength:0,social:socialBeat(2.2,pair,"a").gesture});
+  assert.equal(rig.root.userData.socialGesture,"speak");assert.equal(rig.root.userData.socialPartner,"b");
+  assert.ok(rig.arms[0].joint.rotation.x<-.5);
+  poseStaffRig(rig,"working",3,0);
+  assert.equal(rig.root.userData.socialGesture,null);assert.equal(rig.root.userData.socialPartner,null);
+  poseStaffRig(rig,"resting",3,0,{gesture:"check",strength:1,social:socialBeat(2.2,pair,"a").gesture,task:{activity:"gloves",strength:1,phase:0}});
+  assert.equal(rig.root.userData.pose,"resting");
+  assert.equal(rig.root.userData.socialGesture,null);
+  assert.equal(rig.root.userData.socialPartner,null);
+  assert.equal(rig.root.userData.ambientActivity,null);
+ }finally{geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());}
+});
+
+test("colleagues approach a reserved meeting space, converse and return without crossing",()=>{
+ const bounds={minX:-5,maxX:5,minZ:-5,maxZ:5},rooms=new Map([["lab",{bounds,obstacles:[]}]]);
+ const people=[{id:"a",roomId:"lab",point:{x:-1.6,z:0}},{id:"b",roomId:"lab",point:{x:1.6,z:0}}];
+ const pairs=planSocialPairs(people,rooms);
+ assert.equal(pairs.length,1);const pair=pairs[0];assert.ok(pair.travel>0);
+ assert.ok(Math.abs(Math.hypot(pair.meetA.x-pair.meetB.x,pair.meetA.z-pair.meetB.z)-1.15)<1e-8);
+ assert.deepEqual(socialBeat(0,pair,"a").position,people[0].point);
+ const moving=socialBeat(1.6+pair.travel/2,pair,"a");
+ assert.equal(moving.walking,true);assert.ok(moving.position.x>people[0].point.x&&moving.position.x<pair.meetA.x);
+ assert.equal(socialBeat(1.6+pair.travel+.7,pair,"a").gesture.kind,"speak");
+ assert.equal(socialBeat(1.6+pair.travel+.7,pair,"b").gesture.kind,"listen");
+ const end=9+2*pair.travel;
+ assert.deepEqual(socialBeat(end-.1,pair,"a").position,people[0].point);
+ assert.equal(socialBeat(end+.1,pair,"a").hold,false);
+ for(let t=0;t<end;t+=.05){
+  const a=socialBeat(t,pair,"a").position,b=socialBeat(t,pair,"b").position;
+  if(a&&b)assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>=1.15-1e-8);
+ }
+ const furniture=new Map([["lab",{bounds,obstacles:[{minX:-.2,maxX:.2,minZ:-.3,maxZ:.3}]}]]);
+ assert.equal(planSocialPairs(people,furniture).length,0);
+ const third={id:"c",roomId:"lab",point:{x:0,z:2},eligible:false,idleRoute:[{x:0,z:2},{x:0,z:-2}]};
+ assert.equal(planSocialPairs([...people,third],rooms).length,0,"a third party's reserved route takes precedence");
+});
+
+import {isCommonIdle,mayVisitRefreshment,planBreakVisit,atBreakStop} from "../src/tycoon/art/staffBreak.ts";
+test("HQ breaks use existing safe space and never override work or cleanroom restrictions",()=>{
+ assert.equal(isCommonIdle("hq",null,"hq","idle",null),true);
+ assert.equal(isCommonIdle("pilot",null,"lab","idle",null),false);
+ assert.equal(isCommonIdle("hq","lab","hq","idle",null),false);
+ assert.equal(isCommonIdle("hq","hq","hq","working",0),false);
+ assert.equal(isCommonIdle("lounge","lounge","lounge","resting",null),false);
+ assert.equal(isCommonIdle("canteen",null,"canteen","resting",null),false);
+ assert.equal(isCommonIdle("hq",null,"hq","walking",null),false);
+ assert.equal(mayVisitRefreshment("hq","commercial"),true);
+ assert.equal(mayVisitRefreshment("hq","operator"),false);
+ assert.equal(mayVisitRefreshment("sterile","commercial"),false);
+ const room={minX:-3,maxX:3,minZ:-3,maxZ:3},corner={minX:-.6,maxX:.6,minZ:-2,maxZ:-1.5};
+ const route=planBreakVisit({x:0,z:0},room,corner,[corner],[]);
+ assert.ok(route&&route.length===2);
+ assert.ok(idleSegmentClear(route[0],route[1],room,[corner],[]));
+ assert.equal(atBreakStop(route,idleRouteLength(route),0),true);
+ assert.equal(atBreakStop(route,idleRouteLength(route),1),false);
+ assert.equal(atBreakStop(route,0,0),false);
+ assert.equal(planBreakVisit({x:0,z:0},room,corner,[corner],[ [{x:0,z:0}] ]),null);
+});
+
+import {staffWorkMotion,sampleWorkMotion} from "../src/tycoon/art/staffWorkMotion.ts";
+test("working station choreography distinguishes equipment and never leaks into rest or idle",()=>{
+ const cases=[["reattore","reactor"],["filtro-pilota","filtration"],["isolatore","aseptic"],["fill-sterile","filling"],["bilancia","weighing"],["hplc","analysis"],["ipc","bench"],["scrivania","console"]];
+ const signatures=new Set();
+ const rig=createStaffRig("operator","work-motion-test"),gs=new Set(),ms=new Set();
+ rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+ try{
+  for(const [id,kind] of cases){
+   assert.equal(staffWorkMotion("working",id),kind);
+   const p=sampleWorkMotion(kind,1,.4);signatures.add(JSON.stringify(p));
+   assert.notDeepEqual(p,sampleWorkMotion(kind,2,.4));
+   for(const pose of ["waiting","ready","walking","resting","idle","blocked"])assert.equal(staffWorkMotion(pose,id),null);
+   poseStaffRig(rig,"working",1,0,{gesture:"rest",strength:0,work:kind});
+   assert.equal(rig.root.userData.workMotion,kind);
+   rig.root.updateMatrixWorld(true);
+   assert.ok(Math.abs(Math.min(...rig.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y)))<.006);
+   poseStaffRig(rig,"resting",2,0,{gesture:"rest",strength:0,work:kind});
+   assert.equal(rig.root.userData.workMotion,null);
+  }
+  assert.equal(signatures.size,cases.length);
+  assert.equal(staffWorkMotion("working","unknown-machine"),null);
+  assert.equal(staffWorkMotion("working",null),null);
+  assert.equal(staffWorkMotion("support"),"support");
+ }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+});
+
+import {staffAttire,defaultStaffAttire} from "../src/tycoon/art/staffAttire.ts";
+test("physical room wardrobe preserves identity, gait and role across GMP, lab and common areas",()=>{
+ assert.equal(staffAttire("plant"),"gmp");assert.equal(staffAttire("sterile"),"gmp");
+ for(const room of ["pilot","qc","discovery","gown"])assert.equal(staffAttire(room),"lab");
+ for(const room of ["canteen","lounge","hq",null,undefined])assert.equal(staffAttire(room),"campus");
+ assert.equal(defaultStaffAttire("operator"),"gmp");
+ const rigs=["campus","lab","gmp"].map(attire=>createStaffRig("operator","same-worker",attire));
+ const gs=new Set(),ms=new Set();
+ try{
+  for(const rig of rigs){
+   assert.equal(rig.role,"operator");assert.equal(rig.root.userData.staffId,"same-worker");
+   assert.deepEqual(rig.root.userData.identity,rigs[0].root.userData.identity);
+   assert.equal(rig.seed,rigs[0].seed);
+   assert.equal(rig.marker.material.color.getHex(),rigs[0].marker.material.color.getHex());
+   rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+   for(const pose of ["walking","working","resting","idle"]){
+    poseStaffRig(rig,pose,1,.8);
+    rig.root.updateMatrixWorld(true);
+    assert.ok(Math.abs(Math.min(...rig.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y)))<.006);
+   }
+  }
+  assert.deepEqual(rigs.map(r=>r.root.userData.attire),["campus","lab","gmp"]);
+  const colors=rig=>{const c=[];rig.root.traverse(o=>{if(o.isMesh)c.push(o.material.color.getHex());});return c;};
+  assert.notDeepEqual(colors(rigs[0]),colors(rigs[1]));
+  assert.notDeepEqual(colors(rigs[1]),colors(rigs[2]));
+  const scene=new THREE.Scene(),output=new THREE.Group();scene.add(output);
+  for(const rig of rigs)scene.add(rig.root);
+  const batch=new StaffBatch(output);
+  try{batch.setRigs(rigs);batch.update();assert.equal(batch.stats().batches,4);}finally{batch.dispose();}
+ }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+});
+
+import {welfareSeat,seatPhase,seatedLegs,seatedActivity,planSeatApproach,WELFARE_SEAT_TOP,WELFARE_ASSET_SCALE} from "../src/tycoon/art/staffSeat.ts";
+import {poseSeatedStaff} from "../src/tycoon/art/staffRig.ts";
+test("welfare seating uses unique real cushion positions and grounded transitions",()=>{
+ const height=WELFARE_SEAT_TOP*WELFARE_ASSET_SCALE;
+ assert.equal(welfareSeat("divano",2),null);assert.equal(welfareSeat("tavolo-mensa",4),null);
+ const seats=Array.from({length:4},(_,i)=>welfareSeat("tavolo-mensa",i));
+ assert.equal(new Set(seats.map(s=>s.x+":"+s.z)).size,4);
+ assert.equal(seats[0].yaw,0);assert.equal(seats[2].yaw,Math.PI);
+ assert.equal(seatPhase(0).approach,0);assert.equal(seatPhase(.5).sit,1);assert.equal(seatPhase(1).approach,0);
+ assert.equal(seatPhase(.1).walk,true);assert.equal(seatPhase(.9).walk,true);
+ const rig=createStaffRig("operator","seat-test","campus"),gs=new Set(),ms=new Set();
+ rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+ try{
+  for(const kind of ["divano","tavolo-mensa"])for(let i=0;i<=20;i++){
+   poseSeatedStaff(rig,kind,height,i/20,i/3);
+   rig.root.updateMatrixWorld(true);
+   const soles=rig.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y);
+   assert.ok(Math.abs(Math.min(...soles))<.006,kind+" ground contact "+soles);
+   assert.equal(rig.root.userData.workMotion,null);
+   assert.equal(rig.root.userData.socialGesture,null);
+  }
+  assert.ok(Math.abs(.365+seatedLegs(height,1).bodyY-height)<1e-8);
+  assert.ok(Array.from({length:70},(_,i)=>seatedActivity("tavolo-mensa",i*.1,0).gesture).includes("drink"));
+  assert.ok(Array.from({length:70},(_,i)=>seatedActivity("tavolo-mensa",i*.1,0).gesture).includes("eat"));
+  poseStaffRig(rig,"walking",4,1);assert.equal(rig.root.userData.seatedActivity,null);assert.equal(rig.marker.position.y,1.28);
+ }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+ const room={minX:-3,maxX:3,minZ:-3,maxZ:3},a={x:-1.7,z:0},b={x:1.7,z:0};
+ assert.ok(planSeatApproach(a,b,room,[]));
+ const obstacle={minX:-.3,maxX:.3,minZ:-.3,maxZ:.3};
+ const route=planSeatApproach(a,b,room,[obstacle]);
+ assert.ok(route&&route.length===3);
+ assert.ok(route.slice(1).every((p,i)=>idleSegmentClear(route[i],p,room,[obstacle],[])));
+ assert.equal(planSeatApproach(a,b,room,[{minX:-.2,maxX:.2,minZ:-3,maxZ:3}]),null);
 });

@@ -1,4 +1,7 @@
 import * as THREE from "three";
+import {createStaffRig,poseStaffRig} from "../../src/tycoon/art/staffRig.ts";
+import type {StaffAttire} from "../../src/tycoon/art/staffAttire.ts";
+import type {Role} from "../../src/tycoon/model.ts";
 import { STARTER_ASSETS, createStarterAsset, type StarterAssetId, type AssetActivity } from "../../src/tycoon/art/starterAssets.ts";
 
 import { PRODUCTION_ASSETS, createProductionAsset, type ProductionAssetId } from "../../src/tycoon/art/productionAssets.ts";
@@ -20,17 +23,20 @@ const supportIds=new Set(["armadietti","badge","gabbia","baia","gdp"]);
 const accessoryIds=new Set(["transpallet","accettazione","allarme","ipc","vestizione","archivio-stab","banco"]);
 const clinicalAccessoryIds=new Set(["pharmacy","unitdose","biostat","pv","imp","tmf"]);
 const logisticsRooms=new Set(["warehouse","cold","power","water"]);
-const entries=family==="production"||family==="analytical"||family==="logistics"||family==="packaging"||family==="clinical"||family==="office"||family==="support"||family==="accessories"||family==="clinical-support"?(Object.keys(PRODUCTION_ASSETS) as ProductionAssetId[]).filter(id=>family==="accessories"?accessoryIds.has(id):family==="clinical-support"?clinicalAccessoryIds.has(id):family==="office"?officeIds.has(id):family==="support"?supportIds.has(id):family==="clinical"?clinicalIds.has(id):family==="packaging"?packagingIds.has(id):!packagingIds.has(id)&&!clinicalIds.has(id)&&!officeIds.has(id)&&!supportIds.has(id)&&!accessoryIds.has(id)&&!clinicalAccessoryIds.has(id)&&(family==="analytical"?analyticalRooms:family==="logistics"?logisticsRooms:productionRooms).has(PRODUCTION_ASSETS[id].room)).map(id=>({id,kind:null,interior:null,assetId:null,productionId:id,...PRODUCTION_ASSETS[id],motif:family==="accessories"?"Accessori tecnici · modello dedicato":family==="clinical-support"?"Supporto clinico · modello dedicato":family==="office"?"Arredi amministrativi · modello dedicato":family==="support"?"Servizi e movimentazione · modello dedicato":family==="clinical"?"Ricerca e clinica · modello dedicato":family==="analytical"?"Strumentazione analitica · modello dedicato":family==="logistics"?"Logistica e utilities · modello dedicato":family==="packaging"?"Confezionamento e controllo ambientale · modello dedicato":"Attrezzatura di produzione · modello dedicato"})):[ 
+const staffLabels:Record<Role,string>={operator:"Operatore GMP",scientist:"Scienziato",qa:"Analista qualità",clinical:"Clinico",regulatory:"Regolatorio",commercial:"Commerciale"};
+const entries=family==="wardrobe"?(["campus","lab","gmp"] as StaffAttire[]).map(attire=>({id:"wardrobe-"+attire,staffRole:"operator" as Role,attire,kind:null,interior:null,assetId:null,productionId:null,name:attire==="campus"?"Divisa campus":attire==="lab"?"Divisa laboratorio":"Tuta GMP",motif:"Stesso operatore · cambio di abbigliamento",room:"hq" as const,maxLevel:1})):family==="staff"?(Object.keys(staffLabels) as Role[]).map(staffRole=>({id:"staff-"+staffRole,staffRole,kind:null,interior:null,assetId:null,productionId:null,name:staffLabels[staffRole],motif:"Personaggio articolato · identità e uniforme",room:"hq" as const,maxLevel:1})):family==="welfare"?(["divano","caffe","tavolo-mensa","bancone-mensa"] as const).map(id=>({id,kind:null,interior:null,assetId:null,productionId:id,...PRODUCTION_ASSETS[id],motif:"Arredo benessere · modello dedicato"})):family==="production"||family==="analytical"||family==="logistics"||family==="packaging"||family==="clinical"||family==="office"||family==="support"||family==="accessories"||family==="clinical-support"?(Object.keys(PRODUCTION_ASSETS) as ProductionAssetId[]).filter(id=>family==="accessories"?accessoryIds.has(id):family==="clinical-support"?clinicalAccessoryIds.has(id):family==="office"?officeIds.has(id):family==="support"?supportIds.has(id):family==="clinical"?clinicalIds.has(id):family==="packaging"?packagingIds.has(id):!packagingIds.has(id)&&!clinicalIds.has(id)&&!officeIds.has(id)&&!supportIds.has(id)&&!accessoryIds.has(id)&&!clinicalAccessoryIds.has(id)&&(family==="analytical"?analyticalRooms:family==="logistics"?logisticsRooms:productionRooms).has(PRODUCTION_ASSETS[id].room)).map(id=>({id,kind:null,interior:null,assetId:null,productionId:id,...PRODUCTION_ASSETS[id],motif:family==="accessories"?"Accessori tecnici · modello dedicato":family==="clinical-support"?"Supporto clinico · modello dedicato":family==="office"?"Arredi amministrativi · modello dedicato":family==="support"?"Servizi e movimentazione · modello dedicato":family==="clinical"?"Ricerca e clinica · modello dedicato":family==="analytical"?"Strumentazione analitica · modello dedicato":family==="logistics"?"Logistica e utilities · modello dedicato":family==="packaging"?"Confezionamento e controllo ambientale · modello dedicato":"Attrezzatura di produzione · modello dedicato"})):[ 
   ...(Object.keys(furnitureLabels) as InteriorKind[]).map(interior=>({id:"interior-"+interior,productionId:null,kind:null,interior,assetId:null,...furnitureLabels[interior],room:interior,maxLevel:1})),
   ...(["pilot","qc"] as SampleRoomKind[]).map(kind=>({id:"room-"+kind,productionId:null,kind,interior:null,assetId:null,name:kind==="pilot"?"Laboratorio pilota":"Controllo qualità",motif:"Stanza campione · pareti sezionabili",room:kind,maxLevel:1})),
   ...(Object.keys(STARTER_ASSETS) as StarterAssetId[]).map(id=>({id,productionId:null,kind:null,interior:null,assetId:id,...STARTER_ASSETS[id]}))
 ];
 for(const meta of entries){
   const id=meta.id;
+  const staffRole="staffRole" in meta?meta.staffRole:null;
+  const attire="attire" in meta?meta.attire:undefined;
   const card=document.createElement("article");
   card.className=meta.kind?"asset room-sample":meta.interior?"asset interior-sample":"asset";card.dataset.asset=id;
   const host=document.createElement("div");host.className="viewer";
-  const tag=document.createElement("span");tag.className="tag";tag.textContent=({hq:"DIREZIONE",warehouse:"MAGAZZINO",pilot:"PILOTA",qc:"CONTROLLO QUALITÀ",plant:"PRODUZIONE GMP",sterile:"ASETTICO",discovery:"RICERCA",stability:"STABILITÀ",preclinical:"PRECLINICA",cold:"CATENA DEL FREDDO",power:"ENERGIA",water:"ACQUA",pack:"CONFEZIONAMENTO",phase1:"CLINICA I",phase23:"CLINICA II–III",gown:"SPOGLIATOIO",quarantine:"QUARANTENA",shipping:"SPEDIZIONI",regulatory:"REGOLATORIO"} as const)[meta.room];host.append(tag);
+  const tag=document.createElement("span");tag.className="tag";tag.textContent=staffRole?"PERSONALE":({lounge:"SALA RELAX",canteen:"MENSA",hq:"DIREZIONE",warehouse:"MAGAZZINO",pilot:"PILOTA",qc:"CONTROLLO QUALITÀ",plant:"PRODUZIONE GMP",sterile:"ASETTICO",discovery:"RICERCA",stability:"STABILITÀ",preclinical:"PRECLINICA",cold:"CATENA DEL FREDDO",power:"ENERGIA",water:"ACQUA",pack:"CONFEZIONAMENTO",phase1:"CLINICA I",phase23:"CLINICA II–III",gown:"SPOGLIATOIO",quarantine:"QUARANTENA",shipping:"SPEDIZIONI",regulatory:"REGOLATORIO"} as const)[meta.room];host.append(tag);
   const label=document.createElement("div");label.className="label";
   const title=document.createElement("div");const h=document.createElement("h2");h.textContent=meta.name;
   const desc=document.createElement("p");desc.textContent=meta.motif;title.append(h,desc);
@@ -59,7 +65,9 @@ for(const meta of entries){
     furniture.traverse(o=>{if(o instanceof THREE.Mesh){gs.add(o.geometry);if(!Array.isArray(o.material))ms.add(o.material);}});
     gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());furniture.removeFromParent();furniture.clear();
   }}:null;
-  const asset=sample??furnitureAsset??(meta.productionId?createProductionAsset(meta.productionId,PRODUCTION_ASSETS[meta.productionId].maxLevel):createStarterAsset(meta.assetId!));scene.add(asset.root);
+  const rig=staffRole?createStaffRig(staffRole,"gallery-"+staffRole,attire):null;
+  const staffAsset=rig?{root:rig.root,pose(activity:AssetActivity,t:number){poseStaffRig(rig,activity==="working"?"working":activity==="offline"?"waiting":"idle",t,1.4);},dispose(){const gs=new Set<THREE.BufferGeometry>(),ms=new Set<THREE.Material>();rig.root.traverse(o=>{if(o instanceof THREE.Mesh){gs.add(o.geometry);if(!Array.isArray(o.material))ms.add(o.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());rig.root.removeFromParent();}}:null;
+  const asset=staffAsset??sample??furnitureAsset??(meta.productionId?createProductionAsset(meta.productionId,PRODUCTION_ASSETS[meta.productionId].maxLevel):createStarterAsset(meta.assetId!));scene.add(asset.root);
   const base=new THREE.Mesh(new THREE.BoxGeometry(2.12,.10,1.95),new THREE.MeshStandardMaterial({color:"#EDE5D2",roughness:.93}));
   base.position.y=-.052;base.receiveShadow=true;if(!sample)scene.add(base);else{base.geometry.dispose();base.material.dispose();}
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:"#D5E6DF",roughness:1}));
@@ -67,9 +75,9 @@ for(const meta of entries){
   const camera=new THREE.OrthographicCamera(-2,2,2,-2,.1,30);
   function draw(){
     const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
-    const aspect=w/h,half=sample?Math.max(3.7,4.9/aspect):Math.max(1.48,1.42/aspect);
+    const aspect=w/h,half=rig?Math.max(.84,.72/aspect):sample?Math.max(3.7,4.9/aspect):Math.max(1.48,1.42/aspect);
     camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();
-    const a=angle+Math.PI*.22;if(sample){sample.setViewAngle(a);camera.position.set(Math.sin(a)*10,7.8,Math.cos(a)*10);camera.lookAt(0,.75,0);}else{camera.position.set(Math.sin(a)*5,3.8,Math.cos(a)*5);camera.lookAt(0,furniture? .62:.91,0);}
+    const a=angle+Math.PI*.22;if(sample){sample.setViewAngle(a);camera.position.set(Math.sin(a)*10,7.8,Math.cos(a)*10);camera.lookAt(0,.75,0);}else{camera.position.set(Math.sin(a)*5,rig?2.45:3.8,Math.cos(a)*5);camera.lookAt(0,rig?.64:furniture?.62:.91,0);}
     renderer.setSize(w,h,false);renderer.render(scene,camera);
   }
   views.push({renderer,scene,camera,asset,host,draw});
