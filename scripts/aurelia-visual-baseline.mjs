@@ -70,6 +70,8 @@ async function capture(page,result,label){
   assert.equal(stats.roomEnvelopes?.length,game.rooms.length,"live room envelope per saved room");
   assert.ok(stats.roomEnvelopes.every(e=>e.sides===4&&e.cutaways.length===2),"four wall kits with two visible upper walls at diagonal");
   assert.equal(stats.roomEnvelopes.filter(e=>e.door!==null).length,stats.corridors.thresholds,"doors and corridor thresholds agree");
+  assert.ok(stats.roomEnvelopes.every(e=>typeof e.character==="string"&&e.detailCount>0),"all live rooms have distinct wall character and flush detail");
+  assert.ok(new Set(stats.roomEnvelopes.map(e=>e.character)).size>=3,"starter campus has multiple room character families");
   const starterRooms=game.rooms.filter(r=>["hq","warehouse","pilot","qc"].includes(r.type));
   assert.deepEqual(stats.interiors.map(i=>i.roomId).sort(),starterRooms.map(r=>r.id).sort(),"starter interiors attached to live rooms");
   for(const interior of stats.interiors){
