@@ -312,3 +312,30 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
 .aurelia-tech-prerequisites span[data-owned="true"]{background:#dcece0;color:#28644d;}
 .aurelia-science-console button:focus-visible{outline:2px solid #397f70;outline-offset:1px;}
 @media(max-width:420px){.aurelia-science-hero{padding:10px 12px;}.aurelia-science-hero h2{font-size:26px;}.aurelia-science-metrics>div{padding:6px;}.aurelia-science-metrics strong{font-size:18px;}.aurelia-tech-branches{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+/* U1.6 — personnel operations console */
+.aurelia-staff-console{max-width:760px;min-width:0;padding-bottom:12px;}
+.aurelia-staff-hero{background:var(--deck,#183437);color:#f4f1e7;border-radius:12px;padding:14px 16px;border:1px solid #456661;}
+.aurelia-staff-hero h2{font-size:30px;font-weight:700;letter-spacing:-.02em;}
+.aurelia-staff-hero p:last-child{color:#c1d5ce;}
+.aurelia-staff-kicker{font-size:10px;font-weight:750;letter-spacing:.11em;color:#85c9b3;margin-bottom:6px;}
+.aurelia-staff-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;}
+.aurelia-staff-metrics>div{display:grid;gap:3px;padding:8px;background:#fbfaf3;border:1px solid #cbd9ce;border-radius:7px;min-width:0;}
+.aurelia-staff-metrics span{font-size:11px;color:#526f67;font-weight:650;overflow-wrap:anywhere;}
+.aurelia-staff-metrics strong{color:#203e3b;font-size:21px;font-variant-numeric:tabular-nums;}
+.aurelia-staff-metrics [data-warning="true"]{background:#f8eed9;border-color:#c6a367;}
+.aurelia-staff-shortcuts,.aurelia-staff-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;}
+.aurelia-staff-filters{grid-template-columns:repeat(4,minmax(0,1fr));}
+.aurelia-staff-shortcuts button,.aurelia-staff-filters button{min-height:44px;background:#e6ebe1;border:1px solid #bccdc0;border-radius:7px;padding:5px;font-size:11px;font-weight:700;color:#315b55;overflow-wrap:anywhere;}
+.aurelia-staff-filters button[aria-pressed="true"]{background:#25464a;color:#f4f1e7;border-color:#25464a;}
+.aurelia-staff-section-head{display:flex;align-items:center;justify-content:space-between;font-size:20px;font-weight:750;color:#25433e;}
+.aurelia-staff-section-head span{font-size:13px;font-variant-numeric:tabular-nums;color:#526f67;}
+.aurelia-staff-card{background:#fbfaf3;border:1px solid #cbd9ce;border-left:4px solid #478d78;border-radius:9px;min-width:0;}
+.aurelia-staff-card .seal{border-radius:8px;}
+.aurelia-staff-assignment{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;margin-top:8px;background:#e9eee4;border:1px solid #d2dfd3;border-radius:6px;padding:8px;font-size:12px;color:#315b55;}
+.aurelia-staff-assignment strong{font-size:11px;font-weight:750;color:#28644d;}
+.aurelia-staff-assignment strong[data-pose="walking"],.aurelia-staff-assignment strong[data-pose="blocked"]{color:#795221;}
+.aurelia-staff-seats>p{width:100%;font-size:11px;color:#526f67;font-weight:750;}
+.aurelia-staff-seats button{border:1px solid #cbd9ce;border-radius:7px;}
+.aurelia-staff-console button:focus-visible{outline:2px solid #397f70;outline-offset:1px;}
+@media(max-width:420px){.aurelia-staff-hero{padding:10px 12px;}.aurelia-staff-hero h2{font-size:26px;}.aurelia-staff-metrics{grid-template-columns:repeat(2,minmax(0,1fr));}.aurelia-staff-filters{grid-template-columns:repeat(3,minmax(0,1fr));}}

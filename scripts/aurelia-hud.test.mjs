@@ -182,6 +182,27 @@ try{
      assert.ok(await technologies.locator("[data-tech-state]").count()>0);
    }
    await capture(page,p,"technology-branch");
+   await page.getByRole("navigation",{name:"Gestione campus"}).getByRole("button",{name:"Staff",exact:true}).click();
+   const staff=page.getByTestId("staff-console");
+   await staff.waitFor({state:"visible"});
+   assert.equal(await staff.getByTestId("staff-metrics").locator("> div").count(),4);
+   const filters=staff.getByRole("group",{name:"Filtra personale per ruolo"});
+   assert.equal(await filters.getByRole("button").count(),7);
+   const roster=staff.getByTestId("staff-roster");
+   const operatorCard=roster.getByTestId("staff-operator").first();
+   await operatorCard.waitFor({state:"visible"});
+   const operatorId=await operatorCard.getAttribute("data-staff-id");
+   assert.ok(operatorId);
+   assert.ok(["walking","blocked","idle","waiting","ready","working","support"].includes(await operatorCard.getAttribute("data-pose")));
+   assert.ok(await operatorCard.getByTestId("staff-assignment-"+operatorId).count());
+   await capture(page,p,"staff-roster");
+   const roleFilter=filters.getByRole("button").nth(1);
+   await roleFilter.click();assert.equal(await roleFilter.getAttribute("aria-pressed"),"true");
+   assert.ok(await roster.getByTestId("staff-operator").count()>0);
+   await filters.getByRole("button",{name:"Tutti",exact:true}).click();
+   await staff.getByRole("button",{name:"Assunzioni",exact:true}).click();
+   await staff.getByTestId("staff-recruitment").waitFor({state:"visible"});
+   await capture(page,p,"staff-recruitment");
    assert.deepEqual(p.errors,[]);p.complete=true;
   }catch(e){p.failure=String(e);await page.screenshot({path:dir+"/"+name+"-failure.png",timeout:15000}).catch(()=>{});}
   finally{await ctx.close();}

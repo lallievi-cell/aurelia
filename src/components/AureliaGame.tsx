@@ -1791,28 +1791,39 @@ function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }
   const bench = game.staff.filter((member) => !member.roomId).reduce((sum, member) => sum + member.salary, 0);
   const visible = role === "tutti" ? game.staff : game.staff.filter((member) => member.role === role);
   const waiting = role === "tutti" ? game.candidates : game.candidates.filter((member) => member.role === role);
+  const snapshots=new Map(staffPresentation(game).map(p=>[p.staffId,p]));
+  const assigned=game.staff.filter(member=>!!member.roomId).length;
+  const travelling=game.staff.filter(member=>snapshots.get(member.id)?.pose==="walking").length;
+  const blocked=game.staff.filter(member=>snapshots.get(member.id)?.pose==="blocked").length;
+  const stateLabel={walking:"In arrivo",blocked:"Percorso bloccato",idle:"In attesa",waiting:"In attesa",ready:"Pronto alla postazione",working:"In lavorazione",support:"Supporto operativo"} as const;
   return (
-    <div className="mx-auto grid max-w-lg gap-3">
-      <header className="badge px-4 py-3" style={{ boxShadow: "inset 5px 0 0 #1b7a64, 0 8px 18px rgba(18,38,44,.05)" }}>
-        <p className="text-[11px] tracking-widest text-mist uppercase">Registro del personale</p>
-        <h2 className="font-display text-3xl">Persone</h2>
+    <div data-testid="staff-console" className="aurelia-staff-console mx-auto grid max-w-lg gap-3">
+      <header className="aurelia-staff-hero">
+        <p className="aurelia-staff-kicker">RISORSE UMANE</p>
+        <h2 className="font-display text-3xl">Personale</h2>
         <p className="text-sm text-mist">
           {game.staff.length} di {cap} in direzione · stipendi {euro(payroll(game))}/sett.
           {bench ? ` · ${euro(bench)} fermi in panchina` : ""}
         </p>
       </header>
-      <div className="flex w-full min-w-0 gap-2 overflow-x-auto pb-1">
-        <button type="button" onClick={() => setRole("tutti")} className={`min-h-11 shrink-0 rounded-full px-3 text-sm ${role === "tutti" ? "bg-ink text-card" : "bg-card"}`}>Tutti</button>
+      <div data-testid="staff-metrics" className="aurelia-staff-metrics"><div><span>Assegnati</span><strong>{assigned}/{game.staff.length}</strong></div><div><span>In arrivo</span><strong>{travelling}</strong></div><div data-warning={blocked>0}><span>Percorso bloccato</span><strong>{blocked}</strong></div><div><span>Candidati</span><strong>{game.candidates.length}</strong></div></div>
+      <nav className="aurelia-staff-shortcuts" aria-label="Sezioni personale">{[{id:"staff-roster",label:"Dipendenti"},{id:"staff-recruitment",label:"Assunzioni"}].map(section=><button type="button" key={section.id} onClick={e=>e.currentTarget.closest("[data-testid=staff-console]")?.querySelector(`[data-testid="${section.id}"]`)?.scrollIntoView({block:"start",behavior:"instant"})}>{section.label}</button>)}</nav>
+      <div className="aurelia-staff-filters" role="group" aria-label="Filtra personale per ruolo">
+        <button type="button" aria-pressed={role==="tutti"} onClick={() => setRole("tutti")} className={`min-h-11 shrink-0 rounded-full px-3 text-sm ${role === "tutti" ? "bg-ink text-card" : "bg-card"}`}>Tutti</button>
         {ROLE_ORDER.map((id) => (
-          <button key={id} type="button" onClick={() => setRole(id)} className={`min-h-11 shrink-0 rounded-full px-3 text-sm ${role === id ? "bg-ink text-card" : "bg-card"}`}>
+          <button key={id} type="button" aria-pressed={role===id} onClick={() => setRole(id)} className={`min-h-11 shrink-0 rounded-full px-3 text-sm ${role === id ? "bg-ink text-card" : "bg-card"}`}>
             {ROLE_LABEL[id]}
           </button>
         ))}
       </div>
+      <section data-testid="staff-roster" className="grid gap-3"><h3 className="aurelia-staff-section-head">Dipendenti <span>{visible.length}</span></h3>
+      {visible.length===0&&<p className="text-sm text-mist">Nessun dipendente con questo ruolo.</p>}
       {visible.map((member) => {
         const seats = seatsFor(game, member);
+        const pose=snapshots.get(member.id)?.pose??"idle";
+        const destination=game.rooms.find(r=>r.id===member.roomId);
         return (
-          <article key={member.id} data-testid={`staff-${member.role}`} className="badge px-3 py-3" style={{ boxShadow: `inset 5px 0 0 ${ROLE_INK[member.role]}, 0 8px 18px rgba(18,38,44,.05)` }}>
+          <article key={member.id} data-testid={`staff-${member.role}`} data-staff-id={member.id} data-pose={pose} className="aurelia-staff-card badge px-3 py-3" style={{ borderLeftColor: ROLE_INK[member.role] }}>
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="seal sm" style={{ background: ROLE_INK[member.role] }}>{mono(member.name)}</span>
@@ -1829,7 +1840,7 @@ function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }
                   apply(dismiss(game, member.id));
                 }}
               >
-                Esci · {euro(member.salary * 2)}
+                Congeda · {euro(member.salary * 2)}
               </button>
             </div>
             <div className="mt-2 flex items-center justify-between">
@@ -1851,9 +1862,11 @@ function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }
                 <span className="text-mist">{member.veteran.note}</span>
               </div>
             )}
+            <div className="aurelia-staff-assignment" data-testid={"staff-assignment-"+member.id}><span>{destination?roomDef(destination.type).name:"Non assegnato"}</span><strong data-pose={pose}>{stateLabel[pose]}</strong></div>
             <p className="mt-2 text-sm">{dutyOf(game, member)}</p>
             <p className="text-sm text-mist">{TRAIT_NOTE[member.trait]}</p>
-            <div className="mt-2 flex flex-wrap gap-1">
+            <div className="aurelia-staff-seats mt-2 flex flex-wrap gap-1">
+              <p>Assegna postazione</p>
               {member.roomId ? (
                 <button
                   type="button"
@@ -1897,14 +1910,15 @@ function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }
           </article>
         );
       })}
-      <h3 className="font-display text-2xl">In attesa</h3>
+      </section>
+      <section data-testid="staff-recruitment" className="grid gap-3"><h3 className="aurelia-staff-section-head">Candidati <span>{waiting.length}</span></h3>
       <p className="text-sm text-mist">Restano poche settimane, poi vanno da un'altra parte. Alzare la direzione fa entrare più persone.</p>
       {waiting.length === 0 ? <p className="text-sm text-mist">Nessuno in questa coda.</p> : null}
       {waiting.map((member) => {
         const weeks = Math.max(0, member.leave - game.week);
         const full = game.staff.length >= cap;
         return (
-          <article key={member.id} className="badge px-3 py-3" style={{ boxShadow: `inset 5px 0 0 ${ROLE_INK[member.role]}, 0 8px 18px rgba(18,38,44,.05)` }}>
+          <article key={member.id} data-testid={"candidate-"+member.id} className="aurelia-staff-card badge px-3 py-3" style={{ borderLeftColor: ROLE_INK[member.role] }}>
             <div className="flex items-center gap-2">
               <span className="seal sm" style={{ background: ROLE_INK[member.role] }}>{mono(member.name)}</span>
               <span>
@@ -1930,6 +1944,7 @@ function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }
           </article>
         );
       })}
+      </section>
     </div>
   );
 }
