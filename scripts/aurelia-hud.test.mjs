@@ -93,6 +93,27 @@ try{
      assert.equal(await card.isDisabled(),blocked);
      assert.equal(await card.locator(blocked?".aurelia-catalog-block":".aurelia-catalog-ready").count(),1);
    }
+   const previewIds=["reattore","filtro-pilota","cappa"];
+   const urls=[];
+   for(const id of previewIds){
+     const preview=gear.getByTestId("gear-preview-"+id);
+     await preview.locator("img").waitFor({state:"attached",timeout:60000});
+     await page.waitForFunction(id=>{
+       const img=document.querySelector('[data-testid="gear-preview-'+id+'"] img');
+       return img&&img.complete&&img.naturalWidth===240&&img.naturalHeight===180;
+     },id);
+     const src=await preview.locator("img").getAttribute("src");
+     assert.ok(src?.startsWith("data:image/png;base64,")&&src.length>2000,"actual rendered PNG");
+     urls.push(src);
+   }
+   assert.equal(new Set(urls).size,previewIds.length,"distinct rendered model thumbnails");
+   await slot.click();assert.equal(await gear.count(),0);
+   await slot.click();
+   for(let i=0;i<previewIds.length;i++){
+     const img=gear.getByTestId("gear-preview-"+previewIds[i]).locator("img");
+     await img.waitFor({state:"attached"});
+     assert.equal(await img.getAttribute("src"),urls[i],"cached preview after reopening catalog");
+   }
    await capture(page,p,"equipment-catalog");
    await reactor.click();
    await next.click();
