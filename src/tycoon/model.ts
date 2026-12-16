@@ -1,5 +1,6 @@
 import { deliverMilestone, collectReceivables, type Receivable, type ContractPayment } from "@/tycoon/engine/workingCapital";
-import { campusNavigation, missingConnection, cellKey, type Cell } from "@/tycoon/engine/navigation";
+import { campusNavigation, doorRoute, missingConnection, cellKey, type Cell } from "@/tycoon/engine/navigation";
+import { refreshStaffMotion, type StaffMotion } from "@/tycoon/engine/staffMotion";
 import { BALANCE, baseLineSpeed, productionRisk } from "@/tycoon/balance";
 import { nextRandom, seedFromString, spendPhaseTime, validMoney } from "@/tycoon/engine/foundation";
 import { type WeekLedger } from "@/tycoon/ledger";
@@ -198,6 +199,7 @@ export type Game = {
   tiles: Tile[][];
   rooms: Room[];
   staff: Staff[];
+  staffMotion?: Record<string,StaffMotion>;
   candidates: Staff[];
   api: number;
   solvent: number;
@@ -678,6 +680,7 @@ export function newGame(name: string, focus: Focus): Game {
   g.candidates.push(person(g, "qa", 3, 7), person(g, "operator", 4, 8), person(g, "commercial", 2, 9));
   pushLog(g, `${g.name} ha solo il lotto fondazione. Allunga il corridoio, poi magazzino e pilota.`, "info");
   refreshOffers(g, true);
+  refreshStaffMotion(g);
   return g;
 }
 
@@ -696,6 +699,7 @@ export function normalize(input: unknown): Game | null {
   g.offers ??= [];
   heal(g);
   migrateNavigation(g);
+  refreshStaffMotion(g);
   return g;
 }
 
@@ -908,6 +912,7 @@ export function placeCorridor(g: Game, c: number, r: number) {
   postCash(next, "capex", -(8_000));
   next.tiles[r]![c]!.corridor = true;
   markGoals(next);
+  refreshStaffMotion(next);
   return next;
 }
 export function removeCorridor(g: Game, c: number, r: number) {
@@ -918,6 +923,7 @@ export function removeCorridor(g: Game, c: number, r: number) {
   const refund=corridorRefund(g,c,r);
   next.freeConnectionTiles=next.freeConnectionTiles?.filter(k=>k!==cellKey({c,r}));
   if(refund)postCash(next, "assetSale", refund);
+  refreshStaffMotion(next);
   return next;
 }
 
@@ -962,6 +968,7 @@ export function placeRoom(g: Game, type: RoomType, c: number, r: number) {
   pushLog(next, `${def.name} posata. Senza macchine non lavora.`, "good");
   if (!roomOnline(next, room)) pushLog(next, `${def.name} non è collegata alla direzione.`, "bad");
   markGoals(next);
+  refreshStaffMotion(next);
   return next;
 }
 
@@ -976,6 +983,7 @@ export function removeRoom(g: Game, id: string) {
   for (const t of roomTiles(room)) next.tiles[t.r]![t.c]!.roomId = null;
   next.rooms = next.rooms.filter((r) => r.id !== id);
   postCash(next, "assetSale", Math.round(roomDef(room.type).shell * 0.5));
+  refreshStaffMotion(next);
   return next;
 }
 
@@ -1032,6 +1040,7 @@ export function moveRoom(g: Game, id: string, newC: number, newR: number): Game 
   if (!roomOnline(next, room)) {
     pushLog(next, `${def.name} non è collegata alla direzione.`, "bad");
   }
+  refreshStaffMotion(next);
   return next;
 }
 
@@ -1068,6 +1077,7 @@ export function expandRoom(g: Game, id: string) {
   while (room.slots.length < def.anchorsExpanded) room.slots.push({ item: null });
   for (const t of roomTiles(room)) next.tiles[t.r]![t.c]!.roomId = room.id;
   pushLog(next, `${def.name} si allarga.`, "good");
+  refreshStaffMotion(next);
   return next;
 }
 
@@ -1376,6 +1386,7 @@ export function hire(g: Game, id: string) {
   postCash(next, "staff", -(cost));
   next.staff.push(hired);
   pushLog(next, `${hired.name} entra. ${TRAIT_LABEL[hired.trait]}.`, "good");
+  refreshStaffMotion(next);
   return next;
 }
 export function dismiss(g: Game, id: string) {
@@ -1385,6 +1396,7 @@ export function dismiss(g: Game, id: string) {
   next.staff = next.staff.filter((s) => s.id !== id);
   postCash(next, "staff", -(gone.salary * 2));
   pushLog(next, `${gone.name} esce. Liquidazione ${euro(gone.salary * 2)}.`, "info");
+  refreshStaffMotion(next);
   return next;
 }
 export function assign(g: Game, staffId: string, roomId: string | null) {
@@ -1401,6 +1413,7 @@ export function assign(g: Game, staffId: string, roomId: string | null) {
   }
   member.roomId = roomId;
   markGoals(next);
+  refreshStaffMotion(next);
   return next;
 }
 export function trainCost(g: Game, skill: number) {
@@ -1449,6 +1462,17 @@ export function dutyOf(g: Game, member: Staff) {
   const room = g.rooms.find((item) => item.id === member.roomId);
   if (!room) return "In panchina.";
   const name = roomDef(room.type).name;
+  if((member.role==="operator"||member.role==="qa")&&(!roomOnline(g,room)||room.halt>0))return "Fermo: ripristina il collegamento o il funzionamento della stanza.";
+  const actual=g.productionReport?.week===g.week?g.productionReport.work?.filter(w=>w.roomId===room.id&&(w.staffId===member.id||w.supportIds.includes(member.id))):undefined;
+  if(actual?.length){
+    const kinds=new Set(actual.map(w=>w.phase));
+    const last=kinds.has("rilascio")?"controllo dei lotti":kinds.has("filtro")?"produzione e filtrazione":"produzione";
+    return `Ultima settimana: ha lavorato al ${last}. ${name}.`;
+  }
+  if(member.role==="qa"&&room.type==="qc"&&g.productionReport?.work){
+    if(qcRoomCapacity(g,room)<=0)return "Fermo: serve uno strumento acceso e disponibile.";
+    return g.jobs.some(j=>j.status==="active"&&j.step==="rilascio")?"In attesa del prossimo controllo.":"Pronto: nessun lotto da controllare.";
+  }
   if (member.role === "operator") {
     const only = staffIn(g, room.id, "operator").length === 1;
     const job = g.jobs.find((item) => item.roomId === room.id && item.status === "active");
@@ -2050,11 +2074,17 @@ function reserveLotMaterials(g:Game,job:Job){
   return true;
 }
 
+/** Completed work during the reported week, not a simultaneous station reservation. */
+export type ProductionWork = {
+  lotId:string;jobId:string;sourceRoomId:string;roomId:string;phase:Step;
+  stationIndex:number;staffId:string;supportIds:string[];amount:number;
+};
 export type ProductionReport = {
   week:number; qcCapacity:number; qcUsed:number; waitingQC:number;
   deliveries:{jobId:string; lotId:string; client:string; roomId:string; amount:number; paidNow:boolean}[];
   scrapped:number;
   qcByRoom?:Record<string,number>;
+  work?:ProductionWork[];
   handoffs?:{lotId:string;fromRoomId:string;toRoomId:string}[];
 };
 export function lotProgress(job:Job){
@@ -2073,15 +2103,42 @@ function filterOn(g: Game, room: Room, kind: "pilot" | "plant" | "sterile") {
   return room.slots.some((slot, index) => slot.item?.defId === id && gearOn(g, room.id, index));
 }
 
-export function qcRoomCapacity(g:Game,room:Room){
-  if(room.type!=="qc"||!roomOnline(g,room)||room.halt>0)return 0;
+export function productionStationIndex(g:Game,room:Room,phase:Step):number|null{
+  const reactor=room.type==="pilot"?"reattore":room.type==="plant"?"reattore-gmp":room.type==="sterile"?"bioreattore":null;
+  if(!reactor||phase==="rilascio")return null;
+  const filter=room.type==="pilot"?"filtro-pilota":room.type==="plant"?"filtro":"isolatore";
+  const find=(id:string)=>room.slots.findIndex((s,i)=>s.item?.defId===id&&gearOn(g,room.id,i));
+  const preferred=phase==="filtro"?find(filter):-1;
+  const index=preferred>=0?preferred:find(reactor);
+  return index>=0?index:null;
+}
+export function qcServiceBudget(g:Game,room:Room){
+  const stations:{index:number;left:number}[]=[];
+  const analysts:{id:string;left:number}[]=[];
+  if(room.type!=="qc"||!roomOnline(g,room)||room.halt>0)return {stations,analysts,capacity:0};
   const b=BALANCE.production;
-  const instruments=room.slots.reduce((sum,slot,index)=>{
-    if(!slot.item || !gearOn(g,room.id,index))return sum;
-    return sum+(slot.item.defId==="bilancia"?b.qcBasicCapacity+Math.max(0,slot.item.level-1)*BALANCE.session.calibrationCapacity:slot.item.defId==="hplc"?b.qcHplcCapacityPerLevel*slot.item.level:0);
-  },0);
-  const people=staffIn(g,room.id,"qa").reduce((sum,s)=>sum+b.qcAnalystCapacity*(0.85+0.05*s.skill),0);
-  return Math.min(instruments,people);
+  room.slots.forEach((slot,index)=>{
+    if(!slot.item||!gearOn(g,room.id,index))return;
+    const left=slot.item.defId==="bilancia"?b.qcBasicCapacity+Math.max(0,slot.item.level-1)*BALANCE.session.calibrationCapacity:slot.item.defId==="hplc"?b.qcHplcCapacityPerLevel*slot.item.level:0;
+    if(left>0)stations.push({index,left});
+  });
+  for(const s of staffIn(g,room.id,"qa"))analysts.push({id:s.id,left:b.qcAnalystCapacity*(0.85+0.05*s.skill)});
+  const capacity=Math.min(stations.reduce((n,x)=>n+x.left,0),analysts.reduce((n,x)=>n+x.left,0));
+  analysts.sort((a,b)=>a.id.localeCompare(b.id));
+  return {stations,analysts,capacity};
+}
+export function qcRoomCapacity(g:Game,room:Room){return qcServiceBudget(g,room).capacity;}
+/** Consume both finite resources for each actual QC share. All entries are sequential work, not parallel locks. */
+function recordQCWork(budget:ReturnType<typeof qcServiceBudget>,amount:number,base:Omit<ProductionWork,"stationIndex"|"staffId"|"amount">,out:ProductionWork[]){
+  let left=amount;
+  while(left>1e-10){
+    const station=budget.stations.find(s=>s.left>1e-10);
+    const analyst=budget.analysts.find(s=>s.left>1e-10);
+    if(!station||!analyst)break;
+    const share=Math.min(left,station.left,analyst.left);
+    out.push({...base,stationIndex:station.index,staffId:analyst.id,amount:share});
+    station.left-=share;analyst.left-=share;left-=share;
+  }
 }
 export function qcCapacity(g:Game){return g.rooms.reduce((sum,room)=>sum+qcRoomCapacity(g,room),0);}
 export function releaseReady(g:Game){return qcCapacity(g)>0;}
@@ -2107,7 +2164,8 @@ export function productionStatus(g:Game,job:Job):{label:string;detail:string;blo
   }
   if(job.step==="reazione"&&!job.materialsReserved){const block=material();if(block)return block;}
   if(job.step==="rilascio"){
-    const qc=g.rooms.find(r=>qcRoomCapacity(g,r)>0);
+    const nav=campusNavigation(g);
+    const qc=g.rooms.filter(r=>qcRoomCapacity(g,r)>0).map(r=>({r,distance:doorRoute(nav,room.id,r.id).length||Infinity})).sort((a,b)=>a.distance-b.distance||a.r.id.localeCompare(b.r.id))[0]?.r;
     if(!qc)return result("In attesa del controllo","Prepara un laboratorio con attrezzatura e analista.",true,g.rooms.find(r=>r.type==="qc")?.id??null,"qc");
     const report=g.productionReport,capacity=qcCapacity(g);
     if(report?.week===g.week&&report.qcUsed>=capacity-1e-8&&report.waitingQC>0)return result("Controllo occupato","Il QC sta smaltendo la coda. Amplialo se necessario.",false,qc.id,"queue");
@@ -2140,10 +2198,20 @@ export function chainNote(g: Game, job: Job) {
 
 function produce(g: Game) {
   heal(g);
-  const labs=g.rooms.map(room=>({id:room.id,capacity:qcRoomCapacity(g,room)})).filter(l=>l.capacity>0);
+  const labs=g.rooms.map(room=>({id:room.id,...qcServiceBudget(g,room)})).filter(l=>l.capacity>0);
+  const nav=campusNavigation(g);
+  const labOrder=new Map<string,typeof labs>();
+  const labsFor=(roomId:string)=>{
+    const cached=labOrder.get(roomId);if(cached)return cached;
+    // Every operating production room and QC belongs to the same HQ component.
+    const ordered=labs.map(lab=>({lab,distance:doorRoute(nav,roomId,lab.id).length||Infinity}))
+      .sort((a,b)=>a.distance-b.distance||a.lab.id.localeCompare(b.lab.id)).map(x=>x.lab);
+    labOrder.set(roomId,ordered);return ordered;
+  };
   const qcByRoom:Record<string,number>={};
   const handoffs:NonNullable<ProductionReport['handoffs']>=[];
-  const report:ProductionReport={week:g.week,qcCapacity:labs.reduce((sum,l)=>sum+l.capacity,0),qcUsed:0,waitingQC:0,deliveries:[],scrapped:0,qcByRoom,handoffs};
+  const actualWork:ProductionWork[]=[];
+  const report:ProductionReport={week:g.week,qcCapacity:labs.reduce((sum,l)=>sum+l.capacity,0),qcUsed:0,waitingQC:0,deliveries:[],scrapped:0,qcByRoom,handoffs,work:actualWork};
   g.productionReport=report;
   for (const job of g.jobs) {
     if (job.done >= job.batches || g.week <= job.due) continue;
@@ -2178,6 +2246,7 @@ function produce(g: Game) {
     // Legacy saves may contain excess progress from the former carry-over model.
     job.progress = clamp(job.progress, 0, 1);
     let remaining = 1;
+    const crew=staffIn(g,room.id,"operator").slice().sort((a,b)=>a.id.localeCompare(b.id));
     let warned = false;
     while (remaining > 1e-9 && job.done < job.batches) {
       if(job.step==="reazione"&&!reserveLotMaterials(g,job)){
@@ -2202,13 +2271,17 @@ function produce(g: Game) {
       if(checking){
         let used=Math.max(0,work.progress-before);
         report.qcUsed+=used;
-        for(const lab of labs){
+        for(const lab of labsFor(room.id)){
           const share=Math.min(used,Math.max(0,lab.capacity-(qcByRoom[lab.id]??0)));
           if(share<=1e-9)continue;
           if(before<=1e-9&&!handoffs.some(h=>h.lotId===lotId(job)))handoffs.push({lotId:lotId(job),fromRoomId:room.id,toRoomId:lab.id});
           qcByRoom[lab.id]=(qcByRoom[lab.id]??0)+share;
+          recordQCWork(lab,share,{lotId:lotId(job),jobId:job.id,sourceRoomId:room.id,roomId:lab.id,phase:"rilascio",supportIds:[]},actualWork);
           used-=share;
         }
+      }else if(work.progress>before&&crew[0]){
+        const stationIndex=productionStationIndex(g,room,job.step);
+        if(stationIndex!==null)actualWork.push({lotId:lotId(job),jobId:job.id,sourceRoomId:room.id,roomId:room.id,phase:job.step,stationIndex,staffId:crew[0].id,supportIds:crew.slice(1).map(s=>s.id),amount:work.progress-before});
       }
       job.progress=work.progress;
       remaining=Math.max(0,remaining-(available-work.remaining));
@@ -3022,6 +3095,7 @@ export function tick(g: Game) {
 
   next.history.push(Math.round(next.cash));
   if (next.history.length > 52) next.history.shift();
+  refreshStaffMotion(next,true);
   return next;
 }
 

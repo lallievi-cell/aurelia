@@ -17,7 +17,13 @@ export function roomActivity(g:Game,room:Room):Activity|null{
     if(!ready)return {kind:"blocked",label:issue.title==="Stanza operativa"?"Controllo non pronto":issue.title,machineIds:[],crewWorking:false};
     const report=g.productionReport;
     const worked=report?.week===g.week&&(report.qcByRoom?.[room.id]??0)>1e-9;
-    if(worked)return {kind:"checking",label:"Controlli in corso",machineIds:room.slots.filter((s,i)=>s.item&&["bilancia","hplc"].includes(s.item.defId)&&gearOn(g,room.id,i)).map(s=>s.item!.defId),crewWorking:true};
+    if(worked){
+      // Older saves lack work entries: preserve the old visual fallback. Current
+      // reports identify the exact QC station and worker, not every powered machine.
+      const indices=report?.work?new Set(report.work.filter(w=>w.roomId===room.id&&w.phase==="rilascio"&&g.staff.some(s=>s.id===w.staffId&&s.roomId===room.id&&s.role==="qa")).map(w=>w.stationIndex)):null;
+      const machineIds=room.slots.filter((s,i)=>s.item&&["bilancia","hplc"].includes(s.item.defId)&&gearOn(g,room.id,i)&&(!indices||indices.has(i))).map(s=>s.item!.defId);
+      if(machineIds.length)return {kind:"checking",label:"Controlli in corso",machineIds,crewWorking:true};
+    }
     const waiting=g.jobs.some(j=>j.status==="active"&&j.step==="rilascio");
     return waiting?{...idle,kind:"waiting",label:"Lotti in attesa"}:idle;
   }
