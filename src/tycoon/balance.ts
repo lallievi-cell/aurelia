@@ -5,7 +5,7 @@ export const BALANCE = {
   foundation: { cash: 2_400_000, reputation: 46, quality: 42, power: 6 },
   production: {
     qcBasicCapacity: 1.4, qcHplcCapacityPerLevel: 1.25, qcAnalystCapacity: 1.8,
-    workRate: 3, filterWithEquipment: 1.15, filterWithoutEquipment: 0.35,
+    workRate: 3, filterWithEquipment: 1.15, filterWithoutEquipment: 0.85,
     releaseRate: 1.2, learningSpeed: 0.15,
     baseScrap: 0.04, qualityGapDivisor: 140, knowledgeRiskReduction: 0.05,
     minScrap: 0.02, maxScrap: 0.45,
@@ -17,10 +17,10 @@ export const BALANCE = {
     crewBase: 0.88, crewSkill: 0.04, fastTrait: 1.05,
   },
   contracts: {
-    pay: { pilota: 130_000, standard: 155_000, premium: 200_000, sterile: 240_000 },
+    pay: { pilota: 135_000, standard: 155_000, premium: 200_000, sterile: 240_000 },
     quality: { pilota: 46, standard: 58, premium: 70, sterile: 74 },
     transferMultiplier: 0.7, campaignMultiplier: 1.06,
-    routineBuffer:2, rushBuffer:0, specialistBuffer:2, rushReward:1.25, specialistReward:1.30, specialistQuality:8, introMinWeeks:8,
+    routineBuffer:2, rushBuffer:0, specialistBuffer:2, rushReward:1.25, specialistReward:1.30, specialistQuality:8, specialistEntryGap:8, introMinWeeks:8,
   },
   finance: {
     ledgerWeeks: 52, rankRewardRate: 0.02, rankRewardCap: 1_000_000,
