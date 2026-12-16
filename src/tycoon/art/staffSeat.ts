@@ -3,10 +3,10 @@ export const WELFARE_ASSET_SCALE=.82;
 export type SeatKind="divano"|"tavolo-mensa";
 export function welfareSeat(kind:string,index:number){
  if(!Number.isInteger(index)||index<0)return null;
- if(kind==="divano"&&index<2)return {x:index===0?-.37:.37,y:WELFARE_SEAT_TOP,z:.20,yaw:0,approachX:index===0?-.37:.37,approachZ:.66};
+ if(kind==="divano"&&index<2)return {x:index===0?-.37:.37,y:WELFARE_SEAT_TOP,z:.20,yaw:0,approachX:index===0?-.37:.37,approachZ:.80};
  if(kind==="tavolo-mensa"&&index<4){
   const x=index%2===0?-.36:.36,z=index<2?-.64:.64;
-  return {x,y:WELFARE_SEAT_TOP,z,yaw:index<2?0:Math.PI,approachX:Math.sign(x)*.94,approachZ:z};
+  return {x,y:WELFARE_SEAT_TOP,z,yaw:index<2?0:Math.PI,approachX:Math.sign(x)*1.12,approachZ:z};
  }
  return null;
 }
