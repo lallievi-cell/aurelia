@@ -1356,7 +1356,7 @@ export class ThreeCampus {
       let visit:IdleRoute|null=null;
       if(mayVisitRefreshment(room.type,row.role)&&this.breakVisitors.size===0){
         const corner=this.buildingsGroup.children.find(o=>o.userData.roomId===room.id)?.getObjectByName("aurelia-hq-refreshments");
-        if(corner){const b=new THREE.Box3().setFromObject(corner);if(!b.isEmpty())visit=planBreakVisit(stance.point,bounds,{minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z},obstacles,reserved);}
+        if(corner?.parent){const b=new THREE.Box3().setFromObject(corner.parent);if(!b.isEmpty())visit=planBreakVisit(stance.point,bounds,{minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z},obstacles,reserved);}
       }
       if(visit)this.breakVisitors.add(row.staffId);
       const route=visit??planIdleRoute(stance.point,bounds,obstacles,reserved,staffSeed(row.staffId));
