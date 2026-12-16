@@ -3,7 +3,8 @@ import "./aureliaHud.css";
 import { AtelierCommand, AtelierIcon, AtelierReadout } from "./atelier/Atelier";
 import { AtelierWorkspace } from "./atelier/AtelierWorkspace";
 import { AtelierCommandDeck } from "./atelier/AtelierCommandDeck";
-import { RoomCatalogCard, GearCatalogCard, GearCatalogInfo } from "./AureliaCatalog";
+import { GearCatalogCard, GearCatalogInfo } from "./AureliaCatalog";
+import { AtelierBuildCatalog } from "./atelier/AtelierBuildCatalog";
 import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Minus, Move, Plus, ScrollText, Users, X } from "lucide-react";
 import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, soundWarning, soundBuild, soundInstall, soundTransfer, readAudioSettings, setAudioSettings, setCampusAmbience, releaseCampusAudio, type AudioSettings } from "@/tycoon/audio";
 import { roomActivity } from "@/tycoon/engine/activity";
@@ -938,13 +939,10 @@ function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom }: { game:
         ) : (
           <div className="mt-3 space-y-2">
             <div className="aurelia-catalog-header" data-testid="room-catalog-summary"><strong>Catalogo stanze</strong><small>{available}/{options.length} disponibili</small></div>
-            <p className="text-xs text-mist">La casella selezionata è l'angolo nord-ovest. Lo schema mostra l'ingombro e le postazioni della stanza.</p>
-            <div className="grid gap-2" data-testid="room-catalog">
-              {ordered.map(({def,block})=><RoomCatalogCard key={def.type} def={def} block={block} recommended={def.type===suggestedRoom} onBuy={()=>{
-                soundClick();const result=placeRoom(game,def.type,c,r);apply(result);if(typeof result!=="string")close();
-              }}/>)}
-              {ordered.length===0&&<p className="text-sm text-mist">Nessuna stanza prevista per questo lotto.</p>}
-            </div>
+            <p className="text-xs text-mist">La casella selezionata è l'angolo nord-ovest. Seleziona una stanza per verificarne costi e ingombro prima di costruire.</p>
+            <AtelierBuildCatalog entries={ordered} suggested={suggestedRoom} cash={game.cash} onBuild={type=>{
+              const result=placeRoom(game,type,c,r);apply(result);if(typeof result!=="string")close();
+            }}/>
           </div>
         )
       ) : null}
