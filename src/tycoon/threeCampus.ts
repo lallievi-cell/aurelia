@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createLandscape, gardenLayout, perimeterLayout, type GardenPoint } from "@/tycoon/art/landscape";
 import { CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM, CAMERA_MOTION_MS, easeCamera, cameraOffset, fitCameraSpan, anchoredPan, decayPan } from "@/tycoon/art/cameraMath";
 import { createCampusLighting, ContactShadows, type ContactFootprint } from "@/tycoon/art/campusLighting";
 import { RenderBudget, renderPixelRatio, terrainSignature } from "@/tycoon/art/renderBudget";
@@ -752,6 +753,7 @@ export class ThreeCampus {
         if(child.material.map)spriteMaps.add(child.material.map);
         materials.add(child.material);
       }else if(child instanceof THREE.Mesh||child instanceof THREE.Line){
+        if(child instanceof THREE.InstancedMesh)child.dispose();
         geometries.add(child.geometry);
         for(const m of Array.isArray(child.material)?child.material:[child.material])materials.add(m);
       }
@@ -831,7 +833,7 @@ export class ThreeCampus {
     const concreteTex = withRepeat(concreteTexture(), 10, 10);
     const plinthMat = new THREE.MeshStandardMaterial({
       map: concreteTex,
-      color: 0xd8e0e6,
+      color: 0xDDD7C7,
       roughness: 0.8,
       metalness: 0.05,
     });
@@ -844,7 +846,7 @@ export class ThreeCampus {
     this.environmentGroup.add(plinth);
 
     // Perimeter curb stone around the foundation
-    const curbMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.5 });
+    const curbMat = new THREE.MeshStandardMaterial({ color: 0xA6A99A, roughness: 0.82 });
     const curbNorth = new THREE.Mesh(new THREE.BoxGeometry(campusWidth + 3.4, 0.16, 0.4), curbMat);
     curbNorth.position.set(0, -0.12, -campusDepth / 2 - 1.4);
     this.environmentGroup.add(curbNorth);
@@ -919,7 +921,7 @@ export class ThreeCampus {
     group.add(island);
 
     // Booth building
-    const boothMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 });
+    const boothMat = new THREE.MeshStandardMaterial({ color: 0xF4EDDD, roughness: 0.78 });
     const booth = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.4, 1.4), boothMat);
     booth.position.set(-0.6, 0.92, 0);
     booth.castShadow = true;
@@ -927,7 +929,7 @@ export class ThreeCampus {
 
     // Glass windows
     const glassMat = new THREE.MeshStandardMaterial({
-      color: 0x38bdf8,
+      color: 0x8BB6B1,
       roughness: 0.1,
       metalness: 0.1,
       transparent: true,
@@ -940,7 +942,7 @@ export class ThreeCampus {
     // Canopy roof
     const roof = new THREE.Mesh(
       new THREE.BoxGeometry(3.2, 0.14, 2.4),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
+      new THREE.MeshStandardMaterial({ color: 0x315A58, roughness: 0.65 })
     );
     roof.position.set(-0.1, 1.7, 0);
     roof.castShadow = true;
@@ -1183,138 +1185,13 @@ export class ThreeCampus {
     this.environmentGroup.add(group);
   }
 
-  private buildPerimeterLandscaping(campusW: number, campusD: number, roadZ: number, roadX: number) {
-    const treePositions = [
-      { x: -campusW / 2 - 2, z: roadZ + 3, type: "cypress" },
-      { x: -campusW / 2 + 6, z: roadZ + 3, type: "oak" },
-      { x: 0, z: roadZ + 3, type: "cypress" },
-      { x: 8, z: roadZ + 3, type: "oak" },
-      { x: campusW / 2 + 2, z: roadZ + 3, type: "cypress" },
-      { x: roadX + 3, z: -campusD / 2 - 2, type: "oak" },
-      { x: roadX + 3, z: 0, type: "cypress" },
-      { x: roadX + 3, z: 6, type: "oak" },
-      { x: roadX + 3, z: campusD / 2 + 2, type: "cypress" },
-      { x: -14, z: -campusD / 2 - 3, type: "oak" },
-      { x: -8, z: -campusD / 2 - 3, type: "cypress" },
-      { x: 2, z: -campusD / 2 - 3, type: "oak" },
-      { x: 10, z: -campusD / 2 - 3, type: "cypress" },
-      { x: -campusW / 2 - 5, z: -8, type: "cypress" },
-      { x: -campusW / 2 - 5, z: 4, type: "oak" },
-    ];
-
-    for (const t of treePositions) {
-      if (t.type === "cypress") {
-        this.createCypressTree(t.x, -0.32, t.z);
-      } else {
-        this.createLushOakTree(t.x, -0.32, t.z);
-      }
-    }
-
-    // Street Lamps along roads
-    const lampPositions = [
-      { x: -8, z: roadZ - 0.4 },
-      { x: 2, z: roadZ - 0.4 },
-      { x: 12, z: roadZ - 0.4 },
-      { x: roadX - 0.4, z: -6 },
-      { x: roadX - 0.4, z: 4 },
-      { x: roadX - 0.4, z: 12 },
-    ];
-
-    for (const lp of lampPositions) {
-      this.createStreetLamp(lp.x, -0.22, lp.z);
-    }
+  private buildPerimeterLandscaping(campusW:number,campusD:number,_roadZ:number,_roadX:number){
+    this.environmentGroup.add(createLandscape(perimeterLayout(campusW,campusD),"aurelia-perimeter"));
   }
 
-  private createCypressTree(x: number, y: number, z: number) {
-    const group = new THREE.Group();
-    group.position.set(x, y, z);
-
-    const trunk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.12, 0.16, 0.8, 6),
-      new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 })
-    );
-    trunk.position.y = 0.4;
-    trunk.castShadow = true;
-    group.add(trunk);
-
-    const foliage = new THREE.Mesh(
-      new THREE.ConeGeometry(0.65, 3.4, 8),
-      new THREE.MeshStandardMaterial({ color: 0x1b4332, roughness: 0.85 })
-    );
-    foliage.position.y = 2.4;
-    foliage.castShadow = true;
-    group.add(foliage);
-
-    this.environmentGroup.add(group);
-  }
-
-  private createLushOakTree(x: number, y: number, z: number) {
-    const group = new THREE.Group();
-    group.position.set(x, y, z);
-
-    const trunk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.18, 0.24, 1.2, 6),
-      new THREE.MeshStandardMaterial({ color: 0x4a3525, roughness: 0.9 })
-    );
-    trunk.position.y = 0.6;
-    trunk.castShadow = true;
-    group.add(trunk);
-
-    const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x2d6a4f, roughness: 0.8 });
-    const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x40916c, roughness: 0.8 });
-
-    const c1 = new THREE.Mesh(new THREE.SphereGeometry(1.0, 8, 6), leafMat1);
-    c1.position.set(0, 2.0, 0);
-    c1.castShadow = true;
-    group.add(c1);
-
-    const c2 = new THREE.Mesh(new THREE.SphereGeometry(0.75, 8, 6), leafMat2);
-    c2.position.set(0.4, 2.5, 0.2);
-    c2.castShadow = true;
-    group.add(c2);
-
-    const c3 = new THREE.Mesh(new THREE.SphereGeometry(0.7, 8, 6), leafMat1);
-    c3.position.set(-0.35, 2.3, -0.3);
-    c3.castShadow = true;
-    group.add(c3);
-
-    this.environmentGroup.add(group);
-  }
-
-  private createStreetLamp(x: number, y: number, z: number) {
-    const group = new THREE.Group();
-    group.position.set(x, y, z);
-
-    const metalMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.85, roughness: 0.2 });
-
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.8, 8), metalMat);
-    pole.position.y = 1.4;
-    pole.castShadow = true;
-    group.add(pole);
-
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.06, 0.06), metalMat);
-    arm.position.set(0.3, 2.8, 0);
-    group.add(arm);
-
-    const lampHead = new THREE.Mesh(
-      new THREE.BoxGeometry(0.3, 0.08, 0.16),
-      new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        emissive: 0xfef08a,
-        emissiveIntensity: 0.8,
-        roughness: 0.2,
-      })
-    );
-    lampHead.position.set(0.55, 2.76, 0);
-    group.add(lampHead);
-
-    this.environmentGroup.add(group);
-  }
-
-  // ------------------------------------------
-  // 2. TERRAIN, LOTS & LANDSCAPED GARDENS
-  // ------------------------------------------
+  // Terrain, garden tiles and owned parcels.
   private buildTerrain(game: Game) {
+    const gardenPoints:GardenPoint[]=[];
     const slabGeo = new THREE.BoxGeometry(TILE_SIZE * 0.992, 0.22, TILE_SIZE * 0.992);
 
     const paverTex = withRepeat(paverTexture(), 1, 1);
@@ -1327,14 +1204,14 @@ export class ThreeCampus {
     const gardenTex = withRepeat(grassTexture(), 1.5, 1.5);
     const matGarden = new THREE.MeshStandardMaterial({
       map: gardenTex,
-      color: 0x5ea344,
+      color: 0x9AB58A,
       roughness: 0.88,
       metalness: 0.02,
     });
     const unownedTex = withRepeat(grassTexture(), 1, 1);
     const matUnowned = new THREE.MeshStandardMaterial({
       map: unownedTex,
-      color: 0x3d7049,
+      color: 0x78966D,
       roughness: 0.92,
       metalness: 0.02,
     });
@@ -1360,7 +1237,7 @@ export class ThreeCampus {
 
         // Rich decorative 3D park gardens on garden tiles
         if (tile.ground === "garden" && !tile.roomId && !tile.corridor) {
-          this.createGardenFeatures(posX, 0, posZ);
+          gardenPoints.push({x:posX,z:posZ});
         }
 
         // Surveyor stake markers on unowned parcels
@@ -1369,6 +1246,8 @@ export class ThreeCampus {
         }
       }
     }
+
+    this.groundGroup.add(createLandscape(gardenLayout(gardenPoints),"aurelia-gardens"));
 
     // Unowned parcel billboards: "LOTTO DISPONIBILE"
     for (const p of PARCELS) {
@@ -1430,85 +1309,7 @@ export class ThreeCampus {
     this.groundGroup.add(flag);
   }
 
-  private createGardenFeatures(x: number, y: number, z: number) {
-    const group = new THREE.Group();
-    group.position.set(x, y, z);
-
-    // Stone pathway slab
-    const stone = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.45, 0.5, 0.06, 8),
-      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 })
-    );
-    stone.position.set(0, 0.03, 0);
-    group.add(stone);
-
-    // Varied tree species: alternate between lush green oak and flowering dogwood pink/white
-    const seed = Math.abs(Math.sin(x * 12.9898 + z * 78.233)) * 1000;
-    const isFlowering = (seed % 3) > 1.8;
-    const leafColor = isFlowering ? 0xf472b6 : 0x15803d;
-
-    const trunk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.12, 0.18, 1.1, 6),
-      new THREE.MeshStandardMaterial({ color: 0x5a3e2b, roughness: 0.9 })
-    );
-    trunk.position.set(0.3, 0.55, 0.3);
-    trunk.castShadow = true;
-    group.add(trunk);
-
-    const foliage = new THREE.Mesh(
-      new THREE.SphereGeometry(0.72, 8, 6),
-      new THREE.MeshStandardMaterial({ color: leafColor, roughness: 0.8 })
-    );
-    foliage.position.set(0.3, 1.45, 0.3);
-    foliage.castShadow = true;
-    group.add(foliage);
-
-    // Flowerbed with colorful blooms
-    const flowerbed = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.35, 0.4, 0.12, 8),
-      new THREE.MeshStandardMaterial({ color: 0x3f2e1e, roughness: 0.95 })
-    );
-    flowerbed.position.set(-0.4, 0.06, -0.4);
-    group.add(flowerbed);
-
-    for (let f = 0; f < 5; f++) {
-      const bloomColor = f % 2 === 0 ? 0xf43f5e : f % 3 === 0 ? 0xa855f7 : 0xfbbf24;
-      const bloom = new THREE.Mesh(
-        new THREE.SphereGeometry(0.08, 6, 4),
-        new THREE.MeshBasicMaterial({ color: bloomColor })
-      );
-      const ang = (f * Math.PI * 2) / 5;
-      bloom.position.set(-0.4 + Math.cos(ang) * 0.18, 0.18, -0.4 + Math.sin(ang) * 0.18);
-      group.add(bloom);
-    }
-
-    // Modern illuminated garden bollard
-    const bollardPost = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.04, 0.05, 0.42, 8),
-      new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 })
-    );
-    bollardPost.position.set(-0.45, 0.21, 0.35);
-    group.add(bollardPost);
-
-    const bollardHead = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.06, 0.06, 0.08, 8),
-      new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        emissive: 0xfef08a,
-        emissiveIntensity: 0.75,
-        roughness: 0.2,
-      })
-    );
-    bollardHead.position.set(-0.45, 0.44, 0.35);
-    group.add(bollardHead);
-
-    this.groundGroup.add(group);
-  }
-
-  // ------------------------------------------
-  // ------------------------------------------
-  // 3. PRISTINE SANITARY CORRIDORS (AUTO-TILING & ADAPTIVE DIRECTION)
-  // ------------------------------------------
+  // Corridors retain the authoritative M2.1 graph.
   private buildCorridors(game: Game) {
     const vinylTex = withRepeat(vinylTexture(), 1, 1);
     const floorMat = new THREE.MeshStandardMaterial({
@@ -3097,7 +2898,7 @@ export class ThreeCampus {
       if(now-this.lastEvidenceMs>=500||!continuous){
         this.lastEvidenceMs=now;
         const info=this.renderer.info;
-        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,z:this.camTarget.z,moving:!!this.cameraMotion}});
+        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,z:this.camTarget.z,moving:!!this.cameraMotion},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null}});
       }
     } catch {
       // Catch transient context loss on mobile
