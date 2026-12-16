@@ -532,6 +532,13 @@ try{
    await technologyMap.locator("summary").click();
    assert.equal(await technologyMap.locator('[data-testid^="tech-node-"]').count(),25);
    assert.equal(await technologyMap.locator("path[data-edge]").count(),26);
+   const zoomControls=technologyMap.getByRole("group",{name:"Navigazione albero"});
+   await zoomControls.getByRole("button",{name:"Aumenta zoom"}).click();
+   assert.equal(await zoomControls.getByRole("button",{name:"Ripristina zoom"}).innerText(),"125%");
+   await zoomControls.getByRole("button",{name:"Ripristina zoom"}).click();
+   assert.equal(await zoomControls.getByRole("button",{name:"Ripristina zoom"}).innerText(),"100%");
+   const mapBranches=technologyMap.getByRole("group",{name:"Evidenzia ramo nell’albero"});
+   await mapBranches.getByRole("button",{name:"Tutti",exact:true}).click();
    const scaleupNode=technologyMap.getByTestId("tech-node-scaleup");
    await scaleupNode.click();
    assert.equal(await scaleupNode.getAttribute("aria-pressed"),"true");
@@ -562,6 +569,12 @@ try{
    await scaleupCard.getByRole("button",{name:/Analitica/}).click();
    assert.ok(await technologies.getByTestId("tech-analitica").isVisible());
    await technologyMap.locator("summary").click();
+   const technologySearch=technologies.getByRole("searchbox",{name:"Cerca in tutti i rami"});
+   await technologySearch.fill("Scale-up");
+   assert.equal(await technologies.getByTestId("tech-scaleup").count(),1);
+   await technologies.getByRole("button",{name:"Azzera",exact:true}).click();
+   assert.equal(await technologySearch.inputValue(),"");
+   assert.equal(await technologies.evaluate(el=>el.scrollWidth>el.clientWidth+2),false);
    await capture(page,p,"technology-branch");
    await page.getByRole("navigation",{name:"Gestione campus"}).getByRole("button",{name:"Staff",exact:true}).click();
    const staff=page.getByTestId("staff-console");
