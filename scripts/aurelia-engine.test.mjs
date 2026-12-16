@@ -907,7 +907,7 @@ test("M2.1a door selection prefers a connected candidate over a detached corrido
   assert.deepEqual(nav.doors.get(pilot.id).outside,{c:4,r:2});
   const candidates=navigation.doorCandidates(g,pilot);
   assert.ok(candidates.some(d=>d.outside.c===7&&d.outside.r===0));
-  const disconnected=model.removeCorridor(g,4,2);
+  const disconnected=model.removeCorridor(model.removeCorridor(g,4,2),3,1);
   assert.equal(navigation.campusNavigation(disconnected).rooms.has(pilot.id),false);
   g=model.placeCorridor(disconnected,4,2);
   assert.equal(typeof g,"object");
