@@ -506,6 +506,9 @@ export class ThreeCampus {
     const ndcY = -((screenY - rect.top) / rect.height) * 2 + 1;
 
     this.mouse.set(ndcX, ndcY);
+    // Keep click rays in sync with the last displayed camera and instance transforms.
+    this.camera.updateMatrixWorld(true);
+    this.staffBatchGroup.updateWorldMatrix(true,true);
     this.raycaster.setFromCamera(this.mouse, this.camera);
     const target = new THREE.Vector3();
     return this.raycaster.ray.intersectPlane(this.groundPlane, target);
@@ -761,18 +764,19 @@ export class ThreeCampus {
     if(!this.movingRoomId&&!this.bulldozerMode&&!this.buildPreviewGroup.children.length&&!this.equipmentPreviewGroup.children.length&&this.options.onSelectStaff){
       const surface=intersects.find(hit=>visibleRoomHit(hit.object)!==null);
       const id=this.staffBatch.pick(this.raycaster,surface?.distance??Infinity);
+      this.renderer.domElement.dataset.lastStaffPick=JSON.stringify({direct:id,unoccluded:this.staffBatch.pick(this.raycaster),occluder:surface?.object.name??null,occluderRoom:surface?visibleRoomHit(surface.object)?.userData.roomId??null:null,distance:surface?.distance??null,mouse:{x:this.mouse.x,y:this.mouse.y}});
       if(id){this.options.onSelectStaff(id);return;}
-      // Modest screen-space tolerance for a touch near a small character.
-      // Require an actual unobstructed rendered hit on its centre ray.
+      // Probe actual articulated marker/head/chest positions, including seated
+      // characters; a fixed standing-height point can be hidden by equipment.
       const probe=new THREE.Raycaster(),ndc=new THREE.Vector3();
-      const near=this.staffAgents.map(a=>{
-        ndc.copy(a.group.position).add(new THREE.Vector3(0,.82,0)).project(this.camera);
+      const near=this.staffAgents.flatMap(a=>[a.rig.marker.getWorldPosition(new THREE.Vector3()),a.rig.head.getWorldPosition(new THREE.Vector3()),a.rig.body.localToWorld(new THREE.Vector3(0,.68,0))].map(point=>{
+        ndc.copy(point).project(this.camera);
         return {id:a.id,x:ndc.x,y:ndc.y,z:ndc.z,d:Math.hypot((ndc.x-this.mouse.x)*rect.width/2,(ndc.y-this.mouse.y)*rect.height/2)};
-      }).filter(p=>p.d<=10&&Math.abs(p.z)<=1).sort((a,b)=>a.d-b.d||a.id.localeCompare(b.id));
+      })).filter(p=>p.d<=12&&Math.abs(p.z)<=1).sort((a,b)=>a.d-b.d||a.id.localeCompare(b.id));
       for(const p of near){
         probe.setFromCamera(new THREE.Vector2(p.x,p.y),this.camera);
         const obstacle=probe.intersectObjects(this.interactiveMeshes,true).find(hit=>visibleRoomHit(hit.object)!==null);
-        if(this.staffBatch.pick(probe,obstacle?.distance??Infinity)===p.id){this.options.onSelectStaff(p.id);return;}
+        if(this.staffBatch.pick(probe,obstacle?.distance??Infinity)===p.id){this.renderer.domElement.dataset.lastStaffPick=JSON.stringify({tolerance:p.id});this.options.onSelectStaff(p.id);return;}
       }
     }
     if(topHit){
@@ -1024,7 +1028,9 @@ export class ThreeCampus {
     const agent=this.staffAgents.find(a=>a.id===this.selectedStaffId);if(!agent)return;
     this.focusedRoomId=null;this.focusRect=null;
     const aspect=(this.container.clientWidth||800)/(this.container.clientHeight||600),angle=this.cameraMotion?.toAngle??this.cameraAngle;
-    const frame=frameRoom(2.4,2.4,1.5,aspect,angle,this.visibleRoomRect(),{x:agent.group.position.x,y:.75,z:agent.group.position.z});
+    const marker=agent.rig.marker.getWorldPosition(new THREE.Vector3());
+    // Frame the actual agent at a predictable scale, including the marker.
+    const frame=frameRoom(2.4,2.4,1.5,aspect,angle,this.visibleRoomRect(),{x:marker.x,y:marker.y-.55,z:marker.z});
     this.beginCameraMotion(angle,new THREE.Vector3(frame.target.x,frame.target.y,frame.target.z),frame.span);
   }
   public setSelectedSlot(index:number|null){
@@ -2410,7 +2416,11 @@ export class ThreeCampus {
           return [{roomId:room.id,index,x:(p.x+1)*this.container.clientWidth/2,y:(1-p.y)*this.container.clientHeight/2}];
         }):[];
         this.renderer.domElement.dataset.slotTargets=JSON.stringify(targets);
-        this.renderer.domElement.dataset.staffTargets=JSON.stringify(this.staffAgents.map(a=>{const p=a.group.position.clone().add(new THREE.Vector3(0,.82,0)).project(this.camera);return {id:a.id,x:(p.x+1)*this.container.clientWidth/2,y:(1-p.y)*this.container.clientHeight/2};}));
+        this.renderer.domElement.dataset.staffTargets=JSON.stringify(this.staffAgents.flatMap(a=>[
+          {kind:"marker",world:a.rig.marker.getWorldPosition(new THREE.Vector3())},
+          {kind:"head",world:a.rig.head.getWorldPosition(new THREE.Vector3())},
+          {kind:"chest",world:a.rig.body.localToWorld(new THREE.Vector3(0,.68,0))}
+        ].map(({kind,world})=>{const p=world.project(this.camera);return {id:a.id,kind,x:(p.x+1)*this.container.clientWidth/2,y:(1-p.y)*this.container.clientHeight/2};})));
         const equipmentTargets=room?room.slots.flatMap((slot,index)=>{
           if(!slot.item)return [];
           const parts=this.buildingsGroup.children.find(o=>o.userData.roomId===room.id)?.children.filter(o=>o.userData.equipmentSlot===index)??[];
