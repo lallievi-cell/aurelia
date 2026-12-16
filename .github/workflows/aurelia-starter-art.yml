@@ -6,6 +6,7 @@ on:
       - 'src/tycoon/art/**'
       - 'scripts/aurelia-starter-art.test.mjs'
       - 'scripts/aurelia-interiors.test.mjs'
+      - 'scripts/aurelia-production-art.test.mjs'
       - 'scripts/aurelia-model-gallery.mjs'
       - 'scripts/visual-gallery/**'
       - '.github/workflows/aurelia-starter-art.yml'
@@ -26,7 +27,7 @@ jobs:
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - run: npm ci --no-audit --no-fund
       - name: Validate geometry, states and disposal
-        run: node --experimental-strip-types --test scripts/aurelia-starter-art.test.mjs scripts/aurelia-interiors.test.mjs
+        run: node --experimental-strip-types --test scripts/aurelia-starter-art.test.mjs scripts/aurelia-interiors.test.mjs scripts/aurelia-production-art.test.mjs
       - run: npm run typecheck
       - name: Build standalone model gallery
         run: npx vite build scripts/visual-gallery --base ./
