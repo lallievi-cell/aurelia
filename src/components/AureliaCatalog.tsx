@@ -1,3 +1,5 @@
+import { useEffect,useState } from "react";
+import { hasStarterAsset } from "@/tycoon/art/starterAssets";
 import type { RoomDef,GearDef } from "@/tycoon/model";
 import { euro } from "@/tycoon/model";
 import { ROOM_ART } from "@/tycoon/art/direction";
@@ -37,10 +39,31 @@ function GearFacts({item}:{item:GearDef}){
     </span>
   </div>;
 }
+function GearPreview({id,name}:{id:string;name:string}){
+  const [src,setSrc]=useState<string|undefined>();
+  const [failed,setFailed]=useState(false);
+  useEffect(()=>{
+    let active=true;setSrc(undefined);setFailed(false);
+    if(hasStarterAsset(id)){
+      import("@/tycoon/art/catalogPreviews").then(m=>m.catalogPreviews()).then(images=>{
+        if(active){setSrc(images[id]);setFailed(!images[id]);}
+      }).catch(()=>{if(active)setFailed(true);});
+    }
+    return ()=>{active=false;};
+  },[id]);
+  if(!hasStarterAsset(id))return null;
+  if(failed)return <span className="aurelia-preview-unavailable" data-preview-state="unavailable">Anteprima non disponibile su questo dispositivo</span>;
+  return <div className="aurelia-gear-preview" data-testid={`gear-preview-${id}`} data-preview-state={src?"ready":"loading"}>
+    {src?<img src={src} width={240} height={180} alt={`Modello 3D di ${name}, livello 1`} onError={()=>setFailed(true)}/>:<span>Anteprima del modello 3D</span>}
+    {src&&<small>Modello di gioco · Liv. 1</small>}
+  </div>;
+}
+
 export function GearCatalogInfo({item,note}:{item:GearDef;note:string}){
   return <>
     <span className="aurelia-gear-kind"><Box size={13}/>{KIND[item.kind]}</span>
     <strong className="aurelia-gear-name">{item.name}</strong>
+    <GearPreview id={item.id} name={item.name}/>
     <p>{note}</p>
     <GearFacts item={item}/>
     <div className="aurelia-catalog-price"><strong>{euro(item.cost)}</strong><small>{euro(item.upkeep)}/sett.</small></div>
