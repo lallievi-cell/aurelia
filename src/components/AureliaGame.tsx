@@ -162,6 +162,7 @@ import { researchStrategy } from "@/tycoon/engine/researchStrategy";
 import { researchLabOverview } from "@/tycoon/engine/researchLabOverview";
 import { technologyOverview,technologyLayout } from "@/tycoon/engine/technologyOverview";
 import { technologyDossier,type TechnologyUnlock } from "@/tycoon/engine/technologyDossier";
+import { technologyRoute } from "@/tycoon/engine/technologyRoute";
 import { DecisionModal } from "@/components/DecisionModal";
 import { FinanceView } from "@/components/FinanceView";
 
@@ -1824,6 +1825,18 @@ function TechnologyUnlocks({items}:{items:TechnologyUnlock[]}){
  if(!items.length)return <p className="text-sm text-mist">Nessun nuovo elemento del catalogo. Gli effetti della tecnologia sono descritti sopra.</p>;
  return <details className="aurelia-inspector-disclosure aurelia-tech-unlocks" data-testid="tech-unlocks"><summary><span><strong>Sblocchi del catalogo</strong><small>{items.length} elementi · costi separati dalla ricerca</small></span><ChevronDown className="h-4 w-4" aria-hidden="true"/></summary><div className="grid gap-3">{kinds.map(k=>{const group=items.filter(i=>i.kind===k.id);return group.length>0&&<section key={k.id}><h5>{k.label} · {group.length}</h5><div className="aurelia-tech-unlock-grid">{group.map(item=><article key={item.id} data-testid={"tech-unlock-"+item.id} className="aurelia-tech-unlock-item">{(item.kind==="room"||item.kind==="equipment")&&<TechnologyUnlockPreview item={item}/>}<strong>{item.name}</strong><small>{item.detail}</small><span>{item.cost===null?"Costo dipendente dal potenziamento":euro(item.cost)+" · costo base"}</span></article>)}</div></section>;})}</div></details>;
 }
+function TechnologyRoutePanel({game,id,onSelect}:{game:Game;id:TechId;onSelect:(id:TechId)=>void}){
+ const route=technologyRoute(game,id);
+ if(!route.steps.length)return null;
+ return <details className="aurelia-inspector-disclosure aurelia-tech-route" data-testid="tech-route">
+  <summary><span><strong>Percorso di ricerca</strong><small>{route.steps.length} tecnologie mancanti · {euro(route.cash)}</small></span><ChevronDown className="h-4 w-4" aria-hidden="true"/></summary>
+  <div className="grid gap-2">
+   <div className="aurelia-tech-price" data-testid="tech-route-total"><div><small>Investimento ricerca residuo</small><strong>{euro(route.cash)}</strong><small>{route.cashMissing?euro(route.cashMissing)+" oltre la cassa attuale":"Coperto dalla cassa attuale"}</small></div><div><small>Conoscenza residua</small><strong>{route.science}</strong><small>{route.scienceMissing?Math.ceil(route.scienceMissing)+" punti da ottenere":"Coperta dalla conoscenza attuale"}</small></div></div>
+   <p className="text-sm text-mist">Il totale include solo le tecnologie mancanti, una volta ciascuna. Esclude costruzioni, attrezzature, personale e costi dei programmi clinici. Le condizioni operative vanno soddisfatte durante il percorso.</p>
+   <ol className="aurelia-tech-route-steps">{route.steps.map((step,i)=><li key={step.id} data-testid={"tech-route-step-"+step.id} data-ready={!step.gate}><span className="aurelia-tech-route-number">{i+1}</span><div><button type="button" className="aurelia-tech-link" onClick={()=>onSelect(step.id)}>{step.name}</button><small>{BRANCH_LABEL[step.branch]} · {euro(step.cash)} · {step.science} conoscenza</small>{step.missing.length>0&&<small>Prima: {step.missing.map(n=>TECH.find(t=>t.id===n)?.name??n).join(" · ")}</small>}{step.milestoneDeferred?<small>Obiettivi operativi da verificare dopo i prerequisiti.</small>:step.milestone?<small className="text-amber">{step.milestone}</small>:<small>Obiettivi operativi soddisfatti.</small>}{step.cashMissing>0&&<small>Liquidità mancante: {euro(step.cashMissing)}</small>}{step.scienceMissing>0&&<small>Conoscenza mancante: {Math.ceil(step.scienceMissing)}</small>}{!step.gate&&<strong className="text-teal">Disponibile ora</strong>}</div></li>)}</ol>
+  </div>
+ </details>;
+}
 function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string) => void;onRoom:(id:string)=>void }) {
   const branches = ["casa", "impianto", "qualita", "molecole"] as const;
   const [branch, setBranch] = useState<Branch>("casa");
@@ -1889,6 +1902,7 @@ function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string
             <p className="mt-1 text-sm text-mist">{deep ? tech.deep : `Se la approfondisci: ${tech.deep}`}</p>
             <div className="aurelia-tech-price" data-testid="tech-base-cost"><div><small>Costo ricerca</small><strong>{euro(dossier.cash)}</strong></div><div><small>Conoscenza richiesta</small><strong>{dossier.science}</strong></div></div>
             <TechnologyUnlocks items={dossier.unlocks}/>
+            {!owned&&<TechnologyRoutePanel game={game} id={tech.id} onSelect={id=>{const target=overview.rows.find(r=>r.tech.id===id);if(target){setSelectedTech(id);setBranch(target.tech.branch);setTechFilter("all");setTechTarget(id);}}}/>} 
             {dossier.prerequisites.length>0&&<div className="aurelia-tech-prerequisites"><p>Prerequisiti diretti</p>{dossier.prerequisites.map(p=><button type="button" className="aurelia-tech-link" key={p.id} data-owned={p.owned} onClick={()=>{const target=overview.rows.find(r=>r.tech.id===p.id);if(target){setSelectedTech(p.id);setBranch(target.tech.branch);setTechFilter("all");setTechTarget(p.id);}}}>{p.owned?"✓":"○"} {p.name}</button>)}</div>}
             {dossier.successors.length>0&&<div className="aurelia-tech-prerequisites"><p>Tecnologie successive</p>{dossier.successors.map(p=><button type="button" className="aurelia-tech-link" key={p.id} onClick={()=>{const target=overview.rows.find(r=>r.tech.id===p.id);if(target){setSelectedTech(p.id);setBranch(target.tech.branch);setTechFilter("all");setTechTarget(p.id);}}}>{p.name} →</button>)}</div>}
             {!owned && gate ? <p className="mt-2 text-sm text-amber">{gate}</p> : null}
