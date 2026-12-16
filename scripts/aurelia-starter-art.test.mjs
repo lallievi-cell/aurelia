@@ -62,3 +62,37 @@ test("reactor motion respects supplied work state; instances do not share owned 
     assert.ok(new THREE.Box3().setFromObject(b.root).max.y>new THREE.Box3().setFromObject(a.root).max.y);
   }finally{a.dispose();b.dispose();}
 });
+
+import { SAMPLE_LAYOUT, createSampleRoom } from "../src/tycoon/art/sampleRooms.ts";
+for(const kind of ["pilot","qc"]){
+  test(kind+" room — nonoverlapping stations, cutaway and owned resources",()=>{
+    const room=createSampleRoom(kind);
+    try{
+      const layout=SAMPLE_LAYOUT[kind],shell=room.root.children[0];
+      const stations=room.root.children.slice(1);
+      assert.equal(stations.length,layout.stations.length);
+      room.root.updateMatrixWorld(true);
+      const bounds=stations.map(station=>new THREE.Box3().setFromObject(station));
+      for(let i=0;i<bounds.length;i++){
+        const a=bounds[i];
+        assert.ok(a.min.x>=-layout.w*1.2+.18&&a.max.x<=layout.w*1.2-.18);
+        assert.ok(a.min.z>=-layout.h*1.2+.18&&a.max.z<0,"front aisle stays unobstructed");
+        for(let j=i+1;j<bounds.length;j++)assert.equal(a.intersectsBox(bounds[j]),false,"stations overlap");
+      }
+      const walls=shell.children.filter(o=>o.isGroup);
+      assert.equal(walls.length,4);
+      room.setViewAngle(Math.PI/4);const first=walls.map(w=>w.visible);
+      assert.equal(first.filter(Boolean).length,2);
+      room.setViewAngle(Math.PI*1.25);
+      assert.deepEqual(walls.map(w=>w.visible),first.map(v=>!v));
+      room.pose("working",1.25);room.pose("offline",2);
+      const geometries=new Set(),materials=new Set();
+      room.root.traverse(m=>{if(m.isMesh){geometries.add(m.geometry);materials.add(m.material);}});
+      let gc=0,mc=0;
+      geometries.forEach(g=>g.addEventListener("dispose",()=>gc++));
+      materials.forEach(m=>m.addEventListener("dispose",()=>mc++));
+      room.dispose();room.dispose();
+      assert.equal(gc,geometries.size);assert.equal(mc,materials.size);
+    }finally{room.dispose();}
+  });
+}
