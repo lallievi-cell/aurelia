@@ -291,7 +291,20 @@ try{
    await page.waitForFunction(()=>{const body=document.querySelector(".aurelia-sheet-body");const target=document.querySelector('[data-testid="room-equipment-section"]');if(!body||!target)return false;const b=body.getBoundingClientRect(),t=target.getBoundingClientRect();return body.scrollTop>0&&t.top<b.bottom&&t.bottom>b.top;});
    assert.equal(await panel.locator(".aurelia-room-meter").count(),3);
    const slot=panel.getByTestId("gear-slot-0");
-   await slot.click();assert.equal(await slot.getAttribute("aria-expanded"),"true");
+   const slotCanvas=page.getByTestId("campus-scene").locator("canvas");
+   // Real raycast from the visible 3D marker on desktop. Other profiles cover
+   // the accessible inspector fallback and synchronized physical highlight.
+   if(name==="desktop"){
+     await cameraTools.getByRole("button",{name:"Inquadra stanza 3D",exact:true}).click();
+     await page.waitForFunction(()=>{const c=document.querySelector('[data-testid="campus-scene"] canvas');const s=JSON.parse(c?.dataset.renderStats||"{}");return !!s.camera?.focusedRoomId&&!s.camera.moving&&JSON.parse(c?.dataset.slotTargets||"[]").length>0;});
+     const target=JSON.parse(await slotCanvas.getAttribute("data-slot-targets")).find(t=>t.index===0);
+     assert.ok(target,"empty slot must project onto campus");
+     await slotCanvas.click({position:{x:target.x,y:target.y}});
+     await page.waitForFunction(()=>document.querySelector('[data-testid="gear-slot-0"]')?.getAttribute("aria-expanded")==="true");
+     assert.equal(await panel.getByTestId("gear-catalog").count(),1);
+   }else await slot.click();
+   assert.equal(await slot.getAttribute("aria-expanded"),"true");
+   await page.waitForFunction(()=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.selectedSlot||"{}").index===0);
    const gear=panel.getByTestId("gear-catalog");
    const reactor=gear.getByTestId("install-gear-reattore");
    assert.equal(await reactor.getAttribute("data-availability"),"available");
@@ -331,6 +344,7 @@ try{
    await reactor.click();
    await capture(page,p,"equipment-install-detail");
    await gear.getByTestId("confirm-gear-install").click();
+   await page.waitForFunction(()=>!document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.selectedSlot);
    await next.click();
    await panel.getByTestId("assign-operator").first().click();
    const g=await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")||"null"));

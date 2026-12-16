@@ -280,3 +280,6 @@
 .aurelia-shell .atelier-gear-variants{display:grid;gap:5px;}
 .aurelia-shell .atelier-gear-variants button[aria-pressed=true]{border:2px solid #285d50;background:#e2eee3;}
 @media(max-width:350px){.aurelia-shell .atelier-gear-grid{grid-template-columns:minmax(0,1fr);}}
+
+.aurelia-shell .atelier-slot-hint{font-size:11px;line-height:1.4;color:#52675b;margin:0 0 3px;}
+.aurelia-shell .aurelia-gear-slot[data-selected=true]{border:1px solid #ba8b43;box-shadow:inset 3px 0 #ba8b43;background:#f8f5e8;}

@@ -164,6 +164,10 @@ export function AureliaGame() {
   const [focus, setFocus] = useState<Focus>("sintesi");
   const [cell, setCell] = useState<{ c: number; r: number } | null>(null);
   const [roomId, setRoomId] = useState<string | null>(null);
+  const [slotSelection,setSlotSelection]=useState<{roomId:string;index:number;fromScene:boolean}|null>(null);
+  const slotRoom=game?.rooms.find(r=>r.id===roomId);
+  const activeSlot=slotSelection&&slotSelection.roomId===roomId&&slotRoom?.slots[slotSelection.index]&&!slotRoom.slots[slotSelection.index]?.item?slotSelection.index:null;
+  useEffect(()=>{if(slotSelection&&(activeSlot===null||tab!=="map"))setSlotSelection(null);},[slotSelection,activeSlot,tab]);
   const [buildPreviewType,setBuildPreviewType]=useState<RoomType|null>(null);
   const [buildTarget,setBuildTarget]=useState<{c:number;r:number}|null>(null);
   const onBuildPreview=useCallback((type:RoomType|null)=>{setBuildPreviewType(type);setBuildTarget(null);},[]);
@@ -503,6 +507,7 @@ export function AureliaGame() {
             <Campus3D
               game={game}
               selectedRoomId={roomId}
+              selectedSlot={activeSlot}
               selectedCell={cell}
               buildPreviewType={cell?buildPreviewType:null}
               buildTarget={placement}
@@ -510,10 +515,15 @@ export function AureliaGame() {
               inspectorOpen={Boolean(roomId || cell)}
               playing={running}
               speed={speed}
+              onSelectSlot={(id,index)=>{
+                if(movingRoomId||placement)return;
+                const target=game.rooms.find(r=>r.id===id)?.slots[index];if(!target||target.item)return;
+                soundClick();setRoomId(id);setCell(null);setSlotSelection({roomId:id,index,fromScene:true});
+              }}
               onSelectRoom={(id) => {
                 if (movingRoomId) return;
                 if(placement){const hit=game.rooms.find(r=>r.id===id);if(hit)retarget({c:hit.c,r:hit.r});return;}
-                setRoomId(id);
+                setSlotSelection(null);setRoomId(id);
                 setCell(null);
               }}
               onSelectTile={(hit) => {
@@ -726,6 +736,9 @@ export function AureliaGame() {
             <RoomPanel
               game={game}
               id={room.id}
+              pick={activeSlot}
+              onPick={index=>setSlotSelection(index===null?null:{roomId:room.id,index,fromScene:false})}
+              sceneFocus={activeSlot!==null&&slotSelection?.fromScene?slotSelection:null}
               apply={apply}
               close={() => setRoomId(null)}
               onStartMove={(targetId) => {
@@ -974,16 +987,25 @@ function RoomPanel({
   apply,
   close,
   onStartMove,
+  pick,onPick,sceneFocus,
 }: {
   game: Game;
   id: string;
   apply: (g: Game | string) => void;
   close: () => void;
   onStartMove?: (id: string) => void;
+  pick:number|null;onPick:(index:number|null)=>void;sceneFocus:{roomId:string;index:number}|null;
 }) {
   const room = game.rooms.find((item) => item.id === id);
-  const [pick, setPick] = useState<number | null>(null);
-  useEffect(() => setPick(null), [id]);
+  const panelRef=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if(!sceneFocus||sceneFocus.roomId!==id)return;
+    const frame=requestAnimationFrame(()=>{
+      const target=panelRef.current?.querySelector<HTMLButtonElement>(`[data-testid="gear-slot-${sceneFocus.index}"]`);
+      const body=target?.closest(".aurelia-sheet-body");
+      if(target&&body){body.scrollTop+=target.getBoundingClientRect().top-body.getBoundingClientRect().top-6;target.focus({preventScroll:true});}
+    });return()=>cancelAnimationFrame(frame);
+  },[sceneFocus,id]);
   if (!room) return null;
   const def = roomDef(room.type);
   const crew = staffIn(game, id);
@@ -997,7 +1019,7 @@ function RoomPanel({
   const poseLabels={walking:"In arrivo",blocked:"Percorso bloccato",idle:"In attesa",waiting:"In attesa",ready:"Pronto alla postazione",working:"In lavorazione",support:"Supporto operativo"} as const;
   const shortcuts=[...(def.role?[{id:"room-crew-section",label:"Personale",icon:Users}]:[]),{id:"room-equipment-section",label:"Attrezzature",icon:Box},{id:"room-development-section",label:"Sviluppo",icon:GitBranch},{id:"room-layout-section",label:"Disposizione",icon:Move}];
   return (
-    <div data-testid="room-management" className="aurelia-room-panel grid gap-3">
+    <div ref={panelRef} data-testid="room-management" className="aurelia-room-panel grid gap-3">
       <nav className="aurelia-room-shortcuts" aria-label="Sezioni della stanza">
         {shortcuts.map(({id:section,label,icon:Icon})=><button key={section} type="button" aria-label={"Vai a "+label.toLowerCase()} data-testid={"jump-"+section} onClick={event=>{
           const panel=event.currentTarget.closest("[data-testid=room-management]");
@@ -1051,13 +1073,14 @@ function RoomPanel({
       ) : null}
       <section data-testid="room-equipment-section" aria-label="Attrezzature" className="aurelia-inspector-section grid gap-2">
       <h3 className="aurelia-section-title"><Box className="h-4 w-4"/> Attrezzature <span>{installed}/{room.slots.length}</span></h3>
+      {installed<room.slots.length&&<p className="atelier-slot-hint">Tocca una postazione con il simbolo + nel campus 3D oppure scegli qui sotto.</p>}
       {room.slots.map((slot, index) => {
         const item = slot.item;
         if (!item) {
           const open = pick === index;
           return (
-            <div key={index} className="aurelia-gear-slot is-empty">
-              <button data-testid={`gear-slot-${index}`} type="button" aria-label={`Posto ${index+1} · ${open?"scegli qui sotto":"tocca per arredare"}`} aria-expanded={open} className={`min-h-11 w-full text-left text-sm ${status.title==="Manca l'attrezzatura"&&!game.guideHidden?"text-teal font-semibold":""}`} onClick={() => { soundClick(); setPick(open ? null : index); }}>
+            <div key={index} className="aurelia-gear-slot is-empty" data-selected={open}>
+              <button data-testid={`gear-slot-${index}`} type="button" aria-label={`Posto ${index+1} · ${open?"scegli qui sotto":"tocca per arredare"}`} aria-expanded={open} className={`min-h-11 w-full text-left text-sm ${status.title==="Manca l'attrezzatura"&&!game.guideHidden?"text-teal font-semibold":""}`} onClick={() => { soundClick(); onPick(open ? null : index); }}>
                 <span className="flex items-center gap-2"><Plus className="h-4 w-4 shrink-0 text-teal"/><span>Postazione {index + 1}<span className="block text-xs text-mist">{open ? "Seleziona un macchinario" : "Installa attrezzatura"}</span></span></span>
               </button>
               {open ? <GearChoices game={game} roomType={room.type} roomId={id} index={index} apply={apply} /> : null}

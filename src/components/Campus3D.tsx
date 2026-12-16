@@ -7,6 +7,7 @@ import { AtelierMapTools, AtelierCameraTools, type CampusOverlay } from "./ateli
 export interface Campus3DProps {
   game: Game;
   selectedRoomId: string | null;
+  selectedSlot?:number|null;
   selectedCell: { c: number; r: number } | null;
   movingRoomId: string | null;
   buildPreviewType?: RoomType | null;
@@ -15,6 +16,7 @@ export interface Campus3DProps {
   playing:boolean;
   speed:1|2|4;
   onSelectRoom: (roomId: string) => void;
+  onSelectSlot?:(roomId:string,index:number)=>void;
   onSelectTile: (cell: { c: number; r: number }) => void;
   onSelectParcel: (parcelId: string) => void;
   onMoveRoom?: (roomId: string, targetCell: { c: number; r: number }) => void;
@@ -26,6 +28,7 @@ export interface Campus3DProps {
 export const Campus3D: React.FC<Campus3DProps> = ({
   game,
   selectedRoomId,
+  selectedSlot,
   selectedCell,
   movingRoomId,
   buildPreviewType,
@@ -34,6 +37,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   playing,
   speed,
   onSelectRoom,
+  onSelectSlot,
   onSelectTile,
   onSelectParcel,
   onMoveRoom,
@@ -58,6 +62,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
         onSelectRoom: (roomId) => {
           onSelectRoom(roomId);
         },
+        onSelectSlot:(roomId,index)=>onSelectSlot?.(roomId,index),
         onSelectTile: (cell) => {
           onSelectTile(cell);
         },
@@ -118,13 +123,14 @@ export const Campus3D: React.FC<Campus3DProps> = ({
     if (campusRef.current) {
       campusRef.current.setOptions({
         onSelectRoom,
+        onSelectSlot,
         onSelectTile,
         onSelectParcel,
         onMoveRoom,
         onDemolishTile,
       });
     }
-  }, [onSelectRoom, onSelectTile, onSelectParcel, onMoveRoom, onDemolishTile]);
+  }, [onSelectRoom, onSelectSlot, onSelectTile, onSelectParcel, onMoveRoom, onDemolishTile]);
 
   useEffect(()=>{campusRef.current?.setPlayback(playing,speed);},[playing,speed]);
 
@@ -135,6 +141,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
     }
   }, [game, selectedRoomId, selectedCell]);
 
+  useEffect(()=>{campusRef.current?.setSelectedSlot(movingRoomId||bulldozer||buildPreviewType?null:selectedSlot??null);},[selectedRoomId,selectedSlot,movingRoomId,bulldozer,buildPreviewType]);
   useEffect(()=>{if(buildPreviewType)setBulldozer(false);},[buildPreviewType]);
   useEffect(()=>{campusRef.current?.setBuildPreview(!movingRoomId&&!bulldozer&&selectedCell?buildPreviewType??null:null,buildTarget??selectedCell);},[game,selectedCell,buildTarget,buildPreviewType,movingRoomId,bulldozer]);
 
