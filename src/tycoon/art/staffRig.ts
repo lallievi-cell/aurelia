@@ -4,6 +4,7 @@ import type { AmbientActivity } from "./staffIdleActivities";
 import type { SocialGesture } from "./staffSocial";
 import { sampleWorkMotion,type WorkMotion } from "./staffWorkMotion.ts";
 import { defaultStaffAttire,type StaffAttire } from "./staffAttire.ts";
+import { seatedLegs,seatedActivity,type SeatKind } from "./staffSeat.ts";
 import type { Role } from "../model";
 
 export type StaffRigPose="walking"|"blocked"|"idle"|"waiting"|"ready"|"working"|"support"|"resting";
@@ -213,9 +214,28 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
  }
  rig.root.userData.workMotion=motion;
  if(resting){rig.head.rotation.x=.06+Math.sin(time*1.7+rig.seed)*.035;for(const arm of rig.arms){arm.pivot.rotation.x=-.12;arm.joint.rotation.x=-.24;}}
+ rig.marker.position.y=1.28;
+ rig.root.userData.seatedActivity=null;rig.root.userData.seatBlend=0;
  rig.root.userData.pose=pose;
  rig.root.userData.ambientGesture=idle?ambient?.gesture??"rest":null;
  rig.root.userData.ambientActivity=idle&&!resting?ambient?.task?.activity??null:null;
  rig.root.userData.socialGesture=idle&&!resting?ambient?.social?.kind??null:null;
  rig.root.userData.socialPartner=idle&&!resting?ambient?.social?.partnerId??null:null;
+}
+
+/** Contact pose layered on the ordinary rest rig, without changing simulation. */
+export function poseSeatedStaff(rig:StaffRig,kind:SeatKind,height:number,blend:number,time:number,reduced=false){
+ poseStaffRig(rig,"resting",reduced?0:time,0);
+ const b=Math.max(0,Math.min(1,blend)),legs=seatedLegs(height,b);
+ rig.body.position.y=legs.bodyY;
+ for(const leg of rig.legs){leg.pivot.rotation.x=legs.hip;leg.joint.rotation.x=legs.knee;leg.end.rotation.x=legs.ankle;}
+ const a=seatedActivity(kind,reduced?0:time,rig.seed),eat=reduced?0:a.eat*b,sip=reduced?0:a.sip*b;
+ rig.arms[0].pivot.rotation.x=-.30*b-.36*eat;
+ rig.arms[0].joint.rotation.x=-.48*b-1.10*eat;
+ rig.arms[1].pivot.rotation.x=-.28*b-.33*sip;
+ rig.arms[1].joint.rotation.x=-.45*b-1.28*sip;
+ rig.head.rotation.x=.07*b+.12*eat-.09*sip;
+ rig.marker.position.y=1.28+legs.bodyY;
+ rig.root.userData.seatBlend=b;
+ rig.root.userData.seatedActivity=b>.95?(reduced?"relax":a.gesture):null;
 }
