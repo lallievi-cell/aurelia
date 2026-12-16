@@ -1416,7 +1416,7 @@ test("M2.3b introductory delivery is protected and rest ends at the recovery thr
   assert.equal(needs.planStaffRest(g)[op.id]??0,0);
 });
 
-function loungeFixture(){
+function loungeFixture(type="lounge"){
   let {game:g}=simulator.setupPilot(model.newGame("Lounge fixture","sintesi"));
   g=model.tick(model.tick(g));
   g.stats.batches=1;
@@ -1424,10 +1424,10 @@ function loungeFixture(){
   const op=g.staff.find(s=>s.role==="operator");
   const candidates=[];
   for(let r=0;r<model.ROWS;r++)for(let c=0;c<model.COLS;c++){
-    if(model.canPlace(g,"lounge",c,r))continue;
-    let next=model.placeRoom(g,"lounge",c,r);
+    if(model.canPlace(g,type,c,r))continue;
+    let next=model.placeRoom(g,type,c,r);
     if(typeof next==="string")continue;
-    const lounge=next.rooms.find(r=>r.type==="lounge");
+    const lounge=next.rooms.find(r=>r.type===type);
     const plan=model.connectionPlan(next,lounge);
     if(!plan)continue;
     for(const cell of plan){
@@ -1554,4 +1554,31 @@ test("M2.3c preventive lounge recovery uses spare time, preserves work and reser
   const full=structuredClone(before),fullWork=Object.fromEntries(crew.map(s=>[s.id,1])),fullRest={},fullVisits={};
   needs.planIdleLoungeVisits(full,model.loungeSeats(full),fullRest,fullVisits,fullWork);
   assert.deepEqual(fullVisits,{});
+});
+
+test("M2.3 welfare canteen requires a powered counter and installed tables, with finite seats",()=>{
+  assert.match(model.canPlace(model.newGame("Mensa","sintesi"),"canteen",0,0),/primo lotto/i);
+  let {game:g,roomId}=loungeFixture("canteen");
+  g=model.installGear(g,roomId,0,"tavolo-mensa");
+  assert.equal(typeof g,"object");assert.equal(model.loungeSeats(g).length,0);
+  g=model.installGear(g,roomId,1,"bancone-mensa");
+  assert.equal(typeof g,"object");
+  assert.ok(model.gearOn(g,roomId,1),"fixture counter must be powered");
+  assert.equal(model.loungeSeats(g).length,4);
+  assert.ok(model.loungeSeats(g).every(s=>s.recovery===120&&s.moraleBonus===4));
+  g=model.installGear(g,roomId,2,"tavolo-mensa");
+  assert.equal(model.loungeSeats(g).length,8);
+  assert.equal(new Set(model.loungeSeats(g).map(s=>s.roomId+":"+s.stationIndex+":"+s.seat)).size,8);
+  assert.equal(model.loungeSeats(model.removeGear(g,roomId,1)).length,0);
+  const halted=structuredClone(g);halted.rooms.find(r=>r.id===roomId).halt=1;
+  assert.equal(model.loungeSeats(halted).length,0);
+});
+test("M2.3 canteen visits conserve time and morale stays bounded",()=>{
+  const base={energy:35,morale:75};
+  const t=needs.staffWeekTime(.3,.1,.6);
+  const plain=needs.nextNeeds(base,t,120);
+  const food=needs.nextNeeds(base,t,120,4);
+  const relax=needs.nextNeeds(base,t,120,8);
+  assert.equal(plain.energy,food.energy);assert.ok(food.morale>plain.morale&&relax.morale>food.morale);
+  assert.ok(relax.morale<=100&&relax.energy<=100);
 });
