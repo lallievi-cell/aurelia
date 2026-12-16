@@ -37,6 +37,7 @@ import {
   PARCELS,
   anchorTiles,
   canMoveRoom,
+  canPlace,
   euro,
   hasTech,
   parcelAt,
@@ -179,6 +180,8 @@ export class ThreeCampus {
   private phantomGroup = new THREE.Group();
   private activityEffects = new THREE.Group();
   private selectionGroup = new THREE.Group();
+  private buildPreviewGroup = new THREE.Group();
+  private buildPreviewKey = "";
   private terrainKey:string|null=null;
   private terrainPickables:THREE.Object3D[]=[];
   private selectedSlab:{mesh:THREE.Mesh;material:THREE.Material|THREE.Material[]}|null=null;
@@ -314,7 +317,7 @@ export class ThreeCampus {
     this.scene.add(this.effectsGroup);
     this.scene.add(this.phantomGroup);
     this.scene.add(this.activityEffects);
-    this.scene.add(this.selectionGroup);
+    this.scene.add(this.selectionGroup,this.buildPreviewGroup);
 
     // 6. Listeners (with touch pinch support)
     this.setupEventListeners();
@@ -784,6 +787,24 @@ export class ThreeCampus {
 
     this.rebuildScene();
     if(previous&&game.week>previous.week&&game.productionReport?.week===game.week)this.playProductionEvents(game);
+  }
+
+  /** Purchase preview is presentation only; never edits Game or adds pickable meshes. */
+  public setBuildPreview(type:RoomType|null,cell:{c:number;r:number}|null){
+    const game=this.currentGame;
+    const block=game&&type&&cell?canPlace(game,type,cell.c,cell.r):null;
+    const key=game&&type&&cell?`${type}:${cell.c}:${cell.r}:${block??""}`:"";
+    if(key===this.buildPreviewKey)return;
+    this.buildPreviewKey=key;this.clearGroup(this.buildPreviewGroup);
+    delete this.renderer.domElement.dataset.buildPreview;
+    if(!game||!type||!cell)return;
+    const def=roomDef(type),color=block?0xe65a55:0x28c6a0;
+    const w=def.w*TILE_SIZE,d=def.h*TILE_SIZE;
+    const slab=new THREE.Mesh(new THREE.BoxGeometry(w*.98,.28,d*.98),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.32,depthWrite:false}));
+    slab.position.set((cell.c+def.w/2-COLS/2)*TILE_SIZE,.32,(cell.r+def.h/2-ROWS/2)*TILE_SIZE);
+    this.buildPreviewGroup.add(slab,new THREE.BoxHelper(slab,color));
+    this.renderer.domElement.dataset.buildPreview=JSON.stringify({type,c:cell.c,r:cell.r,w:def.w,h:def.h,valid:!block});
+    this.frameDirty=true;
   }
 
   private restoreSlab(){if(this.selectedSlab){this.selectedSlab.mesh.material=this.selectedSlab.material;this.selectedSlab=null;}}
@@ -2034,7 +2055,7 @@ export class ThreeCampus {
       cancelAnimationFrame(this.animFrameId);
       this.animFrameId = null;
     }
-    this.restoreSlab();this.clearGroup(this.selectionGroup);this.selectionMaterial.dispose();
+    this.restoreSlab();this.clearGroup(this.selectionGroup);this.clearGroup(this.buildPreviewGroup);this.selectionMaterial.dispose();
     this.disposeStarterArt();
     this.clearGroup(this.environmentGroup);
     this.clearGroup(this.groundGroup);

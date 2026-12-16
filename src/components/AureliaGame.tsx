@@ -163,6 +163,7 @@ export function AureliaGame() {
   const [focus, setFocus] = useState<Focus>("sintesi");
   const [cell, setCell] = useState<{ c: number; r: number } | null>(null);
   const [roomId, setRoomId] = useState<string | null>(null);
+  const [buildPreviewType,setBuildPreviewType]=useState<RoomType|null>(null);
   const [movingRoomId, setMovingRoomId] = useState<string | null>(null);
   const [toast, setToast] = useState<{message:string;tone:"success"|"warning"|"info"} | null>(null);
   const [audio,setAudio]=useState<AudioSettings>(readAudioSettings);
@@ -494,6 +495,7 @@ export function AureliaGame() {
               game={game}
               selectedRoomId={roomId}
               selectedCell={cell}
+              buildPreviewType={cell?buildPreviewType:null}
               movingRoomId={movingRoomId}
               inspectorOpen={Boolean(roomId || cell)}
               playing={running}
@@ -688,6 +690,7 @@ export function AureliaGame() {
             game={game}
             c={cell.c}
             r={cell.r}
+            onPreview={setBuildPreviewType}
             suggestedRoom={!game.guideHidden&&nextHint.cell?.c===cell.c&&nextHint.cell?.r===cell.r?nextHint.suggestedRoom:undefined}
             apply={apply}
             close={() => setCell(null)}
@@ -841,7 +844,7 @@ function scienceHint(game: Game) {
   return "Nessuno produce scienza. Lascia uno scienziato in panchina, oppure mettilo nel lab di scoperta con l'LC-MS acceso.";
 }
 
-function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom }: { game: Game; c: number; r: number; suggestedRoom?: RoomType; apply: (g: Game | string) => void; close: () => void; bought: () => void }) {
+function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview }: { game: Game; c: number; r: number; suggestedRoom?: RoomType; onPreview:(type:RoomType|null)=>void; apply: (g: Game | string) => void; close: () => void; bought: () => void }) {
   const parcel = parcelAt(c, r);
   const tile = game.tiles[r]![c]!;
   const [want, setWant] = useState<"path" | "room" | null>(tile?.corridor ? "path" : null);
@@ -940,7 +943,7 @@ function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom }: { game:
           <div className="mt-3 space-y-2">
             <div className="aurelia-catalog-header" data-testid="room-catalog-summary"><strong>Catalogo stanze</strong><small>{available}/{options.length} disponibili</small></div>
             <p className="text-xs text-mist">La casella selezionata è l'angolo nord-ovest. Seleziona una stanza per verificarne costi e ingombro prima di costruire.</p>
-            <AtelierBuildCatalog entries={ordered} suggested={suggestedRoom} cash={game.cash} onBuild={type=>{
+            <AtelierBuildCatalog entries={ordered} suggested={suggestedRoom} cash={game.cash} onPreview={onPreview} onBuild={type=>{
               const result=placeRoom(game,type,c,r);apply(result);if(typeof result!=="string")close();
             }}/>
           </div>

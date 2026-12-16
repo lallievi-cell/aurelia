@@ -1,0 +1,3 @@
+# UX2.4b — Placement footprint, first slice
+
+Selecting a room detail projects a translucent 3D footprint at the current north-west anchor, sized by the authoritative room definition. Green/red uses canPlace; confirm remains the only mutation. Back, close, switching workspace, move or demolition suppress the preview. Geometry/materials belong to an isolated group, disposed on replacement and teardown; no new raycast targets or campus rebuild. HUD tests cover preview presence, type, validity, dimensions and removal before/after purchase. Remaining: retarget while holding a room selection, invalid-target visual test, 2D preview, room-specific model thumbnails and camera framing. No engine changes. Validate on cumulative candidate before deployment.

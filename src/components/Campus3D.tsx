@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ThreeCampus } from "@/tycoon/threeCampus";
-import { type Game } from "@/tycoon/model";
+import { type Game, type RoomType } from "@/tycoon/model";
 import { Box } from "lucide-react";
 import { AtelierMapTools, AtelierCameraTools, type CampusOverlay } from "./atelier/AtelierMapTools";
 
@@ -9,6 +9,7 @@ export interface Campus3DProps {
   selectedRoomId: string | null;
   selectedCell: { c: number; r: number } | null;
   movingRoomId: string | null;
+  buildPreviewType?: RoomType | null;
   inspectorOpen?: boolean;
   playing:boolean;
   speed:1|2|4;
@@ -26,6 +27,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   selectedRoomId,
   selectedCell,
   movingRoomId,
+  buildPreviewType,
   inspectorOpen,
   playing,
   speed,
@@ -130,6 +132,8 @@ export const Campus3D: React.FC<Campus3DProps> = ({
       campusRef.current.update(game, selectedRoomId, selectedCell);
     }
   }, [game, selectedRoomId, selectedCell]);
+
+  useEffect(()=>{campusRef.current?.setBuildPreview(!movingRoomId&&!bulldozer&&selectedCell?buildPreviewType??null:null,selectedCell);},[game,selectedCell,buildPreviewType,movingRoomId,bulldozer]);
 
   // An open/collapsed inspector changes the usable view, not the canvas size.
   useEffect(()=>{
