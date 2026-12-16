@@ -4,3 +4,7 @@
 @media(max-width:720px){.sheet-grid,.workbench{grid-template-columns:1fr}.full{grid-column:auto}.intro{display:block}.intro p{font-size:12px}.spec-nav button{min-width:86px;padding:6px 8px;font-size:12px}.mast{padding:10px 12px;gap:9px}.mast h1{font-size:20px}.mast small{font-size:10px}.mast .seal{width:36px;height:36px}.mast .seal svg{width:24px;height:24px}.body{padding:11px}.row .status{max-width:95px;white-space:normal}.grid-icons{grid-template-columns:repeat(4,minmax(0,1fr))}.icon-tile{font-size:9px}.stat-line .stat{padding-inline:7px}.stat strong{font-size:19px}.swatches{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:360px){.grid-icons{grid-template-columns:repeat(3,minmax(0,1fr))}.row{grid-template-columns:32px minmax(0,1fr) auto;gap:6px;padding:8px}.row .well{width:30px;height:30px}.row strong{font-size:12px}.row small{font-size:10px}.status{font-size:11px}.mast small{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+/* State-specific hover: preserve foreground/background contrast for selected and danger controls. */
+.control[aria-pressed=true]:hover:not(:disabled){background:#294943;color:var(--a-deck-ink);}
+.control.danger:hover:not(:disabled){background:#7d302b;color:#fffdf1;}
