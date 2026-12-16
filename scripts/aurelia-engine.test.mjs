@@ -1415,3 +1415,77 @@ test("M2.3b introductory delivery is protected and rest ends at the recovery thr
   assert.ok(recovered.energy>=75);assert.equal(recovered.resting,false);
   assert.equal(needs.planStaffRest(g)[op.id]??0,0);
 });
+
+function loungeFixture(){
+  let {game:g}=simulator.setupPilot(model.newGame("Lounge fixture","sintesi"));
+  g=model.tick(model.tick(g));
+  g.stats.batches=1;
+  g.owned=model.PARCELS.map(p=>p.id);
+  const op=g.staff.find(s=>s.role==="operator");
+  const candidates=[];
+  for(let r=0;r<model.ROWS;r++)for(let c=0;c<model.COLS;c++){
+    if(model.canPlace(g,"lounge",c,r))continue;
+    let next=model.placeRoom(g,"lounge",c,r);
+    if(typeof next==="string")continue;
+    const lounge=next.rooms.find(r=>r.type==="lounge");
+    const plan=model.connectionPlan(next,lounge);
+    if(!plan)continue;
+    for(const cell of plan){
+      next=model.placeCorridor(next,cell.c,cell.r);
+      if(typeof next==="string")break;
+    }
+    if(typeof next==="string")continue;
+    const path=motion.staffRestRoundTrip(next,op.id,lounge.id);
+    if(path)candidates.push({game:next,roomId:lounge.id,distance:path.length});
+  }
+  candidates.sort((a,b)=>a.distance-b.distance);
+  assert.ok(candidates.length>0,"fixture must have a reachable lounge site");
+  return candidates[0];
+}
+test("M2.3c lounge unlock, finite installed seats and powered coffee benefit",()=>{
+  const initial=model.newGame("Lounge onboarding","sintesi");
+  assert.match(model.canPlace(initial,"lounge",0,0),/primo lotto/i);
+  const {game:g,roomId}=loungeFixture();
+  assert.equal(model.loungeSeats(g).length,0);
+  const sofa=model.installGear(g,roomId,0,"divano");
+  assert.equal(typeof sofa,"object");
+  assert.equal(g.cash-sofa.cash,10000);
+  assert.equal(model.loungeSeats(sofa).length,2);
+  assert.ok(model.loungeSeats(sofa).every(s=>s.recovery===60));
+  const coffee=model.installGear(sofa,roomId,1,"caffe");
+  assert.equal(typeof coffee,"object");
+  if(model.gearOn(coffee,roomId,1))assert.ok(model.loungeSeats(coffee).every(s=>s.recovery===70));
+  const halted=structuredClone(coffee);halted.rooms.find(r=>r.id===roomId).halt=1;
+  assert.equal(model.loungeSeats(halted).length,0);
+  const removed=model.removeGear(coffee,roomId,0);
+  assert.equal(model.loungeSeats(removed).length,0);
+});
+test("M2.3c actual round trip spends existing break budget, preserves assignment and gains recovery",()=>{
+  let {game:g,roomId}=loungeFixture();
+  g=model.installGear(g,roomId,0,"divano");
+  const op=g.staff.find(s=>s.role==="operator");
+  op.energy=20;
+  const backup={...op,id:"lounge-backup",energy:100,resting:false};
+  g.staff.push(backup);g.staffMotion[backup.id]=structuredClone(g.staffMotion[op.id]);
+  const start=structuredClone(g),local=structuredClone(g),visits={};
+  const old=needs.planStaffRest(local);
+  const plan=needs.planStaffRest(g,model.loungeSeats(g),visits);
+  const visit=visits[op.id];
+  assert.ok(visit,"a nearby connected lounge should be chosen by a tired worker with backup");
+  assert.equal(visit.roomId,roomId);
+  assert.ok(visit.travel>0&&visit.rest>0);
+  assert.ok(Math.abs(visit.travel+plan[op.id]-old[op.id])<1e-8);
+  assert.ok(Math.abs(needs.serviceTime(local,op.id,old)-needs.serviceTime(g,op.id,plan))<1e-8);
+  assert.deepEqual(g.staffMotion[op.id].cell,start.staffMotion[op.id].cell);
+  assert.equal(g.staff.find(s=>s.id===op.id).roomId,op.roomId);
+  const path=g.staffMotion[op.id].traversed;
+  assert.equal(g.tiles[path[visit.arrivalStep].r][path[visit.arrivalStep].c].roomId,roomId);
+  assert.ok(path.every((p,i)=>!i||Math.abs(p.c-path[i-1].c)+Math.abs(p.r-path[i-1].r)===1));
+  assert.ok(path.length<=motion.STEPS_PER_WEEK+1);
+  const localEnergy=needs.nextNeeds(op,needs.staffWeekTime(0,0,old[op.id])).energy;
+  const loungeEnergy=needs.nextNeeds(op,needs.staffWeekTime(0,visit.travel,visit.rest),visit.recovery).energy;
+  assert.ok(loungeEnergy>localEnergy);
+  const next=model.tick(start);
+  assert.ok(next.productionReport.staffLoungeVisits[op.id]);
+  assert.equal(next.productionReport.staffWorkTime[op.id]??0,0);
+});
