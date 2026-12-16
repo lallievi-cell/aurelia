@@ -141,8 +141,9 @@ export const Campus3D: React.FC<Campus3DProps> = ({
     return ()=>ro.disconnect();
   },[inspectorOpen,selectedRoomId]);
 
-  // Sync moving room state
+  // Move and demolition are mutually exclusive interaction modes.
   useEffect(() => {
+    if(movingRoomId)setBulldozer(false);
     if (campusRef.current) {
       campusRef.current.setMovingRoom(movingRoomId);
     }
