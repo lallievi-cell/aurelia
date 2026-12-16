@@ -82,6 +82,13 @@ async function capture(page,result,label){
     }
   }
   assert.ok(stats.interiors.some(i=>i.placement),"at least one safe starter furnishing visible");
+  assert.equal(stats.roomSigns.length,game.rooms.length*2,"two architectural signs per room");
+  for(const room of game.rooms){
+    const signs=stats.roomSigns.filter(s=>s.roomId===room.id);
+    assert.equal(signs.length,2);
+    assert.equal(signs.filter(s=>s.visible).length,1,"exactly one wall plaque visible at diagonal");
+    assert.ok(signs.every(s=>s.code&&s.label));
+  }
   const installedCount=game.rooms.reduce((n,r)=>n+r.slots.filter(s=>s.item).length,0);
   assert.equal(stats.contactShadows,installedCount,"one contact footprint for each installed workstation");
   assert.equal(typeof stats.shadowMap,"boolean","shadow budget must be reported");
