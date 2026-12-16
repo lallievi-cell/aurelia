@@ -96,3 +96,28 @@ for(const kind of ["pilot","qc"]){
     }finally{room.dispose();}
   });
 }
+
+import { terrainSignature, renderPixelRatio, RenderBudget } from "../src/tycoon/art/renderBudget.ts";
+test("terrain signature ignores simulation-only mutations but invalidates geometry and ownership",()=>{
+  const base={owned:["fondazione"],rooms:[{id:"r1",type:"pilot",c:0,r:0,w:1,h:1,level:1}],tiles:[[{roomId:"r1",corridor:false,ground:"lot"},{roomId:null,corridor:true,ground:"lot"}]]};
+  const key=terrainSignature(base);
+  const state=structuredClone(base);state.rooms[0].level=2;state.rooms[0].halt=5;state.cash=100;state.week=6;
+  assert.equal(terrainSignature(state),key);
+  for(const mutate of [s=>s.owned.push("scienza"),s=>s.tiles[0][1].corridor=false,s=>s.tiles[0][1].ground="garden",s=>s.rooms[0].c=1,s=>s.rooms[0].w=2,s=>s.rooms[0].type="qc"]){
+    const changed=structuredClone(base);mutate(changed);assert.notEqual(terrainSignature(changed),key);
+  }
+});
+test("resolution budget avoids blanket phone downgrade and adapts with hysteresis",()=>{
+  assert.equal(renderPixelRatio(390,635,2,"balanced"),1.5);
+  assert.equal(renderPixelRatio(390,635,3,"high"),2);
+  assert.equal(renderPixelRatio(390,635,3,"low"),1);
+  assert.ok(renderPixelRatio(1920,1080,2,"high")<=Math.sqrt(3200000/(1920*1080)));
+  const budget=new RenderBudget();
+  for(let i=0;i<40;i++)budget.observe(40);assert.equal(budget.tier,"balanced");
+  for(let i=0;i<40;i++)budget.observe(40);assert.equal(budget.tier,"low");
+  for(let i=0;i<80;i++)budget.observe(16.7);assert.equal(budget.tier,"low");
+  for(let i=0;i<40;i++)budget.observe(16.7);assert.equal(budget.tier,"balanced");
+  for(let i=0;i<120;i++)budget.observe(16.7);assert.equal(budget.tier,"high");
+  for(let i=0;i<40;i++)budget.observe(40);budget.resetSamples();
+  for(let i=0;i<40;i++)budget.observe(40);assert.equal(budget.tier,"high","interrupted measurement cannot accumulate slow windows");
+});
