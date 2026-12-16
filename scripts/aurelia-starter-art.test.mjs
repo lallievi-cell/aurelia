@@ -168,3 +168,27 @@ test("light tier switches and shadow updates obey the presentation budget",()=>{
   }finally{rig.dispose();}
   assert.equal(scene.children.length,0);
 });
+
+import { cameraOffset, easeCamera, fitCameraSpan, anchoredPan, decayPan, CAMERA_RADIUS, CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM } from "../src/tycoon/art/cameraMath.ts";
+test("camera orbit preserves radius and easing endpoints",()=>{
+  for(let i=0;i<16;i++){
+    const o=cameraOffset(i*Math.PI/8);
+    assert.ok(Math.abs(Math.hypot(o.x,o.z)-CAMERA_RADIUS)<1e-8);
+    assert.equal(o.y,32);
+  }
+  assert.equal(easeCamera(-1),0);assert.equal(easeCamera(1),1);assert.equal(easeCamera(.5),.5);
+  assert.ok(easeCamera(.25)<.25);
+});
+test("camera framing fits projected room bounds across all cardinal views",()=>{
+  for(const a of [Math.PI/4,Math.PI*3/4,Math.PI*5/4,Math.PI*7/4]){
+    for(const aspect of [.6,1,2.1]){
+      const w=7.2,d=4.8,h=2.4;
+      const span=fitCameraSpan(w,d,h,aspect,a);
+      assert.ok(span>=CAMERA_MIN_ZOOM&&span<=CAMERA_MAX_ZOOM);
+      assert.ok(span*aspect>Math.abs(Math.cos(a))*w+Math.abs(Math.sin(a))*d);
+      assert.ok(span>(Math.abs(Math.sin(a))*w+Math.abs(Math.cos(a))*d)*32/Math.hypot(32,CAMERA_RADIUS));
+    }
+  }
+  assert.deepEqual(anchoredPan({x:4,z:6},{x:1,z:7}),{x:3,z:-1});
+  assert.ok(Math.abs(decayPan(1/30)-decayPan(1/60)**2)<1e-9);
+});
