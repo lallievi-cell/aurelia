@@ -5,6 +5,7 @@ import { AtelierWorkspace } from "./atelier/AtelierWorkspace";
 import { AtelierCommandDeck } from "./atelier/AtelierCommandDeck";
 import { GearBrowser } from "./AureliaCatalog";
 import type { EquipmentPreview } from "@/tycoon/art/equipmentPreview";
+import { equipmentEvents } from "@/tycoon/art/equipmentEvents";
 import { AtelierBuildCatalog } from "./atelier/AtelierBuildCatalog";
 import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Minus, Move, Plus, ScrollText, Users, X } from "lucide-react";
 import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, soundWarning, soundBuild, soundInstall, soundTransfer, readAudioSettings, setAudioSettings, setCampusAmbience, releaseCampusAudio, type AudioSettings } from "@/tycoon/audio";
@@ -343,7 +344,11 @@ export function AureliaGame() {
       if(built){soundBuild();notify(roomDef(built.type).name+" costruita","success");}
       else if(hired)notify(hired.name+" · assunzione completata","success");
       else if(assigned)notify(assigned.name+" · assegnazione confermata","success");
-      else if(next.rooms.some(r=>r.slots.some((slot,i)=>slot.item&&!previous.rooms.find(p=>p.id===r.id)?.slots[i]?.item))){soundInstall();notify("Attrezzatura installata","success");}
+      else {const event=equipmentEvents(previous,next)[0];if(event){
+        if(event.kind==="install"){soundInstall();notify("Attrezzatura installata","success");}
+        else if(event.kind==="upgrade"){soundLevelUp();notify("Attrezzatura potenziata · Livello "+event.level,"success");}
+        else {soundCash();notify("Attrezzatura rimossa","success");}
+      }}
     }
   }
 
@@ -1108,12 +1113,12 @@ function RoomPanel({
             <p className="text-sm">{gearNote(item.defId)}</p>
             <div className="mt-2 flex gap-2">
               {item.level < spec.maxLevel ? (
-                <button type="button" disabled={!!canUpgradeGear(game,id,index)} title={canUpgradeGear(game,id,index)??undefined} className="min-h-11 flex-1 rounded-full bg-ink text-sm text-card hover:bg-teal active:scale-95 transition-all shadow-xs disabled:opacity-50" onClick={() => { soundClick(); apply(upgradeGear(game, id, index)); }}>
+                <button type="button" disabled={!!canUpgradeGear(game,id,index)} title={canUpgradeGear(game,id,index)??undefined} className="min-h-11 flex-1 rounded-full bg-ink text-sm text-card hover:bg-teal active:scale-95 transition-all shadow-xs disabled:opacity-50" onClick={() => { apply(upgradeGear(game, id, index)); }}>
                   {item.defId==="bilancia"?"Calibra":"Potenzia"} · {euro(upgradeGearCost(item))}
                 </button>
               ) : null}
               {item.defId !== "scrivania" ? (
-                <button type="button" className="min-h-11 rounded-full px-3 text-sm text-mist hover:text-red-500 transition-colors" onClick={() => { soundCash(); apply(removeGear(game, id, index)); }}>
+                <button type="button" className="min-h-11 rounded-full px-3 text-sm text-mist hover:text-red-500 transition-colors" onClick={() => { apply(removeGear(game, id, index)); }}>
                   Vendi
                 </button>
               ) : null}

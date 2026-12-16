@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { equipmentEvents,type EquipmentEvent } from "@/tycoon/art/equipmentEvents";
 import { createEquipmentPreview,type EquipmentPreview } from "@/tycoon/art/equipmentPreview";
 import { createSampleTrolley,sampleTransfer,productionEffectKey } from "@/tycoon/art/productionEffects";
 import { batchEquipment, type EquipmentBatchStats } from "@/tycoon/art/equipmentBatch";
@@ -187,6 +188,8 @@ export class ThreeCampus {
   private equipmentPreviewGroup=new THREE.Group();
   private equipmentPreviewAsset:ReturnType<typeof createEquipmentPreview>|null=null;
   private equipmentPreviewKey="";
+  private equipmentMotionGroup=new THREE.Group();
+  private equipmentMotion:{event:EquipmentEvent;age:number;duration:number;reduced:boolean;ring:THREE.Mesh<THREE.RingGeometry,THREE.MeshBasicMaterial>;sparks:THREE.Mesh[];parts:{object:THREE.Object3D;y:number}[]}|null=null;
   private constructionGroup = new THREE.Group();
   private construction: {roomId:string;age:number;duration:number;reduced:boolean;trace:THREE.LineLoop;particles:THREE.Mesh[];phase:string}|null=null;
   private buildPreviewKey = "";
@@ -326,7 +329,7 @@ export class ThreeCampus {
     this.scene.add(this.effectsGroup);
     this.scene.add(this.phantomGroup);
     this.scene.add(this.activityEffects);
-    this.scene.add(this.selectionGroup,this.buildPreviewGroup,this.constructionGroup,this.equipmentPreviewGroup);
+    this.scene.add(this.selectionGroup,this.buildPreviewGroup,this.constructionGroup,this.equipmentPreviewGroup,this.equipmentMotionGroup);
 
     // 6. Listeners (with touch pinch support)
     this.setupEventListeners();
@@ -788,10 +791,12 @@ export class ThreeCampus {
   public update(game: Game, selectedRoomId: string | null, selectedCell: { c: number; r: number } | null) {
     const previous=this.currentGame;
     const isFirstLoad = !previous;
+    const gearEvent=previous?equipmentEvents(previous,game)[0]:undefined;
     const sameCompany=!!previous&&game.week>=previous.week&&game.name===previous.name&&game.focus===previous.focus;
     const constructed=sameCompany&&previous&&game.week===previous.week&&this.selectedCell?game.rooms.find(r=>!previous.rooms.some(p=>p.id===r.id)):undefined;
     if(previous===game&&this.selectedRoomId===selectedRoomId&&this.selectedCell?.c===selectedCell?.c&&this.selectedCell?.r===selectedCell?.r)return;
     if(previous&&(game.week<previous.week||game.name!==previous.name||game.focus!==previous.focus)){
+      this.finishEquipmentMotion();delete this.renderer.domElement.dataset.equipmentEvent;
       this.finishConstruction();this.setEquipmentPreview(null);delete this.renderer.domElement.dataset.constructionEvent;
       this.staffBatch.setRigs([]);this.clearGroup(this.staffGroup);this.staffAgents=[];
       this.clearGroup(this.activityEffects);this.activityMotions=[];this.eventKeys.clear();this.eventWeek=-1;this.eventCounts={transfers:0,deliveries:0,fallbacks:0};
@@ -808,9 +813,53 @@ export class ThreeCampus {
 
     this.rebuildScene();
     if(constructed)this.startConstruction(constructed);
+    if(gearEvent)this.startEquipmentMotion(gearEvent);
     if(previous&&game.week>previous.week&&game.productionReport?.week===game.week)this.playProductionEvents(game);
   }
 
+  private publishEquipmentMotion(active:boolean){
+    const m=this.equipmentMotion;if(m)this.renderer.domElement.dataset.equipmentEvent=JSON.stringify({...m.event,active,reduced:m.reduced});
+  }
+  private finishEquipmentMotion(){
+    const m=this.equipmentMotion;if(!m)return;
+    for(const part of m.parts)part.object.position.y=part.y;
+    this.publishEquipmentMotion(false);this.equipmentMotion=null;
+    this.clearGroup(this.equipmentMotionGroup);this.lightRig?.invalidate();this.frameDirty=true;
+  }
+  private startEquipmentMotion(event:EquipmentEvent){
+    this.finishEquipmentMotion();
+    const room=this.currentGame?.rooms.find(r=>r.id===event.roomId),anchor=room&&anchorTiles(room)[event.index];if(!anchor)return;
+    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const color=event.kind==="install"?0x48bca2:event.kind==="upgrade"?0xe7bf77:0x9eb5bf;
+    const ring=new THREE.Mesh(new THREE.RingGeometry(.70,.80,40),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false,toneMapped:false}));
+    ring.rotation.x=-Math.PI/2;ring.position.y=.045;
+    this.equipmentMotionGroup.position.set((anchor.c+.5-COLS/2)*TILE_SIZE,.16,(anchor.r+.5-ROWS/2)*TILE_SIZE);
+    this.equipmentMotionGroup.add(ring);
+    const sparks:THREE.Mesh[]=[];
+    if(!reduced){
+      const geo=new THREE.BoxGeometry(.07,.07,.07),mat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9,depthWrite:false});
+      for(let i=0;i<8;i++){const spark=new THREE.Mesh(geo,mat);spark.visible=false;this.equipmentMotionGroup.add(spark);sparks.push(spark);}
+    }
+    const root=this.buildingsGroup.children.find(r=>r.userData.roomId===event.roomId);
+    const parts=event.kind==="install"&&!reduced?(root?.children.filter(o=>o.userData.equipmentSlot===event.index).map(object=>({object,y:object.position.y}))??[]):[];
+    for(const part of parts)part.object.position.y+=.36;
+    this.equipmentMotion={event,age:0,duration:reduced?.4:event.kind==="install"?.9:.7,reduced,ring,sparks,parts};
+    this.publishEquipmentMotion(true);this.lightRig?.invalidate();this.frameDirty=true;
+  }
+  private advanceEquipmentMotion(delta:number){
+    const m=this.equipmentMotion;if(!m)return;
+    m.age+=delta;const t=Math.min(1,m.age/m.duration),settle=THREE.MathUtils.smoothstep(t,0,.5);
+    for(const part of m.parts)part.object.position.y=part.y+.36*(1-settle);
+    const scale=m.reduced?1:m.event.kind==="remove"?1-.4*t:1+.45*t;
+    m.ring.scale.setScalar(scale);m.ring.material.opacity=.95*(1-THREE.MathUtils.smoothstep(t,.4,1));
+    for(let i=0;i<m.sparks.length;i++){
+      const p=m.sparks[i]!,a=i/m.sparks.length*Math.PI*2,u=THREE.MathUtils.clamp((t-.3)/.7,0,1);
+      const radius=m.event.kind==="remove"?.8*(1-u):.58+.45*u;
+      p.visible=t>.3&&t<1;p.position.set(Math.cos(a)*radius,.12+Math.sin(u*Math.PI)*.52,Math.sin(a)*radius);
+      p.scale.setScalar(1-.8*u);p.rotation.set(u*2,a,u);
+    }
+    if(t>=1)this.finishEquipmentMotion();
+  }
   private constructionEnvelope(roomId:string){
     return this.buildingsGroup.children.find(o=>o.userData.roomId===roomId)?.getObjectByName("aurelia-room-envelope");
   }
@@ -980,6 +1029,7 @@ export class ThreeCampus {
     const game = this.currentGame;
     if (!game) return;
 
+    this.finishEquipmentMotion();
     const rebuildStart=performance.now();this.restoreSlab();
     this.disposeStarterArt();
     this.interactiveMeshes = [];
@@ -1545,6 +1595,7 @@ export class ThreeCampus {
           !isGearOff,
           !isGearOff&&(activity?activity.machineIds.includes(slot.item.defId):true)
         );
+        for(const object of roomRoot.children.slice(objectStart))object.userData.equipmentSlot=index;
         this.rememberStaffObstacle(room,roomRoot.children.slice(objectStart),index);
       }
     });
@@ -2033,7 +2084,7 @@ export class ThreeCampus {
   // ------------------------------------------
   private updateAnimations(realDelta: number, _time: number) {
     const delta=realDelta*this.playbackRate;
-    this.advanceConstruction(realDelta);
+    this.advanceConstruction(realDelta);this.advanceEquipmentMotion(realDelta);
     this.workTime+=delta;
     const time=this.workTime;
     if(delta>0)for(const e of this.starterArt)if(e.activity==="working")e.asset.pose(e.activity,time);
@@ -2115,7 +2166,7 @@ export class ThreeCampus {
       this.panVelocity.z *= decay;
     }
 
-    const continuous=!!this.cameraMotion||this.playbackRate>0||this.isDragging||this.activePointers.size>0||!!this.movingRoomId||this.activityMotions.length>0||!!this.construction||Math.abs(this.panVelocity.x)>.02||Math.abs(this.panVelocity.z)>.02;
+    const continuous=!!this.cameraMotion||this.playbackRate>0||this.isDragging||this.activePointers.size>0||!!this.movingRoomId||this.activityMotions.length>0||!!this.construction||!!this.equipmentMotion||Math.abs(this.panVelocity.x)>.02||Math.abs(this.panVelocity.z)>.02;
     if(continuous&&this.wasContinuous&&this.renderBudget.observe(elapsedMs))this.applyPixelRatio();
     if(!continuous&&this.wasContinuous)this.renderBudget.resetSamples();
     this.wasContinuous=continuous;
@@ -2153,7 +2204,7 @@ export class ThreeCampus {
       cancelAnimationFrame(this.animFrameId);
       this.animFrameId = null;
     }
-    this.setEquipmentPreview(null);this.finishConstruction();this.clearGroup(this.constructionGroup);
+    this.finishEquipmentMotion();this.setEquipmentPreview(null);this.finishConstruction();this.clearGroup(this.constructionGroup);
     this.restoreSlab();this.clearGroup(this.selectionGroup);this.clearGroup(this.buildPreviewGroup);this.selectionMaterial.dispose();
     this.disposeStarterArt();
     this.clearGroup(this.environmentGroup);
