@@ -1,11 +1,12 @@
 name: Aurelia HUD
 on:
   pull_request:
-    branches: [main, aurelia-art/responsive-hud]
+    branches: [main, aurelia-art/responsive-hud, aurelia-art/catalog-ui]
     paths:
       - 'src/components/AureliaGame.tsx'
       - 'src/components/aureliaHud.css'
       - 'src/components/AureliaCatalog.tsx'
+      - 'src/tycoon/art/catalogPreviews.ts'
       - 'scripts/aurelia-hud.test.mjs'
       - '.github/workflows/aurelia-hud.yml'
   workflow_dispatch:
