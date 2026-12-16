@@ -181,6 +181,8 @@ export class ThreeCampus {
   private activityEffects = new THREE.Group();
   private selectionGroup = new THREE.Group();
   private buildPreviewGroup = new THREE.Group();
+  private constructionGroup = new THREE.Group();
+  private construction: {roomId:string;age:number;duration:number;reduced:boolean;trace:THREE.LineLoop;particles:THREE.Mesh[];phase:string}|null=null;
   private buildPreviewKey = "";
   private terrainKey:string|null=null;
   private terrainPickables:THREE.Object3D[]=[];
@@ -317,7 +319,7 @@ export class ThreeCampus {
     this.scene.add(this.effectsGroup);
     this.scene.add(this.phantomGroup);
     this.scene.add(this.activityEffects);
-    this.scene.add(this.selectionGroup,this.buildPreviewGroup);
+    this.scene.add(this.selectionGroup,this.buildPreviewGroup,this.constructionGroup);
 
     // 6. Listeners (with touch pinch support)
     this.setupEventListeners();
@@ -770,8 +772,11 @@ export class ThreeCampus {
   public update(game: Game, selectedRoomId: string | null, selectedCell: { c: number; r: number } | null) {
     const previous=this.currentGame;
     const isFirstLoad = !previous;
+    const sameCompany=!!previous&&game.week>=previous.week&&game.name===previous.name&&game.focus===previous.focus;
+    const constructed=sameCompany&&previous&&game.week===previous.week&&this.selectedCell?game.rooms.find(r=>!previous.rooms.some(p=>p.id===r.id)):undefined;
     if(previous===game&&this.selectedRoomId===selectedRoomId&&this.selectedCell?.c===selectedCell?.c&&this.selectedCell?.r===selectedCell?.r)return;
     if(previous&&(game.week<previous.week||game.name!==previous.name||game.focus!==previous.focus)){
+      this.finishConstruction();delete this.renderer.domElement.dataset.constructionEvent;
       this.staffBatch.setRigs([]);this.clearGroup(this.staffGroup);this.staffAgents=[];
       this.clearGroup(this.activityEffects);this.activityMotions=[];this.eventKeys.clear();this.eventWeek=-1;this.eventCounts={transfers:0,deliveries:0,fallbacks:0};
     }
@@ -786,7 +791,76 @@ export class ThreeCampus {
     }
 
     this.rebuildScene();
+    if(constructed)this.startConstruction(constructed);
     if(previous&&game.week>previous.week&&game.productionReport?.week===game.week)this.playProductionEvents(game);
+  }
+
+  private constructionEnvelope(roomId:string){
+    return this.buildingsGroup.children.find(o=>o.userData.roomId===roomId)?.getObjectByName("aurelia-room-envelope");
+  }
+  private publishConstruction(phase:string,active:boolean){
+    const e=this.construction;if(!e)return;
+    this.renderer.domElement.dataset.constructionEvent=JSON.stringify({roomId:e.roomId,phase,active,reduced:e.reduced});
+  }
+  private finishConstruction(){
+    const e=this.construction;if(!e)return;
+    const envelope=this.constructionEnvelope(e.roomId);if(envelope)envelope.scale.y=1;
+    this.publishConstruction("complete",false);this.construction=null;
+    this.clearGroup(this.constructionGroup);this.lightRig?.invalidate();this.frameDirty=true;
+  }
+  private startConstruction(room:Room){
+    this.finishConstruction();
+    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const w=room.w*TILE_SIZE,d=room.h*TILE_SIZE;
+    const x=(room.c+room.w/2-COLS/2)*TILE_SIZE,z=(room.r+room.h/2-ROWS/2)*TILE_SIZE;
+    const trace=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(-w*.49,.22,-d*.49),new THREE.Vector3(w*.49,.22,-d*.49),
+      new THREE.Vector3(w*.49,.22,d*.49),new THREE.Vector3(-w*.49,.22,d*.49)
+    ]),new THREE.LineBasicMaterial({color:0xf5c879,transparent:true,opacity:.95,depthWrite:false,depthTest:false}));
+    trace.renderOrder=8;this.constructionGroup.position.set(x,0,z);this.constructionGroup.add(trace);
+    const particles:THREE.Mesh[]=[];
+    if(!reduced){
+      const geo=new THREE.BoxGeometry(.115,.115,.115),mat=new THREE.MeshBasicMaterial({color:0xffdfa0,transparent:true,opacity:.85,depthWrite:false});
+      for(let i=0;i<12;i++){
+        const p=new THREE.Mesh(geo,mat),a=i/12*Math.PI*2;
+        p.userData={angle:a,x:Math.cos(a)*w*.45,z:Math.sin(a)*d*.45};
+        p.position.set(p.userData.x,.22,p.userData.z);p.visible=false;this.constructionGroup.add(p);particles.push(p);
+      }
+    }
+    this.construction={roomId:room.id,age:0,duration:reduced?.5:1.15,reduced,trace,particles,phase:reduced?"complete-marker":"foundation"};
+    const envelope=this.constructionEnvelope(room.id);if(envelope&&!reduced)envelope.scale.y=.035;
+    this.publishConstruction(this.construction.phase,true);this.lightRig?.invalidate();this.frameDirty=true;
+    // Keep the player's existing camera if the building is already visible.
+    // Reframe only off-screen construction, never rotate or hijack an active gesture.
+    if(!reduced&&!this.isDragging&&this.activePointers.size===0){
+      const rect=this.visibleRoomRect(),height=2.1;
+      const center=new THREE.Vector3(x,height/2,z),projected=center.clone().project(this.camera);
+      const u=(projected.x+1)/2,v=(1-projected.y)/2;
+      if(u<rect.left||u>rect.right||v<rect.top||v>rect.bottom){
+        const angle=this.cameraMotion?.toAngle??this.cameraAngle;
+        const frame=frameRoom(w,d,height,(this.container.clientWidth||800)/(this.container.clientHeight||600),angle,rect,center);
+        this.beginCameraMotion(angle,new THREE.Vector3(frame.target.x,frame.target.y,frame.target.z),frame.span);
+      }
+    }
+  }
+  private advanceConstruction(delta:number){
+    const e=this.construction;if(!e)return;
+    const envelope=this.constructionEnvelope(e.roomId);
+    if(!envelope){this.finishConstruction();return;}
+    e.age+=delta;
+    const t=Math.min(1,e.age/e.duration);
+    const lift=THREE.MathUtils.smoothstep(t,.12,.65);
+    envelope.scale.y=e.reduced?1:Math.max(.035,lift);
+    const phase=e.reduced?"complete-marker":t<.12?"foundation":t<.65?"walls":"finish";
+    if(phase!==e.phase){e.phase=phase;this.publishConstruction(phase,true);}
+    (e.trace.material as THREE.LineBasicMaterial).opacity=.95*(1-THREE.MathUtils.smoothstep(t,.6,1));
+    const burst=THREE.MathUtils.clamp((t-.58)/.42,0,1);
+    for(const p of e.particles){
+      p.visible=t>.58&&t<1;
+      p.position.set(p.userData.x+Math.cos(p.userData.angle)*burst*.4,.22+Math.sin(burst*Math.PI)*.85,p.userData.z+Math.sin(p.userData.angle)*burst*.4);
+      p.rotation.set(burst*2,p.userData.angle,burst*3);p.scale.setScalar(1-burst*.85);
+    }
+    if(t>=1)this.finishConstruction();
   }
 
   /** Purchase preview is presentation only; never edits Game or adds pickable meshes. */
@@ -1944,6 +2018,7 @@ export class ThreeCampus {
   // ------------------------------------------
   private updateAnimations(realDelta: number, _time: number) {
     const delta=realDelta*this.playbackRate;
+    this.advanceConstruction(realDelta);
     this.workTime+=delta;
     const time=this.workTime;
     if(delta>0)for(const e of this.starterArt)if(e.activity==="working")e.asset.pose(e.activity,time);
@@ -2025,7 +2100,7 @@ export class ThreeCampus {
       this.panVelocity.z *= decay;
     }
 
-    const continuous=!!this.cameraMotion||this.playbackRate>0||this.isDragging||this.activePointers.size>0||!!this.movingRoomId||this.activityMotions.length>0||Math.abs(this.panVelocity.x)>.02||Math.abs(this.panVelocity.z)>.02;
+    const continuous=!!this.cameraMotion||this.playbackRate>0||this.isDragging||this.activePointers.size>0||!!this.movingRoomId||this.activityMotions.length>0||!!this.construction||Math.abs(this.panVelocity.x)>.02||Math.abs(this.panVelocity.z)>.02;
     if(continuous&&this.wasContinuous&&this.renderBudget.observe(elapsedMs))this.applyPixelRatio();
     if(!continuous&&this.wasContinuous)this.renderBudget.resetSamples();
     this.wasContinuous=continuous;
@@ -2055,6 +2130,7 @@ export class ThreeCampus {
       cancelAnimationFrame(this.animFrameId);
       this.animFrameId = null;
     }
+    this.finishConstruction();this.clearGroup(this.constructionGroup);
     this.restoreSlab();this.clearGroup(this.selectionGroup);this.clearGroup(this.buildPreviewGroup);this.selectionMaterial.dispose();
     this.disposeStarterArt();
     this.clearGroup(this.environmentGroup);
