@@ -11,6 +11,7 @@ import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2,
 import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, soundWarning, soundBuild, soundInstall, soundTransfer, readAudioSettings, setAudioSettings, setCampusAmbience, releaseCampusAudio, type AudioSettings } from "@/tycoon/audio";
 import { roomActivity } from "@/tycoon/engine/activity";
 import { roomMetrics } from "@/tycoon/engine/roomMetrics";
+import { staffOverview,type RosterFilter } from "@/tycoon/engine/staffOverview";
 import { roomDiagnostics,type RoomDiagnosticAction } from "@/tycoon/engine/roomDiagnostics";
 import { Campus3D } from "@/components/Campus3D";
 import { drawCampus, fitZoom, loadCampusArt, pickSign, pickTile, cameraBounds, type Cam } from "@/tycoon/draw";
@@ -1854,14 +1855,12 @@ function StaffInspector({game,member,apply,onRoom,onTeam}:{game:Game;member:Game
 
 function Team({ game, apply,onRoom,onBuildSite,onStaff }: { game: Game; apply: (g: Game | string) => void;onRoom:(id:string)=>void;onBuildSite:(site:{c:number;r:number})=>void;onStaff:(id:string)=>void }) {
   const [role, setRole] = useState<Role | "tutti">("tutti");
+  const [filter,setFilter]=useState<RosterFilter>("all");
+  const [query,setQuery]=useState("");
   const cap = headroom(game);
-  const bench = game.staff.filter((member) => !member.roomId).reduce((sum, member) => sum + member.salary, 0);
-  const visible = role === "tutti" ? game.staff : game.staff.filter((member) => member.role === role);
+  const overview=staffOverview(game,role,filter,query);
+  const {visible,snapshots,assigned,travelling,blocked,benchCost:bench}=overview;
   const waiting = role === "tutti" ? game.candidates : game.candidates.filter((member) => member.role === role);
-  const snapshots=new Map(staffPresentation(game).map(p=>[p.staffId,p]));
-  const assigned=game.staff.filter(member=>!!member.roomId).length;
-  const travelling=game.staff.filter(member=>snapshots.get(member.id)?.pose==="walking").length;
-  const blocked=game.staff.filter(member=>snapshots.get(member.id)?.pose==="blocked").length;
   const stateLabel={walking:"In arrivo",blocked:"Percorso bloccato",idle:"In attesa",waiting:"In attesa",ready:"Pronto alla postazione",working:"In lavorazione",support:"Supporto operativo",resting:"In pausa"} as const;
   return (
     <div data-testid="staff-console" className="aurelia-staff-console atelier-console atelier-personnel mx-auto grid gap-3">
@@ -1874,6 +1873,7 @@ function Team({ game, apply,onRoom,onBuildSite,onStaff }: { game: Game; apply: (
         </p>
       </header>
       <div data-testid="staff-metrics" className="aurelia-staff-metrics"><div><span>Assegnati</span><strong>{assigned}/{game.staff.length}</strong></div><div><span>In arrivo</span><strong>{travelling}</strong></div><div data-warning={blocked>0}><span>Percorso bloccato</span><strong>{blocked}</strong></div><div><span>Candidati</span><strong>{game.candidates.length}</strong></div></div>
+      <div className="aurelia-staff-attention" data-testid="staff-attention-summary"><div><strong>{overview.unassigned} da assegnare</strong><small>{euro(bench)}/sett. di stipendi senza assegnazione</small></div><div><strong>{overview.attention} da verificare</strong><small>Percorso bloccato o energia sotto 35%</small></div></div>
       {game.stats.batches>0&&<section data-testid="staff-comfort" className="aurelia-room-status grid gap-2"><p className="font-semibold">Benessere del personale</p><p className="text-sm text-mist">Costruisci una mensa o una sala relax vicino alle linee: il personale usa automaticamente i posti disponibili.</p><div className="grid gap-1">{game.rooms.filter(r=>r.type==="lounge"||r.type==="canteen").map(r=><button type="button" className="min-h-11 rounded-xl border border-line px-3 text-left" key={r.id} onClick={()=>onRoom(r.id)}>{roomDef(r.type).name} · {loungeSeats(game).filter(s=>s.roomId===r.id).length} posti</button>)}{(["lounge","canteen"] as const).map(type=>{const site=loungeBuildCell(game,type);return <button key={type} type="button" data-testid={"welfare-build-"+type} className="min-h-11 rounded-xl border border-line px-3 text-left disabled:opacity-50" disabled={!site} onClick={()=>site&&onBuildSite(site)}>{site?"Trova spazio per "+roomDef(type).name:"Nessuno spazio collegato per "+roomDef(type).name}</button>;})}</div></section>}
       <nav className="aurelia-staff-shortcuts" aria-label="Sezioni personale">{[{id:"staff-roster",label:"Dipendenti"},{id:"staff-recruitment",label:"Assunzioni"}].map(section=><button type="button" key={section.id} onClick={e=>e.currentTarget.closest("[data-testid=staff-console]")?.querySelector(`[data-testid="${section.id}"]`)?.scrollIntoView({block:"start",behavior:"instant"})}>{section.label}</button>)}</nav>
       <div className="aurelia-staff-filters" role="group" aria-label="Filtra personale per ruolo">
@@ -1884,8 +1884,12 @@ function Team({ game, apply,onRoom,onBuildSite,onStaff }: { game: Game; apply: (
           </button>
         ))}
       </div>
-      <div className="atelier-workspace-lanes"><div data-testid="staff-roster-lane" className="atelier-lane"><section data-testid="staff-roster" className="grid gap-3"><h3 className="aurelia-staff-section-head">Dipendenti <span>{visible.length}</span></h3>
-      {visible.length===0&&<p className="text-sm text-mist">Nessun dipendente con questo ruolo.</p>}
+      <div className="atelier-workspace-lanes"><div data-testid="staff-roster-lane" className="atelier-lane"><section data-testid="staff-roster" className="grid gap-3"><h3 className="aurelia-staff-section-head">Dipendenti <span>{visible.length}/{game.staff.length}</span></h3>
+      <div className="aurelia-roster-controls" data-testid="staff-roster-controls">
+       <label className="aurelia-roster-search"><span>Cerca dipendente</span><input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Nome, ruolo, stanza…" /></label>
+       <div className="aurelia-roster-filter" role="group" aria-label="Filtra stato dipendente">{([{id:"all",label:"Tutti"},{id:"unassigned",label:"Da assegnare"},{id:"attention",label:"Da verificare"}] as const).map(f=><button type="button" key={f.id} aria-pressed={filter===f.id} onClick={()=>setFilter(f.id)}>{f.label}</button>)}</div>
+      </div>
+      {visible.length===0&&<div className="aurelia-roster-empty"><p>Nessun dipendente corrisponde ai filtri.</p><button type="button" onClick={()=>{setRole("tutti");setFilter("all");setQuery("");}}>Azzera filtri</button></div>}
       {visible.map((member) => {
         const seats = seatsFor(game, member);
         const pose=snapshots.get(member.id)?.pose??"idle";
@@ -1915,11 +1919,6 @@ function Team({ game, apply,onRoom,onBuildSite,onStaff }: { game: Game; apply: (
             <div className="mt-2 flex items-center justify-between">
               <Pips n={member.skill} />
               <div className="flex items-center gap-1.5">
-                <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                  (member.morale ?? 75) >= 70 ? "bg-teal/15 text-teal" : (member.morale ?? 75) >= 40 ? "bg-amber/15 text-amber" : "bg-red-500/15 text-red-600"
-                }`}>
-                  Morale: {member.morale ?? 75}%
-                </span>
                 <span className="text-[10px] text-mist font-medium">
                   XP: {member.xp ?? 0}/{xpForSkill(member.skill)}
                 </span>
