@@ -15,6 +15,9 @@ export function roomActivity(g:Game,room:Room):Activity|null{
   if(room.type==="qc"){
     const ready=qcRoomCapacity(g,room)>0;
     if(!ready)return {kind:"blocked",label:issue.title==="Stanza operativa"?"Controllo non pronto":issue.title,machineIds:[],crewWorking:false};
+    const crew=g.staff.filter(s=>s.roomId===room.id&&s.role==="qa");
+    if(crew.length&&crew.every(s=>g.staffMotion?.[s.id]?.state==="blocked"))return {...idle,kind:"blocked",label:"Analisti bloccati"};
+    if(crew.length&&crew.every(s=>["walking","blocked"].includes(g.staffMotion?.[s.id]?.state??"")))return {...idle,kind:"waiting",label:"Analista in arrivo"};
     const report=g.productionReport;
     const worked=report?.week===g.week&&(report.qcByRoom?.[room.id]??0)>1e-9;
     if(worked){
@@ -32,6 +35,7 @@ export function roomActivity(g:Game,room:Room):Activity|null{
   const state=productionStatus(g,job);
   if(job.step==="rilascio")return {...idle,kind:"waiting",label:state.blocked?state.label:"Al controllo"};
   if(state.blocked||!roomOnline(g,room)||room.halt>0)return {...idle,kind:"blocked",label:state.label};
+  if(state.issue==="queue")return {...idle,kind:"waiting",label:state.label};
   const reactor=room.type==="pilot"?"reattore":room.type==="plant"?"reattore-gmp":"bioreattore";
   const filter=room.type==="pilot"?"filtro-pilota":room.type==="plant"?"filtro":"isolatore";
   const equipped=room.slots.some((s,i)=>s.item?.defId===filter&&gearOn(g,room.id,i));
