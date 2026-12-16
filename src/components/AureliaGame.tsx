@@ -1839,7 +1839,7 @@ function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }
                 <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                   (member.morale ?? 75) >= 70 ? "bg-teal/15 text-teal" : (member.morale ?? 75) >= 40 ? "bg-amber/15 text-amber" : "bg-red-500/15 text-red-600"
                 }`}>
-                  Morale: {member.morale ?? 75}%
+                  Felicità: {Math.round(member.morale ?? 75)}%
                 </span>
                 <span className="text-[10px] text-mist font-medium">
                   XP: {member.xp ?? 0}/{xpForSkill(member.skill)}
@@ -1850,6 +1850,17 @@ function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }
               <div className="mt-1.5 p-2 rounded-xl bg-amber/10 border border-amber/25 text-xs">
                 <span className="font-bold text-amber block">⭐ Tratto Veterano: {member.veteran.name}</span>
                 <span className="text-mist">{member.veteran.note}</span>
+              </div>
+            )}
+            {(member.role==="operator"||member.role==="qa")&&(
+              <div className="mt-2 space-y-1" data-testid="staff-energy">
+                <div className="flex items-center justify-between text-xs font-medium">
+                  <span>{member.resting?"Recupero in corso":"Energia"}</span>
+                  <span>{Math.round(member.energy??100)}%</span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-mist/15" role="progressbar" aria-label="Energia" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(member.energy??100)}>
+                  <div className={`h-full rounded-full ${(member.energy??100)<=35?"bg-amber":"bg-teal"}`} style={{width:`${member.energy??100}%`}} />
+                </div>
               </div>
             )}
             <p className="mt-2 text-sm">{dutyOf(game, member)}</p>
