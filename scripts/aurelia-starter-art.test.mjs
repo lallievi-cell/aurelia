@@ -603,3 +603,25 @@ test("idle staff use varied deterministic gestures and bounded out-and-back path
   assert.equal(rig.root.userData.ambientGesture,null);
  }finally{geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());}
 });
+
+import {planIdleRoute,idleSegmentClear,idleRouteLength,sampleIdleRoute,sampleIdleRoutine} from "../src/tycoon/art/staffIdleRoutes.ts";
+test("idle routes reserve swept paths, avoid furniture and start at home",()=>{
+ const room={minX:-4,maxX:4,minZ:-4,maxZ:4};
+ const home={x:-1.6,z:0},obstacles=[{minX:-.3,maxX:.3,minZ:-.55,maxZ:.55}];
+ assert.equal(idleSegmentClear(home,{x:1.6,z:0},room,obstacles,[]),false,"a route cannot cut through a cabinet");
+ assert.equal(idleSegmentClear({x:-2,z:0},{x:2,z:0},room,[],[[{x:0,z:-2},{x:0,z:2}]]),false,"crossing paths must be rejected");
+ assert.equal(idleSegmentClear({x:-2,z:.2},{x:2,z:.2},room,[],[[{x:0,z:0}]]),false,"stationary colleagues reserve clearance");
+ const route=planIdleRoute(home,room,obstacles,[],0);
+ assert.ok(route&&route.length===3);
+ assert.ok(idleRouteLength(route)<=2.21);
+ assert.deepEqual(sampleIdleRoute(route,0).point,home);
+ assert.deepEqual(sampleIdleRoute(route,idleRouteLength(route)).point,route.at(-1));
+ assert.equal(sampleIdleRoutine(0,.8,route).offset,0,"newly assigned staff never jump into the middle of a patrol");
+ const states=Array.from({length:400},(_,i)=>sampleIdleRoutine(i*.05,.2,route));
+ assert.ok(states.some(s=>s.direction===1));assert.ok(states.some(s=>s.direction===-1));
+ assert.ok(states.every(s=>s.offset>=0&&s.offset<=idleRouteLength(route)+1e-8));
+ for(let i=1;i<states.length;i++)assert.ok(Math.abs(states[i].offset-states[i-1].offset)<=.037,"continuous distance-based walk");
+ const other={x:1.8,z:1.8},second=planIdleRoute(other,room,obstacles,[route],.3);
+ if(second)for(let i=1;i<second.length;i++)assert.ok(idleSegmentClear(second[i-1],second[i],room,obstacles,[route]));
+ assert.equal(planIdleRoute(home,{minX:-2.1,maxX:-1.1,minZ:-.5,maxZ:.5},[],[],.4),null);
+});
