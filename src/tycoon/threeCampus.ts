@@ -8,6 +8,7 @@ import { createCampusLighting, ContactShadows, type ContactFootprint } from "@/t
 import { RenderBudget, renderPixelRatio, terrainSignature } from "@/tycoon/art/renderBudget";
 import { createStarterAsset, hasStarterAsset, type StarterAsset, type AssetActivity } from "@/tycoon/art/starterAssets";
 import { ROOM_ART } from "@/tycoon/art/direction";
+import { addRoomSignage } from "@/tycoon/art/roomSignage";
 import { createStarterInterior, interiorReservations, isStarterInterior } from "@/tycoon/art/starterInteriors";
 import { campusNavigation } from "@/tycoon/engine/navigation";
 import { staffPresentation, type StaffPresentation } from "@/tycoon/engine/staffPresentation";
@@ -1193,6 +1194,7 @@ export class ThreeCampus {
       accent:starterTheme?.trim??theme.accent,online,
       windows:theme.motif!=="power"&&theme.motif!=="dock"&&theme.motif!=="water",
     });
+    addRoomSignage(envelope.root,room.type,roomW,roomD,wallHeight,smartDoor.exists?smartDoor.wall:undefined,ROOM_ART[room.type]?.trim??"#64928C");
     envelope.setViewAngle(this.cameraAngle);
     this.roomEnvelopes.push(envelope);
     roomRoot.add(envelope.root);
@@ -2069,7 +2071,7 @@ export class ThreeCampus {
       if(now-this.lastEvidenceMs>=500||!continuous){
         this.lastEvidenceMs=now;
         const info=this.renderer.info;
-        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,z:this.camTarget.z,moving:!!this.cameraMotion},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null,roomEnvelopes:this.roomEnvelopes.map(e=>e.root.userData),interiors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>c.name.startsWith("aurelia-interior-")).map(c=>({roomId:r.userData.roomId,...c.userData})))});
+        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,z:this.camTarget.z,moving:!!this.cameraMotion},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,roomSigns:this.buildingsGroup.getObjectsByProperty("name","aurelia-room-plaque").map(p=>({roomId:p.parent?.parent?.parent?.parent?.userData.roomId,...p.userData,visible:p.parent?.visible})),corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null,roomEnvelopes:this.roomEnvelopes.map(e=>e.root.userData),interiors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>c.name.startsWith("aurelia-interior-")).map(c=>({roomId:r.userData.roomId,...c.userData})))});
       }
     } catch {
       // Catch transient context loss on mobile
