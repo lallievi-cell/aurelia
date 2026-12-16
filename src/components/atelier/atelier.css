@@ -36,3 +36,42 @@
 .aurelia-shell .aurelia-sheet-header .atelier-command[data-variant="deck"]:hover{background:#365951}
 .aurelia-shell .aurelia-sheet-header .atelier-command svg{color:inherit}
 @media(prefers-reduced-motion:reduce){.aurelia-shell .atelier-command,.aurelia-shell .atelier-spinner{transition:none;animation:none}}
+
+/* UX2.2b — stable frame; only the interior work surface owns scrolling. */
+.aurelia-shell .atelier-workspace{position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;min-height:0;background:#d9ded0;overflow:hidden;}
+.aurelia-shell .atelier-workspace-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px clamp(8px,2vw,24px);background:#203b37;color:#f7f2e3;border-bottom:2px solid #ba8b43;min-width:0;}
+.aurelia-shell .atelier-workspace-identity{display:flex;align-items:center;gap:8px;min-width:0;}
+.aurelia-shell .atelier-workspace-identity>.atelier-icon{color:#e2c48e;width:26px;height:26px;}
+.aurelia-shell .atelier-workspace-identity>div{display:grid;min-width:0;}
+.aurelia-shell .atelier-workspace-identity span{font-size:9px;line-height:1.15;text-transform:uppercase;letter-spacing:.1em;color:#d4dfd1;}
+.aurelia-shell .atelier-workspace-identity strong{font-size:15px;line-height:1.2;font-weight:750;}
+.aurelia-shell .atelier-workspace-bar button{flex-shrink:0;font-size:12px;}
+.aurelia-shell .atelier-workspace-scroll{min-width:0;min-height:0;overflow:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;padding:clamp(10px,2vw,24px);padding-bottom:24px;container-type:inline-size;scrollbar-gutter:stable;}
+.aurelia-shell .atelier-workspace-scroll:focus-visible{outline:2px solid #8a541d;outline-offset:-3px;}
+.aurelia-shell .atelier-console{width:100%;max-width:640px;min-width:0;grid-template-columns:minmax(0,1fr);align-content:start;}
+.aurelia-shell .atelier-workspace-lanes{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0;align-items:start;}
+.aurelia-shell .atelier-lane{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0;align-content:start;}
+.aurelia-shell .atelier-console [data-testid]{min-width:0;scroll-margin-block:8px;}
+.aurelia-shell .atelier-contracts [data-testid="contract-clients"]>div{margin-inline:0;width:100%;padding-inline:0;}
+.aurelia-shell .atelier-console .aurelia-deals-hero,.aurelia-shell .atelier-console .aurelia-science-hero,.aurelia-shell .atelier-console .aurelia-staff-hero{min-width:0;}
+@container (min-width:800px){
+ .aurelia-shell .atelier-console{max-width:1320px;}
+ .aurelia-shell .atelier-workspace-lanes{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;}
+ .aurelia-shell .atelier-contracts .atelier-workspace-lanes{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);}
+ .aurelia-shell .atelier-research .atelier-workspace-lanes{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+ .aurelia-shell .atelier-personnel .atelier-workspace-lanes{grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);}
+ .aurelia-shell .atelier-technologies{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;}
+ .aurelia-shell .atelier-technologies>header,.aurelia-shell .atelier-technologies>[data-testid="research-capacity"],.aurelia-shell .atelier-technologies>.aurelia-tech-branches{grid-column:1/-1;}
+ .aurelia-shell .atelier-finance{max-width:1100px;}
+}
+@media (orientation:landscape) and (max-height:600px){
+ .aurelia-shell .atelier-workspace-scroll{padding:8px 10px 14px;}
+ .aurelia-shell .atelier-workspace-bar{padding:2px 8px;gap:6px;}
+ .aurelia-shell .atelier-workspace-identity span{display:none;}
+ .aurelia-shell .atelier-workspace-identity strong{font-size:14px;}
+ .aurelia-shell .atelier-workspace-identity>.atelier-icon{width:22px;height:22px;}
+}
+@media(max-width:767px) and (orientation:portrait){
+ .aurelia-shell .atelier-workspace-bar{padding:3px 8px;}
+ .aurelia-shell .atelier-workspace-scroll{padding:10px 10px 18px;scrollbar-gutter:auto;}
+}
