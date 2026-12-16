@@ -688,3 +688,22 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
 .aurelia-tech-map-node:focus-visible{opacity:1;outline:2px solid #186b58;outline-offset:2px}
 .aurelia-tech-map-selection{display:grid;gap:4px;padding:9px;border:1px solid #bdd0c2;border-radius:8px;background:#edf2e8;font-size:.78rem;overflow-wrap:anywhere}
 .aurelia-tech-card:focus-visible{outline:2px solid #397f70;outline-offset:2px}
+
+/* UX2.10c — technology dossiers, real asset previews */
+.aurelia-tech-price{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}
+.aurelia-tech-price>div{display:grid;gap:3px;padding:8px;border:1px solid #c5d2c6;border-radius:8px;background:#edf2e8;min-width:0}
+.aurelia-tech-price small,.aurelia-tech-unlock-item small{font-size:.75rem;line-height:1.3;color:#526b61;overflow-wrap:anywhere}
+.aurelia-tech-price strong{font-size:1.05rem;font-variant-numeric:tabular-nums}
+.aurelia-tech-unlocks{margin-top:8px}
+.aurelia-tech-unlocks>summary{min-height:44px}
+.aurelia-tech-unlocks>div{padding-top:8px;min-width:0}
+.aurelia-tech-unlocks h5{font-size:.78rem;color:#315b50;font-weight:750;margin-bottom:5px}
+.aurelia-tech-unlock-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:6px}
+.aurelia-tech-unlock-item{display:grid;align-content:start;gap:4px;padding:7px;border:1px solid #c5d2c6;border-radius:8px;background:#fffdf6;min-width:0;overflow-wrap:anywhere}
+.aurelia-tech-unlock-item>strong{font-size:.8rem}
+.aurelia-tech-unlock-item>span{font-size:.72rem;color:#315b50}
+.aurelia-tech-unlock-preview{aspect-ratio:4/3;display:grid;place-items:center;overflow:hidden;border-radius:5px;background:#e6ede3;min-width:0}
+.aurelia-tech-unlock-preview img{width:100%;height:100%;object-fit:contain}
+.aurelia-tech-unlock-preview>span{font-size:.7rem;text-align:center;padding:5px;color:#526b61}
+.aurelia-tech-prerequisites .aurelia-tech-link{min-height:44px;border:1px solid #aebfb4;background:#edf2e8;border-radius:7px;padding:6px 9px;color:#315b50;font-size:.78rem;text-align:left;overflow-wrap:anywhere}
+.aurelia-tech-prerequisites .aurelia-tech-link[data-owned="false"]{background:#f8eed9;color:#654822}
