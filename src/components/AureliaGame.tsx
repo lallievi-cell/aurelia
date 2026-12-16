@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./aureliaHud.css";
+import { RoomCatalogCard, GearCatalogCard, GearCatalogInfo } from "./AureliaCatalog";
 import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, FlaskConical, GitBranch, Globe2, Landmark, Map as MapIcon, Minus, Move, Pause, Play, Plus, ScrollText, Users, X } from "lucide-react";
 import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp } from "@/tycoon/audio";
 import { Campus3D } from "@/components/Campus3D";
@@ -930,7 +931,9 @@ function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom }: { game:
       </Sheet>
     );
   }
-  const options = ROOMS.filter((def) => def.type !== "hq" && def.parcels.includes(parcel.id));
+  const options = ROOMS.filter((def) => def.type !== "hq" && def.parcels.includes(parcel.id)).map(def=>({def,block:canPlace(game,def.type,c,r)}));
+  const available=options.filter(o=>!o.block).length;
+  const ordered=[...options].sort((a,b)=>Number(b.def.type===suggestedRoom)-Number(a.def.type===suggestedRoom)||Number(!!a.block)-Number(!!b.block));
   const pathBlock = canCorridor(game, c, r);
   return (
     <Sheet
@@ -938,7 +941,7 @@ function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom }: { game:
       subtitle={`Lotto ${parcel.name} · Casella (${c}, ${r})`}
       onClose={close}
     >
-      <p className="text-xs text-mist">Lotto {parcel.name}. Seleziona l'elemento da posare sulla casella:</p>
+      <div className="aurelia-catalog-header"><div><span className="aurelia-room-kicker">Progetta il campus</span><strong>{parcel.name}</strong></div><div className="text-right"><span className="aurelia-room-kicker">Budget</span><strong>{euro(game.cash)}</strong></div></div>
       <div className="mt-2 grid grid-cols-2 gap-2">
         <button
           type="button"
@@ -947,7 +950,7 @@ function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom }: { game:
               ? "bg-ink text-card border-ink shadow-sm"
               : "bg-paper hover:bg-card border-line/70 hover:border-teal text-ink"
           }`}
-          onClick={() => { soundClick(); setWant("path"); }}
+          aria-pressed={want==="path"} onClick={() => { soundClick(); setWant("path"); }}
         >
           <span className="block font-semibold text-sm">Corridoio</span>
           <span className="block text-xs opacity-75">Collega e alimenta</span>
@@ -959,7 +962,7 @@ function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom }: { game:
               ? "bg-ink text-card border-ink shadow-sm"
               : "bg-paper hover:bg-card border-line/70 hover:border-teal text-ink"
           }`}
-          onClick={() => { soundClick(); setWant("room"); }}
+          aria-pressed={want==="room"} onClick={() => { soundClick(); setWant("room"); }}
         >
           <span className="block font-semibold text-sm">Stanza</span>
           <span className="block text-xs opacity-75">Laboratori e GMP</span>
@@ -977,10 +980,11 @@ function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom }: { game:
           </button>
         ) : (
           <div className="mt-3 space-y-2">
-            {pathBlock ? <p className="text-xs text-amber font-medium">{pathBlock}</p> : <p className="text-xs text-mist">Collega le cleanroom alla direzione per portare corrente.</p>}
+            {pathBlock ? <p id="aurelia-path-block" className="text-xs text-amber font-medium">{pathBlock}</p> : <p className="text-xs text-mist">Collega le cleanroom alla direzione per portare corrente.</p>}
             <button
               type="button"
               className="min-h-11 w-full rounded-full bg-teal font-semibold text-card hover:opacity-95 active:scale-95 transition-all shadow-xs cursor-pointer"
+              disabled={!!pathBlock} aria-describedby={pathBlock?"aurelia-path-block":undefined}
               onClick={() => {
                 soundClick();
                 const result = placeCorridor(game, c, r);
@@ -999,44 +1003,13 @@ function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom }: { game:
           <p className="mt-3 text-xs text-amber font-medium">Qui c'è un corridoio. Toglilo prima di piazzare una stanza.</p>
         ) : (
           <div className="mt-3 space-y-2">
-            <p className="text-xs text-mist">La stanza si estende verso est e sud a partire da questa casella:</p>
-            <div className="grid gap-2">
-              {options.map((def) => {
-                const block = canPlace(game, def.type as RoomType, c, r);
-                return (
-                  <button
-                    key={def.type}
-                    data-testid={`build-room-${def.type}`}
-                    type="button"
-                    disabled={Boolean(block)}
-                    className={`rounded-2xl border p-3 text-left transition-all active:scale-[0.98] cursor-pointer shadow-xs ${
-                      block
-                        ? "border-line/40 bg-paper/50 opacity-60 cursor-not-allowed"
-                        : def.type===suggestedRoom?"border-teal bg-teal/10 ring-2 ring-teal/20":"border-line bg-paper hover:border-teal hover:bg-card hover:shadow-md"
-                    }`}
-                    onClick={() => {
-                      soundClick();
-                      const result = placeRoom(game, def.type, c, r);
-                      apply(result);
-                      if (typeof result !== "string") close();
-                    }}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-sm text-ink">{def.name}</span>
-                      <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-card border border-line text-mist font-semibold">
-                        {def.w}×{def.h}
-                      </span>
-                    </div>
-                    <p className="text-xs text-mist line-clamp-2 mt-1">
-                      {block ? <span className="text-amber font-medium">{block}</span> : def.blurb}
-                    </p>
-                    <div className="mt-2 flex items-center justify-between">
-                      <span className="text-[11px] text-mist">{def.anchors} ancoraggi</span>
-                      <span className="font-display text-amber font-bold text-sm">{euro(def.shell)}</span>
-                    </div>
-                  </button>
-                );
-              })}
+            <div className="aurelia-catalog-header" data-testid="room-catalog-summary"><strong>Catalogo stanze</strong><small>{available}/{options.length} disponibili</small></div>
+            <p className="text-xs text-mist">La casella selezionata è l'angolo nord-ovest. Lo schema mostra l'ingombro e le postazioni della stanza.</p>
+            <div className="grid gap-2" data-testid="room-catalog">
+              {ordered.map(({def,block})=><RoomCatalogCard key={def.type} def={def} block={block} recommended={def.type===suggestedRoom} onBuy={()=>{
+                soundClick();const result=placeRoom(game,def.type,c,r);apply(result);if(typeof result!=="string")close();
+              }}/>)}
+              {ordered.length===0&&<p className="text-sm text-mist">Nessuna stanza prevista per questo lotto.</p>}
             </div>
           </div>
         )
@@ -1207,27 +1180,29 @@ function RoomPanel({
 }
 
 function GearChoices({ game, roomType, roomId, index, apply }: { game: Game; roomType: RoomType; roomId: string; index: number; apply: (g: Game | string) => void }) {
-  const gear = GEAR.filter((item) => item.room === roomType && item.id !== "scrivania");
+  const mats:MatKey[]=["api","solvent","eccipient"];
+  const gear=GEAR.filter(item=>item.room===roomType&&item.id!=="scrivania").map(item=>{
+    const variants=item.mats?mats.map(mat=>({mat,block:canInstall(game,roomId,index,item.id,mat)})):[];
+    const block=item.mats?(variants.every(v=>!!v.block)?variants[0]!.block:null):canInstall(game,roomId,index,item.id);
+    return {item,block,variants};
+  }).sort((a,b)=>Number(!!a.block)-Number(!!b.block));
   return (
-    <div className="mt-2 grid gap-2">
-      {gear.map((item) =>
-        item.mats ? (
-          <div key={item.id} className="grid grid-cols-3 gap-1">
-            {(["api", "solvent", "eccipient"] as MatKey[]).map((mat) => (
-              <button key={mat} type="button" disabled={!!canInstall(game,roomId,index,item.id,mat)} title={canInstall(game,roomId,index,item.id,mat)??undefined} className="min-h-11 rounded-lg bg-paper text-xs hover:border-teal border border-transparent transition-colors disabled:opacity-50" onClick={() => { soundCash(); apply(installGear(game, roomId, index, item.id, mat)); }}>
-                {MAT_LABEL[mat]} · {euro(item.cost)}
-              </button>
-            ))}
+    <div data-testid="gear-catalog" className="mt-2 grid gap-2">
+      <div className="aurelia-catalog-header"><div><span className="aurelia-room-kicker">Postazione {index+1}</span><strong>Attrezzature</strong></div><small>{gear.filter(g=>!g.block).length}/{gear.length} disponibili</small></div>
+      {gear.map(({item,block,variants})=>item.mats?(
+        <div key={item.id} className="aurelia-catalog-card aurelia-catalog-gear" data-availability={block?"blocked":"available"}>
+          <div className="aurelia-catalog-main">
+            <GearCatalogInfo item={item} note={gearNote(item.id)}/>
+            <span className="aurelia-room-kicker">Materiale da conservare</span>
+            <div className="grid gap-1">
+              {variants.map(({mat,block:reason})=><button key={mat} type="button" disabled={!!reason} data-testid={`install-gear-${item.id}-${mat}`} className="aurelia-material-choice" onClick={()=>{soundCash();apply(installGear(game,roomId,index,item.id,mat));}}>
+                <strong>{MAT_LABEL[mat]}</strong><small>{reason??"Installa"}</small>
+              </button>)}
+            </div>
           </div>
-        ) : (
-          <button key={item.id} data-testid={`install-gear-${item.id}`} type="button" disabled={!!canInstall(game,roomId,index,item.id)} className="min-h-11 rounded-lg bg-paper px-2 py-2 text-left text-sm hover:border-teal border border-transparent transition-colors active:scale-[0.99] disabled:opacity-50" onClick={() => { soundCash(); apply(installGear(game, roomId, index, item.id)); }}>
-            <span className="block font-medium">{item.name} · {euro(item.cost)}</span>
-            <span className="block text-xs text-mist">{gearNote(item.id)}</span>
-            {canInstall(game, roomId, index, item.id) ? <span className="block text-mist">{canInstall(game, roomId, index, item.id)}</span> : null}
-            <span className="block text-mist">{item.kw ? `${item.id === "reattore" ? "3–5" : item.kw} kW` : item.supply ? `+${item.supply} kW a livello` : "non consuma"}</span>
-          </button>
-        ),
-      )}
+        </div>
+      ):<GearCatalogCard key={item.id} item={item} note={gearNote(item.id)} block={block} onBuy={()=>{soundCash();apply(installGear(game,roomId,index,item.id));}}/>)}
+      {gear.length===0&&<p className="text-sm text-mist">Nessuna attrezzatura aggiuntiva disponibile per questa stanza.</p>}
     </div>
   );
 }
