@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./aureliaHud.css";
 import { AtelierCommand, AtelierIcon, AtelierReadout } from "./atelier/Atelier";
+import { AtelierWorkspace } from "./atelier/AtelierWorkspace";
 import { RoomCatalogCard, GearCatalogCard, GearCatalogInfo } from "./AureliaCatalog";
 import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Minus, Move, Pause, Play, Plus, ScrollText, Users, X } from "lucide-react";
 import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, soundWarning, soundBuild, soundInstall, soundTransfer, readAudioSettings, setAudioSettings, setCampusAmbience, releaseCampusAudio, type AudioSettings } from "@/tycoon/audio";
@@ -213,7 +214,16 @@ export function AureliaGame() {
   // Keyboard shortcuts (Space = play/pause, 1/2/4 = speed)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.repeat || (e.target instanceof HTMLElement && (e.target.matches("input,textarea,select,button")||e.target.isContentEditable))) return;
+      if(e.repeat)return;
+      if(e.key==="Escape"){
+        if(gameRef.current?.pendingDecision)return;
+        if(e.target instanceof HTMLElement&&(e.target.matches("input,textarea,select")||e.target.isContentEditable))return;
+        if(showGuide){setShowGuide(false);e.preventDefault();return;}
+        if(tab!=="map"){setTab("map");e.preventDefault();return;}
+        if(movingRoomId){setMovingRoomId(null);e.preventDefault();return;}
+        if(roomId||cell){setRoomId(null);setCell(null);e.preventDefault();return;}
+      }
+      if(e.target instanceof HTMLElement&&(e.target.matches("input,textarea,select,button")||e.target.isContentEditable))return;
       if (e.code === "Space") {
         e.preventDefault();
         unlockAudio();
@@ -224,15 +234,11 @@ export function AureliaGame() {
         setSpeed(2);
       } else if (e.key === "3" || e.key === "4") {
         setSpeed(4);
-      } else if (e.key === "Escape") {
-        setRoomId(null);
-        setCell(null);
-        setMovingRoomId(null);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [showGuide,tab,movingRoomId,roomId,cell]);
 
   // One authoritative tick per timeout. Never catch up after a hidden tab or pause.
   const simulationBlocked=!canAdvance(game);
@@ -682,7 +688,7 @@ export function AureliaGame() {
             </div>
           )
         ) : (
-          <div key={tab} data-testid="management-workspace" data-workspace={tab} className="absolute inset-0 min-w-0 overflow-x-hidden overflow-y-auto px-4 py-4 pb-28">
+          <AtelierWorkspace key={tab} id={tab} onBack={()=>setTab("map")}>
             {tab === "deals" ? <Deals game={game} apply={apply} onRoom={(id)=>{setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
             {tab === "research" ? <Research game={game} apply={apply} indication={indication} setIndication={setIndication} /> : null}
             {tab === "tech" ? <TechTree game={game} apply={apply} /> : null}
@@ -706,7 +712,7 @@ export function AureliaGame() {
                 }}
               />
             ) : null}
-          </div>
+          </AtelierWorkspace>
         )}
 
         {game.pendingDecision && (
@@ -1258,7 +1264,7 @@ function Deals({ game, apply, onRoom }: { game: Game; apply: (g: Game | string) 
   const lateCount=jobs.filter(j=>j.due!==undefined&&game.week>j.due).length;
   const sections=[{id:"production-overview",label:"Produzione",count:activeCount,icon:Box},{id:"contract-offers",label:"Offerte",count:offers.length,icon:ScrollText},{id:"contract-clients",label:"Clienti",count:clients.length,icon:Users},{id:"contract-stock",label:"Scorte",count:undefined,icon:Box}];
   return (
-    <div data-testid="contracts-console" className="aurelia-deals mx-auto grid max-w-lg gap-4">
+    <div data-testid="contracts-console" className="aurelia-deals atelier-console atelier-contracts mx-auto grid gap-4">
       <div className="aurelia-deals-hero">
         <p className="aurelia-deals-kicker">OPERAZIONI COMMERCIALI</p>
         <h2 className="font-display text-4xl leading-none">Contratti</h2>
@@ -1268,6 +1274,7 @@ function Deals({ game, apply, onRoom }: { game: Game; apply: (g: Game | string) 
       </div>
 
       <nav className="aurelia-deals-shortcuts" aria-label="Sezioni contratti">{sections.map(({id,label,count,icon:Icon})=><button type="button" key={id} onClick={e=>{const target=e.currentTarget.closest("[data-testid=contracts-console]")?.querySelector(`[data-testid="${id}"]`);target?.scrollIntoView({block:"start",behavior:"instant"});}}><Icon className="h-4 w-4" aria-hidden="true"/><span>{label}{count!==undefined?" · "+count:""}</span></button>)}</nav>
+      <div className="atelier-workspace-lanes"><div data-testid="contracts-operations-lane" className="atelier-lane">
       <section data-testid="production-overview" className="aurelia-flow-overview rounded-2xl border border-line bg-card p-3">
         <div className="aurelia-deals-section-head"><h3 className="font-display text-xl">Il lavoro del campus</h3><span data-testid="production-late-count" data-warning={lateCount>0}>{lateCount} in ritardo</span></div>
         <div className="aurelia-flow-metrics mt-2 grid grid-cols-2 gap-2 text-sm">
@@ -1284,6 +1291,7 @@ function Deals({ game, apply, onRoom }: { game: Game; apply: (g: Game | string) 
         {jobs.length ? jobs.map((job) => <JobCard key={job.id} game={game} job={job} apply={apply} onRoom={onRoom} />) : <p className="rounded-2xl border border-dashed border-line px-3 py-4 text-sm text-mist">Nessun ordine attivo. Scegline uno qui sotto.</p>}
       </section>
 
+      </div><div data-testid="contracts-commercial-lane" className="atelier-lane">
       <section data-testid="contract-offers" className="aurelia-deals-section grid gap-3">
         <div className="aurelia-deals-section-head"><h3 className="font-display text-2xl">Nuovi ordini</h3><span>{offers.length} offerte</span></div>
         {offers.length ? offers.map((offer) => (
@@ -1340,6 +1348,7 @@ function Deals({ game, apply, onRoom }: { game: Game; apply: (g: Game | string) 
           <OrderButton label="Flaconi" have={game.vials} cap={capOf(game, "vials")} onClick={() => apply(orderMat(game, "vials", 6))} />
         </div>
       </section>
+      </div></div>
     </div>
   );
 }
@@ -1498,7 +1507,7 @@ function Research({ game, apply, indication, setIndication }: { game: Game; appl
   const open = game.pipeline.filter((item) => !["failed", "launched", "licensed"].includes(item.stage)).sort((a, b) => Number(b.waiting) - Number(a.waiting));
   const closed = game.pipeline.filter((item) => ["failed", "launched", "licensed"].includes(item.stage));
   return (
-    <div data-testid="research-console" className="aurelia-science-console mx-auto grid w-full min-w-0 max-w-lg grid-cols-[minmax(0,1fr)] gap-4">
+    <div data-testid="research-console" className="aurelia-science-console atelier-console atelier-research mx-auto grid w-full min-w-0 gap-4">
       <div className="aurelia-science-hero">
         <p className="aurelia-science-kicker">SVILUPPO SCIENTIFICO</p>
         <h2 className="font-display text-4xl leading-none">Ricerca</h2>
@@ -1507,6 +1516,7 @@ function Research({ game, apply, indication, setIndication }: { game: Game; appl
 
       <div className="aurelia-science-metrics" data-testid="research-metrics"><div><span>Progetti attivi</span><strong>{active}/{slots}</strong></div><div><span>Conoscenza</span><strong>{Math.floor(game.science)}</strong></div><div><span>Conoscenza / sett.</span><strong>{rate.toFixed(1).replace(".",",")}</strong></div></div>
       <nav className="aurelia-science-shortcuts" aria-label="Sezioni ricerca">{[{id:"research-capacity",label:"Laboratori"},{id:"research-new",label:"Nuovo progetto"},{id:"research-pipeline",label:"Pipeline"}].map(section=><button type="button" key={section.id} onClick={e=>e.currentTarget.closest("[data-testid=research-console]")?.querySelector(`[data-testid="${section.id}"]`)?.scrollIntoView({block:"start",behavior:"instant"})}>{section.label}</button>)}</nav>
+      <div className="atelier-workspace-lanes"><div data-testid="research-planning-lane" className="atelier-lane">
       <ResearchCapacity game={game} apply={apply}/>
       <section data-testid="research-new" className="aurelia-science-card notebook min-w-0 px-4 py-3 pl-5">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal">Nuovo progetto</p>
@@ -1530,6 +1540,7 @@ function Research({ game, apply, indication, setIndication }: { game: Game; appl
         <button type="button" disabled={!labReady||active>=slots||game.cash<70000} className="mt-3 min-h-12 w-full rounded-full bg-teal font-semibold text-card disabled:opacity-50" onClick={() => apply(startProgram(game, picked.name, modality))}>Avvia progetto · 70 mila €</button>
       </section>
 
+      </div><div data-testid="research-pipeline-lane" className="atelier-lane">
       <section data-testid="research-pipeline" className="grid gap-3">
         <div className="aurelia-science-section-head"><h3 className="font-display text-2xl">Pipeline di sviluppo</h3><span>{open.length} attivi</span></div>
         {open.length ? open.map((program) => <StudyPage key={program.id} game={game} program={program} apply={apply} />) : <p className="rounded-2xl border border-dashed border-line px-3 py-4 text-sm text-mist">Il quaderno è vuoto. La prima pagina costa 70 mila €.</p>}
@@ -1551,6 +1562,7 @@ function Research({ game, apply, indication, setIndication }: { game: Game; appl
           })}
         </section>
       ) : null}
+      </div></div>
     </div>
   );
 }
@@ -1692,7 +1704,7 @@ function TechTree({ game, apply }: { game: Game; apply: (g: Game | string) => vo
   const ready = (id: Branch) => TECH.filter((tech) => tech.branch === id && !hasTech(game, tech.id) && !techGate(game, tech.id)).length;
   const list = TECH.filter((tech) => tech.branch === branch);
   return (
-    <div data-testid="technology-console" className="aurelia-science-console mx-auto grid max-w-lg gap-3">
+    <div data-testid="technology-console" className="aurelia-science-console atelier-console atelier-technologies mx-auto grid gap-3">
       <header className="aurelia-science-hero">
         <p className="aurelia-science-kicker">SVILUPPO TECNOLOGICO</p>
         <h2 className="font-display text-3xl">Tecnologie</h2>
@@ -1812,7 +1824,7 @@ function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }
   const blocked=game.staff.filter(member=>snapshots.get(member.id)?.pose==="blocked").length;
   const stateLabel={walking:"In arrivo",blocked:"Percorso bloccato",idle:"In attesa",waiting:"In attesa",ready:"Pronto alla postazione",working:"In lavorazione",support:"Supporto operativo"} as const;
   return (
-    <div data-testid="staff-console" className="aurelia-staff-console mx-auto grid max-w-lg gap-3">
+    <div data-testid="staff-console" className="aurelia-staff-console atelier-console atelier-personnel mx-auto grid gap-3">
       <header className="aurelia-staff-hero">
         <p className="aurelia-staff-kicker">RISORSE UMANE</p>
         <h2 className="font-display text-3xl">Personale</h2>
@@ -1831,7 +1843,7 @@ function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }
           </button>
         ))}
       </div>
-      <section data-testid="staff-roster" className="grid gap-3"><h3 className="aurelia-staff-section-head">Dipendenti <span>{visible.length}</span></h3>
+      <div className="atelier-workspace-lanes"><div data-testid="staff-roster-lane" className="atelier-lane"><section data-testid="staff-roster" className="grid gap-3"><h3 className="aurelia-staff-section-head">Dipendenti <span>{visible.length}</span></h3>
       {visible.length===0&&<p className="text-sm text-mist">Nessun dipendente con questo ruolo.</p>}
       {visible.map((member) => {
         const seats = seatsFor(game, member);
@@ -1926,7 +1938,7 @@ function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }
         );
       })}
       </section>
-      <section data-testid="staff-recruitment" className="grid gap-3"><h3 className="aurelia-staff-section-head">Candidati <span>{waiting.length}</span></h3>
+      </div><div data-testid="staff-recruitment-lane" className="atelier-lane"><section data-testid="staff-recruitment" className="grid gap-3"><h3 className="aurelia-staff-section-head">Candidati <span>{waiting.length}</span></h3>
       <p className="text-sm text-mist">Restano poche settimane, poi vanno da un'altra parte. Alzare la direzione fa entrare più persone.</p>
       {waiting.length === 0 ? <p className="text-sm text-mist">Nessuno in questa coda.</p> : null}
       {waiting.map((member) => {
@@ -1960,6 +1972,7 @@ function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }
         );
       })}
       </section>
+      </div></div>
     </div>
   );
 }
