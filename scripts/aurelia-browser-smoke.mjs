@@ -138,8 +138,10 @@ async function run(profile){
     const held=await read(page);
     assert.equal(held.stats.batches,0,"no payout without staffed QC");
     assert.equal(held.jobs.find(j=>j.id===offerId).step,"rilascio");
-    await assign("qa","qc");
-    result.steps.push("held-lot-recovered");
+    await page.getByTestId("staff-assignment-preview").waitFor({state:"visible"});
+    await page.getByTestId("staff-auto-assign").click();
+    assert.ok((await read(page)).staff.some(s=>s.role==="qa"&&s.roomId===held.rooms.find(r=>r.type==="qc").id));
+    result.steps.push("assisted-assignment","held-lot-recovered");
     await next();
     await page.getByTestId("campus-feedback").filter({hasText:"Lotto consegnato"}).waitFor({state:"visible",timeout:60000});
     let g=await read(page);
