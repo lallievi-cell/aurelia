@@ -129,6 +129,29 @@ try{
    const roomCapture=await capture(page,p,"room-management");
    assert.ok(roomCapture.inspector&&roomCapture.inspector.h>0);
    await inspector.getByRole("button",{name:/^Chiudi/}).click();
+   const dock=page.getByRole("navigation",{name:"Gestione campus"});
+   await dock.getByRole("button",{name:"Ricerca",exact:true}).click();
+   const research=page.getByTestId("research-console");
+   await research.waitFor({state:"visible"});
+   assert.equal(await research.getByTestId("research-metrics").locator("> div").count(),3);
+   await capture(page,p,"research-overview");
+   await research.getByRole("button",{name:"Nuovo progetto",exact:true}).click();
+   const project=research.getByTestId("research-new");
+   await project.getByRole("button",{name:"Biologico",exact:true}).click();
+   assert.equal(await project.getByRole("button",{name:"Biologico",exact:true}).getAttribute("aria-pressed"),"true");
+   assert.ok(await project.getByRole("button",{name:/Avvia progetto/}).isDisabled());
+   assert.ok(await project.getByTestId("research-start-block").isVisible());
+   await capture(page,p,"research-new");
+   await dock.getByRole("button",{name:"Tecnologie",exact:true}).click();
+   const technologies=page.getByTestId("technology-console");
+   const branches=technologies.getByRole("group",{name:"Rami tecnologici"});
+   assert.equal(await branches.getByRole("button").count(),4);
+   for(const button of await branches.getByRole("button").all()){
+     await button.click();
+     assert.equal(await button.getAttribute("aria-pressed"),"true");
+     assert.ok(await technologies.locator("[data-tech-state]").count()>0);
+   }
+   await capture(page,p,"technology-branch");
    assert.deepEqual(p.errors,[]);p.complete=true;
   }catch(e){p.failure=String(e);await page.screenshot({path:dir+"/"+name+"-failure.png",timeout:15000}).catch(()=>{});}
   finally{await ctx.close();}
