@@ -29,6 +29,20 @@ async function checkStaffAgents(page){
   },g.staff.map(({id,roomId})=>({id,roomId})));
   return JSON.parse(await page.getByTestId("campus-scene").locator("canvas").getAttribute("data-staff-agents"));
 }
+async function checkArrivedStaffStances(page){
+ const g=await read(page);
+ const expected=g.staff.flatMap(s=>{
+  const m=g.staffMotion?.[s.id],room=g.rooms.find(r=>r.id===s.roomId);
+  return m?.state==="arrived"&&room&&g.tiles[m.cell.r]?.[m.cell.c]?.roomId===room.id?[{id:s.id,role:s.role,roomId:room.id}]:[];
+ });
+ assert.ok(expected.some(s=>s.role==="operator"),"delivered lot must have an arrived operator");
+ await page.waitForFunction(expected=>{
+  const canvas=document.querySelector('[data-testid="campus-scene"] canvas');
+  const agents=JSON.parse(canvas?.dataset.staffAgents||"[]");
+  return expected.every(s=>agents.some(a=>a.id===s.id&&a.physicalRoomId===s.roomId&&a.stance?.clear&&a.settled&&Math.hypot(a.position.x-a.stance.x,a.position.z-a.stance.z)<.04));
+ },expected,{timeout:15000});
+ return expected;
+}
 async function checkLayout(page,label){
   const layout=await page.evaluate(()=>{
     const rect=document.querySelector('[data-testid="game-stage"]').getBoundingClientRect();
@@ -184,7 +198,9 @@ async function run(profile){
     assert.equal(restored.firstImprovement,g.firstImprovement);
     assert.equal(restored.researchPriority,"knowledge");
     assert.ok(restored.tech.includes("scoperta"));
-    result.steps.push("reload");
+    result.arrivedStaff=await checkArrivedStaffStances(page);
+    result.steps.push("reload","arrived-staff-clear-of-equipment");
+    await snap("06-staff-stance");
     result.finalLayout=await checkLayout(page,name+" reload");
     if(name==="mobile"){
       await page.setViewportSize({width:844,height:390});
