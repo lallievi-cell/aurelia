@@ -1239,19 +1239,23 @@ function Deals({ game, apply, onRoom }: { game: Game; apply: (g: Game | string) 
   const quotes=new Map(game.offers.map(o=>[o.id,contractForecast(game,o)]));
   const rank=(o:Offer)=>o.intro?0:!quotes.get(o.id)?.feasible?4:quotes.get(o.id)?.deadlineRisk?3:contractKind(o)==="routine"?1:2;
   const offers=[...game.offers].sort((a,b)=>rank(a)-rank(b)||a.expires-b.expires||a.id.localeCompare(b.id));
+  const activeCount=jobs.filter(j=>j.status==="active").length;
+  const lateCount=jobs.filter(j=>j.due!==undefined&&game.week>j.due).length;
+  const sections=[{id:"production-overview",label:"Produzione",count:activeCount,icon:Box},{id:"contract-offers",label:"Offerte",count:offers.length,icon:ScrollText},{id:"contract-clients",label:"Clienti",count:clients.length,icon:Users},{id:"contract-stock",label:"Scorte",count:undefined,icon:Box}];
   return (
-    <div className="mx-auto grid max-w-lg gap-5">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal">Sala</p>
+    <div data-testid="contracts-console" className="aurelia-deals mx-auto grid max-w-lg gap-4">
+      <div className="aurelia-deals-hero">
+        <p className="aurelia-deals-kicker">OPERAZIONI COMMERCIALI</p>
         <h2 className="font-display text-4xl leading-none">Contratti</h2>
         <p className="mt-2 text-sm leading-snug text-mist">
           Scegli un ordine, prepara il laboratorio e osserva i lotti fino alla consegna.
         </p>
       </div>
 
-      <section data-testid="production-overview" className="rounded-2xl border border-line bg-card p-3">
-        <h3 className="font-display text-xl">Il lavoro del campus</h3>
-        <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+      <nav className="aurelia-deals-shortcuts" aria-label="Sezioni contratti">{sections.map(({id,label,count,icon:Icon})=><button type="button" key={id} onClick={e=>{const target=e.currentTarget.closest("[data-testid=contracts-console]")?.querySelector(`[data-testid="${id}"]`);target?.scrollIntoView({block:"start",behavior:"instant"});}}><Icon className="h-4 w-4" aria-hidden="true"/><span>{label}{count!==undefined?" · "+count:""}</span></button>)}</nav>
+      <section data-testid="production-overview" className="aurelia-flow-overview rounded-2xl border border-line bg-card p-3">
+        <div className="aurelia-deals-section-head"><h3 className="font-display text-xl">Il lavoro del campus</h3><span data-testid="production-late-count" data-warning={lateCount>0}>{lateCount} in ritardo</span></div>
+        <div className="aurelia-flow-metrics mt-2 grid grid-cols-2 gap-2 text-sm">
           <div className="rounded-xl bg-paper p-2"><p className="text-xs text-mist">Linee impegnate</p><strong>{flow.busy} · {flow.lines} operative</strong></div>
           <div className="rounded-xl bg-paper p-2"><p className="text-xs text-mist">Ordini in coda</p><strong>{flow.queued}</strong></div>
           <div className="rounded-xl bg-paper p-2"><p className="text-xs text-mist">In attesa di controllo</p><strong>{flow.waitingQC}</strong></div>
@@ -1259,20 +1263,20 @@ function Deals({ game, apply, onRoom }: { game: Game; apply: (g: Game | string) 
         </div>
         {flow.blocked.length>0?<p className="mt-2 text-sm text-amber">{flow.blocked[0]!.job.client}: {flow.blocked[0]!.status.detail}</p>:<p className="mt-2 text-xs text-mist">{flow.waitingQC?"I controlli smaltiscono la coda.":"Nessun ordine bloccato."}</p>}
       </section>
-      <section className="grid gap-2">
-        <h3 className="font-display text-2xl">Ordini in lavorazione</h3>
+      <section data-testid="contract-jobs" className="aurelia-deals-section grid gap-2">
+        <div className="aurelia-deals-section-head"><h3 className="font-display text-2xl">Ordini in lavorazione</h3><span>{activeCount} attivi · {jobs.length-activeCount} in coda</span></div>
         {game.productionReport?.deliveries.map(lot=><div key={lot.lotId} className="rounded-xl border border-teal/30 bg-teal/10 p-3 text-sm"><p className="font-semibold text-teal">Lotto consegnato · {lot.paidNow?"+":""}{euro(lot.amount)}</p><p>{lot.client}{lot.paidNow?" · Incassato":" · Fatturato"}</p></div>)}
         {jobs.length ? jobs.map((job) => <JobCard key={job.id} game={game} job={job} apply={apply} onRoom={onRoom} />) : <p className="rounded-2xl border border-dashed border-line px-3 py-4 text-sm text-mist">Nessun ordine attivo. Scegline uno qui sotto.</p>}
       </section>
 
-      <section className="grid gap-3">
-        <h3 className="font-display text-2xl">Nuovi ordini</h3>
+      <section data-testid="contract-offers" className="aurelia-deals-section grid gap-3">
+        <div className="aurelia-deals-section-head"><h3 className="font-display text-2xl">Nuovi ordini</h3><span>{offers.length} offerte</span></div>
         {offers.length ? offers.map((offer) => (
           <Letter key={offer.id} game={game} offer={offer} estimate={quotes.get(offer.id)!} open={open === offer.id} apply={apply} toggle={() => setOpen(open === offer.id ? null : offer.id)} signed={() => setOpen(null)} />
         )) : <p className="text-sm text-mist">Il tavolo è vuoto. Le case riscrivono entro un paio di settimane.</p>}
       </section>
 
-      <section className="grid gap-2">
+      <section data-testid="contract-clients" className="aurelia-deals-section grid gap-2">
         <h3 className="font-display text-2xl">Clienti</h3>
         <div className="-mx-4 flex w-[calc(100%+2rem)] min-w-0 gap-2 overflow-x-auto px-4 pb-1">
           {clients.map((client) => (
@@ -1307,9 +1311,9 @@ function Deals({ game, apply, onRoom }: { game: Game; apply: (g: Game | string) 
         })}
       </section>
 
-      <section className="rounded-2xl border border-line bg-card p-3">
+      <section data-testid="contract-stock" className="aurelia-deals-section rounded-2xl border border-line bg-card p-3">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="font-display text-xl">Scaffali</h3>
+          <h3 className="font-display text-xl">Scorte materiali</h3>
           <button type="button" className="min-h-11 rounded-full bg-paper px-3 text-sm" onClick={() => apply(setAutoBuy(game, !game.autoBuy))}>
             {game.autoBuy ? "Riordino acceso" : "Riordino spento"}
           </button>
@@ -1338,7 +1342,7 @@ function OrderButton({ label, have, cap, onClick }: { label: string; have: numbe
   return (
     <button type="button" onClick={onClick} className="min-h-11 rounded-xl bg-paper px-2 text-left text-sm">
       <span className="block font-medium">{label} +</span>
-      <span className="text-mist">{have}/{cap}</span>
+      <span className="text-mist">{have}/{cap}</span><span className="aurelia-stock-meter" aria-hidden="true"><i style={{width:Math.min(100,100*have/Math.max(1,cap))+"%"}}/></span>
     </button>
   );
 }
@@ -1347,7 +1351,7 @@ function BatchRail({ job, light }: { job: Job; light?: boolean }) {
   const done = job.done ?? 0;
   const progress = lotProgress(job);
   return (
-    <div className="flex gap-1.5">
+    <div className="aurelia-batch-rail flex gap-1.5" role="img" aria-label={`${done} di ${job.batches} lotti consegnati`}>
       {Array.from({ length: job.batches }, (_, i) => {
         const pct = i < done ? 100 : i === done ? Math.round(Math.min(1, progress) * 100) : 0;
         const ink = light ? "#e7c27a" : "#1b7a64";
@@ -1374,17 +1378,17 @@ function JobCard({ game, job, apply, onRoom }: { game: Game; job: Job; apply: (g
   const lines = deskLines(game, job.tier).filter((line) => line.fit);
   if (job.status === "active") {
     return (
-      <article className="dossier px-4 py-3">
+      <article data-testid="active-job" data-job-id={job.id} data-blocked={status.blocked} data-late={late} className="aurelia-job-active dossier px-4 py-3">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-amber">In linea · {TIER_LABEL[job.tier]}</p>
         <div className="mt-1 flex items-end justify-between gap-3">
           <h4 className="font-display text-2xl leading-none">{job.client}</h4>
-          <p className="text-sm">{job.done}/{job.batches}</p>
+          <p className="aurelia-lot-count"><strong>{job.done}/{job.batches}</strong><small>lotti consegnati</small></p>
         </div>
-        <div className="mt-3"><BatchRail job={job} light /></div>
+        <div className="mt-3"><BatchRail job={job} light /><p className="aurelia-lot-progress">Lotto corrente · {Math.round(Math.max(0,Math.min(1,lotProgress(job)))*100)}%</p></div>
         <div className="mt-2 grid grid-cols-3 gap-1 text-center text-xs font-semibold">
           {["Produzione","Controllo","Consegna"].map((label,index)=>{
             const stage=job.step==="rilascio"?1:0;
-            return <span key={label} className={`rounded-lg py-2 ${index<stage?"bg-teal text-card":index===stage?"bg-amber text-ink":"bg-white/10 text-white/70"}`}>{label}</span>;
+            return <span key={label} aria-current={index===stage?"step":undefined} className={`aurelia-lot-stage rounded-lg py-2 ${index<stage?"bg-teal text-card":index===stage?"bg-amber text-ink":"bg-white/10 text-white/70"}`}>{label}</span>;
           })}
         </div>
         <p className={`mt-3 text-sm font-semibold ${status.blocked?"text-amber":"text-white"}`}>{status.label}</p>
@@ -1396,7 +1400,7 @@ function JobCard({ game, job, apply, onRoom }: { game: Game; job: Job; apply: (g
     );
   }
   return (
-    <article className="letter queue px-4 py-3 pl-5">
+    <article data-testid="queued-job" data-job-id={job.id} data-late={late} className="aurelia-job-queued letter queue px-4 py-3 pl-5">
       <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-amber">In coda · {SHAPE_LABEL[job.shape] ?? TIER_LABEL[job.tier]}</p>
       <h4 className="mt-1 font-display text-2xl leading-none">{job.client}</h4>
       <p className={`mt-1 text-sm ${late||status.blocked ? "text-amber" : "text-mist"}`}>{dueLabel(game, job)} · {status.detail}</p>
@@ -1424,7 +1428,7 @@ function Letter({game,offer,estimate,open,apply,toggle,signed}:{game:Game;offer:
   const client=game.clients.find(c=>c.id===offer.clientId);
   const left=Math.max(0,offer.expires-game.week);
   const clauses=offer.clauses;
-  return <article data-testid={`offer-${offer.tier}`} data-offer-id={offer.id} data-contract-kind={kind} data-intro={offer.intro?"true":"false"} className="rounded-2xl border border-line bg-card p-3 shadow-sm">
+  return <article data-testid={`offer-${offer.tier}`} data-offer-id={offer.id} data-contract-kind={kind} data-intro={offer.intro?"true":"false"} data-readiness={ready?"ready":estimate.feasible?"risk":"blocked"} className="aurelia-offer rounded-2xl border border-line bg-card p-3 shadow-sm">
     <div className="flex items-start justify-between gap-2">
       <div className="min-w-0">
         <p className={`text-xs font-bold uppercase tracking-wide ${kind==="rush"?"text-amber":"text-teal"}`}>{label}</p>
@@ -1432,7 +1436,7 @@ function Letter({game,offer,estimate,open,apply,toggle,signed}:{game:Game;offer:
         <p className="text-xs text-mist">{TIER_LABEL[offer.tier]}{client?.last?" · Cliente abituale":""}</p>
       </div>
       <div className="shrink-0 text-right">
-        <p className="font-display text-2xl text-teal">{euro(offer.pay)}</p>
+        <p className="aurelia-offer-value font-display text-2xl text-teal">{euro(offer.pay)}</p>
         <p className="text-xs text-mist">{offer.batches} {offer.batches===1?"lotto":"lotti"}</p>
       </div>
     </div>
