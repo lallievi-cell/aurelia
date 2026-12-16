@@ -1,0 +1,60 @@
+/* Aurelia HUD v5.1 — scoped to the game shell; no shared tailwind/global overrides. */
+.aurelia-shell{min-height:0;min-width:0;overflow:hidden;isolation:isolate;}
+.aurelia-shell .aurelia-header,.aurelia-shell .aurelia-objective,.aurelia-shell .aurelia-dock{flex-shrink:0;min-width:0;}
+.aurelia-shell .aurelia-stage{min-width:0;overflow:hidden;}
+.aurelia-shell .aurelia-dock button[aria-current="page"]{box-shadow:inset 0 -2px 0 #287b79;background:rgba(40,123,121,.12);}
+.aurelia-shell .aurelia-sheet-header button{min-width:44px;min-height:44px;}
+.aurelia-shell .aurelia-sheet-body{overscroll-behavior:contain;touch-action:pan-y;}
+@media (max-width:767px) and (orientation:portrait){
+  .aurelia-shell .aurelia-header{padding-inline:8px;gap:4px;padding-top:max(5px,env(safe-area-inset-top));padding-bottom:5px;}
+  .aurelia-shell .aurelia-crest img{height:30px;width:30px;}
+  .aurelia-shell .aurelia-header .font-display{font-size:clamp(12px,3.8vw,17px);}
+  .aurelia-shell .aurelia-year{display:none;}
+  .aurelia-shell .aurelia-time{gap:0;}
+  .aurelia-shell .aurelia-objective{padding:3px 8px;gap:5px;}
+  .aurelia-shell .aurelia-dock{margin:0 4px 3px;border-radius:16px;padding-bottom:max(2px,env(safe-area-inset-bottom));}
+  .aurelia-shell .aurelia-dock button{min-height:48px;margin:2px 0;font-size:9px;white-space:nowrap;transform:none;}
+  .aurelia-shell [data-testid="campus-inspector"][data-collapsed="false"]{max-height:42%;max-height:min(42%,330px);}
+  .aurelia-shell .aurelia-sheet-header{padding:6px 10px;}
+  .aurelia-shell .aurelia-sheet-body{padding:8px 10px;}
+  .aurelia-shell .aurelia-sheet-grip{margin-top:4px;}
+}
+/* Compact horizontal play: one independent vertical rail, never six horizontal tabs
+   taking an entire row. Header and objective are compact but keep 44px actions. */
+@media (orientation:landscape) and (max-height:600px) and (min-width:540px){
+  .aurelia-shell{display:grid;grid-template-columns:minmax(0,1fr) 68px;grid-template-rows:auto auto auto auto minmax(0,1fr);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);padding-bottom:env(safe-area-inset-bottom);}
+  .aurelia-shell .aurelia-header{grid-column:1;grid-row:1;padding:2px 8px;padding-top:max(2px,env(safe-area-inset-top));gap:4px;box-shadow:none;}
+  .aurelia-shell .aurelia-header .aurelia-crest img{width:34px;height:34px;}
+  .aurelia-shell .aurelia-header .font-display{font-size:17px;}
+  .aurelia-shell .aurelia-year{display:none;}
+  .aurelia-shell .aurelia-chapter{font-size:9px;}
+  .aurelia-shell .aurelia-header .cash{padding:4px 8px;border-radius:10px;}
+  .aurelia-shell .aurelia-time{gap:0;padding:0;}
+  .aurelia-shell .aurelia-objective{grid-column:1;grid-row:2;padding:1px 8px;gap:5px;}
+  .aurelia-shell .aurelia-warning[role="alert"]{grid-column:1;grid-row:3;padding:3px 8px;}
+  .aurelia-shell button.aurelia-warning{grid-column:1;grid-row:4;padding:3px 8px;}
+  .aurelia-shell .aurelia-stage{grid-column:1;grid-row:5;min-height:0;}
+  .aurelia-shell .aurelia-dock{grid-column:2;grid-row:1/-1;display:grid;grid-template-columns:1fr;grid-template-rows:repeat(6,minmax(0,1fr));align-content:center;min-height:0;margin:0;padding:4px 3px;gap:2px;border-radius:0;border-width:0 0 0 1px;box-shadow:none;}
+  .aurelia-shell .aurelia-dock button{min-height:0;min-width:44px;height:100%;margin:0;padding:2px 0;border-radius:10px;font-size:10px;gap:2px;transform:none;}
+  .aurelia-shell .aurelia-dock button[aria-current="page"]{box-shadow:inset 2px 0 0 #287b79;}
+  .aurelia-shell .aurelia-dock button svg{width:18px;height:18px;}
+  .aurelia-shell [data-testid="campus-inspector"]{left:auto;right:5px;top:5px;bottom:5px;width:min(310px,43%);max-height:none;border-radius:14px;transition:none;}
+  .aurelia-shell [data-testid="campus-inspector"][data-collapsed="true"]{top:auto;bottom:5px;}
+  .aurelia-shell .aurelia-sheet-grip{display:none;}
+  .aurelia-shell .aurelia-sheet-header{padding:4px 8px;border-radius:14px 14px 0 0;}
+  .aurelia-shell .aurelia-sheet-header h2{font-size:17px;}
+  .aurelia-shell .aurelia-sheet-body{padding:7px 10px;}
+  /* Existing and future camera controls: avoid a tall vertical stack or hidden
+     controls behind the inspector. Selector scoped to the 3D scene parent only. */
+  .aurelia-shell [data-testid="campus-scene"] ~ div.absolute.bottom-4{display:grid;grid-template-columns:repeat(3,44px);gap:3px;left:8px;right:auto;bottom:8px;}
+  .aurelia-shell [data-testid="campus-scene"] ~ div.absolute.top-3{top:5px;left:6px;right:6px;gap:4px;}
+  .aurelia-shell .aurelia-stage:has([data-testid="campus-inspector"]) [data-testid="campus-scene"] ~ div.absolute.top-3{right:calc(min(310px,43%) + 8px);justify-content:flex-start;}
+}
+@media (orientation:landscape) and (max-height:350px) and (min-width:540px){
+  .aurelia-shell .aurelia-dock{padding-block:0;gap:0;}
+  .aurelia-shell .aurelia-dock button{font-size:9px;}
+  .aurelia-shell .aurelia-objective-detail{display:none;}
+}
+@media (prefers-reduced-motion:reduce){
+  .aurelia-shell .aurelia-dock button,.aurelia-shell [data-testid="campus-inspector"]{transition:none;}
+}
