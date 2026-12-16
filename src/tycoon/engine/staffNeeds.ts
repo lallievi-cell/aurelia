@@ -1,12 +1,12 @@
 import type { Game, Staff } from "@/tycoon/model";
 import { STEPS_PER_WEEK, staffWorkFraction, staffRestRoundTrip, recordStaffRestTrip } from "@/tycoon/engine/staffMotion";
 
-export const NEEDS={workDrain:8,travelDrain:4,idleRecovery:5,restRecovery:20,breakStart:35,breakEnd:75,emergency:15,moraleRate:0.1} as const;
+export const NEEDS={workDrain:6,travelDrain:4,idleRecovery:5,restRecovery:28,breakStart:35,breakEnd:75,emergency:15,moraleRate:0.1} as const;
 const bound=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
 const finite=(n:unknown,fallback:number)=>typeof n==="number"&&Number.isFinite(n)?n:fallback;
 export const energyOf=(s:Pick<Staff,"energy">)=>bound(finite(s.energy,100),0,100);
 export const moraleOf=(s:Pick<Staff,"morale">)=>bound(finite(s.morale,75),0,100);
-export function energyFactor(energy:number){return 0.75+0.25*bound(finite(energy,100),0,100)/100;}
+export function energyFactor(energy:number){return 0.90+0.10*bound(finite(energy,100),0,100)/100;}
 export function wantsRest(energy:number,alreadyResting:boolean){
   const e=bound(finite(energy,100),0,100);
   return alreadyResting?e<NEEDS.breakEnd:e<=NEEDS.breakStart;
@@ -74,7 +74,7 @@ export function planStaffRest(g:Game,seats:LoungeSeat[]=[],visits:Record<string,
   for(const {s,crew} of selected){
     const available=staffWorkFraction(g,s.id);
     const backup=crew.some(p=>p.id!==s.id&&staffWorkFraction(g,p.id)>=0.5);
-    const reserved=available*(backup?1:energyOf(s)<=NEEDS.emergency?0.65:0.5);
+    const reserved=available*(backup?1:energyOf(s)<=NEEDS.emergency?0.5:0.35);
     plan[s.id]=reserved;
     const paths=new Map<string,ReturnType<typeof staffRestRoundTrip>>();
     const choices=free.flatMap((seat,index)=>{
