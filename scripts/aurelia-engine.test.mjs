@@ -570,6 +570,7 @@ test("M1.2 new quotes distinguish routine, urgent and specialist terms and prese
       assert.equal(o.pay,Math.round(o.basePay*(kind==="rush"?1.25:kind==="specialist"?1.3:1)));
       assert.equal(o.quality,o.baseQuality+(kind==="specialist"?8:0));
       assert.equal(o.clauses.penalty,kind==="rush");
+      if(kind==="rush"){assert.equal(model.latePenaltyFor(o),o.pay-o.basePay);assert.equal(o.pay-model.latePenaltyFor(o),o.basePay);}
       g=model.declineOffer(g,o.id);
     }
     g=model.tick(g);
@@ -830,4 +831,52 @@ test("M1.4 passive shelf leaves enough power for starter filter and research ben
   assert.equal(model.powerReport(g).off.length,0);
   assert.ok(model.scienceRate(g)>0);
   assert.equal(model.capOf(g,"api"),37);
+});
+
+test("M1.4b overdue new urgent order loses its bonus exactly once; legacy terms stay fixed",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Rush calibration","sintesi"));
+  const old=g.offers.find(o=>!o.intro);
+  const basePay=100000,pay=125000;
+  const rush={...old,contractKind:"rush",intro:false,basePay,pay,clauses:{rush:true,tight:false,penalty:true},dueWeeks:1,latePenaltyAmount:25000};
+  const legacy={...rush,latePenaltyAmount:undefined};
+  assert.equal(model.latePenaltyFor(rush),25000);
+  assert.equal(model.latePenaltyFor(legacy),10000);
+  assert.equal(model.latePenaltyFor({...rush,clauses:{...rush.clauses,penalty:false}}),0);
+  assert.equal(model.contractForecast(g,rush).expectedPenalty,25000);
+  g.offers=g.offers.map(o=>o.id===old.id?rush:o);
+  g=model.acceptOffer(g,rush.id);
+  const job=g.jobs.find(j=>j.id===rush.id);
+  assert.equal(job.latePenaltyAmount,25000);
+  const qa=g.staff.find(s=>s.role==="qa");
+  g=model.assign(g,qa.id,null);
+  g=model.normalize(JSON.parse(JSON.stringify(g)));
+  assert.equal(model.latePenaltyFor(g.jobs[0]),25000);
+  let paid=0;
+  for(let i=0;i<5;i++){
+    g=model.tick(g);
+    paid+=g.lastWeekSummary.expenses.penalties;
+  }
+  assert.equal(paid,25000);
+  assert.equal(g.jobs[0].lateHit,true);
+  assert.equal(g.stats.batches,0);
+  assert.equal(g.lastWeekSummary.cashFlow.reconciliation,0);
+});
+
+test("M1.4b starting quality investment unlocks specialist opportunity without requiring a filter",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Quality path","sintesi"));
+  g=model.acceptOffer(g,g.offers.find(o=>o.intro).id);
+  for(let i=0;i<8&&g.stats.batches===0;i++)g=model.tick(g);
+  assert.ok(g.stats.batches>0);
+  const oldCoverage=model.coverage(g);
+  g=session.buyIntroUpgrade(g,"quality");
+  assert.equal(typeof g,"object");
+  assert.equal(model.coverage(g)-oldCoverage,6);
+  assert.ok(!model.hasGear(g,"filtro-pilota"));
+  const seen=new Set();
+  for(let i=0;i<36;i++){
+    for(const o of [...g.offers]){seen.add(model.contractKind(o));g=model.declineOffer(g,o.id);}
+    g=model.tick(g);
+    if(g.pendingDecision){const c=g.pendingDecision.choices.find(c=>(c.cost??0)<=g.cash);if(c)g=model.resolveDecision(g,c.id);}
+  }
+  assert.ok(seen.has("specialist"),"quality-only path must expose specialist work");
 });

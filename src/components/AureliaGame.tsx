@@ -33,6 +33,7 @@ import {
   coverage,
   contractForecast,
   contractKind,
+  latePenaltyFor,
   canRestructure,
   declineOffer,
   demandOf,
@@ -1413,7 +1414,7 @@ function Letter({game,offer,estimate,open,apply,toggle,signed}:{game:Game;offer:
         <p className="text-xs text-mist">{offer.batches} {offer.batches===1?"lotto":"lotti"}</p>
       </div>
     </div>
-    <p className="mt-2 text-sm">{offer.intro?"Impara senza scarti casuali: servono comunque produzione e controllo.":kind==="rush"?"Più denaro per una consegna rapida.":kind==="specialist"?"Più denaro, ma serve maggiore affidabilità.":"Un ordine regolare con tempi comodi."}</p>
+    <p className="mt-2 text-sm">{offer.intro?"Impara senza scarti casuali: servono comunque produzione e controllo.":kind==="rush"?"Bonus se rispetti la scadenza; se arrivi tardi lo perdi.":kind==="specialist"?"Più denaro, ma serve maggiore affidabilità.":"Un ordine regolare con tempi comodi."}</p>
     <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
       <div className="rounded-xl bg-paper p-2"><p className="text-xs text-mist">Entro</p><strong>{offer.dueWeeks} sett.</strong></div>
       <div className="rounded-xl bg-paper p-2"><p className="text-xs text-mist">Tempo stimato</p><strong>{estimate.expectedWeeks===null?"Non pronto":estimate.expectedWeeks+" sett."}</strong></div>
@@ -1422,7 +1423,7 @@ function Letter({game,offer,estimate,open,apply,toggle,signed}:{game:Game;offer:
       <p data-testid="contract-readiness" className="font-semibold">{status}</p>
       <p className="text-xs">{estimate.blockedReason??(estimate.deadlineRisk?"Libera una linea o migliora il controllo prima di accettare.":kind==="specialist"?"Controlla l'affidabilità del campus.":"Stima basata sulla capacità e sulla coda attuali.")}</p>
     </div>
-    {clauses.penalty&&<p className="mt-1 text-xs text-mist">Ritardo: penale una tantum di {euro(Math.round(offer.pay*.08))}.{!offer.contractKind?" Possibile penale per scarto.":""}</p>}
+    {clauses.penalty&&<p className="mt-1 text-xs text-mist">{offer.latePenaltyAmount!==undefined?"Bonus rapidità a rischio: ":"Ritardo: penale una tantum di "}{euro(latePenaltyFor(offer))}.{!offer.contractKind?" Possibile penale per scarto.":""}</p>}
     <p className="mt-1 text-xs text-mist">{offer.intro?"Disponibile fino al primo ordine accettato.":`Disponibile ancora ${left} sett.`}</p>
     <div className="mt-3 grid grid-cols-2 gap-2">
       <button type="button" className="min-h-11 rounded-xl border border-line text-sm" aria-expanded={open} onClick={()=>{soundClick();toggle();}}>{open?"Meno dettagli":"Dettagli"}</button>
