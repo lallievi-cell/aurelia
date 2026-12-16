@@ -28,7 +28,7 @@ function buyCalibrationLounge(g:M.Game,mode:Exclude<LoungeMode,"none">):M.Game|s
     if(typeof next==="string")continue;
     next=M.installGear(next,room.id,0,"divano");if(typeof next==="string")continue;
     if(mode==="coffee"){next=M.installGear(next,room.id,1,"caffe");if(typeof next==="string")continue;}
-    const distances=next.staff.filter(s=>s.roomId&&(s.role==="operator"||s.role==="qa")).map(s=>staffRestRoundTrip(next as M.Game,s.id,room.id)?.length??1000);
+    const distances=next.staff.filter(s=>s.roomId&&(s.role==="operator"||s.role==="qa")).map(s=>(staffRestRoundTrip(next as M.Game,s.id,room.id)?.length??1000)*(s.role==="operator"?2:1));
     if(!M.loungeSeats(next).length||!distances.length)continue;
     candidates.push({game:next,distance:distances.reduce((a,b)=>a+b,0),cost:g.cash-next.cash});
   }
