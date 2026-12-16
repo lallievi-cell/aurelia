@@ -79,11 +79,8 @@ export function refreshStaffMotion(g:Game,advance=false):void{
     const steps=advance&&path?path.slice(0,STEPS_PER_WEEK):[];
     const cell=steps.at(-1)??start;
     const remaining=path?path.slice(steps.length):[];
-    // Preserve the last tick's interpolation path on reload only if it still
-    // terminates at the saved position and is cardinal and legally adjacent.
-    const saved=old?.traversed;
-    const keepSaved=!advance&&Array.isArray(saved)&&saved.length>0&&saved.length<=STEPS_PER_WEEK+1&&saved.every((p,i)=>validCell(g,p)&&(!i||Math.abs(p.c-saved[i-1]!.c)+Math.abs(p.r-saved[i-1]!.r)===1))&&same(saved[saved.length-1]!,start);
-    next[s.id]={cell,target,state:path===null?"blocked":remaining.length?"walking":s.roomId?"arrived":"idle",remaining,traversed:advance?[start,...steps]:keepSaved?saved.map(p=>({...p})):[start]};
+    // Commands and loading replan but never replay the previous tick's animation.
+    next[s.id]={cell,target,state:path===null?"blocked":remaining.length?"walking":s.roomId?"arrived":"idle",remaining,traversed:advance?[start,...steps]:[start]};
   }
   g.staffMotion=next;
 }
