@@ -25,6 +25,8 @@ const TILE_W = 74;
 const TILE_H = 44;
 
 const LOOK: Record<RoomType, Look> = {
+  lounge:{floor:"#e7d8bf",wall:"#688675",wallDark:"#405b50",accent:"#b28a58",motif:"plank"},
+  canteen:{floor:"#e8dbb6",wall:"#c28953",wallDark:"#785134",accent:"#a46a37",motif:"grid"},
   hq: { floor: "#f7fbf8", wall: "#1b7a64", wallDark: "#0c3f36", accent: "#1b7a64", motif: "none" },
   gown: { floor: "#f3f1ee", wall: "#6a736f", wallDark: "#3e4744", accent: "#6a736f", motif: "grid" },
   warehouse: { floor: "#e7c79a", wall: "#7a5230", wallDark: "#4e321c", accent: "#c88812", motif: "plank" },
@@ -47,6 +49,7 @@ const LOOK: Record<RoomType, Look> = {
 };
 
 const NAME: Record<RoomType, string> = {
+  lounge:"Sala relax",canteen:"Mensa",
   hq: "Direzione",
   gown: "Spogliatoio",
   warehouse: "Magazzino",
