@@ -648,3 +648,28 @@ test("idle activities reflect professional roles and do not replace productive p
   poseStaffRig(rig,"working",4,0);assert.equal(rig.root.userData.ambientActivity,null);
  }finally{geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());}
 });
+
+import {planSocialPairs,socialBeat} from "../src/tycoon/art/staffSocial.ts";
+test("idle conversations pair nearby colleagues only, alternate turns and yield to real work",()=>{
+ const bounds={minX:-4,maxX:4,minZ:-4,maxZ:4},rooms=new Map([["lab",{bounds,obstacles:[]}],["other",{bounds,obstacles:[]}]]);
+ const people=[{id:"a",roomId:"lab",point:{x:0,z:0}},{id:"b",roomId:"lab",point:{x:1.2,z:0}},{id:"c",roomId:"other",point:{x:0,z:0}},{id:"d",roomId:"lab",point:{x:0,z:1.2},eligible:false}];
+ const pairs=planSocialPairs(people,rooms);
+ assert.equal(pairs.length,1);const pair=pairs[0];assert.equal(pair.a,"a");assert.equal(pair.b,"b");
+ assert.equal(planSocialPairs(people.slice(0,2),new Map([["lab",{bounds,obstacles:[{minX:.5,maxX:.7,minZ:-.2,maxZ:.2}]}]])).length,0);
+ assert.equal(planSocialPairs([people[0],{...people[1],point:{x:3,z:0}}],rooms).length,0);
+ assert.equal(socialBeat(2.2,pair,"a").gesture.kind,"speak");
+ assert.equal(socialBeat(2.2,pair,"b").gesture.kind,"listen");
+ assert.equal(socialBeat(3.8,pair,"a").gesture.kind,"listen");
+ assert.equal(socialBeat(3.8,pair,"b").gesture.kind,"speak");
+ assert.equal(socialBeat(8,pair,"a").hold,true);
+ assert.equal(socialBeat(10,pair,"a").soloAge,1);
+ assert.equal(socialBeat(28,pair,"a").hold,true);
+ const rig=createStaffRig("operator","social-test"),geos=new Set(),mats=new Set();rig.root.traverse(o=>{if(o.isMesh){geos.add(o.geometry);mats.add(o.material);}});
+ try{
+  poseStaffRig(rig,"waiting",2,0,{gesture:"rest",strength:0,social:socialBeat(2.2,pair,"a").gesture});
+  assert.equal(rig.root.userData.socialGesture,"speak");assert.equal(rig.root.userData.socialPartner,"b");
+  assert.ok(rig.arms[0].joint.rotation.x<-.5);
+  poseStaffRig(rig,"working",3,0);
+  assert.equal(rig.root.userData.socialGesture,null);assert.equal(rig.root.userData.socialPartner,null);
+ }finally{geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());}
+});
