@@ -285,6 +285,14 @@ try{
    await panel.waitFor({state:"visible"});
    for(const section of ["room-status-summary","room-crew-section","room-equipment-section","room-development-section","room-layout-section"])
      assert.equal(await panel.getByTestId(section).count(),1,"missing "+section);
+   const overview=panel.getByTestId("room-status-summary");
+   assert.equal(await overview.getAttribute("data-tone"),"warning");
+   assert.ok(await panel.evaluate(el=>el.firstElementChild?.getAttribute("data-testid")==="room-status-summary"),"room state must precede navigation");
+   const action=overview.getByTestId("room-primary-action");
+   assert.equal((await action.innerText()).includes("Controlla le attrezzature"),true);
+   assert.ok((await action.boundingBox()).height>=44);
+   await action.click();
+   await page.waitForFunction(()=>{const body=document.querySelector(".aurelia-sheet-body"),target=document.querySelector('[data-testid="room-equipment-section"]');return !!body&&!!target&&body.scrollTop>0&&target.getBoundingClientRect().top<body.getBoundingClientRect().bottom;});
    const shortcuts=panel.getByRole("navigation",{name:"Sezioni della stanza"});
    assert.equal(await shortcuts.getByRole("button").count(),4);
    await shortcuts.getByTestId("jump-room-equipment-section").click();
