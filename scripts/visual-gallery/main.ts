@@ -1,0 +1,61 @@
+import * as THREE from "three";
+import { STARTER_ASSETS, createStarterAsset, type StarterAssetId, type AssetActivity } from "../../src/tycoon/art/starterAssets.ts";
+
+import { createSampleRoom, type SampleRoomKind } from "../../src/tycoon/art/sampleRooms.ts";
+
+const gallery=document.querySelector<HTMLElement>("#gallery")!;
+type View={renderer:THREE.WebGLRenderer;scene:THREE.Scene;camera:THREE.OrthographicCamera;asset:ReturnType<typeof createStarterAsset>;host:HTMLElement;draw:()=>void};
+const views:View[]=[];
+let state:AssetActivity="idle",angle=0;
+const entries=[
+  ...(["pilot","qc"] as SampleRoomKind[]).map(kind=>({id:"room-"+kind,kind,assetId:null,name:kind==="pilot"?"Laboratorio pilota":"Controllo qualità",motif:"Stanza campione · pareti sezionabili",room:kind,maxLevel:1})),
+  ...(Object.keys(STARTER_ASSETS) as StarterAssetId[]).map(id=>({id,kind:null,assetId:id,...STARTER_ASSETS[id]}))
+];
+for(const meta of entries){
+  const id=meta.id;
+  const card=document.createElement("article");
+  card.className=meta.kind?"asset room-sample":"asset";card.dataset.asset=id;
+  const host=document.createElement("div");host.className="viewer";
+  const tag=document.createElement("span");tag.className="tag";tag.textContent=meta.room==="pilot"?"PILOTA":"CONTROLLO QUALITÀ";host.append(tag);
+  const label=document.createElement("div");label.className="label";
+  const title=document.createElement("div");const h=document.createElement("h2");h.textContent=meta.name;
+  const desc=document.createElement("p");desc.textContent=meta.motif;title.append(h,desc);
+  const lev=document.createElement("span");lev.className="level";lev.textContent=meta.maxLevel>1?"1–"+meta.maxLevel+" livelli":"1 livello";
+  label.append(title,lev);card.append(host,label);gallery.append(card);
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.17;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  host.prepend(renderer.domElement);
+  const scene=new THREE.Scene();scene.background=new THREE.Color("#D5E6DF");
+  scene.add(new THREE.HemisphereLight("#FFFAF1","#91A8A0",2.0));
+  const sun=new THREE.DirectionalLight("#FFF2DA",3.1);sun.position.set(3.2,5,4);
+  sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);const shadowExtent=meta.kind?6:3;sun.shadow.camera.left=-shadowExtent;sun.shadow.camera.right=shadowExtent;sun.shadow.camera.top=shadowExtent;sun.shadow.camera.bottom=-shadowExtent;sun.shadow.normalBias=.018;
+  scene.add(sun);
+  const rim=new THREE.DirectionalLight("#CFE5E7",1.3);rim.position.set(-4,2,-3);scene.add(rim);
+  const sample=meta.kind?createSampleRoom(meta.kind):null;
+  const asset=sample??createStarterAsset(meta.assetId!);scene.add(asset.root);
+  const base=new THREE.Mesh(new THREE.BoxGeometry(2.12,.10,1.95),new THREE.MeshStandardMaterial({color:"#EDE5D2",roughness:.93}));
+  base.position.y=-.052;base.receiveShadow=true;if(!sample)scene.add(base);else{base.geometry.dispose();base.material.dispose();}
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:"#D5E6DF",roughness:1}));
+  ground.rotation.x=-Math.PI/2;ground.position.y=-.105;ground.receiveShadow=true;scene.add(ground);
+  const camera=new THREE.OrthographicCamera(-2,2,2,-2,.1,30);
+  function draw(){
+    const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
+    const aspect=w/h,half=sample?Math.max(3.7,4.9/aspect):Math.max(1.48,1.42/aspect);
+    camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();
+    const a=angle+Math.PI*.22;if(sample){sample.setViewAngle(a);camera.position.set(Math.sin(a)*10,7.8,Math.cos(a)*10);camera.lookAt(0,.75,0);}else{camera.position.set(Math.sin(a)*5,3.8,Math.cos(a)*5);camera.lookAt(0,.91,0);}
+    renderer.setSize(w,h,false);renderer.render(scene,camera);
+  }
+  views.push({renderer,scene,camera,asset,host,draw});
+}
+const resize=new ResizeObserver(()=>views.forEach(v=>v.draw()));views.forEach(v=>resize.observe(v.host));
+function redraw(){views.forEach(v=>{v.asset.pose(state,2.1);v.draw();});}
+document.querySelectorAll<HTMLButtonElement>("[data-state]").forEach(b=>b.addEventListener("click",()=>{
+  state=b.dataset.state as AssetActivity;
+  document.querySelectorAll("[data-state]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+  redraw();
+}));
+document.getElementById("rotate")!.addEventListener("click",()=>{angle+=Math.PI/2;redraw();});
+window.addEventListener("pagehide",()=>{resize.disconnect();for(const v of views){v.asset.dispose();v.scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();if(!Array.isArray(o.material))o.material.dispose();}});v.renderer.dispose();}});
+redraw();document.body.dataset.ready="true";

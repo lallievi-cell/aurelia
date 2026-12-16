@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { createStarterAsset, hasStarterAsset, type StarterAsset, type AssetActivity } from "@/tycoon/art/starterAssets";
+import { ROOM_ART, ART_PALETTE } from "@/tycoon/art/direction";
 import { campusNavigation, corridorPatrol } from "@/tycoon/engine/navigation";
 import { roomActivity, corridorRoute } from "@/tycoon/engine/activity";
 import {
@@ -161,6 +163,10 @@ export class ThreeCampus {
   private staffAgents: StaffAgent[] = [];
   private animatedSpinners: AnimatedSpinner[] = [];
   private animatedEmissives: AnimatedEmissive[] = [];
+  // Detach owned prototype resources before legacy hierarchy disposal.
+  private starterArt: {asset:StarterAsset;id:string;level:number;activity:AssetActivity}[]=[];
+  private disposeStarterArt(){for(const entry of this.starterArt)entry.asset.dispose();this.starterArt=[];}
+  private publishStarterArtEvidence(){this.renderer.domElement.dataset.starterAssets=JSON.stringify(this.starterArt.filter(e=>e.asset.root.parent).map(({id,level,activity})=>({id,level,activity})));}
 
   // Game state cache
   private currentGame: Game | null = null;
@@ -720,6 +726,7 @@ export class ThreeCampus {
     const game = this.currentGame;
     if (!game) return;
 
+    this.disposeStarterArt();
     this.interactiveMeshes = [];
     this.animatedSpinners = [];
     this.animatedEmissives = [];
@@ -743,6 +750,7 @@ export class ThreeCampus {
     this.buildTerrain(game);
     this.buildCorridors(game);
     this.buildRooms(game);
+    this.publishStarterArtEvidence();
   }
 
   // ------------------------------------------
@@ -1631,7 +1639,8 @@ export class ThreeCampus {
     const smartDoor = this.findSmartRoomDoor(room, game);
 
     // 1. FLOOR COLOR BASED ON OVERLAY MODE
-    let floorColor = online ? theme.floor : 0x94a3b8;
+    const starterTheme = room.type==="pilot"||room.type==="qc" ? ROOM_ART[room.type] : null;
+    let floorColor = online ? (starterTheme ? new THREE.Color(starterTheme.floor).getHex() : theme.floor) : 0x94a3b8;
     let emissiveColor = 0x000000;
     let emissiveInt = 0;
 
@@ -1660,8 +1669,8 @@ export class ThreeCampus {
       color: floorColor,
       emissive: emissiveColor,
       emissiveIntensity: emissiveInt,
-      roughness: 0.18,
-      metalness: 0.1,
+      roughness: starterTheme ? 0.72 : 0.18,
+      metalness: starterTheme ? 0 : 0.1,
     });
     const floorMesh = new THREE.Mesh(floorGeo, floorMat);
     floorMesh.position.y = 0.08;
@@ -1687,9 +1696,9 @@ export class ThreeCampus {
 
     // Pristine Sterile White-Grey Sandwich Panel Material
     const panelMat = new THREE.MeshStandardMaterial({
-      color: 0xf8fafc,
-      roughness: 0.25,
-      metalness: 0.08,
+      color: starterTheme ? ART_PALETTE.ivory : 0xf8fafc,
+      roughness: starterTheme ? 0.82 : 0.25,
+      metalness: starterTheme ? 0 : 0.08,
     });
 
     // Top aluminum coping cap
@@ -1701,7 +1710,7 @@ export class ThreeCampus {
 
     // Department Accent Baseboard Sanitary Coving
     const covingMat = new THREE.MeshStandardMaterial({
-      color: theme.accent,
+      color: starterTheme?.trim ?? theme.accent,
       roughness: 0.3,
       metalness: 0.15,
     });
@@ -2361,6 +2370,15 @@ export class ThreeCampus {
     isOnline: boolean,
     working: boolean
   ) {
+    if(hasStarterAsset(defId)){
+      const asset=createStarterAsset(defId,level);
+      // Preserve actual slot center and legacy crew clearance; no new placement logic.
+      asset.root.position.set(x,y,z);asset.root.scale.setScalar(.82);
+      const activity:AssetActivity=!isOnline?"offline":working?"working":"idle";
+      asset.pose(activity,this.workTime);parent.add(asset.root);
+      this.starterArt.push({asset,id:defId,level,activity});
+      return;
+    }
     const group = new THREE.Group();
     group.position.set(x, y, z);
 
@@ -2922,6 +2940,7 @@ export class ThreeCampus {
     const delta=realDelta*this.playbackRate;
     this.workTime+=delta;
     const time=this.workTime;
+    if(delta>0)for(const e of this.starterArt)if(e.activity==="working")e.asset.pose(e.activity,time);
     for (const item of this.animatedSpinners) {
       item.mesh.rotation.y += item.speed * delta;
     }
@@ -3037,6 +3056,7 @@ export class ThreeCampus {
       cancelAnimationFrame(this.animFrameId);
       this.animFrameId = null;
     }
+    this.disposeStarterArt();
     this.clearGroup(this.environmentGroup);
     this.clearGroup(this.groundGroup);
     this.clearGroup(this.corridorsGroup);
