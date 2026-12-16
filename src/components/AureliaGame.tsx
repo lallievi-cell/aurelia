@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./aureliaHud.css";
 import { AtelierCommand, AtelierIcon, AtelierReadout } from "./atelier/Atelier";
 import { AtelierWorkspace } from "./atelier/AtelierWorkspace";
+import { AtelierCommandDeck } from "./atelier/AtelierCommandDeck";
 import { RoomCatalogCard, GearCatalogCard, GearCatalogInfo } from "./AureliaCatalog";
-import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Minus, Move, Pause, Play, Plus, ScrollText, Users, X } from "lucide-react";
+import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Minus, Move, Plus, ScrollText, Users, X } from "lucide-react";
 import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, soundWarning, soundBuild, soundInstall, soundTransfer, readAudioSettings, setAudioSettings, setCampusAmbience, releaseCampusAudio, type AudioSettings } from "@/tycoon/audio";
 import { roomActivity } from "@/tycoon/engine/activity";
 import { Campus3D } from "@/components/Campus3D";
@@ -441,106 +442,15 @@ export function AureliaGame() {
 
   return (
     <div data-testid="aurelia-game" data-tab={tab} className="aurelia-shell flex h-dvh flex-col bg-paper text-ink">
-      <header className="aurelia-header hud safe-top z-20 flex items-center justify-between gap-1.5 px-3 pb-2 backdrop-blur-md" data-running={running}>
-        <div className="aurelia-identity flex items-center gap-2.5 min-w-0 flex-1">
-          <div className="aurelia-crest relative shrink-0">
-            <img
-              src={`${import.meta.env.BASE_URL}aurelia/crest.png`}
-              alt="Aurelia CDMO"
-              className="h-10 w-10 rounded-full ring-2 ring-emerald-500/40 shadow-[0_0_14px_rgba(27,122,100,0.35)] object-cover"
-            />
-          </div>
-          <div className="min-w-0">
-            <p className="aurelia-chapter truncate text-[10px] font-semibold tracking-wide text-teal uppercase">{game.chapter}</p>
-            <p className="truncate font-display text-xl leading-none tracking-tight">{game.name}</p>
-            <p className="aurelia-year text-[11px] text-mist font-medium">anno {yearOf(game.week)}</p>
-          </div>
-        </div>
+      <AtelierCommandDeck company={game.name} chapter={game.chapter} year={yearOf(game.week)} week={game.week}
+        cash={euro(game.cash)} net={(lastNet>=0?"+":"")+euro(lastNet)} negative={lastNet<0}
+        running={running} blocked={simulationBlocked} speed={speed} science={Math.floor(game.science)}
+        api={`${game.api}/${capOf(game,"api")}`} energy={`${power?.demand??0}/${power?.supply??0}`} energyWarning={(power?.off.length??0)>0}
+        onFinance={()=>{soundClick();setTab("world");}}
+        onStep={()=>{if(!canAdvance(gameRef.current)||running)return;soundClick();apply(tick(gameRef.current));}}
+        onPlay={()=>{soundClick();unlockAudio();if(canAdvance(gameRef.current))setPlaying(v=>!v);}}
+        onSpeed={()=>{soundClick();unlockAudio();setSpeed(v=>v===1?2:v===2?4:1);}}/>
 
-        <div className="aurelia-command flex items-center gap-1.5 shrink-0">
-          <button type="button" aria-label="Apri bilancio"
-            className="cash aurelia-cash px-2.5 py-1 text-right cursor-pointer hover:scale-[1.02] active:scale-[0.98] transition-transform select-none"
-            onClick={() => {
-              soundCash();
-              setTab("world");
-            }}
-            title="Apri Bilancio & Finanza Industriale"
-          >
-            <div className="aurelia-cash-caption">LIQUIDITÀ</div>
-            <div className="flex items-center justify-end gap-1">
-              <span className="aurelia-cash-value font-display text-base leading-none text-card">{euro(game.cash)}</span>
-            </div>
-            <div className="flex items-center justify-end gap-1 text-[10px]">
-              <span className={`font-semibold ${lastNet >= 0 ? "text-emerald-300" : "text-amber-300"}`}>
-                {lastNet >= 0 ? "+" : ""}{euro(lastNet)}/s
-              </span>
-              <span className="aurelia-inline-week text-white/60">· s.{game.week}</span>
-            </div>
-          </button>
-
-          <div className="aurelia-clock"><span className="aurelia-clock-label">SETTIMANA {game.week}</span><span className="aurelia-clock-status">{running?"IN CORSO":"IN PAUSA"}</span></div>
-          <div className="aurelia-time flex items-center gap-1 bg-card/90 p-0.5 rounded-full border border-line/60 shadow-xs">
-            <button
-              type="button"
-              aria-label="Avanza di una settimana"
-              disabled={running||simulationBlocked}
-              onClick={() => {
-                if(!canAdvance(gameRef.current)||running)return;
-                soundClick();
-                apply(tick(gameRef.current));
-              }}
-              title="Avanza di una settimana mentre sei in pausa"
-              className="grid h-11 w-11 place-items-center rounded-full bg-paper hover:bg-amber hover:text-ink text-ink transition-colors cursor-pointer active:scale-95"
-            >
-              <Plus className="h-4 w-4" />
-            </button>
-
-            <button
-              type="button"
-              aria-label={running ? "Metti in pausa" : "Fai scorrere le settimane"}
-              disabled={simulationBlocked}
-              aria-pressed={running}
-              onClick={() => {
-                soundClick();
-                unlockAudio();
-                if(canAdvance(gameRef.current))setPlaying((v) => !v);
-              }}
-              title={playing ? "Pausa (Spazio)" : "Avvia simulazione (Spazio)"}
-              className={`grid h-11 w-11 place-items-center rounded-full transition-all cursor-pointer active:scale-95 ${
-                playing
-                  ? "bg-amber text-ink ring-2 ring-amber/50 animate-pulse shadow-md"
-                  : "bg-ink text-card hover:bg-teal"
-              }`}
-            >
-              {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 ml-0.5" />}
-            </button>
-
-            <button
-              type="button"
-              data-testid="simulation-speed"
-              aria-label={`Velocità ${speed}×`}
-              title="Velocità simulazione: 1x, 2x, 4x (tasti 1, 2, 4)"
-              onClick={() => {
-                soundClick();
-                unlockAudio();
-                setSpeed((s) => (s === 1 ? 2 : s === 2 ? 4 : 1));
-              }}
-              className="h-11 px-2 rounded-full bg-paper hover:border-teal flex items-center gap-1 text-xs font-bold text-ink cursor-pointer active:scale-95 transition-all"
-            >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  speed === 1
-                    ? "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.8)]"
-                    : speed === 2
-                    ? "bg-cyan-500 shadow-[0_0_6px_rgba(6,182,212,0.8)]"
-                    : "bg-amber shadow-[0_0_8px_rgba(200,136,18,0.9)] animate-pulse"
-                }`}
-              />
-              <span>{speed}x</span>
-            </button>
-          </div>
-        </div>
-      </header>
 
       {(game.distress?.negativeWeeks??0)>0 && !game.distress?.bankrupt && (
         <div role="alert" className="aurelia-warning bg-amber/15 border-y border-amber/30 px-3 py-2 flex items-center justify-between gap-2 text-xs">
@@ -566,14 +476,14 @@ export function AureliaGame() {
           <p className="aurelia-objective-title truncate font-semibold text-ink">{nextHint.step? <span className="aurelia-objective-step">{nextHint.step}/8</span>:null}{nextHint.title}</p>
           <p className="aurelia-objective-detail truncate text-mist">{nextHint.detail}</p>
         </div>
-        <button data-testid="campus-next-action" type="button" className="min-h-11 shrink-0 rounded-xl bg-teal px-3 font-semibold text-card" onClick={()=>{
+        <AtelierCommand data-testid="campus-next-action" variant="primary" className="shrink-0" onClick={()=>{
           setMovingRoomId(null);setCell(null);setRoomId(null);setTab(nextHint.tab);setShowGuide(false);
           if(nextHint.intent==="upgrade"){setPlaying(false);setShowGuide(true);return;}
           if(nextHint.intent==="play"){if(canAdvance(gameRef.current))setPlaying(true);return;}
           if(nextHint.roomId)setRoomId(nextHint.roomId);
           else if(nextHint.cell)setCell(nextHint.cell);
-        }}>{nextHint.intent==="play"&&running?"Osserva":nextHint.action}</button></>:<p className="flex-1 text-mist">Guida nascosta · {running?"In attività":"In pausa"}</p>}
-        <button type="button" aria-label="Guida e risorse" aria-expanded={showGuide} className="min-h-11 min-w-11 shrink-0 rounded-xl border border-line bg-card font-bold" onClick={()=>setShowGuide(v=>!v)}>?</button>
+        }}>{nextHint.intent==="play"&&running?"Osserva":nextHint.action}</AtelierCommand></>:<p className="flex-1 text-mist">Guida nascosta · {running?"In attività":"In pausa"}</p>}
+        <AtelierCommand glyph="info" iconOnly aria-label="Guida e risorse" aria-expanded={showGuide} className="shrink-0" onClick={()=>setShowGuide(v=>!v)}/>
       </div>
       {(power?.off.length??0)>0 && <button type="button" className="aurelia-warning shrink-0 bg-amber/15 px-3 py-1 text-left text-xs font-medium text-ink" onClick={()=>{setTab("map");setCell(null);setRoomId(power!.off[0]!.roomId);}}>Attrezzature senza corrente · Tocca per controllare</button>}
       <main data-testid="game-stage" className="aurelia-stage relative min-h-0 flex-1">
