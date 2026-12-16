@@ -1962,3 +1962,18 @@ test("mastery preview mirrors the real mastery gate and costs without mutating s
  const mastered={...g,tech:[...new Set([...g.tech,"gmp"])],mastered:["gmp"]};
  assert.equal(technologyMasteryModule.technologyMastery(mastered,"gmp").state,"mastered");
 });
+
+const financeOverviewModule=load("src/tycoon/engine/financeOverview.ts");
+test("finance overview separates current cash from closed ledgers and never invents history",()=>{
+ const g=model.newGame("Finance audit","sintesi"),before=JSON.stringify(g),initial=financeOverviewModule.financeOverview(g);
+ assert.equal(initial.last,null);assert.equal(initial.revenue,null);assert.equal(initial.expenses,null);
+ assert.equal(initial.hasHistory,false);assert.equal(initial.runway,null);assert.equal(initial.netCash,g.cash);
+ assert.equal(JSON.stringify(g),before);
+ const closed=model.tick(g),view=financeOverviewModule.financeOverview(closed);
+ assert.ok(view.last);assert.equal(view.revenue,view.last.revenue.total);assert.equal(view.expenses,view.last.expenses.total);
+ assert.equal(view.reconciliation,0);
+ const moved={...closed,cash:closed.cash-100,pendingCash:[{week:closed.week,kind:"capex",amount:-100}]};
+ const result=financeOverviewModule.financeOverview(moved);
+ assert.equal(result.cash,closed.cash-100);assert.equal(result.pending,-100);assert.equal(result.last.cashEnd,closed.cash);
+ assert.deepEqual(result.fixed,model.weeklyFixedCost(moved));
+});
