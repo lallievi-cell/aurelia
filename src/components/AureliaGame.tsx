@@ -4,6 +4,7 @@ import { AtelierCommand, AtelierIcon, AtelierReadout } from "./atelier/Atelier";
 import { AtelierWorkspace } from "./atelier/AtelierWorkspace";
 import { AtelierCommandDeck } from "./atelier/AtelierCommandDeck";
 import { GearBrowser } from "./AureliaCatalog";
+import type { EquipmentPreview } from "@/tycoon/art/equipmentPreview";
 import { AtelierBuildCatalog } from "./atelier/AtelierBuildCatalog";
 import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Minus, Move, Plus, ScrollText, Users, X } from "lucide-react";
 import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, soundWarning, soundBuild, soundInstall, soundTransfer, readAudioSettings, setAudioSettings, setCampusAmbience, releaseCampusAudio, type AudioSettings } from "@/tycoon/audio";
@@ -165,6 +166,7 @@ export function AureliaGame() {
   const [cell, setCell] = useState<{ c: number; r: number } | null>(null);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [slotSelection,setSlotSelection]=useState<{roomId:string;index:number;fromScene:boolean}|null>(null);
+  const [equipmentPreview,setEquipmentPreview]=useState<EquipmentPreview|null>(null);
   const slotRoom=game?.rooms.find(r=>r.id===roomId);
   const activeSlot=slotSelection&&slotSelection.roomId===roomId&&slotRoom?.slots[slotSelection.index]&&!slotRoom.slots[slotSelection.index]?.item?slotSelection.index:null;
   useEffect(()=>{if(slotSelection&&(activeSlot===null||tab!=="map"))setSlotSelection(null);},[slotSelection,activeSlot,tab]);
@@ -508,6 +510,7 @@ export function AureliaGame() {
               game={game}
               selectedRoomId={roomId}
               selectedSlot={activeSlot}
+              equipmentPreview={activeSlot!==null&&equipmentPreview?.roomId===roomId&&equipmentPreview.index===activeSlot?equipmentPreview:null}
               selectedCell={cell}
               buildPreviewType={cell?buildPreviewType:null}
               buildTarget={placement}
@@ -737,6 +740,7 @@ export function AureliaGame() {
               game={game}
               id={room.id}
               pick={activeSlot}
+              onEquipmentPreview={setEquipmentPreview}
               onPick={index=>setSlotSelection(index===null?null:{roomId:room.id,index,fromScene:false})}
               sceneFocus={activeSlot!==null&&slotSelection?.fromScene?slotSelection:null}
               apply={apply}
@@ -987,7 +991,7 @@ function RoomPanel({
   apply,
   close,
   onStartMove,
-  pick,onPick,sceneFocus,
+  pick,onPick,sceneFocus,onEquipmentPreview,
 }: {
   game: Game;
   id: string;
@@ -995,6 +999,7 @@ function RoomPanel({
   close: () => void;
   onStartMove?: (id: string) => void;
   pick:number|null;onPick:(index:number|null)=>void;sceneFocus:{roomId:string;index:number}|null;
+  onEquipmentPreview:(preview:EquipmentPreview|null)=>void;
 }) {
   const room = game.rooms.find((item) => item.id === id);
   const panelRef=useRef<HTMLDivElement>(null);
@@ -1083,7 +1088,7 @@ function RoomPanel({
               <button data-testid={`gear-slot-${index}`} type="button" aria-label={`Posto ${index+1} · ${open?"scegli qui sotto":"tocca per arredare"}`} aria-expanded={open} className={`min-h-11 w-full text-left text-sm ${status.title==="Manca l'attrezzatura"&&!game.guideHidden?"text-teal font-semibold":""}`} onClick={() => { soundClick(); onPick(open ? null : index); }}>
                 <span className="flex items-center gap-2"><Plus className="h-4 w-4 shrink-0 text-teal"/><span>Postazione {index + 1}<span className="block text-xs text-mist">{open ? "Seleziona un macchinario" : "Installa attrezzatura"}</span></span></span>
               </button>
-              {open ? <GearChoices game={game} roomType={room.type} roomId={id} index={index} apply={apply} /> : null}
+              {open ? <GearChoices game={game} roomType={room.type} roomId={id} index={index} apply={apply} onPreview={onEquipmentPreview} /> : null}
             </div>
           );
         }
@@ -1165,14 +1170,15 @@ function RoomPanel({
   );
 }
 
-function GearChoices({ game, roomType, roomId, index, apply }: { game: Game; roomType: RoomType; roomId: string; index: number; apply: (g: Game | string) => void }) {
+function GearChoices({ game, roomType, roomId, index, apply,onPreview }: { game: Game; roomType: RoomType; roomId: string; index: number; apply: (g: Game | string) => void;onPreview:(preview:EquipmentPreview|null)=>void }) {
+  const preview=useCallback((defId:string|null,mat?:MatKey)=>onPreview(defId?{roomId,index,defId,mat}:null),[onPreview,roomId,index]);
   const mats:MatKey[]=["api","solvent","eccipient"];
   const gear=GEAR.filter(item=>item.room===roomType&&item.id!=="scrivania").map(item=>{
     const variants=item.mats?mats.map(mat=>({mat,block:canInstall(game,roomId,index,item.id,mat)})):[];
     const block=item.mats?(variants.every(v=>!!v.block)?variants[0]!.block:null):canInstall(game,roomId,index,item.id);
     return {item,block,variants,note:gearNote(item.id)};
   }).sort((a,b)=>Number(!!a.block)-Number(!!b.block));
-  return <GearBrowser entries={gear} index={index} cash={game.cash} onInstall={(id,mat)=>apply(installGear(game,roomId,index,id,mat))}/>;
+  return <GearBrowser entries={gear} index={index} cash={game.cash} onPreview={preview} onInstall={(id,mat)=>apply(installGear(game,roomId,index,id,mat))}/>;
 }
 
 const TIER_INK: Record<Offer["tier"], string> = { pilota: "#c88812", standard: "#1b7a64", premium: "#8a4e12", sterile: "#2c5d78" };
