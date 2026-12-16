@@ -478,6 +478,13 @@ try{
    assert.equal(await staff.getByTestId("staff-metrics").locator("> div").count(),4);
    const filters=staff.getByRole("group",{name:"Filtra personale per ruolo"});
    assert.equal(await filters.getByRole("button").count(),7);
+   const vacancyBoard=staff.getByTestId("staff-vacancies");
+   assert.equal(await vacancyBoard.evaluate(el=>el.open),false);
+   assert.ok((await vacancyBoard.locator("summary").boundingBox()).height>=44);
+   await vacancyBoard.locator("summary").click();
+   assert.equal(await vacancyBoard.evaluate(el=>el.open),true);
+   assert.ok((await vacancyBoard.innerText()).includes("Posti disponibili"));
+   await vacancyBoard.locator("summary").click();
    const roster=staff.getByTestId("staff-roster");
    const operatorCard=roster.getByTestId("staff-operator").first();
    await operatorCard.waitFor({state:"visible"});
