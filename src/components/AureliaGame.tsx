@@ -55,6 +55,7 @@ import {
   gearDef,
   gearNote,
   gearOn,
+  loungeSeats,
   hasGear,
   hasMastery,
   hasTech,
@@ -142,6 +143,7 @@ import {
   type Stage,
 } from "@/tycoon/model";
 import { clearGame, loadGame, saveGame } from "@/tycoon/save";
+import { energyOf,moraleOf } from "@/tycoon/engine/staffNeeds";
 import { campusHint, roomIssue } from "@/tycoon/engine/guidance";
 import { staffPresentation } from "@/tycoon/engine/staffPresentation";
 import { buyIntroUpgrade, introUpgrades, setGuideHidden, weekDurationMs, canAdvance, shouldPauseForDelivery } from "@/tycoon/engine/session";
@@ -636,7 +638,7 @@ export function AureliaGame() {
             {tab === "deals" ? <Deals game={game} apply={apply} onRoom={(id)=>{setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
             {tab === "research" ? <Research game={game} apply={apply} indication={indication} setIndication={setIndication} /> : null}
             {tab === "tech" ? <TechTree game={game} apply={apply} /> : null}
-            {tab === "team" ? <Team game={game} apply={apply} /> : null}
+            {tab === "team" ? <Team game={game} apply={apply} onRoom={id=>{setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
             {tab === "world" ? (
               <FinanceView
                 game={game}
@@ -1026,7 +1028,7 @@ function RoomPanel({
   const installed=room.slots.filter(s=>s.item).length;
   const operational=room.slots.filter((s,i)=>s.item&&gearOperational(game,id,i)).length;
   const presentations=new Map(staffPresentation(game).filter(p=>p.roomId===id).map(p=>[p.staffId,p]));
-  const poseLabels={walking:"In arrivo",blocked:"Percorso bloccato",idle:"In attesa",waiting:"In attesa",ready:"Pronto alla postazione",working:"In lavorazione",support:"Supporto operativo"} as const;
+  const poseLabels={walking:"In arrivo",blocked:"Percorso bloccato",idle:"In attesa",waiting:"In attesa",ready:"Pronto alla postazione",working:"In lavorazione",support:"Supporto operativo",resting:"In pausa"} as const;
   const shortcuts=[...(def.role?[{id:"room-crew-section",label:"Personale",icon:Users}]:[]),{id:"room-equipment-section",label:"Attrezzature",icon:Box},{id:"room-development-section",label:"Sviluppo",icon:GitBranch},{id:"room-layout-section",label:"Disposizione",icon:Move}];
   return (
     <div ref={panelRef} data-testid="room-management" className="aurelia-room-panel grid gap-3">
@@ -1043,6 +1045,7 @@ function RoomPanel({
           <span className="aurelia-room-kicker">Stato operativo</span>
           <span className="aurelia-room-level">Liv. {room.level} · {room.w}×{room.h}</span>
         </div>
+        {(room.type==="lounge"||room.type==="canteen")&&<div data-testid="welfare-service" className="aurelia-room-indicators"><div><span>Posti utilizzabili</span><strong>{loungeSeats(game).filter(s=>s.roomId===id).length}</strong><small>capacità di recupero</small></div><div><span>Visite</span><strong>{Object.values(game.productionReport?.staffLoungeVisits??{}).filter(v=>v.roomId===id).length}</strong><small>ultima settimana</small></div></div>}
         <div className="aurelia-room-indicators">
           <div><span>Macchinari</span><strong>{operational}/{installed}</strong><small>operativi / installati</small><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:installed?100*operational/installed+"%":"0%"}}/></span></div>
           <div><span>Postazioni</span><strong>{installed}/{anchorsOf(room)}</strong><small>occupate</small><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:100*installed/Math.max(1,anchorsOf(room))+"%"}}/></span></div>
@@ -1761,7 +1764,7 @@ function Pips({ n }: { n: number }) {
   );
 }
 
-function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }) {
+function Team({ game, apply,onRoom }: { game: Game; apply: (g: Game | string) => void;onRoom:(id:string)=>void }) {
   const [role, setRole] = useState<Role | "tutti">("tutti");
   const cap = headroom(game);
   const bench = game.staff.filter((member) => !member.roomId).reduce((sum, member) => sum + member.salary, 0);
@@ -1771,7 +1774,7 @@ function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }
   const assigned=game.staff.filter(member=>!!member.roomId).length;
   const travelling=game.staff.filter(member=>snapshots.get(member.id)?.pose==="walking").length;
   const blocked=game.staff.filter(member=>snapshots.get(member.id)?.pose==="blocked").length;
-  const stateLabel={walking:"In arrivo",blocked:"Percorso bloccato",idle:"In attesa",waiting:"In attesa",ready:"Pronto alla postazione",working:"In lavorazione",support:"Supporto operativo"} as const;
+  const stateLabel={walking:"In arrivo",blocked:"Percorso bloccato",idle:"In attesa",waiting:"In attesa",ready:"Pronto alla postazione",working:"In lavorazione",support:"Supporto operativo",resting:"In pausa"} as const;
   return (
     <div data-testid="staff-console" className="aurelia-staff-console atelier-console atelier-personnel mx-auto grid gap-3">
       <header className="aurelia-staff-hero">
@@ -1783,6 +1786,7 @@ function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }
         </p>
       </header>
       <div data-testid="staff-metrics" className="aurelia-staff-metrics"><div><span>Assegnati</span><strong>{assigned}/{game.staff.length}</strong></div><div><span>In arrivo</span><strong>{travelling}</strong></div><div data-warning={blocked>0}><span>Percorso bloccato</span><strong>{blocked}</strong></div><div><span>Candidati</span><strong>{game.candidates.length}</strong></div></div>
+      {game.stats.batches>0&&<section data-testid="staff-comfort" className="aurelia-room-status grid gap-2"><p className="font-semibold">Benessere del personale</p><p className="text-sm text-mist">Costruisci una mensa o una sala relax vicino alle linee: il personale usa automaticamente i posti disponibili.</p><div className="grid gap-1">{game.rooms.filter(r=>r.type==="lounge"||r.type==="canteen").map(r=><button type="button" className="min-h-11 rounded-xl border border-line px-3 text-left" key={r.id} onClick={()=>onRoom(r.id)}>{roomDef(r.type).name} · {loungeSeats(game).filter(s=>s.roomId===r.id).length} posti</button>)}</div></section>}
       <nav className="aurelia-staff-shortcuts" aria-label="Sezioni personale">{[{id:"staff-roster",label:"Dipendenti"},{id:"staff-recruitment",label:"Assunzioni"}].map(section=><button type="button" key={section.id} onClick={e=>e.currentTarget.closest("[data-testid=staff-console]")?.querySelector(`[data-testid="${section.id}"]`)?.scrollIntoView({block:"start",behavior:"instant"})}>{section.label}</button>)}</nav>
       <div className="aurelia-staff-filters" role="group" aria-label="Filtra personale per ruolo">
         <button type="button" aria-pressed={role==="tutti"} onClick={() => setRole("tutti")} className={`min-h-11 shrink-0 rounded-full px-3 text-sm ${role === "tutti" ? "bg-ink text-card" : "bg-card"}`}>Tutti</button>
@@ -1819,6 +1823,7 @@ function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }
                 Congeda · {euro(member.salary * 2)}
               </button>
             </div>
+            <div className="mt-2 grid grid-cols-2 gap-2 text-xs" data-testid="staff-needs"><div><span>Energia · {Math.round(energyOf(member))}%</span><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:energyOf(member)+"%"}}/></span></div><div><span>Morale · {Math.round(moraleOf(member))}%</span><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:moraleOf(member)+"%"}}/></span></div></div>
             <div className="mt-2 flex items-center justify-between">
               <Pips n={member.skill} />
               <div className="flex items-center gap-1.5">
