@@ -1,6 +1,6 @@
 import { deliverMilestone, collectReceivables, type Receivable, type ContractPayment } from "@/tycoon/engine/workingCapital";
 import { campusNavigation, doorRoute, missingConnection, cellKey, type Cell } from "@/tycoon/engine/navigation";
-import { refreshStaffMotion, type StaffMotion } from "@/tycoon/engine/staffMotion";
+import { refreshStaffMotion, staffWorkFraction, type StaffMotion } from "@/tycoon/engine/staffMotion";
 import { BALANCE, baseLineSpeed, productionRisk } from "@/tycoon/balance";
 import { nextRandom, seedFromString, spendPhaseTime, validMoney } from "@/tycoon/engine/foundation";
 import { type WeekLedger } from "@/tycoon/ledger";
@@ -1463,6 +1463,9 @@ export function dutyOf(g: Game, member: Staff) {
   if (!room) return "In panchina.";
   const name = roomDef(room.type).name;
   if((member.role==="operator"||member.role==="qa")&&(!roomOnline(g,room)||room.halt>0))return "Fermo: ripristina il collegamento o il funzionamento della stanza.";
+  const motion=g.staffMotion?.[member.id];
+  if((member.role==="operator"||member.role==="qa")&&motion?.state==="walking")return "In cammino verso "+name+". Lavorerà dopo l’arrivo.";
+  if((member.role==="operator"||member.role==="qa")&&motion?.state==="blocked")return "Percorso interrotto: collega la stanza e libera il passaggio.";
   const actual=g.productionReport?.week===g.week?g.productionReport.work?.filter(w=>w.roomId===room.id&&(w.staffId===member.id||w.supportIds.includes(member.id))):undefined;
   if(actual?.length){
     const kinds=new Set(actual.map(w=>w.phase));
@@ -2112,7 +2115,7 @@ export function productionStationIndex(g:Game,room:Room,phase:Step):number|null{
   const index=preferred>=0?preferred:find(reactor);
   return index>=0?index:null;
 }
-export function qcServiceBudget(g:Game,room:Room){
+export function qcServiceBudget(g:Game,room:Room,actualWeek=false){
   const stations:{index:number;left:number}[]=[];
   const analysts:{id:string;left:number}[]=[];
   if(room.type!=="qc"||!roomOnline(g,room)||room.halt>0)return {stations,analysts,capacity:0};
@@ -2122,7 +2125,10 @@ export function qcServiceBudget(g:Game,room:Room){
     const left=slot.item.defId==="bilancia"?b.qcBasicCapacity+Math.max(0,slot.item.level-1)*BALANCE.session.calibrationCapacity:slot.item.defId==="hplc"?b.qcHplcCapacityPerLevel*slot.item.level:0;
     if(left>0)stations.push({index,left});
   });
-  for(const s of staffIn(g,room.id,"qa"))analysts.push({id:s.id,left:b.qcAnalystCapacity*(0.85+0.05*s.skill)});
+  for(const s of staffIn(g,room.id,"qa")){
+    const left=b.qcAnalystCapacity*(0.85+0.05*s.skill)*(actualWeek?staffWorkFraction(g,s.id):1);
+    if(left>0)analysts.push({id:s.id,left});
+  }
   const capacity=Math.min(stations.reduce((n,x)=>n+x.left,0),analysts.reduce((n,x)=>n+x.left,0));
   analysts.sort((a,b)=>a.id.localeCompare(b.id));
   return {stations,analysts,capacity};
@@ -2198,7 +2204,7 @@ export function chainNote(g: Game, job: Job) {
 
 function produce(g: Game) {
   heal(g);
-  const labs=g.rooms.map(room=>({id:room.id,...qcServiceBudget(g,room)})).filter(l=>l.capacity>0);
+  const labs=g.rooms.map(room=>({id:room.id,...qcServiceBudget(g,room,true)})).filter(l=>l.capacity>0);
   const nav=campusNavigation(g);
   const labOrder=new Map<string,typeof labs>();
   const labsFor=(roomId:string)=>{
@@ -2245,8 +2251,14 @@ function produce(g: Game) {
     // Each phase consumes actual time and rechecks its own prerequisites.
     // Legacy saves may contain excess progress from the former carry-over model.
     job.progress = clamp(job.progress, 0, 1);
-    let remaining = 1;
-    const crew=staffIn(g,room.id,"operator").slice().sort((a,b)=>a.id.localeCompare(b.id));
+    const arrived=staffIn(g,room.id,"operator").map(member=>({member,fraction:staffWorkFraction(g,member.id)})).filter(x=>x.fraction>0).sort((a,b)=>b.fraction-a.fraction||a.member.id.localeCompare(b.member.id));
+    if(!arrived.length)continue;
+    let remaining=arrived[0]!.fraction;
+    const crew=arrived.map(x=>x.member);
+    const total=arrived.reduce((n,x)=>n+x.fraction,0);
+    const skill=arrived.reduce((n,x)=>n+x.member.skill*x.fraction,0)/total;
+    const effectiveCrew=(BALANCE.production.crewBase+BALANCE.production.crewSkill*skill)*(crew.some(s=>s.trait==="svelto")?BALANCE.production.fastTrait:1);
+    const effectiveVelocity=line.vel*effectiveCrew/crewMul(g,room);
     let warned = false;
     while (remaining > 1e-9 && job.done < job.batches) {
       if(job.step==="reazione"&&!reserveLotMaterials(g,job)){
@@ -2262,7 +2274,7 @@ function produce(g: Game) {
         }
         break;
       }
-      const rate=line.vel*BALANCE.production.workRate*mul*practiced;
+      const rate=effectiveVelocity*BALANCE.production.workRate*mul*practiced;
       const checking=job.step==="rilascio";
       const available=checking?Math.min(remaining,Math.max(0,report.qcCapacity-report.qcUsed)/rate):remaining;
       if(available<=1e-9)break;
@@ -3046,6 +3058,7 @@ export function tick(g: Game) {
   const collected=collectReceivables(next);
   if(collected) pushLog(next,"Incassate fatture: "+euro(collected)+".","good");
   upkeep(next);
+  refreshStaffMotion(next,true);
   produce(next);
   research(next);
   commerce(next);
@@ -3095,7 +3108,6 @@ export function tick(g: Game) {
 
   next.history.push(Math.round(next.cash));
   if (next.history.length > 52) next.history.shift();
-  refreshStaffMotion(next,true);
   return next;
 }
 
