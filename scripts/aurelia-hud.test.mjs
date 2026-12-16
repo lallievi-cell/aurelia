@@ -1,0 +1,70 @@
+import assert from "node:assert/strict";
+import { mkdir,writeFile } from "node:fs/promises";
+import { chromium } from "playwright";
+const url=process.env.AURELIA_TEST_URL||"http://127.0.0.1:8080/aurelia/";
+const dir="test-results/aurelia-hud";
+await mkdir(dir,{recursive:true});
+const browser=await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+const profiles=[
+ {name:"desktop",viewport:{width:1440,height:900},deviceScaleFactor:1,minShare:.65},
+ {name:"portrait",viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,minShare:.60},
+ {name:"landscape",viewport:{width:844,height:390},deviceScaleFactor:2,isMobile:true,hasTouch:true,minShare:.65},
+ {name:"small-landscape",viewport:{width:667,height:375},deviceScaleFactor:2,isMobile:true,hasTouch:true,minShare:.60}
+];
+const report=[];
+async function metrics(page){
+ return page.evaluate(()=>{
+  const rect=s=>document.querySelector(s)?.getBoundingClientRect();
+  const cv=rect('[data-testid="campus-scene"] canvas'),stage=rect('[data-testid="game-stage"]'),inspector=rect('[data-testid="campus-inspector"]'),dock=rect(".aurelia-dock"),header=rect(".aurelia-header"),objective=rect(".aurelia-objective");
+  const area=r=>r?Math.max(0,Math.min(innerWidth,r.right)-Math.max(0,r.left))*Math.max(0,Math.min(innerHeight,r.bottom)-Math.max(0,r.top)):0;
+  const overlap=cv&&inspector?Math.max(0,Math.min(cv.right,inspector.right)-Math.max(cv.left,inspector.left))*Math.max(0,Math.min(cv.bottom,inspector.bottom)-Math.max(cv.top,inspector.top)):0;
+  const box=r=>r?{x:r.x,y:r.y,w:r.width,h:r.height}:null;
+  return {viewport:{w:innerWidth,h:innerHeight},canvas:box(cv),stage:box(stage),inspector:box(inspector),dock:box(dock),header:box(header),objective:box(objective),share:area(cv)/(innerWidth*innerHeight),uncovered:(area(cv)-overlap)/(innerWidth*innerHeight),overflow:{x:document.documentElement.scrollWidth-innerWidth,y:document.documentElement.scrollHeight-innerHeight},tabs:[...document.querySelectorAll(".aurelia-dock button")].map(b=>({label:b.innerText.trim(),box:box(b.getBoundingClientRect()),active:b.getAttribute("aria-current")}))};
+ });
+}
+async function capture(page,p,label){
+ await page.waitForTimeout(600);
+ const m=await metrics(page);p.captures[label]=m;
+ assert.ok(m.overflow.x<=2&&m.overflow.y<=2,"page overflow");
+ assert.equal(m.tabs.length,6);
+ for(const t of m.tabs){assert.ok(t.box.x>=-1&&t.box.y>=-1&&t.box.x+t.box.w<=m.viewport.w+1&&t.box.y+t.box.h<=m.viewport.h+1,"tab clipped "+t.label);assert.ok(t.box.w>=44&&t.box.h>=44,"tab touch size "+t.label);}
+ await page.screenshot({path:dir+"/"+p.name+"-"+label+".png",animations:"disabled",timeout:60000});
+ return m;
+}
+try{
+ for(const profile of profiles){
+  const {name,minShare,...options}=profile,p={name,captures:{},complete:false,errors:[]};report.push(p);
+  const ctx=await browser.newContext(options),page=await ctx.newPage();page.setDefaultTimeout(30000);
+  page.on("pageerror",e=>p.errors.push(e.message));
+  try{
+   await page.goto(url,{waitUntil:"domcontentloaded"});
+   await page.getByRole("button",{name:"Apri il lotto",exact:true}).click();
+   await page.getByTestId("campus-scene").locator("canvas").waitFor({state:"visible"});
+   const starter=await capture(page,p,"starter");
+   assert.ok(starter.share>=minShare,"map area "+starter.share+" below "+minShare);
+   const next=page.getByTestId("campus-next-action");
+   await next.click();
+   const inspector=page.getByTestId("campus-inspector");
+   await inspector.waitFor({state:"visible"});
+   const open=await capture(page,p,"inspector");
+   if(name.includes("landscape")){assert.ok(open.inspector.w<open.stage.w*.45);assert.ok(open.uncovered>=.36,"map obscured by inspector");}
+   if(name==="portrait")assert.ok(open.inspector.h<=open.stage.h*.43);
+   await inspector.getByRole("button",{name:"Riduci scheda",exact:true}).click();
+   const collapsed=await capture(page,p,"collapsed");
+   assert.ok(collapsed.inspector.h<open.inspector.h,"collapse must recover scene space");
+   await inspector.getByRole("button",{name:"Espandi scheda",exact:true}).click();
+   await inspector.getByRole("button",{name:/^Chiudi/}).click();
+   for(const tab of ["Contratti","Ricerca","Tecnologie","Staff","Bilancio","Campus"]){
+    const button=page.getByRole("navigation",{name:"Gestione campus"}).getByRole("button",{name:tab,exact:true});
+    await button.click();assert.equal(await button.getAttribute("aria-current"),"page");
+   }
+   await page.getByTestId("campus-scene").locator("canvas").waitFor({state:"visible"});
+   const final=await capture(page,p,"returned");assert.ok(final.share>=minShare);
+   assert.deepEqual(p.errors,[]);p.complete=true;
+  }catch(e){p.failure=String(e);await page.screenshot({path:dir+"/"+name+"-failure.png",timeout:15000}).catch(()=>{});}
+  finally{await ctx.close();}
+ }
+ await writeFile(dir+"/report.json",JSON.stringify(report,null,2));
+ console.log("AURELIA_HUD",JSON.stringify(report));
+ assert.ok(report.every(p=>p.complete),"HUD acceptance failed");
+}finally{await browser.close();}
