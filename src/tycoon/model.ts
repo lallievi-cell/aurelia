@@ -391,7 +391,7 @@ export const GEAR: GearDef[] = [
   { id: "sala", name: "Sala contratti", kind: "furn", room: "hq", tech: "commerciale", cost: 30_000, upkeep: 1_000, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "armadietti", name: "Armadietti", kind: "furn", room: "gown", tech: "gmp", cost: 12_000, upkeep: 0, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "badge", name: "Monitoraggio accessi", kind: "util", room: "gown", tech: "gmp", cost: 25_000, upkeep: 1_000, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
-  { id: "scaffale", name: "Scaffale", kind: "machine", room: "warehouse", tech: null, cost: 25_000, upkeep: 1_000, kw: 1, supply: 0, maxLevel: 3, limit: 4, mats: true },
+  { id: "scaffale", name: "Scaffale", kind: "furn", room: "warehouse", tech: null, cost: 25_000, upkeep: 1_000, kw: 0, supply: 0, maxLevel: 3, limit: 4, mats: true },
   { id: "transpallet", name: "Transpallet", kind: "furn", room: "warehouse", tech: "acquisti", cost: 18_000, upkeep: 0, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "accettazione", name: "Banco accettazione", kind: "furn", room: "warehouse", tech: "acquisti", cost: 22_000, upkeep: 1_000, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "gabbia", name: "Gabbia di quarantena", kind: "machine", room: "quarantine", tech: "analitica", cost: 40_000, upkeep: 1_000, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
@@ -3148,7 +3148,7 @@ export function skipLesson(g: Game) {
 
 export function gearNote(id: string) {
   const notes: Record<string, string> = {
-    scaffale: "25 unità aggiuntive per livello dello scaffale e della stanza, quando è utilizzabile.",
+    scaffale: "25 unità aggiuntive per livello dello scaffale e della stanza, quando è utilizzabile. Non consuma elettricità.",
     accettazione: "Acquisti di materiali base e consumabili: −8% se il banco è operativo.",
     transpallet: "Aumenta del 10% la capacità degli scaffali nella stessa stanza.",
     reattore: "Livello 1: solo lotti pilota. 2: contratti standard. 3: più svelto.",

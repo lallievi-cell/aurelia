@@ -47,3 +47,25 @@ jobs:
           name: aurelia-browser-smoke
           path: test-results/aurelia-browser/
           if-no-files-found: ignore
+
+  calibration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Synchronize legacy lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
+      - name: Paired starter calibration (20 seeds)
+        run: node scripts/aurelia-calibration.mjs
+      - name: Upload calibration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aurelia-starter-calibration
+          path: test-results/aurelia-calibration/
+          if-no-files-found: ignore

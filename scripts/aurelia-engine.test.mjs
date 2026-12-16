@@ -807,3 +807,27 @@ test("C1.3 normal occupied line and QC queue are not breakdowns; stale QC report
   assert.equal(model.productionStatus(off,off.jobs[0]).issue,"qc");
   assert.equal(model.productionOverview(off).blocked.length,1);
 });
+
+test("M1.4 passive shelf leaves enough power for starter filter and research bench",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+  assert.equal(model.gearDef("scaffale").kw,0);
+  assert.equal(model.powerReport(g).demand,3);
+  assert.equal(model.capOf(g,"api"),37);
+  g=model.acceptOffer(g,g.offers.find(o=>o.intro).id);
+  for(let i=0;i<8&&g.stats.batches===0;i++)g=model.tick(g);
+  assert.ok(g.stats.batches>0);
+  g=session.buyIntroUpgrade(g,"speed");
+  assert.equal(typeof g,"object");
+  assert.equal(model.powerReport(g).demand,5);
+  g=model.buyTech(g,"scoperta");
+  assert.equal(typeof g,"object");
+  g=model.placeRoom(g,"discovery",0,5);
+  assert.equal(typeof g,"object");
+  const lab=g.rooms.find(r=>r.type==="discovery"),scientist=g.staff.find(s=>s.role==="scientist");
+  g=model.installGear(g,lab.id,0,"banco");
+  g=model.assign(g,scientist.id,lab.id);
+  assert.equal(model.powerReport(g).demand,6);
+  assert.equal(model.powerReport(g).off.length,0);
+  assert.ok(model.scienceRate(g)>0);
+  assert.equal(model.capOf(g,"api"),37);
+});
