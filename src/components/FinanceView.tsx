@@ -117,7 +117,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
   const rounds = game.finance?.rounds ?? [];
 
   return (
-    <div data-testid="finance-console" className="aurelia-finance-console mx-auto grid max-w-2xl gap-4">
+    <div data-testid="finance-console" className="aurelia-finance-console atelier-console atelier-finance mx-auto grid gap-4">
       <header className="aurelia-finance-hero"><p className="aurelia-finance-kicker">DIREZIONE FINANZIARIA</p><h2>Bilancio e capitale</h2><p>Settimana {game.week} · Gestione economica del campus</p><div className="aurelia-finance-cash"><span>Liquidità disponibile</span><strong data-testid="finance-cash">{euro(game.cash)}</strong><small>{game.cash<0?"Cassa in rosso":health.burnRate>0?"Consumo medio di cassa":"Nessun consumo netto medio di cassa"}</small></div></header>
       <div data-testid="finance-capital-summary" className="aurelia-finance-metrics"><div><span>Debito residuo</span><strong>{euro(loan)}</strong></div><div><span>Credito disponibile</span><strong>{euro(availableCredit)}</strong></div><div><span>Riserva stimata</span><strong>{game.cash<0?"Esaurita":health.burnRate>0?health.runwayWeeks+" sett.":"—"}</strong></div></div>
       {!advanced && <p className="aurelia-finance-advice" data-warning={game.cash<0||health.burnRate>0}>{game.cash<0?"Recupera liquidità prima che il sito chiuda.":health.burnRate>0?"Stai spendendo più di quanto incassi: cerca nuovi ordini.":game.stats.batches===0?"Prepara il primo ordine per iniziare a guadagnare.":"Controlla il bilancio e investi nel campus."}</p>}
