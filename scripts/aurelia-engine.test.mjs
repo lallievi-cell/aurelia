@@ -1510,3 +1510,22 @@ test("M2.3c reserved sofa dwell plays exactly once and pauses with the simulatio
   assert.equal(playback.syncStaffPlayback(end,row),end);
   assert.equal(playback.activeRestStop(playback.syncStaffPlayback(undefined,row)),undefined);
 });
+
+test("M2.3c compact starter site can use lounge with sole workers and finite service",()=>{
+  const calibration=load("src/tycoon/engine/starterCalibration.ts");
+  let {game:g}=simulator.setupPilot(model.newGame("Starter lounge","sintesi"));
+  g=model.tick(model.tick(g));g.stats.batches=1;
+  g=calibration.buyCalibrationLounge(g,"coffee");
+  assert.equal(typeof g,"object");
+  for(const s of g.staff.filter(s=>s.role==="operator"||s.role==="qa"))s.energy=30;
+  const before=structuredClone(g),visits={};
+  const rest=needs.planStaffRest(g,model.loungeSeats(g),visits);
+  assert.ok(Object.keys(visits).length>0,"at least one sole worker must benefit on the initial parcel");
+  for(const [id,v] of Object.entries(visits)){
+    const available=motion.staffWorkFraction(before,id);
+    assert.ok(v.travel+rest[id]<=available*0.65+1e-8);
+    assert.ok(needs.serviceTime(g,id,rest)>=available*0.35-1e-8);
+    assert.ok(v.recovery*v.rest-4*v.travel>28*(v.travel+v.rest));
+  }
+  assert.equal(new Set(Object.values(visits).map(v=>v.roomId+":"+v.stationIndex+":"+v.seat)).size,Object.keys(visits).length);
+});
