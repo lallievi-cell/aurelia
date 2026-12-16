@@ -861,3 +861,22 @@ test("M1.4b overdue new urgent order loses its bonus exactly once; legacy terms 
   assert.equal(g.stats.batches,0);
   assert.equal(g.lastWeekSummary.cashFlow.reconciliation,0);
 });
+
+test("M1.4b starting quality investment unlocks specialist opportunity without requiring a filter",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Quality path","sintesi"));
+  g=model.acceptOffer(g,g.offers.find(o=>o.intro).id);
+  for(let i=0;i<8&&g.stats.batches===0;i++)g=model.tick(g);
+  assert.ok(g.stats.batches>0);
+  const oldCoverage=model.coverage(g);
+  g=session.buyIntroUpgrade(g,"quality");
+  assert.equal(typeof g,"object");
+  assert.equal(model.coverage(g)-oldCoverage,6);
+  assert.ok(!model.hasGear(g,"filtro-pilota"));
+  const seen=new Set();
+  for(let i=0;i<36;i++){
+    for(const o of [...g.offers]){seen.add(model.contractKind(o));g=model.declineOffer(g,o.id);}
+    g=model.tick(g);
+    if(g.pendingDecision){const c=g.pendingDecision.choices.find(c=>(c.cost??0)<=g.cash);if(c)g=model.resolveDecision(g,c.id);}
+  }
+  assert.ok(seen.has("specialist"),"quality-only path must expose specialist work");
+});
