@@ -1662,11 +1662,6 @@ function TechTree({ game, apply }: { game: Game; apply: (g: Game | string) => vo
         </p>
       </header>
       <ResearchCapacity game={game} apply={apply}/>
-      {game.stats.batches>0&&<section className="badge grid gap-2 px-4 py-3" aria-label="Comfort del personale">
-        <p className="font-semibold">Comfort del personale</p>
-        <p className="text-sm text-mist">{lounge?"Controlla i posti disponibili e le pause.":loungeSite?"Una sala relax vicina permette di recuperare energia anche durante le attese.":"Libera uno spazio di 2×2 vicino a un corridoio collegato."}</p>
-        <button type="button" data-testid="staff-comfort-action" disabled={!lounge&&!loungeSite} onClick={()=>onComfort(lounge?.id??null,loungeSite??null)} className="min-h-11 rounded-full bg-teal px-3 font-semibold text-card disabled:opacity-50">{lounge?"Apri sala relax":"Trova spazio per la sala relax"}</button>
-      </section>}
       <div className="flex w-full min-w-0 gap-2 overflow-x-auto pb-1">
         {branches.map((id) => {
           const n = ready(id);
@@ -1784,6 +1779,11 @@ function Team({ game, apply, onComfort }: { game: Game; apply: (g: Game | string
           {bench ? ` · ${euro(bench)} fermi in panchina` : ""}
         </p>
       </header>
+      {game.stats.batches>0&&<section className="badge grid gap-2 px-4 py-3" aria-label="Comfort del personale">
+        <p className="font-semibold">Comfort del personale</p>
+        <p className="text-sm text-mist">{lounge?"Controlla i posti disponibili e le pause.":loungeSite?"Una sala relax vicina permette di recuperare energia anche durante le attese.":"Libera uno spazio di 2×2 vicino a un corridoio collegato."}</p>
+        <button type="button" data-testid="staff-comfort-action" disabled={!lounge&&!loungeSite} onClick={()=>onComfort(lounge?.id??null,loungeSite??null)} className="min-h-11 rounded-full bg-teal px-3 font-semibold text-card disabled:opacity-50">{lounge?"Apri sala relax":"Trova spazio per la sala relax"}</button>
+      </section>}
       <div className="flex w-full min-w-0 gap-2 overflow-x-auto pb-1">
         <button type="button" onClick={() => setRole("tutti")} className={`min-h-11 shrink-0 rounded-full px-3 text-sm ${role === "tutti" ? "bg-ink text-card" : "bg-card"}`}>Tutti</button>
         {ROLE_ORDER.map((id) => (
