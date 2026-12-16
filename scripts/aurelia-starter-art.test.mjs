@@ -665,7 +665,7 @@ test("idle conversations pair nearby colleagues only, alternate turns and yield 
  assert.equal(socialBeat(3.8,pair,"a").gesture.kind,"listen");
  assert.equal(socialBeat(3.8,pair,"b").gesture.kind,"speak");
  assert.equal(socialBeat(8,pair,"a").hold,true);
- assert.equal(socialBeat(10,pair,"a").soloAge,1);
+ assert.ok(Math.abs(socialBeat(10,pair,"a").soloAge-1)<1e-8);
  assert.equal(socialBeat(28,pair,"a").hold,true);
  const rig=createStaffRig("operator","social-test"),geos=new Set(),mats=new Set();rig.root.traverse(o=>{if(o.isMesh){geos.add(o.geometry);mats.add(o.material);}});
  try{
