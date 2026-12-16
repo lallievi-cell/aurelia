@@ -236,23 +236,16 @@ try{
    const original={c:Number(await placement.getAttribute("data-c")),r:Number(await placement.getAttribute("data-r"))};
    await page.waitForFunction(()=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"null")?.buildDraft?.valid===true);
    await capture(page,p,"construction-placement");
-   // Move the draft toward the western map edge; the existing authoritative
-   // constraints must reject at least one of the tested locations.
-   let blocked=false,steps=0;
-   for(let i=0;i<original.c;i++){
-    await placement.getByRole("button",{name:"Sposta anteprima Ovest"}).click();steps++;
-    if(await placement.getAttribute("data-valid")==="false"){blocked=true;break;}
-   }
-   if(!blocked){
-    for(let i=0;i<original.r;i++){
-     await placement.getByRole("button",{name:"Sposta anteprima Nord"}).click();
-     if(await placement.getAttribute("data-valid")==="false"){blocked=true;break;}
-    }
-   }
-   if(blocked){
-    assert.equal(await placement.getByTestId("confirm-room-build").isDisabled(),true);
-    await capture(page,p,"construction-invalid");
-   }
+   const hq=savedBefore.rooms.find(r=>r.type==="hq");
+   assert.ok(hq,"HQ must exist in starter fixture");
+   for(let i=0;i<Math.abs(hq.c-original.c);i++)await placement.getByRole("button",{name:"Sposta anteprima "+(hq.c<original.c?"Ovest":"Est")}).click();
+   for(let i=0;i<Math.abs(hq.r-original.r);i++)await placement.getByRole("button",{name:"Sposta anteprima "+(hq.r<original.r?"Nord":"Sud")}).click();
+   assert.equal(await placement.getAttribute("data-c"),String(hq.c));
+   assert.equal(await placement.getAttribute("data-r"),String(hq.r));
+   assert.equal(await placement.getAttribute("data-valid"),"false");
+   assert.equal(await placement.getByTestId("confirm-room-build").isDisabled(),true);
+   await page.waitForFunction(()=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"null")?.buildDraft?.valid===false);
+   await capture(page,p,"construction-invalid");
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).cash),savedBefore.cash);
    await placement.getByRole("button",{name:"Annulla costruzione"}).click();
    assert.equal(await placement.count(),0);
