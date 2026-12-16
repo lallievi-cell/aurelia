@@ -1489,3 +1489,24 @@ test("M2.3c actual round trip spends existing break budget, preserves assignment
   assert.ok(next.productionReport.staffLoungeVisits[op.id]);
   assert.equal(next.productionReport.staffWorkTime[op.id]??0,0);
 });
+
+test("M2.3c reserved sofa dwell plays exactly once and pauses with the simulation",()=>{
+  const row={staffId:"rest-test",cell:{c:0,r:0},path:[{c:0,r:0},{c:1,r:0},{c:0,r:0}],replayToken:"rest:1",pose:"ready",loungeVisit:{roomId:"lounge",stationIndex:0,seat:0,arrivalStep:1,travel:2/24,rest:6/24,recovery:60}};
+  const initial=playback.syncStaffPlayback(undefined,{...row,replayToken:null,path:[row.cell]});
+  const route=playback.syncStaffPlayback(initial,row);
+  const step=10000/motion.STEPS_PER_WEEK;
+  const arrived=playback.advanceStaffPlayback(route,step,true,1);
+  assert.deepEqual(arrived.cell,{c:1,r:0});
+  assert.equal(playback.displayedStaffPose(arrived,row),"resting");
+  const halfway=playback.advanceStaffPlayback(arrived,3*step,true,1);
+  assert.equal(playback.activeRestStop(halfway).remaining,3);
+  assert.deepEqual(halfway.cell,arrived.cell);
+  assert.equal(playback.advanceStaffPlayback(halfway,10000,false,4),halfway);
+  assert.equal(playback.syncStaffPlayback(halfway,row),halfway);
+  const end=playback.advanceStaffPlayback(halfway,4*step,true,1);
+  assert.deepEqual(end.cell,row.cell);
+  assert.equal(end.pending.length,0);
+  assert.equal(playback.activeRestStop(end),undefined);
+  assert.equal(playback.syncStaffPlayback(end,row),end);
+  assert.equal(playback.activeRestStop(playback.syncStaffPlayback(undefined,row)),undefined);
+});
