@@ -543,6 +543,11 @@ try{
    await unlockDisclosure.locator("summary").click();
    assert.ok(await unlockDisclosure.getByTestId("tech-unlock-upgrade-reattore-3").isVisible());
    await unlockDisclosure.locator("summary").click();
+   const technologyRoute=scaleupCard.getByTestId("tech-route");
+   await technologyRoute.locator("summary").click();
+   assert.ok(await technologyRoute.getByTestId("tech-route-step-scaleup").isVisible());
+   assert.equal(await technologyRoute.getByTestId("tech-route-total").locator(":scope > div").count(),2);
+   await technologyRoute.locator("summary").click();
    await scaleupCard.getByRole("button",{name:/Analitica/}).click();
    assert.ok(await technologies.getByTestId("tech-analitica").isVisible());
    await technologyMap.locator("summary").click();
