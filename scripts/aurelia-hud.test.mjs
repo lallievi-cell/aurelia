@@ -527,7 +527,17 @@ try{
    assert.ok(await roster.getByTestId("staff-operator").count()>0);
    await filters.getByRole("button",{name:"Tutti",exact:true}).click();
    await staff.getByRole("button",{name:"Assunzioni",exact:true}).click();
-   await staff.getByTestId("staff-recruitment").waitFor({state:"visible"});
+   const recruit=staff.getByTestId("staff-recruitment");
+   await recruit.waitFor({state:"visible"});
+   assert.ok(await recruit.getByTestId("recruitment-summary").count());
+   const recruitOrder=recruit.getByRole("group",{name:"Ordina candidati"});
+   await recruitOrder.getByRole("button",{name:"Stipendio",exact:true}).click();
+   assert.equal(await recruitOrder.getByRole("button",{name:"Stipendio",exact:true}).getAttribute("aria-pressed"),"true");
+   const salaries=await recruit.locator("[data-candidate-salary]").evaluateAll(els=>els.map(e=>Number(e.dataset.candidateSalary)));
+   assert.deepEqual(salaries,[...salaries].sort((a,b)=>a-b));
+   await recruitOrder.getByRole("button",{name:"Abilità",exact:true}).click();
+   const skills=await recruit.locator("[data-candidate-skill]").evaluateAll(els=>els.map(e=>Number(e.dataset.candidateSkill)));
+   assert.deepEqual(skills,[...skills].sort((a,b)=>b-a));
    await capture(page,p,"staff-recruitment");
    await page.getByRole("navigation",{name:"Gestione campus"}).getByRole("button",{name:"Bilancio",exact:true}).click();
    const finance=page.getByTestId("finance-console");
