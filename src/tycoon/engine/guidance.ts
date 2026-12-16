@@ -37,7 +37,7 @@ export function roomIssue(g:Game,room:Room):{title:string;detail:string;tone:Cam
     const seats=loungeSeats(g).filter(s=>s.roomId===room.id);
     if(!seats.length)return {title:"Mancano posti per il riposo",detail:"Installa un divano: offre due posti.",tone:"warning"};
     const used=Object.values(g.productionReport?.staffLoungeVisits??{}).filter(v=>v.roomId===room.id).length;
-    return {title:"Sala relax pronta",detail:`${seats.length} posti · ${used} pause registrate nell'ultima settimana. ${seats.some(s=>s.recovery>60)?"Caffè disponibile.":"Aggiungi il caffè per migliorare il recupero."}`,tone:"good"};
+    return {title:"Sala relax pronta",detail:`${seats.length} posti · ${used} pause registrate nell'ultima settimana. ${seats.some(s=>s.recovery>100)?"Caffè disponibile.":"Aggiungi il caffè per migliorare il recupero."}`,tone:"good"};
   }
   const machines:Partial<Record<RoomType,string[]>>={pilot:["reattore"],plant:["reattore-gmp"],sterile:["bioreattore"],qc:["bilancia","hplc"],discovery:["banco"]};
   const required=machines[room.type];
