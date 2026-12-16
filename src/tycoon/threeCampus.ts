@@ -57,6 +57,7 @@ export const TILE_SIZE = 2.4;
 export interface ThreeCampusOptions {
   onSelectTile: (cell: { c: number; r: number }) => void;
   onSelectRoom: (roomId: string) => void;
+  onSelectSlot?: (roomId:string,index:number)=>void;
   onSelectParcel: (parcelId: string) => void;
   onMoveRoom?: (roomId: string, targetCell: { c: number; r: number }) => void;
   onDemolishTile?: (cell: { c: number; r: number }) => void;
@@ -226,6 +227,7 @@ export class ThreeCampus {
   // Game state cache
   private currentGame: Game | null = null;
   private selectedRoomId: string | null = null;
+  private selectedSlotIndex:number|null=null;
   private selectedCell: { c: number; r: number } | null = null;
 
   // Interactive meshes map
@@ -729,6 +731,15 @@ export class ThreeCampus {
     if(topHit){
 
       const data = topHit.userData;
+      // Respect the first visible surface: a wall must not select a slot behind it.
+      if(!this.movingRoomId&&!this.bulldozerMode&&!this.buildPreviewGroup.children.length){
+        const surface=intersects.find(hit=>visibleRoomHit(hit.object)!==null);
+        for(let node:THREE.Object3D|null=surface?.object??null;node;node=node.parent){
+          const slot=node.userData.emptySlot;
+          if(slot&&this.currentGame?.rooms.find(r=>r.id===slot.roomId)?.slots[slot.index]&&!this.currentGame.rooms.find(r=>r.id===slot.roomId)?.slots[slot.index]?.item&&this.options.onSelectSlot){this.options.onSelectSlot(slot.roomId,slot.index);return;}
+          if(node===topHit)break;
+        }
+      }
 
       // Handle Moving Room Drop
       if (this.movingRoomId && this.currentGame) {
@@ -881,6 +892,10 @@ export class ThreeCampus {
     this.frameDirty=true;
   }
 
+  public setSelectedSlot(index:number|null){
+    if(this.selectedSlotIndex===index)return;
+    this.selectedSlotIndex=index;this.updateSelection();
+  }
   private restoreSlab(){if(this.selectedSlab){this.selectedSlab.mesh.material=this.selectedSlab.material;this.selectedSlab=null;}}
 
   private updateSelection(){
@@ -896,6 +911,16 @@ export class ThreeCampus {
       const outline=createRoomSelection(room.w*TILE_SIZE,room.h*TILE_SIZE,room.id);
       outline.position.set((room.c+room.w/2-COLS/2)*TILE_SIZE,0,(room.r+room.h/2-ROWS/2)*TILE_SIZE);
       this.selectionGroup.add(outline);
+    }
+    delete this.renderer.domElement.dataset.selectedSlot;
+    if(room&&this.selectedSlotIndex!==null){
+      const slot=room.slots[this.selectedSlotIndex],anchor=anchorTiles(room)[this.selectedSlotIndex];
+      if(slot&&!slot.item&&anchor){
+        const ring=createRoomSelection(1.32,1.32,room.id);ring.name="aurelia-slot-selection";
+        ring.position.set((anchor.c+.5-COLS/2)*TILE_SIZE,.045,(anchor.r+.5-ROWS/2)*TILE_SIZE);
+        this.selectionGroup.add(ring);
+        this.renderer.domElement.dataset.selectedSlot=JSON.stringify({roomId:room.id,index:this.selectedSlotIndex,c:anchor.c,r:anchor.r});
+      }
     }
     this.selectionUpdates++;this.frameDirty=true;
   }
@@ -1481,7 +1506,7 @@ export class ThreeCampus {
       const slotWorldZ = (tilePos.r + 0.5 - ROWS / 2) * TILE_SIZE - posZ;
 
       if (!slot.item) {
-        this.createEmptySlotMarker(roomRoot, slotWorldX, 0.16, slotWorldZ);
+        this.createEmptySlotMarker(roomRoot, slotWorldX, 0.16, slotWorldZ,room.id,index);
       } else {
         const isGearOff = !online || room.halt > 0 || unpoweredList.some((h) => h.roomId === room.id && h.index === index);
         this.contactFootprints.push({x:posX+slotWorldX,z:posZ+slotWorldZ,y:.164,width:1.75,depth:1.35});
@@ -1512,68 +1537,35 @@ export class ThreeCampus {
     this.interactiveMeshes.push(roomRoot);
   }
 
-  private createEmptySlotMarker(parent: THREE.Group, x: number, y: number, z: number) {
+  private createEmptySlotMarker(parent: THREE.Group, x: number, y: number, z: number,roomId:string,index:number) {
     const slotGroup = new THREE.Group();
     slotGroup.position.set(x, y, z);
+    slotGroup.name="aurelia-empty-slot";slotGroup.userData.emptySlot={roomId,index};
 
     // 1. Sleek metallic equipment mounting pad
     const pad = new THREE.Mesh(
-      new THREE.BoxGeometry(0.92, 0.03, 0.92),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.6 })
+      new THREE.BoxGeometry(1.16, 0.045, 1.16),
+      new THREE.MeshStandardMaterial({ color: 0x436762, roughness: 0.76, metalness: 0.18 })
     );
     pad.position.y = 0.015;
     slotGroup.add(pad);
 
     // 2. Stainless corner brackets with anchor bolts
     const bracketMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.15 });
-    for (const bx of [-0.38, 0.38]) {
-      for (const bz of [-0.38, 0.38]) {
+    for (const bx of [-0.49, 0.49]) {
+      for (const bz of [-0.49, 0.49]) {
         const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.04, 0.12), bracketMat);
         bracket.position.set(bx, 0.035, bz);
         slotGroup.add(bracket);
       }
     }
 
-    // 3. Glowing holographic circular platform ring
-    const ringGeo = new THREE.RingGeometry(0.24, 0.36, 20);
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: 0x06b6d4,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.75,
-    });
-    const ring = new THREE.Mesh(ringGeo, ringMat);
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.035;
-    slotGroup.add(ring);
-
-    // 4. Floating holographic diamond target beacon
-    const beaconGeo = new THREE.OctahedronGeometry(0.11, 0);
-    const beaconMat = new THREE.MeshStandardMaterial({
-      color: 0x22d3ee,
-      emissive: 0x06b6d4,
-      emissiveIntensity: 0.9,
-      roughness: 0.1,
-      transparent: true,
-      opacity: 0.85,
-    });
-    const beacon = new THREE.Mesh(beaconGeo, beaconMat);
-    beacon.position.y = 0.28;
-    slotGroup.add(beacon);
-    this.animatedSpinners.push({ mesh: beacon, speed: 2.5 });
-
-    // Subtle upward holographic light column
-    const beamGeo = new THREE.CylinderGeometry(0.24, 0.28, 0.26, 16, 1, true);
-    const beamMat = new THREE.MeshBasicMaterial({
-      color: 0x06b6d4,
-      transparent: true,
-      opacity: 0.15,
-      side: THREE.DoubleSide,
-    });
-    const beam = new THREE.Mesh(beamGeo, beamMat);
-    beam.position.y = 0.15;
-    slotGroup.add(beam);
-
+    // A readable physical plus sign, not a floating hologram. Static when paused.
+    const inset=new THREE.Mesh(new THREE.BoxGeometry(.83,.025,.83),new THREE.MeshStandardMaterial({color:0xe9e5d5,roughness:.8}));
+    inset.position.y=.045;slotGroup.add(inset);
+    const plusMat=new THREE.MeshBasicMaterial({color:0x287b79});
+    const h=new THREE.Mesh(new THREE.BoxGeometry(.48,.025,.105),plusMat),v=new THREE.Mesh(new THREE.BoxGeometry(.105,.025,.48),plusMat);
+    h.position.y=v.position.y=.074;slotGroup.add(h,v);
     parent.add(slotGroup);
   }
 
@@ -2116,6 +2108,14 @@ export class ThreeCampus {
       this.renderedFrames++;this.frameDirty=false;
       if(now-this.lastEvidenceMs>=500||!continuous){
         this.lastEvidenceMs=now;
+        // Screen-space evidence for real canvas interaction tests, not invisible hit areas.
+        const room=this.currentGame?.rooms.find(r=>r.id===this.selectedRoomId);
+        const targets=room?anchorTiles(room).flatMap((anchor,index)=>{
+          if(!room.slots[index]||room.slots[index]?.item)return [];
+          const p=new THREE.Vector3((anchor.c+.5-COLS/2)*TILE_SIZE,.24,(anchor.r+.5-ROWS/2)*TILE_SIZE).project(this.camera);
+          return [{roomId:room.id,index,x:(p.x+1)*this.container.clientWidth/2,y:(1-p.y)*this.container.clientHeight/2}];
+        }):[];
+        this.renderer.domElement.dataset.slotTargets=JSON.stringify(targets);
         const info=this.renderer.info;
         this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,selectionRoomId:this.selectionGroup.getObjectByName("aurelia-room-selection")?.userData.roomId??null,roomLabels:{total:this.roomLabels.length,visible:this.placedRoomLabels},rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,staffContactShadows:this.staffContactShadows?.count??0,staffBatch:this.staffBatch.stats(),equipmentBatch:this.starterArt.reduce((total,e)=>({sourceParts:total.sourceParts+e.batch.sourceParts,drawParts:total.drawParts+e.batch.drawParts,instances:total.instances+e.batch.instances,batches:total.batches+e.batch.batches}),{sourceParts:0,drawParts:0,instances:0,batches:0}),shadowFrame:this.lightRig?.getFrame()??null,productionEffects:{week:this.eventWeek,...this.eventCounts,active:this.activityMotions.length},shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,y:this.camTarget.y,z:this.camTarget.z,moving:!!this.cameraMotion,focusedRoomId:this.focusedRoomId,safeRect:this.focusRect},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,roomSigns:this.buildingsGroup.getObjectsByProperty("name","aurelia-room-plaque").map(p=>({roomId:p.parent?.parent?.parent?.parent?.userData.roomId,...p.userData,visible:p.parent?.visible})),corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null,roomEnvelopes:this.roomEnvelopes.map(e=>e.root.userData),floors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>typeof c.userData.finish==="string").map(c=>({roomId:r.userData.roomId,finish:c.userData.finish}))),interiors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>c.name.startsWith("aurelia-interior-")).map(c=>({roomId:r.userData.roomId,...c.userData})))});
       }
