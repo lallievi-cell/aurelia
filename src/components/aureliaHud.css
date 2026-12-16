@@ -534,3 +534,14 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
 .aurelia-candidate-card{display:grid;gap:10px}
 .aurelia-recruit-context{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;font-size:.78rem}
 .aurelia-recruit-context>span{font-weight:600;max-width:100%}
+
+/* UX2.7d — shared staff career, compact roster and individual inspector */
+.aurelia-career-panel{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px;min-width:0}
+.aurelia-career-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.aurelia-career-heading span,.aurelia-career-heading small{font-size:.75rem;color:var(--mist)}
+.aurelia-career-progress{height:7px;overflow:hidden;border-radius:99px;background:color-mix(in srgb,currentColor 12%,transparent)}
+.aurelia-career-progress i{display:block;height:100%;background:#358c7f;border-radius:inherit}
+.aurelia-career-veteran{display:grid;gap:3px;padding:8px;border:1px solid #b68b49;border-radius:8px}
+.aurelia-career-veteran small{font-size:.75rem;color:var(--mist)}
+.aurelia-career-training>summary{min-height:44px}
+.aurelia-career-training>div{padding-top:8px}
