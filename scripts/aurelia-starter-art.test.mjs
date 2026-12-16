@@ -457,3 +457,35 @@ test("equipment and visible walls resolve to their room while cutaway walls and 
  const sprite=new THREE.Sprite();room.add(sprite);assert.equal(visibleRoomHit(sprite),null);
  asset.dispose();panel.geometry.dispose();panel.material.dispose();sprite.material.dispose();
 });
+
+import {createStaffRig,poseStaffRig,staffSeed} from "../src/tycoon/art/staffRig.ts";
+test("all six staff roles have articulated limbs, deterministic identity and grounded footsteps",()=>{
+ for(const role of ["operator","scientist","qa","clinical","regulatory","commercial"]){
+  const rig=createStaffRig(role,"staff-test-"+role);
+  assert.equal(rig.seed,staffSeed("staff-test-"+role));
+  const geos=new Set(),mats=new Set();let meshes=0;
+  rig.root.traverse(o=>{if(o.isMesh){meshes++;geos.add(o.geometry);mats.add(o.material);}});
+  try{
+   assert.ok(meshes>=24&&meshes<=55);
+   assert.ok(geos.size<=4&&mats.size<=12);
+   for(const arm of rig.arms){assert.equal(arm.joint.parent,arm.pivot);assert.equal(arm.end.parent,arm.joint);}
+   for(const leg of rig.legs){assert.equal(leg.joint.parent,leg.pivot);assert.equal(leg.end.parent,leg.joint);}
+   const box=new THREE.Box3();
+   for(const pose of ["idle","ready","working","support","blocked","walking"]){
+    for(let i=0;i<16;i++){
+     poseStaffRig(rig,pose,i*.12,i*Math.PI/8);
+     rig.root.updateMatrixWorld(true);
+     box.setFromObject(rig.body);
+     assert.ok(box.max.y>1.04&&box.max.y<1.24,role+" height "+box.max.y);
+     const soles=rig.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y);
+     assert.ok(Math.abs(Math.min(...soles))<.006,role+" ground contact "+soles);
+     assert.ok(Math.max(...soles)<.23);
+     assert.equal(rig.root.userData.pose,pose);
+    }
+   }
+   poseStaffRig(rig,"working",1,0);assert.ok(rig.arms[1].joint.rotation.x<-.4);
+   poseStaffRig(rig,"idle",1,0);assert.equal(rig.arms[1].joint.rotation.x,0);
+   if(role!=="operator")assert.ok(rig.arms[1].end.children.length>1,"accessories attached to hand");
+  }finally{geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());}
+ }
+});
