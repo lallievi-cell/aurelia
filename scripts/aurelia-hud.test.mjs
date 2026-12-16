@@ -106,6 +106,19 @@ try{
      assert.equal(await card.isDisabled(),blocked);
      assert.equal(await card.locator(blocked?".aurelia-catalog-block":".aurelia-catalog-ready").count(),1);
    }
+   const preview=reactor.getByTestId("gear-preview-reattore");
+   await preview.scrollIntoViewIfNeeded();
+   await page.waitForFunction(()=>document.querySelector('[data-testid="gear-preview-reattore"]')?.getAttribute("data-preview-state")==="ready",{},{timeout:30000});
+   const image=preview.locator("img");
+   assert.ok(await image.evaluate(img=>img.complete&&img.naturalWidth===240&&img.naturalHeight===180));
+   const firstImage=await image.getAttribute("src");
+   assert.ok(firstImage?.startsWith("data:image/png;base64,"));
+   await slot.click();await slot.click();
+   const cached=reactor.getByTestId("gear-preview-reattore");
+   await cached.scrollIntoViewIfNeeded();
+   await cached.locator("img").waitFor({state:"visible"});
+   assert.equal(await cached.locator("img").getAttribute("src"),firstImage,"repeat catalog uses same cached preview");
+   p.modelPreview={id:"reattore",width:240,height:180,cached:true};
    await capture(page,p,"equipment-catalog");
    await reactor.click();
    await next.click();
