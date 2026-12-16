@@ -102,6 +102,8 @@ async function capture(page,result,label){
   const installedCount=game.rooms.reduce((n,r)=>n+r.slots.filter(s=>s.item).length,0);
   assert.equal(stats.contactShadows,installedCount,"one contact footprint for each installed workstation");
   assert.equal(typeof stats.shadowMap,"boolean","shadow budget must be reported");
+  assert.equal(stats.staffContactShadows,game.staff.length,"one grounded shadow per staff member");
+  assert.ok(stats.shadowFrame&&stats.shadowFrame.radius>=12&&Number.isFinite(stats.shadowFrame.x)&&Number.isFinite(stats.shadowFrame.z),"occupied-campus shadow frame");
   const gardenCount=game.tiles.flat().filter(t=>t.ground==="garden"&&!t.roomId&&!t.corridor).length;
   assert.ok(stats.landscape?.perimeter?.pieces>150&&stats.landscape.perimeter.batches<=12,"perimeter batches must be present");
   assert.ok(stats.landscape.gardens.batches<=12);
