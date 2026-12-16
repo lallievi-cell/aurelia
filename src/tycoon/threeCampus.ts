@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createSampleTrolley,sampleTransfer,productionEffectKey } from "@/tycoon/art/productionEffects";
 import { createStaffRig,poseStaffRig,type StaffRig } from "@/tycoon/art/staffRig";
 import { createRoomSelection, placeRoomLabels, visibleRoomHit } from "@/tycoon/art/roomReadability";
 import { createRoomEnvelope, WALL_THICKNESS, type RoomEnvelope } from "@/tycoon/art/roomEnvelope";
@@ -190,6 +191,9 @@ export class ThreeCampus {
   private lastRebuildMs=0;
   private lastEvidenceMs=0;
   private activityMotions:{object:THREE.Object3D;points:THREE.Vector3[];age:number;duration:number;kind:"transfer"|"reward"}[]=[];
+  private eventKeys=new Set<string>();
+  private eventWeek=-1;
+  private eventCounts={transfers:0,deliveries:0,fallbacks:0};
 
   // Gameplay Modes
   private movingRoomId: string | null = null;
@@ -760,6 +764,7 @@ export class ThreeCampus {
     if(previous===game&&this.selectedRoomId===selectedRoomId&&this.selectedCell?.c===selectedCell?.c&&this.selectedCell?.r===selectedCell?.r)return;
     if(previous&&(game.week<previous.week||game.name!==previous.name||game.focus!==previous.focus)){
       this.clearGroup(this.staffGroup);this.staffAgents=[];
+      this.clearGroup(this.activityEffects);this.activityMotions=[];this.eventKeys.clear();this.eventWeek=-1;this.eventCounts={transfers:0,deliveries:0,fallbacks:0};
     }
     this.currentGame = game;
     if(this.focusedRoomId&&this.focusedRoomId!==selectedRoomId){this.focusedRoomId=null;this.focusRect=null;}
@@ -843,6 +848,7 @@ export class ThreeCampus {
     const nextTerrainKey=terrainSignature(game);
     const topologyChanged=nextTerrainKey!==this.terrainKey;
     if(topologyChanged){
+      this.clearGroup(this.activityEffects);this.activityMotions=[];
       this.clearGroup(this.groundGroup);this.clearGroup(this.corridorsGroup);
       this.buildTerrain(game);this.buildCorridors(game);
       this.terrainPickables=this.interactiveMeshes.slice();this.terrainKey=nextTerrainKey;this.terrainBuilds++;
@@ -1829,30 +1835,34 @@ export class ThreeCampus {
   }
   private playProductionEvents(game:Game){
     const report=game.productionReport;if(!report)return;
+    if(this.eventWeek!==report.week){this.eventKeys.clear();this.eventWeek=report.week;this.eventCounts={transfers:0,deliveries:0,fallbacks:0};}
+    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const center=(r:Room)=>new THREE.Vector3((r.c+r.w/2-COLS/2)*TILE_SIZE,0.8,(r.r+r.h/2-ROWS/2)*TILE_SIZE);
     const add=(object:THREE.Object3D,points:THREE.Vector3[],duration:number,kind:"transfer"|"reward")=>{
       while(this.activityMotions.length>=12){const old=this.activityMotions.shift()!;this.activityEffects.remove(old.object);this.disposeHierarchy(old.object);}
-      object.position.copy(points[0]!);this.activityEffects.add(object);this.activityMotions.push({object,points,age:0,duration,kind});
+      object.position.copy(points[0]!);if(kind==="transfer")object.rotation.y=sampleTransfer(points,0).angle;
+      this.activityEffects.add(object);this.activityMotions.push({object,points,age:0,duration,kind});this.frameDirty=true;
     };
     for(const h of (report.handoffs??[]).slice(0,6)){
       const from=game.rooms.find(r=>r.id===h.fromRoomId),to=game.rooms.find(r=>r.id===h.toRoomId);if(!from||!to)continue;
+      const key=productionEffectKey(report.week,"handoff",h.lotId,to.id);if(this.eventKeys.has(key))continue;this.eventKeys.add(key);
       const route=corridorRoute(game,from,to);
-      if(!route.length){
+      if(route.length<2||reduced){
+        this.eventCounts.fallbacks++;
         // No real corridor path: signal the handoff at QC, never fly through walls.
         const pos=center(to);pos.y=2.6;
         add(this.activityLabel("Campione ricevuto","#197a69"),[pos],1.3,"reward");continue;
       }
-      const parcel=new THREE.Group();
-      const caseMesh=new THREE.Mesh(new THREE.BoxGeometry(0.38,0.26,0.30),new THREE.MeshStandardMaterial({color:0x1b7a64,roughness:0.45}));
-      const cap=new THREE.Mesh(new THREE.BoxGeometry(0.40,0.07,0.32),new THREE.MeshStandardMaterial({color:0xe9cb8b,roughness:0.5}));
-      cap.position.y=0.16;parcel.add(caseMesh,cap);
-      const points=route.map(p=>new THREE.Vector3((p.c+0.5-COLS/2)*TILE_SIZE,0.65,(p.r+0.5-ROWS/2)*TILE_SIZE));
-      add(parcel,points,Math.min(2.2,0.65+0.25*points.length),"transfer");
+      const parcel=createSampleTrolley();
+      const points=route.map(p=>new THREE.Vector3((p.c+0.5-COLS/2)*TILE_SIZE,.13,(p.r+0.5-ROWS/2)*TILE_SIZE));
+      this.eventCounts.transfers++;
+      add(parcel,points,Math.min(3.8,Math.max(1.2,.42*points.length)),"transfer");
     }
     for(const delivery of report.deliveries.slice(0,6)){
       const room=game.rooms.find(r=>r.id===delivery.roomId);if(!room)continue;
+      const key=productionEffectKey(report.week,"delivery",delivery.lotId,room.id);if(this.eventKeys.has(key))continue;this.eventKeys.add(key);this.eventCounts.deliveries++;
       const pos=center(room);pos.y=2.8+0.4*(room.level-1);
-      add(this.activityLabel(delivery.paidNow?"+"+euro(delivery.amount):"Lotto consegnato","#146c58"),[pos],2,"reward");
+      add(this.activityLabel(delivery.paidNow?"+"+euro(delivery.amount):"Lotto consegnato","#146c58"),[pos],2.2,"reward");
     }
   }
 
@@ -1917,15 +1927,13 @@ export class ThreeCampus {
     }
 
     for(let i=this.activityMotions.length-1;i>=0;i--){
-      const motion=this.activityMotions[i]!;motion.age+=motion.kind==="reward"?realDelta:delta;
+      const motion=this.activityMotions[i]!;motion.age+=realDelta;
       const f=Math.min(1,motion.age/motion.duration);
       if(motion.kind==="reward"){
-        motion.object.position.copy(motion.points[0]!);motion.object.position.y+=f*0.85;
+        motion.object.position.copy(motion.points[0]!);if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches)motion.object.position.y+=f*.45;
         if((motion.object as THREE.Sprite).isSprite)(motion.object as THREE.Sprite).material.opacity=Math.min(1,(1-f)*4);
       }else{
-        const at=f*(motion.points.length-1);const lo=Math.floor(at),hi=Math.min(lo+1,motion.points.length-1);
-        motion.object.position.copy(motion.points[lo]!).lerp(motion.points[hi]!,at-lo);
-        motion.object.position.y+=Math.sin(Math.PI*f)*0.3;
+        const sample=sampleTransfer(motion.points,f);motion.object.position.copy(sample.position);motion.object.rotation.y=sample.angle;
       }
       if(f>=1){this.activityEffects.remove(motion.object);this.disposeHierarchy(motion.object);this.activityMotions.splice(i,1);}
     }
@@ -1988,7 +1996,7 @@ export class ThreeCampus {
       this.panVelocity.z *= decay;
     }
 
-    const continuous=!!this.cameraMotion||this.playbackRate>0||this.isDragging||this.activePointers.size>0||!!this.movingRoomId||this.activityMotions.some(m=>m.kind==="reward")||Math.abs(this.panVelocity.x)>.02||Math.abs(this.panVelocity.z)>.02;
+    const continuous=!!this.cameraMotion||this.playbackRate>0||this.isDragging||this.activePointers.size>0||!!this.movingRoomId||this.activityMotions.length>0||Math.abs(this.panVelocity.x)>.02||Math.abs(this.panVelocity.z)>.02;
     if(continuous&&this.wasContinuous&&this.renderBudget.observe(elapsedMs))this.applyPixelRatio();
     if(!continuous&&this.wasContinuous)this.renderBudget.resetSamples();
     this.wasContinuous=continuous;
@@ -2003,7 +2011,7 @@ export class ThreeCampus {
       if(now-this.lastEvidenceMs>=500||!continuous){
         this.lastEvidenceMs=now;
         const info=this.renderer.info;
-        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,selectionRoomId:this.selectionGroup.getObjectByName("aurelia-room-selection")?.userData.roomId??null,roomLabels:{total:this.roomLabels.length,visible:this.placedRoomLabels},rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,staffContactShadows:this.staffContactShadows?.count??0,shadowFrame:this.lightRig?.getFrame()??null,shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,y:this.camTarget.y,z:this.camTarget.z,moving:!!this.cameraMotion,focusedRoomId:this.focusedRoomId,safeRect:this.focusRect},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,roomSigns:this.buildingsGroup.getObjectsByProperty("name","aurelia-room-plaque").map(p=>({roomId:p.parent?.parent?.parent?.parent?.userData.roomId,...p.userData,visible:p.parent?.visible})),corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null,roomEnvelopes:this.roomEnvelopes.map(e=>e.root.userData),floors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>typeof c.userData.finish==="string").map(c=>({roomId:r.userData.roomId,finish:c.userData.finish}))),interiors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>c.name.startsWith("aurelia-interior-")).map(c=>({roomId:r.userData.roomId,...c.userData})))});
+        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,selectionRoomId:this.selectionGroup.getObjectByName("aurelia-room-selection")?.userData.roomId??null,roomLabels:{total:this.roomLabels.length,visible:this.placedRoomLabels},rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,staffContactShadows:this.staffContactShadows?.count??0,shadowFrame:this.lightRig?.getFrame()??null,productionEffects:{week:this.eventWeek,...this.eventCounts,active:this.activityMotions.length},shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,y:this.camTarget.y,z:this.camTarget.z,moving:!!this.cameraMotion,focusedRoomId:this.focusedRoomId,safeRect:this.focusRect},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,roomSigns:this.buildingsGroup.getObjectsByProperty("name","aurelia-room-plaque").map(p=>({roomId:p.parent?.parent?.parent?.parent?.userData.roomId,...p.userData,visible:p.parent?.visible})),corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null,roomEnvelopes:this.roomEnvelopes.map(e=>e.root.userData),floors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>typeof c.userData.finish==="string").map(c=>({roomId:r.userData.roomId,finish:c.userData.finish}))),interiors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>c.name.startsWith("aurelia-interior-")).map(c=>({roomId:r.userData.roomId,...c.userData})))});
       }
     } catch {
       // Catch transient context loss on mobile
