@@ -992,3 +992,74 @@ test("M2.1b corridor patrol walks only neighboring reachable cells and returns h
   assert.equal(new Set(path.map(navigation.cellKey)).size,nav.reachable.size);
   assert.ok(path.every((p,i)=>nav.reachable.has(navigation.cellKey(p))&&(!i||Math.abs(p.c-path[i-1].c)+Math.abs(p.r-path[i-1].r)===1)));
 });
+
+const staffAllocation=load("src/tycoon/engine/staffAllocation.ts");
+test("M2.2a manual seats protected; automatic workers reserve distinct compatible stations",()=>{
+  const people=[
+    {id:"manual",role:"qa",skill:3,roomId:"a"},
+    {id:"auto-1",role:"qa",skill:3,roomId:null,autoAssign:true},
+    {id:"auto-2",role:"qa",skill:4,roomId:null,autoAssign:true},
+    {id:"operator",role:"operator",skill:5,roomId:null,autoAssign:true}
+  ];
+  const stations=[{roomId:"a",slot:0,role:"qa",demand:99,label:"Basic"},
+    {roomId:"b",slot:0,role:"qa",demand:80,label:"HPLC"},
+    {roomId:"b",slot:1,role:"qa",demand:80,label:"Basic"},
+    {roomId:"c",slot:0,role:"operator",demand:50,label:"Reactor"}];
+  const limits=new Map([["a",1],["b",2],["c",1]]);
+  const placements=staffAllocation.allocateStaff(people,stations,limits);
+  assert.equal(placements.has("manual"),false);
+  assert.equal(placements.get("auto-1"),"b");
+  assert.equal(placements.get("auto-2"),"b");
+  assert.equal(placements.get("operator"),"c");
+  const assigned=people.map(s=>({...s,roomId:placements.has(s.id)?placements.get(s.id):s.roomId}));
+  const reservations=staffAllocation.reserveStations(assigned,stations);
+  assert.equal(reservations.length,4);
+  assert.equal(new Set(reservations.map(r=>r.roomId+":"+r.slot)).size,4);
+  assert.deepEqual(staffAllocation.allocateStaff(assigned,stations,limits),placements);
+  assert.equal(staffAllocation.allocateStaff(assigned,stations,new Map([["a",1],["b",1],["c",1]])).get("auto-1"),null);
+});
+test("M2.2a legal auto staffing delivers the first lot and respects manual override after reload",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Auto staff","sintesi"));
+  const op=g.staff.find(s=>s.role==="operator"),qa=g.staff.find(s=>s.role==="qa");
+  const pilot=g.rooms.find(r=>r.type==="pilot"),qc=g.rooms.find(r=>r.type==="qc");
+  g=model.assign(g,op.id,null);g=model.assign(g,qa.id,null);
+  g=model.setAutoAssignment(g,op.id,true);g=model.setAutoAssignment(g,qa.id,true);
+  assert.equal(g.staff.find(s=>s.id===op.id).roomId,pilot.id);
+  assert.equal(g.staff.find(s=>s.id===qa.id).roomId,qc.id);
+  assert.equal(model.staffTaskPlan(g).find(t=>t.staffId===op.id).state,"ready");
+  g=model.acceptOffer(g,g.offers.find(o=>o.intro).id);
+  g=model.tick(g);
+  assert.equal(model.staffTaskPlan(g).find(t=>t.staffId===op.id).state,"working");
+  assert.equal(model.staffTaskPlan(g).find(t=>t.staffId===op.id).workId,g.jobs[0].id);
+  for(let i=0;i<8&&g.stats.batches===0;i++)g=model.tick(g);
+  assert.equal(g.stats.batches,1);
+  assert.equal(g.lastWeekSummary.cashFlow.reconciliation,0);
+  g=model.normalize(JSON.parse(JSON.stringify(g)));
+  assert.equal(g.staff.find(s=>s.id===op.id).autoAssign,true);
+  g=model.assign(g,op.id,null);
+  g=model.tick(g);
+  assert.equal(g.staff.find(s=>s.id===op.id).roomId,null);
+  assert.equal(g.staff.find(s=>s.id===op.id).autoAssign,false);
+});
+test("M2.2a unavailable station releases automatic worker and recovers without losing the job",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Auto recovery","sintesi"));
+  const pilot=g.rooms.find(r=>r.type==="pilot"),op=g.staff.find(s=>s.role==="operator"),qa=g.staff.find(s=>s.role==="qa");
+  g=model.setAutoAssignment(g,op.id,true);
+  g=model.acceptOffer(g,g.offers.find(o=>o.intro).id);
+  g=model.tick(g);
+  const api=g.api,job=g.jobs[0];
+  assert.ok(job.materialsReserved);
+  g=model.removeCorridor(model.removeCorridor(g,4,2),3,1);
+  g=model.tick(g);
+  assert.equal(g.staff.find(s=>s.id===op.id).roomId,null);
+  assert.equal(g.staff.find(s=>s.id===qa.id).roomId,qa.roomId);
+  assert.equal(model.staffTaskPlan(g).find(t=>t.staffId===op.id).state,"idle");
+  assert.equal(g.jobs[0].progress,job.progress);
+  assert.equal(g.api,api);
+  const plan=model.connectionPlan(g,pilot);
+  for(const p of plan)g=model.placeCorridor(g,p.c,p.r);
+  g=model.tick(g);
+  assert.equal(g.staff.find(s=>s.id===op.id).roomId,pilot.id);
+  for(let i=0;i<8&&g.stats.batches===0;i++)g=model.tick(g);
+  assert.equal(g.stats.batches,1);
+});
