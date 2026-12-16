@@ -181,6 +181,45 @@ async function run(profile){
     assert.equal(restored.researchPriority,"knowledge");
     assert.ok(restored.tech.includes("scoperta"));
     result.steps.push("reload");
+    // Exercise the new feature with real UI purchases. Lower saved energy
+    // deliberately only to accelerate the recovery scenario, not to create assets.
+    const openComfort=async()=>{
+      await page.getByRole("navigation",{name:"Gestione campus"}).getByRole("button",{name:"Staff",exact:true}).click();
+      await page.getByTestId("staff-comfort-action").click();
+      await page.getByTestId("campus-inspector").waitFor({state:"visible"});
+    };
+    await openComfort();
+    const inspector=page.getByTestId("campus-inspector");
+    await inspector.getByRole("button",{name:/^Stanza/}).click();
+    await inspector.getByTestId("build-room-lounge").click();
+    assert.ok((await read(page)).rooms.some(r=>r.type==="lounge"));
+    await openComfort();
+    await inspector.getByTestId("gear-slot-0").click();
+    await inspector.getByTestId("install-gear-divano").click();
+    assert.ok((await read(page)).rooms.find(r=>r.type==="lounge").slots.some(s=>s.item?.defId==="divano"));
+    await inspector.getByTestId("gear-slot-1").click();
+    await inspector.getByTestId("install-gear-caffe").click();
+    assert.ok((await read(page)).rooms.find(r=>r.type==="lounge").slots.some(s=>s.item?.defId==="caffe"));
+    result.steps.push("lounge-purchase","lounge-equipment");
+    await snap("06-lounge");
+    await page.evaluate(key=>{
+      const g=JSON.parse(localStorage.getItem(key));
+      for(const s of g.staff.filter(s=>s.role==="operator"||s.role==="qa")){s.energy=50;s.resting=false;}
+      localStorage.setItem(key,JSON.stringify(g));
+    },saveKey);
+    await page.reload({waitUntil:"domcontentloaded"});
+    await checkScene(page);
+    await page.getByRole("navigation",{name:"Gestione campus"}).getByRole("button",{name:"Staff",exact:true}).click();
+    await page.getByTestId("staff-energy").first().waitFor({state:"visible"});
+    await page.getByRole("button",{name:"Avanza di una settimana",exact:true}).click();
+    const recovered=await read(page);
+    assert.ok(Object.keys(recovered.productionReport.staffLoungeVisits??{}).length>0,"at least one preventive visit on the legal starter site");
+    assert.ok(recovered.staff.some(s=>(s.role==="operator"||s.role==="qa")&&s.energy>50));
+    result.steps.push("lounge-recovery","energy-feedback");
+    await page.getByRole("navigation",{name:"Gestione campus"}).getByRole("button",{name:"Campus",exact:true}).click();
+    await checkScene(page);
+    await snap("07-comfort");
+
     result.finalLayout=await checkLayout(page,name+" reload");
     if(name==="mobile"){
       await page.setViewportSize({width:844,height:390});
