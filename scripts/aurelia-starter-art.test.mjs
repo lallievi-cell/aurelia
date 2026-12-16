@@ -466,8 +466,11 @@ test("all six staff roles have articulated limbs, deterministic identity and gro
   const geos=new Set(),mats=new Set();let meshes=0;
   rig.root.traverse(o=>{if(o.isMesh){meshes++;geos.add(o.geometry);mats.add(o.material);}});
   try{
-   assert.ok(meshes>=24&&meshes<=55);
+   assert.ok(meshes>=40&&meshes<=70);
    assert.ok(geos.size<=4&&mats.size<=12);
+   let triangles=0;rig.root.traverse(o=>{if(o.isMesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});
+   assert.ok(triangles<=16000,role+" triangle budget "+triangles);
+   assert.equal(rig.root.userData.rigVersion,3);
    for(const arm of rig.arms){assert.equal(arm.joint.parent,arm.pivot);assert.equal(arm.end.parent,arm.joint);}
    for(const leg of rig.legs){assert.equal(leg.joint.parent,leg.pivot);assert.equal(leg.end.parent,leg.joint);}
    const box=new THREE.Box3();
@@ -568,7 +571,7 @@ test("articulated personnel share four GPU batches without losing transforms or 
   assert.ok(actual.elements.every((v,i)=>Math.abs(v-marker.matrixWorld.elements[i])<1e-5));
   assert.ok(Math.abs(color.r-marker.material.color.r)<1e-6&&Math.abs(color.g-marker.material.color.g)<1e-6&&Math.abs(color.b-marker.material.color.b)<1e-6);
   batch.setRigs(rigs.slice(0,1));batch.update();
-  assert.ok(batch.stats().parts<55&&batch.stats().batches===4);
+  assert.ok(batch.stats().parts<=70&&batch.stats().batches===4);
   batch.setRigs([]);batch.update();assert.equal(batch.stats().parts,0);assert.equal(batch.stats().batches,0);
  }finally{batch.dispose();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
  assert.equal(output.children.length,0);
