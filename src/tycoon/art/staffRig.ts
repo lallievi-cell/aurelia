@@ -6,6 +6,7 @@ import { sampleWorkMotion,type WorkMotion } from "./staffWorkMotion.ts";
 import { defaultStaffAttire,type StaffAttire } from "./staffAttire.ts";
 import { seatedLegs,seatedActivity,type SeatKind } from "./staffSeat.ts";
 import { expressionSample,type Expression,type Personality } from "./staffPersonality.ts";
+import { blendAngle,poseBlendWeight } from "./staffLocomotion.ts";
 import type { Role } from "../model";
 
 export type StaffRigPose="walking"|"blocked"|"idle"|"waiting"|"ready"|"working"|"support"|"resting";
@@ -135,10 +136,11 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
  poseStaffRig(rig,"idle",0,0);
  return rig;
 }
-export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:number,ambient?:{gesture:IdleGesture;strength:number;task?:AmbientActivity|null;social?:SocialGesture|null;work?:WorkMotion|null}){
+export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:number,ambient?:{gesture:IdleGesture;strength:number;task?:AmbientActivity|null;social?:SocialGesture|null;work?:WorkMotion|null;gait?:number}){
  const resting=pose==="resting";
  const walking=pose==="walking",working=pose==="working"||pose==="support",ready=pose==="ready";
- const s=Math.sin(phase),t=time*3+rig.seed*6.28;
+ const gait=walking?Math.max(0,Math.min(1,ambient?.gait??1)):0;
+ const s=Math.sin(phase)*gait,t=time*3+rig.seed*6.28;
  let lowest=Infinity;
  for(let i=0;i<2;i++){
   const sign=i===0?1:-1,leg=rig.legs[i]!,arm=rig.arms[i]!;
@@ -258,4 +260,27 @@ export function applyStaffExpression(rig:StaffRig,expression:Expression,time:num
  }
  if(!reduced&&["idle","waiting","blocked"].includes(rig.root.userData.pose))rig.head.rotation.x+=sample.tilt;
  rig.root.userData.expression=expression;
+}
+
+export type StaffPoseSnapshot={rig:StaffRig;head:[number,number,number];arms:number[][];legs:number[][];seated:boolean};
+export function captureStaffPose(rig:StaffRig):StaffPoseSnapshot{
+ return {rig,head:[rig.head.rotation.x,rig.head.rotation.y,rig.head.rotation.z],arms:rig.arms.map(a=>[a.pivot.rotation.x,a.pivot.rotation.z,a.joint.rotation.x]),legs:rig.legs.map(l=>[l.pivot.rotation.x,l.joint.rotation.x]),seated:(rig.root.userData.seatBlend??0)>0};
+}
+/** Blend actual joint angles, not positions, with grounded soles.
+ * Explicit furniture poses retain their own contact choreography. */
+export function blendStaffPose(rig:StaffRig,from:StaffPoseSnapshot,dt:number,reduced=false){
+ if(from.rig!==rig||from.seated||(rig.root.userData.seatBlend??0)>0||reduced)return;
+ const w=poseBlendWeight(dt);
+ rig.head.rotation.set(blendAngle(from.head[0],rig.head.rotation.x,w),blendAngle(from.head[1],rig.head.rotation.y,w),blendAngle(from.head[2],rig.head.rotation.z,w));
+ let lowest=Infinity;
+ for(let i=0;i<2;i++){
+  const arm=rig.arms[i]!,a=from.arms[i]!,leg=rig.legs[i]!,l=from.legs[i]!;
+  arm.pivot.rotation.x=blendAngle(a[0]!,arm.pivot.rotation.x,w);
+  arm.pivot.rotation.z=blendAngle(a[1]!,arm.pivot.rotation.z,w);
+  arm.joint.rotation.x=blendAngle(a[2]!,arm.joint.rotation.x,w);
+  const hip=blendAngle(l[0]!,leg.pivot.rotation.x,w),knee=blendAngle(l[1]!,leg.joint.rotation.x,w);
+  leg.pivot.rotation.x=hip;leg.joint.rotation.x=knee;leg.end.rotation.x=-hip-knee;
+  lowest=Math.min(lowest,.46-.19*Math.cos(hip)-.20*Math.cos(hip+knee)-.07);
+ }
+ rig.body.position.y=-lowest;
 }
