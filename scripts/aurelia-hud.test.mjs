@@ -20,8 +20,8 @@ async function metrics(page){
   const overlap=cv&&inspector?Math.max(0,Math.min(cv.right,inspector.right)-Math.max(cv.left,inspector.left))*Math.max(0,Math.min(cv.bottom,inspector.bottom)-Math.max(cv.top,inspector.top)):0;
   const box=r=>r?{x:r.x,y:r.y,w:r.width,h:r.height}:null;
   const workspace=document.querySelector('[data-testid="management-workspace"]');
-  const content=workspace?.firstElementChild,heading=workspace?.querySelector("h2");
-  const workspaceMetrics=workspace?{id:workspace.getAttribute("data-workspace"),scrollTop:workspace.scrollTop,scrollHeight:workspace.scrollHeight,clientHeight:workspace.clientHeight,content:box(content?.getBoundingClientRect()),heading:box(heading?.getBoundingClientRect()),widthUtilization:content?content.getBoundingClientRect().width/Math.max(1,workspace.clientWidth):null}:null;
+  const content=workspace?.firstElementChild,heading=workspace?.querySelector("h2"),bar=rect('[data-testid="workspace-bar"]');
+  const workspaceMetrics=workspace?{id:workspace.getAttribute("data-workspace"),scrollTop:workspace.scrollTop,scrollHeight:workspace.scrollHeight,clientHeight:workspace.clientHeight,scrollWidth:workspace.scrollWidth,clientWidth:workspace.clientWidth,bar:box(bar),lanes:[...workspace.querySelectorAll(".atelier-lane")].map(el=>box(el.getBoundingClientRect())),content:box(content?.getBoundingClientRect()),heading:box(heading?.getBoundingClientRect()),widthUtilization:content?content.getBoundingClientRect().width/Math.max(1,workspace.clientWidth):null}:null;
   return {workspace:workspaceMetrics,viewport:{w:innerWidth,h:innerHeight},canvas:box(cv),stage:box(stage),inspector:box(inspector),dock:box(dock),header:box(header),objective:box(objective),share:area(cv)/(innerWidth*innerHeight),uncovered:(area(cv)-overlap)/(innerWidth*innerHeight),overflow:{x:document.documentElement.scrollWidth-innerWidth,y:document.documentElement.scrollHeight-innerHeight},tabs:[...document.querySelectorAll(".aurelia-dock button")].map(b=>({label:b.innerText.trim(),box:box(b.getBoundingClientRect()),active:b.getAttribute("aria-current")}))};
  });
 }
@@ -106,14 +106,40 @@ try{
     const workspace=page.getByTestId("management-workspace");
     const previous=await workspace.count()?await workspace.evaluate(el=>{el.scrollTop=el.scrollHeight;return {id:el.getAttribute("data-workspace"),scrollTop:el.scrollTop};}):null;
     const button=page.getByRole("navigation",{name:"Gestione campus"}).getByRole("button",{name:tab,exact:true});
-    await button.click();assert.equal(await button.getAttribute("aria-current"),"page");
+    if(id==="map"){
+      await page.getByTestId("workspace-bar").getByRole("button",{name:"Torna al campus"}).focus();
+      await page.keyboard.press("Escape");
+    }else await button.click();
+    assert.equal(await button.getAttribute("aria-current"),"page");
     if(id!=="map"){
       await workspace.waitFor({state:"visible"});
       assert.equal(await workspace.getAttribute("data-workspace"),id);
       const current=await workspace.evaluate(el=>({scrollTop:el.scrollTop,scrollHeight:el.scrollHeight,clientHeight:el.clientHeight}));
       assert.equal(current.scrollTop,0,"new workspace inherits previous scroll: "+id);
       p.workspaceTransitions.push({previous,id,...current});
-      await capture(page,p,"entry-"+id);
+      const entry=await capture(page,p,"entry-"+id);
+      assert.ok(entry.workspace.bar.h>=44&&entry.workspace.bar.y>=entry.stage.y-1,"workspace toolbar clipped");
+      assert.ok(entry.workspace.clientHeight>0&&entry.workspace.scrollWidth<=entry.workspace.clientWidth+2,"workspace horizontal overflow "+id);
+      if(name==="desktop"){
+        assert.ok(entry.workspace.widthUtilization>=.70,"desktop work surface too narrow "+id);
+        if(["deals","research","team"].includes(id)){
+          const [left,right]=entry.workspace.lanes;
+          assert.ok(left&&right&&left.x+left.w<=right.x+1&&Math.abs(left.y-right.y)<=2,"desktop lanes do not align "+id);
+        }
+      }else if(entry.workspace.lanes.length===2){
+        const [first,second]=entry.workspace.lanes;assert.ok(first.y+first.h<=second.y+1,"compact lanes overlap "+id);
+      }
+      const toolbar=page.getByTestId("workspace-bar");
+      const beforeBar=await toolbar.boundingBox();
+      await workspace.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+      const afterBar=await toolbar.boundingBox();
+      assert.ok(beforeBar&&afterBar&&Math.abs(beforeBar.y-afterBar.y)<1,"workspace toolbar scrolls with body");
+      if(id==="deals"){
+        await toolbar.getByRole("button",{name:"Torna al campus"}).click();
+        assert.equal(await workspace.count(),0,"return command does not close workspace");
+        await button.click();
+        assert.equal(await workspace.getAttribute("data-workspace"),id);
+      }
     }else assert.equal(await workspace.count(),0);
    }
    assert.ok(p.workspaceTransitions.some(t=>t.previous?.scrollTop>0),"exercise a transition from a scrolled workspace");
