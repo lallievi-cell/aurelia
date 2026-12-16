@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { STARTER_ASSETS, createStarterAsset, type StarterAssetId, type AssetActivity } from "../../src/tycoon/art/starterAssets.ts";
 
+import { PRODUCTION_ASSETS, createProductionAsset, type ProductionAssetId } from "../../src/tycoon/art/productionAssets.ts";
 import { createSampleRoom, type SampleRoomKind } from "../../src/tycoon/art/sampleRooms.ts";
 import { createStarterInterior, type InteriorKind } from "../../src/tycoon/art/starterInteriors.ts";
 
@@ -9,17 +10,18 @@ type View={renderer:THREE.WebGLRenderer;scene:THREE.Scene;camera:THREE.Orthograp
 const views:View[]=[];
 let state:AssetActivity="idle",angle=0;
 const furnitureLabels:Record<InteriorKind,{name:string;motif:string}>={hq:{name:"Reception",motif:"Legno, documenti e monitor"},warehouse:{name:"Scaffalatura",motif:"Ripiani industriali e contenitori"},pilot:{name:"Bancone pilota",motif:"Superfici lavabili e accessori"},qc:{name:"Bancone QC",motif:"Portacampioni e materiali analitici"}};
-const entries=[
-  ...(Object.keys(furnitureLabels) as InteriorKind[]).map(interior=>({id:"interior-"+interior,kind:null,interior,assetId:null,...furnitureLabels[interior],room:interior,maxLevel:1})),
-  ...(["pilot","qc"] as SampleRoomKind[]).map(kind=>({id:"room-"+kind,kind,interior:null,assetId:null,name:kind==="pilot"?"Laboratorio pilota":"Controllo qualità",motif:"Stanza campione · pareti sezionabili",room:kind,maxLevel:1})),
-  ...(Object.keys(STARTER_ASSETS) as StarterAssetId[]).map(id=>({id,kind:null,interior:null,assetId:id,...STARTER_ASSETS[id]}))
+const productionOnly=new URLSearchParams(location.search).get("family")==="production";
+const entries=productionOnly?(Object.keys(PRODUCTION_ASSETS) as ProductionAssetId[]).map(id=>({id,kind:null,interior:null,assetId:null,productionId:id,...PRODUCTION_ASSETS[id],motif:"Attrezzatura di produzione · modello dedicato"})):[ 
+  ...(Object.keys(furnitureLabels) as InteriorKind[]).map(interior=>({id:"interior-"+interior,productionId:null,kind:null,interior,assetId:null,...furnitureLabels[interior],room:interior,maxLevel:1})),
+  ...(["pilot","qc"] as SampleRoomKind[]).map(kind=>({id:"room-"+kind,productionId:null,kind,interior:null,assetId:null,name:kind==="pilot"?"Laboratorio pilota":"Controllo qualità",motif:"Stanza campione · pareti sezionabili",room:kind,maxLevel:1})),
+  ...(Object.keys(STARTER_ASSETS) as StarterAssetId[]).map(id=>({id,productionId:null,kind:null,interior:null,assetId:id,...STARTER_ASSETS[id]}))
 ];
 for(const meta of entries){
   const id=meta.id;
   const card=document.createElement("article");
   card.className=meta.kind?"asset room-sample":meta.interior?"asset interior-sample":"asset";card.dataset.asset=id;
   const host=document.createElement("div");host.className="viewer";
-  const tag=document.createElement("span");tag.className="tag";tag.textContent=({hq:"DIREZIONE",warehouse:"MAGAZZINO",pilot:"PILOTA",qc:"CONTROLLO QUALITÀ"} as const)[meta.room];host.append(tag);
+  const tag=document.createElement("span");tag.className="tag";tag.textContent=({hq:"DIREZIONE",warehouse:"MAGAZZINO",pilot:"PILOTA",qc:"CONTROLLO QUALITÀ",plant:"PRODUZIONE GMP",sterile:"ASETTICO"} as const)[meta.room];host.append(tag);
   const label=document.createElement("div");label.className="label";
   const title=document.createElement("div");const h=document.createElement("h2");h.textContent=meta.name;
   const desc=document.createElement("p");desc.textContent=meta.motif;title.append(h,desc);
@@ -48,7 +50,7 @@ for(const meta of entries){
     furniture.traverse(o=>{if(o instanceof THREE.Mesh){gs.add(o.geometry);if(!Array.isArray(o.material))ms.add(o.material);}});
     gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());furniture.removeFromParent();furniture.clear();
   }}:null;
-  const asset=sample??furnitureAsset??createStarterAsset(meta.assetId!);scene.add(asset.root);
+  const asset=sample??furnitureAsset??(meta.productionId?createProductionAsset(meta.productionId,PRODUCTION_ASSETS[meta.productionId].maxLevel):createStarterAsset(meta.assetId!));scene.add(asset.root);
   const base=new THREE.Mesh(new THREE.BoxGeometry(2.12,.10,1.95),new THREE.MeshStandardMaterial({color:"#EDE5D2",roughness:.93}));
   base.position.y=-.052;base.receiveShadow=true;if(!sample)scene.add(base);else{base.geometry.dispose();base.material.dispose();}
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:"#D5E6DF",roughness:1}));
