@@ -12,6 +12,7 @@ import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, s
 import { roomActivity } from "@/tycoon/engine/activity";
 import { roomMetrics } from "@/tycoon/engine/roomMetrics";
 import { staffOverview,type RosterFilter } from "@/tycoon/engine/staffOverview";
+import { staffVacancies } from "@/tycoon/engine/staffVacancies";
 import { roomDiagnostics,type RoomDiagnosticAction } from "@/tycoon/engine/roomDiagnostics";
 import { Campus3D } from "@/components/Campus3D";
 import { drawCampus, fitZoom, loadCampusArt, pickSign, pickTile, cameraBounds, type Cam } from "@/tycoon/draw";
@@ -1860,6 +1861,7 @@ function Team({ game, apply,onRoom,onBuildSite,onStaff }: { game: Game; apply: (
   const cap = headroom(game);
   const overview=staffOverview(game,role,filter,query);
   const {visible,snapshots,assigned,travelling,blocked,benchCost:bench}=overview;
+  const vacancies=staffVacancies(game,role),vacantCount=vacancies.reduce((n,r)=>n+r.vacant,0);
   const waiting = role === "tutti" ? game.candidates : game.candidates.filter((member) => member.role === role);
   const stateLabel={walking:"In arrivo",blocked:"Percorso bloccato",idle:"In attesa",waiting:"In attesa",ready:"Pronto alla postazione",working:"In lavorazione",support:"Supporto operativo",resting:"In pausa"} as const;
   return (
@@ -1884,6 +1886,13 @@ function Team({ game, apply,onRoom,onBuildSite,onStaff }: { game: Game; apply: (
           </button>
         ))}
       </div>
+      <details className="aurelia-inspector-disclosure aurelia-vacancies" data-testid="staff-vacancies"><summary><span><strong>Posti disponibili · {vacantCount}</strong><small>{vacancies.filter(v=>v.status==="empty").length} stanze attrezzate senza personale</small></span><ChevronDown className="h-4 w-4" aria-hidden="true"/></summary>
+      <div className="aurelia-vacancy-list">{vacancies.length===0?<p className="text-sm text-mist">Nessun posto libero per i ruoli selezionati.</p>:vacancies.map(v=><article key={v.id} data-testid={"vacancy-"+v.id} className="aurelia-vacancy-row" data-status={v.status}>
+       <div className="aurelia-vacancy-heading"><div><strong>{v.name}</strong><small>{ROLE_LABEL[v.role]} · {v.used}/{v.capacity} assegnati</small></div><span>{v.vacant} liber{v.vacant===1?"o":"i"}</span></div>
+       <p className="text-xs text-mist">{({empty:"Attrezzata, nessun addetto",vacant:"Posti aggiuntivi disponibili",unequipped:"Prima prepara le attrezzature",paused:"Stanza temporaneamente ferma",disconnected:"Prima collega la stanza"} as const)[v.status]}</p>
+       <button type="button" className="aurelia-vacancy-link" onClick={()=>onRoom(v.id)}>Apri stanza →</button>
+       {(v.status==="empty"||v.status==="vacant")&&<div className="aurelia-vacancy-options">{v.available.length?v.available.map(s=><button type="button" key={s.id} data-testid={"vacancy-assign-"+s.id+"-"+v.id} onClick={()=>{soundClick();apply(assign(game,s.id,v.id));}}>Assegna {s.name}</button>):<p className="text-xs text-mist">Nessun dipendente libero di questo ruolo.</p>}</div>}
+      </article>)}</div></details>
       <div className="atelier-workspace-lanes"><div data-testid="staff-roster-lane" className="atelier-lane"><section data-testid="staff-roster" className="grid gap-3"><h3 className="aurelia-staff-section-head">Dipendenti <span>{visible.length}/{game.staff.length}</span></h3>
       <div className="aurelia-roster-controls" data-testid="staff-roster-controls">
        <label className="aurelia-roster-search"><span>Cerca dipendente</span><input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Nome, ruolo, stanza…" /></label>
