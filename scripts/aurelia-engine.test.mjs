@@ -1568,3 +1568,34 @@ test("M2.4a paid training preserves cumulative experience and charges the existi
   const loaded=model.normalize(JSON.parse(JSON.stringify(next)));
   assert.equal(loaded.staff.find(s=>s.id===member.id).veteran.id,trained.veteran.id);
 });
+
+const traits=load("src/tycoon/engine/staffTraits.ts");
+test("M2.4b role-specific traits have bounded distinct real effects",()=>{
+  assert.equal(traits.traitFatigue({role:"operator",trait:"svelto"}),1.1);
+  assert.equal(traits.traitFatigue({role:"qa",trait:"calmo"}),0.85);
+  assert.equal(traits.traitFatigue({role:"scientist",trait:"calmo"}),1);
+  const worked=needs.staffWeekTime(1,0);
+  assert.ok(needs.nextNeeds({role:"operator",trait:"svelto",energy:80},worked).energy<needs.nextNeeds({role:"operator",trait:"preciso",energy:80},worked).energy);
+  assert.ok(needs.nextNeeds({role:"qa",trait:"calmo",energy:80},worked).energy>needs.nextNeeds({role:"qa",trait:"preciso",energy:80},worked).energy);
+  assert.equal(traits.researchTraitFactor({role:"scientist",trait:"curioso"},"knowledge"),1.15);
+  assert.equal(traits.researchTraitFactor({role:"scientist",trait:"preciso"},"project"),1.12);
+  assert.equal(traits.researchTraitFactor({role:"scientist",trait:"preciso"},"knowledge"),1);
+  assert.equal(traits.precisionRiskReduction({operator:false,qa:false}),0);
+  assert.equal(traits.precisionRiskReduction({operator:true,qa:true}),0.02);
+  assert.equal(traits.commercialTrustBonus([{role:"commercial",trait:"chiaro"},{role:"commercial",trait:"chiaro"},{role:"commercial",trait:"negoziatore"}]),2);
+  assert.match(traits.traitDescription({role:"qa",trait:"calmo"}),/15%/);
+});
+test("M2.4b precision evidence belongs to the actual lot and survives save migration",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Precision evidence","sintesi"));
+  const op=g.staff.find(s=>s.role==="operator"),qa=g.staff.find(s=>s.role==="qa");
+  op.trait="preciso";qa.trait="preciso";
+  g=model.tick(model.tick(g));
+  g=model.acceptOffer(g,g.offers.find(o=>o.intro).id);
+  g=model.tick(g);
+  const job=g.jobs.find(j=>j.intro);
+  assert.ok(job,"intro lot should still be active after one week");
+  assert.equal(job.lotTraitEvidence?.operator,true);
+  assert.deepEqual(model.normalize(JSON.parse(JSON.stringify(g))).jobs.find(j=>j.id===job.id).lotTraitEvidence,job.lotTraitEvidence);
+  for(let i=0;i<8&&g.jobs.some(j=>j.id===job.id);i++)g=model.tick(g);
+  assert.ok(g.stats.batches>0);
+});
