@@ -251,3 +251,51 @@ test("actual exterior models retain intended world bounds and geometry budgets",
     }
   }finally{for(const r of roots){const gs=new Set(),ms=new Set();r.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}}
 });
+
+import { CORRIDOR_SIDES,corridorModules,corridorKind,corridorPieces,createCorridorArchitecture } from "../src/tycoon/art/corridorArchitecture.ts";
+test("all sixteen corridor masks: aligned open edges, clear passage and closed-side architecture",()=>{
+  const counts={};
+  for(let mask=0;mask<16;mask++){
+    const m={c:2,r:3,open:mask,doors:0,reachable:true};
+    const pieces=corridorPieces(m);
+    counts[corridorKind(mask)]=(counts[corridorKind(mask)]??0)+1;
+    for(const p of pieces){
+      assert.ok(Math.abs(p.x)+p.w/2<=1.2+1e-8,"width");
+      assert.ok(Math.abs(p.z)+p.d/2<=1.2+1e-8,"depth");
+      assert.ok(p.y+p.h/2<=.28,"cutaway height");
+    }
+    for(const s of CORRIDOR_SIDES){
+      const onSide=p=>p.x*s.dc+p.z*s.dr>.8;
+      const inlays=pieces.filter(p=>p.kind==="inlay"&&onSide(p));
+      const curbs=pieces.filter(p=>p.kind==="curb"&&onSide(p));
+      assert.equal(inlays.length,mask&s.bit?1:0);
+      assert.equal(curbs.length,mask&s.bit?0:1);
+      if(inlays.length){
+        const p=inlays[0];assert.ok(Math.abs(p.x*s.dc+p.z*s.dr+(s.dc?p.w:p.d)/2-1.2)<1e-8,"inlay ends at tile boundary");
+        assert.ok((s.dc?p.d:p.w)>=1.48-1e-8,"walkable band");
+      }
+    }
+    const doors=corridorPieces({...m,doors:mask});
+    assert.equal(doors.filter(p=>p.kind==="threshold").length,CORRIDOR_SIDES.filter(s=>mask&s.bit).length);
+    assert.ok(doors.filter(p=>p.kind==="threshold").every(p=>p.y+p.h/2<=.17));
+  }
+  assert.deepEqual(counts,{isolated:1,end:4,corner:4,straight:2,tee:4,cross:1});
+});
+test("corridor presentation derives reciprocal adjacency and only selected room door apertures",()=>{
+  const nav={corridors:new Set(["2,2","3,2","3,3","8,8"]),reachable:new Set(["2,2","3,2","3,3"]),doors:new Map([
+    ["hq",{inside:{c:2,r:1},outside:{c:2,r:2}}],
+    ["pilot",{inside:{c:4,r:3},outside:{c:3,r:3}}],
+  ])};
+  const modules=corridorModules(nav);
+  assert.deepEqual(modules,[{c:2,r:2,open:3,doors:1,reachable:true},{c:3,r:2,open:12,doors:0,reachable:true},{c:3,r:3,open:3,doors:2,reachable:true},{c:8,r:8,open:0,doors:0,reachable:false}]);
+  const root=createCorridorArchitecture(modules,20,16);
+  try{
+    assert.equal(root.userData.modules,4);assert.equal(root.userData.thresholds,2);
+    assert.equal(root.userData.masks.reduce((a,b)=>a+b,0),4);
+    assert.ok(root.children.length<=7);
+    assert.ok(root.children.every(m=>m.isInstancedMesh&&m.instanceColor&&m.boundingSphere));
+    assert.equal(root.children.reduce((sum,m)=>sum+m.count,0),root.userData.pieces);
+  }finally{root.children.forEach(m=>{m.dispose();m.geometry.dispose();m.material.dispose();});}
+  const empty=createCorridorArchitecture([],20,16);
+  assert.equal(empty.children.length,0);assert.equal(empty.userData.modules,0);
+});
