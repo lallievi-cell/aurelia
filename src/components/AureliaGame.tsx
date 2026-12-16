@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import "./aureliaHud.css";
 import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, FlaskConical, GitBranch, Globe2, Landmark, Map as MapIcon, Minus, Move, Pause, Play, Plus, ScrollText, Users, X } from "lucide-react";
 import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp } from "@/tycoon/audio";
 import { Campus3D } from "@/components/Campus3D";
@@ -405,10 +406,10 @@ export function AureliaGame() {
   const lastNet = game.lastWeekSummary?.net ?? 0;
 
   return (
-    <div data-testid="aurelia-game" className="flex h-dvh flex-col bg-paper text-ink">
-      <header className="hud safe-top z-20 flex items-center justify-between gap-1.5 px-3 pb-2 backdrop-blur-md">
+    <div data-testid="aurelia-game" data-tab={tab} className="aurelia-shell flex h-dvh flex-col bg-paper text-ink">
+      <header className="aurelia-header hud safe-top z-20 flex items-center justify-between gap-1.5 px-3 pb-2 backdrop-blur-md">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div className="relative shrink-0">
+          <div className="aurelia-crest relative shrink-0">
             <img
               src={`${import.meta.env.BASE_URL}aurelia/crest.png`}
               alt="Aurelia CDMO"
@@ -416,14 +417,14 @@ export function AureliaGame() {
             />
           </div>
           <div className="min-w-0">
-            <p className="truncate text-[10px] font-semibold tracking-wide text-teal uppercase">{game.chapter}</p>
+            <p className="aurelia-chapter truncate text-[10px] font-semibold tracking-wide text-teal uppercase">{game.chapter}</p>
             <p className="truncate font-display text-xl leading-none tracking-tight">{game.name}</p>
-            <p className="text-[11px] text-mist font-medium">anno {yearOf(game.week)}</p>
+            <p className="aurelia-year text-[11px] text-mist font-medium">anno {yearOf(game.week)}</p>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <div
+          <button type="button" aria-label="Apri bilancio"
             className="cash px-2.5 py-1 text-right cursor-pointer hover:scale-[1.02] active:scale-[0.98] transition-transform select-none"
             onClick={() => {
               soundCash();
@@ -440,9 +441,9 @@ export function AureliaGame() {
               </span>
               <span className="text-white/60">· s.{game.week}</span>
             </div>
-          </div>
+          </button>
 
-          <div className="flex items-center gap-1 bg-card/90 p-0.5 rounded-full border border-line/60 shadow-xs">
+          <div className="aurelia-time flex items-center gap-1 bg-card/90 p-0.5 rounded-full border border-line/60 shadow-xs">
             <button
               type="button"
               aria-label="Avanza di una settimana"
@@ -506,7 +507,7 @@ export function AureliaGame() {
       </header>
 
       {(game.distress?.negativeWeeks??0)>0 && !game.distress?.bankrupt && (
-        <div role="alert" className="bg-amber/15 border-y border-amber/30 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+        <div role="alert" className="aurelia-warning bg-amber/15 border-y border-amber/30 px-3 py-2 flex items-center justify-between gap-2 text-xs">
           <span>Liquidità negativa · {game.distress?.negativeWeeks}/6 settimane. Recupera la cassa prima dell'insolvenza.</span>
           {canRestructure(game) && <button className="shrink-0 rounded-full bg-ink px-3 py-2 text-card" onClick={()=>{setPlaying(false);setTab("world");}}>Piano di salvataggio</button>}
         </div>
@@ -524,10 +525,10 @@ export function AureliaGame() {
           </section>
         </div>
       )}
-      <div className="flex shrink-0 items-center gap-2 border-b border-line bg-paper px-3 py-1.5 text-xs">
+      <div className="aurelia-objective flex shrink-0 items-center gap-2 border-b border-line bg-paper px-3 py-1.5 text-xs">
         {(!game.guideHidden||nextHint.tone==="warning")?<><div className="min-w-0 flex-1">
           <p className="truncate font-semibold text-ink">{nextHint.step? "Primo ciclo · "+nextHint.step+"/8 — ":""}{nextHint.title}</p>
-          <p className="truncate text-mist">{nextHint.detail}</p>
+          <p className="aurelia-objective-detail truncate text-mist">{nextHint.detail}</p>
         </div>
         <button data-testid="campus-next-action" type="button" className="min-h-11 shrink-0 rounded-xl bg-teal px-3 font-semibold text-card" onClick={()=>{
           setMovingRoomId(null);setCell(null);setRoomId(null);setTab(nextHint.tab);setShowGuide(false);
@@ -538,8 +539,8 @@ export function AureliaGame() {
         }}>{nextHint.intent==="play"&&running?"Osserva":nextHint.action}</button></>:<p className="flex-1 text-mist">Guida nascosta · {running?"In attività":"In pausa"}</p>}
         <button type="button" aria-label="Guida e risorse" aria-expanded={showGuide} className="min-h-11 min-w-11 shrink-0 rounded-xl border border-line bg-card font-bold" onClick={()=>setShowGuide(v=>!v)}>?</button>
       </div>
-      {(power?.off.length??0)>0 && <button type="button" className="shrink-0 bg-amber/15 px-3 py-1 text-left text-xs font-medium text-ink" onClick={()=>{setTab("map");setCell(null);setRoomId(power!.off[0]!.roomId);}}>Attrezzature senza corrente · Tocca per controllare</button>}
-      <main data-testid="game-stage" className="relative min-h-0 flex-1">
+      {(power?.off.length??0)>0 && <button type="button" className="aurelia-warning shrink-0 bg-amber/15 px-3 py-1 text-left text-xs font-medium text-ink" onClick={()=>{setTab("map");setCell(null);setRoomId(power!.off[0]!.roomId);}}>Attrezzature senza corrente · Tocca per controllare</button>}
+      <main data-testid="game-stage" className="aurelia-stage relative min-h-0 flex-1">
         {tab === "map" ? (
           viewMode === "3d" ? (
             <Campus3D
@@ -768,7 +769,7 @@ export function AureliaGame() {
         ) : null}
       </main>
 
-      <nav className="dock safe-bot z-20">
+      <nav aria-label="Gestione campus" className="aurelia-dock dock safe-bot z-20">
         <Nav icon={<MapIcon />} label="Campus" on={tab === "map"} click={() => setTab("map")} />
         <Nav icon={<ScrollText />} label="Contratti" on={tab === "deals"} click={() => setTab("deals")} dot={game.offers.length > 0} />
         <Nav icon={<FlaskConical />} label="Ricerca" on={tab === "research"} click={() => setTab("research")} dot={game.pipeline.some((item) => item.waiting)} />
@@ -801,6 +802,7 @@ function Nav({ icon, label, on, click, dot }: { icon: ReactNode; label: string; 
         soundClick();
         click();
       }}
+      aria-current={on?"page":undefined}
       className={`mx-0.5 my-1 flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-[10px] font-semibold transition-all cursor-pointer ${
         on
           ? "bg-teal/15 text-teal shadow-sm scale-[1.04]"
@@ -846,6 +848,7 @@ function Sheet({
   return (
     <section
       data-testid="campus-inspector"
+      data-collapsed={collapsed?"true":"false"}
       className={`sheet absolute z-30 transition-all duration-300 ease-out flex flex-col ${
         collapsed
           ? "inset-x-0 bottom-0 md:inset-x-auto md:right-4 md:bottom-20 md:top-auto md:w-[410px] rounded-t-3xl md:rounded-3xl shadow-xl"
@@ -853,10 +856,10 @@ function Sheet({
       }`}
     >
       {/* Mobile drag bar */}
-      <div className="md:hidden mx-auto mt-2 h-1.5 w-10 rounded-full bg-line shrink-0" />
+      <div className="aurelia-sheet-grip md:hidden mx-auto mt-2 h-1.5 w-10 rounded-full bg-line shrink-0" />
 
       {/* Header */}
-      <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-line/60 bg-paper/95 backdrop-blur-md rounded-t-3xl md:rounded-t-3xl shrink-0">
+      <div className="aurelia-sheet-header flex items-center justify-between gap-2 px-4 py-2.5 border-b border-line/60 bg-paper/95 backdrop-blur-md rounded-t-3xl md:rounded-t-3xl shrink-0">
         <div className="min-w-0 flex-1">
           <h2 className="font-display text-xl sm:text-2xl truncate text-ink leading-tight">{title}</h2>
           {subtitle ? <p className="text-[11px] text-mist truncate mt-0.5">{subtitle}</p> : null}
@@ -887,7 +890,7 @@ function Sheet({
 
       {/* Scrollable Body */}
       {!collapsed && (
-        <div className="flex-1 overflow-y-auto px-4 py-3 min-h-0 space-y-3">
+        <div className="aurelia-sheet-body flex-1 overflow-y-auto px-4 py-3 min-h-0 space-y-3">
           {children}
         </div>
       )}
