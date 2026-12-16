@@ -239,3 +239,58 @@
 .aurelia-shell .atelier-build-specs dd{margin:2px 0;font-size:12px;font-weight:700;overflow-wrap:anywhere;}
 .aurelia-shell .atelier-build-detail>[data-testid="confirm-room-build"]{width:100%;min-height:48px;}
 @media(max-width:360px){.aurelia-shell .atelier-build-filters .atelier-command .atelier-icon{display:none;}.aurelia-shell .atelier-build-card-art{gap:4px;}}
+
+/* UX2.4b — the construction project stays above the map, not in a modal. */
+.aurelia-shell .atelier-placement-panel{position:absolute;z-index:25;left:8px;bottom:8px;width:min(380px,calc(100% - 16px));display:grid;gap:7px;padding:8px 10px;background:#f8f5e8;color:#243832;border:1px solid #a4b2a1;border-top:3px solid #ba8b43;border-radius:8px;box-shadow:0 4px 14px #152c3550;}
+.aurelia-shell .atelier-placement-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;}
+.aurelia-shell .atelier-placement-heading>div{display:grid;gap:2px;min-width:0;}
+.aurelia-shell .atelier-placement-heading span{font-size:10px;font-weight:750;color:#52645b;letter-spacing:.08em;}
+.aurelia-shell .atelier-placement-heading strong{font:600 19px/1.1 Georgia,serif;overflow-wrap:anywhere;}
+.aurelia-shell .atelier-placement-status{display:grid;gap:3px;}
+.aurelia-shell .atelier-placement-status small{font-size:11px;color:#52645b;}
+.aurelia-shell .atelier-placement-actions{display:grid;gap:6px;}
+.aurelia-shell .atelier-placement-nudge{display:flex;gap:3px;}
+.aurelia-shell .atelier-placement-actions>[data-testid="confirm-room-build"]{min-height:44px;width:100%;font-size:13px;}
+.aurelia-shell .aurelia-stage:has(.atelier-placement-panel) .atelier-camera-tray{bottom:auto;top:66px;right:6px;}
+.aurelia-shell .aurelia-stage:has(.atelier-placement-panel) .atelier-map-tools{display:none;}
+.aurelia-shell .aurelia-stage:has(.atelier-placement-panel) .atelier-camera-tray{top:6px;}
+@media(orientation:landscape) and (max-height:600px){
+ .aurelia-shell .atelier-placement-panel{width:min(280px,48%);gap:4px;padding:5px 8px;bottom:5px;left:auto;right:5px;}
+ .aurelia-shell .atelier-placement-heading strong{font-size:16px;}
+ .aurelia-shell .atelier-placement-actions{grid-template-columns:1fr;gap:4px;}
+ .aurelia-shell .atelier-placement-status small{font-size:10px;}
+ .aurelia-shell .aurelia-stage:has(.atelier-placement-panel) .atelier-camera-tray{top:5px;right:auto;left:5px;}
+}
+
+/* UX2.5a — task tabs replace the old vertically stacked room dossier. */
+.aurelia-shell .atelier-room-panel{min-width:0;gap:8px;}
+.aurelia-shell .atelier-room-panel [hidden]{display:none!important;}
+.aurelia-shell .atelier-room-tabs{position:sticky;top:0;z-index:3;display:grid;gap:3px;padding:4px;background:#203b37;border:1px solid #58736a;border-bottom:2px solid #ba8b43;border-radius:6px;min-width:0;}
+.aurelia-shell .atelier-room-tabs .atelier-command{min-width:44px;min-height:44px;padding:4px 1px;display:flex;flex-direction:column;justify-content:center;gap:3px;border-radius:4px;font-size:10px;line-height:1.05;font-weight:700;white-space:nowrap;background:#294943;color:#f7f2e3;border-color:#58736a;box-shadow:none;}
+.aurelia-shell .atelier-room-tabs .atelier-command .atelier-icon{width:18px;height:18px;}
+.aurelia-shell .atelier-room-tabs .atelier-command:hover{background:#365951;color:#f7f2e3;}
+.aurelia-shell .atelier-room-tabs .atelier-command[aria-pressed="true"],.aurelia-shell .atelier-room-tabs .atelier-command[aria-pressed="true"]:hover{background:#e2c48e;color:#243832;border-color:#b99a61;box-shadow:inset 0 -2px #9d7134;}
+.aurelia-shell .atelier-room-overview{display:grid;gap:8px;min-width:0;}
+.aurelia-shell .atelier-room-panel .aurelia-room-status{border-radius:6px;background:#f8f5e8;border:1px solid #a4b2a1;}
+.aurelia-shell .atelier-room-panel .aurelia-room-condition{display:grid;gap:5px;border-radius:5px;}
+.aurelia-shell .atelier-room-panel .aurelia-room-condition>.atelier-command{width:100%;font-size:12px;}
+.aurelia-shell .atelier-room-panel .aurelia-inspector-section{padding:9px 0;border-top:0;}
+.aurelia-shell .atelier-room-panel .aurelia-section-title{color:#243832;font-size:14px;}
+.aurelia-shell .atelier-room-panel .aurelia-section-title>.atelier-icon{width:19px;height:19px;color:#285d50;}
+.aurelia-shell .atelier-room-panel .aurelia-gear-slot,.aurelia-shell .atelier-room-panel .aurelia-crew-row{border:1px solid #a4b2a1;background:#f8f5e8;border-radius:6px;}
+.aurelia-shell .atelier-room-service{display:grid;gap:7px;background:#f8f5e8;border:1px solid #a4b2a1;border-radius:6px;padding:9px;}
+.aurelia-shell .atelier-room-service h3{margin:0;font:750 13px/1.2 system-ui,sans-serif;color:#243832;}
+.aurelia-shell .atelier-room-job{display:grid;gap:5px;border-top:1px solid #a4b2a1;padding-top:7px;}
+.aurelia-shell .atelier-room-job>small{font-size:11px;color:#52645b;}
+.aurelia-shell .atelier-room-progress{height:6px;background:#cbd2c2;border-radius:3px;overflow:hidden;}
+.aurelia-shell .atelier-room-progress i{height:100%;display:block;background:#285d50;}
+.aurelia-shell .atelier-room-location{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+.aurelia-shell .atelier-room-removal{display:grid;gap:5px;margin-top:8px;border-top:1px solid #a4b2a1;padding-top:8px;}
+.aurelia-shell .atelier-room-removal>small{font-size:11px;color:#52645b;}
+.aurelia-shell .atelier-room-confirm{display:grid;gap:7px;padding:9px;background:#f4dfd8;border:1px solid #973b36;border-radius:6px;color:#973b36;}
+.aurelia-shell .atelier-room-confirm p{font-size:12px;margin:0;}
+@media(orientation:landscape) and (max-height:600px){
+ .aurelia-shell .atelier-room-tabs{padding:2px;gap:1px;}
+ .aurelia-shell .atelier-room-tabs .atelier-command{font-size:9px;padding:3px 0;}
+ .aurelia-shell .atelier-room-tabs .atelier-command .atelier-icon{width:16px;height:16px;}
+}

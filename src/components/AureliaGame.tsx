@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./aureliaHud.css";
-import { AtelierCommand, AtelierIcon, AtelierReadout } from "./atelier/Atelier";
+import { AtelierCommand, AtelierIcon, AtelierReadout, AtelierStatus, AtelierEmpty, type AtelierGlyph } from "./atelier/Atelier";
 import { AtelierWorkspace } from "./atelier/AtelierWorkspace";
 import { AtelierCommandDeck } from "./atelier/AtelierCommandDeck";
 import { GearCatalogCard, GearCatalogInfo } from "./AureliaCatalog";
 import { AtelierBuildCatalog } from "./atelier/AtelierBuildCatalog";
+import { AtelierPlacementPanel } from "./atelier/AtelierPlacementPanel";
 import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Minus, Move, Plus, ScrollText, Users, X } from "lucide-react";
 import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, soundWarning, soundBuild, soundInstall, soundTransfer, readAudioSettings, setAudioSettings, setCampusAmbience, releaseCampusAudio, type AudioSettings } from "@/tycoon/audio";
 import { roomActivity } from "@/tycoon/engine/activity";
@@ -148,6 +149,7 @@ import { DecisionModal } from "@/components/DecisionModal";
 import { FinanceView } from "@/components/FinanceView";
 
 type Tab = "map" | "deals" | "research" | "tech" | "team" | "world";
+type RoomSection="overview"|"crew"|"equipment"|"development"|"layout";
 
 function commit(game: Game, setGame: (g: Game) => void) {
   saveGame(game);
@@ -163,7 +165,11 @@ export function AureliaGame() {
   const [focus, setFocus] = useState<Focus>("sintesi");
   const [cell, setCell] = useState<{ c: number; r: number } | null>(null);
   const [roomId, setRoomId] = useState<string | null>(null);
+  const [roomVisit,setRoomVisit]=useState(0);
+  const [roomEntry,setRoomEntry]=useState<RoomSection>("overview");
   const [movingRoomId, setMovingRoomId] = useState<string | null>(null);
+  const [buildDraft,setBuildDraft]=useState<{type:RoomType;c:number;r:number}|null>(null);
+  useEffect(()=>{if(tab!=="map")setBuildDraft(null);},[tab]);
   const [toast, setToast] = useState<{message:string;tone:"success"|"warning"|"info"} | null>(null);
   const [audio,setAudio]=useState<AudioSettings>(readAudioSettings);
   function changeAudio(next:AudioSettings){setAudio(next);setAudioSettings(next);unlockAudio();}
@@ -183,7 +189,7 @@ export function AureliaGame() {
   const touchMap = useRef<Map<number, { x: number; y: number }>>(new Map());
   const lastPinchDist = useRef<number>(0);
   gameRef.current = game;
-  cellRef.current = cell;
+  cellRef.current = buildDraft??cell;
 
   useEffect(() => {
     loadCampusArt();
@@ -222,6 +228,7 @@ export function AureliaGame() {
         if(e.target instanceof HTMLElement&&(e.target.matches("input,textarea,select")||e.target.isContentEditable))return;
         if(showGuide){setShowGuide(false);e.preventDefault();return;}
         if(tab!=="map"){setTab("map");e.preventDefault();return;}
+        if(buildDraft){setBuildDraft(null);e.preventDefault();return;}
         if(movingRoomId){setMovingRoomId(null);e.preventDefault();return;}
         if(roomId||cell){setRoomId(null);setCell(null);e.preventDefault();return;}
       }
@@ -240,7 +247,7 @@ export function AureliaGame() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [showGuide,tab,movingRoomId,roomId,cell]);
+  }, [showGuide,tab,movingRoomId,roomId,cell,buildDraft]);
 
   // One authoritative tick per timeout. Never catch up after a hidden tab or pause.
   const simulationBlocked=!canAdvance(game);
@@ -379,6 +386,7 @@ export function AureliaGame() {
     const rect = e.currentTarget.getBoundingClientRect();
     const localX = e.clientX - rect.left;
     const localY = e.clientY - rect.top;
+    if(buildDraft){const hit=pickTile(localX,localY,rect.width,rect.height,cam.current,game);if(hit)setBuildDraft({...buildDraft,...hit});return;}
     const sign = pickSign(localX, localY);
     if (sign) {
       const parcel = PARCELS.find((item) => item.id === sign);
@@ -395,7 +403,7 @@ export function AureliaGame() {
       return;
     }
     if (tile.roomId) {
-      setRoomId(tile.roomId);
+      setRoomEntry("overview");setRoomVisit(v=>v+1);setRoomId(tile.roomId);
       setCell(null);
       return;
     }
@@ -440,6 +448,7 @@ export function AureliaGame() {
   const upgrades=introUpgrades(game);
   const running=playing&&!simulationBlocked;
   const lastNet = game.lastWeekSummary?.net ?? 0;
+  const buildBlock=buildDraft?canPlace(game,buildDraft.type,buildDraft.c,buildDraft.r):null;
 
   return (
     <div data-testid="aurelia-game" data-tab={tab} className="aurelia-shell flex h-dvh flex-col bg-paper text-ink">
@@ -466,7 +475,7 @@ export function AureliaGame() {
             <h2 className="font-display text-4xl">Insolvenza</h2>
             <p>La cassa è rimasta negativa per sei settimane consecutive. L'attività è cessata.</p>
             <p>Lotti consegnati: {game.stats.batches} · Cassa: {euro(game.cash)}</p>
-            <button className="rounded-full bg-teal py-3 font-semibold" onClick={()=>{if(!armReset){setArmReset(true);return;} clearGame();setGame(null);setPlaying(false);setArmReset(false);setRoomId(null);setCell(null);}}>
+            <button className="rounded-full bg-teal py-3 font-semibold" onClick={()=>{if(!armReset){setArmReset(true);return;} clearGame();setBuildDraft(null);setGame(null);setPlaying(false);setArmReset(false);setRoomId(null);setCell(null);}}>
               {armReset?"Conferma nuova partita":"Avvia una nuova azienda"}
             </button>
           </section>
@@ -478,15 +487,15 @@ export function AureliaGame() {
           <p className="aurelia-objective-detail truncate text-mist">{nextHint.detail}</p>
         </div>
         <AtelierCommand data-testid="campus-next-action" variant="primary" className="shrink-0" onClick={()=>{
-          setMovingRoomId(null);setCell(null);setRoomId(null);setTab(nextHint.tab);setShowGuide(false);
+          setBuildDraft(null);setMovingRoomId(null);setCell(null);setRoomId(null);setTab(nextHint.tab);setShowGuide(false);
           if(nextHint.intent==="upgrade"){setPlaying(false);setShowGuide(true);return;}
           if(nextHint.intent==="play"){if(canAdvance(gameRef.current))setPlaying(true);return;}
-          if(nextHint.roomId)setRoomId(nextHint.roomId);
+          if(nextHint.roomId){setRoomEntry(nextHint.title==="Manca il personale"?"crew":nextHint.title==="Manca l\'attrezzatura"||nextHint.title==="Attrezzatura spenta"?"equipment":"overview");setRoomVisit(v=>v+1);setRoomId(nextHint.roomId);}
           else if(nextHint.cell)setCell(nextHint.cell);
         }}>{nextHint.intent==="play"&&running?"Osserva":nextHint.action}</AtelierCommand></>:<p className="flex-1 text-mist">Guida nascosta · {running?"In attività":"In pausa"}</p>}
         <AtelierCommand glyph="info" iconOnly aria-label="Guida e risorse" aria-expanded={showGuide} className="shrink-0" onClick={()=>setShowGuide(v=>!v)}/>
       </div>
-      {(power?.off.length??0)>0 && <button type="button" className="aurelia-warning shrink-0 bg-amber/15 px-3 py-1 text-left text-xs font-medium text-ink" onClick={()=>{setTab("map");setCell(null);setRoomId(power!.off[0]!.roomId);}}>Attrezzature senza corrente · Tocca per controllare</button>}
+      {(power?.off.length??0)>0 && <button type="button" className="aurelia-warning shrink-0 bg-amber/15 px-3 py-1 text-left text-xs font-medium text-ink" onClick={()=>{setBuildDraft(null);setTab("map");setCell(null);setRoomEntry("equipment");setRoomVisit(v=>v+1);setRoomId(power!.off[0]!.roomId);}}>Attrezzature senza corrente · Tocca per controllare</button>}
       <main data-testid="game-stage" className="aurelia-stage relative min-h-0 flex-1">
         {tab === "map" ? (
           viewMode === "3d" ? (
@@ -495,12 +504,14 @@ export function AureliaGame() {
               selectedRoomId={roomId}
               selectedCell={cell}
               movingRoomId={movingRoomId}
+              buildDraft={buildDraft?{...buildDraft,valid:!buildBlock}:null}
+              onBuildTarget={hit=>setBuildDraft(d=>d?{...d,...hit}:null)}
               inspectorOpen={Boolean(roomId || cell)}
               playing={running}
               speed={speed}
               onSelectRoom={(id) => {
                 if (movingRoomId) return;
-                setRoomId(id);
+                setRoomEntry("overview");setRoomVisit(v=>v+1);setRoomId(id);
                 setCell(null);
               }}
               onSelectTile={(hit) => {
@@ -511,7 +522,7 @@ export function AureliaGame() {
                   return;
                 }
                 if (tile?.roomId) {
-                  setRoomId(tile.roomId);
+                  setRoomEntry("overview");setRoomVisit(v=>v+1);setRoomId(tile.roomId);
                   setCell(null);
                   return;
                 }
@@ -600,7 +611,7 @@ export function AureliaGame() {
           )
         ) : (
           <AtelierWorkspace key={tab} id={tab} onBack={()=>setTab("map")}>
-            {tab === "deals" ? <Deals game={game} apply={apply} onRoom={(id)=>{setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
+            {tab === "deals" ? <Deals game={game} apply={apply} onRoom={(id)=>{setMovingRoomId(null);setCell(null);setRoomEntry("overview");setRoomVisit(v=>v+1);setRoomId(id);setTab("map");}} /> : null}
             {tab === "research" ? <Research game={game} apply={apply} indication={indication} setIndication={setIndication} /> : null}
             {tab === "tech" ? <TechTree game={game} apply={apply} /> : null}
             {tab === "team" ? <Team game={game} apply={apply} /> : null}
@@ -656,7 +667,7 @@ export function AureliaGame() {
               <p className="text-xs text-mist">Due miglioramenti facoltativi. Scegli quello più utile per il prossimo ordine.</p>
               {upgrades.map(choice=><button key={choice.id} data-testid={`first-upgrade-${choice.id}`} type="button" disabled={!!choice.blocked} className="rounded-xl border border-line bg-paper p-3 text-left disabled:opacity-60 hover:border-teal" onClick={()=>{
                 const next=buyIntroUpgrade(game,choice.id);apply(next);
-                if(typeof next!=="string"){soundLevelUp();setShowGuide(false);setCell(null);setRoomId(choice.roomId);setTab("map");notify("Miglioramento installato: "+choice.title,"success");}
+                if(typeof next!=="string"){soundLevelUp();setShowGuide(false);setCell(null);setRoomEntry("overview");setRoomVisit(v=>v+1);setRoomId(choice.roomId);setTab("map");notify("Miglioramento installato: "+choice.title,"success");}
               }}>
                 <span className="flex items-center justify-between gap-2 font-semibold"><span>{choice.title}</span><span>{euro(choice.cost)}</span></span>
                 <span className="mt-1 block text-sm text-mist">{choice.description}</span>
@@ -682,7 +693,12 @@ export function AureliaGame() {
         {toast ? <div data-testid="campus-feedback" data-tone={toast.tone} className="aurelia-feedback absolute z-40"><div role="status" className="aurelia-feedback-message"><span className="aurelia-feedback-label">{toast.tone==="success"?"COMPLETATO":toast.tone==="warning"?"ATTENZIONE":"CAMPUS"}</span><p>{toast.message}</p></div><button type="button" aria-label="Chiudi notifica" onClick={()=>setToast(null)}><X className="h-4 w-4"/></button></div> : null}
         {waiting && playing ? <p className="absolute top-16 right-16 left-3 rounded-xl bg-amber px-3 py-2 text-sm text-ink">{waiting.code} aspetta una decisione. Pausa.</p> : null}
 
-        {tab === "map" && cell ? (
+        {tab==="map"&&buildDraft&&<AtelierPlacementPanel draft={buildDraft} block={buildBlock} onTarget={(c,r)=>setBuildDraft(d=>d?{...d,c,r}:null)} onCancel={()=>setBuildDraft(null)} onConfirm={()=>{
+          const current=gameRef.current;if(!current)return;
+          const result=placeRoom(current,buildDraft.type,buildDraft.c,buildDraft.r);apply(result);
+          if(typeof result!=="string")setBuildDraft(null);
+        }}/>}
+        {tab === "map" && cell && !buildDraft ? (
           <BuildSheet
             key={`${cell.c}-${cell.r}`}
             game={game}
@@ -691,6 +707,7 @@ export function AureliaGame() {
             suggestedRoom={!game.guideHidden&&nextHint.cell?.c===cell.c&&nextHint.cell?.r===cell.r?nextHint.suggestedRoom:undefined}
             apply={apply}
             close={() => setCell(null)}
+            onPreview={type=>{setBuildDraft({type,c:cell.c,r:cell.r});setRoomId(null);setCell(null);setMovingRoomId(null);}}
             bought={() => {
               cam.current.user = false;
               cam.current.panX = 0;
@@ -706,6 +723,7 @@ export function AureliaGame() {
             back
           >
             <RoomPanel
+              key={`${room.id}:${roomVisit}`} initialSection={roomEntry}
               game={game}
               id={room.id}
               apply={apply}
@@ -841,7 +859,7 @@ function scienceHint(game: Game) {
   return "Nessuno produce scienza. Lascia uno scienziato in panchina, oppure mettilo nel lab di scoperta con l'LC-MS acceso.";
 }
 
-function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom }: { game: Game; c: number; r: number; suggestedRoom?: RoomType; apply: (g: Game | string) => void; close: () => void; bought: () => void }) {
+function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview }: { game: Game; c: number; r: number; suggestedRoom?: RoomType; apply: (g: Game | string) => void; close: () => void; bought: () => void;onPreview:(type:RoomType)=>void }) {
   const parcel = parcelAt(c, r);
   const tile = game.tiles[r]![c]!;
   const [want, setWant] = useState<"path" | "room" | null>(tile?.corridor ? "path" : null);
@@ -940,9 +958,7 @@ function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom }: { game:
           <div className="mt-3 space-y-2">
             <div className="aurelia-catalog-header" data-testid="room-catalog-summary"><strong>Catalogo stanze</strong><small>{available}/{options.length} disponibili</small></div>
             <p className="text-xs text-mist">La casella selezionata è l'angolo nord-ovest. Seleziona una stanza per verificarne costi e ingombro prima di costruire.</p>
-            <AtelierBuildCatalog entries={ordered} suggested={suggestedRoom} cash={game.cash} onBuild={type=>{
-              const result=placeRoom(game,type,c,r);apply(result);if(typeof result!=="string")close();
-            }}/>
+            <AtelierBuildCatalog entries={ordered} suggested={suggestedRoom} cash={game.cash} onBuild={onPreview}/>
           </div>
         )
       ) : null}
@@ -955,17 +971,22 @@ function RoomPanel({
   id,
   apply,
   close,
-  onStartMove,
+  onStartMove,initialSection="overview",
 }: {
   game: Game;
   id: string;
   apply: (g: Game | string) => void;
   close: () => void;
   onStartMove?: (id: string) => void;
+  initialSection?:RoomSection;
 }) {
   const room = game.rooms.find((item) => item.id === id);
   const [pick, setPick] = useState<number | null>(null);
-  useEffect(() => setPick(null), [id]);
+  const [section,setSection]=useState<RoomSection>(initialSection);
+  const [confirmRemoval,setConfirmRemoval]=useState(false);
+  const panelRef=useRef<HTMLDivElement>(null);
+  useEffect(()=>{const body=panelRef.current?.closest(".aurelia-sheet-body");if(body)body.scrollTop=0;},[]);
+  function choose(next:RoomSection){setSection(next);setConfirmRemoval(false);const body=panelRef.current?.closest(".aurelia-sheet-body");if(body)body.scrollTop=0;}
   if (!room) return null;
   const def = roomDef(room.type);
   const crew = staffIn(game, id);
@@ -977,17 +998,22 @@ function RoomPanel({
   const operational=room.slots.filter((s,i)=>s.item&&gearOperational(game,id,i)).length;
   const presentations=new Map(staffPresentation(game).filter(p=>p.roomId===id).map(p=>[p.staffId,p]));
   const poseLabels={walking:"In arrivo",blocked:"Percorso bloccato",idle:"In attesa",waiting:"In attesa",ready:"Pronto alla postazione",working:"In lavorazione",support:"Supporto operativo"} as const;
-  const shortcuts=[...(def.role?[{id:"room-crew-section",label:"Personale",icon:Users}]:[]),{id:"room-equipment-section",label:"Attrezzature",icon:Box},{id:"room-development-section",label:"Sviluppo",icon:GitBranch},{id:"room-layout-section",label:"Disposizione",icon:Move}];
+  const tabs:{id:RoomSection;label:string;glyph:AtelierGlyph;target:string}[]=[
+    {id:"overview",label:"Stato",glyph:"info",target:"room-status-summary"},
+    {id:"equipment",label:"Strumenti",glyph:"reactor",target:"room-equipment-section"},
+    ...(def.role?[{id:"crew" as const,label:"Staff",glyph:"staff" as const,target:"room-crew-section"}]:[]),
+    {id:"development",label:"Sviluppo",glyph:"tech",target:"room-development-section"},
+    {id:"layout",label:"Layout",glyph:"build",target:"room-layout-section"},
+  ];
+  const activeSection=section==="crew"&&!def.role?"overview":section;
+  const jobs=game.jobs.filter(j=>j.roomId===id&&j.status==="active");
+  const removalBlock=installed?"Prima togli macchine e arredi.":game.jobs.some(j=>j.roomId===id)?"C'è un lotto in corso.":null;
   return (
-    <div data-testid="room-management" className="aurelia-room-panel grid gap-3">
-      <nav className="aurelia-room-shortcuts" aria-label="Sezioni della stanza">
-        {shortcuts.map(({id:section,label,icon:Icon})=><button key={section} type="button" aria-label={"Vai a "+label.toLowerCase()} data-testid={"jump-"+section} onClick={event=>{
-          const panel=event.currentTarget.closest("[data-testid=room-management]");
-          const body=event.currentTarget.closest(".aurelia-sheet-body");
-          const target=panel?.querySelector(`[data-testid="${section}"]`);
-          if(body&&target)body.scrollTop+=target.getBoundingClientRect().top-body.getBoundingClientRect().top-6;
-        }}><Icon className="h-4 w-4" aria-hidden="true"/><span>{label}</span></button>)}
+    <div ref={panelRef} data-testid="room-management" data-room-id={id} data-section={activeSection} className="aurelia-room-panel atelier-room-panel grid gap-2">
+      <nav className="atelier-room-tabs" aria-label="Sezioni della stanza" style={{gridTemplateColumns:`repeat(${tabs.length},minmax(0,1fr))`}}>
+        {tabs.map(tab=><AtelierCommand key={tab.id} data-testid={"jump-"+tab.target} aria-pressed={activeSection===tab.id} glyph={tab.glyph} onClick={()=>choose(tab.id)}>{tab.label}</AtelierCommand>)}
       </nav>
+      <div className="atelier-room-overview" hidden={activeSection!=="overview"}>
       <section data-testid="room-status-summary" aria-label="Stato della stanza" className="aurelia-room-status">
         <div className="flex items-center justify-between gap-2">
           <span className="aurelia-room-kicker">Stato operativo</span>
@@ -999,19 +1025,24 @@ function RoomPanel({
           {def.role&&<div><span>Personale</span><strong>{crew.length}/{slotsFor(room)}</strong><small>assegnato / posti</small><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:100*crew.length/Math.max(1,slotsFor(room))+"%"}}/></span></div>}
         </div>
         <div className={`aurelia-room-condition ${status.tone==="warning"?"is-warning":"is-ready"}`}>
-          <p className="font-semibold">{status.title}</p>
+          <AtelierStatus tone={status.tone==="warning"?"waiting":"ready"}>{status.title}</AtelierStatus>
           <p className="text-sm text-mist">{status.detail}</p>
           {room.halt>0&&<p className="text-xs">Fermo per {room.halt} sett.</p>}
+          {(status.title==="Manca l\'attrezzatura"||status.title==="Attrezzatura spenta")&&<AtelierCommand variant="primary" glyph="reactor" onClick={()=>choose("equipment")}>Gestisci attrezzature</AtelierCommand>}
+          {status.title==="Manca il personale"&&<AtelierCommand variant="primary" glyph="staff" onClick={()=>choose("crew")}>Gestisci personale</AtelierCommand>}
         </div>
       </section>
       {!online&&<div data-testid="room-connection" className="rounded-xl border border-amber/40 bg-paper p-3 text-sm">{connection?.length?<><p>Servono {connection.length} tratti di corridoio per raggiungere la direzione.</p><button data-testid="connect-room" type="button" disabled={game.cash<8000} className="mt-2 min-h-11 w-full rounded-xl bg-teal text-card font-semibold disabled:opacity-50" onClick={()=>{const p=connection[0]!;apply(placeCorridor(game,p.c,p.r));}}>Costruisci prossimo tratto · 8.000 €</button></>:<p>Non c’è un percorso libero nel lotto. Ricolloca la stanza oppure libera spazio.</p>}</div>}
       {room.type==="qc"&&<div data-testid="qc-service" className="rounded-xl bg-paper p-3 text-sm"><p className="font-semibold">Capacità di controllo</p><p>{qcRoomCapacity(game,room).toFixed(2).replace(".",",")} lotti equivalenti / sett. in questa stanza</p><p className="text-mist">Campus: {qcCapacity(game).toFixed(2).replace(".",",")} · {game.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length} in attesa</p><p className="text-xs text-mist">Conta il limite più basso tra strumenti e analisti.</p></div>}
       {room.type==="discovery"&&<div data-testid="research-room-service" className="rounded-xl bg-paper p-3 text-sm"><p className="font-semibold">Attività di ricerca</p>{(()=>{const lab=researchPlan(game).labs.find(l=>l.roomId===room.id);return <p>{!lab?"Prepara il banco e assegna uno scienziato.":lab.projectId?"Progetto in lavorazione · "+lab.projectWork.toFixed(2)+" unità / sett.":lab.science.toFixed(2)+" punti conoscenza / sett."}</p>;})()}</div>}
       {(room.type==="warehouse"||room.type==="cold")&&<div className="rounded-xl bg-paper p-3 text-sm"><p className="font-semibold">Scorte del campus</p>{(room.type==="cold"?["vials"] as const:["api","solvent","eccipient"] as const).map(key=><p key={key}>{MAT_LABEL[key]}: {game[key]}/{capOf(game,key)} {game[key]>capOf(game,key)?"· scorte conservate, riordino limitato":""}</p>)}</div>}
+      {jobs.length>0&&<section data-testid="room-active-production" className="atelier-room-service"><h3>Produzione in corso</h3>{jobs.map(job=>{const state=productionStatus(game,job);return <div key={job.id} className="atelier-room-job"><strong>{job.client}</strong><AtelierStatus tone={state.blocked?"blocked":"running"}>{state.label}</AtelierStatus><small>{state.detail}</small><div className="atelier-room-progress" role="progressbar" aria-label="Avanzamento lotto" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(100*Math.max(0,Math.min(1,lotProgress(job))))}><i style={{width:100*Math.max(0,Math.min(1,lotProgress(job)))+"%"}}/></div><small>Scadenza · settimana {job.due}</small></div>})}</section>}
+      <details className="aurelia-room-about"><summary>Informazioni sulla stanza</summary><p className="mt-2 text-sm text-mist">{def.blurb}</p><p className="mt-1 text-xs text-mist">Copertura qualità campus: {Math.round(coverage(game))}.</p></details>
+      </div>
       {def.role ? (
-        <section data-testid="room-crew-section" aria-label="Personale" className="aurelia-inspector-section grid gap-2">
-          <h3 className="aurelia-section-title"><Users className="h-4 w-4"/> Personale <span>{crew.length} assegnati</span></h3>
-          {crew.length===0&&free.length===0&&<p className="text-sm text-mist">Nessun addetto disponibile. Puoi assumere personale dalla sezione Staff.</p>}
+        <section hidden={activeSection!=="crew"} data-testid="room-crew-section" aria-label="Personale" className="aurelia-inspector-section grid gap-2">
+          <h3 className="aurelia-section-title"><AtelierIcon name="staff"/> Personale <span>{crew.length}/{slotsFor(room)}</span></h3>
+          {crew.length===0&&free.length===0&&<AtelierEmpty glyph="staff" title="Nessun addetto disponibile">Puoi assumere personale dalla sezione Staff.</AtelierEmpty>}
           {crew.map((s) => (
             <div key={s.id} className="aurelia-crew-row flex items-center justify-between rounded-xl bg-paper px-3 py-2">
               <span className="min-w-0">
@@ -1019,9 +1050,7 @@ function RoomPanel({
                 <span className="block text-sm text-mist">{TRAIT_LABEL[s.trait]} · abilità {s.skill}</span>
                 <span data-testid={"room-staff-state-"+s.id} data-pose={presentations.get(s.id)?.pose??"idle"} className="aurelia-crew-state">{poseLabels[presentations.get(s.id)?.pose??"idle"]}</span>
               </span>
-              <button type="button" className="min-h-11 rounded-full px-3 text-sm text-teal hover:bg-teal/10 transition-colors" data-testid={`unassign-${s.role}`} onClick={() => { soundClick(); apply(assign(game, s.id, null)); }}>
-                Togli
-              </button>
+              <AtelierCommand data-testid={`unassign-${s.role}`} onClick={() => { soundClick(); apply(assign(game, s.id, null)); }}>Togli</AtelierCommand>
             </div>
           ))}
           {free.map((s) => (
@@ -1031,8 +1060,8 @@ function RoomPanel({
           ))}
         </section>
       ) : null}
-      <section data-testid="room-equipment-section" aria-label="Attrezzature" className="aurelia-inspector-section grid gap-2">
-      <h3 className="aurelia-section-title"><Box className="h-4 w-4"/> Attrezzature <span>{installed}/{room.slots.length}</span></h3>
+      <section hidden={activeSection!=="equipment"} data-testid="room-equipment-section" aria-label="Attrezzature" className="aurelia-inspector-section grid gap-2">
+      <h3 className="aurelia-section-title"><AtelierIcon name="reactor"/> Attrezzature <span>{installed}/{room.slots.length}</span></h3>
       {room.slots.map((slot, index) => {
         const item = slot.item;
         if (!item) {
@@ -1076,21 +1105,20 @@ function RoomPanel({
         );
       })}
       </section>
-      <section data-testid="room-development-section" aria-label="Sviluppo stanza" className="aurelia-inspector-section grid gap-2">
-      <h3 className="aurelia-section-title"><GitBranch className="h-4 w-4"/> Sviluppo</h3>
+      <section hidden={activeSection!=="development"} data-testid="room-development-section" aria-label="Sviluppo stanza" className="aurelia-inspector-section grid gap-2">
+      <h3 className="aurelia-section-title"><AtelierIcon name="tech"/> Sviluppo</h3>
       {room.level < 3 ? (
         <div>
-          <button type="button" className="min-h-11 w-full rounded-full bg-ink text-card hover:bg-teal active:scale-95 transition-all shadow-xs" onClick={() => { soundLevelUp(); apply(upgradeRoom(game, id)); }}>
+          <AtelierCommand variant="primary" className="w-full" disabled={game.cash<upgradeRoomCost(room)} onClick={() => { soundLevelUp(); apply(upgradeRoom(game, id)); }}>
             Livello stanza {room.level + 1} · {euro(upgradeRoomCost(room))}
-          </button>
+          </AtelierCommand>{game.cash<upgradeRoomCost(room)&&<p className="text-xs text-mist">Cassa insufficiente.</p>}
           <p className="mt-1 text-sm text-mist">{roomLevelNote(room.type)}</p>
         </div>
       ) : null}
       {def.expand && !room.expanded ? (
-        <button type="button" className="min-h-11 rounded-full bg-paper hover:bg-card transition-colors" onClick={() => { soundClick(); apply(expandRoom(game, id)); }}>
+        <div className="grid gap-1"><AtelierCommand disabled={!!canExpand(game,id)} onClick={() => { soundClick(); apply(expandRoom(game, id)); }}>
           Allarga · {euro(Math.round(def.shell * 0.7))}
-          {canExpand(game, id) ? ` · ${canExpand(game, id)}` : ""}
-        </button>
+        </AtelierCommand>{canExpand(game,id)&&<p className="text-xs text-mist">{canExpand(game,id)}</p>}</div>
       ) : null}
       {room.type === "qc" && qcRoomCapacity(game,room)>0 ? (
         <button type="button" className="min-h-11 rounded-full bg-teal font-semibold text-card hover:opacity-95 active:scale-95 transition-all shadow-xs" onClick={() => { soundSuccess(); apply(audit(game)); }}>
@@ -1098,8 +1126,8 @@ function RoomPanel({
         </button>
       ) : null}
       </section>
-      <section data-testid="room-layout-section" aria-label="Disposizione stanza" className="aurelia-inspector-section grid gap-2">
-      <h3 className="aurelia-section-title"><Move className="h-4 w-4"/> Disposizione</h3>
+      <section hidden={activeSection!=="layout"} data-testid="room-layout-section" aria-label="Disposizione stanza" className="aurelia-inspector-section grid gap-2">
+      <h3 className="aurelia-section-title"><AtelierIcon name="build"/> Disposizione</h3><div className="atelier-room-location"><AtelierReadout label="Casella" value={`${room.c}, ${room.r}`}/><AtelierReadout label="Ingombro" value={`${room.w} × ${room.h}`}/></div>
       <button
         type="button"
         className="min-h-11 rounded-full bg-paper border border-line text-ink hover:border-teal hover:text-teal font-medium flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs active:scale-98"
@@ -1114,12 +1142,10 @@ function RoomPanel({
       </button>
 
       {room.type !== "hq" ? (
-        <button type="button" className="min-h-11 rounded-full border border-line text-mist hover:text-red-500 hover:border-red-400 transition-colors" onClick={() => { soundCash(); const result = removeRoom(game, id); apply(result); if (typeof result !== "string") close(); }}>
-          Smonta il guscio vuoto
-        </button>
+        <div className="atelier-room-removal"><AtelierCommand variant="danger" disabled={!!removalBlock} onClick={()=>setConfirmRemoval(true)}>Smonta il guscio vuoto</AtelierCommand>{removalBlock?<small>{removalBlock}</small>:<small>Rimborso {euro(Math.round(def.shell*.5))} · {crew.length?`${crew.length} addetti tornano disponibili.`:"Nessun addetto assegnato."}</small>}{confirmRemoval&&!removalBlock&&<div data-testid="room-removal-confirm" className="atelier-room-confirm"><strong>Confermi lo smontaggio?</strong><p>La stanza verrà rimossa definitivamente.</p><AtelierCommand onClick={()=>setConfirmRemoval(false)}>Annulla</AtelierCommand><AtelierCommand variant="danger" onClick={()=>{const result=removeRoom(game,id);apply(result);if(typeof result!=="string"){soundCash();close();}}}>Conferma smontaggio</AtelierCommand></div>}</div>
       ) : null}
       </section>
-      <details className="aurelia-room-about"><summary>Informazioni sulla stanza</summary><p className="mt-2 text-sm text-mist">{def.blurb}</p><p className="mt-1 text-xs text-mist">Copertura qualità campus: {Math.round(coverage(game))}.</p></details>
+
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ThreeCampus } from "@/tycoon/threeCampus";
-import { type Game } from "@/tycoon/model";
+import { type Game,type RoomType } from "@/tycoon/model";
 import { Box } from "lucide-react";
 import { AtelierMapTools, AtelierCameraTools, type CampusOverlay } from "./atelier/AtelierMapTools";
 
@@ -10,6 +10,8 @@ export interface Campus3DProps {
   selectedCell: { c: number; r: number } | null;
   movingRoomId: string | null;
   inspectorOpen?: boolean;
+  buildDraft?:{type:RoomType;c:number;r:number;valid:boolean}|null;
+  onBuildTarget?:(cell:{c:number;r:number})=>void;
   playing:boolean;
   speed:1|2|4;
   onSelectRoom: (roomId: string) => void;
@@ -27,6 +29,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   selectedCell,
   movingRoomId,
   inspectorOpen,
+  buildDraft,onBuildTarget,
   playing,
   speed,
   onSelectRoom,
@@ -66,6 +69,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
         onDemolishTile: (cell) => {
           onDemolishTile?.(cell);
         },
+        onBuildTarget:cell=>onBuildTarget?.(cell),
       });
 
       campusRef.current = campus;
@@ -117,10 +121,11 @@ export const Campus3D: React.FC<Campus3DProps> = ({
         onSelectTile,
         onSelectParcel,
         onMoveRoom,
-        onDemolishTile,
+        onDemolishTile,onBuildTarget,
       });
     }
-  }, [onSelectRoom, onSelectTile, onSelectParcel, onMoveRoom, onDemolishTile]);
+  }, [onSelectRoom, onSelectTile, onSelectParcel, onMoveRoom, onDemolishTile,onBuildTarget]);
+  useEffect(()=>{if(buildDraft){setBulldozer(false);campusRef.current?.setBulldozerMode(false);}campusRef.current?.setBuildDraft(buildDraft??null);},[buildDraft?.type,buildDraft?.c,buildDraft?.r,buildDraft?.valid]);
 
   useEffect(()=>{campusRef.current?.setPlayback(playing,speed);},[playing,speed]);
 
@@ -180,7 +185,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
         className={`absolute inset-0 w-full h-full touch-none ${
           bulldozer
             ? "cursor-crosshair"
-            : movingRoomId
+            : movingRoomId||buildDraft
             ? "cursor-copy"
             : "cursor-grab active:cursor-grabbing"
         }`}
@@ -209,7 +214,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
       )}
 
       <AtelierMapTools overlay={overlay} onOverlay={setOverlay} bulldozer={bulldozer}
-        onDemolish={()=>{if(movingRoomId)onCancelMove?.();setBulldozer(v=>!v);}}
+        onDemolish={()=>{if(buildDraft)return;if(movingRoomId)onCancelMove?.();setBulldozer(v=>!v);}}
         onEndDemolish={()=>setBulldozer(false)} onToggle2D={onToggle2D}
         rooms={activeRooms} installed={totalProps} slots={totalSlots}
         moving={!!movingRoomId&&!!movingRoom} onCancelMove={onCancelMove}/>
