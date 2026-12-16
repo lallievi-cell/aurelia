@@ -72,6 +72,42 @@ try{
    for(const c of commandBounds.controls){assert.ok(c.w>=44&&c.h>=44,"command control target too small");assert.ok(c.left>=commandBounds.header.left-1&&c.right<=commandBounds.header.right+1,"command control clipped");}
    p.commandBounds=commandBounds;
    const starter=await capture(page,p,"starter");
+   const mapTools=page.getByTestId("campus-tools"),cameraTools=page.getByTestId("campus-camera-controls");
+   const overlays=mapTools.getByRole("group",{name:"Visualizzazioni campus"});
+   assert.equal(await overlays.getByRole("button").count(),4);
+   assert.equal(await cameraTools.getByRole("button").count(),5);
+   const mapGeometry=async()=>{
+    return page.evaluate(()=>{
+     const stage=document.querySelector('[data-testid="game-stage"]').getBoundingClientRect();
+     const rect=el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};};
+     const tools=document.querySelector('[data-testid="campus-tools"]'),camera=document.querySelector('[data-testid="campus-camera-controls"]'),inspector=document.querySelector('[data-testid="campus-inspector"]');
+     return {stage:{x:stage.x,y:stage.y,w:stage.width,h:stage.height},tools:rect(tools),camera:rect(camera),inspector:inspector?rect(inspector):null,buttons:[...tools.querySelectorAll("button"),...camera.querySelectorAll("button")].map(rect)};
+    });
+   };
+   const checkMapGeometry=m=>{
+    for(const b of m.buttons){assert.ok(b.w>=43.9&&b.h>=43.9,"map touch target "+JSON.stringify(b));assert.ok(b.x>=m.stage.x-1&&b.y>=m.stage.y-1&&b.x+b.w<=m.stage.x+m.stage.w+1&&b.y+b.h<=m.stage.y+m.stage.h+1,"map control outside stage");}
+    if(m.inspector){const i=m.inspector;const overlap=(b)=>Math.min(b.x+b.w,i.x+i.w)-Math.max(b.x,i.x)>1&&Math.min(b.y+b.h,i.y+i.h)-Math.max(b.y,i.y)>1;assert.ok(!overlap(m.camera),"camera overlaps inspector");}
+   };
+   checkMapGeometry(await mapGeometry());
+   for(const [label,mode,legend] of [["Rete kW","power","Non alimentata"],["Qualità","quality","Sterile / impianto GMP"],["Personale","staff","Ruolo non assegnato"]]){
+    await overlays.getByRole("button",{name:label,exact:true}).click();
+    assert.equal(await mapTools.getAttribute("data-overlay"),mode);
+    assert.equal(await overlays.getByRole("button",{name:label,exact:true}).getAttribute("aria-pressed"),"true");
+    assert.equal(await overlays.locator('[aria-pressed="true"]').count(),1);
+    assert.ok((await mapTools.getByTestId("campus-overlay-legend").innerText()).includes(legend));
+    checkMapGeometry(await mapGeometry());
+   }
+   await capture(page,p,"map-overlay-staff");
+   await overlays.getByRole("button",{name:"Normale",exact:true}).click();
+   assert.equal(await mapTools.getByTestId("campus-overlay-legend").count(),0);
+   await mapTools.getByRole("button",{name:"Demolisci",exact:true}).click();
+   assert.equal(await mapTools.getAttribute("data-mode"),"demolish");
+   const modeNotice=mapTools.getByTestId("campus-mode-notice");
+   assert.equal(await modeNotice.getAttribute("data-mode"),"demolish");
+   await modeNotice.getByRole("button",{name:"Fine",exact:true}).click();
+   assert.equal(await mapTools.getAttribute("data-mode"),"inspect");
+   assert.equal(await modeNotice.count(),0);
+
    assert.ok(starter.share>=minShare,"map area "+starter.share+" below "+minShare);
    const guideToggle=page.locator(".aurelia-objective").getByRole("button",{name:"Guida e risorse",exact:true});
    await guideToggle.click();
@@ -232,6 +268,8 @@ try{
    assert.equal(await panel.locator(".aurelia-gear-slot.is-equipped .aurelia-gear-state").count(),1);
 
    assert.ok((await panel.getByTestId("room-status-summary").innerText()).includes("1/1"));
+   checkMapGeometry(await mapGeometry());
+   assert.equal(await cameraTools.getByRole("button",{name:"Inquadra stanza 3D",exact:true}).count(),1);
    const roomCapture=await capture(page,p,"room-management");
    assert.ok(roomCapture.inspector&&roomCapture.inspector.h>0);
    await inspector.getByRole("button",{name:/^Chiudi/}).click();
