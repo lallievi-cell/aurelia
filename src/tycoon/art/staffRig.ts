@@ -5,11 +5,13 @@ import type { SocialGesture } from "./staffSocial";
 import { sampleWorkMotion,type WorkMotion } from "./staffWorkMotion.ts";
 import { defaultStaffAttire,type StaffAttire } from "./staffAttire.ts";
 import { seatedLegs,seatedActivity,type SeatKind } from "./staffSeat.ts";
+import { expressionSample,type Expression,type Personality } from "./staffPersonality.ts";
 import type { Role } from "../model";
 
 export type StaffRigPose="walking"|"blocked"|"idle"|"waiting"|"ready"|"working"|"support"|"resting";
 type Limb={pivot:THREE.Group;joint:THREE.Group;end:THREE.Group};
-export type StaffRig={root:THREE.Group;body:THREE.Group;head:THREE.Group;arms:[Limb,Limb];legs:[Limb,Limb];marker:THREE.Mesh;role:Role;seed:number};
+type Face={eyes:THREE.Mesh[];brows:THREE.Mesh[];mouth:THREE.Mesh[]};
+export type StaffRig={root:THREE.Group;body:THREE.Group;head:THREE.Group;arms:[Limb,Limb];legs:[Limb,Limb];marker:THREE.Mesh;role:Role;seed:number;face:Face};
 const palette:Record<Role,{coat:string;trousers:string;gloves:string;cover:string;accent:string}>={
  operator:{coat:"#E9EFE9",trousers:"#DFE9E4",gloves:"#427EAB",cover:"#F4F4EC",accent:"#4A99B7"},
  scientist:{coat:"#F5F1E5",trousers:"#486067",gloves:"#559B85",cover:"#3A2D29",accent:"#559B85"},
@@ -61,6 +63,7 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
  }
  if(office)cube(body,accent,0,.70,.123,.039,.135,.015);
  const head=new THREE.Group();head.position.y=.99;body.add(head);
+ const face:Face={eyes:[],brows:[],mouth:[]};
  sphere(head,skin,0,0,0,(.132+faceSeed*.007),.151,.122);
  if(gmp){
   // Full hood with a visible curved visor and respirator panel.
@@ -79,14 +82,14 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
   else sphere(head,cover,0,.102,-.045,.105,.053,.085);
   const eyeSpacing=.042+faceSeed*.012;
   for(const x of [-eyeSpacing,eyeSpacing]){
-   sphere(head,dark,x,.018,.122,.013,.016,.009);
-   const brow=cube(head,cover,x,.047,.121,.033,.011,.009);brow.rotation.z=x<0?.12:-.12;
+   face.eyes.push(sphere(head,dark,x,.018,.122,.013,.016,.009));
+   const brow=cube(head,cover,x,.047,.121,.033,.011,.009);brow.rotation.z=x<0?.12:-.12;face.brows.push(brow);
   }
   sphere(head,skin,0,-.011,.126,.024,.028,.021);
   if(medical){
    sphere(head,gloves,0,-.054,.116,.096,.043,.032);
    cube(head,paper,0,-.045,.145,.105,.010,.006);
-  }else sphere(head,dark,0,-.062,.121,.025,.007,.006);
+  }else for(const side of [-1,1])face.mouth.push(sphere(head,dark,side*.012,-.062,.121,.015,.006,.007));
   if(!medical&&(role==="qa"||role==="regulatory"&&faceSeed>.45)){
    for(const x of [-eyeSpacing,eyeSpacing])sphere(head,dark,x,.018,.132,.032,.023,.009);
    for(const x of [-eyeSpacing,eyeSpacing])sphere(head,skin,x,.018,.139,.023,.017,.005);
@@ -128,7 +131,7 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
  }
  const marker=new THREE.Mesh(new THREE.OctahedronGeometry(.065,0),new THREE.MeshBasicMaterial({color:p.accent,toneMapped:false}));
  marker.position.y=1.28;marker.scale.setScalar(.78);root.add(marker);
- const rig={root,body,head,arms:arms as [Limb,Limb],legs:legs as [Limb,Limb],marker,role,seed};
+ const rig={root,body,head,arms:arms as [Limb,Limb],legs:legs as [Limb,Limb],marker,role,seed,face};
  poseStaffRig(rig,"idle",0,0);
  return rig;
 }
@@ -238,4 +241,21 @@ export function poseSeatedStaff(rig:StaffRig,kind:SeatKind,height:number,blend:n
  rig.marker.position.y=1.28+legs.bodyY;
  rig.root.userData.seatBlend=b;
  rig.root.userData.seatedActivity=b>.95?(reduced?"relax":a.gesture):null;
+}
+
+/** Face joints only: never replace task, seated or gait choreography. Hidden PPE
+ * faces have no eyes/mouth to animate, so use the existing head joint instead. */
+export function applyStaffExpression(rig:StaffRig,expression:Expression,time:number,profile:Personality,reduced=false){
+ const sample=expressionSample(expression,time,rig.seed,profile,reduced);
+ for(const eye of rig.face.eyes)eye.scale.y=.016*sample.eye;
+ for(let i=0;i<rig.face.brows.length;i++){
+  const sign=i===0?-1:1,brow=rig.face.brows[i]!;
+  brow.rotation.z=-sign*(.12+sample.brow);
+ }
+ for(let i=0;i<rig.face.mouth.length;i++){
+  const sign=i===0?-1:1,mouth=rig.face.mouth[i]!;
+  mouth.rotation.z=sign*sample.mouth;mouth.position.y=-.062+Math.abs(sample.mouth)*.006;
+ }
+ if(!reduced&&["idle","waiting","blocked"].includes(rig.root.userData.pose))rig.head.rotation.x+=sample.tilt;
+ rig.root.userData.expression=expression;
 }
