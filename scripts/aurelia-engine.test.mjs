@@ -1774,3 +1774,24 @@ test("welfare distinguishes live capacity, tracked roles and missing historical 
  assert.equal(welfareModule.staffWelfare({...fixture,productionReport:{...report,week:fixture.week-1}}).visits,null);
  assert.equal(welfareModule.staffWelfare({...fixture,staff:[]}).averageEnergy,null);
 });
+
+const researchOverviewModule=load("src/tycoon/engine/researchOverview.ts");
+test("research overview distinguishes blocked, allocated, waiting, review and terminal states",()=>{
+ let {g,labId}=setupResearch();
+ g=model.startProgram(g,"Infezioni","chimica");
+ assert.equal(typeof g,"object");
+ const program=g.pipeline[0];
+ const before=JSON.stringify(g),view=researchOverviewModule.researchOverview(g);
+ assert.equal(view.rows[0].status,"working");
+ assert.equal(view.rows[0].roomId,labId);
+ assert.equal(JSON.stringify(g),before);
+ const queued=researchOverviewModule.researchOverview(model.setResearchPriority(g,"knowledge"));
+ assert.equal(queued.rows[0].status,"queued");
+ assert.equal(queued.rows[0].roomId,null);
+ const fixture={...g,pipeline:[{...program,stage:"discovery",waiting:true},{...program,id:"review-fixture",stage:"review",waiting:false,reviewLeft:3},{...program,id:"approved-fixture",stage:"approved",waiting:false},{...program,id:"archive-fixture",stage:"failed",waiting:false}]};
+ const rows=researchOverviewModule.researchOverview(fixture).rows;
+ assert.equal(rows.find(r=>r.program.id===program.id).status,model.researchGate(fixture,fixture.pipeline[0])?"blocked":"decision");
+ assert.equal(rows.find(r=>r.program.id==="review-fixture").status,"review");
+ assert.equal(rows.find(r=>r.program.id==="approved-fixture").status,"approved");
+ assert.equal(rows.find(r=>r.program.id==="archive-fixture").status,"archived");
+});
