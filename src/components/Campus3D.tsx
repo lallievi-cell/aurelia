@@ -367,7 +367,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
 
       {/* Floating Camera Controls: 360 Rotation, Zoom, Focus (Bottom Right) */}
       <div
-        className={`absolute bottom-4 flex flex-col gap-2 z-10 pointer-events-auto transition-all duration-300 ease-out ${
+        className={`absolute bottom-4 flex flex-col gap-2 z-10 pointer-events-auto transition-all duration-300 ease-out [@media(max-height:500px)]:grid [@media(max-height:500px)]:grid-cols-3 [@media(max-height:500px)]:gap-1 ${
           inspectorOpen ? "right-4 md:right-[432px]" : "right-4"
         }`}
       >
