@@ -1,7 +1,7 @@
 name: Aurelia Starter Art
 on:
   pull_request:
-    branches: [main, aurelia-art/visual-roadmap, aurelia-art/starter-models]
+    branches: [main, aurelia-art/visual-roadmap, aurelia-art/starter-models, aurelia-art/renderer-budget, aurelia-art/lighting, aurelia-art/camera, aurelia-art/landscape]
     paths:
       - 'src/tycoon/art/**'
       - 'scripts/aurelia-starter-art.test.mjs'

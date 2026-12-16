@@ -807,6 +807,8 @@ test("C1.3 normal occupied line and QC queue are not breakdowns; stale QC report
   Object.assign(g.jobs[0],{status:"active",roomId:pilot.id,step:"rilascio",materialsReserved:true,progress:0});
   assert.equal(model.productionStatus(g,g.jobs[1]).blocked,false);
   assert.equal(model.productionStatus(g,g.jobs[1]).issue,"queue");
+  // This fixture represents a staffed, already occupied QC, not staff in transit.
+  load("src/tycoon/engine/staffMotion.ts").refreshStaffMotion(g,true);
   g.productionReport={week:g.week,qcCapacity:1.4,qcUsed:1.4,waitingQC:1,deliveries:[],scrapped:0};
   assert.equal(model.productionStatus(g,g.jobs[0]).label,"Controllo occupato");
   assert.equal(model.productionStatus(g,g.jobs[0]).blocked,false);
@@ -1115,7 +1117,7 @@ test("M2.2b2 hired staff spawn at HQ and walk only legal cardinal steps across t
     const m=g.staffMotion[op.id];
     assert.deepEqual(m.traversed[0],before);
     assert.deepEqual(m.traversed.at(-1),m.cell);
-    assert.ok(m.traversed.length<=4);
+    assert.ok(m.traversed.length<=motion.STEPS_PER_WEEK+1);
     assert.ok(m.traversed.every((p,i)=>!i||Math.abs(p.c-m.traversed[i-1].c)+Math.abs(p.r-m.traversed[i-1].r)===1));
     assert.ok(m.traversed.every(p=>nav.reachable.has(navigation.cellKey(p))||["hq",pilot.id].includes(g.tiles[p.r][p.c].roomId)));
   }
@@ -1156,11 +1158,106 @@ test("M2.2b2 corridor cut blocks and replans movement without teleporting",()=>{
   for(let i=0;i<6&&g.staffMotion[op.id].state!=="arrived";i++)g=model.tick(g);
   assert.equal(g.staffMotion[op.id].state,"arrived");
 });
-test("M2.2b2 motion metadata cannot alter financial or production results",()=>{
+const motion=load("src/tycoon/engine/staffMotion.ts");
+test("M2.2c1 reloading never spends travel time twice",()=>{
   let {game:g}=simulator.setupPilot(model.newGame("Motion isolation","sintesi"));
   g=model.acceptOffer(g,g.offers.find(o=>o.intro).id);
-  const other=structuredClone(g);delete other.staffMotion;
-  const a=model.tick(g),b=model.tick(other);
-  delete a.staffMotion;delete b.staffMotion;
+  g=model.tick(g);
+  const loaded=model.normalize(JSON.parse(JSON.stringify(g)));
+  // Compare persisted state: optional undefined equipment metadata is omitted by JSON.
+  const persisted=state=>JSON.parse(JSON.stringify(state));
+  assert.deepEqual(persisted(model.tick(g)),persisted(model.tick(loaded)));
+});
+test("M2.2c1 real travel reduces service time once, then full output resumes",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Travel costs","sintesi"));
+  const op=g.staff.find(s=>s.role==="operator"),qa=g.staff.find(s=>s.role==="qa");
+  const qc=g.rooms.find(r=>r.type==="qc");
+  const planned=g.staffMotion[op.id].remaining.length;
+  assert.ok(planned>0&&planned<motion.STEPS_PER_WEEK);
+  g=model.acceptOffer(g,g.offers.find(o=>o.intro).id);
+  const still=structuredClone(g);
+  for(const s of still.staff.filter(s=>s.roomId))still.staffMotion[s.id].cell=still.staffMotion[s.id].target;
+  motion.refreshStaffMotion(still);
+  const travelled=model.tick(g),stationary=model.tick(still);
+  assert.equal(motion.staffWorkFraction(travelled,op.id),1-planned/motion.STEPS_PER_WEEK);
+  assert.equal(motion.staffWorkFraction(stationary,op.id),1);
+  assert.ok(travelled.productionReport.work.filter(w=>w.phase!=="rilascio").reduce((n,w)=>n+w.amount,0)<stationary.productionReport.work.filter(w=>w.phase!=="rilascio").reduce((n,w)=>n+w.amount,0));
+  const budget=model.qcServiceBudget(travelled,qc,true);
+  assert.ok(budget.analysts.find(a=>a.id===qa.id).left<model.qcServiceBudget(travelled,qc).analysts.find(a=>a.id===qa.id).left);
+  const next=model.tick(travelled);
+  assert.equal(motion.staffWorkFraction(next,op.id),1);
+  assert.equal(motion.staffWorkFraction(next,qa.id),1);
+});
+test("M2.2c1 stranded operator cannot reserve stock or record work in otherwise connected room",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Stranded operator","sintesi"));
+  const op=g.staff.find(s=>s.role==="operator"),pilot=g.rooms.find(r=>r.type==="pilot");
+  const nav=navigation.campusNavigation(g);
+  const stranded=g.tiles.flatMap((row,r)=>row.map((tile,c)=>({tile,c,r}))).find(p=>!p.tile.roomId&&!p.tile.corridor&&[[1,0],[-1,0],[0,1],[0,-1]].every(([dc,dr])=>!nav.reachable.has(navigation.cellKey({c:p.c+dc,r:p.r+dr}))));
+  assert.ok(stranded);
+  g.staffMotion[op.id].cell={c:stranded.c,r:stranded.r};
+  g=model.acceptOffer(g,g.offers.find(o=>o.intro).id);
+  const next=model.tick(g);
+  assert.equal(next.staffMotion[op.id].state,"blocked");
+  assert.equal(motion.staffWorkFraction(next,op.id),0);
+  assert.equal(next.jobs[0].materialsReserved,false);
+  assert.ok(!next.productionReport.work.some(w=>w.roomId===pilot.id));
+  assert.equal(model.productionStatus(next,next.jobs[0]).label,"Operatore bloccato");
+  assert.equal(activity.roomActivity(next,pilot).crewWorking,false);
+});
+test("M2.2c1 stranded analyst contributes zero QC service even with powered instrument",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Stranded QA","sintesi"));
+  const qa=g.staff.find(s=>s.role==="qa"),qc=g.rooms.find(r=>r.type==="qc"),pilot=g.rooms.find(r=>r.type==="pilot");
+  const nav=navigation.campusNavigation(g);
+  const stranded=g.tiles.flatMap((row,r)=>row.map((tile,c)=>({tile,c,r}))).find(p=>!p.tile.roomId&&!p.tile.corridor&&[[1,0],[-1,0],[0,1],[0,-1]].every(([dc,dr])=>!nav.reachable.has(navigation.cellKey({c:p.c+dc,r:p.r+dr}))));
+  g.staffMotion[qa.id].cell={c:stranded.c,r:stranded.r};
+  g=model.acceptOffer(g,g.offers.find(o=>o.intro).id);
+  Object.assign(g.jobs[0],{status:"active",roomId:pilot.id,step:"rilascio",progress:0,materialsReserved:true});
+  assert.ok(model.qcRoomCapacity(g,qc)>0);
+  const next=model.tick(g);
+  assert.equal(next.productionReport.qcCapacity,0);
+  assert.equal(next.productionReport.qcUsed,0);
+  assert.equal(next.jobs[0].progress,0);
+  assert.equal(next.jobs[0].step,"rilascio");
+  assert.equal(model.productionStatus(next,next.jobs[0]).label,"Analisti bloccati");
+  assert.equal(activity.roomActivity(next,qc).crewWorking,false);
+});
+
+const presentation=load("src/tycoon/engine/staffPresentation.ts");
+test("M2.2c2 one immutable visual snapshot per staff; stable replay token and no replay after load",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Presentation", "sintesi"));
+  const op=g.staff.find(s=>s.role==="operator");
+  const before=JSON.stringify(g),initial=presentation.staffPresentation(g);
+  assert.equal(initial.length,g.staff.length);
+  assert.equal(new Set(initial.map(s=>s.staffId)).size,g.staff.length);
+  assert.equal(initial.find(s=>s.staffId===op.id).pose,"walking");
+  assert.equal(initial.find(s=>s.staffId===op.id).stationIndex,null);
+  assert.equal(JSON.stringify(g),before);
+  g=model.tick(g);
+  const a=presentation.staffPresentation(g),b=presentation.staffPresentation({...g,staff:[...g.staff].reverse()});
   assert.deepEqual(a,b);
+  assert.ok(a.find(s=>s.staffId===op.id).replayToken);
+  assert.equal(presentation.staffPresentation(model.normalize(JSON.parse(JSON.stringify(g)))).find(s=>s.staffId===op.id).replayToken,null);
+  a.find(s=>s.staffId===op.id).cell.c=-99;
+  assert.notEqual(g.staffMotion[op.id].cell.c,-99);
+});
+test("M2.2c2 historical work is not a permanent live reservation and powered station identity is exact",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Visual work", "sintesi"));
+  const op=g.staff.find(s=>s.role==="operator"),pilot=g.rooms.find(r=>r.type==="pilot");
+  g=model.acceptOffer(g,g.offers.find(o=>o.intro).id);
+  g=model.tick(g);
+  const row=presentation.staffPresentation(g).find(s=>s.staffId===op.id);
+  assert.ok(row.lastWork);
+  assert.equal(row.lastWork.roomId,pilot.id);
+  assert.ok(model.gearOn(g,pilot.id,row.lastWork.stationIndex));
+  const historical=structuredClone(g);historical.jobs=[];
+  const idle=presentation.staffPresentation(historical).find(s=>s.staffId===op.id);
+  assert.ok(idle.lastWork);
+  assert.equal(idle.stationIndex,null);
+  assert.notEqual(idle.pose,"working");
+  const off=structuredClone(g);
+  off.rooms.find(r=>r.id===pilot.id).halt=1;
+  const blocked=presentation.staffPresentation(off).find(s=>s.staffId===op.id);
+  assert.equal(blocked.pose,"blocked");
+  assert.equal(blocked.stationIndex,null);
+  assert.equal(blocked.lastWork,null);
 });

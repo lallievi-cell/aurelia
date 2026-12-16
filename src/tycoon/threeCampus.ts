@@ -1,4 +1,8 @@
 import * as THREE from "three";
+import { exteriorSitePlan, createEntrance, createParking, createUtilityYard } from "@/tycoon/art/exteriorArchitecture";
+import { createLandscape, gardenLayout, perimeterLayout, type GardenPoint } from "@/tycoon/art/landscape";
+import { CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM, CAMERA_MOTION_MS, easeCamera, cameraOffset, fitCameraSpan, anchoredPan, decayPan } from "@/tycoon/art/cameraMath";
+import { createCampusLighting, ContactShadows, type ContactFootprint } from "@/tycoon/art/campusLighting";
 import { RenderBudget, renderPixelRatio, terrainSignature } from "@/tycoon/art/renderBudget";
 import { createStarterAsset, hasStarterAsset, type StarterAsset, type AssetActivity } from "@/tycoon/art/starterAssets";
 import { ROOM_ART, ART_PALETTE } from "@/tycoon/art/direction";
@@ -127,8 +131,11 @@ export class ThreeCampus {
   // Camera & 4-Quadrant 360 Rotation
   private camTarget = new THREE.Vector3(0, 0, 0);
   private camOffset = new THREE.Vector3(26, 32, 26);
-  private camAngleIndex = 0; // 0=NW, 1=NE, 2=SE, 3=SW
+  private cameraAngle=Math.PI/4;
+  private cameraMotion:{start:number;fromAngle:number;toAngle:number;fromTarget:THREE.Vector3;toTarget:THREE.Vector3;fromZoom:number;toZoom:number}|null=null;
   private currentZoom = 26;
+  private cameraEvents=new AbortController();
+  private gestureWasPinch=false;
 
   // Interaction, Pixel-Perfect Ground Lock & Touch Pinch
   private isDragging = false;
@@ -159,6 +166,9 @@ export class ThreeCampus {
   private selectedSlab:{mesh:THREE.Mesh;material:THREE.Material|THREE.Material[]}|null=null;
   private selectionMaterial=new THREE.MeshStandardMaterial({color:0xf59e0b,roughness:.35,emissive:0xd97706,emissiveIntensity:.45});
   private renderBudget=new RenderBudget();
+  private lightRig:ReturnType<typeof createCampusLighting>|null=null;
+  private contactShadows:ContactShadows|null=null;
+  private contactFootprints:ContactFootprint[]=[];
   private frameDirty=true;
   private wasContinuous=false;
   private sceneBuilds=0;
@@ -233,7 +243,7 @@ export class ThreeCampus {
     });
     this.renderer.setSize(width, height);
     this.renderer.setPixelRatio(renderPixelRatio(width,height,window.devicePixelRatio,this.renderBudget.tier));
-    this.renderer.shadowMap.enabled = !isMobile;
+    this.renderer.shadowMap.enabled = false;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
@@ -253,6 +263,8 @@ export class ThreeCampus {
       this.isContextLost = false;
       this.environmentBuilt = false;
       this.terrainKey=null;this.frameDirty=true;this.renderBudget.resetSamples();
+      this.lightRig?.configure(this.renderer,this.renderBudget.tier,true);
+      this.lightRig?.invalidate();
       if (this.currentGame) {
         this.rebuildScene();
       }
@@ -260,7 +272,9 @@ export class ThreeCampus {
     });
 
     // 4. Lighting
-    this.setupLighting(isMobile);
+    this.lightRig=createCampusLighting(this.scene);
+    this.lightRig.configure(this.renderer,this.renderBudget.tier);
+    this.contactShadows=new ContactShadows(this.scene);
 
     // 5. Add Groups to Scene (Environment first as background foundation)
     this.scene.add(this.environmentGroup);
@@ -282,55 +296,44 @@ export class ThreeCampus {
     this.renderLoop();
   }
 
-  private setupLighting(isMobile = false) {
-    // Rich natural sky hemisphere light
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x7c9b8f, 0.95);
-    this.scene.add(hemiLight);
-
-    // Golden sunlight with soft shadows
-    const sunLight = new THREE.DirectionalLight(0xfff6e6, 1.6);
-    sunLight.position.set(40, 60, 30);
-    sunLight.castShadow = !isMobile;
-    sunLight.shadow.mapSize.width = 2048;
-    sunLight.shadow.mapSize.height = 2048;
-    const d = 55;
-    sunLight.shadow.camera.left = -d;
-    sunLight.shadow.camera.right = d;
-    sunLight.shadow.camera.top = d;
-    sunLight.shadow.camera.bottom = -d;
-    sunLight.shadow.bias = -0.0002;
-    sunLight.shadow.radius = isMobile ? 1.0 : 2.0;
-    this.scene.add(sunLight);
-
-    // Cool ambient mint fill light from opposite angle
-    const rimLight = new THREE.DirectionalLight(0x9bd8c8, 0.55);
-    rimLight.position.set(-30, 24, -40);
-    this.scene.add(rimLight);
-
-    // Soft warm ground bounce
-    const softBounce = new THREE.DirectionalLight(0xfef08a, 0.2);
-    softBounce.position.set(0, -20, 0);
-    this.scene.add(softBounce);
-  }
-
   private updateCameraPosition() {
     this.camera.position.copy(this.camTarget).add(this.camOffset);
     this.camera.lookAt(this.camTarget);
+    this.camera.updateMatrixWorld(true);
     this.frameDirty=true;
   }
 
-  public setZoom(factor: number) {
-    this.currentZoom = Math.max(14, Math.min(65, this.currentZoom * factor));
-    const width = this.container.clientWidth || 800;
-    const height = this.container.clientHeight || 600;
-    const aspect = width / height;
-    const frustumSize = this.currentZoom;
-    this.camera.left = (-frustumSize * aspect) / 2;
-    this.camera.right = (frustumSize * aspect) / 2;
-    this.camera.top = frustumSize / 2;
-    this.camera.bottom = -frustumSize / 2;
-    this.camera.updateProjectionMatrix();
+  private setZoomSpan(span:number){
+    this.currentZoom=Math.max(CAMERA_MIN_ZOOM,Math.min(CAMERA_MAX_ZOOM,span));
+    const aspect=(this.container.clientWidth||800)/(this.container.clientHeight||600);
+    this.camera.left=-this.currentZoom*aspect/2;this.camera.right=-this.camera.left;
+    this.camera.top=this.currentZoom/2;this.camera.bottom=-this.camera.top;
+    this.camera.updateProjectionMatrix();this.frameDirty=true;
+  }
+  private stopCameraMotion(){this.cameraMotion=null;this.panVelocity={x:0,z:0};}
+  public setZoom(factor:number,screenX?:number,screenY?:number){
+    this.stopCameraMotion();
+    const before=screenX!==undefined&&screenY!==undefined?this.getGroundIntersection(screenX,screenY):null;
+    this.setZoomSpan(this.currentZoom*factor);
+    if(before&&screenX!==undefined&&screenY!==undefined){
+      const after=this.getGroundIntersection(screenX,screenY);
+      if(after){const shift=anchoredPan(before,after);this.camTarget.x+=shift.x;this.camTarget.z+=shift.z;this.clampCameraTarget();this.updateCameraPosition();}
+    }
+  }
+  private beginCameraMotion(angle:number,target:THREE.Vector3,span:number){
+    this.panVelocity={x:0,z:0};
+    this.cameraMotion={start:performance.now(),fromAngle:this.cameraAngle,toAngle:angle,fromTarget:this.camTarget.clone(),toTarget:target.clone(),fromZoom:this.currentZoom,toZoom:span};
     this.frameDirty=true;
+    if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)this.advanceCameraMotion(performance.now()+CAMERA_MOTION_MS);
+  }
+  private advanceCameraMotion(now:number){
+    const m=this.cameraMotion;if(!m)return;
+    const t=Math.min(1,(now-m.start)/CAMERA_MOTION_MS),u=easeCamera(t);
+    this.cameraAngle=THREE.MathUtils.lerp(m.fromAngle,m.toAngle,u);
+    const offset=cameraOffset(this.cameraAngle);this.camOffset.set(offset.x,offset.y,offset.z);
+    this.camTarget.copy(m.fromTarget).lerp(m.toTarget,u);this.clampCameraTarget();
+    this.setZoomSpan(THREE.MathUtils.lerp(m.fromZoom,m.toZoom,u));this.updateCameraPosition();
+    if(t>=1){this.cameraMotion=null;this.cameraAngle=Math.atan2(this.camOffset.x,this.camOffset.z);}
   }
 
   public setPlayback(playing:boolean,speed:1|2|4){const rate=playing?Math.min(speed,2):0;if(rate!==this.playbackRate){this.playbackRate=rate;this.frameDirty=true;}}
@@ -339,17 +342,9 @@ export class ThreeCampus {
     this.options = { ...this.options, ...options };
   }
 
-  public rotateView(direction: 1 | -1) {
-    this.camAngleIndex = (this.camAngleIndex + direction + 4) % 4;
-    const angles = [
-      { x: 26, z: 26 },
-      { x: -26, z: 26 },
-      { x: -26, z: -26 },
-      { x: 26, z: -26 },
-    ];
-    this.camOffset.x = angles[this.camAngleIndex]!.x;
-    this.camOffset.z = angles[this.camAngleIndex]!.z;
-    this.updateCameraPosition();
+  public rotateView(direction:1|-1){
+    const m=this.cameraMotion;
+    this.beginCameraMotion((m?.toAngle??this.cameraAngle)-direction*Math.PI/2,m?.toTarget??this.camTarget,m?.toZoom??this.currentZoom);
   }
 
   public setMovingRoom(roomId: string | null) {
@@ -372,9 +367,23 @@ export class ThreeCampus {
     this.rebuildScene();
   }
 
-  public resetView() {
-    if (!this.currentGame) return;
-    this.centerOnCampus(this.currentGame);
+  public resetView(){
+    const game=this.currentGame;if(!game)return;
+    const rooms=game.rooms;
+    if(!rooms.length){this.beginCameraMotion(this.cameraAngle,new THREE.Vector3(),26);return;}
+    const minC=Math.min(...rooms.map(r=>r.c)),maxC=Math.max(...rooms.map(r=>r.c+r.w));
+    const minR=Math.min(...rooms.map(r=>r.r)),maxR=Math.max(...rooms.map(r=>r.r+r.h));
+    const aspect=(this.container.clientWidth||800)/(this.container.clientHeight||600);
+    const span=fitCameraSpan((maxC-minC)*TILE_SIZE+5,(maxR-minR)*TILE_SIZE+5,3,aspect,this.cameraAngle);
+    this.beginCameraMotion(this.cameraAngle,new THREE.Vector3(((minC+maxC)/2-COLS/2)*TILE_SIZE,.5,((minR+maxR)/2-ROWS/2)*TILE_SIZE),Math.max(20,span));
+  }
+  public focusSelectedRoom(){
+    const room=this.currentGame?.rooms.find(r=>r.id===this.selectedRoomId);
+    if(!room)return;
+    const aspect=(this.container.clientWidth||800)/(this.container.clientHeight||600);
+    const target=new THREE.Vector3((room.c+room.w/2-COLS/2)*TILE_SIZE,.8,(room.r+room.h/2-ROWS/2)*TILE_SIZE);
+    const span=fitCameraSpan(room.w*TILE_SIZE,room.h*TILE_SIZE,2.4,aspect,this.cameraAngle,1.35);
+    this.beginCameraMotion(this.cameraAngle,target,span);
   }
 
   private centerOnCampus(game: Game) {
@@ -422,8 +431,9 @@ export class ThreeCampus {
         el.setPointerCapture(e.pointerId);
       } catch {}
 
+      if(this.activePointers.size===0)this.gestureWasPinch=false;
+      this.stopCameraMotion();
       this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      this.panVelocity = { x: 0, z: 0 }; // Instantly halt any fling inertia on touch
 
       if (this.activePointers.size === 1) {
         this.isDragging = true;
@@ -432,12 +442,13 @@ export class ThreeCampus {
         this.lastMoveTime = performance.now();
       } else if (this.activePointers.size === 2) {
         // Pinch-to-zoom + pan init
+        this.gestureWasPinch=true;
         this.isDragging = false;
         const pts = Array.from(this.activePointers.values());
         this.prevPinchDist = Math.hypot(pts[0]!.x - pts[1]!.x, pts[0]!.y - pts[1]!.y);
         this.prevPinchMid = { x: (pts[0]!.x + pts[1]!.x) / 2, y: (pts[0]!.y + pts[1]!.y) / 2 };
       }
-    });
+    },{signal:this.cameraEvents.signal});
 
     window.addEventListener("pointermove", (e) => {
       if (this.activePointers.has(e.pointerId)) {
@@ -451,24 +462,14 @@ export class ThreeCampus {
         const midX = (pts[0]!.x + pts[1]!.x) / 2;
         const midY = (pts[0]!.y + pts[1]!.y) / 2;
 
-        if (this.prevPinchDist > 0 && currentDist > 5) {
-          const ratio = this.prevPinchDist / currentDist;
-          // Smooth zoom damping: avoid extreme jumps
-          const factor = Math.max(0.92, Math.min(1.08, 1 + (ratio - 1) * 0.85));
-          this.setZoom(factor);
-          this.prevPinchDist = currentDist;
+        const previous=this.prevPinchMid??{x:midX,y:midY};
+        const before=this.getGroundIntersection(previous.x,previous.y);
+        if(this.prevPinchDist>0&&currentDist>5){
+          this.setZoomSpan(this.currentZoom*Math.max(.65,Math.min(1.55,this.prevPinchDist/currentDist)));
         }
-
-        if (this.prevPinchMid) {
-          const prevMidGround = this.getGroundIntersection(this.prevPinchMid.x, this.prevPinchMid.y);
-          const currMidGround = this.getGroundIntersection(midX, midY);
-          if (prevMidGround && currMidGround) {
-            this.camTarget.x += prevMidGround.x - currMidGround.x;
-            this.camTarget.z += prevMidGround.z - currMidGround.z;
-            this.clampCameraTarget();
-            this.updateCameraPosition();
-          }
-        }
+        this.prevPinchDist=currentDist;
+        const after=this.getGroundIntersection(midX,midY);
+        if(before&&after){const shift=anchoredPan(before,after);this.camTarget.x+=shift.x;this.camTarget.z+=shift.z;this.clampCameraTarget();this.updateCameraPosition();}
         this.prevPinchMid = { x: midX, y: midY };
         return;
       }
@@ -511,9 +512,12 @@ export class ThreeCampus {
       } else if (currentGround) {
         this.lastGroundPos = currentGround.clone();
       }
-    });
+    },{signal:this.cameraEvents.signal});
 
     const onPointerEnd = (e: PointerEvent) => {
+      if(!this.activePointers.has(e.pointerId))return;
+      const cancelled=e.type==="pointercancel";
+      if(cancelled)this.gestureWasPinch=true;
       try {
         el.releasePointerCapture(e.pointerId);
       } catch {}
@@ -524,6 +528,7 @@ export class ThreeCampus {
         // Seamlessly continue 1-finger drag when lifting one finger from pinch
         const remaining = Array.from(this.activePointers.values())[0]!;
         this.lastGroundPos = this.getGroundIntersection(remaining.x, remaining.y);
+        this.pointerDownPos={x:remaining.x,y:remaining.y};
         this.isDragging = true;
         this.lastMoveTime = performance.now();
         this.prevPinchDist = 0;
@@ -542,7 +547,8 @@ export class ThreeCampus {
           const isTouch = e.pointerType === "touch";
           const tapThreshold = isTouch ? 16 : 7;
 
-          if (dist < tapThreshold) {
+          if(cancelled||this.gestureWasPinch){this.panVelocity={x:0,z:0};}
+          else if (dist < tapThreshold) {
             this.panVelocity = { x: 0, z: 0 };
             this.handleClick(e);
           } else {
@@ -555,24 +561,24 @@ export class ThreeCampus {
       }
     };
 
-    el.addEventListener("pointerup", onPointerEnd);
-    el.addEventListener("pointercancel", onPointerEnd);
-    window.addEventListener("pointerup", onPointerEnd);
-    window.addEventListener("pointercancel", onPointerEnd);
+    el.addEventListener("pointerup", onPointerEnd,{signal:this.cameraEvents.signal});
+    el.addEventListener("pointercancel", onPointerEnd,{signal:this.cameraEvents.signal});
+    window.addEventListener("pointerup", onPointerEnd,{signal:this.cameraEvents.signal});
+    window.addEventListener("pointercancel", onPointerEnd,{signal:this.cameraEvents.signal});
 
     el.addEventListener(
       "wheel",
       (e) => {
         e.preventDefault();
         const factor = e.deltaY > 0 ? 1.12 : 0.89;
-        this.setZoom(factor);
+        this.setZoom(factor,e.clientX,e.clientY);
       },
-      { passive: false }
+      { passive: false,signal:this.cameraEvents.signal }
     );
 
     window.addEventListener("resize", () => {
       this.resize();
-    });
+    },{signal:this.cameraEvents.signal});
   }
 
   private updatePhantomRoomPreview(e: MouseEvent) {
@@ -641,6 +647,7 @@ export class ThreeCampus {
 
   private applyPixelRatio(width=this.container.clientWidth,height=this.container.clientHeight){
     if(!width||!height)return;
+    this.lightRig?.configure(this.renderer,this.renderBudget.tier);
     const ratio=renderPixelRatio(width,height,window.devicePixelRatio,this.renderBudget.tier);
     if(Math.abs(this.renderer.getPixelRatio()-ratio)>.005){this.renderer.setPixelRatio(ratio);this.frameDirty=true;}
   }
@@ -747,8 +754,13 @@ export class ThreeCampus {
         if(child.material.map)spriteMaps.add(child.material.map);
         materials.add(child.material);
       }else if(child instanceof THREE.Mesh||child instanceof THREE.Line){
+        if(child instanceof THREE.InstancedMesh)child.dispose();
         geometries.add(child.geometry);
-        for(const m of Array.isArray(child.material)?child.material:[child.material])materials.add(m);
+        for(const m of Array.isArray(child.material)?child.material:[child.material]){
+          materials.add(m);
+          const map=(m as THREE.MeshBasicMaterial).map;
+          if(map?.userData.aureliaOwnedTexture)spriteMaps.add(map);
+        }
       }
     });
     for(const g of geometries)g.dispose();
@@ -792,7 +804,10 @@ export class ThreeCampus {
     this.clearGroup(this.staffGroup);
     this.clearGroup(this.effectsGroup);
 
+    this.contactFootprints=[];
     this.buildRooms(game);
+    this.contactShadows?.update(this.contactFootprints);
+    this.lightRig?.invalidate();
     this.updateSelection();
     this.sceneBuilds++;this.lastRebuildMs=performance.now()-rebuildStart;this.frameDirty=true;
     this.publishStarterArtEvidence();
@@ -823,7 +838,7 @@ export class ThreeCampus {
     const concreteTex = withRepeat(concreteTexture(), 10, 10);
     const plinthMat = new THREE.MeshStandardMaterial({
       map: concreteTex,
-      color: 0xd8e0e6,
+      color: 0xDDD7C7,
       roughness: 0.8,
       metalness: 0.05,
     });
@@ -836,7 +851,7 @@ export class ThreeCampus {
     this.environmentGroup.add(plinth);
 
     // Perimeter curb stone around the foundation
-    const curbMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.5 });
+    const curbMat = new THREE.MeshStandardMaterial({ color: 0xA6A99A, roughness: 0.82 });
     const curbNorth = new THREE.Mesh(new THREE.BoxGeometry(campusWidth + 3.4, 0.16, 0.4), curbMat);
     curbNorth.position.set(0, -0.12, -campusDepth / 2 - 1.4);
     this.environmentGroup.add(curbNorth);
@@ -884,429 +899,19 @@ export class ThreeCampus {
       this.environmentGroup.add(stripe);
     }
 
-    // 4. Security Entrance Gatehouse & Barrier
-    this.buildGatehouse(-5.8, -0.16, roadZ - roadWidth / 2 - 1.2);
-
-    // 5. Parking Lot with Delivery Van and Cars
-    this.buildParkingLot(8.5, -0.22, roadZ - 2.8);
-
-    // 6. External Industrial Utilities: Liquid Nitrogen Tanks, Electrical Substation, Chillers
-    this.buildIndustrialUtilities(-campusWidth / 2 - 4.5, -0.22, -2);
-
-    // 7. Perimeter Landscaping & Modern Lighting
-    this.buildPerimeterLandscaping(campusWidth, campusDepth, roadZ, roadX);
+    // Art-only site architecture, with every footprint outside the playable grid.
+    const site=exteriorSitePlan(campusWidth,campusDepth);
+    this.environmentGroup.add(createEntrance(site.entrance),createParking(site.parking,site.driveway),createUtilityYard(site.utilities));
+    this.buildPerimeterLandscaping(campusWidth,campusDepth,roadZ,roadX);
   }
 
-  private buildGatehouse(x: number, y: number, z: number) {
-    const group = new THREE.Group();
-    group.position.set(x, y, z);
-
-    // Concrete island
-    const island = new THREE.Mesh(
-      new THREE.BoxGeometry(3.6, 0.22, 2.2),
-      new THREE.MeshStandardMaterial({ color: 0xc8d5cf, roughness: 0.6 })
-    );
-    island.position.y = 0.11;
-    island.receiveShadow = true;
-    group.add(island);
-
-    // Booth building
-    const boothMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 });
-    const booth = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.4, 1.4), boothMat);
-    booth.position.set(-0.6, 0.92, 0);
-    booth.castShadow = true;
-    group.add(booth);
-
-    // Glass windows
-    const glassMat = new THREE.MeshStandardMaterial({
-      color: 0x38bdf8,
-      roughness: 0.1,
-      metalness: 0.1,
-      transparent: true,
-      opacity: 0.55,
-    });
-    const windowMesh = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.6, 1.44), glassMat);
-    windowMesh.position.set(-0.6, 1.05, 0);
-    group.add(windowMesh);
-
-    // Canopy roof
-    const roof = new THREE.Mesh(
-      new THREE.BoxGeometry(3.2, 0.14, 2.4),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
-    );
-    roof.position.set(-0.1, 1.7, 0);
-    roof.castShadow = true;
-    group.add(roof);
-
-    // Boom barrier
-    const barrierPost = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.12, 0.14, 0.85, 8),
-      new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3 })
-    );
-    barrierPost.position.set(0.9, 0.54, 0);
-    group.add(barrierPost);
-
-    const barrierArm = new THREE.Mesh(
-      new THREE.BoxGeometry(2.4, 0.08, 0.06),
-      new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3 })
-    );
-    barrierArm.position.set(2.1, 0.85, 0);
-    group.add(barrierArm);
-
-    // Entrance Monument
-    const monument = new THREE.Mesh(
-      new THREE.BoxGeometry(2.6, 1.1, 0.35),
-      new THREE.MeshStandardMaterial({ color: 0x1b7a64, roughness: 0.35 })
-    );
-    monument.position.set(-2.8, 0.66, 0);
-    monument.castShadow = true;
-    group.add(monument);
-
-    const goldPlaque = new THREE.Mesh(
-      new THREE.BoxGeometry(2.2, 0.45, 0.38),
-      new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.25 })
-    );
-    goldPlaque.position.set(-2.8, 0.72, 0);
-    group.add(goldPlaque);
-
-    this.environmentGroup.add(group);
+  private buildPerimeterLandscaping(campusW:number,campusD:number,_roadZ:number,_roadX:number){
+    this.environmentGroup.add(createLandscape(perimeterLayout(campusW,campusD),"aurelia-perimeter"));
   }
 
-  private buildParkingLot(x: number, y: number, z: number) {
-    const group = new THREE.Group();
-    group.position.set(x, y, z);
-
-    // Asphalt surface
-    const lotTex = withRepeat(asphaltTexture(), 4, 2);
-    const lotMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(9.6, 0.14, 5.2),
-      new THREE.MeshStandardMaterial({ map: lotTex, roughness: 0.85 })
-    );
-    lotMesh.position.y = 0.07;
-    lotMesh.receiveShadow = true;
-    group.add(lotMesh);
-
-    // Parking bay stripes
-    const paintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    for (let i = 0; i <= 5; i++) {
-      const line = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.02, 2.2), paintMat);
-      line.position.set(-3.75 + i * 1.5, 0.15, -1.2);
-      group.add(line);
-    }
-
-    // Pharma Delivery Box Van
-    this.createCar(group, -3.0, 0.14, -1.2, 0x0284c7, true);
-    // Passenger Cars
-    this.createCar(group, -1.5, 0.14, -1.2, 0xe2e8f0, false);
-    this.createCar(group, 0.0, 0.14, -1.2, 0x1e3a8a, false);
-    this.createCar(group, 1.5, 0.14, -1.2, 0x991b1b, false);
-    this.createCar(group, 3.0, 0.14, -1.2, 0x059669, false);
-
-    this.environmentGroup.add(group);
-  }
-
-  private createCar(parent: THREE.Group, x: number, y: number, z: number, color: number, isVan: boolean) {
-    const carGroup = new THREE.Group();
-    carGroup.position.set(x, y, z);
-
-    const carMat = new THREE.MeshStandardMaterial({ color, roughness: 0.25, metalness: 0.6 });
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.1 });
-    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 });
-
-    if (isVan) {
-      // Cab
-      const cab = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 1.0), carMat);
-      cab.position.set(0, 0.65, 0.6);
-      cab.castShadow = true;
-      carGroup.add(cab);
-
-      // Windshield
-      const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.45, 0.4), glassMat);
-      windshield.position.set(0, 0.8, 0.8);
-      carGroup.add(windshield);
-
-      // Cargo box
-      const cargo = new THREE.Mesh(
-        new THREE.BoxGeometry(1.2, 1.25, 1.5),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
-      );
-      cargo.position.set(0, 0.82, -0.45);
-      cargo.castShadow = true;
-      carGroup.add(cargo);
-
-      // Cyan logo stripe
-      const stripe = new THREE.Mesh(
-        new THREE.BoxGeometry(1.22, 0.2, 1.52),
-        new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.3 })
-      );
-      stripe.position.set(0, 0.82, -0.45);
-      carGroup.add(stripe);
-    } else {
-      // Passenger car body
-      const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.45, 1.8), carMat);
-      lowerBody.position.y = 0.4;
-      lowerBody.castShadow = true;
-      carGroup.add(lowerBody);
-
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.42, 1.0), glassMat);
-      cabin.position.set(0, 0.76, -0.1);
-      cabin.castShadow = true;
-      carGroup.add(cabin);
-
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.06, 0.95), carMat);
-      roof.position.set(0, 0.98, -0.1);
-      carGroup.add(roof);
-    }
-
-    // 4 Wheels
-    for (const wx of [-0.52, 0.52]) {
-      for (const wz of [-0.55, 0.55]) {
-        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.12, 12), wheelMat);
-        wheel.rotation.z = Math.PI / 2;
-        wheel.position.set(wx, 0.2, wz);
-        carGroup.add(wheel);
-      }
-    }
-
-    parent.add(carGroup);
-  }
-
-  private buildIndustrialUtilities(x: number, y: number, z: number) {
-    const group = new THREE.Group();
-    group.position.set(x, y, z);
-
-    // Concrete utility pad
-    const pad = new THREE.Mesh(
-      new THREE.BoxGeometry(6.4, 0.24, 12.8),
-      new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.8 })
-    );
-    pad.position.y = 0.12;
-    pad.receiveShadow = true;
-    group.add(pad);
-
-    const metalMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.2, metalness: 0.8 });
-    const pipeMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.6, roughness: 0.3 });
-
-    // 1. Two Large Liquid Nitrogen (LN2) Bulk Cryogenic Tanks
-    for (let i = 0; i < 2; i++) {
-      const tankZ = -3.2 + i * 3.2;
-      const tankBody = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.9, 0.9, 3.4, 20),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.18, metalness: 0.3 })
-      );
-      tankBody.position.set(-1.2, 1.94, tankZ);
-      tankBody.castShadow = true;
-      group.add(tankBody);
-
-      const dome = new THREE.Mesh(
-        new THREE.SphereGeometry(0.9, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.18, metalness: 0.3 })
-      );
-      dome.position.set(-1.2, 3.64, tankZ);
-      group.add(dome);
-
-      // Cage ladder
-      const ladder = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.4, 0.1), metalMat);
-      ladder.position.set(-1.2, 1.94, tankZ + 0.95);
-      group.add(ladder);
-
-      // Cryo piping
-      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.2, 8), pipeMat);
-      pipe.position.set(-0.2, 1.34, tankZ);
-      group.add(pipe);
-    }
-
-    // 2. High-Voltage Electrical Transformer Substation
-    const transformerBox = new THREE.Mesh(
-      new THREE.BoxGeometry(2.0, 1.6, 2.2),
-      new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.3 })
-    );
-    transformerBox.position.set(1.4, 1.04, -2.4);
-    transformerBox.castShadow = true;
-    group.add(transformerBox);
-
-    // Radiator cooling fins
-    for (let f = 0; f < 5; f++) {
-      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.2, 1.8), metalMat);
-      fin.position.set(0.3 + f * 0.12, 1.04, -2.4);
-      group.add(fin);
-    }
-
-    // Ceramic insulators on top
-    for (let c = 0; c < 3; c++) {
-      const insulator = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.08, 0.12, 0.45, 8),
-        new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.4 })
-      );
-      insulator.position.set(1.0 + c * 0.4, 2.05, -2.4);
-      group.add(insulator);
-    }
-
-    // 3. Commercial HVAC Rooftop/Ground Chillers with Dual Spinning Fans!
-    for (let k = 0; k < 2; k++) {
-      const chillerZ = 2.4 + k * 2.2;
-      const chillerMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(2.2, 1.2, 1.8),
-        new THREE.MeshStandardMaterial({ color: 0xcfd8dc, roughness: 0.4 })
-      );
-      chillerMesh.position.set(1.3, 0.84, chillerZ);
-      chillerMesh.castShadow = true;
-      group.add(chillerMesh);
-
-      // 2 Spinning Fan Blades on Top!
-      for (const fx of [0.85, 1.75]) {
-        const fanRing = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.35, 0.35, 0.08, 16),
-          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 })
-        );
-        fanRing.position.set(fx, 1.48, chillerZ);
-        group.add(fanRing);
-
-        const fanBlade = new THREE.Mesh(
-          new THREE.BoxGeometry(0.6, 0.02, 0.1),
-          new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8 })
-        );
-        fanBlade.position.set(fx, 1.5, chillerZ);
-        group.add(fanBlade);
-        this.animatedSpinners.push({ mesh: fanBlade, speed: 12 });
-      }
-    }
-
-    this.environmentGroup.add(group);
-  }
-
-  private buildPerimeterLandscaping(campusW: number, campusD: number, roadZ: number, roadX: number) {
-    const treePositions = [
-      { x: -campusW / 2 - 2, z: roadZ + 3, type: "cypress" },
-      { x: -campusW / 2 + 6, z: roadZ + 3, type: "oak" },
-      { x: 0, z: roadZ + 3, type: "cypress" },
-      { x: 8, z: roadZ + 3, type: "oak" },
-      { x: campusW / 2 + 2, z: roadZ + 3, type: "cypress" },
-      { x: roadX + 3, z: -campusD / 2 - 2, type: "oak" },
-      { x: roadX + 3, z: 0, type: "cypress" },
-      { x: roadX + 3, z: 6, type: "oak" },
-      { x: roadX + 3, z: campusD / 2 + 2, type: "cypress" },
-      { x: -14, z: -campusD / 2 - 3, type: "oak" },
-      { x: -8, z: -campusD / 2 - 3, type: "cypress" },
-      { x: 2, z: -campusD / 2 - 3, type: "oak" },
-      { x: 10, z: -campusD / 2 - 3, type: "cypress" },
-      { x: -campusW / 2 - 5, z: -8, type: "cypress" },
-      { x: -campusW / 2 - 5, z: 4, type: "oak" },
-    ];
-
-    for (const t of treePositions) {
-      if (t.type === "cypress") {
-        this.createCypressTree(t.x, -0.32, t.z);
-      } else {
-        this.createLushOakTree(t.x, -0.32, t.z);
-      }
-    }
-
-    // Street Lamps along roads
-    const lampPositions = [
-      { x: -8, z: roadZ - 0.4 },
-      { x: 2, z: roadZ - 0.4 },
-      { x: 12, z: roadZ - 0.4 },
-      { x: roadX - 0.4, z: -6 },
-      { x: roadX - 0.4, z: 4 },
-      { x: roadX - 0.4, z: 12 },
-    ];
-
-    for (const lp of lampPositions) {
-      this.createStreetLamp(lp.x, -0.22, lp.z);
-    }
-  }
-
-  private createCypressTree(x: number, y: number, z: number) {
-    const group = new THREE.Group();
-    group.position.set(x, y, z);
-
-    const trunk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.12, 0.16, 0.8, 6),
-      new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 })
-    );
-    trunk.position.y = 0.4;
-    trunk.castShadow = true;
-    group.add(trunk);
-
-    const foliage = new THREE.Mesh(
-      new THREE.ConeGeometry(0.65, 3.4, 8),
-      new THREE.MeshStandardMaterial({ color: 0x1b4332, roughness: 0.85 })
-    );
-    foliage.position.y = 2.4;
-    foliage.castShadow = true;
-    group.add(foliage);
-
-    this.environmentGroup.add(group);
-  }
-
-  private createLushOakTree(x: number, y: number, z: number) {
-    const group = new THREE.Group();
-    group.position.set(x, y, z);
-
-    const trunk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.18, 0.24, 1.2, 6),
-      new THREE.MeshStandardMaterial({ color: 0x4a3525, roughness: 0.9 })
-    );
-    trunk.position.y = 0.6;
-    trunk.castShadow = true;
-    group.add(trunk);
-
-    const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x2d6a4f, roughness: 0.8 });
-    const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x40916c, roughness: 0.8 });
-
-    const c1 = new THREE.Mesh(new THREE.SphereGeometry(1.0, 8, 6), leafMat1);
-    c1.position.set(0, 2.0, 0);
-    c1.castShadow = true;
-    group.add(c1);
-
-    const c2 = new THREE.Mesh(new THREE.SphereGeometry(0.75, 8, 6), leafMat2);
-    c2.position.set(0.4, 2.5, 0.2);
-    c2.castShadow = true;
-    group.add(c2);
-
-    const c3 = new THREE.Mesh(new THREE.SphereGeometry(0.7, 8, 6), leafMat1);
-    c3.position.set(-0.35, 2.3, -0.3);
-    c3.castShadow = true;
-    group.add(c3);
-
-    this.environmentGroup.add(group);
-  }
-
-  private createStreetLamp(x: number, y: number, z: number) {
-    const group = new THREE.Group();
-    group.position.set(x, y, z);
-
-    const metalMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.85, roughness: 0.2 });
-
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.8, 8), metalMat);
-    pole.position.y = 1.4;
-    pole.castShadow = true;
-    group.add(pole);
-
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.06, 0.06), metalMat);
-    arm.position.set(0.3, 2.8, 0);
-    group.add(arm);
-
-    const lampHead = new THREE.Mesh(
-      new THREE.BoxGeometry(0.3, 0.08, 0.16),
-      new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        emissive: 0xfef08a,
-        emissiveIntensity: 0.8,
-        roughness: 0.2,
-      })
-    );
-    lampHead.position.set(0.55, 2.76, 0);
-    group.add(lampHead);
-
-    this.environmentGroup.add(group);
-  }
-
-  // ------------------------------------------
-  // 2. TERRAIN, LOTS & LANDSCAPED GARDENS
-  // ------------------------------------------
+  // Terrain, garden tiles and owned parcels.
   private buildTerrain(game: Game) {
+    const gardenPoints:GardenPoint[]=[];
     const slabGeo = new THREE.BoxGeometry(TILE_SIZE * 0.992, 0.22, TILE_SIZE * 0.992);
 
     const paverTex = withRepeat(paverTexture(), 1, 1);
@@ -1319,14 +924,14 @@ export class ThreeCampus {
     const gardenTex = withRepeat(grassTexture(), 1.5, 1.5);
     const matGarden = new THREE.MeshStandardMaterial({
       map: gardenTex,
-      color: 0x5ea344,
+      color: 0x9AB58A,
       roughness: 0.88,
       metalness: 0.02,
     });
     const unownedTex = withRepeat(grassTexture(), 1, 1);
     const matUnowned = new THREE.MeshStandardMaterial({
       map: unownedTex,
-      color: 0x3d7049,
+      color: 0x78966D,
       roughness: 0.92,
       metalness: 0.02,
     });
@@ -1352,7 +957,7 @@ export class ThreeCampus {
 
         // Rich decorative 3D park gardens on garden tiles
         if (tile.ground === "garden" && !tile.roomId && !tile.corridor) {
-          this.createGardenFeatures(posX, 0, posZ);
+          gardenPoints.push({x:posX,z:posZ});
         }
 
         // Surveyor stake markers on unowned parcels
@@ -1361,6 +966,8 @@ export class ThreeCampus {
         }
       }
     }
+
+    this.groundGroup.add(createLandscape(gardenLayout(gardenPoints),"aurelia-gardens"));
 
     // Unowned parcel billboards: "LOTTO DISPONIBILE"
     for (const p of PARCELS) {
@@ -1422,85 +1029,7 @@ export class ThreeCampus {
     this.groundGroup.add(flag);
   }
 
-  private createGardenFeatures(x: number, y: number, z: number) {
-    const group = new THREE.Group();
-    group.position.set(x, y, z);
-
-    // Stone pathway slab
-    const stone = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.45, 0.5, 0.06, 8),
-      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 })
-    );
-    stone.position.set(0, 0.03, 0);
-    group.add(stone);
-
-    // Varied tree species: alternate between lush green oak and flowering dogwood pink/white
-    const seed = Math.abs(Math.sin(x * 12.9898 + z * 78.233)) * 1000;
-    const isFlowering = (seed % 3) > 1.8;
-    const leafColor = isFlowering ? 0xf472b6 : 0x15803d;
-
-    const trunk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.12, 0.18, 1.1, 6),
-      new THREE.MeshStandardMaterial({ color: 0x5a3e2b, roughness: 0.9 })
-    );
-    trunk.position.set(0.3, 0.55, 0.3);
-    trunk.castShadow = true;
-    group.add(trunk);
-
-    const foliage = new THREE.Mesh(
-      new THREE.SphereGeometry(0.72, 8, 6),
-      new THREE.MeshStandardMaterial({ color: leafColor, roughness: 0.8 })
-    );
-    foliage.position.set(0.3, 1.45, 0.3);
-    foliage.castShadow = true;
-    group.add(foliage);
-
-    // Flowerbed with colorful blooms
-    const flowerbed = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.35, 0.4, 0.12, 8),
-      new THREE.MeshStandardMaterial({ color: 0x3f2e1e, roughness: 0.95 })
-    );
-    flowerbed.position.set(-0.4, 0.06, -0.4);
-    group.add(flowerbed);
-
-    for (let f = 0; f < 5; f++) {
-      const bloomColor = f % 2 === 0 ? 0xf43f5e : f % 3 === 0 ? 0xa855f7 : 0xfbbf24;
-      const bloom = new THREE.Mesh(
-        new THREE.SphereGeometry(0.08, 6, 4),
-        new THREE.MeshBasicMaterial({ color: bloomColor })
-      );
-      const ang = (f * Math.PI * 2) / 5;
-      bloom.position.set(-0.4 + Math.cos(ang) * 0.18, 0.18, -0.4 + Math.sin(ang) * 0.18);
-      group.add(bloom);
-    }
-
-    // Modern illuminated garden bollard
-    const bollardPost = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.04, 0.05, 0.42, 8),
-      new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 })
-    );
-    bollardPost.position.set(-0.45, 0.21, 0.35);
-    group.add(bollardPost);
-
-    const bollardHead = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.06, 0.06, 0.08, 8),
-      new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        emissive: 0xfef08a,
-        emissiveIntensity: 0.75,
-        roughness: 0.2,
-      })
-    );
-    bollardHead.position.set(-0.45, 0.44, 0.35);
-    group.add(bollardHead);
-
-    this.groundGroup.add(group);
-  }
-
-  // ------------------------------------------
-  // ------------------------------------------
-  // 3. PRISTINE SANITARY CORRIDORS (AUTO-TILING & ADAPTIVE DIRECTION)
-  // ------------------------------------------
+  // Corridors retain the authoritative M2.1 graph.
   private buildCorridors(game: Game) {
     const vinylTex = withRepeat(vinylTexture(), 1, 1);
     const floorMat = new THREE.MeshStandardMaterial({
@@ -2190,6 +1719,7 @@ export class ThreeCampus {
         this.createEmptySlotMarker(roomRoot, slotWorldX, 0.16, slotWorldZ);
       } else {
         const isGearOff = !online || room.halt > 0 || unpoweredList.some((h) => h.roomId === room.id && h.index === index);
+        this.contactFootprints.push({x:posX+slotWorldX,z:posZ+slotWorldZ,y:.164,width:1.75,depth:1.35});
         this.createDedicated3DProp(
           roomRoot,
           slot.item.defId,
@@ -3063,29 +2593,32 @@ export class ThreeCampus {
     this.lastTime = now;
     const time = (now - this.startTime) / 1000;
 
+    this.advanceCameraMotion(now);
     // Smooth fling inertia momentum when releasing finger
-    if (!this.isDragging && (Math.abs(this.panVelocity.x) > 0.02 || Math.abs(this.panVelocity.z) > 0.02)) {
+    if (!this.cameraMotion&&!this.isDragging && (Math.abs(this.panVelocity.x) > 0.02 || Math.abs(this.panVelocity.z) > 0.02)) {
       this.camTarget.x += this.panVelocity.x * delta;
       this.camTarget.z += this.panVelocity.z * delta;
       this.clampCameraTarget();
       this.updateCameraPosition();
-      this.panVelocity.x *= 0.88;
-      this.panVelocity.z *= 0.88;
+      const decay=decayPan(delta);
+      this.panVelocity.x *= decay;
+      this.panVelocity.z *= decay;
     }
 
-    const continuous=this.playbackRate>0||this.isDragging||this.activePointers.size>0||!!this.movingRoomId||this.activityMotions.some(m=>m.kind==="reward")||Math.abs(this.panVelocity.x)>.02||Math.abs(this.panVelocity.z)>.02;
+    const continuous=!!this.cameraMotion||this.playbackRate>0||this.isDragging||this.activePointers.size>0||!!this.movingRoomId||this.activityMotions.some(m=>m.kind==="reward")||Math.abs(this.panVelocity.x)>.02||Math.abs(this.panVelocity.z)>.02;
     if(continuous&&this.wasContinuous&&this.renderBudget.observe(elapsedMs))this.applyPixelRatio();
     if(!continuous&&this.wasContinuous)this.renderBudget.resetSamples();
     this.wasContinuous=continuous;
     if(!continuous&&!this.frameDirty)return;
     this.updateAnimations(delta, time);
     try {
+      this.lightRig?.beforeRender(this.renderer,now,continuous);
       this.renderer.render(this.scene, this.camera);
       this.renderedFrames++;this.frameDirty=false;
       if(now-this.lastEvidenceMs>=500||!continuous){
         this.lastEvidenceMs=now;
         const info=this.renderer.info;
-        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures});
+        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,z:this.camTarget.z,moving:!!this.cameraMotion},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length});
       }
     } catch {
       // Catch transient context loss on mobile
@@ -3093,6 +2626,7 @@ export class ThreeCampus {
   }
 
   public destroy() {
+    this.cameraEvents.abort();this.cameraMotion=null;
     if (this.animFrameId) {
       cancelAnimationFrame(this.animFrameId);
       this.animFrameId = null;
@@ -3109,6 +2643,8 @@ export class ThreeCampus {
     this.clearGroup(this.phantomGroup);
     this.clearGroup(this.activityEffects);this.activityMotions=[];
 
+    this.contactShadows?.dispose();this.contactShadows=null;
+    this.lightRig?.dispose();this.lightRig=null;
     this.renderer.dispose();
     if (this.container.contains(this.renderer.domElement)) {
       this.container.removeChild(this.renderer.domElement);
