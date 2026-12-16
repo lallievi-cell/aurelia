@@ -2168,11 +2168,17 @@ export function productionStatus(g:Game,job:Job):{label:string;detail:string;blo
     const line=deskLines(g,job.tier).find(l=>l.id===room?.id);
     return result("Produzione ferma",line?.why??"Controlla personale, macchinari e collegamenti.",true,room?.id??null,"line");
   }
+  const operators=staffIn(g,room.id,"operator");
+  if(operators.every(s=>g.staffMotion?.[s.id]?.state==="blocked"))return result("Operatore bloccato","Ripristina un percorso dalla posizione del dipendente alla linea.",true,room.id,"line");
+  if(operators.every(s=>["walking","blocked"].includes(g.staffMotion?.[s.id]?.state??"")))return result("Operatore in arrivo","La linea parte quando l'operatore raggiunge la stanza.",false,room.id,"queue");
   if(job.step==="reazione"&&!job.materialsReserved){const block=material();if(block)return block;}
   if(job.step==="rilascio"){
     const nav=campusNavigation(g);
     const qc=g.rooms.filter(r=>qcRoomCapacity(g,r)>0).map(r=>({r,distance:doorRoute(nav,room.id,r.id).length||Infinity})).sort((a,b)=>a.distance-b.distance||a.r.id.localeCompare(b.r.id))[0]?.r;
     if(!qc)return result("In attesa del controllo","Prepara un laboratorio con attrezzatura e analista.",true,g.rooms.find(r=>r.type==="qc")?.id??null,"qc");
+    const analysts=g.rooms.filter(r=>qcRoomCapacity(g,r)>0).flatMap(r=>staffIn(g,r.id,"qa"));
+    if(analysts.every(s=>g.staffMotion?.[s.id]?.state==="blocked"))return result("Analisti bloccati","Ripristina il percorso verso il laboratorio.",true,qc.id,"qc");
+    if(analysts.every(s=>["walking","blocked"].includes(g.staffMotion?.[s.id]?.state??"")))return result("Analista in arrivo","Il controllo parte quando arriva un analista.",false,qc.id,"queue");
     const report=g.productionReport,capacity=qcCapacity(g);
     if(report?.week===g.week&&report.qcUsed>=capacity-1e-8&&report.waitingQC>0)return result("Controllo occupato","Il QC sta smaltendo la coda. Amplialo se necessario.",false,qc.id,"queue");
     return result("Controllo","Il lotto attende o sta ricevendo la verifica finale.",false,qc.id);
