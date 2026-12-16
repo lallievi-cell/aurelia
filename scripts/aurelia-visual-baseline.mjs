@@ -104,7 +104,7 @@ async function capture(page,result,label){
   assert.deepEqual(stats.architecture,["aurelia-entrance","aurelia-parking","aurelia-utilities"]);
   assert.equal(stats.siteSigns,3,"all exterior signs must exist in the rendered scene");
   assert.equal(stats.landscape.gardens.pieces===0,gardenCount===0,"garden scene matches active garden tiles");
-  const known=new Set(["reattore","filtro-pilota","cappa","bilancia","hplc","reattore-gmp","bioreattore","isolatore","filtro","cip","riempimento","fill-sterile","lcms","micro","climatica","saggi","scaffale","freezer","trasformatore","generatore","pw","wfi"]);
+  const known=new Set(["reattore","filtro-pilota","cappa","bilancia","hplc","reattore-gmp","bioreattore","isolatore","filtro","cip","riempimento","fill-sterile","lcms","micro","climatica","saggi","scaffale","freezer","trasformatore","generatore","pw","wfi","blister","astuccio","serial","hvac","hvacb"]);
   const expected=game.rooms.flatMap(r=>r.slots.flatMap(s=>s.item&&known.has(s.item.defId)?[{id:s.item.defId,level:s.item.level}]:[]));
   const rendered=JSON.parse(await canvas.getAttribute("data-starter-assets")||"[]");
   const normalize=xs=>xs.map(({id,level})=>id+":"+level).sort();
@@ -220,7 +220,7 @@ async function run(profile){
     if(name==="desktop"){
       const fixture=await read(page);
       if(!fixture.owned.includes("produzione"))fixture.owned.push("produzione");
-      for(const [type,c,items] of [["plant",0,[{defId:"reattore-gmp",level:3},{defId:"filtro",level:1},{defId:"cip",level:1},{defId:"riempimento",level:1}]],["sterile",5,[{defId:"bioreattore",level:3},{defId:"isolatore",level:1},{defId:"fill-sterile",level:1}]]]){
+      for(const [type,c,items] of [["plant",0,[{defId:"reattore-gmp",level:3},{defId:"filtro",level:1},{defId:"cip",level:1},{defId:"riempimento",level:1},{defId:"hvac",level:1}]],["sterile",5,[{defId:"bioreattore",level:3},{defId:"isolatore",level:1},{defId:"fill-sterile",level:1},{defId:"hvacb",level:1}]]]){
         const id="visual-fixture-"+type,r=8,w=4,h=3;
         assert.ok(fixture.tiles.slice(r,r+h).every(row=>row.slice(c,c+w).every(t=>!t.roomId&&!t.corridor)));
         fixture.rooms.push({id,type,c,r,w,h,level:3,expanded:false,halt:0,slots:Array.from({length:6},(_,i)=>({item:items[i]??null}))});
@@ -243,7 +243,8 @@ async function run(profile){
         ["warehouse",8,0,3,2,3,[{defId:"scaffale",level:3,mat:"api"},{defId:"scaffale",level:2,mat:"solvent"},{defId:"scaffale",level:1,mat:"eccipient"}]],
         ["cold",12,0,2,2,2,[{defId:"freezer",level:3}]],
         ["power",9,8,2,2,2,[{defId:"trasformatore",level:3},{defId:"generatore",level:3}]],
-        ["water",12,8,2,2,2,[{defId:"pw",level:1},{defId:"wfi",level:1}]]
+        ["water",12,8,2,2,2,[{defId:"pw",level:1},{defId:"wfi",level:1}]],
+        ["pack",9,11,3,2,3,[{defId:"blister",level:3},{defId:"astuccio",level:1},{defId:"serial",level:1}]]
       ]){
         const id="visual-fixture-"+type;
         assert.ok(fixture.tiles.slice(r,r+h).every(row=>row.slice(c,c+w).every(t=>!t.roomId&&!t.corridor)));
@@ -254,7 +255,7 @@ async function run(profile){
       await page.reload({waitUntil:"domcontentloaded"});
       await capture(page,result,"07-advanced-equipment");
       const advanced=result.captures.at(-1).renderedStarterAssets;
-      for(const id of ["reattore-gmp","bioreattore","isolatore","filtro","cip","riempimento","fill-sterile","lcms","micro","climatica","saggi","scaffale","freezer","trasformatore","generatore","pw","wfi"])assert.ok(advanced.some(a=>a.id===id&&a.activity==="offline"),"dedicated installed model uses disconnected state: "+id);
+      for(const id of ["reattore-gmp","bioreattore","isolatore","filtro","cip","riempimento","fill-sterile","lcms","micro","climatica","saggi","scaffale","freezer","trasformatore","generatore","pw","wfi","blister","astuccio","serial","hvac","hvacb"])assert.ok(advanced.some(a=>a.id===id&&a.activity==="offline"),"dedicated installed model uses disconnected state: "+id);
     }
     assert.deepEqual(result.errors,[]);
     result.complete=true;
