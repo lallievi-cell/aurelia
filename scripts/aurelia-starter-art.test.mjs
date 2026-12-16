@@ -299,3 +299,55 @@ test("corridor presentation derives reciprocal adjacency and only selected room 
   const empty=createCorridorArchitecture([],20,16);
   assert.equal(empty.children.length,0);assert.equal(empty.userData.modules,0);
 });
+
+import { SHELL_SIDES, DOOR_WIDTH, wallSpans, cutawaySide, createRoomEnvelope } from "../src/tycoon/art/roomEnvelope.ts";
+test("room envelope side spans exactly partition wall minus real doorway",()=>{
+  for(const length of [2.4,4.8,7.2,9.6]){
+    assert.deepEqual(wallSpans(length),[{start:-length/2,end:length/2}]);
+    for(let offset=-length/2+1.2;offset<length/2;offset+=2.4){
+      const spans=wallSpans(length,offset);
+      assert.equal(spans[0].start,-length/2);assert.equal(spans.at(-1).end,length/2);
+      assert.ok(Math.abs(spans[1].start-spans[0].end-DOOR_WIDTH)<1e-8);
+      assert.ok(spans.every(s=>s.end>s.start));
+      assert.ok(Math.abs(spans.reduce((sum,s)=>sum+s.end-s.start,0)+DOOR_WIDTH-length)<1e-8);
+    }
+  }
+  assert.throws(()=>wallSpans(2.4,1.1));assert.throws(()=>wallSpans(0));
+});
+test("four room sides follow camera with stable cardinal deadband and no new resources",()=>{
+  for(const side of [...SHELL_SIDES,undefined]){
+    const e=createRoomEnvelope({width:7.2,depth:4.8,height:1.65,door:side?{side,offset:1.2}:undefined,accent:"#537C75",online:true,windows:true});
+    const gs=new Set(),ms=new Set();
+    try{
+      assert.equal(e.root.children.length,4);
+      assert.deepEqual(e.root.userData.door,side?{side,offset:1.2}:null);
+      e.root.traverse(m=>{if(m.isMesh){gs.add(m.geometry);ms.add(m.material);}});
+      const children=e.root.children.slice();
+      for(let i=0;i<4;i++){
+        const angle=Math.PI/4+i*Math.PI/2;e.setViewAngle(angle);
+        const cut=SHELL_SIDES.filter(s=>cutawaySide(s,angle));
+        assert.deepEqual(e.root.userData.cutaways,cut);
+        assert.equal(cut.length,2);
+        for(const wall of children){
+          const k=wall.name.slice(-1);
+          assert.equal(wall.getObjectByName("upper").visible,!cut.includes(k));
+          assert.equal(wall.getObjectByName("cutaway").visible,true);
+        }
+        assert.equal(e.setViewAngle(angle),false);
+      }
+      assert.deepEqual(e.root.children,children);
+      if(side){
+        const g=e.root.getObjectByName("envelope-"+side).getObjectByName("cutaway");
+        for(const mesh of g.children){
+          mesh.geometry.computeBoundingBox();const b=mesh.geometry.boundingBox;
+          if(mesh.position.y+b.max.y<=.01)continue; // flush sill
+          const min=mesh.position.x+b.min.x,max=mesh.position.x+b.max.x;
+          assert.ok(max<=1.2-DOOR_WIDTH/2+1e-6||min>=1.2+DOOR_WIDTH/2-1e-6,"clear door aperture");
+        }
+      }
+      assert.ok(ms.size<=9);
+    }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+  }
+  assert.equal(cutawaySide("E",.001,true),true);
+  assert.equal(cutawaySide("E",-.001,false),false);
+});
