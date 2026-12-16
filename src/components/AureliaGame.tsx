@@ -79,6 +79,8 @@ import {
   powerReport,
   pushScience,
   removeCorridor,
+  corridorRefund,
+  connectionPlan,
   removeGear,
   removeRoom,
   researchCost,
@@ -597,7 +599,7 @@ export function AureliaGame() {
                   soundCash();
                   const res = removeCorridor(game, hit.c, hit.r);
                   apply(res);
-                  setToast("Corridoio demolito (+4.000 €).");
+                  setToast(corridorRefund(game,hit.c,hit.r)?"Corridoio demolito (+4.000 €).":"Collegamento gratuito rimosso.");
                   return;
                 }
                 if (tile.roomId) {
@@ -1062,6 +1064,7 @@ function RoomPanel({
   const free = game.staff.filter((s) => !s.roomId && def.role && s.role === def.role);
   const online = roomOnline(game, room);
   const status=roomIssue(game,room);
+  const connection=online?null:connectionPlan(game,room);
   return (
     <div className="grid gap-3">
       <p className="text-sm text-mist">
@@ -1069,6 +1072,7 @@ function RoomPanel({
         {room.halt > 0 ? ` · ferma ${room.halt} sett.` : ""} · posti {slotsFor(room)}
       </p>
       <div className={`rounded-xl border p-3 ${status.tone==="warning"?"border-amber/50 bg-amber/10":"border-teal/30 bg-teal/5"}`}><p className="font-semibold">{status.title}</p><p className="text-sm text-mist">{status.detail}</p></div>
+      {!online&&<div data-testid="room-connection" className="rounded-xl border border-amber/40 bg-paper p-3 text-sm">{connection?.length?<><p>Servono {connection.length} tratti di corridoio per raggiungere la direzione.</p><button data-testid="connect-room" type="button" disabled={game.cash<8000} className="mt-2 min-h-11 w-full rounded-xl bg-teal text-card font-semibold disabled:opacity-50" onClick={()=>{const p=connection[0]!;apply(placeCorridor(game,p.c,p.r));}}>Costruisci prossimo tratto · 8.000 €</button></>:<p>Non c’è un percorso libero nel lotto. Ricolloca la stanza oppure libera spazio.</p>}</div>}
       {room.type==="qc"&&<div data-testid="qc-service" className="rounded-xl bg-paper p-3 text-sm"><p className="font-semibold">Capacità di controllo</p><p>{qcRoomCapacity(game,room).toFixed(2).replace(".",",")} lotti equivalenti / sett. in questa stanza</p><p className="text-mist">Campus: {qcCapacity(game).toFixed(2).replace(".",",")} · {game.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length} in attesa</p><p className="text-xs text-mist">Conta il limite più basso tra strumenti e analisti.</p></div>}
       {room.type==="discovery"&&<div data-testid="research-room-service" className="rounded-xl bg-paper p-3 text-sm"><p className="font-semibold">Attività di ricerca</p>{(()=>{const lab=researchPlan(game).labs.find(l=>l.roomId===room.id);return <p>{!lab?"Prepara il banco e assegna uno scienziato.":lab.projectId?"Progetto in lavorazione · "+lab.projectWork.toFixed(2)+" unità / sett.":lab.science.toFixed(2)+" punti conoscenza / sett."}</p>;})()}</div>}
       {(room.type==="warehouse"||room.type==="cold")&&<div className="rounded-xl bg-paper p-3 text-sm"><p className="font-semibold">Scorte del campus</p>{(room.type==="cold"?["vials"] as const:["api","solvent","eccipient"] as const).map(key=><p key={key}>{MAT_LABEL[key]}: {game[key]}/{capOf(game,key)} {game[key]>capOf(game,key)?"· scorte conservate, riordino limitato":""}</p>)}</div>}
