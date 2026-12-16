@@ -472,7 +472,7 @@ for(const role of ["operator","scientist","qa","clinical","regulatory","commerci
   const gs=new Set(),ms=new Set();let count=0;
   rig.group.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);count++;}});
   assert.ok(count<40);assert.ok(ms.size<=7);
-  const hand=rig.rightElbow.children[2];
+  const hand=rig.rightElbow.children[1];
   const before=hand.getWorldPosition(new THREE.Vector3());
   poseStaffCharacter(rig,"working",1,0,false);rig.group.updateMatrixWorld(true);
   assert.ok(before.distanceTo(hand.getWorldPosition(new THREE.Vector3()))>.05);
