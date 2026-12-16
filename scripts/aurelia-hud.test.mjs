@@ -47,6 +47,21 @@ try{
    const controls=header.locator(".aurelia-time button");
    assert.equal(await controls.count(),3);
    assert.equal(await header.getAttribute("data-running"),"false");
+   assert.equal(await header.getAttribute("data-simulation"),"paused");
+   assert.equal(await header.locator('.atelier-transport [data-atelier="command"]').count(),3);
+   const live=await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")||"null"));
+   const deck=page.getByTestId("deck-resources");
+   assert.equal(await deck.locator("[data-resource]").count(),3);
+   assert.equal(await deck.locator('[data-resource="science"] strong').textContent(),String(Math.floor(live.science)));
+   assert.ok((await deck.locator('[data-resource="api"] strong').textContent()).startsWith(String(live.api)+"/"));
+   assert.equal(await deck.isVisible(),name==="desktop");
+   const speedButton=page.getByTestId("simulation-speed");
+   for(const expected of [2,4,1]){
+    await speedButton.click();
+    assert.equal(await speedButton.getAttribute("aria-label"),"Velocità "+expected+"×");
+   }
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).week),live.week,"speed selection must not advance time while paused");
+
    const commandBounds=await header.evaluate(h=>{
     const r=h.getBoundingClientRect();
     const controls=[...h.querySelectorAll(".aurelia-command button")].map(b=>{const bcr=b.getBoundingClientRect();return {w:bcr.width,h:bcr.height,left:bcr.left,right:bcr.right,top:bcr.top,bottom:bcr.bottom};});
