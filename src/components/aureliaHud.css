@@ -590,3 +590,11 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
 .aurelia-pipeline-board button[aria-pressed="true"]{background:#315b50;color:#fffdf6;border-color:#315b50}
 @media(max-width:1100px){.aurelia-pipeline-groups{grid-template-columns:repeat(2,minmax(0,1fr))}.aurelia-pipeline-group[data-group="market"]{grid-column:1/-1}.aurelia-pipeline-group[data-group="market"] .aurelia-pipeline-stages{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:360px){.aurelia-pipeline-board{padding:7px}.aurelia-pipeline-groups{grid-template-columns:minmax(0,1fr)}.aurelia-pipeline-group[data-group="market"]{grid-column:auto}.aurelia-pipeline-stages{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* UX2.9c — the scientific dossier separates evidence, progress and decisions */
+.aurelia-dossier-section{display:grid;gap:7px;min-width:0;margin-top:10px;padding-top:10px;border-top:1px solid #c5d2c6}
+.aurelia-dossier-section h5{font-size:.77rem;letter-spacing:.065em;font-weight:750;color:#315b50;text-transform:uppercase}
+.aurelia-dossier-section p{overflow-wrap:anywhere}
+.aurelia-dossier-decisions{padding:10px;border:1px solid #c5d2c6;border-radius:10px;background:#f5f7ed}
+.aurelia-dossier-decisions button{min-height:44px;overflow-wrap:anywhere}
+@media(max-width:420px){.aurelia-dossier-section{gap:6px;margin-top:8px;padding-top:8px}.aurelia-dossier-decisions{padding:8px}}
