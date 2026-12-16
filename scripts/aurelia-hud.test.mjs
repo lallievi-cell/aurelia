@@ -524,6 +524,10 @@ try{
    assert.ok((await blockedTechnology.boundingBox()).height>=44);
    assert.equal(await technologies.locator('[data-tech-state]:not([data-tech-state="blocked"])').count(),0);
    await technologyFilters.getByRole("button",{name:"Tutte",exact:true}).click();
+   const masteryOverview=technologies.getByTestId("mastery-overview");
+   await masteryOverview.locator("summary").click();
+   assert.equal(await masteryOverview.getByTestId("mastery-summary").locator(":scope > div").count(),4);
+   await masteryOverview.locator("summary").click();
    const technologyMap=technologies.getByTestId("technology-map");
    await technologyMap.locator("summary").click();
    assert.equal(await technologyMap.locator('[data-testid^="tech-node-"]').count(),25);
@@ -538,6 +542,13 @@ try{
    assert.equal(await technologies.getByTestId("tech-scaleup").evaluate(el=>el===document.activeElement),true);
    assert.equal(await technologies.evaluate(el=>el.scrollWidth>el.clientWidth+2),false);
    const scaleupCard=technologies.getByTestId("tech-scaleup");
+   const masteryPanel=scaleupCard.getByTestId("tech-mastery");
+   await masteryPanel.locator("summary").click();
+   assert.equal(await masteryPanel.getByTestId("mastery-cost").locator(":scope > div").count(),2);
+   assert.equal(await masteryPanel.getAttribute("data-mastery-state"),"locked");
+   assert.equal(await masteryPanel.getByRole("button",{name:/^Approfondisci/}).isDisabled(),true);
+   await masteryPanel.locator("summary").click();
+
    assert.equal(await scaleupCard.getByTestId("tech-base-cost").locator(":scope > div").count(),2);
    const unlockDisclosure=scaleupCard.getByTestId("tech-unlocks");
    await unlockDisclosure.locator("summary").click();
