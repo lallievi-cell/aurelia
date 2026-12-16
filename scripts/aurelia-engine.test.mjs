@@ -1756,3 +1756,21 @@ test("career preview follows cumulative XP and real paid training rules",()=>{
  assert.equal(careerModule.staffCareer(g,{...member,xp:500}).progress,100);
  assert.equal(JSON.stringify(g),before);
 });
+
+const welfareModule=load("src/tycoon/engine/staffWelfare.ts");
+test("welfare distinguishes live capacity, tracked roles and missing historical visits",()=>{
+ const g=model.newGame("Welfare overview","sintesi");
+ const operator={...g.candidates[0],id:"welfare-op",role:"operator",energy:35,morale:70};
+ const analyst={...operator,id:"welfare-qa",role:"qa",energy:65,morale:90};
+ const researcher={...operator,id:"welfare-research",role:"scientist",energy:0,morale:0};
+ const fixture={...g,staff:[operator,analyst,researcher],productionReport:undefined};
+ const before=JSON.stringify(fixture),view=welfareModule.staffWelfare(fixture);
+ assert.equal(view.tracked,2);assert.equal(view.averageEnergy,50);assert.equal(view.averageMorale,80);
+ assert.deepEqual(view.tired.map(s=>s.id),["welfare-op"]);assert.equal(view.visits,null);
+ assert.equal(view.seats,model.loungeSeats(fixture).length);
+ assert.equal(JSON.stringify(fixture),before);
+ const report={week:fixture.week,staffLoungeVisits:{}};
+ assert.equal(welfareModule.staffWelfare({...fixture,productionReport:report}).visits,0);
+ assert.equal(welfareModule.staffWelfare({...fixture,productionReport:{...report,week:fixture.week-1}}).visits,null);
+ assert.equal(welfareModule.staffWelfare({...fixture,staff:[]}).averageEnergy,null);
+});
