@@ -261,6 +261,29 @@ async function run(profile){
     await checkArrivedStaffStances(page);
     await snap("07-paused-arrival");
     result.steps.push("paused-week-staff-arrival-visible");
+    // Select the same employee from roster, focus on the actual 3D model,
+    // close the inspector, and select again by a real canvas pointer.
+    await page.getByRole("button",{name:"Staff",exact:true}).click();
+    await page.getByTestId("inspect-staff-"+operator.id).click();
+    const staffSheet=page.getByTestId("staff-inspector");
+    await staffSheet.waitFor({state:"visible"});
+    assert.equal(await staffSheet.getAttribute("data-staff-id"),operator.id);
+    const staffCanvas=page.getByTestId("campus-scene").locator("canvas");
+    await page.waitForFunction(id=>document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.selectedStaff===id,operator.id);
+    await page.getByRole("button",{name:"Inquadra dipendente 3D",exact:true}).click();
+    await page.waitForFunction(()=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}").camera?.moving===false);
+    await page.getByRole("button",{name:"Chiudi scheda",exact:true}).click();
+    await page.waitForFunction(()=>!document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.selectedStaff);
+    const point=await staffCanvas.evaluate((c,id)=>JSON.parse(c.dataset.staffTargets||"[]").find(p=>p.id===id),operator.id);
+    assert.ok(point&&Number.isFinite(point.x)&&Number.isFinite(point.y));
+    if(name==="mobile")await staffCanvas.tap({position:{x:point.x,y:point.y}});
+    else await staffCanvas.click({position:{x:point.x,y:point.y}});
+    await staffSheet.waitFor({state:"visible"});
+    assert.equal(await staffSheet.getAttribute("data-staff-id"),operator.id);
+    assert.equal(await staffSheet.getByTestId("staff-inspector-pose").count(),1);
+    await checkLayout(page,name+" staff inspector");
+    await snap("08-staff-inspector");
+    result.steps.push("staff-roster-inspection","staff-canvas-picking","staff-selection-focus");
     assert.deepEqual(errors,[],"uncaught browser errors");
     result.completed=true;
     console.log("AURELIA_BROWSER",JSON.stringify(result));
