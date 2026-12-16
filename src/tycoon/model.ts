@@ -1,4 +1,5 @@
 import { deliverMilestone, collectReceivables, type Receivable, type ContractPayment } from "@/tycoon/engine/workingCapital";
+import { campusNavigation, missingConnection, cellKey, type Cell } from "@/tycoon/engine/navigation";
 import { BALANCE, baseLineSpeed, productionRisk } from "@/tycoon/balance";
 import { nextRandom, seedFromString, spendPhaseTime, validMoney } from "@/tycoon/engine/foundation";
 import { type WeekLedger } from "@/tycoon/ledger";
@@ -234,6 +235,8 @@ export type Game = {
   history: number[];
   lesson: number;
   guideHidden?: boolean;
+  navigationVersion?:1;
+  freeConnectionTiles?:string[];
   researchPriority?:"knowledge"|"projects";
   introState?:"available"|"accepted"|"completed"|"declined"|"legacy";
   firstImprovement?: "speed"|"quality"|"legacy";
@@ -620,6 +623,8 @@ export function newGame(name: string, focus: Focus): Game {
     rngState: seedFromString(`${name}:${focus}`),
     pendingCash: [],
     introState:"available",
+    navigationVersion:1,
+    freeConnectionTiles:[],
     pendingBatchRevenue: 0,
     receivables: [],
     distress: {negativeWeeks:0,bankrupt:false},
@@ -668,7 +673,7 @@ export function newGame(name: string, focus: Focus): Game {
   const hq: Room = { id: "hq", type: "hq", level: 1, c: 1, r: 1, w: 2, h: 2, expanded: false, halt: 0, slots: [{ item: { defId: "scrivania", level: 1 } }, { item: null }] };
   g.rooms.push(hq);
   for (const t of roomTiles(hq)) g.tiles[t.r]![t.c]!.roomId = hq.id;
-  for (const [c, r] of [[3, 1], [3, 2], [4, 2]] as const) g.tiles[r]![c]!.corridor = true;
+  for (const [c, r] of [[3, 1], [3, 2], [4, 2], [3, 3], [3, 4], [3, 5]] as const) g.tiles[r]![c]!.corridor = true;
   g.staff.push(person(g, "scientist", 3), person(g, "operator", 3));
   g.candidates.push(person(g, "qa", 3, 7), person(g, "operator", 4, 8), person(g, "commercial", 2, 9));
   pushLog(g, `${g.name} ha solo il lotto fondazione. Allunga il corridoio, poi magazzino e pilota.`, "info");
@@ -690,6 +695,7 @@ export function normalize(input: unknown): Game | null {
   g.jobs ??= [];
   g.offers ??= [];
   heal(g);
+  migrateNavigation(g);
   return g;
 }
 
@@ -737,7 +743,7 @@ export function slotsFor(room: Room) {
   return n;
 }
 
-export function onlineSet(g: Game) {
+function legacyOnlineSet(g: Game) {
   const seen = new Set<string>();
   const hq = g.rooms.find((r) => r.type === "hq");
   if (!hq) return seen;
@@ -760,9 +766,35 @@ export function onlineSet(g: Game) {
   }
   return seen;
 }
-export function roomOnline(g: Game, room: Room) {
-  const seen = onlineSet(g);
-  return roomTiles(room).some((t) => seen.has(`${t.c},${t.r}`));
+/** Only actual HQ-connected corridors, plus terminal room footprints for compatibility. */
+export function onlineSet(g:Game){
+  const nav=campusNavigation(g),seen=new Set(nav.reachable);
+  for(const room of g.rooms)if(nav.rooms.has(room.id))for(const t of roomTiles(room))seen.add(cellKey(t));
+  return seen;
+}
+export function roomOnline(g:Game,room:Room){return campusNavigation(g).rooms.has(room.id);}
+function buildableConnection(g:Game,{c,r}:Cell){
+  const tile=g.tiles[r]?.[c],parcel=parcelAt(c,r);
+  return !!tile&&!tile.roomId&&!tile.corridor&&tile.ground!=="garden"&&!!parcel&&g.owned.includes(parcel.id);
+}
+export function connectionPlan(g:Game,room:Room){return missingConnection(g,room,p=>buildableConnection(g,p));}
+export function corridorRefund(g:Game,c:number,r:number){return g.freeConnectionTiles?.includes(cellKey({c,r}))?0:4000;}
+/** One-time migration: only restore rooms previously reachable, without cash, demolition or resource loss. */
+function migrateNavigation(g:Game){
+  if(g.navigationVersion===1)return;
+  const before=legacyOnlineSet(g);
+  g.navigationVersion=1;g.freeConnectionTiles??=[];
+  let added=0;
+  const targets=g.rooms.filter(r=>roomTiles(r).some(t=>before.has(cellKey(t))));
+  for(const room of targets){
+    if(roomOnline(g,room))continue;
+    const plan=connectionPlan(g,room);
+    if(!plan)continue;
+    for(const p of plan){g.tiles[p.r]![p.c]!.corridor=true;g.freeConnectionTiles.push(cellKey(p));added++;}
+  }
+  if(added)pushLog(g,`Campus aggiornato: ${added} collegamenti di servizio ripristinati gratuitamente.`,"info");
+  const blocked=targets.filter(r=>!roomOnline(g,r));
+  if(blocked.length)pushLog(g,`${blocked.length} stanze richiedono un corridoio o una ricollocazione. Nessuna scorta o attrezzatura è stata rimossa.`,"bad");
 }
 
 export type PowerReport = { supply: number; demand: number; off: { roomId: string; index: number }[] };
@@ -883,7 +915,9 @@ export function removeCorridor(g: Game, c: number, r: number) {
   if (!tile?.corridor) return g;
   const next = structuredClone(g) as Game;
   next.tiles[r]![c]!.corridor = false;
-  postCash(next, "assetSale", 4_000);
+  const refund=corridorRefund(g,c,r);
+  next.freeConnectionTiles=next.freeConnectionTiles?.filter(k=>k!==cellKey({c,r}));
+  if(refund)postCash(next, "assetSale", refund);
   return next;
 }
 

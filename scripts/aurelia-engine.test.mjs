@@ -376,6 +376,7 @@ test("two simultaneous release jobs share a finite QC budget",()=>{
     g.rooms.push(room);
     for(const tile of model.roomTiles(room))g.tiles[tile.r][tile.c].roomId=room.id;
   }
+  for(const c of [5,6])g.tiles[2][c].corridor=true;
   g.staff.push({...g.staff.find(s=>s.role==="operator"),id:"test-op",roomId:second.id});
   for(const room of [source,second]){
     g=model.acceptOffer(g,g.offers[0].id);
@@ -664,7 +665,7 @@ function setupResearch(){
   apply(model.assign(g,scientist.id,lab.id));
   assert.ok(model.roomOnline(g,g.rooms.find(r=>r.id===lab.id)));
   assert.ok(model.scienceRate(g)>0);
-  apply(model.placeRoom(g,"power",3,5));
+  apply(model.placeRoom(g,"power",4,5));
   const power=g.rooms.find(r=>r.type==="power");
   apply(model.installGear(g,power.id,0,"trasformatore"));
   assert.ok(model.powerReport(g).supply>=16);
@@ -724,7 +725,8 @@ test("C1.2 analytical equipment improves its own lab and independent lab budgets
   g.owned.push("logistica");
   g.rooms.push(second);
   for(const tile of model.roomTiles(second))g.tiles[tile.r][tile.c].roomId=second.id;
-  for(let c=5;c<8;c++)g.tiles[5][c].corridor=true;
+  for(let c=5;c<=8;c++)g.tiles[2][c].corridor=true;
+  for(let r=3;r<=4;r++)g.tiles[r][8].corridor=true;
   const scientist=g.staff.find(s=>s.role==="scientist");
   g.staff.push({...scientist,id:"second-scientist",roomId:second.id});
   const labs=model.researchPlan(g).labs;
@@ -757,6 +759,7 @@ test("C1.3 flexible queue is distributed once and actual dispatch respects pinne
     g.rooms.push(room);
     for(const tile of model.roomTiles(room))g.tiles[tile.r][tile.c].roomId=room.id;
   }
+  for(const c of [5,6])g.tiles[2][c].corridor=true;
   g.staff.push({...g.staff.find(s=>s.role==="operator"),id:"test-op",roomId:second.id});
   g=model.acceptOffer(g,g.offers[0].id);
   g=model.acceptOffer(g,g.offers[0].id);
@@ -879,4 +882,113 @@ test("M1.4b starting quality investment unlocks specialist opportunity without r
     if(g.pendingDecision){const c=g.pendingDecision.choices.find(c=>(c.cost??0)<=g.cash);if(c)g=model.resolveDecision(g,c.id);}
   }
   assert.ok(seen.has("specialist"),"quality-only path must expose specialist work");
+});
+
+const navigation=load("src/tycoon/engine/navigation.ts");
+test("M2.1b starter warehouse, pilot and QC have genuine connected entrances",()=>{
+  const {game:g}=simulator.setupPilot(model.newGame("Navigation","sintesi"));
+  const nav=navigation.campusNavigation(g);
+  const hq=g.rooms.find(r=>r.type==="hq"),pilot=g.rooms.find(r=>r.type==="pilot"),qc=g.rooms.find(r=>r.type==="qc"),wh=g.rooms.find(r=>r.type==="warehouse");
+  assert.ok(nav.rooms.has(hq.id));
+  assert.ok(nav.rooms.has(pilot.id));
+  assert.ok(nav.rooms.has(qc.id));
+  assert.equal(nav.rooms.has(wh.id),true);
+  assert.deepEqual(navigation.doorRoute(nav,pilot.id,qc.id),[{c:4,r:2},{c:3,r:2},{c:3,r:3}]);
+  assert.ok(navigation.doorRoute(nav,hq.id,wh.id).length>0);
+  assert.equal(nav.corridors.has("1,1"),false);
+  assert.equal(nav.doors.get(pilot.id).side,"S");
+  assert.equal(nav.doors.get(qc.id).side,"W");
+});
+test("M2.1a door selection prefers a connected candidate over a detached corridor",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Navigation","sintesi"));
+  const pilot=g.rooms.find(r=>r.type==="pilot");
+  // Existing connected south entrance, detached corridor along north/east.
+  g.tiles[0][7].corridor=true;
+  const nav=navigation.campusNavigation(g);
+  assert.equal(nav.reachable.has("7,0"),false);
+  assert.equal(nav.rooms.has(pilot.id),true);
+  assert.deepEqual(nav.doors.get(pilot.id).outside,{c:4,r:2});
+  const candidates=navigation.doorCandidates(g,pilot);
+  assert.ok(candidates.some(d=>d.outside.c===7&&d.outside.r===0));
+  const disconnected=model.removeCorridor(model.removeCorridor(g,4,2),3,1);
+  assert.equal(navigation.campusNavigation(disconnected).rooms.has(pilot.id),false);
+  g=model.placeCorridor(disconnected,4,2);
+  assert.equal(typeof g,"object");
+  assert.equal(navigation.campusNavigation(g).rooms.has(pilot.id),true);
+});
+test("M2.1a shortest routes are cardinal and never traverse occupied cells",()=>{
+  const g=model.newGame("Topology","sintesi");
+  // Pure geometry fixture: two terminal rooms around a corridor loop.
+  for(const row of g.tiles)for(const t of row){t.corridor=false;t.roomId=null;}
+  const mk=(id,type,c,r)=>({id,type,c,r,w:1,h:1,level:1,expanded:false,halt:0,slots:[]});
+  const hq=mk("hq","hq",1,1),dest=mk("dest","qc",5,1),wall=mk("wall","warehouse",3,2);
+  g.rooms=[hq,dest,wall];
+  for(const room of g.rooms)g.tiles[room.r][room.c].roomId=room.id;
+  for(const [c,r] of [[1,2],[2,2],[3,2],[4,2],[5,2],[2,3],[3,3],[4,3],[6,1]])g.tiles[r][c].corridor=true;
+  const nav=navigation.campusNavigation(g);
+  assert.equal(nav.corridors.has("3,2"),false);
+  assert.deepEqual(navigation.doorRoute(nav,"hq","dest"),[{c:1,r:2},{c:2,r:2},{c:2,r:3},{c:3,r:3},{c:4,r:3},{c:4,r:2},{c:5,r:2}]);
+  assert.equal(nav.reachable.has("6,1"),false);
+  g.tiles[3][3].corridor=false;
+  const broken=navigation.campusNavigation(g);
+  assert.equal(broken.rooms.has("dest"),false);
+  assert.deepEqual(navigation.doorRoute(broken,"hq","dest"),[]);
+});
+
+test("M2.1b real corridor outage blocks staffed production or QC and retains reservations",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Navigation","sintesi"));
+  const pilot=g.rooms.find(r=>r.type==="pilot"),qc=g.rooms.find(r=>r.type==="qc");
+  g=model.acceptOffer(g,g.offers.find(o=>o.intro).id);
+  g=model.tick(g);
+  assert.ok(g.jobs[0].materialsReserved);
+  const api=g.api,progress=g.jobs[0].progress;
+  g=model.removeCorridor(model.removeCorridor(g,4,2),3,1);
+  assert.equal(model.roomOnline(g,pilot),false);
+  assert.equal(model.roomOnline(g,qc),true);
+  assert.equal(model.gearOn(g,pilot.id,0),false);
+  assert.equal(model.productionStatus(g,g.jobs[0]).blocked,true);
+  g=model.tick(g);
+  assert.equal(g.jobs[0].progress,progress);
+  assert.equal(g.jobs[0].materialsReserved,true);
+  assert.equal(g.api,api);
+  const plan=model.connectionPlan(g,pilot);
+  assert.ok(plan?.length);
+  for(const p of plan){g=model.placeCorridor(g,p.c,p.r);assert.equal(typeof g,"object");}
+  assert.equal(model.roomOnline(g,pilot),true);
+  for(let i=0;i<8&&g.stats.batches===0;i++)g=model.tick(g);
+  assert.equal(g.stats.batches,1);
+  assert.equal(g.lastWeekSummary.cashFlow.reconciliation,0);
+});
+test("M2.1b migration restores old wall-linked warehouse only once, without changing cash, stock or gear",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Legacy navigation","sintesi"));
+  // Exact prior starter corridor layout.
+  for(const r of [3,4,5])g.tiles[r][3].corridor=false;
+  delete g.navigationVersion;delete g.freeConnectionTiles;
+  // Compare persisted data, not in-memory undefined optional fields omitted by JSON.
+  const before=JSON.parse(JSON.stringify(g));
+  const migrated=model.normalize(JSON.parse(JSON.stringify(g)));
+  const wh=migrated.rooms.find(r=>r.type==="warehouse");
+  assert.equal(migrated.navigationVersion,1);
+  assert.ok(model.roomOnline(migrated,wh));
+  assert.equal(migrated.cash,before.cash);
+  assert.equal(migrated.api,before.api);
+  assert.deepEqual(migrated.rooms,before.rooms);
+  assert.deepEqual(migrated.jobs,before.jobs);
+  assert.ok(migrated.freeConnectionTiles.length>0);
+  assert.equal(model.normalize(JSON.parse(JSON.stringify(migrated))).freeConnectionTiles.length,migrated.freeConnectionTiles.length);
+  const [c,r]=migrated.freeConnectionTiles[0].split(",").map(Number);
+  assert.equal(model.corridorRefund(migrated,c,r),0);
+  const cut=model.removeCorridor(migrated,c,r);
+  assert.equal(cut.cash,migrated.cash);
+  const reload=model.normalize(JSON.parse(JSON.stringify(cut)));
+  assert.equal(reload.tiles[r][c].corridor,false);
+});
+test("M2.1b corridor patrol walks only neighboring reachable cells and returns home",()=>{
+  const {game:g}=simulator.setupPilot(model.newGame("Patrol","sintesi"));
+  const nav=navigation.campusNavigation(g),start=nav.doors.get("hq").outside;
+  const path=navigation.corridorPatrol(nav,start);
+  assert.deepEqual(path[0],start);
+  assert.deepEqual(path.at(-1),start);
+  assert.equal(new Set(path.map(navigation.cellKey)).size,nav.reachable.size);
+  assert.ok(path.every((p,i)=>nav.reachable.has(navigation.cellKey(p))&&(!i||Math.abs(p.c-path[i-1].c)+Math.abs(p.r-path[i-1].r)===1)));
 });

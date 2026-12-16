@@ -59,9 +59,19 @@ async function capture(page,result,label){
   assert.ok(metrics.raf.count>0);
   assert.ok(metrics.overflow.x<=2&&metrics.overflow.y<=2,"Page overflow: "+JSON.stringify(metrics.overflow));
   const game=await read(page);
+  const known=new Set(["reattore","filtro-pilota","cappa","bilancia","hplc"]);
+  const expected=game.rooms.flatMap(r=>r.slots.flatMap(s=>s.item&&known.has(s.item.defId)?[{id:s.item.defId,level:s.item.level}]:[]));
+  const rendered=JSON.parse(await canvas.getAttribute("data-starter-assets")||"[]");
+  const normalize=xs=>xs.map(({id,level})=>id+":"+level).sort();
+  assert.deepEqual(normalize(rendered),normalize(expected),"every installed starter object must have a live model");
+  assert.ok(rendered.every(x=>["idle","working","offline"].includes(x.activity)));
+  if(label==="02-furnished-inspector"){
+    assert.ok(rendered.some(x=>x.id==="reattore"));
+    assert.ok(rendered.some(x=>x.id==="bilancia"));
+  }
   const shot= result.name+"-"+label+".png";
   await page.screenshot({path:dir+"/"+shot,animations:"disabled",timeout:60000});
-  result.captures.push({label,screenshot:shot,rooms:game.rooms.map(r=>({type:r.type,c:r.c,r:r.r,w:r.w,h:r.h,items:r.slots.flatMap(s=>s.item?[s.item.defId]:[])})),week:game.week,metrics});
+  result.captures.push({label,screenshot:shot,renderedStarterAssets:rendered,rooms:game.rooms.map(r=>({type:r.type,c:r.c,r:r.r,w:r.w,h:r.h,items:r.slots.flatMap(s=>s.item?[s.item.defId]:[])})),week:game.week,metrics});
 }
 async function run(profile){
   const {name,...options}=profile;
