@@ -419,3 +419,23 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
 .aurelia-audio-settings label{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:12px;font-weight:650;}
 .aurelia-audio-settings input{grid-column:1/-1;width:100%;height:44px;accent-color:#397f70;}
 .aurelia-audio-settings :focus-visible{outline:2px solid #397f70;outline-offset:2px;}
+
+/* UX2.6a — operational-first inspector; preserve existing scene and sheet geometry. */
+.aurelia-room-panel-v2{gap:12px}
+.aurelia-room-panel-v2 .aurelia-room-overview{padding:12px;background:#f7f8ef;border:1px solid #becfc2;border-radius:12px;box-shadow:0 2px 6px #274c3d0a}
+.aurelia-room-overview-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.aurelia-room-panel-v2 .aurelia-room-lead{display:flex;align-items:flex-start;gap:10px;border:0;border-radius:8px;padding:10px;background:#e4efe4;color:#23483f}
+.aurelia-room-panel-v2 [data-tone="warning"] .aurelia-room-lead{background:#fff0d9;color:#754d1e}
+.aurelia-room-status-dot{width:9px;height:9px;flex:none;margin-top:6px;border-radius:50%;background:#3e8973;box-shadow:0 0 0 3px #3e89731b}
+[data-tone="warning"] .aurelia-room-status-dot{background:#b97b36;box-shadow:0 0 0 3px #b97b361f}
+.aurelia-room-lead h3{font-size:15px;font-weight:750;line-height:1.25}
+.aurelia-room-lead p{font-size:12px;line-height:1.4;margin-top:4px}
+.aurelia-room-primary{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;border:1px solid #c3d0c0;border-radius:8px;background:#fffdf6;color:#285d50;font-weight:700;font-size:12px;text-align:left}
+.aurelia-room-primary:hover{background:#e2eee3;border-color:#538979}
+.aurelia-room-facts{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:#526b61;margin-top:9px}
+.aurelia-room-panel-v2 .aurelia-room-indicators{margin:8px 0 0}
+.aurelia-room-panel-v2 .aurelia-room-indicators>div{padding:8px;align-content:start}
+.aurelia-room-panel-v2 .aurelia-room-indicators strong{font-size:23px}
+.aurelia-room-panel-v2 .aurelia-room-shortcuts button{font-size:11px;min-height:44px;border-radius:8px;background:#edf1e8}
+.aurelia-room-panel-v2 .aurelia-inspector-section{padding-top:12px}
+@media(max-height:500px){.aurelia-room-panel-v2 .aurelia-room-overview{padding:9px}.aurelia-room-panel-v2 .aurelia-room-lead{padding:8px}.aurelia-room-panel-v2 .aurelia-room-indicators strong{font-size:19px}}
