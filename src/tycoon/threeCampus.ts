@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createStarterInterior, interiorReservations, isInteriorKind } from "@/tycoon/art/starterInteriors";
 import { createRoomEnvelope, WALL_THICKNESS, type RoomEnvelope } from "@/tycoon/art/roomEnvelope";
 import { corridorModules, createCorridorArchitecture } from "@/tycoon/art/corridorArchitecture";
 import { exteriorSitePlan, createEntrance, createParking, createUtilityYard } from "@/tycoon/art/exteriorArchitecture";
@@ -1131,7 +1132,7 @@ export class ThreeCampus {
     const smartDoor = this.findSmartRoomDoor(room, game);
 
     // 1. FLOOR COLOR BASED ON OVERLAY MODE
-    const starterTheme = room.type==="pilot"||room.type==="qc" ? ROOM_ART[room.type] : null;
+    const starterTheme = isInteriorKind(room.type) ? ROOM_ART[room.type] : null;
     let floorColor = online ? (starterTheme ? new THREE.Color(starterTheme.floor).getHex() : theme.floor) : 0x94a3b8;
     let emissiveColor = 0x000000;
     let emissiveInt = 0;
@@ -1161,7 +1162,7 @@ export class ThreeCampus {
       color: floorColor,
       emissive: emissiveColor,
       emissiveIntensity: emissiveInt,
-      roughness: starterTheme ? 0.72 : 0.18,
+      roughness: starterTheme ? (room.type==="hq"||room.type==="warehouse"?.86:.72) : 0.18,
       metalness: starterTheme ? 0 : 0.1,
     });
     const floorMesh = new THREE.Mesh(floorGeo, floorMat);
@@ -1196,40 +1197,55 @@ export class ThreeCampus {
     this.roomEnvelopes.push(envelope);
     roomRoot.add(envelope.root);
 
-    // --- 4. BUILT-IN LAB CASEWORK & ENVIRONMENTAL TELEMETRY ---
-    const benchW = Math.min(1.4, roomW * 0.45);
-    const benchH = 0.46;
-    const benchD = 0.38;
-    const benchX = -roomW * 0.22;
-    const benchZ = -roomD / 2 + wallThick + benchD / 2 + 0.02;
+    // A3: decorative furniture is optional and never replaces an actual station.
+    if(isInteriorKind(room.type)){
+      const reserved=interiorReservations(roomW,roomD,anchorTiles(room).map(p=>({
+        x:(p.c+.5-room.c-room.w/2)*TILE_SIZE,
+        z:(p.r+.5-room.r-room.h/2)*TILE_SIZE,
+      })));
+      const interior=createStarterInterior({
+        kind:room.type,width:roomW,depth:roomD,occupied:reserved,
+        door:smartDoor.exists?{side:smartDoor.wall,offset:smartDoor.wall==="N"||smartDoor.wall==="S"?smartDoor.relX:smartDoor.relZ}:undefined,
+      });
+      interior.userData.roomId=room.id;
+      roomRoot.add(interior);
+    }else{
+      const benchW = Math.min(1.4, roomW * 0.45);
+      const benchH = 0.46;
+      const benchD = 0.38;
+      const benchX = -roomW * 0.22;
+      const benchZ = -roomD / 2 + wallThick + benchD / 2 + 0.02;
 
-    const benchBody = new THREE.Mesh(
-      new THREE.BoxGeometry(benchW, benchH, benchD),
-      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.85 })
-    );
-    benchBody.position.set(benchX, 0.16 + benchH / 2, benchZ);
-    benchBody.castShadow = true;
-    benchBody.receiveShadow = true;
-    roomRoot.add(benchBody);
+      const benchBody = new THREE.Mesh(
+        new THREE.BoxGeometry(benchW, benchH, benchD),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.85 })
+      );
+      benchBody.position.set(benchX, 0.16 + benchH / 2, benchZ);
+      benchBody.castShadow = true;
+      benchBody.receiveShadow = true;
+      roomRoot.add(benchBody);
 
-    const benchTop = new THREE.Mesh(
-      new THREE.BoxGeometry(benchW + 0.04, 0.04, benchD + 0.04),
-      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.15, metalness: 0.9 })
-    );
-    benchTop.position.set(benchX, 0.16 + benchH + 0.02, benchZ);
-    roomRoot.add(benchTop);
+      const benchTop = new THREE.Mesh(
+        new THREE.BoxGeometry(benchW + 0.04, 0.04, benchD + 0.04),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.15, metalness: 0.9 })
+      );
+      benchTop.position.set(benchX, 0.16 + benchH + 0.02, benchZ);
+      roomRoot.add(benchTop);
 
-    const emsDisplay = new THREE.Mesh(
-      new THREE.BoxGeometry(0.35, 0.24, 0.04),
-      new THREE.MeshStandardMaterial({
-        color: 0x0284c7,
-        emissive: 0x0284c7,
-        emissiveIntensity: online ? 0.75 : 0.1,
-        roughness: 0.2,
-      })
-    );
-    emsDisplay.position.set(benchX, 0.16 + benchH + 0.32, -roomD / 2 + wallThick + 0.03);
-    roomRoot.add(emsDisplay);
+      const emsDisplay = new THREE.Mesh(
+        new THREE.BoxGeometry(0.35, 0.24, 0.04),
+        new THREE.MeshStandardMaterial({
+          color: 0x0284c7,
+          emissive: 0x0284c7,
+          emissiveIntensity: online ? 0.75 : 0.1,
+          roughness: 0.2,
+        })
+      );
+      emsDisplay.position.set(benchX, 0.16 + benchH + 0.32, -roomD / 2 + wallThick + 0.03);
+      roomRoot.add(emsDisplay);
+
+
+    }
 
     // --- 5. LEVEL 2 & LEVEL 3 EXPANSION ARCHITECTURE ---
     if (room.level >= 2) {
@@ -2061,7 +2077,7 @@ export class ThreeCampus {
       if(now-this.lastEvidenceMs>=500||!continuous){
         this.lastEvidenceMs=now;
         const info=this.renderer.info;
-        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,z:this.camTarget.z,moving:!!this.cameraMotion},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null,roomEnvelopes:this.roomEnvelopes.map(e=>e.root.userData)});
+        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,z:this.camTarget.z,moving:!!this.cameraMotion},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null,roomEnvelopes:this.roomEnvelopes.map(e=>e.root.userData),starterInteriors:this.buildingsGroup.children.flatMap(r=>r.children.filter(o=>o.name.startsWith("aurelia-interior-")).map(o=>o.userData))});
       }
     } catch {
       // Catch transient context loss on mobile
