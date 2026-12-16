@@ -488,6 +488,17 @@ try{
    assert.ok(await lifecycle.getByText("Fase selezionata:",{exact:false}).isVisible());
    await lifecycle.getByRole("button",{name:"Tutte le fasi",exact:true}).click();
    assert.equal(await clinicalStage.getAttribute("aria-pressed"),"false");
+   const lifecycleSummary=lifecycle.locator("summary");
+   assert.ok((await lifecycleSummary.boundingBox()).height>=44);
+   await lifecycleSummary.click();
+   assert.equal(await lifecycle.getAttribute("open"),null);
+   assert.equal(await clinicalStage.isVisible(),false);
+   await lifecycleSummary.click();
+   assert.equal(await lifecycle.getAttribute("open"),"");
+   assert.equal(await clinicalStage.isVisible(),true);
+   assert.ok(await research.getByRole("heading",{name:"Ricerca e sviluppo",exact:true}).isVisible());
+   const researchOverflow=await research.evaluate(el=>el.scrollWidth>el.clientWidth+2);
+   assert.equal(researchOverflow,false,"research workspace must not overflow horizontally");
    await capture(page,p,"research-overview");
    await research.getByRole("button",{name:"Nuovo progetto",exact:true}).click();
    const project=research.getByTestId("research-new");
