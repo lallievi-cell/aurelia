@@ -1645,3 +1645,21 @@ test("M2.4b precision evidence belongs to the actual lot and survives save migra
   for(let i=0;i<8&&g.jobs.some(j=>j.id===job.id);i++)g=model.tick(g);
   assert.ok(g.stats.batches>0);
 });
+
+const identity=load("src/tycoon/engine/staffIdentity.ts");
+test("M2.4c individual visual profiles are stable, varied and independent of simulation",()=>{
+  const ids=Array.from({length:60},(_,i)=>"person-"+i);
+  const profiles=ids.map(identity.staffIdentity);
+  assert.deepEqual(profiles,ids.map(identity.staffIdentity));
+  assert.ok(new Set(profiles.map(p=>p.key)).size>=30);
+  assert.ok(new Set(profiles.map(p=>p.skin)).size>=4);
+  assert.ok(new Set(profiles.map(p=>p.style)).size>=3);
+  assert.ok(identity.staffWorkGesture("operator","svelto").cadence>identity.staffWorkGesture("operator","preciso").cadence);
+  assert.ok(identity.staffWorkGesture("qa","calmo").amplitude<1);
+  let g=model.newGame("Identity","sintesi");
+  const s=g.staff[0],before=identity.staffIdentity(s.id);
+  s.skill=6;s.name="New display name";
+  g=model.normalize(JSON.parse(JSON.stringify(g)));
+  assert.deepEqual(identity.staffIdentity(g.staff[0].id),before);
+  assert.equal(presentation.staffPresentation(g).find(p=>p.staffId===s.id).trait,s.trait);
+});
