@@ -233,7 +233,7 @@ async function run(profile){
     const box=await cv.boundingBox();assert.ok(box);
     const beforeZoom=await stats();
     await cv.dispatchEvent("wheel",{clientX:box.x+box.width*.65,clientY:box.y+box.height*.52,deltaY:-120,bubbles:true,cancelable:true});
-    await page.waitForTimeout(1000);
+    await page.waitForFunction(before=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"null");return s&&s.frames>before.frames&&s.camera.zoom<before.camera.zoom;},beforeZoom,{timeout:15000});
     const zoomed=await stats();
     assert.ok(zoomed.camera.zoom<beforeZoom.camera.zoom,"wheel zoom");
     assert.ok(Math.hypot(zoomed.camera.x-beforeZoom.camera.x,zoomed.camera.z-beforeZoom.camera.z)>.02,"off-center zoom pans to keep anchor");
