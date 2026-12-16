@@ -8,7 +8,7 @@ import { postCash, summarizeCash, operationalRevenue, type CashEntry } from "@/t
 import { addFloating } from "@/tycoon/floating";
 import { type FinanceState, type InvestmentRound, initialFinanceState, calculateCreditRating, roundEquityPercent, dilutedFounderOwnership } from "@/tycoon/finance";
 import { type DecisionEvent, DECISION_EVENTS } from "@/tycoon/events";
-import { normalizeNeeds, updateStaffNeeds, arrivedWorkTime, planStaffRest, serviceTime, serviceEfficiency, type RestPlan } from "@/tycoon/engine/staffNeeds";
+import { normalizeNeeds, updateStaffNeeds, arrivedWorkTime, planStaffRest, serviceTime, serviceEfficiency, type RestPlan, type LoungeSeat, type LoungeVisit } from "@/tycoon/engine/staffNeeds";
 import { type VeteranPerk, grantStaffWorkXP } from "@/tycoon/staff_xp";
 import { calculateEnterpriseValuation, currentRank, RANKS } from "@/tycoon/valuation";
 import { ACHIEVEMENTS_LIST } from "@/tycoon/achievements";
@@ -43,7 +43,8 @@ export type RoomType =
   | "phase23"
   | "regulatory"
   | "power"
-  | "water";
+  | "water"
+  | "lounge";
 export type TechId =
   | "gmp"
   | "acquisti"
@@ -375,6 +376,7 @@ export const TECH: TechDef[] = [
 ];
 
 export const ROOMS: RoomDef[] = [
+  { type: "lounge", name: "Sala relax", blurb: "Con un divano il personale recupera energia durante le pause. Il caffè migliora il recupero.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 30_000, upkeep: 1_000, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: null, max: 4, role: null, roleLabel: "", need: {} },
   { type: "hq", name: "Direzione", blurb: "Già in piedi.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 0, upkeep: 12_000, parcels: ["fondazione"], tech: null, max: 1, role: "commercial", roleLabel: "Commerciali", need: {} },
   { type: "gown", name: "Spogliatoio", blurb: "Serve prima dell'impianto e della suite.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 40_000, upkeep: 2_000, parcels: ["fondazione", "produzione"], tech: "gmp", max: 1, role: null, roleLabel: "", need: { 2: "badge" } },
   { type: "warehouse", name: "Magazzino", blurb: "Scaffali per API, solvente o eccipiente.", w: 3, h: 2, anchors: 3, anchorsExpanded: 5, shell: 70_000, upkeep: 5_000, parcels: ["fondazione", "logistica"], tech: null, max: 2, role: null, roleLabel: "", expand: "s", need: { 2: "accettazione" } },
@@ -397,6 +399,8 @@ export const ROOMS: RoomDef[] = [
 ];
 
 export const GEAR: GearDef[] = [
+  { id: "divano", name: "Divano", kind: "furn", room: "lounge", tech: null, cost: 10_000, upkeep: 0, kw: 0, supply: 0, maxLevel: 1, limit: 2 },
+  { id: "caffe", name: "Distributore di caffè", kind: "util", room: "lounge", tech: null, cost: 8_000, upkeep: 0, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "scrivania", name: "Scrivania", kind: "furn", room: "hq", tech: null, cost: 0, upkeep: 0, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "sala", name: "Sala contratti", kind: "furn", room: "hq", tech: "commerciale", cost: 30_000, upkeep: 1_000, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "armadietti", name: "Armadietti", kind: "furn", room: "gown", tech: "gmp", cost: 12_000, upkeep: 0, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
@@ -936,6 +940,7 @@ export function removeCorridor(g: Game, c: number, r: number) {
 export function canPlace(g: Game, type: RoomType, c: number, r: number) {
   const def = roomDef(type);
   if (type === "hq") return "La direzione c'è già.";
+  if(type==="lounge"&&g.stats.batches===0)return "Disponibile dopo il primo lotto consegnato.";
   if (def.tech && !hasTech(g, def.tech)) return `Prima la tecnica «${techDef(def.tech).name}».`;
   if (countType(g, type) >= maxRooms(g, type)) return "Non puoi averne un'altra.";
   if (g.cash < def.shell) return "Cassa insufficiente.";
@@ -1473,6 +1478,8 @@ export function dutyOf(g: Game, member: Staff) {
   if((member.role==="operator"||member.role==="qa")&&motion?.state==="walking")return "In cammino verso "+name+". Lavorerà dopo l’arrivo.";
   if((member.role==="operator"||member.role==="qa")&&motion?.state==="blocked")return "Percorso interrotto: collega la stanza e libera il passaggio.";
   const rest=g.productionReport?.week===g.week?g.productionReport.staffRestTime?.[member.id]??0:0;
+  const visit=g.productionReport?.week===g.week?g.productionReport.staffLoungeVisits?.[member.id]:undefined;
+  if(visit)return `Ultima settimana: pausa in sala relax. Recupero ${Math.round(visit.recovery*rest)} energia prima degli altri effetti.`;
   if(rest>0)return `Ultima settimana: pausa di recupero (${Math.round(rest*100)}% del tempo). ${member.resting?"Sta recuperando energia.":"Pronto a riprendere."}`;
   const actual=g.productionReport?.week===g.week?g.productionReport.work?.filter(w=>w.roomId===room.id&&(w.staffId===member.id||w.supportIds.includes(member.id))):undefined;
   if(actual?.length){
@@ -2098,6 +2105,7 @@ export type ProductionReport = {
   work?:ProductionWork[];
   staffWorkTime?:Record<string,number>;
   staffRestTime?:Record<string,number>;
+  staffLoungeVisits?:Record<string,LoungeVisit>;
   handoffs?:{lotId:string;fromRoomId:string;toRoomId:string}[];
 };
 export function lotProgress(job:Job){
@@ -2143,6 +2151,19 @@ export function qcServiceBudget(g:Game,room:Room,actualWeek=false,rest:RestPlan=
   const capacity=Math.min(stations.reduce((n,x)=>n+x.left,0),analysts.reduce((n,x)=>n+x.left,0));
   analysts.sort((a,b)=>a.id.localeCompare(b.id));
   return {stations,analysts,capacity};
+}
+/** Every installed powered/connected sofa offers two distinct weekly seats. */
+export function loungeSeats(g:Game):LoungeSeat[]{
+  const seats:LoungeSeat[]=[];
+  for(const room of g.rooms.filter(r=>r.type==="lounge"&&roomOnline(g,r)&&r.halt<=0)){
+    const coffee=room.slots.some((s,i)=>s.item?.defId==="caffe"&&gearOn(g,room.id,i));
+    room.slots.forEach((s,i)=>{
+      if(s.item?.defId==="divano"&&gearOn(g,room.id,i)){
+        for(let seat=0;seat<2;seat++)seats.push({roomId:room.id,stationIndex:i,seat,recovery:coffee?70:60});
+      }
+    });
+  }
+  return seats;
 }
 export function qcRoomCapacity(g:Game,room:Room){return qcServiceBudget(g,room).capacity;}
 /** Consume both finite resources for each actual QC share. All entries are sequential work, not parallel locks. */
@@ -2223,7 +2244,8 @@ export function chainNote(g: Game, job: Job) {
 function produce(g: Game) {
   heal(g);
   const needsEnabled=g.stats.batches>0;
-  const staffRestTime=planStaffRest(g);
+  const staffLoungeVisits:Record<string,LoungeVisit>={};
+  const staffRestTime=planStaffRest(g,loungeSeats(g),staffLoungeVisits);
   const labs=g.rooms.map(room=>({id:room.id,...qcServiceBudget(g,room,true,staffRestTime,needsEnabled)})).filter(l=>l.capacity>0);
   const nav=campusNavigation(g);
   const labOrder=new Map<string,typeof labs>();
@@ -2238,7 +2260,7 @@ function produce(g: Game) {
   const handoffs:NonNullable<ProductionReport['handoffs']>=[];
   const actualWork:ProductionWork[]=[];
   const staffWorkTime:Record<string,number>={};
-  const report:ProductionReport={week:g.week,qcCapacity:labs.reduce((sum,l)=>sum+l.capacity,0),qcUsed:0,waitingQC:0,deliveries:[],scrapped:0,qcByRoom,handoffs,work:actualWork,staffWorkTime,staffRestTime};
+  const report:ProductionReport={week:g.week,qcCapacity:labs.reduce((sum,l)=>sum+l.capacity,0),qcUsed:0,waitingQC:0,deliveries:[],scrapped:0,qcByRoom,handoffs,work:actualWork,staffWorkTime,staffRestTime,staffLoungeVisits};
   g.productionReport=report;
   for (const job of g.jobs) {
     if (job.done >= job.batches || g.week <= job.due) continue;
