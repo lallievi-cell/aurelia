@@ -11,6 +11,7 @@ import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2,
 import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, soundWarning, soundBuild, soundInstall, soundTransfer, readAudioSettings, setAudioSettings, setCampusAmbience, releaseCampusAudio, type AudioSettings } from "@/tycoon/audio";
 import { roomActivity } from "@/tycoon/engine/activity";
 import { roomMetrics } from "@/tycoon/engine/roomMetrics";
+import { roomDiagnostics,type RoomDiagnosticAction } from "@/tycoon/engine/roomDiagnostics";
 import { Campus3D } from "@/components/Campus3D";
 import { drawCampus, fitZoom, loadCampusArt, pickSign, pickTile, cameraBounds, type Cam } from "@/tycoon/draw";
 import {
@@ -755,6 +756,7 @@ export function AureliaGame() {
               game={game}
               id={room.id}
               onStaff={inspectStaff}
+              onDiagnosticNavigate={action=>{setSlotSelection(null);setEquipmentPreview(null);setStaffId(null);setCell(null);if(action.kind==="room"){setRoomId(action.roomId);setTab("map");}else{setRoomId(null);setTab(action.tab);}}}
               pick={activeSlot}
               onEquipmentPreview={setEquipmentPreview}
               onPick={index=>setSlotSelection(index===null?null:{roomId:room.id,index,fromScene:false,occupied:!!room.slots[index]?.item})}
@@ -1056,7 +1058,7 @@ function RoomPanel({
   apply,
   close,
   onStartMove,
-  pick,onPick,sceneFocus,onEquipmentPreview,onStaff,
+  pick,onPick,sceneFocus,onEquipmentPreview,onStaff,onDiagnosticNavigate,
 }: {
   game: Game;
   id: string;
@@ -1066,6 +1068,7 @@ function RoomPanel({
   pick:number|null;onPick:(index:number|null)=>void;sceneFocus:{roomId:string;index:number}|null;
   onEquipmentPreview:(preview:EquipmentPreview|null)=>void;
   onStaff:(id:string)=>void;
+  onDiagnosticNavigate:(action:Exclude<RoomDiagnosticAction,{kind:"section"}>)=>void;
 }) {
   const room = game.rooms.find((item) => item.id === id);
   const panelRef=useRef<HTMLDivElement>(null);
@@ -1093,15 +1096,17 @@ function RoomPanel({
     if(body&&target)body.scrollTop+=target.getBoundingClientRect().top-body.getBoundingClientRect().top-6;
   };
   const arrived=crew.filter(s=>game.staffMotion?.[s.id]?.state==="arrived"&&presentations.get(s.id)?.cell&&game.tiles[presentations.get(s.id)!.cell.r]?.[presentations.get(s.id)!.cell.c]?.roomId===id).length;
-  const attention=status.tone==="warning";
-  const primary=attention&&online&&room.halt===0?(status.title==="Manca il personale"?{section:"room-crew-section",label:"Controlla il personale"}:status.title==="Manca l'attrezzatura"||status.title==="Attrezzatura spenta"||room.type==="canteen"||room.type==="lounge"?{section:"room-equipment-section",label:"Controlla le attrezzature"}:null):null;
+  const diagnostics=roomDiagnostics(game,room);
+  const attention=status.tone==="warning"||diagnostics.some(d=>d.severity==="blocked"||d.severity==="warning");
+  const primary=diagnostics.find(d=>d.severity!=="advice"&&d.action)?.action;
+  const resolveDiagnostic=(action:RoomDiagnosticAction)=>{if(action.kind==="section")jumpTo(action.section);else onDiagnosticNavigate(action);};
   const shortcuts=[...(def.role?[{id:"room-crew-section",label:"Personale",icon:Users}]:[]),{id:"room-equipment-section",label:"Attrezzature",icon:Box},{id:"room-development-section",label:"Sviluppo",icon:GitBranch},{id:"room-layout-section",label:"Disposizione",icon:Move}];
   return (
     <div ref={panelRef} data-testid="room-management" className="aurelia-room-panel aurelia-room-panel-v2 grid gap-3">
       <section data-testid="room-status-summary" aria-label="Stato della stanza" className="aurelia-room-status aurelia-room-overview" data-tone={attention?"warning":"ready"}>
         <div className="aurelia-room-overview-top"><span className="aurelia-room-kicker">Stato operativo</span><span className="aurelia-room-level">Liv. {room.level} · {room.w}×{room.h}</span></div>
         <div className="aurelia-room-condition aurelia-room-lead"><div className="aurelia-room-status-dot" aria-hidden="true"/><div><h3>{status.title}</h3><p>{status.detail}</p></div></div>
-        {primary&&<button type="button" className="aurelia-room-primary" data-testid="room-primary-action" onClick={()=>jumpTo(primary.section)}>{primary.label}<span aria-hidden="true">→</span></button>}
+        {primary&&<button type="button" className="aurelia-room-primary" data-testid="room-primary-action" onClick={()=>resolveDiagnostic(primary)}>{primary.label}<span aria-hidden="true">→</span></button>}
         <div className="aurelia-room-facts"><span>{online?"Rete campus collegata":"Rete campus scollegata"}</span>{room.halt>0&&<span>Fermo · {room.halt} sett.</span>}</div>
         {(room.type==="lounge"||room.type==="canteen")&&<div data-testid="welfare-service" className="aurelia-room-indicators"><div><span>Posti utilizzabili</span><strong>{loungeSeats(game).filter(s=>s.roomId===id).length}</strong><small>capacità di recupero</small></div><div><span>Visite</span><strong>{Object.values(game.productionReport?.staffLoungeVisits??{}).filter(v=>v.roomId===id).length}</strong><small>ultima settimana</small></div></div>}
         <div className="aurelia-room-indicators">
@@ -1114,6 +1119,7 @@ function RoomPanel({
         {shortcuts.map(({id:section,label,icon:Icon})=><button key={section} type="button" aria-label={"Vai a "+label.toLowerCase()} data-testid={"jump-"+section} onClick={()=>jumpTo(section)}><Icon className="h-4 w-4" aria-hidden="true"/><span>{label}</span></button>)}
       </nav>
       {!online&&<div data-testid="room-connection" className="rounded-xl border border-amber/40 bg-paper p-3 text-sm">{connection?.length?<><p>Servono {connection.length} tratti di corridoio per raggiungere la direzione.</p><button data-testid="connect-room" type="button" disabled={game.cash<8000} className="mt-2 min-h-11 w-full rounded-xl bg-teal text-card font-semibold disabled:opacity-50" onClick={()=>{const p=connection[0]!;apply(placeCorridor(game,p.c,p.r));}}>Costruisci prossimo tratto · 8.000 €</button></>:<p>Non c’è un percorso libero nel lotto. Ricolloca la stanza oppure libera spazio.</p>}</div>}
+      {diagnostics.length>0&&<section data-testid="room-diagnostics" className="aurelia-service-context aurelia-diagnostics"><h3>Diagnosi operativa</h3>{diagnostics.map(d=><div key={d.code} data-testid={"room-issue-"+d.code} data-severity={d.severity} className="aurelia-diagnostic"><span className="aurelia-diagnostic-kind">{d.severity==="blocked"?"Blocco":d.severity==="warning"?"Attenzione":"Ottimizzazione"}</span><strong>{d.title}</strong><p>{d.detail}</p>{d.action&&<button type="button" className="aurelia-room-primary" onClick={()=>resolveDiagnostic(d.action!)}>{d.action.label}<span aria-hidden="true">→</span></button>}</div>)}</section>}
       <RoomServiceContext game={game} room={room}/>
       <RoomPerformance game={game} room={room}/>
       {def.role ? (
