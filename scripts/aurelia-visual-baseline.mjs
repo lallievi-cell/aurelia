@@ -142,6 +142,7 @@ async function run(profile){
     await next();
     await inspector().getByRole("button",{name:/^Stanza/}).click();
     await inspector().getByTestId("build-room-"+type).click();
+    await inspector().getByTestId("confirm-room-build").click();
     assert.ok((await read(page)).rooms.some(r=>r.type===type));
   }
   async function equip(type,gear){

@@ -70,6 +70,7 @@ async function run(profile){
     const inspector=page.getByTestId("campus-inspector");
     await inspector.getByRole("button",{name:/^Stanza/}).click();
     await inspector.getByTestId("build-room-"+type).click();
+    await inspector.getByTestId("confirm-room-build").click();
     assert.ok((await read(page)).rooms.some(r=>r.type===type),"room must be created by UI");
     result.steps.push("build-"+type);
   }
