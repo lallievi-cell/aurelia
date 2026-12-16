@@ -1,0 +1,2 @@
+# A3d — Architectural wayfinding
+Compact Italian room codes and labels on two opposing non-door upper walls. The existing camera cutaway controls their visibility; no floating overlays, false operational states or added floor obstacles. Shared canvas texture per room, disposed by existing scene hierarchy. Existing 19 types plus lounge supported. Geometry tests and live-browser assertions added. This candidate is independent of pending A3b and A3c and must be reconciled before publication. Sign legibility on physical mobile hardware still needs inspection.

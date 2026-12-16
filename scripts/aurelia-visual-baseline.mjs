@@ -67,6 +67,34 @@ async function capture(page,result,label){
   assert.equal(stats.corridors.masks.reduce((sum,n)=>sum+n,0),corridorCount,"all modules classified");
   assert.ok(stats.corridors.batches<=7,"corridor architecture is batched");
   assert.ok(stats.corridors.thresholds<=game.rooms.length,"only authoritative room entrances");
+  assert.equal(stats.roomEnvelopes?.length,game.rooms.length,"live room envelope per saved room");
+  assert.ok(stats.roomEnvelopes.every(e=>e.sides===4&&e.cutaways.length===2),"four wall kits with two visible upper walls at diagonal");
+  assert.equal(stats.roomEnvelopes.filter(e=>e.door!==null).length,stats.corridors.thresholds,"doors and corridor thresholds agree");
+  assert.ok(stats.roomEnvelopes.every(e=>typeof e.character==="string"&&e.detailCount>0),"all live rooms have distinct wall character and flush detail");
+  const expectedFamily={hq:"office",regulatory:"office",lounge:"office",warehouse:"logistics",quarantine:"logistics",cold:"logistics",shipping:"logistics",pack:"logistics",pilot:"cleanroom",plant:"cleanroom",sterile:"cleanroom",qc:"research",stability:"research",discovery:"research",preclinical:"research",phase1:"research",phase23:"research",power:"utility",water:"utility",gown:"changing"};
+  assert.deepEqual(stats.roomEnvelopes.map(e=>e.character).sort(),game.rooms.map(r=>expectedFamily[r.type]).sort(),"room families match actual saved campus at every stage");
+  const starterRooms=game.rooms.filter(r=>["hq","warehouse","pilot","qc"].includes(r.type));
+  assert.deepEqual(stats.interiors.map(i=>i.roomId).sort(),starterRooms.map(r=>r.id).sort(),"starter interiors attached to live rooms");
+  for(const interior of stats.interiors){
+    const room=starterRooms.find(r=>r.id===interior.roomId);
+    assert.equal(interior.kind,room.type);
+    if(interior.placement){
+      const b=interior.placement.bounds;
+      assert.ok(Math.abs(b.x)+b.width/2<=room.w*1.2-.16+1e-6);
+      assert.ok(Math.abs(b.z)+b.depth/2<=room.h*1.2-.16+1e-6);
+    }
+  }
+  assert.ok(stats.interiors.some(i=>i.placement),"at least one safe starter furnishing visible");
+  const expectedFloor={hq:"timber",regulatory:"timber",lounge:"timber",warehouse:"industrial",shipping:"industrial",pack:"industrial",quarantine:"industrial",pilot:"resin",plant:"resin",sterile:"resin",cold:"resin",qc:"terrazzo",discovery:"terrazzo",preclinical:"terrazzo",stability:"terrazzo",phase1:"vinyl",phase23:"vinyl",gown:"vinyl",power:"rubber",water:"rubber"};
+  assert.deepEqual(stats.floors.map(f=>f.roomId).sort(),game.rooms.map(r=>r.id).sort(),"all live room floors reported");
+  for(const f of stats.floors)assert.equal(f.finish,expectedFloor[game.rooms.find(r=>r.id===f.roomId).type],"correct functional floor finish");
+  assert.equal(stats.roomSigns.length,game.rooms.length*2,"two architectural signs per room");
+  for(const room of game.rooms){
+    const signs=stats.roomSigns.filter(s=>s.roomId===room.id);
+    assert.equal(signs.length,2);
+    assert.equal(signs.filter(s=>s.visible).length,1,"exactly one wall plaque visible at diagonal");
+    assert.ok(signs.every(s=>s.code&&s.label));
+  }
   const installedCount=game.rooms.reduce((n,r)=>n+r.slots.filter(s=>s.item).length,0);
   assert.equal(stats.contactShadows,installedCount,"one contact footprint for each installed workstation");
   assert.equal(typeof stats.shadowMap,"boolean","shadow budget must be reported");
@@ -158,8 +186,23 @@ async function run(profile){
     assert.equal(rotated.sceneBuilds,still.sceneBuilds,"camera rotation must not rebuild scene");
     const angleDelta=Math.atan2(Math.sin(rotated.camera.angle-still.camera.angle),Math.cos(rotated.camera.angle-still.camera.angle));
     assert.ok(Math.abs(angleDelta+Math.PI/2)<.01,"quarter-turn must end at the correct angle");
-    await page.keyboard.press("q");
-    await page.waitForTimeout(1000);
+    // Verify the live renderer from the remaining quadrants, not just the model factory.
+    const expectedCut=a=>["N","E","S","W"].filter(side=>({N:-Math.cos(a),E:Math.sin(a),S:Math.cos(a),W:-Math.sin(a)})[side]>.055);
+    const checkWalls=(s)=>assert.ok(s.roomEnvelopes.every(e=>JSON.stringify(e.cutaways)===JSON.stringify(expectedCut(s.camera.angle))),"all live walls follow camera quadrant");
+    checkWalls(still);checkWalls(rotated);
+    const rotations=[still,rotated];
+    await page.screenshot({path:dir+"/"+name+"-04-cutaway.png",animations:"disabled",timeout:60000});
+    for(let i=0;i<3;i++){
+      const prior=await stats();
+      await page.keyboard.press("e");
+      await page.waitForFunction(angle=>{const c=document.querySelector('[data-testid="campus-scene"] canvas');const x=JSON.parse(c?.dataset.renderStats||"null");return x&&!x.camera.moving&&Math.abs(Math.atan2(Math.sin(x.camera.angle-angle),Math.cos(x.camera.angle-angle))+Math.PI/2)<.01;},prior.camera.angle);
+      const nextAngle=await stats();
+      checkWalls(nextAngle);
+      assert.equal(nextAngle.sceneBuilds,still.sceneBuilds,"cutaway changes must retain scene");
+      rotations.push(nextAngle);
+      if(i<2)await page.screenshot({path:dir+"/"+name+"-0"+(5+i)+"-cutaway.png",animations:"disabled",timeout:60000});
+    }
+    result.cutawayRotations=rotations.map(s=>({angle:s.camera.angle,walls:s.roomEnvelopes}));
     // Wheel anchor regression: off-center pointer remains over the same ground point.
     const cv=page.getByTestId("campus-scene").locator("canvas");
     const box=await cv.boundingBox();assert.ok(box);

@@ -299,3 +299,101 @@ test("corridor presentation derives reciprocal adjacency and only selected room 
   const empty=createCorridorArchitecture([],20,16);
   assert.equal(empty.children.length,0);assert.equal(empty.userData.modules,0);
 });
+
+import { SHELL_SIDES, DOOR_WIDTH, wallSpans, cutawaySide, createRoomEnvelope } from "../src/tycoon/art/roomEnvelope.ts";
+test("room envelope side spans exactly partition wall minus real doorway",()=>{
+  for(const length of [2.4,4.8,7.2,9.6]){
+    assert.deepEqual(wallSpans(length),[{start:-length/2,end:length/2}]);
+    for(let offset=-length/2+1.2;offset<length/2;offset+=2.4){
+      const spans=wallSpans(length,offset);
+      assert.equal(spans[0].start,-length/2);assert.equal(spans.at(-1).end,length/2);
+      assert.ok(Math.abs(spans[1].start-spans[0].end-DOOR_WIDTH)<1e-8);
+      assert.ok(spans.every(s=>s.end>s.start));
+      assert.ok(Math.abs(spans.reduce((sum,s)=>sum+s.end-s.start,0)+DOOR_WIDTH-length)<1e-8);
+    }
+  }
+  assert.throws(()=>wallSpans(2.4,1.1));assert.throws(()=>wallSpans(0));
+});
+test("four room sides follow camera with stable cardinal deadband and no new resources",()=>{
+  for(const side of [...SHELL_SIDES,undefined]){
+    const e=createRoomEnvelope({width:7.2,depth:4.8,height:1.65,door:side?{side,offset:1.2}:undefined,accent:"#537C75",online:true,windows:true});
+    const gs=new Set(),ms=new Set();
+    try{
+      assert.equal(e.root.children.length,4);
+      assert.deepEqual(e.root.userData.door,side?{side,offset:1.2}:null);
+      e.root.traverse(m=>{if(m.isMesh){gs.add(m.geometry);ms.add(m.material);}});
+      const children=e.root.children.slice();
+      for(let i=0;i<4;i++){
+        const angle=Math.PI/4+i*Math.PI/2;e.setViewAngle(angle);
+        const cut=SHELL_SIDES.filter(s=>cutawaySide(s,angle));
+        assert.deepEqual(e.root.userData.cutaways,cut);
+        assert.equal(cut.length,2);
+        for(const wall of children){
+          const k=wall.name.slice(-1);
+          assert.equal(wall.getObjectByName("upper").visible,!cut.includes(k));
+          assert.equal(wall.getObjectByName("cutaway").visible,true);
+        }
+        assert.equal(e.setViewAngle(angle),false);
+      }
+      assert.deepEqual(e.root.children,children);
+      if(side){
+        const g=e.root.getObjectByName("envelope-"+side).getObjectByName("cutaway");
+        for(const mesh of g.children){
+          mesh.geometry.computeBoundingBox();const b=mesh.geometry.boundingBox;
+          if(mesh.position.y+b.max.y<=.01)continue; // flush sill
+          const min=mesh.position.x+b.min.x,max=mesh.position.x+b.max.x;
+          assert.ok(max<=1.2-DOOR_WIDTH/2+1e-6||min>=1.2+DOOR_WIDTH/2-1e-6,"clear door aperture");
+        }
+      }
+      assert.ok(ms.size<=9);
+    }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+  }
+  assert.equal(cutawaySide("E",.001,true),true);
+  assert.equal(cutawaySide("E",-.001,false),false);
+});
+
+import { roomCharacter,characterDetails } from "../src/tycoon/art/roomCharacter.ts";
+test("character profiles cover every existing room; detailing remains within solid wall bays",()=>{
+  const types=["hq","gown","warehouse","quarantine","cold","shipping","pilot","plant","pack","sterile","qc","stability","discovery","preclinical","phase1","phase23","regulatory","power","water"];
+  assert.equal(new Set(types.map(t=>roomCharacter(t).family)).size,6);
+  assert.equal(roomCharacter("unknown"),undefined);
+  for(const type of types)for(const w of [.71,1.15,1.8,2.4])for(const H of [1.65,1.97,2.29])for(const window of [false,true]){
+    const p=roomCharacter(type);
+    const parts=characterDetails(p,w,H,window,"#527D76");
+    assert.ok(parts.length>0&&parts.length<=12);
+    for(const d of parts){
+      assert.ok(Math.abs(d.x)+d.w/2<=w/2-.055+1e-8);
+      assert.ok(d.y-d.h/2>=.30&&d.y+d.h/2<=H-.045+1e-8);
+      assert.ok(d.d>0&&d.d<=.045);
+      if(window&&p.windows)assert.ok(d.y+d.h/2<=.65||d.y-d.h/2>=1.30,"no detail covers glazing");
+    }
+  }
+});
+test("character batch follows cutaway, stays outside doorway, and costs at most one draw per side",()=>{
+  for(const type of ["hq","warehouse","pilot","qc","power","gown"]){
+    const e=createRoomEnvelope({width:7.2,depth:4.8,height:1.65,door:{side:"N",offset:1.2},accent:"#527D76",online:true,windows:true,roomType:type});
+    const gs=new Set(),ms=new Set(),batches=[];
+    try{
+      e.root.traverse(m=>{if(m.isMesh){gs.add(m.geometry);ms.add(m.material);if(m.isInstancedMesh)batches.push(m);}});
+      assert.ok(batches.length>0&&batches.length<=4);
+      assert.equal(e.root.userData.character,roomCharacter(type).family);
+      assert.equal(e.root.userData.detailCount,batches.reduce((n,m)=>n+m.count,0));
+      for(const m of batches){
+        assert.equal(m.parent.name,"upper");
+        assert.ok(m.instanceColor&&m.boundingSphere);
+        const matrix=new THREE.Matrix4(),b=new THREE.Box3();
+        m.geometry.computeBoundingBox();
+        for(let i=0;i<m.count;i++){
+          m.getMatrixAt(i,matrix);b.copy(m.geometry.boundingBox).applyMatrix4(matrix);
+          assert.ok(Math.max(Math.abs(b.min.z),Math.abs(b.max.z))<=.128+1e-6);
+          assert.ok(b.min.y>=.30-1e-6);
+          if(m.parent.parent.name==="envelope-N")assert.ok(b.max.x<=1.2-DOOR_WIDTH/2+1e-6||b.min.x>=1.2+DOOR_WIDTH/2-1e-6);
+        }
+      }
+      for(let i=0;i<4;i++){
+        e.setViewAngle(Math.PI/4+i*Math.PI/2);
+        assert.equal(batches.filter(m=>m.parent.visible).length,2);
+      }
+    }finally{batches.forEach(m=>m.dispose());gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+  }
+});
