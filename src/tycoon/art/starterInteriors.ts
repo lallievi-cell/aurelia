@@ -82,9 +82,9 @@ export function createStarterInterior(o:InteriorOptions){
     // Compact refreshment station on the existing reception cabinet.
     const coffee=new THREE.Group();coffee.name="aurelia-hq-refreshments";g.add(coffee);
     for(const part of [
-      box(.32,.33,.32,.38,.81,-.015,ink),
-      box(.27,.055,.30,.38,.975,-.015,steel),
-      box(.20,.13,.025,.38,.83,.155,"#91B4AC",.42),
+      box(.32,.24,.32,.38,.76,-.015,ink),
+      box(.27,.04,.30,.38,.89,-.015,steel),
+      box(.20,.09,.025,.38,.79,.155,"#91B4AC",.42),
       box(.25,.035,.16,.38,.655,.14,steel),
       box(.075,.085,.075,.38,.715,.15,ivory),
       box(.045,.025,.025,.43,.715,.15,ivory),
