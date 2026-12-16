@@ -46,7 +46,7 @@ writeFileSync("test-results/aurelia-calibration/results.json",JSON.stringify({se
 assert.equal(trials.length,140);
 
 const loungeTrials=[];
-for(const mode of ["sofa","coffee"]){
+for(const mode of ["sofa","coffee","canteen"]){
   const group=[];
   for(const seed of seeds){
     const t=calibration.starterTrial("base",seed,mode);
@@ -63,4 +63,4 @@ for(const mode of ["sofa","coffee"]){
   console.log("AURELIA_LOUNGE_CALIBRATION",JSON.stringify({mode,n:group.length,result,paired:[0,1,2].map(i=>({week:[52,104,260][i],extraLots:median(comparisons.map(t=>t.at[i].extraLots)),extraCoreNet:median(comparisons.map(t=>t.at[i].extraCoreNet)),visits:median(comparisons.map(t=>t.at[i].visits)),bankrupt:comparisons.filter(t=>t.at[i].bankrupt).length}))}));
 }
 writeFileSync("test-results/aurelia-calibration/lounge.json",JSON.stringify(loungeTrials.map(({trace,...t})=>t),null,2));
-assert.equal(loungeTrials.length,40);
+assert.equal(loungeTrials.length,60);
