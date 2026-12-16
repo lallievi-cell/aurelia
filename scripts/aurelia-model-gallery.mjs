@@ -76,6 +76,17 @@ try{
      const name=family+"-"+label+".png";await page.screenshot({path:out+"/"+name,fullPage:true,timeout:60000});report.screenshots.push(name);
    }
  }
+ for(const [family,ids] of [["staff",["staff-operator","staff-scientist","staff-qa","staff-clinical","staff-regulatory","staff-commercial"]],["welfare",["divano","caffe","tavolo-mensa","bancone-mensa"]]]){
+  await page.goto("http://127.0.0.1:8081/?family="+family,{waitUntil:"domcontentloaded"});
+  await page.locator('body[data-ready="true"]').waitFor({timeout:60000});
+  assert.equal(await page.locator(".asset canvas").count(),ids.length);
+  for(const id of ids)assert.equal(await page.locator('[data-asset="'+id+'"] canvas').count(),1);
+  for(const [label,action] of [["idle",null],["working","Al lavoro"],["reverse","Ruota vista"]]){
+   if(action)await page.getByRole("button",{name:action,exact:true}).click();
+   await page.waitForTimeout(500);
+   const name=family+"-"+label+".png";await page.screenshot({path:out+"/"+name,fullPage:true,timeout:60000});report.screenshots.push(name);
+  }
+ }
  assert.deepEqual(report.errors,[]);
 }finally{
  await writeFile(out+"/report.json",JSON.stringify(report,null,2));
