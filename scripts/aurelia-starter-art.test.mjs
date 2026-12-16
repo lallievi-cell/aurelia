@@ -573,3 +573,33 @@ test("articulated personnel share four GPU batches without losing transforms or 
  }finally{batch.dispose();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
  assert.equal(output.children.length,0);
 });
+
+import {idleBeat,idleDestination} from "../src/tycoon/art/staffIdle.ts";
+test("idle staff use varied deterministic gestures and bounded out-and-back paths",()=>{
+ const room={minX:-3,maxX:3,minZ:-3,maxZ:3},home={x:0,z:0};
+ const dest=idleDestination(home,room,[],[],.2);
+ assert.ok(dest&&Math.hypot(dest.x,dest.z)<=.81);
+ assert.equal(idleDestination(home,room,[],[{x:.7,z:0}],.2),null,"crowded stations must not patrol");
+ assert.equal(idleDestination(home,{minX:-.48,maxX:.48,minZ:-.48,maxZ:.48},[],[],.2),null,"tight rooms fall back to gestures");
+ const beats=Array.from({length:170},(_,i)=>idleBeat(i*.1,0,true));
+ assert.ok(beats.some(b=>b.gesture==="walk"&&b.direction===1));
+ assert.ok(beats.some(b=>b.gesture==="walk"&&b.direction===-1));
+ assert.ok(beats.some(b=>b.gesture==="check"&&b.strength>.7));
+ assert.ok(beats.some(b=>b.gesture==="look"&&b.strength>.7));
+ assert.ok(beats.every(b=>b.fraction>=0&&b.fraction<=1));
+ assert.ok(Array.from({length:170},(_,i)=>idleBeat(i*.1,.6,false)).every(b=>b.fraction===0&&b.gesture!=="walk"));
+ assert.notDeepEqual(idleBeat(3,.1,true),idleBeat(3,.8,true));
+ const rig=createStaffRig("operator","idle-art-test");
+ const geos=new Set(),mats=new Set();rig.root.traverse(o=>{if(o.isMesh){geos.add(o.geometry);mats.add(o.material);}});
+ try{
+  poseStaffRig(rig,"waiting",3,0,{gesture:"check",strength:1});
+  assert.equal(rig.root.userData.pose,"waiting");
+  assert.equal(rig.root.userData.ambientGesture,"check");
+  assert.ok(rig.arms[0].joint.rotation.x<-.8);
+  poseStaffRig(rig,"waiting",4,0,{gesture:"look",strength:1});
+  assert.ok(rig.head.rotation.y>.45);
+  poseStaffRig(rig,"working",4,0);
+  assert.equal(rig.body.rotation.z,0);
+  assert.equal(rig.root.userData.ambientGesture,null);
+ }finally{geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());}
+});
