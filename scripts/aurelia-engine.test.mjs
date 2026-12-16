@@ -1663,3 +1663,38 @@ test("M2.4c individual visual profiles are stable, varied and independent of sim
   assert.deepEqual(identity.staffIdentity(g.staff[0].id),before);
   assert.equal(presentation.staffPresentation(g).find(p=>p.staffId===s.id).trait,s.trait);
 });
+
+test("M2.4d assisted assignment fills equipped vacant stations without moving existing staff",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Assisted assignment","sintesi"));
+  const op=g.staff.find(s=>s.role==="operator"),qa=g.staff.find(s=>s.role==="qa");
+  const targetOp=op.roomId,targetQA=qa.roomId;
+  g=model.assign(g,op.id,null);g=model.assign(g,qa.id,null);
+  const old=structuredClone(g);
+  const plan=model.staffAssignmentPlan(g);
+  assert.deepEqual(plan,model.staffAssignmentPlan(g));
+  assert.equal(plan.find(x=>x.staffId===op.id)?.roomId,targetOp);
+  assert.equal(plan.find(x=>x.staffId===qa.id)?.roomId,targetQA);
+  assert.deepEqual(g,old);
+  const assigned=model.autoAssignBench(g);
+  assert.equal(typeof assigned,"object");
+  assert.equal(assigned.cash,g.cash);assert.equal(assigned.week,g.week);assert.equal(assigned.seq,g.seq);
+  assert.equal(assigned.staff.length,g.staff.length);
+  for(const s of g.staff.filter(s=>s.roomId))assert.equal(assigned.staff.find(p=>p.id===s.id).roomId,s.roomId);
+  assert.equal(assigned.staff.find(s=>s.id===op.id).roomId,targetOp);
+  assert.equal(assigned.staff.find(s=>s.id===qa.id).roomId,targetQA);
+  assert.equal(assigned.staffMotion[op.id].target!==null,true);
+  assert.deepEqual(model.staffAssignmentPlan(assigned),[]);
+});
+test("M2.4d assisted assignment refuses halted, unequipped and already staffed rooms",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Assignment limits","sintesi"));
+  const op=g.staff.find(s=>s.role==="operator"),qa=g.staff.find(s=>s.role==="qa");
+  const opRoom=op.roomId,qaRoom=qa.roomId;
+  g=model.assign(g,op.id,null);g=model.assign(g,qa.id,null);
+  g.rooms.find(r=>r.id===opRoom).halt=1;
+  g.rooms.find(r=>r.id===qaRoom).slots.forEach(s=>s.item=null);
+  assert.ok(!model.staffAssignmentPlan(g).some(x=>x.staffId===op.id||x.staffId===qa.id));
+  const other=structuredClone(g);
+  other.rooms.find(r=>r.id===opRoom).halt=0;
+  other.staff.push({...op,id:"already-assigned",roomId:opRoom});
+  assert.ok(!model.staffAssignmentPlan(other).some(x=>x.roomId===opRoom));
+});
