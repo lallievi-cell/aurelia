@@ -6,7 +6,7 @@ export type StaffPresentation = {
   staffId:string; role:Staff["role"]; roomId:string|null;
   cell:Cell; target:Cell|null; path:Cell[]; remaining:Cell[];
   replayToken:string|null;
-  pose:"walking"|"blocked"|"idle"|"waiting"|"ready"|"working"|"support";
+  pose:"walking"|"blocked"|"idle"|"waiting"|"ready"|"working"|"support"|"resting";
   stationIndex:number|null; jobId:string|null;
   /** Historical work for a bounded playback, never a current station reservation. */
   lastWork:Pick<ProductionWork,"roomId"|"stationIndex"|"jobId"|"lotId"|"phase"|"amount">|null;
@@ -36,6 +36,8 @@ export function staffPresentation(g:Game):StaffPresentation[]{
     if(m?.state==="blocked"||t?.intent==="blocked"){row.pose="blocked";return row;}
     if(m?.state==="walking"){row.pose="walking";return row;}
     if(!arrived(g,s))return row;
+    const rest=g.productionReport?.week===g.week?g.productionReport.staffRestTime?.[s.id]??0:0;
+    if(rest>0&&!(g.productionReport?.staffWorkTime?.[s.id]??0)){row.pose="resting";return row;}
     const history=work.filter(w=>w.staffId===s.id&&w.roomId===s.roomId&&w.amount>0&&gearOn(g,w.roomId,w.stationIndex)).at(-1);
     if(history)row.lastWork={roomId:history.roomId,stationIndex:history.stationIndex,jobId:history.jobId,lotId:history.lotId,phase:history.phase,amount:history.amount};
     if(live(s,t)){
