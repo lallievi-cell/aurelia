@@ -399,3 +399,13 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
 .aurelia-feedback button{pointer-events:auto;display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:6px;background:#ffffff16;color:inherit;}
 .aurelia-feedback button:focus-visible,.aurelia-guide button:focus-visible{outline:2px solid #397f70;outline-offset:1px;}
 @media(orientation:landscape) and (max-height:600px){.aurelia-guide{max-height:90%;}.aurelia-feedback{top:4px;padding-block:3px;}}
+
+/* U2.1: camera tools remain usable when the management inspector is open. */
+.aurelia-camera-controls[data-inspector="true"]{left:10px;right:auto;bottom:10px;}
+.aurelia-camera-controls button{border-radius:8px;box-shadow:0 2px 6px #18343724;border-color:#94aaa0;background:#f4f2e8;}
+@media(max-width:767px) and (orientation:portrait){
+ .aurelia-camera-controls[data-inspector="true"]{top:84px;bottom:auto;left:8px;right:auto;display:grid;grid-template-columns:repeat(3,44px);gap:4px;}
+}
+@media(orientation:landscape) and (max-height:600px){
+ .aurelia-camera-controls[data-inspector="true"]{left:6px;right:auto;bottom:6px;display:grid;grid-template-columns:repeat(3,44px);gap:4px;}
+}

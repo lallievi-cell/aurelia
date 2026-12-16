@@ -169,7 +169,7 @@ test("light tier switches and shadow updates obey the presentation budget",()=>{
   assert.equal(scene.children.length,0);
 });
 
-import { cameraOffset, easeCamera, fitCameraSpan, anchoredPan, decayPan, CAMERA_RADIUS, CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM } from "../src/tycoon/art/cameraMath.ts";
+import { cameraOffset, easeCamera, fitCameraSpan, anchoredPan, decayPan, frameRoom, roomSafeRect, CAMERA_RADIUS, CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM } from "../src/tycoon/art/cameraMath.ts";
 test("camera orbit preserves radius and easing endpoints",()=>{
   for(let i=0;i<16;i++){
     const o=cameraOffset(i*Math.PI/8);
@@ -396,4 +396,64 @@ test("character batch follows cutaway, stays outside doorway, and costs at most 
       }
     }finally{batches.forEach(m=>m.dispose());gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
   }
+});
+
+test("focused room projection fits the uncovered viewport in four quadrants",()=>{
+ const view={left:.04,right:.96,top:.14,bottom:.96};
+ for(const [aspect,inspector] of [[.65,{left:0,right:1,top:.61,bottom:1}],[1.8,{left:.69,right:1,top:0,bottom:1}],[2.5,{left:.58,right:1,top:0,bottom:1}]]){
+  const rect=roomSafeRect(view,inspector);
+  assert.ok(rect.right<=inspector.left||rect.bottom<=inspector.top||rect.left>=inspector.right||rect.top>=inspector.bottom);
+  for(let i=0;i<4;i++){
+   const angle=Math.PI/4+i*Math.PI/2,center={x:-11,y:1.55,z:9},width=4.8,depth=7.2,height=3.1;
+   const f=frameRoom(width,depth,height,aspect,angle,rect,center);
+   const v=cameraOffset(angle),length=Math.hypot(v.x,v.y,v.z),sin=Math.sin(angle),cos=Math.cos(angle),e=v.y/length,ce=Math.hypot(v.x,v.z)/length;
+   for(const dx of [-width/2,width/2])for(const dy of [-height/2,height/2])for(const dz of [-depth/2,depth/2]){
+    const x=center.x+dx-f.target.x,y=center.y+dy-f.target.y,z=center.z+dz-f.target.z;
+    const px=.5+(cos*x-sin*z)/(f.span*aspect);
+    const py=.5-(-sin*e*x+ce*y-cos*e*z)/f.span;
+    assert.ok(px>=rect.left-1e-8&&px<=rect.right+1e-8&&py>=rect.top-1e-8&&py<=rect.bottom+1e-8,JSON.stringify({rect,px,py,aspect,angle}));
+   }
+  }
+ }
+});
+
+import { createRoomSelection, placeRoomLabels, visibleRoomHit } from "../src/tycoon/art/roomReadability.ts";
+
+test("room selection uses eight physical corner brackets without a covering plane",()=>{
+ const group=createRoomSelection(7.2,4.8,"pilot-1");
+ const geometries=new Set(),materials=new Set();
+ assert.equal(group.userData.roomId,"pilot-1");
+ assert.equal(group.children.length,8);
+ for(const mesh of group.children){
+  geometries.add(mesh.geometry);materials.add(mesh.material);
+  assert.ok(mesh.position.y>.16&&mesh.position.y<.22);
+  assert.ok(Math.abs(mesh.position.x)>2.7&&Math.abs(mesh.position.z)>1.65);
+  assert.equal(mesh.material.depthTest,true);
+ }
+ assert.equal(geometries.size,2);assert.equal(materials.size,1);
+ geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
+});
+
+test("room labels prefer selected rooms and issues and do not overlap or clip",()=>{
+ const placed=placeRoomLabels([
+  {id:"active",x:110,y:80,width:100,height:25,priority:1},
+  {id:"warning",x:112,y:82,width:100,height:25,priority:3},
+  {id:"selected",x:115,y:80,width:100,height:25,priority:11},
+  {id:"independent",x:110,y:130,width:100,height:25,priority:1},
+  {id:"edge",x:5,y:30,width:100,height:25,priority:99},
+ ],390,200);
+ assert.deepEqual(placed.map(p=>p.id),["selected","independent"]);
+ assert.deepEqual(placeRoomLabels([{id:"a",x:110,y:80,width:100,height:25,priority:1},{id:"b",x:110,y:80,width:100,height:25,priority:3}],390,200).map(p=>p.id),["b"]);
+});
+
+test("equipment and visible walls resolve to their room while cutaway walls and labels are ignored",()=>{
+ const room=new THREE.Group();room.userData={type:"room",roomId:"pilot-1"};
+ const asset=createStarterAsset("reattore",1);
+ room.add(asset.root);
+ const mesh=asset.root.getObjectsByProperty("isMesh",true)[0];
+ assert.ok(mesh);assert.equal(visibleRoomHit(mesh),room);
+ const wall=new THREE.Group();room.add(wall);const panel=new THREE.Mesh(new THREE.BoxGeometry(1,1,.1),new THREE.MeshBasicMaterial());wall.add(panel);
+ assert.equal(visibleRoomHit(panel),room);wall.visible=false;assert.equal(visibleRoomHit(panel),null);
+ const sprite=new THREE.Sprite();room.add(sprite);assert.equal(visibleRoomHit(sprite),null);
+ asset.dispose();panel.geometry.dispose();panel.material.dispose();sprite.material.dispose();
 });
