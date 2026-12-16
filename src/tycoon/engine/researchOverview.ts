@@ -1,10 +1,11 @@
-import {labPace,researchGate,researchPlan,roomDef,type Game,type Stage} from "@/tycoon/model";
+import {labPace,researchPlan,roomDef,type Game,type Stage} from "@/tycoon/model";
+import {projectAdvanceGate} from "@/tycoon/engine/researchDossier";
 export type ResearchStatus="decision"|"blocked"|"queued"|"working"|"review"|"approved"|"archived";
 export function researchOverview(game:Game){
  const plan=researchPlan(game);
  const rows=game.pipeline.map(program=>{
   const pace=labPace(game,program,plan);
-  const gate=researchGate(game,program);
+  const gate=projectAdvanceGate(game,program);
   const allocation=plan.projects[program.id];
   const room=allocation?game.rooms.find(r=>r.id===allocation.roomId):undefined;
   const scientist=allocation?game.staff.find(s=>s.id===plan.labs.find(l=>l.projectId===program.id)?.scientistId):undefined;
