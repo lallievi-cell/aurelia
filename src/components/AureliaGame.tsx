@@ -1792,7 +1792,7 @@ function StaffInspector({game,member,apply,onRoom,onTeam}:{game:Game;member:Game
   <section className="aurelia-inspector-section grid gap-2"><h3 className="aurelia-section-title">Attività e posizione</h3>
    <p className="text-sm"><span className="text-mist">Posizione registrata · </span>{physical?roomDef(physical.type).name:"Corridoio / campus"}</p>
    <p className="text-sm"><span className="text-mist">Assegnazione · </span>{assigned?roomDef(assigned.type).name:"Non assegnato"}</p>
-   {gear&&<p className="text-sm">Strumento · {gearDef(gear.defId).name}</p>}{job&&<p className="text-sm">Lotto · {job.code}</p>}
+   {gear&&<p className="text-sm">Strumento · {gearDef(gear.defId).name}</p>}{job&&<p className="text-sm">Ordine · {job.id}</p>}
    {restRoom&&<p className="text-sm text-mist">Pausa registrata questa settimana · {roomDef(restRoom.type).name}</p>}
    {assigned&&<AtelierCommand data-testid="staff-inspector-room" onClick={()=>onRoom(assigned.id)}>Apri stanza assegnata</AtelierCommand>}
   </section>
