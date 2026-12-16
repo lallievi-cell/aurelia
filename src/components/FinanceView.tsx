@@ -50,7 +50,7 @@ import {
 } from "@/tycoon/valuation";
 import { ACHIEVEMENTS_LIST, type Achievement } from "@/tycoon/achievements";
 import { createEmptyLedger } from "@/tycoon/ledger";
-import { financeOverview } from "@/tycoon/engine/financeOverview";
+import { financeOverview,financeDashboard } from "@/tycoon/engine/financeOverview";
 
 interface FinanceViewProps {
   game: Game;
@@ -61,6 +61,25 @@ interface FinanceViewProps {
 
 type SubTab = "pnl" | "bank" | "equity" | "mna" | "achievements" | "log";
 
+function FinancialDashboard({game,overview,onBank}:{game:Game;overview:ReturnType<typeof financeOverview>;onBank:()=>void}){
+ const d=financeDashboard(game,overview);
+ const labels={critical:"Liquidità negativa",early:"Avvio del campus",tight:"Riserva da monitorare",watch:"Consumo operativo di cassa",positive:"Nessun consumo medio rilevato"};
+ const detail=d.status==="critical"?"Valuta le opzioni di salvataggio e finanziamento disponibili.":d.status==="early"?"Il primo periodo registrato consentirà di valutare la sostenibilità.":d.status==="tight"||d.status==="watch"?"Confronta le entrate operative con gli impegni ricorrenti.":"Il dato storico non garantisce la sostenibilità degli investimenti futuri.";
+ return <section className="aurelia-finance-dashboard" data-testid="finance-dashboard">
+  <header><div><span className="aurelia-finance-section-kicker">CONTROLLO DI GESTIONE</span><h3>Situazione operativa</h3></div><span className="aurelia-finance-status" data-status={d.status}>{labels[d.status]}</span></header>
+  <p className="text-sm text-mist">{detail}</p>
+  <div className="aurelia-finance-dashboard-grid" data-testid="finance-operating-metrics">
+   <div><small>Cassa al netto del debito</small><strong>{euro(d.netCash)}</strong><span>Liquidità meno capitale da rimborsare</span></div>
+   <div><small>Costi fissi attuali / sett.</small><strong>{euro(d.recurring)}</strong><span>Personale, strutture e interessi stimati</span></div>
+   <div><small>Copertura dei soli costi fissi</small><strong>{d.fixedCoverage===null?"—":d.fixedCoverage+" sett."}</strong><span>Scenario senza nuovi incassi o spese variabili</span></div>
+   <div><small>Ricavi commerciali medi / sett.</small><strong>{d.commercialAverage===null?"—":euro(d.commercialAverage)}</strong><span>{d.sampleWeeks?d.sampleWeeks+" settimane registrate":"Storico assente"}</span></div>
+   <div><small>Flusso operativo medio / sett.</small><strong>{d.operatingAverage===null?"—":euro(d.operatingAverage)}</strong><span>{d.operatingWeeks?d.operatingWeeks+" settimane con flussi disponibili":"Dati di cassa non disponibili"}</span></div>
+   <div><small>Incassi attesi entro una settimana</small><strong>{euro(d.dueNextWeek)}</strong><span>Crediti totali: {euro(d.receivables)}</span></div>
+  </div>
+  <div className="aurelia-finance-fixed" data-testid="finance-fixed-costs"><div><strong>Impegni ricorrenti</strong><small>Valori attuali · non includono materiali, investimenti o eventi</small></div>{[{name:"Personale",amount:overview.fixed.payroll},{name:"Strutture",amount:overview.fixed.facility},{name:"Interessi stimati",amount:d.interest}].map(row=><div key={row.name} className="aurelia-finance-fixed-row"><span>{row.name}</span><strong>{euro(row.amount)}</strong><div className="aurelia-finance-fixed-track"><i style={{width:(d.recurring>0?100*row.amount/d.recurring:0)+"%"}}/></div></div>)}</div>
+  <button type="button" className="aurelia-strategy-link" onClick={onBank}>Gestisci debito e credito</button>
+ </section>;
+}
 export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) {
   const [subTab, setSubTab] = useState<SubTab>("pnl");
   const [advanced,setAdvanced]=useState(false);
@@ -210,6 +229,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
             {overview.legacy&&<p>Storico precedente: dettaglio dei flussi di cassa non disponibile.</p>}
             {overview.reconciliation!==null&&overview.reconciliation!==0&&<p>Scostamento da riconciliare: {euro(overview.reconciliation)}</p>}
           </section>
+          <FinancialDashboard game={game} overview={overview} onBank={()=>setSubTab("bank")}/>
           {/* KPI Summary Cards */}
           <div data-testid="finance-week-summary" className="aurelia-finance-week grid grid-cols-2 gap-2.5">
             <div className="rounded-2xl border border-line bg-card p-3">
@@ -225,7 +245,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
             <div className="aurelia-finance-net rounded-2xl border border-line bg-card p-3 col-span-2" data-negative={lastWeek.net<0}>
               <span className="text-xs font-medium text-mist">Risultato registrato</span>
               <p className={`mt-1 font-display text-2xl ${lastWeek.net>=0?"text-teal":"text-amber"}`}>{overview.last?(lastWeek.net>=0?"+":"")+euro(lastWeek.net):"—"}</p>
-              <p className="text-xs text-mist">{game.cash<0?"Cassa in rosso":health.burnRate>0?`Riserva stimata: ${health.runwayWeeks} settimane`:"Nessun consumo netto medio di cassa"}</p>
+              <p className="text-xs text-mist">{game.cash<0?"Cassa in rosso":!overview.hasHistory?"Storico non ancora disponibile":health.burnRate>0?`Riserva stimata: ${health.runwayWeeks} settimane`:"Nessun consumo netto medio di cassa"}</p>
             </div>
           </div>
 
