@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createCampusLighting, ContactShadows, type ContactFootprint } from "@/tycoon/art/campusLighting";
 import { RenderBudget, renderPixelRatio, terrainSignature } from "@/tycoon/art/renderBudget";
 import { createStarterAsset, hasStarterAsset, type StarterAsset, type AssetActivity } from "@/tycoon/art/starterAssets";
 import { ROOM_ART, ART_PALETTE } from "@/tycoon/art/direction";
@@ -159,6 +160,9 @@ export class ThreeCampus {
   private selectedSlab:{mesh:THREE.Mesh;material:THREE.Material|THREE.Material[]}|null=null;
   private selectionMaterial=new THREE.MeshStandardMaterial({color:0xf59e0b,roughness:.35,emissive:0xd97706,emissiveIntensity:.45});
   private renderBudget=new RenderBudget();
+  private lightRig:ReturnType<typeof createCampusLighting>|null=null;
+  private contactShadows:ContactShadows|null=null;
+  private contactFootprints:ContactFootprint[]=[];
   private frameDirty=true;
   private wasContinuous=false;
   private sceneBuilds=0;
@@ -233,7 +237,7 @@ export class ThreeCampus {
     });
     this.renderer.setSize(width, height);
     this.renderer.setPixelRatio(renderPixelRatio(width,height,window.devicePixelRatio,this.renderBudget.tier));
-    this.renderer.shadowMap.enabled = !isMobile;
+    this.renderer.shadowMap.enabled = false;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
@@ -253,6 +257,7 @@ export class ThreeCampus {
       this.isContextLost = false;
       this.environmentBuilt = false;
       this.terrainKey=null;this.frameDirty=true;this.renderBudget.resetSamples();
+      this.lightRig?.invalidate();
       if (this.currentGame) {
         this.rebuildScene();
       }
@@ -260,7 +265,9 @@ export class ThreeCampus {
     });
 
     // 4. Lighting
-    this.setupLighting(isMobile);
+    this.lightRig=createCampusLighting(this.scene);
+    this.lightRig.configure(this.renderer,this.renderBudget.tier);
+    this.contactShadows=new ContactShadows(this.scene);
 
     // 5. Add Groups to Scene (Environment first as background foundation)
     this.scene.add(this.environmentGroup);
@@ -280,37 +287,6 @@ export class ThreeCampus {
     // 7. Start Render Loop
     this.renderLoop = this.renderLoop.bind(this);
     this.renderLoop();
-  }
-
-  private setupLighting(isMobile = false) {
-    // Rich natural sky hemisphere light
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x7c9b8f, 0.95);
-    this.scene.add(hemiLight);
-
-    // Golden sunlight with soft shadows
-    const sunLight = new THREE.DirectionalLight(0xfff6e6, 1.6);
-    sunLight.position.set(40, 60, 30);
-    sunLight.castShadow = !isMobile;
-    sunLight.shadow.mapSize.width = 2048;
-    sunLight.shadow.mapSize.height = 2048;
-    const d = 55;
-    sunLight.shadow.camera.left = -d;
-    sunLight.shadow.camera.right = d;
-    sunLight.shadow.camera.top = d;
-    sunLight.shadow.camera.bottom = -d;
-    sunLight.shadow.bias = -0.0002;
-    sunLight.shadow.radius = isMobile ? 1.0 : 2.0;
-    this.scene.add(sunLight);
-
-    // Cool ambient mint fill light from opposite angle
-    const rimLight = new THREE.DirectionalLight(0x9bd8c8, 0.55);
-    rimLight.position.set(-30, 24, -40);
-    this.scene.add(rimLight);
-
-    // Soft warm ground bounce
-    const softBounce = new THREE.DirectionalLight(0xfef08a, 0.2);
-    softBounce.position.set(0, -20, 0);
-    this.scene.add(softBounce);
   }
 
   private updateCameraPosition() {
@@ -641,6 +617,7 @@ export class ThreeCampus {
 
   private applyPixelRatio(width=this.container.clientWidth,height=this.container.clientHeight){
     if(!width||!height)return;
+    this.lightRig?.configure(this.renderer,this.renderBudget.tier);
     const ratio=renderPixelRatio(width,height,window.devicePixelRatio,this.renderBudget.tier);
     if(Math.abs(this.renderer.getPixelRatio()-ratio)>.005){this.renderer.setPixelRatio(ratio);this.frameDirty=true;}
   }
@@ -792,7 +769,10 @@ export class ThreeCampus {
     this.clearGroup(this.staffGroup);
     this.clearGroup(this.effectsGroup);
 
+    this.contactFootprints=[];
     this.buildRooms(game);
+    this.contactShadows?.update(this.contactFootprints);
+    this.lightRig?.invalidate();
     this.updateSelection();
     this.sceneBuilds++;this.lastRebuildMs=performance.now()-rebuildStart;this.frameDirty=true;
     this.publishStarterArtEvidence();
@@ -2190,6 +2170,7 @@ export class ThreeCampus {
         this.createEmptySlotMarker(roomRoot, slotWorldX, 0.16, slotWorldZ);
       } else {
         const isGearOff = !online || room.halt > 0 || unpoweredList.some((h) => h.roomId === room.id && h.index === index);
+        this.contactFootprints.push({x:posX+slotWorldX,z:posZ+slotWorldZ,y:.164,width:1.75,depth:1.35});
         this.createDedicated3DProp(
           roomRoot,
           slot.item.defId,
@@ -3080,12 +3061,13 @@ export class ThreeCampus {
     if(!continuous&&!this.frameDirty)return;
     this.updateAnimations(delta, time);
     try {
+      this.lightRig?.beforeRender(this.renderer,now,continuous);
       this.renderer.render(this.scene, this.camera);
       this.renderedFrames++;this.frameDirty=false;
       if(now-this.lastEvidenceMs>=500||!continuous){
         this.lastEvidenceMs=now;
         const info=this.renderer.info;
-        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures});
+        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,shadowMap:this.renderer.shadowMap.enabled});
       }
     } catch {
       // Catch transient context loss on mobile
@@ -3109,6 +3091,8 @@ export class ThreeCampus {
     this.clearGroup(this.phantomGroup);
     this.clearGroup(this.activityEffects);this.activityMotions=[];
 
+    this.contactShadows?.dispose();this.contactShadows=null;
+    this.lightRig?.dispose();this.lightRig=null;
     this.renderer.dispose();
     if (this.container.contains(this.renderer.domElement)) {
       this.container.removeChild(this.renderer.domElement);
