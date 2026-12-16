@@ -462,6 +462,14 @@ try{
    assert.equal(await actionFilter.getAttribute("aria-pressed"),"true");
    assert.ok((await actionFilter.boundingBox()).height>=44);
    await projectFilters.getByRole("button",{name:"Tutti",exact:true}).click();
+   const labBoard=research.getByTestId("research-lab-board");
+   const labSummary=labBoard.locator("summary");
+   assert.equal(await labBoard.getAttribute("open"),null);
+   await labSummary.click();
+   assert.ok((await labSummary.boundingBox()).height>=44);
+   assert.equal(await labBoard.getByTestId("research-lab-allocation").locator(":scope > div").count(),3);
+   await labSummary.click();
+   assert.equal(await labBoard.getAttribute("open"),null);
    const strategyPanel=research.getByTestId("research-strategy");
    assert.equal(await strategyPanel.getAttribute("open"),null);
    const strategySummary=strategyPanel.locator("summary");
