@@ -23,6 +23,8 @@ import {
   advanceProgram,
   anchorsOf,
   assign,
+  autoAssignBench,
+  staffAssignmentPlan,
   audit,
   buyParcel,
   buyTech,
@@ -1769,6 +1771,8 @@ function Team({ game, apply, onComfort }: { game: Game; apply: (g: Game | string
   const waiting = role === "tutti" ? game.candidates : game.candidates.filter((member) => member.role === role);
   const lounge=game.rooms.find(r=>r.type==="lounge");
   const loungeSite=!lounge&&game.stats.batches>0?loungeBuildCell(game):undefined;
+  const assignment=staffAssignmentPlan(game);
+  const unassigned=game.staff.filter(s=>!s.roomId).length;
   return (
     <div className="mx-auto grid max-w-lg gap-3">
       <header className="badge px-4 py-3" style={{ boxShadow: "inset 5px 0 0 #1b7a64, 0 8px 18px rgba(18,38,44,.05)" }}>
@@ -1779,6 +1783,14 @@ function Team({ game, apply, onComfort }: { game: Game; apply: (g: Game | string
           {bench ? ` · ${euro(bench)} fermi in panchina` : ""}
         </p>
       </header>
+      {unassigned>0&&<section className="badge grid gap-2 px-4 py-3" aria-label="Assegnazione assistita">
+        <p className="font-semibold">Personale disponibile · {unassigned}</p>
+        <p className="text-sm text-mist">{assignment.length?"Postazioni attrezzate e collegate. Gli incarichi esistenti non cambiano.":"Nessuna postazione utile libera. Costruisci o attrezza altre stanze, oppure assegna manualmente."}</p>
+        {assignment.length>0&&<div className="grid gap-1 text-sm" data-testid="staff-assignment-preview">
+          {assignment.map(item=><p key={item.staffId}><strong>{game.staff.find(s=>s.id===item.staffId)?.name}</strong> · {item.reason}</p>)}
+        </div>}
+        <button type="button" data-testid="staff-auto-assign" disabled={!assignment.length} className="min-h-11 rounded-full bg-teal px-3 font-semibold text-card disabled:opacity-50" onClick={()=>apply(autoAssignBench(game))}>Assegna disponibili ({assignment.length})</button>
+      </section>}
       {game.stats.batches>0&&<section className="badge grid gap-2 px-4 py-3" aria-label="Comfort del personale">
         <p className="font-semibold">Comfort del personale</p>
         <p className="text-sm text-mist">{lounge?"Controlla i posti disponibili e le pause.":loungeSite?"Una sala relax vicina permette di recuperare energia anche durante le attese.":"Libera uno spazio di 2×2 vicino a un corridoio collegato."}</p>
