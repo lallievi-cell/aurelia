@@ -104,7 +104,7 @@ async function capture(page,result,label){
   assert.deepEqual(stats.architecture,["aurelia-entrance","aurelia-parking","aurelia-utilities"]);
   assert.equal(stats.siteSigns,3,"all exterior signs must exist in the rendered scene");
   assert.equal(stats.landscape.gardens.pieces===0,gardenCount===0,"garden scene matches active garden tiles");
-  const known=new Set(["reattore","filtro-pilota","cappa","bilancia","hplc","reattore-gmp","bioreattore","isolatore","filtro","cip","riempimento","fill-sterile","lcms","micro","climatica","saggi","scaffale","freezer","trasformatore","generatore","pw","wfi","blister","astuccio","serial","hvac","hvacb"]);
+  const known=new Set(["reattore","filtro-pilota","cappa","bilancia","hplc","reattore-gmp","bioreattore","isolatore","filtro","cip","riempimento","fill-sterile","lcms","micro","climatica","saggi","scaffale","freezer","trasformatore","generatore","pw","wfi","blister","astuccio","serial","hvac","hvacb","sintetizzatore","toss","freezer-campioni","monitor-1","letti","monitor-2"]);
   const expected=game.rooms.flatMap(r=>r.slots.flatMap(s=>s.item&&known.has(s.item.defId)?[{id:s.item.defId,level:s.item.level}]:[]));
   const rendered=JSON.parse(await canvas.getAttribute("data-starter-assets")||"[]");
   const normalize=xs=>xs.map(({id,level})=>id+":"+level).sort();
@@ -251,11 +251,25 @@ async function run(profile){
         fixture.rooms.push({id,type,c,r,w,h,level:1,expanded:false,halt:0,slots:Array.from({length:slots},(_,i)=>({item:items[i]??null}))});
         for(let rr=r;rr<r+h;rr++)for(let cc=c;cc<c+w;cc++)fixture.tiles[rr][cc].roomId=id;
       }
+      for(const [type,items] of [["discovery",[{defId:"sintetizzatore",level:1}]],["preclinical",[{defId:"toss",level:1},{defId:"freezer-campioni",level:1}]]]){
+        const room=fixture.rooms.find(r=>r.id==="visual-fixture-"+type);
+        items.forEach((item,i)=>{room.slots[i+1].item=item;});
+      }
+      if(!fixture.owned.includes("clinica"))fixture.owned.push("clinica");
+      for(const [type,c,r,w,h,slots,items] of [
+        ["phase1",14,8,3,2,3,[{defId:"monitor-1",level:3},{defId:"letti",level:1}]],
+        ["phase23",16,11,4,3,6,[{defId:"monitor-2",level:3}]]
+      ]){
+        const id="visual-fixture-"+type;
+        assert.ok(fixture.tiles.slice(r,r+h).every(row=>row.slice(c,c+w).every(t=>!t.roomId&&!t.corridor)));
+        fixture.rooms.push({id,type,c,r,w,h,level:1,expanded:false,halt:0,slots:Array.from({length:slots},(_,i)=>({item:items[i]??null}))});
+        for(let rr=r;rr<r+h;rr++)for(let cc=c;cc<c+w;cc++)fixture.tiles[rr][cc].roomId=id;
+      }
       await page.evaluate(({key,value})=>localStorage.setItem(key,JSON.stringify(value)),{key:saveKey,value:fixture});
       await page.reload({waitUntil:"domcontentloaded"});
       await capture(page,result,"07-advanced-equipment");
       const advanced=result.captures.at(-1).renderedStarterAssets;
-      for(const id of ["reattore-gmp","bioreattore","isolatore","filtro","cip","riempimento","fill-sterile","lcms","micro","climatica","saggi","scaffale","freezer","trasformatore","generatore","pw","wfi","blister","astuccio","serial","hvac","hvacb"])assert.ok(advanced.some(a=>a.id===id&&a.activity==="offline"),"dedicated installed model uses disconnected state: "+id);
+      for(const id of ["reattore-gmp","bioreattore","isolatore","filtro","cip","riempimento","fill-sterile","lcms","micro","climatica","saggi","scaffale","freezer","trasformatore","generatore","pw","wfi","blister","astuccio","serial","hvac","hvacb","sintetizzatore","toss","freezer-campioni","monitor-1","letti","monitor-2"])assert.ok(advanced.some(a=>a.id===id&&a.activity==="offline"),"dedicated installed model uses disconnected state: "+id);
     }
     assert.deepEqual(result.errors,[]);
     result.complete=true;
