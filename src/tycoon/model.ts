@@ -1705,7 +1705,7 @@ export function latePenaltyFor(offer:Offer){
     :Math.round(offer.pay*BALANCE.production.latePenalty);
 }
 function specialistReady(g:Game,tier:Tier){
-  return g.stats.batches>0&&releaseReady(g)&&coverage(g)>=BALANCE.contracts.quality[tier]+BALANCE.contracts.specialistQuality-2;
+  return g.stats.batches>0&&releaseReady(g)&&coverage(g)>=BALANCE.contracts.quality[tier]+BALANCE.contracts.specialistQuality-BALANCE.contracts.specialistEntryGap;
 }
 function pushOffer(g: Game, fixed?: { client: Client; tier: Tier; shape: Shape; payMul?: number }, forced?:{kind:ContractKind;tier?:Tier;intro?:boolean}) {
   const canStd = gearList(g, "reattore").some((h) => h.item.level >= 2) || hasGear(g, "reattore-gmp");
