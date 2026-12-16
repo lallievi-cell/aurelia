@@ -1977,3 +1977,22 @@ test("finance overview separates current cash from closed ledgers and never inve
  assert.equal(result.cash,closed.cash-100);assert.equal(result.pending,-100);assert.equal(result.last.cashEnd,closed.cash);
  assert.deepEqual(result.fixed,model.weeklyFixedCost(moved));
 });
+
+test("financial dashboard does not mix credit, recorded flows and fixed-cost scenarios",()=>{
+ const g=model.newGame("Dashboard audit","sintesi"),before=JSON.stringify(g);
+ const initial=financeOverviewModule.financeDashboard(g);
+ assert.equal(initial.commercialAverage,null);assert.equal(initial.operatingAverage,null);
+ assert.equal(initial.status,"early");assert.equal(initial.netCash,g.cash);
+ assert.equal(initial.recurring,model.weeklyFixedCost(g).total);
+ assert.equal(initial.fixedCoverage,Math.floor(g.cash/initial.recurring));
+ const closed=model.tick(g),dashboard=financeOverviewModule.financeDashboard(closed);
+ assert.equal(dashboard.sampleWeeks,closed.ledger.length);
+ assert.equal(dashboard.lastOperating,closed.lastWeekSummary.cashFlow.operating);
+ assert.equal(dashboard.lastCashChange,closed.lastWeekSummary.cashFlow.total);
+ const legacy={...closed,ledger:closed.ledger.map(l=>({...l,cashFlow:undefined})),lastWeekSummary:{...closed.lastWeekSummary,cashFlow:undefined}};
+ assert.equal(financeOverviewModule.financeDashboard(legacy).operatingAverage,null);
+ const debt={...g,finance:{...g.finance,loan:100000}};
+ assert.equal(financeOverviewModule.financeDashboard(debt).netCash,g.cash-100000);
+ assert.equal(financeOverviewModule.financeDashboard({...g,cash:-100}).status,"critical");
+ assert.equal(JSON.stringify(g),before);
+});
