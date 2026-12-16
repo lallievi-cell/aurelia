@@ -78,6 +78,10 @@ async function run(profile){
     await page.goto(url,{waitUntil:"domcontentloaded"});
     await page.getByRole("button",{name:"Apri il lotto",exact:true}).click();
     await checkScene(page);
+    const crest=page.locator(".aurelia-crest img");
+    await crest.waitFor({state:"visible"});
+    await page.waitForFunction(()=>{const img=document.querySelector(".aurelia-crest img");return img?.complete&&img.naturalWidth>0&&img.naturalHeight>0;});
+    result.steps.push("crest-image-loaded");
     const initialAgents=await checkStaffAgents(page);
     assert.equal((await read(page)).stats.batches,0);
     result.initialLayout=await checkLayout(page,name+" initial");
