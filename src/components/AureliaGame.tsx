@@ -161,6 +161,7 @@ import { researchDossier } from "@/tycoon/engine/researchDossier";
 import { researchStrategy } from "@/tycoon/engine/researchStrategy";
 import { researchLabOverview } from "@/tycoon/engine/researchLabOverview";
 import { technologyOverview,technologyLayout } from "@/tycoon/engine/technologyOverview";
+import { technologyDossier,type TechnologyUnlock } from "@/tycoon/engine/technologyDossier";
 import { DecisionModal } from "@/components/DecisionModal";
 import { FinanceView } from "@/components/FinanceView";
 
@@ -1802,6 +1803,27 @@ function TechnologyMap({overview,selected,onSelect}:{overview:ReturnType<typeof 
    </div>
  </details>;
 }
+function TechnologyUnlockPreview({item}:{item:TechnologyUnlock}){
+ const host=useRef<HTMLDivElement>(null);
+ const [src,setSrc]=useState<string|undefined>();
+ const [state,setState]=useState<"loading"|"ready"|"unavailable">("loading");
+ useEffect(()=>{
+  let active=true,started=false;
+  setSrc(undefined);setState("loading");
+  const load=()=>{if(!active||started)return;started=true;
+   import("@/tycoon/art/catalogPreviews").then(m=>item.kind==="room"&&item.roomType?m.roomCatalogPreview(roomDef(item.roomType)):item.kind==="equipment"&&item.assetId?m.catalogPreview(item.assetId):undefined).then(image=>{if(active){setSrc(image);setState(image?"ready":"unavailable");}}).catch(()=>{if(active)setState("unavailable");});
+  };
+  let observer:IntersectionObserver|undefined;
+  if(host.current&&typeof IntersectionObserver!=="undefined"){observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer?.disconnect();load();}},{rootMargin:"40px"});observer.observe(host.current);}else load();
+  return()=>{active=false;observer?.disconnect();};
+ },[item.id,item.kind,item.roomType,item.assetId]);
+ return <div ref={host} className="aurelia-tech-unlock-preview" data-preview-state={state}>{src&&state==="ready"?<img src={src} width={240} height={180} alt={item.kind==="room"?"Struttura di "+item.name+" senza attrezzature":"Modello di "+item.name+" livello 1"} onError={()=>setState("unavailable")}/>:<span>{state==="unavailable"?"Anteprima non disponibile":"Anteprima 3D"}</span>}</div>;
+}
+function TechnologyUnlocks({items}:{items:TechnologyUnlock[]}){
+ const kinds=[{id:"parcel",label:"Terreni"},{id:"room",label:"Stanze"},{id:"equipment",label:"Attrezzature"},{id:"upgrade",label:"Potenziamenti"}] as const;
+ if(!items.length)return <p className="text-sm text-mist">Nessun nuovo elemento del catalogo. Gli effetti della tecnologia sono descritti sopra.</p>;
+ return <details className="aurelia-inspector-disclosure aurelia-tech-unlocks" data-testid="tech-unlocks"><summary><span><strong>Sblocchi del catalogo</strong><small>{items.length} elementi · costi separati dalla ricerca</small></span><ChevronDown className="h-4 w-4" aria-hidden="true"/></summary><div className="grid gap-3">{kinds.map(k=>{const group=items.filter(i=>i.kind===k.id);return group.length>0&&<section key={k.id}><h5>{k.label} · {group.length}</h5><div className="aurelia-tech-unlock-grid">{group.map(item=><article key={item.id} data-testid={"tech-unlock-"+item.id} className="aurelia-tech-unlock-item">{(item.kind==="room"||item.kind==="equipment")&&<TechnologyUnlockPreview item={item}/>}<strong>{item.name}</strong><small>{item.detail}</small><span>{item.cost===null?"Costo dipendente dal potenziamento":euro(item.cost)+" · costo base"}</span></article>)}</div></section>;})}</div></details>;
+}
 function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string) => void;onRoom:(id:string)=>void }) {
   const branches = ["casa", "impianto", "qualita", "molecole"] as const;
   const [branch, setBranch] = useState<Branch>("casa");
@@ -1851,7 +1873,7 @@ function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string
         const gate = row.gate;
         const again = owned && !deep ? masteryGate(game, tech.id) : null;
         const cost = masteryCost(tech.id);
-        const opens = row.opens;
+        const dossier=technologyDossier(game,tech.id);
         const stamp = deep ? "Approfondita" : owned ? "Sbloccata" : gate ? "Bloccata" : "Disponibile";
         const ink = deep ? "#12262c" : owned ? "#1b7a64" : gate ? "#8aa0a6" : "#c88812";
         return (
@@ -1865,17 +1887,10 @@ function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string
             </div>
             <p className="mt-2 text-sm">{tech.blurb}</p>
             <p className="mt-1 text-sm text-mist">{deep ? tech.deep : `Se la approfondisci: ${tech.deep}`}</p>
-            {opens.length ? (
-              <div className="mt-2 flex flex-wrap gap-1">
-                {opens.slice(0, 6).map((name) => (
-                  <span key={name} className="rounded-full bg-card px-2 py-1 text-xs">{name}</span>
-                ))}
-                {opens.length > 6 ? <span className="rounded-full bg-card px-2 py-1 text-xs text-mist">+{opens.length - 6}</span> : null}
-              </div>
-            ) : null}
-            {tech.need.length ? (
-              <div className="aurelia-tech-prerequisites"><p>Prerequisiti</p>{tech.need.map(id=><span key={id} data-owned={hasTech(game,id)}>{hasTech(game,id)?"✓":"○"} {TECH.find(item=>item.id===id)?.name??id}</span>)}</div>
-            ) : null}
+            <div className="aurelia-tech-price" data-testid="tech-base-cost"><div><small>Costo ricerca</small><strong>{euro(dossier.cash)}</strong></div><div><small>Conoscenza richiesta</small><strong>{dossier.science}</strong></div></div>
+            <TechnologyUnlocks items={dossier.unlocks}/>
+            {dossier.prerequisites.length>0&&<div className="aurelia-tech-prerequisites"><p>Prerequisiti diretti</p>{dossier.prerequisites.map(p=><button type="button" className="aurelia-tech-link" key={p.id} data-owned={p.owned} onClick={()=>{const target=overview.rows.find(r=>r.tech.id===p.id);if(target){setSelectedTech(p.id);setBranch(target.tech.branch);setTechFilter("all");setTechTarget(p.id);}}}>{p.owned?"✓":"○"} {p.name}</button>)}</div>}
+            {dossier.successors.length>0&&<div className="aurelia-tech-prerequisites"><p>Tecnologie successive</p>{dossier.successors.map(p=><button type="button" className="aurelia-tech-link" key={p.id} onClick={()=>{const target=overview.rows.find(r=>r.tech.id===p.id);if(target){setSelectedTech(p.id);setBranch(target.tech.branch);setTechFilter("all");setTechTarget(p.id);}}}>{p.name} →</button>)}</div>}
             {!owned && gate ? <p className="mt-2 text-sm text-amber">{gate}</p> : null}
             {!owned && !gate ? (
               <button
