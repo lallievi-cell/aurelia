@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { WELFARE_SEAT_TOP } from "./staffSeat.ts";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { MatKey } from "../model";
 import type { StarterAsset, AssetActivity } from "./starterAssets";
@@ -714,9 +715,9 @@ function clinicalOffice(k:ProductionKit,stats:boolean){
  else{for(let i=0;i<3;i++){k.box(.10,.19,.23,-.59+i*.105,.82,.04,"teal");k.box(.065,.055,.015,-.59+i*.105,.86,.163,"gold");}}
 }
 function welfareSofa(k:ProductionKit){
- k.box(1.70,.17,.80,0,.24,0,"wood");k.box(1.70,.44,.17,0,.59,-.34,"teal");
+ k.box(1.70,.10,.80,0,.14,0,"wood");k.box(1.70,.44,.17,0,.59,-.34,"teal");
  for(const x of [-.77,.77]){k.box(.16,.33,.79,x,.43,0,"teal");for(const z of [-.28,.28])k.box(.09,.17,.09,x,.085,z,"graphite");}
- for(const x of [-.37,.37]){k.box(.67,.14,.60,x,.39,.025,"bag");k.box(.60,.28,.16,x,.58,-.26,"teal");}
+ for(const x of [-.37,.37]){k.box(.67,.12,.60,x,WELFARE_SEAT_TOP-.06,.025,"bag");k.box(.60,.28,.16,x,.58,-.26,"teal");}
 }
 function welfareCoffee(k:ProductionKit){
  k.box(.80,.89,.62,0,.445,0,"graphite");k.box(.74,.26,.055,0,.73,.33,"teal");k.box(.39,.17,.04,0,.74,.37,"screen");
@@ -726,8 +727,8 @@ function welfareCoffee(k:ProductionKit){
 function welfareTable(k:ProductionKit){
  k.box(1.40,.08,.66,0,.78,0,"wood");for(const x of [-.54,.54])for(const z of [-.23,.23])k.box(.075,.73,.075,x,.365,z,"graphite");
  for(const x of [-.36,.36])for(const z of [-.64,.64]){
-  k.box(.43,.09,.38,x,.40,z,"teal");k.box(.43,.33,.065,x,.57,z+Math.sign(z)*.18,"teal");
-  for(const dx of [-.14,.14])for(const dz of [-.12,.12])k.box(.05,.35,.05,x+dx,.175,z+dz,"graphite");
+  k.box(.43,.09,.38,x,WELFARE_SEAT_TOP-.045,z,"teal");k.box(.43,.33,.065,x,.48,z+Math.sign(z)*.18,"teal");
+  for(const dx of [-.14,.14])for(const dz of [-.12,.12])k.box(.05,WELFARE_SEAT_TOP-.09,.05,x+dx,(WELFARE_SEAT_TOP-.09)/2,z+dz,"graphite");
   k.box(.24,.025,.18,x,.835,Math.sign(z)*.18,"ivory");k.cyl(.04,.10,x+.12,.90,Math.sign(z)*.11,"bag");
  }
 }
