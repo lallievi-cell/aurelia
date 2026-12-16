@@ -257,6 +257,7 @@ export class ThreeCampus {
       this.isContextLost = false;
       this.environmentBuilt = false;
       this.terrainKey=null;this.frameDirty=true;this.renderBudget.resetSamples();
+      this.lightRig?.configure(this.renderer,this.renderBudget.tier,true);
       this.lightRig?.invalidate();
       if (this.currentGame) {
         this.rebuildScene();
