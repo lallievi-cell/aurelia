@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import type { StaffRig } from "./staffRig";
+import type { StaffDetail } from "./staffDetail";
 
-type Bucket={geometry:THREE.BufferGeometry;material:THREE.MeshStandardMaterial|THREE.MeshBasicMaterial;mesh:THREE.InstancedMesh;capacity:number;parts:THREE.Mesh[]};
+type Bucket={geometry:THREE.BufferGeometry;lod:Partial<Record<StaffDetail,THREE.BufferGeometry>>;material:THREE.MeshStandardMaterial|THREE.MeshBasicMaterial;mesh:THREE.InstancedMesh;capacity:number;parts:THREE.Mesh[]};
 /** Renderer-local GPU ownership. Source rigs retain all joints and own their CPU resources.
  * Instanced render copies preserve their exact matrices, colors and shadow flags.
  */
@@ -11,11 +12,31 @@ export class StaffBatch {
  private dirty=true;
  private sourceParts=0;
  private sources:THREE.Group[]=[];
+ private detail:StaffDetail="close";
  constructor(parent:THREE.Object3D){this.parent=parent;}
  private key(part:THREE.Mesh){
   const g=part.geometry as THREE.BufferGeometry&{parameters?:object};
   const m=part.material as THREE.MeshStandardMaterial|THREE.MeshBasicMaterial;
   return JSON.stringify([g.type,g.parameters,m.type,"roughness" in m?m.roughness:null,"metalness" in m?m.metalness:null,m.toneMapped,part.castShadow,part.receiveShadow]);
+ }
+ getDetail(){return this.detail;}
+ private geometryFor(bucket:Bucket){
+  if(this.detail==="close")return bucket.geometry;
+  const cached=bucket.lod[this.detail];if(cached)return cached;
+  const source=bucket.geometry,medium=this.detail==="medium";
+  // All source primitives are unit-sized; retain bounding dimensions and matrices.
+  let geometry:THREE.BufferGeometry;
+  if(source.type==="SphereGeometry")geometry=new THREE.SphereGeometry(1,medium?10:6,medium?7:4);
+  else if(source.type==="CylinderGeometry")geometry=new THREE.CylinderGeometry(1,1,1,medium?8:5);
+  else return source;
+  bucket.lod[this.detail]=geometry;
+  return geometry;
+ }
+ setDetail(detail:StaffDetail){
+  if(this.detail===detail)return false;
+  this.detail=detail;
+  for(const bucket of this.buckets.values())bucket.mesh.geometry=this.geometryFor(bucket);
+  return true;
  }
  setRigs(rigs:readonly StaffRig[]){
   const grouped=new Map<string,THREE.Mesh[]>();
@@ -30,7 +51,7 @@ export class StaffBatch {
    let bucket=this.buckets.get(key);
    if(!bucket||bucket.capacity<parts.length){
     const first=parts[0]!,capacity=Math.max(16,2**Math.ceil(Math.log2(parts.length)));
-    const geometry=bucket?.geometry??first.geometry.clone();
+    const geometry=bucket?.geometry??first.geometry.clone(),lod=bucket?.lod??{};
     const material=bucket?.material??(first.material as THREE.MeshStandardMaterial|THREE.MeshBasicMaterial).clone();
     material.color.set(0xffffff);
     if(bucket){bucket.mesh.removeFromParent();bucket.mesh.dispose();}
@@ -39,7 +60,7 @@ export class StaffBatch {
     mesh.castShadow=first.castShadow;mesh.receiveShadow=first.receiveShadow;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.parent.add(mesh);
-    bucket={geometry,material,mesh,capacity,parts};this.buckets.set(key,bucket);
+    bucket={geometry,lod,material,mesh,capacity,parts};mesh.geometry=this.geometryFor(bucket);this.buckets.set(key,bucket);
    }
    bucket.parts=parts;bucket.mesh.count=parts.length;bucket.mesh.visible=true;
    for(let i=0;i<parts.length;i++)bucket.mesh.setColorAt(i,(parts[i]!.material as THREE.MeshStandardMaterial|THREE.MeshBasicMaterial).color);
@@ -63,9 +84,9 @@ export class StaffBatch {
   this.dirty=false;
  }
  invalidate(){this.dirty=true;}
- stats(){return {parts:this.sourceParts,batches:[...this.buckets.values()].filter(b=>b.mesh.count>0).length,allocated:[...this.buckets.values()].reduce((s,b)=>s+b.capacity,0)};}
+ stats(){let triangles=0,fullTriangles=0;for(const b of this.buckets.values()){triangles+=(b.mesh.geometry.index?.count??b.mesh.geometry.attributes.position.count)/3*b.mesh.count;fullTriangles+=(b.geometry.index?.count??b.geometry.attributes.position.count)/3*b.mesh.count;}return {detail:this.detail,triangles,fullTriangles,parts:this.sourceParts,batches:[...this.buckets.values()].filter(b=>b.mesh.count>0).length,allocated:[...this.buckets.values()].reduce((s,b)=>s+b.capacity,0)};}
  dispose(){
-  for(const bucket of this.buckets.values()){bucket.mesh.removeFromParent();bucket.mesh.dispose();bucket.geometry.dispose();bucket.material.dispose();}
+  for(const bucket of this.buckets.values()){bucket.mesh.removeFromParent();bucket.mesh.dispose();bucket.geometry.dispose();for(const geometry of Object.values(bucket.lod))geometry.dispose();bucket.material.dispose();}
   this.buckets.clear();this.sources=[];this.sourceParts=0;this.dirty=true;
  }
 }

@@ -820,3 +820,114 @@ test("welfare seating uses unique real cushion positions and grounded transition
  assert.ok(route.slice(1).every((p,i)=>idleSegmentClear(route[i],p,room,[obstacle],[])));
  assert.equal(planSeatApproach(a,b,room,[{minX:-.2,maxX:.2,minZ:-3,maxZ:3}]),null);
 });
+
+import {staffPersonality,staffExpression,expressionSample} from "../src/tycoon/art/staffPersonality.ts";
+import {applyStaffExpression} from "../src/tycoon/art/staffRig.ts";
+test("personality derives from existing traits and expressions respect authoritative activity",()=>{
+ const traits=["preciso","svelto","curioso","calmo","chiaro","negoziatore"];
+ assert.equal(new Set(traits.map(t=>JSON.stringify(staffPersonality(t)))).size,6);
+ assert.ok(staffPersonality("svelto").tempo>staffPersonality("calmo").tempo);
+ assert.equal(staffExpression("blocked",100,100),"concerned");
+ assert.equal(staffExpression("working",20,90),"focused");
+ assert.equal(staffExpression("resting",20,40),"relaxed");
+ assert.equal(staffExpression("idle",20,90),"tired");
+ assert.equal(staffExpression("waiting",80,90),"pleased");
+ assert.equal(staffExpression("idle"),"neutral");
+ const profile=staffPersonality("curioso");
+ assert.ok(expressionSample("neutral",.12,0,profile).eye<.2);
+ assert.equal(expressionSample("neutral",.12,0,profile,true).eye,1);
+ for(const attire of ["campus","gmp"]){
+  const rig=createStaffRig("operator","expression-test",attire),gs=new Set(),ms=new Set();
+  rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+  try{
+   poseStaffRig(rig,"working",1,0,{gesture:"rest",strength:0,work:"reactor"});
+   const before=rig.arms.map(a=>[a.pivot.rotation.x,a.joint.rotation.x]);
+   applyStaffExpression(rig,"focused",1,profile);
+   assert.deepEqual(rig.arms.map(a=>[a.pivot.rotation.x,a.joint.rotation.x]),before);
+   assert.equal(rig.root.userData.workMotion,"reactor");
+   assert.equal(rig.root.userData.expression,"focused");
+   assert.equal(rig.face.eyes.length,attire==="campus"?2:0);
+   poseStaffRig(rig,"idle",2,0);
+   applyStaffExpression(rig,"tired",2,profile,true);
+   assert.equal(rig.root.userData.expression,"tired");
+   if(attire==="campus")assert.ok(rig.face.eyes.every(e=>Math.abs(e.scale.y-.016*.68)<1e-8));
+  }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+ }
+});
+
+import {turnStaff,gaitEnvelope,localApproachDistance,poseBlendWeight} from "../src/tycoon/art/staffLocomotion.ts";
+import {captureStaffPose,blendStaffPose} from "../src/tycoon/art/staffRig.ts";
+test("locomotion turns by shortest arc, eases stride and preserves grounded transition",()=>{
+ const a=Math.PI-.05,b=-Math.PI+.05;
+ assert.ok(Math.abs(turnStaff(a,b,.01)-a)<=.0700001);
+ assert.ok(Math.abs(Math.atan2(Math.sin(turnStaff(a,b,.1)-b),Math.cos(turnStaff(a,b,.1)-b)))<1e-8);
+ assert.equal(turnStaff(a,b,.01,true),b);
+ let gait=0;for(let i=0;i<60;i++)gait=gaitEnvelope(gait,.02,1/60);
+ assert.ok(gait>.99&&gait<=1);
+ let slow=gait;for(let i=0;i<30;i++)slow=gaitEnvelope(slow,0,1/60);
+ assert.ok(slow<.001);
+ assert.ok(localApproachDistance(.1,.05)<.05);
+ assert.equal(localApproachDistance(1,.05),.05);
+ assert.ok(Math.abs((1-poseBlendWeight(1/30))-(1-poseBlendWeight(1/60))**2)<1e-8);
+ const rig=createStaffRig("operator","locomotion-test"),gs=new Set(),ms=new Set();
+ rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+ try{
+  poseStaffRig(rig,"walking",1,1.4);
+  const old=captureStaffPose(rig);
+  poseStaffRig(rig,"working",1,0,{gesture:"rest",strength:0,work:"reactor"});
+  const target=rig.arms[1].joint.rotation.x;
+  blendStaffPose(rig,old,1/60);
+  assert.notEqual(rig.arms[1].joint.rotation.x,target);
+  assert.equal(rig.root.userData.workMotion,"reactor");
+  for(let i=0;i<60;i++){
+   const prev=captureStaffPose(rig);poseStaffRig(rig,"working",1,0,{gesture:"rest",strength:0,work:"reactor"});blendStaffPose(rig,prev,1/60);
+   rig.root.updateMatrixWorld(true);
+   assert.ok(Math.abs(Math.min(...rig.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y)))<.006);
+  }
+  assert.ok(Math.abs(rig.arms[1].joint.rotation.x-target)<1e-6);
+  poseSeatedStaff(rig,"divano",.32*.82,1,1);
+  const seat=captureStaffPose(rig),height=rig.body.position.y;
+  blendStaffPose(rig,old,.016);assert.equal(rig.body.position.y,height);
+  poseStaffRig(rig,"idle",2,0);blendStaffPose(rig,seat,.016);assert.equal(rig.legs[0].pivot.rotation.x,0);
+ }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+});
+
+import {staffDetail} from "../src/tycoon/art/staffDetail.ts";
+test("staff detail adapts to zoom with hysteresis and keeps the same instanced poses and colors",()=>{
+ assert.equal(staffDetail(60,"distant","balanced"),"close");
+ assert.equal(staffDetail(42,"close","balanced"),"close");
+ assert.equal(staffDetail(36,"close","balanced"),"medium");
+ assert.equal(staffDetail(12,"medium","balanced"),"distant");
+ assert.equal(staffDetail(22,"distant","balanced"),"distant");
+ assert.equal(staffDetail(28,"distant","balanced"),"medium");
+ assert.equal(staffDetail(45,"medium","low"),"medium");
+ const output=new THREE.Group(),scene=new THREE.Scene();scene.add(output);
+ const rigs=Array.from({length:24},(_,i)=>createStaffRig(["operator","scientist","qa","clinical","regulatory","commercial"][i%6],"detail-"+i));
+ const gs=new Set(),ms=new Set();
+ for(const rig of rigs){scene.add(rig.root);rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});}
+ const batch=new StaffBatch(output);
+ try{
+  batch.setRigs(rigs);batch.update();
+  const full=batch.stats();
+  const matrices=()=>output.children.map(m=>Array.from(m.instanceMatrix.array.slice(0,m.count*16)));
+  const colors=()=>output.children.map(m=>Array.from(m.instanceColor.array.slice(0,m.count*3)));
+  const before=matrices(),palette=colors();
+  const objects=[...output.children];
+  assert.equal(batch.setDetail("medium"),true);
+  const mid=batch.stats();assert.ok(mid.triangles<full.triangles*.6);
+  assert.equal(batch.setDetail("distant"),true);
+  const far=batch.stats();assert.ok(far.triangles<full.triangles*.3);
+  assert.equal(far.batches,4);assert.equal(far.parts,full.parts);
+  assert.equal(far.fullTriangles,full.triangles);
+  assert.deepEqual(matrices(),before);assert.deepEqual(colors(),palette);
+  assert.ok(output.children.every((o,i)=>o===objects[i]));
+  const cached=output.children.map(o=>o.geometry);
+  batch.setDetail("close");assert.equal(batch.stats().triangles,full.triangles);
+  batch.setDetail("distant");assert.ok(output.children.every((o,i)=>o.geometry===cached[i]));
+  assert.equal(batch.setDetail("distant"),false);
+  batch.setRigs(rigs.slice(0,6));batch.update();
+  assert.equal(batch.stats().batches,4);assert.equal(batch.stats().detail,"distant");
+  assert.ok(batch.stats().triangles<batch.stats().fullTriangles*.3);
+ }finally{batch.dispose();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+ assert.equal(output.children.length,0);
+});
