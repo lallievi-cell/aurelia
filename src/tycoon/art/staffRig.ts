@@ -3,6 +3,7 @@ import type { IdleGesture } from "./staffIdle";
 import type { AmbientActivity } from "./staffIdleActivities";
 import type { SocialGesture } from "./staffSocial";
 import { sampleWorkMotion,type WorkMotion } from "./staffWorkMotion.ts";
+import { defaultStaffAttire,type StaffAttire } from "./staffAttire.ts";
 import type { Role } from "../model";
 
 export type StaffRigPose="walking"|"blocked"|"idle"|"waiting"|"ready"|"working"|"support"|"resting";
@@ -18,9 +19,12 @@ const palette:Record<Role,{coat:string;trousers:string;gloves:string;cover:strin
 };
 export function staffSeed(id:string){let h=2166136261;for(let i=0;i<id.length;i++)h=Math.imul(h^id.charCodeAt(i),16777619);return (h>>>0)/4294967296;}
 export const STAFF_RIG_VERSION=3;
-export function createStaffRig(role:Role,id:string):StaffRig{
- const seed=staffSeed(id),p=palette[role],root=new THREE.Group(),body=new THREE.Group();
- root.name="aurelia-staff-rig";root.userData={role,staffId:id,rigVersion:STAFF_RIG_VERSION};root.add(body);
+export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultStaffAttire(role)):StaffRig{
+ const seed=staffSeed(id),base=palette[role],root=new THREE.Group(),body=new THREE.Group();
+ const gmp=attire==="gmp",office=attire==="campus";
+ const hair=role==="operator"?"#514338":base.cover;
+ const p=gmp?{...palette.operator,accent:base.accent}:office?{...base,coat:role==="operator"?"#467E86":role==="scientist"?"#648B7C":role==="qa"?"#897955":base.coat,trousers:"#46555C",cover:hair}:role==="operator"?{...base,coat:"#DDEBE7",trousers:"#58848A",cover:hair}:base;
+ root.name="aurelia-staff-rig";root.userData={role,staffId:id,rigVersion:STAFF_RIG_VERSION,attire};root.add(body);
  const mat=(color:string,roughness=.83)=>new THREE.MeshStandardMaterial({color,roughness});
  const coat=mat(p.coat),trousers=mat(p.trousers),gloves=mat(p.gloves),cover=mat(p.cover),accent=mat(p.accent),boot=mat("#34454C"),skin=mat(["#C58F68","#E1B593","#A87050","#EDC7A5"][Math.floor(seed*4)]!),dark=mat("#344B4E"),paper=mat("#E4D9BD");
  const ball=new THREE.SphereGeometry(1,16,10),box=new THREE.BoxGeometry(1,1,1),cylinder=new THREE.CylinderGeometry(1,1,1,12);
@@ -30,7 +34,7 @@ export function createStaffRig(role:Role,id:string):StaffRig{
  const sphere=(g:THREE.Group,m:THREE.Material,x:number,y:number,z:number,w:number,h:number,d:number)=>mesh(g,ball,m,x,y,z,w,h,d);
  const cube=(g:THREE.Group,m:THREE.Material,x:number,y:number,z:number,w:number,h:number,d:number)=>mesh(g,box,m,x,y,z,w,h,d);
  const tube=(g:THREE.Group,m:THREE.Material,x:number,y:number,z:number,w:number,h:number,d:number)=>mesh(g,cylinder,m,x,y,z,w,h,d);
- const medical=role==="operator"||role==="clinical",office=role==="commercial"||role==="regulatory";
+ const medical=attire==="lab"&&(role==="operator"||role==="clinical"||role==="scientist");
  const faceSeed=staffSeed(id+":face"),hairSeed=staffSeed(id+":hair"),shape=staffSeed(id+":shape");
  const width=.96+shape*.08;
  root.userData.identity={face:Math.floor(faceSeed*3),hair:Math.floor(hairSeed*3),shape};
@@ -49,7 +53,7 @@ export function createStaffRig(role:Role,id:string):StaffRig{
  cube(body,dark,0,.684,.113,.012,.175,.012);
  cube(body,accent,.092,.744,.115,.064,.073,.018);
  cube(body,paper,.092,.751,.126,.040,.026,.008);
- if(role==="scientist"||role==="qa"){
+ if(attire==="lab"&&(role==="scientist"||role==="qa")){
   for(const x of [-.073,.073])sphere(body,coat,x,.49,.012,.083,.101,.10);
   cube(body,dark,.094,.60,.111,.066,.015,.013);
   cube(body,coat,-.093,.57,.113,.067,.058,.018);
@@ -57,7 +61,7 @@ export function createStaffRig(role:Role,id:string):StaffRig{
  if(office)cube(body,accent,0,.70,.123,.039,.135,.015);
  const head=new THREE.Group();head.position.y=.99;body.add(head);
  sphere(head,skin,0,0,0,(.132+faceSeed*.007),.151,.122);
- if(role==="operator"){
+ if(gmp){
   // Full hood with a visible curved visor and respirator panel.
   sphere(head,cover,0,.015,-.024,.144,.157,.129);
   sphere(head,cover,0,-.112,-.007,.115,.057,.105);
@@ -78,11 +82,11 @@ export function createStaffRig(role:Role,id:string):StaffRig{
    const brow=cube(head,cover,x,.047,.121,.033,.011,.009);brow.rotation.z=x<0?.12:-.12;
   }
   sphere(head,skin,0,-.011,.126,.024,.028,.021);
-  if(medical||role==="scientist"){
+  if(medical){
    sphere(head,gloves,0,-.054,.116,.096,.043,.032);
    cube(head,paper,0,-.045,.145,.105,.010,.006);
   }else sphere(head,dark,0,-.062,.121,.025,.007,.006);
-  if(role==="qa"||role==="regulatory"&&faceSeed>.45){
+  if(!medical&&(role==="qa"||role==="regulatory"&&faceSeed>.45)){
    for(const x of [-eyeSpacing,eyeSpacing])sphere(head,dark,x,.018,.132,.032,.023,.009);
    for(const x of [-eyeSpacing,eyeSpacing])sphere(head,skin,x,.018,.139,.023,.017,.005);
    cube(head,dark,0,.024,.138,.026,.009,.008);
@@ -113,11 +117,11 @@ export function createStaffRig(role:Role,id:string):StaffRig{
  }
  // Accessories are attached to the palm, not the scene or torso.
  const hand=arms[1]!.end;
- if(role==="scientist"||role==="clinical"||role==="qa"||role==="regulatory"){
+ if(!gmp&&(role==="scientist"||role==="clinical"||role==="qa"||role==="regulatory")){
   const prop=new THREE.Group();prop.position.set(0,-.045,.045);prop.rotation.x=-.24;hand.add(prop);
   cube(prop,role==="qa"||role==="regulatory"?paper:dark,0,0,0,.14,.18,.024);
   cube(prop,role==="qa"||role==="regulatory"?dark:accent,0,.046,.016,.11,.054,.009);
- }else if(role==="commercial"){
+ }else if(!gmp&&role==="commercial"){
   cube(hand,dark,.016,-.105,.015,.095,.15,.17);
   cube(hand,accent,.016,-.032,.015,.052,.045,.055);
  }
