@@ -142,3 +142,54 @@
  .aurelia-shell .aurelia-dock{border-top:0;border-left:2px solid #ba8b43;}
  .aurelia-shell .aurelia-dock button[aria-current="page"]{box-shadow:inset 3px 0 #ba8b43;}
 }
+
+/* UX2.3b — consolidated map instruments. Transparent container passes gestures
+   through; only actual trays and action buttons consume pointer events. */
+.aurelia-shell .atelier-map-tools{top:8px;left:8px;right:8px;display:grid;gap:4px;justify-items:start;min-width:0;}
+.aurelia-shell .atelier-map-tool-row{display:flex;align-items:center;gap:5px;max-width:100%;min-width:0;}
+.aurelia-shell .atelier-map-telemetry{display:none;align-items:center;gap:8px;background:#203b37;color:#f7f2e3;border:1px solid #58736a;border-bottom:2px solid #ba8b43;border-radius:6px;padding:7px 10px;min-height:50px;white-space:nowrap;box-shadow:0 3px 8px #152c3529;}
+.aurelia-shell .atelier-map-telemetry .atelier-icon{color:#e2c48e;}
+.aurelia-shell .atelier-map-telemetry>div{display:grid;gap:2px;}
+.aurelia-shell .atelier-map-telemetry strong{font-size:12px;line-height:1.15;}
+.aurelia-shell .atelier-map-telemetry span{font-size:10px;color:#d4dfd1;}
+.aurelia-shell .atelier-tool-tray,.aurelia-shell .atelier-camera-tray{display:flex;align-items:center;gap:2px;padding:3px;background:#203b37;border:1px solid #58736a;border-radius:7px;box-shadow:0 3px 9px #152c3540;pointer-events:auto;}
+.aurelia-shell .atelier-tool-tray .atelier-command,.aurelia-shell .atelier-camera-tray .atelier-command{min-width:44px;min-height:44px;padding:6px 9px;border-radius:4px;font-size:11px;gap:5px;box-shadow:none;background:#294943;color:#f7f2e3;border-color:#58736a;}
+.aurelia-shell .atelier-tool-tray .atelier-command:hover,.aurelia-shell .atelier-camera-tray .atelier-command:hover{background:#365951;color:#f7f2e3;}
+.aurelia-shell .atelier-tool-tray .atelier-command[aria-pressed="true"],.aurelia-shell .atelier-tool-tray .atelier-command[aria-pressed="true"]:hover{background:#e2c48e;color:#243832;border-color:#b99a61;box-shadow:inset 0 -2px #9d7134;}
+.aurelia-shell .atelier-actions-tray .atelier-command[data-variant="danger"],.aurelia-shell .atelier-actions-tray .atelier-command[data-variant="danger"]:hover{background:#973b36;color:#fffdf1;border-color:#d2937c;box-shadow:inset 0 -2px #692924;}
+.aurelia-shell .atelier-tool-tray .atelier-icon,.aurelia-shell .atelier-camera-tray svg{width:20px;height:20px;flex-shrink:0;}
+.aurelia-shell .atelier-map-tool-label{display:none;white-space:nowrap;}
+.aurelia-shell .atelier-map-legend{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;max-width:100%;padding:5px 8px;border:1px solid #a4b2a1;border-radius:5px;background:#f8f5e8;color:#243832;font-size:10px;line-height:1.2;box-shadow:0 2px 6px #152c3529;}
+.aurelia-shell .atelier-map-legend>span{display:inline-flex;align-items:center;gap:5px;}
+.aurelia-shell .atelier-map-legend i{width:10px;height:10px;border:1px solid #243832;border-radius:2px;flex-shrink:0;}
+.aurelia-shell .atelier-mode-notice{display:flex;align-items:center;gap:8px;pointer-events:auto;max-width:min(100%,520px);padding:4px 7px;background:#f8ead2;border:1px solid #ba8b43;border-left:3px solid #ba8b43;border-radius:5px;color:#794b18;box-shadow:0 3px 8px #152c3529;}
+.aurelia-shell .atelier-mode-notice[data-mode="demolish"]{background:#f4dfd8;border-color:#973b36;color:#973b36;}
+.aurelia-shell .atelier-mode-notice>div{display:grid;min-width:0;gap:2px;}
+.aurelia-shell .atelier-mode-notice strong{font-size:12px;line-height:1.15;}
+.aurelia-shell .atelier-mode-notice span{font-size:11px;line-height:1.2;}
+.aurelia-shell .atelier-mode-notice button{flex-shrink:0;font-size:12px;}
+.aurelia-shell .atelier-camera-tray{bottom:8px;right:8px;left:auto;top:auto;display:grid;grid-template-columns:repeat(3,44px);gap:2px;width:max-content;}
+.aurelia-shell .atelier-camera-tray .atelier-command{padding:5px;width:44px;height:44px;}
+.aurelia-shell .atelier-camera-tray[data-inspector="true"]{bottom:8px;left:8px;right:auto;top:auto;}
+@media(min-width:1120px){.aurelia-shell .atelier-map-telemetry{display:flex;}.aurelia-shell .atelier-map-tool-label{display:inline;}}
+@media(min-width:768px) and (min-height:601px){
+ .aurelia-shell .atelier-camera-tray{grid-template-columns:repeat(5,44px);}
+ .aurelia-shell .atelier-camera-tray[data-inspector="true"]{grid-template-columns:repeat(6,44px);}
+}
+@media(max-width:767px) and (orientation:portrait){
+ .aurelia-shell .atelier-map-tools{top:5px;left:5px;right:5px;}
+ .aurelia-shell .atelier-map-tool-row{gap:3px;}
+ .aurelia-shell .atelier-tool-tray{padding:2px;gap:1px;}
+ .aurelia-shell .atelier-tool-tray .atelier-command{width:44px;padding:5px;}
+ .aurelia-shell .atelier-camera-tray[data-inspector="true"]{top:auto;bottom:calc(min(42%,330px) + 8px);left:6px;right:auto;}
+ .aurelia-shell .aurelia-stage:has([data-testid="campus-inspector"][data-collapsed="true"]) .atelier-camera-tray[data-inspector="true"]{bottom:70px;}
+}
+@media(orientation:landscape) and (max-height:600px){
+ .aurelia-shell .atelier-map-tools{top:4px;left:5px;right:5px;}
+ .aurelia-shell .aurelia-stage:has([data-testid="campus-inspector"][data-collapsed="false"]) .atelier-map-tools{right:calc(min(310px,43%) + 9px);}
+ .aurelia-shell .atelier-map-tool-row{gap:3px;}
+ .aurelia-shell .atelier-map-tool-label,.aurelia-shell .atelier-map-telemetry{display:none;}
+ .aurelia-shell .atelier-tool-tray{padding:2px;gap:1px;}
+ .aurelia-shell .atelier-tool-tray .atelier-command{width:44px;padding:5px;}
+ .aurelia-shell .atelier-camera-tray[data-inspector="true"]{top:auto;bottom:5px;left:5px;right:auto;}
+}
