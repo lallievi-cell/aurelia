@@ -115,7 +115,7 @@ class Kit {
   }
   finish(id:StarterAssetId):StarterAsset {
     this.root.name="aurelia-art:"+id;
-    const root=this.root, rotor=this.rotor, lamp=this.lamp, screen=this.screen;
+    const root=this.root, rotor=this.rotor, lamp=this.lamp, screen=this.screen??this.materials.get("display");
     const materials=this.materials, geometries=this.geometries;
     let disposed=false;
     const pose=(activity:AssetActivity,t:number)=>{
