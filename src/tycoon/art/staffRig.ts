@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { IdleGesture } from "./staffIdle";
 import type { Role } from "../model";
 
 export type StaffRigPose="walking"|"blocked"|"idle"|"waiting"|"ready"|"working"|"support";
@@ -88,7 +89,7 @@ export function createStaffRig(role:Role,id:string):StaffRig{
  poseStaffRig(rig,"idle",0,0);
  return rig;
 }
-export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:number){
+export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:number,ambient?:{gesture:IdleGesture;strength:number}){
  const walking=pose==="walking",working=pose==="working"||pose==="support",ready=pose==="ready";
  const s=Math.sin(phase),t=time*3+rig.seed*6.28;
  let lowest=Infinity;
@@ -103,5 +104,22 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
  }
  rig.body.position.y=-lowest;
  rig.head.rotation.set(working?.14+Math.sin(t)*.025:0,walking?0:Math.sin(t*.35)*.035,0);
+ const idle=pose==="idle"||pose==="waiting"||pose==="blocked";
+ if(idle&&ambient){
+  const k=ambient.strength,breathe=Math.sin(time*1.9+rig.seed*6.28);
+  rig.body.rotation.z=.035*breathe;
+  rig.head.rotation.y+=ambient.gesture==="look"?.58*k:0;
+  rig.head.rotation.x+=ambient.gesture==="check"?.28*k:0;
+  if(ambient.gesture==="check"){
+   const hand=rig.role==="operator"?0:1;
+   rig.arms[hand]!.pivot.rotation.x=-.58*k;rig.arms[hand]!.joint.rotation.x=-1.05*k;
+   rig.arms[1-hand]!.pivot.rotation.x=-.18*k;
+  }else if(ambient.gesture==="stretch"){
+   for(const arm of rig.arms){arm.pivot.rotation.x=.22*k;arm.joint.rotation.x=-.27*k;}
+  }else{
+   rig.arms[0].pivot.rotation.x=.045*breathe;rig.arms[1].pivot.rotation.x=-.045*breathe;
+  }
+ }else rig.body.rotation.z=0;
  rig.root.userData.pose=pose;
+ rig.root.userData.ambientGesture=idle?ambient?.gesture??"rest":null;
 }
