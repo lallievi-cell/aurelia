@@ -516,6 +516,14 @@ try{
      assert.equal(await button.getAttribute("aria-pressed"),"true");
      assert.ok(await technologies.locator("[data-tech-state]").count()>0);
    }
+   assert.equal(await technologies.getByTestId("technology-status-summary").locator(":scope > div").count(),4);
+   const technologyFilters=technologies.getByRole("group",{name:"Filtra tecnologie"});
+   const blockedTechnology=technologyFilters.getByRole("button",{name:"Bloccate",exact:true});
+   await blockedTechnology.click();
+   assert.equal(await blockedTechnology.getAttribute("aria-pressed"),"true");
+   assert.ok((await blockedTechnology.boundingBox()).height>=44);
+   assert.equal(await technologies.locator('[data-tech-state]:not([data-tech-state="blocked"])').count(),0);
+   await technologyFilters.getByRole("button",{name:"Tutte",exact:true}).click();
    await capture(page,p,"technology-branch");
    await page.getByRole("navigation",{name:"Gestione campus"}).getByRole("button",{name:"Staff",exact:true}).click();
    const staff=page.getByTestId("staff-console");
