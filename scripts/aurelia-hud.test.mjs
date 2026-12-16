@@ -462,6 +462,15 @@ try{
    assert.equal(await actionFilter.getAttribute("aria-pressed"),"true");
    assert.ok((await actionFilter.boundingBox()).height>=44);
    await projectFilters.getByRole("button",{name:"Tutti",exact:true}).click();
+   const lifecycle=research.getByTestId("research-lifecycle");
+   assert.equal(await lifecycle.locator("[data-testid^='pipeline-stage-']").count(),11);
+   const clinicalStage=lifecycle.getByTestId("pipeline-stage-phase1");
+   await clinicalStage.click();
+   assert.equal(await clinicalStage.getAttribute("aria-pressed"),"true");
+   assert.ok((await clinicalStage.boundingBox()).height>=44);
+   assert.ok(await lifecycle.getByText("Fase selezionata:",{exact:false}).isVisible());
+   await lifecycle.getByRole("button",{name:"Tutte le fasi",exact:true}).click();
+   assert.equal(await clinicalStage.getAttribute("aria-pressed"),"false");
    await capture(page,p,"research-overview");
    await research.getByRole("button",{name:"Nuovo progetto",exact:true}).click();
    const project=research.getByTestId("research-new");
