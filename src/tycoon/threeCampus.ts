@@ -8,7 +8,7 @@ import { createStarterAsset, hasStarterAsset, type StarterAsset, type AssetActiv
 import { ROOM_ART, ART_PALETTE } from "@/tycoon/art/direction";
 import { campusNavigation } from "@/tycoon/engine/navigation";
 import { staffPresentation, type StaffPresentation } from "@/tycoon/engine/staffPresentation";
-import { syncStaffPlayback, advanceStaffPlayback, displayedStaffPose, type StaffPlayback } from "@/tycoon/engine/staffPlayback";
+import { syncStaffPlayback, advanceStaffPlayback, displayedStaffPose, activeRestStop, type StaffPlayback } from "@/tycoon/engine/staffPlayback";
 import { roomActivity, corridorRoute } from "@/tycoon/engine/activity";
 import {
   grassTexture,
@@ -2588,6 +2588,22 @@ export class ThreeCampus {
       const moving=movement.lengthSq()>1e-8;
       const pose=displayedStaffPose(agent.routePlayback??previous,row);
       agent.group.position.copy(agent.currentPos);
+      const stop=activeRestStop(agent.routePlayback??previous);
+      const lounge=stop?this.currentGame.rooms.find(r=>r.id===stop.visit.roomId):undefined;
+      const sofa=stop&&lounge?.slots[stop.visit.stationIndex]?.item?.defId==="divano"?anchorTiles(lounge)[stop.visit.stationIndex]:undefined;
+      if(stop&&sofa){
+        // Keep physical playback on its door cell, and blend only the presentation
+        // into the reserved seat; the last fifth returns to the door for departure.
+        const progress=1-stop.remaining/stop.total;
+        const blend=Math.max(0,Math.min(1,progress*5,(1-progress)*5));
+        const seat=this.staffWorld(sofa);
+        seat.x+=stop.visit.seat===0?-.27:.27;seat.z+=.035;seat.y+=.18;
+        agent.group.position.lerp(seat,blend);
+        agent.group.rotation.y=0;
+        agent.leftLegGroup.rotation.x=-1.38*blend;agent.rightLegGroup.rotation.x=-1.38*blend;
+        agent.leftArm.rotation.x=-.3*blend;agent.rightArm.rotation.x=-.3*blend;
+        continue;
+      }
       if(moving){
         agent.group.rotation.y=Math.atan2(movement.x,movement.z);
         agent.walkCycle+=movement.length()*4;
