@@ -285,6 +285,10 @@ try{
    await panel.waitFor({state:"visible"});
    for(const section of ["room-status-summary","room-crew-section","room-equipment-section","room-development-section","room-layout-section"])
      assert.equal(await panel.getByTestId(section).count(),1,"missing "+section);
+   const service=panel.getByTestId("room-context");
+   assert.equal(await service.getAttribute("data-room-context"),"pilot");
+   assert.ok((await service.innerText()).includes("Nessun ordine attivo"));
+   assert.ok((await service.innerText()).includes("Non installato"));
    const overview=panel.getByTestId("room-status-summary");
    assert.equal(await overview.getAttribute("data-tone"),"warning");
    assert.ok(await panel.evaluate(el=>el.firstElementChild?.getAttribute("data-testid")==="room-status-summary"),"room state must precede navigation");
