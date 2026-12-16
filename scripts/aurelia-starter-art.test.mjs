@@ -512,3 +512,24 @@ test("shadow frustum fits the occupied campus and remains stable on camera-indep
   rig.setRegion({minX:-25,maxX:5,minZ:-12,maxZ:0});rig.beforeRender(renderer,2,false);assert.equal(renderer.shadowMap.needsUpdate,true);
  }finally{rig.dispose();}
 });
+
+import {createSampleTrolley,sampleTransfer,productionEffectKey} from "../src/tycoon/art/productionEffects.ts";
+test("sample trolley stays grounded, fits a corridor and uses bounded mesh resources",()=>{
+ const trolley=createSampleTrolley(),box=new THREE.Box3().setFromObject(trolley),size=box.getSize(new THREE.Vector3());
+ assert.ok(Math.abs(box.min.y)<.001);assert.ok(size.x<.6&&size.z<.8&&size.y<.6);
+ const gs=new Set(),ms=new Set();
+ trolley.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+ assert.equal(gs.size,2);assert.ok(ms.size<=5&&trolley.children.length<15);
+ gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());
+});
+test("transfers follow the actual corridor segments at constant distance rate",()=>{
+ const points=[[0,.13,0],[2,.13,0],[2,.13,4]].map(v=>new THREE.Vector3(...v));
+ const a=sampleTransfer(points,1/6),b=sampleTransfer(points,2/3);
+ assert.ok(a.position.distanceTo(new THREE.Vector3(1,.13,0))<1e-8);
+ assert.ok(b.position.distanceTo(new THREE.Vector3(2,.13,2))<1e-8);
+ assert.equal(a.angle,Math.PI/2);assert.equal(b.angle,0);
+ for(let i=0;i<=60;i++){const p=sampleTransfer(points,i/60).position;assert.ok(p.z===0||p.x===2);assert.equal(p.y,.13);}
+ assert.deepEqual(sampleTransfer(points,1).position.toArray(),[2,.13,4]);
+ assert.notEqual(productionEffectKey(1,"handoff","a","qc"),productionEffectKey(1,"delivery","a","qc"));
+ assert.notEqual(productionEffectKey(1,"handoff","a","qc"),productionEffectKey(2,"handoff","a","qc"));
+});
