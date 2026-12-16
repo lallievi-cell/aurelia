@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { IdleGesture } from "./staffIdle";
 import type { AmbientActivity } from "./staffIdleActivities";
 import type { SocialGesture } from "./staffSocial";
-import { sampleWorkMotion,type WorkMotion } from "./staffWorkMotion";
+import { sampleWorkMotion,type WorkMotion } from "./staffWorkMotion.ts";
 import type { Role } from "../model";
 
 export type StaffRigPose="walking"|"blocked"|"idle"|"waiting"|"ready"|"working"|"support"|"resting";
