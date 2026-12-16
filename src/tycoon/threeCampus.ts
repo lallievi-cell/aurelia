@@ -14,6 +14,7 @@ import { roomFloorFinish } from "@/tycoon/art/floorCharacter";
 import { createStarterInterior, interiorReservations, isStarterInterior } from "@/tycoon/art/starterInteriors";
 import { campusNavigation } from "@/tycoon/engine/navigation";
 import { staffPresentation, type StaffPresentation } from "@/tycoon/engine/staffPresentation";
+import { planStaffStance,isStaffStanceClear,type BoundsXZ,type PointXZ } from "@/tycoon/art/staffStance";
 import { syncStaffPlayback, advanceStaffPlayback, displayedStaffPose, type StaffPlayback } from "@/tycoon/engine/staffPlayback";
 import { roomActivity, corridorRoute } from "@/tycoon/engine/activity";
 import {
@@ -197,6 +198,9 @@ export class ThreeCampus {
 
   // Dynamic animations & staff agents
   private staffAgents: StaffAgent[] = [];
+  private staffObstacles=new Map<string,BoundsXZ[]>();
+  private staffStationBounds=new Map<string,BoundsXZ>();
+  private staffStances=new Map<string,{roomId:string;point:THREE.Vector3;station?:BoundsXZ;clear:boolean}>();
   private animatedSpinners: AnimatedSpinner[] = [];
   private animatedEmissives: AnimatedEmissive[] = [];
   // Detach owned prototype resources before legacy hierarchy disposal.
@@ -822,6 +826,7 @@ export class ThreeCampus {
     this.clearGroup(this.effectsGroup);
 
     this.contactFootprints=[];
+    this.staffObstacles.clear();this.staffStationBounds.clear();
     this.buildRooms(game);
     this.syncStaffAgents(game,topologyChanged);
     this.contactShadows?.update(this.contactFootprints);
@@ -1069,21 +1074,57 @@ export class ThreeCampus {
     return new THREE.Vector3((cell.c-COLS/2+0.5)*TILE_SIZE,0.16,(cell.r-ROWS/2+0.5)*TILE_SIZE);
   }
 
-  private staffStation(game:Game,row:StaffPresentation):THREE.Vector3{
-    const base=this.staffWorld(row.cell);
-    const room=game.rooms.find(r=>r.id===row.roomId);
-    if(!room||row.stationIndex===null||!["working","ready"].includes(row.pose))return base;
-    const anchor=anchorTiles(room)[row.stationIndex];
-    if(!anchor)return base;
-    const p=this.staffWorld(anchor);
-    const min=(room.r-ROWS/2)*TILE_SIZE+0.4,max=(room.r+room.h-ROWS/2)*TILE_SIZE-0.4;
-    p.z=Math.max(min,Math.min(max,p.z+0.65));
-    return p;
+  private roomStaffBounds(room:Room):BoundsXZ{
+    return {minX:(room.c-COLS/2)*TILE_SIZE,maxX:(room.c+room.w-COLS/2)*TILE_SIZE,minZ:(room.r-ROWS/2)*TILE_SIZE,maxZ:(room.r+room.h-ROWS/2)*TILE_SIZE};
+  }
+  private rememberStaffObstacle(room:Room,objects:THREE.Object3D[],stationIndex?:number){
+    const bounds=new THREE.Box3();
+    for(const obj of objects){obj.updateWorldMatrix(true,true);bounds.union(new THREE.Box3().setFromObject(obj));}
+    if(bounds.isEmpty())return;
+    const b={minX:bounds.min.x,maxX:bounds.max.x,minZ:bounds.min.z,maxZ:bounds.max.z};
+    const obstacles=this.staffObstacles.get(room.id)??[];obstacles.push(b);this.staffObstacles.set(room.id,obstacles);
+    if(stationIndex!==undefined)this.staffStationBounds.set(room.id+":"+stationIndex,b);
+  }
+  private planStaffStances(game:Game,rows:StaffPresentation[]){
+    this.staffStances.clear();
+    const occupied=new Map<string,PointXZ[]>();
+    // Working staff reserve their station frontage first. Stable IDs break ties.
+    const ordered=[...rows].sort((a,b)=>Number(b.stationIndex!==null)-Number(a.stationIndex!==null)||a.staffId.localeCompare(b.staffId));
+    for(const row of ordered){
+      // Use physical room, not assignment: a person en route must remain en route.
+      const physicalId=game.tiles[row.cell.r]?.[row.cell.c]?.roomId;
+      const room=game.rooms.find(r=>r.id===physicalId);if(!room)continue;
+      const base=this.staffWorld(row.cell),bounds=this.roomStaffBounds(room),obstacles=this.staffObstacles.get(room.id)??[];
+      const people=occupied.get(room.id)??[];
+      const station=row.roomId===room.id&&row.stationIndex!==null&&["working","ready"].includes(row.pose)?this.staffStationBounds.get(room.id+":"+row.stationIndex):undefined;
+      const point=planStaffStance(bounds,base,obstacles,people,station)??planStaffStance(bounds,base,obstacles,[],station);
+      if(!point)continue;
+      people.push(point);occupied.set(room.id,people);
+      this.staffStances.set(row.staffId,{roomId:room.id,point:new THREE.Vector3(point.x,.16,point.z),station,clear:isStaffStanceClear(point,bounds,obstacles)});
+    }
+  }
+  private staffStation(row:StaffPresentation):THREE.Vector3{
+    return this.staffStances.get(row.staffId)?.point??this.staffWorld(row.cell);
+  }
+  private settleStaffAgent(agent:StaffAgent,row:StaffPresentation){
+    agent.currentPos.copy(this.staffStation(row));agent.group.position.copy(agent.currentPos);
+    const station=this.staffStances.get(row.staffId)?.station;
+    if(station)agent.group.rotation.y=Math.atan2((station.minX+station.maxX)/2-agent.currentPos.x,(station.minZ+station.maxZ)/2-agent.currentPos.z);
+    agent.leftLegGroup.rotation.x=0;agent.rightLegGroup.rotation.x=0;
+  }
+  private publishStaffPositions(){
+    this.renderer.domElement.dataset.staffAgents=JSON.stringify(this.staffAgents.map(a=>{
+      const stance=this.staffStances.get(a.id),p=a.group.position;
+      return {id:a.id,meshId:a.group.uuid,roomId:a.roomId,pose:a.presentation?.pose,stationIndex:a.presentation?.stationIndex,
+        position:{x:p.x,y:p.y,z:p.z},physicalRoomId:stance?.roomId??null,stance:stance?{x:stance.point.x,z:stance.point.z,clear:stance.clear}:null,
+        settled:!a.routePlayback?.pending.length&&Math.hypot(p.x-(stance?.point.x??p.x),p.z-(stance?.point.z??p.z))<.04};
+    }));
   }
 
   // Agents live in one world-space group, independent of building mesh rebuilds.
   private syncStaffAgents(game:Game,topologyChanged:boolean){
     const rows=staffPresentation(game);
+    this.planStaffStances(game,rows);
     const ids=new Set(rows.map(r=>r.staffId));
     for(const agent of this.staffAgents.filter(a=>!ids.has(a.id))){
       this.staffGroup.remove(agent.group);this.disposeHierarchy(agent.group);
@@ -1095,16 +1136,18 @@ export class ThreeCampus {
         const p=this.staffWorld(row.cell);
         agent=this.createAnimatedStaffAgent(row.staffId,row.role,row.roomId??"corridor",this.staffGroup,p.x,p.y,p.z,[],false);
       }
-      const invalidated=topologyChanged&&!!agent.routePlayback?.pending.length;
-      agent.routePlayback=syncStaffPlayback(invalidated?undefined:agent.routePlayback,row);
+      const previous=agent.routePlayback;
+      const invalidated=topologyChanged&&!!previous?.pending.length;
+      const advancedWhilePaused=this.playbackRate===0&&!!previous&&(previous.authoritative.c!==row.cell.c||previous.authoritative.r!==row.cell.r);
+      agent.routePlayback=syncStaffPlayback(invalidated||advancedWhilePaused?undefined:previous,row);
       agent.presentation=row;agent.roomId=row.roomId??"corridor";
-      if(invalidated){
-        // A removed wall/door can invalidate an in-flight visual path.
-        // Fall back to the authoritative cell rather than walk through new geometry.
-        agent.currentPos.copy(this.staffWorld(row.cell));agent.group.position.copy(agent.currentPos);
+      if(!agent.routePlayback.pending.length){
+        // A paused manual tick or a rebuilt room must show the saved position
+        // immediately, not leave the agent buried in its former station.
+        this.settleStaffAgent(agent,row);
       }
     }
-    this.renderer.domElement.dataset.staffAgents=JSON.stringify(this.staffAgents.map(a=>({id:a.id,meshId:a.group.uuid,roomId:a.roomId,pose:a.presentation?.pose,stationIndex:a.presentation?.stationIndex})));
+    this.publishStaffPositions();
     this.frameDirty=true;
   }
 
@@ -1202,6 +1245,7 @@ export class ThreeCampus {
     this.roomEnvelopes.push(envelope);
     roomRoot.add(envelope.root);
 
+    const furnitureStart=roomRoot.children.length;
     // 4. Starter interiors: optional decorative furniture, never an equipment slot.
     if(isStarterInterior(room.type)){
       const reserved=interiorReservations(room.w,room.h,anchorTiles(room).map(p=>({c:p.c-room.c,r:p.r-room.r})));
@@ -1244,6 +1288,7 @@ export class ThreeCampus {
     roomRoot.add(emsDisplay);
 
     }
+    this.rememberStaffObstacle(room,roomRoot.children.slice(furnitureStart));
     // --- 5. LEVEL 2 & LEVEL 3 EXPANSION ARCHITECTURE ---
     if (room.level >= 2) {
       const hepa = new THREE.Mesh(
@@ -1282,7 +1327,7 @@ export class ThreeCampus {
         new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8 })
       );
       ladder.position.set(-roomW / 2 + 0.35, wallHeight / 2 + 0.16, -roomD / 2 + 0.25);
-      roomRoot.add(ladder);
+      roomRoot.add(ladder);this.rememberStaffObstacle(room,[ladder]);
     }
 
     // 6. ALL EQUIPMENT IN SLOTS
@@ -1299,6 +1344,7 @@ export class ThreeCampus {
       } else {
         const isGearOff = !online || room.halt > 0 || unpoweredList.some((h) => h.roomId === room.id && h.index === index);
         this.contactFootprints.push({x:posX+slotWorldX,z:posZ+slotWorldZ,y:.164,width:1.75,depth:1.35});
+        const objectStart=roomRoot.children.length;
         this.createDedicated3DProp(
           roomRoot,
           slot.item.defId,
@@ -1310,6 +1356,7 @@ export class ThreeCampus {
           !isGearOff,
           !isGearOff&&(activity?activity.machineIds.includes(slot.item.defId):true)
         );
+        this.rememberStaffObstacle(room,roomRoot.children.slice(objectStart),index);
       }
     });
 
@@ -2017,7 +2064,7 @@ export class ThreeCampus {
           agent.routePlayback=advanceStaffPlayback(previous,realDelta*1000,true,this.staffSpeed);
           agent.currentPos.copy(this.staffWorld(agent.routePlayback.cell));
         }
-      }else approach(this.staffStation(this.currentGame,row),localBudget);
+      }else approach(this.staffStation(row),localBudget);
       const movement=agent.currentPos.clone().sub(start);
       const moving=movement.lengthSq()>1e-8;
       const pose=displayedStaffPose(agent.routePlayback??previous,row);
@@ -2032,11 +2079,14 @@ export class ThreeCampus {
         agent.group.position.y+=Math.abs(Math.sin(agent.walkCycle))*0.035;
       }else{
         agent.leftLegGroup.rotation.x=0;agent.rightLegGroup.rotation.x=0;
+        const station=this.staffStances.get(agent.id)?.station;
+        if(station&&Math.hypot(agent.currentPos.x-this.staffStation(row).x,agent.currentPos.z-this.staffStation(row).z)<.04)agent.group.rotation.y=Math.atan2((station.minX+station.maxX)/2-agent.currentPos.x,(station.minZ+station.maxZ)/2-agent.currentPos.z);
         const working=pose==="working"||pose==="support";
         agent.leftArm.rotation.x=working?Math.cos(time*3+agent.seed)*0.15:0;
         agent.rightArm.rotation.x=working?Math.sin(time*4+agent.seed)*0.3-0.2:Math.sin(time*1.5+agent.seed)*0.06;
       }
     }
+    this.publishStaffPositions();
   }
 
   private renderLoop() {

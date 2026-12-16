@@ -88,3 +88,27 @@ test("room signage covers all existing types and lounge, with opposite non-door 
   }
   assert.deepEqual(roomSignPlan(1,2.4,1.65),[]);
 });
+
+import {planStaffStance,isStaffStanceClear,STAFF_CLEARANCE,STAFF_SEPARATION} from "../src/tycoon/art/staffStance.ts";
+test("staff stance avoids an occupied doorway and actual equipment footprint",()=>{
+ const room={minX:0,maxX:4.8,minZ:0,maxZ:4.8};
+ const machine={minX:.45,maxX:1.95,minZ:.65,maxZ:1.75};
+ const other={minX:2.9,maxX:4.3,minZ:.65,maxZ:1.75};
+ const obstacles=[machine,other];
+ const waiting=planStaffStance(room,{x:1.2,z:1.2},obstacles);
+ assert.ok(waiting&&isStaffStanceClear(waiting,room,obstacles));
+ const working=planStaffStance(room,{x:1.2,z:1.2},obstacles,[],machine);
+ assert.ok(working&&isStaffStanceClear(working,room,obstacles));
+ assert.ok(working.z>=machine.maxZ+STAFF_CLEARANCE);
+ const second=planStaffStance(room,{x:1.2,z:1.2},obstacles,[working],machine);
+ assert.ok(second&&Math.hypot(second.x-working.x,second.z-working.z)>=STAFF_SEPARATION);
+ assert.deepEqual(planStaffStance(room,{x:1.2,z:1.2},obstacles,[],machine),working);
+});
+test("staff stance handles station near wall, furnishing and fully obstructed space",()=>{
+ const room={minX:-4.8,maxX:4.8,minZ:-3.6,maxZ:3.6};
+ const station={minX:-.85,maxX:.85,minZ:2.15,maxZ:3.15};
+ const furniture={minX:-2.1,maxX:-1.1,minZ:2,maxZ:3.4};
+ const point=planStaffStance(room,{x:0,z:2.7},[station,furniture],[],station);
+ assert.ok(point&&isStaffStanceClear(point,room,[station,furniture]));
+ assert.equal(planStaffStance(room,{x:0,z:0},[room]),null);
+});
