@@ -1456,7 +1456,7 @@ export function setAutoAssignment(g:Game,id:string,enabled:boolean):Game{
 export type StaffTask={staffId:string;roomId:string|null;station:number|null;state:"idle"|"ready"|"working"|"waiting"|"blocked"|"support";label:string;workId:string|null};
 /** Renderer-facing derived task snapshot; no independent progress or duplicate serialized state. */
 export function staffTaskPlan(g:Game):StaffTask[]{
-  const reservations=reserveStations(g.staff,staffStations(g)),research=researchPlan(g);
+  const stations=staffStations(g),reservations=reserveStations(g.staff,stations),research=researchPlan(g);
   return g.staff.map(s=>{
     const room=g.rooms.find(r=>r.id===s.roomId);
     const station=reservations.find(r=>r.staffId===s.id)?.slot??null;
@@ -1464,7 +1464,7 @@ export function staffTaskPlan(g:Game):StaffTask[]{
     if(!room)return task("idle",s.autoAssign?"Cerca una postazione libera":"In attesa di assegnazione");
     if(!roomOnline(g,room)||room.halt>0)return task("blocked","Stanza non operativa");
     if(!supportsAutoAssignment(s.role)||!["pilot","plant","sterile","qc","discovery"].includes(room.type))return task("support","Attività di supporto");
-    if(station===null)return task("support","Supporto alla stanza · nessuna postazione riservata");
+    if(station===null)return stations.some(w=>w.roomId===room.id)?task("support","Supporto alla stanza · nessuna postazione riservata"):task("blocked","Nessuna postazione operativa");
     if(s.role==="operator"){
       const job=g.jobs.find(j=>j.status==="active"&&j.roomId===room.id);
       if(!job)return task("ready","Pronto per il prossimo ordine");
