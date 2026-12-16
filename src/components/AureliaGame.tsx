@@ -1068,20 +1068,34 @@ function RoomPanel({
   const online = roomOnline(game, room);
   const status=roomIssue(game,room);
   const connection=online?null:connectionPlan(game,room);
+  const installed=room.slots.filter(s=>s.item).length;
+  const operational=room.slots.filter((s,i)=>s.item&&gearOperational(game,id,i)).length;
   return (
-    <div className="grid gap-3">
-      <p className="text-sm text-mist">
-        {def.w}×{def.h} · livello {room.level} · {online ? "collegata" : "non collegata alla direzione"}
-        {room.halt > 0 ? ` · ferma ${room.halt} sett.` : ""} · posti {slotsFor(room)}
-      </p>
-      <div className={`rounded-xl border p-3 ${status.tone==="warning"?"border-amber/50 bg-amber/10":"border-teal/30 bg-teal/5"}`}><p className="font-semibold">{status.title}</p><p className="text-sm text-mist">{status.detail}</p></div>
+    <div data-testid="room-management" className="aurelia-room-panel grid gap-3">
+      <section data-testid="room-status-summary" aria-label="Stato della stanza" className="aurelia-room-status">
+        <div className="flex items-center justify-between gap-2">
+          <span className="aurelia-room-kicker">Stato operativo</span>
+          <span className="aurelia-room-level">Liv. {room.level} · {room.w}×{room.h}</span>
+        </div>
+        <div className="aurelia-room-indicators">
+          <div><span>Macchinari</span><strong>{operational}/{installed}</strong><small>operativi / installati</small></div>
+          <div><span>Postazioni</span><strong>{installed}/{anchorsOf(room)}</strong><small>occupate</small></div>
+          {def.role&&<div><span>Personale</span><strong>{crew.length}/{slotsFor(room)}</strong><small>assegnato / posti</small></div>}
+        </div>
+        <div className={`aurelia-room-condition ${status.tone==="warning"?"is-warning":"is-ready"}`}>
+          <p className="font-semibold">{status.title}</p>
+          <p className="text-sm text-mist">{status.detail}</p>
+          {room.halt>0&&<p className="text-xs">Fermo per {room.halt} sett.</p>}
+        </div>
+      </section>
       {!online&&<div data-testid="room-connection" className="rounded-xl border border-amber/40 bg-paper p-3 text-sm">{connection?.length?<><p>Servono {connection.length} tratti di corridoio per raggiungere la direzione.</p><button data-testid="connect-room" type="button" disabled={game.cash<8000} className="mt-2 min-h-11 w-full rounded-xl bg-teal text-card font-semibold disabled:opacity-50" onClick={()=>{const p=connection[0]!;apply(placeCorridor(game,p.c,p.r));}}>Costruisci prossimo tratto · 8.000 €</button></>:<p>Non c’è un percorso libero nel lotto. Ricolloca la stanza oppure libera spazio.</p>}</div>}
       {room.type==="qc"&&<div data-testid="qc-service" className="rounded-xl bg-paper p-3 text-sm"><p className="font-semibold">Capacità di controllo</p><p>{qcRoomCapacity(game,room).toFixed(2).replace(".",",")} lotti equivalenti / sett. in questa stanza</p><p className="text-mist">Campus: {qcCapacity(game).toFixed(2).replace(".",",")} · {game.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length} in attesa</p><p className="text-xs text-mist">Conta il limite più basso tra strumenti e analisti.</p></div>}
       {room.type==="discovery"&&<div data-testid="research-room-service" className="rounded-xl bg-paper p-3 text-sm"><p className="font-semibold">Attività di ricerca</p>{(()=>{const lab=researchPlan(game).labs.find(l=>l.roomId===room.id);return <p>{!lab?"Prepara il banco e assegna uno scienziato.":lab.projectId?"Progetto in lavorazione · "+lab.projectWork.toFixed(2)+" unità / sett.":lab.science.toFixed(2)+" punti conoscenza / sett."}</p>;})()}</div>}
       {(room.type==="warehouse"||room.type==="cold")&&<div className="rounded-xl bg-paper p-3 text-sm"><p className="font-semibold">Scorte del campus</p>{(room.type==="cold"?["vials"] as const:["api","solvent","eccipient"] as const).map(key=><p key={key}>{MAT_LABEL[key]}: {game[key]}/{capOf(game,key)} {game[key]>capOf(game,key)?"· scorte conservate, riordino limitato":""}</p>)}</div>}
-      <p className="text-sm">{def.blurb}</p>
       {def.role ? (
-        <div className="grid gap-2">
+        <section data-testid="room-crew-section" aria-label="Personale" className="aurelia-inspector-section grid gap-2">
+          <h3 className="aurelia-section-title"><Users className="h-4 w-4"/> Personale <span>{crew.length} assegnati</span></h3>
+          {crew.length===0&&free.length===0&&<p className="text-sm text-mist">Nessun addetto disponibile. Puoi assumere personale dalla sezione Staff.</p>}
           {crew.map((s) => (
             <div key={s.id} className="flex items-center justify-between rounded-xl bg-paper px-3 py-2">
               <span>
@@ -1098,16 +1112,18 @@ function RoomPanel({
               Assegna {s.name} · {TRAIT_LABEL[s.trait]}
             </button>
           ))}
-        </div>
+        </section>
       ) : null}
+      <section data-testid="room-equipment-section" aria-label="Attrezzature" className="aurelia-inspector-section grid gap-2">
+      <h3 className="aurelia-section-title"><Box className="h-4 w-4"/> Attrezzature <span>{installed}/{room.slots.length}</span></h3>
       {room.slots.map((slot, index) => {
         const item = slot.item;
         if (!item) {
           const open = pick === index;
           return (
-            <div key={index} className="rounded-xl border border-dashed border-line p-2">
-              <button data-testid={`gear-slot-${index}`} type="button" className={`min-h-11 w-full text-left text-sm ${status.title==="Manca l'attrezzatura"&&!game.guideHidden?"text-teal font-semibold":""}`} onClick={() => { soundClick(); setPick(open ? null : index); }}>
-                Posto {index + 1} · {open ? "scegli qui sotto" : "tocca per arredare"}
+            <div key={index} className="aurelia-gear-slot is-empty">
+              <button data-testid={`gear-slot-${index}`} type="button" aria-label={`Posto ${index+1} · ${open?"scegli qui sotto":"tocca per arredare"}`} aria-expanded={open} className={`min-h-11 w-full text-left text-sm ${status.title==="Manca l'attrezzatura"&&!game.guideHidden?"text-teal font-semibold":""}`} onClick={() => { soundClick(); setPick(open ? null : index); }}>
+                <span className="flex items-center gap-2"><Plus className="h-4 w-4 shrink-0 text-teal"/><span>Postazione {index + 1}<span className="block text-xs text-mist">{open ? "Seleziona un macchinario" : "Installa attrezzatura"}</span></span></span>
               </button>
               {open ? <GearChoices game={game} roomType={room.type} roomId={id} index={index} apply={apply} /> : null}
             </div>
@@ -1116,7 +1132,8 @@ function RoomPanel({
         const spec = gearDef(item.defId);
         const on = gearOn(game, id, index);
         return (
-          <div key={index} className="rounded-xl bg-paper px-3 py-2">
+          <div key={index} className="aurelia-gear-slot is-equipped">
+            <p className="aurelia-room-kicker">Postazione {index+1}</p>
             <p className="font-medium">
               {item.defId === "reattore" && item.level === 2 ? "Reattore 50 L" : item.defId === "reattore" && item.level === 3 ? "Reattore 200 L" : spec.name}
               {item.mat ? ` · ${MAT_LABEL[item.mat]}` : ""}
@@ -1140,6 +1157,9 @@ function RoomPanel({
           </div>
         );
       })}
+      </section>
+      <section data-testid="room-development-section" aria-label="Sviluppo stanza" className="aurelia-inspector-section grid gap-2">
+      <h3 className="aurelia-section-title"><GitBranch className="h-4 w-4"/> Sviluppo</h3>
       {room.level < 3 ? (
         <div>
           <button type="button" className="min-h-11 w-full rounded-full bg-ink text-card hover:bg-teal active:scale-95 transition-all shadow-xs" onClick={() => { soundLevelUp(); apply(upgradeRoom(game, id)); }}>
@@ -1159,6 +1179,9 @@ function RoomPanel({
           Audit · 40 mila €
         </button>
       ) : null}
+      </section>
+      <section data-testid="room-layout-section" aria-label="Disposizione stanza" className="aurelia-inspector-section grid gap-2">
+      <h3 className="aurelia-section-title"><Move className="h-4 w-4"/> Disposizione</h3>
       <button
         type="button"
         className="min-h-11 rounded-full bg-paper border border-line text-ink hover:border-teal hover:text-teal font-medium flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs active:scale-98"
@@ -1177,7 +1200,8 @@ function RoomPanel({
           Smonta il guscio vuoto
         </button>
       ) : null}
-      <p className="text-sm text-mist">Ancoraggi usati {room.slots.filter((s) => s.item).length}/{anchorsOf(room)}. Copertura qualità {Math.round(coverage(game))}.</p>
+      </section>
+      <details className="aurelia-room-about"><summary>Informazioni sulla stanza</summary><p className="mt-2 text-sm text-mist">{def.blurb}</p><p className="mt-1 text-xs text-mist">Copertura qualità campus: {Math.round(coverage(game))}.</p></details>
     </div>
   );
 }
