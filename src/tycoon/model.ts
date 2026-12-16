@@ -1449,6 +1449,17 @@ export function dutyOf(g: Game, member: Staff) {
   const room = g.rooms.find((item) => item.id === member.roomId);
   if (!room) return "In panchina.";
   const name = roomDef(room.type).name;
+  if((member.role==="operator"||member.role==="qa")&&(!roomOnline(g,room)||room.halt>0))return "Fermo: ripristina il collegamento o il funzionamento della stanza.";
+  const actual=g.productionReport?.week===g.week?g.productionReport.work?.filter(w=>w.roomId===room.id&&(w.staffId===member.id||w.supportIds.includes(member.id))):undefined;
+  if(actual?.length){
+    const kinds=new Set(actual.map(w=>w.phase));
+    const last=kinds.has("rilascio")?"controllo dei lotti":kinds.has("filtro")?"produzione e filtrazione":"produzione";
+    return `Ultima settimana: ha lavorato al ${last}. ${name}.`;
+  }
+  if(member.role==="qa"&&room.type==="qc"&&g.productionReport?.work){
+    if(qcRoomCapacity(g,room)<=0)return "Fermo: serve uno strumento acceso e disponibile.";
+    return g.jobs.some(j=>j.status==="active"&&j.step==="rilascio")?"In attesa del prossimo controllo.":"Pronto: nessun lotto da controllare.";
+  }
   if (member.role === "operator") {
     const only = staffIn(g, room.id, "operator").length === 1;
     const job = g.jobs.find((item) => item.roomId === room.id && item.status === "active");
@@ -2140,7 +2151,8 @@ export function productionStatus(g:Game,job:Job):{label:string;detail:string;blo
   }
   if(job.step==="reazione"&&!job.materialsReserved){const block=material();if(block)return block;}
   if(job.step==="rilascio"){
-    const qc=g.rooms.find(r=>qcRoomCapacity(g,r)>0);
+    const nav=campusNavigation(g);
+    const qc=g.rooms.filter(r=>qcRoomCapacity(g,r)>0).map(r=>({r,distance:doorRoute(nav,room.id,r.id).length||Infinity})).sort((a,b)=>a.distance-b.distance||a.r.id.localeCompare(b.r.id))[0]?.r;
     if(!qc)return result("In attesa del controllo","Prepara un laboratorio con attrezzatura e analista.",true,g.rooms.find(r=>r.type==="qc")?.id??null,"qc");
     const report=g.productionReport,capacity=qcCapacity(g);
     if(report?.week===g.week&&report.qcUsed>=capacity-1e-8&&report.waitingQC>0)return result("Controllo occupato","Il QC sta smaltendo la coda. Amplialo se necessario.",false,qc.id,"queue");
