@@ -9,31 +9,32 @@ import { staffRestRoundTrip } from "@/tycoon/engine/staffMotion";
 export const HORIZONS=[52,104,260] as const;
 export const PROFILES=["idle","base","speed","quality","both","research","overload"] as const;
 export type Profile=typeof PROFILES[number];
-export type LoungeMode="none"|"sofa"|"coffee";
+export type LoungeMode="none"|"sofa"|"coffee"|"canteen";
 export type Sample={restVisits?:number;week:number;cash:number;minCash:number;batches:number;scrap:number;onTime:number;qcUtilization:number;lineOccupancy:number;blockedWeeks:number;lateWeeks:number;coreNet:number;capex:number;science:number;tech:number;reconciliationErrors:number;bankrupt:boolean;stop:string|null};
 export type Trial={loungeMode?:LoungeMode;profile:Profile;seed:number;setupCost:number;fixedCost:number;firstPayout:number|null;firstUpgrade:number|null;researchWeek:number|null;firstTech:number|null;errors:string[];samples:Sample[];trace:{coreNet:number;batches:number}[]};
 /** Use ordinary purchases and corridor commands; choose a legal compact site by distance. */
 export function buyCalibrationLounge(g:M.Game,mode:Exclude<LoungeMode,"none">):M.Game|string{
   const candidates:{game:M.Game;distance:number;cost:number}[]=[];
+  const type=mode==="canteen"?"canteen":"lounge";
   for(let r=0;r<M.ROWS;r++)for(let c=0;c<M.COLS;c++){
-    if(M.canPlace(g,"lounge",c,r))continue;
-    let next=M.placeRoom(g,"lounge",c,r);
+    if(M.canPlace(g,type,c,r))continue;
+    let next=M.placeRoom(g,type,c,r);
     if(typeof next==="string")continue;
-    const room=next.rooms.find(r=>r.type==="lounge")!;
+    const room=next.rooms.find(r=>r.type===type)!;
     const path=M.connectionPlan(next,room);if(!path)continue;
     for(const cell of path){
       next=M.placeCorridor(next,cell.c,cell.r);
       if(typeof next==="string")break;
     }
     if(typeof next==="string")continue;
-    next=M.installGear(next,room.id,0,"divano");if(typeof next==="string")continue;
-    if(mode==="coffee"){next=M.installGear(next,room.id,1,"caffe");if(typeof next==="string")continue;}
+    next=M.installGear(next,room.id,0,mode==="canteen"?"tavolo-mensa":"divano");if(typeof next==="string")continue;
+    if(mode==="coffee"||mode==="canteen"){next=M.installGear(next,room.id,1,mode==="canteen"?"bancone-mensa":"caffe");if(typeof next==="string")continue;}
     const distances=next.staff.filter(s=>s.roomId&&(s.role==="operator"||s.role==="qa")).map(s=>(staffRestRoundTrip(next as M.Game,s.id,room.id)?.length??1000)*(s.role==="operator"?2:1));
     if(!M.loungeSeats(next).length||!distances.length)continue;
     candidates.push({game:next,distance:distances.reduce((a,b)=>a+b,0),cost:g.cash-next.cash});
   }
   candidates.sort((a,b)=>a.distance-b.distance||a.cost-b.cost);
-  return candidates[0]?.game??"Nessuna sala relax acquistabile e collegata.";
+  return candidates[0]?.game??"Nessuna struttura benessere acquistabile e collegata.";
 }
 export function starterTrial(profile:Profile,seed:number,loungeMode:LoungeMode="none"):Trial{
   return withoutFloating(()=>{
