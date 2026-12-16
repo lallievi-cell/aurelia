@@ -1348,9 +1348,10 @@ test("M2.3a production time is conserved and assigned but idle staff recover",()
     for(const s of g.staff.filter(s=>s.role==="operator"||s.role==="qa")){
       const work=g.productionReport.staffWorkTime[s.id]??0;
       const travel=(g.staffMotion[s.id].traversed.length-1)/motion.STEPS_PER_WEEK;
-      assert.ok(work>=0&&work+travel<=1+1e-8);
+      const rest=g.productionReport.staffRestTime?.[s.id]??0;
+      assert.ok(work>=0&&work+travel+rest<=1+1e-8);
       const old=before.staff.find(p=>p.id===s.id);
-      if(old)assert.ok(Math.abs(s.energy-needs.nextNeeds(old,needs.staffWeekTime(work,travel)).energy)<1e-8);
+      if(old)assert.ok(Math.abs(s.energy-needs.nextNeeds(old,needs.staffWeekTime(work,travel,rest)).energy)<1e-8);
     }
     const qc=g.rooms.find(r=>r.type==="qc");
     const qTime=g.productionReport.staffWorkTime[qa.id]??0;
@@ -1364,4 +1365,51 @@ test("M2.3a production time is conserved and assigned but idle staff recover",()
   }
   const persisted=state=>JSON.parse(JSON.stringify(state));
   assert.deepEqual(persisted(model.tick(g)),persisted(model.tick(model.normalize(persisted(g)))));
+});
+
+test("M2.3b solo critical workers get recovery time without a complete shutdown",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Solo breaks","sintesi"));
+  g=model.tick(g);g.stats.batches=1;
+  const op=g.staff.find(s=>s.role==="operator"),qa=g.staff.find(s=>s.role==="qa");
+  op.energy=30;qa.energy=10;
+  const plan=needs.planStaffRest(g);
+  assert.equal(plan[op.id],0.5);assert.equal(plan[qa.id],0.65);
+  assert.equal(needs.serviceTime(g,op.id,plan),0.5);
+  assert.ok(needs.serviceTime(g,qa.id,plan)>0);
+  assert.ok(needs.serviceEfficiency(qa,true)>=0.75);
+  const old=op.energy;g=model.tick(g);
+  assert.ok(g.staff.find(s=>s.id===op.id).energy>old);
+  assert.ok(g.productionReport.staffRestTime[op.id]>0);
+  assert.ok(g.productionReport.qcCapacity>0);
+});
+test("M2.3b backup crew staggers breaks and never reserves the same time for work",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Staggered breaks","sintesi"));
+  g=model.tick(g);g.stats.batches=1;
+  const qa=g.staff.find(s=>s.role==="qa");qa.energy=20;
+  const backup={...qa,id:"backup-qa",energy:30,resting:false};
+  g.staff.push(backup);g.staffMotion[backup.id]=structuredClone(g.staffMotion[qa.id]);
+  const plan=needs.planStaffRest(g);
+  assert.equal(plan[qa.id],1);assert.equal(plan[backup.id]??0,0);
+  assert.equal(needs.serviceTime(g,qa.id,plan),0);
+  assert.equal(needs.serviceTime(g,backup.id,plan),1);
+  const qc=g.rooms.find(r=>r.type==="qc");
+  const actual=model.qcServiceBudget(g,qc,true,plan,true);
+  assert.ok(actual.capacity>0);
+  assert.equal(actual.analysts.some(a=>a.id===qa.id),false);
+  g=model.tick(g);
+  assert.equal(g.productionReport.staffWorkTime[qa.id]??0,0);
+  assert.equal(presentation.staffPresentation(g).find(s=>s.staffId===qa.id).pose,"resting");
+});
+test("M2.3b introductory delivery is protected and rest ends at the recovery threshold",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Protected onboarding","sintesi"));
+  g=model.tick(g);
+  const op=g.staff.find(s=>s.role==="operator");op.energy=20;
+  assert.deepEqual(needs.planStaffRest(g),{});
+  assert.equal(needs.serviceEfficiency(op,false),1);
+  g.stats.batches=1;op.energy=74;op.resting=true;
+  assert.ok(needs.planStaffRest(g)[op.id]>0);
+  g=model.tick(g);
+  const recovered=g.staff.find(s=>s.id===op.id);
+  assert.ok(recovered.energy>=75);assert.equal(recovered.resting,false);
+  assert.equal(needs.planStaffRest(g)[op.id]??0,0);
 });
