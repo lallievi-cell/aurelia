@@ -13,6 +13,7 @@ import { createEquipmentPreview,type EquipmentPreview } from "@/tycoon/art/equip
 import { createSampleTrolley,sampleTransfer,productionEffectKey } from "@/tycoon/art/productionEffects";
 import { batchEquipment, type EquipmentBatchStats } from "@/tycoon/art/equipmentBatch";
 import { StaffBatch } from "@/tycoon/art/staffBatch";
+import { staffDetail } from "@/tycoon/art/staffDetail";
 import { createStaffRig,poseStaffRig,poseSeatedStaff,applyStaffExpression,captureStaffPose,blendStaffPose,staffSeed,type StaffRig,type StaffPoseSnapshot } from "@/tycoon/art/staffRig";
 import { createRoomSelection, placeRoomLabels, visibleRoomHit } from "@/tycoon/art/roomReadability";
 import { createRoomEnvelope, WALL_THICKNESS, type RoomEnvelope } from "@/tycoon/art/roomEnvelope";
@@ -2346,6 +2347,8 @@ export class ThreeCampus {
     if(!continuous&&!this.frameDirty)return;
     this.updateAnimations(delta, time);
     try {
+      const detail=staffDetail(this.container.clientHeight/Math.max(1,this.currentZoom),this.staffBatch.getDetail(),this.renderBudget.tier);
+      this.staffBatch.setDetail(detail);
       this.staffBatch.update(this.playbackRate>0);
       if(this.staffEvidenceDirty&&(now-this.lastStaffEvidenceMs>=150||!continuous||this.playbackRate===0))this.publishStaffPositions();
       this.lightRig?.beforeRender(this.renderer,now,continuous);
