@@ -1945,3 +1945,20 @@ test("technology route deduplicates transitive prerequisites and excludes alread
  assert.equal(technologyRouteModule.technologyRoute({...g,tech:["asettico"]},"asettico").cash,0);
  assert.equal(JSON.stringify(g),before);
 });
+
+const technologyMasteryModule=load("src/tycoon/engine/technologyMastery.ts");
+test("mastery preview mirrors the real mastery gate and costs without mutating state",()=>{
+ const g=model.newGame("Mastery audit","sintesi");
+ for(const state of [g,{...g,tech:model.TECH.map(t=>t.id),science:0,cash:0},{...g,tech:model.TECH.map(t=>t.id),science:1000,cash:1e8}]){
+  const before=JSON.stringify(state),view=technologyMasteryModule.masteryOverview(state);
+  assert.equal(view.mastered+view.ready+view.blocked+view.locked,model.TECH.length);
+  for(const row of view.rows){
+   assert.deepEqual(row.cost,model.masteryCost(row.id));assert.equal(row.gate,model.masteryGate(state,row.id));
+   assert.equal(row.state==="ready",model.hasTech(state,row.id)&&!model.hasMastery(state,row.id)&&!model.masteryGate(state,row.id));
+   assert.equal(row.benefit,model.TECH.find(t=>t.id===row.id).deep);
+  }
+  assert.equal(JSON.stringify(state),before);
+ }
+ const mastered={...g,tech:[...new Set([...g.tech,"gmp"])],mastered:["gmp"]};
+ assert.equal(technologyMasteryModule.technologyMastery(mastered,"gmp").state,"mastered");
+});
