@@ -1721,3 +1721,24 @@ test("vacancy board uses actual room capacity and only offers compatible unassig
  g=model.assign(g,operator.id,pilot.id);
  assert.ok(!vacancies.staffVacancies(g).some(r=>r.available.some(s=>s.id===operator.id)));
 });
+
+const recruitment=load("src/tycoon/engine/recruitmentOverview.ts");
+test("recruitment comparison uses real costs, command limits and stable sorting without mutation",()=>{
+ const g=model.newGame("Recruitment comparison","sintesi");
+ assert.ok(g.candidates.length>0);
+ const before=JSON.stringify(g),summary=recruitment.recruitmentOverview(g,"tutti","salary");
+ assert.equal(summary.rows.length,g.candidates.length);
+ for(let i=0;i<summary.rows.length;i++){
+  const r=summary.rows[i];
+  assert.equal(r.cost,model.hireCost(r.member.skill));
+  assert.equal(r.remainingCash,g.cash-r.cost);
+  if(i)assert.ok(summary.rows[i-1].member.salary<=r.member.salary);
+ }
+ assert.equal(JSON.stringify(g),before);
+ const poor={...g,cash:0};
+ assert.ok(recruitment.recruitmentOverview(poor).rows.every(r=>r.reason==="cash"||r.reason==="capacity"));
+ const role=g.candidates[0].role;
+ assert.ok(recruitment.recruitmentOverview(g,role).rows.every(r=>r.member.role===role));
+ const full={...g,staff:Array.from({length:model.headroom(g)},(_,i)=>({...g.candidates[0],id:"fixture-"+i}))};
+ assert.ok(recruitment.recruitmentOverview(full).rows.every(r=>r.reason==="capacity"));
+});
