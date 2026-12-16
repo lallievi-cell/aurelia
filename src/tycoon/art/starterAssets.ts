@@ -47,7 +47,7 @@ class Kit {
       lamp:{color:"#82958B",roughness:.38,emissive:"#000000",emissiveIntensity:0},
       sample:{color:"#DBA653",roughness:.46},
     };
-    const mat=new THREE.MeshStandardMaterial(props[k]);this.materials.set(k,mat);return mat;
+    const mat=new THREE.MeshStandardMaterial({emissiveIntensity:0,...props[k]});this.materials.set(k,mat);return mat;
   }
   geom(key:string,create:()=>THREE.BufferGeometry) {
     let g=this.geometries.get(key); if(!g){g=create();this.geometries.set(key,g);}return g;
