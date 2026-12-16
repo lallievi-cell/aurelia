@@ -533,3 +533,11 @@ test("transfers follow the actual corridor segments at constant distance rate",(
  assert.notEqual(productionEffectKey(1,"handoff","a","qc"),productionEffectKey(1,"delivery","a","qc"));
  assert.notEqual(productionEffectKey(1,"handoff","a","qc"),productionEffectKey(2,"handoff","a","qc"));
 });
+
+import {normalizeAudioSettings,AUDIO_DEFAULTS} from "../src/tycoon/audio.ts";
+test("audio settings normalize invalid values without changing game state",()=>{
+ assert.deepEqual(normalizeAudioSettings(null),AUDIO_DEFAULTS);
+ assert.deepEqual(normalizeAudioSettings({muted:true,volume:2,ambient:false}),{muted:true,volume:1,ambient:false});
+ assert.equal(normalizeAudioSettings({volume:-1}).volume,0);
+ assert.equal(normalizeAudioSettings({volume:NaN}).volume,AUDIO_DEFAULTS.volume);
+});
