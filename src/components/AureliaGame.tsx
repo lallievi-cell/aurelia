@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./aureliaHud.css";
 import { RoomCatalogCard, GearCatalogCard, GearCatalogInfo } from "./AureliaCatalog";
 import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, FlaskConical, GitBranch, Globe2, Landmark, Map as MapIcon, Minus, Move, Pause, Play, Plus, ScrollText, Users, X } from "lucide-react";
-import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp } from "@/tycoon/audio";
+import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, soundWarning, soundBuild, soundInstall, soundTransfer, readAudioSettings, setAudioSettings, setCampusAmbience, releaseCampusAudio, type AudioSettings } from "@/tycoon/audio";
+import { roomActivity } from "@/tycoon/engine/activity";
 import { Campus3D } from "@/components/Campus3D";
 import { drawCampus, fitZoom, loadCampusArt, pickSign, pickTile, cameraBounds, type Cam } from "@/tycoon/draw";
 import {
@@ -160,7 +161,9 @@ export function AureliaGame() {
   const [roomId, setRoomId] = useState<string | null>(null);
   const [movingRoomId, setMovingRoomId] = useState<string | null>(null);
   const [toast, setToast] = useState<{message:string;tone:"success"|"warning"|"info"} | null>(null);
-  function notify(message:string,tone:"success"|"warning"|"info"="info"){setToast({message,tone});}
+  const [audio,setAudio]=useState<AudioSettings>(readAudioSettings);
+  function changeAudio(next:AudioSettings){setAudio(next);setAudioSettings(next);unlockAudio();}
+  function notify(message:string,tone:"success"|"warning"|"info"="info"){setToast({message,tone});if(tone==="warning")soundWarning();}
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<1 | 2 | 4>(1);
   const [indication, setIndication] = useState(INDICATIONS[0]!);
@@ -196,7 +199,9 @@ export function AureliaGame() {
     const previous=deliveryCursor.current;
     deliveryCursor.current={week:game.week,batches:game.stats.batches};
     // Do not celebrate a saved delivery again on initial load or when opening a room.
-    if(!previous||game.week<=previous.week||game.stats.batches<=previous.batches)return;
+    if(!previous||game.week<=previous.week)return;
+    if(game.productionReport?.week===game.week&&game.productionReport.handoffs?.length)soundTransfer();
+    if(game.stats.batches<=previous.batches)return;
     const deliveries=game.productionReport?.deliveries??[];
     if(!deliveries.length)return;
     const paid=deliveries.filter(d=>d.paidNow).reduce((sum,d)=>sum+d.amount,0);
@@ -230,6 +235,15 @@ export function AureliaGame() {
 
   // One authoritative tick per timeout. Never catch up after a hidden tab or pause.
   const simulationBlocked=!canAdvance(game);
+  useEffect(()=>{
+    const active=!!game&&playing&&!simulationBlocked&&tab==="map"&&!document.hidden;
+    const working=active&&game?game.rooms.filter(r=>roomActivity(game,r)?.crewWorking).length:0;
+    setCampusAmbience(active,working?Math.min(1,.22+working*.16):.1);
+    const hide=()=>{if(document.hidden)setCampusAmbience(false,0);};
+    document.addEventListener("visibilitychange",hide);
+    return ()=>{document.removeEventListener("visibilitychange",hide);setCampusAmbience(false,0);};
+  },[game,playing,simulationBlocked,tab]);
+  useEffect(()=>()=>releaseCampusAudio(),[]);
   useEffect(()=>{
     const onVisibility=()=>{if(document.hidden)setPlaying(false);};
     document.addEventListener("visibilitychange",onVisibility);
@@ -303,10 +317,10 @@ export function AureliaGame() {
       const built=next.rooms.find(r=>!previous.rooms.some(p=>p.id===r.id));
       const hired=next.staff.find(p=>!previous.staff.some(s=>s.id===p.id));
       const assigned=next.staff.find(p=>p.roomId&&previous.staff.some(s=>s.id===p.id&&s.roomId!==p.roomId));
-      if(built)notify(roomDef(built.type).name+" costruita","success");
+      if(built){soundBuild();notify(roomDef(built.type).name+" costruita","success");}
       else if(hired)notify(hired.name+" · assunzione completata","success");
       else if(assigned)notify(assigned.name+" · assegnazione confermata","success");
-      else if(next.rooms.some(r=>r.slots.some((slot,i)=>slot.item&&!previous.rooms.find(p=>p.id===r.id)?.slots[i]?.item)))notify("Attrezzatura installata","success");
+      else if(next.rooms.some(r=>r.slots.some((slot,i)=>slot.item&&!previous.rooms.find(p=>p.id===r.id)?.slots[i]?.item))){soundInstall();notify("Attrezzatura installata","success");}
     }
   }
 
@@ -731,6 +745,7 @@ export function AureliaGame() {
                 {choice.blocked&&<span className="block text-xs text-amber">{choice.blocked}</span>}
               </button>)}
             </div>}
+            <section data-testid="audio-settings" className="aurelia-audio-settings"><h3>Audio del campus</h3><div className="aurelia-audio-buttons"><button type="button" aria-pressed={audio.muted} onClick={()=>changeAudio({...audio,muted:!audio.muted})}>{audio.muted?"Audio disattivato":"Audio attivo"}</button><button type="button" aria-pressed={audio.ambient} onClick={()=>changeAudio({...audio,ambient:!audio.ambient})}>Ambiente {audio.ambient?"attivo":"disattivato"}</button></div><label>Volume <strong>{Math.round(audio.volume*100)}%</strong><input type="range" min="0" max="100" step="5" aria-label="Volume audio" value={Math.round(audio.volume*100)} onChange={e=>changeAudio({...audio,volume:Number(e.target.value)/100})}/></label></section>
             {game.log.length>0&&<p className="mt-2 text-xs text-mist">Ultima notizia: {game.log[0]?.text}</p>}
           </section>
         )}
@@ -1225,13 +1240,13 @@ function GearChoices({ game, roomType, roomId, index, apply }: { game: Game; roo
             <GearCatalogInfo item={item} note={gearNote(item.id)}/>
             <span className="aurelia-room-kicker">Materiale da conservare</span>
             <div className="grid gap-1">
-              {variants.map(({mat,block:reason})=><button key={mat} type="button" disabled={!!reason} data-testid={`install-gear-${item.id}-${mat}`} className="aurelia-material-choice" onClick={()=>{soundCash();apply(installGear(game,roomId,index,item.id,mat));}}>
+              {variants.map(({mat,block:reason})=><button key={mat} type="button" disabled={!!reason} data-testid={`install-gear-${item.id}-${mat}`} className="aurelia-material-choice" onClick={()=>{apply(installGear(game,roomId,index,item.id,mat));}}>
                 <strong>{MAT_LABEL[mat]}</strong><small>{reason??"Installa"}</small>
               </button>)}
             </div>
           </div>
         </div>
-      ):<GearCatalogCard key={item.id} item={item} note={gearNote(item.id)} block={block} onBuy={()=>{soundCash();apply(installGear(game,roomId,index,item.id));}}/>)}
+      ):<GearCatalogCard key={item.id} item={item} note={gearNote(item.id)} block={block} onBuy={()=>{apply(installGear(game,roomId,index,item.id));}}/>)}
       {gear.length===0&&<p className="text-sm text-mist">Nessuna attrezzatura aggiuntiva disponibile per questa stanza.</p>}
     </div>
   );

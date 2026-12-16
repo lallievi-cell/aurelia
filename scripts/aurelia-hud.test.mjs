@@ -64,6 +64,17 @@ try{
    assert.equal(await journey.locator("span").count(),8);
    assert.equal(await journey.locator('[aria-current="step"]').count(),1);
    await capture(page,p,"guidance");
+   const audio=guide.getByTestId("audio-settings");
+   await audio.getByRole("button",{name:"Audio attivo",exact:true}).click();
+   assert.equal(await audio.getByRole("button",{name:"Audio disattivato",exact:true}).getAttribute("aria-pressed"),"true");
+   await audio.getByRole("button",{name:"Ambiente attivo",exact:true}).click();
+   assert.equal(await audio.getByRole("button",{name:"Ambiente disattivato",exact:true}).getAttribute("aria-pressed"),"false");
+   const volume=audio.getByRole("slider",{name:"Volume audio"});
+   await volume.fill("30");
+   const savedAudio=await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-audio-v1")));
+   assert.deepEqual(savedAudio,{muted:true,volume:.3,ambient:false});
+   await capture(page,p,"audio-settings");
+
    await guide.getByRole("button",{name:"Chiudi guida",exact:true}).click();
    const next=page.getByTestId("campus-next-action");
    await next.click();

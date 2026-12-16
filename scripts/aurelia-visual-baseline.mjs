@@ -103,6 +103,7 @@ async function capture(page,result,label){
   assert.equal(stats.contactShadows,installedCount,"one contact footprint for each installed workstation");
   assert.equal(typeof stats.shadowMap,"boolean","shadow budget must be reported");
   assert.equal(stats.staffContactShadows,game.staff.length,"one grounded shadow per staff member");
+  assert.ok(stats.staffBatch.parts>=game.staff.length*24&&stats.staffBatch.batches<=4,"live articulated personnel use bounded instanced batches");
   assert.ok(stats.productionEffects.active>=0&&stats.productionEffects.active<=12,"bounded event effects");
   assert.ok(stats.shadowFrame&&stats.shadowFrame.radius>=12&&Number.isFinite(stats.shadowFrame.x)&&Number.isFinite(stats.shadowFrame.z),"occupied-campus shadow frame");
   const gardenCount=game.tiles.flat().filter(t=>t.ground==="garden"&&!t.roomId&&!t.corridor).length;
@@ -233,7 +234,7 @@ async function run(profile){
     const box=await cv.boundingBox();assert.ok(box);
     const beforeZoom=await stats();
     await cv.dispatchEvent("wheel",{clientX:box.x+box.width*.65,clientY:box.y+box.height*.52,deltaY:-120,bubbles:true,cancelable:true});
-    await page.waitForTimeout(1000);
+    await page.waitForFunction(before=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"null");return s&&s.frames>before.frames&&s.camera.zoom<before.camera.zoom;},beforeZoom,{timeout:15000});
     const zoomed=await stats();
     assert.ok(zoomed.camera.zoom<beforeZoom.camera.zoom,"wheel zoom");
     assert.ok(Math.hypot(zoomed.camera.x-beforeZoom.camera.x,zoomed.camera.z-beforeZoom.camera.z)>.02,"off-center zoom pans to keep anchor");
