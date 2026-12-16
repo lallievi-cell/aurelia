@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { IdleGesture } from "./staffIdle";
+import type { AmbientActivity } from "./staffIdleActivities";
 import type { Role } from "../model";
 
 export type StaffRigPose="walking"|"blocked"|"idle"|"waiting"|"ready"|"working"|"support";
@@ -89,7 +90,7 @@ export function createStaffRig(role:Role,id:string):StaffRig{
  poseStaffRig(rig,"idle",0,0);
  return rig;
 }
-export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:number,ambient?:{gesture:IdleGesture;strength:number}){
+export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:number,ambient?:{gesture:IdleGesture;strength:number;task?:AmbientActivity|null}){
  const walking=pose==="walking",working=pose==="working"||pose==="support",ready=pose==="ready";
  const s=Math.sin(phase),t=time*3+rig.seed*6.28;
  let lowest=Infinity;
@@ -110,7 +111,32 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
   rig.body.rotation.z=.035*breathe;
   rig.head.rotation.y+=ambient.gesture==="look"?.58*k:0;
   rig.head.rotation.x+=ambient.gesture==="check"?.28*k:0;
-  if(ambient.gesture==="check"){
+  if(ambient.task){
+   const {activity,strength:k,phase}=ambient.task;
+   const pulse=Math.sin(phase),fine=Math.sin(phase*1.7);
+   const left=rig.arms[0]!,right=rig.arms[1]!;
+   switch(activity){
+    case "gloves":
+     left.pivot.rotation.set(-.65*k,0,.24*k);right.pivot.rotation.set(-.62*k,0,-.24*k);
+     left.joint.rotation.x=(-.95+.13*pulse)*k;right.joint.rotation.x=(-.85-.12*pulse)*k;rig.head.rotation.x=.22*k;break;
+    case "inspect":
+     left.pivot.rotation.x=-.8*k;left.joint.rotation.x=(-.35+.1*pulse)*k;
+     right.pivot.rotation.x=-.25*k;right.joint.rotation.x=-.35*k;rig.head.rotation.x=.13*k;rig.head.rotation.y=.22*pulse*k;break;
+    case "organize":
+     left.pivot.rotation.x=(-.42+.18*pulse)*k;right.pivot.rotation.x=(-.42-.18*pulse)*k;
+     left.joint.rotation.x=-.48*k;right.joint.rotation.x=-.48*k;rig.head.rotation.x=.22*k;break;
+    case "phone":
+     right.pivot.rotation.x=-.38*k;right.joint.rotation.x=-2.1*k;rig.head.rotation.z=.14*k;
+     left.pivot.rotation.x=(-.2+.08*pulse)*k;left.joint.rotation.x=-.35*k;break;
+    case "record":case "notes":
+     right.pivot.rotation.x=-.64*k;right.joint.rotation.x=-1.05*k;
+     left.pivot.rotation.set(-.7*k,0,.24*k);left.joint.rotation.x=(-.85+.11*fine)*k;rig.head.rotation.x=.30*k;break;
+    case "review":case "read":
+     right.pivot.rotation.x=-.68*k;right.joint.rotation.x=-1.15*k;
+     left.pivot.rotation.x=(activity==="review"?-.42:-.18)*k;left.joint.rotation.x=(activity==="review"?-.72:-.2)*k;
+     rig.head.rotation.x=.33*k;rig.head.rotation.y=.1*pulse*k;break;
+   }
+  }else if(ambient.gesture==="check"){
    const hand=rig.role==="operator"?0:1;
    rig.arms[hand]!.pivot.rotation.x=-.58*k;rig.arms[hand]!.joint.rotation.x=-1.05*k;
    rig.arms[1-hand]!.pivot.rotation.x=-.18*k;
@@ -122,4 +148,5 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
  }else rig.body.rotation.z=0;
  rig.root.userData.pose=pose;
  rig.root.userData.ambientGesture=idle?ambient?.gesture??"rest":null;
+ rig.root.userData.ambientActivity=idle?ambient?.task?.activity??null:null;
 }
