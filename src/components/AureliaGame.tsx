@@ -52,6 +52,7 @@ import {
   hireCost,
   houseGate,
   productionStatus,
+  productionOverview,
   lotProgress,
   qcCapacity,
   qcRoomCapacity,
@@ -1210,6 +1211,7 @@ const CLAUSES: { key: "rush" | "tight" | "penalty"; name: string; text: string }
 function Deals({ game, apply, onRoom }: { game: Game; apply: (g: Game | string) => void; onRoom:(id:string)=>void }) {
   const [open, setOpen] = useState<string | null>(null);
   const clients = game.clients ?? [];
+  const flow=productionOverview(game);
   const jobs = [...game.jobs].sort((a, b) => (a.status === b.status ? (a.due ?? 0) - (b.due ?? 0) : a.status === "active" ? -1 : 1));
   const quotes=new Map(game.offers.map(o=>[o.id,contractForecast(game,o)]));
   const rank=(o:Offer)=>o.intro?0:!quotes.get(o.id)?.feasible?4:quotes.get(o.id)?.deadlineRisk?3:contractKind(o)==="routine"?1:2;
@@ -1224,6 +1226,16 @@ function Deals({ game, apply, onRoom }: { game: Game; apply: (g: Game | string) 
         </p>
       </div>
 
+      <section data-testid="production-overview" className="rounded-2xl border border-line bg-card p-3">
+        <h3 className="font-display text-xl">Il lavoro del campus</h3>
+        <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+          <div className="rounded-xl bg-paper p-2"><p className="text-xs text-mist">Linee impegnate</p><strong>{flow.busy} · {flow.lines} operative</strong></div>
+          <div className="rounded-xl bg-paper p-2"><p className="text-xs text-mist">Ordini in coda</p><strong>{flow.queued}</strong></div>
+          <div className="rounded-xl bg-paper p-2"><p className="text-xs text-mist">In attesa di controllo</p><strong>{flow.waitingQC}</strong></div>
+          <div className="rounded-xl bg-paper p-2"><p className="text-xs text-mist">Capacità QC / sett.</p><strong>{flow.capacity.toFixed(2).replace(".",",")}</strong></div>
+        </div>
+        {flow.blocked.length>0?<p className="mt-2 text-sm text-amber">{flow.blocked[0]!.job.client}: {flow.blocked[0]!.status.detail}</p>:<p className="mt-2 text-xs text-mist">{flow.waitingQC?"I controlli smaltiscono la coda.":"Nessun ordine bloccato."}</p>}
+      </section>
       <section className="grid gap-2">
         <h3 className="font-display text-2xl">Ordini in lavorazione</h3>
         {game.productionReport?.deliveries.map(lot=><div key={lot.lotId} className="rounded-xl border border-teal/30 bg-teal/10 p-3 text-sm"><p className="font-semibold text-teal">Lotto consegnato · {lot.paidNow?"+":""}{euro(lot.amount)}</p><p>{lot.client}{lot.paidNow?" · Incassato":" · Fatturato"}</p></div>)}
@@ -1356,6 +1368,7 @@ function JobCard({ game, job, apply, onRoom }: { game: Game; job: Job; apply: (g
         <p className="text-sm text-white/80">{status.detail}</p>
         <p className="mt-1 text-xs text-white/70">{room?roomDef(room.type).name:"Linea"} · {dueLabel(game,job)}{job.scrap?` · ${job.scrap} scarti`:""}</p>
         {status.roomId&&<button type="button" className="mt-2 min-h-11 rounded-xl bg-white/10 px-3 text-sm text-card" onClick={()=>onRoom(status.roomId!)}>Vai alla stanza</button>}
+        {status.issue==="manual"&&<button data-testid="restore-auto-buy" type="button" className="mt-2 min-h-11 rounded-xl bg-teal px-3 text-sm text-card" onClick={()=>apply(setAutoBuy(game,true))}>Riattiva riordino automatico</button>}
       </article>
     );
   }
@@ -1363,7 +1376,9 @@ function JobCard({ game, job, apply, onRoom }: { game: Game; job: Job; apply: (g
     <article className="letter queue px-4 py-3 pl-5">
       <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-amber">In coda · {SHAPE_LABEL[job.shape] ?? TIER_LABEL[job.tier]}</p>
       <h4 className="mt-1 font-display text-2xl leading-none">{job.client}</h4>
-      <p className={`mt-1 text-sm ${late ? "text-amber" : "text-mist"}`}>{dueLabel(game, job)} · {status.detail}</p>
+      <p className={`mt-1 text-sm ${late||status.blocked ? "text-amber" : "text-mist"}`}>{dueLabel(game, job)} · {status.detail}</p>
+      {status.issue==="manual"&&<button data-testid="restore-auto-buy" type="button" className="mt-2 min-h-11 rounded-xl bg-teal px-3 text-sm text-card" onClick={()=>apply(setAutoBuy(game,true))}>Riattiva riordino automatico</button>}
+      {status.blocked&&status.roomId&&<button type="button" className="mt-2 min-h-11 rounded-xl border border-line px-3 text-sm" onClick={()=>onRoom(status.roomId!)}>Risolvi nella stanza</button>}
       {lines.length ? (
         <div className="mt-2 flex flex-wrap gap-1.5">
           <button type="button" className={`min-h-11 rounded-full px-3 text-sm ${job.prefer ? "bg-card" : "bg-ink text-card"}`} onClick={() => apply(pinJob(game, job.id, null))}>Prima libera</button>

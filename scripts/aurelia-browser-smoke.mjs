@@ -100,6 +100,9 @@ async function run(profile){
     await offer.getByTestId("sign-offer").click();
     assert.ok((await read(page)).jobs.some(j=>j.id===offerId));
     result.steps.push("sign-order");
+    await page.getByTestId("production-overview").getByText("Ordini in coda",{exact:true}).waitFor({state:"visible"});
+    await page.getByTestId("production-overview").getByText("Nessun ordine bloccato.",{exact:true}).waitFor({state:"visible"});
+    result.steps.push("production-overview");
     await snap("02-order");
     await page.getByTestId("simulation-speed").click();
     await page.getByTestId("simulation-speed").click();

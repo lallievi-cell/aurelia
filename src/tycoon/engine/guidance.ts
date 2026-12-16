@@ -60,6 +60,8 @@ export function campusHint(g:Game):CampusHint{
         return hint("Assumi un operatore","Serve una persona per far funzionare il pilota.","Personale","team",3,"warning");
       return hint(p.title,p.detail,"Apri pilota","map",p.title==="Manca il personale"?3:2,"warning",pilot.id);
     }
+    const work=g.jobs.find(j=>j.status==="active"&&j.step==="reazione");
+    if(work){const s=productionStatus(g,work);if(s.blocked&&s.issue!=="line")return hint(s.label,s.detail,s.roomId?"Vai alla stanza":"Ordini",s.roomId?"map":"deals",0,"warning",s.roomId??undefined);}
     if(!qc)return buildHint(g,"qc",4);
     if(!releaseReady(g)){
       const q=roomIssue(g,qc);
@@ -70,8 +72,11 @@ export function campusHint(g:Game):CampusHint{
     if(g.jobs.length===0)return hint("Accetta il primo ordine","Scegli un contratto pilota e prepara la consegna.","Contratti","deals",6);
     return {...hint("Consegna il primo lotto","Avvia il tempo e osserva il campus al lavoro.","Avvia","map",7,"good"),intent:"play"};
   }
-  const blocked=g.jobs.find(j=>j.status==="active"&&j.step==="rilascio"&&!releaseReady(g));
-  if(blocked)return hint("Lotto in attesa di controllo","Ripristina il laboratorio e l'analista.","Controllo",qc?"map":"deals",0,"warning",qc?.id);
+  const blocked=g.jobs.map(job=>({job,status:productionStatus(g,job)})).find(x=>x.status.blocked);
+  if(blocked){
+    const s=blocked.status;
+    return hint(s.label,s.detail,s.issue==="cash"?"Bilancio":s.roomId?"Vai alla stanza":"Ordini",s.issue==="cash"?"world":s.roomId?"map":"deals",0,"warning",s.roomId??undefined);
+  }
   const late=g.jobs.find(j=>g.week>j.due);
   if(late)return hint("Ordine in ritardo",late.client+": controlla la linea e la coda.","Ordini","deals",0,"warning");
   if(introUpgrades(g).some(c=>!c.blocked))return {...hint("Il tuo primo investimento","Scegli un campus più veloce o più affidabile.","Migliora","map",8,"good"),intent:"upgrade"};

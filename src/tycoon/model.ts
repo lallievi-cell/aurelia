@@ -1817,7 +1817,7 @@ export function declineOffer(g: Game, id: string) {
   return next;
 }
 
-export type DeskLine = { id: string; name: string; ready: boolean; fit: boolean; why: string };
+export type DeskLine = { id: string; name: string; ready: boolean; operational:boolean; fit: boolean; why: string };
 export function deskLines(g: Game, tier: Tier): DeskLine[] {
   const rooms = g.rooms.filter((r) => r.type === "pilot" || r.type === "plant" || r.type === "sterile");
   return rooms.map((room) => {
@@ -1834,7 +1834,7 @@ export function deskLines(g: Game, tier: Tier): DeskLine[] {
     let why = "Pronta";
     if (!m) why = room.type === "sterile" ? "Manca il bioreattore" : "Manca il reattore";
     else if (!fit) why = tier === "premium" ? "Serve il reattore GMP almeno a 2" : "Linea non adatta";
-    else if (!roomOnline(g, room)) why = "Senza corrente";
+    else if (!roomOnline(g, room)) why = "Stanza scollegata";
     else if (room.halt > 0) why = "In pausa";
     else if (!staffIn(g, room.id, "operator").length) why = "Senza operatore";
     else if ((kind === "plant" || kind === "sterile") && !gownOk(g)) why = "Manca lo spogliatoio";
@@ -1842,7 +1842,7 @@ export function deskLines(g: Game, tier: Tier): DeskLine[] {
     else if (!live) why = "Spenta";
     else if (busy) why = "Occupata";
     const ready = Boolean(live && fit && !busy && fitsTier(tier, live.kind, live.m));
-    return { id: room.id, name, ready, fit, why: ready ? "Pronta" : why };
+    return { id: room.id, name, ready, operational:!!live&&fit, fit, why: ready ? "Pronta" : why };
   });
 }
 
@@ -1893,15 +1893,42 @@ function remainingLineWeeks(g:Game,job:Job,line:ProductionLine){
   return Math.max(0,total*lots/(1-riskForLine(g,job,line))-spent);
 }
  
+/** Same pin-first/EDF ordering for dispatch and planning. */
+function orderedQueue(g:Game){
+  return g.jobs.filter(j=>j.status==="queued").slice().sort((a,b)=>Number(!!b.prefer)-Number(!!a.prefer)||a.due-b.due||a.id.localeCompare(b.id));
+}
+function selectLine(g:Game,job:Offer,lines:ProductionLine[],loads:Map<string,number>,prefer?:string|null){
+  return lines.filter(l=>(!prefer||l.room.id===prefer)&&fitsTier(job.tier,l.kind,l.m))
+    .map(line=>({line,finish:(loads.get(line.room.id)??0)+phaseTimes(g,job,line).filter(Number.isFinite).reduce((a,b)=>a+b,0)*job.batches/(1-riskForLine(g,job,line))}))
+    .sort((a,b)=>a.finish-b.finish||a.line.room.id.localeCompare(b.line.room.id))[0]?.line;
+}
+export function productionQueuePlan(g:Game){
+  const lines=g.rooms.map(r=>lineOf(g,r)).filter((l):l is ProductionLine=>l!==null);
+  const loads=new Map(lines.map(l=>[l.room.id,0]));
+  const assignments:Record<string,string>={};
+  if(!releaseReady(g))return {lines,loads,assignments};
+  for(const job of g.jobs.filter(j=>j.status==="active")){
+    const line=lines.find(l=>l.room.id===job.roomId);
+    if(line)loads.set(line.room.id,(loads.get(line.room.id)??0)+Math.ceil(remainingLineWeeks(g,job,line)));
+  }
+  for(const job of orderedQueue(g)){
+    const line=selectLine(g,job,lines,loads,job.prefer);
+    if(!line)continue;
+    assignments[job.id]=line.room.id;
+    loads.set(line.room.id,(loads.get(line.room.id)??0)+Math.ceil(remainingLineWeeks(g,job,line)));
+  }
+  return {lines,loads,assignments};
+}
+
 /** Conservative planning estimate, not a guarantee: current capacity, shared QC, risk and queue. */
 export function contractForecast(g: Game, offer: Offer): ContractForecast {
   const qc=qcCapacity(g),plan=materialPlan(g,offer);
-  const compatible=g.rooms.map(r=>lineOf(g,r)).filter((l):l is ProductionLine=>l!==null).filter(l=>fitsTier(offer.tier,l.kind,l.m));
+  const schedule=productionQueuePlan(g);
+  const compatible=schedule.lines.filter(l=>fitsTier(offer.tier,l.kind,l.m));
   const candidates=qc>0?compatible.map(line=>{
     const risk=riskForLine(g,offer,line),attempts=offer.batches/(1-risk);
     const processing=phaseTimes(g,offer,line).reduce((a,b)=>a+b,0)*attempts;
-    const queue=g.jobs.filter(j=>j.roomId===line.room.id||(j.status==="queued"&&(j.prefer===line.room.id||(!j.prefer&&fitsTier(j.tier,line.kind,line.m)))))
-      .reduce((sum,j)=>sum+Math.ceil(remainingLineWeeks(g,j,line)),0);
+    const queue=schedule.loads.get(line.room.id)??0;
     const qcQueue=g.jobs.reduce((sum,j)=>sum+Math.max(0,(j.batches-j.done)/(1-riskForLine(g,j))- (j.status==="active"&&j.step==="rilascio"?clamp(j.progress,0,1):0)),0);
     return {risk,processing,queue,total:Math.max(processing+queue,(qcQueue+attempts)/qc)};
   }).filter(c=>Number.isFinite(c.total)).sort((a,b)=>a.total-b.total):[];
@@ -1909,7 +1936,7 @@ export function contractForecast(g: Game, offer: Offer): ContractForecast {
   const attempts=offer.batches/(1-risk);
   const materialCost=Math.round(attempts*(offer.api*apiPrice(g)+offer.solvent*matPrice(g,"solvent")+offer.eccipient*matPrice(g,"eccipient")+offer.vials*matPrice(g,"vials")));
   const feasible=!!best&&plan.ready;
-  const blockedReason=!compatible.length?"Prepara una linea compatibile e un operatore.":qc<=0?"Prepara il controllo qualità e un analista.":plan.missing?"Controlla scorte, magazzino e riordino automatico.":!plan.ready?"Serve denaro per acquistare i materiali.":!best?"La linea non è operativa.":null;
+  const blockedReason=!compatible.length?"Prepara una linea compatibile e un operatore.":qc<=0?"Prepara il controllo qualità e un analista.":!plan.ready?plan.detail:!best?"La linea non è operativa.":null;
   const expectedWeeks=feasible?Math.max(1,Math.ceil(best!.total)):null;
   const deadlineRisk=expectedWeeks===null||expectedWeeks>offer.dueWeeks;
   const expectedPenalty=offer.clauses.penalty?Math.round((deadlineRisk?offer.pay*BALANCE.production.latePenalty:0)+(!offer.contractKind?(1-Math.pow(1-risk,offer.batches))*offer.pay/offer.batches*BALANCE.production.scrapPenalty:0)):0;
@@ -1921,38 +1948,14 @@ export function contractForecast(g: Game, offer: Offer): ContractForecast {
     recommendedPrice:expectedCost===null?null:Math.ceil(expectedCost/(1-BALANCE.finance.contractTargetMargin))};
 }
 
-export function jobPace(g: Game, job: Job) {
-  const dueLeft = (job.due ?? g.week + (job.dueWeeks ?? 8)) - g.week;
-  const shortShelf = (["api", "solvent", "eccipient", "vials"] as const).find((key) => job[key] > 0 && have(g, key) < job[key] && capOf(g, key) < job[key]);
-  if (job.status === "active" && job.roomId) {
-    const room = g.rooms.find((item) => item.id === job.roomId);
-    const line = room ? lineOf(g, room) : null;
-    if (!room || !line) return "La linea è spenta. La data scorre lo stesso.";
-    if (!job.materialsReserved && job.step==="reazione" && shortShelf) return "Aumenta lo spazio del magazzino.";
-    if (!job.materialsReserved && job.step==="reazione" && !g.autoBuy && (["api", "solvent", "eccipient", "vials"] as const).some((key) => job[key] > have(g, key))) return "Riordino spento e manca materiale.";
-    const note = chainNote(g, job);
-    const order = STEPS;
-    const at = Math.max(0, order.indexOf(job.step ?? "reazione"));
-    const practiced = 1 + ((g.processes.find((p) => p.id === job.processId)?.known ?? 0) / 100) * BALANCE.production.learningSpeed;
-    const unit = (step: Step) => {
-      const mul = stepMul(g, room, line.kind, step);
-      if (mul <= 0) return 99;
-      return 1 / Math.max(0.15, line.vel * BALANCE.production.workRate * mul * practiced);
-    };
-    if (unit(job.step ?? "reazione") >= 90) return note ?? "Fermo.";
-    let weeks = unit(job.step ?? "reazione") * Math.max(0, 1 - job.progress);
-    for (let i = at + 1; i < order.length; i++) weeks += unit(order[i]!);
-    const whole = order.reduce((sum, step) => sum + unit(step), 0);
-    weeks += Math.max(0, job.batches - job.done - 1) * whole;
-    const rounded = Math.max(1, Math.ceil(weeks));
-    const where = note ? `${note} ` : "";
-    if (dueLeft >= 0 && rounded > dueLeft) return `${where}Ci vogliono circa ${rounded} sett., ne restano ${dueLeft}.`;
-    return `${where}Circa ${rounded} ${rounded === 1 ? "settimana" : "settimane"}.`;
-  }
-  const lines = deskLines(g, job.tier);
-  if (!lines.length) return "Nessuna linea. La data scade anche se il lotto è fermo.";
-  if (!lines.some((line) => line.ready)) return lines.find((line) => line.fit)?.why ?? "Nessuna linea adatta. La data scorre.";
-  return dueLeft < 4 ? "In coda, e la data è vicina." : "Parte appena la linea è libera.";
+export function jobPace(g:Game,job:Job){
+  const status=productionStatus(g,job);
+  if(status.blocked||job.status!=="active")return status.detail;
+  if(!releaseReady(g))return "Serve il controllo qualità per completare il lotto.";
+  const room=g.rooms.find(r=>r.id===job.roomId),line=room?lineOf(g,room):null;
+  if(!line)return status.detail;
+  const weeks=Math.max(1,Math.ceil(remainingLineWeeks(g,job,line)));
+  return `${status.detail} Circa ${weeks} sett. di lavoro sulla linea, oltre a eventuali attese del controllo.`;
 }
 
 /** Campus reliability uses live QC/support; line-specific instruments only affect that line. */
@@ -1981,12 +1984,19 @@ function add(g: Game, key: MatKey | "vials", n: number) {
   else g.vials += n;
 }
 const LOT_MATERIALS = ["api", "solvent", "eccipient", "vials"] as const;
-function materialPlan(g:Game,job:Offer){
-  const shortages=LOT_MATERIALS.map(key=>({key,need:Math.max(0,job[key]-have(g,key))}));
-  const missing=shortages.find(({key,need})=>need>0&&(!g.autoBuy||capOf(g,key)<job[key]));
+export type MaterialBlock="storage"|"manual"|"cash";
+export function materialReadiness(g:Game,job:Offer){
+  const shortages=LOT_MATERIALS.map(key=>({key,need:Math.max(0,job[key]-have(g,key)),stock:have(g,key),required:job[key],capacity:capOf(g,key)}));
+  const storage=shortages.find(s=>s.need>0&&s.capacity<s.required);
+  const manual=shortages.find(s=>s.need>0&&!g.autoBuy);
   const cost=shortages.reduce((sum,{key,need})=>sum+need*(key==="api"?apiPrice(g):matPrice(g,key)),0);
-  return {shortages,cost,missing,ready:!missing&&(cost===0||g.cash>=cost)};
+  const reason:MaterialBlock|null=storage?"storage":manual?"manual":cost>0&&g.cash<cost?"cash":null;
+  const missing=storage??manual??(reason==="cash"?shortages.find(s=>s.need>0):undefined);
+  const label={api:"Materiali base",solvent:"Solvente",eccipient:"Eccipiente",vials:"Flaconi"} as const;
+  const detail=reason==="storage"&&missing?`${label[missing.key]}: servono ${missing.required}, spazio disponibile ${missing.capacity}. Amplia il magazzino.`:reason==="manual"&&missing?`${label[missing.key]}: ${missing.stock}/${missing.required}. Riattiva il riordino o acquista le scorte.`:reason==="cash"?`Servono ${euro(cost)} per il prossimo lotto. Controlla la cassa.`:cost>0?`Riordino automatico per il prossimo lotto: ${euro(cost)}.`:"Materiali disponibili.";
+  return {shortages,cost,missing,reason,detail,ready:reason===null};
 }
+const materialPlan=materialReadiness;
 function reserveLotMaterials(g:Game,job:Job){
   if(job.materialsReserved)return true;
   const plan=materialPlan(g,job);
@@ -2033,25 +2043,39 @@ export function qcRoomCapacity(g:Game,room:Room){
 export function qcCapacity(g:Game){return g.rooms.reduce((sum,room)=>sum+qcRoomCapacity(g,room),0);}
 export function releaseReady(g:Game){return qcCapacity(g)>0;}
 
-export function productionStatus(g:Game,job:Job):{label:string;detail:string;blocked:boolean;roomId:string|null;progress:number}{
+export type ProductionIssue="line"|"storage"|"manual"|"cash"|"qc"|"queue"|null;
+export function productionStatus(g:Game,job:Job):{label:string;detail:string;blocked:boolean;roomId:string|null;progress:number;issue:ProductionIssue}{
   const progress=lotProgress(job);
   const room=g.rooms.find(r=>r.id===job.roomId);
-  const result=(label:string,detail:string,blocked=false,roomId:string|null=room?.id??null)=>({label,detail,blocked,roomId,progress});
-  if(job.status!=="active") {
+  const result=(label:string,detail:string,blocked=false,roomId:string|null=room?.id??null,issue:ProductionIssue=null)=>({label,detail,blocked,roomId,progress,issue});
+  const material=()=>{const p=materialReadiness(g,job);if(p.ready)return null;const target=p.reason==="storage"?g.rooms.find(r=>r.type===(p.missing?.key==="vials"?"cold":"warehouse"))?.id:null;return result(p.reason==="cash"?"Cassa insufficiente":p.reason==="storage"?"Magazzino insufficiente":"Mancano materiali",p.detail,true,target??null,p.reason);};
+  if(job.status!=="active"){
     const lines=deskLines(g,job.tier).filter(l=>!job.prefer||l.id===job.prefer);
-    const ready=lines.find(l=>l.ready);
-    return ready?result("In coda","Parte alla prossima settimana.",false,ready.id):result("In attesa di una linea",lines.find(l=>l.fit)?.why??"Costruisci e prepara una linea adatta.",true,lines.find(l=>l.fit)?.id??null);
+    const live=lines.filter(l=>l.operational);
+    if(!live.length){const target=lines.find(l=>l.fit)??lines[0];return result("In attesa di una linea",target?.why??"Costruisci e prepara una linea adatta.",true,target?.id??null,"line");}
+    const block=material();if(block)return block;
+    const projected=productionQueuePlan(g).assignments[job.id];
+    const target=live.find(l=>l.id===projected)??live.find(l=>l.ready)??live[0]!;
+    return result("In coda",target.ready?"Attende il prossimo turno di produzione.":"La linea è occupata. Parte quando si libera.",false,target.id,"queue");
   }
-  if(!room||!lineOf(g,room))return result("Produzione ferma","Controlla personale, macchinari e collegamenti.",true);
-  if(job.step==="reazione"&&!job.materialsReserved&&!materialPlan(g,job).ready)return result("Mancano materiali","Controlla scorte, spazio e riordino automatico.",true);
+  if(!room||!lineOf(g,room)){
+    const line=deskLines(g,job.tier).find(l=>l.id===room?.id);
+    return result("Produzione ferma",line?.why??"Controlla personale, macchinari e collegamenti.",true,room?.id??null,"line");
+  }
+  if(job.step==="reazione"&&!job.materialsReserved){const block=material();if(block)return block;}
   if(job.step==="rilascio"){
-    const qc=g.rooms.find(r=>r.type==="qc" && roomOnline(g,r) && r.halt===0 && staffIn(g,r.id,"qa").length>0 && r.slots.some((s,k)=>(s.item?.defId==="bilancia"||s.item?.defId==="hplc")&&gearOn(g,r.id,k)));
-    if(!qc)return result("In attesa del controllo","Prepara un laboratorio con attrezzatura e analista.",true,g.rooms.find(r=>r.type==="qc")?.id??null);
-    const report=g.productionReport;
-    if(report?.week===g.week&&report.qcUsed>=report.qcCapacity-1e-8&&report.waitingQC>0)return result("Controllo occupato","Il laboratorio sta smaltendo la coda. Amplialo se necessario.",true,qc.id);
+    const qc=g.rooms.find(r=>qcRoomCapacity(g,r)>0);
+    if(!qc)return result("In attesa del controllo","Prepara un laboratorio con attrezzatura e analista.",true,g.rooms.find(r=>r.type==="qc")?.id??null,"qc");
+    const report=g.productionReport,capacity=qcCapacity(g);
+    if(report?.week===g.week&&report.qcUsed>=capacity-1e-8&&report.waitingQC>0)return result("Controllo occupato","Il QC sta smaltendo la coda. Amplialo se necessario.",false,qc.id,"queue");
     return result("Controllo","Il lotto attende o sta ricevendo la verifica finale.",false,qc.id);
   }
-  return result("Produzione","Il lotto è in lavorazione.");
+  return result("Produzione",job.step==="filtro"&&!filterOn(g,room,lineOf(g,room)!.kind)?"Filtrazione lenta: un filtro in linea riduce l’attesa.":"Il lotto è in lavorazione.");
+}
+export function productionOverview(g:Game){
+  const statuses=g.jobs.map(job=>({job,status:productionStatus(g,job)}));
+  const capacity=qcCapacity(g);
+  return {active:g.jobs.filter(j=>j.status==="active").length,queued:g.jobs.filter(j=>j.status==="queued").length,waitingQC:g.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length,capacity,blocked:statuses.filter(x=>x.status.blocked),busy:g.rooms.filter(r=>g.jobs.some(j=>j.status==="active"&&j.roomId===r.id)).length,lines:g.rooms.filter(r=>lineOf(g,r)!==null).length};
 }
 
 function stepMul(g: Game, room: Room, kind: "pilot" | "plant" | "sterile", step: Step) {
@@ -2088,22 +2112,13 @@ function produce(g: Game) {
       pushLog(g, `${job.client}: penale di ritardo ${euro(hit)}.`, "bad");
     } else if (g.week === job.due + 1) pushLog(g, `${job.client} è oltre la data.`, "bad");
   }
-  const lines = g.rooms.map((room) => lineOf(g, room)).filter((x) => x !== null);
-  const open = () => lines.filter((candidate) => !g.jobs.some((other) => other.roomId === candidate!.room.id && other.status === "active"));
-  const dispatch=[...g.jobs].sort((a,b)=>a.due-b.due||a.id.localeCompare(b.id));
-  for (const job of dispatch) {
-    if (job.status !== "queued" || !job.prefer) continue;
-    const line = open().find((candidate) => candidate!.room.id === job.prefer && fitsTier(job.tier, candidate!.kind, candidate!.m));
-    if (!line) continue;
-    job.roomId = line.room.id;
-    job.status = "active";
-  }
-  for (const job of dispatch) {
-    if (job.status !== "queued" || job.prefer) continue;
-    const line = open().find((candidate) => fitsTier(job.tier, candidate!.kind, candidate!.m));
-    if (!line) continue;
-    job.roomId = line.room.id;
-    job.status = "active";
+  const lines=g.rooms.map(r=>lineOf(g,r)).filter((l):l is ProductionLine=>l!==null);
+  const occupied=new Set(g.jobs.filter(j=>j.status==="active").map(j=>j.roomId));
+  for(const job of orderedQueue(g)){
+    const free=lines.filter(l=>!occupied.has(l.room.id));
+    const line=selectLine(g,job,free,new Map(),job.prefer);
+    if(!line)continue;
+    job.roomId=line.room.id;job.status="active";occupied.add(line.room.id);
   }
   const blister = operationalLevel(g, "blister");
   const commercial = sellerOn(g);
@@ -2123,7 +2138,7 @@ function produce(g: Game) {
     let warned = false;
     while (remaining > 1e-9 && job.done < job.batches) {
       if(job.step==="reazione"&&!reserveLotMaterials(g,job)){
-        if(!warned&&g.week%3===0)pushLog(g,`${job.client}: mancano materiali per iniziare il lotto.`,"bad");
+        if(!warned&&g.week%3===0)pushLog(g,`${job.client}: ${materialReadiness(g,job).detail}`,"bad");
         warned=true;
         break;
       }
