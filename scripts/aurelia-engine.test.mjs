@@ -1889,3 +1889,19 @@ test("technology graph reflects all actual prerequisites and readiness without m
  assert.equal(view.branches.reduce((n,b)=>n+b.total,0),model.TECH.length);
  assert.equal(JSON.stringify(g),before);
 });
+
+test("technology atlas positions all nodes and maps only actual dependency edges",()=>{
+ const graph=technologyModule.technologyGraph(),layout=technologyModule.technologyLayout(graph);
+ assert.equal(layout.nodes.length,graph.nodes.length);assert.equal(layout.edges.length,graph.edges.length);
+ for(const n of layout.nodes){
+  assert.ok(n.x>=0&&n.y>=0&&n.x+n.width<=layout.width&&n.y+n.height<=layout.height);
+  assert.ok(n.width>=44&&n.height>=44);
+  for(const other of layout.nodes.filter(o=>o.id!==n.id))assert.ok(n.x+n.width<=other.x||other.x+other.width<=n.x||n.y+n.height<=other.y||other.y+other.height<=n.y);
+ }
+ for(const edge of layout.edges){
+  const from=layout.nodes.find(n=>n.id===edge.from),to=layout.nodes.find(n=>n.id===edge.to);
+  assert.ok(from.x+from.width<to.x);assert.match(edge.path,/^M /);assert.ok(!edge.path.includes("NaN"));
+  assert.ok(graph.edges.some(e=>e.from===edge.from&&e.to===edge.to));
+ }
+ assert.deepEqual(technologyModule.technologyLayout(graph),layout);
+});
