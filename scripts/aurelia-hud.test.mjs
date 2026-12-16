@@ -300,11 +300,11 @@ try{
    assert.ok((await service.innerText()).includes("Nessun ordine attivo"));
    assert.ok((await service.innerText()).includes("Non installato"));
    const performance=panel.getByTestId("room-performance");
-   const perfText=await performance.innerText();
-   assert.ok(perfText.includes("Capacità nominale attuale"));
-   assert.ok(perfText.includes("Nessuna settimana registrata"));
-   assert.ok(perfText.includes("Costi fissi attuali / settimana"));
-   assert.ok(perfText.includes("Non rappresenta il margine"));
+   const perfText=(await performance.innerText()).toLocaleLowerCase("it-IT");
+   assert.ok(perfText.includes("capacità nominale attuale"));
+   assert.ok(perfText.includes("nessuna settimana registrata"));
+   assert.ok(perfText.includes("costi fissi attuali / settimana"));
+   assert.ok(perfText.includes("non rappresenta il margine"));
    await analysis.locator("summary").click();
    assert.equal(await analysis.evaluate(el=>el.open),false);
    await diagnosis.locator("summary").click();
