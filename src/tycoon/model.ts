@@ -1730,7 +1730,7 @@ function pushOffer(g: Game, fixed?: { client: Client; tier: Tier; shape: Shape; 
   const clauses:Clauses={rush:kind==="rush",tight:kind==="specialist",penalty:kind==="rush"};
   const offer:Offer={
     id:nid(g,"o"),client:client.name,clientId:client.id,title:client.name,tier,shape,batches,basePay,
-    contractKind:kind,intro,pay:Math.round(basePay*reward),latePenaltyAmount:kind==="rush"?Math.round(basePay*reward)-basePay:undefined,api:tier==="pilota"?1:2,
+    contractKind:kind,intro,pay:Math.round(basePay*reward),...(kind==="rush"?{latePenaltyAmount:Math.round(basePay*reward)-basePay}:{}),api:tier==="pilota"?1:2,
     solvent:tier==="sterile"?0:1,eccipient:tier==="sterile"?0:1,vials:tier==="sterile"?2:0,
     baseQuality,quality:baseQuality+(kind==="specialist"?b.specialistQuality:0),
     expires:intro?Number.MAX_SAFE_INTEGER:g.week+(kind==="rush"?4:6),
