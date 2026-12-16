@@ -7,10 +7,10 @@ type Footprint={x:number;z:number;width:number;depth:number};
 type InteriorOptions={kind:InteriorKind;width:number;depth:number;door?:{side:Side;offset:number};occupied:readonly Footprint[]};
 type FurnitureSpec={kind:InteriorKind;w:number;d:number;height:number};
 export const FURNITURE:Record<InteriorKind,FurnitureSpec>={
-  hq:{kind:"hq",w:1.55,d:.43,height:.91},
+  hq:{kind:"hq",w:1.55,d:.49,height:.91},
   warehouse:{kind:"warehouse",w:1.38,d:.43,height:1.20},
-  pilot:{kind:"pilot",w:1.42,d:.40,height:.88},
-  qc:{kind:"qc",w:1.42,d:.40,height:1.01}
+  pilot:{kind:"pilot",w:1.42,d:.46,height:.94},
+  qc:{kind:"qc",w:1.42,d:.46,height:1.01}
 };
 const FLOOR=.16, WALL=.16;
 const overlap=(a:Footprint,b:Footprint,pad=.12)=>Math.abs(a.x-b.x)<(a.width+b.width)/2+pad&&Math.abs(a.z-b.z)<(a.depth+b.depth)/2+pad;
@@ -31,7 +31,7 @@ export function planInterior(o:InteriorOptions):InteriorPlacement|null{
       const z=horiz?(side==="N"?-1:1)*(o.depth/2-edge):offset;
       const bounds={x,z,width:horiz?f.w:f.d,depth:horiz?f.d:f.w};
       if(Math.abs(x)+bounds.width/2>o.width/2-.16||Math.abs(z)+bounds.depth/2>o.depth/2-.16)continue;
-      // Preserve a continuous central movement band; furniture remains at the perimeter.
+      // Furniture remains at the perimeter; the caller must reserve all route cells.
       if(o.occupied.some(b=>overlap(bounds,b)))continue;
       if(o.door){
         const h=o.door.side==="N"||o.door.side==="S";
