@@ -4,13 +4,38 @@ import { setupPilot } from "@/tycoon/engine/simulator";
 import { withoutFloating } from "@/tycoon/floating";
 import { buyIntroUpgrade } from "@/tycoon/engine/session";
 import { operationalRevenue } from "@/tycoon/engine/cash";
+import { staffRestRoundTrip } from "@/tycoon/engine/staffMotion";
 
 export const HORIZONS=[52,104,260] as const;
 export const PROFILES=["idle","base","speed","quality","both","research","overload"] as const;
 export type Profile=typeof PROFILES[number];
-export type Sample={week:number;cash:number;minCash:number;batches:number;scrap:number;onTime:number;qcUtilization:number;lineOccupancy:number;blockedWeeks:number;lateWeeks:number;coreNet:number;capex:number;science:number;tech:number;reconciliationErrors:number;bankrupt:boolean;stop:string|null};
-export type Trial={profile:Profile;seed:number;setupCost:number;fixedCost:number;firstPayout:number|null;firstUpgrade:number|null;researchWeek:number|null;firstTech:number|null;errors:string[];samples:Sample[];trace:{coreNet:number;batches:number}[]};
-export function starterTrial(profile:Profile,seed:number):Trial{
+export type LoungeMode="none"|"sofa"|"coffee";
+export type Sample={restVisits?:number;week:number;cash:number;minCash:number;batches:number;scrap:number;onTime:number;qcUtilization:number;lineOccupancy:number;blockedWeeks:number;lateWeeks:number;coreNet:number;capex:number;science:number;tech:number;reconciliationErrors:number;bankrupt:boolean;stop:string|null};
+export type Trial={loungeMode?:LoungeMode;profile:Profile;seed:number;setupCost:number;fixedCost:number;firstPayout:number|null;firstUpgrade:number|null;researchWeek:number|null;firstTech:number|null;errors:string[];samples:Sample[];trace:{coreNet:number;batches:number}[]};
+/** Use ordinary purchases and corridor commands; choose a legal compact site by distance. */
+function buyCalibrationLounge(g:M.Game,mode:Exclude<LoungeMode,"none">):M.Game|string{
+  const candidates:{game:M.Game;distance:number;cost:number}[]=[];
+  for(let r=0;r<M.ROWS;r++)for(let c=0;c<M.COLS;c++){
+    if(M.canPlace(g,"lounge",c,r))continue;
+    let next=M.placeRoom(g,"lounge",c,r);
+    if(typeof next==="string")continue;
+    const room=next.rooms.find(r=>r.type==="lounge")!;
+    const path=M.connectionPlan(next,room);if(!path)continue;
+    for(const cell of path){
+      next=M.placeCorridor(next,cell.c,cell.r);
+      if(typeof next==="string")break;
+    }
+    if(typeof next==="string")continue;
+    next=M.installGear(next,room.id,0,"divano");if(typeof next==="string")continue;
+    if(mode==="coffee"){next=M.installGear(next,room.id,1,"caffe");if(typeof next==="string")continue;}
+    const distances=next.staff.filter(s=>s.roomId&&(s.role==="operator"||s.role==="qa")).map(s=>staffRestRoundTrip(next as M.Game,s.id,room.id)?.length??1000);
+    if(!M.loungeSeats(next).length||!distances.length)continue;
+    candidates.push({game:next,distance:distances.reduce((a,b)=>a+b,0),cost:g.cash-next.cash});
+  }
+  candidates.sort((a,b)=>a.distance-b.distance||a.cost-b.cost);
+  return candidates[0]?.game??"Nessuna sala relax acquistabile e collegata.";
+}
+export function starterTrial(profile:Profile,seed:number,loungeMode:LoungeMode="none"):Trial{
   return withoutFloating(()=>{
     let g=M.newGame("Aurelia benchmark","sintesi");
     g.rngState=seedFromString(String(seed));
@@ -20,13 +45,14 @@ export function starterTrial(profile:Profile,seed:number):Trial{
     const setupCost=-(g.pendingCash??[]).filter(e=>e.amount<0&&(e.kind==="capex"||e.kind==="staff")).reduce((s,e)=>s+e.amount,0);
     const fixedCost=M.weeklyFixedCost(g).total;
     let firstPayout:number|null=null,firstUpgrade:number|null=null,researchWeek:number|null=null,firstTech:number|null=null;
+    let loungePurchased=false,restVisits=0;
     let minCash=g.cash,scrap=0,onTime=0,qcUsed=0,qcCapacity=0,occupied=0,lineWeeks=0,blockedWeeks=0,lateWeeks=0,coreNet=0,capex=0,reconciliationErrors=0,stop:string|null=null,elapsed=0;
     const samples:Sample[]=[],trace:Trial["trace"]=[];
     const apply=(r:M.Game|string,label:string)=>{
       if(typeof r==="string"){errors.push(label+": "+r);return false;}
       g=r;return true;
     };
-    const snapshot=(week:number):Sample=>({week,cash:g.cash,minCash,batches:g.stats.batches,scrap,onTime,qcUtilization:qcCapacity?qcUsed/qcCapacity:0,lineOccupancy:lineWeeks?occupied/lineWeeks:0,blockedWeeks,lateWeeks,coreNet,capex,science:g.science,tech:g.tech.length,reconciliationErrors,bankrupt:!!g.distress?.bankrupt,stop});
+    const snapshot=(week:number):Sample=>({restVisits,week,cash:g.cash,minCash,batches:g.stats.batches,scrap,onTime,qcUtilization:qcCapacity?qcUsed/qcCapacity:0,lineOccupancy:lineWeeks?occupied/lineWeeks:0,blockedWeeks,lateWeeks,coreNet,capex,science:g.science,tech:g.tech.length,reconciliationErrors,bankrupt:!!g.distress?.bankrupt,stop});
     for(let i=1;i<=260;i++){
       if(!stop&&!g.distress?.bankrupt){
         if(g.pendingDecision){
@@ -36,6 +62,10 @@ export function starterTrial(profile:Profile,seed:number):Trial{
         }
         if(!stop){
           if(profile!=="idle"){
+            if(g.stats.batches>0&&loungeMode!=="none"&&!loungePurchased){
+              loungePurchased=apply(buyCalibrationLounge(g,loungeMode),"lounge setup");
+              if(!loungePurchased)stop="lounge setup rejected";
+            }
             if(g.stats.batches>0&&firstUpgrade===null&&["speed","quality","both","research"].includes(profile)){
               if(apply(buyIntroUpgrade(g,profile==="quality"?"quality":"speed"),"first upgrade"))firstUpgrade=i;
             }
@@ -78,6 +108,7 @@ export function starterTrial(profile:Profile,seed:number):Trial{
             if(firstPayout===null&&g.stats.batches>0)firstPayout=g.week;
             minCash=Math.min(minCash,g.cash);
             const report=g.productionReport!;
+            restVisits+=Object.keys(report.staffLoungeVisits??{}).length;
             scrap+=report.scrapped;qcUsed+=report.qcUsed;qcCapacity+=report.qcCapacity;
             onTime+=report.deliveries.filter(d=>(due.get(d.jobId)??-1)>=g.week).length;
             const ledger=g.lastWeekSummary!;
@@ -92,7 +123,7 @@ export function starterTrial(profile:Profile,seed:number):Trial{
       trace.push({coreNet,batches:g.stats.batches});
       if(HORIZONS.some(h=>h===i))samples.push(snapshot(elapsed));
     }
-    return {profile,seed,setupCost,fixedCost,firstPayout,firstUpgrade,researchWeek,firstTech,errors,samples,trace};
+    return {loungeMode,profile,seed,setupCost,fixedCost,firstPayout,firstUpgrade,researchWeek,firstTech,errors,samples,trace};
   });
 }
 function quantile(values:number[],p:number){const a=values.slice().sort((a,b)=>a-b);return a.length?a[Math.floor((a.length-1)*p)]!:null;}
