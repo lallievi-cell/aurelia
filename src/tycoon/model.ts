@@ -8,7 +8,7 @@ import { postCash, summarizeCash, operationalRevenue, type CashEntry } from "@/t
 import { addFloating } from "@/tycoon/floating";
 import { type FinanceState, type InvestmentRound, initialFinanceState, calculateCreditRating, roundEquityPercent, dilutedFounderOwnership } from "@/tycoon/finance";
 import { type DecisionEvent, DECISION_EVENTS } from "@/tycoon/events";
-import { normalizeNeeds, updateStaffNeeds, arrivedWorkTime, planStaffRest, serviceTime, serviceEfficiency, type RestPlan, type LoungeSeat, type LoungeVisit } from "@/tycoon/engine/staffNeeds";
+import { normalizeNeeds, updateStaffNeeds, arrivedWorkTime, planStaffRest, planIdleLoungeVisits, serviceTime, serviceEfficiency, type RestPlan, type LoungeSeat, type LoungeVisit } from "@/tycoon/engine/staffNeeds";
 import { type VeteranPerk, grantStaffWorkXP } from "@/tycoon/staff_xp";
 import { calculateEnterpriseValuation, currentRank, RANKS } from "@/tycoon/valuation";
 import { ACHIEVEMENTS_LIST } from "@/tycoon/achievements";
@@ -376,7 +376,7 @@ export const TECH: TechDef[] = [
 ];
 
 export const ROOMS: RoomDef[] = [
-  { type: "lounge", name: "Sala relax", blurb: "Con un divano il personale recupera energia durante le pause. Il caffè migliora il recupero.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 30_000, upkeep: 1_000, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: null, max: 4, role: null, roleLabel: "", need: {} },
+  { type: "lounge", name: "Sala relax", blurb: "Con un divano il personale recupera energia durante le pause. Il caffè migliora il recupero.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 30_000, upkeep: 300, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: null, max: 4, role: null, roleLabel: "", need: {} },
   { type: "hq", name: "Direzione", blurb: "Già in piedi.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 0, upkeep: 12_000, parcels: ["fondazione"], tech: null, max: 1, role: "commercial", roleLabel: "Commerciali", need: {} },
   { type: "gown", name: "Spogliatoio", blurb: "Serve prima dell'impianto e della suite.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 40_000, upkeep: 2_000, parcels: ["fondazione", "produzione"], tech: "gmp", max: 1, role: null, roleLabel: "", need: { 2: "badge" } },
   { type: "warehouse", name: "Magazzino", blurb: "Scaffali per API, solvente o eccipiente.", w: 3, h: 2, anchors: 3, anchorsExpanded: 5, shell: 70_000, upkeep: 5_000, parcels: ["fondazione", "logistica"], tech: null, max: 2, role: null, roleLabel: "", expand: "s", need: { 2: "accettazione" } },
@@ -2245,7 +2245,8 @@ function produce(g: Game) {
   heal(g);
   const needsEnabled=g.stats.batches>0;
   const staffLoungeVisits:Record<string,LoungeVisit>={};
-  const staffRestTime=planStaffRest(g,loungeSeats(g),staffLoungeVisits);
+  const seats=loungeSeats(g);
+  const staffRestTime=planStaffRest(g,seats,staffLoungeVisits);
   const labs=g.rooms.map(room=>({id:room.id,...qcServiceBudget(g,room,true,staffRestTime,needsEnabled)})).filter(l=>l.capacity>0);
   const nav=campusNavigation(g);
   const labOrder=new Map<string,typeof labs>();
@@ -2436,6 +2437,7 @@ function produce(g: Game) {
   }
   g.jobs = g.jobs.filter((j) => j.done < j.batches);
   report.waitingQC=g.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length;
+  if(needsEnabled)planIdleLoungeVisits(g,seats,staffRestTime,staffLoungeVisits,staffWorkTime);
 }
 
 function staffSkill(g: Game, role: Role, type: RoomType) {
