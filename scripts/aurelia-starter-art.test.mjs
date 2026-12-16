@@ -573,3 +573,16 @@ test("articulated personnel share four GPU batches without losing transforms or 
  }finally{batch.dispose();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
  assert.equal(output.children.length,0);
 });
+
+import {createBuildGhost} from "../src/tycoon/art/buildGhost.ts";
+test("construction ghost matches footprint, distinguishes validity and has no gameplay pickable",()=>{
+ for(const valid of [true,false]){
+  const ghost=createBuildGhost(7.2,4.8,valid);
+  const size=new THREE.Box3().setFromObject(ghost).getSize(new THREE.Vector3());
+  assert.ok(Math.abs(size.x-7.2*.97)<1e-5&&Math.abs(size.z-4.8*.97)<1e-5);
+  assert.equal(ghost.userData.valid,valid);assert.equal(ghost.children.length,3);
+  assert.equal(ghost.userData.type,undefined);
+  assert.equal(ghost.children[0].material.color.getHex(),valid?0x43cba1:0xef6c61);
+  ghost.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});
+ }
+});
