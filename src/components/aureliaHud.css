@@ -172,7 +172,9 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
  .aurelia-shell .aurelia-dock button{font-size:10px;}
 }
 @media (max-width:420px) and (orientation:portrait){
- .aurelia-shell .aurelia-crest{display:none;}
+ .aurelia-shell .aurelia-crest img{width:24px;height:24px;outline-offset:1px;}
+ .aurelia-shell .aurelia-identity{gap:4px;}
+ .aurelia-shell .aurelia-command{gap:3px;}
  .aurelia-shell .aurelia-chapter{font-size:9px;}
  .aurelia-shell .aurelia-time{gap:0;padding:1px;}
 }
