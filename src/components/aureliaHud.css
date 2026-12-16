@@ -656,3 +656,7 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
 @container(max-width:330px){.aurelia-pipeline-groups{grid-template-columns:minmax(0,1fr)}.aurelia-pipeline-stages{grid-template-columns:repeat(2,minmax(0,1fr))}.aurelia-pipeline-group[data-group="market"]{grid-column:auto}.aurelia-program-track{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:650px){.aurelia-research-masthead{grid-template-columns:38px minmax(0,1fr);gap:8px}.aurelia-research-emblem{width:38px;height:38px}.aurelia-research-brief{grid-column:1/-1;max-width:none;border-left:0;border-top:1px solid #759b87;padding:7px 0 0;grid-template-columns:minmax(0,1fr) auto}.aurelia-research-masthead h2{font-size:24px}.aurelia-research-workbench{gap:9px}}
 @media(prefers-reduced-motion:reduce){.aurelia-research-workbench *{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+/* UX2.10a — technology filters */
+.aurelia-technology-filters{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:420px){.aurelia-technology-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
