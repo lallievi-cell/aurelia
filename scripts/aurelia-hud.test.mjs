@@ -40,6 +40,19 @@ try{
    await page.goto(url,{waitUntil:"domcontentloaded"});
    await page.getByRole("button",{name:"Apri il lotto",exact:true}).click();
    await page.getByTestId("campus-scene").locator("canvas").waitFor({state:"visible"});
+   const header=page.locator(".aurelia-header");
+   const controls=header.locator(".aurelia-time button");
+   assert.equal(await controls.count(),3);
+   assert.equal(await header.getAttribute("data-running"),"false");
+   const commandBounds=await header.evaluate(h=>{
+    const r=h.getBoundingClientRect();
+    const controls=[...h.querySelectorAll(".aurelia-command button")].map(b=>{const bcr=b.getBoundingClientRect();return {w:bcr.width,h:bcr.height,left:bcr.left,right:bcr.right,top:bcr.top,bottom:bcr.bottom};});
+    const crest=h.querySelector(".aurelia-crest img");
+    return {header:{left:r.left,right:r.right,top:r.top,bottom:r.bottom},controls,crestVisible:!!crest?.getClientRects().length,crestLoaded:crest?.complete&&crest.naturalWidth>0};
+   });
+   assert.ok(commandBounds.crestVisible,"crest retained at every viewport");
+   for(const c of commandBounds.controls){assert.ok(c.w>=44&&c.h>=44,"command control target too small");assert.ok(c.left>=commandBounds.header.left-1&&c.right<=commandBounds.header.right+1,"command control clipped");}
+   p.commandBounds=commandBounds;
    const starter=await capture(page,p,"starter");
    assert.ok(starter.share>=minShare,"map area "+starter.share+" below "+minShare);
    const next=page.getByTestId("campus-next-action");
