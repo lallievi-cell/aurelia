@@ -14,6 +14,15 @@ export const FURNITURE:Record<InteriorKind,FurnitureSpec>={
 };
 const FLOOR=.16, WALL=.16;
 const overlap=(a:Footprint,b:Footprint,pad=.12)=>Math.abs(a.x-b.x)<(a.width+b.width)/2+pad&&Math.abs(a.z-b.z)<(a.depth+b.depth)/2+pad;
+export function isInteriorKind(kind:string):kind is InteriorKind{
+  return Object.prototype.hasOwnProperty.call(FURNITURE,kind);
+}
+/** Protect every possible cardinal cell-centre path, not just current staff routes.
+ * The outermost centre is 1.2 from the wall; .30 clearance covers the walking body.
+ * Full station tiles are separately reserved, including currently empty slots. */
+export function interiorReservations(width:number,depth:number,stations:readonly {x:number;z:number}[]):Footprint[]{
+  return [{x:0,z:0,width:Math.max(.60,width-1.8),depth:Math.max(.60,depth-1.8)},...stations.map(p=>({...p,width:2.4,depth:2.4}))];
+}
 export type InteriorPlacement={side:Side;offset:number;x:number;z:number;rotation:number;bounds:Footprint};
 /** Wall-side furniture is strictly optional. Preserve full door tile and every
  * allocated station (even empty slots); no new collision or gameplay rules. */
@@ -22,7 +31,7 @@ export function planInterior(o:InteriorOptions):InteriorPlacement|null{
   const order:Side[]=["N","W","E","S"];
   for(const side of order){
     const horiz=side==="N"||side==="S",length=horiz?o.width:o.depth;
-    const offsets=[0,-length/4,length/4];
+    const offsets=[0,...Array.from({length:Math.floor(length/2.4)},(_,i)=>-length/2+1.2+i*2.4),-length/4,length/4];
     for(const offset of offsets){
       if(Math.abs(offset)+f.w/2+.24>length/2)continue;
       if(o.door?.side===side&&Math.abs(offset-o.door.offset)<(f.w+2.4)/2+.12)continue;
