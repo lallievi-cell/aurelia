@@ -226,3 +226,42 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
  .aurelia-room-shortcuts{gap:3px;}
  .aurelia-room-shortcuts button{font-size:9px;}
 }
+
+/* U1.4 — production operations console, consistent with the command deck. */
+.aurelia-deals{max-width:760px;min-width:0;padding-bottom:12px;}
+.aurelia-deals-hero{background:var(--deck,#183437);color:#f4f1e7;border-radius:12px;padding:14px 16px;border:1px solid #456661;}
+.aurelia-deals-hero h2{font-size:30px;font-weight:700;letter-spacing:-.02em;}
+.aurelia-deals-hero p:last-child{color:#c1d5ce;}
+.aurelia-deals-kicker{font-size:10px;font-weight:750;letter-spacing:.11em;color:#85c9b3;margin-bottom:6px;}
+.aurelia-deals-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;}
+.aurelia-deals-shortcuts button{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;min-height:44px;background:#e6ebe1;border:1px solid #bccdc0;border-radius:7px;padding:5px;font-size:11px;font-weight:700;color:#315b55;}
+.aurelia-deals-shortcuts button:hover{background:#d4e5d8;border-color:#528578;}
+.aurelia-flow-overview{border-radius:10px;background:#e9eee4;}
+.aurelia-deals-section-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;}
+.aurelia-deals-section-head h3{font-size:20px;line-height:1.2;font-weight:700;}
+.aurelia-deals-section-head>span{font-size:11px;font-weight:650;color:#526f67;}
+.aurelia-deals-section-head>span[data-warning="true"]{color:#8e482c;background:#f8e6d4;border-radius:4px;padding:3px 6px;}
+.aurelia-flow-metrics>div{background:#fbfaf3;border:1px solid #d0dbd0;border-radius:7px;padding:9px;}
+.aurelia-flow-metrics strong{font-size:18px;font-variant-numeric:tabular-nums;color:#203e3b;}
+.aurelia-flow-metrics p{font-size:11px;}
+.aurelia-deals-section{scroll-margin-top:8px;min-width:0;}
+.aurelia-job-active{background:#25464a;color:#f4f1e7;border:1px solid #4e7169;border-radius:10px;box-shadow:none;}
+.aurelia-job-active[data-blocked="true"]{border-left:4px solid #e7bf77;}
+.aurelia-job-active[data-late="true"]{border-left:4px solid #ce8b70;}
+.aurelia-lot-count{display:grid;justify-items:end;gap:2px;white-space:nowrap;}
+.aurelia-lot-count strong{font-size:21px;font-variant-numeric:tabular-nums;line-height:1;}
+.aurelia-lot-count small,.aurelia-lot-progress{font-size:11px;color:#c5d6cd;}
+.aurelia-lot-progress{margin-top:5px;}
+.aurelia-lot-stage{border-radius:5px;font-size:11px;}
+.aurelia-lot-stage[aria-current="step"]{outline:1px solid #f1d7a2;outline-offset:1px;}
+.aurelia-job-queued{border:1px solid #cad7ca;border-left:3px solid #c6a367;border-radius:9px;background:#fbfaf3;box-shadow:none;}
+.aurelia-job-queued[data-late="true"]{border-left-color:#b34b43;}
+.aurelia-offer{background:#fbfaf3;border-radius:10px;box-shadow:none;border-left:3px solid #769e8e;}
+.aurelia-offer[data-readiness="risk"]{border-left-color:#c6a367;}
+.aurelia-offer[data-readiness="blocked"]{border-left-color:#9c9b90;}
+.aurelia-offer-value{font-size:22px;font-weight:750;font-variant-numeric:tabular-nums;}
+.aurelia-stock-meter{display:block;height:4px;margin-top:3px;border-radius:2px;background:#d7e3d8;overflow:hidden;}
+.aurelia-stock-meter i{display:block;background:#3f8976;height:100%;}
+.aurelia-deals button:focus-visible{outline:2px solid #397f70;outline-offset:1px;}
+@media(min-width:640px){.aurelia-flow-metrics{grid-template-columns:repeat(4,minmax(0,1fr));}}
+@media(max-width:420px){.aurelia-deals-hero{padding:10px 12px;}.aurelia-deals-hero h2{font-size:26px;}.aurelia-deals-shortcuts button{font-size:10px;}.aurelia-offer-value{font-size:19px;}}

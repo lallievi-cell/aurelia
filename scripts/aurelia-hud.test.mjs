@@ -129,6 +129,23 @@ try{
    const roomCapture=await capture(page,p,"room-management");
    assert.ok(roomCapture.inspector&&roomCapture.inspector.h>0);
    await inspector.getByRole("button",{name:/^Chiudi/}).click();
+   await page.getByRole("navigation",{name:"Gestione campus"}).getByRole("button",{name:"Contratti",exact:true}).click();
+   const consolePanel=page.getByTestId("contracts-console");
+   await consolePanel.waitFor({state:"visible"});
+   assert.equal(await consolePanel.getByRole("navigation",{name:"Sezioni contratti"}).getByRole("button").count(),4);
+   assert.equal(await consolePanel.locator(".aurelia-flow-metrics>div").count(),4);
+   assert.equal(await consolePanel.getByTestId("production-late-count").innerText(),"0 in ritardo");
+   await capture(page,p,"contracts-overview");
+   await consolePanel.getByRole("button",{name:/^Offerte/}).click();
+   const offer=consolePanel.locator('[data-intro="true"]').first();
+   await offer.waitFor({state:"visible"});
+   assert.ok(["ready","risk","blocked"].includes(await offer.getAttribute("data-readiness")));
+   await offer.getByRole("button",{name:"Dettagli",exact:true}).click();
+   assert.ok(await offer.getByTestId("decline-offer").isVisible());
+   await capture(page,p,"contract-offer");
+   await consolePanel.getByRole("button",{name:"Scorte",exact:true}).click();
+   assert.equal(await consolePanel.locator(".aurelia-stock-meter").count(),4);
+   await capture(page,p,"contract-stock");
    assert.deepEqual(p.errors,[]);p.complete=true;
   }catch(e){p.failure=String(e);await page.screenshot({path:dir+"/"+name+"-failure.png",timeout:15000}).catch(()=>{});}
   finally{await ctx.close();}
