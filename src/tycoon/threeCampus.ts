@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { createStarterInterior, interiorReservations, isInteriorKind } from "@/tycoon/art/starterInteriors";
+import { createStarterInterior, createInteriorSurface, interiorReservations, isInteriorKind } from "@/tycoon/art/starterInteriors";
 import { createRoomEnvelope, WALL_THICKNESS, type RoomEnvelope } from "@/tycoon/art/roomEnvelope";
 import { corridorModules, createCorridorArchitecture } from "@/tycoon/art/corridorArchitecture";
 import { exteriorSitePlan, createEntrance, createParking, createUtilityYard } from "@/tycoon/art/exteriorArchitecture";
@@ -1162,7 +1162,7 @@ export class ThreeCampus {
       color: floorColor,
       emissive: emissiveColor,
       emissiveIntensity: emissiveInt,
-      roughness: starterTheme ? (room.type==="hq"||room.type==="warehouse"?.86:.72) : 0.18,
+      roughness: starterTheme ? (room.type==="hq"||room.type==="warehouse" ? .86 : .72) : 0.18,
       metalness: starterTheme ? 0 : 0.1,
     });
     const floorMesh = new THREE.Mesh(floorGeo, floorMat);
@@ -1171,6 +1171,7 @@ export class ThreeCampus {
     floorMesh.userData = { type: "room", roomId: room.id };
     roomRoot.add(floorMesh);
     this.interactiveMeshes.push(floorMesh);
+    if(this.overlayMode==="normal"&&isInteriorKind(room.type))roomRoot.add(createInteriorSurface(room.type,roomW,roomD));
 
     // Hazard / Dock Perimeter Warning Strip
     if (theme.motif === "hazard" || theme.motif === "dock") {
