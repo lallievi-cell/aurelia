@@ -508,6 +508,17 @@ try{
    assert.ok(operatorId);
    assert.ok(["walking","blocked","idle","waiting","ready","working","support"].includes(await operatorCard.getAttribute("data-pose")));
    assert.ok(await operatorCard.getByTestId("staff-assignment-"+operatorId).count());
+   const welfarePanel=staff.getByTestId("staff-comfort");
+   assert.equal(await welfarePanel.locator("summary").count(),1);
+   await welfarePanel.locator("summary").click();
+   assert.equal(await welfarePanel.getAttribute("open"),"");
+   if(await welfarePanel.getByTestId("welfare-metrics").count()){
+     assert.equal(await welfarePanel.getByTestId("welfare-metrics").locator(":scope > div").count(),4);
+   }else{
+     assert.match(await welfarePanel.innerText(),/prima consegna/i);
+   }
+   await welfarePanel.locator("summary").click();
+   assert.equal(await welfarePanel.getAttribute("open"),null);
    const careerPanel=operatorCard.getByTestId("staff-career-"+operatorId);
    assert.ok(await careerPanel.count());
    if(await careerPanel.getAttribute("data-training-state")!=="max"){
