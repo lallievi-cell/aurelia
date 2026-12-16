@@ -1,0 +1,54 @@
+import { useState,useRef,useEffect } from "react";
+import { euro,techDef,type RoomDef,type RoomType } from "@/tycoon/model";
+import { RoomFootprint } from "../AureliaCatalog";
+import { AtelierCommand,AtelierIcon,AtelierStatus,AtelierEmpty,type AtelierGlyph } from "./Atelier";
+
+const families={
+ production:{label:"Produzione",glyph:"reactor"},
+ logistics:{label:"Logistica",glyph:"warehouse"},
+ quality:{label:"Qualità",glyph:"quality"},
+ science:{label:"Ricerca",glyph:"research"},
+ clinic:{label:"Clinica",glyph:"clinical"},
+ infrastructure:{label:"Servizi",glyph:"utilities"},
+} as const satisfies Record<string,{label:string;glyph:AtelierGlyph}>;
+type Family=keyof typeof families;
+const roomFamily:Record<RoomType,Family>={hq:"infrastructure",gown:"infrastructure",warehouse:"logistics",quarantine:"logistics",cold:"logistics",shipping:"logistics",pilot:"production",plant:"production",pack:"production",sterile:"production",qc:"quality",stability:"quality",discovery:"science",preclinical:"science",phase1:"clinic",phase23:"clinic",regulatory:"science",power:"infrastructure",water:"infrastructure"};
+type Entry={def:RoomDef;block:string|null};
+export function AtelierBuildCatalog({entries,suggested,cash,onBuild}:{entries:Entry[];suggested?:RoomType;cash:number;onBuild:(type:RoomType)=>void}){
+ const [family,setFamily]=useState<Family|"all">("all"),[query,setQuery]=useState(""),[readyOnly,setReadyOnly]=useState(false),[selected,setSelected]=useState<RoomType|null>(null);
+ const host=useRef<HTMLDivElement>(null),detail=useRef<HTMLDivElement>(null);
+ const entry=entries.find(e=>e.def.type===selected);
+ const groups=(Object.keys(families) as Family[]).filter(f=>entries.some(e=>roomFamily[e.def.type]===f));
+ const filtered=entries.filter(e=>(family==="all"||roomFamily[e.def.type]===family)&&(!readyOnly||!e.block)&&(!query.trim()||[e.def.name,e.def.blurb,families[roomFamily[e.def.type]].label].join(" ").toLocaleLowerCase("it").includes(query.trim().toLocaleLowerCase("it"))));
+ useEffect(()=>{if(selected)detail.current?.focus();},[selected]);
+ function back(){setSelected(null);requestAnimationFrame(()=>host.current?.querySelector<HTMLButtonElement>('[data-testid="build-room-'+selected+'"]')?.focus());}
+ return <div ref={host} className="atelier-build-catalog" data-testid="room-catalog" data-view={entry?"detail":"browse"}>
+  {entry?<div className="atelier-build-detail" ref={detail} tabIndex={-1} data-testid="room-build-detail">
+   <AtelierCommand onClick={back} glyph="arrow" className="atelier-build-back">Torna al catalogo</AtelierCommand>
+   <div className="atelier-build-blueprint"><AtelierIcon name={families[roomFamily[entry.def.type]].glyph}/><RoomFootprint def={entry.def}/><small>Schema planimetrico · non arredato</small></div>
+   <div className="atelier-build-detail-head"><span>{families[roomFamily[entry.def.type]].label}</span><h3>{entry.def.name}</h3><p>{entry.def.blurb}</p></div>
+   <div className="atelier-build-costs"><div><span>Costruzione</span><strong>{euro(entry.def.shell)}</strong></div><div><span>Mantenimento</span><strong>{euro(entry.def.upkeep)}/sett.</strong></div><div><span>Cassa dopo costruzione</span><strong>{euro(cash-entry.def.shell)}</strong></div></div>
+   <dl className="atelier-build-specs"><div><dt>Ingombro</dt><dd>{entry.def.w} × {entry.def.h}</dd></div><div><dt>Postazioni</dt><dd>{entry.def.anchors}</dd></div><div><dt>Personale</dt><dd>{entry.def.roleLabel||"Non richiesto"}</dd></div><div><dt>Tecnologia</dt><dd>{entry.def.tech?techDef(entry.def.tech).name:"Nessuna"}</dd></div></dl>
+   <p className="atelier-build-note">La stanza viene costruita vuota. Attrezzature e personale hanno costi separati.</p>
+   {entry.block?<AtelierStatus tone="blocked">{entry.block}</AtelierStatus>:<AtelierStatus tone="ready">Posizione disponibile</AtelierStatus>}
+   <AtelierCommand data-testid="confirm-room-build" variant="primary" glyph="build" disabled={!!entry.block} onClick={()=>onBuild(entry.def.type)}>Costruisci · {euro(entry.def.shell)}</AtelierCommand>
+  </div>:<>
+   <div className="atelier-build-filters">
+    <label className="atelier-build-search"><AtelierIcon name="search"/><input type="search" aria-label="Cerca stanza" placeholder="Cerca stanza..." value={query} onChange={e=>setQuery(e.target.value)}/></label>
+    <AtelierCommand aria-pressed={readyOnly} onClick={()=>setReadyOnly(v=>!v)} glyph="check">Disponibili</AtelierCommand>
+   </div>
+   <div className="atelier-build-families" role="group" aria-label="Categorie stanze">
+    <AtelierCommand aria-pressed={family==="all"} onClick={()=>setFamily("all")}>Tutte <small>{entries.length}</small></AtelierCommand>
+    {groups.map(f=><AtelierCommand key={f} glyph={families[f].glyph} aria-pressed={family===f} onClick={()=>setFamily(f)}>{families[f].label}</AtelierCommand>)}
+   </div>
+   <div className="atelier-build-count" role="status">{filtered.length} stanze · {filtered.filter(e=>!e.block).length} disponibili</div>
+   <div className="atelier-build-list">
+    {filtered.map(({def,block})=><button type="button" className="aurelia-catalog-card atelier-build-card" key={def.type} data-testid={"build-room-"+def.type} data-availability={block?"blocked":"available"} data-recommended={String(def.type===suggested)} disabled={!!block} onClick={()=>setSelected(def.type)}>
+      <div className="atelier-build-card-art"><AtelierIcon name={families[roomFamily[def.type]].glyph}/><RoomFootprint def={def}/></div>
+      <div className="atelier-build-card-info">{def.type===suggested&&<span className="atelier-build-recommended">Obiettivo attuale</span>}<strong>{def.name}</strong><small>{def.anchors} postazioni · {families[roomFamily[def.type]].label}</small><b>{euro(def.shell)}</b>{block?<span className="aurelia-catalog-block">{block}</span>:<span className="aurelia-catalog-ready">Dettagli e costruzione</span>}</div>
+    </button>)}
+   </div>
+   {!filtered.length&&<AtelierEmpty glyph="search" title="Nessuna stanza corrisponde" action={<AtelierCommand onClick={()=>{setFamily("all");setQuery("");setReadyOnly(false);}}>Azzera filtri</AtelierCommand>}>Prova un’altra categoria o ricerca.</AtelierEmpty>}
+  </>}
+ </div>;
+}
