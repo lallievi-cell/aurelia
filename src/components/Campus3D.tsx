@@ -147,6 +147,16 @@ export const Campus3D: React.FC<Campus3DProps> = ({
     }
   }, [game, selectedRoomId, selectedCell]);
 
+  // An open/collapsed inspector changes the usable view, not the canvas size.
+  useEffect(()=>{
+    const stage=containerRef.current?.closest('[data-testid="game-stage"]');
+    if(!stage)return;
+    const ro=new ResizeObserver(()=>campusRef.current?.refreshFocusLayout());
+    for(const selector of ['[data-testid="campus-inspector"]','[data-testid="campus-tools"]','[data-testid="campus-camera-controls"]']){const el=stage.querySelector(selector);if(el)ro.observe(el);}
+    campusRef.current?.refreshFocusLayout();
+    return ()=>ro.disconnect();
+  },[inspectorOpen,selectedRoomId]);
+
   // Sync moving room state
   useEffect(() => {
     if (campusRef.current) {
@@ -214,7 +224,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
       )}
 
       {/* Top Floating Telemetry & Controls Bar */}
-      <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none z-10">
+      <div data-testid="campus-tools" className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none z-10">
         {/* Campus 3D Info Pill */}
         <div className="flex items-center gap-2 pointer-events-auto bg-card/90 backdrop-blur-md px-3 py-1.5 rounded-2xl border border-line/60 shadow-md">
           <div className="flex items-center gap-1.5 text-teal font-bold text-xs">
@@ -367,7 +377,8 @@ export const Campus3D: React.FC<Campus3DProps> = ({
 
       {/* Floating Camera Controls: 360 Rotation, Zoom, Focus (Bottom Right) */}
       <div
-        className={`absolute bottom-4 flex flex-col gap-2 z-10 pointer-events-auto transition-all duration-300 ease-out [@media(max-height:500px)]:grid [@media(max-height:500px)]:grid-cols-3 [@media(max-height:500px)]:gap-1 ${
+        data-testid="campus-camera-controls" data-inspector={!!inspectorOpen}
+        className={`aurelia-camera-controls absolute bottom-4 flex flex-col gap-2 z-10 pointer-events-auto [@media(max-height:500px)]:grid [@media(max-height:500px)]:grid-cols-3 [@media(max-height:500px)]:gap-1 ${
           inspectorOpen ? "right-4 md:right-[432px]" : "right-4"
         }`}
       >
