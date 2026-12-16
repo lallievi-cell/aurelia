@@ -403,7 +403,7 @@ export function AureliaGame() {
       return;
     }
     if (tile.roomId) {
-      setRoomId(tile.roomId);
+      setRoomEntry("overview");setRoomVisit(v=>v+1);setRoomId(tile.roomId);
       setCell(null);
       return;
     }
@@ -495,7 +495,7 @@ export function AureliaGame() {
         }}>{nextHint.intent==="play"&&running?"Osserva":nextHint.action}</AtelierCommand></>:<p className="flex-1 text-mist">Guida nascosta · {running?"In attività":"In pausa"}</p>}
         <AtelierCommand glyph="info" iconOnly aria-label="Guida e risorse" aria-expanded={showGuide} className="shrink-0" onClick={()=>setShowGuide(v=>!v)}/>
       </div>
-      {(power?.off.length??0)>0 && <button type="button" className="aurelia-warning shrink-0 bg-amber/15 px-3 py-1 text-left text-xs font-medium text-ink" onClick={()=>{setBuildDraft(null);setTab("map");setCell(null);setRoomId(power!.off[0]!.roomId);}}>Attrezzature senza corrente · Tocca per controllare</button>}
+      {(power?.off.length??0)>0 && <button type="button" className="aurelia-warning shrink-0 bg-amber/15 px-3 py-1 text-left text-xs font-medium text-ink" onClick={()=>{setBuildDraft(null);setTab("map");setCell(null);setRoomEntry("equipment");setRoomVisit(v=>v+1);setRoomId(power!.off[0]!.roomId);}}>Attrezzature senza corrente · Tocca per controllare</button>}
       <main data-testid="game-stage" className="aurelia-stage relative min-h-0 flex-1">
         {tab === "map" ? (
           viewMode === "3d" ? (
@@ -522,7 +522,7 @@ export function AureliaGame() {
                   return;
                 }
                 if (tile?.roomId) {
-                  setRoomId(tile.roomId);
+                  setRoomEntry("overview");setRoomVisit(v=>v+1);setRoomId(tile.roomId);
                   setCell(null);
                   return;
                 }
@@ -611,7 +611,7 @@ export function AureliaGame() {
           )
         ) : (
           <AtelierWorkspace key={tab} id={tab} onBack={()=>setTab("map")}>
-            {tab === "deals" ? <Deals game={game} apply={apply} onRoom={(id)=>{setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
+            {tab === "deals" ? <Deals game={game} apply={apply} onRoom={(id)=>{setMovingRoomId(null);setCell(null);setRoomEntry("overview");setRoomVisit(v=>v+1);setRoomId(id);setTab("map");}} /> : null}
             {tab === "research" ? <Research game={game} apply={apply} indication={indication} setIndication={setIndication} /> : null}
             {tab === "tech" ? <TechTree game={game} apply={apply} /> : null}
             {tab === "team" ? <Team game={game} apply={apply} /> : null}
@@ -667,7 +667,7 @@ export function AureliaGame() {
               <p className="text-xs text-mist">Due miglioramenti facoltativi. Scegli quello più utile per il prossimo ordine.</p>
               {upgrades.map(choice=><button key={choice.id} data-testid={`first-upgrade-${choice.id}`} type="button" disabled={!!choice.blocked} className="rounded-xl border border-line bg-paper p-3 text-left disabled:opacity-60 hover:border-teal" onClick={()=>{
                 const next=buyIntroUpgrade(game,choice.id);apply(next);
-                if(typeof next!=="string"){soundLevelUp();setShowGuide(false);setCell(null);setRoomId(choice.roomId);setTab("map");notify("Miglioramento installato: "+choice.title,"success");}
+                if(typeof next!=="string"){soundLevelUp();setShowGuide(false);setCell(null);setRoomEntry("overview");setRoomVisit(v=>v+1);setRoomId(choice.roomId);setTab("map");notify("Miglioramento installato: "+choice.title,"success");}
               }}>
                 <span className="flex items-center justify-between gap-2 font-semibold"><span>{choice.title}</span><span>{euro(choice.cost)}</span></span>
                 <span className="mt-1 block text-sm text-mist">{choice.description}</span>
@@ -985,6 +985,7 @@ function RoomPanel({
   const [section,setSection]=useState<RoomSection>(initialSection);
   const [confirmRemoval,setConfirmRemoval]=useState(false);
   const panelRef=useRef<HTMLDivElement>(null);
+  useEffect(()=>{const body=panelRef.current?.closest(".aurelia-sheet-body");if(body)body.scrollTop=0;},[]);
   function choose(next:RoomSection){setSection(next);setConfirmRemoval(false);const body=panelRef.current?.closest(".aurelia-sheet-body");if(body)body.scrollTop=0;}
   if (!room) return null;
   const def = roomDef(room.type);
@@ -1108,17 +1109,16 @@ function RoomPanel({
       <h3 className="aurelia-section-title"><AtelierIcon name="tech"/> Sviluppo</h3>
       {room.level < 3 ? (
         <div>
-          <button type="button" className="min-h-11 w-full rounded-full bg-ink text-card hover:bg-teal active:scale-95 transition-all shadow-xs" onClick={() => { soundLevelUp(); apply(upgradeRoom(game, id)); }}>
+          <AtelierCommand variant="primary" className="w-full" disabled={game.cash<upgradeRoomCost(room)} onClick={() => { soundLevelUp(); apply(upgradeRoom(game, id)); }}>
             Livello stanza {room.level + 1} · {euro(upgradeRoomCost(room))}
-          </button>
+          </AtelierCommand>{game.cash<upgradeRoomCost(room)&&<p className="text-xs text-mist">Cassa insufficiente.</p>}
           <p className="mt-1 text-sm text-mist">{roomLevelNote(room.type)}</p>
         </div>
       ) : null}
       {def.expand && !room.expanded ? (
-        <button type="button" className="min-h-11 rounded-full bg-paper hover:bg-card transition-colors" onClick={() => { soundClick(); apply(expandRoom(game, id)); }}>
+        <div className="grid gap-1"><AtelierCommand disabled={!!canExpand(game,id)} onClick={() => { soundClick(); apply(expandRoom(game, id)); }}>
           Allarga · {euro(Math.round(def.shell * 0.7))}
-          {canExpand(game, id) ? ` · ${canExpand(game, id)}` : ""}
-        </button>
+        </AtelierCommand>{canExpand(game,id)&&<p className="text-xs text-mist">{canExpand(game,id)}</p>}</div>
       ) : null}
       {room.type === "qc" && qcRoomCapacity(game,room)>0 ? (
         <button type="button" className="min-h-11 rounded-full bg-teal font-semibold text-card hover:opacity-95 active:scale-95 transition-all shadow-xs" onClick={() => { soundSuccess(); apply(audit(game)); }}>
