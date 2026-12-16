@@ -19,7 +19,10 @@ async function metrics(page){
   const area=r=>r?Math.max(0,Math.min(innerWidth,r.right)-Math.max(0,r.left))*Math.max(0,Math.min(innerHeight,r.bottom)-Math.max(0,r.top)):0;
   const overlap=cv&&inspector?Math.max(0,Math.min(cv.right,inspector.right)-Math.max(cv.left,inspector.left))*Math.max(0,Math.min(cv.bottom,inspector.bottom)-Math.max(cv.top,inspector.top)):0;
   const box=r=>r?{x:r.x,y:r.y,w:r.width,h:r.height}:null;
-  return {viewport:{w:innerWidth,h:innerHeight},canvas:box(cv),stage:box(stage),inspector:box(inspector),dock:box(dock),header:box(header),objective:box(objective),share:area(cv)/(innerWidth*innerHeight),uncovered:(area(cv)-overlap)/(innerWidth*innerHeight),overflow:{x:document.documentElement.scrollWidth-innerWidth,y:document.documentElement.scrollHeight-innerHeight},tabs:[...document.querySelectorAll(".aurelia-dock button")].map(b=>({label:b.innerText.trim(),box:box(b.getBoundingClientRect()),active:b.getAttribute("aria-current")}))};
+  const workspace=document.querySelector('[data-testid="management-workspace"]');
+  const content=workspace?.firstElementChild,heading=workspace?.querySelector("h2");
+  const workspaceMetrics=workspace?{id:workspace.getAttribute("data-workspace"),scrollTop:workspace.scrollTop,scrollHeight:workspace.scrollHeight,clientHeight:workspace.clientHeight,content:box(content?.getBoundingClientRect()),heading:box(heading?.getBoundingClientRect()),widthUtilization:content?content.getBoundingClientRect().width/Math.max(1,workspace.clientWidth):null}:null;
+  return {workspace:workspaceMetrics,viewport:{w:innerWidth,h:innerHeight},canvas:box(cv),stage:box(stage),inspector:box(inspector),dock:box(dock),header:box(header),objective:box(objective),share:area(cv)/(innerWidth*innerHeight),uncovered:(area(cv)-overlap)/(innerWidth*innerHeight),overflow:{x:document.documentElement.scrollWidth-innerWidth,y:document.documentElement.scrollHeight-innerHeight},tabs:[...document.querySelectorAll(".aurelia-dock button")].map(b=>({label:b.innerText.trim(),box:box(b.getBoundingClientRect()),active:b.getAttribute("aria-current")}))};
  });
 }
 async function capture(page,p,label){
@@ -88,10 +91,22 @@ try{
    assert.ok(collapsed.inspector.h<open.inspector.h,"collapse must recover scene space");
    await inspector.getByRole("button",{name:"Espandi scheda",exact:true}).click();
    await inspector.getByRole("button",{name:/^Chiudi/}).click();
-   for(const tab of ["Contratti","Ricerca","Tecnologie","Staff","Bilancio","Campus"]){
+   p.workspaceTransitions=[];
+   for(const [tab,id] of [["Contratti","deals"],["Ricerca","research"],["Tecnologie","tech"],["Staff","team"],["Bilancio","world"],["Campus","map"]]){
+    const workspace=page.getByTestId("management-workspace");
+    const previous=await workspace.count()?await workspace.evaluate(el=>{el.scrollTop=el.scrollHeight;return {id:el.getAttribute("data-workspace"),scrollTop:el.scrollTop};}):null;
     const button=page.getByRole("navigation",{name:"Gestione campus"}).getByRole("button",{name:tab,exact:true});
     await button.click();assert.equal(await button.getAttribute("aria-current"),"page");
+    if(id!=="map"){
+      await workspace.waitFor({state:"visible"});
+      assert.equal(await workspace.getAttribute("data-workspace"),id);
+      const current=await workspace.evaluate(el=>({scrollTop:el.scrollTop,scrollHeight:el.scrollHeight,clientHeight:el.clientHeight}));
+      assert.equal(current.scrollTop,0,"new workspace inherits previous scroll: "+id);
+      p.workspaceTransitions.push({previous,id,...current});
+      await capture(page,p,"entry-"+id);
+    }else assert.equal(await workspace.count(),0);
    }
+   assert.ok(p.workspaceTransitions.some(t=>t.previous?.scrollTop>0),"exercise a transition from a scrolled workspace");
    await page.getByTestId("campus-scene").locator("canvas").waitFor({state:"visible"});
    const final=await capture(page,p,"returned");assert.ok(final.share>=minShare);
    // Exercise actual room management, not only the empty build sheet.
