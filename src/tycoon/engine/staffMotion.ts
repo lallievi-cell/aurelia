@@ -91,3 +91,20 @@ export function staffWorkFraction(g:Game,staffId:string):number{
   if(!m||m.state!=="arrived")return 0;
   return Math.max(0,Math.min(1,1-Math.max(0,m.traversed.length-1)/STEPS_PER_WEEK));
 }
+
+/** A same-week rest trip starts and ends at the assigned room entrance. */
+export function staffRestRoundTrip(g:Game,id:string,roomId:string):Cell[]|null{
+  const m=g.staffMotion?.[id];if(!m||m.state!=="arrived")return null;
+  const nav=campusNavigation(g),room=g.rooms.find(r=>r.id===roomId);
+  if(!room||!nav.rooms.has(roomId))return null;
+  const to=entrance(room,nav);
+  const outbound=route(g,m.cell,to,nav),inbound=route(g,to,m.cell,nav);
+  if(!outbound||!inbound||!outbound.length||!inbound.length)return null;
+  return [...outbound,...inbound];
+}
+export function recordStaffRestTrip(g:Game,id:string,path:Cell[]):boolean{
+  const m=g.staffMotion?.[id];
+  if(!m||!path.length||!same(path.at(-1)!,m.cell)||m.traversed.length-1+path.length>STEPS_PER_WEEK)return false;
+  m.traversed.push(...path.map(p=>({...p})));
+  return true;
+}
