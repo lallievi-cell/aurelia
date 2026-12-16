@@ -1,0 +1,51 @@
+name: Aurelia Starter Art
+on:
+  pull_request:
+    branches: [main, aurelia-art/visual-roadmap]
+    paths:
+      - 'src/tycoon/art/**'
+      - 'scripts/aurelia-starter-art.test.mjs'
+      - 'scripts/aurelia-model-gallery.mjs'
+      - 'scripts/visual-gallery/**'
+      - '.github/workflows/aurelia-starter-art.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Synchronize legacy lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
+      - name: Validate geometry, states and disposal
+        run: node --experimental-strip-types --test scripts/aurelia-starter-art.test.mjs
+      - run: npm run typecheck
+      - name: Build standalone model gallery
+        run: npx vite build scripts/visual-gallery --base ./
+      - run: npx playwright install --with-deps chromium
+      - name: Render model gallery and capture state evidence
+        run: |
+          mkdir -p test-results/aurelia-model-gallery
+          npx vite preview scripts/visual-gallery --host 127.0.0.1 --port 8081 --strictPort > test-results/aurelia-model-gallery/server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8081/ >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8081/ >/dev/null
+          node scripts/aurelia-model-gallery.mjs
+      - name: Upload gallery screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aurelia-starter-model-gallery
+          path: test-results/aurelia-model-gallery/
+          if-no-files-found: ignore
