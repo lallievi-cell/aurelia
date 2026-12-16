@@ -8,7 +8,7 @@ import { postCash, summarizeCash, operationalRevenue, type CashEntry } from "@/t
 import { addFloating } from "@/tycoon/floating";
 import { type FinanceState, type InvestmentRound, initialFinanceState, calculateCreditRating, roundEquityPercent, dilutedFounderOwnership } from "@/tycoon/finance";
 import { type DecisionEvent, DECISION_EVENTS } from "@/tycoon/events";
-import { normalizeNeeds, updateStaffNeeds, arrivedWorkTime } from "@/tycoon/engine/staffNeeds";
+import { normalizeNeeds, updateStaffNeeds, arrivedWorkTime, planStaffRest, serviceTime, serviceEfficiency, type RestPlan } from "@/tycoon/engine/staffNeeds";
 import { type VeteranPerk, grantStaffWorkXP } from "@/tycoon/staff_xp";
 import { calculateEnterpriseValuation, currentRank, RANKS } from "@/tycoon/valuation";
 import { ACHIEVEMENTS_LIST } from "@/tycoon/achievements";
@@ -115,6 +115,7 @@ export type Staff = {
   xp?: number;
   morale?: number;
   energy?: number;
+  resting?: boolean;
   veteran?: VeteranPerk;
 };
 export type Client = { id: string; name: string; trust: number; taste: Tier; note: string; last: number };
@@ -601,6 +602,7 @@ function person(g: Game, role: Role, skill: number, leave = 0): Staff {
     roomId: null,
     trait: traitFor(role, g.seq + skill * 5),
     energy:100,
+    resting:false,
     morale:75,
     leave,
   };
@@ -1470,6 +1472,8 @@ export function dutyOf(g: Game, member: Staff) {
   const motion=g.staffMotion?.[member.id];
   if((member.role==="operator"||member.role==="qa")&&motion?.state==="walking")return "In cammino verso "+name+". Lavorerà dopo l’arrivo.";
   if((member.role==="operator"||member.role==="qa")&&motion?.state==="blocked")return "Percorso interrotto: collega la stanza e libera il passaggio.";
+  const rest=g.productionReport?.week===g.week?g.productionReport.staffRestTime?.[member.id]??0:0;
+  if(rest>0)return `Ultima settimana: pausa di recupero (${Math.round(rest*100)}% del tempo). ${member.resting?"Sta recuperando energia.":"Pronto a riprendere."}`;
   const actual=g.productionReport?.week===g.week?g.productionReport.work?.filter(w=>w.roomId===room.id&&(w.staffId===member.id||w.supportIds.includes(member.id))):undefined;
   if(actual?.length){
     const kinds=new Set(actual.map(w=>w.phase));
@@ -2093,6 +2097,7 @@ export type ProductionReport = {
   qcByRoom?:Record<string,number>;
   work?:ProductionWork[];
   staffWorkTime?:Record<string,number>;
+  staffRestTime?:Record<string,number>;
   handoffs?:{lotId:string;fromRoomId:string;toRoomId:string}[];
 };
 export function lotProgress(job:Job){
@@ -2120,7 +2125,7 @@ export function productionStationIndex(g:Game,room:Room,phase:Step):number|null{
   const index=preferred>=0?preferred:find(reactor);
   return index>=0?index:null;
 }
-export function qcServiceBudget(g:Game,room:Room,actualWeek=false){
+export function qcServiceBudget(g:Game,room:Room,actualWeek=false,rest:RestPlan={},needsEnabled=false){
   const stations:{index:number;left:number}[]=[];
   const analysts:{id:string;left:number;rate:number}[]=[];
   if(room.type!=="qc"||!roomOnline(g,room)||room.halt>0)return {stations,analysts,capacity:0};
@@ -2131,8 +2136,8 @@ export function qcServiceBudget(g:Game,room:Room,actualWeek=false){
     if(left>0)stations.push({index,left});
   });
   for(const s of staffIn(g,room.id,"qa")){
-    const rate=b.qcAnalystCapacity*(0.85+0.05*s.skill);
-    const left=rate*(actualWeek?staffWorkFraction(g,s.id):1);
+    const rate=b.qcAnalystCapacity*(0.85+0.05*s.skill)*(actualWeek?serviceEfficiency(s,needsEnabled):1);
+    const left=rate*(actualWeek?serviceTime(g,s.id,rest):1);
     if(left>0)analysts.push({id:s.id,left,rate});
   }
   const capacity=Math.min(stations.reduce((n,x)=>n+x.left,0),analysts.reduce((n,x)=>n+x.left,0));
@@ -2217,7 +2222,9 @@ export function chainNote(g: Game, job: Job) {
 
 function produce(g: Game) {
   heal(g);
-  const labs=g.rooms.map(room=>({id:room.id,...qcServiceBudget(g,room,true)})).filter(l=>l.capacity>0);
+  const needsEnabled=g.stats.batches>0;
+  const staffRestTime=planStaffRest(g);
+  const labs=g.rooms.map(room=>({id:room.id,...qcServiceBudget(g,room,true,staffRestTime,needsEnabled)})).filter(l=>l.capacity>0);
   const nav=campusNavigation(g);
   const labOrder=new Map<string,typeof labs>();
   const labsFor=(roomId:string)=>{
@@ -2231,7 +2238,7 @@ function produce(g: Game) {
   const handoffs:NonNullable<ProductionReport['handoffs']>=[];
   const actualWork:ProductionWork[]=[];
   const staffWorkTime:Record<string,number>={};
-  const report:ProductionReport={week:g.week,qcCapacity:labs.reduce((sum,l)=>sum+l.capacity,0),qcUsed:0,waitingQC:0,deliveries:[],scrapped:0,qcByRoom,handoffs,work:actualWork,staffWorkTime};
+  const report:ProductionReport={week:g.week,qcCapacity:labs.reduce((sum,l)=>sum+l.capacity,0),qcUsed:0,waitingQC:0,deliveries:[],scrapped:0,qcByRoom,handoffs,work:actualWork,staffWorkTime,staffRestTime};
   g.productionReport=report;
   for (const job of g.jobs) {
     if (job.done >= job.batches || g.week <= job.due) continue;
@@ -2265,14 +2272,15 @@ function produce(g: Game) {
     // Each phase consumes actual time and rechecks its own prerequisites.
     // Legacy saves may contain excess progress from the former carry-over model.
     job.progress = clamp(job.progress, 0, 1);
-    const arrived=staffIn(g,room.id,"operator").map(member=>({member,fraction:staffWorkFraction(g,member.id)})).filter(x=>x.fraction>0).sort((a,b)=>b.fraction-a.fraction||a.member.id.localeCompare(b.member.id));
+    const arrived=staffIn(g,room.id,"operator").map(member=>({member,fraction:serviceTime(g,member.id,staffRestTime)})).filter(x=>x.fraction>0).sort((a,b)=>b.fraction-a.fraction||a.member.id.localeCompare(b.member.id));
     if(!arrived.length)continue;
     let remaining=arrived[0]!.fraction;
     const crew=arrived.map(x=>x.member);
     const total=arrived.reduce((n,x)=>n+x.fraction,0);
     const skill=arrived.reduce((n,x)=>n+x.member.skill*x.fraction,0)/total;
     const effectiveCrew=(BALANCE.production.crewBase+BALANCE.production.crewSkill*skill)*(crew.some(s=>s.trait==="svelto")?BALANCE.production.fastTrait:1);
-    const effectiveVelocity=line.vel*effectiveCrew/crewMul(g,room);
+    const efficiency=arrived.reduce((n,x)=>n+x.fraction*serviceEfficiency(x.member,needsEnabled),0)/total;
+    const effectiveVelocity=line.vel*effectiveCrew/crewMul(g,room)*efficiency;
     let warned = false;
     while (remaining > 1e-9 && job.done < job.batches) {
       if(job.step==="reazione"&&!reserveLotMaterials(g,job)){
@@ -2312,7 +2320,7 @@ function produce(g: Game) {
           if(time>0)staffWorkTime[entry.member.id]=(staffWorkTime[entry.member.id]??0)+time;
         }
         const stationIndex=productionStationIndex(g,room,job.step);
-        if(stationIndex!==null)actualWork.push({lotId:lotId(job),jobId:job.id,sourceRoomId:room.id,roomId:room.id,phase:job.step,stationIndex,staffId:crew[0].id,supportIds:crew.slice(1).map(s=>s.id),amount:work.progress-before});
+        if(stationIndex!==null)actualWork.push({lotId:lotId(job),jobId:job.id,sourceRoomId:room.id,roomId:room.id,phase:job.step,stationIndex,staffId:crew[0].id,supportIds:arrived.slice(1).filter(x=>arrivedWorkTime(remaining,spent,x.fraction)>0).map(x=>x.member.id),amount:work.progress-before});
       }
       job.progress=work.progress;
       remaining=Math.max(0,remaining-(available-work.remaining));
