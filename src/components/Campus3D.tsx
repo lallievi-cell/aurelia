@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ThreeCampus } from "@/tycoon/threeCampus";
+import type { EquipmentPreview } from "@/tycoon/art/equipmentPreview";
 import { type Game, type RoomType } from "@/tycoon/model";
 import { Box } from "lucide-react";
 import { AtelierMapTools, AtelierCameraTools, type CampusOverlay } from "./atelier/AtelierMapTools";
@@ -8,6 +9,7 @@ export interface Campus3DProps {
   game: Game;
   selectedRoomId: string | null;
   selectedSlot?:number|null;
+  equipmentPreview?:EquipmentPreview|null;
   selectedCell: { c: number; r: number } | null;
   movingRoomId: string | null;
   buildPreviewType?: RoomType | null;
@@ -29,6 +31,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   game,
   selectedRoomId,
   selectedSlot,
+  equipmentPreview,
   selectedCell,
   movingRoomId,
   buildPreviewType,
@@ -142,7 +145,8 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   }, [game, selectedRoomId, selectedCell]);
 
   useEffect(()=>{campusRef.current?.setSelectedSlot(movingRoomId||bulldozer||buildPreviewType?null:selectedSlot??null);},[selectedRoomId,selectedSlot,movingRoomId,bulldozer,buildPreviewType]);
-  useEffect(()=>{if(buildPreviewType)setBulldozer(false);},[buildPreviewType]);
+  useEffect(()=>{campusRef.current?.setEquipmentPreview(movingRoomId||bulldozer||buildPreviewType?null:equipmentPreview??null);},[game,selectedRoomId,selectedSlot,equipmentPreview,movingRoomId,bulldozer,buildPreviewType]);
+  useEffect(()=>{if(buildPreviewType||equipmentPreview)setBulldozer(false);},[buildPreviewType,equipmentPreview]);
   useEffect(()=>{campusRef.current?.setBuildPreview(!movingRoomId&&!bulldozer&&selectedCell?buildPreviewType??null:null,buildTarget??selectedCell);},[game,selectedCell,buildTarget,buildPreviewType,movingRoomId,bulldozer]);
 
   // An open/collapsed inspector changes the usable view, not the canvas size.
@@ -222,8 +226,8 @@ export const Campus3D: React.FC<Campus3DProps> = ({
         </div>
       )}
 
-      <AtelierMapTools placing={!!buildPreviewType} overlay={overlay} onOverlay={setOverlay} bulldozer={bulldozer}
-        onDemolish={()=>{if(buildPreviewType)return;if(movingRoomId)onCancelMove?.();setBulldozer(v=>!v);}}
+      <AtelierMapTools placing={!!buildPreviewType||!!equipmentPreview} overlay={overlay} onOverlay={setOverlay} bulldozer={bulldozer}
+        onDemolish={()=>{if(buildPreviewType||equipmentPreview)return;if(movingRoomId)onCancelMove?.();setBulldozer(v=>!v);}}
         onEndDemolish={()=>setBulldozer(false)} onToggle2D={onToggle2D}
         rooms={activeRooms} installed={totalProps} slots={totalSlots}
         moving={!!movingRoomId&&!!movingRoom} onCancelMove={onCancelMove}/>

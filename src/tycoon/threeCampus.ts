@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createEquipmentPreview,type EquipmentPreview } from "@/tycoon/art/equipmentPreview";
 import { createSampleTrolley,sampleTransfer,productionEffectKey } from "@/tycoon/art/productionEffects";
 import { batchEquipment, type EquipmentBatchStats } from "@/tycoon/art/equipmentBatch";
 import { StaffBatch } from "@/tycoon/art/staffBatch";
@@ -37,6 +38,7 @@ import {
   PARCELS,
   anchorTiles,
   canMoveRoom,
+  canInstall,
   canPlace,
   euro,
   hasTech,
@@ -182,6 +184,9 @@ export class ThreeCampus {
   private activityEffects = new THREE.Group();
   private selectionGroup = new THREE.Group();
   private buildPreviewGroup = new THREE.Group();
+  private equipmentPreviewGroup=new THREE.Group();
+  private equipmentPreviewAsset:ReturnType<typeof createEquipmentPreview>|null=null;
+  private equipmentPreviewKey="";
   private constructionGroup = new THREE.Group();
   private construction: {roomId:string;age:number;duration:number;reduced:boolean;trace:THREE.LineLoop;particles:THREE.Mesh[];phase:string}|null=null;
   private buildPreviewKey = "";
@@ -321,7 +326,7 @@ export class ThreeCampus {
     this.scene.add(this.effectsGroup);
     this.scene.add(this.phantomGroup);
     this.scene.add(this.activityEffects);
-    this.scene.add(this.selectionGroup,this.buildPreviewGroup,this.constructionGroup);
+    this.scene.add(this.selectionGroup,this.buildPreviewGroup,this.constructionGroup,this.equipmentPreviewGroup);
 
     // 6. Listeners (with touch pinch support)
     this.setupEventListeners();
@@ -787,7 +792,7 @@ export class ThreeCampus {
     const constructed=sameCompany&&previous&&game.week===previous.week&&this.selectedCell?game.rooms.find(r=>!previous.rooms.some(p=>p.id===r.id)):undefined;
     if(previous===game&&this.selectedRoomId===selectedRoomId&&this.selectedCell?.c===selectedCell?.c&&this.selectedCell?.r===selectedCell?.r)return;
     if(previous&&(game.week<previous.week||game.name!==previous.name||game.focus!==previous.focus)){
-      this.finishConstruction();delete this.renderer.domElement.dataset.constructionEvent;
+      this.finishConstruction();this.setEquipmentPreview(null);delete this.renderer.domElement.dataset.constructionEvent;
       this.staffBatch.setRigs([]);this.clearGroup(this.staffGroup);this.staffAgents=[];
       this.clearGroup(this.activityEffects);this.activityMotions=[];this.eventKeys.clear();this.eventWeek=-1;this.eventCounts={transfers:0,deliveries:0,fallbacks:0};
     }
@@ -892,6 +897,24 @@ export class ThreeCampus {
     this.frameDirty=true;
   }
 
+  public setEquipmentPreview(preview:EquipmentPreview|null){
+    const game=this.currentGame,room=game?.rooms.find(r=>r.id===preview?.roomId);
+    const anchor=room&&preview?anchorTiles(room)[preview.index]:undefined;
+    const slot=room&&preview?room.slots[preview.index]:undefined;
+    const visible=!!(game&&preview&&room&&anchor&&slot&&!slot.item&&this.selectedRoomId===room.id&&this.selectedSlotIndex===preview.index);
+    const block=visible&&game&&preview?canInstall(game,preview.roomId,preview.index,preview.defId,preview.mat):null;
+    const key=visible&&preview&&anchor?JSON.stringify([preview.roomId,preview.index,preview.defId,preview.mat,anchor.c,anchor.r,block]):"";
+    if(key===this.equipmentPreviewKey)return;
+    this.equipmentPreviewKey=key;
+    this.equipmentPreviewAsset?.root.removeFromParent();this.equipmentPreviewAsset?.dispose();this.equipmentPreviewAsset=null;
+    delete this.renderer.domElement.dataset.equipmentPreview;
+    this.frameDirty=true;
+    if(!visible||!preview||!anchor)return;
+    const asset=createEquipmentPreview(preview.defId,preview.mat,!block);
+    asset.root.position.set((anchor.c+.5-COLS/2)*TILE_SIZE,.16,(anchor.r+.5-ROWS/2)*TILE_SIZE);
+    this.equipmentPreviewGroup.add(asset.root);this.equipmentPreviewAsset=asset;
+    this.renderer.domElement.dataset.equipmentPreview=JSON.stringify({...preview,c:anchor.c,r:anchor.r,valid:!block,mode:asset.mode});
+  }
   public setSelectedSlot(index:number|null){
     if(this.selectedSlotIndex===index)return;
     this.selectedSlotIndex=index;this.updateSelection();
@@ -2130,7 +2153,7 @@ export class ThreeCampus {
       cancelAnimationFrame(this.animFrameId);
       this.animFrameId = null;
     }
-    this.finishConstruction();this.clearGroup(this.constructionGroup);
+    this.setEquipmentPreview(null);this.finishConstruction();this.clearGroup(this.constructionGroup);
     this.restoreSlab();this.clearGroup(this.selectionGroup);this.clearGroup(this.buildPreviewGroup);this.selectionMaterial.dispose();
     this.disposeStarterArt();
     this.clearGroup(this.environmentGroup);

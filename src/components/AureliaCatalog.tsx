@@ -84,7 +84,7 @@ export function GearCatalogCard({item,note,block,onBuy}:{item:GearDef;note:strin
 }
 
 type GearEntry={item:GearDef;note:string;block:string|null;variants:{mat:MatKey;block:string|null}[]};
-export function GearBrowser({entries,index,cash,onInstall}:{entries:GearEntry[];index:number;cash:number;onInstall:(id:string,mat?:MatKey)=>void}){
+export function GearBrowser({entries,index,cash,onInstall,onPreview}:{entries:GearEntry[];index:number;cash:number;onInstall:(id:string,mat?:MatKey)=>void;onPreview:(id:string|null,mat?:MatKey)=>void}){
  const [query,setQuery]=useState(""),[kind,setKind]=useState<GearDef["kind"]|"all">("all"),[available,setAvailable]=useState(false);
  const [selected,setSelected]=useState<string|null>(null),[material,setMaterial]=useState<MatKey|null>(null);
  const host=useRef<HTMLDivElement>(null),detail=useRef<HTMLDivElement>(null);
@@ -95,6 +95,7 @@ export function GearBrowser({entries,index,cash,onInstall}:{entries:GearEntry[];
  const selectedVariant=entry?.variants.find(v=>v.mat===material);
  const reason=entry?.block??(entry?.item.mats?(selectedVariant?selectedVariant.block:"Scegli il materiale da conservare."):null);
  useEffect(()=>{if(selected)detail.current?.focus();},[selected]);
+ useEffect(()=>{onPreview(entry?.item.id??null,material??undefined);return()=>onPreview(null);},[entry?.item.id,material,onPreview]);
  function back(){const id=selected;setSelected(null);setMaterial(null);requestAnimationFrame(()=>host.current?.querySelector<HTMLButtonElement>('[data-testid="install-gear-'+id+'"]')?.focus());}
  return <div ref={host} data-testid="gear-catalog" data-view={entry?"detail":"browse"} className="atelier-gear-browser">
    <div className="aurelia-catalog-header"><div><span className="aurelia-room-kicker">Postazione {index+1}</span><strong>Attrezzature</strong></div><small>{entries.filter(g=>!g.block).length}/{entries.length} disponibili</small></div>
@@ -106,6 +107,7 @@ export function GearBrowser({entries,index,cash,onInstall}:{entries:GearEntry[];
      <p className="atelier-gear-description">{entry.note}</p>
      <div className="atelier-build-costs"><div><span>Acquisto</span><strong>{euro(entry.item.cost)}</strong></div><div><span>Mantenimento</span><strong>{euro(entry.item.upkeep)}/sett.</strong></div><div><span>Cassa dopo acquisto</span><strong>{euro(cash-entry.item.cost)}</strong></div></div>
      <GearFacts item={entry.item}/>
+     <p className="atelier-gear-description">In vista 3D: anteprima sulla postazione selezionata. Verde se installabile, rosso se manca un requisito. Nessun acquisto fino alla conferma.</p>
      <p className="atelier-gear-description">Tecnologia: {entry.item.tech?techDef(entry.item.tech).name:"Nessuna"}</p>
      {entry.item.mats&&<div className="atelier-gear-variants" role="group" aria-label="Materiale da conservare"><strong>Materiale da conservare</strong>{entry.variants.map(({mat,block})=><button type="button" className="aurelia-material-choice" key={mat} data-testid={"gear-material-"+mat} disabled={!!block} aria-pressed={material===mat} onClick={()=>setMaterial(mat)}><strong>{MAT_LABEL[mat]}</strong><small>{block??(material===mat?"Selezionato":"Scegli")}</small></button>)}</div>}
      {reason?<AtelierStatus tone="blocked">{reason}</AtelierStatus>:<AtelierStatus tone="ready">Pronto per l'installazione</AtelierStatus>}
