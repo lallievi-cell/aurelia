@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { campusNavigation, corridorPatrol } from "@/tycoon/engine/navigation";
 import { roomActivity, corridorRoute } from "@/tycoon/engine/activity";
 import {
   grassTexture,
@@ -89,6 +90,7 @@ interface StaffAgent {
   targetPos: THREE.Vector3;
   homePos: THREE.Vector3;
   patrolPoints: THREE.Vector3[];
+  patrolIndex:number;
   state: "working" | "walking" | "idle";
   fixedStation?:boolean;
   stateTimer: number;
@@ -1468,11 +1470,13 @@ export class ThreeCampus {
     const bumperMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.85, roughness: 0.2 });
 
     // Check if an adjacent tile connects to this corridor
-    const isConnected = (nc: number, nr: number) => {
+    const nav=campusNavigation(game);
+    const isConnected = (nc: number, nr: number, c:number,r:number) => {
       if (nc < 0 || nc >= COLS || nr < 0 || nr >= ROWS) return false;
       const t = game.tiles[nr]?.[nc];
       if (!t) return false;
-      return Boolean(t.corridor || t.roomId);
+      if(t.roomId){const door=nav.doors.get(t.roomId);return !!door&&door.inside.c===nc&&door.inside.r===nr&&door.outside.c===c&&door.outside.r===r;}
+      return t.corridor;
     };
 
     for (let r = 0; r < ROWS; r++) {
@@ -1490,10 +1494,10 @@ export class ThreeCampus {
         this.corridorsGroup.add(walkFloor);
 
         // Check 4 orthogonal neighbor connections
-        const hasN = isConnected(c, r - 1);
-        const hasS = isConnected(c, r + 1);
-        const hasE = isConnected(c + 1, r);
-        const hasW = isConnected(c - 1, r);
+        const hasN = isConnected(c,r-1,c,r);
+        const hasS = isConnected(c,r+1,c,r);
+        const hasE = isConnected(c+1,r,c,r);
+        const hasW = isConnected(c-1,r,c,r);
         const connCount = (hasN ? 1 : 0) + (hasS ? 1 : 0) + (hasE ? 1 : 0) + (hasW ? 1 : 0);
 
         // --- PROTECTIVE STAINLESS STEEL PERIMETER BUMPERS ---
@@ -1585,106 +1589,27 @@ export class ThreeCampus {
 
     // Render unassigned staff strolling along corridors & campus
     const unassignedStaff = game.staff.filter((s) => !s.roomId);
-    const corridorTiles: { c: number; r: number }[] = [];
-    for (let r = 0; r < ROWS; r++) {
-      for (let c = 0; c < COLS; c++) {
-        if (game.tiles[r]?.[c]?.corridor) corridorTiles.push({ c, r });
-      }
-    }
-    if (corridorTiles.length === 0) corridorTiles.push({ c: 3, r: 1 }, { c: 3, r: 2 });
-
-    unassignedStaff.forEach((staffMember, index) => {
-      const tile = corridorTiles[index % corridorTiles.length]!;
-      const hX = (tile.c - COLS / 2 + 0.5) * TILE_SIZE;
-      const hZ = (tile.r - ROWS / 2 + 0.5) * TILE_SIZE;
-
-      const patrolPoints = corridorTiles.map(
-        (t) => new THREE.Vector3((t.c - COLS / 2 + 0.5) * TILE_SIZE, 0.16, (t.r - ROWS / 2 + 0.5) * TILE_SIZE)
-      );
-
-      this.createAnimatedStaffAgent(
-        staffMember.id,
-        staffMember.role,
-        "corridor",
-        this.staffGroup,
-        hX,
-        0.16,
-        hZ,
-        patrolPoints
-      );
+    const nav=campusNavigation(game);
+    const corridorTiles=[...nav.reachable].map(key=>{const [c,r]=key.split(",").map(Number);return {c:c!,r:r!};});
+    const hq=game.rooms.find(r=>r.type==="hq");
+    unassignedStaff.forEach((staffMember,index)=>{
+      const tile=corridorTiles[index%corridorTiles.length];
+      const home=tile??(hq?{c:hq.c,r:hq.r}:null);
+      if(!home)return;
+      const world=(t:{c:number;r:number})=>new THREE.Vector3((t.c-COLS/2+0.5)*TILE_SIZE,0.16,(t.r-ROWS/2+0.5)*TILE_SIZE);
+      const pos=world(home);
+      const patrol=tile?corridorPatrol(nav,tile).map(world):[pos];
+      this.createAnimatedStaffAgent(staffMember.id,staffMember.role,"corridor",this.staffGroup,pos.x,pos.y,pos.z,patrol,tile?undefined:false);
     });
   }
 
-  // Helper to determine the single smartest door location for a room based on adjacent corridors
-  private findSmartRoomDoor(room: Room, game: Game): { wall: "S" | "E" | "W" | "N"; relX: number; relZ: number; rotY: number } {
-    const roomW = room.w * TILE_SIZE;
-    const roomD = room.h * TILE_SIZE;
-    const roomCenterX = (room.c + room.w / 2 - COLS / 2) * TILE_SIZE;
-    const roomCenterZ = (room.r + room.h / 2 - ROWS / 2) * TILE_SIZE;
-
-    // 1. Check South perimeter (preferred primary entrance facing camera)
-    for (let c = room.c; c < room.c + room.w; c++) {
-      const tile = game.tiles[room.r + room.h]?.[c];
-      if (tile?.corridor) {
-        const tileWorldX = (c + 0.5 - COLS / 2) * TILE_SIZE;
-        return {
-          wall: "S",
-          relX: tileWorldX - roomCenterX,
-          relZ: roomD / 2 - 0.08,
-          rotY: 0,
-        };
-      }
-    }
-
-    // 2. Check East perimeter
-    for (let r = room.r; r < room.r + room.h; r++) {
-      const tile = game.tiles[r]?.[room.c + room.w];
-      if (tile?.corridor) {
-        const tileWorldZ = (r + 0.5 - ROWS / 2) * TILE_SIZE;
-        return {
-          wall: "E",
-          relX: roomW / 2 - 0.08,
-          relZ: tileWorldZ - roomCenterZ,
-          rotY: -Math.PI / 2,
-        };
-      }
-    }
-
-    // 3. Check West perimeter
-    for (let r = room.r; r < room.r + room.h; r++) {
-      const tile = game.tiles[r]?.[room.c - 1];
-      if (tile?.corridor) {
-        const tileWorldZ = (r + 0.5 - ROWS / 2) * TILE_SIZE;
-        return {
-          wall: "W",
-          relX: -roomW / 2 + 0.08,
-          relZ: tileWorldZ - roomCenterZ,
-          rotY: Math.PI / 2,
-        };
-      }
-    }
-
-    // 4. Check North perimeter
-    for (let c = room.c; c < room.c + room.w; c++) {
-      const tile = game.tiles[room.r - 1]?.[c];
-      if (tile?.corridor) {
-        const tileWorldX = (c + 0.5 - COLS / 2) * TILE_SIZE;
-        return {
-          wall: "N",
-          relX: tileWorldX - roomCenterX,
-          relZ: -roomD / 2 + 0.08,
-          rotY: Math.PI,
-        };
-      }
-    }
-
-    // 5. Default fallback if no corridor touches room: center of South wall
-    return {
-      wall: "S",
-      relX: 0,
-      relZ: roomD / 2 - 0.08,
-      rotY: 0,
-    };
+  private findSmartRoomDoor(room:Room,game:Game):{wall:"S"|"E"|"W"|"N";relX:number;relZ:number;rotY:number;exists:boolean}{
+    const door=campusNavigation(game).doors.get(room.id);
+    const w=room.w*TILE_SIZE,d=room.h*TILE_SIZE;
+    if(!door)return {wall:"S",relX:0,relZ:d/2-0.08,rotY:0,exists:false};
+    const x=(door.inside.c+0.5-room.c-room.w/2)*TILE_SIZE;
+    const z=(door.inside.r+0.5-room.r-room.h/2)*TILE_SIZE;
+    return {wall:door.side,relX:door.side==="E"?w/2-0.08:door.side==="W"?-w/2+0.08:x,relZ:door.side==="S"?d/2-0.08:door.side==="N"?-d/2+0.08:z,rotY:({S:0,E:-Math.PI/2,W:Math.PI/2,N:Math.PI} as const)[door.side],exists:true};
   }
 
   private buildSingleRoom(game: Game, room: Room, unpoweredList: { roomId: string; index: number }[]) {
@@ -1945,6 +1870,27 @@ export class ThreeCampus {
     statusBeacon.position.set(stackX, wallHeight + 0.48, 0);
     northGroup.add(statusBeacon);
 
+    // Preserve the wall's materials, windows and trim while cutting the selected opening.
+    const cutRearDoor=(group:THREE.Group,axis:"x"|"z",center:number)=>{
+      for(const child of [...group.children]){
+        if(!(child instanceof THREE.Mesh)||!(child.geometry instanceof THREE.BoxGeometry)||child.position.y>=wallHeight)continue;
+        const geo=child.geometry.parameters,extent=axis==="x"?geo.width:geo.depth;
+        const lo=child.position[axis]-extent/2,hi=child.position[axis]+extent/2;
+        const gapLo=center-0.65,gapHi=center+0.65;
+        if(hi<=gapLo||lo>=gapHi)continue;
+        group.remove(child);
+        for(const [a,b] of [[lo,Math.min(hi,gapLo)],[Math.max(lo,gapHi),hi]]){
+          const width=b!-a!;
+          if(width<=0.015)continue;
+          const part=child.clone();
+          part.geometry=new THREE.BoxGeometry(axis==="x"?width:geo.width,geo.height,axis==="z"?width:geo.depth);
+          part.position[axis]=(a!+b!)/2;
+          group.add(part);
+        }
+        child.geometry.dispose();
+      }
+    };
+    if(smartDoor.exists&&smartDoor.wall==="N")cutRearDoor(northGroup,"x",smartDoor.relX);
     roomRoot.add(northGroup);
 
     // --- WEST WALL (REAR SIDE, X-) ---
@@ -2017,6 +1963,7 @@ export class ThreeCampus {
     westLed.position.set(wallThick / 2 + 0.09, wallHeight - 0.04, 0);
     westGroup.add(westLed);
 
+    if(smartDoor.exists&&smartDoor.wall==="W")cutRearDoor(westGroup,"z",smartDoor.relZ);
     roomRoot.add(westGroup);
 
     // --- FRONT LOW SANITARY CURBS (South & East) ADAPTED TO DOOR OPENING ---
@@ -2024,7 +1971,7 @@ export class ThreeCampus {
     const doorGapWidth = 1.3;
 
     // Build South curb (with doorway opening if door is on South)
-    if (smartDoor.wall === "S") {
+    if (smartDoor.exists && smartDoor.wall === "S") {
       // Left segment of South curb
       const leftW = Math.max(0.1, smartDoor.relX - (-roomW / 2) - doorGapWidth / 2);
       if (leftW > 0.15) {
@@ -2062,7 +2009,7 @@ export class ThreeCampus {
     }
 
     // Build East curb (with doorway opening if door is on East)
-    if (smartDoor.wall === "E") {
+    if (smartDoor.exists && smartDoor.wall === "E") {
       // Back segment of East curb
       const backD = Math.max(0.1, smartDoor.relZ - (-roomD / 2) - doorGapWidth / 2);
       if (backD > 0.15) {
@@ -2101,7 +2048,7 @@ export class ThreeCampus {
 
     // --- 3. DYNAMIC AIRLOCK ENTRANCE PORTAL & DECONTAMINATION STICKY MAT ---
     // Placed exactly on the selected smart connecting edge facing the corridor!
-    this.createAirlockDoorPortal(
+    if(smartDoor.exists)this.createAirlockDoorPortal(
       roomRoot,
       smartDoor.relX,
       smartDoor.relZ,
@@ -2957,6 +2904,7 @@ export class ThreeCampus {
       targetPos: new THREE.Vector3(x, y, z),
       homePos: new THREE.Vector3(x, y, z),
       patrolPoints,
+      patrolIndex:0,
       state: crewWorking===false?"idle":"working",
       fixedStation:crewWorking!==undefined,
       stateTimer: 2 + Math.random() * 4,
@@ -3018,7 +2966,8 @@ export class ThreeCampus {
         agent.rightLegGroup.rotation.x = 0;
 
         if (!agent.fixedStation && agent.stateTimer <= 0) {
-          const nextTarget = agent.patrolPoints[Math.floor(Math.random() * agent.patrolPoints.length)] || agent.homePos;
+          agent.patrolIndex=(agent.patrolIndex+1)%Math.max(1,agent.patrolPoints.length);
+          const nextTarget=agent.patrolPoints[agent.patrolIndex]??agent.homePos;
           agent.targetPos.copy(nextTarget);
           agent.state = "walking";
           agent.stateTimer = 4 + Math.random() * 4;
@@ -3027,7 +2976,7 @@ export class ThreeCampus {
         const toTarget = agent.targetPos.clone().sub(agent.currentPos);
         const dist = toTarget.length();
 
-        if (dist < 0.08 || agent.stateTimer <= 0) {
+        if (dist < 0.08) {
           agent.currentPos.copy(agent.targetPos);
           agent.group.position.copy(agent.currentPos);
           agent.state = "working";

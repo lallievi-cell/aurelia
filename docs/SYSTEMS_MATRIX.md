@@ -10,7 +10,7 @@ This is a source-level audit (not human or visual playtest). R0–R1.2 automated
 | Production | finite shared QC, atomic lot reservation, delivery feedback | retain and extend | M1/M3 | no duplicate pay, blocked recovery, visible queues |
 | QC | actual per-room workload, aggregate work budget | retain; station assignment later | M2/M3 | capacity and assignment invariants |
 | Staff | skills, traits, XP/morale field; decorative patrols/poses, no full autonomous needs | rebuild behavior not entire engine | M2 | task/route/reservation/energy tests |
-| Room graph | onlineSet floods all room tiles; visual transfer BFS only corridors | replace with door graph, migrate layouts | M2/M3 | no wall shortcuts, repair suggestions |
+| Room graph | M2.1b shared corridor-only graph, selected doors, legacy repair, active services and visual paths | validate release, then task allocation and movement | M2/M3 | no wall shortcuts, repair suggestions |
 | Construction | fixed footprints/slots, move/expand; limited creative design | retain first slice, rotate and personalize | M3 | preview/collision/undo/save tests |
 | Power/materials | power budget, auto-buy, stocks | simplify UI, preserve invariants | M3 | visible outage/recovery, no negatives |
 | Quality | target convergence, audit cooldown, probabilistic risk | keep simple reliability; remove grind | M4 | predictable risk, no repeated audit reward |

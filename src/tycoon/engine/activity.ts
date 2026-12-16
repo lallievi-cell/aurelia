@@ -1,3 +1,4 @@
+import { campusNavigation, doorRoute, type Cell } from "@/tycoon/engine/navigation";
 import { gearOn, gearOperational, productionStatus, qcRoomCapacity, roomOnline, researchPlan, type Game, type Room } from "@/tycoon/model";
 import { roomIssue } from "@/tycoon/engine/guidance";
 export type Activity = {kind:"idle"|"making"|"checking"|"waiting"|"blocked";label:string;machineIds:string[];crewWorking:boolean};
@@ -30,27 +31,4 @@ export function roomActivity(g:Game,room:Room):Activity|null{
   const equipped=room.slots.some((s,i)=>s.item?.defId===filter&&gearOn(g,room.id,i));
   return {kind:"making",label:"Produzione",machineIds:[job.step==="filtro"&&equipped?filter:reactor],crewWorking:true};
 }
-export type Cell={c:number;r:number};
-const key=({c,r}:Cell)=>c+","+r;
-function neighbors({c,r}:Cell):Cell[]{return [{c:c+1,r},{c:c-1,r},{c,r:r+1},{c,r:r-1}];}
-function adjacentCorridors(g:Game,room:Room):Cell[]{
-  const cells:Cell[]=[];
-  for(let c=room.c;c<room.c+room.w;c++)cells.push({c,r:room.r-1},{c,r:room.r+room.h});
-  for(let r=room.r;r<room.r+room.h;r++)cells.push({c:room.c-1,r},{c:room.c+room.w,r});
-  return cells.filter(({c,r})=>g.tiles[r]?.[c]?.corridor&&!g.tiles[r]?.[c]?.roomId);
-}
-/** Visual handoff only. Never travel through walls or change production timing. */
-export function corridorRoute(g:Game,from:Room,to:Room):Cell[]{
-  const starts=adjacentCorridors(g,from),ends=new Set(adjacentCorridors(g,to).map(key));
-  const queue=starts.map(c=>[c]);const seen=new Set(starts.map(key));
-  for(let i=0;i<queue.length;i++){
-    const path=queue[i]!,last=path[path.length-1]!;
-    if(ends.has(key(last)))return path;
-    for(const n of neighbors(last)){
-      const tile=g.tiles[n.r]?.[n.c];
-      if(!tile?.corridor||tile.roomId||seen.has(key(n)))continue;
-      seen.add(key(n));queue.push([...path,n]);
-    }
-  }
-  return [];
-}
+export function corridorRoute(g:Game,from:Room,to:Room):Cell[]{return doorRoute(campusNavigation(g),from.id,to.id);}
