@@ -239,3 +239,25 @@
 .aurelia-shell .atelier-build-specs dd{margin:2px 0;font-size:12px;font-weight:700;overflow-wrap:anywhere;}
 .aurelia-shell .atelier-build-detail>[data-testid="confirm-room-build"]{width:100%;min-height:48px;}
 @media(max-width:360px){.aurelia-shell .atelier-build-filters .atelier-command .atelier-icon{display:none;}.aurelia-shell .atelier-build-card-art{gap:4px;}}
+
+/* UX2.4b — the construction project stays above the map, not in a modal. */
+.aurelia-shell .atelier-placement-panel{position:absolute;z-index:25;left:8px;bottom:8px;width:min(380px,calc(100% - 16px));display:grid;gap:7px;padding:8px 10px;background:#f8f5e8;color:#243832;border:1px solid #a4b2a1;border-top:3px solid #ba8b43;border-radius:8px;box-shadow:0 4px 14px #152c3550;}
+.aurelia-shell .atelier-placement-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;}
+.aurelia-shell .atelier-placement-heading>div{display:grid;gap:2px;min-width:0;}
+.aurelia-shell .atelier-placement-heading span{font-size:10px;font-weight:750;color:#52645b;letter-spacing:.08em;}
+.aurelia-shell .atelier-placement-heading strong{font:600 19px/1.1 Georgia,serif;overflow-wrap:anywhere;}
+.aurelia-shell .atelier-placement-status{display:grid;gap:3px;}
+.aurelia-shell .atelier-placement-status small{font-size:11px;color:#52645b;}
+.aurelia-shell .atelier-placement-actions{display:grid;gap:6px;}
+.aurelia-shell .atelier-placement-nudge{display:flex;gap:3px;}
+.aurelia-shell .atelier-placement-actions>[data-testid="confirm-room-build"]{min-height:44px;width:100%;font-size:13px;}
+.aurelia-shell .atelier-stage:has(.atelier-placement-panel) .atelier-camera-tray{bottom:auto;top:66px;right:6px;}
+.aurelia-shell .aurelia-stage:has(.atelier-placement-panel) .atelier-camera-tray{bottom:auto;top:66px;right:6px;}
+.aurelia-shell .aurelia-stage:has(.atelier-placement-panel) .atelier-actions-tray button[aria-label="Demolisci"]{display:none;}
+@media(orientation:landscape) and (max-height:600px){
+ .aurelia-shell .atelier-placement-panel{width:min(310px,calc(100% - 16px));gap:4px;padding:5px 8px;bottom:5px;}
+ .aurelia-shell .atelier-placement-heading strong{font-size:16px;}
+ .aurelia-shell .atelier-placement-actions{grid-template-columns:1fr;gap:4px;}
+ .aurelia-shell .atelier-placement-status small{font-size:10px;}
+ .aurelia-shell .aurelia-stage:has(.atelier-placement-panel) .atelier-camera-tray{top:58px;}
+}
