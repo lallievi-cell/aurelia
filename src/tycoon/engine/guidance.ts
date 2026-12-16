@@ -1,12 +1,13 @@
+import { campusNavigation } from "@/tycoon/engine/navigation";
 import { introUpgrades } from "@/tycoon/engine/session";
-import { canPlace, deskLines, gearOn, onlineSet, releaseReady, roomOnline, staffIn, roomDef, productionStatus,
+import { canPlace, deskLines, gearOn, releaseReady, roomOnline, staffIn, roomDef, productionStatus,
   type Game, type Room, type RoomType, type BriefTab } from "@/tycoon/model";
 
 export type CampusHint={title:string; detail:string; action:string; tab:BriefTab; roomId?:string;
   cell?:{c:number;r:number}; suggestedRoom?: "pilot"|"qc"; intent?:"play"|"upgrade"; tone:"next"|"warning"|"good"; step?:number};
 
 function buildCell(g:Game,type:"pilot"|"qc"){
-  const connected=onlineSet(g);
+  const connected=campusNavigation(g).reachable;
   const def=roomDef(type);
   const preferred=type==="pilot"?{c:4,r:0}:{c:4,r:3};
   const cells=[preferred,...g.tiles.flatMap((row,r)=>row.map((_,c)=>({c,r})))];
