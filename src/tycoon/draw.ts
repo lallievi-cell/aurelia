@@ -1,3 +1,4 @@
+import { campusNavigation } from "@/tycoon/engine/navigation";
 import { COLS, ROWS, PARCELS, anchorTiles, euro, hasTech, powerReport, roomOnline, roomTiles, type Game, type Room, type RoomType } from "@/tycoon/model";
 import { getActiveFloating } from "@/tycoon/floating";
 
@@ -831,7 +832,8 @@ function drawRoom(ctx: CanvasRenderingContext2D, game: Game, room: Room, m: Metr
       const other = game.tiles[edge.nr]?.[edge.nc];
       if (other?.roomId === room.id) continue;
       if (other?.roomId && edge.nc + edge.nr > tile.c + tile.r) continue;
-      const door = !!other?.corridor && !other.roomId;
+      const entry=campusNavigation(game).doors.get(room.id);
+      const door=!!entry&&entry.inside.c===tile.c&&entry.inside.r===tile.r&&entry.outside.c===edge.nc&&entry.outside.r===edge.nr;
       const tone = edge.far ? look.wall : look.wallDark;
       if (selected) strokeRim(ctx, edge.a, edge.b, PAL.amber, width + 3, 0, door);
       strokeRim(ctx, edge.a, edge.b, tone, width, 0, door);
