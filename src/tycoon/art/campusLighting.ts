@@ -77,7 +77,9 @@ export class ContactShadows {
   private mesh:THREE.InstancedMesh|null=null;
   private capacity=0;
   count=0;
-  constructor(private parent:THREE.Object3D){
+  private parent:THREE.Object3D;
+  constructor(parent:THREE.Object3D){
+    this.parent=parent;
     this.texture=new THREE.DataTexture(contactShadowPixels(),32,32,THREE.RGBAFormat);
     this.texture.minFilter=THREE.LinearFilter;this.texture.magFilter=THREE.LinearFilter;
     this.texture.needsUpdate=true;
