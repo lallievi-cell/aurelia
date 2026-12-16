@@ -1,3 +1,4 @@
+import { StaffTaskControl } from "@/components/StaffTaskControl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, FlaskConical, GitBranch, Globe2, Landmark, Map as MapIcon, Minus, Move, Pause, Play, Plus, ScrollText, Users, X } from "lucide-react";
 import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp } from "@/tycoon/audio";
@@ -89,6 +90,7 @@ import {
   roomLevelNote,
   roomOnline,
   seatsFor,
+  staffTaskPlan,
   scienceRate,
   researchPlan,
   setResearchPriority,
@@ -1762,6 +1764,7 @@ function Pips({ n }: { n: number }) {
 function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }) {
   const [role, setRole] = useState<Role | "tutti">("tutti");
   const cap = headroom(game);
+  const tasks=staffTaskPlan(game);
   const bench = game.staff.filter((member) => !member.roomId).reduce((sum, member) => sum + member.salary, 0);
   const visible = role === "tutti" ? game.staff : game.staff.filter((member) => member.role === role);
   const waiting = role === "tutti" ? game.candidates : game.candidates.filter((member) => member.role === role);
@@ -1826,6 +1829,7 @@ function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }
               </div>
             )}
             <p className="mt-2 text-sm">{dutyOf(game, member)}</p>
+            <StaffTaskControl game={game} member={member} task={tasks.find(t=>t.staffId===member.id)} apply={apply}/>
             <p className="text-sm text-mist">{TRAIT_NOTE[member.trait]}</p>
             <div className="mt-2 flex flex-wrap gap-1">
               {member.roomId ? (

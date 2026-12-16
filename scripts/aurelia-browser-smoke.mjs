@@ -153,6 +153,16 @@ async function run(profile){
     assert.equal(g.researchPriority,"knowledge");
     await snap("05-research");
     result.steps.push("research-unlock","research-priority");
+    await page.getByRole("button",{name:"Staff",exact:true}).click();
+    await page.getByTestId("staff-operator").getByRole("button",{name:"Panchina",exact:true}).click();
+    await page.getByTestId("auto-staff-operator").click();
+    g=await read(page);
+    const operator=g.staff.find(s=>s.role==="operator");
+    assert.equal(operator.autoAssign,true);
+    assert.equal(operator.roomId,g.rooms.find(r=>r.type==="pilot").id);
+    await page.getByTestId("staff-task-operator").getByText("Assegnazione automatica",{exact:true}).waitFor({state:"visible"});
+    await snap("06-auto-staff");
+    result.steps.push("auto-staff");
     await page.getByRole("button",{name:"Campus",exact:true}).click();
     await page.reload({waitUntil:"domcontentloaded"});
     await checkScene(page);
@@ -164,6 +174,7 @@ async function run(profile){
     assert.equal(restored.firstImprovement,g.firstImprovement);
     assert.equal(restored.researchPriority,"knowledge");
     assert.ok(restored.tech.includes("scoperta"));
+    assert.equal(restored.staff.find(s=>s.role==="operator").autoAssign,true);
     result.steps.push("reload");
     result.finalLayout=await checkLayout(page,name+" reload");
     if(name==="mobile"){
