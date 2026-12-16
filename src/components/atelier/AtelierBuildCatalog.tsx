@@ -31,7 +31,7 @@ export function AtelierBuildCatalog({entries,suggested,cash,onBuild}:{entries:En
    <dl className="atelier-build-specs"><div><dt>Ingombro</dt><dd>{entry.def.w} × {entry.def.h}</dd></div><div><dt>Postazioni</dt><dd>{entry.def.anchors}</dd></div><div><dt>Personale</dt><dd>{entry.def.roleLabel||"Non richiesto"}</dd></div><div><dt>Tecnologia</dt><dd>{entry.def.tech?techDef(entry.def.tech).name:"Nessuna"}</dd></div></dl>
    <p className="atelier-build-note">La stanza viene costruita vuota. Attrezzature e personale hanno costi separati.</p>
    {entry.block?<AtelierStatus tone="blocked">{entry.block}</AtelierStatus>:<AtelierStatus tone="ready">Posizione disponibile</AtelierStatus>}
-   <AtelierCommand data-testid="confirm-room-build" variant="primary" glyph="build" disabled={!!entry.block} onClick={()=>onBuild(entry.def.type)}>Costruisci · {euro(entry.def.shell)}</AtelierCommand>
+   <AtelierCommand data-testid="preview-room-build" variant="primary" glyph="build" disabled={!!entry.block} onClick={()=>onBuild(entry.def.type)}>Posiziona nel campus</AtelierCommand>
   </div>:<>
    <div className="atelier-build-filters">
     <label className="atelier-build-search"><AtelierIcon name="search"/><input type="search" aria-label="Cerca stanza" placeholder="Cerca stanza..." value={query} onChange={e=>setQuery(e.target.value)}/></label>
