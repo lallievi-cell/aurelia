@@ -671,6 +671,11 @@ test("idle conversations pair nearby colleagues only, alternate turns and yield 
   assert.ok(rig.arms[0].joint.rotation.x<-.5);
   poseStaffRig(rig,"working",3,0);
   assert.equal(rig.root.userData.socialGesture,null);assert.equal(rig.root.userData.socialPartner,null);
+  poseStaffRig(rig,"resting",3,0,{gesture:"check",strength:1,social:socialBeat(2.2,pair,"a").gesture,task:{activity:"gloves",strength:1,phase:0}});
+  assert.equal(rig.root.userData.pose,"resting");
+  assert.equal(rig.root.userData.socialGesture,null);
+  assert.equal(rig.root.userData.socialPartner,null);
+  assert.equal(rig.root.userData.ambientActivity,null);
  }finally{geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());}
 });
 
@@ -704,6 +709,9 @@ test("HQ breaks use existing safe space and never override work or cleanroom res
  assert.equal(isCommonIdle("pilot",null,"lab","idle",null),false);
  assert.equal(isCommonIdle("hq","lab","hq","idle",null),false);
  assert.equal(isCommonIdle("hq","hq","hq","working",0),false);
+ assert.equal(isCommonIdle("lounge","lounge","lounge","resting",null),false);
+ assert.equal(isCommonIdle("canteen",null,"canteen","resting",null),false);
+ assert.equal(isCommonIdle("hq",null,"hq","walking",null),false);
  assert.equal(mayVisitRefreshment("hq","commercial"),true);
  assert.equal(mayVisitRefreshment("hq","operator"),false);
  assert.equal(mayVisitRefreshment("sterile","commercial"),false);
