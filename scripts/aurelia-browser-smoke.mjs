@@ -19,6 +19,16 @@ async function checkScene(page){
   await page.waitForFunction(()=>{const c=document.querySelector('[data-testid="campus-scene"] canvas');return c&&c.width>0&&c.height>0;});
   assert.equal(await page.getByText("Accelerazione 3D non disponibile",{exact:true}).count(),0,"3D must not fall back");
 }
+async function checkStaffAgents(page){
+  const g=await read(page);
+  await page.waitForFunction(expected=>{
+    const canvas=document.querySelector('[data-testid="campus-scene"] canvas');
+    const raw=canvas?.dataset.staffAgents;if(!raw)return false;
+    const rows=JSON.parse(raw);
+    return rows.length===expected.length&&new Set(rows.map(r=>r.id)).size===rows.length&&expected.every(s=>rows.some(r=>r.id===s.id&&r.roomId===(s.roomId??"corridor")&&r.meshId));
+  },g.staff.map(({id,roomId})=>({id,roomId})));
+  return JSON.parse(await page.getByTestId("campus-scene").locator("canvas").getAttribute("data-staff-agents"));
+}
 async function checkLayout(page,label){
   const layout=await page.evaluate(()=>{
     const rect=document.querySelector('[data-testid="game-stage"]').getBoundingClientRect();
@@ -68,6 +78,7 @@ async function run(profile){
     await page.goto(url,{waitUntil:"domcontentloaded"});
     await page.getByRole("button",{name:"Apri il lotto",exact:true}).click();
     await checkScene(page);
+    const initialAgents=await checkStaffAgents(page);
     assert.equal((await read(page)).stats.batches,0);
     result.initialLayout=await checkLayout(page,name+" initial");
     await snap("01-new-campus");
@@ -82,6 +93,9 @@ async function run(profile){
     await build("pilot");
     await equip("pilot","reattore");
     await assign("operator","pilot");
+    const assignedAgents=await checkStaffAgents(page);
+    for(const a of initialAgents)assert.equal(assignedAgents.find(r=>r.id===a.id)?.meshId,a.meshId,"staff mesh must survive room construction and assignment");
+    result.steps.push("persistent-staff-agents");
     await build("qc");
     await equip("qc","bilancia");
     await next();
@@ -92,6 +106,7 @@ async function run(profile){
     await page.getByTestId("campus-inspector").getByTestId("unassign-qa").click();
     assert.equal((await read(page)).staff.some(s=>s.role==="qa"&&s.roomId),false);
     await assign("qa","qc");
+    await checkStaffAgents(page);
     result.steps.push("qc-recovery");
     await next();
     const offer=page.getByTestId("offer-pilota").filter({hasText:"Primo ordine"}).first();
@@ -156,6 +171,7 @@ async function run(profile){
     await page.getByRole("button",{name:"Campus",exact:true}).click();
     await page.reload({waitUntil:"domcontentloaded"});
     await checkScene(page);
+    await checkStaffAgents(page);
     const restored=await read(page);
     assert.equal(restored.cash,g.cash);
     assert.equal(restored.stats.batches,g.stats.batches);
