@@ -217,7 +217,12 @@ async function run(profile){
     await page.evaluate(({key,value})=>localStorage.setItem(key,JSON.stringify(value)),{key:saveKey,value:arrival});
     await page.reload({waitUntil:"domcontentloaded"});
     await checkScene(page);
-    assert.equal((await read(page)).staffMotion[operator.id].state,"walking");
+    // normalize() replans motion in memory; localStorage is not rewritten on load.
+    // Read the actual renderer snapshot before a command commits the normalized game.
+    await page.waitForFunction(id=>{
+      const canvas=document.querySelector('[data-testid="campus-scene"] canvas');
+      return JSON.parse(canvas?.dataset.staffAgents||"[]").some(a=>a.id===id&&a.pose==="walking");
+    },operator.id,{timeout:15000});
     const beforeArrival=await checkStaffAgents(page);
     assert.equal(beforeArrival.find(a=>a.id===operator.id).physicalRoomId,hq.id,"assignment alone cannot teleport operator");
     await page.getByRole("button",{name:"Avanza di una settimana",exact:true}).click();
