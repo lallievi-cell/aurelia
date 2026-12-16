@@ -39,7 +39,7 @@ class ProductionKit{
  cyl(r:number,h:number,x:number,y:number,z:number,f:Finish,parent:THREE.Object3D=this.root){
   return this.mesh(parent,"c"+[r,h].join(":"),()=>new THREE.CylinderGeometry(r,r,h,18),f,x,y,z);
  }
- dome(r:number,h:number,x:number,y:number,z:number,f:Finish,up=true){
+ dome(r:number,h:number,x:number,y:number,z:number,f:Finish){
   const m=this.mesh(this.root,"d"+r,()=>new THREE.SphereGeometry(r,20,10),f,x,y,z);
   m.scale.y=h/r;return m;
  }
