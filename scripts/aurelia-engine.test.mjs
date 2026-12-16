@@ -1774,3 +1774,58 @@ test("welfare distinguishes live capacity, tracked roles and missing historical 
  assert.equal(welfareModule.staffWelfare({...fixture,productionReport:{...report,week:fixture.week-1}}).visits,null);
  assert.equal(welfareModule.staffWelfare({...fixture,staff:[]}).averageEnergy,null);
 });
+
+const researchOverviewModule=load("src/tycoon/engine/researchOverview.ts");
+test("research overview distinguishes blocked, allocated, waiting, review and terminal states",()=>{
+ let {g,labId}=setupResearch();
+ g=model.startProgram(g,"Infezioni","chimica");
+ assert.equal(typeof g,"object");
+ const program=g.pipeline[0];
+ const before=JSON.stringify(g),view=researchOverviewModule.researchOverview(g);
+ assert.equal(view.rows[0].status,"working");
+ assert.equal(view.rows[0].roomId,labId);
+ assert.equal(JSON.stringify(g),before);
+ const queued=researchOverviewModule.researchOverview(model.setResearchPriority(g,"knowledge"));
+ assert.equal(queued.rows[0].status,"queued");
+ assert.equal(queued.rows[0].roomId,null);
+ const fixture={...g,pipeline:[{...program,stage:"discovery",waiting:true},{...program,id:"review-fixture",stage:"review",waiting:false,reviewLeft:3},{...program,id:"approved-fixture",stage:"approved",waiting:false},{...program,id:"archive-fixture",stage:"failed",waiting:false}]};
+ const rows=researchOverviewModule.researchOverview(fixture).rows;
+ assert.equal(rows.find(r=>r.program.id===program.id).status,model.researchGate(fixture,fixture.pipeline[0])?"blocked":"decision");
+ assert.equal(rows.find(r=>r.program.id==="review-fixture").status,"review");
+ assert.equal(rows.find(r=>r.program.id==="approved-fixture").status,"approved");
+ assert.equal(rows.find(r=>r.program.id==="archive-fixture").status,"archived");
+});
+
+test("lifecycle board counts each actual stage once and never guesses archive exit stage",()=>{
+ const stages=["discovery","lead","preclinical","patent","phase1","phase2","phase3","dossier","review","approved","launched","failed","licensed"];
+ const pipeline=stages.map((stage,i)=>({id:"board-"+i,code:"AUR-"+i,stage}));
+ const before=JSON.stringify(pipeline);
+ const board=researchOverviewModule.pipelineBoard({pipeline});
+ assert.equal(board.length,5);
+ const nodes=board.flatMap(group=>group.stages);
+ assert.deepEqual(nodes.map(n=>n.stage),stages.slice(0,11));
+ assert.equal(nodes.reduce((n,s)=>n+s.programs.length,0),11);
+ for(const node of nodes)assert.equal(pipeline.find(p=>p.id===node.programs[0].id).stage,node.stage);
+ assert.equal(JSON.stringify(pipeline),before);
+ assert.ok(researchOverviewModule.pipelineBoard({pipeline:[]}).every(g=>g.stages.every(s=>!s.programs.length)));
+});
+
+const researchDossierModule=load("src/tycoon/engine/researchDossier.ts");
+test("scientific dossier previews decisions without mutating state or consuming randomness",()=>{
+ let {g}=setupResearch();
+ g=model.startProgram(g,"Infezioni","chimica");
+ assert.equal(typeof g,"object");
+ const p=g.pipeline[0];
+ const before=JSON.stringify(g),d=researchDossierModule.researchDossier(g,p);
+ assert.equal(d.cost,model.researchCost(g,p));assert.equal(d.risk,model.trialRisk(g,p));
+ assert.equal(d.pace.speed,model.labPace(g,p).speed);
+ assert.equal(d.canLicense,false);assert.equal(d.canPush,true);
+ assert.equal(researchDossierModule.researchDossier({...g,science:0},p).pushBlock,"Servono 4 punti conoscenza.");
+ const locked={...p,patented:true};
+ assert.equal(researchDossierModule.researchDossier(g,locked).licensePayment,model.licenseValue(locked,g));
+ assert.equal(researchDossierModule.researchDossier(g,locked).licenseBlock,model.hasTech(g,"licenze")?null:"Sblocca la tecnologia Licensing.");
+ const clinical={...p,waiting:true,stage:"phase1",modality:"biologico"};
+ const poor={...g,vials:0,autoBuy:false};
+ assert.ok(researchDossierModule.researchDossier(poor,clinical).gate);
+ assert.equal(JSON.stringify(g),before);
+});

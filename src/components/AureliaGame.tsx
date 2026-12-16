@@ -155,6 +155,8 @@ import { buyIntroUpgrade, introUpgrades, setGuideHidden, weekDurationMs, canAdva
 import { fireConfetti } from "@/tycoon/celebrate";
 import { staffCareer } from "@/tycoon/engine/staffCareer";
 import { staffWelfare } from "@/tycoon/engine/staffWelfare";
+import { researchOverview,pipelineBoard,type ResearchStatus } from "@/tycoon/engine/researchOverview";
+import { researchDossier } from "@/tycoon/engine/researchDossier";
 import { DecisionModal } from "@/components/DecisionModal";
 import { FinanceView } from "@/components/FinanceView";
 
@@ -1513,13 +1515,18 @@ function trackAt(stage: Stage) {
 
 function Research({ game, apply, indication, setIndication }: { game: Game; apply: (g: Game | string) => void; indication: string; setIndication: (v: string) => void }) {
   const [modality, setModality] = useState<Modality>("chimica");
+  const [pipelineFilter,setPipelineFilter]=useState<"all"|"action"|"working">("all");
+  const [stageFilter,setStageFilter]=useState<Stage|null>(null);
   const picked = INDICATION_BOOK.find((item) => item.name === indication) ?? INDICATION_BOOK[0]!;
   const slots = 1 + (hasTech(game, "piattaforma") ? 1 : 0);
   const active = game.pipeline.filter((item) => !["failed", "launched", "licensed"].includes(item.stage)).length;
   const labReady = researchPlan(game).labs.length>0;
   const rate = scienceRate(game);
-  const open = game.pipeline.filter((item) => !["failed", "launched", "licensed"].includes(item.stage)).sort((a, b) => Number(b.waiting) - Number(a.waiting));
-  const closed = game.pipeline.filter((item) => ["failed", "launched", "licensed"].includes(item.stage));
+  const overview=researchOverview(game);
+  const open=overview.rows.filter(row=>row.status!=="archived");
+  const visible=open.filter(row=>(stageFilter===null||row.program.stage===stageFilter)&&(pipelineFilter==="all"||(pipelineFilter==="action"?["decision","approved","blocked","queued"].includes(row.status):["working","review"].includes(row.status))));
+  const closed=overview.rows.filter(row=>row.status==="archived"&&(stageFilter===null||row.program.stage===stageFilter)).map(row=>row.program);
+  const statusLabel:Record<ResearchStatus,string>={decision:"Decisione richiesta",blocked:"Bloccato",queued:"In attesa di laboratorio",working:"In sviluppo",review:"In valutazione",approved:"Pronto al lancio",archived:"Archiviato"};
   return (
     <div data-testid="research-console" className="aurelia-science-console atelier-console atelier-research mx-auto grid w-full min-w-0 gap-4">
       <div className="aurelia-science-hero">
@@ -1557,7 +1564,14 @@ function Research({ game, apply, indication, setIndication }: { game: Game; appl
       </div><div data-testid="research-pipeline-lane" className="atelier-lane">
       <section data-testid="research-pipeline" className="grid gap-3">
         <div className="aurelia-science-section-head"><h3 className="font-display text-2xl">Pipeline di sviluppo</h3><span>{open.length} attivi</span></div>
-        {open.length ? open.map((program) => <StudyPage key={program.id} game={game} program={program} apply={apply} />) : <p className="rounded-2xl border border-dashed border-line px-3 py-4 text-sm text-mist">Il quaderno è vuoto. La prima pagina costa 70 mila €.</p>}
+        <div className="aurelia-research-summary" data-testid="research-status-summary"><div><small>Decisioni</small><strong>{overview.counts.decision}</strong></div><div><small>Blocchi</small><strong>{overview.counts.blocked}</strong></div><div><small>In coda</small><strong>{overview.counts.queued}</strong></div><div><small>In sviluppo / valutazione</small><strong>{overview.counts.working+overview.counts.review}</strong></div></div>
+        <section className="aurelia-pipeline-board" data-testid="research-lifecycle" aria-label="Percorso di sviluppo">
+          <div className="aurelia-pipeline-head"><div><strong>Dal laboratorio al mercato</strong><small>Seleziona una fase per vedere i programmi.</small></div><button type="button" aria-pressed={stageFilter===null} onClick={()=>setStageFilter(null)}>Tutte le fasi</button></div>
+          <div className="aurelia-pipeline-groups">{pipelineBoard(game).map((group,index)=><section className="aurelia-pipeline-group" key={group.id} data-group={group.id}><header><span>{String(index+1).padStart(2,"0")}</span><strong>{group.label}</strong></header><div className="aurelia-pipeline-stages">{group.stages.map(stage=><button type="button" key={stage.stage} data-testid={"pipeline-stage-"+stage.stage} aria-pressed={stageFilter===stage.stage} onClick={()=>{setStageFilter(stage.stage);setPipelineFilter("all");}}><span>{STAGE_LABEL[stage.stage]}</span><strong>{stage.programs.length}</strong>{stage.programs.length>0&&<small>{stage.programs.map(p=>p.code).join(" · ")}</small>}</button>)}</div></section>)}</div>
+          {stageFilter!==null&&<p className="text-sm text-mist" aria-live="polite">Fase selezionata: {STAGE_LABEL[stageFilter]}</p>}
+        </section>
+        <div className="aurelia-roster-filter" role="group" aria-label="Filtra progetti">{([{id:"all",label:"Tutti"},{id:"action",label:"Da verificare"},{id:"working",label:"In corso"}] as const).map(f=><button type="button" key={f.id} aria-pressed={pipelineFilter===f.id} onClick={()=>{setPipelineFilter(f.id);setStageFilter(null);}}>{f.label}</button>)}</div>
+        {visible.length?visible.map(row=><div key={row.program.id} className="aurelia-research-entry" data-testid={"research-status-"+row.program.id} data-status={row.status}><div className="aurelia-research-status"><strong>{statusLabel[row.status]}</strong><span>{row.reason}</span>{row.roomName&&<small>Laboratorio assegnato: {row.roomName}{row.scientistName?" · "+row.scientistName:""}</small>}</div><StudyPage game={game} program={row.program} apply={apply}/></div>):<p className="rounded-2xl border border-dashed border-line px-3 py-4 text-sm text-mist">{stageFilter==="launched"?"I programmi commercializzati sono riportati nell’archivio qui sotto.":stageFilter!==null||open.length?"Nessun progetto attivo corrisponde al filtro.":"Non hai ancora progetti di sviluppo. Avviane uno quando il laboratorio è operativo."}</p>}
       </section>
 
       {closed.length ? (
@@ -1582,15 +1596,11 @@ function Research({ game, apply, indication, setIndication }: { game: Game; appl
 }
 
 function StudyPage({ game, program, apply }: { game: Game; program: Program; apply: (g: Game | string) => void }) {
-  const pace = labPace(game, program);
-  const step = NEXT_STAGE[program.stage];
+  const dossier=researchDossier(game,program);
+  const {pace,step,risk,gate,cost,canPush}=dossier;
   const at = trackAt(program.stage);
   const pct = pace.need > 0 ? Math.max(0, Math.min(100, (program.progress / pace.need) * 100)) : 0;
   const rival = game.rivals.find((item) => item.id === program.rivalId);
-  const risk = trialRisk(game, program);
-  const gate = researchGate(game, program);
-  const cost = researchCost(game, program);
-  const canPush = !program.waiting && ["discovery", "lead", "preclinical", "dossier"].includes(program.stage);
   const book = INDICATION_BOOK.find((item) => item.name === program.indication);
   return (
     <article data-testid="research-program" data-program-id={program.id} data-stage={program.stage} data-waiting={program.waiting} className="aurelia-science-card aurelia-program notebook min-w-0 px-4 py-3 pl-5">
@@ -1602,7 +1612,13 @@ function StudyPage({ game, program, apply }: { game: Game; program: Program; app
         </div>
         <span className="seal shrink-0" style={{ background: "#1b7a64" }}>{program.code.slice(-3)}</span>
       </div>
-      {book ? <p className="mt-2 text-sm">{book.note}</p> : null}
+      <section className="aurelia-dossier-section" aria-label="Profilo del programma">
+        <h5>Profilo scientifico</h5>
+        {book&&<p className="text-sm">{book.note}</p>}
+        <div className="aurelia-recruit-summary"><div><small>Proprietà intellettuale</small><strong>{program.patented?"Brevettato":"Non brevettato"}</strong></div><div><small>Pressione competitiva</small><strong>{rival?(program.heat??0)+"/3":"Nessun rivale associato"}</strong></div></div>
+        {rival&&<p className="text-sm text-mist">Concorrente: {rival.name}</p>}
+      </section>
+      <section className="aurelia-dossier-section" aria-label="Avanzamento del programma"><h5>Percorso di sviluppo</h5>
       <div className="aurelia-program-track" aria-label="Fasi di sviluppo">
         {TRACK.map((stage,index)=><span key={stage} data-state={at>index?"done":at===index?"current":"future"} aria-current={at===index?"step":undefined} title={STAGE_LABEL[stage]}>{["Scop.","Lead","Precl.","Brev.","I","II","III","Doss.","Rev."][index]}</span>)}
       </div>
@@ -1614,7 +1630,12 @@ function StudyPage({ game, program, apply }: { game: Game; program: Program; app
       ) : null}
       <p className="mt-2 text-sm">{pace.text}</p>
       {program.stage!=="review"&&program.stage!=="approved"&&<p className="aurelia-program-percent">{Math.round(program.waiting?100:pct)}% della fase corrente</p>}
-      {rival ? <p className="mt-1 text-sm text-amber">{rival.name} è sulla stessa indicazione · pressione {program.heat ?? 0}/3</p> : null}
+      {program.stage==="review"&&<div className="aurelia-recruit-summary"><div><small>Autorità</small><strong>{program.authority??"—"}</strong></div><div><small>Attesa residua</small><strong>{Math.max(0,program.reviewLeft)} sett.</strong></div></div>}
+      </section>
+      <section className="aurelia-dossier-section aurelia-dossier-decisions" data-testid={"research-decisions-"+program.id} aria-label="Decisioni del programma">
+        <h5>Decisioni e investimenti</h5>
+        {program.waiting&&step&&<div className="aurelia-recruit-summary"><div><small>Prossima fase</small><strong>{STAGE_LABEL[step.stage]}</strong></div><div><small>Costo del passaggio</small><strong>{euro(cost)}</strong></div>{risk>0&&<div><small>Rischio del passaggio</small><strong>{Math.round(risk*100)}%</strong></div>}{dossier.requiresVials&&<div><small>Flaconi disponibili / richiesti</small><strong>{game.vials}/4</strong>{dossier.vialCost>0&&<small>Riordino: {euro(dossier.vialCost)}</small>}</div>}</div>}
+        {!program.waiting&&program.stage!=="approved"&&!canPush&&!dossier.canLicense&&<p className="text-sm text-mist">Nessuna decisione immediata.</p>}
       {program.stage === "approved" ? (
         <button
           type="button"
@@ -1630,12 +1651,13 @@ function StudyPage({ game, program, apply }: { game: Game; program: Program; app
       ) : null}
       {program.waiting && step && program.stage !== "dossier" ? (
         <div className="mt-3 grid gap-2">
-          {risk > 0 ? <p className="text-sm">Rischio di fermarsi {Math.round(risk * 100)}%. La qualità dei lotti lo abbassa.</p> : null}
-          {(program.modality ?? "chimica") === "biologico" && (program.stage === "phase1" || program.stage === "phase2") ? <p className="text-sm text-mist">Il passaggio chiede 4 flaconi.</p> : null}
+          {risk > 0 ? <p className="text-sm text-mist">La qualità dei lotti contribuisce a ridurre il rischio.</p> : null}
+
           {gate ? <p className="text-sm text-amber">{gate}</p> : null}
           <button
             type="button"
-            className="min-h-12 rounded-full bg-ink font-semibold text-card hover:bg-teal active:scale-95 transition-all shadow-xs"
+            disabled={!!gate}
+            className="min-h-12 rounded-full bg-ink font-semibold text-card hover:bg-teal active:scale-95 transition-all shadow-xs disabled:opacity-40"
             onClick={() => {
               soundSuccess();
               apply(advanceProgram(game, program.id));
@@ -1648,47 +1670,51 @@ function StudyPage({ game, program, apply }: { game: Game; program: Program; app
       {program.waiting && program.stage === "dossier" ? (
         <div className="mt-3 grid gap-2">
           {gate ? <p className="text-sm text-amber">{gate}</p> : <p className="text-sm text-mist">Un regolatorio in stanza e il dossier a livello 2 accorciano l'attesa. Costo {euro(cost)}.</p>}
-          {AUTHORITIES.map((authority) => (
+          {dossier.authorities.map((authority) => (
             <button
               key={authority.id}
               type="button"
-              className="min-h-14 rounded-xl bg-card px-3 text-left hover:border-teal border border-transparent transition-all shadow-xs"
+              disabled={!!authority.block}
+              className="min-h-14 rounded-xl bg-card px-3 text-left hover:border-teal border border-transparent transition-all shadow-xs disabled:opacity-50"
               onClick={() => {
                 soundSuccess();
                 apply(advanceProgram(game, program.id, authority.id));
               }}
             >
-              <span className="block text-sm font-medium">{authority.name} · {authority.weeks} sett.</span>
+              <span className="block text-sm font-medium">{authority.name} · {authority.weeks} sett. base</span>
               <span className="block text-xs text-mist">{authority.blurb}</span>
-              {authority.id === "fda" && !hasGear(game, "serial") ? <span className="block text-xs text-amber">Prima la serializzazione.</span> : null}
+              {authority.block&&<span className="block text-xs text-amber">{authority.block}</span>}
             </button>
           ))}
         </div>
       ) : null}
       {canPush ? (
-        <button
+        <div className="grid gap-1">{dossier.pushBlock&&<p className="text-sm text-mist">{dossier.pushBlock}</p>}
+        <button disabled={!!dossier.pushBlock}
           type="button"
-          className="mt-3 min-h-11 w-full rounded-full bg-card hover:border-teal border border-line text-sm transition-colors"
+          className="mt-3 min-h-11 w-full rounded-full bg-card hover:border-teal border border-line text-sm transition-colors disabled:opacity-40"
           onClick={() => {
             soundClick();
             apply(pushScience(game, program.id));
           }}
         >
-          Spingi con 4 scienza
-        </button>
+          Accelera · 4 punti conoscenza
+        </button></div>
       ) : null}
-      {program.patented && !["failed", "launched", "licensed", "approved"].includes(program.stage) ? (
-        <button
+      {dossier.canLicense ? (
+        <div className="grid gap-1"><p className="text-sm text-mist">Cedendo il programma rinunci ai diritti di sviluppo in cambio di un pagamento.</p>{dossier.licenseBlock&&<p className="text-sm text-amber">{dossier.licenseBlock}</p>}
+        <button disabled={!!dossier.licenseBlock}
           type="button"
-          className="mt-2 min-h-11 w-full rounded-full bg-paper hover:bg-line/40 text-sm transition-colors"
+          className="mt-2 min-h-11 w-full rounded-full bg-paper hover:bg-line/40 text-sm transition-colors disabled:opacity-40"
           onClick={() => {
             soundCash();
             apply(licenseOut(game, program.id));
           }}
         >
-          Cedi · {euro(licenseValue(program, game))}
-        </button>
+          Cedi · {euro(dossier.licensePayment??0)}
+        </button></div>
       ) : null}
+      </section>
     </article>
   );
 }
