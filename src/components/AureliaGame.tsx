@@ -155,7 +155,7 @@ import { buyIntroUpgrade, introUpgrades, setGuideHidden, weekDurationMs, canAdva
 import { fireConfetti } from "@/tycoon/celebrate";
 import { staffCareer } from "@/tycoon/engine/staffCareer";
 import { staffWelfare } from "@/tycoon/engine/staffWelfare";
-import { researchOverview,type ResearchStatus } from "@/tycoon/engine/researchOverview";
+import { researchOverview,pipelineBoard,type ResearchStatus } from "@/tycoon/engine/researchOverview";
 import { DecisionModal } from "@/components/DecisionModal";
 import { FinanceView } from "@/components/FinanceView";
 
@@ -1515,6 +1515,7 @@ function trackAt(stage: Stage) {
 function Research({ game, apply, indication, setIndication }: { game: Game; apply: (g: Game | string) => void; indication: string; setIndication: (v: string) => void }) {
   const [modality, setModality] = useState<Modality>("chimica");
   const [pipelineFilter,setPipelineFilter]=useState<"all"|"action"|"working">("all");
+  const [stageFilter,setStageFilter]=useState<Stage|null>(null);
   const picked = INDICATION_BOOK.find((item) => item.name === indication) ?? INDICATION_BOOK[0]!;
   const slots = 1 + (hasTech(game, "piattaforma") ? 1 : 0);
   const active = game.pipeline.filter((item) => !["failed", "launched", "licensed"].includes(item.stage)).length;
@@ -1522,8 +1523,8 @@ function Research({ game, apply, indication, setIndication }: { game: Game; appl
   const rate = scienceRate(game);
   const overview=researchOverview(game);
   const open=overview.rows.filter(row=>row.status!=="archived");
-  const visible=open.filter(row=>pipelineFilter==="all"||(pipelineFilter==="action"?["decision","approved","blocked","queued"].includes(row.status):["working","review"].includes(row.status)));
-  const closed=overview.rows.filter(row=>row.status==="archived").map(row=>row.program);
+  const visible=open.filter(row=>(stageFilter===null||row.program.stage===stageFilter)&&(pipelineFilter==="all"||(pipelineFilter==="action"?["decision","approved","blocked","queued"].includes(row.status):["working","review"].includes(row.status))));
+  const closed=overview.rows.filter(row=>row.status==="archived"&&(stageFilter===null||row.program.stage===stageFilter)).map(row=>row.program);
   const statusLabel:Record<ResearchStatus,string>={decision:"Decisione richiesta",blocked:"Bloccato",queued:"In attesa di laboratorio",working:"In sviluppo",review:"In valutazione",approved:"Pronto al lancio",archived:"Archiviato"};
   return (
     <div data-testid="research-console" className="aurelia-science-console atelier-console atelier-research mx-auto grid w-full min-w-0 gap-4">
@@ -1563,8 +1564,13 @@ function Research({ game, apply, indication, setIndication }: { game: Game; appl
       <section data-testid="research-pipeline" className="grid gap-3">
         <div className="aurelia-science-section-head"><h3 className="font-display text-2xl">Pipeline di sviluppo</h3><span>{open.length} attivi</span></div>
         <div className="aurelia-research-summary" data-testid="research-status-summary"><div><small>Decisioni</small><strong>{overview.counts.decision}</strong></div><div><small>Blocchi</small><strong>{overview.counts.blocked}</strong></div><div><small>In coda</small><strong>{overview.counts.queued}</strong></div><div><small>In sviluppo / valutazione</small><strong>{overview.counts.working+overview.counts.review}</strong></div></div>
-        <div className="aurelia-roster-filter" role="group" aria-label="Filtra progetti">{([{id:"all",label:"Tutti"},{id:"action",label:"Da verificare"},{id:"working",label:"In corso"}] as const).map(f=><button type="button" key={f.id} aria-pressed={pipelineFilter===f.id} onClick={()=>setPipelineFilter(f.id)}>{f.label}</button>)}</div>
-        {visible.length?visible.map(row=><div key={row.program.id} className="aurelia-research-entry" data-testid={"research-status-"+row.program.id} data-status={row.status}><div className="aurelia-research-status"><strong>{statusLabel[row.status]}</strong><span>{row.reason}</span>{row.roomName&&<small>Laboratorio assegnato: {row.roomName}{row.scientistName?" · "+row.scientistName:""}</small>}</div><StudyPage game={game} program={row.program} apply={apply}/></div>):<p className="rounded-2xl border border-dashed border-line px-3 py-4 text-sm text-mist">{open.length?"Nessun progetto corrisponde al filtro.":"Non hai ancora progetti di sviluppo. Avviane uno quando il laboratorio è operativo."}</p>}
+        <section className="aurelia-pipeline-board" data-testid="research-lifecycle" aria-label="Percorso di sviluppo">
+          <div className="aurelia-pipeline-head"><div><strong>Dal laboratorio al mercato</strong><small>Seleziona una fase per vedere i programmi.</small></div><button type="button" aria-pressed={stageFilter===null} onClick={()=>setStageFilter(null)}>Tutte le fasi</button></div>
+          <div className="aurelia-pipeline-groups">{pipelineBoard(game).map((group,index)=><section className="aurelia-pipeline-group" key={group.id} data-group={group.id}><header><span>{String(index+1).padStart(2,"0")}</span><strong>{group.label}</strong></header><div className="aurelia-pipeline-stages">{group.stages.map(stage=><button type="button" key={stage.stage} data-testid={"pipeline-stage-"+stage.stage} aria-pressed={stageFilter===stage.stage} onClick={()=>{setStageFilter(stage.stage);setPipelineFilter("all");}}><span>{STAGE_LABEL[stage.stage]}</span><strong>{stage.programs.length}</strong>{stage.programs.length>0&&<small>{stage.programs.map(p=>p.code).join(" · ")}</small>}</button>)}</div></section>)}</div>
+          {stageFilter!==null&&<p className="text-sm text-mist" aria-live="polite">Fase selezionata: {STAGE_LABEL[stageFilter]}</p>}
+        </section>
+        <div className="aurelia-roster-filter" role="group" aria-label="Filtra progetti">{([{id:"all",label:"Tutti"},{id:"action",label:"Da verificare"},{id:"working",label:"In corso"}] as const).map(f=><button type="button" key={f.id} aria-pressed={pipelineFilter===f.id} onClick={()=>{setPipelineFilter(f.id);setStageFilter(null);}}>{f.label}</button>)}</div>
+        {visible.length?visible.map(row=><div key={row.program.id} className="aurelia-research-entry" data-testid={"research-status-"+row.program.id} data-status={row.status}><div className="aurelia-research-status"><strong>{statusLabel[row.status]}</strong><span>{row.reason}</span>{row.roomName&&<small>Laboratorio assegnato: {row.roomName}{row.scientistName?" · "+row.scientistName:""}</small>}</div><StudyPage game={game} program={row.program} apply={apply}/></div>):<p className="rounded-2xl border border-dashed border-line px-3 py-4 text-sm text-mist">{stageFilter==="launched"?"I programmi commercializzati sono riportati nell’archivio qui sotto.":stageFilter!==null||open.length?"Nessun progetto attivo corrisponde al filtro.":"Non hai ancora progetti di sviluppo. Avviane uno quando il laboratorio è operativo."}</p>}
       </section>
 
       {closed.length ? (
