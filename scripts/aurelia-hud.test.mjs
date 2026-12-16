@@ -671,6 +671,8 @@ try{
    assert.ok((await finance.getByTestId("finance-cash").innerText()).length>0);
    assert.equal(await finance.getByTestId("finance-capital-summary").locator("> div").count(),3);
    assert.equal(await finance.getByTestId("finance-week-summary").locator("> div").count(),3);
+   assert.ok(await finance.getByTestId("finance-period-context").isVisible());
+   assert.equal(await finance.evaluate(el=>el.scrollWidth>el.clientWidth+2),false);
    await capture(page,p,"finance-overview");
    const sections=finance.getByRole("group",{name:"Sezioni bilancio"});
    await sections.getByRole("button",{name:"Prestiti",exact:true}).click();
