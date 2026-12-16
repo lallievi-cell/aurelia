@@ -727,3 +727,29 @@ test("HQ breaks use existing safe space and never override work or cleanroom res
  assert.equal(atBreakStop(route,0,0),false);
  assert.equal(planBreakVisit({x:0,z:0},room,corner,[corner],[ [{x:0,z:0}] ]),null);
 });
+
+import {staffWorkMotion,sampleWorkMotion} from "../src/tycoon/art/staffWorkMotion.ts";
+test("working station choreography distinguishes equipment and never leaks into rest or idle",()=>{
+ const cases=[["reattore","reactor"],["filtro-pilota","filtration"],["isolatore","aseptic"],["fill-sterile","filling"],["bilancia","weighing"],["hplc","analysis"],["ipc","bench"],["scrivania","console"]];
+ const signatures=new Set();
+ const rig=createStaffRig("operator","work-motion-test"),gs=new Set(),ms=new Set();
+ rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+ try{
+  for(const [id,kind] of cases){
+   assert.equal(staffWorkMotion("working",id),kind);
+   const p=sampleWorkMotion(kind,1,.4);signatures.add(JSON.stringify(p));
+   assert.notDeepEqual(p,sampleWorkMotion(kind,2,.4));
+   for(const pose of ["waiting","ready","walking","resting","idle","blocked"])assert.equal(staffWorkMotion(pose,id),null);
+   poseStaffRig(rig,"working",1,0,{gesture:"rest",strength:0,work:kind});
+   assert.equal(rig.root.userData.workMotion,kind);
+   rig.root.updateMatrixWorld(true);
+   assert.ok(Math.abs(Math.min(...rig.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y)))<.006);
+   poseStaffRig(rig,"resting",2,0,{gesture:"rest",strength:0,work:kind});
+   assert.equal(rig.root.userData.workMotion,null);
+  }
+  assert.equal(signatures.size,cases.length);
+  assert.equal(staffWorkMotion("working","unknown-machine"),null);
+  assert.equal(staffWorkMotion("working",null),null);
+  assert.equal(staffWorkMotion("support"),"support");
+ }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+});
