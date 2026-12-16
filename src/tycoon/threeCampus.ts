@@ -71,6 +71,7 @@ export interface ThreeCampusOptions {
   onSelectTile: (cell: { c: number; r: number }) => void;
   onSelectRoom: (roomId: string) => void;
   onSelectSlot?: (roomId:string,index:number)=>void;
+  onSelectStaff?: (staffId:string)=>void;
   onSelectParcel: (parcelId: string) => void;
   onMoveRoom?: (roomId: string, targetCell: { c: number; r: number }) => void;
   onDemolishTile?: (cell: { c: number; r: number }) => void;
@@ -197,6 +198,8 @@ export class ThreeCampus {
   private staffGroup = new THREE.Group();
   private staffBatchGroup=new THREE.Group();
   private staffBatch=new StaffBatch(this.staffBatchGroup);
+  private selectedStaffId:string|null=null;
+  private staffSelectionRing:THREE.Mesh|null=null;
   private lastStaffEvidenceMs=-Infinity;
   private staffEvidenceDirty=true;
   private effectsGroup = new THREE.Group();
@@ -755,6 +758,23 @@ export class ThreeCampus {
     const intersects = this.raycaster.intersectObjects(this.interactiveMeshes, true);
 
     const topHit=intersects.map(hit=>visibleRoomHit(hit.object)).find(hit=>hit!==null);
+    if(!this.movingRoomId&&!this.bulldozerMode&&!this.buildPreviewGroup.children.length&&!this.equipmentPreviewGroup.children.length&&this.options.onSelectStaff){
+      const surface=intersects.find(hit=>visibleRoomHit(hit.object)!==null);
+      const id=this.staffBatch.pick(this.raycaster,surface?.distance??Infinity);
+      if(id){this.options.onSelectStaff(id);return;}
+      // Modest screen-space tolerance for a touch near a small character.
+      // Require an actual unobstructed rendered hit on its centre ray.
+      const probe=new THREE.Raycaster(),ndc=new THREE.Vector3();
+      const near=this.staffAgents.map(a=>{
+        ndc.copy(a.group.position).add(new THREE.Vector3(0,.82,0)).project(this.camera);
+        return {id:a.id,x:ndc.x,y:ndc.y,z:ndc.z,d:Math.hypot((ndc.x-this.mouse.x)*rect.width/2,(ndc.y-this.mouse.y)*rect.height/2)};
+      }).filter(p=>p.d<=10&&Math.abs(p.z)<=1).sort((a,b)=>a.d-b.d||a.id.localeCompare(b.id));
+      for(const p of near){
+        probe.setFromCamera(new THREE.Vector2(p.x,p.y),this.camera);
+        const obstacle=probe.intersectObjects(this.interactiveMeshes,true).find(hit=>visibleRoomHit(hit.object)!==null);
+        if(this.staffBatch.pick(probe,obstacle?.distance??Infinity)===p.id){this.options.onSelectStaff(p.id);return;}
+      }
+    }
     if(topHit){
 
       const data = topHit.userData;
@@ -982,6 +1002,30 @@ export class ThreeCampus {
     asset.root.position.set((anchor.c+.5-COLS/2)*TILE_SIZE,.16,(anchor.r+.5-ROWS/2)*TILE_SIZE);
     this.equipmentPreviewGroup.add(asset.root);this.equipmentPreviewAsset=asset;
     this.renderer.domElement.dataset.equipmentPreview=JSON.stringify({...preview,c:anchor.c,r:anchor.r,valid:!block,mode:asset.mode});
+  }
+  public setSelectedStaff(id:string|null){
+    if(this.selectedStaffId===id)return;
+    this.selectedStaffId=id;
+    if(id&&!this.staffSelectionRing){
+      const ring=new THREE.Mesh(new THREE.RingGeometry(.34,.40,40),new THREE.MeshBasicMaterial({color:0x148b77,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
+      ring.name="aurelia-staff-selection";ring.rotation.x=-Math.PI/2;this.scene.add(ring);this.staffSelectionRing=ring;
+    }
+    this.updateStaffSelection();this.frameDirty=true;
+  }
+  private updateStaffSelection(){
+    const ring=this.staffSelectionRing;
+    if(!ring)return;
+    const agent=this.staffAgents.find(a=>a.id===this.selectedStaffId);
+    ring.visible=!!agent;
+    if(agent){ring.position.set(agent.group.position.x,agent.currentPos.y+.016,agent.group.position.z);this.renderer.domElement.dataset.selectedStaff=agent.id;}
+    else delete this.renderer.domElement.dataset.selectedStaff;
+  }
+  public focusSelectedStaff(){
+    const agent=this.staffAgents.find(a=>a.id===this.selectedStaffId);if(!agent)return;
+    this.focusedRoomId=null;this.focusRect=null;
+    const aspect=(this.container.clientWidth||800)/(this.container.clientHeight||600),angle=this.cameraMotion?.toAngle??this.cameraAngle;
+    const frame=frameRoom(2.4,2.4,1.5,aspect,angle,this.visibleRoomRect(),{x:agent.group.position.x,y:.75,z:agent.group.position.z});
+    this.beginCameraMotion(angle,new THREE.Vector3(frame.target.x,frame.target.y,frame.target.z),frame.span);
   }
   public setSelectedSlot(index:number|null){
     if(this.selectedSlotIndex===index)return;
@@ -2349,7 +2393,7 @@ export class ThreeCampus {
     try {
       const detail=staffDetail(this.container.clientHeight/Math.max(1,this.currentZoom),this.staffBatch.getDetail(),this.renderBudget.tier);
       this.staffBatch.setDetail(detail);
-      this.staffBatch.update(this.playbackRate>0);
+      this.staffBatch.update(this.playbackRate>0);this.updateStaffSelection();
       if(this.staffEvidenceDirty&&(now-this.lastStaffEvidenceMs>=150||!continuous||this.playbackRate===0))this.publishStaffPositions();
       this.lightRig?.beforeRender(this.renderer,now,continuous);
       this.layoutRoomLabels();
@@ -2366,6 +2410,7 @@ export class ThreeCampus {
           return [{roomId:room.id,index,x:(p.x+1)*this.container.clientWidth/2,y:(1-p.y)*this.container.clientHeight/2}];
         }):[];
         this.renderer.domElement.dataset.slotTargets=JSON.stringify(targets);
+        this.renderer.domElement.dataset.staffTargets=JSON.stringify(this.staffAgents.map(a=>{const p=a.group.position.clone().add(new THREE.Vector3(0,.82,0)).project(this.camera);return {id:a.id,x:(p.x+1)*this.container.clientWidth/2,y:(1-p.y)*this.container.clientHeight/2};}));
         const equipmentTargets=room?room.slots.flatMap((slot,index)=>{
           if(!slot.item)return [];
           const parts=this.buildingsGroup.children.find(o=>o.userData.roomId===room.id)?.children.filter(o=>o.userData.equipmentSlot===index)??[];
@@ -2399,6 +2444,7 @@ export class ThreeCampus {
     this.clearGroup(this.buildingsGroup);
     this.clearGroup(this.propsGroup);
     this.staffBatch.dispose();this.staffBatchGroup.removeFromParent();
+    if(this.staffSelectionRing){this.staffSelectionRing.removeFromParent();this.disposeHierarchy(this.staffSelectionRing);this.staffSelectionRing=null;}
     this.clearGroup(this.staffGroup);
     this.clearGroup(this.effectsGroup);
     this.clearGroup(this.phantomGroup);
