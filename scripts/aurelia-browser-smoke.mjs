@@ -25,7 +25,7 @@ async function checkStaffAgents(page){
     const canvas=document.querySelector('[data-testid="campus-scene"] canvas');
     const raw=canvas?.dataset.staffAgents;if(!raw)return false;
     const rows=JSON.parse(raw);
-    return rows.length===expected.length&&new Set(rows.map(r=>r.id)).size===rows.length&&expected.every(s=>rows.some(r=>r.id===s.id&&r.roomId===(s.roomId??"corridor")&&r.meshId));
+    return rows.length===expected.length&&new Set(rows.map(r=>r.id)).size===rows.length&&expected.every(s=>rows.some(r=>r.id===s.id&&r.roomId===(s.roomId??"corridor")&&r.meshId&&typeof r.identity==="string"&&r.identity.length>0));
   },g.staff.map(({id,roomId})=>({id,roomId})));
   return JSON.parse(await page.getByTestId("campus-scene").locator("canvas").getAttribute("data-staff-agents"));
 }
@@ -94,7 +94,11 @@ async function run(profile){
     await equip("pilot","reattore");
     await assign("operator","pilot");
     const assignedAgents=await checkStaffAgents(page);
-    for(const a of initialAgents)assert.equal(assignedAgents.find(r=>r.id===a.id)?.meshId,a.meshId,"staff mesh must survive room construction and assignment");
+    for(const a of initialAgents){
+      const same=assignedAgents.find(r=>r.id===a.id);
+      assert.equal(same?.meshId,a.meshId,"staff mesh must survive room construction and assignment");
+      assert.equal(same?.identity,a.identity,"appearance must survive assignment and construction");
+    }
     result.steps.push("persistent-staff-agents");
     await build("qc");
     await equip("qc","bilancia");
@@ -171,7 +175,9 @@ async function run(profile){
     await page.getByRole("button",{name:"Campus",exact:true}).click();
     await page.reload({waitUntil:"domcontentloaded"});
     await checkScene(page);
-    await checkStaffAgents(page);
+    const restoredAgents=await checkStaffAgents(page);
+    for(const a of initialAgents)assert.equal(restoredAgents.find(r=>r.id===a.id)?.identity,a.identity,"appearance must survive reload");
+    result.steps.push("stable-staff-identity");
     const restored=await read(page);
     assert.equal(restored.cash,g.cash);
     assert.equal(restored.stats.batches,g.stats.batches);
