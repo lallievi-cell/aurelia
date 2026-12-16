@@ -44,6 +44,7 @@ export class StaffBatch {
   for(const rig of rigs)rig.root.traverse(o=>{
    if(!(o instanceof THREE.Mesh)||Array.isArray(o.material))return;
    const key=this.key(o),parts=grouped.get(key)??[];parts.push(o);grouped.set(key,parts);
+   o.userData.staffPickId=rig.root.userData.staffId;
    o.visible=false;this.sourceParts++;
   });
   for(const [key,bucket] of this.buckets)if(!grouped.has(key)){bucket.mesh.count=0;bucket.mesh.visible=false;bucket.parts=[];}
@@ -82,6 +83,18 @@ export class StaffBatch {
    bucket.mesh.instanceMatrix.needsUpdate=true;
   }
   this.dirty=false;
+ }
+ /** Resolve actual rendered instance hits back to the authoritative employee ID. */
+ pick(raycaster:THREE.Raycaster,maxDistance=Infinity){
+  const active=[...this.buckets.values()].filter(b=>b.mesh.count>0);
+  for(const b of active)b.mesh.computeBoundingSphere();
+  const hits=raycaster.intersectObjects(active.map(b=>b.mesh),false);
+  for(const hit of hits){
+   if(hit.distance>maxDistance+.015)break;
+   const bucket=active.find(b=>b.mesh===hit.object),part=hit.instanceId===undefined?undefined:bucket?.parts[hit.instanceId];
+   if(typeof part?.userData.staffPickId==="string")return part.userData.staffPickId as string;
+  }
+  return null;
  }
  invalidate(){this.dirty=true;}
  stats(){let triangles=0,fullTriangles=0;for(const b of this.buckets.values()){triangles+=(b.mesh.geometry.index?.count??b.mesh.geometry.attributes.position.count)/3*b.mesh.count;fullTriangles+=(b.geometry.index?.count??b.geometry.attributes.position.count)/3*b.mesh.count;}return {detail:this.detail,triangles,fullTriangles,parts:this.sourceParts,batches:[...this.buckets.values()].filter(b=>b.mesh.count>0).length,allocated:[...this.buckets.values()].reduce((s,b)=>s+b.capacity,0)};}
