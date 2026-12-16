@@ -415,6 +415,15 @@ export const Campus3D: React.FC<Campus3DProps> = ({
           <ZoomOut className="h-5 w-5 text-mist" />
         </button>
 
+        {/* Focus the selected room without changing the simulation or selection. */}
+        {selectedRoomId && (
+          <button type="button" onClick={()=>campusRef.current?.focusSelectedRoom()}
+            className="grid h-11 w-11 place-items-center rounded-2xl border border-line/70 bg-card/95 text-ink shadow-lg backdrop-blur-md hover:bg-paper hover:border-teal active:scale-95 transition-all cursor-pointer"
+            title="Inquadra la stanza selezionata" aria-label="Inquadra stanza 3D">
+            <Focus className="h-5 w-5 text-teal"/>
+          </button>
+        )}
+
         {/* Reset / Center Camera */}
         <button
           type="button"
