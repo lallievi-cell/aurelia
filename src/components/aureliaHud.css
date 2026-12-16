@@ -265,3 +265,50 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
 .aurelia-deals button:focus-visible{outline:2px solid #397f70;outline-offset:1px;}
 @media(min-width:640px){.aurelia-flow-metrics{grid-template-columns:repeat(4,minmax(0,1fr));}}
 @media(max-width:420px){.aurelia-deals-hero{padding:10px 12px;}.aurelia-deals-hero h2{font-size:26px;}.aurelia-deals-shortcuts button{font-size:10px;}.aurelia-offer-value{font-size:19px;}}
+
+/* U1.3: real model previews, fixed reservation to avoid card reflow. */
+.aurelia-gear-preview{position:relative;display:grid;place-items:center;min-height:84px;aspect-ratio:2.5/1;overflow:hidden;border:1px solid #bdcfc2;border-radius:7px;background:#e6ede3;color:#526f67;font-size:11px;}
+.aurelia-gear-preview img{display:block;width:100%;height:100%;max-height:144px;object-fit:contain;object-position:center;background:#e6ede3;}
+.aurelia-gear-preview small{position:absolute;bottom:4px;right:5px;border-radius:4px;background:#183437e8;color:#f4f1e7;font-size:9px;line-height:1.2;padding:3px 5px;}
+.aurelia-gear-preview[data-preview-state="unavailable"]{min-height:44px;aspect-ratio:auto;background:#ecebe2;}
+@media (orientation:landscape) and (max-height:600px){.aurelia-gear-preview{aspect-ratio:3/1;min-height:68px;}.aurelia-gear-preview img{max-height:96px;}}
+
+/* U1.5: scientific operations, consistent with the command deck. */
+.aurelia-science-console{max-width:760px;min-width:0;padding-bottom:12px;}
+.aurelia-science-hero{background:var(--deck,#183437);color:#f4f1e7;border-radius:12px;padding:14px 16px;border:1px solid #456661;}
+.aurelia-science-hero h2{font-size:30px;font-weight:700;letter-spacing:-.02em;}
+.aurelia-science-hero p:last-child{color:#c1d5ce;}
+.aurelia-science-kicker{font-size:10px;font-weight:750;letter-spacing:.11em;color:#85c9b3;margin-bottom:6px;}
+.aurelia-science-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-block:7px;}
+.aurelia-science-metrics.is-pair{grid-template-columns:repeat(2,minmax(0,1fr));}
+.aurelia-science-metrics>div{display:grid;gap:3px;min-width:0;background:#fbfaf3;border:1px solid #cbd9ce;border-radius:7px;padding:8px;}
+.aurelia-science-metrics span{font-size:10px;font-weight:650;color:#526f67;overflow-wrap:anywhere;}
+.aurelia-science-metrics strong{font-size:20px;line-height:1.15;font-variant-numeric:tabular-nums;color:#203e3b;}
+.aurelia-science-metrics.is-pair strong{font-size:16px;}
+.aurelia-science-shortcuts,.aurelia-tech-branches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;}
+.aurelia-tech-branches{grid-template-columns:repeat(4,minmax(0,1fr));}
+.aurelia-science-shortcuts button,.aurelia-tech-branches button{min-height:44px;background:#e6ebe1;border:1px solid #bccdc0;border-radius:7px;padding:5px;font-size:12px;font-weight:700;color:#315b55;overflow-wrap:anywhere;}
+.aurelia-tech-branches button{display:grid;align-content:center;gap:3px;}
+.aurelia-tech-branches button small{font-size:10px;font-weight:500;}
+.aurelia-tech-branches button[aria-pressed="true"]{background:#25464a;color:#f4f1e7;border-color:#25464a;}
+.aurelia-science-card{background:#fbfaf3;border:1px solid #cbd9ce;border-radius:10px;box-shadow:none;min-width:0;}
+.aurelia-lab-capacity{background:#e9eee4;}
+.aurelia-science-gate{border-left:3px solid #ba883d;background:#f8eed9;padding:8px 10px;margin-top:8px;font-size:12px;color:#795221;border-radius:4px;}
+.aurelia-science-section-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;}
+.aurelia-science-section-head span{font-size:12px;color:#526f67;}
+.aurelia-program-track{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:2px;margin-top:10px;}
+.aurelia-program-track span{display:grid;place-items:center;min-height:25px;border-radius:3px;background:#e1e6dc;font-size:9px;font-weight:700;color:#526f67;}
+.aurelia-program-track span[data-state="done"]{background:#398673;color:white;}
+.aurelia-program-track span[data-state="current"]{background:#e7bf77;color:#203e3b;outline:1px solid #ac803e;}
+.aurelia-program-stage-caption,.aurelia-program-percent{font-size:11px;font-weight:650;color:#526f67;margin-top:5px;}
+.aurelia-program[data-waiting="true"]{border-left:4px solid #c6a367;}
+.aurelia-tech-state{font-size:10px;font-weight:750;border:1px solid currentColor;border-radius:4px;padding:4px 6px;}
+.aurelia-tech-card[data-tech-state="ready"]{border-left:3px solid #c6a367;}
+.aurelia-tech-card[data-tech-state="owned"],.aurelia-tech-card[data-tech-state="mastered"]{border-left:3px solid #478d78;}
+.aurelia-tech-card[data-tech-state="blocked"]{border-left:3px solid #9c9b90;}
+.aurelia-tech-prerequisites{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:8px;}
+.aurelia-tech-prerequisites p{width:100%;font-size:10px;color:#526f67;font-weight:700;}
+.aurelia-tech-prerequisites span{background:#e9e9e0;color:#526f67;border-radius:4px;padding:4px 6px;font-size:11px;}
+.aurelia-tech-prerequisites span[data-owned="true"]{background:#dcece0;color:#28644d;}
+.aurelia-science-console button:focus-visible{outline:2px solid #397f70;outline-offset:1px;}
+@media(max-width:420px){.aurelia-science-hero{padding:10px 12px;}.aurelia-science-hero h2{font-size:26px;}.aurelia-science-metrics>div{padding:6px;}.aurelia-science-metrics strong{font-size:18px;}.aurelia-tech-branches{grid-template-columns:repeat(2,minmax(0,1fr));}}
