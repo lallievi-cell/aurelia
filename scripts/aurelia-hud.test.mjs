@@ -256,6 +256,13 @@ try{
    assert.equal(await feedback.getAttribute("data-tone"),"success");
    assert.ok((await feedback.innerText()).includes("costruita"));
    await feedback.getByRole("button",{name:"Chiudi notifica",exact:true}).click();
+   const afterBuild=await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")));
+   const created=afterBuild.rooms.find(r=>!beforeBuild.rooms.some(p=>p.id===r.id));
+   assert.ok(created&&created.type==="pilot");
+   await page.waitForFunction(id=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.constructionEvent||"{}").roomId===id,created.id);
+   await page.waitForFunction(id=>{const e=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.constructionEvent||"{}");return e.roomId===id&&e.phase==="complete"&&e.active===false;},created.id);
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).cash),afterBuild.cash,"presentation must not charge again");
+   await capture(page,p,"construction-complete");
 
    await next.click();
    const panel=inspector.getByTestId("room-management");
