@@ -1795,3 +1795,17 @@ test("research overview distinguishes blocked, allocated, waiting, review and te
  assert.equal(rows.find(r=>r.program.id==="approved-fixture").status,"approved");
  assert.equal(rows.find(r=>r.program.id==="archive-fixture").status,"archived");
 });
+
+test("lifecycle board counts each actual stage once and never guesses archive exit stage",()=>{
+ const stages=["discovery","lead","preclinical","patent","phase1","phase2","phase3","dossier","review","approved","launched","failed","licensed"];
+ const pipeline=stages.map((stage,i)=>({id:"board-"+i,code:"AUR-"+i,stage}));
+ const before=JSON.stringify(pipeline);
+ const board=researchOverviewModule.pipelineBoard({pipeline});
+ assert.equal(board.length,5);
+ const nodes=board.flatMap(group=>group.stages);
+ assert.deepEqual(nodes.map(n=>n.stage),stages.slice(0,11));
+ assert.equal(nodes.reduce((n,s)=>n+s.programs.length,0),11);
+ for(const node of nodes)assert.equal(pipeline.find(p=>p.id===node.programs[0].id).stage,node.stage);
+ assert.equal(JSON.stringify(pipeline),before);
+ assert.ok(researchOverviewModule.pipelineBoard({pipeline:[]}).every(g=>g.stages.every(s=>!s.programs.length)));
+});
