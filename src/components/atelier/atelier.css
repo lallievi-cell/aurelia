@@ -251,13 +251,13 @@
 .aurelia-shell .atelier-placement-actions{display:grid;gap:6px;}
 .aurelia-shell .atelier-placement-nudge{display:flex;gap:3px;}
 .aurelia-shell .atelier-placement-actions>[data-testid="confirm-room-build"]{min-height:44px;width:100%;font-size:13px;}
-.aurelia-shell .atelier-stage:has(.atelier-placement-panel) .atelier-camera-tray{bottom:auto;top:66px;right:6px;}
 .aurelia-shell .aurelia-stage:has(.atelier-placement-panel) .atelier-camera-tray{bottom:auto;top:66px;right:6px;}
-.aurelia-shell .aurelia-stage:has(.atelier-placement-panel) .atelier-actions-tray button[aria-label="Demolisci"]{display:none;}
+.aurelia-shell .aurelia-stage:has(.atelier-placement-panel) .atelier-map-tools{display:none;}
+.aurelia-shell .aurelia-stage:has(.atelier-placement-panel) .atelier-camera-tray{top:6px;}
 @media(orientation:landscape) and (max-height:600px){
- .aurelia-shell .atelier-placement-panel{width:min(310px,calc(100% - 16px));gap:4px;padding:5px 8px;bottom:5px;}
+ .aurelia-shell .atelier-placement-panel{width:min(280px,48%);gap:4px;padding:5px 8px;bottom:5px;left:auto;right:5px;}
  .aurelia-shell .atelier-placement-heading strong{font-size:16px;}
  .aurelia-shell .atelier-placement-actions{grid-template-columns:1fr;gap:4px;}
  .aurelia-shell .atelier-placement-status small{font-size:10px;}
- .aurelia-shell .aurelia-stage:has(.atelier-placement-panel) .atelier-camera-tray{top:58px;}
+ .aurelia-shell .aurelia-stage:has(.atelier-placement-panel) .atelier-camera-tray{top:5px;right:auto;left:5px;}
 }
