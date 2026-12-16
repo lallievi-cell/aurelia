@@ -681,7 +681,7 @@ export function AureliaGame() {
             </div>
           )
         ) : (
-          <div className="absolute inset-0 min-w-0 overflow-x-hidden overflow-y-auto px-4 py-4 pb-28">
+          <div key={tab} data-testid="management-workspace" data-workspace={tab} className="absolute inset-0 min-w-0 overflow-x-hidden overflow-y-auto px-4 py-4 pb-28">
             {tab === "deals" ? <Deals game={game} apply={apply} onRoom={(id)=>{setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
             {tab === "research" ? <Research game={game} apply={apply} indication={indication} setIndication={setIndication} /> : null}
             {tab === "tech" ? <TechTree game={game} apply={apply} /> : null}
