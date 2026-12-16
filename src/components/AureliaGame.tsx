@@ -157,6 +157,7 @@ import { staffCareer } from "@/tycoon/engine/staffCareer";
 import { staffWelfare } from "@/tycoon/engine/staffWelfare";
 import { researchOverview,pipelineBoard,type ResearchStatus } from "@/tycoon/engine/researchOverview";
 import { researchDossier } from "@/tycoon/engine/researchDossier";
+import { researchStrategy } from "@/tycoon/engine/researchStrategy";
 import { DecisionModal } from "@/components/DecisionModal";
 import { FinanceView } from "@/components/FinanceView";
 
@@ -1513,10 +1514,37 @@ function trackAt(stage: Stage) {
   return TRACK.indexOf(stage);
 }
 
+function ResearchStrategyPanel({game,onDossier}:{game:Game;onDossier:(id:string)=>void}){
+ const strategy=researchStrategy(game);
+ return <details className="aurelia-inspector-disclosure aurelia-strategy-panel" data-testid="research-strategy">
+  <summary><span><strong>Decisioni strategiche</strong><small>{strategy.ready} programmi con alternative disponibili · Cassa {euro(strategy.cash)}</small></span><ChevronDown className="h-4 w-4" aria-hidden="true"/></summary>
+  <div className="grid gap-2">
+   <p className="text-sm text-mist">Confronta le alternative per ogni programma. I saldi sono simulazioni separate sulla cassa attuale, non previsioni cumulative.</p>
+   {strategy.projects.length===0&&<p data-testid="strategy-empty" className="text-sm text-mist">Nessun programma da confrontare. Avvia un progetto di ricerca.</p>}
+   {strategy.projects.map(row=><article key={row.program.id} className="aurelia-strategy-project" data-testid={"strategy-"+row.program.id}>
+    <header><div><strong>{row.program.code}</strong><small>{row.program.indication} · {STAGE_LABEL[row.program.stage]}</small></div><button type="button" className="aurelia-strategy-link" onClick={()=>onDossier(row.program.id)}>Apri dossier</button></header>
+    <div className="aurelia-strategy-options">
+     {row.advance&&<section data-testid="strategy-advance" data-blocked={!!row.advance.blocked}><h5>Prosegui lo sviluppo</h5><small>Verso {STAGE_LABEL[row.advance.stage]}</small><dl><div><dt>Investimento</dt><dd>{euro(row.advance.total)}</dd></div>{row.advance.materials>0&&<div><dt>Di cui riordino</dt><dd>{euro(row.advance.materials)}</dd></div>}<div><dt>Cassa dopo successo</dt><dd>{euro(row.advance.cashAfterSuccess)}</dd></div>{row.advance.risk>0&&<><div><dt>Rischio del passaggio</dt><dd>{Math.round(row.advance.risk*100)}%</dd></div><div><dt>Cassa se fallisce</dt><dd>{euro(row.advance.cashAfterFailure??strategy.cash)}</dd></div></>}</dl>{row.advance.blocked&&<p className="text-sm text-amber">{row.advance.blocked}</p>}</section>}
+     {row.license&&<section data-testid="strategy-license" data-blocked={!!row.license.blocked}><h5>Cedi in licenza</h5><small>Rinuncia al programma</small><dl><div><dt>Incasso</dt><dd>{euro(row.license.payment)}</dd></div><div><dt>Cassa dopo cessione</dt><dd>{euro(row.license.cashAfter)}</dd></div></dl>{row.license.blocked&&<p className="text-sm text-amber">{row.license.blocked}</p>}</section>}
+     {row.launch&&<section data-testid="strategy-launch"><h5>Lancia sul mercato</h5><p className="text-sm text-mist">Il programma approvato può diventare un prodotto commerciale. Il lancio non addebita un costo diretto; i ricavi futuri dipendono dal mercato.</p></section>}
+     {!row.advance&&!row.license&&!row.launch&&<p className="text-sm text-mist">Nessun investimento o cessione disponibile in questa fase.</p>}
+    </div>
+   </article>)}
+  </div>
+ </details>;
+}
 function Research({ game, apply, indication, setIndication }: { game: Game; apply: (g: Game | string) => void; indication: string; setIndication: (v: string) => void }) {
   const [modality, setModality] = useState<Modality>("chimica");
   const [pipelineFilter,setPipelineFilter]=useState<"all"|"action"|"working">("all");
   const [stageFilter,setStageFilter]=useState<Stage|null>(null);
+  const [dossierTarget,setDossierTarget]=useState<string|null>(null);
+  useEffect(()=>{
+    if(!dossierTarget)return;
+    const target=Array.from(document.querySelectorAll<HTMLElement>('[data-testid="research-program"]')).find(el=>el.dataset.programId===dossierTarget);
+    target?.scrollIntoView({block:"start",behavior:"instant"});
+    target?.focus({preventScroll:true});
+    setDossierTarget(null);
+  },[dossierTarget,pipelineFilter,stageFilter]);
   const picked = INDICATION_BOOK.find((item) => item.name === indication) ?? INDICATION_BOOK[0]!;
   const slots = 1 + (hasTech(game, "piattaforma") ? 1 : 0);
   const active = game.pipeline.filter((item) => !["failed", "launched", "licensed"].includes(item.stage)).length;
@@ -1565,6 +1593,7 @@ function Research({ game, apply, indication, setIndication }: { game: Game; appl
       <section data-testid="research-pipeline" className="grid gap-3">
         <div className="aurelia-science-section-head"><h3 className="font-display text-2xl">Pipeline di sviluppo</h3><span>{open.length} attivi</span></div>
         <div className="aurelia-research-summary" data-testid="research-status-summary"><div><small>Decisioni</small><strong>{overview.counts.decision}</strong></div><div><small>Blocchi</small><strong>{overview.counts.blocked}</strong></div><div><small>In coda</small><strong>{overview.counts.queued}</strong></div><div><small>In sviluppo / valutazione</small><strong>{overview.counts.working+overview.counts.review}</strong></div></div>
+        <ResearchStrategyPanel game={game} onDossier={id=>{setPipelineFilter("all");setStageFilter(null);setDossierTarget(id);}}/>
         <section className="aurelia-pipeline-board" data-testid="research-lifecycle" aria-label="Percorso di sviluppo">
           <div className="aurelia-pipeline-head"><div><strong>Dal laboratorio al mercato</strong><small>Seleziona una fase per vedere i programmi.</small></div><button type="button" aria-pressed={stageFilter===null} onClick={()=>setStageFilter(null)}>Tutte le fasi</button></div>
           <div className="aurelia-pipeline-groups">{pipelineBoard(game).map((group,index)=><section className="aurelia-pipeline-group" key={group.id} data-group={group.id}><header><span>{String(index+1).padStart(2,"0")}</span><strong>{group.label}</strong></header><div className="aurelia-pipeline-stages">{group.stages.map(stage=><button type="button" key={stage.stage} data-testid={"pipeline-stage-"+stage.stage} aria-pressed={stageFilter===stage.stage} onClick={()=>{setStageFilter(stage.stage);setPipelineFilter("all");}}><span>{STAGE_LABEL[stage.stage]}</span><strong>{stage.programs.length}</strong>{stage.programs.length>0&&<small>{stage.programs.map(p=>p.code).join(" · ")}</small>}</button>)}</div></section>)}</div>
@@ -1603,7 +1632,7 @@ function StudyPage({ game, program, apply }: { game: Game; program: Program; app
   const rival = game.rivals.find((item) => item.id === program.rivalId);
   const book = INDICATION_BOOK.find((item) => item.name === program.indication);
   return (
-    <article data-testid="research-program" data-program-id={program.id} data-stage={program.stage} data-waiting={program.waiting} className="aurelia-science-card aurelia-program notebook min-w-0 px-4 py-3 pl-5">
+    <article tabIndex={-1} data-testid="research-program" data-program-id={program.id} data-stage={program.stage} data-waiting={program.waiting} className="aurelia-science-card aurelia-program notebook min-w-0 px-4 py-3 pl-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal">{STAGE_LABEL[program.stage]} · {(program.modality ?? "chimica") === "biologico" ? "Biologico" : "Chimica"}</p>
