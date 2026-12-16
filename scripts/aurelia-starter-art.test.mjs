@@ -122,7 +122,7 @@ test("resolution budget avoids blanket phone downgrade and adapts with hysteresi
   for(let i=0;i<40;i++)budget.observe(40);assert.equal(budget.tier,"high","interrupted measurement cannot accumulate slow windows");
 });
 
-import { ContactShadows, contactShadowPixels, createCampusLighting, SHADOW_BUDGET } from "../src/tycoon/art/campusLighting.ts";
+import { ContactShadows, contactShadowPixels, createCampusLighting, SHADOW_BUDGET, campusShadowFrame } from "../src/tycoon/art/campusLighting.ts";
 test("contact shadow batch uses actual footprints, reuses capacity and disposes resources",()=>{
   const pixels=contactShadowPixels(32);
   assert.equal(pixels.length,32*32*4);
@@ -488,4 +488,48 @@ test("all six staff roles have articulated limbs, deterministic identity and gro
    if(role!=="operator")assert.ok(rig.arms[1].end.children.length>1,"accessories attached to hand");
   }finally{geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());}
  }
+});
+
+test("shadow frustum fits the occupied campus and remains stable on camera-independent updates",()=>{
+ const region={minX:-18,maxX:-8,minZ:-12,maxZ:0};
+ const small=campusShadowFrame(region,1024),large=campusShadowFrame({minX:-30,maxX:30,minZ:-28,maxZ:28},1024);
+ assert.ok(small.radius<42&&large.radius>small.radius);
+ assert.deepEqual(campusShadowFrame(region,1024),small);
+ const scene=new THREE.Scene(),rig=createCampusLighting(scene),renderer={shadowMap:{enabled:false,autoUpdate:true,needsUpdate:false},toneMappingExposure:1};
+ try{
+  rig.configure(renderer,"balanced");rig.setRegion(region);
+  const sun=scene.children.find(o=>o.isDirectionalLight&&o.position.y===42);
+  assert.deepEqual(rig.getFrame(),small);
+  assert.equal(sun.shadow.camera.right,small.radius);
+  assert.equal(sun.target.position.x,small.x);assert.equal(sun.target.position.z,small.z);
+  sun.updateMatrixWorld(true);sun.target.updateMatrixWorld(true);sun.shadow.updateMatrices(sun);
+  for(const x of [region.minX-4,region.maxX+4])for(const z of [region.minZ-4,region.maxZ+4])for(const y of [0,4]){
+   const p=new THREE.Vector3(x,y,z).project(sun.shadow.camera);
+   assert.ok(Math.abs(p.x)<1&&Math.abs(p.y)<1&&Math.abs(p.z)<1,"shadow camera covers caster and receiver bounds "+JSON.stringify(p));
+  }
+  rig.beforeRender(renderer,0,false);renderer.shadowMap.needsUpdate=false;
+  rig.setRegion(region);rig.beforeRender(renderer,1,false);assert.equal(renderer.shadowMap.needsUpdate,false);
+  rig.setRegion({minX:-25,maxX:5,minZ:-12,maxZ:0});rig.beforeRender(renderer,2,false);assert.equal(renderer.shadowMap.needsUpdate,true);
+ }finally{rig.dispose();}
+});
+
+import {createSampleTrolley,sampleTransfer,productionEffectKey} from "../src/tycoon/art/productionEffects.ts";
+test("sample trolley stays grounded, fits a corridor and uses bounded mesh resources",()=>{
+ const trolley=createSampleTrolley(),box=new THREE.Box3().setFromObject(trolley),size=box.getSize(new THREE.Vector3());
+ assert.ok(Math.abs(box.min.y)<.001);assert.ok(size.x<.6&&size.z<.8&&size.y<.6);
+ const gs=new Set(),ms=new Set();
+ trolley.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+ assert.equal(gs.size,2);assert.ok(ms.size<=5&&trolley.children.length<15);
+ gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());
+});
+test("transfers follow the actual corridor segments at constant distance rate",()=>{
+ const points=[[0,.13,0],[2,.13,0],[2,.13,4]].map(v=>new THREE.Vector3(...v));
+ const a=sampleTransfer(points,1/6),b=sampleTransfer(points,2/3);
+ assert.ok(a.position.distanceTo(new THREE.Vector3(1,.13,0))<1e-8);
+ assert.ok(b.position.distanceTo(new THREE.Vector3(2,.13,2))<1e-8);
+ assert.equal(a.angle,Math.PI/2);assert.equal(b.angle,0);
+ for(let i=0;i<=60;i++){const p=sampleTransfer(points,i/60).position;assert.ok(p.z===0||p.x===2);assert.equal(p.y,.13);}
+ assert.deepEqual(sampleTransfer(points,1).position.toArray(),[2,.13,4]);
+ assert.notEqual(productionEffectKey(1,"handoff","a","qc"),productionEffectKey(1,"delivery","a","qc"));
+ assert.notEqual(productionEffectKey(1,"handoff","a","qc"),productionEffectKey(2,"handoff","a","qc"));
 });
