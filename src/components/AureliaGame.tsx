@@ -1549,26 +1549,26 @@ function Research({ game, apply, indication, setIndication,onRoom }: { game: Gam
   const picked = INDICATION_BOOK.find((item) => item.name === indication) ?? INDICATION_BOOK[0]!;
   const slots = 1 + (hasTech(game, "piattaforma") ? 1 : 0);
   const active = game.pipeline.filter((item) => !["failed", "launched", "licensed"].includes(item.stage)).length;
-  const labReady = researchPlan(game).labs.length>0;
-  const rate = scienceRate(game);
   const overview=researchOverview(game);
+  const labReady=overview.plan.labs.length>0;
+  const rate=overview.plan.science;
   const open=overview.rows.filter(row=>row.status!=="archived");
   const visible=open.filter(row=>(stageFilter===null||row.program.stage===stageFilter)&&(pipelineFilter==="all"||(pipelineFilter==="action"?["decision","approved","blocked","queued"].includes(row.status):["working","review"].includes(row.status))));
   const closed=overview.rows.filter(row=>row.status==="archived"&&(stageFilter===null||row.program.stage===stageFilter)).map(row=>row.program);
   const statusLabel:Record<ResearchStatus,string>={decision:"Decisione richiesta",blocked:"Bloccato",queued:"In attesa di laboratorio",working:"In sviluppo",review:"In valutazione",approved:"Pronto al lancio",archived:"Archiviato"};
   return (
-    <div data-testid="research-console" className="aurelia-science-console atelier-console atelier-research mx-auto grid w-full min-w-0 gap-4">
-      <div className="aurelia-science-hero">
-        <p className="aurelia-science-kicker">SVILUPPO SCIENTIFICO</p>
-        <h2 className="font-display text-4xl leading-none">Ricerca</h2>
-        <p className="mt-2 text-sm leading-snug text-mist">I contratti finanziano il laboratorio. Scegli se dedicare gli scienziati alle tecnologie o ai tuoi progetti.</p>
-      </div>
+    <div data-testid="research-console" className="aurelia-science-console atelier-console atelier-research aurelia-research-workbench mx-auto grid w-full min-w-0 gap-4">
+      <header className="aurelia-science-hero aurelia-research-masthead">
+        <div className="aurelia-research-emblem" aria-hidden="true"><AtelierIcon name="research"/></div>
+        <div><p className="aurelia-science-kicker">DIREZIONE SCIENTIFICA · AURELIA</p><h2 className="font-display">Ricerca e sviluppo</h2><p className="text-sm">Dalla scoperta al mercato. Pianifica programmi, laboratori e investimenti.</p></div>
+        <div className="aurelia-research-brief"><span>{overview.counts.decision?overview.counts.decision+" decisioni da prendere":overview.counts.blocked?overview.counts.blocked+" programmi bloccati":"Nessuna decisione in sospeso"}</span><small>{overview.plan.labs.length} laboratori operativi</small></div>
+      </header>
 
       <div className="aurelia-science-metrics" data-testid="research-metrics"><div><span>Progetti attivi</span><strong>{active}/{slots}</strong></div><div><span>Conoscenza</span><strong>{Math.floor(game.science)}</strong></div><div><span>Conoscenza / sett.</span><strong>{rate.toFixed(1).replace(".",",")}</strong></div></div>
-      <nav className="aurelia-science-shortcuts" aria-label="Sezioni ricerca">{[{id:"research-capacity",label:"Laboratori"},{id:"research-new",label:"Nuovo progetto"},{id:"research-pipeline",label:"Pipeline"}].map(section=><button type="button" key={section.id} onClick={e=>e.currentTarget.closest("[data-testid=research-console]")?.querySelector(`[data-testid="${section.id}"]`)?.scrollIntoView({block:"start",behavior:"instant"})}>{section.label}</button>)}</nav>
+      <nav className="aurelia-science-shortcuts" aria-label="Sezioni ricerca">{[{id:"research-capacity",label:"Laboratori"},{id:"research-new",label:"Nuovo progetto"},{id:"research-pipeline",label:"Pipeline"}].map(section=><button type="button" key={section.id} onClick={e=>e.currentTarget.closest("[data-testid=research-console]")?.querySelector(`[data-testid="${section.id}"]`)?.scrollIntoView({block:"start",behavior:"instant"})}><span>{section.label}</span></button>)}</nav>
       <div className="atelier-workspace-lanes"><div data-testid="research-planning-lane" className="atelier-lane">
       <ResearchCapacity game={game} apply={apply} onRoom={onRoom}/>
-      <section data-testid="research-new" className="aurelia-science-card notebook min-w-0 px-4 py-3 pl-5">
+      <section data-testid="research-new" className="aurelia-science-card aurelia-new-study min-w-0 px-4 py-3">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal">Nuovo progetto</p>
         <div className="mt-2 grid grid-cols-2 gap-2">
           <button type="button" className={`min-h-11 rounded-full text-sm ${modality === "chimica" ? "bg-ink text-card" : "bg-card"}`} aria-pressed={modality==="chimica"} onClick={() => setModality("chimica")}>Chimica</button>
@@ -1584,8 +1584,8 @@ function Research({ game, apply, indication, setIndication,onRoom }: { game: Gam
         </div>
         <h3 className="mt-3 font-display text-3xl leading-none">{picked.name}</h3>
         <p className="mt-1 text-sm">{picked.note}</p>
-        <div className="aurelia-science-metrics is-pair"><div><span>Rischio clinico</span><strong>{picked.risk >= 0.16 ? "Alto" : picked.risk >= 0.11 ? "Medio" : "Basso"}</strong></div><div><span>Potenziale mercato</span><strong>{picked.pull >= 1.25 ? "Elevato" : picked.pull >= 1.05 ? "Ampio" : "Limitato"}</strong></div></div>
-        <p className="mt-2 text-sm text-mist">Pagine {active}/{slots} · scienza {Math.floor(game.science)} · circa {rate.toFixed(1).replace(".", ",")} a settimana</p>
+        <div className="aurelia-science-metrics is-pair"><div><span>Rischio di base</span><strong>{picked.risk >= 0.16 ? "Alto" : picked.risk >= 0.11 ? "Medio" : "Basso"}</strong></div><div><span>Potenziale mercato</span><strong>{picked.pull >= 1.25 ? "Elevato" : picked.pull >= 1.05 ? "Ampio" : "Limitato"}</strong></div></div>
+        <p className="mt-2 text-sm text-mist">Progetti {active}/{slots} · conoscenza {Math.floor(game.science)} · {rate.toFixed(1).replace(".", ",")} punti/sett.</p>
         {!labReady||active>=slots||game.cash<70000?<div className="aurelia-science-gate" data-testid="research-start-block">{!labReady&&<p>Serve il laboratorio di scoperta operativo, con banco chimico e scienziato.</p>}{active>=slots&&<p>Tutti i posti progetto sono occupati.</p>}{game.cash<70000&&<p>Liquidità insufficiente: servono 70 mila €.</p>}</div>:null}
         <button type="button" disabled={!labReady||active>=slots||game.cash<70000} className="mt-3 min-h-12 w-full rounded-full bg-teal font-semibold text-card disabled:opacity-50" onClick={() => apply(startProgram(game, picked.name, modality))}>Avvia progetto · 70 mila €</button>
       </section>
@@ -1595,11 +1595,11 @@ function Research({ game, apply, indication, setIndication,onRoom }: { game: Gam
         <div className="aurelia-science-section-head"><h3 className="font-display text-2xl">Pipeline di sviluppo</h3><span>{open.length} attivi</span></div>
         <div className="aurelia-research-summary" data-testid="research-status-summary"><div><small>Decisioni</small><strong>{overview.counts.decision}</strong></div><div><small>Blocchi</small><strong>{overview.counts.blocked}</strong></div><div><small>In coda</small><strong>{overview.counts.queued}</strong></div><div><small>In sviluppo / valutazione</small><strong>{overview.counts.working+overview.counts.review}</strong></div></div>
         <ResearchStrategyPanel game={game} onDossier={id=>{setPipelineFilter("all");setStageFilter(null);setDossierTarget(id);}}/>
-        <section className="aurelia-pipeline-board" data-testid="research-lifecycle" aria-label="Percorso di sviluppo">
+        <details open className="aurelia-pipeline-board aurelia-inspector-disclosure" data-testid="research-lifecycle" aria-label="Percorso di sviluppo"><summary><span><strong>Percorso di sviluppo</strong><small>11 fasi · dalla scoperta al mercato</small></span><ChevronDown className="h-4 w-4" aria-hidden="true"/></summary><div className="aurelia-pipeline-body">
           <div className="aurelia-pipeline-head"><div><strong>Dal laboratorio al mercato</strong><small>Seleziona una fase per vedere i programmi.</small></div><button type="button" aria-pressed={stageFilter===null} onClick={()=>setStageFilter(null)}>Tutte le fasi</button></div>
           <div className="aurelia-pipeline-groups">{pipelineBoard(game).map((group,index)=><section className="aurelia-pipeline-group" key={group.id} data-group={group.id}><header><span>{String(index+1).padStart(2,"0")}</span><strong>{group.label}</strong></header><div className="aurelia-pipeline-stages">{group.stages.map(stage=><button type="button" key={stage.stage} data-testid={"pipeline-stage-"+stage.stage} aria-pressed={stageFilter===stage.stage} onClick={()=>{setStageFilter(stage.stage);setPipelineFilter("all");}}><span>{STAGE_LABEL[stage.stage]}</span><strong>{stage.programs.length}</strong>{stage.programs.length>0&&<small>{stage.programs.map(p=>p.code).join(" · ")}</small>}</button>)}</div></section>)}</div>
           {stageFilter!==null&&<p className="text-sm text-mist" aria-live="polite">Fase selezionata: {STAGE_LABEL[stageFilter]}</p>}
-        </section>
+        </div></details>
         <div className="aurelia-roster-filter" role="group" aria-label="Filtra progetti">{([{id:"all",label:"Tutti"},{id:"action",label:"Da verificare"},{id:"working",label:"In corso"}] as const).map(f=><button type="button" key={f.id} aria-pressed={pipelineFilter===f.id} onClick={()=>{setPipelineFilter(f.id);setStageFilter(null);}}>{f.label}</button>)}</div>
         {visible.length?visible.map(row=><div key={row.program.id} className="aurelia-research-entry" data-testid={"research-status-"+row.program.id} data-status={row.status}><div className="aurelia-research-status"><strong>{statusLabel[row.status]}</strong><span>{row.reason}</span>{row.roomName&&<small>Laboratorio assegnato: {row.roomName}{row.scientistName?" · "+row.scientistName:""}</small>}</div><StudyPage game={game} program={row.program} apply={apply}/></div>):<p className="rounded-2xl border border-dashed border-line px-3 py-4 text-sm text-mist">{stageFilter==="launched"?"I programmi commercializzati sono riportati nell’archivio qui sotto.":stageFilter!==null||open.length?"Nessun progetto attivo corrisponde al filtro.":"Non hai ancora progetti di sviluppo. Avviane uno quando il laboratorio è operativo."}</p>}
       </section>
