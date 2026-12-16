@@ -121,3 +121,133 @@ test("resolution budget avoids blanket phone downgrade and adapts with hysteresi
   for(let i=0;i<40;i++)budget.observe(40);budget.resetSamples();
   for(let i=0;i<40;i++)budget.observe(40);assert.equal(budget.tier,"high","interrupted measurement cannot accumulate slow windows");
 });
+
+import { ContactShadows, contactShadowPixels, createCampusLighting, SHADOW_BUDGET } from "../src/tycoon/art/campusLighting.ts";
+test("contact shadow batch uses actual footprints, reuses capacity and disposes resources",()=>{
+  const pixels=contactShadowPixels(32);
+  assert.equal(pixels.length,32*32*4);
+  assert.equal(pixels[3],0);
+  assert.ok(pixels[(16*32+16)*4+3]>200);
+  const scene=new THREE.Scene(),batch=new ContactShadows(scene);
+  const point={x:2,z:3,y:.164,width:1.75,depth:1.35};
+  try{
+    batch.update([point,{...point,x:5},{...point,width:0},{...point,z:NaN}]);
+    assert.equal(batch.count,2);assert.equal(scene.children.length,1);
+    const mesh=scene.children[0],m=new THREE.Matrix4();
+    assert.equal(mesh.count,2);assert.equal(mesh.castShadow,false);
+    mesh.getMatrixAt(0,m);
+    const pos=new THREE.Vector3().setFromMatrixPosition(m);
+    assert.ok(pos.distanceTo(new THREE.Vector3(2,.164,3))<1e-6);
+    batch.update([point]);assert.equal(scene.children[0],mesh);
+    assert.equal(mesh.count,1);
+    batch.update(Array.from({length:25},(_,i)=>({...point,x:i})));
+    assert.equal(scene.children.length,1);assert.notEqual(scene.children[0],mesh);
+    assert.equal(scene.children[0].count,25);
+    batch.update([]);assert.equal(scene.children[0].visible,false);
+    batch.dispose();assert.equal(scene.children.length,0);
+  }finally{if(scene.children.length)batch.dispose();}
+});
+test("light tier switches and shadow updates obey the presentation budget",()=>{
+  const scene=new THREE.Scene(),rig=createCampusLighting(scene);
+  const renderer={shadowMap:{enabled:false,autoUpdate:true,needsUpdate:false},toneMappingExposure:1};
+  const sun=scene.children.find(x=>x.isDirectionalLight&&x.shadow&&x.position.y>40);
+  try{
+    rig.configure(renderer,"balanced");
+    assert.equal(sun.shadow.mapSize.x,SHADOW_BUDGET.balanced.mapSize);
+    assert.equal(renderer.shadowMap.enabled,true);
+    assert.equal(renderer.shadowMap.autoUpdate,false);
+    rig.beforeRender(renderer,0,false);assert.equal(renderer.shadowMap.needsUpdate,true);
+    renderer.shadowMap.needsUpdate=false;
+    rig.beforeRender(renderer,60,true);assert.equal(renderer.shadowMap.needsUpdate,false);
+    rig.beforeRender(renderer,120,true);assert.equal(renderer.shadowMap.needsUpdate,true);
+    renderer.shadowMap.needsUpdate=false;
+    rig.invalidate();rig.beforeRender(renderer,121,false);assert.equal(renderer.shadowMap.needsUpdate,true);
+    rig.configure(renderer,"low");assert.equal(sun.castShadow,false);assert.equal(renderer.shadowMap.enabled,false);
+    rig.configure(renderer,"high");assert.equal(sun.shadow.mapSize.x,2048);
+    renderer.shadowMap.enabled=false;rig.configure(renderer,"high",true);assert.equal(renderer.shadowMap.enabled,true);
+  }finally{rig.dispose();}
+  assert.equal(scene.children.length,0);
+});
+
+import { cameraOffset, easeCamera, fitCameraSpan, anchoredPan, decayPan, CAMERA_RADIUS, CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM } from "../src/tycoon/art/cameraMath.ts";
+test("camera orbit preserves radius and easing endpoints",()=>{
+  for(let i=0;i<16;i++){
+    const o=cameraOffset(i*Math.PI/8);
+    assert.ok(Math.abs(Math.hypot(o.x,o.z)-CAMERA_RADIUS)<1e-8);
+    assert.equal(o.y,32);
+  }
+  assert.equal(easeCamera(-1),0);assert.equal(easeCamera(1),1);assert.equal(easeCamera(.5),.5);
+  assert.ok(easeCamera(.25)<.25);
+});
+test("camera framing fits projected room bounds across all cardinal views",()=>{
+  for(const a of [Math.PI/4,Math.PI*3/4,Math.PI*5/4,Math.PI*7/4]){
+    for(const aspect of [.6,1,2.1]){
+      const w=7.2,d=4.8,h=2.4;
+      const span=fitCameraSpan(w,d,h,aspect,a);
+      assert.ok(span>=CAMERA_MIN_ZOOM&&span<=CAMERA_MAX_ZOOM);
+      assert.ok(span*aspect>Math.abs(Math.cos(a))*w+Math.abs(Math.sin(a))*d);
+      assert.ok(span>(Math.abs(Math.sin(a))*w+Math.abs(Math.cos(a))*d)*32/Math.hypot(32,CAMERA_RADIUS));
+    }
+  }
+  assert.deepEqual(anchoredPan({x:4,z:6},{x:1,z:7}),{x:3,z:-1});
+  assert.ok(Math.abs(decayPan(1/30)-decayPan(1/60)**2)<1e-9);
+});
+
+import { gardenLayout, perimeterLayout, createLandscape } from "../src/tycoon/art/landscape.ts";
+test("deterministic garden variants stay on their own tile",()=>{
+  for(let x=-20;x<=20;x+=2.4)for(let z=-20;z<=20;z+=2.4){
+    const p={x,z},parts=gardenLayout([p]);
+    assert.deepEqual(parts,gardenLayout([p]));
+    for(const t of parts){
+      const rx=(Math.abs(Math.cos(t.angle))*t.sx+Math.abs(Math.sin(t.angle))*t.sz)/2;
+      const rz=(Math.abs(Math.sin(t.angle))*t.sx+Math.abs(Math.cos(t.angle))*t.sz)/2;
+      assert.ok(Math.abs(t.x-x)+rx<=1.2+1e-8,"garden width");
+      assert.ok(Math.abs(t.z-z)+rz<=1.2+1e-8,"garden depth");
+    }
+  }
+});
+test("perimeter furniture never occupies playable grid; instanced batch has bounded draws",()=>{
+  const parts=perimeterLayout(48,38.4);
+  assert.deepEqual(parts,perimeterLayout(48,38.4));
+  for(const p of parts){
+    const rx=(Math.abs(Math.cos(p.angle))*p.sx+Math.abs(Math.sin(p.angle))*p.sz)/2;
+    const rz=(Math.abs(Math.sin(p.angle))*p.sx+Math.abs(Math.cos(p.angle))*p.sz)/2;
+    assert.ok(Math.abs(p.x)-rx>=24||Math.abs(p.z)-rz>=19.2,"perimeter stays outside playable grid");
+  }
+  const root=createLandscape(parts,"test-landscape");
+  try{
+    assert.ok(parts.length>150);
+    assert.ok(root.children.length<=12);
+    assert.equal(root.children.reduce((sum,m)=>sum+m.count,0),parts.length);
+    assert.ok(root.children.every(m=>m.isInstancedMesh&&m.instanceColor&&m.boundingSphere));
+    assert.deepEqual(createLandscape([],"empty").children,[]);
+  }finally{root.children.forEach(m=>{m.dispose();m.geometry.dispose();m.material.dispose();});}
+});
+
+import { exteriorSitePlan, createEntrance, createParking, createUtilityYard } from "../src/tycoon/art/exteriorArchitecture.ts";
+test("exterior plan leaves playable grid and road lanes clear",()=>{
+  const plan=exteriorSitePlan(48,38.4),south=19.2,roadInner=plan.roadZ-2.7,roadOuter=plan.roadZ+2.7;
+  assert.ok(plan.entrance.z-plan.entrance.depth/2>south);
+  assert.ok(plan.entrance.z+plan.entrance.depth/2<roadInner);
+  assert.ok(plan.parking.z-plan.parking.depth/2>roadOuter);
+  assert.ok(Math.abs(plan.driveway.z-plan.driveway.depth/2-roadOuter)<1e-8);
+  assert.ok(Math.abs(plan.driveway.z+plan.driveway.depth/2-(plan.parking.z-plan.parking.depth/2))<1e-8);
+  assert.ok(plan.utilities.x+plan.utilities.width/2<-24);
+});
+test("actual exterior models retain intended world bounds and geometry budgets",()=>{
+  const plan=exteriorSitePlan(48,38.4);
+  const roots=[createEntrance(plan.entrance),createParking(plan.parking,plan.driveway),createUtilityYard(plan.utilities)];
+  try{
+    const boxes=roots.map(r=>{r.updateMatrixWorld(true);return new THREE.Box3().setFromObject(r);});
+    assert.ok(boxes[0].min.z>19.2&&boxes[0].max.z<plan.roadZ-2.7,"entrance outside grid and lane");
+    assert.ok(boxes[1].min.z>=plan.roadZ+2.7-.001,"parking and access outside road");
+    assert.ok(boxes[2].max.x<-24,"utility yard outside grid");
+    for(let i=0;i<roots.length;i++){
+      const r=roots[i],geos=new Set(),mats=new Set();let meshes=0,triangles=0;
+      r.traverse(o=>{if(o.isMesh){meshes++;geos.add(o.geometry);mats.add(o.material);triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;}});
+      assert.ok(meshes>=20&&meshes<=200,r.name+" mesh budget "+meshes);
+      assert.ok(triangles<180000,r.name+" triangle budget "+triangles);
+      assert.ok(geos.size<meshes&&mats.size<meshes,"local resource reuse");
+    }
+  }finally{for(const r of roots){const gs=new Set(),ms=new Set();r.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}}
+});
