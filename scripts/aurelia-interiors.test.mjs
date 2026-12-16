@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { FURNITURE, planInterior, createStarterInterior } from "../src/tycoon/art/starterInteriors.ts";
+import { FURNITURE, planInterior, createStarterInterior, interiorReservations } from "../src/tycoon/art/starterInteriors.ts";
 const overlap=(a,b)=>Math.abs(a.x-b.x)<(a.width+b.width)/2&&Math.abs(a.z-b.z)<(a.depth+b.depth)/2;
 for(const kind of Object.keys(FURNITURE)){
   test(kind+" furniture geometry fits conservative reserved footprint",()=>{
@@ -32,3 +32,15 @@ for(const kind of Object.keys(FURNITURE)){
     assert.equal(createStarterInterior(full).children.length,0);
   });
 }
+
+test("live starter footprints reserve all allocated stations and cardinal walking lanes",()=>{
+  for(const [kind,cols,rows,slots] of [["hq",2,2,2],["warehouse",3,2,3],["pilot",3,2,3],["qc",2,2,2]]){
+    const anchors=Array.from({length:slots},(_,i)=>({c:i%cols,r:Math.floor(i/cols)}));
+    const occupied=interiorReservations(cols,rows,anchors);
+    const o={kind,width:cols*2.4,depth:rows*2.4,door:{side:"S",offset:-(cols-1)*1.2},occupied};
+    const p=planInterior(o);assert.ok(p,kind+" starter room should have a safe furniture location");
+    assert.ok(occupied.every(b=>!overlap(p.bounds,b)),kind+" protected footprints");
+    assert.deepEqual(planInterior(o),p,"stable placement");
+  }
+  assert.equal(planInterior({kind:"qc",width:2.4,depth:2.4,occupied:interiorReservations(1,1,[{c:0,r:0}])}),null);
+});
