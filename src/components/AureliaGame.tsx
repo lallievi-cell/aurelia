@@ -10,6 +10,7 @@ import { AtelierBuildCatalog } from "./atelier/AtelierBuildCatalog";
 import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Minus, Move, Plus, ScrollText, Users, X } from "lucide-react";
 import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, soundWarning, soundBuild, soundInstall, soundTransfer, readAudioSettings, setAudioSettings, setCampusAmbience, releaseCampusAudio, type AudioSettings } from "@/tycoon/audio";
 import { roomActivity } from "@/tycoon/engine/activity";
+import { roomMetrics } from "@/tycoon/engine/roomMetrics";
 import { Campus3D } from "@/components/Campus3D";
 import { drawCampus, fitZoom, loadCampusArt, pickSign, pickTile, cameraBounds, type Cam } from "@/tycoon/draw";
 import {
@@ -1034,6 +1035,21 @@ function RoomServiceContext({game,room}:{game:Game;room:Game["rooms"][number]}){
  }
 }
 
+function RoomPerformance({game,room}:{game:Game;room:Game["rooms"][number]}){
+ const m=roomMetrics(game,room),fmt=(v:number|null)=>v===null?"—":v.toLocaleString("it-IT",{maximumFractionDigits:2});
+ const metrics=(rows:{label:string;value:string|number;note?:string}[])=><div className="aurelia-service-metrics">{rows.map(r=><div key={r.label}><span>{r.label}</span><strong>{r.value}</strong>{r.note&&<small>{r.note}</small>}</div>)}</div>;
+ const observed=m.week!==null?"Ultima settimana simulata · "+m.week:"Nessuna settimana registrata";
+ return <section data-testid="room-performance" className="aurelia-service-context aurelia-performance">
+  <h3>Capacità e rendimento</h3>
+  {m.nominal&&<><p className="aurelia-performance-period">Capacità nominale attuale</p>{metrics([{label:"Linea produttiva",value:fmt(m.nominal.upstream),note:"lotti equivalenti / sett. · senza QC"},{label:"Reazione",value:fmt(m.nominal.reaction),note:"fasi / sett."},{label:"Filtrazione",value:fmt(m.nominal.filtration),note:"fasi / sett."}])}<p className="text-xs text-mist">Settimana a pieno servizio, senza attese, pause, scarti o apprendimento.</p><p className="aurelia-performance-period">{observed}</p>{metrics([{label:"Reazione svolta",value:fmt(m.phases?.reaction??null),note:"fasi equivalenti"},{label:"Filtrazione svolta",value:fmt(m.phases?.filtration??null),note:"fasi equivalenti"},{label:"Lotti consegnati",value:fmt(m.deliveries)}])}{metrics([{label:"Ricavi da consegne",value:m.billed===null?"—":euro(m.billed),note:"fatturato o incassato, non utile"}])}</>}
+  {m.qc&&<><p className="aurelia-performance-period">Capacità nominale attuale · lotti equivalenti / sett.</p>{metrics([{label:"Strumenti",value:fmt(m.qc.equipment)},{label:"Analisti",value:fmt(m.qc.analysts)},{label:"Capacità combinata",value:fmt(m.qc.nominal)}])}<p className="aurelia-performance-period">{observed}</p>{metrics([{label:"Controlli svolti qui",value:fmt(m.qc.used),note:"lotti equivalenti"},{label:"Utilizzo QC campus",value:m.qc.campusUtilization===null?"—":Math.round(m.qc.campusUtilization*100)+"%",note:"capacità effettiva della settimana"}])}</>}
+  {m.welfare&&<><p className="aurelia-performance-period">Disponibilità attuale e pause registrate</p>{metrics([{label:"Posti attivi oggi",value:m.welfare.seats},{label:"Visite ultima settimana",value:fmt(m.welfare.visits)},{label:"Sedute utilizzate",value:fmt(m.welfare.occupied),note:"ultima settimana"}])}</>}
+  <p className="aurelia-performance-period">Costi fissi attuali / settimana</p>
+  {metrics([{label:"Stanza e strumenti",value:euro(m.facility)},{label:"Personale assegnato",value:euro(m.payroll)},{label:"Totale diretto",value:euro(m.fixed)}])}
+  <p className="text-xs text-mist">Esclusi materiali, costi comuni, interessi e penali. Non rappresenta il margine della stanza.</p>
+ </section>;
+}
+
 function RoomPanel({
   game,
   id,
@@ -1099,6 +1115,7 @@ function RoomPanel({
       </nav>
       {!online&&<div data-testid="room-connection" className="rounded-xl border border-amber/40 bg-paper p-3 text-sm">{connection?.length?<><p>Servono {connection.length} tratti di corridoio per raggiungere la direzione.</p><button data-testid="connect-room" type="button" disabled={game.cash<8000} className="mt-2 min-h-11 w-full rounded-xl bg-teal text-card font-semibold disabled:opacity-50" onClick={()=>{const p=connection[0]!;apply(placeCorridor(game,p.c,p.r));}}>Costruisci prossimo tratto · 8.000 €</button></>:<p>Non c’è un percorso libero nel lotto. Ricolloca la stanza oppure libera spazio.</p>}</div>}
       <RoomServiceContext game={game} room={room}/>
+      <RoomPerformance game={game} room={room}/>
       {def.role ? (
         <section data-testid="room-crew-section" aria-label="Personale" className="aurelia-inspector-section grid gap-2">
           <h3 className="aurelia-section-title"><Users className="h-4 w-4"/> Personale <span>{crew.length} assegnati</span></h3>
