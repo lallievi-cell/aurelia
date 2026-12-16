@@ -14,6 +14,19 @@ export const FURNITURE:Record<InteriorKind,FurnitureSpec>={
 };
 const FLOOR=.16, WALL=.16;
 const overlap=(a:Footprint,b:Footprint,pad=.12)=>Math.abs(a.x-b.x)<(a.width+b.width)/2+pad&&Math.abs(a.z-b.z)<(a.depth+b.depth)/2+pad;
+/** Reserve every allocated station and the centerline of every potential cardinal
+ * movement within a rectangular room. This intentionally does not depend on
+ * transient staff positions, so furniture never appears/disappears per tick. */
+export function interiorReservations(cols:number,rows:number,anchors:readonly {c:number;r:number}[]):Footprint[]{
+  const tile=2.4,w=cols*tile,d=rows*tile;
+  const out:Footprint[]=anchors.map(a=>({x:(a.c+.5)*tile-w/2,z:(a.r+.5)*tile-d/2,width:tile,depth:tile}));
+  for(let r=0;r<rows;r++)out.push({x:0,z:(r+.5)*tile-d/2,width:Math.max(.64,w-tile+.64),depth:.64});
+  for(let c=0;c<cols;c++)out.push({x:(c+.5)*tile-w/2,z:0,width:.64,depth:Math.max(.64,d-tile+.64)});
+  return out;
+}
+export function isStarterInterior(kind:string):kind is InteriorKind{
+  return Object.prototype.hasOwnProperty.call(FURNITURE,kind);
+}
 export type InteriorPlacement={side:Side;offset:number;x:number;z:number;rotation:number;bounds:Footprint};
 /** Wall-side furniture is strictly optional. Preserve full door tile and every
  * allocated station (even empty slots); no new collision or gameplay rules. */
