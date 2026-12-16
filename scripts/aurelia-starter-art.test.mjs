@@ -656,7 +656,7 @@ test("idle conversations pair nearby colleagues only, alternate turns and yield 
  const pairs=planSocialPairs(people,rooms);
  assert.equal(pairs.length,1);const pair=pairs[0];assert.equal(pair.a,"a");assert.equal(pair.b,"b");
  assert.equal(planSocialPairs(people.slice(0,2),new Map([["lab",{bounds,obstacles:[{minX:.5,maxX:.7,minZ:-.2,maxZ:.2}]}]])).length,0);
- assert.equal(planSocialPairs([people[0],{...people[1],point:{x:3,z:0}}],rooms).length,0);
+ assert.equal(planSocialPairs([people[0],{...people[1],point:{x:4,z:0}}],rooms).length,0);
  assert.equal(socialBeat(2.2,pair,"a").gesture.kind,"speak");
  assert.equal(socialBeat(2.2,pair,"b").gesture.kind,"listen");
  assert.equal(socialBeat(3.8,pair,"a").gesture.kind,"listen");
@@ -672,4 +672,28 @@ test("idle conversations pair nearby colleagues only, alternate turns and yield 
   poseStaffRig(rig,"working",3,0);
   assert.equal(rig.root.userData.socialGesture,null);assert.equal(rig.root.userData.socialPartner,null);
  }finally{geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());}
+});
+
+test("colleagues approach a reserved meeting space, converse and return without crossing",()=>{
+ const bounds={minX:-5,maxX:5,minZ:-5,maxZ:5},rooms=new Map([["lab",{bounds,obstacles:[]}]]);
+ const people=[{id:"a",roomId:"lab",point:{x:-1.6,z:0}},{id:"b",roomId:"lab",point:{x:1.6,z:0}}];
+ const pairs=planSocialPairs(people,rooms);
+ assert.equal(pairs.length,1);const pair=pairs[0];assert.ok(pair.travel>0);
+ assert.ok(Math.abs(Math.hypot(pair.meetA.x-pair.meetB.x,pair.meetA.z-pair.meetB.z)-1.15)<1e-8);
+ assert.deepEqual(socialBeat(0,pair,"a").position,people[0].point);
+ const moving=socialBeat(1.6+pair.travel/2,pair,"a");
+ assert.equal(moving.walking,true);assert.ok(moving.position.x>people[0].point.x&&moving.position.x<pair.meetA.x);
+ assert.equal(socialBeat(1.6+pair.travel+.7,pair,"a").gesture.kind,"speak");
+ assert.equal(socialBeat(1.6+pair.travel+.7,pair,"b").gesture.kind,"listen");
+ const end=9+2*pair.travel;
+ assert.deepEqual(socialBeat(end-.1,pair,"a").position,people[0].point);
+ assert.equal(socialBeat(end+.1,pair,"a").hold,false);
+ for(let t=0;t<end;t+=.05){
+  const a=socialBeat(t,pair,"a").position,b=socialBeat(t,pair,"b").position;
+  if(a&&b)assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>=1.15-1e-8);
+ }
+ const furniture=new Map([["lab",{bounds,obstacles:[{minX:-.2,maxX:.2,minZ:-.3,maxZ:.3}]}]]);
+ assert.equal(planSocialPairs(people,furniture).length,0);
+ const third={id:"c",roomId:"lab",point:{x:0,z:2},eligible:false,idleRoute:[{x:0,z:2},{x:0,z:-2}]};
+ assert.equal(planSocialPairs([...people,third],rooms).length,0,"a third party's reserved route takes precedence");
 });
