@@ -1921,3 +1921,27 @@ test("technology dossier accounts for every catalog unlock and exact research pr
  }
  assert.equal(JSON.stringify(g),before);
 });
+
+const technologyRouteModule=load("src/tycoon/engine/technologyRoute.ts");
+test("technology route deduplicates transitive prerequisites and excludes already acquired technologies",()=>{
+ const g=model.newGame("Technology routes","sintesi"),before=JSON.stringify(g);
+ for(const target of model.TECH){
+  const route=technologyRouteModule.technologyRoute(g,target.id);
+  const known=new Set(g.tech);
+  for(const s of route.steps){
+   assert.ok(!known.has(s.id));
+   const tech=model.TECH.find(t=>t.id===s.id);
+   assert.ok(tech.need.every(n=>known.has(n)));
+   assert.equal(s.cash,tech.cash);assert.equal(s.science,tech.sci);
+   assert.equal(s.gate,model.techGate(g,s.id));
+   known.add(s.id);
+  }
+  assert.ok(known.has(target.id));
+  assert.equal(route.cash,route.steps.reduce((n,s)=>n+s.cash,0));
+  assert.equal(route.science,route.steps.reduce((n,s)=>n+s.science,0));
+ }
+ const route=technologyRouteModule.technologyRoute({...g,tech:[]},"asettico");
+ assert.equal(route.steps.filter(s=>s.id==="gmp").length,1);
+ assert.equal(technologyRouteModule.technologyRoute({...g,tech:["asettico"]},"asettico").cash,0);
+ assert.equal(JSON.stringify(g),before);
+});
