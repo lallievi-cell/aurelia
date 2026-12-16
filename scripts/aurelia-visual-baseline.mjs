@@ -140,11 +140,26 @@ async function run(profile){
     const still=await stats();
     assert.equal(still.frames,paused.frames,"paused idle scene must not redraw");
     await page.keyboard.press("e");
+    await page.waitForFunction(()=>{const c=document.querySelector('[data-testid="campus-scene"] canvas');const x=JSON.parse(c?.dataset.renderStats||"null");return x&&!x.camera.moving;});
     await page.waitForTimeout(900);
     const rotated=await stats();
     assert.ok(rotated.frames>still.frames,"camera rotation must invalidate paused frame");
     assert.equal(rotated.sceneBuilds,still.sceneBuilds,"camera rotation must not rebuild scene");
+    const angleDelta=Math.atan2(Math.sin(rotated.camera.angle-still.camera.angle),Math.cos(rotated.camera.angle-still.camera.angle));
+    assert.ok(Math.abs(angleDelta+Math.PI/2)<.01,"quarter-turn must end at the correct angle");
     await page.keyboard.press("q");
+    await page.waitForTimeout(1000);
+    // Wheel anchor regression: off-center pointer remains over the same ground point.
+    const cv=page.getByTestId("campus-scene").locator("canvas");
+    const box=await cv.boundingBox();assert.ok(box);
+    const beforeZoom=await stats();
+    await cv.dispatchEvent("wheel",{clientX:box.x+box.width*.65,clientY:box.y+box.height*.52,deltaY:-120,bubbles:true,cancelable:true});
+    await page.waitForTimeout(1000);
+    const zoomed=await stats();
+    assert.ok(zoomed.camera.zoom<beforeZoom.camera.zoom,"wheel zoom");
+    assert.ok(Math.hypot(zoomed.camera.x-beforeZoom.camera.x,zoomed.camera.z-beforeZoom.camera.z)>.02,"off-center zoom pans to keep anchor");
+    assert.equal(zoomed.sceneBuilds,beforeZoom.sceneBuilds);
+    result.cameraChecks={beforeZoom,zoomed};
     result.rendererChecks={beforeEquip,afterEquip,paused,still,rotated};
     assert.deepEqual(result.errors,[]);
     result.complete=true;
