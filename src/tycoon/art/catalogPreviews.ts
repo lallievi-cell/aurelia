@@ -7,6 +7,8 @@ const cache=new Map<string,string>();
 const pending=new Map<string,Promise<string|undefined>>();
 let queue:Promise<unknown>=Promise.resolve();
 let unavailable=false;
+let activeRenderer:THREE.WebGLRenderer|undefined;
+function releaseRenderer(){const r=activeRenderer;activeRenderer=undefined;if(r){r.dispose();r.forceContextLoss();}}
 const MAX_CACHE=64;
 export const hasCatalogPreview=(id:string)=>hasStarterAsset(id)||hasProductionAsset(id);
 export function catalogPreview(id:string):Promise<string|undefined>{
@@ -17,6 +19,7 @@ export function catalogPreview(id:string):Promise<string|undefined>{
  const task=queue.then(()=>unavailable?undefined:renderPreview(id)).catch(()=>undefined).then(value=>{
   pending.delete(id);
   if(value){cache.set(id,value);while(cache.size>MAX_CACHE){const key=cache.keys().next().value;if(key===undefined)break;cache.delete(key);}}
+  if(pending.size===0)releaseRenderer();
   return value;
  });
  pending.set(id,task);queue=task;return task;
@@ -34,7 +37,7 @@ async function renderPreview(id:string):Promise<string|undefined>{
  const asset=hasStarterAsset(id)?createStarterAsset(id,1):hasProductionAsset(id)?createProductionAsset(id,1):undefined;
  try{
   if(!asset)return;
-  try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true,powerPreference:"low-power"});}catch{unavailable=true;return;}
+  try{renderer=activeRenderer??(activeRenderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true,powerPreference:"low-power"}));}catch{unavailable=true;return;}
   renderer.setPixelRatio(1);renderer.setSize(PREVIEW_WIDTH,PREVIEW_HEIGHT,false);
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -49,6 +52,6 @@ async function renderPreview(id:string):Promise<string|undefined>{
   return image.startsWith("data:image/png;base64,")&&image.length>2000?image:undefined;
  }finally{
   asset?.root.removeFromParent();asset?.dispose();floor.geometry.dispose();floor.material.dispose();sun.shadow.map?.dispose();
-  if(renderer){renderer.dispose();renderer.forceContextLoss();}scene.clear();
+  scene.clear();
  }
 }
