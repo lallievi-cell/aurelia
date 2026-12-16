@@ -2170,7 +2170,7 @@ export function productionStatus(g:Game,job:Job):{label:string;detail:string;blo
   }
   const operators=staffIn(g,room.id,"operator");
   if(operators.every(s=>g.staffMotion?.[s.id]?.state==="blocked"))return result("Operatore bloccato","Ripristina un percorso dalla posizione del dipendente alla linea.",true,room.id,"line");
-  if(operators.every(s=>["walking","blocked"].includes(g.staffMotion?.[s.id]?.state??"")))return result("Operatore in arrivo","La linea parte quando l'operatore raggiunge la stanza.",false,room.id,"queue");
+  if(job.step!=="rilascio"&&operators.every(s=>["walking","blocked"].includes(g.staffMotion?.[s.id]?.state??"")))return result("Operatore in arrivo","La linea parte quando l'operatore raggiunge la stanza.",false,room.id,"queue");
   if(job.step==="reazione"&&!job.materialsReserved){const block=material();if(block)return block;}
   if(job.step==="rilascio"){
     const nav=campusNavigation(g);
