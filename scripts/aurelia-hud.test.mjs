@@ -454,6 +454,14 @@ try{
    const research=page.getByTestId("research-console");
    await research.waitFor({state:"visible"});
    assert.equal(await research.getByTestId("research-metrics").locator("> div").count(),3);
+   const researchStatus=research.getByTestId("research-status-summary");
+   assert.equal(await researchStatus.locator(":scope > div").count(),4);
+   const projectFilters=research.getByRole("group",{name:"Filtra progetti"});
+   const actionFilter=projectFilters.getByRole("button",{name:"Da verificare",exact:true});
+   await actionFilter.click();
+   assert.equal(await actionFilter.getAttribute("aria-pressed"),"true");
+   assert.ok((await actionFilter.boundingBox()).height>=44);
+   await projectFilters.getByRole("button",{name:"Tutti",exact:true}).click();
    await capture(page,p,"research-overview");
    await research.getByRole("button",{name:"Nuovo progetto",exact:true}).click();
    const project=research.getByTestId("research-new");
