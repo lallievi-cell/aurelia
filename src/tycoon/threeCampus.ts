@@ -1354,7 +1354,7 @@ export class ThreeCampus {
       if(route)this.idleRoutes.set(row.staffId,route);
     }
     this.socialPairs.clear();
-    const candidates=ordered.flatMap(row=>{const s=this.staffStances.get(row.staffId);return s?[{id:row.staffId,roomId:s.roomId,point:s.point,eligible:row.roomId===s.roomId&&row.stationIndex===null&&["idle","waiting"].includes(row.pose)}]:[];});
+    const candidates=ordered.flatMap(row=>{const s=this.staffStances.get(row.staffId);return s?[{id:row.staffId,roomId:s.roomId,point:s.point,idleRoute:this.idleRoutes.get(row.staffId),eligible:row.roomId===s.roomId&&row.stationIndex===null&&["idle","waiting"].includes(row.pose)}]:[];});
     const rooms=new Map(game.rooms.map(r=>[r.id,{bounds:this.roomStaffBounds(r),obstacles:this.staffObstacles.get(r.id)??[]}]));
     const pairs=planSocialPairs(candidates,rooms),keys=new Set(pairs.map(p=>p.key));
     for(const key of this.socialAges.keys())if(!keys.has(key))this.socialAges.delete(key);
@@ -2190,16 +2190,22 @@ export class ThreeCampus {
           const pair=this.socialPairs.get(agent.id);
           const social=pair?socialBeat(socialReady.has(pair.key)?this.socialAges.get(pair.key)??0:0,pair,agent.id):null;
           const sample=sampleIdleRoutine(social?social.soloAge:routine.age,agent.rig.seed,route,!!social);
-          if(social?.gesture){
-            const other=this.staffStances.get(social.gesture.partnerId)?.point;
-            if(other){const angle=Math.atan2(other.x-agent.currentPos.x,other.z-agent.currentPos.z),diff=Math.atan2(Math.sin(angle-agent.group.rotation.y),Math.cos(angle-agent.group.rotation.y));agent.group.rotation.y+=THREE.MathUtils.clamp(diff,-realDelta*7,realDelta*7);}
-            poseStaffRig(agent.rig,settled,routine.age,agent.walkCycle,{gesture:"rest",strength:0,social:social.gesture});
+          if(social?.hold&&social.position){
+            agent.group.position.x=social.position.x;agent.group.position.z=social.position.z;
+            if(social.face&&Math.hypot(social.face.x-social.position.x,social.face.z-social.position.z)>.015){
+              const angle=Math.atan2(social.face.x-social.position.x,social.face.z-social.position.z),diff=Math.atan2(Math.sin(angle-agent.group.rotation.y),Math.cos(angle-agent.group.rotation.y));
+              agent.group.rotation.y+=THREE.MathUtils.clamp(diff,-realDelta*7,realDelta*7);
+            }
+            if(social.walking){
+              agent.walkCycle+=agent.group.position.distanceTo(priorVisual)*6.2;
+              poseStaffRig(agent.rig,"walking",routine.age,agent.walkCycle);
+              agent.rig.root.userData.ambientGesture="walk";agent.rig.root.userData.socialPartner=pair?pair.a===agent.id?pair.b:pair.a:null;
+            }else poseStaffRig(agent.rig,settled,routine.age,agent.walkCycle,{gesture:"rest",strength:0,social:social.gesture});
             continue;
           }
           const room=this.currentGame.rooms.find(r=>r.id===row.roomId);
           const task=room?idleActivity(agent.rig.role,room.type,routine.age,agent.rig.seed,sample.beat.gesture,sample.beat.strength):null;
           const ambient={...sample.beat,task};
-          if(social?.hold){poseStaffRig(agent.rig,settled,routine.age,agent.walkCycle,ambient);continue;}
           if(route){
             const p=sampleIdleRoute(route,sample.offset);
             agent.group.position.x=p.point.x;agent.group.position.z=p.point.z;
