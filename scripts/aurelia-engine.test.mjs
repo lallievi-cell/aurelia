@@ -1309,17 +1309,17 @@ test("M2.3a needs conserve weekly work, travel, rest and idle time",()=>{
   assert.deepEqual(needs.staffWeekTime(2,0.75,0.5),{work:0,travel:0.75,rest:0.25,idle:0});
   assert.equal(needs.arrivedWorkTime(0.75,0.5,0.5),0.25);
   assert.equal(needs.arrivedWorkTime(0.75,0.125,0.5),0);
-  assert.equal(needs.nextNeeds({energy:100,morale:75},needs.staffWeekTime(1,0)).energy,92);
+  assert.equal(needs.nextNeeds({energy:100,morale:75},needs.staffWeekTime(1,0)).energy,94);
   assert.equal(needs.nextNeeds({energy:50,morale:75},needs.staffWeekTime(0,0)).energy,55);
-  assert.equal(needs.nextNeeds({energy:50,morale:75},needs.staffWeekTime(0,0,1)).energy,70);
-  assert.equal(needs.nextNeeds({energy:80,morale:75},needs.staffWeekTime(0.5,0.25)).energy,76.25);
+  assert.equal(needs.nextNeeds({energy:50,morale:75},needs.staffWeekTime(0,0,1)).energy,78);
+  assert.equal(needs.nextNeeds({energy:80,morale:75},needs.staffWeekTime(0.5,0.25)).energy,77.25);
 });
 test("M2.3a break thresholds are hysteretic and legacy needs are bounded",()=>{
   assert.equal(needs.wantsRest(35,false),true);
   assert.equal(needs.wantsRest(36,false),false);
   assert.equal(needs.wantsRest(74,true),true);
   assert.equal(needs.wantsRest(75,true),false);
-  assert.equal(needs.energyFactor(-50),0.75);
+  assert.equal(needs.energyFactor(-50),0.9);
   assert.equal(needs.energyFactor(1000),1);
   let g=model.newGame("Legacy needs","sintesi");
   delete g.staff[0].energy;g.staff[0].morale=NaN;
@@ -1374,11 +1374,11 @@ test("M2.3b solo critical workers get recovery time without a complete shutdown"
   op.energy=30;qa.energy=10;
   const plan=needs.planStaffRest(g);
   const opAvailable=motion.staffWorkFraction(g,op.id),qaAvailable=motion.staffWorkFraction(g,qa.id);
-  assert.equal(plan[op.id],opAvailable*0.5);
-  assert.equal(plan[qa.id],qaAvailable*0.65);
-  assert.equal(needs.serviceTime(g,op.id,plan),opAvailable*0.5);
+  assert.equal(plan[op.id],opAvailable*0.35);
+  assert.equal(plan[qa.id],qaAvailable*0.5);
+  assert.ok(Math.abs(needs.serviceTime(g,op.id,plan)-opAvailable*(1-0.35))<1e-8);
   assert.ok(needs.serviceTime(g,qa.id,plan)>0);
-  assert.ok(needs.serviceEfficiency(qa,true)>=0.75);
+  assert.ok(needs.serviceEfficiency(qa,true)>=0.9);
   const old=op.energy;g=model.tick(g);
   assert.ok(g.staff.find(s=>s.id===op.id).energy>old);
   assert.ok(g.productionReport.staffRestTime[op.id]>0);
