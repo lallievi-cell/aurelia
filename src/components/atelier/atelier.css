@@ -242,3 +242,18 @@
 
 .atelier-build-placement{display:grid;gap:6px;padding:10px;border:1px solid var(--atelier-line,#bdcfc5);border-radius:12px;background:rgba(27,122,100,.055)}
 .atelier-build-placement strong{font-size:13px}.atelier-build-placement p,.atelier-build-position span{font-size:12px;line-height:1.35}.atelier-build-position{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.atelier-build-nudge{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.atelier-build-nudge button{min-width:0;min-height:44px;font-size:18px}.atelier-build-placement[data-valid=false]{border-color:#e65a55}
+
+/* Actual cutaway model stills, not additional live WebGL canvases. */
+.aurelia-shell .atelier-build-card-art{position:relative;display:block;padding:0;min-height:0;isolation:isolate;}
+.aurelia-shell .atelier-room-thumbnail{position:relative;width:100%;aspect-ratio:4/3;min-width:0;overflow:hidden;background:#e6ede3;}
+.aurelia-shell .atelier-room-thumbnail img{display:block;width:100%;height:100%;object-fit:contain;}
+.aurelia-shell .atelier-room-thumbnail-fallback{height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;color:#52675b;padding:6px;text-align:center;}
+.aurelia-shell .atelier-room-thumbnail-fallback .atelier-icon{width:26px;height:26px;}
+.aurelia-shell .atelier-room-thumbnail-fallback small{font-size:10px;}
+.aurelia-shell .atelier-room-size{position:absolute;bottom:4px;right:4px;display:grid;place-items:center;padding:3px;border-radius:4px;background:#f8f5e8e8;box-shadow:0 1px 3px #263f4320;}
+.aurelia-shell .atelier-room-size .aurelia-footprint{min-width:0;gap:1px;}
+.aurelia-shell .atelier-room-size .aurelia-footprint>div{max-width:34px;max-height:24px;padding:2px!important;gap:1px!important;}
+.aurelia-shell .atelier-room-size small{font-size:9px;}
+.aurelia-shell .atelier-build-blueprint{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;padding:8px;align-items:center;}
+.aurelia-shell .atelier-build-blueprint .atelier-room-thumbnail{max-width:240px;border-radius:4px;justify-self:center;}
+.aurelia-shell .atelier-build-blueprint>small{grid-column:1/-1;}
