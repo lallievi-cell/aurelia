@@ -673,6 +673,14 @@ try{
    assert.equal(await finance.getByTestId("finance-week-summary").locator("> div").count(),3);
    assert.ok(await finance.getByTestId("finance-period-context").isVisible());
    assert.equal(await finance.evaluate(el=>el.scrollWidth>el.clientWidth+2),false);
+   const financialDashboard=finance.getByTestId("finance-dashboard");
+   assert.equal(await financialDashboard.getByTestId("finance-operating-metrics").locator(":scope > div").count(),6);
+   assert.equal(await financialDashboard.locator(".aurelia-finance-fixed-row").count(),3);
+   const bankShortcut=financialDashboard.getByRole("button",{name:"Gestisci debito e credito"});
+   assert.ok((await bankShortcut.boundingBox()).height>=44);
+   await bankShortcut.click();
+   assert.ok(await finance.getByTestId("finance-credit").isVisible());
+   await finance.getByRole("group",{name:"Sezioni bilancio"}).getByRole("button",{name:"Bilancio",exact:true}).click();
    await capture(page,p,"finance-overview");
    const sections=finance.getByRole("group",{name:"Sezioni bilancio"});
    await sections.getByRole("button",{name:"Prestiti",exact:true}).click();
