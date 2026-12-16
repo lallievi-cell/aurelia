@@ -26,10 +26,10 @@ export function arrivedWorkTime(remaining:number,spent:number,available:number):
   const arrival=1-bound(finite(available,0),0,1);
   return Math.max(0,end-Math.max(start,arrival));
 }
-export function nextNeeds(staff:Pick<Staff,"energy"|"morale">,time:StaffWeekTime,recovery:number=NEEDS.restRecovery){
+export function nextNeeds(staff:Pick<Staff,"energy"|"morale">,time:StaffWeekTime,recovery:number=NEEDS.restRecovery,moraleBonus=0){
   const t=staffWeekTime(time.work,time.travel,time.rest);
   const energy=bound(energyOf(staff)-NEEDS.workDrain*t.work-NEEDS.travelDrain*t.travel+NEEDS.idleRecovery*t.idle+bound(finite(recovery,NEEDS.restRecovery),NEEDS.restRecovery,120)*t.rest,0,100);
-  const target=bound(75+5*t.idle+5*t.rest-10*Math.max(0,35-energy)/35,65,80);
+  const target=bound(75+5*t.idle+5*t.rest+bound(finite(moraleBonus,0),0,8)*t.rest-10*Math.max(0,35-energy)/35,65,88);
   const morale=bound(moraleOf(staff)+(target-moraleOf(staff))*NEEDS.moraleRate,0,100);
   return {energy,morale};
 }
@@ -43,13 +43,13 @@ export function updateStaffNeeds(g:Game){
     const work=g.productionReport?.week===g.week?g.productionReport.staffWorkTime?.[s.id]??0:0;
     const rest=g.productionReport?.week===g.week?g.productionReport.staffRestTime?.[s.id]??0:0;
     const visit=g.productionReport?.week===g.week?g.productionReport.staffLoungeVisits?.[s.id]:undefined;
-    Object.assign(s,nextNeeds(s,staffWeekTime(work,steps/STEPS_PER_WEEK,rest),visit?.recovery));
+    Object.assign(s,nextNeeds(s,staffWeekTime(work,steps/STEPS_PER_WEEK,rest),visit?.recovery,visit?.moraleBonus));
     if(energyOf(s)>=NEEDS.breakEnd)s.resting=false;
   }
 }
 
 export type RestPlan=Record<string,number>;
-export type LoungeSeat={roomId:string;stationIndex:number;seat:number;recovery:number};
+export type LoungeSeat={roomId:string;stationIndex:number;seat:number;recovery:number;moraleBonus?:number};
 export type LoungeVisit=LoungeSeat&{travel:number;arrivalStep:number;rest:number};
 /** Reserve local rest before work. At most one break per assigned role/room.
  * A sole available worker keeps a positive service window, even at emergency energy.
