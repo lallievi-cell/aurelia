@@ -106,7 +106,6 @@ import {
   techOpens,
   TIER_LABEL,
   TRAIT_LABEL,
-  TRAIT_NOTE,
   resolveDecision,
   tick,
   train,
@@ -134,10 +133,11 @@ import {
   type Stage,
 } from "@/tycoon/model";
 import { clearGame, loadGame, saveGame } from "@/tycoon/save";
-import { campusHint, roomIssue } from "@/tycoon/engine/guidance";
+import { campusHint, roomIssue, loungeBuildCell } from "@/tycoon/engine/guidance";
 import { buyIntroUpgrade, introUpgrades, setGuideHidden, weekDurationMs, canAdvance, shouldPauseForDelivery } from "@/tycoon/engine/session";
 import { fireConfetti } from "@/tycoon/celebrate";
 import { xpForSkill } from "@/tycoon/staff_xp";
+import { traitDescription } from "@/tycoon/engine/staffTraits";
 import { DecisionModal } from "@/components/DecisionModal";
 import { FinanceView } from "@/components/FinanceView";
 
@@ -657,7 +657,7 @@ export function AureliaGame() {
             {tab === "deals" ? <Deals game={game} apply={apply} onRoom={(id)=>{setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
             {tab === "research" ? <Research game={game} apply={apply} indication={indication} setIndication={setIndication} /> : null}
             {tab === "tech" ? <TechTree game={game} apply={apply} /> : null}
-            {tab === "team" ? <Team game={game} apply={apply} /> : null}
+            {tab === "team" ? <Team game={game} apply={apply} onComfort={(id,site)=>{setMovingRoomId(null);setRoomId(id);setCell(site);setTab("map");}} /> : null}
             {tab === "world" ? (
               <FinanceView
                 game={game}
@@ -1761,12 +1761,14 @@ function Pips({ n }: { n: number }) {
   );
 }
 
-function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }) {
+function Team({ game, apply, onComfort }: { game: Game; apply: (g: Game | string) => void; onComfort:(id:string|null,site:{c:number;r:number}|null)=>void }) {
   const [role, setRole] = useState<Role | "tutti">("tutti");
   const cap = headroom(game);
   const bench = game.staff.filter((member) => !member.roomId).reduce((sum, member) => sum + member.salary, 0);
   const visible = role === "tutti" ? game.staff : game.staff.filter((member) => member.role === role);
   const waiting = role === "tutti" ? game.candidates : game.candidates.filter((member) => member.role === role);
+  const lounge=game.rooms.find(r=>r.type==="lounge");
+  const loungeSite=!lounge&&game.stats.batches>0?loungeBuildCell(game):undefined;
   return (
     <div className="mx-auto grid max-w-lg gap-3">
       <header className="badge px-4 py-3" style={{ boxShadow: "inset 5px 0 0 #1b7a64, 0 8px 18px rgba(18,38,44,.05)" }}>
@@ -1777,6 +1779,11 @@ function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }
           {bench ? ` · ${euro(bench)} fermi in panchina` : ""}
         </p>
       </header>
+      {game.stats.batches>0&&<section className="badge grid gap-2 px-4 py-3" aria-label="Comfort del personale">
+        <p className="font-semibold">Comfort del personale</p>
+        <p className="text-sm text-mist">{lounge?"Controlla i posti disponibili e le pause.":loungeSite?"Una sala relax vicina permette di recuperare energia anche durante le attese.":"Libera uno spazio di 2×2 vicino a un corridoio collegato."}</p>
+        <button type="button" data-testid="staff-comfort-action" disabled={!lounge&&!loungeSite} onClick={()=>onComfort(lounge?.id??null,loungeSite??null)} className="min-h-11 rounded-full bg-teal px-3 font-semibold text-card disabled:opacity-50">{lounge?"Apri sala relax":"Trova spazio per la sala relax"}</button>
+      </section>}
       <div className="flex w-full min-w-0 gap-2 overflow-x-auto pb-1">
         <button type="button" onClick={() => setRole("tutti")} className={`min-h-11 shrink-0 rounded-full px-3 text-sm ${role === "tutti" ? "bg-ink text-card" : "bg-card"}`}>Tutti</button>
         {ROLE_ORDER.map((id) => (
@@ -1814,7 +1821,7 @@ function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }
                 <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                   (member.morale ?? 75) >= 70 ? "bg-teal/15 text-teal" : (member.morale ?? 75) >= 40 ? "bg-amber/15 text-amber" : "bg-red-500/15 text-red-600"
                 }`}>
-                  Morale: {member.morale ?? 75}%
+                  Felicità: {Math.round(member.morale ?? 75)}%
                 </span>
                 <span className="text-[10px] text-mist font-medium">
                   XP: {member.xp ?? 0}/{xpForSkill(member.skill)}
@@ -1823,12 +1830,23 @@ function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }
             </div>
             {member.veteran && (
               <div className="mt-1.5 p-2 rounded-xl bg-amber/10 border border-amber/25 text-xs">
-                <span className="font-bold text-amber block">⭐ Tratto Veterano: {member.veteran.name}</span>
+                <span className="font-bold text-amber block">⭐ Titolo veterano: {member.veteran.name}</span>
                 <span className="text-mist">{member.veteran.note}</span>
               </div>
             )}
+            {(member.role==="operator"||member.role==="qa")&&(
+              <div className="mt-2 space-y-1" data-testid="staff-energy">
+                <div className="flex items-center justify-between text-xs font-medium">
+                  <span>{member.resting?"Recupero in corso":"Energia"}</span>
+                  <span>{Math.round(member.energy??100)}%</span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-mist/15" role="progressbar" aria-label="Energia" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(member.energy??100)}>
+                  <div className={`h-full rounded-full ${(member.energy??100)<=35?"bg-amber":"bg-teal"}`} style={{width:`${member.energy??100}%`}} />
+                </div>
+              </div>
+            )}
             <p className="mt-2 text-sm">{dutyOf(game, member)}</p>
-            <p className="text-sm text-mist">{TRAIT_NOTE[member.trait]}</p>
+            <p className="text-sm text-mist">{traitDescription(member)}</p>
             <div className="mt-2 flex flex-wrap gap-1">
               {member.roomId ? (
                 <button
@@ -1889,7 +1907,7 @@ function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }
               </span>
             </div>
             <div className="mt-2"><Pips n={member.skill} /></div>
-            <p className="mt-1 text-sm text-mist">{TRAIT_NOTE[member.trait]}</p>
+            <p className="mt-1 text-sm text-mist">{traitDescription(member)}</p>
             {full ? <p className="mt-2 text-sm text-amber">La direzione è piena. Alza il suo livello.</p> : (
               <button
                 data-testid={`hire-${member.role}`}
