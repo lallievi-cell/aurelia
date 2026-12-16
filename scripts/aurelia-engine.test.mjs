@@ -1905,3 +1905,19 @@ test("technology atlas positions all nodes and maps only actual dependency edges
  }
  assert.deepEqual(technologyModule.technologyLayout(graph),layout);
 });
+
+const technologyDossierModule=load("src/tycoon/engine/technologyDossier.ts");
+test("technology dossier accounts for every catalog unlock and exact research prices",()=>{
+ const g=model.newGame("Technology dossier","sintesi"),before=JSON.stringify(g);
+ for(const tech of model.TECH){
+  const d=technologyDossierModule.technologyDossier(g,tech.id);
+  assert.equal(d.cash,tech.cash);assert.equal(d.science,tech.sci);
+  assert.deepEqual(d.prerequisites.map(p=>p.id),tech.need);
+  assert.deepEqual(d.successors.map(p=>p.id),model.TECH.filter(t=>t.need.includes(tech.id)).map(t=>t.id));
+  const expected=model.PARCELS.filter(p=>p.tech===tech.id).length+model.ROOMS.filter(r=>r.tech===tech.id).length+model.GEAR.filter(e=>e.tech===tech.id).length+model.GEAR.reduce((n,e)=>n+Object.values(e.levelTech??{}).filter(id=>id===tech.id).length,0);
+  assert.equal(d.unlocks.length,expected);
+  assert.equal(new Set(d.unlocks.map(i=>i.id)).size,expected);
+  for(const item of d.unlocks)assert.ok(item.kind==="upgrade"?item.cost===null:Number.isFinite(item.cost));
+ }
+ assert.equal(JSON.stringify(g),before);
+});
