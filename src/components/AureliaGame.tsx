@@ -166,10 +166,10 @@ export function AureliaGame() {
   const [focus, setFocus] = useState<Focus>("sintesi");
   const [cell, setCell] = useState<{ c: number; r: number } | null>(null);
   const [roomId, setRoomId] = useState<string | null>(null);
-  const [slotSelection,setSlotSelection]=useState<{roomId:string;index:number;fromScene:boolean}|null>(null);
+  const [slotSelection,setSlotSelection]=useState<{roomId:string;index:number;fromScene:boolean;occupied:boolean}|null>(null);
   const [equipmentPreview,setEquipmentPreview]=useState<EquipmentPreview|null>(null);
   const slotRoom=game?.rooms.find(r=>r.id===roomId);
-  const activeSlot=slotSelection&&slotSelection.roomId===roomId&&slotRoom?.slots[slotSelection.index]&&!slotRoom.slots[slotSelection.index]?.item?slotSelection.index:null;
+  const activeSlot=slotSelection&&slotSelection.roomId===roomId&&slotRoom?.slots[slotSelection.index]&&!!slotRoom.slots[slotSelection.index]?.item===slotSelection.occupied?slotSelection.index:null;
   useEffect(()=>{if(slotSelection&&(activeSlot===null||tab!=="map"))setSlotSelection(null);},[slotSelection,activeSlot,tab]);
   const [buildPreviewType,setBuildPreviewType]=useState<RoomType|null>(null);
   const [buildTarget,setBuildTarget]=useState<{c:number;r:number}|null>(null);
@@ -525,8 +525,8 @@ export function AureliaGame() {
               speed={speed}
               onSelectSlot={(id,index)=>{
                 if(movingRoomId||placement)return;
-                const target=game.rooms.find(r=>r.id===id)?.slots[index];if(!target||target.item)return;
-                soundClick();setRoomId(id);setCell(null);setSlotSelection({roomId:id,index,fromScene:true});
+                const target=game.rooms.find(r=>r.id===id)?.slots[index];if(!target)return;
+                soundClick();setRoomId(id);setCell(null);setSlotSelection({roomId:id,index,fromScene:true,occupied:!!target.item});
               }}
               onSelectRoom={(id) => {
                 if (movingRoomId) return;
@@ -746,7 +746,7 @@ export function AureliaGame() {
               id={room.id}
               pick={activeSlot}
               onEquipmentPreview={setEquipmentPreview}
-              onPick={index=>setSlotSelection(index===null?null:{roomId:room.id,index,fromScene:false})}
+              onPick={index=>setSlotSelection(index===null?null:{roomId:room.id,index,fromScene:false,occupied:!!room.slots[index]?.item})}
               sceneFocus={activeSlot!==null&&slotSelection?.fromScene?slotSelection:null}
               apply={apply}
               close={() => setRoomId(null)}
@@ -1083,7 +1083,7 @@ function RoomPanel({
       ) : null}
       <section data-testid="room-equipment-section" aria-label="Attrezzature" className="aurelia-inspector-section grid gap-2">
       <h3 className="aurelia-section-title"><Box className="h-4 w-4"/> Attrezzature <span>{installed}/{room.slots.length}</span></h3>
-      {installed<room.slots.length&&<p className="atelier-slot-hint">Tocca una postazione con il simbolo + nel campus 3D oppure scegli qui sotto.</p>}
+      {room.slots.length>0&&<p className="atelier-slot-hint">Tocca una postazione con il simbolo + o un macchinario nel campus 3D.</p>}
       {room.slots.map((slot, index) => {
         const item = slot.item;
         if (!item) {
@@ -1100,20 +1100,27 @@ function RoomPanel({
         const spec = gearDef(item.defId);
         const on = gearOn(game, id, index);
         const gearState=!online?"Scollegata":room.halt>0?"In pausa":!on?"Senza corrente":gearOperational(game,id,index)?"Operativa":"In attesa di personale";
+        const selected=pick===index,upgradeBlock=canUpgradeGear(game,id,index);
         return (
-          <div key={index} className="aurelia-gear-slot is-equipped" data-state={gearState==="Operativa"?"ready":"waiting"}>
-            <p className="aurelia-room-kicker">Postazione {index+1}</p>
-            <p className="font-medium">
+          <div key={index} className="aurelia-gear-slot is-equipped" data-testid={`installed-gear-${index}`} data-selected={selected} data-state={gearState==="Operativa"?"ready":"waiting"}>
+            <button type="button" className="atelier-installed-heading" data-testid={`gear-slot-${index}`} aria-pressed={selected} onClick={()=>{soundClick();onPick(selected?null:index);}}>
+            <span className="aurelia-room-kicker">Postazione {index+1}{selected?" · Selezionata":""}</span>
+            <strong>
               {item.defId === "reattore" && item.level === 2 ? "Reattore 50 L" : item.defId === "reattore" && item.level === 3 ? "Reattore 200 L" : spec.name}
               {item.mat ? ` · ${MAT_LABEL[item.mat]}` : ""}
-            </p>
-            <p className="text-sm text-mist">
-              Livello {item.level}/{spec.maxLevel} · <span className="aurelia-gear-state">{gearState}</span>
-            </p>
+            </strong>
+            <span className="text-sm text-mist">Livello {item.level}/{spec.maxLevel} · <span className="aurelia-gear-state">{gearState}</span></span>
+            </button>
             <p className="text-sm">{gearNote(item.defId)}</p>
+            {selected&&<div data-testid="installed-gear-details" className="atelier-installed-details">
+              <div><span>Manutenzione base</span><strong>{euro(spec.upkeep)}/sett.</strong></div>
+              <div><span>Stato</span><strong>{gearState}</strong></div>
+              {item.defId!=="scrivania"&&<div><span>Valore di vendita</span><strong>{euro(Math.round(spec.cost*item.level*.4))}</strong></div>}
+              {item.level<spec.maxLevel&&upgradeBlock&&<p>{upgradeBlock}</p>}
+            </div>}
             <div className="mt-2 flex gap-2">
               {item.level < spec.maxLevel ? (
-                <button type="button" disabled={!!canUpgradeGear(game,id,index)} title={canUpgradeGear(game,id,index)??undefined} className="min-h-11 flex-1 rounded-full bg-ink text-sm text-card hover:bg-teal active:scale-95 transition-all shadow-xs disabled:opacity-50" onClick={() => { apply(upgradeGear(game, id, index)); }}>
+                <button type="button" disabled={!!upgradeBlock} title={upgradeBlock??undefined} className="min-h-11 flex-1 rounded-full bg-ink text-sm text-card hover:bg-teal active:scale-95 transition-all shadow-xs disabled:opacity-50" onClick={() => { apply(upgradeGear(game, id, index)); }}>
                   {item.defId==="bilancia"?"Calibra":"Potenzia"} · {euro(upgradeGearCost(item))}
                 </button>
               ) : null}
