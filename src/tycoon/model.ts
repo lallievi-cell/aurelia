@@ -1972,6 +1972,15 @@ function phaseTimes(g:Game,offer:Offer,line:ProductionLine){
   const rate=line.vel*BALANCE.production.workRate*(1+knowledge/100*BALANCE.production.learningSpeed);
   return STEPS.map(step=>1/(rate*stepMul(g,line.room,line.kind,step)));
 }
+/** Read-only nominal production rates for the inspector. Full service week,
+ * current configuration, excluding learning, travel, rest, shortages and QC. */
+export function roomProductionCapacity(g:Game,room:Room){
+  const line=lineOf(g,room);
+  if(!line)return {reaction:0,filtration:0,upstream:0};
+  const reaction=line.vel*BALANCE.production.workRate;
+  const filtration=reaction*stepMul(g,room,line.kind,"filtro");
+  return {reaction,filtration,upstream:reaction>0&&filtration>0?1/(1/reaction+1/filtration):0};
+}
 function remainingLineWeeks(g:Game,job:Job,line:ProductionLine){
   const times=phaseTimes(g,job,line),total=times.reduce((a,b)=>a+b,0);
   const lots=Math.max(0,job.batches-job.done);

@@ -1619,3 +1619,71 @@ test("M2.3 welfare capacity scales to eight eligible staff without duplicate sea
   assert.equal(typeof expanded,"object");
   assert.equal(run(expanded,8),8,"second table doubles finite recovery capacity");
 });
+
+const metrics=load("src/tycoon/engine/roomMetrics.ts");
+test("room performance is read-only and reconciles fixed direct costs with the campus",()=>{
+ let {game:g}=simulator.setupPilot(model.newGame("Room performance","sintesi"));
+ const before=JSON.stringify(g),rows=g.rooms.map(r=>metrics.roomMetrics(g,r));
+ const costs=model.weeklyFixedCost(g),corridors=g.tiles.flat().filter(t=>t.corridor).length;
+ assert.equal(Math.round(rows.reduce((n,r)=>n+r.facility,0))+400*corridors,costs.facility);
+ assert.equal(Math.round(rows.reduce((n,r)=>n+r.payroll,0)+g.staff.filter(s=>!g.rooms.some(r=>r.id===s.roomId)).reduce((n,s)=>n+s.salary,0)),costs.payroll);
+ assert.equal(JSON.stringify(g),before);
+ const pilot=g.rooms.find(r=>r.type==="pilot"),qc=g.rooms.find(r=>r.type==="qc");
+ const nominal=metrics.roomMetrics(g,pilot).nominal;
+ assert.ok(nominal.reaction>0&&nominal.filtration>0);
+ assert.ok(Math.abs(nominal.upstream*(1/nominal.reaction+1/nominal.filtration)-1)<1e-8);
+ assert.equal(metrics.roomMetrics(g,qc).qc.nominal,model.qcRoomCapacity(g,qc));
+ assert.equal(metrics.roomMetrics(g,pilot).phases,null);
+ assert.equal(metrics.roomMetrics(g,pilot).deliveries,null);
+ g=model.acceptOffer(g,g.offers[0].id);g=model.tick(g);
+ const p=metrics.roomMetrics(g,g.rooms.find(r=>r.id===pilot.id));
+ const q=metrics.roomMetrics(g,g.rooms.find(r=>r.id===qc.id));
+ const work=g.productionReport.work;
+ assert.equal(p.week,g.week);
+ assert.equal(p.phases.reaction,work.filter(w=>w.roomId===pilot.id&&w.phase==="reazione").reduce((n,w)=>n+w.amount,0));
+ assert.equal(p.phases.filtration,work.filter(w=>w.roomId===pilot.id&&w.phase==="filtro").reduce((n,w)=>n+w.amount,0));
+ assert.equal(p.deliveries,g.productionReport.deliveries.filter(d=>d.roomId===pilot.id).length);
+ assert.equal(q.qc.used,g.productionReport.qcByRoom[qc.id]??0);
+ const op=g.staff.find(s=>s.role==="operator");
+ g=model.assign(g,op.id,null);
+ assert.equal(metrics.roomMetrics(g,g.rooms.find(r=>r.id===pilot.id)).nominal.upstream,0);
+ assert.deepEqual(metrics.roomMetrics(g,g.rooms.find(r=>r.id===pilot.id)).phases,p.phases);
+ g.productionReport.week-=1;
+ assert.equal(metrics.roomMetrics(g,g.rooms.find(r=>r.id===pilot.id)).phases,null);
+ assert.equal(metrics.roomMetrics(g,g.rooms.find(r=>r.id===qc.id)).qc.used,null);
+});
+test("welfare capacity is current but historical seat use is not inferred from installed furniture",()=>{
+ const fixture=loungeFixture();
+ let g=model.installGear(fixture.game,fixture.roomId,0,"divano");
+ const room=g.rooms.find(r=>r.id===fixture.roomId);
+ const r=metrics.roomMetrics(g,room);
+ assert.equal(r.welfare.seats,2);
+ g.productionReport={...g.productionReport,week:g.week,staffLoungeVisits:{a:{roomId:room.id,stationIndex:0,seat:0},b:{roomId:room.id,stationIndex:0,seat:1}}};
+ assert.deepEqual(metrics.roomMetrics(g,room).welfare,{seats:2,visits:2,occupied:2});
+ g=model.removeGear(g,room.id,0);
+ assert.deepEqual(metrics.roomMetrics(g,g.rooms.find(r=>r.id===room.id)).welfare,{seats:0,visits:2,occupied:2});
+});
+
+const diagnostics=load("src/tycoon/engine/roomDiagnostics.ts");
+test("room diagnostics are structured, prioritized and read-only",()=>{
+ let {game:g}=simulator.setupPilot(model.newGame("Diagnostics","sintesi"));
+ const pilot=g.rooms.find(r=>r.type==="pilot"),qc=g.rooms.find(r=>r.type==="qc");
+ const before=JSON.stringify(g),initial=diagnostics.roomDiagnostics(g,pilot);
+ assert.equal(JSON.stringify(g),before);
+ assert.ok(!initial.some(i=>i.code==="missing-equipment"||i.code==="staff"));
+ const op=g.staff.find(s=>s.role==="operator");
+ g=model.assign(g,op.id,null);
+ let issues=diagnostics.roomDiagnostics(g,g.rooms.find(r=>r.id===pilot.id));
+ assert.ok(issues.some(i=>i.code==="staff"&&i.severity==="blocked"&&i.action.section==="room-crew-section"));
+ g=model.removeGear(g,pilot.id,0);
+ issues=diagnostics.roomDiagnostics(g,g.rooms.find(r=>r.id===pilot.id));
+ assert.equal(issues[0].code,"missing-equipment");assert.equal(issues[0].action.section,"room-equipment-section");
+ assert.ok(issues.some(i=>i.code==="staff"));
+ const paused={...qc,halt:2};assert.deepEqual(diagnostics.roomDiagnostics(g,paused).map(i=>i.code),["halt"]);
+ const budget=model.qcServiceBudget(g,qc);
+ const instrument=budget.stations.reduce((n,s)=>n+s.left,0),analyst=budget.analysts.reduce((n,s)=>n+s.left,0);
+ if(instrument>0&&analyst>0&&Math.abs(instrument-analyst)>.01){
+  const limit=diagnostics.roomDiagnostics(g,qc).find(i=>i.code==="qc-limit");
+  assert.equal(limit.severity,"advice");assert.equal(limit.action.section,instrument<analyst?"room-equipment-section":"room-crew-section");
+ }
+});
