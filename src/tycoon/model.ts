@@ -8,6 +8,7 @@ import { postCash, summarizeCash, operationalRevenue, type CashEntry } from "@/t
 import { addFloating } from "@/tycoon/floating";
 import { type FinanceState, type InvestmentRound, initialFinanceState, calculateCreditRating, roundEquityPercent, dilutedFounderOwnership } from "@/tycoon/finance";
 import { type DecisionEvent, DECISION_EVENTS } from "@/tycoon/events";
+import { TRAIT_EFFECT, researchTraitFactor, precisionRiskReduction, commercialTrustBonus, type LotTraitEvidence } from "@/tycoon/engine/staffTraits";
 import { normalizeNeeds, updateStaffNeeds, arrivedWorkTime, planStaffRest, serviceTime, serviceEfficiency, type RestPlan, type LoungeSeat, type LoungeVisit } from "@/tycoon/engine/staffNeeds";
 import { type VeteranPerk, grantStaffWorkXP, grantStaffXP, serviceXP, normalizeStaffProgress, promoteStaff } from "@/tycoon/staff_xp";
 import { calculateEnterpriseValuation, currentRank, RANKS } from "@/tycoon/valuation";
@@ -162,6 +163,7 @@ export type Job = Offer & {
   step: Step;
   payment?: ContractPayment;
   materialsReserved?: boolean;
+  lotTraitEvidence?:LotTraitEvidence;
 };
 export type Program = {
   id: string;
@@ -1716,7 +1718,7 @@ export function sellerCut(g: Game) {
   const skill = Math.max(...sellers.map((s) => s.skill));
   let bonus = 0.05 + 0.01 * skill;
   if (hasMastery(g, "commerciale")) bonus += 0.03;
-  if (sellers.some((s) => s.trait === "negoziatore")) bonus += 0.02;
+  if (sellers.some((s) => s.trait === "negoziatore")) bonus += TRAIT_EFFECT.negotiatorPay;
   return 1 + bonus;
 }
 function deskCap(g: Game) {
@@ -1948,7 +1950,7 @@ export type ContractForecast = {
 };
 
 type ProductionLine=NonNullable<ReturnType<typeof lineOf>>;
-function riskForLine(g:Game,offer:Offer,line?:ProductionLine){
+function riskForLine(g:Game,offer:Offer,line?:ProductionLine,evidence?:LotTraitEvidence){
   if(offer.intro)return 0;
   let modifiers=0;
   const room=line?.room;
@@ -1958,8 +1960,10 @@ function riskForLine(g:Game,offer:Offer,line?:ProductionLine){
   if(hasMastery(g,"gmp")&&gownOk(g))modifiers-=0.01;
   if(line?.kind==="plant"&&hasMastery(g,"scaleup"))modifiers-=0.01;
   if(line?.kind==="sterile"&&hasMastery(g,"asettico"))modifiers-=0.02;
-  if(room&&staffIn(g,room.id,"operator").some(s=>s.trait==="preciso"))modifiers-=0.012;
-  if(g.staff.some(s=>s.trait==="preciso"&&s.role==="qa"&&g.rooms.some(r=>r.id===s.roomId&&qcRoomCapacity(g,r)>0)))modifiers-=0.008;
+  modifiers-=precisionRiskReduction(evidence??{
+    operator:!!room&&staffIn(g,room.id,"operator").some(s=>s.trait==="preciso"),
+    qa:g.staff.some(s=>s.trait==="preciso"&&s.role==="qa"&&g.rooms.some(r=>r.id===s.roomId&&qcRoomCapacity(g,r)>0))
+  });
   return productionRisk(offer.quality,coverage(g,room?.id),g.processes.find(p=>p.id===offer.processId)?.known??0,modifiers);
 }
 function phaseTimes(g:Game,offer:Offer,line:ProductionLine){
@@ -2322,6 +2326,7 @@ function produce(g: Game) {
       const available=checking?Math.min(remaining,Math.max(0,report.qcCapacity-report.qcUsed)/rate):remaining;
       if(available<=1e-9)break;
       const before=job.progress;
+      job.lotTraitEvidence??={operator:false,qa:false};
       const work=spendPhaseTime(before,rate,available);
       if(checking){
         let used=Math.max(0,work.progress-before);
@@ -2331,14 +2336,19 @@ function produce(g: Game) {
           if(share<=1e-9)continue;
           if(before<=1e-9&&!handoffs.some(h=>h.lotId===lotId(job)))handoffs.push({lotId:lotId(job),fromRoomId:room.id,toRoomId:lab.id});
           qcByRoom[lab.id]=(qcByRoom[lab.id]??0)+share;
+          const reportStart=actualWork.length;
           recordQCWork(lab,share,{lotId:lotId(job),jobId:job.id,sourceRoomId:room.id,roomId:lab.id,phase:"rilascio",supportIds:[]},actualWork,staffWorkTime);
+          if(actualWork.slice(reportStart).some(w=>g.staff.some(s=>s.id===w.staffId&&s.trait==="preciso")))job.lotTraitEvidence.qa=true;
           used-=share;
         }
       }else if(work.progress>before&&crew[0]){
         const spent=available-work.remaining;
         for(const entry of arrived){
           const time=arrivedWorkTime(remaining,spent,entry.fraction);
-          if(time>0)staffWorkTime[entry.member.id]=(staffWorkTime[entry.member.id]??0)+time;
+          if(time>0){
+            staffWorkTime[entry.member.id]=(staffWorkTime[entry.member.id]??0)+time;
+            if(entry.member.trait==="preciso")job.lotTraitEvidence.operator=true;
+          }
         }
         const stationIndex=productionStationIndex(g,room,job.step);
         if(stationIndex!==null)actualWork.push({lotId:lotId(job),jobId:job.id,sourceRoomId:room.id,roomId:room.id,phase:job.step,stationIndex,staffId:crew[0].id,supportIds:arrived.slice(1).filter(x=>arrivedWorkTime(remaining,spent,x.fraction)>0).map(x=>x.member.id),amount:work.progress-before});
@@ -2357,7 +2367,8 @@ function produce(g: Game) {
         continue;
       }
       job.progress = 0;
-      const fail=riskForLine(g,job,line);
+      const fail=riskForLine(g,job,line,job.lotTraitEvidence);
+      delete job.lotTraitEvidence;
       const completedLotId=lotId(job);
       job.materialsReserved=false;
       if (nextRandom(g, g.seq) < fail) {
@@ -2404,8 +2415,8 @@ function produce(g: Game) {
         if (job.done >= job.batches) {
           const client = g.clients.find((c) => c.id === job.clientId);
           if (client) {
-            const warm = job.scrap === 0 && g.staff.some((member) => member.trait === "negoziatore" && member.role === "commercial" && member.roomId);
-            client.trust = clamp(client.trust + (job.scrap > 0 ? 2 : 8) + (warm ? 1 : 0), 0, 100);
+            const trustBonus=job.scrap===0&&sellerOn(g)?commercialTrustBonus(g.staff.filter(s=>s.roomId&&g.rooms.some(r=>r.id===s.roomId&&r.type==="hq"))):0;
+            client.trust = clamp(client.trust + (job.scrap > 0 ? 2 : 8) + trustBonus, 0, 100);
             client.last = g.week;
           }
           if (job.science > 0) {
@@ -2447,7 +2458,7 @@ export function researchPlan(g:Game):ResearchPlan{
     if(!staff)continue;
     const level=operationalLevel(g,"lcms",room.id);
     const program=queued.shift();
-    let science=(b.baseScience+b.analyzerSciencePerLevel*level)*(staff.skill/3)*(staff.trait==="curioso"?b.curiousScience:1);
+    let science=(b.baseScience+b.analyzerSciencePerLevel*level)*(staff.skill/3)*researchTraitFactor(staff,"knowledge");
     if(hasMastery(g,"scoperta"))science*=b.discoveryMastery;
     if(hasMastery(g,"piattaforma"))science+=b.platformScience;
     let projectWork=0;
@@ -2455,7 +2466,7 @@ export function researchPlan(g:Game):ResearchPlan{
       projectWork=b.baseProjectWork*(0.7+b.analyzerProjectPerLevel*level)*(staff.skill/3);
       if(program.stage==="lead"&&operationalLevel(g,"sintetizzatore",room.id))projectWork*=1.2;
       projectWork*=program.modality==="biologico"?(g.focus==="biologici"?1.12:0.9):g.focus==="biologici"?0.92:1;
-      if(staff.trait==="curioso")projectWork*=b.curiousProject;
+      projectWork*=researchTraitFactor(staff,"project");
       projects[program.id]={roomId:room.id,speed:projectWork};
       science=0;
     }
@@ -2481,7 +2492,7 @@ export function trialRisk(g: Game, program: Program) {
   if (hasGear(g, "biostat")) chance -= 0.06;
   if ((program.heat ?? 0) >= 3) chance += 0.04;
   if (hasMastery(g, "clinica3")) chance -= 0.03;
-  if (g.staff.some((member) => member.role === "clinical" && member.trait === "calmo" && member.roomId)) chance -= 0.015;
+  if (g.staff.some(member=>member.role==="clinical"&&member.trait==="calmo"&&g.rooms.some(r=>r.id===member.roomId&&r.type===(program.stage==="phase1"?"phase1":"phase23")&&roomOnline(g,r)&&r.halt<=0))) chance -= TRAIT_EFFECT.calmClinical;
   return clamp(chance, BALANCE.clinical.minRisk, BALANCE.clinical.maxRisk);
 }
 export function licenseValue(program: Program, g?: Game) {
