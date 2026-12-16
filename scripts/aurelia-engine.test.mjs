@@ -1101,3 +1101,66 @@ test("M2.2b1 QC dispatch chooses closest connected staffed laboratory, with fall
   assert.ok(second.productionReport.work.some(w=>w.phase==="rilascio"&&w.roomId===far.id&&w.staffId==="far-qa"));
   assert.ok(!second.productionReport.work.some(w=>w.phase==="rilascio"&&w.roomId===near.id));
 });
+
+test("M2.2b2 hired staff spawn at HQ and walk only legal cardinal steps across ticks",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Walking crew","sintesi"));
+  const op=g.staff.find(s=>s.role==="operator"),pilot=g.rooms.find(r=>r.type==="pilot");
+  const nav=navigation.campusNavigation(g),start=nav.doors.get("hq").inside;
+  assert.deepEqual(g.staffMotion[op.id].cell,start);
+  assert.equal(g.staffMotion[op.id].state,"walking");
+  const target=nav.doors.get(pilot.id).inside;
+  for(let i=0;i<6&&g.staffMotion[op.id].state!=="arrived";i++){
+    const before=g.staffMotion[op.id].cell;
+    g=model.tick(g);
+    const m=g.staffMotion[op.id];
+    assert.deepEqual(m.traversed[0],before);
+    assert.deepEqual(m.traversed.at(-1),m.cell);
+    assert.ok(m.traversed.length<=4);
+    assert.ok(m.traversed.every((p,i)=>!i||Math.abs(p.c-m.traversed[i-1].c)+Math.abs(p.r-m.traversed[i-1].r)===1));
+    assert.ok(m.traversed.every(p=>nav.reachable.has(navigation.cellKey(p))||["hq",pilot.id].includes(g.tiles[p.r][p.c].roomId)));
+  }
+  assert.equal(g.staffMotion[op.id].state,"arrived");
+  assert.deepEqual(g.staffMotion[op.id].cell,target);
+  g=model.assign(g,op.id,null);
+  assert.deepEqual(g.staffMotion[op.id].cell,target);
+  assert.equal(g.staffMotion[op.id].state,"walking");
+});
+test("M2.2b2 save reload preserves position without replay and legacy motion is safely initialized",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Saved crew","sintesi"));
+  g=model.tick(g);
+  const op=g.staff.find(s=>s.role==="operator"),before=g.staffMotion[op.id];
+  const loaded=model.normalize(JSON.parse(JSON.stringify(g)));
+  assert.deepEqual(loaded.staffMotion[op.id].cell,before.cell);
+  assert.deepEqual(loaded.staffMotion[op.id].remaining,before.remaining);
+  assert.deepEqual(loaded.staffMotion[op.id].traversed,[before.cell]);
+  assert.deepEqual(model.tick(loaded).staffMotion,model.tick(g).staffMotion);
+  const old=JSON.parse(JSON.stringify(g));delete old.staffMotion;
+  const legacy=model.normalize(old);
+  assert.deepEqual(legacy.staffMotion[op.id].cell,navigation.campusNavigation(legacy).doors.get("hq").inside);
+  assert.equal(legacy.cash,g.cash);
+  assert.deepEqual(legacy.jobs,g.jobs);
+  const dismissed=model.dismiss(loaded,op.id);
+  assert.ok(!(op.id in dismissed.staffMotion));
+});
+test("M2.2b2 corridor cut blocks and replans movement without teleporting",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Route recovery","sintesi"));
+  const op=g.staff.find(s=>s.role==="operator"),pilot=g.rooms.find(r=>r.type==="pilot"),before=g.staffMotion[op.id].cell;
+  g=model.removeCorridor(model.removeCorridor(g,4,2),3,1);
+  assert.equal(g.staffMotion[op.id].state,"blocked");
+  assert.deepEqual(g.staffMotion[op.id].cell,before);
+  g=model.tick(g);
+  assert.deepEqual(g.staffMotion[op.id].cell,before);
+  for(const p of model.connectionPlan(g,pilot)){g=model.placeCorridor(g,p.c,p.r);assert.equal(typeof g,"object");}
+  assert.equal(g.staffMotion[op.id].state,"walking");
+  assert.deepEqual(g.staffMotion[op.id].cell,before);
+  for(let i=0;i<6&&g.staffMotion[op.id].state!=="arrived";i++)g=model.tick(g);
+  assert.equal(g.staffMotion[op.id].state,"arrived");
+});
+test("M2.2b2 motion metadata cannot alter financial or production results",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Motion isolation","sintesi"));
+  g=model.acceptOffer(g,g.offers.find(o=>o.intro).id);
+  const other=structuredClone(g);delete other.staffMotion;
+  const a=model.tick(g),b=model.tick(other);
+  delete a.staffMotion;delete b.staffMotion;
+  assert.deepEqual(a,b);
+});
