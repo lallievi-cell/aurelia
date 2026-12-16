@@ -1870,6 +1870,27 @@ export class ThreeCampus {
     statusBeacon.position.set(stackX, wallHeight + 0.48, 0);
     northGroup.add(statusBeacon);
 
+    // Preserve the wall's materials, windows and trim while cutting the selected opening.
+    const cutRearDoor=(group:THREE.Group,axis:"x"|"z",center:number)=>{
+      for(const child of [...group.children]){
+        if(!(child instanceof THREE.Mesh)||!(child.geometry instanceof THREE.BoxGeometry)||child.position.y>=wallHeight)continue;
+        const geo=child.geometry.parameters,extent=axis==="x"?geo.width:geo.depth;
+        const lo=child.position[axis]-extent/2,hi=child.position[axis]+extent/2;
+        const gapLo=center-0.65,gapHi=center+0.65;
+        if(hi<=gapLo||lo>=gapHi)continue;
+        group.remove(child);
+        for(const [a,b] of [[lo,Math.min(hi,gapLo)],[Math.max(lo,gapHi),hi]]){
+          const width=b!-a!;
+          if(width<=0.015)continue;
+          const part=child.clone();
+          part.geometry=new THREE.BoxGeometry(axis==="x"?width:geo.width,geo.height,axis==="z"?width:geo.depth);
+          part.position[axis]=(a!+b!)/2;
+          group.add(part);
+        }
+        child.geometry.dispose();
+      }
+    };
+    if(smartDoor.exists&&smartDoor.wall==="N")cutRearDoor(northGroup,"x",smartDoor.relX);
     roomRoot.add(northGroup);
 
     // --- WEST WALL (REAR SIDE, X-) ---
@@ -1942,6 +1963,7 @@ export class ThreeCampus {
     westLed.position.set(wallThick / 2 + 0.09, wallHeight - 0.04, 0);
     westGroup.add(westLed);
 
+    if(smartDoor.exists&&smartDoor.wall==="W")cutRearDoor(westGroup,"z",smartDoor.relZ);
     roomRoot.add(westGroup);
 
     // --- FRONT LOW SANITARY CURBS (South & East) ADAPTED TO DOOR OPENING ---
