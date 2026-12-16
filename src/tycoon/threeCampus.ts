@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { corridorModules, createCorridorArchitecture } from "@/tycoon/art/corridorArchitecture";
 import { exteriorSitePlan, createEntrance, createParking, createUtilityYard } from "@/tycoon/art/exteriorArchitecture";
 import { createLandscape, gardenLayout, perimeterLayout, type GardenPoint } from "@/tycoon/art/landscape";
 import { CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM, CAMERA_MOTION_MS, easeCamera, cameraOffset, fitCameraSpan, anchoredPan, decayPan } from "@/tycoon/art/cameraMath";
@@ -15,7 +16,6 @@ import {
   paverTexture,
   asphaltTexture,
   epoxyTexture,
-  vinylTexture,
   concreteTexture,
   skyTexture,
   withRepeat,
@@ -1039,124 +1039,9 @@ export class ThreeCampus {
 
   // Corridors retain the authoritative M2.1 graph.
   private buildCorridors(game: Game) {
-    const vinylTex = withRepeat(vinylTexture(), 1, 1);
-    const floorMat = new THREE.MeshStandardMaterial({
-      map: vinylTex,
-      color: 0xffffff,
-      roughness: 0.2,
-      metalness: 0.1,
-    });
-    const agvTrackMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
-    const hubMat = new THREE.MeshBasicMaterial({ color: 0x34d399 });
-    const bumperMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.85, roughness: 0.2 });
-
-    // Check if an adjacent tile connects to this corridor
-    const nav=campusNavigation(game);
-    const isConnected = (nc: number, nr: number, c:number,r:number) => {
-      if (nc < 0 || nc >= COLS || nr < 0 || nr >= ROWS) return false;
-      const t = game.tiles[nr]?.[nc];
-      if (!t) return false;
-      if(t.roomId){const door=nav.doors.get(t.roomId);return !!door&&door.inside.c===nc&&door.inside.r===nr&&door.outside.c===c&&door.outside.r===r;}
-      return t.corridor;
-    };
-
-    for (let r = 0; r < ROWS; r++) {
-      for (let c = 0; c < COLS; c++) {
-        const tile = game.tiles[r]?.[c];
-        if (!tile || !tile.corridor || tile.roomId) continue;
-
-        const posX = (c - COLS / 2 + 0.5) * TILE_SIZE;
-        const posZ = (r - ROWS / 2 + 0.5) * TILE_SIZE;
-
-        // Cleanroom high-gloss terrazzo floor
-        const walkFloor = new THREE.Mesh(new THREE.BoxGeometry(TILE_SIZE * 0.98, 0.16, TILE_SIZE * 0.98), floorMat);
-        walkFloor.position.set(posX, 0.08, posZ);
-        walkFloor.receiveShadow = true;
-        this.corridorsGroup.add(walkFloor);
-
-        // Check 4 orthogonal neighbor connections
-        const hasN = isConnected(c,r-1,c,r);
-        const hasS = isConnected(c,r+1,c,r);
-        const hasE = isConnected(c+1,r,c,r);
-        const hasW = isConnected(c-1,r,c,r);
-        const connCount = (hasN ? 1 : 0) + (hasS ? 1 : 0) + (hasE ? 1 : 0) + (hasW ? 1 : 0);
-
-        // --- PROTECTIVE STAINLESS STEEL PERIMETER BUMPERS ---
-        // Only placed on closed sides that do NOT connect to corridors or rooms!
-        const curbThick = 0.05;
-        const curbHeight = 0.06;
-        const curbY = 0.12;
-
-        if (!hasN) {
-          const trimN = new THREE.Mesh(new THREE.BoxGeometry(TILE_SIZE * 0.98, curbHeight, curbThick), bumperMat);
-          trimN.position.set(posX, curbY, posZ - TILE_SIZE * 0.465);
-          this.corridorsGroup.add(trimN);
-        }
-        if (!hasS) {
-          const trimS = new THREE.Mesh(new THREE.BoxGeometry(TILE_SIZE * 0.98, curbHeight, curbThick), bumperMat);
-          trimS.position.set(posX, curbY, posZ + TILE_SIZE * 0.465);
-          this.corridorsGroup.add(trimS);
-        }
-        if (!hasW) {
-          const trimW = new THREE.Mesh(new THREE.BoxGeometry(curbThick, curbHeight, TILE_SIZE * 0.98), bumperMat);
-          trimW.position.set(posX - TILE_SIZE * 0.465, curbY, posZ);
-          this.corridorsGroup.add(trimW);
-        }
-        if (!hasE) {
-          const trimE = new THREE.Mesh(new THREE.BoxGeometry(curbThick, curbHeight, TILE_SIZE * 0.98), bumperMat);
-          trimE.position.set(posX + TILE_SIZE * 0.465, curbY, posZ);
-          this.corridorsGroup.add(trimE);
-        }
-
-        // --- INTELLIGENT AGV LOGISTICS GUIDE NAVIGATION TRACKS ---
-        const trackWidth = 0.22;
-        const trackY = 0.165;
-
-        // Center hub
-        const centerHub = new THREE.Mesh(new THREE.BoxGeometry(trackWidth, 0.015, trackWidth), agvTrackMat);
-        centerHub.position.set(posX, trackY, posZ);
-        this.corridorsGroup.add(centerHub);
-
-        // If isolated tile (0 connections) or standard single orientation, default straight North-South
-        if (connCount === 0) {
-          const trackAlone = new THREE.Mesh(new THREE.BoxGeometry(trackWidth, 0.015, TILE_SIZE * 0.9), agvTrackMat);
-          trackAlone.position.set(posX, trackY, posZ);
-          this.corridorsGroup.add(trackAlone);
-        } else {
-          // North branch
-          if (hasN) {
-            const trackN = new THREE.Mesh(new THREE.BoxGeometry(trackWidth, 0.015, TILE_SIZE * 0.5), agvTrackMat);
-            trackN.position.set(posX, trackY, posZ - TILE_SIZE * 0.25);
-            this.corridorsGroup.add(trackN);
-          }
-          // South branch
-          if (hasS) {
-            const trackS = new THREE.Mesh(new THREE.BoxGeometry(trackWidth, 0.015, TILE_SIZE * 0.5), agvTrackMat);
-            trackS.position.set(posX, trackY, posZ + TILE_SIZE * 0.25);
-            this.corridorsGroup.add(trackS);
-          }
-          // East branch
-          if (hasE) {
-            const trackE = new THREE.Mesh(new THREE.BoxGeometry(TILE_SIZE * 0.5, 0.015, trackWidth), agvTrackMat);
-            trackE.position.set(posX + TILE_SIZE * 0.25, trackY, posZ);
-            this.corridorsGroup.add(trackE);
-          }
-          // West branch
-          if (hasW) {
-            const trackW = new THREE.Mesh(new THREE.BoxGeometry(TILE_SIZE * 0.5, 0.015, trackWidth), agvTrackMat);
-            trackW.position.set(posX - TILE_SIZE * 0.25, trackY, posZ);
-            this.corridorsGroup.add(trackW);
-          }
-
-          // Intersection Hub Node for 3-way or 4-way junctions
-          if (connCount >= 3) {
-            const hubNode = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.02, 16), hubMat);
-            hubNode.position.set(posX, trackY + 0.005, posZ);
-            this.corridorsGroup.add(hubNode);
-          }
-        }
-      }
-    }
+    // All openings, including thresholds, follow the current navigation snapshot.
+    const modules=corridorModules(campusNavigation(game));
+    this.corridorsGroup.add(createCorridorArchitecture(modules,COLS,ROWS,TILE_SIZE));
   }
 
   // ------------------------------------------
@@ -2614,7 +2499,7 @@ export class ThreeCampus {
       if(now-this.lastEvidenceMs>=500||!continuous){
         this.lastEvidenceMs=now;
         const info=this.renderer.info;
-        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,z:this.camTarget.z,moving:!!this.cameraMotion},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length});
+        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,z:this.camTarget.z,moving:!!this.cameraMotion},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null});
       }
     } catch {
       // Catch transient context loss on mobile
