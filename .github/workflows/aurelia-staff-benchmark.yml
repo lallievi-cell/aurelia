@@ -1,0 +1,44 @@
+name: Aurelia Staff Benchmark
+on:
+  pull_request:
+    branches: [main, aurelia-art/staff-personality]
+    paths:
+      - 'scripts/staff-benchmark/**'
+      - 'scripts/aurelia-staff-benchmark.mjs'
+      - '.github/workflows/aurelia-staff-benchmark.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
+      - run: npx vite build scripts/staff-benchmark --base ./
+      - run: npx playwright install --with-deps chromium
+      - name: Measure staff rendering across populations and detail levels
+        run: |
+          mkdir -p test-results/aurelia-staff-benchmark
+          npx vite preview scripts/staff-benchmark --host 127.0.0.1 --port 8082 --strictPort > test-results/aurelia-staff-benchmark/server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8082/ >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8082/ >/dev/null
+          node scripts/aurelia-staff-benchmark.mjs
+      - name: Upload benchmark evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aurelia-staff-benchmark
+          path: test-results/aurelia-staff-benchmark/
+          if-no-files-found: ignore
