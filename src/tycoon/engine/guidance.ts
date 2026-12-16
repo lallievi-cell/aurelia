@@ -1,6 +1,6 @@
 import { campusNavigation } from "@/tycoon/engine/navigation";
 import { introUpgrades } from "@/tycoon/engine/session";
-import { canPlace, deskLines, gearOn, releaseReady, roomOnline, staffIn, roomDef, productionStatus,
+import { canPlace, deskLines, gearOn, loungeSeats, releaseReady, roomOnline, staffIn, roomDef, productionStatus,
   type Game, type Room, type RoomType, type BriefTab } from "@/tycoon/model";
 
 export type CampusHint={title:string; detail:string; action:string; tab:BriefTab; roomId?:string;
@@ -33,6 +33,12 @@ function buildHint(g:Game,type:"pilot"|"qc",step:number):CampusHint{
 export function roomIssue(g:Game,room:Room):{title:string;detail:string;tone:CampusHint["tone"]}{
   if(!roomOnline(g,room))return {title:"Stanza scollegata",detail:"Collegala alla direzione con un corridoio.",tone:"warning"};
   if(room.halt>0)return {title:"In pausa",detail:`Riparte tra ${room.halt} settimane.`,tone:"warning"};
+  if(room.type==="lounge"){
+    const seats=loungeSeats(g).filter(s=>s.roomId===room.id);
+    if(!seats.length)return {title:"Mancano posti per il riposo",detail:"Installa un divano: offre due posti.",tone:"warning"};
+    const used=Object.values(g.productionReport?.staffLoungeVisits??{}).filter(v=>v.roomId===room.id).length;
+    return {title:"Sala relax pronta",detail:`${seats.length} posti · ${used} pause registrate nell'ultima settimana. ${seats.some(s=>s.recovery>60)?"Caffè disponibile.":"Aggiungi il caffè per migliorare il recupero."}`,tone:"good"};
+  }
   const machines:Partial<Record<RoomType,string[]>>={pilot:["reattore"],plant:["reattore-gmp"],sterile:["bioreattore"],qc:["bilancia","hplc"],discovery:["banco"]};
   const required=machines[room.type];
   if(required){
