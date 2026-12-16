@@ -10,8 +10,11 @@ type View={renderer:THREE.WebGLRenderer;scene:THREE.Scene;camera:THREE.Orthograp
 const views:View[]=[];
 let state:AssetActivity="idle",angle=0;
 const furnitureLabels:Record<InteriorKind,{name:string;motif:string}>={hq:{name:"Reception",motif:"Legno, documenti e monitor"},warehouse:{name:"Scaffalatura",motif:"Ripiani industriali e contenitori"},pilot:{name:"Bancone pilota",motif:"Superfici lavabili e accessori"},qc:{name:"Bancone QC",motif:"Portacampioni e materiali analitici"}};
-const productionOnly=new URLSearchParams(location.search).get("family")==="production";
-const entries=productionOnly?(Object.keys(PRODUCTION_ASSETS) as ProductionAssetId[]).map(id=>({id,kind:null,interior:null,assetId:null,productionId:id,...PRODUCTION_ASSETS[id],motif:"Attrezzatura di produzione · modello dedicato"})):[ 
+const family=new URLSearchParams(location.search).get("family");
+const analyticalRooms=new Set(["qc","discovery","stability","preclinical"]);
+const productionRooms=new Set(["plant","sterile"]);
+const logisticsRooms=new Set(["warehouse","cold","power","water"]);
+const entries=family==="production"||family==="analytical"||family==="logistics"?(Object.keys(PRODUCTION_ASSETS) as ProductionAssetId[]).filter(id=>(family==="analytical"?analyticalRooms:family==="logistics"?logisticsRooms:productionRooms).has(PRODUCTION_ASSETS[id].room)).map(id=>({id,kind:null,interior:null,assetId:null,productionId:id,...PRODUCTION_ASSETS[id],motif:family==="analytical"?"Strumentazione analitica · modello dedicato":family==="logistics"?"Logistica e utilities · modello dedicato":"Attrezzatura di produzione · modello dedicato"})):[ 
   ...(Object.keys(furnitureLabels) as InteriorKind[]).map(interior=>({id:"interior-"+interior,productionId:null,kind:null,interior,assetId:null,...furnitureLabels[interior],room:interior,maxLevel:1})),
   ...(["pilot","qc"] as SampleRoomKind[]).map(kind=>({id:"room-"+kind,productionId:null,kind,interior:null,assetId:null,name:kind==="pilot"?"Laboratorio pilota":"Controllo qualità",motif:"Stanza campione · pareti sezionabili",room:kind,maxLevel:1})),
   ...(Object.keys(STARTER_ASSETS) as StarterAssetId[]).map(id=>({id,productionId:null,kind:null,interior:null,assetId:id,...STARTER_ASSETS[id]}))
@@ -21,7 +24,7 @@ for(const meta of entries){
   const card=document.createElement("article");
   card.className=meta.kind?"asset room-sample":meta.interior?"asset interior-sample":"asset";card.dataset.asset=id;
   const host=document.createElement("div");host.className="viewer";
-  const tag=document.createElement("span");tag.className="tag";tag.textContent=({hq:"DIREZIONE",warehouse:"MAGAZZINO",pilot:"PILOTA",qc:"CONTROLLO QUALITÀ",plant:"PRODUZIONE GMP",sterile:"ASETTICO"} as const)[meta.room];host.append(tag);
+  const tag=document.createElement("span");tag.className="tag";tag.textContent=({hq:"DIREZIONE",warehouse:"MAGAZZINO",pilot:"PILOTA",qc:"CONTROLLO QUALITÀ",plant:"PRODUZIONE GMP",sterile:"ASETTICO",discovery:"RICERCA",stability:"STABILITÀ",preclinical:"PRECLINICA",cold:"CATENA DEL FREDDO",power:"ENERGIA",water:"ACQUA"} as const)[meta.room];host.append(tag);
   const label=document.createElement("div");label.className="label";
   const title=document.createElement("div");const h=document.createElement("h2");h.textContent=meta.name;
   const desc=document.createElement("p");desc.textContent=meta.motif;title.append(h,desc);
