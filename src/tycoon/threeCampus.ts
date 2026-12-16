@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM, CAMERA_MOTION_MS, easeCamera, cameraOffset, fitCameraSpan, anchoredPan, decayPan } from "@/tycoon/art/cameraMath";
 import { createCampusLighting, ContactShadows, type ContactFootprint } from "@/tycoon/art/campusLighting";
 import { RenderBudget, renderPixelRatio, terrainSignature } from "@/tycoon/art/renderBudget";
 import { createStarterAsset, hasStarterAsset, type StarterAsset, type AssetActivity } from "@/tycoon/art/starterAssets";
@@ -128,8 +129,11 @@ export class ThreeCampus {
   // Camera & 4-Quadrant 360 Rotation
   private camTarget = new THREE.Vector3(0, 0, 0);
   private camOffset = new THREE.Vector3(26, 32, 26);
-  private camAngleIndex = 0; // 0=NW, 1=NE, 2=SE, 3=SW
+  private cameraAngle=Math.PI/4;
+  private cameraMotion:{start:number;fromAngle:number;toAngle:number;fromTarget:THREE.Vector3;toTarget:THREE.Vector3;fromZoom:number;toZoom:number}|null=null;
   private currentZoom = 26;
+  private cameraEvents=new AbortController();
+  private gestureWasPinch=false;
 
   // Interaction, Pixel-Perfect Ground Lock & Touch Pinch
   private isDragging = false;
@@ -293,21 +297,41 @@ export class ThreeCampus {
   private updateCameraPosition() {
     this.camera.position.copy(this.camTarget).add(this.camOffset);
     this.camera.lookAt(this.camTarget);
+    this.camera.updateMatrixWorld(true);
     this.frameDirty=true;
   }
 
-  public setZoom(factor: number) {
-    this.currentZoom = Math.max(14, Math.min(65, this.currentZoom * factor));
-    const width = this.container.clientWidth || 800;
-    const height = this.container.clientHeight || 600;
-    const aspect = width / height;
-    const frustumSize = this.currentZoom;
-    this.camera.left = (-frustumSize * aspect) / 2;
-    this.camera.right = (frustumSize * aspect) / 2;
-    this.camera.top = frustumSize / 2;
-    this.camera.bottom = -frustumSize / 2;
-    this.camera.updateProjectionMatrix();
+  private setZoomSpan(span:number){
+    this.currentZoom=Math.max(CAMERA_MIN_ZOOM,Math.min(CAMERA_MAX_ZOOM,span));
+    const aspect=(this.container.clientWidth||800)/(this.container.clientHeight||600);
+    this.camera.left=-this.currentZoom*aspect/2;this.camera.right=-this.camera.left;
+    this.camera.top=this.currentZoom/2;this.camera.bottom=-this.camera.top;
+    this.camera.updateProjectionMatrix();this.frameDirty=true;
+  }
+  private stopCameraMotion(){this.cameraMotion=null;this.panVelocity={x:0,z:0};}
+  public setZoom(factor:number,screenX?:number,screenY?:number){
+    this.stopCameraMotion();
+    const before=screenX!==undefined&&screenY!==undefined?this.getGroundIntersection(screenX,screenY):null;
+    this.setZoomSpan(this.currentZoom*factor);
+    if(before&&screenX!==undefined&&screenY!==undefined){
+      const after=this.getGroundIntersection(screenX,screenY);
+      if(after){const shift=anchoredPan(before,after);this.camTarget.x+=shift.x;this.camTarget.z+=shift.z;this.clampCameraTarget();this.updateCameraPosition();}
+    }
+  }
+  private beginCameraMotion(angle:number,target:THREE.Vector3,span:number){
+    this.panVelocity={x:0,z:0};
+    this.cameraMotion={start:performance.now(),fromAngle:this.cameraAngle,toAngle:angle,fromTarget:this.camTarget.clone(),toTarget:target.clone(),fromZoom:this.currentZoom,toZoom:span};
     this.frameDirty=true;
+    if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)this.advanceCameraMotion(performance.now()+CAMERA_MOTION_MS);
+  }
+  private advanceCameraMotion(now:number){
+    const m=this.cameraMotion;if(!m)return;
+    const t=Math.min(1,(now-m.start)/CAMERA_MOTION_MS),u=easeCamera(t);
+    this.cameraAngle=THREE.MathUtils.lerp(m.fromAngle,m.toAngle,u);
+    const offset=cameraOffset(this.cameraAngle);this.camOffset.set(offset.x,offset.y,offset.z);
+    this.camTarget.copy(m.fromTarget).lerp(m.toTarget,u);this.clampCameraTarget();
+    this.setZoomSpan(THREE.MathUtils.lerp(m.fromZoom,m.toZoom,u));this.updateCameraPosition();
+    if(t>=1){this.cameraMotion=null;this.cameraAngle=Math.atan2(this.camOffset.x,this.camOffset.z);}
   }
 
   public setPlayback(playing:boolean,speed:1|2|4){const rate=playing?Math.min(speed,2):0;if(rate!==this.playbackRate){this.playbackRate=rate;this.frameDirty=true;}}
@@ -316,17 +340,9 @@ export class ThreeCampus {
     this.options = { ...this.options, ...options };
   }
 
-  public rotateView(direction: 1 | -1) {
-    this.camAngleIndex = (this.camAngleIndex + direction + 4) % 4;
-    const angles = [
-      { x: 26, z: 26 },
-      { x: -26, z: 26 },
-      { x: -26, z: -26 },
-      { x: 26, z: -26 },
-    ];
-    this.camOffset.x = angles[this.camAngleIndex]!.x;
-    this.camOffset.z = angles[this.camAngleIndex]!.z;
-    this.updateCameraPosition();
+  public rotateView(direction:1|-1){
+    const m=this.cameraMotion;
+    this.beginCameraMotion((m?.toAngle??this.cameraAngle)-direction*Math.PI/2,m?.toTarget??this.camTarget,m?.toZoom??this.currentZoom);
   }
 
   public setMovingRoom(roomId: string | null) {
@@ -349,9 +365,23 @@ export class ThreeCampus {
     this.rebuildScene();
   }
 
-  public resetView() {
-    if (!this.currentGame) return;
-    this.centerOnCampus(this.currentGame);
+  public resetView(){
+    const game=this.currentGame;if(!game)return;
+    const rooms=game.rooms;
+    if(!rooms.length){this.beginCameraMotion(this.cameraAngle,new THREE.Vector3(),26);return;}
+    const minC=Math.min(...rooms.map(r=>r.c)),maxC=Math.max(...rooms.map(r=>r.c+r.w));
+    const minR=Math.min(...rooms.map(r=>r.r)),maxR=Math.max(...rooms.map(r=>r.r+r.h));
+    const aspect=(this.container.clientWidth||800)/(this.container.clientHeight||600);
+    const span=fitCameraSpan((maxC-minC)*TILE_SIZE+5,(maxR-minR)*TILE_SIZE+5,3,aspect,this.cameraAngle);
+    this.beginCameraMotion(this.cameraAngle,new THREE.Vector3(((minC+maxC)/2-COLS/2)*TILE_SIZE,.5,((minR+maxR)/2-ROWS/2)*TILE_SIZE),Math.max(20,span));
+  }
+  public focusSelectedRoom(){
+    const room=this.currentGame?.rooms.find(r=>r.id===this.selectedRoomId);
+    if(!room)return;
+    const aspect=(this.container.clientWidth||800)/(this.container.clientHeight||600);
+    const target=new THREE.Vector3((room.c+room.w/2-COLS/2)*TILE_SIZE,.8,(room.r+room.h/2-ROWS/2)*TILE_SIZE);
+    const span=fitCameraSpan(room.w*TILE_SIZE,room.h*TILE_SIZE,2.4,aspect,this.cameraAngle,1.35);
+    this.beginCameraMotion(this.cameraAngle,target,span);
   }
 
   private centerOnCampus(game: Game) {
@@ -399,8 +429,9 @@ export class ThreeCampus {
         el.setPointerCapture(e.pointerId);
       } catch {}
 
+      if(this.activePointers.size===0)this.gestureWasPinch=false;
+      this.stopCameraMotion();
       this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      this.panVelocity = { x: 0, z: 0 }; // Instantly halt any fling inertia on touch
 
       if (this.activePointers.size === 1) {
         this.isDragging = true;
@@ -409,12 +440,13 @@ export class ThreeCampus {
         this.lastMoveTime = performance.now();
       } else if (this.activePointers.size === 2) {
         // Pinch-to-zoom + pan init
+        this.gestureWasPinch=true;
         this.isDragging = false;
         const pts = Array.from(this.activePointers.values());
         this.prevPinchDist = Math.hypot(pts[0]!.x - pts[1]!.x, pts[0]!.y - pts[1]!.y);
         this.prevPinchMid = { x: (pts[0]!.x + pts[1]!.x) / 2, y: (pts[0]!.y + pts[1]!.y) / 2 };
       }
-    });
+    },{signal:this.cameraEvents.signal});
 
     window.addEventListener("pointermove", (e) => {
       if (this.activePointers.has(e.pointerId)) {
@@ -428,24 +460,14 @@ export class ThreeCampus {
         const midX = (pts[0]!.x + pts[1]!.x) / 2;
         const midY = (pts[0]!.y + pts[1]!.y) / 2;
 
-        if (this.prevPinchDist > 0 && currentDist > 5) {
-          const ratio = this.prevPinchDist / currentDist;
-          // Smooth zoom damping: avoid extreme jumps
-          const factor = Math.max(0.92, Math.min(1.08, 1 + (ratio - 1) * 0.85));
-          this.setZoom(factor);
-          this.prevPinchDist = currentDist;
+        const previous=this.prevPinchMid??{x:midX,y:midY};
+        const before=this.getGroundIntersection(previous.x,previous.y);
+        if(this.prevPinchDist>0&&currentDist>5){
+          this.setZoomSpan(this.currentZoom*Math.max(.65,Math.min(1.55,this.prevPinchDist/currentDist)));
         }
-
-        if (this.prevPinchMid) {
-          const prevMidGround = this.getGroundIntersection(this.prevPinchMid.x, this.prevPinchMid.y);
-          const currMidGround = this.getGroundIntersection(midX, midY);
-          if (prevMidGround && currMidGround) {
-            this.camTarget.x += prevMidGround.x - currMidGround.x;
-            this.camTarget.z += prevMidGround.z - currMidGround.z;
-            this.clampCameraTarget();
-            this.updateCameraPosition();
-          }
-        }
+        this.prevPinchDist=currentDist;
+        const after=this.getGroundIntersection(midX,midY);
+        if(before&&after){const shift=anchoredPan(before,after);this.camTarget.x+=shift.x;this.camTarget.z+=shift.z;this.clampCameraTarget();this.updateCameraPosition();}
         this.prevPinchMid = { x: midX, y: midY };
         return;
       }
@@ -488,9 +510,12 @@ export class ThreeCampus {
       } else if (currentGround) {
         this.lastGroundPos = currentGround.clone();
       }
-    });
+    },{signal:this.cameraEvents.signal});
 
     const onPointerEnd = (e: PointerEvent) => {
+      if(!this.activePointers.has(e.pointerId))return;
+      const cancelled=e.type==="pointercancel";
+      if(cancelled)this.gestureWasPinch=true;
       try {
         el.releasePointerCapture(e.pointerId);
       } catch {}
@@ -501,6 +526,7 @@ export class ThreeCampus {
         // Seamlessly continue 1-finger drag when lifting one finger from pinch
         const remaining = Array.from(this.activePointers.values())[0]!;
         this.lastGroundPos = this.getGroundIntersection(remaining.x, remaining.y);
+        this.pointerDownPos={x:remaining.x,y:remaining.y};
         this.isDragging = true;
         this.lastMoveTime = performance.now();
         this.prevPinchDist = 0;
@@ -519,7 +545,8 @@ export class ThreeCampus {
           const isTouch = e.pointerType === "touch";
           const tapThreshold = isTouch ? 16 : 7;
 
-          if (dist < tapThreshold) {
+          if(cancelled||this.gestureWasPinch){this.panVelocity={x:0,z:0};}
+          else if (dist < tapThreshold) {
             this.panVelocity = { x: 0, z: 0 };
             this.handleClick(e);
           } else {
@@ -532,24 +559,24 @@ export class ThreeCampus {
       }
     };
 
-    el.addEventListener("pointerup", onPointerEnd);
-    el.addEventListener("pointercancel", onPointerEnd);
-    window.addEventListener("pointerup", onPointerEnd);
-    window.addEventListener("pointercancel", onPointerEnd);
+    el.addEventListener("pointerup", onPointerEnd,{signal:this.cameraEvents.signal});
+    el.addEventListener("pointercancel", onPointerEnd,{signal:this.cameraEvents.signal});
+    window.addEventListener("pointerup", onPointerEnd,{signal:this.cameraEvents.signal});
+    window.addEventListener("pointercancel", onPointerEnd,{signal:this.cameraEvents.signal});
 
     el.addEventListener(
       "wheel",
       (e) => {
         e.preventDefault();
         const factor = e.deltaY > 0 ? 1.12 : 0.89;
-        this.setZoom(factor);
+        this.setZoom(factor,e.clientX,e.clientY);
       },
-      { passive: false }
+      { passive: false,signal:this.cameraEvents.signal }
     );
 
     window.addEventListener("resize", () => {
       this.resize();
-    });
+    },{signal:this.cameraEvents.signal});
   }
 
   private updatePhantomRoomPreview(e: MouseEvent) {
@@ -3045,17 +3072,19 @@ export class ThreeCampus {
     this.lastTime = now;
     const time = (now - this.startTime) / 1000;
 
+    this.advanceCameraMotion(now);
     // Smooth fling inertia momentum when releasing finger
-    if (!this.isDragging && (Math.abs(this.panVelocity.x) > 0.02 || Math.abs(this.panVelocity.z) > 0.02)) {
+    if (!this.cameraMotion&&!this.isDragging && (Math.abs(this.panVelocity.x) > 0.02 || Math.abs(this.panVelocity.z) > 0.02)) {
       this.camTarget.x += this.panVelocity.x * delta;
       this.camTarget.z += this.panVelocity.z * delta;
       this.clampCameraTarget();
       this.updateCameraPosition();
-      this.panVelocity.x *= 0.88;
-      this.panVelocity.z *= 0.88;
+      const decay=decayPan(delta);
+      this.panVelocity.x *= decay;
+      this.panVelocity.z *= decay;
     }
 
-    const continuous=this.playbackRate>0||this.isDragging||this.activePointers.size>0||!!this.movingRoomId||this.activityMotions.some(m=>m.kind==="reward")||Math.abs(this.panVelocity.x)>.02||Math.abs(this.panVelocity.z)>.02;
+    const continuous=!!this.cameraMotion||this.playbackRate>0||this.isDragging||this.activePointers.size>0||!!this.movingRoomId||this.activityMotions.some(m=>m.kind==="reward")||Math.abs(this.panVelocity.x)>.02||Math.abs(this.panVelocity.z)>.02;
     if(continuous&&this.wasContinuous&&this.renderBudget.observe(elapsedMs))this.applyPixelRatio();
     if(!continuous&&this.wasContinuous)this.renderBudget.resetSamples();
     this.wasContinuous=continuous;
@@ -3068,7 +3097,7 @@ export class ThreeCampus {
       if(now-this.lastEvidenceMs>=500||!continuous){
         this.lastEvidenceMs=now;
         const info=this.renderer.info;
-        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,shadowMap:this.renderer.shadowMap.enabled});
+        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,z:this.camTarget.z,moving:!!this.cameraMotion}});
       }
     } catch {
       // Catch transient context loss on mobile
@@ -3076,6 +3105,7 @@ export class ThreeCampus {
   }
 
   public destroy() {
+    this.cameraEvents.abort();this.cameraMotion=null;
     if (this.animFrameId) {
       cancelAnimationFrame(this.animFrameId);
       this.animFrameId = null;
