@@ -82,6 +82,9 @@ async function capture(page,result,label){
     }
   }
   assert.ok(stats.interiors.some(i=>i.placement),"at least one safe starter furnishing visible");
+  const expectedFloor={hq:"timber",regulatory:"timber",lounge:"timber",warehouse:"industrial",shipping:"industrial",pack:"industrial",quarantine:"industrial",pilot:"resin",plant:"resin",sterile:"resin",cold:"resin",qc:"terrazzo",discovery:"terrazzo",preclinical:"terrazzo",stability:"terrazzo",phase1:"vinyl",phase23:"vinyl",gown:"vinyl",power:"rubber",water:"rubber"};
+  assert.deepEqual(stats.floors.map(f=>f.roomId).sort(),game.rooms.map(r=>r.id).sort(),"all live room floors reported");
+  for(const f of stats.floors)assert.equal(f.finish,expectedFloor[game.rooms.find(r=>r.id===f.roomId).type],"correct functional floor finish");
   const installedCount=game.rooms.reduce((n,r)=>n+r.slots.filter(s=>s.item).length,0);
   assert.equal(stats.contactShadows,installedCount,"one contact footprint for each installed workstation");
   assert.equal(typeof stats.shadowMap,"boolean","shadow budget must be reported");
