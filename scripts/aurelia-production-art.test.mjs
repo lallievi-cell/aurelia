@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
+import { readFileSync } from "node:fs";
+import { STARTER_ASSETS } from "../src/tycoon/art/starterAssets.ts";
 import { PRODUCTION_ASSETS,createProductionAsset,hasProductionAsset } from "../src/tycoon/art/productionAssets.ts";
 for(const [id,meta] of Object.entries(PRODUCTION_ASSETS)){
  test(id+" — geometry, operating state and ownership at all levels",()=>{
@@ -11,7 +13,7 @@ for(const [id,meta] of Object.entries(PRODUCTION_ASSETS)){
     const b=new THREE.Box3().setFromObject(a.root),size=b.getSize(new THREE.Vector3());
     assert.ok(size.x>=1.5&&size.x<=1.85,id+" width "+size.x);
     assert.ok(size.z>=1&&size.z<=1.55,id+" depth "+size.z);
-    const minHeight=id==="sala"?.78:["scrivania","brevetti-desk","registro"].includes(id)?1.1:1.3;
+    const minHeight=id==="sala"?.78:["scrivania","brevetti-desk","registro","transpallet","vestizione","biostat","pv"].includes(id)?1.1:1.3;
     assert.ok(size.y>=minHeight&&size.y<=2.15,id+" height "+size.y);
     assert.ok(Math.abs(b.min.y)<.06);
     assert.ok(b.min.x>=-.94&&b.max.x<=.94&&b.min.z>=-.8&&b.max.z<=.8);
@@ -53,4 +55,16 @@ test("warehouse rack preserves material-specific container silhouettes and finis
    const b=new THREE.Box3().setFromObject(a.root);assert.ok(b.min.x>=-.94&&b.max.x<=.94&&b.min.z>=-.8&&b.max.z<=.8);
   }
  }finally{assets.forEach(a=>a.dispose());}
+});
+
+test("every authoritative catalog gear has one dedicated asset with matching room and upgrade levels",()=>{
+ const source=readFileSync(new URL("../src/tycoon/model.ts",import.meta.url),"utf8");
+ const catalog=[...source.matchAll(/\{ id: "([^"]+)", name: "([^"]+)", kind: "[^"]+", room: "([^"]+)".*?maxLevel: (\d+)/g)];
+ assert.ok(catalog.length>=56,"catalog extraction must not be empty");
+ assert.equal(new Set(catalog.map(x=>x[1])).size,catalog.length);
+ for(const [,id,,room,levels] of catalog){
+  assert.notEqual(Object.hasOwn(STARTER_ASSETS,id),Object.hasOwn(PRODUCTION_ASSETS,id),id+" must have exactly one dedicated model");
+  const asset=STARTER_ASSETS[id]??PRODUCTION_ASSETS[id];
+  assert.equal(asset.room,room,id);assert.equal(asset.maxLevel,Number(levels),id);
+ }
 });

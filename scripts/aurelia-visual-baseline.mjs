@@ -104,7 +104,7 @@ async function capture(page,result,label){
   assert.deepEqual(stats.architecture,["aurelia-entrance","aurelia-parking","aurelia-utilities"]);
   assert.equal(stats.siteSigns,3,"all exterior signs must exist in the rendered scene");
   assert.equal(stats.landscape.gardens.pieces===0,gardenCount===0,"garden scene matches active garden tiles");
-  const known=new Set(["reattore","filtro-pilota","cappa","bilancia","hplc","reattore-gmp","bioreattore","isolatore","filtro","cip","riempimento","fill-sterile","lcms","micro","climatica","saggi","scaffale","freezer","trasformatore","generatore","pw","wfi","blister","astuccio","serial","hvac","hvacb","sintetizzatore","toss","freezer-campioni","monitor-1","letti","monitor-2","scrivania","sala","armadietti","badge","gabbia","registro","baia","gdp","dossier","brevetti-desk"]);
+  const known=new Set(["reattore","filtro-pilota","cappa","bilancia","hplc","reattore-gmp","bioreattore","isolatore","filtro","cip","riempimento","fill-sterile","lcms","micro","climatica","saggi","scaffale","freezer","trasformatore","generatore","pw","wfi","blister","astuccio","serial","hvac","hvacb","sintetizzatore","toss","freezer-campioni","monitor-1","letti","monitor-2","scrivania","sala","armadietti","badge","gabbia","registro","baia","gdp","dossier","brevetti-desk","transpallet","accettazione","allarme","ipc","vestizione","archivio-stab","banco","pharmacy","unitdose","biostat","pv","imp","tmf"]);
   const expected=game.rooms.flatMap(r=>r.slots.flatMap(s=>s.item&&known.has(s.item.defId)?[{id:s.item.defId,level:s.item.level}]:[]));
   const rendered=JSON.parse(await canvas.getAttribute("data-starter-assets")||"[]");
   const normalize=xs=>xs.map(({id,level})=>id+":"+level).sort();
@@ -284,6 +284,21 @@ async function run(profile){
       const advanced=result.captures.at(-1).renderedStarterAssets;
       for(const id of ["reattore-gmp","bioreattore","isolatore","filtro","cip","riempimento","fill-sterile","lcms","micro","climatica","saggi","scaffale","freezer","trasformatore","generatore","pw","wfi","blister","astuccio","serial","hvac","hvacb","sintetizzatore","toss","freezer-campioni","monitor-1","letti","monitor-2","armadietti","badge","gabbia","registro","baia","gdp","dossier","brevetti-desk"])assert.ok(advanced.some(a=>a.id===id&&a.activity==="offline"),"dedicated installed model uses disconnected state: "+id);
       for(const id of ["scrivania","sala"])assert.ok(advanced.some(a=>a.id===id),"dedicated HQ asset rendered: "+id);
+      // Reuse the isolated advanced fixture rather than inflate the campus further.
+      for(const [type,assignments] of [
+        ["warehouse",[[0,"transpallet"],[1,"accettazione"]]],
+        ["cold",[[1,"allarme"]]],["plant",[[5,"ipc"]]],["sterile",[[4,"vestizione"]]],
+        ["stability",[[1,"archivio-stab"]]],["discovery",[[2,"banco"]]],
+        ["phase1",[[2,"pharmacy"]]],["phase23",[[1,"unitdose"],[2,"biostat"],[3,"pv"],[4,"imp"],[5,"tmf"]]]
+      ]){
+        const room=fixture.rooms.find(r=>r.id==="visual-fixture-"+type);
+        for(const [index,defId] of assignments){assert.ok(room?.slots[index]);room.slots[index].item={defId,level:1};}
+      }
+      await page.evaluate(({key,value})=>localStorage.setItem(key,JSON.stringify(value)),{key:saveKey,value:fixture});
+      await page.reload({waitUntil:"domcontentloaded"});
+      await capture(page,result,"08-final-accessories");
+      const accessories=result.captures.at(-1).renderedStarterAssets;
+      for(const id of ["transpallet","accettazione","allarme","ipc","vestizione","archivio-stab","banco","pharmacy","unitdose","biostat","pv","imp","tmf"])assert.ok(accessories.some(a=>a.id===id&&a.activity==="offline"),"dedicated accessory rendered: "+id);
     }
     assert.deepEqual(result.errors,[]);
     result.complete=true;

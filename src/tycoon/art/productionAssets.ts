@@ -42,6 +42,19 @@ export const PRODUCTION_ASSETS={
  gdp:{room:"shipping",name:"Logger GDP",maxLevel:1},
  dossier:{room:"regulatory",name:"Archivio dossier",maxLevel:3},
  "brevetti-desk":{room:"regulatory",name:"Banco brevetti",maxLevel:1},
+ "transpallet":{room:"warehouse",name:"Transpallet",maxLevel:1},
+ "accettazione":{room:"warehouse",name:"Banco accettazione",maxLevel:1},
+ "allarme":{room:"cold",name:"Allarme temperatura",maxLevel:1},
+ "ipc":{room:"plant",name:"Banco IPC",maxLevel:1},
+ "vestizione":{room:"sterile",name:"Banco vestizione",maxLevel:1},
+ "archivio-stab":{room:"stability",name:"Archivio stabilità",maxLevel:1},
+ "banco":{room:"discovery",name:"Banco chimico",maxLevel:1},
+ "pharmacy":{room:"phase1",name:"Pharmacy clinica",maxLevel:1},
+ "unitdose":{room:"phase23",name:"Unit dose",maxLevel:1},
+ "biostat":{room:"phase23",name:"Biostatistica",maxLevel:1},
+ "pv":{room:"phase23",name:"Farmacovigilanza",maxLevel:1},
+ "imp":{room:"phase23",name:"Magazzino IMP",maxLevel:1},
+ "tmf":{room:"phase23",name:"Archivio TMF",maxLevel:1},
 } as const;
 export type ProductionAssetId=keyof typeof PRODUCTION_ASSETS;
 export const hasProductionAsset=(id:string):id is ProductionAssetId=>Object.prototype.hasOwnProperty.call(PRODUCTION_ASSETS,id);
@@ -608,8 +621,96 @@ function dossierArchive(k:ProductionKit,level:number){
  }
  k.box(.30,.08,.33,.48,.30,.35,"wood");k.box(.18,.035,.19,.48,.36,.35,"ivory");k.status(.64,h+.10,.18);
 }
+function palletJack(k:ProductionKit){
+ k.base();k.box(.62,.085,.48,-.41,.19,0,"wood");
+ for(const z of [-.24,.24]){
+  k.box(1.03,.095,.15,-.12,.27,z,"gold");
+  k.cyl(.07,.10,-.58,.22,z,"graphite").rotation.x=Math.PI/2;
+ }
+ k.box(.33,.31,.54,.49,.39,0,"gold");
+ for(const z of [-.23,.23])k.cyl(.14,.11,.52,.24,z,"graphite").rotation.x=Math.PI/2;
+ k.cyl(.04,.68,.51,.84,0,"steel").rotation.z=-.20;
+ k.box(.22,.055,.34,.58,1.18,0,"graphite");k.box(.08,.14,.28,.66,1.10,0,"graphite");
+ for(const x of [-.58,-.26]){k.box(.27,.30,.40,x,.47,0,"ivory");k.box(.14,.07,.02,x,.50,.21,"teal");}
+ k.status(.49,.54,.29);
+}
+function receiving(k:ProductionKit){
+ labBench(k);
+ for(const x of [-.58,-.18]){k.box(.31,.28,.34,x,.84,-.09,"gold");k.box(.18,.06,.02,x,.88,.09,"ivory");}
+ k.box(.43,.055,.37,.31,.75,.22,"steel");k.box(.38,.09,.31,.31,.82,.22,"graphite");
+ k.box(.08,.34,.08,.51,1.03,-.21,"steel");k.box(.39,.27,.12,.43,1.27,-.21,"ivory");
+ k.box(.32,.20,.02,.43,1.27,-.14,"screen");k.box(.15,.06,.18,.61,.77,.32,"graphite");k.status(.56,1.13,-.14);
+}
+function temperatureAlarm(k:ProductionKit){
+ k.base();k.box(.88,1.18,.64,-.22,.73,-.12,"ivory");
+ k.box(.75,.49,.05,-.22,.99,.22,"graphite");k.box(.59,.32,.022,-.22,1.02,.26,"screen");
+ for(let i=0;i<7;i++)k.box(.06,.018+(i%3)*.016,.025,-.46+i*.08,.96+(i%2)*.08,.28,"teal");
+ for(const x of [-.45,-.22,.01])k.box(.08,.06,.04,x,.67,.23,"steel");
+ k.cyl(.055,.90,.60,.59,-.13,"steel");k.box(.22,.30,.22,.60,1.18,-.13,"graphite");
+ for(const y of [1.13,1.23,1.33])k.cyl(.087,.075,.60,y,-.13,"gold");
+ k.pipe([[.60,.55,-.13],[.60,.27,-.13],[.10,.27,-.13]],.018,"teal");k.status(.06,.83,.26);
+}
+function analyticalBench(k:ProductionKit,chemistry:boolean){
+ labBench(k);
+ k.box(.58,.42,.48,-.43,.93,-.11,"ivory");k.box(.48,.13,.025,-.43,.99,.145,"screen");
+ k.box(.38,.045,.30,-.43,.75,.24,"steel");
+ for(const x of [-.56,-.30])sampleVial(k,x,.78,.22);
+ k.cyl(.025,.68,.16,1.04,-.23,"steel");k.box(.43,.042,.08,.16,1.30,-.23,"steel");
+ k.cyl(.027,.31,.32,1.12,-.20,"teal");
+ for(const x of [.13,.38,.63]){
+  if(chemistry){k.cyl(.082,.20,x,.80,.16,"bag");k.dome(.085,.075,x,.88,.16,"glass");k.cyl(.04,.14,x,1.015,.16,"ivory");}
+  else sampleVial(k,x,.70,.19);
+ }
+ k.box(.28,.11,.21,.56,.77,-.18,"graphite");k.status(.65,.84,-.06);
+}
+function gowningBench(k:ProductionKit){
+ k.base();k.box(1.48,.08,.42,0,.49,.10,"steel");
+ for(const x of [-.59,.59])k.box(.09,.35,.37,x,.28,.10,"graphite");
+ k.box(1.44,.97,.30,0,.68,-.35,"ivory");k.box(1.45,.07,.33,0,1.19,-.35,"teal");
+ for(const x of [-.52,-.17,.17,.52]){
+  k.box(.25,.33,.23,x,.99,-.34,"teal");k.box(.20,.045,.02,x,1.04,-.205,"ivory");
+  k.box(.27,.13,.25,x,.68,-.30,"bag");k.box(.27,.035,.23,x,.76,-.28,"ivory");
+ }
+ for(const x of [-.55,0,.55])k.box(.25,.10,.28,x,.23,.10,"graphite");
+ k.status(.65,1.15,-.16);
+}
+function sampleArchive(k:ProductionKit,kind:"stability"|"imp"|"tmf"){
+ k.base();const paper=kind==="tmf";
+ for(const x of [-.49,0,.49]){
+  k.box(.45,1.36,.71,x,.82,-.10,paper?"wood":"ivory");
+  for(const y of [.30,.65,1.0,1.45])k.box(.42,.045,.72,x,y,-.09,"steel");
+  for(const y of [.39,.74,1.09])for(const dx of [-.11,.11]){
+   if(kind==="stability")sampleVial(k,x+dx,y-.03,.23);
+   else{k.box(.18,.22,.34,x+dx,y+.035,.18,paper?"teal":"gold");k.box(.11,.06,.018,x+dx,y+.07,.362,"ivory");}
+  }
+ }
+ if(kind==="imp"){k.box(1.44,.95,.03,0,.85,.39,"glass");for(const x of [-.68,.68])k.box(.045,1.16,.045,x,.87,.41,"teal");}
+ k.status(.63,1.42,.39);
+}
+function dispensing(k:ProductionKit,automated:boolean){
+ labBench(k);
+ for(const x of [-.52,-.13,.26]){
+  k.box(.32,.65,.43,x,1.04,-.22,"ivory");
+  for(const y of [.86,1.09,1.31]){
+   k.box(.27,.16,.03,x,y,.012,"teal");k.box(.15,.03,.02,x,y+.015,.036,"steel");
+  }
+ }
+ if(automated){
+  k.box(.56,.14,.41,-.14,.80,.22,"graphite");
+  for(const x of [-.32,-.13,.06]){k.box(.15,.05,.22,x,.89,.23,"ivory");k.box(.11,.015,.12,x,.925,.23,"gold");}
+  k.box(.45,.065,.30,-.14,1.07,.21,"glass");
+ }else for(const x of [-.49,-.25,-.01,.23])sampleVial(k,x,.70,.27);
+ k.box(.29,.25,.13,.56,1.30,-.16,"graphite");k.box(.24,.18,.02,.56,1.30,-.085,"screen");
+ k.box(.09,.39,.09,.56,.96,-.16,"steel");k.status(.66,1.18,-.07);
+}
+function clinicalOffice(k:ProductionKit,stats:boolean){
+ desk(k,false);
+ k.box(.09,.19,.09,-.25,.84,-.24,"steel");k.box(.42,.30,.085,-.25,1.08,-.24,"graphite");k.box(.36,.24,.02,-.25,1.08,-.185,"screen");
+ if(stats){for(let i=0;i<5;i++){const h=.035+(i%3)*.035;k.box(.04,h,.018,-.38+i*.065,1.0+h/2,-.169,"teal");}}
+ else{for(let i=0;i<3;i++){k.box(.10,.19,.23,-.59+i*.105,.82,.04,"teal");k.box(.065,.055,.015,-.59+i*.105,.86,.163,"gold");}}
+}
 export function createProductionAsset(id:ProductionAssetId,level=1,matKey?:MatKey):StarterAsset{
  const k=new ProductionKit(),n=Number.isFinite(level)?Math.max(1,Math.min(PRODUCTION_ASSETS[id].maxLevel,Math.floor(level))):1;
- switch(id){case "reattore-gmp":gmp(k,n);break;case "bioreattore":singleUse(k,n);break;case "isolatore":isolator(k);break;case "filtro":filterPress(k);break;case "cip":cipSkid(k);break;case "riempimento":fillLine(k,false);break;case "fill-sterile":fillLine(k,true);break;case "lcms":lcms(k,n);break;case "micro":microbiology(k,n);break;case "climatica":climatic(k);break;case "saggi":assay(k,n);break;case "scaffale":warehouseRack(k,n,matKey);break;case "freezer":freezer(k,n);break;case "trasformatore":transformer(k,n);break;case "generatore":generator(k,n);break;case "pw":waterLoop(k,false);break;case "wfi":waterLoop(k,true);break;case "blister":blisterLine(k,n);break;case "astuccio":cartoner(k);break;case "serial":serialization(k);break;case "hvac":airHandler(k,false);break;case "hvacb":airHandler(k,true);break;case "sintetizzatore":synthesizer(k);break;case "toss":toxicology(k);break;case "freezer-campioni":sampleFreezer(k);break;case "monitor-1":patientMonitor(k,n);break;case "letti":patientBed(k,false);break;case "monitor-2":centralMonitor(k,n);break;case "scrivania":desk(k);break;case "sala":meeting(k);break;case "armadietti":lockers(k);break;case "badge":accessStation(k);break;case "gabbia":quarantineCage(k);break;case "registro":lotRegistry(k);break;case "baia":loadingDock(k);break;case "gdp":logger(k);break;case "dossier":dossierArchive(k,n);break;case "brevetti-desk":desk(k,true);break;}
+ switch(id){case "reattore-gmp":gmp(k,n);break;case "bioreattore":singleUse(k,n);break;case "isolatore":isolator(k);break;case "filtro":filterPress(k);break;case "cip":cipSkid(k);break;case "riempimento":fillLine(k,false);break;case "fill-sterile":fillLine(k,true);break;case "lcms":lcms(k,n);break;case "micro":microbiology(k,n);break;case "climatica":climatic(k);break;case "saggi":assay(k,n);break;case "scaffale":warehouseRack(k,n,matKey);break;case "freezer":freezer(k,n);break;case "trasformatore":transformer(k,n);break;case "generatore":generator(k,n);break;case "pw":waterLoop(k,false);break;case "wfi":waterLoop(k,true);break;case "blister":blisterLine(k,n);break;case "astuccio":cartoner(k);break;case "serial":serialization(k);break;case "hvac":airHandler(k,false);break;case "hvacb":airHandler(k,true);break;case "sintetizzatore":synthesizer(k);break;case "toss":toxicology(k);break;case "freezer-campioni":sampleFreezer(k);break;case "monitor-1":patientMonitor(k,n);break;case "letti":patientBed(k,false);break;case "monitor-2":centralMonitor(k,n);break;case "scrivania":desk(k);break;case "sala":meeting(k);break;case "armadietti":lockers(k);break;case "badge":accessStation(k);break;case "gabbia":quarantineCage(k);break;case "registro":lotRegistry(k);break;case "baia":loadingDock(k);break;case "gdp":logger(k);break;case "dossier":dossierArchive(k,n);break;case "brevetti-desk":desk(k,true);break;case "transpallet":palletJack(k);break;case "accettazione":receiving(k);break;case "allarme":temperatureAlarm(k);break;case "ipc":analyticalBench(k,false);break;case "vestizione":gowningBench(k);break;case "archivio-stab":sampleArchive(k,"stability");break;case "banco":analyticalBench(k,true);break;case "pharmacy":dispensing(k,false);break;case "unitdose":dispensing(k,true);break;case "biostat":clinicalOffice(k,true);break;case "pv":clinicalOffice(k,false);break;case "imp":sampleArchive(k,"imp");break;case "tmf":sampleArchive(k,"tmf");break;}
  return k.finish(id);
 }
