@@ -62,6 +62,9 @@ async function capture(page,result,label){
   const stats=JSON.parse(await canvas.getAttribute("data-render-stats")||"null");
   assert.ok(stats&&stats.frames>0&&stats.terrainBuilds>=1&&stats.calls>0,"render instrumentation must reflect a drawn scene");
   metrics.renderer=stats;
+  const installedCount=game.rooms.reduce((n,r)=>n+r.slots.filter(s=>s.item).length,0);
+  assert.equal(stats.contactShadows,installedCount,"one contact footprint for each installed workstation");
+  assert.equal(typeof stats.shadowMap,"boolean","shadow budget must be reported");
   const known=new Set(["reattore","filtro-pilota","cappa","bilancia","hplc"]);
   const expected=game.rooms.flatMap(r=>r.slots.flatMap(s=>s.item&&known.has(s.item.defId)?[{id:s.item.defId,level:s.item.level}]:[]));
   const rendered=JSON.parse(await canvas.getAttribute("data-starter-assets")||"[]");
