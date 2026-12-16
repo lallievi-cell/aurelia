@@ -40,14 +40,21 @@ function component(corridors:ReadonlySet<string>,start:Cell|undefined){
   return reached;
 }
 /** Derived snapshot: room interiors are terminal destinations, never transit nodes. */
+let previousSignature:string|undefined;
+let previousNav:Navigation|undefined;
 export function campusNavigation(g:TopologyGame):Navigation{
+  const signature=g.rooms.map(r=>[r.id,r.type,r.c,r.r,r.w,r.h].join(":")).join("|")+";"+g.tiles.map(row=>row.map(t=>t.roomId??(t.corridor?"+":"-")).join(",")).join(";");
+  if(signature===previousSignature&&previousNav)return previousNav;
   const corridors=new Set<string>();
   for(let r=0;r<g.tiles.length;r++)for(let c=0;c<g.tiles[r]!.length;c++)if(validCorridor(g,{c,r}))corridors.add(cellKey({c,r}));
   const doors=new Map<string,Door>();
   const rooms=new Set<string>();
   const hq=g.rooms.find(r=>r.type==="hq");
-  const home=hq?doorCandidates(g,hq)[0]:undefined;
-  const reachable=component(corridors,home?.outside);
+  const homes=hq?doorCandidates(g,hq):[];
+  // Keep the main entrance on the largest connected corridor component; stable tie order.
+  const choices=homes.map(door=>({door,reached:component(corridors,door.outside)})).sort((a,b)=>b.reached.size-a.reached.size);
+  const home=choices[0]?.door;
+  const reachable=choices[0]?.reached??new Set<string>();
   if(hq){rooms.add(hq.id);if(home)doors.set(hq.id,home);}
   for(const room of g.rooms){
     if(room===hq)continue;
@@ -57,7 +64,8 @@ export function campusNavigation(g:TopologyGame):Navigation{
     doors.set(room.id,door);
     if(reachable.has(cellKey(door.outside)))rooms.add(room.id);
   }
-  return {corridors,reachable,rooms,doors};
+  previousSignature=signature;previousNav={corridors,reachable,rooms,doors};
+  return previousNav;
 }
 /** Shortest cardinal path between the selected doors on the same connected component. */
 export function doorRoute(nav:Navigation,fromId:string,toId:string):Cell[]{
@@ -82,4 +90,54 @@ export function doorRoute(nav:Navigation,fromId:string,toId:string):Cell[]{
     }
   }
   return [];
+}
+
+/** A deterministic walk through a spanning tree, returning to its origin. Every step is adjacent. */
+export function corridorPatrol(nav:Navigation,start:Cell):Cell[]{
+  if(!nav.reachable.has(cellKey(start)))return [];
+  const seen=new Set<string>([cellKey(start)]),path=[start];
+  const visit=(p:Cell)=>{
+    for(const n of neighbors(p)){
+      const k=cellKey(n);
+      if(!nav.reachable.has(k)||seen.has(k))continue;
+      seen.add(k);path.push(n);visit(n);path.push(p);
+    }
+  };
+  visit(start);return path;
+}
+function perimeter(room:Room):Cell[]{
+  const out:Cell[]=[];
+  for(let c=room.c;c<room.c+room.w;c++)out.push({c,r:room.r+room.h},{c,r:room.r-1});
+  for(let r=room.r;r<room.r+room.h;r++)out.push({c:room.c+room.w,r},{c:room.c-1,r});
+  return out;
+}
+/** Minimum new tiles, then shortest distance. No building, garden or unowned tile may be crossed. */
+export function missingConnection(g:TopologyGame,room:Room,canBuild:(p:Cell)=>boolean):Cell[]|null{
+  const nav=campusNavigation(g);
+  if(nav.rooms.has(room.id))return [];
+  const hq=g.rooms.find(r=>r.type==="hq");if(!hq)return null;
+  const allowed=(p:Cell)=>validCorridor(g,p)||canBuild(p);
+  const ends=new Set(perimeter(room).filter(allowed).map(cellKey));
+  const sources=nav.reachable.size?[...nav.reachable].map(k=>{const [c,r]=k.split(",").map(Number);return {c:c!,r:r!};}):perimeter(hq).filter(allowed);
+  const best=new Map<string,number>(),parents=new Map<string,Cell|null>();
+  const queue:{p:Cell;cost:number}[]=[];
+  const weight=(p:Cell)=>validCorridor(g,p)?1:1000;
+  for(const p of sources){const k=cellKey(p);if(best.has(k))continue;const cost=weight(p);best.set(k,cost);parents.set(k,null);queue.push({p,cost});}
+  while(queue.length){
+    queue.sort((a,b)=>a.cost-b.cost||a.p.r-b.p.r||a.p.c-b.p.c);
+    const {p,cost}=queue.shift()!,k=cellKey(p);
+    if(best.get(k)!==cost)continue;
+    if(ends.has(k)){
+      const path:Cell[]=[];let current:Cell|null=p;
+      while(current){if(!validCorridor(g,current))path.push(current);current=parents.get(cellKey(current))??null;}
+      return path.reverse();
+    }
+    for(const n of neighbors(p)){
+      if(!allowed(n))continue;
+      const nk=cellKey(n),next=cost+weight(n);
+      if(next>=(best.get(nk)??Infinity))continue;
+      best.set(nk,next);parents.set(nk,p);queue.push({p:n,cost:next});
+    }
+  }
+  return null;
 }
