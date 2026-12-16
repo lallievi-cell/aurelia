@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { RenderBudget, renderPixelRatio, terrainSignature } from "@/tycoon/art/renderBudget";
 import { createStarterAsset, hasStarterAsset, type StarterAsset, type AssetActivity } from "@/tycoon/art/starterAssets";
 import { ROOM_ART, ART_PALETTE } from "@/tycoon/art/direction";
 import { campusNavigation, corridorPatrol } from "@/tycoon/engine/navigation";
@@ -152,6 +153,20 @@ export class ThreeCampus {
   private effectsGroup = new THREE.Group();
   private phantomGroup = new THREE.Group();
   private activityEffects = new THREE.Group();
+  private selectionGroup = new THREE.Group();
+  private terrainKey:string|null=null;
+  private terrainPickables:THREE.Object3D[]=[];
+  private selectedSlab:{mesh:THREE.Mesh;material:THREE.Material|THREE.Material[]}|null=null;
+  private selectionMaterial=new THREE.MeshStandardMaterial({color:0xf59e0b,roughness:.35,emissive:0xd97706,emissiveIntensity:.45});
+  private renderBudget=new RenderBudget();
+  private frameDirty=true;
+  private wasContinuous=false;
+  private sceneBuilds=0;
+  private terrainBuilds=0;
+  private selectionUpdates=0;
+  private renderedFrames=0;
+  private lastRebuildMs=0;
+  private lastEvidenceMs=0;
   private activityMotions:{object:THREE.Object3D;points:THREE.Vector3[];age:number;duration:number;kind:"transfer"|"reward"}[]=[];
 
   // Gameplay Modes
@@ -217,7 +232,7 @@ export class ThreeCampus {
       alpha: false,
     });
     this.renderer.setSize(width, height);
-    this.renderer.setPixelRatio(isMobile ? 1.0 : Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(renderPixelRatio(width,height,window.devicePixelRatio,this.renderBudget.tier));
     this.renderer.shadowMap.enabled = !isMobile;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -237,6 +252,7 @@ export class ThreeCampus {
     dom.addEventListener("webglcontextrestored", () => {
       this.isContextLost = false;
       this.environmentBuilt = false;
+      this.terrainKey=null;this.frameDirty=true;this.renderBudget.resetSamples();
       if (this.currentGame) {
         this.rebuildScene();
       }
@@ -256,6 +272,7 @@ export class ThreeCampus {
     this.scene.add(this.effectsGroup);
     this.scene.add(this.phantomGroup);
     this.scene.add(this.activityEffects);
+    this.scene.add(this.selectionGroup);
 
     // 6. Listeners (with touch pinch support)
     this.setupEventListeners();
@@ -299,6 +316,7 @@ export class ThreeCampus {
   private updateCameraPosition() {
     this.camera.position.copy(this.camTarget).add(this.camOffset);
     this.camera.lookAt(this.camTarget);
+    this.frameDirty=true;
   }
 
   public setZoom(factor: number) {
@@ -312,9 +330,10 @@ export class ThreeCampus {
     this.camera.top = frustumSize / 2;
     this.camera.bottom = -frustumSize / 2;
     this.camera.updateProjectionMatrix();
+    this.frameDirty=true;
   }
 
-  public setPlayback(playing:boolean,speed:1|2|4){this.playbackRate=playing?Math.min(speed,2):0;}
+  public setPlayback(playing:boolean,speed:1|2|4){const rate=playing?Math.min(speed,2):0;if(rate!==this.playbackRate){this.playbackRate=rate;this.frameDirty=true;}}
 
   public setOptions(options: Partial<ThreeCampusOptions>) {
     this.options = { ...this.options, ...options };
@@ -615,7 +634,15 @@ export class ThreeCampus {
     this.camera.top = frustumSize / 2;
     this.camera.bottom = -frustumSize / 2;
     this.camera.updateProjectionMatrix();
+    this.applyPixelRatio(width,height);
     this.renderer.setSize(width, height);
+    this.frameDirty=true;
+  }
+
+  private applyPixelRatio(width=this.container.clientWidth,height=this.container.clientHeight){
+    if(!width||!height)return;
+    const ratio=renderPixelRatio(width,height,window.devicePixelRatio,this.renderBudget.tier);
+    if(Math.abs(this.renderer.getPixelRatio()-ratio)>.005){this.renderer.setPixelRatio(ratio);this.frameDirty=true;}
   }
 
   private handleClick(e: MouseEvent) {
@@ -681,6 +708,7 @@ export class ThreeCampus {
     this.currentGame = game;
     this.selectedRoomId = selectedRoomId;
     this.selectedCell = selectedCell;
+    if(previous===game){this.updateSelection();return;}
 
     if (isFirstLoad) {
       this.centerOnCampus(game);
@@ -690,35 +718,47 @@ export class ThreeCampus {
     if(previous&&game.week>previous.week&&game.productionReport?.week===game.week)this.playProductionEvents(game);
   }
 
+  private restoreSlab(){if(this.selectedSlab){this.selectedSlab.mesh.material=this.selectedSlab.material;this.selectedSlab=null;}}
+
+  private updateSelection(){
+    this.restoreSlab();this.clearGroup(this.selectionGroup);
+    const game=this.currentGame;if(!game)return;
+    const cell=this.selectedCell;
+    if(cell&&!game.tiles[cell.r]?.[cell.c]?.roomId){
+      const slab=this.terrainPickables.find(o=>o.userData.type==="tile"&&o.userData.c===cell.c&&o.userData.r===cell.r);
+      if(slab instanceof THREE.Mesh){this.selectedSlab={mesh:slab,material:slab.material};slab.material=this.selectionMaterial;}
+    }
+    const room=game.rooms.find(r=>r.id===this.selectedRoomId);
+    if(room){
+      const box=new THREE.BoxGeometry(room.w*TILE_SIZE*.98,.18,room.h*TILE_SIZE*.98);
+      const edges=new THREE.EdgesGeometry(box);box.dispose();
+      const outline=new THREE.LineSegments(edges,new THREE.LineBasicMaterial({color:0xf59e0b}));
+      outline.position.set((room.c+room.w/2-COLS/2)*TILE_SIZE,.09,(room.r+room.h/2-ROWS/2)*TILE_SIZE);
+      this.selectionGroup.add(outline);
+    }
+    this.selectionUpdates++;this.frameDirty=true;
+  }
+
   private disposeHierarchy(obj: THREE.Object3D) {
-    obj.traverse((child) => {
-      if((child as THREE.Sprite).isSprite){
-        const sprite=child as THREE.Sprite;
-        sprite.material.map?.dispose();sprite.material.dispose();
-      }
-      if ((child as THREE.Mesh).isMesh) {
-        const mesh = child as THREE.Mesh;
-        if (mesh.geometry) {
-          mesh.geometry.dispose();
-        }
-        if (mesh.material) {
-          if (Array.isArray(mesh.material)) {
-            for (const mat of mesh.material) {
-              mat.dispose();
-            }
-          } else {
-            mesh.material.dispose();
-          }
-        }
+    // Shared local geometry/materials are released only once per owned group.
+    const geometries=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>(),spriteMaps=new Set<THREE.Texture>();
+    obj.traverse(child=>{
+      if(child instanceof THREE.Sprite){
+        if(child.material.map)spriteMaps.add(child.material.map);
+        materials.add(child.material);
+      }else if(child instanceof THREE.Mesh||child instanceof THREE.Line){
+        geometries.add(child.geometry);
+        for(const m of Array.isArray(child.material)?child.material:[child.material])materials.add(m);
       }
     });
+    for(const g of geometries)g.dispose();
+    for(const m of materials)m.dispose();
+    for(const t of spriteMaps)t.dispose();
   }
 
   private clearGroup(group: THREE.Group) {
-    while (group.children.length > 0) {
-      const obj = group.children[0]!;
-      group.remove(obj);
-      this.disposeHierarchy(obj);
+    if(group.children.length){
+      this.disposeHierarchy(group);group.clear();this.frameDirty=true;
     }
   }
 
@@ -726,6 +766,7 @@ export class ThreeCampus {
     const game = this.currentGame;
     if (!game) return;
 
+    const rebuildStart=performance.now();this.restoreSlab();
     this.disposeStarterArt();
     this.interactiveMeshes = [];
     this.animatedSpinners = [];
@@ -740,16 +781,20 @@ export class ThreeCampus {
       this.environmentBuilt = true;
     }
 
-    this.clearGroup(this.groundGroup);
-    this.clearGroup(this.corridorsGroup);
+    const nextTerrainKey=terrainSignature(game);
+    if(nextTerrainKey!==this.terrainKey){
+      this.clearGroup(this.groundGroup);this.clearGroup(this.corridorsGroup);
+      this.buildTerrain(game);this.buildCorridors(game);
+      this.terrainPickables=this.interactiveMeshes.slice();this.terrainKey=nextTerrainKey;this.terrainBuilds++;
+    }else{this.interactiveMeshes=this.terrainPickables.slice();}
     this.clearGroup(this.buildingsGroup);
     this.clearGroup(this.propsGroup);
     this.clearGroup(this.staffGroup);
     this.clearGroup(this.effectsGroup);
 
-    this.buildTerrain(game);
-    this.buildCorridors(game);
     this.buildRooms(game);
+    this.updateSelection();
+    this.sceneBuilds++;this.lastRebuildMs=performance.now()-rebuildStart;this.frameDirty=true;
     this.publishStarterArtEvidence();
   }
 
@@ -1285,12 +1330,6 @@ export class ThreeCampus {
       roughness: 0.92,
       metalness: 0.02,
     });
-    const matSelected = new THREE.MeshStandardMaterial({
-      color: 0xf59e0b,
-      roughness: 0.35,
-      emissive: 0xd97706,
-      emissiveIntensity: 0.45,
-    });
 
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
@@ -1302,10 +1341,7 @@ export class ThreeCampus {
 
         const parcel = PARCELS.find((p) => c >= p.c0 && c < p.c1 && r >= p.r0 && r < p.r1);
         const isOwned = !!parcel && game.owned.includes(parcel.id);
-        const isSelected = !!this.selectedCell && this.selectedCell.c === c && this.selectedCell.r === r;
-
-        let mat = isOwned ? (tile.ground === "garden" ? matGarden : matOwnedLot) : matUnowned;
-        if (isSelected && !tile.roomId) mat = matSelected;
+        const mat = isOwned ? (tile.ground === "garden" ? matGarden : matOwnedLot) : matUnowned;
 
         const slab = new THREE.Mesh(slabGeo, mat);
         slab.position.set(posX, -0.11, posZ);
@@ -1623,7 +1659,6 @@ export class ThreeCampus {
   private buildSingleRoom(game: Game, room: Room, unpoweredList: { roomId: string; index: number }[]) {
     const theme = ROOM_THEMES[room.type] || ROOM_THEMES.pilot;
     const online = roomOnline(game, room);
-    const isSelected = this.selectedRoomId === room.id;
     const activity=roomActivity(game,room);
 
     const roomW = room.w * TILE_SIZE;
@@ -2198,12 +2233,6 @@ export class ThreeCampus {
       const badge=this.activityLabel(activity.label,activity.kind==="blocked"||activity.kind==="waiting"?"#a96516":"#146c58");
       badge.position.set(0,wallHeight+0.95,0);
       roomRoot.add(badge);
-    }
-
-    // 8. SELECTION HIGHLIGHT
-    if (isSelected) {
-      const box = new THREE.BoxHelper(floorMesh, 0xf59e0b);
-      roomRoot.add(box);
     }
 
     this.buildingsGroup.add(roomRoot);
@@ -3029,7 +3058,8 @@ export class ThreeCampus {
     if (this.isContextLost) return;
 
     const now = performance.now();
-    const delta = Math.min((now - this.lastTime) / 1000, 0.1);
+    const elapsedMs=now-this.lastTime;
+    const delta = Math.min(elapsedMs / 1000, 0.1);
     this.lastTime = now;
     const time = (now - this.startTime) / 1000;
 
@@ -3043,9 +3073,20 @@ export class ThreeCampus {
       this.panVelocity.z *= 0.88;
     }
 
+    const continuous=this.playbackRate>0||this.isDragging||this.activePointers.size>0||!!this.movingRoomId||this.activityMotions.some(m=>m.kind==="reward")||Math.abs(this.panVelocity.x)>.02||Math.abs(this.panVelocity.z)>.02;
+    if(continuous&&this.wasContinuous&&this.renderBudget.observe(elapsedMs))this.applyPixelRatio();
+    if(!continuous&&this.wasContinuous)this.renderBudget.resetSamples();
+    this.wasContinuous=continuous;
+    if(!continuous&&!this.frameDirty)return;
     this.updateAnimations(delta, time);
     try {
       this.renderer.render(this.scene, this.camera);
+      this.renderedFrames++;this.frameDirty=false;
+      if(now-this.lastEvidenceMs>=500||!continuous){
+        this.lastEvidenceMs=now;
+        const info=this.renderer.info;
+        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures});
+      }
     } catch {
       // Catch transient context loss on mobile
     }
@@ -3056,6 +3097,7 @@ export class ThreeCampus {
       cancelAnimationFrame(this.animFrameId);
       this.animFrameId = null;
     }
+    this.restoreSlab();this.clearGroup(this.selectionGroup);this.selectionMaterial.dispose();
     this.disposeStarterArt();
     this.clearGroup(this.environmentGroup);
     this.clearGroup(this.groundGroup);

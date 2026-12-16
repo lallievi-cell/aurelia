@@ -59,6 +59,9 @@ async function capture(page,result,label){
   assert.ok(metrics.raf.count>0);
   assert.ok(metrics.overflow.x<=2&&metrics.overflow.y<=2,"Page overflow: "+JSON.stringify(metrics.overflow));
   const game=await read(page);
+  const stats=JSON.parse(await canvas.getAttribute("data-render-stats")||"null");
+  assert.ok(stats&&stats.frames>0&&stats.terrainBuilds>=1&&stats.calls>0,"render instrumentation must reflect a drawn scene");
+  metrics.renderer=stats;
   const known=new Set(["reattore","filtro-pilota","cappa","bilancia","hplc"]);
   const expected=game.rooms.flatMap(r=>r.slots.flatMap(s=>s.item&&known.has(s.item.defId)?[{id:s.item.defId,level:s.item.level}]:[]));
   const rendered=JSON.parse(await canvas.getAttribute("data-starter-assets")||"[]");
@@ -81,6 +84,7 @@ async function run(profile){
   page.setDefaultTimeout(30000);
   page.on("pageerror",err=>result.errors.push(err.message));
   page.on("console",msg=>{if(msg.type()==="error"&&/ThreeCampus initialization error|WebGL context lost/i.test(msg.text()))result.errors.push(msg.text());});
+  const stats=async()=>JSON.parse(await page.getByTestId("campus-scene").locator("canvas").getAttribute("data-render-stats")||"null");
   const next=()=>page.getByTestId("campus-next-action").click();
   const inspector=()=>page.getByTestId("campus-inspector");
   async function build(type){
@@ -106,8 +110,14 @@ async function run(profile){
     await page.getByRole("button",{name:"Apri il lotto",exact:true}).click();
     await capture(page,result,"01-starter");
     await build("pilot");
+    await page.waitForTimeout(1000);
+    const beforeEquip=await stats();
     await equip("pilot","reattore");
     await assign("pilot","operator");
+    await page.waitForTimeout(1000);
+    const afterEquip=await stats();
+    assert.equal(afterEquip.terrainBuilds,beforeEquip.terrainBuilds,"equipping or staffing a room must not rebuild terrain");
+    assert.ok(afterEquip.sceneBuilds>beforeEquip.sceneBuilds);
     await build("qc");
     await equip("qc","bilancia");
     await next();
@@ -122,6 +132,17 @@ async function run(profile){
     // Reload gives a consistent paused layout without inspector selection.
     await page.reload({waitUntil:"domcontentloaded"});
     await capture(page,result,"03-furnished-paused");
+    const paused=await stats();
+    await page.waitForTimeout(1200);
+    const still=await stats();
+    assert.equal(still.frames,paused.frames,"paused idle scene must not redraw");
+    await page.keyboard.press("e");
+    await page.waitForTimeout(900);
+    const rotated=await stats();
+    assert.ok(rotated.frames>still.frames,"camera rotation must invalidate paused frame");
+    assert.equal(rotated.sceneBuilds,still.sceneBuilds,"camera rotation must not rebuild scene");
+    await page.keyboard.press("q");
+    result.rendererChecks={beforeEquip,afterEquip,paused,still,rotated};
     assert.deepEqual(result.errors,[]);
     result.complete=true;
   }catch(err){
