@@ -125,3 +125,5 @@ Source: src/tycoon/model.ts at content SHA 11c8a2f9bad1513658c9de8a8d9a594f2ec09
 
 ## C1.2 implementation delta
 Existing IDs `scoperta`, `utilities`, `discovery`, `power`, `banco`, `lcms` retained. Research/energy access after one delivery independent of accumulated science; both room types permitted in foundation/logistics. Basic bench and one assigned scientist produce knowledge or one discovery/lead project, local analyzer boosts output. No new catalog entries. Later research stages and full unlock graph validation remain open.
+
+M1.4a/b: shelf now passive 0 kW, same cost/capacity; unfiltered pilot speed candidate .85, pilot base quote 135k, specialist eligibility revised, new rush penalty fixed at quoted premium. No IDs removed.
