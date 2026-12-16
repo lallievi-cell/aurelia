@@ -121,3 +121,50 @@ test("resolution budget avoids blanket phone downgrade and adapts with hysteresi
   for(let i=0;i<40;i++)budget.observe(40);budget.resetSamples();
   for(let i=0;i<40;i++)budget.observe(40);assert.equal(budget.tier,"high","interrupted measurement cannot accumulate slow windows");
 });
+
+import { ContactShadows, contactShadowPixels, createCampusLighting, SHADOW_BUDGET } from "../src/tycoon/art/campusLighting.ts";
+test("contact shadow batch uses actual footprints, reuses capacity and disposes resources",()=>{
+  const pixels=contactShadowPixels(32);
+  assert.equal(pixels.length,32*32*4);
+  assert.equal(pixels[3],0);
+  assert.ok(pixels[(16*32+16)*4+3]>200);
+  const scene=new THREE.Scene(),batch=new ContactShadows(scene);
+  const point={x:2,z:3,y:.164,width:1.75,depth:1.35};
+  try{
+    batch.update([point,{...point,x:5},{...point,width:0},{...point,z:NaN}]);
+    assert.equal(batch.count,2);assert.equal(scene.children.length,1);
+    const mesh=scene.children[0],m=new THREE.Matrix4();
+    assert.equal(mesh.count,2);assert.equal(mesh.castShadow,false);
+    mesh.getMatrixAt(0,m);
+    const pos=new THREE.Vector3().setFromMatrixPosition(m);
+    assert.ok(pos.distanceTo(new THREE.Vector3(2,.164,3))<1e-6);
+    batch.update([point]);assert.equal(scene.children[0],mesh);
+    assert.equal(mesh.count,1);
+    batch.update(Array.from({length:25},(_,i)=>({...point,x:i})));
+    assert.equal(scene.children.length,1);assert.notEqual(scene.children[0],mesh);
+    assert.equal(scene.children[0].count,25);
+    batch.update([]);assert.equal(scene.children[0].visible,false);
+    batch.dispose();assert.equal(scene.children.length,0);
+  }finally{if(scene.children.length)batch.dispose();}
+});
+test("light tier switches and shadow updates obey the presentation budget",()=>{
+  const scene=new THREE.Scene(),rig=createCampusLighting(scene);
+  const renderer={shadowMap:{enabled:false,autoUpdate:true,needsUpdate:false},toneMappingExposure:1};
+  const sun=scene.children.find(x=>x.isDirectionalLight&&x.shadow&&x.position.y>40);
+  try{
+    rig.configure(renderer,"balanced");
+    assert.equal(sun.shadow.mapSize.x,SHADOW_BUDGET.balanced.mapSize);
+    assert.equal(renderer.shadowMap.enabled,true);
+    assert.equal(renderer.shadowMap.autoUpdate,false);
+    rig.beforeRender(renderer,0,false);assert.equal(renderer.shadowMap.needsUpdate,true);
+    renderer.shadowMap.needsUpdate=false;
+    rig.beforeRender(renderer,60,true);assert.equal(renderer.shadowMap.needsUpdate,false);
+    rig.beforeRender(renderer,120,true);assert.equal(renderer.shadowMap.needsUpdate,true);
+    renderer.shadowMap.needsUpdate=false;
+    rig.invalidate();rig.beforeRender(renderer,121,false);assert.equal(renderer.shadowMap.needsUpdate,true);
+    rig.configure(renderer,"low");assert.equal(sun.castShadow,false);assert.equal(renderer.shadowMap.enabled,false);
+    rig.configure(renderer,"high");assert.equal(sun.shadow.mapSize.x,2048);
+    renderer.shadowMap.enabled=false;rig.configure(renderer,"high",true);assert.equal(renderer.shadowMap.enabled,true);
+  }finally{rig.dispose();}
+  assert.equal(scene.children.length,0);
+});
