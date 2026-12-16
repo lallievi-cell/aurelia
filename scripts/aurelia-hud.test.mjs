@@ -111,6 +111,19 @@ try{
      assert.equal(await card.isDisabled(),blocked);
      assert.equal(await card.locator(blocked?".aurelia-catalog-block":".aurelia-catalog-ready").count(),1);
    }
+   const preview=reactor.getByTestId("gear-preview-reattore");
+   await preview.scrollIntoViewIfNeeded();
+   await page.waitForFunction(()=>document.querySelector('[data-testid="gear-preview-reattore"]')?.getAttribute("data-preview-state")==="ready",{},{timeout:30000});
+   const image=preview.locator("img");
+   assert.ok(await image.evaluate(img=>img.complete&&img.naturalWidth===240&&img.naturalHeight===180));
+   const firstImage=await image.getAttribute("src");
+   assert.ok(firstImage?.startsWith("data:image/png;base64,"));
+   await slot.click();await slot.click();
+   const cached=reactor.getByTestId("gear-preview-reattore");
+   await cached.scrollIntoViewIfNeeded();
+   await cached.locator("img").waitFor({state:"visible"});
+   assert.equal(await cached.locator("img").getAttribute("src"),firstImage,"repeat catalog uses same cached preview");
+   p.modelPreview={id:"reattore",width:240,height:180,cached:true};
    await capture(page,p,"equipment-catalog");
    await reactor.click();
    await next.click();
@@ -146,6 +159,29 @@ try{
    await consolePanel.getByRole("button",{name:"Scorte",exact:true}).click();
    assert.equal(await consolePanel.locator(".aurelia-stock-meter").count(),4);
    await capture(page,p,"contract-stock");
+   const dock=page.getByRole("navigation",{name:"Gestione campus"});
+   await dock.getByRole("button",{name:"Ricerca",exact:true}).click();
+   const research=page.getByTestId("research-console");
+   await research.waitFor({state:"visible"});
+   assert.equal(await research.getByTestId("research-metrics").locator("> div").count(),3);
+   await capture(page,p,"research-overview");
+   await research.getByRole("button",{name:"Nuovo progetto",exact:true}).click();
+   const project=research.getByTestId("research-new");
+   await project.getByRole("button",{name:"Biologico",exact:true}).click();
+   assert.equal(await project.getByRole("button",{name:"Biologico",exact:true}).getAttribute("aria-pressed"),"true");
+   assert.ok(await project.getByRole("button",{name:/Avvia progetto/}).isDisabled());
+   assert.ok(await project.getByTestId("research-start-block").isVisible());
+   await capture(page,p,"research-new");
+   await dock.getByRole("button",{name:"Tecnologie",exact:true}).click();
+   const technologies=page.getByTestId("technology-console");
+   const branches=technologies.getByRole("group",{name:"Rami tecnologici"});
+   assert.equal(await branches.getByRole("button").count(),4);
+   for(const button of await branches.getByRole("button").all()){
+     await button.click();
+     assert.equal(await button.getAttribute("aria-pressed"),"true");
+     assert.ok(await technologies.locator("[data-tech-state]").count()>0);
+   }
+   await capture(page,p,"technology-branch");
    assert.deepEqual(p.errors,[]);p.complete=true;
   }catch(e){p.failure=String(e);await page.screenshot({path:dir+"/"+name+"-failure.png",timeout:15000}).catch(()=>{});}
   finally{await ctx.close();}

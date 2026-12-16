@@ -1483,38 +1483,40 @@ function Research({ game, apply, indication, setIndication }: { game: Game; appl
   const open = game.pipeline.filter((item) => !["failed", "launched", "licensed"].includes(item.stage)).sort((a, b) => Number(b.waiting) - Number(a.waiting));
   const closed = game.pipeline.filter((item) => ["failed", "launched", "licensed"].includes(item.stage));
   return (
-    <div className="mx-auto grid w-full min-w-0 max-w-lg grid-cols-[minmax(0,1fr)] gap-5">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal">Quaderno</p>
+    <div data-testid="research-console" className="aurelia-science-console mx-auto grid w-full min-w-0 max-w-lg grid-cols-[minmax(0,1fr)] gap-4">
+      <div className="aurelia-science-hero">
+        <p className="aurelia-science-kicker">SVILUPPO SCIENTIFICO</p>
         <h2 className="font-display text-4xl leading-none">Ricerca</h2>
         <p className="mt-2 text-sm leading-snug text-mist">I contratti finanziano il laboratorio. Scegli se dedicare gli scienziati alle tecnologie o ai tuoi progetti.</p>
       </div>
 
+      <div className="aurelia-science-metrics" data-testid="research-metrics"><div><span>Progetti attivi</span><strong>{active}/{slots}</strong></div><div><span>Conoscenza</span><strong>{Math.floor(game.science)}</strong></div><div><span>Conoscenza / sett.</span><strong>{rate.toFixed(1).replace(".",",")}</strong></div></div>
+      <nav className="aurelia-science-shortcuts" aria-label="Sezioni ricerca">{[{id:"research-capacity",label:"Laboratori"},{id:"research-new",label:"Nuovo progetto"},{id:"research-pipeline",label:"Pipeline"}].map(section=><button type="button" key={section.id} onClick={e=>e.currentTarget.closest("[data-testid=research-console]")?.querySelector(`[data-testid="${section.id}"]`)?.scrollIntoView({block:"start",behavior:"instant"})}>{section.label}</button>)}</nav>
       <ResearchCapacity game={game} apply={apply}/>
-      <section className="notebook min-w-0 px-4 py-3 pl-5">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal">Nuova pagina</p>
+      <section data-testid="research-new" className="aurelia-science-card notebook min-w-0 px-4 py-3 pl-5">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal">Nuovo progetto</p>
         <div className="mt-2 grid grid-cols-2 gap-2">
-          <button type="button" className={`min-h-11 rounded-full text-sm ${modality === "chimica" ? "bg-ink text-card" : "bg-card"}`} onClick={() => setModality("chimica")}>Chimica</button>
-          <button type="button" className={`min-h-11 rounded-full text-sm ${modality === "biologico" ? "bg-ink text-card" : "bg-card"}`} onClick={() => setModality("biologico")}>Biologico</button>
+          <button type="button" className={`min-h-11 rounded-full text-sm ${modality === "chimica" ? "bg-ink text-card" : "bg-card"}`} aria-pressed={modality==="chimica"} onClick={() => setModality("chimica")}>Chimica</button>
+          <button type="button" className={`min-h-11 rounded-full text-sm ${modality === "biologico" ? "bg-ink text-card" : "bg-card"}`} aria-pressed={modality==="biologico"} onClick={() => setModality("biologico")}>Biologico</button>
         </div>
         <p className="mt-2 text-sm text-mist">{modality === "chimica" ? "Il banco che hai. Se sei partito dai biologici, la scoperta è un filo più lenta." : "Più svelta se sei partito dai biologici. In fase II e III chiede 4 flaconi."}</p>
         <div className="mt-3 grid grid-cols-2 gap-2">
           {INDICATION_BOOK.map((item) => (
-            <button key={item.name} type="button" className={`min-h-11 rounded-2xl px-2 text-sm ${item.name === picked.name ? "bg-teal text-card" : "bg-card"}`} onClick={() => setIndication(item.name)}>
+            <button key={item.name} type="button" className={`min-h-11 rounded-2xl px-2 text-sm ${item.name === picked.name ? "bg-teal text-card" : "bg-card"}`} aria-pressed={item.name===picked.name} onClick={() => setIndication(item.name)}>
               {item.name}
             </button>
           ))}
         </div>
         <h3 className="mt-3 font-display text-3xl leading-none">{picked.name}</h3>
         <p className="mt-1 text-sm">{picked.note}</p>
-        <p className="mt-1 text-sm text-mist">Trial {picked.risk >= 0.16 ? "alto" : picked.risk >= 0.11 ? "medio" : "basso"} · mercato {picked.pull >= 1.25 ? "grosso" : picked.pull >= 1.05 ? "largo" : "stretto"}</p>
+        <div className="aurelia-science-metrics is-pair"><div><span>Rischio clinico</span><strong>{picked.risk >= 0.16 ? "Alto" : picked.risk >= 0.11 ? "Medio" : "Basso"}</strong></div><div><span>Potenziale mercato</span><strong>{picked.pull >= 1.25 ? "Elevato" : picked.pull >= 1.05 ? "Ampio" : "Limitato"}</strong></div></div>
         <p className="mt-2 text-sm text-mist">Pagine {active}/{slots} · scienza {Math.floor(game.science)} · circa {rate.toFixed(1).replace(".", ",")} a settimana</p>
-        {!labReady ? <p className="mt-2 text-sm text-amber">Serve il lab di scoperta, il banco chimico e uno scienziato dentro.</p> : null}
+        {!labReady||active>=slots||game.cash<70000?<div className="aurelia-science-gate" data-testid="research-start-block">{!labReady&&<p>Serve il laboratorio di scoperta operativo, con banco chimico e scienziato.</p>}{active>=slots&&<p>Tutti i posti progetto sono occupati.</p>}{game.cash<70000&&<p>Liquidità insufficiente: servono 70 mila €.</p>}</div>:null}
         <button type="button" disabled={!labReady||active>=slots||game.cash<70000} className="mt-3 min-h-12 w-full rounded-full bg-teal font-semibold text-card disabled:opacity-50" onClick={() => apply(startProgram(game, picked.name, modality))}>Avvia progetto · 70 mila €</button>
       </section>
 
-      <section className="grid gap-3">
-        <h3 className="font-display text-2xl">Pagine aperte</h3>
+      <section data-testid="research-pipeline" className="grid gap-3">
+        <div className="aurelia-science-section-head"><h3 className="font-display text-2xl">Pipeline di sviluppo</h3><span>{open.length} attivi</span></div>
         {open.length ? open.map((program) => <StudyPage key={program.id} game={game} program={program} apply={apply} />) : <p className="rounded-2xl border border-dashed border-line px-3 py-4 text-sm text-mist">Il quaderno è vuoto. La prima pagina costa 70 mila €.</p>}
       </section>
 
@@ -1550,7 +1552,7 @@ function StudyPage({ game, program, apply }: { game: Game; program: Program; app
   const canPush = !program.waiting && ["discovery", "lead", "preclinical", "dossier"].includes(program.stage);
   const book = INDICATION_BOOK.find((item) => item.name === program.indication);
   return (
-    <article className="notebook min-w-0 px-4 py-3 pl-5">
+    <article data-testid="research-program" data-program-id={program.id} data-stage={program.stage} data-waiting={program.waiting} className="aurelia-science-card aurelia-program notebook min-w-0 px-4 py-3 pl-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal">{STAGE_LABEL[program.stage]} · {(program.modality ?? "chimica") === "biologico" ? "Biologico" : "Chimica"}</p>
@@ -1560,15 +1562,17 @@ function StudyPage({ game, program, apply }: { game: Game; program: Program; app
         <span className="seal shrink-0" style={{ background: "#1b7a64" }}>{program.code.slice(-3)}</span>
       </div>
       {book ? <p className="mt-2 text-sm">{book.note}</p> : null}
-      <div className="mt-3 flex gap-1">
-        {TRACK.map((stage, index) => <span key={stage} className={`h-1.5 flex-1 rounded-full ${at > index ? "bg-teal" : at === index ? "bg-amber" : "bg-line"}`} />)}
+      <div className="aurelia-program-track" aria-label="Fasi di sviluppo">
+        {TRACK.map((stage,index)=><span key={stage} data-state={at>index?"done":at===index?"current":"future"} aria-current={at===index?"step":undefined} title={STAGE_LABEL[stage]}>{["Scop.","Lead","Precl.","Brev.","I","II","III","Doss.","Rev."][index]}</span>)}
       </div>
+      <p className="aurelia-program-stage-caption">{program.waiting?"Decisione richiesta":program.stage==="approved"?"Approvato":STAGE_LABEL[program.stage]}</p>
       {program.stage !== "review" && program.stage !== "approved" ? (
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/70">
+        <div role="progressbar" aria-label="Avanzamento fase" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(program.waiting?100:pct)} className="mt-2 h-2 overflow-hidden rounded-full bg-white/70">
           <div className={`h-full ${program.waiting ? "bg-amber" : "bg-teal"}`} style={{ width: `${program.waiting ? 100 : pct}%` }} />
         </div>
       ) : null}
       <p className="mt-2 text-sm">{pace.text}</p>
+      {program.stage!=="review"&&program.stage!=="approved"&&<p className="aurelia-program-percent">{Math.round(program.waiting?100:pct)}% della fase corrente</p>}
       {rival ? <p className="mt-1 text-sm text-amber">{rival.name} è sulla stessa indicazione · pressione {program.heat ?? 0}/3</p> : null}
       {program.stage === "approved" ? (
         <button
@@ -1650,9 +1654,9 @@ function StudyPage({ game, program, apply }: { game: Game; program: Program; app
 
 function ResearchCapacity({game,apply}:{game:Game;apply:(g:Game|string)=>void}){
   const plan=researchPlan(game),priority=game.researchPriority??"projects";
-  return <section data-testid="research-capacity" className="rounded-2xl border border-line bg-card p-3">
-    <p className="font-display text-xl">Il tuo laboratorio</p>
-    <p className="text-sm text-mist">{plan.labs.length} {plan.labs.length===1?"laboratorio operativo":"laboratori operativi"} · {plan.science.toFixed(2).replace(".",",")} conoscenza / sett. · {Object.keys(plan.projects).length} progetti in lavorazione</p>
+  return <section data-testid="research-capacity" className="aurelia-science-card aurelia-lab-capacity rounded-2xl border border-line bg-card p-3">
+    <p className="font-display text-xl">Capacità dei laboratori</p>
+    <div className="aurelia-science-metrics"><div><span>Laboratori operativi</span><strong>{plan.labs.length}</strong></div><div><span>Conoscenza / sett.</span><strong>{plan.science.toFixed(2).replace(".",",")}</strong></div><div><span>Progetti lavorati</span><strong>{Object.keys(plan.projects).length}</strong></div></div>
     {!hasTech(game,"scoperta")?<div className="mt-2 text-sm">
       <p>Consegna il primo lotto per sbloccare il laboratorio. Non servono punti conoscenza per iniziare.</p>
       <button data-testid="unlock-research" type="button" disabled={!!techGate(game,"scoperta")} className="mt-2 min-h-11 w-full rounded-xl bg-teal font-medium text-card disabled:opacity-50" onClick={()=>apply(buyTech(game,"scoperta"))}>Sblocca ricerca · {euro(100000)}</button>
@@ -1673,21 +1677,21 @@ function TechTree({ game, apply }: { game: Game; apply: (g: Game | string) => vo
   const ready = (id: Branch) => TECH.filter((tech) => tech.branch === id && !hasTech(game, tech.id) && !techGate(game, tech.id)).length;
   const list = TECH.filter((tech) => tech.branch === branch);
   return (
-    <div className="mx-auto grid max-w-lg gap-3">
-      <header className="blueprint px-4 py-3">
-        <p className="text-[11px] tracking-widest text-mist uppercase">Fascicolo di sito</p>
+    <div data-testid="technology-console" className="aurelia-science-console mx-auto grid max-w-lg gap-3">
+      <header className="aurelia-science-hero">
+        <p className="aurelia-science-kicker">SVILUPPO TECNOLOGICO</p>
         <h2 className="font-display text-3xl">Tecnologie</h2>
         <p className="text-sm text-mist">
           Scienza {Math.floor(game.science)} · entra {rate.toFixed(1).replace(".", ",")}/sett. · {game.tech.length} di {TECH.length} in casa
         </p>
       </header>
       <ResearchCapacity game={game} apply={apply}/>
-      <div className="flex w-full min-w-0 gap-2 overflow-x-auto pb-1">
+      <div className="aurelia-tech-branches" role="group" aria-label="Rami tecnologici">
         {branches.map((id) => {
           const n = ready(id);
           return (
-            <button key={id} type="button" onClick={() => setBranch(id)} className={`min-h-11 shrink-0 rounded-full px-3 text-sm ${branch === id ? "bg-ink text-card" : "bg-card text-ink"}`}>
-              {BRANCH_LABEL[id]}{n ? ` · ${n}` : ""}
+            <button key={id} type="button" aria-pressed={branch===id} onClick={() => setBranch(id)} className={`min-h-11 rounded-xl px-2 text-sm ${branch === id ? "bg-ink text-card" : "bg-card text-ink"}`}>
+              <span>{BRANCH_LABEL[id]}</span><small>{n} disponibili</small>
             </button>
           );
         })}
@@ -1699,16 +1703,16 @@ function TechTree({ game, apply }: { game: Game; apply: (g: Game | string) => vo
         const again = owned && !deep ? masteryGate(game, tech.id) : null;
         const cost = masteryCost(tech.id);
         const opens = techOpens(tech.id);
-        const stamp = deep ? "FONDO" : owned ? "CASA" : gate ? "CHIUSA" : "PRONTA";
+        const stamp = deep ? "Approfondita" : owned ? "Sbloccata" : gate ? "Bloccata" : "Disponibile";
         const ink = deep ? "#12262c" : owned ? "#1b7a64" : gate ? "#8aa0a6" : "#c88812";
         return (
-          <article key={tech.id} className={`blueprint px-3 py-3 ${deep ? "deep" : owned ? "in" : ""}`}>
+          <article key={tech.id} data-testid={"tech-"+tech.id} data-tech-state={deep?"mastered":owned?"owned":gate?"blocked":"ready"} className={`aurelia-science-card aurelia-tech-card blueprint px-3 py-3 ${deep ? "deep" : owned ? "in" : ""}`}>
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="text-[11px] tracking-wide text-mist uppercase">{ERA_LABEL[tech.era]}</p>
                 <h3 className="font-display text-2xl leading-tight">{tech.name}</h3>
               </div>
-              <span className="seal sm shrink-0" style={{ background: ink }}>{stamp}</span>
+              <span className="aurelia-tech-state shrink-0" style={{ color: ink }}>{stamp}</span>
             </div>
             <p className="mt-2 text-sm">{tech.blurb}</p>
             <p className="mt-1 text-sm text-mist">{deep ? tech.deep : `Se la approfondisci: ${tech.deep}`}</p>
@@ -1721,7 +1725,7 @@ function TechTree({ game, apply }: { game: Game; apply: (g: Game | string) => vo
               </div>
             ) : null}
             {tech.need.length ? (
-              <p className="mt-2 text-xs text-mist">Dopo {tech.need.map((id) => TECH.find((item) => item.id === id)?.name).join(" e ")}.</p>
+              <div className="aurelia-tech-prerequisites"><p>Prerequisiti</p>{tech.need.map(id=><span key={id} data-owned={hasTech(game,id)}>{hasTech(game,id)?"✓":"○"} {TECH.find(item=>item.id===id)?.name??id}</span>)}</div>
             ) : null}
             {!owned && gate ? <p className="mt-2 text-sm text-amber">{gate}</p> : null}
             {!owned && !gate ? (
