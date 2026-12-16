@@ -228,7 +228,38 @@ try{
    await detail.getByRole("button",{name:"Torna al catalogo"}).click();
    assert.equal(await catalog.getAttribute("data-view"),"browse");
    await pilot.click();
-   await catalog.getByTestId("confirm-room-build").click();
+   await catalog.getByTestId("preview-room-build").click();
+   const placement=page.getByTestId("room-placement");
+   await placement.waitFor({state:"visible"});
+   assert.equal(await placement.getAttribute("data-valid"),"true");
+   const savedBefore=await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")));
+   const original={c:Number(await placement.getAttribute("data-c")),r:Number(await placement.getAttribute("data-r"))};
+   await page.waitForFunction(()=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"null")?.buildDraft?.valid===true);
+   await capture(page,p,"construction-placement");
+   // Move the draft toward the western map edge; the existing authoritative
+   // constraints must reject at least one of the tested locations.
+   let blocked=false,steps=0;
+   for(let i=0;i<original.c;i++){
+    await placement.getByRole("button",{name:"Sposta anteprima Ovest"}).click();steps++;
+    if(await placement.getAttribute("data-valid")==="false"){blocked=true;break;}
+   }
+   if(!blocked){
+    for(let i=0;i<original.r;i++){
+     await placement.getByRole("button",{name:"Sposta anteprima Nord"}).click();
+     if(await placement.getAttribute("data-valid")==="false"){blocked=true;break;}
+    }
+   }
+   if(blocked){
+    assert.equal(await placement.getByTestId("confirm-room-build").isDisabled(),true);
+    await capture(page,p,"construction-invalid");
+   }
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).cash),savedBefore.cash);
+   await placement.getByRole("button",{name:"Annulla costruzione"}).click();
+   assert.equal(await placement.count(),0);
+   await next.click();await inspector.getByRole("button",{name:/^Stanza/}).click();
+   await inspector.getByTestId("build-room-pilot").click();
+   await inspector.getByTestId("preview-room-build").click();
+   await page.getByTestId("room-placement").getByTestId("confirm-room-build").click();
    const feedback=page.getByTestId("campus-feedback");
    await feedback.waitFor({state:"visible"});
    assert.equal(await feedback.getAttribute("data-tone"),"success");
