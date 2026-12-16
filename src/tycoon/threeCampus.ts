@@ -7,6 +7,7 @@ import { CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM, CAMERA_MOTION_MS, easeCamera, cameraO
 import { createCampusLighting, ContactShadows, type ContactFootprint } from "@/tycoon/art/campusLighting";
 import { RenderBudget, renderPixelRatio, terrainSignature } from "@/tycoon/art/renderBudget";
 import { createStarterAsset, hasStarterAsset, type StarterAsset, type AssetActivity } from "@/tycoon/art/starterAssets";
+import { createProductionAsset, hasProductionAsset } from "@/tycoon/art/productionAssets";
 import { ROOM_ART } from "@/tycoon/art/direction";
 import { addRoomSignage } from "@/tycoon/art/roomSignage";
 import { roomFloorFinish } from "@/tycoon/art/floorCharacter";
@@ -1401,8 +1402,8 @@ export class ThreeCampus {
     isOnline: boolean,
     working: boolean
   ) {
-    if(hasStarterAsset(defId)){
-      const asset=createStarterAsset(defId,level);
+    if(hasStarterAsset(defId)||hasProductionAsset(defId)){
+      const asset=hasStarterAsset(defId)?createStarterAsset(defId,level):createProductionAsset(defId,level);
       // Preserve actual slot center and legacy crew clearance; no new placement logic.
       asset.root.position.set(x,y,z);asset.root.scale.setScalar(.82);
       const activity:AssetActivity=!isOnline?"offline":working?"working":"idle";
