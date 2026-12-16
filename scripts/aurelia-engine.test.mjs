@@ -1261,3 +1261,44 @@ test("M2.2c2 historical work is not a permanent live reservation and powered sta
   assert.equal(blocked.stationIndex,null);
   assert.equal(blocked.lastWork,null);
 });
+
+const playback=load("src/tycoon/engine/staffPlayback.ts");
+test("M2.2c2 playback walks cardinal segments continuously, with pause and speed scaling",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Walking animation","sintesi"));
+  const op=g.staff.find(s=>s.role==="operator");
+  const before=presentation.staffPresentation(g).find(s=>s.staffId===op.id);
+  const initial=playback.syncStaffPlayback(undefined,before);
+  g=model.tick(g);
+  const row=presentation.staffPresentation(g).find(s=>s.staffId===op.id);
+  const moving=playback.syncStaffPlayback(initial,row);
+  assert.ok(moving.pending.length>0);
+  assert.deepEqual(moving.cell,before.cell);
+  assert.equal(playback.displayedStaffPose(moving,row),"walking");
+  const dt=10000/motion.STEPS_PER_WEEK/2;
+  const half=playback.advanceStaffPlayback(moving,dt,true,1);
+  assert.equal(Math.abs(half.cell.c-before.cell.c)+Math.abs(half.cell.r-before.cell.r),0.5);
+  assert.equal(playback.advanceStaffPlayback(half,1000,false,4),half);
+  const twice=playback.advanceStaffPlayback(moving,dt,true,2);
+  assert.deepEqual(twice.cell,row.path[1]);
+  const final=playback.advanceStaffPlayback(moving,10000,true,1);
+  assert.deepEqual(final.cell,row.cell);
+  assert.equal(final.pending.length,0);
+  assert.equal(playback.displayedStaffPose(final,row),row.pose);
+});
+test("M2.2c2 playback cache never repeats a tick on selection or load",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Playback cache","sintesi"));
+  const op=g.staff.find(s=>s.role==="operator");
+  const start=presentation.staffPresentation(g).find(s=>s.staffId===op.id);
+  const initial=playback.syncStaffPlayback(undefined,start);
+  g=model.tick(g);
+  const row=presentation.staffPresentation(g).find(s=>s.staffId===op.id);
+  const moving=playback.syncStaffPlayback(initial,row);
+  assert.equal(playback.syncStaffPlayback(moving,row),moving);
+  const afterCommand={...row,replayToken:null,path:[row.cell]};
+  assert.equal(playback.syncStaffPlayback(moving,afterCommand),moving);
+  const final=playback.advanceStaffPlayback(moving,10000,true,4);
+  assert.equal(playback.syncStaffPlayback(final,row),final);
+  const attached=playback.syncStaffPlayback(undefined,row);
+  assert.deepEqual(attached.cell,row.cell);
+  assert.deepEqual(attached.pending,[]);
+});
