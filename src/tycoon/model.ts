@@ -8,6 +8,7 @@ import { postCash, summarizeCash, operationalRevenue, type CashEntry } from "@/t
 import { addFloating } from "@/tycoon/floating";
 import { type FinanceState, type InvestmentRound, initialFinanceState, calculateCreditRating, roundEquityPercent, dilutedFounderOwnership } from "@/tycoon/finance";
 import { type DecisionEvent, DECISION_EVENTS } from "@/tycoon/events";
+import { normalizeNeeds, updateStaffNeeds, arrivedWorkTime } from "@/tycoon/engine/staffNeeds";
 import { type VeteranPerk, grantStaffWorkXP } from "@/tycoon/staff_xp";
 import { calculateEnterpriseValuation, currentRank, RANKS } from "@/tycoon/valuation";
 import { ACHIEVEMENTS_LIST } from "@/tycoon/achievements";
@@ -113,6 +114,7 @@ export type Staff = {
   leave: number;
   xp?: number;
   morale?: number;
+  energy?: number;
   veteran?: VeteranPerk;
 };
 export type Client = { id: string; name: string; trust: number; taste: Tier; note: string; last: number };
@@ -598,6 +600,8 @@ function person(g: Game, role: Role, skill: number, leave = 0): Staff {
     salary: Math.round(base[role] * (0.84 + skill * 0.07)),
     roomId: null,
     trait: traitFor(role, g.seq + skill * 5),
+    energy:100,
+    morale:75,
     leave,
   };
 }
@@ -1650,7 +1654,7 @@ function patchJob(g: Game, j: Job) {
 function patchPerson(s: Staff, hired: boolean, week: number) {
   s.trait ??= traitFor(s.role, s.name.length * 3 + s.skill);
   s.xp ??= 0;
-  s.morale ??= 75;
+  normalizeNeeds(s);
   if (hired) s.leave = 0;
   else s.leave ??= week + 5;
 }
@@ -2088,6 +2092,7 @@ export type ProductionReport = {
   scrapped:number;
   qcByRoom?:Record<string,number>;
   work?:ProductionWork[];
+  staffWorkTime?:Record<string,number>;
   handoffs?:{lotId:string;fromRoomId:string;toRoomId:string}[];
 };
 export function lotProgress(job:Job){
@@ -2117,7 +2122,7 @@ export function productionStationIndex(g:Game,room:Room,phase:Step):number|null{
 }
 export function qcServiceBudget(g:Game,room:Room,actualWeek=false){
   const stations:{index:number;left:number}[]=[];
-  const analysts:{id:string;left:number}[]=[];
+  const analysts:{id:string;left:number;rate:number}[]=[];
   if(room.type!=="qc"||!roomOnline(g,room)||room.halt>0)return {stations,analysts,capacity:0};
   const b=BALANCE.production;
   room.slots.forEach((slot,index)=>{
@@ -2126,8 +2131,9 @@ export function qcServiceBudget(g:Game,room:Room,actualWeek=false){
     if(left>0)stations.push({index,left});
   });
   for(const s of staffIn(g,room.id,"qa")){
-    const left=b.qcAnalystCapacity*(0.85+0.05*s.skill)*(actualWeek?staffWorkFraction(g,s.id):1);
-    if(left>0)analysts.push({id:s.id,left});
+    const rate=b.qcAnalystCapacity*(0.85+0.05*s.skill);
+    const left=rate*(actualWeek?staffWorkFraction(g,s.id):1);
+    if(left>0)analysts.push({id:s.id,left,rate});
   }
   const capacity=Math.min(stations.reduce((n,x)=>n+x.left,0),analysts.reduce((n,x)=>n+x.left,0));
   analysts.sort((a,b)=>a.id.localeCompare(b.id));
@@ -2135,7 +2141,7 @@ export function qcServiceBudget(g:Game,room:Room,actualWeek=false){
 }
 export function qcRoomCapacity(g:Game,room:Room){return qcServiceBudget(g,room).capacity;}
 /** Consume both finite resources for each actual QC share. All entries are sequential work, not parallel locks. */
-function recordQCWork(budget:ReturnType<typeof qcServiceBudget>,amount:number,base:Omit<ProductionWork,"stationIndex"|"staffId"|"amount">,out:ProductionWork[]){
+function recordQCWork(budget:ReturnType<typeof qcServiceBudget>,amount:number,base:Omit<ProductionWork,"stationIndex"|"staffId"|"amount">,out:ProductionWork[],staffWorkTime:Record<string,number>){
   let left=amount;
   while(left>1e-10){
     const station=budget.stations.find(s=>s.left>1e-10);
@@ -2143,6 +2149,7 @@ function recordQCWork(budget:ReturnType<typeof qcServiceBudget>,amount:number,ba
     if(!station||!analyst)break;
     const share=Math.min(left,station.left,analyst.left);
     out.push({...base,stationIndex:station.index,staffId:analyst.id,amount:share});
+    staffWorkTime[analyst.id]=(staffWorkTime[analyst.id]??0)+share/analyst.rate;
     station.left-=share;analyst.left-=share;left-=share;
   }
 }
@@ -2223,7 +2230,8 @@ function produce(g: Game) {
   const qcByRoom:Record<string,number>={};
   const handoffs:NonNullable<ProductionReport['handoffs']>=[];
   const actualWork:ProductionWork[]=[];
-  const report:ProductionReport={week:g.week,qcCapacity:labs.reduce((sum,l)=>sum+l.capacity,0),qcUsed:0,waitingQC:0,deliveries:[],scrapped:0,qcByRoom,handoffs,work:actualWork};
+  const staffWorkTime:Record<string,number>={};
+  const report:ProductionReport={week:g.week,qcCapacity:labs.reduce((sum,l)=>sum+l.capacity,0),qcUsed:0,waitingQC:0,deliveries:[],scrapped:0,qcByRoom,handoffs,work:actualWork,staffWorkTime};
   g.productionReport=report;
   for (const job of g.jobs) {
     if (job.done >= job.batches || g.week <= job.due) continue;
@@ -2294,10 +2302,15 @@ function produce(g: Game) {
           if(share<=1e-9)continue;
           if(before<=1e-9&&!handoffs.some(h=>h.lotId===lotId(job)))handoffs.push({lotId:lotId(job),fromRoomId:room.id,toRoomId:lab.id});
           qcByRoom[lab.id]=(qcByRoom[lab.id]??0)+share;
-          recordQCWork(lab,share,{lotId:lotId(job),jobId:job.id,sourceRoomId:room.id,roomId:lab.id,phase:"rilascio",supportIds:[]},actualWork);
+          recordQCWork(lab,share,{lotId:lotId(job),jobId:job.id,sourceRoomId:room.id,roomId:lab.id,phase:"rilascio",supportIds:[]},actualWork,staffWorkTime);
           used-=share;
         }
       }else if(work.progress>before&&crew[0]){
+        const spent=available-work.remaining;
+        for(const entry of arrived){
+          const time=arrivedWorkTime(remaining,spent,entry.fraction);
+          if(time>0)staffWorkTime[entry.member.id]=(staffWorkTime[entry.member.id]??0)+time;
+        }
         const stationIndex=productionStationIndex(g,room,job.step);
         if(stationIndex!==null)actualWork.push({lotId:lotId(job),jobId:job.id,sourceRoomId:room.id,roomId:room.id,phase:job.step,stationIndex,staffId:crew[0].id,supportIds:crew.slice(1).map(s=>s.id),amount:work.progress-before});
       }
@@ -3066,6 +3079,7 @@ export function tick(g: Game) {
   upkeep(next);
   refreshStaffMotion(next,true);
   produce(next);
+  updateStaffNeeds(next);
   research(next);
   commerce(next);
   worldEvent(next);
