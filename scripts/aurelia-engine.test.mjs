@@ -386,7 +386,14 @@ test("two simultaneous release jobs share a finite QC budget",()=>{
     assert.equal(model.gearOn(g,room.id,0),true);
   }
   assert.equal(model.qcCapacity(g),1.4);
+  const qc=g.rooms.find(r=>r.type==="qc"),budget=model.qcServiceBudget(g,qc);
   g=model.tick(g);
+  const actual=g.productionReport.work.filter(w=>w.phase==="rilascio");
+  assert.ok(actual.length>0);
+  assert.ok(Math.abs(actual.reduce((n,w)=>n+w.amount,0)-g.productionReport.qcUsed)<1e-8);
+  assert.ok(Math.abs(actual.filter(w=>w.roomId===qc.id).reduce((n,w)=>n+w.amount,0)-g.productionReport.qcByRoom[qc.id])<1e-8);
+  for(const person of budget.analysts)assert.ok(actual.filter(w=>w.staffId===person.id).reduce((n,w)=>n+w.amount,0)<=person.left+1e-8);
+  for(const station of budget.stations)assert.ok(actual.filter(w=>w.roomId===qc.id&&w.stationIndex===station.index).reduce((n,w)=>n+w.amount,0)<=station.left+1e-8);
   assert.ok(g.productionReport.qcUsed<=1.4+1e-8);
   assert.ok(g.productionReport.waitingQC>=1);
   assert.ok(g.productionReport.deliveries.length<=1);
@@ -1050,4 +1057,47 @@ test("M2.2a disconnected room releases its station without changing material res
   const op=g.staff.find(s=>s.roomId===pilot.id&&s.role==="operator");
   g=model.assign(g,op.id,null);
   assert.equal(staffTasks.staffTaskPlan(g).find(t=>t.staffId===op.id).intent,"idle");
+});
+
+test("M2.2b1 actual production work uses real operator and station; old report is optional",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Actual staff work","sintesi"));
+  const pilot=g.rooms.find(r=>r.type==="pilot"),op=g.staff.find(s=>s.role==="operator"&&s.roomId===pilot.id);
+  g=model.acceptOffer(g,g.offers.find(o=>o.intro).id);
+  g=model.tick(g);
+  const actual=g.productionReport.work.filter(w=>w.phase!=="rilascio");
+  assert.ok(actual.length>0);
+  assert.ok(actual.every(w=>w.roomId===pilot.id&&w.sourceRoomId===pilot.id&&w.staffId===op.id&&w.amount>0&&w.amount<=1&&model.gearOn(g,w.roomId,w.stationIndex)));
+  assert.match(model.dutyOf(g,op),/Ultima settimana/);
+  const reload=model.normalize(JSON.parse(JSON.stringify(g)));
+  assert.deepEqual(reload.productionReport.work,g.productionReport.work);
+  delete reload.productionReport.work;
+  assert.equal(typeof model.dutyOf(reload,op),"string");
+  assert.ok(Array.isArray(model.tick(reload).productionReport.work));
+});
+test("M2.2b1 QC dispatch chooses closest connected staffed laboratory, with fallback on outage",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Nearest QC","sintesi"));
+  const near=g.rooms.find(r=>r.type==="qc"),pilot=g.rooms.find(r=>r.type==="pilot");
+  const far={...structuredClone(near),id:"far-qc",c:1,r:5};
+  const power={id:"extra-power",type:"power",level:1,c:6,r:3,w:2,h:2,expanded:false,halt:0,slots:[{item:{defId:"trasformatore",level:1}}]};
+  g.rooms.unshift(far);g.rooms.push(power);
+  for(const room of [far,power])for(const p of model.roomTiles(room)){g.tiles[p.r][p.c].roomId=room.id;g.tiles[p.r][p.c].corridor=false;}
+  for(const c of [5,6])g.tiles[2][c].corridor=true;
+  const qa=g.staff.find(s=>s.role==="qa"&&s.roomId===near.id);
+  g.staff.push({...qa,id:"far-qa",roomId:far.id});
+  const nav=navigation.campusNavigation(g);
+  const dNear=navigation.doorRoute(nav,pilot.id,near.id).length,dFar=navigation.doorRoute(nav,pilot.id,far.id).length;
+  assert.ok(dNear>0&&dFar>dNear);
+  assert.ok(model.qcRoomCapacity(g,near)>0&&model.qcRoomCapacity(g,far)>0);
+  g=model.acceptOffer(g,g.offers.find(o=>o.intro).id);
+  Object.assign(g.jobs[0],{status:"active",roomId:pilot.id,step:"rilascio",progress:0,materialsReserved:true});
+  assert.equal(model.productionStatus(g,g.jobs[0]).roomId,near.id);
+  const fallback=structuredClone(g);
+  const first=model.tick(g);
+  assert.ok(first.productionReport.work.some(w=>w.phase==="rilascio"&&w.roomId===near.id));
+  assert.ok(!first.productionReport.work.some(w=>w.phase==="rilascio"&&w.roomId===far.id));
+  fallback.rooms.find(r=>r.id===near.id).slots.forEach(s=>s.item=null);
+  assert.equal(model.productionStatus(fallback,fallback.jobs[0]).roomId,far.id);
+  const second=model.tick(fallback);
+  assert.ok(second.productionReport.work.some(w=>w.phase==="rilascio"&&w.roomId===far.id&&w.staffId==="far-qa"));
+  assert.ok(!second.productionReport.work.some(w=>w.phase==="rilascio"&&w.roomId===near.id));
 });
