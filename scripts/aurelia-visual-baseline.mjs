@@ -61,6 +61,8 @@ async function capture(page,result,label){
   const game=await read(page);
   const stats=JSON.parse(await canvas.getAttribute("data-render-stats")||"null");
   assert.ok(stats&&stats.frames>0&&stats.terrainBuilds>=1&&stats.calls>0,"render instrumentation must reflect a drawn scene");
+  const agents=JSON.parse(await canvas.getAttribute("data-staff-agents")||"[]");
+  assert.ok(agents.every(a=>a.artRig==="aurelia-staff-character"),"all live staff use articulated character rigs");
   assert.ok(stats.roomLabels.visible.length<=stats.roomLabels.total);
   assert.equal(new Set(stats.roomLabels.visible).size,stats.roomLabels.visible.length);
   metrics.renderer=stats;

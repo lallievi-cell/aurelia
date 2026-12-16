@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createStaffCharacter, poseStaffCharacter, type StaffCharacter } from "@/tycoon/art/staffCharacter";
 import { createRoomSelection, placeRoomLabels, visibleRoomHit } from "@/tycoon/art/roomReadability";
 import { createRoomEnvelope, WALL_THICKNESS, type RoomEnvelope } from "@/tycoon/art/roomEnvelope";
 import { corridorModules, createCorridorArchitecture } from "@/tycoon/art/corridorArchitecture";
@@ -96,12 +97,7 @@ interface StaffAgent {
   role: Role;
   roomId: string;
   group: THREE.Group;
-  leftLegGroup: THREE.Group;
-  rightLegGroup: THREE.Group;
-  leftArm: THREE.Mesh;
-  rightArm: THREE.Mesh;
-  head: THREE.Mesh;
-  roleGem?: THREE.Mesh;
+  character: StaffCharacter;
   currentPos: THREE.Vector3;
   targetPos: THREE.Vector3;
   homePos: THREE.Vector3;
@@ -1139,13 +1135,13 @@ export class ThreeCampus {
     agent.currentPos.copy(this.staffStation(row));agent.group.position.copy(agent.currentPos);
     const station=this.staffStances.get(row.staffId)?.station;
     if(station)agent.group.rotation.y=Math.atan2((station.minX+station.maxX)/2-agent.currentPos.x,(station.minZ+station.maxZ)/2-agent.currentPos.z);
-    agent.leftLegGroup.rotation.x=0;agent.rightLegGroup.rotation.x=0;
+    poseStaffCharacter(agent.character,row.pose,this.workTime,agent.walkCycle,false);
   }
   private publishStaffPositions(){
     this.renderer.domElement.dataset.staffAgents=JSON.stringify(this.staffAgents.map(a=>{
       const stance=this.staffStances.get(a.id),p=a.group.position;
       return {id:a.id,meshId:a.group.uuid,roomId:a.roomId,pose:a.presentation?.pose,stationIndex:a.presentation?.stationIndex,
-        position:{x:p.x,y:p.y,z:p.z},physicalRoomId:stance?.roomId??null,stance:stance?{x:stance.point.x,z:stance.point.z,clear:stance.clear}:null,
+        position:{x:p.x,y:p.y,z:p.z},artRig:a.character.group.name,physicalRoomId:stance?.roomId??null,stance:stance?{x:stance.point.x,z:stance.point.z,clear:stance.clear}:null,
         settled:!a.routePlayback?.pending.length&&Math.hypot(p.x-(stance?.point.x??p.x),p.z-(stance?.point.z??p.z))<.04};
     }));
   }
@@ -1867,182 +1863,17 @@ export class ThreeCampus {
     patrolPoints: THREE.Vector3[],
     crewWorking?:boolean
   ) {
-    const group = new THREE.Group();
-    group.position.set(x, y, z);
-
-    // Role-specific attire & accessories
-    let suitColor = 0xffffff;
-    let gloveColor = 0x38bdf8;
-    let roleGemColor = 0x10b981;
-    let headCoverColor = 0x38bdf8; // hair or bouffant cleanroom cap
-
-    if (role === "operator") {
-      suitColor = 0xf8fafc; // Cleanroom bunny suit jumpsuit
-      gloveColor = 0x0284c7; // Blue nitrile gloves
-      roleGemColor = 0x06b6d4; // Cyan gem
-      headCoverColor = 0xe2e8f0; // White hood
-    } else if (role === "scientist") {
-      suitColor = 0xffffff; // Crisp white lab coat
-      gloveColor = 0x10b981; // Green nitrile gloves
-      roleGemColor = 0x10b981; // Emerald gem
-      headCoverColor = 0x334155; // Dark hair
-    } else if (role === "qa") {
-      suitColor = 0xfef08a; // White coat with high-vis inspection vest
-      gloveColor = 0xf59e0b;
-      roleGemColor = 0xf59e0b; // Amber gem
-      headCoverColor = 0x1e293b;
-    } else if (role === "clinical") {
-      suitColor = 0x3b82f6; // Hospital blue scrubs
-      gloveColor = 0x60a5fa;
-      roleGemColor = 0x3b82f6;
-      headCoverColor = 0x1d4ed8;
-    } else if (role === "regulatory") {
-      suitColor = 0x1e293b; // Tailored charcoal executive suit
-      gloveColor = 0x475569;
-      roleGemColor = 0x8b5cf6;
-      headCoverColor = 0x475569;
-    } else if (role === "commercial") {
-      suitColor = 0x0f766e; // Modern teal corporate suit
-      gloveColor = 0x0d9488;
-      roleGemColor = 0x14b8a6;
-      headCoverColor = 0x78350f;
-    }
-
-    const suitMat = new THREE.MeshStandardMaterial({ color: suitColor, roughness: 0.45 });
-    const limbMat = new THREE.MeshStandardMaterial({ color: suitColor, roughness: 0.5 });
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.4 });
-    const bootMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 });
-    const gloveMat = new THREE.MeshStandardMaterial({ color: gloveColor, roughness: 0.3 });
-
-    // Torso with collar / lab coat cut
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.44, 8), suitMat);
-    body.position.y = 0.39;
-    body.castShadow = true;
-    group.add(body);
-
-    // ID Badge lanyard on chest
-    const badge = new THREE.Mesh(
-      new THREE.BoxGeometry(0.06, 0.08, 0.02),
-      new THREE.MeshBasicMaterial({ color: 0x0284c7 })
-    );
-    badge.position.set(0.04, 0.46, 0.13);
-    group.add(badge);
-
-    // Head (skin tone)
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), skinMat);
-    head.position.y = 0.69;
-    head.castShadow = true;
-    group.add(head);
-
-    // Hair / Bouffant Cleanroom Cap
-    const hairCap = new THREE.Mesh(
-      new THREE.SphereGeometry(0.125, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2),
-      new THREE.MeshStandardMaterial({ color: headCoverColor, roughness: 0.6 })
-    );
-    hairCap.position.y = 0.70;
-    group.add(hairCap);
-
-    // Safety Goggles Translucent Visor
-    const goggles = new THREE.Mesh(
-      new THREE.BoxGeometry(0.16, 0.05, 0.08),
-      new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65, roughness: 0.1 })
-    );
-    goggles.position.set(0, 0.69, 0.09);
-    group.add(goggles);
-
-    // Legs with boots pivoting from the hip
-    const leftLegGroup = new THREE.Group();
-    leftLegGroup.position.set(-0.06, 0.26, 0);
-    const leftLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.26, 6), limbMat);
-    leftLeg.position.y = -0.13;
-    leftLegGroup.add(leftLeg);
-    const leftBoot = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.08, 0.13), bootMat);
-    leftBoot.position.set(0, -0.22, 0.02);
-    leftLegGroup.add(leftBoot);
-    group.add(leftLegGroup);
-
-    const rightLegGroup = new THREE.Group();
-    rightLegGroup.position.set(0.06, 0.26, 0);
-    const rightLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.26, 6), limbMat);
-    rightLeg.position.y = -0.13;
-    rightLegGroup.add(rightLeg);
-    const rightBoot = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.08, 0.13), bootMat);
-    rightBoot.position.set(0, -0.22, 0.02);
-    rightLegGroup.add(rightBoot);
-    group.add(rightLegGroup);
-
-    // Arms with gloves
-    const leftArm = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.26, 6), limbMat);
-    leftArm.position.set(-0.16, 0.4, 0);
-    group.add(leftArm);
-    const leftGlove = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), gloveMat);
-    leftGlove.position.set(-0.16, 0.26, 0);
-    group.add(leftGlove);
-
-    const rightArm = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.26, 6), limbMat);
-    rightArm.position.set(0.16, 0.4, 0);
-    group.add(rightArm);
-    const rightGlove = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), gloveMat);
-    rightGlove.position.set(0.16, 0.26, 0);
-    group.add(rightGlove);
-
-    // Held Prop: Tablet for Scientists / QA Clipboard / Commercial Briefcase
-    if (role === "scientist" || role === "clinical") {
-      const tablet = new THREE.Mesh(
-        new THREE.BoxGeometry(0.12, 0.16, 0.02),
-        new THREE.MeshStandardMaterial({
-          color: 0x0284c7,
-          emissive: 0x0284c7,
-          emissiveIntensity: 0.6,
-          roughness: 0.2,
-        })
-      );
-      tablet.position.set(0.14, 0.32, 0.12);
-      tablet.rotation.x = -Math.PI / 4;
-      group.add(tablet);
-    } else if (role === "qa" || role === "regulatory") {
-      const clipboard = new THREE.Mesh(
-        new THREE.BoxGeometry(0.12, 0.16, 0.02),
-        new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.4 })
-      );
-      clipboard.position.set(0.14, 0.32, 0.12);
-      clipboard.rotation.x = -Math.PI / 4;
-      group.add(clipboard);
-    } else if (role === "commercial") {
-      const briefcase = new THREE.Mesh(
-        new THREE.BoxGeometry(0.06, 0.14, 0.18),
-        new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.3 })
-      );
-      briefcase.position.set(0.22, 0.2, 0);
-      group.add(briefcase);
-    }
-
-    // Floating 3D Role Diamond / Gem above head (Two Point Hospital / Sims style!)
-    const roleGem = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.09, 0),
-      new THREE.MeshStandardMaterial({
-        color: roleGemColor,
-        emissive: roleGemColor,
-        emissiveIntensity: 0.75,
-        roughness: 0.2,
-      })
-    );
-    roleGem.position.set(0, 0.98, 0);
-    group.add(roleGem);
-
+    const character=createStaffCharacter(id,role);
+    const group=character.group;group.position.set(x,y,z);
     parent.add(group);
+    poseStaffCharacter(character,"idle",this.workTime,0,false);
 
     const agent: StaffAgent = {
       id,
       role,
       roomId,
       group,
-      leftLegGroup,
-      rightLegGroup,
-      leftArm,
-      rightArm,
-      head,
-      roleGem,
+      character,
       currentPos: new THREE.Vector3(x, y, z),
       targetPos: new THREE.Vector3(x, y, z),
       homePos: new THREE.Vector3(x, y, z),
@@ -2051,8 +1882,8 @@ export class ThreeCampus {
       state: crewWorking===false?"idle":"working",
       fixedStation:crewWorking!==undefined,
       stateTimer: 2 + Math.random() * 4,
-      walkCycle: Math.random() * Math.PI * 2,
-      seed: Math.random() * 10,
+      walkCycle: 0,
+      seed: character.seed,
     };
 
     this.staffAgents.push(agent);
@@ -2092,10 +1923,6 @@ export class ThreeCampus {
     for(const agent of this.staffAgents){
       const row=agent.presentation,previous=agent.routePlayback;
       if(!row||!previous||!this.currentGame)continue;
-      if(agent.roleGem){
-        agent.roleGem.rotation.y+=delta*2.5;
-        agent.roleGem.position.y=0.98+Math.sin(time*3+agent.seed)*0.04;
-      }
       const start=agent.currentPos.clone();
       // Return from the room-local stance to the door cell before starting a new corridor path.
       const centre=this.staffWorld(previous.cell);
@@ -2118,20 +1945,12 @@ export class ThreeCampus {
       agent.group.position.copy(agent.currentPos);
       if(moving){
         agent.group.rotation.y=Math.atan2(movement.x,movement.z);
-        agent.walkCycle+=movement.length()*4;
-        agent.leftLegGroup.rotation.x=Math.sin(agent.walkCycle)*0.65;
-        agent.rightLegGroup.rotation.x=-Math.sin(agent.walkCycle)*0.65;
-        agent.leftArm.rotation.x=-Math.sin(agent.walkCycle)*0.5;
-        agent.rightArm.rotation.x=Math.sin(agent.walkCycle)*0.5;
-        agent.group.position.y+=Math.abs(Math.sin(agent.walkCycle))*0.035;
+        agent.walkCycle+=movement.length()*7;
       }else{
-        agent.leftLegGroup.rotation.x=0;agent.rightLegGroup.rotation.x=0;
         const station=this.staffStances.get(agent.id)?.station;
         if(station&&Math.hypot(agent.currentPos.x-this.staffStation(row).x,agent.currentPos.z-this.staffStation(row).z)<.04)agent.group.rotation.y=Math.atan2((station.minX+station.maxX)/2-agent.currentPos.x,(station.minZ+station.maxZ)/2-agent.currentPos.z);
-        const working=pose==="working"||pose==="support";
-        agent.leftArm.rotation.x=working?Math.cos(time*3+agent.seed)*0.15:0;
-        agent.rightArm.rotation.x=working?Math.sin(time*4+agent.seed)*0.3-0.2:Math.sin(time*1.5+agent.seed)*0.06;
       }
+      poseStaffCharacter(agent.character,pose,time,agent.walkCycle,moving);
     }
     this.publishStaffPositions();
   }
