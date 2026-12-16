@@ -625,3 +625,26 @@ test("idle routes reserve swept paths, avoid furniture and start at home",()=>{
  if(second)for(let i=1;i<second.length;i++)assert.ok(idleSegmentClear(second[i-1],second[i],room,obstacles,[route]));
  assert.equal(planIdleRoute(home,{minX:-2.1,maxX:-1.1,minZ:-.5,maxZ:.5},[],[],.4),null);
 });
+
+import {idleActivity} from "../src/tycoon/art/staffIdleActivities.ts";
+test("idle activities reflect professional roles and do not replace productive poses",()=>{
+ const tasks=(role,room)=>new Set(Array.from({length:12},(_,i)=>idleActivity(role,room,i*20,.2,"check",1)?.activity));
+ assert.deepEqual(tasks("operator","sterile"),new Set(["gloves","inspect"]));
+ assert.deepEqual(tasks("operator","pilot"),new Set(["gloves","inspect","organize"]));
+ assert.ok(tasks("scientist","discovery").has("record"));
+ assert.ok(tasks("qa","qc").has("review"));
+ assert.ok(tasks("commercial","hq").has("phone"));
+ assert.equal(idleActivity("operator","pilot",4,.3,"walk",1),null);
+ assert.equal(idleActivity("operator","pilot",4,.3,"check",0),null);
+ const rig=createStaffRig("operator","activity-test");
+ const geos=new Set(),mats=new Set();rig.root.traverse(o=>{if(o.isMesh){geos.add(o.geometry);mats.add(o.material);}});
+ try{
+  poseStaffRig(rig,"waiting",3,0,{gesture:"check",strength:1,task:{activity:"gloves",strength:1,phase:0}});
+  const gloves=rig.arms.map(a=>[a.pivot.rotation.x,a.joint.rotation.x]);
+  assert.equal(rig.root.userData.pose,"waiting");
+  assert.equal(rig.root.userData.ambientActivity,"gloves");
+  poseStaffRig(rig,"waiting",3,0,{gesture:"check",strength:1,task:{activity:"inspect",strength:1,phase:0}});
+  assert.notDeepEqual(rig.arms.map(a=>[a.pivot.rotation.x,a.joint.rotation.x]),gloves);
+  poseStaffRig(rig,"working",4,0);assert.equal(rig.root.userData.ambientActivity,null);
+ }finally{geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());}
+});
