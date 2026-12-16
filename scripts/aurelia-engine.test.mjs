@@ -1162,7 +1162,9 @@ test("M2.2c1 reloading never spends travel time twice",()=>{
   g=model.acceptOffer(g,g.offers.find(o=>o.intro).id);
   g=model.tick(g);
   const loaded=model.normalize(JSON.parse(JSON.stringify(g)));
-  assert.deepEqual(model.tick(g),model.tick(loaded));
+  // Compare persisted state: optional undefined equipment metadata is omitted by JSON.
+  const persisted=state=>JSON.parse(JSON.stringify(state));
+  assert.deepEqual(persisted(model.tick(g)),persisted(model.tick(loaded)));
 });
 test("M2.2c1 real travel reduces service time once, then full output resumes",()=>{
   let {game:g}=simulator.setupPilot(model.newGame("Travel costs","sintesi"));
