@@ -1680,7 +1680,7 @@ export class ThreeCampus {
         agent.currentPos.copy(this.staffWorld(row.cell));agent.group.position.copy(agent.currentPos);
       }
     }
-    this.renderer.domElement.dataset.staffAgents=JSON.stringify(this.staffAgents.map(a=>({id:a.id,roomId:a.roomId,pose:a.presentation?.pose,stationIndex:a.presentation?.stationIndex})));
+    this.renderer.domElement.dataset.staffAgents=JSON.stringify(this.staffAgents.map(a=>({id:a.id,meshId:a.group.uuid,roomId:a.roomId,pose:a.presentation?.pose,stationIndex:a.presentation?.stationIndex})));
     this.frameDirty=true;
   }
 
