@@ -1451,10 +1451,10 @@ test("M2.3c lounge unlock, finite installed seats and powered coffee benefit",()
   assert.equal(typeof sofa,"object");
   assert.equal(g.cash-sofa.cash,10000);
   assert.equal(model.loungeSeats(sofa).length,2);
-  assert.ok(model.loungeSeats(sofa).every(s=>s.recovery===60));
+  assert.ok(model.loungeSeats(sofa).every(s=>s.recovery===100));
   const coffee=model.installGear(sofa,roomId,1,"caffe");
   assert.equal(typeof coffee,"object");
-  if(model.gearOn(coffee,roomId,1))assert.ok(model.loungeSeats(coffee).every(s=>s.recovery===70));
+  if(model.gearOn(coffee,roomId,1))assert.ok(model.loungeSeats(coffee).every(s=>s.recovery===120));
   const halted=structuredClone(coffee);halted.rooms.find(r=>r.id===roomId).halt=1;
   assert.equal(model.loungeSeats(halted).length,0);
   const removed=model.removeGear(coffee,roomId,0);
@@ -1510,6 +1510,52 @@ test("M2.3c reserved sofa dwell plays exactly once and pauses with the simulatio
   assert.equal(playback.syncStaffPlayback(end,row),end);
   assert.equal(playback.activeRestStop(playback.syncStaffPlayback(undefined,row)),undefined);
 });
+
+test("M2.3c compact starter site can use lounge with sole workers and finite service",()=>{
+  const calibration=load("src/tycoon/engine/starterCalibration.ts");
+  let {game:g}=simulator.setupPilot(model.newGame("Starter lounge","sintesi"));
+  g=model.tick(model.tick(g));g.stats.batches=1;
+  g=calibration.buyCalibrationLounge(g,"coffee");
+  assert.equal(typeof g,"object");
+  for(const s of g.staff.filter(s=>s.role==="operator"||s.role==="qa"))s.energy=30;
+  const before=structuredClone(g),visits={};
+  const rest=needs.planStaffRest(g,model.loungeSeats(g),visits);
+  assert.ok(Object.keys(visits).length>0,"at least one sole worker must benefit on the initial parcel");
+  for(const [id,v] of Object.entries(visits)){
+    const available=motion.staffWorkFraction(before,id);
+    assert.ok(v.travel+rest[id]<=available*0.65+1e-8);
+    assert.ok(needs.serviceTime(g,id,rest)>=available*0.35-1e-8);
+    assert.ok(v.recovery*v.rest-4*v.travel>28*(v.travel+v.rest));
+  }
+  assert.equal(new Set(Object.values(visits).map(v=>v.roomId+":"+v.stationIndex+":"+v.seat)).size,Object.keys(visits).length);
+});
+
+test("M2.3c preventive lounge recovery uses spare time, preserves work and reserves seats once",()=>{
+  const calibration=load("src/tycoon/engine/starterCalibration.ts");
+  let {game:g}=simulator.setupPilot(model.newGame("Preventive lounge","sintesi"));
+  g=model.tick(model.tick(g));g.stats.batches=1;
+  g=calibration.buyCalibrationLounge(g,"coffee");
+  assert.equal(typeof g,"object");
+  const crew=g.staff.filter(s=>s.role==="operator"||s.role==="qa");
+  for(const s of crew)s.energy=55;
+  const before=structuredClone(g),work=Object.fromEntries(crew.map(s=>[s.id,.1])),rest={},visits={};
+  needs.planIdleLoungeVisits(g,model.loungeSeats(g),rest,visits,work);
+  assert.ok(Object.keys(visits).length>0);
+  assert.deepEqual(work,Object.fromEntries(crew.map(s=>[s.id,.1])));
+  for(const [id,v] of Object.entries(visits)){
+    const available=motion.staffWorkFraction(before,id);
+    assert.ok(work[id]+v.travel+rest[id]<=available+1e-8);
+    assert.ok(needs.nextNeeds(before.staff.find(s=>s.id===id),needs.staffWeekTime(work[id],1-motion.staffWorkFraction(g,id),rest[id]),v.recovery).energy>needs.nextNeeds(before.staff.find(s=>s.id===id),needs.staffWeekTime(work[id],1-available)).energy);
+  }
+  assert.equal(new Set(Object.values(visits).map(v=>v.roomId+":"+v.stationIndex+":"+v.seat)).size,Object.keys(visits).length);
+  const old=JSON.stringify(visits);
+  needs.planIdleLoungeVisits(g,model.loungeSeats(g),rest,visits,work);
+  for(const id of Object.keys(JSON.parse(old)))assert.deepEqual(visits[id],JSON.parse(old)[id]);
+  const full=structuredClone(before),fullWork=Object.fromEntries(crew.map(s=>[s.id,1])),fullRest={},fullVisits={};
+  needs.planIdleLoungeVisits(full,model.loungeSeats(full),fullRest,fullVisits,fullWork);
+  assert.deepEqual(fullVisits,{});
+});
+
 
 const xp=load("src/tycoon/staff_xp.ts");
 test("M2.4a actual work XP is bounded; training and veteran recognition use the same cumulative scale",()=>{

@@ -63,7 +63,19 @@ try{
    // Exercise actual room management, not only the empty build sheet.
    await next.click();
    await inspector.getByRole("button",{name:/^Stanza/}).click();
-   await inspector.getByTestId("build-room-pilot").click();
+   const catalog=inspector.getByTestId("room-catalog");
+   await catalog.waitFor({state:"visible"});
+   const pilot=catalog.getByTestId("build-room-pilot");
+   assert.equal(await pilot.getAttribute("data-availability"),"available");
+   assert.equal(await pilot.getAttribute("data-recommended"),"true");
+   assert.ok(await pilot.locator(".aurelia-footprint").count());
+   for(const card of await catalog.locator("button.aurelia-catalog-card").all()){
+     const blocked=await card.getAttribute("data-availability")==="blocked";
+     assert.equal(await card.isDisabled(),blocked);
+     assert.equal(await card.locator(blocked?".aurelia-catalog-block":".aurelia-catalog-ready").count(),1);
+   }
+   await capture(page,p,"construction-catalog");
+   await pilot.click();
    await next.click();
    const panel=inspector.getByTestId("room-management");
    await panel.waitFor({state:"visible"});
@@ -71,7 +83,18 @@ try{
      assert.equal(await panel.getByTestId(section).count(),1,"missing "+section);
    const slot=panel.getByTestId("gear-slot-0");
    await slot.click();assert.equal(await slot.getAttribute("aria-expanded"),"true");
-   await panel.getByTestId("install-gear-reattore").click();
+   const gear=panel.getByTestId("gear-catalog");
+   const reactor=gear.getByTestId("install-gear-reattore");
+   assert.equal(await reactor.getAttribute("data-availability"),"available");
+   assert.ok((await reactor.innerText()).includes("kW"));
+   assert.ok((await reactor.innerText()).includes("/sett."));
+   for(const card of await gear.locator("button.aurelia-catalog-card").all()){
+     const blocked=await card.getAttribute("data-availability")==="blocked";
+     assert.equal(await card.isDisabled(),blocked);
+     assert.equal(await card.locator(blocked?".aurelia-catalog-block":".aurelia-catalog-ready").count(),1);
+   }
+   await capture(page,p,"equipment-catalog");
+   await reactor.click();
    await next.click();
    await panel.getByTestId("assign-operator").first().click();
    const g=await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")||"null"));

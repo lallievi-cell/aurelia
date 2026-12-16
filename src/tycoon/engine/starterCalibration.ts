@@ -13,7 +13,7 @@ export type LoungeMode="none"|"sofa"|"coffee";
 export type Sample={restVisits?:number;week:number;cash:number;minCash:number;batches:number;scrap:number;onTime:number;qcUtilization:number;lineOccupancy:number;blockedWeeks:number;lateWeeks:number;coreNet:number;capex:number;science:number;tech:number;reconciliationErrors:number;bankrupt:boolean;stop:string|null};
 export type Trial={loungeMode?:LoungeMode;profile:Profile;seed:number;setupCost:number;fixedCost:number;firstPayout:number|null;firstUpgrade:number|null;researchWeek:number|null;firstTech:number|null;errors:string[];samples:Sample[];trace:{coreNet:number;batches:number}[]};
 /** Use ordinary purchases and corridor commands; choose a legal compact site by distance. */
-function buyCalibrationLounge(g:M.Game,mode:Exclude<LoungeMode,"none">):M.Game|string{
+export function buyCalibrationLounge(g:M.Game,mode:Exclude<LoungeMode,"none">):M.Game|string{
   const candidates:{game:M.Game;distance:number;cost:number}[]=[];
   for(let r=0;r<M.ROWS;r++)for(let c=0;c<M.COLS;c++){
     if(M.canPlace(g,"lounge",c,r))continue;
@@ -28,7 +28,7 @@ function buyCalibrationLounge(g:M.Game,mode:Exclude<LoungeMode,"none">):M.Game|s
     if(typeof next==="string")continue;
     next=M.installGear(next,room.id,0,"divano");if(typeof next==="string")continue;
     if(mode==="coffee"){next=M.installGear(next,room.id,1,"caffe");if(typeof next==="string")continue;}
-    const distances=next.staff.filter(s=>s.roomId&&(s.role==="operator"||s.role==="qa")).map(s=>staffRestRoundTrip(next as M.Game,s.id,room.id)?.length??1000);
+    const distances=next.staff.filter(s=>s.roomId&&(s.role==="operator"||s.role==="qa")).map(s=>(staffRestRoundTrip(next as M.Game,s.id,room.id)?.length??1000)*(s.role==="operator"?2:1));
     if(!M.loungeSeats(next).length||!distances.length)continue;
     candidates.push({game:next,distance:distances.reduce((a,b)=>a+b,0),cost:g.cash-next.cash});
   }
