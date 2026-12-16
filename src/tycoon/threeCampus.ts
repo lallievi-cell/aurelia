@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { exteriorSitePlan, createEntrance, createParking, createUtilityYard } from "@/tycoon/art/exteriorArchitecture";
 import { createLandscape, gardenLayout, perimeterLayout, type GardenPoint } from "@/tycoon/art/landscape";
 import { CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM, CAMERA_MOTION_MS, easeCamera, cameraOffset, fitCameraSpan, anchoredPan, decayPan } from "@/tycoon/art/cameraMath";
 import { createCampusLighting, ContactShadows, type ContactFootprint } from "@/tycoon/art/campusLighting";
@@ -755,7 +756,11 @@ export class ThreeCampus {
       }else if(child instanceof THREE.Mesh||child instanceof THREE.Line){
         if(child instanceof THREE.InstancedMesh)child.dispose();
         geometries.add(child.geometry);
-        for(const m of Array.isArray(child.material)?child.material:[child.material])materials.add(m);
+        for(const m of Array.isArray(child.material)?child.material:[child.material]){
+          materials.add(m);
+          const map=(m as THREE.MeshBasicMaterial).map;
+          if(map?.userData.aureliaOwnedTexture)spriteMaps.add(map);
+        }
       }
     });
     for(const g of geometries)g.dispose();
@@ -894,295 +899,10 @@ export class ThreeCampus {
       this.environmentGroup.add(stripe);
     }
 
-    // 4. Security Entrance Gatehouse & Barrier
-    this.buildGatehouse(-5.8, -0.16, roadZ - roadWidth / 2 - 1.2);
-
-    // 5. Parking Lot with Delivery Van and Cars
-    this.buildParkingLot(8.5, -0.22, roadZ - 2.8);
-
-    // 6. External Industrial Utilities: Liquid Nitrogen Tanks, Electrical Substation, Chillers
-    this.buildIndustrialUtilities(-campusWidth / 2 - 4.5, -0.22, -2);
-
-    // 7. Perimeter Landscaping & Modern Lighting
-    this.buildPerimeterLandscaping(campusWidth, campusDepth, roadZ, roadX);
-  }
-
-  private buildGatehouse(x: number, y: number, z: number) {
-    const group = new THREE.Group();
-    group.position.set(x, y, z);
-
-    // Concrete island
-    const island = new THREE.Mesh(
-      new THREE.BoxGeometry(3.6, 0.22, 2.2),
-      new THREE.MeshStandardMaterial({ color: 0xc8d5cf, roughness: 0.6 })
-    );
-    island.position.y = 0.11;
-    island.receiveShadow = true;
-    group.add(island);
-
-    // Booth building
-    const boothMat = new THREE.MeshStandardMaterial({ color: 0xF4EDDD, roughness: 0.78 });
-    const booth = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.4, 1.4), boothMat);
-    booth.position.set(-0.6, 0.92, 0);
-    booth.castShadow = true;
-    group.add(booth);
-
-    // Glass windows
-    const glassMat = new THREE.MeshStandardMaterial({
-      color: 0x8BB6B1,
-      roughness: 0.1,
-      metalness: 0.1,
-      transparent: true,
-      opacity: 0.55,
-    });
-    const windowMesh = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.6, 1.44), glassMat);
-    windowMesh.position.set(-0.6, 1.05, 0);
-    group.add(windowMesh);
-
-    // Canopy roof
-    const roof = new THREE.Mesh(
-      new THREE.BoxGeometry(3.2, 0.14, 2.4),
-      new THREE.MeshStandardMaterial({ color: 0x315A58, roughness: 0.65 })
-    );
-    roof.position.set(-0.1, 1.7, 0);
-    roof.castShadow = true;
-    group.add(roof);
-
-    // Boom barrier
-    const barrierPost = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.12, 0.14, 0.85, 8),
-      new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3 })
-    );
-    barrierPost.position.set(0.9, 0.54, 0);
-    group.add(barrierPost);
-
-    const barrierArm = new THREE.Mesh(
-      new THREE.BoxGeometry(2.4, 0.08, 0.06),
-      new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3 })
-    );
-    barrierArm.position.set(2.1, 0.85, 0);
-    group.add(barrierArm);
-
-    // Entrance Monument
-    const monument = new THREE.Mesh(
-      new THREE.BoxGeometry(2.6, 1.1, 0.35),
-      new THREE.MeshStandardMaterial({ color: 0x1b7a64, roughness: 0.35 })
-    );
-    monument.position.set(-2.8, 0.66, 0);
-    monument.castShadow = true;
-    group.add(monument);
-
-    const goldPlaque = new THREE.Mesh(
-      new THREE.BoxGeometry(2.2, 0.45, 0.38),
-      new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.25 })
-    );
-    goldPlaque.position.set(-2.8, 0.72, 0);
-    group.add(goldPlaque);
-
-    this.environmentGroup.add(group);
-  }
-
-  private buildParkingLot(x: number, y: number, z: number) {
-    const group = new THREE.Group();
-    group.position.set(x, y, z);
-
-    // Asphalt surface
-    const lotTex = withRepeat(asphaltTexture(), 4, 2);
-    const lotMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(9.6, 0.14, 5.2),
-      new THREE.MeshStandardMaterial({ map: lotTex, roughness: 0.85 })
-    );
-    lotMesh.position.y = 0.07;
-    lotMesh.receiveShadow = true;
-    group.add(lotMesh);
-
-    // Parking bay stripes
-    const paintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    for (let i = 0; i <= 5; i++) {
-      const line = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.02, 2.2), paintMat);
-      line.position.set(-3.75 + i * 1.5, 0.15, -1.2);
-      group.add(line);
-    }
-
-    // Pharma Delivery Box Van
-    this.createCar(group, -3.0, 0.14, -1.2, 0x0284c7, true);
-    // Passenger Cars
-    this.createCar(group, -1.5, 0.14, -1.2, 0xe2e8f0, false);
-    this.createCar(group, 0.0, 0.14, -1.2, 0x1e3a8a, false);
-    this.createCar(group, 1.5, 0.14, -1.2, 0x991b1b, false);
-    this.createCar(group, 3.0, 0.14, -1.2, 0x059669, false);
-
-    this.environmentGroup.add(group);
-  }
-
-  private createCar(parent: THREE.Group, x: number, y: number, z: number, color: number, isVan: boolean) {
-    const carGroup = new THREE.Group();
-    carGroup.position.set(x, y, z);
-
-    const carMat = new THREE.MeshStandardMaterial({ color, roughness: 0.25, metalness: 0.6 });
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.1 });
-    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 });
-
-    if (isVan) {
-      // Cab
-      const cab = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 1.0), carMat);
-      cab.position.set(0, 0.65, 0.6);
-      cab.castShadow = true;
-      carGroup.add(cab);
-
-      // Windshield
-      const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.45, 0.4), glassMat);
-      windshield.position.set(0, 0.8, 0.8);
-      carGroup.add(windshield);
-
-      // Cargo box
-      const cargo = new THREE.Mesh(
-        new THREE.BoxGeometry(1.2, 1.25, 1.5),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
-      );
-      cargo.position.set(0, 0.82, -0.45);
-      cargo.castShadow = true;
-      carGroup.add(cargo);
-
-      // Cyan logo stripe
-      const stripe = new THREE.Mesh(
-        new THREE.BoxGeometry(1.22, 0.2, 1.52),
-        new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.3 })
-      );
-      stripe.position.set(0, 0.82, -0.45);
-      carGroup.add(stripe);
-    } else {
-      // Passenger car body
-      const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.45, 1.8), carMat);
-      lowerBody.position.y = 0.4;
-      lowerBody.castShadow = true;
-      carGroup.add(lowerBody);
-
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.42, 1.0), glassMat);
-      cabin.position.set(0, 0.76, -0.1);
-      cabin.castShadow = true;
-      carGroup.add(cabin);
-
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.06, 0.95), carMat);
-      roof.position.set(0, 0.98, -0.1);
-      carGroup.add(roof);
-    }
-
-    // 4 Wheels
-    for (const wx of [-0.52, 0.52]) {
-      for (const wz of [-0.55, 0.55]) {
-        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.12, 12), wheelMat);
-        wheel.rotation.z = Math.PI / 2;
-        wheel.position.set(wx, 0.2, wz);
-        carGroup.add(wheel);
-      }
-    }
-
-    parent.add(carGroup);
-  }
-
-  private buildIndustrialUtilities(x: number, y: number, z: number) {
-    const group = new THREE.Group();
-    group.position.set(x, y, z);
-
-    // Concrete utility pad
-    const pad = new THREE.Mesh(
-      new THREE.BoxGeometry(6.4, 0.24, 12.8),
-      new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.8 })
-    );
-    pad.position.y = 0.12;
-    pad.receiveShadow = true;
-    group.add(pad);
-
-    const metalMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.2, metalness: 0.8 });
-    const pipeMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.6, roughness: 0.3 });
-
-    // 1. Two Large Liquid Nitrogen (LN2) Bulk Cryogenic Tanks
-    for (let i = 0; i < 2; i++) {
-      const tankZ = -3.2 + i * 3.2;
-      const tankBody = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.9, 0.9, 3.4, 20),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.18, metalness: 0.3 })
-      );
-      tankBody.position.set(-1.2, 1.94, tankZ);
-      tankBody.castShadow = true;
-      group.add(tankBody);
-
-      const dome = new THREE.Mesh(
-        new THREE.SphereGeometry(0.9, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.18, metalness: 0.3 })
-      );
-      dome.position.set(-1.2, 3.64, tankZ);
-      group.add(dome);
-
-      // Cage ladder
-      const ladder = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.4, 0.1), metalMat);
-      ladder.position.set(-1.2, 1.94, tankZ + 0.95);
-      group.add(ladder);
-
-      // Cryo piping
-      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.2, 8), pipeMat);
-      pipe.position.set(-0.2, 1.34, tankZ);
-      group.add(pipe);
-    }
-
-    // 2. High-Voltage Electrical Transformer Substation
-    const transformerBox = new THREE.Mesh(
-      new THREE.BoxGeometry(2.0, 1.6, 2.2),
-      new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.3 })
-    );
-    transformerBox.position.set(1.4, 1.04, -2.4);
-    transformerBox.castShadow = true;
-    group.add(transformerBox);
-
-    // Radiator cooling fins
-    for (let f = 0; f < 5; f++) {
-      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.2, 1.8), metalMat);
-      fin.position.set(0.3 + f * 0.12, 1.04, -2.4);
-      group.add(fin);
-    }
-
-    // Ceramic insulators on top
-    for (let c = 0; c < 3; c++) {
-      const insulator = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.08, 0.12, 0.45, 8),
-        new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.4 })
-      );
-      insulator.position.set(1.0 + c * 0.4, 2.05, -2.4);
-      group.add(insulator);
-    }
-
-    // 3. Commercial HVAC Rooftop/Ground Chillers with Dual Spinning Fans!
-    for (let k = 0; k < 2; k++) {
-      const chillerZ = 2.4 + k * 2.2;
-      const chillerMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(2.2, 1.2, 1.8),
-        new THREE.MeshStandardMaterial({ color: 0xcfd8dc, roughness: 0.4 })
-      );
-      chillerMesh.position.set(1.3, 0.84, chillerZ);
-      chillerMesh.castShadow = true;
-      group.add(chillerMesh);
-
-      // 2 Spinning Fan Blades on Top!
-      for (const fx of [0.85, 1.75]) {
-        const fanRing = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.35, 0.35, 0.08, 16),
-          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 })
-        );
-        fanRing.position.set(fx, 1.48, chillerZ);
-        group.add(fanRing);
-
-        const fanBlade = new THREE.Mesh(
-          new THREE.BoxGeometry(0.6, 0.02, 0.1),
-          new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8 })
-        );
-        fanBlade.position.set(fx, 1.5, chillerZ);
-        group.add(fanBlade);
-        this.animatedSpinners.push({ mesh: fanBlade, speed: 12 });
-      }
-    }
-
-    this.environmentGroup.add(group);
+    // Art-only site architecture, with every footprint outside the playable grid.
+    const site=exteriorSitePlan(campusWidth,campusDepth);
+    this.environmentGroup.add(createEntrance(site.entrance),createParking(site.parking,site.driveway),createUtilityYard(site.utilities));
+    this.buildPerimeterLandscaping(campusWidth,campusDepth,roadZ,roadX);
   }
 
   private buildPerimeterLandscaping(campusW:number,campusD:number,_roadZ:number,_roadX:number){
@@ -2898,7 +2618,7 @@ export class ThreeCampus {
       if(now-this.lastEvidenceMs>=500||!continuous){
         this.lastEvidenceMs=now;
         const info=this.renderer.info;
-        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,z:this.camTarget.z,moving:!!this.cameraMotion},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null}});
+        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,z:this.camTarget.z,moving:!!this.cameraMotion},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length});
       }
     } catch {
       // Catch transient context loss on mobile
