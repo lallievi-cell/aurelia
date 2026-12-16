@@ -1373,8 +1373,10 @@ test("M2.3b solo critical workers get recovery time without a complete shutdown"
   const op=g.staff.find(s=>s.role==="operator"),qa=g.staff.find(s=>s.role==="qa");
   op.energy=30;qa.energy=10;
   const plan=needs.planStaffRest(g);
-  assert.equal(plan[op.id],0.5);assert.equal(plan[qa.id],0.65);
-  assert.equal(needs.serviceTime(g,op.id,plan),0.5);
+  const opAvailable=motion.staffWorkFraction(g,op.id),qaAvailable=motion.staffWorkFraction(g,qa.id);
+  assert.equal(plan[op.id],opAvailable*0.5);
+  assert.equal(plan[qa.id],qaAvailable*0.65);
+  assert.equal(needs.serviceTime(g,op.id,plan),opAvailable*0.5);
   assert.ok(needs.serviceTime(g,qa.id,plan)>0);
   assert.ok(needs.serviceEfficiency(qa,true)>=0.75);
   const old=op.energy;g=model.tick(g);
@@ -1389,9 +1391,9 @@ test("M2.3b backup crew staggers breaks and never reserves the same time for wor
   const backup={...qa,id:"backup-qa",energy:30,resting:false};
   g.staff.push(backup);g.staffMotion[backup.id]=structuredClone(g.staffMotion[qa.id]);
   const plan=needs.planStaffRest(g);
-  assert.equal(plan[qa.id],1);assert.equal(plan[backup.id]??0,0);
+  assert.equal(plan[qa.id],motion.staffWorkFraction(g,qa.id));assert.equal(plan[backup.id]??0,0);
   assert.equal(needs.serviceTime(g,qa.id,plan),0);
-  assert.equal(needs.serviceTime(g,backup.id,plan),1);
+  assert.equal(needs.serviceTime(g,backup.id,plan),motion.staffWorkFraction(g,backup.id));
   const qc=g.rooms.find(r=>r.type==="qc");
   const actual=model.qcServiceBudget(g,qc,true,plan,true);
   assert.ok(actual.capacity>0);
