@@ -289,6 +289,12 @@ try{
    assert.equal(await service.getAttribute("data-room-context"),"pilot");
    assert.ok((await service.innerText()).includes("Nessun ordine attivo"));
    assert.ok((await service.innerText()).includes("Non installato"));
+   const performance=panel.getByTestId("room-performance");
+   const perfText=await performance.innerText();
+   assert.ok(perfText.includes("Capacità nominale attuale"));
+   assert.ok(perfText.includes("Nessuna settimana registrata"));
+   assert.ok(perfText.includes("Costi fissi attuali / settimana"));
+   assert.ok(perfText.includes("Non rappresenta il margine"));
    const overview=panel.getByTestId("room-status-summary");
    assert.equal(await overview.getAttribute("data-tone"),"warning");
    assert.ok(await panel.evaluate(el=>el.firstElementChild?.getAttribute("data-testid")==="room-status-summary"),"room state must precede navigation");
