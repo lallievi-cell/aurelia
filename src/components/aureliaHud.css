@@ -409,3 +409,13 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
 @media(orientation:landscape) and (max-height:600px){
  .aurelia-camera-controls[data-inspector="true"]{left:6px;right:auto;bottom:6px;display:grid;grid-template-columns:repeat(3,44px);gap:4px;}
 }
+
+/* U2.6: settings live in the campus guide, without increasing the permanent HUD. */
+.aurelia-audio-settings{display:grid;gap:7px;margin-top:12px;padding-top:10px;border-top:1px solid #bdcfc2;color:#315b55;}
+.aurelia-audio-settings h3{font-size:14px;font-weight:750;}
+.aurelia-audio-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;}
+.aurelia-audio-buttons button{min-height:44px;background:#e6ebe1;border:1px solid #bccdc0;border-radius:7px;font-size:11px;font-weight:700;padding:5px;}
+.aurelia-audio-buttons button[aria-pressed="true"]{background:#25464a;color:#f4f1e7;border-color:#25464a;}
+.aurelia-audio-settings label{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:12px;font-weight:650;}
+.aurelia-audio-settings input{grid-column:1/-1;width:100%;height:44px;accent-color:#397f70;}
+.aurelia-audio-settings :focus-visible{outline:2px solid #397f70;outline-offset:2px;}
