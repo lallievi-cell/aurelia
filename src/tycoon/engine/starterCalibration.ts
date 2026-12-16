@@ -13,7 +13,7 @@ export type LoungeMode="none"|"sofa"|"coffee";
 export type Sample={restVisits?:number;week:number;cash:number;minCash:number;batches:number;scrap:number;onTime:number;qcUtilization:number;lineOccupancy:number;blockedWeeks:number;lateWeeks:number;coreNet:number;capex:number;science:number;tech:number;reconciliationErrors:number;bankrupt:boolean;stop:string|null};
 export type Trial={loungeMode?:LoungeMode;profile:Profile;seed:number;setupCost:number;fixedCost:number;firstPayout:number|null;firstUpgrade:number|null;researchWeek:number|null;firstTech:number|null;errors:string[];samples:Sample[];trace:{coreNet:number;batches:number}[]};
 /** Use ordinary purchases and corridor commands; choose a legal compact site by distance. */
-function buyCalibrationLounge(g:M.Game,mode:Exclude<LoungeMode,"none">):M.Game|string{
+export function buyCalibrationLounge(g:M.Game,mode:Exclude<LoungeMode,"none">):M.Game|string{
   const candidates:{game:M.Game;distance:number;cost:number}[]=[];
   for(let r=0;r<M.ROWS;r++)for(let c=0;c<M.COLS;c++){
     if(M.canPlace(g,"lounge",c,r))continue;
