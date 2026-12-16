@@ -210,6 +210,18 @@ try{
      assert.equal(await card.isDisabled(),blocked);
      assert.equal(await card.locator(blocked?".aurelia-catalog-block":".aurelia-catalog-ready").count(),1);
    }
+   // A miniature is a real cached rendered image, not a decorative placeholder.
+   await pilot.scrollIntoViewIfNeeded();
+   const roomPreview=pilot.getByTestId("room-thumbnail-pilot");
+   await page.waitForFunction(()=>document.querySelector('[data-testid="room-thumbnail-pilot"]')?.getAttribute("data-preview-state")==="ready",{},{timeout:30000});
+   const pilotImage=await roomPreview.locator("img").getAttribute("src");
+   assert.ok(pilotImage?.startsWith("data:image/png;base64,")&&pilotImage.length>2000);
+   assert.ok(await roomPreview.locator("img").evaluate(img=>img.complete&&img.naturalWidth===240&&img.naturalHeight===180));
+   const warehouse=catalog.getByTestId("build-room-warehouse");
+   await warehouse.scrollIntoViewIfNeeded();
+   await page.waitForFunction(()=>document.querySelector('[data-testid="room-thumbnail-warehouse"]')?.getAttribute("data-preview-state")==="ready",{},{timeout:30000});
+   assert.notEqual(await warehouse.locator("img").getAttribute("src"),pilotImage);
+   await pilot.scrollIntoViewIfNeeded();
    await capture(page,p,"construction-catalog");
    const search=catalog.getByRole("searchbox",{name:"Cerca stanza"});
    await search.fill("nessuna stanza corrisponde xyz");
@@ -222,6 +234,10 @@ try{
    await pilot.click();
    const detail=catalog.getByTestId("room-build-detail");
    assert.equal(await detail.count(),1);
+   const detailPreview=detail.getByTestId("room-thumbnail-pilot");
+   await detailPreview.scrollIntoViewIfNeeded();
+   await page.waitForFunction(()=>document.querySelector('[data-testid="room-thumbnail-pilot"]')?.getAttribute("data-preview-state")==="ready",{},{timeout:30000});
+   assert.equal(await detailPreview.locator("img").getAttribute("src"),pilotImage,"detail should reuse cached image");
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).cash),beforeBuild.cash);
    assert.ok((await detail.innerText()).includes("Cassa dopo costruzione"));
    const previewCanvas=page.getByTestId("campus-scene").locator("canvas");
