@@ -168,6 +168,9 @@ export function AureliaGame() {
   const [focus, setFocus] = useState<Focus>("sintesi");
   const [cell, setCell] = useState<{ c: number; r: number } | null>(null);
   const [roomId, setRoomId] = useState<string | null>(null);
+  const [staffId,setStaffId]=useState<string|null>(null);
+  const selectedMember=game?.staff.find(s=>s.id===staffId)??null;
+  useEffect(()=>{if(staffId&&(!selectedMember||roomId||cell||tab!=="map"))setStaffId(null);},[staffId,selectedMember,roomId,cell,tab]);
   const [slotSelection,setSlotSelection]=useState<{roomId:string;index:number;fromScene:boolean;occupied:boolean}|null>(null);
   const [equipmentPreview,setEquipmentPreview]=useState<EquipmentPreview|null>(null);
   const slotRoom=game?.rooms.find(r=>r.id===roomId);
@@ -240,7 +243,7 @@ export function AureliaGame() {
         if(showGuide){setShowGuide(false);e.preventDefault();return;}
         if(tab!=="map"){setTab("map");e.preventDefault();return;}
         if(movingRoomId){setMovingRoomId(null);e.preventDefault();return;}
-        if(roomId||cell){setRoomId(null);setCell(null);e.preventDefault();return;}
+        if(roomId||cell||staffId){setRoomId(null);setCell(null);setStaffId(null);e.preventDefault();return;}
       }
       if(e.target instanceof HTMLElement&&(e.target.matches("input,textarea,select,button")||e.target.isContentEditable))return;
       if (e.code === "Space") {
@@ -257,7 +260,7 @@ export function AureliaGame() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [showGuide,tab,movingRoomId,roomId,cell]);
+  }, [showGuide,tab,movingRoomId,roomId,cell,staffId]);
 
   // One authoritative tick per timeout. Never catch up after a hidden tab or pause.
   const simulationBlocked=!canAdvance(game);
@@ -459,6 +462,7 @@ export function AureliaGame() {
   }
 
   const room = game.rooms.find((item) => item.id === roomId) ?? null;
+  const inspectStaff=(id:string)=>{if(!game.staff.some(s=>s.id===id))return;soundClick();setRoomId(null);setCell(null);setSlotSelection(null);setBuildPreviewType(null);setBuildTarget(null);setEquipmentPreview(null);setMovingRoomId(null);setStaffId(id);setTab("map");};
   const nextHint = campusHint(game);
   const upgrades=introUpgrades(game);
   const running=playing&&!simulationBlocked;
@@ -516,13 +520,15 @@ export function AureliaGame() {
             <Campus3D
               game={game}
               selectedRoomId={roomId}
+              selectedStaffId={selectedMember?.id??null}
+              onSelectStaff={id=>{if(!movingRoomId&&!placement)inspectStaff(id);}}
               selectedSlot={activeSlot}
               equipmentPreview={activeSlot!==null&&equipmentPreview?.roomId===roomId&&equipmentPreview.index===activeSlot?equipmentPreview:null}
               selectedCell={cell}
               buildPreviewType={cell?buildPreviewType:null}
               buildTarget={placement}
               movingRoomId={movingRoomId}
-              inspectorOpen={Boolean(roomId || cell)}
+              inspectorOpen={Boolean(roomId || cell || selectedMember)}
               playing={running}
               speed={speed}
               onSelectSlot={(id,index)=>{
@@ -638,7 +644,7 @@ export function AureliaGame() {
             {tab === "deals" ? <Deals game={game} apply={apply} onRoom={(id)=>{setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
             {tab === "research" ? <Research game={game} apply={apply} indication={indication} setIndication={setIndication} /> : null}
             {tab === "tech" ? <TechTree game={game} apply={apply} /> : null}
-            {tab === "team" ? <Team game={game} apply={apply} onBuildSite={site=>{setMovingRoomId(null);setRoomId(null);setCell(site);setTab("map");}} onRoom={id=>{setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
+            {tab === "team" ? <Team game={game} apply={apply} onStaff={inspectStaff} onBuildSite={site=>{setMovingRoomId(null);setRoomId(null);setCell(site);setTab("map");}} onRoom={id=>{setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
             {tab === "world" ? (
               <FinanceView
                 game={game}
@@ -736,6 +742,7 @@ export function AureliaGame() {
             }}
           />
         ) : null}
+        {tab==="map"&&selectedMember&&!room&&!cell?<Sheet key={"staff-"+selectedMember.id} title={selectedMember.name} subtitle={ROLE_LABEL[selectedMember.role]+" · "+TRAIT_LABEL[selectedMember.trait]} onClose={()=>setStaffId(null)} back><StaffInspector game={game} member={selectedMember} apply={apply} onRoom={id=>{setStaffId(null);setRoomId(id);setCell(null);}} onTeam={()=>{setStaffId(null);setTab("team");}}/></Sheet>:null}
         {tab === "map" && room ? (
           <Sheet
             title={roomDef(room.type).name}
@@ -746,6 +753,7 @@ export function AureliaGame() {
             <RoomPanel
               game={game}
               id={room.id}
+              onStaff={inspectStaff}
               pick={activeSlot}
               onEquipmentPreview={setEquipmentPreview}
               onPick={index=>setSlotSelection(index===null?null:{roomId:room.id,index,fromScene:false,occupied:!!room.slots[index]?.item})}
@@ -998,7 +1006,7 @@ function RoomPanel({
   apply,
   close,
   onStartMove,
-  pick,onPick,sceneFocus,onEquipmentPreview,
+  pick,onPick,sceneFocus,onEquipmentPreview,onStaff,
 }: {
   game: Game;
   id: string;
@@ -1007,6 +1015,7 @@ function RoomPanel({
   onStartMove?: (id: string) => void;
   pick:number|null;onPick:(index:number|null)=>void;sceneFocus:{roomId:string;index:number}|null;
   onEquipmentPreview:(preview:EquipmentPreview|null)=>void;
+  onStaff:(id:string)=>void;
 }) {
   const room = game.rooms.find((item) => item.id === id);
   const panelRef=useRef<HTMLDivElement>(null);
@@ -1068,7 +1077,7 @@ function RoomPanel({
           {crew.map((s) => (
             <div key={s.id} className="aurelia-crew-row flex items-center justify-between rounded-xl bg-paper px-3 py-2">
               <span className="min-w-0">
-                <span className="aurelia-crew-name">{s.name}</span>
+                <button type="button" className="aurelia-crew-name min-h-11 text-left text-teal" data-testid={"inspect-staff-"+s.id} onClick={()=>onStaff(s.id)}>{s.name}</button>
                 <span className="block text-sm text-mist">{TRAIT_LABEL[s.trait]} · abilità {s.skill}</span>
                 <span data-testid={"room-staff-state-"+s.id} data-pose={presentations.get(s.id)?.pose??"idle"} className="aurelia-crew-state">{poseLabels[presentations.get(s.id)?.pose??"idle"]}</span>
               </span>
@@ -1764,7 +1773,37 @@ function Pips({ n }: { n: number }) {
   );
 }
 
-function Team({ game, apply,onRoom,onBuildSite }: { game: Game; apply: (g: Game | string) => void;onRoom:(id:string)=>void;onBuildSite:(site:{c:number;r:number})=>void }) {
+const staffPoseLabel={walking:"In arrivo",blocked:"Percorso bloccato",idle:"In attesa",waiting:"In attesa",ready:"Pronto alla postazione",working:"In lavorazione",support:"Supporto operativo",resting:"In pausa"} as const;
+function StaffInspector({game,member,apply,onRoom,onTeam}:{game:Game;member:Game["staff"][number];apply:(g:Game|string)=>void;onRoom:(id:string)=>void;onTeam:()=>void}){
+ const row=staffPresentation(game).find(p=>p.staffId===member.id);
+ const assigned=game.rooms.find(r=>r.id===member.roomId);
+ const physical=row?game.rooms.find(r=>r.id===game.tiles[row.cell.r]?.[row.cell.c]?.roomId):undefined;
+ const gear=row?.stationIndex!==null&&row?.stationIndex!==undefined?assigned?.slots[row.stationIndex]?.item:undefined;
+ const job=game.jobs.find(j=>j.id===row?.jobId);
+ const visit=game.productionReport?.week===game.week?game.productionReport?.staffLoungeVisits?.[member.id]:undefined;
+ const restRoom=game.rooms.find(r=>r.id===visit?.roomId);
+ const energy=Math.round(energyOf(member)),morale=Math.round(moraleOf(member));
+ const seats=seatsFor(game,member);
+ return <div data-testid="staff-inspector" data-staff-id={member.id} className="grid gap-3">
+  <section className="aurelia-room-status grid gap-2">
+   <div className="flex items-center gap-3"><span className="seal" style={{background:ROLE_INK[member.role]}}>{mono(member.name)}</span><div className="min-w-0 flex-1"><p className="aurelia-room-kicker">STATO DEL PERSONALE</p><p data-testid="staff-inspector-pose" className="font-semibold" data-pose={row?.pose??"idle"}>{staffPoseLabel[row?.pose??"idle"]}</p><p className="text-sm text-mist">{dutyOf(game,member)}</p></div></div>
+   <div className="aurelia-room-indicators"><div><span>Energia</span><strong>{energy}%</strong><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:energy+"%"}}/></span></div><div><span>Morale</span><strong>{morale}%</strong><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:morale+"%"}}/></span></div><div><span>Abilità</span><strong>{member.skill}/6</strong><small>XP {member.xp??0}/{xpForSkill(member.skill)}</small></div></div>
+  </section>
+  <section className="aurelia-inspector-section grid gap-2"><h3 className="aurelia-section-title">Attività e posizione</h3>
+   <p className="text-sm"><span className="text-mist">Posizione registrata · </span>{physical?roomDef(physical.type).name:"Corridoio / campus"}</p>
+   <p className="text-sm"><span className="text-mist">Assegnazione · </span>{assigned?roomDef(assigned.type).name:"Non assegnato"}</p>
+   {gear&&<p className="text-sm">Strumento · {gearDef(gear.defId).name}</p>}{job&&<p className="text-sm">Lotto · {job.code}</p>}
+   {restRoom&&<p className="text-sm text-mist">Pausa registrata questa settimana · {roomDef(restRoom.type).name}</p>}
+   {assigned&&<AtelierCommand data-testid="staff-inspector-room" onClick={()=>onRoom(assigned.id)}>Apri stanza assegnata</AtelierCommand>}
+  </section>
+  <section className="aurelia-inspector-section grid gap-2"><h3 className="aurelia-section-title">Profilo e assegnazione</h3><p className="text-sm">{TRAIT_NOTE[member.trait]}</p><p className="text-sm text-mist">Stipendio · {euro(member.salary)}/sett.</p>
+   <div className="grid gap-1">{member.roomId&&<AtelierCommand onClick={()=>apply(assign(game,member.id,null))}>Libera assegnazione</AtelierCommand>}{seats.map(s=><AtelierCommand key={s.id} disabled={!s.open||s.here} onClick={()=>apply(assign(game,member.id,s.id))}>{s.name} · {s.used}/{s.cap}{s.here?" · Attuale":""}</AtelierCommand>)}</div>
+   <AtelierCommand data-testid="staff-inspector-roster" onClick={onTeam}>Gestisci tutto il personale</AtelierCommand>
+  </section>
+ </div>;
+}
+
+function Team({ game, apply,onRoom,onBuildSite,onStaff }: { game: Game; apply: (g: Game | string) => void;onRoom:(id:string)=>void;onBuildSite:(site:{c:number;r:number})=>void;onStaff:(id:string)=>void }) {
   const [role, setRole] = useState<Role | "tutti">("tutti");
   const cap = headroom(game);
   const bench = game.staff.filter((member) => !member.roomId).reduce((sum, member) => sum + member.salary, 0);
@@ -1808,7 +1847,7 @@ function Team({ game, apply,onRoom,onBuildSite }: { game: Game; apply: (g: Game 
               <div className="flex items-center gap-2">
                 <span className="seal sm" style={{ background: ROLE_INK[member.role] }}>{mono(member.name)}</span>
                 <span>
-                  <span className="block font-medium">{member.name}</span>
+                  <button type="button" data-testid={"inspect-staff-"+member.id} className="block min-h-11 font-medium text-teal text-left" onClick={()=>onStaff(member.id)}>{member.name}</button>
                   <span className="text-sm text-mist">{ROLE_LABEL[member.role]} · {TRAIT_LABEL[member.trait]} · {euro(member.salary)}/sett.</span>
                 </span>
               </div>
