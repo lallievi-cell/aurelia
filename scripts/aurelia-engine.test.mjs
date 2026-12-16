@@ -1868,3 +1868,24 @@ test("laboratory board uses actual allocation and distinguishes missing scientis
  assert.equal(priority.knowledge,1);assert.equal(priority.queued[0].id,g.pipeline[0].id);
  assert.equal(JSON.stringify(g),before);
 });
+
+const technologyModule=load("src/tycoon/engine/technologyOverview.ts");
+test("technology graph reflects all actual prerequisites and readiness without mutating game",()=>{
+ const g=model.newGame("Technology audit","sintesi");
+ const before=JSON.stringify(g),view=technologyModule.technologyOverview(g);
+ assert.equal(view.graph.nodes.length,model.TECH.length);
+ assert.equal(view.graph.edges.length,model.TECH.reduce((n,t)=>n+t.need.length,0));
+ for(const edge of view.graph.edges){
+  const source=view.graph.nodes.find(n=>n.id===edge.from),target=view.graph.nodes.find(n=>n.id===edge.to);
+  assert.ok(target.need.includes(source.id));assert.ok(target.depth>source.depth);
+  assert.equal(edge.crossBranch,source.branch!==target.branch);
+ }
+ for(const row of view.rows){
+  assert.equal(row.gate,model.hasTech(g,row.tech.id)?null:model.techGate(g,row.tech.id));
+  assert.deepEqual(row.opens,model.techOpens(row.tech.id));
+  assert.deepEqual(row.missing,row.tech.need.filter(id=>!model.hasTech(g,id)));
+ }
+ assert.equal(view.ready+view.owned+view.blocked,model.TECH.length);
+ assert.equal(view.branches.reduce((n,b)=>n+b.total,0),model.TECH.length);
+ assert.equal(JSON.stringify(g),before);
+});
