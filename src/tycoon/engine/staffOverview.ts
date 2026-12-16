@@ -1,12 +1,12 @@
 import {ROLE_LABEL,TRAIT_LABEL,roomDef,type Game,type Role} from "@/tycoon/model";
 import {staffPresentation} from "@/tycoon/engine/staffPresentation";
-import {energyOf} from "@/tycoon/engine/staffNeeds";
+import {energyOf,NEEDS} from "@/tycoon/engine/staffNeeds";
 export type RosterFilter="all"|"unassigned"|"attention";
 const normalize=(value:string)=>value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("it-IT").trim();
 export function staffOverview(g:Game,role:Role|"tutti"="tutti",filter:RosterFilter="all",query=""){
  const snapshots=new Map(staffPresentation(g).map(p=>[p.staffId,p]));
  const roomNames=new Map(g.rooms.map(r=>[r.id,roomDef(r.type).name]));
- const hasAttention=(s:Game["staff"][number])=>snapshots.get(s.id)?.pose==="blocked"||energyOf(s)<35;
+ const hasAttention=(s:Game["staff"][number])=>snapshots.get(s.id)?.pose==="blocked"||energyOf(s)<=NEEDS.breakStart;
  const unassigned=g.staff.filter(s=>!s.roomId);
  const attention=g.staff.filter(hasAttention);
  const terms=normalize(query).split(/\s+/).filter(Boolean);
