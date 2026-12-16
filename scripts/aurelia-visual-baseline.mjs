@@ -62,6 +62,11 @@ async function capture(page,result,label){
   const stats=JSON.parse(await canvas.getAttribute("data-render-stats")||"null");
   assert.ok(stats&&stats.frames>0&&stats.terrainBuilds>=1&&stats.calls>0,"render instrumentation must reflect a drawn scene");
   metrics.renderer=stats;
+  const corridorCount=game.tiles.flat().filter(t=>t.corridor&&!t.roomId).length;
+  assert.equal(stats.corridors?.modules,corridorCount,"rendered corridor modules follow saved layout");
+  assert.equal(stats.corridors.masks.reduce((sum,n)=>sum+n,0),corridorCount,"all modules classified");
+  assert.ok(stats.corridors.batches<=7,"corridor architecture is batched");
+  assert.ok(stats.corridors.thresholds<=game.rooms.length,"only authoritative room entrances");
   const installedCount=game.rooms.reduce((n,r)=>n+r.slots.filter(s=>s.item).length,0);
   assert.equal(stats.contactShadows,installedCount,"one contact footprint for each installed workstation");
   assert.equal(typeof stats.shadowMap,"boolean","shadow budget must be reported");
