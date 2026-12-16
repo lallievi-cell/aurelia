@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { floorMarks, type FloorFinish } from "@/tycoon/art/floorCharacter";
 
 /**
  * Procedural, seamless canvas textures generated once at runtime and cached.
@@ -199,4 +200,30 @@ export function skyTexture(): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace;
   cache.set("sky", tex);
   return tex;
+}
+
+/** Neutral-valued, seamless floor material. Actual hue is supplied by room art. */
+export function roomFinishTexture(finish:FloorFinish):THREE.CanvasTexture{
+  if(finish==="resin")return epoxyTexture();
+  return make("room-finish-"+finish,256,101+["timber","industrial","terrazzo","rubber","vinyl"].indexOf(finish),(ctx,s,rand)=>{
+    ctx.fillStyle="#F5F5F5";ctx.fillRect(0,0,s,s);
+    for(const m of floorMarks(finish)){
+      ctx.fillStyle="rgb("+m.gray+","+m.gray+","+m.gray+")";
+      ctx.fillRect(m.x*s,m.y*s,m.w*s,m.h*s);
+    }
+    if(finish==="timber"){
+      for(let i=0;i<190;i++){
+        const x=rand()*s,y=rand()*s,w=12+rand()*65;
+        ctx.fillStyle=i%2?"rgba(150,150,150,.08)":"rgba(255,255,255,.17)";
+        const h=.5+rand()*.4;
+        wrapDraw(s,x,y,w,(px,py)=>ctx.fillRect(px,py,w,h));
+      }
+    }else if(finish==="terrazzo"){
+      speckle(ctx,s,rand,640,["#BFC3C1","#D5D5D5","#FFFFFF"],.7,2.1,.48);
+    }else if(finish==="industrial"){
+      speckle(ctx,s,rand,1100,["#D2D2D2","#FFFFFF","#E1E1E1"],.5,1.8,.4);
+    }else if(finish==="vinyl"){
+      speckle(ctx,s,rand,450,["#D7D7D7","#FFFFFF"],.6,1.2,.35);
+    }
+  });
 }

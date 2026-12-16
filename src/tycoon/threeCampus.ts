@@ -1,13 +1,17 @@
 import * as THREE from "three";
+import { createRoomEnvelope, WALL_THICKNESS, type RoomEnvelope } from "@/tycoon/art/roomEnvelope";
+import { corridorModules, createCorridorArchitecture } from "@/tycoon/art/corridorArchitecture";
 import { exteriorSitePlan, createEntrance, createParking, createUtilityYard } from "@/tycoon/art/exteriorArchitecture";
 import { createLandscape, gardenLayout, perimeterLayout, type GardenPoint } from "@/tycoon/art/landscape";
 import { CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM, CAMERA_MOTION_MS, easeCamera, cameraOffset, fitCameraSpan, anchoredPan, decayPan } from "@/tycoon/art/cameraMath";
 import { createCampusLighting, ContactShadows, type ContactFootprint } from "@/tycoon/art/campusLighting";
 import { RenderBudget, renderPixelRatio, terrainSignature } from "@/tycoon/art/renderBudget";
 import { createStarterAsset, hasStarterAsset, type StarterAsset, type AssetActivity } from "@/tycoon/art/starterAssets";
-import { ROOM_ART, ART_PALETTE } from "@/tycoon/art/direction";
+import { ROOM_ART } from "@/tycoon/art/direction";
+import { addRoomSignage } from "@/tycoon/art/roomSignage";
+import { roomFloorFinish } from "@/tycoon/art/floorCharacter";
+import { createStarterInterior, interiorReservations, isStarterInterior } from "@/tycoon/art/starterInteriors";
 import { campusNavigation } from "@/tycoon/engine/navigation";
-import { corridorModules, createCorridorArchitecture } from "@/tycoon/art/corridorArchitecture";
 import { staffPresentation, type StaffPresentation } from "@/tycoon/engine/staffPresentation";
 import { syncStaffPlayback, advanceStaffPlayback, displayedStaffPose, activeRestStop, type StaffPlayback } from "@/tycoon/engine/staffPlayback";
 import { roomActivity, corridorRoute } from "@/tycoon/engine/activity";
@@ -15,7 +19,7 @@ import {
   grassTexture,
   paverTexture,
   asphaltTexture,
-  epoxyTexture,
+  roomFinishTexture,
   concreteTexture,
   skyTexture,
   withRepeat,
@@ -138,6 +142,7 @@ export class ThreeCampus {
   private camTarget = new THREE.Vector3(0, 0, 0);
   private camOffset = new THREE.Vector3(26, 32, 26);
   private cameraAngle=Math.PI/4;
+  private roomEnvelopes:RoomEnvelope[]=[];
   private cameraMotion:{start:number;fromAngle:number;toAngle:number;fromTarget:THREE.Vector3;toTarget:THREE.Vector3;fromZoom:number;toZoom:number}|null=null;
   private currentZoom = 26;
   private cameraEvents=new AbortController();
@@ -306,6 +311,9 @@ export class ThreeCampus {
     this.camera.position.copy(this.camTarget).add(this.camOffset);
     this.camera.lookAt(this.camTarget);
     this.camera.updateMatrixWorld(true);
+    let wallsChanged=false;
+    for(const envelope of this.roomEnvelopes)if(envelope.setViewAngle(this.cameraAngle))wallsChanged=true;
+    if(wallsChanged)this.lightRig?.invalidate();
     this.frameDirty=true;
   }
 
@@ -809,6 +817,7 @@ export class ThreeCampus {
       this.terrainPickables=this.interactiveMeshes.slice();this.terrainKey=nextTerrainKey;this.terrainBuilds++;
     }else{this.interactiveMeshes=this.terrainPickables.slice();}
     this.clearGroup(this.buildingsGroup);
+    this.roomEnvelopes=[];
     this.clearGroup(this.propsGroup);
     this.clearGroup(this.effectsGroup);
 
@@ -1126,7 +1135,7 @@ export class ThreeCampus {
     const smartDoor = this.findSmartRoomDoor(room, game);
 
     // 1. FLOOR COLOR BASED ON OVERLAY MODE
-    const starterTheme = room.type==="pilot"||room.type==="qc" ? ROOM_ART[room.type] : null;
+    const starterTheme = ROOM_ART[room.type]??null;
     let floorColor = online ? (starterTheme ? new THREE.Color(starterTheme.floor).getHex() : theme.floor) : 0x94a3b8;
     let emissiveColor = 0x000000;
     let emissiveInt = 0;
@@ -1148,21 +1157,22 @@ export class ThreeCampus {
       emissiveInt = 0.3;
     }
 
-    // High-gloss Cleanroom Floor Slab with subtle beveled border
-    const epoxyTex = withRepeat(epoxyTexture(), Math.max(1, room.w), Math.max(1, room.h));
+    // Functional matte finish; diagnostic overlays retain a neutral resin base.
+    const floorFinish=roomFloorFinish(room.type,this.overlayMode==="normal");
+    const finishTex=withRepeat(roomFinishTexture(floorFinish.finish),Math.max(1,room.w),Math.max(1,room.h));
     const floorGeo = new THREE.BoxGeometry(roomW * 0.98, 0.16, roomD * 0.98);
     const floorMat = new THREE.MeshStandardMaterial({
-      map: epoxyTex,
+      map: finishTex,
       color: floorColor,
       emissive: emissiveColor,
       emissiveIntensity: emissiveInt,
-      roughness: starterTheme ? 0.72 : 0.18,
-      metalness: starterTheme ? 0 : 0.1,
+      roughness:floorFinish.roughness,
+      metalness:floorFinish.metalness,
     });
     const floorMesh = new THREE.Mesh(floorGeo, floorMat);
     floorMesh.position.y = 0.08;
     floorMesh.receiveShadow = true;
-    floorMesh.userData = { type: "room", roomId: room.id };
+    floorMesh.userData = { type: "room", roomId: room.id, finish:floorFinish.finish };
     roomRoot.add(floorMesh);
     this.interactiveMeshes.push(floorMesh);
 
@@ -1177,382 +1187,27 @@ export class ThreeCampus {
       roomRoot.add(border2);
     }
 
-    // 2. CLEANROOM ARCHITECTURAL SANDWICH PANELS & VIEWING WINDOWS
-    const wallHeight = 1.35 + (room.level - 1) * 0.4;
-    const wallThick = 0.16;
-
-    // Pristine Sterile White-Grey Sandwich Panel Material
-    const panelMat = new THREE.MeshStandardMaterial({
-      color: starterTheme ? ART_PALETTE.ivory : 0xf8fafc,
-      roughness: starterTheme ? 0.82 : 0.25,
-      metalness: starterTheme ? 0 : 0.08,
+    // 2. Graph-aligned four-sided architectural kit. The camera only changes
+    // presentation, never the navigation graph or collision footprint.
+    const wallHeight = 1.65 + (room.level - 1) * 0.32;
+    const wallThick = WALL_THICKNESS;
+    const envelope=createRoomEnvelope({
+      width:roomW,depth:roomD,height:wallHeight,
+      door:smartDoor.exists?{side:smartDoor.wall,offset:smartDoor.wall==="N"||smartDoor.wall==="S"?smartDoor.relX:smartDoor.relZ}:undefined,
+      accent:starterTheme?.trim??theme.accent,online,roomType:room.type,
+      windows:theme.motif!=="power"&&theme.motif!=="dock"&&theme.motif!=="water",
     });
+    addRoomSignage(envelope.root,room.type,roomW,roomD,wallHeight,smartDoor.exists?smartDoor.wall:undefined,ROOM_ART[room.type]?.trim??"#64928C");
+    envelope.setViewAngle(this.cameraAngle);
+    this.roomEnvelopes.push(envelope);
+    roomRoot.add(envelope.root);
 
-    // Top aluminum coping cap
-    const capMat = new THREE.MeshStandardMaterial({
-      color: 0xcfd8dc,
-      metalness: 0.8,
-      roughness: 0.2,
-    });
-
-    // Department Accent Baseboard Sanitary Coving
-    const covingMat = new THREE.MeshStandardMaterial({
-      color: starterTheme?.trim ?? theme.accent,
-      roughness: 0.3,
-      metalness: 0.15,
-    });
-
-    // Stainless steel protective dual bumper rails
-    const bumperMat = new THREE.MeshStandardMaterial({
-      color: 0x94a3b8,
-      metalness: 0.85,
-      roughness: 0.15,
-    });
-
-    // Double-glazed Flush Viewing Glass
-    const windowGlassMat = new THREE.MeshStandardMaterial({
-      color: 0xcffafe,
-      transparent: true,
-      opacity: 0.45,
-      roughness: 0.08,
-      metalness: 0.15,
-    });
-
-    // Overhead Cleanroom Recessed LED Troffer Light (illumination glow)
-    const ledMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      emissive: 0xffffff,
-      emissiveIntensity: online ? 0.95 : 0.15,
-      roughness: 0.1,
-    });
-
-    // --- NORTH WALL (REAR, Z-) ---
-    const northGroup = new THREE.Group();
-    northGroup.position.set(0, 0.16, -roomD / 2 + wallThick / 2);
-
-    // North lower wall panel (0 to 0.55m)
-    const northLower = new THREE.Mesh(new THREE.BoxGeometry(roomW, 0.55, wallThick), panelMat);
-    northLower.position.y = 0.275;
-    northLower.castShadow = true;
-    northLower.receiveShadow = true;
-    northGroup.add(northLower);
-
-    // North baseboard sanitary coving
-    const northCove = new THREE.Mesh(new THREE.BoxGeometry(roomW, 0.1, 0.04), covingMat);
-    northCove.position.set(0, 0.05, wallThick / 2 + 0.01);
-    northGroup.add(northCove);
-
-    // North dual bumper rails
-    const northBumper1 = new THREE.Mesh(new THREE.BoxGeometry(roomW, 0.05, 0.04), bumperMat);
-    northBumper1.position.set(0, 0.26, wallThick / 2 + 0.01);
-    northGroup.add(northBumper1);
-
-    const northBumper2 = new THREE.Mesh(new THREE.BoxGeometry(roomW, 0.05, 0.04), bumperMat);
-    northBumper2.position.set(0, 0.44, wallThick / 2 + 0.01);
-    northGroup.add(northBumper2);
-
-    // North large viewing window (0.55 to 1.15m)
-    const northWindowW = roomW * 0.65;
-    const northWindowH = 0.58;
-    const northWindow = new THREE.Mesh(new THREE.BoxGeometry(northWindowW, northWindowH, 0.06), windowGlassMat);
-    northWindow.position.set(0, 0.55 + northWindowH / 2, 0);
-    northGroup.add(northWindow);
-
-    // North window frame (brushed aluminum)
-    const northFrameTop = new THREE.Mesh(new THREE.BoxGeometry(northWindowW + 0.1, 0.04, wallThick + 0.02), capMat);
-    northFrameTop.position.set(0, 0.55 + northWindowH + 0.02, 0);
-    northGroup.add(northFrameTop);
-
-    const northFrameBottom = new THREE.Mesh(new THREE.BoxGeometry(northWindowW + 0.1, 0.04, wallThick + 0.02), capMat);
-    northFrameBottom.position.set(0, 0.55 - 0.02, 0);
-    northGroup.add(northFrameBottom);
-
-    // North wall solid sides flanking window
-    const northSideW = (roomW - northWindowW) / 2;
-    if (northSideW > 0.05) {
-      const northSideL = new THREE.Mesh(new THREE.BoxGeometry(northSideW, northWindowH, wallThick), panelMat);
-      northSideL.position.set(-roomW / 2 + northSideW / 2, 0.55 + northWindowH / 2, 0);
-      northSideL.castShadow = true;
-      northGroup.add(northSideL);
-
-      const northSideR = new THREE.Mesh(new THREE.BoxGeometry(northSideW, northWindowH, wallThick), panelMat);
-      northSideR.position.set(roomW / 2 - northSideW / 2, 0.55 + northWindowH / 2, 0);
-      northSideR.castShadow = true;
-      northGroup.add(northSideR);
-    }
-
-    // North upper lintel panel (above window to wallHeight)
-    const northUpperH = Math.max(0.15, wallHeight - (0.55 + northWindowH));
-    const northUpper = new THREE.Mesh(new THREE.BoxGeometry(roomW, northUpperH, wallThick), panelMat);
-    northUpper.position.set(0, 0.55 + northWindowH + northUpperH / 2, 0);
-    northUpper.castShadow = true;
-    northGroup.add(northUpper);
-
-    // North top aluminum coping cap
-    const northCap = new THREE.Mesh(new THREE.BoxGeometry(roomW + 0.04, 0.06, wallThick + 0.04), capMat);
-    northCap.position.set(0, wallHeight + 0.03, 0);
-    northGroup.add(northCap);
-
-    // North overhead cleanroom LED troffer strip
-    const northLed = new THREE.Mesh(new THREE.BoxGeometry(roomW * 0.85, 0.04, 0.18), ledMat);
-    northLed.position.set(0, wallHeight - 0.04, wallThick / 2 + 0.09);
-    northGroup.add(northLed);
-
-    // North wall Rooftop AHU (Air Handling Unit) & Status Stack Light Beacon
-    const ahuW = Math.min(1.4, roomW * 0.45);
-    const ahuH = 0.42;
-    const ahuD = 0.38;
-    const ahuX = -roomW * 0.2;
-    const ahuGroup = new THREE.Group();
-    ahuGroup.position.set(ahuX, wallHeight + 0.03, 0);
-
-    // AHU housing body (galvanized sheet)
-    const ahuBody = new THREE.Mesh(
-      new THREE.BoxGeometry(ahuW, ahuH, ahuD),
-      new THREE.MeshStandardMaterial({ color: 0xcfd8dc, roughness: 0.35, metalness: 0.5 })
-    );
-    ahuBody.position.y = ahuH / 2;
-    ahuBody.castShadow = true;
-    ahuGroup.add(ahuBody);
-
-    // AHU front intake louver
-    const louver = new THREE.Mesh(
-      new THREE.BoxGeometry(ahuW * 0.8, ahuH * 0.6, 0.02),
-      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 })
-    );
-    louver.position.set(0, ahuH / 2, ahuD / 2 + 0.01);
-    ahuGroup.add(louver);
-
-    // AHU exhaust fan cowl with spinning blades
-    const fanCowl = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.18, 0.18, 0.08, 12),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 })
-    );
-    fanCowl.position.set(0, ahuH + 0.04, 0);
-    ahuGroup.add(fanCowl);
-
-    const fanSpinner = new THREE.Mesh(
-      new THREE.BoxGeometry(0.32, 0.02, 0.05),
-      new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8 })
-    );
-    fanSpinner.position.set(0, ahuH + 0.08, 0);
-    ahuGroup.add(fanSpinner);
-    if (online) {
-      this.animatedSpinners.push({ mesh: fanSpinner, speed: 10 });
-    }
-
-    northGroup.add(ahuGroup);
-
-    // Status Stack Light Tower on NE Corner of wall
-    const stackX = roomW / 2 - 0.15;
-    const stackPole = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.02, 0.02, 0.45, 6),
-      new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.8 })
-    );
-    stackPole.position.set(stackX, wallHeight + 0.225, 0);
-    northGroup.add(stackPole);
-
-    // Active status beacon (Green for online & active, Amber for halt/warning, Red for offline)
-    const beaconColor = !online ? 0xef4444 : room.halt > 0 ? 0xf59e0b : 0x10b981;
-    const statusBeacon = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.045, 0.045, 0.12, 8),
-      new THREE.MeshStandardMaterial({
-        color: beaconColor,
-        emissive: beaconColor,
-        emissiveIntensity: 0.85,
-        roughness: 0.1,
-      })
-    );
-    statusBeacon.position.set(stackX, wallHeight + 0.48, 0);
-    northGroup.add(statusBeacon);
-
-    // Preserve the wall's materials, windows and trim while cutting the selected opening.
-    const cutRearDoor=(group:THREE.Group,axis:"x"|"z",center:number)=>{
-      for(const child of [...group.children]){
-        if(!(child instanceof THREE.Mesh)||!(child.geometry instanceof THREE.BoxGeometry)||child.position.y>=wallHeight)continue;
-        const geo=child.geometry.parameters,extent=axis==="x"?geo.width:geo.depth;
-        const lo=child.position[axis]-extent/2,hi=child.position[axis]+extent/2;
-        const gapLo=center-0.65,gapHi=center+0.65;
-        if(hi<=gapLo||lo>=gapHi)continue;
-        group.remove(child);
-        for(const [a,b] of [[lo,Math.min(hi,gapLo)],[Math.max(lo,gapHi),hi]]){
-          const width=b!-a!;
-          if(width<=0.015)continue;
-          const part=child.clone();
-          part.geometry=new THREE.BoxGeometry(axis==="x"?width:geo.width,geo.height,axis==="z"?width:geo.depth);
-          part.position[axis]=(a!+b!)/2;
-          group.add(part);
-        }
-        child.geometry.dispose();
-      }
-    };
-    if(smartDoor.exists&&smartDoor.wall==="N")cutRearDoor(northGroup,"x",smartDoor.relX);
-    roomRoot.add(northGroup);
-
-    // --- WEST WALL (REAR SIDE, X-) ---
-    const westGroup = new THREE.Group();
-    westGroup.position.set(-roomW / 2 + wallThick / 2, 0.16, 0);
-
-    // West lower wall panel (0 to 0.55m)
-    const westLower = new THREE.Mesh(new THREE.BoxGeometry(wallThick, 0.55, roomD), panelMat);
-    westLower.position.y = 0.275;
-    westLower.castShadow = true;
-    westLower.receiveShadow = true;
-    westGroup.add(westLower);
-
-    // West baseboard sanitary coving
-    const westCove = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.1, roomD), covingMat);
-    westCove.position.set(wallThick / 2 + 0.01, 0.05, 0);
-    westGroup.add(westCove);
-
-    // West dual bumper rails
-    const westBumper1 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.05, roomD), bumperMat);
-    westBumper1.position.set(wallThick / 2 + 0.01, 0.26, 0);
-    westGroup.add(westBumper1);
-
-    const westBumper2 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.05, roomD), bumperMat);
-    westBumper2.position.set(wallThick / 2 + 0.01, 0.44, 0);
-    westGroup.add(westBumper2);
-
-    // West viewing window
-    const westWindowD = roomD * 0.65;
-    const westWindowH = 0.58;
-    const westWindow = new THREE.Mesh(new THREE.BoxGeometry(0.06, westWindowH, westWindowD), windowGlassMat);
-    westWindow.position.set(0, 0.55 + westWindowH / 2, 0);
-    westGroup.add(westWindow);
-
-    // West window frame
-    const westFrameTop = new THREE.Mesh(new THREE.BoxGeometry(wallThick + 0.02, 0.04, westWindowD + 0.1), capMat);
-    westFrameTop.position.set(0, 0.55 + westWindowH + 0.02, 0);
-    westGroup.add(westFrameTop);
-
-    const westFrameBottom = new THREE.Mesh(new THREE.BoxGeometry(wallThick + 0.02, 0.04, westWindowD + 0.1), capMat);
-    westFrameBottom.position.set(0, 0.55 - 0.02, 0);
-    westGroup.add(westFrameBottom);
-
-    const westSideD = (roomD - westWindowD) / 2;
-    if (westSideD > 0.05) {
-      const westSideBack = new THREE.Mesh(new THREE.BoxGeometry(wallThick, westWindowH, westSideD), panelMat);
-      westSideBack.position.set(0, 0.55 + westWindowH / 2, -roomD / 2 + westSideD / 2);
-      westSideBack.castShadow = true;
-      westGroup.add(westSideBack);
-
-      const westSideFront = new THREE.Mesh(new THREE.BoxGeometry(wallThick, westWindowH, westSideD), panelMat);
-      westSideFront.position.set(0, 0.55 + westWindowH / 2, roomD / 2 - westSideD / 2);
-      westSideFront.castShadow = true;
-      westGroup.add(westSideFront);
-    }
-
-    const westUpperH = Math.max(0.15, wallHeight - (0.55 + westWindowH));
-    const westUpper = new THREE.Mesh(new THREE.BoxGeometry(wallThick, westUpperH, roomD), panelMat);
-    westUpper.position.set(0, 0.55 + westWindowH + westUpperH / 2, 0);
-    westUpper.castShadow = true;
-    westGroup.add(westUpper);
-
-    // West top aluminum coping cap
-    const westCap = new THREE.Mesh(new THREE.BoxGeometry(wallThick + 0.04, 0.06, roomD + 0.04), capMat);
-    westCap.position.set(0, wallHeight + 0.03, 0);
-    westGroup.add(westCap);
-
-    // West overhead cleanroom LED troffer strip
-    const westLed = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, roomD * 0.85), ledMat);
-    westLed.position.set(wallThick / 2 + 0.09, wallHeight - 0.04, 0);
-    westGroup.add(westLed);
-
-    if(smartDoor.exists&&smartDoor.wall==="W")cutRearDoor(westGroup,"z",smartDoor.relZ);
-    roomRoot.add(westGroup);
-
-    // --- FRONT LOW SANITARY CURBS (South & East) ADAPTED TO DOOR OPENING ---
-    const curbHeight = 0.22;
-    const doorGapWidth = 1.3;
-
-    // Build South curb (with doorway opening if door is on South)
-    if (smartDoor.exists && smartDoor.wall === "S") {
-      // Left segment of South curb
-      const leftW = Math.max(0.1, smartDoor.relX - (-roomW / 2) - doorGapWidth / 2);
-      if (leftW > 0.15) {
-        const curbSLeft = new THREE.Mesh(new THREE.BoxGeometry(leftW, curbHeight, wallThick), panelMat);
-        curbSLeft.position.set(-roomW / 2 + leftW / 2, curbHeight / 2 + 0.16, roomD / 2 - wallThick / 2);
-        curbSLeft.castShadow = true;
-        roomRoot.add(curbSLeft);
-
-        const capSLeft = new THREE.Mesh(new THREE.BoxGeometry(leftW, 0.04, wallThick + 0.02), capMat);
-        capSLeft.position.set(-roomW / 2 + leftW / 2, curbHeight + 0.18, roomD / 2 - wallThick / 2);
-        roomRoot.add(capSLeft);
-      }
-      // Right segment of South curb
-      const rightW = Math.max(0.1, roomW / 2 - (smartDoor.relX + doorGapWidth / 2));
-      if (rightW > 0.15) {
-        const curbSRight = new THREE.Mesh(new THREE.BoxGeometry(rightW, curbHeight, wallThick), panelMat);
-        curbSRight.position.set(roomW / 2 - rightW / 2, curbHeight / 2 + 0.16, roomD / 2 - wallThick / 2);
-        curbSRight.castShadow = true;
-        roomRoot.add(curbSRight);
-
-        const capSRight = new THREE.Mesh(new THREE.BoxGeometry(rightW, 0.04, wallThick + 0.02), capMat);
-        capSRight.position.set(roomW / 2 - rightW / 2, curbHeight + 0.18, roomD / 2 - wallThick / 2);
-        roomRoot.add(capSRight);
-      }
-    } else {
-      // Solid South curb
-      const southCurb = new THREE.Mesh(new THREE.BoxGeometry(roomW * 0.75, curbHeight, wallThick), panelMat);
-      southCurb.position.set(-roomW * 0.1, curbHeight / 2 + 0.16, roomD / 2 - wallThick / 2);
-      southCurb.castShadow = true;
-      roomRoot.add(southCurb);
-
-      const southCap = new THREE.Mesh(new THREE.BoxGeometry(roomW * 0.75, 0.04, wallThick + 0.02), capMat);
-      southCap.position.set(-roomW * 0.1, curbHeight + 0.18, roomD / 2 - wallThick / 2);
-      roomRoot.add(southCap);
-    }
-
-    // Build East curb (with doorway opening if door is on East)
-    if (smartDoor.exists && smartDoor.wall === "E") {
-      // Back segment of East curb
-      const backD = Math.max(0.1, smartDoor.relZ - (-roomD / 2) - doorGapWidth / 2);
-      if (backD > 0.15) {
-        const curbEBack = new THREE.Mesh(new THREE.BoxGeometry(wallThick, curbHeight, backD), panelMat);
-        curbEBack.position.set(roomW / 2 - wallThick / 2, curbHeight / 2 + 0.16, -roomD / 2 + backD / 2);
-        curbEBack.castShadow = true;
-        roomRoot.add(curbEBack);
-
-        const capEBack = new THREE.Mesh(new THREE.BoxGeometry(wallThick + 0.02, 0.04, backD), capMat);
-        capEBack.position.set(roomW / 2 - wallThick / 2, curbHeight + 0.18, -roomD / 2 + backD / 2);
-        roomRoot.add(capEBack);
-      }
-      // Front segment of East curb
-      const frontD = Math.max(0.1, roomD / 2 - (smartDoor.relZ + doorGapWidth / 2));
-      if (frontD > 0.15) {
-        const curbEFront = new THREE.Mesh(new THREE.BoxGeometry(wallThick, curbHeight, frontD), panelMat);
-        curbEFront.position.set(roomW / 2 - wallThick / 2, curbHeight / 2 + 0.16, roomD / 2 - frontD / 2);
-        curbEFront.castShadow = true;
-        roomRoot.add(curbEFront);
-
-        const capEFront = new THREE.Mesh(new THREE.BoxGeometry(wallThick + 0.02, 0.04, frontD), capMat);
-        capEFront.position.set(roomW / 2 - wallThick / 2, curbHeight + 0.18, roomD / 2 - frontD / 2);
-        roomRoot.add(capEFront);
-      }
-    } else {
-      // Solid East curb
-      const eastCurb = new THREE.Mesh(new THREE.BoxGeometry(wallThick, curbHeight, roomD * 0.75), panelMat);
-      eastCurb.position.set(roomW / 2 - wallThick / 2, curbHeight / 2 + 0.16, -roomD * 0.1);
-      eastCurb.castShadow = true;
-      roomRoot.add(eastCurb);
-
-      const eastCap = new THREE.Mesh(new THREE.BoxGeometry(wallThick + 0.02, 0.04, roomD * 0.75), capMat);
-      eastCap.position.set(roomW / 2 - wallThick / 2, curbHeight + 0.18, -roomD * 0.1);
-      roomRoot.add(eastCap);
-    }
-
-    // --- 3. DYNAMIC AIRLOCK ENTRANCE PORTAL & DECONTAMINATION STICKY MAT ---
-    // Placed exactly on the selected smart connecting edge facing the corridor!
-    if(smartDoor.exists)this.createAirlockDoorPortal(
-      roomRoot,
-      smartDoor.relX,
-      smartDoor.relZ,
-      smartDoor.rotY,
-      theme,
-      online
-    );
-
+    // 4. Starter interiors: optional decorative furniture, never an equipment slot.
+    if(isStarterInterior(room.type)){
+      const reserved=interiorReservations(room.w,room.h,anchorTiles(room).map(p=>({c:p.c-room.c,r:p.r-room.r})));
+      const furniture=createStarterInterior({kind:room.type,width:roomW,depth:roomD,door:envelope.root.userData.door??undefined,occupied:reserved});
+      roomRoot.add(furniture);
+    }else{
     // --- 4. BUILT-IN LAB CASEWORK & ENVIRONMENTAL TELEMETRY ---
     const benchW = Math.min(1.4, roomW * 0.45);
     const benchH = 0.46;
@@ -1588,6 +1243,7 @@ export class ThreeCampus {
     emsDisplay.position.set(benchX, 0.16 + benchH + 0.32, -roomD / 2 + wallThick + 0.03);
     roomRoot.add(emsDisplay);
 
+    }
     // --- 5. LEVEL 2 & LEVEL 3 EXPANSION ARCHITECTURE ---
     if (room.level >= 2) {
       const hepa = new THREE.Mesh(
@@ -1664,88 +1320,6 @@ export class ThreeCampus {
     }
 
     this.buildingsGroup.add(roomRoot);
-  }
-
-  private createAirlockDoorPortal(
-    parent: THREE.Group,
-    x: number,
-    z: number,
-    rotY: number,
-    theme: typeof ROOM_THEMES[keyof typeof ROOM_THEMES],
-    online: boolean
-  ) {
-    const portalGroup = new THREE.Group();
-    portalGroup.position.set(x, 0.16, z);
-    portalGroup.rotation.y = rotY;
-
-    const capMat = new THREE.MeshStandardMaterial({ color: 0xcfd8dc, metalness: 0.8, roughness: 0.2 });
-    const covingMat = new THREE.MeshStandardMaterial({ color: theme.accent, roughness: 0.3, metalness: 0.15 });
-
-    // 1. Blue Decontamination Sticky Mat (Dycem mat) placed just outside the doorway
-    const stickyMat = new THREE.Mesh(
-      new THREE.BoxGeometry(0.95, 0.015, 0.65),
-      new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.15, metalness: 0.2 })
-    );
-    stickyMat.position.set(0, 0.01, 0.35);
-    portalGroup.add(stickyMat);
-
-    // 2. Stainless Steel Door Jambs
-    const jamb1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.3, 0.12), capMat);
-    jamb1.position.set(-0.55, 0.65, 0);
-    portalGroup.add(jamb1);
-
-    const jamb2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.3, 0.12), capMat);
-    jamb2.position.set(0.55, 0.65, 0);
-    portalGroup.add(jamb2);
-
-    // 3. Sliding glass airlock doors (partially parted)
-    const glassDoorL = new THREE.Mesh(
-      new THREE.BoxGeometry(0.5, 1.22, 0.03),
-      new THREE.MeshStandardMaterial({
-        color: 0xcffafe,
-        transparent: true,
-        opacity: 0.5,
-        roughness: 0.1,
-        metalness: 0.1,
-      })
-    );
-    glassDoorL.position.set(-0.24, 0.63, 0);
-    portalGroup.add(glassDoorL);
-
-    const glassDoorR = glassDoorL.clone();
-    glassDoorR.position.set(0.24, 0.63, 0);
-    portalGroup.add(glassDoorR);
-
-    // 4. Header Sign Board with Department Accent
-    const headerBoard = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.26, 0.14), covingMat);
-    headerBoard.position.set(0, 1.35, 0);
-    headerBoard.castShadow = true;
-    portalGroup.add(headerBoard);
-
-    // 5. Cleanroom Classification Plaque (e.g., ISO 5, GMP A)
-    const badgeMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(0.96, 0.14, 0.16),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3 })
-    );
-    badgeMesh.position.set(0, 1.35, 0);
-    portalGroup.add(badgeMesh);
-
-    // 6. Cleanroom Status LED Beacon (Green online, Red offline)
-    const beaconColor = online ? 0x10b981 : 0xef4444;
-    const beaconMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.05, 0.05, 0.12, 12),
-      new THREE.MeshStandardMaterial({
-        color: beaconColor,
-        emissive: beaconColor,
-        emissiveIntensity: 0.85,
-        roughness: 0.2,
-      })
-    );
-    beaconMesh.position.set(0.42, 1.54, 0);
-    portalGroup.add(beaconMesh);
-    this.animatedEmissives.push({ mat: beaconMesh.material as THREE.MeshStandardMaterial, baseColor: beaconColor, speed: 3 });
-
-    parent.add(portalGroup);
   }
 
   private createEmptySlotMarker(parent: THREE.Group, x: number, y: number, z: number) {
@@ -2541,7 +2115,7 @@ export class ThreeCampus {
       if(now-this.lastEvidenceMs>=500||!continuous){
         this.lastEvidenceMs=now;
         const info=this.renderer.info;
-        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,z:this.camTarget.z,moving:!!this.cameraMotion},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null});
+        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,z:this.camTarget.z,moving:!!this.cameraMotion},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,roomSigns:this.buildingsGroup.getObjectsByProperty("name","aurelia-room-plaque").map(p=>({roomId:p.parent?.parent?.parent?.parent?.userData.roomId,...p.userData,visible:p.parent?.visible})),corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null,roomEnvelopes:this.roomEnvelopes.map(e=>e.root.userData),floors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>typeof c.userData.finish==="string").map(c=>({roomId:r.userData.roomId,finish:c.userData.finish}))),interiors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>c.name.startsWith("aurelia-interior-")).map(c=>({roomId:r.userData.roomId,...c.userData})))});
       }
     } catch {
       // Catch transient context loss on mobile

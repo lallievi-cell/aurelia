@@ -1,0 +1,2 @@
+# A3 integration release
+Combines #39, #40, #41 on A3a main, retaining the corrected room-family assertion and all flooring and signage tests. Shared renderer and browser harness changes are explicitly reconciled; no gameplay files changed. Validate all three workflows on this combined candidate before merge. Check screenshot evidence for plaque visibility, finishes and cutaway. Existing gameplay #31 still needs its separate renderer conflict resolution; do not overwrite that branch. Close superseded PRs only after combined changes are accepted.
