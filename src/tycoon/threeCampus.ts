@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { planIdleRoute,sampleIdleRoutine,sampleIdleRoute,type IdleRoute } from "@/tycoon/art/staffIdleRoutes";
+import { idleActivity } from "@/tycoon/art/staffIdleActivities";
 import { equipmentEvents,type EquipmentEvent } from "@/tycoon/art/equipmentEvents";
 import { createEquipmentPreview,type EquipmentPreview } from "@/tycoon/art/equipmentPreview";
 import { createSampleTrolley,sampleTransfer,productionEffectKey } from "@/tycoon/art/productionEffects";
@@ -1369,7 +1370,7 @@ export class ThreeCampus {
     this.renderer.domElement.dataset.staffAgents=JSON.stringify(this.staffAgents.map(a=>{
       const stance=this.staffStances.get(a.id),p=a.group.position;
       return {id:a.id,meshId:a.group.uuid,roomId:a.roomId,pose:a.presentation?.pose,rigPose:a.rig.root.userData.pose,rigVersion:2,stationIndex:a.presentation?.stationIndex,
-        position:{x:p.x,y:p.y,z:p.z},ambientGesture:a.rig.root.userData.ambientGesture??null,idleDestination:this.idleRoutes.get(a.id)?.at(-1)??null,idleRoute:this.idleRoutes.get(a.id)??null,physicalRoomId:stance?.roomId??null,stance:stance?{x:stance.point.x,z:stance.point.z,clear:stance.clear}:null,
+        position:{x:p.x,y:p.y,z:p.z},ambientGesture:a.rig.root.userData.ambientGesture??null,ambientActivity:a.rig.root.userData.ambientActivity??null,idleDestination:this.idleRoutes.get(a.id)?.at(-1)??null,idleRoute:this.idleRoutes.get(a.id)??null,physicalRoomId:stance?.roomId??null,stance:stance?{x:stance.point.x,z:stance.point.z,clear:stance.clear}:null,
         settled:!a.routePlayback?.pending.length&&Math.hypot(p.x-(stance?.point.x??p.x),p.z-(stance?.point.z??p.z))<.04};
     }));
   }
@@ -2167,6 +2168,9 @@ export class ThreeCampus {
           if(!routine||routine.key!==key){routine={key,age:0};this.idleRoutines.set(agent.id,routine);}
           routine.age+=realDelta;
           const sample=sampleIdleRoutine(routine.age,agent.rig.seed,route);
+          const room=this.currentGame.rooms.find(r=>r.id===row.roomId);
+          const task=room?idleActivity(agent.rig.role,room.type,routine.age,agent.rig.seed,sample.beat.gesture,sample.beat.strength):null;
+          const ambient={...sample.beat,task};
           if(route){
             const p=sampleIdleRoute(route,sample.offset);
             agent.group.position.x=p.point.x;agent.group.position.z=p.point.z;
@@ -2176,8 +2180,8 @@ export class ThreeCampus {
               agent.walkCycle+=agent.group.position.distanceTo(priorVisual)*6.2;
               poseStaffRig(agent.rig,"walking",routine.age,agent.walkCycle);
               agent.rig.root.userData.ambientGesture="walk";
-            }else poseStaffRig(agent.rig,settled,routine.age,agent.walkCycle,sample.beat);
-          }else poseStaffRig(agent.rig,settled,routine.age,agent.walkCycle,sample.beat);
+            }else poseStaffRig(agent.rig,settled,routine.age,agent.walkCycle,ambient);
+          }else poseStaffRig(agent.rig,settled,routine.age,agent.walkCycle,ambient);
         }else poseStaffRig(agent.rig,settled,time,agent.walkCycle);
       }
     }
