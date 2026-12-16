@@ -1,5 +1,6 @@
 import { deliverMilestone, collectReceivables, type Receivable, type ContractPayment } from "@/tycoon/engine/workingCapital";
 import { campusNavigation, doorRoute, missingConnection, cellKey, type Cell } from "@/tycoon/engine/navigation";
+import { refreshStaffMotion, type StaffMotion } from "@/tycoon/engine/staffMotion";
 import { BALANCE, baseLineSpeed, productionRisk } from "@/tycoon/balance";
 import { nextRandom, seedFromString, spendPhaseTime, validMoney } from "@/tycoon/engine/foundation";
 import { type WeekLedger } from "@/tycoon/ledger";
@@ -198,6 +199,7 @@ export type Game = {
   tiles: Tile[][];
   rooms: Room[];
   staff: Staff[];
+  staffMotion?: Record<string,StaffMotion>;
   candidates: Staff[];
   api: number;
   solvent: number;
@@ -678,6 +680,7 @@ export function newGame(name: string, focus: Focus): Game {
   g.candidates.push(person(g, "qa", 3, 7), person(g, "operator", 4, 8), person(g, "commercial", 2, 9));
   pushLog(g, `${g.name} ha solo il lotto fondazione. Allunga il corridoio, poi magazzino e pilota.`, "info");
   refreshOffers(g, true);
+  refreshStaffMotion(g);
   return g;
 }
 
@@ -696,6 +699,7 @@ export function normalize(input: unknown): Game | null {
   g.offers ??= [];
   heal(g);
   migrateNavigation(g);
+  refreshStaffMotion(g);
   return g;
 }
 
@@ -908,6 +912,7 @@ export function placeCorridor(g: Game, c: number, r: number) {
   postCash(next, "capex", -(8_000));
   next.tiles[r]![c]!.corridor = true;
   markGoals(next);
+  refreshStaffMotion(next);
   return next;
 }
 export function removeCorridor(g: Game, c: number, r: number) {
@@ -918,6 +923,7 @@ export function removeCorridor(g: Game, c: number, r: number) {
   const refund=corridorRefund(g,c,r);
   next.freeConnectionTiles=next.freeConnectionTiles?.filter(k=>k!==cellKey({c,r}));
   if(refund)postCash(next, "assetSale", refund);
+  refreshStaffMotion(next);
   return next;
 }
 
@@ -962,6 +968,7 @@ export function placeRoom(g: Game, type: RoomType, c: number, r: number) {
   pushLog(next, `${def.name} posata. Senza macchine non lavora.`, "good");
   if (!roomOnline(next, room)) pushLog(next, `${def.name} non è collegata alla direzione.`, "bad");
   markGoals(next);
+  refreshStaffMotion(next);
   return next;
 }
 
@@ -976,6 +983,7 @@ export function removeRoom(g: Game, id: string) {
   for (const t of roomTiles(room)) next.tiles[t.r]![t.c]!.roomId = null;
   next.rooms = next.rooms.filter((r) => r.id !== id);
   postCash(next, "assetSale", Math.round(roomDef(room.type).shell * 0.5));
+  refreshStaffMotion(next);
   return next;
 }
 
@@ -1032,6 +1040,7 @@ export function moveRoom(g: Game, id: string, newC: number, newR: number): Game 
   if (!roomOnline(next, room)) {
     pushLog(next, `${def.name} non è collegata alla direzione.`, "bad");
   }
+  refreshStaffMotion(next);
   return next;
 }
 
@@ -1068,6 +1077,7 @@ export function expandRoom(g: Game, id: string) {
   while (room.slots.length < def.anchorsExpanded) room.slots.push({ item: null });
   for (const t of roomTiles(room)) next.tiles[t.r]![t.c]!.roomId = room.id;
   pushLog(next, `${def.name} si allarga.`, "good");
+  refreshStaffMotion(next);
   return next;
 }
 
@@ -1376,6 +1386,7 @@ export function hire(g: Game, id: string) {
   postCash(next, "staff", -(cost));
   next.staff.push(hired);
   pushLog(next, `${hired.name} entra. ${TRAIT_LABEL[hired.trait]}.`, "good");
+  refreshStaffMotion(next);
   return next;
 }
 export function dismiss(g: Game, id: string) {
@@ -1385,6 +1396,7 @@ export function dismiss(g: Game, id: string) {
   next.staff = next.staff.filter((s) => s.id !== id);
   postCash(next, "staff", -(gone.salary * 2));
   pushLog(next, `${gone.name} esce. Liquidazione ${euro(gone.salary * 2)}.`, "info");
+  refreshStaffMotion(next);
   return next;
 }
 export function assign(g: Game, staffId: string, roomId: string | null) {
@@ -1401,6 +1413,7 @@ export function assign(g: Game, staffId: string, roomId: string | null) {
   }
   member.roomId = roomId;
   markGoals(next);
+  refreshStaffMotion(next);
   return next;
 }
 export function trainCost(g: Game, skill: number) {
@@ -3082,6 +3095,7 @@ export function tick(g: Game) {
 
   next.history.push(Math.round(next.cash));
   if (next.history.length > 52) next.history.shift();
+  refreshStaffMotion(next,true);
   return next;
 }
 
