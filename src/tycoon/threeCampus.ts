@@ -506,6 +506,9 @@ export class ThreeCampus {
     const ndcY = -((screenY - rect.top) / rect.height) * 2 + 1;
 
     this.mouse.set(ndcX, ndcY);
+    // Keep click rays in sync with the last displayed camera and instance transforms.
+    this.camera.updateMatrixWorld(true);
+    this.staffBatchGroup.updateWorldMatrix(true,true);
     this.raycaster.setFromCamera(this.mouse, this.camera);
     const target = new THREE.Vector3();
     return this.raycaster.ray.intersectPlane(this.groundPlane, target);
@@ -761,7 +764,7 @@ export class ThreeCampus {
     if(!this.movingRoomId&&!this.bulldozerMode&&!this.buildPreviewGroup.children.length&&!this.equipmentPreviewGroup.children.length&&this.options.onSelectStaff){
       const surface=intersects.find(hit=>visibleRoomHit(hit.object)!==null);
       const id=this.staffBatch.pick(this.raycaster,surface?.distance??Infinity);
-      this.renderer.domElement.dataset.lastStaffPick=JSON.stringify({direct:id,occluder:surface?.object.name??null,distance:surface?.distance??null});
+      this.renderer.domElement.dataset.lastStaffPick=JSON.stringify({direct:id,unoccluded:this.staffBatch.pick(this.raycaster),occluder:surface?.object.name??null,occluderRoom:surface?visibleRoomHit(surface.object)?.userData.roomId??null:null,distance:surface?.distance??null,mouse:{x:this.mouse.x,y:this.mouse.y}});
       if(id){this.options.onSelectStaff(id);return;}
       // Probe actual articulated marker/head/chest positions, including seated
       // characters; a fixed standing-height point can be hidden by equipment.
@@ -1025,7 +1028,9 @@ export class ThreeCampus {
     const agent=this.staffAgents.find(a=>a.id===this.selectedStaffId);if(!agent)return;
     this.focusedRoomId=null;this.focusRect=null;
     const aspect=(this.container.clientWidth||800)/(this.container.clientHeight||600),angle=this.cameraMotion?.toAngle??this.cameraAngle;
-    const frame=frameRoom(2.4,2.4,1.5,aspect,angle,this.visibleRoomRect(),{x:agent.group.position.x,y:.75,z:agent.group.position.z});
+    const marker=agent.rig.marker.getWorldPosition(new THREE.Vector3());
+    // Frame the actual agent at a predictable scale, including the marker.
+    const frame=frameRoom(2.4,2.4,1.5,aspect,angle,this.visibleRoomRect(),{x:marker.x,y:marker.y-.55,z:marker.z});
     this.beginCameraMotion(angle,new THREE.Vector3(frame.target.x,frame.target.y,frame.target.z),frame.span);
   }
   public setSelectedSlot(index:number|null){
