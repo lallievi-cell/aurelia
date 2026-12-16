@@ -3030,7 +3030,7 @@ export class ThreeCampus {
       }else approach(this.staffStation(this.currentGame,row),localBudget);
       const movement=agent.currentPos.clone().sub(start);
       const moving=movement.lengthSq()>1e-8;
-      const pose=displayedStaffPose(agent.routePlayback,row);
+      const pose=displayedStaffPose(agent.routePlayback??previous,row);
       agent.group.position.copy(agent.currentPos);
       if(moving){
         agent.group.rotation.y=Math.atan2(movement.x,movement.z);
