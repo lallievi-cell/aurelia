@@ -497,3 +497,31 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
  .aurelia-room-panel-compact .aurelia-room-shortcuts button svg{width:13px;height:13px;flex:none}
 }
 @media(prefers-reduced-motion:reduce){.aurelia-inspector-disclosure>summary>svg{transition:none}}
+
+/* UX2.7a — workforce overview and roster filters */
+.aurelia-staff-attention{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.aurelia-staff-attention>div{display:grid;gap:3px;padding:8px 10px;background:#edf2e8;border:1px solid #c5d2c6;border-radius:8px;min-width:0}
+.aurelia-staff-attention strong{font-size:14px;color:#294f46;line-height:1.25}
+.aurelia-staff-attention small{font-size:11px;color:#526b61;line-height:1.3}
+.aurelia-roster-controls{display:grid;gap:6px;min-width:0}
+.aurelia-roster-search{display:grid;gap:4px;font-size:11px;font-weight:650;color:#526b61}
+.aurelia-roster-search input{min-height:44px;width:100%;min-width:0;padding:8px 10px;border:1px solid #b9cbbf;border-radius:8px;background:#fcfcf5;color:#23483f;font-size:14px}
+.aurelia-roster-filter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.aurelia-roster-filter button,.aurelia-roster-empty button{min-height:44px;padding:5px;border:1px solid #c5d2c6;border-radius:7px;background:#f8f9ef;color:#315b50;font-weight:650;font-size:12px}
+.aurelia-roster-filter button[aria-pressed="true"]{background:#315b50;color:#fffdf6;border-color:#315b50}
+.aurelia-roster-empty{display:grid;gap:6px;padding:10px;border:1px dashed #b9cbbf;border-radius:8px;font-size:12px;color:#526b61}
+.aurelia-roster-controls :focus-visible{outline:2px solid #397f70;outline-offset:1px}
+
+/* UX2.7b — vacancy board, no automatic reassignments */
+.aurelia-vacancy-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px;padding:8px;min-width:0}
+.aurelia-vacancy-row{display:grid;gap:6px;align-content:start;background:#f3f5eb;border:1px solid #c5d2c6;border-radius:8px;padding:9px;min-width:0}
+.aurelia-vacancy-row[data-status="empty"]{border-left:3px solid #b68b49}
+.aurelia-vacancy-heading{display:flex;justify-content:space-between;align-items:start;gap:8px;min-width:0}
+.aurelia-vacancy-heading>div{display:grid;gap:3px;min-width:0}
+.aurelia-vacancy-heading strong{font-size:14px;color:#294f46;overflow-wrap:anywhere}
+.aurelia-vacancy-heading small,.aurelia-vacancy-heading>span{font-size:11px;color:#526b61}
+.aurelia-vacancy-heading>span{flex:none;font-weight:700}
+.aurelia-vacancy-link,.aurelia-vacancy-options button{min-height:44px;width:100%;padding:7px 10px;border:1px solid #b9cbbf;border-radius:7px;color:#315b50;background:#fffdf6;text-align:left;font-size:12px;font-weight:650}
+.aurelia-vacancy-options{display:grid;gap:4px}
+.aurelia-vacancy-options button{background:#315b50;color:#fffdf6;border-color:#315b50}
+.aurelia-vacancy-row button:focus-visible{outline:2px solid #397f70;outline-offset:1px}
