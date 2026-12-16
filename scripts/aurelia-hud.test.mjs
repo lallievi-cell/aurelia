@@ -63,6 +63,15 @@ try{
    const guide=page.getByTestId("campus-guide");
    await guide.waitFor({state:"visible"});
    assert.equal(await guide.getByTestId("guide-resources").locator("> div").count(),4);
+   assert.equal(await guide.locator('[data-atelier="readout"]').count(),4);
+   assert.equal(await guide.getByRole("button",{name:"Chiudi guida",exact:true}).getAttribute("data-atelier"),"command");
+   assert.equal(await page.locator('.aurelia-dock [data-atelier="navigation"] .atelier-icon').count(),6);
+   const contrast=await guide.getByTestId("guide-visibility").evaluate(el=>{
+    const luminance=rgb=>{const a=rgb.match(/[\d.]+/g).slice(0,3).map(v=>{const x=Number(v)/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4});return .2126*a[0]+.7152*a[1]+.0722*a[2];};
+    const c=getComputedStyle(el),a=luminance(c.color),b=luminance(c.backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+   });
+   assert.ok(contrast>=4.5,"live Atelier command contrast "+contrast);
+
    const journey=guide.getByTestId("guide-journey");
    assert.equal(await journey.locator("span").count(),8);
    assert.equal(await journey.locator('[aria-current="step"]').count(),1);
@@ -83,6 +92,7 @@ try{
    await next.click();
    const inspector=page.getByTestId("campus-inspector");
    await inspector.waitFor({state:"visible"});
+   assert.equal(await inspector.locator('.aurelia-sheet-header [data-atelier="command"]').count(),2);
    const open=await capture(page,p,"inspector");
    if(name.includes("landscape")){assert.ok(open.inspector.w<open.stage.w*.45);assert.ok(open.uncovered>=.36,"map obscured by inspector");}
    if(name==="portrait")assert.ok(open.inspector.h<=open.stage.h*.43);

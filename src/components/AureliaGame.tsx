@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./aureliaHud.css";
+import { AtelierCommand, AtelierIcon, AtelierReadout } from "./atelier/Atelier";
 import { RoomCatalogCard, GearCatalogCard, GearCatalogInfo } from "./AureliaCatalog";
-import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, FlaskConical, GitBranch, Globe2, Landmark, Map as MapIcon, Minus, Move, Pause, Play, Plus, ScrollText, Users, X } from "lucide-react";
+import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Minus, Move, Pause, Play, Plus, ScrollText, Users, X } from "lucide-react";
 import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, soundWarning, soundBuild, soundInstall, soundTransfer, readAudioSettings, setAudioSettings, setCampusAmbience, releaseCampusAudio, type AudioSettings } from "@/tycoon/audio";
 import { roomActivity } from "@/tycoon/engine/activity";
 import { Campus3D } from "@/components/Campus3D";
@@ -720,17 +721,17 @@ export function AureliaGame() {
 
         {showGuide && (
           <section data-testid="campus-guide" aria-label="Guida e risorse" className="aurelia-guide absolute top-2 right-3 left-3 z-30 ml-auto max-w-xs max-h-[85%] overflow-y-auto rounded-2xl bg-card p-3 text-ink shadow-lg border border-line">
-            <div className="aurelia-guide-head flex justify-between items-center"><div><p>CONTROLLO CAMPUS</p><h2 className="font-display text-xl">Guida e risorse</h2></div><button type="button" aria-label="Chiudi guida" className="min-h-11 min-w-11" onClick={()=>setShowGuide(false)}><X className="mx-auto h-5 w-5"/></button></div>
+            <div className="aurelia-guide-head flex justify-between items-center"><div><p>CONTROLLO CAMPUS</p><h2 className="font-display text-xl">Guida e risorse</h2></div><AtelierCommand variant="deck" iconOnly glyph="close" aria-label="Chiudi guida" onClick={()=>setShowGuide(false)}/></div>
             <div className="aurelia-guide-resources" data-testid="guide-resources">
-              <div><span>API</span><strong>{game.api}/{capOf(game,"api")}</strong></div><div><span>Solvente</span><strong>{game.solvent}/{capOf(game,"solvent")}</strong></div>
-              <div><span>Conoscenza</span><strong>{Math.floor(game.science)}</strong></div><div><span>Energia</span><strong>{power?.demand??0}/{power?.supply??0} kW</strong></div>
+              <AtelierReadout label="API" value={`${game.api}/${capOf(game,"api")}`}/><AtelierReadout label="Solvente" value={`${game.solvent}/${capOf(game,"solvent")}`}/>
+              <AtelierReadout label="Conoscenza" value={Math.floor(game.science)}/><AtelierReadout label="Energia" value={`${power?.demand??0}/${power?.supply??0} kW`}/>
             </div>
             <div className="mt-3 border-t border-line pt-3">
               <div className="aurelia-guide-current" data-tone={nextHint.tone}>
                 <p className="aurelia-guide-label">{nextHint.tone==="warning"?"ATTENZIONE":"PROSSIMO OBIETTIVO"}</p><p className="font-semibold">{nextHint.title}</p><p className="text-sm text-mist">{nextHint.detail}</p>
                 {!!nextHint.step&&<div data-testid="guide-journey" className="aurelia-guide-journey" aria-label={"Primo ciclo, obiettivo "+nextHint.step+" di 8"}>{["Pilota","Strumenti","Operatore","Controllo","Analista","Ordine","Lotto","Crescita"].map((label,i)=><span key={label} data-current={i+1===nextHint.step} aria-current={i+1===nextHint.step?"step":undefined}><b>{i+1}</b>{label}</span>)}</div>}
               </div>
-              <button data-testid="guide-visibility" type="button" className="mt-2 min-h-11 w-full rounded-xl border border-line font-medium" onClick={()=>{apply(setGuideHidden(game,!game.guideHidden));setShowGuide(false);}}>{game.guideHidden?"Mostra suggerimenti":"Gioca senza suggerimenti"}</button>
+              <AtelierCommand data-testid="guide-visibility" className="mt-2 w-full" onClick={()=>{apply(setGuideHidden(game,!game.guideHidden));setShowGuide(false);}}>{game.guideHidden?"Mostra suggerimenti":"Gioca senza suggerimenti"}</AtelierCommand>
               <p className="mt-1 text-xs text-mist">Puoi riattivarli qui. Gli avvisi importanti restano visibili.</p>
             </div>
             {upgrades.length>0&&<div data-testid="first-improvements" className="mt-3 grid gap-2 border-t border-line pt-3">
@@ -745,7 +746,7 @@ export function AureliaGame() {
                 {choice.blocked&&<span className="block text-xs text-amber">{choice.blocked}</span>}
               </button>)}
             </div>}
-            <section data-testid="audio-settings" className="aurelia-audio-settings"><h3>Audio del campus</h3><div className="aurelia-audio-buttons"><button type="button" aria-pressed={audio.muted} onClick={()=>changeAudio({...audio,muted:!audio.muted})}>{audio.muted?"Audio disattivato":"Audio attivo"}</button><button type="button" aria-pressed={audio.ambient} onClick={()=>changeAudio({...audio,ambient:!audio.ambient})}>Ambiente {audio.ambient?"attivo":"disattivato"}</button></div><label>Volume <strong>{Math.round(audio.volume*100)}%</strong><input type="range" min="0" max="100" step="5" aria-label="Volume audio" value={Math.round(audio.volume*100)} onChange={e=>changeAudio({...audio,volume:Number(e.target.value)/100})}/></label></section>
+            <section data-testid="audio-settings" className="aurelia-audio-settings"><h3>Audio del campus</h3><div className="aurelia-audio-buttons"><AtelierCommand aria-pressed={audio.muted} onClick={()=>changeAudio({...audio,muted:!audio.muted})}>{audio.muted?"Audio disattivato":"Audio attivo"}</AtelierCommand><AtelierCommand aria-pressed={audio.ambient} onClick={()=>changeAudio({...audio,ambient:!audio.ambient})}>Ambiente {audio.ambient?"attivo":"disattivato"}</AtelierCommand></div><label>Volume <strong>{Math.round(audio.volume*100)}%</strong><input type="range" min="0" max="100" step="5" aria-label="Volume audio" value={Math.round(audio.volume*100)} onChange={e=>changeAudio({...audio,volume:Number(e.target.value)/100})}/></label></section>
             {game.log.length>0&&<p className="mt-2 text-xs text-mist">Ultima notizia: {game.log[0]?.text}</p>}
           </section>
         )}
@@ -803,13 +804,13 @@ export function AureliaGame() {
       </main>
 
       <nav aria-label="Gestione campus" className="aurelia-dock dock safe-bot z-20">
-        <Nav icon={<MapIcon />} label="Campus" on={tab === "map"} click={() => setTab("map")} />
-        <Nav icon={<ScrollText />} label="Contratti" on={tab === "deals"} click={() => setTab("deals")} dot={game.offers.length > 0} />
-        <Nav icon={<FlaskConical />} label="Ricerca" on={tab === "research"} click={() => setTab("research")} dot={game.pipeline.some((item) => item.waiting)} />
-        <Nav icon={<GitBranch />} label="Tecnologie" on={tab === "tech"} click={() => setTab("tech")} dot={TECH.some((tech) => !hasTech(game, tech.id) && !techGate(game, tech.id))} />
-        <Nav icon={<Users />} label="Staff" on={tab === "team"} click={() => setTab("team")} dot={peopleWaiting(game)} />
+        <Nav icon={<AtelierIcon name="campus" />} label="Campus" on={tab === "map"} click={() => setTab("map")} />
+        <Nav icon={<AtelierIcon name="contracts" />} label="Contratti" on={tab === "deals"} click={() => setTab("deals")} dot={game.offers.length > 0} />
+        <Nav icon={<AtelierIcon name="research" />} label="Ricerca" on={tab === "research"} click={() => setTab("research")} dot={game.pipeline.some((item) => item.waiting)} />
+        <Nav icon={<AtelierIcon name="tech" />} label="Tecnologie" on={tab === "tech"} click={() => setTab("tech")} dot={TECH.some((tech) => !hasTech(game, tech.id) && !techGate(game, tech.id))} />
+        <Nav icon={<AtelierIcon name="staff" />} label="Staff" on={tab === "team"} click={() => setTab("team")} dot={peopleWaiting(game)} />
         <Nav
-          icon={<Landmark />}
+          icon={<AtelierIcon name="finance" />}
           label="Bilancio"
           on={tab === "world"}
           click={() => setTab("world")}
@@ -836,7 +837,8 @@ function Nav({ icon, label, on, click, dot }: { icon: ReactNode; label: string; 
         click();
       }}
       aria-current={on?"page":undefined}
-      className={`mx-0.5 my-1 flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-[10px] font-semibold transition-all cursor-pointer ${
+      data-atelier="navigation"
+      className={`atelier-nav-icon mx-0.5 my-1 flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-[10px] font-semibold transition-all cursor-pointer ${
         on
           ? "bg-teal/15 text-teal shadow-sm scale-[1.04]"
           : "text-mist hover:text-ink hover:bg-card/60"
@@ -898,26 +900,10 @@ function Sheet({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            aria-label={collapsed ? "Espandi scheda" : "Riduci scheda"}
-            aria-expanded={!collapsed}
-            title={collapsed ? "Espandi" : "Riduci a barra"}
-            onClick={() => setCollapsed((v) => !v)}
-            className="grid h-9 w-9 place-items-center rounded-full bg-paper hover:bg-card border border-line/70 text-mist hover:text-ink transition-all cursor-pointer active:scale-95 shadow-2xs"
-          >
-            {collapsed ? <ChevronUp className="h-4 w-4 text-teal" /> : <ChevronDown className="h-4 w-4" />}
-          </button>
-
-          <button
-            type="button"
-            aria-label={back ? "Chiudi scheda" : "Chiudi"}
-            title="Chiudi pannello (ESC)"
-            onClick={onClose}
-            className="grid h-9 w-9 place-items-center rounded-full bg-paper hover:bg-card border border-line/70 text-mist hover:text-ink transition-all cursor-pointer active:scale-95 shadow-2xs"
-          >
-            {back ? <ArrowLeft className="h-4 w-4" /> : <X className="h-4 w-4" />}
-          </button>
+          <AtelierCommand variant="deck" iconOnly aria-label={collapsed?"Espandi scheda":"Riduci scheda"} aria-expanded={!collapsed} title={collapsed?"Espandi":"Riduci a barra"} onClick={()=>setCollapsed(v=>!v)}>
+            {collapsed?<ChevronUp className="h-4 w-4"/>:<ChevronDown className="h-4 w-4"/>}
+          </AtelierCommand>
+          <AtelierCommand variant="deck" iconOnly glyph="close" aria-label={back?"Chiudi scheda":"Chiudi"} title="Chiudi pannello" onClick={onClose}/>
         </div>
       </div>
 
