@@ -227,7 +227,7 @@ async function run(profile){
     const openWelfare=async()=>{
       await page.getByRole("button",{name:"Staff",exact:true}).click();
       await openWelfarePanel();
-      await welfarePanel.locator("button.aurelia-welfare-room").filter({hasText:new RegExp(type==="lounge"?"Sala relax":"Mensa","i")}).first().click();
+      await welfarePanel.getByTestId("welfare-room-"+welfareRoom.id).click();
       await welfareInspector.getByTestId("welfare-service").waitFor({state:"visible"});
     };
     for(const [index,id] of (type==="lounge"?["divano","caffe"]:["tavolo-mensa","bancone-mensa"]).entries()){
