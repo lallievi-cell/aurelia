@@ -702,7 +702,8 @@ function drawCorridor(ctx: CanvasRenderingContext2D, game: Game, c: number, r: n
   ];
   for (const [a, b, dc, dr] of edges) {
     const other = game.tiles[r + dr]?.[c + dc];
-    const open = !!other && ((other.corridor && !other.roomId) || !!other.roomId);
+    const entry=other?.roomId?campusNavigation(game).doors.get(other.roomId):undefined;
+    const open=!!other&&(other.roomId?!!entry&&entry.inside.c===c+dc&&entry.inside.r===r+dr&&entry.outside.c===c&&entry.outside.r===r:other.corridor);
     if (open) continue;
     const o = outward(a, b, x, y);
     edgeBand(ctx, a, b, o.x, o.y, 2.5 * m.zoom, "#d4cbb8");
@@ -718,7 +719,8 @@ function drawCorridor(ctx: CanvasRenderingContext2D, game: Game, c: number, r: n
     [0, -1],
   ] as const) {
     const other = game.tiles[r + dr]?.[c + dc];
-    if (!other?.roomId && !(other?.corridor && !other.roomId)) continue;
+    const entry=other?.roomId?campusNavigation(game).doors.get(other.roomId):undefined;
+    if(!other||(other.roomId?!(entry&&entry.inside.c===c+dc&&entry.inside.r===r+dr&&entry.outside.c===c&&entry.outside.r===r):!other.corridor))continue;
     const dx = ((dc - dr) * m.TW) / 2;
     const dy = ((dc + dr) * m.TH) / 2;
     ctx.moveTo(x, y);
