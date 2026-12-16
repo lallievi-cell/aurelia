@@ -57,10 +57,10 @@ export function sampleIdleRoute(route:IdleRoute,offset:number){
  return {point:route[0]!,angle:0};
 }
 /** Start every newly eligible routine at home. Timing is independent of sim speed. */
-export function sampleIdleRoutine(age:number,seed:number,route:IdleRoute|null){
+export function sampleIdleRoutine(age:number,seed:number,route:IdleRoute|null,oneCycle=false){
  const length=route?idleRouteLength(route):0,rest=2.2+seed*3.2,travel=length/.72,dwell=1.5+seed;
  const period=rest+travel*2+dwell+2.5;
- const t=Math.max(0,age)%period;
+ const t=oneCycle?Math.min(Math.max(0,age),period-.001):Math.max(0,age)%period;
  if(!route||!length)return {beat:idleBeat(age,seed,false),offset:0,direction:0};
  const offset=t<rest?0:t<rest+travel?(t-rest)*.72:t<rest+travel+dwell?length:t<rest+2*travel+dwell?Math.max(0,length-(t-rest-travel-dwell)*.72):0;
  const direction=t>=rest&&t<rest+travel?1:t>=rest+travel+dwell&&t<rest+travel*2+dwell?-1:0;
