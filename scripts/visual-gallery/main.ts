@@ -2,21 +2,24 @@ import * as THREE from "three";
 import { STARTER_ASSETS, createStarterAsset, type StarterAssetId, type AssetActivity } from "../../src/tycoon/art/starterAssets.ts";
 
 import { createSampleRoom, type SampleRoomKind } from "../../src/tycoon/art/sampleRooms.ts";
+import { createStarterInterior, type InteriorKind } from "../../src/tycoon/art/starterInteriors.ts";
 
 const gallery=document.querySelector<HTMLElement>("#gallery")!;
 type View={renderer:THREE.WebGLRenderer;scene:THREE.Scene;camera:THREE.OrthographicCamera;asset:ReturnType<typeof createStarterAsset>;host:HTMLElement;draw:()=>void};
 const views:View[]=[];
 let state:AssetActivity="idle",angle=0;
+const furnitureLabels:Record<InteriorKind,{name:string;motif:string}>={hq:{name:"Reception",motif:"Legno, documenti e monitor"},warehouse:{name:"Scaffalatura",motif:"Ripiani industriali e contenitori"},pilot:{name:"Bancone pilota",motif:"Superfici lavabili e accessori"},qc:{name:"Bancone QC",motif:"Portacampioni e materiali analitici"}};
 const entries=[
-  ...(["pilot","qc"] as SampleRoomKind[]).map(kind=>({id:"room-"+kind,kind,assetId:null,name:kind==="pilot"?"Laboratorio pilota":"Controllo qualità",motif:"Stanza campione · pareti sezionabili",room:kind,maxLevel:1})),
-  ...(Object.keys(STARTER_ASSETS) as StarterAssetId[]).map(id=>({id,kind:null,assetId:id,...STARTER_ASSETS[id]}))
+  ...(Object.keys(furnitureLabels) as InteriorKind[]).map(interior=>({id:"interior-"+interior,kind:null,interior,assetId:null,...furnitureLabels[interior],room:interior,maxLevel:1})),
+  ...(["pilot","qc"] as SampleRoomKind[]).map(kind=>({id:"room-"+kind,kind,interior:null,assetId:null,name:kind==="pilot"?"Laboratorio pilota":"Controllo qualità",motif:"Stanza campione · pareti sezionabili",room:kind,maxLevel:1})),
+  ...(Object.keys(STARTER_ASSETS) as StarterAssetId[]).map(id=>({id,kind:null,interior:null,assetId:id,...STARTER_ASSETS[id]}))
 ];
 for(const meta of entries){
   const id=meta.id;
   const card=document.createElement("article");
-  card.className=meta.kind?"asset room-sample":"asset";card.dataset.asset=id;
+  card.className=meta.kind?"asset room-sample":meta.interior?"asset interior-sample":"asset";card.dataset.asset=id;
   const host=document.createElement("div");host.className="viewer";
-  const tag=document.createElement("span");tag.className="tag";tag.textContent=meta.room==="pilot"?"PILOTA":"CONTROLLO QUALITÀ";host.append(tag);
+  const tag=document.createElement("span");tag.className="tag";tag.textContent=({hq:"DIREZIONE",warehouse:"MAGAZZINO",pilot:"PILOTA",qc:"CONTROLLO QUALITÀ"} as const)[meta.room];host.append(tag);
   const label=document.createElement("div");label.className="label";
   const title=document.createElement("div");const h=document.createElement("h2");h.textContent=meta.name;
   const desc=document.createElement("p");desc.textContent=meta.motif;title.append(h,desc);
@@ -34,7 +37,18 @@ for(const meta of entries){
   scene.add(sun);
   const rim=new THREE.DirectionalLight("#CFE5E7",1.3);rim.position.set(-4,2,-3);scene.add(rim);
   const sample=meta.kind?createSampleRoom(meta.kind):null;
-  const asset=sample??createStarterAsset(meta.assetId!);scene.add(asset.root);
+  const furniture=meta.interior?createStarterInterior({kind:meta.interior,width:7.2,depth:4.8,occupied:[]}):null;
+  if(furniture){
+    // Isolated turntable: normalize the preview pivot, not the live placement.
+    const child=furniture.children[0]!;
+    child.position.set(0,0,0);child.rotation.y=0;
+  }
+  const furnitureAsset=furniture?{root:furniture,pose(){},dispose(){
+    const gs=new Set<THREE.BufferGeometry>(),ms=new Set<THREE.Material>();
+    furniture.traverse(o=>{if(o instanceof THREE.Mesh){gs.add(o.geometry);if(!Array.isArray(o.material))ms.add(o.material);}});
+    gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());furniture.removeFromParent();furniture.clear();
+  }}:null;
+  const asset=sample??furnitureAsset??createStarterAsset(meta.assetId!);scene.add(asset.root);
   const base=new THREE.Mesh(new THREE.BoxGeometry(2.12,.10,1.95),new THREE.MeshStandardMaterial({color:"#EDE5D2",roughness:.93}));
   base.position.y=-.052;base.receiveShadow=true;if(!sample)scene.add(base);else{base.geometry.dispose();base.material.dispose();}
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:"#D5E6DF",roughness:1}));
@@ -44,7 +58,7 @@ for(const meta of entries){
     const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
     const aspect=w/h,half=sample?Math.max(3.7,4.9/aspect):Math.max(1.48,1.42/aspect);
     camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();
-    const a=angle+Math.PI*.22;if(sample){sample.setViewAngle(a);camera.position.set(Math.sin(a)*10,7.8,Math.cos(a)*10);camera.lookAt(0,.75,0);}else{camera.position.set(Math.sin(a)*5,3.8,Math.cos(a)*5);camera.lookAt(0,.91,0);}
+    const a=angle+Math.PI*.22;if(sample){sample.setViewAngle(a);camera.position.set(Math.sin(a)*10,7.8,Math.cos(a)*10);camera.lookAt(0,.75,0);}else{camera.position.set(Math.sin(a)*5,3.8,Math.cos(a)*5);camera.lookAt(0,furniture? .62:.91,0);}
     renderer.setSize(w,h,false);renderer.render(scene,camera);
   }
   views.push({renderer,scene,camera,asset,host,draw});

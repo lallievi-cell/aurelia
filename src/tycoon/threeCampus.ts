@@ -8,6 +8,7 @@ import { createCampusLighting, ContactShadows, type ContactFootprint } from "@/t
 import { RenderBudget, renderPixelRatio, terrainSignature } from "@/tycoon/art/renderBudget";
 import { createStarterAsset, hasStarterAsset, type StarterAsset, type AssetActivity } from "@/tycoon/art/starterAssets";
 import { ROOM_ART } from "@/tycoon/art/direction";
+import { createStarterInterior, interiorReservations, isStarterInterior } from "@/tycoon/art/starterInteriors";
 import { campusNavigation } from "@/tycoon/engine/navigation";
 import { staffPresentation, type StaffPresentation } from "@/tycoon/engine/staffPresentation";
 import { syncStaffPlayback, advanceStaffPlayback, displayedStaffPose, type StaffPlayback } from "@/tycoon/engine/staffPlayback";
@@ -1131,7 +1132,7 @@ export class ThreeCampus {
     const smartDoor = this.findSmartRoomDoor(room, game);
 
     // 1. FLOOR COLOR BASED ON OVERLAY MODE
-    const starterTheme = room.type==="pilot"||room.type==="qc" ? ROOM_ART[room.type] : null;
+    const starterTheme = isStarterInterior(room.type) ? ROOM_ART[room.type] : null;
     let floorColor = online ? (starterTheme ? new THREE.Color(starterTheme.floor).getHex() : theme.floor) : 0x94a3b8;
     let emissiveColor = 0x000000;
     let emissiveInt = 0;
@@ -1196,6 +1197,12 @@ export class ThreeCampus {
     this.roomEnvelopes.push(envelope);
     roomRoot.add(envelope.root);
 
+    // 4. Starter interiors: optional decorative furniture, never an equipment slot.
+    if(isStarterInterior(room.type)){
+      const reserved=interiorReservations(room.w,room.h,anchorTiles(room).map(p=>({c:p.c-room.c,r:p.r-room.r})));
+      const furniture=createStarterInterior({kind:room.type,width:roomW,depth:roomD,door:envelope.root.userData.door??undefined,occupied:reserved});
+      roomRoot.add(furniture);
+    }else{
     // --- 4. BUILT-IN LAB CASEWORK & ENVIRONMENTAL TELEMETRY ---
     const benchW = Math.min(1.4, roomW * 0.45);
     const benchH = 0.46;
@@ -1231,6 +1238,7 @@ export class ThreeCampus {
     emsDisplay.position.set(benchX, 0.16 + benchH + 0.32, -roomD / 2 + wallThick + 0.03);
     roomRoot.add(emsDisplay);
 
+    }
     // --- 5. LEVEL 2 & LEVEL 3 EXPANSION ARCHITECTURE ---
     if (room.level >= 2) {
       const hepa = new THREE.Mesh(
@@ -2061,7 +2069,7 @@ export class ThreeCampus {
       if(now-this.lastEvidenceMs>=500||!continuous){
         this.lastEvidenceMs=now;
         const info=this.renderer.info;
-        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,z:this.camTarget.z,moving:!!this.cameraMotion},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null,roomEnvelopes:this.roomEnvelopes.map(e=>e.root.userData)});
+        this.renderer.domElement.dataset.renderStats=JSON.stringify({tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,z:this.camTarget.z,moving:!!this.cameraMotion},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null,roomEnvelopes:this.roomEnvelopes.map(e=>e.root.userData),interiors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>c.name.startsWith("aurelia-interior-")).map(c=>({roomId:r.userData.roomId,...c.userData})))});
       }
     } catch {
       // Catch transient context loss on mobile
