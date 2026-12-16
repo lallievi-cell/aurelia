@@ -240,7 +240,7 @@ async function run(profile){
       }
       if(!fixture.owned.includes("logistica"))fixture.owned.push("logistica");
       for(const [type,c,r,w,h,slots,items] of [
-        ["warehouse",8,0,3,2,3,[{defId:"scaffale",level:3,matKey:"api"},{defId:"scaffale",level:2,matKey:"solvent"},{defId:"scaffale",level:1,matKey:"eccipient"}]],
+        ["warehouse",8,0,3,2,3,[{defId:"scaffale",level:3,mat:"api"},{defId:"scaffale",level:2,mat:"solvent"},{defId:"scaffale",level:1,mat:"eccipient"}]],
         ["cold",12,0,2,2,2,[{defId:"freezer",level:3}]],
         ["power",9,8,2,2,2,[{defId:"trasformatore",level:3},{defId:"generatore",level:3}]],
         ["water",12,8,2,2,2,[{defId:"pw",level:1},{defId:"wfi",level:1}]]
