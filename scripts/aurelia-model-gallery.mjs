@@ -1,0 +1,25 @@
+import { chromium } from "playwright";
+import { mkdir, writeFile } from "node:fs/promises";
+import assert from "node:assert/strict";
+const out="test-results/aurelia-model-gallery";
+await mkdir(out,{recursive:true});
+const browser=await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+const report={errors:[],screenshots:[]};
+try{
+ const page=await browser.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:1});
+ page.on("pageerror",err=>report.errors.push(err.message));
+ page.on("console",msg=>{if(msg.type()==="error")report.errors.push(msg.text());});
+ await page.goto("http://127.0.0.1:8081/",{waitUntil:"domcontentloaded"});
+ await page.locator('body[data-ready="true"]').waitFor({timeout:60000});
+ assert.equal(await page.locator(".asset canvas").count(),5);
+ assert.ok(await page.locator(".asset canvas").evaluateAll(cs=>cs.every(c=>c.width>0&&c.height>0)));
+ for(const [label,action] of [["idle",null],["working","Al lavoro"],["offline","Non operativo"],["reverse","Ruota vista"]]){
+   if(action)await page.getByRole("button",{name:action,exact:true}).click();
+   await page.waitForTimeout(500);
+   const name=label+".png";await page.screenshot({path:out+"/"+name,fullPage:true,timeout:60000});report.screenshots.push(name);
+ }
+ assert.deepEqual(report.errors,[]);
+}finally{
+ await writeFile(out+"/report.json",JSON.stringify(report,null,2));
+ await browser.close();
+}
