@@ -118,3 +118,37 @@ export function createStarterInterior(o:InteriorOptions){
   }
   return root;
 }
+
+/** Flat architectural finish; no furniture, collision or simulated capacity. */
+export function createInteriorSurface(kind:InteriorKind,width:number,depth:number){
+  const root=new THREE.Group();root.name="aurelia-surface-"+kind;
+  const w=width*.98-.12,d=depth*.98-.12;
+  const palette={hq:"#BFA583",warehouse:"#B7A98C",pilot:"#AFC6BD",qc:"#BDC8D8"};
+  const material=new THREE.MeshStandardMaterial({color:palette[kind],roughness:.92});
+  const geometry=new THREE.BoxGeometry(1,1,1);
+  const pieces:{x:number;z:number;w:number;d:number}[]=[];
+  const seam=(x:number,z:number,w:number,d:number)=>pieces.push({x,z,w,d});
+  if(kind==="hq"){
+    // Narrow, staggered board joints give the executive floor its warm timber identity.
+    const n=Math.ceil(w/.48),bw=w/n;
+    for(let i=1;i<n;i++)seam(-w/2+i*bw,0,.012,d);
+    for(let i=0;i<n;i++){
+      const x=-w/2+(i+.5)*bw;
+      for(let z=-d/2+((i%2)? .65:1.3);z<d/2-.16;z+=1.3)seam(x,z,bw-.012,.012);
+    }
+  }else{
+    // Broad industrial / resin panels, distinct subtle joint spacings.
+    const step=kind==="warehouse"?2.4:kind==="pilot"?1.2:1.6;
+    for(let x=-w/2+step;x<w/2-.16;x+=step)seam(x,0,.016,d);
+    for(let z=-d/2+step;z<d/2-.16;z+=step)seam(0,z,w,.016);
+  }
+  if(!pieces.length){geometry.dispose();material.dispose();return root;}
+  const mesh=new THREE.InstancedMesh(geometry,material,pieces.length);
+  const dummy=new THREE.Object3D();
+  pieces.forEach((p,i)=>{
+    dummy.position.set(p.x,.162,p.z);dummy.scale.set(p.w,.003,p.d);
+    dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
+  });
+  mesh.instanceMatrix.needsUpdate=true;mesh.receiveShadow=true;mesh.computeBoundingSphere();
+  root.add(mesh);root.userData={kind,joints:pieces.length};return root;
+}
