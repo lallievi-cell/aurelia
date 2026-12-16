@@ -159,6 +159,7 @@ import { researchOverview,pipelineBoard,type ResearchStatus } from "@/tycoon/eng
 import { researchDossier } from "@/tycoon/engine/researchDossier";
 import { researchStrategy } from "@/tycoon/engine/researchStrategy";
 import { researchLabOverview } from "@/tycoon/engine/researchLabOverview";
+import { technologyOverview } from "@/tycoon/engine/technologyOverview";
 import { DecisionModal } from "@/components/DecisionModal";
 import { FinanceView } from "@/components/FinanceView";
 
@@ -1783,35 +1784,41 @@ function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string
   const branches = ["casa", "impianto", "qualita", "molecole"] as const;
   const [branch, setBranch] = useState<Branch>("casa");
   const rate = scienceRate(game);
-  const ready = (id: Branch) => TECH.filter((tech) => tech.branch === id && !hasTech(game, tech.id) && !techGate(game, tech.id)).length;
-  const list = TECH.filter((tech) => tech.branch === branch);
+  const overview=technologyOverview(game);
+  const ready=(id:Branch)=>overview.branches.find(b=>b.branch===id)?.ready??0;
+  const [techFilter,setTechFilter]=useState<"all"|"ready"|"owned"|"blocked">("all");
+  const list=overview.rows.filter(r=>r.tech.branch===branch&&(techFilter==="all"||(techFilter==="owned"?r.state==="owned"||r.state==="mastered":r.state===techFilter)));
   return (
     <div data-testid="technology-console" className="aurelia-science-console atelier-console atelier-technologies mx-auto grid gap-3">
       <header className="aurelia-science-hero">
         <p className="aurelia-science-kicker">SVILUPPO TECNOLOGICO</p>
         <h2 className="font-display text-3xl">Tecnologie</h2>
         <p className="text-sm text-mist">
-          Scienza {Math.floor(game.science)} · entra {rate.toFixed(1).replace(".", ",")}/sett. · {game.tech.length} di {TECH.length} in casa
+          Scienza {Math.floor(game.science)} · entra {rate.toFixed(1).replace(".", ",")}/sett. · {overview.owned} di {TECH.length} sbloccate
         </p>
       </header>
+      <div className="aurelia-research-summary" data-testid="technology-status-summary"><div><small>Sbloccate</small><strong>{overview.owned}/{overview.rows.length}</strong></div><div><small>Disponibili</small><strong>{overview.ready}</strong></div><div><small>Bloccate</small><strong>{overview.blocked}</strong></div><div><small>Approfondite</small><strong>{overview.mastered}</strong></div></div>
       <ResearchCapacity game={game} apply={apply} onRoom={onRoom}/>
       <div className="aurelia-tech-branches" role="group" aria-label="Rami tecnologici">
         {branches.map((id) => {
           const n = ready(id);
           return (
             <button key={id} type="button" aria-pressed={branch===id} onClick={() => setBranch(id)} className={`min-h-11 rounded-xl px-2 text-sm ${branch === id ? "bg-ink text-card" : "bg-card text-ink"}`}>
-              <span>{BRANCH_LABEL[id]}</span><small>{n} disponibili</small>
+              <span>{BRANCH_LABEL[id]}</span><small>{n} disponibili · {overview.branches.find(b=>b.branch===id)?.owned??0}/{overview.branches.find(b=>b.branch===id)?.total??0}</small>
             </button>
           );
         })}
       </div>
-      {list.map((tech) => {
-        const owned = hasTech(game, tech.id);
-        const deep = hasMastery(game, tech.id);
-        const gate = owned ? null : techGate(game, tech.id);
+      <div className="aurelia-roster-filter aurelia-technology-filters" role="group" aria-label="Filtra tecnologie">{([{id:"all",label:"Tutte"},{id:"ready",label:"Disponibili"},{id:"owned",label:"Sbloccate"},{id:"blocked",label:"Bloccate"}] as const).map(f=><button type="button" key={f.id} aria-pressed={techFilter===f.id} onClick={()=>setTechFilter(f.id)}>{f.label}</button>)}</div>
+      {list.length===0&&<p className="text-sm text-mist" data-testid="technology-filter-empty">Nessuna tecnologia corrisponde al filtro in questo ramo.</p>}
+      {list.map(row => {
+        const tech=row.tech;
+        const owned = row.state==="owned"||row.state==="mastered";
+        const deep = row.state==="mastered";
+        const gate = row.gate;
         const again = owned && !deep ? masteryGate(game, tech.id) : null;
         const cost = masteryCost(tech.id);
-        const opens = techOpens(tech.id);
+        const opens = row.opens;
         const stamp = deep ? "Approfondita" : owned ? "Sbloccata" : gate ? "Bloccata" : "Disponibile";
         const ink = deep ? "#12262c" : owned ? "#1b7a64" : gate ? "#8aa0a6" : "#c88812";
         return (
