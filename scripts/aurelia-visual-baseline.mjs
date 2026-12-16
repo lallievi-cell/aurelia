@@ -70,6 +70,18 @@ async function capture(page,result,label){
   assert.equal(stats.roomEnvelopes?.length,game.rooms.length,"live room envelope per saved room");
   assert.ok(stats.roomEnvelopes.every(e=>e.sides===4&&e.cutaways.length===2),"four wall kits with two visible upper walls at diagonal");
   assert.equal(stats.roomEnvelopes.filter(e=>e.door!==null).length,stats.corridors.thresholds,"doors and corridor thresholds agree");
+  const starterRooms=game.rooms.filter(r=>["hq","warehouse","pilot","qc"].includes(r.type));
+  assert.deepEqual(stats.interiors.map(i=>i.roomId).sort(),starterRooms.map(r=>r.id).sort(),"starter interiors attached to live rooms");
+  for(const interior of stats.interiors){
+    const room=starterRooms.find(r=>r.id===interior.roomId);
+    assert.equal(interior.kind,room.type);
+    if(interior.placement){
+      const b=interior.placement.bounds;
+      assert.ok(Math.abs(b.x)+b.width/2<=room.w*1.2-.16+1e-6);
+      assert.ok(Math.abs(b.z)+b.depth/2<=room.h*1.2-.16+1e-6);
+    }
+  }
+  assert.ok(stats.interiors.some(i=>i.placement),"at least one safe starter furnishing visible");
   const installedCount=game.rooms.reduce((n,r)=>n+r.slots.filter(s=>s.item).length,0);
   assert.equal(stats.contactShadows,installedCount,"one contact footprint for each installed workstation");
   assert.equal(typeof stats.shadowMap,"boolean","shadow budget must be reported");
