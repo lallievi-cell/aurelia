@@ -1,0 +1,46 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { mkdirSync, writeFileSync } from "node:fs";
+import ts from "typescript";
+
+// Load actual TS simulation modules without starting React, Vite or a database.
+const root = fileURLToPath(new URL("../", import.meta.url));
+const cache = new Map();
+function load(path) {
+  const filename = resolve(root, path);
+  if (cache.has(filename)) return cache.get(filename).exports;
+  const mod = { exports: {} };
+  cache.set(filename, mod);
+  const nativeRequire = createRequire(filename);
+  const localRequire = (id) => id.startsWith("@/")
+    ? load("src/" + id.slice(2) + ".ts")
+    : nativeRequire(id);
+  const compiled = ts.transpileModule(readFileSync(filename, "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
+  }).outputText;
+  new Function("require", "module", "exports", "__filename", "__dirname", compiled)(
+    localRequire, mod, mod.exports, filename, dirname(filename)
+  );
+  return mod.exports;
+}
+
+const calibration=load("src/tycoon/engine/starterCalibration.ts");
+const seeds=Array.from({length:20},(_,i)=>42+i*37);
+const trials=[];
+for(const profile of calibration.PROFILES){
+  for(const seed of seeds){
+    const t=calibration.starterTrial(profile,seed);
+    assert.deepEqual(t.errors,[],profile+" "+seed);
+    for(const s of t.samples){assert.equal(s.reconciliationErrors,0);assert.ok(Number.isSafeInteger(s.cash));}
+    trials.push(t);
+  }
+  console.log("AURELIA_CALIBRATION_PROGRESS",profile,trials.length);
+}
+const summary=calibration.summarizeTrials(trials);
+for(const row of summary)console.log("AURELIA_CALIBRATION",JSON.stringify(row));
+mkdirSync("test-results/aurelia-calibration",{recursive:true});
+writeFileSync("test-results/aurelia-calibration/results.json",JSON.stringify({seeds,summary,trials:trials.map(({trace,...t})=>t)},null,2));
+assert.equal(trials.length,140);
