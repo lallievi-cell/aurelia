@@ -134,7 +134,7 @@ import {
   type Stage,
 } from "@/tycoon/model";
 import { clearGame, loadGame, saveGame } from "@/tycoon/save";
-import { campusHint, roomIssue } from "@/tycoon/engine/guidance";
+import { campusHint, roomIssue, loungeBuildCell } from "@/tycoon/engine/guidance";
 import { buyIntroUpgrade, introUpgrades, setGuideHidden, weekDurationMs, canAdvance, shouldPauseForDelivery } from "@/tycoon/engine/session";
 import { fireConfetti } from "@/tycoon/celebrate";
 import { xpForSkill } from "@/tycoon/staff_xp";
@@ -657,7 +657,7 @@ export function AureliaGame() {
             {tab === "deals" ? <Deals game={game} apply={apply} onRoom={(id)=>{setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
             {tab === "research" ? <Research game={game} apply={apply} indication={indication} setIndication={setIndication} /> : null}
             {tab === "tech" ? <TechTree game={game} apply={apply} /> : null}
-            {tab === "team" ? <Team game={game} apply={apply} /> : null}
+            {tab === "team" ? <Team game={game} apply={apply} onComfort={(id,site)=>{setMovingRoomId(null);setRoomId(id);setCell(site);setTab("map");}} /> : null}
             {tab === "world" ? (
               <FinanceView
                 game={game}
@@ -1662,6 +1662,11 @@ function TechTree({ game, apply }: { game: Game; apply: (g: Game | string) => vo
         </p>
       </header>
       <ResearchCapacity game={game} apply={apply}/>
+      {game.stats.batches>0&&<section className="badge grid gap-2 px-4 py-3" aria-label="Comfort del personale">
+        <p className="font-semibold">Comfort del personale</p>
+        <p className="text-sm text-mist">{lounge?"Controlla i posti disponibili e le pause.":loungeSite?"Una sala relax vicina permette di recuperare energia anche durante le attese.":"Libera uno spazio di 2×2 vicino a un corridoio collegato."}</p>
+        <button type="button" data-testid="staff-comfort-action" disabled={!lounge&&!loungeSite} onClick={()=>onComfort(lounge?.id??null,loungeSite??null)} className="min-h-11 rounded-full bg-teal px-3 font-semibold text-card disabled:opacity-50">{lounge?"Apri sala relax":"Trova spazio per la sala relax"}</button>
+      </section>}
       <div className="flex w-full min-w-0 gap-2 overflow-x-auto pb-1">
         {branches.map((id) => {
           const n = ready(id);
@@ -1761,12 +1766,14 @@ function Pips({ n }: { n: number }) {
   );
 }
 
-function Team({ game, apply }: { game: Game; apply: (g: Game | string) => void }) {
+function Team({ game, apply, onComfort }: { game: Game; apply: (g: Game | string) => void; onComfort:(id:string|null,site:{c:number;r:number}|null)=>void }) {
   const [role, setRole] = useState<Role | "tutti">("tutti");
   const cap = headroom(game);
   const bench = game.staff.filter((member) => !member.roomId).reduce((sum, member) => sum + member.salary, 0);
   const visible = role === "tutti" ? game.staff : game.staff.filter((member) => member.role === role);
   const waiting = role === "tutti" ? game.candidates : game.candidates.filter((member) => member.role === role);
+  const lounge=game.rooms.find(r=>r.type==="lounge");
+  const loungeSite=!lounge&&game.stats.batches>0?loungeBuildCell(game):undefined;
   return (
     <div className="mx-auto grid max-w-lg gap-3">
       <header className="badge px-4 py-3" style={{ boxShadow: "inset 5px 0 0 #1b7a64, 0 8px 18px rgba(18,38,44,.05)" }}>
