@@ -4,6 +4,7 @@ import { idleActivity } from "@/tycoon/art/staffIdleActivities";
 import { staffWorkMotion } from "@/tycoon/art/staffWorkMotion";
 import { staffAttire } from "@/tycoon/art/staffAttire";
 import { staffExpression,staffPersonality } from "@/tycoon/art/staffPersonality";
+import { turnStaff,gaitEnvelope,localApproachDistance } from "@/tycoon/art/staffLocomotion";
 import { welfareSeat,seatPhase,planSeatApproach } from "@/tycoon/art/staffSeat";
 import { planSocialPairs,socialBeat,type SocialPair } from "@/tycoon/art/staffSocial";
 import { isCommonIdle,mayVisitRefreshment,planBreakVisit,atBreakStop } from "@/tycoon/art/staffBreak";
@@ -12,7 +13,7 @@ import { createEquipmentPreview,type EquipmentPreview } from "@/tycoon/art/equip
 import { createSampleTrolley,sampleTransfer,productionEffectKey } from "@/tycoon/art/productionEffects";
 import { batchEquipment, type EquipmentBatchStats } from "@/tycoon/art/equipmentBatch";
 import { StaffBatch } from "@/tycoon/art/staffBatch";
-import { createStaffRig,poseStaffRig,poseSeatedStaff,applyStaffExpression,staffSeed,type StaffRig } from "@/tycoon/art/staffRig";
+import { createStaffRig,poseStaffRig,poseSeatedStaff,applyStaffExpression,captureStaffPose,blendStaffPose,staffSeed,type StaffRig,type StaffPoseSnapshot } from "@/tycoon/art/staffRig";
 import { createRoomSelection, placeRoomLabels, visibleRoomHit } from "@/tycoon/art/roomReadability";
 import { createRoomEnvelope, WALL_THICKNESS, type RoomEnvelope } from "@/tycoon/art/roomEnvelope";
 import { corridorModules, createCorridorArchitecture } from "@/tycoon/art/corridorArchitecture";
@@ -125,6 +126,7 @@ interface StaffAgent {
   fixedStation?:boolean;
   stateTimer: number;
   walkCycle: number;
+  gait?:number;
   seed: number;
   routePlayback?:StaffPlayback;
   seatApproach?:{key:string;route:IdleRoute|null};
@@ -1408,7 +1410,7 @@ export class ThreeCampus {
     return staffWorkMotion(pose,gear?.defId);
   }
   private settleStaffAgent(agent:StaffAgent,row:StaffPresentation){
-    agent.currentPos.copy(this.staffStation(row));agent.group.position.copy(agent.currentPos);
+    agent.currentPos.copy(this.staffStation(row));agent.group.position.copy(agent.currentPos);agent.gait=0;
     this.updateStaffAttire(agent);
     const station=this.staffStances.get(row.staffId)?.station;
     if(station)agent.group.rotation.y=Math.atan2((station.minX+station.maxX)/2-agent.currentPos.x,(station.minZ+station.maxZ)/2-agent.currentPos.z);
@@ -2194,10 +2196,12 @@ export class ThreeCampus {
       }
     }
     let wardrobeChanged=false;
+    const previousPoses=new Map<string,StaffPoseSnapshot>();
     const members=new Map(this.currentGame?.staff.map(s=>[s.id,s])??[]);
     for(const agent of this.staffAgents){
       const row=agent.presentation,previous=agent.routePlayback;
       if(!row||!previous||!this.currentGame)continue;
+      previousPoses.set(agent.id,captureStaffPose(agent.rig));
       const start=agent.currentPos.clone();
       // Return from the room-local stance to the door cell before starting a new corridor path.
       const centre=this.staffWorld(previous.cell);
@@ -2205,7 +2209,7 @@ export class ThreeCampus {
       const approach=(target:THREE.Vector3,budget:number)=>{
         const offset=target.clone().sub(agent.currentPos),distance=offset.length();
         if(distance<=budget+1e-6)agent.currentPos.copy(target);
-        else agent.currentPos.addScaledVector(offset,budget/distance);
+        else agent.currentPos.addScaledVector(offset,localApproachDistance(distance,budget)/distance);
       };
       if(previous.pending.length){
         if(agent.currentPos.distanceTo(centre)>0.01)approach(centre,localBudget);
@@ -2219,6 +2223,11 @@ export class ThreeCampus {
       const moving=movement.lengthSq()>1e-8;
       const pose=displayedStaffPose(agent.routePlayback??previous,row);
       const priorVisual=agent.group.position.clone();
+      const walk=(distance:number,clock:number)=>{
+        agent.gait=gaitEnvelope(agent.gait??0,distance,realDelta,reduced);
+        agent.walkCycle+=distance*6.2;
+        poseStaffRig(agent.rig,"walking",clock,agent.walkCycle,{gesture:"walk",strength:0,gait:agent.gait});
+      };
       agent.group.position.copy(agent.currentPos);
       const stop=activeRestStop(agent.routePlayback??previous);
       const restRoom=stop?this.currentGame.rooms.find(r=>r.id===stop.visit.roomId):undefined;
@@ -2237,9 +2246,8 @@ export class ThreeCampus {
             agent.group.position.set(sample.point.x,approach.y,sample.point.z);
             if(phase.walk){
               const angle=sample.angle+(progress>.82?Math.PI:0);
-              agent.group.rotation.y=angle;
-              agent.walkCycle+=agent.group.position.distanceTo(priorVisual)*6.2;
-              poseStaffRig(agent.rig,"walking",time,agent.walkCycle);
+              agent.group.rotation.y=turnStaff(agent.group.rotation.y,angle,realDelta,reduced);
+              walk(agent.group.position.distanceTo(priorVisual),time);
             }else{
               agent.group.position.lerp(new THREE.Vector3(seat.x,approach.y,seat.z),phase.sit);
               agent.group.rotation.y=seatSpec.yaw;
@@ -2253,12 +2261,11 @@ export class ThreeCampus {
       }
       agent.seatApproach=undefined;
       if(moving){
-        agent.group.rotation.y=Math.atan2(movement.x,movement.z);
-        agent.walkCycle+=movement.length()*6.2;
-        poseStaffRig(agent.rig,"walking",time,agent.walkCycle);
+        agent.group.rotation.y=turnStaff(agent.group.rotation.y,Math.atan2(movement.x,movement.z),realDelta,reduced);
+        walk(movement.length(),time);
       }else{
         const station=this.staffStances.get(agent.id)?.station;
-        if(station&&Math.hypot(agent.currentPos.x-this.staffStation(row).x,agent.currentPos.z-this.staffStation(row).z)<.04)agent.group.rotation.y=Math.atan2((station.minX+station.maxX)/2-agent.currentPos.x,(station.minZ+station.maxZ)/2-agent.currentPos.z);
+        if(station&&Math.hypot(agent.currentPos.x-this.staffStation(row).x,agent.currentPos.z-this.staffStation(row).z)<.04)agent.group.rotation.y=turnStaff(agent.group.rotation.y,Math.atan2((station.minX+station.maxX)/2-agent.currentPos.x,(station.minZ+station.maxZ)/2-agent.currentPos.z),realDelta,reduced);
         const settled=pose==="walking"?"idle":pose;
         const key=this.idleRoutineKey(row),route=this.idleRoutes.get(agent.id)??null;
         if(!reduced&&!previous.pending.length&&key&&["idle","waiting"].includes(settled)){
@@ -2276,8 +2283,7 @@ export class ThreeCampus {
               agent.group.rotation.y+=THREE.MathUtils.clamp(diff,-realDelta*7,realDelta*7);
             }
             if(social.walking){
-              agent.walkCycle+=agent.group.position.distanceTo(priorVisual)*6.2;
-              poseStaffRig(agent.rig,"walking",routine.age,agent.walkCycle);
+              walk(agent.group.position.distanceTo(priorVisual),routine.age);
               agent.rig.root.userData.ambientGesture="walk";agent.rig.root.userData.socialPartner=pair?pair.a===agent.id?pair.b:pair.a:null;
             }else poseStaffRig(agent.rig,settled,routine.age,agent.walkCycle,{gesture:"rest",strength:0,social:social.gesture});
             continue;
@@ -2291,8 +2297,7 @@ export class ThreeCampus {
             if(sample.direction){
               const angle=p.angle+(sample.direction<0?Math.PI:0),diff=Math.atan2(Math.sin(angle-agent.group.rotation.y),Math.cos(angle-agent.group.rotation.y));
               agent.group.rotation.y+=THREE.MathUtils.clamp(diff,-realDelta*7,realDelta*7);
-              agent.walkCycle+=agent.group.position.distanceTo(priorVisual)*6.2;
-              poseStaffRig(agent.rig,"walking",routine.age,agent.walkCycle);
+              walk(agent.group.position.distanceTo(priorVisual),routine.age);
               agent.rig.root.userData.ambientGesture="walk";
             }else if(this.breakVisitors.has(agent.id)&&atBreakStop(route,sample.offset,sample.direction)){
               poseStaffRig(agent.rig,settled,routine.age,agent.walkCycle,{gesture:"rest",strength:0});
@@ -2304,6 +2309,8 @@ export class ThreeCampus {
     }
     for(const agent of this.staffAgents){
       const member=members.get(agent.id),profile=staffPersonality(member?.trait);
+      if(agent.rig.root.userData.pose!=="walking")agent.gait=gaitEnvelope(agent.gait??0,0,realDelta,reduced);
+      const previousPose=previousPoses.get(agent.id);if(previousPose)blendStaffPose(agent.rig,previousPose,realDelta,reduced);
       applyStaffExpression(agent.rig,staffExpression(agent.rig.root.userData.pose,member?.energy,member?.morale),_time,profile,reduced);
     }
     if(wardrobeChanged)this.staffBatch.setRigs(this.staffAgents.map(a=>a.rig));
