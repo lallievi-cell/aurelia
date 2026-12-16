@@ -203,6 +203,24 @@ try{
    await staff.getByRole("button",{name:"Assunzioni",exact:true}).click();
    await staff.getByTestId("staff-recruitment").waitFor({state:"visible"});
    await capture(page,p,"staff-recruitment");
+   await page.getByRole("navigation",{name:"Gestione campus"}).getByRole("button",{name:"Bilancio",exact:true}).click();
+   const finance=page.getByTestId("finance-console");
+   await finance.waitFor({state:"visible"});
+   assert.ok((await finance.getByTestId("finance-cash").innerText()).length>0);
+   assert.equal(await finance.getByTestId("finance-capital-summary").locator("> div").count(),3);
+   assert.equal(await finance.getByTestId("finance-week-summary").locator("> div").count(),3);
+   await capture(page,p,"finance-overview");
+   const sections=finance.getByRole("group",{name:"Sezioni bilancio"});
+   await sections.getByRole("button",{name:"Prestiti",exact:true}).click();
+   assert.equal(await sections.getByRole("button",{name:"Prestiti",exact:true}).getAttribute("aria-pressed"),"true");
+   const credit=finance.getByRole("progressbar",{name:"Credito utilizzato"});
+   assert.ok(Number(await credit.getAttribute("aria-valuenow"))>=0);
+   await capture(page,p,"finance-credit");
+   await finance.getByRole("button",{name:"Mostra finanza avanzata",exact:true}).click();
+   await sections.getByRole("button",{name:"Investitori",exact:true}).click();
+   await capture(page,p,"finance-investors");
+   await finance.getByRole("button",{name:"Nascondi finanza avanzata",exact:true}).click();
+   assert.equal(await sections.getByRole("button",{name:"Bilancio",exact:true}).getAttribute("aria-pressed"),"true");
    assert.deepEqual(p.errors,[]);p.complete=true;
   }catch(e){p.failure=String(e);await page.screenshot({path:dir+"/"+name+"-failure.png",timeout:15000}).catch(()=>{});}
   finally{await ctx.close();}
