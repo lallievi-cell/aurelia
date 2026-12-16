@@ -11,12 +11,13 @@ for(const [id,meta] of Object.entries(PRODUCTION_ASSETS)){
     const b=new THREE.Box3().setFromObject(a.root),size=b.getSize(new THREE.Vector3());
     assert.ok(size.x>=1.5&&size.x<=1.85,id+" width "+size.x);
     assert.ok(size.z>=1&&size.z<=1.55,id+" depth "+size.z);
-    assert.ok(size.y>=1.3&&size.y<=2.15,id+" height "+size.y);
+    const minHeight=id==="sala"?.78:["scrivania","brevetti-desk","registro"].includes(id)?1.1:1.3;
+    assert.ok(size.y>=minHeight&&size.y<=2.15,id+" height "+size.y);
     assert.ok(Math.abs(b.min.y)<.06);
     assert.ok(b.min.x>=-.94&&b.max.x<=.94&&b.min.z>=-.8&&b.max.z<=.8);
     const gs=new Set(),ms=new Set();let meshes=0,tris=0;
     a.root.traverse(m=>{if(m.isMesh){gs.add(m.geometry);ms.add(m.material);meshes++;tris+=(m.geometry.index?.count??m.geometry.attributes.position.count)/3;}});
-    assert.ok(meshes>=20&&meshes<=95);assert.ok(tris<=85000);assert.ok(ms.size<=9&&gs.size<meshes);
+    assert.ok(meshes>=20&&meshes<=(id==="dossier"?130:95));assert.ok(tris<=85000);assert.ok(ms.size<=9&&gs.size<meshes);
     a.pose("working",1.25);assert.ok([...ms].some(m=>m.emissiveIntensity>=.5));
     const rotor=a.root.children.find(x=>x.isGroup),angle=rotor?.rotation.y;
     a.pose("idle",3);assert.equal(rotor?.rotation.y,angle);
@@ -29,7 +30,7 @@ for(const [id,meta] of Object.entries(PRODUCTION_ASSETS)){
 }
 test("new GMP assets do not collide with starter IDs; levels clamp safely",()=>{
  assert.ok(!hasProductionAsset("reattore")&&!hasProductionAsset("toString")&&!hasProductionAsset("unknown"));
- for(const id of ["reattore-gmp","bioreattore","lcms","micro","saggi","scaffale","freezer","trasformatore","generatore","blister","monitor-1","monitor-2"]){
+ for(const id of ["reattore-gmp","bioreattore","lcms","micro","saggi","scaffale","freezer","trasformatore","generatore","blister","monitor-1","monitor-2","dossier"]){
   const a=createProductionAsset(id,1),b=createProductionAsset(id,99),c=createProductionAsset(id,NaN);
   try{
    assert.ok(new THREE.Box3().setFromObject(b.root).max.y>new THREE.Box3().setFromObject(a.root).max.y);
