@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { FURNITURE, planInterior, createStarterInterior } from "../src/tycoon/art/starterInteriors.ts";
+import { FURNITURE, planInterior, createStarterInterior, interiorReservations, isInteriorKind } from "../src/tycoon/art/starterInteriors.ts";
 const overlap=(a,b)=>Math.abs(a.x-b.x)<(a.width+b.width)/2&&Math.abs(a.z-b.z)<(a.depth+b.depth)/2;
 for(const kind of Object.keys(FURNITURE)){
   test(kind+" furniture geometry fits conservative reserved footprint",()=>{
@@ -32,3 +32,24 @@ for(const kind of Object.keys(FURNITURE)){
     assert.equal(createStarterInterior(full).children.length,0);
   });
 }
+
+test("live starter footprints protect empty slots, potential walking paths and doorway",()=>{
+  for(const [kind,w,h] of [["hq",2,2],["warehouse",3,2],["pilot",3,2],["qc",2,2]]){
+    const width=w*2.4,depth=h*2.4;
+    const anchors=Array.from({length:w},(_,i)=>({x:-width/2+1.2+i*2.4,z:-depth/2+1.2}));
+    const occupied=interiorReservations(width,depth,anchors);
+    const door={side:"S",offset:-width/2+1.2};
+    const o={kind,width,depth,door,occupied};
+    const placement=planInterior(o);
+    assert.ok(placement,kind+" typical starter room has space for distinctive furniture");
+    assert.ok(occupied.every(b=>!overlap(b,placement.bounds)));
+    assert.ok(!overlap({x:door.offset,z:depth/2-1.2,width:2.4,depth:2.4},placement.bounds));
+    assert.equal(isInteriorKind(kind),true);
+    for(const side of ["N","E","S","W"]){
+      const p=planInterior({...o,door:{side,offset:0}});
+      if(p)assert.ok(occupied.every(b=>!overlap(b,p.bounds)));
+    }
+  }
+  assert.equal(isInteriorKind("lounge"),false);
+  assert.equal(isInteriorKind("toString"),false);
+});
