@@ -1,0 +1,116 @@
+import * as M from "@/tycoon/model";
+import { seedFromString } from "@/tycoon/engine/foundation";
+import { setupPilot } from "@/tycoon/engine/simulator";
+import { withoutFloating } from "@/tycoon/floating";
+import { buyIntroUpgrade } from "@/tycoon/engine/session";
+import { operationalRevenue } from "@/tycoon/engine/cash";
+
+export const HORIZONS=[52,104,260] as const;
+export const PROFILES=["idle","base","speed","quality","both","research","overload"] as const;
+export type Profile=typeof PROFILES[number];
+export type Sample={week:number;cash:number;minCash:number;batches:number;scrap:number;onTime:number;qcUtilization:number;lineOccupancy:number;blockedWeeks:number;lateWeeks:number;coreNet:number;capex:number;science:number;tech:number;reconciliationErrors:number;bankrupt:boolean;stop:string|null};
+export type Trial={profile:Profile;seed:number;setupCost:number;fixedCost:number;firstPayout:number|null;firstUpgrade:number|null;researchWeek:number|null;firstTech:number|null;errors:string[];samples:Sample[];trace:{coreNet:number;batches:number}[]};
+export function starterTrial(profile:Profile,seed:number):Trial{
+  return withoutFloating(()=>{
+    let g=M.newGame("Aurelia benchmark","sintesi");
+    g.rngState=seedFromString(String(seed));
+    const setup=profile==="idle"?{game:g,errors:[]}:setupPilot(g);
+    g=setup.game;
+    const errors=[...setup.errors];
+    const setupCost=-(g.pendingCash??[]).filter(e=>e.amount<0&&(e.kind==="capex"||e.kind==="staff")).reduce((s,e)=>s+e.amount,0);
+    const fixedCost=M.weeklyFixedCost(g).total;
+    let firstPayout:number|null=null,firstUpgrade:number|null=null,researchWeek:number|null=null,firstTech:number|null=null;
+    let minCash=g.cash,scrap=0,onTime=0,qcUsed=0,qcCapacity=0,occupied=0,lineWeeks=0,blockedWeeks=0,lateWeeks=0,coreNet=0,capex=0,reconciliationErrors=0,stop:string|null=null,elapsed=0;
+    const samples:Sample[]=[],trace:Trial["trace"]=[];
+    const apply=(r:M.Game|string,label:string)=>{
+      if(typeof r==="string"){errors.push(label+": "+r);return false;}
+      g=r;return true;
+    };
+    const snapshot=(week:number):Sample=>({week,cash:g.cash,minCash,batches:g.stats.batches,scrap,onTime,qcUtilization:qcCapacity?qcUsed/qcCapacity:0,lineOccupancy:lineWeeks?occupied/lineWeeks:0,blockedWeeks,lateWeeks,coreNet,capex,science:g.science,tech:g.tech.length,reconciliationErrors,bankrupt:!!g.distress?.bankrupt,stop});
+    for(let i=1;i<=260;i++){
+      if(!stop&&!g.distress?.bankrupt){
+        if(g.pendingDecision){
+          const c=g.pendingDecision.choices.slice().sort((a,b)=>(a.cost??0)-(b.cost??0)).find(c=>(c.cost??0)<=Math.max(0,g.cash));
+          if(!c)stop="unaffordable decision";
+          else if(!apply(M.resolveDecision(g,c.id),"event"))stop="decision rejected";
+        }
+        if(!stop){
+          if(profile!=="idle"){
+            if(g.stats.batches>0&&firstUpgrade===null&&["speed","quality","both","research"].includes(profile)){
+              if(apply(buyIntroUpgrade(g,profile==="quality"?"quality":"speed"),"first upgrade"))firstUpgrade=i;
+            }
+            if(profile==="both"&&firstUpgrade!==null){
+              const qc=g.rooms.find(r=>r.type==="qc");
+              if(qc&&qc.slots[0]?.item?.level===1)apply(M.upgradeGear(g,qc.id,0),"calibration");
+            }
+            if(profile==="research"&&firstUpgrade!==null&&researchWeek===null){
+              // A single real lab on the foundation parcel; no fixture injection.
+              if(apply(M.buyTech(g,"scoperta"),"research unlock")&&apply(M.placeRoom(g,"discovery",0,5),"research room")){
+                const room=g.rooms.find(r=>r.type==="discovery")!,scientist=g.staff.find(s=>s.role==="scientist")!;
+                if(apply(M.installGear(g,room.id,0,"banco"),"bench")&&apply(M.assign(g,scientist.id,room.id),"scientist"))researchWeek=i;
+              }
+              if(researchWeek===null)stop="research setup rejected";
+            }
+            if(profile==="research"&&researchWeek!==null&&g.cash>600000){
+              for(const id of ["gmp","analitica"] as const)if(!M.hasTech(g,id)&&!M.techGate(g,id)){
+                if(apply(M.buyTech(g,id),"technology")&&firstTech===null)firstTech=i;
+              }
+            }
+            // Same policy for all standard profiles; different only in infrastructure investment.
+            const maxBacklog=profile==="overload"?6:1;
+            const offers=g.offers.filter(o=>o.tier==="pilota"&&(profile==="overload"||M.contractKind(o)!=="rush"));
+            const candidates=offers.map(o=>({o,f:M.contractForecast(g,o)})).sort((a,b)=>Number(!!b.o.intro)-Number(!!a.o.intro)||(b.f.margin??-100)-(a.f.margin??-100)||a.o.id.localeCompare(b.o.id));
+            for(const {o} of candidates){
+              if(g.jobs.length>=maxBacklog)break;
+              const f=M.contractForecast(g,o);
+              if(!f.feasible||(profile!=="overload"&&f.deadlineRisk))continue;
+              apply(M.acceptOffer(g,o.id),"accept");
+            }
+          }
+          if(!stop){
+            minCash=Math.min(minCash,g.cash);
+            const due=new Map(g.jobs.map(j=>[j.id,j.due]));
+            const flow=M.productionOverview(g);
+            occupied+=flow.busy;lineWeeks+=flow.lines;
+            if(flow.blocked.length)blockedWeeks++;
+            if(g.jobs.some(j=>j.due<g.week))lateWeeks++;
+            g=M.tick(g);elapsed=i;
+            if(firstPayout===null&&g.stats.batches>0)firstPayout=g.week;
+            minCash=Math.min(minCash,g.cash);
+            const report=g.productionReport!;
+            scrap+=report.scrapped;qcUsed+=report.qcUsed;qcCapacity+=report.qcCapacity;
+            onTime+=report.deliveries.filter(d=>(due.get(d.jobId)??-1)>=g.week).length;
+            const ledger=g.lastWeekSummary!;
+            capex-=ledger.cashFlow?.investing??0;
+            // Do not count milestone grants, rank rewards, loans or equity as earned income.
+            coreNet+=operationalRevenue(ledger)-ledger.expenses.total+(ledger.cashFlow?.investing??0);
+            if(ledger.cashFlow?.reconciliation!==0)reconciliationErrors++;
+            if(g.distress?.bankrupt)stop="bankrupt";
+          }
+        }
+      }
+      trace.push({coreNet,batches:g.stats.batches});
+      if(HORIZONS.some(h=>h===i))samples.push(snapshot(elapsed));
+    }
+    return {profile,seed,setupCost,fixedCost,firstPayout,firstUpgrade,researchWeek,firstTech,errors,samples,trace};
+  });
+}
+function quantile(values:number[],p:number){const a=values.slice().sort((a,b)=>a-b);return a.length?a[Math.floor((a.length-1)*p)]!:null;}
+function dist(values:number[]){return {p10:quantile(values,.1),median:quantile(values,.5),p90:quantile(values,.9)};}
+export function summarizeTrials(trials:Trial[]){
+  return PROFILES.map(profile=>{
+    const group=trials.filter(t=>t.profile===profile);
+    const payback=group.flatMap(t=>{
+      if(!t.firstUpgrade||t.profile==="research")return [];
+      const base=trials.find(x=>x.profile==="base"&&x.seed===t.seed);
+      if(!base)return [];
+      // Four successive nonnegative weeks after incremental capex, excluding grants.
+      const at=t.trace.findIndex((v,i)=>i>=t.firstUpgrade!&&i+3<t.trace.length&&[0,1,2,3].every(k=>t.trace[i+k]!.coreNet>=base.trace[i+k]!.coreNet));
+      return at<0?[]:[{weeks:at+1-t.firstUpgrade,lots:t.trace[at]!.batches-t.trace[t.firstUpgrade-1]!.batches}];
+    });
+    return {profile,n:group.length,setupCost:dist(group.map(t=>t.setupCost)),fixedCost:dist(group.map(t=>t.fixedCost)),firstPayout:dist(group.flatMap(t=>t.firstPayout===null?[]:[t.firstPayout])),firstResearch:dist(group.flatMap(t=>t.researchWeek===null?[]:[t.researchWeek])),firstTech:dist(group.flatMap(t=>t.firstTech===null?[]:[t.firstTech])),payback:{observed:payback.length,weeks:dist(payback.map(p=>p.weeks)),lots:dist(payback.map(p=>p.lots))},horizons:HORIZONS.map((week,i)=>{
+      const rows=group.map(t=>t.samples[i]!);
+      return {week,bankrupt:rows.filter(r=>r.bankrupt).length,otherStops:rows.filter(r=>r.stop&&!r.bankrupt).length,batches:dist(rows.map(r=>r.batches)),cash:dist(rows.map(r=>r.cash)),minCash:dist(rows.map(r=>r.minCash)),coreNet:dist(rows.map(r=>r.coreNet)),onTime:dist(rows.filter(r=>r.batches>0).map(r=>r.onTime/r.batches)),scrapRate:dist(rows.filter(r=>r.batches+r.scrap>0).map(r=>r.scrap/(r.batches+r.scrap))),qcUtilization:dist(rows.map(r=>r.qcUtilization)),lineOccupancy:dist(rows.map(r=>r.lineOccupancy)),blockedWeeks:dist(rows.map(r=>r.blockedWeeks)),lateWeeks:dist(rows.map(r=>r.lateWeeks)),science:dist(rows.map(r=>r.science)),tech:dist(rows.map(r=>r.tech)),reconciliationErrors:rows.reduce((s,r)=>s+r.reconciliationErrors,0)};
+    })};
+  });
+}
