@@ -29,7 +29,7 @@ for(const [id,meta] of Object.entries(PRODUCTION_ASSETS)){
 }
 test("new GMP assets do not collide with starter IDs; levels clamp safely",()=>{
  assert.ok(!hasProductionAsset("reattore")&&!hasProductionAsset("toString")&&!hasProductionAsset("unknown"));
- for(const id of ["reattore-gmp","bioreattore","lcms","micro","saggi"]){
+ for(const id of ["reattore-gmp","bioreattore","lcms","micro","saggi","scaffale","freezer","trasformatore","generatore"]){
   const a=createProductionAsset(id,1),b=createProductionAsset(id,99),c=createProductionAsset(id,NaN);
   try{
    assert.ok(new THREE.Box3().setFromObject(b.root).max.y>new THREE.Box3().setFromObject(a.root).max.y);
@@ -37,4 +37,19 @@ test("new GMP assets do not collide with starter IDs; levels clamp safely",()=>{
    assert.notEqual(a.root.children[0].geometry,b.root.children[0].geometry);
   }finally{a.dispose();b.dispose();c.dispose();}
  }
+});
+
+test("warehouse rack preserves material-specific container silhouettes and finishes",()=>{
+ const assets=["api","solvent","eccipient"].map(mat=>createProductionAsset("scaffale",3,mat));
+ try{
+  const signatures=assets.map(a=>{
+   const rows=[];a.root.traverse(m=>{if(m.isMesh)rows.push(m.geometry.type+":"+m.material.color.getHexString());});
+   return rows.sort().join(",");
+  });
+  assert.equal(new Set(signatures).size,3);
+  assert.ok(signatures[1].includes("CylinderGeometry"));
+  for(const a of assets){
+   const b=new THREE.Box3().setFromObject(a.root);assert.ok(b.min.x>=-.94&&b.max.x<=.94&&b.min.z>=-.8&&b.max.z<=.8);
+  }
+ }finally{assets.forEach(a=>a.dispose());}
 });
