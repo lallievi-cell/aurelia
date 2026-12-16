@@ -9,7 +9,7 @@ import { addFloating } from "@/tycoon/floating";
 import { type FinanceState, type InvestmentRound, initialFinanceState, calculateCreditRating, roundEquityPercent, dilutedFounderOwnership } from "@/tycoon/finance";
 import { type DecisionEvent, DECISION_EVENTS } from "@/tycoon/events";
 import { normalizeNeeds, updateStaffNeeds, arrivedWorkTime, planStaffRest, serviceTime, serviceEfficiency, type RestPlan, type LoungeSeat, type LoungeVisit } from "@/tycoon/engine/staffNeeds";
-import { type VeteranPerk, grantStaffWorkXP } from "@/tycoon/staff_xp";
+import { type VeteranPerk, grantStaffWorkXP, grantStaffXP, serviceXP, normalizeStaffProgress, promoteStaff } from "@/tycoon/staff_xp";
 import { calculateEnterpriseValuation, currentRank, RANKS } from "@/tycoon/valuation";
 import { ACHIEVEMENTS_LIST } from "@/tycoon/achievements";
 
@@ -1439,8 +1439,7 @@ export function train(g: Game, id: string) {
   const cost = trainCost(next, member.skill);
   if (next.cash < cost) return "Cassa insufficiente.";
   postCash(next, "staff", -(cost));
-  member.skill += 1;
-  member.salary = Math.round(member.salary * 1.08);
+  promoteStaff(member);
   pushLog(next, `${member.name} sale ad abilità ${member.skill}.`, "good");
   return next;
 }
@@ -1664,8 +1663,8 @@ function patchJob(g: Game, j: Job) {
 }
 function patchPerson(s: Staff, hired: boolean, week: number) {
   s.trait ??= traitFor(s.role, s.name.length * 3 + s.skill);
-  s.xp ??= 0;
   normalizeNeeds(s);
+  normalizeStaffProgress(s);
   if (hired) s.leave = 0;
   else s.leave ??= week + 5;
 }
@@ -2400,14 +2399,6 @@ function produce(g: Game) {
         g.stats.revenue += slice;
         addFloating(job.payment?`Fattura ${euro(slice)}`:`+${euro(slice)}`, "good", room.c, room.r);
 
-        for (const op of staffIn(g, room.id, "operator")) {
-          const res = grantStaffWorkXP(op, true);
-          if (res.leveledUp) {
-            pushLog(g, `${op.name} sale di livello con l'esperienza: abilità ${res.newSkill}!`, "good");
-            addFloating(`▲ ${op.name} L${res.newSkill}`, "gold", room.c, room.r);
-          }
-        }
-
         g.reputation = clamp(g.reputation + 0.5, 0, 100);
         g.quality = clamp(g.quality + BALANCE.quality.cleanLotGain * Math.max(0,1-g.quality/100), 0, 100);
         if (job.done >= job.batches) {
@@ -2593,8 +2584,7 @@ export function labPace(g: Game, program: Program, plan=researchPlan(g)): { spee
   const weeks = Math.max(1, Math.ceil(Math.max(0, need - program.progress) / speed));
   return { speed, need, text: `Ancora circa ${weeks} ${weeks === 1 ? "settimana" : "settimane"}.` };
 }
-function research(g: Game) {
-  const plan=researchPlan(g);
+function research(g: Game,plan=researchPlan(g)) {
   g.science+=plan.science;
   for (const program of g.pipeline) {
     if (["failed", "launched", "licensed", "approved"].includes(program.stage)) continue;
@@ -2902,11 +2892,11 @@ function upkeep(g: Game) {
     g.stats.totalInterestPaid = (g.stats.totalInterestPaid ?? 0) + interest;
   }
 
-  // Work experience & morale progression for assigned staff
+  // Legacy progression for roles without authoritative weekly work reports.
   for (const s of g.staff) {
     if (s.roomId) {
       const room = g.rooms.find((r) => r.id === s.roomId);
-      if (room && roomOnline(g, room) && room.halt === 0) {
+      if (room && roomOnline(g, room) && room.halt === 0 && s.role!=="operator" && s.role!=="qa" && !(s.role==="scientist"&&room.type==="discovery")) {
         const res = grantStaffWorkXP(s, true);
         if (res.leveledUp) {
           pushLog(g, `${s.name} è cresciuto con l'esperienza: abilità ${res.newSkill}!`, "good");
@@ -3096,6 +3086,21 @@ function refreshChapter(g: Game) {
   else g.chapter = "Fondazione";
 }
 
+/** XP follows actual service once per tick, never assignment or a second delivery grant. */
+function awardReportedWorkXP(g:Game,plan:ResearchPlan){
+  const researchWorkers=new Set(plan.labs.filter(l=>l.science>0||l.projectWork>0).map(l=>l.scientistId));
+  for(const s of g.staff){
+    const time=s.role==="operator"||s.role==="qa"?(g.productionReport?.staffWorkTime?.[s.id]??0):researchWorkers.has(s.id)?1:0;
+    const points=serviceXP(s,time);
+    if(!points)continue;
+    const res=grantStaffXP(s,points);
+    if(res.leveledUp){
+      pushLog(g,`${s.name} è cresciuto con l'esperienza: abilità ${res.newSkill}!`,"good");
+      const room=g.rooms.find(r=>r.id===s.roomId);
+      if(room)addFloating(`▲ ${s.name} L${res.newSkill}`,"gold",room.c,room.r);
+    }
+  }
+}
 export function tick(g: Game) {
   if(g.distress?.bankrupt) return g;
   const next = structuredClone(g) as Game;
@@ -3110,7 +3115,9 @@ export function tick(g: Game) {
   refreshStaffMotion(next,true);
   produce(next);
   updateStaffNeeds(next);
-  research(next);
+  const weeklyResearch=researchPlan(next);
+  research(next,weeklyResearch);
+  awardReportedWorkXP(next,weeklyResearch);
   commerce(next);
   worldEvent(next);
   rivalPress(next);
