@@ -483,9 +483,25 @@ try{
    assert.ok((await vacancyBoard.locator("summary").boundingBox()).height>=44);
    await vacancyBoard.locator("summary").click();
    assert.equal(await vacancyBoard.evaluate(el=>el.open),true);
-   assert.ok((await vacancyBoard.innerText()).includes("Posti disponibili"));
+   assert.ok((await vacancyBoard.textContent()).includes("Posti disponibili"));
    await vacancyBoard.locator("summary").click();
    const roster=staff.getByTestId("staff-roster");
+   // Exercise the real allocation action, not merely the disclosure.
+   // Reuse the equipped, staffed pilot created earlier in this scenario.
+   const pilotOperator=roster.locator('article[data-staff-id="'+operator.id+'"]');
+   await pilotOperator.getByRole("button",{name:"Panchina",exact:true}).click();
+   await page.waitForFunction(id=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).staff.find(s=>s.id===id)?.roomId==null,operator.id);
+   await vacancyBoard.locator("summary").click();
+   const pilotVacancy=vacancyBoard.getByTestId("vacancy-"+room.id);
+   await pilotVacancy.waitFor({state:"visible"});
+   assert.ok(["empty","vacant"].includes(await pilotVacancy.getAttribute("data-status")));
+   const allocate=pilotVacancy.getByTestId("vacancy-assign-"+operator.id+"-"+room.id);
+   await allocate.scrollIntoViewIfNeeded();
+   assert.ok((await allocate.boundingBox()).height>=44);
+   await allocate.click();
+   await page.waitForFunction(({id,roomId})=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).staff.find(s=>s.id===id)?.roomId===roomId,{id:operator.id,roomId:room.id});
+   assert.equal(await allocate.count(),0,"assigned employee must no longer be offered as free");
+   await vacancyBoard.locator("summary").click();
    const operatorCard=roster.getByTestId("staff-operator").first();
    await operatorCard.waitFor({state:"visible"});
    const operatorId=await operatorCard.getAttribute("data-staff-id");
