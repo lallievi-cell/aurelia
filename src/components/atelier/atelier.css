@@ -239,3 +239,6 @@
 .aurelia-shell .atelier-build-specs dd{margin:2px 0;font-size:12px;font-weight:700;overflow-wrap:anywhere;}
 .aurelia-shell .atelier-build-detail>[data-testid="confirm-room-build"]{width:100%;min-height:48px;}
 @media(max-width:360px){.aurelia-shell .atelier-build-filters .atelier-command .atelier-icon{display:none;}.aurelia-shell .atelier-build-card-art{gap:4px;}}
+
+.atelier-build-placement{display:grid;gap:6px;padding:10px;border:1px solid var(--atelier-line,#bdcfc5);border-radius:12px;background:rgba(27,122,100,.055)}
+.atelier-build-placement strong{font-size:13px}.atelier-build-placement p,.atelier-build-position span{font-size:12px;line-height:1.35}.atelier-build-position{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.atelier-build-nudge{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.atelier-build-nudge button{min-width:0;min-height:44px;font-size:18px}.atelier-build-placement[data-valid=false]{border-color:#e65a55}
