@@ -108,3 +108,37 @@ export function serviceTime(g:Game,id:string,rest:RestPlan){
 export function serviceEfficiency(s:Staff,enabled:boolean){
   return enabled?energyFactor(energyOf(s)):1;
 }
+
+/** Use only otherwise idle time after service allocation. No second reservation
+ * for a staff member or seat; no changes to work, capacity or completed lots.
+ */
+export function planIdleLoungeVisits(g:Game,seats:LoungeSeat[],rest:RestPlan,visits:Record<string,LoungeVisit>,work:Record<string,number>){
+  if(g.stats.batches===0||!seats.length)return;
+  const key=(v:LoungeSeat)=>v.roomId+":"+v.stationIndex+":"+v.seat;
+  const used=new Set(Object.values(visits).map(key));
+  const free=seats.filter(s=>!used.has(key(s)));
+  const crew=g.staff.filter(s=>(s.role==="operator"||s.role==="qa")&&s.roomId&&!(rest[s.id]>0)&&!visits[s.id]&&staffWorkFraction(g,s.id)>0)
+    .sort((a,b)=>energyOf(a)-energyOf(b)||a.id.localeCompare(b.id));
+  for(const s of crew){
+    const available=staffWorkFraction(g,s.id),worked=Math.min(available,Math.max(0,work[s.id]??0));
+    const idle=available-worked,priorTravel=1-available;
+    const projected=nextNeeds(s,staffWeekTime(worked,priorTravel)).energy;
+    if(projected>=70||idle<=0)continue;
+    const paths=new Map<string,ReturnType<typeof staffRestRoundTrip>>();
+    const choices=free.flatMap((seat,index)=>{
+      if(!paths.has(seat.roomId))paths.set(seat.roomId,staffRestRoundTrip(g,s.id,seat.roomId));
+      const path=paths.get(seat.roomId);if(!path)return [];
+      const travel=path.length/STEPS_PER_WEEK;
+      const duration=Math.min(idle-travel,(85-projected+(NEEDS.travelDrain+NEEDS.idleRecovery)*travel)/(seat.recovery-NEEDS.idleRecovery));
+      const gain=(seat.recovery-NEEDS.idleRecovery)*duration-(NEEDS.travelDrain+NEEDS.idleRecovery)*travel;
+      return duration>=0.08&&gain>=5?[{seat,index,path,travel,duration,gain}]:[];
+    }).sort((a,b)=>b.gain-a.gain||a.travel-b.travel||key(a.seat).localeCompare(key(b.seat)));
+    const choice=choices[0];
+    const before=(g.staffMotion?.[s.id]?.traversed.length??1)-1;
+    if(choice&&recordStaffRestTrip(g,s.id,choice.path)){
+      rest[s.id]=choice.duration;
+      visits[s.id]={...choice.seat,travel:choice.travel,arrivalStep:before+choice.path.length/2,rest:choice.duration};
+      free.splice(choice.index,1);
+    }
+  }
+}
