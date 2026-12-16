@@ -1402,7 +1402,7 @@ export class ThreeCampus {
     working: boolean
   ) {
     if(hasStarterAsset(defId)||hasProductionAsset(defId)){
-      const asset=hasStarterAsset(defId)?createStarterAsset(defId,level):createProductionAsset(defId,level);
+      const asset=hasStarterAsset(defId)?createStarterAsset(defId,level):createProductionAsset(defId,level,matKey);
       // Preserve actual slot center and legacy crew clearance; no new placement logic.
       asset.root.position.set(x,y,z);asset.root.scale.setScalar(.82);
       const activity:AssetActivity=!isOnline?"offline":working?"working":"idle";
