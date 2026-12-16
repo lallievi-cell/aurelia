@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
+import { roomCharacter, characterDetails, createCharacterBatch } from "./roomCharacter.ts";
+
 export type RoomSide="N"|"E"|"S"|"W";
 export type ShellDoor={side:RoomSide;offset:number};
 export const SHELL_SIDES=["N","E","S","W"] as const;
@@ -24,7 +26,7 @@ export function cutawaySide(side:RoomSide,angle:number,previous?:boolean):boolea
   if(dot<-.055)return false;
   return previous??false;
 }
-export type ShellOptions={width:number;depth:number;height:number;door?:ShellDoor;accent:THREE.ColorRepresentation;online:boolean;windows:boolean};
+export type ShellOptions={width:number;depth:number;height:number;door?:ShellDoor;accent:THREE.ColorRepresentation;online:boolean;windows:boolean;roomType?:string};
 export type RoomEnvelope={root:THREE.Group;setViewAngle(angle:number):boolean};
 export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
   const root=new THREE.Group();root.name="aurelia-room-envelope";
@@ -35,7 +37,10 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
     if(!m){m=new THREE.MeshStandardMaterial({color,roughness});materials.set(key,m);}
     return m;
   };
-  const panel=material("panel","#EAE7DA"),base=material("base","#9DAEA5"),trim=material("trim",o.accent),cap=material("cap","#C8C5B6",.58),frame=material("frame","#526966",.55),glass=material("glass","#91B4B2",.33),inner=material("inner","#C3D7CD"),status=material("status",o.online?"#399278":"#B34B43");
+  const profile=roomCharacter(o.roomType??"");
+  const panel=material("panel",profile?.panel??"#EAE7DA"),base=material("base",profile?.base??"#9DAEA5"),trim=material("trim",o.accent),cap=material("cap","#C8C5B6",.58),frame=material("frame",profile?.frame??"#526966",.55),glass=material("glass",profile?.glass??"#91B4B2",.33),inner=material("inner","#C3D7CD"),status=material("status",o.online?"#399278":"#B34B43");
+  let detailGeo:THREE.BoxGeometry|undefined,detailMat:THREE.MeshStandardMaterial|undefined;
+  let detailCount=0;
   const box=(parent:THREE.Group,w:number,h:number,d:number,x:number,y:number,z:number,mat:THREE.Material,bevel=.014)=>{
     if(Math.min(w,h,d)<=1e-6)return;
     const r=Math.min(bevel,w*.18,h*.18,d*.18),key=[w,h,d,r].join(":");
@@ -55,6 +60,7 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
     const offset=o.door?.side===side?o.door.offset:undefined;
     const spans=wallSpans(length,offset);
     const H=o.height,baseH=.24,T=WALL_THICKNESS;
+    const details:(ReturnType<typeof characterDetails>[number]&{center:number;inside:number})[]=[];
     for(const s of spans){
       const size=s.end-s.start,c=(s.start+s.end)/2;
       box(low,size,baseH,T,c,baseH/2,0,panel);
@@ -64,7 +70,8 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
       const bays=Math.max(1,Math.ceil(size/2.4));
       for(let j=0;j<bays;j++){
         const bw=size/bays,bx=s.start+(j+.5)*bw;
-        const window=o.windows&&bw>=1.15&&H>=1.45;
+        const window=o.windows&&(profile?.windows??true)&&bw>=1.15&&H>=1.45;
+        if(profile)details.push(...characterDetails(profile,bw,H,window,o.accent).map(p=>({...p,center:bx,inside})));
         if(window){
           const sill=.65,head=Math.min(H-.20,1.30),winH=head-sill,winW=bw*.64,flank=(bw-winW)/2;
           box(high,bw,sill-baseH,T,bx,(sill+baseH)/2,0,panel,0);
@@ -89,6 +96,11 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
       box(high,.09,.09,.055,offset+.48,clearH+.07,inside*(T/2+.043),status);
       box(low,DOOR_WIDTH,.008,.20,offset,.004,0,trim,.002);
     }
+    if(details.length){
+      detailGeo??=new THREE.BoxGeometry(1,1,1);detailMat??=material("character","#FFFFFF",.79);
+      const batch=createCharacterBatch(details,detailGeo,detailMat);
+      if(batch){high.add(batch);detailCount+=details.length;}
+    }
     walls.push({side,low,high});
   }
   function setViewAngle(angle:number){
@@ -97,7 +109,7 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
       const cut=cutawaySide(w.side,angle,w.cut);
       if(cut!==w.cut){w.cut=cut;w.high.visible=!cut;changed=true;}
     }
-    if(changed)root.userData={door:o.door??null,cutaways:walls.filter(w=>w.cut).map(w=>w.side),sides:4};
+    if(changed)root.userData={door:o.door??null,cutaways:walls.filter(w=>w.cut).map(w=>w.side),sides:4,character:profile?.family??null,detailCount};
     return changed;
   }
   setViewAngle(Math.PI/4);
