@@ -50,6 +50,14 @@ function buildHint(g:Game,type:"pilot"|"qc",step:number):CampusHint{
 export function roomIssue(g:Game,room:Room):{title:string;detail:string;tone:CampusHint["tone"]}{
   if(!roomOnline(g,room))return {title:"Stanza scollegata",detail:"Collegala alla direzione con un corridoio.",tone:"warning"};
   if(room.halt>0)return {title:"In pausa",detail:`Riparte tra ${room.halt} settimane.`,tone:"warning"};
+  if(room.type==="canteen"){
+    const food=room.slots.some((s,i)=>s.item?.defId==="bancone-mensa"&&gearOn(g,room.id,i));
+    const seats=loungeSeats(g).filter(s=>s.roomId===room.id);
+    if(!food)return {title:"Mensa non disponibile",detail:"Installa o alimenta il bancone ristoro (1 kW).",tone:"warning"};
+    if(!seats.length)return {title:"Mancano i tavoli",detail:"Installa un tavolo con sedute: offre quattro posti.",tone:"warning"};
+    const used=Object.values(g.productionReport?.staffLoungeVisits??{}).filter(v=>v.roomId===room.id).length;
+    return {title:"Mensa pronta",detail:`${seats.length} posti · ${used} pause registrate nell’ultima settimana.`,tone:"good"};
+  }
   if(room.type==="lounge"){
     const seats=loungeSeats(g).filter(s=>s.roomId===room.id);
     if(!seats.length)return {title:"Mancano posti per il riposo",detail:"Installa un divano: offre due posti.",tone:"warning"};
