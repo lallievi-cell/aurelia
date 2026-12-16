@@ -104,6 +104,7 @@ async function capture(page,result,label){
   assert.equal(typeof stats.shadowMap,"boolean","shadow budget must be reported");
   assert.equal(stats.staffContactShadows,game.staff.length,"one grounded shadow per staff member");
   assert.ok(stats.staffBatch.parts>=game.staff.length*24&&stats.staffBatch.batches<=4,"live articulated personnel use bounded instanced batches");
+  assert.ok(stats.equipmentBatch.sourceParts>stats.equipmentBatch.drawParts&&stats.equipmentBatch.batches>0,"installed equipment reduces repeated draw submissions");
   assert.ok(stats.productionEffects.active>=0&&stats.productionEffects.active<=12,"bounded event effects");
   assert.ok(stats.shadowFrame&&stats.shadowFrame.radius>=12&&Number.isFinite(stats.shadowFrame.x)&&Number.isFinite(stats.shadowFrame.z),"occupied-campus shadow frame");
   const gardenCount=game.tiles.flat().filter(t=>t.ground==="garden"&&!t.roomId&&!t.corridor).length;

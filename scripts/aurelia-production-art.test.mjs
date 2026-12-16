@@ -68,3 +68,53 @@ test("every authoritative catalog gear has one dedicated asset with matching roo
   assert.equal(asset.room,room,id);assert.equal(asset.maxLevel,Number(levels),id);
  }
 });
+
+import {createStarterAsset} from "../src/tycoon/art/starterAssets.ts";
+import {batchEquipment} from "../src/tycoon/art/equipmentBatch.ts";
+test("all dedicated equipment variants retain triangles, bounds, materials and animation after local instancing",()=>{
+ let sourceParts=0,drawParts=0,variants=0,instanced=0;
+ const catalog=[...Object.entries(STARTER_ASSETS),...Object.entries(PRODUCTION_ASSETS)];
+ const inspect=root=>{
+  root.updateMatrixWorld(true);
+  let triangles=0,meshes=0;
+  const materials=new Set();
+  root.traverse(o=>{if(o.isMesh){meshes++;triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3*(o.isInstancedMesh?o.count:1);materials.add(o.material);}});
+  return {triangles,meshes,materials,bounds:new THREE.Box3().setFromObject(root)};
+ };
+ for(const [id,meta] of catalog)for(let level=1;level<=meta.maxLevel;level++){
+  const raw=Object.hasOwn(STARTER_ASSETS,id)?createStarterAsset(id,level):createProductionAsset(id,level);
+  const before=inspect(raw.root);
+  const rotors=raw.root.children.filter(x=>x.isGroup);
+  const {asset,stats}=batchEquipment(raw);
+  try{
+   const after=inspect(asset.root);
+   assert.equal(after.triangles,before.triangles,id+" triangle count");
+   assert.equal(after.meshes,stats.drawParts,id+" draw count");
+   assert.equal(before.meshes,stats.sourceParts);
+   assert.deepEqual(after.materials,before.materials);
+   assert.ok(after.bounds.min.distanceTo(before.bounds.min)<1e-5,id+" min bounds");
+   assert.ok(after.bounds.max.distanceTo(before.bounds.max)<1e-5,id+" max bounds");
+   for(const node of asset.root.children.filter(x=>x.isInstancedMesh)){
+    assert.equal(node.material.transparent,false);
+    assert.ok(node.count>=2);
+   }
+   for(const rotor of rotors)assert.equal(rotor.parent,asset.root);
+   asset.pose("working",1.3);
+   assert.ok([...after.materials].some(m=>m.emissiveIntensity>=.5),id+" working lamp");
+   const angles=rotors.map(r=>r.rotation.y);
+   asset.pose("idle",3);assert.deepEqual(rotors.map(r=>r.rotation.y),angles);
+   asset.pose("offline",4);
+   assert.ok(![...after.materials].some(m=>m.emissiveIntensity>=.5),id+" offline lamp");
+   const gs=new Set();asset.root.traverse(o=>{if(o.isMesh)gs.add(o.geometry);});
+   const batches=asset.root.children.filter(x=>x.isInstancedMesh);
+   let freed=0,batchFreed=0;
+   gs.forEach(g=>g.addEventListener("dispose",()=>freed++));
+   batches.forEach(b=>b.addEventListener("dispose",()=>batchFreed++));
+   asset.dispose();asset.dispose();
+   assert.equal(freed,gs.size);assert.equal(batchFreed,batches.length);
+   sourceParts+=stats.sourceParts;drawParts+=stats.drawParts;instanced+=stats.instances;variants++;
+  }finally{asset.dispose();}
+ }
+ assert.ok(variants>=87&&instanced>0&&drawParts<sourceParts*.82,JSON.stringify({variants,sourceParts,drawParts,instanced}));
+ console.log("equipment-batch-audit",JSON.stringify({variants,sourceParts,drawParts,instanced,reduction:1-drawParts/sourceParts}));
+});
