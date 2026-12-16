@@ -169,7 +169,7 @@ test("light tier switches and shadow updates obey the presentation budget",()=>{
   assert.equal(scene.children.length,0);
 });
 
-import { cameraOffset, easeCamera, fitCameraSpan, anchoredPan, decayPan, CAMERA_RADIUS, CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM } from "../src/tycoon/art/cameraMath.ts";
+import { cameraOffset, easeCamera, fitCameraSpan, anchoredPan, decayPan, frameRoom, roomSafeRect, CAMERA_RADIUS, CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM } from "../src/tycoon/art/cameraMath.ts";
 test("camera orbit preserves radius and easing endpoints",()=>{
   for(let i=0;i<16;i++){
     const o=cameraOffset(i*Math.PI/8);
@@ -396,4 +396,23 @@ test("character batch follows cutaway, stays outside doorway, and costs at most 
       }
     }finally{batches.forEach(m=>m.dispose());gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
   }
+});
+
+test("focused room projection fits the uncovered viewport in four quadrants",()=>{
+ const view={left:.04,right:.96,top:.14,bottom:.96};
+ for(const [aspect,inspector] of [[.65,{left:0,right:1,top:.61,bottom:1}],[1.8,{left:.69,right:1,top:0,bottom:1}],[2.5,{left:.58,right:1,top:0,bottom:1}]]){
+  const rect=roomSafeRect(view,inspector);
+  assert.ok(rect.right<=inspector.left||rect.bottom<=inspector.top||rect.left>=inspector.right||rect.top>=inspector.bottom);
+  for(let i=0;i<4;i++){
+   const angle=Math.PI/4+i*Math.PI/2,center={x:-11,y:1.55,z:9},width=4.8,depth=7.2,height=3.1;
+   const f=frameRoom(width,depth,height,aspect,angle,rect,center);
+   const v=cameraOffset(angle),length=Math.hypot(v.x,v.y,v.z),sin=Math.sin(angle),cos=Math.cos(angle),e=v.y/length,ce=Math.hypot(v.x,v.z)/length;
+   for(const dx of [-width/2,width/2])for(const dy of [-height/2,height/2])for(const dz of [-depth/2,depth/2]){
+    const x=center.x+dx-f.target.x,y=center.y+dy-f.target.y,z=center.z+dz-f.target.z;
+    const px=.5+(cos*x-sin*z)/(f.span*aspect);
+    const py=.5-(-sin*e*x+ce*y-cos*e*z)/f.span;
+    assert.ok(px>=rect.left-1e-8&&px<=rect.right+1e-8&&py>=rect.top-1e-8&&py<=rect.bottom+1e-8,JSON.stringify({rect,px,py,aspect,angle}));
+   }
+  }
+ }
 });
