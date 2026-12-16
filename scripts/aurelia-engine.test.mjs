@@ -596,8 +596,8 @@ test("M1.2 new quotes distinguish routine, urgent and specialist terms and prese
 
 const catalog=load("src/tycoon/engine/catalog.ts");
 test("C1.1 all existing catalog definitions pass reference and graph validation",()=>{
-  assert.equal(model.ROOMS.length,19);
-  assert.equal(model.GEAR.length,56);
+  assert.equal(model.ROOMS.length,20);
+  assert.equal(model.GEAR.length,58);
   assert.equal(model.TECH.length,25);
   assert.deepEqual(catalog.catalogErrors(),[]);
   const broken=structuredClone(model.TECH);
@@ -1301,4 +1301,365 @@ test("M2.2c2 playback cache never repeats a tick on selection or load",()=>{
   const attached=playback.syncStaffPlayback(undefined,row);
   assert.deepEqual(attached.cell,row.cell);
   assert.deepEqual(attached.pending,[]);
+});
+
+const needs=load("src/tycoon/engine/staffNeeds.ts");
+test("M2.3a needs conserve weekly work, travel, rest and idle time",()=>{
+  assert.deepEqual(needs.staffWeekTime(0.5,0.25,0.125),{work:0.5,travel:0.25,rest:0.125,idle:0.125});
+  assert.deepEqual(needs.staffWeekTime(2,0.75,0.5),{work:0,travel:0.75,rest:0.25,idle:0});
+  assert.equal(needs.arrivedWorkTime(0.75,0.5,0.5),0.25);
+  assert.equal(needs.arrivedWorkTime(0.75,0.125,0.5),0);
+  assert.equal(needs.nextNeeds({energy:100,morale:75},needs.staffWeekTime(1,0)).energy,94);
+  assert.equal(needs.nextNeeds({energy:50,morale:75},needs.staffWeekTime(0,0)).energy,55);
+  assert.equal(needs.nextNeeds({energy:50,morale:75},needs.staffWeekTime(0,0,1)).energy,78);
+  assert.equal(needs.nextNeeds({energy:80,morale:75},needs.staffWeekTime(0.5,0.25)).energy,77.25);
+});
+test("M2.3a break thresholds are hysteretic and legacy needs are bounded",()=>{
+  assert.equal(needs.wantsRest(35,false),true);
+  assert.equal(needs.wantsRest(36,false),false);
+  assert.equal(needs.wantsRest(74,true),true);
+  assert.equal(needs.wantsRest(75,true),false);
+  assert.equal(needs.energyFactor(-50),0.9);
+  assert.equal(needs.energyFactor(1000),1);
+  let g=model.newGame("Legacy needs","sintesi");
+  delete g.staff[0].energy;g.staff[0].morale=NaN;
+  g=model.normalize(g);
+  assert.equal(g.staff[0].energy,100);
+  assert.equal(g.staff[0].morale,75);
+  g.staff[0].energy=999;g.staff[0].morale=-10;
+  g=model.normalize(g);
+  assert.equal(g.staff[0].energy,100);
+  assert.equal(g.staff[0].morale,0);
+});
+test("M2.3a production time is conserved and assigned but idle staff recover",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Needs workload","sintesi"));
+  const op=g.staff.find(s=>s.role==="operator"),qa=g.staff.find(s=>s.role==="qa");
+  for(const s of g.staff)s.energy=60;
+  g=model.tick(g);
+  assert.ok(g.productionReport.staffWorkTime);
+  assert.equal(g.productionReport.staffWorkTime[op.id]??0,0);
+  const energy=g.staff.find(s=>s.id===op.id).energy;
+  g=model.tick(g);
+  assert.equal(g.staff.find(s=>s.id===op.id).energy,Math.min(100,energy+5));
+  g=model.acceptOffer(g,g.offers.find(o=>o.intro).id);
+  for(let i=0;i<8;i++){
+    const before=structuredClone(g);
+    g=model.tick(g);
+    for(const s of g.staff.filter(s=>s.role==="operator"||s.role==="qa")){
+      const work=g.productionReport.staffWorkTime[s.id]??0;
+      const travel=(g.staffMotion[s.id].traversed.length-1)/motion.STEPS_PER_WEEK;
+      const rest=g.productionReport.staffRestTime?.[s.id]??0;
+      assert.ok(work>=0&&work+travel+rest<=1+1e-8);
+      const old=before.staff.find(p=>p.id===s.id);
+      if(old)assert.ok(Math.abs(s.energy-needs.nextNeeds(old,needs.staffWeekTime(work,travel,rest)).energy)<1e-8);
+    }
+    const qc=g.rooms.find(r=>r.type==="qc");
+    const qTime=g.productionReport.staffWorkTime[qa.id]??0;
+    assert.ok(qTime<=1+1e-8);
+    if(g.productionReport.qcUsed>0){
+      const qcRate=model.qcServiceBudget(before,qc).analysts.find(a=>a.id===qa.id)?.rate;
+      assert.ok(qcRate>0);
+      // XP promotion may change skill before the new tick's service allocation.
+      assert.ok(qTime>0);
+    }
+  }
+  const persisted=state=>JSON.parse(JSON.stringify(state));
+  assert.deepEqual(persisted(model.tick(g)),persisted(model.tick(model.normalize(persisted(g)))));
+});
+
+test("M2.3b solo critical workers get recovery time without a complete shutdown",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Solo breaks","sintesi"));
+  g=model.tick(g);g.stats.batches=1;
+  const op=g.staff.find(s=>s.role==="operator"),qa=g.staff.find(s=>s.role==="qa");
+  op.energy=30;qa.energy=10;
+  const plan=needs.planStaffRest(g);
+  const opAvailable=motion.staffWorkFraction(g,op.id),qaAvailable=motion.staffWorkFraction(g,qa.id);
+  assert.equal(plan[op.id],opAvailable*0.35);
+  assert.equal(plan[qa.id],qaAvailable*0.5);
+  assert.ok(Math.abs(needs.serviceTime(g,op.id,plan)-opAvailable*(1-0.35))<1e-8);
+  assert.ok(needs.serviceTime(g,qa.id,plan)>0);
+  assert.ok(needs.serviceEfficiency(qa,true)>=0.9);
+  const old=op.energy;g=model.tick(g);
+  assert.ok(g.staff.find(s=>s.id===op.id).energy>old);
+  assert.ok(g.productionReport.staffRestTime[op.id]>0);
+  assert.ok(g.productionReport.qcCapacity>0);
+});
+test("M2.3b backup crew staggers breaks and never reserves the same time for work",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Staggered breaks","sintesi"));
+  g=model.tick(g);g.stats.batches=1;
+  const qa=g.staff.find(s=>s.role==="qa");qa.energy=20;
+  const backup={...qa,id:"backup-qa",energy:30,resting:false};
+  g.staff.push(backup);g.staffMotion[backup.id]=structuredClone(g.staffMotion[qa.id]);
+  const plan=needs.planStaffRest(g);
+  assert.equal(plan[qa.id],motion.staffWorkFraction(g,qa.id));assert.equal(plan[backup.id]??0,0);
+  assert.equal(needs.serviceTime(g,qa.id,plan),0);
+  assert.equal(needs.serviceTime(g,backup.id,plan),motion.staffWorkFraction(g,backup.id));
+  const qc=g.rooms.find(r=>r.type==="qc");
+  const actual=model.qcServiceBudget(g,qc,true,plan,true);
+  assert.ok(actual.capacity>0);
+  assert.equal(actual.analysts.some(a=>a.id===qa.id),false);
+  g=model.tick(g);
+  assert.equal(g.productionReport.staffWorkTime[qa.id]??0,0);
+  assert.equal(presentation.staffPresentation(g).find(s=>s.staffId===qa.id).pose,"resting");
+});
+test("M2.3b introductory delivery is protected and rest ends at the recovery threshold",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Protected onboarding","sintesi"));
+  g=model.tick(g);
+  const op=g.staff.find(s=>s.role==="operator");op.energy=20;
+  assert.deepEqual(needs.planStaffRest(g),{});
+  assert.equal(needs.serviceEfficiency(op,false),1);
+  g.stats.batches=1;op.energy=74;op.resting=true;
+  assert.ok(needs.planStaffRest(g)[op.id]>0);
+  g=model.tick(g);
+  const recovered=g.staff.find(s=>s.id===op.id);
+  assert.ok(recovered.energy>=75);assert.equal(recovered.resting,false);
+  assert.equal(needs.planStaffRest(g)[op.id]??0,0);
+});
+
+function loungeFixture(){
+  let {game:g}=simulator.setupPilot(model.newGame("Lounge fixture","sintesi"));
+  g=model.tick(model.tick(g));
+  g.stats.batches=1;
+  g.owned=model.PARCELS.map(p=>p.id);
+  const op=g.staff.find(s=>s.role==="operator");
+  const candidates=[];
+  for(let r=0;r<model.ROWS;r++)for(let c=0;c<model.COLS;c++){
+    if(model.canPlace(g,"lounge",c,r))continue;
+    let next=model.placeRoom(g,"lounge",c,r);
+    if(typeof next==="string")continue;
+    const lounge=next.rooms.find(r=>r.type==="lounge");
+    const plan=model.connectionPlan(next,lounge);
+    if(!plan)continue;
+    for(const cell of plan){
+      next=model.placeCorridor(next,cell.c,cell.r);
+      if(typeof next==="string")break;
+    }
+    if(typeof next==="string")continue;
+    const path=motion.staffRestRoundTrip(next,op.id,lounge.id);
+    if(path)candidates.push({game:next,roomId:lounge.id,distance:path.length});
+  }
+  candidates.sort((a,b)=>a.distance-b.distance);
+  assert.ok(candidates.length>0,"fixture must have a reachable lounge site");
+  return candidates[0];
+}
+test("M2.3c lounge unlock, finite installed seats and powered coffee benefit",()=>{
+  const initial=model.newGame("Lounge onboarding","sintesi");
+  assert.match(model.canPlace(initial,"lounge",0,0),/primo lotto/i);
+  const {game:g,roomId}=loungeFixture();
+  assert.equal(model.loungeSeats(g).length,0);
+  const sofa=model.installGear(g,roomId,0,"divano");
+  assert.equal(typeof sofa,"object");
+  assert.equal(g.cash-sofa.cash,10000);
+  assert.equal(model.loungeSeats(sofa).length,2);
+  assert.ok(model.loungeSeats(sofa).every(s=>s.recovery===100));
+  const coffee=model.installGear(sofa,roomId,1,"caffe");
+  assert.equal(typeof coffee,"object");
+  if(model.gearOn(coffee,roomId,1))assert.ok(model.loungeSeats(coffee).every(s=>s.recovery===120));
+  const halted=structuredClone(coffee);halted.rooms.find(r=>r.id===roomId).halt=1;
+  assert.equal(model.loungeSeats(halted).length,0);
+  const removed=model.removeGear(coffee,roomId,0);
+  assert.equal(model.loungeSeats(removed).length,0);
+});
+test("M2.3c actual round trip spends existing break budget, preserves assignment and gains recovery",()=>{
+  let {game:g,roomId}=loungeFixture();
+  g=model.installGear(g,roomId,0,"divano");
+  const op=g.staff.find(s=>s.role==="operator");
+  op.energy=20;
+  const backup={...op,id:"lounge-backup",energy:100,resting:false};
+  g.staff.push(backup);g.staffMotion[backup.id]=structuredClone(g.staffMotion[op.id]);
+  const start=structuredClone(g),local=structuredClone(g),visits={};
+  const old=needs.planStaffRest(local);
+  const plan=needs.planStaffRest(g,model.loungeSeats(g),visits);
+  const visit=visits[op.id];
+  assert.ok(visit,"a nearby connected lounge should be chosen by a tired worker with backup");
+  assert.equal(visit.roomId,roomId);
+  assert.ok(visit.travel>0&&visit.rest>0);
+  assert.ok(Math.abs(visit.travel+plan[op.id]-old[op.id])<1e-8);
+  assert.ok(Math.abs(needs.serviceTime(local,op.id,old)-needs.serviceTime(g,op.id,plan))<1e-8);
+  assert.deepEqual(g.staffMotion[op.id].cell,start.staffMotion[op.id].cell);
+  assert.equal(g.staff.find(s=>s.id===op.id).roomId,op.roomId);
+  const path=g.staffMotion[op.id].traversed;
+  assert.equal(g.tiles[path[visit.arrivalStep].r][path[visit.arrivalStep].c].roomId,roomId);
+  assert.ok(path.every((p,i)=>!i||Math.abs(p.c-path[i-1].c)+Math.abs(p.r-path[i-1].r)===1));
+  assert.ok(path.length<=motion.STEPS_PER_WEEK+1);
+  const localEnergy=needs.nextNeeds(op,needs.staffWeekTime(0,0,old[op.id])).energy;
+  const loungeEnergy=needs.nextNeeds(op,needs.staffWeekTime(0,visit.travel,visit.rest),visit.recovery).energy;
+  assert.ok(loungeEnergy>localEnergy);
+  const next=model.tick(start);
+  assert.ok(next.productionReport.staffLoungeVisits[op.id]);
+  assert.equal(next.productionReport.staffWorkTime[op.id]??0,0);
+});
+
+test("M2.3c reserved sofa dwell plays exactly once and pauses with the simulation",()=>{
+  const row={staffId:"rest-test",cell:{c:0,r:0},path:[{c:0,r:0},{c:1,r:0},{c:0,r:0}],replayToken:"rest:1",pose:"ready",loungeVisit:{roomId:"lounge",stationIndex:0,seat:0,arrivalStep:1,travel:2/24,rest:6/24,recovery:60}};
+  const initial=playback.syncStaffPlayback(undefined,{...row,replayToken:null,path:[row.cell]});
+  const route=playback.syncStaffPlayback(initial,row);
+  const step=10000/motion.STEPS_PER_WEEK;
+  const arrived=playback.advanceStaffPlayback(route,step,true,1);
+  assert.deepEqual(arrived.cell,{c:1,r:0});
+  assert.equal(playback.displayedStaffPose(arrived,row),"resting");
+  const halfway=playback.advanceStaffPlayback(arrived,3*step,true,1);
+  assert.equal(playback.activeRestStop(halfway).remaining,3);
+  assert.deepEqual(halfway.cell,arrived.cell);
+  assert.equal(playback.advanceStaffPlayback(halfway,10000,false,4),halfway);
+  assert.equal(playback.syncStaffPlayback(halfway,row),halfway);
+  const end=playback.advanceStaffPlayback(halfway,4*step,true,1);
+  assert.deepEqual(end.cell,row.cell);
+  assert.equal(end.pending.length,0);
+  assert.equal(playback.activeRestStop(end),undefined);
+  assert.equal(playback.syncStaffPlayback(end,row),end);
+  assert.equal(playback.activeRestStop(playback.syncStaffPlayback(undefined,row)),undefined);
+});
+
+test("M2.3c compact starter site can use lounge with sole workers and finite service",()=>{
+  const calibration=load("src/tycoon/engine/starterCalibration.ts");
+  let {game:g}=simulator.setupPilot(model.newGame("Starter lounge","sintesi"));
+  g=model.tick(model.tick(g));g.stats.batches=1;
+  g=calibration.buyCalibrationLounge(g,"coffee");
+  assert.equal(typeof g,"object");
+  for(const s of g.staff.filter(s=>s.role==="operator"||s.role==="qa"))s.energy=30;
+  const before=structuredClone(g),visits={};
+  const rest=needs.planStaffRest(g,model.loungeSeats(g),visits);
+  assert.ok(Object.keys(visits).length>0,"at least one sole worker must benefit on the initial parcel");
+  for(const [id,v] of Object.entries(visits)){
+    const available=motion.staffWorkFraction(before,id);
+    assert.ok(v.travel+rest[id]<=available*0.65+1e-8);
+    assert.ok(needs.serviceTime(g,id,rest)>=available*0.35-1e-8);
+    assert.ok(v.recovery*v.rest-4*v.travel>28*(v.travel+v.rest));
+  }
+  assert.equal(new Set(Object.values(visits).map(v=>v.roomId+":"+v.stationIndex+":"+v.seat)).size,Object.keys(visits).length);
+});
+
+test("M2.3c preventive lounge recovery uses spare time, preserves work and reserves seats once",()=>{
+  const calibration=load("src/tycoon/engine/starterCalibration.ts");
+  let {game:g}=simulator.setupPilot(model.newGame("Preventive lounge","sintesi"));
+  g=model.tick(model.tick(g));g.stats.batches=1;
+  g=calibration.buyCalibrationLounge(g,"coffee");
+  assert.equal(typeof g,"object");
+  const crew=g.staff.filter(s=>s.role==="operator"||s.role==="qa");
+  for(const s of crew)s.energy=55;
+  const before=structuredClone(g),work=Object.fromEntries(crew.map(s=>[s.id,.1])),rest={},visits={};
+  needs.planIdleLoungeVisits(g,model.loungeSeats(g),rest,visits,work);
+  assert.ok(Object.keys(visits).length>0);
+  assert.deepEqual(work,Object.fromEntries(crew.map(s=>[s.id,.1])));
+  for(const [id,v] of Object.entries(visits)){
+    const available=motion.staffWorkFraction(before,id);
+    assert.ok(work[id]+v.travel+rest[id]<=available+1e-8);
+    assert.ok(needs.nextNeeds(before.staff.find(s=>s.id===id),needs.staffWeekTime(work[id],1-motion.staffWorkFraction(g,id),rest[id]),v.recovery).energy>needs.nextNeeds(before.staff.find(s=>s.id===id),needs.staffWeekTime(work[id],1-available)).energy);
+  }
+  assert.equal(new Set(Object.values(visits).map(v=>v.roomId+":"+v.stationIndex+":"+v.seat)).size,Object.keys(visits).length);
+  const old=JSON.stringify(visits);
+  needs.planIdleLoungeVisits(g,model.loungeSeats(g),rest,visits,work);
+  for(const id of Object.keys(JSON.parse(old)))assert.deepEqual(visits[id],JSON.parse(old)[id]);
+  const full=structuredClone(before),fullWork=Object.fromEntries(crew.map(s=>[s.id,1])),fullRest={},fullVisits={};
+  needs.planIdleLoungeVisits(full,model.loungeSeats(full),fullRest,fullVisits,fullWork);
+  assert.deepEqual(fullVisits,{});
+});
+
+
+const xp=load("src/tycoon/staff_xp.ts");
+test("M2.4a actual work XP is bounded; training and veteran recognition use the same cumulative scale",()=>{
+  const s={id:"progress",role:"operator",skill:4,salary:10000,xp:xp.xpForSkill(4)-1,morale:75};
+  assert.equal(xp.serviceXP(s,0),0);
+  assert.equal(xp.serviceXP(s,0.5),12);
+  assert.equal(xp.serviceXP(s,100),24);
+  assert.equal(xp.serviceXP(s,NaN),0);
+  const level=xp.grantStaffXP(s,1);
+  assert.equal(level.leveledUp,true);
+  assert.equal(s.skill,5);
+  assert.equal(s.salary,10800);
+  assert.ok(s.veteran.id);
+  assert.match(s.veteran.note,/Nessun bonus aggiuntivo attivo/);
+  const id=s.veteran.id;
+  assert.equal(xp.promoteStaff(s),true);
+  assert.equal(s.skill,6);
+  assert.ok(s.xp>=xp.xpForSkill(5));
+  assert.equal(s.veteran.id,id);
+  assert.equal(xp.promoteStaff(s),false);
+  assert.equal(xp.grantStaffXP(s,9999).leveledUp,false);
+});
+test("M2.4a assigned idle operators and analysts earn no phantom experience",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Actual XP","sintesi"));
+  g=model.normalize(g);
+  const crew=g.staff.filter(s=>s.role==="operator"||s.role==="qa");
+  const baseline=new Map(crew.map(s=>[s.id,s.xp]));
+  g=model.tick(g);
+  for(const s of g.staff.filter(s=>baseline.has(s.id)))assert.equal(s.xp,baseline.get(s.id));
+  g=model.acceptOffer(g,g.offers.find(o=>o.intro).id);
+  for(let i=0;i<8;i++){
+    const old=new Map(g.staff.map(s=>[s.id,{...s}]));
+    g=model.tick(g);
+    for(const s of g.staff.filter(s=>baseline.has(s.id))){
+      const before=old.get(s.id);
+      if(before.skill>=6)continue;
+      const expected=xp.serviceXP(before,g.productionReport.staffWorkTime[s.id]??0);
+      assert.equal(s.xp,Math.min(xp.xpForSkill(6),(before.xp??0)+expected));
+    }
+  }
+});
+test("M2.4a paid training preserves cumulative experience and charges the existing fee once",()=>{
+  const g=model.newGame("Training","sintesi");
+  g.tech.push("formazione");
+  const member=g.staff.find(s=>s.role==="operator");
+  member.skill=4;member.xp=1;
+  const cost=model.trainCost(g,4);
+  const next=model.train(g,member.id);
+  assert.equal(typeof next,"object");
+  assert.equal(g.cash-next.cash,cost);
+  const trained=next.staff.find(s=>s.id===member.id);
+  assert.equal(trained.skill,5);
+  assert.equal(trained.xp,xp.xpForSkill(4));
+  assert.ok(trained.veteran);
+  assert.equal(g.staff.find(s=>s.id===member.id).skill,4);
+  const loaded=model.normalize(JSON.parse(JSON.stringify(next)));
+  assert.equal(loaded.staff.find(s=>s.id===member.id).veteran.id,trained.veteran.id);
+});
+
+const traits=load("src/tycoon/engine/staffTraits.ts");
+test("M2.4b role-specific traits have bounded distinct real effects",()=>{
+  assert.equal(traits.traitFatigue({role:"operator",trait:"svelto"}),1.1);
+  assert.equal(traits.traitFatigue({role:"qa",trait:"calmo"}),0.85);
+  assert.equal(traits.traitFatigue({role:"scientist",trait:"calmo"}),1);
+  const worked=needs.staffWeekTime(1,0);
+  assert.ok(needs.nextNeeds({role:"operator",trait:"svelto",energy:80},worked).energy<needs.nextNeeds({role:"operator",trait:"preciso",energy:80},worked).energy);
+  assert.ok(needs.nextNeeds({role:"qa",trait:"calmo",energy:80},worked).energy>needs.nextNeeds({role:"qa",trait:"preciso",energy:80},worked).energy);
+  assert.equal(traits.researchTraitFactor({role:"scientist",trait:"curioso"},"knowledge"),1.15);
+  assert.equal(traits.researchTraitFactor({role:"scientist",trait:"preciso"},"project"),1.12);
+  assert.equal(traits.researchTraitFactor({role:"scientist",trait:"preciso"},"knowledge"),1);
+  assert.equal(traits.precisionRiskReduction({operator:false,qa:false}),0);
+  assert.equal(traits.precisionRiskReduction({operator:true,qa:true}),0.02);
+  assert.equal(traits.commercialTrustBonus([{role:"commercial",trait:"chiaro"},{role:"commercial",trait:"chiaro"},{role:"commercial",trait:"negoziatore"}]),2);
+  assert.match(traits.traitDescription({role:"qa",trait:"calmo"}),/15%/);
+});
+test("M2.4b precision evidence belongs to the actual lot and survives save migration",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Precision evidence","sintesi"));
+  const op=g.staff.find(s=>s.role==="operator"),qa=g.staff.find(s=>s.role==="qa");
+  op.trait="preciso";qa.trait="preciso";
+  g=model.tick(model.tick(g));
+  g=model.acceptOffer(g,g.offers.find(o=>o.intro).id);
+  g=model.tick(g);
+  const job=g.jobs.find(j=>j.intro);
+  assert.ok(job,"intro lot should still be active after one week");
+  assert.equal(job.lotTraitEvidence?.operator,true);
+  assert.deepEqual(model.normalize(JSON.parse(JSON.stringify(g))).jobs.find(j=>j.id===job.id).lotTraitEvidence,job.lotTraitEvidence);
+  for(let i=0;i<8&&g.jobs.some(j=>j.id===job.id);i++)g=model.tick(g);
+  assert.ok(g.stats.batches>0);
+});
+
+const identity=load("src/tycoon/engine/staffIdentity.ts");
+test("M2.4c individual visual profiles are stable, varied and independent of simulation",()=>{
+  const ids=Array.from({length:60},(_,i)=>"person-"+i);
+  const profiles=ids.map(identity.staffIdentity);
+  assert.deepEqual(profiles,ids.map(identity.staffIdentity));
+  assert.ok(new Set(profiles.map(p=>p.key)).size>=30);
+  assert.ok(new Set(profiles.map(p=>p.skin)).size>=4);
+  assert.ok(new Set(profiles.map(p=>p.style)).size>=3);
+  assert.ok(identity.staffWorkGesture("operator","svelto").cadence>identity.staffWorkGesture("operator","preciso").cadence);
+  assert.ok(identity.staffWorkGesture("qa","calmo").amplitude<1);
+  let g=model.newGame("Identity","sintesi");
+  const s=g.staff[0],before=identity.staffIdentity(s.id);
+  s.skill=6;s.name="New display name";
+  g=model.normalize(JSON.parse(JSON.stringify(g)));
+  assert.deepEqual(identity.staffIdentity(g.staff[0].id),before);
+  assert.equal(presentation.staffPresentation(g).find(p=>p.staffId===s.id).trait,s.trait);
 });

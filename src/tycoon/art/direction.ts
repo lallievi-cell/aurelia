@@ -39,6 +39,7 @@ export const ART_MATERIALS = {
 type RoomArt = { readonly floor: string; readonly trim: string; readonly sign: string; readonly motif: string };
 /** Exhaustive on purpose: adding a RoomType requires an explicit visual family. */
 export const ROOM_ART = {
+  lounge:     {floor:"#E7D8BF",trim:"#7D9C85",sign:"#466C42",motif:"Upholstered seating, timber and coffee station"},
   hq:         {floor:"#DCC8A8",trim:"#BC795B",sign:"#704A37",motif:"Reception, warm timber, contract board"},
   gown:       {floor:"#C6D9D5",trim:"#64928C",sign:"#315D5C",motif:"Lockers and entry bench"},
   warehouse:  {floor:"#D9CCAD",trim:"#C09856",sign:"#74572D",motif:"Tall racks, crate silhouettes"},

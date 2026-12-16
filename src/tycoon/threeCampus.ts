@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { staffIdentity, staffWorkGesture } from "@/tycoon/engine/staffIdentity";
 import { createRoomEnvelope, WALL_THICKNESS, type RoomEnvelope } from "@/tycoon/art/roomEnvelope";
 import { corridorModules, createCorridorArchitecture } from "@/tycoon/art/corridorArchitecture";
 import { exteriorSitePlan, createEntrance, createParking, createUtilityYard } from "@/tycoon/art/exteriorArchitecture";
@@ -13,7 +14,7 @@ import { roomFloorFinish } from "@/tycoon/art/floorCharacter";
 import { createStarterInterior, interiorReservations, isStarterInterior } from "@/tycoon/art/starterInteriors";
 import { campusNavigation } from "@/tycoon/engine/navigation";
 import { staffPresentation, type StaffPresentation } from "@/tycoon/engine/staffPresentation";
-import { syncStaffPlayback, advanceStaffPlayback, displayedStaffPose, type StaffPlayback } from "@/tycoon/engine/staffPlayback";
+import { syncStaffPlayback, advanceStaffPlayback, displayedStaffPose, activeRestStop, type StaffPlayback } from "@/tycoon/engine/staffPlayback";
 import { roomActivity, corridorRoute } from "@/tycoon/engine/activity";
 import {
   grassTexture,
@@ -67,6 +68,7 @@ const ROOM_THEMES: Record<
     motif: "hazard" | "sterile" | "dock" | "clinical" | "office" | "water" | "power";
   }
 > = {
+  lounge: { floor: 0xe7d8bf, wall: 0x688675, accent: 0xb28a58, trim: 0x466c42, name: "Sala Relax", grade: "AREA PERSONALE", motif: "office" },
   hq: { floor: 0xf8fafc, wall: 0x1b7a64, accent: 0xc88812, trim: 0x8a5a34, name: "Direzione Generale", grade: "EXECUTIVE HQ", motif: "office" },
   gown: { floor: 0xf1f5f9, wall: 0x4a6b63, accent: 0x0284c7, trim: 0x38bdf8, name: "Spogliatoio Airlock", grade: "ISO 7 / CNC", motif: "sterile" },
   warehouse: { floor: 0xe2e8f0, wall: 0x6e4a28, accent: 0xd97706, trim: 0xf59e0b, name: "Magazzino GMP", grade: "MAG / CNC", motif: "dock" },
@@ -1103,7 +1105,7 @@ export class ThreeCampus {
         agent.currentPos.copy(this.staffWorld(row.cell));agent.group.position.copy(agent.currentPos);
       }
     }
-    this.renderer.domElement.dataset.staffAgents=JSON.stringify(this.staffAgents.map(a=>({id:a.id,meshId:a.group.uuid,roomId:a.roomId,pose:a.presentation?.pose,stationIndex:a.presentation?.stationIndex})));
+    this.renderer.domElement.dataset.staffAgents=JSON.stringify(this.staffAgents.map(a=>({id:a.id,meshId:a.group.uuid,roomId:a.roomId,pose:a.presentation?.pose,stationIndex:a.presentation?.stationIndex,identity:a.group.userData.staffIdentity})));
     this.frameDirty=true;
   }
 
@@ -1418,7 +1420,32 @@ export class ThreeCampus {
       roughness: 0.2,
     });
 
-    if (defId === "reattore") {
+    if(defId==="divano"||defId==="caffe"){
+      // Functional prototype silhouettes; the parallel art workstream can replace
+      // these without changing slot identity, seat count or recovery logic.
+      const fabric=new THREE.MeshStandardMaterial({color:0x507e74,roughness:.92});
+      const cushion=new THREE.MeshStandardMaterial({color:0x7d9c85,roughness:.9});
+      const timber=new THREE.MeshStandardMaterial({color:0xb28a58,roughness:.7});
+      const dark=new THREE.MeshStandardMaterial({color:0x36494b,roughness:.5});
+      const box=(w:number,h:number,d:number,px:number,py:number,pz:number,mat:THREE.Material)=>{
+        const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+        mesh.position.set(px,py,pz);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
+      };
+      if(defId==="divano"){
+        box(1.48,.18,.72,0,.2,0,timber);
+        box(1.48,.40,.18,0,.48,-.29,fabric);
+        for(const x of [-.61,.61])box(.2,.35,.72,x,.38,0,fabric);
+        for(const x of [-.27,.27])box(.51,.15,.53,x,.365,.035,cushion);
+        for(const x of [-.56,.56])for(const z of [-.25,.25])box(.1,.14,.1,x,.07,z,dark);
+      }else{
+        box(.63,.92,.53,0,.46,0,dark);
+        box(.56,.25,.06,0,.76,.28,timber);
+        box(.40,.27,.055,0,.42,.29,metalMat);
+        box(.38,.045,.30,0,.28,.41,dark);
+        box(.16,.18,.14,0,.39,.39,new THREE.MeshStandardMaterial({color:0xf4eddd,roughness:.7}));
+        box(.14,.08,.02,0,.8,.32,new THREE.MeshStandardMaterial({color:isOnline?0x77b391:0x75483d,emissive:isOnline?0x28684c:0x000000,emissiveIntensity:.3}));
+      }
+    } else if (defId === "reattore") {
       const radius = 0.22 + level * 0.08;
       const height = 0.65 + level * 0.3;
 
@@ -1774,6 +1801,8 @@ export class ThreeCampus {
   ) {
     const group = new THREE.Group();
     group.position.set(x, y, z);
+    const identity=staffIdentity(id);
+    group.userData.staffIdentity=identity.key;
 
     // Role-specific attire & accessories
     let suitColor = 0xffffff;
@@ -1815,7 +1844,7 @@ export class ThreeCampus {
 
     const suitMat = new THREE.MeshStandardMaterial({ color: suitColor, roughness: 0.45 });
     const limbMat = new THREE.MeshStandardMaterial({ color: suitColor, roughness: 0.5 });
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.4 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: identity.skin, roughness: 0.65 });
     const bootMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 });
     const gloveMat = new THREE.MeshStandardMaterial({ color: gloveColor, roughness: 0.3 });
 
@@ -1828,7 +1857,7 @@ export class ThreeCampus {
     // ID Badge lanyard on chest
     const badge = new THREE.Mesh(
       new THREE.BoxGeometry(0.06, 0.08, 0.02),
-      new THREE.MeshBasicMaterial({ color: 0x0284c7 })
+      new THREE.MeshBasicMaterial({ color: identity.badge })
     );
     badge.position.set(0.04, 0.46, 0.13);
     group.add(badge);
@@ -1839,13 +1868,27 @@ export class ThreeCampus {
     head.castShadow = true;
     group.add(head);
 
-    // Hair / Bouffant Cleanroom Cap
+    // Role-required headwear stays recognizable; visible hair is individual.
+    const capped=role==="operator"||role==="clinical";
+    if(!capped)headCoverColor=identity.hair;
     const hairCap = new THREE.Mesh(
       new THREE.SphereGeometry(0.125, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2),
       new THREE.MeshStandardMaterial({ color: headCoverColor, roughness: 0.6 })
     );
     hairCap.position.y = 0.70;
+    if(!capped){
+      hairCap.scale.y=identity.style==="crop"?.62:identity.style==="rounded"?1.25:.95;
+      if(identity.style==="side")hairCap.rotation.z=.16;
+    }
     group.add(hairCap);
+    if(!capped&&identity.style==="bun"){
+      const bun=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),hairCap.material);
+      bun.position.set(0,.78,-.095);group.add(bun);
+    }
+    if(!capped&&identity.style==="side"){
+      const sweep=new THREE.Mesh(new THREE.SphereGeometry(.083,8,6),hairCap.material);
+      sweep.scale.set(1,.48,.8);sweep.position.set(.03,.765,.055);group.add(sweep);
+    }
 
     // Safety Goggles Translucent Visor
     const goggles = new THREE.Mesh(
@@ -1853,7 +1896,11 @@ export class ThreeCampus {
       new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65, roughness: 0.1 })
     );
     goggles.position.set(0, 0.69, 0.09);
-    group.add(goggles);
+    if(role==="operator"||role==="qa"||role==="scientist")group.add(goggles);
+    else if(identity.glasses){
+      goggles.material.color.setHex(0x263839);goggles.material.opacity=.85;
+      goggles.scale.set(.95,.75,.45);group.add(goggles);
+    }else{goggles.geometry.dispose();goggles.material.dispose();}
 
     // Legs with boots pivoting from the hip
     const leftLegGroup = new THREE.Group();
@@ -2021,6 +2068,22 @@ export class ThreeCampus {
       const moving=movement.lengthSq()>1e-8;
       const pose=displayedStaffPose(agent.routePlayback??previous,row);
       agent.group.position.copy(agent.currentPos);
+      const stop=activeRestStop(agent.routePlayback??previous);
+      const lounge=stop?this.currentGame.rooms.find(r=>r.id===stop.visit.roomId):undefined;
+      const sofa=stop&&lounge?.slots[stop.visit.stationIndex]?.item?.defId==="divano"?anchorTiles(lounge)[stop.visit.stationIndex]:undefined;
+      if(stop&&sofa){
+        // Keep physical playback on its door cell, and blend only the presentation
+        // into the reserved seat; the last fifth returns to the door for departure.
+        const progress=1-stop.remaining/stop.total;
+        const blend=Math.max(0,Math.min(1,progress*5,(1-progress)*5));
+        const seat=this.staffWorld(sofa);
+        seat.x+=stop.visit.seat===0?-.27:.27;seat.z+=.035;seat.y+=.18;
+        agent.group.position.lerp(seat,blend);
+        agent.group.rotation.y=0;
+        agent.leftLegGroup.rotation.x=-1.38*blend;agent.rightLegGroup.rotation.x=-1.38*blend;
+        agent.leftArm.rotation.x=-.3*blend;agent.rightArm.rotation.x=-.3*blend;
+        continue;
+      }
       if(moving){
         agent.group.rotation.y=Math.atan2(movement.x,movement.z);
         agent.walkCycle+=movement.length()*4;
@@ -2032,8 +2095,9 @@ export class ThreeCampus {
       }else{
         agent.leftLegGroup.rotation.x=0;agent.rightLegGroup.rotation.x=0;
         const working=pose==="working"||pose==="support";
-        agent.leftArm.rotation.x=working?Math.cos(time*3+agent.seed)*0.15:0;
-        agent.rightArm.rotation.x=working?Math.sin(time*4+agent.seed)*0.3-0.2:Math.sin(time*1.5+agent.seed)*0.06;
+        const gesture=staffWorkGesture(row.role,row.trait);
+        agent.leftArm.rotation.x=working?Math.cos(time*3*gesture.cadence+agent.seed)*0.15*gesture.amplitude:0;
+        agent.rightArm.rotation.x=working?Math.sin(time*4*gesture.cadence+agent.seed)*0.3*gesture.amplitude+gesture.offset:Math.sin(time*1.5+agent.seed)*0.06;
       }
     }
   }
