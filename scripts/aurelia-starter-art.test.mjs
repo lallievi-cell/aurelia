@@ -223,3 +223,31 @@ test("perimeter furniture never occupies playable grid; instanced batch has boun
     assert.deepEqual(createLandscape([],"empty").children,[]);
   }finally{root.children.forEach(m=>{m.dispose();m.geometry.dispose();m.material.dispose();});}
 });
+
+import { exteriorSitePlan, createEntrance, createParking, createUtilityYard } from "../src/tycoon/art/exteriorArchitecture.ts";
+test("exterior plan leaves playable grid and road lanes clear",()=>{
+  const plan=exteriorSitePlan(48,38.4),south=19.2,roadInner=plan.roadZ-2.7,roadOuter=plan.roadZ+2.7;
+  assert.ok(plan.entrance.z-plan.entrance.depth/2>south);
+  assert.ok(plan.entrance.z+plan.entrance.depth/2<roadInner);
+  assert.ok(plan.parking.z-plan.parking.depth/2>roadOuter);
+  assert.ok(Math.abs(plan.driveway.z-plan.driveway.depth/2-roadOuter)<1e-8);
+  assert.ok(Math.abs(plan.driveway.z+plan.driveway.depth/2-(plan.parking.z-plan.parking.depth/2))<1e-8);
+  assert.ok(plan.utilities.x+plan.utilities.width/2<-24);
+});
+test("actual exterior models retain intended world bounds and geometry budgets",()=>{
+  const plan=exteriorSitePlan(48,38.4);
+  const roots=[createEntrance(plan.entrance),createParking(plan.parking,plan.driveway),createUtilityYard(plan.utilities)];
+  try{
+    const boxes=roots.map(r=>{r.updateMatrixWorld(true);return new THREE.Box3().setFromObject(r);});
+    assert.ok(boxes[0].min.z>19.2&&boxes[0].max.z<plan.roadZ-2.7,"entrance outside grid and lane");
+    assert.ok(boxes[1].min.z>=plan.roadZ+2.7-.001,"parking and access outside road");
+    assert.ok(boxes[2].max.x<-24,"utility yard outside grid");
+    for(let i=0;i<roots.length;i++){
+      const r=roots[i],geos=new Set(),mats=new Set();let meshes=0,triangles=0;
+      r.traverse(o=>{if(o.isMesh){meshes++;geos.add(o.geometry);mats.add(o.material);triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;}});
+      assert.ok(meshes>=20&&meshes<=200,r.name+" mesh budget "+meshes);
+      assert.ok(triangles<180000,r.name+" triangle budget "+triangles);
+      assert.ok(geos.size<meshes&&mats.size<meshes,"local resource reuse");
+    }
+  }finally{for(const r of roots){const gs=new Set(),ms=new Set();r.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}}
+});
