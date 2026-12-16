@@ -1,6 +1,6 @@
 import { campusNavigation } from "@/tycoon/engine/navigation";
 import { introUpgrades } from "@/tycoon/engine/session";
-import { canPlace, deskLines, gearOn, releaseReady, roomOnline, staffIn, roomDef, productionStatus,
+import { canPlace, deskLines, gearOn, loungeSeats, releaseReady, roomOnline, staffIn, roomDef, productionStatus,
   type Game, type Room, type RoomType, type BriefTab } from "@/tycoon/model";
 
 export type CampusHint={title:string; detail:string; action:string; tab:BriefTab; roomId?:string;
@@ -22,6 +22,23 @@ function buildCell(g:Game,type:"pilot"|"qc"){
     return false;
   });
 }
+/** Suggest a legal connected lounge site close to the current production crew. */
+export function loungeBuildCell(g:Game){
+  if(g.stats.batches===0)return undefined;
+  const connected=campusNavigation(g).reachable,def=roomDef("lounge");
+  const crew=g.staff.filter(s=>s.roomId&&(s.role==="operator"||s.role==="qa"));
+  const distance=(c:number,r:number)=>crew.reduce((sum,s)=>{
+    const room=g.rooms.find(p=>p.id===s.roomId);
+    return sum+(room?(Math.abs(c+def.w/2-room.c-room.w/2)+Math.abs(r+def.h/2-room.r-room.h/2))*(s.role==="operator"?2:1):0);
+  },0);
+  const candidates=g.tiles.flatMap((row,r)=>row.map((_,c)=>({c,r}))).filter(({c,r})=>{
+    if(canPlace(g,"lounge",c,r))return false;
+    for(let i=0;i<def.w;i++)if(connected.has(`${c+i},${r-1}`)||connected.has(`${c+i},${r+def.h}`))return true;
+    for(let i=0;i<def.h;i++)if(connected.has(`${c-1},${r+i}`)||connected.has(`${c+def.w},${r+i}`))return true;
+    return false;
+  });
+  return candidates.sort((a,b)=>distance(a.c,a.r)-distance(b.c,b.r)||a.r-b.r||a.c-b.c)[0];
+}
 function hint(title:string,detail:string,action:string,tab:BriefTab,step:number,tone:CampusHint["tone"]="next",roomId?:string):CampusHint{
   return {title,detail,action,tab,step,tone,roomId};
 }
@@ -33,6 +50,12 @@ function buildHint(g:Game,type:"pilot"|"qc",step:number):CampusHint{
 export function roomIssue(g:Game,room:Room):{title:string;detail:string;tone:CampusHint["tone"]}{
   if(!roomOnline(g,room))return {title:"Stanza scollegata",detail:"Collegala alla direzione con un corridoio.",tone:"warning"};
   if(room.halt>0)return {title:"In pausa",detail:`Riparte tra ${room.halt} settimane.`,tone:"warning"};
+  if(room.type==="lounge"){
+    const seats=loungeSeats(g).filter(s=>s.roomId===room.id);
+    if(!seats.length)return {title:"Mancano posti per il riposo",detail:"Installa un divano: offre due posti.",tone:"warning"};
+    const used=Object.values(g.productionReport?.staffLoungeVisits??{}).filter(v=>v.roomId===room.id).length;
+    return {title:"Sala relax pronta",detail:`${seats.length} posti · ${used} pause registrate nell'ultima settimana. ${seats.some(s=>s.recovery>100)?"Caffè disponibile.":"Aggiungi il caffè per migliorare il recupero."}`,tone:"good"};
+  }
   const machines:Partial<Record<RoomType,string[]>>={pilot:["reattore"],plant:["reattore-gmp"],sterile:["bioreattore"],qc:["bilancia","hplc"],discovery:["banco"]};
   const required=machines[room.type];
   if(required){

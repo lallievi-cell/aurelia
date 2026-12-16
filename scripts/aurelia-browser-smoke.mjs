@@ -25,7 +25,7 @@ async function checkStaffAgents(page){
     const canvas=document.querySelector('[data-testid="campus-scene"] canvas');
     const raw=canvas?.dataset.staffAgents;if(!raw)return false;
     const rows=JSON.parse(raw);
-    return rows.length===expected.length&&new Set(rows.map(r=>r.id)).size===rows.length&&expected.every(s=>rows.some(r=>r.id===s.id&&r.roomId===(s.roomId??"corridor")&&r.meshId));
+    return rows.length===expected.length&&new Set(rows.map(r=>r.id)).size===rows.length&&expected.every(s=>rows.some(r=>r.id===s.id&&r.roomId===(s.roomId??"corridor")&&r.meshId&&typeof r.identity==="string"&&r.identity.length>0));
   },g.staff.map(({id,roomId})=>({id,roomId})));
   return JSON.parse(await page.getByTestId("campus-scene").locator("canvas").getAttribute("data-staff-agents"));
 }
@@ -94,7 +94,11 @@ async function run(profile){
     await equip("pilot","reattore");
     await assign("operator","pilot");
     const assignedAgents=await checkStaffAgents(page);
-    for(const a of initialAgents)assert.equal(assignedAgents.find(r=>r.id===a.id)?.meshId,a.meshId,"staff mesh must survive room construction and assignment");
+    for(const a of initialAgents){
+      const same=assignedAgents.find(r=>r.id===a.id);
+      assert.equal(same?.meshId,a.meshId,"staff mesh must survive room construction and assignment");
+      assert.equal(same?.identity,a.identity,"appearance must survive assignment and construction");
+    }
     result.steps.push("persistent-staff-agents");
     await build("qc");
     await equip("qc","bilancia");
@@ -134,8 +138,10 @@ async function run(profile){
     const held=await read(page);
     assert.equal(held.stats.batches,0,"no payout without staffed QC");
     assert.equal(held.jobs.find(j=>j.id===offerId).step,"rilascio");
-    await assign("qa","qc");
-    result.steps.push("held-lot-recovered");
+    await page.getByTestId("staff-assignment-preview").waitFor({state:"visible"});
+    await page.getByTestId("staff-auto-assign").click();
+    assert.ok((await read(page)).staff.some(s=>s.role==="qa"&&s.roomId===held.rooms.find(r=>r.type==="qc").id));
+    result.steps.push("assisted-assignment","held-lot-recovered");
     await next();
     await page.getByTestId("campus-feedback").filter({hasText:"Lotto consegnato"}).waitFor({state:"visible",timeout:60000});
     let g=await read(page);
@@ -171,7 +177,9 @@ async function run(profile){
     await page.getByRole("button",{name:"Campus",exact:true}).click();
     await page.reload({waitUntil:"domcontentloaded"});
     await checkScene(page);
-    await checkStaffAgents(page);
+    const restoredAgents=await checkStaffAgents(page);
+    for(const a of initialAgents)assert.equal(restoredAgents.find(r=>r.id===a.id)?.identity,a.identity,"appearance must survive reload");
+    result.steps.push("stable-staff-identity");
     const restored=await read(page);
     assert.equal(restored.cash,g.cash);
     assert.equal(restored.stats.batches,g.stats.batches);
@@ -181,6 +189,45 @@ async function run(profile){
     assert.equal(restored.researchPriority,"knowledge");
     assert.ok(restored.tech.includes("scoperta"));
     result.steps.push("reload");
+    // Exercise the new feature with real UI purchases. Lower saved energy
+    // deliberately only to accelerate the recovery scenario, not to create assets.
+    const openComfort=async()=>{
+      await page.getByRole("navigation",{name:"Gestione campus"}).getByRole("button",{name:"Staff",exact:true}).click();
+      await page.getByTestId("staff-comfort-action").click();
+      await page.getByTestId("campus-inspector").waitFor({state:"visible"});
+    };
+    await openComfort();
+    const inspector=page.getByTestId("campus-inspector");
+    await inspector.getByRole("button",{name:/^Stanza/}).click();
+    await inspector.getByTestId("build-room-lounge").click();
+    assert.ok((await read(page)).rooms.some(r=>r.type==="lounge"));
+    await openComfort();
+    await inspector.getByTestId("gear-slot-0").click();
+    await inspector.getByTestId("install-gear-divano").click();
+    assert.ok((await read(page)).rooms.find(r=>r.type==="lounge").slots.some(s=>s.item?.defId==="divano"));
+    await inspector.getByTestId("gear-slot-1").click();
+    await inspector.getByTestId("install-gear-caffe").click();
+    assert.ok((await read(page)).rooms.find(r=>r.type==="lounge").slots.some(s=>s.item?.defId==="caffe"));
+    result.steps.push("lounge-purchase","lounge-equipment");
+    await snap("06-lounge");
+    await page.evaluate(key=>{
+      const g=JSON.parse(localStorage.getItem(key));
+      for(const s of g.staff.filter(s=>s.role==="operator"||s.role==="qa")){s.energy=50;s.resting=false;}
+      localStorage.setItem(key,JSON.stringify(g));
+    },saveKey);
+    await page.reload({waitUntil:"domcontentloaded"});
+    await checkScene(page);
+    await page.getByRole("navigation",{name:"Gestione campus"}).getByRole("button",{name:"Staff",exact:true}).click();
+    await page.getByTestId("staff-energy").first().waitFor({state:"visible"});
+    await page.getByRole("button",{name:"Avanza di una settimana",exact:true}).click();
+    const recovered=await read(page);
+    assert.ok(Object.keys(recovered.productionReport.staffLoungeVisits??{}).length>0,"at least one preventive visit on the legal starter site");
+    assert.ok(recovered.staff.some(s=>(s.role==="operator"||s.role==="qa")&&s.energy>50));
+    result.steps.push("lounge-recovery","energy-feedback");
+    await page.getByRole("navigation",{name:"Gestione campus"}).getByRole("button",{name:"Campus",exact:true}).click();
+    await checkScene(page);
+    await snap("07-comfort");
+
     result.finalLayout=await checkLayout(page,name+" reload");
     if(name==="mobile"){
       await page.setViewportSize({width:844,height:390});

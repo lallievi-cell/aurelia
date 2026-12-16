@@ -39,26 +39,42 @@ export function xpForSkill(skill: number): number {
   return table[Math.min(table.length - 1, skill)] ?? 2200;
 }
 
-export function grantStaffWorkXP(staff: Staff, roleMatch: boolean): { leveledUp: boolean; newSkill: number; veteranPerk?: VeteranPerk } {
-  // ensure staff has xp and morale fields
-  const s = staff as Staff & { xp?: number; morale?: number; veteran?: VeteranPerk };
-  s.xp = (s.xp ?? 0) + (roleMatch ? 12 : 4);
-  s.morale = Math.max(0, Math.min(100, s.morale ?? 75));
-
-  const needed = xpForSkill(s.skill);
-  if (s.xp >= needed && s.skill < 6) {
-    s.skill += 1;
-    s.salary = Math.round(s.salary * 1.08);
-    s.morale = Math.min(100, s.morale + 15);
-
-    let perk: VeteranPerk | undefined;
-    if (s.skill >= 5 && !s.veteran) {
-      const perks = VETERAN_PERKS[s.role] || [];
-      perk = perks[seedFromString(`${s.id}:${s.role}:${s.skill}`) % perks.length];
-      s.veteran = perk;
-    }
-    return { leveledUp: true, newSkill: s.skill, veteranPerk: perk };
-  }
-
-  return { leveledUp: false, newSkill: s.skill };
+/** Existing cumulative XP scale; veteran titles are recognition, not unimplemented bonuses. */
+export function veteranTitle(staff:Staff):VeteranPerk|undefined{
+  if(staff.skill<5)return undefined;
+  const perks=VETERAN_PERKS[staff.role]??[];
+  const previous=staff.veteran;
+  const chosen=previous?perks.find(p=>p.id===previous.id):perks[seedFromString(`${staff.id}:${staff.role}:${staff.skill}`)%perks.length];
+  const title=previous??chosen;
+  return title?{id:title.id,name:title.name,note:"Riconoscimento per l’esperienza raggiunta. Nessun bonus aggiuntivo attivo."}:undefined;
+}
+export function normalizeStaffProgress(staff:Staff){
+  const xp=Number.isFinite(staff.xp)?Math.max(0,staff.xp??0):0;
+  staff.xp=Math.min(xpForSkill(6),Math.max(staff.skill>1?xpForSkill(staff.skill-1):0,Math.round(xp)));
+  if(staff.veteran||staff.skill>=5)staff.veteran=veteranTitle(staff);
+}
+export function promoteStaff(staff:Staff):boolean{
+  if(staff.skill>=6)return false;
+  staff.skill+=1;
+  staff.salary=Math.round(staff.salary*1.08);
+  staff.morale=Math.min(100,(staff.morale??75)+15);
+  normalizeStaffProgress(staff);
+  return true;
+}
+export function grantStaffXP(staff:Staff,amount:number):{leveledUp:boolean;newSkill:number;veteranPerk?:VeteranPerk}{
+  normalizeStaffProgress(staff);
+  if(!Number.isFinite(amount)||amount<=0||staff.skill>=6)return {leveledUp:false,newSkill:staff.skill};
+  staff.xp=Math.min(xpForSkill(6),(staff.xp??0)+Math.round(amount));
+  const before=staff.veteran?.id;
+  const leveledUp=(staff.xp??0)>=xpForSkill(staff.skill)&&promoteStaff(staff);
+  return {leveledUp,newSkill:staff.skill,veteranPerk:staff.veteran?.id!==before?staff.veteran:undefined};
+}
+export function serviceXP(staff:Staff,fraction:number):number{
+  const time=Number.isFinite(fraction)?Math.max(0,Math.min(1,fraction)):0;
+  const rate=staff.role==="operator"?24:staff.role==="qa"?18:12;
+  return Math.round(rate*time);
+}
+/** Legacy roles only until their actual service reports are implemented. */
+export function grantStaffWorkXP(staff:Staff,roleMatch:boolean){
+  return grantStaffXP(staff,roleMatch?12:4);
 }
