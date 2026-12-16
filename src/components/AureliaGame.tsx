@@ -1000,6 +1000,40 @@ function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview,
   );
 }
 
+/** Contextual information uses local engine values or explicitly labelled campus totals. */
+function RoomServiceContext({game,room}:{game:Game;room:Game["rooms"][number]}){
+ const active=(gear:string)=>room.slots.some((s,i)=>s.item?.defId===gear&&gearOperational(game,room.id,i));
+ const fmt=(n:number)=>n.toLocaleString("it-IT",{maximumFractionDigits:2});
+ const metrics=(rows:{label:string;value:string|number;note?:string}[])=><div className="aurelia-service-metrics">{rows.map(m=><div key={m.label}><span>{m.label}</span><strong>{m.value}</strong>{m.note&&<small>{m.note}</small>}</div>)}</div>;
+ const asset=(id:string)=>({label:gearDef(id).name,value:active(id)?"Operativo":room.slots.some(s=>s.item?.defId===id)?"Non operativo":"Non installato"});
+ const service=(title:string,body:ReactNode,testId="room-context")=><section data-testid={testId} data-room-context={room.type} className="aurelia-service-context"><h3>{title}</h3>{body}</section>;
+ const stages=(which:Game["pipeline"][number]["stage"][])=>game.pipeline.filter(p=>which.includes(p.stage));
+ const programs=(which:Game["pipeline"][number]["stage"][])=>{const list=stages(which);return <><p className="text-xs text-mist">Programmi del campus in queste fasi · non assegnati individualmente alla stanza.</p>{list.length?list.map(p=><div key={p.id} className="aurelia-service-line"><strong>{p.code}</strong><span>{STAGE_LABEL[p.stage]}{p.waiting?" · Decisione in attesa":""}</span></div>):<p className="text-sm text-mist">Nessun programma in questa fase.</p>}</>;};
+ switch(room.type){
+ case "pilot":case "plant":case "sterile":{
+  const job=game.jobs.find(j=>j.status==="active"&&j.roomId===room.id);
+  const phase=job?({reazione:"Reazione",filtro:"Filtrazione",rilascio:"Rilascio QC"} as const)[job.step]:null;
+  return service("Produzione e commesse",<>{job?<><div className="aurelia-service-line"><strong>{job.client} · {job.title}</strong><span>{phase} · {job.done}/{job.batches} lotti consegnati</span></div>{metrics([{label:"Lotto in corso",value:Math.round(lotProgress(job)*100)+"%"},{label:"Scadenza",value:"Sett. "+job.due}])}<span className="aurelia-room-meter" aria-hidden="true"><i style={{width:100*lotProgress(job)+"%"}}/></>:<p className="text-sm text-mist">Nessun ordine attivo su questa linea.</p>}{metrics([asset(room.type==="pilot"?"reattore":room.type==="plant"?"reattore-gmp":"bioreattore"),asset(room.type==="pilot"?"filtro-pilota":room.type==="plant"?"filtro":"isolatore")])}</>);
+ }
+ case "qc":return service("Capacità di controllo",<>{metrics([{label:"Questa stanza",value:fmt(qcRoomCapacity(game,room)),note:"lotti equivalenti / sett."},{label:"Campus",value:fmt(qcCapacity(game)),note:"lotti equivalenti / sett."},{label:"Coda campus",value:game.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length,note:"lotti in rilascio"}])}<p className="text-xs text-mist">Conta il limite più basso tra strumenti e analisti.</p></>,"qc-service");
+ case "discovery":{const lab=researchPlan(game).labs.find(l=>l.roomId===room.id),p=game.pipeline.find(p=>p.id===lab?.projectId);return service("Attività di ricerca",lab?<>{metrics([{label:p?"Progetto":"Conoscenza",value:p?p.code:fmt(lab.science),note:p?"programma in corso":"punti / sett."},...(p?[{label:"Lavoro di ricerca",value:fmt(lab.projectWork),note:"unità / sett."}]:[])])}</>:<p className="text-sm text-mist">Prepara il banco e assegna uno scienziato.</p>,"research-room-service");}
+ case "warehouse":case "cold":return service(room.type==="cold"?"Catena del freddo":"Scorte e logistica",<><p className="text-xs text-mist">Scorte complessive del campus</p>{metrics((room.type==="cold"?["vials"] as const:["api","solvent","eccipient"] as const).map(key=>({label:MAT_LABEL[key],value:game[key]+"/"+capOf(game,key),note:game[key]>capOf(game,key)?"Oltre capacità · riordino limitato":"Disponibili / capacità"})))}{metrics(room.type==="cold"?[asset("freezer"),asset("allarme")]:[asset("transpallet"),asset("accettazione")])}</>);
+ case "power":{const power=powerReport(game);return service("Energia del campus",<>{metrics([{label:"Disponibile",value:power.supply+" kW"},{label:"Richiesta",value:power.demand+" kW"},{label:"Carichi spenti",value:power.off.length}])}{metrics([asset("trasformatore"),asset("generatore")])}</>);}
+ case "water":return service("Acqua di processo",metrics([asset("pw"),asset("wfi")]));
+ case "gown":return service("Accessi e vestizione",metrics([asset("armadietti"),asset("badge")]));
+ case "quarantine":return service("Controllo dei materiali",metrics([asset("gabbia"),asset("registro")]));
+ case "shipping":return service("Spedizione dei prodotti",<>{metrics([{label:"Prodotti lanciati nel campus",value:game.products.length}])}<p className="text-sm text-mist">{roomDef(room.type).blurb}</p></>);
+ case "pack":return service("Confezionamento",metrics([asset("blister"),asset("astuccio"),asset("serial")]));
+ case "stability":return service("Stabilità e conservazione",<>{metrics([asset("climatica"),asset("archivio-stab")])}<p className="text-sm text-mist">{roomDef(room.type).blurb}</p></>);
+ case "preclinical":return service("Sviluppo preclinico",programs(["preclinical"]));
+ case "phase1":return service("Studi clinici · fase I",programs(["phase1"]));
+ case "phase23":return service("Studi clinici · fasi II e III",programs(["phase2","phase3"]));
+ case "regulatory":return service("Brevetti e autorizzazioni",programs(["patent","dossier","review"]));
+ case "hq":return service("Direzione e contratti",metrics([{label:"Personale campus",value:game.staff.length+"/"+headroom(game)},{label:"Offerte disponibili",value:game.offers.length},{label:"Stipendi campus",value:euro(payroll(game)),note:"/ settimana"}]));
+ case "lounge":case "canteen":return service("Benessere del personale",<>{metrics([asset(room.type==="canteen"?"bancone-mensa":"caffe"),{label:"Posti attivi nella stanza",value:loungeSeats(game).filter(s=>s.roomId===room.id).length}])}<p className="text-sm text-mist">Le pause sono pianificate automaticamente quando il personale dispone di tempo libero.</p></>);
+ }
+}
+
 function RoomPanel({
   game,
   id,
@@ -1064,9 +1098,7 @@ function RoomPanel({
         {shortcuts.map(({id:section,label,icon:Icon})=><button key={section} type="button" aria-label={"Vai a "+label.toLowerCase()} data-testid={"jump-"+section} onClick={()=>jumpTo(section)}><Icon className="h-4 w-4" aria-hidden="true"/><span>{label}</span></button>)}
       </nav>
       {!online&&<div data-testid="room-connection" className="rounded-xl border border-amber/40 bg-paper p-3 text-sm">{connection?.length?<><p>Servono {connection.length} tratti di corridoio per raggiungere la direzione.</p><button data-testid="connect-room" type="button" disabled={game.cash<8000} className="mt-2 min-h-11 w-full rounded-xl bg-teal text-card font-semibold disabled:opacity-50" onClick={()=>{const p=connection[0]!;apply(placeCorridor(game,p.c,p.r));}}>Costruisci prossimo tratto · 8.000 €</button></>:<p>Non c’è un percorso libero nel lotto. Ricolloca la stanza oppure libera spazio.</p>}</div>}
-      {room.type==="qc"&&<div data-testid="qc-service" className="rounded-xl bg-paper p-3 text-sm"><p className="font-semibold">Capacità di controllo</p><p>{qcRoomCapacity(game,room).toFixed(2).replace(".",",")} lotti equivalenti / sett. in questa stanza</p><p className="text-mist">Campus: {qcCapacity(game).toFixed(2).replace(".",",")} · {game.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length} in attesa</p><p className="text-xs text-mist">Conta il limite più basso tra strumenti e analisti.</p></div>}
-      {room.type==="discovery"&&<div data-testid="research-room-service" className="rounded-xl bg-paper p-3 text-sm"><p className="font-semibold">Attività di ricerca</p>{(()=>{const lab=researchPlan(game).labs.find(l=>l.roomId===room.id);return <p>{!lab?"Prepara il banco e assegna uno scienziato.":lab.projectId?"Progetto in lavorazione · "+lab.projectWork.toFixed(2)+" unità / sett.":lab.science.toFixed(2)+" punti conoscenza / sett."}</p>;})()}</div>}
-      {(room.type==="warehouse"||room.type==="cold")&&<div className="rounded-xl bg-paper p-3 text-sm"><p className="font-semibold">Scorte del campus</p>{(room.type==="cold"?["vials"] as const:["api","solvent","eccipient"] as const).map(key=><p key={key}>{MAT_LABEL[key]}: {game[key]}/{capOf(game,key)} {game[key]>capOf(game,key)?"· scorte conservate, riordino limitato":""}</p>)}</div>}
+      <RoomServiceContext game={game} room={room}/>
       {def.role ? (
         <section data-testid="room-crew-section" aria-label="Personale" className="aurelia-inspector-section grid gap-2">
           <h3 className="aurelia-section-title"><Users className="h-4 w-4"/> Personale <span>{crew.length} assegnati</span></h3>
