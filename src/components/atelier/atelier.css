@@ -283,3 +283,12 @@
 
 .aurelia-shell .atelier-slot-hint{font-size:11px;line-height:1.4;color:#52675b;margin:0 0 3px;}
 .aurelia-shell .aurelia-gear-slot[data-selected=true]{border:1px solid #ba8b43;box-shadow:inset 3px 0 #ba8b43;background:#f8f5e8;}
+
+/* Selected installed equipment: compact physical context, no secondary modal. */
+.aurelia-shell .atelier-installed-heading{display:grid;gap:3px;min-height:44px;width:100%;text-align:left;border:0;background:transparent;color:inherit;padding:2px 0;}
+.aurelia-shell .atelier-installed-heading>strong{font-size:14px;line-height:1.25;}
+.aurelia-shell .atelier-installed-heading:focus-visible{outline:2px solid #287b79;outline-offset:3px;border-radius:4px;}
+.aurelia-shell .atelier-installed-details{display:grid;gap:5px;margin-top:8px;padding:8px;background:#e8eee1;border:1px solid #b7c8b7;border-radius:5px;}
+.aurelia-shell .atelier-installed-details>div{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:11px;color:#52675b;}
+.aurelia-shell .atelier-installed-details strong{color:#243832;text-align:right;font-size:12px;}
+.aurelia-shell .atelier-installed-details>p{font-size:11px;color:#8b5826;}

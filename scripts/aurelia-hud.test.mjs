@@ -368,6 +368,26 @@ try{
    assert.ok(["walking","blocked","idle","waiting","ready","working","support"].includes(await state.getAttribute("data-pose")));
    if(g.staffMotion?.[operator.id]?.state==="walking")assert.equal(await state.innerText(),"In arrivo");
    assert.equal(await panel.locator(".aurelia-gear-slot.is-equipped .aurelia-gear-state").count(),1);
+   const installed=panel.getByTestId("installed-gear-0");
+   const installedHeading=installed.getByTestId("gear-slot-0");
+   assert.equal(await installedHeading.getAttribute("aria-pressed"),"false");
+   const beforeSelection=await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).cash);
+   if(name==="desktop"){
+     await cameraTools.getByRole("button",{name:"Inquadra stanza 3D",exact:true}).click();
+     await page.waitForFunction(()=>{const c=document.querySelector('[data-testid="campus-scene"] canvas');const s=JSON.parse(c?.dataset.renderStats||"{}");return !!s.camera?.focusedRoomId&&!s.camera.moving&&JSON.parse(c?.dataset.equipmentTargets||"[]").length>0;});
+     const target=JSON.parse(await slotCanvas.getAttribute("data-equipment-targets")).find(t=>t.index===0);
+     assert.ok(target,"installed model has a projected target");
+     await slotCanvas.click({position:{x:target.x,y:target.y}});
+     await page.waitForFunction(()=>document.querySelector('[data-testid="installed-gear-0"] [data-testid="gear-slot-0"]')?.getAttribute("aria-pressed")==="true");
+   }else await installedHeading.click();
+   assert.equal(await installedHeading.getAttribute("aria-pressed"),"true");
+   await page.waitForFunction(()=>{const e=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.selectedSlot||"{}");return e.index===0&&e.occupied===true;});
+   assert.ok((await installed.getByTestId("installed-gear-details").innerText()).includes("Valore di vendita"));
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).cash),beforeSelection);
+   await capture(page,p,"installed-equipment-selected");
+   await installedHeading.click();
+   await page.waitForFunction(()=>!document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.selectedSlot);
+
 
    assert.ok((await panel.getByTestId("room-status-summary").innerText()).includes("1/1"));
    checkMapGeometry(await mapGeometry());
