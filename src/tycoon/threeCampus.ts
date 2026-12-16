@@ -1,8 +1,9 @@
 import * as THREE from "three";
-import { planIdleRoute,sampleIdleRoutine,sampleIdleRoute,type IdleRoute } from "@/tycoon/art/staffIdleRoutes";
+import { planIdleRoute,sampleIdleRoutine,sampleIdleRoute,idleRouteLength,type IdleRoute } from "@/tycoon/art/staffIdleRoutes";
 import { idleActivity } from "@/tycoon/art/staffIdleActivities";
 import { staffWorkMotion } from "@/tycoon/art/staffWorkMotion";
 import { staffAttire } from "@/tycoon/art/staffAttire";
+import { welfareSeat,seatPhase,planSeatApproach } from "@/tycoon/art/staffSeat";
 import { planSocialPairs,socialBeat,type SocialPair } from "@/tycoon/art/staffSocial";
 import { isCommonIdle,mayVisitRefreshment,planBreakVisit,atBreakStop } from "@/tycoon/art/staffBreak";
 import { equipmentEvents,type EquipmentEvent } from "@/tycoon/art/equipmentEvents";
@@ -10,7 +11,7 @@ import { createEquipmentPreview,type EquipmentPreview } from "@/tycoon/art/equip
 import { createSampleTrolley,sampleTransfer,productionEffectKey } from "@/tycoon/art/productionEffects";
 import { batchEquipment, type EquipmentBatchStats } from "@/tycoon/art/equipmentBatch";
 import { StaffBatch } from "@/tycoon/art/staffBatch";
-import { createStaffRig,poseStaffRig,staffSeed,type StaffRig } from "@/tycoon/art/staffRig";
+import { createStaffRig,poseStaffRig,poseSeatedStaff,staffSeed,type StaffRig } from "@/tycoon/art/staffRig";
 import { createRoomSelection, placeRoomLabels, visibleRoomHit } from "@/tycoon/art/roomReadability";
 import { createRoomEnvelope, WALL_THICKNESS, type RoomEnvelope } from "@/tycoon/art/roomEnvelope";
 import { corridorModules, createCorridorArchitecture } from "@/tycoon/art/corridorArchitecture";
@@ -125,6 +126,7 @@ interface StaffAgent {
   walkCycle: number;
   seed: number;
   routePlayback?:StaffPlayback;
+  seatApproach?:{key:string;route:IdleRoute|null};
   presentation?:StaffPresentation;
 }
 
@@ -1417,7 +1419,7 @@ export class ThreeCampus {
     this.renderer.domElement.dataset.staffAgents=JSON.stringify(this.staffAgents.map(a=>{
       const stance=this.staffStances.get(a.id),p=a.group.position,stop=a.routePlayback?activeRestStop(a.routePlayback):undefined;
       return {id:a.id,meshId:a.group.uuid,roomId:a.roomId,pose:a.presentation?.pose,rigPose:a.rig.root.userData.pose,rigVersion:a.rig.root.userData.rigVersion,attire:a.rig.root.userData.attire,stationIndex:a.presentation?.stationIndex,
-        position:{x:p.x,y:p.y,z:p.z},ambientGesture:a.rig.root.userData.ambientGesture??null,ambientActivity:a.rig.root.userData.ambientActivity??null,workMotion:a.rig.root.userData.workMotion??null,socialGesture:a.rig.root.userData.socialGesture??null,socialPartner:a.rig.root.userData.socialPartner??null,breakVisit:this.breakVisitors.has(a.id),idleDestination:this.idleRoutes.get(a.id)?.at(-1)??null,idleRoute:this.idleRoutes.get(a.id)??null,physicalRoomId:stop?.visit.roomId??stance?.roomId??null,restVisit:stop?.visit??null,stance:stance?{x:stance.point.x,z:stance.point.z,clear:stance.clear}:null,
+        position:{x:p.x,y:p.y,z:p.z},ambientGesture:a.rig.root.userData.ambientGesture??null,ambientActivity:a.rig.root.userData.ambientActivity??null,workMotion:a.rig.root.userData.workMotion??null,socialGesture:a.rig.root.userData.socialGesture??null,socialPartner:a.rig.root.userData.socialPartner??null,breakVisit:this.breakVisitors.has(a.id),idleDestination:this.idleRoutes.get(a.id)?.at(-1)??null,idleRoute:this.idleRoutes.get(a.id)??null,physicalRoomId:stop?.visit.roomId??stance?.roomId??null,restVisit:stop?.visit??null,seatedActivity:a.rig.root.userData.seatedActivity??null,seatBlend:a.rig.root.userData.seatBlend??0,stance:stance?{x:stance.point.x,z:stance.point.z,clear:stance.clear}:null,
         settled:!a.routePlayback?.pending.length&&Math.hypot(p.x-(stance?.point.x??p.x),p.z-(stance?.point.z??p.z))<.04};
     }));
   }
@@ -2217,23 +2219,35 @@ export class ThreeCampus {
       const stop=activeRestStop(agent.routePlayback??previous);
       const restRoom=stop?this.currentGame.rooms.find(r=>r.id===stop.visit.roomId):undefined;
       const item=stop&&restRoom?.slots[stop.visit.stationIndex]?.item;
-      const seatAnchor=stop&&restRoom&&item&&["divano","tavolo-mensa"].includes(item.defId)?anchorTiles(restRoom)[stop.visit.stationIndex]:undefined;
-      if(stop&&seatAnchor&&item){
-        // The visit and seat come from the simulation, not an idle animation.
-        const progress=1-stop.remaining/stop.total,blend=THREE.MathUtils.clamp(Math.min(progress*5,(1-progress)*5),0,1);
-        const seat=this.staffWorld(seatAnchor),dining=item.defId==="tavolo-mensa";
-        seat.x+=(stop.visit.seat%2===0?-.37:.37)*.82;
-        seat.z+=dining?(stop.visit.seat<2?-.64:.64)*.82:.025*.82;
-        const facing=dining?(stop.visit.seat<2?0:Math.PI):0;
-        agent.group.position.lerp(seat,blend);
-        agent.group.position.y+=.04*blend;
-        agent.group.rotation.y=facing;
-        poseStaffRig(agent.rig,"resting",time,agent.walkCycle);
-        for(const leg of agent.rig.legs){leg.pivot.rotation.x=-1.52*blend;leg.joint.rotation.x=1.48*blend;leg.end.rotation.x=.04*blend;}
-        agent.rig.body.position.y-=.13*blend;
-        agent.rig.root.userData.ambientGesture="rest";
-        continue;
+      const seatSpec=stop&&item?welfareSeat(item.defId,stop.visit.seat):null;
+      if(stop&&restRoom&&seatSpec&&item){
+        const furniture=this.buildingsGroup.children.find(o=>o.userData.roomId===restRoom.id)?.children.find(o=>o.userData.equipmentSlot===stop.visit.stationIndex);
+        if(furniture){
+          const seat=furniture.localToWorld(new THREE.Vector3(seatSpec.x,seatSpec.y,seatSpec.z));
+          const approach=furniture.localToWorld(new THREE.Vector3(seatSpec.approachX,0,seatSpec.approachZ));
+          const key=JSON.stringify([restRoom.id,stop.visit.stationIndex,stop.visit.seat,agent.currentPos.x,agent.currentPos.z,approach.x,approach.z]);
+          if(agent.seatApproach?.key!==key)agent.seatApproach={key,route:planSeatApproach(agent.currentPos,approach,this.roomStaffBounds(restRoom),this.staffObstacles.get(restRoom.id)??[])};
+          const route=agent.seatApproach.route;
+          if(route){
+            const progress=1-stop.remaining/stop.total,phase=seatPhase(progress,reduced),sample=sampleIdleRoute(route,phase.approach*idleRouteLength(route));
+            agent.group.position.set(sample.point.x,approach.y,sample.point.z);
+            if(phase.walk){
+              const angle=sample.angle+(progress>.82?Math.PI:0);
+              agent.group.rotation.y=angle;
+              agent.walkCycle+=agent.group.position.distanceTo(priorVisual)*6.2;
+              poseStaffRig(agent.rig,"walking",time,agent.walkCycle);
+            }else{
+              agent.group.position.lerp(new THREE.Vector3(seat.x,approach.y,seat.z),phase.sit);
+              agent.group.rotation.y=seatSpec.yaw;
+              poseSeatedStaff(agent.rig,item.defId==="divano"?"divano":"tavolo-mensa",seat.y-approach.y,phase.sit,time,reduced);
+            }
+            continue;
+          }
+        }
+        // A blocked or missing presentation route never fabricates a seat.
+        poseStaffRig(agent.rig,"resting",reduced?0:time,agent.walkCycle);continue;
       }
+      agent.seatApproach=undefined;
       if(moving){
         agent.group.rotation.y=Math.atan2(movement.x,movement.z);
         agent.walkCycle+=movement.length()*6.2;
