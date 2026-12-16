@@ -746,3 +746,64 @@ test("C1.2 analytical equipment improves its own lab and independent lab budgets
   assert.equal(plan.labs.length,1);
   assert.equal(Object.keys(plan.projects).length,1);
 });
+
+test("C1.3 flexible queue is distributed once and actual dispatch respects pinned jobs",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+  const source=g.rooms.find(r=>r.type==="pilot");
+  const second={...structuredClone(source),id:"test-second",c:0,r:5};
+  const power={id:"test-power",type:"power",level:1,c:6,r:3,w:2,h:2,expanded:false,halt:0,slots:[{item:{defId:"trasformatore",level:1}}]};
+  for(const room of [second,power]){
+    g.rooms.push(room);
+    for(const tile of model.roomTiles(room))g.tiles[tile.r][tile.c].roomId=room.id;
+  }
+  g.staff.push({...g.staff.find(s=>s.role==="operator"),id:"test-op",roomId:second.id});
+  g=model.acceptOffer(g,g.offers[0].id);
+  g=model.acceptOffer(g,g.offers[0].id);
+  const a=g.jobs[0],b=g.jobs[1];
+  g=model.pinJob(g,a.id,source.id);
+  const plan=model.productionQueuePlan(g);
+  assert.equal(plan.assignments[a.id],source.id);
+  assert.equal(plan.assignments[b.id],second.id);
+  assert.equal(Object.keys(plan.assignments).length,2);
+  assert.equal(model.productionStatus(g,g.jobs[0]).blocked,false);
+  g=model.tick(g);
+  assert.equal(g.jobs.find(j=>j.id===a.id).roomId,source.id);
+  assert.equal(g.jobs.find(j=>j.id===b.id).roomId,second.id);
+});
+test("C1.3 material readiness distinguishes storage, manual replenishment and cash",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+  g=model.acceptOffer(g,g.offers[0].id);
+  const job=g.jobs[0];
+  const empty={...g,api:0,autoBuy:false};
+  assert.equal(model.materialReadiness(empty,job).reason,"manual");
+  assert.equal(model.productionStatus(empty,job).issue,"manual");
+  assert.match(model.productionStatus(empty,job).detail,/Riattiva/);
+  const broke={...empty,autoBuy:true,cash:0};
+  assert.equal(model.materialReadiness(broke,job).reason,"cash");
+  assert.equal(model.productionStatus(broke,job).issue,"cash");
+  assert.equal(model.materialReadiness({...empty,autoBuy:true},{...job,api:1000}).reason,"storage");
+  assert.equal(model.materialReadiness({...empty,autoBuy:true},job).ready,true);
+  g=model.tick(g);
+  const reserved=g.jobs[0];
+  assert.ok(reserved.materialsReserved);
+  assert.notEqual(model.productionStatus({...g,api:0,solvent:0,eccipient:0,autoBuy:false},reserved).issue,"manual");
+});
+test("C1.3 normal occupied line and QC queue are not breakdowns; stale QC report does not override added capacity",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+  g=model.acceptOffer(g,g.offers[0].id);
+  g=model.acceptOffer(g,g.offers[0].id);
+  const pilot=g.rooms.find(r=>r.type==="pilot"),qc=g.rooms.find(r=>r.type==="qc");
+  Object.assign(g.jobs[0],{status:"active",roomId:pilot.id,step:"rilascio",materialsReserved:true,progress:0});
+  assert.equal(model.productionStatus(g,g.jobs[1]).blocked,false);
+  assert.equal(model.productionStatus(g,g.jobs[1]).issue,"queue");
+  g.productionReport={week:g.week,qcCapacity:1.4,qcUsed:1.4,waitingQC:1,deliveries:[],scrapped:0};
+  assert.equal(model.productionStatus(g,g.jobs[0]).label,"Controllo occupato");
+  assert.equal(model.productionStatus(g,g.jobs[0]).blocked,false);
+  g.stats.batches=1;
+  g=model.upgradeGear(g,qc.id,0);
+  assert.equal(typeof g,"object");
+  assert.equal(model.productionStatus(g,g.jobs[0]).label,"Controllo");
+  const off=model.assign(g,g.staff.find(s=>s.role==="qa").id,null);
+  assert.equal(model.productionStatus(off,off.jobs[0]).issue,"qc");
+  assert.equal(model.productionOverview(off).blocked.length,1);
+});
