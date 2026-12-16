@@ -1,3 +1,6 @@
+# Current gameplay handoff — 2026-12-16
+M2.1 integrated in main at 93a9a27185f1890843e182ac6e275a2940ee934e; Pages push workflow completed successfully. Previous pending labels below are historical. Parallel art branch V1.3 owns renderer/HUD assets; do not edit shared threeCampus.ts or AureliaGame.tsx until coordinated. M2.2a active branch aurelia-v2/staff-task-foundation: pure staffTaskPlan, exclusive planned station/QC job reservations, shortest real corridor route, interruption recovery, 3 regression tests. No save format, economics or renderer edits. Design in docs/implementation/M2.2a.md. CI and integration pending; not live and not a complete M2.2 package. Next validate branch, then align actual QC/task allocation and movement with art branch, verify and publish player-facing increment. Do not claim real travel or visual QA.
+
 # Development status — handoff
 Updated 2026-12-16.
 Active branch aurelia-v2/navigation-foundation, PR #9 https://github.com/lallievi-cell/aurelia/pull/9. M1.4b validated at run 49683324486 (50 engine tests, both browser profiles, 140 trials, all active policies solvent); merged 38d9c42a38bf75b5d6ee48e6394c6920aea9e503, Pages run 49684085789 SUCCESS. Public site https://lallievi-cell.github.io/aurelia/ serves M1.4b until next verified deploy.
