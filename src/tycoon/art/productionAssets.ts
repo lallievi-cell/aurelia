@@ -265,7 +265,7 @@ function microbiology(k:ProductionKit,level:number){
  k.cyl(.038,.13,.35,1.03,.07,"steel");
  k.box(.30,.055,.25,.36,.91,.10,"steel");
  k.cyl(.055,.045,.36,.96,.10,"bag");
- k.console(.52,1.43,-.22,.30);
+ k.console(.52,1.43+.06*(level-1),-.22,.30);
 }
 function climatic(k:ProductionKit){
  k.base();
