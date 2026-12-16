@@ -58,3 +58,30 @@
 @media (prefers-reduced-motion:reduce){
   .aurelia-shell .aurelia-dock button,.aurelia-shell [data-testid="campus-inspector"]{transition:none;}
 }
+
+/* Room inspector v5.1b — operational facts first, management actions grouped. */
+.aurelia-room-status{border:1px solid #c3d6cb;border-radius:14px;padding:10px;background:linear-gradient(135deg,#fcfaf2,#eaf0e7);}
+.aurelia-room-kicker{color:#526f67;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;}
+.aurelia-room-level{font-size:11px;font-weight:600;color:#526f67;white-space:nowrap;}
+.aurelia-room-indicators{display:flex;gap:6px;margin-block:9px;min-width:0;}
+.aurelia-room-indicators>div{flex:1;min-width:0;display:grid;gap:1px;padding:7px 5px;background:#fffdf6;border:1px solid #d9e3d8;border-radius:9px;}
+.aurelia-room-indicators span{font-size:10px;font-weight:650;color:#526f67;overflow-wrap:anywhere;}
+.aurelia-room-indicators strong{font-size:20px;line-height:1.15;color:#203e3b;font-variant-numeric:tabular-nums;}
+.aurelia-room-indicators small{font-size:10px;color:#526f67;line-height:1.2;overflow-wrap:anywhere;}
+.aurelia-room-condition{border-left:3px solid #287b79;background:#f7faf4;padding:7px 9px;border-radius:4px 8px 8px 4px;overflow-wrap:anywhere;}
+.aurelia-room-condition.is-warning{border-color:#b4782f;background:#fff5e3;}
+.aurelia-inspector-section{padding-top:8px;border-top:1px solid #cbd9ce;min-width:0;}
+.aurelia-section-title{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:750;color:#315b55;}
+.aurelia-section-title span{margin-left:auto;font-size:11px;font-weight:550;color:#60776e;}
+.aurelia-gear-slot{min-width:0;border:1px solid #d1dcd1;border-radius:11px;padding:9px 10px;background:#fbfaf3;}
+.aurelia-gear-slot.is-empty{border-style:dashed;background:#f2f4ec;padding:3px 9px;}
+.aurelia-gear-slot.is-equipped{box-shadow:inset 3px 0 0 #83a69a;}
+.aurelia-room-about{padding:9px;border:1px solid #d2dfd3;border-radius:9px;font-size:12px;color:#526f67;}
+.aurelia-room-about summary{cursor:pointer;min-height:44px;display:list-item;padding-block:12px;font-weight:600;}
+@media (orientation:landscape) and (max-height:600px){
+  .aurelia-room-status{padding:8px;}
+  .aurelia-room-indicators{gap:4px;margin-block:6px;}
+  .aurelia-room-indicators>div{padding:5px 4px;}
+  .aurelia-room-indicators strong{font-size:18px;}
+  .aurelia-room-panel{gap:9px;}
+}
