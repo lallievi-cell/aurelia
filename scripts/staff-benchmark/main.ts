@@ -61,7 +61,7 @@ async function run(count:number,detail:StaffDetail){
  }
  const stats=batch.stats(),info=renderer.info.render;
  const matricesFinite=output.children.every(o=>o instanceof THREE.InstancedMesh&&o.instanceMatrix.array.subarray(0,o.count*16).every(Number.isFinite));
- return {count,detail,...stats,calls:info.calls,renderTriangles:info.triangles,geometries:renderer.info.memory.geometries,matricesFinite,submitP50:quantile(submit,.5),completeP50:quantile(complete,.5),completeP90:quantile(complete,.9),frameP50:quantile(interval,.5),frameP90:quantile(interval,.9),samples:complete.length,dpr:renderer.getPixelRatio()};
+ return {count,...stats,calls:info.calls,renderTriangles:info.triangles,geometries:renderer.info.memory.geometries,matricesFinite,submitP50:quantile(submit,.5),completeP50:quantile(complete,.5),completeP90:quantile(complete,.9),frameP50:quantile(interval,.5),frameP90:quantile(interval,.9),samples:complete.length,dpr:renderer.getPixelRatio()};
 }
 (window as unknown as {runStaffBenchmark:typeof run}).runStaffBenchmark=run;
 document.body.dataset.ready="true";
