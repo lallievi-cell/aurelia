@@ -408,8 +408,8 @@ export function AureliaGame() {
 
   return (
     <div data-testid="aurelia-game" data-tab={tab} className="aurelia-shell flex h-dvh flex-col bg-paper text-ink">
-      <header className="aurelia-header hud safe-top z-20 flex items-center justify-between gap-1.5 px-3 pb-2 backdrop-blur-md">
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+      <header className="aurelia-header hud safe-top z-20 flex items-center justify-between gap-1.5 px-3 pb-2 backdrop-blur-md" data-running={running}>
+        <div className="aurelia-identity flex items-center gap-2.5 min-w-0 flex-1">
           <div className="aurelia-crest relative shrink-0">
             <img
               src={`${import.meta.env.BASE_URL}aurelia/crest.png`}
@@ -424,26 +424,28 @@ export function AureliaGame() {
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="aurelia-command flex items-center gap-1.5 shrink-0">
           <button type="button" aria-label="Apri bilancio"
-            className="cash px-2.5 py-1 text-right cursor-pointer hover:scale-[1.02] active:scale-[0.98] transition-transform select-none"
+            className="cash aurelia-cash px-2.5 py-1 text-right cursor-pointer hover:scale-[1.02] active:scale-[0.98] transition-transform select-none"
             onClick={() => {
               soundCash();
               setTab("world");
             }}
             title="Apri Bilancio & Finanza Industriale"
           >
+            <div className="aurelia-cash-caption">LIQUIDITÀ</div>
             <div className="flex items-center justify-end gap-1">
-              <span className="font-display text-base leading-none text-card">{euro(game.cash)}</span>
+              <span className="aurelia-cash-value font-display text-base leading-none text-card">{euro(game.cash)}</span>
             </div>
             <div className="flex items-center justify-end gap-1 text-[10px]">
               <span className={`font-semibold ${lastNet >= 0 ? "text-emerald-300" : "text-amber-300"}`}>
                 {lastNet >= 0 ? "+" : ""}{euro(lastNet)}/s
               </span>
-              <span className="text-white/60">· s.{game.week}</span>
+              <span className="aurelia-inline-week text-white/60">· s.{game.week}</span>
             </div>
           </button>
 
+          <div className="aurelia-clock"><span className="aurelia-clock-label">SETTIMANA {game.week}</span><span className="aurelia-clock-status">{running?"IN CORSO":"IN PAUSA"}</span></div>
           <div className="aurelia-time flex items-center gap-1 bg-card/90 p-0.5 rounded-full border border-line/60 shadow-xs">
             <button
               type="button"
@@ -526,9 +528,9 @@ export function AureliaGame() {
           </section>
         </div>
       )}
-      <div className="aurelia-objective flex shrink-0 items-center gap-2 border-b border-line bg-paper px-3 py-1.5 text-xs">
+      <div className="aurelia-objective flex shrink-0 items-center gap-2 border-b border-line bg-paper px-3 py-1.5 text-xs" data-tone={nextHint.tone}>
         {(!game.guideHidden||nextHint.tone==="warning")?<><div className="min-w-0 flex-1">
-          <p className="truncate font-semibold text-ink">{nextHint.step? "Primo ciclo · "+nextHint.step+"/8 — ":""}{nextHint.title}</p>
+          <p className="aurelia-objective-title truncate font-semibold text-ink">{nextHint.step? <span className="aurelia-objective-step">{nextHint.step}/8</span>:null}{nextHint.title}</p>
           <p className="aurelia-objective-detail truncate text-mist">{nextHint.detail}</p>
         </div>
         <button data-testid="campus-next-action" type="button" className="min-h-11 shrink-0 rounded-xl bg-teal px-3 font-semibold text-card" onClick={()=>{
@@ -814,8 +816,7 @@ function Nav({ icon, label, on, click, dot }: { icon: ReactNode; label: string; 
         {icon}
         {dot ? (
           <>
-            <span className="absolute -top-0.5 -right-1.5 h-2 w-2 rounded-full bg-amber animate-ping" />
-            <span className="absolute -top-0.5 -right-1.5 h-2 w-2 rounded-full bg-amber" />
+            <span className="aurelia-nav-dot absolute -top-0.5 -right-1.5 h-2 w-2 rounded-full bg-amber" />
           </>
         ) : null}
       </span>

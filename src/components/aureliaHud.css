@@ -119,3 +119,69 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
   .aurelia-footprint{width:57px;}
   .aurelia-catalog-main{gap:4px;}
 }
+
+/* U1.1 — AURELIA command deck. Dark enamel frame, warm task strip, restrained state accents.
+   Keep the existing layout and interaction contracts: every control remains a real button. */
+.aurelia-shell{--deck:#183437;--deck-edge:#36555a;--deck-ink:#f4f1e7;--deck-muted:#b4c9c4;--deck-accent:#85c9b3;--deck-gold:#e7bf77;}
+.aurelia-shell .aurelia-header{background:var(--deck);color:var(--deck-ink);border-bottom:1px solid #456661;box-shadow:0 2px 6px #152c3529;gap:12px;padding:8px 14px;padding-top:max(8px,env(safe-area-inset-top));}
+.aurelia-shell .aurelia-identity{gap:10px;}
+.aurelia-shell .aurelia-crest img{border-radius:11px;box-shadow:none;outline:1px solid #688b7d;outline-offset:2px;}
+.aurelia-shell .aurelia-chapter{color:var(--deck-accent);letter-spacing:.07em;font-size:10px;}
+.aurelia-shell .aurelia-year{color:var(--deck-muted);}
+.aurelia-shell .aurelia-command{gap:10px;}
+.aurelia-shell .aurelia-cash{min-width:132px;border-radius:9px;background:#10292c;border:1px solid #4b6964;box-shadow:inset 0 1px 2px #081e21;padding:5px 10px;transform:none;}
+.aurelia-shell .aurelia-cash-caption{font-size:9px;line-height:1.15;letter-spacing:.10em;color:var(--deck-muted);font-weight:750;margin-bottom:3px;}
+.aurelia-shell .aurelia-cash-value{font-size:19px;color:var(--deck-ink);font-weight:700;font-variant-numeric:tabular-nums;}
+.aurelia-shell .aurelia-clock{display:grid;align-content:center;gap:3px;padding-inline:4px;}
+.aurelia-shell .aurelia-clock-label{font-size:10px;font-weight:700;color:var(--deck-muted);letter-spacing:.04em;white-space:nowrap;}
+.aurelia-shell .aurelia-clock-status{font-size:11px;font-weight:750;letter-spacing:.06em;color:var(--deck-gold);white-space:nowrap;}
+.aurelia-shell .aurelia-header[data-running="true"] .aurelia-clock-status{color:var(--deck-accent);}
+.aurelia-shell .aurelia-header .aurelia-inline-week{display:none;}
+.aurelia-shell .aurelia-time{padding:2px;gap:2px;border-radius:10px;background:#10292c;border:1px solid var(--deck-edge);box-shadow:none;}
+.aurelia-shell .aurelia-time button{min-width:44px;min-height:44px;border-radius:7px;background:#25464a;color:var(--deck-ink);box-shadow:none;animation:none;border:1px solid transparent;}
+.aurelia-shell .aurelia-time button:hover:not(:disabled){background:#355d5e;border-color:#78998c;}
+.aurelia-shell .aurelia-time button[aria-pressed="false"]{background:#408779;color:#fff;}
+.aurelia-shell .aurelia-time button[aria-pressed="true"]{background:var(--deck-gold);color:#253d3b;box-shadow:none;}
+.aurelia-shell .aurelia-time button:disabled{opacity:.42;cursor:not-allowed;}
+.aurelia-shell .aurelia-time button span:first-child:not(:last-child){animation:none;}
+.aurelia-shell .aurelia-objective{background:#f5f2e7;border-bottom:1px solid #c0d0c3;box-shadow:0 2px 3px #223a3412;padding:4px 14px;gap:9px;}
+.aurelia-shell .aurelia-objective-title{font-size:13px;font-weight:750;color:#25433e;line-height:1.4;}
+.aurelia-shell .aurelia-objective-step{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.04em;border:1px solid #a6c5b6;border-radius:4px;background:#e4eee3;color:#315d50;padding:2px 5px;margin-right:6px;vertical-align:1px;}
+.aurelia-shell .aurelia-objective-detail{font-size:11px;color:#577064;}
+.aurelia-shell .aurelia-objective[data-tone="warning"]{box-shadow:inset 4px 0 #b77c2c;background:#fff0d6;}
+.aurelia-shell .aurelia-objective button{border-radius:7px;}
+.aurelia-shell .aurelia-objective button[data-testid="campus-next-action"]{background:#2c6e60;color:#fff;font-size:12px;max-width:44%;white-space:normal;line-height:1.15;}
+.aurelia-shell .aurelia-dock{background:var(--deck);color:var(--deck-ink);border:1px solid var(--deck-edge);box-shadow:0 -2px 8px #152c3526;padding:3px 8px;padding-bottom:max(3px,env(safe-area-inset-bottom));border-radius:0;margin:0;gap:3px;}
+.aurelia-shell .aurelia-dock button{color:var(--deck-muted);border-radius:8px;font-size:11px;min-height:48px;transform:none;box-shadow:none;margin:0;}
+.aurelia-shell .aurelia-dock button:hover{color:var(--deck-ink);background:#294b4e;}
+.aurelia-shell .aurelia-dock button[aria-current="page"]{color:#f5f6e8;background:#2c5454;box-shadow:inset 0 -3px 0 var(--deck-accent);}
+.aurelia-shell .aurelia-dock button[aria-current="page"] svg{color:var(--deck-accent);}
+.aurelia-shell .aurelia-nav-dot{background:var(--deck-gold);box-shadow:0 0 0 2px var(--deck);}
+.aurelia-shell :is(.aurelia-header,.aurelia-dock,.aurelia-objective) button:focus-visible{outline:2px solid #e6b964;outline-offset:1px;}
+@media (max-width:767px){
+ .aurelia-shell .aurelia-header{padding:5px 8px;padding-top:max(5px,env(safe-area-inset-top));gap:5px;}
+ .aurelia-shell .aurelia-command{gap:4px;}
+ .aurelia-shell .aurelia-identity{gap:6px;}
+ .aurelia-shell .aurelia-clock{display:none;}
+ .aurelia-shell .aurelia-header .aurelia-inline-week{display:inline;}
+ .aurelia-shell .aurelia-cash{min-width:0;padding:4px 6px;}
+ .aurelia-shell .aurelia-cash-value{font-size:clamp(12px,3.7vw,17px);}
+ .aurelia-shell .aurelia-cash-caption{font-size:8px;margin-bottom:2px;}
+ .aurelia-shell .aurelia-objective{padding:3px 8px;gap:5px;}
+ .aurelia-shell .aurelia-dock{padding-inline:3px;gap:1px;}
+ .aurelia-shell .aurelia-dock button{font-size:10px;}
+}
+@media (max-width:420px) and (orientation:portrait){
+ .aurelia-shell .aurelia-crest img{width:24px;height:24px;outline-offset:1px;}
+ .aurelia-shell .aurelia-identity{gap:4px;}
+ .aurelia-shell .aurelia-command{gap:3px;}
+ .aurelia-shell .aurelia-chapter{font-size:9px;}
+ .aurelia-shell .aurelia-time{gap:0;padding:1px;}
+}
+@media (orientation:landscape) and (max-height:600px) and (min-width:540px){
+ .aurelia-shell .aurelia-header{padding:2px 8px;padding-top:max(2px,env(safe-area-inset-top));}
+ .aurelia-shell .aurelia-objective{padding:1px 8px;}
+ .aurelia-shell .aurelia-dock{padding:3px;gap:2px;border-width:0 0 0 1px;}
+ .aurelia-shell .aurelia-dock button{min-height:0;font-size:10px;}
+ .aurelia-shell .aurelia-dock button[aria-current="page"]{box-shadow:inset 3px 0 0 var(--deck-accent);}
+}
