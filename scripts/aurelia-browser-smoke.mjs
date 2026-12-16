@@ -261,6 +261,50 @@ async function run(profile){
     await checkArrivedStaffStances(page);
     await snap("07-paused-arrival");
     result.steps.push("paused-week-staff-arrival-visible");
+    // Select the same employee from roster, focus on the actual 3D model,
+    // close the inspector, and select again by a real canvas pointer.
+    await page.getByRole("button",{name:"Staff",exact:true}).click();
+    await page.getByTestId("inspect-staff-"+operator.id).click();
+    const staffSheet=page.getByTestId("staff-inspector");
+    await staffSheet.waitFor({state:"visible"});
+    assert.equal(await staffSheet.getAttribute("data-staff-id"),operator.id);
+    result.steps.push("staff-roster-inspection");
+    const staffCanvas=page.getByTestId("campus-scene").locator("canvas");
+    await page.waitForFunction(id=>document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.selectedStaff===id,operator.id);
+    const beforeFocus=JSON.parse(await staffCanvas.getAttribute("data-render-stats")||"{}").frames??0;
+    await page.getByRole("button",{name:"Inquadra dipendente 3D",exact:true}).click();
+    await page.waitForFunction(before=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.frames>before&&s.camera?.moving===false;},beforeFocus);
+    result.steps.push("staff-selection-focus");
+    await page.getByRole("button",{name:"Chiudi scheda",exact:true}).click();
+    await page.waitForFunction(()=>!document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.selectedStaff);
+    // A real worker may be occluded at the original camera angle. Try the
+    // displayed head/chest/marker and rotate the camera if none is visible.
+    // Success still requires a genuine pointer selection of this exact ID.
+    result.staffPickAttempts=[];
+    for(let view=0;view<4&&!await staffSheet.isVisible();view++){
+      if(view>0){
+        const prior=JSON.parse(await staffCanvas.getAttribute("data-render-stats")||"{}").frames??0;
+        await page.keyboard.press("e");
+        await page.waitForFunction(before=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.frames>before&&s.camera?.moving===false;},prior);
+      }
+      for(const kind of ["head","chest","marker"]){
+        const point=await staffCanvas.evaluate((c,{id,kind})=>JSON.parse(c.dataset.staffTargets||"[]").find(p=>p.id===id&&p.kind===kind),{id:operator.id,kind});
+        assert.ok(point&&Number.isFinite(point.x)&&Number.isFinite(point.y));
+        const available=await staffCanvas.evaluate((canvas,p)=>{const r=canvas.getBoundingClientRect();return document.elementFromPoint(r.left+p.x,r.top+p.y)===canvas;},point);
+        if(!available)continue;
+        if(name==="mobile")await staffCanvas.tap({position:{x:point.x,y:point.y}});
+        else await staffCanvas.click({position:{x:point.x,y:point.y}});
+        result.staffPickAttempts.push({view,kind,point,hit:await staffCanvas.getAttribute("data-last-staff-pick")});
+        if(await staffSheet.isVisible()){if(await staffSheet.getAttribute("data-staff-id")===operator.id)break;await page.getByRole("button",{name:"Chiudi scheda",exact:true}).click();}
+        else if(await page.getByTestId("campus-inspector").isVisible())await page.getByRole("button",{name:/^Chiudi/}).click();
+      }
+    }
+    await staffSheet.waitFor({state:"visible"});
+    assert.equal(await staffSheet.getAttribute("data-staff-id"),operator.id);
+    assert.equal(await staffSheet.getByTestId("staff-inspector-pose").count(),1);
+    await checkLayout(page,name+" staff inspector");
+    await snap("08-staff-inspector");
+    result.steps.push("staff-canvas-picking");
     assert.deepEqual(errors,[],"uncaught browser errors");
     result.completed=true;
     console.log("AURELIA_BROWSER",JSON.stringify(result));

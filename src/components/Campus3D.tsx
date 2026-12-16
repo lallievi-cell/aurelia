@@ -8,6 +8,7 @@ import { AtelierMapTools, AtelierCameraTools, type CampusOverlay } from "./ateli
 export interface Campus3DProps {
   game: Game;
   selectedRoomId: string | null;
+  selectedStaffId?:string|null;
   selectedSlot?:number|null;
   equipmentPreview?:EquipmentPreview|null;
   selectedCell: { c: number; r: number } | null;
@@ -19,6 +20,7 @@ export interface Campus3DProps {
   speed:1|2|4;
   onSelectRoom: (roomId: string) => void;
   onSelectSlot?:(roomId:string,index:number)=>void;
+  onSelectStaff?:(staffId:string)=>void;
   onSelectTile: (cell: { c: number; r: number }) => void;
   onSelectParcel: (parcelId: string) => void;
   onMoveRoom?: (roomId: string, targetCell: { c: number; r: number }) => void;
@@ -30,6 +32,7 @@ export interface Campus3DProps {
 export const Campus3D: React.FC<Campus3DProps> = ({
   game,
   selectedRoomId,
+  selectedStaffId,
   selectedSlot,
   equipmentPreview,
   selectedCell,
@@ -41,6 +44,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   speed,
   onSelectRoom,
   onSelectSlot,
+  onSelectStaff,
   onSelectTile,
   onSelectParcel,
   onMoveRoom,
@@ -66,6 +70,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
           onSelectRoom(roomId);
         },
         onSelectSlot:(roomId,index)=>onSelectSlot?.(roomId,index),
+        onSelectStaff:id=>onSelectStaff?.(id),
         onSelectTile: (cell) => {
           onSelectTile(cell);
         },
@@ -127,13 +132,14 @@ export const Campus3D: React.FC<Campus3DProps> = ({
       campusRef.current.setOptions({
         onSelectRoom,
         onSelectSlot,
+        onSelectStaff,
         onSelectTile,
         onSelectParcel,
         onMoveRoom,
         onDemolishTile,
       });
     }
-  }, [onSelectRoom, onSelectSlot, onSelectTile, onSelectParcel, onMoveRoom, onDemolishTile]);
+  }, [onSelectRoom, onSelectSlot, onSelectStaff,onSelectTile, onSelectParcel, onMoveRoom, onDemolishTile]);
 
   useEffect(()=>{campusRef.current?.setPlayback(playing,speed);},[playing,speed]);
 
@@ -144,6 +150,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
     }
   }, [game, selectedRoomId, selectedCell]);
 
+  useEffect(()=>{campusRef.current?.setSelectedStaff(movingRoomId||bulldozer||buildPreviewType?null:selectedStaffId??null);},[selectedStaffId,movingRoomId,bulldozer,buildPreviewType]);
   useEffect(()=>{campusRef.current?.setSelectedSlot(movingRoomId||bulldozer||buildPreviewType?null:selectedSlot??null);},[selectedRoomId,selectedSlot,movingRoomId,bulldozer,buildPreviewType]);
   useEffect(()=>{campusRef.current?.setEquipmentPreview(movingRoomId||bulldozer||buildPreviewType?null:equipmentPreview??null);},[game,selectedRoomId,selectedSlot,equipmentPreview,movingRoomId,bulldozer,buildPreviewType]);
   useEffect(()=>{if(buildPreviewType||equipmentPreview)setBulldozer(false);},[buildPreviewType,equipmentPreview]);
@@ -157,7 +164,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
     for(const selector of ['[data-testid="campus-inspector"]','[data-testid="campus-tools"]','[data-testid="campus-camera-controls"]']){const el=stage.querySelector(selector);if(el)ro.observe(el);}
     campusRef.current?.refreshFocusLayout();
     return ()=>ro.disconnect();
-  },[inspectorOpen,selectedRoomId]);
+  },[inspectorOpen,selectedRoomId,selectedStaffId]);
 
   // Move and demolition are mutually exclusive interaction modes.
   useEffect(() => {
@@ -231,10 +238,10 @@ export const Campus3D: React.FC<Campus3DProps> = ({
         onEndDemolish={()=>setBulldozer(false)} onToggle2D={onToggle2D}
         rooms={activeRooms} installed={totalProps} slots={totalSlots}
         moving={!!movingRoomId&&!!movingRoom} onCancelMove={onCancelMove}/>
-      <AtelierCameraTools inspector={!!inspectorOpen} selected={!!selectedRoomId}
+      <AtelierCameraTools inspector={!!inspectorOpen} selected={!!selectedRoomId||!!selectedStaffId} staffSelected={!!selectedStaffId}
         onRotate={direction=>campusRef.current?.rotateView(direction)}
         onZoom={factor=>campusRef.current?.setZoom(factor)}
-        onFocus={()=>campusRef.current?.focusSelectedRoom()} onReset={()=>campusRef.current?.resetView()}/>
+        onFocus={()=>selectedStaffId?campusRef.current?.focusSelectedStaff():campusRef.current?.focusSelectedRoom()} onReset={()=>campusRef.current?.resetView()}/>
     </div>
   );
 };

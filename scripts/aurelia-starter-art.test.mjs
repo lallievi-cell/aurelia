@@ -931,3 +931,21 @@ test("staff detail adapts to zoom with hysteresis and keeps the same instanced p
  }finally{batch.dispose();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
  assert.equal(output.children.length,0);
 });
+
+test("staff batch picking resolves the actual employee across detail tiers, movement and occlusion",()=>{
+ const scene=new THREE.Scene(),output=new THREE.Group();scene.add(output);
+ const rigs=[createStaffRig("operator","pick-a","campus"),createStaffRig("qa","pick-b","lab")],gs=new Set(),ms=new Set();
+ rigs.forEach((rig,i)=>{rig.root.position.set(i*2,0,0);scene.add(rig.root);rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});});
+ const batch=new StaffBatch(output),ray=new THREE.Raycaster();
+ const aim=x=>ray.set(new THREE.Vector3(x,.69,4),new THREE.Vector3(0,0,-1));
+ try{
+  batch.setRigs(rigs);batch.update();scene.updateMatrixWorld(true);
+  for(const detail of ["close","medium","distant"]){
+   batch.setDetail(detail);aim(0);assert.equal(batch.pick(ray),"pick-a");assert.equal(batch.pick(ray,2),null);
+   aim(2);assert.equal(batch.pick(ray),"pick-b");aim(4);assert.equal(batch.pick(ray),null);
+  }
+  rigs[1].root.position.x=5;batch.update(true);scene.updateMatrixWorld(true);
+  aim(5);assert.equal(batch.pick(ray),"pick-b");aim(2);assert.equal(batch.pick(ray),null);
+  batch.setRigs([rigs[0]]);batch.update();aim(5);assert.equal(batch.pick(ray),null);
+ }finally{batch.dispose();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+});
