@@ -4,7 +4,7 @@ export function technologyMastery(g:Game,id:TechId){
  const owned=hasTech(g,id),mastered=hasMastery(g,id),cost=masteryCost(id);
  const gate=masteryGate(g,id);
  const usageGate=owned&&!mastered?masteryGate({...g,cash:Math.max(g.cash,cost.cash),science:Math.max(g.science,cost.sci)},id):null;
- const state=mastered?"mastered":!owned?"locked":gate?"blocked":"ready";
+ const state:"mastered"|"locked"|"blocked"|"ready"=mastered?"mastered":!owned?"locked":gate?"blocked":"ready";
  return {id,name:tech.name,branch:tech.branch,benefit:tech.deep,state,gate,usageGate,cost,cashMissing:Math.max(0,cost.cash-g.cash),scienceMissing:Math.max(0,cost.sci-g.science)};
 }
 export function masteryOverview(g:Game){
