@@ -1704,3 +1704,20 @@ test("workforce overview filters compose without changing simulation or candidat
  assert.ok(workforce.staffOverview(g,"tutti","all",operator.name.toUpperCase()).visible.some(s=>s.id===operator.id));
  assert.equal(JSON.stringify(g),before);
 });
+
+const vacancies=load("src/tycoon/engine/staffVacancies.ts");
+test("vacancy board uses actual room capacity and only offers compatible unassigned staff",()=>{
+ let {game:g}=simulator.setupPilot(model.newGame("Vacancy board","sintesi"));
+ const operator=g.staff.find(s=>s.role==="operator"),pilot=g.rooms.find(r=>r.type==="pilot");
+ g=model.assign(g,operator.id,null);
+ const before=JSON.stringify(g),rows=vacancies.staffVacancies(g,"operator");
+ const row=rows.find(r=>r.id===pilot.id);
+ assert.ok(row);
+ assert.equal(row.vacant,model.slotsFor(pilot)-model.staffIn(g,pilot.id).length);
+ assert.ok(row.available.some(s=>s.id===operator.id));
+ assert.ok(row.available.every(s=>s.role==="operator"&&!s.roomId));
+ assert.ok(rows.every(r=>r.role==="operator"));
+ assert.equal(JSON.stringify(g),before);
+ g=model.assign(g,operator.id,pilot.id);
+ assert.ok(!vacancies.staffVacancies(g).some(r=>r.available.some(s=>s.id===operator.id)));
+});
