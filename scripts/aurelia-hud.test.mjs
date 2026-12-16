@@ -352,6 +352,11 @@ try{
    await capture(page,p,"equipment-install-detail");
    await gear.getByTestId("confirm-gear-install").click();
    await page.waitForFunction(()=>{const c=document.querySelector('[data-testid="campus-scene"] canvas');return !c?.dataset.selectedSlot&&!c?.dataset.equipmentPreview;});
+   await page.waitForFunction(()=>{const e=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.equipmentEvent||"{}");return e.kind==="install"&&e.defId==="reattore"&&e.index===0;});
+   const installedCash=await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).cash);
+   await page.waitForFunction(()=>{const e=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.equipmentEvent||"{}");return e.kind==="install"&&e.active===false;});
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).cash),installedCash);
+   await capture(page,p,"equipment-install-complete");
    await next.click();
    await panel.getByTestId("assign-operator").first().click();
    const g=await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")||"null"));
