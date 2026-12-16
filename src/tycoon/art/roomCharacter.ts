@@ -10,13 +10,13 @@ const profiles:Record<CharacterFamily,CharacterProfile>={
   utility:{family:"utility",panel:"#DBDFD6",base:"#849391",frame:"#596E70",glass:"#9DADAE",windows:false},
   changing:{family:"changing",panel:"#E6E9DF",base:"#91A6A1",frame:"#5C7875",glass:"#9EBAB7",windows:false},
 };
-const families:Record<RoomType,CharacterFamily>={
-  hq:"office",regulatory:"office",warehouse:"logistics",quarantine:"logistics",cold:"logistics",shipping:"logistics",pack:"logistics",
+const families:Record<RoomType|"lounge",CharacterFamily>={
+  hq:"office",regulatory:"office",lounge:"office",warehouse:"logistics",quarantine:"logistics",cold:"logistics",shipping:"logistics",pack:"logistics",
   pilot:"cleanroom",plant:"cleanroom",sterile:"cleanroom",qc:"research",stability:"research",discovery:"research",preclinical:"research",
   phase1:"research",phase23:"research",power:"utility",water:"utility",gown:"changing"
 };
 export function roomCharacter(type:string):CharacterProfile|undefined{
-  const family=Object.prototype.hasOwnProperty.call(families,type)?families[type as RoomType]:undefined;
+  const family=Object.prototype.hasOwnProperty.call(families,type)?families[type as RoomType|"lounge"]:undefined;
   return family?profiles[family]:undefined;
 }
 type Detail={x:number;y:number;w:number;h:number;d:number;color:THREE.ColorRepresentation};
