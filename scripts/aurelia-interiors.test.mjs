@@ -44,3 +44,20 @@ test("live starter footprints reserve all allocated stations and cardinal walkin
   }
   assert.equal(planInterior({kind:"qc",width:2.4,depth:2.4,occupied:interiorReservations(1,1,[{c:0,r:0}])}),null);
 });
+
+import { ROOM_SIGN_CODES,roomSignPlan,roomSignCode } from "../src/tycoon/art/roomSignage.ts";
+test("room signage covers all existing types and lounge, with opposite non-door walls",()=>{
+  assert.equal(Object.keys(ROOM_SIGN_CODES).length,20);
+  assert.equal(new Set(Object.values(ROOM_SIGN_CODES).map(x=>x[0])).size,20);
+  for(const type of Object.keys(ROOM_SIGN_CODES))assert.ok(roomSignCode(type).every(Boolean));
+  assert.deepEqual(roomSignCode("unknown"),["",""]);
+  for(const width of [2.4,4.8,7.2])for(const depth of [2.4,4.8,7.2])for(const height of [1.65,1.97,2.29])for(const door of [undefined,"N","E","S","W"]){
+    const p=roomSignPlan(width,depth,height,door);
+    assert.equal(p.length,2);
+    assert.ok(p.every(x=>x.side!==door&&x.y-.09>=1.30&&x.y+.09<height-.12));
+    assert.ok(p.every(x=>x.width<=1.58&&x.width<=(["N","S"].includes(x.side)?width:depth)-.30+1e-8));
+    assert.ok(["NS","EW"].includes(p.map(x=>x.side).join("")));
+    assert.equal(p[0].inside,-p[1].inside);
+  }
+  assert.deepEqual(roomSignPlan(1,2.4,1.65),[]);
+});
