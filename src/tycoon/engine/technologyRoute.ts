@@ -1,0 +1,19 @@
+import {TECH,hasTech,techGate,type Game,type TechId} from "@/tycoon/model";
+import {technologyGraph} from "@/tycoon/engine/technologyOverview";
+/** Research-only dependency closure, excluding already acquired technologies. */
+export function technologyRoute(g:Game,target:TechId){
+ const graph=technologyGraph(),byId=new Map(TECH.map(t=>[t.id,t]));
+ const closure=new Set<TechId>();
+ const visit=(id:TechId)=>{if(closure.has(id)||hasTech(g,id))return;const t=byId.get(id)!;for(const need of t.need)visit(need);closure.add(id);};
+ visit(target);
+ const steps=[...closure].map(id=>{
+  const tech=byId.get(id)!;
+  const missing=tech.need.filter(n=>!hasTech(g,n));
+  // Do not fabricate a future campus to evaluate milestone requirements.
+  // With real prerequisites satisfied, remove only resource shortfalls from the read-only gate check.
+  const milestone=missing.length?null:techGate({...g,cash:Math.max(g.cash,tech.cash),science:Math.max(g.science,tech.sci)},id);
+  return {id,name:tech.name,branch:tech.branch,depth:graph.nodes.find(n=>n.id===id)!.depth,cash:tech.cash,science:tech.sci,missing,gate:techGate(g,id),milestone,milestoneDeferred:missing.length>0,cashMissing:Math.max(0,tech.cash-g.cash),scienceMissing:Math.max(0,tech.sci-g.science)};
+ });
+ const cash=steps.reduce((n,s)=>n+s.cash,0),science=steps.reduce((n,s)=>n+s.science,0);
+ return {target,steps,cash,science,cashMissing:Math.max(0,cash-Math.max(0,g.cash)),scienceMissing:Math.max(0,science-g.science),ready:steps.filter(s=>!s.gate).length};
+}
