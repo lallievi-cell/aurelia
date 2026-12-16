@@ -1,7 +1,7 @@
 name: Aurelia Visual Evidence
 on:
   pull_request:
-    branches: [main, aurelia-art/starter-models, aurelia-art/renderer-budget]
+    branches: [main, aurelia-art/starter-models, aurelia-art/renderer-budget, aurelia-art/lighting]
     paths:
       - 'scripts/aurelia-visual-baseline.mjs'
       - '.github/workflows/aurelia-visual.yml'
