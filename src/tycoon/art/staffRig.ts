@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { IdleGesture } from "./staffIdle";
 import type { AmbientActivity } from "./staffIdleActivities";
+import type { SocialGesture } from "./staffSocial";
 import type { Role } from "../model";
 
 export type StaffRigPose="walking"|"blocked"|"idle"|"waiting"|"ready"|"working"|"support"|"resting";
@@ -90,7 +91,7 @@ export function createStaffRig(role:Role,id:string):StaffRig{
  poseStaffRig(rig,"idle",0,0);
  return rig;
 }
-export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:number,ambient?:{gesture:IdleGesture;strength:number;task?:AmbientActivity|null}){
+export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:number,ambient?:{gesture:IdleGesture;strength:number;task?:AmbientActivity|null;social?:SocialGesture|null}){
  const resting=pose==="resting";
  const walking=pose==="walking",working=pose==="working"||pose==="support",ready=pose==="ready";
  const s=Math.sin(phase),t=time*3+rig.seed*6.28;
@@ -112,7 +113,18 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
   rig.body.rotation.z=.035*breathe;
   rig.head.rotation.y+=ambient.gesture==="look"?.58*k:0;
   rig.head.rotation.x+=ambient.gesture==="check"?.28*k:0;
-  if(ambient.task){
+  if(ambient.social&&!resting){
+   const {kind,strength:k,phase}=ambient.social;
+   if(kind==="speak"){
+    const hand=rig.arms[0]!;
+    hand.pivot.rotation.set((-.52+.17*Math.sin(phase))*k,0,.24*k);
+    hand.joint.rotation.x=(-.8+.16*Math.sin(phase*1.3))*k;
+    rig.head.rotation.x=.07*Math.sin(phase*.7)*k;
+   }else{
+    rig.head.rotation.x=.18*Math.max(0,Math.sin(phase*1.25))*k;
+    rig.arms[1]!.joint.rotation.x=-.17*k;
+   }
+  }else if(ambient.task&&!resting){
    const {activity,strength:k,phase}=ambient.task;
    const pulse=Math.sin(phase),fine=Math.sin(phase*1.7);
    const left=rig.arms[0]!,right=rig.arms[1]!;
@@ -150,5 +162,7 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
  if(resting){rig.head.rotation.x=.06+Math.sin(time*1.7+rig.seed)*.035;for(const arm of rig.arms){arm.pivot.rotation.x=-.12;arm.joint.rotation.x=-.24;}}
  rig.root.userData.pose=pose;
  rig.root.userData.ambientGesture=idle?ambient?.gesture??"rest":null;
- rig.root.userData.ambientActivity=idle?ambient?.task?.activity??null:null;
+ rig.root.userData.ambientActivity=idle&&!resting?ambient?.task?.activity??null:null;
+ rig.root.userData.socialGesture=idle&&!resting?ambient?.social?.kind??null:null;
+ rig.root.userData.socialPartner=idle&&!resting?ambient?.social?.partnerId??null:null;
 }
