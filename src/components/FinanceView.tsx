@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import {
   AreaChart,
   Area,
@@ -128,6 +128,8 @@ function DebtPlanner({game,apply}:{game:Game;apply:(g:Game|string)=>void}){
 export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) {
   const [subTab, setSubTab] = useState<SubTab>("pnl");
   const [advanced,setAdvanced]=useState(false);
+  const workspace=useRef<HTMLDivElement>(null);
+  const jump=(id:string)=>{const target=workspace.current?.querySelector<HTMLElement>(`[data-testid="${id}"]`);target?.scrollIntoView({block:"start",behavior:"instant"});};
   const [achFilter, setAchFilter] = useState<Achievement["category"] | "tutti">("tutti");
 
   // Valuation & Corporate Rank
@@ -150,8 +152,8 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
   const rounds = game.finance?.rounds ?? [];
 
   return (
-    <div data-testid="finance-console" className="aurelia-finance-console atelier-console atelier-finance mx-auto grid gap-4">
-      <header className="aurelia-finance-hero"><p className="aurelia-finance-kicker">DIREZIONE FINANZIARIA</p><h2>Bilancio e capitale</h2><p>Settimana {game.week} · Gestione economica del campus</p><div className="aurelia-finance-cash"><span>Liquidità disponibile</span><strong data-testid="finance-cash">{euro(game.cash)}</strong><small>{game.cash<0?"Cassa in rosso":!overview.hasHistory?"Storico non ancora disponibile":health.burnRate>0?"Consumo medio di cassa":"Nessun consumo netto medio di cassa"}</small></div></header>
+    <div ref={workspace} data-testid="finance-console" className="aurelia-finance-console atelier-console atelier-finance mx-auto grid gap-4">
+      <header className="aurelia-finance-hero aurelia-finance-masthead"><p className="aurelia-finance-kicker">DIREZIONE FINANZIARIA</p><h2>Bilancio e capitale</h2><p>Settimana {game.week} · Gestione economica del campus</p><div className="aurelia-finance-cash"><span>Liquidità disponibile</span><strong data-testid="finance-cash">{euro(game.cash)}</strong><small>{game.cash<0?"Cassa in rosso":!overview.hasHistory?"Storico non ancora disponibile":health.burnRate>0?"Consumo medio di cassa":"Nessun consumo netto medio di cassa"}</small></div></header>
       <div data-testid="finance-capital-summary" className="aurelia-finance-metrics"><div><span>Debito residuo</span><strong>{euro(loan)}</strong></div><div><span>Credito disponibile</span><strong>{euro(availableCredit)}</strong></div><div><span>Riserva stimata</span><strong>{game.cash<0?"Esaurita":health.burnRate>0?health.runwayWeeks+" sett.":"—"}</strong></div></div>
       {!advanced && <p className="aurelia-finance-advice" data-warning={game.cash<0||health.burnRate>0}>{game.cash<0?"Recupera liquidità prima che il sito chiuda.":health.burnRate>0?"Stai spendendo più di quanto incassi: cerca nuovi ordini.":game.stats.batches===0?"Prepara il primo ordine per iniziare a guadagnare.":"Controlla il bilancio e investi nel campus."}</p>}
       {/* Top Corporate Rank Banner */}
@@ -182,8 +184,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
                 lastWeek.net >= 0 ? "text-teal" : "text-amber"
               }`}
             >
-              {lastWeek.net >= 0 ? "+" : ""}
-              {euro(lastWeek.net)} /sett
+              {overview.last?(lastWeek.net>=0?"+":"")+euro(lastWeek.net)+" /sett":"Storico assente"}
             </p>
           </div>
         </div>
@@ -261,7 +262,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
             {overview.legacy&&<p>Storico precedente: dettaglio dei flussi di cassa non disponibile.</p>}
             {overview.reconciliation!==null&&overview.reconciliation!==0&&<p>Scostamento da riconciliare: {euro(overview.reconciliation)}</p>}
           </section>
-          <FinancialDashboard game={game} overview={overview} onBank={()=>setSubTab("bank")}/>
+          <nav className="aurelia-finance-quicknav" aria-label="Vai alla sezione finanziaria">{[{id:"finance-week-summary",label:"Ultima settimana"},{id:"finance-dashboard",label:"Situazione operativa"},{id:"finance-history",label:"Storico"},{id:"finance-profitability",label:"Redditività"}].map(item=><button type="button" key={item.id} onClick={()=>jump(item.id)}>{item.label}</button>)}</nav>
           {/* KPI Summary Cards */}
           <div data-testid="finance-week-summary" className="aurelia-finance-week grid grid-cols-2 gap-2.5">
             <div className="rounded-2xl border border-line bg-card p-3">
@@ -307,6 +308,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
             <p className="text-xs">Una sola volta: cassa ripristinata a 280.000 €, cessione del 25% post-money e perdita di 10 punti reputazione. Il debito rimane.</p>
             <button className="rounded-full bg-ink text-card min-h-10" onClick={()=>apply(restructureCompany(game))}>Salva il campus</button>
           </div>}
+          <FinancialDashboard game={game} overview={overview} onBank={()=>setSubTab("bank")}/>
           <FinancialHistory history={ledgerHistory}/>
 
           <ProfitabilityPanel history={ledgerHistory}/>
@@ -534,7 +536,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
                             : "bg-line text-mist cursor-not-allowed"
                         }`}
                       >
-                        {round.id === "ipo" ? "Lancia IPO! 🚀" : "Accetta Round"}
+                        {round.id === "ipo" ? "Avvia quotazione" : "Accetta Round"}
                       </button>
                     )}
                   </div>
