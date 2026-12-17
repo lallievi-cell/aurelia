@@ -2035,3 +2035,16 @@ test("debt preview caps repayment at outstanding principal and matches actual co
  assert.ok(financeCapitalModule.debtPreview({...borrowed,cash:999},"repay",50000).gate);
  assert.ok(financeCapitalModule.debtPreview(g,"borrow",0).gate);
 });
+
+test("game atlas has four non-overlapping lanes and exact dependency topology",()=>{
+ const graph=technologyModule.technologyGraph(),layout=technologyModule.technologyAtlasLayout(graph);
+ assert.equal(layout.lanes.length,4);assert.equal(layout.nodes.length,graph.nodes.length);assert.equal(layout.edges.length,graph.edges.length);
+ for(const lane of layout.lanes)for(const n of lane.nodes){
+  assert.equal(n.branch,lane.branch);assert.ok(n.y>=lane.y&&n.y+n.height<=lane.y+lane.height);
+  assert.ok(n.x+n.width<=layout.width);
+  for(const other of layout.nodes.filter(o=>o.id!==n.id))assert.ok(n.x+n.width<=other.x||other.x+other.width<=n.x||n.y+n.height<=other.y||other.y+other.height<=n.y);
+ }
+ for(const edge of layout.edges)assert.ok(graph.edges.some(e=>e.from===edge.from&&e.to===edge.to));
+ assert.deepEqual(technologyModule.atlasZoomAround({x:200,y:150},{x:100,y:50},1.5),{left:200,top:175});
+ assert.deepEqual(technologyModule.atlasZoomAround({x:10,y:10},{x:100,y:50},.5),{left:0,top:0});
+});
