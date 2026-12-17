@@ -93,3 +93,38 @@
 @keyframes aurelia-personnel-promote{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(prefers-reduced-motion:reduce){.aurelia-personnel-promotion{animation:none}}
 @media(max-height:500px) and (orientation:landscape){.aurelia-personnel-token{min-height:110px}.aurelia-personnel-promotion{bottom:4px}}
+
+/* MG5e — common-room cards and report-backed wellbeing readouts. */
+.aurelia-personnel-tools{display:flex;gap:4px;flex:none}
+.aurelia-welfare-deck{display:flex}
+.aurelia-welfare-readouts{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:5px 8px;background:#254641}
+.aurelia-welfare-readouts>div,.aurelia-welfare-readouts>button{display:grid;gap:3px;align-content:center;min-width:0;min-height:44px;background:#34574e;border:1px solid #6d8d78;border-radius:6px;padding:4px 6px;text-align:left}
+.aurelia-welfare-readouts>button{border-color:#bca16d;color:#f5e4bd}
+.aurelia-welfare-readouts small{font-size:.65rem;overflow-wrap:anywhere;color:#d4dfd3}
+.aurelia-welfare-readouts strong{font-size:.93rem;color:#f1d49a;font-variant-numeric:tabular-nums}
+.aurelia-welfare-readouts i{height:5px;background:#182f33;border-radius:3px;overflow:hidden}
+.aurelia-welfare-readouts i b{display:block;height:100%;background:#9dd1a6}
+.aurelia-welfare-track{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;gap:9px;padding:9px}
+.aurelia-welfare-station{display:grid;align-content:start;min-width:0;gap:5px;border:1px solid #91aa96;border-radius:9px;background:linear-gradient(#41645b,#294741);padding:7px;box-shadow:0 3px 7px #0004}
+.aurelia-welfare-art{display:grid;place-items:center;overflow:hidden;aspect-ratio:4/3;width:100%;max-height:140px;border:1px solid #a48d5d;background:#233f3b;border-radius:7px}
+.aurelia-welfare-art img{width:100%;height:100%;object-fit:contain}
+.aurelia-welfare-art .atelier-icon{width:44px;height:44px;color:#e3c88d}
+.aurelia-welfare-station>header{display:grid;gap:2px;color:#f4ebd6}
+.aurelia-welfare-station small{font-size:.7rem;color:#d4dfd3}
+.aurelia-welfare-station-body{display:grid;gap:4px}
+.aurelia-welfare-station-body p{font-size:.75rem;color:#d4dfd3}
+.aurelia-welfare-station-body button{display:flex;justify-content:space-between;align-items:center;min-height:44px;min-width:0;gap:4px;padding:5px;border:1px solid #819d89;border-radius:6px;background:#35584e;color:#f2e7cb;text-align:left;font-size:.73rem}
+.aurelia-welfare-station-body button span{display:grid;gap:2px}
+.aurelia-welfare-station-body button .atelier-icon{width:18px;height:18px;flex:none}
+.aurelia-welfare-station-body button[data-state=ready]{border-color:#b9d1a2}
+.aurelia-welfare-station-body button[data-state=unequipped],.aurelia-welfare-station-body button[data-state=disconnected]{border-color:#d6a18a}
+.aurelia-welfare-station-body .aurelia-welfare-build{background:#d3b775;color:#264239;font-weight:700;justify-content:center;text-align:center}
+.aurelia-welfare-build:disabled{opacity:.55}
+.aurelia-welfare-footnote{flex:none;font-size:.65rem;color:#c6d6c6;padding:4px 8px}
+.aurelia-welfare-person,.aurelia-welfare-visit{display:grid;gap:5px;padding:7px;border:1px solid #98ad97;border-radius:7px;background:#eff0df;color:#294a3e;text-align:left}
+.aurelia-welfare-person{grid-template-columns:48px minmax(0,1fr);align-items:center;min-height:56px}
+.aurelia-welfare-person>span:last-child,.aurelia-welfare-visit{display:grid;gap:3px}
+.aurelia-welfare-person small,.aurelia-welfare-visit small{font-size:.72rem;color:#466456}
+.aurelia-welfare-visit button{min-height:44px;border:1px solid #9cad99;border-radius:6px;font-size:.73rem}
+@media(max-width:390px){.aurelia-personnel-tools button{padding-inline:6px;font-size:.72rem}.aurelia-welfare-readouts{padding-inline:3px;gap:3px}.aurelia-welfare-readouts>div,.aurelia-welfare-readouts>button{padding:3px}.aurelia-welfare-readouts small{font-size:.58rem}}
+@media(max-height:500px) and (orientation:landscape){.aurelia-welfare-deck{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);grid-template-rows:auto minmax(0,1fr) auto}.aurelia-welfare-deck>.aurelia-personnel-command{grid-area:1/1}.aurelia-welfare-readouts{grid-area:1/2;padding:2px;gap:3px}.aurelia-welfare-track{grid-area:2/1/3/3;padding:4px;gap:5px}.aurelia-welfare-station{grid-template-columns: minmax(70px,1fr) minmax(90px,1.1fr);padding:5px;gap:4px}.aurelia-welfare-art{grid-column:1;grid-row:1/3;max-height:100px}.aurelia-welfare-station>header{grid-column:2}.aurelia-welfare-station-body{grid-column:2}.aurelia-welfare-footnote{grid-area:3/1/4/3}}
