@@ -10,12 +10,13 @@ export default defineConfig({
   root: "pages",
   publicDir: "public",
   plugins: [react(), tailwindcss(), {
-    name:"aurelia-shared-crest",
+    name:"aurelia-shared-campaign-art",
     apply:"build",
     generateBundle(){
-      // The Pages root has its own publicDir (favicon etc.). Include the shared
-      // original crest without changing that directory or duplicating binary files.
-      this.emitFile({type:"asset",fileName:"aurelia/crest.png",source:readFileSync(new URL("./public/aurelia/crest.png",import.meta.url))});
+      // Pages has its own publicDir. Include the four shared original campaign assets.
+      for(const name of ["crest","hq","pilot","sterile"]){
+        this.emitFile({type:"asset",fileName:`aurelia/${name}.png`,source:readFileSync(new URL(`./public/aurelia/${name}.png`,import.meta.url))});
+      }
     },
   }],
   resolve: {

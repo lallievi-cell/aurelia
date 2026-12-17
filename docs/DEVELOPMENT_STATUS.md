@@ -1,3 +1,6 @@
+
+MG6.3a validation correction: HUD run 50158272053 timed out on image decoding in all four profiles. Pages had emitted only the crest; the build now includes HQ, pilot and sterile illustrations too. Fix 86f4f9c1 integrated in stacked candidate; unchanged image decode gate must pass. No visual acceptance claimed.
+
 ## 2026-12-17 — MG6.3b first campus arrival candidate
 MG6.2b Pages https://github.com/lallievi-cell/aurelia/actions/runs/50157659117 SUCCESS. MG6.3a #135 exact Engine https://github.com/lallievi-cell/aurelia/actions/runs/50158272056 and HUD https://github.com/lallievi-cell/aurelia/actions/runs/50158272053 in progress at start. MG6.3b stacked on 9b1d0a4b adds static actual legal guide footprint and first-arrival framing, presentation only, no pickables/save/game changes. HUD assertions added; exact candidate CI, integrated Pages and physical device visual review pending. Next MG6.3c first-delivery direction. Parallel gameplay handoff remains below.
 
