@@ -60,3 +60,6 @@ Default Staff view becomes a compact responsive character gallery with actual st
 
 ## MG5b — individual 3D portraits
 The same seeded staffRig used by the campus is rendered into a 192px bust portrait, with physical-room attire and stable face/hair identity. Shared serialized preview queue, bounded cache, unique geometry/material disposal, visibility-based requests and emblem fallback. No external/generated images or altered character mechanics. HUD test requires a decoded portrait. Real render quality and mobile performance still require review; recruitment portrait and welfare/career art follow. #123 smoke locator fix carried forward.
+
+## MG5c — candidate selection
+Dedicated recruitment gallery using the same rig portraits and recruitmentOverview, with role/sort controls, a two-person comparison of skill, personality, actual costs, vacancies and expiry. Hiring uses existing hire action and guardrails. Existing management remains accessible. HUD comparison tests added. MG5a–c integrated on validated MG4 main; device and CI review pending.
