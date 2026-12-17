@@ -814,15 +814,17 @@ export function AureliaGame() {
         ) : null}
       </main>
 
-      <nav aria-label="Gestione campus" className="aurelia-dock dock safe-bot z-20">
-        <Nav icon={<AtelierIcon name="campus" />} label="Campus" on={tab === "map"} click={() => setTab("map")} />
-        <Nav icon={<AtelierIcon name="contracts" />} label="Contratti" on={tab === "deals"} click={() => setTab("deals")} dot={game.offers.length > 0} />
-        <Nav icon={<AtelierIcon name="research" />} label="Ricerca" on={tab === "research"} click={() => setTab("research")} dot={game.pipeline.some((item) => item.waiting)} />
-        <Nav icon={<AtelierIcon name="tech" />} label="Tecnologie" on={tab === "tech"} click={() => setTab("tech")} dot={TECH.some((tech) => !hasTech(game, tech.id) && !techGate(game, tech.id))} />
-        <Nav icon={<AtelierIcon name="staff" />} label="Staff" on={tab === "team"} click={() => setTab("team")} dot={peopleWaiting(game)} />
+      <nav aria-label="Gestione campus" data-testid="campus-command-dock" className="aurelia-dock dock safe-bot z-20">
+        <Nav icon={<AtelierIcon name="campus" />} label="Campus" group="campus" on={tab === "map"} click={() => setTab("map")} />
+        <Nav icon={<AtelierIcon name="contracts" />} label="Contratti" group="operations" attention="Offerte di contratto disponibili" on={tab === "deals"} click={() => setTab("deals")} dot={game.offers.length > 0} />
+        <Nav icon={<AtelierIcon name="research" />} label="Ricerca" group="science" attention="Progetti di ricerca in attesa" on={tab === "research"} click={() => setTab("research")} dot={game.pipeline.some((item) => item.waiting)} />
+        <Nav icon={<AtelierIcon name="tech" />} label="Tecnologie" group="science" attention="Tecnologie sbloccabili" on={tab === "tech"} click={() => setTab("tech")} dot={TECH.some((tech) => !hasTech(game, tech.id) && !techGate(game, tech.id))} />
+        <Nav icon={<AtelierIcon name="staff" />} label="Staff" group="management" attention="Personale: situazioni da esaminare" on={tab === "team"} click={() => setTab("team")} dot={peopleWaiting(game)} />
         <Nav
           icon={<AtelierIcon name="finance" />}
           label="Bilancio"
+          group="management"
+          attention="Decisione finanziaria o prestito attivo"
           on={tab === "world"}
           click={() => setTab("world")}
           dot={Boolean(game.pendingDecision || (game.finance && game.finance.loan > 0))}
@@ -839,7 +841,7 @@ function zoomBy(cam: Cam, canvas: HTMLCanvasElement | null, game: Game, factor: 
   cam.zoom = Math.max(0.32, Math.min(1.7, base * factor));
 }
 
-function Nav({ icon, label, on, click, dot }: { icon: ReactNode; label: string; on: boolean; click: () => void; dot?: boolean }) {
+function Nav({ icon, label, group, attention, on, click, dot }: { icon: ReactNode; label: string; group: "campus" | "operations" | "science" | "management"; attention?: string; on: boolean; click: () => void; dot?: boolean }) {
   return (
     <button
       type="button"
@@ -847,23 +849,19 @@ function Nav({ icon, label, on, click, dot }: { icon: ReactNode; label: string; 
         soundClick();
         click();
       }}
+      aria-label={label}
+      aria-description={dot ? attention : undefined}
       aria-current={on?"page":undefined}
       data-atelier="navigation"
-      className={`atelier-nav-icon mx-0.5 my-1 flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-[10px] font-semibold transition-all cursor-pointer ${
-        on
-          ? "bg-teal/15 text-teal shadow-sm scale-[1.04]"
-          : "text-mist hover:text-ink hover:bg-card/60"
-      }`}
+      data-dock-group={group}
+      data-attention={Boolean(dot)}
+      className="atelier-nav-icon mx-0.5 my-1 flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-[10px] font-semibold cursor-pointer"
     >
-      <span className="relative [&_svg]:h-5 [&_svg]:w-5">
+      <span className="atelier-dock-emblem" aria-hidden="true">
         {icon}
-        {dot ? (
-          <>
-            <span className="aurelia-nav-dot absolute -top-0.5 -right-1.5 h-2 w-2 rounded-full bg-amber" />
-          </>
-        ) : null}
+        {dot ? <span className="aurelia-nav-dot atelier-dock-lamp" /> : null}
       </span>
-      {label}
+      <span className="atelier-dock-label">{label}</span>
     </button>
   );
 }

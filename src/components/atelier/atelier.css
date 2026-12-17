@@ -322,3 +322,25 @@
  .aurelia-shell .atelier-deck-resources span{font-size:9px}
 }
 @media(max-width:360px){.aurelia-shell .atelier-deck-resources>div{gap:3px;padding:5px 3px}.aurelia-shell .atelier-deck-resources .atelier-icon{width:14px;height:14px}.aurelia-shell .atelier-deck-resources span{font-size:8px}}
+
+/* MG6.1b — instrument rail: keep the original six slots and footprint. */
+.aurelia-shell .aurelia-dock{background:linear-gradient(180deg,#2c4840,#182e2a);box-shadow:inset 0 1px #869d7955,0 -2px 8px #152c3526}
+.aurelia-shell .aurelia-dock .atelier-nav-icon{position:relative;min-width:0;color:#d0dfcf;background:linear-gradient(180deg,#36534a80,#253e3650);box-shadow:inset 0 1px #90a28a25;border-radius:7px;transition:background .15s,color .15s;white-space:nowrap;line-height:1.15}
+.aurelia-shell .aurelia-dock .atelier-nav-icon[data-dock-group="campus"]{background:linear-gradient(#456455,#304c41);color:#fff3ce}
+.aurelia-shell .aurelia-dock .atelier-nav-icon:is([data-dock-group="operations"],[data-dock-group="science"]:nth-child(3),[data-dock-group="management"]:nth-child(5))::before{content:"";position:absolute;inset:7px auto 7px -2px;width:1px;background:#a0b69d55;pointer-events:none}
+.aurelia-shell .atelier-dock-emblem{display:grid;place-items:center;position:relative;width:28px;height:26px;flex-shrink:0;border-radius:6px;background:#142b264d;box-shadow:inset 0 1px 3px #152b25}
+.aurelia-shell .atelier-dock-emblem svg{width:20px;height:20px}
+.aurelia-shell .atelier-dock-label{max-width:100%;font-weight:700;line-height:1.2}
+.aurelia-shell .atelier-dock-lamp{position:absolute;top:1px;right:0;width:8px;height:8px;border-radius:50%;background:#f0c46e;border:1px solid #fff0ae;box-shadow:0 0 0 2px #29453b;pointer-events:none}
+.aurelia-shell .aurelia-dock .atelier-nav-icon:hover{background:#436357;color:#fff4d8}
+.aurelia-shell .aurelia-dock .atelier-nav-icon[aria-current="page"]{background:linear-gradient(#547360,#34564a);color:#fff7e2;box-shadow:inset 0 1px #c5d0ac66,inset 0 -3px #d6b16e}
+.aurelia-shell .aurelia-dock .atelier-nav-icon[aria-current="page"] .atelier-dock-emblem{background:linear-gradient(#e9d8a5,#c4a164);box-shadow:0 1px 2px #192e27,inset 0 1px #fff3c9}
+.aurelia-shell .aurelia-dock .atelier-nav-icon[aria-current="page"] .atelier-dock-emblem svg{color:#294237}
+.aurelia-shell .aurelia-dock .atelier-nav-icon:focus-visible{outline:2px solid #f4d899;outline-offset:-2px}
+@media (orientation:landscape) and (max-height:600px) and (min-width:540px){
+ .aurelia-shell .aurelia-dock .atelier-nav-icon:is([data-dock-group="operations"],[data-dock-group="science"]:nth-child(3),[data-dock-group="management"]:nth-child(5))::before{inset:-1px 7px auto;height:1px;width:auto}
+ .aurelia-shell .aurelia-dock .atelier-nav-icon[aria-current="page"]{box-shadow:inset 1px 0 #c5d0ac66,inset 3px 0 #d6b16e}
+ .aurelia-shell .atelier-dock-emblem{height:23px}
+ .aurelia-shell .atelier-dock-emblem svg{width:18px;height:18px}
+}
+@media (prefers-reduced-motion:reduce){.aurelia-shell .aurelia-dock .atelier-nav-icon{transition:none}}
