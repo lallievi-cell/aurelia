@@ -134,3 +134,7 @@
 .aurelia-atlas-inspector{grid-template-columns:minmax(0,1fr);contain:layout paint}
 .aurelia-atlas-inspector>*{min-width:0;max-width:100%;box-sizing:border-box}
 .aurelia-atlas-inspector article{overflow-wrap:anywhere;min-width:0;max-width:100%}
+
+/* MG2e — direct manipulation must never inherit smooth scrolling or snap. */
+.aurelia-atlas-map .aurelia-tech-map-scroll{scroll-behavior:auto!important;scroll-snap-type:none;overscroll-behavior:contain;touch-action:none}
+.aurelia-atlas-map .aurelia-tech-map-node{touch-action:none;-webkit-user-drag:none}
