@@ -210,6 +210,14 @@ try{
       }else if(entry.workspace.lanes.length===2){
         const [first,second]=entry.workspace.lanes;assert.ok(first.y+first.h<=second.y+1,"compact lanes overlap "+id);
       }
+      // Bounded default views intentionally do not scroll the workspace body.
+      // Keep the scroll-reset regression meaningful using the full staff
+      // management view, which retains the original scrolling surface.
+      if(id==="team"){
+        await workspace.getByTestId("personnel-management").click();
+        assert.equal(await workspace.getByTestId("staff-console").getAttribute("data-view"),"management");
+        await workspace.getByTestId("staff-roster").waitFor({state:"visible"});
+      }
       const toolbar=page.getByTestId("workspace-bar");
       const beforeBar=await toolbar.boundingBox();
       await workspace.evaluate(el=>{el.scrollTop=el.scrollHeight;});
