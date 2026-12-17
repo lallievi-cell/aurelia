@@ -1629,7 +1629,7 @@ function Research({ game, apply, indication, setIndication,onRoom }: { game: Gam
   const showMilestone=()=>{if(!event)return;setResearchView("map");setResearchDrawer(null);setSelectedProgram(event.id);requestAnimationFrame(()=>focusStage(event.to));};
   const openProject=(id:string)=>{setSelectedProgram(id);setResearchDrawer("project");};
   const closeResearchDrawer=()=>setResearchDrawer(null);
-  useEffect(()=>{if(!researchDrawer)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setResearchDrawer(null);};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close);},[researchDrawer]);
+  useEffect(()=>{if(!researchDrawer)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();setResearchDrawer(null);}};window.addEventListener("keydown",close,true);return()=>window.removeEventListener("keydown",close,true);},[researchDrawer]);
   const newProjectForm=(<section data-testid="research-new" className="aurelia-science-card aurelia-new-study min-w-0 px-4 py-3">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal">Nuovo progetto</p>
         <div className="mt-2 grid grid-cols-2 gap-2">
@@ -2010,7 +2010,7 @@ function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string
   useEffect(()=>{
     if(!techTarget)return;
     const target=document.querySelector<HTMLElement>('[data-testid="tech-'+techTarget+'"]');
-    target?.scrollIntoView({block:"start",behavior:"instant"});
+    if(view==="atlas"&&inspect){const drawer=target?.closest(".aurelia-atlas-inspector");if(drawer)drawer.scrollTop=0;}else target?.scrollIntoView({block:"start",inline:"nearest",behavior:"instant"});
     target?.focus({preventScroll:true});
     setTechTarget(null);
   },[techTarget,branch,techFilter,view,inspect]);
@@ -2022,7 +2022,7 @@ function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string
   const showDetail=()=>{if(selectedTech){setInspect(true);setTechTarget(selectedTech);}};
   const closeDetail=()=>{setInspect(false);requestAnimationFrame(()=>{workspaceNodeFocus(selectedTech);});};
   const workspaceNodeFocus=(id:TechId|null)=>{if(id)document.querySelector<HTMLElement>(`[data-testid="tech-node-${id}"]`)?.focus({preventScroll:true});};
-  useEffect(()=>{if(!inspect)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape"){e.preventDefault();closeDetail();}};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close);},[inspect,selectedTech]);
+  useEffect(()=>{if(!inspect)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();closeDetail();}};window.addEventListener("keydown",close,true);return()=>window.removeEventListener("keydown",close,true);},[inspect,selectedTech]);
   const shown=view==="atlas"?(inspect&&selectedRow?[selectedRow]:[]):list;
   return (
     <div data-view={view} data-testid="technology-console" className="aurelia-science-console atelier-console atelier-technologies aurelia-technology-workbench mx-auto grid gap-3">
