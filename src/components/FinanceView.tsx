@@ -54,6 +54,7 @@ import { createEmptyLedger } from "@/tycoon/ledger";
 import { financeOverview,financeDashboard } from "@/tycoon/engine/financeOverview";
 import { financeHistory,type FinanceHistoryPeriod } from "@/tycoon/engine/financeHistory";
 import { financeProfitability } from "@/tycoon/engine/financeProfitability";
+import { debtPreview,equityPreview } from "@/tycoon/engine/financeCapital";
 
 interface FinanceViewProps {
   game: Game;
@@ -117,6 +118,12 @@ function ProfitabilityPanel({history}:{history:ReturnType<typeof financeOverview
  {([{label:"Fonti di ricavo",rows:v.revenue,total:v.income,delta:v.revenueDifference},{label:"Categorie di spesa",rows:v.expenses,total:v.cost,delta:v.expenseDifference}]).map(group=><div key={group.label} className="aurelia-finance-fixed"><div><strong>{group.label} · {euro(group.total)}</strong></div>{group.rows.map(r=><div className="aurelia-finance-fixed-row" key={r.label}><span>{r.label}</span><strong>{euro(r.value)}</strong><div className="aurelia-finance-fixed-track"><i style={{width:Math.max(0,Math.min(100,group.total>0?r.value/group.total*100:0))+"%"}}/></div></div>)}{group.delta!==0&&<small>Scostamento storico: {euro(group.delta)}</small>}</div>)}
  <p className="text-xs text-mist">Risultato del registro, non variazione di liquidità. Finanziamenti esclusi dai ricavi; investimenti mostrati nei flussi di cassa.</p></>}
  </section>;
+}
+function DebtPlanner({game,apply}:{game:Game;apply:(g:Game|string)=>void}){
+ const [mode,setMode]=useState<"borrow"|"repay">("borrow");
+ const [amount,setAmount]=useState("10000");
+ const p=debtPreview(game,mode,Number(amount));
+ return <section className="aurelia-finance-history-panel" data-testid="finance-debt-planner"><h3>Simula un movimento</h3><div className="aurelia-finance-chart-switch" role="group" aria-label="Tipo di movimento">{(["borrow","repay"] as const).map(m=><button type="button" key={m} aria-pressed={mode===m} onClick={()=>setMode(m)}>{m==="borrow"?"Prestito":"Rimborso"}</button>)}</div><div className="aurelia-finance-chart-detail"><label htmlFor="debt-amount">Importo in euro</label><input id="debt-amount" type="number" min="1" step="1" value={amount} onChange={e=>setAmount(e.target.value)} className="min-h-11 rounded-lg border border-line bg-card p-2"/><dl><div><dt>Importo effettivo</dt><dd>{euro(p.actual)}</dd></div><div><dt>Cassa dopo il movimento</dt><dd>{euro(p.cashAfter)}</dd></div><div><dt>Debito residuo</dt><dd>{euro(p.debtAfter)}</dd></div><div><dt>Interessi stimati / sett.</dt><dd>{euro(p.interestBefore)} → {euro(p.interestAfter)}</dd></div></dl><small>Stima al tasso attuale, soggetto a variazioni del rating.</small>{p.gate&&<p className="text-amber">{p.gate}</p>}<button type="button" disabled={!!p.gate} className="min-h-11 rounded-full bg-ink text-card disabled:opacity-40" onClick={()=>{soundCash();apply(mode==="borrow"?borrowMoney(game,p.actual):repayMoney(game,p.actual));}}>Conferma {mode==="borrow"?"prestito":"rimborso"}</button></div></section>;
 }
 export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) {
   const [subTab, setSubTab] = useState<SubTab>("pnl");
@@ -397,29 +404,29 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
                 <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
-                    disabled={game.cash < 10000}
+                    disabled={game.cash < Math.min(10000,loan)}
                     onClick={() => {
                       soundClick();
                       apply(repayMoney(game, 10000));
                     }}
                     className="min-h-11 rounded-xl bg-card border border-line font-medium text-xs hover:border-amber disabled:opacity-40 cursor-pointer transition-colors active:scale-95"
                   >
-                    -10.000 €
+                    −{euro(Math.min(10000,loan))}
                   </button>
                   <button
                     type="button"
-                    disabled={game.cash < 50000}
+                    disabled={game.cash < Math.min(50000,loan)}
                     onClick={() => {
                       soundClick();
                       apply(repayMoney(game, 50000));
                     }}
                     className="min-h-11 rounded-xl bg-card border border-line font-medium text-xs hover:border-amber disabled:opacity-40 cursor-pointer transition-colors active:scale-95"
                   >
-                    -50.000 €
+                    −{euro(Math.min(50000,loan))}
                   </button>
                   <button
                     type="button"
-                    disabled={game.cash < 1000}
+                    disabled={game.cash < loan}
                     onClick={() => {
                       soundClick();
                       apply(repayMoney(game, loan));
@@ -432,6 +439,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
               </div>
             )}
           </div>
+          <DebtPlanner game={game} apply={apply}/>
         </div>
       )}
 
@@ -464,6 +472,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
               const alreadyTaken = round.completed;
               const gate = investmentGate(game,round);
               const canTake = !alreadyTaken && !gate;
+              const preview=equityPreview(game,round);
 
               return (
                 <div
@@ -498,6 +507,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
                     </div>
                   </div>
 
+                  {!alreadyTaken&&<div className="aurelia-finance-period mt-3" data-testid="equity-preview"><div><small>Quota fondatore dopo il round</small><strong>{preview.ownership.toFixed(2)}% → {preview.after.toFixed(2)}%</strong></div><div><small>Liquidità dopo il round</small><strong>{euro(preview.cashAfter)}</strong></div></div>}
                   <div className="mt-3 flex items-center justify-between text-xs pt-2 border-t border-line/40">
                     <span className="text-mist">
                       {alreadyTaken ? "Round chiuso" : gate ?? "Requisiti soddisfatti"}
@@ -518,7 +528,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
                           }
                           apply(acceptInvestmentRound(game, round.id));
                         }}
-                        className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                        className={`min-h-11 px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
                           canTake
                             ? "bg-teal text-card hover:opacity-90 cursor-pointer shadow-sm active:scale-95"
                             : "bg-line text-mist cursor-not-allowed"
