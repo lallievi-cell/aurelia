@@ -1,0 +1,34 @@
+import type {TechId} from "@/tycoon/model";
+
+/** Portrait art direction follows the actual technology's capability.
+ * Existing campus models are reused as props; multi-prop scenes are atlas-only. */
+export type PortraitProp={id:string;level?:number;x?:number;z?:number;scale?:number;rotation?:number};
+export type PortraitSpec={props:PortraitProp[];accent:string;motif:string};
+const p=(id:string,level=1):PortraitProp=>({id,level});
+export const TECHNOLOGY_PORTRAITS:Record<TechId,PortraitSpec>={
+ gmp:{props:[p("armadietti")],accent:"#b9d1c3",motif:"Vestizione e procedure GMP"},
+ acquisti:{props:[p("transpallet")],accent:"#d6ba87",motif:"Logistica dei materiali"},
+ formazione:{props:[{id:"scrivania",x:-.48,scale:.85},{id:"registro",x:.55,z:-.25,scale:.7}],accent:"#e2c697",motif:"Postazione di formazione e registro"},
+ commerciale:{props:[p("sala")],accent:"#e5c290",motif:"Sala di negoziazione"},
+ reattore50:{props:[p("reattore",2)],accent:"#87c7ca",motif:"Reattore pilota 50 L"},
+ classeC:{props:[p("reattore-gmp")],accent:"#8ac1bc",motif:"Impianto GMP classe C"},
+ analitica:{props:[p("hplc",2)],accent:"#a9bfe4",motif:"Analizzatore HPLC"},
+ scaleup:{props:[p("reattore",3)],accent:"#87c7ca",motif:"Reattore pilota 200 L"},
+ freddo:{props:[p("freezer",2)],accent:"#a4d5e8",motif:"Conservazione refrigerata"},
+ packaging:{props:[p("blister",2)],accent:"#dfc18d",motif:"Linea blister"},
+ utilities:{props:[p("trasformatore",2)],accent:"#ebc276",motif:"Distribuzione elettrica"},
+ scoperta:{props:[p("lcms",2)],accent:"#b7b2e2",motif:"Scoperta molecolare"},
+ acque:{props:[p("wfi")],accent:"#81d0dd",motif:"Circuito WFI"},
+ asettico:{props:[p("bioreattore",2)],accent:"#92d0c3",motif:"Bioreattore sterile"},
+ preclinica:{props:[p("saggi",2)],accent:"#b9aee2",motif:"Piattaforma saggi in vitro"},
+ brevetti:{props:[p("brevetti-desk")],accent:"#dfbf87",motif:"Banco brevetti"},
+ clinica1:{props:[p("letti")],accent:"#b5c5e1",motif:"Unità clinica fase I"},
+ clinica2:{props:[p("monitor-2",2)],accent:"#a2c6e1",motif:"Monitoraggio centralizzato"},
+ clinica3:{props:[p("biostat")],accent:"#b6b0df",motif:"Biostatistica clinica"},
+ affari:{props:[p("dossier",2)],accent:"#d7bb8a",motif:"Dossier regolatorio"},
+ stabilita:{props:[p("climatica")],accent:"#b0c5d7",motif:"Camera di stabilità"},
+ licenze:{props:[{id:"brevetti-desk",x:-.56,scale:.76},{id:"dossier",x:.58,z:-.22,scale:.75}],accent:"#e1c18b",motif:"Trasferimento dei diritti e dossier"},
+ lancio:{props:[p("serial")],accent:"#d6c6a2",motif:"Serializzazione e distribuzione"},
+ continuo:{props:[{id:"reattore-gmp",level:3,x:-.64,scale:.8},{id:"filtro",x:.67,z:.12,scale:.75}],accent:"#8ad4c4",motif:"Linea di processo integrata"},
+ piattaforma:{props:[{id:"lcms",level:3,x:-.65,scale:.78},{id:"saggi",level:3,x:.68,scale:.78}],accent:"#c6b8eb",motif:"Due piattaforme di ricerca"}
+};
