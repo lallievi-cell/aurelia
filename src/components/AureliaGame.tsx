@@ -163,6 +163,7 @@ import { researchMilestones,type ResearchMilestone } from "@/tycoon/engine/resea
 import { researchOutcomes,RESEARCH_OUTCOME_LABEL,outcomeTone,type ResearchOutcome } from "@/tycoon/engine/researchOutcomes";
 import { researchLabMap } from "@/tycoon/engine/researchLabMap";
 import "./researchMap.css";
+import "./contractBoard.css";
 import { researchDossier } from "@/tycoon/engine/researchDossier";
 import { researchStrategy } from "@/tycoon/engine/researchStrategy";
 import { researchLabOverview } from "@/tycoon/engine/researchLabOverview";
@@ -1298,8 +1299,48 @@ const CLAUSES: { key: "rush" | "tight" | "penalty"; name: string; text: string }
   { key: "penalty", name: "Penale", text: "Il primo scarto o il ritardo costa. Paga +8%." },
 ];
 
+function ContractsBoard({game,apply,onRoom,onManage,offers,jobs,quotes}:{game:Game;apply:(g:Game|string)=>void;onRoom:(id:string)=>void;onManage:()=>void;offers:Offer[];jobs:Job[];quotes:Map<string,ReturnType<typeof contractForecast>>}){
+  const [selection,setSelection]=useState<{kind:"offer"|"job";id:string}|null>(null);
+  const [details,setDetails]=useState(false);
+  const trigger=useRef<HTMLButtonElement|null>(null);
+  const track=useRef<HTMLDivElement>(null);
+  const closeButton=useRef<HTMLButtonElement>(null);
+  const close=()=>{setSelection(null);setDetails(false);requestAnimationFrame(()=>trigger.current?.focus());};
+  const selectedOffer=selection?.kind==="offer"?offers.find(o=>o.id===selection.id):undefined;
+  const selectedJob=selection?.kind==="job"?jobs.find(j=>j.id===selection.id):undefined;
+  useEffect(()=>{if(selection)closeButton.current?.focus();},[selection]);
+  useEffect(()=>{if(selection&&!selectedOffer&&!selectedJob){setSelection(null);setDetails(false);}},[selection,selectedOffer,selectedJob]);
+  const flow=productionOverview(game);
+  const stations=[
+    {id:"offers",name:"Offerte",sub:"Nuovi ordini",icon:"contracts",jobs:[] as Job[]},
+    {id:"queue",name:"In coda",sub:"Pianificazione",icon:"campus",jobs:jobs.filter(j=>j.status!=="active")},
+    {id:"production",name:"Produzione",sub:"Lotti in lavorazione",icon:"reactor",jobs:jobs.filter(j=>j.status==="active"&&j.step!=="rilascio")},
+    {id:"release",name:"Controllo",sub:"Rilascio qualità",icon:"quality",jobs:jobs.filter(j=>j.status==="active"&&j.step==="rilascio")}
+  ] as const;
+  const late=jobs.filter(j=>j.due!==undefined&&game.week>j.due).length;
+  const deliveries=game.productionReport?.deliveries??[];
+  const select=(kind:"offer"|"job",id:string,el:HTMLButtonElement)=>{trigger.current=el;setDetails(false);setSelection({kind,id});};
+  return <div data-testid="contracts-console" data-view="board" className="aurelia-contract-board" onKeyDown={e=>{if(e.key==="Escape"&&selection){e.preventDefault();e.stopPropagation();close();}}}>
+    <header className="aurelia-contract-command"><div><strong>Centrale operativa</strong><small>Dal primo ordine alla consegna</small></div><button type="button" onClick={onManage}>Gestione</button></header>
+    <div className="aurelia-contract-summary"><span><strong>{flow.busy}/{flow.lines}</strong> linee</span><span><strong>{flow.waitingQC}</strong> in QC</span><span data-warning={late>0}><strong>{late}</strong> in ritardo</span></div>
+    <nav className="aurelia-contract-nav" aria-label="Stazioni commesse">{stations.map(station=><button type="button" key={station.id} onClick={()=>{const el=track.current,target=el?.querySelector<HTMLElement>('[data-station="'+station.id+'"]');if(el&&target)el.scrollTo({left:el.scrollLeft+target.getBoundingClientRect().left-el.getBoundingClientRect().left-4,behavior:"instant"});}}>{station.name}<strong>{station.id==="offers"?offers.length:station.jobs.length}</strong></button>)}</nav>
+    <div ref={track} data-testid="contract-board-track" className="aurelia-contract-track" tabIndex={0} role="region" aria-label="Bacheca delle commesse">
+      {stations.map(station=><section key={station.id} data-station={station.id} className="aurelia-contract-station">
+        <header><AtelierIcon name={station.icon}/><div><strong>{station.name}</strong><small>{station.sub}</small></div><b>{station.id==="offers"?offers.length:station.jobs.length}</b></header>
+        <div className="aurelia-contract-tokens">
+          {station.id==="offers"?offers.map(o=>{const q=quotes.get(o.id)!;return <button key={o.id} type="button" className="aurelia-contract-token" data-testid="board-offer" data-offer-id={o.id} data-tone={!q.feasible?"blocked":q.deadlineRisk?"risk":"ready"} onClick={e=>select("offer",o.id,e.currentTarget)}><AtelierIcon name="contracts"/><span><strong>{o.client}</strong><small>{TIER_LABEL[o.tier]} · {o.batches} lotti</small><em>{euro(o.pay)} · {!q.feasible?"Non pronto":q.deadlineRisk?"A rischio":"Pronto"}</em></span></button>}):station.jobs.map(j=>{const status=productionStatus(game,j),late=j.due!==undefined&&game.week>j.due,progress=Math.max(0,Math.min(1,lotProgress(j)));return <button key={j.id} type="button" data-testid="board-job" data-job-id={j.id} data-tone={status.blocked?"blocked":late?"risk":"ready"} className="aurelia-contract-token" onClick={e=>select("job",j.id,e.currentTarget)}><AtelierIcon name={station.icon}/><span><strong>{j.client}</strong><small>{j.done??0}/{j.batches} lotti · {dueLabel(game,j)}</small><em>{status.label}</em>{j.status==="active"&&<i aria-hidden="true"><b style={{width:progress*100+"%"}}/></i>}</span></button>})}
+          {(station.id==="offers"?offers.length:station.jobs.length)===0&&<p className="aurelia-contract-empty">{station.id==="offers"?"Nessuna nuova offerta":"Nessuna commessa in questa fase"}</p>}
+        </div>
+      </section>)}
+    </div>
+    {deliveries.length>0&&<div className="aurelia-contract-delivery" data-testid="board-delivery"><AtelierIcon name="quality"/><span>{deliveries.length} lotti consegnati</span><strong>{deliveries[0]!.client} · {euro(deliveries[0]!.amount)}</strong></div>}
+    {(selectedOffer||selectedJob)&&<aside className="aurelia-contract-drawer" data-testid="contract-board-drawer" aria-label="Scheda commessa"><header><strong>{selectedOffer?"Offerta commerciale":"Ordine di produzione"}</strong><button ref={closeButton} type="button" onClick={close} aria-label="Chiudi scheda commessa"><X size={20}/></button></header>{selectedOffer&&<Letter game={game} offer={selectedOffer} estimate={quotes.get(selectedOffer.id)!} open={details} apply={apply} toggle={()=>setDetails(v=>!v)} signed={close}/>}{selectedJob&&<JobCard game={game} job={selectedJob} apply={apply} onRoom={onRoom}/>}</aside>}
+  </div>;
+}
+
 function Deals({ game, apply, onRoom }: { game: Game; apply: (g: Game | string) => void; onRoom:(id:string)=>void }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [view,setView]=useState<"board"|"management">("board");
   const clients = game.clients ?? [];
   const flow=productionOverview(game);
   const jobs = [...game.jobs].sort((a, b) => (a.status === b.status ? (a.due ?? 0) - (b.due ?? 0) : a.status === "active" ? -1 : 1));
@@ -1309,8 +1350,10 @@ function Deals({ game, apply, onRoom }: { game: Game; apply: (g: Game | string) 
   const activeCount=jobs.filter(j=>j.status==="active").length;
   const lateCount=jobs.filter(j=>j.due!==undefined&&game.week>j.due).length;
   const sections=[{id:"production-overview",label:"Produzione",count:activeCount,icon:Box},{id:"contract-offers",label:"Offerte",count:offers.length,icon:ScrollText},{id:"contract-clients",label:"Clienti",count:clients.length,icon:Users},{id:"contract-stock",label:"Scorte",count:undefined,icon:Box}];
+  if(view==="board")return <ContractsBoard game={game} apply={apply} onRoom={onRoom} offers={offers} jobs={jobs} quotes={quotes} onManage={()=>setView("management")}/>;
   return (
-    <div data-testid="contracts-console" className="aurelia-deals atelier-console atelier-contracts mx-auto grid gap-4">
+    <div data-testid="contracts-console" data-view="management" className="aurelia-deals atelier-console atelier-contracts mx-auto grid gap-4">
+      <button type="button" className="aurelia-contract-management-return" onClick={()=>setView("board")}>Torna alla bacheca</button>
       <div className="aurelia-deals-hero">
         <p className="aurelia-deals-kicker">OPERAZIONI COMMERCIALI</p>
         <h2 className="font-display text-4xl leading-none">Contratti</h2>
