@@ -6,7 +6,7 @@ import { sampleWorkMotion,type WorkMotion } from "./staffWorkMotion.ts";
 import { defaultStaffAttire,type StaffAttire } from "./staffAttire.ts";
 import { seatedLegs,seatedActivity,type SeatKind } from "./staffSeat.ts";
 import { expressionSample,type Expression,type Personality } from "./staffPersonality.ts";
-import { blendAngle,poseBlendWeight } from "./staffLocomotion.ts";
+import { blendAngle,poseBlendWeight,DEFAULT_MOTION_STYLE,type StaffMotionStyle } from "./staffLocomotion.ts";
 import type { Role } from "../model";
 import { staffIdentity } from "./staffIdentity.ts";
 import { staffTailoredGeometry } from "./staffShape.ts";
@@ -16,7 +16,7 @@ import { staffOutfit,staffWardrobeDetails } from "./staffWardrobe.ts";
 export type StaffRigPose="walking"|"blocked"|"idle"|"waiting"|"ready"|"working"|"support"|"resting";
 type Limb={pivot:THREE.Group;joint:THREE.Group;end:THREE.Group};
 type Face={eyes:THREE.Mesh[];brows:THREE.Mesh[];mouth:THREE.Mesh[]};
-export type StaffRig={root:THREE.Group;body:THREE.Group;head:THREE.Group;arms:[Limb,Limb];legs:[Limb,Limb];marker:THREE.Mesh;role:Role;seed:number;face:Face};
+export type StaffRig={root:THREE.Group;body:THREE.Group;head:THREE.Group;arms:[Limb,Limb];legs:[Limb,Limb];marker:THREE.Mesh;role:Role;seed:number;face:Face;motionStyle:StaffMotionStyle};
 const palette:Record<Role,{coat:string;trousers:string;gloves:string;cover:string;accent:string}>={
  operator:{coat:"#E9EFE9",trousers:"#DFE9E4",gloves:"#427EAB",cover:"#F4F4EC",accent:"#4A99B7"},
  scientist:{coat:"#F5F1E5",trousers:"#486067",gloves:"#559B85",cover:"#3A2D29",accent:"#559B85"},
@@ -175,7 +175,7 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
  }
  const marker=new THREE.Mesh(new THREE.OctahedronGeometry(.065,0),new THREE.MeshBasicMaterial({color:p.accent,toneMapped:false}));
  marker.position.y=1.28;marker.scale.setScalar(.78);root.add(marker);
- const rig={root,body,head,arms:arms as [Limb,Limb],legs:legs as [Limb,Limb],marker,role,seed,face};
+ const rig={root,body,head,arms:arms as [Limb,Limb],legs:legs as [Limb,Limb],marker,role,seed,face,motionStyle:DEFAULT_MOTION_STYLE};
  poseStaffRig(rig,"idle",0,0);
  return rig;
 }
@@ -183,19 +183,20 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
  const resting=pose==="resting";
  const walking=pose==="walking",working=pose==="working"||pose==="support",ready=pose==="ready";
  const gait=walking?Math.max(0,Math.min(1,ambient?.gait??1)):0;
+ const style=rig.motionStyle;
  const s=Math.sin(phase)*gait,t=time*3+rig.seed*6.28;
  let lowest=Infinity;
  for(let i=0;i<2;i++){
   const sign=i===0?1:-1,leg=rig.legs[i]!,arm=rig.arms[i]!;
-  const hip=walking?sign*s*.47:0,knee=walking?Math.max(0,-sign*s)*.56:0;
+  const hip=walking?sign*s*.47*style.stride:0,knee=walking?Math.max(0,-sign*s)*.56*style.knee:0;
   leg.pivot.rotation.set(hip,0,0);leg.joint.rotation.x=knee;leg.end.rotation.x=-hip-knee;
   lowest=Math.min(lowest,.46-.19*Math.cos(hip)-.20*Math.cos(hip+knee)-.07);
   const handheld=rig.role!=="operator"&&rig.role!=="commercial"&&i===1;
-  arm.pivot.rotation.set(walking?(handheld?-.32:-sign*s*.33):working?(i===0?-.44:-.57)+Math.sin(t+i)*.075:ready?-.17:0,0,(i===0?1:-1)*.075);
+  arm.pivot.rotation.set(walking?(handheld?-.32:-sign*s*.33*style.arm):working?(i===0?-.44:-.57)+Math.sin(t+i)*.075:ready?-.17:0,0,(i===0?1:-1)*.075);
   arm.joint.rotation.x=walking?(handheld?-.52:-.12):working?-.64+(i===1?Math.sin(t*1.6)*.12:0):ready?-.3:0;
  }
  rig.body.position.y=-lowest;rig.body.rotation.x=0;
- rig.head.rotation.set(working?.14+Math.sin(t)*.025:0,walking?0:Math.sin(t*.35)*.035,0);
+ rig.head.rotation.set(working?.14+Math.sin(t)*.025:0,walking?Math.sin(phase*.5)*style.head*gait:Math.sin(t*.35)*.035*style.idle,0);
  const idle=pose==="idle"||pose==="waiting"||pose==="blocked"||resting;
  if(idle&&ambient){
   const k=ambient.strength,breathe=Math.sin(time*1.9+rig.seed*6.28);
@@ -245,7 +246,7 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
   }else if(ambient.gesture==="stretch"){
    for(const arm of rig.arms){arm.pivot.rotation.x=.22*k;arm.joint.rotation.x=-.27*k;}
   }else{
-   rig.arms[0].pivot.rotation.x=.045*breathe;rig.arms[1].pivot.rotation.x=-.045*breathe;
+   rig.arms[0].pivot.rotation.x=.045*breathe*style.idle;rig.arms[1].pivot.rotation.x=-.045*breathe*style.idle;
   }
  }else rig.body.rotation.z=0;
  const motion=working?ambient?.work??null:null;

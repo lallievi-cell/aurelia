@@ -1069,3 +1069,25 @@ test("R7b footwear and personal accessories respect the context and contact anch
  }
  assert.equal(styles.size,3);assert.ok(watches>0);
 });
+
+
+import {staffMotionStyle,DEFAULT_MOTION_STYLE} from "../src/tycoon/art/staffLocomotion.ts";
+test("R8 trait and energy alter gait without changing contact anchors or work choreography",()=>{
+ const traits=["preciso","svelto","curioso","calmo","chiaro","negoziatore"];
+ assert.equal(new Set(traits.map(t=>JSON.stringify(staffMotionStyle(t,100,75)))).size,6);
+ assert.deepEqual(staffMotionStyle("svelto",10,95,true),DEFAULT_MOTION_STYLE);
+ assert.ok(staffMotionStyle("svelto",10,75).stride<staffMotionStyle("svelto",100,75).stride);
+ assert.ok(staffMotionStyle("svelto",100,75).cadence>staffMotionStyle("calmo",100,75).cadence);
+ const rig=createStaffRig("scientist","r8-motion","campus","Giulia Riva");const gs=new Set(),ms=new Set();rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+ try{
+  const signatures=new Set();let work=null;
+  for(const trait of traits)for(const energy of [10,100]){
+   rig.motionStyle=staffMotionStyle(trait,energy,75);
+   poseStaffRig(rig,"walking",.4,1.1);signatures.add(JSON.stringify([rig.legs[0].pivot.rotation.x,rig.arms[0].pivot.rotation.x,rig.head.rotation.y]));
+   for(let i=0;i<16;i++){poseStaffRig(rig,"walking",i*.1,i*Math.PI/8);rig.root.updateMatrixWorld(true);const soles=rig.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y);assert.ok(Math.abs(Math.min(...soles))<.006,trait+" contact");assert.ok(Math.max(...soles)<.23);}
+   poseStaffRig(rig,"working",1,0,{gesture:"rest",strength:0,work:"reactor"});
+   const angles=rig.arms.map(a=>[a.pivot.rotation.x,a.joint.rotation.x]);if(work)assert.deepEqual(angles,work);else work=angles;
+  }
+  assert.equal(signatures.size,12);
+ }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+});
