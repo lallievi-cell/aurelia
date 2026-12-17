@@ -30,3 +30,6 @@ Eleven stage-specific 3D compositions from actual Aurelia equipment, plus newly 
 
 ## MG3c — discovery operations deck
 Visual room selector, illustrative room model (not a live 3D snapshot), actual assigned scientists and responsible scientist, installed equipment and power, workload token linking to dossier, queue and free scientists, direct campus navigation. Priority preview compares the existing engine allocation under the alternative global priority; no new manual reservation or simulation rules. Only discovery/lead has exclusive allocation; later phases use shared capacity. Engine and HUD assertions added. Render quality and exact-head CI pending.
+
+## MG3d — experimental progress feedback
+Snapshot-based milestone queue observes actual creation, phase completion and advance. Stage arrival, outgoing connection highlight, active-work indicator and accessible progress transitions; optional focus button, nonblocking notification, reduced motion. No fictional trial results; terminal outcomes and regulatory decisions are reserved for MG3e. Events observed while research workspace mounted, not persisted. Engine assertions added; exact-head CI and device visual review pending.
