@@ -43,3 +43,26 @@ export function staffMotionStyle(trait:Trait|undefined,energy?:number,morale?:nu
  const pleased=Number.isFinite(morale)?clamp((morale!-75)/25,0,1):0;
  return {stride:base.stride*(1-.18*tired),knee:base.knee*(1-.16*tired),arm:base.arm*(1-.26*tired+.05*pleased),head:base.head*(1-.4*tired),idle:base.idle*(1-.24*tired+.08*pleased),cadence:base.cadence*(1-.12*tired)};
 }
+
+/** Distance-calibrated stance/swing. All lengths are in rig/world units.
+ * At steady gait the planted foot moves backward exactly as far as the
+ * employee moves forward. Turning and speed transitions remain eased. */
+export function staffHalfStride(style:StaffMotionStyle,gait:number){
+ return .125*style.stride/style.cadence*clamp(gait,.25,1);
+}
+export function staffWalkPhase(distance:number,style:StaffMotionStyle,gait:number){
+ return Math.max(0,distance)*Math.PI/(2*staffHalfStride(style,gait));
+}
+export function staffLegSample(phase:number,side:number,style:StaffMotionStyle,gait:number){
+ const g=clamp(gait,0,1),p=((phase/(2*Math.PI)+side*.5)%1+1)%1;
+ const stance=p<.5,u=stance?p*2:(p-.5)*2;
+ const half=staffHalfStride(style,g)*Math.min(1,g/.25);
+ const z=stance?half*(1-2*u):half*(-1+2*u*u*(3-2*u));
+ const lift=stance?0:.068*g*style.knee*Math.sin(Math.PI*u)**2;
+ const down=.39-.045*g-lift;
+ // Two-link inverse kinematics: solve for ankle target, keep sole level.
+ const a=.19,b=.20,r2=z*z+down*down;
+ const knee=Math.acos(clamp((r2-a*a-b*b)/(2*a*b),-1,1));
+ const hip=Math.atan2(-z,down)-Math.atan2(b*Math.sin(knee),a+b*Math.cos(knee));
+ return {hip,knee,z,lift,stance};
+}

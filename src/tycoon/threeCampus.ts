@@ -4,7 +4,7 @@ import { idleActivity } from "@/tycoon/art/staffIdleActivities";
 import { staffWorkMotion } from "@/tycoon/art/staffWorkMotion";
 import { staffAttire } from "@/tycoon/art/staffAttire";
 import { staffExpression,staffPersonality } from "@/tycoon/art/staffPersonality";
-import { turnStaff,gaitEnvelope,localApproachDistance,staffMotionStyle } from "@/tycoon/art/staffLocomotion";
+import { turnStaff,gaitEnvelope,localApproachDistance,staffMotionStyle,staffWalkPhase } from "@/tycoon/art/staffLocomotion";
 import { welfareSeat,seatPhase,planSeatApproach } from "@/tycoon/art/staffSeat";
 import { planSocialPairs,socialBeat,type SocialPair } from "@/tycoon/art/staffSocial";
 import { isCommonIdle,mayVisitRefreshment,planBreakVisit,atBreakStop } from "@/tycoon/art/staffBreak";
@@ -2380,7 +2380,7 @@ export class ThreeCampus {
       const priorVisual=agent.group.position.clone();
       const walk=(distance:number,clock:number)=>{
         agent.gait=gaitEnvelope(agent.gait??0,distance,realDelta,reduced);
-        agent.walkCycle+=distance*6.2*agent.rig.motionStyle.cadence;
+        agent.walkCycle+=staffWalkPhase(distance,agent.rig.motionStyle,agent.gait);
         poseStaffRig(agent.rig,"walking",clock,agent.walkCycle,{gesture:"walk",strength:0,gait:agent.gait});
       };
       agent.group.position.copy(agent.currentPos);

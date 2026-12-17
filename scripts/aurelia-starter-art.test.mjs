@@ -1091,3 +1091,27 @@ test("R8 trait and energy alter gait without changing contact anchors or work ch
   assert.equal(signatures.size,12);
  }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
 });
+
+
+import {staffHalfStride,staffWalkPhase,staffLegSample} from "../src/tycoon/art/staffLocomotion.ts";
+test("R8b planted foot cancels steady forward travel and swing clears floor",()=>{
+ for(const trait of ["preciso","svelto","curioso","calmo","chiaro","negoziatore"])for(const energy of [10,100])for(const gait of [.35,.7,1]){
+  const style=staffMotionStyle(trait,energy,75),distance=.005,advance=staffWalkPhase(distance,style,gait);
+  for(const phase of [.2,.8,1.4,2]){
+   const a=staffLegSample(phase,0,style,gait),b=staffLegSample(phase+advance,0,style,gait);
+   assert.ok(a.stance&&b.stance);assert.ok(Math.abs(distance+b.z-a.z)<1e-8,trait+" planted drift");
+   assert.ok(Math.abs(-.19*Math.sin(a.hip)-.20*Math.sin(a.hip+a.knee)-a.z)<1e-8);
+  }
+  assert.ok(staffLegSample(1.5*Math.PI,0,style,gait).lift>0);
+  assert.equal(staffLegSample(Math.PI*.5,0,style,gait).lift,0);
+  assert.ok(staffHalfStride(style,gait)>0);
+ }
+ const rig=createStaffRig("operator","r8b-transition");const gs=new Set(),ms=new Set();rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+ try{
+  poseStaffRig(rig,"walking",.4,.4);const prior=captureStaffPose(rig);
+  poseStaffRig(rig,"walking",.5,.9);const intended=rig.legs.map(l=>[l.pivot.rotation.x,l.joint.rotation.x]);
+  blendStaffPose(rig,prior,1/60);assert.ok(rig.legs.every((l,i)=>Math.abs(l.pivot.rotation.x-intended[i][0])<1e-8&&Math.abs(l.joint.rotation.x-intended[i][1])<1e-8));
+  const old=captureStaffPose(rig);poseStaffRig(rig,"idle",.6,0);blendStaffPose(rig,old,1/60);assert.ok(Math.abs(rig.legs[0].pivot.rotation.x)>1e-6);
+  rig.root.updateMatrixWorld(true);assert.ok(Math.abs(Math.min(...rig.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y)))<.006);
+ }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+});
