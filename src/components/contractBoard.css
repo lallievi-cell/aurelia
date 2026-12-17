@@ -115,3 +115,30 @@
 .aurelia-material-gauge i{display:block;height:100%;background:linear-gradient(90deg,#426f5b,#7eb69a)}
 .aurelia-material-card[data-warning="true"] .aurelia-material-gauge i{background:#c49069}
 @media(max-width:390px){.aurelia-contract-command{padding-inline:5px;gap:4px}.aurelia-contract-tools button{padding-inline:6px;font-size:.68rem}.aurelia-contract-command>div:first-child small{display:none}.aurelia-contract-command>div:first-child strong{font-size:.78rem}}
+
+/* MG4d — delivery certificates and report-backed economic feedback. */
+.aurelia-delivery-shortcut{display:flex;align-items:center;gap:3px;white-space:nowrap;min-height:44px;padding:3px 6px;border:1px solid #aebda4;border-radius:6px;background:#dce7ca;color:#2c5745;font-weight:700;font-size:.7rem;cursor:pointer}
+.aurelia-delivery-shortcut .atelier-icon{width:18px;height:18px;flex:none;color:#447a5f}
+.aurelia-contract-summary .aurelia-delivery-shortcut strong{color:#315c45}
+.aurelia-contract-delivery[data-fresh="true"]{animation:aurelia-release-glow 1s ease-out 2;background:#325c4a}
+@keyframes aurelia-release-glow{0%{box-shadow:inset 0 0 0 2px #e6cc80}100%{box-shadow:inset 0 0 0 2px transparent}}
+.aurelia-delivery-hero{display:flex;align-items:center;gap:12px;padding:12px;background:linear-gradient(135deg,#315b4c,#1c3e3a);color:#fff2cf;border:1px solid #91ad91;border-radius:9px}
+.aurelia-delivery-hero .atelier-icon{width:46px;height:46px;color:#edcf83;flex:none}
+.aurelia-delivery-hero>div{display:grid;gap:4px;min-width:0}
+.aurelia-delivery-hero strong{font-size:1.15rem}
+.aurelia-delivery-hero small{font-size:.76rem;color:#d4e4d1}
+.aurelia-delivery-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.aurelia-delivery-totals>div{min-width:0;display:grid;gap:4px;background:#dce5d2;border:1px solid #a3b69e;border-radius:8px;padding:9px}
+.aurelia-delivery-totals small{font-size:.7rem;color:#436458}
+.aurelia-delivery-totals strong{font-size:1.03rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.aurelia-delivery-ticket{display:grid;grid-template-columns:57px minmax(0,1fr);align-items:center;gap:9px;padding:10px;border:1px solid #abbb9d;border-left:4px solid #65936f;border-radius:7px;background:linear-gradient(#f4f2df,#dfe9d5)}
+.aurelia-delivery-seal{display:grid;justify-items:center;gap:3px;color:#477759}
+.aurelia-delivery-seal .atelier-icon{width:34px;height:34px}
+.aurelia-delivery-seal small{font-size:.53rem;font-weight:800;letter-spacing:.04em}
+.aurelia-delivery-ticket-copy{display:grid;gap:3px;min-width:0}
+.aurelia-delivery-ticket-copy strong{overflow-wrap:anywhere}
+.aurelia-delivery-ticket-copy small,.aurelia-delivery-disclaimer{font-size:.72rem;color:#446559}
+.aurelia-delivery-ticket-copy b{font-size:1.13rem;color:#35684e}
+.aurelia-delivery-ticket>button{grid-column:1/-1}
+@media(max-width:390px){.aurelia-delivery-shortcut{padding:3px 4px;font-size:.63rem}.aurelia-delivery-shortcut .atelier-icon{display:none}.aurelia-contract-summary{gap:3px}}
+@media(prefers-reduced-motion:reduce){.aurelia-contract-delivery[data-fresh="true"]{animation:none}}
