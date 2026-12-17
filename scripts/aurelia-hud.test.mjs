@@ -53,11 +53,12 @@ try{
    assert.equal(await synth.getAttribute("aria-pressed"),"true");
    const launch=foundation.getByRole("button",{name:"Apri il lotto",exact:true});
    const founding=await foundation.evaluate(el=>({width:el.clientWidth,scrollWidth:el.scrollWidth,height:el.clientHeight,scrollHeight:el.scrollHeight}));
-   assert.ok(founding.scrollWidth<=founding.width+2,"foundation horizontal overflow");
-   assert.ok(founding.scrollHeight<=founding.height+2,"foundation must fit standard test viewport");
    const launchRect=await launch.boundingBox();
-   assert.ok(launchRect.height>=44&&launchRect.y>=0&&launchRect.y+launchRect.height<=profile.viewport.height+1,"founding action clipped");
+   p.foundation={...founding,launch:launchRect};
    await page.screenshot({path:dir+"/"+p.name+"-foundation.png",animations:"disabled",timeout:60000});
+   assert.ok(founding.scrollWidth<=founding.width+2,"foundation horizontal overflow: "+JSON.stringify(founding));
+   assert.ok(founding.scrollHeight<=founding.height+2,"foundation must fit standard test viewport: "+JSON.stringify(founding));
+   assert.ok(launchRect.height>=44&&launchRect.y>=0&&launchRect.y+launchRect.height<=profile.viewport.height+1,"founding action clipped: "+JSON.stringify(launchRect));
    await launch.click();
    await page.getByTestId("campus-scene").locator("canvas").waitFor({state:"visible"});
    const header=page.locator(".aurelia-header");
