@@ -116,6 +116,11 @@ async function run(profile){
     await assign("operator","pilot");
     const assignedAgents=await checkStaffAgents(page);
     for(const a of initialAgents)assert.equal(assignedAgents.find(r=>r.id===a.id)?.meshId,a.meshId,"staff mesh must survive room construction and assignment");
+    for(const a of initialAgents){
+      assert.equal(a.rigVersion,4,"updated rig must be rendered");
+      assert.ok(a.identity?.skin&&a.identity?.hair&&a.identity?.body&&a.identity?.face,"rendered staff identity must exist");
+      assert.deepEqual(assignedAgents.find(r=>r.id===a.id)?.identity,a.identity,"identity survives room/attire changes");
+    }
     result.steps.push("persistent-staff-agents");
     await build("qc");
     await equip("qc","bilancia");

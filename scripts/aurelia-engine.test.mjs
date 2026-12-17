@@ -2194,3 +2194,16 @@ test("first delivery certificate uses actual current report, never a replay or h
  assert.equal(session.firstDeliveryMilestone(previous,{...next,guideHidden:true}),null);
  assert.equal(session.firstDeliveryMilestone(previous,{...next,productionReport:{...next.productionReport,week:4}}),null);
 });
+
+
+test("staff art identity is stable, diverse and independent of simulation",()=>{
+ const {staffIdentity,SKIN_PALETTE,HAIR_PALETTE,HAIR_STYLES,BODY_STYLES,FACE_STYLES}=load("src/tycoon/art/staffIdentity.ts");
+ const people=Array.from({length:240},(_,i)=>staffIdentity("staff-"+i,i%3===0?"Giulia Riva":i%3===1?"Marco Conti":"Noor Sala"));
+ for(const [key,palette] of [["skin",SKIN_PALETTE],["hairColor",HAIR_PALETTE],["hair",HAIR_STYLES],["body",BODY_STYLES],["face",FACE_STYLES]])assert.equal(new Set(people.map(p=>p[key])).size,palette.length,key);
+ assert.equal(staffIdentity("same","Giulia Riva").presentation,"feminine");
+ assert.equal(staffIdentity("same","Marco Riva").presentation,"masculine");
+ assert.equal(staffIdentity("same","Noor Riva").presentation,"mixed");
+ assert.deepEqual(staffIdentity("same","Giulia Riva"),staffIdentity("same",JSON.parse(JSON.stringify("Giulia Riva"))));
+ assert.equal(staffIdentity("same","Giulia Riva").skin,staffIdentity("same","Marco Riva").skin);
+ assert.equal(staffIdentity("same","Giulia Riva").body,staffIdentity("same","Marco Riva").body);
+});
