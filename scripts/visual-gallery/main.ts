@@ -12,7 +12,7 @@ import { createStarterInterior, type InteriorKind } from "../../src/tycoon/art/s
 const gallery=document.querySelector<HTMLElement>("#gallery")!;
 type View={renderer:THREE.WebGLRenderer;scene:THREE.Scene;camera:THREE.OrthographicCamera;asset:ReturnType<typeof createStarterAsset>;host:HTMLElement;draw:()=>void};
 const views:View[]=[];
-let state:AssetActivity="idle",angle=0;
+let state:AssetActivity="idle",angle=0,portrait=false;
 const furnitureLabels:Record<InteriorKind,{name:string;motif:string}>={hq:{name:"Reception",motif:"Legno, documenti e monitor"},warehouse:{name:"Scaffalatura",motif:"Ripiani industriali e contenitori"},pilot:{name:"Bancone pilota",motif:"Superfici lavabili e accessori"},qc:{name:"Bancone QC",motif:"Portacampioni e materiali analitici"}};
 const family=new URLSearchParams(location.search).get("family");
 const analyticalRooms=new Set(["qc","discovery","stability","preclinical"]);
@@ -86,9 +86,9 @@ for(const meta of entries){
   const camera=new THREE.OrthographicCamera(-2,2,2,-2,.1,30);
   function draw(){
     const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
-    const aspect=w/h,half=rig?Math.max(.84,.72/aspect):sample?Math.max(3.7,4.9/aspect):Math.max(1.48,1.42/aspect);
+    const aspect=w/h,half=rig?(portrait?Math.max(.34,.31/aspect):Math.max(.84,.72/aspect)):sample?Math.max(3.7,4.9/aspect):Math.max(1.48,1.42/aspect);
     camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();
-    const a=angle+(family==="cast"?Math.PI*.10:Math.PI*.22);if(sample){sample.setViewAngle(a);camera.position.set(Math.sin(a)*10,7.8,Math.cos(a)*10);camera.lookAt(0,.75,0);}else{camera.position.set(Math.sin(a)*5,rig?2.45:3.8,Math.cos(a)*5);camera.lookAt(0,rig?.64:furniture?.62:.91,0);}
+    const a=angle+(family==="cast"?Math.PI*.10:Math.PI*.22);if(sample){sample.setViewAngle(a);camera.position.set(Math.sin(a)*10,7.8,Math.cos(a)*10);camera.lookAt(0,.75,0);}else{camera.position.set(Math.sin(a)*5,rig?2.45:3.8,Math.cos(a)*5);camera.lookAt(0,rig?(portrait?1.00:.64):furniture?.62:.91,0);}
     renderer.setSize(w,h,false);renderer.render(scene,camera);
   }
   views.push({renderer,scene,camera,asset,host,draw});
@@ -101,5 +101,6 @@ document.querySelectorAll<HTMLButtonElement>("[data-state]").forEach(b=>b.addEve
   redraw();
 }));
 document.getElementById("rotate")!.addEventListener("click",()=>{angle+=Math.PI/2;redraw();});
+if(family==="cast"){const b=document.createElement("button");b.id="portrait";b.textContent="Primo piano";b.setAttribute("aria-pressed","false");document.querySelector(".controls")?.append(b);b.addEventListener("click",()=>{portrait=!portrait;b.setAttribute("aria-pressed",String(portrait));redraw();});}
 window.addEventListener("pagehide",()=>{resize.disconnect();for(const v of views){v.asset.dispose();v.scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();if(!Array.isArray(o.material))o.material.dispose();}});v.renderer.dispose();}});
 redraw();document.body.dataset.ready="true";

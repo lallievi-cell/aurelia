@@ -470,7 +470,7 @@ test("all six staff roles have articulated limbs, deterministic identity and gro
    assert.ok(geos.size<=4&&mats.size<=12);
    let triangles=0;rig.root.traverse(o=>{if(o.isMesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});
    assert.ok(triangles<=16000,role+" triangle budget "+triangles);
-   assert.equal(rig.root.userData.rigVersion,5);
+   assert.equal(rig.root.userData.rigVersion,6);
    assert.equal(rig.root.userData.silhouette,"tailored-r5");
    assert.ok([...geos].some(g=>g.type==="LatheGeometry"));
    for(const arm of rig.arms){assert.equal(arm.joint.parent,arm.pivot);assert.equal(arm.end.parent,arm.joint);}
@@ -1006,4 +1006,23 @@ test("R5b GMP protective head has no exposed skin or facial hair geometry",()=>{
    }finally{for(const r of [covered,civil]){const gs=new Set(),ms=new Set();r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}}
   }
  }
+});
+
+
+test("R6 eye pupils follow animated eyelids, glasses leave eyes visible and hands retain grip anchors",()=>{
+ let glassesCount=0;
+ for(let i=0;i<32;i++){
+  const rig=createStaffRig("scientist","r6-"+i,"campus",i%2?"Elena Conti":"Marco Riva");
+  const gs=new Set(),ms=new Set();rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+  try{
+   assert.equal(rig.face.eyes.length,2);
+   for(const eye of rig.face.eyes){const pupil=eye.getObjectByName("staff-eye-pupil");assert.ok(pupil?.isMesh);assert.equal(pupil.parent,eye);assert.ok(pupil.position.z>0);}
+   if(rig.root.userData.identity.glasses){glassesCount++;const frames=rig.head.children.filter(o=>o.name==="staff-glasses-frame");assert.equal(frames.length,2);assert.ok(rig.face.eyes.every(e=>e.position.z>frames[0].position.z));}
+   for(const arm of rig.arms){assert.ok(arm.end.getObjectByName("staff-hand-palm"));assert.ok(arm.end.getObjectByName("staff-hand-thumb"));assert.equal(arm.end.position.y,-.172);}
+   const profile=staffPersonality(undefined);applyStaffExpression(rig,"neutral",0,profile,true);assert.ok(rig.face.eyes.every(e=>e.scale.y===.016));
+   applyStaffExpression(rig,"tired",0,profile,true);assert.ok(rig.face.eyes.every(e=>Math.abs(e.scale.y-.016*.68)<1e-8));
+   assert.ok(gs.size<=4&&ms.size<=12);let triangles=0;rig.root.traverse(o=>{if(o.isMesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});assert.ok(triangles<=16000,"R6 face budget "+triangles);
+  }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+ }
+ assert.ok(glassesCount>0);
 });
