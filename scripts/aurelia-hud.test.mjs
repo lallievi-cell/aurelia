@@ -796,6 +796,24 @@ try{
    assert.equal(await staff.locator('[data-testid^="personnel-token-"]').count(),0);
    await staff.getByRole("button",{name:"Azzera filtri",exact:true}).click();
    await capture(page,p,"personnel-gallery");
+   await staff.getByTestId("personnel-recruit").click();
+   assert.equal(await staff.getAttribute("data-view"),"recruitment");
+   const candidates=staff.getByTestId("recruit-gallery").locator('[data-testid^="recruit-token-"]');
+   if(await candidates.count()>0){
+     await candidates.first().click();
+     const comparison=staff.getByTestId("recruit-comparison");
+     await comparison.waitFor({state:"visible"});
+     assert.equal(await comparison.locator('[data-testid^="recruit-profile-"]').count(),1);
+     if(await candidates.count()>1){
+       const next=await comparison.getByRole("combobox",{name:"Aggiungi candidato al confronto"}).locator("option").nth(1).getAttribute("value");
+       assert.ok(next);
+       await comparison.getByRole("combobox",{name:"Aggiungi candidato al confronto"}).selectOption(next);
+       assert.equal(await comparison.locator('[data-testid^="recruit-profile-"]').count(),2);
+       await capture(page,p,"recruitment-comparison");
+     }
+     await comparison.getByRole("button",{name:"Chiudi confronto"}).click();
+   }
+   await staff.getByRole("button",{name:"Squadra",exact:true}).click();
    await staff.getByTestId("personnel-management").click();
    assert.equal(await staff.getAttribute("data-view"),"management");
    assert.equal(await staff.getByTestId("staff-metrics").locator("> div").count(),4);
