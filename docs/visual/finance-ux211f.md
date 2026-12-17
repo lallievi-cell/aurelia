@@ -1,0 +1,2 @@
+# UX2.11f — Financial workspace polish
+Prioritize latest recorded results before detailed management metrics. Add direct section navigation, consistent widths, numeric typography, touch targets, focus and reduced motion. Correct advanced rank empty-history display. No simulation changes. All six slices implemented; exact-head engine/HUD validation and Pages deployment required before release. Human visual QA pending.
