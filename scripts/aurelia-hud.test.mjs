@@ -197,14 +197,26 @@ try{
         assert.ok(geometry.scrollWidth>geometry.width,"all lifecycle stations must be reachable by horizontal navigation");
         assert.ok(geometry.scrollHeight<=geometry.height+2,"research track overflows vertically");
       }
+      if(id==="team"){
+        const deck=workspace.getByTestId("staff-console");
+        assert.equal(await deck.getAttribute("data-view"),"deck");
+        assert.equal(entry.workspace.lanes.length,0);
+        assert.ok(entry.workspace.scrollHeight<=entry.workspace.clientHeight+2,"personnel deck outer scroll");
+        const gallery=await deck.getByTestId("personnel-gallery").evaluate(el=>({w:el.clientWidth,h:el.clientHeight}));
+        assert.ok(gallery.w>0&&gallery.h>=44,"personnel gallery clipped");
+      }
       if(name==="desktop"){
         assert.ok(entry.workspace.widthUtilization>=.70,"desktop work surface too narrow "+id);
-        if(id==="team"){
-          const [left,right]=entry.workspace.lanes;
-          assert.ok(left&&right&&left.x+left.w<=right.x+1&&Math.abs(left.y-right.y)<=2,"desktop lanes do not align "+id);
-        }
       }else if(entry.workspace.lanes.length===2){
         const [first,second]=entry.workspace.lanes;assert.ok(first.y+first.h<=second.y+1,"compact lanes overlap "+id);
+      }
+      // Bounded default views intentionally do not scroll the workspace body.
+      // Keep the scroll-reset regression meaningful using the full staff
+      // management view, which retains the original scrolling surface.
+      if(id==="team"){
+        await workspace.getByTestId("personnel-management").click();
+        assert.equal(await workspace.getByTestId("staff-console").getAttribute("data-view"),"management");
+        await workspace.getByTestId("staff-roster").waitFor({state:"visible"});
       }
       const toolbar=page.getByTestId("workspace-bar");
       const beforeBar=await toolbar.boundingBox();
@@ -772,6 +784,46 @@ try{
    await page.getByRole("navigation",{name:"Gestione campus"}).getByRole("button",{name:"Staff",exact:true}).click();
    const staff=page.getByTestId("staff-console");
    await staff.waitFor({state:"visible"});
+   if(await staff.getAttribute("data-view")==="management")await staff.getByRole("button",{name:"Torna alla squadra",exact:true}).click();
+   const token=staff.getByTestId("personnel-token-"+operator.id);
+   await token.scrollIntoViewIfNeeded();
+   const portrait=token.getByTestId("personnel-portrait-"+operator.id);
+   await portrait.locator("img").waitFor({state:"visible",timeout:20000});
+   assert.equal(await portrait.getAttribute("data-art-state"),"ready");
+   assert.ok(["campus","lab","gmp"].includes(await portrait.getAttribute("data-attire")));
+   assert.ok(await portrait.locator("img").evaluate(img=>img.complete&&img.naturalWidth===192&&img.naturalHeight===192),"character portrait did not decode");
+   await token.click();
+   const dossier=staff.getByTestId("personnel-dossier");
+   await dossier.waitFor({state:"visible"});
+   assert.equal(await dossier.getByTestId("staff-inspector").getAttribute("data-staff-id"),operator.id);
+   await capture(page,p,"personnel-dossier");
+   await page.keyboard.press("Escape");
+   assert.equal(await dossier.count(),0);
+   await page.waitForFunction(id=>document.activeElement?.getAttribute("data-testid")==="personnel-token-"+id,operator.id);
+   await staff.getByRole("searchbox",{name:"Cerca nella squadra"}).fill("inesistente zzz");
+   assert.equal(await staff.locator('[data-testid^="personnel-token-"]').count(),0);
+   await staff.getByRole("button",{name:"Azzera filtri",exact:true}).click();
+   await capture(page,p,"personnel-gallery");
+   await staff.getByTestId("personnel-recruit").click();
+   assert.equal(await staff.getAttribute("data-view"),"recruitment");
+   const candidates=staff.getByTestId("recruit-gallery").locator('[data-testid^="recruit-token-"]');
+   if(await candidates.count()>0){
+     await candidates.first().click();
+     const comparison=staff.getByTestId("recruit-comparison");
+     await comparison.waitFor({state:"visible"});
+     assert.equal(await comparison.locator('[data-testid^="recruit-profile-"]').count(),1);
+     if(await candidates.count()>1){
+       const next=await comparison.getByRole("combobox",{name:"Aggiungi candidato al confronto"}).locator("option").nth(1).getAttribute("value");
+       assert.ok(next);
+       await comparison.getByRole("combobox",{name:"Aggiungi candidato al confronto"}).selectOption(next);
+       assert.equal(await comparison.locator('[data-testid^="recruit-profile-"]').count(),2);
+       await capture(page,p,"recruitment-comparison");
+     }
+     await comparison.getByRole("button",{name:"Chiudi confronto"}).click();
+   }
+   await staff.getByRole("button",{name:"Squadra",exact:true}).click();
+   await staff.getByTestId("personnel-management").click();
+   assert.equal(await staff.getAttribute("data-view"),"management");
    assert.equal(await staff.getByTestId("staff-metrics").locator("> div").count(),4);
    const filters=staff.getByRole("group",{name:"Filtra personale per ruolo"});
    assert.equal(await filters.getByRole("button").count(),7);
