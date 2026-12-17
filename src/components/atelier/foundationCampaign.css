@@ -89,3 +89,25 @@
  .aurelia-foundation-start{min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){.aurelia-foundation-start:active{transform:none}}
+
+/* Short landscape: dedicate the full right page to the decision, not decoration.
+   Keep the illustrations and copy, keep every input/action >=44px. */
+@media (orientation:landscape) and (max-height:420px){
+ .aurelia-foundation-frame{grid-template-columns:minmax(0,.70fr) minmax(0,1fr)}
+ .aurelia-foundation-poster{padding:8px;grid-template-rows:auto 76px auto;align-content:center;gap:4px}
+ .aurelia-foundation-art{height:76px;min-height:0;max-height:76px}
+ .aurelia-foundation-brief h2{font-size:20px;line-height:1.04}
+ .aurelia-foundation-brief p{line-height:1.2}
+ .aurelia-foundation-journey{font-size:9px;gap:2px;flex-wrap:wrap}
+ .aurelia-foundation-journey svg{width:13px;height:13px}
+ .aurelia-foundation-setup{padding:7px 10px;gap:5px}
+ .aurelia-foundation-heading h2{font-size:21px;margin-top:2px}
+ .aurelia-foundation-name{gap:2px;line-height:1.15}
+ .aurelia-foundation-routes legend{margin-bottom:3px;line-height:1.15}
+ .aurelia-foundation-route-art{height:34px}
+ .aurelia-foundation-route-copy{padding:4px;gap:1px}
+ .aurelia-foundation-route-copy p{font-size:11px;line-height:1.15}
+ .aurelia-foundation-route-copy span{line-height:1.1}
+ .aurelia-foundation-launch{gap:3px}
+ .aurelia-foundation-launch p{line-height:1.15}
+}
