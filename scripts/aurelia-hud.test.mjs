@@ -623,8 +623,8 @@ try{
 
    await zoomControls.getByRole("button",{name:"Aumenta zoom"}).click();
    assert.equal(await zoomControls.getByRole("button",{name:"Ripristina zoom"}).innerText(),"125%");
-   // Real Chromium touch input: starting on a technology transfers implicit
-   // capture from the node to the atlas. Every move must continue to pan.
+   // Native Chromium touch scrolling from a technology node. A native gesture
+   // has touch slop and inertia, so check meaningful progress before release.
    if(profile.hasTouch){
     const touch=await ctx.newCDPSession(page);
     const gesture=await technologyViewport.evaluate(el=>{
@@ -645,12 +645,10 @@ try{
      for(let step=1;step<=5;step++){
       const dx=gesture.delta*step/5;
       await touch.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:gesture.x+dx,y:gesture.y,id:1}]});
-      // CDP input completion can precede the next compositor/event frame.
-      // Require the real scroll position to reach every target, not a stale sample.
-      const target=gesture.left-dx;
-      await page.waitForFunction(expected=>{const el=document.querySelector('[data-testid="technology-map-scroll"]');return !!el&&Math.abs(el.scrollLeft-expected)<=5;},target,{timeout:1500,polling:"raf"});
-      const actual=await technologyViewport.evaluate(el=>el.scrollLeft);
-      assert.ok(Math.abs(actual-target)<=5,"atlas touch drag lost distance at move "+step+": "+actual+" vs "+target);
+      if(step===3||step===5){
+       const minimum=step===3?15:45;
+       await page.waitForFunction(({left,sign,minimum})=>{const el=document.querySelector('[data-testid="technology-map-scroll"]');return !!el&&(el.scrollLeft-left)*sign>=minimum;},{left:gesture.left,sign:Math.sign(-gesture.delta),minimum},{timeout:2000,polling:"raf"});
+      }
      }
     }finally{
      await touch.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});

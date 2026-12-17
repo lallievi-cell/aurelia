@@ -138,3 +138,7 @@
 /* MG2e — direct manipulation must never inherit smooth scrolling or snap. */
 .aurelia-atlas-map .aurelia-tech-map-scroll{scroll-behavior:auto!important;scroll-snap-type:none;overscroll-behavior:contain;touch-action:none}
 .aurelia-atlas-map .aurelia-tech-map-node{touch-action:none;-webkit-user-drag:none}
+
+/* MG2f: native compositor scrolling for single-finger navigation. */
+.aurelia-atlas-map .aurelia-tech-map-scroll{touch-action:pan-x pan-y;overflow-anchor:none;-webkit-overflow-scrolling:touch}
+.aurelia-atlas-map .aurelia-tech-map-node{touch-action:pan-x pan-y}
