@@ -80,3 +80,38 @@
 @keyframes aurelia-contract-arrival{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(max-height:500px) and (orientation:landscape){.aurelia-contract-arrival{bottom:4px;padding:4px 8px;font-size:.65rem}}
 @media(prefers-reduced-motion:reduce){.aurelia-contract-arrival{animation:none}.aurelia-contract-progress b{transition:none}}
+
+/* MG4c — compact production dispatch and material control deck. */
+.aurelia-contract-command .aurelia-contract-tools{display:flex;flex:none;gap:4px}
+.aurelia-contract-tools button:not(:last-child){background:#2c4b4b;color:#f1e7cf;border-color:#8a9b88}
+.aurelia-dispatch{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
+.aurelia-dispatch-intro{display:grid;gap:3px;padding:8px 10px;background:#d1dfd0;border:1px solid #98ac9b;border-radius:8px}
+.aurelia-dispatch-intro strong{font-size:.96rem}
+.aurelia-dispatch-intro small,.aurelia-dispatch-line small,.aurelia-material-card small{font-size:.72rem;color:#436458;overflow-wrap:anywhere}
+.aurelia-dispatch-label{font-size:.75rem;font-weight:700}
+.aurelia-dispatch select{width:100%;min-height:44px;background:#f1f0e2;border:1px solid #8da597;border-radius:7px;padding:7px;color:#23483f;font-size:.83rem}
+.aurelia-dispatch-action,.aurelia-dispatch-secondary{min-height:44px;border-radius:7px;padding:5px 8px;font-size:.75rem;font-weight:700;border:1px solid #829d8b}
+.aurelia-dispatch-action{background:linear-gradient(#3d695b,#294b43);color:#fff3d8}
+.aurelia-dispatch-action[aria-pressed="true"]{background:linear-gradient(#ead8ac,#c1a06b);color:#263d37;border-color:#b29460}
+.aurelia-dispatch-action:disabled{opacity:.55;cursor:not-allowed}
+.aurelia-dispatch-secondary{background:#e5e9d8;color:#284d41}
+.aurelia-dispatch-note{padding:7px 9px;border:1px dashed #91a899;border-radius:7px;font-size:.78rem;color:#36574d}
+.aurelia-dispatch-note[data-warning="true"]{background:#f1ded1;color:#78453a;border-color:#c49c87}
+.aurelia-dispatch-line,.aurelia-material-card{min-width:0;display:grid;gap:7px;padding:9px;border:1px solid #94aa97;border-left:4px solid #699e83;border-radius:9px;background:linear-gradient(#f1f0e2,#dce6d8);box-shadow:0 2px 4px #142f361a}
+.aurelia-dispatch-line[data-state="offline"],.aurelia-material-card[data-warning="true"]{border-left-color:#c3846d}
+.aurelia-dispatch-line[data-state="busy"]{border-left-color:#c0a266}
+.aurelia-dispatch-line header,.aurelia-material-card header{display:flex;align-items:center;gap:7px;background:none;border:0;padding:0;position:static;color:#23483f}
+.aurelia-dispatch-line header .atelier-icon,.aurelia-material-card header .atelier-icon{width:26px;height:26px;color:#547e69;flex:none}
+.aurelia-dispatch-line header>div{display:grid;flex:1;min-width:0}
+.aurelia-dispatch-line header b{font-size:.72rem;white-space:nowrap}
+.aurelia-dispatch-tiers,.aurelia-dispatch-actions{display:flex;gap:5px;flex-wrap:wrap}
+.aurelia-dispatch-tiers span{padding:3px 6px;border-radius:4px;background:#c9d9c9;color:#31584a;font-size:.67rem}
+.aurelia-dispatch-current{display:grid;gap:3px;padding:6px;background:#d0dfcf;border-radius:5px}
+.aurelia-dispatch-actions button{flex:1}
+.aurelia-material-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.aurelia-material-count strong{font-size:1.55rem;font-variant-numeric:tabular-nums}
+.aurelia-material-count span{font-size:.83rem;color:#547467}
+.aurelia-material-gauge{height:9px;background:#aebfb2;border:1px solid #91aa96;border-radius:5px;overflow:hidden}
+.aurelia-material-gauge i{display:block;height:100%;background:linear-gradient(90deg,#426f5b,#7eb69a)}
+.aurelia-material-card[data-warning="true"] .aurelia-material-gauge i{background:#c49069}
+@media(max-width:390px){.aurelia-contract-command{padding-inline:5px;gap:4px}.aurelia-contract-tools button{padding-inline:6px;font-size:.68rem}.aurelia-contract-command>div:first-child small{display:none}.aurelia-contract-command>div:first-child strong{font-size:.78rem}}
