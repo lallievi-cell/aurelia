@@ -75,3 +75,28 @@
 .aurelia-tech-dossier-title .aurelia-atlas-portrait{width:80px;height:80px}
 .aurelia-tech-dossier-title h3{overflow-wrap:anywhere}
 @media(min-width:700px){.aurelia-tech-dossier-title .aurelia-atlas-portrait{width:96px;height:96px}}
+
+/* MG2c — feedback from committed technology state */
+.aurelia-atlas-celebration{position:absolute;top:64px;left:50%;transform:translateX(-50%);z-index:6;display:flex;align-items:flex-start;gap:10px;width:min(440px,calc(100% - 16px));max-height:calc(100% - 72px);overflow:auto;padding:10px 12px;border:1px solid #e8c78b;border-radius:12px;background:linear-gradient(145deg,#31564c,#1b353b);box-shadow:0 6px 24px #0009,inset 0 0 0 2px #c5ad7338;color:#f8ecd1;animation:aurelia-atlas-arrive .32s ease-out}
+.aurelia-technology-workbench[data-view="catalogue"] .aurelia-atlas-celebration{position:sticky;top:0;left:auto;transform:none;width:100%;max-height:none;grid-row:auto}
+.aurelia-atlas-celebration-seal{width:42px;height:42px;flex:none;border:1px solid #f4d184;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#a58347,#3f5549);box-shadow:0 0 12px #cda86d66;color:#fff4d8}
+.aurelia-atlas-celebration-seal .atelier-icon{width:24px;height:24px}
+.aurelia-atlas-celebration-copy{display:grid;gap:4px;min-width:0;flex:1}
+.aurelia-atlas-celebration-copy small{color:#ebc98e;font-size:9px;letter-spacing:.13em;font-weight:800}
+.aurelia-atlas-celebration-copy strong{font-size:1.04rem;line-height:1.15}
+.aurelia-atlas-celebration-copy span,.aurelia-atlas-celebration-copy em{font-size:.76rem;line-height:1.3;overflow-wrap:anywhere;color:#d4e4d7}
+.aurelia-atlas-celebration-copy em{font-style:normal;color:#f3d9a1}
+.aurelia-atlas-celebration>button{display:grid;place-items:center;width:44px;height:44px;flex:none;color:#f3d9a1;border-radius:6px;border:1px solid #bca06e55}
+.aurelia-atlas-map .aurelia-tech-map-node[data-celebration="unlock"],.aurelia-atlas-map .aurelia-tech-map-node[data-celebration="mastery"]{opacity:1;z-index:4;border-color:#ffe1a1;animation:aurelia-atlas-acquired .85s ease-out 2}
+.aurelia-atlas-map .aurelia-tech-map-node[data-celebration="revealed"]{opacity:1;animation:aurelia-atlas-reveal 1.15s ease-out 2}
+.aurelia-atlas-map .aurelia-tech-map-edges>path[data-reveal="true"]{opacity:1;stroke:#ffe09b;stroke-width:3;stroke-dasharray:8 4;animation:aurelia-atlas-flow 1s linear 3}
+.aurelia-atlas-sparks{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.aurelia-atlas-sparks>i{position:absolute;left:50%;top:50%;width:0;height:0}
+.aurelia-atlas-sparks>i::after{content:"";position:absolute;width:5px;height:5px;left:0;top:0;border-radius:50%;background:#ffe5a8;box-shadow:0 0 8px #f4d184;animation:aurelia-atlas-spark .8s ease-out both}
+@keyframes aurelia-atlas-arrive{from{opacity:0;scale:.96}to{opacity:1;scale:1}}
+@keyframes aurelia-atlas-acquired{0%{box-shadow:0 0 0 0 #f4d184b0}100%{box-shadow:0 0 0 12px #f4d18400}}
+@keyframes aurelia-atlas-reveal{0%,100%{box-shadow:0 3px 0 #091e22}50%{box-shadow:0 0 14px #f4d184b0}}
+@keyframes aurelia-atlas-flow{to{stroke-dashoffset:-24}}
+@keyframes aurelia-atlas-spark{from{transform:translateX(10px);opacity:1}to{transform:translateX(94px);opacity:0}}
+@media(max-height:500px) and (orientation:landscape){.aurelia-atlas-celebration{top:52px;left:8px;transform:none;max-width:350px;padding:7px;max-height:calc(100% - 60px)}}
+@media(prefers-reduced-motion:reduce){.aurelia-atlas-celebration,.aurelia-atlas-map .aurelia-tech-map-node[data-celebration],.aurelia-atlas-map .aurelia-tech-map-edges>path[data-reveal="true"],.aurelia-atlas-sparks>i::after{animation:none!important}.aurelia-atlas-sparks{display:none}}
