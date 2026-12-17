@@ -62,7 +62,7 @@ async function capture(page,result,label){
   const stats=JSON.parse(await canvas.getAttribute("data-render-stats")||"null");
   assert.ok(stats&&stats.frames>0&&stats.terrainBuilds>=1&&stats.calls>0,"render instrumentation must reflect a drawn scene");
   const agents=JSON.parse(await canvas.getAttribute("data-staff-agents")||"[]");
-  assert.ok(agents.length>0&&agents.every(a=>a.rigVersion===9&&a.identity?.skin&&a.identity?.hair&&a.identity?.body&&a.identity?.face&&["walking","blocked","idle","waiting","ready","working","support","resting"].includes(a.rigPose)),"all live staff use the articulated rig");
+  assert.ok(agents.length>0&&agents.every(a=>a.rigVersion===10&&a.identity?.skin&&a.identity?.hair&&a.identity?.body&&a.identity?.face&&["walking","blocked","idle","waiting","ready","working","support","resting"].includes(a.rigPose)),"all live staff use the articulated rig");
   assert.ok(stats.roomLabels.visible.length<=stats.roomLabels.total);
   assert.equal(new Set(stats.roomLabels.visible).size,stats.roomLabels.visible.length);
   metrics.renderer=stats;
@@ -103,7 +103,7 @@ async function capture(page,result,label){
   assert.equal(stats.contactShadows,installedCount,"one contact footprint for each installed workstation");
   assert.equal(typeof stats.shadowMap,"boolean","shadow budget must be reported");
   assert.equal(stats.staffContactShadows,game.staff.length,"one grounded shadow per staff member");
-  assert.ok(stats.staffBatch.parts>=game.staff.length*24&&stats.staffBatch.batches<=5,"live articulated personnel use bounded instanced batches");
+  assert.ok(stats.staffBatch.parts>=game.staff.length*24&&stats.staffBatch.batches<=6,"live articulated personnel use bounded instanced batches");
   assert.ok(stats.staffBatch.matrixWrites>=0&&stats.staffBatch.matrixWrites<=stats.staffBatch.matrixChecks&&stats.staffBatch.matrixChecks<=stats.staffBatch.parts);
   assert.ok(stats.staffBatch.uploadedBuckets>=0&&stats.staffBatch.uploadedBuckets<=stats.staffBatch.batches);
   assert.ok(stats.staffShadowMatrixWrites>=0&&stats.staffShadowMatrixWrites<=stats.staffContactShadows);
