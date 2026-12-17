@@ -139,6 +139,8 @@ async function run(profile){
     const offer=board.getByTestId("contract-board-drawer").getByTestId("offer-pilota");
     await offer.getByTestId("contract-readiness").getByText("Pronto da accettare",{exact:true}).waitFor({state:"visible"});
     await offer.getByTestId("sign-offer").click();
+    await board.getByTestId("contract-arrival").waitFor({state:"visible"});
+    assert.match(await board.getByTestId("contract-arrival").innerText(),/In coda|Produzione|Controllo qualità/);
     assert.ok((await read(page)).jobs.some(j=>j.id===offerId));
     await board.getByTestId("board-job").and(page.locator(`[data-job-id="${offerId}"]`)).waitFor({state:"visible"});
     result.steps.push("sign-order","board-order-visible");
