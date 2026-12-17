@@ -594,6 +594,42 @@ try{
 
    await zoomControls.getByRole("button",{name:"Aumenta zoom"}).click();
    assert.equal(await zoomControls.getByRole("button",{name:"Ripristina zoom"}).innerText(),"125%");
+   // Real Chromium touch input: starting on a technology transfers implicit
+   // capture from the node to the atlas. Every move must continue to pan.
+   if(profile.hasTouch){
+    const touch=await ctx.newCDPSession(page);
+    const gesture=await technologyViewport.evaluate(el=>{
+     const node=el.querySelector('[data-testid="tech-node-scaleup"]');
+     if(!node)throw Error("missing pan test node");
+     let r=el.getBoundingClientRect(),n=node.getBoundingClientRect();
+     el.scrollTo({left:el.scrollLeft+n.left+n.width/2-r.left-r.width/2,top:el.scrollTop+n.top+n.height/2-r.top-r.height/2,behavior:"instant"});
+     r=el.getBoundingClientRect();n=node.getBoundingClientRect();
+     const x=n.left+n.width/2,y=n.top+n.height/2;
+     const remaining=el.scrollWidth-el.clientWidth-el.scrollLeft;
+     const delta=remaining>=90&&x-r.left>=90?-80:el.scrollLeft>=90&&r.right-x>=90?80:0;
+     return {x,y,delta,left:el.scrollLeft,hit:document.elementFromPoint(x,y)?.closest('[data-testid^="tech-node-"]')?.getAttribute("data-testid")};
+    });
+    assert.equal(gesture.hit,"tech-node-scaleup","touch must start on a technology node");
+    assert.ok(Math.abs(gesture.delta)>=80,"atlas needs room for a meaningful drag");
+    try{
+     await touch.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:gesture.x,y:gesture.y,id:1}]});
+     for(let step=1;step<=5;step++){
+      const dx=gesture.delta*step/5;
+      await touch.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:gesture.x+dx,y:gesture.y,id:1}]});
+      // CDP input completion can precede the next compositor/event frame.
+      // Require the real scroll position to reach every target, not a stale sample.
+      const target=gesture.left-dx;
+      await page.waitForFunction(expected=>{const el=document.querySelector('[data-testid="technology-map-scroll"]');return !!el&&Math.abs(el.scrollLeft-expected)<=5;},target,{timeout:1500,polling:"raf"});
+      const actual=await technologyViewport.evaluate(el=>el.scrollLeft);
+      assert.ok(Math.abs(actual-target)<=5,"atlas touch drag lost distance at move "+step+": "+actual+" vs "+target);
+     }
+    }finally{
+     await touch.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+     await touch.detach();
+    }
+    assert.equal(await technologyMap.locator('[data-testid^="tech-node-"][aria-pressed="true"]').count(),0,"panning must not select a technology");
+   }
+
    await zoomControls.getByRole("button",{name:"Ripristina zoom"}).click();
    assert.equal(await zoomControls.getByRole("button",{name:"Ripristina zoom"}).innerText(),"100%");
    const mapBranches=technologyMap.getByRole("group",{name:"Evidenzia ramo nell’albero"});
