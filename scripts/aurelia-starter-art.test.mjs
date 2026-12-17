@@ -470,8 +470,8 @@ test("all six staff roles have articulated limbs, deterministic identity and gro
    assert.ok(geos.size<=5&&mats.size<=12);
    let triangles=0;rig.root.traverse(o=>{if(o.isMesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});
    assert.ok(triangles<=16000,role+" triangle budget "+triangles);
-   assert.equal(rig.root.userData.rigVersion,8);
-   assert.equal(rig.root.userData.silhouette,"tailored-r5");
+   assert.equal(rig.root.userData.rigVersion,9);
+   assert.equal(rig.root.userData.silhouette,"isometric-r11");
    assert.ok([...geos].some(g=>g.type==="LatheGeometry"));
    for(const arm of rig.arms){assert.equal(arm.joint.parent,arm.pivot);assert.equal(arm.end.parent,arm.joint);}
    for(const leg of rig.legs){assert.equal(leg.joint.parent,leg.pivot);assert.equal(leg.end.parent,leg.joint);}
@@ -1180,4 +1180,20 @@ test("R11.2 material hierarchy and staff contact shadows preserve shared draw bu
   assert.ok(alpha(newShadow)>alpha(old));assert.equal(newShadow[3],0);assert.equal(newShadow.length,old.length);
   const shadows=new ContactShadows(parent,{name:"staff-test-shadow",opacity:.54,falloff:1.55,color:"#263C43"});try{shadows.update([{x:0,y:.004,z:0,width:.60,depth:.49}]);assert.equal(shadows.count,1);const mesh=parent.getObjectByName("staff-test-shadow");assert.equal(mesh.count,1);assert.equal(mesh.material.opacity,.54);assert.equal(mesh.material.depthWrite,false);}finally{shadows.dispose();}
  }finally{batch.dispose();for(const r of [gmp,lab]){const gs=new Set(),ms=new Set();r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}}
+});
+
+
+import {staffSilhouette} from "../src/tycoon/art/staffSilhouette.ts";
+test("R11.3 horizontal silhouette exaggeration preserves rig contacts and improves head width",()=>{
+ const bodies=new Set();
+ for(let i=0;i<24;i++)for(const attire of ["campus","gmp"]){
+  const r=createStaffRig("scientist","r11-silhouette-"+i,attire,i%2?"Giulia Riva":"Marco Riva"),gs=new Set(),ms=new Set();r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+  try{const id=r.root.userData.identity,shape=staffSilhouette(id,attire);bodies.add(id.body);assert.deepEqual(r.root.userData.silhouetteProfile,shape);assert.equal(r.head.scale.y,1);assert.ok(r.head.scale.x>1&&r.head.scale.z>1);assert.equal(r.head.position.y,.99);
+   for(const a of r.arms){assert.equal(a.joint.position.y,-.19);assert.equal(a.end.position.y,-.172);}
+   for(const l of r.legs){assert.equal(l.joint.position.y,-.19);assert.equal(l.end.position.y,-.20);}
+   for(const pose of ["idle","walking","working"]){poseStaffRig(r,pose,.4,1.3);r.root.updateMatrixWorld(true);assert.ok(Math.abs(Math.min(...r.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y)))<.006);}
+   assert.ok(gs.size<=5&&ms.size<=12);
+  }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+ }
+ assert.equal(bodies.size,3);
 });

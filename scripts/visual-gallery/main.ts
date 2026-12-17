@@ -15,7 +15,7 @@ import { createStarterInterior, type InteriorKind } from "../../src/tycoon/art/s
 const gallery=document.querySelector<HTMLElement>("#gallery")!;
 type View={renderer:THREE.WebGLRenderer;scene:THREE.Scene;camera:THREE.OrthographicCamera;asset:ReturnType<typeof createStarterAsset>;host:HTMLElement;draw:()=>void};
 const views:View[]=[];
-let state:AssetActivity="idle",angle=0,portrait=false,motionPhase=0;
+let state:AssetActivity="idle",angle=0,portrait=false,overview=false,motionPhase=0;
 const furnitureLabels:Record<InteriorKind,{name:string;motif:string}>={hq:{name:"Reception",motif:"Legno, documenti e monitor"},warehouse:{name:"Scaffalatura",motif:"Ripiani industriali e contenitori"},pilot:{name:"Bancone pilota",motif:"Superfici lavabili e accessori"},qc:{name:"Bancone QC",motif:"Portacampioni e materiali analitici"}};
 const family=new URLSearchParams(location.search).get("family");
 const analyticalRooms=new Set(["qc","discovery","stability","preclinical"]);
@@ -93,15 +93,15 @@ for(const meta of entries){
   const camera=new THREE.OrthographicCamera(-2,2,2,-2,.1,30);
   function draw(){
     const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
-    const aspect=w/h,half=rig?(portrait?Math.max(.34,.31/aspect):Math.max(.84,.72/aspect)):sample?Math.max(3.7,4.9/aspect):Math.max(1.48,1.42/aspect);
+    const aspect=w/h,half=rig?(overview?Math.max(h/48,1):portrait?Math.max(.34,.31/aspect):Math.max(.84,.72/aspect)):sample?Math.max(3.7,4.9/aspect):Math.max(1.48,1.42/aspect);
     camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();
-    const a=angle+(family==="cast"?Math.PI*.10:Math.PI*.22);if(sample){sample.setViewAngle(a);camera.position.set(Math.sin(a)*10,7.8,Math.cos(a)*10);camera.lookAt(0,.75,0);}else{camera.position.set(Math.sin(a)*5,rig?2.45:3.8,Math.cos(a)*5);camera.lookAt(0,rig?(portrait?1.00:.64):furniture?.62:.91,0);}
+    const a=angle+(family==="cast"?Math.PI*.10:Math.PI*.22);if(sample){sample.setViewAngle(a);camera.position.set(Math.sin(a)*10,7.8,Math.cos(a)*10);camera.lookAt(0,.75,0);}else{camera.position.set(Math.sin(a)*5,rig?(overview?4.35:2.45):3.8,Math.cos(a)*5);camera.lookAt(0,rig?(portrait?1.00:.64):furniture?.62:.91,0);}
     renderer.setSize(w,h,false);renderer.render(scene,camera);
   }
   views.push({renderer,scene,camera,asset,host,draw});
 }
 const resize=new ResizeObserver(()=>views.forEach(v=>v.draw()));views.forEach(v=>resize.observe(v.host));
-function redraw(){views.forEach(v=>{v.asset.pose(state,2.1);if(family==="cast"){const marker=v.asset.root.children.find(o=>o instanceof THREE.Mesh&&o.geometry.type==="OctahedronGeometry");if(marker)marker.visible=!portrait;}v.draw();});}
+function redraw(){views.forEach(v=>{v.asset.pose(state,2.1);if(family==="cast"){const marker=v.asset.root.children.find(o=>o instanceof THREE.Mesh&&o.geometry.type==="OctahedronGeometry");if(marker)marker.visible=!portrait&&!overview;}v.draw();});}
 document.querySelectorAll<HTMLButtonElement>("[data-state]").forEach(b=>b.addEventListener("click",()=>{
   state=b.dataset.state as AssetActivity;
   document.querySelectorAll("[data-state]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
@@ -110,5 +110,6 @@ document.querySelectorAll<HTMLButtonElement>("[data-state]").forEach(b=>b.addEve
 document.getElementById("rotate")!.addEventListener("click",()=>{angle+=Math.PI/2;redraw();});
 if(family==="cast"){const b=document.createElement("button");b.id="portrait";b.textContent="Primo piano";b.setAttribute("aria-pressed","false");document.querySelector(".controls")?.append(b);b.addEventListener("click",()=>{portrait=!portrait;b.setAttribute("aria-pressed",String(portrait));redraw();});}
 window.addEventListener("pagehide",()=>{resize.disconnect();for(const v of views){v.asset.dispose();v.scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();if(!Array.isArray(o.material))o.material.dispose();}});v.renderer.dispose();}});
+if(family==="cast"){const b=document.createElement("button");b.id="overview";b.textContent="Scala campus";b.setAttribute("aria-pressed","false");document.querySelector(".controls")?.append(b);b.addEventListener("click",()=>{overview=!overview;portrait=false;document.getElementById("portrait")?.setAttribute("aria-pressed","false");b.setAttribute("aria-pressed",String(overview));redraw();});}
 if(family==="motion"){const controls=document.querySelector(".controls")!;const next=document.createElement("button");next.textContent="Fase successiva";next.id="motion-next";controls.append(next);next.addEventListener("click",()=>{motionPhase=(motionPhase+Math.PI/4)%(2*Math.PI);document.body.dataset.motionPhase=String(motionPhase);redraw();});document.body.dataset.motionPhase="0";}
 redraw();document.body.dataset.ready="true";
