@@ -1317,6 +1317,11 @@ function ContractsBoard({game,apply,onRoom,onManage,offers,jobs,quotes}:{game:Ga
   const trigger=useRef<HTMLButtonElement|null>(null);
   const track=useRef<HTMLDivElement>(null);
   const closeButton=useRef<HTMLButtonElement>(null);
+  const trackDrag=useRef<{id:number;x:number;left:number;active:boolean}|null>(null);
+  const dragged=useRef(false);
+  const previousStations=useRef<Map<string,string>|null>(null);
+  const [arrival,setArrival]=useState<{client:string;station:string;sequence:number}|null>(null);
+  const arrivalSequence=useRef(0);
   const close=()=>{setSelection(null);setDetails(false);requestAnimationFrame(()=>trigger.current?.focus());};
   const selectedOffer=selection?.kind==="offer"?offers.find(o=>o.id===selection.id):undefined;
   const selectedJob=selection?.kind==="job"?jobs.find(j=>j.id===selection.id):undefined;
@@ -1329,6 +1334,32 @@ function ContractsBoard({game,apply,onRoom,onManage,offers,jobs,quotes}:{game:Ga
     {id:"production",name:"Produzione",sub:"Lotti in lavorazione",icon:"reactor",jobs:jobs.filter(j=>j.status==="active"&&j.step!=="rilascio")},
     {id:"release",name:"Controllo",sub:"Rilascio qualità",icon:"quality",jobs:jobs.filter(j=>j.status==="active"&&j.step==="rilascio")}
   ] as const;
+  // Only actual changes in the engine's offer/job membership trigger arrivals.
+  // Never simulate a transfer on initial mount, or on mere scrolling.
+  const stationSignature=JSON.stringify(stations.flatMap(station=>station.id==="offers"?offers.map(o=>[o.id,station.id,o.client]):station.jobs.map(j=>[j.id,station.id,j.client])));
+  useLayoutEffect(()=>{
+    const records=JSON.parse(stationSignature) as [string,string,string][];
+    const current=new Map(records.map(([id,station])=>[id,station]));
+    const previous=previousStations.current;previousStations.current=current;
+    if(!previous)return;
+    const transfers=records.filter(([id,station])=>previous.has(id)&&previous.get(id)!==station);
+    if(!transfers.length)return;
+    const el=track.current;
+    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const names:Record<string,string>={offers:"Offerte",queue:"In coda",production:"Produzione",release:"Controllo qualità"};
+    const order=["offers","queue","production","release"];
+    if(el&&!reduced){
+      for(const [id,station] of transfers){
+        const token=Array.from(el.querySelectorAll<HTMLElement>("[data-job-id],[data-offer-id]")).find(node=>(node.dataset.jobId??node.dataset.offerId)===id);
+        if(!token||typeof token.animate!=="function")continue;
+        const direction=order.indexOf(station)>=order.indexOf(previous.get(id)!)?1:-1;
+        token.animate([{transform:"translateX("+(-direction*18)+"px)",opacity:.45,filter:"brightness(1.45)"},{transform:"translateX(0)",opacity:1,filter:"brightness(1)"}],{duration:480,easing:"cubic-bezier(.16,1,.3,1)"});
+      }
+    }
+    const last=transfers[transfers.length-1]!;
+    setArrival({client:last[2],station:names[last[1]]??last[1],sequence:++arrivalSequence.current});
+  },[stationSignature]);
+  useEffect(()=>{if(!arrival)return;const timeout=window.setTimeout(()=>setArrival(null),4200);return()=>window.clearTimeout(timeout);},[arrival]);
   const late=jobs.filter(j=>j.due!==undefined&&game.week>j.due).length;
   const deliveries=game.productionReport?.deliveries??[];
   const select=(kind:"offer"|"job",id:string,el:HTMLButtonElement)=>{trigger.current=el;setDetails(false);setSelection({kind,id});};
@@ -1336,16 +1367,22 @@ function ContractsBoard({game,apply,onRoom,onManage,offers,jobs,quotes}:{game:Ga
     <header className="aurelia-contract-command"><div><strong>Centrale operativa</strong><small>Dal primo ordine alla consegna</small></div><button type="button" onClick={onManage}>Gestione</button></header>
     <div className="aurelia-contract-summary"><span><strong>{flow.busy}/{flow.lines}</strong> linee</span><span><strong>{flow.waitingQC}</strong> in QC</span><span data-warning={late>0}><strong>{late}</strong> in ritardo</span></div>
     <nav className="aurelia-contract-nav" aria-label="Stazioni commesse">{stations.map(station=><button type="button" key={station.id} onClick={()=>{const el=track.current,target=el?.querySelector<HTMLElement>('[data-station="'+station.id+'"]');if(el&&target)el.scrollTo({left:el.scrollLeft+target.getBoundingClientRect().left-el.getBoundingClientRect().left-4,behavior:"instant"});}}>{station.name}<strong>{station.id==="offers"?offers.length:station.jobs.length}</strong></button>)}</nav>
-    <div ref={track} data-testid="contract-board-track" className="aurelia-contract-track" tabIndex={0} role="region" aria-label="Bacheca delle commesse">
+    <div ref={track} data-testid="contract-board-track" className="aurelia-contract-track" tabIndex={0} role="region" aria-label="Bacheca delle commesse"
+      onKeyDown={e=>{if(e.target!==e.currentTarget)return;const el=e.currentTarget;if(["ArrowLeft","ArrowRight","Home","End"].includes(e.key)){e.preventDefault();el.scrollTo({left:e.key==="Home"?0:e.key==="End"?el.scrollWidth:el.scrollLeft+(e.key==="ArrowLeft"?-1:1)*180,behavior:"instant"});}}}
+      onPointerDown={e=>{dragged.current=false;if(e.pointerType==="mouse"&&e.button===0)trackDrag.current={id:e.pointerId,x:e.clientX,left:e.currentTarget.scrollLeft,active:false};}}
+      onPointerMove={e=>{const d=trackDrag.current;if(!d||d.id!==e.pointerId)return;if(e.buttons!==1){trackDrag.current=null;return;}const dx=e.clientX-d.x;if(!d.active&&Math.abs(dx)<7)return;d.active=true;dragged.current=true;if(!e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.setPointerCapture(e.pointerId);e.currentTarget.scrollTo({left:d.left-dx,behavior:"instant"});}}
+      onPointerUp={()=>{trackDrag.current=null;}} onPointerCancel={()=>{trackDrag.current=null;}} onLostPointerCapture={e=>{if(e.target===e.currentTarget)trackDrag.current=null;}} onPointerLeave={e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId))trackDrag.current=null;}}
+      onClickCapture={e=>{if(dragged.current&&e.detail!==0){e.preventDefault();e.stopPropagation();dragged.current=false;}}}>
       {stations.map(station=><section key={station.id} data-station={station.id} className="aurelia-contract-station">
         <header><ContractStationArt station={station.id} icon={station.icon}/><div><strong>{station.name}</strong><small>{station.sub}</small></div><b>{station.id==="offers"?offers.length:station.jobs.length}</b></header>
         {station.id!=="offers"&&station.jobs.some(j=>productionStatus(game,j).blocked)&&<div className="aurelia-contract-bottleneck" role="status"><span aria-hidden="true">!</span>{station.jobs.filter(j=>productionStatus(game,j).blocked).length} commesse bloccate</div>}
         <div className="aurelia-contract-tokens">
-          {station.id==="offers"?offers.map(o=>{const q=quotes.get(o.id)!;return <button key={o.id} type="button" className="aurelia-contract-token" data-testid="board-offer" data-offer-id={o.id} data-tone={!q.feasible?"blocked":q.deadlineRisk?"risk":"ready"} onClick={e=>select("offer",o.id,e.currentTarget)}><AtelierIcon name="contracts"/><span><strong>{o.client}</strong><small>{o.intro?"Primo ordine · ":""}{TIER_LABEL[o.tier]} · {o.batches} lotti</small><em>{euro(o.pay)} · {!q.feasible?"Non pronto":q.deadlineRisk?"A rischio":"Pronto"}</em></span></button>}):station.jobs.map(j=>{const status=productionStatus(game,j),late=j.due!==undefined&&game.week>j.due,progress=Math.max(0,Math.min(1,lotProgress(j)));return <button key={j.id} type="button" data-testid="board-job" data-job-id={j.id} data-tone={status.blocked?"blocked":late?"risk":"ready"} className="aurelia-contract-token" onClick={e=>select("job",j.id,e.currentTarget)}><AtelierIcon name={station.icon}/><span><strong>{j.client}</strong><small>{j.done??0}/{j.batches} lotti · {dueLabel(game,j)}</small><em>{status.label}</em>{j.status==="active"&&<i aria-hidden="true"><b style={{width:progress*100+"%"}}/></i>}</span></button>})}
+          {station.id==="offers"?offers.map(o=>{const q=quotes.get(o.id)!;return <button key={o.id} type="button" className="aurelia-contract-token" data-testid="board-offer" data-offer-id={o.id} data-tone={!q.feasible?"blocked":q.deadlineRisk?"risk":"ready"} onClick={e=>select("offer",o.id,e.currentTarget)}><AtelierIcon name="contracts"/><span><strong>{o.client}</strong><small>{o.intro?"Primo ordine · ":""}{TIER_LABEL[o.tier]} · {o.batches} lotti</small><em>{euro(o.pay)} · {!q.feasible?"Non pronto":q.deadlineRisk?"A rischio":"Pronto"}</em></span></button>}):station.jobs.map(j=>{const status=productionStatus(game,j),late=j.due!==undefined&&game.week>j.due,progress=Math.max(0,Math.min(1,lotProgress(j)));return <button key={j.id} type="button" data-testid="board-job" data-job-id={j.id} data-tone={status.blocked?"blocked":late?"risk":"ready"} className="aurelia-contract-token" onClick={e=>select("job",j.id,e.currentTarget)}><AtelierIcon name={station.icon}/><span><strong>{j.client}</strong><small>{j.done??0}/{j.batches} lotti · {dueLabel(game,j)}</small><em>{status.label}</em>{j.status==="active"&&<i className="aurelia-contract-progress" role="progressbar" aria-label="Avanzamento lotto" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress*100)}><b style={{width:progress*100+"%"}}/></i>}</span></button>})}
           {(station.id==="offers"?offers.length:station.jobs.length)===0&&<p className="aurelia-contract-empty">{station.id==="offers"?"Nessuna nuova offerta":"Nessuna commessa in questa fase"}</p>}
         </div>
       </section>)}
     </div>
+    {arrival&&<div key={arrival.sequence} className="aurelia-contract-arrival" data-testid="contract-arrival" role="status"><AtelierIcon name="contracts"/><strong>{arrival.client}</strong><span> → {arrival.station}</span></div>}
     {deliveries.length>0&&<div className="aurelia-contract-delivery" data-testid="board-delivery"><AtelierIcon name="quality"/><span>{deliveries.length} lotti consegnati</span><strong>{deliveries[0]!.client} · {euro(deliveries[0]!.amount)}</strong></div>}
     {(selectedOffer||selectedJob)&&<aside className="aurelia-contract-drawer" data-testid="contract-board-drawer" aria-label="Scheda commessa"><header><strong>{selectedOffer?"Offerta commerciale":"Ordine di produzione"}</strong><button ref={closeButton} type="button" onClick={close} aria-label="Chiudi scheda commessa"><X size={20}/></button></header>{selectedOffer&&<Letter game={game} offer={selectedOffer} estimate={quotes.get(selectedOffer.id)!} open={details} apply={apply} toggle={()=>setDetails(v=>!v)} signed={close}/>}{selectedJob&&<JobCard game={game} job={selectedJob} apply={apply} onRoom={onRoom}/>}</aside>}
   </div>;
