@@ -1379,13 +1379,13 @@ function ContractDeliveries({game,onRoom}:{game:Game;onRoom:(id:string)=>void}){
  return <div className="aurelia-dispatch aurelia-delivery-deck" data-testid="contract-deliveries">
   <div className="aurelia-delivery-hero"><AtelierIcon name="quality"/><div><strong>{lots.length} {lots.length===1?"lotto consegnato":"lotti consegnati"}</strong><small>{report?"Rapporto settimana "+report.week:"Nessun rapporto produttivo"}</small></div></div>
   <div className="aurelia-delivery-totals">
-   <div><small>Incasso diretto dei lotti</small><strong data-testid="delivery-cash">{euro(paid)}</strong></div>
-   <div><small>Valore lotti con termini di pagamento</small><strong data-testid="delivery-terms">{euro(terms)}</strong></div>
+   <div><small>Incasso diretto dei lotti</small><strong data-testid="delivery-cash" data-amount={paid}>{euro(paid)}</strong></div>
+   <div><small>Valore lotti con termini di pagamento</small><strong data-testid="delivery-terms" data-amount={terms}>{euro(terms)}</strong></div>
    <div><small>Scarti nel rapporto</small><strong data-testid="delivery-scrap">{report?.scrapped??0}</strong></div>
   </div>
   <p className="aurelia-dispatch-note">Il valore dei lotti con termini di pagamento non coincide necessariamente con quanto ancora da incassare. Per crediti e scadenze consulta Bilancio.</p>
   {lots.length===0&&<p className="aurelia-dispatch-note">Nessuna consegna nell’ultimo rapporto. Le prossime compariranno qui dopo il rilascio qualità.</p>}
-  {lots.map((lot,index)=><article className="aurelia-delivery-ticket" key={lot.lotId} data-testid="delivery-ticket">
+  {lots.map((lot,index)=><article className="aurelia-delivery-ticket" key={lot.lotId} data-testid="delivery-ticket" data-lot-id={lot.lotId}>
     <div className="aurelia-delivery-seal"><AtelierIcon name="quality"/><small>RILASCIATO</small></div>
     <div className="aurelia-delivery-ticket-copy"><strong>{lot.client}</strong><small>Lotto {index+1} del rapporto · {lot.paidNow?"Incassato":"Termini di pagamento"}</small><b>{lot.paidNow?"+":""}{euro(lot.amount)}</b></div>
     {game.rooms.some(r=>r.id===lot.roomId)&&<button type="button" className="aurelia-dispatch-secondary" onClick={()=>onRoom(lot.roomId)}>Vai alla linea</button>}
