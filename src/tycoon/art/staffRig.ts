@@ -9,6 +9,7 @@ import { expressionSample,type Expression,type Personality } from "./staffPerson
 import { blendAngle,poseBlendWeight } from "./staffLocomotion.ts";
 import type { Role } from "../model";
 import { staffIdentity } from "./staffIdentity.ts";
+import { staffTailoredGeometry } from "./staffShape.ts";
 
 export type StaffRigPose="walking"|"blocked"|"idle"|"waiting"|"ready"|"working"|"support"|"resting";
 type Limb={pivot:THREE.Group;joint:THREE.Group;end:THREE.Group};
@@ -23,7 +24,7 @@ const palette:Record<Role,{coat:string;trousers:string;gloves:string;cover:strin
  commercial:{coat:"#3B716D",trousers:"#384F50",gloves:"#D5AE88",cover:"#694D36",accent:"#78B8A7"},
 };
 export function staffSeed(id:string){let h=2166136261;for(let i=0;i<id.length;i++)h=Math.imul(h^id.charCodeAt(i),16777619);return (h>>>0)/4294967296;}
-export const STAFF_RIG_VERSION=4;
+export const STAFF_RIG_VERSION=5;
 export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultStaffAttire(role),name=""):StaffRig{
  const seed=staffSeed(id),base=palette[role],root=new THREE.Group(),body=new THREE.Group();
  const gmp=attire==="gmp",office=attire==="campus";
@@ -33,22 +34,23 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
  root.name="aurelia-staff-rig";root.userData={role,staffId:id,rigVersion:STAFF_RIG_VERSION,attire};root.add(body);
  const mat=(color:string,roughness=.83)=>new THREE.MeshStandardMaterial({color,roughness});
  const coat=mat(office?officeColors[identity.wardrobe]!:p.coat),trousers=mat(p.trousers),gloves=mat(p.gloves),cover=mat(gmp?p.cover:hair),accent=mat(p.accent),boot=mat("#34454C"),skin=mat(identity.skin),dark=mat("#344B4E"),paper=mat("#E4D9BD");
- const ball=new THREE.SphereGeometry(1,16,10),box=new THREE.BoxGeometry(1,1,1),cylinder=new THREE.CylinderGeometry(1,1,1,12);
+ const ball=new THREE.SphereGeometry(1,16,10),box=new THREE.BoxGeometry(1,1,1),tailored=staffTailoredGeometry();
  function mesh(parent:THREE.Group,g:THREE.BufferGeometry,m:THREE.Material,x:number,y:number,z:number,w:number,h:number,d:number){
   const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.castShadow=true;parent.add(o);return o;
  }
  const sphere=(g:THREE.Group,m:THREE.Material,x:number,y:number,z:number,w:number,h:number,d:number)=>mesh(g,ball,m,x,y,z,w,h,d);
  const cube=(g:THREE.Group,m:THREE.Material,x:number,y:number,z:number,w:number,h:number,d:number)=>mesh(g,box,m,x,y,z,w,h,d);
- const tube=(g:THREE.Group,m:THREE.Material,x:number,y:number,z:number,w:number,h:number,d:number)=>mesh(g,cylinder,m,x,y,z,w,h,d);
+ const tube=(g:THREE.Group,m:THREE.Material,x:number,y:number,z:number,w:number,h:number,d:number)=>mesh(g,tailored,m,x,y,z,w,h,d);
  const medical=attire==="lab"&&(role==="operator"||role==="clinical"||role==="scientist");
  const faceSeed=staffSeed(id+":face");
  const width=identity.body==="slim"?.90:identity.body==="broad"?1.13:1;
  const headWidth=identity.face==="round"?.141:identity.face==="oval"?.121:identity.face==="square"?.139:.128;
  const headHeight=identity.face==="oval"?.161:identity.face==="round"?.143:.151;
- root.userData.identity=identity;
+ root.userData.identity=identity;root.userData.silhouette="tailored-r5";
  sphere(body,trousers,0,.47,0,.145,.105,.10);
- sphere(body,coat,0,.655,0,.158*width,.202,.112);
- sphere(body,coat,0,.775,0,.181*width,.094,.113);
+ // One continuous tailored garment silhouette rather than stacked torso spheres.
+ tube(body,coat,0,.662,0,.185*width,.388,.125*(identity.body==="broad"?1.10:identity.body==="slim"?.94:1));
+ sphere(body,coat,0,.775,0,.161*width,.068,.109);
  // Layered collar, front seam and a readable chest identity badge.
  sphere(body,office?skin:coat,0,.849,0,.073,.047,.067);
  if(office){
@@ -113,10 +115,10 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
  for(const side of [-1,1]){
   const pivot=new THREE.Group();pivot.position.set(side*.176*width,.778,0);body.add(pivot);
   sphere(pivot,coat,0,-.032,0,.069,.078,.073);
-  sphere(pivot,coat,0,-.108,0,.060,.095,.063);
+  tube(pivot,coat,0,-.108,0,.062,.183,.066);
   const joint=new THREE.Group();joint.position.y=-.19;pivot.add(joint);
   sphere(joint,coat,0,0,0,.056,.055,.056);
-  sphere(joint,coat,0,-.078,0,.050,.085,.054);
+  tube(joint,coat,0,-.078,0,.053,.166,.057);
   tube(joint,office?cover:coat,0,-.151,0,.049,.032,.051);
   const end=new THREE.Group();end.position.y=-.172;joint.add(end);
   sphere(end,office?skin:gloves,0,-.019,0,.044,.058,.043);

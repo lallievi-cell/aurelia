@@ -470,7 +470,9 @@ test("all six staff roles have articulated limbs, deterministic identity and gro
    assert.ok(geos.size<=4&&mats.size<=12);
    let triangles=0;rig.root.traverse(o=>{if(o.isMesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});
    assert.ok(triangles<=16000,role+" triangle budget "+triangles);
-   assert.equal(rig.root.userData.rigVersion,4);
+   assert.equal(rig.root.userData.rigVersion,5);
+   assert.equal(rig.root.userData.silhouette,"tailored-r5");
+   assert.ok([...geos].some(g=>g.type==="LatheGeometry"));
    for(const arm of rig.arms){assert.equal(arm.joint.parent,arm.pivot);assert.equal(arm.end.parent,arm.joint);}
    for(const leg of rig.legs){assert.equal(leg.joint.parent,leg.pivot);assert.equal(leg.end.parent,leg.joint);}
    const box=new THREE.Box3();
@@ -968,4 +970,23 @@ test("R4 identity meshes retain the same palette and geometry budgets across war
    }
   }finally{for(const rig of rigs){const geos=new Set(),mats=new Set();rig.root.traverse(o=>{if(o.isMesh){geos.add(o.geometry);mats.add(o.material);}});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());}}
  }
+});
+
+
+import {staffTailoredGeometry} from "../src/tycoon/art/staffShape.ts";
+test("R5 tailored profile retains shoulder, waist, end caps and mobile LOD budgets",()=>{
+ const geometries=["close","medium","distant"].map(d=>staffTailoredGeometry(d));
+ try{
+  const triangles=geometries.map(g=>g.index.count/3);
+  assert.ok(triangles[1]<triangles[0]*.6&&triangles[2]<triangles[0]*.3);
+  for(const g of geometries){
+   g.computeBoundingBox();const b=g.boundingBox;
+   assert.ok(Math.abs(b.min.y+.5)<1e-6&&Math.abs(b.max.y-.5)<1e-6);
+   assert.ok(g.attributes.normal.array.every(Number.isFinite));
+   const points=g.parameters.points;
+   assert.equal(points[0].x,0);assert.equal(points.at(-1).x,0);
+   assert.ok(points.some(p=>p.x===1&&p.y===.27));
+   assert.ok(points.some(p=>p.x===.78&&p.y===-.10));
+  }
+ }finally{geometries.forEach(g=>g.dispose());}
 });
