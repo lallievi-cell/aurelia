@@ -21,3 +21,6 @@ Successful atlas commands return to the graph and highlight acquired nodes, newl
 
 ## MG2d — viewport and input hardening
 Corrected fit-to-screen minimum zoom (previous fixed 35% could crop a large atlas), branch navigation restores readable zoom, pointer cleanup on capture loss/cancellation and mouse exit, deduplicated viewport updates, compact landscape controls, Escape close with restored node focus. Browser acceptance asserts exact fit geometry and focus on desktop/portrait/landscape/small landscape. Device visual and performance review remain open; do not mark released until exact-head CI and Pages succeed.
+
+## MG3a — research route
+Default bounded horizontal scientific route, 11 actual lifecycle stations, actual program tokens and progress from lab pace, chapter navigation, single-purpose drawers for dossier, project creation, labs and archive. Planning mode preserves previous full management tools. No invented stages or progression. Original molecule illustrations, lab visual assignments, outcomes and device QA follow in MG3b–f. Separate stacked branch prevents interruption of atlas CI; validate after its merge.
