@@ -44,3 +44,29 @@ export function technologyLayout(graph=technologyGraph()){
  });
  return {nodes,edges,width:pad*2+columns.length*width+Math.max(0,columns.length-1)*gapX,height:pad*2+maxRows*height+(maxRows-1)*gapY};
 }
+
+/** Four persistent branch lanes, with topological columns and room for parallel nodes. */
+export function technologyAtlasLayout(graph=technologyGraph()){
+ const nodeWidth=184,nodeHeight=78,gapX=58,gapY=16,pad=26,header=38;
+ const depthCount=Math.max(0,...graph.nodes.map(n=>n.depth))+1;
+ const width=pad*2+depthCount*nodeWidth+(depthCount-1)*gapX;
+ const branches=["casa","impianto","qualita","molecole"] as const;
+ let y=pad;
+ const lanes=branches.map(branch=>{
+  const columns=Array.from({length:depthCount},(_,depth)=>graph.nodes.filter(n=>n.branch===branch&&n.depth===depth));
+  const rows=Math.max(1,...columns.map(c=>c.length));
+  const height=header+rows*nodeHeight+(rows-1)*gapY+pad;
+  const lane={branch,x:pad/2,y,width:width-pad,height,nodes:columns.flatMap((column,depth)=>column.map((node,row)=>({...node,x:pad+depth*(nodeWidth+gapX),y:y+header+(rows-column.length)*(nodeHeight+gapY)/2+row*(nodeHeight+gapY),width:nodeWidth,height:nodeHeight})))};
+  y+=height+12;return lane;
+ });
+ const nodes=lanes.flatMap(l=>l.nodes),byId=new Map(nodes.map(n=>[n.id,n]));
+ const edges=graph.edges.map(edge=>{
+  const from=byId.get(edge.from)!,to=byId.get(edge.to)!;
+  const x1=from.x+from.width,y1=from.y+from.height/2,x2=to.x,y2=to.y+to.height/2,bend=(x2-x1)*.5;
+  return {...edge,path:`M ${x1} ${y1} C ${x1+bend} ${y1}, ${x2-bend} ${y2}, ${x2} ${y2}`};
+ });
+ return {nodes,edges,lanes,width,height:y+pad-12};
+}
+export function atlasZoomAround(anchor:{x:number;y:number},point:{x:number;y:number},zoom:number){
+ return {left:Math.max(0,anchor.x*zoom-point.x),top:Math.max(0,anchor.y*zoom-point.y)};
+}
