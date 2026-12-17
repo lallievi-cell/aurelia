@@ -529,7 +529,7 @@ try{
    const mini=technologyMap.getByTestId("technology-minimap");
    assert.ok(await mini.isVisible());
    await zoomControls.getByRole("button",{name:"Inquadra tutto"}).click();
-   await page.waitForFunction(()=>{const el=document.querySelector('[data-testid="technology-map-scroll"]'),extent=el?.querySelector(".aurelia-tech-map-extent");if(!el||!extent)return false;const r=extent.getBoundingClientRect();return r.width<=el.clientWidth+2&&r.height<=el.clientHeight+2;});
+   await page.waitForFunction(()=>{const el=document.querySelector('[data-testid="technology-map-scroll"]'),extent=el?.querySelector(".aurelia-tech-map-extent");if(!el||!extent)return false;const r=extent.getBoundingClientRect();return r.width<=el.clientWidth+2&&r.height<=el.clientHeight+2;}).catch(async e=>{const geometry=await technologyViewport.evaluate(el=>({width:el.clientWidth,height:el.clientHeight,extent:el.querySelector(".aurelia-tech-map-extent")?.getBoundingClientRect().toJSON(),zoom:el.querySelector(".aurelia-tech-map-canvas")?.style.transform}));throw new Error("Atlas fit failed: "+JSON.stringify(geometry),{cause:e});});
 
    assert.ok(Number((await zoomControls.getByRole("button",{name:"Ripristina zoom"}).innerText()).replace("%",""))<=100);
    await zoomControls.getByRole("button",{name:"Ripristina zoom"}).click();
@@ -749,7 +749,7 @@ try{
    await finance.getByRole("button",{name:"Nascondi finanza avanzata",exact:true}).click();
    assert.equal(await sections.getByRole("button",{name:"Bilancio",exact:true}).getAttribute("aria-pressed"),"true");
    assert.deepEqual(p.errors,[]);p.complete=true;
-  }catch(e){p.failure=String(e);await page.screenshot({path:dir+"/"+name+"-failure.png",timeout:15000}).catch(()=>{});}
+  }catch(e){p.failure=e?.stack??String(e);await page.screenshot({path:dir+"/"+name+"-failure.png",timeout:15000}).catch(()=>{});}
   finally{await ctx.close();}
  }
  await writeFile(dir+"/report.json",JSON.stringify(report,null,2));
