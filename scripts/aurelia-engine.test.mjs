@@ -2062,3 +2062,19 @@ test("all technologies have unique curated portrait compositions with valid cata
  }
  assert.equal(signatures.size,model.TECH.length);
 });
+
+const technologyCelebrationModule=load("src/tycoon/engine/technologyCelebration.ts");
+test("technology milestone feedback is emitted only after actual acquisition",()=>{
+ const g=model.newGame("Atlas celebration","sintesi");
+ const before={...g,science:1000,cash:10000000,tech:g.tech.filter(id=>id!=="gmp"),mastered:[]};
+ const acquired=model.buyTech(before,"gmp");
+ assert.equal(typeof acquired,"object");
+ const v=technologyCelebrationModule.technologyCelebration(before,acquired,"gmp");
+ assert.equal(v.kind,"unlock");assert.equal(v.id,"gmp");assert.deepEqual(v.opens,model.techOpens("gmp"));
+ assert.deepEqual(v.newReady,model.TECH.filter(t=>!model.hasTech(acquired,t.id)&&!!model.techGate(before,t.id)&&!model.techGate(acquired,t.id)).map(t=>t.id));
+ assert.equal(technologyCelebrationModule.technologyCelebration(acquired,acquired,"gmp"),null);
+ assert.equal(technologyCelebrationModule.technologyCelebration(before,"blocked","gmp"),null);
+ const mastered={...acquired,mastered:["gmp"]};
+ const m=technologyCelebrationModule.technologyCelebration(acquired,mastered,"gmp");
+ assert.equal(m.kind,"mastery");assert.equal(m.benefit,model.TECH.find(t=>t.id==="gmp").deep);assert.deepEqual(m.opens,[]);
+});
