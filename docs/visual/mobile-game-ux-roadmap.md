@@ -1,0 +1,8 @@
+# Mobile Game UX — revised direction
+Player feedback: management areas still feel like web pages with long lists. The previous UX2.10 graph was inside a collapsed disclosure and dependent on a scrolling catalogue.
+## MG1 — technology atlas (implemented, validation pending)
+- Default: a bounded full-workspace interactive graph, not a document. Native touch panning, mouse drag, zoom and branch navigation. 25 real nodes and 26 real edges, no simulated dependencies. One selected technology dossier opens as an internal drawer; catalogue is a secondary mode.
+- Dark drafting-table treatment, branch medallions, state-specific depth and outline, current knowledge balance. No newly generated illustrations; medallions reuse existing glyphs. No economy/save changes.
+- Acceptance: initial graph visible, no outer page scrolling, usable portrait and landscape, selected dossier only, all gates/commands unchanged, catalogue search retained. Validate on real device after CI.
+## MG2 — interaction and art
+Add two-finger pinch, map overview/fit, individual tech illustrations, visual branch lanes, touch-safe layout, graph state restoration. Then MG3 research pipeline: graphical stage map with one selected project and action panel; MG4 contracts/production: visual job board and activity; MG5 personnel and finance: bounded screen modules instead of long stacks; MG6 remaining global HUD, notification and onboarding redesign; MG7 visual QA on portrait, landscape and desktop. Each phase must include screenshots and build/engine/HUD gates. This replaces the previous assumption that adding panels was sufficient. The financial PR remains separate.
