@@ -53,6 +53,7 @@ import { ACHIEVEMENTS_LIST, type Achievement } from "@/tycoon/achievements";
 import { createEmptyLedger } from "@/tycoon/ledger";
 import { financeOverview,financeDashboard } from "@/tycoon/engine/financeOverview";
 import { financeHistory,type FinanceHistoryPeriod } from "@/tycoon/engine/financeHistory";
+import { financeProfitability } from "@/tycoon/engine/financeProfitability";
 
 interface FinanceViewProps {
   game: Game;
@@ -105,6 +106,16 @@ function FinancialHistory({history}:{history:ReturnType<typeof financeOverview>[
   </div>}
   {mode==="flows"&&view.recorded>0&&<div className="aurelia-finance-flow-totals" data-testid="finance-flow-totals">{[{name:"Operativo",value:view.operating},{name:"Investimenti",value:view.investing},{name:"Finanziamenti",value:view.financing}].map(s=><div key={s.name}><small>{s.name}</small><strong>{s.value===null?"—":euro(s.value)}</strong></div>)}<p>Totali delle {view.flowWeeks} settimane con dati disponibili, su {view.recorded} registrate.</p></div>}
   {selected&&<div className="aurelia-finance-chart-detail" data-testid="finance-chart-detail"><label htmlFor="finance-history-week">Esamina una settimana registrata</label><select id="finance-history-week" value={selected.week} onChange={e=>setSelectedWeek(Number(e.target.value))}>{view.rows.map(r=><option key={r.week} value={r.week}>Settimana {r.week}</option>)}</select><dl>{series.map(s=><div key={s.key}><dt>{s.label}</dt><dd>{selected[s.key]===null?"Non disponibile":euro(selected[s.key]!)}</dd></div>)}</dl></div>}
+ </section>;
+}
+function ProfitabilityPanel({history}:{history:ReturnType<typeof financeOverview>["history"]}){
+ const [period,setPeriod]=useState<1|4|12>(1);
+ const v=financeProfitability(history,period);
+ return <section className="aurelia-finance-history-panel" data-testid="finance-profitability"><header><div><span className="aurelia-finance-section-kicker">REDDITIVITÀ</span><h3>Ricavi e spese</h3></div><small>{v.weeks} settimane registrate</small></header>
+ <div className="aurelia-finance-chart-switch" role="group" aria-label="Periodo redditività">{([1,4,12] as const).map(p=><button type="button" key={p} aria-pressed={p===period} onClick={()=>setPeriod(p)}>{p} sett.</button>)}</div>
+ {!v.weeks?<p className="aurelia-finance-empty">Nessun periodo registrato.</p>:<><div className="aurelia-finance-dashboard-grid"><div><small>Risultato registrato</small><strong>{euro(v.net)}</strong></div><div><small>Margine registrato</small><strong>{v.margin===null?"—":v.margin.toFixed(1)+"%"}</strong></div><div><small>Risultato senza premi e contributi</small><strong>{euro(v.commercialResult)}</strong></div></div>
+ {([{label:"Fonti di ricavo",rows:v.revenue,total:v.income,delta:v.revenueDifference},{label:"Categorie di spesa",rows:v.expenses,total:v.cost,delta:v.expenseDifference}]).map(group=><div key={group.label} className="aurelia-finance-fixed"><div><strong>{group.label} · {euro(group.total)}</strong></div>{group.rows.map(r=><div className="aurelia-finance-fixed-row" key={r.label}><span>{r.label}</span><strong>{euro(r.value)}</strong><div className="aurelia-finance-fixed-track"><i style={{width:Math.max(0,Math.min(100,group.total>0?r.value/group.total*100:0))+"%"}}/></div></div>)}{group.delta!==0&&<small>Scostamento storico: {euro(group.delta)}</small>}</div>)}
+ <p className="text-xs text-mist">Risultato del registro, non variazione di liquidità. Finanziamenti esclusi dai ricavi; investimenti mostrati nei flussi di cassa.</p></>}
  </section>;
 }
 export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) {
@@ -291,62 +302,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
           </div>}
           <FinancialHistory history={ledgerHistory}/>
 
-          {/* Breakdown Table */}
-          {advanced && overview.last && <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {/* Revenue breakdown */}
-            <div className="rounded-2xl border border-line bg-card p-4">
-              <h4 className="font-semibold text-sm text-teal flex items-center gap-1.5 mb-2">
-                <ArrowDownRight className="h-4 w-4" /> Voci di Entrata (Ultima Sett.)
-              </h4>
-              <div className="space-y-1.5 text-xs">
-                <div className="flex justify-between py-1 border-b border-line/40">
-                  <span className="text-mist">Lotti Conto Terzi (CDMO)</span>
-                  <span className="font-semibold text-ink">+{euro(lastWeek.revenue.batches)}</span>
-                </div>
-                <div className="flex justify-between py-1 border-b border-line/40">
-                  <span className="text-mist">Vendita Farmaci Propri</span>
-                  <span className="font-semibold text-ink">+{euro(lastWeek.revenue.commerce)}</span>
-                </div>
-                <div className="flex justify-between py-1 border-b border-line/40">
-                  <span className="text-mist">Licenze Out Ricerca</span>
-                  <span className="font-semibold text-ink">+{euro(lastWeek.revenue.licenses)}</span>
-                </div>
-                <div className="flex justify-between py-1">
-                  <span className="text-mist">Bandi Pubblici / Grants</span>
-                  <span className="font-semibold text-ink">+{euro(lastWeek.revenue.grants)}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Expenses breakdown */}
-            <div className="rounded-2xl border border-line bg-card p-4">
-              <h4 className="font-semibold text-sm text-amber flex items-center gap-1.5 mb-2">
-                <ArrowUpRight className="h-4 w-4" /> Voci di Uscita (Ultima Sett.)
-              </h4>
-              <div className="space-y-1.5 text-xs">
-                <div className="flex justify-between py-1 border-b border-line/40">
-                  <span className="text-mist">Stipendi Personale</span>
-                  <span className="font-semibold text-ink">-{euro(lastWeek.expenses.payroll)}</span>
-                </div>
-                <div className="flex justify-between py-1 border-b border-line/40">
-                  <span className="text-mist">Mantenimento Stanze & Energia</span>
-                  <span className="font-semibold text-ink">-{euro(lastWeek.expenses.upkeep)}</span>
-                </div>
-                <div className="flex justify-between py-1 border-b border-line/40">
-                  <span className="text-mist">Materie Prime & Reagenti</span>
-                  <span className="font-semibold text-ink">-{euro(lastWeek.expenses.materials)}</span>
-                </div>
-                <div className="flex justify-between py-1 border-b border-line/40">
-                  <span className="text-mist">Interessi Passivi sul Debito</span>
-                  <span className="font-semibold text-ink">-{euro(lastWeek.expenses.interest)}</span>
-                </div>
-                <div className="flex justify-between py-1">
-                  <span className="text-mist">Penali di Ritardo / Sanzioni</span>
-                  <span className="font-semibold text-ink">-{euro(lastWeek.expenses.penalties)}</span>
-                </div>
-              </div>
-            </div>
-          </div>}
+          <ProfitabilityPanel history={ledgerHistory}/>
         </div>
       )}
 
