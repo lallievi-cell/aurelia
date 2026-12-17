@@ -171,9 +171,19 @@ try{
       const entry=await capture(page,p,"entry-"+id);
       assert.ok(entry.workspace.bar.h>=44&&entry.workspace.bar.y>=entry.stage.y-1,"workspace toolbar clipped");
       assert.ok(entry.workspace.clientHeight>0&&entry.workspace.scrollWidth<=entry.workspace.clientWidth+2,"workspace horizontal overflow "+id);
+      if(id==="research"){
+        const route=workspace.getByTestId("research-console");
+        assert.equal(await route.getAttribute("data-view"),"map");
+        assert.equal(entry.workspace.lanes.length,0,"default research route must not render planning lanes");
+        assert.ok(entry.workspace.scrollHeight<=entry.workspace.clientHeight+2,"research route must not scroll vertically");
+        const geometry=await route.getByTestId("research-map-scroll").evaluate(el=>({width:el.clientWidth,height:el.clientHeight,scrollWidth:el.scrollWidth,scrollHeight:el.scrollHeight}));
+        assert.ok(geometry.width>0&&geometry.height>=44,"research route viewport clipped");
+        assert.ok(geometry.scrollWidth>geometry.width,"all lifecycle stations must be reachable by horizontal navigation");
+        assert.ok(geometry.scrollHeight<=geometry.height+2,"research track overflows vertically");
+      }
       if(name==="desktop"){
         assert.ok(entry.workspace.widthUtilization>=.70,"desktop work surface too narrow "+id);
-        if(["deals","research","team"].includes(id)){
+        if(["deals","team"].includes(id)){
           const [left,right]=entry.workspace.lanes;
           assert.ok(left&&right&&left.x+left.w<=right.x+1&&Math.abs(left.y-right.y)<=2,"desktop lanes do not align "+id);
         }
@@ -489,6 +499,15 @@ try{
    await research.getByRole("button",{name:"Chiudi pannello ricerca"}).click();
    await capture(page,p,"research-map");
    await research.getByRole("group",{name:"Vista ricerca"}).getByRole("button",{name:"Gestione",exact:true}).click();
+   // The legacy two-lane contract belongs to planning mode, not the default illustrated map.
+   const planning=await metrics(page);
+   const [planningLeft,planningRight]=planning.workspace.lanes;
+   assert.ok(planningLeft&&planningRight,"research planning lanes missing");
+   if(name==="desktop"){
+     assert.ok(planningLeft.x+planningLeft.w<=planningRight.x+1&&Math.abs(planningLeft.y-planningRight.y)<=2,"desktop planning lanes do not align research");
+   }else{
+     assert.ok(planningLeft.y+planningLeft.h<=planningRight.y+1,"compact research planning lanes overlap");
+   }
 
    assert.equal(await research.getByTestId("research-metrics").locator("> div").count(),3);
    const researchStatus=research.getByTestId("research-status-summary");
