@@ -1926,7 +1926,7 @@ function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string
   useEffect(()=>{
     if(!techTarget)return;
     const target=document.querySelector<HTMLElement>('[data-testid="tech-'+techTarget+'"]');
-    target?.scrollIntoView({block:"start",behavior:"instant"});
+    if(view==="atlas"&&inspect){const drawer=target?.closest(".aurelia-atlas-inspector");if(drawer)drawer.scrollTop=0;}else target?.scrollIntoView({block:"start",inline:"nearest",behavior:"instant"});
     target?.focus({preventScroll:true});
     setTechTarget(null);
   },[techTarget,branch,techFilter,view,inspect]);
@@ -1938,7 +1938,7 @@ function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string
   const showDetail=()=>{if(selectedTech){setInspect(true);setTechTarget(selectedTech);}};
   const closeDetail=()=>{setInspect(false);requestAnimationFrame(()=>{workspaceNodeFocus(selectedTech);});};
   const workspaceNodeFocus=(id:TechId|null)=>{if(id)document.querySelector<HTMLElement>(`[data-testid="tech-node-${id}"]`)?.focus({preventScroll:true});};
-  useEffect(()=>{if(!inspect)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape"){e.preventDefault();closeDetail();}};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close);},[inspect,selectedTech]);
+  useEffect(()=>{if(!inspect)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();closeDetail();}};window.addEventListener("keydown",close,true);return()=>window.removeEventListener("keydown",close,true);},[inspect,selectedTech]);
   const shown=view==="atlas"?(inspect&&selectedRow?[selectedRow]:[]):list;
   return (
     <div data-view={view} data-testid="technology-console" className="aurelia-science-console atelier-console atelier-technologies aurelia-technology-workbench mx-auto grid gap-3">
