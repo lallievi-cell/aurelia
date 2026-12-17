@@ -42,3 +42,28 @@
 .aurelia-research-workbench[data-view="map"] button:focus-visible{outline:2px solid #f4d184;outline-offset:-3px}
 @media(max-width:650px){.aurelia-research-drawer{width:100%;border:0}.aurelia-research-command{padding:3px 6px}.aurelia-research-command-title>.atelier-icon{display:none}.aurelia-research-map-toolbar button,.aurelia-research-route-nav button{padding-inline:6px;font-size:.68rem}}
 @media(max-height:500px) and (orientation:landscape){.aurelia-research-command-title small{display:none}.aurelia-research-command{padding:2px 6px}.aurelia-research-map-toolbar,.aurelia-research-route-nav{padding:2px 6px}.aurelia-research-track{padding:4px 10px}.aurelia-research-station{padding:4px;gap:3px}.aurelia-research-station-mark{width:32px;height:32px}.aurelia-research-station-mark .atelier-icon{width:20px;height:20px}.aurelia-research-station:not(:last-child)::after{top:48px}.aurelia-research-drawer{width:min(400px,100%)}.aurelia-research-map-footer{padding:2px 6px}}
+
+/* MG3b — illustrated stations and modality trophies */
+.aurelia-research-station{width:158px}
+.aurelia-research-station-art,.aurelia-research-program-art{display:grid;place-items:center;flex:none;overflow:hidden;border:1px solid #a68e60;border-radius:9px;background:radial-gradient(ellipse at 42% 32%,#4b6962,#162f35);color:#e2c48e;box-shadow:inset 0 0 0 2px #172e35,0 3px 8px #0005}
+.aurelia-research-station-art{width:88px;height:88px}
+.aurelia-research-program-art{width:43px;height:43px}
+.aurelia-research-station-art img,.aurelia-research-program-art img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.aurelia-research-station-art>.atelier-icon{width:32px;height:32px}
+.aurelia-research-program-art>.atelier-icon{width:24px;height:24px}
+.aurelia-research-station[data-group="clinical"] .aurelia-research-station-art{border-color:#a69acc}
+.aurelia-research-station[data-group="market"] .aurelia-research-station-art{border-color:#93b69c}
+.aurelia-research-station:not(:last-child)::after{top:86px}
+.aurelia-research-station-tokens button[aria-pressed="true"]{outline:2px solid #f4d184;outline-offset:-2px}
+.aurelia-research-modality{display:flex;align-items:center;justify-content:center;gap:7px;padding:4px 6px}
+.aurelia-research-modality .aurelia-research-program-art{width:38px;height:38px}
+.aurelia-program>.flex .aurelia-research-program-art{width:72px;height:72px}
+@media(max-height:500px) and (orientation:landscape){
+ .aurelia-research-workbench[data-view="map"] .aurelia-research-map-toolbar,.aurelia-research-workbench[data-view="map"] .aurelia-research-route-nav{padding-block:1px}
+ .aurelia-research-station{width:148px}
+ .aurelia-research-station-art{width:44px;height:44px}
+ .aurelia-research-station-art>.atelier-icon{width:23px;height:23px}
+ .aurelia-research-station:not(:last-child)::after{top:50px}
+ .aurelia-research-station-tokens button{padding:3px;gap:3px}
+ .aurelia-research-station-tokens .aurelia-research-program-art{width:32px;height:32px}
+}
