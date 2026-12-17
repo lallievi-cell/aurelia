@@ -1962,3 +1962,76 @@ test("mastery preview mirrors the real mastery gate and costs without mutating s
  const mastered={...g,tech:[...new Set([...g.tech,"gmp"])],mastered:["gmp"]};
  assert.equal(technologyMasteryModule.technologyMastery(mastered,"gmp").state,"mastered");
 });
+
+const financeOverviewModule=load("src/tycoon/engine/financeOverview.ts");
+test("finance overview separates current cash from closed ledgers and never invents history",()=>{
+ const g=model.newGame("Finance audit","sintesi"),before=JSON.stringify(g),initial=financeOverviewModule.financeOverview(g);
+ assert.equal(initial.last,null);assert.equal(initial.revenue,null);assert.equal(initial.expenses,null);
+ assert.equal(initial.hasHistory,false);assert.equal(initial.runway,null);assert.equal(initial.netCash,g.cash);
+ assert.equal(JSON.stringify(g),before);
+ const closed=model.tick(g),view=financeOverviewModule.financeOverview(closed);
+ assert.ok(view.last);assert.equal(view.revenue,view.last.revenue.total);assert.equal(view.expenses,view.last.expenses.total);
+ assert.equal(view.reconciliation,0);
+ const moved={...closed,cash:closed.cash-100,pendingCash:[{week:closed.week,kind:"capex",amount:-100}]};
+ const result=financeOverviewModule.financeOverview(moved);
+ assert.equal(result.cash,closed.cash-100);assert.equal(result.pending,-100);assert.equal(result.last.cashEnd,closed.cash);
+ assert.deepEqual(result.fixed,model.weeklyFixedCost(moved));
+});
+
+test("financial dashboard does not mix credit, recorded flows and fixed-cost scenarios",()=>{
+ const g=model.newGame("Dashboard audit","sintesi"),before=JSON.stringify(g);
+ const initial=financeOverviewModule.financeDashboard(g);
+ assert.equal(initial.commercialAverage,null);assert.equal(initial.operatingAverage,null);
+ assert.equal(initial.status,"early");assert.equal(initial.netCash,g.cash);
+ assert.equal(initial.recurring,model.weeklyFixedCost(g).total);
+ assert.equal(initial.fixedCoverage,Math.floor(g.cash/initial.recurring));
+ const closed=model.tick(g),dashboard=financeOverviewModule.financeDashboard(closed);
+ assert.equal(dashboard.sampleWeeks,closed.ledger.length);
+ assert.equal(dashboard.lastOperating,closed.lastWeekSummary.cashFlow.operating);
+ assert.equal(dashboard.lastCashChange,closed.lastWeekSummary.cashFlow.total);
+ const legacy={...closed,ledger:closed.ledger.map(l=>({...l,cashFlow:undefined})),lastWeekSummary:{...closed.lastWeekSummary,cashFlow:undefined}};
+ assert.equal(financeOverviewModule.financeDashboard(legacy).operatingAverage,null);
+ const debt={...g,finance:{...g.finance,loan:100000}};
+ assert.equal(financeOverviewModule.financeDashboard(debt).netCash,g.cash-100000);
+ assert.equal(financeOverviewModule.financeDashboard({...g,cash:-100}).status,"critical");
+ assert.equal(JSON.stringify(g),before);
+});
+
+const financeHistoryModule=load("src/tycoon/engine/financeHistory.ts");
+test("financial history selects recorded weeks and preserves unknown legacy cash flows",()=>{
+ const g=model.newGame("History audit","sintesi");
+ assert.equal(financeHistoryModule.financeHistory([],24).closing,null);
+ const closed=model.tick(g),base=closed.lastWeekSummary;
+ const entries=Array.from({length:15},(_,i)=>({...base,week:i+1,cashEnd:100000+i*100,cashStart:100000+(i-1)*100,cashFlow:i%2?undefined:{operating:200,investing:-150,financing:50,total:100,reconciliation:0}}));
+ const before=JSON.stringify(entries),view=financeHistoryModule.financeHistory(entries,4);
+ assert.equal(view.recorded,4);assert.equal(view.firstWeek,12);assert.equal(view.lastWeek,15);
+ assert.equal(view.flowWeeks,2);assert.equal(view.operating,400);assert.equal(view.investing,-300);assert.equal(view.financing,100);assert.equal(view.change,200);
+ assert.equal(view.rows[0].operating,null);assert.equal(view.closing,101400);
+ assert.equal(financeHistoryModule.financeHistory(entries,52).recorded,15);
+ assert.equal(financeHistoryModule.financeHistory([{...base,cashFlow:undefined}],4).change,null);
+ assert.equal(JSON.stringify(entries),before);
+});
+
+const financeProfitabilityModule=load("src/tycoon/engine/financeProfitability.ts");
+test("profitability includes all recorded categories and excludes financing from commercial income",()=>{
+ const l={week:1,revenue:{batches:100,commerce:20,licenses:30,goals:40,grants:10,finance:999,total:200},expenses:{payroll:10,upkeep:20,materials:30,penalties:4,research:5,interest:6,other:7,total:82},net:118,cashEnd:1000};
+ const before=JSON.stringify(l),v=financeProfitabilityModule.financeProfitability([l],4);
+ assert.equal(v.weeks,1);assert.equal(v.revenue.length,5);assert.equal(v.expenses.length,7);
+ assert.equal(v.commercial,150);assert.equal(v.commercialResult,68);assert.equal(v.net,118);assert.equal(v.margin,59);
+ assert.equal(v.revenueDifference,0);assert.equal(v.expenseDifference,0);
+ assert.equal(financeProfitabilityModule.financeProfitability([],1).margin,null);
+ assert.equal(JSON.stringify(l),before);
+});
+
+const financeCapitalModule=load("src/tycoon/engine/financeCapital.ts");
+test("debt preview caps repayment at outstanding principal and matches actual command",()=>{
+ const g=model.newGame("Debt preview","sintesi");
+ const borrowed=model.borrowMoney(g,10000);
+ assert.equal(typeof borrowed,"object");
+ const preview=financeCapitalModule.debtPreview(borrowed,"repay",50000);
+ assert.equal(preview.actual,10000);assert.equal(preview.gate,null);
+ const repaid=model.repayMoney(borrowed,50000);
+ assert.equal(preview.cashAfter,repaid.cash);assert.equal(preview.debtAfter,repaid.finance.loan);
+ assert.ok(financeCapitalModule.debtPreview({...borrowed,cash:999},"repay",50000).gate);
+ assert.ok(financeCapitalModule.debtPreview(g,"borrow",0).gate);
+});

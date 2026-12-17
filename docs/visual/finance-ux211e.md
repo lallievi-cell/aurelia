@@ -1,0 +1,2 @@
+# UX2.11e — Capital decisions
+Custom integer debt amounts, preview of cash and principal after movement, interest at current rating, corrected capped repayment and full repayment affordability. Equity preview uses existing dilution function and current round terms. Existing commands remain authoritative. No economy or save changes. Tests authored, CI and visual review pending.

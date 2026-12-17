@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import {
   AreaChart,
   Area,
@@ -7,6 +7,7 @@ import {
   Tooltip,
   ResponsiveContainer,
   CartesianGrid,
+  ReferenceLine,
 } from "recharts";
 import {
   ArrowDownRight,
@@ -49,7 +50,11 @@ import {
   RANKS,
 } from "@/tycoon/valuation";
 import { ACHIEVEMENTS_LIST, type Achievement } from "@/tycoon/achievements";
-import { analyzeFinancialHealth, type WeekLedger } from "@/tycoon/ledger";
+import { createEmptyLedger } from "@/tycoon/ledger";
+import { financeOverview,financeDashboard } from "@/tycoon/engine/financeOverview";
+import { financeHistory,type FinanceHistoryPeriod } from "@/tycoon/engine/financeHistory";
+import { financeProfitability } from "@/tycoon/engine/financeProfitability";
+import { debtPreview,equityPreview } from "@/tycoon/engine/financeCapital";
 
 interface FinanceViewProps {
   game: Game;
@@ -60,9 +65,71 @@ interface FinanceViewProps {
 
 type SubTab = "pnl" | "bank" | "equity" | "mna" | "achievements" | "log";
 
+function FinancialDashboard({game,overview,onBank}:{game:Game;overview:ReturnType<typeof financeOverview>;onBank:()=>void}){
+ const d=financeDashboard(game,overview);
+ const labels={critical:"Liquidità negativa",early:"Avvio del campus",tight:"Riserva da monitorare",watch:"Consumo operativo di cassa",positive:"Nessun consumo medio rilevato"};
+ const detail=d.status==="critical"?"Valuta le opzioni di salvataggio e finanziamento disponibili.":d.status==="early"?"Il primo periodo registrato consentirà di valutare la sostenibilità.":d.status==="tight"||d.status==="watch"?"Confronta le entrate operative con gli impegni ricorrenti.":"Il dato storico non garantisce la sostenibilità degli investimenti futuri.";
+ return <section className="aurelia-finance-dashboard" data-testid="finance-dashboard">
+  <header><div><span className="aurelia-finance-section-kicker">CONTROLLO DI GESTIONE</span><h3>Situazione operativa</h3></div><span className="aurelia-finance-status" data-status={d.status}>{labels[d.status]}</span></header>
+  <p className="text-sm text-mist">{detail}</p>
+  <div className="aurelia-finance-dashboard-grid" data-testid="finance-operating-metrics">
+   <div><small>Cassa al netto del debito</small><strong>{euro(d.netCash)}</strong><span>Liquidità meno capitale da rimborsare</span></div>
+   <div><small>Costi fissi attuali / sett.</small><strong>{euro(d.recurring)}</strong><span>Personale, strutture e interessi stimati</span></div>
+   <div><small>Copertura dei soli costi fissi</small><strong>{d.fixedCoverage===null?"—":d.fixedCoverage+" sett."}</strong><span>Scenario senza nuovi incassi o spese variabili</span></div>
+   <div><small>Ricavi commerciali medi / sett.</small><strong>{d.commercialAverage===null?"—":euro(d.commercialAverage)}</strong><span>{d.sampleWeeks?d.sampleWeeks+" settimane registrate":"Storico assente"}</span></div>
+   <div><small>Flusso operativo medio / sett.</small><strong>{d.operatingAverage===null?"—":euro(d.operatingAverage)}</strong><span>{d.operatingWeeks?d.operatingWeeks+" settimane con flussi disponibili":"Dati di cassa non disponibili"}</span></div>
+   <div><small>Incassi attesi entro una settimana</small><strong>{euro(d.dueNextWeek)}</strong><span>Crediti totali: {euro(d.receivables)}</span></div>
+  </div>
+  <div className="aurelia-finance-fixed" data-testid="finance-fixed-costs"><div><strong>Impegni ricorrenti</strong><small>Valori attuali · non includono materiali, investimenti o eventi</small></div>{[{name:"Personale",amount:overview.fixed.payroll},{name:"Strutture",amount:overview.fixed.facility},{name:"Interessi stimati",amount:d.interest}].map(row=><div key={row.name} className="aurelia-finance-fixed-row"><span>{row.name}</span><strong>{euro(row.amount)}</strong><div className="aurelia-finance-fixed-track"><i style={{width:(d.recurring>0?100*row.amount/d.recurring:0)+"%"}}/></div></div>)}</div>
+  <button type="button" className="aurelia-strategy-link" onClick={onBank}>Gestisci debito e credito</button>
+ </section>;
+}
+type HistoryMode="cash"|"results"|"flows";
+function FinancialHistory({history}:{history:ReturnType<typeof financeOverview>["history"]}){
+ const [period,setPeriod]=useState<FinanceHistoryPeriod>(24);
+ const [mode,setMode]=useState<HistoryMode>("cash");
+ const [selectedWeek,setSelectedWeek]=useState<number|null>(null);
+ const view=useMemo(()=>financeHistory(history,period),[history,period]);
+ const selected=view.rows.find(r=>r.week===selectedWeek)??view.rows[view.rows.length-1];
+ const config={cash:[{key:"cash",label:"Liquidità",color:"#315b50"}],results:[{key:"revenue",label:"Ricavi",color:"#1b7a64"},{key:"expenses",label:"Spese",color:"#c88812"},{key:"net",label:"Risultato",color:"#526c94"}],flows:[{key:"operating",label:"Operativo",color:"#1b7a64"},{key:"investing",label:"Investimenti",color:"#c88812"},{key:"financing",label:"Finanziamenti",color:"#526c94"}]} as const;
+ const series=config[mode];
+ return <section data-testid="finance-history" className="aurelia-finance-history-panel">
+  <header><div><span className="aurelia-finance-section-kicker">STORICO ECONOMICO</span><h3>Andamento finanziario</h3></div><small>{view.recorded?view.recorded+" settimane registrate":"Storico assente"}</small></header>
+  <div className="aurelia-finance-chart-switch" role="group" aria-label="Tipo di grafico">{([{id:"cash",label:"Liquidità"},{id:"results",label:"Ricavi e costi"},{id:"flows",label:"Flussi di cassa"}] as const).map(item=><button type="button" key={item.id} aria-pressed={mode===item.id} onClick={()=>setMode(item.id)}>{item.label}</button>)}</div>
+  <div className="aurelia-finance-chart-period" role="group" aria-label="Periodo storico">{([4,12,24,52] as const).map(p=><button type="button" key={p} aria-pressed={period===p} onClick={()=>{setPeriod(p);setSelectedWeek(null);}}>{p} sett.</button>)}</div>
+  <div className="aurelia-finance-chart-legend">{series.map(s=><span key={s.key}><i style={{background:s.color}}/>{s.label}</span>)}</div>
+  {!view.recorded?<p className="aurelia-finance-empty" data-testid="finance-history-empty">Nessun dato storico. Avanza di una settimana per registrare i primi movimenti.</p>:mode==="flows"&&!view.flowWeeks?<p className="aurelia-finance-empty">Flussi dettagliati non disponibili per questo storico.</p>:<div className="aurelia-finance-chart" data-testid="finance-chart">
+   <ResponsiveContainer width="100%" height="100%"><AreaChart data={view.rows} margin={{top:10,right:8,left:0,bottom:0}}>
+    <CartesianGrid strokeDasharray="3 3" stroke="#d3e0da"/><XAxis dataKey="name" tick={{fontSize:10,fill:"#5d726c"}} minTickGap={18}/><YAxis width={48} tick={{fontSize:10,fill:"#5d726c"}} tickFormatter={v=>Math.round(Number(v)/1000)+"k"}/><ReferenceLine y={0} stroke="#879b91"/>
+    <Tooltip formatter={(value:number)=>euro(value)} contentStyle={{backgroundColor:"#f7fbf9",borderColor:"#d3e0da",borderRadius:8,fontSize:12}}/>
+    {series.map(s=><Area key={s.key} type="linear" dataKey={s.key} name={s.label} stroke={s.color} fill={s.color} fillOpacity={.09} strokeWidth={2} dot={view.recorded<=4} connectNulls={false} isAnimationActive={false}/>)}
+   </AreaChart></ResponsiveContainer>
+  </div>}
+  {mode==="flows"&&view.recorded>0&&<div className="aurelia-finance-flow-totals" data-testid="finance-flow-totals">{[{name:"Operativo",value:view.operating},{name:"Investimenti",value:view.investing},{name:"Finanziamenti",value:view.financing}].map(s=><div key={s.name}><small>{s.name}</small><strong>{s.value===null?"—":euro(s.value)}</strong></div>)}<p>Totali delle {view.flowWeeks} settimane con dati disponibili, su {view.recorded} registrate.</p></div>}
+  {selected&&<div className="aurelia-finance-chart-detail" data-testid="finance-chart-detail"><label htmlFor="finance-history-week">Esamina una settimana registrata</label><select id="finance-history-week" value={selected.week} onChange={e=>setSelectedWeek(Number(e.target.value))}>{view.rows.map(r=><option key={r.week} value={r.week}>Settimana {r.week}</option>)}</select><dl>{series.map(s=><div key={s.key}><dt>{s.label}</dt><dd>{selected[s.key]===null?"Non disponibile":euro(selected[s.key]!)}</dd></div>)}</dl></div>}
+ </section>;
+}
+function ProfitabilityPanel({history}:{history:ReturnType<typeof financeOverview>["history"]}){
+ const [period,setPeriod]=useState<1|4|12>(1);
+ const v=financeProfitability(history,period);
+ return <section className="aurelia-finance-history-panel" data-testid="finance-profitability"><header><div><span className="aurelia-finance-section-kicker">REDDITIVITÀ</span><h3>Ricavi e spese</h3></div><small>{v.weeks} settimane registrate</small></header>
+ <div className="aurelia-finance-chart-switch" role="group" aria-label="Periodo redditività">{([1,4,12] as const).map(p=><button type="button" key={p} aria-pressed={p===period} onClick={()=>setPeriod(p)}>{p} sett.</button>)}</div>
+ {!v.weeks?<p className="aurelia-finance-empty">Nessun periodo registrato.</p>:<><div className="aurelia-finance-dashboard-grid"><div><small>Risultato registrato</small><strong>{euro(v.net)}</strong></div><div><small>Margine registrato</small><strong>{v.margin===null?"—":v.margin.toFixed(1)+"%"}</strong></div><div><small>Risultato senza premi e contributi</small><strong>{euro(v.commercialResult)}</strong></div></div>
+ {([{label:"Fonti di ricavo",rows:v.revenue,total:v.income,delta:v.revenueDifference},{label:"Categorie di spesa",rows:v.expenses,total:v.cost,delta:v.expenseDifference}]).map(group=><div key={group.label} className="aurelia-finance-fixed"><div><strong>{group.label} · {euro(group.total)}</strong></div>{group.rows.map(r=><div className="aurelia-finance-fixed-row" key={r.label}><span>{r.label}</span><strong>{euro(r.value)}</strong><div className="aurelia-finance-fixed-track"><i style={{width:Math.max(0,Math.min(100,group.total>0?r.value/group.total*100:0))+"%"}}/></div></div>)}{group.delta!==0&&<small>Scostamento storico: {euro(group.delta)}</small>}</div>)}
+ <p className="text-xs text-mist">Risultato del registro, non variazione di liquidità. Finanziamenti esclusi dai ricavi; investimenti mostrati nei flussi di cassa.</p></>}
+ </section>;
+}
+function DebtPlanner({game,apply}:{game:Game;apply:(g:Game|string)=>void}){
+ const [mode,setMode]=useState<"borrow"|"repay">("borrow");
+ const [amount,setAmount]=useState("10000");
+ const p=debtPreview(game,mode,Number(amount));
+ return <section className="aurelia-finance-history-panel" data-testid="finance-debt-planner"><h3>Simula un movimento</h3><div className="aurelia-finance-chart-switch" role="group" aria-label="Tipo di movimento">{(["borrow","repay"] as const).map(m=><button type="button" key={m} aria-pressed={mode===m} onClick={()=>setMode(m)}>{m==="borrow"?"Prestito":"Rimborso"}</button>)}</div><div className="aurelia-finance-chart-detail"><label htmlFor="debt-amount">Importo in euro</label><input id="debt-amount" type="number" min="1" step="1" value={amount} onChange={e=>setAmount(e.target.value)} className="min-h-11 rounded-lg border border-line bg-card p-2"/><dl><div><dt>Importo effettivo</dt><dd>{euro(p.actual)}</dd></div><div><dt>Cassa dopo il movimento</dt><dd>{euro(p.cashAfter)}</dd></div><div><dt>Debito residuo</dt><dd>{euro(p.debtAfter)}</dd></div><div><dt>Interessi stimati / sett.</dt><dd>{euro(p.interestBefore)} → {euro(p.interestAfter)}</dd></div></dl><small>Stima al tasso attuale, soggetto a variazioni del rating.</small>{p.gate&&<p className="text-amber">{p.gate}</p>}<button type="button" disabled={!!p.gate} className="min-h-11 rounded-full bg-ink text-card disabled:opacity-40" onClick={()=>{soundCash();apply(mode==="borrow"?borrowMoney(game,p.actual):repayMoney(game,p.actual));}}>Conferma {mode==="borrow"?"prestito":"rimborso"}</button></div></section>;
+}
 export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) {
   const [subTab, setSubTab] = useState<SubTab>("pnl");
   const [advanced,setAdvanced]=useState(false);
+  const workspace=useRef<HTMLDivElement>(null);
+  const jump=(id:string)=>{const target=workspace.current?.querySelector<HTMLElement>(`[data-testid="${id}"]`);target?.scrollIntoView({block:"start",behavior:"instant"});};
   const [achFilter, setAchFilter] = useState<Achievement["category"] | "tutti">("tutti");
 
   // Valuation & Corporate Rank
@@ -70,44 +137,12 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
   const cRank = useMemo(() => currentRank(valInfo.total), [valInfo.total]);
   const nRank = useMemo(() => nextRank(valInfo.total), [valInfo.total]);
 
-  // Credit Rating & Debt
-  const loan = game.finance?.loan ?? 0;
-  const working = workingCapital(game);
-  const equityPct = game.finance?.equityOwned ?? 100;
-  const ratingInfo = useMemo(() => creditOffer(game), [game]);
-
-  const availableCredit = Math.max(0, ratingInfo.maxLoan - loan);
-  const weeklyRatePct = (ratingInfo.interestRate * 100).toFixed(2);
-
-  // Financial Health & Ledger
-  const ledgerHistory = game.ledger ?? [];
-  const health = useMemo(
-    () => analyzeFinancialHealth(game.cash, ledgerHistory),
-    [game.cash, ledgerHistory]
-  );
-
-  const lastWeek: WeekLedger = game.lastWeekSummary ?? {
-    week: game.week,
-    revenue: { batches: 0, commerce: 0, licenses: 0, goals: 0, grants: 0, finance: 0, total: 0 },
-    expenses: { payroll: 0, upkeep: 0, materials: 0, penalties: 0, research: 0, interest: 0, total: 0 },
-    net: 0,
-    cashEnd: game.cash,
-  };
-
-  // Chart Data (Past 24 weeks)
-  const chartData = useMemo(() => {
-    const list = ledgerHistory.length > 0
-      ? ledgerHistory.slice(-24)
-      : [lastWeek];
-    return list.map((item) => ({
-      name: `s.${item.week}`,
-      settimana: item.week,
-      Ricavi: item.revenue.total,
-      Costi: item.expenses.total,
-      Netto: item.net,
-      Cassa: item.cashEnd,
-    }));
-  }, [ledgerHistory, lastWeek]);
+  const overview=useMemo(()=>financeOverview(game),[game]);
+  const {debt:loan,working,credit:ratingInfo,creditAvailable:availableCredit,health,history:ledgerHistory}=overview;
+  const equityPct=game.finance?.equityOwned??100;
+  const weeklyRatePct=(ratingInfo.interestRate*100).toFixed(2);
+  // A fallback is used only for legacy display bindings; never present it as recorded history.
+  const lastWeek=overview.last??createEmptyLedger(game.week,game.cash);
 
   // Achievements
   const unlockedAchievements = game.achievements ?? [];
@@ -117,8 +152,8 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
   const rounds = game.finance?.rounds ?? [];
 
   return (
-    <div data-testid="finance-console" className="aurelia-finance-console atelier-console atelier-finance mx-auto grid gap-4">
-      <header className="aurelia-finance-hero"><p className="aurelia-finance-kicker">DIREZIONE FINANZIARIA</p><h2>Bilancio e capitale</h2><p>Settimana {game.week} · Gestione economica del campus</p><div className="aurelia-finance-cash"><span>Liquidità disponibile</span><strong data-testid="finance-cash">{euro(game.cash)}</strong><small>{game.cash<0?"Cassa in rosso":health.burnRate>0?"Consumo medio di cassa":"Nessun consumo netto medio di cassa"}</small></div></header>
+    <div ref={workspace} data-testid="finance-console" className="aurelia-finance-console atelier-console atelier-finance mx-auto grid gap-4">
+      <header className="aurelia-finance-hero aurelia-finance-masthead"><p className="aurelia-finance-kicker">DIREZIONE FINANZIARIA</p><h2>Bilancio e capitale</h2><p>Settimana {game.week} · Gestione economica del campus</p><div className="aurelia-finance-cash"><span>Liquidità disponibile</span><strong data-testid="finance-cash">{euro(game.cash)}</strong><small>{game.cash<0?"Cassa in rosso":!overview.hasHistory?"Storico non ancora disponibile":health.burnRate>0?"Consumo medio di cassa":"Nessun consumo netto medio di cassa"}</small></div></header>
       <div data-testid="finance-capital-summary" className="aurelia-finance-metrics"><div><span>Debito residuo</span><strong>{euro(loan)}</strong></div><div><span>Credito disponibile</span><strong>{euro(availableCredit)}</strong></div><div><span>Riserva stimata</span><strong>{game.cash<0?"Esaurita":health.burnRate>0?health.runwayWeeks+" sett.":"—"}</strong></div></div>
       {!advanced && <p className="aurelia-finance-advice" data-warning={game.cash<0||health.burnRate>0}>{game.cash<0?"Recupera liquidità prima che il sito chiuda.":health.burnRate>0?"Stai spendendo più di quanto incassi: cerca nuovi ordini.":game.stats.batches===0?"Prepara il primo ordine per iniziare a guadagnare.":"Controlla il bilancio e investi nel campus."}</p>}
       {/* Top Corporate Rank Banner */}
@@ -149,8 +184,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
                 lastWeek.net >= 0 ? "text-teal" : "text-amber"
               }`}
             >
-              {lastWeek.net >= 0 ? "+" : ""}
-              {euro(lastWeek.net)} /sett
+              {overview.last?(lastWeek.net>=0?"+":"")+euro(lastWeek.net)+" /sett":"Storico assente"}
             </p>
           </div>
         </div>
@@ -222,22 +256,29 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
       {/* SUBTAB 1: BILANCIO P&L */}
       {subTab === "pnl" && (
         <div className="grid gap-4">
+          <section className="aurelia-finance-period" data-testid="finance-period-context">
+            <div><strong>{overview.last?"Ultima settimana registrata · "+overview.last.week:"Nessuna settimana registrata"}</strong><small>La liquidità in alto è quella attuale, non il saldo storico.</small></div>
+            <div><small>Movimenti non ancora chiusi</small><strong>{euro(overview.pending)}</strong></div>
+            {overview.legacy&&<p>Storico precedente: dettaglio dei flussi di cassa non disponibile.</p>}
+            {overview.reconciliation!==null&&overview.reconciliation!==0&&<p>Scostamento da riconciliare: {euro(overview.reconciliation)}</p>}
+          </section>
+          <nav className="aurelia-finance-quicknav" aria-label="Vai alla sezione finanziaria">{[{id:"finance-week-summary",label:"Ultima settimana"},{id:"finance-dashboard",label:"Situazione operativa"},{id:"finance-history",label:"Storico"},{id:"finance-profitability",label:"Redditività"}].map(item=><button type="button" key={item.id} onClick={()=>jump(item.id)}>{item.label}</button>)}</nav>
           {/* KPI Summary Cards */}
           <div data-testid="finance-week-summary" className="aurelia-finance-week grid grid-cols-2 gap-2.5">
             <div className="rounded-2xl border border-line bg-card p-3">
-              <span className="text-[11px] font-medium text-mist uppercase">Entrate della settimana</span>
-              <p className="mt-1 font-display text-lg text-teal">+{euro(lastWeek.revenue.total)}</p>
-              <span className="text-[11px] text-mist">ordini, prodotti e premi</span>
+              <span className="text-[11px] font-medium text-mist uppercase">Entrate registrate</span>
+              <p className="mt-1 font-display text-lg text-teal">{overview.last?"+"+euro(lastWeek.revenue.total):"—"}</p>
+              <span className="text-[11px] text-mist">ordini, prodotti e premi · esclusi finanziamenti</span>
             </div>
             <div className="rounded-2xl border border-line bg-card p-3">
-              <span className="text-[11px] font-medium text-mist uppercase">Spese della settimana</span>
-              <p className="mt-1 font-display text-lg text-amber">-{euro(lastWeek.expenses.total)}</p>
-              <span className="text-[11px] text-mist">personale, materiali e impianti</span>
+              <span className="text-[11px] font-medium text-mist uppercase">Spese registrate</span>
+              <p className="mt-1 font-display text-lg text-amber">{overview.last?"−"+euro(lastWeek.expenses.total):"—"}</p>
+              <span className="text-[11px] text-mist">personale, materiali, ricerca e altre spese</span>
             </div>
             <div className="aurelia-finance-net rounded-2xl border border-line bg-card p-3 col-span-2" data-negative={lastWeek.net<0}>
-              <span className="text-xs font-medium text-mist">Risultato della settimana</span>
-              <p className={`mt-1 font-display text-2xl ${lastWeek.net>=0?"text-teal":"text-amber"}`}>{lastWeek.net>=0?"+":""}{euro(lastWeek.net)}</p>
-              <p className="text-xs text-mist">{game.cash<0?"Cassa in rosso":health.burnRate>0?`Riserva stimata: ${health.runwayWeeks} settimane`:"Nessun consumo netto medio di cassa"}</p>
+              <span className="text-xs font-medium text-mist">Risultato registrato</span>
+              <p className={`mt-1 font-display text-2xl ${lastWeek.net>=0?"text-teal":"text-amber"}`}>{overview.last?(lastWeek.net>=0?"+":"")+euro(lastWeek.net):"—"}</p>
+              <p className="text-xs text-mist">{game.cash<0?"Cassa in rosso":!overview.hasHistory?"Storico non ancora disponibile":health.burnRate>0?`Riserva stimata: ${health.runwayWeeks} settimane`:"Nessun consumo netto medio di cassa"}</p>
             </div>
           </div>
 
@@ -267,96 +308,10 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
             <p className="text-xs">Una sola volta: cassa ripristinata a 280.000 €, cessione del 25% post-money e perdita di 10 punti reputazione. Il debito rimane.</p>
             <button className="rounded-full bg-ink text-card min-h-10" onClick={()=>apply(restructureCompany(game))}>Salva il campus</button>
           </div>}
-          {/* Recharts Area Chart */}
-          <div data-testid="finance-history" className="rounded-3xl border border-line bg-card p-4">
-            <h3 className="font-display text-base text-ink mb-1">Ricavi e costi · ultime 24 settimane</h3>
-            <div className="aurelia-finance-legend"><span>Ricavi</span><span>Costi</span></div>
-            <div className="h-56 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#1b7a64" stopOpacity={0.4} />
-                      <stop offset="95%" stopColor="#1b7a64" stopOpacity={0} />
-                    </linearGradient>
-                    <linearGradient id="colorExp" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#c88812" stopOpacity={0.4} />
-                      <stop offset="95%" stopColor="#c88812" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#d3e0da" opacity={0.6} />
-                  <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#5d726c" }} />
-                  <YAxis
-                    tick={{ fontSize: 10, fill: "#5d726c" }}
-                    tickFormatter={(val) => `${Math.round(val / 1000)}k`}
-                  />
-                  <Tooltip
-                    formatter={(val: any) => euro(Number(val) || 0)}
-                    contentStyle={{ backgroundColor: "#f7fbf9", borderColor: "#d3e0da", borderRadius: "0.75rem", fontSize: "12px" }}
-                  />
-                  <Area type="monotone" dataKey="Ricavi" stroke="#1b7a64" strokeWidth={2} fillOpacity={1} fill="url(#colorRev)" />
-                  <Area type="monotone" dataKey="Costi" stroke="#c88812" strokeWidth={2} fillOpacity={1} fill="url(#colorExp)" />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
+          <FinancialDashboard game={game} overview={overview} onBank={()=>setSubTab("bank")}/>
+          <FinancialHistory history={ledgerHistory}/>
 
-          {/* Breakdown Table */}
-          {advanced && <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {/* Revenue breakdown */}
-            <div className="rounded-2xl border border-line bg-card p-4">
-              <h4 className="font-semibold text-sm text-teal flex items-center gap-1.5 mb-2">
-                <ArrowDownRight className="h-4 w-4" /> Voci di Entrata (Ultima Sett.)
-              </h4>
-              <div className="space-y-1.5 text-xs">
-                <div className="flex justify-between py-1 border-b border-line/40">
-                  <span className="text-mist">Lotti Conto Terzi (CDMO)</span>
-                  <span className="font-semibold text-ink">+{euro(lastWeek.revenue.batches)}</span>
-                </div>
-                <div className="flex justify-between py-1 border-b border-line/40">
-                  <span className="text-mist">Vendita Farmaci Propri</span>
-                  <span className="font-semibold text-ink">+{euro(lastWeek.revenue.commerce)}</span>
-                </div>
-                <div className="flex justify-between py-1 border-b border-line/40">
-                  <span className="text-mist">Licenze Out Ricerca</span>
-                  <span className="font-semibold text-ink">+{euro(lastWeek.revenue.licenses)}</span>
-                </div>
-                <div className="flex justify-between py-1">
-                  <span className="text-mist">Bandi Pubblici / Grants</span>
-                  <span className="font-semibold text-ink">+{euro(lastWeek.revenue.grants)}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Expenses breakdown */}
-            <div className="rounded-2xl border border-line bg-card p-4">
-              <h4 className="font-semibold text-sm text-amber flex items-center gap-1.5 mb-2">
-                <ArrowUpRight className="h-4 w-4" /> Voci di Uscita (Ultima Sett.)
-              </h4>
-              <div className="space-y-1.5 text-xs">
-                <div className="flex justify-between py-1 border-b border-line/40">
-                  <span className="text-mist">Stipendi Personale</span>
-                  <span className="font-semibold text-ink">-{euro(lastWeek.expenses.payroll)}</span>
-                </div>
-                <div className="flex justify-between py-1 border-b border-line/40">
-                  <span className="text-mist">Mantenimento Stanze & Energia</span>
-                  <span className="font-semibold text-ink">-{euro(lastWeek.expenses.upkeep)}</span>
-                </div>
-                <div className="flex justify-between py-1 border-b border-line/40">
-                  <span className="text-mist">Materie Prime & Reagenti</span>
-                  <span className="font-semibold text-ink">-{euro(lastWeek.expenses.materials)}</span>
-                </div>
-                <div className="flex justify-between py-1 border-b border-line/40">
-                  <span className="text-mist">Interessi Passivi sul Debito</span>
-                  <span className="font-semibold text-ink">-{euro(lastWeek.expenses.interest)}</span>
-                </div>
-                <div className="flex justify-between py-1">
-                  <span className="text-mist">Penali di Ritardo / Sanzioni</span>
-                  <span className="font-semibold text-ink">-{euro(lastWeek.expenses.penalties)}</span>
-                </div>
-              </div>
-            </div>
-          </div>}
+          <ProfitabilityPanel history={ledgerHistory}/>
         </div>
       )}
 
@@ -451,29 +406,29 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
                 <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
-                    disabled={game.cash < 10000}
+                    disabled={game.cash < Math.min(10000,loan)}
                     onClick={() => {
                       soundClick();
                       apply(repayMoney(game, 10000));
                     }}
                     className="min-h-11 rounded-xl bg-card border border-line font-medium text-xs hover:border-amber disabled:opacity-40 cursor-pointer transition-colors active:scale-95"
                   >
-                    -10.000 €
+                    −{euro(Math.min(10000,loan))}
                   </button>
                   <button
                     type="button"
-                    disabled={game.cash < 50000}
+                    disabled={game.cash < Math.min(50000,loan)}
                     onClick={() => {
                       soundClick();
                       apply(repayMoney(game, 50000));
                     }}
                     className="min-h-11 rounded-xl bg-card border border-line font-medium text-xs hover:border-amber disabled:opacity-40 cursor-pointer transition-colors active:scale-95"
                   >
-                    -50.000 €
+                    −{euro(Math.min(50000,loan))}
                   </button>
                   <button
                     type="button"
-                    disabled={game.cash < 1000}
+                    disabled={game.cash < loan}
                     onClick={() => {
                       soundClick();
                       apply(repayMoney(game, loan));
@@ -486,6 +441,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
               </div>
             )}
           </div>
+          <DebtPlanner game={game} apply={apply}/>
         </div>
       )}
 
@@ -518,6 +474,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
               const alreadyTaken = round.completed;
               const gate = investmentGate(game,round);
               const canTake = !alreadyTaken && !gate;
+              const preview=equityPreview(game,round);
 
               return (
                 <div
@@ -552,6 +509,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
                     </div>
                   </div>
 
+                  {!alreadyTaken&&<div className="aurelia-finance-period mt-3" data-testid="equity-preview"><div><small>Quota fondatore dopo il round</small><strong>{preview.ownership.toFixed(2)}% → {preview.after.toFixed(2)}%</strong></div><div><small>Liquidità dopo il round</small><strong>{euro(preview.cashAfter)}</strong></div></div>}
                   <div className="mt-3 flex items-center justify-between text-xs pt-2 border-t border-line/40">
                     <span className="text-mist">
                       {alreadyTaken ? "Round chiuso" : gate ?? "Requisiti soddisfatti"}
@@ -572,13 +530,13 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
                           }
                           apply(acceptInvestmentRound(game, round.id));
                         }}
-                        className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                        className={`min-h-11 px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
                           canTake
                             ? "bg-teal text-card hover:opacity-90 cursor-pointer shadow-sm active:scale-95"
                             : "bg-line text-mist cursor-not-allowed"
                         }`}
                       >
-                        {round.id === "ipo" ? "Lancia IPO! 🚀" : "Accetta Round"}
+                        {round.id === "ipo" ? "Avvia quotazione" : "Accetta Round"}
                       </button>
                     )}
                   </div>

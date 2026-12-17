@@ -1,0 +1,2 @@
+# UX2.11d — Profitability
+Complete five revenue and seven expense categories; aggregate actual 1/4/12 recorded weeks. Show recorded margin only with positive revenue, commercial result excluding goals and grants, and discrepancies for legacy data. Financing is excluded; cash flows remain separate. No per-product margin claimed because costs are not allocated by product. No engine rule or save changes. Tests authored, CI and visual acceptance pending.
