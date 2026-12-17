@@ -15,3 +15,6 @@ Implemented four branch lanes with topological columns, minimap showing viewport
 
 ## MG2b — individual technology art
 25 distinct curated 3D portrait compositions, using existing original Aurelia campus props with per-technology lighting and model levels, plus four multi-prop compositions. Runtime 192px square rendering via shared serialized preview queue/cache; only visible nodes request artwork and tiny overview retains glyphs. No external/generated illustration files claimed. Rendering and actual screenshot review on device are still needed; graceful glyph fallback if WebGL unavailable. Tests check catalog references, distinct compositions and portrait slots. MG2c next: unlock feedback and animation.
+
+## MG2c — progression feedback
+Successful atlas commands return to the graph and highlight acquired nodes, newly available technologies and actual newly enabled outgoing edges. Nonblocking, dismissible 5.6-second milestone card displays actual benefits and unlocks; mastery has distinct feedback. Audio runs only after a successful state change, reuses existing audio functions; reduced-motion mode disables decorative motion. Engine test covers transitions. The catalogue laboratory shortcut keeps its existing behavior. Real visual/gesture QA and final CI still required.
