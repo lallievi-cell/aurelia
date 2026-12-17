@@ -2011,3 +2011,14 @@ test("financial history selects recorded weeks and preserves unknown legacy cash
  assert.equal(financeHistoryModule.financeHistory([{...base,cashFlow:undefined}],4).change,null);
  assert.equal(JSON.stringify(entries),before);
 });
+
+const financeProfitabilityModule=load("src/tycoon/engine/financeProfitability.ts");
+test("profitability includes all recorded categories and excludes financing from commercial income",()=>{
+ const l={week:1,revenue:{batches:100,commerce:20,licenses:30,goals:40,grants:10,finance:999,total:200},expenses:{payroll:10,upkeep:20,materials:30,penalties:4,research:5,interest:6,other:7,total:82},net:118,cashEnd:1000};
+ const before=JSON.stringify(l),v=financeProfitabilityModule.financeProfitability([l],4);
+ assert.equal(v.weeks,1);assert.equal(v.revenue.length,5);assert.equal(v.expenses.length,7);
+ assert.equal(v.commercial,150);assert.equal(v.commercialResult,68);assert.equal(v.net,118);assert.equal(v.margin,59);
+ assert.equal(v.revenueDifference,0);assert.equal(v.expenseDifference,0);
+ assert.equal(financeProfitabilityModule.financeProfitability([],1).margin,null);
+ assert.equal(JSON.stringify(l),before);
+});
