@@ -144,6 +144,18 @@ async function run(profile){
     assert.ok((await read(page)).jobs.some(j=>j.id===offerId));
     await board.getByTestId("board-job").and(page.locator(`[data-job-id="${offerId}"]`)).waitFor({state:"visible"});
     result.steps.push("sign-order","board-order-visible");
+    await board.getByTestId("board-lines").click();
+    const dispatch=board.getByTestId("contract-dispatch");
+    await dispatch.getByTestId("dispatch-job-select").selectOption(offerId);
+    const line=dispatch.getByTestId("dispatch-line").filter({has:dispatch.getByTestId("dispatch-pin").filter({hasText:"Preferisci linea"})}).first();
+    const roomId=await line.getAttribute("data-room-id");
+    assert.ok(roomId,"compatible line missing");
+    await line.getByTestId("dispatch-pin").click();
+    assert.equal((await read(page)).jobs.find(j=>j.id===offerId)?.prefer,roomId);
+    await dispatch.getByTestId("dispatch-auto").click();
+    assert.equal((await read(page)).jobs.find(j=>j.id===offerId)?.prefer??null,null);
+    await page.keyboard.press("Escape");
+    result.steps.push("dispatch-pin-and-clear");
     await board.getByRole("button",{name:"Gestione",exact:true}).click();
     await page.getByTestId("production-overview").getByText("Ordini in coda",{exact:true}).waitFor({state:"visible"});
     await page.getByTestId("production-overview").getByText("Nessun ordine bloccato.",{exact:true}).waitFor({state:"visible"});
