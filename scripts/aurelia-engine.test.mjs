@@ -2132,3 +2132,24 @@ test("research progress milestones distinguish new, completed and advanced progr
  assert.equal(events([p],[{...p,stage:"failed"}]).length,0);
  assert.equal(events([{...p,stage:"review"}],[{...p,stage:"approved"}]).length,0);
 });
+
+const researchOutcomeModule=load("src/tycoon/engine/researchOutcomes.ts");
+test("research outcomes classify actual transitions, including regulatory return, without replay or invented causes",()=>{
+ const p={id:"r1",code:"AUR-140",indication:"Infezioni",stage:"phase1",modality:"chimica",waiting:true,authority:null};
+ const events=researchOutcomeModule.researchOutcomes;
+ assert.equal(events([], [{...p,stage:"failed"}],1).length,0);
+ assert.equal(events([p],[p],2).length,0);
+ assert.equal(events([p],[{...p,stage:"phase2"}],2).length,0);
+ assert.equal(events([p],[{...p,stage:"failed"}],3)[0].kind,"failed");
+ const review={...p,stage:"review",authority:"EMA"};
+ const returned=events([review],[{...review,stage:"dossier",waiting:true}],4)[0];
+ assert.equal(returned.kind,"returned");assert.equal(returned.authority,"EMA");assert.equal(researchOutcomeModule.outcomeTone(returned.kind),"warning");
+ const approved={...review,stage:"approved"};
+ assert.equal(events([review],[approved],5)[0].kind,"approved");
+ assert.equal(events([p],[{...p,stage:"licensed"}],5)[0].kind,"licensed");
+ const product={code:p.code,price:100,patentLeft:48};
+ const launched=events([approved],[{...approved,stage:"launched"}],6,[product])[0];
+ assert.equal(launched.kind,"launched");assert.deepEqual(launched.product,{price:100,patentLeft:48});
+ assert.equal(researchOutcomeModule.outcomeTone(launched.kind),"success");
+ assert.equal(events([approved],[{...approved,stage:"launched"}],6)[0].product,null);
+});
