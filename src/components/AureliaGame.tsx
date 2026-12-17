@@ -161,7 +161,7 @@ import { campusHint, roomIssue,loungeBuildCell, introObjectiveMask, INTRO_OBJECT
 import { ObjectiveProgress } from "./atelier/ObjectiveProgress";
 import { FoundationCampaign } from "./atelier/FoundationCampaign";
 import { staffPresentation } from "@/tycoon/engine/staffPresentation";
-import { buyIntroUpgrade, introUpgrades, setGuideHidden, weekDurationMs, canAdvance, shouldPauseForDelivery } from "@/tycoon/engine/session";
+import { buyIntroUpgrade, introUpgrades, setGuideHidden, weekDurationMs, canAdvance, shouldPauseForDelivery, firstDeliveryMilestone } from "@/tycoon/engine/session";
 import { fireConfetti } from "@/tycoon/celebrate";
 import { staffCareer } from "@/tycoon/engine/staffCareer";
 import { staffWelfare } from "@/tycoon/engine/staffWelfare";
@@ -219,7 +219,7 @@ export function AureliaGame() {
   const feedbackSequence=useRef(0);
   const [audio,setAudio]=useState<AudioSettings>(readAudioSettings);
   function changeAudio(next:AudioSettings){setAudio(next);setAudioSettings(next);unlockAudio();}
-  function notify(message:string,tone:CampusEvent["tone"]="info",kind:CampusEventKind=tone==="warning"?"warning":"general",detail?:string){setToast({id:++feedbackSequence.current,message,tone,kind,detail});if(tone==="warning")soundWarning();}
+  function notify(message:string,tone:CampusEvent["tone"]="info",kind:CampusEventKind=tone==="warning"?"warning":"general",detail?:string,milestone?:CampusEvent["milestone"]){setToast({id:++feedbackSequence.current,message,tone,kind,detail,milestone});if(tone==="warning")soundWarning();}
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<1 | 2 | 4>(1);
   const [indication, setIndication] = useState(INDICATIONS[0]!);
@@ -276,7 +276,8 @@ export function AureliaGame() {
     if(paid>0)soundCash();else soundSuccess();
     const deferred=deliveries.filter(d=>!d.paidNow).reduce((sum,d)=>sum+d.amount,0);
     const receipt=[paid>0?"Incassati +"+euro(paid):null,deferred>0?"Pagamento differito "+euro(deferred):null].filter(Boolean).join(" · ");
-    notify(deliveries.length===1?"Lotto consegnato":deliveries.length+" lotti consegnati","success","delivery",receipt||undefined);
+    const milestone=firstDeliveryMilestone(previous,game);
+    notify(deliveries.length===1?"Lotto consegnato":deliveries.length+" lotti consegnati","success","delivery",receipt||undefined,milestone??undefined);
   },[game?.week,game?.stats.batches]);
 
   // Keyboard shortcuts (Space = play/pause, 1/2/4 = speed)
@@ -486,6 +487,7 @@ export function AureliaGame() {
   const inspectStaff=(id:string)=>{if(!game.staff.some(s=>s.id===id))return;soundClick();setRoomId(null);setCell(null);setSlotSelection(null);setBuildPreviewType(null);setBuildTarget(null);setEquipmentPreview(null);setMovingRoomId(null);setStaffId(id);setTab("map");};
   const nextHint = campusHint(game);
   const introMask=introObjectiveMask(game);
+  const guideSite=!game.guideHidden&&nextHint.cell&&nextHint.suggestedRoom?{...nextHint.cell,type:nextHint.suggestedRoom}:null;
   const upgrades=introUpgrades(game);
   const running=playing&&!simulationBlocked;
   const lastNet = game.lastWeekSummary?.net ?? 0;
@@ -525,7 +527,7 @@ export function AureliaGame() {
         <ObjectiveProgress mask={introMask} step={nextHint.step??0} visible={!game.guideHidden&&!game.firstImprovement}/>
         {(!game.guideHidden||nextHint.tone==="warning")?<><div className="min-w-0 flex-1">
           <p className="aurelia-objective-title truncate font-semibold text-ink">{nextHint.step? <span className="aurelia-objective-step">{nextHint.step}/8</span>:null}{nextHint.title}</p>
-          <p className="aurelia-objective-detail truncate text-mist">{nextHint.detail}</p>
+          <p className="aurelia-objective-detail truncate text-mist">{guideSite&&tab==="map"&&viewMode==="3d"?"Terreno suggerito in oro · "+nextHint.detail:nextHint.detail}</p>
         </div>
         <AtelierCommand data-testid="campus-next-action" variant="primary" className="shrink-0" onClick={()=>{
           setMovingRoomId(null);setCell(null);setRoomId(null);setTab(nextHint.tab);setShowGuide(false);
@@ -550,6 +552,7 @@ export function AureliaGame() {
               selectedCell={cell}
               buildPreviewType={cell?buildPreviewType:null}
               buildTarget={placement}
+              guideSite={showGuide?null:guideSite}
               movingRoomId={movingRoomId}
               inspectorOpen={Boolean(roomId || cell || selectedMember)}
               playing={running}
@@ -743,7 +746,8 @@ export function AureliaGame() {
           </div>
         ) : null}
 
-        {toast ? <CampusFeedback key={toast.id} event={toast} onDismiss={()=>setToast(current=>current?.id===toast.id?null:current)}/> : null}
+        {toast ? <CampusFeedback key={toast.id} event={toast} onDismiss={()=>setToast(current=>current?.id===toast.id?null:current)}
+          onGrowth={toast.milestone&&!game.guideHidden&&upgrades.some(c=>!c.blocked)?()=>{setToast(current=>current?.id===toast.id?null:current);setMovingRoomId(null);setCell(null);setRoomId(null);setStaffId(null);setTab("map");setShowGuide(true);}:undefined}/> : null}
         {waiting && playing ? <p className="absolute top-16 right-16 left-3 rounded-xl bg-amber px-3 py-2 text-sm text-ink">{waiting.code} aspetta una decisione. Pausa.</p> : null}
 
         {tab === "map" && cell ? (

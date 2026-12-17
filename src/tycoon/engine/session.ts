@@ -36,3 +36,13 @@ export function buyIntroUpgrade(g:Game,id:IntroUpgrade["id"]):Game|string{
   if(choice.blocked)return choice.blocked;
   return id==="speed"?installGear(g,choice.roomId,choice.index,"filtro-pilota"):upgradeGear(g,choice.roomId,choice.index);
 }
+
+/** A presentation receipt for a genuinely observed first delivery. Never replay a loaded save. */
+export type FirstDeliveryMilestone={week:number;lots:number;clients:string[];paid:number;deferred:number};
+export function firstDeliveryMilestone(previous:{week:number;batches:number}|null,g:Game):FirstDeliveryMilestone|null{
+ const report=g.productionReport;
+ if(!previous||previous.batches!==0||g.stats.batches<=0||g.week<=previous.week||g.guideHidden||report?.week!==g.week||!report.deliveries.length)return null;
+ return {week:report.week,lots:report.deliveries.length,clients:[...new Set(report.deliveries.map(d=>d.client))],
+  paid:report.deliveries.filter(d=>d.paidNow).reduce((n,d)=>n+d.amount,0),
+  deferred:report.deliveries.filter(d=>!d.paidNow).reduce((n,d)=>n+d.amount,0)};
+}
