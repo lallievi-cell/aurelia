@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import "./aureliaHud.css";
 import "./technologyAtlas.css";
 import { AtelierCommand, AtelierIcon, AtelierReadout } from "./atelier/Atelier";
@@ -161,7 +161,7 @@ import { researchOverview,pipelineBoard,type ResearchStatus } from "@/tycoon/eng
 import { researchDossier } from "@/tycoon/engine/researchDossier";
 import { researchStrategy } from "@/tycoon/engine/researchStrategy";
 import { researchLabOverview } from "@/tycoon/engine/researchLabOverview";
-import { technologyOverview,technologyLayout } from "@/tycoon/engine/technologyOverview";
+import { technologyOverview,technologyLayout ,technologyAtlasLayout,atlasZoomAround} from "@/tycoon/engine/technologyOverview";
 import { technologyDossier,type TechnologyUnlock } from "@/tycoon/engine/technologyDossier";
 import { technologyRoute } from "@/tycoon/engine/technologyRoute";
 import { technologyMastery,masteryOverview } from "@/tycoon/engine/technologyMastery";
@@ -1786,23 +1786,37 @@ function ResearchCapacity({game,apply,onRoom}:{game:Game;apply:(g:Game|string)=>
 }
 
 function TechnologyMap({overview,selected,onSelect}:{overview:ReturnType<typeof technologyOverview>;selected:TechId|null;onSelect:(id:TechId)=>void}){
- const layout=technologyLayout(overview.graph);
+ const layout=technologyAtlasLayout(overview.graph);
  const scroll=useRef<HTMLDivElement>(null);
  const [zoom,setZoom]=useState(1);
  const [mapBranch,setMapBranch]=useState<Branch|"all">("all");
  const drag=useRef<{x:number;y:number;left:number;top:number;active:boolean}|null>(null);
+ const pointers=useRef(new Map<number,{x:number;y:number}>());
+ const pinch=useRef<{distance:number;zoom:number;anchor:{x:number;y:number}}|null>(null);
+ const zoomRef=useRef(1);
+ const pending=useRef<{left:number;top:number}|null>(null);
+ const [viewport,setViewport]=useState({left:0,top:0,width:0,height:0});
+ const syncViewport=()=>{const el=scroll.current;if(el)setViewport({left:el.scrollLeft,top:el.scrollTop,width:el.clientWidth,height:el.clientHeight});};
+ useLayoutEffect(()=>{const el=scroll.current;if(el&&pending.current){el.scrollTo({...pending.current,behavior:"instant"});pending.current=null;}syncViewport();},[zoom]);
+ useEffect(()=>{const el=scroll.current;if(!el)return;const observer=new ResizeObserver(syncViewport);observer.observe(el);return()=>observer.disconnect();},[]);
  const moved=useRef(false);
  const jumpTo=(id:TechId)=>{
   const node=layout.nodes.find(n=>n.id===id);
   const el=scroll.current;
   if(node&&el)el.scrollTo({left:Math.max(0,(node.x+node.width/2)*zoom-el.clientWidth/2),top:Math.max(0,(node.y+node.height/2)*zoom-el.clientHeight/2),behavior:"instant"});
  };
- const changeZoom=(next:number)=>{
-  const el=scroll.current;
-  const center=el?{x:(el.scrollLeft+el.clientWidth/2)/zoom,y:(el.scrollTop+el.clientHeight/2)/zoom}:null;
-  setZoom(next);
-  requestAnimationFrame(()=>{if(el&&center)el.scrollTo({left:Math.max(0,center.x*next-el.clientWidth/2),top:Math.max(0,center.y*next-el.clientHeight/2),behavior:"instant"});});
+ const changeZoom=(next:number,point?:{x:number;y:number},anchor?:{x:number;y:number})=>{
+  const el=scroll.current;if(!el)return;
+  const z=Math.max(.35,Math.min(1.75,next)),p=point??{x:el.clientWidth/2,y:el.clientHeight/2};
+  const world=anchor??{x:(el.scrollLeft+p.x)/zoomRef.current,y:(el.scrollTop+p.y)/zoomRef.current};
+  const position=atlasZoomAround(world,p,z);
+  if(z===zoomRef.current){el.scrollTo({...position,behavior:"instant"});return;}
+  pending.current=position;zoomRef.current=z;setZoom(z);
  };
+ const fit=()=>{const el=scroll.current;if(el)changeZoom(Math.min(el.clientWidth/layout.width,el.clientHeight/layout.height),{x:0,y:0},{x:0,y:0});};
+ const localPoint=(e:{clientX:number;clientY:number})=>{const r=scroll.current!.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};};
+ const beginPinch=()=>{const el=scroll.current,pts=[...pointers.current.values()];if(!el||pts.length!==2)return;const [a,b]=pts,center={x:(a.x+b.x)/2,y:(a.y+b.y)/2};pinch.current={distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),zoom:zoomRef.current,anchor:{x:(el.scrollLeft+center.x)/zoomRef.current,y:(el.scrollTop+center.y)/zoomRef.current}};drag.current=null;moved.current=true;};
+ const endPointer=(id:number)=>{pointers.current.delete(id);pinch.current=null;const el=scroll.current,remaining=[...pointers.current.values()][0];drag.current=el&&remaining?{...remaining,left:el.scrollLeft,top:el.scrollTop,active:true}:null;};
  const rowById=new Map(overview.rows.map(r=>[r.tech.id,r]));
  const selectedNode=layout.nodes.find(n=>n.id===selected);
  const related=new Set<TechId>(selectedNode?[selectedNode.id,...selectedNode.need,...selectedNode.unlocks]:[]);
@@ -1811,15 +1825,17 @@ function TechnologyMap({overview,selected,onSelect}:{overview:ReturnType<typeof 
  return <section className="aurelia-technology-map aurelia-atlas-map" data-testid="technology-map" aria-label="Albero tecnologico">
    <div className="aurelia-technology-map-body">
     <div className="aurelia-atlas-tools">
-    <div className="aurelia-tech-map-controls" role="group" aria-label="Navigazione albero"><button type="button" aria-label="Riduci zoom" disabled={zoom<=.75} onClick={()=>changeZoom(Math.max(.75,zoom-.25))}><Minus size={16}/></button><button type="button" onClick={()=>changeZoom(1)} aria-label="Ripristina zoom">{Math.round(zoom*100)}%</button><button type="button" aria-label="Aumenta zoom" disabled={zoom>=1.5} onClick={()=>changeZoom(Math.min(1.5,zoom+.25))}><Plus size={16}/></button><button type="button" onClick={()=>{scroll.current?.scrollTo({left:0,top:0,behavior:"instant"});setMapBranch("all");}}>Origine</button>{selected&&<button type="button" onClick={()=>jumpTo(selected)}>Centra selezione</button>}</div>
+    <div className="aurelia-tech-map-controls" role="group" aria-label="Navigazione albero"><button type="button" aria-label="Riduci zoom" disabled={zoom<=.35} onClick={()=>changeZoom(zoom-.25)}><Minus size={16}/></button><button type="button" onClick={()=>changeZoom(1)} aria-label="Ripristina zoom">{Math.round(zoom*100)}%</button><button type="button" aria-label="Aumenta zoom" disabled={zoom>=1.75} onClick={()=>changeZoom(zoom+.25)}><Plus size={16}/></button><button type="button" onClick={fit} aria-label="Inquadra tutto">Panoramica</button><button type="button" onClick={()=>{scroll.current?.scrollTo({left:0,top:0,behavior:"instant"});setMapBranch("all");}}>Origine</button>{selected&&<button type="button" onClick={()=>jumpTo(selected)}>Centra selezione</button>}</div>
     <div className="aurelia-tech-map-branches" role="group" aria-label="Evidenzia ramo nell’albero">{(["all","casa","impianto","qualita","molecole"] as const).map(id=><button type="button" key={id} aria-pressed={mapBranch===id} onClick={()=>{setMapBranch(id);const first=layout.nodes.find(n=>n.branch===id);if(first)jumpTo(first.id);}}>{id==="all"?"Tutti":BRANCH_LABEL[id]}</button>)}</div>
     </div>
-    <div ref={scroll} className="aurelia-tech-map-scroll" onPointerDown={e=>{moved.current=false;if(e.pointerType!=="mouse"||e.button!==0)return;drag.current={x:e.clientX,y:e.clientY,left:e.currentTarget.scrollLeft,top:e.currentTarget.scrollTop,active:false};}} onPointerMove={e=>{const d=drag.current;if(!d||e.buttons!==1)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(!d.active&&Math.hypot(dx,dy)<6)return;d.active=true;moved.current=true;e.currentTarget.setPointerCapture(e.pointerId);e.currentTarget.scrollLeft=d.left-dx;e.currentTarget.scrollTop=d.top-dy;}} onPointerUp={()=>{drag.current=null;}} onPointerCancel={()=>{drag.current=null;}} onClickCapture={e=>{if(moved.current){e.preventDefault();e.stopPropagation();moved.current=false;}}} tabIndex={0} role="region" aria-label="Mappa delle dipendenze tecnologiche" data-testid="technology-map-scroll">
+    <div ref={scroll} className="aurelia-tech-map-scroll" onScroll={syncViewport} onPointerDown={e=>{if(e.pointerType==="mouse"&&e.button!==0)return;const p=localPoint(e);if(!pointers.current.size){moved.current=false;drag.current={...p,left:e.currentTarget.scrollLeft,top:e.currentTarget.scrollTop,active:false};}pointers.current.set(e.pointerId,p);if(pointers.current.size===2){beginPinch();for(const id of pointers.current.keys())e.currentTarget.setPointerCapture(id);}}} onPointerMove={e=>{if(!pointers.current.has(e.pointerId))return;const p=localPoint(e);pointers.current.set(e.pointerId,p);if(pinch.current&&pointers.current.size===2){const [a,b]=[...pointers.current.values()],g=pinch.current;changeZoom(g.zoom*Math.hypot(a.x-b.x,a.y-b.y)/g.distance,{x:(a.x+b.x)/2,y:(a.y+b.y)/2},g.anchor);return;}const d=drag.current;if(!d)return;const dx=p.x-d.x,dy=p.y-d.y;if(!d.active&&Math.hypot(dx,dy)<6)return;d.active=true;moved.current=true;e.currentTarget.setPointerCapture(e.pointerId);e.currentTarget.scrollLeft=d.left-dx;e.currentTarget.scrollTop=d.top-dy;}} onPointerUp={e=>endPointer(e.pointerId)} onPointerCancel={e=>endPointer(e.pointerId)} onClickCapture={e=>{if(moved.current&&e.detail!==0){e.preventDefault();e.stopPropagation();moved.current=false;}}} tabIndex={0} role="region" aria-label="Mappa delle dipendenze tecnologiche" data-testid="technology-map-scroll">
       <div className="aurelia-tech-map-extent" style={{width:layout.width*zoom,height:layout.height*zoom}}><div className="aurelia-tech-map-canvas" style={{width:layout.width,height:layout.height,transform:"scale("+zoom+")",transformOrigin:"top left"}}>
+        {layout.lanes.map(lane=><div key={lane.branch} className="aurelia-atlas-lane" data-branch={lane.branch} style={{left:lane.x,top:lane.y,width:lane.width,height:lane.height}}><strong>{BRANCH_LABEL[lane.branch]}</strong><small>{lane.nodes.length} tecnologie</small></div>)}
         <svg width={layout.width} height={layout.height} className="aurelia-tech-map-edges" aria-hidden="true"><defs><marker id="aurelia-tech-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L6 3 L0 6 Z" fill="context-stroke"/></marker></defs>{layout.edges.map(edge=><path key={edge.from+"-"+edge.to} data-edge={edge.from+"-"+edge.to} data-cross={edge.crossBranch} data-highlight={selected!==null&&(edge.from===selected||edge.to===selected)} data-dim={selected!==null&&edge.from!==selected&&edge.to!==selected} d={edge.path} markerEnd="url(#aurelia-tech-arrow)"/>)}</svg>
         {layout.nodes.map(node=>{const row=rowById.get(node.id)!;return <button type="button" className="aurelia-tech-map-node" key={node.id} style={{left:node.x,top:node.y,width:node.width,height:node.height}} data-testid={"tech-node-"+node.id} data-state={row.state} data-related={(selected===null||related.has(node.id))&&(mapBranch==="all"||node.branch===mapBranch||node.id===selected)} aria-pressed={selected===node.id} onClick={()=>onSelect(node.id)}><i className="aurelia-atlas-medallion" data-branch={node.branch}><AtelierIcon name={node.branch==="casa"?"campus":node.branch==="impianto"?"reactor":node.branch==="qualita"?"quality":"research"}/></i><div className="aurelia-atlas-node-copy"><small>{BRANCH_LABEL[node.branch]}</small><strong>{row.tech.name}</strong><span>{labels[row.state]}</span></div></button>;})}
       </div></div>
     </div>
+    <button type="button" className="aurelia-atlas-minimap" aria-label="Minimappa: centra mappa" data-testid="technology-minimap" onClick={e=>{const el=scroll.current;if(!el)return;const r=e.currentTarget.getBoundingClientRect(),x=e.detail?(e.clientX-r.left)/r.width:.5,y=e.detail?(e.clientY-r.top)/r.height:.5;el.scrollTo({left:Math.max(0,x*layout.width*zoom-el.clientWidth/2),top:Math.max(0,y*layout.height*zoom-el.clientHeight/2),behavior:"instant"});}}><svg viewBox={"0 0 "+layout.width+" "+layout.height} preserveAspectRatio="none" aria-hidden="true">{layout.lanes.map(l=><rect key={l.branch} x={l.x} y={l.y} width={l.width} height={l.height} rx="10" fill="#46675f" opacity=".45"/>)}{layout.nodes.map(n=><rect key={n.id} x={n.x} y={n.y} width={n.width} height={n.height} rx="8" fill={n.id===selected?"#f4d184":"#a8c9bc"}/>)}<rect x={viewport.left/zoom} y={viewport.top/zoom} width={Math.min(layout.width,viewport.width/zoom)} height={Math.min(layout.height,viewport.height/zoom)} fill="#f4d18420" stroke="#f4d184" strokeWidth="2" vectorEffect="non-scaling-stroke"/></svg></button>
     <div className="aurelia-atlas-key">{Object.entries(labels).map(([state,label])=><span key={state} data-state={state}><i/>{label}</span>)}</div>
    </div>
  </section>;
