@@ -490,6 +490,15 @@ try{
    await page.keyboard.press("Escape");
    assert.equal(await materials.count(),0);
    await page.waitForFunction(()=>document.activeElement?.getAttribute("data-testid")==="board-materials");
+   await consolePanel.getByTestId("board-deliveries").click();
+   const deliveryDeck=consolePanel.getByTestId("contract-deliveries");
+   await deliveryDeck.waitFor({state:"visible"});
+   assert.equal(await deliveryDeck.getByTestId("delivery-ticket").count(),0,"no deliveries before first lot");
+   assert.equal(await deliveryDeck.getByTestId("delivery-cash").getAttribute("data-amount"),"0");
+   assert.equal(await deliveryDeck.getByTestId("delivery-terms").getAttribute("data-amount"),"0");
+   await page.keyboard.press("Escape");
+   assert.equal(await deliveryDeck.count(),0);
+   await page.waitForFunction(()=>document.activeElement?.getAttribute("data-testid")==="board-deliveries");
    const boardOffer=consolePanel.getByTestId("board-offer").first();
    await boardOffer.click();
    const boardDrawer=consolePanel.getByTestId("contract-board-drawer");
