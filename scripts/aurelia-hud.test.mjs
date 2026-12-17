@@ -463,6 +463,33 @@ try{
    await consolePanel.waitFor({state:"visible"});
    assert.equal(await consolePanel.getAttribute("data-view"),"board");
    assert.equal(await consolePanel.locator("[data-station]").count(),4);
+   assert.equal(await consolePanel.getByTestId("contract-arrival").count(),0,"opening board must not fake a transfer");
+   const contractTrack=consolePanel.getByTestId("contract-board-track");
+   await contractTrack.focus();
+   await page.keyboard.press("End");
+   const endScroll=await contractTrack.evaluate(el=>({left:el.scrollLeft,max:el.scrollWidth-el.clientWidth}));
+   assert.ok(Math.abs(endScroll.left-endScroll.max)<=2,"keyboard End must reach last station");
+   await page.keyboard.press("Home");
+   assert.ok(await contractTrack.evaluate(el=>el.scrollLeft<=2),"keyboard Home must return to first station");
+   await consolePanel.getByTestId("board-lines").click();
+   const dispatch=consolePanel.getByTestId("contract-dispatch");
+   await dispatch.waitFor({state:"visible"});
+   assert.ok(await dispatch.getByTestId("dispatch-line").count()>0,"built production lines must appear in dispatch");
+   await page.keyboard.press("Escape");
+   assert.equal(await dispatch.count(),0);
+   await page.waitForFunction(()=>document.activeElement?.getAttribute("data-testid")==="board-lines");
+   await consolePanel.getByTestId("board-materials").click();
+   const materials=consolePanel.getByTestId("contract-materials");
+   await materials.waitFor({state:"visible"});
+   for(const key of ["api","solvent","eccipient","vials"]){
+     const card=materials.getByTestId("material-stock-"+key);
+     assert.equal(await card.count(),1,"material stock card missing");
+     const gauge=Number(await card.getByRole("progressbar").getAttribute("aria-valuenow"));
+     assert.ok(Number.isFinite(gauge)&&gauge>=0&&gauge<=100,"material gauge out of range");
+   }
+   await page.keyboard.press("Escape");
+   assert.equal(await materials.count(),0);
+   await page.waitForFunction(()=>document.activeElement?.getAttribute("data-testid")==="board-materials");
    const boardOffer=consolePanel.getByTestId("board-offer").first();
    await boardOffer.click();
    const boardDrawer=consolePanel.getByTestId("contract-board-drawer");
