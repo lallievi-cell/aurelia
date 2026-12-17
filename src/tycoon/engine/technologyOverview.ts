@@ -47,7 +47,7 @@ export function technologyLayout(graph=technologyGraph()){
 
 /** Four persistent branch lanes, with topological columns and room for parallel nodes. */
 export function technologyAtlasLayout(graph=technologyGraph()){
- const nodeWidth=184,nodeHeight=78,gapX=58,gapY=16,pad=26,header=38;
+ const nodeWidth=210,nodeHeight=90,gapX=58,gapY=18,pad=26,header=38;
  const depthCount=Math.max(0,...graph.nodes.map(n=>n.depth))+1;
  const width=pad*2+depthCount*nodeWidth+(depthCount-1)*gapX;
  const branches=["casa","impianto","qualita","molecole"] as const;
