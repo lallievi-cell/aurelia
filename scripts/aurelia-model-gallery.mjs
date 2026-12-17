@@ -87,6 +87,19 @@ try{
    const name=family+"-"+label+".png";await page.screenshot({path:out+"/"+name,fullPage:true,timeout:60000});report.screenshots.push(name);
   }
  }
+ await page.goto("http://127.0.0.1:8081/?family=cast",{waitUntil:"domcontentloaded"});
+ await page.locator('body[data-ready="true"]').waitFor({timeout:60000});
+ assert.equal(await page.locator(".asset canvas").count(),8);
+ const cast=await page.locator(".asset").evaluateAll(cards=>cards.map(c=>({id:c.dataset.asset,version:Number(c.dataset.rigVersion),identity:JSON.parse(c.dataset.identity)})));
+ assert.equal(new Set(cast.map(c=>c.identity.hair)).size,8,"each hairstyle must be visible in the cast gallery");
+ assert.ok(cast.every(c=>c.version===5));
+ assert.equal(new Set(cast.map(c=>c.identity.presentation)).size,3);
+ report.cast=cast;
+ for(const [label,action] of [["front",null],["working","Al lavoro"],["side","Ruota vista"],["back","Ruota vista"]]){
+  if(action)await page.getByRole("button",{name:action,exact:true}).click();
+  await page.waitForTimeout(500);
+  const name="cast-"+label+".png";await page.screenshot({path:out+"/"+name,fullPage:true,timeout:60000});report.screenshots.push(name);
+ }
  assert.deepEqual(report.errors,[]);
 }finally{
  await writeFile(out+"/report.json",JSON.stringify(report,null,2));
