@@ -119,3 +119,10 @@
  .aurelia-atlas-key{gap:4px 8px;line-height:1.1}
 }
 @media(max-width:360px){.aurelia-atlas-command .aurelia-atlas-balance small{display:none}.aurelia-atlas-selection small{font-size:.68rem}.aurelia-atlas-selection button{padding-inline:6px}}
+
+/* Atlas fit: keep scaled content independent of the unscaled layout box. */
+.aurelia-atlas-map .aurelia-tech-map-scroll{position:relative;display:block;flex:1 1 0;overflow:auto;min-width:0;min-height:0}
+.aurelia-atlas-map .aurelia-tech-map-extent{display:block;position:relative;max-width:none;min-width:0;min-height:0;overflow:hidden}
+.aurelia-atlas-map .aurelia-tech-map-canvas{position:absolute;left:0;top:0;max-width:none}
+.aurelia-atlas-inspector{max-width:100%;overflow-x:hidden;box-sizing:border-box}
+.aurelia-atlas-selection>div{overflow-wrap:anywhere}
