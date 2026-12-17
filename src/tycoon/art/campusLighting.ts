@@ -87,14 +87,14 @@ export function createCampusLighting(scene:THREE.Scene){
 
 export type ContactFootprint={x:number;z:number;y:number;width:number;depth:number};
 /** Small procedural opacity texture, not an external image or shader dependency. */
-export function contactShadowPixels(size=32){
+export function contactShadowPixels(size=32,falloff=2){
   const data=new Uint8Array(size*size*4);
   for(let y=0;y<size;y++)for(let x=0;x<size;x++){
     const dx=((x+.5)/size)*2-1,dy=((y+.5)/size)*2-1;
     const r=Math.sqrt(dx*dx+dy*dy);
     const alpha=Math.max(0,1-r);
     const i=(y*size+x)*4;
-    data[i]=255;data[i+1]=255;data[i+2]=255;data[i+3]=Math.round(255*alpha*alpha);
+    data[i]=255;data[i+1]=255;data[i+2]=255;data[i+3]=Math.round(255*Math.pow(alpha,Math.max(1,Math.min(4,falloff))));
   }
   return data;
 }
@@ -108,13 +108,13 @@ export class ContactShadows {
   private name:string;
   count=0;
   private parent:THREE.Object3D;
-  constructor(parent:THREE.Object3D,options:{name?:string;opacity?:number}={}){
+  constructor(parent:THREE.Object3D,options:{name?:string;opacity?:number;falloff?:number;color?:string}={}){
     this.parent=parent;this.name=options.name??"aurelia-contact-shadows";
-    this.texture=new THREE.DataTexture(contactShadowPixels(),32,32,THREE.RGBAFormat);
+    this.texture=new THREE.DataTexture(contactShadowPixels(32,options.falloff??2),32,32,THREE.RGBAFormat);
     this.texture.minFilter=THREE.LinearFilter;this.texture.magFilter=THREE.LinearFilter;
     this.texture.needsUpdate=true;
     this.geometry.rotateX(-Math.PI/2);
-    this.material=new THREE.MeshBasicMaterial({color:"#304640",map:this.texture,transparent:true,opacity:options.opacity??.38,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+    this.material=new THREE.MeshBasicMaterial({color:options.color??"#304640",map:this.texture,transparent:true,opacity:options.opacity??.38,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
   }
   update(points:readonly ContactFootprint[]){
     const valid=points.filter(p=>[p.x,p.y,p.z,p.width,p.depth].every(Number.isFinite)&&p.width>0&&p.depth>0);

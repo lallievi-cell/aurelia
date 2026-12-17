@@ -345,7 +345,7 @@ export class ThreeCampus {
     this.lightRig=createCampusLighting(this.scene);
     this.lightRig.configure(this.renderer,this.renderBudget.tier);
     this.contactShadows=new ContactShadows(this.scene);
-    this.staffContactShadows=new ContactShadows(this.scene,{name:"aurelia-staff-contact-shadows",opacity:.43});
+    this.staffContactShadows=new ContactShadows(this.scene,{name:"aurelia-staff-contact-shadows",opacity:.54,falloff:1.55,color:"#263C43"});
 
     // 5. Add Groups to Scene (Environment first as background foundation)
     this.scene.add(this.environmentGroup);
@@ -2516,7 +2516,7 @@ export class ThreeCampus {
       this.lightRig?.beforeRender(this.renderer,now,continuous);
       this.layoutRoomLabels();
       this.layoutStaffStatusBadges();
-      this.staffContactShadows?.update(this.staffAgents.map(a=>({x:a.group.position.x,z:a.group.position.z,y:a.currentPos.y+.004,width:.55,depth:.46})));
+      this.staffContactShadows?.update(this.staffAgents.map(a=>({x:a.group.position.x,z:a.group.position.z,y:a.currentPos.y+.004,width:.60,depth:.49})));
       this.renderer.render(this.scene, this.camera);
       this.renderedFrames++;this.frameDirty=false;
       if(now-this.lastEvidenceMs>=500||!continuous){

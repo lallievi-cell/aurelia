@@ -62,7 +62,7 @@ async function capture(page,result,label){
   const stats=JSON.parse(await canvas.getAttribute("data-render-stats")||"null");
   assert.ok(stats&&stats.frames>0&&stats.terrainBuilds>=1&&stats.calls>0,"render instrumentation must reflect a drawn scene");
   const agents=JSON.parse(await canvas.getAttribute("data-staff-agents")||"[]");
-  assert.ok(agents.length>0&&agents.every(a=>a.rigVersion===7&&a.identity?.skin&&a.identity?.hair&&a.identity?.body&&a.identity?.face&&["walking","blocked","idle","waiting","ready","working","support","resting"].includes(a.rigPose)),"all live staff use the articulated rig");
+  assert.ok(agents.length>0&&agents.every(a=>a.rigVersion===8&&a.identity?.skin&&a.identity?.hair&&a.identity?.body&&a.identity?.face&&["walking","blocked","idle","waiting","ready","working","support","resting"].includes(a.rigPose)),"all live staff use the articulated rig");
   assert.ok(stats.roomLabels.visible.length<=stats.roomLabels.total);
   assert.equal(new Set(stats.roomLabels.visible).size,stats.roomLabels.visible.length);
   metrics.renderer=stats;

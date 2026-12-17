@@ -470,7 +470,7 @@ test("all six staff roles have articulated limbs, deterministic identity and gro
    assert.ok(geos.size<=5&&mats.size<=12);
    let triangles=0;rig.root.traverse(o=>{if(o.isMesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});
    assert.ok(triangles<=16000,role+" triangle budget "+triangles);
-   assert.equal(rig.root.userData.rigVersion,7);
+   assert.equal(rig.root.userData.rigVersion,8);
    assert.equal(rig.root.userData.silhouette,"tailored-r5");
    assert.ok([...geos].some(g=>g.type==="LatheGeometry"));
    for(const arm of rig.arms){assert.equal(arm.joint.parent,arm.pivot);assert.equal(arm.end.parent,arm.joint);}
@@ -1164,4 +1164,20 @@ test("R11.1 focused staff uses a dedicated tighter envelope without changing gen
   assert.ok(next.span<=prior.span+1e-8&&next.span>=CAMERA_MIN_ZOOM&&next.span<=CAMERA_MAX_ZOOM);assert.ok(Object.values(next.target).every(Number.isFinite));if(next.span<prior.span-.01)improved++;
  }
  assert.ok(improved>0,"focus should actually gain pixels in constrained layouts");
+});
+
+
+test("R11.2 material hierarchy and staff contact shadows preserve shared draw budget",()=>{
+ const relativeLuminance=m=>{const c=m.material.color;return .2126*c.r+.7152*c.g+.0722*c.b;};
+ const gmp=createStaffRig("operator","r11-ppe","gmp","Marco Riva"),lab=createStaffRig("scientist","r11-lab","lab","Elena Conti");
+ const parent=new THREE.Group(),batch=new StaffBatch(parent);
+ try{
+  const hood=gmp.head.getObjectByName("staff-gmp-hood"),coat=gmp.body.getObjectByName("staff-garment-gmp-suit"),sole=gmp.root.getObjectByName("staff-shoe-sole"),glove=gmp.root.getObjectByName("staff-hand-palm");
+  assert.ok(relativeLuminance(hood)>relativeLuminance(coat));assert.ok(relativeLuminance(coat)>relativeLuminance(sole));assert.ok(relativeLuminance(sole)>relativeLuminance(glove));
+  assert.ok(relativeLuminance(lab.body.getObjectByName("staff-garment-lab-coat"))<.8);
+  batch.setRigs([gmp,lab]);batch.update();assert.ok(batch.stats().batches<=5);
+  const old=contactShadowPixels(32),newShadow=contactShadowPixels(32,1.55);const alpha=p=>p.filter((_,i)=>i%4===3).reduce((a,b)=>a+b,0);
+  assert.ok(alpha(newShadow)>alpha(old));assert.equal(newShadow[3],0);assert.equal(newShadow.length,old.length);
+  const shadows=new ContactShadows(parent,{name:"staff-test-shadow",opacity:.54,falloff:1.55,color:"#263C43"});try{shadows.update([{x:0,y:.004,z:0,width:.60,depth:.49}]);assert.equal(shadows.count,1);const mesh=parent.getObjectByName("staff-test-shadow");assert.equal(mesh.count,1);assert.equal(mesh.material.opacity,.54);assert.equal(mesh.material.depthWrite,false);}finally{shadows.dispose();}
+ }finally{batch.dispose();for(const r of [gmp,lab]){const gs=new Set(),ms=new Set();r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}}
 });
