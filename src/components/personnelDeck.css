@@ -64,3 +64,67 @@
 .aurelia-recruit-add{display:grid;gap:4px;font-size:.75rem;font-weight:700}
 .aurelia-recruit-add select{min-width:0;min-height:44px;background:#f1f0e2;border:1px solid #8da597;border-radius:7px;padding:6px}
 @media(max-height:500px) and (orientation:landscape){.aurelia-recruit-deck .aurelia-personnel-token{flex-basis:190px}.aurelia-recruit-comparison{width:min(590px,100%)}}
+
+/* MG5d — six real ability levels and training decision panel. */
+.aurelia-career-deck{padding:9px;border:1px solid #9aaf9b;border-radius:9px;background:linear-gradient(145deg,#f3efdf,#dce7d7)}
+.aurelia-career-rank{display:flex;align-items:center;gap:10px;padding:8px;background:linear-gradient(135deg,#30564b,#25413f);border:1px solid #ad9b6b;border-radius:8px;color:#f5e8ca}
+.aurelia-career-rank>div{display:grid;min-width:0;gap:3px}
+.aurelia-career-rank small{font-size:.72rem;color:#c9dcca}
+.aurelia-career-medal{position:relative;display:grid;place-items:center;flex:none;width:47px;height:47px;background:#d3b775;border:2px solid #efdfb3;border-radius:50%;color:#284b40;box-shadow:0 3px 6px #0005}
+.aurelia-career-medal .atelier-icon{width:26px;height:26px}
+.aurelia-career-medal b{position:absolute;bottom:-3px;right:-3px;display:grid;place-items:center;width:20px;height:20px;background:#294840;border:1px solid #d5bd85;border-radius:50%;color:#ffebbe;font-size:.72rem}
+.aurelia-career-ladder{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding-block:5px}
+.aurelia-career-ladder>div{display:grid;gap:3px;justify-items:center;min-width:0}
+.aurelia-career-ladder>div>span{display:grid;place-items:center;width:100%;height:34px;background:#c3d1c5;color:#6b8276;border:1px solid #9bac9f;border-radius:6px;font-weight:800;font-size:.87rem}
+.aurelia-career-ladder>div[data-state=passed]>span{background:#527d68;color:#fff4db;border-color:#416b59}
+.aurelia-career-ladder>div[data-state=current]>span{background:linear-gradient(#e9d8ae,#c1a06b);color:#2c463d;border:2px solid #9f814b;box-shadow:0 2px 6px #17372b25}
+.aurelia-career-ladder .atelier-icon{width:18px;height:18px}
+.aurelia-career-ladder small{font-size:.58rem;font-weight:700;color:#466456;white-space:nowrap}
+.aurelia-career-note{font-size:.69rem;color:#4b6a5a;line-height:1.35}
+.aurelia-personnel-rank{display:flex;flex-wrap:wrap;align-items:center;gap:4px;color:#f1d49a;font-size:.68rem}
+.aurelia-personnel-rank .atelier-icon{width:14px;height:14px;flex:none}
+.aurelia-personnel-rank small{font-size:.64rem;color:#d4dfd3}
+.aurelia-personnel-dossier-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.aurelia-personnel-dossier-actions button[aria-pressed=true]{border-color:#a88b53;background:#ead8ae;color:#264239}
+.aurelia-personnel-promotion{position:absolute;z-index:6;left:50%;bottom:8px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px);width:max-content;padding:8px 12px;border:1px solid #e6ca88;border-radius:9px;background:#264b40f5;color:#f5e4bd;box-shadow:0 4px 16px #0005;pointer-events:none;animation:aurelia-personnel-promote .35s ease-out both}
+.aurelia-personnel-promotion .atelier-icon{width:26px;height:26px;flex:none;color:#f1ce7d}
+.aurelia-personnel-promotion>span{display:grid;gap:2px;min-width:0;font-size:.8rem}
+.aurelia-personnel-promotion small{font-size:.69rem;color:#d3e2cf}
+@keyframes aurelia-personnel-promote{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(prefers-reduced-motion:reduce){.aurelia-personnel-promotion{animation:none}}
+@media(max-height:500px) and (orientation:landscape){.aurelia-personnel-token{min-height:110px}.aurelia-personnel-promotion{bottom:4px}}
+
+/* MG5e — common-room cards and report-backed wellbeing readouts. */
+.aurelia-personnel-tools{display:flex;gap:4px;flex:none}
+.aurelia-welfare-deck{display:flex}
+.aurelia-welfare-readouts{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:5px 8px;background:#254641}
+.aurelia-welfare-readouts>div,.aurelia-welfare-readouts>button{display:grid;gap:3px;align-content:center;min-width:0;min-height:44px;background:#34574e;border:1px solid #6d8d78;border-radius:6px;padding:4px 6px;text-align:left}
+.aurelia-welfare-readouts>button{border-color:#bca16d;color:#f5e4bd}
+.aurelia-welfare-readouts small{font-size:.65rem;overflow-wrap:anywhere;color:#d4dfd3}
+.aurelia-welfare-readouts strong{font-size:.93rem;color:#f1d49a;font-variant-numeric:tabular-nums}
+.aurelia-welfare-readouts i{height:5px;background:#182f33;border-radius:3px;overflow:hidden}
+.aurelia-welfare-readouts i b{display:block;height:100%;background:#9dd1a6}
+.aurelia-welfare-track{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;gap:9px;padding:9px}
+.aurelia-welfare-station{display:grid;align-content:start;min-width:0;gap:5px;border:1px solid #91aa96;border-radius:9px;background:linear-gradient(#41645b,#294741);padding:7px;box-shadow:0 3px 7px #0004}
+.aurelia-welfare-art{display:grid;place-items:center;overflow:hidden;aspect-ratio:4/3;width:100%;max-height:140px;border:1px solid #a48d5d;background:#233f3b;border-radius:7px}
+.aurelia-welfare-art img{width:100%;height:100%;object-fit:contain}
+.aurelia-welfare-art .atelier-icon{width:44px;height:44px;color:#e3c88d}
+.aurelia-welfare-station>header{display:grid;gap:2px;color:#f4ebd6}
+.aurelia-welfare-station small{font-size:.7rem;color:#d4dfd3}
+.aurelia-welfare-station-body{display:grid;gap:4px}
+.aurelia-welfare-station-body p{font-size:.75rem;color:#d4dfd3}
+.aurelia-welfare-station-body button{display:flex;justify-content:space-between;align-items:center;min-height:44px;min-width:0;gap:4px;padding:5px;border:1px solid #819d89;border-radius:6px;background:#35584e;color:#f2e7cb;text-align:left;font-size:.73rem}
+.aurelia-welfare-station-body button span{display:grid;gap:2px}
+.aurelia-welfare-station-body button .atelier-icon{width:18px;height:18px;flex:none}
+.aurelia-welfare-station-body button[data-state=ready]{border-color:#b9d1a2}
+.aurelia-welfare-station-body button[data-state=unequipped],.aurelia-welfare-station-body button[data-state=disconnected]{border-color:#d6a18a}
+.aurelia-welfare-station-body .aurelia-welfare-build{background:#d3b775;color:#264239;font-weight:700;justify-content:center;text-align:center}
+.aurelia-welfare-build:disabled{opacity:.55}
+.aurelia-welfare-footnote{flex:none;font-size:.65rem;color:#c6d6c6;padding:4px 8px}
+.aurelia-welfare-person,.aurelia-welfare-visit{display:grid;gap:5px;padding:7px;border:1px solid #98ad97;border-radius:7px;background:#eff0df;color:#294a3e;text-align:left}
+.aurelia-welfare-person{grid-template-columns:48px minmax(0,1fr);align-items:center;min-height:56px}
+.aurelia-welfare-person>span:last-child,.aurelia-welfare-visit{display:grid;gap:3px}
+.aurelia-welfare-person small,.aurelia-welfare-visit small{font-size:.72rem;color:#466456}
+.aurelia-welfare-visit button{min-height:44px;border:1px solid #9cad99;border-radius:6px;font-size:.73rem}
+@media(max-width:390px){.aurelia-personnel-tools button{padding-inline:6px;font-size:.72rem}.aurelia-welfare-readouts{padding-inline:3px;gap:3px}.aurelia-welfare-readouts>div,.aurelia-welfare-readouts>button{padding:3px}.aurelia-welfare-readouts small{font-size:.58rem}}
+@media(max-height:500px) and (orientation:landscape){.aurelia-welfare-deck{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);grid-template-rows:auto minmax(0,1fr) auto}.aurelia-welfare-deck>.aurelia-personnel-command{grid-area:1/1}.aurelia-welfare-readouts{grid-area:1/2;padding:2px;gap:3px}.aurelia-welfare-track{grid-area:2/1/3/3;padding:4px;gap:5px}.aurelia-welfare-station{grid-template-columns: minmax(70px,1fr) minmax(90px,1.1fr);padding:5px;gap:4px}.aurelia-welfare-art{grid-column:1;grid-row:1/3;max-height:100px}.aurelia-welfare-station>header{grid-column:2}.aurelia-welfare-station-body{grid-column:2}.aurelia-welfare-footnote{grid-area:3/1/4/3}}

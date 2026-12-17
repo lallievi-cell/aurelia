@@ -63,3 +63,9 @@ The same seeded staffRig used by the campus is rendered into a 192px bust portra
 
 ## MG5c — candidate selection
 Dedicated recruitment gallery using the same rig portraits and recruitmentOverview, with role/sort controls, a two-person comparison of skill, personality, actual costs, vacancies and expiry. Hiring uses existing hire action and guardrails. Existing management remains accessible. HUD comparison tests added. MG5a–c integrated on validated MG4 main; device and CI review pending.
+
+## MG5d — career and veteran progression
+Six-level milestone ladder driven by staffCareer, earned veteran medal, actual training economics and rank on gallery cards. Explicit distinction between experience promotions and training: training does not directly assign veteran perks. Career-first dossier option and notification only for observed skill increases, with reduced-motion treatment. No new perks or progression rules, and no fabricated promotion history. HUD tests check real saved ability, current milestone and training summary. Stacked on MG5a–c; integrated CI and device acceptance pending.
+
+## MG5e — life on campus and welfare
+Dedicated bounded welfare view with actual staffWelfare metrics, 3D room catalog art for lounge and canteen, operational capacity/status, links to rooms and existing connected build sites. Staff energy and morale detail prioritizes production/QC, while visit details show only current reported visits. The existing first-lot activation gate and automatic recovery remain unchanged; capacity is not claimed to be live occupancy. HUD and first-lot smoke exercise new navigation and real furnishing. Stacked on MG5d; integrated checks and device review pending.
