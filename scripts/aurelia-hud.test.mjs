@@ -139,6 +139,15 @@ try{
    assert.equal(await guide.locator('[data-atelier="readout"]').count(),4);
    assert.equal(await guide.getByRole("button",{name:"Chiudi guida",exact:true}).getAttribute("data-atelier"),"command");
    assert.equal(await page.locator('.aurelia-dock [data-atelier="navigation"] .atelier-icon').count(),6);
+   const commandDock=page.getByTestId("campus-command-dock");
+   assert.deepEqual(await commandDock.getByRole("button").evaluateAll(buttons=>buttons.map(b=>b.getAttribute("data-dock-group"))),["campus","operations","science","science","management","management"]);
+   assert.equal(await commandDock.locator('[aria-current="page"]').count(),1);
+   assert.equal(await commandDock.locator('[aria-current="page"]').getAttribute("aria-label"),"Campus");
+   for(const button of await commandDock.getByRole("button").all()){
+    const flagged=await button.getAttribute("data-attention")==="true";
+    assert.equal(await button.locator(".atelier-dock-lamp").count(),Number(flagged));
+    assert.equal(Boolean(await button.getAttribute("aria-description")),flagged);
+   }
    const contrast=await guide.getByTestId("guide-visibility").evaluate(el=>{
     const luminance=rgb=>{const a=rgb.match(/[\d.]+/g).slice(0,3).map(v=>{const x=Number(v)/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4});return .2126*a[0]+.7152*a[1]+.0722*a[2];};
     const c=getComputedStyle(el),a=luminance(c.color),b=luminance(c.backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
@@ -184,6 +193,7 @@ try{
       await page.keyboard.press("Escape");
     }else await button.click();
     assert.equal(await button.getAttribute("aria-current"),"page");
+    assert.equal(await commandDock.locator('[aria-current="page"]').count(),1,"dock must identify exactly one current destination");
     if(id!=="map"){
       await workspace.waitFor({state:"visible"});
       assert.equal(await workspace.getAttribute("data-workspace"),id);
