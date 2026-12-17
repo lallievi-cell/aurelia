@@ -112,6 +112,10 @@ try{
  await page.screenshot({path:out+"/outfits-front.png",fullPage:true,timeout:60000});report.screenshots.push("outfits-front.png");
  await page.getByRole("button",{name:"Ruota vista",exact:true}).click();
  await page.screenshot({path:out+"/outfits-side.png",fullPage:true,timeout:60000});report.screenshots.push("outfits-side.png");
+ await page.goto("http://127.0.0.1:8081/?family=motion",{waitUntil:"domcontentloaded"});
+ await page.locator('body[data-ready="true"]').waitFor({timeout:60000});assert.equal(await page.locator(".asset canvas").count(),6);
+ const motion=await page.locator(".asset").evaluateAll(cards=>cards.map(c=>c.dataset.motionStyle));assert.equal(new Set(motion).size,6);report.motionStyles=motion.map(s=>JSON.parse(s));
+ for(let i=0;i<4;i++){const name="motion-phase-"+i+".png";await page.screenshot({path:out+"/"+name,fullPage:true,timeout:60000});report.screenshots.push(name);await page.getByRole("button",{name:"Fase successiva",exact:true}).click();}
  assert.deepEqual(report.errors,[]);
 }finally{
  await writeFile(out+"/report.json",JSON.stringify(report,null,2));
