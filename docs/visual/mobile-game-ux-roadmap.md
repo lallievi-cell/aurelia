@@ -12,3 +12,6 @@ Finance #113 passed Engine and HUD and merged at c55b476b91abeece16127ec66d327ae
 
 ## MG2a — atlas navigation and composition
 Implemented four branch lanes with topological columns, minimap showing viewport, overview zoom, custom pointer panning and two-pointer anchored pinch. Actual dependencies unchanged. Geometry and browser control tests added. Original individual technology art, richer node treatment, gesture QA on real hardware and visual acceptance remain MG2b. No device performance claim.
+
+## MG2b — individual technology art
+25 distinct curated 3D portrait compositions, using existing original Aurelia campus props with per-technology lighting and model levels, plus four multi-prop compositions. Runtime 192px square rendering via shared serialized preview queue/cache; only visible nodes request artwork and tiny overview retains glyphs. No external/generated illustration files claimed. Rendering and actual screenshot review on device are still needed; graceful glyph fallback if WebGL unavailable. Tests check catalog references, distinct compositions and portrait slots. MG2c next: unlock feedback and animation.
