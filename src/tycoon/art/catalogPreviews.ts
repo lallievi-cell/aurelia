@@ -31,6 +31,16 @@ export function researchStationPortrait(stage:Stage):Promise<string|undefined>{
 export function researchProgramPortrait(code:string,modality:Modality):Promise<string|undefined>{
  const spec=programArt(code,modality);return enqueue("research-program:"+modality+":"+spec.variant,undefined,undefined,spec);
 }
+export type ContractStation="offers"|"queue"|"production"|"release";
+export const CONTRACT_STATION_ART:Record<ContractStation,PortraitSpec>={
+ offers:{props:[{id:"sala",scale:.85,x:-.30},{id:"registro",scale:.65,x:.72,z:.2}],accent:"#e5c290",motif:"Negoziazione e firma"},
+ queue:{props:[{id:"transpallet",scale:.9,x:-.35},{id:"dossier",scale:.64,x:.65,z:-.15}],accent:"#9bc6ae",motif:"Logistica e pianificazione"},
+ production:{props:[{id:"reattore",level:2,scale:.84,x:-.55},{id:"filtro",scale:.72,x:.6,z:.1}],accent:"#87c7ca",motif:"Produzione e filtrazione"},
+ release:{props:[{id:"hplc",level:2,scale:.84,x:-.5},{id:"bilancia",scale:.7,x:.63,z:.1}],accent:"#b9aee2",motif:"Analisi e rilascio qualità"}
+};
+export function contractStationPortrait(station:ContractStation):Promise<string|undefined>{
+ return enqueue("contract-station:"+station,undefined,CONTRACT_STATION_ART[station]);
+}
 function portraitAsset(spec:PortraitSpec):StarterAsset|undefined{
  const children:StarterAsset[]=[];const root=new THREE.Group();
  try{for(const prop of spec.props){const child=hasStarterAsset(prop.id)?createStarterAsset(prop.id,prop.level??1):hasProductionAsset(prop.id)?createProductionAsset(prop.id,prop.level??1):undefined;if(!child){for(const a of children)a.dispose();return;}children.push(child);child.root.position.set(prop.x??0,0,prop.z??0);child.root.scale.setScalar(prop.scale??1);child.root.rotation.y=prop.rotation??0;root.add(child.root);}}catch(error){for(const a of children)a.dispose();throw error;}
