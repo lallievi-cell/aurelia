@@ -2352,9 +2352,15 @@ function Pips({ n }: { n: number }) {
 
 function StaffCareerPanel({game,member,apply,compact=false}:{game:Game;member:Game["staff"][number];apply:(g:Game|string)=>void;compact?:boolean}){
  const career=staffCareer(game,member);
- return <section className="aurelia-career-panel" data-testid={"staff-career-"+member.id} data-training-state={career.reason??"available"}>
-  <div className="aurelia-career-heading"><strong>Carriera</strong><span>Abilità {member.skill}/6</span></div>
-  <Pips n={member.skill}/>
+ const salaryIncrease=career.nextSalary-member.salary;
+ return <section className="aurelia-career-panel aurelia-career-deck" data-testid={"staff-career-"+member.id} data-training-state={career.reason??"available"}>
+  <div className="aurelia-career-heading"><strong>Percorso di carriera</strong><span>Abilità {member.skill}/6</span></div>
+  <div className="aurelia-career-rank" data-testid="career-rank" data-skill={member.skill}>
+   <span className="aurelia-career-medal" aria-hidden="true"><AtelierIcon name={member.veteran?"quality":"staff"}/><b>{member.skill}</b></span>
+   <div><strong>{member.veteran?member.veteran.name:career.max?"Abilità massima":ROLE_LABEL[member.role]}</strong><small>{member.veteran?"Specializzazione acquisita":career.max?"Livello 6 raggiunto":"Livello "+member.skill+" di 6"}</small></div>
+  </div>
+  <div className="aurelia-career-ladder" role="list" aria-label="Livelli di abilità">{Array.from({length:6},(_,i)=>i+1).map(level=><div key={level} role="listitem" data-testid={"career-level-"+level} data-state={level<member.skill?"passed":level===member.skill?"current":"locked"} aria-current={level===member.skill?"step":undefined} aria-label={"Livello "+level+(level===member.skill?", attuale":level<member.skill?", raggiunto":", non raggiunto")}><span>{level<member.skill?<AtelierIcon name="check"/>:level}</span><small>{level===member.skill?"Attuale":level===5?"Veterano*":level===6?"Max":""}</small></div>)}</div>
+  {!member.veteran&&!career.max&&<small className="aurelia-career-note">* Una promozione tramite esperienza al livello 5 o 6 può conferire una specializzazione. La formazione aumenta l'abilità, ma non assegna direttamente una specializzazione.</small>}
   {career.max?<p className="text-sm text-mist">Livello massimo raggiunto.</p>:<>
    <div className="aurelia-career-heading"><small>Esperienza verso il livello {career.nextSkill}</small><small>{career.xp}/{career.target} XP</small></div>
    <div role="progressbar" aria-label="Esperienza verso il prossimo livello" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(career.progress)} className="aurelia-career-progress"><i style={{width:career.progress+"%"}}/></div>
@@ -2362,7 +2368,7 @@ function StaffCareerPanel({game,member,apply,compact=false}:{game:Game;member:Ga
   </>}
   {member.veteran&&<div className="aurelia-career-veteran"><small>Specializzazione veterana</small><strong>{member.veteran.name}</strong><p className="text-sm text-mist">{member.veteran.note}</p></div>}
   {!career.max&&<details className="aurelia-inspector-disclosure aurelia-career-training" open={compact?undefined:true}><summary><span><strong>Formazione</strong><small>{career.reason==="tech"?"Ricerca necessaria":career.reason==="cash"?"Cassa insufficiente":"Passa subito al livello "+career.nextSkill}</small></span><ChevronDown className="h-4 w-4" aria-hidden="true"/></summary>
-   <div className="grid gap-2"><div className="aurelia-recruit-summary"><div><small>Investimento una tantum</small><strong>{euro(career.cost)}</strong></div><div><small>Nuovo stipendio / sett.</small><strong>{euro(career.nextSalary)}</strong></div></div>
+   <div className="grid gap-2"><div className="aurelia-recruit-summary"><div><small>Investimento una tantum</small><strong data-testid="career-training-cost">{euro(career.cost)}</strong></div><div><small>Nuovo stipendio / sett.</small><strong data-testid="career-next-salary">{euro(career.nextSalary)}</strong></div><div><small>Aumento settimanale</small><strong>+{euro(salaryIncrease)}</strong></div><div><small>Cassa dopo formazione</small><strong>{game.cash>=career.cost?euro(game.cash-career.cost):"Insufficiente"}</strong></div></div>
     <p className="text-sm text-mist">Aumenta l'abilità di un livello. Lo stipendio aumenta dell'8%.</p>
     {career.reason==="tech"&&<p className="text-sm text-amber">Sblocca la tecnologia Formazione nella ricerca.</p>}
     {career.reason==="cash"&&<p className="text-sm text-amber">Mancano {euro(career.cost-game.cash)} per formare questa persona.</p>}
@@ -2371,7 +2377,7 @@ function StaffCareerPanel({game,member,apply,compact=false}:{game:Game;member:Ga
  </section>;
 }
 const staffPoseLabel={walking:"In arrivo",blocked:"Percorso bloccato",idle:"In attesa",waiting:"In attesa",ready:"Pronto alla postazione",working:"In lavorazione",support:"Supporto operativo",resting:"In pausa"} as const;
-function StaffInspector({game,member,apply,onRoom,onTeam}:{game:Game;member:Game["staff"][number];apply:(g:Game|string)=>void;onRoom:(id:string)=>void;onTeam:()=>void}){
+function StaffInspector({game,member,apply,onRoom,onTeam,careerFirst=false}:{game:Game;member:Game["staff"][number];apply:(g:Game|string)=>void;onRoom:(id:string)=>void;onTeam:()=>void;careerFirst?:boolean}){
  const row=staffPresentation(game).find(p=>p.staffId===member.id);
  const assigned=game.rooms.find(r=>r.id===member.roomId);
  const physical=row?game.rooms.find(r=>r.id===game.tiles[row.cell.r]?.[row.cell.c]?.roomId):undefined;
@@ -2386,6 +2392,7 @@ function StaffInspector({game,member,apply,onRoom,onTeam}:{game:Game;member:Game
    <div className="flex items-center gap-3"><span className="seal" style={{background:ROLE_INK[member.role]}}>{mono(member.name)}</span><div className="min-w-0 flex-1"><p className="aurelia-room-kicker">STATO DEL PERSONALE</p><p data-testid="staff-inspector-pose" className="font-semibold" data-pose={row?.pose??"idle"}>{staffPoseLabel[row?.pose??"idle"]}</p><p className="text-sm text-mist">{dutyOf(game,member)}</p></div></div>
    <div className="aurelia-room-indicators"><div><span>Energia</span><strong>{energy}%</strong><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:energy+"%"}}/></span></div><div><span>Morale</span><strong>{morale}%</strong><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:morale+"%"}}/></span></div><div><span>Abilità</span><strong>{member.skill}/6</strong></div></div>
   </section>
+  {careerFirst&&<StaffCareerPanel game={game} member={member} apply={apply}/>}
   <section className="aurelia-inspector-section grid gap-2"><h3 className="aurelia-section-title">Attività e posizione</h3>
    <p className="text-sm"><span className="text-mist">Posizione registrata · </span>{physical?roomDef(physical.type).name:"Corridoio / campus"}</p>
    <p className="text-sm"><span className="text-mist">Assegnazione · </span>{assigned?roomDef(assigned.type).name:"Non assegnato"}</p>
@@ -2397,7 +2404,7 @@ function StaffInspector({game,member,apply,onRoom,onTeam}:{game:Game;member:Game
    <div className="grid gap-1">{member.roomId&&<AtelierCommand onClick={()=>apply(assign(game,member.id,null))}>Libera assegnazione</AtelierCommand>}{seats.map(s=><AtelierCommand key={s.id} disabled={!s.open||s.here} onClick={()=>apply(assign(game,member.id,s.id))}>{s.name} · {s.used}/{s.cap}{s.here?" · Attuale":""}</AtelierCommand>)}</div>
    <AtelierCommand data-testid="staff-inspector-roster" onClick={onTeam}>Gestisci tutto il personale</AtelierCommand>
   </section>
-  <StaffCareerPanel game={game} member={member} apply={apply}/>
+  {!careerFirst&&<StaffCareerPanel game={game} member={member} apply={apply}/>}
  </div>;
 }
 
@@ -2464,9 +2471,22 @@ function PersonnelDeck({game,apply,onRoom,onStaff,onManage,onRecruit}:{game:Game
  const [selected,setSelected]=useState<string|null>(null);
  const origin=useRef<HTMLButtonElement|null>(null);
  const closeButton=useRef<HTMLButtonElement>(null);
+ const [careerFirst,setCareerFirst]=useState(false);
+ const previousSkills=useRef<Map<string,number>|null>(null);
+ const [promotion,setPromotion]=useState<{name:string;skill:number;count:number}|null>(null);
+ const skillSignature=JSON.stringify(game.staff.map(s=>[s.id,s.name,s.skill]));
+ useEffect(()=>{
+  const rows=JSON.parse(skillSignature) as [string,string,number][];
+  const before=previousSkills.current;
+  previousSkills.current=new Map(rows.map(([id,,skill])=>[id,skill]));
+  if(!before)return;
+  const promoted=rows.filter(([id,,skill])=>before.has(id)&&skill>before.get(id)!);
+  if(promoted.length){const [,name,skill]=promoted[promoted.length-1]!;setPromotion({name,skill,count:promoted.length});}
+ },[skillSignature]);
+ useEffect(()=>{if(!promotion)return;const timeout=window.setTimeout(()=>setPromotion(null),4800);return()=>window.clearTimeout(timeout);},[promotion]);
  const overview=staffOverview(game,role,filter,query);
  const member=game.staff.find(s=>s.id===selected);
- const close=()=>{setSelected(null);requestAnimationFrame(()=>origin.current?.focus());};
+ const close=()=>{setSelected(null);setCareerFirst(false);requestAnimationFrame(()=>origin.current?.focus());};
  useEffect(()=>{if(member)closeButton.current?.focus();},[selected]);
  useEffect(()=>{if(selected&&!member)setSelected(null);},[selected,member]);
  return <section className="aurelia-personnel-deck" data-testid="staff-console" data-view="deck" onKeyDown={e=>{if(e.key==="Escape"&&member){e.stopPropagation();e.preventDefault();close();}}}>
@@ -2477,15 +2497,17 @@ function PersonnelDeck({game,apply,onRoom,onStaff,onManage,onRecruit}:{game:Game
    {overview.visible.map(s=>{
     const pose=overview.snapshots.get(s.id)?.pose??"idle";
     const room=game.rooms.find(r=>r.id===s.roomId);
+    const career=staffCareer(game,s);
     return <button key={s.id} type="button" className="aurelia-personnel-token" data-testid={"personnel-token-"+s.id} data-pose={pose} aria-pressed={s.id===selected} onClick={e=>{origin.current=e.currentTarget;setSelected(s.id);}}>
      <PersonnelPortrait game={game} member={s}/>
-     <span className="aurelia-personnel-copy"><strong>{s.name}</strong><small>{ROLE_LABEL[s.role]} · {TRAIT_LABEL[s.trait]}</small><span className="aurelia-personnel-pose" data-pose={pose}>{staffPoseLabel[pose]}</span><small>{room?roomDef(room.type).name:"Non assegnato"}</small></span>
+     <span className="aurelia-personnel-copy"><strong>{s.name}</strong><small>{ROLE_LABEL[s.role]} · {TRAIT_LABEL[s.trait]}</small><span className="aurelia-personnel-pose" data-pose={pose}>{staffPoseLabel[pose]}</span><small>{room?roomDef(room.type).name:"Non assegnato"}</small><span className="aurelia-personnel-rank" data-testid={"personnel-rank-"+s.id}><AtelierIcon name={s.veteran?"quality":"staff"}/><b>Liv. {s.skill}</b><small>{s.veteran?"Veterano":career.max?"Max":Math.round(career.progress)+"% XP"}</small></span></span>
      <span className="aurelia-personnel-meters"><span title="Energia"><small>E {Math.round(energyOf(s))}%</small><i><b style={{width:energyOf(s)+"%"}}/></i></span><span title="Morale"><small>M {Math.round(moraleOf(s))}%</small><i><b style={{width:moraleOf(s)+"%"}}/></i></span></span>
     </button>;
    })}
    {!overview.visible.length&&<div className="aurelia-personnel-empty"><p>Nessun personaggio corrisponde ai filtri.</p><button type="button" onClick={()=>{setRole("tutti");setFilter("all");setQuery("");}}>Azzera filtri</button></div>}
   </div>
-  {member&&<aside className="aurelia-personnel-drawer" data-testid="personnel-dossier" aria-label={"Profilo di "+member.name}><header><div><strong>{member.name}</strong><small>{ROLE_LABEL[member.role]}</small></div><button type="button" ref={closeButton} aria-label="Chiudi profilo" onClick={close}><X size={20}/></button></header><AtelierCommand onClick={()=>onStaff(member.id)}>Inquadra nel campus</AtelierCommand><StaffInspector game={game} member={member} apply={apply} onRoom={onRoom} onTeam={close}/></aside>}
+  {promotion&&<div className="aurelia-personnel-promotion" role="status" data-testid="personnel-promotion"><AtelierIcon name="quality"/><span><strong>{promotion.name} · Livello {promotion.skill}</strong><small>{promotion.count>1?promotion.count+" promozioni":"Abilità aumentata"}</small></span></div>}
+  {member&&<aside className="aurelia-personnel-drawer" data-testid="personnel-dossier" aria-label={"Profilo di "+member.name}><header><div><strong>{member.name}</strong><small>{ROLE_LABEL[member.role]}</small></div><button type="button" ref={closeButton} aria-label="Chiudi profilo" onClick={close}><X size={20}/></button></header><div className="aurelia-personnel-dossier-actions"><AtelierCommand onClick={()=>onStaff(member.id)}>Inquadra nel campus</AtelierCommand><AtelierCommand aria-pressed={careerFirst} onClick={()=>setCareerFirst(v=>!v)}>{careerFirst?"Attività prima":"Carriera prima"}</AtelierCommand></div><StaffInspector game={game} member={member} apply={apply} onRoom={onRoom} onTeam={close} careerFirst={careerFirst}/></aside>}
  </section>;
 }
 function Team({ game, apply,onRoom,onBuildSite,onStaff }: { game: Game; apply: (g: Game | string) => void;onRoom:(id:string)=>void;onBuildSite:(site:{c:number;r:number})=>void;onStaff:(id:string)=>void }) {
