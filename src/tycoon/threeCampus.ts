@@ -3,7 +3,7 @@ import { planIdleRoute,sampleIdleRoutine,sampleIdleRoute,idleRouteLength,type Id
 import { idleActivity } from "@/tycoon/art/staffIdleActivities";
 import { staffWorkMotion } from "@/tycoon/art/staffWorkMotion";
 import { staffAttire } from "@/tycoon/art/staffAttire";
-import { staffExpression,staffPersonality } from "@/tycoon/art/staffPersonality";
+import { staffExpression,staffPersonality,staffReaction } from "@/tycoon/art/staffPersonality";
 import { turnStaff,gaitEnvelope,localApproachDistance,staffMotionStyle,staffWalkPhase } from "@/tycoon/art/staffLocomotion";
 import { welfareSeat,seatPhase,planSeatApproach } from "@/tycoon/art/staffSeat";
 import { planSocialPairs,socialBeat,type SocialPair } from "@/tycoon/art/staffSocial";
@@ -14,7 +14,7 @@ import { createSampleTrolley,sampleTransfer,productionEffectKey } from "@/tycoon
 import { batchEquipment, type EquipmentBatchStats } from "@/tycoon/art/equipmentBatch";
 import { StaffBatch } from "@/tycoon/art/staffBatch";
 import { staffDetail } from "@/tycoon/art/staffDetail";
-import { createStaffRig,poseStaffRig,poseSeatedStaff,applyStaffExpression,captureStaffPose,blendStaffPose,staffSeed,type StaffRig,type StaffPoseSnapshot } from "@/tycoon/art/staffRig";
+import { createStaffRig,poseStaffRig,poseSeatedStaff,applyStaffExpression,applyStaffReaction,captureStaffPose,blendStaffPose,staffSeed,type StaffRig,type StaffPoseSnapshot } from "@/tycoon/art/staffRig";
 import { createRoomSelection, placeRoomLabels, visibleRoomHit } from "@/tycoon/art/roomReadability";
 import { createRoomEnvelope, WALL_THICKNESS, type RoomEnvelope } from "@/tycoon/art/roomEnvelope";
 import { corridorModules, createCorridorArchitecture } from "@/tycoon/art/corridorArchitecture";
@@ -1577,7 +1577,7 @@ export class ThreeCampus {
     this.renderer.domElement.dataset.staffAgents=JSON.stringify(this.staffAgents.map(a=>{
       const stance=this.staffStances.get(a.id),p=a.group.position,stop=a.routePlayback?activeRestStop(a.routePlayback):undefined;
       return {id:a.id,meshId:a.group.uuid,roomId:a.roomId,pose:a.presentation?.pose,rigPose:a.rig.root.userData.pose,rigVersion:a.rig.root.userData.rigVersion,identity:a.rig.root.userData.identity,motionStyle:a.rig.motionStyle,attire:a.rig.root.userData.attire,expression:a.rig.root.userData.expression??"neutral",stationIndex:a.presentation?.stationIndex,
-        position:{x:p.x,y:p.y,z:p.z},ambientGesture:a.rig.root.userData.ambientGesture??null,ambientActivity:a.rig.root.userData.ambientActivity??null,workMotion:a.rig.root.userData.workMotion??null,socialGesture:a.rig.root.userData.socialGesture??null,socialPartner:a.rig.root.userData.socialPartner??null,breakVisit:this.breakVisitors.has(a.id),idleDestination:this.idleRoutes.get(a.id)?.at(-1)??null,idleRoute:this.idleRoutes.get(a.id)??null,physicalRoomId:stop?.visit.roomId??stance?.roomId??null,restVisit:stop?.visit??null,seatedActivity:a.rig.root.userData.seatedActivity??null,seatBlend:a.rig.root.userData.seatBlend??0,stance:stance?{x:stance.point.x,z:stance.point.z,clear:stance.clear}:null,
+        position:{x:p.x,y:p.y,z:p.z},ambientGesture:a.rig.root.userData.ambientGesture??null,ambientActivity:a.rig.root.userData.ambientActivity??null,workMotion:a.rig.root.userData.workMotion??null,socialGesture:a.rig.root.userData.socialGesture??null,reaction:a.rig.root.userData.reaction??null,socialPartner:a.rig.root.userData.socialPartner??null,breakVisit:this.breakVisitors.has(a.id),idleDestination:this.idleRoutes.get(a.id)?.at(-1)??null,idleRoute:this.idleRoutes.get(a.id)??null,physicalRoomId:stop?.visit.roomId??stance?.roomId??null,restVisit:stop?.visit??null,seatedActivity:a.rig.root.userData.seatedActivity??null,seatBlend:a.rig.root.userData.seatBlend??0,stance:stance?{x:stance.point.x,z:stance.point.z,clear:stance.clear}:null,
         settled:!a.routePlayback?.pending.length&&Math.hypot(p.x-(stance?.point.x??p.x),p.z-(stance?.point.z??p.z))<.04};
     }));
   }
@@ -2429,7 +2429,7 @@ export class ThreeCampus {
           const profile=staffPersonality(members.get(agent.id)?.trait);
           routine.age+=realDelta;
           const pair=this.socialPairs.get(agent.id);
-          const social=pair?socialBeat(socialReady.has(pair.key)?this.socialAges.get(pair.key)??0:0,pair,agent.id):null;
+          const social=pair&&socialReady.has(pair.key)?socialBeat(this.socialAges.get(pair.key)??0,pair,agent.id):null;
           const sample=sampleIdleRoutine(social?social.soloAge:routine.age,agent.rig.seed,route,!!social);
           if(social?.hold&&social.position){
             agent.group.position.x=social.position.x;agent.group.position.z=social.position.z;
@@ -2465,6 +2465,8 @@ export class ThreeCampus {
     for(const agent of this.staffAgents){
       const member=members.get(agent.id),profile=staffPersonality(member?.trait);
       if(agent.rig.root.userData.pose!=="walking")agent.gait=gaitEnvelope(agent.gait??0,0,realDelta,reduced);
+      const data=agent.rig.root.userData;
+      applyStaffReaction(agent.rig,staffReaction(data.pose,member?.energy,member?.morale,_time,agent.rig.seed,reduced,!!(data.socialGesture||data.ambientActivity||data.seatBlend||data.ambientGesture==="break")));
       const previousPose=previousPoses.get(agent.id);if(previousPose)blendStaffPose(agent.rig,previousPose,realDelta,reduced);
       applyStaffExpression(agent.rig,staffExpression(agent.rig.root.userData.pose,member?.energy,member?.morale),_time,profile,reduced);
     }

@@ -1115,3 +1115,25 @@ test("R8b planted foot cancels steady forward travel and swing clears floor",()=
   rig.root.updateMatrixWorld(true);assert.ok(Math.abs(Math.min(...rig.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y)))<.006);
  }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
 });
+
+
+import {staffReaction} from "../src/tycoon/art/staffPersonality.ts";
+import {applyStaffReaction} from "../src/tycoon/art/staffRig.ts";
+test("R9 social greeting, alternating speech and farewell preserve meetings and actual staff state",()=>{
+ const people=[{id:"a",roomId:"room",point:{x:0,z:0}},{id:"b",roomId:"room",point:{x:1.2,z:0}}];
+ const pair=planSocialPairs(people,new Map([["room",{bounds:{minX:-3,maxX:3,minZ:-3,maxZ:3},obstacles:[]}]]))[0];assert.ok(pair);
+ assert.equal(socialBeat(.8,pair,"a").gesture.kind,"greet");
+ assert.equal(socialBeat(2.2,pair,"a").gesture.kind,"speak");assert.equal(socialBeat(2.2,pair,"b").gesture.kind,"listen");
+ assert.equal(socialBeat(7.9,pair,"a").gesture.kind,"farewell");assert.equal(socialBeat(10,pair,"a").hold,false);
+ assert.equal(staffReaction("blocked",80,90,.9,0).kind,"concern");assert.equal(staffReaction("waiting",20,90,.9,0).kind,"fatigue");assert.equal(staffReaction("idle",90,90,.9,0).kind,"satisfaction");
+ for(const pose of ["walking","working","support","ready","resting"])assert.equal(staffReaction(pose,20,90,.9,0),null);
+ assert.equal(staffReaction("idle",20,90,.9,0,true),null);assert.equal(staffReaction("idle",20,90,.9,0,false,true),null);assert.equal(staffReaction("blocked",80,90,4,0),null);
+ const rig=createStaffRig("scientist","r9-social","campus","Giulia Riva"),gs=new Set(),ms=new Set();rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+ try{
+  const profile=staffPersonality("curioso");
+  poseStaffRig(rig,"waiting",2.2,0,{gesture:"rest",strength:0,social:socialBeat(2.2,pair,"a").gesture});applyStaffExpression(rig,"neutral",2.2,profile);
+  assert.ok(rig.face.mouth.every(m=>m.scale.y>.0045));applyStaffReaction(rig,{kind:"concern",strength:1});assert.equal(rig.root.userData.reaction,null);
+  poseStaffRig(rig,"blocked",3,0);const pos=rig.body.position.clone();applyStaffReaction(rig,{kind:"concern",strength:1});assert.equal(rig.root.userData.reaction,"concern");assert.ok(rig.body.position.equals(pos));
+  poseStaffRig(rig,"working",4,0,{gesture:"rest",strength:0,work:"reactor"});const before=captureStaffPose(rig);applyStaffReaction(rig,{kind:"satisfaction",strength:1});assert.deepEqual(captureStaffPose(rig).arms,before.arms);assert.equal(rig.root.userData.reaction,null);
+ }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+});
