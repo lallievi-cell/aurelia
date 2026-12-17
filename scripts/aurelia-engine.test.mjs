@@ -2022,3 +2022,16 @@ test("profitability includes all recorded categories and excludes financing from
  assert.equal(financeProfitabilityModule.financeProfitability([],1).margin,null);
  assert.equal(JSON.stringify(l),before);
 });
+
+const financeCapitalModule=load("src/tycoon/engine/financeCapital.ts");
+test("debt preview caps repayment at outstanding principal and matches actual command",()=>{
+ const g=model.newGame("Debt preview","sintesi");
+ const borrowed=model.borrowMoney(g,10000);
+ assert.equal(typeof borrowed,"object");
+ const preview=financeCapitalModule.debtPreview(borrowed,"repay",50000);
+ assert.equal(preview.actual,10000);assert.equal(preview.gate,null);
+ const repaid=model.repayMoney(borrowed,50000);
+ assert.equal(preview.cashAfter,repaid.cash);assert.equal(preview.debtAfter,repaid.finance.loan);
+ assert.ok(financeCapitalModule.debtPreview({...borrowed,cash:999},"repay",50000).gate);
+ assert.ok(financeCapitalModule.debtPreview(g,"borrow",0).gate);
+});
