@@ -57,3 +57,6 @@ Latest productionReport only: actual released lots, client, source line, direct 
 
 ## MG5a — bounded personnel gallery and individual dossiers
 Default Staff view becomes a compact responsive character gallery with actual staffPresentation pose, room, role, trait, energy and morale, filters and a focused dossier reusing the authoritative StaffInspector and career/assignment actions. The existing recruitment, vacancy, welfare and bulk management UI remains accessible through Management. Current character emblems use glyphs/initials; individualized 3D portraits and dedicated hiring/welfare presentation are future MG5 slices. HUD, browser smoke and visual paths updated. Stacked on #123; validate combined branch after integration. No simulation or save changes.
+
+## MG5b — individual 3D portraits
+The same seeded staffRig used by the campus is rendered into a 192px bust portrait, with physical-room attire and stable face/hair identity. Shared serialized preview queue, bounded cache, unique geometry/material disposal, visibility-based requests and emblem fallback. No external/generated images or altered character mechanics. HUD test requires a decoded portrait. Real render quality and mobile performance still require review; recruitment portrait and welfare/career art follow. #123 smoke locator fix carried forward.
