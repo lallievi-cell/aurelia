@@ -1,4 +1,5 @@
-import { Pause, Play, SkipForward } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown, Pause, Play, SkipForward } from "lucide-react";
 import { AtelierCommand, AtelierIcon } from "./Atelier";
 
 type Props={
@@ -8,12 +9,24 @@ type Props={
 };
 export function AtelierCommandDeck(p:Props){
  const status=p.blocked?"BLOCCATA":p.running?"IN CORSO":"IN PAUSA";
- return <header className="aurelia-header atelier-deck hud safe-top z-20" data-running={p.running} data-testid="atelier-command-deck" data-simulation={p.blocked?"blocked":p.running?"running":"paused"}>
+ const [resourcesOpen,setResourcesOpen]=useState(false);
+ const toggle=useRef<HTMLButtonElement>(null),panel=useRef<HTMLDivElement>(null);
+ useEffect(()=>{
+  if(!resourcesOpen)return;
+  const dismiss=(e:PointerEvent)=>{if(e.target instanceof Node&&!toggle.current?.contains(e.target)&&!panel.current?.contains(e.target))setResourcesOpen(false);};
+  const key=(e:KeyboardEvent)=>{if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();setResourcesOpen(false);toggle.current?.focus();}};
+  const wide=window.matchMedia("(min-width:1120px)");
+  const resize=()=>{if(wide.matches)setResourcesOpen(false);};
+  document.addEventListener("pointerdown",dismiss,true);window.addEventListener("keydown",key,true);wide.addEventListener("change",resize);
+  return()=>{document.removeEventListener("pointerdown",dismiss,true);window.removeEventListener("keydown",key,true);wide.removeEventListener("change",resize);};
+ },[resourcesOpen]);
+ return <header data-resources-open={resourcesOpen} className="aurelia-header atelier-deck hud safe-top z-20" data-running={p.running} data-testid="atelier-command-deck" data-simulation={p.blocked?"blocked":p.running?"running":"paused"}>
   <div className="aurelia-identity atelier-deck-identity">
    <div className="aurelia-crest"><img src={`${import.meta.env.BASE_URL}aurelia/crest.png`} alt="Aurelia CDMO"/></div>
-   <div className="atelier-company"><p className="aurelia-chapter">{p.chapter}</p><strong title={p.company}>{p.company}</strong><p className="aurelia-year">Anno {p.year}</p></div>
+   <div className="atelier-company"><p className="aurelia-chapter">{p.chapter}</p><strong title={p.company}>{p.company}</strong><p className="aurelia-year">Anno {p.year}</p><span className="atelier-resource-hint" data-warning={p.energyWarning}>Risorse <ChevronDown size={11}/></span></div>
+   <button ref={toggle} type="button" className="atelier-resource-toggle" data-testid="deck-resource-toggle" aria-label="Risorse operative del campus" aria-expanded={resourcesOpen} aria-controls="aurelia-deck-resources" onClick={()=>setResourcesOpen(v=>!v)}/>
   </div>
-  <div data-testid="deck-resources" className="atelier-deck-resources" aria-label="Risorse operative">
+  <div ref={panel} id="aurelia-deck-resources" data-testid="deck-resources" className="atelier-deck-resources" role="region" aria-label="Risorse operative">
    <div data-resource="api"><AtelierIcon name="warehouse"/><div><span>API</span><strong>{p.api}</strong></div></div>
    <div data-resource="science"><AtelierIcon name="research"/><div><span>Conoscenza</span><strong>{p.science}</strong></div></div>
    <div data-resource="power" data-warning={p.energyWarning}><AtelierIcon name="utilities"/><div><span>Energia · kW</span><strong>{p.energy}</strong></div></div>

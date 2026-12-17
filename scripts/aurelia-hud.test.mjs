@@ -55,6 +55,28 @@ try{
    assert.equal(await deck.locator('[data-resource="science"] strong').textContent(),String(Math.floor(live.science)));
    assert.ok((await deck.locator('[data-resource="api"] strong').textContent()).startsWith(String(live.api)+"/"));
    assert.equal(await deck.isVisible(),name==="desktop");
+   const resourceToggle=page.getByTestId("deck-resource-toggle");
+   if(name!=="desktop"){
+    const stageBefore=await page.getByTestId("game-stage").boundingBox();
+    await resourceToggle.click();
+    assert.equal(await resourceToggle.getAttribute("aria-expanded"),"true");
+    assert.ok(await deck.isVisible());
+    const stageAfter=await page.getByTestId("game-stage").boundingBox();
+    assert.deepEqual(stageAfter,stageBefore,"resource tray must not shrink campus viewport");
+    const resourceBounds=await deck.boundingBox();
+    assert.ok(resourceBounds.x>=0&&resourceBounds.x+resourceBounds.width<=profile.viewport.width+1);
+    assert.ok(await deck.evaluate(el=>el.scrollWidth<=el.clientWidth+2),"resource tray overflow");
+    await capture(page,p,"mobile-resource-console");
+    await page.keyboard.press("Escape");
+    assert.equal(await resourceToggle.getAttribute("aria-expanded"),"false");
+    assert.equal(await deck.isVisible(),false);
+    await resourceToggle.click();
+    await page.getByTestId("simulation-speed").click();
+    assert.equal(await deck.isVisible(),false);
+    // Restore 1x without advancing the simulation.
+    await page.getByTestId("simulation-speed").click();
+    await page.getByTestId("simulation-speed").click();
+   }else assert.equal(await resourceToggle.isVisible(),false);
    const speedButton=page.getByTestId("simulation-speed");
    for(const expected of [2,4,1]){
     await speedButton.click();
