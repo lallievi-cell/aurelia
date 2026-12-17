@@ -414,6 +414,18 @@ try{
    await diagnosis.locator("summary").click();
    const overview=panel.getByTestId("room-status-summary");
    assert.equal(await overview.getAttribute("data-tone"),"warning");
+   const condition=overview.getByTestId("room-condition-emblem");
+   assert.equal(await condition.getAttribute("data-condition"),"attention");
+   assert.equal(await condition.locator("svg").count(),1);
+   const connectionState=overview.getByTestId("room-connection-state");
+   assert.equal(await connectionState.getAttribute("data-connected"),"true");
+   assert.equal(await connectionState.locator("svg").count(),1);
+   assert.equal(await overview.locator(".aurelia-room-meter-label svg").count(),3);
+   const roomVisual=await overview.evaluate(el=>{
+     const action=el.querySelector('[data-testid="room-primary-action"]'),emblem=el.querySelector('[data-testid="room-condition-emblem"]');
+     return {surface:getComputedStyle(el).backgroundImage,action:getComputedStyle(action).backgroundImage,emblem:emblem.getBoundingClientRect().width,actionHeight:action.getBoundingClientRect().height};
+   });
+   assert.ok(roomVisual.surface.includes("gradient")&&roomVisual.action.includes("gradient")&&roomVisual.emblem>=24&&roomVisual.actionHeight>=44,"room dossier must preserve readable primary action");
    assert.ok(await panel.evaluate(el=>el.firstElementChild?.getAttribute("data-testid")==="room-status-summary"),"room state must precede navigation");
    const action=overview.getByTestId("room-primary-action");
    assert.equal((await action.innerText()).includes("Controlla le attrezzature"),true);

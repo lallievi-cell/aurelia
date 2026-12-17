@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import "./aureliaHud.css";
 import "./technologyAtlas.css";
 import "./personnelDeck.css";
+import "./atelier/roomDossier.css";
 import { staffAttire } from "@/tycoon/art/staffAttire";
 import { AtelierCommand, AtelierIcon, AtelierReadout } from "./atelier/Atelier";
 import { CampusFeedback, type CampusEvent, type CampusEventKind } from "./atelier/CampusFeedback";
@@ -1115,14 +1116,14 @@ function RoomPanel({
     <div ref={panelRef} data-testid="room-management" className="aurelia-room-panel aurelia-room-panel-v2 aurelia-room-panel-compact grid gap-2">
       <section data-testid="room-status-summary" aria-label="Stato della stanza" className="aurelia-room-status aurelia-room-overview" data-tone={attention?"warning":"ready"}>
         <div className="aurelia-room-overview-top"><span className="aurelia-room-kicker">Stato operativo</span><span className="aurelia-room-level">Liv. {room.level} · {room.w}×{room.h}</span></div>
-        <div className="aurelia-room-condition aurelia-room-lead"><div className="aurelia-room-status-dot" aria-hidden="true"/><div><h3>{status.title}</h3><p>{status.detail}</p></div></div>
+        <div className="aurelia-room-condition aurelia-room-lead"><span data-testid="room-condition-emblem" data-condition={attention?"attention":"ready"} className="aurelia-room-condition-emblem" aria-hidden="true"><AtelierIcon name={attention?"warning":"check"}/></span><div className="aurelia-room-condition-copy"><h3>{status.title}</h3><p>{status.detail}</p></div></div>
         {primary&&<button type="button" className="aurelia-room-primary" data-testid="room-primary-action" onClick={()=>resolveDiagnostic(primary)}>{primary.label}<span aria-hidden="true">→</span></button>}
-        <div className="aurelia-room-facts"><span>{online?"Rete campus collegata":"Rete campus scollegata"}</span>{room.halt>0&&<span>Fermo · {room.halt} sett.</span>}</div>
+        <div className="aurelia-room-facts"><span data-testid="room-connection-state" data-connected={online}><AtelierIcon name={online?"check":"blocked"}/>{online?"Rete campus collegata":"Rete campus scollegata"}</span>{room.halt>0&&<span><AtelierIcon name="clock"/>Fermo · {room.halt} sett.</span>}</div>
         {(room.type==="lounge"||room.type==="canteen")&&<div data-testid="welfare-service" className="aurelia-room-indicators"><div><span>Posti utilizzabili</span><strong>{loungeSeats(game).filter(s=>s.roomId===id).length}</strong><small>capacità di recupero</small></div><div><span>Visite</span><strong>{Object.values(game.productionReport?.staffLoungeVisits??{}).filter(v=>v.roomId===id).length}</strong><small>ultima settimana</small></div></div>}
         <div className="aurelia-room-indicators">
-          <div><span>Macchinari</span><strong>{operational}/{installed}</strong><small>operativi / installati</small><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:installed?100*operational/installed+"%":"0%"}}/></span></div>
-          <div><span>Postazioni</span><strong>{installed}/{anchorsOf(room)}</strong><small>occupate</small><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:100*installed/Math.max(1,anchorsOf(room))+"%"}}/></span></div>
-          {def.role&&<div><span>Personale</span><strong>{crew.length}/{slotsFor(room)}</strong><small>{arrived} presenti · assegnati / posti</small><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:100*crew.length/Math.max(1,slotsFor(room))+"%"}}/></span></div>}
+          <div><span className="aurelia-room-meter-label"><AtelierIcon name="reactor"/>Macchinari</span><strong>{operational}/{installed}</strong><small>operativi / installati</small><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:installed?100*operational/installed+"%":"0%"}}/></span></div>
+          <div><span className="aurelia-room-meter-label"><AtelierIcon name="build"/>Postazioni</span><strong>{installed}/{anchorsOf(room)}</strong><small>occupate</small><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:100*installed/Math.max(1,anchorsOf(room))+"%"}}/></span></div>
+          {def.role&&<div><span className="aurelia-room-meter-label"><AtelierIcon name="staff"/>Personale</span><strong>{crew.length}/{slotsFor(room)}</strong><small>{arrived} presenti · assegnati / posti</small><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:100*crew.length/Math.max(1,slotsFor(room))+"%"}}/></span></div>}
         </div>
       </section>
       <nav className="aurelia-room-shortcuts" aria-label="Sezioni della stanza">
