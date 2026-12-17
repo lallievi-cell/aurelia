@@ -160,6 +160,7 @@ import { staffWelfare } from "@/tycoon/engine/staffWelfare";
 import { researchOverview,pipelineBoard,type ResearchStatus } from "@/tycoon/engine/researchOverview";
 import { researchMap } from "@/tycoon/engine/researchMap";
 import { researchMilestones,type ResearchMilestone } from "@/tycoon/engine/researchMilestones";
+import { researchOutcomes,RESEARCH_OUTCOME_LABEL,outcomeTone,type ResearchOutcome } from "@/tycoon/engine/researchOutcomes";
 import { researchLabMap } from "@/tycoon/engine/researchLabMap";
 import "./researchMap.css";
 import { researchDossier } from "@/tycoon/engine/researchDossier";
@@ -219,6 +220,21 @@ export function AureliaGame() {
   const cam = useRef<Cam>({ panX: 0, panY: 0, zoom: 1, user: false });
   const gameRef = useRef<Game | null>(null);
   const deliveryCursor=useRef<{week:number;batches:number}|null>(null);
+  const outcomeCursor=useRef<Program[]|null>(null);
+  const [outcomes,setOutcomes]=useState<ResearchOutcome[]>([]);
+  useEffect(()=>{
+    if(!game){outcomeCursor.current=null;setOutcomes([]);return;}
+    const previous=outcomeCursor.current;outcomeCursor.current=game.pipeline.map(p=>({...p}));
+    if(!previous)return;
+    const events=researchOutcomes(previous,game.pipeline,game.week,game.products);
+    if(!events.length)return;
+    setOutcomes(old=>[...events.reverse(),...old].slice(0,20));
+    const newest=events[0]!,tone=outcomeTone(newest.kind);
+    if(tab!=="research")notify(newest.code+" · "+RESEARCH_OUTCOME_LABEL[newest.kind],tone);
+    else if(tone==="warning")soundWarning();
+    if(tone==="success")soundSuccess();
+    if(events.some(e=>e.kind==="launched"))fireConfetti();
+  },[game?.pipeline]);
   const cellRef = useRef<{ c: number; r: number } | null>(null);
   const drag = useRef({ x: 0, y: 0, panX: 0, panY: 0, moved: false, active: false });
   const touchMap = useRef<Map<number, { x: number; y: number }>>(new Map());
@@ -663,7 +679,7 @@ export function AureliaGame() {
         ) : (
           <AtelierWorkspace key={tab} id={tab} onBack={()=>setTab("map")}>
             {tab === "deals" ? <Deals game={game} apply={apply} onRoom={(id)=>{setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
-            {tab === "research" ? <Research game={game} apply={apply} indication={indication} setIndication={setIndication} onRoom={id=>{setStaffId(null);setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
+            {tab === "research" ? <Research game={game} apply={apply} outcomes={outcomes} indication={indication} setIndication={setIndication} onRoom={id=>{setStaffId(null);setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
             {tab === "tech" ? <TechTree game={game} apply={apply} onRoom={id=>{setStaffId(null);setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
             {tab === "team" ? <Team game={game} apply={apply} onStaff={inspectStaff} onBuildSite={site=>{setMovingRoomId(null);setRoomId(null);setCell(site);setTab("map");}} onRoom={id=>{setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
             {tab === "world" ? (
@@ -1590,10 +1606,17 @@ function ScientificLabDeck({game,apply,onRoom,onProject}:{game:Game;apply:(g:Gam
  <p className="aurelia-lab-preview">Allocazione automatica dei soli laboratori di scoperta e lead. Gli studi clinici e preclinici usano capacità condivise; qui non vengono mostrate assegnazioni inesistenti.</p>
  </div>;
 }
-function Research({ game, apply, indication, setIndication,onRoom }: { game: Game; apply: (g: Game | string) => void; indication: string; setIndication: (v: string) => void;onRoom:(id:string)=>void }) {
+function ResearchOutcomeDeck({outcomes,onProject}:{outcomes:ResearchOutcome[];onProject:(id:string)=>void}){
+ return <section className="aurelia-outcome-deck" data-testid="research-outcomes"><p>Esiti osservati in questa sessione. Lo stato finale dei programmi rimane nell’archivio.</p>{outcomes.length?outcomes.map((o,i)=><article key={o.id+"-"+o.week+"-"+i} data-kind={o.kind} data-tone={outcomeTone(o.kind)}><ResearchArtwork code={o.code} modality={o.modality} glyph="research"/><div><small>SETTIMANA {o.week} · {RESEARCH_OUTCOME_LABEL[o.kind]}</small><strong>{o.code} · {o.indication}</strong><span>{STAGE_LABEL[o.from]} → {STAGE_LABEL[o.to]}</span>{o.authority&&(o.kind==="approved"||o.kind==="returned")&&<span>Autorità: {o.authority}</span>}{o.kind==="returned"&&<span>Il dossier richiede una nuova decisione. Non è un arresto definitivo.</span>}{o.kind==="failed"&&<span>Il programma non può proseguire. Nessuna causa clinica specifica registrata.</span>}{o.kind==="licensed"&&<span>Diritti di sviluppo ceduti.</span>}{o.product&&<span>Prezzo iniziale {euro(o.product.price)} · brevetto residuo {o.product.patentLeft} sett.</span>}</div><button type="button" onClick={()=>onProject(o.id)}>Dossier</button></article>):<p>Nessun nuovo esito in questa sessione.</p>}</section>;
+}
+function ArchivedResearchProgram({game,program,outcome}:{game:Game;program:Program;outcome?:ResearchOutcome}){
+ const product=game.products.find(p=>p.code===program.code);
+ return <section className="aurelia-outcome-archive-detail" data-testid="research-archived-dossier" data-stage={program.stage}><ResearchArtwork code={program.code} modality={program.modality??"chimica"} glyph="research"/><h3>{program.code} · {program.indication}</h3><strong>{STAGE_LABEL[program.stage]}</strong>{outcome&&<p>Ultimo esito in sessione: {RESEARCH_OUTCOME_LABEL[outcome.kind]} · settimana {outcome.week}</p>}<p>{program.stage==="failed"?"Sviluppo interrotto.":program.stage==="licensed"?"Programma ceduto in licenza.":"Programma commercializzato."}</p>{product&&<div><span>Prezzo corrente: {euro(product.price)}</span><span>Brevetto residuo: {product.patentLeft} settimane</span></div>}</section>;
+}
+function Research({ game, apply, outcomes, indication, setIndication,onRoom }: { game: Game; apply: (g: Game | string) => void; outcomes:ResearchOutcome[]; indication: string; setIndication: (v: string) => void;onRoom:(id:string)=>void }) {
   const [researchView,setResearchView]=useState<"map"|"planning">("map");
   const [selectedProgram,setSelectedProgram]=useState<string|null>(null);
-  const [researchDrawer,setResearchDrawer]=useState<"project"|"new"|"labs"|"archive"|null>(null);
+  const [researchDrawer,setResearchDrawer]=useState<"project"|"new"|"labs"|"archive"|"outcomes"|null>(null);
   const mapRef=useRef<HTMLDivElement>(null);
   const previousPrograms=useRef(game.pipeline.map(p=>({...p})));
   const [milestones,setMilestones]=useState<ResearchMilestone[]>([]);
@@ -1624,6 +1647,12 @@ function Research({ game, apply, indication, setIndication,onRoom }: { game: Gam
   const statusLabel:Record<ResearchStatus,string>={decision:"Decisione richiesta",blocked:"Bloccato",queued:"In attesa di laboratorio",working:"In sviluppo",review:"In valutazione",approved:"Pronto al lancio",archived:"Archiviato"};
   const map=researchMap(game,overview);
   const selected=map.rows.find(r=>r.program.id===selectedProgram);
+  const archivedSelected=map.archived.find(r=>r.program.id===selectedProgram);
+  const latestOutcome=outcomes[0];
+  const [seenOutcome,setSeenOutcome]=useState<ResearchOutcome|undefined>();
+  const showOutcomes=()=>{setSeenOutcome(latestOutcome);setResearchDrawer("outcomes");};
+  const openOutcome=(id:string)=>{setSelectedProgram(id);setResearchDrawer("project");};
+  const drawerTitle=researchDrawer==="project"?"Dossier del programma":researchDrawer==="new"?"Nuovo progetto":researchDrawer==="labs"?"Laboratori":researchDrawer==="outcomes"?"Esiti scientifici":"Archivio";
   const stageGlyph=(s:Stage)=>s==="discovery"||s==="lead"?"research":s==="preclinical"?"quality":s==="patent"||s==="dossier"?"contracts":s==="phase1"||s==="phase2"||s==="phase3"?"clinical":s==="review"||s==="approved"?"check":"warehouse";
   const focusStage=(s:Stage)=>{const el=mapRef.current;const node=el?.querySelector<HTMLElement>('[data-stage-node="'+s+'"]');if(el&&node)el.scrollTo({left:Math.max(0,node.offsetLeft-el.clientWidth/2+node.offsetWidth/2),behavior:"instant"});};
   const showMilestone=()=>{if(!event)return;setResearchView("map");setResearchDrawer(null);setSelectedProgram(event.id);requestAnimationFrame(()=>focusStage(event.to));};
@@ -1655,18 +1684,19 @@ function Research({ game, apply, indication, setIndication,onRoom }: { game: Gam
     <div data-view={researchView} data-testid="research-console" className="aurelia-science-console atelier-console atelier-research aurelia-research-workbench mx-auto grid w-full min-w-0 gap-4">
       <div className="aurelia-research-command"><div className="aurelia-research-command-title"><AtelierIcon name="research"/><div><strong>Direzione scientifica</strong><small>{active}/{slots} programmi · {Math.floor(game.science)} conoscenza</small></div></div><div role="group" aria-label="Vista ricerca" className="aurelia-atlas-switch"><button type="button" aria-pressed={researchView==="map"} onClick={()=>{setResearchView("map");setResearchDrawer(null);}}>Pipeline</button><button type="button" aria-pressed={researchView==="planning"} onClick={()=>{setResearchView("planning");setResearchDrawer(null);}}>Gestione</button></div></div>
       {researchView==="map"?<>
-       <div className="aurelia-research-map-toolbar" role="group" aria-label="Azioni ricerca"><button type="button" onClick={()=>setResearchDrawer("new")}><AtelierIcon name="research"/>Nuovo progetto</button><button type="button" onClick={()=>setResearchDrawer("labs")}><AtelierIcon name="build"/>Laboratori <small>{overview.plan.labs.length}</small></button><button type="button" onClick={()=>setResearchDrawer("archive")}><AtelierIcon name="contracts"/>Archivio <small>{map.archived.length}</small></button></div>
+       <div className="aurelia-research-map-toolbar" role="group" aria-label="Azioni ricerca"><button type="button" onClick={()=>setResearchDrawer("new")}><AtelierIcon name="research"/>Nuovo progetto</button><button type="button" onClick={()=>setResearchDrawer("labs")}><AtelierIcon name="build"/>Laboratori <small>{overview.plan.labs.length}</small></button><button type="button" onClick={()=>setResearchDrawer("archive")}><AtelierIcon name="contracts"/>Archivio <small>{map.archived.length}</small></button><button type="button" className="aurelia-research-outcomes-button" data-unread={!!latestOutcome&&seenOutcome!==latestOutcome} onClick={showOutcomes}><AtelierIcon name="quality"/>Esiti <small>{outcomes.length}</small></button></div>
        <div className="aurelia-research-route-nav" role="group" aria-label="Capitoli della pipeline">{pipelineBoard(game).map(g=><button type="button" key={g.id} onClick={()=>focusStage(g.stages[0].stage)}>{g.label}</button>)}</div>
        <div className="aurelia-research-map-stage" data-testid="research-map">
         <div ref={mapRef} className="aurelia-research-map-scroll" data-testid="research-map-scroll" tabIndex={0} role="region" aria-label="Mappa dello sviluppo farmaceutico">
          <div className="aurelia-research-track">
-          {map.stages.map((s,i)=><section key={s.stage} data-stage-node={s.stage} data-group={s.group} data-milestone={event?.to===s.stage?event.kind:undefined} data-departed={event?.kind==="advanced"&&event.from===s.stage?"true":undefined} className="aurelia-research-station"><div className="aurelia-research-station-heading"><small>{s.label}</small><strong>{String(i+1).padStart(2,"0")} · {STAGE_LABEL[s.stage]}</strong></div><ResearchArtwork stage={s.stage} glyph={stageGlyph(s.stage)}/><div className="aurelia-research-station-tokens">{map.rows.filter(r=>r.program.stage===s.stage).map(r=><button type="button" key={r.program.id} data-testid={"research-token-"+r.program.id} data-status={r.status} data-milestone={event?.id===r.program.id?event.kind:undefined} aria-pressed={selectedProgram===r.program.id} onClick={()=>openProject(r.program.id)}><ResearchArtwork code={r.program.code} modality={r.program.modality??"chimica"} glyph={r.program.modality==="biologico"?"research":"utilities"}/><div><strong>{r.program.code}</strong><small>{r.program.indication}</small><small>{statusLabel[r.status]}</small>{r.progress!==null&&<span role="progressbar" aria-label="Avanzamento fase" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(r.progress)} className="aurelia-research-token-progress"><i style={{width:r.progress+"%"}}/></span>}</div></button>)}{s.stage==="launched"&&map.archived.filter(r=>r.program.stage==="launched").length>0&&<button type="button" onClick={()=>setResearchDrawer("archive")}>{map.archived.filter(r=>r.program.stage==="launched").length} in commercio</button>}</div></section>)}
+          {map.stages.map((s,i)=><section key={s.stage} data-stage-node={s.stage} data-group={s.group} data-outcome={latestOutcome&&seenOutcome!==latestOutcome&&latestOutcome.to===s.stage?latestOutcome.kind:undefined} data-milestone={event?.to===s.stage?event.kind:undefined} data-departed={event?.kind==="advanced"&&event.from===s.stage?"true":undefined} className="aurelia-research-station"><div className="aurelia-research-station-heading"><small>{s.label}</small><strong>{String(i+1).padStart(2,"0")} · {STAGE_LABEL[s.stage]}</strong></div><ResearchArtwork stage={s.stage} glyph={stageGlyph(s.stage)}/><div className="aurelia-research-station-tokens">{map.rows.filter(r=>r.program.stage===s.stage).map(r=><button type="button" key={r.program.id} data-testid={"research-token-"+r.program.id} data-status={r.status} data-milestone={event?.id===r.program.id?event.kind:undefined} aria-pressed={selectedProgram===r.program.id} onClick={()=>openProject(r.program.id)}><ResearchArtwork code={r.program.code} modality={r.program.modality??"chimica"} glyph={r.program.modality==="biologico"?"research":"utilities"}/><div><strong>{r.program.code}</strong><small>{r.program.indication}</small><small>{statusLabel[r.status]}</small>{r.progress!==null&&<span role="progressbar" aria-label="Avanzamento fase" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(r.progress)} className="aurelia-research-token-progress"><i style={{width:r.progress+"%"}}/></span>}</div></button>)}{s.stage==="launched"&&map.archived.filter(r=>r.program.stage==="launched").length>0&&<button type="button" onClick={()=>setResearchDrawer("archive")}>{map.archived.filter(r=>r.program.stage==="launched").length} in commercio</button>}</div></section>)}
          </div>
         </div>
         <div className="aurelia-research-map-footer"><span>{overview.counts.decision} decisioni · {overview.counts.blocked} blocchi</span>{map.rows.length>0?<div role="group" aria-label="Programmi attivi">{map.rows.map(r=><button type="button" key={r.program.id} onClick={()=>{focusStage(r.program.stage);openProject(r.program.id);}}>{r.program.code}</button>)}</div>:<button type="button" onClick={()=>setResearchDrawer("new")}>Avvia il primo programma</button>}</div>
        </div>
-       {event&&!researchDrawer&&<div className="aurelia-research-milestone" data-testid="research-milestone" data-kind={event.kind} role="status"><ResearchArtwork code={event.code} modality={event.modality} glyph="research"/><div><small>{event.kind==="created"?"PROGRAMMA AVVIATO":event.kind==="completed"?"FASE COMPLETATA":"NUOVA FASE"}</small><strong>{event.code} · {STAGE_LABEL[event.to]}</strong><span>{event.kind==="completed"?"Il programma attende una decisione.":event.kind==="advanced"&&event.from?STAGE_LABEL[event.from]+" → "+STAGE_LABEL[event.to]:"Il programma è entrato nella pipeline."}</span></div><button type="button" onClick={showMilestone}>Inquadra</button><button type="button" aria-label="Chiudi evento ricerca" onClick={()=>setMilestoneIndex(i=>i+1)}><X size={17}/></button></div>}
-       {researchDrawer&&<aside className="aurelia-research-drawer" data-testid="research-map-drawer" aria-label={researchDrawer==="project"?"Dossier del programma":researchDrawer==="new"?"Nuovo progetto":researchDrawer==="labs"?"Laboratori":"Archivio"}><header><strong>{researchDrawer==="project"?"Dossier del programma":researchDrawer==="new"?"Nuovo progetto":researchDrawer==="labs"?"Laboratori":"Archivio"}</strong><button type="button" aria-label="Chiudi pannello ricerca" onClick={closeResearchDrawer}><X size={20}/></button></header>{researchDrawer==="new"?newProjectForm:researchDrawer==="labs"?<ScientificLabDeck game={game} apply={apply} onRoom={onRoom} onProject={openProject}/>:researchDrawer==="project"&&selected?<StudyPage game={game} program={selected.program} apply={apply}/>:researchDrawer==="archive"?<div className="grid gap-2">{map.archived.length?map.archived.map(r=><article key={r.program.id} className="aurelia-science-card p-3"><strong>{r.program.code} · {r.program.indication}</strong><p>{STAGE_LABEL[r.program.stage]}</p></article>):<p>Nessun programma archiviato.</p>}</div>:<p>Il programma non è più attivo. Consulta l’archivio.</p>}</aside>}
+       {latestOutcome&&seenOutcome!==latestOutcome&&!researchDrawer&&<button type="button" data-testid="research-outcome-alert" data-tone={outcomeTone(latestOutcome.kind)} className="aurelia-research-outcome-alert" onClick={showOutcomes}><AtelierIcon name="quality"/><span><strong>{latestOutcome.code} · {RESEARCH_OUTCOME_LABEL[latestOutcome.kind]}</strong><small>Consulta l’esito</small></span><ChevronDown size={16}/></button>}
+       {event&&!researchDrawer&&(!latestOutcome||seenOutcome===latestOutcome)&&<div className="aurelia-research-milestone" data-testid="research-milestone" data-kind={event.kind} role="status"><ResearchArtwork code={event.code} modality={event.modality} glyph="research"/><div><small>{event.kind==="created"?"PROGRAMMA AVVIATO":event.kind==="completed"?"FASE COMPLETATA":"NUOVA FASE"}</small><strong>{event.code} · {STAGE_LABEL[event.to]}</strong><span>{event.kind==="completed"?"Il programma attende una decisione.":event.kind==="advanced"&&event.from?STAGE_LABEL[event.from]+" → "+STAGE_LABEL[event.to]:"Il programma è entrato nella pipeline."}</span></div><button type="button" onClick={showMilestone}>Inquadra</button><button type="button" aria-label="Chiudi evento ricerca" onClick={()=>setMilestoneIndex(i=>i+1)}><X size={17}/></button></div>}
+       {researchDrawer&&<aside className="aurelia-research-drawer" data-testid="research-map-drawer" aria-label={drawerTitle}><header><strong>{drawerTitle}</strong><button type="button" aria-label="Chiudi pannello ricerca" onClick={closeResearchDrawer}><X size={20}/></button></header>{researchDrawer==="new"?newProjectForm:researchDrawer==="labs"?<ScientificLabDeck game={game} apply={apply} onRoom={onRoom} onProject={openProject}/>:researchDrawer==="project"&&selected?<StudyPage game={game} program={selected.program} apply={apply}/>:researchDrawer==="outcomes"?<ResearchOutcomeDeck outcomes={outcomes} onProject={openOutcome}/>:researchDrawer==="archive"?<div className="aurelia-research-archive">{map.archived.length?map.archived.map(r=><button type="button" key={r.program.id} onClick={()=>openOutcome(r.program.id)}><ResearchArtwork code={r.program.code} modality={r.program.modality??"chimica"} glyph="research"/><span><strong>{r.program.code}</strong><small>{r.program.indication} · {STAGE_LABEL[r.program.stage]}</small></span><ChevronDown size={16}/></button>):<p>Nessun programma archiviato.</p>}</div>:archivedSelected?<ArchivedResearchProgram game={game} program={archivedSelected.program} outcome={outcomes.find(o=>o.id===archivedSelected.program.id)}/>:<p>Il programma non è più disponibile.</p>}</aside>}
       </>:<>
       <header className="aurelia-science-hero aurelia-research-masthead">
         <div className="aurelia-research-emblem" aria-hidden="true"><AtelierIcon name="research"/></div>
@@ -1762,12 +1792,10 @@ function StudyPage({ game, program, apply }: { game: Game; program: Program; app
           type="button"
           className="mt-3 min-h-12 w-full rounded-full bg-teal font-semibold text-card hover:opacity-95 active:scale-95 transition-all shadow-md"
           onClick={() => {
-            soundSuccess();
-            fireConfetti();
             apply(launchProduct(game, program.id));
           }}
         >
-          Metti in commercio 🎉
+          Metti in commercio
         </button>
       ) : null}
       {program.waiting && step && program.stage !== "dossier" ? (
@@ -1780,8 +1808,9 @@ function StudyPage({ game, program, apply }: { game: Game; program: Program; app
             disabled={!!gate}
             className="min-h-12 rounded-full bg-ink font-semibold text-card hover:bg-teal active:scale-95 transition-all shadow-xs disabled:opacity-40"
             onClick={() => {
-              soundSuccess();
-              apply(advanceProgram(game, program.id));
+              const next=advanceProgram(game,program.id);
+              if(typeof next!=="string"&&next.pipeline.find(p=>p.id===program.id)?.stage!==program.stage&&next.pipeline.find(p=>p.id===program.id)?.stage!=="failed")soundSuccess();
+              apply(next);
             }}
           >
             {step.label}{cost ? ` · ${euro(cost)}` : ""}
@@ -1798,8 +1827,9 @@ function StudyPage({ game, program, apply }: { game: Game; program: Program; app
               disabled={!!authority.block}
               className="min-h-14 rounded-xl bg-card px-3 text-left hover:border-teal border border-transparent transition-all shadow-xs disabled:opacity-50"
               onClick={() => {
-                soundSuccess();
-                apply(advanceProgram(game, program.id, authority.id));
+                const next=advanceProgram(game,program.id,authority.id);
+                if(typeof next!=="string"&&next.pipeline.find(p=>p.id===program.id)?.stage==="review")soundSuccess();
+                apply(next);
               }}
             >
               <span className="block text-sm font-medium">{authority.name} · {authority.weeks} sett. base</span>
@@ -1828,7 +1858,6 @@ function StudyPage({ game, program, apply }: { game: Game; program: Program; app
           type="button"
           className="mt-2 min-h-11 w-full rounded-full bg-paper hover:bg-line/40 text-sm transition-colors disabled:opacity-40"
           onClick={() => {
-            soundCash();
             apply(licenseOut(game, program.id));
           }}
         >
