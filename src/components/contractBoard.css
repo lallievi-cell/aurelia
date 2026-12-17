@@ -66,3 +66,17 @@
 @media(max-width:650px){.aurelia-contract-station-art{width:48px;height:48px}}
 @media(max-height:500px) and (orientation:landscape){.aurelia-contract-station-art{width:30px;height:30px}.aurelia-contract-station>header{padding:0 0 2px;gap:4px}.aurelia-contract-station>header b{min-width:19px;height:19px}.aurelia-contract-bottleneck{font-size:.62rem;padding:1px 3px}}
 @media(prefers-reduced-motion:reduce){.aurelia-contract-token{transition:none}}
+
+/* MG4b.2 — direct manipulation and actual order-arrival feedback. */
+.aurelia-contract-track{cursor:grab;user-select:none;overflow-anchor:none}
+.aurelia-contract-track:active{cursor:grabbing}
+.aurelia-contract-token{cursor:pointer}
+.aurelia-contract-token .aurelia-contract-progress{height:6px;border:1px solid #85a09466;background:#142f36;box-sizing:border-box}
+.aurelia-contract-progress b{border-radius:3px;box-shadow:0 0 5px #e2c47d55;transition:width .38s cubic-bezier(.16,1,.3,1)}
+.aurelia-contract-arrival{position:absolute;z-index:3;bottom:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;padding:7px 10px;border:1px solid #d5bd85;border-radius:8px;background:#1e4141f5;color:#f8e4ba;font-size:.73rem;box-shadow:0 4px 16px #0006;pointer-events:none;animation:aurelia-contract-arrival .28s ease-out both}
+.aurelia-contract-arrival .atelier-icon{width:20px;height:20px;color:#e5c88c;flex:none}
+.aurelia-contract-arrival strong{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aurelia-contract-arrival span{flex:none}
+@keyframes aurelia-contract-arrival{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(max-height:500px) and (orientation:landscape){.aurelia-contract-arrival{bottom:4px;padding:4px 8px;font-size:.65rem}}
+@media(prefers-reduced-motion:reduce){.aurelia-contract-arrival{animation:none}.aurelia-contract-progress b{transition:none}}
