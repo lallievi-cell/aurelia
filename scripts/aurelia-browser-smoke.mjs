@@ -181,6 +181,8 @@ async function run(profile){
     assert.ok(g.rooms.some(r=>r.slots.some(s=>improvement==="speed"?s.item?.defId==="filtro-pilota":s.item?.defId==="bilancia"&&s.item.level===2)));
     result.steps.push("upgrade-"+improvement);
     await page.getByRole("button",{name:"Tecnologie",exact:true}).click();
+    const atlas=page.getByTestId("technology-console");
+    await atlas.getByRole("group",{name:"Vista tecnologie"}).getByRole("button",{name:"Catalogo",exact:true}).click();
     await page.getByTestId("unlock-research").click();
     assert.ok((await read(page)).tech.includes("scoperta"));
     await page.getByTestId("research-priority-knowledge").click();

@@ -509,30 +509,33 @@ try{
    await capture(page,p,"research-new");
    await dock.getByRole("button",{name:"Tecnologie",exact:true}).click();
    const technologies=page.getByTestId("technology-console");
-   const branches=technologies.getByRole("group",{name:"Rami tecnologici"});
-   assert.equal(await branches.getByRole("button").count(),4);
-   for(const button of await branches.getByRole("button").all()){
-     await button.click();
-     assert.equal(await button.getAttribute("aria-pressed"),"true");
-     assert.ok(await technologies.locator("[data-tech-state]").count()>0);
-   }
-   assert.equal(await technologies.getByTestId("technology-status-summary").locator(":scope > div").count(),4);
-   const technologyFilters=technologies.getByRole("group",{name:"Filtra tecnologie"});
-   const blockedTechnology=technologyFilters.getByRole("button",{name:"Bloccate",exact:true});
-   await blockedTechnology.click();
-   assert.equal(await blockedTechnology.getAttribute("aria-pressed"),"true");
-   assert.ok((await blockedTechnology.boundingBox()).height>=44);
-   assert.equal(await technologies.locator('[data-tech-state]:not([data-tech-state="blocked"])').count(),0);
-   await technologyFilters.getByRole("button",{name:"Tutte",exact:true}).click();
-   const masteryOverview=technologies.getByTestId("mastery-overview");
-   await masteryOverview.locator("summary").click();
-   assert.equal(await masteryOverview.getByTestId("mastery-summary").locator(":scope > div").count(),4);
-   await masteryOverview.locator("summary").click();
+   assert.equal(await technologies.getAttribute("data-view"),"atlas");
+   assert.equal(await technologies.locator("article[data-tech-state]").count(),0);
+   const technologyViewport=technologies.getByTestId("technology-map-scroll");
+   assert.ok((await technologyViewport.boundingBox()).height>44);
+   assert.equal(await page.getByTestId("management-workspace").evaluate(el=>el.scrollHeight>el.clientHeight+2),false);
+   assert.ok((await technologyViewport.boundingBox()).height>=45);
+   await capture(page,p,"technology-atlas-default");
+
    const technologyMap=technologies.getByTestId("technology-map");
-   await technologyMap.locator("summary").click();
    assert.equal(await technologyMap.locator('[data-testid^="tech-node-"]').count(),25);
+   assert.equal(await technologyMap.locator("[data-portrait]").count(),25);
+   assert.equal(await technologyMap.locator("[data-portrait=reattore50]").count(),1);
+   assert.equal(await technologyMap.locator("[data-portrait=scaleup]").count(),1);
+
    assert.equal(await technologyMap.locator("path[data-edge]").count(),26);
    const zoomControls=technologyMap.getByRole("group",{name:"Navigazione albero"});
+   assert.equal(await technologyMap.locator(".aurelia-atlas-lane").count(),4);
+   const mini=technologyMap.getByTestId("technology-minimap");
+   assert.ok(await mini.isVisible());
+   await zoomControls.getByRole("button",{name:"Inquadra tutto"}).click();
+   await page.waitForFunction(()=>{const el=document.querySelector('[data-testid="technology-map-scroll"]'),extent=el?.querySelector(".aurelia-tech-map-extent");if(!el||!extent)return false;const r=extent.getBoundingClientRect();return r.width<=el.clientWidth+2&&r.height<=el.clientHeight+2;}).catch(async e=>{const geometry=await technologyViewport.evaluate(el=>({width:el.clientWidth,height:el.clientHeight,extent:el.querySelector(".aurelia-tech-map-extent")?.getBoundingClientRect().toJSON(),zoom:el.querySelector(".aurelia-tech-map-canvas")?.style.transform}));throw new Error("Atlas fit failed: "+JSON.stringify(geometry),{cause:e});});
+
+   assert.ok(Number((await zoomControls.getByRole("button",{name:"Ripristina zoom"}).innerText()).replace("%",""))<=100);
+   await zoomControls.getByRole("button",{name:"Ripristina zoom"}).click();
+   await mini.click();
+   assert.equal(await technologies.locator("article[data-tech-state]").count(),0);
+
    await zoomControls.getByRole("button",{name:"Aumenta zoom"}).click();
    assert.equal(await zoomControls.getByRole("button",{name:"Ripristina zoom"}).innerText(),"125%");
    await zoomControls.getByRole("button",{name:"Ripristina zoom"}).click();
@@ -545,10 +548,16 @@ try{
    assert.ok((await scaleupNode.boundingBox()).height>=44);
    assert.equal(await technologyMap.locator('path[data-edge="analitica-scaleup"][data-cross="true"][data-highlight="true"]').count(),1);
    assert.equal(await technologyMap.locator('path[data-edge="reattore50-scaleup"][data-highlight="true"]').count(),1);
+   assert.ok(await technologies.getByTestId("technology-atlas-selection").isVisible());
+   assert.equal(await technologies.locator("article[data-tech-state]").count(),0);
    await technologies.getByTestId("tech-map-open-detail").click();
+   assert.equal(await technologies.getByTestId("technology-atlas-inspector").locator("article[data-tech-state]").count(),1);
    assert.equal(await technologies.getByTestId("tech-scaleup").evaluate(el=>el===document.activeElement),true);
    assert.equal(await technologies.evaluate(el=>el.scrollWidth>el.clientWidth+2),false);
    const scaleupCard=technologies.getByTestId("tech-scaleup");
+   assert.equal(await scaleupCard.locator("[data-portrait=scaleup]").count(),1);
+   await scaleupCard.locator("[data-portrait=scaleup]").waitFor({state:"visible"});
+
    const masteryPanel=scaleupCard.getByTestId("tech-mastery");
    await masteryPanel.locator("summary").click();
    assert.equal(await masteryPanel.getByTestId("mastery-cost").locator(":scope > div").count(),2);
@@ -568,7 +577,30 @@ try{
    await technologyRoute.locator("summary").click();
    await scaleupCard.getByRole("button",{name:/Analitica/}).click();
    assert.ok(await technologies.getByTestId("tech-analitica").isVisible());
-   await technologyMap.locator("summary").click();
+   await page.keyboard.press("Escape");
+   await page.waitForFunction(()=>document.activeElement?.getAttribute("data-testid")==="tech-node-analitica");
+
+   assert.equal(await technologies.getByTestId("technology-atlas-inspector").count(),0);
+   await technologies.getByRole("group",{name:"Vista tecnologie"}).getByRole("button",{name:"Catalogo",exact:true}).click();
+   const branches=technologies.getByRole("group",{name:"Rami tecnologici"});
+   assert.equal(await branches.getByRole("button").count(),4);
+   for(const button of await branches.getByRole("button").all()){
+     await button.click();
+     assert.equal(await button.getAttribute("aria-pressed"),"true");
+     assert.ok(await technologies.locator("[data-tech-state]").count()>0);
+   }
+   assert.equal(await technologies.getByTestId("technology-status-summary").locator(":scope > div").count(),4);
+   const technologyFilters=technologies.getByRole("group",{name:"Filtra tecnologie"});
+   const blockedTechnology=technologyFilters.getByRole("button",{name:"Bloccate",exact:true});
+   await blockedTechnology.click();
+   assert.equal(await blockedTechnology.getAttribute("aria-pressed"),"true");
+   assert.ok((await blockedTechnology.boundingBox()).height>=44);
+   assert.equal(await technologies.locator('[data-tech-state]:not([data-tech-state="blocked"])').count(),0);
+   await technologyFilters.getByRole("button",{name:"Tutte",exact:true}).click();
+   const masteryOverview=technologies.getByTestId("mastery-overview");
+   await masteryOverview.locator("summary").click();
+   assert.equal(await masteryOverview.getByTestId("mastery-summary").locator(":scope > div").count(),4);
+   await masteryOverview.locator("summary").click();
    const technologySearch=technologies.getByRole("searchbox",{name:"Cerca in tutti i rami"});
    await technologySearch.fill("Scale-up");
    assert.equal(await technologies.getByTestId("tech-scaleup").count(),1);
@@ -717,7 +749,7 @@ try{
    await finance.getByRole("button",{name:"Nascondi finanza avanzata",exact:true}).click();
    assert.equal(await sections.getByRole("button",{name:"Bilancio",exact:true}).getAttribute("aria-pressed"),"true");
    assert.deepEqual(p.errors,[]);p.complete=true;
-  }catch(e){p.failure=String(e);await page.screenshot({path:dir+"/"+name+"-failure.png",timeout:15000}).catch(()=>{});}
+  }catch(e){p.failure=e?.stack??String(e);await page.screenshot({path:dir+"/"+name+"-failure.png",timeout:15000}).catch(()=>{});}
   finally{await ctx.close();}
  }
  await writeFile(dir+"/report.json",JSON.stringify(report,null,2));

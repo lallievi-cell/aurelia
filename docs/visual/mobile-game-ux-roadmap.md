@@ -1,0 +1,23 @@
+# Mobile Game UX — revised direction
+Player feedback: management areas still feel like web pages with long lists. The previous UX2.10 graph was inside a collapsed disclosure and dependent on a scrolling catalogue.
+## MG1 — technology atlas (implemented, validation pending)
+- Default: a bounded full-workspace interactive graph, not a document. Native touch panning, mouse drag, zoom and branch navigation. 25 real nodes and 26 real edges, no simulated dependencies. One selected technology dossier opens as an internal drawer; catalogue is a secondary mode.
+- Dark drafting-table treatment, branch medallions, state-specific depth and outline, current knowledge balance. No newly generated illustrations; medallions reuse existing glyphs. No economy/save changes.
+- Acceptance: initial graph visible, no outer page scrolling, usable portrait and landscape, selected dossier only, all gates/commands unchanged, catalogue search retained. Validate on real device after CI.
+## MG2 — interaction and art
+Add two-finger pinch, map overview/fit, individual tech illustrations, visual branch lanes, touch-safe layout, graph state restoration. Then MG3 research pipeline: graphical stage map with one selected project and action panel; MG4 contracts/production: visual job board and activity; MG5 personnel and finance: bounded screen modules instead of long stacks; MG6 remaining global HUD, notification and onboarding redesign; MG7 visual QA on portrait, landscape and desktop. Each phase must include screenshots and build/engine/HUD gates. This replaces the previous assumption that adding panels was sufficient. The financial PR remains separate.
+
+## Release checkpoint
+Finance #113 passed Engine and HUD and merged at c55b476b91abeece16127ec66d327ae79d85bc92. MG1 now targets main independently; rerun CI for the final atlas head. No mobile-device visual acceptance asserted.
+
+## MG2a — atlas navigation and composition
+Implemented four branch lanes with topological columns, minimap showing viewport, overview zoom, custom pointer panning and two-pointer anchored pinch. Actual dependencies unchanged. Geometry and browser control tests added. Original individual technology art, richer node treatment, gesture QA on real hardware and visual acceptance remain MG2b. No device performance claim.
+
+## MG2b — individual technology art
+25 distinct curated 3D portrait compositions, using existing original Aurelia campus props with per-technology lighting and model levels, plus four multi-prop compositions. Runtime 192px square rendering via shared serialized preview queue/cache; only visible nodes request artwork and tiny overview retains glyphs. No external/generated illustration files claimed. Rendering and actual screenshot review on device are still needed; graceful glyph fallback if WebGL unavailable. Tests check catalog references, distinct compositions and portrait slots. MG2c next: unlock feedback and animation.
+
+## MG2c — progression feedback
+Successful atlas commands return to the graph and highlight acquired nodes, newly available technologies and actual newly enabled outgoing edges. Nonblocking, dismissible 5.6-second milestone card displays actual benefits and unlocks; mastery has distinct feedback. Audio runs only after a successful state change, reuses existing audio functions; reduced-motion mode disables decorative motion. Engine test covers transitions. The catalogue laboratory shortcut keeps its existing behavior. Real visual/gesture QA and final CI still required.
+
+## MG2d — viewport and input hardening
+Corrected fit-to-screen minimum zoom (previous fixed 35% could crop a large atlas), branch navigation restores readable zoom, pointer cleanup on capture loss/cancellation and mouse exit, deduplicated viewport updates, compact landscape controls, Escape close with restored node focus. Browser acceptance asserts exact fit geometry and focus on desktop/portrait/landscape/small landscape. Device visual and performance review remain open; do not mark released until exact-head CI and Pages succeed.

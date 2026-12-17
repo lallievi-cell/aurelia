@@ -2035,3 +2035,46 @@ test("debt preview caps repayment at outstanding principal and matches actual co
  assert.ok(financeCapitalModule.debtPreview({...borrowed,cash:999},"repay",50000).gate);
  assert.ok(financeCapitalModule.debtPreview(g,"borrow",0).gate);
 });
+
+test("game atlas has four non-overlapping lanes and exact dependency topology",()=>{
+ const graph=technologyModule.technologyGraph(),layout=technologyModule.technologyAtlasLayout(graph);
+ assert.equal(layout.lanes.length,4);assert.equal(layout.nodes.length,graph.nodes.length);assert.equal(layout.edges.length,graph.edges.length);
+ for(const lane of layout.lanes)for(const n of lane.nodes){
+  assert.equal(n.branch,lane.branch);assert.ok(n.y>=lane.y&&n.y+n.height<=lane.y+lane.height);
+  assert.ok(n.x+n.width<=layout.width);
+  for(const other of layout.nodes.filter(o=>o.id!==n.id))assert.ok(n.x+n.width<=other.x||other.x+other.width<=n.x||n.y+n.height<=other.y||other.y+other.height<=n.y);
+ }
+ for(const edge of layout.edges)assert.ok(graph.edges.some(e=>e.from===edge.from&&e.to===edge.to));
+ assert.deepEqual(technologyModule.atlasZoomAround({x:200,y:150},{x:100,y:50},1.5),{left:200,top:175});
+ assert.deepEqual(technologyModule.atlasZoomAround({x:10,y:10},{x:100,y:50},.5),{left:0,top:0});
+});
+
+const technologyPortraitModule=load("src/tycoon/art/technologyPortraits.ts");
+test("all technologies have unique curated portrait compositions with valid catalog props",()=>{
+ const portraits=technologyPortraitModule.TECHNOLOGY_PORTRAITS;
+ assert.equal(Object.keys(portraits).length,model.TECH.length);
+ const ids=new Set(model.GEAR.map(g=>g.id));
+ const signatures=new Set();
+ for(const t of model.TECH){
+  const spec=portraits[t.id];assert.ok(spec?.props.length>0&&spec.motif.length>0);
+  for(const p of spec.props){assert.ok(ids.has(p.id));assert.ok((p.level??1)<=(model.GEAR.find(g=>g.id===p.id).maxLevel??1));}
+  signatures.add(JSON.stringify(spec.props));
+ }
+ assert.equal(signatures.size,model.TECH.length);
+});
+
+const technologyCelebrationModule=load("src/tycoon/engine/technologyCelebration.ts");
+test("technology milestone feedback is emitted only after actual acquisition",()=>{
+ const g=model.newGame("Atlas celebration","sintesi");
+ const before={...g,science:1000,cash:10000000,tech:g.tech.filter(id=>id!=="gmp"),mastered:[]};
+ const acquired=model.buyTech(before,"gmp");
+ assert.equal(typeof acquired,"object");
+ const v=technologyCelebrationModule.technologyCelebration(before,acquired,"gmp");
+ assert.equal(v.kind,"unlock");assert.equal(v.id,"gmp");assert.deepEqual(v.opens,model.techOpens("gmp"));
+ assert.deepEqual(v.newReady,model.TECH.filter(t=>!model.hasTech(acquired,t.id)&&!!model.techGate(before,t.id)&&!model.techGate(acquired,t.id)).map(t=>t.id));
+ assert.equal(technologyCelebrationModule.technologyCelebration(acquired,acquired,"gmp"),null);
+ assert.equal(technologyCelebrationModule.technologyCelebration(before,"blocked","gmp"),null);
+ const mastered={...acquired,mastered:["gmp"]};
+ const m=technologyCelebrationModule.technologyCelebration(acquired,mastered,"gmp");
+ assert.equal(m.kind,"mastery");assert.equal(m.benefit,model.TECH.find(t=>t.id==="gmp").deep);assert.deepEqual(m.opens,[]);
+});
