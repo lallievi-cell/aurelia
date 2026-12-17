@@ -1785,6 +1785,22 @@ function ResearchCapacity({game,apply,onRoom}:{game:Game;apply:(g:Game|string)=>
   </section>;
 }
 
+function TechnologyPortrait({id,branch,enabled=true}:{id:TechId;branch:Branch;enabled?:boolean}){
+ const host=useRef<HTMLSpanElement>(null);
+ const [src,setSrc]=useState<string|undefined>();
+ const [state,setState]=useState<"idle"|"loading"|"ready"|"unavailable">("idle");
+ useEffect(()=>{
+  if(!enabled||src)return;
+  let alive=true,started=false;
+  const load=()=>{if(started||!alive)return;started=true;setState("loading");
+   import("@/tycoon/art/catalogPreviews").then(m=>m.technologyPortrait(id)).then(image=>{if(alive){setSrc(image);setState(image?"ready":"unavailable");}}).catch(()=>{if(alive)setState("unavailable");});
+  };
+  const observer=typeof IntersectionObserver!=="undefined"&&host.current?new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer?.disconnect();load();}},{root:host.current.closest(".aurelia-tech-map-scroll"),rootMargin:"24px"}):null;
+  if(observer&&host.current)observer.observe(host.current);else load();
+  return()=>{alive=false;observer?.disconnect();};
+ },[id,enabled,src]);
+ return <span ref={host} className="aurelia-atlas-portrait" data-portrait={id} data-portrait-state={state} data-branch={branch} aria-hidden="true">{src&&state==="ready"?<img src={src} alt="" width={192} height={192} draggable={false}/>:<AtelierIcon name={branch==="casa"?"campus":branch==="impianto"?"reactor":branch==="qualita"?"quality":"research"}/>}</span>;
+}
 function TechnologyMap({overview,selected,onSelect}:{overview:ReturnType<typeof technologyOverview>;selected:TechId|null;onSelect:(id:TechId)=>void}){
  const layout=technologyAtlasLayout(overview.graph);
  const scroll=useRef<HTMLDivElement>(null);
@@ -1832,7 +1848,7 @@ function TechnologyMap({overview,selected,onSelect}:{overview:ReturnType<typeof 
       <div className="aurelia-tech-map-extent" style={{width:layout.width*zoom,height:layout.height*zoom}}><div className="aurelia-tech-map-canvas" style={{width:layout.width,height:layout.height,transform:"scale("+zoom+")",transformOrigin:"top left"}}>
         {layout.lanes.map(lane=><div key={lane.branch} className="aurelia-atlas-lane" data-branch={lane.branch} style={{left:lane.x,top:lane.y,width:lane.width,height:lane.height}}><strong>{BRANCH_LABEL[lane.branch]}</strong><small>{lane.nodes.length} tecnologie</small></div>)}
         <svg width={layout.width} height={layout.height} className="aurelia-tech-map-edges" aria-hidden="true"><defs><marker id="aurelia-tech-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L6 3 L0 6 Z" fill="context-stroke"/></marker></defs>{layout.edges.map(edge=><path key={edge.from+"-"+edge.to} data-edge={edge.from+"-"+edge.to} data-cross={edge.crossBranch} data-highlight={selected!==null&&(edge.from===selected||edge.to===selected)} data-dim={selected!==null&&edge.from!==selected&&edge.to!==selected} d={edge.path} markerEnd="url(#aurelia-tech-arrow)"/>)}</svg>
-        {layout.nodes.map(node=>{const row=rowById.get(node.id)!;return <button type="button" className="aurelia-tech-map-node" key={node.id} style={{left:node.x,top:node.y,width:node.width,height:node.height}} data-testid={"tech-node-"+node.id} data-state={row.state} data-related={(selected===null||related.has(node.id))&&(mapBranch==="all"||node.branch===mapBranch||node.id===selected)} aria-pressed={selected===node.id} onClick={()=>onSelect(node.id)}><i className="aurelia-atlas-medallion" data-branch={node.branch}><AtelierIcon name={node.branch==="casa"?"campus":node.branch==="impianto"?"reactor":node.branch==="qualita"?"quality":"research"}/></i><div className="aurelia-atlas-node-copy"><small>{BRANCH_LABEL[node.branch]}</small><strong>{row.tech.name}</strong><span>{labels[row.state]}</span></div></button>;})}
+        {layout.nodes.map(node=>{const row=rowById.get(node.id)!;return <button type="button" className="aurelia-tech-map-node" key={node.id} style={{left:node.x,top:node.y,width:node.width,height:node.height}} data-testid={"tech-node-"+node.id} data-state={row.state} data-related={(selected===null||related.has(node.id))&&(mapBranch==="all"||node.branch===mapBranch||node.id===selected)} aria-pressed={selected===node.id} onClick={()=>onSelect(node.id)}><TechnologyPortrait id={node.id} branch={node.branch} enabled={zoom>=.65}/><div className="aurelia-atlas-node-copy"><small>{BRANCH_LABEL[node.branch]}</small><strong>{row.tech.name}</strong><span>{labels[row.state]}</span></div></button>;})}
       </div></div>
     </div>
     <button type="button" className="aurelia-atlas-minimap" aria-label="Minimappa: centra mappa" data-testid="technology-minimap" onClick={e=>{const el=scroll.current;if(!el)return;const r=e.currentTarget.getBoundingClientRect(),x=e.detail?(e.clientX-r.left)/r.width:.5,y=e.detail?(e.clientY-r.top)/r.height:.5;el.scrollTo({left:Math.max(0,x*layout.width*zoom-el.clientWidth/2),top:Math.max(0,y*layout.height*zoom-el.clientHeight/2),behavior:"instant"});}}><svg viewBox={"0 0 "+layout.width+" "+layout.height} preserveAspectRatio="none" aria-hidden="true">{layout.lanes.map(l=><rect key={l.branch} x={l.x} y={l.y} width={l.width} height={l.height} rx="10" fill="#46675f" opacity=".45"/>)}{layout.nodes.map(n=><rect key={n.id} x={n.x} y={n.y} width={n.width} height={n.height} rx="8" fill={n.id===selected?"#f4d184":"#a8c9bc"}/>)}<rect x={viewport.left/zoom} y={viewport.top/zoom} width={Math.min(layout.width,viewport.width/zoom)} height={Math.min(layout.height,viewport.height/zoom)} fill="#f4d18420" stroke="#f4d184" strokeWidth="2" vectorEffect="non-scaling-stroke"/></svg></button>
@@ -1947,8 +1963,9 @@ function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string
         const ink = deep ? "#12262c" : owned ? "#1b7a64" : gate ? "#8aa0a6" : "#c88812";
         return (
           <article key={tech.id} tabIndex={-1} data-testid={"tech-"+tech.id} data-tech-state={deep?"mastered":owned?"owned":gate?"blocked":"ready"} className={`aurelia-science-card aurelia-tech-card blueprint px-3 py-3 ${deep ? "deep" : owned ? "in" : ""}`}>
-            <div className="flex items-start justify-between gap-2">
-              <div>
+            <div className="aurelia-tech-dossier-title flex items-start justify-between gap-2">
+              <TechnologyPortrait id={tech.id} branch={tech.branch}/>
+              <div className="min-w-0 flex-1">
                 <p className="text-[11px] tracking-wide text-mist uppercase">{ERA_LABEL[tech.era]}</p>
                 <h3 className="font-display text-2xl leading-tight">{tech.name}</h3>
               </div>
