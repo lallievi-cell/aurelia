@@ -158,6 +158,7 @@ import { clearGame, loadGame, saveGame } from "@/tycoon/save";
 import { energyOf,moraleOf } from "@/tycoon/engine/staffNeeds";
 import { campusHint, roomIssue,loungeBuildCell, introObjectiveMask, INTRO_OBJECTIVES } from "@/tycoon/engine/guidance";
 import { ObjectiveProgress } from "./atelier/ObjectiveProgress";
+import { FoundationCampaign } from "./atelier/FoundationCampaign";
 import { staffPresentation } from "@/tycoon/engine/staffPresentation";
 import { buyIntroUpgrade, introUpgrades, setGuideHidden, weekDurationMs, canAdvance, shouldPauseForDelivery } from "@/tycoon/engine/session";
 import { fireConfetti } from "@/tycoon/celebrate";
@@ -478,32 +479,7 @@ export function AureliaGame() {
 
   if (!booted) return <div className="grid h-dvh place-items-center bg-paper font-display text-3xl text-ink">Aurelia</div>;
 
-  if (!game) {
-    return (
-      <div className="safe-top safe-bot h-dvh overflow-y-auto bg-paper text-ink">
-        <div className="mx-auto flex min-h-full max-w-lg flex-col justify-center gap-6 px-5 py-8">
-          <div className="sheet rounded-3xl px-5 py-6">
-            <p className="text-sm font-semibold uppercase tracking-widest text-teal">CDMO</p>
-            <h1 className="font-display text-5xl leading-none">Aurelia</h1>
-            <p className="mt-3 text-base leading-relaxed text-mist">
-              Parti da un lotto piccolo. Allunga i corridoi, posa le stanze e compra le macchine. Senza tecnica e senza corrente, la stanza resta vuota.
-            </p>
-          </div>
-          <label className="block">
-            <span className="text-sm text-mist">Nome</span>
-            <input value={company} maxLength={22} onChange={(e) => setCompany(e.target.value)} className="mt-1 min-h-12 w-full rounded-xl border border-line bg-card px-3 font-display text-2xl outline-none" />
-          </label>
-          <div className="grid grid-cols-2 gap-3">
-            <FocusCard title="Sintesi" text="Il pilota è la prima linea. L'impianto arriva dopo." on={focus === "sintesi"} click={() => setFocus("sintesi")} />
-            <FocusCard title="Biologici" text="Parti con il GMP già in tasca. La suite è comunque tardi." on={focus === "biologici"} click={() => setFocus("biologici")} />
-          </div>
-          <button type="button" onClick={found} className="min-h-12 rounded-full bg-teal font-semibold text-card">
-            Apri il lotto
-          </button>
-        </div>
-      </div>
-    );
-  }
+  if (!game) return <FoundationCampaign company={company} focus={focus} onCompany={setCompany} onFocus={setFocus} onFound={found}/>;
 
   const room = game.rooms.find((item) => item.id === roomId) ?? null;
   const inspectStaff=(id:string)=>{if(!game.staff.some(s=>s.id===id))return;soundClick();setRoomId(null);setCell(null);setSlotSelection(null);setBuildPreviewType(null);setBuildTarget(null);setEquipmentPreview(null);setMovingRoomId(null);setStaffId(id);setTab("map");};
@@ -865,14 +841,6 @@ function Nav({ icon, label, group, attention, on, click, dot }: { icon: ReactNod
         {dot ? <span className="aurelia-nav-dot atelier-dock-lamp" /> : null}
       </span>
       <span className="atelier-dock-label">{label}</span>
-    </button>
-  );
-}
-function FocusCard({ title, text, on, click }: { title: string; text: string; on: boolean; click: () => void }) {
-  return (
-    <button type="button" onClick={click} className={`min-h-24 rounded-xl border px-3 py-3 text-left ${on ? "border-teal bg-card" : "border-line bg-paper"}`}>
-      <span className="block font-display text-xl">{title}</span>
-      <span className="mt-1 block text-sm leading-snug text-mist">{text}</span>
     </button>
   );
 }
