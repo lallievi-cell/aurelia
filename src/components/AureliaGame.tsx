@@ -485,6 +485,7 @@ export function AureliaGame() {
   const inspectStaff=(id:string)=>{if(!game.staff.some(s=>s.id===id))return;soundClick();setRoomId(null);setCell(null);setSlotSelection(null);setBuildPreviewType(null);setBuildTarget(null);setEquipmentPreview(null);setMovingRoomId(null);setStaffId(id);setTab("map");};
   const nextHint = campusHint(game);
   const introMask=introObjectiveMask(game);
+  const guideSite=!game.guideHidden&&nextHint.cell&&nextHint.suggestedRoom?{...nextHint.cell,type:nextHint.suggestedRoom}:null;
   const upgrades=introUpgrades(game);
   const running=playing&&!simulationBlocked;
   const lastNet = game.lastWeekSummary?.net ?? 0;
@@ -524,7 +525,7 @@ export function AureliaGame() {
         <ObjectiveProgress mask={introMask} step={nextHint.step??0} visible={!game.guideHidden&&!game.firstImprovement}/>
         {(!game.guideHidden||nextHint.tone==="warning")?<><div className="min-w-0 flex-1">
           <p className="aurelia-objective-title truncate font-semibold text-ink">{nextHint.step? <span className="aurelia-objective-step">{nextHint.step}/8</span>:null}{nextHint.title}</p>
-          <p className="aurelia-objective-detail truncate text-mist">{nextHint.detail}</p>
+          <p className="aurelia-objective-detail truncate text-mist">{guideSite&&tab==="map"&&viewMode==="3d"?"Terreno suggerito in oro · "+nextHint.detail:nextHint.detail}</p>
         </div>
         <AtelierCommand data-testid="campus-next-action" variant="primary" className="shrink-0" onClick={()=>{
           setMovingRoomId(null);setCell(null);setRoomId(null);setTab(nextHint.tab);setShowGuide(false);
@@ -549,6 +550,7 @@ export function AureliaGame() {
               selectedCell={cell}
               buildPreviewType={cell?buildPreviewType:null}
               buildTarget={placement}
+              guideSite={showGuide?null:guideSite}
               movingRoomId={movingRoomId}
               inspectorOpen={Boolean(roomId || cell || selectedMember)}
               playing={running}

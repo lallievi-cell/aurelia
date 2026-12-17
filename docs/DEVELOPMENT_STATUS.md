@@ -1,3 +1,12 @@
+## 2026-12-17 — MG7 responsive consolidation
+HUD 50159267097 on 86f4f9c1: desktop, portrait and landscape passed all workflows; 667x375 failed foundation vertical fit. Engine 50159267007 passed. Compact layout fix 8525d555 retains image assets, copy and 44px controls; exact retest required. Screenshot and bounds now retained even on fit failure. #136/#137 retargeted to main to enable existing CI, not merged; cumulative candidate includes preceding fixes. Keep main at verified release until gates pass. No physical device visual approval.
+
+
+MG6.3a validation correction: HUD run 50158272053 timed out on image decoding in all four profiles. Pages had emitted only the crest; the build now includes HQ, pilot and sterile illustrations too. Fix 86f4f9c1 integrated in stacked candidate; unchanged image decode gate must pass. No visual acceptance claimed.
+
+## 2026-12-17 — MG6.3b first campus arrival candidate
+MG6.2b Pages https://github.com/lallievi-cell/aurelia/actions/runs/50157659117 SUCCESS. MG6.3a #135 exact Engine https://github.com/lallievi-cell/aurelia/actions/runs/50158272056 and HUD https://github.com/lallievi-cell/aurelia/actions/runs/50158272053 in progress at start. MG6.3b stacked on 9b1d0a4b adds static actual legal guide footprint and first-arrival framing, presentation only, no pickables/save/game changes. HUD assertions added; exact candidate CI, integrated Pages and physical device visual review pending. Next MG6.3c first-delivery direction. Parallel gameplay handoff remains below.
+
 ## 2026-12-17 — MG6.3a foundation campaign candidate
 MG6.2a Pages https://github.com/lallievi-cell/aurelia/actions/runs/50155217964 SUCCESS. MG6.2b Engine https://github.com/lallievi-cell/aurelia/actions/runs/50155710140 and HUD https://github.com/lallievi-cell/aurelia/actions/runs/50155710179 SUCCESS; merged #134 at 64a9cbc7; Pages https://github.com/lallievi-cell/aurelia/actions/runs/50157659117 pending at implementation start. MG6.3a replaces foundation form with campaign dossier using existing original campus illustrations and actual focus facts, no engine/save changes. HUD geometry and screenshot tests authored. Exact CI, Pages, human art and device acceptance pending. Next MG6.3b first-arrival contextual guidance. Parallel gameplay handoff remains below.
 
