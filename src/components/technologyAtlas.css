@@ -100,3 +100,22 @@
 @keyframes aurelia-atlas-spark{from{transform:translateX(10px);opacity:1}to{transform:translateX(94px);opacity:0}}
 @media(max-height:500px) and (orientation:landscape){.aurelia-atlas-celebration{top:52px;left:8px;transform:none;max-width:350px;padding:7px;max-height:calc(100% - 60px)}}
 @media(prefers-reduced-motion:reduce){.aurelia-atlas-celebration,.aurelia-atlas-map .aurelia-tech-map-node[data-celebration],.aurelia-atlas-map .aurelia-tech-map-edges>path[data-reveal="true"],.aurelia-atlas-sparks>i::after{animation:none!important}.aurelia-atlas-sparks{display:none}}
+
+/* MG2d — viewport acceptance, compact controls and unobstructed map. */
+.aurelia-atlas-tools .aurelia-tech-map-controls,.aurelia-atlas-tools .aurelia-tech-map-branches{max-width:100%;touch-action:pan-x;overscroll-behavior-x:contain}
+.aurelia-atlas-selection>button:last-child{min-width:44px}
+.aurelia-atlas-title strong{white-space:normal;overflow-wrap:anywhere}
+.aurelia-atlas-inspector{scroll-padding-top:64px}
+.aurelia-atlas-inspector .aurelia-tech-card{min-width:0;overflow-wrap:anywhere}
+.aurelia-atlas-inspector .aurelia-tech-dossier-title{flex-wrap:wrap}
+.aurelia-atlas-inspector .aurelia-tech-dossier-title>div{min-width:100px}
+.aurelia-atlas-map .aurelia-tech-map-node:focus-visible{opacity:1;outline-color:#f4d184;z-index:4}
+.aurelia-atlas-selection button:focus-visible,.aurelia-atlas-switch button:focus-visible,.aurelia-atlas-tools button:focus-visible{outline:2px solid #f4d184;outline-offset:-3px}
+@media(max-height:500px) and (orientation:landscape){
+ .aurelia-atlas-command .aurelia-atlas-title small,.aurelia-atlas-balance small{display:none}
+ .aurelia-atlas-command .aurelia-atlas-switch{padding:0}
+ .aurelia-atlas-selection{max-width:min(385px,calc(100% - 115px));padding:3px 6px}
+ .aurelia-atlas-selection small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .aurelia-atlas-key{gap:4px 8px;line-height:1.1}
+}
+@media(max-width:360px){.aurelia-atlas-command .aurelia-atlas-balance small{display:none}.aurelia-atlas-selection small{font-size:.68rem}.aurelia-atlas-selection button{padding-inline:6px}}
