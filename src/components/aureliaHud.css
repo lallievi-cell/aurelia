@@ -811,3 +811,17 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
 .aurelia-finance-chart-detail dd{font-weight:700;font-variant-numeric:tabular-nums}
 .aurelia-finance-history-panel button:focus-visible,.aurelia-finance-history-panel select:focus-visible{outline:2px solid #397f70;outline-offset:2px}
 @media(max-width:360px){.aurelia-finance-history-panel{padding:8px}.aurelia-finance-flow-totals>div{padding:5px}}
+
+/* UX2.11f — unified financial workspace */
+.aurelia-finance-console{width:100%;max-width:980px;min-width:0;gap:12px}
+.aurelia-finance-console>*{min-width:0}
+.aurelia-finance-masthead{border-radius:14px;overflow:hidden}
+.aurelia-finance-quicknav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.aurelia-finance-quicknav button{min-height:44px;padding:6px;border:1px solid #aebfb4;border-radius:7px;background:#edf2e8;color:#315b50;font-size:.76rem;font-weight:650;overflow-wrap:anywhere}
+.aurelia-finance-console [data-testid]{scroll-margin-top:12px}
+.aurelia-finance-console button:focus-visible,.aurelia-finance-console input:focus-visible,.aurelia-finance-console select:focus-visible{outline:2px solid #397f70;outline-offset:2px}
+.aurelia-finance-console strong,.aurelia-finance-console dd{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.aurelia-finance-console .aurelia-finance-chart-detail input{min-width:0;width:100%;font-size:16px}
+.aurelia-finance-console .aurelia-finance-advanced{min-height:44px}
+@media(max-width:650px){.aurelia-finance-console{gap:9px}.aurelia-finance-quicknav{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.aurelia-finance-console *{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
