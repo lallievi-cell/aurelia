@@ -164,3 +164,30 @@
 .aurelia-outcome-archive-detail p,.aurelia-outcome-archive-detail span{font-size:.8rem}
 .aurelia-outcome-archive-detail>div{display:grid;gap:6px}
 @media(max-height:500px) and (orientation:landscape){.aurelia-research-outcome-alert{bottom:48px;left:6px;right:auto;width:min(410px,calc(100% - 12px))}}
+
+/* MG3f — preserve playable route space on short screens */
+.aurelia-shell .aurelia-research-workbench[data-view="map"]{box-sizing:border-box;overflow:clip;contain:layout paint}
+.aurelia-research-navigation{display:flex;flex-direction:column;flex:none;min-width:0;max-width:100%}
+.aurelia-research-map-scroll{position:relative;display:block;flex:1 1 0;cursor:grab}
+.aurelia-research-map-scroll:active{cursor:grabbing}
+.aurelia-research-map-scroll button{cursor:pointer}
+.aurelia-research-map-scroll:focus-visible{outline:2px solid #e4c28a;outline-offset:-2px}
+.aurelia-research-track{box-sizing:border-box;min-height:0}
+.aurelia-research-drawer{grid-template-columns:minmax(0,1fr);contain:layout paint;max-width:100%;overflow-x:hidden;box-sizing:border-box;scroll-padding-top:56px}
+.aurelia-research-drawer>*{min-width:0;max-width:100%;box-sizing:border-box}
+.aurelia-research-station-tokens{overscroll-behavior:contain}
+.aurelia-research-map-footer>span{min-width:0;overflow-wrap:anywhere}
+.aurelia-research-command-title strong{overflow-wrap:anywhere}
+@media(max-height:500px) and (orientation:landscape){
+ .aurelia-research-navigation{flex-direction:row;align-items:stretch}
+ .aurelia-research-map-toolbar{flex:1 1 52%;border-right:1px solid #647c72}
+ .aurelia-research-route-nav{flex:1 1 48%}
+ .aurelia-research-station{display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);align-content:start;align-items:center;gap:4px;padding:4px;width:158px}
+ .aurelia-research-station-heading{grid-column:2;grid-row:1;text-align:left}
+ .aurelia-research-station-heading small{font-size:8px;line-height:1.1}
+ .aurelia-research-station-heading strong{font-size:11px;line-height:1.15}
+ .aurelia-research-station-art{grid-column:1;grid-row:1}
+ .aurelia-research-station-tokens{grid-column:1/-1;grid-row:2;align-self:stretch}
+ .aurelia-research-station:not(:last-child)::after{top:26px}
+ .aurelia-research-map-footer{min-height:20px}
+}
