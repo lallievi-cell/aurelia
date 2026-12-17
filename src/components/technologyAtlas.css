@@ -126,3 +126,11 @@
 .aurelia-atlas-map .aurelia-tech-map-canvas{position:absolute;left:0;top:0;max-width:none}
 .aurelia-atlas-inspector{max-width:100%;overflow-x:hidden;box-sizing:border-box}
 .aurelia-atlas-selection>div{overflow-wrap:anywhere}
+
+/* Keep selected-node tools and dossier within the bounded workspace. */
+.aurelia-shell .aurelia-technology-workbench[data-view="atlas"]{box-sizing:border-box;overflow:clip;contain:layout paint}
+.aurelia-atlas-stage,.aurelia-atlas-map,.aurelia-atlas-map .aurelia-technology-map-body,.aurelia-atlas-tools{max-width:100%;box-sizing:border-box;min-width:0}
+.aurelia-atlas-tools .aurelia-tech-map-controls,.aurelia-atlas-tools .aurelia-tech-map-branches{flex:0 1 auto;min-width:0;max-width:100%;overflow-x:auto}
+.aurelia-atlas-inspector{grid-template-columns:minmax(0,1fr);contain:layout paint}
+.aurelia-atlas-inspector>*{min-width:0;max-width:100%;box-sizing:border-box}
+.aurelia-atlas-inspector article{overflow-wrap:anywhere;min-width:0;max-width:100%}
