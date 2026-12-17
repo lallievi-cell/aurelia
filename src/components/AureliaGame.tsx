@@ -1936,7 +1936,7 @@ function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string
   const applyTech=(id:TechId,next:Game|string)=>{const event=technologyCelebration(game,next,id);apply(next);if(!event)return;selectNode(id);setCelebration(event);if(event.kind==="mastery")soundLevelUp();else soundSuccess();if(view==="atlas")setInspect(false);};
   const showDetail=()=>{if(selectedTech){setInspect(true);setTechTarget(selectedTech);}};
   const closeDetail=()=>{setInspect(false);requestAnimationFrame(()=>{workspaceNodeFocus(selectedTech);});};
-  const workspaceNodeFocus=(id:TechId|null)=>{if(id)document.querySelector<HTMLElement>(\'[data-testid="tech-node-\'+id+\'"]\')?.focus({preventScroll:true});};
+  const workspaceNodeFocus=(id:TechId|null)=>{if(id)document.querySelector<HTMLElement>(`[data-testid="tech-node-${id}"]`)?.focus({preventScroll:true});};
   useEffect(()=>{if(!inspect)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape"){e.preventDefault();closeDetail();}};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close);},[inspect,selectedTech]);
   const shown=view==="atlas"?(inspect&&selectedRow?[selectedRow]:[]):list;
   return (
