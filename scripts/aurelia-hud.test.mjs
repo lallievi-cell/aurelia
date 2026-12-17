@@ -175,6 +175,12 @@ try{
         const board=workspace.getByTestId("contracts-console");
         assert.equal(await board.getAttribute("data-view"),"board");
         assert.equal(await board.locator("[data-station]").count(),4);
+        for(const station of ["offers","queue","production","release"]){
+          const art=board.getByTestId("contract-station-art-"+station);
+          assert.equal(await art.count(),1,"station artwork slot missing: "+station);
+          const size=await art.evaluate(el=>({w:el.clientWidth,h:el.clientHeight}));
+          assert.ok(size.w>=26&&size.h>=26,"station artwork clipped: "+station);
+        }
         assert.equal(entry.workspace.lanes.length,0);
         assert.ok(entry.workspace.scrollHeight<=entry.workspace.clientHeight+2,"contract board must not scroll vertically");
         const geometry=await board.getByTestId("contract-board-track").evaluate(el=>({width:el.clientWidth,height:el.clientHeight,scrollHeight:el.scrollHeight}));
