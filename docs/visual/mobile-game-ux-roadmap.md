@@ -9,3 +9,6 @@ Add two-finger pinch, map overview/fit, individual tech illustrations, visual br
 
 ## Release checkpoint
 Finance #113 passed Engine and HUD and merged at c55b476b91abeece16127ec66d327ae79d85bc92. MG1 now targets main independently; rerun CI for the final atlas head. No mobile-device visual acceptance asserted.
+
+## MG2a — atlas navigation and composition
+Implemented four branch lanes with topological columns, minimap showing viewport, overview zoom, custom pointer panning and two-pointer anchored pinch. Actual dependencies unchanged. Geometry and browser control tests added. Original individual technology art, richer node treatment, gesture QA on real hardware and visual acceptance remain MG2b. No device performance claim.
