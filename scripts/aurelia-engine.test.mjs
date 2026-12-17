@@ -1996,3 +1996,18 @@ test("financial dashboard does not mix credit, recorded flows and fixed-cost sce
  assert.equal(financeOverviewModule.financeDashboard({...g,cash:-100}).status,"critical");
  assert.equal(JSON.stringify(g),before);
 });
+
+const financeHistoryModule=load("src/tycoon/engine/financeHistory.ts");
+test("financial history selects recorded weeks and preserves unknown legacy cash flows",()=>{
+ const g=model.newGame("History audit","sintesi");
+ assert.equal(financeHistoryModule.financeHistory([],24).closing,null);
+ const closed=model.tick(g),base=closed.lastWeekSummary;
+ const entries=Array.from({length:15},(_,i)=>({...base,week:i+1,cashEnd:100000+i*100,cashStart:100000+(i-1)*100,cashFlow:i%2?undefined:{operating:200,investing:-150,financing:50,total:100,reconciliation:0}}));
+ const before=JSON.stringify(entries),view=financeHistoryModule.financeHistory(entries,4);
+ assert.equal(view.recorded,4);assert.equal(view.firstWeek,12);assert.equal(view.lastWeek,15);
+ assert.equal(view.flowWeeks,2);assert.equal(view.operating,400);assert.equal(view.investing,-300);assert.equal(view.financing,100);assert.equal(view.change,200);
+ assert.equal(view.rows[0].operating,null);assert.equal(view.closing,101400);
+ assert.equal(financeHistoryModule.financeHistory(entries,52).recorded,15);
+ assert.equal(financeHistoryModule.financeHistory([{...base,cashFlow:undefined}],4).change,null);
+ assert.equal(JSON.stringify(entries),before);
+});
