@@ -519,6 +519,15 @@ try{
    assert.equal(await technologyMap.locator('[data-testid^="tech-node-"]').count(),25);
    assert.equal(await technologyMap.locator("path[data-edge]").count(),26);
    const zoomControls=technologyMap.getByRole("group",{name:"Navigazione albero"});
+   assert.equal(await technologyMap.locator(".aurelia-atlas-lane").count(),4);
+   const mini=technologyMap.getByTestId("technology-minimap");
+   assert.ok(await mini.isVisible());
+   await zoomControls.getByRole("button",{name:"Inquadra tutto"}).click();
+   assert.ok(Number((await zoomControls.getByRole("button",{name:"Ripristina zoom"}).innerText()).replace("%",""))<=100);
+   await zoomControls.getByRole("button",{name:"Ripristina zoom"}).click();
+   await mini.click();
+   assert.equal(await technologies.locator("article[data-tech-state]").count(),0);
+
    await zoomControls.getByRole("button",{name:"Aumenta zoom"}).click();
    assert.equal(await zoomControls.getByRole("button",{name:"Ripristina zoom"}).innerText(),"125%");
    await zoomControls.getByRole("button",{name:"Ripristina zoom"}).click();
