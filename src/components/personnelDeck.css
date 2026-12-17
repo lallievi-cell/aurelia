@@ -64,3 +64,32 @@
 .aurelia-recruit-add{display:grid;gap:4px;font-size:.75rem;font-weight:700}
 .aurelia-recruit-add select{min-width:0;min-height:44px;background:#f1f0e2;border:1px solid #8da597;border-radius:7px;padding:6px}
 @media(max-height:500px) and (orientation:landscape){.aurelia-recruit-deck .aurelia-personnel-token{flex-basis:190px}.aurelia-recruit-comparison{width:min(590px,100%)}}
+
+/* MG5d — six real ability levels and training decision panel. */
+.aurelia-career-deck{padding:9px;border:1px solid #9aaf9b;border-radius:9px;background:linear-gradient(145deg,#f3efdf,#dce7d7)}
+.aurelia-career-rank{display:flex;align-items:center;gap:10px;padding:8px;background:linear-gradient(135deg,#30564b,#25413f);border:1px solid #ad9b6b;border-radius:8px;color:#f5e8ca}
+.aurelia-career-rank>div{display:grid;min-width:0;gap:3px}
+.aurelia-career-rank small{font-size:.72rem;color:#c9dcca}
+.aurelia-career-medal{position:relative;display:grid;place-items:center;flex:none;width:47px;height:47px;background:#d3b775;border:2px solid #efdfb3;border-radius:50%;color:#284b40;box-shadow:0 3px 6px #0005}
+.aurelia-career-medal .atelier-icon{width:26px;height:26px}
+.aurelia-career-medal b{position:absolute;bottom:-3px;right:-3px;display:grid;place-items:center;width:20px;height:20px;background:#294840;border:1px solid #d5bd85;border-radius:50%;color:#ffebbe;font-size:.72rem}
+.aurelia-career-ladder{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding-block:5px}
+.aurelia-career-ladder>div{display:grid;gap:3px;justify-items:center;min-width:0}
+.aurelia-career-ladder>div>span{display:grid;place-items:center;width:100%;height:34px;background:#c3d1c5;color:#6b8276;border:1px solid #9bac9f;border-radius:6px;font-weight:800;font-size:.87rem}
+.aurelia-career-ladder>div[data-state=passed]>span{background:#527d68;color:#fff4db;border-color:#416b59}
+.aurelia-career-ladder>div[data-state=current]>span{background:linear-gradient(#e9d8ae,#c1a06b);color:#2c463d;border:2px solid #9f814b;box-shadow:0 2px 6px #17372b25}
+.aurelia-career-ladder .atelier-icon{width:18px;height:18px}
+.aurelia-career-ladder small{font-size:.58rem;font-weight:700;color:#466456;white-space:nowrap}
+.aurelia-career-note{font-size:.69rem;color:#4b6a5a;line-height:1.35}
+.aurelia-personnel-rank{display:flex;flex-wrap:wrap;align-items:center;gap:4px;color:#f1d49a;font-size:.68rem}
+.aurelia-personnel-rank .atelier-icon{width:14px;height:14px;flex:none}
+.aurelia-personnel-rank small{font-size:.64rem;color:#d4dfd3}
+.aurelia-personnel-dossier-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.aurelia-personnel-dossier-actions button[aria-pressed=true]{border-color:#a88b53;background:#ead8ae;color:#264239}
+.aurelia-personnel-promotion{position:absolute;z-index:6;left:50%;bottom:8px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px);width:max-content;padding:8px 12px;border:1px solid #e6ca88;border-radius:9px;background:#264b40f5;color:#f5e4bd;box-shadow:0 4px 16px #0005;pointer-events:none;animation:aurelia-personnel-promote .35s ease-out both}
+.aurelia-personnel-promotion .atelier-icon{width:26px;height:26px;flex:none;color:#f1ce7d}
+.aurelia-personnel-promotion>span{display:grid;gap:2px;min-width:0;font-size:.8rem}
+.aurelia-personnel-promotion small{font-size:.69rem;color:#d3e2cf}
+@keyframes aurelia-personnel-promote{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(prefers-reduced-motion:reduce){.aurelia-personnel-promotion{animation:none}}
+@media(max-height:500px) and (orientation:landscape){.aurelia-personnel-token{min-height:110px}.aurelia-personnel-promotion{bottom:4px}}
