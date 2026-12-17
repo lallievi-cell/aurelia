@@ -201,6 +201,7 @@ export class ThreeCampus {
   private staffBatch=new StaffBatch(this.staffBatchGroup);
   private selectedStaffId:string|null=null;
   private staffSelectionRing:THREE.Mesh|null=null;
+  private staffStatusBadges:{key:StaffPresentation["pose"];sprite:THREE.Sprite}[]=[];
   private lastStaffEvidenceMs=-Infinity;
   private staffEvidenceDirty=true;
   private effectsGroup = new THREE.Group();
@@ -1031,6 +1032,50 @@ export class ThreeCampus {
     ring.visible=!!agent;
     if(agent){ring.position.set(agent.group.position.x,agent.currentPos.y+.016,agent.group.position.z);this.renderer.domElement.dataset.selectedStaff=agent.id;}
     else delete this.renderer.domElement.dataset.selectedStaff;
+  }
+  private layoutStaffStatusBadges(){
+    const width=this.container.clientWidth,height=this.container.clientHeight;
+    if(!width||!height)return;
+    const selected=this.staffAgents.find(a=>a.id===this.selectedStaffId);
+    // Keep ordinary campus play uncluttered; the staff overlay reveals at
+    // most two additional recorded path blockers, never decorative alarms.
+    const extra=this.overlayMode==="staff"?this.staffAgents.filter(a=>a!==selected&&a.presentation?.pose==="blocked").slice(0,2):[];
+    const agents=selected?[selected,...extra]:extra;
+    const styles:Record<StaffPresentation["pose"],{label:string;color:string}>={
+      walking:{label:"In arrivo",color:"#36546b"},blocked:{label:"Percorso bloccato",color:"#914c35"},
+      idle:{label:"In attesa",color:"#425651"},waiting:{label:"In attesa",color:"#425651"},
+      ready:{label:"Pronto",color:"#346052"},working:{label:"Al lavoro",color:"#286557"},
+      support:{label:"Supporto",color:"#36546b"},resting:{label:"In pausa",color:"#756032"}
+    };
+    for(const entry of this.staffStatusBadges)entry.sprite.visible=false;
+    const candidates=agents.map((agent,index)=>{
+      const recorded=agent.presentation?.pose??"idle";
+      const displayed=agent.rig.root.userData.pose;
+      const pose:StaffPresentation["pose"]=recorded==="blocked"?recorded:displayed==="walking"||displayed==="resting"?displayed:recorded;
+      let entry=this.staffStatusBadges[index];
+      if(!entry||entry.key!==pose){
+        if(entry){entry.sprite.removeFromParent();this.disposeHierarchy(entry.sprite);}
+        const style=styles[pose],sprite=this.activityLabel(style.label,style.color);
+        sprite.name="aurelia-staff-status";sprite.renderOrder=12;this.scene.add(sprite);
+        entry={key:pose,sprite};this.staffStatusBadges[index]=entry;
+      }
+      const sprite=entry.sprite;
+      // Anchor to the rendered head, not the assigned room or saved tile.
+      agent.rig.head.getWorldPosition(sprite.position);
+      sprite.position.y+=.60;
+      const pixelWidth=pose==="blocked"?140:104,pixelHeight=pixelWidth/4;
+      const pixelsPerUnit=height/Math.max(1,this.currentZoom);
+      sprite.scale.set(pixelWidth/pixelsPerUnit,pixelHeight/pixelsPerUnit,1);
+      const point=sprite.position.clone().project(this.camera);
+      const x=(point.x+1)*width/2,y=(1-point.y)*height/2;
+      return {id:agent.id,x,y,width:pixelWidth,height:pixelHeight,priority:agent===selected?10:1,pose,sprite};
+    });
+    const safe=this.visibleRoomRect();
+    const fitting=candidates.filter(p=>p.x-p.width/2>=safe.left*width&&p.x+p.width/2<=safe.right*width&&p.y-p.height/2>=safe.top*height&&p.y+p.height/2<=safe.bottom*height);
+    const visible=new Set(placeRoomLabels(fitting,width,height).map(p=>p.id));
+    for(const c of candidates)c.sprite.visible=visible.has(c.id);
+    // Evidence describes the actual sprite, including suppression at UI edges.
+    this.renderer.domElement.dataset.staffStatusBadges=JSON.stringify(candidates.map(c=>({id:c.id,pose:c.pose,visible:c.sprite.visible,x:c.x,y:c.y})));
   }
   public focusSelectedStaff(){
     if(!this.selectedStaffId)return;
@@ -2418,6 +2463,7 @@ export class ThreeCampus {
       if(this.staffEvidenceDirty&&(now-this.lastStaffEvidenceMs>=150||!continuous||this.playbackRate===0))this.publishStaffPositions();
       this.lightRig?.beforeRender(this.renderer,now,continuous);
       this.layoutRoomLabels();
+      this.layoutStaffStatusBadges();
       this.staffContactShadows?.update(this.staffAgents.map(a=>({x:a.group.position.x,z:a.group.position.z,y:a.currentPos.y+.004,width:.55,depth:.46})));
       this.renderer.render(this.scene, this.camera);
       this.renderedFrames++;this.frameDirty=false;
@@ -2470,6 +2516,8 @@ export class ThreeCampus {
     this.clearGroup(this.propsGroup);
     this.staffBatch.dispose();this.staffBatchGroup.removeFromParent();
     if(this.staffSelectionRing){this.staffSelectionRing.removeFromParent();this.disposeHierarchy(this.staffSelectionRing);this.staffSelectionRing=null;}
+    for(const entry of this.staffStatusBadges){entry.sprite.removeFromParent();this.disposeHierarchy(entry.sprite);}
+    this.staffStatusBadges=[];
     this.clearGroup(this.staffGroup);
     this.clearGroup(this.effectsGroup);
     this.clearGroup(this.phantomGroup);
