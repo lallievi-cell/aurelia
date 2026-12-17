@@ -275,6 +275,16 @@ try{
         await workspace.getByTestId("staff-roster").waitFor({state:"visible"});
       }
       const toolbar=page.getByTestId("workspace-bar");
+      const frame=page.getByTestId("workspace-frame");
+      assert.equal(await frame.getAttribute("data-department"),id);
+      const identity=await toolbar.evaluate(el=>{
+        const title=el.querySelector(".atelier-workspace-identity strong"),emblem=el.querySelector(".atelier-department-emblem"),frame=el.closest('[data-testid="workspace-frame"]');
+        const b=el.getBoundingClientRect(),r=emblem.getBoundingClientRect(),t=title.getBoundingClientRect();
+        return {accent:getComputedStyle(frame).getPropertyValue("--department-metal").trim(),bar:getComputedStyle(el).backgroundImage,emblem:getComputedStyle(emblem).backgroundImage,titleFont:getComputedStyle(title).fontFamily,title:t.width,inside:r.top>=b.top-1&&r.bottom<=b.bottom+1,visible:r.width>0&&r.height>0};
+      });
+      const accents={deals:"#bd9a60",research:"#91b5a8",tech:"#91acc3",team:"#bba18f",world:"#c4b272"};
+      assert.equal(identity.accent,accents[id]);
+      assert.ok(identity.bar.includes("gradient")&&identity.emblem.includes("gradient")&&identity.titleFont.includes("Fraunces")&&identity.title>0&&identity.inside&&identity.visible,"department identity must render without clipping");
       const beforeBar=await toolbar.boundingBox();
       await workspace.evaluate(el=>{el.scrollTop=el.scrollHeight;});
       const afterBar=await toolbar.boundingBox();
