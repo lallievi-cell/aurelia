@@ -1,6 +1,9 @@
 ## 2026-12-17 — MG7 responsive consolidation
 HUD 50159267097 on 86f4f9c1: desktop, portrait and landscape passed all workflows; 667x375 failed foundation vertical fit. Engine 50159267007 passed. Compact layout fix 8525d555 retains image assets, copy and 44px controls; exact retest required. Screenshot and bounds now retained even on fit failure. #136/#137 retargeted to main to enable existing CI, not merged; cumulative candidate includes preceding fixes. Keep main at verified release until gates pass. No physical device visual approval.
 
+## 2026-12-17 — MG6.3c first-delivery certificate candidate
+MG6.3a art fix 86f4f9c1 still validating (Engine 50159267007, HUD 50159267097); #136 integrated candidate 1686d7da has no standalone CI results yet because its base is a feature branch. MG6.3c stacked on #136: real delivery milestone certificate and existing improvement navigation; engine and browser tests authored. No save or gameplay changes, no automatic purchase or extra reward. Do not merge stacked packages before preceding validated release; exact CI, Pages, physical-device review remain open. Next MG7 audit after gates.
+
 
 MG6.3a validation correction: HUD run 50158272053 timed out on image decoding in all four profiles. Pages had emitted only the crest; the build now includes HQ, pilot and sterile illustrations too. Fix 86f4f9c1 integrated in stacked candidate; unchanged image decode gate must pass. No visual acceptance claimed.
 

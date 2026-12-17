@@ -186,7 +186,20 @@ async function run(profile){
     await deliveryFeedback.waitFor({state:"visible",timeout:60000});
     assert.equal(await deliveryFeedback.getAttribute("data-kind"),"delivery");
     assert.ok((await deliveryFeedback.locator(".aurelia-feedback-detail").innerText()).includes("Incassati +"));
+    assert.equal(await deliveryFeedback.getAttribute("data-milestone"),"first-delivery");
     let g=await read(page);
+    const firstReport=g.productionReport;
+    assert.ok(firstReport.deliveries.length>0);
+    const clientReceipt=await deliveryFeedback.getByTestId("first-delivery-client").innerText();
+    assert.ok(clientReceipt.includes("Settimana "+firstReport.week));
+    for(const d of firstReport.deliveries)assert.ok(clientReceipt.includes(d.client));
+    await snap("03-first-delivery-certificate");
+    await deliveryFeedback.getByTestId("first-delivery-growth").click();
+    await page.getByTestId("first-improvements").waitFor({state:"visible"});
+    assert.equal((await read(page)).cash,g.cash,"opening growth must not purchase anything");
+    assert.equal((await read(page)).week,g.week,"opening growth must not advance time");
+    await page.getByRole("button",{name:"Chiudi guida",exact:true}).click();
+    assert.equal(await page.locator('[data-milestone="first-delivery"]').count(),0);
     await page.getByRole("button",{name:"Fai scorrere le settimane",exact:true}).waitFor({state:"visible",timeout:5000});
     assert.ok(g.stats.batches>0,"first lot must be delivered through UI");
     assert.ok(g.lastWeekSummary.transactions.some(x=>x.kind==="batches"&&x.amount>0),"lot pays immediately");
@@ -241,6 +254,7 @@ async function run(profile){
     assert.equal(restored.week,g.week);
     assert.equal(restored.jobs.length,g.jobs.length);
     assert.equal(restored.firstImprovement,g.firstImprovement);
+    assert.equal(await page.locator('[data-milestone="first-delivery"]').count(),0,"saved milestone must not replay");
     assert.equal(restored.researchPriority,"knowledge");
     assert.ok(restored.tech.includes("scoperta"));
     result.arrivedStaff=await checkArrivedStaffStances(page);
