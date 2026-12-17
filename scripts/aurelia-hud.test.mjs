@@ -103,6 +103,11 @@ try{
    const overlays=mapTools.getByRole("group",{name:"Visualizzazioni campus"});
    assert.equal(await overlays.getByRole("button").count(),4);
    assert.equal(await cameraTools.getByRole("button").count(),5);
+   const rotateControl=cameraTools.getByRole("button",{name:"Ruota 3D a sinistra",exact:true});
+   await rotateControl.focus();
+   await page.keyboard.press("Tab");await page.keyboard.press("Shift+Tab");
+   assert.ok(await rotateControl.evaluate(el=>el.matches(":focus-visible")&&getComputedStyle(el).outlineWidth==="2px"&&getComputedStyle(el).outlineOffset==="-3px"),"keyboard focus ring must remain inside instrument");
+   await rotateControl.evaluate(el=>el.blur());
    const mapGeometry=async()=>{
     return page.evaluate(()=>{
      const stage=document.querySelector('[data-testid="game-stage"]').getBoundingClientRect();
@@ -323,7 +328,14 @@ try{
    const placement=detail.getByTestId("build-placement");
    assert.equal(await placement.getAttribute("data-valid"),"true");
    assert.equal(await page.getByTestId("campus-tools").getAttribute("data-mode"),"build");
-   assert.ok(await page.getByRole("button",{name:"Demolisci",exact:true}).isDisabled());
+   const disabledDemolition=page.getByRole("button",{name:"Demolisci",exact:true});
+   assert.ok(await disabledDemolition.isDisabled());
+   const visualDisabled=await disabledDemolition.evaluate(el=>{const s=getComputedStyle(el);return {background:s.backgroundColor,cursor:s.cursor,shadow:s.boxShadow};});
+   assert.equal(visualDisabled.background,"rgb(38, 60, 53)","disabled tool has matte face");
+   assert.equal(visualDisabled.cursor,"not-allowed");
+   assert.equal(visualDisabled.shadow,"none");
+   await disabledDemolition.hover();
+   assert.equal(await disabledDemolition.evaluate(el=>getComputedStyle(el).backgroundColor),visualDisabled.background,"disabled tool must not light up on hover");
    const advance=placement.getByRole("button",{name:"Colonna successiva",exact:true});
    await advance.click();
    await page.waitForFunction(c=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.buildPreview||"{}").c===c,ghost.c+1);
