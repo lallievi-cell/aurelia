@@ -45,3 +45,18 @@
 .aurelia-tech-catalogue-list{display:grid;gap:10px;min-width:0}
 @media(max-width:650px){.aurelia-atlas-title>.atelier-icon{display:none}.aurelia-atlas-command{gap:5px;padding:4px 6px}.aurelia-atlas-title strong{font-size:.75rem}.aurelia-atlas-title small{font-size:.59rem}.aurelia-atlas-switch button{padding:3px 6px}.aurelia-atlas-tools{gap:3px;padding:3px 5px}.aurelia-atlas-tools .aurelia-tech-map-branches{max-width:100%}.aurelia-atlas-inspector{width:100%;border:0}}
 @media(max-height:500px) and (orientation:landscape){.aurelia-atlas-command{padding:2px 8px}.aurelia-atlas-tools{flex-wrap:nowrap;padding:2px 5px}.aurelia-atlas-tools .aurelia-tech-map-branches{flex:1}.aurelia-atlas-key{padding:2px 4px}.aurelia-atlas-selection{bottom:20px;margin-left:8px;max-width:400px}.aurelia-atlas-inspector{width:min(380px,100%)}}
+
+/* MG2 — tactile atlas and cartographic hierarchy */
+.aurelia-atlas-map .aurelia-tech-map-scroll{touch-action:none}
+.aurelia-atlas-lane{position:absolute;pointer-events:none;border:1px solid #7d9d8c36;border-radius:14px;background:linear-gradient(90deg,#527e6d1c,#23464b08);padding:10px 14px;display:flex;gap:12px;align-items:flex-start;color:#bdcfc3}
+.aurelia-atlas-lane strong{font-size:12px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+.aurelia-atlas-lane small{font-size:11px;color:#90aaa3}
+.aurelia-atlas-lane[data-branch="impianto"]{border-color:#72b9b84a;background:linear-gradient(90deg,#509a9e22,transparent)}
+.aurelia-atlas-lane[data-branch="qualita"]{border-color:#d6b16e4a;background:linear-gradient(90deg,#b68b4924,transparent)}
+.aurelia-atlas-lane[data-branch="molecole"]{border-color:#a29aca4a;background:linear-gradient(90deg,#8d7dbb26,transparent)}
+.aurelia-atlas-minimap{position:absolute;right:9px;bottom:32px;width:112px;height:76px;padding:4px;border:1px solid #bca06e;border-radius:7px;background:#10292eec;box-shadow:0 3px 10px #0006;z-index:2;cursor:crosshair}
+.aurelia-atlas-minimap svg{display:block;width:100%;height:100%;pointer-events:none}
+.aurelia-atlas-minimap:focus-visible{outline:2px solid #f4d184;outline-offset:2px}
+.aurelia-atlas-stage:has(.aurelia-atlas-selection) .aurelia-atlas-minimap{bottom:112px}
+@media(max-height:500px) and (orientation:landscape){.aurelia-atlas-minimap{width:92px;height:54px;bottom:25px}.aurelia-atlas-stage:has(.aurelia-atlas-selection) .aurelia-atlas-minimap{bottom:25px}}
+@media(max-width:360px){.aurelia-atlas-minimap{width:88px;height:60px}}
