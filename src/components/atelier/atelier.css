@@ -349,7 +349,7 @@
    Disabled tool trays keep a quiet matte face and cannot acquire a hover highlight. */
 .aurelia-shell :is(.atelier-tool-tray,.atelier-camera-tray) .atelier-command:disabled{
  background:#263c35;color:#aab8aa;border-color:#53675d;box-shadow:none;cursor:not-allowed;
- opacity:1;
+ opacity:1;transition:none;
 }
 .aurelia-shell :is(.atelier-tool-tray,.atelier-camera-tray) .atelier-command:disabled svg{opacity:.64}
 .aurelia-shell :is(.atelier-tool-tray,.atelier-camera-tray) .atelier-command:focus-visible{
