@@ -197,12 +197,16 @@ try{
         assert.ok(geometry.scrollWidth>geometry.width,"all lifecycle stations must be reachable by horizontal navigation");
         assert.ok(geometry.scrollHeight<=geometry.height+2,"research track overflows vertically");
       }
+      if(id==="team"){
+        const deck=workspace.getByTestId("staff-console");
+        assert.equal(await deck.getAttribute("data-view"),"deck");
+        assert.equal(entry.workspace.lanes.length,0);
+        assert.ok(entry.workspace.scrollHeight<=entry.workspace.clientHeight+2,"personnel deck outer scroll");
+        const gallery=await deck.getByTestId("personnel-gallery").evaluate(el=>({w:el.clientWidth,h:el.clientHeight}));
+        assert.ok(gallery.w>0&&gallery.h>=44,"personnel gallery clipped");
+      }
       if(name==="desktop"){
         assert.ok(entry.workspace.widthUtilization>=.70,"desktop work surface too narrow "+id);
-        if(id==="team"){
-          const [left,right]=entry.workspace.lanes;
-          assert.ok(left&&right&&left.x+left.w<=right.x+1&&Math.abs(left.y-right.y)<=2,"desktop lanes do not align "+id);
-        }
       }else if(entry.workspace.lanes.length===2){
         const [first,second]=entry.workspace.lanes;assert.ok(first.y+first.h<=second.y+1,"compact lanes overlap "+id);
       }
@@ -772,6 +776,22 @@ try{
    await page.getByRole("navigation",{name:"Gestione campus"}).getByRole("button",{name:"Staff",exact:true}).click();
    const staff=page.getByTestId("staff-console");
    await staff.waitFor({state:"visible"});
+   if(await staff.getAttribute("data-view")==="management")await staff.getByRole("button",{name:"Torna alla squadra",exact:true}).click();
+   const token=staff.getByTestId("personnel-token-"+operator.id);
+   await token.click();
+   const dossier=staff.getByTestId("personnel-dossier");
+   await dossier.waitFor({state:"visible"});
+   assert.equal(await dossier.getByTestId("staff-inspector").getAttribute("data-staff-id"),operator.id);
+   await capture(page,p,"personnel-dossier");
+   await page.keyboard.press("Escape");
+   assert.equal(await dossier.count(),0);
+   await page.waitForFunction(id=>document.activeElement?.getAttribute("data-testid")==="personnel-token-"+id,operator.id);
+   await staff.getByRole("searchbox",{name:"Cerca nella squadra"}).fill("inesistente zzz");
+   assert.equal(await staff.locator('[data-testid^="personnel-token-"]').count(),0);
+   await staff.getByRole("button",{name:"Azzera filtri",exact:true}).click();
+   await capture(page,p,"personnel-gallery");
+   await staff.getByTestId("personnel-management").click();
+   assert.equal(await staff.getAttribute("data-view"),"management");
    assert.equal(await staff.getByTestId("staff-metrics").locator("> div").count(),4);
    const filters=staff.getByRole("group",{name:"Filtra personale per ruolo"});
    assert.equal(await filters.getByRole("button").count(),7);
