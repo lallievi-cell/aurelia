@@ -137,6 +137,7 @@ async function run(profile){
   page.on("console",msg=>{if(msg.type()==="error"&&/ThreeCampus initialization error|WebGL context lost/i.test(msg.text()))result.errors.push(msg.text());});
   const stats=async()=>JSON.parse(await page.getByTestId("campus-scene").locator("canvas").getAttribute("data-render-stats")||"null");
   const next=()=>page.getByTestId("campus-next-action").click();
+  const staffManagement=async()=>{const staff=page.getByTestId("staff-console");await staff.waitFor({state:"visible"});if(await staff.getAttribute("data-view")==="deck")await staff.getByTestId("personnel-management").click();};
   const inspector=()=>page.getByTestId("campus-inspector");
   async function build(type){
     await next();
@@ -174,6 +175,7 @@ async function run(profile){
     await build("qc");
     await equip("qc","bilancia");
     await next();
+    await staffManagement();
     await page.getByTestId("hire-qa").first().click();
     await assign("qc","qa");
     await capture(page,result,"02-furnished-inspector");
