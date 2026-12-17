@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import "./aureliaHud.css";
 import "./technologyAtlas.css";
 import "./personnelDeck.css";
+import {staffIdentity} from "@/tycoon/art/staffIdentity";
 import { staffAttire } from "@/tycoon/art/staffAttire";
 import { AtelierCommand, AtelierIcon, AtelierReadout } from "./atelier/Atelier";
 import { CampusFeedback, type CampusEvent, type CampusEventKind } from "./atelier/CampusFeedback";
@@ -2404,16 +2405,17 @@ function PersonnelPortrait({member,game}:{member:Pick<Game["staff"][number],"id"
  const cell=game.staffMotion?.[member.id]?.cell;
  const room=cell?game.rooms.find(r=>r.id===game.tiles[cell.r]?.[cell.c]?.roomId):undefined;
  const attire=staffAttire(room?.type);
- const key=member.id+":"+member.role+":"+attire;
+ const identity=staffIdentity(member.id,member.name);
+ const key=JSON.stringify([member.id,member.role,attire,identity]);
  useEffect(()=>{
   let alive=true,started=false;
-  const load=()=>{if(started||!alive)return;started=true;import("@/tycoon/art/catalogPreviews").then(m=>m.staffPortrait(member.id,member.role,attire)).then(src=>{if(alive&&src)setImage({key,src});}).catch(()=>{});};
+  const load=()=>{if(started||!alive)return;started=true;import("@/tycoon/art/catalogPreviews").then(m=>m.staffPortrait(member.id,member.role,attire,member.name)).then(src=>{if(alive&&src)setImage({key,src});}).catch(()=>{});};
   const observer=typeof IntersectionObserver!=="undefined"&&host.current?new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer?.disconnect();load();}},{root:host.current.closest(".aurelia-personnel-gallery"),rootMargin:"24px"}):null;
   if(observer&&host.current)observer.observe(host.current);else load();
   return()=>{alive=false;observer?.disconnect();};
  },[key]);
  const ready=image?.key===key;
- return <span ref={host} className="aurelia-personnel-emblem" style={{background:ROLE_INK[member.role]}} data-testid={"personnel-portrait-"+member.id} data-art-state={ready?"ready":"fallback"} data-attire={attire} aria-hidden="true">{ready?<img src={image.src} alt="" width={192} height={192} draggable={false}/>:<><AtelierIcon name="staff"/><b>{mono(member.name)}</b></>}</span>;
+ return <span ref={host} className="aurelia-personnel-emblem" style={{background:ROLE_INK[member.role]}} data-testid={"personnel-portrait-"+member.id} data-art-state={ready?"ready":"fallback"} data-attire={attire} data-staff-identity={JSON.stringify(identity)} aria-hidden="true">{ready?<img src={image.src} alt="" width={192} height={192} draggable={false}/>:<><AtelierIcon name="staff"/><b>{mono(member.name)}</b></>}</span>;
 }
 function RecruitmentDeck({game,apply,onBack}:{game:Game;apply:(g:Game|string)=>void;onBack:()=>void}){
  const [role,setRole]=useState<Role|"tutti">("tutti");
@@ -2580,7 +2582,7 @@ function Team({ game, apply,onRoom,onBuildSite,onStaff }: { game: Game; apply: (
           <article key={member.id} data-testid={`staff-${member.role}`} data-staff-id={member.id} data-pose={pose} className="aurelia-staff-card badge px-3 py-3" style={{ borderLeftColor: ROLE_INK[member.role] }}>
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="seal sm" style={{ background: ROLE_INK[member.role] }}>{mono(member.name)}</span>
+                <span className="aurelia-roster-portrait"><PersonnelPortrait game={game} member={member}/></span>
                 <span>
                   <button type="button" data-testid={"inspect-staff-"+member.id} className="block min-h-11 font-medium text-teal text-left" onClick={()=>onStaff(member.id)}>{member.name}</button>
                   <span className="text-sm text-mist">{ROLE_LABEL[member.role]} · {TRAIT_LABEL[member.trait]} · {euro(member.salary)}/sett.</span>
