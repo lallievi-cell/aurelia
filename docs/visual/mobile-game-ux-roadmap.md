@@ -33,3 +33,6 @@ Visual room selector, illustrative room model (not a live 3D snapshot), actual a
 
 ## MG3d — experimental progress feedback
 Snapshot-based milestone queue observes actual creation, phase completion and advance. Stage arrival, outgoing connection highlight, active-work indicator and accessible progress transitions; optional focus button, nonblocking notification, reduced motion. No fictional trial results; terminal outcomes and regulatory decisions are reserved for MG3e. Events observed while research workspace mounted, not persisted. Engine assertions added; exact-head CI and device visual review pending.
+
+## MG3e — scientific and commercial outcomes
+Session-wide observed outcomes for clinical interruption, regulatory return, authorization, licensing and launch. Actual transition classification, no invented trial causes or replay from saves. Outcome feed (last 20 observed events), contextual alert, archive dossiers with current product facts, success/warning audio only after confirmed changes. Outcome history is session-only; archived program state remains saved. Tests authored, exact-head CI and device visual review pending. No clinical balance, economics or save schema changes.
