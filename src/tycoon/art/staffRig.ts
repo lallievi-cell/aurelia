@@ -5,7 +5,7 @@ import type { SocialGesture } from "./staffSocial";
 import { sampleWorkMotion,type WorkMotion } from "./staffWorkMotion.ts";
 import { defaultStaffAttire,type StaffAttire } from "./staffAttire.ts";
 import { seatedLegs,seatedActivity,type SeatKind } from "./staffSeat.ts";
-import { expressionSample,type Expression,type Personality } from "./staffPersonality.ts";
+import { expressionSample,type Expression,type Personality,type StaffReaction } from "./staffPersonality.ts";
 import { blendAngle,poseBlendWeight,DEFAULT_MOTION_STYLE,staffLegSample,type StaffMotionStyle } from "./staffLocomotion.ts";
 import type { Role } from "../model";
 import { staffIdentity } from "./staffIdentity.ts";
@@ -206,14 +206,18 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
   rig.head.rotation.x+=ambient.gesture==="check"?.28*k:0;
   if(ambient.social&&!resting){
    const {kind,strength:k,phase}=ambient.social;
-   if(kind==="speak"){
-    const hand=rig.arms[0]!;
-    hand.pivot.rotation.set((-.52+.17*Math.sin(phase))*k,0,.24*k);
-    hand.joint.rotation.x=(-.8+.16*Math.sin(phase*1.3))*k;
-    rig.head.rotation.x=.07*Math.sin(phase*.7)*k;
+   const strength=Math.min(1,k*style.idle),hand=rig.arms[0]!;
+   if(kind==="greet"||kind==="farewell"){
+    hand.pivot.rotation.set(-.86*strength,0,.35*strength);
+    hand.joint.rotation.x=(-1.12+.19*Math.sin(phase))*strength;
+    rig.head.rotation.x=.10*Math.sin(phase*.55)*strength;
+   }else if(kind==="speak"){
+    hand.pivot.rotation.set((-.52+.17*Math.sin(phase))*strength,0,.24*strength);
+    hand.joint.rotation.x=(-.8+.16*Math.sin(phase*1.3))*strength;
+    rig.head.rotation.x=.07*Math.sin(phase*.7)*strength;
    }else{
-    rig.head.rotation.x=.18*Math.max(0,Math.sin(phase*1.25))*k;
-    rig.arms[1]!.joint.rotation.x=-.17*k;
+    rig.head.rotation.x=.18*Math.max(0,Math.sin(phase*1.25))*strength;
+    rig.arms[1]!.joint.rotation.x=-.17*strength;
    }
   }else if(ambient.task&&!resting){
    const {activity,strength:k,phase}=ambient.task;
@@ -271,6 +275,8 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
  rig.root.userData.ambientActivity=idle&&!resting?ambient?.task?.activity??null:null;
  rig.root.userData.socialGesture=idle&&!resting?ambient?.social?.kind??null:null;
  rig.root.userData.socialPartner=idle&&!resting?ambient?.social?.partnerId??null:null;
+ rig.root.userData.socialSpeech=idle&&!resting&&ambient?.social?.kind==="speak"?Math.min(1,ambient.social.strength*(.35+.65*Math.abs(Math.sin(ambient.social.phase*1.7)))):0;
+ rig.root.userData.reaction=null;
 }
 
 /** Contact pose layered on the ordinary rest rig, without changing simulation. */
@@ -280,14 +286,29 @@ export function poseSeatedStaff(rig:StaffRig,kind:SeatKind,height:number,blend:n
  rig.body.position.y=legs.bodyY;
  for(const leg of rig.legs){leg.pivot.rotation.x=legs.hip;leg.joint.rotation.x=legs.knee;leg.end.rotation.x=legs.ankle;}
  const a=seatedActivity(kind,reduced?0:time,rig.seed),eat=reduced?0:a.eat*b,sip=reduced?0:a.sip*b;
+ const settle=reduced?0:a.settle*b,look=reduced?0:a.look*b;
  rig.arms[0].pivot.rotation.x=-.30*b-.36*eat;
  rig.arms[0].joint.rotation.x=-.48*b-1.10*eat;
  rig.arms[1].pivot.rotation.x=-.28*b-.33*sip;
  rig.arms[1].joint.rotation.x=-.45*b-1.28*sip;
- rig.head.rotation.x=.07*b+.12*eat-.09*sip;
+ // Couch gestures do not move the hip, feet or furniture anchors.
+ rig.arms[0].pivot.rotation.x-=.16*settle;rig.arms[1].joint.rotation.x-=.18*settle;
+ rig.head.rotation.x=.07*b+.12*eat-.09*sip-.08*settle;
+ rig.head.rotation.y=(rig.seed<.5?-1:1)*.34*look;
  rig.marker.position.y=1.28+legs.bodyY;
  rig.root.userData.seatBlend=b;
  rig.root.userData.seatedActivity=b>.95?(reduced?"relax":a.gesture):null;
+}
+
+/** Small one-handed expressive beat; does not displace the body or a held prop. */
+export function applyStaffReaction(rig:StaffRig,reaction:{kind:StaffReaction;strength:number}|null){
+ rig.root.userData.reaction=null;
+ if(!reaction||!["idle","waiting","blocked"].includes(rig.root.userData.pose)||rig.root.userData.socialGesture||rig.root.userData.ambientActivity||(rig.root.userData.seatBlend??0)>0)return;
+ const k=Math.min(1,reaction.strength*rig.motionStyle.idle),hand=rig.arms[0]!;
+ if(reaction.kind==="concern"){hand.pivot.rotation.x=-.42*k;hand.joint.rotation.x=-.65*k;rig.head.rotation.z=.10*k;}
+ else if(reaction.kind==="fatigue"){rig.head.rotation.x+=.18*k;hand.pivot.rotation.x=-.12*k;}
+ else{hand.pivot.rotation.x=-.53*k;hand.joint.rotation.x=-.95*k;rig.head.rotation.x-=.08*k;}
+ rig.root.userData.reaction=reaction.kind;
 }
 
 /** Face joints only: never replace task, seated or gait choreography. Hidden PPE
@@ -301,7 +322,8 @@ export function applyStaffExpression(rig:StaffRig,expression:Expression,time:num
  }
  for(let i=0;i<rig.face.mouth.length;i++){
   const sign=i===0?-1:1,mouth=rig.face.mouth[i]!;
-  mouth.rotation.z=sign*sample.mouth;mouth.position.y=-.062+Math.abs(sample.mouth)*.006;
+  const speech=reduced?0:Number(rig.root.userData.socialSpeech??0);
+  mouth.rotation.z=sign*sample.mouth;mouth.position.y=-.062+Math.abs(sample.mouth)*.006;mouth.scale.y=.0045*(1+1.5*speech);
  }
  if(!reduced&&["idle","waiting","blocked"].includes(rig.root.userData.pose))rig.head.rotation.x+=sample.tilt;
  rig.root.userData.expression=expression;

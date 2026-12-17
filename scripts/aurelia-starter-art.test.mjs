@@ -1115,3 +1115,42 @@ test("R8b planted foot cancels steady forward travel and swing clears floor",()=
   rig.root.updateMatrixWorld(true);assert.ok(Math.abs(Math.min(...rig.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y)))<.006);
  }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
 });
+
+
+import {staffReaction} from "../src/tycoon/art/staffPersonality.ts";
+import {applyStaffReaction} from "../src/tycoon/art/staffRig.ts";
+test("R9 social greeting, alternating speech and farewell preserve meetings and actual staff state",()=>{
+ const people=[{id:"a",roomId:"room",point:{x:0,z:0}},{id:"b",roomId:"room",point:{x:1.2,z:0}}];
+ const pair=planSocialPairs(people,new Map([["room",{bounds:{minX:-3,maxX:3,minZ:-3,maxZ:3},obstacles:[]}]]))[0];assert.ok(pair);
+ assert.equal(socialBeat(.8,pair,"a").gesture.kind,"greet");
+ assert.equal(socialBeat(2.2,pair,"a").gesture.kind,"speak");assert.equal(socialBeat(2.2,pair,"b").gesture.kind,"listen");
+ assert.equal(socialBeat(7.9,pair,"a").gesture.kind,"farewell");assert.equal(socialBeat(10,pair,"a").hold,false);
+ assert.equal(staffReaction("blocked",80,90,.9,0).kind,"concern");assert.equal(staffReaction("waiting",20,90,.9,0).kind,"fatigue");assert.equal(staffReaction("idle",90,90,.9,0).kind,"satisfaction");
+ for(const pose of ["walking","working","support","ready","resting"])assert.equal(staffReaction(pose,20,90,.9,0),null);
+ assert.equal(staffReaction("idle",20,90,.9,0,true),null);assert.equal(staffReaction("idle",20,90,.9,0,false,true),null);assert.equal(staffReaction("blocked",80,90,4,0),null);
+ const rig=createStaffRig("scientist","r9-social","campus","Giulia Riva"),gs=new Set(),ms=new Set();rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+ try{
+  const profile=staffPersonality("curioso");
+  poseStaffRig(rig,"waiting",2.2,0,{gesture:"rest",strength:0,social:socialBeat(2.2,pair,"a").gesture});applyStaffExpression(rig,"neutral",2.2,profile);
+  assert.ok(rig.face.mouth.every(m=>m.scale.y>.0045));applyStaffReaction(rig,{kind:"concern",strength:1});assert.equal(rig.root.userData.reaction,null);
+  poseStaffRig(rig,"blocked",3,0);const pos=rig.body.position.clone();applyStaffReaction(rig,{kind:"concern",strength:1});assert.equal(rig.root.userData.reaction,"concern");assert.ok(rig.body.position.equals(pos));
+  poseStaffRig(rig,"working",4,0,{gesture:"rest",strength:0,work:"reactor"});const before=captureStaffPose(rig);applyStaffReaction(rig,{kind:"satisfaction",strength:1});assert.deepEqual(captureStaffPose(rig).arms,before.arms);assert.equal(rig.root.userData.reaction,null);
+ }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+});
+
+
+import {socialRhythm} from "../src/tycoon/art/staffSocial.ts";
+test("R9b pair clocks vary, remain synchronized and never alter reserved paths",()=>{
+ const rhythms=Array.from({length:24},(_,i)=>socialRhythm("pair-"+i));assert.ok(new Set(rhythms.map(r=>r.delay)).size>3);assert.ok(new Set(rhythms.map(r=>r.turn)).size>2);assert.ok(new Set(rhythms.map(r=>r.reverse)).size===2);
+ const room={bounds:{minX:-4,maxX:4,minZ:-4,maxZ:4},obstacles:[]};
+ for(const distance of [1.2,2.4]){
+  const pair=planSocialPairs([{id:"a",roomId:"r",point:{x:0,z:0}},{id:"b",roomId:"r",point:{x:distance,z:0}}],new Map([["r",room]]))[0];assert.ok(pair);
+  const rhythm=socialRhythm(pair.key);assert.deepEqual(socialRhythm(pair.key),rhythm);assert.deepEqual(socialBeat(0,pair,"a",true).position,pair.homeA);
+  for(let t=0;t<100;t+=.05){const a=socialBeat(t,pair,"a",true),b=socialBeat(t,pair,"b",true);assert.equal(a.hold,b.hold);assert.equal(a.walking,b.walking);if(a.position&&b.position){assert.ok(Math.hypot(a.position.x-b.position.x,a.position.z-b.position.z)>=.75);assert.ok(a.position.x>=0&&b.position.x<=distance+1e-8);}if(a.gesture?.kind==="speak")assert.equal(b.gesture.kind,"listen");if(b.gesture?.kind==="speak")assert.equal(a.gesture.kind,"listen");}
+ }
+});
+test("R9b lounge and meal gestures vary while preserving the seated contact",()=>{
+ const lounge=new Set(Array.from({length:150},(_,i)=>seatedActivity("divano",i*.1,.37).gesture));assert.ok(lounge.has("settle")&&lounge.has("look")&&lounge.has("relax"));assert.ok(!lounge.has("eat")&&!lounge.has("drink"));
+ const rig=createStaffRig("operator","r9b-seat");const gs=new Set(),ms=new Set();rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+ try{const y=seatedLegs(.32*.82,1).bodyY;for(let i=0;i<120;i++){poseSeatedStaff(rig,"divano",.32*.82,1,i*.1);assert.equal(rig.body.position.y,y);assert.equal(rig.root.userData.seatBlend,1);rig.root.updateMatrixWorld(true);assert.ok(Math.abs(Math.min(...rig.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y)))<.006);}poseSeatedStaff(rig,"divano",.32*.82,1,1,true);assert.equal(rig.root.userData.seatedActivity,"relax");assert.equal(rig.head.rotation.y,0);}finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+});

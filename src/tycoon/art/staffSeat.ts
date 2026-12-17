@@ -27,10 +27,12 @@ export function seatedLegs(height:number,blend:number){
  return {bodyY:.19*(Math.cos(angle)-1),hip:-angle,knee:angle,ankle:0};
 }
 export function seatedActivity(kind:SeatKind,time:number,seed:number){
- const t=(Math.max(0,time)+seed*4)%7;
+ const period=7+seed*3,t=(Math.max(0,time)+seed*4)%period;
  const sip=kind==="tavolo-mensa"?ease((t-3.1)/.55)*ease((5.1-t)/.55):0;
  const eat=kind==="tavolo-mensa"?ease((t-.3)/.55)*ease((2.7-t)/.55):0;
- return {sip,eat,gesture:sip>.2?"drink":eat>.2?"eat":"relax"};
+ const settle=kind==="divano"?ease((t-.6)/.7)*ease((2.8-t)/.7):0;
+ const look=kind==="divano"?ease((t-3.4)/.55)*ease((5.3-t)/.55):0;
+ return {sip,eat,settle,look,gesture:sip>.2?"drink":eat>.2?"eat":settle>.2?"settle":look>.2?"look":"relax"};
 }
 
 /** A short bounded route from the door to the standing position. No crossing
