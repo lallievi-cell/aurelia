@@ -254,9 +254,11 @@ async function run(profile){
       await welfarePanel.getByTestId("welfare-metrics").waitFor({state:"visible"});
     };
     await openWelfarePanel();
+    await page.getByTestId("staff-console").getByRole("button",{name:"Torna alla squadra",exact:true}).click();
+    await page.getByTestId("personnel-welfare").click();
     const preferred=name==="desktop"?"lounge":"canteen";
-    const type=await page.getByTestId("welfare-build-"+preferred).isEnabled()?preferred:"lounge";
-    const shortcut=page.getByTestId("welfare-build-"+type);
+    const type=await page.getByTestId("welfare-deck-build-"+preferred).isEnabled()?preferred:"lounge";
+    const shortcut=page.getByTestId("welfare-deck-build-"+type);
     assert.ok(await shortcut.isEnabled(),"starter campus must have a connected welfare site");
     await shortcut.click();
     const welfareInspector=page.getByTestId("campus-inspector");
@@ -267,9 +269,10 @@ async function run(profile){
     assert.ok(welfareRoom);
     const openWelfare=async()=>{
       await page.getByRole("button",{name:"Staff",exact:true}).click();
-    await staffManagement();
-      await openWelfarePanel();
-      await welfarePanel.getByTestId("welfare-room-"+welfareRoom.id).click();
+      const staff=page.getByTestId("staff-console");
+      if(await staff.getAttribute("data-view")==="management")await staff.getByRole("button",{name:"Torna alla squadra",exact:true}).click();
+      if(await staff.getAttribute("data-view")==="deck")await staff.getByTestId("personnel-welfare").click();
+      await staff.getByTestId("welfare-deck-room-"+welfareRoom.id).click();
       await welfareInspector.getByTestId("welfare-service").waitFor({state:"visible"});
     };
     for(const [index,id] of (type==="lounge"?["divano","caffe"]:["tavolo-mensa","bancone-mensa"]).entries()){
