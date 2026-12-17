@@ -455,6 +455,8 @@ try{
    await research.waitFor({state:"visible"});
    assert.equal(await research.getAttribute("data-view"),"map");
    assert.equal(await research.locator("[data-stage-node]").count(),11);
+   assert.equal(await research.locator("[data-stage-node] [data-research-art]").count(),11);
+   assert.ok(await research.locator('[data-research-art="discovery"]').isVisible());
    assert.equal(await research.getByTestId("research-program").count(),0);
    assert.equal(await page.getByTestId("management-workspace").evaluate(el=>el.scrollHeight>el.clientHeight+2),false);
    const route=research.getByRole("group",{name:"Capitoli della pipeline"});
@@ -462,6 +464,7 @@ try{
    assert.ok(await research.getByTestId("research-map-scroll").evaluate(el=>el.scrollLeft>0));
    await research.getByRole("group",{name:"Azioni ricerca"}).getByRole("button",{name:"Nuovo progetto",exact:true}).click();
    assert.ok(await research.getByTestId("research-map-drawer").getByTestId("research-new").isVisible());
+   assert.equal(await research.getByTestId("research-map-drawer").locator(".aurelia-research-modality [data-research-art]").count(),2);
    await research.getByRole("button",{name:"Chiudi pannello ricerca"}).click();
    await capture(page,p,"research-map");
    await research.getByRole("group",{name:"Vista ricerca"}).getByRole("button",{name:"Gestione",exact:true}).click();
