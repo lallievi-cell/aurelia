@@ -2179,3 +2179,18 @@ test("research outcomes classify actual transitions, including regulatory return
  assert.equal(researchOutcomeModule.outcomeTone(launched.kind),"success");
  assert.equal(events([approved],[{...approved,stage:"launched"}],6)[0].product,null);
 });
+
+test("first delivery certificate uses actual current report, never a replay or hidden tutorial",()=>{
+ const session=load("src/tycoon/engine/session.ts");
+ const g=model.newGame("Aurelia","sintesi");
+ const next={...g,week:5,stats:{...g.stats,batches:2},productionReport:{week:5,qcCapacity:2,qcUsed:2,waitingQC:0,scrapped:0,deliveries:[
+ {jobId:"a",lotId:"1",client:"Cliente A",roomId:"p",amount:80000,paidNow:true},
+ {jobId:"b",lotId:"2",client:"Cliente B",roomId:"p",amount:20000,paidNow:false}]}};
+ const previous={week:4,batches:0};
+ assert.deepEqual(session.firstDeliveryMilestone(previous,next),{week:5,lots:2,clients:["Cliente A","Cliente B"],paid:80000,deferred:20000});
+ assert.equal(session.firstDeliveryMilestone(null,next),null);
+ assert.equal(session.firstDeliveryMilestone({week:4,batches:1},next),null);
+ assert.equal(session.firstDeliveryMilestone({week:5,batches:0},next),null);
+ assert.equal(session.firstDeliveryMilestone(previous,{...next,guideHidden:true}),null);
+ assert.equal(session.firstDeliveryMilestone(previous,{...next,productionReport:{...next.productionReport,week:4}}),null);
+});

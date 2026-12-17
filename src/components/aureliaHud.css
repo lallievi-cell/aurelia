@@ -858,3 +858,12 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
 .aurelia-shell .aurelia-journey-note{font-size:10px;line-height:1.35;color:#52675b;margin-top:5px}
 @keyframes aurelia-objective-earned{0%,30%{background:#f4d28a;box-shadow:0 0 5px #d6b16e}100%{background:#427c5f;box-shadow:none}}
 @media(prefers-reduced-motion:reduce){.aurelia-shell .aurelia-objective-rail i{animation:none}}
+
+/* MG6.3c — first delivery certificate, one nonblocking card in the existing slot. */
+.aurelia-shell .aurelia-feedback[data-milestone="first-delivery"]{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px 9px;width:min(380px,calc(100% - 16px));background:linear-gradient(125deg,#395b48,#203d34);border:1px solid #d5b474;box-shadow:0 6px 18px #172e355c,inset 0 1px #e6d2a344}
+.aurelia-shell .aurelia-feedback[data-milestone="first-delivery"] .aurelia-feedback-emblem{width:44px;height:44px;border:1px solid #e8ce8e;border-radius:50%;box-shadow:inset 0 0 0 3px #a37c4544,0 2px 6px #152c25}
+.aurelia-shell .aurelia-feedback[data-milestone="first-delivery"] .aurelia-feedback-message p{font-family:Fraunces,Georgia,serif;font-size:17px}
+.aurelia-shell .aurelia-milestone-client,.aurelia-shell .aurelia-milestone-caption{display:block;color:#d4e2d2;font-size:10px;line-height:1.35;overflow-wrap:anywhere}
+.aurelia-shell .aurelia-feedback[data-milestone="first-delivery"] .aurelia-feedback-detail{font-size:12px;font-weight:700}
+.aurelia-shell .aurelia-feedback .aurelia-milestone-growth{grid-column:2/4;display:flex;justify-content:center;align-items:center;gap:6px;min-height:44px;padding:4px 8px;border:1px solid #ad8d56;background:linear-gradient(#ead7a4,#c4a164);color:#284438;font-size:12px;font-weight:750}
+@media(orientation:landscape) and (max-height:420px){.aurelia-shell .aurelia-feedback[data-milestone="first-delivery"]{width:min(350px,calc(100% - 16px));gap:4px 6px}.aurelia-shell .aurelia-milestone-caption{display:none}}

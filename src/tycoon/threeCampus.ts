@@ -209,6 +209,8 @@ export class ThreeCampus {
   private activityEffects = new THREE.Group();
   private selectionGroup = new THREE.Group();
   private buildPreviewGroup = new THREE.Group();
+  private guideSiteGroup=new THREE.Group();
+  private guideSiteKey="";
   private equipmentPreviewGroup=new THREE.Group();
   private equipmentPreviewAsset:ReturnType<typeof createEquipmentPreview>|null=null;
   private equipmentPreviewKey="";
@@ -353,7 +355,7 @@ export class ThreeCampus {
     this.scene.add(this.effectsGroup);
     this.scene.add(this.phantomGroup);
     this.scene.add(this.activityEffects);
-    this.scene.add(this.selectionGroup,this.buildPreviewGroup,this.constructionGroup,this.equipmentPreviewGroup,this.equipmentMotionGroup);
+    this.scene.add(this.selectionGroup,this.buildPreviewGroup,this.constructionGroup,this.equipmentPreviewGroup,this.equipmentMotionGroup,this.guideSiteGroup);
 
     // 6. Listeners (with touch pinch support)
     this.setupEventListeners();
@@ -977,6 +979,45 @@ export class ThreeCampus {
       p.rotation.set(burst*2,p.userData.angle,burst*3);p.scale.setScalar(1-burst*.85);
     }
     if(t>=1)this.finishConstruction();
+  }
+
+  /** Survey markers occupy the actual legal footprint, not an extra pick target. */
+  public setGuideSite(site:{c:number;r:number;type:"pilot"|"qc"}|null,frameInitial=false){
+    const game=this.currentGame;
+    const valid=!!(game&&site&&!canPlace(game,site.type,site.c,site.r));
+    const key=valid&&site?site.type+":"+site.c+":"+site.r:"";
+    if(key===this.guideSiteKey)return;
+    this.guideSiteKey=key;this.clearGroup(this.guideSiteGroup);
+    delete this.renderer.domElement.dataset.guideSite;
+    this.frameDirty=true;
+    if(!valid||!site||!game)return;
+    const def=roomDef(site.type),w=def.w*TILE_SIZE,d=def.h*TILE_SIZE;
+    const x=(site.c+def.w/2-COLS/2)*TILE_SIZE,z=(site.r+def.h/2-ROWS/2)*TILE_SIZE;
+    const color=0xe6be70;
+    const fill=new THREE.Mesh(new THREE.PlaneGeometry(w*.96,d*.96),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
+    fill.rotation.x=-Math.PI/2;fill.position.y=.045;
+    this.guideSiteGroup.position.set(x,0,z);this.guideSiteGroup.add(fill);
+    const points:number[]=[],inset=.11,length=.60;
+    for(const sx of [-1,1])for(const sz of [-1,1]){
+      const cx=sx*(w/2-inset),cz=sz*(d/2-inset);
+      points.push(cx-sx*length,.09,cz,cx,.09,cz,cx,.09,cz,cx,.09,cz-sz*length);
+    }
+    const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(points,3));
+    const corners=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color,depthWrite:false,toneMapped:false}));
+    this.guideSiteGroup.add(corners);
+    // The north-west tile is the real anchor used by the build catalogue.
+    const anchor=new THREE.Mesh(new THREE.RingGeometry(.40,.57,32),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide,depthWrite:false,toneMapped:false}));
+    anchor.rotation.x=-Math.PI/2;anchor.position.set(-w/2+TILE_SIZE/2,.095,-d/2+TILE_SIZE/2);
+    this.guideSiteGroup.add(anchor);
+    this.renderer.domElement.dataset.guideSite=JSON.stringify({...site,w:def.w,h:def.h,valid:true});
+    // Only the first unselected founding view gets a new composition.
+    // Later hints never override player camera input.
+    if(frameInitial&&site.type==="pilot"&&game.week===1&&game.stats.batches===0&&game.rooms.length===1){
+      const hq=game.rooms[0]!;
+      const hx=(hq.c+hq.w/2-COLS/2)*TILE_SIZE,hz=(hq.r+hq.h/2-ROWS/2)*TILE_SIZE;
+      this.camTarget.set((x+hx)/2,0,(z+hz)/2);
+      this.updateCameraPosition();
+    }
   }
 
   /** Purchase preview is presentation only; never edits Game or adds pickable meshes. */
@@ -2507,7 +2548,7 @@ export class ThreeCampus {
       this.animFrameId = null;
     }
     this.finishEquipmentMotion();this.setEquipmentPreview(null);this.finishConstruction();this.clearGroup(this.constructionGroup);
-    this.restoreSlab();this.clearGroup(this.selectionGroup);this.clearGroup(this.buildPreviewGroup);this.selectionMaterial.dispose();
+    this.restoreSlab();this.clearGroup(this.selectionGroup);this.clearGroup(this.buildPreviewGroup);this.clearGroup(this.guideSiteGroup);this.selectionMaterial.dispose();
     this.disposeStarterArt();
     this.clearGroup(this.environmentGroup);
     this.clearGroup(this.groundGroup);

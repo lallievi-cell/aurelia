@@ -158,8 +158,9 @@ import { clearGame, loadGame, saveGame } from "@/tycoon/save";
 import { energyOf,moraleOf } from "@/tycoon/engine/staffNeeds";
 import { campusHint, roomIssue,loungeBuildCell, introObjectiveMask, INTRO_OBJECTIVES } from "@/tycoon/engine/guidance";
 import { ObjectiveProgress } from "./atelier/ObjectiveProgress";
+import { FoundationCampaign } from "./atelier/FoundationCampaign";
 import { staffPresentation } from "@/tycoon/engine/staffPresentation";
-import { buyIntroUpgrade, introUpgrades, setGuideHidden, weekDurationMs, canAdvance, shouldPauseForDelivery } from "@/tycoon/engine/session";
+import { buyIntroUpgrade, introUpgrades, setGuideHidden, weekDurationMs, canAdvance, shouldPauseForDelivery, firstDeliveryMilestone } from "@/tycoon/engine/session";
 import { fireConfetti } from "@/tycoon/celebrate";
 import { staffCareer } from "@/tycoon/engine/staffCareer";
 import { staffWelfare } from "@/tycoon/engine/staffWelfare";
@@ -217,7 +218,7 @@ export function AureliaGame() {
   const feedbackSequence=useRef(0);
   const [audio,setAudio]=useState<AudioSettings>(readAudioSettings);
   function changeAudio(next:AudioSettings){setAudio(next);setAudioSettings(next);unlockAudio();}
-  function notify(message:string,tone:CampusEvent["tone"]="info",kind:CampusEventKind=tone==="warning"?"warning":"general",detail?:string){setToast({id:++feedbackSequence.current,message,tone,kind,detail});if(tone==="warning")soundWarning();}
+  function notify(message:string,tone:CampusEvent["tone"]="info",kind:CampusEventKind=tone==="warning"?"warning":"general",detail?:string,milestone?:CampusEvent["milestone"]){setToast({id:++feedbackSequence.current,message,tone,kind,detail,milestone});if(tone==="warning")soundWarning();}
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<1 | 2 | 4>(1);
   const [indication, setIndication] = useState(INDICATIONS[0]!);
@@ -274,7 +275,8 @@ export function AureliaGame() {
     if(paid>0)soundCash();else soundSuccess();
     const deferred=deliveries.filter(d=>!d.paidNow).reduce((sum,d)=>sum+d.amount,0);
     const receipt=[paid>0?"Incassati +"+euro(paid):null,deferred>0?"Pagamento differito "+euro(deferred):null].filter(Boolean).join(" · ");
-    notify(deliveries.length===1?"Lotto consegnato":deliveries.length+" lotti consegnati","success","delivery",receipt||undefined);
+    const milestone=firstDeliveryMilestone(previous,game);
+    notify(deliveries.length===1?"Lotto consegnato":deliveries.length+" lotti consegnati","success","delivery",receipt||undefined,milestone??undefined);
   },[game?.week,game?.stats.batches]);
 
   // Keyboard shortcuts (Space = play/pause, 1/2/4 = speed)
@@ -478,37 +480,13 @@ export function AureliaGame() {
 
   if (!booted) return <div className="grid h-dvh place-items-center bg-paper font-display text-3xl text-ink">Aurelia</div>;
 
-  if (!game) {
-    return (
-      <div className="safe-top safe-bot h-dvh overflow-y-auto bg-paper text-ink">
-        <div className="mx-auto flex min-h-full max-w-lg flex-col justify-center gap-6 px-5 py-8">
-          <div className="sheet rounded-3xl px-5 py-6">
-            <p className="text-sm font-semibold uppercase tracking-widest text-teal">CDMO</p>
-            <h1 className="font-display text-5xl leading-none">Aurelia</h1>
-            <p className="mt-3 text-base leading-relaxed text-mist">
-              Parti da un lotto piccolo. Allunga i corridoi, posa le stanze e compra le macchine. Senza tecnica e senza corrente, la stanza resta vuota.
-            </p>
-          </div>
-          <label className="block">
-            <span className="text-sm text-mist">Nome</span>
-            <input value={company} maxLength={22} onChange={(e) => setCompany(e.target.value)} className="mt-1 min-h-12 w-full rounded-xl border border-line bg-card px-3 font-display text-2xl outline-none" />
-          </label>
-          <div className="grid grid-cols-2 gap-3">
-            <FocusCard title="Sintesi" text="Il pilota è la prima linea. L'impianto arriva dopo." on={focus === "sintesi"} click={() => setFocus("sintesi")} />
-            <FocusCard title="Biologici" text="Parti con il GMP già in tasca. La suite è comunque tardi." on={focus === "biologici"} click={() => setFocus("biologici")} />
-          </div>
-          <button type="button" onClick={found} className="min-h-12 rounded-full bg-teal font-semibold text-card">
-            Apri il lotto
-          </button>
-        </div>
-      </div>
-    );
-  }
+  if (!game) return <FoundationCampaign company={company} focus={focus} onCompany={setCompany} onFocus={setFocus} onFound={found}/>;
 
   const room = game.rooms.find((item) => item.id === roomId) ?? null;
   const inspectStaff=(id:string)=>{if(!game.staff.some(s=>s.id===id))return;soundClick();setRoomId(null);setCell(null);setSlotSelection(null);setBuildPreviewType(null);setBuildTarget(null);setEquipmentPreview(null);setMovingRoomId(null);setStaffId(id);setTab("map");};
   const nextHint = campusHint(game);
   const introMask=introObjectiveMask(game);
+  const guideSite=!game.guideHidden&&nextHint.cell&&nextHint.suggestedRoom?{...nextHint.cell,type:nextHint.suggestedRoom}:null;
   const upgrades=introUpgrades(game);
   const running=playing&&!simulationBlocked;
   const lastNet = game.lastWeekSummary?.net ?? 0;
@@ -548,7 +526,7 @@ export function AureliaGame() {
         <ObjectiveProgress mask={introMask} step={nextHint.step??0} visible={!game.guideHidden&&!game.firstImprovement}/>
         {(!game.guideHidden||nextHint.tone==="warning")?<><div className="min-w-0 flex-1">
           <p className="aurelia-objective-title truncate font-semibold text-ink">{nextHint.step? <span className="aurelia-objective-step">{nextHint.step}/8</span>:null}{nextHint.title}</p>
-          <p className="aurelia-objective-detail truncate text-mist">{nextHint.detail}</p>
+          <p className="aurelia-objective-detail truncate text-mist">{guideSite&&tab==="map"&&viewMode==="3d"?"Terreno suggerito in oro · "+nextHint.detail:nextHint.detail}</p>
         </div>
         <AtelierCommand data-testid="campus-next-action" variant="primary" className="shrink-0" onClick={()=>{
           setMovingRoomId(null);setCell(null);setRoomId(null);setTab(nextHint.tab);setShowGuide(false);
@@ -573,6 +551,7 @@ export function AureliaGame() {
               selectedCell={cell}
               buildPreviewType={cell?buildPreviewType:null}
               buildTarget={placement}
+              guideSite={showGuide?null:guideSite}
               movingRoomId={movingRoomId}
               inspectorOpen={Boolean(roomId || cell || selectedMember)}
               playing={running}
@@ -766,7 +745,8 @@ export function AureliaGame() {
           </div>
         ) : null}
 
-        {toast ? <CampusFeedback key={toast.id} event={toast} onDismiss={()=>setToast(current=>current?.id===toast.id?null:current)}/> : null}
+        {toast ? <CampusFeedback key={toast.id} event={toast} onDismiss={()=>setToast(current=>current?.id===toast.id?null:current)}
+          onGrowth={toast.milestone&&!game.guideHidden&&upgrades.some(c=>!c.blocked)?()=>{setToast(current=>current?.id===toast.id?null:current);setMovingRoomId(null);setCell(null);setRoomId(null);setStaffId(null);setTab("map");setShowGuide(true);}:undefined}/> : null}
         {waiting && playing ? <p className="absolute top-16 right-16 left-3 rounded-xl bg-amber px-3 py-2 text-sm text-ink">{waiting.code} aspetta una decisione. Pausa.</p> : null}
 
         {tab === "map" && cell ? (
@@ -865,14 +845,6 @@ function Nav({ icon, label, group, attention, on, click, dot }: { icon: ReactNod
         {dot ? <span className="aurelia-nav-dot atelier-dock-lamp" /> : null}
       </span>
       <span className="atelier-dock-label">{label}</span>
-    </button>
-  );
-}
-function FocusCard({ title, text, on, click }: { title: string; text: string; on: boolean; click: () => void }) {
-  return (
-    <button type="button" onClick={click} className={`min-h-24 rounded-xl border px-3 py-3 text-left ${on ? "border-teal bg-card" : "border-line bg-paper"}`}>
-      <span className="block font-display text-xl">{title}</span>
-      <span className="mt-1 block text-sm leading-snug text-mist">{text}</span>
     </button>
   );
 }
