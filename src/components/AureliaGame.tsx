@@ -228,8 +228,9 @@ export function AureliaGame() {
     if(!previous)return;
     const events=researchOutcomes(previous,game.pipeline,game.week,game.products);
     if(!events.length)return;
-    setOutcomes(old=>[...events.reverse(),...old].slice(0,20));
-    const newest=events[0]!,tone=outcomeTone(newest.kind);
+    const ordered=[...events].reverse();
+    setOutcomes(old=>[...ordered,...old].slice(0,20));
+    const newest=ordered[0]!,tone=outcomeTone(newest.kind);
     if(tab!=="research")notify(newest.code+" · "+RESEARCH_OUTCOME_LABEL[newest.kind],tone);
     else if(tone==="warning")soundWarning();
     if(tone==="success")soundSuccess();
