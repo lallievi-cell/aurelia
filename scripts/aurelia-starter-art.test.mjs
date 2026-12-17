@@ -467,10 +467,10 @@ test("all six staff roles have articulated limbs, deterministic identity and gro
   rig.root.traverse(o=>{if(o.isMesh){meshes++;geos.add(o.geometry);mats.add(o.material);}});
   try{
    assert.ok(meshes>=40&&meshes<=70);
-   assert.ok(geos.size<=4&&mats.size<=12);
+   assert.ok(geos.size<=5&&mats.size<=12);
    let triangles=0;rig.root.traverse(o=>{if(o.isMesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});
    assert.ok(triangles<=16000,role+" triangle budget "+triangles);
-   assert.equal(rig.root.userData.rigVersion,5);
+   assert.equal(rig.root.userData.rigVersion,6);
    assert.equal(rig.root.userData.silhouette,"tailored-r5");
    assert.ok([...geos].some(g=>g.type==="LatheGeometry"));
    for(const arm of rig.arms){assert.equal(arm.joint.parent,arm.pivot);assert.equal(arm.end.parent,arm.joint);}
@@ -548,7 +548,7 @@ test("audio settings normalize invalid values without changing game state",()=>{
 });
 
 import {StaffBatch} from "../src/tycoon/art/staffBatch.ts";
-test("articulated personnel share four GPU batches without losing transforms or colors",()=>{
+test("articulated personnel share at most five GPU batches without losing transforms or colors",()=>{
  const scene=new THREE.Scene(),sources=new THREE.Group(),output=new THREE.Group();scene.add(sources,output);
  const roles=["operator","scientist","qa","clinical","regulatory","commercial"];
  const rigs=Array.from({length:24},(_,i)=>createStaffRig(roles[i%6],"batch-"+i));
@@ -558,7 +558,7 @@ test("articulated personnel share four GPU batches without losing transforms or 
  try{
   batch.setRigs(rigs);batch.update();
   const stats=batch.stats();
-  assert.ok(stats.parts>650&&stats.batches===4,JSON.stringify(stats));
+  assert.ok(stats.parts>650&&stats.batches===5,JSON.stringify(stats));
   assert.equal(output.children.reduce((sum,m)=>sum+m.count,0),stats.parts);
   assert.ok(output.children.every(m=>m.isInstancedMesh&&m.instanceColor));
   assert.ok(output.children.every(m=>m.material.color.getHex()===0xffffff));
@@ -784,7 +784,7 @@ test("physical room wardrobe preserves identity, gait and role across GMP, lab a
   const scene=new THREE.Scene(),output=new THREE.Group();scene.add(output);
   for(const rig of rigs)scene.add(rig.root);
   const batch=new StaffBatch(output);
-  try{batch.setRigs(rigs);batch.update();assert.equal(batch.stats().batches,4);}finally{batch.dispose();}
+  try{batch.setRigs(rigs);batch.update();assert.equal(batch.stats().batches,5);}finally{batch.dispose();}
  }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
 });
 
@@ -919,7 +919,7 @@ test("staff detail adapts to zoom with hysteresis and keeps the same instanced p
   const mid=batch.stats();assert.ok(mid.triangles<full.triangles*.6);
   assert.equal(batch.setDetail("distant"),true);
   const far=batch.stats();assert.ok(far.triangles<full.triangles*.3);
-  assert.equal(far.batches,4);assert.equal(far.parts,full.parts);
+  assert.equal(far.batches,5);assert.equal(far.parts,full.parts);
   assert.equal(far.fullTriangles,full.triangles);
   assert.deepEqual(matrices(),before);assert.deepEqual(colors(),palette);
   assert.ok(output.children.every((o,i)=>o===objects[i]));
@@ -928,7 +928,7 @@ test("staff detail adapts to zoom with hysteresis and keeps the same instanced p
   batch.setDetail("distant");assert.ok(output.children.every((o,i)=>o.geometry===cached[i]));
   assert.equal(batch.setDetail("distant"),false);
   batch.setRigs(rigs.slice(0,6));batch.update();
-  assert.equal(batch.stats().batches,4);assert.equal(batch.stats().detail,"distant");
+  assert.equal(batch.stats().batches,5);assert.equal(batch.stats().detail,"distant");
   assert.ok(batch.stats().triangles<batch.stats().fullTriangles*.3);
  }finally{batch.dispose();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
  assert.equal(output.children.length,0);
@@ -963,7 +963,7 @@ test("R4 identity meshes retain the same palette and geometry budgets across war
    for(const rig of rigs){
     let triangles=0;const geos=new Set(),mats=new Set();
     rig.root.traverse(o=>{if(o.isMesh){geos.add(o.geometry);mats.add(o.material);triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;}});
-    assert.ok(geos.size<=4&&mats.size<=12);assert.ok(triangles<=16000,id+" triangle budget "+triangles);
+    assert.ok(geos.size<=5&&mats.size<=12);assert.ok(triangles<=16000,id+" triangle budget "+triangles);
     poseStaffRig(rig,"walking",.5,.9);rig.root.updateMatrixWorld(true);
     const soles=rig.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y);
     assert.ok(Math.abs(Math.min(...soles))<.006,id+" grounded sole");
@@ -1005,5 +1005,35 @@ test("R5b GMP protective head has no exposed skin or facial hair geometry",()=>{
     covered.head.traverse(o=>{if(o.isMesh)assert.notEqual("#"+o.material.color.getHexString(),covered.root.userData.identity.skin.toLowerCase());});
    }finally{for(const r of [covered,civil]){const gs=new Set(),ms=new Set();r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}}
   }
+ }
+});
+
+
+test("R6 eye pupils follow animated eyelids, glasses leave eyes visible and hands retain grip anchors",()=>{
+ let glassesCount=0;
+ for(let i=0;i<32;i++){
+  const rig=createStaffRig("scientist","r6-"+i,"campus",i%2?"Elena Conti":"Marco Riva");
+  const gs=new Set(),ms=new Set();rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+  try{
+   assert.equal(rig.face.eyes.length,2);
+   for(const eye of rig.face.eyes){const pupil=eye.getObjectByName("staff-eye-pupil");assert.ok(pupil?.isMesh);assert.equal(pupil.parent,eye);assert.ok(pupil.position.z>0);}
+   if(rig.root.userData.identity.glasses){glassesCount++;const frames=rig.head.children.filter(o=>o.name==="staff-glasses-frame");assert.equal(frames.length,2);assert.ok(rig.face.eyes.every(e=>e.position.z>frames[0].position.z));}
+   for(const arm of rig.arms){assert.ok(arm.end.getObjectByName("staff-hand-palm"));assert.ok(arm.end.getObjectByName("staff-hand-thumb"));assert.equal(arm.end.position.y,-.172);}
+   const profile=staffPersonality(undefined);applyStaffExpression(rig,"neutral",0,profile,true);assert.ok(rig.face.eyes.every(e=>e.scale.y===.016));
+   applyStaffExpression(rig,"tired",0,profile,true);assert.ok(rig.face.eyes.every(e=>Math.abs(e.scale.y-.016*.68)<1e-8));
+   assert.ok(gs.size<=5&&ms.size<=12);let triangles=0;rig.root.traverse(o=>{if(o.isMesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});assert.ok(triangles<=16000,"R6 face budget "+triangles);
+  }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+ }
+ assert.ok(glassesCount>0);
+});
+
+
+import {staffHairShell} from "../src/tycoon/art/staffHair.ts";
+test("R6b scalp shell has a stable hairline and is never present under GMP PPE",()=>{
+ for(const detail of ["close","medium","distant"]){const g=staffHairShell(detail);try{assert.equal(g.parameters.thetaLength,1.08);assert.ok(g.attributes.normal.array.every(Number.isFinite));}finally{g.dispose();}}
+ for(let i=0;i<24;i++){
+  const id="hair-shell-"+i;const civil=createStaffRig("scientist",id,"campus","Giulia Riva"),gmp=createStaffRig("scientist",id,"gmp","Giulia Riva");
+  try{const shell=civil.head.getObjectByName("staff-hair-shell"),skull=civil.head.getObjectByName("staff-exposed-face");assert.ok(shell&&skull);assert.ok(["x","y","z"].every(k=>shell.scale[k]>skull.scale[k]*1.07));assert.equal(gmp.head.getObjectByName("staff-hair-shell"),undefined);}
+  finally{for(const r of [civil,gmp]){const gs=new Set(),ms=new Set();r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}}
  }
 });
