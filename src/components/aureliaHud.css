@@ -656,3 +656,104 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
 @container(max-width:330px){.aurelia-pipeline-groups{grid-template-columns:minmax(0,1fr)}.aurelia-pipeline-stages{grid-template-columns:repeat(2,minmax(0,1fr))}.aurelia-pipeline-group[data-group="market"]{grid-column:auto}.aurelia-program-track{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:650px){.aurelia-research-masthead{grid-template-columns:38px minmax(0,1fr);gap:8px}.aurelia-research-emblem{width:38px;height:38px}.aurelia-research-brief{grid-column:1/-1;max-width:none;border-left:0;border-top:1px solid #759b87;padding:7px 0 0;grid-template-columns:minmax(0,1fr) auto}.aurelia-research-masthead h2{font-size:24px}.aurelia-research-workbench{gap:9px}}
 @media(prefers-reduced-motion:reduce){.aurelia-research-workbench *{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+/* UX2.10a — technology filters */
+.aurelia-technology-filters{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:420px){.aurelia-technology-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* UX2.10b — bounded, touch-scrollable dependency atlas */
+.aurelia-technology-map>summary{min-height:44px}
+.aurelia-technology-map-body{display:grid;gap:8px;min-width:0;padding-top:8px}
+.aurelia-tech-map-legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:.73rem;color:#315b50}
+.aurelia-tech-map-legend span{display:inline-flex;align-items:center;gap:4px}
+.aurelia-tech-map-legend i{width:9px;height:9px;border-radius:2px;background:#a5b0aa}
+.aurelia-tech-map-legend [data-state="ready"] i{background:#b68b49}
+.aurelia-tech-map-legend [data-state="owned"] i{background:#397f70}
+.aurelia-tech-map-legend [data-state="mastered"] i{background:#254b43}
+.aurelia-tech-map-scroll{width:100%;max-width:100%;height:clamp(220px,42dvh,390px);overflow:auto;overscroll-behavior:contain;border:1px solid #b7c8bb;border-radius:10px;background-color:#f5f7ed;background-image:radial-gradient(#bacbbd 1px,transparent 1px);background-size:16px 16px}
+.aurelia-tech-map-canvas{position:relative;min-width:0}
+.aurelia-tech-map-edges{position:absolute;inset:0;pointer-events:none}
+.aurelia-tech-map-edges>path{fill:none;stroke:#769387;stroke-width:1.6}
+.aurelia-tech-map-edges>path[data-cross="true"]{stroke-dasharray:5 4}
+.aurelia-tech-map-edges>path[data-highlight="true"]{stroke:#186b58;stroke-width:3}
+.aurelia-tech-map-edges>path[data-dim="true"]{opacity:.24}
+.aurelia-tech-map-node{position:absolute;display:grid;align-content:center;gap:2px;padding:7px 9px;border:1px solid #97ada0;border-left:4px solid #a5b0aa;border-radius:8px;background:#fbfaf3;color:#23483f;text-align:left;overflow:hidden}
+.aurelia-tech-map-node small,.aurelia-tech-map-node span{font-size:.66rem;line-height:1.15}
+.aurelia-tech-map-node strong{font-size:.8rem;line-height:1.15}
+.aurelia-tech-map-node[data-state="ready"]{border-left-color:#b68b49;background:#f8eed9}
+.aurelia-tech-map-node[data-state="owned"]{border-left-color:#397f70}
+.aurelia-tech-map-node[data-state="mastered"]{border-left-color:#254b43;background:#e1ece0}
+.aurelia-tech-map-node[data-related="false"]{opacity:.55}
+.aurelia-tech-map-node[aria-pressed="true"]{outline:2px solid #186b58;outline-offset:2px}
+.aurelia-tech-map-node:focus-visible{opacity:1;outline:2px solid #186b58;outline-offset:2px}
+.aurelia-tech-map-selection{display:grid;gap:4px;padding:9px;border:1px solid #bdd0c2;border-radius:8px;background:#edf2e8;font-size:.78rem;overflow-wrap:anywhere}
+.aurelia-tech-card:focus-visible{outline:2px solid #397f70;outline-offset:2px}
+
+/* UX2.10c — technology dossiers, real asset previews */
+.aurelia-tech-price{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}
+.aurelia-tech-price>div{display:grid;gap:3px;padding:8px;border:1px solid #c5d2c6;border-radius:8px;background:#edf2e8;min-width:0}
+.aurelia-tech-price small,.aurelia-tech-unlock-item small{font-size:.75rem;line-height:1.3;color:#526b61;overflow-wrap:anywhere}
+.aurelia-tech-price strong{font-size:1.05rem;font-variant-numeric:tabular-nums}
+.aurelia-tech-unlocks{margin-top:8px}
+.aurelia-tech-unlocks>summary{min-height:44px}
+.aurelia-tech-unlocks>div{padding-top:8px;min-width:0}
+.aurelia-tech-unlocks h5{font-size:.78rem;color:#315b50;font-weight:750;margin-bottom:5px}
+.aurelia-tech-unlock-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:6px}
+.aurelia-tech-unlock-item{display:grid;align-content:start;gap:4px;padding:7px;border:1px solid #c5d2c6;border-radius:8px;background:#fffdf6;min-width:0;overflow-wrap:anywhere}
+.aurelia-tech-unlock-item>strong{font-size:.8rem}
+.aurelia-tech-unlock-item>span{font-size:.72rem;color:#315b50}
+.aurelia-tech-unlock-preview{aspect-ratio:4/3;display:grid;place-items:center;overflow:hidden;border-radius:5px;background:#e6ede3;min-width:0}
+.aurelia-tech-unlock-preview img{width:100%;height:100%;object-fit:contain}
+.aurelia-tech-unlock-preview>span{font-size:.7rem;text-align:center;padding:5px;color:#526b61}
+.aurelia-tech-prerequisites .aurelia-tech-link{min-height:44px;border:1px solid #aebfb4;background:#edf2e8;border-radius:7px;padding:6px 9px;color:#315b50;font-size:.78rem;text-align:left;overflow-wrap:anywhere}
+.aurelia-tech-prerequisites .aurelia-tech-link[data-owned="false"]{background:#f8eed9;color:#654822}
+
+/* UX2.10d — ordered research-only investment roadmap */
+.aurelia-tech-route{margin-top:8px;min-width:0}
+.aurelia-tech-route>summary{min-height:44px}
+.aurelia-tech-route>div{padding-top:6px;min-width:0}
+.aurelia-tech-route-steps{display:grid;gap:6px;list-style:none;padding:0;margin:0}
+.aurelia-tech-route-steps li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;border:1px solid #c5d2c6;border-radius:8px;background:#fffdf6;padding:8px;min-width:0}
+.aurelia-tech-route-steps li[data-ready="true"]{border-left:3px solid #397f70}
+.aurelia-tech-route-steps li>div{display:grid;gap:3px;min-width:0}
+.aurelia-tech-route-number{width:26px;height:26px;display:grid;place-items:center;background:#e2ebe0;color:#315b50;border-radius:50%;font-weight:750;font-size:.75rem}
+.aurelia-tech-route-steps button{min-height:44px;text-align:left;color:#315b50;font-weight:700;overflow-wrap:anywhere}
+.aurelia-tech-route-steps small{font-size:.75rem;color:#526b61;line-height:1.35;overflow-wrap:anywhere}
+.aurelia-tech-route-steps strong{font-size:.75rem}
+
+/* UX2.10e — mastery: second-tier investment, not another technology */
+.aurelia-mastery-panel,.aurelia-mastery-overview{min-width:0;margin-top:8px}
+.aurelia-mastery-panel>summary,.aurelia-mastery-overview>summary{min-height:44px}
+.aurelia-mastery-panel>div,.aurelia-mastery-overview>div{padding-top:8px;min-width:0}
+.aurelia-mastery-benefit{display:grid;gap:4px;padding:10px;border:1px solid #c5d2c6;border-radius:8px;background:#edf2e8;color:#315b50;overflow-wrap:anywhere;font-size:.82rem}
+.aurelia-mastery-panel[data-mastery-state="mastered"] .aurelia-mastery-benefit{border-left:4px solid #397f70;background:#e3eee2}
+.aurelia-mastery-checks{display:grid;gap:4px;font-size:.78rem}
+.aurelia-mastery-checks>span{padding:7px 8px;border-radius:6px;background:#f8eed9;color:#654822;overflow-wrap:anywhere}
+.aurelia-mastery-checks>span[data-ok="true"]{background:#edf2e8;color:#315b50}
+.aurelia-mastery-candidate{display:grid;gap:4px;text-align:left;min-height:44px;border:1px solid #c5d2c6;border-radius:8px;padding:9px;background:#fffdf6;color:#315b50;overflow-wrap:anywhere}
+.aurelia-mastery-candidate[data-mastery-candidate="ready"]{border-left:4px solid #397f70}
+.aurelia-mastery-candidate small,.aurelia-mastery-candidate span{font-size:.75rem;line-height:1.35}
+
+/* UX2.10f — technology atlas navigation and responsive workspace */
+.aurelia-technology-workbench{width:100%;max-width:980px;min-width:0;gap:12px}
+.aurelia-tech-map-controls,.aurelia-tech-map-branches{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.aurelia-tech-map-controls button,.aurelia-tech-map-branches button,.aurelia-tech-search button{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;padding:6px 9px;border:1px solid #aebfb4;border-radius:7px;background:#edf2e8;color:#315b50;font-weight:650;font-size:.75rem}
+.aurelia-tech-map-controls button:disabled,.aurelia-tech-search button:disabled{opacity:.45}
+.aurelia-tech-map-branches button[aria-pressed="true"]{background:#315b50;color:#fffdf6}
+.aurelia-tech-map-extent{position:relative;overflow:hidden;flex:none}
+.aurelia-tech-map-scroll{isolation:isolate;touch-action:pan-x pan-y;scrollbar-color:#9aafa0 #e5ebe0}
+.aurelia-tech-map-node{transition:opacity 140ms,border-color 140ms,background-color 140ms}
+.aurelia-tech-map-node[data-related="false"]{opacity:.65}
+.aurelia-tech-map-node[aria-pressed="true"]{opacity:1;z-index:2;box-shadow:0 2px 6px #18343724}
+.aurelia-tech-map-node[data-state="blocked"]{background:#f0f1e9;color:#435b51}
+.aurelia-tech-search{display:grid;gap:5px;min-width:0}
+.aurelia-tech-search label{font-size:.8rem;color:#315b50;font-weight:650}
+.aurelia-tech-search>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px}
+.aurelia-tech-search input{min-width:0;min-height:44px;padding:8px 10px;border:1px solid #aebfb4;border-radius:8px;background:#fffdf6;color:#23483f;font-size:16px}
+.aurelia-tech-search small{font-size:.75rem;color:#526b61}
+.aurelia-technology-workbench .aurelia-tech-card{border:1px solid #b9c9bc;border-radius:12px;background:#fbfaf3}
+.aurelia-technology-workbench .aurelia-tech-card[data-tech-state="ready"]{border-left:4px solid #b68b49}
+.aurelia-technology-workbench .aurelia-tech-card[data-tech-state="owned"],.aurelia-technology-workbench .aurelia-tech-card[data-tech-state="mastered"]{border-left:4px solid #397f70}
+.aurelia-technology-workbench button:focus-visible,.aurelia-technology-workbench summary:focus-visible,.aurelia-technology-workbench input:focus-visible{outline:2px solid #397f70;outline-offset:2px}
+@media(max-width:650px){.aurelia-technology-workbench{gap:9px}.aurelia-tech-map-scroll{height:clamp(210px,42dvh,310px)}.aurelia-tech-map-branches button{flex:1 1 28%}}
+@media(prefers-reduced-motion:reduce){.aurelia-technology-workbench *{transition:none!important;animation:none!important;scroll-behavior:auto!important}}

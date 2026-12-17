@@ -146,6 +146,7 @@ import {
   type Program,
   type RoomType,
   type Stage,
+  type TechId,
 } from "@/tycoon/model";
 import { clearGame, loadGame, saveGame } from "@/tycoon/save";
 import { energyOf,moraleOf } from "@/tycoon/engine/staffNeeds";
@@ -159,6 +160,10 @@ import { researchOverview,pipelineBoard,type ResearchStatus } from "@/tycoon/eng
 import { researchDossier } from "@/tycoon/engine/researchDossier";
 import { researchStrategy } from "@/tycoon/engine/researchStrategy";
 import { researchLabOverview } from "@/tycoon/engine/researchLabOverview";
+import { technologyOverview,technologyLayout } from "@/tycoon/engine/technologyOverview";
+import { technologyDossier,type TechnologyUnlock } from "@/tycoon/engine/technologyDossier";
+import { technologyRoute } from "@/tycoon/engine/technologyRoute";
+import { technologyMastery,masteryOverview } from "@/tycoon/engine/technologyMastery";
 import { DecisionModal } from "@/components/DecisionModal";
 import { FinanceView } from "@/components/FinanceView";
 
@@ -1779,43 +1784,141 @@ function ResearchCapacity({game,apply,onRoom}:{game:Game;apply:(g:Game|string)=>
   </section>;
 }
 
+function TechnologyMap({overview,selected,onSelect}:{overview:ReturnType<typeof technologyOverview>;selected:TechId|null;onSelect:(id:TechId)=>void}){
+ const layout=technologyLayout(overview.graph);
+ const scroll=useRef<HTMLDivElement>(null);
+ const [zoom,setZoom]=useState(1);
+ const [mapBranch,setMapBranch]=useState<Branch|"all">("all");
+ const jumpTo=(id:TechId)=>{
+  const node=layout.nodes.find(n=>n.id===id);
+  const el=scroll.current;
+  if(node&&el)el.scrollTo({left:Math.max(0,(node.x+node.width/2)*zoom-el.clientWidth/2),top:Math.max(0,(node.y+node.height/2)*zoom-el.clientHeight/2),behavior:"instant"});
+ };
+ const changeZoom=(next:number)=>{
+  const el=scroll.current;
+  const center=el?{x:(el.scrollLeft+el.clientWidth/2)/zoom,y:(el.scrollTop+el.clientHeight/2)/zoom}:null;
+  setZoom(next);
+  requestAnimationFrame(()=>{if(el&&center)el.scrollTo({left:Math.max(0,center.x*next-el.clientWidth/2),top:Math.max(0,center.y*next-el.clientHeight/2),behavior:"instant"});});
+ };
+ const rowById=new Map(overview.rows.map(r=>[r.tech.id,r]));
+ const selectedNode=layout.nodes.find(n=>n.id===selected);
+ const related=new Set<TechId>(selectedNode?[selectedNode.id,...selectedNode.need,...selectedNode.unlocks]:[]);
+ const labels:Record<string,string>={ready:"Disponibile",blocked:"Bloccata",owned:"Sbloccata",mastered:"Approfondita"};
+ return <details className="aurelia-inspector-disclosure aurelia-technology-map" data-testid="technology-map">
+   <summary><span><strong>Albero tecnologico</strong><small>{layout.nodes.length} tecnologie · {layout.edges.length} dipendenze</small></span><ChevronDown className="h-4 w-4" aria-hidden="true"/></summary>
+   <div className="aurelia-technology-map-body">
+    <p className="text-sm text-mist">Scorri la mappa e seleziona un nodo. I collegamenti tratteggiati attraversano rami diversi.</p>
+    <div className="aurelia-tech-map-legend">{Object.entries(labels).map(([state,label])=><span key={state} data-state={state}><i/>{label}</span>)}</div>
+    <div className="aurelia-tech-map-controls" role="group" aria-label="Navigazione albero"><button type="button" aria-label="Riduci zoom" disabled={zoom<=.75} onClick={()=>changeZoom(Math.max(.75,zoom-.25))}><Minus size={16}/></button><button type="button" onClick={()=>changeZoom(1)} aria-label="Ripristina zoom">{Math.round(zoom*100)}%</button><button type="button" aria-label="Aumenta zoom" disabled={zoom>=1.5} onClick={()=>changeZoom(Math.min(1.5,zoom+.25))}><Plus size={16}/></button><button type="button" onClick={()=>{scroll.current?.scrollTo({left:0,top:0,behavior:"instant"});setMapBranch("all");}}>Origine</button>{selected&&<button type="button" onClick={()=>jumpTo(selected)}>Centra selezione</button>}</div>
+    <div className="aurelia-tech-map-branches" role="group" aria-label="Evidenzia ramo nell’albero">{(["all","casa","impianto","qualita","molecole"] as const).map(id=><button type="button" key={id} aria-pressed={mapBranch===id} onClick={()=>{setMapBranch(id);const first=layout.nodes.find(n=>n.branch===id);if(first)jumpTo(first.id);}}>{id==="all"?"Tutti":BRANCH_LABEL[id]}</button>)}</div>
+    <div ref={scroll} className="aurelia-tech-map-scroll" tabIndex={0} role="region" aria-label="Mappa delle dipendenze tecnologiche" data-testid="technology-map-scroll">
+      <div className="aurelia-tech-map-extent" style={{width:layout.width*zoom,height:layout.height*zoom}}><div className="aurelia-tech-map-canvas" style={{width:layout.width,height:layout.height,transform:"scale("+zoom+")",transformOrigin:"top left"}}>
+        <svg width={layout.width} height={layout.height} className="aurelia-tech-map-edges" aria-hidden="true"><defs><marker id="aurelia-tech-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L6 3 L0 6 Z" fill="context-stroke"/></marker></defs>{layout.edges.map(edge=><path key={edge.from+"-"+edge.to} data-edge={edge.from+"-"+edge.to} data-cross={edge.crossBranch} data-highlight={selected!==null&&(edge.from===selected||edge.to===selected)} data-dim={selected!==null&&edge.from!==selected&&edge.to!==selected} d={edge.path} markerEnd="url(#aurelia-tech-arrow)"/>)}</svg>
+        {layout.nodes.map(node=>{const row=rowById.get(node.id)!;return <button type="button" className="aurelia-tech-map-node" key={node.id} style={{left:node.x,top:node.y,width:node.width,height:node.height}} data-testid={"tech-node-"+node.id} data-state={row.state} data-related={(selected===null||related.has(node.id))&&(mapBranch==="all"||node.branch===mapBranch||node.id===selected)} aria-pressed={selected===node.id} onClick={()=>onSelect(node.id)}><small>{BRANCH_LABEL[node.branch]}</small><strong>{row.tech.name}</strong><span>{labels[row.state]}</span></button>;})}
+      </div></div>
+    </div>
+    {selectedNode&&<div className="aurelia-tech-map-selection" aria-live="polite"><strong>{rowById.get(selectedNode.id)?.tech.name}</strong><span>Prerequisiti diretti: {selectedNode.need.length?selectedNode.need.map(id=>rowById.get(id)?.tech.name).join(" · "):"Nessuno"}</span><span>Consente di proseguire verso: {selectedNode.unlocks.length?selectedNode.unlocks.map(id=>rowById.get(id)?.tech.name).join(" · "):"Nessuna tecnologia successiva"}</span></div>}
+   </div>
+ </details>;
+}
+function TechnologyUnlockPreview({item}:{item:TechnologyUnlock}){
+ const host=useRef<HTMLDivElement>(null);
+ const [src,setSrc]=useState<string|undefined>();
+ const [state,setState]=useState<"loading"|"ready"|"unavailable">("loading");
+ useEffect(()=>{
+  let active=true,started=false;
+  setSrc(undefined);setState("loading");
+  const load=()=>{if(!active||started)return;started=true;
+   import("@/tycoon/art/catalogPreviews").then(m=>item.kind==="room"&&item.roomType?m.roomCatalogPreview(roomDef(item.roomType)):item.kind==="equipment"&&item.assetId?m.catalogPreview(item.assetId):undefined).then(image=>{if(active){setSrc(image);setState(image?"ready":"unavailable");}}).catch(()=>{if(active)setState("unavailable");});
+  };
+  let observer:IntersectionObserver|undefined;
+  if(host.current&&typeof IntersectionObserver!=="undefined"){observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer?.disconnect();load();}},{rootMargin:"40px"});observer.observe(host.current);}else load();
+  return()=>{active=false;observer?.disconnect();};
+ },[item.id,item.kind,item.roomType,item.assetId]);
+ return <div ref={host} className="aurelia-tech-unlock-preview" data-preview-state={state}>{src&&state==="ready"?<img src={src} width={240} height={180} alt={item.kind==="room"?"Struttura di "+item.name+" senza attrezzature":"Modello di "+item.name+" livello 1"} onError={()=>setState("unavailable")}/>:<span>{state==="unavailable"?"Anteprima non disponibile":"Anteprima 3D"}</span>}</div>;
+}
+function TechnologyUnlocks({items}:{items:TechnologyUnlock[]}){
+ const kinds=[{id:"parcel",label:"Terreni"},{id:"room",label:"Stanze"},{id:"equipment",label:"Attrezzature"},{id:"upgrade",label:"Potenziamenti"}] as const;
+ if(!items.length)return <p className="text-sm text-mist">Nessun nuovo elemento del catalogo. Gli effetti della tecnologia sono descritti sopra.</p>;
+ return <details className="aurelia-inspector-disclosure aurelia-tech-unlocks" data-testid="tech-unlocks"><summary><span><strong>Sblocchi del catalogo</strong><small>{items.length} elementi · costi separati dalla ricerca</small></span><ChevronDown className="h-4 w-4" aria-hidden="true"/></summary><div className="grid gap-3">{kinds.map(k=>{const group=items.filter(i=>i.kind===k.id);return group.length>0&&<section key={k.id}><h5>{k.label} · {group.length}</h5><div className="aurelia-tech-unlock-grid">{group.map(item=><article key={item.id} data-testid={"tech-unlock-"+item.id} className="aurelia-tech-unlock-item">{(item.kind==="room"||item.kind==="equipment")&&<TechnologyUnlockPreview item={item}/>}<strong>{item.name}</strong><small>{item.detail}</small><span>{item.cost===null?"Costo dipendente dal potenziamento":euro(item.cost)+" · costo base"}</span></article>)}</div></section>;})}</div></details>;
+}
+function TechnologyRoutePanel({game,id,onSelect}:{game:Game;id:TechId;onSelect:(id:TechId)=>void}){
+ const route=technologyRoute(game,id);
+ if(!route.steps.length)return null;
+ return <details className="aurelia-inspector-disclosure aurelia-tech-route" data-testid="tech-route">
+  <summary><span><strong>Percorso di ricerca</strong><small>{route.steps.length} tecnologie mancanti · {euro(route.cash)}</small></span><ChevronDown className="h-4 w-4" aria-hidden="true"/></summary>
+  <div className="grid gap-2">
+   <div className="aurelia-tech-price" data-testid="tech-route-total"><div><small>Investimento ricerca residuo</small><strong>{euro(route.cash)}</strong><small>{route.cashMissing?euro(route.cashMissing)+" oltre la cassa attuale":"Coperto dalla cassa attuale"}</small></div><div><small>Conoscenza residua</small><strong>{route.science}</strong><small>{route.scienceMissing?Math.ceil(route.scienceMissing)+" punti da ottenere":"Coperta dalla conoscenza attuale"}</small></div></div>
+   <p className="text-sm text-mist">Il totale include solo le tecnologie mancanti, una volta ciascuna. Esclude costruzioni, attrezzature, personale e costi dei programmi clinici. Le condizioni operative vanno soddisfatte durante il percorso.</p>
+   <ol className="aurelia-tech-route-steps">{route.steps.map((step,i)=><li key={step.id} data-testid={"tech-route-step-"+step.id} data-ready={!step.gate}><span className="aurelia-tech-route-number">{i+1}</span><div><button type="button" className="aurelia-tech-link" onClick={()=>onSelect(step.id)}>{step.name}</button><small>{BRANCH_LABEL[step.branch]} · {euro(step.cash)} · {step.science} conoscenza</small>{step.missing.length>0&&<small>Prima: {step.missing.map(n=>TECH.find(t=>t.id===n)?.name??n).join(" · ")}</small>}{step.milestoneDeferred?<small>Obiettivi operativi da verificare dopo i prerequisiti.</small>:step.milestone?<small className="text-amber">{step.milestone}</small>:<small>Obiettivi operativi soddisfatti.</small>}{step.cashMissing>0&&<small>Liquidità mancante: {euro(step.cashMissing)}</small>}{step.scienceMissing>0&&<small>Conoscenza mancante: {Math.ceil(step.scienceMissing)}</small>}{!step.gate&&<strong className="text-teal">Disponibile ora</strong>}</div></li>)}</ol>
+  </div>
+ </details>;
+}
+function MasteryPanel({game,id,apply}:{game:Game;id:TechId;apply:(g:Game|string)=>void}){
+ const m=technologyMastery(game,id);
+ const labels={locked:"Prima sblocca la tecnologia",blocked:"Requisiti mancanti",ready:"Approfondimento disponibile",mastered:"Bonus acquisito"};
+ return <details className="aurelia-inspector-disclosure aurelia-mastery-panel" data-testid="tech-mastery" data-mastery-state={m.state}>
+ <summary><span><strong>Specializzazione</strong><small>{labels[m.state]}</small></span><ChevronDown className="h-4 w-4" aria-hidden="true"/></summary>
+ <div className="grid gap-2"><p className="aurelia-mastery-benefit"><strong>{m.state==="mastered"?"Beneficio acquisito":"Beneficio aggiuntivo"}</strong><span>{m.benefit}</span></p>
+ <div className="aurelia-tech-price" data-testid="mastery-cost"><div><small>{m.state==="mastered"?"Costo di riferimento":"Investimento aggiuntivo"}</small><strong>{euro(m.cost.cash)}</strong></div><div><small>Conoscenza richiesta</small><strong>{m.cost.sci}</strong></div></div>
+ {m.state!=="mastered"&&<><p className="text-sm text-mist">Lo sblocco di base e la specializzazione sono investimenti distinti.</p><div className="aurelia-mastery-checks"><span data-ok={m.state!=="locked"}>{m.state==="locked"?"○":"✓"} Tecnologia di base</span>{m.state!=="locked"&&<span data-ok={!m.usageGate}>{m.usageGate?"○ "+m.usageGate:"✓ Requisito di utilizzo soddisfatto"}</span>}<span data-ok={m.cashMissing===0}>{m.cashMissing>0?"○ Mancano "+euro(m.cashMissing):"✓ Liquidità sufficiente"}</span><span data-ok={m.scienceMissing===0}>{m.scienceMissing>0?"○ Mancano "+Math.ceil(m.scienceMissing)+" punti conoscenza":"✓ Conoscenza sufficiente"}</span></div>{m.gate&&<p className="text-sm text-amber">{m.gate}</p>}<button type="button" className="min-h-12 w-full rounded-full bg-ink font-semibold text-card disabled:opacity-50" disabled={m.state!=="ready"} onClick={()=>{soundLevelUp();apply(masterTech(game,id));}}>Approfondisci · {euro(m.cost.cash)}</button></>}
+ </div></details>;
+}
+function MasteryOverviewPanel({game,onSelect}:{game:Game;onSelect:(id:TechId)=>void}){
+ const view=masteryOverview(game);
+ const candidates=view.rows.filter(r=>r.state==="ready"||r.state==="blocked").sort((a,b)=>Number(b.state==="ready")-Number(a.state==="ready"));
+ return <details className="aurelia-inspector-disclosure aurelia-mastery-overview" data-testid="mastery-overview"><summary><span><strong>Specializzazioni del campus</strong><small>{view.mastered}/{view.rows.length} approfondite · {view.ready} disponibili</small></span><ChevronDown className="h-4 w-4" aria-hidden="true"/></summary><div className="grid gap-2"><div className="aurelia-research-summary" data-testid="mastery-summary"><div><small>Acquisite</small><strong>{view.mastered}</strong></div><div><small>Disponibili</small><strong>{view.ready}</strong></div><div><small>Requisiti mancanti</small><strong>{view.blocked}</strong></div><div><small>Da sbloccare</small><strong>{view.locked}</strong></div></div>{candidates.length===0&&<p className="text-sm text-mist">Nessun approfondimento da valutare tra le tecnologie sbloccate.</p>}{candidates.map(m=><button type="button" key={m.id} data-mastery-candidate={m.state} className="aurelia-mastery-candidate" onClick={()=>onSelect(m.id)}><strong>{m.name}</strong><small>{m.state==="ready"?"Disponibile · "+euro(m.cost.cash):m.gate}</small><span>{m.benefit}</span></button>)}</div></details>;
+}
 function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string) => void;onRoom:(id:string)=>void }) {
   const branches = ["casa", "impianto", "qualita", "molecole"] as const;
   const [branch, setBranch] = useState<Branch>("casa");
   const rate = scienceRate(game);
-  const ready = (id: Branch) => TECH.filter((tech) => tech.branch === id && !hasTech(game, tech.id) && !techGate(game, tech.id)).length;
-  const list = TECH.filter((tech) => tech.branch === branch);
+  const overview=technologyOverview(game);
+  const ready=(id:Branch)=>overview.branches.find(b=>b.branch===id)?.ready??0;
+  const [query,setQuery]=useState("");
+  const [techFilter,setTechFilter]=useState<"all"|"ready"|"owned"|"blocked">("all");
+  const [selectedTech,setSelectedTech]=useState<TechId|null>(null);
+  const [techTarget,setTechTarget]=useState<TechId|null>(null);
+  useEffect(()=>{
+    if(!techTarget)return;
+    const target=document.querySelector<HTMLElement>('[data-testid="tech-'+techTarget+'"]');
+    target?.scrollIntoView({block:"start",behavior:"instant"});
+    target?.focus({preventScroll:true});
+    setTechTarget(null);
+  },[techTarget,branch,techFilter]);
+  const term=query.trim().toLocaleLowerCase("it");
+  const list=overview.rows.filter(r=>(term?[r.tech.name,r.tech.blurb,BRANCH_LABEL[r.tech.branch]].join(" ").toLocaleLowerCase("it").includes(term):r.tech.branch===branch)&&(techFilter==="all"||(techFilter==="owned"?r.state==="owned"||r.state==="mastered":r.state===techFilter)));
   return (
-    <div data-testid="technology-console" className="aurelia-science-console atelier-console atelier-technologies mx-auto grid gap-3">
-      <header className="aurelia-science-hero">
-        <p className="aurelia-science-kicker">SVILUPPO TECNOLOGICO</p>
-        <h2 className="font-display text-3xl">Tecnologie</h2>
-        <p className="text-sm text-mist">
-          Scienza {Math.floor(game.science)} · entra {rate.toFixed(1).replace(".", ",")}/sett. · {game.tech.length} di {TECH.length} in casa
-        </p>
-      </header>
+    <div data-testid="technology-console" className="aurelia-science-console atelier-console atelier-technologies aurelia-technology-workbench mx-auto grid gap-3">
+      <header className="aurelia-science-hero aurelia-research-masthead"><div className="aurelia-research-emblem" aria-hidden="true"><AtelierIcon name="tech"/></div><div><p className="aurelia-science-kicker">INGEGNERIA E INNOVAZIONE · AURELIA</p><h2 className="font-display">Tecnologie</h2><p className="text-sm">Pianifica gli investimenti e le capacità future del campus.</p></div><div className="aurelia-research-brief"><span>{Math.floor(game.science)} punti conoscenza</span><small>+{rate.toFixed(1).replace(".",",")}/sett.</small></div></header>
+      <div className="aurelia-research-summary" data-testid="technology-status-summary"><div><small>Sbloccate</small><strong>{overview.owned}/{overview.rows.length}</strong></div><div><small>Disponibili</small><strong>{overview.ready}</strong></div><div><small>Bloccate</small><strong>{overview.blocked}</strong></div><div><small>Approfondite</small><strong>{overview.mastered}</strong></div></div>
       <ResearchCapacity game={game} apply={apply} onRoom={onRoom}/>
+      <MasteryOverviewPanel game={game} onSelect={id=>{const target=overview.rows.find(r=>r.tech.id===id);if(target){setSelectedTech(id);setBranch(target.tech.branch);setTechFilter("all");setQuery("");setTechTarget(id);}}}/>
+      <TechnologyMap overview={overview} selected={selectedTech} onSelect={id=>{const row=overview.rows.find(r=>r.tech.id===id);if(!row)return;setSelectedTech(id);setBranch(row.tech.branch);setTechFilter("all");setQuery("");}}/>
+      {selectedTech&&<button type="button" className="aurelia-strategy-link" data-testid="tech-map-open-detail" onClick={()=>{const row=overview.rows.find(r=>r.tech.id===selectedTech);if(row){setBranch(row.tech.branch);setTechFilter("all");setQuery("");setTechTarget(selectedTech);}}}>Apri scheda selezionata</button>}
       <div className="aurelia-tech-branches" role="group" aria-label="Rami tecnologici">
         {branches.map((id) => {
           const n = ready(id);
           return (
-            <button key={id} type="button" aria-pressed={branch===id} onClick={() => setBranch(id)} className={`min-h-11 rounded-xl px-2 text-sm ${branch === id ? "bg-ink text-card" : "bg-card text-ink"}`}>
-              <span>{BRANCH_LABEL[id]}</span><small>{n} disponibili</small>
+            <button key={id} type="button" aria-pressed={branch===id} onClick={() => {setBranch(id);setQuery("");}} className={`min-h-11 rounded-xl px-2 text-sm ${branch === id ? "bg-ink text-card" : "bg-card text-ink"}`}>
+              <span>{BRANCH_LABEL[id]}</span><small>{n} disponibili · {overview.branches.find(b=>b.branch===id)?.owned??0}/{overview.branches.find(b=>b.branch===id)?.total??0}</small>
             </button>
           );
         })}
       </div>
-      {list.map((tech) => {
-        const owned = hasTech(game, tech.id);
-        const deep = hasMastery(game, tech.id);
-        const gate = owned ? null : techGate(game, tech.id);
-        const again = owned && !deep ? masteryGate(game, tech.id) : null;
-        const cost = masteryCost(tech.id);
-        const opens = techOpens(tech.id);
+      <div className="aurelia-tech-search"><label htmlFor="technology-search">Cerca in tutti i rami</label><div><input id="technology-search" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Nome, funzione o ramo…" /><button type="button" disabled={!query} onClick={()=>setQuery("")}>Azzera</button></div>{term&&<small>{list.length} risultati in tutti i rami</small>}</div>
+      <div className="aurelia-roster-filter aurelia-technology-filters" role="group" aria-label="Filtra tecnologie">{([{id:"all",label:"Tutte"},{id:"ready",label:"Disponibili"},{id:"owned",label:"Sbloccate"},{id:"blocked",label:"Bloccate"}] as const).map(f=><button type="button" key={f.id} aria-pressed={techFilter===f.id} onClick={()=>setTechFilter(f.id)}>{f.label}</button>)}</div>
+      {list.length===0&&<p className="text-sm text-mist" data-testid="technology-filter-empty">Nessuna tecnologia corrisponde al filtro in questo ramo.</p>}
+      {list.map(row => {
+        const tech=row.tech;
+        const owned = row.state==="owned"||row.state==="mastered";
+        const deep = row.state==="mastered";
+        const gate = row.gate;
+        const dossier=technologyDossier(game,tech.id);
         const stamp = deep ? "Approfondita" : owned ? "Sbloccata" : gate ? "Bloccata" : "Disponibile";
         const ink = deep ? "#12262c" : owned ? "#1b7a64" : gate ? "#8aa0a6" : "#c88812";
         return (
-          <article key={tech.id} data-testid={"tech-"+tech.id} data-tech-state={deep?"mastered":owned?"owned":gate?"blocked":"ready"} className={`aurelia-science-card aurelia-tech-card blueprint px-3 py-3 ${deep ? "deep" : owned ? "in" : ""}`}>
+          <article key={tech.id} tabIndex={-1} data-testid={"tech-"+tech.id} data-tech-state={deep?"mastered":owned?"owned":gate?"blocked":"ready"} className={`aurelia-science-card aurelia-tech-card blueprint px-3 py-3 ${deep ? "deep" : owned ? "in" : ""}`}>
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="text-[11px] tracking-wide text-mist uppercase">{ERA_LABEL[tech.era]}</p>
@@ -1824,18 +1927,11 @@ function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string
               <span className="aurelia-tech-state shrink-0" style={{ color: ink }}>{stamp}</span>
             </div>
             <p className="mt-2 text-sm">{tech.blurb}</p>
-            <p className="mt-1 text-sm text-mist">{deep ? tech.deep : `Se la approfondisci: ${tech.deep}`}</p>
-            {opens.length ? (
-              <div className="mt-2 flex flex-wrap gap-1">
-                {opens.slice(0, 6).map((name) => (
-                  <span key={name} className="rounded-full bg-card px-2 py-1 text-xs">{name}</span>
-                ))}
-                {opens.length > 6 ? <span className="rounded-full bg-card px-2 py-1 text-xs text-mist">+{opens.length - 6}</span> : null}
-              </div>
-            ) : null}
-            {tech.need.length ? (
-              <div className="aurelia-tech-prerequisites"><p>Prerequisiti</p>{tech.need.map(id=><span key={id} data-owned={hasTech(game,id)}>{hasTech(game,id)?"✓":"○"} {TECH.find(item=>item.id===id)?.name??id}</span>)}</div>
-            ) : null}
+            <div className="aurelia-tech-price" data-testid="tech-base-cost"><div><small>Costo ricerca</small><strong>{euro(dossier.cash)}</strong></div><div><small>Conoscenza richiesta</small><strong>{dossier.science}</strong></div></div>
+            <TechnologyUnlocks items={dossier.unlocks}/>
+            {!owned&&<TechnologyRoutePanel game={game} id={tech.id} onSelect={id=>{const target=overview.rows.find(r=>r.tech.id===id);if(target){setSelectedTech(id);setBranch(target.tech.branch);setTechFilter("all");setQuery("");setTechTarget(id);}}}/>} 
+            {dossier.prerequisites.length>0&&<div className="aurelia-tech-prerequisites"><p>Prerequisiti diretti</p>{dossier.prerequisites.map(p=><button type="button" className="aurelia-tech-link" key={p.id} data-owned={p.owned} onClick={()=>{const target=overview.rows.find(r=>r.tech.id===p.id);if(target){setSelectedTech(p.id);setBranch(target.tech.branch);setTechFilter("all");setQuery("");setTechTarget(p.id);}}}>{p.owned?"✓":"○"} {p.name}</button>)}</div>}
+            {dossier.successors.length>0&&<div className="aurelia-tech-prerequisites"><p>Tecnologie successive</p>{dossier.successors.map(p=><button type="button" className="aurelia-tech-link" key={p.id} onClick={()=>{const target=overview.rows.find(r=>r.tech.id===p.id);if(target){setSelectedTech(p.id);setBranch(target.tech.branch);setTechFilter("all");setQuery("");setTechTarget(p.id);}}}>{p.name} →</button>)}</div>}
             {!owned && gate ? <p className="mt-2 text-sm text-amber">{gate}</p> : null}
             {!owned && !gate ? (
               <button
@@ -1849,19 +1945,7 @@ function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string
                 Sblocca · {euro(tech.cash)}{tech.sci>0?` · ${tech.sci} conoscenza`:""}
               </button>
             ) : null}
-            {owned && !deep && again ? <p className="mt-2 text-sm text-amber">{again}</p> : null}
-            {owned && !deep && !again ? (
-              <button
-                type="button"
-                className="mt-3 min-h-12 w-full rounded-full bg-ink font-semibold text-card hover:bg-teal active:scale-95 transition-all shadow-xs"
-                onClick={() => {
-                  soundLevelUp();
-                  apply(masterTech(game, tech.id));
-                }}
-              >
-                Approfondisci · {euro(cost.cash)} · scienza {cost.sci}
-              </button>
-            ) : null}
+            <MasteryPanel game={game} id={tech.id} apply={apply}/>
           </article>
         );
       })}

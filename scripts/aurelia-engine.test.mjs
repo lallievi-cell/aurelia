@@ -1868,3 +1868,97 @@ test("laboratory board uses actual allocation and distinguishes missing scientis
  assert.equal(priority.knowledge,1);assert.equal(priority.queued[0].id,g.pipeline[0].id);
  assert.equal(JSON.stringify(g),before);
 });
+
+const technologyModule=load("src/tycoon/engine/technologyOverview.ts");
+test("technology graph reflects all actual prerequisites and readiness without mutating game",()=>{
+ const g=model.newGame("Technology audit","sintesi");
+ const before=JSON.stringify(g),view=technologyModule.technologyOverview(g);
+ assert.equal(view.graph.nodes.length,model.TECH.length);
+ assert.equal(view.graph.edges.length,model.TECH.reduce((n,t)=>n+t.need.length,0));
+ for(const edge of view.graph.edges){
+  const source=view.graph.nodes.find(n=>n.id===edge.from),target=view.graph.nodes.find(n=>n.id===edge.to);
+  assert.ok(target.need.includes(source.id));assert.ok(target.depth>source.depth);
+  assert.equal(edge.crossBranch,source.branch!==target.branch);
+ }
+ for(const row of view.rows){
+  assert.equal(row.gate,model.hasTech(g,row.tech.id)?null:model.techGate(g,row.tech.id));
+  assert.deepEqual(row.opens,model.techOpens(row.tech.id));
+  assert.deepEqual(row.missing,row.tech.need.filter(id=>!model.hasTech(g,id)));
+ }
+ assert.equal(view.ready+view.owned+view.blocked,model.TECH.length);
+ assert.equal(view.branches.reduce((n,b)=>n+b.total,0),model.TECH.length);
+ assert.equal(JSON.stringify(g),before);
+});
+
+test("technology atlas positions all nodes and maps only actual dependency edges",()=>{
+ const graph=technologyModule.technologyGraph(),layout=technologyModule.technologyLayout(graph);
+ assert.equal(layout.nodes.length,graph.nodes.length);assert.equal(layout.edges.length,graph.edges.length);
+ for(const n of layout.nodes){
+  assert.ok(n.x>=0&&n.y>=0&&n.x+n.width<=layout.width&&n.y+n.height<=layout.height);
+  assert.ok(n.width>=44&&n.height>=44);
+  for(const other of layout.nodes.filter(o=>o.id!==n.id))assert.ok(n.x+n.width<=other.x||other.x+other.width<=n.x||n.y+n.height<=other.y||other.y+other.height<=n.y);
+ }
+ for(const edge of layout.edges){
+  const from=layout.nodes.find(n=>n.id===edge.from),to=layout.nodes.find(n=>n.id===edge.to);
+  assert.ok(from.x+from.width<to.x);assert.match(edge.path,/^M /);assert.ok(!edge.path.includes("NaN"));
+  assert.ok(graph.edges.some(e=>e.from===edge.from&&e.to===edge.to));
+ }
+ assert.deepEqual(technologyModule.technologyLayout(graph),layout);
+});
+
+const technologyDossierModule=load("src/tycoon/engine/technologyDossier.ts");
+test("technology dossier accounts for every catalog unlock and exact research prices",()=>{
+ const g=model.newGame("Technology dossier","sintesi"),before=JSON.stringify(g);
+ for(const tech of model.TECH){
+  const d=technologyDossierModule.technologyDossier(g,tech.id);
+  assert.equal(d.cash,tech.cash);assert.equal(d.science,tech.sci);
+  assert.deepEqual(d.prerequisites.map(p=>p.id),tech.need);
+  assert.deepEqual(d.successors.map(p=>p.id),model.TECH.filter(t=>t.need.includes(tech.id)).map(t=>t.id));
+  const expected=model.PARCELS.filter(p=>p.tech===tech.id).length+model.ROOMS.filter(r=>r.tech===tech.id).length+model.GEAR.filter(e=>e.tech===tech.id).length+model.GEAR.reduce((n,e)=>n+Object.values(e.levelTech??{}).filter(id=>id===tech.id).length,0);
+  assert.equal(d.unlocks.length,expected);
+  assert.equal(new Set(d.unlocks.map(i=>i.id)).size,expected);
+  for(const item of d.unlocks)assert.ok(item.kind==="upgrade"?item.cost===null:Number.isFinite(item.cost));
+ }
+ assert.equal(JSON.stringify(g),before);
+});
+
+const technologyRouteModule=load("src/tycoon/engine/technologyRoute.ts");
+test("technology route deduplicates transitive prerequisites and excludes already acquired technologies",()=>{
+ const g=model.newGame("Technology routes","sintesi"),before=JSON.stringify(g);
+ for(const target of model.TECH){
+  const route=technologyRouteModule.technologyRoute(g,target.id);
+  const known=new Set(g.tech);
+  for(const s of route.steps){
+   assert.ok(!known.has(s.id));
+   const tech=model.TECH.find(t=>t.id===s.id);
+   assert.ok(tech.need.every(n=>known.has(n)));
+   assert.equal(s.cash,tech.cash);assert.equal(s.science,tech.sci);
+   assert.equal(s.gate,model.techGate(g,s.id));
+   known.add(s.id);
+  }
+  assert.ok(known.has(target.id));
+  assert.equal(route.cash,route.steps.reduce((n,s)=>n+s.cash,0));
+  assert.equal(route.science,route.steps.reduce((n,s)=>n+s.science,0));
+ }
+ const route=technologyRouteModule.technologyRoute({...g,tech:[]},"asettico");
+ assert.equal(route.steps.filter(s=>s.id==="gmp").length,1);
+ assert.equal(technologyRouteModule.technologyRoute({...g,tech:["asettico"]},"asettico").cash,0);
+ assert.equal(JSON.stringify(g),before);
+});
+
+const technologyMasteryModule=load("src/tycoon/engine/technologyMastery.ts");
+test("mastery preview mirrors the real mastery gate and costs without mutating state",()=>{
+ const g=model.newGame("Mastery audit","sintesi");
+ for(const state of [g,{...g,tech:model.TECH.map(t=>t.id),science:0,cash:0},{...g,tech:model.TECH.map(t=>t.id),science:1000,cash:1e8}]){
+  const before=JSON.stringify(state),view=technologyMasteryModule.masteryOverview(state);
+  assert.equal(view.mastered+view.ready+view.blocked+view.locked,model.TECH.length);
+  for(const row of view.rows){
+   assert.deepEqual(row.cost,model.masteryCost(row.id));assert.equal(row.gate,model.masteryGate(state,row.id));
+   assert.equal(row.state==="ready",model.hasTech(state,row.id)&&!model.hasMastery(state,row.id)&&!model.masteryGate(state,row.id));
+   assert.equal(row.benefit,model.TECH.find(t=>t.id===row.id).deep);
+  }
+  assert.equal(JSON.stringify(state),before);
+ }
+ const mastered={...g,tech:[...new Set([...g.tech,"gmp"])],mastered:["gmp"]};
+ assert.equal(technologyMasteryModule.technologyMastery(mastered,"gmp").state,"mastered");
+});
