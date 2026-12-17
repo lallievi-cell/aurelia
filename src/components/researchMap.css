@@ -67,3 +67,50 @@
  .aurelia-research-station-tokens button{padding:3px;gap:3px}
  .aurelia-research-station-tokens .aurelia-research-program-art{width:32px;height:32px}
 }
+
+/* MG3c — discovery operations deck */
+.aurelia-lab-deck{display:grid;gap:8px;min-width:0}
+.aurelia-lab-deck-command{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:8px;border-radius:8px;background:#203e40;color:#f0e2bf;border:1px solid #9a885b}
+.aurelia-lab-deck-command>div{display:grid;align-content:center;gap:4px;text-align:center;min-width:0}
+.aurelia-lab-deck-command small{font-size:9px;letter-spacing:.07em;color:#bfd0c3;overflow-wrap:anywhere}
+.aurelia-lab-deck-command strong{font-size:1.28rem;font-variant-numeric:tabular-nums}
+.aurelia-lab-priority,.aurelia-lab-selector{display:flex;gap:5px;min-width:0;overflow:auto;touch-action:pan-x}
+.aurelia-lab-priority button,.aurelia-lab-selector button,.aurelia-lab-campus-button,.aurelia-lab-empty-scene button,.aurelia-lab-queue-visual button{min-height:44px;border-radius:7px;border:1px solid #9caf9f;padding:6px 9px;background:#eff1e4;color:#24443e;font-size:.8rem;font-weight:650}
+.aurelia-lab-priority button{flex:1}
+.aurelia-lab-priority button[aria-pressed="true"],.aurelia-lab-selector button[aria-pressed="true"],.aurelia-lab-campus-button,.aurelia-lab-empty-scene button{background:#315c51;border-color:#789787;color:#f7ecd5}
+.aurelia-lab-preview{font-size:.73rem;line-height:1.35;color:#47675e}
+.aurelia-lab-selector button{display:grid;gap:3px;flex:none;text-align:left;min-width:108px}
+.aurelia-lab-selector button small{font-size:.66rem;font-weight:500;max-width:130px}
+.aurelia-lab-selector button[data-state="project"]{border-color:#b99a61}
+.aurelia-lab-experiment{display:grid;gap:6px;min-width:0;border:1px solid #aebfb2;border-radius:10px;padding:7px;background:#f0f1e5}
+.aurelia-lab-experiment>header{display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap}
+.aurelia-lab-experiment>header strong{font-size:.88rem}
+.aurelia-lab-experiment>header span{font-size:.68rem;color:#315b50;border:1px solid #a9bdac;border-radius:5px;padding:3px 6px}
+.aurelia-lab-experiment[data-state="project"]>header span{color:#76551f;border-color:#b9a16c}
+.aurelia-lab-diorama{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:6px;border-radius:8px;background:#203b3e;padding:5px;color:#e6ead9}
+.aurelia-lab-scene{display:grid;place-items:center;min-width:0;min-height:100px;border-radius:6px;overflow:hidden;background:radial-gradient(ellipse,#657f6e,#284747)}
+.aurelia-lab-scene img{display:block;width:100%;height:auto;object-fit:contain}
+.aurelia-lab-scene>.atelier-icon{width:44px;height:44px;color:#e0c895}
+.aurelia-lab-scientists{display:grid;align-content:center;gap:4px;min-width:0}
+.aurelia-lab-scientists>div{display:grid;grid-template-columns:30px minmax(0,1fr);gap:2px 4px;align-items:center;padding:4px;border:1px solid #658078;border-radius:5px}
+.aurelia-lab-scientists>div[data-active="true"]{border-color:#d6b16e;background:#496152}
+.aurelia-lab-scientists i{grid-row:span 2;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#c9b78c;color:#223f38;font-style:normal;font-weight:800;font-size:11px}
+.aurelia-lab-scientists small{font-size:11px;overflow-wrap:anywhere}
+.aurelia-lab-scientists span,.aurelia-lab-scientists p{font-size:10px;color:#c5d5c8}
+.aurelia-lab-equipment{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.aurelia-lab-equipment span{display:inline-flex;align-items:center;gap:4px;font-size:.68rem;padding:4px 5px;background:#e0e9dd;border:1px solid #afc1b2;border-radius:4px}
+.aurelia-lab-equipment i{width:7px;height:7px;border-radius:50%;background:#9e796b;flex:none}
+.aurelia-lab-equipment [data-powered="true"] i{background:#438766}
+.aurelia-lab-output{border-top:1px solid #b8c6b5;padding-top:5px}
+.aurelia-lab-output>button,.aurelia-lab-output>div{display:flex;gap:8px;align-items:center;text-align:left;width:100%;min-height:44px;padding:5px;border:1px solid #91ad9c;border-radius:7px;background:#dce8d8;color:#26463e}
+.aurelia-lab-output>div>.atelier-icon{width:30px;height:30px;flex:none}
+.aurelia-lab-output span:not(.aurelia-research-program-art){display:grid;gap:3px;flex:1;min-width:0}
+.aurelia-lab-output small,.aurelia-lab-output p{font-size:.75rem}
+.aurelia-lab-empty-scene{display:grid;justify-items:center;gap:7px;border:1px dashed #96ad9e;border-radius:10px;padding:10px;text-align:center}
+.aurelia-lab-empty-scene .aurelia-lab-scene{width:min(180px,100%)}
+.aurelia-lab-empty-scene p{font-size:.8rem;color:#45655c}
+.aurelia-lab-empty-scene button:disabled{opacity:.5}
+.aurelia-lab-free-crew,.aurelia-lab-queue-visual{display:grid;gap:5px;padding:8px;border:1px solid #aabcae;border-radius:8px;font-size:.78rem}
+.aurelia-lab-queue-visual button{display:flex;justify-content:space-between;gap:6px;align-items:center;text-align:left}
+.aurelia-lab-queue-visual button small{font-size:.68rem}
+@media(max-height:500px) and (orientation:landscape){.aurelia-lab-scene{min-height:72px}.aurelia-lab-scene img{max-height:115px}.aurelia-lab-deck-command strong{font-size:1.1rem}}
