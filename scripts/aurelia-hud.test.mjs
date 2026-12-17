@@ -517,6 +517,10 @@ try{
    await capture(page,p,"technology-atlas-default");
    const technologyMap=technologies.getByTestId("technology-map");
    assert.equal(await technologyMap.locator('[data-testid^="tech-node-"]').count(),25);
+   assert.equal(await technologyMap.locator("[data-portrait]").count(),25);
+   assert.equal(await technologyMap.locator("[data-portrait=reattore50]").count(),1);
+   assert.equal(await technologyMap.locator("[data-portrait=scaleup]").count(),1);
+
    assert.equal(await technologyMap.locator("path[data-edge]").count(),26);
    const zoomControls=technologyMap.getByRole("group",{name:"Navigazione albero"});
    assert.equal(await technologyMap.locator(".aurelia-atlas-lane").count(),4);
@@ -547,6 +551,9 @@ try{
    assert.equal(await technologies.getByTestId("tech-scaleup").evaluate(el=>el===document.activeElement),true);
    assert.equal(await technologies.evaluate(el=>el.scrollWidth>el.clientWidth+2),false);
    const scaleupCard=technologies.getByTestId("tech-scaleup");
+   assert.equal(await scaleupCard.locator("[data-portrait=scaleup]").count(),1);
+   await scaleupCard.locator("[data-portrait=scaleup]").waitFor({state:"visible"});
+
    const masteryPanel=scaleupCard.getByTestId("tech-mastery");
    await masteryPanel.locator("summary").click();
    assert.equal(await masteryPanel.getByTestId("mastery-cost").locator(":scope > div").count(),2);
