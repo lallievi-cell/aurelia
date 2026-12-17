@@ -1543,6 +1543,22 @@ function ResearchStrategyPanel({game,onDossier}:{game:Game;onDossier:(id:string)
   </div>
  </details>;
 }
+function ResearchArtwork({stage,code,modality,glyph}:{stage?:Stage;code?:string;modality?:Modality;glyph:Parameters<typeof AtelierIcon>[0]["name"]}){
+ const host=useRef<HTMLSpanElement>(null);
+ const [src,setSrc]=useState<string|undefined>();
+ const [state,setState]=useState<"idle"|"loading"|"ready"|"unavailable">("idle");
+ useEffect(()=>{
+  let active=true,started=false;
+  setSrc(undefined);setState("idle");
+  const load=()=>{if(started||!active)return;started=true;setState("loading");
+   import("@/tycoon/art/catalogPreviews").then(m=>stage?m.researchStationPortrait(stage):m.researchProgramPortrait(code??"",modality??"chimica")).then(image=>{if(active){setSrc(image);setState(image?"ready":"unavailable");}}).catch(()=>{if(active)setState("unavailable");});
+  };
+  const observer=typeof IntersectionObserver!=="undefined"&&host.current?new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer?.disconnect();load();}},{root:host.current.closest(".aurelia-research-map-scroll"),rootMargin:"24px"}):null;
+  if(observer&&host.current)observer.observe(host.current);else load();
+  return()=>{active=false;observer?.disconnect();};
+ },[stage,code,modality]);
+ return <span ref={host} className={stage?"aurelia-research-station-art":"aurelia-research-program-art"} data-research-art={stage??modality??"chimica"} data-art-state={state} aria-hidden="true">{src&&state==="ready"?<img src={src} width={192} height={192} alt="" draggable={false}/>:<AtelierIcon name={glyph}/>}</span>;
+}
 function Research({ game, apply, indication, setIndication,onRoom }: { game: Game; apply: (g: Game | string) => void; indication: string; setIndication: (v: string) => void;onRoom:(id:string)=>void }) {
   const [researchView,setResearchView]=useState<"map"|"planning">("map");
   const [selectedProgram,setSelectedProgram]=useState<string|null>(null);
@@ -1579,8 +1595,8 @@ function Research({ game, apply, indication, setIndication,onRoom }: { game: Gam
   const newProjectForm=(<section data-testid="research-new" className="aurelia-science-card aurelia-new-study min-w-0 px-4 py-3">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal">Nuovo progetto</p>
         <div className="mt-2 grid grid-cols-2 gap-2">
-          <button type="button" className={`min-h-11 rounded-full text-sm ${modality === "chimica" ? "bg-ink text-card" : "bg-card"}`} aria-pressed={modality==="chimica"} onClick={() => setModality("chimica")}>Chimica</button>
-          <button type="button" className={`min-h-11 rounded-full text-sm ${modality === "biologico" ? "bg-ink text-card" : "bg-card"}`} aria-pressed={modality==="biologico"} onClick={() => setModality("biologico")}>Biologico</button>
+          <button type="button" className={`aurelia-research-modality min-h-11 rounded-xl text-sm ${modality === "chimica" ? "bg-ink text-card" : "bg-card"}`} aria-pressed={modality==="chimica"} onClick={() => setModality("chimica")}><ResearchArtwork code="preview-chem" modality="chimica" glyph="utilities"/>Chimica</button>
+          <button type="button" className={`min-h-11 rounded-full text-sm ${modality === "biologico" ? "bg-ink text-card" : "bg-card"}`} aria-pressed={modality==="biologico"} onClick={() => setModality("biologico")}><ResearchArtwork code="preview-bio" modality="biologico" glyph="research"/>Biologico</button>
         </div>
         <p className="mt-2 text-sm text-mist">{modality === "chimica" ? "Il banco che hai. Se sei partito dai biologici, la scoperta è un filo più lenta." : "Più svelta se sei partito dai biologici. In fase II e III chiede 4 flaconi."}</p>
         <div className="mt-3 grid grid-cols-2 gap-2">
@@ -1595,7 +1611,7 @@ function Research({ game, apply, indication, setIndication,onRoom }: { game: Gam
         <div className="aurelia-science-metrics is-pair"><div><span>Rischio di base</span><strong>{picked.risk >= 0.16 ? "Alto" : picked.risk >= 0.11 ? "Medio" : "Basso"}</strong></div><div><span>Potenziale mercato</span><strong>{picked.pull >= 1.25 ? "Elevato" : picked.pull >= 1.05 ? "Ampio" : "Limitato"}</strong></div></div>
         <p className="mt-2 text-sm text-mist">Progetti {active}/{slots} · conoscenza {Math.floor(game.science)} · {rate.toFixed(1).replace(".", ",")} punti/sett.</p>
         {!labReady||active>=slots||game.cash<70000?<div className="aurelia-science-gate" data-testid="research-start-block">{!labReady&&<p>Serve il laboratorio di scoperta operativo, con banco chimico e scienziato.</p>}{active>=slots&&<p>Tutti i posti progetto sono occupati.</p>}{game.cash<70000&&<p>Liquidità insufficiente: servono 70 mila €.</p>}</div>:null}
-        <button type="button" disabled={!labReady||active>=slots||game.cash<70000} className="mt-3 min-h-12 w-full rounded-full bg-teal font-semibold text-card disabled:opacity-50" onClick={() => apply(startProgram(game, picked.name, modality))}>Avvia progetto · 70 mila €</button>
+        <button type="button" disabled={!labReady||active>=slots||game.cash<70000} className="mt-3 min-h-12 w-full rounded-full bg-teal font-semibold text-card disabled:opacity-50" onClick={() => {const next=startProgram(game,picked.name,modality);apply(next);if(typeof next!=="string"&&researchView==="map"){const created=next.pipeline.find(p=>!game.pipeline.some(q=>q.id===p.id));if(created){setSelectedProgram(created.id);setResearchDrawer("project");focusStage(created.stage);}}}}>Avvia progetto · 70 mila €</button>
       </section>);
   return (
     <div data-view={researchView} data-testid="research-console" className="aurelia-science-console atelier-console atelier-research aurelia-research-workbench mx-auto grid w-full min-w-0 gap-4">
@@ -1606,7 +1622,7 @@ function Research({ game, apply, indication, setIndication,onRoom }: { game: Gam
        <div className="aurelia-research-map-stage" data-testid="research-map">
         <div ref={mapRef} className="aurelia-research-map-scroll" data-testid="research-map-scroll" tabIndex={0} role="region" aria-label="Mappa dello sviluppo farmaceutico">
          <div className="aurelia-research-track">
-          {map.stages.map((s,i)=><section key={s.stage} data-stage-node={s.stage} data-group={s.group} className="aurelia-research-station"><div className="aurelia-research-station-heading"><small>{s.label}</small><strong>{String(i+1).padStart(2,"0")} · {STAGE_LABEL[s.stage]}</strong></div><div className="aurelia-research-station-mark"><AtelierIcon name={stageGlyph(s.stage)}/></div><div className="aurelia-research-station-tokens">{map.rows.filter(r=>r.program.stage===s.stage).map(r=><button type="button" key={r.program.id} data-testid={"research-token-"+r.program.id} data-status={r.status} aria-pressed={selectedProgram===r.program.id} onClick={()=>openProject(r.program.id)}><AtelierIcon name={r.program.modality==="biologico"?"research":"utilities"}/><div><strong>{r.program.code}</strong><small>{r.program.indication}</small><small>{statusLabel[r.status]}</small>{r.progress!==null&&<span className="aurelia-research-token-progress"><i style={{width:r.progress+"%"}}/></span>}</div></button>)}{s.stage==="launched"&&map.archived.filter(r=>r.program.stage==="launched").length>0&&<button type="button" onClick={()=>setResearchDrawer("archive")}>{map.archived.filter(r=>r.program.stage==="launched").length} in commercio</button>}</div></section>)}
+          {map.stages.map((s,i)=><section key={s.stage} data-stage-node={s.stage} data-group={s.group} className="aurelia-research-station"><div className="aurelia-research-station-heading"><small>{s.label}</small><strong>{String(i+1).padStart(2,"0")} · {STAGE_LABEL[s.stage]}</strong></div><ResearchArtwork stage={s.stage} glyph={stageGlyph(s.stage)}/><div className="aurelia-research-station-tokens">{map.rows.filter(r=>r.program.stage===s.stage).map(r=><button type="button" key={r.program.id} data-testid={"research-token-"+r.program.id} data-status={r.status} aria-pressed={selectedProgram===r.program.id} onClick={()=>openProject(r.program.id)}><ResearchArtwork code={r.program.code} modality={r.program.modality??"chimica"} glyph={r.program.modality==="biologico"?"research":"utilities"}/><div><strong>{r.program.code}</strong><small>{r.program.indication}</small><small>{statusLabel[r.status]}</small>{r.progress!==null&&<span className="aurelia-research-token-progress"><i style={{width:r.progress+"%"}}/></span>}</div></button>)}{s.stage==="launched"&&map.archived.filter(r=>r.program.stage==="launched").length>0&&<button type="button" onClick={()=>setResearchDrawer("archive")}>{map.archived.filter(r=>r.program.stage==="launched").length} in commercio</button>}</div></section>)}
          </div>
         </div>
         <div className="aurelia-research-map-footer"><span>{overview.counts.decision} decisioni · {overview.counts.blocked} blocchi</span>{map.rows.length>0?<div role="group" aria-label="Programmi attivi">{map.rows.map(r=><button type="button" key={r.program.id} onClick={()=>{focusStage(r.program.stage);openProject(r.program.id);}}>{r.program.code}</button>)}</div>:<button type="button" onClick={()=>setResearchDrawer("new")}>Avvia il primo programma</button>}</div>
@@ -1676,7 +1692,7 @@ function StudyPage({ game, program, apply }: { game: Game; program: Program; app
           <h4 className="mt-1 font-display text-3xl leading-none break-words">{program.code}</h4>
           <p className="mt-1 text-sm text-mist">{program.indication}{program.patented ? " · brevettata" : ""}</p>
         </div>
-        <span className="seal shrink-0" style={{ background: "#1b7a64" }}>{program.code.slice(-3)}</span>
+        <ResearchArtwork code={program.code} modality={program.modality??"chimica"} glyph={program.modality==="biologico"?"research":"utilities"}/>
       </div>
       <section className="aurelia-dossier-section" aria-label="Profilo del programma">
         <h5>Profilo scientifico</h5>
