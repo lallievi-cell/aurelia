@@ -316,6 +316,32 @@ test("new campus points to a legal connected pilot location, then a machine",()=
   assert.equal(guidance.campusHint(g).roomId,pilot.id);
   assert.equal(guidance.roomIssue(g,pilot).title,"Manca l'attrezzatura");
 });
+test("first-cycle readiness reflects real prerequisites, regression and observed milestones",()=>{
+ let g=model.newGame("Aurelia","sintesi");
+ assert.equal(guidance.introObjectiveMask(g),0);
+ assert.equal(guidance.newlyReadyObjectives(null,255),0,"loaded save must not replay");
+ const hint=guidance.campusHint(g);
+ g=model.placeRoom(g,"pilot",hint.cell.c,hint.cell.r);
+ assert.equal(guidance.introObjectiveMask(g),1);
+ assert.equal(guidance.newlyReadyObjectives(0,1),1);
+ const {game:ready,errors}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+ assert.deepEqual(errors,[]);
+ assert.equal(guidance.introObjectiveMask(ready),31);
+ const qa=ready.staff.find(s=>s.role==="qa");
+ const without=model.assign(ready,qa.id,null);
+ assert.equal(guidance.introObjectiveMask(without),15);
+ assert.equal(guidance.newlyReadyObjectives(31,15),0);
+ g=model.acceptOffer(ready,ready.offers[0].id);
+ assert.equal(guidance.introObjectiveMask(g),63);
+ for(let i=0;i<8&&g.stats.batches===0;i++)g=model.tick(g);
+ assert.ok(g.stats.batches>0);
+ assert.equal(guidance.introObjectiveMask(g)&96,96);
+ assert.equal(guidance.introObjectiveMask(g)&128,0);
+ const improved=load("src/tycoon/engine/session.ts").buyIntroUpgrade(g,"speed");
+ assert.equal(typeof improved,"object");
+ assert.equal(guidance.introObjectiveMask(improved)&128,128);
+ assert.equal(guidance.newlyReadyObjectives(guidance.introObjectiveMask(g),guidance.introObjectiveMask(improved)),128);
+});
 test("guidance follows actual readiness rather than tutorial counters",()=>{
   const {game,errors}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
   assert.deepEqual(errors,[]);

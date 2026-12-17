@@ -48,6 +48,11 @@ try{
    assert.equal(await controls.count(),3);
    assert.equal(await header.getAttribute("data-running"),"false");
    assert.equal(await header.getAttribute("data-simulation"),"paused");
+   const objectiveRail=page.getByTestId("objective-progress");
+   assert.equal(await objectiveRail.getAttribute("aria-valuenow"),"0");
+   assert.equal(await objectiveRail.locator("i").count(),8);
+   assert.equal(await objectiveRail.locator('[data-current="true"]').count(),1);
+   assert.ok(await objectiveRail.evaluate(el=>{const r=el.getBoundingClientRect(),p=el.parentElement.getBoundingClientRect();return r.height<=3&&r.top>=p.top&&r.bottom<=p.bottom+1;}));
    assert.equal(await header.locator('.atelier-transport [data-atelier="command"]').count(),3);
    const live=await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")||"null"));
    const deck=page.getByTestId("deck-resources");
@@ -157,6 +162,7 @@ try{
    const journey=guide.getByTestId("guide-journey");
    assert.equal(await journey.locator("span").count(),8);
    assert.equal(await journey.locator('[aria-current="step"]').count(),1);
+   assert.equal(await journey.locator('[data-complete="true"]').count(),0);
    await capture(page,p,"guidance");
    const audio=guide.getByTestId("audio-settings");
    await audio.getByRole("button",{name:"Audio attivo",exact:true}).click();
@@ -350,6 +356,8 @@ try{
    const afterBuild=await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")));
    const created=afterBuild.rooms.find(r=>!beforeBuild.rooms.some(p=>p.id===r.id));
    assert.ok(created&&created.type==="pilot");
+   assert.equal(await objectiveRail.getAttribute("aria-valuenow"),"1");
+   assert.equal(await objectiveRail.locator('i[data-complete="true"]').count(),1);
    await page.waitForFunction(id=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.constructionEvent||"{}").roomId===id,created.id);
    await page.waitForFunction(id=>{const e=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.constructionEvent||"{}");return e.roomId===id&&e.phase==="complete"&&e.active===false;},created.id);
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).cash),afterBuild.cash,"presentation must not charge again");
