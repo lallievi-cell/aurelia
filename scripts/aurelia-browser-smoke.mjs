@@ -65,6 +65,7 @@ async function run(profile){
   const result={profile:name,completed:false,steps:[],errors};
   const snap=label=>page.screenshot({path:dir+"/"+name+"-"+label+".png",animations:"disabled",timeout:30000});
   const next=()=>page.getByTestId("campus-next-action").click();
+  const staffManagement=async()=>{const staff=page.getByTestId("staff-console");await staff.waitFor({state:"visible"});if(await staff.getAttribute("data-view")==="deck")await staff.getByTestId("personnel-management").click();};
   async function build(type){
     await next();
     const inspector=page.getByTestId("campus-inspector");
@@ -119,6 +120,7 @@ async function run(profile){
     await build("qc");
     await equip("qc","bilancia");
     await next();
+    await staffManagement();
     await page.getByTestId("hire-qa").first().click();
     assert.ok((await read(page)).staff.some(s=>s.role==="qa"));
     result.steps.push("hire-qa");
@@ -171,6 +173,7 @@ async function run(profile){
     assert.equal((await read(page)).week,pausedWeek,"paused clock cannot advance");
     result.steps.push("pause");
     await page.getByRole("button",{name:"Staff",exact:true}).click();
+    await staffManagement();
     await page.getByTestId("staff-qa").getByRole("button",{name:"Panchina",exact:true}).click();
     for(let i=0;i<4;i++)await page.getByRole("button",{name:"Avanza di una settimana",exact:true}).click();
     const held=await read(page);
@@ -242,6 +245,7 @@ async function run(profile){
     await snap("06-staff-stance");
     // Real UI welfare purchases; only the energy test fixture below changes saved values.
     await page.getByRole("button",{name:"Staff",exact:true}).click();
+    await staffManagement();
     await page.getByTestId("staff-needs").first().waitFor({state:"visible"});
     const welfarePanel=page.getByTestId("staff-comfort");
     const openWelfarePanel=async()=>{
@@ -263,6 +267,7 @@ async function run(profile){
     assert.ok(welfareRoom);
     const openWelfare=async()=>{
       await page.getByRole("button",{name:"Staff",exact:true}).click();
+    await staffManagement();
       await openWelfarePanel();
       await welfarePanel.getByTestId("welfare-room-"+welfareRoom.id).click();
       await welfareInspector.getByTestId("welfare-service").waitFor({state:"visible"});
@@ -309,7 +314,10 @@ async function run(profile){
     // Select the same employee from roster, focus on the actual 3D model,
     // close the inspector, and select again by a real canvas pointer.
     await page.getByRole("button",{name:"Staff",exact:true}).click();
-    await page.getByTestId("inspect-staff-"+operator.id).click();
+    const personnel=page.getByTestId("staff-console");
+    if(await personnel.getAttribute("data-view")==="management")await personnel.getByRole("button",{name:"Torna alla squadra",exact:true}).click();
+    await personnel.getByTestId("personnel-token-"+operator.id).click();
+    await personnel.getByTestId("personnel-dossier").getByRole("button",{name:"Inquadra nel campus",exact:true}).click();
     const staffSheet=page.getByTestId("staff-inspector");
     await staffSheet.waitFor({state:"visible"});
     assert.equal(await staffSheet.getAttribute("data-staff-id"),operator.id);
