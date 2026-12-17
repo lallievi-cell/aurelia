@@ -36,3 +36,6 @@ Snapshot-based milestone queue observes actual creation, phase completion and ad
 
 ## MG3e — scientific and commercial outcomes
 Session-wide observed outcomes for clinical interruption, regulatory return, authorization, licensing and launch. Actual transition classification, no invented trial causes or replay from saves. Outcome feed (last 20 observed events), contextual alert, archive dossiers with current product facts, success/warning audio only after confirmed changes. Outcome history is session-only; archived program state remains saved. Tests authored, exact-head CI and device visual review pending. No clinical balance, economics or save schema changes.
+
+## MG3f — mobile acceptance and release candidate
+Compact landscape navigation, side-by-side station illustration and heading, more space for project tokens, bounded viewport, mouse panning and keyboard Home/End/arrow navigation, drawer close/focus restoration, milestone timer paused while a drawer is open. HUD acceptance checks viewport and keyboard behavior. Merged the validated atlas main into this branch preserving parallel staff benchmark changes. All MG3 implementation slices present; exact-head engine, HUD, Starter Art and Visual Evidence must pass before merge and Pages. Real-device visual/performance review remains open.
