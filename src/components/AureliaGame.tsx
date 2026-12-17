@@ -1299,6 +1299,18 @@ const CLAUSES: { key: "rush" | "tight" | "penalty"; name: string; text: string }
   { key: "penalty", name: "Penale", text: "Il primo scarto o il ritardo costa. Paga +8%." },
 ];
 
+function ContractStationArt({station,icon}:{station:"offers"|"queue"|"production"|"release";icon:"contracts"|"campus"|"reactor"|"quality"}){
+ const host=useRef<HTMLSpanElement>(null);
+ const [src,setSrc]=useState<string>();
+ useEffect(()=>{
+  let alive=true,started=false;
+  const load=()=>{if(started||!alive)return;started=true;import("@/tycoon/art/catalogPreviews").then(m=>m.contractStationPortrait(station)).then(image=>{if(alive&&image)setSrc(image);}).catch(()=>{});};
+  const observer=typeof IntersectionObserver!=="undefined"&&host.current?new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer?.disconnect();load();}},{root:host.current.closest(".aurelia-contract-track"),rootMargin:"12px"}):null;
+  if(observer&&host.current)observer.observe(host.current);else load();
+  return()=>{alive=false;observer?.disconnect();};
+ },[station]);
+ return <span ref={host} className="aurelia-contract-station-art" data-testid={"contract-station-art-"+station} data-art-state={src?"ready":"fallback"} aria-hidden="true">{src?<img src={src} width={192} height={192} alt="" draggable={false}/>:<AtelierIcon name={icon}/>}</span>;
+}
 function ContractsBoard({game,apply,onRoom,onManage,offers,jobs,quotes}:{game:Game;apply:(g:Game|string)=>void;onRoom:(id:string)=>void;onManage:()=>void;offers:Offer[];jobs:Job[];quotes:Map<string,ReturnType<typeof contractForecast>>}){
   const [selection,setSelection]=useState<{kind:"offer"|"job";id:string}|null>(null);
   const [details,setDetails]=useState(false);
@@ -1326,7 +1338,8 @@ function ContractsBoard({game,apply,onRoom,onManage,offers,jobs,quotes}:{game:Ga
     <nav className="aurelia-contract-nav" aria-label="Stazioni commesse">{stations.map(station=><button type="button" key={station.id} onClick={()=>{const el=track.current,target=el?.querySelector<HTMLElement>('[data-station="'+station.id+'"]');if(el&&target)el.scrollTo({left:el.scrollLeft+target.getBoundingClientRect().left-el.getBoundingClientRect().left-4,behavior:"instant"});}}>{station.name}<strong>{station.id==="offers"?offers.length:station.jobs.length}</strong></button>)}</nav>
     <div ref={track} data-testid="contract-board-track" className="aurelia-contract-track" tabIndex={0} role="region" aria-label="Bacheca delle commesse">
       {stations.map(station=><section key={station.id} data-station={station.id} className="aurelia-contract-station">
-        <header><AtelierIcon name={station.icon}/><div><strong>{station.name}</strong><small>{station.sub}</small></div><b>{station.id==="offers"?offers.length:station.jobs.length}</b></header>
+        <header><ContractStationArt station={station.id} icon={station.icon}/><div><strong>{station.name}</strong><small>{station.sub}</small></div><b>{station.id==="offers"?offers.length:station.jobs.length}</b></header>
+        {station.id!=="offers"&&station.jobs.some(j=>productionStatus(game,j).blocked)&&<div className="aurelia-contract-bottleneck" role="status"><span aria-hidden="true">!</span>{station.jobs.filter(j=>productionStatus(game,j).blocked).length} commesse bloccate</div>}
         <div className="aurelia-contract-tokens">
           {station.id==="offers"?offers.map(o=>{const q=quotes.get(o.id)!;return <button key={o.id} type="button" className="aurelia-contract-token" data-testid="board-offer" data-offer-id={o.id} data-tone={!q.feasible?"blocked":q.deadlineRisk?"risk":"ready"} onClick={e=>select("offer",o.id,e.currentTarget)}><AtelierIcon name="contracts"/><span><strong>{o.client}</strong><small>{o.intro?"Primo ordine · ":""}{TIER_LABEL[o.tier]} · {o.batches} lotti</small><em>{euro(o.pay)} · {!q.feasible?"Non pronto":q.deadlineRisk?"A rischio":"Pronto"}</em></span></button>}):station.jobs.map(j=>{const status=productionStatus(game,j),late=j.due!==undefined&&game.week>j.due,progress=Math.max(0,Math.min(1,lotProgress(j)));return <button key={j.id} type="button" data-testid="board-job" data-job-id={j.id} data-tone={status.blocked?"blocked":late?"risk":"ready"} className="aurelia-contract-token" onClick={e=>select("job",j.id,e.currentTarget)}><AtelierIcon name={station.icon}/><span><strong>{j.client}</strong><small>{j.done??0}/{j.batches} lotti · {dueLabel(game,j)}</small><em>{status.label}</em>{j.status==="active"&&<i aria-hidden="true"><b style={{width:progress*100+"%"}}/></i>}</span></button>})}
           {(station.id==="offers"?offers.length:station.jobs.length)===0&&<p className="aurelia-contract-empty">{station.id==="offers"?"Nessuna nuova offerta":"Nessuna commessa in questa fase"}</p>}
