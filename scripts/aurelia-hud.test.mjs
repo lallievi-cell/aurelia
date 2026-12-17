@@ -171,6 +171,16 @@ try{
       const entry=await capture(page,p,"entry-"+id);
       assert.ok(entry.workspace.bar.h>=44&&entry.workspace.bar.y>=entry.stage.y-1,"workspace toolbar clipped");
       assert.ok(entry.workspace.clientHeight>0&&entry.workspace.scrollWidth<=entry.workspace.clientWidth+2,"workspace horizontal overflow "+id);
+      if(id==="deals"){
+        const board=workspace.getByTestId("contracts-console");
+        assert.equal(await board.getAttribute("data-view"),"board");
+        assert.equal(await board.locator("[data-station]").count(),4);
+        assert.equal(entry.workspace.lanes.length,0);
+        assert.ok(entry.workspace.scrollHeight<=entry.workspace.clientHeight+2,"contract board must not scroll vertically");
+        const geometry=await board.getByTestId("contract-board-track").evaluate(el=>({width:el.clientWidth,height:el.clientHeight,scrollHeight:el.scrollHeight}));
+        assert.ok(geometry.width>0&&geometry.height>=44,"contract board clipped");
+        assert.ok(geometry.scrollHeight<=geometry.height+2,"contract board track overflows vertically");
+      }
       if(id==="research"){
         const route=workspace.getByTestId("research-console");
         assert.equal(await route.getAttribute("data-view"),"map");
@@ -183,7 +193,7 @@ try{
       }
       if(name==="desktop"){
         assert.ok(entry.workspace.widthUtilization>=.70,"desktop work surface too narrow "+id);
-        if(["deals","team"].includes(id)){
+        if(id==="team"){
           const [left,right]=entry.workspace.lanes;
           assert.ok(left&&right&&left.x+left.w<=right.x+1&&Math.abs(left.y-right.y)<=2,"desktop lanes do not align "+id);
         }
@@ -445,6 +455,25 @@ try{
    await page.getByRole("navigation",{name:"Gestione campus"}).getByRole("button",{name:"Contratti",exact:true}).click();
    const consolePanel=page.getByTestId("contracts-console");
    await consolePanel.waitFor({state:"visible"});
+   assert.equal(await consolePanel.getAttribute("data-view"),"board");
+   assert.equal(await consolePanel.locator("[data-station]").count(),4);
+   const boardOffer=consolePanel.getByTestId("board-offer").first();
+   await boardOffer.click();
+   const boardDrawer=consolePanel.getByTestId("contract-board-drawer");
+   assert.ok(await boardDrawer.isVisible());
+   assert.equal(await boardDrawer.getByTestId("sign-offer").count(),1);
+   await page.keyboard.press("Escape");
+   assert.equal(await boardDrawer.count(),0);
+   await page.waitForFunction(()=>document.activeElement?.getAttribute("data-testid")==="board-offer");
+   await consolePanel.getByRole("navigation",{name:"Stazioni commesse"}).getByRole("button",{name:/^Controllo/}).click();
+   await capture(page,p,"contracts-board");
+   await consolePanel.getByRole("button",{name:"Gestione",exact:true}).click();
+   assert.equal(await consolePanel.getAttribute("data-view"),"management");
+   const contractPlanning=await metrics(page);
+   const [contractLeft,contractRight]=contractPlanning.workspace.lanes;
+   assert.ok(contractLeft&&contractRight,"contract management lanes missing");
+   if(name==="desktop")assert.ok(contractLeft.x+contractLeft.w<=contractRight.x+1&&Math.abs(contractLeft.y-contractRight.y)<=2,"desktop contract lanes do not align");
+   else assert.ok(contractLeft.y+contractLeft.h<=contractRight.y+1,"compact contract lanes overlap");
    assert.equal(await consolePanel.getByRole("navigation",{name:"Sezioni contratti"}).getByRole("button").count(),4);
    assert.equal(await consolePanel.locator(".aurelia-flow-metrics>div").count(),4);
    assert.equal(await consolePanel.getByTestId("production-late-count").innerText(),"0 in ritardo");
