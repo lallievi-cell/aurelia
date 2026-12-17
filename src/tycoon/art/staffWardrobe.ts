@@ -8,3 +8,10 @@ export function staffOutfit(role:Role,attire:StaffAttire,index:number):StaffOutf
  if(attire==="lab")return role==="operator"||role==="clinical"?"scrubs":"lab-coat";
  return CAMPUS_OUTFITS[index%4]??"shirt";
 }
+
+/** Personal accessories stay in the civilian campus; no jewellery or exposed
+ * footwear changes inside controlled or laboratory clothing. */
+export function staffWardrobeDetails(attire:StaffAttire,index:number){
+ if(attire!=="campus")return {shoe:"work-shoe",accessory:"none"} as const;
+ return {shoe:(["loafer","trainer","trainer","formal"] as const)[index%4]??"loafer",accessory:(["watch","none","watch","none"] as const)[index%4]??"none"};
+}

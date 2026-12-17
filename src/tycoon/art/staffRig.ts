@@ -11,7 +11,7 @@ import type { Role } from "../model";
 import { staffIdentity } from "./staffIdentity.ts";
 import { staffTailoredGeometry } from "./staffShape.ts";
 import { staffHairShell } from "./staffHair.ts";
-import { staffOutfit } from "./staffWardrobe.ts";
+import { staffOutfit,staffWardrobeDetails } from "./staffWardrobe.ts";
 
 export type StaffRigPose="walking"|"blocked"|"idle"|"waiting"|"ready"|"working"|"support"|"resting";
 type Limb={pivot:THREE.Group;joint:THREE.Group;end:THREE.Group};
@@ -32,7 +32,7 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
  const gmp=attire==="gmp",office=attire==="campus";
  const identity=staffIdentity(id,name),hair=identity.hairColor;
  const officeColors=["#467E86","#648B7C","#897955","#786784"];
- const outfit=staffOutfit(role,attire,identity.wardrobe);
+ const outfit=staffOutfit(role,attire,identity.wardrobe),details=staffWardrobeDetails(attire,identity.wardrobe);
  const p=gmp?{...palette.operator,accent:base.accent}:office?{...base,coat:role==="operator"?"#467E86":role==="scientist"?"#648B7C":role==="qa"?"#897955":base.coat,trousers:["#46555C","#4E5550","#515365","#66584D"][identity.wardrobe]!,cover:hair}:role==="operator"?{...base,coat:"#DDEBE7",trousers:"#58848A",cover:hair}:base;
  root.name="aurelia-staff-rig";root.userData={role,staffId:id,rigVersion:STAFF_RIG_VERSION,attire};root.add(body);
  const mat=(color:string,roughness=.83)=>new THREE.MeshStandardMaterial({color,roughness});
@@ -49,10 +49,11 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
  const width=identity.body==="slim"?.90:identity.body==="broad"?1.13:1;
  const headWidth=identity.face==="round"?.141:identity.face==="oval"?.121:identity.face==="square"?.139:.128;
  const headHeight=identity.face==="oval"?.161:identity.face==="round"?.143:.151;
- root.userData.identity=identity;root.userData.silhouette="tailored-r5";root.userData.faceFinish="r6b-shell";root.userData.outfit=outfit;
+ root.userData.identity=identity;root.userData.silhouette="tailored-r5";root.userData.faceFinish="r6b-shell";root.userData.outfit=outfit;root.userData.wardrobeDetails=details;
  sphere(body,trousers,0,.47,0,.137*width,.088,.10);
  // The silhouette, neckline and closure are independent garment choices.
- const garment=tube(body,coat,0,.662,0,.185*width*(outfit==="knit"?1.045:1),.388,.125*(identity.body==="broad"?1.10:identity.body==="slim"?.94:1));garment.name="staff-garment-"+outfit;
+ const garmentDepth=identity.body==="broad"?1.10:identity.body==="slim"?.94:1;
+ const garment=tube(body,coat,0,.662,0,.185*width*(outfit==="knit"?1.045:1),.388,.125*garmentDepth);garment.name="staff-garment-"+outfit;
  sphere(body,coat,0,.775,0,.161*width,.068,.109);
  sphere(body,office?skin:coat,0,.849,0,.073,.047,.067);
  if(outfit==="shirt"||outfit==="polo"||outfit==="jacket"||outfit==="lab-coat"){
@@ -66,7 +67,8 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
   const l=cube(body,paper,-.025,.811,.108,.024,.062,.015);l.rotation.z=-.45;l.name="staff-scrub-neck";
   const r=cube(body,paper,.025,.811,.108,.024,.062,.015);r.rotation.z=.45;
  }else{
-  cube(body,dark,0,.684,.113,.012,.175,.012).name="staff-gmp-closure";
+  cube(body,dark,0,.684,.119*garmentDepth,.012,.175,.012).name="staff-gmp-closure";
+  cube(body,paper,0,.756,.132*garmentDepth,.022,.035,.012).name="staff-gmp-zip-pull";
  }
  if(outfit==="shirt"){
   cube(body,paper,0,.699,.125,.015,.145,.013).name="staff-shirt-placket";
@@ -81,8 +83,8 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
   cube(body,dark,.094,.60,.111,.066,.015,.013).name="staff-lab-pocket";
   cube(body,coat,-.093,.57,.113,.067,.058,.018);
  }
- cube(body,accent,.092,.744,.128,.064,.073,.018).name="staff-role-badge";
- cube(body,paper,.092,.751,.140,.040,.026,.008);
+ cube(body,accent,.092*width,.744,.128*garmentDepth,.064,.073,.018).name="staff-role-badge";
+ cube(body,paper,.092*width,.751,.140*garmentDepth,.040,.026,.008);
  const head=new THREE.Group();head.position.y=.99;body.add(head);
  const face:Face={eyes:[],brows:[],mouth:[]};
  if(gmp){
@@ -139,6 +141,10 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
   sphere(joint,coat,0,0,0,.052,.045,.054);
   tube(joint,outfit==="polo"?skin:coat,0,-.078,0,outfit==="polo"?.046:.053,.166,.057);
   tube(joint,outfit==="polo"?skin:office?accent:coat,0,-.151,0,.049,.032,.051).name="staff-sleeve-cuff";
+  if(side===-1&&details.accessory==="watch"){
+   tube(joint,dark,0,-.139,0,.054,.023,.055).name="staff-watch-band";
+   cube(joint,paper,0,-.139,.058,.032,.029,.010).name="staff-watch-face";
+  }
   const end=new THREE.Group();end.position.y=-.172;joint.add(end);
   // Stylized mitten hand with a separate opposing thumb; preserve grip anchor.
   const palm=sphere(end,office?skin:gloves,0,-.021,.003,.038,.053,.031);palm.name="staff-hand-palm";palm.rotation.z=side*.09;
@@ -150,7 +156,10 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
   sphere(knee,trousers,0,0,0,.062,.060,.064);
   tube(knee,trousers,0,-.10,0,.053,.20,.058);
   const ankle=new THREE.Group();ankle.position.y=-.20;knee.add(ankle);
-  sphere(ankle,boot,0,-.029,.038,.062,.039,.094);
+  const shoe=sphere(ankle,boot,0,-.029,.038,.062,.039,.094);shoe.name="staff-shoe-"+details.shoe;
+  if(details.shoe==="trainer")cube(ankle,paper,0,-.006,.061,.064,.009,.038).name="staff-trainer-laces";
+  else if(details.shoe==="loafer")cube(ankle,dark,0,-.008,.052,.082,.011,.029).name="staff-loafer-strap";
+  else if(details.shoe==="formal")sphere(ankle,boot,0,-.017,.087,.045,.024,.044).name="staff-formal-toecap";
   cube(ankle,office?paper:coat,0,-.062,.035,.13,.016,.194).name="staff-shoe-sole";
   legs.push({pivot:hip,joint:knee,end:ankle});
  }

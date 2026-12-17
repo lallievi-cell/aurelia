@@ -466,7 +466,7 @@ test("all six staff roles have articulated limbs, deterministic identity and gro
   const geos=new Set(),mats=new Set();let meshes=0;
   rig.root.traverse(o=>{if(o.isMesh){meshes++;geos.add(o.geometry);mats.add(o.material);}});
   try{
-   assert.ok(meshes>=40&&meshes<=70);
+   assert.ok(meshes>=40&&meshes<=70,role+" mesh count "+meshes);
    assert.ok(geos.size<=5&&mats.size<=12);
    let triangles=0;rig.root.traverse(o=>{if(o.isMesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});
    assert.ok(triangles<=16000,role+" triangle budget "+triangles);
@@ -1052,4 +1052,20 @@ test("R7 distinct garment geometry, stable identity, role badges and PPE",()=>{
   }finally{for(const r of rigs){const gs=new Set(),ms=new Set();r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}}
  }
  assert.equal(seen.size,CAMPUS_OUTFITS.length);assert.equal(staffOutfit("operator","lab",0),"scrubs");assert.equal(staffOutfit("clinical","lab",2),"scrubs");
+});
+
+
+test("R7b footwear and personal accessories respect the context and contact anchors",()=>{
+ const styles=new Set();let watches=0;
+ for(let i=0;i<32;i++){
+  const id="wardrobe-r7b-"+i;const rigs=["campus","lab","gmp"].map(a=>createStaffRig("scientist",id,a,"Marco Conti"));
+  try{
+   for(const r of rigs){const d=r.root.userData.wardrobeDetails;assert.ok(r.legs.every(l=>l.end.getObjectByName("staff-shoe-"+d.shoe)));if(r.root.userData.attire==="campus"){styles.add(d.shoe);if(d.accessory==="watch"){watches++;assert.ok(r.arms[0].joint.getObjectByName("staff-watch-face"));}}else{assert.equal(d.shoe,"work-shoe");assert.equal(r.root.getObjectByName("staff-watch-face"),undefined);}
+    poseStaffRig(r,"walking",.3,1.4);r.root.updateMatrixWorld(true);const soles=r.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y);assert.ok(Math.abs(Math.min(...soles))<.006);
+    let count=0,triangles=0;r.root.traverse(o=>{if(o.isMesh){count++;triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;}});assert.ok(count<=70&&triangles<=16000,id+" accessory budget "+count+"/"+triangles);
+   }
+   assert.ok(rigs[2].body.getObjectByName("staff-gmp-zip-pull"));
+  }finally{for(const r of rigs){const gs=new Set(),ms=new Set();r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}}
+ }
+ assert.equal(styles.size,3);assert.ok(watches>0);
 });
