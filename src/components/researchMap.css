@@ -136,3 +136,31 @@
 @keyframes aurelia-research-activity{50%{opacity:.42}}
 @media(max-height:500px) and (orientation:landscape){.aurelia-research-milestone{bottom:48px;left:6px;right:auto;width:min(410px,calc(100% - 12px));padding:4px}.aurelia-research-milestone>.aurelia-research-program-art{width:34px;height:34px}}
 @media(prefers-reduced-motion:reduce){.aurelia-research-workbench *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* MG3e — distinct scientific outcome treatments */
+.aurelia-research-outcomes-button[data-unread="true"]{border-color:#f0cb86;color:#ffe9b8;box-shadow:inset 0 0 0 1px #d8b576}
+.aurelia-research-outcome-alert{position:absolute;bottom:53px;left:8px;right:8px;margin:auto;width:min(460px,calc(100% - 16px));z-index:4;display:flex;align-items:center;gap:8px;text-align:left;min-height:48px;padding:7px 10px;border:1px solid #e1c287;border-radius:9px;background:linear-gradient(145deg,#34574c,#213a3d);color:#f6ead0;box-shadow:0 5px 16px #0007}
+.aurelia-research-outcome-alert[data-tone="warning"]{background:linear-gradient(145deg,#684f41,#3f3538);border-color:#dca98c}
+.aurelia-research-outcome-alert>.atelier-icon{width:26px;height:26px;flex:none;color:#edce95}
+.aurelia-research-outcome-alert>span{display:grid;gap:3px;flex:1;min-width:0}
+.aurelia-research-outcome-alert strong{font-size:.84rem;overflow-wrap:anywhere}
+.aurelia-research-outcome-alert small{font-size:.72rem;color:#d9dfcf}
+.aurelia-research-station[data-outcome="approved"] .aurelia-research-station-art,.aurelia-research-station[data-outcome="launched"] .aurelia-research-station-art{border-color:#f4d184;box-shadow:0 0 14px #f4d18477}
+.aurelia-research-station[data-outcome="returned"] .aurelia-research-station-art{border-color:#d99a7c}
+.aurelia-outcome-deck,.aurelia-research-archive{display:grid;gap:8px;min-width:0}
+.aurelia-outcome-deck>p,.aurelia-research-archive>p{font-size:.78rem;color:#526b61}
+.aurelia-outcome-deck article,.aurelia-research-archive>button{display:flex;align-items:center;gap:8px;min-width:0;text-align:left;padding:8px;border:1px solid #aebfae;border-radius:8px;background:#f5f3e8}
+.aurelia-outcome-deck article[data-tone="success"]{border-left:4px solid #568c72}
+.aurelia-outcome-deck article[data-tone="warning"]{border-left:4px solid #b17e65}
+.aurelia-outcome-deck article>div,.aurelia-research-archive>button>span:not(.aurelia-research-program-art){display:grid;gap:4px;min-width:0;flex:1}
+.aurelia-outcome-deck article small,.aurelia-research-archive small{font-size:.67rem;color:#526b61;overflow-wrap:anywhere}
+.aurelia-outcome-deck article strong{font-size:.85rem;overflow-wrap:anywhere}
+.aurelia-outcome-deck article span{font-size:.73rem;line-height:1.3}
+.aurelia-outcome-deck article button{min-height:44px;min-width:48px;padding:5px;border-radius:6px;border:1px solid #8da597;background:#315b50;color:#f8ecd5;font-size:.73rem}
+.aurelia-research-archive>button{min-height:44px}
+.aurelia-outcome-archive-detail{display:grid;justify-items:center;gap:9px;padding:12px;border:1px solid #aebfae;border-radius:10px;background:#f5f3e8;text-align:center}
+.aurelia-outcome-archive-detail .aurelia-research-program-art{width:108px;height:108px}
+.aurelia-outcome-archive-detail h3{font-size:1.15rem;font-weight:700}
+.aurelia-outcome-archive-detail p,.aurelia-outcome-archive-detail span{font-size:.8rem}
+.aurelia-outcome-archive-detail>div{display:grid;gap:6px}
+@media(max-height:500px) and (orientation:landscape){.aurelia-research-outcome-alert{bottom:48px;left:6px;right:auto;width:min(410px,calc(100% - 12px))}}
