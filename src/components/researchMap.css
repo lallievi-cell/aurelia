@@ -114,3 +114,25 @@
 .aurelia-lab-queue-visual button{display:flex;justify-content:space-between;gap:6px;align-items:center;text-align:left}
 .aurelia-lab-queue-visual button small{font-size:.68rem}
 @media(max-height:500px) and (orientation:landscape){.aurelia-lab-scene{min-height:72px}.aurelia-lab-scene img{max-height:115px}.aurelia-lab-deck-command strong{font-size:1.1rem}}
+
+/* MG3d — visible, non-blocking scientific milestones */
+.aurelia-research-station-tokens button{position:relative}
+.aurelia-research-token-progress i{transition:width .6s cubic-bezier(.2,.7,.2,1)}
+.aurelia-research-station[data-milestone] .aurelia-research-station-art{animation:aurelia-research-stage-glow 1.15s ease-out 2;border-color:#f5d399}
+.aurelia-research-station[data-departed="true"]::after{background:linear-gradient(90deg,#9d895b,#ffe0a2,#9d895b);background-size:200% 100%;animation:aurelia-research-route-flow 1s linear 3}
+.aurelia-research-station-tokens button[data-milestone="advanced"],.aurelia-research-station-tokens button[data-milestone="created"]{animation:aurelia-research-token-arrive .55s cubic-bezier(.2,.7,.2,1) both}
+.aurelia-research-station-tokens button[data-milestone="completed"]{animation:aurelia-research-stage-glow 1s ease-out 2}
+.aurelia-research-station-tokens button[data-status="working"]::after{content:"";position:absolute;right:5px;top:5px;width:6px;height:6px;border-radius:50%;background:#a7d6b7;box-shadow:0 0 6px #9fdbb7;animation:aurelia-research-activity 2s ease-in-out infinite}
+.aurelia-research-milestone{position:absolute;z-index:4;bottom:53px;left:8px;right:8px;margin:auto;width:min(460px,calc(100% - 16px));display:flex;align-items:center;gap:7px;padding:7px;background:linear-gradient(145deg,#34574c,#213a3d);border:1px solid #e0bd7d;border-radius:9px;color:#f6ead0;box-shadow:0 5px 16px #0007;animation:aurelia-research-token-arrive .3s ease-out}
+.aurelia-research-milestone>div{display:grid;gap:3px;flex:1;min-width:0}
+.aurelia-research-milestone>div small{font-size:9px;color:#eccd94;letter-spacing:.08em;font-weight:800}
+.aurelia-research-milestone strong{font-size:.84rem;overflow-wrap:anywhere}
+.aurelia-research-milestone>div span{font-size:.69rem;color:#c9d9cd}
+.aurelia-research-milestone>button{flex:none;min-height:44px;padding:3px 6px;border:1px solid #aa956a;border-radius:6px;color:#f0dfb8;font-size:.73rem;font-weight:700}
+.aurelia-research-milestone>button:last-child{width:44px;display:grid;place-items:center}
+@keyframes aurelia-research-token-arrive{from{opacity:0;transform:translateX(-18px) scale(.96)}to{opacity:1;transform:translateX(0) scale(1)}}
+@keyframes aurelia-research-stage-glow{0%,100%{box-shadow:0 3px 8px #0005}50%{box-shadow:0 0 18px #f4d184aa}}
+@keyframes aurelia-research-route-flow{to{background-position:200% 0}}
+@keyframes aurelia-research-activity{50%{opacity:.42}}
+@media(max-height:500px) and (orientation:landscape){.aurelia-research-milestone{bottom:48px;left:6px;right:auto;width:min(410px,calc(100% - 12px));padding:4px}.aurelia-research-milestone>.aurelia-research-program-art{width:34px;height:34px}}
+@media(prefers-reduced-motion:reduce){.aurelia-research-workbench *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
