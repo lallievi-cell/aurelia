@@ -45,3 +45,6 @@ Default bounded four-station board: real offers, queued orders, active productio
 
 ## MG4b — illustrated stations and bottleneck cues (first slice)
 Four new station-specific 3D compositions reuse existing campus props with distinct light accents; rendered lazily in the shared bounded preview queue. Headers identify actual board stations, blocked-order cues derive from productionStatus, no invented data. Portrait, landscape and desktop size assertions added; physical-device review and rendered-art quality not yet verified. Horizontal gestures and animated dispatch remain next. Stacked on MG4a to avoid interrupting its validation; reconcile both branches with main before release.
+
+## MG4b.2 — operational motion and direct manipulation
+Animate the receiving token only when an existing real offer/order changes station while the board is mounted. A nonblocking arrival notification names the actual client and receiving station; no synthetic transitions on mount or replay from saves. Batch progress uses the real lotProgress value. Mouse drag and keyboard Home/End/arrows supplement native touch scrolling. Reduced-motion mode skips token motion. Added browser smoke assertions after signing and HUD navigation tests. No simulation or save schema changes. Full integrated CI and physical device review still required.
