@@ -4,6 +4,7 @@ import "./technologyAtlas.css";
 import "./personnelDeck.css";
 import { staffAttire } from "@/tycoon/art/staffAttire";
 import { AtelierCommand, AtelierIcon, AtelierReadout } from "./atelier/Atelier";
+import { CampusFeedback, type CampusEvent, type CampusEventKind } from "./atelier/CampusFeedback";
 import { AtelierWorkspace } from "./atelier/AtelierWorkspace";
 import { AtelierCommandDeck } from "./atelier/AtelierCommandDeck";
 import { GearBrowser } from "./AureliaCatalog";
@@ -211,10 +212,11 @@ export function AureliaGame() {
   previewRef.current=buildPreviewType&&placement?{type:buildPreviewType,...placement}:null;
   function retarget(hit:{c:number;r:number}){setBuildTarget({c:Math.max(0,Math.min(COLS-1,hit.c)),r:Math.max(0,Math.min(ROWS-1,hit.r))});}
   const [movingRoomId, setMovingRoomId] = useState<string | null>(null);
-  const [toast, setToast] = useState<{message:string;tone:"success"|"warning"|"info"} | null>(null);
+  const [toast, setToast] = useState<CampusEvent | null>(null);
+  const feedbackSequence=useRef(0);
   const [audio,setAudio]=useState<AudioSettings>(readAudioSettings);
   function changeAudio(next:AudioSettings){setAudio(next);setAudioSettings(next);unlockAudio();}
-  function notify(message:string,tone:"success"|"warning"|"info"="info"){setToast({message,tone});if(tone==="warning")soundWarning();}
+  function notify(message:string,tone:CampusEvent["tone"]="info",kind:CampusEventKind=tone==="warning"?"warning":"general",detail?:string){setToast({id:++feedbackSequence.current,message,tone,kind,detail});if(tone==="warning")soundWarning();}
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<1 | 2 | 4>(1);
   const [indication, setIndication] = useState(INDICATIONS[0]!);
@@ -236,7 +238,7 @@ export function AureliaGame() {
     const ordered=[...events].reverse();
     setOutcomes(old=>[...ordered,...old].slice(0,20));
     const newest=ordered[0]!,tone=outcomeTone(newest.kind);
-    if(tab!=="research")notify(newest.code+" · "+RESEARCH_OUTCOME_LABEL[newest.kind],tone);
+    if(tab!=="research")notify(newest.code+" · "+RESEARCH_OUTCOME_LABEL[newest.kind],tone,"research");
     else if(tone==="warning")soundWarning();
     if(tone==="success")soundSuccess();
     if(events.some(e=>e.kind==="launched"))fireConfetti();
@@ -255,11 +257,7 @@ export function AureliaGame() {
     setBooted(true);
   }, []);
 
-  useEffect(() => {
-    if (!toast) return;
-    const id = window.setTimeout(() => setToast(null), toast.tone==="warning"?7000:3600);
-    return () => window.clearTimeout(id);
-  }, [toast]);
+  useEffect(()=>{if(!game)setToast(null);},[!!game]);
 
   useEffect(()=>{
     if(!game){deliveryCursor.current=null;return;}
@@ -273,7 +271,9 @@ export function AureliaGame() {
     if(!deliveries.length)return;
     const paid=deliveries.filter(d=>d.paidNow).reduce((sum,d)=>sum+d.amount,0);
     if(paid>0)soundCash();else soundSuccess();
-    notify((deliveries.length===1?"Lotto consegnato":deliveries.length+" lotti consegnati")+(paid>0?" · +"+euro(paid):" · Fatturato"),"success");
+    const deferred=deliveries.filter(d=>!d.paidNow).reduce((sum,d)=>sum+d.amount,0);
+    const receipt=[paid>0?"Incassati +"+euro(paid):null,deferred>0?"Pagamento differito "+euro(deferred):null].filter(Boolean).join(" · ");
+    notify(deliveries.length===1?"Lotto consegnato":deliveries.length+" lotti consegnati","success","delivery",receipt||undefined);
   },[game?.week,game?.stats.batches]);
 
   // Keyboard shortcuts (Space = play/pause, 1/2/4 = speed)
@@ -389,13 +389,13 @@ export function AureliaGame() {
       const built=next.rooms.find(r=>!previous.rooms.some(p=>p.id===r.id));
       const hired=next.staff.find(p=>!previous.staff.some(s=>s.id===p.id));
       const assigned=next.staff.find(p=>p.roomId&&previous.staff.some(s=>s.id===p.id&&s.roomId!==p.roomId));
-      if(built){soundBuild();notify(roomDef(built.type).name+" costruita","success");}
-      else if(hired)notify(hired.name+" · assunzione completata","success");
-      else if(assigned)notify(assigned.name+" · assegnazione confermata","success");
+      if(built){soundBuild();notify(roomDef(built.type).name+" costruita","success","construction");}
+      else if(hired)notify(hired.name+" · assunzione completata","success","personnel");
+      else if(assigned)notify(assigned.name+" · assegnazione confermata","success","personnel");
       else {const event=equipmentEvents(previous,next)[0];if(event){
-        if(event.kind==="install"){soundInstall();notify("Attrezzatura installata","success");}
-        else if(event.kind==="upgrade"){soundLevelUp();notify("Attrezzatura potenziata · Livello "+event.level,"success");}
-        else {soundCash();notify("Attrezzatura rimossa","success");}
+        if(event.kind==="install"){soundInstall();notify("Attrezzatura installata","success","equipment");}
+        else if(event.kind==="upgrade"){soundLevelUp();notify("Attrezzatura potenziata · Livello "+event.level,"success","equipment");}
+        else {soundCash();notify("Attrezzatura rimossa","success","equipment");}
       }}
     }
   }
@@ -618,7 +618,7 @@ export function AureliaGame() {
                 soundSuccess();
                 apply(res);
                 setMovingRoomId(null);
-                notify("Stanza ricollocata con successo!","success");
+                notify("Stanza ricollocata con successo!","success","construction");
               }}
               onCancelMove={() => {
                 setMovingRoomId(null);
@@ -740,7 +740,7 @@ export function AureliaGame() {
               <p className="text-xs text-mist">Due miglioramenti facoltativi. Scegli quello più utile per il prossimo ordine.</p>
               {upgrades.map(choice=><button key={choice.id} data-testid={`first-upgrade-${choice.id}`} type="button" disabled={!!choice.blocked} className="rounded-xl border border-line bg-paper p-3 text-left disabled:opacity-60 hover:border-teal" onClick={()=>{
                 const next=buyIntroUpgrade(game,choice.id);apply(next);
-                if(typeof next!=="string"){soundLevelUp();setShowGuide(false);setCell(null);setRoomId(choice.roomId);setTab("map");notify("Miglioramento installato: "+choice.title,"success");}
+                if(typeof next!=="string"){soundLevelUp();setShowGuide(false);setCell(null);setRoomId(choice.roomId);setTab("map");notify("Miglioramento installato: "+choice.title,"success","equipment");}
               }}>
                 <span className="flex items-center justify-between gap-2 font-semibold"><span>{choice.title}</span><span>{euro(choice.cost)}</span></span>
                 <span className="mt-1 block text-sm text-mist">{choice.description}</span>
@@ -763,7 +763,7 @@ export function AureliaGame() {
           </div>
         ) : null}
 
-        {toast ? <div data-testid="campus-feedback" data-tone={toast.tone} className="aurelia-feedback absolute z-40"><div role="status" className="aurelia-feedback-message"><span className="aurelia-feedback-label">{toast.tone==="success"?"COMPLETATO":toast.tone==="warning"?"ATTENZIONE":"CAMPUS"}</span><p>{toast.message}</p></div><button type="button" aria-label="Chiudi notifica" onClick={()=>setToast(null)}><X className="h-4 w-4"/></button></div> : null}
+        {toast ? <CampusFeedback key={toast.id} event={toast} onDismiss={()=>setToast(current=>current?.id===toast.id?null:current)}/> : null}
         {waiting && playing ? <p className="absolute top-16 right-16 left-3 rounded-xl bg-amber px-3 py-2 text-sm text-ink">{waiting.code} aspetta una decisione. Pausa.</p> : null}
 
         {tab === "map" && cell ? (

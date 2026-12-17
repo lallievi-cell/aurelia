@@ -182,7 +182,10 @@ async function run(profile){
     await assign("qa","qc");
     result.steps.push("held-lot-recovered");
     await next();
-    await page.getByTestId("campus-feedback").filter({hasText:"Lotto consegnato"}).waitFor({state:"visible",timeout:60000});
+    const deliveryFeedback=page.getByTestId("campus-feedback").filter({hasText:"Lotto consegnato"});
+    await deliveryFeedback.waitFor({state:"visible",timeout:60000});
+    assert.equal(await deliveryFeedback.getAttribute("data-kind"),"delivery");
+    assert.ok((await deliveryFeedback.locator(".aurelia-feedback-detail").innerText()).includes("Incassati +"));
     let g=await read(page);
     await page.getByRole("button",{name:"Fai scorrere le settimane",exact:true}).waitFor({state:"visible",timeout:5000});
     assert.ok(g.stats.batches>0,"first lot must be delivered through UI");
