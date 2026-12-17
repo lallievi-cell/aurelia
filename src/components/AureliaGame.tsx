@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import "./aureliaHud.css";
 import "./technologyAtlas.css";
+import "./personnelDeck.css";
 import { AtelierCommand, AtelierIcon, AtelierReadout } from "./atelier/Atelier";
 import { AtelierWorkspace } from "./atelier/AtelierWorkspace";
 import { AtelierCommandDeck } from "./atelier/AtelierCommandDeck";
@@ -2418,7 +2419,39 @@ function StaffWelfarePanel({game,onRoom,onBuildSite,onStaff}:{game:Game;onRoom:(
   </div>
  </details>;
 }
+function PersonnelDeck({game,apply,onRoom,onStaff,onManage}:{game:Game;apply:(g:Game|string)=>void;onRoom:(id:string)=>void;onStaff:(id:string)=>void;onManage:()=>void}){
+ const [role,setRole]=useState<Role|"tutti">("tutti");
+ const [filter,setFilter]=useState<RosterFilter>("all");
+ const [query,setQuery]=useState("");
+ const [selected,setSelected]=useState<string|null>(null);
+ const origin=useRef<HTMLButtonElement|null>(null);
+ const closeButton=useRef<HTMLButtonElement>(null);
+ const overview=staffOverview(game,role,filter,query);
+ const member=game.staff.find(s=>s.id===selected);
+ const close=()=>{setSelected(null);requestAnimationFrame(()=>origin.current?.focus());};
+ useEffect(()=>{if(member)closeButton.current?.focus();},[selected]);
+ useEffect(()=>{if(selected&&!member)setSelected(null);},[selected,member]);
+ return <section className="aurelia-personnel-deck" data-testid="staff-console" data-view="deck" onKeyDown={e=>{if(e.key==="Escape"&&member){e.stopPropagation();e.preventDefault();close();}}}>
+  <header className="aurelia-personnel-command"><div><strong>Squadra Aurelia</strong><small>{game.staff.length}/{headroom(game)} dipendenti · {euro(payroll(game))}/sett.</small></div><button type="button" data-testid="personnel-management" onClick={onManage}>Gestione</button></header>
+  <div className="aurelia-personnel-status"><span><strong>{overview.assigned}</strong> assegnati</span><button type="button" aria-pressed={filter==="unassigned"} onClick={()=>setFilter(filter==="unassigned"?"all":"unassigned")}><strong>{overview.unassigned}</strong> liberi</button><button type="button" aria-pressed={filter==="attention"} onClick={()=>setFilter(filter==="attention"?"all":"attention")}><strong>{overview.attention}</strong> da verificare</button><button type="button" onClick={onManage}><strong>{game.candidates.length}</strong> candidati</button></div>
+  <div className="aurelia-personnel-filter"><select aria-label="Ruolo del dipendente" value={role} onChange={e=>setRole(e.target.value as Role|"tutti")}><option value="tutti">Tutti i ruoli</option>{ROLE_ORDER.map(r=><option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select><input type="search" aria-label="Cerca nella squadra" placeholder="Cerca persona…" value={query} onChange={e=>setQuery(e.target.value)}/></div>
+  <div className="aurelia-personnel-gallery" data-testid="personnel-gallery" role="region" aria-label="Personaggi del campus" tabIndex={0}>
+   {overview.visible.map(s=>{
+    const pose=overview.snapshots.get(s.id)?.pose??"idle";
+    const room=game.rooms.find(r=>r.id===s.roomId);
+    return <button key={s.id} type="button" className="aurelia-personnel-token" data-testid={"personnel-token-"+s.id} data-pose={pose} aria-pressed={s.id===selected} onClick={e=>{origin.current=e.currentTarget;setSelected(s.id);}}>
+     <span className="aurelia-personnel-emblem" style={{background:ROLE_INK[s.role]}}><AtelierIcon name="staff"/><b>{mono(s.name)}</b></span>
+     <span className="aurelia-personnel-copy"><strong>{s.name}</strong><small>{ROLE_LABEL[s.role]} · {TRAIT_LABEL[s.trait]}</small><span className="aurelia-personnel-pose" data-pose={pose}>{staffPoseLabel[pose]}</span><small>{room?roomDef(room.type).name:"Non assegnato"}</small></span>
+     <span className="aurelia-personnel-meters"><span title="Energia"><small>E {Math.round(energyOf(s))}%</small><i><b style={{width:energyOf(s)+"%"}}/></i></span><span title="Morale"><small>M {Math.round(moraleOf(s))}%</small><i><b style={{width:moraleOf(s)+"%"}}/></i></span></span>
+    </button>;
+   })}
+   {!overview.visible.length&&<div className="aurelia-personnel-empty"><p>Nessun personaggio corrisponde ai filtri.</p><button type="button" onClick={()=>{setRole("tutti");setFilter("all");setQuery("");}}>Azzera filtri</button></div>}
+  </div>
+  {member&&<aside className="aurelia-personnel-drawer" data-testid="personnel-dossier" aria-label={"Profilo di "+member.name}><header><div><strong>{member.name}</strong><small>{ROLE_LABEL[member.role]}</small></div><button type="button" ref={closeButton} aria-label="Chiudi profilo" onClick={close}><X size={20}/></button></header><AtelierCommand onClick={()=>onStaff(member.id)}>Inquadra nel campus</AtelierCommand><StaffInspector game={game} member={member} apply={apply} onRoom={onRoom} onTeam={close}/></aside>}
+ </section>;
+}
 function Team({ game, apply,onRoom,onBuildSite,onStaff }: { game: Game; apply: (g: Game | string) => void;onRoom:(id:string)=>void;onBuildSite:(site:{c:number;r:number})=>void;onStaff:(id:string)=>void }) {
+  const [view,setView]=useState<"deck"|"management">("deck");
   const [role, setRole] = useState<Role | "tutti">("tutti");
   const [filter,setFilter]=useState<RosterFilter>("all");
   const [query,setQuery]=useState("");
@@ -2430,8 +2463,10 @@ function Team({ game, apply,onRoom,onBuildSite,onStaff }: { game: Game; apply: (
   const recruitment=recruitmentOverview(game,role,recruitSort);
   const waiting=recruitment.rows;
   const stateLabel={walking:"In arrivo",blocked:"Percorso bloccato",idle:"In attesa",waiting:"In attesa",ready:"Pronto alla postazione",working:"In lavorazione",support:"Supporto operativo",resting:"In pausa"} as const;
+  if(view==="deck")return <PersonnelDeck game={game} apply={apply} onRoom={onRoom} onStaff={onStaff} onManage={()=>setView("management")}/>;
   return (
-    <div data-testid="staff-console" className="aurelia-staff-console atelier-console atelier-personnel mx-auto grid gap-3">
+    <div data-testid="staff-console" data-view="management" className="aurelia-staff-console atelier-console atelier-personnel mx-auto grid gap-3">
+      <button type="button" className="aurelia-personnel-return" onClick={()=>setView("deck")}>Torna alla squadra</button>
       <header className="aurelia-staff-hero">
         <p className="aurelia-staff-kicker">RISORSE UMANE</p>
         <h2 className="font-display text-3xl">Personale</h2>
