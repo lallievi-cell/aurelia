@@ -470,7 +470,7 @@ test("all six staff roles have articulated limbs, deterministic identity and gro
    assert.ok(geos.size<=6&&mats.size<=12);
    let triangles=0;rig.root.traverse(o=>{if(o.isMesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});
    assert.ok(triangles<=16000,role+" triangle budget "+triangles);
-   assert.equal(rig.root.userData.rigVersion,10);
+   assert.equal(rig.root.userData.rigVersion,11);
    assert.equal(rig.root.userData.silhouette,"isometric-r11");
    assert.ok([...geos].some(g=>g.type==="LatheGeometry"));
    for(const arm of rig.arms){assert.equal(arm.joint.parent,arm.pivot);assert.equal(arm.end.parent,arm.joint);}
@@ -548,7 +548,7 @@ test("audio settings normalize invalid values without changing game state",()=>{
 });
 
 import {StaffBatch} from "../src/tycoon/art/staffBatch.ts";
-test("articulated personnel share at most five GPU batches without losing transforms or colors",()=>{
+test("articulated personnel share at most six GPU batches without losing transforms or colors",()=>{
  const scene=new THREE.Scene(),sources=new THREE.Group(),output=new THREE.Group();scene.add(sources,output);
  const roles=["operator","scientist","qa","clinical","regulatory","commercial"];
  const rigs=Array.from({length:24},(_,i)=>createStaffRig(roles[i%6],"batch-"+i));
@@ -1225,4 +1225,31 @@ test("R12a continuous head surface and genuine shaved scalp survive all LODs",()
  try{for(let i=0;i<64;i++){const r=createStaffRig("scientist","r12-head-"+i,"campus",i%2?"Marco Riva":"");rigs.push(r);r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});const skull=r.head.getObjectByName("staff-exposed-face"),hair=r.head.getObjectByName("staff-hair-shell");assert.equal(skull.geometry.userData.staffShape,"sculpted-head");if(r.root.userData.identity.hair==="shaved"){shaved++;assert.equal(hair,undefined);}else{styled++;assert.ok(hair);}assert.equal(r.head.position.y,.99);assert.equal(r.face.eyes.length,2);}
  assert.ok(shaved>0&&styled>0);batch.setRigs(rigs);batch.update();assert.equal(batch.stats().batches,6);for(const detail of ["medium","distant","close"]){batch.setDetail(detail);assert.ok(out.children.some(o=>o.geometry.userData.staffShape==="sculpted-head"));assert.equal(batch.stats().batches,6);}
  }finally{batch.dispose();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+});
+
+
+test("R12b overlapping articulated volumes preserve hinge continuity and existing grip/seat anchors",()=>{
+ const gs=new Set(),ms=new Set();
+ for(let i=0;i<24;i++)for(const attire of ["campus","lab","gmp"]){
+  const r=createStaffRig("scientist","r12b-limb-"+i,attire,i%2?"Giulia Riva":"Marco Riva");
+  r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+  try{
+   assert.equal(r.root.userData.limbFinish,"continuous-r12b");
+   const check=()=>{r.root.updateMatrixWorld(true);
+    for(const a of r.arms){const up=a.pivot.getObjectByName("staff-upper-sleeve"),elbow=a.joint.getObjectByName("staff-elbow-volume"),low=a.joint.getObjectByName("staff-forearm-volume");
+     assert.equal(a.joint.position.y,-.19);assert.equal(a.end.position.y,-.172);
+     assert.ok(new THREE.Box3().setFromObject(up).intersectsBox(new THREE.Box3().setFromObject(elbow)),"upper sleeve meets elbow");
+     assert.ok(new THREE.Box3().setFromObject(low).intersectsBox(new THREE.Box3().setFromObject(elbow)),"forearm meets elbow");
+     if(r.root.userData.outfit==="polo")assert.equal(elbow.material,low.material);
+    }
+    for(const l of r.legs){const up=l.pivot.getObjectByName("staff-thigh-volume"),k=l.joint.getObjectByName("staff-knee-volume"),low=l.joint.getObjectByName("staff-shin-volume");
+     assert.equal(l.joint.position.y,-.19);assert.equal(l.end.position.y,-.20);
+     assert.ok(new THREE.Box3().setFromObject(up).intersectsBox(new THREE.Box3().setFromObject(k)),"thigh meets knee");assert.ok(new THREE.Box3().setFromObject(low).intersectsBox(new THREE.Box3().setFromObject(k)),"shin meets knee");}
+    assert.ok(Math.abs(Math.min(...r.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y)))<.006);
+   };
+   for(const pose of ["idle","walking","working","support","blocked"])for(let j=0;j<8;j++){poseStaffRig(r,pose,j*.13,j*Math.PI/4);check();}
+   poseSeatedStaff(r,"divano",.32*.82,1,1.8);check();
+   let triangles=0;r.root.traverse(o=>{if(o.isMesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});assert.ok(triangles<=16000);
+  }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());gs.clear();ms.clear();}
+ }
 });

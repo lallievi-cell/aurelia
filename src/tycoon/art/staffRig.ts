@@ -28,7 +28,7 @@ const palette:Record<Role,{coat:string;trousers:string;gloves:string;cover:strin
  commercial:{coat:"#3B716D",trousers:"#384F50",gloves:"#D5AE88",cover:"#694D36",accent:"#78B8A7"},
 };
 export function staffSeed(id:string){let h=2166136261;for(let i=0;i<id.length;i++)h=Math.imul(h^id.charCodeAt(i),16777619);return (h>>>0)/4294967296;}
-export const STAFF_RIG_VERSION=10;
+export const STAFF_RIG_VERSION=11;
 export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultStaffAttire(role),name=""):StaffRig{
  const seed=staffSeed(id),base=palette[role],root=new THREE.Group(),body=new THREE.Group();
  const gmp=attire==="gmp",office=attire==="campus";
@@ -51,7 +51,7 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
  const width=identity.body==="slim"?.90:identity.body==="broad"?1.13:1;
  const headWidth=identity.face==="round"?.141:identity.face==="oval"?.121:identity.face==="square"?.139:.128;
  const headHeight=identity.face==="oval"?.161:identity.face==="round"?.143:.151;
- root.userData.identity=identity;root.userData.silhouette="isometric-r11";root.userData.silhouetteProfile=shape;root.userData.faceFinish="sculpted-r12a";root.userData.outfit=outfit;root.userData.wardrobeDetails=details;root.userData.materialFinish="r11-contrast";
+ root.userData.identity=identity;root.userData.silhouette="isometric-r11";root.userData.silhouetteProfile=shape;root.userData.faceFinish="sculpted-r12a";root.userData.limbFinish="continuous-r12b";root.userData.outfit=outfit;root.userData.wardrobeDetails=details;root.userData.materialFinish="r11-contrast";
  sphere(body,trousers,0,.47,0,.137*width,.088,.10);
  // The silhouette, neckline and closure are independent garment choices.
  const garmentDepth=identity.body==="broad"?1.10:identity.body==="slim"?.94:1;
@@ -134,11 +134,14 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
  const arms=[] as Limb[],legs=[] as Limb[];
  for(const side of [-1,1]){
   const pivot=new THREE.Group();pivot.position.set(side*.176*width,.778,0);body.add(pivot);
-  sphere(pivot,coat,0,-.037,0,.067*shape.shoulder,.068,.071*shape.shoulder);
-  tube(pivot,coat,0,-.108,0,.062*shape.sleeve,.183,.066*shape.sleeve);
+  // Extend the tapered sleeve through its hinge, then use a smaller rounded
+  // bridge at the joint. No joint length or grip coordinate is changed.
+  sphere(pivot,coat,0,-.033,0,.061*shape.shoulder,.067,.066*shape.shoulder).name="staff-shoulder-volume";
+  tube(pivot,coat,0,-.083,0,.060*shape.sleeve,.250,.064*shape.sleeve).name="staff-upper-sleeve";
   const joint=new THREE.Group();joint.position.y=-.19;pivot.add(joint);
-  sphere(joint,coat,0,0,0,.052,.045,.054);
-  tube(joint,outfit==="polo"?skin:coat,0,-.078,0,outfit==="polo"?.046:.053,.166,.057);
+  const bareForearm=outfit==="polo",forearmMaterial=bareForearm?skin:coat;
+  sphere(joint,forearmMaterial,0,0,0,(bareForearm?.046:.051)*shape.sleeve,.052,.052*shape.sleeve).name="staff-elbow-volume";
+  tube(joint,forearmMaterial,0,-.076,0,(bareForearm?.046:.053)*shape.sleeve,.232,.055*shape.sleeve).name="staff-forearm-volume";
   tube(joint,outfit==="polo"?skin:office?accent:gmp?trousers:coat,0,-.151,0,.049,.032,.051).name="staff-sleeve-cuff";
   if(side===-1&&details.accessory==="watch"){
    tube(joint,dark,0,-.139,0,.054,.023,.055).name="staff-watch-band";
@@ -150,10 +153,10 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
   const thumb=sphere(end,office?skin:gloves,-side*.029,-.006,.020,.018,.032,.021);thumb.name="staff-hand-thumb";thumb.rotation.z=-side*.43;
   arms.push({pivot,joint,end});
   const hip=new THREE.Group();hip.position.set(side*.078,.46,0);body.add(hip);
-  tube(hip,trousers,0,-.09,0,.067,.19,.072);
+  tube(hip,trousers,0,-.086,0,.067*shape.sleeve,.250,.071*shape.sleeve).name="staff-thigh-volume";
   const knee=new THREE.Group();knee.position.y=-.19;hip.add(knee);
-  sphere(knee,trousers,0,0,0,.062,.060,.064);
-  tube(knee,trousers,0,-.10,0,.053,.20,.058);
+  sphere(knee,trousers,0,0,0,.056*shape.sleeve,.057,.058*shape.sleeve).name="staff-knee-volume";
+  tube(knee,trousers,0,-.085,0,.054*shape.sleeve,.250,.057*shape.sleeve).name="staff-shin-volume";
   const ankle=new THREE.Group();ankle.position.y=-.20;knee.add(ankle);
   const shoe=sphere(ankle,boot,0,-.029,.038,.062,.039,.094);shoe.name="staff-shoe-"+details.shoe;
   if(details.shoe==="trainer")cube(ankle,paper,0,-.006,.061,.064,.009,.038).name="staff-trainer-laces";
