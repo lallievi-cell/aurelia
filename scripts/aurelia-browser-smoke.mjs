@@ -335,12 +335,16 @@ async function run(profile){
     result.steps.push("staff-roster-inspection","staff-context-location");
     const staffCanvas=page.getByTestId("campus-scene").locator("canvas");
     await page.waitForFunction(id=>document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.selectedStaff===id,operator.id);
+    await page.waitForFunction(id=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.camera?.focusedStaffId===id&&s.camera.moving===false&&!!s.camera.safeRect;},operator.id,{timeout:15000});
     const beforeFocus=JSON.parse(await staffCanvas.getAttribute("data-render-stats")||"{}").frames??0;
     await page.getByRole("button",{name:"Inquadra dipendente 3D",exact:true}).click();
     await page.waitForFunction(before=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.frames>before&&s.camera?.moving===false;},beforeFocus);
-    result.steps.push("staff-selection-focus");
+    const focusAngle=JSON.parse(await staffCanvas.getAttribute("data-render-stats")||"{}").camera.angle;
+    await page.getByRole("button",{name:"Ruota 3D a destra",exact:true}).click();
+    await page.waitForFunction(({id,angle})=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.camera?.focusedStaffId===id&&s.camera.moving===false&&Math.abs(Math.cos(s.camera.angle-angle))<.05&&!!s.camera.safeRect;},{id:operator.id,angle:focusAngle},{timeout:15000});
+    result.steps.push("staff-selection-focus","staff-focus-rotation");
     await page.getByRole("button",{name:"Chiudi scheda",exact:true}).click();
-    await page.waitForFunction(()=>!document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.selectedStaff);
+    await page.waitForFunction(()=>{const c=document.querySelector('[data-testid="campus-scene"] canvas');return !c?.dataset.selectedStaff&&JSON.parse(c?.dataset.renderStats||"{}").camera?.focusedStaffId===null;});
     // A real worker may be occluded at the original camera angle. Try the
     // displayed head/chest/marker and rotate the camera if none is visible.
     // Success still requires a genuine pointer selection of this exact ID.
