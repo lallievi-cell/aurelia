@@ -15,6 +15,7 @@ on:
       - 'src/tycoon/art/staffHair.ts'
       - 'src/tycoon/art/staffShape.ts'
       - 'src/tycoon/art/staffSilhouette.ts'
+      - 'src/tycoon/art/staffWardrobe.ts'
       - 'scripts/aurelia-hud.test.mjs'
       - '.github/workflows/aurelia-hud.yml'
   workflow_dispatch:

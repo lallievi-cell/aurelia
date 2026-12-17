@@ -470,7 +470,7 @@ test("all six staff roles have articulated limbs, deterministic identity and gro
    assert.ok(geos.size<=6&&mats.size<=12);
    let triangles=0;rig.root.traverse(o=>{if(o.isMesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});
    assert.ok(triangles<=16000,role+" triangle budget "+triangles);
-   assert.equal(rig.root.userData.rigVersion,11);
+   assert.equal(rig.root.userData.rigVersion,12);
    assert.equal(rig.root.userData.silhouette,"isometric-r11");
    assert.ok([...geos].some(g=>g.type==="LatheGeometry"));
    for(const arm of rig.arms){assert.equal(arm.joint.parent,arm.pivot);assert.equal(arm.end.parent,arm.joint);}
@@ -1252,4 +1252,20 @@ test("R12b overlapping articulated volumes preserve hinge continuity and existin
    let triangles=0;r.root.traverse(o=>{if(o.isMesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});assert.ok(triangles<=16000);
   }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());gs.clear();ms.clear();}
  }
+});
+
+
+import {staffGarmentProfile} from "../src/tycoon/art/staffWardrobe.ts";
+test("R12c seven wardrobe cuts remain distinct and preserve the rig and shared geometry budget",()=>{
+ const outfits=new Set(),signatures=new Set();
+ for(let i=0;i<32;i++)for(const [role,attire] of [["scientist","campus"],["scientist","lab"],["clinical","lab"],["operator","gmp"]]){
+  const r=createStaffRig(role,"r12c-cut-"+i,attire,i%2?"Giulia Riva":"Marco Riva"),gs=new Set(),ms=new Set();let triangles=0;r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;}});
+  try{const o=r.root.userData.outfit,p=staffGarmentProfile(o),m=r.body.getObjectByName("staff-garment-"+o);outfits.add(o);signatures.add(JSON.stringify(p));assert.equal(r.root.userData.garmentFinish,"tailored-r12c");assert.equal(m.scale.y,p.height);assert.ok(Math.abs(m.position.y+m.scale.y/2-.856)<1e-8);assert.ok(triangles<=16000&&gs.size<=6&&ms.size<=12);assert.ok(r.body.getObjectByName("staff-role-badge"));
+   if(o==="lab-coat")assert.equal(r.body.children.filter(x=>x.name==="staff-lab-coat-hem").length,2);
+   if(o==="gmp-suit")assert.equal(r.head.getObjectByName("staff-exposed-face"),undefined);
+   for(const a of r.arms){assert.equal(a.joint.position.y,-.19);assert.equal(a.end.position.y,-.172);}
+   for(const pose of ["idle","walking","working"]){poseStaffRig(r,pose,1,1.3);r.root.updateMatrixWorld(true);assert.ok(Math.abs(Math.min(...r.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y)))<.006);}
+  }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+ }
+ assert.equal(outfits.size,7);assert.equal(signatures.size,7);
 });
