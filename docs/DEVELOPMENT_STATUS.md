@@ -1,3 +1,6 @@
+## 2026-12-17 — MG6.3c release repair
+Pages 50167313652 failed on desktop first-delivery growth action timeout after screenshot; previous MG6.3b Pages 50165092609 succeeded. First-delivery certificate now remains until dismissed or growth chosen rather than expiring during reading. Ordinary notifications keep their existing durations. No save or engine changes; exact CI and Pages must pass. Staff R4 has separate rig validation fixes pending.
+
 ## 2026-12-17 — MG7 responsive consolidation
 HUD 50159267097 on 86f4f9c1: desktop, portrait and landscape passed all workflows; 667x375 failed foundation vertical fit. Engine 50159267007 passed. Compact layout fix 8525d555 retains image assets, copy and 44px controls; exact retest required. Screenshot and bounds now retained even on fit failure. #136/#137 retargeted to main to enable existing CI, not merged; cumulative candidate includes preceding fixes. Keep main at verified release until gates pass. No physical device visual approval.
 

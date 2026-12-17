@@ -14,13 +14,15 @@ const channels:Record<CampusEventKind,{label:string;glyph:AtelierGlyph}>={
 export function CampusFeedback({event,onDismiss,onGrowth}:{event:CampusEvent;onDismiss:()=>void;onGrowth?:()=>void}){
  const [focused,setFocused]=useState(false);
  const close=useRef(onDismiss);close.current=onDismiss;
- const duration=event.milestone?10000:event.tone==="warning"?7000:event.kind==="delivery"?5600:3600;
+ const duration=event.tone==="warning"?7000:event.kind==="delivery"?5600:3600;
  const channel=channels[event.kind];
  useEffect(()=>{
-  if(focused)return;
+  // A first-delivery certificate is a milestone, not a transient toast.
+  // Keep the action available until the player dismisses it or chooses growth.
+  if(focused||event.milestone)return;
   const timer=window.setTimeout(()=>close.current(),duration);
   return ()=>window.clearTimeout(timer);
- },[focused,duration]);
+ },[focused,duration,event.milestone]);
  return <aside data-testid="campus-feedback" data-tone={event.tone} data-kind={event.kind}
   data-paused={focused} data-milestone={event.milestone?"first-delivery":undefined} className="aurelia-feedback absolute z-40"
   onFocusCapture={()=>setFocused(true)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocused(false);}}>
