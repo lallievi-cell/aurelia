@@ -466,6 +466,14 @@ try{
    assert.ok(await research.getByTestId("research-map-drawer").getByTestId("research-new").isVisible());
    assert.equal(await research.getByTestId("research-map-drawer").locator(".aurelia-research-modality [data-research-art]").count(),2);
    await research.getByRole("button",{name:"Chiudi pannello ricerca"}).click();
+   await research.getByRole("group",{name:"Azioni ricerca"}).getByRole("button",{name:/^Laboratori/}).click();
+   const labDeck=research.getByTestId("research-visual-labs");
+   assert.ok(await labDeck.isVisible());
+   assert.equal(await labDeck.getByRole("group",{name:"Priorità scientifica"}).getByRole("button").count(),2);
+   await labDeck.getByTestId("research-priority-knowledge").click();
+   assert.equal(await labDeck.getByTestId("research-priority-knowledge").getAttribute("aria-pressed"),"true");
+   await labDeck.getByTestId("research-priority-projects").click();
+   await research.getByRole("button",{name:"Chiudi pannello ricerca"}).click();
    await capture(page,p,"research-map");
    await research.getByRole("group",{name:"Vista ricerca"}).getByRole("button",{name:"Gestione",exact:true}).click();
 
