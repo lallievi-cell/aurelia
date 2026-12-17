@@ -24,3 +24,6 @@ Corrected fit-to-screen minimum zoom (previous fixed 35% could crop a large atla
 
 ## MG3a — research route
 Default bounded horizontal scientific route, 11 actual lifecycle stations, actual program tokens and progress from lab pace, chapter navigation, single-purpose drawers for dossier, project creation, labs and archive. Planning mode preserves previous full management tools. No invented stages or progression. Original molecule illustrations, lab visual assignments, outcomes and device QA follow in MG3b–f. Separate stacked branch prevents interruption of atlas CI; validate after its merge.
+
+## MG3b — scientific art
+Eleven stage-specific 3D compositions from actual Aurelia equipment, plus newly modeled sample vial and capsule trophies with six deterministic color variants per modality. These are stylized identifiers, not chemical structures. Shared serialized 192px portrait renderer and bounded cache, visibility-based loading, graceful glyph fallback. Project creation opens the actual new dossier if accepted. Visual render quality and mobile performance still require verification. Existing rules unchanged.
