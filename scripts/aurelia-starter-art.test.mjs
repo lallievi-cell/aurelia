@@ -470,7 +470,7 @@ test("all six staff roles have articulated limbs, deterministic identity and gro
    assert.ok(geos.size<=5&&mats.size<=12);
    let triangles=0;rig.root.traverse(o=>{if(o.isMesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});
    assert.ok(triangles<=16000,role+" triangle budget "+triangles);
-   assert.equal(rig.root.userData.rigVersion,6);
+   assert.equal(rig.root.userData.rigVersion,7);
    assert.equal(rig.root.userData.silhouette,"tailored-r5");
    assert.ok([...geos].some(g=>g.type==="LatheGeometry"));
    for(const arm of rig.arms){assert.equal(arm.joint.parent,arm.pivot);assert.equal(arm.end.parent,arm.joint);}
@@ -1036,4 +1036,20 @@ test("R6b scalp shell has a stable hairline and is never present under GMP PPE",
   try{const shell=civil.head.getObjectByName("staff-hair-shell"),skull=civil.head.getObjectByName("staff-exposed-face");assert.ok(shell&&skull);assert.ok(["x","y","z"].every(k=>shell.scale[k]>skull.scale[k]*1.07));assert.equal(gmp.head.getObjectByName("staff-hair-shell"),undefined);}
   finally{for(const r of [civil,gmp]){const gs=new Set(),ms=new Set();r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}}
  }
+});
+
+
+import {staffOutfit,CAMPUS_OUTFITS} from "../src/tycoon/art/staffWardrobe.ts";
+test("R7 distinct garment geometry, stable identity, role badges and PPE",()=>{
+ const seen=new Set();
+ for(let i=0;i<32;i++){
+  const id="wardrobe-r7-"+i;const rigs=["campus","lab","gmp"].map(a=>createStaffRig("scientist",id,a,"Elena Conti"));
+  try{
+   assert.deepEqual(rigs[0].root.userData.identity,rigs[2].root.userData.identity);
+   for(const rig of rigs){const data=rig.root.userData;assert.equal(data.outfit,staffOutfit("scientist",data.attire,data.identity.wardrobe));assert.ok(rig.body.getObjectByName("staff-garment-"+data.outfit));assert.ok(rig.body.getObjectByName("staff-role-badge"));let triangles=0;const gs=new Set(),ms=new Set();rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;}});assert.ok(gs.size<=5&&ms.size<=12);assert.ok(triangles<=16000,id+" wardrobe triangle budget "+triangles);}
+   const civil=rigs[0],style=civil.root.userData.outfit;seen.add(style);const marker={"shirt":"staff-shirt-placket","polo":"staff-polo-placket","knit":"staff-knit-neckline","jacket":"staff-jacket-inset"}[style];assert.ok(civil.body.getObjectByName(marker));
+   assert.ok(rigs[1].body.getObjectByName("staff-lab-pocket"));assert.ok(rigs[2].body.getObjectByName("staff-gmp-closure"));assert.equal(rigs[2].head.getObjectByName("staff-exposed-face"),undefined);
+  }finally{for(const r of rigs){const gs=new Set(),ms=new Set();r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}}
+ }
+ assert.equal(seen.size,CAMPUS_OUTFITS.length);assert.equal(staffOutfit("operator","lab",0),"scrubs");assert.equal(staffOutfit("clinical","lab",2),"scrubs");
 });
