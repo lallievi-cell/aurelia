@@ -514,7 +514,9 @@ try{
    const technologyViewport=technologies.getByTestId("technology-map-scroll");
    assert.ok((await technologyViewport.boundingBox()).height>44);
    assert.equal(await page.getByTestId("management-workspace").evaluate(el=>el.scrollHeight>el.clientHeight+2),false);
+   assert.ok((await technologyViewport.boundingBox()).height>=45);
    await capture(page,p,"technology-atlas-default");
+
    const technologyMap=technologies.getByTestId("technology-map");
    assert.equal(await technologyMap.locator('[data-testid^="tech-node-"]').count(),25);
    assert.equal(await technologyMap.locator("[data-portrait]").count(),25);
@@ -527,6 +529,8 @@ try{
    const mini=technologyMap.getByTestId("technology-minimap");
    assert.ok(await mini.isVisible());
    await zoomControls.getByRole("button",{name:"Inquadra tutto"}).click();
+   await page.waitForFunction(()=>{const el=document.querySelector('[data-testid="technology-map-scroll"]'),extent=el?.querySelector(".aurelia-tech-map-extent");if(!el||!extent)return false;const r=extent.getBoundingClientRect();return r.width<=el.clientWidth+2&&r.height<=el.clientHeight+2;});
+
    assert.ok(Number((await zoomControls.getByRole("button",{name:"Ripristina zoom"}).innerText()).replace("%",""))<=100);
    await zoomControls.getByRole("button",{name:"Ripristina zoom"}).click();
    await mini.click();
@@ -573,7 +577,9 @@ try{
    await technologyRoute.locator("summary").click();
    await scaleupCard.getByRole("button",{name:/Analitica/}).click();
    assert.ok(await technologies.getByTestId("tech-analitica").isVisible());
-   await technologies.getByRole("button",{name:"Chiudi scheda tecnologia"}).click();
+   await page.keyboard.press("Escape");
+   await page.waitForFunction(()=>document.activeElement?.getAttribute("data-testid")==="tech-node-analitica");
+
    assert.equal(await technologies.getByTestId("technology-atlas-inspector").count(),0);
    await technologies.getByRole("group",{name:"Vista tecnologie"}).getByRole("button",{name:"Catalogo",exact:true}).click();
    const branches=technologies.getByRole("group",{name:"Rami tecnologici"});
