@@ -18,3 +18,6 @@ Implemented four branch lanes with topological columns, minimap showing viewport
 
 ## MG2c — progression feedback
 Successful atlas commands return to the graph and highlight acquired nodes, newly available technologies and actual newly enabled outgoing edges. Nonblocking, dismissible 5.6-second milestone card displays actual benefits and unlocks; mastery has distinct feedback. Audio runs only after a successful state change, reuses existing audio functions; reduced-motion mode disables decorative motion. Engine test covers transitions. The catalogue laboratory shortcut keeps its existing behavior. Real visual/gesture QA and final CI still required.
+
+## MG2d — viewport and input hardening
+Corrected fit-to-screen minimum zoom (previous fixed 35% could crop a large atlas), branch navigation restores readable zoom, pointer cleanup on capture loss/cancellation and mouse exit, deduplicated viewport updates, compact landscape controls, Escape close with restored node focus. Browser acceptance asserts exact fit geometry and focus on desktop/portrait/landscape/small landscape. Device visual and performance review remain open; do not mark released until exact-head CI and Pages succeed.
