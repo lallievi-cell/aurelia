@@ -778,6 +778,12 @@ try{
    await staff.waitFor({state:"visible"});
    if(await staff.getAttribute("data-view")==="management")await staff.getByRole("button",{name:"Torna alla squadra",exact:true}).click();
    const token=staff.getByTestId("personnel-token-"+operator.id);
+   await token.scrollIntoViewIfNeeded();
+   const portrait=token.getByTestId("personnel-portrait-"+operator.id);
+   await portrait.locator("img").waitFor({state:"visible",timeout:20000});
+   assert.equal(await portrait.getAttribute("data-art-state"),"ready");
+   assert.ok(["campus","lab","gmp"].includes(await portrait.getAttribute("data-attire")));
+   assert.ok(await portrait.locator("img").evaluate(img=>img.complete&&img.naturalWidth===192&&img.naturalHeight===192),"character portrait did not decode");
    await token.click();
    const dossier=staff.getByTestId("personnel-dossier");
    await dossier.waitFor({state:"visible"});
