@@ -9,7 +9,9 @@ import { RESEARCH_STATION_ART,programArt,type ProgramArt } from "./researchArt";
 import { createProgramArt } from "./programArtAsset";
 import { createStaffRig,poseStaffRig,STAFF_RIG_VERSION } from "./staffRig";
 import type { StaffAttire } from "./staffAttire";
-type StaffPortraitSpec={id:string;role:Role;attire:StaffAttire};
+import {staffIdentity} from "./staffIdentity";
+type StaffPortraitSpec={id:string;name:string;role:Role;attire:StaffAttire};
+export const STAFF_PORTRAIT_VERSION=2;
 
 export const PREVIEW_WIDTH=240,PREVIEW_HEIGHT=180;
 const cache=new Map<string,string>();
@@ -44,11 +46,11 @@ export const CONTRACT_STATION_ART:Record<ContractStation,PortraitSpec>={
 export function contractStationPortrait(station:ContractStation):Promise<string|undefined>{
  return enqueue("contract-station:"+station,undefined,CONTRACT_STATION_ART[station]);
 }
-export function staffPortrait(id:string,role:Role,attire:StaffAttire):Promise<string|undefined>{
- return enqueue("staff:"+STAFF_RIG_VERSION+":"+id+":"+role+":"+attire,undefined,undefined,undefined,{id,role,attire});
+export function staffPortrait(id:string,role:Role,attire:StaffAttire,name=""):Promise<string|undefined>{
+ return enqueue("staff:"+STAFF_PORTRAIT_VERSION+":"+STAFF_RIG_VERSION+":"+JSON.stringify([id,role,attire,staffIdentity(id,name)]),undefined,undefined,undefined,{id,name,role,attire});
 }
 function staffPortraitAsset(spec:StaffPortraitSpec):StarterAsset{
- const rig=createStaffRig(spec.role,spec.id,spec.attire);
+ const rig=createStaffRig(spec.role,spec.id,spec.attire,spec.name);
  rig.marker.visible=false;
  poseStaffRig(rig,"idle",0,rig.seed);
  return {root:rig.root,pose:()=>{},dispose:()=>{
@@ -97,11 +99,11 @@ async function renderPreview(id:string,room?:RoomDef,portrait?:PortraitSpec,prog
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   const box=new THREE.Box3().setFromObject(asset.root),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
-  const half=staff ? .39:illustrated?Math.max(.78,size.y*.67,Math.hypot(size.x,size.z)*.57):Math.max(1.3,size.y*.67,Math.hypot(size.x,size.z)*.58);
+  const half=staff ? .32:illustrated?Math.max(.78,size.y*.67,Math.hypot(size.x,size.z)*.57):Math.max(1.3,size.y*.67,Math.hypot(size.x,size.z)*.58);
   const aspect=illustrated?1:4/3;
   const camera=new THREE.OrthographicCamera(-half*aspect,half*aspect,half,-half,.1,30);
-  const target=staff?new THREE.Vector3(0,.88,.015):new THREE.Vector3(center.x,Math.max(.55,center.y*.85),center.z);
-  camera.position.copy(target).add(staff?new THREE.Vector3(.85,.28,2.4):room?new THREE.Vector3(4.2,3.8,5.0).multiplyScalar(Math.max(room.w,room.h)):new THREE.Vector3(4.2,3.2,5.0));camera.far=room?100:30;camera.updateProjectionMatrix();camera.lookAt(target);
+  const target=staff?new THREE.Vector3(0,.93,.015):new THREE.Vector3(center.x,Math.max(.55,center.y*.85),center.z);
+  camera.position.copy(target).add(staff?new THREE.Vector3(.57,.17,2.4):room?new THREE.Vector3(4.2,3.8,5.0).multiplyScalar(Math.max(room.w,room.h)):new THREE.Vector3(4.2,3.2,5.0));camera.far=room?100:30;camera.updateProjectionMatrix();camera.lookAt(target);
   asset.pose("idle",0);scene.add(asset.root);renderer.render(scene,camera);
   if(renderer.getContext().isContextLost()){unavailable=true;return;}
   const image=renderer.domElement.toDataURL("image/png");
