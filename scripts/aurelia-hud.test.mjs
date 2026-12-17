@@ -474,6 +474,9 @@ try{
    assert.equal(await labDeck.getByTestId("research-priority-knowledge").getAttribute("aria-pressed"),"true");
    await labDeck.getByTestId("research-priority-projects").click();
    await research.getByRole("button",{name:"Chiudi pannello ricerca"}).click();
+   await research.getByRole("group",{name:"Azioni ricerca"}).getByRole("button",{name:/^Esiti/}).click();
+   assert.ok(await research.getByTestId("research-outcomes").isVisible());
+   await research.getByRole("button",{name:"Chiudi pannello ricerca"}).click();
    await capture(page,p,"research-map");
    await research.getByRole("group",{name:"Vista ricerca"}).getByRole("button",{name:"Gestione",exact:true}).click();
 
