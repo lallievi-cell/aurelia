@@ -10,6 +10,7 @@ import { blendAngle,poseBlendWeight } from "./staffLocomotion.ts";
 import type { Role } from "../model";
 import { staffIdentity } from "./staffIdentity.ts";
 import { staffTailoredGeometry } from "./staffShape.ts";
+import { staffHairShell } from "./staffHair.ts";
 
 export type StaffRigPose="walking"|"blocked"|"idle"|"waiting"|"ready"|"working"|"support"|"resting";
 type Limb={pivot:THREE.Group;joint:THREE.Group;end:THREE.Group};
@@ -46,7 +47,7 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
  const width=identity.body==="slim"?.90:identity.body==="broad"?1.13:1;
  const headWidth=identity.face==="round"?.141:identity.face==="oval"?.121:identity.face==="square"?.139:.128;
  const headHeight=identity.face==="oval"?.161:identity.face==="round"?.143:.151;
- root.userData.identity=identity;root.userData.silhouette="tailored-r5";
+ root.userData.identity=identity;root.userData.silhouette="tailored-r5";root.userData.faceFinish="r6b-shell";
  sphere(body,trousers,0,.47,0,.137*width,.088,.10);
  // One continuous tailored garment silhouette rather than stacked torso spheres.
  tube(body,coat,0,.662,0,.185*width,.388,.125*(identity.body==="broad"?1.10:identity.body==="slim"?.94:1));
@@ -81,10 +82,11 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
   cube(head,paper,-.045,.036,.152,.025,.009,.005);
  }else{
   const faceBase=sphere(head,skin,0,0,0,headWidth,headHeight,.122);faceBase.name="staff-exposed-face";
-  if(identity.hair!=="shaved")sphere(head,cover,0,.062,-.026,headWidth+.006,.101,.125);
+  // The scalp shell follows the skull with explicit clearance, including LOD.
+  const hairShell=mesh(head,staffHairShell(),cover,0,0,0,headWidth*1.075,headHeight*1.075,.122*1.075);hairShell.name="staff-hair-shell";
   // A soft cheek/jaw volume, tuned independently from the skull outline.
   const jawWidth=identity.face==="square"?.98:identity.face==="heart"?.76:identity.face==="round"?.94:.85;
-  sphere(head,skin,0,-.027,.036,headWidth*jawWidth,headHeight*.73,.091);
+  sphere(head,skin,0,-.035,.030,headWidth*jawWidth,headHeight*.64,.090);
   for(const x of [-headWidth,headWidth])sphere(head,skin,x,-.018,.006,.020,.034,.025);
   switch(identity.hair){
    case "crop":sphere(head,cover,0,.103,-.012,.121,.043,.102);break;
@@ -94,7 +96,7 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
    case "bob":for(const x of [-.108,.108])sphere(head,cover,x,-.016,-.025,.046,.112,.103);sphere(head,cover,0,-.036,-.088,.114,.095,.044);break;
    case "bun":sphere(head,cover,0,.095,-.124,.068,.071,.066);break;
    case "ponytail":sphere(head,cover,0,.04,-.125,.055,.062,.060);sphere(head,cover,0,-.054,-.138,.053,.115,.051);break;
-   case "shaved":sphere(head,cover,0,.096,-.022,headWidth*.93,.053,.105);break;
+   case "shaved":break;
   }
   const eyeSpacing=.045+faceSeed*.010,withGlasses=!medical&&identity.glasses;
   for(const x of [-eyeSpacing,eyeSpacing]){
@@ -108,7 +110,7 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
   if(medical){
    sphere(head,gloves,0,-.054,.116,.096,.043,.032);
    cube(head,paper,0,-.045,.145,.105,.010,.006);
-  }else for(const side of [-1,1])face.mouth.push(sphere(head,dark,side*.012,-.062,.121,.015,.006,.007));
+  }else for(const side of [-1,1])face.mouth.push(sphere(head,dark,side*.010,-.062,.128,.015,.0045,.007));
   if(!medical&&identity.beard)sphere(head,cover,0,-.091,.066,.076,.044,.057);
   if(withGlasses){
    for(const x of [-eyeSpacing,eyeSpacing]){const frame=sphere(head,dark,x,.020,.132,.029,.023,.009);frame.name="staff-glasses-frame";}

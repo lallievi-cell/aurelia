@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { StaffRig } from "./staffRig";
 import type { StaffDetail } from "./staffDetail";
 import { staffTailoredGeometry } from "./staffShape.ts";
+import { staffHairShell } from "./staffHair.ts";
 
 type Bucket={geometry:THREE.BufferGeometry;lod:Partial<Record<StaffDetail,THREE.BufferGeometry>>;material:THREE.MeshStandardMaterial|THREE.MeshBasicMaterial;mesh:THREE.InstancedMesh;capacity:number;parts:THREE.Mesh[]};
 /** Renderer-local GPU ownership. Source rigs retain all joints and own their CPU resources.
@@ -27,7 +28,8 @@ export class StaffBatch {
   const source=bucket.geometry,medium=this.detail==="medium";
   // All source primitives are unit-sized; retain bounding dimensions and matrices.
   let geometry:THREE.BufferGeometry;
-  if(source.type==="SphereGeometry")geometry=new THREE.SphereGeometry(1,medium?10:6,medium?7:4);
+  if(source.type==="SphereGeometry"&&(source as THREE.SphereGeometry).parameters.thetaLength<Math.PI)geometry=staffHairShell(this.detail);
+  else if(source.type==="SphereGeometry")geometry=new THREE.SphereGeometry(1,medium?10:6,medium?7:4);
   else if(source.type==="CylinderGeometry")geometry=new THREE.CylinderGeometry(1,1,1,medium?8:5);
   else if(source.type==="LatheGeometry")geometry=staffTailoredGeometry(this.detail);
   else return source;

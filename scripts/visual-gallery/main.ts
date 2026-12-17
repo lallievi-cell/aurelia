@@ -94,7 +94,7 @@ for(const meta of entries){
   views.push({renderer,scene,camera,asset,host,draw});
 }
 const resize=new ResizeObserver(()=>views.forEach(v=>v.draw()));views.forEach(v=>resize.observe(v.host));
-function redraw(){views.forEach(v=>{v.asset.pose(state,2.1);v.draw();});}
+function redraw(){views.forEach(v=>{v.asset.pose(state,2.1);if(family==="cast"){const marker=v.asset.root.children.find(o=>o instanceof THREE.Mesh&&o.geometry.type==="OctahedronGeometry");if(marker)marker.visible=!portrait;}v.draw();});}
 document.querySelectorAll<HTMLButtonElement>("[data-state]").forEach(b=>b.addEventListener("click",()=>{
   state=b.dataset.state as AssetActivity;
   document.querySelectorAll("[data-state]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
