@@ -7,6 +7,7 @@ import {
   Tooltip,
   ResponsiveContainer,
   CartesianGrid,
+  ReferenceLine,
 } from "recharts";
 import {
   ArrowDownRight,
@@ -51,6 +52,7 @@ import {
 import { ACHIEVEMENTS_LIST, type Achievement } from "@/tycoon/achievements";
 import { createEmptyLedger } from "@/tycoon/ledger";
 import { financeOverview,financeDashboard } from "@/tycoon/engine/financeOverview";
+import { financeHistory,type FinanceHistoryPeriod } from "@/tycoon/engine/financeHistory";
 
 interface FinanceViewProps {
   game: Game;
@@ -80,6 +82,31 @@ function FinancialDashboard({game,overview,onBank}:{game:Game;overview:ReturnTyp
   <button type="button" className="aurelia-strategy-link" onClick={onBank}>Gestisci debito e credito</button>
  </section>;
 }
+type HistoryMode="cash"|"results"|"flows";
+function FinancialHistory({history}:{history:ReturnType<typeof financeOverview>["history"]}){
+ const [period,setPeriod]=useState<FinanceHistoryPeriod>(24);
+ const [mode,setMode]=useState<HistoryMode>("cash");
+ const [selectedWeek,setSelectedWeek]=useState<number|null>(null);
+ const view=useMemo(()=>financeHistory(history,period),[history,period]);
+ const selected=view.rows.find(r=>r.week===selectedWeek)??view.rows[view.rows.length-1];
+ const config={cash:[{key:"cash",label:"Liquidità",color:"#315b50"}],results:[{key:"revenue",label:"Ricavi",color:"#1b7a64"},{key:"expenses",label:"Spese",color:"#c88812"},{key:"net",label:"Risultato",color:"#526c94"}],flows:[{key:"operating",label:"Operativo",color:"#1b7a64"},{key:"investing",label:"Investimenti",color:"#c88812"},{key:"financing",label:"Finanziamenti",color:"#526c94"}]} as const;
+ const series=config[mode];
+ return <section data-testid="finance-history" className="aurelia-finance-history-panel">
+  <header><div><span className="aurelia-finance-section-kicker">STORICO ECONOMICO</span><h3>Andamento finanziario</h3></div><small>{view.recorded?view.recorded+" settimane registrate":"Storico assente"}</small></header>
+  <div className="aurelia-finance-chart-switch" role="group" aria-label="Tipo di grafico">{([{id:"cash",label:"Liquidità"},{id:"results",label:"Ricavi e costi"},{id:"flows",label:"Flussi di cassa"}] as const).map(item=><button type="button" key={item.id} aria-pressed={mode===item.id} onClick={()=>setMode(item.id)}>{item.label}</button>)}</div>
+  <div className="aurelia-finance-chart-period" role="group" aria-label="Periodo storico">{([4,12,24,52] as const).map(p=><button type="button" key={p} aria-pressed={period===p} onClick={()=>{setPeriod(p);setSelectedWeek(null);}}>{p} sett.</button>)}</div>
+  <div className="aurelia-finance-chart-legend">{series.map(s=><span key={s.key}><i style={{background:s.color}}/>{s.label}</span>)}</div>
+  {!view.recorded?<p className="aurelia-finance-empty" data-testid="finance-history-empty">Nessun dato storico. Avanza di una settimana per registrare i primi movimenti.</p>:mode==="flows"&&!view.flowWeeks?<p className="aurelia-finance-empty">Flussi dettagliati non disponibili per questo storico.</p>:<div className="aurelia-finance-chart" data-testid="finance-chart">
+   <ResponsiveContainer width="100%" height="100%"><AreaChart data={view.rows} margin={{top:10,right:8,left:0,bottom:0}}>
+    <CartesianGrid strokeDasharray="3 3" stroke="#d3e0da"/><XAxis dataKey="name" tick={{fontSize:10,fill:"#5d726c"}} minTickGap={18}/><YAxis width={48} tick={{fontSize:10,fill:"#5d726c"}} tickFormatter={v=>Math.round(Number(v)/1000)+"k"}/><ReferenceLine y={0} stroke="#879b91"/>
+    <Tooltip formatter={(value:number)=>euro(value)} contentStyle={{backgroundColor:"#f7fbf9",borderColor:"#d3e0da",borderRadius:8,fontSize:12}}/>
+    {series.map(s=><Area key={s.key} type="linear" dataKey={s.key} name={s.label} stroke={s.color} fill={s.color} fillOpacity={.09} strokeWidth={2} dot={view.recorded<=4} connectNulls={false} isAnimationActive={false}/>)}
+   </AreaChart></ResponsiveContainer>
+  </div>}
+  {mode==="flows"&&view.recorded>0&&<div className="aurelia-finance-flow-totals" data-testid="finance-flow-totals">{[{name:"Operativo",value:view.operating},{name:"Investimenti",value:view.investing},{name:"Finanziamenti",value:view.financing}].map(s=><div key={s.name}><small>{s.name}</small><strong>{s.value===null?"—":euro(s.value)}</strong></div>)}<p>Totali delle {view.flowWeeks} settimane con dati disponibili, su {view.recorded} registrate.</p></div>}
+  {selected&&<div className="aurelia-finance-chart-detail" data-testid="finance-chart-detail"><label htmlFor="finance-history-week">Esamina una settimana registrata</label><select id="finance-history-week" value={selected.week} onChange={e=>setSelectedWeek(Number(e.target.value))}>{view.rows.map(r=><option key={r.week} value={r.week}>Settimana {r.week}</option>)}</select><dl>{series.map(s=><div key={s.key}><dt>{s.label}</dt><dd>{selected[s.key]===null?"Non disponibile":euro(selected[s.key]!)}</dd></div>)}</dl></div>}
+ </section>;
+}
 export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) {
   const [subTab, setSubTab] = useState<SubTab>("pnl");
   const [advanced,setAdvanced]=useState(false);
@@ -96,19 +123,6 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
   const weeklyRatePct=(ratingInfo.interestRate*100).toFixed(2);
   // A fallback is used only for legacy display bindings; never present it as recorded history.
   const lastWeek=overview.last??createEmptyLedger(game.week,game.cash);
-
-  // Chart Data (Past 24 weeks)
-  const chartData = useMemo(() => {
-    const list=ledgerHistory.slice(-24);
-    return list.map((item) => ({
-      name: `s.${item.week}`,
-      settimana: item.week,
-      Ricavi: item.revenue.total,
-      Costi: item.expenses.total,
-      Netto: item.net,
-      Cassa: item.cashEnd,
-    }));
-  }, [ledgerHistory]);
 
   // Achievements
   const unlockedAchievements = game.achievements ?? [];
@@ -275,39 +289,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
             <p className="text-xs">Una sola volta: cassa ripristinata a 280.000 €, cessione del 25% post-money e perdita di 10 punti reputazione. Il debito rimane.</p>
             <button className="rounded-full bg-ink text-card min-h-10" onClick={()=>apply(restructureCompany(game))}>Salva il campus</button>
           </div>}
-          {/* Recharts Area Chart */}
-          <div data-testid="finance-history" className="rounded-3xl border border-line bg-card p-4">
-            <h3 className="font-display text-base text-ink mb-1">Entrate e spese · ultime 24 settimane</h3>
-            <div className="aurelia-finance-legend"><span>Ricavi</span><span>Costi</span></div>
-            {chartData.length===0?<p className="aurelia-finance-empty" data-testid="finance-history-empty">Nessun dato storico. Avanza di una settimana per registrare i primi movimenti.</p>:<div className="h-56 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#1b7a64" stopOpacity={0.4} />
-                      <stop offset="95%" stopColor="#1b7a64" stopOpacity={0} />
-                    </linearGradient>
-                    <linearGradient id="colorExp" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#c88812" stopOpacity={0.4} />
-                      <stop offset="95%" stopColor="#c88812" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#d3e0da" opacity={0.6} />
-                  <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#5d726c" }} />
-                  <YAxis
-                    tick={{ fontSize: 10, fill: "#5d726c" }}
-                    tickFormatter={(val) => `${Math.round(val / 1000)}k`}
-                  />
-                  <Tooltip
-                    formatter={(val: any) => euro(Number(val) || 0)}
-                    contentStyle={{ backgroundColor: "#f7fbf9", borderColor: "#d3e0da", borderRadius: "0.75rem", fontSize: "12px" }}
-                  />
-                  <Area type="monotone" dataKey="Ricavi" stroke="#1b7a64" strokeWidth={2} fillOpacity={1} fill="url(#colorRev)" />
-                  <Area type="monotone" dataKey="Costi" stroke="#c88812" strokeWidth={2} fillOpacity={1} fill="url(#colorExp)" />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>}
-          </div>
+          <FinancialHistory history={ledgerHistory}/>
 
           {/* Breakdown Table */}
           {advanced && overview.last && <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
