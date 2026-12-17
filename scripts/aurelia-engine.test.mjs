@@ -2078,3 +2078,13 @@ test("technology milestone feedback is emitted only after actual acquisition",()
  const m=technologyCelebrationModule.technologyCelebration(acquired,mastered,"gmp");
  assert.equal(m.kind,"mastery");assert.equal(m.benefit,model.TECH.find(t=>t.id==="gmp").deep);assert.deepEqual(m.opens,[]);
 });
+
+const researchMapModule=load("src/tycoon/engine/researchMap.ts");
+test("research map represents actual stages and keeps terminal programs in archive",()=>{
+ const g=model.newGame("Research map","sintesi");
+ const program={id:"mg3-test",code:"AUR-001",indication:"Test",stage:"phase2",progress:0,waiting:true,reviewLeft:0,authority:null,patented:true,modality:"chimica",heat:0,rivalId:null};
+ const fixture={...g,pipeline:[program,{...program,id:"old",code:"AUR-002",stage:"failed"}]};
+ const before=JSON.stringify(fixture),m=researchMapModule.researchMap(fixture);
+ assert.equal(m.stages.length,11);assert.equal(m.rows.length,1);assert.equal(m.rows[0].index,5);assert.equal(m.rows[0].progress,100);
+ assert.equal(m.archived.length,1);assert.equal(m.archived[0].program.id,"old");assert.equal(JSON.stringify(fixture),before);
+});
