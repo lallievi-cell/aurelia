@@ -117,10 +117,21 @@ try{
    for(const c of commandBounds.controls){assert.ok(c.w>=44&&c.h>=44,"command control target too small");assert.ok(c.left>=commandBounds.header.left-1&&c.right<=commandBounds.header.right+1,"command control clipped");}
    p.commandBounds=commandBounds;
    const starter=await capture(page,p,"starter");
+   const sceneCanvas=page.getByTestId("campus-scene").locator("canvas");
+   await page.waitForFunction(()=>!!document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.guideSite);
+   const site=JSON.parse(await sceneCanvas.getAttribute("data-guide-site"));
+   assert.equal(site.type,"pilot");assert.equal(site.valid,true);
+   assert.ok(site.w>0&&site.h>0);
+   assert.equal(await sceneCanvas.getAttribute("data-build-preview"),null,"guidance is not a purchase preview");
    const mapTools=page.getByTestId("campus-tools"),cameraTools=page.getByTestId("campus-camera-controls");
    const overlays=mapTools.getByRole("group",{name:"Visualizzazioni campus"});
    assert.equal(await overlays.getByRole("button").count(),4);
    assert.equal(await cameraTools.getByRole("button").count(),5);
+   const rotateControl=cameraTools.getByRole("button",{name:"Ruota 3D a sinistra",exact:true});
+   await rotateControl.focus();
+   await page.keyboard.press("Tab");await page.keyboard.press("Shift+Tab");
+   assert.ok(await rotateControl.evaluate(el=>el.matches(":focus-visible")&&getComputedStyle(el).outlineWidth==="2px"&&getComputedStyle(el).outlineOffset==="-3px"),"keyboard focus ring must remain inside instrument");
+   await rotateControl.evaluate(el=>el.blur());
    const mapGeometry=async()=>{
     return page.evaluate(()=>{
      const stage=document.querySelector('[data-testid="game-stage"]').getBoundingClientRect();
@@ -137,6 +148,7 @@ try{
    for(const [label,mode,legend] of [["Rete kW","power","Non alimentata"],["Qualità","quality","Sterile / impianto GMP"],["Personale","staff","Ruolo non assegnato"]]){
     await overlays.getByRole("button",{name:label,exact:true}).click();
     assert.equal(await mapTools.getAttribute("data-overlay"),mode);
+    await page.waitForFunction(()=>!document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.guideSite);
     assert.equal(await overlays.getByRole("button",{name:label,exact:true}).getAttribute("aria-pressed"),"true");
     assert.equal(await overlays.locator('[aria-pressed="true"]').count(),1);
     assert.ok((await mapTools.getByTestId("campus-overlay-legend").innerText()).includes(legend));
@@ -145,6 +157,7 @@ try{
    await capture(page,p,"map-overlay-staff");
    await overlays.getByRole("button",{name:"Normale",exact:true}).click();
    assert.equal(await mapTools.getByTestId("campus-overlay-legend").count(),0);
+   await page.waitForFunction(()=>!!document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.guideSite);
    await mapTools.getByRole("button",{name:"Demolisci",exact:true}).click();
    assert.equal(await mapTools.getAttribute("data-mode"),"demolish");
    const modeNotice=mapTools.getByTestId("campus-mode-notice");
@@ -198,6 +211,7 @@ try{
    await next.click();
    const inspector=page.getByTestId("campus-inspector");
    await inspector.waitFor({state:"visible"});
+   await page.waitForFunction(()=>!document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.guideSite);
    assert.equal(await inspector.locator('.aurelia-sheet-header [data-atelier="command"]').count(),2);
    const open=await capture(page,p,"inspector");
    if(name.includes("landscape")){assert.ok(open.inspector.w<open.stage.w*.45);assert.ok(open.uncovered>=.36,"map obscured by inspector");}
@@ -351,7 +365,14 @@ try{
    const placement=detail.getByTestId("build-placement");
    assert.equal(await placement.getAttribute("data-valid"),"true");
    assert.equal(await page.getByTestId("campus-tools").getAttribute("data-mode"),"build");
-   assert.ok(await page.getByRole("button",{name:"Demolisci",exact:true}).isDisabled());
+   const disabledDemolition=page.getByRole("button",{name:"Demolisci",exact:true});
+   assert.ok(await disabledDemolition.isDisabled());
+   const visualDisabled=await disabledDemolition.evaluate(el=>{const s=getComputedStyle(el);return {background:s.backgroundColor,cursor:s.cursor,shadow:s.boxShadow};});
+   assert.equal(visualDisabled.background,"rgb(38, 60, 53)","disabled tool has matte face");
+   assert.equal(visualDisabled.cursor,"not-allowed");
+   assert.equal(visualDisabled.shadow,"none");
+   await disabledDemolition.hover();
+   assert.equal(await disabledDemolition.evaluate(el=>getComputedStyle(el).backgroundColor),visualDisabled.background,"disabled tool must not light up on hover");
    const advance=placement.getByRole("button",{name:"Colonna successiva",exact:true});
    await advance.click();
    await page.waitForFunction(c=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.buildPreview||"{}").c===c,ghost.c+1);
@@ -384,6 +405,8 @@ try{
    const afterBuild=await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")));
    const created=afterBuild.rooms.find(r=>!beforeBuild.rooms.some(p=>p.id===r.id));
    assert.ok(created&&created.type==="pilot");
+   assert.equal(created.c,site.c);assert.equal(created.r,site.r);
+   await page.waitForFunction(()=>!document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.guideSite);
    assert.equal(await objectiveRail.getAttribute("aria-valuenow"),"1");
    assert.equal(await objectiveRail.locator('i[data-complete="true"]').count(),1);
    await page.waitForFunction(id=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.constructionEvent||"{}").roomId===id,created.id);
