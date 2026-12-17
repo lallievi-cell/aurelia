@@ -1,0 +1,51 @@
+
+/* MG5a — bounded personnel gallery, with one focused dossier. */
+.aurelia-shell .atelier-workspace-scroll:has(.aurelia-personnel-deck){padding:0;overflow:hidden;scrollbar-gutter:auto}
+.aurelia-personnel-deck{position:relative;display:flex;flex-direction:column;width:100%;height:100%;min-height:0;min-width:0;overflow:hidden;background:#18343a;color:#f4ebd6;contain:layout paint}
+.aurelia-personnel-command{display:flex;justify-content:space-between;align-items:center;gap:6px;flex:none;padding:5px 9px;background:linear-gradient(#32534d,#213c3d);border-bottom:1px solid #a68e60}
+.aurelia-personnel-command>div{display:grid;min-width:0}
+.aurelia-personnel-command strong{font-size:.96rem}
+.aurelia-personnel-command small{color:#c4d5c6;font-size:.7rem}
+.aurelia-personnel-command button,.aurelia-personnel-return{min-height:44px;border:1px solid #d5bd85;border-radius:7px;background:linear-gradient(#e9d8ae,#bfa16b);color:#264239;font-weight:700;padding:5px 10px}
+.aurelia-personnel-status{display:flex;align-items:center;justify-content:space-around;gap:4px;padding:3px 6px;background:#254641;flex:none;min-width:0}
+.aurelia-personnel-status button,.aurelia-personnel-status>span{display:flex;align-items:center;gap:4px;font-size:.69rem;color:#e3e7d4;white-space:nowrap}
+.aurelia-personnel-status button{min-height:44px;border:1px solid transparent;border-radius:5px;padding:2px 4px}
+.aurelia-personnel-status button[aria-pressed=true]{border-color:#e2c482;background:#4b5845}
+.aurelia-personnel-status strong{color:#e6c88c}
+.aurelia-personnel-filter{display:flex;gap:5px;flex:none;padding:4px 8px;background:#19343a}
+.aurelia-personnel-filter input,.aurelia-personnel-filter select{min-width:0;min-height:44px;flex:1;background:#2c4b47;border:1px solid #87a294;border-radius:6px;color:#f4ecd8;padding:5px 8px;font-size:.78rem}
+.aurelia-personnel-filter input::placeholder{color:#c4d0c4}
+.aurelia-personnel-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));align-content:start;gap:9px;min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:9px;background-image:linear-gradient(90deg,#789f9217 1px,transparent 1px),linear-gradient(#789f9217 1px,transparent 1px);background-size:28px 28px}
+.aurelia-personnel-token{display:grid;grid-template-columns:57px minmax(0,1fr);gap:8px;align-items:start;text-align:left;min-width:0;min-height:115px;padding:8px;background:linear-gradient(145deg,#41645b,#294741);border:1px solid #8da794;border-radius:9px;box-shadow:0 3px 6px #0004;color:#f5ebd7}
+.aurelia-personnel-token[data-pose=blocked]{border-color:#d6a18a;background:linear-gradient(#684d43,#433a36)}
+.aurelia-personnel-token[aria-pressed=true]{outline:2px solid #e6ca88}
+.aurelia-personnel-emblem{display:grid;place-items:center;gap:2px;padding:6px;min-width:0;min-height:66px;color:#fff4dc;border:1px solid #d0bd8a;border-radius:8px}
+.aurelia-personnel-emblem .atelier-icon{width:30px;height:30px}
+.aurelia-personnel-emblem b{font-size:.68rem}
+.aurelia-personnel-copy{display:grid;gap:3px;min-width:0}
+.aurelia-personnel-copy strong{font-size:.89rem;overflow-wrap:anywhere;line-height:1.15}
+.aurelia-personnel-copy small{font-size:.68rem;color:#d4dfd3;overflow-wrap:anywhere}
+.aurelia-personnel-pose{font-size:.69rem;color:#f1d49a;font-weight:700}
+.aurelia-personnel-meters{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.aurelia-personnel-meters>span{display:grid;gap:2px}
+.aurelia-personnel-meters small{font-size:.65rem}
+.aurelia-personnel-meters i{height:5px;border-radius:3px;background:#182f33;overflow:hidden}
+.aurelia-personnel-meters i b{height:100%;display:block;background:#9dd1a6}
+.aurelia-personnel-meters>span:last-child i b{background:#e2c582}
+.aurelia-personnel-empty{grid-column:1/-1;padding:12px;border:1px dashed #8da794;border-radius:8px;text-align:center}
+.aurelia-personnel-empty button{min-height:44px;text-decoration:underline}
+.aurelia-personnel-drawer{position:absolute;inset:0 0 0 auto;width:min(430px,100%);z-index:5;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;box-sizing:border-box;padding:8px;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:8px;background:#e2e8da;color:#23483f;border-left:2px solid #b99d68;box-shadow:-10px 0 30px #0006}
+.aurelia-personnel-drawer>header{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 9px;background:#294944;color:#fff4dc;border:1px solid #a48d5d;border-radius:7px}
+.aurelia-personnel-drawer>header>div{display:grid;min-width:0}
+.aurelia-personnel-drawer>header small{font-size:.7rem}
+.aurelia-personnel-drawer>header button{width:44px;height:44px;display:grid;place-items:center}
+.aurelia-personnel-deck button:focus-visible{outline:2px solid #e6ca88;outline-offset:-3px}
+@media(max-width:650px){.aurelia-personnel-gallery{grid-template-columns:repeat(auto-fill,minmax(min(100%,155px),1fr));gap:6px;padding:6px}.aurelia-personnel-token{grid-template-columns:40px minmax(0,1fr);gap:5px;padding:6px}.aurelia-personnel-emblem{min-height:55px}.aurelia-personnel-emblem .atelier-icon{width:24px;height:24px}.aurelia-personnel-status button,.aurelia-personnel-status>span{font-size:.62rem;gap:2px}}
+@media(max-height:500px) and (orientation:landscape){.aurelia-personnel-command{padding:2px 6px}.aurelia-personnel-command small{display:none}.aurelia-personnel-status{padding:0 4px}.aurelia-personnel-filter{padding:2px 5px}.aurelia-personnel-gallery{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;padding:4px;gap:5px}.aurelia-personnel-token{flex:0 0 175px;min-height:98px;padding:5px;gap:4px}.aurelia-personnel-emblem{min-height:45px;padding:3px}.aurelia-personnel-meters{gap:4px}}
+
+@media(max-height:500px) and (orientation:landscape){.aurelia-personnel-deck{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);grid-template-rows:auto auto minmax(0,1fr)}.aurelia-personnel-command{grid-column:1;grid-row:1}.aurelia-personnel-status{grid-column:2;grid-row:1;justify-content:space-evenly}.aurelia-personnel-filter{grid-column:1/-1;grid-row:2}.aurelia-personnel-gallery{grid-column:1/-1;grid-row:3;align-items:flex-start}.aurelia-personnel-token{min-height:90px}}
+
+/* MG5b — character portraits share the campus rig and wardrobe. */
+.aurelia-personnel-emblem[data-art-state="ready"]{padding:0;overflow:hidden;align-self:start;aspect-ratio:1;min-height:0;border-color:#bca674;box-shadow:0 2px 6px #0005}
+.aurelia-personnel-emblem img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.aurelia-personnel-token[data-pose=blocked] .aurelia-personnel-emblem{border-color:#e1aa94}
