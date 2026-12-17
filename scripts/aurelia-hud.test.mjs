@@ -796,6 +796,12 @@ try{
    const dossier=staff.getByTestId("personnel-dossier");
    await dossier.waitFor({state:"visible"});
    assert.equal(await dossier.getByTestId("staff-inspector").getAttribute("data-staff-id"),operator.id);
+   const contextHero=dossier.getByTestId("staff-context-hero");
+   const contextPortrait=contextHero.getByTestId("personnel-portrait-"+operator.id);
+   await contextPortrait.locator("img").waitFor({state:"visible",timeout:20000});
+   assert.equal(await contextPortrait.getAttribute("data-attire"),await portrait.getAttribute("data-attire"));
+   assert.ok(await contextPortrait.locator("img").evaluate(img=>img.complete&&img.naturalWidth===192));
+   assert.equal(await dossier.getByTestId("staff-context-location").evaluate(el=>el.scrollWidth>el.clientWidth+2),false);
    assert.equal(await staff.getByTestId("personnel-promotion").count(),0,"opening personnel must not replay old promotions");
    const realSkill=await page.evaluate(id=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).staff.find(s=>s.id===id).skill,operator.id);
    assert.match(await token.getByTestId("personnel-rank-"+operator.id).innerText(),new RegExp("Liv\\. "+realSkill));

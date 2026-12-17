@@ -324,7 +324,15 @@ async function run(profile){
     const staffSheet=page.getByTestId("staff-inspector");
     await staffSheet.waitFor({state:"visible"});
     assert.equal(await staffSheet.getAttribute("data-staff-id"),operator.id);
-    result.steps.push("staff-roster-inspection");
+    const selectedState=await read(page);
+    const selectedPerson=selectedState.staff.find(s=>s.id===operator.id);
+    const selectedPosition=selectedState.staffMotion?.[operator.id]?.cell;
+    assert.ok(selectedPosition,"arrived worker must have a recorded position");
+    const actualRoom=selectedState.tiles[selectedPosition.r]?.[selectedPosition.c]?.roomId??"";
+    assert.equal(await staffSheet.getByTestId("staff-physical-room").getAttribute("data-room-id"),actualRoom);
+    assert.equal(await staffSheet.getByTestId("staff-assigned-room").getAttribute("data-room-id"),selectedPerson.roomId??"");
+    assert.equal(await staffSheet.getByTestId("staff-context-hero").getByTestId("personnel-portrait-"+operator.id).count(),1);
+    result.steps.push("staff-roster-inspection","staff-context-location");
     const staffCanvas=page.getByTestId("campus-scene").locator("canvas");
     await page.waitForFunction(id=>document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.selectedStaff===id,operator.id);
     const beforeFocus=JSON.parse(await staffCanvas.getAttribute("data-render-stats")||"{}").frames??0;
