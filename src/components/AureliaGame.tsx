@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import "./aureliaHud.css";
 import "./technologyAtlas.css";
 import "./personnelDeck.css";
+import { staffAttire } from "@/tycoon/art/staffAttire";
 import { AtelierCommand, AtelierIcon, AtelierReadout } from "./atelier/Atelier";
 import { AtelierWorkspace } from "./atelier/AtelierWorkspace";
 import { AtelierCommandDeck } from "./atelier/AtelierCommandDeck";
@@ -2419,6 +2420,23 @@ function StaffWelfarePanel({game,onRoom,onBuildSite,onStaff}:{game:Game;onRoom:(
   </div>
  </details>;
 }
+function PersonnelPortrait({member,game}:{member:Game["staff"][number];game:Game}){
+ const host=useRef<HTMLSpanElement>(null);
+ const [image,setImage]=useState<{key:string;src:string}|null>(null);
+ const cell=game.staffMotion?.[member.id]?.cell;
+ const room=cell?game.rooms.find(r=>r.id===game.tiles[cell.r]?.[cell.c]?.roomId):undefined;
+ const attire=staffAttire(room?.type);
+ const key=member.id+":"+member.role+":"+attire;
+ useEffect(()=>{
+  let alive=true,started=false;
+  const load=()=>{if(started||!alive)return;started=true;import("@/tycoon/art/catalogPreviews").then(m=>m.staffPortrait(member.id,member.role,attire)).then(src=>{if(alive&&src)setImage({key,src});}).catch(()=>{});};
+  const observer=typeof IntersectionObserver!=="undefined"&&host.current?new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer?.disconnect();load();}},{root:host.current.closest(".aurelia-personnel-gallery"),rootMargin:"24px"}):null;
+  if(observer&&host.current)observer.observe(host.current);else load();
+  return()=>{alive=false;observer?.disconnect();};
+ },[key]);
+ const ready=image?.key===key;
+ return <span ref={host} className="aurelia-personnel-emblem" style={{background:ROLE_INK[member.role]}} data-testid={"personnel-portrait-"+member.id} data-art-state={ready?"ready":"fallback"} data-attire={attire} aria-hidden="true">{ready?<img src={image.src} alt="" width={192} height={192} draggable={false}/>:<><AtelierIcon name="staff"/><b>{mono(member.name)}</b></>}</span>;
+}
 function PersonnelDeck({game,apply,onRoom,onStaff,onManage}:{game:Game;apply:(g:Game|string)=>void;onRoom:(id:string)=>void;onStaff:(id:string)=>void;onManage:()=>void}){
  const [role,setRole]=useState<Role|"tutti">("tutti");
  const [filter,setFilter]=useState<RosterFilter>("all");
@@ -2440,7 +2458,7 @@ function PersonnelDeck({game,apply,onRoom,onStaff,onManage}:{game:Game;apply:(g:
     const pose=overview.snapshots.get(s.id)?.pose??"idle";
     const room=game.rooms.find(r=>r.id===s.roomId);
     return <button key={s.id} type="button" className="aurelia-personnel-token" data-testid={"personnel-token-"+s.id} data-pose={pose} aria-pressed={s.id===selected} onClick={e=>{origin.current=e.currentTarget;setSelected(s.id);}}>
-     <span className="aurelia-personnel-emblem" style={{background:ROLE_INK[s.role]}}><AtelierIcon name="staff"/><b>{mono(s.name)}</b></span>
+     <PersonnelPortrait game={game} member={s}/>
      <span className="aurelia-personnel-copy"><strong>{s.name}</strong><small>{ROLE_LABEL[s.role]} · {TRAIT_LABEL[s.trait]}</small><span className="aurelia-personnel-pose" data-pose={pose}>{staffPoseLabel[pose]}</span><small>{room?roomDef(room.type).name:"Non assegnato"}</small></span>
      <span className="aurelia-personnel-meters"><span title="Energia"><small>E {Math.round(energyOf(s))}%</small><i><b style={{width:energyOf(s)+"%"}}/></i></span><span title="Morale"><small>M {Math.round(moraleOf(s))}%</small><i><b style={{width:moraleOf(s)+"%"}}/></i></span></span>
     </button>;
