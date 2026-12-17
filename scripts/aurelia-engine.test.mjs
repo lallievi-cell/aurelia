@@ -2088,3 +2088,16 @@ test("research map represents actual stages and keeps terminal programs in archi
  assert.equal(m.stages.length,11);assert.equal(m.rows.length,1);assert.equal(m.rows[0].index,5);assert.equal(m.rows[0].progress,100);
  assert.equal(m.archived.length,1);assert.equal(m.archived[0].program.id,"old");assert.equal(JSON.stringify(fixture),before);
 });
+
+const researchArtModule=load("src/tycoon/art/researchArt.ts");
+test("research station portraits cover the real lifecycle and use existing equipment",()=>{
+ const stages=researchMapModule.researchMap(model.newGame("Research art","sintesi")).stages;
+ const art=researchArtModule.RESEARCH_STATION_ART;
+ assert.equal(Object.keys(art).length,stages.length);
+ const signatures=new Set();
+ for(const s of stages){const spec=art[s.stage];assert.ok(spec?.props.length);for(const p of spec.props){const g=model.GEAR.find(g=>g.id===p.id);assert.ok(g);assert.ok((p.level??1)<=g.maxLevel);}signatures.add(JSON.stringify(spec.props));}
+ assert.equal(signatures.size,11);
+ assert.deepEqual(researchArtModule.programArt("AUR-001","chimica"),researchArtModule.programArt("AUR-001","chimica"));
+ assert.equal(researchArtModule.programArt("AUR-001","biologico").modality,"biologico");
+ assert.ok(researchArtModule.PROGRAM_COLORS.includes(researchArtModule.programArt("AUR-001","biologico").color));
+});
