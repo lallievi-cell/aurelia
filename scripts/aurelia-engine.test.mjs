@@ -2078,3 +2078,78 @@ test("technology milestone feedback is emitted only after actual acquisition",()
  const m=technologyCelebrationModule.technologyCelebration(acquired,mastered,"gmp");
  assert.equal(m.kind,"mastery");assert.equal(m.benefit,model.TECH.find(t=>t.id==="gmp").deep);assert.deepEqual(m.opens,[]);
 });
+
+const researchMapModule=load("src/tycoon/engine/researchMap.ts");
+test("research map represents actual stages and keeps terminal programs in archive",()=>{
+ const g=model.newGame("Research map","sintesi");
+ const program={id:"mg3-test",code:"AUR-001",indication:"Test",stage:"phase2",progress:0,waiting:true,reviewLeft:0,authority:null,patented:true,modality:"chimica",heat:0,rivalId:null};
+ const fixture={...g,pipeline:[program,{...program,id:"old",code:"AUR-002",stage:"failed"}]};
+ const before=JSON.stringify(fixture),m=researchMapModule.researchMap(fixture);
+ assert.equal(m.stages.length,11);assert.equal(m.rows.length,1);assert.equal(m.rows[0].index,5);assert.equal(m.rows[0].progress,100);
+ assert.equal(m.archived.length,1);assert.equal(m.archived[0].program.id,"old");assert.equal(JSON.stringify(fixture),before);
+});
+
+const researchArtModule=load("src/tycoon/art/researchArt.ts");
+test("research station portraits cover the real lifecycle and use existing equipment",()=>{
+ const stages=researchMapModule.researchMap(model.newGame("Research art","sintesi")).stages;
+ const art=researchArtModule.RESEARCH_STATION_ART;
+ assert.equal(Object.keys(art).length,stages.length);
+ const signatures=new Set();
+ for(const s of stages){const spec=art[s.stage];assert.ok(spec?.props.length);for(const p of spec.props){const g=model.GEAR.find(g=>g.id===p.id);assert.ok(g);assert.ok((p.level??1)<=g.maxLevel);}signatures.add(JSON.stringify(spec.props));}
+ assert.equal(signatures.size,11);
+ assert.deepEqual(researchArtModule.programArt("AUR-001","chimica"),researchArtModule.programArt("AUR-001","chimica"));
+ assert.equal(researchArtModule.programArt("AUR-001","biologico").modality,"biologico");
+ assert.ok(researchArtModule.PROGRAM_COLORS.includes(researchArtModule.programArt("AUR-001","biologico").color));
+});
+
+const researchLabMapModule=load("src/tycoon/engine/researchLabMap.ts");
+test("visual discovery deck follows allocation, actual crew, equipment and alternative priority",()=>{
+ let {g,labId,scientistId}=setupResearch();
+ g=model.startProgram(g,"Infezioni","chimica");
+ assert.equal(typeof g,"object");
+ const before=JSON.stringify(g),v=researchLabMapModule.researchLabMap(g),lab=v.rooms.find(r=>r.id===labId);
+ assert.equal(lab.project.id,g.pipeline[0].id);
+ assert.equal(lab.crewMembers.find(s=>s.id===scientistId).active,true);
+ assert.ok(lab.gear.some(s=>s.id==="banco"&&s.powered));
+ const alt=researchLabModule.researchLabOverview(model.setResearchPriority(g,v.alternative));
+ assert.deepEqual(v.preview,{projects:alt.projects,knowledge:alt.knowledge,science:alt.science,queued:alt.queued.length});
+ assert.equal(JSON.stringify(g),before);
+ const off=researchLabMapModule.researchLabMap(model.assign(g,scientistId,null));
+ assert.ok(off.freeCrew.some(s=>s.id===scientistId));
+ assert.equal(off.rooms.find(r=>r.id===labId).state,"staff");
+});
+
+const researchMilestoneModule=load("src/tycoon/engine/researchMilestones.ts");
+test("research progress milestones distinguish new, completed and advanced programs from terminal outcomes",()=>{
+ const p={id:"r1",code:"AUR-140",stage:"discovery",modality:"chimica",waiting:false,progress:0};
+ const events=researchMilestoneModule.researchMilestones;
+ assert.equal(events([], [p])[0].kind,"created");
+ assert.equal(events([p],[{...p,progress:1}]).length,0);
+ assert.equal(events([p],[{...p,waiting:true}])[0].kind,"completed");
+ const ready={...p,waiting:true},lead={...p,stage:"lead"};
+ assert.deepEqual(events([ready],[lead])[0],{id:"r1",code:"AUR-140",from:"discovery",to:"lead",kind:"advanced",modality:"chimica"});
+ assert.equal(events([ready],[ready]).length,0);
+ assert.equal(events([p],[{...p,stage:"failed"}]).length,0);
+ assert.equal(events([{...p,stage:"review"}],[{...p,stage:"approved"}]).length,0);
+});
+
+const researchOutcomeModule=load("src/tycoon/engine/researchOutcomes.ts");
+test("research outcomes classify actual transitions, including regulatory return, without replay or invented causes",()=>{
+ const p={id:"r1",code:"AUR-140",indication:"Infezioni",stage:"phase1",modality:"chimica",waiting:true,authority:null};
+ const events=researchOutcomeModule.researchOutcomes;
+ assert.equal(events([], [{...p,stage:"failed"}],1).length,0);
+ assert.equal(events([p],[p],2).length,0);
+ assert.equal(events([p],[{...p,stage:"phase2"}],2).length,0);
+ assert.equal(events([p],[{...p,stage:"failed"}],3)[0].kind,"failed");
+ const review={...p,stage:"review",authority:"EMA"};
+ const returned=events([review],[{...review,stage:"dossier",waiting:true}],4)[0];
+ assert.equal(returned.kind,"returned");assert.equal(returned.authority,"EMA");assert.equal(researchOutcomeModule.outcomeTone(returned.kind),"warning");
+ const approved={...review,stage:"approved"};
+ assert.equal(events([review],[approved],5)[0].kind,"approved");
+ assert.equal(events([p],[{...p,stage:"licensed"}],5)[0].kind,"licensed");
+ const product={code:p.code,price:100,patentLeft:48};
+ const launched=events([approved],[{...approved,stage:"launched"}],6,[product])[0];
+ assert.equal(launched.kind,"launched");assert.deepEqual(launched.product,{price:100,patentLeft:48});
+ assert.equal(researchOutcomeModule.outcomeTone(launched.kind),"success");
+ assert.equal(events([approved],[{...approved,stage:"launched"}],6)[0].product,null);
+});

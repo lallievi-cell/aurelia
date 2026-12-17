@@ -171,9 +171,19 @@ try{
       const entry=await capture(page,p,"entry-"+id);
       assert.ok(entry.workspace.bar.h>=44&&entry.workspace.bar.y>=entry.stage.y-1,"workspace toolbar clipped");
       assert.ok(entry.workspace.clientHeight>0&&entry.workspace.scrollWidth<=entry.workspace.clientWidth+2,"workspace horizontal overflow "+id);
+      if(id==="research"){
+        const route=workspace.getByTestId("research-console");
+        assert.equal(await route.getAttribute("data-view"),"map");
+        assert.equal(entry.workspace.lanes.length,0,"default research route must not render planning lanes");
+        assert.ok(entry.workspace.scrollHeight<=entry.workspace.clientHeight+2,"research route must not scroll vertically");
+        const geometry=await route.getByTestId("research-map-scroll").evaluate(el=>({width:el.clientWidth,height:el.clientHeight,scrollWidth:el.scrollWidth,scrollHeight:el.scrollHeight}));
+        assert.ok(geometry.width>0&&geometry.height>=44,"research route viewport clipped");
+        assert.ok(geometry.scrollWidth>geometry.width,"all lifecycle stations must be reachable by horizontal navigation");
+        assert.ok(geometry.scrollHeight<=geometry.height+2,"research track overflows vertically");
+      }
       if(name==="desktop"){
         assert.ok(entry.workspace.widthUtilization>=.70,"desktop work surface too narrow "+id);
-        if(["deals","research","team"].includes(id)){
+        if(["deals","team"].includes(id)){
           const [left,right]=entry.workspace.lanes;
           assert.ok(left&&right&&left.x+left.w<=right.x+1&&Math.abs(left.y-right.y)<=2,"desktop lanes do not align "+id);
         }
@@ -453,6 +463,52 @@ try{
    await dock.getByRole("button",{name:"Ricerca",exact:true}).click();
    const research=page.getByTestId("research-console");
    await research.waitFor({state:"visible"});
+   assert.equal(await research.getAttribute("data-view"),"map");
+   assert.equal(await research.locator("[data-stage-node]").count(),11);
+   assert.equal(await research.locator("[data-stage-node] [data-research-art]").count(),11);
+   assert.ok(await research.locator('[data-research-art="discovery"]').isVisible());
+   assert.equal(await research.getByTestId("research-program").count(),0);
+   assert.equal(await page.getByTestId("management-workspace").evaluate(el=>el.scrollHeight>el.clientHeight+2),false);
+   const mapViewport=research.getByTestId("research-map-scroll");
+   assert.ok((await mapViewport.boundingBox()).height>=44);
+   assert.equal(await research.evaluate(el=>el.scrollWidth>el.clientWidth+2),false);
+   await mapViewport.focus();
+   await page.keyboard.press("End");
+   assert.ok(await mapViewport.evaluate(el=>el.scrollLeft>0));
+   await page.keyboard.press("Home");
+   assert.equal(await mapViewport.evaluate(el=>el.scrollLeft),0);
+   const route=research.getByRole("group",{name:"Capitoli della pipeline"});
+   await route.getByRole("button",{name:"Clinica",exact:true}).click();
+   assert.ok(await research.getByTestId("research-map-scroll").evaluate(el=>el.scrollLeft>0));
+   await research.getByRole("group",{name:"Azioni ricerca"}).getByRole("button",{name:"Nuovo progetto",exact:true}).click();
+   assert.ok(await research.getByTestId("research-map-drawer").getByTestId("research-new").isVisible());
+   assert.equal(await research.getByTestId("research-map-drawer").locator(".aurelia-research-modality [data-research-art]").count(),2);
+   await page.keyboard.press("Escape");
+   assert.equal(await research.getByTestId("research-map-drawer").count(),0);
+   await page.waitForFunction(()=>document.activeElement?.textContent?.includes("Nuovo progetto"));
+   await research.getByRole("group",{name:"Azioni ricerca"}).getByRole("button",{name:/^Laboratori/}).click();
+   const labDeck=research.getByTestId("research-visual-labs");
+   assert.ok(await labDeck.isVisible());
+   assert.equal(await labDeck.getByRole("group",{name:"Priorità scientifica"}).getByRole("button").count(),2);
+   await labDeck.getByTestId("research-priority-knowledge").click();
+   assert.equal(await labDeck.getByTestId("research-priority-knowledge").getAttribute("aria-pressed"),"true");
+   await labDeck.getByTestId("research-priority-projects").click();
+   await research.getByRole("button",{name:"Chiudi pannello ricerca"}).click();
+   await research.getByRole("group",{name:"Azioni ricerca"}).getByRole("button",{name:/^Esiti/}).click();
+   assert.ok(await research.getByTestId("research-outcomes").isVisible());
+   await research.getByRole("button",{name:"Chiudi pannello ricerca"}).click();
+   await capture(page,p,"research-map");
+   await research.getByRole("group",{name:"Vista ricerca"}).getByRole("button",{name:"Gestione",exact:true}).click();
+   // The legacy two-lane contract belongs to planning mode, not the default illustrated map.
+   const planning=await metrics(page);
+   const [planningLeft,planningRight]=planning.workspace.lanes;
+   assert.ok(planningLeft&&planningRight,"research planning lanes missing");
+   if(name==="desktop"){
+     assert.ok(planningLeft.x+planningLeft.w<=planningRight.x+1&&Math.abs(planningLeft.y-planningRight.y)<=2,"desktop planning lanes do not align research");
+   }else{
+     assert.ok(planningLeft.y+planningLeft.h<=planningRight.y+1,"compact research planning lanes overlap");
+   }
+
    assert.equal(await research.getByTestId("research-metrics").locator("> div").count(),3);
    const researchStatus=research.getByTestId("research-status-summary");
    assert.equal(await researchStatus.locator(":scope > div").count(),4);

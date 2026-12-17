@@ -21,3 +21,21 @@ Successful atlas commands return to the graph and highlight acquired nodes, newl
 
 ## MG2d — viewport and input hardening
 Corrected fit-to-screen minimum zoom (previous fixed 35% could crop a large atlas), branch navigation restores readable zoom, pointer cleanup on capture loss/cancellation and mouse exit, deduplicated viewport updates, compact landscape controls, Escape close with restored node focus. Browser acceptance asserts exact fit geometry and focus on desktop/portrait/landscape/small landscape. Device visual and performance review remain open; do not mark released until exact-head CI and Pages succeed.
+
+## MG3a — research route
+Default bounded horizontal scientific route, 11 actual lifecycle stations, actual program tokens and progress from lab pace, chapter navigation, single-purpose drawers for dossier, project creation, labs and archive. Planning mode preserves previous full management tools. No invented stages or progression. Original molecule illustrations, lab visual assignments, outcomes and device QA follow in MG3b–f. Separate stacked branch prevents interruption of atlas CI; validate after its merge.
+
+## MG3b — scientific art
+Eleven stage-specific 3D compositions from actual Aurelia equipment, plus newly modeled sample vial and capsule trophies with six deterministic color variants per modality. These are stylized identifiers, not chemical structures. Shared serialized 192px portrait renderer and bounded cache, visibility-based loading, graceful glyph fallback. Project creation opens the actual new dossier if accepted. Visual render quality and mobile performance still require verification. Existing rules unchanged.
+
+## MG3c — discovery operations deck
+Visual room selector, illustrative room model (not a live 3D snapshot), actual assigned scientists and responsible scientist, installed equipment and power, workload token linking to dossier, queue and free scientists, direct campus navigation. Priority preview compares the existing engine allocation under the alternative global priority; no new manual reservation or simulation rules. Only discovery/lead has exclusive allocation; later phases use shared capacity. Engine and HUD assertions added. Render quality and exact-head CI pending.
+
+## MG3d — experimental progress feedback
+Snapshot-based milestone queue observes actual creation, phase completion and advance. Stage arrival, outgoing connection highlight, active-work indicator and accessible progress transitions; optional focus button, nonblocking notification, reduced motion. No fictional trial results; terminal outcomes and regulatory decisions are reserved for MG3e. Events observed while research workspace mounted, not persisted. Engine assertions added; exact-head CI and device visual review pending.
+
+## MG3e — scientific and commercial outcomes
+Session-wide observed outcomes for clinical interruption, regulatory return, authorization, licensing and launch. Actual transition classification, no invented trial causes or replay from saves. Outcome feed (last 20 observed events), contextual alert, archive dossiers with current product facts, success/warning audio only after confirmed changes. Outcome history is session-only; archived program state remains saved. Tests authored, exact-head CI and device visual review pending. No clinical balance, economics or save schema changes.
+
+## MG3f — mobile acceptance and release candidate
+Compact landscape navigation, side-by-side station illustration and heading, more space for project tokens, bounded viewport, mouse panning and keyboard Home/End/arrow navigation, drawer close/focus restoration, milestone timer paused while a drawer is open. HUD acceptance checks viewport and keyboard behavior. Merged the validated atlas main into this branch preserving parallel staff benchmark changes. All MG3 implementation slices present; exact-head engine, HUD, Starter Art and Visual Evidence must pass before merge and Pages. Real-device visual/performance review remains open.
