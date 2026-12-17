@@ -15,6 +15,7 @@ export interface Campus3DProps {
   movingRoomId: string | null;
   buildPreviewType?: RoomType | null;
   buildTarget?: {c:number;r:number}|null;
+  guideSite?:{c:number;r:number;type:"pilot"|"qc"}|null;
   inspectorOpen?: boolean;
   playing:boolean;
   speed:1|2|4;
@@ -39,6 +40,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   movingRoomId,
   buildPreviewType,
   buildTarget,
+  guideSite,
   inspectorOpen,
   playing,
   speed,
@@ -87,6 +89,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
 
       campusRef.current = campus;
       campus.update(game, selectedRoomId, selectedCell);
+      if(guideSite&&!selectedRoomId&&!selectedCell&&!selectedStaffId&&!movingRoomId&&!inspectorOpen&&!buildPreviewType&&!equipmentPreview)campus.setGuideSite(guideSite,true);
     } catch (err) {
       console.error("ThreeCampus initialization error:", err);
       setWebglError(err instanceof Error ? err.message : "Inizializzazione grafica 3D fallita");
@@ -155,6 +158,12 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   useEffect(()=>{campusRef.current?.setEquipmentPreview(movingRoomId||bulldozer||buildPreviewType?null:equipmentPreview??null);},[game,selectedRoomId,selectedSlot,equipmentPreview,movingRoomId,bulldozer,buildPreviewType]);
   useEffect(()=>{if(buildPreviewType||equipmentPreview)setBulldozer(false);},[buildPreviewType,equipmentPreview]);
   useEffect(()=>{campusRef.current?.setBuildPreview(!movingRoomId&&!bulldozer&&selectedCell?buildPreviewType??null:null,buildTarget??selectedCell);},[game,selectedCell,buildTarget,buildPreviewType,movingRoomId,bulldozer]);
+
+  // The guidance footprint is not an interactive preview or a selection.
+  useEffect(()=>{
+    const unobstructed=!selectedRoomId&&!selectedCell&&!selectedStaffId&&!movingRoomId&&!inspectorOpen&&!bulldozer&&!buildPreviewType&&!equipmentPreview&&overlay==="normal";
+    campusRef.current?.setGuideSite(unobstructed?guideSite??null:null);
+  },[game,guideSite?.c,guideSite?.r,guideSite?.type,selectedRoomId,selectedCell,selectedStaffId,movingRoomId,inspectorOpen,bulldozer,buildPreviewType,equipmentPreview,overlay]);
 
   // An open/collapsed inspector changes the usable view, not the canvas size.
   useEffect(()=>{
