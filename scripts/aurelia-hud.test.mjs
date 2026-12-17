@@ -560,8 +560,12 @@ try{
      for(let step=1;step<=5;step++){
       const dx=gesture.delta*step/5;
       await touch.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:gesture.x+dx,y:gesture.y,id:1}]});
+      // CDP input completion can precede the next compositor/event frame.
+      // Require the real scroll position to reach every target, not a stale sample.
+      const target=gesture.left-dx;
+      await page.waitForFunction(expected=>{const el=document.querySelector('[data-testid="technology-map-scroll"]');return !!el&&Math.abs(el.scrollLeft-expected)<=5;},target,{timeout:1500,polling:"raf"});
       const actual=await technologyViewport.evaluate(el=>el.scrollLeft);
-      assert.ok(Math.abs(actual-(gesture.left-dx))<=5,"atlas touch drag lost distance at move "+step+": "+actual+" vs "+(gesture.left-dx));
+      assert.ok(Math.abs(actual-target)<=5,"atlas touch drag lost distance at move "+step+": "+actual+" vs "+target);
      }
     }finally{
      await touch.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
