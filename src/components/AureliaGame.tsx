@@ -1814,7 +1814,8 @@ function TechnologyMap({overview,selected,onSelect,celebration}:{overview:Return
  const pending=useRef<{left:number;top:number}|null>(null);
  const [viewport,setViewport]=useState({left:0,top:0,width:0,height:0});
  const syncViewport=()=>{const el=scroll.current;if(!el)return;const next={left:el.scrollLeft,top:el.scrollTop,width:el.clientWidth,height:el.clientHeight};setViewport(old=>old.left===next.left&&old.top===next.top&&old.width===next.width&&old.height===next.height?old:next);};
- const minZoom=()=>{const el=scroll.current;return el?Math.max(.05,Math.min(.35,el.clientWidth/layout.width,el.clientHeight/layout.height)):.1;};
+ const fitScale=()=>{const el=scroll.current;return el?Math.max(.01,Math.min((el.clientWidth-8)/layout.width,(el.clientHeight-8)/layout.height)): .1;};
+ const minZoom=()=>Math.min(.35,fitScale());
  useLayoutEffect(()=>{const el=scroll.current;if(el&&pending.current){el.scrollTo({...pending.current,behavior:"instant"});pending.current=null;}syncViewport();},[zoom]);
  useEffect(()=>{const el=scroll.current;if(!el)return;const observer=new ResizeObserver(syncViewport);observer.observe(el);return()=>observer.disconnect();},[]);
  const moved=useRef(false);
@@ -1831,7 +1832,7 @@ function TechnologyMap({overview,selected,onSelect,celebration}:{overview:Return
   if(z===zoomRef.current){el.scrollTo({...position,behavior:"instant"});return;}
   pending.current=position;zoomRef.current=z;setZoom(z);
  };
- const fit=()=>{const el=scroll.current;if(el)changeZoom(Math.min(el.clientWidth/layout.width,el.clientHeight/layout.height),{x:0,y:0},{x:0,y:0});};
+ const fit=()=>changeZoom(fitScale(),{x:0,y:0},{x:0,y:0});
  const localPoint=(e:{clientX:number;clientY:number})=>{const r=scroll.current!.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};};
  const beginPinch=()=>{const el=scroll.current,pts=[...pointers.current.values()];if(!el||pts.length!==2)return;const [a,b]=pts,center={x:(a.x+b.x)/2,y:(a.y+b.y)/2};pinch.current={distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),zoom:zoomRef.current,anchor:{x:(el.scrollLeft+center.x)/zoomRef.current,y:(el.scrollTop+center.y)/zoomRef.current}};drag.current=null;moved.current=true;};
  const endPointer=(id:number)=>{if(!pointers.current.has(id))return;pointers.current.delete(id);pinch.current=null;const el=scroll.current,remaining=[...pointers.current.values()][0];drag.current=el&&remaining?{...remaining,left:el.scrollLeft,top:el.scrollTop,active:true}:null;};
