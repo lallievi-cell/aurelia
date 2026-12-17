@@ -156,7 +156,8 @@ import {
 } from "@/tycoon/model";
 import { clearGame, loadGame, saveGame } from "@/tycoon/save";
 import { energyOf,moraleOf } from "@/tycoon/engine/staffNeeds";
-import { campusHint, roomIssue,loungeBuildCell } from "@/tycoon/engine/guidance";
+import { campusHint, roomIssue,loungeBuildCell, introObjectiveMask, INTRO_OBJECTIVES } from "@/tycoon/engine/guidance";
+import { ObjectiveProgress } from "./atelier/ObjectiveProgress";
 import { staffPresentation } from "@/tycoon/engine/staffPresentation";
 import { buyIntroUpgrade, introUpgrades, setGuideHidden, weekDurationMs, canAdvance, shouldPauseForDelivery } from "@/tycoon/engine/session";
 import { fireConfetti } from "@/tycoon/celebrate";
@@ -507,6 +508,7 @@ export function AureliaGame() {
   const room = game.rooms.find((item) => item.id === roomId) ?? null;
   const inspectStaff=(id:string)=>{if(!game.staff.some(s=>s.id===id))return;soundClick();setRoomId(null);setCell(null);setSlotSelection(null);setBuildPreviewType(null);setBuildTarget(null);setEquipmentPreview(null);setMovingRoomId(null);setStaffId(id);setTab("map");};
   const nextHint = campusHint(game);
+  const introMask=introObjectiveMask(game);
   const upgrades=introUpgrades(game);
   const running=playing&&!simulationBlocked;
   const lastNet = game.lastWeekSummary?.net ?? 0;
@@ -543,6 +545,7 @@ export function AureliaGame() {
         </div>
       )}
       <div className="aurelia-objective flex shrink-0 items-center gap-2 border-b border-line bg-paper px-3 py-1.5 text-xs" data-tone={nextHint.tone}>
+        <ObjectiveProgress mask={introMask} step={nextHint.step??0} visible={!game.guideHidden&&!game.firstImprovement}/>
         {(!game.guideHidden||nextHint.tone==="warning")?<><div className="min-w-0 flex-1">
           <p className="aurelia-objective-title truncate font-semibold text-ink">{nextHint.step? <span className="aurelia-objective-step">{nextHint.step}/8</span>:null}{nextHint.title}</p>
           <p className="aurelia-objective-detail truncate text-mist">{nextHint.detail}</p>
@@ -730,7 +733,7 @@ export function AureliaGame() {
             <div className="mt-3 border-t border-line pt-3">
               <div className="aurelia-guide-current" data-tone={nextHint.tone}>
                 <p className="aurelia-guide-label">{nextHint.tone==="warning"?"ATTENZIONE":"PROSSIMO OBIETTIVO"}</p><p className="font-semibold">{nextHint.title}</p><p className="text-sm text-mist">{nextHint.detail}</p>
-                {!!nextHint.step&&<div data-testid="guide-journey" className="aurelia-guide-journey" aria-label={"Primo ciclo, obiettivo "+nextHint.step+" di 8"}>{["Pilota","Strumenti","Operatore","Controllo","Analista","Ordine","Lotto","Crescita"].map((label,i)=><span key={label} data-current={i+1===nextHint.step} aria-current={i+1===nextHint.step?"step":undefined}><b>{i+1}</b>{label}</span>)}</div>}
+                <div data-testid="guide-journey" className="aurelia-guide-journey" aria-label="Primo ciclo: requisiti attuali e traguardi registrati">{INTRO_OBJECTIVES.map((objective,i)=>{const done=!!(introMask&(1<<i));return <span key={objective.label} data-current={i+1===nextHint.step} data-complete={done} aria-current={i+1===nextHint.step?"step":undefined} aria-label={objective.description+(done?": soddisfatto":": non soddisfatto")}><b>{done?"✓":i+1}</b>{objective.label}</span>;})}</div><p className="aurelia-journey-note">I requisiti possono cambiare se il campus perde personale, energia o collegamenti.</p>
               </div>
               <AtelierCommand data-testid="guide-visibility" className="mt-2 w-full" onClick={()=>{apply(setGuideHidden(game,!game.guideHidden));setShowGuide(false);}}>{game.guideHidden?"Mostra suggerimenti":"Gioca senza suggerimenti"}</AtelierCommand>
               <p className="mt-1 text-xs text-mist">Puoi riattivarli qui. Gli avvisi importanti restano visibili.</p>

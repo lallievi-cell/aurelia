@@ -116,3 +116,35 @@ export function campusHint(g:Game):CampusHint{
     return hint("Pronto per nuovi ordini","Hai capacità libera: scegli la prossima commessa.","Contratti","deals",0,"good");
   return hint("Fai crescere il campus",`${g.stats.batches} lotti consegnati. Migliora macchine e ambienti.`,"Tecnologie","tech",0,"good");
 }
+
+/** First-cycle checklist is live readiness, not a persistent achievement counter.
+ * Delivery and first improvement are durable facts from the existing save. */
+export const INTRO_OBJECTIVES=[
+ {label:"Pilota",description:"Pilota collegato"},
+ {label:"Strumenti",description:"Reattore pilota alimentato"},
+ {label:"Operatore",description:"Operatore assegnato al pilota"},
+ {label:"Controllo",description:"Controllo qualità collegato"},
+ {label:"Analista",description:"Controllo qualità operativo"},
+ {label:"Ordine",description:"Ordine accettato o già consegnato"},
+ {label:"Lotto",description:"Primo lotto consegnato"},
+ {label:"Crescita",description:"Primo investimento registrato o percorso precedente superato"},
+] as const;
+export function introObjectiveMask(g:Game):number{
+ const pilot=g.rooms.find(r=>r.type==="pilot"),qc=g.rooms.find(r=>r.type==="qc");
+ const delivered=g.stats.batches>0;
+ const ready=[
+  !!pilot&&roomOnline(g,pilot),
+  !!pilot&&pilot.slots.some((s,i)=>s.item?.defId==="reattore"&&gearOn(g,pilot.id,i)),
+  !!pilot&&staffIn(g,pilot.id,"operator").length>0,
+  !!qc&&roomOnline(g,qc),
+  releaseReady(g),
+  g.jobs.length>0||delivered,
+  delivered,
+  !!g.firstImprovement
+ ];
+ return ready.reduce((mask,done,i)=>done?mask|(1<<i):mask,0);
+}
+/** Only changes from an observed state, never replay a loaded save. */
+export function newlyReadyObjectives(previous:number|null,current:number):number{
+ return previous===null?0:current&~previous&255;
+}

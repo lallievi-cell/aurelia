@@ -844,3 +844,17 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
 @keyframes aurelia-event-in{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
 @media(orientation:landscape) and (max-height:600px){.aurelia-shell .aurelia-feedback{padding-block:3px}.aurelia-shell .aurelia-feedback-emblem{width:30px;height:30px;flex-basis:30px}}
 @media(prefers-reduced-motion:reduce){.aurelia-shell .aurelia-feedback{animation:none}}
+
+/* MG6.2b — live first-cycle readiness integrated into the existing objective bar. */
+.aurelia-shell .aurelia-objective{position:relative}
+.aurelia-shell .aurelia-objective-rail{position:absolute;inset:auto 0 0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));height:3px;gap:2px;pointer-events:none;background:#d6d8c6}
+.aurelia-shell .aurelia-objective-rail i{min-width:0;background:#b9c3b4}
+.aurelia-shell .aurelia-objective-rail i[data-complete="true"]{background:#427c5f}
+.aurelia-shell .aurelia-objective-rail i[data-current="true"]{background:#c9a15b}
+.aurelia-shell .aurelia-objective-rail i[data-earned="true"]{animation:aurelia-objective-earned 1s ease-out}
+.aurelia-shell .aurelia-objective-step{background:linear-gradient(#375b4d,#25453d);color:#fff2ca;border-color:#a68e57;font-variant-numeric:tabular-nums}
+.aurelia-shell .aurelia-guide-journey span[data-complete="true"]{background:#dce9d7;color:#285d46;box-shadow:inset 0 -2px #719f78}
+.aurelia-shell .aurelia-guide-journey span[data-current="true"]{background:#294b3f;color:#fff4d8;outline:1px solid #c6a365}
+.aurelia-shell .aurelia-journey-note{font-size:10px;line-height:1.35;color:#52675b;margin-top:5px}
+@keyframes aurelia-objective-earned{0%,30%{background:#f4d28a;box-shadow:0 0 5px #d6b16e}100%{background:#427c5f;box-shadow:none}}
+@media(prefers-reduced-motion:reduce){.aurelia-shell .aurelia-objective-rail i{animation:none}}
