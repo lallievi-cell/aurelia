@@ -286,11 +286,15 @@ export function poseSeatedStaff(rig:StaffRig,kind:SeatKind,height:number,blend:n
  rig.body.position.y=legs.bodyY;
  for(const leg of rig.legs){leg.pivot.rotation.x=legs.hip;leg.joint.rotation.x=legs.knee;leg.end.rotation.x=legs.ankle;}
  const a=seatedActivity(kind,reduced?0:time,rig.seed),eat=reduced?0:a.eat*b,sip=reduced?0:a.sip*b;
+ const settle=reduced?0:a.settle*b,look=reduced?0:a.look*b;
  rig.arms[0].pivot.rotation.x=-.30*b-.36*eat;
  rig.arms[0].joint.rotation.x=-.48*b-1.10*eat;
  rig.arms[1].pivot.rotation.x=-.28*b-.33*sip;
  rig.arms[1].joint.rotation.x=-.45*b-1.28*sip;
- rig.head.rotation.x=.07*b+.12*eat-.09*sip;
+ // Couch gestures do not move the hip, feet or furniture anchors.
+ rig.arms[0].pivot.rotation.x-=.16*settle;rig.arms[1].joint.rotation.x-=.18*settle;
+ rig.head.rotation.x=.07*b+.12*eat-.09*sip-.08*settle;
+ rig.head.rotation.y=(rig.seed<.5?-1:1)*.34*look;
  rig.marker.position.y=1.28+legs.bodyY;
  rig.root.userData.seatBlend=b;
  rig.root.userData.seatedActivity=b>.95?(reduced?"relax":a.gesture):null;

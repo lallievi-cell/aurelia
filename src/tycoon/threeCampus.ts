@@ -2429,7 +2429,7 @@ export class ThreeCampus {
           const profile=staffPersonality(members.get(agent.id)?.trait);
           routine.age+=realDelta;
           const pair=this.socialPairs.get(agent.id);
-          const social=pair&&socialReady.has(pair.key)?socialBeat(this.socialAges.get(pair.key)??0,pair,agent.id):null;
+          const social=pair&&socialReady.has(pair.key)?socialBeat(this.socialAges.get(pair.key)??0,pair,agent.id,true):null;
           const sample=sampleIdleRoutine(social?social.soloAge:routine.age,agent.rig.seed,route,!!social);
           if(social?.hold&&social.position){
             agent.group.position.x=social.position.x;agent.group.position.z=social.position.z;
@@ -2444,7 +2444,7 @@ export class ThreeCampus {
             continue;
           }
           const room=this.currentGame.rooms.find(r=>r.id===this.staffStances.get(agent.id)?.roomId);
-          const task=room?idleActivity(agent.rig.role,room.type,routine.age,agent.rig.seed,sample.beat.gesture,sample.beat.strength):null;
+          const task=room?idleActivity(agent.rig.role,room.type,social?social.soloAge:routine.age,agent.rig.seed,sample.beat.gesture,sample.beat.strength):null;
           const ambient={...sample.beat,strength:Math.min(1,sample.beat.strength*profile.expressiveness),task:task?{...task,strength:Math.min(1,task.strength*profile.expressiveness)}:null};
           if(route){
             const p=sampleIdleRoute(route,sample.offset);
