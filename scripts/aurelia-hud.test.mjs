@@ -681,6 +681,19 @@ try{
    await bankShortcut.click();
    assert.ok(await finance.getByTestId("finance-credit").isVisible());
    await finance.getByRole("group",{name:"Sezioni bilancio"}).getByRole("button",{name:"Bilancio",exact:true}).click();
+   const historyPanel=finance.getByTestId("finance-history");
+   const historyModes=historyPanel.getByRole("group",{name:"Tipo di grafico"});
+   const historyPeriods=historyPanel.getByRole("group",{name:"Periodo storico"});
+   await historyPeriods.getByRole("button",{name:"4 sett.",exact:true}).click();
+   assert.equal(await historyPeriods.getByRole("button",{name:"4 sett.",exact:true}).getAttribute("aria-pressed"),"true");
+   for(const name of ["Ricavi e costi","Flussi di cassa","Liquidità"]){
+     const control=historyModes.getByRole("button",{name,exact:true});
+     await control.click();
+     assert.equal(await control.getAttribute("aria-pressed"),"true");
+     assert.ok((await control.boundingBox()).height>=44);
+   }
+   await historyPeriods.getByRole("button",{name:"24 sett.",exact:true}).click();
+   assert.equal(await finance.evaluate(el=>el.scrollWidth>el.clientWidth+2),false);
    await capture(page,p,"finance-overview");
    const sections=finance.getByRole("group",{name:"Sezioni bilancio"});
    await sections.getByRole("button",{name:"Prestiti",exact:true}).click();
