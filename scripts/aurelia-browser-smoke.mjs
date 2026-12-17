@@ -361,9 +361,16 @@ async function run(profile){
     const beforeFocus=JSON.parse(await staffCanvas.getAttribute("data-render-stats")||"{}").frames??0;
     await page.getByRole("button",{name:"Inquadra dipendente 3D",exact:true}).click();
     await page.waitForFunction(before=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.frames>before&&s.camera?.moving===false;},beforeFocus);
+    const framing=JSON.parse(await staffCanvas.getAttribute("data-staff-framing")||"null");
+    assert.ok(framing?.id===operator.id&&Number.isFinite(framing.headToGroundPx)&&framing.headToGroundPx>0,"focused character must have measurable screen size");
+    result.staffFraming={beforeRotation:framing};
     const focusAngle=JSON.parse(await staffCanvas.getAttribute("data-render-stats")||"{}").camera.angle;
     await page.getByRole("button",{name:"Ruota 3D a destra",exact:true}).click();
     await page.waitForFunction(({id,angle})=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.camera?.focusedStaffId===id&&s.camera.moving===false&&Math.abs(Math.cos(s.camera.angle-angle))<.05&&!!s.camera.safeRect;},{id:operator.id,angle:focusAngle},{timeout:15000});
+    const rotatedFraming=JSON.parse(await staffCanvas.getAttribute("data-staff-framing")||"null");
+    assert.ok(rotatedFraming?.id===operator.id&&rotatedFraming.headToGroundPx>0);
+    result.staffFraming.afterRotation=rotatedFraming;
+    await snap("07b-character-focus");
     const statusBadges=JSON.parse(await staffCanvas.getAttribute("data-staff-status-badges")||"[]");
     assert.equal(statusBadges.length,1,"normal map shows only the selected staff status");
     assert.equal(statusBadges[0].id,operator.id);

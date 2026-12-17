@@ -1154,3 +1154,14 @@ test("R9b lounge and meal gestures vary while preserving the seated contact",()=
  const rig=createStaffRig("operator","r9b-seat");const gs=new Set(),ms=new Set();rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
  try{const y=seatedLegs(.32*.82,1).bodyY;for(let i=0;i<120;i++){poseSeatedStaff(rig,"divano",.32*.82,1,i*.1);assert.equal(rig.body.position.y,y);assert.equal(rig.root.userData.seatBlend,1);rig.root.updateMatrixWorld(true);assert.ok(Math.abs(Math.min(...rig.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y)))<.006);}poseSeatedStaff(rig,"divano",.32*.82,1,1,true);assert.equal(rig.root.userData.seatedActivity,"relax");assert.equal(rig.head.rotation.y,0);}finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
 });
+
+
+import {frameStaff} from "../src/tycoon/art/cameraMath.ts";
+test("R11.1 focused staff uses a dedicated tighter envelope without changing general camera limits",()=>{
+ let improved=0;
+ for(const aspect of [.46,1,1.78,2.2])for(const angle of [0,Math.PI/4,Math.PI/2,Math.PI*1.25])for(const rect of [{left:.04,top:.12,right:.96,bottom:.55},{left:.04,top:.12,right:.60,bottom:.9},{left:.04,top:.12,right:.96,bottom:.9}]){
+  const center={x:1,y:.89,z:-2},prior=frameRoom(2.4,2.4,1.5,aspect,angle,rect,center),next=frameStaff(aspect,angle,rect,center);
+  assert.ok(next.span<=prior.span+1e-8&&next.span>=CAMERA_MIN_ZOOM&&next.span<=CAMERA_MAX_ZOOM);assert.ok(Object.values(next.target).every(Number.isFinite));if(next.span<prior.span-.01)improved++;
+ }
+ assert.ok(improved>0,"focus should actually gain pixels in constrained layouts");
+});

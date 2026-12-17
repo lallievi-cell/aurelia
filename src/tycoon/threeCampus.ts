@@ -20,7 +20,7 @@ import { createRoomEnvelope, WALL_THICKNESS, type RoomEnvelope } from "@/tycoon/
 import { corridorModules, createCorridorArchitecture } from "@/tycoon/art/corridorArchitecture";
 import { exteriorSitePlan, createEntrance, createParking, createUtilityYard } from "@/tycoon/art/exteriorArchitecture";
 import { createLandscape, gardenLayout, perimeterLayout, type GardenPoint } from "@/tycoon/art/landscape";
-import { CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM, CAMERA_MOTION_MS, easeCamera, cameraOffset, fitCameraSpan, anchoredPan, decayPan, frameRoom, roomSafeRect, type CameraRect } from "@/tycoon/art/cameraMath";
+import { CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM, CAMERA_MOTION_MS, easeCamera, cameraOffset, fitCameraSpan, anchoredPan, decayPan, frameRoom, frameStaff, roomSafeRect, type CameraRect } from "@/tycoon/art/cameraMath";
 import { createCampusLighting, ContactShadows, type ContactFootprint } from "@/tycoon/art/campusLighting";
 import { RenderBudget, renderPixelRatio, terrainSignature } from "@/tycoon/art/renderBudget";
 import { createStarterAsset, hasStarterAsset, type StarterAsset, type AssetActivity } from "@/tycoon/art/starterAssets";
@@ -1066,7 +1066,7 @@ export class ThreeCampus {
       const ring=new THREE.Mesh(new THREE.RingGeometry(.32,.44,48),new THREE.MeshBasicMaterial({color:0xf0c66f,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
       ring.name="aurelia-staff-selection";ring.rotation.x=-Math.PI/2;this.scene.add(ring);this.staffSelectionRing=ring;
     }
-    this.updateStaffSelection();this.frameDirty=true;
+    this.updateStaffSelection();this.staffEvidenceDirty=true;this.frameDirty=true;
   }
   private updateStaffSelection(){
     const ring=this.staffSelectionRing;
@@ -1132,7 +1132,7 @@ export class ThreeCampus {
     // Use current rendered position and current unobstructed screen rectangle.
     // Reframe on rotation or layout changes, not on every simulation tick.
     const rect=this.visibleRoomRect();this.focusRect=rect;
-    const frame=frameRoom(2.4,2.4,1.5,aspect,angle,rect,{x:marker.x,y:marker.y-.55,z:marker.z});
+    const frame=frameStaff(aspect,angle,rect,{x:marker.x,y:marker.y-.55,z:marker.z});
     this.beginCameraMotion(angle,new THREE.Vector3(frame.target.x,frame.target.y,frame.target.z),frame.span);
     return true;
   }
@@ -2534,6 +2534,14 @@ export class ThreeCampus {
           {kind:"head",world:a.rig.head.getWorldPosition(new THREE.Vector3())},
           {kind:"chest",world:a.rig.body.localToWorld(new THREE.Vector3(0,.68,0))}
         ].map(({kind,world})=>{const p=world.project(this.camera);return {id:a.id,kind,x:(p.x+1)*this.container.clientWidth/2,y:(1-p.y)*this.container.clientHeight/2};})));
+        // Measure the selected figure in CSS pixels, independent of DPR.
+        const selected=this.staffAgents.find(a=>a.id===this.selectedStaffId);
+        if(selected){
+          const toScreen=(v:THREE.Vector3)=>{const p=v.project(this.camera);return {x:(p.x+1)*this.container.clientWidth/2,y:(1-p.y)*this.container.clientHeight/2};};
+          const head=toScreen(selected.rig.head.getWorldPosition(new THREE.Vector3()));
+          const ground=toScreen(selected.group.getWorldPosition(new THREE.Vector3()));
+          this.renderer.domElement.dataset.staffFraming=JSON.stringify({id:selected.id,head,ground,headToGroundPx:Math.hypot(head.x-ground.x,head.y-ground.y),viewport:{width:this.container.clientWidth,height:this.container.clientHeight},detail:this.staffBatch.getDetail()});
+        }else delete this.renderer.domElement.dataset.staffFraming;
         const equipmentTargets=room?room.slots.flatMap((slot,index)=>{
           if(!slot.item)return [];
           const parts=this.buildingsGroup.children.find(o=>o.userData.roomId===room.id)?.children.filter(o=>o.userData.equipmentSlot===index)??[];
