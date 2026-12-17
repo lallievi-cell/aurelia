@@ -2,11 +2,14 @@ import * as THREE from "three";
 import { hasStarterAsset,createStarterAsset } from "./starterAssets";
 import { hasProductionAsset,createProductionAsset } from "./productionAssets";
 import { createRoomPreviewAsset } from "./roomPreviewAsset";
-import type { RoomDef,TechId,Stage,Modality } from "@/tycoon/model";
+import type { RoomDef,TechId,Stage,Modality,Role } from "@/tycoon/model";
 import { TECHNOLOGY_PORTRAITS,type PortraitSpec } from "./technologyPortraits";
 import type { StarterAsset } from "./starterAssets";
 import { RESEARCH_STATION_ART,programArt,type ProgramArt } from "./researchArt";
 import { createProgramArt } from "./programArtAsset";
+import { createStaffRig,poseStaffRig,STAFF_RIG_VERSION } from "./staffRig";
+import type { StaffAttire } from "./staffAttire";
+type StaffPortraitSpec={id:string;role:Role;attire:StaffAttire};
 
 export const PREVIEW_WIDTH=240,PREVIEW_HEIGHT=180;
 const cache=new Map<string,string>();
@@ -41,17 +44,30 @@ export const CONTRACT_STATION_ART:Record<ContractStation,PortraitSpec>={
 export function contractStationPortrait(station:ContractStation):Promise<string|undefined>{
  return enqueue("contract-station:"+station,undefined,CONTRACT_STATION_ART[station]);
 }
+export function staffPortrait(id:string,role:Role,attire:StaffAttire):Promise<string|undefined>{
+ return enqueue("staff:"+STAFF_RIG_VERSION+":"+id+":"+role+":"+attire,undefined,undefined,undefined,{id,role,attire});
+}
+function staffPortraitAsset(spec:StaffPortraitSpec):StarterAsset{
+ const rig=createStaffRig(spec.role,spec.id,spec.attire);
+ rig.marker.visible=false;
+ poseStaffRig(rig,"idle",0,rig.seed);
+ return {root:rig.root,pose:()=>{},dispose:()=>{
+  const geometry=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>();
+  rig.root.traverse(node=>{if(node instanceof THREE.Mesh){geometry.add(node.geometry);for(const mat of Array.isArray(node.material)?node.material:[node.material])materials.add(mat);}});
+  geometry.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
+ }};
+}
 function portraitAsset(spec:PortraitSpec):StarterAsset|undefined{
  const children:StarterAsset[]=[];const root=new THREE.Group();
  try{for(const prop of spec.props){const child=hasStarterAsset(prop.id)?createStarterAsset(prop.id,prop.level??1):hasProductionAsset(prop.id)?createProductionAsset(prop.id,prop.level??1):undefined;if(!child){for(const a of children)a.dispose();return;}children.push(child);child.root.position.set(prop.x??0,0,prop.z??0);child.root.scale.setScalar(prop.scale??1);child.root.rotation.y=prop.rotation??0;root.add(child.root);}}catch(error){for(const a of children)a.dispose();throw error;}
  return {root,pose:(activity,time)=>children.forEach(a=>a.pose(activity,time)),dispose:()=>children.forEach(a=>a.dispose())};
 }
-function enqueue(id:string,room?:RoomDef,portrait?:PortraitSpec,program?:ProgramArt):Promise<string|undefined>{
+function enqueue(id:string,room?:RoomDef,portrait?:PortraitSpec,program?:ProgramArt,staff?:StaffPortraitSpec):Promise<string|undefined>{
  if(typeof document==="undefined")return Promise.resolve(undefined);
  if(cache.has(id)){const value=cache.get(id)!;cache.delete(id);cache.set(id,value);return Promise.resolve(value);}
  if(unavailable)return Promise.resolve(undefined);
  const existing=pending.get(id);if(existing)return existing;
- const task=queue.then(()=>unavailable?undefined:renderPreview(id,room,portrait,program)).catch(()=>undefined).then(value=>{
+ const task=queue.then(()=>unavailable?undefined:renderPreview(id,room,portrait,program,staff)).catch(()=>undefined).then(value=>{
   pending.delete(id);
   if(value){cache.set(id,value);while(cache.size>MAX_CACHE){const key=cache.keys().next().value;if(key===undefined)break;cache.delete(key);}}
   if(pending.size===0)releaseRenderer();
@@ -59,10 +75,10 @@ function enqueue(id:string,room?:RoomDef,portrait?:PortraitSpec,program?:Program
  });
  pending.set(id,task);queue=task;return task;
 }
-async function renderPreview(id:string,room?:RoomDef,portrait?:PortraitSpec,program?:ProgramArt):Promise<string|undefined>{
+async function renderPreview(id:string,room?:RoomDef,portrait?:PortraitSpec,program?:ProgramArt,staff?:StaffPortraitSpec):Promise<string|undefined>{
  await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
  let renderer:THREE.WebGLRenderer|undefined;
- const illustrated=!!(portrait||program);
+ const illustrated=!!(portrait||program||staff);
  const scene=new THREE.Scene();scene.background=new THREE.Color(illustrated?"#19363A":"#E6EDE3");
  const floor=new THREE.Mesh(new THREE.BoxGeometry(room?room.w*2.4+.46:illustrated?3.3:2.16,.11,room?room.h*2.4+.46:illustrated?2.45:1.98),new THREE.MeshStandardMaterial({color:illustrated?"#526D65":"#EDE5D2",roughness:.88}));
  floor.position.y=-.057;floor.receiveShadow=true;scene.add(floor);
@@ -72,8 +88,8 @@ async function renderPreview(id:string,room?:RoomDef,portrait?:PortraitSpec,prog
  if(room)sun.position.set(shadowSpan*.65,shadowSpan*1.35,shadowSpan*.8);
  Object.assign(sun.shadow.camera,{left:-shadowSpan,right:shadowSpan,top:shadowSpan,bottom:-shadowSpan,near:.1,far:room?shadowSpan*5:16});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.025;scene.add(sun);
  const fill=new THREE.DirectionalLight("#C4E0DB",.65);fill.position.set(-4,2,-3);scene.add(fill);
- if(illustrated){const rim=new THREE.DirectionalLight(portrait?.accent??program!.color,1.7);rim.position.set(-3,4,-4);scene.add(rim);}
- const asset=program?createProgramArt(program):portrait?portraitAsset(portrait):room?createRoomPreviewAsset(room):hasStarterAsset(id)?createStarterAsset(id,1):hasProductionAsset(id)?createProductionAsset(id,1):undefined;
+ if(illustrated){const rim=new THREE.DirectionalLight(portrait?.accent??program?.color??"#b6d6c3",1.7);rim.position.set(-3,4,-4);scene.add(rim);}
+ const asset=staff?staffPortraitAsset(staff):program?createProgramArt(program):portrait?portraitAsset(portrait):room?createRoomPreviewAsset(room):hasStarterAsset(id)?createStarterAsset(id,1):hasProductionAsset(id)?createProductionAsset(id,1):undefined;
  try{
   if(!asset)return;
   try{renderer=activeRenderer??(activeRenderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true,powerPreference:"low-power"}));}catch{unavailable=true;return;}
@@ -81,11 +97,11 @@ async function renderPreview(id:string,room?:RoomDef,portrait?:PortraitSpec,prog
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   const box=new THREE.Box3().setFromObject(asset.root),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
-  const half=illustrated?Math.max(.78,size.y*.67,Math.hypot(size.x,size.z)*.57):Math.max(1.3,size.y*.67,Math.hypot(size.x,size.z)*.58);
+  const half=staff ? .39:illustrated?Math.max(.78,size.y*.67,Math.hypot(size.x,size.z)*.57):Math.max(1.3,size.y*.67,Math.hypot(size.x,size.z)*.58);
   const aspect=illustrated?1:4/3;
   const camera=new THREE.OrthographicCamera(-half*aspect,half*aspect,half,-half,.1,30);
-  const target=new THREE.Vector3(center.x,Math.max(.55,center.y*.85),center.z);
-  camera.position.copy(target).add(room?new THREE.Vector3(4.2,3.8,5.0).multiplyScalar(Math.max(room.w,room.h)):new THREE.Vector3(4.2,3.2,5.0));camera.far=room?100:30;camera.updateProjectionMatrix();camera.lookAt(target);
+  const target=staff?new THREE.Vector3(0,.88,.015):new THREE.Vector3(center.x,Math.max(.55,center.y*.85),center.z);
+  camera.position.copy(target).add(staff?new THREE.Vector3(.85,.28,2.4):room?new THREE.Vector3(4.2,3.8,5.0).multiplyScalar(Math.max(room.w,room.h)):new THREE.Vector3(4.2,3.2,5.0));camera.far=room?100:30;camera.updateProjectionMatrix();camera.lookAt(target);
   asset.pose("idle",0);scene.add(asset.root);renderer.render(scene,camera);
   if(renderer.getContext().isContextLost()){unavailable=true;return;}
   const image=renderer.domElement.toDataURL("image/png");
