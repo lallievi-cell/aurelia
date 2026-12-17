@@ -470,8 +470,8 @@ test("all six staff roles have articulated limbs, deterministic identity and gro
    assert.ok(geos.size<=5&&mats.size<=12);
    let triangles=0;rig.root.traverse(o=>{if(o.isMesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});
    assert.ok(triangles<=16000,role+" triangle budget "+triangles);
-   assert.equal(rig.root.userData.rigVersion,7);
-   assert.equal(rig.root.userData.silhouette,"tailored-r5");
+   assert.equal(rig.root.userData.rigVersion,9);
+   assert.equal(rig.root.userData.silhouette,"isometric-r11");
    assert.ok([...geos].some(g=>g.type==="LatheGeometry"));
    for(const arm of rig.arms){assert.equal(arm.joint.parent,arm.pivot);assert.equal(arm.end.parent,arm.joint);}
    for(const leg of rig.legs){assert.equal(leg.joint.parent,leg.pivot);assert.equal(leg.end.parent,leg.joint);}
@@ -1153,4 +1153,66 @@ test("R9b lounge and meal gestures vary while preserving the seated contact",()=
  const lounge=new Set(Array.from({length:150},(_,i)=>seatedActivity("divano",i*.1,.37).gesture));assert.ok(lounge.has("settle")&&lounge.has("look")&&lounge.has("relax"));assert.ok(!lounge.has("eat")&&!lounge.has("drink"));
  const rig=createStaffRig("operator","r9b-seat");const gs=new Set(),ms=new Set();rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
  try{const y=seatedLegs(.32*.82,1).bodyY;for(let i=0;i<120;i++){poseSeatedStaff(rig,"divano",.32*.82,1,i*.1);assert.equal(rig.body.position.y,y);assert.equal(rig.root.userData.seatBlend,1);rig.root.updateMatrixWorld(true);assert.ok(Math.abs(Math.min(...rig.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y)))<.006);}poseSeatedStaff(rig,"divano",.32*.82,1,1,true);assert.equal(rig.root.userData.seatedActivity,"relax");assert.equal(rig.head.rotation.y,0);}finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+});
+
+
+import {frameStaff} from "../src/tycoon/art/cameraMath.ts";
+test("R11.1 focused staff uses a dedicated tighter envelope without changing general camera limits",()=>{
+ let improved=0;
+ for(const aspect of [.46,1,1.78,2.2])for(const angle of [0,Math.PI/4,Math.PI/2,Math.PI*1.25])for(const rect of [{left:.04,top:.12,right:.96,bottom:.55},{left:.04,top:.12,right:.60,bottom:.9},{left:.04,top:.12,right:.96,bottom:.9}]){
+  const center={x:1,y:.89,z:-2},prior=frameRoom(2.4,2.4,1.5,aspect,angle,rect,center),next=frameStaff(aspect,angle,rect,center);
+  assert.ok(next.span<=prior.span+1e-8&&next.span>=CAMERA_MIN_ZOOM&&next.span<=CAMERA_MAX_ZOOM);assert.ok(Object.values(next.target).every(Number.isFinite));if(next.span<prior.span-.01)improved++;
+ }
+ assert.ok(improved>0,"focus should actually gain pixels in constrained layouts");
+});
+
+
+test("R11.2 material hierarchy and staff contact shadows preserve shared draw budget",()=>{
+ const relativeLuminance=m=>{const c=m.material.color;return .2126*c.r+.7152*c.g+.0722*c.b;};
+ const gmp=createStaffRig("operator","r11-ppe","gmp","Marco Riva"),lab=createStaffRig("scientist","r11-lab","lab","Elena Conti");
+ const parent=new THREE.Group(),batch=new StaffBatch(parent);
+ try{
+  const hood=gmp.head.getObjectByName("staff-gmp-hood"),coat=gmp.body.getObjectByName("staff-garment-gmp-suit"),sole=gmp.root.getObjectByName("staff-shoe-sole"),glove=gmp.root.getObjectByName("staff-hand-palm");
+  assert.ok(relativeLuminance(hood)>relativeLuminance(coat));assert.ok(relativeLuminance(coat)>relativeLuminance(sole));assert.ok(relativeLuminance(sole)>relativeLuminance(glove));
+  assert.ok(relativeLuminance(lab.body.getObjectByName("staff-garment-lab-coat"))<.8);
+  batch.setRigs([gmp,lab]);batch.update();assert.ok(batch.stats().batches<=5);
+  const old=contactShadowPixels(32),newShadow=contactShadowPixels(32,1.55);const alpha=p=>p.filter((_,i)=>i%4===3).reduce((a,b)=>a+b,0);
+  assert.ok(alpha(newShadow)>alpha(old));assert.equal(newShadow[3],0);assert.equal(newShadow.length,old.length);
+  const shadows=new ContactShadows(parent,{name:"staff-test-shadow",opacity:.54,falloff:1.55,color:"#263C43"});try{shadows.update([{x:0,y:.004,z:0,width:.60,depth:.49}]);assert.equal(shadows.count,1);const mesh=parent.getObjectByName("staff-test-shadow");assert.equal(mesh.count,1);assert.equal(mesh.material.opacity,.54);assert.equal(mesh.material.depthWrite,false);}finally{shadows.dispose();}
+ }finally{batch.dispose();for(const r of [gmp,lab]){const gs=new Set(),ms=new Set();r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}}
+});
+
+
+import {staffSilhouette} from "../src/tycoon/art/staffSilhouette.ts";
+test("R11.3 horizontal silhouette exaggeration preserves rig contacts and improves head width",()=>{
+ const bodies=new Set();
+ for(let i=0;i<24;i++)for(const attire of ["campus","gmp"]){
+  const r=createStaffRig("scientist","r11-silhouette-"+i,attire,i%2?"Giulia Riva":"Marco Riva"),gs=new Set(),ms=new Set();r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+  try{const id=r.root.userData.identity,shape=staffSilhouette(id,attire);bodies.add(id.body);assert.deepEqual(r.root.userData.silhouetteProfile,shape);assert.equal(r.head.scale.y,1);assert.ok(r.head.scale.x>1&&r.head.scale.z>1);assert.equal(r.head.position.y,.99);
+   for(const a of r.arms){assert.equal(a.joint.position.y,-.19);assert.equal(a.end.position.y,-.172);}
+   for(const l of r.legs){assert.equal(l.joint.position.y,-.19);assert.equal(l.end.position.y,-.20);}
+   for(const pose of ["idle","walking","working"]){poseStaffRig(r,pose,.4,1.3);r.root.updateMatrixWorld(true);assert.ok(Math.abs(Math.min(...r.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y)))<.006);}
+   assert.ok(gs.size<=5&&ms.size<=12);
+  }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+ }
+ assert.equal(bodies.size,3);
+});
+
+
+test("R11.4 unchanged matrices never trigger redundant GPU uploads; changed rigs remain exact",()=>{
+ const output=new THREE.Group(),scene=new THREE.Scene();scene.add(output);
+ const rigs=Array.from({length:24},(_,i)=>createStaffRig("scientist","r11-mobile-"+i,"campus","Giulia Riva"));
+ const gs=new Set(),ms=new Set();for(const r of rigs){scene.add(r.root);r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});}
+ const batch=new StaffBatch(output);
+ try{
+  batch.setRigs(rigs);batch.update();const versions=()=>output.children.map(m=>m.instanceMatrix.version),before=versions();
+  batch.update(true);assert.deepEqual(versions(),before);assert.equal(batch.stats().matrixWrites,0);assert.equal(batch.stats().uploadedBuckets,0);assert.equal(batch.stats().matrixChecks,batch.stats().parts);
+  rigs[0].root.position.x=2.3;batch.update(true);assert.ok(batch.stats().matrixWrites>0&&batch.stats().matrixWrites<=70);assert.ok(batch.stats().uploadedBuckets<=5);
+  const moved=versions();batch.update(true);assert.deepEqual(versions(),moved);
+  batch.setDetail("distant");batch.update(true);assert.equal(batch.stats().matrixWrites,0);assert.ok(batch.stats().triangles<batch.stats().fullTriangles*.3);
+  const ray=new THREE.Raycaster(new THREE.Vector3(2.3,.69,4),new THREE.Vector3(0,0,-1));scene.updateMatrixWorld(true);assert.equal(batch.pick(ray),"r11-mobile-0");
+  batch.setRigs(rigs.slice(1));batch.update();assert.equal(batch.stats().parts,rigs.slice(1).reduce((n,r)=>{r.root.traverse(o=>{if(o.isMesh)n++;});return n;},0));assert.equal(batch.pick(ray),null);
+  const shadows=new ContactShadows(scene,{name:"r11-mobile-shadows"});
+  try{const pts=[{x:0,z:0,y:.004,width:.6,depth:.49},{x:2,z:0,y:.004,width:.6,depth:.49}];shadows.update(pts);const mesh=scene.getObjectByName("r11-mobile-shadows"),version=mesh.instanceMatrix.version;shadows.update(pts);assert.equal(shadows.matrixWrites,0);assert.equal(mesh.instanceMatrix.version,version);shadows.update([pts[0],{...pts[1],x:2.4}]);assert.equal(shadows.matrixWrites,1);assert.equal(mesh.instanceMatrix.version,version+1);shadows.update([]);assert.equal(mesh.count,0);}finally{shadows.dispose();}
+ }finally{batch.dispose();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
 });

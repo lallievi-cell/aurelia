@@ -92,7 +92,7 @@ try{
  assert.equal(await page.locator(".asset canvas").count(),8);
  const cast=await page.locator(".asset").evaluateAll(cards=>cards.map(c=>({id:c.dataset.asset,version:Number(c.dataset.rigVersion),identity:JSON.parse(c.dataset.identity)})));
  assert.equal(new Set(cast.map(c=>c.identity.hair)).size,8,"each hairstyle must be visible in the cast gallery");
- assert.ok(cast.every(c=>c.version===7));
+ assert.ok(cast.every(c=>c.version===9));
  assert.equal(new Set(cast.map(c=>c.identity.presentation)).size,3);
  report.cast=cast;
  for(const [label,action] of [["front",null],["working","Al lavoro"],["side","Ruota vista"],["back","Ruota vista"]]){
@@ -105,6 +105,8 @@ try{
  await page.getByRole("button",{name:"Ruota vista",exact:true}).click();
  await page.getByRole("button",{name:"In attesa",exact:true}).click();
  await page.screenshot({path:out+"/cast-portraits.png",fullPage:true,timeout:60000});report.screenshots.push("cast-portraits.png");
+ await page.getByRole("button",{name:"Scala campus",exact:true}).click();
+ await page.screenshot({path:out+"/cast-campus-scale.png",fullPage:true,timeout:60000});report.screenshots.push("cast-campus-scale.png");
  await page.goto("http://127.0.0.1:8081/?family=outfits",{waitUntil:"domcontentloaded"});
  await page.locator('body[data-ready="true"]').waitFor({timeout:60000});
  assert.equal(await page.locator(".asset canvas").count(),4);

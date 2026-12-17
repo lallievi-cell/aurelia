@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { QualityTier } from "./renderBudget";
+import {writeChangedInstance} from "./instanceUpdates.ts";
 
 /** V2.2: presentation-only lighting. No simulation or navigation dependencies. */
 export const LIGHT_RIG = {
@@ -87,14 +88,14 @@ export function createCampusLighting(scene:THREE.Scene){
 
 export type ContactFootprint={x:number;z:number;y:number;width:number;depth:number};
 /** Small procedural opacity texture, not an external image or shader dependency. */
-export function contactShadowPixels(size=32){
+export function contactShadowPixels(size=32,falloff=2){
   const data=new Uint8Array(size*size*4);
   for(let y=0;y<size;y++)for(let x=0;x<size;x++){
     const dx=((x+.5)/size)*2-1,dy=((y+.5)/size)*2-1;
     const r=Math.sqrt(dx*dx+dy*dy);
     const alpha=Math.max(0,1-r);
     const i=(y*size+x)*4;
-    data[i]=255;data[i+1]=255;data[i+2]=255;data[i+3]=Math.round(255*alpha*alpha);
+    data[i]=255;data[i+1]=255;data[i+2]=255;data[i+3]=Math.round(255*Math.pow(alpha,Math.max(1,Math.min(4,falloff))));
   }
   return data;
 }
@@ -107,14 +108,16 @@ export class ContactShadows {
   private capacity=0;
   private name:string;
   count=0;
+  matrixWrites=0;
+  private readonly matrix=new THREE.Matrix4();
   private parent:THREE.Object3D;
-  constructor(parent:THREE.Object3D,options:{name?:string;opacity?:number}={}){
+  constructor(parent:THREE.Object3D,options:{name?:string;opacity?:number;falloff?:number;color?:string}={}){
     this.parent=parent;this.name=options.name??"aurelia-contact-shadows";
-    this.texture=new THREE.DataTexture(contactShadowPixels(),32,32,THREE.RGBAFormat);
+    this.texture=new THREE.DataTexture(contactShadowPixels(32,options.falloff??2),32,32,THREE.RGBAFormat);
     this.texture.minFilter=THREE.LinearFilter;this.texture.magFilter=THREE.LinearFilter;
     this.texture.needsUpdate=true;
     this.geometry.rotateX(-Math.PI/2);
-    this.material=new THREE.MeshBasicMaterial({color:"#304640",map:this.texture,transparent:true,opacity:options.opacity??.38,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+    this.material=new THREE.MeshBasicMaterial({color:options.color??"#304640",map:this.texture,transparent:true,opacity:options.opacity??.38,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
   }
   update(points:readonly ContactFootprint[]){
     const valid=points.filter(p=>[p.x,p.y,p.z,p.width,p.depth].every(Number.isFinite)&&p.width>0&&p.depth>0);
@@ -125,16 +128,17 @@ export class ContactShadows {
       this.mesh=new THREE.InstancedMesh(this.geometry,this.material,this.capacity);
       this.mesh.name=this.name;this.mesh.frustumCulled=false;
       this.mesh.castShadow=false;this.mesh.receiveShadow=false;this.mesh.renderOrder=1;
+      this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       this.parent.add(this.mesh);
     }
-    const matrix=new THREE.Matrix4();
+    const matrix=this.matrix;this.matrixWrites=0;
     valid.forEach((p,i)=>{
       matrix.makeScale(p.width,1,p.depth);
       matrix.setPosition(p.x,p.y,p.z);
-      this.mesh!.setMatrixAt(i,matrix);
+      if(writeChangedInstance(this.mesh!,i,matrix))this.matrixWrites++;
     });
     this.mesh.count=valid.length;this.mesh.visible=valid.length>0;
-    this.mesh.instanceMatrix.needsUpdate=true;
+    if(this.matrixWrites>0)this.mesh.instanceMatrix.needsUpdate=true;
   }
   dispose(){
     if(this.mesh){this.mesh.removeFromParent();this.mesh.dispose();this.mesh=null;}
