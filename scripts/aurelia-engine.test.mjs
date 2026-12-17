@@ -2118,3 +2118,17 @@ test("visual discovery deck follows allocation, actual crew, equipment and alter
  assert.ok(off.freeCrew.some(s=>s.id===scientistId));
  assert.equal(off.rooms.find(r=>r.id===labId).state,"staff");
 });
+
+const researchMilestoneModule=load("src/tycoon/engine/researchMilestones.ts");
+test("research progress milestones distinguish new, completed and advanced programs from terminal outcomes",()=>{
+ const p={id:"r1",code:"AUR-140",stage:"discovery",modality:"chimica",waiting:false,progress:0};
+ const events=researchMilestoneModule.researchMilestones;
+ assert.equal(events([], [p])[0].kind,"created");
+ assert.equal(events([p],[{...p,progress:1}]).length,0);
+ assert.equal(events([p],[{...p,waiting:true}])[0].kind,"completed");
+ const ready={...p,waiting:true},lead={...p,stage:"lead"};
+ assert.deepEqual(events([ready],[lead])[0],{id:"r1",code:"AUR-140",from:"discovery",to:"lead",kind:"advanced",modality:"chimica"});
+ assert.equal(events([ready],[ready]).length,0);
+ assert.equal(events([p],[{...p,stage:"failed"}]).length,0);
+ assert.equal(events([{...p,stage:"review"}],[{...p,stage:"approved"}]).length,0);
+});
