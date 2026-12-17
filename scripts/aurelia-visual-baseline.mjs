@@ -196,7 +196,9 @@ async function run(profile){
     await page.waitForFunction(()=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"null");return s&&!s.camera.moving&&!s.camera.focusedRoomId;});
 
     await next();
-    const offer=page.getByTestId("offer-pilota").filter({hasText:"Primo ordine"}).first();
+    const board=page.getByTestId("contracts-console");
+    await board.getByTestId("board-offer").filter({hasText:"Primo ordine"}).first().click();
+    const offer=board.getByTestId("contract-board-drawer").getByTestId("offer-pilota");
     await offer.getByTestId("contract-readiness").getByText("Pronto da accettare",{exact:true}).waitFor({state:"visible"});
     await offer.getByTestId("sign-offer").click();
     await page.getByRole("button",{name:"Campus",exact:true}).click();
