@@ -2101,3 +2101,20 @@ test("research station portraits cover the real lifecycle and use existing equip
  assert.equal(researchArtModule.programArt("AUR-001","biologico").modality,"biologico");
  assert.ok(researchArtModule.PROGRAM_COLORS.includes(researchArtModule.programArt("AUR-001","biologico").color));
 });
+
+const researchLabMapModule=load("src/tycoon/engine/researchLabMap.ts");
+test("visual discovery deck follows allocation, actual crew, equipment and alternative priority",()=>{
+ let {g,labId,scientistId}=setupResearch();
+ g=model.startProgram(g,"Infezioni","chimica");
+ assert.equal(typeof g,"object");
+ const before=JSON.stringify(g),v=researchLabMapModule.researchLabMap(g),lab=v.rooms.find(r=>r.id===labId);
+ assert.equal(lab.project.id,g.pipeline[0].id);
+ assert.equal(lab.crewMembers.find(s=>s.id===scientistId).active,true);
+ assert.ok(lab.gear.some(s=>s.id==="banco"&&s.powered));
+ const alt=researchLabModule.researchLabOverview(model.setResearchPriority(g,v.alternative));
+ assert.deepEqual(v.preview,{projects:alt.projects,knowledge:alt.knowledge,science:alt.science,queued:alt.queued.length});
+ assert.equal(JSON.stringify(g),before);
+ const off=researchLabMapModule.researchLabMap(model.assign(g,scientistId,null));
+ assert.ok(off.freeCrew.some(s=>s.id===scientistId));
+ assert.equal(off.rooms.find(r=>r.id===labId).state,"staff");
+});
