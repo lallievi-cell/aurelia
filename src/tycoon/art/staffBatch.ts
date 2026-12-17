@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { StaffRig } from "./staffRig";
 import type { StaffDetail } from "./staffDetail";
 import { staffTailoredGeometry } from "./staffShape.ts";
-import { staffHairShell } from "./staffHair.ts";
+import { staffHairShell,type SculptedHair } from "./staffHair.ts";
 import {writeChangedInstance} from "./instanceUpdates.ts";
 import {staffHeadGeometry} from "./staffHead.ts";
 
@@ -36,7 +36,7 @@ export class StaffBatch {
   // All source primitives are unit-sized; retain bounding dimensions and matrices.
   let geometry:THREE.BufferGeometry;
   if(source.userData.staffShape==="sculpted-head")geometry=staffHeadGeometry(this.detail);
-  else if(source.type==="SphereGeometry"&&(source as THREE.SphereGeometry).parameters.thetaLength<Math.PI)geometry=staffHairShell(this.detail);
+  else if(typeof source.userData.staffHair==="string")geometry=staffHairShell(this.detail,source.userData.staffHair as SculptedHair);
   else if(source.type==="SphereGeometry")geometry=new THREE.SphereGeometry(1,medium?10:6,medium?7:4);
   else if(source.type==="CylinderGeometry")geometry=new THREE.CylinderGeometry(1,1,1,medium?8:5);
   else if(source.type==="LatheGeometry")geometry=staffTailoredGeometry(this.detail);

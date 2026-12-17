@@ -28,7 +28,7 @@ const palette:Record<Role,{coat:string;trousers:string;gloves:string;cover:strin
  commercial:{coat:"#3B716D",trousers:"#384F50",gloves:"#D5AE88",cover:"#694D36",accent:"#78B8A7"},
 };
 export function staffSeed(id:string){let h=2166136261;for(let i=0;i<id.length;i++)h=Math.imul(h^id.charCodeAt(i),16777619);return (h>>>0)/4294967296;}
-export const STAFF_RIG_VERSION=12;
+export const STAFF_RIG_VERSION=13;
 export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultStaffAttire(role),name=""):StaffRig{
  const seed=staffSeed(id),base=palette[role],root=new THREE.Group(),body=new THREE.Group();
  const gmp=attire==="gmp",office=attire==="campus";
@@ -51,7 +51,7 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
  const width=identity.body==="slim"?.90:identity.body==="broad"?1.13:1;
  const headWidth=identity.face==="round"?.141:identity.face==="oval"?.121:identity.face==="square"?.139:.128;
  const headHeight=identity.face==="oval"?.161:identity.face==="round"?.143:.151;
- root.userData.identity=identity;root.userData.silhouette="isometric-r11";root.userData.silhouetteProfile=shape;root.userData.faceFinish="sculpted-r12a";root.userData.limbFinish="continuous-r12b";root.userData.outfit=outfit;root.userData.garmentFinish="tailored-r12c";root.userData.garmentProfile=cut;root.userData.wardrobeDetails=details;root.userData.materialFinish="r11-contrast";
+ root.userData.identity=identity;root.userData.silhouette="isometric-r11";root.userData.silhouetteProfile=shape;root.userData.faceFinish="sculpted-r12a";root.userData.hairFinish="sculpted-r12d";root.userData.limbFinish="continuous-r12b";root.userData.outfit=outfit;root.userData.garmentFinish="tailored-r12c";root.userData.garmentProfile=cut;root.userData.wardrobeDetails=details;root.userData.materialFinish="r11-contrast";
  sphere(body,trousers,0,.47,0,.137*width,.088,.10);
  // The silhouette, neckline and closure are independent garment choices.
  const garmentDepth=identity.body==="broad"?1.10:identity.body==="slim"?.94:1;
@@ -104,18 +104,11 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
  }else{
   const faceBase=mesh(head,staffHeadGeometry(),skin,0,0,0,headWidth,headHeight,.122);faceBase.name="staff-exposed-face";
   // A genuinely shaved scalp has no colored cap. The sculpted upper head is unchanged.
-  if(identity.hair!=="shaved"){const hairShell=mesh(head,staffHairShell(),cover,0,0,0,headWidth*1.075,headHeight*1.075,.122*1.075);hairShell.name="staff-hair-shell";}
+  if(identity.hair!=="shaved"){const hairShell=mesh(head,staffHairShell("close",identity.hair),cover,0,0,0,headWidth*1.075,headHeight*1.075,.122*1.075);hairShell.name="staff-hair-shell";}
   for(const x of [-headWidth,headWidth])sphere(head,skin,x,-.018,.006,.020,.034,.025);
-  switch(identity.hair){
-   case "crop":sphere(head,cover,0,.103,-.012,.121,.043,.102);break;
-   case "sweep":sphere(head,cover,-.055,.105,.043,.079,.049,.083);sphere(head,cover,.100,.035,-.03,.030,.055,.075);break;
-   case "quiff":sphere(head,cover,.035,.126,.040,.092,.063,.078);break;
-   case "curls":for(const [x,y,z] of [[-.09,.09,.015],[-.045,.133,.035],[.015,.145,.015],[.075,.116,.018],[.10,.058,-.03]])sphere(head,cover,x!,y!,z!,.056*shape.hairMass,.055,.056*shape.hairMass);break;
-   case "bob":for(const x of [-.108,.108])sphere(head,cover,x,-.016,-.025,.046*shape.hairMass,.112,.103*shape.hairMass);sphere(head,cover,0,-.036,-.088,.114,.095,.044);break;
-   case "bun":sphere(head,cover,0,.095,-.124,.068,.071,.066);break;
-   case "ponytail":sphere(head,cover,0,.04,-.125,.055,.062,.060);sphere(head,cover,0,-.054,-.138,.053,.115,.051);break;
-   case "shaved":break;
-  }
+  // Tied styles retain one shaped attachment, not a row of separate curls.
+  if(identity.hair==="bun"){const knot=sphere(head,cover,0,.082,-.124,.061,.059,.058);knot.name="staff-hair-knot";}
+  if(identity.hair==="ponytail"){const tail=sphere(head,cover,0,-.015,-.143,.047,.124,.057);tail.rotation.x=-.19;tail.name="staff-hair-tail";}
   const eyeSpacing=.045+faceSeed*.010,withGlasses=!medical&&identity.glasses;
   for(const x of [-eyeSpacing,eyeSpacing]){
    // Eyes are layered in the same animated local transform, including the blink.
