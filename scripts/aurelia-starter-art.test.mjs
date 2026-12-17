@@ -990,3 +990,20 @@ test("R5 tailored profile retains shoulder, waist, end caps and mobile LOD budge
   }
  }finally{geometries.forEach(g=>g.dispose());}
 });
+
+
+test("R5b GMP protective head has no exposed skin or facial hair geometry",()=>{
+ for(const name of ["Giulia Riva","Marco Conti","Noor Sala"]){
+  for(let i=0;i<8;i++){
+   const id="gmp-cover-"+i;const covered=createStaffRig("operator",id,"gmp",name),civil=createStaffRig("operator",id,"campus",name);
+   try{
+    assert.deepEqual(covered.root.userData.identity,civil.root.userData.identity);
+    assert.ok(covered.head.getObjectByName("staff-gmp-hood"));
+    assert.equal(covered.head.getObjectByName("staff-exposed-face"),undefined);
+    assert.ok(civil.head.getObjectByName("staff-exposed-face"));
+    assert.equal(covered.face.eyes.length+covered.face.brows.length+covered.face.mouth.length,0);
+    covered.head.traverse(o=>{if(o.isMesh)assert.notEqual("#"+o.material.color.getHexString(),covered.root.userData.identity.skin.toLowerCase());});
+   }finally{for(const r of [covered,civil]){const gs=new Set(),ms=new Set();r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}}
+  }
+ }
+});

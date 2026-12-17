@@ -47,7 +47,7 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
  const headWidth=identity.face==="round"?.141:identity.face==="oval"?.121:identity.face==="square"?.139:.128;
  const headHeight=identity.face==="oval"?.161:identity.face==="round"?.143:.151;
  root.userData.identity=identity;root.userData.silhouette="tailored-r5";
- sphere(body,trousers,0,.47,0,.145,.105,.10);
+ sphere(body,trousers,0,.47,0,.137*width,.088,.10);
  // One continuous tailored garment silhouette rather than stacked torso spheres.
  tube(body,coat,0,.662,0,.185*width,.388,.125*(identity.body==="broad"?1.10:identity.body==="slim"?.94:1));
  sphere(body,coat,0,.775,0,.161*width,.068,.109);
@@ -71,16 +71,16 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
  if(office)cube(body,accent,0,.70,.123,.039,.135,.015);
  const head=new THREE.Group();head.position.y=.99;body.add(head);
  const face:Face={eyes:[],brows:[],mouth:[]};
- sphere(head,skin,0,0,0,headWidth,headHeight,.122);
  if(gmp){
   // Full hood with a visible curved visor and respirator panel.
-  sphere(head,cover,0,.015,-.024,.144,.157,.129);
+  const hood=sphere(head,cover,0,.015,-.014,.148,.160,.139);hood.name="staff-gmp-hood";
   sphere(head,cover,0,-.112,-.007,.115,.057,.105);
   sphere(head,gloves,0,-.055,.111,.100,.046,.039);
   sphere(head,dark,0,.019,.113,.112,.043,.034);
   for(const x of [-.052,.052])sphere(head,accent,x,.023,.139,.047,.026,.013);
   cube(head,paper,-.045,.036,.152,.025,.009,.005);
  }else{
+  const faceBase=sphere(head,skin,0,0,0,headWidth,headHeight,.122);faceBase.name="staff-exposed-face";
   if(identity.hair!=="shaved")sphere(head,cover,0,.062,-.026,headWidth+.006,.101,.125);
   sphere(head,skin,0,-.012,.045,headWidth*.89,headHeight*.81,.084);
   for(const x of [-headWidth,headWidth])sphere(head,skin,x,-.018,.006,.020,.034,.025);
@@ -114,10 +114,10 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
  const arms=[] as Limb[],legs=[] as Limb[];
  for(const side of [-1,1]){
   const pivot=new THREE.Group();pivot.position.set(side*.176*width,.778,0);body.add(pivot);
-  sphere(pivot,coat,0,-.032,0,.069,.078,.073);
+  sphere(pivot,coat,0,-.037,0,.067,.068,.071);
   tube(pivot,coat,0,-.108,0,.062,.183,.066);
   const joint=new THREE.Group();joint.position.y=-.19;pivot.add(joint);
-  sphere(joint,coat,0,0,0,.056,.055,.056);
+  sphere(joint,coat,0,0,0,.052,.045,.054);
   tube(joint,coat,0,-.078,0,.053,.166,.057);
   tube(joint,office?cover:coat,0,-.151,0,.049,.032,.051);
   const end=new THREE.Group();end.position.y=-.172;joint.add(end);
