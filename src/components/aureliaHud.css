@@ -825,3 +825,22 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
 .aurelia-finance-console .aurelia-finance-advanced{min-height:44px}
 @media(max-width:650px){.aurelia-finance-console{gap:9px}.aurelia-finance-quicknav{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.aurelia-finance-console *{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+/* MG6.2a: short diegetic event cards, no additional HUD row or overlay hit area. */
+.aurelia-shell .aurelia-feedback{align-items:center;gap:8px;padding:5px 6px 5px 8px;border:1px solid #91a995;border-left:3px solid #91bea0;background:linear-gradient(125deg,#294b3f,#192f2c);box-shadow:0 4px 14px #172e3550,inset 0 1px #b1c2a233;border-radius:9px;animation:aurelia-event-in .18s ease-out both}
+.aurelia-shell .aurelia-feedback[data-tone="success"]{border-left-color:#d6b16e}
+.aurelia-shell .aurelia-feedback[data-kind="delivery"]{border-color:#d6b16e;background:linear-gradient(125deg,#3b5948,#243d33)}
+.aurelia-shell .aurelia-feedback[data-tone="warning"]{background:linear-gradient(#fff4dc,#f1ddba);border-color:#b77c2c;color:#563718}
+.aurelia-shell .aurelia-feedback-emblem{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border-radius:8px;background:#102b26;color:#c3dfc5;box-shadow:inset 0 1px 3px #142720,0 1px #b0c1a34d}
+.aurelia-shell .aurelia-feedback[data-tone="success"] .aurelia-feedback-emblem{background:linear-gradient(#ead7a4,#c4a164);color:#284438;box-shadow:inset 0 1px #fff2ca}
+.aurelia-shell .aurelia-feedback[data-tone="warning"] .aurelia-feedback-emblem{background:#e8c994;color:#73481c;box-shadow:inset 0 1px #fff3da}
+.aurelia-shell .aurelia-feedback-label{display:block;text-transform:uppercase;line-height:1.2;color:#b8d5bc}
+.aurelia-shell .aurelia-feedback[data-tone="success"] .aurelia-feedback-label{color:#e9d39f}
+.aurelia-shell .aurelia-feedback[data-tone="warning"] .aurelia-feedback-label{color:#795221}
+.aurelia-shell .aurelia-feedback-message p{font-size:13px;font-weight:700;line-height:1.2}
+.aurelia-shell .aurelia-feedback-detail{display:block;color:#e8d9af;font-size:11px;line-height:1.3;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.aurelia-shell .aurelia-feedback button{flex-shrink:0;background:#ffffff0b}
+.aurelia-shell .aurelia-feedback button svg{width:18px;height:18px}
+@keyframes aurelia-event-in{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+@media(orientation:landscape) and (max-height:600px){.aurelia-shell .aurelia-feedback{padding-block:3px}.aurelia-shell .aurelia-feedback-emblem{width:30px;height:30px;flex-basis:30px}}
+@media(prefers-reduced-motion:reduce){.aurelia-shell .aurelia-feedback{animation:none}}

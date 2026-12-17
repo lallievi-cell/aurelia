@@ -340,7 +340,12 @@ try{
    await feedback.waitFor({state:"visible"});
    await page.waitForFunction(()=>!document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.buildPreview);
    assert.equal(await feedback.getAttribute("data-tone"),"success");
+   assert.equal(await feedback.getAttribute("data-kind"),"construction");
+   assert.equal(await feedback.locator(".aurelia-feedback-emblem svg").count(),1);
    assert.ok((await feedback.innerText()).includes("costruita"));
+   assert.ok(await feedback.evaluate(el=>{const r=el.getBoundingClientRect(),s=el.closest('[data-testid="game-stage"]').getBoundingClientRect();return r.left>=s.left-1&&r.right<=s.right+1&&r.top>=s.top-1&&r.bottom<=s.bottom+1;}));
+   await feedback.getByRole("button",{name:"Chiudi notifica",exact:true}).focus();
+   assert.equal(await feedback.getAttribute("data-paused"),"true");
    await feedback.getByRole("button",{name:"Chiudi notifica",exact:true}).click();
    const afterBuild=await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")));
    const created=afterBuild.rooms.find(r=>!beforeBuild.rooms.some(p=>p.id===r.id));
