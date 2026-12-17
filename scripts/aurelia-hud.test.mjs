@@ -694,6 +694,11 @@ try{
    }
    await historyPeriods.getByRole("button",{name:"24 sett.",exact:true}).click();
    assert.equal(await finance.evaluate(el=>el.scrollWidth>el.clientWidth+2),false);
+   const profitability=finance.getByTestId("finance-profitability");
+   const profitabilityPeriod=profitability.getByRole("group",{name:"Periodo redditività"});
+   await profitabilityPeriod.getByRole("button",{name:"12 sett.",exact:true}).click();
+   assert.equal(await profitabilityPeriod.getByRole("button",{name:"12 sett.",exact:true}).getAttribute("aria-pressed"),"true");
+   await profitabilityPeriod.getByRole("button",{name:"1 sett.",exact:true}).click();
    await capture(page,p,"finance-overview");
    const sections=finance.getByRole("group",{name:"Sezioni bilancio"});
    await sections.getByRole("button",{name:"Prestiti",exact:true}).click();
