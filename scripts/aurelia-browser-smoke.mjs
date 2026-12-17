@@ -149,7 +149,7 @@ async function run(profile){
     await board.getByTestId("board-lines").click();
     const dispatch=board.getByTestId("contract-dispatch");
     await dispatch.getByTestId("dispatch-job-select").selectOption(offerId);
-    const line=dispatch.getByTestId("dispatch-line").filter({has:dispatch.getByTestId("dispatch-pin").filter({hasText:"Preferisci linea"})}).first();
+    const line=dispatch.getByTestId("dispatch-line").filter({has:page.getByTestId("dispatch-pin").filter({hasText:"Preferisci linea"})}).first();
     const roomId=await line.getAttribute("data-room-id");
     assert.ok(roomId,"compatible line missing");
     await line.getByTestId("dispatch-pin").click();
