@@ -128,3 +128,18 @@
 .aurelia-welfare-visit button{min-height:44px;border:1px solid #9cad99;border-radius:6px;font-size:.73rem}
 @media(max-width:390px){.aurelia-personnel-tools button{padding-inline:6px;font-size:.72rem}.aurelia-welfare-readouts{padding-inline:3px;gap:3px}.aurelia-welfare-readouts>div,.aurelia-welfare-readouts>button{padding:3px}.aurelia-welfare-readouts small{font-size:.58rem}}
 @media(max-height:500px) and (orientation:landscape){.aurelia-welfare-deck{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);grid-template-rows:auto minmax(0,1fr) auto}.aurelia-welfare-deck>.aurelia-personnel-command{grid-area:1/1}.aurelia-welfare-readouts{grid-area:1/2;padding:2px;gap:3px}.aurelia-welfare-track{grid-area:2/1/3/3;padding:4px;gap:5px}.aurelia-welfare-station{grid-template-columns: minmax(70px,1fr) minmax(90px,1.1fr);padding:5px;gap:4px}.aurelia-welfare-art{grid-column:1;grid-row:1/3;max-height:100px}.aurelia-welfare-station>header{grid-column:2}.aurelia-welfare-station-body{grid-column:2}.aurelia-welfare-footnote{grid-area:3/1/4/3}}
+
+/* MG5f.1 — shared character dossier, on the campus and in the roster. */
+.aurelia-staff-context-hero{display:grid;grid-template-columns:clamp(54px,18%,78px) minmax(0,1fr);align-items:start;gap:9px;min-width:0}
+.aurelia-staff-context-hero .aurelia-personnel-emblem{width:100%;aspect-ratio:1;min-height:0;align-self:start}
+.aurelia-staff-context-copy{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.aurelia-staff-context-name{font-size:.95rem;line-height:1.15}
+.aurelia-staff-context-pose{justify-self:start;max-width:100%;border:1px solid #9db19c;border-radius:5px;background:#dce7d7;color:#23483f;font-size:.74rem;font-weight:700;padding:3px 6px;line-height:1.2}
+.aurelia-staff-context-pose[data-pose=blocked]{background:#f2ded2;color:#843c27;border-color:#bf8974}
+.aurelia-staff-context-pose[data-pose=resting]{background:#e8e2c6;color:#635222;border-color:#bca674}
+.aurelia-staff-location{display:grid;gap:6px;min-width:0;grid-template-columns:repeat(2,minmax(0,1fr))}
+.aurelia-staff-location>div{display:grid;align-content:start;min-width:0;gap:5px;padding:7px;background:#e2e8da;color:#23483f;border:1px solid #9db19c;border-radius:7px;overflow-wrap:anywhere}
+.aurelia-staff-location small{font-size:.68rem;color:#436458}
+.aurelia-staff-location strong{font-size:.8rem;line-height:1.2}
+.aurelia-staff-location button{white-space:normal;min-height:44px;width:100%}
+@media(max-width:360px){.aurelia-staff-location{grid-template-columns:1fr}}

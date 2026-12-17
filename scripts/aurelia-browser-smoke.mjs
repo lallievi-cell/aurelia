@@ -324,15 +324,33 @@ async function run(profile){
     const staffSheet=page.getByTestId("staff-inspector");
     await staffSheet.waitFor({state:"visible"});
     assert.equal(await staffSheet.getAttribute("data-staff-id"),operator.id);
-    result.steps.push("staff-roster-inspection");
+    const selectedState=await read(page);
+    const selectedPerson=selectedState.staff.find(s=>s.id===operator.id);
+    const selectedPosition=selectedState.staffMotion?.[operator.id]?.cell;
+    assert.ok(selectedPosition,"arrived worker must have a recorded position");
+    const actualRoom=selectedState.tiles[selectedPosition.r]?.[selectedPosition.c]?.roomId??"";
+    assert.equal(await staffSheet.getByTestId("staff-physical-room").getAttribute("data-room-id"),actualRoom);
+    assert.equal(await staffSheet.getByTestId("staff-assigned-room").getAttribute("data-room-id"),selectedPerson.roomId??"");
+    assert.equal(await staffSheet.getByTestId("staff-context-hero").getByTestId("personnel-portrait-"+operator.id).count(),1);
+    result.steps.push("staff-roster-inspection","staff-context-location");
     const staffCanvas=page.getByTestId("campus-scene").locator("canvas");
     await page.waitForFunction(id=>document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.selectedStaff===id,operator.id);
+    await page.waitForFunction(id=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.camera?.focusedStaffId===id&&s.camera.moving===false&&!!s.camera.safeRect;},operator.id,{timeout:15000});
     const beforeFocus=JSON.parse(await staffCanvas.getAttribute("data-render-stats")||"{}").frames??0;
     await page.getByRole("button",{name:"Inquadra dipendente 3D",exact:true}).click();
     await page.waitForFunction(before=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.frames>before&&s.camera?.moving===false;},beforeFocus);
-    result.steps.push("staff-selection-focus");
+    const focusAngle=JSON.parse(await staffCanvas.getAttribute("data-render-stats")||"{}").camera.angle;
+    await page.getByRole("button",{name:"Ruota 3D a destra",exact:true}).click();
+    await page.waitForFunction(({id,angle})=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.camera?.focusedStaffId===id&&s.camera.moving===false&&Math.abs(Math.cos(s.camera.angle-angle))<.05&&!!s.camera.safeRect;},{id:operator.id,angle:focusAngle},{timeout:15000});
+    const statusBadges=JSON.parse(await staffCanvas.getAttribute("data-staff-status-badges")||"[]");
+    assert.equal(statusBadges.length,1,"normal map shows only the selected staff status");
+    assert.equal(statusBadges[0].id,operator.id);
+    assert.ok(["walking","blocked","idle","waiting","ready","working","support","resting"].includes(statusBadges[0].pose));
+    assert.ok(Number.isFinite(statusBadges[0].x)&&Number.isFinite(statusBadges[0].y));
+    result.steps.push("staff-selection-focus","staff-focus-rotation","staff-world-status");
     await page.getByRole("button",{name:"Chiudi scheda",exact:true}).click();
-    await page.waitForFunction(()=>!document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.selectedStaff);
+    await page.waitForFunction(()=>{const c=document.querySelector('[data-testid="campus-scene"] canvas');return !c?.dataset.selectedStaff&&JSON.parse(c?.dataset.renderStats||"{}").camera?.focusedStaffId===null;});
+    await page.waitForFunction(()=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.staffStatusBadges||"[]").length===0);
     // A real worker may be occluded at the original camera angle. Try the
     // displayed head/chest/marker and rotate the camera if none is visible.
     // Success still requires a genuine pointer selection of this exact ID.

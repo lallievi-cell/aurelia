@@ -166,6 +166,12 @@ export const Campus3D: React.FC<Campus3DProps> = ({
     return ()=>ro.disconnect();
   },[inspectorOpen,selectedRoomId,selectedStaffId]);
 
+  // Entering the campus from a dossier should actually frame the employee.
+  // Normal canvas picks happen after mount and leave the player's camera alone.
+  useEffect(()=>{
+    if(selectedStaffId&&!movingRoomId&&!buildPreviewType)campusRef.current?.focusSelectedStaff();
+  },[]);
+
   // Move and demolition are mutually exclusive interaction modes.
   useEffect(() => {
     if(movingRoomId)setBulldozer(false);
