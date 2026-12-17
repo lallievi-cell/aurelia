@@ -835,6 +835,21 @@ try{
      await comparison.getByRole("button",{name:"Chiudi confronto"}).click();
    }
    await staff.getByRole("button",{name:"Squadra",exact:true}).click();
+   await staff.getByTestId("personnel-welfare").click();
+   assert.equal(await staff.getAttribute("data-view"),"welfare");
+   assert.equal(await staff.getByTestId("welfare-deck-metrics").locator(":scope > *").count(),5);
+   for(const type of ["lounge","canteen"]){
+     assert.equal(await staff.getByTestId("welfare-station-"+type).count(),1);
+     assert.equal(await staff.getByTestId("welfare-art-"+type).count(),1);
+   }
+   await capture(page,p,"personnel-welfare");
+   for(const key of ["people","visits"]){
+     await staff.getByTestId("welfare-"+key).click();
+     await staff.getByTestId("welfare-deck-detail").waitFor({state:"visible"});
+     await page.keyboard.press("Escape");
+     assert.equal(await staff.getByTestId("welfare-deck-detail").count(),0);
+   }
+   await staff.getByRole("button",{name:"Squadra",exact:true}).click();
    await staff.getByTestId("personnel-management").click();
    assert.equal(await staff.getAttribute("data-view"),"management");
    assert.equal(await staff.getByTestId("staff-metrics").locator("> div").count(),4);
