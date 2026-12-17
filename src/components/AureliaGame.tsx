@@ -1789,6 +1789,8 @@ function TechnologyMap({overview,selected,onSelect}:{overview:ReturnType<typeof 
  const scroll=useRef<HTMLDivElement>(null);
  const [zoom,setZoom]=useState(1);
  const [mapBranch,setMapBranch]=useState<Branch|"all">("all");
+ const drag=useRef<{x:number;y:number;left:number;top:number;active:boolean}|null>(null);
+ const moved=useRef(false);
  const jumpTo=(id:TechId)=>{
   const node=layout.nodes.find(n=>n.id===id);
   const el=scroll.current;
@@ -1804,22 +1806,22 @@ function TechnologyMap({overview,selected,onSelect}:{overview:ReturnType<typeof 
  const selectedNode=layout.nodes.find(n=>n.id===selected);
  const related=new Set<TechId>(selectedNode?[selectedNode.id,...selectedNode.need,...selectedNode.unlocks]:[]);
  const labels:Record<string,string>={ready:"Disponibile",blocked:"Bloccata",owned:"Sbloccata",mastered:"Approfondita"};
- return <details className="aurelia-inspector-disclosure aurelia-technology-map" data-testid="technology-map">
-   <summary><span><strong>Albero tecnologico</strong><small>{layout.nodes.length} tecnologie · {layout.edges.length} dipendenze</small></span><ChevronDown className="h-4 w-4" aria-hidden="true"/></summary>
+ useEffect(()=>{const root=layout.nodes.find(n=>n.depth===0);if(root)jumpTo(root.id);},[]);
+ return <section className="aurelia-technology-map aurelia-atlas-map" data-testid="technology-map" aria-label="Albero tecnologico">
    <div className="aurelia-technology-map-body">
-    <p className="text-sm text-mist">Scorri la mappa e seleziona un nodo. I collegamenti tratteggiati attraversano rami diversi.</p>
-    <div className="aurelia-tech-map-legend">{Object.entries(labels).map(([state,label])=><span key={state} data-state={state}><i/>{label}</span>)}</div>
+    <div className="aurelia-atlas-tools">
     <div className="aurelia-tech-map-controls" role="group" aria-label="Navigazione albero"><button type="button" aria-label="Riduci zoom" disabled={zoom<=.75} onClick={()=>changeZoom(Math.max(.75,zoom-.25))}><Minus size={16}/></button><button type="button" onClick={()=>changeZoom(1)} aria-label="Ripristina zoom">{Math.round(zoom*100)}%</button><button type="button" aria-label="Aumenta zoom" disabled={zoom>=1.5} onClick={()=>changeZoom(Math.min(1.5,zoom+.25))}><Plus size={16}/></button><button type="button" onClick={()=>{scroll.current?.scrollTo({left:0,top:0,behavior:"instant"});setMapBranch("all");}}>Origine</button>{selected&&<button type="button" onClick={()=>jumpTo(selected)}>Centra selezione</button>}</div>
     <div className="aurelia-tech-map-branches" role="group" aria-label="Evidenzia ramo nell’albero">{(["all","casa","impianto","qualita","molecole"] as const).map(id=><button type="button" key={id} aria-pressed={mapBranch===id} onClick={()=>{setMapBranch(id);const first=layout.nodes.find(n=>n.branch===id);if(first)jumpTo(first.id);}}>{id==="all"?"Tutti":BRANCH_LABEL[id]}</button>)}</div>
-    <div ref={scroll} className="aurelia-tech-map-scroll" tabIndex={0} role="region" aria-label="Mappa delle dipendenze tecnologiche" data-testid="technology-map-scroll">
+    </div>
+    <div ref={scroll} className="aurelia-tech-map-scroll" onPointerDown={e=>{moved.current=false;if(e.pointerType!=="mouse"||e.button!==0)return;drag.current={x:e.clientX,y:e.clientY,left:e.currentTarget.scrollLeft,top:e.currentTarget.scrollTop,active:false};}} onPointerMove={e=>{const d=drag.current;if(!d||e.buttons!==1)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(!d.active&&Math.hypot(dx,dy)<6)return;d.active=true;moved.current=true;e.currentTarget.setPointerCapture(e.pointerId);e.currentTarget.scrollLeft=d.left-dx;e.currentTarget.scrollTop=d.top-dy;}} onPointerUp={()=>{drag.current=null;}} onPointerCancel={()=>{drag.current=null;}} onClickCapture={e=>{if(moved.current){e.preventDefault();e.stopPropagation();moved.current=false;}}} tabIndex={0} role="region" aria-label="Mappa delle dipendenze tecnologiche" data-testid="technology-map-scroll">
       <div className="aurelia-tech-map-extent" style={{width:layout.width*zoom,height:layout.height*zoom}}><div className="aurelia-tech-map-canvas" style={{width:layout.width,height:layout.height,transform:"scale("+zoom+")",transformOrigin:"top left"}}>
         <svg width={layout.width} height={layout.height} className="aurelia-tech-map-edges" aria-hidden="true"><defs><marker id="aurelia-tech-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L6 3 L0 6 Z" fill="context-stroke"/></marker></defs>{layout.edges.map(edge=><path key={edge.from+"-"+edge.to} data-edge={edge.from+"-"+edge.to} data-cross={edge.crossBranch} data-highlight={selected!==null&&(edge.from===selected||edge.to===selected)} data-dim={selected!==null&&edge.from!==selected&&edge.to!==selected} d={edge.path} markerEnd="url(#aurelia-tech-arrow)"/>)}</svg>
-        {layout.nodes.map(node=>{const row=rowById.get(node.id)!;return <button type="button" className="aurelia-tech-map-node" key={node.id} style={{left:node.x,top:node.y,width:node.width,height:node.height}} data-testid={"tech-node-"+node.id} data-state={row.state} data-related={(selected===null||related.has(node.id))&&(mapBranch==="all"||node.branch===mapBranch||node.id===selected)} aria-pressed={selected===node.id} onClick={()=>onSelect(node.id)}><small>{BRANCH_LABEL[node.branch]}</small><strong>{row.tech.name}</strong><span>{labels[row.state]}</span></button>;})}
+        {layout.nodes.map(node=>{const row=rowById.get(node.id)!;return <button type="button" className="aurelia-tech-map-node" key={node.id} style={{left:node.x,top:node.y,width:node.width,height:node.height}} data-testid={"tech-node-"+node.id} data-state={row.state} data-related={(selected===null||related.has(node.id))&&(mapBranch==="all"||node.branch===mapBranch||node.id===selected)} aria-pressed={selected===node.id} onClick={()=>onSelect(node.id)}><i className="aurelia-atlas-medallion" data-branch={node.branch}><AtelierIcon name={node.branch==="casa"?"campus":node.branch==="impianto"?"reactor":node.branch==="qualita"?"quality":"research"}/></i><div className="aurelia-atlas-node-copy"><small>{BRANCH_LABEL[node.branch]}</small><strong>{row.tech.name}</strong><span>{labels[row.state]}</span></div></button>;})}
       </div></div>
     </div>
-    {selectedNode&&<div className="aurelia-tech-map-selection" aria-live="polite"><strong>{rowById.get(selectedNode.id)?.tech.name}</strong><span>Prerequisiti diretti: {selectedNode.need.length?selectedNode.need.map(id=>rowById.get(id)?.tech.name).join(" · "):"Nessuno"}</span><span>Consente di proseguire verso: {selectedNode.unlocks.length?selectedNode.unlocks.map(id=>rowById.get(id)?.tech.name).join(" · "):"Nessuna tecnologia successiva"}</span></div>}
+    <div className="aurelia-atlas-key">{Object.entries(labels).map(([state,label])=><span key={state} data-state={state}><i/>{label}</span>)}</div>
    </div>
- </details>;
+ </section>;
 }
 function TechnologyUnlockPreview({item}:{item:TechnologyUnlock}){
  const host=useRef<HTMLDivElement>(null);
@@ -1872,6 +1874,8 @@ function MasteryOverviewPanel({game,onSelect}:{game:Game;onSelect:(id:TechId)=>v
 function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string) => void;onRoom:(id:string)=>void }) {
   const branches = ["casa", "impianto", "qualita", "molecole"] as const;
   const [branch, setBranch] = useState<Branch>("casa");
+  const [view,setView]=useState<"atlas"|"catalogue">("atlas");
+  const [inspect,setInspect]=useState(false);
   const rate = scienceRate(game);
   const overview=technologyOverview(game);
   const ready=(id:Branch)=>overview.branches.find(b=>b.branch===id)?.ready??0;
@@ -1885,17 +1889,22 @@ function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string
     target?.scrollIntoView({block:"start",behavior:"instant"});
     target?.focus({preventScroll:true});
     setTechTarget(null);
-  },[techTarget,branch,techFilter]);
+  },[techTarget,branch,techFilter,view,inspect]);
   const term=query.trim().toLocaleLowerCase("it");
   const list=overview.rows.filter(r=>(term?[r.tech.name,r.tech.blurb,BRANCH_LABEL[r.tech.branch]].join(" ").toLocaleLowerCase("it").includes(term):r.tech.branch===branch)&&(techFilter==="all"||(techFilter==="owned"?r.state==="owned"||r.state==="mastered":r.state===techFilter)));
+  const selectedRow=overview.rows.find(r=>r.tech.id===selectedTech);
+  const selectNode=(id:TechId)=>{const row=overview.rows.find(r=>r.tech.id===id);if(!row)return;setSelectedTech(id);setBranch(row.tech.branch);setTechFilter("all");setQuery("");};
+  const showDetail=()=>{if(selectedTech){setInspect(true);setTechTarget(selectedTech);}};
+  const shown=view==="atlas"?(inspect&&selectedRow?[selectedRow]:[]):list;
   return (
-    <div data-testid="technology-console" className="aurelia-science-console atelier-console atelier-technologies aurelia-technology-workbench mx-auto grid gap-3">
+    <div data-view={view} data-testid="technology-console" className="aurelia-science-console atelier-console atelier-technologies aurelia-technology-workbench mx-auto grid gap-3">
+      <div className="aurelia-atlas-command"><div className="aurelia-atlas-title"><AtelierIcon name="tech"/><div><strong>Atlante tecnologico</strong><small>{overview.owned}/{overview.rows.length} sbloccate · {overview.ready} disponibili</small></div></div><div className="aurelia-atlas-balance"><strong>{Math.floor(game.science)} <AtelierIcon name="research"/></strong><small>+{rate.toFixed(1)}/sett.</small></div><div role="group" aria-label="Vista tecnologie" className="aurelia-atlas-switch"><button type="button" aria-pressed={view==="atlas"} onClick={()=>{setView("atlas");setInspect(false);}}>Albero</button><button type="button" aria-pressed={view==="catalogue"} onClick={()=>{setView("catalogue");setInspect(false);}}>Catalogo</button></div></div>
+      {view==="atlas"&&<div className="aurelia-atlas-stage"><TechnologyMap overview={overview} selected={selectedTech} onSelect={selectNode}/>{selectedRow&&<div className="aurelia-atlas-selection" data-testid="technology-atlas-selection"><div><strong>{selectedRow.tech.name}</strong><small>{selectedRow.gate??(selectedRow.state==="ready"?"Ricerca disponibile":selectedRow.state==="mastered"?"Approfondita":"Sbloccata")}</small></div><button type="button" data-testid="tech-map-open-detail" onClick={showDetail}>Apri scheda</button><button type="button" aria-label="Deseleziona tecnologia" onClick={()=>{setSelectedTech(null);setInspect(false);}}><X size={17}/></button></div>}</div>}
+      {view==="catalogue"&&<>
       <header className="aurelia-science-hero aurelia-research-masthead"><div className="aurelia-research-emblem" aria-hidden="true"><AtelierIcon name="tech"/></div><div><p className="aurelia-science-kicker">INGEGNERIA E INNOVAZIONE · AURELIA</p><h2 className="font-display">Tecnologie</h2><p className="text-sm">Pianifica gli investimenti e le capacità future del campus.</p></div><div className="aurelia-research-brief"><span>{Math.floor(game.science)} punti conoscenza</span><small>+{rate.toFixed(1).replace(".",",")}/sett.</small></div></header>
       <div className="aurelia-research-summary" data-testid="technology-status-summary"><div><small>Sbloccate</small><strong>{overview.owned}/{overview.rows.length}</strong></div><div><small>Disponibili</small><strong>{overview.ready}</strong></div><div><small>Bloccate</small><strong>{overview.blocked}</strong></div><div><small>Approfondite</small><strong>{overview.mastered}</strong></div></div>
       <ResearchCapacity game={game} apply={apply} onRoom={onRoom}/>
       <MasteryOverviewPanel game={game} onSelect={id=>{const target=overview.rows.find(r=>r.tech.id===id);if(target){setSelectedTech(id);setBranch(target.tech.branch);setTechFilter("all");setQuery("");setTechTarget(id);}}}/>
-      <TechnologyMap overview={overview} selected={selectedTech} onSelect={id=>{const row=overview.rows.find(r=>r.tech.id===id);if(!row)return;setSelectedTech(id);setBranch(row.tech.branch);setTechFilter("all");setQuery("");}}/>
-      {selectedTech&&<button type="button" className="aurelia-strategy-link" data-testid="tech-map-open-detail" onClick={()=>{const row=overview.rows.find(r=>r.tech.id===selectedTech);if(row){setBranch(row.tech.branch);setTechFilter("all");setQuery("");setTechTarget(selectedTech);}}}>Apri scheda selezionata</button>}
       <div className="aurelia-tech-branches" role="group" aria-label="Rami tecnologici">
         {branches.map((id) => {
           const n = ready(id);
@@ -1909,7 +1918,9 @@ function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string
       <div className="aurelia-tech-search"><label htmlFor="technology-search">Cerca in tutti i rami</label><div><input id="technology-search" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Nome, funzione o ramo…" /><button type="button" disabled={!query} onClick={()=>setQuery("")}>Azzera</button></div>{term&&<small>{list.length} risultati in tutti i rami</small>}</div>
       <div className="aurelia-roster-filter aurelia-technology-filters" role="group" aria-label="Filtra tecnologie">{([{id:"all",label:"Tutte"},{id:"ready",label:"Disponibili"},{id:"owned",label:"Sbloccate"},{id:"blocked",label:"Bloccate"}] as const).map(f=><button type="button" key={f.id} aria-pressed={techFilter===f.id} onClick={()=>setTechFilter(f.id)}>{f.label}</button>)}</div>
       {list.length===0&&<p className="text-sm text-mist" data-testid="technology-filter-empty">Nessuna tecnologia corrisponde al filtro in questo ramo.</p>}
-      {list.map(row => {
+      </>}
+      {(view==="catalogue"||inspect)&&<div className={view==="atlas"?"aurelia-atlas-inspector":"aurelia-tech-catalogue-list"} data-testid={view==="atlas"?"technology-atlas-inspector":"technology-catalogue-list"}>{view==="atlas"&&<header><strong>Scheda tecnologia</strong><button type="button" aria-label="Chiudi scheda tecnologia" onClick={()=>setInspect(false)}><X size={20}/></button></header>}
+      {shown.map(row => {
         const tech=row.tech;
         const owned = row.state==="owned"||row.state==="mastered";
         const deep = row.state==="mastered";
@@ -1948,7 +1959,7 @@ function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string
             <MasteryPanel game={game} id={tech.id} apply={apply}/>
           </article>
         );
-      })}
+      })}</div>}
     </div>
   );
 }
