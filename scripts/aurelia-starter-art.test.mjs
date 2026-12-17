@@ -470,7 +470,7 @@ test("all six staff roles have articulated limbs, deterministic identity and gro
    assert.ok(geos.size<=4&&mats.size<=12);
    let triangles=0;rig.root.traverse(o=>{if(o.isMesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});
    assert.ok(triangles<=16000,role+" triangle budget "+triangles);
-   assert.equal(rig.root.userData.rigVersion,3);
+   assert.equal(rig.root.userData.rigVersion,4);
    for(const arm of rig.arms){assert.equal(arm.joint.parent,arm.pivot);assert.equal(arm.end.parent,arm.joint);}
    for(const leg of rig.legs){assert.equal(leg.joint.parent,leg.pivot);assert.equal(leg.end.parent,leg.joint);}
    const box=new THREE.Box3();
@@ -948,4 +948,24 @@ test("staff batch picking resolves the actual employee across detail tiers, move
   aim(5);assert.equal(batch.pick(ray),"pick-b");aim(2);assert.equal(batch.pick(ray),null);
   batch.setRigs([rigs[0]]);batch.update();aim(5);assert.equal(batch.pick(ray),null);
  }finally{batch.dispose();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+});
+
+
+test("R4 identity meshes retain the same palette and geometry budgets across wardrobe changes",()=>{
+ for(let i=0;i<24;i++){
+  const id="r4-variety-"+i,name=i%2?"Giulia Riva":"Marco Conti";
+  const rigs=["campus","lab","gmp"].map(attire=>createStaffRig("scientist",id,attire,name));
+  try{
+   assert.deepEqual(rigs[0].root.userData.identity,rigs[1].root.userData.identity);
+   assert.deepEqual(rigs[0].root.userData.identity,rigs[2].root.userData.identity);
+   for(const rig of rigs){
+    let triangles=0;const geos=new Set(),mats=new Set();
+    rig.root.traverse(o=>{if(o.isMesh){geos.add(o.geometry);mats.add(o.material);triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;}});
+    assert.ok(geos.size<=4&&mats.size<=12);assert.ok(triangles<=16000,id+" triangle budget "+triangles);
+    poseStaffRig(rig,"walking",.5,.9);rig.root.updateMatrixWorld(true);
+    const soles=rig.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y);
+    assert.ok(Math.abs(Math.min(...soles))<.006,id+" grounded sole");
+   }
+  }finally{for(const rig of rigs){const geos=new Set(),mats=new Set();rig.root.traverse(o=>{if(o.isMesh){geos.add(o.geometry);mats.add(o.material);}});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());}}
+ }
 });
