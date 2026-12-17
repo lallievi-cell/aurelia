@@ -906,10 +906,18 @@ try{
    assert.equal(await staff.getAttribute("data-view"),"recruitment");
    const candidates=staff.getByTestId("recruit-gallery").locator('[data-testid^="recruit-token-"]');
    if(await candidates.count()>0){
-     await candidates.first().click();
+     const candidate=candidates.first();
+     const candidateId=(await candidate.getAttribute("data-testid")).slice("recruit-token-".length);
+     const candidatePortrait=candidate.getByTestId("personnel-portrait-"+candidateId);
+     await candidatePortrait.locator("img").waitFor({state:"visible",timeout:20000});
+     const candidateImage=await candidatePortrait.locator("img").getAttribute("src");
+     await candidate.click();
      const comparison=staff.getByTestId("recruit-comparison");
      await comparison.waitFor({state:"visible"});
      assert.equal(await comparison.locator('[data-testid^="recruit-profile-"]').count(),1);
+     const comparisonPortrait=comparison.getByTestId("personnel-portrait-"+candidateId);
+     await comparisonPortrait.locator("img").waitFor({state:"visible",timeout:20000});
+     assert.equal(await comparisonPortrait.locator("img").getAttribute("src"),candidateImage);
      if(await candidates.count()>1){
        const next=await comparison.getByRole("combobox",{name:"Aggiungi candidato al confronto"}).locator("option").nth(1).getAttribute("value");
        assert.ok(next);
@@ -951,6 +959,10 @@ try{
    // Exercise the real allocation action, not merely the disclosure.
    // Reuse the equipped, staffed pilot created earlier in this scenario.
    const pilotOperator=roster.locator('article[data-staff-id="'+operator.id+'"]');
+   const rosterPortrait=pilotOperator.getByTestId("personnel-portrait-"+operator.id);
+   await rosterPortrait.scrollIntoViewIfNeeded();
+   await rosterPortrait.locator("img").waitFor({state:"visible",timeout:20000});
+   assert.deepEqual(JSON.parse(await rosterPortrait.getAttribute("data-staff-identity")),identity);
    await pilotOperator.getByRole("button",{name:"Panchina",exact:true}).click();
    await page.waitForFunction(id=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).staff.find(s=>s.id===id)?.roomId==null,operator.id);
    await vacancyBoard.locator("summary").click();

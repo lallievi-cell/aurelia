@@ -398,6 +398,10 @@ async function run(profile){
     await staffSheet.waitFor({state:"visible"});
     assert.equal(await staffSheet.getAttribute("data-staff-id"),operator.id);
     assert.equal(await staffSheet.getByTestId("staff-inspector-pose").count(),1);
+    const mapPortrait=staffSheet.getByTestId("personnel-portrait-"+operator.id);
+    await page.waitForFunction(id=>{const c=document.querySelector('[data-testid="campus-scene"] canvas');const p=document.querySelector('[data-testid="staff-inspector"] [data-testid="personnel-portrait-'+id+'"]');const a=JSON.parse(c?.dataset.staffAgents||"[]").find(a=>a.id===id);return !!a&&!!p&&p.dataset.attire===a.attire&&p.dataset.staffIdentity===JSON.stringify(a.identity);},operator.id,{timeout:15000});
+    await mapPortrait.locator("img").waitFor({state:"visible",timeout:20000});
+    result.steps.push("staff-portrait-live-identity");
     await checkLayout(page,name+" staff inspector");
     await snap("08-staff-inspector");
     result.steps.push("staff-canvas-picking");

@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { planIdleRoute,sampleIdleRoutine,sampleIdleRoute,idleRouteLength,type IdleRoute } from "@/tycoon/art/staffIdleRoutes";
 import { idleActivity } from "@/tycoon/art/staffIdleActivities";
 import { staffWorkMotion } from "@/tycoon/art/staffWorkMotion";
-import { staffAttire } from "@/tycoon/art/staffAttire";
+import { staffAttire,type StaffAttire } from "@/tycoon/art/staffAttire";
 import { staffExpression,staffPersonality,staffReaction } from "@/tycoon/art/staffPersonality";
 import { turnStaff,gaitEnvelope,localApproachDistance,staffMotionStyle,staffWalkPhase } from "@/tycoon/art/staffLocomotion";
 import { welfareSeat,seatPhase,planSeatApproach } from "@/tycoon/art/staffSeat";
@@ -72,6 +72,7 @@ export interface ThreeCampusOptions {
   onSelectRoom: (roomId: string) => void;
   onSelectSlot?: (roomId:string,index:number)=>void;
   onSelectStaff?: (staffId:string)=>void;
+  onSelectedAttire?:(value:{id:string;attire:StaffAttire}|null)=>void;
   onSelectParcel: (parcelId: string) => void;
   onMoveRoom?: (roomId: string, targetCell: { c: number; r: number }) => void;
   onDemolishTile?: (cell: { c: number; r: number }) => void;
@@ -200,6 +201,7 @@ export class ThreeCampus {
   private staffBatchGroup=new THREE.Group();
   private staffBatch=new StaffBatch(this.staffBatchGroup);
   private selectedStaffId:string|null=null;
+  private reportedSelectedAttire="";
   private staffSelectionRing:THREE.Mesh|null=null;
   private staffStatusBadges:{key:StaffPresentation["pose"];sprite:THREE.Sprite}[]=[];
   private lastStaffEvidenceMs=-Infinity;
@@ -1573,6 +1575,10 @@ export class ThreeCampus {
     applyStaffExpression(agent.rig,staffExpression(pose,member?.energy,member?.morale),this.workTime,profile,true);
   }
   private publishStaffPositions(){
+    const selected=this.staffAgents.find(a=>a.id===this.selectedStaffId);
+    const appearance=selected?{id:selected.id,attire:selected.rig.root.userData.attire as StaffAttire}:null;
+    const key=appearance?appearance.id+":"+appearance.attire:"";
+    if(key!==this.reportedSelectedAttire){this.reportedSelectedAttire=key;this.options.onSelectedAttire?.(appearance);}
     this.lastStaffEvidenceMs=performance.now();this.staffEvidenceDirty=false;
     this.renderer.domElement.dataset.staffAgents=JSON.stringify(this.staffAgents.map(a=>{
       const stance=this.staffStances.get(a.id),p=a.group.position,stop=a.routePlayback?activeRestStop(a.routePlayback):undefined;

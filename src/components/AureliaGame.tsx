@@ -3,7 +3,7 @@ import "./aureliaHud.css";
 import "./technologyAtlas.css";
 import "./personnelDeck.css";
 import {staffIdentity} from "@/tycoon/art/staffIdentity";
-import { staffAttire } from "@/tycoon/art/staffAttire";
+import { staffAttire,type StaffAttire } from "@/tycoon/art/staffAttire";
 import { AtelierCommand, AtelierIcon, AtelierReadout } from "./atelier/Atelier";
 import { CampusFeedback, type CampusEvent, type CampusEventKind } from "./atelier/CampusFeedback";
 import { AtelierWorkspace } from "./atelier/AtelierWorkspace";
@@ -200,6 +200,7 @@ export function AureliaGame() {
   const [cell, setCell] = useState<{ c: number; r: number } | null>(null);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [staffId,setStaffId]=useState<string|null>(null);
+  const [selectedAttire,setSelectedAttire]=useState<{id:string;attire:StaffAttire}|null>(null);
   const selectedMember=game?.staff.find(s=>s.id===staffId)??null;
   useEffect(()=>{if(staffId&&(!selectedMember||roomId||cell||tab!=="map"))setStaffId(null);},[staffId,selectedMember,roomId,cell,tab]);
   const [slotSelection,setSlotSelection]=useState<{roomId:string;index:number;fromScene:boolean;occupied:boolean}|null>(null);
@@ -546,6 +547,7 @@ export function AureliaGame() {
               game={game}
               selectedRoomId={roomId}
               selectedStaffId={selectedMember?.id??null}
+              onSelectedAttire={setSelectedAttire}
               onSelectStaff={id=>{if(!movingRoomId&&!placement)inspectStaff(id);}}
               selectedSlot={activeSlot}
               equipmentPreview={activeSlot!==null&&equipmentPreview?.roomId===roomId&&equipmentPreview.index===activeSlot?equipmentPreview:null}
@@ -769,7 +771,7 @@ export function AureliaGame() {
             }}
           />
         ) : null}
-        {tab==="map"&&selectedMember&&!room&&!cell?<Sheet key={"staff-"+selectedMember.id} title={selectedMember.name} subtitle={ROLE_LABEL[selectedMember.role]+" · "+TRAIT_LABEL[selectedMember.trait]} onClose={()=>setStaffId(null)} back><StaffInspector game={game} member={selectedMember} apply={apply} onRoom={id=>{setStaffId(null);setRoomId(id);setCell(null);}} onTeam={()=>{setStaffId(null);setTab("team");}}/></Sheet>:null}
+        {tab==="map"&&selectedMember&&!room&&!cell?<Sheet key={"staff-"+selectedMember.id} title={selectedMember.name} subtitle={ROLE_LABEL[selectedMember.role]+" · "+TRAIT_LABEL[selectedMember.trait]} onClose={()=>setStaffId(null)} back><StaffInspector game={game} member={selectedMember} attireOverride={viewMode==="3d"&&selectedAttire?.id===selectedMember.id?selectedAttire.attire:undefined} apply={apply} onRoom={id=>{setStaffId(null);setRoomId(id);setCell(null);}} onTeam={()=>{setStaffId(null);setTab("team");}}/></Sheet>:null}
         {tab === "map" && room ? (
           <Sheet
             title={roomDef(room.type).name}
@@ -2351,7 +2353,7 @@ function StaffCareerPanel({game,member,apply,compact=false}:{game:Game;member:Ga
  </section>;
 }
 const staffPoseLabel={walking:"In arrivo",blocked:"Percorso bloccato",idle:"In attesa",waiting:"In attesa",ready:"Pronto alla postazione",working:"In lavorazione",support:"Supporto operativo",resting:"In pausa"} as const;
-function StaffInspector({game,member,apply,onRoom,onTeam,careerFirst=false}:{game:Game;member:Game["staff"][number];apply:(g:Game|string)=>void;onRoom:(id:string)=>void;onTeam:()=>void;careerFirst?:boolean}){
+function StaffInspector({game,member,apply,onRoom,onTeam,careerFirst=false,attireOverride}:{game:Game;member:Game["staff"][number];apply:(g:Game|string)=>void;onRoom:(id:string)=>void;onTeam:()=>void;careerFirst?:boolean;attireOverride?:StaffAttire}){
  const row=staffPresentation(game).find(p=>p.staffId===member.id);
  const assigned=game.rooms.find(r=>r.id===member.roomId);
  const physical=row?game.rooms.find(r=>r.id===game.tiles[row.cell.r]?.[row.cell.c]?.roomId):undefined;
@@ -2363,7 +2365,7 @@ function StaffInspector({game,member,apply,onRoom,onTeam,careerFirst=false}:{gam
  const seats=seatsFor(game,member);
  return <div data-testid="staff-inspector" data-staff-id={member.id} className="grid gap-3">
   <section className="aurelia-room-status grid gap-2">
-   <div className="aurelia-staff-context-hero" data-testid="staff-context-hero" data-pose={row?.pose??"idle"}><PersonnelPortrait game={game} member={member}/><div className="aurelia-staff-context-copy"><p className="aurelia-room-kicker">{ROLE_LABEL[member.role]} · Livello {member.skill}</p><strong className="aurelia-staff-context-name">{member.name}</strong><p data-testid="staff-inspector-pose" className="aurelia-staff-context-pose" data-pose={row?.pose??"idle"}>{staffPoseLabel[row?.pose??"idle"]}</p><p className="text-sm text-mist">{dutyOf(game,member)}</p></div></div>
+   <div className="aurelia-staff-context-hero" data-testid="staff-context-hero" data-pose={row?.pose??"idle"}><PersonnelPortrait game={game} member={member} attireOverride={attireOverride}/><div className="aurelia-staff-context-copy"><p className="aurelia-room-kicker">{ROLE_LABEL[member.role]} · Livello {member.skill}</p><strong className="aurelia-staff-context-name">{member.name}</strong><p data-testid="staff-inspector-pose" className="aurelia-staff-context-pose" data-pose={row?.pose??"idle"}>{staffPoseLabel[row?.pose??"idle"]}</p><p className="text-sm text-mist">{dutyOf(game,member)}</p></div></div>
    <div className="aurelia-room-indicators"><div><span>Energia</span><strong>{energy}%</strong><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:energy+"%"}}/></span></div><div><span>Morale</span><strong>{morale}%</strong><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:morale+"%"}}/></span></div><div><span>Abilità</span><strong>{member.skill}/6</strong></div></div>
   </section>
   {careerFirst&&<StaffCareerPanel game={game} member={member} apply={apply}/>}
@@ -2399,12 +2401,12 @@ function StaffWelfarePanel({game,onRoom,onBuildSite,onStaff}:{game:Game;onRoom:(
   </div>
  </details>;
 }
-function PersonnelPortrait({member,game}:{member:Pick<Game["staff"][number],"id"|"name"|"role">;game:Game}){
+function PersonnelPortrait({member,game,attireOverride}:{member:Pick<Game["staff"][number],"id"|"name"|"role">;game:Game;attireOverride?:StaffAttire}){
  const host=useRef<HTMLSpanElement>(null);
  const [image,setImage]=useState<{key:string;src:string}|null>(null);
  const cell=game.staffMotion?.[member.id]?.cell;
  const room=cell?game.rooms.find(r=>r.id===game.tiles[cell.r]?.[cell.c]?.roomId):undefined;
- const attire=staffAttire(room?.type);
+ const attire=attireOverride??staffAttire(room?.type);
  const identity=staffIdentity(member.id,member.name);
  const key=JSON.stringify([member.id,member.role,attire,identity]);
  useEffect(()=>{
