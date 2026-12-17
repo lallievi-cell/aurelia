@@ -27,3 +27,6 @@ Default bounded horizontal scientific route, 11 actual lifecycle stations, actua
 
 ## MG3b — scientific art
 Eleven stage-specific 3D compositions from actual Aurelia equipment, plus newly modeled sample vial and capsule trophies with six deterministic color variants per modality. These are stylized identifiers, not chemical structures. Shared serialized 192px portrait renderer and bounded cache, visibility-based loading, graceful glyph fallback. Project creation opens the actual new dossier if accepted. Visual render quality and mobile performance still require verification. Existing rules unchanged.
+
+## MG3c — discovery operations deck
+Visual room selector, illustrative room model (not a live 3D snapshot), actual assigned scientists and responsible scientist, installed equipment and power, workload token linking to dossier, queue and free scientists, direct campus navigation. Priority preview compares the existing engine allocation under the alternative global priority; no new manual reservation or simulation rules. Only discovery/lead has exclusive allocation; later phases use shared capacity. Engine and HUD assertions added. Render quality and exact-head CI pending.
