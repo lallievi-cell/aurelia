@@ -463,6 +463,14 @@ try{
    await consolePanel.waitFor({state:"visible"});
    assert.equal(await consolePanel.getAttribute("data-view"),"board");
    assert.equal(await consolePanel.locator("[data-station]").count(),4);
+   assert.equal(await consolePanel.getByTestId("contract-arrival").count(),0,"opening board must not fake a transfer");
+   const contractTrack=consolePanel.getByTestId("contract-board-track");
+   await contractTrack.focus();
+   await page.keyboard.press("End");
+   const endScroll=await contractTrack.evaluate(el=>({left:el.scrollLeft,max:el.scrollWidth-el.clientWidth}));
+   assert.ok(Math.abs(endScroll.left-endScroll.max)<=2,"keyboard End must reach last station");
+   await page.keyboard.press("Home");
+   assert.ok(await contractTrack.evaluate(el=>el.scrollLeft<=2),"keyboard Home must return to first station");
    const boardOffer=consolePanel.getByTestId("board-offer").first();
    await boardOffer.click();
    const boardDrawer=consolePanel.getByTestId("contract-board-drawer");
