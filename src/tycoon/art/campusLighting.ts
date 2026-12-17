@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { QualityTier } from "./renderBudget";
+import {writeChangedInstance} from "./instanceUpdates.ts";
 
 /** V2.2: presentation-only lighting. No simulation or navigation dependencies. */
 export const LIGHT_RIG = {
@@ -107,6 +108,8 @@ export class ContactShadows {
   private capacity=0;
   private name:string;
   count=0;
+  matrixWrites=0;
+  private readonly matrix=new THREE.Matrix4();
   private parent:THREE.Object3D;
   constructor(parent:THREE.Object3D,options:{name?:string;opacity?:number;falloff?:number;color?:string}={}){
     this.parent=parent;this.name=options.name??"aurelia-contact-shadows";
@@ -125,16 +128,17 @@ export class ContactShadows {
       this.mesh=new THREE.InstancedMesh(this.geometry,this.material,this.capacity);
       this.mesh.name=this.name;this.mesh.frustumCulled=false;
       this.mesh.castShadow=false;this.mesh.receiveShadow=false;this.mesh.renderOrder=1;
+      this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       this.parent.add(this.mesh);
     }
-    const matrix=new THREE.Matrix4();
+    const matrix=this.matrix;this.matrixWrites=0;
     valid.forEach((p,i)=>{
       matrix.makeScale(p.width,1,p.depth);
       matrix.setPosition(p.x,p.y,p.z);
-      this.mesh!.setMatrixAt(i,matrix);
+      if(writeChangedInstance(this.mesh!,i,matrix))this.matrixWrites++;
     });
     this.mesh.count=valid.length;this.mesh.visible=valid.length>0;
-    this.mesh.instanceMatrix.needsUpdate=true;
+    if(this.matrixWrites>0)this.mesh.instanceMatrix.needsUpdate=true;
   }
   dispose(){
     if(this.mesh){this.mesh.removeFromParent();this.mesh.dispose();this.mesh=null;}

@@ -1197,3 +1197,22 @@ test("R11.3 horizontal silhouette exaggeration preserves rig contacts and improv
  }
  assert.equal(bodies.size,3);
 });
+
+
+test("R11.4 unchanged matrices never trigger redundant GPU uploads; changed rigs remain exact",()=>{
+ const output=new THREE.Group(),scene=new THREE.Scene();scene.add(output);
+ const rigs=Array.from({length:24},(_,i)=>createStaffRig("scientist","r11-mobile-"+i,"campus","Giulia Riva"));
+ const gs=new Set(),ms=new Set();for(const r of rigs){scene.add(r.root);r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});}
+ const batch=new StaffBatch(output);
+ try{
+  batch.setRigs(rigs);batch.update();const versions=()=>output.children.map(m=>m.instanceMatrix.version),before=versions();
+  batch.update(true);assert.deepEqual(versions(),before);assert.equal(batch.stats().matrixWrites,0);assert.equal(batch.stats().uploadedBuckets,0);assert.equal(batch.stats().matrixChecks,batch.stats().parts);
+  rigs[0].root.position.x=2.3;batch.update(true);assert.ok(batch.stats().matrixWrites>0&&batch.stats().matrixWrites<=70);assert.ok(batch.stats().uploadedBuckets<=5);
+  const moved=versions();batch.update(true);assert.deepEqual(versions(),moved);
+  batch.setDetail("distant");batch.update(true);assert.equal(batch.stats().matrixWrites,0);assert.ok(batch.stats().triangles<batch.stats().fullTriangles*.3);
+  const ray=new THREE.Raycaster(new THREE.Vector3(2.3,.69,4),new THREE.Vector3(0,0,-1));scene.updateMatrixWorld(true);assert.equal(batch.pick(ray),"r11-mobile-0");
+  batch.setRigs(rigs.slice(1));batch.update();assert.equal(batch.stats().parts,rigs.slice(1).reduce((n,r)=>{r.root.traverse(o=>{if(o.isMesh)n++;});return n;},0));assert.equal(batch.pick(ray),null);
+  const shadows=new ContactShadows(scene,{name:"r11-mobile-shadows"});
+  try{const pts=[{x:0,z:0,y:.004,width:.6,depth:.49},{x:2,z:0,y:.004,width:.6,depth:.49}];shadows.update(pts);const mesh=scene.getObjectByName("r11-mobile-shadows"),version=mesh.instanceMatrix.version;shadows.update(pts);assert.equal(shadows.matrixWrites,0);assert.equal(mesh.instanceMatrix.version,version);shadows.update([pts[0],{...pts[1],x:2.4}]);assert.equal(shadows.matrixWrites,1);assert.equal(mesh.instanceMatrix.version,version+1);shadows.update([]);assert.equal(mesh.count,0);}finally{shadows.dispose();}
+ }finally{batch.dispose();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+});
