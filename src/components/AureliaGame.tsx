@@ -159,6 +159,7 @@ import { staffCareer } from "@/tycoon/engine/staffCareer";
 import { staffWelfare } from "@/tycoon/engine/staffWelfare";
 import { researchOverview,pipelineBoard,type ResearchStatus } from "@/tycoon/engine/researchOverview";
 import { researchMap } from "@/tycoon/engine/researchMap";
+import { researchLabMap } from "@/tycoon/engine/researchLabMap";
 import "./researchMap.css";
 import { researchDossier } from "@/tycoon/engine/researchDossier";
 import { researchStrategy } from "@/tycoon/engine/researchStrategy";
@@ -1559,6 +1560,35 @@ function ResearchArtwork({stage,code,modality,glyph}:{stage?:Stage;code?:string;
  },[stage,code,modality]);
  return <span ref={host} className={stage?"aurelia-research-station-art":"aurelia-research-program-art"} data-research-art={stage??modality??"chimica"} data-art-state={state} aria-hidden="true">{src&&state==="ready"?<img src={src} width={192} height={192} alt="" draggable={false}/>:<AtelierIcon name={glyph}/>}</span>;
 }
+function DiscoveryLabScene(){
+ const [src,setSrc]=useState<string|undefined>();
+ useEffect(()=>{let alive=true;import("@/tycoon/art/catalogPreviews").then(m=>m.roomCatalogPreview(roomDef("discovery"))).then(image=>{if(alive)setSrc(image);}).catch(()=>{});return()=>{alive=false;};},[]);
+ return <div className="aurelia-lab-scene" aria-label="Modello illustrativo della struttura del laboratorio">{src?<img src={src} width={240} height={180} alt="" draggable={false}/>:<AtelierIcon name="research"/>}</div>;
+}
+function ScientificLabDeck({game,apply,onRoom,onProject}:{game:Game;apply:(g:Game|string)=>void;onRoom:(id:string)=>void;onProject:(id:string)=>void}){
+ const v=researchLabMap(game);
+ const [selectedId,setSelectedId]=useState<string|null>(null);
+ const lab=v.rooms.find(r=>r.id===selectedId)??v.rooms[0];
+ const labels:Record<string,string>={project:"Esperimento in corso",knowledge:"Produzione di conoscenza",connection:"Collegamento mancante",paused:"Laboratorio fermo",bench:"Banco mancante",power:"Alimentazione mancante",staff:"Scienziato mancante",unavailable:"Non operativo"};
+ const initials=(name:string)=>name.split(" ").slice(0,2).map(n=>n[0]).join("");
+ return <div className="aurelia-lab-deck" data-testid="research-visual-labs">
+ <div className="aurelia-lab-deck-command"><div><small>OPERATIVI</small><strong>{v.operational}/{v.rooms.length}</strong></div><div><small>PROGETTI</small><strong>{v.projects}</strong></div><div><small>CONOSCENZA / SETT.</small><strong>{v.science.toFixed(2)}</strong></div></div>
+ <div className="aurelia-lab-priority" role="group" aria-label="Priorità scientifica">{(["projects","knowledge"] as const).map(id=><button type="button" key={id} aria-pressed={v.priority===id} data-testid={"research-priority-"+id} onClick={()=>apply(setResearchPriority(game,id))}>{id==="projects"?"Sviluppo farmaci":"Tecnologie"}</button>)}</div>
+ <p className="aurelia-lab-preview">Passando a {v.alternative==="projects"?"sviluppo farmaci":"tecnologie"}: {v.preview.projects} progetti, {v.preview.science.toFixed(2)} conoscenza/sett. e {v.preview.queued} in coda, a risorse invariate.</p>
+ {!hasTech(game,"scoperta")?<div className="aurelia-lab-empty-scene"><ResearchArtwork stage="discovery" glyph="research"/><strong>Il primo laboratorio</strong><p>{techGate(game,"scoperta")??"Sblocca le strutture di ricerca."}</p><button type="button" data-testid="unlock-research" disabled={!!techGate(game,"scoperta")} onClick={()=>apply(buyTech(game,"scoperta"))}>Sblocca ricerca · {euro(100000)}</button></div>:!lab?<div className="aurelia-lab-empty-scene"><DiscoveryLabScene/><strong>Costruisci il laboratorio di scoperta</strong><p>Nel campus collega la stanza, installa il banco e assegna uno scienziato.</p></div>:<>
+ <div className="aurelia-lab-selector" role="group" aria-label="Laboratori di scoperta">{v.rooms.map((r,i)=><button type="button" key={r.id} aria-pressed={r.id===lab.id} data-state={r.state} onClick={()=>setSelectedId(r.id)}>LAB {String(i+1).padStart(2,"0")}<small>{labels[r.state]}</small></button>)}</div>
+ <section className="aurelia-lab-experiment" data-testid={"visual-lab-"+lab.id} data-state={lab.state}>
+ <header><strong>{lab.name} · Liv. {lab.level}</strong><span>{labels[lab.state]}</span></header>
+ <div className="aurelia-lab-diorama"><DiscoveryLabScene/><div className="aurelia-lab-scientists" aria-label="Scienziati assegnati">{lab.crewMembers.length?lab.crewMembers.map(s=><div key={s.id} data-active={s.active} title={s.name}><i>{initials(s.name)}</i><small>{s.name}</small><span>{s.active?"Responsabile": "Assegnato"} · {s.skill}/6</span></div>):<p>Nessuno scienziato assegnato</p>}</div></div>
+ <div className="aurelia-lab-equipment" aria-label="Attrezzature installate">{lab.gear.length?lab.gear.map(g=><span key={g.index} data-powered={g.powered}><i/>{gearDef(g.id).name} · L{g.level}</span>):<span>Nessuna attrezzatura</span>}</div>
+ <div className="aurelia-lab-output">{lab.project?<button type="button" onClick={()=>onProject(lab.project!.id)}><ResearchArtwork code={lab.project.code} modality={game.pipeline.find(p=>p.id===lab.project!.id)?.modality??"chimica"} glyph="research"/><span><strong>{lab.project.code}</strong><small>{lab.work.toFixed(2)} unità di lavoro / sett.</small></span><ChevronDown size={16}/></button>:lab.state==="knowledge"?<div><AtelierIcon name="research"/><span><strong>Conoscenza scientifica</strong><small>+{lab.science.toFixed(2)} punti / sett.</small></span></div>:<p>{labels[lab.state]}: nessuna produzione di ricerca.</p>}</div>
+ <button type="button" className="aurelia-lab-campus-button" onClick={()=>onRoom(lab.id)}>Vai al laboratorio nel campus</button></section>
+ </>}
+ {v.queued.length>0&&<div className="aurelia-lab-queue-visual"><strong>In attesa di laboratorio</strong>{v.queued.map(p=><button type="button" key={p.id} onClick={()=>onProject(p.id)}>{p.code} <small>{v.priority==="knowledge"?"Priorità tecnologie":"Capacità occupata"}</small></button>)}</div>}
+ <div className="aurelia-lab-free-crew"><strong>Scienziati non assegnati: {v.freeCrew.length}</strong>{v.freeCrew.map(s=><span key={s.id}>{s.name} · {s.skill}/6</span>)}</div>
+ <p className="aurelia-lab-preview">Allocazione automatica dei soli laboratori di scoperta e lead. Gli studi clinici e preclinici usano capacità condivise; qui non vengono mostrate assegnazioni inesistenti.</p>
+ </div>;
+}
 function Research({ game, apply, indication, setIndication,onRoom }: { game: Game; apply: (g: Game | string) => void; indication: string; setIndication: (v: string) => void;onRoom:(id:string)=>void }) {
   const [researchView,setResearchView]=useState<"map"|"planning">("map");
   const [selectedProgram,setSelectedProgram]=useState<string|null>(null);
@@ -1627,7 +1657,7 @@ function Research({ game, apply, indication, setIndication,onRoom }: { game: Gam
         </div>
         <div className="aurelia-research-map-footer"><span>{overview.counts.decision} decisioni · {overview.counts.blocked} blocchi</span>{map.rows.length>0?<div role="group" aria-label="Programmi attivi">{map.rows.map(r=><button type="button" key={r.program.id} onClick={()=>{focusStage(r.program.stage);openProject(r.program.id);}}>{r.program.code}</button>)}</div>:<button type="button" onClick={()=>setResearchDrawer("new")}>Avvia il primo programma</button>}</div>
        </div>
-       {researchDrawer&&<aside className="aurelia-research-drawer" data-testid="research-map-drawer" aria-label={researchDrawer==="project"?"Dossier del programma":researchDrawer==="new"?"Nuovo progetto":researchDrawer==="labs"?"Laboratori":"Archivio"}><header><strong>{researchDrawer==="project"?"Dossier del programma":researchDrawer==="new"?"Nuovo progetto":researchDrawer==="labs"?"Laboratori":"Archivio"}</strong><button type="button" aria-label="Chiudi pannello ricerca" onClick={closeResearchDrawer}><X size={20}/></button></header>{researchDrawer==="new"?newProjectForm:researchDrawer==="labs"?<ResearchCapacity game={game} apply={apply} onRoom={onRoom}/>:researchDrawer==="project"&&selected?<StudyPage game={game} program={selected.program} apply={apply}/>:researchDrawer==="archive"?<div className="grid gap-2">{map.archived.length?map.archived.map(r=><article key={r.program.id} className="aurelia-science-card p-3"><strong>{r.program.code} · {r.program.indication}</strong><p>{STAGE_LABEL[r.program.stage]}</p></article>):<p>Nessun programma archiviato.</p>}</div>:<p>Il programma non è più attivo. Consulta l’archivio.</p>}</aside>}
+       {researchDrawer&&<aside className="aurelia-research-drawer" data-testid="research-map-drawer" aria-label={researchDrawer==="project"?"Dossier del programma":researchDrawer==="new"?"Nuovo progetto":researchDrawer==="labs"?"Laboratori":"Archivio"}><header><strong>{researchDrawer==="project"?"Dossier del programma":researchDrawer==="new"?"Nuovo progetto":researchDrawer==="labs"?"Laboratori":"Archivio"}</strong><button type="button" aria-label="Chiudi pannello ricerca" onClick={closeResearchDrawer}><X size={20}/></button></header>{researchDrawer==="new"?newProjectForm:researchDrawer==="labs"?<ScientificLabDeck game={game} apply={apply} onRoom={onRoom} onProject={openProject}/>:researchDrawer==="project"&&selected?<StudyPage game={game} program={selected.program} apply={apply}/>:researchDrawer==="archive"?<div className="grid gap-2">{map.archived.length?map.archived.map(r=><article key={r.program.id} className="aurelia-science-card p-3"><strong>{r.program.code} · {r.program.indication}</strong><p>{STAGE_LABEL[r.program.stage]}</p></article>):<p>Nessun programma archiviato.</p>}</div>:<p>Il programma non è più attivo. Consulta l’archivio.</p>}</aside>}
       </>:<>
       <header className="aurelia-science-hero aurelia-research-masthead">
         <div className="aurelia-research-emblem" aria-hidden="true"><AtelierIcon name="research"/></div>
