@@ -788,6 +788,19 @@ try{
    const dossier=staff.getByTestId("personnel-dossier");
    await dossier.waitFor({state:"visible"});
    assert.equal(await dossier.getByTestId("staff-inspector").getAttribute("data-staff-id"),operator.id);
+   assert.equal(await staff.getByTestId("personnel-promotion").count(),0,"opening personnel must not replay old promotions");
+   const realSkill=await page.evaluate(id=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).staff.find(s=>s.id===id).skill,operator.id);
+   assert.match(await token.getByTestId("personnel-rank-"+operator.id).innerText(),new RegExp("Liv\\. "+realSkill));
+   await dossier.getByRole("button",{name:"Carriera prima",exact:true}).click();
+   const dossierCareer=dossier.getByTestId("staff-career-"+operator.id);
+   assert.equal(await dossierCareer.getByRole("list",{name:"Livelli di abilità"}).getByRole("listitem").count(),6);
+   assert.equal(await dossierCareer.getByTestId("career-level-"+realSkill).getAttribute("data-state"),"current");
+   assert.equal(await dossierCareer.getByTestId("career-rank").getAttribute("data-skill"),String(realSkill));
+   if(realSkill<6){
+     assert.ok(await dossierCareer.getByTestId("career-training-cost").count());
+     assert.ok(await dossierCareer.getByTestId("career-next-salary").count());
+   }
+   await capture(page,p,"personnel-career");
    await capture(page,p,"personnel-dossier");
    await page.keyboard.press("Escape");
    assert.equal(await dossier.count(),0);
