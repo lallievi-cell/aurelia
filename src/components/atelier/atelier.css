@@ -292,3 +292,33 @@
 .aurelia-shell .atelier-installed-details>div{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:11px;color:#52675b;}
 .aurelia-shell .atelier-installed-details strong{color:#243832;text-align:right;font-size:12px;}
 .aurelia-shell .atelier-installed-details>p{font-size:11px;color:#8b5826;}
+
+/* MG6.1a — compact cockpit, real resource instruments without reducing map area. */
+.aurelia-shell .atelier-deck{position:relative;background:linear-gradient(180deg,#34544a 0%,#203b37 47%,#182f2c 100%);box-shadow:inset 0 1px #8da78b55,0 3px 8px #152c3540}
+.aurelia-shell .atelier-deck-identity{position:relative;min-height:44px}
+.aurelia-shell .atelier-resource-toggle,.aurelia-shell .atelier-resource-hint{display:none}
+.aurelia-shell .atelier-deck .atelier-cash{background:linear-gradient(#102824,#1e3b32);border-color:#bca16f;box-shadow:inset 0 1px 5px #0f201d,0 1px #132821}
+.aurelia-shell .atelier-deck .atelier-transport{border-color:#a58a58;box-shadow:inset 0 1px 4px #0c211d}
+.aurelia-shell .atelier-deck .atelier-transport button{background:linear-gradient(#385a4e,#294943);box-shadow:inset 0 1px #9fbca444,0 2px #0f231e}
+.aurelia-shell .atelier-deck .atelier-transport button[aria-pressed=true]{background:linear-gradient(#f0dfb0,#d6b16e)}
+.aurelia-shell .atelier-deck .atelier-transport button:disabled{background:#253c35;box-shadow:none}
+.aurelia-shell .atelier-deck .aurelia-clock-status:before{content:"";display:inline-block;width:6px;height:6px;margin-right:4px;border-radius:50%;background:#dfbf83;vertical-align:1px}
+.aurelia-shell .atelier-deck[data-simulation=running] .aurelia-clock-status:before{background:#9cd8a7;box-shadow:0 0 5px #9cd8a766}
+.aurelia-shell .atelier-deck[data-simulation=blocked] .aurelia-clock-status:before{background:#f0a481}
+@media(min-width:1120px){.aurelia-shell .atelier-deck-resources{border:1px solid #718b79;border-radius:7px;background:#1a332e;box-shadow:inset 0 1px 4px #10231e}}
+@media(max-width:1119px){
+ .aurelia-shell .atelier-deck-identity{align-self:stretch}
+ .aurelia-shell .atelier-resource-toggle{display:block;position:absolute;inset:0;min-height:44px;border:1px solid transparent;border-radius:6px;background:transparent;cursor:pointer}
+ .aurelia-shell .atelier-resource-toggle[aria-expanded=true]{border-color:#d6b77c;background:#f0d9980b}
+ .aurelia-shell .atelier-resource-hint{display:flex;align-items:center;gap:2px;white-space:nowrap;color:#e3c88d;font-size:9px;font-weight:700;line-height:1.1}
+ .aurelia-shell .atelier-resource-hint[data-warning=true]{color:#ffb587}
+ .aurelia-shell .atelier-resource-hint svg{flex:none}
+ .aurelia-shell .atelier-deck .aurelia-year{display:none}
+ .aurelia-shell .atelier-deck[data-resources-open=true] .atelier-deck-resources{position:absolute;z-index:25;top:calc(100% + 3px);left:6px;right:auto;width:min(385px,calc(100% - 12px));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:5px;border:1px solid #c5a870;border-radius:8px;background:#193630;box-shadow:0 6px 16px #13282077}
+ .aurelia-shell .atelier-deck-resources>div{padding:7px 4px;gap:4px;border:1px solid #6f8b79;border-radius:5px;background:linear-gradient(#34554a,#233e35)}
+ .aurelia-shell .atelier-deck-resources>div:last-child{border:1px solid #6f8b79}
+ .aurelia-shell .atelier-deck-resources .atelier-icon{width:18px;height:18px;flex:none}
+ .aurelia-shell .atelier-deck-resources strong{font-size:clamp(11px,3vw,15px)}
+ .aurelia-shell .atelier-deck-resources span{font-size:9px}
+}
+@media(max-width:360px){.aurelia-shell .atelier-deck-resources>div{gap:3px;padding:5px 3px}.aurelia-shell .atelier-deck-resources .atelier-icon{width:14px;height:14px}.aurelia-shell .atelier-deck-resources span{font-size:8px}}
