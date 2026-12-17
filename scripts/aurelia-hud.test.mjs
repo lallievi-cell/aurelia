@@ -453,6 +453,19 @@ try{
    await dock.getByRole("button",{name:"Ricerca",exact:true}).click();
    const research=page.getByTestId("research-console");
    await research.waitFor({state:"visible"});
+   assert.equal(await research.getAttribute("data-view"),"map");
+   assert.equal(await research.locator("[data-stage-node]").count(),11);
+   assert.equal(await research.getByTestId("research-program").count(),0);
+   assert.equal(await page.getByTestId("management-workspace").evaluate(el=>el.scrollHeight>el.clientHeight+2),false);
+   const route=research.getByRole("group",{name:"Capitoli della pipeline"});
+   await route.getByRole("button",{name:"Clinica",exact:true}).click();
+   assert.ok(await research.getByTestId("research-map-scroll").evaluate(el=>el.scrollLeft>0));
+   await research.getByRole("group",{name:"Azioni ricerca"}).getByRole("button",{name:"Nuovo progetto",exact:true}).click();
+   assert.ok(await research.getByTestId("research-map-drawer").getByTestId("research-new").isVisible());
+   await research.getByRole("button",{name:"Chiudi pannello ricerca"}).click();
+   await capture(page,p,"research-map");
+   await research.getByRole("group",{name:"Vista ricerca"}).getByRole("button",{name:"Gestione",exact:true}).click();
+
    assert.equal(await research.getByTestId("research-metrics").locator("> div").count(),3);
    const researchStatus=research.getByTestId("research-status-summary");
    assert.equal(await researchStatus.locator(":scope > div").count(),4);
