@@ -54,7 +54,7 @@ import {
   canInstall, canAcquireGear, qcCapacityQuote, enableQcCapacity,
   canMoveRoom,
   canPlace,
-  roomBuildQuote,
+  roomBuildQuote, roomResizeAvailable, roomResizeQuote, resizeRoom, type RoomResizeTarget, type Room,
   roomShellCost,
   type RoomSize,
   parcelSpace,
@@ -1279,6 +1279,7 @@ function RoomPanel({
       </section></details>
       <details key={id+"-layout"} className="aurelia-inspector-disclosure" data-testid="room-layout-toggle"><summary><span><strong>Disposizione</strong><small>Ingresso, spostamento e demolizione</small></span><ChevronDown aria-hidden="true" className="h-4 w-4"/></summary><section data-testid="room-layout-section" aria-label="Disposizione stanza" className="aurelia-inspector-section grid gap-2">
       {room.type!=="hq"&&<RoomDoorEditor key={room.id} game={game} room={room} apply={apply}/>}
+      {roomResizeAvailable(game,room)&&<RoomResizeEditor key={[room.id,room.c,room.r,room.w,room.h].join(":")} game={game} room={room} apply={apply}/> }
       <button
         type="button"
         className="min-h-11 rounded-full bg-paper border border-line text-ink hover:border-teal hover:text-teal font-medium flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs active:scale-98"
@@ -1301,6 +1302,49 @@ function RoomPanel({
       <details className="aurelia-room-about"><summary>Informazioni sulla stanza</summary><p className="mt-2 text-sm text-mist">{def.blurb}</p><p className="mt-1 text-xs text-mist">Copertura qualità campus: {Math.round(coverage(game))}.</p></details>
     </div>
   );
+}
+
+/** The draft never mutates the campus; only explicit confirmation applies the engine quote. */
+function RoomResizeEditor({game,room,apply}:{game:Game;room:Room;apply:(g:Game|string)=>void}){
+ const original={c:room.c,r:room.r,w:room.w,h:room.h};
+ const [draft,setDraft]=useState<RoomResizeTarget>(original);
+ const [open,setOpen]=useState(false);
+ const changed=draft.c!==room.c||draft.r!==room.r||draft.w!==room.w||draft.h!==room.h;
+ const quote=roomResizeQuote(game,room.id,draft);
+ const adjust=(edge:"N"|"S"|"W"|"E",delta:number)=>{
+  setDraft(previous=>{
+   const next={...previous};
+   if(edge==="W"){next.c-=delta;next.w+=delta;}
+   if(edge==="E")next.w+=delta;
+   if(edge==="N"){next.r-=delta;next.h+=delta;}
+   if(edge==="S")next.h+=delta;
+   return next.w>=2&&next.h>=2&&next.w<=Math.max(6,room.w)&&next.h<=Math.max(6,room.h)?next:previous;
+  });
+ };
+ const minC=Math.min(room.c,draft.c),minR=Math.min(room.r,draft.r),maxC=Math.max(room.c+room.w,draft.c+draft.w),maxR=Math.max(room.r+room.h,draft.r+draft.h);
+ const cells=[];
+ for(let r=minR;r<maxR;r++)for(let c=minC;c<maxC;c++){
+  const before=c>=room.c&&c<room.c+room.w&&r>=room.r&&r<room.r+room.h;
+  const after=c>=draft.c&&c<draft.c+draft.w&&r>=draft.r&&r<draft.r+draft.h;
+  cells.push(<span key={c+":"+r} aria-hidden="true" className={"aspect-square rounded-sm border "+(before&&after?"bg-teal/40 border-teal/60":after?"bg-teal/15 border-teal":before?"bg-red-500/15 border-red-400":"border-transparent")}/>);
+ }
+ return <div data-testid="room-resize-editor" className="grid gap-2 rounded-xl border border-line p-3">
+  <button type="button" className="min-h-11 flex items-center justify-between font-semibold text-sm" aria-expanded={open} onClick={()=>{setOpen(!open);if(open)setDraft(original);}}>Ridimensiona perimetro<ChevronDown className="h-4 w-4"/></button>
+  {open&&<>
+   <div className="flex items-center justify-between"><strong>{draft.w} × {draft.h}</strong><span className="text-xs text-mist">{draft.w*draft.h} caselle</span></div>
+   <div className="mx-auto grid w-full max-w-48 gap-1" style={{gridTemplateColumns:"repeat("+(maxC-minC)+",minmax(0,1fr))"}} role="img" aria-label="Anteprima perimetro: "+quote.added+" caselle aggiunte, "+quote.removed+" rimosse">{cells}</div>
+   <p className="text-xs text-mist">Verde: perimetro finale · rosso: superficie rimossa. I macchinari restano nella posizione attuale.</p>
+   <div className="grid grid-cols-2 gap-2">{([["N","Nord"],["E","Est"],["S","Sud"],["W","Ovest"]] as const).map(([edge,label])=><div key={edge} className="flex items-center justify-between rounded-lg bg-paper px-1">
+    <button type="button" aria-label={"Riduci "+label} data-testid={"resize-"+edge+"-minus"} className="min-h-11 min-w-11 flex items-center justify-center" onClick={()=>adjust(edge,-1)}><Minus className="h-4 w-4"/></button>
+    <span className="text-xs font-medium">{label}</span>
+    <button type="button" aria-label={"Estendi "+label} data-testid={"resize-"+edge+"-plus"} className="min-h-11 min-w-11 flex items-center justify-center" onClick={()=>adjust(edge,1)}><Plus className="h-4 w-4"/></button>
+   </div>)}</div>
+   <div className="grid grid-cols-2 gap-2 text-xs"><div>Costruzione<strong className="block text-sm">{euro(quote.cost)}</strong></div><div>Guscio / sett.<strong className="block text-sm">{euro(quote.upkeep)}</strong></div></div>
+   <p className="text-xs text-mist">{quote.stations} postazioni previste · nessun rimborso per demolizione parziale.</p>
+   {changed&&quote.block&&<p role="status" className="text-xs text-red-600">{quote.block}</p>}
+   <div className="flex gap-2"><button type="button" className="min-h-11 flex-1 rounded-full border border-line text-sm" onClick={()=>setDraft(original)}>Ripristina</button><button type="button" data-testid="confirm-room-resize" disabled={!changed||!!quote.block} className="min-h-11 flex-1 rounded-full bg-ink text-card text-sm font-medium disabled:opacity-40" onClick={()=>{const result=resizeRoom(game,room.id,draft);apply(result);if(typeof result!=="string"){soundBuild();setOpen(false);}}}>Conferma</button></div>
+  </>}
+ </div>;
 }
 
 function GearChoices({ game, roomType, roomId, index, apply,onPreview,onPlace }: { game: Game; roomType: RoomType; roomId: string; index: number; apply: (g: Game | string) => void;onPreview:(preview:EquipmentPreview|null)=>void;onPlace?:(id:string,mat?:MatKey)=>void }) {
