@@ -153,6 +153,31 @@ async function run(profile){
     await inspector.getByTestId("confirm-gear-install").click();
     assert.ok((await read(page)).rooms.find(r=>r.type===type).slots.some(s=>s.item?.defId===gear));
     result.steps.push("equip-"+gear);
+    if(expanded&&type==="pilot"){
+      const before=await read(page),pilot=before.rooms.find(r=>r.type==="pilot");
+      const heading=inspector.getByTestId("gear-slot-0");
+      if(await heading.getAttribute("aria-pressed")!=="true")await heading.click();
+      await inspector.getByTestId("start-equipment-move").click();
+      const editor=inspector.getByTestId("equipment-layout-editor"),plan=editor.locator("svg");
+      await plan.waitFor();await plan.scrollIntoViewIfNeeded();
+      const tap=async(x,z)=>{const target=await plan.evaluate((el,p)=>{const matrix=el.getScreenCTM();const pt=new DOMPoint(p.x,p.z).matrixTransform(matrix);return {x:pt.x,y:pt.y};},{x,z});await page.mouse.click(target.x,target.y);};
+      await tap(.1,.1);
+      assert.equal(await editor.getAttribute("data-valid"),"false");
+      assert.ok(await editor.getByTestId("confirm-equipment-move").isDisabled());
+      await tap(4.8,3.6);
+      await editor.getByTestId("rotate-equipment").click();
+      assert.equal(await editor.getAttribute("data-valid"),"true");
+      assert.equal((await read(page)).rooms.find(r=>r.id===pilot.id).slots[0].item.floorPose,undefined);
+      await editor.getByTestId("confirm-equipment-move").click();
+      const after=await read(page);
+      assert.deepEqual(after.rooms.find(r=>r.id===pilot.id).slots[0].item.floorPose,{x:4.8,z:3.6,turn:1});
+      assert.equal(after.cash,before.cash);assert.equal(after.week,before.week);assert.deepEqual(after.jobs,before.jobs);
+      await page.waitForFunction(id=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.manualEquipment||"[]").some(o=>o.roomId===id&&o.index===0&&Math.abs(o.yaw+Math.PI/2)<.001),pilot.id,{timeout:60000});
+      await snap("manual-equipment-moved");
+      await inspector.getByTestId("reset-equipment-layout").click();
+      assert.equal((await read(page)).rooms.find(r=>r.id===pilot.id).slots[0].item.floorPose,undefined);
+      result.steps.push("manual-move-invalid-preview","manual-move-confirmed","manual-move-3d-match","manual-layout-reset");
+    }
   }
   async function assign(role,type){
     await next();
