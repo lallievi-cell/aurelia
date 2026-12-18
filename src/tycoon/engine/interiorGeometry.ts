@@ -6,6 +6,7 @@ export type FloorPose={x:number;z:number;turn:0|1|2|3};
 export type FloorSize={width:number;depth:number};
 export type FloorObstacle={id:string;bounds:FloorBounds};
 export const ROOM_TILE_SIZE=2.4;
+export const EQUIPMENT_WORLD_SCALE=.82;
 export const ROOM_DOOR_WIDTH=1.30;
 export const ROOM_WALL_THICKNESS=.16;
 export const PERSON_CLEARANCE=.28;
