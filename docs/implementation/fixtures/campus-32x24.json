@@ -1,0 +1,422 @@
+{
+  "status": "approved direction; isolated geometry fixture only, not runtime map",
+  "width": 32,
+  "height": 24,
+  "starter": "fondazione",
+  "parcels": [
+    {
+      "id": "fondazione",
+      "c0": 0,
+      "r0": 0,
+      "c1": 12,
+      "r1": 10,
+      "touch": [
+        "logistica",
+        "produzione"
+      ]
+    },
+    {
+      "id": "logistica",
+      "c0": 12,
+      "r0": 0,
+      "c1": 22,
+      "r1": 10,
+      "touch": [
+        "fondazione",
+        "scienza",
+        "servizi"
+      ]
+    },
+    {
+      "id": "scienza",
+      "c0": 22,
+      "r0": 0,
+      "c1": 32,
+      "r1": 10,
+      "touch": [
+        "logistica",
+        "clinica"
+      ]
+    },
+    {
+      "id": "produzione",
+      "c0": 0,
+      "r0": 10,
+      "c1": 12,
+      "r1": 17,
+      "touch": [
+        "fondazione",
+        "servizi",
+        "espansione-ovest"
+      ]
+    },
+    {
+      "id": "servizi",
+      "c0": 12,
+      "r0": 10,
+      "c1": 22,
+      "r1": 17,
+      "touch": [
+        "logistica",
+        "produzione",
+        "clinica",
+        "espansione-ovest",
+        "espansione-est"
+      ]
+    },
+    {
+      "id": "clinica",
+      "c0": 22,
+      "r0": 10,
+      "c1": 32,
+      "r1": 17,
+      "touch": [
+        "scienza",
+        "servizi",
+        "espansione-est"
+      ]
+    },
+    {
+      "id": "espansione-ovest",
+      "c0": 0,
+      "r0": 17,
+      "c1": 16,
+      "r1": 24,
+      "touch": [
+        "produzione",
+        "servizi",
+        "espansione-est"
+      ]
+    },
+    {
+      "id": "espansione-est",
+      "c0": 16,
+      "r0": 17,
+      "c1": 32,
+      "r1": 24,
+      "touch": [
+        "servizi",
+        "clinica",
+        "espansione-ovest"
+      ]
+    }
+  ],
+  "garden": [
+    [
+      6,
+      6
+    ],
+    [
+      7,
+      6
+    ],
+    [
+      6,
+      7
+    ],
+    [
+      7,
+      7
+    ],
+    [
+      10,
+      8
+    ],
+    [
+      11,
+      8
+    ],
+    [
+      10,
+      9
+    ],
+    [
+      11,
+      9
+    ]
+  ],
+  "initial": {
+    "hq": [
+      "hq",
+      1,
+      1,
+      2,
+      2
+    ],
+    "corridors": [
+      [
+        3,
+        1
+      ],
+      [
+        3,
+        2
+      ],
+      [
+        4,
+        2
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        3,
+        5
+      ]
+    ],
+    "freeCells": 102
+  },
+  "layouts": [
+    {
+      "id": "compact-production",
+      "rooms": [
+        [
+          "hq",
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          "pilot",
+          4,
+          0,
+          3,
+          2
+        ],
+        [
+          "qc",
+          4,
+          3,
+          2,
+          2
+        ],
+        [
+          "warehouse",
+          0,
+          4,
+          3,
+          2
+        ],
+        [
+          "lounge",
+          8,
+          1,
+          2,
+          2
+        ],
+        [
+          "discovery",
+          8,
+          4,
+          3,
+          2
+        ],
+        [
+          "canteen",
+          0,
+          7,
+          3,
+          2
+        ]
+      ],
+      "corridors": [
+        [
+          3,
+          1
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          6,
+          2
+        ],
+        [
+          7,
+          2
+        ],
+        [
+          7,
+          3
+        ],
+        [
+          7,
+          4
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          3,
+          7
+        ],
+        [
+          3,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "larger-pilot",
+      "rooms": [
+        [
+          "hq",
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          "pilot",
+          4,
+          3,
+          3,
+          3
+        ],
+        [
+          "qc",
+          4,
+          0,
+          2,
+          2
+        ],
+        [
+          "warehouse",
+          7,
+          0,
+          3,
+          2
+        ],
+        [
+          "lounge",
+          1,
+          4,
+          2,
+          2
+        ],
+        [
+          "discovery",
+          8,
+          4,
+          3,
+          2
+        ],
+        [
+          "canteen",
+          0,
+          7,
+          3,
+          2
+        ]
+      ],
+      "corridors": [
+        [
+          3,
+          1
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          6,
+          2
+        ],
+        [
+          7,
+          2
+        ],
+        [
+          7,
+          3
+        ],
+        [
+          7,
+          4
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          3,
+          7
+        ],
+        [
+          3,
+          8
+        ]
+      ]
+    }
+  ],
+  "geometryChecks": {
+    "totalCells": 768,
+    "allParcelsConnected": true,
+    "layouts": [
+      {
+        "id": "compact-production",
+        "roomCells": 36,
+        "corridorCells": 14,
+        "gardenCells": 8,
+        "freeCells": 62,
+        "allRoomsConnected": true
+      },
+      {
+        "id": "larger-pilot",
+        "roomCells": 39,
+        "corridorCells": 14,
+        "gardenCells": 8,
+        "freeCells": 59,
+        "allRoomsConnected": true
+      }
+    ]
+  }
+}
