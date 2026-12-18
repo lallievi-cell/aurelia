@@ -84,7 +84,7 @@ export function GearCatalogCard({item,note,block,onBuy}:{item:GearDef;note:strin
 }
 
 type GearEntry={item:GearDef;note:string;block:string|null;variants:{mat:MatKey;block:string|null}[]};
-export function GearBrowser({entries,index,cash,onInstall,onPreview}:{entries:GearEntry[];index:number;cash:number;onInstall:(id:string,mat?:MatKey)=>void;onPreview:(id:string|null,mat?:MatKey)=>void}){
+export function GearBrowser({entries,index,cash,onInstall,onPreview,onPlace}:{entries:GearEntry[];index:number;cash:number;onInstall:(id:string,mat?:MatKey)=>void;onPreview:(id:string|null,mat?:MatKey)=>void;onPlace?:(id:string,mat?:MatKey)=>void}){
  const [query,setQuery]=useState(""),[kind,setKind]=useState<GearDef["kind"]|"all">("all"),[available,setAvailable]=useState(false);
  const [selected,setSelected]=useState<string|null>(null),[material,setMaterial]=useState<MatKey|null>(null);
  const host=useRef<HTMLDivElement>(null),detail=useRef<HTMLDivElement>(null);
@@ -111,6 +111,7 @@ export function GearBrowser({entries,index,cash,onInstall,onPreview}:{entries:Ge
      <p className="atelier-gear-description">Tecnologia: {entry.item.tech?techDef(entry.item.tech).name:"Nessuna"}</p>
      {entry.item.mats&&<div className="atelier-gear-variants" role="group" aria-label="Materiale da conservare"><strong>Materiale da conservare</strong>{entry.variants.map(({mat,block})=><button type="button" className="aurelia-material-choice" key={mat} data-testid={"gear-material-"+mat} disabled={!!block} aria-pressed={material===mat} onClick={()=>setMaterial(mat)}><strong>{MAT_LABEL[mat]}</strong><small>{block??(material===mat?"Selezionato":"Scegli")}</small></button>)}</div>}
      {reason?<AtelierStatus tone="blocked">{reason}</AtelierStatus>:<AtelierStatus tone="ready">Pronto per l'installazione</AtelierStatus>}
+     {onPlace&&<AtelierCommand data-testid="place-gear-manually" glyph="build" disabled={!!reason} onClick={()=>onPlace(entry.item.id,material??undefined)}>Scegli posizione · {euro(entry.item.cost)}</AtelierCommand>}
      <AtelierCommand data-testid="confirm-gear-install" glyph="check" variant="primary" disabled={!!reason} onClick={()=>onInstall(entry.item.id,material??undefined)}>Installa · {euro(entry.item.cost)}</AtelierCommand>
    </div>:<>
      <div className="atelier-build-filters"><label className="atelier-build-search"><input type="search" aria-label="Cerca attrezzatura" placeholder="Cerca attrezzatura..." value={query} onChange={e=>setQuery(e.target.value)}/></label><AtelierCommand glyph="check" aria-pressed={available} onClick={()=>setAvailable(v=>!v)}>Disponibili</AtelierCommand></div>
