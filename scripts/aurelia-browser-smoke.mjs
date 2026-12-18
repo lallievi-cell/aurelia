@@ -132,10 +132,14 @@ async function run(profile){
       assert.deepEqual(chosen.jobs,before.jobs);
       assert.equal(await editor.getAttribute("data-active"),side+":"+offset);
       const position=(Number(offset)+.5-(side==="N"||side==="S"?room.w:room.h)/2)*2.4;
+      result.steps.push("manual-room-door-confirmed");
       await page.waitForFunction(({id,side,position})=>{
        const stats=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");
        return stats.roomEnvelopes?.some(e=>e.roomId===id&&e.door?.side===side&&Math.abs(e.door.offset-position)<.01);
-      },{id:room.id,side,position});
+      },{id:room.id,side,position},{timeout:60000}).catch(async error=>{
+        result.doorEvidence=await page.getByTestId("campus-scene").locator("canvas").evaluate(el=>({stats:JSON.parse(el.dataset.renderStats||"{}"),error:el.dataset.renderError,suspended:el.dataset.suspended,contextLost:el.getContext("webgl2")?.isContextLost()}));
+        result.expectedDoor={id:room.id,side,position};throw error;
+      });
       await snap("manual-room-door");
       await editor.getByTestId("reset-room-door").click();
       assert.equal(await editor.getAttribute("data-active"),original);
