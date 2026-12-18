@@ -140,6 +140,8 @@ async function run(profile){
         result.doorEvidence=await page.getByTestId("campus-scene").locator("canvas").evaluate(el=>({stats:JSON.parse(el.dataset.renderStats||"{}"),error:el.dataset.renderError,suspended:el.dataset.suspended,contextLost:el.getContext("webgl2")?.isContextLost()}));
         result.expectedDoor={id:room.id,side,position};throw error;
       });
+      result.entranceClearance=await page.getByTestId("campus-scene").locator("canvas").evaluate((el,id)=>JSON.parse(el.dataset.renderStats||"{}").roomEnvelopes?.find(e=>e.roomId===id)?.entranceClearance,room.id);
+      assert.equal(result.entranceClearance?.valid,true,"actual 3D doorway bounds must be auditable");
       await snap("manual-room-door");
       await editor.getByTestId("reset-room-door").click();
       assert.equal(await editor.getAttribute("data-active"),original);
