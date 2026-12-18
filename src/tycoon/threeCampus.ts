@@ -264,6 +264,7 @@ export class ThreeCampus {
   private publishStarterArtEvidence(){this.renderer.domElement.dataset.starterAssets=JSON.stringify(this.starterArt.filter(e=>e.asset.root.parent).map(({id,level,activity})=>({id,level,activity})));}
 
   // Game state cache
+  private destroyed=false;
   private currentGame: Game | null = null;
   private cols:number=COLS;
   private rows:number=ROWS;
@@ -327,14 +328,16 @@ export class ThreeCampus {
     // Context loss handlers for mobile stability
     const dom = this.renderer.domElement;
     dom.addEventListener("webglcontextlost", (e) => {
+      if(this.destroyed)return;
       e.preventDefault();
       this.isContextLost = true;
       if (this.animFrameId) {
         cancelAnimationFrame(this.animFrameId);
         this.animFrameId = null;
       }
-    });
+    },{signal:this.cameraEvents.signal});
     dom.addEventListener("webglcontextrestored", () => {
+      if(this.destroyed)return;
       this.isContextLost = false;
       this.environmentBuilt = false;
       this.terrainKey=null;this.frameDirty=true;this.renderBudget.resetSamples();
@@ -343,8 +346,8 @@ export class ThreeCampus {
       if (this.currentGame) {
         this.rebuildScene();
       }
-      this.renderLoop();
-    });
+      if(this.animFrameId===null)this.renderLoop();
+    },{signal:this.cameraEvents.signal});
 
     // 4. Lighting
     this.lightRig=createCampusLighting(this.scene);
@@ -2517,6 +2520,7 @@ export class ThreeCampus {
   }
 
   private renderLoop() {
+    if(this.destroyed)return;
     this.animFrameId = requestAnimationFrame(this.renderLoop);
     if (this.isContextLost) return;
 
@@ -2602,6 +2606,8 @@ export class ThreeCampus {
   }
 
   public destroy() {
+    if(this.destroyed)return;
+    this.destroyed=true;
     this.cameraEvents.abort();this.cameraMotion=null;
     if (this.animFrameId) {
       cancelAnimationFrame(this.animFrameId);
@@ -2628,6 +2634,9 @@ export class ThreeCampus {
     this.staffContactShadows?.dispose();this.staffContactShadows=null;
     this.lightRig?.dispose();this.lightRig=null;
     this.renderer.dispose();
+    // Explicitly relinquish the old WebGL context before a 2D/3D or workspace remount.
+    // Listeners have been aborted, so intentional context loss cannot restart this scene.
+    this.renderer.forceContextLoss();
     if (this.container.contains(this.renderer.domElement)) {
       this.container.removeChild(this.renderer.domElement);
     }
