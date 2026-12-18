@@ -1,5 +1,5 @@
 import {auditInteriorCirculation,walkSegmentClear,WALK_WALL_MARGIN,type WalkPoint} from "@/tycoon/engine/interiorCirculation";
-import type {Game,Room} from "@/tycoon/model";
+import {canInstall,type Game,type Room,type MatKey} from "@/tycoon/model";
 import {campusNavigation,type Door} from "@/tycoon/engine/navigation";
 import {equipmentFootprint} from "@/tycoon/engine/equipmentFootprints";
 import {ROOM_TILE_SIZE,entranceClearance,rotatedFloorBounds,floorPlacementQuote,overlaps,type FloorPose,type FloorBounds,type FloorObstacle} from "@/tycoon/engine/interiorGeometry";
@@ -130,7 +130,19 @@ export function manualTopologyBlock(before:Game,after:Game):string|null{
  return null;
 }
 
-export type EquipmentMoveDraft={roomId:string;index:number;pose:FloorPose};
+export type EquipmentMoveDraft={roomId:string;index:number;pose:FloorPose;install?:{defId:string;mat?:MatKey}};
+/** Preview clone is never committed, charged or used to advance a lot. */
+export function equipmentDraftGame(g:Game,draft:EquipmentMoveDraft):Game|null{
+ if(!draft.install)return g;
+ const room=g.rooms.find(r=>r.id===draft.roomId);
+ if(!room||!Number.isSafeInteger(draft.index)||!room.slots[draft.index]||room.slots[draft.index]!.item)return null;
+ const next=structuredClone(g);
+ next.rooms.find(r=>r.id===draft.roomId)!.slots[draft.index]!.item={defId:draft.install.defId,level:1,mat:draft.install.mat};
+ return next;
+}
+export function equipmentDraftBlock(g:Game,draft:EquipmentMoveDraft){
+ return draft.install?canInstall(g,draft.roomId,draft.index,draft.install.defId,draft.install.mat,draft.pose):manualMoveBlock(g,draft.roomId,draft.index,draft.pose);
+}
 /** Both scene picking and schematic editing use the same snap/clamp rule. */
 export function snapEquipmentPose(room:Pick<Room,"w"|"h">,pose:FloorPose,x:number,z:number):FloorPose{
  if(!Number.isFinite(x)||!Number.isFinite(z))return pose;
