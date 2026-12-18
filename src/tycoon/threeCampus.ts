@@ -31,7 +31,7 @@ import { addRoomSignage } from "@/tycoon/art/roomSignage";
 import { roomFloorFinish } from "@/tycoon/art/floorCharacter";
 import { createStarterInterior, interiorReservations, isStarterInterior } from "@/tycoon/art/starterInteriors";
 import { campusNavigation } from "@/tycoon/engine/navigation";
-import { equipmentPose,hasManualEquipment,manualMoveBlock,type EquipmentMoveDraft } from "@/tycoon/engine/equipmentPlacement";
+import { equipmentPose,hasManualEquipment,equipmentDraftBlock,type EquipmentMoveDraft } from "@/tycoon/engine/equipmentPlacement";
 import { interiorWalkGraph,stationApproaches,walkSegmentClear,type WalkPoint } from "@/tycoon/engine/interiorCirculation";
 import { equipmentFootprint } from "@/tycoon/engine/equipmentFootprints";
 import { entranceAudit, rotatedFloorBounds, ROOM_TILE_SIZE, EQUIPMENT_WORLD_SCALE } from "@/tycoon/engine/interiorGeometry";
@@ -1103,7 +1103,7 @@ export class ThreeCampus {
     if(floor)this.options.onEquipmentMovePoint?.(floor.x-(room.c-this.cols/2)*TILE_SIZE,floor.z-(room.r-this.rows/2)*TILE_SIZE);
   }
   public setEquipmentMovePreview(draft:EquipmentMoveDraft|null){
-    const game=this.currentGame,room=game?.rooms.find(r=>r.id===draft?.roomId),item=room&&draft?room.slots[draft.index]?.item:null;
+    const game=this.currentGame,room=game?.rooms.find(r=>r.id===draft?.roomId),item=room&&draft?(draft.install?{...draft.install,level:1}:room.slots[draft.index]?.item):null;
     const size=item&&equipmentFootprint(item.defId,item.level);
     if(!draft||!game||!room||!item||!size){
       this.equipmentMoveDraft=null;this.equipmentMovePointer=null;
@@ -1115,7 +1115,7 @@ export class ThreeCampus {
     const entering=!this.equipmentMoveDraft;
     this.equipmentMoveDraft=draft;
     if(entering){this.stopCameraMotion();this.activePointers.clear();this.isDragging=false;this.panVelocity={x:0,z:0};}
-    const block=manualMoveBlock(game,room.id,draft.index,draft.pose),key=JSON.stringify([room.id,draft.index,item.defId,item.level,item.mat,!!block]);
+    const block=equipmentDraftBlock(game,draft),key=JSON.stringify([room.id,draft.index,item.defId,item.level,item.mat,!!block]);
     if(this.equipmentMoveGhostKey!==key){
       this.equipmentMoveGhost?.dispose();
       if(this.equipmentMoveFootprint){this.equipmentMoveFootprint.geometry.dispose();this.equipmentMoveFootprint.material.dispose();}

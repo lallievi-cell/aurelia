@@ -83,8 +83,8 @@ export function GearCatalogCard({item,note,block,onBuy}:{item:GearDef;note:strin
   </button>;
 }
 
-type GearEntry={item:GearDef;note:string;block:string|null;variants:{mat:MatKey;block:string|null}[]};
-export function GearBrowser({entries,index,cash,onInstall,onPreview}:{entries:GearEntry[];index:number;cash:number;onInstall:(id:string,mat?:MatKey)=>void;onPreview:(id:string|null,mat?:MatKey)=>void}){
+type GearEntry={item:GearDef;note:string;block:string|null;quickBlock?:string|null;variants:{mat:MatKey;block:string|null;quickBlock?:string|null}[]};
+export function GearBrowser({entries,index,cash,onInstall,onPreview,onPlace}:{entries:GearEntry[];index:number;cash:number;onInstall:(id:string,mat?:MatKey)=>void;onPreview:(id:string|null,mat?:MatKey)=>void;onPlace?:(id:string,mat?:MatKey)=>void}){
  const [query,setQuery]=useState(""),[kind,setKind]=useState<GearDef["kind"]|"all">("all"),[available,setAvailable]=useState(false);
  const [selected,setSelected]=useState<string|null>(null),[material,setMaterial]=useState<MatKey|null>(null);
  const host=useRef<HTMLDivElement>(null),detail=useRef<HTMLDivElement>(null);
@@ -94,6 +94,7 @@ export function GearBrowser({entries,index,cash,onInstall,onPreview}:{entries:Ge
  const filtered=entries.filter(e=>(kind==="all"||e.item.kind===kind)&&(!available||!e.block)&&(!term||[e.item.name,e.note,KIND[e.item.kind]].join(" ").toLocaleLowerCase("it").includes(term)));
  const selectedVariant=entry?.variants.find(v=>v.mat===material);
  const reason=entry?.block??(entry?.item.mats?(selectedVariant?selectedVariant.block:"Scegli il materiale da conservare."):null);
+ const quickReason=reason??(entry?.item.mats?selectedVariant?.quickBlock:entry?.quickBlock);
  useEffect(()=>{if(selected)detail.current?.focus();},[selected]);
  useEffect(()=>{onPreview(entry?.item.id??null,material??undefined);return()=>onPreview(null);},[entry?.item.id,material,onPreview]);
  function back(){const id=selected;setSelected(null);setMaterial(null);requestAnimationFrame(()=>host.current?.querySelector<HTMLButtonElement>('[data-testid="install-gear-'+id+'"]')?.focus());}
@@ -111,7 +112,9 @@ export function GearBrowser({entries,index,cash,onInstall,onPreview}:{entries:Ge
      <p className="atelier-gear-description">Tecnologia: {entry.item.tech?techDef(entry.item.tech).name:"Nessuna"}</p>
      {entry.item.mats&&<div className="atelier-gear-variants" role="group" aria-label="Materiale da conservare"><strong>Materiale da conservare</strong>{entry.variants.map(({mat,block})=><button type="button" className="aurelia-material-choice" key={mat} data-testid={"gear-material-"+mat} disabled={!!block} aria-pressed={material===mat} onClick={()=>setMaterial(mat)}><strong>{MAT_LABEL[mat]}</strong><small>{block??(material===mat?"Selezionato":"Scegli")}</small></button>)}</div>}
      {reason?<AtelierStatus tone="blocked">{reason}</AtelierStatus>:<AtelierStatus tone="ready">Pronto per l'installazione</AtelierStatus>}
-     <AtelierCommand data-testid="confirm-gear-install" glyph="check" variant="primary" disabled={!!reason} onClick={()=>onInstall(entry.item.id,material??undefined)}>Installa · {euro(entry.item.cost)}</AtelierCommand>
+     {onPlace&&<AtelierCommand data-testid="place-gear-manually" glyph="build" disabled={!!reason} onClick={()=>onPlace(entry.item.id,material??undefined)}>Scegli posizione · {euro(entry.item.cost)}</AtelierCommand>}
+     {onPlace&&quickReason&&!reason&&<p className="atelier-gear-description">Installazione rapida: {quickReason} Scegli un’altra posizione.</p>}
+     <AtelierCommand data-testid="confirm-gear-install" glyph="check" variant="primary" disabled={!!quickReason} onClick={()=>onInstall(entry.item.id,material??undefined)}>Installa · {euro(entry.item.cost)}</AtelierCommand>
    </div>:<>
      <div className="atelier-build-filters"><label className="atelier-build-search"><input type="search" aria-label="Cerca attrezzatura" placeholder="Cerca attrezzatura..." value={query} onChange={e=>setQuery(e.target.value)}/></label><AtelierCommand glyph="check" aria-pressed={available} onClick={()=>setAvailable(v=>!v)}>Disponibili</AtelierCommand></div>
      {groups.length>1&&<div className="atelier-build-families" role="group" aria-label="Categorie attrezzature"><AtelierCommand aria-pressed={kind==="all"} onClick={()=>setKind("all")}>Tutte</AtelierCommand>{groups.map(k=><AtelierCommand key={k} aria-pressed={kind===k} onClick={()=>setKind(k)}>{KIND[k]}</AtelierCommand>)}</div>}
