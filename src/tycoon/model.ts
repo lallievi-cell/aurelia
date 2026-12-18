@@ -942,14 +942,31 @@ export function removeCorridor(g: Game, c: number, r: number) {
   return next;
 }
 
-export function canPlace(g: Game, type: RoomType, c: number, r: number) {
+export type RoomSize={w:number;h:number};
+/** First flexible room: pilot only, minimum 6 cells, bounded for mobile and starter land. */
+export function pilotSizeAllowed(size:RoomSize){
+  return Number.isSafeInteger(size.w)&&Number.isSafeInteger(size.h)&&size.w>=2&&size.h>=2&&size.w<=6&&size.h<=6&&size.w*size.h>=6&&size.w*size.h<=24;
+}
+function buildSize(type:RoomType,size?:RoomSize):RoomSize{
+  const def=roomDef(type);
+  return type==="pilot"&&size&&pilotSizeAllowed(size)?size:{w:def.w,h:def.h};
+}
+function sizedRoomCost(type:RoomType,size:RoomSize,key:"shell"|"upkeep"){
+  const def=roomDef(type);
+  return type==="pilot"&&pilotSizeAllowed(size)?Math.round(def[key]*size.w*size.h/(def.w*def.h)):def[key];
+}
+export function roomShellCost(room:Pick<Room,"type"|"w"|"h">){return sizedRoomCost(room.type,room,"shell");}
+export function roomBaseUpkeep(room:Pick<Room,"type"|"w"|"h">){return sizedRoomCost(room.type,room,"upkeep");}
+export function canPlace(g: Game, type: RoomType, c: number, r: number,size?:RoomSize) {
   const def = roomDef(type);
   if (type === "hq") return "La direzione c'è già.";
   if((type==="lounge"||type==="canteen")&&g.stats.batches===0)return "Disponibile dopo il primo lotto consegnato.";
   if (def.tech && !hasTech(g, def.tech)) return `Prima la tecnica «${techDef(def.tech).name}».`;
   if (countType(g, type) >= maxRooms(g, type)) return "Non puoi averne un'altra.";
-  if (g.cash < def.shell) return "Cassa insufficiente.";
-  const cells=rectangleFootprint(c,r,def.w,def.h,COLS,ROWS);
+  if(size&&(type!=="pilot"?(size.w!==def.w||size.h!==def.h):!pilotSizeAllowed(size)))return "Dimensioni non consentite.";
+  const dims=buildSize(type,size);
+  if (g.cash < sizedRoomCost(type,dims,"shell")) return "Cassa insufficiente.";
+  const cells=rectangleFootprint(c,r,dims.w,dims.h,COLS,ROWS);
   if(!cells)return "Esce dalla mappa. Tocca l'angolo nord-ovest.";
   for(const {c:cc,r:rr} of cells){
     const tile=g.tiles[rr]?.[cc],parcel=parcelAt(cc,rr);
@@ -961,11 +978,12 @@ export function canPlace(g: Game, type: RoomType, c: number, r: number) {
   return null;
 }
 /** Read-only quote; confirmation always recalculates it against the current game. */
-export function roomBuildQuote(g:Game,type:RoomType,c:number,r:number){
-  const def=roomDef(type),block=canPlace(g,type,c,r);
-  const cells=rectangleFootprint(c,r,def.w,def.h,COLS,ROWS)??[];
-  const connected=!block&&rectanglePerimeter(c,r,def.w,def.h).some(p=>campusNavigation(g).reachable.has(cellKey(p)));
-  return {type,c,r,w:def.w,h:def.h,cells,cost:def.shell,upkeep:def.upkeep,cashAfter:g.cash-def.shell,block,connected};
+export function roomBuildQuote(g:Game,type:RoomType,c:number,r:number,size?:RoomSize){
+  const {w,h}=buildSize(type,size),block=canPlace(g,type,c,r,size);
+  const cells=rectangleFootprint(c,r,w,h,COLS,ROWS)??[];
+  const connected=!block&&rectanglePerimeter(c,r,w,h).some(p=>campusNavigation(g).reachable.has(cellKey(p)));
+  const cost=sizedRoomCost(type,{w,h},"shell"),upkeep=sizedRoomCost(type,{w,h},"upkeep");
+  return {type,c,r,w,h,cells,cost,upkeep,cashAfter:g.cash-cost,block,connected};
 }
 export type RoomBuildQuote=ReturnType<typeof roomBuildQuote>;
 
@@ -982,8 +1000,8 @@ export function parcelSpace(g:Game,id:ParcelId){
   }
   return {total:free+rooms+corridors+garden,free,rooms,corridors,garden,owned:g.owned.includes(id)};
 }
-export function placeRoom(g: Game, type: RoomType, c: number, r: number) {
-  const quote = roomBuildQuote(g,type,c,r);
+export function placeRoom(g: Game, type: RoomType, c: number, r: number,size?:RoomSize) {
+  const quote = roomBuildQuote(g,type,c,r,size);
   if (quote.block) return quote.block;
   const def = roomDef(type);
   const next = structuredClone(g) as Game;
@@ -994,8 +1012,8 @@ export function placeRoom(g: Game, type: RoomType, c: number, r: number) {
     level: 1,
     c,
     r,
-    w: def.w,
-    h: def.h,
+    w: quote.w,
+    h: quote.h,
     expanded: false,
     halt: 0,
     slots: Array.from({ length: def.anchors }, () => ({ item: null })),
@@ -1019,7 +1037,7 @@ export function removeRoom(g: Game, id: string) {
   for (const job of next.jobs) if (job.prefer === id) job.prefer = null;
   for (const t of roomTiles(room)) next.tiles[t.r]![t.c]!.roomId = null;
   next.rooms = next.rooms.filter((r) => r.id !== id);
-  postCash(next, "assetSale", Math.round(roomDef(room.type).shell * 0.5));
+  postCash(next, "assetSale", Math.round(roomShellCost(room) * 0.5));
   refreshStaffMotion(next);
   return next;
 }
@@ -1119,7 +1137,7 @@ export function expandRoom(g: Game, id: string) {
 }
 
 export function upgradeRoomCost(room: Room) {
-  return roomDef(room.type).shell * room.level || 40_000;
+  return roomShellCost(room) * room.level || 40_000;
 }
 export function upgradeRoom(g: Game, id: string) {
   const next = structuredClone(g) as Game;
@@ -2909,7 +2927,7 @@ export function weeklyFixedCost(g: Game) {
   let facilityBurn = 0;
   let payrollBurn = 0;
   for (const room of g.rooms) {
-    facilityBurn += roomDef(room.type).upkeep * (1 + 0.2 * (room.level - 1));
+    facilityBurn += roomBaseUpkeep(room) * (1 + 0.2 * (room.level - 1));
     for (const slot of room.slots) if (slot.item) facilityBurn += gearDef(slot.item.defId).upkeep * slot.item.level;
   }
   for (const tile of g.tiles.flat()) if (tile.corridor) facilityBurn += 400;
