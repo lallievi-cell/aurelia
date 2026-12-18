@@ -12,11 +12,11 @@ export function cameraOffset(angle:number){
   return {x:Math.sin(angle)*CAMERA_RADIUS,y:32,z:Math.cos(angle)*CAMERA_RADIUS};
 }
 /** Orthographic vertical span required for a world-space rectangular footprint. */
-export function fitCameraSpan(width:number,depth:number,height:number,aspect:number,angle:number,margin=1.28){
+export function fitCameraSpan(width:number,depth:number,height:number,aspect:number,angle:number,margin=1.28,maxZoom=CAMERA_MAX_ZOOM){
   const s=Math.abs(Math.sin(angle)),c=Math.abs(Math.cos(angle));
   const projectedWidth=width*c+depth*s;
   const projectedHeight=(width*s+depth*c)*Math.sin(CAMERA_ELEVATION)+height*Math.cos(CAMERA_ELEVATION);
-  return Math.min(CAMERA_MAX_ZOOM,Math.max(CAMERA_MIN_ZOOM,margin*Math.max(projectedHeight,projectedWidth/Math.max(.15,aspect))));
+  return Math.min(maxZoom,Math.max(CAMERA_MIN_ZOOM,margin*Math.max(projectedHeight,projectedWidth/Math.max(.15,aspect))));
 }
 export function anchoredPan(before:{x:number;z:number},after:{x:number;z:number}){
   return {x:before.x-after.x,z:before.z-after.z};
