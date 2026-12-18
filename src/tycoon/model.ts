@@ -1248,14 +1248,27 @@ export function upgradeGear(g: Game, roomId: string, index: number) {
   return next;
 }
 
+/** Read-only land dossier. Purchase rechecks the same live requirements. */
+export function parcelPurchaseQuote(g:Game,id:ParcelId){
+  const parcel=campusParcels(g).find(p=>p.id===id);
+  if(!parcel)return null;
+  const owned=g.owned.includes(id);
+  const neighbors=parcel.touch.filter(p=>g.owned.includes(p));
+  const requirements=[
+    {id:"edge",label:"Confina con un terreno di proprietà",ok:neighbors.length>0,reason:"Deve confinare con un lotto che hai già."},
+    ...(parcel.needBatch?[{id:"delivery",label:"Primo lotto consegnato",ok:g.stats.batches>=1,reason:"Consegna prima un lotto."}]:[]),
+    ...(parcel.tech?[{id:"tech",label:techDef(parcel.tech).name,ok:hasTech(g,parcel.tech),reason:`Prima la tecnica «${techDef(parcel.tech).name}».`}]:[]),
+    {id:"cash",label:"Fondi disponibili",ok:g.cash>=parcel.cost,reason:"Cassa insufficiente."}
+  ];
+  const block=owned?"Terreno già di proprietà.":requirements.find(x=>!x.ok)?.reason??null;
+  return {parcel,owned,neighbors,requirements,space:parcelSpace(g,id),cost:parcel.cost,cashAfter:g.cash-(owned?0:parcel.cost),block};
+}
 export function buyParcel(g: Game, id: ParcelId) {
-  const parcel = campusParcels(g).find((p) => p.id === id);
-  if (!parcel) return "Lotto non presente in questo campus.";
-  if (g.owned.includes(id)) return g;
-  if (!parcel.touch.some((t) => g.owned.includes(t))) return "Deve confinare con un lotto che hai già.";
-  if (parcel.needBatch && g.stats.batches < 1) return "Consegna prima un lotto.";
-  if (parcel.tech && !hasTech(g, parcel.tech)) return `Prima la tecnica «${techDef(parcel.tech).name}».`;
-  if (g.cash < parcel.cost) return "Cassa insufficiente.";
+  const quote=parcelPurchaseQuote(g,id);
+  if (!quote) return "Lotto non presente in questo campus.";
+  if (quote.owned) return g;
+  if (quote.block) return quote.block;
+  const parcel=quote.parcel;
   const next = structuredClone(g) as Game;
   postCash(next, "capex", -(parcel.cost));
   next.owned.push(id);

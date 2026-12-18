@@ -74,6 +74,18 @@ async function run(profile){
     await page.screenshot({path:dir+"/"+name+"-"+label+".png",animations:"disabled",timeout:expanded?90000:30000});
   };
   const next=()=>page.getByTestId("campus-next-action").click();
+  async function openLand(id){
+    await page.getByRole("button",{name:"Panoramica terreni",exact:true}).click();
+    await page.waitForFunction(()=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.camera?.moving===false&&s.camera.zoom>60&&Math.abs(s.camera.x)<.1&&Math.abs(s.camera.z)<.1;});
+    const canvas=page.getByTestId("campus-scene").locator("canvas");
+    const point=await canvas.evaluate((el,id)=>JSON.parse(el.dataset.parcelTargets||"[]").find(p=>p.id===id),id);
+    assert.ok(point,"missing parcel projection "+id);
+    await canvas.click({position:{x:point.x,y:point.y}});
+    const dossier=page.getByTestId("parcel-dossier");
+    await dossier.waitFor();
+    assert.equal(await dossier.getAttribute("data-parcel"),id);
+    return dossier;
+  }
   const staffManagement=async()=>{const staff=page.getByTestId("staff-console");await staff.waitFor({state:"visible"});if(await staff.getAttribute("data-view")==="deck")await staff.getByTestId("personnel-management").click();};
   async function build(type){
     await next();
@@ -114,6 +126,17 @@ async function run(profile){
       result.overview=JSON.parse(await page.getByTestId("campus-scene").locator("canvas").getAttribute("data-render-stats"));
       assert.ok(result.overview.calls<900,"expanded terrain must not render each locked cell separately: "+result.overview.calls);
       await snap("expanded-overview");
+      const land=await openLand("logistica");
+      assert.ok(await land.getByTestId("buy-parcel").isDisabled());
+      assert.equal(await land.getByTestId("parcel-select-fondazione").getAttribute("data-state"),"owned");
+      await land.getByTestId("parcel-select-scienza").click();
+      assert.equal(await land.getAttribute("data-parcel"),"scienza");
+      assert.ok(await land.getByTestId("buy-parcel").isDisabled());
+      await land.getByTestId("parcel-select-logistica").click();
+      assert.equal(await land.getAttribute("data-parcel"),"logistica");
+      assert.equal((await read(page)).cash,initial.cash);
+      await snap("expanded-land-locked");
+      await page.getByTestId("campus-inspector").getByRole("button",{name:"Chiudi",exact:true}).click();
       await page.getByRole("button",{name:"Ricentra vista 3D",exact:true}).click();
       await page.waitForFunction(()=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.camera?.moving===false&&s.camera.zoom<60;});
       const sceneCanvas=page.getByTestId("campus-scene").locator("canvas");
@@ -301,6 +324,18 @@ async function run(profile){
     await snap("06-staff-stance");
     if(expanded){
       assert.equal(restored.layoutVersion,2);assert.equal(restored.tiles.length,24);
+      const land=await openLand("logistica");
+      assert.ok(await land.getByTestId("buy-parcel").isEnabled());
+      await snap("expanded-land-ready");
+      await land.getByTestId("buy-parcel").click();
+      const purchased=await read(page);
+      assert.ok(purchased.owned.includes("logistica"));
+      assert.equal(purchased.pendingCash.filter(e=>e.kind==="capex").at(-1).amount,-120000);
+      assert.equal(purchased.week,restored.week);
+      await page.reload({waitUntil:"domcontentloaded"});
+      await checkScene(page);
+      assert.ok((await read(page)).owned.includes("logistica"));
+      result.steps.push("land-requirements","land-purchased","land-save-reload");
       assert.deepEqual(errors,[],"uncaught expanded browser errors");
       result.completed=true;console.log("AURELIA_EXPANDED_BROWSER",JSON.stringify(result));return result;
     }

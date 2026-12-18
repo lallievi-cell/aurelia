@@ -2349,3 +2349,31 @@ test("M3 warehouse expansion checks both added rows before payment",()=>{
  assert.equal(typeof model.expandRoom(g,warehouse.id),"string");
  assert.deepEqual(g,before);
 });
+
+
+test("M3 parcel purchase quote and transaction share gates and exact cost",()=>{
+ const g=model.newGame("Land dossier","sintesi",2),before=structuredClone(g);
+ const first=model.parcelPurchaseQuote(g,"logistica"),remote=model.parcelPurchaseQuote(g,"scienza");
+ assert.equal(first.space.total,100);assert.equal(first.cost,120000);
+ assert.equal(first.block,"Consegna prima un lotto.");
+ assert.deepEqual(first.neighbors,["fondazione"]);
+ assert.equal(remote.block,"Deve confinare con un lotto che hai già.");
+ assert.equal(remote.requirements.find(r=>r.id==="tech").ok,false);
+ assert.equal(model.parcelPurchaseQuote(g,"fondazione").owned,true);
+ assert.equal(model.parcelPurchaseQuote(g,"bad"),null);
+ assert.deepEqual(g,before);
+ g.stats.batches=1;
+ const quote=model.parcelPurchaseQuote(g,"logistica");
+ assert.equal(quote.block,null);assert.ok(quote.requirements.every(r=>r.ok));
+ const stale=structuredClone(g);stale.cash=quote.cost-1;
+ assert.equal(model.buyParcel(stale,"logistica"),"Cassa insufficiente.");
+ const purchased=model.buyParcel(g,"logistica");
+ assert.equal(typeof purchased,"object");
+ assert.equal(purchased.pendingCash.filter(e=>e.kind==="capex").at(-1).amount,-quote.cost);
+ assert.equal(quote.cashAfter,g.cash-quote.cost);
+ assert.equal(model.parcelPurchaseQuote(purchased,"logistica").owned,true);
+ assert.equal(model.buyParcel(purchased,"logistica"),purchased);
+ assert.equal(model.parcelPurchaseQuote(purchased,"servizi").block,null);
+ const legacy=model.newGame("Old","sintesi");
+ assert.equal(model.parcelPurchaseQuote(legacy,"servizi"),null);
+});

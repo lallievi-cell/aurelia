@@ -1,0 +1,28 @@
+.aurelia-land-dossier{display:grid;gap:12px;color:var(--ink,#183831);padding:2px 0 8px}
+.aurelia-land-dossier header{display:grid;gap:3px;border-left:3px solid #b08a55;padding-left:10px}
+.aurelia-land-dossier header span{font-size:10px;font-weight:800;letter-spacing:.13em;color:#876b43}
+.aurelia-land-dossier header strong{font-size:17px}
+.aurelia-land-dossier header small,.aurelia-land-note{font-size:11px;line-height:1.45;color:var(--mist,#61716b)}
+.aurelia-land-plan{position:relative;width:100%;isolation:isolate;border:1px solid #8e9f91;background:#e7e9de;border-radius:10px;overflow:hidden}
+.aurelia-land-plan button{position:absolute;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:3px;border:2px solid #f1f0e4;font:inherit;color:#2e4840;gap:1px;cursor:pointer;line-height:1.05;overflow:hidden}
+.aurelia-land-plan button span{font-size:clamp(9px,2.4vw,12px);font-weight:750;overflow-wrap:anywhere}
+.aurelia-land-plan button small{font-size:9px;font-weight:600}
+.aurelia-land-plan button[data-state=owned]{background:#86aa8a;color:#173b2c;cursor:default}
+.aurelia-land-plan button[data-state=available]{background:#e2c78c}
+.aurelia-land-plan button[data-state=locked]{background:#d0d5c9}
+.aurelia-land-plan button[aria-pressed=true]{border:3px solid #b6782d;box-shadow:inset 0 0 0 1px #fff3d4;z-index:1}
+.aurelia-land-plan button:focus-visible{outline:2px solid #274d41;outline-offset:-5px;z-index:2}
+.aurelia-land-legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:10px;font-weight:600}
+.aurelia-land-legend span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;background:#d0d5c9;margin-right:4px}
+.aurelia-land-legend span[data-state=owned]:before{background:#86aa8a}
+.aurelia-land-legend span[data-state=available]:before{background:#e2c78c}
+.aurelia-land-quote{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;border:1px solid #c6d0c3;border-radius:9px;background:#c6d0c3;overflow:hidden}
+.aurelia-land-quote div{padding:10px;background:var(--paper,#f5f6ef);display:grid;gap:3px}
+.aurelia-land-quote small{font-size:10px;color:var(--mist,#61716b)}
+.aurelia-land-quote strong{font-size:14px;font-variant-numeric:tabular-nums}
+.aurelia-land-requirements{display:grid;gap:5px;font-size:12px}
+.aurelia-land-requirements>strong{font-size:12px}
+.aurelia-land-requirements>div{display:flex;align-items:center;gap:8px}
+.aurelia-land-requirements>div>span:first-child{width:18px;height:18px;display:grid;place-items:center;border:1px solid #bfc9be;border-radius:50%;font-weight:800}
+.aurelia-land-requirements>div[data-ready=true]>span:first-child{background:#d3e6d5;color:#2b6546;border-color:#95b39a}
+.aurelia-land-block{color:#8e5c27;font-size:12px;font-weight:650}

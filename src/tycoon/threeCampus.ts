@@ -20,6 +20,7 @@ import { createRoomEnvelope, WALL_THICKNESS, type RoomEnvelope } from "@/tycoon/
 import { corridorModules, createCorridorArchitecture } from "@/tycoon/art/corridorArchitecture";
 import { exteriorSitePlan, createEntrance, createParking, createUtilityYard } from "@/tycoon/art/exteriorArchitecture";
 import { createLandscape, gardenLayout, perimeterLayout, type GardenPoint } from "@/tycoon/art/landscape";
+import { parcelLandscapeTint,createLandPlaque,createLandBoundary } from "@/tycoon/art/parcelLandscape";
 import { CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM, CAMERA_MOTION_MS, easeCamera, cameraOffset, fitCameraSpan, anchoredPan, decayPan, frameRoom, frameStaff, roomSafeRect, type CameraRect } from "@/tycoon/art/cameraMath";
 import { createCampusLighting, ContactShadows, type ContactFootprint } from "@/tycoon/art/campusLighting";
 import { RenderBudget, renderPixelRatio, terrainSignature } from "@/tycoon/art/renderBudget";
@@ -1452,11 +1453,11 @@ export class ThreeCampus {
       if(expanded){
         const w=(p.c1-p.c0)*TILE_SIZE,d=(p.r1-p.r0)*TILE_SIZE;
         const tex=withRepeat(grassTexture(),p.c1-p.c0,p.r1-p.r0);
-        const material=new THREE.MeshStandardMaterial({map:tex,color:0x78966D,roughness:.92});
+        const material=new THREE.MeshStandardMaterial({map:tex,color:parcelLandscapeTint(p.id),roughness:.92});
         const land=new THREE.Mesh(new THREE.BoxGeometry(w-.08,.22,d-.08),material);
         land.position.set(centerX,-.11,centerZ);land.receiveShadow=true;
         land.userData={type:"parcel",parcelId:p.id};
-        this.groundGroup.add(land);this.interactiveMeshes.push(land);
+        this.groundGroup.add(land,createLandBoundary(centerX,centerZ,w,d));this.interactiveMeshes.push(land);
         // Survey markers define boundaries rather than filling every third tile.
         for(const [x,z] of [[centerX-w/2+.24,centerZ-d/2+.24],[centerX+w/2-.65,centerZ-d/2+.24],[centerX-w/2+.24,centerZ+d/2-.65],[centerX+w/2-.65,centerZ+d/2-.65]] as const)this.createSurveyorStake(x,0,z);
       }
@@ -1490,6 +1491,7 @@ export class ThreeCampus {
       );
       signHeader.position.set(0, 1.8, 0);
       signGroup.add(signHeader);
+      if(expanded)signGroup.add(createLandPlaque(p));
 
       this.groundGroup.add(signGroup);
       this.interactiveMeshes.push(signBoard);
@@ -2581,6 +2583,11 @@ export class ThreeCampus {
           return [{roomId:room.id,index,x:(p.x+1)*this.container.clientWidth/2,y:(1-p.y)*this.container.clientHeight/2}];
         }):[];
         this.renderer.domElement.dataset.slotTargets=JSON.stringify(targets);
+        const mapGame=this.currentGame;
+        this.renderer.domElement.dataset.parcelTargets=JSON.stringify(mapGame?campusParcels(mapGame).filter(p=>!mapGame.owned.includes(p.id)).map(p=>{
+          const v=new THREE.Vector3(((p.c0+p.c1)/2-this.cols/2)*TILE_SIZE,1.5,((p.r0+p.r1)/2-this.rows/2)*TILE_SIZE).project(this.camera);
+          return {id:p.id,x:(v.x+1)*this.container.clientWidth/2,y:(1-v.y)*this.container.clientHeight/2};
+        }):[]);
         this.renderer.domElement.dataset.staffTargets=JSON.stringify(this.staffAgents.flatMap(a=>[
           {kind:"marker",world:a.rig.marker.getWorldPosition(new THREE.Vector3())},
           {kind:"head",world:a.rig.head.getWorldPosition(new THREE.Vector3())},

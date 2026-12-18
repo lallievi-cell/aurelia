@@ -13,6 +13,7 @@ import { GearBrowser } from "./AureliaCatalog";
 import type { EquipmentPreview } from "@/tycoon/art/equipmentPreview";
 import { equipmentEvents } from "@/tycoon/art/equipmentEvents";
 import { AtelierBuildCatalog } from "./atelier/AtelierBuildCatalog";
+import { ParcelDossier } from "./atelier/ParcelDossier";
 import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Minus, Move, Plus, ScrollText, Users, X } from "lucide-react";
 import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, soundWarning, soundBuild, soundInstall, soundTransfer, readAudioSettings, setAudioSettings, setCampusAmbience, releaseCampusAudio, type AudioSettings } from "@/tycoon/audio";
 import { roomActivity } from "@/tycoon/engine/activity";
@@ -781,6 +782,7 @@ export function AureliaGame() {
             onTarget={retarget}
             suggestedRoom={!game.guideHidden&&nextHint.cell?.c===cell.c&&nextHint.cell?.r===cell.r?nextHint.suggestedRoom:undefined}
             apply={apply}
+            onParcelSelect={id=>{const p=campusParcels(game).find(x=>x.id===id);if(p){setCell({c:p.c0,r:p.r0});}}}
             close={() => setCell(null)}
             bought={() => {
               cam.current.user = false;
@@ -929,7 +931,7 @@ function scienceHint(game: Game) {
   return "Nessuno produce scienza. Lascia uno scienziato in panchina, oppure mettilo nel lab di scoperta con l'LC-MS acceso.";
 }
 
-function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview,target,onTarget,size,onSize }: { game: Game; c: number; r: number; suggestedRoom?: RoomType; onPreview:(type:RoomType|null)=>void; size?:RoomSize; onSize:(size:RoomSize|null)=>void; target:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void; apply: (g: Game | string) => void; close: () => void; bought: () => void }) {
+function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview,target,onTarget,size,onSize,onParcelSelect }: { game: Game; c: number; r: number; suggestedRoom?: RoomType; onPreview:(type:RoomType|null)=>void; size?:RoomSize; onSize:(size:RoomSize|null)=>void; onParcelSelect:(id:ParcelId)=>void; target:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void; apply: (g: Game | string) => void; close: () => void; bought: () => void }) {
   const parcel = parcelAt(c, r,game);
   const tile = game.tiles[r]![c]!;
   const [want, setWant] = useState<"path" | "room" | null>(tile?.corridor ? "path" : null);
@@ -938,21 +940,12 @@ function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview,
   if (!game.owned.includes(parcel.id)) {
     return (
       <Sheet title={parcel.name} subtitle="Lotto di espansione" onClose={close}>
-        <p data-testid="parcel-space" className="text-sm font-medium">{space.total} caselle totali · {space.free} libere dopo l’acquisto{space.garden?` · ${space.garden} non edificabili`:""}</p>
-        <p className="text-sm text-mist">{parcel.tech ? `Tecnica: ${techDef(parcel.tech).name}. ` : ""}{parcel.needBatch ? "Serve un lotto già consegnato. " : ""}Costa {euro(parcel.cost)}.</p>
-        <button
-          type="button"
-          className="mt-3 min-h-11 w-full rounded-full bg-teal font-semibold text-card hover:opacity-95 active:scale-95 transition-all shadow-xs"
-          onClick={() => {
-            soundCash();
-            const result = buyParcel(game, parcel.id as ParcelId);
-            if (typeof result !== "string") bought();
-            apply(result);
-            if (typeof result !== "string") close();
-          }}
-        >
-          Compra il lotto
-        </button>
+        <ParcelDossier game={game} id={parcel.id} onSelect={onParcelSelect} onBuy={()=>{
+          const result=buyParcel(game,parcel.id);
+          if(typeof result==="string"){apply(result);return;}
+          if(result===game)return;
+          soundCash();bought();apply(result);close();
+        }}/>
       </Sheet>
     );
   }
