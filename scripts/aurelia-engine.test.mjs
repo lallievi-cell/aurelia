@@ -2219,7 +2219,12 @@ test("M3 construction quote is read-only, exact and revalidated on purchase",()=
   assert.equal(connected.cells.length,4);
   const built=model.placeRoom(g,"qc",connected.c,connected.r);
   assert.equal(typeof built,"object");
-  assert.equal(built.cash,connected.cashAfter);
+  const transactions=built.pendingCash.slice(g.pendingCash.length);
+  assert.deepEqual(transactions.filter(e=>e.kind==="capex").map(e=>e.amount),[-connected.cost]);
+  const rewards=transactions.filter(e=>e.kind==="goals").reduce((n,e)=>n+e.amount,0);
+  assert.equal(rewards,15000,"first build claims the existing corridor milestone");
+  assert.equal(built.cash,connected.cashAfter+rewards);
+  assert.equal(connected.cashAfter,g.cash-connected.cost);
   const room=built.rooms.find(r=>r.type==="qc");
   assert.ok(model.roomOnline(built,room));
   assert.deepEqual(model.roomTiles(room),connected.cells);
