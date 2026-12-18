@@ -381,7 +381,9 @@ export function AureliaGame() {
   function found() {
     unlockAudio();
     cam.current = { panX: 0, panY: 0, zoom: 1, user: false };
-    const founded=newGame(company,focus);
+    // The expanded prototype is accessible to browser QA only until the activation PR.
+    const expandedQA=import.meta.env.DEV&&new URLSearchParams(window.location.search).get("campus")==="expanded";
+    const founded=newGame(company,focus,expandedQA?2:1);
     gameRef.current=founded;setPlaying(false);setSpeed(1);setShowGuide(false);
     commit(founded,setGame);
   }
