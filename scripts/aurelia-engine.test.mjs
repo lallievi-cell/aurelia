@@ -2481,3 +2481,15 @@ test("M3.2a doorway clearance uses matching offset on every wall and reports act
  assert.equal(G.entranceClearance(room,"X",0),null);
  assert.equal(G.entranceAudit(room,"S",0,[{minX:1,maxX:0,minZ:0,maxZ:1}]).valid,false);
 });
+
+const footprintCatalog=load("src/tycoon/engine/equipmentFootprints.ts");
+test("M3.2a measured equipment catalog covers every gear and all legal upgrade levels",()=>{
+ for(const d of model.GEAR)for(let level=1;level<=d.maxLevel;level++){
+  const f=footprintCatalog.equipmentFootprint(d.id,level);
+  assert.ok(f&&f.width>0&&f.depth>0&&f.height>0,d.id+" "+level);
+  assert.ok(f.width<=2.4&&f.depth<=2.4);
+ }
+ for(const invalid of [0,-1,1.5,NaN,Infinity,99])assert.equal(footprintCatalog.equipmentFootprint("reattore",invalid),null);
+ for(const id of ["unknown","toString","__proto__"])assert.equal(footprintCatalog.equipmentFootprint(id,1),null);
+ assert.equal(footprintCatalog.equipmentFootprint("reattore",3).height,1.58);
+});
