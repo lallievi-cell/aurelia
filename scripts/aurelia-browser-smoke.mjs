@@ -4,7 +4,7 @@ import { chromium } from "playwright";
 
 const expanded=process.env.AURELIA_EXPANDED==="1";
 const url = new URL(process.env.AURELIA_TEST_URL || "http://127.0.0.1:8080/");
-if(expanded)url.searchParams.set("campus","expanded");
+if(expanded)url.searchParams.delete("campus");else url.searchParams.set("campus","legacy");
 const dir = expanded?"test-results/aurelia-expanded-browser":"test-results/aurelia-browser";
 const saveKey = "aurelia-cdmo-v1";
 await mkdir(dir,{recursive:true});
@@ -130,6 +130,7 @@ async function run(profile){
     await page.goto(url.href,{waitUntil:"domcontentloaded"});
     await page.getByRole("button",{name:"Apri il lotto",exact:true}).click();
     await checkScene(page);
+    if(!expanded){const legacy=await read(page);assert.equal(legacy.layoutVersion??1,1);assert.equal(legacy.tiles.length,16);assert.ok(legacy.tiles.every(r=>r.length===20));}
     if(expanded){
       const initial=await read(page);
       assert.equal(initial.layoutVersion,2);
@@ -321,10 +322,19 @@ async function run(profile){
     await snap("05-research");
     result.steps.push("research-unlock","research-priority");
     await page.getByRole("button",{name:"Campus",exact:true}).click();
-    await page.reload({waitUntil:"domcontentloaded"});
+    if(expanded)await page.reload({waitUntil:"domcontentloaded"});
+    else{
+      // The public default must not reinterpret a historical 20×16 save.
+      const publicUrl=new URL(url);publicUrl.searchParams.delete("campus");
+      await page.goto(publicUrl.href,{waitUntil:"domcontentloaded"});
+    }
     await checkScene(page);
     await checkStaffAgents(page);
     const restored=await read(page);
+    assert.equal(restored.layoutVersion??1,expanded?2:1);
+    assert.equal(restored.tiles.length,expanded?24:16);
+    assert.deepEqual(restored.owned,g.owned);
+    assert.deepEqual(restored.rooms.map(r=>[r.id,r.c,r.r,r.w,r.h]),g.rooms.map(r=>[r.id,r.c,r.r,r.w,r.h]));
     assert.equal(restored.cash,g.cash);
     assert.equal(restored.stats.batches,g.stats.batches);
     assert.equal(restored.week,g.week);
