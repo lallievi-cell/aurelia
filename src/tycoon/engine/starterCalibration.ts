@@ -16,7 +16,8 @@ export type Trial={loungeMode?:LoungeMode;profile:Profile;seed:number;setupCost:
 export function buyCalibrationLounge(g:M.Game,mode:Exclude<LoungeMode,"none">):M.Game|string{
   const candidates:{game:M.Game;distance:number;cost:number}[]=[];
   const type=mode==="canteen"?"canteen":"lounge";
-  for(let r=0;r<M.ROWS;r++)for(let c=0;c<M.COLS;c++){
+  const {rows,cols}=M.campusDimensions(g);
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
     if(M.canPlace(g,type,c,r))continue;
     let next=M.placeRoom(g,type,c,r);
     if(typeof next==="string")continue;
@@ -36,9 +37,9 @@ export function buyCalibrationLounge(g:M.Game,mode:Exclude<LoungeMode,"none">):M
   candidates.sort((a,b)=>a.distance-b.distance||a.cost-b.cost);
   return candidates[0]?.game??"Nessuna struttura benessere acquistabile e collegata.";
 }
-export function starterTrial(profile:Profile,seed:number,loungeMode:LoungeMode="none"):Trial{
+export function starterTrial(profile:Profile,seed:number,loungeMode:LoungeMode="none",layoutVersion:1|2=1):Trial{
   return withoutFloating(()=>{
-    let g=M.newGame("Aurelia benchmark","sintesi");
+    let g=M.newGame("Aurelia benchmark","sintesi",layoutVersion);
     g.rngState=seedFromString(String(seed));
     const setup=profile==="idle"?{game:g,errors:[]}:setupPilot(g);
     g=setup.game;

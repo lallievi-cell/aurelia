@@ -264,6 +264,8 @@ export class ThreeCampus {
   private publishStarterArtEvidence(){this.renderer.domElement.dataset.starterAssets=JSON.stringify(this.starterArt.filter(e=>e.asset.root.parent).map(({id,level,activity})=>({id,level,activity})));}
 
   // Game state cache
+  private destroyed=false;
+  private visible=true;
   private currentGame: Game | null = null;
   private cols:number=COLS;
   private rows:number=ROWS;
@@ -327,14 +329,16 @@ export class ThreeCampus {
     // Context loss handlers for mobile stability
     const dom = this.renderer.domElement;
     dom.addEventListener("webglcontextlost", (e) => {
+      if(this.destroyed)return;
       e.preventDefault();
       this.isContextLost = true;
       if (this.animFrameId) {
         cancelAnimationFrame(this.animFrameId);
         this.animFrameId = null;
       }
-    });
+    },{signal:this.cameraEvents.signal});
     dom.addEventListener("webglcontextrestored", () => {
+      if(this.destroyed)return;
       this.isContextLost = false;
       this.environmentBuilt = false;
       this.terrainKey=null;this.frameDirty=true;this.renderBudget.resetSamples();
@@ -343,8 +347,8 @@ export class ThreeCampus {
       if (this.currentGame) {
         this.rebuildScene();
       }
-      this.renderLoop();
-    });
+      if(this.animFrameId===null)this.renderLoop();
+    },{signal:this.cameraEvents.signal});
 
     // 4. Lighting
     this.lightRig=createCampusLighting(this.scene);
@@ -373,7 +377,7 @@ export class ThreeCampus {
   }
 
   private updateCameraPosition() {
-    this.camera.position.copy(this.camTarget).add(this.camOffset);
+    this.camera.position.copy(this.camTarget).addScaledVector(this.camOffset,this.cols>COLS?2:1);
     this.camera.lookAt(this.camTarget);
     this.camera.updateMatrixWorld(true);
     let wallsChanged=false;
@@ -382,8 +386,12 @@ export class ThreeCampus {
     this.frameDirty=true;
   }
 
+  private maxZoom(){
+    // The full 32×24 map must fit even a narrow portrait viewport.
+    return this.cols>COLS?Math.max(CAMERA_MAX_ZOOM,fitCameraSpan(this.cols*TILE_SIZE+8,this.rows*TILE_SIZE+8,4,(this.container.clientWidth||800)/(this.container.clientHeight||600),Math.PI/4,1.3,1000)):CAMERA_MAX_ZOOM;
+  }
   private setZoomSpan(span:number){
-    this.currentZoom=Math.max(CAMERA_MIN_ZOOM,Math.min(CAMERA_MAX_ZOOM,span));
+    this.currentZoom=Math.max(CAMERA_MIN_ZOOM,Math.min(this.maxZoom(),span));
     const aspect=(this.container.clientWidth||800)/(this.container.clientHeight||600);
     this.camera.left=-this.currentZoom*aspect/2;this.camera.right=-this.camera.left;
     this.camera.top=this.currentZoom/2;this.camera.bottom=-this.camera.top;
@@ -415,6 +423,17 @@ export class ThreeCampus {
     if(t>=1){this.cameraMotion=null;this.cameraAngle=Math.atan2(this.camOffset.x,this.camOffset.z);}
   }
 
+  /** Keep the context and camera while the player uses the 2D plan. */
+  public setVisible(visible:boolean){
+    if(this.visible===visible)return;
+    this.visible=visible;
+    this.stopCameraMotion();
+    this.activePointers.clear();this.isDragging=false;
+    this.renderBudget.resetSamples();this.wasContinuous=false;
+    this.lastTime=performance.now();
+    this.renderer.domElement.dataset.suspended=String(!visible);
+    if(visible){this.resize();this.frameDirty=true;}
+  }
   public setPlayback(playing:boolean,speed:1|2|4){this.staffSpeed=speed;const rate=playing?Math.min(speed,2):0;if(rate!==this.playbackRate){this.playbackRate=rate;this.frameDirty=true;}}
 
   public setOptions(options: Partial<ThreeCampusOptions>) {
@@ -458,6 +477,13 @@ export class ThreeCampus {
     const aspect=(this.container.clientWidth||800)/(this.container.clientHeight||600);
     const span=fitCameraSpan((maxC-minC)*TILE_SIZE+5,(maxR-minR)*TILE_SIZE+5,3,aspect,this.cameraAngle);
     this.beginCameraMotion(this.cameraAngle,new THREE.Vector3(((minC+maxC)/2-this.cols/2)*TILE_SIZE,.5,((minR+maxR)/2-this.rows/2)*TILE_SIZE),Math.max(20,span));
+  }
+  public overviewLand(){
+    if(!this.currentGame)return;
+    this.focusedRoomId=null;this.focusedStaffId=null;this.focusRect=null;
+    const aspect=(this.container.clientWidth||800)/(this.container.clientHeight||600);
+    const span=fitCameraSpan(this.cols*TILE_SIZE+6,this.rows*TILE_SIZE+6,3,aspect,this.cameraAngle,1.24,this.maxZoom());
+    this.beginCameraMotion(this.cameraAngle,new THREE.Vector3(0,0,0),span);
   }
   private visibleRoomRect():CameraRect{
     const box=this.container.getBoundingClientRect();
@@ -531,9 +557,9 @@ export class ThreeCampus {
   }
 
   private clampCameraTarget() {
-    const maxBound = 45;
-    this.camTarget.x = Math.max(-maxBound, Math.min(maxBound, this.camTarget.x));
-    this.camTarget.z = Math.max(-maxBound, Math.min(maxBound, this.camTarget.z));
+    const maxX=Math.max(45,this.cols*TILE_SIZE/2+12),maxZ=Math.max(45,this.rows*TILE_SIZE/2+12);
+    this.camTarget.x = Math.max(-maxX, Math.min(maxX, this.camTarget.x));
+    this.camTarget.z = Math.max(-maxZ, Math.min(maxZ, this.camTarget.z));
   }
 
   private setupEventListeners() {
@@ -1379,6 +1405,8 @@ export class ThreeCampus {
       metalness: 0.02,
     });
 
+    const expanded=game.layoutVersion===2;
+    const plots=campusParcels(game);
     for (let r = 0; r < this.rows; r++) {
       for (let c = 0; c < this.cols; c++) {
         const tile = game.tiles[r]?.[c];
@@ -1387,8 +1415,10 @@ export class ThreeCampus {
         const posX = (c - this.cols / 2 + 0.5) * TILE_SIZE;
         const posZ = (r - this.rows / 2 + 0.5) * TILE_SIZE;
 
-        const parcel = campusParcels(game).find((p) => c >= p.c0 && c < p.c1 && r >= p.r0 && r < p.r1);
+        const parcel = plots.find((p) => c >= p.c0 && c < p.c1 && r >= p.r0 && r < p.r1);
         const isOwned = !!parcel && game.owned.includes(parcel.id);
+        // Expanded undeveloped plots are rendered once per parcel, not per cell.
+        if(expanded&&!isOwned)continue;
         const mat = isOwned ? (tile.ground === "garden" ? matGarden : matOwnedLot) : matUnowned;
 
         const slab = new THREE.Mesh(slabGeo, mat);
@@ -1413,12 +1443,23 @@ export class ThreeCampus {
     this.groundGroup.add(createLandscape(gardenLayout(gardenPoints),"aurelia-gardens"));
 
     // Unowned parcel billboards: "LOTTO DISPONIBILE"
-    for (const p of campusParcels(game)) {
+    for (const p of plots) {
       if (game.owned.includes(p.id)) continue;
 
       const centerX = ((p.c0 + p.c1) / 2 - this.cols / 2) * TILE_SIZE;
       const centerZ = ((p.r0 + p.r1) / 2 - this.rows / 2) * TILE_SIZE;
 
+      if(expanded){
+        const w=(p.c1-p.c0)*TILE_SIZE,d=(p.r1-p.r0)*TILE_SIZE;
+        const tex=withRepeat(grassTexture(),p.c1-p.c0,p.r1-p.r0);
+        const material=new THREE.MeshStandardMaterial({map:tex,color:0x78966D,roughness:.92});
+        const land=new THREE.Mesh(new THREE.BoxGeometry(w-.08,.22,d-.08),material);
+        land.position.set(centerX,-.11,centerZ);land.receiveShadow=true;
+        land.userData={type:"parcel",parcelId:p.id};
+        this.groundGroup.add(land);this.interactiveMeshes.push(land);
+        // Survey markers define boundaries rather than filling every third tile.
+        for(const [x,z] of [[centerX-w/2+.24,centerZ-d/2+.24],[centerX+w/2-.65,centerZ-d/2+.24],[centerX-w/2+.24,centerZ+d/2-.65],[centerX+w/2-.65,centerZ+d/2-.65]] as const)this.createSurveyorStake(x,0,z);
+      }
       const signGroup = new THREE.Group();
       signGroup.position.set(centerX, 0, centerZ);
       signGroup.userData = { type: "parcel", parcelId: p.id };
@@ -2491,8 +2532,9 @@ export class ThreeCampus {
   }
 
   private renderLoop() {
+    if(this.destroyed)return;
     this.animFrameId = requestAnimationFrame(this.renderLoop);
-    if (this.isContextLost) return;
+    if (this.isContextLost||!this.visible) return;
 
     const now = performance.now();
     const elapsedMs=now-this.lastTime;
@@ -2571,6 +2613,8 @@ export class ThreeCampus {
   }
 
   public destroy() {
+    if(this.destroyed)return;
+    this.destroyed=true;
     this.cameraEvents.abort();this.cameraMotion=null;
     if (this.animFrameId) {
       cancelAnimationFrame(this.animFrameId);
@@ -2597,6 +2641,9 @@ export class ThreeCampus {
     this.staffContactShadows?.dispose();this.staffContactShadows=null;
     this.lightRig?.dispose();this.lightRig=null;
     this.renderer.dispose();
+    // Explicitly relinquish the old WebGL context before a 2D/3D or workspace remount.
+    // Listeners have been aborted, so intentional context loss cannot restart this scene.
+    this.renderer.forceContextLoss();
     if (this.container.contains(this.renderer.domElement)) {
       this.container.removeChild(this.renderer.domElement);
     }

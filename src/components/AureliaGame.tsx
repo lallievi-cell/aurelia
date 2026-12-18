@@ -355,10 +355,18 @@ export function AureliaGame() {
     const canvas = canvasRef.current;
     if (!canvas) return;
     let raf = 0;
-    let last = performance.now();
+    let last = -Infinity;
+    let previousGame:Game|null=null,previousView="";
     const frame = (now: number) => {
-      last = now;
+      raf=requestAnimationFrame(frame);
       const rect = canvas.getBoundingClientRect();
+      const current=gameRef.current;
+      const view=JSON.stringify([rect.width,rect.height,cam.current,cellRef.current,previewRef.current]);
+      const changed=current!==previousGame||view!==previousView;
+      // The planning view is not a second high-frequency 3D renderer.
+      // User gestures and changed game state draw immediately; ambience at 15 Hz.
+      if(!changed&&now-last<1000/15)return;
+      last=now;previousGame=current;previousView=view;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const bw = Math.max(1, Math.round(rect.width * dpr));
       const bh = Math.max(1, Math.round(rect.height * dpr));
@@ -367,12 +375,10 @@ export function AureliaGame() {
         canvas.height = bh;
       }
       const ctx = canvas.getContext("2d");
-      const current = gameRef.current;
       if (ctx && current && rect.width > 0) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         drawCampus(ctx, current, rect.width, rect.height, cam.current, now / 1000, cellRef.current,previewRef.current);
       }
-      raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
@@ -381,7 +387,9 @@ export function AureliaGame() {
   function found() {
     unlockAudio();
     cam.current = { panX: 0, panY: 0, zoom: 1, user: false };
-    const founded=newGame(company,focus);
+    // The expanded prototype is accessible to browser QA only until the activation PR.
+    const expandedQA=import.meta.env.DEV&&new URLSearchParams(window.location.search).get("campus")==="expanded";
+    const founded=newGame(company,focus,expandedQA?2:1);
     gameRef.current=founded;setPlaying(false);setSpeed(1);setShowGuide(false);
     commit(founded,setGame);
   }
@@ -547,8 +555,10 @@ export function AureliaGame() {
       {(power?.off.length??0)>0 && <button type="button" className="aurelia-warning shrink-0 bg-amber/15 px-3 py-1 text-left text-xs font-medium text-ink" onClick={()=>{setTab("map");setCell(null);setRoomId(power!.off[0]!.roomId);}}>Attrezzature senza corrente · Tocca per controllare</button>}
       <main data-testid="game-stage" className="aurelia-stage relative min-h-0 flex-1">
         {tab === "map" ? (
-          viewMode === "3d" ? (
+          <>
+            <div className="absolute inset-0" style={{visibility:viewMode==="3d"?"visible":"hidden",pointerEvents:viewMode==="3d"?"auto":"none"}} aria-hidden={viewMode!=="3d"}>
             <Campus3D
+              active={viewMode==="3d"}
               game={game}
               selectedRoomId={roomId}
               selectedStaffId={selectedMember?.id??null}
@@ -649,8 +659,8 @@ export function AureliaGame() {
               }}
               onToggle2D={() => setViewMode("2d")}
             />
-          ) : (
-            <div className="relative w-full h-full">
+            </div>
+            {viewMode==="2d"&&<div className="relative w-full h-full">
               <canvas
                 ref={canvasRef}
                 className="absolute inset-0 h-full w-full touch-none"
@@ -671,8 +681,8 @@ export function AureliaGame() {
                 <Box className="h-3.5 w-3.5 text-teal" />
                 <span>Vista 3D</span>
               </button>
-            </div>
-          )
+            </div>}
+          </>
         ) : (
           <AtelierWorkspace key={tab} id={tab} onBack={()=>setTab("map")}>
             {tab === "deals" ? <Deals game={game} apply={apply} onRoom={(id)=>{setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
