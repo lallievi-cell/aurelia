@@ -1,3 +1,4 @@
+import { campusLayout, adjacentLand, matchesLayoutDimensions, type CampusLayoutVersion, type LandId } from "@/tycoon/engine/campusLayout";
 import { rectangleFootprint, rectanglePerimeter } from "@/tycoon/engine/construction";
 import { deliverMilestone, collectReceivables, type Receivable, type ContractPayment } from "@/tycoon/engine/workingCapital";
 import { campusNavigation, doorRoute, missingConnection, cellKey, type Cell } from "@/tycoon/engine/navigation";
@@ -24,7 +25,7 @@ export type Tone = "good" | "bad" | "info";
 export type Branch = "casa" | "impianto" | "qualita" | "molecole";
 export type Era = "early" | "mid" | "late" | "oltre";
 export type MatKey = "api" | "solvent" | "eccipient";
-export type ParcelId = "fondazione" | "logistica" | "produzione" | "scienza" | "clinica";
+export type ParcelId = LandId;
 export type RoomType =
   | "hq"
   | "gown"
@@ -187,6 +188,8 @@ export type MarketMod = { label: string; apiMul: number; demandAdd: number; unti
 
 export type Game = {
   v: 3;
+  /** Missing version is a legacy campus. Version 2 is opt-in until rendering is migrated. */
+  layoutVersion?: CampusLayoutVersion;
   name: string;
   focus: Focus;
   week: number;
@@ -341,13 +344,34 @@ const TRAIT_FOR: Record<Role, Trait[]> = {
   commercial: ["negoziatore", "chiaro"],
 };
 
-export const PARCELS: { id: ParcelId; name: string; c0: number; r0: number; c1: number; r1: number; cost: number; tech: TechId | null; needBatch: boolean; touch: ParcelId[] }[] = [
+export type ParcelDef = { id: ParcelId; name: string; c0: number; r0: number; c1: number; r1: number; cost: number; tech: TechId | null; needBatch: boolean; touch: ParcelId[] };
+export const PARCELS: ParcelDef[] = [
   { id: "fondazione", name: "Fondazione", c0: 0, r0: 0, c1: 8, r1: 8, cost: 0, tech: null, needBatch: false, touch: [] },
   { id: "logistica", name: "Logistica", c0: 8, r0: 0, c1: 14, r1: 8, cost: 120_000, tech: null, needBatch: true, touch: ["fondazione"] },
   { id: "produzione", name: "Produzione", c0: 0, r0: 8, c1: 14, r1: 16, cost: 280_000, tech: "classeC", needBatch: false, touch: ["fondazione", "logistica"] },
   { id: "scienza", name: "Scienza", c0: 14, r0: 0, c1: 20, r1: 8, cost: 200_000, tech: "scoperta", needBatch: false, touch: ["logistica"] },
   { id: "clinica", name: "Clinica", c0: 14, r0: 8, c1: 20, r1: 16, cost: 260_000, tech: "clinica1", needBatch: false, touch: ["produzione", "scienza"] },
 ];
+
+// Preserve existing prices; new plot prices are provisional for calibration.
+const newLandMeta:Record<"servizi"|"espansione-ovest"|"espansione-est",Pick<ParcelDef,"name"|"cost"|"tech"|"needBatch">>={
+  servizi:{name:"Servizi",cost:160_000,tech:null,needBatch:true},
+  "espansione-ovest":{name:"Espansione Ovest",cost:240_000,tech:null,needBatch:true},
+  "espansione-est":{name:"Espansione Est",cost:240_000,tech:null,needBatch:true},
+};
+const expandedLayout=campusLayout(2);
+const EXPANDED_PARCELS:ParcelDef[]=expandedLayout.parcels.map(rect=>{
+  const meta=PARCELS.find(p=>p.id===rect.id)??newLandMeta[rect.id as keyof typeof newLandMeta];
+  return {...meta,...rect,touch:adjacentLand(expandedLayout,rect.id)};
+});
+export function campusParcels(g:Pick<Game,"layoutVersion">):readonly ParcelDef[]{return g.layoutVersion===2?EXPANDED_PARCELS:PARCELS;}
+export function campusDimensions(g:Pick<Game,"layoutVersion">){
+  const {cols,rows}=campusLayout(g.layoutVersion);
+  return {cols,rows};
+}
+export function roomAllowedOnLand(g:Pick<Game,"layoutVersion">,def:RoomDef,id:ParcelId){
+  return g.layoutVersion===2?(def.type!=="hq"||id==="fondazione"):def.parcels.includes(id);
+}
 
 export const TECH: TechDef[] = [
   { id: "gmp", era: "early", branch: "casa", name: "GMP di base", blurb: "Apre lo spogliatoio. La qualità sale di 4.", deep: "Con gli armadietti, uno scarto è un filo più raro.", cash: 28_000, sci: 5, need: [] },
@@ -551,8 +575,9 @@ export function gearDef(id: string) {
 export function techDef(id: TechId) {
   return TECH.find((t) => t.id === id)!;
 }
-export function parcelAt(c: number, r: number) {
-  return PARCELS.find((p) => c >= p.c0 && c < p.c1 && r >= p.r0 && r < p.r1) ?? null;
+export function parcelAt(c: number, r: number,g?:Pick<Game,"layoutVersion">) {
+  if(!Number.isSafeInteger(c)||!Number.isSafeInteger(r))return null;
+  return (g?campusParcels(g):PARCELS).find((p) => c >= p.c0 && c < p.c1 && r >= p.r0 && r < p.r1) ?? null;
 }
 export function hasTech(g: Game, id: TechId) {
   return g.tech.includes(id);
@@ -617,19 +642,16 @@ function person(g: Game, role: Role, skill: number, leave = 0): Staff {
   };
 }
 
-function blankTiles(): Tile[][] {
-  const tiles: Tile[][] = [];
-  for (let r = 0; r < ROWS; r++) {
-    const row: Tile[] = [];
-    for (let c = 0; c < COLS; c++) row.push({ corridor: false, roomId: null, ground: c >= 6 && c <= 7 && r >= 6 && r <= 7 ? "garden" : "lot" });
-    tiles.push(row);
-  }
-  return tiles;
+function blankTiles(version:CampusLayoutVersion): Tile[][] {
+  const layout=campusLayout(version),garden=new Set(layout.garden.map(cellKey));
+  return Array.from({length:layout.rows},(_,r)=>Array.from({length:layout.cols},(_,c)=>({corridor:false,roomId:null,ground:garden.has(cellKey({c,r}))?"garden" as const:"lot" as const})));
 }
 
-export function newGame(name: string, focus: Focus): Game {
+/** Version 2 is headless opt-in until UI and renderers are migrated. */
+export function newGame(name: string, focus: Focus, layoutVersion:CampusLayoutVersion=1): Game {
   const g: Game = {
     v: 3,
+    ...(layoutVersion===2?{layoutVersion}:{}),
     name: name.trim().slice(0, 22) || "Aurelia",
     focus,
     week: 1,
@@ -646,7 +668,7 @@ export function newGame(name: string, focus: Focus): Game {
     receivables: [],
     distress: {negativeWeeks:0,bankrupt:false},
     owned: ["fondazione"],
-    tiles: blankTiles(),
+    tiles: blankTiles(layoutVersion),
     rooms: [],
     staff: [],
     candidates: [],
@@ -705,7 +727,10 @@ export function normalize(input: unknown): Game | null {
   if (raw.v !== 3) return null;
   const g = input as Game;
   if (!g.tiles || !g.rooms || !g.name) return null;
+  if(g.layoutVersion!==undefined&&g.layoutVersion!==1&&g.layoutVersion!==2)return null;
+  if(!Array.isArray(g.tiles)||!matchesLayoutDimensions(campusLayout(g.layoutVersion),g.tiles))return null;
   g.owned ??= ["fondazione"];
+  if(!Array.isArray(g.owned)||g.owned.some(id=>!campusParcels(g).some(p=>p.id===id)))return null;
   g.tech ??= [];
   g.mastered ??= [];
   g.pipeline ??= [];
@@ -724,12 +749,13 @@ export function pushLog(g: Game, text: string, tone: Tone) {
 }
 
 export function ownedBounds(g: Game) {
-  let c0 = COLS;
-  let r0 = ROWS;
+  const {cols,rows}=campusDimensions(g);
+  let c0 = cols;
+  let r0 = rows;
   let c1 = 0;
   let r1 = 0;
   for (const id of g.owned) {
-    const p = PARCELS.find((x) => x.id === id)!;
+    const p = campusParcels(g).find((x) => x.id === id)!;
     c0 = Math.min(c0, p.c0);
     r0 = Math.min(r0, p.r0);
     c1 = Math.max(c1, p.c1);
@@ -793,7 +819,7 @@ export function onlineSet(g:Game){
 }
 export function roomOnline(g:Game,room:Room){return campusNavigation(g).rooms.has(room.id);}
 function buildableConnection(g:Game,{c,r}:Cell){
-  const tile=g.tiles[r]?.[c],parcel=parcelAt(c,r);
+  const tile=g.tiles[r]?.[c],parcel=parcelAt(c,r,g);
   return !!tile&&!tile.roomId&&!tile.corridor&&tile.ground!=="garden"&&!!parcel&&g.owned.includes(parcel.id);
 }
 export function connectionPlan(g:Game,room:Room){return missingConnection(g,room,p=>buildableConnection(g,p));}
@@ -911,7 +937,7 @@ function maxRooms(g: Game, type: RoomType) {
 
 export function canCorridor(g: Game, c: number, r: number) {
   const tile = g.tiles[r]?.[c];
-  const parcel = parcelAt(c, r);
+  const parcel = parcelAt(c, r,g);
   if (!tile || !parcel) return "Fuori mappa.";
   if (!g.owned.includes(parcel.id)) return "Lotto non tuo.";
   if (tile.ground === "garden") return "Il cortile resta verde.";
@@ -966,13 +992,14 @@ export function canPlace(g: Game, type: RoomType, c: number, r: number,size?:Roo
   if(size&&(type!=="pilot"?(size.w!==def.w||size.h!==def.h):!pilotSizeAllowed(size)))return "Dimensioni non consentite.";
   const dims=buildSize(type,size);
   if (g.cash < sizedRoomCost(type,dims,"shell")) return "Cassa insufficiente.";
-  const cells=rectangleFootprint(c,r,dims.w,dims.h,COLS,ROWS);
+  const {cols,rows}=campusDimensions(g);
+  const cells=rectangleFootprint(c,r,dims.w,dims.h,cols,rows);
   if(!cells)return "Esce dalla mappa. Tocca l'angolo nord-ovest.";
   for(const {c:cc,r:rr} of cells){
-    const tile=g.tiles[rr]?.[cc],parcel=parcelAt(cc,rr);
+    const tile=g.tiles[rr]?.[cc],parcel=parcelAt(cc,rr,g);
     if(!tile||!parcel)return "Esce dalla mappa. Tocca l'angolo nord-ovest.";
     if(!g.owned.includes(parcel.id))return "Il lotto non è tuo.";
-    if(!def.parcels.includes(parcel.id))return `Questa stanza sta sul lotto ${def.parcels.map(id=>PARCELS.find(p=>p.id===id)!.name).join(" o ")}.`;
+    if(!roomAllowedOnLand(g,def,parcel.id))return `Questa stanza sta sul lotto ${def.parcels.map(id=>PARCELS.find(p=>p.id===id)!.name).join(" o ")}.`;
     if(tile.ground==="garden"||tile.corridor||tile.roomId)return "Spazio occupato.";
   }
   return null;
@@ -980,7 +1007,8 @@ export function canPlace(g: Game, type: RoomType, c: number, r: number,size?:Roo
 /** Read-only quote; confirmation always recalculates it against the current game. */
 export function roomBuildQuote(g:Game,type:RoomType,c:number,r:number,size?:RoomSize){
   const {w,h}=buildSize(type,size),block=canPlace(g,type,c,r,size);
-  const cells=rectangleFootprint(c,r,w,h,COLS,ROWS)??[];
+  const {cols,rows}=campusDimensions(g);
+  const cells=rectangleFootprint(c,r,w,h,cols,rows)??[];
   const connected=!block&&rectanglePerimeter(c,r,w,h).some(p=>campusNavigation(g).reachable.has(cellKey(p)));
   const cost=sizedRoomCost(type,{w,h},"shell"),upkeep=sizedRoomCost(type,{w,h},"upkeep");
   return {type,c,r,w,h,cells,cost,upkeep,cashAfter:g.cash-cost,block,connected};
@@ -989,7 +1017,8 @@ export type RoomBuildQuote=ReturnType<typeof roomBuildQuote>;
 
 /** Actual parcel area, independent of room eligibility and ownership. */
 export function parcelSpace(g:Game,id:ParcelId){
-  const p=PARCELS.find(x=>x.id===id)!;
+  const p=campusParcels(g).find(x=>x.id===id);
+  if(!p)return {total:0,free:0,rooms:0,corridors:0,garden:0,owned:false};
   let free=0,rooms=0,corridors=0,garden=0;
   for(let r=p.r0;r<p.r1;r++)for(let c=p.c0;c<p.c1;c++){
     const t=g.tiles[r]?.[c];
@@ -1047,22 +1076,20 @@ export function canMoveRoom(g: Game, id: string, newC: number, newR: number): st
   if (!room) return "Stanza non trovata.";
   if (room.c === newC && room.r === newR) return "La stanza si trova già qui.";
   const def = roomDef(room.type);
-  const w = room.w;
-  const h = room.h;
-
-  for (let rr = newR; rr < newR + h; rr++) {
-    for (let cc = newC; cc < newC + w; cc++) {
+  const {cols,rows}=campusDimensions(g);
+  const cells=rectangleFootprint(newC,newR,room.w,room.h,cols,rows);
+  if(!cells)return "Esce dalla mappa.";
+  for(const {c:cc,r:rr} of cells){
       const tile = g.tiles[rr]?.[cc];
-      const parcel = parcelAt(cc, rr);
+      const parcel = parcelAt(cc, rr,g);
       if (!tile || !parcel) return "Esce dalla mappa.";
       if (!g.owned.includes(parcel.id)) return "Il lotto non è tuo.";
-      if (!def.parcels.includes(parcel.id)) {
+      if (!roomAllowedOnLand(g,def,parcel.id)) {
         return `Questa stanza richiede il lotto ${def.parcels.map((pid) => PARCELS.find((p) => p.id === pid)?.name ?? pid).join(" o ")}.`;
       }
       if (tile.ground === "garden") return "Non puoi costruire sul giardino.";
       if (tile.corridor) return "Spazio occupato da un corridoio.";
       if (tile.roomId && tile.roomId !== id) return "Spazio occupato da un'altra stanza.";
-    }
   }
   return null;
 }
@@ -1108,13 +1135,14 @@ export function canExpand(g: Game, id: string) {
   if (room.type === "qc" && !hasTech(g, "analitica")) return "Prima la tecnica Analitica.";
   const cost = Math.round(def.shell * 0.7);
   if (g.cash < cost) return "Cassa insufficiente.";
-  const boxes = def.expand === "s"
-    ? Array.from({ length: room.w }, (_, i) => ({ c: room.c + i, r: room.r + room.h }))
-    : Array.from({ length: room.h }, (_, i) => ({ c: room.c + room.w, r: room.r + i }));
+  const {cols,rows}=campusDimensions(g);
+  const expanded=rectangleFootprint(room.c,room.r,room.w+(def.expand==="e"?1:0),room.h+(def.expand==="s"?2:0),cols,rows);
+  if(!expanded)return "Oltre non c'è il tuo lotto.";
+  const boxes=expanded.filter(p=>p.c>=room.c+room.w||p.r>=room.r+room.h);
   for (const box of boxes) {
     const tile = g.tiles[box.r]?.[box.c];
-    const parcel = parcelAt(box.c, box.r);
-    if (!tile || !parcel || !g.owned.includes(parcel.id) || !def.parcels.includes(parcel.id)) return "Oltre non c'è il tuo lotto.";
+    const parcel = parcelAt(box.c, box.r,g);
+    if (!tile || !parcel || !g.owned.includes(parcel.id) || !roomAllowedOnLand(g,def,parcel.id)) return "Oltre non c'è il tuo lotto.";
     if (tile.ground === "garden" || tile.corridor || tile.roomId) return "A fianco non c'è spazio.";
   }
   return null;
@@ -1221,8 +1249,9 @@ export function upgradeGear(g: Game, roomId: string, index: number) {
 }
 
 export function buyParcel(g: Game, id: ParcelId) {
-  const parcel = PARCELS.find((p) => p.id === id);
-  if (!parcel || g.owned.includes(id)) return g;
+  const parcel = campusParcels(g).find((p) => p.id === id);
+  if (!parcel) return "Lotto non presente in questo campus.";
+  if (g.owned.includes(id)) return g;
   if (!parcel.touch.some((t) => g.owned.includes(t))) return "Deve confinare con un lotto che hai già.";
   if (parcel.needBatch && g.stats.batches < 1) return "Consegna prima un lotto.";
   if (parcel.tech && !hasTech(g, parcel.tech)) return `Prima la tecnica «${techDef(parcel.tech).name}».`;

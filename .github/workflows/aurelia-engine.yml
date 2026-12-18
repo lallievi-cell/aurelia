@@ -19,7 +19,7 @@ jobs:
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - run: npm ci --no-audit --no-fund
       - name: Engine regression tests
-        run: node --test scripts/aurelia-engine.test.mjs
+        run: node --test scripts/aurelia-engine.test.mjs scripts/aurelia-campus-layout.test.mjs
       - name: TypeScript validation
         run: npm run typecheck
       - name: Frontend build without database migration
