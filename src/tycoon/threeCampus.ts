@@ -1768,6 +1768,7 @@ export class ThreeCampus {
     });
     addRoomSignage(envelope.root,room.type,roomW,roomD,wallHeight,smartDoor.exists?smartDoor.wall:undefined,ROOM_ART[room.type]?.trim??"#64928C");
     envelope.setViewAngle(this.cameraAngle);
+    envelope.root.userData.roomId=room.id;
     this.roomEnvelopes.push(envelope);
     roomRoot.add(envelope.root);
 
