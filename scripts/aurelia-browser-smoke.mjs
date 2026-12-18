@@ -105,6 +105,11 @@ async function run(profile){
       await size.getByRole("button",{name:"Dimensioni iniziali",exact:true}).click();
       assert.match(await size.getByTestId("pilot-size-value").innerText(),/2 × 2/);
       result.steps.push("qc-shell-dimensions","qc-shell-rotation","qc-shell-reset");
+      await size.getByRole("button",{name:"Aumenta larghezza",exact:true}).click();
+      await size.getByRole("button",{name:"Aumenta larghezza",exact:true}).click();
+      await size.getByRole("button",{name:"Aumenta profondità",exact:true}).click();
+      assert.match(await size.getByTestId("pilot-size-value").innerText(),/4 × 3/);
+      result.steps.push("large-qc-shell");
     }
     await inspector.getByTestId("confirm-room-build").click();
     assert.ok((await read(page)).rooms.some(r=>r.type===type),"room must be created by UI");
@@ -472,6 +477,53 @@ async function run(profile){
       await checkScene(page);
       assert.ok((await read(page)).owned.includes("logistica"));
       result.steps.push("land-requirements","land-purchased","land-save-reload");
+      // The room was built through the real construction UI; grant only the
+      // research prerequisite in this isolated post-delivery test fixture.
+      const qcFixture=await read(page),qc=qcFixture.rooms.find(r=>r.type==="qc"),qa=qcFixture.staff.find(s=>s.role==="qa"&&s.roomId===qc.id);
+      assert.equal(qc.w*qc.h,12);assert.ok(qcFixture.stats.batches>0&&qa);
+      for(const tech of ["gmp","analitica"])if(!qcFixture.tech.includes(tech))qcFixture.tech.push(tech);
+      await page.evaluate(({key,value})=>localStorage.setItem(key,JSON.stringify(value)),{key:saveKey,value:qcFixture});
+      await page.reload({waitUntil:"domcontentloaded"});await checkScene(page);
+      await page.getByRole("button",{name:"Staff",exact:true}).click();
+      await staffManagement();
+      await page.getByTestId("staff-qa").getByTestId("inspect-staff-"+qa.id).click();
+      await page.getByTestId("staff-inspector-room").click();
+      const qi=page.getByTestId("campus-inspector");
+      await qi.getByTestId("jump-room-equipment-section").click();
+      const qlayout=qi.getByTestId("qc-capacity-dossier");
+      assert.ok(await qlayout.isVisible());
+      await qi.getByTestId("gear-slot-0").click();
+      await qi.getByTestId("start-equipment-move").click();
+      const edit=qi.getByTestId("equipment-layout-editor"),plan=edit.locator("svg");
+      const tapQC=async(x,z)=>{await plan.scrollIntoViewIfNeeded();const p=await plan.evaluate((el,p)=>{const a=new DOMPoint(p.x,p.z).matrixTransform(el.getScreenCTM());return {x:a.x,y:a.y};},{x,z});await page.mouse.click(p.x,p.y);};
+      await tapQC(4.8,3.6);
+      await edit.getByTestId("rotate-equipment").click();
+      assert.equal(await edit.getAttribute("data-valid"),"true");
+      await edit.getByTestId("confirm-equipment-move").click();
+      const beforeQC=await read(page);
+      await qlayout.getByTestId("enable-qc-capacity").click();
+      const activated=await read(page),qr=activated.rooms.find(r=>r.id===qc.id);
+      assert.equal(qr.qcFlexibleStations,true);assert.equal(qr.slots.length,4);
+      assert.equal(activated.cash,beforeQC.cash);assert.equal(activated.week,beforeQC.week);
+      assert.deepEqual(qr.slots[0],beforeQC.rooms.find(r=>r.id===qc.id).slots[0]);
+      await qi.getByTestId("gear-slot-1").click();
+      await qi.getByTestId("install-gear-bilancia").click();
+      await qi.getByTestId("place-gear-manually").click();
+      await tapQC(7.2,5.7);
+      assert.equal(await edit.getAttribute("data-valid"),"true");
+      assert.equal((await read(page)).cash,activated.cash);
+      await edit.getByTestId("confirm-equipment-move").click();
+      const upgraded=await read(page);
+      assert.equal(upgraded.cash,activated.cash-12000);
+      assert.equal(upgraded.week,activated.week);
+      assert.equal(upgraded.rooms.find(r=>r.id===qc.id).slots.filter(s=>s.item?.defId==="bilancia").length,2);
+      await page.waitForFunction(id=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.manualEquipment||"[]").some(o=>o.roomId===id&&o.index===1&&Math.abs(o.floorPose.x-7.2)<.01),qc.id,{timeout:60000});
+      await snap("large-qc-two-benches");
+      await page.reload({waitUntil:"domcontentloaded"});await checkScene(page);
+      const qcReload=(await read(page)).rooms.find(r=>r.id===qc.id);
+      assert.equal(qcReload.qcFlexibleStations,true);assert.equal(qcReload.slots.length,4);assert.equal(qcReload.slots[1].item.defId,"bilancia");
+      result.steps.push("qc-capacity-activated","qc-double-bench-purchase","qc-capacity-save-reload");
+
       // Compatibility fixture only: the player-facing placement transaction is a later gate.
       const positioned=await read(page),pilot=positioned.rooms.find(r=>r.type==="pilot"),item=pilot.slots[0].item;
       assert.equal(item.defId,"reattore");item.floorPose={x:4.8,z:3.6,turn:1};
