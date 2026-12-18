@@ -31,7 +31,7 @@ import { addRoomSignage } from "@/tycoon/art/roomSignage";
 import { roomFloorFinish } from "@/tycoon/art/floorCharacter";
 import { createStarterInterior, interiorReservations, isStarterInterior } from "@/tycoon/art/starterInteriors";
 import { campusNavigation } from "@/tycoon/engine/navigation";
-import { entranceAudit, ROOM_TILE_SIZE } from "@/tycoon/engine/interiorGeometry";
+import { entranceAudit, ROOM_TILE_SIZE, EQUIPMENT_WORLD_SCALE } from "@/tycoon/engine/interiorGeometry";
 import { staffPresentation, type StaffPresentation } from "@/tycoon/engine/staffPresentation";
 import { planStaffStance,isStaffStanceClear,type BoundsXZ,type PointXZ } from "@/tycoon/art/staffStance";
 import { syncStaffPlayback, advanceStaffPlayback, displayedStaffPose, activeRestStop, type StaffPlayback } from "@/tycoon/engine/staffPlayback";
@@ -1957,7 +1957,7 @@ export class ThreeCampus {
     if(hasStarterAsset(defId)||hasProductionAsset(defId)){
       const {asset,stats:batch}=batchEquipment(hasStarterAsset(defId)?createStarterAsset(defId,level):createProductionAsset(defId,level,matKey));
       // Preserve actual slot center and legacy crew clearance; no new placement logic.
-      asset.root.position.set(x,y,z);asset.root.scale.setScalar(.82);
+      asset.root.position.set(x,y,z);asset.root.scale.setScalar(EQUIPMENT_WORLD_SCALE);
       const activity:AssetActivity=!isOnline?"offline":working?"working":"idle";
       asset.pose(activity,this.workTime);parent.add(asset.root);
       this.starterArt.push({asset,id:defId,level,activity,batch});
