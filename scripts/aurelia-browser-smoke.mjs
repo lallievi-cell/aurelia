@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
-const url = process.env.AURELIA_TEST_URL || "http://127.0.0.1:8080/";
-const dir = "test-results/aurelia-browser";
+const expanded=process.env.AURELIA_EXPANDED==="1";
+const url = new URL(process.env.AURELIA_TEST_URL || "http://127.0.0.1:8080/");
+if(expanded)url.searchParams.set("campus","expanded");
+const dir = expanded?"test-results/aurelia-expanded-browser":"test-results/aurelia-browser";
 const saveKey = "aurelia-cdmo-v1";
 await mkdir(dir,{recursive:true});
 const browser = await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
@@ -92,9 +94,27 @@ async function run(profile){
     result.steps.push("assign-"+role);
   }
   try{
-    await page.goto(url,{waitUntil:"domcontentloaded"});
+    await page.goto(url.href,{waitUntil:"domcontentloaded"});
     await page.getByRole("button",{name:"Apri il lotto",exact:true}).click();
     await checkScene(page);
+    if(expanded){
+      const initial=await read(page);
+      assert.equal(initial.layoutVersion,2);
+      assert.equal(initial.tiles.length,24);assert.ok(initial.tiles.every(r=>r.length===32));
+      await page.waitForFunction(()=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.campus?.cols===32&&s.campus.rows===24;});
+      await page.getByRole("button",{name:"Panoramica terreni",exact:true}).click();
+      await page.waitForFunction(()=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.camera?.moving===false&&s.camera.zoom>60&&Math.abs(s.camera.x)<.1&&Math.abs(s.camera.z)<.1;});
+      result.overview=JSON.parse(await page.getByTestId("campus-scene").locator("canvas").getAttribute("data-render-stats"));
+      await snap("expanded-overview");
+      await page.getByRole("button",{name:"Ricentra vista 3D",exact:true}).click();
+      await page.waitForFunction(()=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.camera?.moving===false&&s.camera.zoom<60;});
+      await page.getByRole("button",{name:"Vista 2D",exact:true}).click();
+      await page.getByRole("button",{name:"Vista 3D",exact:true}).waitFor();
+      await snap("expanded-plan");
+      await page.getByRole("button",{name:"Vista 3D",exact:true}).click();
+      await checkScene(page);
+      result.steps.push("expanded-overview","expanded-2d-roundtrip");
+    }
     const crest=page.locator(".aurelia-crest img");
     await crest.waitFor({state:"visible"});
     await page.waitForFunction(()=>{const img=document.querySelector(".aurelia-crest img");return img?.complete&&img.naturalWidth>0&&img.naturalHeight>0;});
@@ -265,6 +285,11 @@ async function run(profile){
     result.arrivedStaff=await checkArrivedStaffStances(page);
     result.steps.push("reload","arrived-staff-clear-of-equipment");
     await snap("06-staff-stance");
+    if(expanded){
+      assert.equal(restored.layoutVersion,2);assert.equal(restored.tiles.length,24);
+      assert.deepEqual(errors,[],"uncaught expanded browser errors");
+      result.completed=true;console.log("AURELIA_EXPANDED_BROWSER",JSON.stringify(result));return result;
+    }
     // Real UI welfare purchases; only the energy test fixture below changes saved values.
     await page.getByRole("button",{name:"Staff",exact:true}).click();
     await staffManagement();
