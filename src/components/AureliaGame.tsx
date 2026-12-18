@@ -1023,8 +1023,8 @@ function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview,
           <div className="mt-3 space-y-2">
             <div className="aurelia-catalog-header" data-testid="room-catalog-summary"><strong>Catalogo stanze</strong><small>{available}/{options.length} disponibili</small></div>
             <p className="text-xs text-mist">La casella selezionata è l'angolo nord-ovest. Seleziona una stanza per verificarne costi e ingombro prima di costruire.</p>
-            <AtelierBuildCatalog entries={ordered} suggested={suggestedRoom} onPreview={onPreview} target={target} origin={{c,r}} onTarget={onTarget} onSize={onSize} getQuote={type=>roomBuildQuote(game,type,target.c,target.r,type==="pilot"?size:undefined)} onBuild={type=>{
-              const result=placeRoom(game,type,target.c,target.r,type==="pilot"?size:undefined);apply(result);if(typeof result!=="string")close();
+            <AtelierBuildCatalog entries={ordered} suggested={suggestedRoom} onPreview={onPreview} target={target} origin={{c,r}} onTarget={onTarget} onSize={onSize} getQuote={type=>roomBuildQuote(game,type,target.c,target.r,size)} onBuild={type=>{
+              const result=placeRoom(game,type,target.c,target.r,size);apply(result);if(typeof result!=="string")close();
             }}/>
           </div>
         )
