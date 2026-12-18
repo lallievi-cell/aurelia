@@ -2538,3 +2538,45 @@ test("M3.2a placement quotes check occupied stations without changing their indi
  assert.equal(result.block,"occupied");assert.deepEqual(result.collisions,[placement.stationKey(qc,1)]);
  assert.equal(qc.slots[0].item.defId,"bilancia");assert.equal(qc.slots[1].item.defId,"hplc");
 });
+
+const circulation=load("src/tycoon/engine/interiorCirculation.ts");
+test("M3.2a circulation finds continuous collision-free paths around furniture, not just free endpoints",()=>{
+ const room={minX:0,maxX:8,minZ:0,maxZ:6};
+ const start={x:1,z:1},goal={x:7,z:1};
+ const obstacles=[{id:"machine",bounds:{minX:3,maxX:5,minZ:.5,maxZ:4}}];
+ assert.equal(circulation.walkSegmentClear(room,obstacles,start,goal),false);
+ const graph=circulation.interiorWalkGraph(room,obstacles,start,[goal]);
+ const path=graph.route(goal);
+ assert.ok(path.length>2);
+ assert.deepEqual(path[0],start);assert.deepEqual(path.at(-1),goal);
+ for(let i=1;i<path.length;i++){
+  assert.ok(path[i].x===path[i-1].x||path[i].z===path[i-1].z);
+  assert.ok(circulation.walkSegmentClear(room,obstacles,path[i-1],path[i]));
+ }
+ const closed=[{id:"barrier",bounds:{minX:3,maxX:5,minZ:.16,maxZ:5.84}}];
+ assert.equal(circulation.interiorWalkGraph(room,closed,start,[goal]).route(goal),null);
+ assert.equal(circulation.interiorWalkGraph(room,obstacles,{x:4,z:2},[goal]),null);
+});
+test("M3.2a body clearance distinguishes narrow obstructed aisles from valid routes",()=>{
+ const room={minX:0,maxX:8,minZ:0,maxZ:6},start={x:1,z:3},goal={x:7,z:3};
+ const barriers=gap=>[{id:"top",bounds:{minX:3,maxX:5,minZ:.16,maxZ:3-gap/2}},{id:"bottom",bounds:{minX:3,maxX:5,minZ:3+gap/2,maxZ:5.84}}];
+ assert.equal(circulation.interiorWalkGraph(room,barriers(.5),start,[goal]).route(goal),null);
+ const wide=circulation.interiorWalkGraph(room,barriers(.8),start,[goal]).route(goal);
+ assert.ok(wide);assert.ok(wide.slice(1).every((p,i)=>circulation.walkSegmentClear(room,barriers(.8),wide[i],p)));
+ const station={id:"target",bounds:{minX:6,maxX:7,minZ:2.5,maxZ:3.5}};
+ const blocked=circulation.auditInteriorCirculation(room,start,[station],barriers(.5));
+ assert.equal(blocked.clear,false);assert.deepEqual(blocked.unreachable,["target"]);
+ assert.equal(circulation.auditInteriorCirculation(room,start,[station],barriers(.8)).clear,true);
+});
+test("M3.2a circulation previews actual pilot equipment without changing the saved production state",()=>{
+ const {game:g}=simulator.setupPilot(model.newGame("Circulation","sintesi",2));
+ const pilot=g.rooms.find(r=>r.type==="pilot"),before=structuredClone(g);
+ const current=placement.equipmentCirculationQuote(g,pilot.id);
+ assert.ok(current&&current.valid&&current.clear);
+ const moved=placement.equipmentCirculationQuote(g,pilot.id,{index:0,pose:{x:4.8,z:3.6,turn:1}});
+ assert.ok(moved&&moved.valid&&moved.clear);
+ assert.deepEqual(moved.unreachable,[]);
+ assert.ok(moved.routes.every(r=>r.route?.length));
+ assert.deepEqual(g,before);
+ assert.equal(placement.equipmentCirculationQuote(g,pilot.id,{index:0,pose:{x:0,z:0,turn:0}}),null);
+});
