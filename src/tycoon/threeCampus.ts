@@ -1390,6 +1390,8 @@ export class ThreeCampus {
       metalness: 0.02,
     });
 
+    const expanded=game.layoutVersion===2;
+    const plots=campusParcels(game);
     for (let r = 0; r < this.rows; r++) {
       for (let c = 0; c < this.cols; c++) {
         const tile = game.tiles[r]?.[c];
@@ -1398,8 +1400,10 @@ export class ThreeCampus {
         const posX = (c - this.cols / 2 + 0.5) * TILE_SIZE;
         const posZ = (r - this.rows / 2 + 0.5) * TILE_SIZE;
 
-        const parcel = campusParcels(game).find((p) => c >= p.c0 && c < p.c1 && r >= p.r0 && r < p.r1);
+        const parcel = plots.find((p) => c >= p.c0 && c < p.c1 && r >= p.r0 && r < p.r1);
         const isOwned = !!parcel && game.owned.includes(parcel.id);
+        // Expanded undeveloped plots are rendered once per parcel, not per cell.
+        if(expanded&&!isOwned)continue;
         const mat = isOwned ? (tile.ground === "garden" ? matGarden : matOwnedLot) : matUnowned;
 
         const slab = new THREE.Mesh(slabGeo, mat);
@@ -1424,12 +1428,23 @@ export class ThreeCampus {
     this.groundGroup.add(createLandscape(gardenLayout(gardenPoints),"aurelia-gardens"));
 
     // Unowned parcel billboards: "LOTTO DISPONIBILE"
-    for (const p of campusParcels(game)) {
+    for (const p of plots) {
       if (game.owned.includes(p.id)) continue;
 
       const centerX = ((p.c0 + p.c1) / 2 - this.cols / 2) * TILE_SIZE;
       const centerZ = ((p.r0 + p.r1) / 2 - this.rows / 2) * TILE_SIZE;
 
+      if(expanded){
+        const w=(p.c1-p.c0)*TILE_SIZE,d=(p.r1-p.r0)*TILE_SIZE;
+        const tex=withRepeat(grassTexture(),p.c1-p.c0,p.r1-p.r0);
+        const material=new THREE.MeshStandardMaterial({map:tex,color:0x78966D,roughness:.92});
+        const land=new THREE.Mesh(new THREE.BoxGeometry(w-.08,.22,d-.08),material);
+        land.position.set(centerX,-.11,centerZ);land.receiveShadow=true;
+        land.userData={type:"parcel",parcelId:p.id};
+        this.groundGroup.add(land);this.interactiveMeshes.push(land);
+        // Survey markers define boundaries rather than filling every third tile.
+        for(const [x,z] of [[centerX-w/2+.24,centerZ-d/2+.24],[centerX+w/2-.65,centerZ-d/2+.24],[centerX-w/2+.24,centerZ+d/2-.65],[centerX+w/2-.65,centerZ+d/2-.65]] as const)this.createSurveyorStake(x,0,z);
+      }
       const signGroup = new THREE.Group();
       signGroup.position.set(centerX, 0, centerZ);
       signGroup.userData = { type: "parcel", parcelId: p.id };
