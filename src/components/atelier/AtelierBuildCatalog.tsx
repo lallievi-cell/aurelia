@@ -56,7 +56,7 @@ export function AtelierBuildCatalog({entries,suggested,onBuild,onPreview,target,
    <AtelierCommand onClick={back} glyph="arrow" className="atelier-build-back">Torna al catalogo</AtelierCommand>
    <div className="atelier-build-blueprint"><RoomThumbnail def={entry.def}/><RoomFootprint def={entry.def}/><small>Struttura di livello 1 · attrezzature escluse</small></div>
    <div className="atelier-build-detail-head"><span>{families[roomFamily[entry.def.type]].label}</span><h3>{entry.def.name}</h3><p>{entry.def.blurb}</p></div>
-   <div className="atelier-build-costs"><div><span>Costruzione</span><strong>{euro(quote.cost)}</strong></div><div><span>Mantenimento</span><strong>{euro(quote.upkeep)}/sett.</strong></div><div><span>Cassa dopo costruzione</span><strong>{euro(quote.cashAfter)}</strong></div></div>
+   <div className="atelier-build-costs"><div><span>Costruzione</span><strong>{euro(quote.cost)}</strong></div><div><span>Mantenimento</span><strong>{euro(quote.upkeep)}/sett.</strong></div><div><span>Cassa dopo costruzione</span><strong>{euro(quote.cashAfter)}</strong><small>Premi esclusi</small></div></div>
    <dl className="atelier-build-specs"><div><dt>Ingombro</dt><dd>{quote.w} × {quote.h}</dd></div><div><dt>Postazioni</dt><dd>{entry.def.anchors}</dd></div><div><dt>Personale</dt><dd>{entry.def.roleLabel||"Non richiesto"}</dd></div><div><dt>Tecnologia</dt><dd>{entry.def.tech?techDef(entry.def.tech).name:"Nessuna"}</dd></div></dl>
    <div className="atelier-build-placement" data-testid="build-placement" data-valid={String(!block)}>
     <strong>Scegli dove costruire</strong><p>Tocca la mappa per spostare la sagoma, oppure usa le frecce. Nessun acquisto fino alla conferma.</p>
