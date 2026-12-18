@@ -31,7 +31,7 @@ import { addRoomSignage } from "@/tycoon/art/roomSignage";
 import { roomFloorFinish } from "@/tycoon/art/floorCharacter";
 import { createStarterInterior, interiorReservations, isStarterInterior } from "@/tycoon/art/starterInteriors";
 import { campusNavigation } from "@/tycoon/engine/navigation";
-import { equipmentPose,hasManualEquipment } from "@/tycoon/engine/equipmentPlacement";
+import { equipmentPose,hasManualEquipment,manualMoveBlock,type EquipmentMoveDraft } from "@/tycoon/engine/equipmentPlacement";
 import { interiorWalkGraph,stationApproaches,walkSegmentClear,type WalkPoint } from "@/tycoon/engine/interiorCirculation";
 import { equipmentFootprint } from "@/tycoon/engine/equipmentFootprints";
 import { entranceAudit, rotatedFloorBounds, ROOM_TILE_SIZE, EQUIPMENT_WORLD_SCALE } from "@/tycoon/engine/interiorGeometry";
@@ -79,6 +79,7 @@ export interface ThreeCampusOptions {
   onSelectTile: (cell: { c: number; r: number }) => void;
   onSelectRoom: (roomId: string) => void;
   onSelectSlot?: (roomId:string,index:number)=>void;
+  onEquipmentMovePoint?:(x:number,z:number)=>void;
   onSelectStaff?: (staffId:string)=>void;
   onSelectedAttire?:(value:{id:string;attire:StaffAttire}|null)=>void;
   onSelectParcel: (parcelId: string) => void;
@@ -225,6 +226,12 @@ export class ThreeCampus {
   private equipmentPreviewGroup=new THREE.Group();
   private equipmentPreviewAsset:ReturnType<typeof createEquipmentPreview>|null=null;
   private equipmentPreviewKey="";
+  private equipmentMoveDraft:EquipmentMoveDraft|null=null;
+  private equipmentMovePointer:number|null=null;
+  private equipmentMoveGhost:ReturnType<typeof createEquipmentPreview>|null=null;
+  private equipmentMoveFootprint:THREE.Mesh<THREE.PlaneGeometry,THREE.MeshBasicMaterial>|null=null;
+  private equipmentMoveGhostKey="";
+  private equipmentMoveGroup=new THREE.Group();
   private equipmentMotionGroup=new THREE.Group();
   private equipmentMotion:{event:EquipmentEvent;age:number;duration:number;reduced:boolean;ring:THREE.Mesh<THREE.RingGeometry,THREE.MeshBasicMaterial>;sparks:THREE.Mesh[];parts:{object:THREE.Object3D;y:number}[]}|null=null;
   private constructionGroup = new THREE.Group();
@@ -373,7 +380,7 @@ export class ThreeCampus {
     this.scene.add(this.effectsGroup);
     this.scene.add(this.phantomGroup);
     this.scene.add(this.activityEffects);
-    this.scene.add(this.selectionGroup,this.buildPreviewGroup,this.constructionGroup,this.equipmentPreviewGroup,this.equipmentMotionGroup,this.guideSiteGroup);
+    this.scene.add(this.selectionGroup,this.buildPreviewGroup,this.constructionGroup,this.equipmentPreviewGroup,this.equipmentMoveGroup,this.equipmentMotionGroup,this.guideSiteGroup);
 
     // 6. Listeners (with touch pinch support)
     this.setupEventListeners();
@@ -435,7 +442,7 @@ export class ThreeCampus {
     if(this.visible===visible)return;
     this.visible=visible;
     this.stopCameraMotion();
-    this.activePointers.clear();this.isDragging=false;
+    this.activePointers.clear();this.isDragging=false;this.equipmentMovePointer=null;
     this.renderBudget.resetSamples();this.wasContinuous=false;
     this.lastTime=performance.now();
     this.renderer.domElement.dataset.suspended=String(!visible);
@@ -575,6 +582,7 @@ export class ThreeCampus {
     el.style.userSelect = "none";
 
     el.addEventListener("pointerdown", (e) => {
+      if(this.equipmentMoveDraft){if(this.equipmentMovePointer!==null||e.button!==0)return;this.equipmentMovePointer=e.pointerId;this.stopCameraMotion();try{el.setPointerCapture(e.pointerId);}catch{}this.updateEquipmentMovePoint(e);return;}
       try {
         el.setPointerCapture(e.pointerId);
       } catch {}
@@ -599,6 +607,7 @@ export class ThreeCampus {
     },{signal:this.cameraEvents.signal});
 
     window.addEventListener("pointermove", (e) => {
+      if(this.equipmentMoveDraft){if(this.equipmentMovePointer===e.pointerId)this.updateEquipmentMovePoint(e);return;}
       if (this.activePointers.has(e.pointerId)) {
         this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       }
@@ -663,6 +672,7 @@ export class ThreeCampus {
     },{signal:this.cameraEvents.signal});
 
     const onPointerEnd = (e: PointerEvent) => {
+      if(this.equipmentMovePointer===e.pointerId){if(e.type!=="pointercancel"&&this.equipmentMoveDraft)this.updateEquipmentMovePoint(e);this.equipmentMovePointer=null;try{el.releasePointerCapture(e.pointerId);}catch{}return;}
       if(!this.activePointers.has(e.pointerId))return;
       const cancelled=e.type==="pointercancel";
       if(cancelled)this.gestureWasPinch=true;
@@ -1083,6 +1093,44 @@ export class ThreeCampus {
     this.frameDirty=true;
   }
 
+  private updateEquipmentMovePoint(e:PointerEvent){
+    const room=this.currentGame?.rooms.find(r=>r.id===this.equipmentMoveDraft?.roomId);
+    if(!room)return;
+    const ground=this.getGroundIntersection(e.clientX,e.clientY);
+    if(!ground)return;
+    // Intersect the actual room floor rather than the terrain plane.
+    const floor=this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-.16),new THREE.Vector3());
+    if(floor)this.options.onEquipmentMovePoint?.(floor.x-(room.c-this.cols/2)*TILE_SIZE,floor.z-(room.r-this.rows/2)*TILE_SIZE);
+  }
+  public setEquipmentMovePreview(draft:EquipmentMoveDraft|null){
+    const game=this.currentGame,room=game?.rooms.find(r=>r.id===draft?.roomId),item=room&&draft?room.slots[draft.index]?.item:null;
+    const size=item&&equipmentFootprint(item.defId,item.level);
+    if(!draft||!game||!room||!item||!size){
+      this.equipmentMoveDraft=null;this.equipmentMovePointer=null;
+      this.equipmentMoveGhost?.dispose();this.equipmentMoveGhost=null;
+      if(this.equipmentMoveFootprint){this.equipmentMoveFootprint.geometry.dispose();this.equipmentMoveFootprint.material.dispose();this.equipmentMoveFootprint=null;}
+      this.equipmentMoveGroup.clear();this.equipmentMoveGhostKey="";
+      delete this.renderer.domElement.dataset.equipmentMovePreview;delete this.renderer.domElement.dataset.equipmentMoveTargets;this.frameDirty=true;return;
+    }
+    const entering=!this.equipmentMoveDraft;
+    this.equipmentMoveDraft=draft;
+    if(entering){this.stopCameraMotion();this.activePointers.clear();this.isDragging=false;this.panVelocity={x:0,z:0};}
+    const block=manualMoveBlock(game,room.id,draft.index,draft.pose),key=JSON.stringify([room.id,draft.index,item.defId,item.level,item.mat,!!block]);
+    if(this.equipmentMoveGhostKey!==key){
+      this.equipmentMoveGhost?.dispose();
+      if(this.equipmentMoveFootprint){this.equipmentMoveFootprint.geometry.dispose();this.equipmentMoveFootprint.material.dispose();}
+      this.equipmentMoveGroup.clear();
+      this.equipmentMoveGhost=createEquipmentPreview(item.defId,item.mat,!block,item.level);
+      this.equipmentMoveGroup.add(this.equipmentMoveGhost.root);
+      this.equipmentMoveFootprint=new THREE.Mesh(new THREE.PlaneGeometry(size.width,size.depth),new THREE.MeshBasicMaterial({color:block?0xce554e:0x35b478,transparent:true,opacity:.38,side:THREE.DoubleSide,depthWrite:false,toneMapped:false}));
+      this.equipmentMoveFootprint.rotation.x=-Math.PI/2;this.equipmentMoveFootprint.position.y=.025;this.equipmentMoveGroup.add(this.equipmentMoveFootprint);
+      this.equipmentMoveGhostKey=key;
+    }
+    this.equipmentMoveGroup.position.set((room.c-this.cols/2)*TILE_SIZE+draft.pose.x,.16,(room.r-this.rows/2)*TILE_SIZE+draft.pose.z);
+    this.equipmentMoveGroup.rotation.y=-draft.pose.turn*Math.PI/2;
+    this.renderer.domElement.dataset.equipmentMovePreview=JSON.stringify({...draft,valid:!block,block,level:item.level,world:{x:this.equipmentMoveGroup.position.x,z:this.equipmentMoveGroup.position.z,yaw:this.equipmentMoveGroup.rotation.y}});
+    this.frameDirty=true;
+  }
   public setEquipmentPreview(preview:EquipmentPreview|null){
     const game=this.currentGame,room=game?.rooms.find(r=>r.id===preview?.roomId);
     const anchor=room&&preview?anchorTiles(room)[preview.index]:undefined;
@@ -2673,6 +2721,8 @@ export class ThreeCampus {
           return [{roomId:room.id,index,x:(p.x+1)*this.container.clientWidth/2,y:(1-p.y)*this.container.clientHeight/2}];
         }):[];
         this.renderer.domElement.dataset.equipmentTargets=JSON.stringify(equipmentTargets);
+        const moveRoom=this.currentGame?.rooms.find(r=>r.id===this.equipmentMoveDraft?.roomId);
+        if(moveRoom){const targets=Array.from({length:moveRoom.w*moveRoom.h},(_,i)=>{const x=(i%moveRoom.w+.5)*TILE_SIZE,z=(Math.floor(i/moveRoom.w)+.5)*TILE_SIZE,p=new THREE.Vector3((moveRoom.c-this.cols/2)*TILE_SIZE+x,.16,(moveRoom.r-this.rows/2)*TILE_SIZE+z).project(this.camera);return {x,z,screenX:(p.x+1)*this.container.clientWidth/2,screenY:(1-p.y)*this.container.clientHeight/2};});this.renderer.domElement.dataset.equipmentMoveTargets=JSON.stringify(targets);}else delete this.renderer.domElement.dataset.equipmentMoveTargets;
         this.renderer.domElement.dataset.manualEquipment=JSON.stringify(this.buildingsGroup.children.flatMap(r=>r.children.filter(o=>o.userData.floorPose).map(o=>({roomId:r.userData.roomId,index:o.userData.equipmentSlot,localX:o.position.x,localZ:o.position.z,yaw:o.rotation.y,floorPose:o.userData.floorPose}))))
         const info=this.renderer.info;
         this.renderer.domElement.dataset.renderStats=JSON.stringify({campus:{cols:this.cols,rows:this.rows},tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,selectionRoomId:this.selectionGroup.getObjectByName("aurelia-room-selection")?.userData.roomId??null,roomLabels:{total:this.roomLabels.length,visible:this.placedRoomLabels},rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,staffContactShadows:this.staffContactShadows?.count??0,staffShadowMatrixWrites:this.staffContactShadows?.matrixWrites??0,staffBatch:this.staffBatch.stats(),equipmentBatch:this.starterArt.reduce((total,e)=>({sourceParts:total.sourceParts+e.batch.sourceParts,drawParts:total.drawParts+e.batch.drawParts,instances:total.instances+e.batch.instances,batches:total.batches+e.batch.batches}),{sourceParts:0,drawParts:0,instances:0,batches:0}),shadowFrame:this.lightRig?.getFrame()??null,productionEffects:{week:this.eventWeek,...this.eventCounts,active:this.activityMotions.length},shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,y:this.camTarget.y,z:this.camTarget.z,moving:!!this.cameraMotion,focusedRoomId:this.focusedRoomId,focusedStaffId:this.focusedStaffId,safeRect:this.focusRect},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,roomSigns:this.buildingsGroup.getObjectsByProperty("name","aurelia-room-plaque").map(p=>({roomId:p.parent?.parent?.parent?.parent?.userData.roomId,...p.userData,visible:p.parent?.visible})),corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null,roomEnvelopes:this.roomEnvelopes.map(e=>e.root.userData),floors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>typeof c.userData.finish==="string").map(c=>({roomId:r.userData.roomId,finish:c.userData.finish}))),interiors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>c.name.startsWith("aurelia-interior-")).map(c=>({roomId:r.userData.roomId,...c.userData})))});
@@ -2693,7 +2743,7 @@ export class ThreeCampus {
       cancelAnimationFrame(this.animFrameId);
       this.animFrameId = null;
     }
-    this.finishEquipmentMotion();this.setEquipmentPreview(null);this.finishConstruction();this.clearGroup(this.constructionGroup);
+    this.finishEquipmentMotion();this.setEquipmentPreview(null);this.setEquipmentMovePreview(null);this.finishConstruction();this.clearGroup(this.constructionGroup);
     this.restoreSlab();this.clearGroup(this.selectionGroup);this.clearGroup(this.buildPreviewGroup);this.clearGroup(this.guideSiteGroup);this.selectionMaterial.dispose();
     this.disposeStarterArt();
     this.clearGroup(this.environmentGroup);
