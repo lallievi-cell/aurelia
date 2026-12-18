@@ -88,7 +88,7 @@ import {
   materialReadiness,
   lotProgress,
   qcCapacity,
-  qcRoomCapacity,
+  qcRoomCapacity, qcServiceBudget,
   gearOperational,
   installGear,
   labPace,
@@ -1135,6 +1135,10 @@ function RoomPanel({
   const connection=online?null:connectionPlan(game,room);
   const installed=room.slots.filter(s=>s.item).length;
   const qcCapacity=room.type==="qc"&&game.layoutVersion===2?qcCapacityQuote(game,id):null;
+  const qcBudget=qcCapacity?qcServiceBudget(game,room):null;
+  const stationCapacity=qcBudget?.stations.reduce((sum,s)=>sum+s.left,0)??0;
+  const analystCapacity=qcBudget?.analysts.reduce((sum,s)=>sum+s.left,0)??0;
+  const capacityLabel=(n:number)=>n.toLocaleString("it-IT",{maximumFractionDigits:2});
   const operational=room.slots.filter((s,i)=>s.item&&gearOperational(game,id,i)).length;
   const presentations=new Map(staffPresentation(game).filter(p=>p.roomId===id).map(p=>[p.staffId,p]));
   const poseLabels={walking:"In arrivo",blocked:"Percorso bloccato",idle:"In attesa",waiting:"In attesa",ready:"Pronto alla postazione",working:"In lavorazione",support:"Supporto operativo",resting:"In pausa"} as const;
@@ -1193,7 +1197,12 @@ function RoomPanel({
       ) : null}
       <section data-testid="room-equipment-section" aria-label="Attrezzature" className="aurelia-inspector-section grid gap-2">
       <h3 className="aurelia-section-title"><Box className="h-4 w-4"/> Attrezzature <span>{installed}/{room.slots.length}</span></h3>
-      {qcCapacity&&<div data-testid="qc-capacity-dossier" className="aurelia-service-context"><strong>Capacità del laboratorio</strong><p className="text-sm">{room.w*room.h} caselle · {qcCapacity.current} postazioni{room.qcFlexibleStations?" · layout esteso attivo":` · fino a ${qcCapacity.target} con layout esteso`}</p><small>Due strumenti dello stesso tipo solo nel QC esteso; la capacità reale dipende da analisti, corrente e accessi.</small>{!room.qcFlexibleStations&&<><AtelierCommand data-testid="enable-qc-capacity" disabled={!!qcCapacity.block} onClick={()=>apply(enableQcCapacity(game,id))}>Attiva capacità estesa</AtelierCommand>{qcCapacity.block&&<p className="text-xs text-mist">{qcCapacity.block}</p>}</>}</div>}
+      {qcCapacity&&<div data-testid="qc-capacity-dossier" className="aurelia-service-context"><strong>Capacità del laboratorio</strong><p className="text-sm">{room.w*room.h} caselle · {qcCapacity.current} postazioni{room.qcFlexibleStations?" · layout esteso attivo":` · fino a ${qcCapacity.target} con layout esteso`}</p><small>Due bilance o due HPLC solo nel QC esteso. Capacità nominale in lotti equivalenti/settimana.</small>
+        <div className="aurelia-room-indicators" data-testid="qc-capacity-balance">
+          <div><span>Strumenti</span><strong data-testid="qc-station-capacity">{capacityLabel(stationCapacity)}</strong><small>{qcBudget?.stations.length??0} attivi</small></div>
+          <div><span>Analisti</span><strong data-testid="qc-analyst-capacity">{capacityLabel(analystCapacity)}</strong><small>{qcBudget?.analysts.length??0} assegnati</small></div>
+          <div><span>Capacità utile</span><strong data-testid="qc-effective-capacity">{capacityLabel(qcBudget?.capacity??0)}</strong><small>limite combinato</small></div>
+        </div><p data-testid="qc-capacity-bottleneck" className="text-xs text-mist">{!online?"Collega il laboratorio.":room.halt>0?"Laboratorio fermo.":stationCapacity===0?"Nessuno strumento di controllo attivo.":analystCapacity===0?"Assegna un analista.":stationCapacity<analystCapacity-.001?"Collo di bottiglia: strumenti.":analystCapacity<stationCapacity-.001?"Collo di bottiglia: analisti.":"Capacità bilanciate."} La resa settimanale dipende anche da arrivo, riposo e ordini.</p>{!room.qcFlexibleStations&&<><AtelierCommand data-testid="enable-qc-capacity" disabled={!!qcCapacity.block} onClick={()=>apply(enableQcCapacity(game,id))}>Attiva capacità estesa</AtelierCommand>{qcCapacity.block&&<p className="text-xs text-mist">{qcCapacity.block}</p>}</>}</div>}
       {room.slots.length>0&&<p className="atelier-slot-hint">Tocca una postazione con il simbolo + o un macchinario nel campus 3D.</p>}
       {room.slots.map((slot, index) => {
         const item = slot.item;
