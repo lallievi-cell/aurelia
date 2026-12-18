@@ -2890,3 +2890,38 @@ test("M3.2b.5 pilot layout modifies real filtration capacity, not reaction, unlo
  const legacy=structuredClone(farther.game);delete legacy.layoutVersion;
  assert.equal(model.roomTransferPerformance(legacy,legacy.rooms.find(r=>r.id===id)),null);
 });
+
+const layoutCalibration=load("src/tycoon/engine/starterCalibration.ts");
+test("M3.2b.5 paired legal layouts change actual filtration work in a controlled tick",()=>{
+ let {game:g,errors}=simulator.setupPilot(model.newGame("Paired layout tick","sintesi",2));
+ assert.deepEqual(errors,[]);
+ for(let i=0;i<3;i++)g=model.tick(g);
+ g.stats.batches=1;g.tech.push("analitica");
+ const pilot=g.rooms.find(r=>r.type==="pilot");
+ g=model.installGear(g,pilot.id,1,"filtro-pilota");assert.equal(typeof g,"object");
+ const pair=layoutCalibration.pairedPilotLayouts(g);
+ assert.ok(pair,"contrasting legal layouts required");
+ assert.ok(pair.compact.factor>pair.long.factor);
+ assert.equal(pair.compact.game.cash,pair.long.game.cash);
+ const prepare=state=>{
+  const next=structuredClone(state);
+  const offer=next.offers.find(o=>o.tier==="pilota");
+  assert.ok(offer);
+  const accepted=model.acceptOffer(next,offer.id);assert.equal(typeof accepted,"object");
+  Object.assign(accepted.jobs.at(-1),{status:"active",roomId:pilot.id,prefer:pilot.id,step:"filtro",progress:0,materialsReserved:true,batches:5});
+  // Equal full-week operators; control only physical machine layout.
+  const op=accepted.staff.find(s=>s.role==="operator"),cell=navigation.campusNavigation(accepted).doors.get(pilot.id).inside;
+  accepted.staffMotion[op.id]={cell,target:cell,state:"arrived",remaining:[],traversed:[cell]};
+  return accepted;
+ };
+ const fast=prepare(pair.compact.game),slow=prepare(pair.long.game);
+ assert.deepEqual(fast.jobs,slow.jobs);
+ const f=model.tick(fast),s=model.tick(slow);
+ const amount=state=>state.productionReport.work.filter(w=>w.roomId===pilot.id&&w.phase==="filtro").reduce((n,w)=>n+w.amount,0);
+ assert.ok(amount(f)>0&&amount(s)>0);
+ // If both finish the first filtration phase, the faster line must have no less completed work.
+ assert.ok(amount(f)>=amount(s)-1e-8);
+ assert.equal(f.lastWeekSummary.cashFlow.reconciliation,0);
+ assert.equal(s.lastWeekSummary.cashFlow.reconciliation,0);
+ assert.ok(model.roomProductionCapacity(fast,fast.rooms.find(r=>r.id===pilot.id)).filtration>model.roomProductionCapacity(slow,slow.rooms.find(r=>r.id===pilot.id)).filtration);
+});
