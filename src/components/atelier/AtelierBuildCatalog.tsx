@@ -1,5 +1,5 @@
 import { useState,useRef,useEffect } from "react";
-import { euro,techDef,type RoomDef,type RoomType } from "@/tycoon/model";
+import { euro,techDef,type RoomDef,type RoomType,type RoomBuildQuote } from "@/tycoon/model";
 import { RoomFootprint } from "../AureliaCatalog";
 import { AtelierCommand,AtelierIcon,AtelierStatus,AtelierEmpty,type AtelierGlyph } from "./Atelier";
 
@@ -40,28 +40,30 @@ function RoomThumbnail({def}:{def:RoomDef}){
  </div>;
 }
 
-export function AtelierBuildCatalog({entries,suggested,cash,onBuild,onPreview,target,origin,onTarget,getBlock}:{entries:Entry[];suggested?:RoomType;cash:number;onBuild:(type:RoomType)=>void;onPreview:(type:RoomType|null)=>void;target:{c:number;r:number};origin:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void;getBlock:(type:RoomType)=>string|null}){
+export function AtelierBuildCatalog({entries,suggested,onBuild,onPreview,target,origin,onTarget,getQuote}:{entries:Entry[];suggested?:RoomType;onBuild:(type:RoomType)=>void;onPreview:(type:RoomType|null)=>void;target:{c:number;r:number};origin:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void;getQuote:(type:RoomType)=>RoomBuildQuote}){
  const [family,setFamily]=useState<Family|"all">("all"),[query,setQuery]=useState(""),[readyOnly,setReadyOnly]=useState(false),[selected,setSelected]=useState<RoomType|null>(null);
  const host=useRef<HTMLDivElement>(null),detail=useRef<HTMLDivElement>(null);
  const entry=entries.find(e=>e.def.type===selected);
- const block=entry?getBlock(entry.def.type):null;
+ const quote=entry?getQuote(entry.def.type):null;
+ const block=quote?.block??null;
  const groups=(Object.keys(families) as Family[]).filter(f=>entries.some(e=>roomFamily[e.def.type]===f));
  const filtered=entries.filter(e=>(family==="all"||roomFamily[e.def.type]===family)&&(!readyOnly||!e.block)&&(!query.trim()||[e.def.name,e.def.blurb,families[roomFamily[e.def.type]].label].join(" ").toLocaleLowerCase("it").includes(query.trim().toLocaleLowerCase("it"))));
  useEffect(()=>{if(selected)detail.current?.focus();},[selected]);
  useEffect(()=>{onPreview(entry?.def.type??null);return ()=>onPreview(null);},[entry?.def.type,onPreview]);
  function back(){setSelected(null);requestAnimationFrame(()=>host.current?.querySelector<HTMLButtonElement>('[data-testid="build-room-'+selected+'"]')?.focus());}
  return <div ref={host} className="atelier-build-catalog" data-testid="room-catalog" data-view={entry?"detail":"browse"}>
-  {entry?<div className="atelier-build-detail" ref={detail} tabIndex={-1} data-testid="room-build-detail">
+  {entry&&quote?<div className="atelier-build-detail" ref={detail} tabIndex={-1} data-testid="room-build-detail">
    <AtelierCommand onClick={back} glyph="arrow" className="atelier-build-back">Torna al catalogo</AtelierCommand>
    <div className="atelier-build-blueprint"><RoomThumbnail def={entry.def}/><RoomFootprint def={entry.def}/><small>Struttura di livello 1 · attrezzature escluse</small></div>
    <div className="atelier-build-detail-head"><span>{families[roomFamily[entry.def.type]].label}</span><h3>{entry.def.name}</h3><p>{entry.def.blurb}</p></div>
-   <div className="atelier-build-costs"><div><span>Costruzione</span><strong>{euro(entry.def.shell)}</strong></div><div><span>Mantenimento</span><strong>{euro(entry.def.upkeep)}/sett.</strong></div><div><span>Cassa dopo costruzione</span><strong>{euro(cash-entry.def.shell)}</strong></div></div>
-   <dl className="atelier-build-specs"><div><dt>Ingombro</dt><dd>{entry.def.w} × {entry.def.h}</dd></div><div><dt>Postazioni</dt><dd>{entry.def.anchors}</dd></div><div><dt>Personale</dt><dd>{entry.def.roleLabel||"Non richiesto"}</dd></div><div><dt>Tecnologia</dt><dd>{entry.def.tech?techDef(entry.def.tech).name:"Nessuna"}</dd></div></dl>
+   <div className="atelier-build-costs"><div><span>Costruzione</span><strong>{euro(quote.cost)}</strong></div><div><span>Mantenimento</span><strong>{euro(quote.upkeep)}/sett.</strong></div><div><span>Cassa dopo costruzione</span><strong>{euro(quote.cashAfter)}</strong></div></div>
+   <dl className="atelier-build-specs"><div><dt>Ingombro</dt><dd>{quote.w} × {quote.h}</dd></div><div><dt>Postazioni</dt><dd>{entry.def.anchors}</dd></div><div><dt>Personale</dt><dd>{entry.def.roleLabel||"Non richiesto"}</dd></div><div><dt>Tecnologia</dt><dd>{entry.def.tech?techDef(entry.def.tech).name:"Nessuna"}</dd></div></dl>
    <div className="atelier-build-placement" data-testid="build-placement" data-valid={String(!block)}>
     <strong>Scegli dove costruire</strong><p>Tocca la mappa per spostare la sagoma, oppure usa le frecce. Nessun acquisto fino alla conferma.</p>
     <div className="atelier-build-position"><span data-testid="build-position">Casella {target.c}, {target.r}</span><AtelierCommand onClick={()=>onTarget(origin)} disabled={target.c===origin.c&&target.r===origin.r}>Ripristina</AtelierCommand></div>
     <div className="atelier-build-nudge" role="group" aria-label="Sposta anteprima sulla griglia">{([{dc:-1,dr:0,label:"Colonna precedente",symbol:"←"},{dc:0,dr:-1,label:"Riga precedente",symbol:"↑"},{dc:0,dr:1,label:"Riga successiva",symbol:"↓"},{dc:1,dr:0,label:"Colonna successiva",symbol:"→"}]).map(d=><AtelierCommand key={d.label} aria-label={d.label} onClick={()=>onTarget({c:target.c+d.dc,r:target.r+d.dr})}>{d.symbol}</AtelierCommand>)}</div>
    </div>
+   <p data-testid="build-connection" className="atelier-build-note">{block?"Verifica prima la posizione.":quote.connected?"Accesso collegato alla rete del campus.":"La stanza sarà scollegata: aggiungi un corridoio prima di utilizzarla."}</p>
    <p className="atelier-build-note">La stanza viene costruita vuota. Attrezzature e personale hanno costi separati.</p>
    {block?<AtelierStatus tone="blocked">{block}</AtelierStatus>:<AtelierStatus tone="ready">Posizione disponibile</AtelierStatus>}
    <AtelierCommand data-testid="confirm-room-build" variant="primary" glyph="build" disabled={!!block} onClick={()=>onBuild(entry.def.type)}>Costruisci · {euro(entry.def.shell)}</AtelierCommand>
