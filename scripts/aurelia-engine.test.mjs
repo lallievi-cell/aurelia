@@ -2251,3 +2251,34 @@ test("M3 parcel space distinguishes free, corridor, rooms and garden without cha
   assert.equal(model.parcelSpace(next,"fondazione").free,46);
   assert.equal(model.parcelSpace(g,"fondazione").free,50);
 });
+
+
+test("M3 flexible pilot quote, purchase, rotation, upkeep and refund share dimensions",()=>{
+  const g=model.newGame("Flexible pilot","sintesi"),before=structuredClone(g);
+  const find=size=>{for(let r=0;r<8;r++)for(let c=0;c<8;c++){const q=model.roomBuildQuote(g,"pilot",c,r,size);if(!q.block&&q.connected)return q;}throw Error("No legal pilot");};
+  const small=find({w:2,h:3}),large=find({w:3,h:3});
+  assert.equal(small.cost,90000);assert.equal(small.upkeep,6000);
+  assert.equal(large.cost,135000);assert.equal(large.upkeep,9000);assert.equal(large.cells.length,9);
+  assert.deepEqual(g,before);
+  const built=model.placeRoom(g,"pilot",large.c,large.r,{w:3,h:3});
+  assert.equal(typeof built,"object");
+  const room=built.rooms.find(r=>r.type==="pilot");
+  assert.deepEqual([room.w,room.h,room.slots.length,model.slotsFor(room)],[3,3,3,2]);
+  assert.deepEqual(model.roomTiles(room),large.cells);
+  assert.equal(model.roomOnline(built,room),true);
+  assert.equal(model.roomShellCost(room),large.cost);
+  assert.equal(model.roomBaseUpkeep(room),large.upkeep);
+  assert.equal(model.upgradeRoomCost(room),large.cost);
+  assert.equal(built.pendingCash.filter(e=>e.kind==="capex").at(-1).amount,-large.cost);
+  const saved=model.normalize(JSON.parse(JSON.stringify(built)));
+  assert.deepEqual(saved.rooms.find(r=>r.id===room.id),room);
+  const removed=model.removeRoom(saved,room.id);
+  assert.equal(removed.cash-saved.cash,large.cost/2);
+  assert.equal(removed.rooms.some(r=>r.id===room.id),false);
+  for(const size of [{w:2,h:2},{w:7,h:3},{w:6,h:6},{w:3.5,h:2},{w:NaN,h:3}]){
+    assert.ok(model.roomBuildQuote(g,"pilot",large.c,large.r,size).block);
+    assert.equal(typeof model.placeRoom(g,"pilot",large.c,large.r,size),"string");
+  }
+  assert.ok(model.roomBuildQuote(g,"qc",large.c,large.r,{w:3,h:3}).block);
+  assert.deepEqual(g,before);
+});

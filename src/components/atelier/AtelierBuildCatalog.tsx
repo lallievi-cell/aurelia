@@ -1,5 +1,5 @@
 import { useState,useRef,useEffect } from "react";
-import { euro,techDef,type RoomDef,type RoomType,type RoomBuildQuote } from "@/tycoon/model";
+import { euro,techDef,pilotSizeAllowed,type RoomDef,type RoomType,type RoomBuildQuote,type RoomSize } from "@/tycoon/model";
 import { RoomFootprint } from "../AureliaCatalog";
 import { AtelierCommand,AtelierIcon,AtelierStatus,AtelierEmpty,type AtelierGlyph } from "./Atelier";
 
@@ -40,7 +40,7 @@ function RoomThumbnail({def}:{def:RoomDef}){
  </div>;
 }
 
-export function AtelierBuildCatalog({entries,suggested,onBuild,onPreview,target,origin,onTarget,getQuote}:{entries:Entry[];suggested?:RoomType;onBuild:(type:RoomType)=>void;onPreview:(type:RoomType|null)=>void;target:{c:number;r:number};origin:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void;getQuote:(type:RoomType)=>RoomBuildQuote}){
+export function AtelierBuildCatalog({entries,suggested,onBuild,onPreview,target,origin,onTarget,getQuote,onSize}:{entries:Entry[];suggested?:RoomType;onBuild:(type:RoomType)=>void;onPreview:(type:RoomType|null)=>void;target:{c:number;r:number};origin:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void;getQuote:(type:RoomType)=>RoomBuildQuote;onSize:(size:RoomSize|null)=>void}){
  const [family,setFamily]=useState<Family|"all">("all"),[query,setQuery]=useState(""),[readyOnly,setReadyOnly]=useState(false),[selected,setSelected]=useState<RoomType|null>(null);
  const host=useRef<HTMLDivElement>(null),detail=useRef<HTMLDivElement>(null);
  const entry=entries.find(e=>e.def.type===selected);
@@ -54,10 +54,19 @@ export function AtelierBuildCatalog({entries,suggested,onBuild,onPreview,target,
  return <div ref={host} className="atelier-build-catalog" data-testid="room-catalog" data-view={entry?"detail":"browse"}>
   {entry&&quote?<div className="atelier-build-detail" ref={detail} tabIndex={-1} data-testid="room-build-detail">
    <AtelierCommand onClick={back} glyph="arrow" className="atelier-build-back">Torna al catalogo</AtelierCommand>
-   <div className="atelier-build-blueprint"><RoomThumbnail def={entry.def}/><RoomFootprint def={entry.def}/><small>Struttura di livello 1 · attrezzature escluse</small></div>
+   <div className="atelier-build-blueprint"><RoomThumbnail def={entry.def}/><RoomFootprint def={{...entry.def,w:quote.w,h:quote.h}}/><small>Miniatura base · sagoma aggiornata · attrezzature escluse</small></div>
    <div className="atelier-build-detail-head"><span>{families[roomFamily[entry.def.type]].label}</span><h3>{entry.def.name}</h3><p>{entry.def.blurb}</p></div>
    <div className="atelier-build-costs"><div><span>Costruzione</span><strong>{euro(quote.cost)}</strong></div><div><span>Mantenimento</span><strong>{euro(quote.upkeep)}/sett.</strong></div><div><span>Cassa dopo costruzione</span><strong>{euro(quote.cashAfter)}</strong><small>Premi esclusi</small></div></div>
    <dl className="atelier-build-specs"><div><dt>Ingombro</dt><dd>{quote.w} × {quote.h}</dd></div><div><dt>Postazioni</dt><dd>{entry.def.anchors}</dd></div><div><dt>Personale</dt><dd>{entry.def.roleLabel||"Non richiesto"}</dd></div><div><dt>Tecnologia</dt><dd>{entry.def.tech?techDef(entry.def.tech).name:"Nessuna"}</dd></div></dl>
+   {entry.def.type==="pilot"&&<section data-testid="pilot-size-editor" className="atelier-build-placement">
+    <strong>Dimensioni del laboratorio</strong>
+    <p>Da 6 a 24 caselle. Più spazio può ospitare un secondo operatore; le 3 postazioni restano fisse per ora.</p>
+    <div className="atelier-build-position"><span data-testid="pilot-size-value">{quote.w} × {quote.h} · {quote.w*quote.h} caselle</span><AtelierCommand onClick={()=>onSize(null)}>Dimensioni iniziali</AtelierCommand></div>
+    <div className="atelier-build-nudge" role="group" aria-label="Dimensioni stanza">
+      {([{dw:-1,dh:0,label:"Riduci larghezza",symbol:"L −"},{dw:1,dh:0,label:"Aumenta larghezza",symbol:"L +"},{dw:0,dh:-1,label:"Riduci profondità",symbol:"P −"},{dw:0,dh:1,label:"Aumenta profondità",symbol:"P +"}]).map(d=>{const next={w:quote.w+d.dw,h:quote.h+d.dh};return <AtelierCommand key={d.label} aria-label={d.label} disabled={!pilotSizeAllowed(next)} onClick={()=>onSize(next)}>{d.symbol}</AtelierCommand>})}
+    </div>
+    <AtelierCommand onClick={()=>onSize({w:quote.h,h:quote.w})} disabled={quote.w===quote.h}>Ruota stanza</AtelierCommand>
+   </section>}
    <div className="atelier-build-placement" data-testid="build-placement" data-valid={String(!block)}>
     <strong>Scegli dove costruire</strong><p>Tocca la mappa per spostare la sagoma, oppure usa le frecce. Nessun acquisto fino alla conferma.</p>
     <div className="atelier-build-position"><span data-testid="build-position">Casella {target.c}, {target.r}</span><AtelierCommand onClick={()=>onTarget(origin)} disabled={target.c===origin.c&&target.r===origin.r}>Ripristina</AtelierCommand></div>
@@ -66,7 +75,7 @@ export function AtelierBuildCatalog({entries,suggested,onBuild,onPreview,target,
    <p data-testid="build-connection" className="atelier-build-note">{block?"Verifica prima la posizione.":quote.connected?"Accesso collegato alla rete del campus.":"La stanza sarà scollegata: aggiungi un corridoio prima di utilizzarla."}</p>
    <p className="atelier-build-note">La stanza viene costruita vuota. Attrezzature e personale hanno costi separati.</p>
    {block?<AtelierStatus tone="blocked">{block}</AtelierStatus>:<AtelierStatus tone="ready">Posizione disponibile</AtelierStatus>}
-   <AtelierCommand data-testid="confirm-room-build" variant="primary" glyph="build" disabled={!!block} onClick={()=>onBuild(entry.def.type)}>Costruisci · {euro(entry.def.shell)}</AtelierCommand>
+   <AtelierCommand data-testid="confirm-room-build" variant="primary" glyph="build" disabled={!!block} onClick={()=>onBuild(entry.def.type)}>Costruisci · {euro(quote.cost)}</AtelierCommand>
   </div>:<>
    <div className="atelier-build-filters">
     <label className="atelier-build-search"><AtelierIcon name="search"/><input type="search" aria-label="Cerca stanza" placeholder="Cerca stanza..." value={query} onChange={e=>setQuery(e.target.value)}/></label>

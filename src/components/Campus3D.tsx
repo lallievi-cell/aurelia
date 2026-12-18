@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { ThreeCampus } from "@/tycoon/threeCampus";
 import type { StaffAttire } from "@/tycoon/art/staffAttire";
 import type { EquipmentPreview } from "@/tycoon/art/equipmentPreview";
-import { type Game, type RoomType } from "@/tycoon/model";
+import { type Game, type RoomType, type RoomSize } from "@/tycoon/model";
 import { Box } from "lucide-react";
 import { AtelierMapTools, AtelierCameraTools, type CampusOverlay } from "./atelier/AtelierMapTools";
 
@@ -16,6 +16,7 @@ export interface Campus3DProps {
   movingRoomId: string | null;
   buildPreviewType?: RoomType | null;
   buildTarget?: {c:number;r:number}|null;
+  buildSize?: RoomSize;
   guideSite?:{c:number;r:number;type:"pilot"|"qc"}|null;
   inspectorOpen?: boolean;
   playing:boolean;
@@ -42,6 +43,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   movingRoomId,
   buildPreviewType,
   buildTarget,
+  buildSize,
   guideSite,
   inspectorOpen,
   playing,
@@ -162,7 +164,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   useEffect(()=>{campusRef.current?.setSelectedSlot(movingRoomId||bulldozer||buildPreviewType?null:selectedSlot??null);},[selectedRoomId,selectedSlot,movingRoomId,bulldozer,buildPreviewType]);
   useEffect(()=>{campusRef.current?.setEquipmentPreview(movingRoomId||bulldozer||buildPreviewType?null:equipmentPreview??null);},[game,selectedRoomId,selectedSlot,equipmentPreview,movingRoomId,bulldozer,buildPreviewType]);
   useEffect(()=>{if(buildPreviewType||equipmentPreview)setBulldozer(false);},[buildPreviewType,equipmentPreview]);
-  useEffect(()=>{campusRef.current?.setBuildPreview(!movingRoomId&&!bulldozer&&selectedCell?buildPreviewType??null:null,buildTarget??selectedCell);},[game,selectedCell,buildTarget,buildPreviewType,movingRoomId,bulldozer]);
+  useEffect(()=>{campusRef.current?.setBuildPreview(!movingRoomId&&!bulldozer&&selectedCell?buildPreviewType??null:null,buildTarget??selectedCell,buildSize);},[game,selectedCell,buildTarget,buildSize,buildPreviewType,movingRoomId,bulldozer]);
 
   // The guidance footprint is not an interactive preview or a selection.
   useEffect(()=>{

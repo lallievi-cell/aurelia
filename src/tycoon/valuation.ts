@@ -1,5 +1,5 @@
 import { BALANCE } from "@/tycoon/balance";
-import { PARCELS, ROOMS, GEAR, type Game, type Program, type Room } from "@/tycoon/model";
+import { PARCELS, ROOMS, GEAR, roomShellCost, type Game, type Program, type Room } from "@/tycoon/model";
 
 export type CompanyRank = {
   id: string;
@@ -53,7 +53,7 @@ export function calculateEnterpriseValuation(g: Game): {
   for (const r of g.rooms) {
     const def = ROOMS.find((rm) => rm.type === r.type);
     if (def) {
-      facilitiesVal += def.shell * r.level;
+      facilitiesVal += roomShellCost(r) * r.level;
     }
     for (const slot of r.slots) {
       if (slot.item) {
