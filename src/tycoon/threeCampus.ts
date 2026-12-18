@@ -2565,6 +2565,11 @@ export class ThreeCampus {
           return [{roomId:room.id,index,x:(p.x+1)*this.container.clientWidth/2,y:(1-p.y)*this.container.clientHeight/2}];
         }):[];
         this.renderer.domElement.dataset.slotTargets=JSON.stringify(targets);
+        const mapGame=this.currentGame;
+        this.renderer.domElement.dataset.parcelTargets=JSON.stringify(mapGame?campusParcels(mapGame).filter(p=>!mapGame.owned.includes(p.id)).map(p=>{
+          const v=new THREE.Vector3(((p.c0+p.c1)/2-this.cols/2)*TILE_SIZE,1.5,((p.r0+p.r1)/2-this.rows/2)*TILE_SIZE).project(this.camera);
+          return {id:p.id,x:(v.x+1)*this.container.clientWidth/2,y:(1-v.y)*this.container.clientHeight/2};
+        }):[]);
         this.renderer.domElement.dataset.staffTargets=JSON.stringify(this.staffAgents.flatMap(a=>[
           {kind:"marker",world:a.rig.marker.getWorldPosition(new THREE.Vector3())},
           {kind:"head",world:a.rig.head.getWorldPosition(new THREE.Vector3())},
