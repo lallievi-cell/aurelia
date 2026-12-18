@@ -1,5 +1,5 @@
 import { useState,useRef,useEffect } from "react";
-import { euro,techDef,pilotSizeAllowed,type RoomDef,type RoomType,type RoomBuildQuote,type RoomSize } from "@/tycoon/model";
+import { euro,techDef,roomSizeAllowed,roomSizeLimits,type RoomDef,type RoomType,type RoomBuildQuote,type RoomSize } from "@/tycoon/model";
 import { RoomFootprint } from "../AureliaCatalog";
 import { AtelierCommand,AtelierIcon,AtelierStatus,AtelierEmpty,type AtelierGlyph } from "./Atelier";
 
@@ -58,14 +58,14 @@ export function AtelierBuildCatalog({entries,suggested,onBuild,onPreview,target,
    <div className="atelier-build-detail-head"><span>{families[roomFamily[entry.def.type]].label}</span><h3>{entry.def.name}</h3><p>{entry.def.blurb}</p></div>
    <div className="atelier-build-costs"><div><span>Costruzione</span><strong>{euro(quote.cost)}</strong></div><div><span>Mantenimento</span><strong>{euro(quote.upkeep)}/sett.</strong></div><div><span>Cassa dopo costruzione</span><strong>{euro(quote.cashAfter)}</strong><small>Premi esclusi</small></div></div>
    <dl className="atelier-build-specs"><div><dt>Ingombro</dt><dd>{quote.w} × {quote.h}</dd></div><div><dt>Postazioni</dt><dd>{entry.def.anchors}</dd></div><div><dt>Personale</dt><dd>{entry.def.roleLabel||"Non richiesto"}</dd></div><div><dt>Tecnologia</dt><dd>{entry.def.tech?techDef(entry.def.tech).name:"Nessuna"}</dd></div></dl>
-   {entry.def.type==="pilot"&&<section data-testid="pilot-size-editor" className="atelier-build-placement">
-    <strong>Dimensioni del laboratorio</strong>
-    <p>Da 6 a 24 caselle. Più spazio può ospitare un secondo operatore; le 3 postazioni restano fisse per ora.</p>
+   {quote.flexible&&<section data-testid={entry.def.type==="pilot"?"pilot-size-editor":"room-size-editor"} className="atelier-build-placement">
+    <strong>Dimensioni della stanza</strong>
+    <p>Da {roomSizeLimits(entry.def.type).minArea} a {roomSizeLimits(entry.def.type).maxArea} caselle. {entry.def.role?"Più spazio può consentire un secondo dipendente. ":""}Le {entry.def.anchors} postazioni restano fisse in questa fase.</p>
     <div className="atelier-build-position"><span data-testid="pilot-size-value">{quote.w} × {quote.h} · {quote.w*quote.h} caselle</span><AtelierCommand onClick={()=>onSize(null)}>Dimensioni iniziali</AtelierCommand></div>
     <div className="atelier-build-nudge" role="group" aria-label="Dimensioni stanza">
-      {([{dw:-1,dh:0,label:"Riduci larghezza",symbol:"L −"},{dw:1,dh:0,label:"Aumenta larghezza",symbol:"L +"},{dw:0,dh:-1,label:"Riduci profondità",symbol:"P −"},{dw:0,dh:1,label:"Aumenta profondità",symbol:"P +"}]).map(d=>{const next={w:quote.w+d.dw,h:quote.h+d.dh};return <AtelierCommand key={d.label} aria-label={d.label} disabled={!pilotSizeAllowed(next)} onClick={()=>onSize(next)}>{d.symbol}</AtelierCommand>})}
+      {([{dw:-1,dh:0,label:"Riduci larghezza",symbol:"L −"},{dw:1,dh:0,label:"Aumenta larghezza",symbol:"L +"},{dw:0,dh:-1,label:"Riduci profondità",symbol:"P −"},{dw:0,dh:1,label:"Aumenta profondità",symbol:"P +"}]).map(d=>{const next={w:quote.w+d.dw,h:quote.h+d.dh};return <AtelierCommand key={d.label} aria-label={d.label} disabled={!roomSizeAllowed(entry.def.type,next)} onClick={()=>onSize(next)}>{d.symbol}</AtelierCommand>})}
     </div>
-    <AtelierCommand onClick={()=>onSize({w:quote.h,h:quote.w})} disabled={quote.w===quote.h}>Ruota stanza</AtelierCommand>
+    <AtelierCommand onClick={()=>onSize({w:quote.h,h:quote.w})} disabled={quote.w===quote.h||!roomSizeAllowed(entry.def.type,{w:quote.h,h:quote.w})}>Ruota stanza</AtelierCommand>
    </section>}
    <div className="atelier-build-placement" data-testid="build-placement" data-valid={String(!block)}>
     <strong>Scegli dove costruire</strong><p>Tocca la mappa per spostare la sagoma, oppure usa le frecce. Nessun acquisto fino alla conferma.</p>
