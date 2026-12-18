@@ -355,10 +355,18 @@ export function AureliaGame() {
     const canvas = canvasRef.current;
     if (!canvas) return;
     let raf = 0;
-    let last = performance.now();
+    let last = -Infinity;
+    let previousGame:Game|null=null,previousView="";
     const frame = (now: number) => {
-      last = now;
+      raf=requestAnimationFrame(frame);
       const rect = canvas.getBoundingClientRect();
+      const current=gameRef.current;
+      const view=JSON.stringify([rect.width,rect.height,cam.current,cellRef.current,previewRef.current]);
+      const changed=current!==previousGame||view!==previousView;
+      // The planning view is not a second high-frequency 3D renderer.
+      // User gestures and changed game state draw immediately; ambience at 15 Hz.
+      if(!changed&&now-last<1000/15)return;
+      last=now;previousGame=current;previousView=view;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const bw = Math.max(1, Math.round(rect.width * dpr));
       const bh = Math.max(1, Math.round(rect.height * dpr));
@@ -367,12 +375,10 @@ export function AureliaGame() {
         canvas.height = bh;
       }
       const ctx = canvas.getContext("2d");
-      const current = gameRef.current;
       if (ctx && current && rect.width > 0) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         drawCampus(ctx, current, rect.width, rect.height, cam.current, now / 1000, cellRef.current,previewRef.current);
       }
-      raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
