@@ -2602,3 +2602,23 @@ test("M3.2a first manual move is atomic and keeps production identity, assets an
  assert.deepEqual(reset.rooms.find(r=>r.id===pilot.id).slots,JSON.parse(JSON.stringify(pilot.slots)));
  assert.equal(reset.cash,g.cash);assert.equal(reset.week,g.week);
 });
+
+test("M3.2a topology edits cannot disconnect a manually arranged laboratory or refund a blocked demolition",()=>{
+ const {game:g}=simulator.setupPilot(model.newGame("Manual access","sintesi",2));
+ const pilot=g.rooms.find(r=>r.type==="pilot"),moved=model.moveEquipment(g,pilot.id,0,{x:4.8,z:3.6,turn:1});
+ assert.equal(typeof moved,"object");
+ const door=navigation.campusNavigation(moved).doors.get(pilot.id);
+ const before=structuredClone(moved);
+ // Remove corridors successively until the last usable access would be lost.
+ let next=moved,blocked=false;
+ for(const d of navigation.doorCandidates(moved,pilot)){
+  const result=model.removeCorridor(next,d.outside.c,d.outside.r);
+  if(typeof result==="string"){blocked=true;break;}
+  next=result;
+ }
+ assert.equal(blocked,true);
+ assert.deepEqual(moved,before);
+ assert.ok(navigation.campusNavigation(next).rooms.has(pilot.id));
+ assert.equal(placement.manualLayoutBlock(next,pilot.id),null);
+ assert.ok(door);
+});
