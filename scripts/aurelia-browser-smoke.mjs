@@ -519,6 +519,15 @@ async function run(profile){
       assert.equal(upgraded.rooms.find(r=>r.id===qc.id).slots.filter(s=>s.item?.defId==="bilancia").length,2);
       await page.waitForFunction(id=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.manualEquipment||"[]").some(o=>o.roomId===id&&o.index===1&&Math.abs(o.floorPose.x-7.2)<.01),qc.id,{timeout:60000});
       await snap("large-qc-two-benches");
+      await qi.getByTestId("jump-room-development-section").click();
+      const expand=qi.getByTestId("expand-furnished-room");
+      assert.ok(await expand.isEnabled(),"furnished QC can expand without resetting gear");
+      await expand.click();
+      const grown=await read(page),oldQc=upgraded.rooms.find(r=>r.id===qc.id),newQc=grown.rooms.find(r=>r.id===qc.id);
+      assert.equal(newQc.w,oldQc.w+1);assert.deepEqual(newQc.slots,oldQc.slots);
+      assert.equal(grown.cash,upgraded.cash-31500);assert.equal(grown.week,upgraded.week);
+      await snap("furnished-qc-expanded");
+      result.steps.push("furnished-qc-expanded-without-reset");
       await page.reload({waitUntil:"domcontentloaded"});await checkScene(page);
       const qcReload=(await read(page)).rooms.find(r=>r.id===qc.id);
       assert.equal(qcReload.qcFlexibleStations,true);assert.equal(qcReload.slots.length,4);assert.equal(qcReload.slots[1].item.defId,"bilancia");
