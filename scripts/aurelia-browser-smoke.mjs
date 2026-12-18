@@ -113,6 +113,35 @@ async function run(profile){
   async function equip(type,gear){
     await next();
     const inspector=page.getByTestId("campus-inspector");
+    if(expanded&&type==="qc"){
+      const before=await read(page),room=before.rooms.find(r=>r.type==="qc");
+      await inspector.getByTestId("jump-room-layout-section").click();
+      const editor=inspector.getByTestId("room-door-editor");
+      await editor.waitFor();
+      const original=await editor.getAttribute("data-active");
+      const alternative=editor.locator('button[data-active="false"][data-testid^="door-option-"]').first();
+      await alternative.waitFor();
+      const [side,offset]=((await alternative.getAttribute("data-testid")).replace("door-option-","")).split("-");
+      await alternative.click();
+      assert.equal((await read(page)).cash,before.cash);
+      assert.equal((await read(page)).rooms.find(r=>r.id===room.id).doorPreference,undefined);
+      await editor.getByTestId("confirm-room-door").click();
+      const chosen=await read(page);
+      assert.deepEqual(chosen.rooms.find(r=>r.id===room.id).doorPreference,{side,offset:Number(offset)});
+      assert.equal(chosen.week,before.week);assert.equal(chosen.cash,before.cash);
+      assert.deepEqual(chosen.jobs,before.jobs);
+      assert.equal(await editor.getAttribute("data-active"),side+":"+offset);
+      const position=(Number(offset)+.5-(side==="N"||side==="S"?room.w:room.h)/2)*2.4;
+      await page.waitForFunction(({id,side,position})=>{
+       const stats=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");
+       return stats.roomEnvelopes?.some(e=>e.roomId===id&&e.door?.side===side&&Math.abs(e.door.offset-position)<.01);
+      },{id:room.id,side,position});
+      await snap("manual-room-door");
+      await editor.getByTestId("reset-room-door").click();
+      assert.equal(await editor.getAttribute("data-active"),original);
+      assert.equal((await read(page)).rooms.find(r=>r.id===room.id).doorPreference,undefined);
+      result.steps.push("manual-room-door","room-door-3d-match","automatic-door-reset");
+    }
     await inspector.getByTestId("gear-slot-0").click();
     await inspector.getByTestId("install-gear-"+gear).click();
     await inspector.getByTestId("confirm-gear-install").click();
