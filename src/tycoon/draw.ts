@@ -1,5 +1,5 @@
 import { campusNavigation } from "@/tycoon/engine/navigation";
-import { COLS, ROWS, PARCELS, anchorTiles, canPlace, roomDef, euro, hasTech, powerReport, roomOnline, roomTiles, type Game, type Room, type RoomType } from "@/tycoon/model";
+import { COLS, ROWS, PARCELS, anchorTiles, roomBuildQuote, roomDef, type RoomSize, euro, hasTech, powerReport, roomOnline, roomTiles, type Game, type Room, type RoomType } from "@/tycoon/model";
 import { getActiveFloating } from "@/tycoon/floating";
 
 export const PAL = {
@@ -947,7 +947,7 @@ function drawParcelSigns(ctx: CanvasRenderingContext2D, game: Game, m: Metrics, 
   }
 }
 
-export function drawCampus(ctx: CanvasRenderingContext2D, game: Game, viewW: number, viewH: number, cam: Cam, t: number, selected: { c: number; r: number } | null, preview?:{type:RoomType;c:number;r:number}|null) {
+export function drawCampus(ctx: CanvasRenderingContext2D, game: Game, viewW: number, viewH: number, cam: Cam, t: number, selected: { c: number; r: number } | null, preview?:{type:RoomType;c:number;r:number;size?:RoomSize}|null) {
   signs.length = 0;
   ctx.clearRect(0, 0, viewW, viewH);
   drawSky(ctx, viewW, viewH, t);
@@ -1000,7 +1000,7 @@ export function drawCampus(ctx: CanvasRenderingContext2D, game: Game, viewW: num
   stamps.sort((a, b) => a.z - b.z);
   const tags = stamps.map((stamp) => stamp.paint()).filter((tag): tag is Tag => !!tag);
   if(preview){
-    const def=roomDef(preview.type),blocked=!!canPlace(game,preview.type,preview.c,preview.r);
+    const def=roomBuildQuote(game,preview.type,preview.c,preview.r,preview.size),blocked=!!def.block;
     ctx.save();ctx.fillStyle=blocked?"rgba(230,90,85,.28)":"rgba(40,198,160,.28)";ctx.strokeStyle=blocked?"#e65a55":"#28c6a0";ctx.lineWidth=2;
     for(let r=preview.r;r<preview.r+def.h;r++)for(let c=preview.c;c<preview.c+def.w;c++){const p=tilePos(c,r,m);diamond(ctx,p.x,p.y,m.TW*.48,m.TH*.48);ctx.fill();ctx.stroke();}
     ctx.restore();
