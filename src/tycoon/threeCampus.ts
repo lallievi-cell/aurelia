@@ -51,6 +51,8 @@ import {
   canMoveRoom,
   canInstall,
   canPlace,
+  roomBuildQuote,
+  type RoomSize,
   euro,
   hasTech,
   parcelAt,
@@ -1023,15 +1025,16 @@ export class ThreeCampus {
   }
 
   /** Purchase preview is presentation only; never edits Game or adds pickable meshes. */
-  public setBuildPreview(type:RoomType|null,cell:{c:number;r:number}|null){
+  public setBuildPreview(type:RoomType|null,cell:{c:number;r:number}|null,size?:RoomSize){
     const game=this.currentGame;
-    const block=game&&type&&cell?canPlace(game,type,cell.c,cell.r):null;
-    const key=game&&type&&cell?`${type}:${cell.c}:${cell.r}:${block??""}`:"";
+    const quote=game&&type&&cell?roomBuildQuote(game,type,cell.c,cell.r,size):null;
+    const block=quote?.block??null;
+    const key=quote?`${type}:${quote.c}:${quote.r}:${quote.w}:${quote.h}:${block??""}`:"";
     if(key===this.buildPreviewKey)return;
     this.buildPreviewKey=key;this.clearGroup(this.buildPreviewGroup);
     delete this.renderer.domElement.dataset.buildPreview;
-    if(!game||!type||!cell)return;
-    const def=roomDef(type),color=block?0xe65a55:0x28c6a0;
+    if(!game||!type||!cell||!quote)return;
+    const def=quote,color=block?0xe65a55:0x28c6a0;
     const w=def.w*TILE_SIZE,d=def.h*TILE_SIZE;
     const slab=new THREE.Mesh(new THREE.BoxGeometry(w*.98,.28,d*.98),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.32,depthWrite:false}));
     slab.position.set((cell.c+def.w/2-COLS/2)*TILE_SIZE,.32,(cell.r+def.h/2-ROWS/2)*TILE_SIZE);
