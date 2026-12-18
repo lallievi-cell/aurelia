@@ -1,4 +1,4 @@
-import type { FloorPose } from "@/tycoon/engine/interiorGeometry";
+import { ROOM_TILE_SIZE, type FloorPose } from "@/tycoon/engine/interiorGeometry";
 import { sanitizeEquipmentPoses, manualMoveBlock, manualLayoutBlock, manualEquipmentRoom, hasManualEquipment, manualTopologyBlock, checkedEquipmentLayout, equipmentPose } from "@/tycoon/engine/equipmentPlacement";
 import { campusLayout, adjacentLand, matchesLayoutDimensions, type CampusLayoutVersion, type LandId } from "@/tycoon/engine/campusLayout";
 import { rectangleFootprint, rectanglePerimeter } from "@/tycoon/engine/construction";
@@ -1214,6 +1214,91 @@ export function expandRoom(g: Game, id: string) {
   pushLog(next, `${def.name} si allarga.`, "good");
   refreshStaffMotion(next);
   return next;
+}
+
+/** Four-edge rectangular resize for rooms with a validated physical equipment editor.
+ * The legacy technology expansion stays independent (no research or equipment unlock bypass). */
+export type RoomResizeTarget=RoomSize&{c:number;r:number};
+export type RoomResizeEdge="N"|"E"|"S"|"W";
+export type RoomResizeDraft={roomId:string;target:RoomResizeTarget};
+export function adjustRoomResize(g:Game,room:Room,previous:RoomResizeTarget,edge:RoomResizeEdge,delta:number):RoomResizeTarget{
+ if(!Number.isSafeInteger(delta))return previous;
+ const {cols,rows}=campusDimensions(g),next={...previous};
+ if(edge==="W"){const end=previous.c+previous.w;next.c=Math.max(0,end-Math.max(6,room.w),Math.min(end-2,previous.c-delta));next.w=end-next.c;}
+ if(edge==="E")next.w=Math.max(2,Math.min(cols-previous.c,Math.max(6,room.w),previous.w+delta));
+ if(edge==="N"){const end=previous.r+previous.h;next.r=Math.max(0,end-Math.max(6,room.h),Math.min(end-2,previous.r-delta));next.h=end-next.r;}
+ if(edge==="S")next.h=Math.max(2,Math.min(rows-previous.r,Math.max(6,room.h),previous.h+delta));
+ if(next.c>=room.c+room.w||next.c+next.w<=room.c||next.r>=room.r+room.h||next.r+next.h<=room.r)return previous;
+ return next.c===previous.c&&next.r===previous.r&&next.w===previous.w&&next.h===previous.h?previous:next;
+}
+export function roomResizeAvailable(g:Game,room:Room){return manualEquipmentRoom(g,room);}
+type ResizeQuote={cost:number;upkeep:number;added:number;removed:number;stations:number;block:string|null};
+function planRoomResize(g:Game,id:string,target:RoomResizeTarget):{quote:ResizeQuote;candidate:Game|null}{
+ const old=g.rooms.find(r=>r.id===id);
+ const quote:ResizeQuote={cost:0,upkeep:old?roomBaseUpkeep(old):0,added:0,removed:0,stations:old?.slots.length??0,block:null};
+ const fail=(block:string)=>({quote:{...quote,block},candidate:null});
+ if(!old||!roomResizeAvailable(g,old))return fail("Ridimensionamento disponibile nel pilota e nel QC del campus esteso.");
+ const {c,r,w,h}=target;
+ if(!roomSizeAllowed(old.type,target))return fail("Dimensioni non consentite per questa stanza.");
+ if(old.qcFlexibleStations&&w*h<8)return fail("Il QC a capacità estesa richiede almeno 8 caselle.");
+ if(old.type==="qc"&&old.expanded&&w*h<6)return fail("Il QC ampliato richiede almeno 6 caselle.");
+ if(w===old.w&&h===old.h)return fail("Modifica almeno una dimensione; per traslare usa Sposta.");
+ const {cols,rows}=campusDimensions(g),cells=rectangleFootprint(c,r,w,h,cols,rows);
+ if(!cells)return fail("La stanza esce dalla mappa.");
+ const oldKeys=new Set(roomTiles(old).map(cellKey));
+ const overlap=cells.filter(p=>oldKeys.has(cellKey(p))).length;
+ if(!overlap)return fail("Il nuovo perimetro deve sovrapporsi alla stanza attuale.");
+ quote.added=cells.length-overlap;quote.removed=oldKeys.size-overlap;
+ quote.cost=sizedRoomCost(old.type,quote.added,"shell");
+ const def=roomDef(old.type);
+ for(const p of cells){
+  const tile=g.tiles[p.r]?.[p.c],parcel=parcelAt(p.c,p.r,g);
+  if(!tile||!parcel||!g.owned.includes(parcel.id)||!roomAllowedOnLand(g,def,parcel.id))return fail("Il perimetro supera il terreno edificabile acquistato.");
+  if(tile.ground==="garden"||tile.corridor||(tile.roomId&&tile.roomId!==id))return fail("Il perimetro incontra un ostacolo.");
+ }
+ const next=structuredClone(g) as Game,room=next.rooms.find(x=>x.id===id)!;
+ // Maintain world-space positions for all occupied slots, including legacy automatic ones.
+ for(let i=0;i<old.slots.length;i++){
+  const item=room.slots[i]?.item;if(!item)continue;
+  const pose=equipmentPose(old,i);if(!pose)return fail("Postazione non valida.");
+  item.floorPose={...pose,x:pose.x+(old.c-c)*ROOM_TILE_SIZE,z:pose.z+(old.r-r)*ROOM_TILE_SIZE};
+ }
+ const preferred=room.doorPreference;
+ if(preferred){
+  const horizontal=preferred.side==="N"||preferred.side==="S";
+  const offset=preferred.offset+(horizontal?old.c-c:old.r-r);
+  if(offset>=0&&offset<(horizontal?w:h))room.doorPreference={side:preferred.side,offset};
+  else delete room.doorPreference;
+ }
+ for(const p of roomTiles(old))if(next.tiles[p.r]?.[p.c]?.roomId===id)next.tiles[p.r]![p.c]!.roomId=null;
+ Object.assign(room,{c,r,w,h});
+ for(const p of cells)next.tiles[p.r]![p.c]!.roomId=id;
+ // Legacy expansion was a separate purchase; don't revalue its entire footprint for free.
+ if(room.type!=="pilot"){
+  const min=def.w*def.h;
+  room.customArea=Math.max(min,Math.min(w*h,pricedRoomArea(old)+Math.max(0,w*h-old.w*old.h)));
+ }
+ const stations=room.qcFlexibleStations?qcStationTarget(room):room.expanded?def.anchorsExpanded:def.anchors;
+ quote.stations=stations;quote.upkeep=roomBaseUpkeep(room);
+ if(room.slots.slice(stations).some(s=>s.item))return fail("Rimuovi prima le attrezzature dalle postazioni eccedenti.");
+ room.slots=room.slots.slice(0,stations);
+ while(room.slots.length<stations)room.slots.push({item:null});
+ // The existing expansion/upgrade/resale economics cannot be bypassed by remodeling.
+ quote.cost=Math.max(quote.cost,roomShellCost(room)-roomShellCost(old),0);
+ if(g.cash<quote.cost)return fail("Cassa insufficiente.");
+ if(roomOnline(g,old)&&!roomOnline(next,room))return fail("Il nuovo perimetro interrompe il collegamento della stanza.");
+ const issue=manualLayoutBlock(next,id)??manualTopologyBlock(g,next);
+ if(issue)return fail("Disposizione non valida: "+issue);
+ return {quote,candidate:next};
+}
+export function roomResizeQuote(g:Game,id:string,target:RoomResizeTarget):ResizeQuote{return planRoomResize(g,id,target).quote;}
+export function resizeRoom(g:Game,id:string,target:RoomResizeTarget):Game|string{
+ const {quote,candidate}=planRoomResize(g,id,target);
+ if(!candidate)return quote.block??"Ridimensionamento non disponibile.";
+ if(quote.cost)postCash(candidate,"capex",-quote.cost);
+ pushLog(candidate,roomDef(candidate.rooms.find(r=>r.id===id)!.type).name+" ridimensionata.","good");
+ refreshStaffMotion(candidate);
+ return candidate;
 }
 
 export function upgradeRoomCost(room: Room) {

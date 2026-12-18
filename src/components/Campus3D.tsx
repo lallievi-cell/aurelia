@@ -3,7 +3,7 @@ import { ThreeCampus } from "@/tycoon/threeCampus";
 import type { StaffAttire } from "@/tycoon/art/staffAttire";
 import type { EquipmentPreview } from "@/tycoon/art/equipmentPreview";
 import type { EquipmentMoveDraft } from "@/tycoon/engine/equipmentPlacement";
-import { type Game, type RoomType, type RoomSize } from "@/tycoon/model";
+import { type Game, type RoomType, type RoomSize, type RoomResizeDraft, type RoomResizeTarget } from "@/tycoon/model";
 import { Box } from "lucide-react";
 import { AtelierMapTools, AtelierCameraTools, type CampusOverlay } from "./atelier/AtelierMapTools";
 
@@ -17,6 +17,9 @@ export interface Campus3DProps {
   equipmentMoveDraft?:EquipmentMoveDraft|null;
   onEquipmentMovePoint?:(x:number,z:number)=>void;
   onCancelEquipmentMove?:()=>void;
+  resizeDraft?:RoomResizeDraft|null;
+  onResizeTarget?:(target:RoomResizeTarget)=>void;
+  onCancelResize?:()=>void;
   selectedCell: { c: number; r: number } | null;
   movingRoomId: string | null;
   buildPreviewType?: RoomType | null;
@@ -45,7 +48,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   selectedStaffId,
   selectedSlot,
   equipmentPreview,
-  equipmentMoveDraft,onEquipmentMovePoint,onCancelEquipmentMove,
+  equipmentMoveDraft,onEquipmentMovePoint,onCancelEquipmentMove,resizeDraft,onResizeTarget,onCancelResize,
   selectedCell,
   movingRoomId,
   buildPreviewType,
@@ -85,6 +88,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
         },
         onSelectSlot:(roomId,index)=>onSelectSlot?.(roomId,index),
         onEquipmentMovePoint:(x,z)=>onEquipmentMovePoint?.(x,z),
+        onResizeTarget:target=>onResizeTarget?.(target),
         onSelectStaff:id=>onSelectStaff?.(id),
         onSelectedAttire,
         onSelectTile: (cell) => {
@@ -120,6 +124,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
       } else if (e.key === "e" || e.key === "E") {
         campus?.rotateView(1);
       } else if (e.key === "Escape") {
+        if(stateRef.current.resizeDraft)stateRef.current.onCancelResize?.();
         if(stateRef.current.equipmentMoveDraft)stateRef.current.onCancelEquipmentMove?.();
         if (stateRef.current.movingRoomId) stateRef.current.onCancelMove?.();
         if (stateRef.current.bulldozer) setBulldozer(false);
@@ -142,8 +147,8 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   }, []);
 
   // Update stateRef
-  const stateRef = useRef({ movingRoomId, bulldozer, onCancelMove,active,equipmentMoveDraft,onCancelEquipmentMove });
-  stateRef.current = { movingRoomId, bulldozer, onCancelMove,active,equipmentMoveDraft,onCancelEquipmentMove };
+  const stateRef = useRef({ movingRoomId, bulldozer, onCancelMove,active,equipmentMoveDraft,onCancelEquipmentMove,resizeDraft,onCancelResize });
+  stateRef.current = { movingRoomId, bulldozer, onCancelMove,active,equipmentMoveDraft,onCancelEquipmentMove,resizeDraft,onCancelResize };
   useEffect(()=>{campusRef.current?.setVisible(active);},[active]);
 
   // Sync options if callbacks change
@@ -153,6 +158,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
         onSelectRoom,
         onSelectSlot,
         onEquipmentMovePoint,
+        onResizeTarget,
         onSelectStaff,
         onSelectedAttire,
         onSelectTile,
@@ -161,7 +167,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
         onDemolishTile,
       });
     }
-  }, [onSelectRoom, onSelectSlot,onEquipmentMovePoint, onSelectStaff,onSelectedAttire,onSelectTile, onSelectParcel, onMoveRoom, onDemolishTile]);
+  }, [onSelectRoom, onSelectSlot,onEquipmentMovePoint,onResizeTarget, onSelectStaff,onSelectedAttire,onSelectTile, onSelectParcel, onMoveRoom, onDemolishTile]);
 
   useEffect(()=>{campusRef.current?.setPlayback(playing,speed);},[playing,speed]);
 
@@ -175,7 +181,8 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   useEffect(()=>{campusRef.current?.setSelectedStaff(movingRoomId||bulldozer||buildPreviewType?null:selectedStaffId??null);},[selectedStaffId,movingRoomId,bulldozer,buildPreviewType]);
   useEffect(()=>{campusRef.current?.setSelectedSlot(movingRoomId||bulldozer||buildPreviewType?null:selectedSlot??null);},[selectedRoomId,selectedSlot,movingRoomId,bulldozer,buildPreviewType]);
   useEffect(()=>{campusRef.current?.setEquipmentPreview(movingRoomId||bulldozer||buildPreviewType?null:equipmentPreview??null);},[game,selectedRoomId,selectedSlot,equipmentPreview,movingRoomId,bulldozer,buildPreviewType]);
-  useEffect(()=>{if(buildPreviewType||equipmentPreview||equipmentMoveDraft)setBulldozer(false);},[buildPreviewType,equipmentPreview,equipmentMoveDraft]);
+  useEffect(()=>{if(buildPreviewType||equipmentPreview||equipmentMoveDraft||resizeDraft)setBulldozer(false);},[buildPreviewType,equipmentPreview,equipmentMoveDraft,resizeDraft]);
+  useEffect(()=>{campusRef.current?.setRoomResizePreview(active&&!movingRoomId&&!buildPreviewType?resizeDraft??null:null);},[active,game,resizeDraft,movingRoomId,buildPreviewType]);
   useEffect(()=>{campusRef.current?.setEquipmentMovePreview(active&&!movingRoomId&&!buildPreviewType?equipmentMoveDraft??null:null);},[active,game,equipmentMoveDraft,movingRoomId,buildPreviewType]);
   useEffect(()=>{campusRef.current?.setBuildPreview(!movingRoomId&&!bulldozer&&selectedCell?buildPreviewType??null:null,buildTarget??selectedCell,buildSize);},[game,selectedCell,buildTarget,buildSize,buildPreviewType,movingRoomId,bulldozer]);
 
@@ -240,7 +247,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
         className={`absolute inset-0 w-full h-full touch-none ${
           bulldozer
             ? "cursor-crosshair"
-            : movingRoomId||buildPreviewType||equipmentMoveDraft
+            : movingRoomId||buildPreviewType||equipmentMoveDraft||resizeDraft
             ? "cursor-copy"
             : "cursor-grab active:cursor-grabbing"
         }`}
@@ -268,8 +275,8 @@ export const Campus3D: React.FC<Campus3DProps> = ({
         </div>
       )}
 
-      <AtelierMapTools placing={!!buildPreviewType||!!equipmentPreview||!!equipmentMoveDraft} overlay={overlay} onOverlay={setOverlay} bulldozer={bulldozer}
-        onDemolish={()=>{if(buildPreviewType||equipmentPreview||equipmentMoveDraft)return;if(movingRoomId)onCancelMove?.();setBulldozer(v=>!v);}}
+      <AtelierMapTools placing={!!buildPreviewType||!!equipmentPreview||!!equipmentMoveDraft||!!resizeDraft} overlay={overlay} onOverlay={setOverlay} bulldozer={bulldozer}
+        onDemolish={()=>{if(buildPreviewType||equipmentPreview||equipmentMoveDraft||resizeDraft)return;if(movingRoomId)onCancelMove?.();setBulldozer(v=>!v);}}
         onEndDemolish={()=>setBulldozer(false)} onToggle2D={onToggle2D}
         rooms={activeRooms} installed={totalProps} slots={totalSlots}
         moving={!!movingRoomId&&!!movingRoom} onCancelMove={onCancelMove}/>

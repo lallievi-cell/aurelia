@@ -57,7 +57,7 @@ import {
   canMoveRoom,
   canInstall,
   canPlace,
-  roomBuildQuote,
+  roomBuildQuote, roomResizeQuote, adjustRoomResize, type RoomResizeDraft, type RoomResizeTarget, type RoomResizeEdge,
   type RoomSize,
   euro,
   hasTech,
@@ -80,6 +80,7 @@ export interface ThreeCampusOptions {
   onSelectRoom: (roomId: string) => void;
   onSelectSlot?: (roomId:string,index:number)=>void;
   onEquipmentMovePoint?:(x:number,z:number)=>void;
+  onResizeTarget?:(target:RoomResizeTarget)=>void;
   onSelectStaff?: (staffId:string)=>void;
   onSelectedAttire?:(value:{id:string;attire:StaffAttire}|null)=>void;
   onSelectParcel: (parcelId: string) => void;
@@ -221,6 +222,10 @@ export class ThreeCampus {
   private activityEffects = new THREE.Group();
   private selectionGroup = new THREE.Group();
   private buildPreviewGroup = new THREE.Group();
+  private resizeGroup=new THREE.Group();
+  private resizeDraft:RoomResizeDraft|null=null;
+  private resizeKey="";
+  private resizeDrag:{pointer:number;edge:RoomResizeEdge;start:THREE.Vector3;target:RoomResizeTarget;last:RoomResizeTarget;roomId:string}|null=null;
   private guideSiteGroup=new THREE.Group();
   private guideSiteKey="";
   private equipmentPreviewGroup=new THREE.Group();
@@ -380,7 +385,7 @@ export class ThreeCampus {
     this.scene.add(this.effectsGroup);
     this.scene.add(this.phantomGroup);
     this.scene.add(this.activityEffects);
-    this.scene.add(this.selectionGroup,this.buildPreviewGroup,this.constructionGroup,this.equipmentPreviewGroup,this.equipmentMoveGroup,this.equipmentMotionGroup,this.guideSiteGroup);
+    this.scene.add(this.selectionGroup,this.buildPreviewGroup,this.resizeGroup,this.constructionGroup,this.equipmentPreviewGroup,this.equipmentMoveGroup,this.equipmentMotionGroup,this.guideSiteGroup);
 
     // 6. Listeners (with touch pinch support)
     this.setupEventListeners();
@@ -442,7 +447,7 @@ export class ThreeCampus {
     if(this.visible===visible)return;
     this.visible=visible;
     this.stopCameraMotion();
-    this.activePointers.clear();this.isDragging=false;this.equipmentMovePointer=null;
+    this.activePointers.clear();this.isDragging=false;this.equipmentMovePointer=null;this.resizeDrag=null;
     this.renderBudget.resetSamples();this.wasContinuous=false;
     this.lastTime=performance.now();
     this.renderer.domElement.dataset.suspended=String(!visible);
@@ -582,6 +587,8 @@ export class ThreeCampus {
     el.style.userSelect = "none";
 
     el.addEventListener("pointerdown", (e) => {
+      if(this.resizeDrag)return;
+      if(this.resizeDraft&&e.button===0&&this.activePointers.size===0&&this.startResizeDrag(e)){try{el.setPointerCapture(e.pointerId);}catch{}return;}
       if(this.equipmentMoveDraft){if(this.equipmentMovePointer!==null||e.button!==0)return;this.equipmentMovePointer=e.pointerId;this.stopCameraMotion();try{el.setPointerCapture(e.pointerId);}catch{}this.updateEquipmentMovePoint(e);return;}
       try {
         el.setPointerCapture(e.pointerId);
@@ -607,6 +614,7 @@ export class ThreeCampus {
     },{signal:this.cameraEvents.signal});
 
     window.addEventListener("pointermove", (e) => {
+      if(this.resizeDrag){if(this.resizeDrag.pointer===e.pointerId)this.updateResizeDrag(e);return;}
       if(this.equipmentMoveDraft){if(this.equipmentMovePointer===e.pointerId)this.updateEquipmentMovePoint(e);return;}
       if (this.activePointers.has(e.pointerId)) {
         this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -672,6 +680,7 @@ export class ThreeCampus {
     },{signal:this.cameraEvents.signal});
 
     const onPointerEnd = (e: PointerEvent) => {
+      if(this.resizeDrag?.pointer===e.pointerId){const drag=this.resizeDrag;if(e.type==="pointercancel")this.options.onResizeTarget?.(drag.target);else this.updateResizeDrag(e);this.resizeDrag=null;try{el.releasePointerCapture(e.pointerId);}catch{}return;}
       if(this.equipmentMovePointer===e.pointerId){if(e.type!=="pointercancel"&&this.equipmentMoveDraft)this.updateEquipmentMovePoint(e);this.equipmentMovePointer=null;try{el.releasePointerCapture(e.pointerId);}catch{}return;}
       if(!this.activePointers.has(e.pointerId))return;
       const cancelled=e.type==="pointercancel";
@@ -708,7 +717,7 @@ export class ThreeCampus {
           if(cancelled||this.gestureWasPinch){this.panVelocity={x:0,z:0};}
           else if (dist < tapThreshold) {
             this.panVelocity = { x: 0, z: 0 };
-            this.handleClick(e);
+            if(!this.resizeDraft)this.handleClick(e);
           } else {
             // Cap fling speed so map stays within comfortable viewing range
             const maxSpeed = 30;
@@ -1093,6 +1102,70 @@ export class ThreeCampus {
     this.frameDirty=true;
   }
 
+  private resizeHandlePositions(target:RoomResizeTarget):{edge:RoomResizeEdge;point:THREE.Vector3}[]{
+    const x=(target.c-this.cols/2)*TILE_SIZE,z=(target.r-this.rows/2)*TILE_SIZE,w=target.w*TILE_SIZE,h=target.h*TILE_SIZE;
+    return [{edge:"N",point:new THREE.Vector3(x+w/2,.55,z)},{edge:"E",point:new THREE.Vector3(x+w,.55,z+h/2)},{edge:"S",point:new THREE.Vector3(x+w/2,.55,z+h)},{edge:"W",point:new THREE.Vector3(x,.55,z+h/2)}];
+  }
+  private resizePlanePoint(e:PointerEvent){
+    if(!this.getGroundIntersection(e.clientX,e.clientY))return null;
+    return this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-.55),new THREE.Vector3());
+  }
+  private startResizeDrag(e:PointerEvent){
+    const draft=this.resizeDraft;if(!draft)return false;
+    const rect=this.renderer.domElement.getBoundingClientRect();
+    this.camera.updateMatrixWorld(true);
+    const hits=this.resizeHandlePositions(draft.target).map(h=>{const p=h.point.clone().project(this.camera);return {edge:h.edge,d:Math.hypot(rect.left+(p.x+1)*rect.width/2-e.clientX,rect.top+(1-p.y)*rect.height/2-e.clientY)};}).sort((a,b)=>a.d-b.d);
+    const hit=hits[0],start=this.resizePlanePoint(e);
+    if(!hit||!start||hit.d>(e.pointerType==="touch"?32:23))return false;
+    this.stopCameraMotion();this.panVelocity={x:0,z:0};
+    this.resizeDrag={pointer:e.pointerId,edge:hit.edge,start,target:{...draft.target},last:{...draft.target},roomId:draft.roomId};
+    return true;
+  }
+  private updateResizeDrag(e:PointerEvent){
+    const drag=this.resizeDrag,game=this.currentGame,point=this.resizePlanePoint(e);
+    const room=game?.rooms.find(r=>r.id===drag?.roomId);
+    if(!drag||!game||!room||!point||this.resizeDraft?.roomId!==drag.roomId)return;
+    const d=drag.edge==="E"?point.x-drag.start.x:drag.edge==="W"?drag.start.x-point.x:drag.edge==="S"?point.z-drag.start.z:drag.start.z-point.z;
+    const target=adjustRoomResize(game,room,drag.target,drag.edge,Math.round(d/TILE_SIZE));
+    const previous=drag.last;
+    if(target.c!==previous.c||target.r!==previous.r||target.w!==previous.w||target.h!==previous.h){drag.last=target;this.options.onResizeTarget?.(target);}
+  }
+  public setRoomResizePreview(draft:RoomResizeDraft|null){
+    const game=this.currentGame,room=game?.rooms.find(r=>r.id===draft?.roomId);
+    if(!draft||!game||!room){
+      if(this.resizeDrag){try{this.renderer.domElement.releasePointerCapture(this.resizeDrag.pointer);}catch{}}
+      this.resizeDrag=null;this.resizeDraft=null;this.resizeKey="";this.clearGroup(this.resizeGroup);
+      delete this.renderer.domElement.dataset.roomResizePreview;delete this.renderer.domElement.dataset.roomResizeHandles;return;
+    }
+    const entering=this.resizeDraft?.roomId!==draft.roomId;
+    this.resizeDraft=draft;
+    if(entering){this.stopCameraMotion();this.activePointers.clear();this.isDragging=false;this.panVelocity={x:0,z:0};}
+    const t=draft.target,unchanged=t.c===room.c&&t.r===room.r&&t.w===room.w&&t.h===room.h;
+    const q=roomResizeQuote(game,room.id,t),valid=unchanged||!q.block;
+    const key=JSON.stringify([room.id,room.c,room.r,room.w,room.h,t,valid,q.block,q.cost]);
+    if(key===this.resizeKey)return;
+    this.resizeKey=key;this.clearGroup(this.resizeGroup);
+    const color=valid?0x28c6a0:0xe65a55;
+    const x=(t.c-this.cols/2)*TILE_SIZE,z=(t.r-this.rows/2)*TILE_SIZE,w=t.w*TILE_SIZE,h=t.h*TILE_SIZE;
+    const outline=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,.53,z),new THREE.Vector3(x+w,.53,z),new THREE.Vector3(x+w,.53,z+h),new THREE.Vector3(x,.53,z+h)]),new THREE.LineBasicMaterial({color,depthTest:false,depthWrite:false,toneMapped:false}));
+    outline.renderOrder=90;this.resizeGroup.add(outline);
+    const mat=(c:number)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.38,depthWrite:false,depthTest:false,toneMapped:false});
+    for(let r=Math.min(room.r,t.r);r<Math.max(room.r+room.h,t.r+t.h);r++)for(let c=Math.min(room.c,t.c);c<Math.max(room.c+room.w,t.c+t.w);c++){
+      const before=c>=room.c&&c<room.c+room.w&&r>=room.r&&r<room.r+room.h;
+      const after=c>=t.c&&c<t.c+t.w&&r>=t.r&&r<t.r+t.h;
+      if(before===after)continue;
+      const tile=new THREE.Mesh(new THREE.BoxGeometry(TILE_SIZE*.96,.05,TILE_SIZE*.96),mat(after?color:0xe65a55));
+      tile.position.set((c+.5-this.cols/2)*TILE_SIZE,.19,(r+.5-this.rows/2)*TILE_SIZE);tile.renderOrder=80;this.resizeGroup.add(tile);
+    }
+    for(const {edge,point} of this.resizeHandlePositions(t)){
+      const handle=new THREE.Mesh(new THREE.BoxGeometry(edge==="N"||edge==="S"?1.2:.38,.34,edge==="N"||edge==="S"?.38:1.2),new THREE.MeshBasicMaterial({color,depthTest:false,depthWrite:false,toneMapped:false}));
+      handle.position.copy(point);handle.renderOrder=100;this.resizeGroup.add(handle);
+      const cap=new THREE.Mesh(new THREE.SphereGeometry(.19,10,8),new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false,depthWrite:false,toneMapped:false}));
+      cap.position.copy(point);cap.position.y+=.20;cap.renderOrder=101;this.resizeGroup.add(cap);
+    }
+    this.renderer.domElement.dataset.roomResizePreview=JSON.stringify({roomId:room.id,...t,valid,block:unchanged?null:q.block,cost:q.cost,added:q.added,removed:q.removed});
+    this.frameDirty=true;
+  }
   private updateEquipmentMovePoint(e:PointerEvent){
     const room=this.currentGame?.rooms.find(r=>r.id===this.equipmentMoveDraft?.roomId);
     if(!room)return;
@@ -2721,6 +2794,7 @@ export class ThreeCampus {
           return [{roomId:room.id,index,x:(p.x+1)*this.container.clientWidth/2,y:(1-p.y)*this.container.clientHeight/2}];
         }):[];
         this.renderer.domElement.dataset.equipmentTargets=JSON.stringify(equipmentTargets);
+        if(this.resizeDraft){this.renderer.domElement.dataset.roomResizeHandles=JSON.stringify(this.resizeHandlePositions(this.resizeDraft.target).map(({edge,point})=>{const p=point.project(this.camera);return {edge,x:(p.x+1)*this.container.clientWidth/2,y:(1-p.y)*this.container.clientHeight/2};}));}else delete this.renderer.domElement.dataset.roomResizeHandles;
         const moveRoom=this.currentGame?.rooms.find(r=>r.id===this.equipmentMoveDraft?.roomId);
         if(moveRoom){const targets=Array.from({length:moveRoom.w*moveRoom.h},(_,i)=>{const x=(i%moveRoom.w+.5)*TILE_SIZE,z=(Math.floor(i/moveRoom.w)+.5)*TILE_SIZE,p=new THREE.Vector3((moveRoom.c-this.cols/2)*TILE_SIZE+x,.16,(moveRoom.r-this.rows/2)*TILE_SIZE+z).project(this.camera);return {x,z,screenX:(p.x+1)*this.container.clientWidth/2,screenY:(1-p.y)*this.container.clientHeight/2};});this.renderer.domElement.dataset.equipmentMoveTargets=JSON.stringify(targets);}else delete this.renderer.domElement.dataset.equipmentMoveTargets;
         this.renderer.domElement.dataset.manualEquipment=JSON.stringify(this.buildingsGroup.children.flatMap(r=>r.children.filter(o=>o.userData.floorPose).map(o=>({roomId:r.userData.roomId,index:o.userData.equipmentSlot,localX:o.position.x,localZ:o.position.z,yaw:o.rotation.y,floorPose:o.userData.floorPose}))))
@@ -2744,7 +2818,7 @@ export class ThreeCampus {
       this.animFrameId = null;
     }
     this.finishEquipmentMotion();this.setEquipmentPreview(null);this.setEquipmentMovePreview(null);this.finishConstruction();this.clearGroup(this.constructionGroup);
-    this.restoreSlab();this.clearGroup(this.selectionGroup);this.clearGroup(this.buildPreviewGroup);this.clearGroup(this.guideSiteGroup);this.selectionMaterial.dispose();
+    this.restoreSlab();this.clearGroup(this.selectionGroup);this.clearGroup(this.buildPreviewGroup);this.setRoomResizePreview(null);this.clearGroup(this.guideSiteGroup);this.selectionMaterial.dispose();
     this.disposeStarterArt();
     this.clearGroup(this.environmentGroup);
     this.clearGroup(this.groundGroup);

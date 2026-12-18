@@ -2766,3 +2766,80 @@ test("M3 furnished QC expansion keeps existing equipment coordinates, appends st
  assert.deepEqual(g,before);
  assert.equal(typeof model.expandRoom(expanded,id),"string");
 });
+
+test("M3.2b.4 resize quote and commit preserve occupied positions, accounting and game state",()=>{
+ let g=model.newGame("Resize QC","sintesi",2);
+ g=model.placeRoom(g,"qc",4,3,{w:4,h:3});assert.equal(typeof g,"object");
+ const id=g.rooms.find(r=>r.type==="qc").id;
+ g.stats.batches=1;g.tech.push("gmp","analitica");
+ g=model.enableQcCapacity(g,id);assert.equal(typeof g,"object");
+ g=model.installGear(g,id,0,"bilancia",undefined,{x:4.8,z:3.6,turn:1});assert.equal(typeof g,"object");
+ const before=structuredClone(g),target={c:4,r:3,w:5,h:3};
+ const q=model.roomResizeQuote(g,id,target);assert.equal(q.block,null);assert.equal(q.added,3);assert.equal(q.removed,0);
+ assert.equal(q.cost,33750);assert.equal(q.upkeep,11250);assert.equal(q.stations,4);
+ assert.deepEqual(g,before);
+ const result=model.resizeRoom(g,id,target);assert.equal(typeof result,"object");
+ const old=g.rooms.find(r=>r.id===id),room=result.rooms.find(r=>r.id===id);
+ assert.deepEqual(room.slots,old.slots);assert.equal(room.w,5);
+ assert.equal(result.cash,g.cash-q.cost);assert.equal(result.week,g.week);assert.deepEqual(result.jobs,g.jobs);assert.deepEqual(result.staff,g.staff);
+ assert.equal(placement.manualLayoutBlock(result,id),null);assert.deepEqual(g,before);
+ const shrink=model.resizeRoom(result,id,{c:4,r:3,w:4,h:3});assert.equal(typeof shrink,"object");
+ assert.equal(shrink.cash,result.cash);assert.equal(model.roomBaseUpkeep(shrink.rooms.find(r=>r.id===id)),9000);
+ assert.deepEqual(shrink.rooms.find(r=>r.id===id).slots,old.slots);
+ assert.equal(typeof model.resizeRoom(g,id,{c:4,r:3,w:2,h:2}),"string");
+ assert.equal(typeof model.resizeRoom(g,id,{c:4,r:3,w:NaN,h:3}),"string");
+ assert.equal(typeof model.resizeRoom(g,id,{c:-1,r:3,w:5,h:3}),"string");
+ assert.equal(typeof model.resizeRoom({...g,cash:0},id,target),"string");
+ assert.deepEqual(g,before);
+});
+test("M3.2b.4 resize shifts local poses for a moved edge without moving the installed machine in world space",()=>{
+ let g=model.newGame("Resize shifted edge","sintesi",2);
+ g=model.placeCorridor(g,5,2);assert.equal(typeof g,"object");
+ g=model.placeRoom(g,"qc",4,3,{w:4,h:3});assert.equal(typeof g,"object");
+ const id=g.rooms.find(r=>r.type==="qc").id;
+ g.stats.batches=1;g.tech.push("gmp","analitica");g=model.enableQcCapacity(g,id);assert.equal(typeof g,"object");
+ g=model.installGear(g,id,0,"bilancia",undefined,{x:4.8,z:3.6,turn:1});assert.equal(typeof g,"object");
+ const old=g.rooms.find(r=>r.id===id),before=structuredClone(g);
+ const candidates=[{c:5,r:3,w:3,h:3},{c:3,r:3,w:5,h:3},{c:4,r:2,w:4,h:4},{c:4,r:4,w:4,h:2}];
+ const target=candidates.find(t=>!model.roomResizeQuote(g,id,t).block);
+ // Fixtures must allow at least one valid shifted edge; blocked edits are atomic too.
+ assert.ok(target,JSON.stringify(candidates.map(t=>model.roomResizeQuote(g,id,t))));
+ const result=model.resizeRoom(g,id,target);assert.equal(typeof result,"object");
+ const room=result.rooms.find(r=>r.id===id),a=placement.equipmentPose(old,0),b=placement.equipmentPose(room,0);
+ assert.ok(Math.abs(old.c*2.4+a.x-room.c*2.4-b.x)<1e-8);
+ assert.ok(Math.abs(old.r*2.4+a.z-room.r*2.4-b.z)<1e-8);
+ assert.equal(a.turn,b.turn);assert.equal(placement.manualLayoutBlock(result,id),null);assert.deepEqual(g,before);
+});
+
+test("M3.2b.4 shrink refuses occupied trailing stations and keeps legacy paid-area upkeep",()=>{
+ let g=model.newGame("Resize station safety","sintesi",2);
+ g=model.placeRoom(g,"qc",4,3,{w:4,h:3});assert.equal(typeof g,"object");
+ const id=g.rooms.find(r=>r.type==="qc").id;
+ g.stats.batches=1;g.tech.push("gmp","analitica");g=model.enableQcCapacity(g,id);assert.equal(typeof g,"object");
+ g=model.installGear(g,id,3,"bilancia",undefined,{x:7.2,z:5.7,turn:0});assert.equal(typeof g,"object");
+ const before=structuredClone(g);
+ assert.match(model.roomResizeQuote(g,id,{c:4,r:3,w:3,h:3}).block,/postazioni eccedenti/);
+ assert.equal(typeof model.resizeRoom(g,id,{c:4,r:3,w:3,h:3}),"string");assert.deepEqual(g,before);
+ const grown=model.expandRoom(g,id);assert.equal(typeof grown,"object");
+ const shrunk=model.resizeRoom(grown,id,{c:4,r:3,w:4,h:3});assert.equal(typeof shrunk,"object");
+ assert.equal(shrunk.cash,grown.cash);
+ assert.equal(model.roomBaseUpkeep(shrunk.rooms.find(r=>r.id===id)),model.roomBaseUpkeep(g.rooms.find(r=>r.id===id)));
+ assert.equal(shrunk.rooms.find(r=>r.id===id).expanded,true);
+ assert.deepEqual(shrunk.rooms.find(r=>r.id===id).slots,g.rooms.find(r=>r.id===id).slots);
+});
+
+test("M3.2b.4 shared resize controls snap each edge independently and stay in bounds",()=>{
+ let g=model.newGame("Resize controls","sintesi",2);
+ g=model.placeRoom(g,"qc",4,3,{w:4,h:3});assert.equal(typeof g,"object");
+ const room=g.rooms.find(r=>r.type==="qc"),original={c:room.c,r:room.r,w:room.w,h:room.h};
+ const adjust=(edge,delta)=>model.adjustRoomResize(g,room,original,edge,delta);
+ assert.deepEqual(adjust("E",1),{c:4,r:3,w:5,h:3});
+ assert.deepEqual(adjust("W",1),{c:3,r:3,w:5,h:3});
+ assert.deepEqual(adjust("N",1),{c:4,r:2,w:4,h:4});
+ assert.deepEqual(adjust("S",-1),{c:4,r:3,w:4,h:2});
+ assert.equal(adjust("E",100).w,6);
+ assert.equal(adjust("W",-100).w,2);
+ assert.equal(adjust("N",100).r,0);
+ assert.equal(adjust("S",.5),original);
+ assert.equal(adjust("E",0),original);
+});

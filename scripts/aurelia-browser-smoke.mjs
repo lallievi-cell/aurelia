@@ -528,6 +528,50 @@ async function run(profile){
       assert.equal(grown.cash,upgraded.cash-31500);assert.equal(grown.week,upgraded.week);
       await snap("furnished-qc-expanded");
       result.steps.push("furnished-qc-expanded-without-reset");
+      await qi.getByTestId("jump-room-layout-section").click();
+      const resize=qi.getByTestId("room-resize-editor");
+      await resize.getByRole("button",{name:"Ridimensiona perimetro"}).click();
+      // Test the actual world-space handle rather than relying exclusively on panel controls.
+      const resizeCanvas=page.getByTestId("campus-scene").locator("canvas");
+      await page.getByRole("button",{name:"Inquadra stanza 3D",exact:true}).click();
+      await page.waitForFunction(id=>{const c=document.querySelector('[data-testid="campus-scene"] canvas');const camera=JSON.parse(c?.dataset.renderStats||"{}").camera;return camera?.focusedRoomId===id&&!camera.moving&&JSON.parse(c?.dataset.roomResizeHandles||"[]").length===4;},qc.id,{timeout:30000});
+      const handles=await resizeCanvas.evaluate(el=>JSON.parse(el.dataset.roomResizeHandles||"[]"));
+      const east=handles.find(h=>h.edge==="E"),west=handles.find(h=>h.edge==="W"),bounds=await resizeCanvas.boundingBox();
+      assert.ok(east&&west&&bounds);
+      const start={x:bounds.x+east.x,y:bounds.y+east.y};
+      const end={x:start.x+(west.x-east.x)/newQc.w,y:start.y+(west.y-east.y)/newQc.w};
+      // Both camera profiles must expose the handle itself. Use actual touch events on mobile.
+      assert.equal(await resizeCanvas.evaluate((el,p)=>document.elementFromPoint(p.x,p.y)===el,start),true,"focused resize handle must be exposed");
+      if(name==="mobile"){
+        const cdp=await context.newCDPSession(page);
+        try{
+          await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[start]});
+          for(let i=1;i<=5;i++)await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:start.x+(end.x-start.x)*i/5,y:start.y+(end.y-start.y)*i/5}]});
+          await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+        }finally{await cdp.detach();}
+      }else{
+        await page.mouse.move(start.x,start.y);await page.mouse.down();await page.mouse.move(end.x,end.y,{steps:5});await page.mouse.up();
+      }
+      await page.waitForFunction(({id,w})=>{const p=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.roomResizePreview||"{}");return p.roomId===id&&p.w===w&&p.valid===true;},{id:qc.id,w:oldQc.w},{timeout:20000});
+      assert.equal((await read(page)).cash,grown.cash,"scene drag is not a transaction");
+      assert.deepEqual((await read(page)).rooms.find(r=>r.id===qc.id),newQc);
+      await resize.getByRole("button",{name:"Ripristina",exact:true}).click();
+      await page.waitForFunction(w=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.roomResizePreview||"{}").w===w,newQc.w);
+      await resize.getByTestId("resize-E-minus").click();
+      await page.waitForFunction(w=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.roomResizePreview||"{}").w===w,oldQc.w);
+      result.steps.push("scene-wall-drag-"+name,"scene-inspector-resize-synchronized");
+      assert.equal((await read(page)).cash,grown.cash,"draft is not a transaction");
+      await snap("qc-resize-preview");
+      const confirmResize=resize.getByTestId("confirm-room-resize");
+      assert.ok(await confirmResize.isEnabled(),"previous furnished footprint must remain valid");
+      await confirmResize.click();
+      await page.waitForFunction(()=>!document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.roomResizePreview);
+      const resized=await read(page),resizedQC=resized.rooms.find(r=>r.id===qc.id);
+      assert.equal(resizedQC.w,oldQc.w);assert.equal(resizedQC.h,oldQc.h);
+      assert.deepEqual(resizedQC.slots,newQc.slots);assert.equal(resizedQC.expanded,true);
+      assert.equal(resized.cash,grown.cash);assert.equal(resized.week,grown.week);
+      await snap("qc-resize-confirmed");
+      result.steps.push("furnished-qc-resize-confirmed");
       await page.reload({waitUntil:"domcontentloaded"});await checkScene(page);
       const qcReload=(await read(page)).rooms.find(r=>r.id===qc.id);
       assert.equal(qcReload.qcFlexibleStations,true);assert.equal(qcReload.slots.length,4);assert.equal(qcReload.slots[1].item.defId,"bilancia");
