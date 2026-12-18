@@ -2843,3 +2843,50 @@ test("M3.2b.4 shared resize controls snap each edge independently and stay in bo
  assert.equal(adjust("S",.5),original);
  assert.equal(adjust("E",0),original);
 });
+
+const layoutProductivity=load("src/tycoon/engine/layoutProductivity.ts");
+test("M3.2b.5 transfer route respects equipment obstacles and bounded balance",()=>{
+ const bounds={minX:0,maxX:14,minZ:0,maxZ:10};
+ const a={id:"a",bounds:{minX:1,maxX:3,minZ:4,maxZ:6}},b={id:"b",bounds:{minX:11,maxX:13,minZ:4,maxZ:6}};
+ const direct=layoutProductivity.stationTransferRoute(bounds,[a,b],"a","b");
+ const wall={id:"obstacle",bounds:{minX:6,maxX:8,minZ:2,maxZ:8}};
+ const detour=layoutProductivity.stationTransferRoute(bounds,[a,b,wall],"a","b");
+ assert.ok(direct&&detour&&detour.distance>direct.distance);
+ for(let i=1;i<detour.path.length;i++)assert.ok(circulation.walkSegmentClear(bounds,[a,b,wall],detour.path[i-1],detour.path[i]));
+ assert.equal(layoutProductivity.transferFactor(0),1);
+ assert.equal(layoutProductivity.transferFactor(2.4),1);
+ assert.equal(layoutProductivity.transferFactor(100),.92);
+ assert.equal(layoutProductivity.transferFactor(null),.92);
+ assert.ok(layoutProductivity.transferFactor(5)<1&&layoutProductivity.transferFactor(5)>.92);
+});
+test("M3.2b.5 pilot layout modifies real filtration capacity, not reaction, unlocks or legacy saves",()=>{
+ let {game:g,errors}=simulator.setupPilot(model.newGame("Layout capacity","sintesi",2));
+ assert.deepEqual(errors,[]);
+ let room=g.rooms.find(r=>r.type==="pilot"),id=room.id;
+ g.stats.batches=1;g.tech.push("analitica");
+ g=model.installGear(g,id,1,"filtro-pilota");assert.equal(typeof g,"object");
+ room=g.rooms.find(r=>r.id===id);
+ const before=structuredClone(g),base=model.roomProductionCapacity(g,room);
+ assert.ok(base.reaction>0&&base.filtration>0);
+ assert.equal(model.roomTransferPerformance(g,room).active,false);
+ const options=[];
+ // Compare only valid in-game placement transactions.
+ for(const x of [1.2,2.4,3.6,4.8,6])for(const z of [1.2,2.4,3.6])for(const turn of [0,1]){
+  const moved=model.moveEquipment(g,id,0,{x,z,turn});if(typeof moved==="string")continue;
+  const r=moved.rooms.find(r=>r.id===id),q=model.roomTransferPerformance(moved,r);
+  if(q?.active&&q.distance!==null)options.push({game:moved,room:r,q});
+ }
+ assert.ok(options.length,"at least one valid furnished pilot configuration");
+ for(const o of options){
+  const cap=model.roomProductionCapacity(o.game,o.room);
+  assert.equal(cap.reaction,base.reaction);
+  assert.ok(Math.abs(cap.filtration-base.filtration*o.q.factor)<1e-10);
+  assert.equal(o.game.cash,g.cash);assert.equal(o.game.week,g.week);
+ }
+ assert.deepEqual(g,before);
+ const farther=options.sort((a,b)=>a.q.factor-b.q.factor)[0];
+ const restored=model.normalize(JSON.parse(JSON.stringify(farther.game)));
+ assert.ok(restored);assert.deepEqual(model.roomProductionCapacity(restored,restored.rooms.find(r=>r.id===id)),model.roomProductionCapacity(farther.game,farther.room));
+ const legacy=structuredClone(farther.game);delete legacy.layoutVersion;
+ assert.equal(model.roomTransferPerformance(legacy,legacy.rooms.find(r=>r.id===id)),null);
+});

@@ -1,4 +1,4 @@
-import {gearDef,roomBaseUpkeep,staffIn,roomProductionCapacity,qcServiceBudget,loungeSeats,type Game,type Room} from "@/tycoon/model";
+import {gearDef,roomBaseUpkeep,staffIn,roomProductionCapacity,roomTransferPerformance,qcServiceBudget,loungeSeats,type Game,type Room} from "@/tycoon/model";
 
 /** Pure inspector snapshot. Historical records are never attributed to a different
  * room just because an employee or machine was reassigned after the tick. */
@@ -18,7 +18,7 @@ export function roomMetrics(g:Game,room:Room){
  const visits=welfare&&report?.staffLoungeVisits?Object.values(report.staffLoungeVisits).filter(v=>v.roomId===room.id):null;
  return {
   week:report?.week??null,facility,payroll,fixed:facility+payroll,
-  nominal,phases,deliveries:delivered?.length??null,billed:delivered?.reduce((n,d)=>n+d.amount,0)??null,
+  nominal,transfer:roomTransferPerformance(g,room),phases,deliveries:delivered?.length??null,billed:delivered?.reduce((n,d)=>n+d.amount,0)??null,
   stationsWorked:work?new Set(work.map(w=>w.stationIndex)).size:null,
   qc:qc?{nominal:qc.capacity,equipment:qc.stations.reduce((n,s)=>n+s.left,0),analysts:qc.analysts.reduce((n,s)=>n+s.left,0),
     used:report?.qcByRoom?report.qcByRoom[room.id]??0:null,
