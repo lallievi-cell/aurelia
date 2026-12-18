@@ -1,3 +1,4 @@
+import {auditInteriorCirculation,WALK_WALL_MARGIN,type WalkPoint} from "@/tycoon/engine/interiorCirculation";
 import type {Game,Room} from "@/tycoon/model";
 import {campusNavigation,type Door} from "@/tycoon/engine/navigation";
 import {equipmentFootprint} from "@/tycoon/engine/equipmentFootprints";
@@ -53,4 +54,27 @@ export function sanitizeEquipmentPoses(room:Room){
   const q=validEquipmentPose(p)&&f?floorPlacementQuote(localRoomBounds(room),f,p,[],[]):null;
   if(!q||q.block)delete item.floorPose;
  }
+}
+
+/** Preview all reachable station approaches after a proposed edit. No mutation.
+ * Separate from the basic collision quote until the full edit transaction is enabled. */
+export function equipmentCirculationQuote(g:Game,roomId:string,edit?:{index:number;pose:FloorPose;level?:number}){
+ const room=g.rooms.find(r=>r.id===roomId);
+ if(!room)return null;
+ const nav=campusNavigation(g),door=nav.doors.get(roomId);
+ if(!door||!nav.rooms.has(roomId))return null;
+ const bounds=localRoomBounds(room),margin=WALK_WALL_MARGIN;
+ const x=(door.inside.c-room.c+.5)*ROOM_TILE_SIZE,z=(door.inside.r-room.r+.5)*ROOM_TILE_SIZE;
+ const start:WalkPoint={x:door.side==="W"?bounds.minX+margin:door.side==="E"?bounds.maxX-margin:x,z:door.side==="N"?bounds.minZ+margin:door.side==="S"?bounds.maxZ-margin:z};
+ if(edit&&equipmentMoveQuote(g,roomId,edit.index,edit.pose,edit.level).block)return null;
+ const stations:FloorObstacle[]=[];
+ for(let index=0;index<room.slots.length;index++){
+  const item=room.slots[index]?.item;if(!item)continue;
+  const pose=edit?.index===index?edit.pose:equipmentPose(room,index);
+  const size=equipmentFootprint(item.defId,edit?.index===index?(edit.level??item.level):item.level);
+  const footprint=pose&&size?rotatedFloorBounds(size,pose):null;
+  if(!footprint)return null;
+  stations.push({id:stationKey(room,index),bounds:footprint});
+ }
+ return auditInteriorCirculation(bounds,start,stations);
 }
