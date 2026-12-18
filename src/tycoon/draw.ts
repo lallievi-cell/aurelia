@@ -959,6 +959,19 @@ export function drawCampus(ctx: CanvasRenderingContext2D, game: Game, viewW: num
   const m = metrics(viewW, viewH, cam, bounds);
   const power = powerReport(game);
   const selectedRoom = selected ? (game.tiles[selected.r]?.[selected.c]?.roomId ?? null) : null;
+  const parcels=campusParcels(game);
+  const expanded=game.layoutVersion===2;
+  // Undeveloped land is one projected polygon per parcel; tile picking
+  // still uses the authoritative grid, independent of how it is painted.
+  if(expanded)for(const p of parcels){
+    if(game.owned.includes(p.id))continue;
+    const points=[
+      tilePos(p.c0-.5,p.r0-.5,m),tilePos(p.c1-.5,p.r0-.5,m),
+      tilePos(p.c1-.5,p.r1-.5,m),tilePos(p.c0-.5,p.r1-.5,m)
+    ];
+    ctx.beginPath();points.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));ctx.closePath();
+    ctx.fillStyle="#a9bca1";ctx.fill();
+  }
   const order: { c: number; r: number }[] = [];
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) order.push({ c, r });
   order.sort((a, b) => a.c + a.r - (b.c + b.r) || a.c - b.c);
@@ -968,9 +981,10 @@ export function drawCampus(ctx: CanvasRenderingContext2D, game: Game, viewW: num
     if (!tile || tile.roomId) continue;
     const pos = tilePos(c, r, m);
     if (pos.x < -m.TW || pos.x > viewW + m.TW || pos.y < -m.TH * 2 || pos.y > viewH + m.TH) continue;
-    const parcel = campusParcels(game).find((p) => c >= p.c0 && c < p.c1 && r >= p.r0 && r < p.r1);
+    const parcel = parcels.find((p) => c >= p.c0 && c < p.c1 && r >= p.r0 && r < p.r1);
     const owned = !!parcel && game.owned.includes(parcel.id);
     const hot = !!selected && !selectedRoom && selected.c === c && selected.r === r;
+    if(expanded&&!owned&&!hot)continue;
     if (tile.corridor) drawCorridor(ctx, game, c, r, m);
     else drawGround(ctx, game, c, r, m, owned, hot);
   }
@@ -1010,29 +1024,11 @@ export function drawCampus(ctx: CanvasRenderingContext2D, game: Game, viewW: num
   }
   placeTags(ctx, tags);
 
-  const seen = new Set<string>();
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      const parcel = campusParcels(game).find((p) => c >= p.c0 && c < p.c1 && r >= p.r0 && r < p.r1);
-      if (!parcel || game.owned.includes(parcel.id) || seen.has(parcel.id)) continue;
-      seen.add(parcel.id);
-      const nw = tilePos(parcel.c0, parcel.r0, m);
-      const ne = tilePos(parcel.c1 - 1, parcel.r0, m);
-      const se = tilePos(parcel.c1 - 1, parcel.r1 - 1, m);
-      const sw = tilePos(parcel.c0, parcel.r1 - 1, m);
-      ctx.save();
-      ctx.strokeStyle = "rgba(18,38,44,0.2)";
-      ctx.setLineDash([5, 4]);
-      ctx.lineWidth = 1.25;
-      ctx.beginPath();
-      ctx.moveTo(nw.x, nw.y - m.TH / 2);
-      ctx.lineTo(ne.x + m.TW / 2, ne.y);
-      ctx.lineTo(se.x, se.y + m.TH / 2);
-      ctx.lineTo(sw.x - m.TW / 2, sw.y);
-      ctx.closePath();
-      ctx.stroke();
-      ctx.restore();
-    }
+  for(const parcel of parcels){
+    if(game.owned.includes(parcel.id))continue;
+    const points=[tilePos(parcel.c0-.5,parcel.r0-.5,m),tilePos(parcel.c1-.5,parcel.r0-.5,m),tilePos(parcel.c1-.5,parcel.r1-.5,m),tilePos(parcel.c0-.5,parcel.r1-.5,m)];
+    ctx.save();ctx.strokeStyle="rgba(18,38,44,0.2)";ctx.setLineDash([5,4]);ctx.lineWidth=1.25;
+    ctx.beginPath();points.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));ctx.closePath();ctx.stroke();ctx.restore();
   }
   drawParcelSigns(ctx, game, m, viewW, viewH);
 
