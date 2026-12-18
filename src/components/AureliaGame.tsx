@@ -306,6 +306,7 @@ export function AureliaGame() {
         if(e.target instanceof HTMLElement&&(e.target.matches("input,textarea,select")||e.target.isContentEditable))return;
         if(showGuide){setShowGuide(false);e.preventDefault();return;}
         if(tab!=="map"){setTab("map");e.preventDefault();return;}
+        if(activeResize){setResizeDraft(null);e.preventDefault();return;}
         if(movingRoomId){setMovingRoomId(null);e.preventDefault();return;}
         if(roomId||cell||staffId){setRoomId(null);setCell(null);setStaffId(null);e.preventDefault();return;}
       }
@@ -313,7 +314,7 @@ export function AureliaGame() {
       if (e.code === "Space") {
         e.preventDefault();
         unlockAudio();
-        if(canAdvance(gameRef.current))setPlaying((p) => !p);
+        if(!activeResize&&canAdvance(gameRef.current))setPlaying((p) => !p);
       } else if (e.key === "1") {
         setSpeed(1);
       } else if (e.key === "2") {
@@ -324,7 +325,7 @@ export function AureliaGame() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [showGuide,tab,movingRoomId,roomId,cell,staffId]);
+  }, [showGuide,tab,movingRoomId,roomId,cell,staffId,activeResize]);
 
   // One authoritative tick per timeout. Never catch up after a hidden tab or pause.
   const simulationBlocked=!canAdvance(game);
@@ -346,7 +347,7 @@ export function AureliaGame() {
     if(simulationBlocked&&playing)setPlaying(false);
   },[simulationBlocked,playing]);
   useEffect(() => {
-    if (!booted || !playing || simulationBlocked || !game || document.hidden) return;
+    if (!booted || !playing || simulationBlocked || activeResize || !game || document.hidden) return;
     const timer=window.setTimeout(()=>{
       const previous=gameRef.current;
       if(document.hidden||!canAdvance(previous)){setPlaying(false);return;}
@@ -359,7 +360,7 @@ export function AureliaGame() {
       blip(460);
     },weekDurationMs(speed));
     return ()=>window.clearTimeout(timer);
-  },[booted,playing,speed,game?.week,simulationBlocked]);
+  },[booted,playing,speed,game?.week,simulationBlocked,!!activeResize]);
 
   useEffect(() => {
     if (!booted || tab !== "map") return;

@@ -225,7 +225,7 @@ export class ThreeCampus {
   private resizeGroup=new THREE.Group();
   private resizeDraft:RoomResizeDraft|null=null;
   private resizeKey="";
-  private resizeDrag:{pointer:number;edge:RoomResizeEdge;start:THREE.Vector3;target:RoomResizeTarget;roomId:string}|null=null;
+  private resizeDrag:{pointer:number;edge:RoomResizeEdge;start:THREE.Vector3;target:RoomResizeTarget;last:RoomResizeTarget;roomId:string}|null=null;
   private guideSiteGroup=new THREE.Group();
   private guideSiteKey="";
   private equipmentPreviewGroup=new THREE.Group();
@@ -1118,7 +1118,7 @@ export class ThreeCampus {
     const hit=hits[0],start=this.resizePlanePoint(e);
     if(!hit||!start||hit.d>(e.pointerType==="touch"?32:23))return false;
     this.stopCameraMotion();this.panVelocity={x:0,z:0};
-    this.resizeDrag={pointer:e.pointerId,edge:hit.edge,start,target:{...draft.target},roomId:draft.roomId};
+    this.resizeDrag={pointer:e.pointerId,edge:hit.edge,start,target:{...draft.target},last:{...draft.target},roomId:draft.roomId};
     return true;
   }
   private updateResizeDrag(e:PointerEvent){
@@ -1127,8 +1127,8 @@ export class ThreeCampus {
     if(!drag||!game||!room||!point||this.resizeDraft?.roomId!==drag.roomId)return;
     const d=drag.edge==="E"?point.x-drag.start.x:drag.edge==="W"?drag.start.x-point.x:drag.edge==="S"?point.z-drag.start.z:drag.start.z-point.z;
     const target=adjustRoomResize(game,room,drag.target,drag.edge,Math.round(d/TILE_SIZE));
-    const previous=this.resizeDraft.target;
-    if(target.c!==previous.c||target.r!==previous.r||target.w!==previous.w||target.h!==previous.h)this.options.onResizeTarget?.(target);
+    const previous=drag.last;
+    if(target.c!==previous.c||target.r!==previous.r||target.w!==previous.w||target.h!==previous.h){drag.last=target;this.options.onResizeTarget?.(target);}
   }
   public setRoomResizePreview(draft:RoomResizeDraft|null){
     const game=this.currentGame,room=game?.rooms.find(r=>r.id===draft?.roomId);
