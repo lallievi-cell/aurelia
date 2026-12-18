@@ -51,6 +51,8 @@ import {
   canMoveRoom,
   canPlace,
   roomBuildQuote,
+  roomShellCost,
+  type RoomSize,
   parcelSpace,
   capOf,
   coverage,
@@ -213,10 +215,11 @@ export function AureliaGame() {
   useEffect(()=>{if(slotSelection&&(activeSlot===null||tab!=="map"))setSlotSelection(null);},[slotSelection,activeSlot,tab]);
   const [buildPreviewType,setBuildPreviewType]=useState<RoomType|null>(null);
   const [buildTarget,setBuildTarget]=useState<{c:number;r:number}|null>(null);
-  const onBuildPreview=useCallback((type:RoomType|null)=>{setBuildPreviewType(type);setBuildTarget(null);},[]);
+  const [buildSize,setBuildSize]=useState<RoomSize|null>(null);
+  const onBuildPreview=useCallback((type:RoomType|null)=>{setBuildPreviewType(type);setBuildTarget(null);setBuildSize(null);},[]);
   const placement=buildPreviewType&&cell?buildTarget??cell:null;
-  const previewRef=useRef<{type:RoomType;c:number;r:number}|null>(null);
-  previewRef.current=buildPreviewType&&placement?{type:buildPreviewType,...placement}:null;
+  const previewRef=useRef<{type:RoomType;c:number;r:number;size?:RoomSize}|null>(null);
+  previewRef.current=buildPreviewType&&placement?{type:buildPreviewType,...placement,size:buildSize??undefined}:null;
   function retarget(hit:{c:number;r:number}){setBuildTarget({c:Math.max(0,Math.min(COLS-1,hit.c)),r:Math.max(0,Math.min(ROWS-1,hit.r))});}
   const [movingRoomId, setMovingRoomId] = useState<string | null>(null);
   const [toast, setToast] = useState<CampusEvent | null>(null);
@@ -557,6 +560,7 @@ export function AureliaGame() {
               selectedCell={cell}
               buildPreviewType={cell?buildPreviewType:null}
               buildTarget={placement}
+              buildSize={buildSize??undefined}
               guideSite={showGuide?null:guideSite}
               movingRoomId={movingRoomId}
               inspectorOpen={Boolean(roomId || cell || selectedMember)}
@@ -641,7 +645,7 @@ export function AureliaGame() {
                   const res = removeRoom(game, r.id);
                   apply(res);
                   if (roomId === r.id) setRoomId(null);
-                  notify(`Guscio ${roomDef(r.type).name} demolito (+${euro(Math.round(roomDef(r.type).shell * 0.5))}).`,"success");
+                  notify(`Guscio ${roomDef(r.type).name} demolito (+${euro(Math.round(roomShellCost(r) * 0.5))}).`,"success");
                 }
               }}
               onToggle2D={() => setViewMode("2d")}
@@ -762,6 +766,8 @@ export function AureliaGame() {
             c={cell.c}
             r={cell.r}
             onPreview={onBuildPreview}
+            size={buildSize??undefined}
+            onSize={setBuildSize}
             target={placement??cell}
             onTarget={retarget}
             suggestedRoom={!game.guideHidden&&nextHint.cell?.c===cell.c&&nextHint.cell?.r===cell.r?nextHint.suggestedRoom:undefined}
@@ -914,7 +920,7 @@ function scienceHint(game: Game) {
   return "Nessuno produce scienza. Lascia uno scienziato in panchina, oppure mettilo nel lab di scoperta con l'LC-MS acceso.";
 }
 
-function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview,target,onTarget }: { game: Game; c: number; r: number; suggestedRoom?: RoomType; onPreview:(type:RoomType|null)=>void; target:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void; apply: (g: Game | string) => void; close: () => void; bought: () => void }) {
+function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview,target,onTarget,size,onSize }: { game: Game; c: number; r: number; suggestedRoom?: RoomType; onPreview:(type:RoomType|null)=>void; size?:RoomSize; onSize:(size:RoomSize|null)=>void; target:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void; apply: (g: Game | string) => void; close: () => void; bought: () => void }) {
   const parcel = parcelAt(c, r);
   const tile = game.tiles[r]![c]!;
   const [want, setWant] = useState<"path" | "room" | null>(tile?.corridor ? "path" : null);
@@ -1015,8 +1021,8 @@ function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview,
           <div className="mt-3 space-y-2">
             <div className="aurelia-catalog-header" data-testid="room-catalog-summary"><strong>Catalogo stanze</strong><small>{available}/{options.length} disponibili</small></div>
             <p className="text-xs text-mist">La casella selezionata è l'angolo nord-ovest. Seleziona una stanza per verificarne costi e ingombro prima di costruire.</p>
-            <AtelierBuildCatalog entries={ordered} suggested={suggestedRoom} onPreview={onPreview} target={target} origin={{c,r}} onTarget={onTarget} getQuote={type=>roomBuildQuote(game,type,target.c,target.r)} onBuild={type=>{
-              const result=placeRoom(game,type,target.c,target.r);apply(result);if(typeof result!=="string")close();
+            <AtelierBuildCatalog entries={ordered} suggested={suggestedRoom} onPreview={onPreview} target={target} origin={{c,r}} onTarget={onTarget} onSize={onSize} getQuote={type=>roomBuildQuote(game,type,target.c,target.r,type==="pilot"?size:undefined)} onBuild={type=>{
+              const result=placeRoom(game,type,target.c,target.r,type==="pilot"?size:undefined);apply(result);if(typeof result!=="string")close();
             }}/>
           </div>
         )
