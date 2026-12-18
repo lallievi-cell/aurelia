@@ -1627,11 +1627,12 @@ export class ThreeCampus {
     }
     const walk=agent.localWalk;
     if(!walk?.route)return false;
-    let left=Math.max(0,budget);
-    while(walk.index<walk.route.length&&left>1e-8){
+    const left=Math.max(0,budget);
+    // Stop at each turn for one frame: never visually cut across a corner.
+    if(walk.index<walk.route.length&&left>1e-8){
       const p=walk.route[walk.index]!,dx=p.x-agent.currentPos.x,dz=p.z-agent.currentPos.z,d=Math.hypot(dx,dz);
-      if(d<=left+1e-8){agent.currentPos.set(p.x,target.y,p.z);left-=d;walk.index++;}
-      else {agent.currentPos.x+=dx*left/d;agent.currentPos.z+=dz*left/d;left=0;}
+      if(d<=left+1e-8){agent.currentPos.set(p.x,target.y,p.z);walk.index++;}
+      else {agent.currentPos.x+=dx*left/d;agent.currentPos.z+=dz*left/d;}
     }
     return true;
   }
@@ -1710,8 +1711,13 @@ export class ThreeCampus {
         if(key)this.idleRoutines.set(row.staffId,{key,age:0});else this.idleRoutines.delete(row.staffId);
       }
       if(!agent.routePlayback.pending.length&&!preserveIdle){
-        // Manual ticks and changed layouts settle to the authoritative safe stance.
-        this.settleStaffAgent(agent,row);
+        // While running, keep an existing safe position in a manual room and
+        // animate the approach to its new stance rather than snapping each tick.
+        const physicalId=game.tiles[row.cell.r]?.[row.cell.c]?.roomId;
+        const room=game.rooms.find(r=>r.id===physicalId);
+        const point={x:agent.currentPos.x,z:agent.currentPos.z};
+        const keep=!!previous&&this.playbackRate>0&&!advancedWhilePaused&&!!room&&hasManualEquipment(room)&&walkSegmentClear(this.roomStaffBounds(room),(this.staffObstacles.get(room.id)??[]).map((bounds,i)=>({id:String(i),bounds})),point,point);
+        if(!keep)this.settleStaffAgent(agent,row);
       }
     }
     this.staffBatch.setRigs(this.staffAgents.map(a=>a.rig));this.staffBatch.update();
