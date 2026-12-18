@@ -95,3 +95,23 @@ for(const seed of seeds){
 const medianLand=values=>values.slice().sort((a,b)=>a-b)[Math.floor((values.length-1)/2)];
 console.log("AURELIA_LAND_CALIBRATION",JSON.stringify({pairs:landTrials.length,investment:760000,bankrupt:0,lastPurchaseWeek:medianLand(landTrials.map(t=>t.purchases.at(-1).week)),horizons:[0,1,2].map(i=>({week:[52,104,260][i],cash:medianLand(landTrials.map(t=>t.at[i].cash)),minCash:medianLand(landTrials.map(t=>t.at[i].minCash)),extraLots:medianLand(landTrials.map(t=>t.at[i].extraLots)),extraCoreNet:medianLand(landTrials.map(t=>t.at[i].extraCoreNet))}))}));
 writeFileSync("test-results/aurelia-calibration/land-investment.json",JSON.stringify(landTrials,null,2));
+
+// Paired long-horizon QC experiment: same large shell, technology policy and demand.
+// This measures spare capacity and cost under one pilot line, not a mature multi-line bottleneck.
+const qcTrials=[];
+for(const mode of ["large","double","staffed"]){
+ const group=[];
+ for(const seed of seeds){
+  const trial=calibration.starterTrial("research",seed,"none",2,false,mode);
+  assert.deepEqual(trial.errors,[],mode+" "+seed);
+  for(const sample of trial.samples)assert.equal(sample.reconciliationErrors,0);
+  const q=trial.qcInvestment;
+  assert.ok(q.actualCapacity<=Math.min(q.stationCapacity,q.analystCapacity)+1e-8);
+  if(mode==="large")assert.equal(q.activationWeek,null);
+  group.push(trial);qcTrials.push(trial);
+ }
+ const pairs=group.map(t=>{const base=qcTrials.find(x=>x.seed===t.seed&&x.qcInvestment.mode==="large");return {seed:t.seed,at:t.samples.map((s,i)=>({week:[52,104,260][i],cash:s.cash,minCash:s.minCash,extraLots:s.batches-base.samples[i].batches,extraCoreNet:s.coreNet-base.samples[i].coreNet,qcUtilization:s.qcUtilization,bankrupt:s.bankrupt}))};});
+ console.log("AURELIA_QC_CALIBRATION",JSON.stringify({mode,n:group.length,activated:group.filter(t=>t.qcInvestment.activationWeek!==null).length,secondBench:group.filter(t=>t.qcInvestment.secondBenchWeek!==null).length,secondAnalyst:group.filter(t=>t.qcInvestment.secondAnalystWeek!==null).length,stationCapacity:medianLand(group.map(t=>t.qcInvestment.stationCapacity)),analystCapacity:medianLand(group.map(t=>t.qcInvestment.analystCapacity)),actualCapacity:medianLand(group.map(t=>t.qcInvestment.actualCapacity)),horizons:[0,1,2].map(i=>({week:[52,104,260][i],cash:medianLand(pairs.map(t=>t.at[i].cash)),minCash:medianLand(pairs.map(t=>t.at[i].minCash)),extraLots:medianLand(pairs.map(t=>t.at[i].extraLots)),extraCoreNet:medianLand(pairs.map(t=>t.at[i].extraCoreNet)),qcUtilization:medianLand(pairs.map(t=>t.at[i].qcUtilization)),bankrupt:pairs.filter(t=>t.at[i].bankrupt).length}))}));
+}
+writeFileSync("test-results/aurelia-calibration/qc-capacity.json",JSON.stringify(qcTrials.map(({trace,...t})=>t),null,2));
+assert.equal(qcTrials.length,60);
