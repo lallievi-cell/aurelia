@@ -6,10 +6,10 @@ import type { MatKey } from "@/tycoon/model";
 
 export type EquipmentPreview={roomId:string;index:number;defId:string;mat?:MatKey};
 /** Preview has its own resources and never enters the installed-asset registry. */
-export function createEquipmentPreview(defId:string,mat:MatKey|undefined,valid:boolean){
+export function createEquipmentPreview(defId:string,mat:MatKey|undefined,valid:boolean,level=1){
  const root=new THREE.Group();root.name="aurelia-equipment-preview";
  const color=valid?0x48bca2:0xe65a55;
- const asset:StarterAsset|undefined=hasStarterAsset(defId)?createStarterAsset(defId,1):hasProductionAsset(defId)?createProductionAsset(defId,1,mat):undefined;
+ const asset:StarterAsset|undefined=hasStarterAsset(defId)?createStarterAsset(defId,level):hasProductionAsset(defId)?createProductionAsset(defId,level,mat):undefined;
  if(asset){
   asset.pose("idle",0);asset.root.scale.setScalar(EQUIPMENT_WORLD_SCALE);
   asset.root.traverse(o=>{
