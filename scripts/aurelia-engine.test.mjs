@@ -2630,3 +2630,34 @@ test("M3.2a scene and schematic use the same bounded snap preserving quarter tur
  assert.deepEqual(placement.snapEquipmentPose(room,pose,NaN,2),pose);
  assert.deepEqual(pose,{x:1.2,z:1.2,turn:3});
 });
+
+test("M3.2a manual purchase uses exactly one normal installation transaction and validates the proposed position",()=>{
+ const {game:initial}=simulator.setupPilot(model.newGame("Manual purchase","sintesi",2));
+ const pilot=initial.rooms.find(r=>r.type==="pilot"),id=pilot.id;
+ const g=model.removeGear(initial,id,0);assert.equal(typeof g,"object");
+ const before=structuredClone(g),pose={x:4.8,z:3.6,turn:1};
+ const draft={roomId:id,index:0,pose,install:{defId:"reattore"}};
+ const preview=placement.equipmentDraftGame(g,draft);
+ assert.equal(preview.rooms.find(r=>r.id===id).slots[0].item.defId,"reattore");
+ assert.equal(preview.cash,g.cash);assert.equal(g.rooms.find(r=>r.id===id).slots[0].item,null);
+ assert.equal(placement.equipmentDraftBlock(g,draft),null);
+ assert.equal(typeof model.installGear(g,id,0,"reattore",undefined,{x:0,z:0,turn:0}),"string");
+ assert.equal(typeof model.installGear(g,id,0,"reattore",undefined,{x:3.6,z:1.2,turn:0}),"string");
+ assert.equal(typeof model.installGear(g,id,0,"hplc",undefined,pose),"string");
+ const broke={...g,cash:0};assert.equal(typeof model.installGear(broke,id,0,"reattore",undefined,pose),"string");
+ assert.deepEqual(g,before);
+ const automatic=model.installGear(g,id,0,"reattore");
+ const installed=model.installGear(g,id,0,"reattore",undefined,pose);
+ assert.equal(typeof installed,"object");
+ assert.equal(installed.cash,automatic.cash);assert.deepEqual(installed.pendingCash,automatic.pendingCash);
+ assert.equal(installed.pendingCash.slice(g.pendingCash.length).filter(x=>x.kind==="capex").length,1);
+ assert.equal(installed.week,g.week);assert.deepEqual(installed.jobs,g.jobs);
+ assert.deepEqual(installed.rooms.find(r=>r.id===id).slots[0].item.floorPose,pose);
+ assert.equal(typeof model.installGear(installed,id,0,"reattore",undefined,pose),"string");
+ const saved=model.normalize(JSON.parse(JSON.stringify(installed)));
+ assert.deepEqual(saved.rooms.find(r=>r.id===id).slots[0].item.floorPose,pose);
+ assert.equal(placement.manualLayoutBlock(saved,id),null);
+ const legacy=simulator.setupPilot(model.newGame("Legacy manual purchase","sintesi",1)).game;
+ const lr=legacy.rooms.find(r=>r.type==="pilot"),empty=model.removeGear(legacy,lr.id,0);
+ assert.equal(typeof model.installGear(empty,lr.id,0,"reattore",undefined,pose),"string");
+});
