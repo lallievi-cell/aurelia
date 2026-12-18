@@ -1,6 +1,7 @@
+import { PERSON_CLEARANCE } from "../engine/interiorGeometry.ts";
 export type PointXZ={x:number;z:number};
 export type BoundsXZ={minX:number;maxX:number;minZ:number;maxZ:number};
-export const STAFF_CLEARANCE=.28;
+export const STAFF_CLEARANCE=PERSON_CLEARANCE;
 export const STAFF_WALL_CLEARANCE=.46;
 export const STAFF_SEPARATION=.55;
 export function isStaffStanceClear(p:PointXZ,room:BoundsXZ,obstacles:readonly BoundsXZ[],occupied:readonly PointXZ[]=[]){
