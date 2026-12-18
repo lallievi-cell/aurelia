@@ -1,3 +1,4 @@
+import { rectangleFootprint, rectanglePerimeter } from "@/tycoon/engine/construction";
 import { deliverMilestone, collectReceivables, type Receivable, type ContractPayment } from "@/tycoon/engine/workingCapital";
 import { campusNavigation, doorRoute, missingConnection, cellKey, type Cell } from "@/tycoon/engine/navigation";
 import { refreshStaffMotion, staffWorkFraction, type StaffMotion } from "@/tycoon/engine/staffMotion";
@@ -948,24 +949,45 @@ export function canPlace(g: Game, type: RoomType, c: number, r: number) {
   if (def.tech && !hasTech(g, def.tech)) return `Prima la tecnica «${techDef(def.tech).name}».`;
   if (countType(g, type) >= maxRooms(g, type)) return "Non puoi averne un'altra.";
   if (g.cash < def.shell) return "Cassa insufficiente.";
-  for (let rr = r; rr < r + def.h; rr++) {
-    for (let cc = c; cc < c + def.w; cc++) {
-      const tile = g.tiles[rr]?.[cc];
-      const parcel = parcelAt(cc, rr);
-      if (!tile || !parcel) return "Esce dalla mappa. Tocca l'angolo nord-ovest.";
-      if (!g.owned.includes(parcel.id)) return "Il lotto non è tuo.";
-      if (!def.parcels.includes(parcel.id)) return `Questa stanza sta sul lotto ${def.parcels.map((id) => PARCELS.find((p) => p.id === id)!.name).join(" o ")}.`;
-      if (tile.ground === "garden" || tile.corridor || tile.roomId) return "Spazio occupato.";
-    }
+  const cells=rectangleFootprint(c,r,def.w,def.h,COLS,ROWS);
+  if(!cells)return "Esce dalla mappa. Tocca l'angolo nord-ovest.";
+  for(const {c:cc,r:rr} of cells){
+    const tile=g.tiles[rr]?.[cc],parcel=parcelAt(cc,rr);
+    if(!tile||!parcel)return "Esce dalla mappa. Tocca l'angolo nord-ovest.";
+    if(!g.owned.includes(parcel.id))return "Il lotto non è tuo.";
+    if(!def.parcels.includes(parcel.id))return `Questa stanza sta sul lotto ${def.parcels.map(id=>PARCELS.find(p=>p.id===id)!.name).join(" o ")}.`;
+    if(tile.ground==="garden"||tile.corridor||tile.roomId)return "Spazio occupato.";
   }
   return null;
 }
+/** Read-only quote; confirmation always recalculates it against the current game. */
+export function roomBuildQuote(g:Game,type:RoomType,c:number,r:number){
+  const def=roomDef(type),block=canPlace(g,type,c,r);
+  const cells=rectangleFootprint(c,r,def.w,def.h,COLS,ROWS)??[];
+  const connected=!block&&rectanglePerimeter(c,r,def.w,def.h).some(p=>campusNavigation(g).reachable.has(cellKey(p)));
+  return {type,c,r,w:def.w,h:def.h,cells,cost:def.shell,upkeep:def.upkeep,cashAfter:g.cash-def.shell,block,connected};
+}
+export type RoomBuildQuote=ReturnType<typeof roomBuildQuote>;
+
+/** Actual parcel area, independent of room eligibility and ownership. */
+export function parcelSpace(g:Game,id:ParcelId){
+  const p=PARCELS.find(x=>x.id===id)!;
+  let free=0,rooms=0,corridors=0,garden=0;
+  for(let r=p.r0;r<p.r1;r++)for(let c=p.c0;c<p.c1;c++){
+    const t=g.tiles[r]?.[c];
+    if(!t||t.ground==="garden")garden++;
+    else if(t.roomId)rooms++;
+    else if(t.corridor)corridors++;
+    else free++;
+  }
+  return {total:free+rooms+corridors+garden,free,rooms,corridors,garden,owned:g.owned.includes(id)};
+}
 export function placeRoom(g: Game, type: RoomType, c: number, r: number) {
-  const err = canPlace(g, type, c, r);
-  if (err) return err;
+  const quote = roomBuildQuote(g,type,c,r);
+  if (quote.block) return quote.block;
   const def = roomDef(type);
   const next = structuredClone(g) as Game;
-  postCash(next, "capex", -(def.shell));
+  postCash(next, "capex", -quote.cost);
   const room: Room = {
     id: nid(next, "s"),
     type,
@@ -979,7 +1001,7 @@ export function placeRoom(g: Game, type: RoomType, c: number, r: number) {
     slots: Array.from({ length: def.anchors }, () => ({ item: null })),
   };
   next.rooms.push(room);
-  for (const t of roomTiles(room)) next.tiles[t.r]![t.c]!.roomId = room.id;
+  for (const t of quote.cells) next.tiles[t.r]![t.c]!.roomId = room.id;
   pushLog(next, `${def.name} posata. Senza macchine non lavora.`, "good");
   if (!roomOnline(next, room)) pushLog(next, `${def.name} non è collegata alla direzione.`, "bad");
   markGoals(next);

@@ -2207,3 +2207,47 @@ test("staff art identity is stable, diverse and independent of simulation",()=>{
  assert.equal(staffIdentity("same","Giulia Riva").skin,staffIdentity("same","Marco Riva").skin);
  assert.equal(staffIdentity("same","Giulia Riva").body,staffIdentity("same","Marco Riva").body);
 });
+
+
+test("M3 construction quote is read-only, exact and revalidated on purchase",()=>{
+  const g=model.newGame("Build quote","sintesi"),before=structuredClone(g);
+  const quotes=[];
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++)quotes.push(model.roomBuildQuote(g,"qc",c,r));
+  const connected=quotes.find(q=>!q.block&&q.connected),isolated=quotes.find(q=>!q.block&&!q.connected);
+  assert.ok(connected&&isolated);
+  assert.deepEqual(g,before);
+  assert.equal(connected.cells.length,4);
+  const built=model.placeRoom(g,"qc",connected.c,connected.r);
+  assert.equal(typeof built,"object");
+  const transactions=built.pendingCash.slice(g.pendingCash.length);
+  assert.deepEqual(transactions.filter(e=>e.kind==="capex").map(e=>e.amount),[-connected.cost]);
+  const rewards=transactions.filter(e=>e.kind==="goals").reduce((n,e)=>n+e.amount,0);
+  assert.equal(rewards,15000,"first build claims the existing corridor milestone");
+  assert.equal(built.cash,connected.cashAfter+rewards);
+  assert.equal(connected.cashAfter,g.cash-connected.cost);
+  const room=built.rooms.find(r=>r.type==="qc");
+  assert.ok(model.roomOnline(built,room));
+  assert.deepEqual(model.roomTiles(room),connected.cells);
+  assert.equal(typeof model.placeRoom(built,"qc",connected.c,connected.r),"string");
+  const apart=model.placeRoom(g,"qc",isolated.c,isolated.r);
+  assert.equal(model.roomOnline(apart,apart.rooms.find(r=>r.type==="qc")),false);
+  for(const c of [-1,0.5,NaN,Infinity,20]){
+    assert.ok(model.roomBuildQuote(g,"qc",c,0).block);
+    assert.equal(typeof model.placeRoom(g,"qc",c,0),"string");
+  }
+  const poor=structuredClone(g);poor.cash=0;
+  assert.ok(model.roomBuildQuote(poor,"qc",connected.c,connected.r).block);
+  assert.deepEqual(g,before);
+});
+test("M3 parcel space distinguishes free, corridor, rooms and garden without changing ownership",()=>{
+  const g=model.newGame("Space","sintesi");
+  assert.deepEqual(model.parcelSpace(g,"fondazione"),{total:64,free:50,rooms:4,corridors:6,garden:4,owned:true});
+  assert.equal(model.parcelSpace(g,"logistica").free,48);
+  assert.equal(model.parcelSpace(g,"logistica").owned,false);
+  assert.equal(model.PARCELS.reduce((n,p)=>n+model.parcelSpace(g,p.id).total,0),320);
+  const q=model.roomBuildQuote(g,"qc",0,4);
+  assert.equal(q.block,null);
+  const next=model.placeRoom(g,"qc",0,4);
+  assert.equal(model.parcelSpace(next,"fondazione").free,46);
+  assert.equal(model.parcelSpace(g,"fondazione").free,50);
+});
