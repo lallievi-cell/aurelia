@@ -110,6 +110,7 @@ export function manualMoveBlock(g:Game,roomId:string,index:number,pose:FloorPose
  * keep existing automatic placement; they are not silently migrated. */
 export function manualLayoutBlock(g:Game,roomId:string):string|null{
  const room=g.rooms.find(r=>r.id===roomId);if(!room||!checkedEquipmentLayout(room))return null;
+ if(!campusNavigation(g).rooms.has(roomId))return "Collega la stanza alla direzione.";
  for(let i=0;i<room.slots.length;i++){
   const item=room.slots[i]?.item,pose=item?(item.floorPose??(room.qcFlexibleStations?equipmentPose(room,i):null)):null;
   if(pose){const block=manualMoveBlock(g,roomId,i,pose);if(block)return block;}

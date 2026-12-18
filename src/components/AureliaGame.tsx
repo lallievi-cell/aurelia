@@ -1134,6 +1134,7 @@ function RoomPanel({
   const status=roomIssue(game,room);
   const connection=online?null:connectionPlan(game,room);
   const installed=room.slots.filter(s=>s.item).length;
+  const expansionBlock=def.expand&&!room.expanded?canExpand(game,id):null;
   const qcCapacity=room.type==="qc"&&game.layoutVersion===2?qcCapacityQuote(game,id):null;
   const qcBudget=qcCapacity?qcServiceBudget(game,room):null;
   const stationCapacity=qcBudget?.stations.reduce((sum,s)=>sum+s.left,0)??0;
@@ -1265,9 +1266,9 @@ function RoomPanel({
         </div>
       ) : null}
       {def.expand && !room.expanded ? (
-        <button type="button" className="min-h-11 rounded-full bg-paper hover:bg-card transition-colors" onClick={() => { soundClick(); apply(expandRoom(game, id)); }}>
+        <button type="button" data-testid="expand-furnished-room" disabled={!!expansionBlock} className="min-h-11 rounded-full bg-paper hover:bg-card transition-colors disabled:opacity-50" onClick={() => { const result=expandRoom(game,id);apply(result);if(typeof result!=="string")soundClick(); }}>
           Allarga · {euro(Math.round(def.shell * 0.7))}
-          {canExpand(game, id) ? ` · ${canExpand(game, id)}` : ""}
+          {expansionBlock ? ` · ${expansionBlock}` : ""}
         </button>
       ) : null}
       {room.type === "qc" && qcRoomCapacity(game,room)>0 ? (

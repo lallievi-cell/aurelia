@@ -2718,3 +2718,51 @@ test("M3.2b two independently installed QC benches expose real station capacity 
  assert.ok(full.capacity>=two.capacity);
  assert.ok(full.capacity<=full.stations.reduce((n,x)=>n+x.left,0));
 });
+
+test("M3 furnished room relocation preserves floor poses and logical identities without payment or time",()=>{
+ const {game:g}=simulator.setupPilot(model.newGame("Furnished relocation","sintesi",2));
+ const pilot=g.rooms.find(r=>r.type==="pilot"),pose={x:4.8,z:3.6,turn:1};
+ const moved=model.moveEquipment(g,pilot.id,0,pose);assert.equal(typeof moved,"object");
+ const before=structuredClone(moved);
+ const {cols,rows}=model.campusDimensions(moved);
+ const valid=[];
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(!model.canMoveRoom(moved,pilot.id,c,r))valid.push({c,r});
+ // The existing fixture may be tightly packed. A connected alternate site is
+ // provided by a corridor on the east side of the original pilot.
+ let prepared=moved;
+ if(!valid.length){
+  for(const [c,r] of [[7,1],[7,2],[6,2],[5,2],[4,2]]){
+   const next=model.placeCorridor(prepared,c,r);if(typeof next!=="string")prepared=next;
+  }
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(!model.canMoveRoom(prepared,pilot.id,c,r))valid.push({c,r});
+ }
+ assert.ok(valid.length,"fixture needs a reachable alternate position");
+ const candidate=valid[0],result=model.moveRoom(prepared,pilot.id,candidate.c,candidate.r);
+ assert.equal(typeof result,"object");
+ const room=result.rooms.find(r=>r.id===pilot.id);
+ assert.deepEqual(room.slots,pilot.slots.map((slot,i)=>i===0?{item:{...slot.item,floorPose:pose}}:slot));
+ assert.equal(result.cash,prepared.cash);assert.equal(result.week,prepared.week);
+ assert.deepEqual(result.jobs,prepared.jobs);assert.deepEqual(result.staff,prepared.staff);
+ assert.equal(placement.manualLayoutBlock(result,pilot.id),null);
+ assert.deepEqual(moved,before);
+ assert.equal(typeof model.moveRoom(moved,pilot.id,25,20),"string");
+});
+test("M3 furnished QC expansion keeps existing equipment coordinates, appends stations and debits only legacy expansion cost",()=>{
+ let g=model.newGame("Furnished QC expansion","sintesi",2);
+ g=model.placeRoom(g,"qc",4,3,{w:4,h:3});assert.equal(typeof g,"object");
+ const id=g.rooms.find(r=>r.type==="qc").id;
+ g.stats.batches=1;g.tech.push("gmp","analitica");
+ g=model.enableQcCapacity(g,id);assert.equal(typeof g,"object");
+ g=model.installGear(g,id,0,"bilancia",undefined,{x:4.8,z:3.6,turn:1});assert.equal(typeof g,"object");
+ const before=structuredClone(g),room=g.rooms.find(r=>r.id===id);
+ assert.equal(model.canExpand(g,id),null);
+ const expanded=model.expandRoom(g,id);assert.equal(typeof expanded,"object");
+ const r=expanded.rooms.find(r=>r.id===id);
+ assert.equal(r.w,room.w+1);assert.equal(r.h,room.h);assert.equal(r.expanded,true);
+ assert.deepEqual(r.slots.slice(0,room.slots.length),room.slots);
+ assert.equal(expanded.cash,g.cash-Math.round(model.roomDef("qc").shell*.7));
+ assert.equal(expanded.week,g.week);assert.deepEqual(expanded.jobs,g.jobs);
+ assert.equal(placement.manualLayoutBlock(expanded,id),null);
+ assert.deepEqual(g,before);
+ assert.equal(typeof model.expandRoom(expanded,id),"string");
+});
