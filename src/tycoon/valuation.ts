@@ -1,5 +1,5 @@
 import { BALANCE } from "@/tycoon/balance";
-import { PARCELS, ROOMS, GEAR, roomShellCost, type Game, type Program, type Room } from "@/tycoon/model";
+import { campusParcels, ROOMS, GEAR, roomShellCost, type Game, type Program, type Room } from "@/tycoon/model";
 
 export type CompanyRank = {
   id: string;
@@ -47,7 +47,7 @@ export function calculateEnterpriseValuation(g: Game): {
   // Facilities & Real Estate
   let facilitiesVal = 0;
   for (const pid of g.owned) {
-    const p = PARCELS.find((item) => item.id === pid);
+    const p = campusParcels(g).find((item) => item.id === pid);
     if (p) facilitiesVal += p.cost || 100_000;
   }
   for (const r of g.rooms) {
