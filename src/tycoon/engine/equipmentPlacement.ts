@@ -78,3 +78,34 @@ export function equipmentCirculationQuote(g:Game,roomId:string,edit?:{index:numb
  }
  return auditInteriorCirculation(bounds,start,stations);
 }
+
+export function manualEquipmentRoom(g:Game,room:Room){return g.layoutVersion===2&&(room.type==="pilot"||room.type==="qc");}
+export function hasManualEquipment(room:Room){return room.slots.some(s=>!!s.item?.floorPose);}
+/** Initial editor preserves the installation pads of empty legacy slots.
+ * New installs must still go through their normal research/cost transaction. */
+export function manualMoveBlock(g:Game,roomId:string,index:number,pose:FloorPose):string|null{
+ const room=g.rooms.find(r=>r.id===roomId);
+ if(!room||!manualEquipmentRoom(g,room))return "Disposizione manuale non disponibile in questa stanza.";
+ const quote=equipmentMoveQuote(g,roomId,index,pose);
+ if(quote.block)return {invalid:"Posizione non valida.",outside:"Troppo vicino alla parete.",occupied:"Sovrapposizione con un'attrezzatura.",access:"Lascia libero l'ingresso."}[quote.block];
+ const item=room.slots[index]?.item,size=item&&equipmentFootprint(item.defId,item.level);
+ if(!size)return "Attrezzatura non disponibile.";
+ const emptyPads:FloorObstacle[]=room.slots.flatMap((s,i)=>{
+  if(s.item||i===index)return [];
+  const p=equipmentPose(room,i),bounds=p&&rotatedFloorBounds({width:1.5,depth:1.5},p);
+  return bounds?[{id:stationKey(room,i),bounds}]:[];
+ });
+ if(floorPlacementQuote(localRoomBounds(room),size,pose,emptyPads,[]).block)return "Lascia libera la postazione per nuove installazioni.";
+ if(!equipmentCirculationQuote(g,roomId,{index,pose})?.clear)return "Non tutte le postazioni sono raggiungibili.";
+ return null;
+}
+/** Subsequent changes must keep every manual object valid. Legacy fixed items
+ * keep existing automatic placement; they are not silently migrated. */
+export function manualLayoutBlock(g:Game,roomId:string):string|null{
+ const room=g.rooms.find(r=>r.id===roomId);if(!room||!hasManualEquipment(room))return null;
+ for(let i=0;i<room.slots.length;i++){
+  const pose=room.slots[i]?.item?.floorPose;
+  if(pose){const block=manualMoveBlock(g,roomId,i,pose);if(block)return block;}
+ }
+ return null;
+}
