@@ -2599,6 +2599,6 @@ test("M3.2a first manual move is atomic and keeps production identity, assets an
  assert.deepEqual(saved.rooms.find(r=>r.id===pilot.id).slots[0].item.floorPose,pose);
  assert.equal(typeof model.canMoveRoom(saved,pilot.id,5,0),"string");
  const reset=model.resetEquipmentLayout(saved,pilot.id);
- assert.deepEqual(reset.rooms.find(r=>r.id===pilot.id).slots,pilot.slots);
+ assert.deepEqual(reset.rooms.find(r=>r.id===pilot.id).slots,JSON.parse(JSON.stringify(pilot.slots)));
  assert.equal(reset.cash,g.cash);assert.equal(reset.week,g.week);
 });
