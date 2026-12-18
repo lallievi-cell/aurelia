@@ -50,6 +50,8 @@ import {
   canInstall,
   canMoveRoom,
   canPlace,
+  roomBuildQuote,
+  parcelSpace,
   capOf,
   coverage,
   contractForecast,
@@ -917,9 +919,11 @@ function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview,
   const tile = game.tiles[r]![c]!;
   const [want, setWant] = useState<"path" | "room" | null>(tile?.corridor ? "path" : null);
   if (!parcel) return null;
+  const space=parcelSpace(game,parcel.id);
   if (!game.owned.includes(parcel.id)) {
     return (
       <Sheet title={parcel.name} subtitle="Lotto di espansione" onClose={close}>
+        <p data-testid="parcel-space" className="text-sm font-medium">{space.total} caselle totali · {space.free} libere dopo l’acquisto{space.garden?` · ${space.garden} non edificabili`:""}</p>
         <p className="text-sm text-mist">{parcel.tech ? `Tecnica: ${techDef(parcel.tech).name}. ` : ""}{parcel.needBatch ? "Serve un lotto già consegnato. " : ""}Costa {euro(parcel.cost)}.</p>
         <button
           type="button"
@@ -947,7 +951,7 @@ function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview,
       subtitle={`Lotto ${parcel.name} · Casella (${c}, ${r})`}
       onClose={close}
     >
-      <div className="aurelia-catalog-header"><div><span className="aurelia-room-kicker">Progetta il campus</span><strong>{parcel.name}</strong></div><div className="text-right"><span className="aurelia-room-kicker">Budget</span><strong>{euro(game.cash)}</strong></div></div>
+      <div className="aurelia-catalog-header"><div><span className="aurelia-room-kicker">Progetta il campus</span><strong>{parcel.name}</strong><small data-testid="parcel-space">{space.free}/{space.total} caselle libere</small></div><div className="text-right"><span className="aurelia-room-kicker">Budget</span><strong>{euro(game.cash)}</strong></div></div>
       <div className="mt-2 grid grid-cols-2 gap-2">
         <button
           type="button"
@@ -1011,7 +1015,7 @@ function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview,
           <div className="mt-3 space-y-2">
             <div className="aurelia-catalog-header" data-testid="room-catalog-summary"><strong>Catalogo stanze</strong><small>{available}/{options.length} disponibili</small></div>
             <p className="text-xs text-mist">La casella selezionata è l'angolo nord-ovest. Seleziona una stanza per verificarne costi e ingombro prima di costruire.</p>
-            <AtelierBuildCatalog entries={ordered} suggested={suggestedRoom} cash={game.cash} onPreview={onPreview} target={target} origin={{c,r}} onTarget={onTarget} getBlock={type=>canPlace(game,type,target.c,target.r)} onBuild={type=>{
+            <AtelierBuildCatalog entries={ordered} suggested={suggestedRoom} onPreview={onPreview} target={target} origin={{c,r}} onTarget={onTarget} getQuote={type=>roomBuildQuote(game,type,target.c,target.r)} onBuild={type=>{
               const result=placeRoom(game,type,target.c,target.r);apply(result);if(typeof result!=="string")close();
             }}/>
           </div>
