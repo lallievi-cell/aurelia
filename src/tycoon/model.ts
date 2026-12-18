@@ -1230,7 +1230,8 @@ export function upgradeRoom(g: Game, id: string) {
   return next;
 }
 
-export function canInstall(g: Game, roomId: string, index: number, defId: string, mat?: MatKey, pose?:FloorPose) {
+/** Financial and unlock requirements independent of the physical destination. */
+export function canAcquireGear(g: Game, roomId: string, index: number, defId: string, mat?: MatKey) {
   const room = g.rooms.find((r) => r.id === roomId);
   const def = GEAR.find((item) => item.id === defId);
   if (!room || !def) return "Non si può.";
@@ -1241,6 +1242,11 @@ export function canInstall(g: Game, roomId: string, index: number, defId: string
   if (room.slots.filter((s) => s.item?.defId === defId).length >= def.limit) return "Ne hai già una.";
   if (def.mats && (!mat||!["api","solvent","eccipient"].includes(mat))) return "Scegli un materiale valido.";
   if (g.cash < def.cost) return "Cassa insufficiente.";
+  return null;
+}
+export function canInstall(g: Game, roomId: string, index: number, defId: string, mat?: MatKey, pose?:FloorPose) {
+  const reason=canAcquireGear(g,roomId,index,defId,mat);if(reason)return reason;
+  const room=g.rooms.find(r=>r.id===roomId)!;
   if(pose&&!manualEquipmentRoom(g,room))return "Disposizione manuale non disponibile.";
   if(pose||hasManualEquipment(room)){const next=structuredClone(g);next.rooms.find(r=>r.id===roomId)!.slots[index]!.item={defId,level:1,mat,...(pose?{floorPose:{...pose}}:{})};const block=manualLayoutBlock(next,roomId);if(block)return block;}
   return null;
