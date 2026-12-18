@@ -127,6 +127,11 @@ try{
    const overlays=mapTools.getByRole("group",{name:"Visualizzazioni campus"});
    assert.equal(await overlays.getByRole("button").count(),4);
    assert.equal(await cameraTools.getByRole("button").count(),5);
+   const rotateControl=cameraTools.getByRole("button",{name:"Ruota 3D a sinistra",exact:true});
+   await rotateControl.focus();
+   await page.keyboard.press("Tab");await page.keyboard.press("Shift+Tab");
+   assert.ok(await rotateControl.evaluate(el=>el.matches(":focus-visible")&&getComputedStyle(el).outlineWidth==="2px"&&getComputedStyle(el).outlineOffset==="-3px"),"keyboard focus ring must remain inside instrument");
+   await rotateControl.evaluate(el=>el.blur());
    const mapGeometry=async()=>{
     return page.evaluate(()=>{
      const stage=document.querySelector('[data-testid="game-stage"]').getBoundingClientRect();
@@ -284,6 +289,16 @@ try{
         await workspace.getByTestId("staff-roster").waitFor({state:"visible"});
       }
       const toolbar=page.getByTestId("workspace-bar");
+      const frame=page.getByTestId("workspace-frame");
+      assert.equal(await frame.getAttribute("data-department"),id);
+      const identity=await toolbar.evaluate(el=>{
+        const title=el.querySelector(".atelier-workspace-identity strong"),emblem=el.querySelector(".atelier-department-emblem"),frame=el.closest('[data-testid="workspace-frame"]');
+        const b=el.getBoundingClientRect(),r=emblem.getBoundingClientRect(),t=title.getBoundingClientRect();
+        return {accent:getComputedStyle(frame).getPropertyValue("--department-metal").trim(),bar:getComputedStyle(el).backgroundImage,emblem:getComputedStyle(emblem).backgroundImage,titleFont:getComputedStyle(title).fontFamily,title:t.width,inside:r.top>=b.top-1&&r.bottom<=b.bottom+1,visible:r.width>0&&r.height>0};
+      });
+      const accents={deals:"#bd9a60",research:"#91b5a8",tech:"#91acc3",team:"#bba18f",world:"#c4b272"};
+      assert.equal(identity.accent,accents[id]);
+      assert.ok(identity.bar.includes("gradient")&&identity.emblem.includes("gradient")&&identity.titleFont.includes("Fraunces")&&identity.title>0&&identity.inside&&identity.visible,"department identity must render without clipping");
       const beforeBar=await toolbar.boundingBox();
       await workspace.evaluate(el=>{el.scrollTop=el.scrollHeight;});
       const afterBar=await toolbar.boundingBox();
@@ -350,7 +365,14 @@ try{
    const placement=detail.getByTestId("build-placement");
    assert.equal(await placement.getAttribute("data-valid"),"true");
    assert.equal(await page.getByTestId("campus-tools").getAttribute("data-mode"),"build");
-   assert.ok(await page.getByRole("button",{name:"Demolisci",exact:true}).isDisabled());
+   const disabledDemolition=page.getByRole("button",{name:"Demolisci",exact:true});
+   assert.ok(await disabledDemolition.isDisabled());
+   const visualDisabled=await disabledDemolition.evaluate(el=>{const s=getComputedStyle(el);return {background:s.backgroundColor,cursor:s.cursor,shadow:s.boxShadow};});
+   assert.equal(visualDisabled.background,"rgb(38, 60, 53)","disabled tool has matte face");
+   assert.equal(visualDisabled.cursor,"not-allowed");
+   assert.equal(visualDisabled.shadow,"none");
+   await disabledDemolition.hover();
+   assert.equal(await disabledDemolition.evaluate(el=>getComputedStyle(el).backgroundColor),visualDisabled.background,"disabled tool must not light up on hover");
    const advance=placement.getByRole("button",{name:"Colonna successiva",exact:true});
    await advance.click();
    await page.waitForFunction(c=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.buildPreview||"{}").c===c,ghost.c+1);
@@ -425,6 +447,18 @@ try{
    await diagnosis.locator("summary").click();
    const overview=panel.getByTestId("room-status-summary");
    assert.equal(await overview.getAttribute("data-tone"),"warning");
+   const condition=overview.getByTestId("room-condition-emblem");
+   assert.equal(await condition.getAttribute("data-condition"),"attention");
+   assert.equal(await condition.locator("svg").count(),1);
+   const connectionState=overview.getByTestId("room-connection-state");
+   assert.equal(await connectionState.getAttribute("data-connected"),"true");
+   assert.equal(await connectionState.locator("svg").count(),1);
+   assert.equal(await overview.locator(".aurelia-room-meter-label svg").count(),3);
+   const roomVisual=await overview.evaluate(el=>{
+     const action=el.querySelector('[data-testid="room-primary-action"]'),emblem=el.querySelector('[data-testid="room-condition-emblem"]');
+     return {surface:getComputedStyle(el).backgroundImage,action:getComputedStyle(action).backgroundImage,emblem:emblem.getBoundingClientRect().width,actionHeight:action.getBoundingClientRect().height};
+   });
+   assert.ok(roomVisual.surface.includes("gradient")&&roomVisual.action.includes("gradient")&&roomVisual.emblem>=24&&roomVisual.actionHeight>=44,"room dossier must preserve readable primary action");
    assert.ok(await panel.evaluate(el=>el.firstElementChild?.getAttribute("data-testid")==="room-status-summary"),"room state must precede navigation");
    const action=overview.getByTestId("room-primary-action");
    assert.equal((await action.innerText()).includes("Controlla le attrezzature"),true);

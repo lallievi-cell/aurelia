@@ -101,3 +101,12 @@ MG6.3a validation correction: HUD run 50158272053 timed out on image decoding in
 
 ## MG6.3c — First delivery campaign certificate
 A distinct brass milestone card reuses the existing delivery notification, with real report week, client names, actual immediate receipts and deferred value. Optional growth button opens the existing upgrade choices only if one is available; no automatic purchase, extra pause, camera animation or reward. Ordinary deliveries keep the previous feedback; hidden guidance and loaded saves never replay the certificate. Existing first-delivery pause semantics unchanged. Ten-second dismissible notice, keyboard focus holds timeout, reduced-motion existing behavior. Engine tests cover receipt data and exclusion cases; real first-payout browser smoke checks client, week, navigation, unchanged cash/time and no replay. Stacked on #136 while #135 art-fix checks run; not a release. Exact integrated CI, Pages and device visual review pending. Next MG7 responsive visual audit and repair, after all preceding gates pass.
+
+## MG7.2a — Instrument state legibility
+Code audit found map and camera tray rules overriding shared disabled state and unconditional hover on disabled tools. Restrained matte disabled surface, muted icon, no hover response, inner keyboard focus ring to avoid clipped focus in bounded trays, no pressed translation under reduced motion. No control sizes, positions, state or actions changed. HUD checks real computed style and keyboard focus; exact CI and device visual inspection required. Independent branch from stable MG6.2b so pending foundation/campaign candidates are not invalidated. Merge after earlier pending release gates and conflict review.
+
+Reconciled on MG6.3c candidate d1968c00; retained all current tests and campaign documentation. Exact integrated CI and previous Pages release remain required.
+
+
+## MG7.2b/c.1 — Resumed department identity and room dossier
+Reconciled cumulative #140 with R12 main 62aebcc (2026-12-18), including MG7.2a disabled tool and focus treatment, five department workstations and room condition/connection/metric hierarchy. Preserve all character revisions and current milestone persistence; no gameplay or save changes. Exact integrated CI and R12 Pages gate before release; physical phone art review remains open. Next MG7.2c.2 contract operations interior.

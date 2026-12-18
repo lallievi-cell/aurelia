@@ -1,0 +1,68 @@
+/* MG7.2c.1 — the room inspector is a compact equipment dossier, not an extra dashboard.
+   Preserve disclosure, direct 3D selection, scrolling, status text and metric semantics. */
+.aurelia-shell .aurelia-room-panel-compact .aurelia-room-overview{
+ border-color:#a6b5a0;border-radius:9px;
+ background:linear-gradient(155deg,#fbf8eb,#eaeadd);
+ box-shadow:inset 0 1px #fffdf6,0 2px 4px #203b3715;
+}
+.aurelia-shell .aurelia-room-panel-compact .aurelia-room-kicker{
+ color:#52654f;font-weight:800;
+}
+.aurelia-shell .aurelia-room-panel-compact .aurelia-room-level{
+ color:#5f5237;font-variant-numeric:tabular-nums;
+}
+.aurelia-shell .aurelia-room-panel-compact .aurelia-room-lead{
+ align-items:flex-start;gap:7px;
+ background:linear-gradient(130deg,#dceadd,#edf4e9);
+ border:1px solid #aac3af;border-radius:6px;
+}
+.aurelia-shell .aurelia-room-panel-compact [data-tone="warning"] .aurelia-room-lead{
+ background:linear-gradient(130deg,#f6e2bf,#fff2d8);
+ border-color:#cdb17a;color:#68441f;
+}
+.aurelia-shell .aurelia-room-condition-emblem{
+ width:27px;height:27px;flex:0 0 27px;display:grid;place-items:center;
+ border:1px solid #71977f;border-radius:5px;color:#245a45;background:#f2f7e9;
+ box-shadow:inset 0 1px #ffffffad;
+}
+.aurelia-shell .aurelia-room-condition-emblem[data-condition="attention"]{
+ color:#7c4c1c;border-color:#bc9556;background:#f9e9c9;
+}
+.aurelia-shell .aurelia-room-condition-emblem svg{width:18px;height:18px}
+.aurelia-shell .aurelia-room-condition-copy{min-width:0;flex:1}
+.aurelia-shell .aurelia-room-panel-compact .aurelia-room-lead h3{
+ font-family:Fraunces,Georgia,serif;font-weight:650;overflow-wrap:anywhere;
+}
+.aurelia-shell .aurelia-room-panel-compact .aurelia-room-overview>.aurelia-room-primary{
+ background:linear-gradient(#386653,#285244);color:#fff6dd;border-color:#315645;
+ box-shadow:inset 0 1px #aac8a85e,0 2px 0 #213d33;
+}
+.aurelia-shell .aurelia-room-panel-compact .aurelia-room-overview>.aurelia-room-primary:hover{background:#285244}
+.aurelia-shell .aurelia-room-panel-compact .aurelia-room-overview>.aurelia-room-primary:focus-visible{
+ outline:2px solid #976c2f;outline-offset:2px;
+}
+.aurelia-shell .aurelia-room-facts>span{display:inline-flex;align-items:center;gap:3px;min-width:0}
+.aurelia-shell .aurelia-room-facts>span svg{width:12px;height:12px}
+.aurelia-shell .aurelia-room-facts [data-connected="false"]{color:#84531d}
+.aurelia-shell .aurelia-room-panel-compact .aurelia-room-indicators>div{
+ background:linear-gradient(#fdfbf0,#f0efe2);border-color:#b9c6b3;
+ box-shadow:inset 0 1px #fffdf9;border-radius:5px;
+}
+.aurelia-shell .aurelia-room-meter-label{display:flex;align-items:center;gap:3px;min-width:0}
+.aurelia-shell .aurelia-room-meter-label svg{width:12px;height:12px;color:#516e60}
+.aurelia-shell .aurelia-room-panel-compact .aurelia-room-indicators strong{
+ font-family:Outfit,system-ui,sans-serif;font-variant-numeric:tabular-nums;
+}
+.aurelia-shell .aurelia-room-panel-compact .aurelia-room-meter{height:4px;background:#d0d8c8;box-shadow:inset 0 1px 2px #203b3729}
+.aurelia-shell .aurelia-room-panel-compact .aurelia-room-meter i{background:#3c8268}
+.aurelia-shell .aurelia-room-panel-compact .aurelia-section-title{
+ color:#344f42;font-weight:750;
+}
+.aurelia-shell .aurelia-room-panel-compact .aurelia-section-title>svg{color:#637b62}
+@media(max-height:500px){
+ .aurelia-shell .aurelia-room-condition-emblem{width:24px;height:24px;flex-basis:24px}
+ .aurelia-shell .aurelia-room-condition-emblem svg{width:16px;height:16px}
+}
+@media(max-width:390px){
+ .aurelia-shell .aurelia-room-meter-label{flex-wrap:wrap;gap:2px}
+}

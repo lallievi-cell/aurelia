@@ -154,8 +154,8 @@
 .aurelia-shell .atelier-map-telemetry span{font-size:10px;color:#d4dfd1;}
 .aurelia-shell .atelier-tool-tray,.aurelia-shell .atelier-camera-tray{display:flex;align-items:center;gap:2px;padding:3px;background:#203b37;border:1px solid #58736a;border-radius:7px;box-shadow:0 3px 9px #152c3540;pointer-events:auto;}
 .aurelia-shell .atelier-tool-tray .atelier-command,.aurelia-shell .atelier-camera-tray .atelier-command{min-width:44px;min-height:44px;padding:6px 9px;border-radius:4px;font-size:11px;gap:5px;box-shadow:none;background:#294943;color:#f7f2e3;border-color:#58736a;}
-.aurelia-shell .atelier-tool-tray .atelier-command:hover,.aurelia-shell .atelier-camera-tray .atelier-command:hover{background:#365951;color:#f7f2e3;}
-.aurelia-shell .atelier-tool-tray .atelier-command[aria-pressed="true"],.aurelia-shell .atelier-tool-tray .atelier-command[aria-pressed="true"]:hover{background:#e2c48e;color:#243832;border-color:#b99a61;box-shadow:inset 0 -2px #9d7134;}
+.aurelia-shell .atelier-tool-tray .atelier-command:hover:not(:disabled),.aurelia-shell .atelier-camera-tray .atelier-command:hover:not(:disabled){background:#365951;color:#f7f2e3;}
+.aurelia-shell .atelier-tool-tray .atelier-command[aria-pressed="true"]:not(:disabled){background:#e2c48e;color:#243832;border-color:#b99a61;box-shadow:inset 0 -2px #9d7134;}
 .aurelia-shell .atelier-actions-tray .atelier-command[data-variant="danger"],.aurelia-shell .atelier-actions-tray .atelier-command[data-variant="danger"]:hover{background:#973b36;color:#fffdf1;border-color:#d2937c;box-shadow:inset 0 -2px #692924;}
 .aurelia-shell .atelier-tool-tray .atelier-icon,.aurelia-shell .atelier-camera-tray svg{width:20px;height:20px;flex-shrink:0;}
 .aurelia-shell .atelier-map-tool-label{display:none;white-space:nowrap;}
@@ -344,3 +344,20 @@
  .aurelia-shell .atelier-dock-emblem svg{width:18px;height:18px}
 }
 @media (prefers-reduced-motion:reduce){.aurelia-shell .aurelia-dock .atelier-nav-icon{transition:none}}
+
+/* MG7.2 — instrument states must be legible independently of color.
+   Disabled tool trays keep a quiet matte face and cannot acquire a hover highlight. */
+.aurelia-shell :is(.atelier-tool-tray,.atelier-camera-tray) .atelier-command:disabled{
+ background:#263c35;color:#aab8aa;border-color:#53675d;box-shadow:none;cursor:not-allowed;
+ opacity:1;transition:none;
+}
+.aurelia-shell :is(.atelier-tool-tray,.atelier-camera-tray) .atelier-command:disabled svg{opacity:.64}
+.aurelia-shell :is(.atelier-tool-tray,.atelier-camera-tray) .atelier-command:focus-visible{
+ outline:2px solid #f0d7a0;outline-offset:-3px;box-shadow:inset 0 0 0 1px #172e28;
+}
+.aurelia-shell .atelier-sheet-header .atelier-command[data-variant="deck"]:disabled{
+ background:#263c35;color:#aab8aa;border-color:#53675d;box-shadow:none;
+}
+@media(prefers-reduced-motion:reduce){
+ .aurelia-shell .atelier-command:active:not(:disabled){transform:none}
+}
