@@ -2447,3 +2447,37 @@ test("M3.1c manual entrance controls the actual route, survives reload and falls
  assert.deepEqual(broken.rooms.find(r=>r.id===qc.id).doorPreference,pref);
  assert.equal(navigation.campusNavigation(broken).rooms.has(qc.id),true);
 });
+
+
+const interiorGeometry=load("src/tycoon/engine/interiorGeometry.ts");
+test("M3.2a orthogonal floor placement protects walls, objects, and a real doorway reservation",()=>{
+ const G=interiorGeometry,room={minX:0,maxX:7.2,minZ:0,maxZ:4.8};
+ const door=G.entranceClearance(room,"S",-2.4);
+ assert.ok(door);
+ assert.ok(Math.abs(door.minX-.55)<1e-8&&Math.abs(door.maxZ-4.8)<1e-8);
+ assert.deepEqual(G.rotatedFloorBounds({width:2,depth:1},{x:3,z:2,turn:1}),{minX:2.5,maxX:3.5,minZ:1,maxZ:3});
+ const objects=[{id:"reactor",bounds:{minX:2,maxX:4,minZ:1,maxZ:2}}],reserved=[{id:"door",bounds:door}];
+ const quote=(x,z,turn=0,movingId)=>G.floorPlacementQuote(room,{width:1,depth:1},{x,z,turn},objects,reserved,movingId);
+ assert.equal(quote(5.5,2).block,null);
+ assert.equal(quote(.2,2).block,"outside");
+ assert.deepEqual(quote(3,1.5).collisions,["reactor"]);
+ assert.equal(quote(3,1.5,0,"reactor").block,null);
+ assert.deepEqual(quote(1.2,4).collisions,["door"]);
+ assert.equal(quote(NaN,2).block,"invalid");
+ assert.equal(quote(5.5,2,4).block,"invalid");
+ assert.equal(G.floorPlacementQuote(room,{width:Infinity,depth:1},{x:3,z:2,turn:0},[],[]).block,"invalid");
+ assert.equal(G.overlaps({minX:0,maxX:1,minZ:0,maxZ:1},{minX:1,maxX:2,minZ:0,maxZ:1}),false);
+});
+test("M3.2a doorway clearance uses matching offset on every wall and reports actual blockers",()=>{
+ const G=interiorGeometry,room={minX:0,maxX:7.2,minZ:0,maxZ:4.8};
+ for(const side of ["N","E","S","W"]){
+  const area=G.entranceClearance(room,side,0);
+  assert.ok(area);assert.ok(G.contains(room,area));
+  assert.equal(G.entranceAudit(room,side,0,[]).clear,true);
+  const a=G.entranceAudit(room,side,0,[area]);
+  assert.equal(a.clear,false);assert.deepEqual(a.blockers,[0]);assert.equal(a.valid,true);
+ }
+ assert.equal(G.entranceClearance(room,"S",99),null);
+ assert.equal(G.entranceClearance(room,"X",0),null);
+ assert.equal(G.entranceAudit(room,"S",0,[{minX:1,maxX:0,minZ:0,maxZ:1}]).valid,false);
+});

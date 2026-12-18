@@ -2,12 +2,13 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 import { roomCharacter, characterDetails, createCharacterBatch } from "./roomCharacter.ts";
+import { ROOM_DOOR_WIDTH, ROOM_WALL_THICKNESS } from "../engine/interiorGeometry.ts";
 
 export type RoomSide="N"|"E"|"S"|"W";
 export type ShellDoor={side:RoomSide;offset:number};
 export const SHELL_SIDES=["N","E","S","W"] as const;
-export const DOOR_WIDTH=1.30;
-export const WALL_THICKNESS=.16;
+export const DOOR_WIDTH=ROOM_DOOR_WIDTH;
+export const WALL_THICKNESS=ROOM_WALL_THICKNESS;
 const FLOOR=.16;
 const NORMAL:Record<RoomSide,readonly [number,number]>={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]};
 type Span={start:number;end:number};

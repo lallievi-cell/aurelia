@@ -31,6 +31,7 @@ import { addRoomSignage } from "@/tycoon/art/roomSignage";
 import { roomFloorFinish } from "@/tycoon/art/floorCharacter";
 import { createStarterInterior, interiorReservations, isStarterInterior } from "@/tycoon/art/starterInteriors";
 import { campusNavigation } from "@/tycoon/engine/navigation";
+import { entranceAudit, ROOM_TILE_SIZE } from "@/tycoon/engine/interiorGeometry";
 import { staffPresentation, type StaffPresentation } from "@/tycoon/engine/staffPresentation";
 import { planStaffStance,isStaffStanceClear,type BoundsXZ,type PointXZ } from "@/tycoon/art/staffStance";
 import { syncStaffPlayback, advanceStaffPlayback, displayedStaffPose, activeRestStop, type StaffPlayback } from "@/tycoon/engine/staffPlayback";
@@ -69,7 +70,7 @@ import {
   type MatKey,
 } from "@/tycoon/model";
 
-export const TILE_SIZE = 2.4;
+export const TILE_SIZE = ROOM_TILE_SIZE;
 
 export interface ThreeCampusOptions {
   onSelectTile: (cell: { c: number; r: number }) => void;
@@ -1271,6 +1272,13 @@ export class ThreeCampus {
     this.contactFootprints=[];
     this.staffObstacles.clear();this.staffStationBounds.clear();
     this.buildRooms(game);
+    // Inspect the same actual world-space meshes used by character stance collision.
+    // Diagnostic only: do not invalidate historical fixed-slot rooms.
+    for(const envelope of this.roomEnvelopes){
+      const room=game.rooms.find(r=>r.id===envelope.root.userData.roomId);
+      const door=envelope.root.userData.door;
+      if(room&&door)envelope.root.userData.entranceClearance=entranceAudit(this.roomStaffBounds(room),door.side,door.offset,this.staffObstacles.get(room.id)??[]);
+    }
     this.syncStaffAgents(game,topologyChanged);
     this.contactShadows?.update(this.contactFootprints);
     if(game.rooms.length){
