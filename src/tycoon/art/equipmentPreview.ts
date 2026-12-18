@@ -1,3 +1,4 @@
+import { EQUIPMENT_WORLD_SCALE } from "../engine/interiorGeometry.ts";
 import * as THREE from "three";
 import { createStarterAsset,hasStarterAsset,type StarterAsset } from "./starterAssets";
 import { createProductionAsset,hasProductionAsset } from "./productionAssets";
@@ -10,7 +11,7 @@ export function createEquipmentPreview(defId:string,mat:MatKey|undefined,valid:b
  const color=valid?0x48bca2:0xe65a55;
  const asset:StarterAsset|undefined=hasStarterAsset(defId)?createStarterAsset(defId,1):hasProductionAsset(defId)?createProductionAsset(defId,1,mat):undefined;
  if(asset){
-  asset.pose("idle",0);asset.root.scale.setScalar(.82);
+  asset.pose("idle",0);asset.root.scale.setScalar(EQUIPMENT_WORLD_SCALE);
   asset.root.traverse(o=>{
    if(!(o instanceof THREE.Mesh))return;
    o.castShadow=false;o.receiveShadow=false;o.renderOrder=3;

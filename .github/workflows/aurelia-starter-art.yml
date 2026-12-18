@@ -7,6 +7,8 @@ on:
       - 'scripts/aurelia-starter-art.test.mjs'
       - 'scripts/aurelia-interiors.test.mjs'
       - 'scripts/aurelia-production-art.test.mjs'
+      - 'scripts/aurelia-equipment-footprints.mjs'
+      - 'src/tycoon/engine/interiorGeometry.ts'
       - 'scripts/aurelia-model-gallery.mjs'
       - 'scripts/visual-gallery/**'
       - '.github/workflows/aurelia-starter-art.yml'
@@ -28,6 +30,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Validate geometry, states and disposal
         run: node --experimental-strip-types --test scripts/aurelia-starter-art.test.mjs scripts/aurelia-interiors.test.mjs scripts/aurelia-production-art.test.mjs
+      - name: Measure every equipment footprint and animation envelope
+        run: node --experimental-strip-types scripts/aurelia-equipment-footprints.mjs
       - run: npm run typecheck
       - name: Build standalone model gallery
         run: npx vite build scripts/visual-gallery --base ./
