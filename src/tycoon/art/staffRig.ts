@@ -5,16 +5,22 @@ import type { SocialGesture } from "./staffSocial";
 import { sampleWorkMotion,type WorkMotion } from "./staffWorkMotion.ts";
 import { defaultStaffAttire,type StaffAttire } from "./staffAttire.ts";
 import { seatedLegs,seatedActivity,type SeatKind } from "./staffSeat.ts";
-import { expressionSample,type Expression,type Personality } from "./staffPersonality.ts";
-import { blendAngle,poseBlendWeight } from "./staffLocomotion.ts";
+import { expressionSample,type Expression,type Personality,type StaffReaction } from "./staffPersonality.ts";
+import { blendAngle,poseBlendWeight,DEFAULT_MOTION_STYLE,staffLegSample,type StaffMotionStyle } from "./staffLocomotion.ts";
 import type { Role } from "../model";
+import { staffIdentity } from "./staffIdentity.ts";
+import { staffTailoredGeometry } from "./staffShape.ts";
+import { staffHairShell } from "./staffHair.ts";
+import { staffOutfit,staffWardrobeDetails,staffGarmentProfile } from "./staffWardrobe.ts";
+import {staffSilhouette} from "./staffSilhouette.ts";
+import {staffHeadGeometry} from "./staffHead.ts";
 
 export type StaffRigPose="walking"|"blocked"|"idle"|"waiting"|"ready"|"working"|"support"|"resting";
 type Limb={pivot:THREE.Group;joint:THREE.Group;end:THREE.Group};
 type Face={eyes:THREE.Mesh[];brows:THREE.Mesh[];mouth:THREE.Mesh[]};
-export type StaffRig={root:THREE.Group;body:THREE.Group;head:THREE.Group;arms:[Limb,Limb];legs:[Limb,Limb];marker:THREE.Mesh;role:Role;seed:number;face:Face};
+export type StaffRig={root:THREE.Group;body:THREE.Group;head:THREE.Group;arms:[Limb,Limb];legs:[Limb,Limb];marker:THREE.Mesh;role:Role;seed:number;face:Face;motionStyle:StaffMotionStyle};
 const palette:Record<Role,{coat:string;trousers:string;gloves:string;cover:string;accent:string}>={
- operator:{coat:"#E9EFE9",trousers:"#DFE9E4",gloves:"#427EAB",cover:"#F4F4EC",accent:"#4A99B7"},
+ operator:{coat:"#C7D9DF",trousers:"#91ADB8",gloves:"#28678F",cover:"#E4EBE8",accent:"#317FA3"},
  scientist:{coat:"#F5F1E5",trousers:"#486067",gloves:"#559B85",cover:"#3A2D29",accent:"#559B85"},
  qa:{coat:"#F0EDE3",trousers:"#52666A",gloves:"#7C9C95",cover:"#514338",accent:"#CB9C4B"},
  clinical:{coat:"#709CB6",trousers:"#597F9B",gloves:"#D0E0DC",cover:"#35566D",accent:"#71A8CC"},
@@ -22,102 +28,138 @@ const palette:Record<Role,{coat:string;trousers:string;gloves:string;cover:strin
  commercial:{coat:"#3B716D",trousers:"#384F50",gloves:"#D5AE88",cover:"#694D36",accent:"#78B8A7"},
 };
 export function staffSeed(id:string){let h=2166136261;for(let i=0;i<id.length;i++)h=Math.imul(h^id.charCodeAt(i),16777619);return (h>>>0)/4294967296;}
-export const STAFF_RIG_VERSION=3;
-export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultStaffAttire(role)):StaffRig{
+export const STAFF_RIG_VERSION=13;
+export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultStaffAttire(role),name=""):StaffRig{
  const seed=staffSeed(id),base=palette[role],root=new THREE.Group(),body=new THREE.Group();
  const gmp=attire==="gmp",office=attire==="campus";
- const hair=role==="operator"?"#514338":base.cover;
- const p=gmp?{...palette.operator,accent:base.accent}:office?{...base,coat:role==="operator"?"#467E86":role==="scientist"?"#648B7C":role==="qa"?"#897955":base.coat,trousers:"#46555C",cover:hair}:role==="operator"?{...base,coat:"#DDEBE7",trousers:"#58848A",cover:hair}:base;
+ const identity=staffIdentity(id,name),hair=identity.hairColor,shape=staffSilhouette(identity,attire);
+ const officeColors=["#376F87","#56846D","#A06E3E","#795A91"];
+ const outfit=staffOutfit(role,attire,identity.wardrobe),details=staffWardrobeDetails(attire,identity.wardrobe),cut=staffGarmentProfile(outfit);
+ const p=gmp?{...palette.operator,accent:base.accent}:office?{...base,coat:role==="operator"?"#467E86":role==="scientist"?"#648B7C":role==="qa"?"#897955":base.coat,trousers:["#35434D","#3F514B","#42445C","#57483F"][identity.wardrobe]!,cover:hair}:role==="operator"?{...base,coat:"#DDEBE7",trousers:"#58848A",cover:hair}:base;
  root.name="aurelia-staff-rig";root.userData={role,staffId:id,rigVersion:STAFF_RIG_VERSION,attire};root.add(body);
  const mat=(color:string,roughness=.83)=>new THREE.MeshStandardMaterial({color,roughness});
- const coat=mat(p.coat),trousers=mat(p.trousers),gloves=mat(p.gloves),cover=mat(p.cover),accent=mat(p.accent),boot=mat("#34454C"),skin=mat(["#C58F68","#E1B593","#A87050","#EDC7A5"][Math.floor(seed*4)]!),dark=mat("#344B4E"),paper=mat("#E4D9BD");
- const ball=new THREE.SphereGeometry(1,16,10),box=new THREE.BoxGeometry(1,1,1),cylinder=new THREE.CylinderGeometry(1,1,1,12);
- function mesh(parent:THREE.Group,g:THREE.BufferGeometry,m:THREE.Material,x:number,y:number,z:number,w:number,h:number,d:number){
+ const coat=mat(office?officeColors[identity.wardrobe]!:outfit==="lab-coat"?"#DDD8C8":p.coat),trousers=mat(p.trousers),gloves=mat(p.gloves),cover=mat(gmp?p.cover:hair),accent=mat(p.accent),boot=mat(office?["#55483E","#33474B","#6D5343","#293A42"][identity.wardrobe]!:"#34454C"),skin=mat(identity.skin),dark=mat("#344B4E"),paper=mat("#E4D9BD");
+ const ball=new THREE.SphereGeometry(1,16,10),box=new THREE.BoxGeometry(1,1,1),tailored=staffTailoredGeometry();
+ function mesh(parent:THREE.Object3D,g:THREE.BufferGeometry,m:THREE.Material,x:number,y:number,z:number,w:number,h:number,d:number){
   const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.castShadow=true;parent.add(o);return o;
  }
- const sphere=(g:THREE.Group,m:THREE.Material,x:number,y:number,z:number,w:number,h:number,d:number)=>mesh(g,ball,m,x,y,z,w,h,d);
+ const sphere=(g:THREE.Object3D,m:THREE.Material,x:number,y:number,z:number,w:number,h:number,d:number)=>mesh(g,ball,m,x,y,z,w,h,d);
  const cube=(g:THREE.Group,m:THREE.Material,x:number,y:number,z:number,w:number,h:number,d:number)=>mesh(g,box,m,x,y,z,w,h,d);
- const tube=(g:THREE.Group,m:THREE.Material,x:number,y:number,z:number,w:number,h:number,d:number)=>mesh(g,cylinder,m,x,y,z,w,h,d);
+ const tube=(g:THREE.Group,m:THREE.Material,x:number,y:number,z:number,w:number,h:number,d:number)=>mesh(g,tailored,m,x,y,z,w,h,d);
  const medical=attire==="lab"&&(role==="operator"||role==="clinical"||role==="scientist");
- const faceSeed=staffSeed(id+":face"),hairSeed=staffSeed(id+":hair"),shape=staffSeed(id+":shape");
- const width=.96+shape*.08;
- root.userData.identity={face:Math.floor(faceSeed*3),hair:Math.floor(hairSeed*3),shape};
- sphere(body,trousers,0,.47,0,.145,.105,.10);
- sphere(body,coat,0,.655,0,.158*width,.202,.112);
- sphere(body,coat,0,.775,0,.181*width,.094,.113);
- // Layered collar, front seam and a readable chest identity badge.
+ const faceSeed=staffSeed(id+":face");
+ const width=identity.body==="slim"?.90:identity.body==="broad"?1.13:1;
+ const headWidth=identity.face==="round"?.141:identity.face==="oval"?.121:identity.face==="square"?.139:.128;
+ const headHeight=identity.face==="oval"?.161:identity.face==="round"?.143:.151;
+ root.userData.identity=identity;root.userData.silhouette="isometric-r11";root.userData.silhouetteProfile=shape;root.userData.faceFinish="sculpted-r12a";root.userData.hairFinish="sculpted-r12d";root.userData.limbFinish="continuous-r12b";root.userData.outfit=outfit;root.userData.garmentFinish="tailored-r12c";root.userData.garmentProfile=cut;root.userData.wardrobeDetails=details;root.userData.materialFinish="r11-contrast";
+ sphere(body,trousers,0,.47,0,.137*width,.088,.10);
+ // The silhouette, neckline and closure are independent garment choices.
+ const garmentDepth=identity.body==="broad"?1.10:identity.body==="slim"?.94:1;
+ const garment=tube(body,coat,0,.856-cut.height/2,0,.185*width*shape.torso*cut.width,cut.height,.125*garmentDepth*cut.depth);garment.name="staff-garment-"+outfit;
+ sphere(body,coat,0,.775,0,.161*width*shape.torso*cut.shoulder,.068,.109*cut.depth).name="staff-garment-shoulders";
  sphere(body,office?skin:coat,0,.849,0,.073,.047,.067);
- if(office){
-  const left=cube(body,cover,-.049,.77,.107,.041,.105,.019);left.rotation.z=-.42;
-  const right=cube(body,cover,.049,.77,.107,.041,.105,.019);right.rotation.z=.42;
+ // Front details follow the garment depth rather than sinking into wider cuts.
+ const frontStart=body.children.length;
+ if(outfit==="shirt"||outfit==="polo"||outfit==="jacket"||outfit==="lab-coat"){
+  const trim=outfit==="jacket"||outfit==="shirt"?paper:coat;
+  const left=cube(body,trim,-.048,.805,.110,.052*cut.collar,.076*cut.collar,.024);left.rotation.z=-.38;left.name="staff-collar";
+  const right=cube(body,trim,.048,.805,.110,.052*cut.collar,.076*cut.collar,.024);right.rotation.z=.38;
+ }else if(outfit==="knit"){
+  tube(body,accent,0,.815,0,.083,.045,.080).name="staff-knit-neckline";
+  tube(body,accent,0,.470,0,.159*width,.043,.118).name="staff-knit-hem";
+ }else if(outfit==="scrubs"){
+  const l=cube(body,paper,-.025,.811,.108,.024,.062,.015);l.rotation.z=-.45;l.name="staff-scrub-neck";
+  const r=cube(body,paper,.025,.811,.108,.024,.062,.015);r.rotation.z=.45;
  }else{
-  const left=cube(body,coat,-.048,.805,.102,.056,.076,.027);left.rotation.z=-.38;
-  const right=cube(body,coat,.048,.805,.102,.056,.076,.027);right.rotation.z=.38;
+  cube(body,dark,0,.684,.119*garmentDepth,.012,.175,.012).name="staff-gmp-closure";
+  cube(body,paper,0,.756,.132*garmentDepth,.022,.035,.012).name="staff-gmp-zip-pull";
  }
- cube(body,dark,0,.684,.113,.012,.175,.012);
- cube(body,accent,.092,.744,.115,.064,.073,.018);
- cube(body,paper,.092,.751,.126,.040,.026,.008);
- if(attire==="lab"&&(role==="scientist"||role==="qa")){
-  for(const x of [-.073,.073])sphere(body,coat,x,.49,.012,.083,.101,.10);
-  cube(body,dark,.094,.60,.111,.066,.015,.013);
+ if(outfit==="shirt"){
+  cube(body,paper,0,.699,.125,.015,.145,.013).name="staff-shirt-placket";
+  for(const y of [.65,.70,.75])cube(body,dark,0,y,.134,.010,.010,.006);
+ }else if(outfit==="polo"){
+  cube(body,paper,0,.762,.127,.025,.062,.014).name="staff-polo-placket";
+ }else if(outfit==="jacket"){
+  cube(body,paper,0,.712,.127,.094,.184,.015).name="staff-jacket-inset";
+  cube(body,accent,0,.744,.140,.026,.100,.012);
+ }else if(outfit==="lab-coat"){
+  // Long rounded split coat hems, tapered above the knee; not extra leg geometry.
+  for(const x of [-.077,.077]){const panel=tube(body,coat,x*width,.457,.012,.088*width,.172,.112);panel.rotation.z=x<0?-.065:.065;panel.name="staff-lab-coat-hem";}
+  cube(body,dark,.094,.60,.111,.066,.015,.013).name="staff-lab-pocket";
   cube(body,coat,-.093,.57,.113,.067,.058,.018);
  }
- if(office)cube(body,accent,0,.70,.123,.039,.135,.015);
- const head=new THREE.Group();head.position.y=.99;body.add(head);
+ cube(body,accent,.092*width,.744,.128*garmentDepth,.064,.073,.018).name="staff-role-badge";
+ cube(body,paper,.092*width,.751,.140*garmentDepth,.040,.026,.008);
+ for(const part of body.children.slice(frontStart))if(part.position.z>.085)part.position.z*=cut.depth;
+ const head=new THREE.Group();head.position.y=.99;head.scale.set(shape.headX,1,shape.headZ);body.add(head);
  const face:Face={eyes:[],brows:[],mouth:[]};
- sphere(head,skin,0,0,0,(.132+faceSeed*.007),.151,.122);
  if(gmp){
   // Full hood with a visible curved visor and respirator panel.
-  sphere(head,cover,0,.015,-.024,.144,.157,.129);
-  sphere(head,cover,0,-.112,-.007,.115,.057,.105);
+  const hood=sphere(head,cover,0,.015,-.014,.148,.160,.139);hood.name="staff-gmp-hood";
+  sphere(head,coat,0,-.112,-.007,.115,.057,.105);
   sphere(head,gloves,0,-.055,.111,.100,.046,.039);
   sphere(head,dark,0,.019,.113,.112,.043,.034);
   for(const x of [-.052,.052])sphere(head,accent,x,.023,.139,.047,.026,.013);
   cube(head,paper,-.045,.036,.152,.025,.009,.005);
  }else{
-  sphere(head,cover,0,.062,-.026,.137,.101,.125);
-  sphere(head,skin,0,-.012,.045,.119,.122,.084);
-  for(const x of [-.126,.126])sphere(head,skin,x,-.018,.006,.020,.034,.025);
-  if(hairSeed<.34)sphere(head,cover,-.055,.105,.043,.079,.049,.083);
-  else if(hairSeed<.67){sphere(head,cover,.052,.098,.039,.084,.056,.075);sphere(head,cover,.107,.027,-.03,.032,.066,.079);}
-  else sphere(head,cover,0,.102,-.045,.105,.053,.085);
-  const eyeSpacing=.042+faceSeed*.012;
+  const faceBase=mesh(head,staffHeadGeometry(),skin,0,0,0,headWidth,headHeight,.122);faceBase.name="staff-exposed-face";
+  // A genuinely shaved scalp has no colored cap. The sculpted upper head is unchanged.
+  if(identity.hair!=="shaved"){const hairShell=mesh(head,staffHairShell("close",identity.hair),cover,0,0,0,headWidth*1.075,headHeight*1.075,.122*1.075);hairShell.name="staff-hair-shell";}
+  for(const x of [-headWidth,headWidth])sphere(head,skin,x,-.018,.006,.020,.034,.025);
+  // Tied styles retain one shaped attachment, not a row of separate curls.
+  if(identity.hair==="bun"){const knot=sphere(head,cover,0,.082,-.124,.061,.059,.058);knot.name="staff-hair-knot";}
+  if(identity.hair==="ponytail"){const tail=sphere(head,cover,0,-.015,-.143,.047,.124,.057);tail.rotation.x=-.19;tail.name="staff-hair-tail";}
+  const eyeSpacing=.045+faceSeed*.010,withGlasses=!medical&&identity.glasses;
   for(const x of [-eyeSpacing,eyeSpacing]){
-   face.eyes.push(sphere(head,dark,x,.018,.122,.013,.016,.009));
-   const brow=cube(head,cover,x,.047,.121,.033,.011,.009);brow.rotation.z=x<0?.12:-.12;face.brows.push(brow);
+   // Eyes are layered in the same animated local transform, including the blink.
+   const eye=sphere(head,paper,x,.020,withGlasses?.139:.128,.022,.016,.012);eye.name="staff-eye-white";
+   const pupil=sphere(eye,dark,x<0?.09:-.09,0,.76,.53,.78,.62);pupil.name="staff-eye-pupil";
+   face.eyes.push(eye);
+   const brow=sphere(head,cover,x,.052,.122,.024,.0065,.009);brow.rotation.z=x<0?.12:-.12;face.brows.push(brow);
   }
-  sphere(head,skin,0,-.011,.126,.024,.028,.021);
+  const nose=sphere(head,skin,0,-.010,.129,.019+faceSeed*.009,.024+(1-faceSeed)*.008,.020);nose.name="staff-nose";
   if(medical){
    sphere(head,gloves,0,-.054,.116,.096,.043,.032);
    cube(head,paper,0,-.045,.145,.105,.010,.006);
-  }else for(const side of [-1,1])face.mouth.push(sphere(head,dark,side*.012,-.062,.121,.015,.006,.007));
-  if(!medical&&(role==="qa"||role==="regulatory"&&faceSeed>.45)){
-   for(const x of [-eyeSpacing,eyeSpacing])sphere(head,dark,x,.018,.132,.032,.023,.009);
-   for(const x of [-eyeSpacing,eyeSpacing])sphere(head,skin,x,.018,.139,.023,.017,.005);
-   cube(head,dark,0,.024,.138,.026,.009,.008);
+  }else for(const side of [-1,1])face.mouth.push(sphere(head,dark,side*.010,-.062,.128,.015,.0045,.007));
+  if(!medical&&identity.beard){const beard=sphere(head,cover,0,-.087,.077,.081,.033,.049);beard.name="staff-beard";}
+  if(withGlasses){
+   for(const x of [-eyeSpacing,eyeSpacing]){const frame=sphere(head,dark,x,.020,.132,.029,.023,.009);frame.name="staff-glasses-frame";}
+   cube(head,dark,0,.024,.139,.026,.007,.008);
   }
  }
  const arms=[] as Limb[],legs=[] as Limb[];
  for(const side of [-1,1]){
-  const pivot=new THREE.Group();pivot.position.set(side*.176,.778,0);body.add(pivot);
-  sphere(pivot,coat,0,-.032,0,.069,.078,.073);
-  sphere(pivot,coat,0,-.108,0,.060,.095,.063);
+  const pivot=new THREE.Group();pivot.position.set(side*.176*width,.778,0);body.add(pivot);
+  // Extend the tapered sleeve through its hinge, then use a smaller rounded
+  // bridge at the joint. No joint length or grip coordinate is changed.
+  sphere(pivot,coat,0,-.033,0,.061*shape.shoulder*cut.shoulder,.067,.066*shape.shoulder*cut.depth).name="staff-shoulder-volume";
+  tube(pivot,coat,0,-.083,0,.060*shape.sleeve,.250,.064*shape.sleeve).name="staff-upper-sleeve";
   const joint=new THREE.Group();joint.position.y=-.19;pivot.add(joint);
-  sphere(joint,coat,0,0,0,.056,.055,.056);
-  sphere(joint,coat,0,-.078,0,.050,.085,.054);
-  tube(joint,office?cover:coat,0,-.151,0,.049,.032,.051);
+  const bareForearm=outfit==="polo",forearmMaterial=bareForearm?skin:coat;
+  sphere(joint,forearmMaterial,0,0,0,(bareForearm?.046:.051)*shape.sleeve,.052,.052*shape.sleeve).name="staff-elbow-volume";
+  tube(joint,forearmMaterial,0,-.076,0,(bareForearm?.046:.053)*shape.sleeve,.232,.055*shape.sleeve).name="staff-forearm-volume";
+  tube(joint,outfit==="polo"?skin:office?accent:gmp?trousers:coat,0,-.151,0,.049,.032,.051).name="staff-sleeve-cuff";
+  if(side===-1&&details.accessory==="watch"){
+   tube(joint,dark,0,-.139,0,.054,.023,.055).name="staff-watch-band";
+   cube(joint,paper,0,-.139,.058,.032,.029,.010).name="staff-watch-face";
+  }
   const end=new THREE.Group();end.position.y=-.172;joint.add(end);
-  sphere(end,office?skin:gloves,0,-.019,0,.044,.058,.043);
-  sphere(end,office?skin:gloves,-side*.035,-.005,.018,.022,.032,.025);
+  // Stylized mitten hand with a separate opposing thumb; preserve grip anchor.
+  const palm=sphere(end,office?skin:gloves,0,-.021,.003,.038,.053,.031);palm.name="staff-hand-palm";palm.rotation.z=side*.09;
+  const thumb=sphere(end,office?skin:gloves,-side*.029,-.006,.020,.018,.032,.021);thumb.name="staff-hand-thumb";thumb.rotation.z=-side*.43;
   arms.push({pivot,joint,end});
   const hip=new THREE.Group();hip.position.set(side*.078,.46,0);body.add(hip);
-  tube(hip,trousers,0,-.09,0,.067,.19,.072);
+  tube(hip,trousers,0,-.086,0,.067*shape.sleeve,.250,.071*shape.sleeve).name="staff-thigh-volume";
   const knee=new THREE.Group();knee.position.y=-.19;hip.add(knee);
-  sphere(knee,trousers,0,0,0,.062,.060,.064);
-  tube(knee,trousers,0,-.10,0,.053,.20,.058);
+  sphere(knee,trousers,0,0,0,.056*shape.sleeve,.057,.058*shape.sleeve).name="staff-knee-volume";
+  tube(knee,trousers,0,-.085,0,.054*shape.sleeve,.250,.057*shape.sleeve).name="staff-shin-volume";
   const ankle=new THREE.Group();ankle.position.y=-.20;knee.add(ankle);
-  sphere(ankle,boot,0,-.029,.038,.062,.039,.094);
-  cube(ankle,coat,0,-.062,.035,.13,.016,.194);
+  const shoe=sphere(ankle,boot,0,-.029,.038,.062,.039,.094);shoe.name="staff-shoe-"+details.shoe;
+  if(details.shoe==="trainer")cube(ankle,paper,0,-.006,.061,.064,.009,.038).name="staff-trainer-laces";
+  else if(details.shoe==="loafer")cube(ankle,dark,0,-.008,.052,.082,.011,.029).name="staff-loafer-strap";
+  else if(details.shoe==="formal")sphere(ankle,boot,0,-.017,.087,.045,.024,.044).name="staff-formal-toecap";
+  cube(ankle,office?paper:trousers,0,-.062,.035,.13,.016,.194).name="staff-shoe-sole";
   legs.push({pivot:hip,joint:knee,end:ankle});
  }
  // Accessories are attached to the palm, not the scene or torso.
@@ -132,7 +174,7 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
  }
  const marker=new THREE.Mesh(new THREE.OctahedronGeometry(.065,0),new THREE.MeshBasicMaterial({color:p.accent,toneMapped:false}));
  marker.position.y=1.28;marker.scale.setScalar(.78);root.add(marker);
- const rig={root,body,head,arms:arms as [Limb,Limb],legs:legs as [Limb,Limb],marker,role,seed,face};
+ const rig={root,body,head,arms:arms as [Limb,Limb],legs:legs as [Limb,Limb],marker,role,seed,face,motionStyle:DEFAULT_MOTION_STYLE};
  poseStaffRig(rig,"idle",0,0);
  return rig;
 }
@@ -140,19 +182,21 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
  const resting=pose==="resting";
  const walking=pose==="walking",working=pose==="working"||pose==="support",ready=pose==="ready";
  const gait=walking?Math.max(0,Math.min(1,ambient?.gait??1)):0;
- const s=Math.sin(phase)*gait,t=time*3+rig.seed*6.28;
+ const style=rig.motionStyle;
+ const s=Math.cos(phase)*gait,t=time*3+rig.seed*6.28;
  let lowest=Infinity;
  for(let i=0;i<2;i++){
   const sign=i===0?1:-1,leg=rig.legs[i]!,arm=rig.arms[i]!;
-  const hip=walking?sign*s*.47:0,knee=walking?Math.max(0,-sign*s)*.56:0;
+  const step=walking?staffLegSample(phase,i,style,gait):null;
+  const hip=step?.hip??0,knee=step?.knee??0;
   leg.pivot.rotation.set(hip,0,0);leg.joint.rotation.x=knee;leg.end.rotation.x=-hip-knee;
   lowest=Math.min(lowest,.46-.19*Math.cos(hip)-.20*Math.cos(hip+knee)-.07);
   const handheld=rig.role!=="operator"&&rig.role!=="commercial"&&i===1;
-  arm.pivot.rotation.set(walking?(handheld?-.32:-sign*s*.33):working?(i===0?-.44:-.57)+Math.sin(t+i)*.075:ready?-.17:0,0,(i===0?1:-1)*.075);
+  arm.pivot.rotation.set(walking?(handheld?-.32:-sign*s*.33*style.arm):working?(i===0?-.44:-.57)+Math.sin(t+i)*.075:ready?-.17:0,0,(i===0?1:-1)*.075);
   arm.joint.rotation.x=walking?(handheld?-.52:-.12):working?-.64+(i===1?Math.sin(t*1.6)*.12:0):ready?-.3:0;
  }
  rig.body.position.y=-lowest;rig.body.rotation.x=0;
- rig.head.rotation.set(working?.14+Math.sin(t)*.025:0,walking?0:Math.sin(t*.35)*.035,0);
+ rig.head.rotation.set(working?.14+Math.sin(t)*.025:0,walking?Math.sin(phase*.5)*style.head*gait:Math.sin(t*.35)*.035*style.idle,0);
  const idle=pose==="idle"||pose==="waiting"||pose==="blocked"||resting;
  if(idle&&ambient){
   const k=ambient.strength,breathe=Math.sin(time*1.9+rig.seed*6.28);
@@ -161,14 +205,18 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
   rig.head.rotation.x+=ambient.gesture==="check"?.28*k:0;
   if(ambient.social&&!resting){
    const {kind,strength:k,phase}=ambient.social;
-   if(kind==="speak"){
-    const hand=rig.arms[0]!;
-    hand.pivot.rotation.set((-.52+.17*Math.sin(phase))*k,0,.24*k);
-    hand.joint.rotation.x=(-.8+.16*Math.sin(phase*1.3))*k;
-    rig.head.rotation.x=.07*Math.sin(phase*.7)*k;
+   const strength=Math.min(1,k*style.idle),hand=rig.arms[0]!;
+   if(kind==="greet"||kind==="farewell"){
+    hand.pivot.rotation.set(-.86*strength,0,.35*strength);
+    hand.joint.rotation.x=(-1.12+.19*Math.sin(phase))*strength;
+    rig.head.rotation.x=.10*Math.sin(phase*.55)*strength;
+   }else if(kind==="speak"){
+    hand.pivot.rotation.set((-.52+.17*Math.sin(phase))*strength,0,.24*strength);
+    hand.joint.rotation.x=(-.8+.16*Math.sin(phase*1.3))*strength;
+    rig.head.rotation.x=.07*Math.sin(phase*.7)*strength;
    }else{
-    rig.head.rotation.x=.18*Math.max(0,Math.sin(phase*1.25))*k;
-    rig.arms[1]!.joint.rotation.x=-.17*k;
+    rig.head.rotation.x=.18*Math.max(0,Math.sin(phase*1.25))*strength;
+    rig.arms[1]!.joint.rotation.x=-.17*strength;
    }
   }else if(ambient.task&&!resting){
    const {activity,strength:k,phase}=ambient.task;
@@ -202,7 +250,7 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
   }else if(ambient.gesture==="stretch"){
    for(const arm of rig.arms){arm.pivot.rotation.x=.22*k;arm.joint.rotation.x=-.27*k;}
   }else{
-   rig.arms[0].pivot.rotation.x=.045*breathe;rig.arms[1].pivot.rotation.x=-.045*breathe;
+   rig.arms[0].pivot.rotation.x=.045*breathe*style.idle;rig.arms[1].pivot.rotation.x=-.045*breathe*style.idle;
   }
  }else rig.body.rotation.z=0;
  const motion=working?ambient?.work??null:null;
@@ -226,6 +274,8 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
  rig.root.userData.ambientActivity=idle&&!resting?ambient?.task?.activity??null:null;
  rig.root.userData.socialGesture=idle&&!resting?ambient?.social?.kind??null:null;
  rig.root.userData.socialPartner=idle&&!resting?ambient?.social?.partnerId??null:null;
+ rig.root.userData.socialSpeech=idle&&!resting&&ambient?.social?.kind==="speak"?Math.min(1,ambient.social.strength*(.35+.65*Math.abs(Math.sin(ambient.social.phase*1.7)))):0;
+ rig.root.userData.reaction=null;
 }
 
 /** Contact pose layered on the ordinary rest rig, without changing simulation. */
@@ -235,14 +285,29 @@ export function poseSeatedStaff(rig:StaffRig,kind:SeatKind,height:number,blend:n
  rig.body.position.y=legs.bodyY;
  for(const leg of rig.legs){leg.pivot.rotation.x=legs.hip;leg.joint.rotation.x=legs.knee;leg.end.rotation.x=legs.ankle;}
  const a=seatedActivity(kind,reduced?0:time,rig.seed),eat=reduced?0:a.eat*b,sip=reduced?0:a.sip*b;
+ const settle=reduced?0:a.settle*b,look=reduced?0:a.look*b;
  rig.arms[0].pivot.rotation.x=-.30*b-.36*eat;
  rig.arms[0].joint.rotation.x=-.48*b-1.10*eat;
  rig.arms[1].pivot.rotation.x=-.28*b-.33*sip;
  rig.arms[1].joint.rotation.x=-.45*b-1.28*sip;
- rig.head.rotation.x=.07*b+.12*eat-.09*sip;
+ // Couch gestures do not move the hip, feet or furniture anchors.
+ rig.arms[0].pivot.rotation.x-=.16*settle;rig.arms[1].joint.rotation.x-=.18*settle;
+ rig.head.rotation.x=.07*b+.12*eat-.09*sip-.08*settle;
+ rig.head.rotation.y=(rig.seed<.5?-1:1)*.34*look;
  rig.marker.position.y=1.28+legs.bodyY;
  rig.root.userData.seatBlend=b;
  rig.root.userData.seatedActivity=b>.95?(reduced?"relax":a.gesture):null;
+}
+
+/** Small one-handed expressive beat; does not displace the body or a held prop. */
+export function applyStaffReaction(rig:StaffRig,reaction:{kind:StaffReaction;strength:number}|null){
+ rig.root.userData.reaction=null;
+ if(!reaction||!["idle","waiting","blocked"].includes(rig.root.userData.pose)||rig.root.userData.socialGesture||rig.root.userData.ambientActivity||(rig.root.userData.seatBlend??0)>0)return;
+ const k=Math.min(1,reaction.strength*rig.motionStyle.idle),hand=rig.arms[0]!;
+ if(reaction.kind==="concern"){hand.pivot.rotation.x=-.42*k;hand.joint.rotation.x=-.65*k;rig.head.rotation.z=.10*k;}
+ else if(reaction.kind==="fatigue"){rig.head.rotation.x+=.18*k;hand.pivot.rotation.x=-.12*k;}
+ else{hand.pivot.rotation.x=-.53*k;hand.joint.rotation.x=-.95*k;rig.head.rotation.x-=.08*k;}
+ rig.root.userData.reaction=reaction.kind;
 }
 
 /** Face joints only: never replace task, seated or gait choreography. Hidden PPE
@@ -256,15 +321,16 @@ export function applyStaffExpression(rig:StaffRig,expression:Expression,time:num
  }
  for(let i=0;i<rig.face.mouth.length;i++){
   const sign=i===0?-1:1,mouth=rig.face.mouth[i]!;
-  mouth.rotation.z=sign*sample.mouth;mouth.position.y=-.062+Math.abs(sample.mouth)*.006;
+  const speech=reduced?0:Number(rig.root.userData.socialSpeech??0);
+  mouth.rotation.z=sign*sample.mouth;mouth.position.y=-.062+Math.abs(sample.mouth)*.006;mouth.scale.y=.0045*(1+1.5*speech);
  }
  if(!reduced&&["idle","waiting","blocked"].includes(rig.root.userData.pose))rig.head.rotation.x+=sample.tilt;
  rig.root.userData.expression=expression;
 }
 
-export type StaffPoseSnapshot={rig:StaffRig;head:[number,number,number];arms:number[][];legs:number[][];seated:boolean};
+export type StaffPoseSnapshot={rig:StaffRig;head:[number,number,number];arms:number[][];legs:number[][];seated:boolean;walking:boolean};
 export function captureStaffPose(rig:StaffRig):StaffPoseSnapshot{
- return {rig,head:[rig.head.rotation.x,rig.head.rotation.y,rig.head.rotation.z],arms:rig.arms.map(a=>[a.pivot.rotation.x,a.pivot.rotation.z,a.joint.rotation.x]),legs:rig.legs.map(l=>[l.pivot.rotation.x,l.joint.rotation.x]),seated:(rig.root.userData.seatBlend??0)>0};
+ return {rig,head:[rig.head.rotation.x,rig.head.rotation.y,rig.head.rotation.z],arms:rig.arms.map(a=>[a.pivot.rotation.x,a.pivot.rotation.z,a.joint.rotation.x]),legs:rig.legs.map(l=>[l.pivot.rotation.x,l.joint.rotation.x]),seated:(rig.root.userData.seatBlend??0)>0,walking:rig.root.userData.pose==="walking"};
 }
 /** Blend actual joint angles, not positions, with grounded soles.
  * Explicit furniture poses retain their own contact choreography. */
@@ -278,7 +344,9 @@ export function blendStaffPose(rig:StaffRig,from:StaffPoseSnapshot,dt:number,red
   arm.pivot.rotation.x=blendAngle(a[0]!,arm.pivot.rotation.x,w);
   arm.pivot.rotation.z=blendAngle(a[1]!,arm.pivot.rotation.z,w);
   arm.joint.rotation.x=blendAngle(a[2]!,arm.joint.rotation.x,w);
-  const hip=blendAngle(l[0]!,leg.pivot.rotation.x,w),knee=blendAngle(l[1]!,leg.joint.rotation.x,w);
+  // Avoid phase lag on the planted leg during sustained walking. Blend only transitions.
+  const legWeight=from.walking&&rig.root.userData.pose==="walking"?1:w;
+  const hip=blendAngle(l[0]!,leg.pivot.rotation.x,legWeight),knee=blendAngle(l[1]!,leg.joint.rotation.x,legWeight);
   leg.pivot.rotation.x=hip;leg.joint.rotation.x=knee;leg.end.rotation.x=-hip-knee;
   lowest=Math.min(lowest,.46-.19*Math.cos(hip)-.20*Math.cos(hip+knee)-.07);
  }

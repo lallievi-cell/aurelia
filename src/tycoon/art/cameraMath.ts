@@ -51,3 +51,9 @@ export function frameRoom(width:number,depth:number,height:number,aspect:number,
  const sin=Math.sin(angle),cos=Math.cos(angle),e=Math.sin(CAMERA_ELEVATION);
  return {span,target:{x:center.x-dx*cos+dy*sin*e,y:center.y-dy*Math.cos(CAMERA_ELEVATION),z:center.z+dx*sin+dy*cos*e}};
 }
+
+/** Dedicated person framing, not a room-sized envelope. Retain the normal
+ * camera limits and sufficient space around the body for the interaction ring. */
+export function frameStaff(aspect:number,angle:number,rect:CameraRect,center:{x:number;y:number;z:number}){
+ return frameRoom(1.65,1.65,1.5,aspect,angle,rect,center,1.16);
+}

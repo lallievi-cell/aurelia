@@ -106,3 +106,7 @@ A distinct brass milestone card reuses the existing delivery notification, with 
 Code audit found map and camera tray rules overriding shared disabled state and unconditional hover on disabled tools. Restrained matte disabled surface, muted icon, no hover response, inner keyboard focus ring to avoid clipped focus in bounded trays, no pressed translation under reduced motion. No control sizes, positions, state or actions changed. HUD checks real computed style and keyboard focus; exact CI and device visual inspection required. Independent branch from stable MG6.2b so pending foundation/campaign candidates are not invalidated. Merge after earlier pending release gates and conflict review.
 
 Reconciled on MG6.3c candidate d1968c00; retained all current tests and campaign documentation. Exact integrated CI and previous Pages release remain required.
+
+
+## MG7.2b/c.1 — Resumed department identity and room dossier
+Reconciled cumulative #140 with R12 main 62aebcc (2026-12-18), including MG7.2a disabled tool and focus treatment, five department workstations and room condition/connection/metric hierarchy. Preserve all character revisions and current milestone persistence; no gameplay or save changes. Exact integrated CI and R12 Pages gate before release; physical phone art review remains open. Next MG7.2c.2 contract operations interior.

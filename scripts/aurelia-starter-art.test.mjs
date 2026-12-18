@@ -466,11 +466,13 @@ test("all six staff roles have articulated limbs, deterministic identity and gro
   const geos=new Set(),mats=new Set();let meshes=0;
   rig.root.traverse(o=>{if(o.isMesh){meshes++;geos.add(o.geometry);mats.add(o.material);}});
   try{
-   assert.ok(meshes>=40&&meshes<=70);
-   assert.ok(geos.size<=4&&mats.size<=12);
+   assert.ok(meshes>=32&&meshes<=70,role+" mesh count "+meshes);
+   assert.ok(geos.size<=6&&mats.size<=12);
    let triangles=0;rig.root.traverse(o=>{if(o.isMesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});
    assert.ok(triangles<=16000,role+" triangle budget "+triangles);
-   assert.equal(rig.root.userData.rigVersion,3);
+   assert.equal(rig.root.userData.rigVersion,13);
+   assert.equal(rig.root.userData.silhouette,"isometric-r11");
+   assert.ok([...geos].some(g=>g.type==="LatheGeometry"));
    for(const arm of rig.arms){assert.equal(arm.joint.parent,arm.pivot);assert.equal(arm.end.parent,arm.joint);}
    for(const leg of rig.legs){assert.equal(leg.joint.parent,leg.pivot);assert.equal(leg.end.parent,leg.joint);}
    const box=new THREE.Box3();
@@ -546,7 +548,8 @@ test("audio settings normalize invalid values without changing game state",()=>{
 });
 
 import {StaffBatch} from "../src/tycoon/art/staffBatch.ts";
-test("articulated personnel share four GPU batches without losing transforms or colors",()=>{
+function expectedStaffBatches(rigs){if(!rigs.length)return 0;const civil=rigs.filter(r=>r.root.userData.attire!=="gmp");return civil.length?5+new Set(civil.map(r=>r.root.userData.identity.hair).filter(h=>h!=="shaved")).size:4;}
+test("articulated personnel share bounded geometry families without losing transforms or colors",()=>{
  const scene=new THREE.Scene(),sources=new THREE.Group(),output=new THREE.Group();scene.add(sources,output);
  const roles=["operator","scientist","qa","clinical","regulatory","commercial"];
  const rigs=Array.from({length:24},(_,i)=>createStaffRig(roles[i%6],"batch-"+i));
@@ -556,7 +559,7 @@ test("articulated personnel share four GPU batches without losing transforms or 
  try{
   batch.setRigs(rigs);batch.update();
   const stats=batch.stats();
-  assert.ok(stats.parts>650&&stats.batches===4,JSON.stringify(stats));
+  assert.ok(stats.parts>650&&stats.batches===expectedStaffBatches(rigs),JSON.stringify(stats));
   assert.equal(output.children.reduce((sum,m)=>sum+m.count,0),stats.parts);
   assert.ok(output.children.every(m=>m.isInstancedMesh&&m.instanceColor));
   assert.ok(output.children.every(m=>m.material.color.getHex()===0xffffff));
@@ -782,7 +785,7 @@ test("physical room wardrobe preserves identity, gait and role across GMP, lab a
   const scene=new THREE.Scene(),output=new THREE.Group();scene.add(output);
   for(const rig of rigs)scene.add(rig.root);
   const batch=new StaffBatch(output);
-  try{batch.setRigs(rigs);batch.update();assert.equal(batch.stats().batches,4);}finally{batch.dispose();}
+  try{batch.setRigs(rigs);batch.update();assert.equal(batch.stats().batches,expectedStaffBatches(rigs));}finally{batch.dispose();}
  }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
 });
 
@@ -917,7 +920,7 @@ test("staff detail adapts to zoom with hysteresis and keeps the same instanced p
   const mid=batch.stats();assert.ok(mid.triangles<full.triangles*.6);
   assert.equal(batch.setDetail("distant"),true);
   const far=batch.stats();assert.ok(far.triangles<full.triangles*.3);
-  assert.equal(far.batches,4);assert.equal(far.parts,full.parts);
+  assert.equal(far.batches,expectedStaffBatches(rigs));assert.equal(far.parts,full.parts);
   assert.equal(far.fullTriangles,full.triangles);
   assert.deepEqual(matrices(),before);assert.deepEqual(colors(),palette);
   assert.ok(output.children.every((o,i)=>o===objects[i]));
@@ -926,7 +929,7 @@ test("staff detail adapts to zoom with hysteresis and keeps the same instanced p
   batch.setDetail("distant");assert.ok(output.children.every((o,i)=>o.geometry===cached[i]));
   assert.equal(batch.setDetail("distant"),false);
   batch.setRigs(rigs.slice(0,6));batch.update();
-  assert.equal(batch.stats().batches,4);assert.equal(batch.stats().detail,"distant");
+  assert.equal(batch.stats().batches,expectedStaffBatches(rigs.slice(0,6)));assert.equal(batch.stats().detail,"distant");
   assert.ok(batch.stats().triangles<batch.stats().fullTriangles*.3);
  }finally{batch.dispose();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
  assert.equal(output.children.length,0);
@@ -947,5 +950,333 @@ test("staff batch picking resolves the actual employee across detail tiers, move
   rigs[1].root.position.x=5;batch.update(true);scene.updateMatrixWorld(true);
   aim(5);assert.equal(batch.pick(ray),"pick-b");aim(2);assert.equal(batch.pick(ray),null);
   batch.setRigs([rigs[0]]);batch.update();aim(5);assert.equal(batch.pick(ray),null);
+ }finally{batch.dispose();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+});
+
+
+test("R4 identity meshes retain the same palette and geometry budgets across wardrobe changes",()=>{
+ for(let i=0;i<24;i++){
+  const id="r4-variety-"+i,name=i%2?"Giulia Riva":"Marco Conti";
+  const rigs=["campus","lab","gmp"].map(attire=>createStaffRig("scientist",id,attire,name));
+  try{
+   assert.deepEqual(rigs[0].root.userData.identity,rigs[1].root.userData.identity);
+   assert.deepEqual(rigs[0].root.userData.identity,rigs[2].root.userData.identity);
+   for(const rig of rigs){
+    let triangles=0;const geos=new Set(),mats=new Set();
+    rig.root.traverse(o=>{if(o.isMesh){geos.add(o.geometry);mats.add(o.material);triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;}});
+    assert.ok(geos.size<=6&&mats.size<=12);assert.ok(triangles<=16000,id+" triangle budget "+triangles);
+    poseStaffRig(rig,"walking",.5,.9);rig.root.updateMatrixWorld(true);
+    const soles=rig.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y);
+    assert.ok(Math.abs(Math.min(...soles))<.006,id+" grounded sole");
+   }
+  }finally{for(const rig of rigs){const geos=new Set(),mats=new Set();rig.root.traverse(o=>{if(o.isMesh){geos.add(o.geometry);mats.add(o.material);}});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());}}
+ }
+});
+
+
+import {staffTailoredGeometry} from "../src/tycoon/art/staffShape.ts";
+test("R5 tailored profile retains shoulder, waist, end caps and mobile LOD budgets",()=>{
+ const geometries=["close","medium","distant"].map(d=>staffTailoredGeometry(d));
+ try{
+  const triangles=geometries.map(g=>g.index.count/3);
+  assert.ok(triangles[1]<triangles[0]*.6&&triangles[2]<triangles[0]*.3);
+  for(const g of geometries){
+   g.computeBoundingBox();const b=g.boundingBox;
+   assert.ok(Math.abs(b.min.y+.5)<1e-6&&Math.abs(b.max.y-.5)<1e-6);
+   assert.ok(g.attributes.normal.array.every(Number.isFinite));
+   const points=g.parameters.points;
+   assert.equal(points[0].x,0);assert.equal(points.at(-1).x,0);
+   assert.ok(points.some(p=>p.x===1&&p.y===.27));
+   assert.ok(points.some(p=>p.x===.78&&p.y===-.10));
+  }
+ }finally{geometries.forEach(g=>g.dispose());}
+});
+
+
+test("R5b GMP protective head has no exposed skin or facial hair geometry",()=>{
+ for(const name of ["Giulia Riva","Marco Conti","Noor Sala"]){
+  for(let i=0;i<8;i++){
+   const id="gmp-cover-"+i;const covered=createStaffRig("operator",id,"gmp",name),civil=createStaffRig("operator",id,"campus",name);
+   try{
+    assert.deepEqual(covered.root.userData.identity,civil.root.userData.identity);
+    assert.ok(covered.head.getObjectByName("staff-gmp-hood"));
+    assert.equal(covered.head.getObjectByName("staff-exposed-face"),undefined);
+    assert.ok(civil.head.getObjectByName("staff-exposed-face"));
+    assert.equal(covered.face.eyes.length+covered.face.brows.length+covered.face.mouth.length,0);
+    covered.head.traverse(o=>{if(o.isMesh)assert.notEqual("#"+o.material.color.getHexString(),covered.root.userData.identity.skin.toLowerCase());});
+   }finally{for(const r of [covered,civil]){const gs=new Set(),ms=new Set();r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}}
+  }
+ }
+});
+
+
+test("R6 eye pupils follow animated eyelids, glasses leave eyes visible and hands retain grip anchors",()=>{
+ let glassesCount=0;
+ for(let i=0;i<32;i++){
+  const rig=createStaffRig("scientist","r6-"+i,"campus",i%2?"Elena Conti":"Marco Riva");
+  const gs=new Set(),ms=new Set();rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+  try{
+   assert.equal(rig.face.eyes.length,2);
+   for(const eye of rig.face.eyes){const pupil=eye.getObjectByName("staff-eye-pupil");assert.ok(pupil?.isMesh);assert.equal(pupil.parent,eye);assert.ok(pupil.position.z>0);}
+   if(rig.root.userData.identity.glasses){glassesCount++;const frames=rig.head.children.filter(o=>o.name==="staff-glasses-frame");assert.equal(frames.length,2);assert.ok(rig.face.eyes.every(e=>e.position.z>frames[0].position.z));}
+   for(const arm of rig.arms){assert.ok(arm.end.getObjectByName("staff-hand-palm"));assert.ok(arm.end.getObjectByName("staff-hand-thumb"));assert.equal(arm.end.position.y,-.172);}
+   const profile=staffPersonality(undefined);applyStaffExpression(rig,"neutral",0,profile,true);assert.ok(rig.face.eyes.every(e=>e.scale.y===.016));
+   applyStaffExpression(rig,"tired",0,profile,true);assert.ok(rig.face.eyes.every(e=>Math.abs(e.scale.y-.016*.68)<1e-8));
+   assert.ok(gs.size<=6&&ms.size<=12);let triangles=0;rig.root.traverse(o=>{if(o.isMesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});assert.ok(triangles<=16000,"R6 face budget "+triangles);
+  }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+ }
+ assert.ok(glassesCount>0);
+});
+
+
+import {staffHairShell} from "../src/tycoon/art/staffHair.ts";
+test("R6b scalp shell has a stable hairline and is never present under GMP PPE",()=>{
+ for(const detail of ["close","medium","distant"]){const g=staffHairShell(detail);try{assert.equal(g.parameters.thetaLength,1.08);assert.ok(g.attributes.normal.array.every(Number.isFinite));}finally{g.dispose();}}
+ for(let i=0;i<24;i++){
+  const id="hair-shell-"+i;const civil=createStaffRig("scientist",id,"campus","Giulia Riva"),gmp=createStaffRig("scientist",id,"gmp","Giulia Riva");
+  try{const shell=civil.head.getObjectByName("staff-hair-shell"),skull=civil.head.getObjectByName("staff-exposed-face");assert.ok(skull);if(civil.root.userData.identity.hair==="shaved")assert.equal(shell,undefined);else{assert.ok(shell);assert.ok(["x","y","z"].every(k=>shell.scale[k]>skull.scale[k]*1.07));}assert.equal(gmp.head.getObjectByName("staff-hair-shell"),undefined);}
+  finally{for(const r of [civil,gmp]){const gs=new Set(),ms=new Set();r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}}
+ }
+});
+
+
+import {staffOutfit,CAMPUS_OUTFITS} from "../src/tycoon/art/staffWardrobe.ts";
+test("R7 distinct garment geometry, stable identity, role badges and PPE",()=>{
+ const seen=new Set();
+ for(let i=0;i<32;i++){
+  const id="wardrobe-r7-"+i;const rigs=["campus","lab","gmp"].map(a=>createStaffRig("scientist",id,a,"Elena Conti"));
+  try{
+   assert.deepEqual(rigs[0].root.userData.identity,rigs[2].root.userData.identity);
+   for(const rig of rigs){const data=rig.root.userData;assert.equal(data.outfit,staffOutfit("scientist",data.attire,data.identity.wardrobe));assert.ok(rig.body.getObjectByName("staff-garment-"+data.outfit));assert.ok(rig.body.getObjectByName("staff-role-badge"));let triangles=0;const gs=new Set(),ms=new Set();rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;}});assert.ok(gs.size<=6&&ms.size<=12);assert.ok(triangles<=16000,id+" wardrobe triangle budget "+triangles);}
+   const civil=rigs[0],style=civil.root.userData.outfit;seen.add(style);const marker={"shirt":"staff-shirt-placket","polo":"staff-polo-placket","knit":"staff-knit-neckline","jacket":"staff-jacket-inset"}[style];assert.ok(civil.body.getObjectByName(marker));
+   assert.ok(rigs[1].body.getObjectByName("staff-lab-pocket"));assert.ok(rigs[2].body.getObjectByName("staff-gmp-closure"));assert.equal(rigs[2].head.getObjectByName("staff-exposed-face"),undefined);
+  }finally{for(const r of rigs){const gs=new Set(),ms=new Set();r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}}
+ }
+ assert.equal(seen.size,CAMPUS_OUTFITS.length);assert.equal(staffOutfit("operator","lab",0),"scrubs");assert.equal(staffOutfit("clinical","lab",2),"scrubs");
+});
+
+
+test("R7b footwear and personal accessories respect the context and contact anchors",()=>{
+ const styles=new Set();let watches=0;
+ for(let i=0;i<32;i++){
+  const id="wardrobe-r7b-"+i;const rigs=["campus","lab","gmp"].map(a=>createStaffRig("scientist",id,a,"Marco Conti"));
+  try{
+   for(const r of rigs){const d=r.root.userData.wardrobeDetails;assert.ok(r.legs.every(l=>l.end.getObjectByName("staff-shoe-"+d.shoe)));if(r.root.userData.attire==="campus"){styles.add(d.shoe);if(d.accessory==="watch"){watches++;assert.ok(r.arms[0].joint.getObjectByName("staff-watch-face"));}}else{assert.equal(d.shoe,"work-shoe");assert.equal(r.root.getObjectByName("staff-watch-face"),undefined);}
+    poseStaffRig(r,"walking",.3,1.4);r.root.updateMatrixWorld(true);const soles=r.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y);assert.ok(Math.abs(Math.min(...soles))<.006);
+    let count=0,triangles=0;r.root.traverse(o=>{if(o.isMesh){count++;triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;}});assert.ok(count<=70&&triangles<=16000,id+" accessory budget "+count+"/"+triangles);
+   }
+   assert.ok(rigs[2].body.getObjectByName("staff-gmp-zip-pull"));
+  }finally{for(const r of rigs){const gs=new Set(),ms=new Set();r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}}
+ }
+ assert.equal(styles.size,3);assert.ok(watches>0);
+});
+
+
+import {staffMotionStyle,DEFAULT_MOTION_STYLE} from "../src/tycoon/art/staffLocomotion.ts";
+test("R8 trait and energy alter gait without changing contact anchors or work choreography",()=>{
+ const traits=["preciso","svelto","curioso","calmo","chiaro","negoziatore"];
+ assert.equal(new Set(traits.map(t=>JSON.stringify(staffMotionStyle(t,100,75)))).size,6);
+ assert.deepEqual(staffMotionStyle("svelto",10,95,true),DEFAULT_MOTION_STYLE);
+ assert.ok(staffMotionStyle("svelto",10,75).stride<staffMotionStyle("svelto",100,75).stride);
+ assert.ok(staffMotionStyle("svelto",100,75).cadence>staffMotionStyle("calmo",100,75).cadence);
+ const rig=createStaffRig("scientist","r8-motion","campus","Giulia Riva");const gs=new Set(),ms=new Set();rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+ try{
+  const signatures=new Set();let work=null;
+  for(const trait of traits)for(const energy of [10,100]){
+   rig.motionStyle=staffMotionStyle(trait,energy,75);
+   poseStaffRig(rig,"walking",.4,1.1);signatures.add(JSON.stringify([rig.legs[0].pivot.rotation.x,rig.arms[0].pivot.rotation.x,rig.head.rotation.y]));
+   for(let i=0;i<16;i++){poseStaffRig(rig,"walking",i*.1,i*Math.PI/8);rig.root.updateMatrixWorld(true);const soles=rig.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y);assert.ok(Math.abs(Math.min(...soles))<.006,trait+" contact");assert.ok(Math.max(...soles)<.23);}
+   poseStaffRig(rig,"working",1,0,{gesture:"rest",strength:0,work:"reactor"});
+   const angles=rig.arms.map(a=>[a.pivot.rotation.x,a.joint.rotation.x]);if(work)assert.deepEqual(angles,work);else work=angles;
+  }
+  assert.equal(signatures.size,12);
+ }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+});
+
+
+import {staffHalfStride,staffWalkPhase,staffLegSample} from "../src/tycoon/art/staffLocomotion.ts";
+test("R8b planted foot cancels steady forward travel and swing clears floor",()=>{
+ for(const trait of ["preciso","svelto","curioso","calmo","chiaro","negoziatore"])for(const energy of [10,100])for(const gait of [.35,.7,1]){
+  const style=staffMotionStyle(trait,energy,75),distance=.005,advance=staffWalkPhase(distance,style,gait);
+  for(const phase of [.2,.8,1.4,2]){
+   const a=staffLegSample(phase,0,style,gait),b=staffLegSample(phase+advance,0,style,gait);
+   assert.ok(a.stance&&b.stance);assert.ok(Math.abs(distance+b.z-a.z)<1e-8,trait+" planted drift");
+   assert.ok(Math.abs(-.19*Math.sin(a.hip)-.20*Math.sin(a.hip+a.knee)-a.z)<1e-8);
+  }
+  assert.ok(staffLegSample(1.5*Math.PI,0,style,gait).lift>0);
+  assert.equal(staffLegSample(Math.PI*.5,0,style,gait).lift,0);
+  assert.ok(staffHalfStride(style,gait)>0);
+ }
+ const rig=createStaffRig("operator","r8b-transition");const gs=new Set(),ms=new Set();rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+ try{
+  poseStaffRig(rig,"walking",.4,.4);const prior=captureStaffPose(rig);
+  poseStaffRig(rig,"walking",.5,.9);const intended=rig.legs.map(l=>[l.pivot.rotation.x,l.joint.rotation.x]);
+  blendStaffPose(rig,prior,1/60);assert.ok(rig.legs.every((l,i)=>Math.abs(l.pivot.rotation.x-intended[i][0])<1e-8&&Math.abs(l.joint.rotation.x-intended[i][1])<1e-8));
+  const old=captureStaffPose(rig);poseStaffRig(rig,"idle",.6,0);blendStaffPose(rig,old,1/60);assert.ok(Math.abs(rig.legs[0].pivot.rotation.x)>1e-6);
+  rig.root.updateMatrixWorld(true);assert.ok(Math.abs(Math.min(...rig.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y)))<.006);
+ }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+});
+
+
+import {staffReaction} from "../src/tycoon/art/staffPersonality.ts";
+import {applyStaffReaction} from "../src/tycoon/art/staffRig.ts";
+test("R9 social greeting, alternating speech and farewell preserve meetings and actual staff state",()=>{
+ const people=[{id:"a",roomId:"room",point:{x:0,z:0}},{id:"b",roomId:"room",point:{x:1.2,z:0}}];
+ const pair=planSocialPairs(people,new Map([["room",{bounds:{minX:-3,maxX:3,minZ:-3,maxZ:3},obstacles:[]}]]))[0];assert.ok(pair);
+ assert.equal(socialBeat(.8,pair,"a").gesture.kind,"greet");
+ assert.equal(socialBeat(2.2,pair,"a").gesture.kind,"speak");assert.equal(socialBeat(2.2,pair,"b").gesture.kind,"listen");
+ assert.equal(socialBeat(7.9,pair,"a").gesture.kind,"farewell");assert.equal(socialBeat(10,pair,"a").hold,false);
+ assert.equal(staffReaction("blocked",80,90,.9,0).kind,"concern");assert.equal(staffReaction("waiting",20,90,.9,0).kind,"fatigue");assert.equal(staffReaction("idle",90,90,.9,0).kind,"satisfaction");
+ for(const pose of ["walking","working","support","ready","resting"])assert.equal(staffReaction(pose,20,90,.9,0),null);
+ assert.equal(staffReaction("idle",20,90,.9,0,true),null);assert.equal(staffReaction("idle",20,90,.9,0,false,true),null);assert.equal(staffReaction("blocked",80,90,4,0),null);
+ const rig=createStaffRig("scientist","r9-social","campus","Giulia Riva"),gs=new Set(),ms=new Set();rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+ try{
+  const profile=staffPersonality("curioso");
+  poseStaffRig(rig,"waiting",2.2,0,{gesture:"rest",strength:0,social:socialBeat(2.2,pair,"a").gesture});applyStaffExpression(rig,"neutral",2.2,profile);
+  assert.ok(rig.face.mouth.every(m=>m.scale.y>.0045));applyStaffReaction(rig,{kind:"concern",strength:1});assert.equal(rig.root.userData.reaction,null);
+  poseStaffRig(rig,"blocked",3,0);const pos=rig.body.position.clone();applyStaffReaction(rig,{kind:"concern",strength:1});assert.equal(rig.root.userData.reaction,"concern");assert.ok(rig.body.position.equals(pos));
+  poseStaffRig(rig,"working",4,0,{gesture:"rest",strength:0,work:"reactor"});const before=captureStaffPose(rig);applyStaffReaction(rig,{kind:"satisfaction",strength:1});assert.deepEqual(captureStaffPose(rig).arms,before.arms);assert.equal(rig.root.userData.reaction,null);
+ }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+});
+
+
+import {socialRhythm} from "../src/tycoon/art/staffSocial.ts";
+test("R9b pair clocks vary, remain synchronized and never alter reserved paths",()=>{
+ const rhythms=Array.from({length:24},(_,i)=>socialRhythm("pair-"+i));assert.ok(new Set(rhythms.map(r=>r.delay)).size>3);assert.ok(new Set(rhythms.map(r=>r.turn)).size>2);assert.ok(new Set(rhythms.map(r=>r.reverse)).size===2);
+ const room={bounds:{minX:-4,maxX:4,minZ:-4,maxZ:4},obstacles:[]};
+ for(const distance of [1.2,2.4]){
+  const pair=planSocialPairs([{id:"a",roomId:"r",point:{x:0,z:0}},{id:"b",roomId:"r",point:{x:distance,z:0}}],new Map([["r",room]]))[0];assert.ok(pair);
+  const rhythm=socialRhythm(pair.key);assert.deepEqual(socialRhythm(pair.key),rhythm);assert.deepEqual(socialBeat(0,pair,"a",true).position,pair.homeA);
+  for(let t=0;t<100;t+=.05){const a=socialBeat(t,pair,"a",true),b=socialBeat(t,pair,"b",true);assert.equal(a.hold,b.hold);assert.equal(a.walking,b.walking);if(a.position&&b.position){assert.ok(Math.hypot(a.position.x-b.position.x,a.position.z-b.position.z)>=.75);assert.ok(a.position.x>=0&&b.position.x<=distance+1e-8);}if(a.gesture?.kind==="speak")assert.equal(b.gesture.kind,"listen");if(b.gesture?.kind==="speak")assert.equal(a.gesture.kind,"listen");}
+ }
+});
+test("R9b lounge and meal gestures vary while preserving the seated contact",()=>{
+ const lounge=new Set(Array.from({length:150},(_,i)=>seatedActivity("divano",i*.1,.37).gesture));assert.ok(lounge.has("settle")&&lounge.has("look")&&lounge.has("relax"));assert.ok(!lounge.has("eat")&&!lounge.has("drink"));
+ const rig=createStaffRig("operator","r9b-seat");const gs=new Set(),ms=new Set();rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+ try{const y=seatedLegs(.32*.82,1).bodyY;for(let i=0;i<120;i++){poseSeatedStaff(rig,"divano",.32*.82,1,i*.1);assert.equal(rig.body.position.y,y);assert.equal(rig.root.userData.seatBlend,1);rig.root.updateMatrixWorld(true);assert.ok(Math.abs(Math.min(...rig.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y)))<.006);}poseSeatedStaff(rig,"divano",.32*.82,1,1,true);assert.equal(rig.root.userData.seatedActivity,"relax");assert.equal(rig.head.rotation.y,0);}finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+});
+
+
+import {frameStaff} from "../src/tycoon/art/cameraMath.ts";
+test("R11.1 focused staff uses a dedicated tighter envelope without changing general camera limits",()=>{
+ let improved=0;
+ for(const aspect of [.46,1,1.78,2.2])for(const angle of [0,Math.PI/4,Math.PI/2,Math.PI*1.25])for(const rect of [{left:.04,top:.12,right:.96,bottom:.55},{left:.04,top:.12,right:.60,bottom:.9},{left:.04,top:.12,right:.96,bottom:.9}]){
+  const center={x:1,y:.89,z:-2},prior=frameRoom(2.4,2.4,1.5,aspect,angle,rect,center),next=frameStaff(aspect,angle,rect,center);
+  assert.ok(next.span<=prior.span+1e-8&&next.span>=CAMERA_MIN_ZOOM&&next.span<=CAMERA_MAX_ZOOM);assert.ok(Object.values(next.target).every(Number.isFinite));if(next.span<prior.span-.01)improved++;
+ }
+ assert.ok(improved>0,"focus should actually gain pixels in constrained layouts");
+});
+
+
+test("R11.2 material hierarchy and staff contact shadows preserve shared draw budget",()=>{
+ const relativeLuminance=m=>{const c=m.material.color;return .2126*c.r+.7152*c.g+.0722*c.b;};
+ const gmp=createStaffRig("operator","r11-ppe","gmp","Marco Riva"),lab=createStaffRig("scientist","r11-lab","lab","Elena Conti");
+ const parent=new THREE.Group(),batch=new StaffBatch(parent);
+ try{
+  const hood=gmp.head.getObjectByName("staff-gmp-hood"),coat=gmp.body.getObjectByName("staff-garment-gmp-suit"),sole=gmp.root.getObjectByName("staff-shoe-sole"),glove=gmp.root.getObjectByName("staff-hand-palm");
+  assert.ok(relativeLuminance(hood)>relativeLuminance(coat));assert.ok(relativeLuminance(coat)>relativeLuminance(sole));assert.ok(relativeLuminance(sole)>relativeLuminance(glove));
+  assert.ok(relativeLuminance(lab.body.getObjectByName("staff-garment-lab-coat"))<.8);
+  batch.setRigs([gmp,lab]);batch.update();assert.equal(batch.stats().batches,expectedStaffBatches([gmp,lab]));
+  const old=contactShadowPixels(32),newShadow=contactShadowPixels(32,1.55);const alpha=p=>p.filter((_,i)=>i%4===3).reduce((a,b)=>a+b,0);
+  assert.ok(alpha(newShadow)>alpha(old));assert.equal(newShadow[3],0);assert.equal(newShadow.length,old.length);
+  const shadows=new ContactShadows(parent,{name:"staff-test-shadow",opacity:.54,falloff:1.55,color:"#263C43"});try{shadows.update([{x:0,y:.004,z:0,width:.60,depth:.49}]);assert.equal(shadows.count,1);const mesh=parent.getObjectByName("staff-test-shadow");assert.equal(mesh.count,1);assert.equal(mesh.material.opacity,.54);assert.equal(mesh.material.depthWrite,false);}finally{shadows.dispose();}
+ }finally{batch.dispose();for(const r of [gmp,lab]){const gs=new Set(),ms=new Set();r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}}
+});
+
+
+import {staffSilhouette} from "../src/tycoon/art/staffSilhouette.ts";
+test("R11.3 horizontal silhouette exaggeration preserves rig contacts and improves head width",()=>{
+ const bodies=new Set();
+ for(let i=0;i<24;i++)for(const attire of ["campus","gmp"]){
+  const r=createStaffRig("scientist","r11-silhouette-"+i,attire,i%2?"Giulia Riva":"Marco Riva"),gs=new Set(),ms=new Set();r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+  try{const id=r.root.userData.identity,shape=staffSilhouette(id,attire);bodies.add(id.body);assert.deepEqual(r.root.userData.silhouetteProfile,shape);assert.equal(r.head.scale.y,1);assert.ok(r.head.scale.x>1&&r.head.scale.z>1);assert.equal(r.head.position.y,.99);
+   for(const a of r.arms){assert.equal(a.joint.position.y,-.19);assert.equal(a.end.position.y,-.172);}
+   for(const l of r.legs){assert.equal(l.joint.position.y,-.19);assert.equal(l.end.position.y,-.20);}
+   for(const pose of ["idle","walking","working"]){poseStaffRig(r,pose,.4,1.3);r.root.updateMatrixWorld(true);assert.ok(Math.abs(Math.min(...r.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y)))<.006);}
+   assert.ok(gs.size<=6&&ms.size<=12);
+  }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+ }
+ assert.equal(bodies.size,3);
+});
+
+
+test("R11.4 unchanged matrices never trigger redundant GPU uploads; changed rigs remain exact",()=>{
+ const output=new THREE.Group(),scene=new THREE.Scene();scene.add(output);
+ const rigs=Array.from({length:24},(_,i)=>createStaffRig("scientist","r11-mobile-"+i,"campus","Giulia Riva"));
+ const gs=new Set(),ms=new Set();for(const r of rigs){scene.add(r.root);r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});}
+ const batch=new StaffBatch(output);
+ try{
+  batch.setRigs(rigs);batch.update();const versions=()=>output.children.map(m=>m.instanceMatrix.version),before=versions();
+  batch.update(true);assert.deepEqual(versions(),before);assert.equal(batch.stats().matrixWrites,0);assert.equal(batch.stats().uploadedBuckets,0);assert.equal(batch.stats().matrixChecks,batch.stats().parts);
+  rigs[0].root.position.x=2.3;batch.update(true);assert.ok(batch.stats().matrixWrites>0&&batch.stats().matrixWrites<=70);assert.ok(batch.stats().uploadedBuckets<=12);
+  const moved=versions();batch.update(true);assert.deepEqual(versions(),moved);
+  batch.setDetail("distant");batch.update(true);assert.equal(batch.stats().matrixWrites,0);assert.ok(batch.stats().triangles<batch.stats().fullTriangles*.3);
+  const ray=new THREE.Raycaster(new THREE.Vector3(2.3,.69,4),new THREE.Vector3(0,0,-1));scene.updateMatrixWorld(true);assert.equal(batch.pick(ray),"r11-mobile-0");
+  batch.setRigs(rigs.slice(1));batch.update();assert.equal(batch.stats().parts,rigs.slice(1).reduce((n,r)=>{r.root.traverse(o=>{if(o.isMesh)n++;});return n;},0));assert.equal(batch.pick(ray),null);
+  const shadows=new ContactShadows(scene,{name:"r11-mobile-shadows"});
+  try{const pts=[{x:0,z:0,y:.004,width:.6,depth:.49},{x:2,z:0,y:.004,width:.6,depth:.49}];shadows.update(pts);const mesh=scene.getObjectByName("r11-mobile-shadows"),version=mesh.instanceMatrix.version;shadows.update(pts);assert.equal(shadows.matrixWrites,0);assert.equal(mesh.instanceMatrix.version,version);shadows.update([pts[0],{...pts[1],x:2.4}]);assert.equal(shadows.matrixWrites,1);assert.equal(mesh.instanceMatrix.version,version+1);shadows.update([]);assert.equal(mesh.count,0);}finally{shadows.dispose();}
+ }finally{batch.dispose();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+});
+
+
+import {staffHeadGeometry} from "../src/tycoon/art/staffHead.ts";
+test("R12a continuous head surface and genuine shaved scalp survive all LODs",()=>{
+ for(const detail of ["close","medium","distant"]){const g=staffHeadGeometry(detail);try{const p=g.attributes.position,n=g.attributes.normal;assert.equal(g.userData.staffShape,"sculpted-head");assert.ok(Array.from(p.array).every(Number.isFinite)&&Array.from(n.array).every(Number.isFinite));assert.ok(g.boundingBox.min.y>=-1.00001&&g.boundingBox.max.y<=1.00001);const base=new THREE.SphereGeometry(1,detail==="close"?16:detail==="medium"?10:6,detail==="close"?12:detail==="medium"?7:4);try{assert.ok(Array.from(p.array).some((v,i)=>Math.abs(v-base.attributes.position.array[i])>.015));for(let i=0;i<p.count;i++)if(p.getY(i)>=.44)assert.ok(Math.abs(p.getX(i)-base.attributes.position.getX(i))<1e-6&&Math.abs(p.getZ(i)-base.attributes.position.getZ(i))<1e-6);}finally{base.dispose();}}finally{g.dispose();}}
+ let shaved=0,styled=0;const out=new THREE.Group(),batch=new StaffBatch(out),rigs=[];const gs=new Set(),ms=new Set();
+ try{for(let i=0;i<64;i++){const r=createStaffRig("scientist","r12-head-"+i,"campus",i%2?"Marco Riva":"");rigs.push(r);r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});const skull=r.head.getObjectByName("staff-exposed-face"),hair=r.head.getObjectByName("staff-hair-shell");assert.equal(skull.geometry.userData.staffShape,"sculpted-head");if(r.root.userData.identity.hair==="shaved"){shaved++;assert.equal(hair,undefined);}else{styled++;assert.ok(hair);}assert.equal(r.head.position.y,.99);assert.equal(r.face.eyes.length,2);}
+ assert.ok(shaved>0&&styled>0);batch.setRigs(rigs);batch.update();assert.equal(batch.stats().batches,expectedStaffBatches(rigs));for(const detail of ["medium","distant","close"]){batch.setDetail(detail);assert.ok(out.children.some(o=>o.geometry.userData.staffShape==="sculpted-head"));assert.equal(batch.stats().batches,expectedStaffBatches(rigs));}
+ }finally{batch.dispose();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+});
+
+
+test("R12b overlapping articulated volumes preserve hinge continuity and existing grip/seat anchors",()=>{
+ const gs=new Set(),ms=new Set();
+ for(let i=0;i<24;i++)for(const attire of ["campus","lab","gmp"]){
+  const r=createStaffRig("scientist","r12b-limb-"+i,attire,i%2?"Giulia Riva":"Marco Riva");
+  r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+  try{
+   assert.equal(r.root.userData.limbFinish,"continuous-r12b");
+   const check=()=>{r.root.updateMatrixWorld(true);
+    for(const a of r.arms){const up=a.pivot.getObjectByName("staff-upper-sleeve"),elbow=a.joint.getObjectByName("staff-elbow-volume"),low=a.joint.getObjectByName("staff-forearm-volume");
+     assert.equal(a.joint.position.y,-.19);assert.equal(a.end.position.y,-.172);
+     assert.ok(new THREE.Box3().setFromObject(up).intersectsBox(new THREE.Box3().setFromObject(elbow)),"upper sleeve meets elbow");
+     assert.ok(new THREE.Box3().setFromObject(low).intersectsBox(new THREE.Box3().setFromObject(elbow)),"forearm meets elbow");
+     if(r.root.userData.outfit==="polo")assert.equal(elbow.material,low.material);
+    }
+    for(const l of r.legs){const up=l.pivot.getObjectByName("staff-thigh-volume"),k=l.joint.getObjectByName("staff-knee-volume"),low=l.joint.getObjectByName("staff-shin-volume");
+     assert.equal(l.joint.position.y,-.19);assert.equal(l.end.position.y,-.20);
+     assert.ok(new THREE.Box3().setFromObject(up).intersectsBox(new THREE.Box3().setFromObject(k)),"thigh meets knee");assert.ok(new THREE.Box3().setFromObject(low).intersectsBox(new THREE.Box3().setFromObject(k)),"shin meets knee");}
+    assert.ok(Math.abs(Math.min(...r.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y)))<.006);
+   };
+   for(const pose of ["idle","walking","working","support","blocked"])for(let j=0;j<8;j++){poseStaffRig(r,pose,j*.13,j*Math.PI/4);check();}
+   poseSeatedStaff(r,"divano",.32*.82,1,1.8);check();
+   let triangles=0;r.root.traverse(o=>{if(o.isMesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});assert.ok(triangles<=16000);
+  }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());gs.clear();ms.clear();}
+ }
+});
+
+
+import {staffGarmentProfile} from "../src/tycoon/art/staffWardrobe.ts";
+test("R12c seven wardrobe cuts remain distinct and preserve the rig and shared geometry budget",()=>{
+ const outfits=new Set(),signatures=new Set();
+ for(let i=0;i<32;i++)for(const [role,attire] of [["scientist","campus"],["scientist","lab"],["clinical","lab"],["operator","gmp"]]){
+  const r=createStaffRig(role,"r12c-cut-"+i,attire,i%2?"Giulia Riva":"Marco Riva"),gs=new Set(),ms=new Set();let triangles=0;r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;}});
+  try{const o=r.root.userData.outfit,p=staffGarmentProfile(o),m=r.body.getObjectByName("staff-garment-"+o);outfits.add(o);signatures.add(JSON.stringify(p));assert.equal(r.root.userData.garmentFinish,"tailored-r12c");assert.equal(m.scale.y,p.height);assert.ok(Math.abs(m.position.y+m.scale.y/2-.856)<1e-8);assert.ok(triangles<=16000&&gs.size<=6&&ms.size<=12);assert.ok(r.body.getObjectByName("staff-role-badge"));
+   if(o==="lab-coat")assert.equal(r.body.children.filter(x=>x.name==="staff-lab-coat-hem").length,2);
+   if(o==="gmp-suit")assert.equal(r.head.getObjectByName("staff-exposed-face"),undefined);
+   for(const a of r.arms){assert.equal(a.joint.position.y,-.19);assert.equal(a.end.position.y,-.172);}
+   for(const pose of ["idle","walking","working"]){poseStaffRig(r,pose,1,1.3);r.root.updateMatrixWorld(true);assert.ok(Math.abs(Math.min(...r.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y)))<.006);}
+  }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+ }
+ assert.equal(outfits.size,7);assert.equal(signatures.size,7);
+});
+
+
+test("R12d seven sculpted hairlines survive every LOD with a bounded shared batch count",()=>{
+ const styles=["crop","sweep","quiff","curls","bob","bun","ponytail"];
+ for(const detail of ["close","medium","distant"]){const shapes=new Set();for(const style of styles){const g=staffHairShell(detail,style);try{const p=g.attributes.position,n=g.attributes.normal;assert.equal(g.userData.staffHair,style);assert.ok(p.array.every(Number.isFinite)&&n.array.every(Number.isFinite));shapes.add(Array.from(p.array).map(x=>x.toFixed(5)).join(","));const w=g.parameters.widthSegments;for(let i=1;i<=w;i++)assert.ok(Math.abs(p.getY(i)-p.getY(0))<1e-6&&Math.abs(p.getX(i)-p.getX(0))<1e-6&&Math.abs(p.getZ(i)-p.getZ(0))<1e-6);assert.ok(g.boundingBox.max.y<1.16);}finally{g.dispose();}}assert.equal(shapes.size,7);}
+ const rigs=[],seen=new Set(),gs=new Set(),ms=new Set(),output=new THREE.Group(),batch=new StaffBatch(output);
+ try{for(let i=0;i<256&&seen.size<8;i++){const r=createStaffRig("scientist","r12d-hair-"+i,"campus");const h=r.root.userData.identity.hair;r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});rigs.push(r);seen.add(h);const shell=r.head.getObjectByName("staff-hair-shell");if(h==="shaved")assert.equal(shell,undefined);else assert.equal(shell.geometry.userData.staffHair,h);assert.equal(r.root.userData.hairFinish,"sculpted-r12d");}
+ assert.equal(seen.size,8);batch.setRigs(rigs);batch.update();assert.equal(batch.stats().batches,12);for(const detail of ["medium","distant","close"]){batch.setDetail(detail);assert.equal(batch.stats().batches,12);assert.equal(new Set(output.children.filter(o=>o.count>0&&o.geometry.userData.staffHair).map(o=>o.geometry.userData.staffHair)).size,7);}
  }finally{batch.dispose();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
 });

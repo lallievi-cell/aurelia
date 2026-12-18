@@ -1,6 +1,10 @@
 import * as THREE from "three";
 import type { StaffRig } from "./staffRig";
 import type { StaffDetail } from "./staffDetail";
+import { staffTailoredGeometry } from "./staffShape.ts";
+import { staffHairShell,type SculptedHair } from "./staffHair.ts";
+import {writeChangedInstance} from "./instanceUpdates.ts";
+import {staffHeadGeometry} from "./staffHead.ts";
 
 type Bucket={geometry:THREE.BufferGeometry;lod:Partial<Record<StaffDetail,THREE.BufferGeometry>>;material:THREE.MeshStandardMaterial|THREE.MeshBasicMaterial;mesh:THREE.InstancedMesh;capacity:number;parts:THREE.Mesh[]};
 /** Renderer-local GPU ownership. Source rigs retain all joints and own their CPU resources.
@@ -13,11 +17,16 @@ export class StaffBatch {
  private sourceParts=0;
  private sources:THREE.Group[]=[];
  private detail:StaffDetail="close";
+ private matrixWrites=0;
+ private matrixChecks=0;
+ private uploadedBuckets=0;
+ private readonly inverse=new THREE.Matrix4();
+ private readonly matrix=new THREE.Matrix4();
  constructor(parent:THREE.Object3D){this.parent=parent;}
  private key(part:THREE.Mesh){
   const g=part.geometry as THREE.BufferGeometry&{parameters?:object};
   const m=part.material as THREE.MeshStandardMaterial|THREE.MeshBasicMaterial;
-  return JSON.stringify([g.type,g.parameters,m.type,"roughness" in m?m.roughness:null,"metalness" in m?m.metalness:null,m.toneMapped,part.castShadow,part.receiveShadow]);
+  return JSON.stringify([g.type,g.parameters,g.userData.staffShape??null,m.type,"roughness" in m?m.roughness:null,"metalness" in m?m.metalness:null,m.toneMapped,part.castShadow,part.receiveShadow]);
  }
  getDetail(){return this.detail;}
  private geometryFor(bucket:Bucket){
@@ -26,8 +35,11 @@ export class StaffBatch {
   const source=bucket.geometry,medium=this.detail==="medium";
   // All source primitives are unit-sized; retain bounding dimensions and matrices.
   let geometry:THREE.BufferGeometry;
-  if(source.type==="SphereGeometry")geometry=new THREE.SphereGeometry(1,medium?10:6,medium?7:4);
+  if(source.userData.staffShape==="sculpted-head")geometry=staffHeadGeometry(this.detail);
+  else if(typeof source.userData.staffHair==="string")geometry=staffHairShell(this.detail,source.userData.staffHair as SculptedHair);
+  else if(source.type==="SphereGeometry")geometry=new THREE.SphereGeometry(1,medium?10:6,medium?7:4);
   else if(source.type==="CylinderGeometry")geometry=new THREE.CylinderGeometry(1,1,1,medium?8:5);
+  else if(source.type==="LatheGeometry")geometry=staffTailoredGeometry(this.detail);
   else return source;
   bucket.lod[this.detail]=geometry;
   return geometry;
@@ -70,17 +82,20 @@ export class StaffBatch {
   this.dirty=true;
  }
  update(animated=false){
+  this.matrixWrites=0;this.matrixChecks=0;this.uploadedBuckets=0;
   if(!animated&&!this.dirty)return;
   // Source transforms stay authoritative, including the hidden mesh's joint chain.
   for(const source of this.sources)source.updateWorldMatrix(true,true);
   this.parent.updateWorldMatrix(true,false);
-  const inverse=new THREE.Matrix4().copy(this.parent.matrixWorld).invert(),matrix=new THREE.Matrix4();
+  const inverse=this.inverse.copy(this.parent.matrixWorld).invert(),matrix=this.matrix;
   for(const bucket of this.buckets.values()){
    if(!bucket.parts.length)continue;
+   let changed=false;
    for(let i=0;i<bucket.parts.length;i++){
-    matrix.multiplyMatrices(inverse,bucket.parts[i]!.matrixWorld);bucket.mesh.setMatrixAt(i,matrix);
+    matrix.multiplyMatrices(inverse,bucket.parts[i]!.matrixWorld);this.matrixChecks++;
+    if(writeChangedInstance(bucket.mesh,i,matrix)){changed=true;this.matrixWrites++;}
    }
-   bucket.mesh.instanceMatrix.needsUpdate=true;
+   if(changed){bucket.mesh.instanceMatrix.needsUpdate=true;this.uploadedBuckets++;}
   }
   this.dirty=false;
  }
@@ -97,7 +112,7 @@ export class StaffBatch {
   return null;
  }
  invalidate(){this.dirty=true;}
- stats(){let triangles=0,fullTriangles=0;for(const b of this.buckets.values()){triangles+=(b.mesh.geometry.index?.count??b.mesh.geometry.attributes.position.count)/3*b.mesh.count;fullTriangles+=(b.geometry.index?.count??b.geometry.attributes.position.count)/3*b.mesh.count;}return {detail:this.detail,triangles,fullTriangles,parts:this.sourceParts,batches:[...this.buckets.values()].filter(b=>b.mesh.count>0).length,allocated:[...this.buckets.values()].reduce((s,b)=>s+b.capacity,0)};}
+ stats(){let triangles=0,fullTriangles=0;for(const b of this.buckets.values()){triangles+=(b.mesh.geometry.index?.count??b.mesh.geometry.attributes.position.count)/3*b.mesh.count;fullTriangles+=(b.geometry.index?.count??b.geometry.attributes.position.count)/3*b.mesh.count;}return {detail:this.detail,triangles,fullTriangles,matrixChecks:this.matrixChecks,matrixWrites:this.matrixWrites,uploadedBuckets:this.uploadedBuckets,parts:this.sourceParts,batches:[...this.buckets.values()].filter(b=>b.mesh.count>0).length,allocated:[...this.buckets.values()].reduce((s,b)=>s+b.capacity,0)};}
  dispose(){
   for(const bucket of this.buckets.values()){bucket.mesh.removeFromParent();bucket.mesh.dispose();bucket.geometry.dispose();for(const geometry of Object.values(bucket.lod))geometry.dispose();bucket.material.dispose();}
   this.buckets.clear();this.sources=[];this.sourceParts=0;this.dirty=true;

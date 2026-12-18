@@ -900,6 +900,9 @@ try{
    assert.equal(await portrait.getAttribute("data-art-state"),"ready");
    assert.ok(["campus","lab","gmp"].includes(await portrait.getAttribute("data-attire")));
    assert.ok(await portrait.locator("img").evaluate(img=>img.complete&&img.naturalWidth===192&&img.naturalHeight===192),"character portrait did not decode");
+   const identity=JSON.parse(await portrait.getAttribute("data-staff-identity"));
+   assert.ok(identity.skin&&identity.hair&&identity.face&&identity.body&&identity.presentation);
+   const portraitSrc=await portrait.locator("img").getAttribute("src");
    await token.click();
    const dossier=staff.getByTestId("personnel-dossier");
    await dossier.waitFor({state:"visible"});
@@ -909,6 +912,8 @@ try{
    await contextPortrait.locator("img").waitFor({state:"visible",timeout:20000});
    assert.equal(await contextPortrait.getAttribute("data-attire"),await portrait.getAttribute("data-attire"));
    assert.ok(await contextPortrait.locator("img").evaluate(img=>img.complete&&img.naturalWidth===192));
+   assert.deepEqual(JSON.parse(await contextPortrait.getAttribute("data-staff-identity")),identity);
+   assert.equal(await contextPortrait.locator("img").getAttribute("src"),portraitSrc,"same member and attire must use exactly the same portrait");
    assert.equal(await dossier.getByTestId("staff-context-location").evaluate(el=>el.scrollWidth>el.clientWidth+2),false);
    assert.equal(await staff.getByTestId("personnel-promotion").count(),0,"opening personnel must not replay old promotions");
    const realSkill=await page.evaluate(id=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).staff.find(s=>s.id===id).skill,operator.id);
@@ -935,10 +940,18 @@ try{
    assert.equal(await staff.getAttribute("data-view"),"recruitment");
    const candidates=staff.getByTestId("recruit-gallery").locator('[data-testid^="recruit-token-"]');
    if(await candidates.count()>0){
-     await candidates.first().click();
+     const candidate=candidates.first();
+     const candidateId=(await candidate.getAttribute("data-testid")).slice("recruit-token-".length);
+     const candidatePortrait=candidate.getByTestId("personnel-portrait-"+candidateId);
+     await candidatePortrait.locator("img").waitFor({state:"visible",timeout:20000});
+     const candidateImage=await candidatePortrait.locator("img").getAttribute("src");
+     await candidate.click();
      const comparison=staff.getByTestId("recruit-comparison");
      await comparison.waitFor({state:"visible"});
      assert.equal(await comparison.locator('[data-testid^="recruit-profile-"]').count(),1);
+     const comparisonPortrait=comparison.getByTestId("personnel-portrait-"+candidateId);
+     await comparisonPortrait.locator("img").waitFor({state:"visible",timeout:20000});
+     assert.equal(await comparisonPortrait.locator("img").getAttribute("src"),candidateImage);
      if(await candidates.count()>1){
        const next=await comparison.getByRole("combobox",{name:"Aggiungi candidato al confronto"}).locator("option").nth(1).getAttribute("value");
        assert.ok(next);
@@ -980,6 +993,10 @@ try{
    // Exercise the real allocation action, not merely the disclosure.
    // Reuse the equipped, staffed pilot created earlier in this scenario.
    const pilotOperator=roster.locator('article[data-staff-id="'+operator.id+'"]');
+   const rosterPortrait=pilotOperator.getByTestId("personnel-portrait-"+operator.id);
+   await rosterPortrait.scrollIntoViewIfNeeded();
+   await rosterPortrait.locator("img").waitFor({state:"visible",timeout:20000});
+   assert.deepEqual(JSON.parse(await rosterPortrait.getAttribute("data-staff-identity")),identity);
    await pilotOperator.getByRole("button",{name:"Panchina",exact:true}).click();
    await page.waitForFunction(id=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).staff.find(s=>s.id===id)?.roomId==null,operator.id);
    await vacancyBoard.locator("summary").click();

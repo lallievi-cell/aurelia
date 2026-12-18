@@ -34,3 +34,16 @@ export function expressionSample(expression:Expression,time:number,seed:number,p
  const blink=reduced?0:Math.max(0,1-Math.abs(p-.12)/.12);
  return {eye:Math.max(.09,e.eye*(1-.91*blink)),brow:e.brow*profile.expressiveness,mouth:e.mouth*profile.expressiveness,tilt:e.tilt*profile.attention};
 }
+
+/** Brief expressive beats reflect existing conditions; no invented event or stat mutation. */
+export type StaffReaction="concern"|"fatigue"|"satisfaction";
+export function staffReaction(pose:StaffRigPose,energy:number|undefined,morale:number|undefined,time:number,seed:number,reduced=false,occupied=false):{kind:StaffReaction;strength:number}|null{
+ if(reduced||occupied||!["idle","waiting","blocked"].includes(pose))return null;
+ const kind:StaffReaction|null=pose==="blocked"?"concern":typeof energy==="number"&&energy<35?"fatigue":typeof morale==="number"&&morale>=83?"satisfaction":null;
+ if(!kind)return null;
+ const period=kind==="concern"?9:kind==="fatigue"?14:16;
+ const age=((time+seed*period)%period+period)%period;
+ if(age>=1.8)return null;
+ const strength=Math.sin(Math.PI*age/1.8)**2;
+ return strength>.015?{kind,strength}:null;
+}

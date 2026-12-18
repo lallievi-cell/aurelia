@@ -2,7 +2,7 @@ import { idleSegmentClear,type IdleRoute } from "./staffIdleRoutes.ts";
 import type { PointXZ,BoundsXZ } from "./staffStance.ts";
 export type SocialCandidate={id:string;roomId:string;point:PointXZ;eligible?:boolean;idleRoute?:IdleRoute};
 export type SocialPair={key:string;a:string;b:string;roomId:string;homeA:PointXZ;homeB:PointXZ;meetA:PointXZ;meetB:PointXZ;travel:number};
-export type SocialGesture={kind:"speak"|"listen";strength:number;phase:number;partnerId:string};
+export type SocialGesture={kind:"greet"|"speak"|"listen"|"farewell";strength:number;phase:number;partnerId:string};
 const distance=(a:PointXZ,b:PointXZ)=>Math.hypot(a.x-b.x,a.z-b.z);
 const point=(a:PointXZ,b:PointXZ,t:number):PointXZ=>({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t});
 /** Reserve both approach segments against every other home, patrol and existing meeting.
@@ -28,19 +28,33 @@ export function planSocialPairs(people:readonly SocialCandidate[],rooms:Readonly
  }
  return pairs;
 }
-export function socialBeat(age:number,pair:SocialPair,id:string):{gesture:SocialGesture|null;soloAge:number;hold:boolean;position:PointXZ|null;face:PointXZ|null;walking:boolean}{
- const t=Math.max(0,age)%(28+pair.travel*2),partnerId=id===pair.a?pair.b:pair.a;
+export function socialBeat(age:number,pair:SocialPair,id:string,varied=false):{gesture:SocialGesture|null;soloAge:number;hold:boolean;position:PointXZ|null;face:PointXZ|null;walking:boolean}{
+ const rhythm=varied?socialRhythm(pair.key):{delay:0,turn:1.5,period:28,reverse:false};
+ const elapsed=Math.max(0,age),t=elapsed<rhythm.delay?-1:(elapsed-rhythm.delay)%(rhythm.period+pair.travel*2),partnerId=id===pair.a?pair.b:pair.a;
+ if(t<0)return {gesture:null,soloAge:0,hold:true,position:id===pair.a?pair.homeA:pair.homeB,face:null,walking:false};
  const home=id===pair.a?pair.homeA:pair.homeB,meet=id===pair.a?pair.meetA:pair.meetB,other=id===pair.a?pair.meetB:pair.meetA;
- const start=1.6,arrive=start+pair.travel,speakStart=arrive,speakEnd=speakStart+6,leave=speakEnd+.7,returned=leave+pair.travel,soloStart=returned+.7;
- if(t<start)return {gesture:null,soloAge:0,hold:true,position:home,face:other,walking:false};
+ const start=1.6,arrive=start+pair.travel,speakStart=arrive,speakEnd=speakStart+4*rhythm.turn,leave=speakEnd+.7,returned=leave+pair.travel,soloStart=returned+.7;
+ if(t<start){
+  // Greeting in place only when close enough; distant pairs approach first.
+  const strength=pair.travel===0&&t>=.25?Math.max(0,Math.min(1,(t-.25)/.25,(start-t)/.35)):0;
+  return {gesture:strength>0?{kind:"greet",strength,phase:t*6,partnerId}:null,soloAge:0,hold:true,position:home,face:other,walking:false};
+ }
  if(t<arrive)return {gesture:null,soloAge:0,hold:true,position:point(home,meet,(t-start)/pair.travel),face:meet,walking:true};
  if(t<speakEnd){
-  const u=t-speakStart,turn=Math.min(3,Math.floor(u/1.5)),p=u%1.5;
-  const strength=Math.min(1,p/.25,(1.5-p)/.25);
-  return {gesture:{kind:(turn%2===0)===(id===pair.a)?"speak":"listen",strength,phase:u*5,partnerId},soloAge:0,hold:true,position:meet,face:other,walking:false};
+  const u=t-speakStart,turn=Math.min(3,Math.floor(u/rhythm.turn)),p=u%rhythm.turn;
+  const strength=Math.max(0,Math.min(1,p/.25,(rhythm.turn-p)/.25));
+  const first=(id===pair.a)!==rhythm.reverse;
+  return {gesture:{kind:(turn%2===0)===first?"speak":"listen",strength,phase:u*5,partnerId},soloAge:0,hold:true,position:meet,face:other,walking:false};
  }
- if(t<leave)return {gesture:null,soloAge:0,hold:true,position:meet,face:home,walking:false};
+ if(t<leave){const u=t-speakEnd;return {gesture:{kind:"farewell",strength:Math.max(0,Math.min(1,u/.16,(leave-t)/.20)),phase:u*6,partnerId},soloAge:0,hold:true,position:meet,face:other,walking:false};}
  if(t<returned)return {gesture:null,soloAge:0,hold:true,position:point(meet,home,(t-leave)/pair.travel),face:home,walking:true};
  if(t<soloStart)return {gesture:null,soloAge:0,hold:true,position:home,face:null,walking:false};
  return {gesture:null,soloAge:t-soloStart,hold:false,position:null,face:null,walking:false};
+}
+
+/** Pair-local deterministic scheduling; keeps both agents on the same clock. */
+export function socialRhythm(key:string){
+ let h=2166136261;for(let i=0;i<key.length;i++)h=Math.imul(h^key.charCodeAt(i),16777619);
+ const n=h>>>0;
+ return {delay:1+(n%7)*.55,turn:1.25+((n>>>5)%5)*.15,period:25+((n>>>10)%9),reverse:((n>>>15)&1)===1};
 }

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ThreeCampus } from "@/tycoon/threeCampus";
+import type { StaffAttire } from "@/tycoon/art/staffAttire";
 import type { EquipmentPreview } from "@/tycoon/art/equipmentPreview";
 import { type Game, type RoomType } from "@/tycoon/model";
 import { Box } from "lucide-react";
@@ -22,6 +23,7 @@ export interface Campus3DProps {
   onSelectRoom: (roomId: string) => void;
   onSelectSlot?:(roomId:string,index:number)=>void;
   onSelectStaff?:(staffId:string)=>void;
+  onSelectedAttire?:(value:{id:string;attire:StaffAttire}|null)=>void;
   onSelectTile: (cell: { c: number; r: number }) => void;
   onSelectParcel: (parcelId: string) => void;
   onMoveRoom?: (roomId: string, targetCell: { c: number; r: number }) => void;
@@ -47,6 +49,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   onSelectRoom,
   onSelectSlot,
   onSelectStaff,
+  onSelectedAttire,
   onSelectTile,
   onSelectParcel,
   onMoveRoom,
@@ -73,6 +76,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
         },
         onSelectSlot:(roomId,index)=>onSelectSlot?.(roomId,index),
         onSelectStaff:id=>onSelectStaff?.(id),
+        onSelectedAttire,
         onSelectTile: (cell) => {
           onSelectTile(cell);
         },
@@ -136,13 +140,14 @@ export const Campus3D: React.FC<Campus3DProps> = ({
         onSelectRoom,
         onSelectSlot,
         onSelectStaff,
+        onSelectedAttire,
         onSelectTile,
         onSelectParcel,
         onMoveRoom,
         onDemolishTile,
       });
     }
-  }, [onSelectRoom, onSelectSlot, onSelectStaff,onSelectTile, onSelectParcel, onMoveRoom, onDemolishTile]);
+  }, [onSelectRoom, onSelectSlot, onSelectStaff,onSelectedAttire,onSelectTile, onSelectParcel, onMoveRoom, onDemolishTile]);
 
   useEffect(()=>{campusRef.current?.setPlayback(playing,speed);},[playing,speed]);
 

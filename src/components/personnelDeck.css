@@ -143,3 +143,9 @@
 .aurelia-staff-location strong{font-size:.8rem;line-height:1.2}
 .aurelia-staff-location button{white-space:normal;min-height:44px;width:100%}
 @media(max-width:360px){.aurelia-staff-location{grid-template-columns:1fr}}
+
+/* R10: preserve roster row geometry while using the shared real character art. */
+.aurelia-roster-portrait{display:block;width:44px;min-width:44px;align-self:start;flex:none}
+.aurelia-roster-portrait .aurelia-personnel-emblem{width:44px;height:44px;aspect-ratio:1;min-height:0;padding:2px}
+.aurelia-roster-portrait .aurelia-personnel-emblem[data-art-state="ready"]{padding:0}
+.aurelia-roster-portrait .aurelia-personnel-emblem .atelier-icon{width:20px;height:20px}

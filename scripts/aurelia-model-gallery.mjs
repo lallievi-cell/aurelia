@@ -87,6 +87,37 @@ try{
    const name=family+"-"+label+".png";await page.screenshot({path:out+"/"+name,fullPage:true,timeout:60000});report.screenshots.push(name);
   }
  }
+ await page.goto("http://127.0.0.1:8081/?family=cast",{waitUntil:"domcontentloaded"});
+ await page.locator('body[data-ready="true"]').waitFor({timeout:60000});
+ assert.equal(await page.locator(".asset canvas").count(),8);
+ const cast=await page.locator(".asset").evaluateAll(cards=>cards.map(c=>({id:c.dataset.asset,version:Number(c.dataset.rigVersion),identity:JSON.parse(c.dataset.identity)})));
+ assert.equal(new Set(cast.map(c=>c.identity.hair)).size,8,"each hairstyle must be visible in the cast gallery");
+ assert.ok(cast.every(c=>c.version===13));
+ assert.equal(new Set(cast.map(c=>c.identity.presentation)).size,3);
+ report.cast=cast;
+ for(const [label,action] of [["front",null],["working","Al lavoro"],["side","Ruota vista"],["back","Ruota vista"]]){
+  if(action)await page.getByRole("button",{name:action,exact:true}).click();
+  await page.waitForTimeout(500);
+  const name="cast-"+label+".png";await page.screenshot({path:out+"/"+name,fullPage:true,timeout:60000});report.screenshots.push(name);
+ }
+ await page.getByRole("button",{name:"Primo piano",exact:true}).click();
+ await page.getByRole("button",{name:"Ruota vista",exact:true}).click();
+ await page.getByRole("button",{name:"Ruota vista",exact:true}).click();
+ await page.getByRole("button",{name:"In attesa",exact:true}).click();
+ await page.screenshot({path:out+"/cast-portraits.png",fullPage:true,timeout:60000});report.screenshots.push("cast-portraits.png");
+ await page.getByRole("button",{name:"Scala campus",exact:true}).click();
+ await page.screenshot({path:out+"/cast-campus-scale.png",fullPage:true,timeout:60000});report.screenshots.push("cast-campus-scale.png");
+ await page.goto("http://127.0.0.1:8081/?family=outfits",{waitUntil:"domcontentloaded"});
+ await page.locator('body[data-ready="true"]').waitFor({timeout:60000});
+ assert.equal(await page.locator(".asset canvas").count(),4);
+ const outfits=await page.locator(".asset").evaluateAll(cards=>cards.map(c=>c.dataset.outfit));assert.deepEqual(outfits,["shirt","polo","knit","jacket"]);report.outfits=outfits;
+ await page.screenshot({path:out+"/outfits-front.png",fullPage:true,timeout:60000});report.screenshots.push("outfits-front.png");
+ await page.getByRole("button",{name:"Ruota vista",exact:true}).click();
+ await page.screenshot({path:out+"/outfits-side.png",fullPage:true,timeout:60000});report.screenshots.push("outfits-side.png");
+ await page.goto("http://127.0.0.1:8081/?family=motion",{waitUntil:"domcontentloaded"});
+ await page.locator('body[data-ready="true"]').waitFor({timeout:60000});assert.equal(await page.locator(".asset canvas").count(),6);
+ const motion=await page.locator(".asset").evaluateAll(cards=>cards.map(c=>c.dataset.motionStyle));assert.equal(new Set(motion).size,6);report.motionStyles=motion.map(s=>JSON.parse(s));
+ for(let i=0;i<4;i++){const name="motion-phase-"+i+".png";await page.screenshot({path:out+"/"+name,fullPage:true,timeout:60000});report.screenshots.push(name);await page.getByRole("button",{name:"Fase successiva",exact:true}).click();}
  assert.deepEqual(report.errors,[]);
 }finally{
  await writeFile(out+"/report.json",JSON.stringify(report,null,2));

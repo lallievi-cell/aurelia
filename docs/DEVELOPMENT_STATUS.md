@@ -1,3 +1,9 @@
+## 2026-12-18 — R12 integration and MG7 resumption
+R12 exact Engine 50187281199, HUD 50187281176, Starter Art 50187281963 and Visual Evidence 50187281147 passed; merged #150 at 62aebcc. R12 Pages 50227126056 pending at integration start. R12e actual image audit in PR #150 comment 7830484335: technical pass, commercial art parity and physical phone FPS not approved. Resume MG7 instead of more small primitive character revisions. Reconcile #140 cumulative MG7.2a/b/c.1 against R12 main; preserve latest staff portraits, live wardrobe, character focus and milestone repair. Exact integrated Engine/HUD and Pages gates required; no simulation or save changes. Next after reconciliation: MG7.2c.2 contract workspace inner hierarchy.
+
+## 2026-12-17 — MG6.3c release repair
+Pages 50167313652 failed on desktop first-delivery growth action timeout after screenshot; previous MG6.3b Pages 50165092609 succeeded. First-delivery certificate now remains until dismissed or growth chosen rather than expiring during reading. Ordinary notifications keep their existing durations. No save or engine changes; exact CI and Pages must pass. Staff R4 has separate rig validation fixes pending.
+
 ## 2026-12-17 — MG7 responsive consolidation
 HUD 50159267097 on 86f4f9c1: desktop, portrait and landscape passed all workflows; 667x375 failed foundation vertical fit. Engine 50159267007 passed. Compact layout fix 8525d555 retains image assets, copy and 44px controls; exact retest required. Screenshot and bounds now retained even on fit failure. #136/#137 retargeted to main to enable existing CI, not merged; cumulative candidate includes preceding fixes. Keep main at verified release until gates pass. No physical device visual approval.
 

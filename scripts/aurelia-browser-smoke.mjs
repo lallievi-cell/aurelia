@@ -116,6 +116,11 @@ async function run(profile){
     await assign("operator","pilot");
     const assignedAgents=await checkStaffAgents(page);
     for(const a of initialAgents)assert.equal(assignedAgents.find(r=>r.id===a.id)?.meshId,a.meshId,"staff mesh must survive room construction and assignment");
+    for(const a of initialAgents){
+      assert.equal(a.rigVersion,13,"updated rig must be rendered");
+      assert.ok(a.identity?.skin&&a.identity?.hair&&a.identity?.body&&a.identity?.face,"rendered staff identity must exist");
+      assert.deepEqual(assignedAgents.find(r=>r.id===a.id)?.identity,a.identity,"identity survives room/attire changes");
+    }
     result.steps.push("persistent-staff-agents");
     await build("qc");
     await equip("qc","bilancia");
@@ -356,9 +361,16 @@ async function run(profile){
     const beforeFocus=JSON.parse(await staffCanvas.getAttribute("data-render-stats")||"{}").frames??0;
     await page.getByRole("button",{name:"Inquadra dipendente 3D",exact:true}).click();
     await page.waitForFunction(before=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.frames>before&&s.camera?.moving===false;},beforeFocus);
+    const framing=JSON.parse(await staffCanvas.getAttribute("data-staff-framing")||"null");
+    assert.ok(framing?.id===operator.id&&Number.isFinite(framing.headToGroundPx)&&framing.headToGroundPx>0,"focused character must have measurable screen size");
+    result.staffFraming={beforeRotation:framing};
     const focusAngle=JSON.parse(await staffCanvas.getAttribute("data-render-stats")||"{}").camera.angle;
     await page.getByRole("button",{name:"Ruota 3D a destra",exact:true}).click();
     await page.waitForFunction(({id,angle})=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.camera?.focusedStaffId===id&&s.camera.moving===false&&Math.abs(Math.cos(s.camera.angle-angle))<.05&&!!s.camera.safeRect;},{id:operator.id,angle:focusAngle},{timeout:15000});
+    const rotatedFraming=JSON.parse(await staffCanvas.getAttribute("data-staff-framing")||"null");
+    assert.ok(rotatedFraming?.id===operator.id&&rotatedFraming.headToGroundPx>0);
+    result.staffFraming.afterRotation=rotatedFraming;
+    await snap("07b-character-focus");
     const statusBadges=JSON.parse(await staffCanvas.getAttribute("data-staff-status-badges")||"[]");
     assert.equal(statusBadges.length,1,"normal map shows only the selected staff status");
     assert.equal(statusBadges[0].id,operator.id);
@@ -393,6 +405,10 @@ async function run(profile){
     await staffSheet.waitFor({state:"visible"});
     assert.equal(await staffSheet.getAttribute("data-staff-id"),operator.id);
     assert.equal(await staffSheet.getByTestId("staff-inspector-pose").count(),1);
+    const mapPortrait=staffSheet.getByTestId("personnel-portrait-"+operator.id);
+    await page.waitForFunction(id=>{const c=document.querySelector('[data-testid="campus-scene"] canvas');const p=document.querySelector('[data-testid="staff-inspector"] [data-testid="personnel-portrait-'+id+'"]');const a=JSON.parse(c?.dataset.staffAgents||"[]").find(a=>a.id===id);return !!a&&!!p&&p.dataset.attire===a.attire&&p.dataset.staffIdentity===JSON.stringify(a.identity);},operator.id,{timeout:15000});
+    await mapPortrait.locator("img").waitFor({state:"visible",timeout:20000});
+    result.steps.push("staff-portrait-live-identity");
     await checkLayout(page,name+" staff inspector");
     await snap("08-staff-inspector");
     result.steps.push("staff-canvas-picking");
