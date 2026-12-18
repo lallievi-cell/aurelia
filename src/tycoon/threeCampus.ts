@@ -242,6 +242,7 @@ export class ThreeCampus {
   private renderedFrames=0;
   private lastRebuildMs=0;
   private lastEvidenceMs=0;
+  private lastEvidenceSceneBuilds=-1;
   private activityMotions:{object:THREE.Object3D;points:THREE.Vector3[];age:number;duration:number;kind:"transfer"|"reward"}[]=[];
   private eventKeys=new Set<string>();
   private eventWeek=-1;
@@ -1768,6 +1769,7 @@ export class ThreeCampus {
     });
     addRoomSignage(envelope.root,room.type,roomW,roomD,wallHeight,smartDoor.exists?smartDoor.wall:undefined,ROOM_ART[room.type]?.trim??"#64928C");
     envelope.setViewAngle(this.cameraAngle);
+    envelope.root.userData.roomId=room.id;
     this.roomEnvelopes.push(envelope);
     roomRoot.add(envelope.root);
 
@@ -2572,9 +2574,13 @@ export class ThreeCampus {
       this.layoutStaffStatusBadges();
       this.staffContactShadows?.update(this.staffAgents.map(a=>({x:a.group.position.x,z:a.group.position.z,y:a.currentPos.y+.004,width:.60,depth:.49})));
       this.renderer.render(this.scene, this.camera);
+      delete this.renderer.domElement.dataset.renderError;
       this.renderedFrames++;this.frameDirty=false;
-      if(now-this.lastEvidenceMs>=500||!continuous){
+      // Publish every rebuilt scene on its first successfully rendered frame.
+      // A short continuous animation followed by an idle frame must not hide a topology change.
+      if(this.lastEvidenceSceneBuilds!==this.sceneBuilds||now-this.lastEvidenceMs>=500||!continuous){
         this.lastEvidenceMs=now;
+        this.lastEvidenceSceneBuilds=this.sceneBuilds;
         // Screen-space evidence for real canvas interaction tests, not invisible hit areas.
         const room=this.currentGame?.rooms.find(r=>r.id===this.selectedRoomId);
         const targets=room?anchorTiles(room).flatMap((anchor,index)=>{
@@ -2614,8 +2620,11 @@ export class ThreeCampus {
         const info=this.renderer.info;
         this.renderer.domElement.dataset.renderStats=JSON.stringify({campus:{cols:this.cols,rows:this.rows},tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,selectionRoomId:this.selectionGroup.getObjectByName("aurelia-room-selection")?.userData.roomId??null,roomLabels:{total:this.roomLabels.length,visible:this.placedRoomLabels},rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,staffContactShadows:this.staffContactShadows?.count??0,staffShadowMatrixWrites:this.staffContactShadows?.matrixWrites??0,staffBatch:this.staffBatch.stats(),equipmentBatch:this.starterArt.reduce((total,e)=>({sourceParts:total.sourceParts+e.batch.sourceParts,drawParts:total.drawParts+e.batch.drawParts,instances:total.instances+e.batch.instances,batches:total.batches+e.batch.batches}),{sourceParts:0,drawParts:0,instances:0,batches:0}),shadowFrame:this.lightRig?.getFrame()??null,productionEffects:{week:this.eventWeek,...this.eventCounts,active:this.activityMotions.length},shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,y:this.camTarget.y,z:this.camTarget.z,moving:!!this.cameraMotion,focusedRoomId:this.focusedRoomId,focusedStaffId:this.focusedStaffId,safeRect:this.focusRect},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,roomSigns:this.buildingsGroup.getObjectsByProperty("name","aurelia-room-plaque").map(p=>({roomId:p.parent?.parent?.parent?.parent?.userData.roomId,...p.userData,visible:p.parent?.visible})),corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null,roomEnvelopes:this.roomEnvelopes.map(e=>e.root.userData),floors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>typeof c.userData.finish==="string").map(c=>({roomId:r.userData.roomId,finish:c.userData.finish}))),interiors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>c.name.startsWith("aurelia-interior-")).map(c=>({roomId:r.userData.roomId,...c.userData})))});
       }
-    } catch {
-      // Catch transient context loss on mobile
+    } catch (error) {
+      // Context-loss recovery is handled by the dedicated WebGL event listener.
+      // Keep diagnostic information and retry a dirty frame rather than silently freezing.
+      this.renderer.domElement.dataset.renderError=String(error);
+      this.frameDirty=true;
     }
   }
 

@@ -2413,3 +2413,37 @@ test("M3 flexible shells are opt-in for expanded campuses and preserve legacy ec
  assert.equal(typeof removed,"object");
  assert.equal(removed.pendingCash.filter(e=>e.kind==="assetSale").at(-1).amount,33750);
 });
+
+
+test("M3.1c manual entrance controls the actual route, survives reload and falls back safely",()=>{
+ let {game:g}=simulator.setupPilot(model.newGame("Door editing","sintesi",2));
+ const qc=g.rooms.find(r=>r.type==="qc"),pilot=g.rooms.find(r=>r.type==="pilot");
+ const before=structuredClone(g),nav=navigation.campusNavigation(g);
+ const initial=nav.doors.get(qc.id),options=navigation.doorCandidates(g,qc).filter(d=>nav.reachable.has(navigation.cellKey(d.outside)));
+ const alternate=options.find(d=>navigation.cellKey(d.outside)!==navigation.cellKey(initial.outside));
+ assert.ok(alternate,"QC has two existing connected western entrances");
+ const pref=navigation.doorPreferenceOf(qc,alternate);
+ const oldRoute=navigation.doorRoute(nav,pilot.id,qc.id);
+ const edited=model.setRoomDoor(g,qc.id,pref);
+ assert.equal(typeof edited,"object");assert.deepEqual(g,before);
+ assert.equal(edited.cash,g.cash);assert.equal(edited.week,g.week);
+ assert.deepEqual(edited.jobs,g.jobs);assert.deepEqual(edited.pendingCash,g.pendingCash);
+ assert.deepEqual(edited.rooms.find(r=>r.id===qc.id).slots,qc.slots);
+ const next=navigation.campusNavigation(edited);
+ assert.deepEqual(next.doors.get(qc.id),alternate);
+ assert.notDeepEqual(navigation.doorRoute(next,pilot.id,qc.id),oldRoute);
+ const qa=edited.staff.find(s=>s.roomId===qc.id);
+ if(qa)assert.deepEqual(edited.staffMotion[qa.id].target,alternate.inside);
+ const loaded=model.normalize(JSON.parse(JSON.stringify(edited)));
+ assert.deepEqual(navigation.campusNavigation(loaded).doors.get(qc.id),alternate);
+ for(const invalid of [{side:"X",offset:0},{side:"W",offset:-1},{side:"W",offset:1.5},{side:"W",offset:100}]){
+   assert.equal(typeof model.setRoomDoor(edited,qc.id,invalid),"string");
+ }
+ assert.equal(typeof model.setRoomDoor(edited,"hq",{side:"E",offset:0}),"string");
+ const reset=model.setRoomDoor(loaded,qc.id,null);
+ assert.deepEqual(navigation.campusNavigation(reset).doors.get(qc.id),initial);
+ const broken=model.removeCorridor(loaded,alternate.outside.c,alternate.outside.r);
+ assert.notDeepEqual(navigation.campusNavigation(broken).doors.get(qc.id),alternate);
+ assert.deepEqual(broken.rooms.find(r=>r.id===qc.id).doorPreference,pref);
+ assert.equal(navigation.campusNavigation(broken).rooms.has(qc.id),true);
+});

@@ -14,6 +14,7 @@ import type { EquipmentPreview } from "@/tycoon/art/equipmentPreview";
 import { equipmentEvents } from "@/tycoon/art/equipmentEvents";
 import { AtelierBuildCatalog } from "./atelier/AtelierBuildCatalog";
 import { ParcelDossier } from "./atelier/ParcelDossier";
+import { RoomDoorEditor } from "./atelier/RoomDoorEditor";
 import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Minus, Move, Plus, ScrollText, Users, X } from "lucide-react";
 import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, soundWarning, soundBuild, soundInstall, soundTransfer, readAudioSettings, setAudioSettings, setCampusAmbience, releaseCampusAudio, type AudioSettings } from "@/tycoon/audio";
 import { roomActivity } from "@/tycoon/engine/activity";
@@ -1249,7 +1250,8 @@ function RoomPanel({
         </button>
       ) : null}
       </section></details>
-      <details key={id+"-layout"} className="aurelia-inspector-disclosure" data-testid="room-layout-toggle"><summary><span><strong>Disposizione</strong><small>Sposta o smonta la stanza</small></span><ChevronDown aria-hidden="true" className="h-4 w-4"/></summary><section data-testid="room-layout-section" aria-label="Disposizione stanza" className="aurelia-inspector-section grid gap-2">
+      <details key={id+"-layout"} className="aurelia-inspector-disclosure" data-testid="room-layout-toggle"><summary><span><strong>Disposizione</strong><small>Ingresso, spostamento e demolizione</small></span><ChevronDown aria-hidden="true" className="h-4 w-4"/></summary><section data-testid="room-layout-section" aria-label="Disposizione stanza" className="aurelia-inspector-section grid gap-2">
+      {room.type!=="hq"&&<RoomDoorEditor key={room.id} game={game} room={room} apply={apply}/>}
       <button
         type="button"
         className="min-h-11 rounded-full bg-paper border border-line text-ink hover:border-teal hover:text-teal font-medium flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs active:scale-98"

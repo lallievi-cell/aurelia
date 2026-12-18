@@ -2,6 +2,7 @@ import type { Game, Room } from "@/tycoon/model";
 
 export type Cell={c:number;r:number};
 export type DoorSide="S"|"E"|"W"|"N";
+export type DoorPreference={side:DoorSide;offset:number};
 export type Door={side:DoorSide;inside:Cell;outside:Cell};
 type TopologyGame=Pick<Game,"tiles"|"rooms">;
 export type Navigation={
@@ -28,6 +29,9 @@ export function doorCandidates(g:TopologyGame,room:Room):Door[]{
   for(let c=room.c;c<room.c+room.w;c++)add("N",{c,r:room.r},{c,r:room.r-1});
   return candidates;
 }
+export function doorPreferenceOf(room:Room,door:Door):DoorPreference{
+ return {side:door.side,offset:door.side==="N"||door.side==="S"?door.inside.c-room.c:door.inside.r-room.r};
+}
 function component(corridors:ReadonlySet<string>,start:Cell|undefined){
   const reached=new Set<string>();
   if(!start||!corridors.has(cellKey(start)))return reached;
@@ -43,7 +47,7 @@ function component(corridors:ReadonlySet<string>,start:Cell|undefined){
 let previousSignature:string|undefined;
 let previousNav:Navigation|undefined;
 export function campusNavigation(g:TopologyGame):Navigation{
-  const signature=g.rooms.map(r=>[r.id,r.type,r.c,r.r,r.w,r.h].join(":")).join("|")+";"+g.tiles.map(row=>row.map(t=>t.roomId??(t.corridor?"+":"-")).join(",")).join(";");
+  const signature=g.rooms.map(r=>[r.id,r.type,r.c,r.r,r.w,r.h,r.doorPreference?.side,r.doorPreference?.offset].join(":")).join("|")+";"+g.tiles.map(row=>row.map(t=>t.roomId??(t.corridor?"+":"-")).join(",")).join(";");
   if(signature===previousSignature&&previousNav)return previousNav;
   const corridors=new Set<string>();
   for(let r=0;r<g.tiles.length;r++)for(let c=0;c<g.tiles[r]!.length;c++)if(validCorridor(g,{c,r}))corridors.add(cellKey({c,r}));
@@ -59,7 +63,9 @@ export function campusNavigation(g:TopologyGame):Navigation{
   for(const room of g.rooms){
     if(room===hq)continue;
     const candidates=doorCandidates(g,room);
-    const door=candidates.find(d=>reachable.has(cellKey(d.outside)))??candidates[0];
+    const preferred=candidates.find(d=>{const p=doorPreferenceOf(room,d);return p.side===room.doorPreference?.side&&p.offset===room.doorPreference?.offset;});
+    // A preference is retained across moves; if no longer usable, automatic access is the safe fallback.
+    const door=(preferred&&reachable.has(cellKey(preferred.outside))?preferred:undefined)??candidates.find(d=>reachable.has(cellKey(d.outside)))??candidates[0];
     if(!door)continue;
     doors.set(room.id,door);
     if(reachable.has(cellKey(door.outside)))rooms.add(room.id);

@@ -1,7 +1,7 @@
 import { campusLayout, adjacentLand, matchesLayoutDimensions, type CampusLayoutVersion, type LandId } from "@/tycoon/engine/campusLayout";
 import { rectangleFootprint, rectanglePerimeter } from "@/tycoon/engine/construction";
 import { deliverMilestone, collectReceivables, type Receivable, type ContractPayment } from "@/tycoon/engine/workingCapital";
-import { campusNavigation, doorRoute, missingConnection, cellKey, type Cell } from "@/tycoon/engine/navigation";
+import { campusNavigation, doorRoute, missingConnection, cellKey, type Cell, type DoorPreference, doorCandidates, doorPreferenceOf } from "@/tycoon/engine/navigation";
 import { refreshStaffMotion, staffWorkFraction, type StaffMotion } from "@/tycoon/engine/staffMotion";
 import { BALANCE, baseLineSpeed, productionRisk } from "@/tycoon/balance";
 import { nextRandom, seedFromString, spendPhaseTime, validMoney } from "@/tycoon/engine/foundation";
@@ -104,6 +104,7 @@ export type Room = {
   expanded: boolean;
   /** Original priced area for custom shells; absent in legacy saves. */
   customArea?:number;
+  doorPreference?:DoorPreference;
   halt: number;
   slots: ({ item: Gear | null })[];
 };
@@ -818,6 +819,17 @@ export function onlineSet(g:Game){
   const nav=campusNavigation(g),seen=new Set(nav.reachable);
   for(const room of g.rooms)if(nav.rooms.has(room.id))for(const t of roomTiles(room))seen.add(cellKey(t));
   return seen;
+}
+/** Select an existing reachable entrance without changing time, cash or equipment. */
+export function setRoomDoor(g:Game,id:string,preference:DoorPreference|null):Game|string{
+ const room=g.rooms.find(r=>r.id===id);
+ if(!room||room.type==="hq")return "Ingresso non modificabile.";
+ if(preference&&(!["N","E","S","W"].includes(preference.side)||!Number.isSafeInteger(preference.offset)||preference.offset<0))return "Posizione ingresso non valida.";
+ if(preference&&!doorCandidates(g,room).some(d=>{const p=doorPreferenceOf(room,d);return p.side===preference.side&&p.offset===preference.offset&&campusNavigation(g).reachable.has(cellKey(d.outside));}))return "Ingresso non collegato.";
+ const next=structuredClone(g) as Game;
+ const target=next.rooms.find(r=>r.id===id)!;
+ if(preference)target.doorPreference={...preference};else delete target.doorPreference;
+ refreshStaffMotion(next);return next;
 }
 export function roomOnline(g:Game,room:Room){return campusNavigation(g).rooms.has(room.id);}
 function buildableConnection(g:Game,{c,r}:Cell){
