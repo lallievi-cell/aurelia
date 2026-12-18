@@ -1,3 +1,5 @@
+import { EquipmentLayoutEditor } from "./atelier/EquipmentLayoutEditor";
+import { manualEquipmentRoom } from "@/tycoon/engine/equipmentPlacement";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import "./aureliaHud.css";
 import "./technologyAtlas.css";
@@ -1207,6 +1209,7 @@ function RoomPanel({
             <span className="text-sm text-mist">Livello {item.level}/{spec.maxLevel} · <span className="aurelia-gear-state">{gearState}</span></span>
             </button>
             {selected&&<p className="text-sm">{gearNote(item.defId)}</p>}
+            {selected&&manualEquipmentRoom(game,room)&&<EquipmentLayoutEditor key={room.id+":"+index} game={game} room={room} index={index} apply={apply}/> }
             {selected&&<div data-testid="installed-gear-details" className="atelier-installed-details">
               <div><span>Manutenzione base</span><strong>{euro(spec.upkeep)}/sett.</strong></div>
               <div><span>Stato</span><strong>{gearState}</strong></div>
