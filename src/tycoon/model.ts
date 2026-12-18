@@ -1,5 +1,5 @@
 import type { FloorPose } from "@/tycoon/engine/interiorGeometry";
-import { sanitizeEquipmentPoses, manualMoveBlock, manualLayoutBlock, manualEquipmentRoom, hasManualEquipment } from "@/tycoon/engine/equipmentPlacement";
+import { sanitizeEquipmentPoses, manualMoveBlock, manualLayoutBlock, manualEquipmentRoom, hasManualEquipment, manualTopologyBlock } from "@/tycoon/engine/equipmentPlacement";
 import { campusLayout, adjacentLand, matchesLayoutDimensions, type CampusLayoutVersion, type LandId } from "@/tycoon/engine/campusLayout";
 import { rectangleFootprint, rectanglePerimeter } from "@/tycoon/engine/construction";
 import { deliverMilestone, collectReceivables, type Receivable, type ContractPayment } from "@/tycoon/engine/workingCapital";
@@ -962,6 +962,7 @@ export function canCorridor(g: Game, c: number, r: number) {
   if (tile.roomId) return "C'è già una stanza.";
   if (tile.corridor) return "Corridoio già posato.";
   if (g.cash < 8_000) return "Cassa insufficiente.";
+  if(g.rooms.some(hasManualEquipment)){const next=structuredClone(g);next.tiles[r]![c]!.corridor=true;const block=manualTopologyBlock(g,next);if(block)return block;}
   return null;
 }
 export function placeCorridor(g: Game, c: number, r: number) {
@@ -979,6 +980,7 @@ export function removeCorridor(g: Game, c: number, r: number) {
   if (!tile?.corridor) return g;
   const next = structuredClone(g) as Game;
   next.tiles[r]![c]!.corridor = false;
+  const block=manualTopologyBlock(g,next);if(block)return block;
   const refund=corridorRefund(g,c,r);
   next.freeConnectionTiles=next.freeConnectionTiles?.filter(k=>k!==cellKey({c,r}));
   if(refund)postCash(next, "assetSale", refund);
@@ -1159,6 +1161,7 @@ export function moveRoom(g: Game, id: string, newC: number, newR: number): Game 
     next.tiles[t.r]![t.c]!.roomId = room.id;
   }
 
+  const block=manualTopologyBlock(g,next);if(block)return block;
   pushLog(next, `${def.name} ricollocata nella nuova posizione.`, "good");
   if (!roomOnline(next, room)) {
     pushLog(next, `${def.name} non è collegata alla direzione.`, "bad");
