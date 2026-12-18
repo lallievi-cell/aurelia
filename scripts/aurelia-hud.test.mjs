@@ -364,6 +364,15 @@ try{
    assert.equal(ghost.type,"pilot");assert.equal(ghost.valid,true);assert.ok(ghost.w>0&&ghost.h>0);
    const placement=detail.getByTestId("build-placement");
    assert.equal(await placement.getAttribute("data-valid"),"true");
+   const sizing=detail.getByTestId("pilot-size-editor");
+   await sizing.getByRole("button",{name:"Ruota stanza",exact:true}).click();
+   await page.waitForFunction(()=>{const p=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.buildPreview||"{}");return p.w===2&&p.h===3;});
+   await sizing.getByRole("button",{name:"Aumenta larghezza",exact:true}).click();
+   await page.waitForFunction(()=>{const p=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.buildPreview||"{}");return p.w===3&&p.h===3;});
+   assert.ok((await sizing.getByTestId("pilot-size-value").innerText()).includes("9 caselle"));
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).cash),beforeBuild.cash);
+   await sizing.getByRole("button",{name:"Dimensioni iniziali",exact:true}).click();
+   await page.waitForFunction(()=>{const p=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.buildPreview||"{}");return p.w===3&&p.h===2&&p.valid===true;});
    assert.equal(await page.getByTestId("campus-tools").getAttribute("data-mode"),"build");
    const disabledDemolition=page.getByRole("button",{name:"Demolisci",exact:true});
    assert.ok(await disabledDemolition.isDisabled());
