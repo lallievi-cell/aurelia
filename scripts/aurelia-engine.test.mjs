@@ -2827,3 +2827,19 @@ test("M3.2b.4 shrink refuses occupied trailing stations and keeps legacy paid-ar
  assert.equal(shrunk.rooms.find(r=>r.id===id).expanded,true);
  assert.deepEqual(shrunk.rooms.find(r=>r.id===id).slots,g.rooms.find(r=>r.id===id).slots);
 });
+
+test("M3.2b.4 shared resize controls snap each edge independently and stay in bounds",()=>{
+ let g=model.newGame("Resize controls","sintesi",2);
+ g=model.placeRoom(g,"qc",4,3,{w:4,h:3});assert.equal(typeof g,"object");
+ const room=g.rooms.find(r=>r.type==="qc"),original={c:room.c,r:room.r,w:room.w,h:room.h};
+ const adjust=(edge,delta)=>model.adjustRoomResize(g,room,original,edge,delta);
+ assert.deepEqual(adjust("E",1),{c:4,r:3,w:5,h:3});
+ assert.deepEqual(adjust("W",1),{c:3,r:3,w:5,h:3});
+ assert.deepEqual(adjust("N",1),{c:4,r:2,w:4,h:4});
+ assert.deepEqual(adjust("S",-1),{c:4,r:3,w:4,h:2});
+ assert.equal(adjust("E",100).w,6);
+ assert.equal(adjust("W",-100).w,2);
+ assert.equal(adjust("N",100).r,0);
+ assert.equal(adjust("S",.5),original);
+ assert.equal(adjust("E",0),original);
+});

@@ -54,7 +54,7 @@ import {
   canInstall, canAcquireGear, qcCapacityQuote, enableQcCapacity,
   canMoveRoom,
   canPlace,
-  roomBuildQuote, roomResizeAvailable, roomResizeQuote, resizeRoom, type RoomResizeTarget, type Room,
+  roomBuildQuote, roomResizeAvailable, roomResizeQuote, resizeRoom, adjustRoomResize, type RoomResizeDraft, type RoomResizeTarget, type RoomResizeEdge, type Room,
   roomShellCost,
   type RoomSize,
   parcelSpace,
@@ -215,6 +215,7 @@ export function AureliaGame() {
   const [slotSelection,setSlotSelection]=useState<{roomId:string;index:number;fromScene:boolean;occupied:boolean}|null>(null);
   const [equipmentPreview,setEquipmentPreview]=useState<EquipmentPreview|null>(null);
   const [equipmentMoveDraft,setEquipmentMoveDraft]=useState<EquipmentMoveDraft|null>(null);
+  const [resizeDraft,setResizeDraft]=useState<RoomResizeDraft|null>(null);
   const slotRoom=game?.rooms.find(r=>r.id===roomId);
   const activeSlot=slotSelection&&slotSelection.roomId===roomId&&slotRoom?.slots[slotSelection.index]&&!!slotRoom.slots[slotSelection.index]?.item===slotSelection.occupied?slotSelection.index:null;
   useEffect(()=>{if(slotSelection&&(activeSlot===null||tab!=="map"))setSlotSelection(null);},[slotSelection,activeSlot,tab]);
@@ -229,6 +230,8 @@ export function AureliaGame() {
   previewRef.current=buildPreviewType&&placement?{type:buildPreviewType,...placement,size:buildSize??undefined}:null;
   function retarget(hit:{c:number;r:number}){if(!game)return;const {cols,rows}=campusDimensions(game);setBuildTarget({c:Math.max(0,Math.min(cols-1,hit.c)),r:Math.max(0,Math.min(rows-1,hit.r))});}
   const [movingRoomId, setMovingRoomId] = useState<string | null>(null);
+  const activeResize=resizeDraft&&resizeDraft.roomId===roomId&&tab==="map"&&slotRoom&&!movingRoomId&&!cell?resizeDraft:null;
+  useEffect(()=>{if(resizeDraft&&!activeResize)setResizeDraft(null);},[resizeDraft,activeResize]);
   const [toast, setToast] = useState<CampusEvent | null>(null);
   const feedbackSequence=useRef(0);
   const [audio,setAudio]=useState<AudioSettings>(readAudioSettings);
@@ -512,7 +515,7 @@ export function AureliaGame() {
   const introMask=introObjectiveMask(game);
   const guideSite=!game.guideHidden&&nextHint.cell&&nextHint.suggestedRoom?{...nextHint.cell,type:nextHint.suggestedRoom}:null;
   const upgrades=introUpgrades(game);
-  const running=playing&&!simulationBlocked;
+  const running=playing&&!simulationBlocked&&!activeResize;
   const lastNet = game.lastWeekSummary?.net ?? 0;
 
   return (
@@ -522,8 +525,8 @@ export function AureliaGame() {
         running={running} blocked={simulationBlocked} speed={speed} science={Math.floor(game.science)}
         api={`${game.api}/${capOf(game,"api")}`} energy={`${power?.demand??0}/${power?.supply??0}`} energyWarning={(power?.off.length??0)>0}
         onFinance={()=>{soundClick();setTab("world");}}
-        onStep={()=>{if(!canAdvance(gameRef.current)||running)return;soundClick();apply(tick(gameRef.current));}}
-        onPlay={()=>{soundClick();unlockAudio();if(canAdvance(gameRef.current))setPlaying(v=>!v);}}
+        onStep={()=>{if(activeResize||!canAdvance(gameRef.current)||running)return;soundClick();apply(tick(gameRef.current));}}
+        onPlay={()=>{if(activeResize)return;soundClick();unlockAudio();if(canAdvance(gameRef.current))setPlaying(v=>!v);}}
         onSpeed={()=>{soundClick();unlockAudio();setSpeed(v=>v===1?2:v===2?4:1);}}/>
 
 
@@ -578,6 +581,9 @@ export function AureliaGame() {
               equipmentMoveDraft={activeEquipmentMove}
               onEquipmentMovePoint={(x,z)=>setEquipmentMoveDraft(prev=>{const r=gameRef.current?.rooms.find(r=>r.id===prev?.roomId);return prev&&r?{...prev,pose:snapEquipmentPose(r,prev.pose,x,z)}:prev;})}
               onCancelEquipmentMove={()=>setEquipmentMoveDraft(null)}
+              resizeDraft={activeResize}
+              onResizeTarget={target=>setResizeDraft(prev=>prev?{...prev,target}:prev)}
+              onCancelResize={()=>setResizeDraft(null)}
               selectedCell={cell}
               buildPreviewType={cell?buildPreviewType:null}
               buildTarget={placement}
@@ -819,7 +825,9 @@ export function AureliaGame() {
               pick={activeSlot}
               onEquipmentPreview={setEquipmentPreview}
               equipmentMoveDraft={activeEquipmentMove}
-              onEquipmentMoveDraft={(draft)=>{if(draft)setPlaying(false);setEquipmentMoveDraft(draft);}}
+              onEquipmentMoveDraft={(draft)=>{if(draft){setPlaying(false);setResizeDraft(null);}setEquipmentMoveDraft(draft);}}
+              resizeDraft={activeResize}
+              onResizeDraft={draft=>{if(draft){setPlaying(false);setEquipmentMoveDraft(null);setEquipmentPreview(null);setSlotSelection(null);}setResizeDraft(draft);}}
               onPick={index=>setSlotSelection(index===null?null:{roomId:room.id,index,fromScene:false,occupied:!!room.slots[index]?.item})}
               sceneFocus={activeSlot!==null&&slotSelection?.fromScene?slotSelection:null}
               apply={apply}
@@ -1102,7 +1110,7 @@ function RoomPanel({
   apply,
   close,
   onStartMove,
-  pick,onPick,sceneFocus,onEquipmentPreview,onStaff,onDiagnosticNavigate,equipmentMoveDraft,onEquipmentMoveDraft,
+  pick,onPick,sceneFocus,onEquipmentPreview,onStaff,onDiagnosticNavigate,equipmentMoveDraft,onEquipmentMoveDraft,resizeDraft,onResizeDraft,
 }: {
   game: Game;
   id: string;
@@ -1113,6 +1121,7 @@ function RoomPanel({
   onEquipmentPreview:(preview:EquipmentPreview|null)=>void;
   equipmentMoveDraft:EquipmentMoveDraft|null;
   onEquipmentMoveDraft:(draft:EquipmentMoveDraft|null)=>void;
+  resizeDraft:RoomResizeDraft|null;onResizeDraft:(draft:RoomResizeDraft|null)=>void;
   onStaff:(id:string)=>void;
   onDiagnosticNavigate:(action:Exclude<RoomDiagnosticAction,{kind:"section"}>)=>void;
 }) {
@@ -1279,7 +1288,7 @@ function RoomPanel({
       </section></details>
       <details key={id+"-layout"} className="aurelia-inspector-disclosure" data-testid="room-layout-toggle"><summary><span><strong>Disposizione</strong><small>Ingresso, spostamento e demolizione</small></span><ChevronDown aria-hidden="true" className="h-4 w-4"/></summary><section data-testid="room-layout-section" aria-label="Disposizione stanza" className="aurelia-inspector-section grid gap-2">
       {room.type!=="hq"&&<RoomDoorEditor key={room.id} game={game} room={room} apply={apply}/>}
-      {roomResizeAvailable(game,room)&&<RoomResizeEditor key={[room.id,room.c,room.r,room.w,room.h].join(":")} game={game} room={room} apply={apply}/> }
+      {roomResizeAvailable(game,room)&&<RoomResizeEditor key={[room.id,room.c,room.r,room.w,room.h].join(":")} game={game} room={room} apply={apply} draft={resizeDraft?.target??null} onDraft={target=>onResizeDraft(target?{roomId:room.id,target}:null)}/> }
       <button
         type="button"
         className="min-h-11 rounded-full bg-paper border border-line text-ink hover:border-teal hover:text-teal font-medium flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs active:scale-98"
@@ -1305,24 +1314,12 @@ function RoomPanel({
 }
 
 /** The draft never mutates the campus; only explicit confirmation applies the engine quote. */
-function RoomResizeEditor({game,room,apply}:{game:Game;room:Room;apply:(g:Game|string)=>void}){
+function RoomResizeEditor({game,room,apply,draft:target,onDraft}:{game:Game;room:Room;apply:(g:Game|string)=>void;draft:RoomResizeTarget|null;onDraft:(target:RoomResizeTarget|null)=>void}){
  const original={c:room.c,r:room.r,w:room.w,h:room.h};
- const [draft,setDraft]=useState<RoomResizeTarget>(original);
- const [open,setOpen]=useState(false);
+ const open=!!target,draft=target??original;
  const changed=draft.c!==room.c||draft.r!==room.r||draft.w!==room.w||draft.h!==room.h;
  const quote=roomResizeQuote(game,room.id,draft);
- const adjust=(edge:"N"|"S"|"W"|"E",delta:number)=>{
-  setDraft(previous=>{
-   const next={...previous};
-   if(edge==="W"){next.c-=delta;next.w+=delta;}
-   if(edge==="E")next.w+=delta;
-   if(edge==="N"){next.r-=delta;next.h+=delta;}
-   if(edge==="S")next.h+=delta;
-   const {cols,rows}=campusDimensions(game);
-   const intersects=next.c<room.c+room.w&&next.c+next.w>room.c&&next.r<room.r+room.h&&next.r+next.h>room.r;
-   return next.w>=2&&next.h>=2&&next.w<=Math.max(6,room.w)&&next.h<=Math.max(6,room.h)&&next.c>=0&&next.r>=0&&next.c+next.w<=cols&&next.r+next.h<=rows&&intersects?next:previous;
-  });
- };
+ const adjust=(edge:RoomResizeEdge,delta:number)=>onDraft(adjustRoomResize(game,room,draft,edge,delta));
  const minC=Math.min(room.c,draft.c),minR=Math.min(room.r,draft.r),maxC=Math.max(room.c+room.w,draft.c+draft.w),maxR=Math.max(room.r+room.h,draft.r+draft.h);
  const cells=[];
  for(let r=minR;r<maxR;r++)for(let c=minC;c<maxC;c++){
@@ -1331,11 +1328,11 @@ function RoomResizeEditor({game,room,apply}:{game:Game;room:Room;apply:(g:Game|s
   cells.push(<span key={c+":"+r} aria-hidden="true" className={"aspect-square rounded-sm border "+(before&&after?"bg-teal/40 border-teal/60":after?"bg-teal/15 border-teal":before?"bg-red-500/15 border-red-400":"border-transparent")}/>);
  }
  return <div data-testid="room-resize-editor" className="grid gap-2 rounded-xl border border-line p-3">
-  <button type="button" className="min-h-11 flex items-center justify-between font-semibold text-sm" aria-expanded={open} onClick={()=>{setOpen(!open);if(open)setDraft(original);}}>Ridimensiona perimetro<ChevronDown className="h-4 w-4"/></button>
+  <button type="button" className="min-h-11 flex items-center justify-between font-semibold text-sm" aria-expanded={open} onClick={()=>onDraft(open?null:original)}>Ridimensiona perimetro<ChevronDown className="h-4 w-4"/></button>
   {open&&<>
    <div className="flex items-center justify-between"><strong>{draft.w} × {draft.h}</strong><span className="text-xs text-mist">{draft.w*draft.h} caselle</span></div>
    <div className="mx-auto grid w-full max-w-48 gap-1" style={{gridTemplateColumns:"repeat("+(maxC-minC)+",minmax(0,1fr))"}} role="img" aria-label={"Anteprima perimetro: "+quote.added+" caselle aggiunte, "+quote.removed+" rimosse"}>{cells}</div>
-   <p className="text-xs text-mist">Verde: perimetro finale · rosso: superficie rimossa. I macchinari restano nella posizione attuale.</p>
+   <p className="text-xs text-mist">Verde: perimetro finale · rosso: superficie rimossa. I macchinari restano nella posizione attuale. Trascina le maniglie sul perimetro 3D oppure usa i pulsanti.</p>
    <div className="grid grid-cols-2 gap-2">{([["N","Nord"],["E","Est"],["S","Sud"],["W","Ovest"]] as const).map(([edge,label])=><div key={edge} className="flex items-center justify-between rounded-lg bg-paper px-1">
     <button type="button" aria-label={"Riduci "+label} data-testid={"resize-"+edge+"-minus"} className="min-h-11 min-w-11 flex items-center justify-center" onClick={()=>adjust(edge,-1)}><Minus className="h-4 w-4"/></button>
     <span className="text-xs font-medium">{label}</span>
@@ -1344,7 +1341,7 @@ function RoomResizeEditor({game,room,apply}:{game:Game;room:Room;apply:(g:Game|s
    <div className="grid grid-cols-2 gap-2 text-xs"><div>Costruzione<strong className="block text-sm">{euro(quote.cost)}</strong></div><div>Guscio / sett.<strong className="block text-sm">{euro(quote.upkeep)}</strong></div></div>
    <p className="text-xs text-mist">{quote.stations} postazioni previste · nessun rimborso per demolizione parziale.</p>
    {changed&&quote.block&&<p role="status" className="text-xs text-red-600">{quote.block}</p>}
-   <div className="flex gap-2"><button type="button" className="min-h-11 flex-1 rounded-full border border-line text-sm" onClick={()=>setDraft(original)}>Ripristina</button><button type="button" data-testid="confirm-room-resize" disabled={!changed||!!quote.block} className="min-h-11 flex-1 rounded-full bg-ink text-card text-sm font-medium disabled:opacity-40" onClick={()=>{const result=resizeRoom(game,room.id,draft);apply(result);if(typeof result!=="string"){soundBuild();setOpen(false);}}}>Conferma</button></div>
+   <div className="flex gap-2"><button type="button" className="min-h-11 flex-1 rounded-full border border-line text-sm" onClick={()=>onDraft(original)}>Ripristina</button><button type="button" data-testid="confirm-room-resize" disabled={!changed||!!quote.block} className="min-h-11 flex-1 rounded-full bg-ink text-card text-sm font-medium disabled:opacity-40" onClick={()=>{const result=resizeRoom(game,room.id,draft);apply(result);if(typeof result!=="string"){soundBuild();onDraft(null);}}}>Conferma</button></div>
   </>}
  </div>;
 }

@@ -1219,6 +1219,18 @@ export function expandRoom(g: Game, id: string) {
 /** Four-edge rectangular resize for rooms with a validated physical equipment editor.
  * The legacy technology expansion stays independent (no research or equipment unlock bypass). */
 export type RoomResizeTarget=RoomSize&{c:number;r:number};
+export type RoomResizeEdge="N"|"E"|"S"|"W";
+export type RoomResizeDraft={roomId:string;target:RoomResizeTarget};
+export function adjustRoomResize(g:Game,room:Room,previous:RoomResizeTarget,edge:RoomResizeEdge,delta:number):RoomResizeTarget{
+ if(!Number.isSafeInteger(delta))return previous;
+ const {cols,rows}=campusDimensions(g),next={...previous};
+ if(edge==="W"){const end=previous.c+previous.w;next.c=Math.max(0,end-Math.max(6,room.w),Math.min(end-2,previous.c-delta));next.w=end-next.c;}
+ if(edge==="E")next.w=Math.max(2,Math.min(cols-previous.c,Math.max(6,room.w),previous.w+delta));
+ if(edge==="N"){const end=previous.r+previous.h;next.r=Math.max(0,end-Math.max(6,room.h),Math.min(end-2,previous.r-delta));next.h=end-next.r;}
+ if(edge==="S")next.h=Math.max(2,Math.min(rows-previous.r,Math.max(6,room.h),previous.h+delta));
+ if(next.c>=room.c+room.w||next.c+next.w<=room.c||next.r>=room.r+room.h||next.r+next.h<=room.r)return previous;
+ return next.c===previous.c&&next.r===previous.r&&next.w===previous.w&&next.h===previous.h?previous:next;
+}
 export function roomResizeAvailable(g:Game,room:Room){return manualEquipmentRoom(g,room);}
 type ResizeQuote={cost:number;upkeep:number;added:number;removed:number;stations:number;block:string|null};
 function planRoomResize(g:Game,id:string,target:RoomResizeTarget):{quote:ResizeQuote;candidate:Game|null}{
