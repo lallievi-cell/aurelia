@@ -65,7 +65,14 @@ async function run(profile){
   page.on("pageerror",err=>errors.push(err.message));
   page.on("console",msg=>{if(msg.type()==="error"&&/ThreeCampus initialization error/i.test(msg.text()))errors.push(msg.text());});
   const result={profile:name,completed:false,steps:[],errors};
-  const snap=label=>page.screenshot({path:dir+"/"+name+"-"+label+".png",animations:"disabled",timeout:30000});
+  const snap=async label=>{
+    console.log("AURELIA_CAPTURE",name,label);
+    // A real frame is required after mount; screenshots remain a hard gate.
+    if(expanded&&await page.getByTestId("campus-scene").locator("canvas").count()){
+      await page.waitForFunction(()=>{const c=document.querySelector('[data-testid="campus-scene"] canvas');const r=JSON.parse(c?.dataset.renderStats||"{}");return r.campus?.cols===32&&r.frames>0;},{},{timeout:60000});
+    }
+    await page.screenshot({path:dir+"/"+name+"-"+label+".png",animations:"disabled",timeout:expanded?90000:30000});
+  };
   const next=()=>page.getByTestId("campus-next-action").click();
   const staffManagement=async()=>{const staff=page.getByTestId("staff-console");await staff.waitFor({state:"visible"});if(await staff.getAttribute("data-view")==="deck")await staff.getByTestId("personnel-management").click();};
   async function build(type){
@@ -114,6 +121,7 @@ async function run(profile){
       await snap("expanded-plan");
       await page.getByRole("button",{name:"Vista 3D",exact:true}).click();
       await checkScene(page);
+      await page.waitForFunction(()=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.campus?.cols===32&&s.frames>0;},{},{timeout:60000});
       result.steps.push("expanded-overview","expanded-2d-roundtrip");
     }
     const crest=page.locator(".aurelia-crest img");
