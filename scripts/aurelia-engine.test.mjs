@@ -2377,3 +2377,39 @@ test("M3 parcel purchase quote and transaction share gates and exact cost",()=>{
  const legacy=model.newGame("Old","sintesi");
  assert.equal(model.parcelPurchaseQuote(legacy,"servizi"),null);
 });
+
+
+test("M3 flexible shells are opt-in for expanded campuses and preserve legacy economics",()=>{
+ const old=model.newGame("Old","sintesi"),g=model.newGame("New","sintesi",2);
+ for(const d of model.ROOMS){
+  const base={w:d.w,h:d.h};
+  assert.ok(model.roomSizeAllowed(d.type,base));
+  assert.equal(model.flexibleRoomShell(g,d.type),d.type!=="hq");
+  assert.equal(model.flexibleRoomShell(old,d.type),d.type==="pilot");
+  if(d.type!=="hq"){
+   assert.ok(model.roomSizeAllowed(d.type,{w:d.h,h:d.w}),d.type);
+   assert.equal(model.roomSizeAllowed(d.type,{w:1,h:6}),false);
+   assert.equal(model.roomSizeAllowed(d.type,{w:7,h:6}),false);
+   assert.equal(model.roomSizeAllowed(d.type,{w:3.5,h:4}),false);
+  }
+ }
+ const size={w:3,h:2};
+ assert.ok(model.roomBuildQuote(old,"qc",4,3,size).block);
+ const q=model.roomBuildQuote(g,"qc",4,3,size);
+ assert.equal(q.block,null);assert.equal(q.cost,67500);assert.equal(q.upkeep,4500);
+ assert.equal(q.flexible,true);assert.equal(q.cells.length,6);
+ const before=structuredClone(g);
+ const next=model.placeRoom(g,"qc",4,3,size);
+ assert.equal(typeof next,"object");
+ assert.deepEqual(g,before);
+ const room=next.rooms.find(r=>r.type==="qc");
+ assert.equal(room.customArea,6);assert.equal(room.slots.length,2);
+ assert.equal(model.roomShellCost(room),67500);assert.equal(model.roomBaseUpkeep(room),4500);
+ const restored=model.normalize(structuredClone(next));assert.ok(restored);
+ assert.equal(model.roomShellCost(restored.rooms.find(r=>r.id===room.id)),67500);
+ assert.equal(model.roomShellCost({...room,customArea:undefined,expanded:true}),45000);
+ assert.equal(model.roomBaseUpkeep({...room,customArea:undefined,expanded:true}),3000);
+ const removed=model.removeRoom(next,room.id);
+ assert.equal(typeof removed,"object");
+ assert.equal(removed.pendingCash.filter(e=>e.kind==="assetSale").at(-1).amount,33750);
+});
