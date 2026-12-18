@@ -1,8 +1,8 @@
-import {auditInteriorCirculation,WALK_WALL_MARGIN,type WalkPoint} from "@/tycoon/engine/interiorCirculation";
+import {auditInteriorCirculation,walkSegmentClear,WALK_WALL_MARGIN,type WalkPoint} from "@/tycoon/engine/interiorCirculation";
 import type {Game,Room} from "@/tycoon/model";
 import {campusNavigation,type Door} from "@/tycoon/engine/navigation";
 import {equipmentFootprint} from "@/tycoon/engine/equipmentFootprints";
-import {ROOM_TILE_SIZE,entranceClearance,rotatedFloorBounds,floorPlacementQuote,type FloorPose,type FloorBounds,type FloorObstacle} from "@/tycoon/engine/interiorGeometry";
+import {ROOM_TILE_SIZE,entranceClearance,rotatedFloorBounds,floorPlacementQuote,overlaps,type FloorPose,type FloorBounds,type FloorObstacle} from "@/tycoon/engine/interiorGeometry";
 
 /** Stored poses are relative to the north-west floor corner, in game world units.
  * Logical station index remains unchanged by physical movement. */
@@ -76,6 +76,12 @@ export function equipmentCirculationQuote(g:Game,roomId:string,edit?:{index:numb
   if(!footprint)return null;
   stations.push({id:stationKey(room,index),bounds:footprint});
  }
+ // Manual layouts must also keep the authoritative door tile center reachable.
+ // The existing corridor playback enters/exits at that center.
+ if(edit||hasManualEquipment(room)){
+  const entry=roomDoorReservation(room,door);
+  if(!entry||stations.some(s=>overlaps(entry,s.bounds))||!walkSegmentClear(bounds,stations,start,{x,z}))return null;
+ }
  return auditInteriorCirculation(bounds,start,stations);
 }
 
@@ -106,6 +112,20 @@ export function manualLayoutBlock(g:Game,roomId:string):string|null{
  for(let i=0;i<room.slots.length;i++){
   const pose=room.slots[i]?.item?.floorPose;
   if(pose){const block=manualMoveBlock(g,roomId,i,pose);if(block)return block;}
+ }
+ return null;
+}
+
+/** A campus topology edit must not change a manual room to an unusable door.
+ * Skip unrelated topology edits, and preserve historical automatic layouts. */
+export function manualTopologyBlock(before:Game,after:Game):string|null{
+ const rooms=after.rooms.filter(hasManualEquipment);if(!rooms.length)return null;
+ const a=campusNavigation(before),b=campusNavigation(after);
+ for(const room of rooms){
+  const old=a.doors.get(room.id),next=b.doors.get(room.id);
+  if(a.rooms.has(room.id)===b.rooms.has(room.id)&&JSON.stringify(old)===JSON.stringify(next))continue;
+  const block=manualLayoutBlock(after,room.id);
+  if(block)return "Il collegamento di una stanza arredata manualmente non sarebbe più valido. "+block;
  }
  return null;
 }
