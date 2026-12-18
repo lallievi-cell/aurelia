@@ -68,3 +68,8 @@ const report={schema:1,scale:EQUIPMENT_WORLD_SCALE,margin,types:Object.keys(meas
 mkdirSync("test-results/aurelia-model-gallery",{recursive:true});
 writeFileSync("test-results/aurelia-model-gallery/equipment-footprints.json",JSON.stringify(report,null,2));
 console.log("AURELIA_EQUIPMENT_FOOTPRINTS",JSON.stringify(report));
+
+const manifest="// Generated from authored 3D models by scripts/aurelia-equipment-footprints.mjs. Do not edit by hand.\nexport const EQUIPMENT_FOOTPRINTS = "+JSON.stringify(measured,null,2)+" as const;\n";
+const manifestUrl=new URL("../src/tycoon/engine/equipmentFootprints.generated.ts",import.meta.url);
+if(process.argv.includes("--write"))writeFileSync(manifestUrl,manifest);
+else assert.equal(readFileSync(manifestUrl,"utf8"),manifest,"Equipment dimensions drifted: regenerate with --write and review the diff");
