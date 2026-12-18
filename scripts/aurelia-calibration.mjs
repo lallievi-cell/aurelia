@@ -115,3 +115,27 @@ for(const mode of ["large","double","staffed"]){
 }
 writeFileSync("test-results/aurelia-calibration/qc-capacity.json",JSON.stringify(qcTrials.map(({trace,...t})=>t),null,2));
 assert.equal(qcTrials.length,60);
+
+// Paired physical layouts: identical assets, staffing, shell and technology policy.
+// Keep separate from QC investment: the only intervention is a free manual move.
+const layoutTrials=[];
+for(const mode of ["compact","long"]){
+ for(const seed of seeds){
+  const t=calibration.starterTrial("research",seed,"none",2,false,"none",mode);
+  assert.deepEqual(t.errors,[],mode+" "+seed);
+  assert.ok(t.layoutInvestment.week!==null&&t.layoutInvestment.distance!==null);
+  for(const sample of t.samples){assert.equal(sample.reconciliationErrors,0);assert.equal(sample.bankrupt,false);}
+  layoutTrials.push(t);
+ }
+}
+const layoutPairs=seeds.map(seed=>{
+ const compact=layoutTrials.find(t=>t.seed===seed&&t.layoutInvestment.mode==="compact");
+ const long=layoutTrials.find(t=>t.seed===seed&&t.layoutInvestment.mode==="long");
+ assert.equal(compact.layoutInvestment.week,long.layoutInvestment.week);
+ assert.equal(compact.setupCost,long.setupCost);assert.equal(compact.fixedCost,long.fixedCost);
+ assert.ok(compact.layoutInvestment.factor>long.layoutInvestment.factor);
+ return {seed,compact:compact.layoutInvestment,long:long.layoutInvestment,at:compact.samples.map((s,i)=>({week:[52,104,260][i],extraLots:s.batches-long.samples[i].batches,extraCoreNet:s.coreNet-long.samples[i].coreNet,compactCash:s.cash,longCash:long.samples[i].cash,compactBankrupt:s.bankrupt,longBankrupt:long.samples[i].bankrupt}))};
+});
+console.log("AURELIA_LAYOUT_CALIBRATION",JSON.stringify({pairs:layoutPairs.length,compactDistance:medianLand(layoutPairs.map(p=>p.compact.distance)),longDistance:medianLand(layoutPairs.map(p=>p.long.distance)),compactFactor:medianLand(layoutPairs.map(p=>p.compact.factor)),longFactor:medianLand(layoutPairs.map(p=>p.long.factor)),horizons:[0,1,2].map(i=>({week:[52,104,260][i],extraLots:medianLand(layoutPairs.map(p=>p.at[i].extraLots)),extraCoreNet:medianLand(layoutPairs.map(p=>p.at[i].extraCoreNet)),compactCash:medianLand(layoutPairs.map(p=>p.at[i].compactCash)),longCash:medianLand(layoutPairs.map(p=>p.at[i].longCash)),bankrupt:layoutPairs.filter(p=>p.at[i].compactBankrupt||p.at[i].longBankrupt).length}))}));
+writeFileSync("test-results/aurelia-calibration/layout-productivity.json",JSON.stringify(layoutPairs,null,2));
+assert.equal(layoutTrials.length,40);

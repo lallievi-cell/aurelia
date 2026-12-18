@@ -1,4 +1,5 @@
 import { ROOM_TILE_SIZE, type FloorPose } from "@/tycoon/engine/interiorGeometry";
+import { pilotTransfer } from "@/tycoon/engine/layoutProductivity";
 import { sanitizeEquipmentPoses, manualMoveBlock, manualLayoutBlock, manualEquipmentRoom, hasManualEquipment, manualTopologyBlock, checkedEquipmentLayout, equipmentPose } from "@/tycoon/engine/equipmentPlacement";
 import { campusLayout, adjacentLand, matchesLayoutDimensions, type CampusLayoutVersion, type LandId } from "@/tycoon/engine/campusLayout";
 import { rectangleFootprint, rectanglePerimeter } from "@/tycoon/engine/construction";
@@ -2252,6 +2253,10 @@ function phaseTimes(g:Game,offer:Offer,line:ProductionLine){
   const rate=line.vel*BALANCE.production.workRate*(1+knowledge/100*BALANCE.production.learningSpeed);
   return STEPS.map(step=>1/(rate*stepMul(g,line.room,line.kind,step)));
 }
+/** Read-only layout contribution; shares the production phase rule. */
+export function roomTransferPerformance(g:Game,room:Room){
+  return room.type==="pilot"&&g.layoutVersion===2&&filterOn(g,room,"pilot")?pilotTransfer(room):null;
+}
 /** Read-only nominal production rates for the inspector. Full service week,
  * current configuration, excluding learning, travel, rest, shortages and QC. */
 export function roomProductionCapacity(g:Game,room:Room){
@@ -2523,7 +2528,11 @@ export function productionOverview(g:Game){
 
 function stepMul(g: Game, room: Room, kind: "pilot" | "plant" | "sterile", step: Step) {
   if (step === "reazione") return 1;
-  if (step === "filtro") return filterOn(g, room, kind) ? BALANCE.production.filterWithEquipment : BALANCE.production.filterWithoutEquipment;
+  if (step === "filtro") {
+    const equipped=filterOn(g,room,kind);
+    const layoutFactor=equipped&&kind==="pilot"&&g.layoutVersion===2?pilotTransfer(room).factor:1;
+    return equipped?BALANCE.production.filterWithEquipment*layoutFactor:BALANCE.production.filterWithoutEquipment;
+  }
   return releaseReady(g) ? BALANCE.production.releaseRate : 0;
 }
 
