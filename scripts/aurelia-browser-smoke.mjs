@@ -395,6 +395,15 @@ async function run(profile){
       await checkScene(page);
       assert.ok((await read(page)).owned.includes("logistica"));
       result.steps.push("land-requirements","land-purchased","land-save-reload");
+      // Compatibility fixture only: the player-facing placement transaction is a later gate.
+      const positioned=await read(page),pilot=positioned.rooms.find(r=>r.type==="pilot"),item=pilot.slots[0].item;
+      assert.equal(item.defId,"reattore");item.floorPose={x:4.8,z:3.6,turn:1};
+      await page.evaluate(({key,value})=>localStorage.setItem(key,JSON.stringify(value)),{key:saveKey,value:positioned});
+      await page.reload({waitUntil:"domcontentloaded"});await checkScene(page);
+      await page.waitForFunction(({id,x,z})=>{const c=document.querySelector('[data-testid="campus-scene"] canvas');const objects=JSON.parse(c?.dataset.manualEquipment||"[]");return objects.some(o=>o.roomId===id&&o.index===0&&Math.abs(o.localX-x)<.001&&Math.abs(o.localZ-z)<.001&&Math.abs(o.yaw+Math.PI/2)<.001);},{id:pilot.id,x:4.8-pilot.w*1.2,z:3.6-pilot.h*1.2},{timeout:60000});
+      assert.deepEqual((await read(page)).rooms.find(r=>r.id===pilot.id).slots[0].item.floorPose,item.floorPose);
+      await snap("equipment-pose-fixture");
+      result.steps.push("stored-equipment-pose-rendered");
       assert.deepEqual(errors,[],"uncaught expanded browser errors");
       result.completed=true;console.log("AURELIA_EXPANDED_BROWSER",JSON.stringify(result));return result;
     }
