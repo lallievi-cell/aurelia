@@ -373,7 +373,7 @@ export class ThreeCampus {
   }
 
   private updateCameraPosition() {
-    this.camera.position.copy(this.camTarget).add(this.camOffset);
+    this.camera.position.copy(this.camTarget).addScaledVector(this.camOffset,this.cols>COLS?2:1);
     this.camera.lookAt(this.camTarget);
     this.camera.updateMatrixWorld(true);
     let wallsChanged=false;
@@ -382,8 +382,12 @@ export class ThreeCampus {
     this.frameDirty=true;
   }
 
+  private maxZoom(){
+    // The full 32×24 map must fit even a narrow portrait viewport.
+    return this.cols>COLS?Math.max(CAMERA_MAX_ZOOM,fitCameraSpan(this.cols*TILE_SIZE+8,this.rows*TILE_SIZE+8,4,(this.container.clientWidth||800)/(this.container.clientHeight||600),Math.PI/4,1.3,1000)):CAMERA_MAX_ZOOM;
+  }
   private setZoomSpan(span:number){
-    this.currentZoom=Math.max(CAMERA_MIN_ZOOM,Math.min(CAMERA_MAX_ZOOM,span));
+    this.currentZoom=Math.max(CAMERA_MIN_ZOOM,Math.min(this.maxZoom(),span));
     const aspect=(this.container.clientWidth||800)/(this.container.clientHeight||600);
     this.camera.left=-this.currentZoom*aspect/2;this.camera.right=-this.camera.left;
     this.camera.top=this.currentZoom/2;this.camera.bottom=-this.camera.top;
@@ -459,6 +463,13 @@ export class ThreeCampus {
     const span=fitCameraSpan((maxC-minC)*TILE_SIZE+5,(maxR-minR)*TILE_SIZE+5,3,aspect,this.cameraAngle);
     this.beginCameraMotion(this.cameraAngle,new THREE.Vector3(((minC+maxC)/2-this.cols/2)*TILE_SIZE,.5,((minR+maxR)/2-this.rows/2)*TILE_SIZE),Math.max(20,span));
   }
+  public overviewLand(){
+    if(!this.currentGame)return;
+    this.focusedRoomId=null;this.focusedStaffId=null;this.focusRect=null;
+    const aspect=(this.container.clientWidth||800)/(this.container.clientHeight||600);
+    const span=fitCameraSpan(this.cols*TILE_SIZE+6,this.rows*TILE_SIZE+6,3,aspect,this.cameraAngle,1.24,this.maxZoom());
+    this.beginCameraMotion(this.cameraAngle,new THREE.Vector3(0,0,0),span);
+  }
   private visibleRoomRect():CameraRect{
     const box=this.container.getBoundingClientRect();
     const stage=this.container.closest('[data-testid="game-stage"]');
@@ -531,9 +542,9 @@ export class ThreeCampus {
   }
 
   private clampCameraTarget() {
-    const maxBound = 45;
-    this.camTarget.x = Math.max(-maxBound, Math.min(maxBound, this.camTarget.x));
-    this.camTarget.z = Math.max(-maxBound, Math.min(maxBound, this.camTarget.z));
+    const maxX=Math.max(45,this.cols*TILE_SIZE/2+12),maxZ=Math.max(45,this.rows*TILE_SIZE/2+12);
+    this.camTarget.x = Math.max(-maxX, Math.min(maxX, this.camTarget.x));
+    this.camTarget.z = Math.max(-maxZ, Math.min(maxZ, this.camTarget.z));
   }
 
   private setupEventListeners() {
