@@ -1,3 +1,5 @@
+import { EquipmentLayoutEditor } from "./atelier/EquipmentLayoutEditor";
+import { manualEquipmentRoom } from "@/tycoon/engine/equipmentPlacement";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import "./aureliaHud.css";
 import "./technologyAtlas.css";
@@ -635,6 +637,7 @@ export function AureliaGame() {
                   soundCash();
                   const res = removeCorridor(game, hit.c, hit.r);
                   apply(res);
+                  if(typeof res==="string")return;
                   notify(corridorRefund(game,hit.c,hit.r)?"Corridoio demolito (+4.000 €).":"Collegamento gratuito rimosso.","success");
                   return;
                 }
@@ -994,7 +997,7 @@ function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview,
           <button
             type="button"
             className="mt-3 min-h-11 w-full rounded-full bg-paper hover:bg-line/40 text-sm font-medium border border-line text-mist hover:text-red-500 transition-colors cursor-pointer"
-            onClick={() => { soundCash(); apply(removeCorridor(game, c, r)); close(); }}
+            onClick={() => { const result=removeCorridor(game,c,r);apply(result);if(typeof result!=="string"){soundCash();close();} }}
           >
             Togli il corridoio · {corridorRefund(game,c,r)?"tornano 4 mila €":"nessun rimborso"}
           </button>
@@ -1207,6 +1210,7 @@ function RoomPanel({
             <span className="text-sm text-mist">Livello {item.level}/{spec.maxLevel} · <span className="aurelia-gear-state">{gearState}</span></span>
             </button>
             {selected&&<p className="text-sm">{gearNote(item.defId)}</p>}
+            {selected&&manualEquipmentRoom(game,room)&&<EquipmentLayoutEditor key={room.id+":"+index} game={game} room={room} index={index} apply={apply}/> }
             {selected&&<div data-testid="installed-gear-details" className="atelier-installed-details">
               <div><span>Manutenzione base</span><strong>{euro(spec.upkeep)}/sett.</strong></div>
               <div><span>Stato</span><strong>{gearState}</strong></div>

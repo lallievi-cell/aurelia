@@ -153,6 +153,31 @@ async function run(profile){
     await inspector.getByTestId("confirm-gear-install").click();
     assert.ok((await read(page)).rooms.find(r=>r.type===type).slots.some(s=>s.item?.defId===gear));
     result.steps.push("equip-"+gear);
+    if(expanded&&type==="pilot"){
+      const before=await read(page),pilot=before.rooms.find(r=>r.type==="pilot");
+      const heading=inspector.getByTestId("gear-slot-0");
+      if(await heading.getAttribute("aria-pressed")!=="true")await heading.click();
+      await inspector.getByTestId("start-equipment-move").click();
+      const editor=inspector.getByTestId("equipment-layout-editor"),plan=editor.locator("svg");
+      await plan.waitFor();await plan.scrollIntoViewIfNeeded();
+      const tap=async(x,z)=>{const target=await plan.evaluate((el,p)=>{const matrix=el.getScreenCTM();const pt=new DOMPoint(p.x,p.z).matrixTransform(matrix);return {x:pt.x,y:pt.y};},{x,z});await page.mouse.click(target.x,target.y);};
+      await tap(.1,.1);
+      assert.equal(await editor.getAttribute("data-valid"),"false");
+      assert.ok(await editor.getByTestId("confirm-equipment-move").isDisabled());
+      await tap(4.8,3.6);
+      await editor.getByTestId("rotate-equipment").click();
+      assert.equal(await editor.getAttribute("data-valid"),"true");
+      assert.equal((await read(page)).rooms.find(r=>r.id===pilot.id).slots[0].item.floorPose,undefined);
+      await editor.getByTestId("confirm-equipment-move").click();
+      const after=await read(page);
+      assert.deepEqual(after.rooms.find(r=>r.id===pilot.id).slots[0].item.floorPose,{x:4.8,z:3.6,turn:1});
+      assert.equal(after.cash,before.cash);assert.equal(after.week,before.week);assert.deepEqual(after.jobs,before.jobs);
+      await page.waitForFunction(id=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.manualEquipment||"[]").some(o=>o.roomId===id&&o.index===0&&Math.abs(o.yaw+Math.PI/2)<.001),pilot.id,{timeout:60000});
+      await snap("manual-equipment-moved");
+      await inspector.getByTestId("reset-equipment-layout").click();
+      assert.equal((await read(page)).rooms.find(r=>r.id===pilot.id).slots[0].item.floorPose,undefined);
+      result.steps.push("manual-move-invalid-preview","manual-move-confirmed","manual-move-3d-match","manual-layout-reset");
+    }
   }
   async function assign(role,type){
     await next();
@@ -404,6 +429,29 @@ async function run(profile){
       assert.deepEqual((await read(page)).rooms.find(r=>r.id===pilot.id).slots[0].item.floorPose,item.floorPose);
       await snap("equipment-pose-fixture");
       result.steps.push("stored-equipment-pose-rendered");
+      // Isolated running-path fixture, after the normal first-lot flow.
+      // Set an arriving operator and a reserved multi-lot production order.
+      const walking=await read(page),worker=walking.staff.find(s=>s.role==="operator"&&s.roomId===pilot.id),hq=walking.rooms.find(r=>r.type==="hq");
+      assert.ok(worker&&hq);
+      const offer=walking.offers.find(o=>o.tier==="pilota")??walking.offers[0];
+      assert.ok(offer);
+      walking.jobs=[{...offer,id:"fixture-running-manual-layout",tier:"pilota",intro:false,batches:5,status:"active",done:0,roomId:pilot.id,prefer:pilot.id,progress:0,due:walking.week+50,scrap:0,lateHit:false,penalScrap:false,step:"reazione",materialsReserved:true}];
+      walking.staffMotion[worker.id]={cell:{c:hq.c,r:hq.r},target:null,state:"idle",remaining:[],traversed:[{c:hq.c,r:hq.r}]};
+      await page.evaluate(({key,value})=>localStorage.setItem(key,JSON.stringify(value)),{key:saveKey,value:walking});
+      await page.reload({waitUntil:"domcontentloaded"});await checkScene(page);
+      await page.waitForFunction(id=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.staffAgents||"[]").some(a=>a.id===id&&a.pose==="walking"),worker.id,{timeout:30000});
+      await page.getByRole("button",{name:"Fai scorrere le settimane",exact:true}).click();
+      await page.waitForFunction(id=>{
+       const a=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.staffAgents||"[]").find(a=>a.id===id);
+       const r=a?.localWalk?.route;
+       return a?.stationIndex!==null&&r?.length>=2&&Math.hypot(r[0].x-r.at(-1).x,r[0].z-r.at(-1).z)>.1;
+      },worker.id,{timeout:60000});
+      result.runningInteriorRoute=await page.getByTestId("campus-scene").locator("canvas").evaluate((el,id)=>JSON.parse(el.dataset.staffAgents||"[]").find(a=>a.id===id),worker.id);
+      const waypoints=result.runningInteriorRoute.localWalk.route;
+      assert.ok(waypoints.every((p,i)=>!i||Math.abs(p.x-waypoints[i-1].x)<1e-6||Math.abs(p.z-waypoints[i-1].z)<1e-6||waypoints.length===2),"path turns remain orthogonal");
+      if(await page.getByRole("button",{name:"Metti in pausa",exact:true}).count())await page.getByRole("button",{name:"Metti in pausa",exact:true}).click();
+      result.steps.push("manual-room-running-station-approach");
+      await snap("manual-room-running-staff");
       assert.deepEqual(errors,[],"uncaught expanded browser errors");
       result.completed=true;console.log("AURELIA_EXPANDED_BROWSER",JSON.stringify(result));return result;
     }

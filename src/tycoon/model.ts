@@ -1,5 +1,5 @@
 import type { FloorPose } from "@/tycoon/engine/interiorGeometry";
-import { sanitizeEquipmentPoses } from "@/tycoon/engine/equipmentPlacement";
+import { sanitizeEquipmentPoses, manualMoveBlock, manualLayoutBlock, manualEquipmentRoom, hasManualEquipment, manualTopologyBlock } from "@/tycoon/engine/equipmentPlacement";
 import { campusLayout, adjacentLand, matchesLayoutDimensions, type CampusLayoutVersion, type LandId } from "@/tycoon/engine/campusLayout";
 import { rectangleFootprint, rectanglePerimeter } from "@/tycoon/engine/construction";
 import { deliverMilestone, collectReceivables, type Receivable, type ContractPayment } from "@/tycoon/engine/workingCapital";
@@ -832,6 +832,7 @@ export function setRoomDoor(g:Game,id:string,preference:DoorPreference|null):Gam
  const next=structuredClone(g) as Game;
  const target=next.rooms.find(r=>r.id===id)!;
  if(preference)target.doorPreference={...preference};else delete target.doorPreference;
+ const block=manualLayoutBlock(next,id);if(block)return block;
  refreshStaffMotion(next);return next;
 }
 export function roomOnline(g:Game,room:Room){return campusNavigation(g).rooms.has(room.id);}
@@ -961,6 +962,7 @@ export function canCorridor(g: Game, c: number, r: number) {
   if (tile.roomId) return "C'è già una stanza.";
   if (tile.corridor) return "Corridoio già posato.";
   if (g.cash < 8_000) return "Cassa insufficiente.";
+  if(g.rooms.some(hasManualEquipment)){const next=structuredClone(g);next.tiles[r]![c]!.corridor=true;const block=manualTopologyBlock(g,next);if(block)return block;}
   return null;
 }
 export function placeCorridor(g: Game, c: number, r: number) {
@@ -978,6 +980,7 @@ export function removeCorridor(g: Game, c: number, r: number) {
   if (!tile?.corridor) return g;
   const next = structuredClone(g) as Game;
   next.tiles[r]![c]!.corridor = false;
+  const block=manualTopologyBlock(g,next);if(block)return block;
   const refund=corridorRefund(g,c,r);
   next.freeConnectionTiles=next.freeConnectionTiles?.filter(k=>k!==cellKey({c,r}));
   if(refund)postCash(next, "assetSale", refund);
@@ -1114,6 +1117,7 @@ export function canMoveRoom(g: Game, id: string, newC: number, newR: number): st
   const room = g.rooms.find((r) => r.id === id);
   if (!room) return "Stanza non trovata.";
   if (room.c === newC && room.r === newR) return "La stanza si trova già qui.";
+  if(hasManualEquipment(room))return "Ripristina prima le postazioni automatiche.";
   const def = roomDef(room.type);
   const {cols,rows}=campusDimensions(g);
   const cells=rectangleFootprint(newC,newR,room.w,room.h,cols,rows);
@@ -1157,6 +1161,7 @@ export function moveRoom(g: Game, id: string, newC: number, newR: number): Game 
     next.tiles[t.r]![t.c]!.roomId = room.id;
   }
 
+  const block=manualTopologyBlock(g,next);if(block)return block;
   pushLog(next, `${def.name} ricollocata nella nuova posizione.`, "good");
   if (!roomOnline(next, room)) {
     pushLog(next, `${def.name} non è collegata alla direzione.`, "bad");
@@ -1170,6 +1175,7 @@ export function canExpand(g: Game, id: string) {
   if (!room) return "Stanza assente.";
   const def = roomDef(room.type);
   if (!def.expand || room.expanded) return "Non si allarga.";
+  if(hasManualEquipment(room))return "Ripristina prima le postazioni automatiche.";
   if (room.type === "warehouse" && !hasTech(g, "acquisti")) return "Prima la tecnica Ufficio acquisti.";
   if (room.type === "qc" && !hasTech(g, "analitica")) return "Prima la tecnica Analitica.";
   const cost = Math.round(def.shell * 0.7);
@@ -1231,10 +1237,11 @@ export function canInstall(g: Game, roomId: string, index: number, defId: string
   if (def.room !== room.type) return "Stanza sbagliata.";
   if (def.tech && !hasTech(g, def.tech) && !(defId==="filtro-pilota"&&g.stats.batches>0)) return `Prima la tecnica «${techDef(def.tech).name}».`;
   if (def.needExpand && !room.expanded) return "Prima allarga la stanza.";
-  if (index < 0 || index >= room.slots.length || room.slots[index]!.item) return "Posto occupato.";
+  if (!Number.isSafeInteger(index)||index < 0 || index >= room.slots.length || room.slots[index]!.item) return "Posto occupato.";
   if (room.slots.filter((s) => s.item?.defId === defId).length >= def.limit) return "Ne hai già una.";
   if (def.mats && (!mat||!["api","solvent","eccipient"].includes(mat))) return "Scegli un materiale valido.";
   if (g.cash < def.cost) return "Cassa insufficiente.";
+  if(hasManualEquipment(room)){const next=structuredClone(g);next.rooms.find(r=>r.id===roomId)!.slots[index]!.item={defId,level:1,mat};const block=manualLayoutBlock(next,roomId);if(block)return block;}
   return null;
 }
 export function installGear(g: Game, roomId: string, index: number, defId: string, mat?: MatKey) {
@@ -1249,6 +1256,21 @@ export function installGear(g: Game, roomId: string, index: number, defId: strin
   pushLog(next, `${def.name} installata in ${roomDef(room.type).name}.`, "good");
   markGoals(next);
   return next;
+}
+/** Free same-room relocation; logical index, jobs, cash and week are unchanged. */
+export function moveEquipment(g:Game,roomId:string,index:number,pose:FloorPose):Game|string{
+ const block=manualMoveBlock(g,roomId,index,pose);if(block)return block;
+ const next=structuredClone(g) as Game;next.rooms.find(r=>r.id===roomId)!.slots[index]!.item!.floorPose={...pose};
+ const after=manualLayoutBlock(next,roomId);if(after)return after;
+ return next;
+}
+/** Restore the entire room atomically; avoids partial reset overlap. */
+export function resetEquipmentLayout(g:Game,roomId:string):Game|string{
+ const room=g.rooms.find(r=>r.id===roomId);if(!room||!manualEquipmentRoom(g,room))return "Disposizione non disponibile.";
+ if(!hasManualEquipment(room))return g;
+ const next=structuredClone(g) as Game;
+ for(const slot of next.rooms.find(r=>r.id===roomId)!.slots)if(slot.item)delete slot.item.floorPose;
+ return next;
 }
 export function removeGear(g: Game, roomId: string, index: number) {
   const next = structuredClone(g) as Game;
@@ -1271,6 +1293,8 @@ export function canUpgradeGear(g:Game,roomId:string,index:number){
   const tech=def.levelTech?.[item.level+1];
   if(tech&&!hasTech(g,tech))return `Prima la tecnica «${techDef(tech).name}».`;
   if(g.cash<upgradeGearCost(item))return "Cassa insufficiente.";
+  const room=g.rooms.find(r=>r.id===roomId)!;
+  if(hasManualEquipment(room)){const next=structuredClone(g);next.rooms.find(r=>r.id===roomId)!.slots[index]!.item!.level++;const block=manualLayoutBlock(next,roomId);if(block)return block;}
   return null;
 }
 export function upgradeGear(g: Game, roomId: string, index: number) {

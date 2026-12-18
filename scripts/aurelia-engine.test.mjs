@@ -2580,3 +2580,45 @@ test("M3.2a circulation previews actual pilot equipment without changing the sav
  assert.deepEqual(g,before);
  assert.equal(placement.equipmentCirculationQuote(g,pilot.id,{index:0,pose:{x:0,z:0,turn:0}}),null);
 });
+
+test("M3.2a first manual move is atomic and keeps production identity, assets and balance",()=>{
+ const {game:g}=simulator.setupPilot(model.newGame("Move equipment","sintesi",2));
+ const pilot=g.rooms.find(r=>r.type==="pilot"),before=structuredClone(g);
+ const pose={x:4.8,z:3.6,turn:1};
+ assert.equal(placement.manualMoveBlock(g,pilot.id,0,pose),null);
+ const moved=model.moveEquipment(g,pilot.id,0,pose);
+ assert.equal(typeof moved,"object");assert.deepEqual(g,before);
+ const r=moved.rooms.find(r=>r.id===pilot.id);
+ assert.deepEqual(r.slots[0].item,{...pilot.slots[0].item,floorPose:pose});
+ assert.equal(moved.cash,g.cash);assert.equal(moved.week,g.week);
+ assert.deepEqual(moved.jobs,g.jobs);assert.deepEqual(moved.staff,g.staff);assert.deepEqual(moved.pendingCash,g.pendingCash);
+ assert.equal(placement.manualLayoutBlock(moved,pilot.id),null);
+ assert.equal(typeof model.moveEquipment(moved,pilot.id,0,{x:0,z:0,turn:0}),"string");
+ assert.equal(typeof model.moveEquipment(moved,pilot.id,0,{x:3.6,z:1.2,turn:0}),"string");
+ const saved=model.normalize(JSON.parse(JSON.stringify(moved)));
+ assert.deepEqual(saved.rooms.find(r=>r.id===pilot.id).slots[0].item.floorPose,pose);
+ assert.equal(typeof model.canMoveRoom(saved,pilot.id,5,0),"string");
+ const reset=model.resetEquipmentLayout(saved,pilot.id);
+ assert.deepEqual(reset.rooms.find(r=>r.id===pilot.id).slots,JSON.parse(JSON.stringify(pilot.slots)));
+ assert.equal(reset.cash,g.cash);assert.equal(reset.week,g.week);
+});
+
+test("M3.2a topology edits cannot disconnect a manually arranged laboratory or refund a blocked demolition",()=>{
+ const {game:g}=simulator.setupPilot(model.newGame("Manual access","sintesi",2));
+ const pilot=g.rooms.find(r=>r.type==="pilot"),moved=model.moveEquipment(g,pilot.id,0,{x:4.8,z:3.6,turn:1});
+ assert.equal(typeof moved,"object");
+ const door=navigation.campusNavigation(moved).doors.get(pilot.id);
+ const before=structuredClone(moved);
+ // Remove corridors successively until the last usable access would be lost.
+ let next=moved,blocked=false;
+ for(const d of navigation.doorCandidates(moved,pilot)){
+  const result=model.removeCorridor(next,d.outside.c,d.outside.r);
+  if(typeof result==="string"){blocked=true;break;}
+  next=result;
+ }
+ assert.equal(blocked,true);
+ assert.deepEqual(moved,before);
+ assert.ok(navigation.campusNavigation(next).rooms.has(pilot.id));
+ assert.equal(placement.manualLayoutBlock(next,pilot.id),null);
+ assert.ok(door);
+});
