@@ -9,6 +9,13 @@ on:
       - 'src/components/AureliaCatalog.tsx'
       - 'src/components/FinanceView.tsx'
       - 'src/tycoon/art/catalogPreviews.ts'
+      # Staff geometry changes also affect the portraits rendered in the HUD.
+      - 'src/tycoon/art/staffRig.ts'
+      - 'src/tycoon/art/staffHead.ts'
+      - 'src/tycoon/art/staffHair.ts'
+      - 'src/tycoon/art/staffShape.ts'
+      - 'src/tycoon/art/staffSilhouette.ts'
+      - 'src/tycoon/art/staffWardrobe.ts'
       - 'scripts/aurelia-hud.test.mjs'
       - '.github/workflows/aurelia-hud.yml'
   workflow_dispatch:

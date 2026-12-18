@@ -466,11 +466,11 @@ test("all six staff roles have articulated limbs, deterministic identity and gro
   const geos=new Set(),mats=new Set();let meshes=0;
   rig.root.traverse(o=>{if(o.isMesh){meshes++;geos.add(o.geometry);mats.add(o.material);}});
   try{
-   assert.ok(meshes>=40&&meshes<=70,role+" mesh count "+meshes);
-   assert.ok(geos.size<=5&&mats.size<=12);
+   assert.ok(meshes>=32&&meshes<=70,role+" mesh count "+meshes);
+   assert.ok(geos.size<=6&&mats.size<=12);
    let triangles=0;rig.root.traverse(o=>{if(o.isMesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});
    assert.ok(triangles<=16000,role+" triangle budget "+triangles);
-   assert.equal(rig.root.userData.rigVersion,9);
+   assert.equal(rig.root.userData.rigVersion,13);
    assert.equal(rig.root.userData.silhouette,"isometric-r11");
    assert.ok([...geos].some(g=>g.type==="LatheGeometry"));
    for(const arm of rig.arms){assert.equal(arm.joint.parent,arm.pivot);assert.equal(arm.end.parent,arm.joint);}
@@ -548,7 +548,8 @@ test("audio settings normalize invalid values without changing game state",()=>{
 });
 
 import {StaffBatch} from "../src/tycoon/art/staffBatch.ts";
-test("articulated personnel share at most five GPU batches without losing transforms or colors",()=>{
+function expectedStaffBatches(rigs){if(!rigs.length)return 0;const civil=rigs.filter(r=>r.root.userData.attire!=="gmp");return civil.length?5+new Set(civil.map(r=>r.root.userData.identity.hair).filter(h=>h!=="shaved")).size:4;}
+test("articulated personnel share bounded geometry families without losing transforms or colors",()=>{
  const scene=new THREE.Scene(),sources=new THREE.Group(),output=new THREE.Group();scene.add(sources,output);
  const roles=["operator","scientist","qa","clinical","regulatory","commercial"];
  const rigs=Array.from({length:24},(_,i)=>createStaffRig(roles[i%6],"batch-"+i));
@@ -558,7 +559,7 @@ test("articulated personnel share at most five GPU batches without losing transf
  try{
   batch.setRigs(rigs);batch.update();
   const stats=batch.stats();
-  assert.ok(stats.parts>650&&stats.batches===5,JSON.stringify(stats));
+  assert.ok(stats.parts>650&&stats.batches===expectedStaffBatches(rigs),JSON.stringify(stats));
   assert.equal(output.children.reduce((sum,m)=>sum+m.count,0),stats.parts);
   assert.ok(output.children.every(m=>m.isInstancedMesh&&m.instanceColor));
   assert.ok(output.children.every(m=>m.material.color.getHex()===0xffffff));
@@ -784,7 +785,7 @@ test("physical room wardrobe preserves identity, gait and role across GMP, lab a
   const scene=new THREE.Scene(),output=new THREE.Group();scene.add(output);
   for(const rig of rigs)scene.add(rig.root);
   const batch=new StaffBatch(output);
-  try{batch.setRigs(rigs);batch.update();assert.equal(batch.stats().batches,5);}finally{batch.dispose();}
+  try{batch.setRigs(rigs);batch.update();assert.equal(batch.stats().batches,expectedStaffBatches(rigs));}finally{batch.dispose();}
  }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
 });
 
@@ -919,7 +920,7 @@ test("staff detail adapts to zoom with hysteresis and keeps the same instanced p
   const mid=batch.stats();assert.ok(mid.triangles<full.triangles*.6);
   assert.equal(batch.setDetail("distant"),true);
   const far=batch.stats();assert.ok(far.triangles<full.triangles*.3);
-  assert.equal(far.batches,5);assert.equal(far.parts,full.parts);
+  assert.equal(far.batches,expectedStaffBatches(rigs));assert.equal(far.parts,full.parts);
   assert.equal(far.fullTriangles,full.triangles);
   assert.deepEqual(matrices(),before);assert.deepEqual(colors(),palette);
   assert.ok(output.children.every((o,i)=>o===objects[i]));
@@ -928,7 +929,7 @@ test("staff detail adapts to zoom with hysteresis and keeps the same instanced p
   batch.setDetail("distant");assert.ok(output.children.every((o,i)=>o.geometry===cached[i]));
   assert.equal(batch.setDetail("distant"),false);
   batch.setRigs(rigs.slice(0,6));batch.update();
-  assert.equal(batch.stats().batches,5);assert.equal(batch.stats().detail,"distant");
+  assert.equal(batch.stats().batches,expectedStaffBatches(rigs.slice(0,6)));assert.equal(batch.stats().detail,"distant");
   assert.ok(batch.stats().triangles<batch.stats().fullTriangles*.3);
  }finally{batch.dispose();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
  assert.equal(output.children.length,0);
@@ -963,7 +964,7 @@ test("R4 identity meshes retain the same palette and geometry budgets across war
    for(const rig of rigs){
     let triangles=0;const geos=new Set(),mats=new Set();
     rig.root.traverse(o=>{if(o.isMesh){geos.add(o.geometry);mats.add(o.material);triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;}});
-    assert.ok(geos.size<=5&&mats.size<=12);assert.ok(triangles<=16000,id+" triangle budget "+triangles);
+    assert.ok(geos.size<=6&&mats.size<=12);assert.ok(triangles<=16000,id+" triangle budget "+triangles);
     poseStaffRig(rig,"walking",.5,.9);rig.root.updateMatrixWorld(true);
     const soles=rig.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y);
     assert.ok(Math.abs(Math.min(...soles))<.006,id+" grounded sole");
@@ -1021,7 +1022,7 @@ test("R6 eye pupils follow animated eyelids, glasses leave eyes visible and hand
    for(const arm of rig.arms){assert.ok(arm.end.getObjectByName("staff-hand-palm"));assert.ok(arm.end.getObjectByName("staff-hand-thumb"));assert.equal(arm.end.position.y,-.172);}
    const profile=staffPersonality(undefined);applyStaffExpression(rig,"neutral",0,profile,true);assert.ok(rig.face.eyes.every(e=>e.scale.y===.016));
    applyStaffExpression(rig,"tired",0,profile,true);assert.ok(rig.face.eyes.every(e=>Math.abs(e.scale.y-.016*.68)<1e-8));
-   assert.ok(gs.size<=5&&ms.size<=12);let triangles=0;rig.root.traverse(o=>{if(o.isMesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});assert.ok(triangles<=16000,"R6 face budget "+triangles);
+   assert.ok(gs.size<=6&&ms.size<=12);let triangles=0;rig.root.traverse(o=>{if(o.isMesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});assert.ok(triangles<=16000,"R6 face budget "+triangles);
   }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
  }
  assert.ok(glassesCount>0);
@@ -1033,7 +1034,7 @@ test("R6b scalp shell has a stable hairline and is never present under GMP PPE",
  for(const detail of ["close","medium","distant"]){const g=staffHairShell(detail);try{assert.equal(g.parameters.thetaLength,1.08);assert.ok(g.attributes.normal.array.every(Number.isFinite));}finally{g.dispose();}}
  for(let i=0;i<24;i++){
   const id="hair-shell-"+i;const civil=createStaffRig("scientist",id,"campus","Giulia Riva"),gmp=createStaffRig("scientist",id,"gmp","Giulia Riva");
-  try{const shell=civil.head.getObjectByName("staff-hair-shell"),skull=civil.head.getObjectByName("staff-exposed-face");assert.ok(shell&&skull);assert.ok(["x","y","z"].every(k=>shell.scale[k]>skull.scale[k]*1.07));assert.equal(gmp.head.getObjectByName("staff-hair-shell"),undefined);}
+  try{const shell=civil.head.getObjectByName("staff-hair-shell"),skull=civil.head.getObjectByName("staff-exposed-face");assert.ok(skull);if(civil.root.userData.identity.hair==="shaved")assert.equal(shell,undefined);else{assert.ok(shell);assert.ok(["x","y","z"].every(k=>shell.scale[k]>skull.scale[k]*1.07));}assert.equal(gmp.head.getObjectByName("staff-hair-shell"),undefined);}
   finally{for(const r of [civil,gmp]){const gs=new Set(),ms=new Set();r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}}
  }
 });
@@ -1046,7 +1047,7 @@ test("R7 distinct garment geometry, stable identity, role badges and PPE",()=>{
   const id="wardrobe-r7-"+i;const rigs=["campus","lab","gmp"].map(a=>createStaffRig("scientist",id,a,"Elena Conti"));
   try{
    assert.deepEqual(rigs[0].root.userData.identity,rigs[2].root.userData.identity);
-   for(const rig of rigs){const data=rig.root.userData;assert.equal(data.outfit,staffOutfit("scientist",data.attire,data.identity.wardrobe));assert.ok(rig.body.getObjectByName("staff-garment-"+data.outfit));assert.ok(rig.body.getObjectByName("staff-role-badge"));let triangles=0;const gs=new Set(),ms=new Set();rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;}});assert.ok(gs.size<=5&&ms.size<=12);assert.ok(triangles<=16000,id+" wardrobe triangle budget "+triangles);}
+   for(const rig of rigs){const data=rig.root.userData;assert.equal(data.outfit,staffOutfit("scientist",data.attire,data.identity.wardrobe));assert.ok(rig.body.getObjectByName("staff-garment-"+data.outfit));assert.ok(rig.body.getObjectByName("staff-role-badge"));let triangles=0;const gs=new Set(),ms=new Set();rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;}});assert.ok(gs.size<=6&&ms.size<=12);assert.ok(triangles<=16000,id+" wardrobe triangle budget "+triangles);}
    const civil=rigs[0],style=civil.root.userData.outfit;seen.add(style);const marker={"shirt":"staff-shirt-placket","polo":"staff-polo-placket","knit":"staff-knit-neckline","jacket":"staff-jacket-inset"}[style];assert.ok(civil.body.getObjectByName(marker));
    assert.ok(rigs[1].body.getObjectByName("staff-lab-pocket"));assert.ok(rigs[2].body.getObjectByName("staff-gmp-closure"));assert.equal(rigs[2].head.getObjectByName("staff-exposed-face"),undefined);
   }finally{for(const r of rigs){const gs=new Set(),ms=new Set();r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}}
@@ -1175,7 +1176,7 @@ test("R11.2 material hierarchy and staff contact shadows preserve shared draw bu
   const hood=gmp.head.getObjectByName("staff-gmp-hood"),coat=gmp.body.getObjectByName("staff-garment-gmp-suit"),sole=gmp.root.getObjectByName("staff-shoe-sole"),glove=gmp.root.getObjectByName("staff-hand-palm");
   assert.ok(relativeLuminance(hood)>relativeLuminance(coat));assert.ok(relativeLuminance(coat)>relativeLuminance(sole));assert.ok(relativeLuminance(sole)>relativeLuminance(glove));
   assert.ok(relativeLuminance(lab.body.getObjectByName("staff-garment-lab-coat"))<.8);
-  batch.setRigs([gmp,lab]);batch.update();assert.ok(batch.stats().batches<=5);
+  batch.setRigs([gmp,lab]);batch.update();assert.equal(batch.stats().batches,expectedStaffBatches([gmp,lab]));
   const old=contactShadowPixels(32),newShadow=contactShadowPixels(32,1.55);const alpha=p=>p.filter((_,i)=>i%4===3).reduce((a,b)=>a+b,0);
   assert.ok(alpha(newShadow)>alpha(old));assert.equal(newShadow[3],0);assert.equal(newShadow.length,old.length);
   const shadows=new ContactShadows(parent,{name:"staff-test-shadow",opacity:.54,falloff:1.55,color:"#263C43"});try{shadows.update([{x:0,y:.004,z:0,width:.60,depth:.49}]);assert.equal(shadows.count,1);const mesh=parent.getObjectByName("staff-test-shadow");assert.equal(mesh.count,1);assert.equal(mesh.material.opacity,.54);assert.equal(mesh.material.depthWrite,false);}finally{shadows.dispose();}
@@ -1192,7 +1193,7 @@ test("R11.3 horizontal silhouette exaggeration preserves rig contacts and improv
    for(const a of r.arms){assert.equal(a.joint.position.y,-.19);assert.equal(a.end.position.y,-.172);}
    for(const l of r.legs){assert.equal(l.joint.position.y,-.19);assert.equal(l.end.position.y,-.20);}
    for(const pose of ["idle","walking","working"]){poseStaffRig(r,pose,.4,1.3);r.root.updateMatrixWorld(true);assert.ok(Math.abs(Math.min(...r.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y)))<.006);}
-   assert.ok(gs.size<=5&&ms.size<=12);
+   assert.ok(gs.size<=6&&ms.size<=12);
   }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
  }
  assert.equal(bodies.size,3);
@@ -1207,12 +1208,75 @@ test("R11.4 unchanged matrices never trigger redundant GPU uploads; changed rigs
  try{
   batch.setRigs(rigs);batch.update();const versions=()=>output.children.map(m=>m.instanceMatrix.version),before=versions();
   batch.update(true);assert.deepEqual(versions(),before);assert.equal(batch.stats().matrixWrites,0);assert.equal(batch.stats().uploadedBuckets,0);assert.equal(batch.stats().matrixChecks,batch.stats().parts);
-  rigs[0].root.position.x=2.3;batch.update(true);assert.ok(batch.stats().matrixWrites>0&&batch.stats().matrixWrites<=70);assert.ok(batch.stats().uploadedBuckets<=5);
+  rigs[0].root.position.x=2.3;batch.update(true);assert.ok(batch.stats().matrixWrites>0&&batch.stats().matrixWrites<=70);assert.ok(batch.stats().uploadedBuckets<=12);
   const moved=versions();batch.update(true);assert.deepEqual(versions(),moved);
   batch.setDetail("distant");batch.update(true);assert.equal(batch.stats().matrixWrites,0);assert.ok(batch.stats().triangles<batch.stats().fullTriangles*.3);
   const ray=new THREE.Raycaster(new THREE.Vector3(2.3,.69,4),new THREE.Vector3(0,0,-1));scene.updateMatrixWorld(true);assert.equal(batch.pick(ray),"r11-mobile-0");
   batch.setRigs(rigs.slice(1));batch.update();assert.equal(batch.stats().parts,rigs.slice(1).reduce((n,r)=>{r.root.traverse(o=>{if(o.isMesh)n++;});return n;},0));assert.equal(batch.pick(ray),null);
   const shadows=new ContactShadows(scene,{name:"r11-mobile-shadows"});
   try{const pts=[{x:0,z:0,y:.004,width:.6,depth:.49},{x:2,z:0,y:.004,width:.6,depth:.49}];shadows.update(pts);const mesh=scene.getObjectByName("r11-mobile-shadows"),version=mesh.instanceMatrix.version;shadows.update(pts);assert.equal(shadows.matrixWrites,0);assert.equal(mesh.instanceMatrix.version,version);shadows.update([pts[0],{...pts[1],x:2.4}]);assert.equal(shadows.matrixWrites,1);assert.equal(mesh.instanceMatrix.version,version+1);shadows.update([]);assert.equal(mesh.count,0);}finally{shadows.dispose();}
+ }finally{batch.dispose();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+});
+
+
+import {staffHeadGeometry} from "../src/tycoon/art/staffHead.ts";
+test("R12a continuous head surface and genuine shaved scalp survive all LODs",()=>{
+ for(const detail of ["close","medium","distant"]){const g=staffHeadGeometry(detail);try{const p=g.attributes.position,n=g.attributes.normal;assert.equal(g.userData.staffShape,"sculpted-head");assert.ok(Array.from(p.array).every(Number.isFinite)&&Array.from(n.array).every(Number.isFinite));assert.ok(g.boundingBox.min.y>=-1.00001&&g.boundingBox.max.y<=1.00001);const base=new THREE.SphereGeometry(1,detail==="close"?16:detail==="medium"?10:6,detail==="close"?12:detail==="medium"?7:4);try{assert.ok(Array.from(p.array).some((v,i)=>Math.abs(v-base.attributes.position.array[i])>.015));for(let i=0;i<p.count;i++)if(p.getY(i)>=.44)assert.ok(Math.abs(p.getX(i)-base.attributes.position.getX(i))<1e-6&&Math.abs(p.getZ(i)-base.attributes.position.getZ(i))<1e-6);}finally{base.dispose();}}finally{g.dispose();}}
+ let shaved=0,styled=0;const out=new THREE.Group(),batch=new StaffBatch(out),rigs=[];const gs=new Set(),ms=new Set();
+ try{for(let i=0;i<64;i++){const r=createStaffRig("scientist","r12-head-"+i,"campus",i%2?"Marco Riva":"");rigs.push(r);r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});const skull=r.head.getObjectByName("staff-exposed-face"),hair=r.head.getObjectByName("staff-hair-shell");assert.equal(skull.geometry.userData.staffShape,"sculpted-head");if(r.root.userData.identity.hair==="shaved"){shaved++;assert.equal(hair,undefined);}else{styled++;assert.ok(hair);}assert.equal(r.head.position.y,.99);assert.equal(r.face.eyes.length,2);}
+ assert.ok(shaved>0&&styled>0);batch.setRigs(rigs);batch.update();assert.equal(batch.stats().batches,expectedStaffBatches(rigs));for(const detail of ["medium","distant","close"]){batch.setDetail(detail);assert.ok(out.children.some(o=>o.geometry.userData.staffShape==="sculpted-head"));assert.equal(batch.stats().batches,expectedStaffBatches(rigs));}
+ }finally{batch.dispose();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+});
+
+
+test("R12b overlapping articulated volumes preserve hinge continuity and existing grip/seat anchors",()=>{
+ const gs=new Set(),ms=new Set();
+ for(let i=0;i<24;i++)for(const attire of ["campus","lab","gmp"]){
+  const r=createStaffRig("scientist","r12b-limb-"+i,attire,i%2?"Giulia Riva":"Marco Riva");
+  r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
+  try{
+   assert.equal(r.root.userData.limbFinish,"continuous-r12b");
+   const check=()=>{r.root.updateMatrixWorld(true);
+    for(const a of r.arms){const up=a.pivot.getObjectByName("staff-upper-sleeve"),elbow=a.joint.getObjectByName("staff-elbow-volume"),low=a.joint.getObjectByName("staff-forearm-volume");
+     assert.equal(a.joint.position.y,-.19);assert.equal(a.end.position.y,-.172);
+     assert.ok(new THREE.Box3().setFromObject(up).intersectsBox(new THREE.Box3().setFromObject(elbow)),"upper sleeve meets elbow");
+     assert.ok(new THREE.Box3().setFromObject(low).intersectsBox(new THREE.Box3().setFromObject(elbow)),"forearm meets elbow");
+     if(r.root.userData.outfit==="polo")assert.equal(elbow.material,low.material);
+    }
+    for(const l of r.legs){const up=l.pivot.getObjectByName("staff-thigh-volume"),k=l.joint.getObjectByName("staff-knee-volume"),low=l.joint.getObjectByName("staff-shin-volume");
+     assert.equal(l.joint.position.y,-.19);assert.equal(l.end.position.y,-.20);
+     assert.ok(new THREE.Box3().setFromObject(up).intersectsBox(new THREE.Box3().setFromObject(k)),"thigh meets knee");assert.ok(new THREE.Box3().setFromObject(low).intersectsBox(new THREE.Box3().setFromObject(k)),"shin meets knee");}
+    assert.ok(Math.abs(Math.min(...r.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y)))<.006);
+   };
+   for(const pose of ["idle","walking","working","support","blocked"])for(let j=0;j<8;j++){poseStaffRig(r,pose,j*.13,j*Math.PI/4);check();}
+   poseSeatedStaff(r,"divano",.32*.82,1,1.8);check();
+   let triangles=0;r.root.traverse(o=>{if(o.isMesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});assert.ok(triangles<=16000);
+  }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());gs.clear();ms.clear();}
+ }
+});
+
+
+import {staffGarmentProfile} from "../src/tycoon/art/staffWardrobe.ts";
+test("R12c seven wardrobe cuts remain distinct and preserve the rig and shared geometry budget",()=>{
+ const outfits=new Set(),signatures=new Set();
+ for(let i=0;i<32;i++)for(const [role,attire] of [["scientist","campus"],["scientist","lab"],["clinical","lab"],["operator","gmp"]]){
+  const r=createStaffRig(role,"r12c-cut-"+i,attire,i%2?"Giulia Riva":"Marco Riva"),gs=new Set(),ms=new Set();let triangles=0;r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;}});
+  try{const o=r.root.userData.outfit,p=staffGarmentProfile(o),m=r.body.getObjectByName("staff-garment-"+o);outfits.add(o);signatures.add(JSON.stringify(p));assert.equal(r.root.userData.garmentFinish,"tailored-r12c");assert.equal(m.scale.y,p.height);assert.ok(Math.abs(m.position.y+m.scale.y/2-.856)<1e-8);assert.ok(triangles<=16000&&gs.size<=6&&ms.size<=12);assert.ok(r.body.getObjectByName("staff-role-badge"));
+   if(o==="lab-coat")assert.equal(r.body.children.filter(x=>x.name==="staff-lab-coat-hem").length,2);
+   if(o==="gmp-suit")assert.equal(r.head.getObjectByName("staff-exposed-face"),undefined);
+   for(const a of r.arms){assert.equal(a.joint.position.y,-.19);assert.equal(a.end.position.y,-.172);}
+   for(const pose of ["idle","walking","working"]){poseStaffRig(r,pose,1,1.3);r.root.updateMatrixWorld(true);assert.ok(Math.abs(Math.min(...r.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y)))<.006);}
+  }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+ }
+ assert.equal(outfits.size,7);assert.equal(signatures.size,7);
+});
+
+
+test("R12d seven sculpted hairlines survive every LOD with a bounded shared batch count",()=>{
+ const styles=["crop","sweep","quiff","curls","bob","bun","ponytail"];
+ for(const detail of ["close","medium","distant"]){const shapes=new Set();for(const style of styles){const g=staffHairShell(detail,style);try{const p=g.attributes.position,n=g.attributes.normal;assert.equal(g.userData.staffHair,style);assert.ok(p.array.every(Number.isFinite)&&n.array.every(Number.isFinite));shapes.add(Array.from(p.array).map(x=>x.toFixed(5)).join(","));const w=g.parameters.widthSegments;for(let i=1;i<=w;i++)assert.ok(Math.abs(p.getY(i)-p.getY(0))<1e-6&&Math.abs(p.getX(i)-p.getX(0))<1e-6&&Math.abs(p.getZ(i)-p.getZ(0))<1e-6);assert.ok(g.boundingBox.max.y<1.16);}finally{g.dispose();}}assert.equal(shapes.size,7);}
+ const rigs=[],seen=new Set(),gs=new Set(),ms=new Set(),output=new THREE.Group(),batch=new StaffBatch(output);
+ try{for(let i=0;i<256&&seen.size<8;i++){const r=createStaffRig("scientist","r12d-hair-"+i,"campus");const h=r.root.userData.identity.hair;r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});rigs.push(r);seen.add(h);const shell=r.head.getObjectByName("staff-hair-shell");if(h==="shaved")assert.equal(shell,undefined);else assert.equal(shell.geometry.userData.staffHair,h);assert.equal(r.root.userData.hairFinish,"sculpted-r12d");}
+ assert.equal(seen.size,8);batch.setRigs(rigs);batch.update();assert.equal(batch.stats().batches,12);for(const detail of ["medium","distant","close"]){batch.setDetail(detail);assert.equal(batch.stats().batches,12);assert.equal(new Set(output.children.filter(o=>o.count>0&&o.geometry.userData.staffHair).map(o=>o.geometry.userData.staffHair)).size,7);}
  }finally{batch.dispose();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
 });

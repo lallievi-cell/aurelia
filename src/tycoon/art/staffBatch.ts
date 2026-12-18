@@ -2,8 +2,9 @@ import * as THREE from "three";
 import type { StaffRig } from "./staffRig";
 import type { StaffDetail } from "./staffDetail";
 import { staffTailoredGeometry } from "./staffShape.ts";
-import { staffHairShell } from "./staffHair.ts";
+import { staffHairShell,type SculptedHair } from "./staffHair.ts";
 import {writeChangedInstance} from "./instanceUpdates.ts";
+import {staffHeadGeometry} from "./staffHead.ts";
 
 type Bucket={geometry:THREE.BufferGeometry;lod:Partial<Record<StaffDetail,THREE.BufferGeometry>>;material:THREE.MeshStandardMaterial|THREE.MeshBasicMaterial;mesh:THREE.InstancedMesh;capacity:number;parts:THREE.Mesh[]};
 /** Renderer-local GPU ownership. Source rigs retain all joints and own their CPU resources.
@@ -25,7 +26,7 @@ export class StaffBatch {
  private key(part:THREE.Mesh){
   const g=part.geometry as THREE.BufferGeometry&{parameters?:object};
   const m=part.material as THREE.MeshStandardMaterial|THREE.MeshBasicMaterial;
-  return JSON.stringify([g.type,g.parameters,m.type,"roughness" in m?m.roughness:null,"metalness" in m?m.metalness:null,m.toneMapped,part.castShadow,part.receiveShadow]);
+  return JSON.stringify([g.type,g.parameters,g.userData.staffShape??null,m.type,"roughness" in m?m.roughness:null,"metalness" in m?m.metalness:null,m.toneMapped,part.castShadow,part.receiveShadow]);
  }
  getDetail(){return this.detail;}
  private geometryFor(bucket:Bucket){
@@ -34,7 +35,8 @@ export class StaffBatch {
   const source=bucket.geometry,medium=this.detail==="medium";
   // All source primitives are unit-sized; retain bounding dimensions and matrices.
   let geometry:THREE.BufferGeometry;
-  if(source.type==="SphereGeometry"&&(source as THREE.SphereGeometry).parameters.thetaLength<Math.PI)geometry=staffHairShell(this.detail);
+  if(source.userData.staffShape==="sculpted-head")geometry=staffHeadGeometry(this.detail);
+  else if(typeof source.userData.staffHair==="string")geometry=staffHairShell(this.detail,source.userData.staffHair as SculptedHair);
   else if(source.type==="SphereGeometry")geometry=new THREE.SphereGeometry(1,medium?10:6,medium?7:4);
   else if(source.type==="CylinderGeometry")geometry=new THREE.CylinderGeometry(1,1,1,medium?8:5);
   else if(source.type==="LatheGeometry")geometry=staffTailoredGeometry(this.detail);
