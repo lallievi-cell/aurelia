@@ -2622,3 +2622,11 @@ test("M3.2a topology edits cannot disconnect a manually arranged laboratory or r
  assert.equal(placement.manualLayoutBlock(next,pilot.id),null);
  assert.ok(door);
 });
+
+test("M3.2a scene and schematic use the same bounded snap preserving quarter turn",()=>{
+ const room={w:3,h:2},pose={x:1.2,z:1.2,turn:3};
+ assert.deepEqual(placement.snapEquipmentPose(room,pose,4.76,3.63),{x:4.8,z:3.6,turn:3});
+ assert.deepEqual(placement.snapEquipmentPose(room,pose,-2,99),{x:0,z:4.8,turn:3});
+ assert.deepEqual(placement.snapEquipmentPose(room,pose,NaN,2),pose);
+ assert.deepEqual(pose,{x:1.2,z:1.2,turn:3});
+});

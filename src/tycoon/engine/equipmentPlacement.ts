@@ -129,3 +129,10 @@ export function manualTopologyBlock(before:Game,after:Game):string|null{
  }
  return null;
 }
+
+export type EquipmentMoveDraft={roomId:string;index:number;pose:FloorPose};
+/** Both scene picking and schematic editing use the same snap/clamp rule. */
+export function snapEquipmentPose(room:Pick<Room,"w"|"h">,pose:FloorPose,x:number,z:number):FloorPose{
+ if(!Number.isFinite(x)||!Number.isFinite(z))return pose;
+ return {...pose,x:Math.round(Math.max(0,Math.min(room.w*ROOM_TILE_SIZE,x))*10)/10,z:Math.round(Math.max(0,Math.min(room.h*ROOM_TILE_SIZE,z))*10)/10};
+}

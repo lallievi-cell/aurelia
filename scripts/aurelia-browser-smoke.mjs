@@ -164,12 +164,34 @@ async function run(profile){
       await tap(.1,.1);
       assert.equal(await editor.getAttribute("data-valid"),"false");
       assert.ok(await editor.getByTestId("confirm-equipment-move").isDisabled());
+      const canvas=page.getByTestId("campus-scene").locator("canvas");
+      await page.waitForFunction(()=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.equipmentMovePreview||"{}").valid===false);
+      await page.getByRole("button",{name:"Inquadra stanza 3D",exact:true}).click();
+      await page.waitForFunction(id=>{const c=document.querySelector('[data-testid="campus-scene"] canvas');const camera=JSON.parse(c?.dataset.renderStats||"{}").camera;return camera?.focusedRoomId===id&&!camera.moving&&JSON.parse(c?.dataset.equipmentMoveTargets||"[]").length>0;},pilot.id,{timeout:30000});
+      const targets=await canvas.evaluate(el=>JSON.parse(el.dataset.equipmentMoveTargets||"[]"));
+      const target=targets.find(t=>Math.abs(t.x-6)<.01&&Math.abs(t.z-3.6)<.01);
+      assert.ok(target);
+      const rect=await canvas.boundingBox();
+      const end={x:rect.x+target.screenX,y:rect.y+target.screenY};
+      assert.equal(await canvas.evaluate((el,p)=>document.elementFromPoint(p.x,p.y)===el,end),true,"focused placement tile must be exposed, not covered by HUD");
+      if(name==="mobile")await page.touchscreen.tap(end.x,end.y);
+      else{
+       const start=targets.find(t=>Math.abs(t.x-3.6)<.01&&Math.abs(t.z-3.6)<.01);
+       await page.mouse.move(rect.x+start.screenX,rect.y+start.screenY);await page.mouse.down();await page.mouse.move(end.x,end.y,{steps:5});await page.mouse.up();
+      }
+      await page.waitForFunction(()=>{const p=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.equipmentMovePreview||"{}");return p.valid&&Math.abs(p.pose.x-6)<.11&&Math.abs(p.pose.z-3.6)<.11;},{},{timeout:20000});
+      assert.equal(await editor.getAttribute("data-valid"),"true");
+      assert.equal((await read(page)).rooms.find(r=>r.id===pilot.id).slots[0].item.floorPose,undefined);
+      result.steps.push("scene-equipment-draft","scene-plan-draft-synchronized");
+      await snap("equipment-scene-preview");
+      await plan.scrollIntoViewIfNeeded();
       await tap(4.8,3.6);
       await editor.getByTestId("rotate-equipment").click();
       assert.equal(await editor.getAttribute("data-valid"),"true");
       assert.equal((await read(page)).rooms.find(r=>r.id===pilot.id).slots[0].item.floorPose,undefined);
       await editor.getByTestId("confirm-equipment-move").click();
       const after=await read(page);
+      await page.waitForFunction(()=>!document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.equipmentMovePreview);
       assert.deepEqual(after.rooms.find(r=>r.id===pilot.id).slots[0].item.floorPose,{x:4.8,z:3.6,turn:1});
       assert.equal(after.cash,before.cash);assert.equal(after.week,before.week);assert.deepEqual(after.jobs,before.jobs);
       await page.waitForFunction(id=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.manualEquipment||"[]").some(o=>o.roomId===id&&o.index===0&&Math.abs(o.yaw+Math.PI/2)<.001),pilot.id,{timeout:60000});

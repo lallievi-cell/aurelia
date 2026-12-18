@@ -1,5 +1,6 @@
 import { EquipmentLayoutEditor } from "./atelier/EquipmentLayoutEditor";
-import { manualEquipmentRoom } from "@/tycoon/engine/equipmentPlacement";
+import { manualEquipmentRoom,snapEquipmentPose,type EquipmentMoveDraft } from "@/tycoon/engine/equipmentPlacement";
+import type { FloorPose } from "@/tycoon/engine/interiorGeometry";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import "./aureliaHud.css";
 import "./technologyAtlas.css";
@@ -213,9 +214,12 @@ export function AureliaGame() {
   useEffect(()=>{if(staffId&&(!selectedMember||roomId||cell||tab!=="map"))setStaffId(null);},[staffId,selectedMember,roomId,cell,tab]);
   const [slotSelection,setSlotSelection]=useState<{roomId:string;index:number;fromScene:boolean;occupied:boolean}|null>(null);
   const [equipmentPreview,setEquipmentPreview]=useState<EquipmentPreview|null>(null);
+  const [equipmentMoveDraft,setEquipmentMoveDraft]=useState<EquipmentMoveDraft|null>(null);
   const slotRoom=game?.rooms.find(r=>r.id===roomId);
   const activeSlot=slotSelection&&slotSelection.roomId===roomId&&slotRoom?.slots[slotSelection.index]&&!!slotRoom.slots[slotSelection.index]?.item===slotSelection.occupied?slotSelection.index:null;
   useEffect(()=>{if(slotSelection&&(activeSlot===null||tab!=="map"))setSlotSelection(null);},[slotSelection,activeSlot,tab]);
+  const activeEquipmentMove=equipmentMoveDraft&&equipmentMoveDraft.roomId===roomId&&equipmentMoveDraft.index===activeSlot&&tab==="map"&&slotRoom?.slots[equipmentMoveDraft.index]?.item?equipmentMoveDraft:null;
+  useEffect(()=>{if(equipmentMoveDraft&&!activeEquipmentMove)setEquipmentMoveDraft(null);},[equipmentMoveDraft,activeEquipmentMove]);
   const [buildPreviewType,setBuildPreviewType]=useState<RoomType|null>(null);
   const [buildTarget,setBuildTarget]=useState<{c:number;r:number}|null>(null);
   const [buildSize,setBuildSize]=useState<RoomSize|null>(null);
@@ -571,6 +575,9 @@ export function AureliaGame() {
               onSelectStaff={id=>{if(!movingRoomId&&!placement)inspectStaff(id);}}
               selectedSlot={activeSlot}
               equipmentPreview={activeSlot!==null&&equipmentPreview?.roomId===roomId&&equipmentPreview.index===activeSlot?equipmentPreview:null}
+              equipmentMoveDraft={activeEquipmentMove}
+              onEquipmentMovePoint={(x,z)=>setEquipmentMoveDraft(prev=>{const r=gameRef.current?.rooms.find(r=>r.id===prev?.roomId);return prev&&r?{...prev,pose:snapEquipmentPose(r,prev.pose,x,z)}:prev;})}
+              onCancelEquipmentMove={()=>setEquipmentMoveDraft(null)}
               selectedCell={cell}
               buildPreviewType={cell?buildPreviewType:null}
               buildTarget={placement}
@@ -811,6 +818,8 @@ export function AureliaGame() {
               onDiagnosticNavigate={action=>{setSlotSelection(null);setEquipmentPreview(null);setStaffId(null);setCell(null);if(action.kind==="room"){setRoomId(action.roomId);setTab("map");}else{setRoomId(null);setTab(action.tab);}}}
               pick={activeSlot}
               onEquipmentPreview={setEquipmentPreview}
+              equipmentMoveDraft={activeEquipmentMove}
+              onEquipmentMoveDraft={(draft)=>{if(draft)setPlaying(false);setEquipmentMoveDraft(draft);}}
               onPick={index=>setSlotSelection(index===null?null:{roomId:room.id,index,fromScene:false,occupied:!!room.slots[index]?.item})}
               sceneFocus={activeSlot!==null&&slotSelection?.fromScene?slotSelection:null}
               apply={apply}
@@ -1093,7 +1102,7 @@ function RoomPanel({
   apply,
   close,
   onStartMove,
-  pick,onPick,sceneFocus,onEquipmentPreview,onStaff,onDiagnosticNavigate,
+  pick,onPick,sceneFocus,onEquipmentPreview,onStaff,onDiagnosticNavigate,equipmentMoveDraft,onEquipmentMoveDraft,
 }: {
   game: Game;
   id: string;
@@ -1102,6 +1111,8 @@ function RoomPanel({
   onStartMove?: (id: string) => void;
   pick:number|null;onPick:(index:number|null)=>void;sceneFocus:{roomId:string;index:number}|null;
   onEquipmentPreview:(preview:EquipmentPreview|null)=>void;
+  equipmentMoveDraft:EquipmentMoveDraft|null;
+  onEquipmentMoveDraft:(draft:EquipmentMoveDraft|null)=>void;
   onStaff:(id:string)=>void;
   onDiagnosticNavigate:(action:Exclude<RoomDiagnosticAction,{kind:"section"}>)=>void;
 }) {
@@ -1210,7 +1221,7 @@ function RoomPanel({
             <span className="text-sm text-mist">Livello {item.level}/{spec.maxLevel} · <span className="aurelia-gear-state">{gearState}</span></span>
             </button>
             {selected&&<p className="text-sm">{gearNote(item.defId)}</p>}
-            {selected&&manualEquipmentRoom(game,room)&&<EquipmentLayoutEditor key={room.id+":"+index} game={game} room={room} index={index} apply={apply}/> }
+            {selected&&manualEquipmentRoom(game,room)&&<EquipmentLayoutEditor key={room.id+":"+index} game={game} room={room} index={index} apply={apply} draft={equipmentMoveDraft?.index===index?equipmentMoveDraft.pose:null} onDraft={(pose:FloorPose|null)=>onEquipmentMoveDraft(pose?{roomId:room.id,index,pose}:null)}/> }
             {selected&&<div data-testid="installed-gear-details" className="atelier-installed-details">
               <div><span>Manutenzione base</span><strong>{euro(spec.upkeep)}/sett.</strong></div>
               <div><span>Stato</span><strong>{gearState}</strong></div>
