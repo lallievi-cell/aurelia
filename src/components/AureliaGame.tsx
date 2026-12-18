@@ -549,8 +549,10 @@ export function AureliaGame() {
       {(power?.off.length??0)>0 && <button type="button" className="aurelia-warning shrink-0 bg-amber/15 px-3 py-1 text-left text-xs font-medium text-ink" onClick={()=>{setTab("map");setCell(null);setRoomId(power!.off[0]!.roomId);}}>Attrezzature senza corrente · Tocca per controllare</button>}
       <main data-testid="game-stage" className="aurelia-stage relative min-h-0 flex-1">
         {tab === "map" ? (
-          viewMode === "3d" ? (
+          <>
+            <div className="absolute inset-0" style={{visibility:viewMode==="3d"?"visible":"hidden",pointerEvents:viewMode==="3d"?"auto":"none"}} aria-hidden={viewMode!=="3d"}>
             <Campus3D
+              active={viewMode==="3d"}
               game={game}
               selectedRoomId={roomId}
               selectedStaffId={selectedMember?.id??null}
@@ -651,8 +653,8 @@ export function AureliaGame() {
               }}
               onToggle2D={() => setViewMode("2d")}
             />
-          ) : (
-            <div className="relative w-full h-full">
+            </div>
+            {viewMode==="2d"&&<div className="relative w-full h-full">
               <canvas
                 ref={canvasRef}
                 className="absolute inset-0 h-full w-full touch-none"
@@ -673,8 +675,8 @@ export function AureliaGame() {
                 <Box className="h-3.5 w-3.5 text-teal" />
                 <span>Vista 3D</span>
               </button>
-            </div>
-          )
+            </div>}
+          </>
         ) : (
           <AtelierWorkspace key={tab} id={tab} onBack={()=>setTab("map")}>
             {tab === "deals" ? <Deals game={game} apply={apply} onRoom={(id)=>{setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
