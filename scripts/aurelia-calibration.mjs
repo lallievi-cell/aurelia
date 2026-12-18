@@ -79,3 +79,19 @@ for(const seed of seeds){
 }
 console.log("AURELIA_EXPANDED_CALIBRATION",JSON.stringify({pairs:mapPairs.length,parity:true,horizons:[52,104,260]}));
 writeFileSync("test-results/aurelia-calibration/expanded-parity.json",JSON.stringify(mapPairs,null,2));
+
+// Reserve-aware expansion policy, same seeds as base. Prices remain provisional.
+const landTrials=[];
+for(const seed of seeds){
+ const t=calibration.starterTrial("base",seed,"none",2,true);
+ assert.deepEqual(t.errors,[],"land investment "+seed);
+ assert.deepEqual(t.landPurchases.map(p=>p.id),["logistica","servizi","espansione-ovest","espansione-est"]);
+ assert.equal(t.landPurchases.reduce((n,p)=>n+p.cost,0),760000);
+ assert.ok(t.landPurchases.at(-1).week<=52);
+ for(const row of t.samples){assert.equal(row.reconciliationErrors,0);assert.equal(row.bankrupt,false);}
+ const baseline=trials.find(x=>x.profile==="base"&&x.seed===seed);
+ landTrials.push({seed,purchases:t.landPurchases,at:t.samples.map((row,i)=>({week:[52,104,260][i],cash:row.cash,minCash:row.minCash,extraCoreNet:row.coreNet-baseline.samples[i].coreNet,extraLots:row.batches-baseline.samples[i].batches,bankrupt:row.bankrupt}))});
+}
+const medianLand=values=>values.slice().sort((a,b)=>a-b)[Math.floor((values.length-1)/2)];
+console.log("AURELIA_LAND_CALIBRATION",JSON.stringify({pairs:landTrials.length,investment:760000,bankrupt:0,lastPurchaseWeek:medianLand(landTrials.map(t=>t.purchases.at(-1).week)),horizons:[0,1,2].map(i=>({week:[52,104,260][i],cash:medianLand(landTrials.map(t=>t.at[i].cash)),minCash:medianLand(landTrials.map(t=>t.at[i].minCash)),extraLots:medianLand(landTrials.map(t=>t.at[i].extraLots)),extraCoreNet:medianLand(landTrials.map(t=>t.at[i].extraCoreNet))}))}));
+writeFileSync("test-results/aurelia-calibration/land-investment.json",JSON.stringify(landTrials,null,2));
