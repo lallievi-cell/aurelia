@@ -10,8 +10,9 @@ export const HORIZONS=[52,104,260] as const;
 export const PROFILES=["idle","base","speed","quality","both","research","overload"] as const;
 export type Profile=typeof PROFILES[number];
 export type LoungeMode="none"|"sofa"|"coffee"|"canteen";
+export type QcPlan="none"|"large"|"double"|"staffed";
 export type Sample={restVisits?:number;week:number;cash:number;minCash:number;batches:number;scrap:number;onTime:number;qcUtilization:number;lineOccupancy:number;blockedWeeks:number;lateWeeks:number;coreNet:number;capex:number;science:number;tech:number;reconciliationErrors:number;bankrupt:boolean;stop:string|null};
-export type Trial={landPurchases?:{id:M.ParcelId;week:number;cost:number;cashAfter:number}[];loungeMode?:LoungeMode;profile:Profile;seed:number;setupCost:number;fixedCost:number;firstPayout:number|null;firstUpgrade:number|null;researchWeek:number|null;firstTech:number|null;errors:string[];samples:Sample[];trace:{coreNet:number;batches:number}[]};
+export type Trial={qcInvestment?:{mode:QcPlan;activationWeek:number|null;secondBenchWeek:number|null;secondAnalystWeek:number|null;stationCapacity:number;analystCapacity:number;actualCapacity:number};landPurchases?:{id:M.ParcelId;week:number;cost:number;cashAfter:number}[];loungeMode?:LoungeMode;profile:Profile;seed:number;setupCost:number;fixedCost:number;firstPayout:number|null;firstUpgrade:number|null;researchWeek:number|null;firstTech:number|null;errors:string[];samples:Sample[];trace:{coreNet:number;batches:number}[]};
 /** Use ordinary purchases and corridor commands; choose a legal compact site by distance. */
 export function buyCalibrationLounge(g:M.Game,mode:Exclude<LoungeMode,"none">):M.Game|string{
   const candidates:{game:M.Game;distance:number;cost:number}[]=[];
@@ -37,11 +38,11 @@ export function buyCalibrationLounge(g:M.Game,mode:Exclude<LoungeMode,"none">):M
   candidates.sort((a,b)=>a.distance-b.distance||a.cost-b.cost);
   return candidates[0]?.game??"Nessuna struttura benessere acquistabile e collegata.";
 }
-export function starterTrial(profile:Profile,seed:number,loungeMode:LoungeMode="none",layoutVersion:1|2=1,landPlan=false):Trial{
+export function starterTrial(profile:Profile,seed:number,loungeMode:LoungeMode="none",layoutVersion:1|2=1,landPlan=false,qcPlan:QcPlan="none"):Trial{
   return withoutFloating(()=>{
     let g=M.newGame("Aurelia benchmark","sintesi",layoutVersion);
     g.rngState=seedFromString(String(seed));
-    const setup=profile==="idle"?{game:g,errors:[]}:setupPilot(g);
+    const setup=profile==="idle"?{game:g,errors:[]}:setupPilot(g,qcPlan==="none"?undefined:{w:4,h:3});
     g=setup.game;
     const errors=[...setup.errors];
     const setupCost=-(g.pendingCash??[]).filter(e=>e.amount<0&&(e.kind==="capex"||e.kind==="staff")).reduce((s,e)=>s+e.amount,0);
@@ -49,6 +50,7 @@ export function starterTrial(profile:Profile,seed:number,loungeMode:LoungeMode="
     let firstPayout:number|null=null,firstUpgrade:number|null=null,researchWeek:number|null=null,firstTech:number|null=null;
     const landPurchases:NonNullable<Trial["landPurchases"]>=[];
     let loungePurchased=false,restVisits=0;
+    const qcInvestment:NonNullable<Trial["qcInvestment"]>={mode:qcPlan,activationWeek:null,secondBenchWeek:null,secondAnalystWeek:null,stationCapacity:0,analystCapacity:0,actualCapacity:0};
     let minCash=g.cash,scrap=0,onTime=0,qcUsed=0,qcCapacity=0,occupied=0,lineWeeks=0,blockedWeeks=0,lateWeeks=0,coreNet=0,capex=0,reconciliationErrors=0,stop:string|null=null,elapsed=0;
     const samples:Sample[]=[],trace:Trial["trace"]=[];
     const apply=(r:M.Game|string,label:string)=>{
@@ -98,6 +100,30 @@ export function starterTrial(profile:Profile,seed:number,loungeMode:LoungeMode="
                 if(apply(M.buyTech(g,id),"technology")&&firstTech===null)firstTech=i;
               }
             }
+            // Same research, shell and demand in every paired QC scenario.
+            // A second bench is not assumed to be profitable in a one-line campus.
+            if(qcPlan==="double"||qcPlan==="staffed"){
+              const qc=g.rooms.find(r=>r.type==="qc");
+              if(qc&&g.stats.batches>0&&M.hasTech(g,"analitica")&&g.cash>=8*M.weeklyFixedCost(g).total+12000){
+                if(qcInvestment.activationWeek===null){
+                  const moved=M.moveEquipment(g,qc.id,0,{x:4.8,z:3.6,turn:1});
+                  if(apply(moved,"QC arrange first bench")&&apply(M.enableQcCapacity(g,qc.id),"QC enable"))qcInvestment.activationWeek=g.week;
+                  else stop="QC activation rejected";
+                }
+                if(!stop&&qcInvestment.secondBenchWeek===null){
+                  if(apply(M.installGear(g,qc.id,1,"bilancia",undefined,{x:7.2,z:5.7,turn:0}),"QC second bench"))qcInvestment.secondBenchWeek=g.week;
+                  else stop="QC bench rejected";
+                }
+                if(!stop&&qcPlan==="staffed"&&qcInvestment.secondBenchWeek!==null&&qcInvestment.secondAnalystWeek===null){
+                  const free=g.staff.find(s=>s.role==="qa"&&!s.roomId);
+                  const candidate=g.candidates.find(s=>s.role==="qa");
+                  if(free){if(apply(M.assign(g,free.id,qc.id),"QC assign analyst"))qcInvestment.secondAnalystWeek=g.week;}
+                  else if(candidate&&g.staff.length<M.headroom(g)&&g.cash>=8*M.weeklyFixedCost(g).total+M.hireCost(candidate.skill)){
+                    if(apply(M.hire(g,candidate.id),"QC hire analyst")&&apply(M.assign(g,candidate.id,qc.id),"QC assign analyst"))qcInvestment.secondAnalystWeek=g.week;
+                  }
+                }
+              }
+            }
             // Same policy for all standard profiles; different only in infrastructure investment.
             const maxBacklog=profile==="overload"?6:1;
             const offers=g.offers.filter(o=>o.tier==="pilota"&&(profile==="overload"||M.contractKind(o)!=="rush"));
@@ -135,7 +161,8 @@ export function starterTrial(profile:Profile,seed:number,loungeMode:LoungeMode="
       trace.push({coreNet,batches:g.stats.batches});
       if(HORIZONS.some(h=>h===i))samples.push(snapshot(elapsed));
     }
-    return {landPurchases,loungeMode,profile,seed,setupCost,fixedCost,firstPayout,firstUpgrade,researchWeek,firstTech,errors,samples,trace};
+    if(qcPlan!=="none"){const qc=g.rooms.find(r=>r.type==="qc");if(qc){const budget=M.qcServiceBudget(g,qc);qcInvestment.stationCapacity=budget.stations.reduce((n,x)=>n+x.left,0);qcInvestment.analystCapacity=budget.analysts.reduce((n,x)=>n+x.left,0);qcInvestment.actualCapacity=budget.capacity;}}
+    return {...(qcPlan!=="none"?{qcInvestment}:{}),landPurchases,loungeMode,profile,seed,setupCost,fixedCost,firstPayout,firstUpgrade,researchWeek,firstTech,errors,samples,trace};
   });
 }
 function quantile(values:number[],p:number){const a=values.slice().sort((a,b)=>a-b);return a.length?a[Math.floor((a.length-1)*p)]!:null;}
