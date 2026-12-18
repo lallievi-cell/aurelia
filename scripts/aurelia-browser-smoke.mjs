@@ -92,6 +92,20 @@ async function run(profile){
     const inspector=page.getByTestId("campus-inspector");
     await inspector.getByRole("button",{name:/^Stanza/}).click();
     await inspector.getByTestId("build-room-"+type).click();
+    if(expanded&&type==="qc"){
+      const size=inspector.getByTestId("room-size-editor");
+      await size.waitFor();
+      const before=await read(page);
+      await size.getByRole("button",{name:"Aumenta larghezza",exact:true}).click();
+      assert.match(await size.getByTestId("pilot-size-value").innerText(),/3 × 2/);
+      await page.waitForFunction(()=>{const p=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.buildPreview||"{}");return p.type==="qc"&&p.w===3&&p.h===2;});
+      assert.equal((await read(page)).cash,before.cash);
+      await size.getByRole("button",{name:"Ruota stanza",exact:true}).click();
+      assert.match(await size.getByTestId("pilot-size-value").innerText(),/2 × 3/);
+      await size.getByRole("button",{name:"Dimensioni iniziali",exact:true}).click();
+      assert.match(await size.getByTestId("pilot-size-value").innerText(),/2 × 2/);
+      result.steps.push("qc-shell-dimensions","qc-shell-rotation","qc-shell-reset");
+    }
     await inspector.getByTestId("confirm-room-build").click();
     assert.ok((await read(page)).rooms.some(r=>r.type===type),"room must be created by UI");
     result.steps.push("build-"+type);
