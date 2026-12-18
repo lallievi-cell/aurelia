@@ -51,7 +51,7 @@ import {
   buyTech,
   canCorridor,
   canExpand,
-  canInstall,
+  canInstall, canAcquireGear,
   canMoveRoom,
   canPlace,
   roomBuildQuote,
@@ -1295,9 +1295,10 @@ function GearChoices({ game, roomType, roomId, index, apply,onPreview,onPlace }:
   const preview=useCallback((defId:string|null,mat?:MatKey)=>onPreview(defId?{roomId,index,defId,mat}:null),[onPreview,roomId,index]);
   const mats:MatKey[]=["api","solvent","eccipient"];
   const gear=GEAR.filter(item=>item.room===roomType&&item.id!=="scrivania").map(item=>{
-    const variants=item.mats?mats.map(mat=>({mat,block:canInstall(game,roomId,index,item.id,mat)})):[];
-    const block=item.mats?(variants.every(v=>!!v.block)?variants[0]!.block:null):canInstall(game,roomId,index,item.id);
-    return {item,block,variants,note:gearNote(item.id)};
+    const eligibility=onPlace?canAcquireGear:canInstall;
+    const variants=item.mats?mats.map(mat=>({mat,block:eligibility(game,roomId,index,item.id,mat),quickBlock:canInstall(game,roomId,index,item.id,mat)})):[];
+    const block=item.mats?(variants.every(v=>!!v.block)?variants[0]!.block:null):eligibility(game,roomId,index,item.id);
+    return {item,block,variants,quickBlock:item.mats?null:canInstall(game,roomId,index,item.id),note:gearNote(item.id)};
   }).sort((a,b)=>Number(!!a.block)-Number(!!b.block));
   return <GearBrowser entries={gear} index={index} cash={game.cash} onPreview={preview} onPlace={onPlace} onInstall={(id,mat)=>apply(installGear(game,roomId,index,id,mat))}/>;
 }
