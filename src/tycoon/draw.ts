@@ -1,5 +1,5 @@
 import { campusNavigation } from "@/tycoon/engine/navigation";
-import { COLS, ROWS, PARCELS, anchorTiles, roomBuildQuote, roomDef, type RoomSize, euro, hasTech, powerReport, roomOnline, roomTiles, type Game, type Room, type RoomType } from "@/tycoon/model";
+import { campusDimensions, campusParcels, anchorTiles, roomBuildQuote, roomDef, type RoomSize, euro, hasTech, powerReport, roomOnline, roomTiles, type Game, type Room, type RoomType } from "@/tycoon/model";
 import { getActiveFloating } from "@/tycoon/floating";
 
 export const PAL = {
@@ -102,6 +102,7 @@ export function pickSign(px: number, py: number) {
 }
 
 export function cameraBounds(game: Game): Bounds {
+  const {cols:COLS,rows:ROWS}=campusDimensions(game);
   let c0 = COLS;
   let r0 = ROWS;
   let c1 = 0;
@@ -151,6 +152,7 @@ function tilePos(c: number, r: number, m: Metrics) {
 }
 
 export function pickTile(px: number, py: number, viewW: number, viewH: number, cam: Cam, game: Game) {
+  const {cols:COLS,rows:ROWS}=campusDimensions(game);
   const m = metrics(viewW, viewH, cam, cameraBounds(game));
   const x = px - m.ox;
   const y = py - m.oy;
@@ -904,14 +906,14 @@ function placeTags(ctx: CanvasRenderingContext2D, tags: Tag[]) {
 }
 
 function parcelNote(game: Game, id: string) {
-  const spec = PARCELS.find((p) => p.id === id)!;
+  const spec = campusParcels(game).find((p) => p.id === id)!;
   if (spec.needBatch && game.stats.batches < 1) return "dopo un lotto";
   if (spec.tech && !hasTech(game, spec.tech)) return "serve tecnica";
   return euro(spec.cost);
 }
 
 function drawParcelSigns(ctx: CanvasRenderingContext2D, game: Game, m: Metrics, viewW: number, viewH: number) {
-  for (const spec of PARCELS) {
+  for (const spec of campusParcels(game)) {
     if (game.owned.includes(spec.id)) continue;
     if (!spec.touch.some((id) => game.owned.includes(id))) continue;
     const pos = tilePos((spec.c0 + spec.c1 - 1) / 2, (spec.r0 + spec.r1 - 1) / 2, m);
@@ -948,6 +950,7 @@ function drawParcelSigns(ctx: CanvasRenderingContext2D, game: Game, m: Metrics, 
 }
 
 export function drawCampus(ctx: CanvasRenderingContext2D, game: Game, viewW: number, viewH: number, cam: Cam, t: number, selected: { c: number; r: number } | null, preview?:{type:RoomType;c:number;r:number;size?:RoomSize}|null) {
+  const {cols:COLS,rows:ROWS}=campusDimensions(game);
   signs.length = 0;
   ctx.clearRect(0, 0, viewW, viewH);
   drawSky(ctx, viewW, viewH, t);
@@ -965,7 +968,7 @@ export function drawCampus(ctx: CanvasRenderingContext2D, game: Game, viewW: num
     if (!tile || tile.roomId) continue;
     const pos = tilePos(c, r, m);
     if (pos.x < -m.TW || pos.x > viewW + m.TW || pos.y < -m.TH * 2 || pos.y > viewH + m.TH) continue;
-    const parcel = PARCELS.find((p) => c >= p.c0 && c < p.c1 && r >= p.r0 && r < p.r1);
+    const parcel = campusParcels(game).find((p) => c >= p.c0 && c < p.c1 && r >= p.r0 && r < p.r1);
     const owned = !!parcel && game.owned.includes(parcel.id);
     const hot = !!selected && !selectedRoom && selected.c === c && selected.r === r;
     if (tile.corridor) drawCorridor(ctx, game, c, r, m);
@@ -983,7 +986,7 @@ export function drawCampus(ctx: CanvasRenderingContext2D, game: Game, viewW: num
       for (let c = 0; c < COLS; c++) {
         const tile = game.tiles[r]?.[c];
         if (!tile || tile.ground !== "garden" || tile.roomId || tile.corridor) continue;
-        const parcel = PARCELS.find((p) => c >= p.c0 && c < p.c1 && r >= p.r0 && r < p.r1);
+        const parcel = campusParcels(game).find((p) => c >= p.c0 && c < p.c1 && r >= p.r0 && r < p.r1);
         if (!parcel || !game.owned.includes(parcel.id)) continue;
         stamps.push({
           z: c + r + 1,
@@ -1010,7 +1013,7 @@ export function drawCampus(ctx: CanvasRenderingContext2D, game: Game, viewW: num
   const seen = new Set<string>();
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
-      const parcel = PARCELS.find((p) => c >= p.c0 && c < p.c1 && r >= p.r0 && r < p.r1);
+      const parcel = campusParcels(game).find((p) => c >= p.c0 && c < p.c1 && r >= p.r0 && r < p.r1);
       if (!parcel || game.owned.includes(parcel.id) || seen.has(parcel.id)) continue;
       seen.add(parcel.id);
       const nw = tilePos(parcel.c0, parcel.r0, m);

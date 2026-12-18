@@ -1,9 +1,9 @@
-import {GEAR,ROOMS,PARCELS,TECH,roomDef,hasTech,type Game,type TechId} from "@/tycoon/model";
+import {GEAR,ROOMS,campusParcels,TECH,roomDef,hasTech,type Game,type TechId} from "@/tycoon/model";
 export type TechnologyUnlock={id:string;kind:"parcel"|"room"|"equipment"|"upgrade";name:string;detail:string;cost:number|null;assetId?:string;roomType?:typeof ROOMS[number]["type"]};
 export function technologyDossier(g:Game,id:TechId){
  const tech=TECH.find(t=>t.id===id)!;
  const unlocks:TechnologyUnlock[]=[];
- for(const p of PARCELS)if(p.tech===id)unlocks.push({id:"parcel-"+p.id,kind:"parcel",name:p.name,detail:(p.c1-p.c0)+" × "+(p.r1-p.r0)+" caselle",cost:p.cost});
+ for(const p of campusParcels(g))if(p.tech===id)unlocks.push({id:"parcel-"+p.id,kind:"parcel",name:p.name,detail:(p.c1-p.c0)+" × "+(p.r1-p.r0)+" caselle",cost:p.cost});
  for(const r of ROOMS)if(r.tech===id)unlocks.push({id:"room-"+r.type,kind:"room",name:r.name,detail:r.w+" × "+r.h+" caselle · "+r.anchors+" postazioni",cost:r.shell,roomType:r.type});
  for(const gear of GEAR){
   if(gear.tech===id)unlocks.push({id:"gear-"+gear.id,kind:"equipment",name:gear.name,detail:roomDef(gear.room).name,cost:gear.cost,assetId:gear.id,roomType:gear.room});
