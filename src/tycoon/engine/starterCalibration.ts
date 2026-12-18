@@ -11,7 +11,7 @@ export const PROFILES=["idle","base","speed","quality","both","research","overlo
 export type Profile=typeof PROFILES[number];
 export type LoungeMode="none"|"sofa"|"coffee"|"canteen";
 export type Sample={restVisits?:number;week:number;cash:number;minCash:number;batches:number;scrap:number;onTime:number;qcUtilization:number;lineOccupancy:number;blockedWeeks:number;lateWeeks:number;coreNet:number;capex:number;science:number;tech:number;reconciliationErrors:number;bankrupt:boolean;stop:string|null};
-export type Trial={loungeMode?:LoungeMode;profile:Profile;seed:number;setupCost:number;fixedCost:number;firstPayout:number|null;firstUpgrade:number|null;researchWeek:number|null;firstTech:number|null;errors:string[];samples:Sample[];trace:{coreNet:number;batches:number}[]};
+export type Trial={landPurchases?:{id:M.ParcelId;week:number;cost:number;cashAfter:number}[];loungeMode?:LoungeMode;profile:Profile;seed:number;setupCost:number;fixedCost:number;firstPayout:number|null;firstUpgrade:number|null;researchWeek:number|null;firstTech:number|null;errors:string[];samples:Sample[];trace:{coreNet:number;batches:number}[]};
 /** Use ordinary purchases and corridor commands; choose a legal compact site by distance. */
 export function buyCalibrationLounge(g:M.Game,mode:Exclude<LoungeMode,"none">):M.Game|string{
   const candidates:{game:M.Game;distance:number;cost:number}[]=[];
@@ -37,7 +37,7 @@ export function buyCalibrationLounge(g:M.Game,mode:Exclude<LoungeMode,"none">):M
   candidates.sort((a,b)=>a.distance-b.distance||a.cost-b.cost);
   return candidates[0]?.game??"Nessuna struttura benessere acquistabile e collegata.";
 }
-export function starterTrial(profile:Profile,seed:number,loungeMode:LoungeMode="none",layoutVersion:1|2=1):Trial{
+export function starterTrial(profile:Profile,seed:number,loungeMode:LoungeMode="none",layoutVersion:1|2=1,landPlan=false):Trial{
   return withoutFloating(()=>{
     let g=M.newGame("Aurelia benchmark","sintesi",layoutVersion);
     g.rngState=seedFromString(String(seed));
@@ -47,6 +47,7 @@ export function starterTrial(profile:Profile,seed:number,loungeMode:LoungeMode="
     const setupCost=-(g.pendingCash??[]).filter(e=>e.amount<0&&(e.kind==="capex"||e.kind==="staff")).reduce((s,e)=>s+e.amount,0);
     const fixedCost=M.weeklyFixedCost(g).total;
     let firstPayout:number|null=null,firstUpgrade:number|null=null,researchWeek:number|null=null,firstTech:number|null=null;
+    const landPurchases:NonNullable<Trial["landPurchases"]>=[];
     let loungePurchased=false,restVisits=0;
     let minCash=g.cash,scrap=0,onTime=0,qcUsed=0,qcCapacity=0,occupied=0,lineWeeks=0,blockedWeeks=0,lateWeeks=0,coreNet=0,capex=0,reconciliationErrors=0,stop:string|null=null,elapsed=0;
     const samples:Sample[]=[],trace:Trial["trace"]=[];
@@ -64,6 +65,15 @@ export function starterTrial(profile:Profile,seed:number,loungeMode:LoungeMode="
         }
         if(!stop){
           if(profile!=="idle"){
+            if(landPlan&&layoutVersion===2&&g.stats.batches>0){
+              const nextLand=(["logistica","servizi","espansione-ovest","espansione-est"] as const).find(id=>!g.owned.includes(id));
+              if(nextLand){const q=M.parcelPurchaseQuote(g,nextLand);
+                if(q&&!q.block&&q.cashAfter>=8*M.weeklyFixedCost(g).total){
+                  const week=g.week;
+                  if(apply(M.buyParcel(g,nextLand),"land purchase"))landPurchases.push({id:nextLand,week,cost:q.cost,cashAfter:g.cash});
+                }
+              }
+            }
             if(g.stats.batches>0&&loungeMode!=="none"&&!loungePurchased){
               loungePurchased=apply(buyCalibrationLounge(g,loungeMode),"lounge setup");
               if(!loungePurchased)stop="lounge setup rejected";
@@ -125,7 +135,7 @@ export function starterTrial(profile:Profile,seed:number,loungeMode:LoungeMode="
       trace.push({coreNet,batches:g.stats.batches});
       if(HORIZONS.some(h=>h===i))samples.push(snapshot(elapsed));
     }
-    return {loungeMode,profile,seed,setupCost,fixedCost,firstPayout,firstUpgrade,researchWeek,firstTech,errors,samples,trace};
+    return {landPurchases,loungeMode,profile,seed,setupCost,fixedCost,firstPayout,firstUpgrade,researchWeek,firstTech,errors,samples,trace};
   });
 }
 function quantile(values:number[],p:number){const a=values.slice().sort((a,b)=>a-b);return a.length?a[Math.floor((a.length-1)*p)]!:null;}

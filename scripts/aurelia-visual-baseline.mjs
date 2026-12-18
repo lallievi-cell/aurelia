@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
-const url = process.env.AURELIA_TEST_URL || "http://127.0.0.1:8080/aurelia/";
+// Retain the version-1 high-density art fixture coordinates; the default v2 is covered by expanded browser smoke.
+const legacyUrl=new URL(process.env.AURELIA_TEST_URL || "http://127.0.0.1:8080/aurelia/");legacyUrl.searchParams.set("campus","legacy");const url=legacyUrl.href;
 const dir = "test-results/aurelia-visual";
 const saveKey = "aurelia-cdmo-v1";
 const samplesMs = 3000;

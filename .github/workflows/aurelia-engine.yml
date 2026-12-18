@@ -81,21 +81,23 @@ jobs:
           cache: npm
       - run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - run: npm ci --no-audit --no-fund
+      - run: npx vite build --config vite.pages.config.ts
       - run: npx playwright install --with-deps chromium
       - name: Expanded campus first lot, full camera overview and save reload
         env:
           VITE_AUTH_ENABLED: 'false'
           AURELIA_EXPANDED: '1'
+          AURELIA_TEST_URL: http://127.0.0.1:8080/aurelia/
         run: |
           mkdir -p test-results/aurelia-expanded-browser
-          npm run dev > test-results/aurelia-expanded-browser/server.log 2>&1 &
+          npx vite preview --config vite.pages.config.ts --host 127.0.0.1 --port 8080 --strictPort > test-results/aurelia-expanded-browser/server.log 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           for i in $(seq 1 90); do
-            if curl -fsS http://127.0.0.1:8080/ >/dev/null; then break; fi
+            if curl -fsS "$AURELIA_TEST_URL" >/dev/null; then break; fi
             sleep 2
           done
-          curl -fsS http://127.0.0.1:8080/ >/dev/null
+          curl -fsS "$AURELIA_TEST_URL" >/dev/null
           node scripts/aurelia-browser-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()

@@ -126,7 +126,10 @@ try{
    const mapTools=page.getByTestId("campus-tools"),cameraTools=page.getByTestId("campus-camera-controls");
    const overlays=mapTools.getByRole("group",{name:"Visualizzazioni campus"});
    assert.equal(await overlays.getByRole("button").count(),4);
-   assert.equal(await cameraTools.getByRole("button").count(),5);
+   assert.equal(await cameraTools.getByRole("button").count(),6);
+   assert.equal(await cameraTools.getByRole("button",{name:"Panoramica terreni",exact:true}).count(),1);
+   const fresh=await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")||"null"));
+   assert.equal(fresh.layoutVersion,2);assert.equal(fresh.tiles.length,24);assert.ok(fresh.tiles.every(r=>r.length===32));
    const rotateControl=cameraTools.getByRole("button",{name:"Ruota 3D a sinistra",exact:true});
    await rotateControl.focus();
    await page.keyboard.press("Tab");await page.keyboard.press("Shift+Tab");
