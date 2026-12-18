@@ -102,6 +102,8 @@ export type Room = {
   w: number;
   h: number;
   expanded: boolean;
+  /** Original priced area for custom shells; absent in legacy saves. */
+  customArea?:number;
   halt: number;
   slots: ({ item: Gear | null })[];
 };
@@ -973,25 +975,46 @@ export type RoomSize={w:number;h:number};
 export function pilotSizeAllowed(size:RoomSize){
   return Number.isSafeInteger(size.w)&&Number.isSafeInteger(size.h)&&size.w>=2&&size.h>=2&&size.w<=6&&size.h<=6&&size.w*size.h>=6&&size.w*size.h<=24;
 }
-function buildSize(type:RoomType,size?:RoomSize):RoomSize{
-  const def=roomDef(type);
-  return type==="pilot"&&size&&pilotSizeAllowed(size)?size:{w:def.w,h:def.h};
+/** Rectangular initial shells only; equipment anchors retain their legacy count. */
+export function roomSizeLimits(type:RoomType){
+ const def=roomDef(type),minArea=def.w*def.h;
+ return {minSide:Math.min(def.w,def.h),maxSide:6,minArea,maxArea:Math.min(36,4*minArea)};
 }
-function sizedRoomCost(type:RoomType,size:RoomSize,key:"shell"|"upkeep"){
-  const def=roomDef(type);
-  return type==="pilot"&&pilotSizeAllowed(size)?Math.round(def[key]*size.w*size.h/(def.w*def.h)):def[key];
+export function roomSizeAllowed(type:RoomType,size:RoomSize){
+ if(type==="pilot")return pilotSizeAllowed(size);
+ const def=roomDef(type);
+ if(type==="hq")return size.w===def.w&&size.h===def.h;
+ const {minSide,maxSide,minArea,maxArea}=roomSizeLimits(type);
+ return Number.isSafeInteger(size.w)&&Number.isSafeInteger(size.h)&&size.w>=minSide&&size.h>=minSide&&size.w<=maxSide&&size.h<=maxSide&&size.w*size.h>=minArea&&size.w*size.h<=maxArea;
 }
-export function roomShellCost(room:Pick<Room,"type"|"w"|"h">){return sizedRoomCost(room.type,room,"shell");}
-export function roomBaseUpkeep(room:Pick<Room,"type"|"w"|"h">){return sizedRoomCost(room.type,room,"upkeep");}
+export function flexibleRoomShell(g:Pick<Game,"layoutVersion">,type:RoomType){return type==="pilot"||(g.layoutVersion===2&&type!=="hq");}
+function buildSize(g:Game,type:RoomType,size?:RoomSize):RoomSize{
+ const def=roomDef(type);
+ return flexibleRoomShell(g,type)&&size&&roomSizeAllowed(type,size)?size:{w:def.w,h:def.h};
+}
+function sizedRoomCost(type:RoomType,area:number,key:"shell"|"upkeep"){
+ const def=roomDef(type);
+ return Math.round(def[key]*area/(def.w*def.h));
+}
+function pricedRoomArea(room:Pick<Room,"type"|"w"|"h"|"customArea">){
+ const def=roomDef(room.type);
+ if(room.type==="pilot"&&pilotSizeAllowed(room))return room.w*room.h;
+ // Expansion is still a separate legacy investment; it must not change the
+ // recorded original shell valuation or silently charge old saves more upkeep.
+ const area=room.customArea,limits=roomSizeLimits(room.type);
+ return Number.isSafeInteger(area)&&area!>=limits.minArea&&area!<=limits.maxArea&&area!<=room.w*room.h?area!:def.w*def.h;
+}
+export function roomShellCost(room:Pick<Room,"type"|"w"|"h"|"customArea">){return sizedRoomCost(room.type,pricedRoomArea(room),"shell");}
+export function roomBaseUpkeep(room:Pick<Room,"type"|"w"|"h"|"customArea">){return sizedRoomCost(room.type,pricedRoomArea(room),"upkeep");}
 export function canPlace(g: Game, type: RoomType, c: number, r: number,size?:RoomSize) {
   const def = roomDef(type);
   if (type === "hq") return "La direzione c'è già.";
   if((type==="lounge"||type==="canteen")&&g.stats.batches===0)return "Disponibile dopo il primo lotto consegnato.";
   if (def.tech && !hasTech(g, def.tech)) return `Prima la tecnica «${techDef(def.tech).name}».`;
   if (countType(g, type) >= maxRooms(g, type)) return "Non puoi averne un'altra.";
-  if(size&&(type!=="pilot"?(size.w!==def.w||size.h!==def.h):!pilotSizeAllowed(size)))return "Dimensioni non consentite.";
-  const dims=buildSize(type,size);
-  if (g.cash < sizedRoomCost(type,dims,"shell")) return "Cassa insufficiente.";
+  if(size&&(flexibleRoomShell(g,type)?!roomSizeAllowed(type,size):size.w!==def.w||size.h!==def.h))return "Dimensioni non consentite.";
+  const dims=buildSize(g,type,size);
+  if (g.cash < sizedRoomCost(type,dims.w*dims.h,"shell")) return "Cassa insufficiente.";
   const {cols,rows}=campusDimensions(g);
   const cells=rectangleFootprint(c,r,dims.w,dims.h,cols,rows);
   if(!cells)return "Esce dalla mappa. Tocca l'angolo nord-ovest.";
@@ -1006,12 +1029,12 @@ export function canPlace(g: Game, type: RoomType, c: number, r: number,size?:Roo
 }
 /** Read-only quote; confirmation always recalculates it against the current game. */
 export function roomBuildQuote(g:Game,type:RoomType,c:number,r:number,size?:RoomSize){
-  const {w,h}=buildSize(type,size),block=canPlace(g,type,c,r,size);
+  const {w,h}=buildSize(g,type,size),block=canPlace(g,type,c,r,size);
   const {cols,rows}=campusDimensions(g);
   const cells=rectangleFootprint(c,r,w,h,cols,rows)??[];
   const connected=!block&&rectanglePerimeter(c,r,w,h).some(p=>campusNavigation(g).reachable.has(cellKey(p)));
-  const cost=sizedRoomCost(type,{w,h},"shell"),upkeep=sizedRoomCost(type,{w,h},"upkeep");
-  return {type,c,r,w,h,cells,cost,upkeep,cashAfter:g.cash-cost,block,connected};
+  const cost=sizedRoomCost(type,w*h,"shell"),upkeep=sizedRoomCost(type,w*h,"upkeep");
+  return {type,c,r,w,h,cells,cost,upkeep,cashAfter:g.cash-cost,block,connected,flexible:flexibleRoomShell(g,type)};
 }
 export type RoomBuildQuote=ReturnType<typeof roomBuildQuote>;
 
@@ -1043,6 +1066,7 @@ export function placeRoom(g: Game, type: RoomType, c: number, r: number,size?:Ro
     r,
     w: quote.w,
     h: quote.h,
+    ...(type!=="pilot"&&quote.w*quote.h!==def.w*def.h?{customArea:quote.w*quote.h}:{}),
     expanded: false,
     halt: 0,
     slots: Array.from({ length: def.anchors }, () => ({ item: null })),
