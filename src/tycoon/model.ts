@@ -1,3 +1,5 @@
+import type { FloorPose } from "@/tycoon/engine/interiorGeometry";
+import { sanitizeEquipmentPoses } from "@/tycoon/engine/equipmentPlacement";
 import { campusLayout, adjacentLand, matchesLayoutDimensions, type CampusLayoutVersion, type LandId } from "@/tycoon/engine/campusLayout";
 import { rectangleFootprint, rectanglePerimeter } from "@/tycoon/engine/construction";
 import { deliverMilestone, collectReceivables, type Receivable, type ContractPayment } from "@/tycoon/engine/workingCapital";
@@ -92,7 +94,7 @@ export type Tier = "pilota" | "standard" | "premium" | "sterile";
 export type Shape = "campione" | "fornitura" | "urgenza" | "trasferimento";
 export type Clauses = { rush: boolean; tight: boolean; penalty: boolean };
 
-export type Gear = { defId: string; level: number; mat?: MatKey };
+export type Gear = { defId: string; level: number; mat?: MatKey; floorPose?: FloorPose };
 export type Room = {
   id: string;
   type: RoomType;
@@ -741,6 +743,7 @@ export function normalize(input: unknown): Game | null {
   g.jobs ??= [];
   g.offers ??= [];
   heal(g);
+  for(const room of g.rooms)sanitizeEquipmentPoses(room);
   migrateNavigation(g);
   refreshStaffMotion(g);
   return g;
