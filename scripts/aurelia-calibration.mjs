@@ -64,3 +64,18 @@ for(const mode of ["sofa","coffee","canteen"]){
 }
 writeFileSync("test-results/aurelia-calibration/lounge.json",JSON.stringify(loungeTrials.map(({trace,...t})=>t),null,2));
 assert.equal(loungeTrials.length,60);
+
+// Same policy and same seeds: merely having extra land must not alter existing starter economics.
+const mapPairs=[];
+for(const seed of seeds){
+ const old=trials.find(x=>x.profile==="base"&&x.seed===seed);
+ const next=calibration.starterTrial("base",seed,"none",2);
+ assert.deepEqual(next.errors,[], "expanded starter "+seed);
+ assert.equal(next.setupCost,old.setupCost);
+ assert.equal(next.fixedCost,old.fixedCost);
+ assert.equal(next.firstPayout,old.firstPayout);
+ assert.deepEqual(next.samples,old.samples,"unused additional terrain must be economically neutral: "+seed);
+ mapPairs.push({seed,firstPayout:next.firstPayout,samples:next.samples});
+}
+console.log("AURELIA_EXPANDED_CALIBRATION",JSON.stringify({pairs:mapPairs.length,parity:true,horizons:[52,104,260]}));
+writeFileSync("test-results/aurelia-calibration/expanded-parity.json",JSON.stringify(mapPairs,null,2));
