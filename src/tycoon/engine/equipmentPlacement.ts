@@ -78,7 +78,7 @@ export function equipmentCirculationQuote(g:Game,roomId:string,edit?:{index:numb
  }
  // Manual layouts must also keep the authoritative door tile center reachable.
  // The existing corridor playback enters/exits at that center.
- if(edit||hasManualEquipment(room)){
+ if(edit||checkedEquipmentLayout(room)){
   const entry=roomDoorReservation(room,door);
   if(!entry||stations.some(s=>overlaps(entry,s.bounds))||!walkSegmentClear(bounds,stations,start,{x,z}))return null;
  }
@@ -87,6 +87,7 @@ export function equipmentCirculationQuote(g:Game,roomId:string,edit?:{index:numb
 
 export function manualEquipmentRoom(g:Game,room:Room){return g.layoutVersion===2&&(room.type==="pilot"||room.type==="qc");}
 export function hasManualEquipment(room:Room){return room.slots.some(s=>!!s.item?.floorPose);}
+export function checkedEquipmentLayout(room:Room){return !!room.qcFlexibleStations||hasManualEquipment(room); }
 /** Initial editor preserves the installation pads of empty legacy slots.
  * New installs must still go through their normal research/cost transaction. */
 export function manualMoveBlock(g:Game,roomId:string,index:number,pose:FloorPose):string|null{
@@ -108,9 +109,9 @@ export function manualMoveBlock(g:Game,roomId:string,index:number,pose:FloorPose
 /** Subsequent changes must keep every manual object valid. Legacy fixed items
  * keep existing automatic placement; they are not silently migrated. */
 export function manualLayoutBlock(g:Game,roomId:string):string|null{
- const room=g.rooms.find(r=>r.id===roomId);if(!room||!hasManualEquipment(room))return null;
+ const room=g.rooms.find(r=>r.id===roomId);if(!room||!checkedEquipmentLayout(room))return null;
  for(let i=0;i<room.slots.length;i++){
-  const pose=room.slots[i]?.item?.floorPose;
+  const item=room.slots[i]?.item,pose=item?(item.floorPose??(room.qcFlexibleStations?equipmentPose(room,i):null)):null;
   if(pose){const block=manualMoveBlock(g,roomId,i,pose);if(block)return block;}
  }
  return null;
@@ -119,7 +120,7 @@ export function manualLayoutBlock(g:Game,roomId:string):string|null{
 /** A campus topology edit must not change a manual room to an unusable door.
  * Skip unrelated topology edits, and preserve historical automatic layouts. */
 export function manualTopologyBlock(before:Game,after:Game):string|null{
- const rooms=after.rooms.filter(hasManualEquipment);if(!rooms.length)return null;
+ const rooms=after.rooms.filter(checkedEquipmentLayout);if(!rooms.length)return null;
  const a=campusNavigation(before),b=campusNavigation(after);
  for(const room of rooms){
   const old=a.doors.get(room.id),next=b.doors.get(room.id);
