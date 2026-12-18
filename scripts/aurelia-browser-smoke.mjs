@@ -105,6 +105,7 @@ async function run(profile){
       await page.getByRole("button",{name:"Panoramica terreni",exact:true}).click();
       await page.waitForFunction(()=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.camera?.moving===false&&s.camera.zoom>60&&Math.abs(s.camera.x)<.1&&Math.abs(s.camera.z)<.1;});
       result.overview=JSON.parse(await page.getByTestId("campus-scene").locator("canvas").getAttribute("data-render-stats"));
+      assert.ok(result.overview.calls<900,"expanded terrain must not render each locked cell separately: "+result.overview.calls);
       await snap("expanded-overview");
       await page.getByRole("button",{name:"Ricentra vista 3D",exact:true}).click();
       await page.waitForFunction(()=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.camera?.moving===false&&s.camera.zoom<60;});
