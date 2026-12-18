@@ -17,7 +17,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,7 +28,7 @@ jobs:
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - run: npm ci --no-audit --no-fund
       - name: Engine regression tests
-        run: node --test scripts/aurelia-engine.test.mjs
+        run: node --test scripts/aurelia-engine.test.mjs scripts/aurelia-campus-layout.test.mjs
       - name: TypeScript validation
         run: npm run typecheck
       - name: Build actual static Pages bundle
@@ -49,12 +49,15 @@ jobs:
           done
           curl -fsS "$AURELIA_TEST_URL" >/dev/null
           node scripts/aurelia-browser-smoke.mjs
+          AURELIA_EXPANDED=1 node scripts/aurelia-browser-smoke.mjs
       - name: Upload release test evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: aurelia-pages-test
-          path: test-results/aurelia-browser/
+          path: |
+            test-results/aurelia-browser/
+            test-results/aurelia-expanded-browser/
           if-no-files-found: ignore
       - uses: actions/upload-pages-artifact@v3
         with:
