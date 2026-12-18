@@ -7,6 +7,7 @@ import { Box } from "lucide-react";
 import { AtelierMapTools, AtelierCameraTools, type CampusOverlay } from "./atelier/AtelierMapTools";
 
 export interface Campus3DProps {
+  active?:boolean;
   game: Game;
   selectedRoomId: string | null;
   selectedStaffId?:string|null;
@@ -34,6 +35,7 @@ export interface Campus3DProps {
 }
 
 export const Campus3D: React.FC<Campus3DProps> = ({
+  active=true,
   game,
   selectedRoomId,
   selectedStaffId,
@@ -105,6 +107,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
 
     // Store state in ref for keyboard handler
     const handleKeyDown = (e: KeyboardEvent) => {
+      if(!stateRef.current.active)return;
       if (e.target instanceof HTMLElement&&(e.target.matches("input,textarea,select")||e.target.isContentEditable)) return;
       if (e.key === "q" || e.key === "Q") {
         campus?.rotateView(-1);
@@ -132,8 +135,9 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   }, []);
 
   // Update stateRef
-  const stateRef = useRef({ movingRoomId, bulldozer, onCancelMove });
-  stateRef.current = { movingRoomId, bulldozer, onCancelMove };
+  const stateRef = useRef({ movingRoomId, bulldozer, onCancelMove,active });
+  stateRef.current = { movingRoomId, bulldozer, onCancelMove,active };
+  useEffect(()=>{campusRef.current?.setVisible(active);},[active]);
 
   // Sync options if callbacks change
   useEffect(() => {
