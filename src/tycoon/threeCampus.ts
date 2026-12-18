@@ -31,7 +31,7 @@ import { addRoomSignage } from "@/tycoon/art/roomSignage";
 import { roomFloorFinish } from "@/tycoon/art/floorCharacter";
 import { createStarterInterior, interiorReservations, isStarterInterior } from "@/tycoon/art/starterInteriors";
 import { campusNavigation } from "@/tycoon/engine/navigation";
-import { equipmentPose,hasManualEquipment,equipmentDraftBlock,type EquipmentMoveDraft } from "@/tycoon/engine/equipmentPlacement";
+import { equipmentPose,checkedEquipmentLayout,equipmentDraftBlock,type EquipmentMoveDraft } from "@/tycoon/engine/equipmentPlacement";
 import { interiorWalkGraph,stationApproaches,walkSegmentClear,type WalkPoint } from "@/tycoon/engine/interiorCirculation";
 import { equipmentFootprint } from "@/tycoon/engine/equipmentFootprints";
 import { entranceAudit, rotatedFloorBounds, ROOM_TILE_SIZE, EQUIPMENT_WORLD_SCALE } from "@/tycoon/engine/interiorGeometry";
@@ -1622,7 +1622,7 @@ export class ThreeCampus {
       const people=occupied.get(room.id)??[];
       const station=row.roomId===room.id&&row.stationIndex!==null&&["working","ready"].includes(row.pose)?this.staffStationBounds.get(room.id+":"+row.stationIndex):undefined;
       let point=planStaffStance(bounds,base,obstacles,people,station)??planStaffStance(bounds,base,obstacles,[],station);
-      if(hasManualEquipment(room)){
+      if(checkedEquipmentLayout(room)){
         const door=campusNavigation(game).doors.get(room.id),entrance=door&&this.staffWorld(door.inside);
         const physical=obstacles.map((b,i)=>({id:String(i),bounds:b}));
         const candidates=[...(point?[point]:[]),...(station?stationApproaches(station):[]),...(station?[]:entrance?[entrance]:[])];
@@ -1764,7 +1764,7 @@ export class ThreeCampus {
         const physicalId=game.tiles[row.cell.r]?.[row.cell.c]?.roomId;
         const room=game.rooms.find(r=>r.id===physicalId);
         const point={x:agent.currentPos.x,z:agent.currentPos.z};
-        const keep=!!previous&&this.playbackRate>0&&!advancedWhilePaused&&!!room&&hasManualEquipment(room)&&walkSegmentClear(this.roomStaffBounds(room),(this.staffObstacles.get(room.id)??[]).map((bounds,i)=>({id:String(i),bounds})),point,point);
+        const keep=!!previous&&this.playbackRate>0&&!advancedWhilePaused&&!!room&&checkedEquipmentLayout(room)&&walkSegmentClear(this.roomStaffBounds(room),(this.staffObstacles.get(room.id)??[]).map((bounds,i)=>({id:String(i),bounds})),point,point);
         if(!keep)this.settleStaffAgent(agent,row);
       }
     }
@@ -2521,7 +2521,7 @@ export class ThreeCampus {
       const approach=(target:THREE.Vector3,budget:number)=>{
         const physicalId=this.currentGame?.tiles[previous.cell.r]?.[previous.cell.c]?.roomId;
         const room=this.currentGame?.rooms.find(r=>r.id===physicalId);
-        if(room&&hasManualEquipment(room)){
+        if(room&&checkedEquipmentLayout(room)){
           blockedLocal=!this.followInteriorWalk(agent,room,target,budget);return;
         }
         agent.localWalk=undefined;

@@ -1,5 +1,5 @@
 import type { FloorPose } from "@/tycoon/engine/interiorGeometry";
-import { sanitizeEquipmentPoses, manualMoveBlock, manualLayoutBlock, manualEquipmentRoom, hasManualEquipment, manualTopologyBlock } from "@/tycoon/engine/equipmentPlacement";
+import { sanitizeEquipmentPoses, manualMoveBlock, manualLayoutBlock, manualEquipmentRoom, hasManualEquipment, manualTopologyBlock, checkedEquipmentLayout } from "@/tycoon/engine/equipmentPlacement";
 import { campusLayout, adjacentLand, matchesLayoutDimensions, type CampusLayoutVersion, type LandId } from "@/tycoon/engine/campusLayout";
 import { rectangleFootprint, rectanglePerimeter } from "@/tycoon/engine/construction";
 import { deliverMilestone, collectReceivables, type Receivable, type ContractPayment } from "@/tycoon/engine/workingCapital";
@@ -107,6 +107,8 @@ export type Room = {
   /** Original priced area for custom shells; absent in legacy saves. */
   customArea?:number;
   doorPreference?:DoorPreference;
+  /** Opt-in larger QC layout. Never inferred from a historical footprint. */
+  qcFlexibleStations?:true;
   halt: number;
   slots: ({ item: Gear | null })[];
 };
@@ -619,7 +621,7 @@ export function roomTiles(room: Room) {
 }
 export function anchorsOf(room: Room) {
   const def = roomDef(room.type);
-  return room.expanded ? def.anchorsExpanded : def.anchors;
+  return room.qcFlexibleStations?room.slots.length:room.expanded ? def.anchorsExpanded : def.anchors;
 }
 export function anchorTiles(room: Room) {
   return roomTiles(room).slice(0, anchorsOf(room));
@@ -962,7 +964,7 @@ export function canCorridor(g: Game, c: number, r: number) {
   if (tile.roomId) return "C'è già una stanza.";
   if (tile.corridor) return "Corridoio già posato.";
   if (g.cash < 8_000) return "Cassa insufficiente.";
-  if(g.rooms.some(hasManualEquipment)){const next=structuredClone(g);next.tiles[r]![c]!.corridor=true;const block=manualTopologyBlock(g,next);if(block)return block;}
+  if(g.rooms.some(checkedEquipmentLayout)){const next=structuredClone(g);next.tiles[r]![c]!.corridor=true;const block=manualTopologyBlock(g,next);if(block)return block;}
   return null;
 }
 export function placeCorridor(g: Game, c: number, r: number) {
@@ -1117,6 +1119,7 @@ export function canMoveRoom(g: Game, id: string, newC: number, newR: number): st
   const room = g.rooms.find((r) => r.id === id);
   if (!room) return "Stanza non trovata.";
   if (room.c === newC && room.r === newR) return "La stanza si trova già qui.";
+  if(room.qcFlexibleStations)return "Il laboratorio QC a capacità estesa non è ancora ricollocabile.";
   if(hasManualEquipment(room))return "Ripristina prima le postazioni automatiche.";
   const def = roomDef(room.type);
   const {cols,rows}=campusDimensions(g);
@@ -1175,6 +1178,7 @@ export function canExpand(g: Game, id: string) {
   if (!room) return "Stanza assente.";
   const def = roomDef(room.type);
   if (!def.expand || room.expanded) return "Non si allarga.";
+  if(room.qcFlexibleStations)return "Il laboratorio QC a capacità estesa non è ancora ampliabile.";
   if(hasManualEquipment(room))return "Ripristina prima le postazioni automatiche.";
   if (room.type === "warehouse" && !hasTech(g, "acquisti")) return "Prima la tecnica Ufficio acquisti.";
   if (room.type === "qc" && !hasTech(g, "analitica")) return "Prima la tecnica Analitica.";
@@ -1230,6 +1234,41 @@ export function upgradeRoom(g: Game, id: string) {
   return next;
 }
 
+/** Extra QC instruments are opt-in, not a blanket multiplier to production.
+ * The existing finite QC service budget still limits throughput by analysts and power. */
+export function qcStationTarget(room:Room){
+ const base=room.expanded?roomDef(room.type).anchorsExpanded:roomDef(room.type).anchors;
+ return room.type==="qc"?Math.max(base,room.w*room.h>=12?4:room.w*room.h>=8?3:base):base;
+}
+export function equipmentLimit(room:Room,def:GearDef){
+ return room.qcFlexibleStations&&room.type==="qc"&&(def.id==="bilancia"||def.id==="hplc")?2:def.limit;
+}
+export function qcCapacityQuote(g:Game,id:string){
+ const room=g.rooms.find(r=>r.id===id),target=room?qcStationTarget(room):0;
+ let block:string|null=null;
+ if(!room||room.type!=="qc"||g.layoutVersion!==2)block="Disponibile solo nei QC del campus esteso.";
+ else if(room.qcFlexibleStations)block="Capacità estesa già attiva.";
+ else if(room.w*room.h<8)block="Servono almeno 8 caselle di laboratorio.";
+ else if(g.stats.batches<1)block="Consegna prima il primo lotto.";
+ else if(!hasTech(g,"analitica"))block="Ricerca prima Analitica.";
+ else{
+  const next=structuredClone(g),r=next.rooms.find(r=>r.id===id)!;
+  r.qcFlexibleStations=true;
+  while(r.slots.length<target)r.slots.push({item:null});
+  block=manualLayoutBlock(next,id);
+  if(!roomOnline(g,room))block="Collega il laboratorio alla direzione.";
+  else if(block)block="Sistema prima la disposizione: "+block;
+ }
+ return {target,current:room?.slots.length??0,block};
+}
+export function enableQcCapacity(g:Game,id:string):Game|string{
+ const quote=qcCapacityQuote(g,id);if(quote.block)return quote.block;
+ const next=structuredClone(g),room=next.rooms.find(r=>r.id===id)!;
+ room.qcFlexibleStations=true;
+ while(room.slots.length<quote.target)room.slots.push({item:null});
+ pushLog(next,"Laboratorio QC predisposto per più postazioni.","good");
+ return next;
+}
 /** Financial and unlock requirements independent of the physical destination. */
 export function canAcquireGear(g: Game, roomId: string, index: number, defId: string, mat?: MatKey) {
   const room = g.rooms.find((r) => r.id === roomId);
@@ -1239,7 +1278,7 @@ export function canAcquireGear(g: Game, roomId: string, index: number, defId: st
   if (def.tech && !hasTech(g, def.tech) && !(defId==="filtro-pilota"&&g.stats.batches>0)) return `Prima la tecnica «${techDef(def.tech).name}».`;
   if (def.needExpand && !room.expanded) return "Prima allarga la stanza.";
   if (!Number.isSafeInteger(index)||index < 0 || index >= room.slots.length || room.slots[index]!.item) return "Posto occupato.";
-  if (room.slots.filter((s) => s.item?.defId === defId).length >= def.limit) return "Ne hai già una.";
+  if (room.slots.filter((s) => s.item?.defId === defId).length >= equipmentLimit(room,def)) return "Limite di attrezzature di questo tipo raggiunto.";
   if (def.mats && (!mat||!["api","solvent","eccipient"].includes(mat))) return "Scegli un materiale valido.";
   if (g.cash < def.cost) return "Cassa insufficiente.";
   return null;
@@ -1248,7 +1287,7 @@ export function canInstall(g: Game, roomId: string, index: number, defId: string
   const reason=canAcquireGear(g,roomId,index,defId,mat);if(reason)return reason;
   const room=g.rooms.find(r=>r.id===roomId)!;
   if(pose&&!manualEquipmentRoom(g,room))return "Disposizione manuale non disponibile.";
-  if(pose||hasManualEquipment(room)){const next=structuredClone(g);next.rooms.find(r=>r.id===roomId)!.slots[index]!.item={defId,level:1,mat,...(pose?{floorPose:{...pose}}:{})};const block=manualLayoutBlock(next,roomId);if(block)return block;}
+  if(pose||checkedEquipmentLayout(room)){const next=structuredClone(g);next.rooms.find(r=>r.id===roomId)!.slots[index]!.item={defId,level:1,mat,...(pose?{floorPose:{...pose}}:{})};const block=manualLayoutBlock(next,roomId);if(block)return block;}
   return null;
 }
 export function installGear(g: Game, roomId: string, index: number, defId: string, mat?: MatKey, pose?:FloorPose) {
@@ -1277,6 +1316,7 @@ export function resetEquipmentLayout(g:Game,roomId:string):Game|string{
  if(!hasManualEquipment(room))return g;
  const next=structuredClone(g) as Game;
  for(const slot of next.rooms.find(r=>r.id===roomId)!.slots)if(slot.item)delete slot.item.floorPose;
+ const block=manualLayoutBlock(next,roomId);if(block)return "Il ripristino automatico non è sicuro: "+block;
  return next;
 }
 export function removeGear(g: Game, roomId: string, index: number) {
@@ -1301,7 +1341,7 @@ export function canUpgradeGear(g:Game,roomId:string,index:number){
   if(tech&&!hasTech(g,tech))return `Prima la tecnica «${techDef(tech).name}».`;
   if(g.cash<upgradeGearCost(item))return "Cassa insufficiente.";
   const room=g.rooms.find(r=>r.id===roomId)!;
-  if(hasManualEquipment(room)){const next=structuredClone(g);next.rooms.find(r=>r.id===roomId)!.slots[index]!.item!.level++;const block=manualLayoutBlock(next,roomId);if(block)return block;}
+  if(checkedEquipmentLayout(room)){const next=structuredClone(g);next.rooms.find(r=>r.id===roomId)!.slots[index]!.item!.level++;const block=manualLayoutBlock(next,roomId);if(block)return block;}
   return null;
 }
 export function upgradeGear(g: Game, roomId: string, index: number) {

@@ -13,12 +13,12 @@ export type ScenarioResult = {
   setupErrors: string[]; bankrupt: boolean; actualWeeks: number; receivables: number;
 };
 
-export function setupPilot(g: M.Game): { game: M.Game; errors: string[] } {
+export function setupPilot(g: M.Game,qcSize?:M.RoomSize): { game: M.Game; errors: string[] } {
   const errors: string[] = [];
   const apply = (r: Result) => { if (typeof r === "string") errors.push(r); else g = r; };
   apply(M.placeRoom(g, "warehouse", 0, 3));
   apply(M.placeRoom(g, "pilot", 4, 0));
-  apply(M.placeRoom(g, "qc", 4, 3));
+  apply(M.placeRoom(g, "qc", 4, 3,qcSize));
   const warehouse = g.rooms.find(r => r.type === "warehouse");
   const pilot = g.rooms.find(r => r.type === "pilot");
   const qc = g.rooms.find(r => r.type === "qc");
