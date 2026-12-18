@@ -266,6 +266,7 @@ export class ThreeCampus {
 
   // Game state cache
   private destroyed=false;
+  private visible=true;
   private currentGame: Game | null = null;
   private cols:number=COLS;
   private rows:number=ROWS;
@@ -423,6 +424,17 @@ export class ThreeCampus {
     if(t>=1){this.cameraMotion=null;this.cameraAngle=Math.atan2(this.camOffset.x,this.camOffset.z);}
   }
 
+  /** Keep the context and camera while the player uses the 2D plan. */
+  public setVisible(visible:boolean){
+    if(this.visible===visible)return;
+    this.visible=visible;
+    this.stopCameraMotion();
+    this.activePointers.clear();this.isDragging=false;
+    this.renderBudget.resetSamples();this.wasContinuous=false;
+    this.lastTime=performance.now();
+    this.renderer.domElement.dataset.suspended=String(!visible);
+    if(visible){this.resize();this.frameDirty=true;}
+  }
   public setPlayback(playing:boolean,speed:1|2|4){this.staffSpeed=speed;const rate=playing?Math.min(speed,2):0;if(rate!==this.playbackRate){this.playbackRate=rate;this.frameDirty=true;}}
 
   public setOptions(options: Partial<ThreeCampusOptions>) {
@@ -2524,7 +2536,7 @@ export class ThreeCampus {
   private renderLoop() {
     if(this.destroyed)return;
     this.animFrameId = requestAnimationFrame(this.renderLoop);
-    if (this.isContextLost) return;
+    if (this.isContextLost||!this.visible) return;
 
     const now = performance.now();
     const elapsedMs=now-this.lastTime;
