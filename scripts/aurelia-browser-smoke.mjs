@@ -150,7 +150,37 @@ async function run(profile){
     }
     await inspector.getByTestId("gear-slot-0").click();
     await inspector.getByTestId("install-gear-"+gear).click();
-    await inspector.getByTestId("confirm-gear-install").click();
+    if(expanded&&type==="pilot"){
+      const before=await read(page),pilot=before.rooms.find(r=>r.type==="pilot");
+      await inspector.getByTestId("place-gear-manually").click();
+      const editor=inspector.getByTestId("equipment-layout-editor"),plan=editor.locator("svg");
+      await plan.waitFor();await plan.scrollIntoViewIfNeeded();
+      const tap=async(x,z)=>{await plan.scrollIntoViewIfNeeded();const p=await plan.evaluate((el,p)=>{const a=new DOMPoint(p.x,p.z).matrixTransform(el.getScreenCTM());return {x:a.x,y:a.y};},{x,z});await page.mouse.click(p.x,p.y);};
+      await tap(.1,.1);
+      assert.ok(await editor.getByTestId("confirm-equipment-move").isDisabled());
+      assert.equal((await read(page)).cash,before.cash);
+      await editor.getByRole("button",{name:"Annulla",exact:true}).click();
+      assert.equal((await read(page)).rooms.find(r=>r.id===pilot.id).slots[0].item,null);
+      await inspector.getByTestId("install-gear-"+gear).click();
+      await inspector.getByTestId("place-gear-manually").click();
+      await tap(4.8,3.6);
+      await editor.getByTestId("rotate-equipment").click();
+      assert.equal(await editor.getAttribute("data-valid"),"true");
+      assert.equal((await read(page)).cash,before.cash);
+      await editor.getByTestId("confirm-equipment-move").click();
+      const installed=await read(page);
+      assert.deepEqual(installed.rooms.find(r=>r.id===pilot.id).slots[0].item.floorPose,{x:4.8,z:3.6,turn:1});
+      const transactions=installed.pendingCash.slice(before.pendingCash.length);
+      assert.equal(transactions.filter(e=>e.kind==="capex").length,1);
+      assert.equal(installed.cash,before.cash+transactions.reduce((sum,e)=>sum+e.amount,0));
+      assert.equal(installed.week,before.week);
+      await page.waitForFunction(id=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.manualEquipment||"[]").some(o=>o.roomId===id&&o.index===0&&Math.abs(o.yaw+Math.PI/2)<.001),pilot.id,{timeout:60000});
+      await snap("manual-equipment-purchase");
+      await inspector.getByTestId("gear-slot-0").click();
+      await inspector.getByTestId("reset-equipment-layout").click();
+      assert.equal((await read(page)).rooms.find(r=>r.id===pilot.id).slots[0].item.floorPose,undefined);
+      result.steps.push("manual-purchase-cancel-no-debit","manual-purchase-single-debit","manual-purchase-rendered");
+    }else await inspector.getByTestId("confirm-gear-install").click();
     assert.ok((await read(page)).rooms.find(r=>r.type===type).slots.some(s=>s.item?.defId===gear));
     result.steps.push("equip-"+gear);
     if(expanded&&type==="pilot"){
