@@ -2493,3 +2493,48 @@ test("M3.2a measured equipment catalog covers every gear and all legal upgrade l
  for(const id of ["unknown","toString","__proto__"])assert.equal(footprintCatalog.equipmentFootprint(id,1),null);
  assert.equal(footprintCatalog.equipmentFootprint("reattore",3).height,1.58);
 });
+
+
+const placement=load("src/tycoon/engine/equipmentPlacement.ts");
+test("M3.2a local equipment positions preserve legacy station identity and quote actual measured footprints",()=>{
+ const {game:g}=simulator.setupPilot(model.newGame("Physical layout","sintesi",2));
+ const pilot=g.rooms.find(r=>r.type==="pilot"),qc=g.rooms.find(r=>r.type==="qc");
+ const initial=structuredClone(g);
+ assert.deepEqual(placement.equipmentPose(pilot,0),{x:1.2,z:1.2,turn:0});
+ assert.ok(Math.abs(placement.equipmentPose(pilot,1).x-3.6)<1e-8);
+ assert.equal(placement.stationKey(pilot,0),pilot.id+":0");
+ assert.equal(placement.equipmentPose(pilot,-1),null);
+ assert.equal(placement.equipmentMoveQuote(g,pilot.id,0,{x:4.8,z:3.6,turn:1}).block,null);
+ const nav=navigation.campusNavigation(g),door=nav.doors.get(pilot.id);
+ const reservation=placement.roomDoorReservation(pilot,door);
+ assert.ok(reservation);
+ const p={x:(reservation.minX+reservation.maxX)/2,z:(reservation.minZ+reservation.maxZ)/2,turn:0};
+ assert.equal(placement.equipmentMoveQuote(g,pilot.id,0,p).block,"access");
+ assert.equal(placement.equipmentMoveQuote(g,pilot.id,0,{x:0,z:0,turn:0}).block,"outside");
+ assert.equal(placement.equipmentMoveQuote(g,pilot.id,0,{x:2,z:2,turn:9}).block,"invalid");
+ assert.equal(placement.equipmentMoveQuote(g,pilot.id,99,{x:2,z:2,turn:0}).block,"invalid");
+ assert.deepEqual(g,initial,"quotes must never mutate saves");
+ const clone=structuredClone(g),room=clone.rooms.find(r=>r.id===pilot.id);
+ room.slots[0].item.floorPose={x:4.8,z:3.6,turn:1};
+ const restored=model.normalize(JSON.parse(JSON.stringify(clone)));
+ assert.deepEqual(placement.equipmentPose(restored.rooms.find(r=>r.id===pilot.id),0),{x:4.8,z:3.6,turn:1});
+ assert.deepEqual(restored.jobs,g.jobs);
+ assert.equal(restored.cash,g.cash);assert.equal(restored.week,g.week);
+ const translated={...room,c:room.c+3,r:room.r+2};
+ assert.deepEqual(placement.equipmentPose(translated,0),room.slots[0].item.floorPose);
+ for(const bad of [{x:-1,z:1,turn:0},{x:99,z:1,turn:0},{x:2,z:1,turn:5},null]){
+  const broken=structuredClone(clone),r=broken.rooms.find(r=>r.id===pilot.id);
+  r.slots[0].item.floorPose=bad;
+  const loaded=model.normalize(broken),item=loaded.rooms.find(r=>r.id===pilot.id).slots[0].item;
+  assert.equal(item.floorPose,undefined);assert.equal(item.defId,"reattore");assert.equal(item.level,1);
+ }
+});
+test("M3.2a placement quotes check occupied stations without changing their indices",()=>{
+ const {game:g}=simulator.setupPilot(model.newGame("Physical collision","sintesi",2));
+ const qc=g.rooms.find(r=>r.type==="qc");
+ qc.slots[1].item={defId:"hplc",level:1};
+ const p=placement.equipmentPose(qc,1);
+ const result=placement.equipmentMoveQuote(g,qc.id,0,p);
+ assert.equal(result.block,"occupied");assert.deepEqual(result.collisions,[placement.stationKey(qc,1)]);
+ assert.equal(qc.slots[0].item.defId,"bilancia");assert.equal(qc.slots[1].item.defId,"hplc");
+});
