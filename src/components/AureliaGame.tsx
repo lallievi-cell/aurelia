@@ -1334,7 +1334,7 @@ function RoomResizeEditor({game,room,apply}:{game:Game;room:Room;apply:(g:Game|s
   <button type="button" className="min-h-11 flex items-center justify-between font-semibold text-sm" aria-expanded={open} onClick={()=>{setOpen(!open);if(open)setDraft(original);}}>Ridimensiona perimetro<ChevronDown className="h-4 w-4"/></button>
   {open&&<>
    <div className="flex items-center justify-between"><strong>{draft.w} × {draft.h}</strong><span className="text-xs text-mist">{draft.w*draft.h} caselle</span></div>
-   <div className="mx-auto grid w-full max-w-48 gap-1" style={{gridTemplateColumns:"repeat("+(maxC-minC)+",minmax(0,1fr))"}} role="img" aria-label="Anteprima perimetro: "+quote.added+" caselle aggiunte, "+quote.removed+" rimosse">{cells}</div>
+   <div className="mx-auto grid w-full max-w-48 gap-1" style={{gridTemplateColumns:"repeat("+(maxC-minC)+",minmax(0,1fr))"}} role="img" aria-label={"Anteprima perimetro: "+quote.added+" caselle aggiunte, "+quote.removed+" rimosse"}>{cells}</div>
    <p className="text-xs text-mist">Verde: perimetro finale · rosso: superficie rimossa. I macchinari restano nella posizione attuale.</p>
    <div className="grid grid-cols-2 gap-2">{([["N","Nord"],["E","Est"],["S","Sud"],["W","Ovest"]] as const).map(([edge,label])=><div key={edge} className="flex items-center justify-between rounded-lg bg-paper px-1">
     <button type="button" aria-label={"Riduci "+label} data-testid={"resize-"+edge+"-minus"} className="min-h-11 min-w-11 flex items-center justify-center" onClick={()=>adjust(edge,-1)}><Minus className="h-4 w-4"/></button>
