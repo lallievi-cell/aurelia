@@ -388,9 +388,10 @@ export function AureliaGame() {
   function found() {
     unlockAudio();
     cam.current = { panX: 0, panY: 0, zoom: 1, user: false };
-    // The expanded prototype is accessible to browser QA only until the activation PR.
-    const expandedQA=import.meta.env.DEV&&new URLSearchParams(window.location.search).get("campus")==="expanded";
-    const founded=newGame(company,focus,expandedQA?2:1);
+    // Default only for a new foundation. Loading existing games never changes layout.
+    // The explicit legacy URL is kept for regression testing/reproducibility.
+    const legacy=new URLSearchParams(window.location.search).get("campus")==="legacy";
+    const founded=newGame(company,focus,legacy?1:2);
     gameRef.current=founded;setPlaying(false);setSpeed(1);setShowGuide(false);
     commit(founded,setGame);
   }
