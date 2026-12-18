@@ -2,7 +2,7 @@ import type { Game } from "../model";
 
 /** Only topology and land affect terrain/corridor meshes. Never cache room activity here. */
 export function terrainSignature(g:Pick<Game,"owned"|"tiles"|"rooms">):string{
-  return JSON.stringify([g.owned.slice().sort(),g.rooms.map(r=>[r.id,r.type,r.c,r.r,r.w,r.h]),g.tiles.map(row=>row.map(t=>[t.roomId,t.corridor,t.ground]))]);
+  return JSON.stringify([g.owned.slice().sort(),g.rooms.map(r=>[r.id,r.type,r.c,r.r,r.w,r.h,r.doorPreference?.side,r.doorPreference?.offset]),g.tiles.map(row=>row.map(t=>[t.roomId,t.corridor,t.ground]))]);
 }
 export type QualityTier="low"|"balanced"|"high";
 const LIMITS:Record<QualityTier,{dpr:number,pixels:number}>={low:{dpr:1,pixels:1100000},balanced:{dpr:1.5,pixels:2100000},high:{dpr:2,pixels:3200000}};
