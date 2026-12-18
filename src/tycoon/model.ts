@@ -1264,7 +1264,7 @@ function planRoomResize(g:Game,id:string,target:RoomResizeTarget):{quote:ResizeQ
  // Legacy expansion was a separate purchase; don't revalue its entire footprint for free.
  if(room.type!=="pilot"){
   const min=def.w*def.h;
-  room.customArea=Math.max(min,Math.min(w*h,pricedRoomArea(old)+w*h-old.w*old.h));
+  room.customArea=Math.max(min,Math.min(w*h,pricedRoomArea(old)+Math.max(0,w*h-old.w*old.h)));
  }
  const stations=room.qcFlexibleStations?qcStationTarget(room):room.expanded?def.anchorsExpanded:def.anchors;
  quote.stations=stations;quote.upkeep=roomBaseUpkeep(room);

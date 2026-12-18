@@ -2794,6 +2794,7 @@ test("M3.2b.4 resize quote and commit preserve occupied positions, accounting an
 });
 test("M3.2b.4 resize shifts local poses for a moved edge without moving the installed machine in world space",()=>{
  let g=model.newGame("Resize shifted edge","sintesi",2);
+ g=model.placeCorridor(g,5,2);assert.equal(typeof g,"object");
  g=model.placeRoom(g,"qc",4,3,{w:4,h:3});assert.equal(typeof g,"object");
  const id=g.rooms.find(r=>r.type==="qc").id;
  g.stats.batches=1;g.tech.push("gmp","analitica");g=model.enableQcCapacity(g,id);assert.equal(typeof g,"object");
@@ -2808,4 +2809,21 @@ test("M3.2b.4 resize shifts local poses for a moved edge without moving the inst
  assert.ok(Math.abs(old.c*2.4+a.x-room.c*2.4-b.x)<1e-8);
  assert.ok(Math.abs(old.r*2.4+a.z-room.r*2.4-b.z)<1e-8);
  assert.equal(a.turn,b.turn);assert.equal(placement.manualLayoutBlock(result,id),null);assert.deepEqual(g,before);
+});
+
+test("M3.2b.4 shrink refuses occupied trailing stations and keeps legacy paid-area upkeep",()=>{
+ let g=model.newGame("Resize station safety","sintesi",2);
+ g=model.placeRoom(g,"qc",4,3,{w:4,h:3});assert.equal(typeof g,"object");
+ const id=g.rooms.find(r=>r.type==="qc").id;
+ g.stats.batches=1;g.tech.push("gmp","analitica");g=model.enableQcCapacity(g,id);assert.equal(typeof g,"object");
+ g=model.installGear(g,id,3,"bilancia",undefined,{x:7.2,z:5.7,turn:0});assert.equal(typeof g,"object");
+ const before=structuredClone(g);
+ assert.match(model.roomResizeQuote(g,id,{c:4,r:3,w:3,h:3}).block,/postazioni eccedenti/);
+ assert.equal(typeof model.resizeRoom(g,id,{c:4,r:3,w:3,h:3}),"string");assert.deepEqual(g,before);
+ const grown=model.expandRoom(g,id);assert.equal(typeof grown,"object");
+ const shrunk=model.resizeRoom(grown,id,{c:4,r:3,w:4,h:3});assert.equal(typeof shrunk,"object");
+ assert.equal(shrunk.cash,grown.cash);
+ assert.equal(model.roomBaseUpkeep(shrunk.rooms.find(r=>r.id===id)),model.roomBaseUpkeep(g.rooms.find(r=>r.id===id)));
+ assert.equal(shrunk.rooms.find(r=>r.id===id).expanded,true);
+ assert.deepEqual(shrunk.rooms.find(r=>r.id===id).slots,g.rooms.find(r=>r.id===id).slots);
 });

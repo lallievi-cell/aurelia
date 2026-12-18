@@ -1318,7 +1318,9 @@ function RoomResizeEditor({game,room,apply}:{game:Game;room:Room;apply:(g:Game|s
    if(edge==="E")next.w+=delta;
    if(edge==="N"){next.r-=delta;next.h+=delta;}
    if(edge==="S")next.h+=delta;
-   return next.w>=2&&next.h>=2&&next.w<=Math.max(6,room.w)&&next.h<=Math.max(6,room.h)?next:previous;
+   const {cols,rows}=campusDimensions(game);
+   const intersects=next.c<room.c+room.w&&next.c+next.w>room.c&&next.r<room.r+room.h&&next.r+next.h>room.r;
+   return next.w>=2&&next.h>=2&&next.w<=Math.max(6,room.w)&&next.h<=Math.max(6,room.h)&&next.c>=0&&next.r>=0&&next.c+next.w<=cols&&next.r+next.h<=rows&&intersects?next:previous;
   });
  };
  const minC=Math.min(room.c,draft.c),minR=Math.min(room.r,draft.r),maxC=Math.max(room.c+room.w,draft.c+draft.w),maxR=Math.max(room.r+room.h,draft.r+draft.h);
