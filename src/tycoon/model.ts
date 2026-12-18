@@ -824,6 +824,7 @@ export function onlineSet(g:Game){
 export function setRoomDoor(g:Game,id:string,preference:DoorPreference|null):Game|string{
  const room=g.rooms.find(r=>r.id===id);
  if(!room||room.type==="hq")return "Ingresso non modificabile.";
+ if(preference&&(!["N","E","S","W"].includes(preference.side)||!Number.isSafeInteger(preference.offset)||preference.offset<0))return "Posizione ingresso non valida.";
  if(preference&&!doorCandidates(g,room).some(d=>{const p=doorPreferenceOf(room,d);return p.side===preference.side&&p.offset===preference.offset&&campusNavigation(g).reachable.has(cellKey(d.outside));}))return "Ingresso non collegato.";
  const next=structuredClone(g) as Game;
  const target=next.rooms.find(r=>r.id===id)!;
