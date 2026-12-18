@@ -1,5 +1,5 @@
 import type { FloorPose } from "@/tycoon/engine/interiorGeometry";
-import { sanitizeEquipmentPoses, manualMoveBlock, manualLayoutBlock, manualEquipmentRoom, hasManualEquipment, manualTopologyBlock, checkedEquipmentLayout } from "@/tycoon/engine/equipmentPlacement";
+import { sanitizeEquipmentPoses, manualMoveBlock, manualLayoutBlock, manualEquipmentRoom, hasManualEquipment, manualTopologyBlock, checkedEquipmentLayout, equipmentPose } from "@/tycoon/engine/equipmentPlacement";
 import { campusLayout, adjacentLand, matchesLayoutDimensions, type CampusLayoutVersion, type LandId } from "@/tycoon/engine/campusLayout";
 import { rectangleFootprint, rectanglePerimeter } from "@/tycoon/engine/construction";
 import { deliverMilestone, collectReceivables, type Receivable, type ContractPayment } from "@/tycoon/engine/workingCapital";
@@ -1119,8 +1119,6 @@ export function canMoveRoom(g: Game, id: string, newC: number, newR: number): st
   const room = g.rooms.find((r) => r.id === id);
   if (!room) return "Stanza non trovata.";
   if (room.c === newC && room.r === newR) return "La stanza si trova già qui.";
-  if(room.qcFlexibleStations)return "Il laboratorio QC a capacità estesa non è ancora ricollocabile.";
-  if(hasManualEquipment(room))return "Ripristina prima le postazioni automatiche.";
   const def = roomDef(room.type);
   const {cols,rows}=campusDimensions(g);
   const cells=rectangleFootprint(newC,newR,room.w,room.h,cols,rows);
@@ -1137,34 +1135,29 @@ export function canMoveRoom(g: Game, id: string, newC: number, newR: number): st
       if (tile.corridor) return "Spazio occupato da un corridoio.";
       if (tile.roomId && tile.roomId !== id) return "Spazio occupato da un'altra stanza.";
   }
+  if(g.rooms.some(checkedEquipmentLayout)){
+    const next=roomRelocationCandidate(g,id,newC,newR);
+    const issue=manualLayoutBlock(next,id)??manualTopologyBlock(g,next);
+    if(issue)return "Disposizione non valida nella nuova posizione: "+issue;
+  }
   return null;
+}
+
+/** Geometry only; used by preview and commit, with no economic or time effects. */
+function roomRelocationCandidate(g:Game,id:string,newC:number,newR:number):Game{
+ const next=structuredClone(g) as Game,room=next.rooms.find(r=>r.id===id)!;
+ for(const t of roomTiles(room))if(next.tiles[t.r]?.[t.c]?.roomId===id)next.tiles[t.r]![t.c]!.roomId=null;
+ room.c=newC;room.r=newR;
+ for(const t of roomTiles(room))next.tiles[t.r]![t.c]!.roomId=id;
+ return next;
 }
 
 export function moveRoom(g: Game, id: string, newC: number, newR: number): Game | string {
   const err = canMoveRoom(g, id, newC, newR);
   if (err) return err;
-  const next = structuredClone(g) as Game;
-  const room = next.rooms.find((r) => r.id === id);
-  if (!room) return "Stanza assente.";
-  const def = roomDef(room.type);
-
-  // Clear old room tiles
-  for (const t of roomTiles(room)) {
-    if (next.tiles[t.r]?.[t.c]?.roomId === id) {
-      next.tiles[t.r]![t.c]!.roomId = null;
-    }
-  }
-
-  // Update position
-  room.c = newC;
-  room.r = newR;
-
-  // Set new room tiles
-  for (const t of roomTiles(room)) {
-    next.tiles[t.r]![t.c]!.roomId = room.id;
-  }
-
-  const block=manualTopologyBlock(g,next);if(block)return block;
+  const next=roomRelocationCandidate(g,id,newC,newR);
+  const room=next.rooms.find(r=>r.id===id)!;
+  const def=roomDef(room.type);
   pushLog(next, `${def.name} ricollocata nella nuova posizione.`, "good");
   if (!roomOnline(next, room)) {
     pushLog(next, `${def.name} non è collegata alla direzione.`, "bad");
@@ -1178,8 +1171,6 @@ export function canExpand(g: Game, id: string) {
   if (!room) return "Stanza assente.";
   const def = roomDef(room.type);
   if (!def.expand || room.expanded) return "Non si allarga.";
-  if(room.qcFlexibleStations)return "Il laboratorio QC a capacità estesa non è ancora ampliabile.";
-  if(hasManualEquipment(room))return "Ripristina prima le postazioni automatiche.";
   if (room.type === "warehouse" && !hasTech(g, "acquisti")) return "Prima la tecnica Ufficio acquisti.";
   if (room.type === "qc" && !hasTech(g, "analitica")) return "Prima la tecnica Analitica.";
   const cost = Math.round(def.shell * 0.7);
@@ -1194,20 +1185,32 @@ export function canExpand(g: Game, id: string) {
     if (!tile || !parcel || !g.owned.includes(parcel.id) || !roomAllowedOnLand(g,def,parcel.id)) return "Oltre non c'è il tuo lotto.";
     if (tile.ground === "garden" || tile.corridor || tile.roomId) return "A fianco non c'è spazio.";
   }
+  if(g.rooms.some(checkedEquipmentLayout)){
+    const next=roomExpansionCandidate(g,id);
+    const issue=manualLayoutBlock(next,id)??manualTopologyBlock(g,next);
+    if(issue)return "Ampliamento incompatibile con la disposizione: "+issue;
+  }
   return null;
+}
+/** Preserve every existing occupied local pose when the width changes.
+ * Append slots, never re-index gear or silently reset a manual floor plan. */
+function roomExpansionCandidate(g:Game,id:string):Game{
+ const next=structuredClone(g) as Game,room=next.rooms.find(r=>r.id===id)!,def=roomDef(room.type);
+ if(checkedEquipmentLayout(room)){
+  room.slots.forEach((s,i)=>{if(s.item){const pose=equipmentPose(room,i);if(pose)s.item.floorPose=pose;}});
+ }
+ if(def.expand==="s")room.h+=2;else room.w+=1;
+ room.expanded=true;
+ const target=room.qcFlexibleStations?qcStationTarget(room):def.anchorsExpanded;
+ while(room.slots.length<target)room.slots.push({item:null});
+ for(const t of roomTiles(room))next.tiles[t.r]![t.c]!.roomId=id;
+ return next;
 }
 export function expandRoom(g: Game, id: string) {
   const err = canExpand(g, id);
   if (err) return err;
-  const next = structuredClone(g) as Game;
-  const room = next.rooms.find((r) => r.id === id)!;
-  const def = roomDef(room.type);
-  postCash(next, "capex", -(Math.round(def.shell * 0.7)));
-  if (def.expand === "s") room.h += 2;
-  else room.w += 1;
-  room.expanded = true;
-  while (room.slots.length < def.anchorsExpanded) room.slots.push({ item: null });
-  for (const t of roomTiles(room)) next.tiles[t.r]![t.c]!.roomId = room.id;
+  const next=roomExpansionCandidate(g,id),room=next.rooms.find(r=>r.id===id)!,def=roomDef(room.type);
+  postCash(next,"capex",-Math.round(def.shell*.7));
   pushLog(next, `${def.name} si allarga.`, "good");
   refreshStaffMotion(next);
   return next;
