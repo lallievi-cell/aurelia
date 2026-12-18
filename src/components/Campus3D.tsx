@@ -263,7 +263,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
       <AtelierCameraTools inspector={!!inspectorOpen} selected={!!selectedRoomId||!!selectedStaffId} staffSelected={!!selectedStaffId}
         onRotate={direction=>campusRef.current?.rotateView(direction)}
         onZoom={factor=>campusRef.current?.setZoom(factor)}
-        onFocus={()=>selectedStaffId?campusRef.current?.focusSelectedStaff():campusRef.current?.focusSelectedRoom()} onReset={()=>campusRef.current?.resetView()}/>
+        onFocus={()=>selectedStaffId?campusRef.current?.focusSelectedStaff():campusRef.current?.focusSelectedRoom()} onReset={()=>campusRef.current?.resetView()} onOverview={game.layoutVersion===2?()=>campusRef.current?.overviewLand():undefined}/>
     </div>
   );
 };
