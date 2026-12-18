@@ -24,7 +24,7 @@ import { roomDiagnostics,type RoomDiagnosticAction } from "@/tycoon/engine/roomD
 import { Campus3D } from "@/components/Campus3D";
 import { drawCampus, fitZoom, loadCampusArt, pickSign, pickTile, cameraBounds, type Cam } from "@/tycoon/draw";
 import {
-  COLS, ROWS,
+  campusDimensions, campusParcels, roomAllowedOnLand,
   AUTHORITIES,
   BRANCH_LABEL,
   ERA_LABEL,
@@ -33,7 +33,6 @@ import {
   INDICATIONS,
   MAT_LABEL,
   NEXT_STAGE,
-  PARCELS,
   ROLE_LABEL,
   ROOMS,
   STAGE_LABEL,
@@ -220,7 +219,7 @@ export function AureliaGame() {
   const placement=buildPreviewType&&cell?buildTarget??cell:null;
   const previewRef=useRef<{type:RoomType;c:number;r:number;size?:RoomSize}|null>(null);
   previewRef.current=buildPreviewType&&placement?{type:buildPreviewType,...placement,size:buildSize??undefined}:null;
-  function retarget(hit:{c:number;r:number}){setBuildTarget({c:Math.max(0,Math.min(COLS-1,hit.c)),r:Math.max(0,Math.min(ROWS-1,hit.r))});}
+  function retarget(hit:{c:number;r:number}){if(!game)return;const {cols,rows}=campusDimensions(game);setBuildTarget({c:Math.max(0,Math.min(cols-1,hit.c)),r:Math.max(0,Math.min(rows-1,hit.r))});}
   const [movingRoomId, setMovingRoomId] = useState<string | null>(null);
   const [toast, setToast] = useState<CampusEvent | null>(null);
   const feedbackSequence=useRef(0);
@@ -459,7 +458,7 @@ export function AureliaGame() {
     const localY = e.clientY - rect.top;
     const sign = pickSign(localX, localY);
     if (sign) {
-      const parcel = PARCELS.find((item) => item.id === sign);
+      const parcel = campusParcels(game).find((item) => item.id === sign);
       if (!parcel) return;
       if(placement){retarget({c:parcel.c0,r:parcel.r0});return;}
       setRoomId(null);
@@ -595,7 +594,7 @@ export function AureliaGame() {
               }}
               onSelectParcel={(parcelId) => {
                 if (movingRoomId) return;
-                const parcel = PARCELS.find((item) => item.id === parcelId);
+                const parcel = campusParcels(game).find((item) => item.id === parcelId);
                 if (!parcel) return;
                 if(placement){retarget({c:parcel.c0,r:parcel.r0});return;}
                 setRoomId(null);
@@ -921,7 +920,7 @@ function scienceHint(game: Game) {
 }
 
 function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview,target,onTarget,size,onSize }: { game: Game; c: number; r: number; suggestedRoom?: RoomType; onPreview:(type:RoomType|null)=>void; size?:RoomSize; onSize:(size:RoomSize|null)=>void; target:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void; apply: (g: Game | string) => void; close: () => void; bought: () => void }) {
-  const parcel = parcelAt(c, r);
+  const parcel = parcelAt(c, r,game);
   const tile = game.tiles[r]![c]!;
   const [want, setWant] = useState<"path" | "room" | null>(tile?.corridor ? "path" : null);
   if (!parcel) return null;
@@ -947,7 +946,7 @@ function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview,
       </Sheet>
     );
   }
-  const options = ROOMS.filter((def) => def.type !== "hq" && def.parcels.includes(parcel.id)).map(def=>({def,block:canPlace(game,def.type,c,r)}));
+  const options = ROOMS.filter((def) => def.type !== "hq" && roomAllowedOnLand(game,def,parcel.id)).map(def=>({def,block:canPlace(game,def.type,c,r)}));
   const available=options.filter(o=>!o.block).length;
   const ordered=[...options].sort((a,b)=>Number(b.def.type===suggestedRoom)-Number(a.def.type===suggestedRoom)||Number(!!a.block)-Number(!!b.block));
   const pathBlock = canCorridor(game, c, r);
