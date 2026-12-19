@@ -1,4 +1,4 @@
-import { gearDef,gearOn,roomOnline,roomDef,staffIn,powerReport,productionStatus,materialReadiness,qcServiceBudget,loungeSeats,roomProductionCapacity,type Game,type Room } from "@/tycoon/model";
+import { gearDef,gearOn,roomOnline,roomDef,staffIn,powerReport,productionStatus,materialReadiness,qcServiceBudget,loungeSeats,roomProductionCapacity,roomTransferPerformance,type Game,type Room } from "@/tycoon/model";
 export type RoomDiagnosticAction={kind:"section";section:"room-connection"|"room-equipment-section"|"room-crew-section";label:string}|{kind:"room";roomId:string;label:string}|{kind:"workspace";tab:"team"|"deals"|"world"|"tech";label:string};
 export type RoomDiagnostic={code:string;severity:"blocked"|"warning"|"advice";title:string;detail:string;action?:RoomDiagnosticAction};
 const equipment=(label="Controlla le attrezzature"):RoomDiagnosticAction=>({kind:"section",section:"room-equipment-section",label});
@@ -49,6 +49,8 @@ export function roomDiagnostics(g:Game,room:Room):RoomDiagnostic[]{
     add("qc-flow",status.blocked?"blocked":"warning",status.label,status.detail,status.roomId&&status.roomId!==room.id?{kind:"room",roomId:status.roomId,label:"Apri laboratorio QC"}:{kind:"workspace",tab:"deals",label:"Controlla commesse"});
    }else if(status.blocked&&!issues.some(i=>i.severity==="blocked"))add("line","blocked",status.label,status.detail,equipment());
   }
+  const transfer=roomTransferPerformance(g,room);
+  if(transfer?.active&&transfer.factor<.99)add("layout-transfer","advice","Trasferimento reattore → filtro",`La disposizione riduce la velocità di filtrazione del ${Math.round((1-transfer.factor)*100)}%. Avvicina le postazioni mantenendo liberi i passaggi.`,equipment("Rivedi disposizione"));
   const cap=roomProductionCapacity(g,room);
   if(cap.reaction>0&&cap.filtration<cap.reaction*.99){
    const filter=room.type==="pilot"?"filtro-pilota":room.type==="plant"?"filtro":"isolatore";
