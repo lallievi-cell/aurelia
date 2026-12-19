@@ -24,7 +24,9 @@ Stato attuale: completati e online Contratti (`MG7.2c.2`), Ricerca + Personale +
 ## Binario B — Campus 3D vivo, costruzione e performance (`M3` + `M7.3/M7.4`)
 1. **Integrazione `PR #171` (`M3.2b.5a/b`)** — già verde su CI (`5e9b02f`): legame reale tra layout fisico reattore→filtro e velocità di filtrazione.
 2. **Pulizia warning Three.js r186** — sostituire `THREE.PCFSoftShadowMap` in `src/tycoon/art/catalogPreviews.ts:100` con `THREE.PCFShadowMap` (verifica visiva delle anteprime 3D prima/dopo).
-3. **Decoro e carattere stanze (`M3.2c`)** — set curato di arredi/decori con rendimenti decrescenti (piante, insegne, sedute, finiture) e zero spam di bonus artificiali.
+3. **Decoro e carattere stanze (`M3.2c`)**
+   - `M3.2c.1` *(in corso su `aurelia-ux/m3-2c1-room-decor`)*: decori 3D reali in stanze e pareti cutaway (`src/tycoon/art/roomDecor.ts` — piante in terracotta, erogatori d'acqua, cestini differenziati, zerbini calpestabili, orologi smaltati, bacheche in sughero e poster) senza modificare salvataggi né introdurre bonus fittizi.
+   - `M3.2c.2`: set curato di arredi/decori acquistabili con rendimenti decrescenti e zero spam di bonus artificiali.
 4. **Zone di accesso e logistica (`M3.3a/b`)** — corridoio normale / vestizione / area pulita su scenari avanzati opzionali, trasporto campioni e code visibili.
 5. **Blueprint riutilizzabili e comfort costruttivo (`M3.4a/b`)** — copia stanza arredata con preventivo trasparente, ghost 3D coerente, drag & touch senza acquisti accidentali.
 6. **Profilo performance reale (`M7.4`)** — misurare `p50/p95/p99` frame time, draw call, triangoli e memoria su campus piccolo e denso (desktop + Android fisico, sessione 30 min, resize/rotazione/context loss).
