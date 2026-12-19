@@ -1,8 +1,7 @@
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { wallBuilder, wallFinish } from "./wallBatch.ts";
 
 import { roomCharacter, characterDetails, createCharacterBatch } from "./roomCharacter.ts";
-import { batchStaticTree } from "./staticBatch.ts";
 import { ROOM_DOOR_WIDTH, ROOM_WALL_THICKNESS } from "../engine/interiorGeometry.ts";
 
 export type RoomSide="N"|"E"|"S"|"W";
@@ -32,34 +31,11 @@ export type ShellOptions={width:number;depth:number;height:number;door?:ShellDoo
 export type RoomEnvelope={root:THREE.Group;setViewAngle(angle:number):boolean};
 export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
   const root=new THREE.Group();root.name="aurelia-room-envelope";
-  const geometries=new Map<string,THREE.BufferGeometry>();
-  const materials=new Map<string,THREE.MeshStandardMaterial>();
-  const material=(key:string,color:THREE.ColorRepresentation,roughness=.78)=>{
-    let m=materials.get(key);
-    if(!m){m=new THREE.MeshStandardMaterial({color,roughness});materials.set(key,m);}
-    return m;
-  };
+  const {box,flush}=wallBuilder();
   const profile=roomCharacter(o.roomType??"");
-  const panel=material("panel",profile?.panel??"#EAE7DA"),base=material("base",profile?.base??"#9DAEA5"),trim=material("trim",o.accent),cap=material("cap","#C8C5B6",.58),frame=material("frame",profile?.frame??"#526966",.55),glass=material("glass",profile?.glass??"#91B4B2",.33),inner=material("inner","#C3D7CD"),status=material("status",o.online?"#399278":"#B34B43");
+  const panel=wallFinish(profile?.panel??"#EAE7DA"),base=wallFinish(profile?.base??"#9DAEA5"),trim=wallFinish(o.accent),cap=wallFinish("#C8C5B6",.58),frame=wallFinish(profile?.frame??"#526966",.55),glass=wallFinish(profile?.glass??"#91B4B2",.33),inner=wallFinish("#C3D7CD"),status=wallFinish(o.online?"#399278":"#B34B43");
   let detailGeo:THREE.BoxGeometry|undefined,detailMat:THREE.MeshStandardMaterial|undefined;
-  let unitBox:THREE.BoxGeometry|undefined;
   let detailCount=0;
-  const box=(parent:THREE.Group,w:number,h:number,d:number,x:number,y:number,z:number,mat:THREE.Material,bevel=.014)=>{
-    if(Math.min(w,h,d)<=1e-6)return;
-    const r=Math.min(bevel,w*.18,h*.18,d*.18);
-    let g:THREE.BufferGeometry;
-    let scaled=false;
-    if(r<=0){
-      unitBox??=new THREE.BoxGeometry(1,1,1);
-      g=unitBox;scaled=true;
-    }else{
-      const key=[w,h,d,r].join(":");
-      let cached=geometries.get(key);
-      if(!cached){cached=new RoundedBoxGeometry(w,h,d,1,r);geometries.set(key,cached);}
-      g=cached;
-    }
-    const m=new THREE.Mesh(g,mat);m.position.set(x,y,z);if(scaled)m.scale.set(w,h,d);m.castShadow=true;m.receiveShadow=true;parent.add(m);
-  };
   const walls:{side:RoomSide;low:THREE.Group;high:THREE.Group;cut?:boolean}[]=[];
   for(const side of SHELL_SIDES){
     const horizontal=side==="N"||side==="S",length=horizontal?o.width:o.depth;
@@ -110,12 +86,11 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
       box(low,DOOR_WIDTH,.008,.20,offset,.004,0,trim,.002);
     }
     if(details.length){
-      detailGeo??=new THREE.BoxGeometry(1,1,1);detailMat??=material("character","#FFFFFF",.79);
+      detailGeo??=new THREE.BoxGeometry(1,1,1);detailMat??=new THREE.MeshStandardMaterial({roughness:.79});
       const batch=createCharacterBatch(details,detailGeo,detailMat);
       if(batch){high.add(batch);detailCount+=details.length;}
     }
-    batchStaticTree(low,"envelope-low-batch");
-    batchStaticTree(high,"envelope-high-batch");
+    flush();
     walls.push({side,low,high});
   }
   function setViewAngle(angle:number){
@@ -124,9 +99,10 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
       const cut=cutawaySide(w.side,angle,w.cut);
       if(cut!==w.cut){w.cut=cut;w.high.visible=!cut;changed=true;}
     }
-    if(changed)root.userData={door:o.door??null,cutaways:walls.filter(w=>w.cut).map(w=>w.side),sides:4,character:profile?.family??null,detailCount};
+    if(changed)root.userData.cutaways=walls.filter(w=>w.cut).map(w=>w.side);
     return changed;
   }
+  root.userData={door:o.door??null,sides:4,character:profile?.family??null,detailCount};
   setViewAngle(Math.PI/4);
   return {root,setViewAngle};
 }

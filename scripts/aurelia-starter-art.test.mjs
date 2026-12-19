@@ -243,13 +243,22 @@ test("actual exterior models retain intended world bounds and geometry budgets",
     assert.ok(boxes[1].min.z>=plan.roadZ+2.7-.001,"parking and access outside road");
     assert.ok(boxes[2].max.x<-24,"utility yard outside grid");
     for(let i=0;i<roots.length;i++){
-      const r=roots[i],geos=new Set(),mats=new Set();let meshes=0,triangles=0;
-      r.traverse(o=>{if(o.isMesh){meshes++;geos.add(o.geometry);mats.add(o.material);triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;}});
-      assert.ok(meshes>=20&&meshes<=200,r.name+" mesh budget "+meshes);
-      assert.ok(triangles<180000,r.name+" triangle budget "+triangles);
-      assert.ok(geos.size<meshes&&mats.size<meshes,"local resource reuse");
+      const r=roots[i],geos=new Set(),mats=new Set();
+      let meshes=0,parts=0,triangles=0;
+      r.traverse(o=>{
+        if(!o.isMesh)return;
+        const copies=o.isInstancedMesh?o.count:1;
+        if(o.isInstancedMesh)assert.ok(o.instanceColor&&o.boundingSphere&&copies>=2);
+        meshes++;parts+=copies;geos.add(o.geometry);mats.add(o.material);
+        triangles+=copies*(o.geometry.index?.count??o.geometry.attributes.position.count)/3;
+      });
+      // Preserve every original component. One GPU draw can contain many copies.
+      assert.equal(parts,[28,118,103][i],r.name+" physical parts");
+      assert.equal(triangles,[4060,10984,10648][i],r.name+" full detail");
+      assert.ok(meshes<=[14,26,22][i],r.name+" mesh budget "+meshes);
+      assert.ok(geos.size<parts&&mats.size<meshes,"local resource reuse");
     }
-  }finally{for(const r of roots){const gs=new Set(),ms=new Set();r.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}}
+  }finally{for(const r of roots){const gs=new Set(),ms=new Set();r.traverse(o=>{if(o.isMesh){if(o.isInstancedMesh)o.dispose();gs.add(o.geometry);ms.add(o.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}}
 });
 
 import { CORRIDOR_SIDES,corridorModules,corridorKind,corridorPieces,createCorridorArchitecture } from "../src/tycoon/art/corridorArchitecture.ts";
@@ -339,13 +348,19 @@ test("four room sides follow camera with stable cardinal deadband and no new res
       if(side){
         const g=e.root.getObjectByName("envelope-"+side).getObjectByName("cutaway");
         for(const mesh of g.children){
-          mesh.geometry.computeBoundingBox();const b=mesh.geometry.boundingBox;
-          if(mesh.position.y+b.max.y<=.01)continue; // flush sill
-          const min=mesh.position.x+b.min.x,max=mesh.position.x+b.max.x;
-          assert.ok(max<=1.2-DOOR_WIDTH/2+1e-6||min>=1.2+DOOR_WIDTH/2-1e-6,"clear door aperture");
+          // A single mesh may span both jambs. Check each triangle, including
+          // those of the flush sill, instead of testing a combined bounding box.
+          const g=mesh.geometry, pos=g.getAttribute("position");
+          assert.ok(g.index);
+          for(let t=0;t<g.index.count;t+=3){
+            const ids=[0,1,2].map(n=>g.index.getX(t+n));
+            if(ids.every(i=>pos.getY(i)<=.01))continue;
+            assert.ok(ids.every(i=>pos.getX(i)<=1.2-DOOR_WIDTH/2+1e-6)||
+              ids.every(i=>pos.getX(i)>=1.2+DOOR_WIDTH/2-1e-6),"clear door aperture");
+          }
         }
       }
-      assert.ok(ms.size<=9);
+      assert.ok(ms.size<=4);
     }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
   }
   assert.equal(cutawaySide("E",.001,true),true);
@@ -353,6 +368,49 @@ test("four room sides follow camera with stable cardinal deadband and no new res
 });
 
 import { roomCharacter,characterDetails } from "../src/tycoon/art/roomCharacter.ts";
+test("M7.4b pilot preserves rounded wall detail and room identity through camera rotations",()=>{
+  const shell=createRoomEnvelope({width:7.2,depth:4.8,height:1.65,door:{side:"N",offset:1.2},accent:"#527D76",online:true,windows:true,roomType:"pilot"});
+  const data=shell.root.userData;
+  data.roomId="pilot-12";data.entranceClearance={clear:true};
+  const materials=new Set(),geometries=new Set(),meshes=[],colors=new Set();
+  let triangles=0,bytes=0;
+  try{
+    shell.root.traverse(m=>{
+      if(!m.isMesh)return;
+      meshes.push(m);materials.add(m.material);
+      const g=m.geometry;
+      if(!geometries.has(g)){
+        geometries.add(g);
+        for(const a of Object.values(g.attributes))bytes+=a.array.byteLength;
+        bytes+=g.index?.array.byteLength??0;
+      }
+      triangles+=(g.index?.count??g.attributes.position.count)/3*(m.isInstancedMesh?m.count:1);
+      if(m.isInstancedMesh){
+        bytes+=m.instanceMatrix.array.byteLength+m.instanceColor.array.byteLength;
+        return;
+      }
+      assert.ok(m.castShadow&&m.receiveShadow&&m.material.vertexColors);
+      const {color,normal,position}=g.attributes;
+      assert.equal(color.count,position.count);
+      for(let i=0;i<position.count;i++){
+        assert.ok(Math.abs(new THREE.Vector3().fromBufferAttribute(normal,i).length()-1)<1e-5);
+        colors.add(new THREE.Color().fromBufferAttribute(color,i).getHexString());
+      }
+    });
+    assert.equal(triangles,11328);
+    assert.ok(meshes.length<=25&&materials.size<=5&&bytes<310000);
+    assert.ok(colors.has("527d76")&&colors.has("399278")&&colors.has("e4ede9"));
+    for(let i=0;i<8;i++){
+      shell.setViewAngle(i*Math.PI/4);
+      assert.equal(shell.root.userData,data);
+      assert.equal(data.roomId,"pilot-12");assert.ok(data.entranceClearance.clear);
+      assert.deepEqual(shell.root.getObjectsByProperty("isMesh",true),meshes);
+    }
+  }finally{
+    meshes.forEach(m=>{if(m.isInstancedMesh)m.dispose();});
+    geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
+  }
+});
 test("character profiles cover every existing room; detailing remains within solid wall bays",()=>{
   const types=["hq","gown","warehouse","quarantine","cold","shipping","pilot","plant","pack","sterile","qc","stability","discovery","preclinical","phase1","phase23","regulatory","power","water"];
   assert.equal(new Set(types.map(t=>roomCharacter(t).family)).size,6);
