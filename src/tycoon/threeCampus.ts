@@ -30,6 +30,7 @@ import { ROOM_ART } from "@/tycoon/art/direction";
 import { addRoomSignage } from "@/tycoon/art/roomSignage";
 import { roomFloorFinish } from "@/tycoon/art/floorCharacter";
 import { createStarterInterior, interiorReservations, isStarterInterior } from "@/tycoon/art/starterInteriors";
+import { createRoomDecor, attachWallDecor, type DecorFootprint } from "@/tycoon/art/roomDecor";
 import { campusNavigation } from "@/tycoon/engine/navigation";
 import { equipmentPose,checkedEquipmentLayout,equipmentDraftBlock,type EquipmentMoveDraft } from "@/tycoon/engine/equipmentPlacement";
 import { interiorWalkGraph,stationApproaches,walkSegmentClear,type WalkPoint } from "@/tycoon/engine/interiorCirculation";
@@ -1943,10 +1944,16 @@ export class ThreeCampus {
 
     const furnitureStart=roomRoot.children.length;
     // 4. Starter interiors: optional decorative furniture, never an equipment slot.
+    const decorReserved: DecorFootprint[] = interiorReservations(room.w, room.h, anchorTiles(room).map(p => ({ c: p.c - room.c, r: p.r - room.r })));
+    for (const slot of room.slots) {
+      const item = slot.item, pose = item?.floorPose, size = item && equipmentFootprint(item.defId, item.level);
+      if (!pose || !size) continue;
+      const b = rotatedFloorBounds(size, pose);
+      if (b) decorReserved.push({ x: pose.x - roomW / 2, z: pose.z - roomD / 2, width: b.maxX - b.minX, depth: b.maxZ - b.minZ });
+    }
     if(isStarterInterior(room.type)){
-      const reserved=interiorReservations(room.w,room.h,anchorTiles(room).map(p=>({c:p.c-room.c,r:p.r-room.r})));
-      for(const slot of room.slots){const item=slot.item,pose=item?.floorPose,size=item&&equipmentFootprint(item.defId,item.level);if(!pose||!size)continue;const b=rotatedFloorBounds(size,pose);if(b)reserved.push({x:pose.x-roomW/2,z:pose.z-roomD/2,width:b.maxX-b.minX,depth:b.maxZ-b.minZ});}
-      const furniture=createStarterInterior({kind:room.type,width:roomW,depth:roomD,door:envelope.root.userData.door??undefined,occupied:reserved});
+      const furniture=createStarterInterior({kind:room.type,width:roomW,depth:roomD,door:envelope.root.userData.door??undefined,occupied:decorReserved});
+      if(furniture.userData.placement?.bounds)decorReserved.push(furniture.userData.placement.bounds);
       roomRoot.add(furniture);
     }else{
     // --- 4. BUILT-IN LAB CASEWORK & ENVIRONMENTAL TELEMETRY ---
@@ -1955,6 +1962,7 @@ export class ThreeCampus {
     const benchD = 0.38;
     const benchX = -roomW * 0.22;
     const benchZ = -roomD / 2 + wallThick + benchD / 2 + 0.02;
+    decorReserved.push({ x: benchX, z: benchZ, width: benchW, depth: benchD });
 
     const benchBody = new THREE.Mesh(
       new THREE.BoxGeometry(benchW, benchH, benchD),
@@ -1986,6 +1994,24 @@ export class ThreeCampus {
 
     }
     this.rememberStaffObstacle(room,roomRoot.children.slice(furnitureStart));
+    // M3.2c.1: Lived-in Atelier room decor (plants, water coolers, bins, mats, clocks, corkboards, posters).
+    // Each floor prop registers its own tiny corner obstacle; the flat mat stays walkable.
+    const decorOpts = {
+      roomType: room.type,
+      width: roomW,
+      depth: roomD,
+      height: wallHeight,
+      door: envelope.root.userData.door ?? undefined,
+      occupied: decorReserved,
+      windows: theme.motif !== "power" && theme.motif !== "dock" && theme.motif !== "water",
+    };
+    const decor = createRoomDecor(decorOpts);
+    for (const prop of decor.floorProps) {
+      roomRoot.add(prop);
+      this.rememberStaffObstacle(room, [prop]);
+    }
+    if (decor.mat) roomRoot.add(decor.mat);
+    attachWallDecor(envelope.root, decorOpts);
     // --- 5. LEVEL 2 & LEVEL 3 EXPANSION ARCHITECTURE ---
     if (room.level >= 2) {
       const hepa = new THREE.Mesh(
