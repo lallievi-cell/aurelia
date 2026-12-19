@@ -9,6 +9,7 @@ export type RoomDecorId =
 export type DecorCategory = "flora" | "arte" | "luce" | "relax" | "ordine" | "igiene";
 export type DecorZone = "office" | "all";
 export type DecorPlacement = "floor" | "wall";
+export type DecorTechId = "gmp" | "commerciale" | "formazione";
 
 export type RoomDecorDef = {
   id: RoomDecorId;
@@ -16,6 +17,7 @@ export type RoomDecorDef = {
   category: DecorCategory;
   zone: DecorZone;
   placement: DecorPlacement;
+  tech: DecorTechId | null;
   cost: number;
   weight: number;
   blurb: string;
@@ -29,6 +31,11 @@ const OFFICE_ROOMS = new Set(["hq", "lounge", "canteen", "regulatory"]);
 /** Classified GMP, cleanroom, lab and gowning zones with strict contamination control. */
 const CLEANROOM_ROOMS = new Set([
   "pilot", "plant", "sterile", "qc", "discovery", "stability", "preclinical", "gown",
+]);
+
+/** Online lab/GMP rooms where a wipeable SOP board contributes to quality stability. */
+const QUALITY_BOARD_ROOMS = new Set([
+  "pilot", "plant", "sterile", "qc", "discovery", "stability", "preclinical",
 ]);
 
 const BASE_COMFORT: Partial<Record<string, number>> = {
@@ -65,9 +72,32 @@ export const DECOR_CATALOG: readonly RoomDecorDef[] = [
     category: "flora",
     zone: "office",
     placement: "floor",
+    tech: null,
     cost: 1_800,
     weight: 2.2,
     blurb: "Pianta mediterranea in terracotta per uffici e aree pausa.",
+  },
+  {
+    id: "carrello-ordine",
+    name: "Stazione inox doppia",
+    category: "igiene",
+    zone: "all",
+    placement: "floor",
+    tech: null,
+    cost: 1_900,
+    weight: 1.5,
+    blurb: "Contenitori chiusi sanificabili adatti anche a GMP e lab.",
+  },
+  {
+    id: "targa-qualita",
+    name: "Lavagna SOP inox",
+    category: "ordine",
+    zone: "all",
+    placement: "wall",
+    tech: "gmp",
+    cost: 2_600,
+    weight: 1.8,
+    blurb: "Superficie lavabile per turni e checklist (+1 qualità target in GMP/Lab online, max +2).",
   },
   {
     id: "stampa-botanica",
@@ -75,6 +105,7 @@ export const DECOR_CATALOG: readonly RoomDecorDef[] = [
     category: "arte",
     zone: "office",
     placement: "wall",
+    tech: "commerciale",
     cost: 2_400,
     weight: 2.0,
     blurb: "Tavola d'erbario incorniciata in legno caldo.",
@@ -85,6 +116,7 @@ export const DECOR_CATALOG: readonly RoomDecorDef[] = [
     category: "luce",
     zone: "office",
     placement: "floor",
+    tech: "commerciale",
     cost: 2_900,
     weight: 1.8,
     blurb: "Luce morbida da terra per pause e riunioni.",
@@ -95,29 +127,10 @@ export const DECOR_CATALOG: readonly RoomDecorDef[] = [
     category: "relax",
     zone: "office",
     placement: "floor",
+    tech: "formazione",
     cost: 4_200,
     weight: 2.6,
     blurb: "Scaffale basso con volumi tecnici e riviste.",
-  },
-  {
-    id: "targa-qualita",
-    name: "Lavagna SOP inox",
-    category: "ordine",
-    zone: "all",
-    placement: "wall",
-    cost: 2_600,
-    weight: 1.8,
-    blurb: "Superficie lavabile per turni, checklist e indicatori.",
-  },
-  {
-    id: "carrello-ordine",
-    name: "Stazione inox doppia",
-    category: "igiene",
-    zone: "all",
-    placement: "floor",
-    cost: 1_900,
-    weight: 1.5,
-    blurb: "Contenitori chiusi sanificabili adatti anche a GMP e lab.",
   },
 ];
 
@@ -147,6 +160,7 @@ export type ComfortSummary = {
   score: number;
   weighted: number;
   moraleLift: number;
+  workMoraleLift: number;
 };
 
 /** Computes room comfort score using CONTENT_DESIGN.md §C diminishing formula:
@@ -167,7 +181,26 @@ export function roomComfort(room: { type: string; decor?: readonly RoomDecorId[]
   const score = Math.max(0, Math.min(100, base + bonus));
   // Bounded morale bonus for breaks inside decorated lounge/canteen rooms (0..4).
   const moraleLift = OFFICE_ROOMS.has(room.type) ? Math.max(0, Math.min(4, Math.floor(bonus / 3))) : 0;
-  return { base, bonus, score, weighted, moraleLift };
+  // Gentle morale recovery/week for staff assigned to comfortable active rooms (0..2).
+  const workMoraleLift = score >= 64 ? 2 : score >= 56 ? 1 : 0;
+  return { base, bonus, score, weighted, moraleLift, workMoraleLift };
+}
+
+/** Strictly online-gated quality stability bonus (+1 per active GMP/lab room with
+ * a wipeable SOP board, capped at +2 globally; zero magic throughput boosts). */
+export function decorQualityBonus<R extends { type: string; decor?: readonly RoomDecorId[] }>(
+  rooms: readonly R[],
+  isOnline: (room: R) => boolean,
+): number {
+  let bonus = 0;
+  for (const room of rooms) {
+    if (!QUALITY_BOARD_ROOMS.has(room.type)) continue;
+    if (!room.decor?.includes("targa-qualita")) continue;
+    if (!isOnline(room)) continue;
+    bonus += 1;
+    if (bonus >= 2) break;
+  }
+  return bonus;
 }
 
 export function roomDecorRefund(room: { decor?: readonly RoomDecorId[] }): number {

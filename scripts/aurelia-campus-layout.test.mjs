@@ -54,9 +54,16 @@ test("M3.2c.2 roomComfort enforces strict GMP/lab decor zones, diminishing retur
  const comfortSrc=readFileSync(new URL("../src/tycoon/engine/roomComfort.ts",import.meta.url),"utf8");
  const cMod={exports:{}};
  new Function("module","exports",ts.transpileModule(comfortSrc,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(cMod,cMod.exports);
- const {DECOR_CATALOG,MAX_ROOM_DECOR,decorZoneBlock,roomComfort,roomDecorRefund}=cMod.exports;
+ const {DECOR_CATALOG,MAX_ROOM_DECOR,decorZoneBlock,roomComfort,decorQualityBonus,roomDecorRefund}=cMod.exports;
  assert.equal(DECOR_CATALOG.length,6);
  assert.equal(MAX_ROOM_DECOR,4);
+ // Tech gates: starter warmth + GMP bin unlocked immediately; others progress with tech tree.
+ assert.equal(DECOR_CATALOG.find(d=>d.id==="pianta-ulivo").tech,null);
+ assert.equal(DECOR_CATALOG.find(d=>d.id==="carrello-ordine").tech,null);
+ assert.equal(DECOR_CATALOG.find(d=>d.id==="targa-qualita").tech,"gmp");
+ assert.equal(DECOR_CATALOG.find(d=>d.id==="stampa-botanica").tech,"commerciale");
+ assert.equal(DECOR_CATALOG.find(d=>d.id==="lampada-ottone").tech,"commerciale");
+ assert.equal(DECOR_CATALOG.find(d=>d.id==="libreria-bassa").tech,"formazione");
  const officeOnly=DECOR_CATALOG.filter(d=>d.zone==="office");
  const gmpSafe=DECOR_CATALOG.filter(d=>d.zone==="all");
  assert.equal(officeOnly.length,4);
@@ -73,12 +80,23 @@ test("M3.2c.2 roomComfort enforces strict GMP/lab decor zones, diminishing retur
  const mixed4=roomComfort({type:"lounge",decor:["pianta-ulivo","stampa-botanica","lampada-ottone","libreria-bassa"]});
  assert.ok(mixed4.bonus>same4.bonus,`expected mixed (${mixed4.bonus}) > repeated (${same4.bonus})`);
  assert.ok(mixed4.moraleLift>=1&&mixed4.moraleLift<=4);
+ assert.equal(mixed4.workMoraleLift,2);
+ assert.equal(roomComfort({type:"power",decor:[]}).workMoraleLift,0);
  const same3=roomComfort({type:"lounge",decor:["pianta-ulivo","pianta-ulivo","pianta-ulivo"]});
  assert.equal(same4.weighted,same3.weighted);
  // Contaminated office decor placed in a cleanroom is ignored by comfort scoring & moraleLift stays 0.
  const illegalInGmp=roomComfort({type:"sterile",decor:["pianta-ulivo","libreria-bassa"]});
  assert.equal(illegalInGmp.bonus,0);
  assert.equal(illegalInGmp.moraleLift,0);
+ // Quality stability bonus: online GMP/Lab rooms only, capped globally at +2.
+ assert.equal(decorQualityBonus([
+  {type:"pilot",decor:["targa-qualita"]},
+  {type:"qc",decor:["targa-qualita"]},
+  {type:"sterile",decor:["targa-qualita"]},
+  {type:"hq",decor:["targa-qualita"]},
+ ],()=>true),2);
+ assert.equal(decorQualityBonus([{type:"pilot",decor:["targa-qualita"]}],()=>false),0);
+ assert.equal(decorQualityBonus([{type:"hq",decor:["targa-qualita"]},{type:"warehouse",decor:["targa-qualita"]}],()=>true),0);
  // Refund is exact 50% of cost.
  assert.equal(roomDecorRefund({decor:["pianta-ulivo","targa-qualita"]}),900+1300);
 });
