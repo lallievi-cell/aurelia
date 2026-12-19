@@ -1,6 +1,6 @@
 import { postCash } from "@/tycoon/engine/cash";
 import { nextRandom } from "@/tycoon/engine/foundation";
-import { clamp, euro, type Game } from "@/tycoon/model";
+import { clamp, type Game } from "@/tycoon/model";
 import { addFloating } from "@/tycoon/floating";
 
 export type EventChoice = {
@@ -20,41 +20,43 @@ export type DecisionEvent = {
   canTrigger: (g: Game) => boolean;
 };
 
+/* MG7.3 — copy pass in original Italian Atelier tone: warm, sharp, mildly satirical and
+   strictly honest about real game effects. IDs, triggers, costs and apply math unchanged. */
 export const DECISION_EVENTS: DecisionEvent[] = [
   {
     id: "aifa_audit",
-    title: "Ispezione a Sorpresa dell'Autorità",
+    title: "Bussano gli ispettori",
     category: "regulatory",
-    description: "Gli ispettori regolatori arrivano al cancello senza preavviso per un audit di conformità GMP sulle linee e sulla tracciabilità dei lotti.",
+    description: "Due ispettori in doppiopetto grigio e valigetta impeccabile aspettano al cancello: vogliono controllare registri GMP, fiale e pure la macchinetta del caffè in corridoio.",
     canTrigger: (g) => g.week > 14 && g.stats.batches >= 2,
     choices: [
       {
         id: "hire_consultants",
-        label: "Consulenti d'urgenza (65.000 €)",
+        label: "Chiama gli ex-ispettori",
         cost: 65_000,
-        blurb: "Assumi un team di ex-ispettori per allineare subito i registri.",
+        blurb: "Squadra di consulenti lampo: mette in riga i faldoni e fa salire qualità e reputazione.",
         apply: (g) => {
           postCash(g, "event", -65_000);
           g.quality = clamp(g.quality + 5, 0, 100);
           g.reputation = clamp(g.reputation + 4, 0, 100);
           addFloating("-65k €", "bad", 1, 1);
-          return { log: "L'audit è stato superato con encomio grazie al supporto dei consulenti.", tone: "good" };
+          return { log: "Registri tirati a lucido: gli ispettori sono usciti sorridendo e quasi commossi.", tone: "good" };
         },
       },
       {
         id: "trust_team",
-        label: "Fidati del personale interno",
-        blurb: "Lascia che il tuo responsabile QA e gli operatori gestiscano l'ispezione.",
+        label: "Si va in campo con la nostra squadra",
+        blurb: "Con un QA esperto (liv. 4+) o qualità alta (55+) fai bella figura gratis. Altrimenti rischi una multa da 40.000 €.",
         apply: (g) => {
           const qaSkill = g.staff.filter((s) => s.role === "qa").reduce((max, s) => Math.max(max, s.skill), 0);
           if (qaSkill >= 4 || g.quality >= 55) {
             g.reputation = clamp(g.reputation + 6, 0, 100);
-            return { log: "Il team QA ha brillato: ispezione chiusa con zero rilievi critici!", tone: "good" };
+            return { log: "Il team QA ha risposto a memoria perfino sui numeri di lotto: zero rilievi critici!", tone: "good" };
           } else {
             g.quality = clamp(g.quality - 4, 0, 100);
             g.reputation = clamp(g.reputation - 5, 0, 100);
             postCash(g, "event", -40_000);
-            return { log: "Rilievi dell'autorità: prescrizioni da sanare e sanzione di 40.000 €.", tone: "bad" };
+            return { log: "Qualche firma mancava davvero: prescrizioni da sanare e multa da 40.000 €.", tone: "bad" };
           }
         },
       },
@@ -62,16 +64,16 @@ export const DECISION_EVENTS: DecisionEvent[] = [
   },
   {
     id: "poach_attempt",
-    title: "Offerta Aggressiva da una Multinazionale",
+    title: "Caccia grossa al talento",
     category: "staff",
-    description: "Un colosso farmaceutico rivale ha contattato uno dei tuoi scienziati chiave, offrendo un raddoppio dello stipendio.",
+    description: "Una multinazionale rivale ha offerto a uno dei tuoi scienziati di punta stipendio doppio, parcheggio coperto e il diritto sacro al secondo espresso gratis.",
     canTrigger: (g) => g.staff.some((s) => s.role === "scientist" && s.skill >= 4) && g.week > 20,
     choices: [
       {
         id: "counter_offer",
-        label: "Controfferta e bonus fedeltà (40.000 €)",
+        label: "Rilancia con un bonus fedeltà",
         cost: 40_000,
-        blurb: "Aumenta lo stipendio del 15% e versa un bonus immediato.",
+        blurb: "Alza lo stipendio del 15%, aggiunge +2 conoscenza e blinda lo scienziato al bancone.",
         apply: (g) => {
           postCash(g, "event", -40_000);
           const sci = g.staff.find((s) => s.role === "scientist" && s.skill >= 4);
@@ -79,544 +81,544 @@ export const DECISION_EVENTS: DecisionEvent[] = [
             sci.salary = Math.round(sci.salary * 1.15);
             g.science += 2;
           }
-          return { log: "Lo scienziato resta in azienda, motivato e devoto al progetto.", tone: "good" };
+          return { log: "Controfferta accettata: resta con noi, con camice stirato e morale altissimo.", tone: "good" };
         },
       },
       {
         id: "let_go",
-        label: "Non cedere al ricatto",
-        blurb: "Rifiuta di alzare lo stipendio e rischia che se ne vada.",
+        label: "Tieni il punto sul bilancio",
+        blurb: "Nessuna spesa immediata, ma c'è un buon rischio che il rivale riesca a portarselo via.",
         apply: (g) => {
           if (nextRandom(g, g.seq) > 0.45) {
             const sciIdx = g.staff.findIndex((s) => s.role === "scientist" && s.skill >= 4);
             if (sciIdx >= 0) {
               const gone = g.staff.splice(sciIdx, 1)[0]!;
-              return { log: `${gone.name} ha accettato l'offerta del rivale e ha lasciato l'azienda.`, tone: "bad" };
+              return { log: `${gone.name} ha salutato tutti e ha portato la sua pipetta preferita dalla concorrenza.`, tone: "bad" };
             }
           }
-          return { log: "Lo scienziato ha declinato l'offerta esteriore per fedeltà alla visione di Aurelia.", tone: "good" };
+          return { log: "Lo scienziato ha sorriso all'offerta dei rivali e l'ha usata come sottobicchiere.", tone: "good" };
         },
       },
     ],
   },
   {
     id: "batch_rush_emergency",
-    title: "Richiesta Ospedaliera URGENTE",
+    title: "Codice rosso in corsia",
     category: "opportunity",
-    description: "Un consorzio ospedaliero pediatrico ha una carenza gravissima di un farmaco oncologico iniettabile. Chiede una fornitura immediata fuori programma.",
+    description: "Un consorzio di ospedali pediatrici è rimasto quasi a secco di un farmaco oncologico iniettabile e chiede una consegna lampo fuori calendario.",
     canTrigger: (g) => g.stats.batches >= 5,
     choices: [
       {
         id: "accept_humanitarian",
-        label: "Accetta la fornitura urgente",
-        blurb: "Sforzo straordinario: incasso di 220.000 € e balzo di reputazione.",
+        label: "Prendi il turno straordinario",
+        blurb: "Incasso immediato di 220.000 €, +1 lotto registrato e grande spinta alla reputazione.",
         apply: (g) => {
           postCash(g, "batches", 220_000);
           g.reputation = clamp(g.reputation + 8, 0, 100);
           g.stats.batches += 1;
           g.stats.revenue += 220_000;
           addFloating("+220k €", "gold", 1, 1);
-          return { log: "Lotti consegnati in tempo record agli ospedali: reputazione alle stelle!", tone: "good" };
+          return { log: "Casse caricate all'alba e consegna perfetta: i reparti ringraziano e la reputazione vola!", tone: "good" };
         },
       },
       {
         id: "decline_humanitarian",
-        label: "Declina per non sovraccaricare gli impianti",
-        blurb: "Mantieni le linee focalizzate sui contratti già firmati.",
-        apply: (g) => {
-          return { log: "Hai declinato la fornitura d'emergenza: le linee restano stabili sui contratti ordinari.", tone: "info" };
+        label: "Resta sul piano ordinario",
+        blurb: "Evita la corsa fuori programma e mantieni le linee concentrate sui contratti già in corso.",
+        apply: () => {
+          return { log: "Richiesta declinata con garbo: la produzione resta sui ritmi pianificati.", tone: "info" };
         },
       },
     ],
   },
   {
     id: "green_synthesis_patent",
-    title: "Scoperta di Sintesi Ecologica ('Green Chemistry')",
+    title: "La provetta sostenibile",
     category: "science",
-    description: "I ricercatori hanno identificato una via di sintesi che riduce del 60% il consumo di solventi tossici e i residui pericolosi.",
+    description: "Un tuo ricercatore ha trovato una via di sintesi che taglia del 60% i solventi tossici — e giura di averlo sognato durante la pausa tisana.",
     canTrigger: (g) => g.science >= 8 && g.rooms.some((r) => r.type === "discovery"),
     choices: [
       {
         id: "publish_and_patent",
-        label: "Brevetta la via di sintesi (50.000 €)",
+        label: "Deposita il brevetto di processo",
         cost: 50_000,
-        blurb: "Spendi per depositare il brevetto di processo e abbattere i costi futuri.",
+        blurb: "Tutela industriale della ricetta: +4 conoscenza e +5 reputazione.",
         apply: (g) => {
           postCash(g, "event", -50_000);
           g.science += 4;
           g.reputation = clamp(g.reputation + 5, 0, 100);
-          return { log: "Brevetto 'Green Chemistry' concesso: prestigio e riconoscimento accademico.", tone: "good" };
+          return { log: "Brevetto di sintesi verde registrato: timbro lucido e prestigio garantito.", tone: "good" };
         },
       },
       {
         id: "open_science",
-        label: "Pubblica Open-Access per la comunità",
-        blurb: "Crescita massima della reputazione scientifica di Aurelia.",
+        label: "Pubblica tutto in Open-Access",
+        blurb: "Nessun costo: grande eco scientifica con +6 conoscenza e +9 reputazione.",
         apply: (g) => {
           g.reputation = clamp(g.reputation + 9, 0, 100);
           g.science += 6;
-          return { log: "Articolo pubblicato su Nature Biotechnology: Aurelia citata in tutto il mondo!", tone: "good" };
+          return { log: "La rivista scientifica mette Aurelia in copertina: mail di complimenti da mezzo continente!", tone: "good" };
         },
       },
     ],
   },
   {
     id: "raw_material_cartel",
-    title: "Tensioni Geopolitiche e Rincaro Solventi",
+    title: "Navi ferme e solventi cari",
     category: "market",
-    description: "Una crisi internazionale nei trasporti marittimi fa impennare i costi delle materie prime chimiche e ritarda le consegne.",
+    description: "Un blocco nei trasporti marittimi ha trasformato i listini chimici in un tabellone del bingo: scorte ballerine e prezzi che ballano peggio.",
     canTrigger: (g) => g.week > 16,
     choices: [
       {
         id: "stockpile_now",
-        label: "Acquisto massivo anticipato (120.000 €)",
+        label: "Riempi il magazzino subito",
         cost: 120_000,
-        blurb: "Fai scorta a prezzo concordato per proteggere le linee per 6 mesi.",
+        blurb: "Scorta immediata di +15 solventi e +10 API prima che il listino decolli.",
         apply: (g) => {
           postCash(g, "event", -120_000);
           g.solvent += 15;
           g.api += 10;
-          return { log: "Magazzini pieni: Aurelia è protetta dall'impennata dei costi di mercato.", tone: "good" };
+          return { log: "Scaffali pieni fino al soffitto: per mesi non dovremo neppure guardare i listini.", tone: "good" };
         },
       },
       {
         id: "risk_fluctuation",
-        label: "Acquista solo al bisogno",
-        blurb: "Risparmia cassa adesso, sperando che i prezzi calino presto.",
+        label: "Compra solo al bisogno",
+        blurb: "Conserva liquidità adesso, ma rischi una lieve flessione di qualità (-2).",
         apply: (g) => {
           g.quality = clamp(g.quality - 2, 0, 100);
-          return { log: "Fornitori instabili: i lotti hanno subito qualche ritardo di fornitura.", tone: "bad" };
+          return { log: "Qualche fusto è arrivato tardi: lieve scossone sulla qualità del mese.", tone: "bad" };
         },
       },
     ],
   },
   {
     id: "eu_innovation_grant",
-    title: "Bando Europeo Horizon Health",
+    title: "Bando Horizon Health",
     category: "opportunity",
-    description: "La Commissione Europea apre un bando per centri di produzione biotecnologica avanzata. Aurelia ha tutti i requisiti per candidarsi.",
+    description: "Bruxelles apre un bando per officine biotecnologiche moderne. Moduli da compilare: soltanto 184 pagine in triplice copia, niente di spaventoso.",
     canTrigger: (g) => g.reputation >= 45 && g.science >= 5,
     choices: [
       {
         id: "write_grant",
-        label: "Incarica esperti di bandi (30.000 €)",
+        label: "Affida il fascicolo agli esperti",
         cost: 30_000,
-        blurb: "Massimizza la probabilità di vincere il finanziamento a fondo perduto.",
+        blurb: "Incasso a fondo perduto di 380.000 € (+350.000 € netti) e +8 conoscenza.",
         apply: (g) => {
           postCash(g, "event", -30_000);
           postCash(g, "grants", 380_000);
           g.science += 8;
           addFloating("+350k €", "gold", 1, 1);
-          return { log: "Vittoria al bando europeo! 380.000 € a fondo perduto e +8 scienza.", tone: "good" };
+          return { log: "Bando vinto! 380.000 € sul conto e +8 conoscenza senza nemmeno un timbro storto.", tone: "good" };
         },
       },
       {
         id: "skip_grant",
-        label: "Ignora per evitare burocrazia",
-        blurb: "Nessun costo, ma nessun finanziamento.",
+        label: "Risparmiati la burocrazia",
+        blurb: "Nessun esborso e nessuna montagna di allegati, ma niente contributo.",
         apply: () => {
-          return { log: "Hai rinunciato al bando europeo per non distogliere risorse interne.", tone: "info" };
+          return { log: "Fascicolo chiuso nel cassetto: almeno la stampante aziendale respira.", tone: "info" };
         },
       },
     ],
   },
   {
     id: "reactor_breakdown",
-    title: "Guasto Critico al Reattore Principale",
+    title: "Guarnizione in sciopero",
     category: "production",
-    description: "Una guarnizione di tenuta ha ceduto nel reattore durante la sintesi di un lotto. C'è rischio di fermo impianto prolungato.",
+    description: "Nel cuore del lotto, una guarnizione del reattore ha deciso di andare in pensione anticipata con un soffio drammatico di vapore.",
     canTrigger: (g) => g.week > 12 && g.rooms.some((r) => r.type === "plant" || r.type === "pilot"),
     choices: [
       {
         id: "express_repair",
-        label: "Intervento express da tecnici tedeschi (75.000 €)",
+        label: "Tecnici volanti express",
         cost: 75_000,
-        blurb: "Pezzi originali trasportati in aereo: ripartenza in 48 ore senza perdere il lotto.",
+        blurb: "Ricambi originali consegnati al volo: linea salvata e +2 qualità.",
         apply: (g) => {
           postCash(g, "event", -75_000);
           g.quality = clamp(g.quality + 2, 0, 100);
           addFloating("-75k €", "bad", 1, 1);
-          return { log: "Riparazione perfetta: l'impianto è tornato subito a pieno regime.", tone: "good" };
+          return { log: "Sostituzione chirurgica in poche ore: il reattore ronza di nuovo come un gatto.", tone: "good" };
         },
       },
       {
         id: "patch_internally",
-        label: "Riparazione interna e manutenzione lenta",
-        blurb: "Usa la squadra interna: risparmi soldi ma perdi 2 settimane di cadenza.",
+        label: "Metti mano con la squadra interna",
+        blurb: "Nessun costo extra, ma la riparazione arrangiata lascia -4 qualità.",
         apply: (g) => {
           g.quality = clamp(g.quality - 4, 0, 100);
-          return { log: "Riparazione interna completata: le linee hanno accumulato qualche ritardo.", tone: "bad" };
+          return { log: "Tenuta sistemata con pazienza e chiavi inglesi: qualche ritocco alla qualità da recuperare.", tone: "bad" };
         },
       },
     ],
   },
   {
     id: "api_supplier_crisis",
-    title: "Fornitore di Principi Attivi in Fallimento",
+    title: "Asta lampo di principi attivi",
     category: "market",
-    description: "Uno storico fornitore lombardo di intermedi chimici ha dichiarato concordato. I suoi lotti di API sono all'asta giudiziaria a prezzo stracciato.",
+    description: "Un vecchio fornitore lombardo ha chiuso i battenti e i suoi fusti certificati di API vanno all'asta a prezzo d'occasione.",
     canTrigger: (g) => g.week > 18,
     choices: [
       {
         id: "buy_auction",
-        label: "Rileva lo stock all'asta (90.000 €)",
+        label: "Rileva il lotto all'asta",
         cost: 90_000,
-        blurb: "Acquisisci 30 unità di API purissimo a meno di un terzo del valore di mercato.",
+        blurb: "Porta in magazzino +25 unità di API puro a tariffa stracciata.",
         apply: (g) => {
           postCash(g, "event", -90_000);
           g.api += 25;
           addFloating("+25 API", "gold", 1, 1);
-          return { log: "Asta giudiziaria vinta: magazzino rifornito con 25 scorte di API!", tone: "good" };
+          return { log: "Martelletto battuto al momento giusto: +25 unità di API al sicuro in deposito!", tone: "good" };
         },
       },
       {
         id: "pass_auction",
-        label: "Non partecipare all'asta",
-        blurb: "Evita di immobilizzare capitale in materie prime.",
+        label: "Lascia passare l'occasione",
+        blurb: "Tieni liquida la cassa e resta sui fornitori abituali.",
         apply: () => {
-          return { log: "Hai rinunciato all'asta: nessun esborso di cassa.", tone: "info" };
+          return { log: "Asta seguita solo da lontano: il saldo di cassa resta intatto.", tone: "info" };
         },
       },
     ],
   },
   {
     id: "press_investigation",
-    title: "Inchiesta Giornalistica Ambientale",
+    title: "Microfoni al cancello",
     category: "regulatory",
-    description: "Una testata d'inchiesta regionale pubblica un articolo sui reflui industriali del distretto chimico, citando anche Aurelia.",
+    description: "Un cronista locale indaga sugli scarichi del distretto chimico e ha inserito Aurelia nella lista delle «fabbriche da visitare con taccuino».",
     canTrigger: (g) => g.week > 22 && g.reputation > 30,
     choices: [
       {
         id: "open_doors",
-        label: "Open day e perizia indipendente (45.000 €)",
+        label: "Apri le porte con perizia indipendente",
         cost: 45_000,
-        blurb: "Invita stampa e comitati locali mostrando le analisi WFI e i filtri a carboni.",
+        blurb: "Visita guidata a filtri e impianti WFI: +7 reputazione e +3 qualità.",
         apply: (g) => {
           postCash(g, "event", -45_000);
           g.reputation = clamp(g.reputation + 7, 0, 100);
           g.quality = clamp(g.quality + 3, 0, 100);
-          return { log: "Trasparenza premiata: l'inchiesta si trasforma in un encomio per Aurelia!", tone: "good" };
+          return { log: "Il servizio TV elogia trasparenza e filtri impeccabili: pubblicità d'oro!", tone: "good" };
         },
       },
       {
         id: "no_comment",
-        label: "Nessun commento ai media",
-        blurb: "Ignora le provocazioni per non alimentare polemiche.",
+        label: "Tieni le tapparelle abbassate",
+        blurb: "Nessuna spesa, ma il «no comment» costa -4 reputazione.",
         apply: (g) => {
           g.reputation = clamp(g.reputation - 4, 0, 100);
-          return { log: "Il silenzio stampa ha lasciato qualche dubbio nell'opinione pubblica locale.", tone: "bad" };
+          return { log: "Il silenzio stampa alimenta chiacchiere di paese: reputazione in lieve calo.", tone: "bad" };
         },
       },
     ],
   },
   {
     id: "union_strike",
-    title: "Sciopero del Personale sui Turni Notturni",
+    title: "Turni notturni e caffè scarso",
     category: "staff",
-    description: "I delegati sindacali dei tecnici di linea chiedono un accordo integrativo per la turnazione continua 24/7 sui reattori.",
+    description: "I tecnici di linea hanno steso uno striscione ordinatissimo davanti ai reattori: chiedono un accordo vero su turni notturni e welfare.",
     canTrigger: (g) => g.staff.length >= 4 && g.week > 15,
     choices: [
       {
         id: "sign_pact",
-        label: "Firma l'accordo con welfare aziendale (35.000 €)",
+        label: "Firma accordo welfare e mensa",
         cost: 35_000,
-        blurb: "Bonus welfare e mensa convenzionata: morale al massimo e produttività raddoppiata.",
+        blurb: "Regala +25 morale a tutta la squadra e +4 qualità.",
         apply: (g) => {
           postCash(g, "event", -35_000);
           for (const s of g.staff) {
             s.morale = Math.min(100, (s.morale ?? 75) + 25);
           }
           g.quality = clamp(g.quality + 4, 0, 100);
-          return { log: "Accordo siglato: maestranze motivate e clima aziendale eccellente.", tone: "good" };
+          return { log: "Stretta di mano, brioche calde in sala relax e morale dei reparti schizzato in alto.", tone: "good" };
         },
       },
       {
         id: "hard_line",
-        label: "Mantieni la linea contrattuale standard",
-        blurb: "Rifiuta extra fuori dal contratto nazionale di settore.",
+        label: "Applica il contratto base",
+        blurb: "Risparmia la spesa, ma ogni dipendente perde 20 punti di morale.",
         apply: (g) => {
           for (const s of g.staff) {
             s.morale = Math.max(20, (s.morale ?? 75) - 20);
           }
-          return { log: "Tensioni sindacali: qualche ora di sciopero e morale dei reparti in calo.", tone: "bad" };
+          return { log: "Lo striscione è sceso, i musi lunghi no: il morale scende di brutto.", tone: "bad" };
         },
       },
     ],
   },
   {
     id: "cleanroom_contamination",
-    title: "Allarme Particellare in Camera Bianca",
+    title: "Polvere ribelle in camera bianca",
     category: "regulatory",
-    description: "I sensori ottici hanno rilevato una deviazione nella classe ISO 5 della suite di riempimento sterile.",
+    description: "I sensori ottici della suite sterile ISO 5 hanno pizzicato troppe particelle vaganti — sospetto numero uno: un guanto ribelle o un'ondata di sfortuna.",
     canTrigger: (g) => g.rooms.some((r) => r.type === "sterile"),
     choices: [
       {
         id: "h2o2_fumigation",
-        label: "Fumigazione con perossido d'idrogeno (50.000 €)",
+        label: "Ciclo completo al perossido",
         cost: 50_000,
-        blurb: "Decontaminazione totale certificata e ritaratura dei filtri HEPA.",
+        blurb: "Decontaminazione certificata e taratura HEPA: +6 qualità.",
         apply: (g) => {
           postCash(g, "event", -50_000);
           g.quality = clamp(g.quality + 6, 0, 100);
-          return { log: "Sanitizzazione profonda eseguita: conformità sterile certificata al 100%.", tone: "good" };
+          return { log: "Camera bianca lucida come uno specchio: zero particelle e qualità su!", tone: "good" };
         },
       },
       {
         id: "filter_swap",
-        label: "Semplice cambio filtri rapido (15.000 €)",
+        label: "Cambio filtri rapido",
         cost: 15_000,
-        blurb: "Intervento economico minimo senza fermare le lavorazioni.",
+        blurb: "Soluzione leggera: costa meno, ma ha circa metà probabilità di perdere 5 qualità.",
         apply: (g) => {
           postCash(g, "event", -15_000);
           if (nextRandom(g, g.seq) > 0.5) {
             g.quality = clamp(g.quality - 5, 0, 100);
-            return { log: "L'intervento rapido non è bastato: scartate alcune fiale non conformi.", tone: "bad" };
+            return { log: "Il ritocco rapido non è bastato: qualche fiala finisce negli scarti.", tone: "bad" };
           }
-          return { log: "I nuovi filtri hanno risolto il problema di misura.", tone: "info" };
+          return { log: "I nuovi filtri hanno riportato i sensori in riga senza drammi.", tone: "info" };
         },
       },
     ],
   },
   {
     id: "ai_drug_design",
-    title: "Software di IA Molecolare Predittiva",
+    title: "Cervelli di silicio in provetta",
     category: "science",
-    description: "Una startup di Zurigo propone ad Aurelia una licenza d'uso esclusiva per un motore di simulazione molecolare basato su reti neurali.",
+    description: "Una startup di Zurigo offre un software predittivo pieno di grafici scintillanti: promette di scovare molecole promosse prima che finisca il pranzo.",
     canTrigger: (g) => g.rooms.some((r) => r.type === "discovery") && g.week > 25,
     choices: [
       {
         id: "license_ai",
-        label: "Licenza IA e server GPU (80.000 €)",
+        label: "Licenza software e server GPU",
         cost: 80_000,
-        blurb: "Accellera la scoperta di candidati farmaco e genera +10 scienza.",
+        blurb: "Accelera il lavoro del laboratorio e aggiunge subito +10 conoscenza.",
         apply: (g) => {
           postCash(g, "event", -80_000);
           g.science += 10;
           addFloating("+10 Sci", "gold", 1, 1);
-          return { log: "Modello IA integrato: i ricercatori generano lead molecolari in poche ore!", tone: "good" };
+          return { log: "Server accesi, ventole allegre: la libreria molecolare guadagna subito +10 conoscenza!", tone: "good" };
         },
       },
       {
         id: "stick_to_bench",
-        label: "Affidati solo al banco di laboratorio",
-        blurb: "Risparmia i fondi per i reattori fisici.",
+        label: "Resta fedele al bancone",
+        blurb: "Nessun abbonamento: si prosegue con quaderno a quadretti e chimica classica.",
         apply: () => {
-          return { log: "Hai declinato l'offerta IA: la ricerca prosegue con metodi tradizionali.", tone: "info" };
+          return { log: "Niente abbonamenti cloud: la squadra si gode il silenzio del laboratorio.", tone: "info" };
         },
       },
     ],
   },
   {
     id: "energy_crisis",
-    title: "Rincaro dei Costi Energetici Industriali",
+    title: "Bolletta ad alta tensione",
     category: "production",
-    description: "I rincari delle tariffe elettriche impattano i gruppi frigo e i compressori WFI che devono girare ininterrottamente.",
+    description: "Le tariffe elettriche sono schizzate in orbita e i gruppi frigo del WFI non accettano di fare la pennichella pomeridiana.",
     canTrigger: (g) => g.week > 20,
     choices: [
       {
         id: "solar_rooftop",
-        label: "Installazione fotovoltaico sui tetti (95.000 €)",
+        label: "Pannelli solari sul tetto",
         cost: 95_000,
-        blurb: "Impianto fotovoltaico da 200 kW: abbatti i costi di mantenimento per sempre.",
+        blurb: "Investimento green d'immagine che porta subito +4 reputazione.",
         apply: (g) => {
           postCash(g, "event", -95_000);
           g.reputation = clamp(g.reputation + 4, 0, 100);
           addFloating("-95k €", "bad", 1, 1);
-          return { log: "Pannelli solari allacciati: sito Aurelia ad alta efficienza 'Green Plant'.", tone: "good" };
+          return { log: "Tetto blu scintillante: i visitatori fotografano il campus e la reputazione sale!", tone: "good" };
         },
       },
       {
         id: "absorb_bills",
-        label: "Assorbi le bollette in bilancio",
-        blurb: "Paga le maggiorazioni senza investire in impianti nuovi.",
+        label: "Ingoia il conguaglio",
+        blurb: "Paga la maggiorazione secca di 25.000 € senza aprire cantieri.",
         apply: (g) => {
           postCash(g, "event", -25_000);
-          return { log: "Bollette straordinarie pagate (-25.000 € di cassa).", tone: "bad" };
+          return { log: "Conguaglio pagato con un sospirone (-25.000 €).", tone: "bad" };
         },
       },
     ],
   },
   {
     id: "clinical_adverse_event",
-    title: "Segnalazione di Farmacovigilanza nei Trial",
+    title: "Allerta dal reparto clinico",
     category: "science",
-    description: "Durante la sperimentazione clinica di una molecola, un ospedale partner segnala un effetto collaterale lieve in due pazienti.",
+    description: "Uno degli ospedali partner segnala effetti lievi su due volontari. Niente panico, ma serve rispondere prima che il comitato etico aggrotti il sopracciglio.",
     canTrigger: (g) => g.pipeline.some((p) => p.stage.startsWith("phase")),
     choices: [
       {
         id: "deep_audit",
-        label: "Sospendi 2 settimane e rifai i test di tossicità (60.000 €)",
+        label: "Rifai i test di tossicità",
         cost: 60_000,
-        blurb: "Approccio scientifico inattaccabile che rassicura le autorità etiche.",
+        blurb: "Controllo esemplare e trasparente: +5 qualità e +3 reputazione.",
         apply: (g) => {
           postCash(g, "event", -60_000);
           g.quality = clamp(g.quality + 5, 0, 100);
           g.reputation = clamp(g.reputation + 3, 0, 100);
-          return { log: "Effetto collaterale circoscritto a un dosaggio errato: trial ripartito in totale sicurezza.", tone: "good" };
+          return { log: "Tutto chiarito su dosaggio e dati: il comitato applaude il rigore di Aurelia.", tone: "good" };
         },
       },
       {
         id: "protocol_update",
         label: "Aggiorna solo la scheda posologica",
-        blurb: "Modifica il protocollo senza fermare i centri clinici.",
+        blurb: "Nessuna spesa, ma il comitato potrebbe storcere il naso (-5 reputazione).",
         apply: (g) => {
           if (nextRandom(g, g.seq) > 0.4) {
             g.reputation = clamp(g.reputation - 5, 0, 100);
-            return { log: "Il comitato etico ha chiesto chiarimenti formali con un lieve richiamo.", tone: "bad" };
+            return { log: "Richiamo formale del comitato etico: reputazione un po' ammaccata.", tone: "bad" };
           }
-          return { log: "Scheda posologica approvata senza intoppi.", tone: "info" };
+          return { log: "Scheda approvata senza intoppi: sospiro di sollievo generale.", tone: "info" };
         },
       },
     ],
   },
   {
     id: "university_spin_off",
-    title: "Spin-Off Universitario Cede Brevetto Molecolare",
+    title: "Tesoro dimenticato in ateneo",
     category: "science",
-    description: "Un gruppo di ricercatori dell'Università Statale cerca un partner industriale per brevettare un potente inibitore enzimatico.",
+    description: "Un trio di ricercatori universitari ha in mano un inibitore promettente, ma zero spazio per produrlo oltre la libreria del corridoio.",
     canTrigger: (g) => g.science >= 10 && g.week > 30,
     choices: [
       {
         id: "buy_patent_rights",
-        label: "Acquisisci i diritti esclusivi mondiali (130.000 €)",
+        label: "Rileva i diritti del brevetto",
         cost: 130_000,
-        blurb: "Aggiunge immediatamente una molecola avanzata in pipeline e +12 scienza.",
+        blurb: "Porta subito +12 conoscenza e +6 reputazione nel portfolio scientifico.",
         apply: (g) => {
           postCash(g, "event", -130_000);
           g.science += 12;
           g.reputation = clamp(g.reputation + 6, 0, 100);
           addFloating("+12 Sci", "gold", 1, 1);
-          return { log: "Accordo siglato: Aurelia titolare del brevetto molecolare universitario!", tone: "good" };
+          return { log: "Firma messa in aula magna: +12 conoscenza e nuovo brevetto di casa Aurelia!", tone: "good" };
         },
       },
       {
         id: "pass_deal",
-        label: "Declina per concentrarsi sulle molecole interne",
-        blurb: "Nessun costo, focalizzazione sulle linee attuali.",
+        label: "Rimani sulle molecole interne",
+        blurb: "Nessun esborso: concentrazione totale sui progetti già aperti.",
         apply: () => {
-          return { log: "Hai declinato l'offerta universitaria.", tone: "info" };
+          return { log: "Proposta salutata con un caffè in rettorato: si resta concentrati sulle linee interne.", tone: "info" };
         },
       },
     ],
   },
   {
     id: "fda_priority_voucher",
-    title: "Voucher di Revisione Prioritaria FDA",
+    title: "Corsia preferenziale FDA",
     category: "opportunity",
-    description: "Un fondo biotech in liquidazione mette sul mercato un 'Priority Review Voucher' che dimezza i tempi di revisione regolatoria negli Stati Uniti.",
+    description: "Un fondo biotech in uscita mette sul mercato un ambito «Priority Review Voucher» — il lasciapassare più chiacchierato del settore.",
     canTrigger: (g) => g.week > 35 && g.stats.batches >= 8,
     choices: [
       {
         id: "buy_voucher",
-        label: "Acquista il voucher prioritario (180.000 €)",
+        label: "Acquista il voucher",
         cost: 180_000,
-        blurb: "Investimento d'élite che spalanca l'approvazione rapida sui mercati USA.",
+        blurb: "Visibilità internazionale immediata: +4% quota di mercato e +8 reputazione.",
         apply: (g) => {
           postCash(g, "event", -180_000);
           g.playerShare = clamp(g.playerShare + 4, 0, 50);
           g.reputation = clamp(g.reputation + 8, 0, 100);
           addFloating("+4% Quota", "gold", 1, 1);
-          return { log: "Voucher prioritario registrato: la reputazione globale di Aurelia vola!", tone: "good" };
+          return { log: "Voucher in cassaforte: i buyer d'oltreoceano chiedono subito la brochure!", tone: "good" };
         },
       },
       {
         id: "pass_voucher",
-        label: "Segui il normale iter ordinario",
-        blurb: "Evita una spesa importante e affidati alla forza dei dati clinici.",
+        label: "Procedi per la strada normale",
+        blurb: "Risparmia i 180.000 € e lascia parlare il curriculum dei lotti.",
         apply: () => {
-          return { log: "I programmi clinici proseguiranno secondo la corsia ordinaria.", tone: "info" };
+          return { log: "Niente scorciatoie costose: si avanza passo dopo passo col lavoro pulito.", tone: "info" };
         },
       },
     ],
   },
   {
     id: "rival_counterfeit",
-    title: "Scandalo Qualità del Concorrente",
+    title: "Pasticcio in casa del rivale",
     category: "market",
-    description: "Il tuo principale concorrente subisce un blocco delle importazioni a causa di difetti di purezza su lotti esteri.",
+    description: "Il concorrente numero uno ha finito in prima pagina per fiale poco trasparenti — letteralmente. I suoi clienti cercano un porto sicuro.",
     canTrigger: (g) => g.rivals.length > 0 && g.week > 25,
     choices: [
       {
         id: "campaign_trust",
-        label: "Campagna commerciale di affidabilità certificata (40.000 €)",
+        label: "Lancia la campagna affidabilità",
         cost: 40_000,
-        blurb: "Presentati ai clienti scontenti come il partner CDMO affidabile.",
+        blurb: "Strappa +3% di quota di mercato al rivale principale.",
         apply: (g) => {
           postCash(g, "event", -40_000);
           g.playerShare = clamp(g.playerShare + 3, 0, 50);
           const topRival = g.rivals.reduce((prev, curr) => (curr.share > prev.share ? curr : prev), g.rivals[0]!);
           topRival.share = clamp(topRival.share - 3, 5, 50);
-          return { log: "Clientela conquistata: quota di mercato salita del +3% a danno del rivale!", tone: "good" };
+          return { log: "Centralino bollente: +3% di quota conquistata a spese del concorrente distratto!", tone: "good" };
         },
       },
       {
         id: "low_profile",
-        label: "Mantieni un profilo sobrio e neutrale",
-        blurb: "Lascia che il mercato reagisca spontaneamente senza speculare.",
+        label: "Resta elegante e in silenzio",
+        blurb: "Nessuna spesa: il fair play ti porta comunque +2 reputazione.",
         apply: (g) => {
           g.reputation = clamp(g.reputation + 2, 0, 100);
-          return { log: "Il mercato ha apprezzato la compostezza etica di Aurelia.", tone: "good" };
+          return { log: "Aurelia non infierisce e il settore apprezza lo stile: +2 reputazione.", tone: "good" };
         },
       },
     ],
   },
   {
     id: "hospital_network_pact",
-    title: "Patto di Collaborazione con la Rete Ospedaliera",
+    title: "Alleanza coi policlinici",
     category: "opportunity",
-    description: "Una rete di policlinici universitari propone una partnership per l'arruolamento rapido di pazienti per studi clinici su patologie rare.",
+    description: "Una rete di ospedali universitari cerca una CDMO affidabile disposta a sostenere giovani medici ricercatori nelle malattie rare.",
     canTrigger: (g) => g.reputation >= 40 && g.week > 20,
     choices: [
       {
         id: "fund_fellowship",
-        label: "Finanzia 3 borse di ricerca clinica (55.000 €)",
+        label: "Finanzia 3 borse cliniche",
         cost: 55_000,
-        blurb: "Arruolamento velocizzato nei trial clinici e legame speciale con i medici.",
+        blurb: "Rafforza la partnership medica: +6 conoscenza e +5 reputazione.",
         apply: (g) => {
           postCash(g, "event", -55_000);
           g.science += 6;
           g.reputation = clamp(g.reputation + 5, 0, 100);
-          return { log: "Borse attivate: arruolamento dei pazienti più veloce del 30%!", tone: "good" };
+          return { log: "Tre borse di ricerca firmate: +6 conoscenza e ottime relazioni con i primari!", tone: "good" };
         },
       },
       {
         id: "standard_agreement",
-        label: "Accordo ordinario a tariffa base",
-        blurb: "Nessun contributo anticipato.",
+        label: "Accordo base senza borse",
+        blurb: "Nessuna spesa anticipata: stretta di mano formale e si riparte.",
         apply: () => {
-          return { log: "Accordo quadro firmato a condizioni standard.", tone: "info" };
+          return { log: "Accordo ordinario archiviato in buona compagnia.", tone: "info" };
         },
       },
     ],
   },
   {
     id: "tax_rd_credit",
-    title: "Verifica Agenzia Entrate su Crediti R&S",
+    title: "Buste verdi sui crediti R&S",
     category: "regulatory",
-    description: "I funzionari dell'amministrazione tributaria chiedono la certificazione tecnica dettagliata delle spese di ricerca degli ultimi due anni.",
+    description: "L'ufficio tributario vuole vederci chiaro sui conti delle provette: serve dimostrare che le spese di ricerca erano davvero ricerca e non merende.",
     canTrigger: (g) => g.week > 30 && g.science >= 8,
     choices: [
       {
         id: "hire_expert_certifier",
-        label: "Incarica un perito accreditato dal Ministero (35.000 €)",
+        label: "Chiama un perito certificatore",
         cost: 35_000,
-        blurb: "Perizia asseverata che blinda i crediti d'imposta ed evita sanzioni.",
+        blurb: "Blinda i fascicoli e sblocca subito 90.000 € di rimborso (+55.000 € netti).",
         apply: (g) => {
           postCash(g, "event", -35_000);
-          postCash(g, "grants", 90_000); // credito sbloccato!
-          return { log: "Perizia inattaccabile: crediti R&S sbloccati (+90.000 € di rimborso fiscale).", tone: "good" };
+          postCash(g, "grants", 90_000);
+          return { log: "Perizia blindata: 90.000 € di crediti R&S incassati senza nemmeno un'obiezione.", tone: "good" };
         },
       },
       {
         id: "self_certification",
-        label: "Fornisci documentazione interna standard",
-        blurb: "Gestisci la pratica con l'ufficio contabile interno.",
+        label: "Presenta la documentazione interna",
+        blurb: "Gratis, ma con il rischio di dover pagare 40.000 € di conguaglio formale.",
         apply: (g) => {
           if (nextRandom(g, g.seq) > 0.4) {
             postCash(g, "event", -40_000);
-            return { log: "Rilievi formali: concordato con pagamento di 40.000 €.", tone: "bad" };
+            return { log: "Qualche timbro fuori riga: concordato chiuso pagando 40.000 €.", tone: "bad" };
           }
-          return { log: "Pratica fiscale chiusa con esito regolare.", tone: "good" };
+          return { log: "Cartelle ordinate al millimetro: pratica chiusa senza un centesimo di extra.", tone: "good" };
         },
       },
     ],

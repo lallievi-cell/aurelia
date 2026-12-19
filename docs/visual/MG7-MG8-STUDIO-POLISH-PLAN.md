@@ -11,10 +11,13 @@ Stato attuale: completati e online Contratti (`MG7.2c.2`), Ricerca + Personale +
 1. **`MG7.2d` — Guida, Costruzione, Diagnostica stanza & Modali Evento** *(mergiato su `main` `41f6dcb`, Pages `50542400559`)*
    - Allineare `.aurelia-guide`, `.aurelia-audio-settings`, card catalogo costruzione/attrezzature (`.atelier-build-card`, `.atelier-gear-card`, `.aurelia-catalog-card`), blocchi diagnostica/rendimento stanza (`.aurelia-service-context`, `.aurelia-diagnostic`), pannelli inferiori Bilancio e `DecisionModal` (più fix stringa inglese `"Cost:"` → `"Costo:"`).
    - **Gate**: `typecheck`, build statica Pages, screenshot Chrome desktop/portrait/landscape/compact con `0` overflow/errori.
-2. **`MG7.2e` — Stati avanzati reali e micro-copy audit** *(in corso su `aurelia-ux/mg7-post-lot-audit`)*
-   - Catturare e rifinire viste post-primo-lotto (commesse attive/in coda, progetti di ricerca in corso, tecnologie sbloccate/padroneggiate, sale benessere arredate, ispettore stanza con avvisi e resize).
-   - Eliminare eventuali ultimi testi tecnici/inglesi, allineare icone e gerarchia degli empty state.
-3. **`MG7.3` — Audio, feedback diegetico e "game juice"**
+2. **`MG7.2e` — Stati avanzati reali e micro-copy audit** *(mergiato su `main` `4e27ced` → `578140a`, Pages `50543913971` in corso)*
+   - Puliti warning `PCFSoftShadowMap` → `PCFShadowMap` e singolari/plurali italiani (`1 consegna`, `blocco/avviso/suggerimento`); catturata e verificata la sequenza reale post-primo-lotto fino all'incasso della Settimana 4.
+3. **`MG7.3a` — Pannelli diurni stile Atelier & eventi satirici onesti** *(in corso su `aurelia-ux/mg7-3-twopoint-sunlit-boards-events`)*
+   - Eliminati i fondali scuri `#142f33` da `Contratti`, `Ricerca`, `Personale`/Benessere e `Tecnologie` passando al tavolo da disegno chiaro salvia-pergamena con vaschette pastello e biglietti avorio.
+   - Riscritti i 18 dilemmi di `src/tycoon/events.ts` senza gergo corporate, senza costi duplicati e con descrizioni fedeli agli effetti reali (`DecisionModal` verificato dal vivo).
+   - Fix barra `Atlante tecnologico` ristretta a `420px` su `1440px` (`1440/1440`).
+4. **`MG7.3b` — Audio, feedback diegetico e "game juice"**
    - Effetti brevi coerenti (costruzione, posa macchina, consegna, traguardo, avviso, click UI), ambiente soft con slider indipendenti musica/effetti, *reduced motion* rispettato ovunque.
    - Animazioni di ingresso/conferma brevi e non bloccanti (mai ritardare i comandi).
 
