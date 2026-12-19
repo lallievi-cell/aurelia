@@ -1,0 +1,38 @@
+# AURELIA — Piano di implementazione per qualità studio (ispirazione *Two Point*)
+
+2026-12-19. Base `main` `cb5b3dc` (`MG7.2c.2` + `MG7.2c.3` + `MG7.2c.4` live su GitHub Pages, run `50514090407`). Subordinato a `AGENTS.project.md`, `docs/GDD.md`, `docs/ROADMAP.md` e `docs/VISUAL_ROADMAP.md`.
+
+## Nota di metodo
+Non usiamo punteggi soggettivi ("AAA", "10/10") come prova di qualità: la distanza tra un buon prototipo browser e un gestionale rifinito in stile *Two Point Hospital/Campus* si colma con **quattro binari concreti**, ciascuno con gate verificabili (test, build, screenshot reali, telemetria su hardware fisico e playtest umani).
+
+## Binario A — UI/UX, leggibilità e game feel (`MG7.2` → `MG7.3`)
+Stato attuale: completati e online Contratti (`MG7.2c.2`), Ricerca + Personale + HUD base (`MG7.2c.3`), Bilancio + Atlante Tecnologie (`MG7.2c.4`).
+
+1. **`MG7.2d` — Guida, Costruzione, Diagnostica stanza & Modali Evento** *(in corso su `aurelia-ux/mg7-guide-catalog-polish`)*
+   - Allineare `.aurelia-guide`, `.aurelia-audio-settings`, card catalogo costruzione/attrezzature (`.atelier-build-card`, `.atelier-gear-card`, `.aurelia-catalog-card`), blocchi diagnostica/rendimento stanza (`.aurelia-service-context`, `.aurelia-diagnostic`), pannelli inferiori Bilancio e `DecisionModal` (più fix stringa inglese `"Cost:"` → `"Costo:"`).
+   - **Gate**: `typecheck`, build statica Pages, screenshot Chrome desktop/portrait/landscape/compact con `0` overflow/errori.
+2. **`MG7.2e` — Stati avanzati reali e micro-copy audit**
+   - Catturare e rifinire viste post-primo-lotto (commesse attive/in coda, progetti di ricerca in corso, tecnologie sbloccate/padroneggiate, sale benessere arredate, ispettore stanza con avvisi e resize).
+   - Eliminare eventuali ultimi testi tecnici/inglesi, allineare icone e gerarchia degli empty state.
+3. **`MG7.3` — Audio, feedback diegetico e "game juice"**
+   - Effetti brevi coerenti (costruzione, posa macchina, consegna, traguardo, avviso, click UI), ambiente soft con slider indipendenti musica/effetti, *reduced motion* rispettato ovunque.
+   - Animazioni di ingresso/conferma brevi e non bloccanti (mai ritardare i comandi).
+
+## Binario B — Campus 3D vivo, costruzione e performance (`M3` + `M7.3/M7.4`)
+1. **Integrazione `PR #171` (`M3.2b.5a/b`)** — già verde su CI (`5e9b02f`): legame reale tra layout fisico reattore→filtro e velocità di filtrazione.
+2. **Pulizia warning Three.js r186** — sostituire `THREE.PCFSoftShadowMap` in `src/tycoon/art/catalogPreviews.ts:100` con `THREE.PCFShadowMap` (verifica visiva delle anteprime 3D prima/dopo).
+3. **Decoro e carattere stanze (`M3.2c`)** — set curato di arredi/decori con rendimenti decrescenti (piante, insegne, sedute, finiture) e zero spam di bonus artificiali.
+4. **Zone di accesso e logistica (`M3.3a/b`)** — corridoio normale / vestizione / area pulita su scenari avanzati opzionali, trasporto campioni e code visibili.
+5. **Blueprint riutilizzabili e comfort costruttivo (`M3.4a/b`)** — copia stanza arredata con preventivo trasparente, ghost 3D coerente, drag & touch senza acquisti accidentali.
+6. **Profilo performance reale (`M7.4`)** — misurare `p50/p95/p99` frame time, draw call, triangoli e memoria su campus piccolo e denso (desktop + Android fisico, sessione 30 min, resize/rotazione/context loss).
+
+## Binario C — Profondità gestionale e Vertical Slice Campagna (`M4` → `M6`)
+1. **`M4` — Bilanciamento economia, affidabilità ed eventi**: calibrazione paired 20 seed (52/104/260 sett.) con almeno 2 strategie valide (volume vs affidabilità), 8 eventi contestuali originali con cooldown e scelte leggibili.
+2. **`M5` — Ricerca, famiglie prodotto e mercato**: albero a 3 rami con unlock tangibili, progetti `Scopri → Sviluppa → Lancia`, vendite vincolate a stock e capacità reale.
+3. **`M6` — Scenario 1 completo (`L'officina`)**: obiettivi a 1–3 stelle con ricompense una tantum, dialoghi brevi dei consiglieri, umorismo originale italiano, slot salvataggio e retry/sandbox. **Fermare l'espansione ad altri scenari (`M8`) finché `L'officina` non è davvero divertente.**
+
+## Binario D — Evidenza esterna e release candidate (`M9`)
+1. Rimuovere il workaround `npm install --package-lock-only` nei workflow CI rendendo `package-lock.json` pienamente riproducibile.
+2. Audit accessibilità completo (contrasto, keyboard navigation, screen reader, touch target >=44px).
+3. Almeno **5 playtest reali** con nuovi giocatori (misurare tempo a primo incasso, prima miglioria, prima stella, blocchi di comprensione).
+4. Verifiche lunghe su dispositivo fisico prima di qualsiasi etichetta "rilascio commerciale".
