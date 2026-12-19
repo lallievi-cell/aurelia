@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { batchStaticTree } from "./staticBatch.ts";
 
 export type InteriorKind="hq"|"warehouse"|"pilot"|"qc";
 type Side="N"|"E"|"S"|"W";
@@ -127,5 +128,6 @@ export function createStarterInterior(o:InteriorOptions){
       box(.07,.025,.012,.39,.68,.095,ink);
     }
   }
+  batchStaticTree(g,"interior-batch");
   return root;
 }
