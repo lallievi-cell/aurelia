@@ -1940,7 +1940,7 @@ test("technology dossier accounts for every catalog unlock and exact research pr
   assert.equal(d.cash,tech.cash);assert.equal(d.science,tech.sci);
   assert.deepEqual(d.prerequisites.map(p=>p.id),tech.need);
   assert.deepEqual(d.successors.map(p=>p.id),model.TECH.filter(t=>t.need.includes(tech.id)).map(t=>t.id));
-  const expected=model.PARCELS.filter(p=>p.tech===tech.id).length+model.ROOMS.filter(r=>r.tech===tech.id).length+model.GEAR.filter(e=>e.tech===tech.id).length+model.GEAR.reduce((n,e)=>n+Object.values(e.levelTech??{}).filter(id=>id===tech.id).length,0);
+  const expected=model.PARCELS.filter(p=>p.tech===tech.id).length+model.ROOMS.filter(r=>r.tech===tech.id).length+model.GEAR.filter(e=>e.tech===tech.id).length+model.GEAR.reduce((n,e)=>n+Object.values(e.levelTech??{}).filter(id=>id===tech.id).length,0)+model.DECOR_CATALOG.filter(e=>e.tech===tech.id).length;
   assert.equal(d.unlocks.length,expected);
   assert.equal(new Set(d.unlocks.map(i=>i.id)).size,expected);
   for(const item of d.unlocks)assert.ok(item.kind==="upgrade"?item.cost===null:Number.isFinite(item.cost));

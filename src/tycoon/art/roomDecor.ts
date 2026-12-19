@@ -64,10 +64,10 @@ const DECOR_TO_WALL: Partial<Record<RoomDecorId, WallDecorKind>> = {
 };
 
 const ROOM_FLOOR_PROPS: Partial<Record<string, readonly FloorDecorKind[]>> = {
-  // Non-classified office & hospitality areas: plants, water coolers & recycling allowed.
-  hq: ["plant", "cooler", "plant"],
-  lounge: ["plant", "cooler", "plant"],
-  canteen: ["plant", "bins", "cooler"],
+  // Non-classified office & hospitality areas: leave corner room for player-purchased decor.
+  hq: ["plant", "cooler"],
+  lounge: ["plant", "cooler"],
+  canteen: ["plant", "bins"],
   regulatory: ["plant", "cooler"],
   // Labs, GMP production, sterile suites, gowning & utilities: strictly NO soil plants
   // and NO open drinks/water coolers (GMP Annex 1 contamination control).
@@ -190,10 +190,13 @@ export function planRoomDecor(o: RoomDecorOptions): FloorDecorPlacement[] {
         d: s.d,
       });
     }
-    // Secondary wall slots slightly inward along north/west/east walls (never center).
-    const stepX = Math.max(0.75, o.width / 4);
+    // Secondary wall slots along perimeter bays (stays clear of centerlines & doors).
+    const offsets: number[] = [];
+    for (let x = -o.width / 2 + CORNER_MARGIN + s.w / 2; x <= o.width / 2 - CORNER_MARGIN - s.w / 2; x += 0.55) {
+      offsets.push(Number(x.toFixed(2)));
+    }
     for (const zSide of [-1, 1] as const) {
-      for (const x of [-stepX, stepX]) {
+      for (const x of offsets) {
         out.push({
           x,
           z: zSide * (o.depth / 2 - CORNER_MARGIN - s.d / 2),
@@ -203,14 +206,20 @@ export function planRoomDecor(o: RoomDecorOptions): FloorDecorPlacement[] {
         });
       }
     }
+    const zOffsets: number[] = [];
+    for (let z = -o.depth / 2 + CORNER_MARGIN + s.w / 2; z <= o.depth / 2 - CORNER_MARGIN - s.w / 2; z += 0.55) {
+      zOffsets.push(Number(z.toFixed(2)));
+    }
     for (const xSide of [-1, 1] as const) {
-      out.push({
-        x: xSide * (o.width / 2 - CORNER_MARGIN - s.d / 2),
-        z: -Math.max(0, o.depth / 4 - 0.1),
-        rot: xSide === -1 ? Math.PI / 2 : -Math.PI / 2,
-        w: s.d,
-        d: s.w,
-      });
+      for (const z of zOffsets) {
+        out.push({
+          x: xSide * (o.width / 2 - CORNER_MARGIN - s.d / 2),
+          z,
+          rot: xSide === -1 ? Math.PI / 2 : -Math.PI / 2,
+          w: s.d,
+          d: s.w,
+        });
+      }
     }
     return out;
   };
@@ -267,8 +276,19 @@ export function planWallDecor(o: RoomDecorOptions): WallDecorPlacement[] {
         if (hasWindow) {
           const winW = bw * 0.64;
           const flank = (bw - winW) / 2;
-          // Left/right solid window piers accommodate a crisp round wall clock.
-          if (flank >= 0.36 && o.height >= 1.48) {
+          // Merged solid inter-bay pier between two adjacent windows (width = 2 * flank).
+          if (j < bays - 1 && flank * 2 >= 0.50 && o.height >= 1.48) {
+            slots.push({
+              side,
+              x: span.start + (j + 1) * bw,
+              y: 0.99,
+              maxW: flank * 2 - 0.08,
+              inside,
+              pier: false,
+            });
+          }
+          // Outer solid window pier accommodates clocks cleanly.
+          if (flank >= 0.34 && o.height >= 1.48) {
             slots.push({
               side,
               x: bx + (winW / 2 + flank / 2),
@@ -332,6 +352,18 @@ export function planWallDecor(o: RoomDecorOptions): WallDecorPlacement[] {
     });
   }
   return out;
+}
+
+/** Single-source-of-truth physical fit check: returns true only if adding
+ * `candidate` actually produces one more placed floor/wall prop in the room. */
+export function decorFitsInRoom(o: RoomDecorOptions, candidate: RoomDecorId): boolean {
+  const def = decorDef(candidate);
+  if (!def || decorZoneBlock(o.roomType, def)) return false;
+  const nextOpts: RoomDecorOptions = { ...o, extraDecor: [...(o.extraDecor ?? []), candidate] };
+  if (def.placement === "floor") {
+    return planRoomDecor(nextOpts).length > planRoomDecor(o).length;
+  }
+  return planWallDecor(nextOpts).length > planWallDecor(o).length;
 }
 
 function makeCache() {

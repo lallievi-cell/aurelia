@@ -10,7 +10,7 @@ import { BALANCE, baseLineSpeed, productionRisk } from "@/tycoon/balance";
 import { nextRandom, seedFromString, spendPhaseTime, validMoney } from "@/tycoon/engine/foundation";
 import { type WeekLedger } from "@/tycoon/ledger";
 import { postCash, summarizeCash, operationalRevenue, type CashEntry } from "@/tycoon/engine/cash";
-import { DECOR_CATALOG, MAX_ROOM_DECOR, decorDef, decorZoneBlock, roomComfort, roomDecorRefund, type RoomDecorId } from "@/tycoon/engine/roomComfort";
+import { DECOR_CATALOG, MAX_ROOM_DECOR, decorDef, decorQualityBonus, decorZoneBlock, roomComfort, roomDecorRefund, type RoomDecorId } from "@/tycoon/engine/roomComfort";
 import { addFloating } from "@/tycoon/floating";
 import { type FinanceState, type InvestmentRound, initialFinanceState, calculateCreditRating, roundEquityPercent, dilutedFounderOwnership } from "@/tycoon/finance";
 import { type DecisionEvent, DECISION_EVENTS } from "@/tycoon/events";
@@ -1126,6 +1126,7 @@ export function canBuyRoomDecor(g: Game, roomId: string, decorId: RoomDecorId): 
   if (!def) return "Decoro non valido.";
   const zoneIssue = decorZoneBlock(room.type, def);
   if (zoneIssue) return zoneIssue;
+  if (def.tech && !hasTech(g, def.tech)) return `Richiede: ${techDef(def.tech).name}`;
   if ((room.decor?.length ?? 0) >= MAX_ROOM_DECOR) return `Spazio decori pieno (${MAX_ROOM_DECOR}/${MAX_ROOM_DECOR}).`;
   if (g.cash < def.cost) return `Liquidità insufficiente (serve ${euro(def.cost)}).`;
   return null;
@@ -3232,7 +3233,8 @@ export function qualityTarget(g: Game) {
   const value=b.basicTarget+b.skillFactor*skill+(hasTech(g,"gmp")?b.gmp:0)
     +(hasTech(g,"analitica")?b.analytics:0)+activeLevel("hplc")*b.hplc
     +(activeLevel("climatica")?b.stability:0)+(activeLevel("gabbia")?b.quarantine:0)
-    +(hasMastery(g,"gmp")?b.mastery:0);
+    +(hasMastery(g,"gmp")?b.mastery:0)
+    +decorQualityBonus(g.rooms,r=>roomOnline(g,r)&&r.halt===0);
   return Math.min(b.maxTarget,value);
 }
 
@@ -3255,6 +3257,8 @@ function upkeep(g: Game) {
       const room = g.rooms.find((r) => r.id === s.roomId);
       if (room && roomOnline(g, room) && room.halt === 0) {
         const res = grantStaffWorkXP(s, true);
+        const lift = roomComfort(room).workMoraleLift;
+        if (lift > 0) s.morale = clamp((s.morale ?? 75) + lift, 0, 100);
         if (res.leveledUp) {
           pushLog(g, `${s.name} è cresciuto con l'esperienza: abilità ${res.newSkill}!`, "good");
           addFloating(`▲ ${s.name} Liv.${res.newSkill}`, "gold", room.c, room.r);
