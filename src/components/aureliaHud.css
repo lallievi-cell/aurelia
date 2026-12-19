@@ -383,23 +383,23 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
 .aurelia-finance-console button:focus-visible{outline:2px solid #397f70;outline-offset:1px;}
 @media(max-width:420px){.aurelia-finance-hero{padding:10px 12px;}.aurelia-finance-hero h2{font-size:24px;}.aurelia-finance-metrics>div{padding:6px;}.aurelia-finance-tabs button{font-size:10px;}}
 
-/* U1.8 — contextual guidance and verified action feedback */
-.aurelia-guide{padding:10px;max-width:360px;background:#f4f2e8;border:1px solid #6c8980;border-radius:11px;box-shadow:0 10px 24px #172e3550;overscroll-behavior:contain;}
-.aurelia-guide-head{background:#183437;color:#f4f1e7;border-radius:7px;padding:8px 10px;margin-bottom:8px;}
-.aurelia-guide-head p{font-size:9px;font-weight:750;letter-spacing:.1em;color:#85c9b3;}
-.aurelia-guide-head h2{font-size:19px;color:#f4f1e7;font-weight:700;}
-.aurelia-guide-head button{color:#85c9b3;background:#28494c;border-radius:6px;}
-.aurelia-guide-resources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;}
-.aurelia-guide-resources>div{display:grid;gap:3px;padding:7px;background:#fbfaf3;border:1px solid #cbd9ce;border-radius:6px;}
-.aurelia-guide-resources span{font-size:10px;color:#526f67;font-weight:700;}
-.aurelia-guide-resources strong{font-size:16px;color:#203e3b;font-variant-numeric:tabular-nums;}
-.aurelia-guide-current{border-left:3px solid #478d78;background:#e9eee4;padding:8px;border-radius:4px;}
-.aurelia-guide-current[data-tone="warning"]{border-left-color:#b77c2c;background:#f8eed9;}
-.aurelia-guide-label{font-size:10px;letter-spacing:.07em;color:#526f67;font-weight:800;margin-bottom:3px;}
-.aurelia-guide-journey{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:8px;}
-.aurelia-guide-journey span{min-width:0;display:grid;justify-items:center;gap:2px;background:#fbfaf3;color:#526f67;padding:4px 2px;border-radius:4px;font-size:9px;overflow-wrap:anywhere;}
+/* U1.8 — contextual guidance and verified action feedback (polished MG7.2d) */
+.aurelia-guide{padding:11px;max-width:360px;background:linear-gradient(180deg,#fcfaf1,#eae7d6);border:1px solid #9f9c82;border-radius:14px;box-shadow:0 14px 30px #10242455;overscroll-behavior:contain;}
+.aurelia-guide-head{background:linear-gradient(180deg,#30514a,#1e3a36);color:#fff6de;border:1px solid #b4965d;border-radius:10px;padding:8px 10px;margin-bottom:9px;box-shadow:inset 0 1px #e2ebd024,0 2px 6px #10232322;}
+.aurelia-guide-head p{font-size:9px;font-weight:800;letter-spacing:.11em;color:#e8cd90;}
+.aurelia-guide-head h2{font-family:Fraunces,Georgia,serif;font-size:19px;color:#fff6de;font-weight:650;}
+.aurelia-guide-head button{color:#f4d898;background:#2f524a;border:1px solid #769484;border-radius:8px;}
+.aurelia-guide-resources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+.aurelia-guide-resources>div{display:grid;gap:3px;padding:8px 9px;background:linear-gradient(180deg,#fffdf5,#eeeadd);border:1px solid #b9c1ad;border-radius:9px;box-shadow:0 2px 0 #1f3c3314;}
+.aurelia-guide-resources span{font-size:10px;color:#4f665d;font-weight:750;}
+.aurelia-guide-resources strong{font-size:16px;color:#1d3530;font-variant-numeric:tabular-nums;}
+.aurelia-guide-current{border:1px solid #9dc0a8;border-left:4px solid #2e785c;background:linear-gradient(180deg,#edf5ec,#dfece1);padding:9px 10px;border-radius:10px;margin-top:8px;}
+.aurelia-guide-current[data-tone="warning"]{border-color:#d5b47a;border-left-color:#b87424;background:linear-gradient(180deg,#fff5e0,#f7e6c4);}
+.aurelia-guide-label{font-size:10px;letter-spacing:.08em;color:#3f5b50;font-weight:800;margin-bottom:3px;}
+.aurelia-guide-journey{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:8px;}
+.aurelia-guide-journey span{min-width:0;display:grid;justify-items:center;gap:2px;background:#fffdf6;border:1px solid #c2ccb8;color:#4d645b;padding:5px 2px;border-radius:7px;font-size:9px;font-weight:650;overflow-wrap:anywhere;}
 .aurelia-guide-journey b{font-size:12px;}
-.aurelia-guide-journey span[data-current="true"]{background:#25464a;color:#f4f1e7;outline:1px solid #478d78;}
+.aurelia-guide-journey span[data-current="true"]{background:#25464a;color:#f4f1e7;outline:1px solid #c6a365;}
 .aurelia-feedback{display:flex;align-items:center;gap:7px;top:8px;left:8px;right:8px;width:fit-content;max-width:min(440px,calc(100% - 16px));margin-inline:auto;padding:7px 8px 7px 11px;background:#183437;color:#f4f1e7;border:1px solid #527a70;border-left:4px solid #85c9b3;border-radius:8px;box-shadow:0 4px 14px #172e353d;pointer-events:none;}
 .aurelia-feedback[data-tone="warning"]{background:#fff1d8;color:#65431c;border-color:#c6a367;border-left-color:#b77c2c;}
 .aurelia-feedback-message{min-width:0;}
@@ -421,11 +421,11 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
 }
 
 /* U2.6: settings live in the campus guide, without increasing the permanent HUD. */
-.aurelia-audio-settings{display:grid;gap:7px;margin-top:12px;padding-top:10px;border-top:1px solid #bdcfc2;color:#315b55;}
-.aurelia-audio-settings h3{font-size:14px;font-weight:750;}
-.aurelia-audio-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;}
-.aurelia-audio-buttons button{min-height:44px;background:#e6ebe1;border:1px solid #bccdc0;border-radius:7px;font-size:11px;font-weight:700;padding:5px;}
-.aurelia-audio-buttons button[aria-pressed="true"]{background:#25464a;color:#f4f1e7;border-color:#25464a;}
+.aurelia-audio-settings{display:grid;gap:7px;margin-top:12px;padding-top:10px;border-top:1px solid #b9c5b4;color:#26463d;}
+.aurelia-audio-settings h3{font-family:Fraunces,Georgia,serif;font-size:15px;font-weight:650;}
+.aurelia-audio-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+.aurelia-audio-buttons button{min-height:44px;background:linear-gradient(180deg,#fffdf5,#eaeadd);border:1px solid #aebaa8;border-radius:9px;font-size:11px;font-weight:750;padding:5px;box-shadow:0 2px 0 #1f3c3314;cursor:pointer;}
+.aurelia-audio-buttons button[aria-pressed="true"]{background:linear-gradient(180deg,#335a4e,#223f39);color:#fff6dc;border-color:#1e3a34;box-shadow:inset 0 -2px #d2af6b;}
 .aurelia-audio-settings label{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:12px;font-weight:650;}
 .aurelia-audio-settings input{grid-column:1/-1;width:100%;height:44px;accent-color:#397f70;}
 .aurelia-audio-settings :focus-visible{outline:2px solid #397f70;outline-offset:2px;}
@@ -450,24 +450,24 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
 .aurelia-room-panel-v2 .aurelia-inspector-section{padding-top:12px}
 @media(max-height:500px){.aurelia-room-panel-v2 .aurelia-room-overview{padding:9px}.aurelia-room-panel-v2 .aurelia-room-lead{padding:8px}.aurelia-room-panel-v2 .aurelia-room-indicators strong{font-size:19px}}
 
-/* UX2.6b — distinct service context, no generic fabricated production values. */
-.aurelia-service-context{display:grid;gap:8px;min-width:0;border:1px solid #c9d6c9;background:#f9faf3;border-radius:10px;padding:10px}
-.aurelia-service-context h3{font-size:13px;font-weight:750;color:#315b50;line-height:1.3}
+/* UX2.6b — distinct service context, no generic fabricated production values (polished MG7.2d). */
+.aurelia-service-context{display:grid;gap:8px;min-width:0;border:1px solid #b6c2af;background:linear-gradient(180deg,#fcfaf1,#eeebdd);border-radius:12px;padding:11px;box-shadow:0 2px 0 #1f3c3314}
+.aurelia-service-context h3{font-family:Fraunces,Georgia,serif;font-size:14px;font-weight:650;color:#203e36;line-height:1.25}
 .aurelia-service-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,94px),1fr));gap:6px;min-width:0}
-.aurelia-service-metrics>div{display:grid;align-content:start;gap:3px;min-width:0;border-radius:6px;background:#edf2e8;padding:8px}
-.aurelia-service-metrics span,.aurelia-service-metrics small{font-size:10px;color:#526b61;line-height:1.25;overflow-wrap:anywhere}
-.aurelia-service-metrics strong{font-size:15px;line-height:1.2;color:#23483f;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.aurelia-service-line{display:grid;gap:3px;border-left:2px solid #7ba491;padding:5px 8px;min-width:0}
+.aurelia-service-metrics>div{display:grid;align-content:start;gap:3px;min-width:0;border:1px solid #cbd2bf;border-radius:8px;background:#fffdf6;padding:8px}
+.aurelia-service-metrics span,.aurelia-service-metrics small{font-size:10px;color:#4f665d;line-height:1.25;overflow-wrap:anywhere}
+.aurelia-service-metrics strong{font-size:15px;line-height:1.2;color:#1e3731;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.aurelia-service-line{display:grid;gap:3px;border-left:3px solid #468c71;padding:5px 8px;min-width:0;background:#e6efe5;border-radius:4px 8px 8px 4px}
 .aurelia-service-line strong{font-size:13px;overflow-wrap:anywhere}
-.aurelia-service-line span{font-size:11px;color:#526b61}
+.aurelia-service-line span{font-size:11px;color:#4b6359}
 @media(max-height:500px){.aurelia-service-context{padding:8px;gap:6px}.aurelia-service-metrics>div{padding:6px}}
 
 .aurelia-performance-period{font-size:10px;font-weight:750;color:#526b61;letter-spacing:.045em;text-transform:uppercase;margin-top:3px}
 .aurelia-performance .aurelia-service-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,90px),1fr))}
 
-.aurelia-diagnostic{display:grid;gap:4px;padding:8px 10px;border-left:3px solid #6f9d87;background:#eef3e9;border-radius:4px 8px 8px 4px;min-width:0}
-.aurelia-diagnostic[data-severity="blocked"]{border-color:#b56f3c;background:#fff0df}
-.aurelia-diagnostic[data-severity="warning"]{border-color:#b99a4e;background:#fff7e2}
+.aurelia-diagnostic{display:grid;gap:4px;padding:9px 11px;border:1px solid #aac2b0;border-left:4px solid #3f8465;background:linear-gradient(180deg,#eef5eb,#e0ecdf);border-radius:6px 10px 10px 6px;min-width:0}
+.aurelia-diagnostic[data-severity="blocked"]{border-color:#d4a795;border-left-color:#b34c3a;background:linear-gradient(180deg,#fff3ec,#f7ded2)}
+.aurelia-diagnostic[data-severity="warning"]{border-color:#d5b77e;border-left-color:#b87e28;background:linear-gradient(180deg,#fff8e5,#f8e8c6)}
 .aurelia-diagnostic-kind{font-size:10px;font-weight:750;text-transform:uppercase;letter-spacing:.05em;color:#526b61}
 .aurelia-diagnostic strong{font-size:13px;line-height:1.3}
 .aurelia-diagnostic p{font-size:12px;line-height:1.35;color:#465b52}
