@@ -1,107 +1,109 @@
-/* MG7.2c.3 — tactile Atelier personnel gallery (Two Point-inspired ID badges & clarity).
+/* MG7.3 — sunlit Atelier personnel gallery (Two Point-inspired ID badges on daylight studio paper).
+   Eliminates the dark bunker void behind staff badges.
    Preserves all selectors, portrait geometry, drawer focus and 44px touch targets. */
 .aurelia-shell .atelier-workspace-scroll:has(.aurelia-personnel-deck){padding:0;overflow:hidden;scrollbar-gutter:auto}
 .aurelia-personnel-deck{
  position:relative;display:flex;flex-direction:column;width:100%;height:100%;min-height:0;min-width:0;overflow:hidden;
- background:radial-gradient(ellipse at 50% 0%,#2d5857 0%,#1a3a3d 55%,#142f33 100%);
- color:#f7f2e3;contain:layout paint;
+ background:radial-gradient(ellipse at 50% 0%,#f0f2e7 0%,#dfe7dc 58%,#d3ded1 100%);
+ color:#1f3b35;contain:layout paint;
 }
 
-/* Command strip — refined enamel bar; side-by-side tools so portrait/compact never stack tall gold blocks. */
+/* Single crisp enamel header anchor. */
 .aurelia-personnel-command{
  display:flex;justify-content:space-between;align-items:center;gap:8px;flex:none;
  padding:6px 12px;
- background:linear-gradient(180deg,#30504a 0%,#223d3a 100%);
- border-bottom:1px solid #9e885c;
- box-shadow:inset 0 1px #e2ebd024,0 2px 6px #0f232638;
+ background:linear-gradient(180deg,#30524b 0%,#23403a 100%);
+ border-bottom:2px solid #c3a668;
+ box-shadow:inset 0 1px #eef5df28,0 2px 6px #18322e28;
+ color:#fff8e6;
 }
 .aurelia-personnel-command>div:first-child{display:grid;min-width:0;gap:1px}
 .aurelia-personnel-command strong{font-family:Fraunces,Georgia,serif;font-size:1.06rem;font-weight:650;line-height:1.15;color:#fff8e6;letter-spacing:.01em}
-.aurelia-personnel-command small{color:#c4d8cb;font-size:.7rem;line-height:1.2}
+.aurelia-personnel-command small{color:#cce0d2;font-size:.7rem;line-height:1.2}
 .aurelia-personnel-tools{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;flex:none}
 .aurelia-personnel-command button,.aurelia-personnel-return{
- min-height:44px;border-radius:8px;font-size:.78rem;font-weight:750;padding:6px 12px;
+ min-height:44px;border-radius:9px;font-size:.78rem;font-weight:750;padding:6px 12px;
  white-space:nowrap;cursor:pointer;
  transition:background .14s ease,transform .12s ease,box-shadow .12s ease;
 }
 .aurelia-personnel-command button{
- background:linear-gradient(180deg,#3c6258,#2b4a44);color:#f9f1dc;
- border:1px solid #8ea896;box-shadow:inset 0 1px #d7e6cb2e,0 2px 0 #132826;
+ background:linear-gradient(180deg,#fdfbf3,#eae4d2);color:#1f3e36;
+ border:1px solid #b8c2b0;box-shadow:inset 0 1px #ffffff,0 2px 0 #142c2788;
 }
-.aurelia-personnel-command button:hover{background:linear-gradient(180deg,#487467,#32574f)}
-.aurelia-personnel-command button:active,.aurelia-personnel-return:active{transform:translateY(1px);box-shadow:inset 0 1px 2px #132826}
+.aurelia-personnel-command button:hover{background:linear-gradient(180deg,#ffffff,#f2ede0)}
+.aurelia-personnel-command button:active,.aurelia-personnel-return:active{transform:translateY(1px);box-shadow:inset 0 1px 2px #142c2733}
 .aurelia-personnel-command button[data-testid="personnel-management"]{
- background:linear-gradient(180deg,#405c50,#2b443b);color:#f9e8be;border-color:#c8aa6d;
- box-shadow:inset 0 1px #f4dfb033,0 2px 0 #132826;
+ background:linear-gradient(180deg,#f5e4b7,#d9b46e);color:#203632;border-color:#b48d48;
+ box-shadow:inset 0 1px #fff9e5,0 2px 0 #5b431c88;
 }
-.aurelia-personnel-command button[data-testid="personnel-management"]:hover{background:linear-gradient(180deg,#4c6c5d,#335147)}
+.aurelia-personnel-command button[data-testid="personnel-management"]:hover{background:linear-gradient(180deg,#faecc7,#e3c07b)}
 .aurelia-personnel-return{
  background:linear-gradient(180deg,#386557,#284b42);color:#fff6dc;
  border:1px solid #8da597;box-shadow:0 2px 0 #17302a;
 }
 
-/* Status bar — recessed instrument gauge pills matching Contratti. */
+/* Light linen status pills bar. */
 .aurelia-personnel-status{
  display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:6px;
- padding:6px 12px;flex:none;min-width:0;
- background:linear-gradient(180deg,#1f3b3e,#183034);
- border-bottom:1px solid #4e6f67;
+ padding:5px 12px;flex:none;min-width:0;
+ background:linear-gradient(180deg,#f4f2e8,#e7eadd);
+ border-bottom:1px solid #c3d0c1;
 }
 .aurelia-personnel-status button,.aurelia-personnel-status>span{
  display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:4px 10px;
- border-radius:999px;font-size:.73rem;font-weight:650;white-space:nowrap;
- background:#13282b;border:1px solid #4d6e66;color:#d6e3d8;
- box-shadow:inset 0 1px 3px #0a181a99;
+ border-radius:999px;font-size:.73rem;font-weight:700;white-space:nowrap;
+ background:#fffdf7;border:1px solid #c1ccb9;color:#27473e;
+ box-shadow:0 1px 0 #1f3c3314;
 }
 .aurelia-personnel-status button{min-height:44px;cursor:pointer;transition:background .14s,border-color .14s}
-.aurelia-personnel-status button:hover{border-color:#8fb19e;background:#1c383b}
+.aurelia-personnel-status button:hover{border-color:#4b8f71;background:#f0f6ef}
 .aurelia-personnel-status button[aria-pressed=true]{
- border-color:#e2c482;background:linear-gradient(180deg,#4c5b43,#3a4834);color:#fff7e0;
- box-shadow:inset 0 1px #f8e8b822,0 2px 0 #122424;
+ border-color:#c49b46;background:linear-gradient(180deg,#fff6de,#eed8a1);color:#1f3831;
+ box-shadow:inset 0 1px #fffdf5,0 2px 0 #7b5d2233;
 }
-.aurelia-personnel-status strong{color:#f5d796;font-variant-numeric:tabular-nums;font-weight:800}
+.aurelia-personnel-status strong{color:#1b4f3d;font-variant-numeric:tabular-nums;font-weight:800}
 
-/* Filter bar. */
+/* Bright filter strip. */
 .aurelia-personnel-filter{
- display:flex;gap:8px;flex:none;padding:7px 12px;
- background:#162f33;border-bottom:1px solid #3c5d57;
+ display:flex;gap:8px;flex:none;padding:6px 12px;
+ background:#e4e9dd;border-bottom:1px solid #bccbb9;
 }
 .aurelia-personnel-filter input,.aurelia-personnel-filter select{
  min-width:0;min-height:44px;flex:1;
- background:#13282b;border:1px solid #63837a;border-radius:9px;
- color:#f7f2e3;padding:6px 11px;font-size:.8rem;
- box-shadow:inset 0 1px 3px #0a181a80;
+ background:#fffdf8;border:1px solid #b5c3b1;border-radius:9px;
+ color:#1f3b35;padding:6px 11px;font-size:.8rem;
+ box-shadow:inset 0 1px 2px #1c3a3210;
 }
-.aurelia-personnel-filter input::placeholder{color:#a8beb3}
-.aurelia-personnel-filter input:focus-visible,.aurelia-personnel-filter select:focus-visible{outline:2px solid #f4d489;outline-offset:1px}
+.aurelia-personnel-filter input::placeholder{color:#6a8076}
+.aurelia-personnel-filter input:focus-visible,.aurelia-personnel-filter select:focus-visible{outline:2px solid #c9922c;outline-offset:1px}
 
-/* Gallery track & warm-ivory tactile ID badge cards. */
+/* Sunlit gallery drafting paper & crisp ivory ID badge cards. */
 .aurelia-personnel-gallery{
  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,242px),1fr));align-content:start;
  gap:12px;min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:12px;
- background-image:linear-gradient(90deg,#89b4a41c 1px,transparent 1px),linear-gradient(#89b4a41c 1px,transparent 1px);
+ background-image:linear-gradient(90deg,#3d615413 1px,transparent 1px),linear-gradient(#3d615413 1px,transparent 1px);
  background-size:28px 28px;
 }
 .aurelia-personnel-token{
  display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px 10px;align-items:start;text-align:left;
  min-width:0;min-height:122px;padding:10px 11px 10px 12px;cursor:pointer;
- border:1px solid #c9c3ad;border-left:5px solid #539a7d;border-radius:12px;
- background:linear-gradient(180deg,#fdfbf3 0%,#efe9d8 100%);
+ border:1px solid #c9c3b0;border-left:5px solid #449674;border-radius:12px;
+ background:linear-gradient(180deg,#ffffff 0%,#f6f2e5 100%);
  color:#1e3630;
- box-shadow:inset 0 1px 0 #ffffff,0 3px 0 #0d212499,0 6px 12px #08151744;
+ box-shadow:inset 0 1px 0 #ffffff,0 3px 0 #213c351e,0 7px 14px #213c3514;
  transition:transform .12s ease,box-shadow .12s ease,border-color .14s ease;
 }
-.aurelia-personnel-token[data-pose=resting]{border-left-color:#c9963a;background:linear-gradient(180deg,#fffaf0 0%,#f4ead4 100%)}
-.aurelia-personnel-token[data-pose=blocked]{border-color:#d4aba0;border-left-color:#b3463a;background:linear-gradient(180deg,#fff6f2 0%,#f4e2da 100%)}
-.aurelia-personnel-token:active{transform:translateY(2px);box-shadow:inset 0 1px 0 #ffffff,0 1px 0 #0d212499}
+.aurelia-personnel-token[data-pose=resting]{border-left-color:#c9963a;background:linear-gradient(180deg,#fffcf2 0%,#f6ebd4 100%)}
+.aurelia-personnel-token[data-pose=blocked]{border-color:#d4aba0;border-left-color:#b3463a;background:linear-gradient(180deg,#fff8f5 0%,#f5e3dc 100%)}
+.aurelia-personnel-token:active{transform:translateY(2px);box-shadow:inset 0 1px 0 #ffffff,0 1px 0 #213c351e}
 @media(hover:hover){
- .aurelia-personnel-token:hover{transform:translateY(-1px);box-shadow:inset 0 1px 0 #ffffff,0 4px 0 #0d2124aa,0 8px 15px #08151755;border-color:#8a784e}
+ .aurelia-personnel-token:hover{transform:translateY(-1px);box-shadow:inset 0 1px 0 #ffffff,0 4px 0 #213c3528,0 9px 18px #213c351c;border-color:#9c8858}
 }
-.aurelia-personnel-token[aria-pressed=true]{outline:2px solid #f4d489;outline-offset:1px}
+.aurelia-personnel-token[aria-pressed=true]{outline:2px solid #c9922c;outline-offset:1px}
 .aurelia-personnel-emblem{
  display:grid;place-items:center;gap:2px;padding:6px;min-width:0;min-height:66px;
  color:#fff4dc;background:#264642;border:2px solid #8fa996;border-radius:10px;
- box-shadow:inset 0 1px 3px #0004,0 2px 4px #162e2933;
+ box-shadow:inset 0 1px 3px #0004,0 2px 4px #162e2926;
 }
 .aurelia-personnel-emblem .atelier-icon{width:30px;height:30px}
 .aurelia-personnel-emblem b{font-size:.68rem}
@@ -120,31 +122,31 @@
 .aurelia-personnel-rank small{font-size:.65rem;color:#51675d;font-weight:650}
 
 /* Recessed glossy Energy & Morale meters. */
-.aurelia-personnel-meters{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:6px;border-top:1px solid #d7d2be}
+.aurelia-personnel-meters{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:6px;border-top:1px solid #dfd9c7}
 .aurelia-personnel-meters>span{display:grid;gap:3px}
 .aurelia-personnel-meters small{font-size:.66rem;font-weight:750;color:#3d554c;font-variant-numeric:tabular-nums}
-.aurelia-personnel-meters i{display:block;height:7px;border-radius:999px;background:#d2d7c9;border:1px solid #a0ae9f;overflow:hidden;box-shadow:inset 0 1px 2px #1a312c30}
+.aurelia-personnel-meters i{display:block;height:7px;border-radius:999px;background:#dfe2d7;border:1px solid #b0bca9;overflow:hidden;box-shadow:inset 0 1px 2px #1a312c1c}
 .aurelia-personnel-meters i b{height:100%;display:block;border-radius:999px;background:linear-gradient(90deg,#2f7c5e,#60b58a)}
 .aurelia-personnel-meters>span:last-child i b{background:linear-gradient(90deg,#c18e3b,#e4bf70)}
 
 .aurelia-personnel-empty{
- grid-column:1/-1;padding:16px;border:1px dashed #7aa09388;border-radius:10px;
- background:#12282b55;color:#cfe0d4;text-align:center;
+ grid-column:1/-1;padding:18px;border:1.5px dashed #25473e3b;border-radius:12px;
+ background:#ffffff70;color:#415d52;text-align:center;font-weight:600;
 }
-.aurelia-personnel-empty button{min-height:44px;text-decoration:underline;color:#f5d796;font-weight:700}
+.aurelia-personnel-empty button{min-height:44px;text-decoration:underline;color:#235c47;font-weight:750}
 
 /* Slide-over dossier drawer. */
 .aurelia-personnel-drawer{
  position:absolute;inset:0 0 0 auto;width:min(440px,100%);z-index:5;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;box-sizing:border-box;
  padding:10px;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:10px;
- background:radial-gradient(ellipse at 50% 0%,#fffdf4 0%,#e8ebdc 65%,#dce2d2 100%);
- color:#213a34;border-left:2px solid #c2a266;box-shadow:-14px 0 34px #08181b77;
+ background:radial-gradient(ellipse at 50% 0%,#fffdf6 0%,#edece0 65%,#dfe4d6 100%);
+ color:#213a34;border-left:2px solid #c2a266;box-shadow:-12px 0 30px #16302a38;
 }
 .aurelia-personnel-drawer>header{
  position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;
  padding:5px 6px 5px 12px;
  background:linear-gradient(180deg,#33544c,#223e39);color:#fff6de;
- border:1px solid #b5975e;border-radius:10px;box-shadow:inset 0 1px #e8f0d62a,0 3px 8px #0d1f2133;
+ border:1px solid #b5975e;border-radius:10px;box-shadow:inset 0 1px #e8f0d62a,0 3px 8px #0d1f2128;
 }
 .aurelia-personnel-drawer>header>div{display:grid;min-width:0}
 .aurelia-personnel-drawer>header strong{font-family:Fraunces,Georgia,serif;font-size:1.03rem}
@@ -153,7 +155,8 @@
  width:44px;height:44px;display:grid;place-items:center;border-radius:8px;
  background:#345950;border:1px solid #7f9d8c;color:#fff6de;box-shadow:0 2px 0 #142b26;
 }
-.aurelia-personnel-deck button:focus-visible{outline:2px solid #f4d489;outline-offset:-3px}
+.aurelia-personnel-deck button:focus-visible{outline:2px solid #c9922c;outline-offset:-3px}
+.aurelia-personnel-command button:focus-visible,.aurelia-personnel-drawer>header button:focus-visible{outline:2px solid #f4d489;outline-offset:-3px}
 
 @media(max-width:650px){
  .aurelia-personnel-command{padding:5px 8px;gap:6px}
@@ -176,16 +179,19 @@
 /* Short landscape phones (667x375 & 844x390): keep side-by-side tools and full ID badge + meters visible. */
 @media(max-height:520px) and (orientation:landscape){
  .aurelia-personnel-deck{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr)}
- .aurelia-personnel-status{grid-column:1;grid-row:1;padding:2px 6px;gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;background:linear-gradient(180deg,#2d4c46,#203b38);border-bottom:1px solid #4e6f67}
- .aurelia-personnel-status button,.aurelia-personnel-status>span{font-size:.62rem;padding:2px 6px;min-height:30px;gap:3px}
+ .aurelia-personnel-status{grid-column:1;grid-row:1;padding:2px 6px;gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;background:linear-gradient(180deg,#30524b,#23403a);border-bottom:1px solid #c3a668}
+ .aurelia-personnel-status button,.aurelia-personnel-status>span{font-size:.62rem;padding:2px 6px;min-height:30px;gap:3px;background:#163030;border-color:#53756c;color:#e5efe7;box-shadow:none}
  .aurelia-personnel-status button{min-height:44px}
- .aurelia-personnel-command{grid-column:2;grid-row:1;padding:2px 6px 2px 0;gap:4px;background:linear-gradient(180deg,#2d4c46,#203b38);border-bottom:1px solid #4e6f67;box-shadow:none}
+ .aurelia-personnel-status button[aria-pressed=true]{background:linear-gradient(180deg,#f2e0b4,#d6b26f);border-color:#efd296;color:#203632}
+ .aurelia-personnel-status strong{color:#f5d796}
+ .aurelia-personnel-status button[aria-pressed=true] strong{color:#1e3a32}
+ .aurelia-personnel-command{grid-column:2;grid-row:1;padding:2px 6px 2px 0;gap:4px;background:linear-gradient(180deg,#30524b,#23403a);border-bottom:1px solid #c3a668;box-shadow:none}
  .aurelia-personnel-command>div:first-child{display:none}
  .aurelia-personnel-tools{gap:4px}
  .aurelia-personnel-command button{padding:3px 9px;font-size:.7rem}
  .aurelia-personnel-filter{grid-column:1/-1;grid-row:2;padding:1px 6px;gap:5px}
  .aurelia-personnel-gallery{grid-column:1/-1;grid-row:3;display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;padding:3px 6px 4px;gap:7px}
- .aurelia-personnel-token{flex:0 0 218px;min-height:0;padding:4px 8px 5px 9px;gap:3px 7px;grid-template-columns:42px minmax(0,1fr);border-left-width:4px;border-radius:10px;box-shadow:inset 0 1px 0 #fff,0 2px 0 #0d212499}
+ .aurelia-personnel-token{flex:0 0 218px;min-height:0;padding:4px 8px 5px 9px;gap:3px 7px;grid-template-columns:42px minmax(0,1fr);border-left-width:4px;border-radius:10px;box-shadow:inset 0 1px 0 #fff,0 2px 0 #213c351e}
  .aurelia-personnel-emblem{min-height:42px;padding:3px}
  .aurelia-personnel-copy{gap:1px}
  .aurelia-personnel-copy strong{font-size:.82rem;line-height:1.1}
@@ -198,7 +204,7 @@
 }
 
 /* MG5b — character portraits share the campus rig and wardrobe. */
-.aurelia-personnel-emblem[data-art-state="ready"]{padding:0;overflow:hidden;align-self:start;aspect-ratio:1;min-height:0;border-color:#b59656;box-shadow:inset 0 0 0 1px #ffffff28,0 2px 6px #12292644}
+.aurelia-personnel-emblem[data-art-state="ready"]{padding:0;overflow:hidden;align-self:start;aspect-ratio:1;min-height:0;border-color:#b59656;box-shadow:inset 0 0 0 1px #ffffff28,0 2px 6px #12292630}
 .aurelia-personnel-emblem img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .aurelia-personnel-token[data-pose=blocked] .aurelia-personnel-emblem{border-color:#c76c5b}
 
@@ -236,40 +242,40 @@
 .aurelia-career-note{font-size:.7rem;color:#476556;line-height:1.35}
 .aurelia-personnel-dossier-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .aurelia-personnel-dossier-actions button[aria-pressed=true]{border-color:#a88b53;background:#ead8ae;color:#203a32}
-.aurelia-personnel-promotion{position:absolute;z-index:6;left:50%;bottom:10px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px);width:max-content;padding:9px 14px;border:1px solid #e6ca88;border-radius:999px;background:#21463bf5;color:#fff2cc;box-shadow:0 5px 18px #0006;pointer-events:none;animation:aurelia-personnel-promote .35s ease-out both}
+.aurelia-personnel-promotion{position:absolute;z-index:6;left:50%;bottom:10px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px);width:max-content;padding:9px 14px;border:1px solid #e6ca88;border-radius:999px;background:#21463bf5;color:#fff2cc;box-shadow:0 5px 18px #16302a44;pointer-events:none;animation:aurelia-personnel-promote .35s ease-out both}
 .aurelia-personnel-promotion .atelier-icon{width:24px;height:24px;flex:none;color:#f1ce7d}
 .aurelia-personnel-promotion>span{display:grid;gap:2px;min-width:0;font-size:.8rem}
 .aurelia-personnel-promotion small{font-size:.69rem;color:#d3e2cf}
 @keyframes aurelia-personnel-promote{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(prefers-reduced-motion:reduce){.aurelia-personnel-promotion,.aurelia-personnel-token{animation:none;transition:none}}
 
-/* MG5e — common-room cards and report-backed wellbeing readouts. */
+/* MG7.3 — sunlit common-room welfare cards & readouts. */
 .aurelia-welfare-deck{display:flex}
-.aurelia-welfare-readouts{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:6px 10px;background:linear-gradient(180deg,#1f3b3e,#183034);border-bottom:1px solid #4e6f67}
-.aurelia-welfare-readouts>div,.aurelia-welfare-readouts>button{display:grid;gap:3px;align-content:center;min-width:0;min-height:44px;background:#13282b;border:1px solid #4d6e66;border-radius:8px;padding:4px 7px;text-align:left;box-shadow:inset 0 1px 3px #0a181a88}
-.aurelia-welfare-readouts>button{border-color:#c6a96e;background:#264640;color:#fff2d0;cursor:pointer}
-.aurelia-welfare-readouts small{font-size:.64rem;overflow-wrap:anywhere;color:#c9d8cd}
-.aurelia-welfare-readouts strong{font-size:.94rem;color:#f5d796;font-variant-numeric:tabular-nums}
-.aurelia-welfare-readouts i{height:6px;background:#0e1f22;border-radius:999px;overflow:hidden}
-.aurelia-welfare-readouts i b{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#3d946b,#78c79b)}
-.aurelia-welfare-track{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;gap:11px;padding:11px;background-image:linear-gradient(90deg,#89b4a41c 1px,transparent 1px),linear-gradient(#89b4a41c 1px,transparent 1px);background-size:28px 28px}
-.aurelia-welfare-station{display:grid;align-content:start;min-width:0;gap:7px;border:1px solid #7f9f8e;border-top:4px solid #8fc4a1;border-radius:12px;background:linear-gradient(180deg,#2f524a,#1a363a 70%);padding:9px;box-shadow:0 5px 12px #0b1b1e55}
-.aurelia-welfare-art{display:grid;place-items:center;overflow:hidden;aspect-ratio:4/3;width:100%;max-height:145px;border:2px solid #b89e68;background:#1a3334;border-radius:9px}
+.aurelia-welfare-readouts{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:6px 10px;background:linear-gradient(180deg,#f4f2e8,#e7eadd);border-bottom:1px solid #c3d0c1}
+.aurelia-welfare-readouts>div,.aurelia-welfare-readouts>button{display:grid;gap:3px;align-content:center;min-width:0;min-height:44px;background:#fffdf7;border:1px solid #c1ccb9;border-radius:9px;padding:4px 7px;text-align:left;box-shadow:0 1px 0 #1f3c3312}
+.aurelia-welfare-readouts>button{border-color:#c4a664;background:linear-gradient(180deg,#fffaf0,#eedcb4);color:#1f3831;cursor:pointer}
+.aurelia-welfare-readouts small{font-size:.64rem;overflow-wrap:anywhere;color:#4a6359;font-weight:650}
+.aurelia-welfare-readouts strong{font-size:.94rem;color:#1b4b3b;font-variant-numeric:tabular-nums}
+.aurelia-welfare-readouts i{height:6px;background:#dde2d6;border-radius:999px;overflow:hidden}
+.aurelia-welfare-readouts i b{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#3d946b,#69bd8e)}
+.aurelia-welfare-track{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;gap:11px;padding:11px;background-image:linear-gradient(90deg,#3d615413 1px,transparent 1px),linear-gradient(#3d615413 1px,transparent 1px);background-size:28px 28px}
+.aurelia-welfare-station{display:grid;align-content:start;min-width:0;gap:7px;border:1px solid #9dc0a8;border-top:5px solid #46976c;border-radius:14px;background:linear-gradient(180deg,#ffffff 0%,#edf3ea 100%);padding:10px;box-shadow:0 3px 0 #213c3518,0 7px 14px #213c3514}
+.aurelia-welfare-art{display:grid;place-items:center;overflow:hidden;aspect-ratio:4/3;width:100%;max-height:145px;border:2px solid #b89e68;background:#1e3a38;border-radius:10px}
 .aurelia-welfare-art img{width:100%;height:100%;object-fit:contain}
 .aurelia-welfare-art .atelier-icon{width:44px;height:44px;color:#e3c88d}
-.aurelia-welfare-station>header{display:grid;gap:2px;color:#fff8e8}
-.aurelia-welfare-station>header strong{font-family:Fraunces,Georgia,serif;font-size:1rem}
-.aurelia-welfare-station small{font-size:.7rem;color:#cfe0d4}
+.aurelia-welfare-station>header{display:grid;gap:2px;color:#1c3731}
+.aurelia-welfare-station>header strong{font-family:Fraunces,Georgia,serif;font-size:1.02rem}
+.aurelia-welfare-station small{font-size:.7rem;color:#4a6359}
 .aurelia-welfare-station-body{display:grid;gap:5px}
-.aurelia-welfare-station-body p{font-size:.75rem;color:#d4dfd3}
-.aurelia-welfare-station-body button{display:flex;justify-content:space-between;align-items:center;min-height:44px;min-width:0;gap:5px;padding:6px 8px;border:1px solid #819d89;border-radius:8px;background:#35584e;color:#f7edd4;text-align:left;font-size:.74rem;cursor:pointer;box-shadow:0 2px 0 #132826}
+.aurelia-welfare-station-body p{font-size:.75rem;color:#466157}
+.aurelia-welfare-station-body button{display:flex;justify-content:space-between;align-items:center;min-height:44px;min-width:0;gap:5px;padding:6px 8px;border:1px solid #9ab4a0;border-radius:8px;background:#f5f7ef;color:#1f3e36;text-align:left;font-size:.74rem;font-weight:650;cursor:pointer;box-shadow:0 2px 0 #1f3c3314}
 .aurelia-welfare-station-body button span{display:grid;gap:2px}
-.aurelia-welfare-station-body button .atelier-icon{width:18px;height:18px;flex:none}
-.aurelia-welfare-station-body button[data-state=ready]{border-color:#9dd1a6}
-.aurelia-welfare-station-body button[data-state=unequipped],.aurelia-welfare-station-body button[data-state=disconnected]{border-color:#d6a18a}
-.aurelia-welfare-station-body .aurelia-welfare-build{background:linear-gradient(180deg,#f0dfb4,#caa367);border-color:#e5c589;color:#203632;font-weight:800;justify-content:center;text-align:center;box-shadow:0 2px 0 #6c5126}
-.aurelia-welfare-build:disabled{opacity:1;background:#52615b;color:#c3cec5;border-color:#687972;box-shadow:none}
-.aurelia-welfare-footnote{flex:none;font-size:.66rem;color:#c6d6c6;padding:4px 10px}
+.aurelia-welfare-station-body button .atelier-icon{width:18px;height:18px;flex:none;color:#2f6b55}
+.aurelia-welfare-station-body button[data-state=ready]{border-color:#5ba57d;background:#eaf5ec}
+.aurelia-welfare-station-body button[data-state=unequipped],.aurelia-welfare-station-body button[data-state=disconnected]{border-color:#cf8f78;background:#fbf0eb}
+.aurelia-welfare-station-body .aurelia-welfare-build{background:linear-gradient(180deg,#f5e4b7,#d8b36b);border-color:#b48d48;color:#203632;font-weight:800;justify-content:center;text-align:center;box-shadow:0 2px 0 #6c512644}
+.aurelia-welfare-build:disabled{opacity:1;background:#d8ddd1;color:#4a5e55;border-color:#a8b4a4;box-shadow:none}
+.aurelia-welfare-footnote{flex:none;font-size:.66rem;color:#476258;padding:4px 10px;background:#e4e9dd;border-top:1px solid #bccbb9}
 .aurelia-welfare-person,.aurelia-welfare-visit{display:grid;gap:5px;padding:8px;border:1px solid #9eb39d;border-radius:9px;background:linear-gradient(180deg,#fdfbf2,#eaece0);color:#203e36;text-align:left;box-shadow:0 2px 0 #1f3c3314}
 .aurelia-welfare-person{grid-template-columns:48px minmax(0,1fr);align-items:center;min-height:56px}
 .aurelia-welfare-person>span:last-child,.aurelia-welfare-visit{display:grid;gap:3px}
