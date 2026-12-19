@@ -2925,3 +2925,67 @@ test("M3.2b.5 paired legal layouts change actual filtration work in a controlled
  assert.equal(s.lastWeekSummary.cashFlow.reconciliation,0);
  assert.ok(model.roomProductionCapacity(fast,fast.rooms.find(r=>r.id===pilot.id)).filtration>model.roomProductionCapacity(slow,slow.rooms.find(r=>r.id===pilot.id)).filtration);
 });
+
+test("M3.2c.4 physical decor purchases and refunds are atomic, including stale requests",()=>{
+  const game=model.newGame("Cortile","sintesi",2);
+  assert.match(model.buyRoomDecor(game,"hq","targa-qualita"),/Richiede/);
+  const bought=model.buyRoomDecor(game,"hq","pianta-ulivo");
+  assert.equal(bought.cash,game.cash-1800);
+  assert.equal(game.rooms[0].decor,undefined);
+  const before=structuredClone(bought);
+  const block=model.canBuyRoomDecor(bought,"hq","pianta-ulivo");
+  assert.match(block,/pavimento/);
+  assert.equal(model.buyRoomDecor(bought,"hq","pianta-ulivo"),block);
+  for(const index of [NaN,-1,0.5,1,Infinity]){
+    assert.equal(typeof model.sellRoomDecor(bought,"hq",index),"string");
+  }
+  assert.deepEqual(bought,before);
+  const sold=model.sellRoomDecor(bought,"hq",0);
+  assert.equal(sold.cash,game.cash-900);
+  assert.equal(sold.rooms[0].decor,undefined);
+  assert.equal(typeof model.sellRoomDecor(sold,"hq",0),"string");
+  assert.equal(sold.week,game.week);
+});
+
+test("M3.2c.4 resizing and reload retain receipts and only placed copies affect comfort",()=>{
+  let g=model.newGame("Portico","biologici",2);
+  g.stats.batches=1;
+  g=model.placeRoom(g,"qc",4,3,{w:4,h:3});
+  const id=g.rooms.at(-1).id,initial=g.cash;
+  const state=()=>model.roomDecorState(g,g.rooms.find(r=>r.id===id));
+  for(let i=0;i<3;i++)g=model.buyRoomDecor(g,id,"targa-qualita");
+  assert.equal(g.cash,initial-7800);
+  assert.deepEqual([...state().placed],[0,1,2]);
+  assert.equal(state().comfort.score,53);
+  assert.equal(model.campusDecorQuality(g),1);
+  g=model.resizeRoom(g,id,{c:4,r:3,w:2,h:2});
+  const smallCash=g.cash;
+  g=model.normalize(JSON.parse(JSON.stringify(g)));
+  assert.equal(g.rooms.at(-1).decor.length,3);
+  assert.deepEqual([...state().placed],[0]);
+  assert.equal(state().comfort.score,51);
+  assert.equal(g.cash,smallCash);
+  assert.match(model.buyRoomDecor(g,id,"targa-qualita"),/parete/);
+  const sold=model.sellRoomDecor(g,id,2);
+  assert.equal(sold.cash,g.cash+1300);
+  assert.equal(sold.rooms.at(-1).decor.length,2);
+  const size={c:4,r:3,w:4,h:3},quote=model.roomResizeQuote(g,id,size);
+  g=model.resizeRoom(g,id,size);
+  assert.equal(g.cash,smallCash-quote.cost);
+  assert.equal(state().placed.size,3);
+  assert.equal(state().comfort.score,53);
+  g.rooms.at(-1).halt=1;
+  assert.equal(model.campusDecorQuality(g),0);
+});
+
+test("M3.2c.4 earlier purchases stay usable without tech, unknown entries cannot generate revenue",()=>{
+  const g=model.newGame("Archivio","sintesi",2);
+  g.rooms[0].decor=["lampada-ottone","id-sconosciuto"];
+  const restored=model.normalize(structuredClone(g));
+  assert.deepEqual(restored.rooms[0].decor,["lampada-ottone"]);
+  assert.deepEqual(model.roomDecorState(restored,restored.rooms[0]).decor,["lampada-ottone"]);
+  assert.equal(restored.cash,g.cash);
+  assert.match(model.canBuyRoomDecor(restored,"hq","lampada-ottone"),/Richiede/);
+  g.rooms[0].decor={};
+  assert.equal(model.normalize(g).rooms[0].decor,undefined);
+});

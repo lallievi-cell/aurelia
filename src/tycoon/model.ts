@@ -1,4 +1,7 @@
-import { ROOM_TILE_SIZE, type FloorPose } from "@/tycoon/engine/interiorGeometry";
+import { decorFitsInRoom, placedDecorIndices, type RoomDecorOptions } from "@/tycoon/engine/decorPlan";
+import { interiorReservations, isStarterInterior, planInterior } from "@/tycoon/engine/interiorPlan";
+import { equipmentFootprint } from "@/tycoon/engine/equipmentFootprints";
+import { ROOM_WALL_THICKNESS, rotatedFloorBounds, ROOM_TILE_SIZE, type FloorPose } from "@/tycoon/engine/interiorGeometry";
 import { pilotTransfer } from "@/tycoon/engine/layoutProductivity";
 import { sanitizeEquipmentPoses, manualMoveBlock, manualLayoutBlock, manualEquipmentRoom, hasManualEquipment, manualTopologyBlock, checkedEquipmentLayout, equipmentPose } from "@/tycoon/engine/equipmentPlacement";
 import { campusLayout, adjacentLand, matchesLayoutDimensions, type CampusLayoutVersion, type LandId } from "@/tycoon/engine/campusLayout";
@@ -749,7 +752,11 @@ export function normalize(input: unknown): Game | null {
   g.jobs ??= [];
   g.offers ??= [];
   heal(g);
-  for(const room of g.rooms)sanitizeEquipmentPoses(room);
+  for(const room of g.rooms){
+    sanitizeEquipmentPoses(room);
+    if(!Array.isArray(room.decor))delete room.decor;
+    else room.decor=room.decor.filter(id=>!!decorDef(id)).slice(0,MAX_ROOM_DECOR);
+  }
   migrateNavigation(g);
   refreshStaffMotion(g);
   return g;
@@ -1119,6 +1126,51 @@ export function removeRoom(g: Game, id: string) {
   return next;
 }
 
+/** Same reservations for the purchase quote, persisted effects and 3D scene.
+ * Navigation selects a physical door independently of the camera. */
+export function roomDecorLayout(g: Game, room: Room) {
+  const width = room.w * ROOM_TILE_SIZE, depth = room.h * ROOM_TILE_SIZE;
+  const entry = campusNavigation(g).doors.get(room.id);
+  const door = entry && {
+    side: entry.side,
+    offset: (entry.side === "N" || entry.side === "S"
+      ? entry.inside.c + .5 - room.c - room.w / 2
+      : entry.inside.r + .5 - room.r - room.h / 2) * ROOM_TILE_SIZE,
+  };
+  const occupied = interiorReservations(room.w, room.h,
+    anchorTiles(room).map(p=>({c:p.c-room.c, r:p.r-room.r})));
+  for (const {item} of room.slots) {
+    if (!item?.floorPose) continue;
+    const size = equipmentFootprint(item.defId, item.level);
+    const b = size && rotatedFloorBounds(size, item.floorPose);
+    if (b) occupied.push({ x:item.floorPose.x-width/2, z:item.floorPose.z-depth/2,
+      width:b.maxX-b.minX, depth:b.maxZ-b.minZ });
+  }
+  const starter = isStarterInterior(room.type) ? {kind:room.type, width, depth, door, occupied} : null;
+  const furniture = starter && planInterior(starter);
+  const bench = {x:-width*.22, z:-depth/2+ROOM_WALL_THICKNESS+.19+.02,
+    width:Math.min(1.4,width*.45), depth:.38};
+  const fixed = starter ? furniture?.bounds : bench;
+  const options: RoomDecorOptions = {
+    roomType: room.type, width, depth, height: 1.65+(room.level-1)*.32,
+    door, occupied: fixed ? [...occupied,fixed] : occupied,
+    windows:true, extraDecor:room.decor,
+  };
+  return {options, starter, furniture, bench};
+}
+
+export function roomDecorState(g: Game, room: Room) {
+  const placed = room.decor?.length ? placedDecorIndices(roomDecorLayout(g, room).options) : new Set<number>();
+  const decor = room.decor?.filter((_,i)=>placed.has(i)) ?? [];
+  const comfort = roomComfort({type:room.type,decor});
+  return {placed,decor,comfort};
+}
+
+export function campusDecorQuality(g: Game) {
+  return decorQualityBonus(g.rooms, r => r.halt===0 && roomOnline(g,r) &&
+    roomDecorState(g,r).decor.includes("targa-qualita"));
+}
+
 export function canBuyRoomDecor(g: Game, roomId: string, decorId: RoomDecorId): string | null {
   const room = g.rooms.find((r) => r.id === roomId);
   if (!room) return "Stanza non trovata.";
@@ -1129,6 +1181,8 @@ export function canBuyRoomDecor(g: Game, roomId: string, decorId: RoomDecorId): 
   if (def.tech && !hasTech(g, def.tech)) return `Richiede: ${techDef(def.tech).name}`;
   if ((room.decor?.length ?? 0) >= MAX_ROOM_DECOR) return `Spazio decori pieno (${MAX_ROOM_DECOR}/${MAX_ROOM_DECOR}).`;
   if (g.cash < def.cost) return `Liquidità insufficiente (serve ${euro(def.cost)}).`;
+  if (!decorFitsInRoom(roomDecorLayout(g,room).options, decorId))
+    return def.placement === "wall" ? "Nessuno spazio libero sulla parete" : "Manca spazio sul pavimento";
   return null;
 }
 
@@ -1146,7 +1200,7 @@ export function buyRoomDecor(g: Game, roomId: string, decorId: RoomDecorId): Gam
 export function sellRoomDecor(g: Game, roomId: string, index: number): Game | string {
   const next = structuredClone(g) as Game;
   const room = next.rooms.find((r) => r.id === roomId);
-  if (!room?.decor || index < 0 || index >= room.decor.length) return "Decoro non trovato.";
+  if (!room?.decor || !Number.isSafeInteger(index) || index < 0 || index >= room.decor.length) return "Decoro non trovato.";
   const [removed] = room.decor.splice(index, 1);
   if (room.decor.length === 0) delete room.decor;
   const def = decorDef(removed!);
@@ -2495,7 +2549,7 @@ export function loungeSeats(g:Game):LoungeSeat[]{
   for(const room of g.rooms.filter(r=>(r.type==="lounge"||r.type==="canteen")&&roomOnline(g,r)&&r.halt<=0)){
     const coffee=room.slots.some((s,i)=>s.item?.defId==="caffe"&&gearOn(g,room.id,i));
     const food=room.slots.some((s,i)=>s.item?.defId==="bancone-mensa"&&gearOn(g,room.id,i));
-    const comfortBonus=roomComfort(room).moraleLift;
+    const comfortBonus=roomDecorState(g,room).comfort.moraleLift;
     room.slots.forEach((s,i)=>{
       if(s.item?.defId==="divano"&&gearOn(g,room.id,i)){
         for(let seat=0;seat<2;seat++)seats.push({roomId:room.id,stationIndex:i,seat,recovery:coffee?120:100,moraleBonus:8+comfortBonus});
@@ -3234,7 +3288,7 @@ export function qualityTarget(g: Game) {
     +(hasTech(g,"analitica")?b.analytics:0)+activeLevel("hplc")*b.hplc
     +(activeLevel("climatica")?b.stability:0)+(activeLevel("gabbia")?b.quarantine:0)
     +(hasMastery(g,"gmp")?b.mastery:0)
-    +decorQualityBonus(g.rooms,r=>roomOnline(g,r)&&r.halt===0);
+    +campusDecorQuality(g);
   return Math.min(b.maxTarget,value);
 }
 
@@ -3257,7 +3311,7 @@ function upkeep(g: Game) {
       const room = g.rooms.find((r) => r.id === s.roomId);
       if (room && roomOnline(g, room) && room.halt === 0) {
         const res = grantStaffWorkXP(s, true);
-        const lift = roomComfort(room).workMoraleLift;
+        const lift = roomDecorState(g,room).comfort.workMoraleLift;
         if (lift > 0) s.morale = clamp((s.morale ?? 75) + lift, 0, 100);
         if (res.leveledUp) {
           pushLog(g, `${s.name} è cresciuto con l'esperienza: abilità ${res.newSkill}!`, "good");

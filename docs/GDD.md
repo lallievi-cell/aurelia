@@ -85,3 +85,9 @@ Room connectivity is now the selected entrance on the HQ corridor component; HQ 
 
 ## M2.2c1 arrival-dependent work amendment (candidate)
 Operator and QA movement consumes real service time: 24 cardinal steps per simulated week, arriving leaves 1 - steps/24 of the week's time; blocked or in transit gives zero. Travel is one-time when moving to assignment, not a recurrent commute tax. Production uses available arrived crew; QC analyst budgets use actual time while nominal installed service remains a steady-state planning estimate. Staff text exposes travel/blocked states. Provisional rate subject to paired calibration; other roles retain existing behavior. Renderer must consume traversed path and actual worker/station report, not invent independent actions. See docs/implementation/M2.2c1.md. Not a complete M2 milestone until visual integration and verification.
+
+## M3.2c — Arredi e comfort
+
+Fino a quattro arredi di proprietà per stanza, con rendimenti decrescenti per categoria. L'acquisto richiede zona, ricerca, liquidità e posto effettivo. Gli oggetti che non entrano più dopo un cambio di disposizione restano in stanza come riposti, occupano uno dei quattro posti e tornano attivi appena c'è spazio. Si possono vendere al 50% anche da riposti. Nessun bonus per oggetti riposti. La visuale della telecamera non cambia la simulazione.
+
+A comfort 56 e 64 il personale assegnato a una stanza collegata e non sospesa riceve rispettivamente 1 e 2 punti di morale settimanali. In sala relax e mensa la pausa beneficia di un massimo di 4 punti aggiuntivi. Una lavagna SOP esposta per laboratorio o sala produttiva idonea, collegata e non sospesa, alza l'obiettivo di qualità di un punto fino a due punti totali prima del limite di qualità.
