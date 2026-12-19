@@ -10,6 +10,7 @@ import { BALANCE, baseLineSpeed, productionRisk } from "@/tycoon/balance";
 import { nextRandom, seedFromString, spendPhaseTime, validMoney } from "@/tycoon/engine/foundation";
 import { type WeekLedger } from "@/tycoon/ledger";
 import { postCash, summarizeCash, operationalRevenue, type CashEntry } from "@/tycoon/engine/cash";
+import { DECOR_CATALOG, MAX_ROOM_DECOR, decorDef, decorZoneBlock, roomComfort, roomDecorRefund, type RoomDecorId } from "@/tycoon/engine/roomComfort";
 import { addFloating } from "@/tycoon/floating";
 import { type FinanceState, type InvestmentRound, initialFinanceState, calculateCreditRating, roundEquityPercent, dilutedFounderOwnership } from "@/tycoon/finance";
 import { type DecisionEvent, DECISION_EVENTS } from "@/tycoon/events";
@@ -110,6 +111,8 @@ export type Room = {
   doorPreference?:DoorPreference;
   /** Opt-in larger QC layout. Never inferred from a historical footprint. */
   qcFlexibleStations?:true;
+  /** Optional player-purchased GMP-validated decorative items (M3.2c.2). */
+  decor?: RoomDecorId[];
   halt: number;
   slots: ({ item: Gear | null })[];
 };
@@ -1111,10 +1114,45 @@ export function removeRoom(g: Game, id: string) {
   for (const job of next.jobs) if (job.prefer === id) job.prefer = null;
   for (const t of roomTiles(room)) next.tiles[t.r]![t.c]!.roomId = null;
   next.rooms = next.rooms.filter((r) => r.id !== id);
-  postCash(next, "assetSale", Math.round(roomShellCost(room) * 0.5));
+  postCash(next, "assetSale", Math.round(roomShellCost(room) * 0.5) + roomDecorRefund(room));
   refreshStaffMotion(next);
   return next;
 }
+
+export function canBuyRoomDecor(g: Game, roomId: string, decorId: RoomDecorId): string | null {
+  const room = g.rooms.find((r) => r.id === roomId);
+  if (!room) return "Stanza non trovata.";
+  const def = decorDef(decorId);
+  if (!def) return "Decoro non valido.";
+  const zoneIssue = decorZoneBlock(room.type, def);
+  if (zoneIssue) return zoneIssue;
+  if ((room.decor?.length ?? 0) >= MAX_ROOM_DECOR) return `Spazio decori pieno (${MAX_ROOM_DECOR}/${MAX_ROOM_DECOR}).`;
+  if (g.cash < def.cost) return `Liquidità insufficiente (serve ${euro(def.cost)}).`;
+  return null;
+}
+
+export function buyRoomDecor(g: Game, roomId: string, decorId: RoomDecorId): Game | string {
+  const issue = canBuyRoomDecor(g, roomId, decorId);
+  if (issue) return issue;
+  const def = decorDef(decorId)!;
+  const next = structuredClone(g) as Game;
+  const room = next.rooms.find((r) => r.id === roomId)!;
+  room.decor = [...(room.decor ?? []), decorId];
+  postCash(next, "capex", -def.cost);
+  return next;
+}
+
+export function sellRoomDecor(g: Game, roomId: string, index: number): Game | string {
+  const next = structuredClone(g) as Game;
+  const room = next.rooms.find((r) => r.id === roomId);
+  if (!room?.decor || index < 0 || index >= room.decor.length) return "Decoro non trovato.";
+  const [removed] = room.decor.splice(index, 1);
+  if (room.decor.length === 0) delete room.decor;
+  const def = decorDef(removed!);
+  if (def) postCash(next, "assetSale", Math.round(def.cost * 0.5));
+  return next;
+}
+export { DECOR_CATALOG, MAX_ROOM_DECOR, decorDef, decorZoneBlock, roomComfort, type RoomDecorId };
 
 export function canMoveRoom(g: Game, id: string, newC: number, newR: number): string | null {
   const room = g.rooms.find((r) => r.id === id);
@@ -2456,12 +2494,13 @@ export function loungeSeats(g:Game):LoungeSeat[]{
   for(const room of g.rooms.filter(r=>(r.type==="lounge"||r.type==="canteen")&&roomOnline(g,r)&&r.halt<=0)){
     const coffee=room.slots.some((s,i)=>s.item?.defId==="caffe"&&gearOn(g,room.id,i));
     const food=room.slots.some((s,i)=>s.item?.defId==="bancone-mensa"&&gearOn(g,room.id,i));
+    const comfortBonus=roomComfort(room).moraleLift;
     room.slots.forEach((s,i)=>{
       if(s.item?.defId==="divano"&&gearOn(g,room.id,i)){
-        for(let seat=0;seat<2;seat++)seats.push({roomId:room.id,stationIndex:i,seat,recovery:coffee?120:100,moraleBonus:8});
+        for(let seat=0;seat<2;seat++)seats.push({roomId:room.id,stationIndex:i,seat,recovery:coffee?120:100,moraleBonus:8+comfortBonus});
       }
       if(food&&s.item?.defId==="tavolo-mensa"&&gearOn(g,room.id,i)){
-        for(let seat=0;seat<4;seat++)seats.push({roomId:room.id,stationIndex:i,seat,recovery:120,moraleBonus:4});
+        for(let seat=0;seat<4;seat++)seats.push({roomId:room.id,stationIndex:i,seat,recovery:120,moraleBonus:4+comfortBonus});
       }
     });
   }

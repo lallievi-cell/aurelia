@@ -4,10 +4,11 @@ import type { RoomSide, ShellDoor } from "./roomEnvelope.ts";
 import { wallSpans, WALL_THICKNESS, SHELL_SIDES } from "./roomEnvelope.ts";
 import { roomCharacter } from "./roomCharacter.ts";
 import { roomSignPlan } from "./roomSignage.ts";
+import { decorDef, decorZoneBlock, type RoomDecorId } from "../engine/roomComfort.ts";
 
 export type DecorFootprint = { x: number; z: number; width: number; depth: number };
-export type FloorDecorKind = "plant" | "cooler" | "bins";
-export type WallDecorKind = "clock" | "board" | "poster";
+export type FloorDecorKind = "plant" | "cooler" | "bins" | "lamp" | "bookshelf";
+export type WallDecorKind = "clock" | "board" | "poster" | "botanical" | "sop";
 
 export type FloorDecorPlacement = {
   kind: FloorDecorKind;
@@ -35,6 +36,8 @@ export type RoomDecorOptions = {
   door?: ShellDoor;
   occupied: readonly DecorFootprint[];
   windows: boolean;
+  /** Optional player-purchased decor IDs (M3.2c.2) rendered directly inside the room. */
+  extraDecor?: readonly RoomDecorId[];
 };
 
 const FLOOR = 0.16;
@@ -44,6 +47,20 @@ const PROP_SIZE: Record<FloorDecorKind, { w: number; d: number }> = {
   plant: { w: 0.48, d: 0.48 },
   cooler: { w: 0.42, d: 0.40 },
   bins: { w: 0.56, d: 0.34 },
+  lamp: { w: 0.38, d: 0.38 },
+  bookshelf: { w: 0.72, d: 0.32 },
+};
+
+const DECOR_TO_FLOOR: Partial<Record<RoomDecorId, FloorDecorKind>> = {
+  "pianta-ulivo": "plant",
+  "lampada-ottone": "lamp",
+  "libreria-bassa": "bookshelf",
+  "carrello-ordine": "bins",
+};
+
+const DECOR_TO_WALL: Partial<Record<RoomDecorId, WallDecorKind>> = {
+  "stampa-botanica": "botanical",
+  "targa-qualita": "sop",
 };
 
 const ROOM_FLOOR_PROPS: Partial<Record<string, readonly FloorDecorKind[]>> = {
@@ -138,7 +155,15 @@ function doorReservation(width: number, depth: number, door?: ShellDoor): DecorF
 /** Deterministic pure corner-prop planner. Zero overlap with walls, door tile,
  * station reservations, placed starter furniture or physical equipment bounds. */
 export function planRoomDecor(o: RoomDecorOptions): FloorDecorPlacement[] {
-  const wanted = ROOM_FLOOR_PROPS[o.roomType] ?? ["bins"];
+  const baseWanted = ROOM_FLOOR_PROPS[o.roomType] ?? ["bins"];
+  const extraFloor: FloorDecorKind[] = [];
+  for (const id of o.extraDecor ?? []) {
+    const def = decorDef(id);
+    if (!def || decorZoneBlock(o.roomType, def)) continue;
+    const fk = DECOR_TO_FLOOR[id];
+    if (fk) extraFloor.push(fk);
+  }
+  const wanted = [...baseWanted, ...extraFloor];
   const doorTile = doorReservation(o.width, o.depth, o.door);
   const placed: FloorDecorPlacement[] = [];
   const usedOccupied: DecorFootprint[] = [...o.occupied];
@@ -211,7 +236,15 @@ export function planRoomDecor(o: RoomDecorOptions): FloorDecorPlacement[] {
 /** Deterministic pure wall-prop planner. Every item stays strictly inside a solid
  * wall bay or wide window pier, never crossing doors or window glazing. */
 export function planWallDecor(o: RoomDecorOptions): WallDecorPlacement[] {
-  const wanted = ROOM_WALL_PROPS[o.roomType] ?? ["clock"];
+  const baseWanted = ROOM_WALL_PROPS[o.roomType] ?? ["clock"];
+  const extraWall: WallDecorKind[] = [];
+  for (const id of o.extraDecor ?? []) {
+    const def = decorDef(id);
+    if (!def || decorZoneBlock(o.roomType, def)) continue;
+    const wk = DECOR_TO_WALL[id];
+    if (wk) extraWall.push(wk);
+  }
+  const wanted = [...baseWanted, ...extraWall];
   const profile = roomCharacter(o.roomType);
   const windowsOn = o.windows && (profile?.windows ?? true);
   const signs = roomSignPlan(o.width, o.depth, o.height, o.door?.side);
@@ -271,7 +304,7 @@ export function planWallDecor(o: RoomDecorOptions): WallDecorPlacement[] {
     const dim =
       kind === "clock"
         ? { w: 0.28, h: 0.28 }
-        : kind === "board"
+        : kind === "board" || kind === "sop"
           ? { w: 0.58, h: 0.40 }
           : { w: 0.44, h: 0.38 };
 
@@ -414,6 +447,34 @@ export function createRoomDecor(o: RoomDecorOptions): {
       // Stacked paper cups on right side.
       add(c.cyl(0.032, 0.024, 0.09, 8), c.mat("#fbf8ef", 0.85), 0.165, 0.44, 0.02);
       add(c.cyl(0.034, 0.034, 0.015, 8), c.mat("#d9b974", 0.7), 0.165, 0.49, 0.02);
+    } else if (p.kind === "lamp") {
+      // Warm brass floor lamp with cream linen drum shade.
+      add(c.cyl(0.14, 0.155, 0.04, 14), c.mat("#a88342", 0.38, 0.42), 0, 0.02, 0);
+      add(c.cyl(0.018, 0.022, 0.96, 10), c.mat("#c7a055", 0.36, 0.45), 0, 0.50, 0);
+      const shadeMat = new THREE.MeshStandardMaterial({ color: "#faf1d6", emissive: "#f5d78e", emissiveIntensity: 0.24, roughness: 0.78 });
+      const shade = new THREE.Mesh(c.cyl(0.135, 0.175, 0.24, 16), shadeMat);
+      shade.position.set(0, 1.02, 0);
+      shade.castShadow = true;
+      g.add(shade);
+      add(c.cyl(0.032, 0.032, 0.025, 10), c.mat("#b8914b", 0.4, 0.4), 0, 1.15, 0);
+    } else if (p.kind === "bookshelf") {
+      // Low oak bookcase with colorful spines (offices & common rooms only).
+      add(c.rbox(0.68, 0.62, 0.26, 0.018), c.mat("#a87e52", 0.8), 0, 0.31, 0);
+      add(c.rbox(0.72, 0.045, 0.29, 0.012), c.mat("#eae5d7", 0.74), 0, 0.642, 0);
+      for (const y of [0.18, 0.43]) {
+        add(c.rbox(0.60, 0.16, 0.02, 0.004), c.mat("#6f5236", 0.86), 0, y, 0.125);
+        const books: readonly [number, string, number][] = [
+          [-0.22, "#3c7a69", 0.14],
+          [-0.14, "#c98b3f", 0.13],
+          [-0.06, "#5d7fa0", 0.15],
+          [0.03, "#b8624b", 0.13],
+          [0.12, "#d8bc78", 0.145],
+          [0.21, "#4f6d63", 0.135],
+        ];
+        for (const [bx, col, bh] of books) {
+          add(c.rbox(0.062, bh, 0.18, 0.008), c.mat(col, 0.78), bx, y - 0.075 + bh / 2, 0.045);
+        }
+      }
     } else {
       // Paired rounded bins: wipeable stainless steel in GMP/lab rooms, warm ivory elsewhere.
       const sterileBin = CLEANROOM_TYPES.has(o.roomType);
@@ -532,6 +593,37 @@ export function attachWallDecor(envelopeRoot: THREE.Group, o: RoomDecorOptions):
         note.position.set(nx, ny, 0.018);
         note.rotation.z = rot;
         g.add(note);
+      }
+    } else if (p.kind === "botanical") {
+      // Framed Mediterranean herbarium botanical print (offices/common rooms only).
+      const frame = new THREE.Mesh(c.rbox(p.width, p.height, 0.024, 0.008), c.mat("#9f7649", 0.76));
+      g.add(frame);
+      const paper = new THREE.Mesh(c.rbox(p.width - 0.055, p.height - 0.055, 0.028, 0.003), c.mat("#fbf6e8", 0.84));
+      paper.position.z = 0.002;
+      g.add(paper);
+      const stem = new THREE.Mesh(c.rbox(0.016, 0.22, 0.009, 0.002), c.mat("#54724f", 0.8));
+      stem.position.set(0, -0.02, 0.017);
+      g.add(stem);
+      for (const [lx, ly, rz] of [[-0.055, 0.02, 0.65], [0.055, 0.04, -0.62], [-0.048, -0.05, 0.75], [0.05, -0.04, -0.72]] as const) {
+        const leaf = new THREE.Mesh(c.rbox(0.095, 0.04, 0.009, 0.012), c.mat("#6f9a69", 0.78));
+        leaf.position.set(lx, ly, 0.018);
+        leaf.rotation.z = rz;
+        g.add(leaf);
+      }
+    } else if (p.kind === "sop") {
+      // Wipeable stainless-steel GMP SOP whiteboard (safe in labs & cleanrooms).
+      const frame = new THREE.Mesh(c.rbox(p.width, p.height, 0.022, 0.006), c.mat("#aebec2", 0.38, 0.42));
+      g.add(frame);
+      const board = new THREE.Mesh(c.rbox(p.width - 0.05, p.height - 0.05, 0.026, 0.003), c.mat("#f6faf9", 0.35));
+      board.position.z = 0.002;
+      g.add(board);
+      const band = new THREE.Mesh(c.rbox(p.width - 0.10, 0.05, 0.009, 0.002), c.mat("#3d7e94", 0.45));
+      band.position.set(0, 0.11, 0.016);
+      g.add(band);
+      for (const [ly, col] of [[0.03, "#4f9a78"], [-0.035, "#8da4ab"], [-0.10, "#d4a046"]] as const) {
+        const line = new THREE.Mesh(c.rbox(p.width - 0.16, 0.022, 0.008, 0.002), c.mat(col, 0.55));
+        line.position.set(0, ly, 0.016);
+        g.add(line);
       }
     } else {
       // Framed Atelier safety / process poster (clean geometric bars, zero gibberish).

@@ -25,8 +25,8 @@ Stato attuale: completati e online Contratti (`MG7.2c.2`), Ricerca + Personale +
 1. **Integrazione `PR #171` (`M3.2b.5a/b`)** — già verde su CI (`5e9b02f`): legame reale tra layout fisico reattore→filtro e velocità di filtrazione.
 2. **Pulizia warning Three.js r186** — sostituire `THREE.PCFSoftShadowMap` in `src/tycoon/art/catalogPreviews.ts:100` con `THREE.PCFShadowMap` (verifica visiva delle anteprime 3D prima/dopo).
 3. **Decoro e carattere stanze (`M3.2c`)**
-   - `M3.2c.1` *(in corso su `aurelia-ux/m3-2c1-room-decor`)*: decori 3D reali in stanze e pareti cutaway (`src/tycoon/art/roomDecor.ts` — piante in terracotta, erogatori d'acqua, cestini differenziati, zerbini calpestabili, orologi smaltati, bacheche in sughero e poster) senza modificare salvataggi né introdurre bonus fittizi.
-   - `M3.2c.2`: set curato di arredi/decori acquistabili con rendimenti decrescenti e zero spam di bonus artificiali.
+   - `M3.2c.1` *(mergiato su `main` `e01bddb`, Pages `50547042460` in corso)*: decori 3D reali GMP-safe (`src/tycoon/art/roomDecor.ts` — piante/erogatori/sughero/zerbini solo in uffici e aree comuni; cestini inox, tacky-mat blu, orologi inox e poster SOP in GMP/lab; mobile Atelier al posto del vecchio neon blu cromato).
+   - `M3.2c.2` *(in corso su `aurelia-ux/m3-2c2-buyable-decor-comfort`)*: catalogo di 6 decori acquistabili (`src/tycoon/engine/roomComfort.ts`) con blocco reale di zona GMP, comfort a rendimenti decrescenti, bonus morale pausa `0..4`, rimborso `50%` su vendita/demolizione e sezione `Ambiente e decoro` nell'ispettore stanza.
 4. **Zone di accesso e logistica (`M3.3a/b`)** — corridoio normale / vestizione / area pulita su scenari avanzati opzionali, trasporto campioni e code visibili.
 5. **Blueprint riutilizzabili e comfort costruttivo (`M3.4a/b`)** — copia stanza arredata con preventivo trasparente, ghost 3D coerente, drag & touch senza acquisti accidentali.
 6. **Profilo performance reale (`M7.4`)** — misurare `p50/p95/p99` frame time, draw call, triangoli e memoria su campus piccolo e denso (desktop + Android fisico, sessione 30 min, resize/rotazione/context loss).
