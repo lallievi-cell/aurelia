@@ -1,25 +1,18 @@
-# M3.2c.1 — Lived-in Atelier 3D Room Decor
+# M3.2c.1 — Lived-in Atelier 3D Room Decor (GMP-compliant)
 
-2026-12-19. Branch `aurelia-ux/m3-2c1-room-decor` off `main` `10540de` (`MG7.3` mergiato su `main`, Pages run `50545074563` in corso).
+2026-12-19. Fix GMP/laboratorio sul branch `aurelia-ux/m3-2c2-decor-comfort-casework` off `main` `a1ffdf5` (Pages `50546738091` in corso).
 
-## Obiettivo
-Portare vita quotidiana e calore stile *Two Point Hospital/Campus* dentro le stanze 3D di Aurelia, senza rompere salvataggi, collisioni, porte o targhe a parete e senza introdurre bonus numerici fittizi.
+## Regole reali di idoneità per zona (GMP / laboratorio)
+Corretto il difetto segnalato in revisione: niente piante con terra, bacheche di sughero, zerbini in tessuto o erogatori d'acqua aperti dentro laboratori, impianti GMP, suite sterili o spogliatoi.
 
-## Modifiche
-- **Nuovo modulo [`src/tycoon/art/roomDecor.ts`](../../src/tycoon/art/roomDecor.ts)** con planner puri deterministici (`planRoomDecor`, `planWallDecor`) e geometrie originali a bassa complessità:
-  - **Piante d'olivo/ficus in terracotta** in angoli liberi, con distanza minima `1,35m` tra piante gemelle.
-  - **Erogatori d'acqua** con boccione azzurro traslucido, rubinetti e bicchieri impilati.
-  - **Cestini doppi differenziati** (salvia + ocra) negli angoli di lavoro.
-  - **Zerbini intrecciati** in soglia porta (`0,42m`), calpestabili e senza box ostacolo.
-  - **Orologi smaltati con ghiera in ottone**, **bacheche in sughero con post-it colorati** e **poster geometrici Atelier** montati direttamente nel gruppo cutaway `upper` di `envelope.root`, evitando porte, finestre e targhe `roomSignPlan`.
-- **Integrazione minima in [`src/tycoon/threeCampus.ts`](../../src/tycoon/threeCampus.ts)**:
-  - Ogni oggetto a terra viene aggiunto al `roomRoot` e registrato individualmente in `rememberStaffObstacle(room, [prop])` (mai un unico AABB unito tra angoli opposti).
-  - Riserva automaticamente l'ingombro di `starterInterior`, del banco integrato nelle altre stanze, dei corridoi interni, delle porte e di eventuali `floorPose` manuali.
+- **Aree uffici e comuni non classificate (`hq`, `lounge`, `canteen`, `regulatory`)**: piante d'olivo/ficus in terracotta (distanza minima `1,35m`), erogatori d'acqua con bicchieri, cestini avorio, zerbini tessuti, orologi con cornice in ottone e bacheche in sughero.
+- **Aree GMP, laboratori e camere bianche (`pilot`, `plant`, `sterile`, `qc`, `discovery`, `stability`, `preclinical`, `gown`)**: solo **cestini in acciaio inox lavabili**, **tappetino adesivo blu (tacky-mat)** a soglia porta, **orologio inox a filo parete** e **poster laminato/SOP**. Zero piante, zero bevande/boccioni, zero sughero o tessuti.
+- **Logistica & impianti (`warehouse`, `pack`, `shipping`, `cold`, `quarantine`, `power`, `water`)**: cestini e segnaletica/poster (bacheca solo in `warehouse`/`shipping`); nessun erogatore o pianta.
+- **Clinica (`phase1`, `phase23`)**: erogatore d'acqua, cestini, orologio e poster (nessuna pianta in vaso).
+- **Mobili secondari non-starter (`threeCampus.ts`)**: sostituito il vecchio bancone cromato lucido + schermo neon blu `0x0284c7` (visibile anche dietro il divano in `Sala relax`) con mobile Atelier coerente alla famiglia stanza (legno in aree comuni, smalto/acciaio satinato nei lab) e spia di stato sobria.
 
-## Verifica locale
-- `npm run typecheck`, `vite build --config vite.pages.config.ts` (`1,23s`) e `155/155` test motore/layout pass.
-- Catture Chrome 3D reali da più angolazioni su `Direzione`, `Pilota`, `QC`, `Magazzino` e `Sala relax`: zero errori JS/Three.js e zero shadow warning.
-- Tre rifiniture nate dall'ispezione visiva reale: orologio spostato dalle targhe (`roomSignPlan`), distanza minima tra piante gemelle (`1,35m`) e zerbino centrato in soglia.
-
-## Prossimi passi (`M3.2c.2`)
-- Catalogo decori acquistabili/posizionabili dal giocatore con comfort a rendimenti decrescenti (vedi `docs/CONTENT_DESIGN.md` e `docs/implementation/M3-CONSTRUCTION.md`).
+## Vincoli tecnici invariati
+- Oggetti a terra registrati individualmente con `rememberStaffObstacle(room, [prop])`; tappetini/zerbini senza ostacolo.
+- Oggetti a parete nel gruppo cutaway `upper`, con controllo diretto su `roomSignPlan`, porte e finestre.
+- Zero modifiche a salvataggi e zero bonus fittizi.
+- Nota: questo stesso vincolo di zona (`office/hospitality` vs `cleanroom/lab/utility`) sarà imposto anche al futuro catalogo decori acquistabili `M3.2c.2`.
