@@ -2016,6 +2016,7 @@ export class ThreeCampus {
       door: envelope.root.userData.door ?? undefined,
       occupied: decorReserved,
       windows: theme.motif !== "power" && theme.motif !== "dock" && theme.motif !== "water",
+      extraDecor: room.decor,
     };
     const decor = createRoomDecor(decorOpts);
     for (const prop of decor.floorProps) {

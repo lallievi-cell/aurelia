@@ -1,0 +1,180 @@
+export type RoomDecorId =
+  | "pianta-ulivo"
+  | "stampa-botanica"
+  | "lampada-ottone"
+  | "libreria-bassa"
+  | "targa-qualita"
+  | "carrello-ordine";
+
+export type DecorCategory = "flora" | "arte" | "luce" | "relax" | "ordine" | "igiene";
+export type DecorZone = "office" | "all";
+export type DecorPlacement = "floor" | "wall";
+
+export type RoomDecorDef = {
+  id: RoomDecorId;
+  name: string;
+  category: DecorCategory;
+  zone: DecorZone;
+  placement: DecorPlacement;
+  cost: number;
+  weight: number;
+  blurb: string;
+};
+
+export const MAX_ROOM_DECOR = 4;
+
+/** Non-classified office and hospitality areas where plants, wood & textiles are allowed. */
+const OFFICE_ROOMS = new Set(["hq", "lounge", "canteen", "regulatory"]);
+
+/** Classified GMP, cleanroom, lab and gowning zones with strict contamination control. */
+const CLEANROOM_ROOMS = new Set([
+  "pilot", "plant", "sterile", "qc", "discovery", "stability", "preclinical", "gown",
+]);
+
+const BASE_COMFORT: Partial<Record<string, number>> = {
+  hq: 52,
+  lounge: 52,
+  canteen: 52,
+  regulatory: 52,
+  phase1: 48,
+  phase23: 48,
+  pilot: 46,
+  qc: 46,
+  discovery: 46,
+  stability: 46,
+  preclinical: 46,
+  plant: 44,
+  sterile: 44,
+  gown: 44,
+  warehouse: 42,
+  pack: 42,
+  shipping: 42,
+  cold: 42,
+  quarantine: 42,
+  power: 38,
+  water: 38,
+};
+
+/** Diminishing returns per repeated decor category (no spam incentives). */
+const CATEGORY_DECAY = [1.0, 0.35, 0.1, 0] as const;
+
+export const DECOR_CATALOG: readonly RoomDecorDef[] = [
+  {
+    id: "pianta-ulivo",
+    name: "Ulivo in vaso",
+    category: "flora",
+    zone: "office",
+    placement: "floor",
+    cost: 1_800,
+    weight: 2.2,
+    blurb: "Pianta mediterranea in terracotta per uffici e aree pausa.",
+  },
+  {
+    id: "stampa-botanica",
+    name: "Stampa botanica",
+    category: "arte",
+    zone: "office",
+    placement: "wall",
+    cost: 2_400,
+    weight: 2.0,
+    blurb: "Tavola d'erbario incorniciata in legno caldo.",
+  },
+  {
+    id: "lampada-ottone",
+    name: "Piantana in ottone",
+    category: "luce",
+    zone: "office",
+    placement: "floor",
+    cost: 2_900,
+    weight: 1.8,
+    blurb: "Luce morbida da terra per pause e riunioni.",
+  },
+  {
+    id: "libreria-bassa",
+    name: "Libreria bassa",
+    category: "relax",
+    zone: "office",
+    placement: "floor",
+    cost: 4_200,
+    weight: 2.6,
+    blurb: "Scaffale basso con volumi tecnici e riviste.",
+  },
+  {
+    id: "targa-qualita",
+    name: "Lavagna SOP inox",
+    category: "ordine",
+    zone: "all",
+    placement: "wall",
+    cost: 2_600,
+    weight: 1.8,
+    blurb: "Superficie lavabile per turni, checklist e indicatori.",
+  },
+  {
+    id: "carrello-ordine",
+    name: "Stazione inox doppia",
+    category: "igiene",
+    zone: "all",
+    placement: "floor",
+    cost: 1_900,
+    weight: 1.5,
+    blurb: "Contenitori chiusi sanificabili adatti anche a GMP e lab.",
+  },
+];
+
+export function decorDef(id: string): RoomDecorDef | undefined {
+  return DECOR_CATALOG.find((d) => d.id === id);
+}
+
+export function isCleanroomZone(roomType: string): boolean {
+  return CLEANROOM_ROOMS.has(roomType);
+}
+
+export function isOfficeDecorZone(roomType: string): boolean {
+  return OFFICE_ROOMS.has(roomType);
+}
+
+export function decorZoneBlock(roomType: string, def: RoomDecorDef): string | null {
+  if (def.zone === "all") return null;
+  if (OFFICE_ROOMS.has(roomType)) return null;
+  return CLEANROOM_ROOMS.has(roomType)
+    ? "Non ammesso in area GMP/laboratorio"
+    : "Solo uffici e aree comuni";
+}
+
+export type ComfortSummary = {
+  base: number;
+  bonus: number;
+  score: number;
+  weighted: number;
+  moraleLift: number;
+};
+
+/** Computes room comfort score using CONTENT_DESIGN.md §C diminishing formula:
+ * comfort = clamp(base + 20 * (1 - exp(-uniqueWeightedDecor / 6)), 0, 100) */
+export function roomComfort(room: { type: string; decor?: readonly RoomDecorId[] }): ComfortSummary {
+  const base = BASE_COMFORT[room.type] ?? 44;
+  const counts = new Map<DecorCategory, number>();
+  let weighted = 0;
+  for (const id of room.decor ?? []) {
+    const def = decorDef(id);
+    if (!def || decorZoneBlock(room.type, def)) continue;
+    const seen = counts.get(def.category) ?? 0;
+    const mult = CATEGORY_DECAY[Math.min(seen, CATEGORY_DECAY.length - 1)] ?? 0;
+    weighted += def.weight * mult;
+    counts.set(def.category, seen + 1);
+  }
+  const bonus = Math.round(20 * (1 - Math.exp(-weighted / 6)));
+  const score = Math.max(0, Math.min(100, base + bonus));
+  // Bounded morale bonus for breaks inside decorated lounge/canteen rooms (0..4).
+  const moraleLift = OFFICE_ROOMS.has(room.type) ? Math.max(0, Math.min(4, Math.floor(bonus / 3))) : 0;
+  return { base, bonus, score, weighted, moraleLift };
+}
+
+export function roomDecorRefund(room: { decor?: readonly RoomDecorId[] }): number {
+  let sum = 0;
+  for (const id of room.decor ?? []) {
+    const def = decorDef(id);
+    if (def) sum += Math.round(def.cost * 0.5);
+  }
+  return sum;
+}
