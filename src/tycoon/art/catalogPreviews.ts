@@ -97,7 +97,7 @@ async function renderPreview(id:string,room?:RoomDef,portrait?:PortraitSpec,prog
   try{renderer=activeRenderer??(activeRenderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true,powerPreference:"low-power"}));}catch{unavailable=true;return;}
   renderer.setPixelRatio(1);renderer.setSize(illustrated?192:PREVIEW_WIDTH,illustrated?192:PREVIEW_HEIGHT,false);
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
-  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
   const box=new THREE.Box3().setFromObject(asset.root),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
   const half=staff ? .32:illustrated?Math.max(.78,size.y*.67,Math.hypot(size.x,size.z)*.57):Math.max(1.3,size.y*.67,Math.hypot(size.x,size.z)*.58);
   const aspect=illustrated?1:4/3;

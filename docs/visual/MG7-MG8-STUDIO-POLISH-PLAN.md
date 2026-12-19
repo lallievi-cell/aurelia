@@ -8,10 +8,10 @@ Non usiamo punteggi soggettivi ("AAA", "10/10") come prova di qualità: la dista
 ## Binario A — UI/UX, leggibilità e game feel (`MG7.2` → `MG7.3`)
 Stato attuale: completati e online Contratti (`MG7.2c.2`), Ricerca + Personale + HUD base (`MG7.2c.3`), Bilancio + Atlante Tecnologie (`MG7.2c.4`).
 
-1. **`MG7.2d` — Guida, Costruzione, Diagnostica stanza & Modali Evento** *(in corso su `aurelia-ux/mg7-guide-catalog-polish`)*
+1. **`MG7.2d` — Guida, Costruzione, Diagnostica stanza & Modali Evento** *(mergiato su `main` `41f6dcb`, Pages `50542400559`)*
    - Allineare `.aurelia-guide`, `.aurelia-audio-settings`, card catalogo costruzione/attrezzature (`.atelier-build-card`, `.atelier-gear-card`, `.aurelia-catalog-card`), blocchi diagnostica/rendimento stanza (`.aurelia-service-context`, `.aurelia-diagnostic`), pannelli inferiori Bilancio e `DecisionModal` (più fix stringa inglese `"Cost:"` → `"Costo:"`).
    - **Gate**: `typecheck`, build statica Pages, screenshot Chrome desktop/portrait/landscape/compact con `0` overflow/errori.
-2. **`MG7.2e` — Stati avanzati reali e micro-copy audit**
+2. **`MG7.2e` — Stati avanzati reali e micro-copy audit** *(in corso su `aurelia-ux/mg7-post-lot-audit`)*
    - Catturare e rifinire viste post-primo-lotto (commesse attive/in coda, progetti di ricerca in corso, tecnologie sbloccate/padroneggiate, sale benessere arredate, ispettore stanza con avvisi e resize).
    - Eliminare eventuali ultimi testi tecnici/inglesi, allineare icone e gerarchia degli empty state.
 3. **`MG7.3` — Audio, feedback diegetico e "game juice"**
