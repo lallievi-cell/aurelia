@@ -1,3 +1,21 @@
+## 2026-12-19 — Main status sync (M3 through PR #170, PR #171 ready)
+Main `ed202bb` (2026-12-18) merges MG7 reconciliation `#140` (`66a03d4`) and 19 M3 construction/layout PRs after R12 (`62aebcc`):
+- M3.1 construction & doors: `#152` (`23285cb`) M3.1a shared quote/parcel space, `#153` (`ca5baae`) M3.1b flexible pilot sizing/rotation, `#158` (`ff0c1c3`) M3.1b.2 flexible initial room dimensions, `#160` (`ae67a6f`) M3.1c.1 selectable connected entrances with route preview.
+- M3.3c expanded 32×24 campus: `#154` (`28f94b5`) M3.3c.1 versioned engine, `#155` (`eca4d6d`) M3.3c.2 per-campus renderer/picking, `#156` (`4721de3`) M3.3c.3 overview camera/validation, `#157` (`b372489`) M3.3c.4 land acquisition dossier, `#159` (`3eb06af`) M3.3c.5 expanded campus default for new games (`?campus=legacy` retained).
+- M3.2a interior geometry & equipment editor: `#161` (`df3cc11`) M3.2a.1 shared floor geometry/clearance, `#162` (`f2b2fbd`) M3.2a.2 equipment footprints, `#163` (`c366744`) M3.2a.3 persistent floor poses, `#164` (`f22b538`) M3.2a.4 circulation preview, `#165` (`60197d7`) M3.2a.5 manual relocation editor, `#166` (`c1b4923`) M3.2a.6 3D positioning/ghost, `#167` (`25e7180`) M3.2a.7 install at chosen floor position.
+- M3.2b QC capacity & room editing: `#168` (`82d4be8`) M3.2b.1 area-bounded QC stations, `#169` (`fc9a04d`) M3.2b.3 preserve furnished rooms on move/expand, `#170` (`ed202bb`) M3.2b.4 four-edge furnished resize with scene drag handles (pilot and QC, campus v2).
+
+Verified release and checks:
+- Pages `main` `ed202bb`: https://github.com/lallievi-cell/aurelia/actions/runs/50347590784 (`build` and `deploy` `completed/success`). Public site https://lallievi-cell.github.io/aurelia/ serves `#170`.
+- Previous `main` `fc9a04d` (`#169`): Pages run `50340738465` (`completed/success`).
+- Local verification on `ed202bb` (Windows, Node v24.11.1, npm 11.6.2): `npm ci --no-audit --no-fund` (429 packages), `node --test scripts/aurelia-engine.test.mjs scripts/aurelia-campus-layout.test.mjs` (152/152 pass), `npm run typecheck` (pass), `npm run build:dev` (pass).
+- Open PR `#171` (`aurelia-v2/m3-layout-productivity` -> `main`, head `5e9b02f`, non-draft): M3.2b.5a/b pilot reactor-to-filter transfer route linked to filtration speed (v2 only, powered filter, max 8% overhead, 128-entry cache, paired calibration). Observed GitHub checks on `5e9b02f`: Aurelia Engine `50347860810` (`engine`, `expanded-browser`, `calibration` `completed/success`) and Aurelia HUD `50347860787` (`responsive` `completed/success`). Not merged yet.
+- Open draft PR `#151` (`aurelia-v2/m3-construction-design`, head `2e94453`). Older unmerged PRs remain (`#126`, `#98`–`#96`, `#83`–`#82`, `#67`, `#48`–`#24`).
+
+Changed files in this sync: `docs/DEVELOPMENT_STATUS.md` only (no gameplay, save or build changes).
+Remaining risks/unverified: local browser smoke and calibration script were not run locally; physical-device FPS/touch/art parity and human novice playtests remain unverified; `docs/visual/STATUS.md` is still dated 2026-12-16 (recent MG7.2b/c.1 notes live in `docs/visual/mobile-game-ux-roadmap.md`); CI workflows still run `npm install --package-lock-only` workaround before `npm ci`.
+Next: review/merge PR `#171` (M3.2b.5a/b) and verify its `main` Pages deployment, then continue M3 (`M3.2c` decor/character, `M3.3a/b` zoned access/logistics, `M3.4` UX/blueprints) or resume `MG7.2c.2` contract workspace inner hierarchy.
+
 ## 2026-12-18 — R12 integration and MG7 resumption
 R12 exact Engine 50187281199, HUD 50187281176, Starter Art 50187281963 and Visual Evidence 50187281147 passed; merged #150 at 62aebcc. R12 Pages 50227126056 pending at integration start. R12e actual image audit in PR #150 comment 7830484335: technical pass, commercial art parity and physical phone FPS not approved. Resume MG7 instead of more small primitive character revisions. Reconcile #140 cumulative MG7.2a/b/c.1 against R12 main; preserve latest staff portraits, live wardrobe, character focus and milestone repair. Exact integrated Engine/HUD and Pages gates required; no simulation or save changes. Next after reconciliation: MG7.2c.2 contract workspace inner hierarchy.
 
