@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { batchStaticTree } from "./staticBatch.ts";
 
 /** Decorative site architecture only. All dimensions in campus world units. */
 const P={ivory:"#F4EDDD",stone:"#D8CBB3",teal:"#367C78",ink:"#315451",glass:"#83AAA8",steel:"#A9B7B6",rubber:"#303C3D",wood:"#A77952",red:"#B95648",amber:"#D9AF67",road:"#626D6D",white:"#F8F3DE",sage:"#8EA580",blue:"#687F9B"};
@@ -60,7 +61,7 @@ class Kit{
     const material=new THREE.MeshBasicMaterial({map});
     const label=new THREE.Mesh(new THREE.PlaneGeometry(w*.96,h*.90),material);label.name="aurelia-site-sign";label.position.set(x,y,z+.055);parent.add(label);
   }
-  finish(name:string){this.root.name=name;this.root.userData={model:name};return this.root;}
+  finish(name:string){batchStaticTree(this.root,name+"-batch");this.root.name=name;this.root.userData={model:name};return this.root;}
 }
 
 export function createEntrance(site:SiteBox){

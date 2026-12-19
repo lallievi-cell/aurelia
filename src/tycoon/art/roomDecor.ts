@@ -4,6 +4,7 @@ import type { RoomSide, ShellDoor } from "./roomEnvelope.ts";
 import { wallSpans, WALL_THICKNESS, SHELL_SIDES } from "./roomEnvelope.ts";
 import { roomCharacter } from "./roomCharacter.ts";
 import { roomSignPlan } from "./roomSignage.ts";
+import { batchStaticTree } from "./staticBatch.ts";
 import { decorDef, decorZoneBlock, type RoomDecorId } from "../engine/roomComfort.ts";
 
 export type DecorFootprint = { x: number; z: number; width: number; depth: number };
@@ -522,6 +523,7 @@ export function createRoomDecor(o: RoomDecorOptions): {
         add(c.rbox(0.11, 0.02, 0.045, 0.006), c.mat("#2f4a44", 0.58), bx, 0.412, 0.06);
       }
     }
+    batchStaticTree(g, "decor-batch");
     floorProps.push(g);
   }
 
@@ -678,6 +680,7 @@ export function attachWallDecor(envelopeRoot: THREE.Group, o: RoomDecorOptions):
         g.add(bar);
       }
     }
+    batchStaticTree(g, "wall-decor-batch");
     upper.add(g);
     count++;
   }
