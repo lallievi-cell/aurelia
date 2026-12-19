@@ -361,3 +361,23 @@
 @media(prefers-reduced-motion:reduce){
  .aurelia-shell .atelier-command:active:not(:disabled){transform:none}
 }
+
+/* MG7.2c.3 — global tactile chrome lift (zero layout/height change, 3px rail preserved). */
+.aurelia-shell .atelier-deck .atelier-cash{border-radius:8px}
+.aurelia-shell .atelier-deck .atelier-transport{border-radius:9px;gap:3px}
+.aurelia-shell .atelier-deck .atelier-transport button{border-radius:6px;transition:transform .1s ease,background .12s ease,box-shadow .1s ease}
+.aurelia-shell .atelier-deck .atelier-transport button:active:not(:disabled){transform:translateY(1px);box-shadow:inset 0 1px 2px #0f231e}
+.aurelia-shell .aurelia-objective{box-shadow:0 3px 8px #152c351a}
+.aurelia-shell .aurelia-objective-step{border-radius:999px;padding:2px 8px;box-shadow:0 1px 0 #17302833}
+.aurelia-shell .aurelia-objective button[data-testid="campus-next-action"]{
+ border-radius:9px;font-weight:750;box-shadow:inset 0 1px #b6d8c544,0 2px 0 #163a31;
+ transition:transform .1s ease,background .12s ease;
+}
+.aurelia-shell .aurelia-objective button[data-testid="campus-next-action"]:active:not(:disabled){transform:translateY(1px);box-shadow:none}
+.aurelia-shell .aurelia-dock .atelier-nav-icon{border-radius:9px;transition:background .15s,color .15s,transform .12s ease}
+.aurelia-shell .aurelia-dock .atelier-nav-icon:active{transform:translateY(1px)}
+@media(prefers-reduced-motion:reduce){
+ .aurelia-shell .atelier-deck .atelier-transport button,
+ .aurelia-shell .aurelia-objective button[data-testid="campus-next-action"],
+ .aurelia-shell .aurelia-dock .atelier-nav-icon{transition:none;transform:none}
+}
