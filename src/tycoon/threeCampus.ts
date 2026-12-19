@@ -1958,15 +1958,19 @@ export class ThreeCampus {
     }else{
     // --- 4. BUILT-IN LAB CASEWORK & ENVIRONMENTAL TELEMETRY ---
     const benchW = Math.min(1.4, roomW * 0.45);
-    const benchH = 0.46;
+    const benchH = 0.48;
     const benchD = 0.38;
     const benchX = -roomW * 0.22;
     const benchZ = -roomD / 2 + wallThick + benchD / 2 + 0.02;
     decorReserved.push({ x: benchX, z: benchZ, width: benchW, depth: benchD });
+    const familyWarm = room.type === "lounge" || room.type === "canteen" || room.type === "regulatory";
+    const bodyCol = familyWarm ? 0xb78c62 : room.type === "power" || room.type === "water" ? 0x6f8486 : 0xc8d4d2;
+    const bodyMetal = familyWarm ? 0 : room.type === "power" || room.type === "water" ? 0.25 : 0.32;
+    const bodyRough = familyWarm ? 0.78 : 0.56;
 
     const benchBody = new THREE.Mesh(
       new THREE.BoxGeometry(benchW, benchH, benchD),
-      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.85 })
+      new THREE.MeshStandardMaterial({ color: bodyCol, roughness: bodyRough, metalness: bodyMetal })
     );
     benchBody.position.set(benchX, 0.16 + benchH / 2, benchZ);
     benchBody.castShadow = true;
@@ -1974,22 +1978,30 @@ export class ThreeCampus {
     roomRoot.add(benchBody);
 
     const benchTop = new THREE.Mesh(
-      new THREE.BoxGeometry(benchW + 0.04, 0.04, benchD + 0.04),
-      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.15, metalness: 0.9 })
+      new THREE.BoxGeometry(benchW + 0.04, 0.045, benchD + 0.04),
+      new THREE.MeshStandardMaterial({ color: 0xeae5d7, roughness: 0.68, metalness: 0 })
     );
-    benchTop.position.set(benchX, 0.16 + benchH + 0.02, benchZ);
+    benchTop.position.set(benchX, 0.16 + benchH + 0.0225, benchZ);
+    benchTop.receiveShadow = true;
     roomRoot.add(benchTop);
 
+    // Subtle Atelier framed telemetry readout (never glowing electric neon behind sofas).
+    const emsFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(0.36, 0.24, 0.028),
+      new THREE.MeshStandardMaterial({ color: 0x35514b, roughness: 0.62, metalness: 0.1 })
+    );
+    emsFrame.position.set(benchX, 0.16 + benchH + 0.32, -roomD / 2 + wallThick + 0.02);
+    roomRoot.add(emsFrame);
     const emsDisplay = new THREE.Mesh(
-      new THREE.BoxGeometry(0.35, 0.24, 0.04),
+      new THREE.BoxGeometry(0.28, 0.16, 0.014),
       new THREE.MeshStandardMaterial({
-        color: 0x0284c7,
-        emissive: 0x0284c7,
-        emissiveIntensity: online ? 0.75 : 0.1,
-        roughness: 0.2,
+        color: online ? 0x6ea894 : 0xb35d4e,
+        emissive: online ? 0x2f6b58 : 0x6e2c22,
+        emissiveIntensity: online ? 0.22 : 0.08,
+        roughness: 0.5,
       })
     );
-    emsDisplay.position.set(benchX, 0.16 + benchH + 0.32, -roomD / 2 + wallThick + 0.03);
+    emsDisplay.position.set(benchX, 0.16 + benchH + 0.32, -roomD / 2 + wallThick + 0.036);
     roomRoot.add(emsDisplay);
 
     }

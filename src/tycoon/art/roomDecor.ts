@@ -47,63 +47,75 @@ const PROP_SIZE: Record<FloorDecorKind, { w: number; d: number }> = {
 };
 
 const ROOM_FLOOR_PROPS: Partial<Record<string, readonly FloorDecorKind[]>> = {
+  // Non-classified office & hospitality areas: plants, water coolers & recycling allowed.
   hq: ["plant", "cooler", "plant"],
-  pilot: ["plant", "bins", "cooler"],
-  qc: ["plant", "bins", "cooler"],
-  warehouse: ["bins", "cooler"],
   lounge: ["plant", "cooler", "plant"],
   canteen: ["plant", "bins", "cooler"],
-  discovery: ["plant", "bins", "cooler"],
   regulatory: ["plant", "cooler"],
-  stability: ["plant", "bins"],
-  pack: ["bins", "cooler"],
+  // Labs, GMP production, sterile suites, gowning & utilities: strictly NO soil plants
+  // and NO open drinks/water coolers (GMP Annex 1 contamination control).
+  pilot: ["bins"],
+  qc: ["bins"],
+  discovery: ["bins"],
+  stability: ["bins"],
+  preclinical: ["bins"],
+  plant: ["bins"],
+  sterile: ["bins"],
+  gown: ["bins"],
+  warehouse: ["bins"],
+  pack: ["bins"],
   shipping: ["bins"],
   cold: ["bins"],
   quarantine: ["bins"],
-  plant: ["bins", "cooler"],
-  sterile: ["bins"],
-  preclinical: ["plant", "bins"],
-  phase1: ["plant", "cooler"],
-  phase23: ["plant", "cooler"],
-  gown: ["bins", "plant"],
   power: ["bins"],
   water: ["bins"],
+  phase1: ["cooler", "bins"],
+  phase23: ["cooler", "bins"],
 };
 
 const ROOM_WALL_PROPS: Partial<Record<string, readonly WallDecorKind[]>> = {
+  // Corkboards (wood/paper dust) stay strictly out of labs, GMP, sterile & gowning.
   hq: ["clock", "board"],
-  pilot: ["clock", "poster"],
-  qc: ["clock", "poster"],
-  warehouse: ["board", "poster"],
   lounge: ["clock", "board"],
   canteen: ["clock", "board"],
-  discovery: ["clock", "board"],
   regulatory: ["clock", "board"],
+  warehouse: ["board", "poster"],
+  shipping: ["board", "poster"],
+  pilot: ["clock", "poster"],
+  qc: ["clock", "poster"],
+  discovery: ["clock", "poster"],
   stability: ["clock", "poster"],
   pack: ["clock", "poster"],
-  shipping: ["board", "poster"],
-  cold: ["poster"],
-  quarantine: ["poster"],
   plant: ["clock", "poster"],
   sterile: ["clock", "poster"],
-  preclinical: ["clock", "board"],
-  phase1: ["clock", "board"],
-  phase23: ["clock", "board"],
-  gown: ["poster", "board"],
+  preclinical: ["clock", "poster"],
+  phase1: ["clock", "poster"],
+  phase23: ["clock", "poster"],
+  cold: ["poster"],
+  quarantine: ["poster"],
+  gown: ["poster"],
   power: ["poster"],
   water: ["poster"],
 };
 
-const ROOM_MAT_COLOR: Partial<Record<string, { base: string; stripe: string }>> = {
+// Woven fabric rugs strictly in office/hospitality; cleanroom/lab zones get
+// authentic blue/teal adhesive tacky-mats at thresholds (no shedding fibers!).
+const ROOM_MAT_COLOR: Partial<Record<string, { base: string; stripe: string; tacky?: true }>> = {
   hq: { base: "#5f7d6e", stripe: "#c8a363" },
   lounge: { base: "#b47353", stripe: "#f0e3c7" },
   canteen: { base: "#4d827a", stripe: "#e7bf77" },
-  pilot: { base: "#5d7d84", stripe: "#dfe8e5" },
-  qc: { base: "#647692", stripe: "#e6edf0" },
-  discovery: { base: "#5c8369", stripe: "#e9e6d5" },
-  warehouse: { base: "#787c70", stripe: "#c9ab6f" },
-  gown: { base: "#5d827d", stripe: "#dce6e2" },
+  regulatory: { base: "#5f7d6e", stripe: "#c8a363" },
+  pilot: { base: "#6fa6ba", stripe: "#dceef4", tacky: true },
+  plant: { base: "#629bb0", stripe: "#d7ebf2", tacky: true },
+  sterile: { base: "#5c9cb5", stripe: "#eef7fa", tacky: true },
+  qc: { base: "#7098ad", stripe: "#e1edf2", tacky: true },
+  discovery: { base: "#6f9f9c", stripe: "#e2f0ef", tacky: true },
+  gown: { base: "#5b98af", stripe: "#e6f3f7", tacky: true },
 };
+
+const CLEANROOM_TYPES = new Set([
+  "pilot", "plant", "sterile", "qc", "discovery", "stability", "preclinical", "gown",
+]);
 
 function overlaps(a: DecorFootprint, b: DecorFootprint, pad = 0.06): boolean {
   return (
@@ -126,7 +138,7 @@ function doorReservation(width: number, depth: number, door?: ShellDoor): DecorF
 /** Deterministic pure corner-prop planner. Zero overlap with walls, door tile,
  * station reservations, placed starter furniture or physical equipment bounds. */
 export function planRoomDecor(o: RoomDecorOptions): FloorDecorPlacement[] {
-  const wanted = ROOM_FLOOR_PROPS[o.roomType] ?? ["plant"];
+  const wanted = ROOM_FLOOR_PROPS[o.roomType] ?? ["bins"];
   const doorTile = doorReservation(o.width, o.depth, o.door);
   const placed: FloorDecorPlacement[] = [];
   const usedOccupied: DecorFootprint[] = [...o.occupied];
@@ -403,41 +415,55 @@ export function createRoomDecor(o: RoomDecorOptions): {
       add(c.cyl(0.032, 0.024, 0.09, 8), c.mat("#fbf8ef", 0.85), 0.165, 0.44, 0.02);
       add(c.cyl(0.034, 0.034, 0.015, 8), c.mat("#d9b974", 0.7), 0.165, 0.49, 0.02);
     } else {
-      // Paired rounded recycling bins (sage + ochre lids).
-      for (const [bx, lid] of [
-        [-0.135, "#4d8f6e"],
-        [0.135, "#d4a046"],
-      ] as const) {
-        add(c.rbox(0.22, 0.36, 0.24, 0.028), c.mat("#efeadd", 0.78), bx, 0.18, 0);
-        add(c.rbox(0.235, 0.048, 0.255, 0.016), c.mat(lid, 0.68), bx, 0.382, 0);
-        add(c.rbox(0.11, 0.02, 0.045, 0.006), c.mat("#2f4a44", 0.65), bx, 0.412, 0.06);
+      // Paired rounded bins: wipeable stainless steel in GMP/lab rooms, warm ivory elsewhere.
+      const sterileBin = CLEANROOM_TYPES.has(o.roomType);
+      const bodyCol = sterileBin ? "#ced7d8" : "#efeadd";
+      const bodyRough = sterileBin ? 0.36 : 0.78;
+      const bodyMetal = sterileBin ? 0.42 : 0;
+      const lids: readonly [number, string][] = sterileBin
+        ? [[-0.135, "#3d7e94"], [0.135, "#c98b32"]]
+        : [[-0.135, "#4d8f6e"], [0.135, "#d4a046"]];
+      for (const [bx, lid] of lids) {
+        add(c.rbox(0.22, 0.36, 0.24, 0.028), c.mat(bodyCol, bodyRough, bodyMetal), bx, 0.18, 0);
+        add(c.rbox(0.235, 0.048, 0.255, 0.016), c.mat(lid, 0.56), bx, 0.382, 0);
+        add(c.rbox(0.11, 0.02, 0.045, 0.006), c.mat("#2f4a44", 0.58), bx, 0.412, 0.06);
       }
     }
     floorProps.push(g);
   }
 
-  // Flat woven doorway mat (NO collision box so staff step smoothly onto it).
+  // Flat doorway mat: woven rug in office/hospitality, peel-off blue tacky-mat in GMP/lab.
   let mat: THREE.Group | null = null;
   const matStyle = ROOM_MAT_COLOR[o.roomType];
   if (o.door && matStyle) {
     mat = new THREE.Group();
-    mat.name = "aurelia-door-mat";
+    mat.name = matStyle.tacky ? "aurelia-tacky-mat" : "aurelia-door-mat";
     const h = o.door.side === "N" || o.door.side === "S";
     const inset = WALL_THICKNESS + 0.25;
     const mx = h ? o.door.offset : (o.door.side === "W" ? -1 : 1) * (o.width / 2 - inset);
     const mz = h ? (o.door.side === "N" ? -1 : 1) * (o.depth / 2 - inset) : o.door.offset;
     mat.position.set(mx, FLOOR + 0.006, mz);
     mat.rotation.y = h ? 0 : Math.PI / 2;
-    const body = new THREE.Mesh(c.rbox(1.04, 0.014, 0.42, 0.006), c.mat(matStyle.base, 0.94));
-    body.receiveShadow = true;
-    mat.add(body);
-    const stripe = new THREE.Mesh(c.rbox(0.92, 0.016, 0.052, 0.004), c.mat(matStyle.stripe, 0.9));
-    stripe.position.set(0, 0.001, 0.13);
-    stripe.receiveShadow = true;
-    mat.add(stripe);
-    const stripe2 = stripe.clone();
-    stripe2.position.z = -0.13;
-    mat.add(stripe2);
+    if (matStyle.tacky) {
+      const frame = new THREE.Mesh(c.rbox(1.06, 0.01, 0.44, 0.004), c.mat(matStyle.stripe, 0.52));
+      frame.receiveShadow = true;
+      mat.add(frame);
+      const pad = new THREE.Mesh(c.rbox(0.96, 0.013, 0.36, 0.003), c.mat(matStyle.base, 0.38));
+      pad.position.y = 0.001;
+      pad.receiveShadow = true;
+      mat.add(pad);
+    } else {
+      const body = new THREE.Mesh(c.rbox(1.04, 0.014, 0.42, 0.006), c.mat(matStyle.base, 0.94));
+      body.receiveShadow = true;
+      mat.add(body);
+      const stripe = new THREE.Mesh(c.rbox(0.92, 0.016, 0.052, 0.004), c.mat(matStyle.stripe, 0.9));
+      stripe.position.set(0, 0.001, 0.13);
+      stripe.receiveShadow = true;
+      mat.add(stripe);
+      const stripe2 = stripe.clone();
+      stripe2.position.z = -0.13;
+      mat.add(stripe2);
+    }
   }
 
   return { floorProps, mat };
@@ -463,8 +489,12 @@ export function attachWallDecor(envelopeRoot: THREE.Group, o: RoomDecorOptions):
     if (p.inside < 0) g.rotation.y = Math.PI;
 
     if (p.kind === "clock") {
-      // Brass-rimmed enamel clock smiling at 10:10.
-      const rim = new THREE.Mesh(c.cyl(0.145, 0.145, 0.028, 18), c.mat("#c8a258", 0.42, 0.35));
+      // Brass-rimmed enamel clock in offices; flush stainless bezel in cleanrooms/labs.
+      const sterileClock = CLEANROOM_TYPES.has(o.roomType);
+      const rim = new THREE.Mesh(
+        c.cyl(0.145, 0.145, 0.028, 18),
+        c.mat(sterileClock ? "#b6c5c8" : "#c8a258", sterileClock ? 0.36 : 0.42, sterileClock ? 0.45 : 0.35),
+      );
       rim.rotation.x = Math.PI / 2;
       g.add(rim);
       const face = new THREE.Mesh(c.cyl(0.122, 0.122, 0.032, 18), c.mat("#faf6ea", 0.72));
