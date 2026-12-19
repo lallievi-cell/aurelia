@@ -1,6 +1,10 @@
 # AURELIA — Master roadmap v3.0
 2026-12-15. Supersedes R0–R8 ordering; preserves completed work. GDD.md is the gameplay contract; SYSTEMS_MATRIX.md traces existing systems. Work package means design acceptance + code + visual/UX + verification + release evidence. No arbitrary percentage progress; status: proposed, active, coded, automated-pass, playtested, released. Release coherent increments to existing Pages URL after gates; not every intermediate commit. Dependency graph: M0 → M1 → M2 → M3; M4 builds on M1–3; M5 builds on M2–4; M6 integrates M1–5; M7 runs throughout, full polish after slice; M8 after M6/M7; M9 final. Critical path first complete scenario, then campaign. Never start multiple large rewrites at once.
 
+## Aggiornamento del 20 dicembre 2026
+
+M3.2b.5 e M3.2c.1–3 sono su main. [M7.4b](implementation/M7.4b.md) prosegue M7.4a sulle pareti. Prima di ampliare il catalogo, M3.2c.4 deve garantire che un arredo pagato abbia spazio anche dopo una modifica alla stanza. Poi M3.3a/b.
+
 ## M0 — Product contract and baseline [design ready; baseline released]
 M0.1 Audit GDD, system inventory, scope, competitor principles, target audience and platform. Deliver GDD, matrix, roadmap, instructions. This reset retains R0–R1.2 verified. M0.2 Evidence: public deploy Pages run 49638783118 success, 30 tests, first delivery feedback, desktop/mobile smoke, no physical-device FPS/human test. Snapshot main commit 3438d53c71915eb40f1e2b0da4d3796e310d6c0b. Next M1.1. Do not redo proven accounting foundations.
 Exit: one source of truth; measurable gates; migration plan and backlog; no misleading claims.
@@ -66,4 +70,4 @@ M9.2 Balance/playtests: at least 5 new players if available, observe actions not
 M9.3 Final content QA, localization/copy, onboarding, credits, release notes, rollback instructions, exact public deployment verification. No false AAA rating. Publish release candidate then final only after gates.
 
 ## Execution protocol
-For each work package: read GDD + status + source → write a brief implementation contract (rules, data migration, edge cases, UI, tests) → implement coherent changes → verify engine/typecheck/static build/browser → update status → merge PR/release if validated → record public URL and evidence → next. If CI fails stop next feature until repaired. Report concrete changes and evidence rather than aspirational percentages. Luca can test online throughout. Any changed design rule goes in GDD before code; acceptance criteria cannot be weakened merely to pass. Legacy R0–R1.2 already released; do not rerun them as new milestones. Current next M1.1.
+For each work package: read GDD + status + source → write a brief implementation contract (rules, data migration, edge cases, UI, tests) → implement coherent changes → verify engine/typecheck/static build/browser → update status → merge PR/release if validated → record public URL and evidence → next. If CI fails stop next feature until repaired. Report concrete changes and evidence rather than aspirational percentages. Luca can test online throughout. Any changed design rule goes in GDD before code; acceptance criteria cannot be weakened merely to pass. Legacy R0–R1.2 already released; do not rerun them as new milestones. For current progress see DEVELOPMENT_STATUS.md.

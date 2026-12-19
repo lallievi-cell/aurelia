@@ -1,3 +1,11 @@
+## 2026-12-20 — Allineamento a main ebc9ed9 e candidata M7.4b
+
+Su main sono presenti la mappa 32×24, porte, spostamento e ridimensionamento delle stanze attrezzate (#152–170), il percorso pilota (#171, 578140a), le schermate MG7.2–7.3, gli arredi M3.2c.1–3 e il raggruppamento M7.4a. La voce R12 qui sotto è storica. [Pages della base](https://github.com/lallievi-cell/aurelia/actions/runs/50555186587) in verifica all’avvio.
+
+Revisione locale di ebc9ed9 con 156 test motore superati e tre errori riprodotti nella suite grafica. M7.4b modifica roomEnvelope.ts, aggiunge wallBatch.ts, aggiorna aurelia-starter-art.test.mjs e include tree.png nella build Pages. [Misure e criteri](implementation/M7.4b.md). Sulla candidata passano 142 test grafici, controllo di 97 varianti di attrezzature, TypeScript e build di sviluppo e Pages. Nessuna migrazione. Confermare browser, CI e pubblicazione sulla revisione finale.
+
+Prossimo intervento M3.2c.4 sul controllo dello spazio anche nella transazione di acquisto e dopo le modifiche della stanza. Segue M3.3a/b su accessi e logistica. Restano aperte le prove M7.4 su hardware fisico e le sessioni prolungate.
+
 ## 2026-12-18 — R12 integration and MG7 resumption
 R12 exact Engine 50187281199, HUD 50187281176, Starter Art 50187281963 and Visual Evidence 50187281147 passed; merged #150 at 62aebcc. R12 Pages 50227126056 pending at integration start. R12e actual image audit in PR #150 comment 7830484335: technical pass, commercial art parity and physical phone FPS not approved. Resume MG7 instead of more small primitive character revisions. Reconcile #140 cumulative MG7.2a/b/c.1 against R12 main; preserve latest staff portraits, live wardrobe, character focus and milestone repair. Exact integrated Engine/HUD and Pages gates required; no simulation or save changes. Next after reconciliation: MG7.2c.2 contract workspace inner hierarchy.
 
