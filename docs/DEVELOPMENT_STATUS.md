@@ -1,3 +1,13 @@
+## 2026-12-20 — M3.4e · Poltrona Alba e capienza delle pause
+
+**Ripresa** · Ramo `aurelia-v2/m34e-lounge-armchair`, base [#181, b914d8f](https://github.com/lallievi-cell/aurelia/pull/181). Verifiche e [pubblicazione Pages](https://github.com/lallievi-cell/aurelia/actions/runs/50662106426) di M3.4d riuscite. Controllare PR e Pages di M3.4e prima della prossima modifica.
+
+**Da provare** · Dopo la prima consegna aprire Staff → Benessere, costruire una sala relax e installare Poltrona Alba. Avviare il tempo e controllare la seduta. Con due richieste nello stesso turno, verificare “Senza posto” e confrontare il divano col caffè. [Prezzi e confronto](implementation/M3.4e.md).
+
+**Codice e prove** · model, staffNeeds e staffWelfare registrano le visite e le richieste rimaste senza posto. AureliaGame, guidance e roomDiagnostics presentano costi e capienza. productionAssets, staffSeat, threeCampus, equipmentPlacement e draw coordinano modello, passaggio e postura. Superati 346 test, ingombri, TypeScript ed entrambe le build. Chromium a 390×844 e 1366×768 per acquisto, indicatore e ricarica. Confrontate 60 partite a una linea. Restano da verificare affollamento su più linee e prestazioni su telefono fisico.
+
+**Prossimo passo M3.4f** · Servizi e vita del personale. Valutare un tavolo da gioco condiviso con due persone realmente presenti in pausa. Misurare la frequenza delle pause simultanee prima di introdurre un beneficio sociale. Conservare il tempo di servizio e i limiti di occupazione.
+
 ## 2026-12-20 — M3.4d · Anteprime allestite e percorsi del personale
 
 **Ripresa** · Ramo `aurelia-v2/m34d-room-previews-and-staff-routes`, base [#180, 478c8e5](https://github.com/lallievi-cell/aurelia/pull/180). Verifiche e [pubblicazione Pages](https://github.com/lallievi-cell/aurelia/actions/runs/50657892923) di M3.4c riuscite. Controllare PR e Pages di M3.4d prima della prossima modifica.

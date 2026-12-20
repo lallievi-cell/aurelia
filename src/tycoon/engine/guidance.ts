@@ -65,9 +65,11 @@ export function roomIssue(g:Game,room:Room):{title:string;detail:string;tone:Cam
   }
   if(room.type==="lounge"){
     const seats=loungeSeats(g).filter(s=>s.roomId===room.id);
-    if(!seats.length)return {title:"Mancano posti per il riposo",detail:"Installa un divano: offre due posti.",tone:"warning"};
-    const used=Object.values(g.productionReport?.staffLoungeVisits??{}).filter(v=>v.roomId===room.id).length;
-    return {title:"Sala relax pronta",detail:`${seats.length} posti · ${used} pause registrate nell'ultima settimana. ${seats.some(s=>s.recovery>100)?"Caffè disponibile.":"Aggiungi il caffè per migliorare il recupero."}`,tone:"good"};
+    if(!seats.length)return {title:"Mancano posti per il riposo",detail:"Scegli una poltrona per una persona o un divano per due.",tone:"warning"};
+    const info=seats.some(s=>s.recovery===115)?"Poltrona · recupero +15% sul divano base.":"Recupero durante le pause.";
+    const coffee=seats.some(s=>s.recovery===120);
+    const note=coffee?"Caffè attivo.":room.slots.some(s=>s.item?.defId==="caffe")?"Caffè senza corrente.":room.slots.some(s=>!s.item)?"Il caffè accelera il recupero.":"";
+    return {title:"Sala relax pronta",detail:coffee?"Caffè attivo · recupero +20% sul divano base.":`${info} ${note}`.trim(),tone:"good"};
   }
   const machines:Partial<Record<RoomType,string[]>>={pilot:["reattore"],plant:["reattore-gmp"],sterile:["bioreattore"],qc:["bilancia","hplc"],discovery:["banco"]};
   const required=machines[room.type];

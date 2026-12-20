@@ -10,7 +10,7 @@ export function staffWelfare(g:Game){
  const rooms=g.rooms.filter(r=>r.type==="lounge"||r.type==="canteen").map(r=>{
   const count=seats.filter(s=>s.roomId===r.id).length;
   const status:"disconnected"|"paused"|"unequipped"|"ready"=!roomOnline(g,r)?"disconnected":r.halt>0?"paused":count===0?"unequipped":"ready";
-  return {id:r.id,name:roomDef(r.type).name,type:r.type,seats:count,visits:visits?Object.values(visits).filter(v=>v.roomId===r.id).length:null,status};
+  return {id:r.id,name:roomDef(r.type).name,type:r.type,seats:count,missed:report?.loungeMisses?.[r.id]??0,visits:visits?Object.values(visits).filter(v=>v.roomId===r.id).length:null,status};
  });
  return {active,tracked:tracked.length,tired,averageEnergy:tracked.length?Math.round(tracked.reduce((n,s)=>n+energyOf(s),0)/tracked.length):null,averageMorale:tracked.length?Math.round(tracked.reduce((n,s)=>n+moraleOf(s),0)/tracked.length):null,seats:seats.length,visits:visits?Object.keys(visits).length:null,rooms};
 }

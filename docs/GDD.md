@@ -41,7 +41,7 @@ Le due stanze si sbloccano dopo il primo lotto consegnato, senza nuova tecnologi
 
 | Stanza | Ingombro | Costruzione / settimana | Oggetti | Capacità e funzione |
 |---|---|---|---|---|
-| Sala relax | 2×2 | 30.000 / 300 € | Divano 10.000 €, caffè 8.000 € (1 kW) | 2 posti per divano; recupero 100 energia per settimana interamente a riposo, 120 con caffè acceso; contributo al morale +8 al target ponderato per tempo di riposo |
+| Sala relax | 2×2 | 30.000 / 300 € | Poltrona Alba 6.000 €, divano 10.000 €, caffè 8.000 € (1 kW) | Poltrona singola, massimo una, recupero 115. Divano a due posti, recupero 100. Il caffè acceso porta entrambi a 120. Morale +8 al valore obiettivo ponderato per tempo di riposo |
 | Mensa | 3×2 | 55.000 / 1.200 € | Tavolo con quattro sedute 14.000 €, bancone 24.000 € (800 €/sett., 1 kW) | 4 posti per tavolo, massimo 8 nella configurazione base; serve un bancone alimentato nella stessa mensa. Recupero 120 energia per settimana interamente a riposo; contributo morale +4 al target ponderato |
 
 I valori sono candidati di bilanciamento, non dati playtestati. Il primo lotto è protetto dalla fatica; energia e morale usano default compatibili 100/75. Energia: consumo lavoro 6, viaggio 4, inattività recupero 5, riposo locale 28 per settimana equivalente, soglie pausa 35/75, minimo effetto energetico 0,90 sulla velocità. Le visite condividono la stessa allocazione di tempo e posti; recupero limitato a 120, energia e morale 0–100; niente fame, valute o bonus produttivi separati. La sala relax privilegia comfort e investimento contenuto; la mensa privilegia capacità. La cassa e la potenza rimangono costi reali. In un locale scollegato, fermo o con bancone spento non si attribuiscono posti utilizzabili. UI: categoria Benessere, stato della stanza, posti, visite settimanali, energia/morale, causa e soluzione. Renderer: arredi dedicati, viaggio e sosta collegati al report reale. Nessuna cancellazione di salvataggi esistenti. Obiettivi di verifica: capacità finita, assenza di doppio uso del tempo, rimozione/interruzione, vecchi salvataggi, prove economiche comparate e visibilità dei percorsi/sedute.
@@ -85,6 +85,10 @@ Room connectivity is now the selected entrance on the HQ corridor component; HQ 
 
 ## M2.2c1 arrival-dependent work amendment (candidate)
 Operator and QA movement consumes real service time: 24 cardinal steps per simulated week, arriving leaves 1 - steps/24 of the week's time; blocked or in transit gives zero. Travel is one-time when moving to assignment, not a recurrent commute tax. Production uses available arrived crew; QC analyst budgets use actual time while nominal installed service remains a steady-state planning estimate. Staff text exposes travel/blocked states. Provisional rate subject to paired calibration; other roles retain existing behavior. Renderer must consume traversed path and actual worker/station report, not invent independent actions. See docs/implementation/M2.2c1.md. Not a complete M2 milestone until visual integration and verification.
+
+## M3.4e · Capienza nelle pause
+
+Ogni seduta accoglie una persona per turno. Prima di registrare una richiesta senza posto, il gioco cerca una seduta utile libera anche in un'altra stanza. Se tutte le alternative convenienti sono occupate, solo la migliore sala riceve la segnalazione. Il dipendente conserva il riposo locale previsto. Nessuna penalità supplementare o prenotazione futura. Il resoconto distingue disponibilità attuale e visite del turno passato. [Confronti e modello](implementation/M3.4e.md).
 
 ## M3.4d · Leggere il campus prima e dopo l'acquisto
 

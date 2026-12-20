@@ -18,6 +18,9 @@ export function equipmentPose(room:Room,index:number):FloorPose|null{
  if(!Number.isSafeInteger(index)||index<0||index>=room.slots.length||index>=room.w*room.h)return null;
  const stored=room.slots[index]?.item?.floorPose;
  if(validEquipmentPose(stored))return {...stored};
+ // The first row contains possible entrance cells. Keep both automatic lounge
+ // pads between the first two rows, clear of the door centre on all four sides.
+ if(room.type==="lounge"&&room.h>=2)return {x:(index+.5)*ROOM_TILE_SIZE,z:ROOM_TILE_SIZE,turn:0};
  return {x:(index%room.w+.5)*ROOM_TILE_SIZE,z:(Math.floor(index/room.w)+.5)*ROOM_TILE_SIZE,turn:0};
 }
 export function roomDoorReservation(room:Room,door:Door|undefined):FloorBounds|null{

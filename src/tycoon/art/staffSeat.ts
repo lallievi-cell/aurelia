@@ -1,10 +1,11 @@
-import {idleSegmentClear,type IdleRoute} from "./staffIdleRoutes.ts";
+import {idleRouteLength,idleSegmentClear,type IdleRoute} from "./staffIdleRoutes.ts";
 import type {BoundsXZ,PointXZ} from "./staffStance.ts";
 export const WELFARE_SEAT_TOP=.32;
 export const WELFARE_ASSET_SCALE=.82;
-export type SeatKind="divano"|"tavolo-mensa";
+export type SeatKind="poltrona"|"divano"|"tavolo-mensa";
 export function welfareSeat(kind:string,index:number){
  if(!Number.isInteger(index)||index<0)return null;
+ if(kind==="poltrona"&&index===0)return {x:0,y:WELFARE_SEAT_TOP,z:.18,yaw:0,approachX:0,approachZ:.84};
  if(kind==="divano"&&index<2)return {x:index===0?-.37:.37,y:WELFARE_SEAT_TOP,z:.20,yaw:0,approachX:index===0?-.37:.37,approachZ:.80};
  if(kind==="tavolo-mensa"&&index<4){
   const x=index%2===0?-.36:.36,z=index<2?-.64:.64;
@@ -30,8 +31,8 @@ export function seatedActivity(kind:SeatKind,time:number,seed:number){
  const period=7+seed*3,t=(Math.max(0,time)+seed*4)%period;
  const sip=kind==="tavolo-mensa"?ease((t-3.1)/.55)*ease((5.1-t)/.55):0;
  const eat=kind==="tavolo-mensa"?ease((t-.3)/.55)*ease((2.7-t)/.55):0;
- const settle=kind==="divano"?ease((t-.6)/.7)*ease((2.8-t)/.7):0;
- const look=kind==="divano"?ease((t-3.4)/.55)*ease((5.3-t)/.55):0;
+ const settle=kind!=="tavolo-mensa"?ease((t-.6)/.7)*ease((2.8-t)/.7):0;
+ const look=kind!=="tavolo-mensa"?ease((t-3.4)/.55)*ease((5.3-t)/.55):0;
  return {sip,eat,settle,look,gesture:sip>.2?"drink":eat>.2?"eat":settle>.2?"settle":look>.2?"look":"relax"};
 }
 
@@ -43,5 +44,18 @@ export function planSeatApproach(home:PointXZ,approach:PointXZ,room:BoundsXZ,obs
  for(const x of [room.minX+.52,room.maxX-.52])for(const z of [home.z,approach.z,(room.minZ+room.maxZ)/2])candidates.push({x,z});
  for(const z of [room.minZ+.52,room.maxZ-.52])for(const x of [home.x,approach.x,(room.minX+room.maxX)/2])candidates.push({x,z});
  const paths=candidates.filter(p=>idleSegmentClear(home,p,room,obstacles,[])&&idleSegmentClear(p,approach,room,obstacles,[])).sort((a,b)=>Math.hypot(a.x-home.x,a.z-home.z)+Math.hypot(a.x-approach.x,a.z-approach.z)-Math.hypot(b.x-home.x,b.z-home.z)-Math.hypot(b.x-approach.x,b.z-approach.z));
- return paths.length?[home,paths[0]!,approach]:null;
+ let best:IdleRoute|null=paths.length?[home,paths[0]!,approach]:null;
+ let bestLength=best?idleRouteLength(best):Infinity;
+ // When entering behind a seat, go around its side via a clear aisle.
+ const lanes=new Set<number>([(room.minX+room.maxX)/2]);
+ for(const b of obstacles){lanes.add(b.minX-.36);lanes.add(b.maxX+.36);}
+ for(const x of lanes){
+   const a={x,z:home.z},b={x,z:approach.z};
+   const length=Math.abs(x-home.x)+Math.abs(home.z-approach.z)+Math.abs(x-approach.x);
+   if(length>=bestLength)continue;
+   if(idleSegmentClear(home,a,room,obstacles,[])&&idleSegmentClear(a,b,room,obstacles,[])&&idleSegmentClear(b,approach,room,obstacles,[])){
+     best=[home,a,b,approach];bestLength=length;
+   }
+ }
+ return best;
 }

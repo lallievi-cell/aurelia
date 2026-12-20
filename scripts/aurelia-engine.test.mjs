@@ -599,7 +599,7 @@ test("M1.2 new quotes distinguish routine, urgent and specialist terms and prese
 const catalog=load("src/tycoon/engine/catalog.ts");
 test("C1.1 all existing catalog definitions pass reference and graph validation",()=>{
   assert.equal(model.ROOMS.length,22);
-  assert.equal(model.GEAR.length,64);
+  assert.equal(model.GEAR.length,65);
   assert.equal(model.TECH.length,25);
   assert.deepEqual(catalog.catalogErrors(),[]);
   const broken=structuredClone(model.TECH);
@@ -3635,4 +3635,93 @@ test("M3.4d break display keeps both legs, no replay after a route reset",()=>{
   const after=staffJourney(reset,reset.staff.find(s=>s.id===op.id));
   assert.notEqual(after?.trace?.kind,"break");
   if(after?.trace)assert.deepEqual(after.trace.cells,[reset.staffMotion[op.id].cell,...reset.staffMotion[op.id].remaining]);
+});
+
+function armchairFixture(){
+  let {game:g}=simulator.setupPilot(model.newGame("Sosta","sintesi",2));
+  g=model.tick(model.tick(g));g.stats.batches=1;
+  g=model.placeRoom(g,"lounge",6,2);
+  g=model.placeCorridor(g,5,2);
+  const id=g.rooms.at(-1).id,op=g.staff.find(s=>s.role==="operator"),qa=g.staff.find(s=>s.role==="qa");
+  for(const s of g.staff)s.energy=48;
+  return {g,id,op,qa,chair:model.installGear(g,id,0,"poltrona")};
+}
+test("M3.4e armchair price, limits, real seating, diagnostics and refund",()=>{
+  const {g,id,chair}=armchairFixture(),room=chair.rooms.at(-1);
+  assert.equal(g.cash-chair.cash,6000);
+  assert.match(model.canInstall(chair,id,1,"poltrona"),/Limite/);
+  assert.equal(model.loungeSeats(chair).length,1);
+  assert.equal(model.loungeSeats(chair)[0].recovery,115);
+  assert.equal(guidance.roomIssue(chair,room).tone,"good");
+  assert.ok(!diagnostics.roomDiagnostics(chair,room).some(x=>x.code==="missing-equipment"));
+  const old=structuredClone(g);delete old.productionReport.loungeMisses;
+  assert.equal(welfareModule.staffWelfare(model.normalize(old)).rooms[0].missed,0);
+  assert.equal(model.loungeSeats(model.normalize(structuredClone(chair))).length,1);
+  const sold=model.removeGear(chair,id,0);
+  assert.equal(sold.cash-chair.cash,2400);
+  assert.equal(model.loungeSeats(sold).length,0);
+  const cut=model.removeCorridor(chair,5,2);
+  assert.equal(model.loungeSeats(cut).length,0);
+  room.halt=2;
+  assert.equal(model.loungeSeats(chair).length,0);
+  assert.deepEqual(model.tick(chair).productionReport.loungeMisses,{});
+});
+test("M3.4e same travel and energy, different capacity and actual time spent seated",()=>{
+  const {g,id,op,qa,chair}=armchairFixture();
+  const solo=model.tick(chair),pair=model.tick(model.installGear(g,id,0,"divano"));
+  assert.equal(Object.keys(solo.productionReport.staffLoungeVisits).length,1);
+  assert.equal(Object.keys(pair.productionReport.staffLoungeVisits).length,2);
+  assert.deepEqual(solo.productionReport.loungeMisses,{[id]:1});
+  assert.deepEqual(pair.productionReport.loungeMisses,{});
+  assert.equal(solo.staff.find(s=>s.id===op.id).energy,85);
+  assert.equal(solo.staff.find(s=>s.id===qa.id).energy,53);
+  assert.equal(pair.staff.find(s=>s.id===qa.id).energy,85);
+  assert.equal(solo.productionReport.staffLoungeVisits[op.id].travel,6/24);
+  assert.equal(pair.productionReport.staffLoungeVisits[op.id].travel,6/24);
+  assert.ok(solo.productionReport.staffRestTime[op.id]<pair.productionReport.staffRestTime[op.id]);
+  assert.equal(presentation.staffPresentation(solo).find(s=>s.staffId===op.id).loungeVisit.seat,0);
+  assert.equal(welfareModule.staffWelfare(solo).rooms[0].missed,1);
+  assert.equal(welfareModule.staffWelfare({...solo,week:solo.week+1}).rooms[0].missed,0);
+  const three=model.installGear(chair,id,1,"divano");
+  assert.equal(model.loungeSeats(three).length,3);
+  assert.deepEqual(model.tick(three).productionReport.loungeMisses,{});
+});
+test("M3.4e no double counting when another room can serve, and no lost seat if travel is impractical",()=>{
+  const {chair,id,op,qa}=armchairFixture();
+  let two=model.placeRoom(chair,"lounge",1,5);
+  const other=two.rooms.at(-1).id;
+  two=model.installGear(two,other,0,"poltrona");
+  const turn=model.tick(two),visits=turn.productionReport.staffLoungeVisits;
+  assert.deepEqual(new Set(Object.values(visits).map(v=>v.roomId)),new Set([id,other]));
+  assert.deepEqual(turn.productionReport.loungeMisses,{});
+  const misses={},used={},plan={};
+  needs.planIdleLoungeVisits(chair,model.loungeSeats(chair),plan,used,{[qa.id]:.95},misses);
+  assert.ok(used[op.id]);assert.deepEqual(misses,{});
+  const tired=armchairFixture().chair;
+  for(const s of tired.staff)s.energy=22;
+  const shift=model.tick(tired);
+  assert.equal(shift.productionReport.loungeMisses[id],1);
+  assert.ok(shift.productionReport.staffRestTime[qa.id]>0);
+});
+test("M3.4e powered coffee caps the chair at 120 and loss of power preserves the passive seat",()=>{
+  const {chair,id,op}=armchairFixture();
+  let coffee=model.installGear(chair,id,1,"caffe");
+  assert.equal(model.loungeSeats(coffee)[0].recovery,120);
+  coffee.tech.push("gmp");
+  coffee=model.installGear(coffee,op.roomId,1,"filtro-pilota");
+  coffee=model.installGear(coffee,op.roomId,2,"cappa");
+  assert.equal(model.gearOn(coffee,id,1),false);
+  assert.equal(model.loungeSeats(coffee)[0].recovery,115);
+  assert.match(guidance.roomIssue(coffee,coffee.rooms.at(-1)).detail,/senza corrente/);
+});
+
+test("M3.4e automatic lounge positions avoid the entrance cell for all door sides",()=>{
+  const {chair,id}=armchairFixture(),pair=model.installGear(chair,id,1,"divano");
+  const room=pair.rooms.find(r=>r.id===id);
+  for(const index of [0,1]){
+    const p=placement.equipmentPose(room,index);
+    assert.equal(p.z,2.4);
+    assert.equal(placement.equipmentMoveQuote(pair,id,index,p).block,null);
+    for(const x of [1.2,3.6])for(const z of [1.2,3.6])assert.ok(Math.hypot(p.x-x,p.z-z)>=1.19);
+  }
 });

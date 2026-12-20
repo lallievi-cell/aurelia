@@ -222,14 +222,14 @@ export const Campus3D: React.FC<Campus3DProps> = ({
     if(selectedStaffId&&!movingRoomId&&!buildPreviewType)campusRef.current?.focusSelectedStaff();
   },[]);
 
-  // Frame the classroom once when opening its sheet, leaving manual pans intact on ticks.
-  const lessonRoom=game.rooms.find(r=>r.id===selectedRoomId&&r.type==="classroom")?.id;
+  // Frame the training or break room once when opening its sheet, leaving manual pans intact on ticks.
+  const serviceRoom=game.rooms.find(r=>r.id===selectedRoomId&&["classroom","lounge","canteen"].includes(r.type))?.id;
   useEffect(()=>{
-    if(active&&lessonRoom&&!selectedStaffId&&!movingRoomId&&!buildPreviewType){
+    if(active&&serviceRoom&&!selectedStaffId&&!movingRoomId&&!buildPreviewType){
       const frame=requestAnimationFrame(()=>campusRef.current?.focusSelectedRoom());
       return ()=>cancelAnimationFrame(frame);
     }
-  },[active,lessonRoom,selectedStaffId,movingRoomId,buildPreviewType]);
+  },[active,serviceRoom,selectedStaffId,movingRoomId,buildPreviewType]);
 
   // Move and demolition are mutually exclusive interaction modes.
   useEffect(() => {

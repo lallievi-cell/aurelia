@@ -9,10 +9,10 @@ import { staffRestRoundTrip } from "@/tycoon/engine/staffMotion";
 export const HORIZONS=[52,104,260] as const;
 export const PROFILES=["idle","base","speed","quality","both","research","overload"] as const;
 export type Profile=typeof PROFILES[number];
-export type LoungeMode="none"|"sofa"|"coffee"|"canteen";
+export type LoungeMode="none"|"chair"|"sofa"|"coffee"|"canteen";
 export type QcPlan="rack"|"none"|"large"|"double"|"staffed";
 export type LayoutPlan="none"|"compact"|"long";
-export type Sample={restVisits?:number;week:number;cash:number;minCash:number;batches:number;scrap:number;onTime:number;qcUtilization:number;lineOccupancy:number;blockedWeeks:number;lateWeeks:number;coreNet:number;capex:number;science:number;tech:number;reconciliationErrors:number;bankrupt:boolean;stop:string|null};
+export type Sample={restVisits?:number;missedVisits?:number;week:number;cash:number;minCash:number;batches:number;scrap:number;onTime:number;qcUtilization:number;lineOccupancy:number;blockedWeeks:number;lateWeeks:number;coreNet:number;capex:number;science:number;tech:number;reconciliationErrors:number;bankrupt:boolean;stop:string|null};
 export type Trial={layoutInvestment?:{mode:LayoutPlan;week:number|null;distance:number|null;factor:number};qcInvestment?:{mode:QcPlan;activationWeek:number|null;secondBenchWeek:number|null;secondAnalystWeek:number|null;stationCapacity:number;analystCapacity:number;actualCapacity:number};landPurchases?:{id:M.ParcelId;week:number;cost:number;cashAfter:number}[];loungeMode?:LoungeMode;profile:Profile;seed:number;setupCost:number;fixedCost:number;firstPayout:number|null;firstUpgrade:number|null;researchWeek:number|null;firstTech:number|null;errors:string[];samples:Sample[];trace:{coreNet:number;batches:number}[]};
 /** Use ordinary purchases and corridor commands; choose a legal compact site by distance. */
 export function buyCalibrationLounge(g:M.Game,mode:Exclude<LoungeMode,"none">):M.Game|string{
@@ -30,7 +30,7 @@ export function buyCalibrationLounge(g:M.Game,mode:Exclude<LoungeMode,"none">):M
       if(typeof next==="string")break;
     }
     if(typeof next==="string")continue;
-    next=M.installGear(next,room.id,0,mode==="canteen"?"tavolo-mensa":"divano");if(typeof next==="string")continue;
+    next=M.installGear(next,room.id,0,mode==="canteen"?"tavolo-mensa":mode==="chair"?"poltrona":"divano");if(typeof next==="string")continue;
     if(mode==="coffee"||mode==="canteen"){next=M.installGear(next,room.id,1,mode==="canteen"?"bancone-mensa":"caffe");if(typeof next==="string")continue;}
     const distances=next.staff.filter(s=>s.roomId&&(s.role==="operator"||s.role==="qa")).map(s=>(staffRestRoundTrip(next as M.Game,s.id,room.id)?.length??1000)*(s.role==="operator"?2:1));
     if(!M.loungeSeats(next).length||!distances.length)continue;
@@ -67,7 +67,7 @@ export function starterTrial(profile:Profile,seed:number,loungeMode:LoungeMode="
     const fixedCost=M.weeklyFixedCost(g).total;
     let firstPayout:number|null=null,firstUpgrade:number|null=null,researchWeek:number|null=null,firstTech:number|null=null;
     const landPurchases:NonNullable<Trial["landPurchases"]>=[];
-    let loungePurchased=false,restVisits=0;
+    let loungePurchased=false,restVisits=0,missedVisits=0;
     const layoutInvestment:NonNullable<Trial["layoutInvestment"]>={mode:layoutPlan,week:null,distance:null,factor:1};
     const qcInvestment:NonNullable<Trial["qcInvestment"]>={mode:qcPlan,activationWeek:null,secondBenchWeek:null,secondAnalystWeek:null,stationCapacity:0,analystCapacity:0,actualCapacity:0};
     let minCash=g.cash,scrap=0,onTime=0,qcUsed=0,qcCapacity=0,occupied=0,lineWeeks=0,blockedWeeks=0,lateWeeks=0,coreNet=0,capex=0,reconciliationErrors=0,stop:string|null=null,elapsed=0;
@@ -76,7 +76,7 @@ export function starterTrial(profile:Profile,seed:number,loungeMode:LoungeMode="
       if(typeof r==="string"){errors.push(label+": "+r);return false;}
       g=r;return true;
     };
-    const snapshot=(week:number):Sample=>({restVisits,week,cash:g.cash,minCash,batches:g.stats.batches,scrap,onTime,qcUtilization:qcCapacity?qcUsed/qcCapacity:0,lineOccupancy:lineWeeks?occupied/lineWeeks:0,blockedWeeks,lateWeeks,coreNet,capex,science:g.science,tech:g.tech.length,reconciliationErrors,bankrupt:!!g.distress?.bankrupt,stop});
+    const snapshot=(week:number):Sample=>({restVisits,missedVisits,week,cash:g.cash,minCash,batches:g.stats.batches,scrap,onTime,qcUtilization:qcCapacity?qcUsed/qcCapacity:0,lineOccupancy:lineWeeks?occupied/lineWeeks:0,blockedWeeks,lateWeeks,coreNet,capex,science:g.science,tech:g.tech.length,reconciliationErrors,bankrupt:!!g.distress?.bankrupt,stop});
     for(let i=1;i<=260;i++){
       if(!stop&&!g.distress?.bankrupt){
         if(g.pendingDecision){
@@ -190,6 +190,7 @@ export function starterTrial(profile:Profile,seed:number,loungeMode:LoungeMode="
             if(firstPayout===null&&g.stats.batches>0)firstPayout=g.week;
             minCash=Math.min(minCash,g.cash);
             const report=g.productionReport!;
+            missedVisits+=Object.values(report.loungeMisses??{}).reduce((sum,n)=>sum+n,0);
             restVisits+=Object.keys(report.staffLoungeVisits??{}).length;
             scrap+=report.scrapped;qcUsed+=report.qcUsed;qcCapacity+=report.qcCapacity;
             onTime+=report.deliveries.filter(d=>(due.get(d.jobId)??-1)>=g.week).length;

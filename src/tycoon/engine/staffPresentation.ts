@@ -1,4 +1,4 @@
-import type { LoungeVisit } from "@/tycoon/engine/staffNeeds";
+import { welfareCapacity, type LoungeVisit } from "@/tycoon/engine/staffNeeds";
 import { staffTaskPlan, type StaffTask } from "@/tycoon/engine/staffTasks";
 import { campusNavigation, type Cell } from "@/tycoon/engine/navigation";
 import { classroomService, gearOn, lotId, type Game, type Staff, type ProductionWork } from "@/tycoon/model";
@@ -36,7 +36,11 @@ export function staffPresentation(g:Game):StaffPresentation[]{
     const cell=copy(m?.cell??fallback),path=(m?.traversed??[cell]).map(copy);
     const row:StaffPresentation={staffId:s.id,role:s.role,roomId:s.roomId,cell,target:m?.target?copy(m.target):null,path,remaining:(m?.remaining??[]).map(copy),replayToken:path.length>1?g.week+":"+s.id+":"+path.map(p=>p.c+","+p.r).join(";"):null,pose:"idle",stationIndex:null,jobId:null,lastWork:null};
     const visit=g.productionReport?.week===g.week?g.productionReport.staffLoungeVisits?.[s.id]:undefined;
-    if(visit&&path.length>visit.arrivalStep&&visit.arrivalStep>0&&g.tiles[path[visit.arrivalStep]?.r]?.[path[visit.arrivalStep]?.c]?.roomId===visit.roomId&&g.rooms.some(r=>r.id===visit.roomId&&["divano","tavolo-mensa"].includes(r.slots[visit.stationIndex]?.item?.defId??"")))row.loungeVisit={...visit};
+    if(visit&&path.length>visit.arrivalStep&&visit.arrivalStep>0){
+      const at=path[visit.arrivalStep]!;
+      const seat=g.rooms.find(r=>r.id===visit.roomId)?.slots[visit.stationIndex]?.item;
+      if(g.tiles[at.r]?.[at.c]?.roomId===visit.roomId&&Number.isInteger(visit.seat)&&visit.seat>=0&&visit.seat<welfareCapacity(seat?.defId))row.loungeVisit={...visit};
+    }
     if(m?.state==="blocked"||t?.intent==="blocked"){row.pose="blocked";return row;}
     if(m?.state==="walking"){row.pose="walking";return row;}
     if(!arrived(g,s))return row;

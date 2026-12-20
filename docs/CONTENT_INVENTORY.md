@@ -1,4 +1,8 @@
 # Content inventory — source audit, 2026-12-15
+## M3.4e · 20 dicembre 2026
+
+22 stanze, **65 attrezzature**, 25 tecnologie e 9 arredi decorativi. [Poltrona Alba](implementation/M3.4e.md), ID `poltrona`, dotazione funzionale per `lounge`. Un esemplare, un posto, 6.000 € all'acquisto e 2.400 € alla rivendita. Nessun consumo o mantenimento. Ingombro misurato 0,92 × 0,81, altezza 0,88. Si acquista dopo la prima consegna nella sala relax, senza ricerca aggiuntiva.
+
 ## M3.4d · 20 dicembre 2026
 
 Le 22 stanze comprendono 21 strutture acquistabili e la Direzione iniziale. Il [catalogo allestito](implementation/M3.4d.md) usa i modelli delle dotazioni esistenti. `src/tycoon/art/roomExamples.ts` elenca gli ID per tipo di stanza. Quantità, prezzi e prerequisiti del catalogo di gioco invariati.

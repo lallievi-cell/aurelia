@@ -49,13 +49,26 @@ export function updateStaffNeeds(g:Game){
 }
 
 export type RestPlan=Record<string,number>;
+export function welfareCapacity(id?:string){
+  return id==="poltrona"?1:id==="divano"?2:id==="tavolo-mensa"?4:0;
+}
 export type LoungeSeat={roomId:string;stationIndex:number;seat:number;recovery:number;moraleBonus?:number};
+// The best reachable but occupied option counts only when no useful alternative
+// exists. A miss does not reduce service or reserve anything for the next turn.
+function chooseSeat<T extends {seat:LoungeSeat}>(choices:T[],used:Set<LoungeSeat>,misses?:Record<string,number>){
+  const choice=choices.find(c=>!used.has(c.seat));
+  if(!choice&&choices.length&&misses){
+    const room=choices[0]!.seat.roomId;
+    misses[room]=(misses[room]??0)+1;
+  }
+  return choice;
+}
 export type LoungeVisit=LoungeSeat&{travel:number;arrivalStep:number;rest:number};
 /** Reserve local rest before work. At most one break per assigned role/room.
  * A sole available worker keeps a positive service window, even at emergency energy.
  * Lounge travel can replace part of the reserved break only when net recovery improves.
  */
-export function planStaffRest(g:Game,seats:LoungeSeat[]=[],visits:Record<string,LoungeVisit>={}):RestPlan{
+export function planStaffRest(g:Game,seats:LoungeSeat[]=[],visits:Record<string,LoungeVisit>={},misses?:Record<string,number>):RestPlan{
   const plan:RestPlan={};
   if(g.stats.batches===0)return plan;
   const groups=new Map<string,Staff[]>();
@@ -71,14 +84,14 @@ export function planStaffRest(g:Game,seats:LoungeSeat[]=[],visits:Record<string,
     const s=crew.filter(s=>s.resting).sort((a,b)=>energyOf(a)-energyOf(b)||a.id.localeCompare(b.id))[0];
     return s?[{s,crew}]:[];
   }).sort((a,b)=>energyOf(a.s)-energyOf(b.s)||a.s.id.localeCompare(b.s.id));
-  const free=[...seats];
+  const reservedSeats=new Set<LoungeSeat>();
   for(const {s,crew} of selected){
     const available=staffWorkFraction(g,s.id);
     const backup=crew.some(p=>p.id!==s.id&&staffWorkFraction(g,p.id)>=0.5);
     const reserved=available*(backup?1:energyOf(s)<=NEEDS.emergency?0.5:0.35);
     plan[s.id]=reserved;
     const paths=new Map<string,ReturnType<typeof staffRestRoundTrip>>();
-    const choices=free.flatMap((seat,index)=>{
+    const choices=seats.flatMap(seat=>{
       if(!paths.has(seat.roomId))paths.set(seat.roomId,staffRestRoundTrip(g,s.id,seat.roomId));
       const path=paths.get(seat.roomId);if(!path)return [];
       const travel=path.length/STEPS_PER_WEEK;
@@ -91,14 +104,14 @@ export function planStaffRest(g:Game,seats:LoungeSeat[]=[],visits:Record<string,
       const rest=pause-travel;
       // Compare recovery per reserved service time to local rest of equal duration.
       const gain=seat.recovery*rest-NEEDS.travelDrain*travel-NEEDS.restRecovery*pause;
-      return rest>0&&gain>1e-8?[{seat,index,path,travel,rest,gain,pause}]:[];
+      return rest>0&&gain>1e-8?[{seat,path,travel,rest,gain,pause}]:[];
     }).sort((a,b)=>b.gain/b.pause-a.gain/a.pause||a.travel-b.travel||a.seat.roomId.localeCompare(b.seat.roomId)||a.seat.stationIndex-b.seat.stationIndex||a.seat.seat-b.seat.seat);
-    const choice=choices[0];
+    const choice=chooseSeat(choices,reservedSeats,misses);
     const before=(g.staffMotion?.[s.id]?.traversed.length??1)-1;
     if(choice&&recordStaffRestTrip(g,s.id,choice.path)){
       plan[s.id]=choice.rest;
       visits[s.id]={...choice.seat,travel:choice.travel,arrivalStep:before+choice.path.length/2,rest:choice.rest};
-      free.splice(choice.index,1);
+      reservedSeats.add(choice.seat);
     }
   }
   return plan;
@@ -113,11 +126,11 @@ export function serviceEfficiency(s:Staff,enabled:boolean){
 /** Use only otherwise idle time after service allocation. No second reservation
  * for a staff member or seat; no changes to work, capacity or completed lots.
  */
-export function planIdleLoungeVisits(g:Game,seats:LoungeSeat[],rest:RestPlan,visits:Record<string,LoungeVisit>,work:Record<string,number>){
+export function planIdleLoungeVisits(g:Game,seats:LoungeSeat[],rest:RestPlan,visits:Record<string,LoungeVisit>,work:Record<string,number>,misses?:Record<string,number>){
   if(g.stats.batches===0||!seats.length)return;
   const key=(v:LoungeSeat)=>v.roomId+":"+v.stationIndex+":"+v.seat;
   const used=new Set(Object.values(visits).map(key));
-  const free=seats.filter(s=>!used.has(key(s)));
+  const reservedSeats=new Set(seats.filter(s=>used.has(key(s))));
   const crew=g.staff.filter(s=>!s.course&&(s.role==="operator"||s.role==="qa")&&s.roomId&&!(rest[s.id]>0)&&!visits[s.id]&&staffWorkFraction(g,s.id)>0)
     .sort((a,b)=>energyOf(a)-energyOf(b)||a.id.localeCompare(b.id));
   for(const s of crew){
@@ -126,20 +139,20 @@ export function planIdleLoungeVisits(g:Game,seats:LoungeSeat[],rest:RestPlan,vis
     const projected=nextNeeds(s,staffWeekTime(worked,priorTravel)).energy;
     if(projected>=70||idle<=0)continue;
     const paths=new Map<string,ReturnType<typeof staffRestRoundTrip>>();
-    const choices=free.flatMap((seat,index)=>{
+    const choices=seats.flatMap(seat=>{
       if(!paths.has(seat.roomId))paths.set(seat.roomId,staffRestRoundTrip(g,s.id,seat.roomId));
       const path=paths.get(seat.roomId);if(!path)return [];
       const travel=path.length/STEPS_PER_WEEK;
       const duration=Math.min(idle-travel,(85-projected+(NEEDS.travelDrain+NEEDS.idleRecovery)*travel)/(seat.recovery-NEEDS.idleRecovery));
       const gain=(seat.recovery-NEEDS.idleRecovery)*duration-(NEEDS.travelDrain+NEEDS.idleRecovery)*travel;
-      return duration>=0.08&&gain>=5?[{seat,index,path,travel,duration,gain}]:[];
+      return duration>=0.08&&gain>=5?[{seat,path,travel,duration,gain}]:[];
     }).sort((a,b)=>b.gain-a.gain||a.travel-b.travel||key(a.seat).localeCompare(key(b.seat)));
-    const choice=choices[0];
+    const choice=chooseSeat(choices,reservedSeats,misses);
     const before=(g.staffMotion?.[s.id]?.traversed.length??1)-1;
     if(choice&&recordStaffRestTrip(g,s.id,choice.path)){
       rest[s.id]=choice.duration;
       visits[s.id]={...choice.seat,travel:choice.travel,arrivalStep:before+choice.path.length/2,rest:choice.duration};
-      free.splice(choice.index,1);
+      reservedSeats.add(choice.seat);
     }
   }
 }
