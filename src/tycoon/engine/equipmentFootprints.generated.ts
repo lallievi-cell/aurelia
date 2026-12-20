@@ -182,6 +182,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "rotors": 0
     }
   ],
+  "docente": [
+    {
+      "width": 1.41,
+      "depth": 0.99,
+      "height": 1.29,
+      "rotors": 0
+    }
+  ],
   "dossier": [
     {
       "width": 1.41,
@@ -347,6 +355,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "width": 1.45,
       "depth": 0.97,
       "height": 1.46,
+      "rotors": 0
+    }
+  ],
+  "lavagna-aula": [
+    {
+      "width": 1.47,
+      "depth": 0.9,
+      "height": 1.42,
       "rotors": 0
     }
   ],
@@ -587,6 +603,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "width": 1.41,
       "depth": 0.99,
       "height": 1.32,
+      "rotors": 0
+    }
+  ],
+  "simulatore": [
+    {
+      "width": 1.41,
+      "depth": 0.99,
+      "height": 1.29,
       "rotors": 0
     }
   ],

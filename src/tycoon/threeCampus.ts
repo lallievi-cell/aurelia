@@ -105,6 +105,7 @@ const ROOM_THEMES: Record<
   }
 > = {
   lounge: {floor:0xe7d8bf,wall:0x688675,accent:0xb28a58,trim:0x466c42,name:"Sala relax",grade:"AREA PERSONALE",motif:"office"},
+  classroom: {floor:0xe7cfa9,wall:0x52788f,accent:0xe5ae56,trim:0x2f516c,name:"Aula di formazione",grade:"SCUOLA INTERNA",motif:"office"},
   canteen: {floor:0xe8dbb6,wall:0xc28953,accent:0xa46a37,trim:0x785134,name:"Mensa",grade:"AREA PERSONALE",motif:"office"},
   hq: { floor: 0xf8fafc, wall: 0x1b7a64, accent: 0xc88812, trim: 0x8a5a34, name: "Direzione Generale", grade: "EXECUTIVE HQ", motif: "office" },
   gown: { floor: 0xf1f5f9, wall: 0x4a6b63, accent: 0x0284c7, trim: 0x38bdf8, name: "Spogliatoio Airlock", grade: "ISO 7 / CNC", motif: "sterile" },
@@ -1977,7 +1978,7 @@ export class ThreeCampus {
     }else{
     const {width:benchW,depth:benchD,x:benchX,z:benchZ}=bench;
     const benchH = 0.48;
-    const familyWarm = room.type === "lounge" || room.type === "canteen" || room.type === "regulatory";
+    const familyWarm = room.type === "lounge" || room.type === "classroom" || room.type === "canteen" || room.type === "regulatory";
     const bodyCol = familyWarm ? 0xb78c62 : room.type === "power" || room.type === "water" ? 0x6f8486 : 0xc8d4d2;
     const bodyMetal = familyWarm ? 0 : room.type === "power" || room.type === "water" ? 0.25 : 0.32;
     const bodyRough = familyWarm ? 0.78 : 0.56;
@@ -2071,6 +2072,7 @@ export class ThreeCampus {
 
     if(activity&&activity.kind!=="idle"&&this.overlayMode==="normal"){
       const badge=this.activityLabel(activity.label,activity.kind==="blocked"||activity.kind==="waiting"?"#a96516":"#146c58");
+      badge.userData.lesson=room.type==="classroom";
       badge.position.set(0,wallHeight+.65,0);
       roomRoot.add(badge);
       this.roomLabels.push({id:room.id,sprite:badge,priority:activity.kind==="blocked"?3:activity.kind==="waiting"?2:1});
@@ -2451,7 +2453,8 @@ export class ThreeCampus {
     const labelWidth=Math.max(94,Math.min(152,3.2*pixelsPerUnit));
     const labelHeight=labelWidth/4;
     const point=new THREE.Vector3();
-    const candidates=this.roomLabels.map(({id,sprite,priority})=>{
+    // The selected classroom already shows its progress in the room sheet.
+    const candidates=this.roomLabels.filter(({sprite,id})=>id!==this.selectedRoomId||!sprite.userData.lesson).map(({id,sprite,priority})=>{
       sprite.getWorldPosition(point);point.project(this.camera);
       sprite.scale.set(labelWidth/pixelsPerUnit,labelHeight/pixelsPerUnit,1);
       return {id,x:(point.x+1)*width/2,y:(1-point.y)*height/2,width:labelWidth,height:labelHeight,priority:priority+(id===this.selectedRoomId?10:0)};

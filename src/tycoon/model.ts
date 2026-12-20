@@ -20,7 +20,7 @@ import { addFloating } from "@/tycoon/floating";
 import { type FinanceState, type InvestmentRound, initialFinanceState, calculateCreditRating, roundEquityPercent, dilutedFounderOwnership } from "@/tycoon/finance";
 import { type DecisionEvent, DECISION_EVENTS } from "@/tycoon/events";
 import { normalizeNeeds, updateStaffNeeds, arrivedWorkTime, planStaffRest, planIdleLoungeVisits, serviceTime, serviceEfficiency, type RestPlan, type LoungeSeat, type LoungeVisit } from "@/tycoon/engine/staffNeeds";
-import { type VeteranPerk, grantStaffWorkXP } from "@/tycoon/staff_xp";
+import { type VeteranPerk, grantStaffWorkXP, xpForSkill } from "@/tycoon/staff_xp";
 import { calculateEnterpriseValuation, currentRank, RANKS } from "@/tycoon/valuation";
 import { ACHIEVEMENTS_LIST } from "@/tycoon/achievements";
 
@@ -56,6 +56,7 @@ export type RoomType =
   | "power"
   | "water"
   | "lounge"
+  | "classroom"
   | "canteen";
 export type TechId =
   | "gmp"
@@ -139,6 +140,7 @@ export type Staff = {
   energy?: number;
   resting?: boolean;
   veteran?: VeteranPerk;
+  course?: { home:string|null; modules:number; returning?:boolean };
 };
 export type Client = { id: string; name: string; trust: number; taste: Tier; note: string; last: number };
 export type ContractKind="routine"|"rush"|"specialist";
@@ -397,7 +399,7 @@ export function roomAllowedOnLand(g:Pick<Game,"layoutVersion">,def:RoomDef,id:Pa
 export const TECH: TechDef[] = [
   { id: "gmp", era: "early", branch: "casa", name: "GMP di base", blurb: "Apre lo spogliatoio. La qualità sale di 4.", deep: "Con gli armadietti, uno scarto è un filo più raro.", cash: 28_000, sci: 5, need: [] },
   { id: "acquisti", era: "early", branch: "casa", name: "Ufficio acquisti", blurb: "Amplia il magazzino e sblocca transpallet e banco accettazione. Nel campus esteso le tratte brevi accelerano i nuovi ordini.", deep: "API, solvente ed eccipiente costano il 4% in meno.", cash: 24_000, sci: 4, need: [] },
-  { id: "formazione", era: "early", branch: "casa", name: "Formazione", blurb: "Puoi far crescere l'abilità delle persone.", deep: "Formare costa il 15% in meno.", cash: 20_000, sci: 4, need: [] },
+  { id: "formazione", era: "early", branch: "casa", name: "Formazione", blurb: "Forma subito il personale o costruisci un’aula dopo il primo lotto.", deep: "Formare costa il 15% in meno.", cash: 20_000, sci: 4, need: [] },
   { id: "commerciale", era: "early", branch: "casa", name: "Sala contratti", blurb: "In direzione entra la sala. Un commerciale lì alza la paga dell'8%.", deep: "Lo stesso commerciale porta l'aumento all'11%.", cash: 30_000, sci: 5, need: ["gmp"] },
   { id: "reattore50", era: "early", branch: "impianto", name: "Reattore 50 L", blurb: "Il pilota sale di livello e regge i contratti standard.", deep: "Il locale pilota lavora il 6% più svelto.", cash: 70_000, sci: 8, need: ["gmp"] },
   { id: "classeC", era: "mid", branch: "impianto", name: "Classe C", blurb: "Apre il lotto produzione e l'impianto GMP.", deep: "L'impianto acceso va il 5% più svelto.", cash: 140_000, sci: 12, need: ["reattore50"] },
@@ -424,6 +426,7 @@ export const TECH: TechDef[] = [
 
 export const ROOMS: RoomDef[] = [
   { type: "canteen", name: "Mensa", blurb: "Tavoli e bancone ristoro per recuperare energia e migliorare il morale, con quattro posti per tavolo.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 55_000, upkeep: 1_200, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: null, max: 3, role: null, roleLabel: "", need: {} },
+  { type: "classroom", name: "Aula di formazione", blurb: "Una persona alla volta. Installa postazione docente e lavagna. Il simulatore dimezza le lezioni.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 48_000, upkeep: 900, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "formazione", max: 1, role: null, roleLabel: "1 partecipante", need: {} },
   { type: "lounge", name: "Sala relax", blurb: "Con un divano il personale recupera energia durante le pause. Il caffè migliora il recupero.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 30_000, upkeep: 300, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: null, max: 4, role: null, roleLabel: "", need: {} },
   { type: "hq", name: "Direzione", blurb: "Già in piedi.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 0, upkeep: 12_000, parcels: ["fondazione"], tech: null, max: 1, role: "commercial", roleLabel: "Commerciali", need: {} },
   { type: "gown", name: "Spogliatoio", blurb: "Serve prima dell'impianto e della suite.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 40_000, upkeep: 2_000, parcels: ["fondazione", "produzione"], tech: "gmp", max: 1, role: null, roleLabel: "", need: { 2: "badge" } },
@@ -447,6 +450,9 @@ export const ROOMS: RoomDef[] = [
 ];
 
 export const GEAR: GearDef[] = [
+  { id: "docente", name: "Postazione docente", kind: "machine", room: "classroom", tech: "formazione", cost: 16_000, upkeep: 0, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "lavagna-aula", name: "Lavagna didattica", kind: "furn", room: "classroom", tech: "formazione", cost: 8_000, upkeep: 0, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "simulatore", name: "Simulatore", kind: "machine", room: "classroom", tech: "formazione", cost: 34_000, upkeep: 400, kw: 2, supply: 0, maxLevel: 1, limit: 1 },
   { id: "tavolo-mensa", name: "Tavolo con sedute", kind: "furn", room: "canteen", tech: null, cost: 14_000, upkeep: 0, kw: 0, supply: 0, maxLevel: 1, limit: 2 },
   { id: "bancone-mensa", name: "Bancone ristoro", kind: "util", room: "canteen", tech: null, cost: 24_000, upkeep: 800, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "divano", name: "Divano", kind: "furn", room: "lounge", tech: null, cost: 10_000, upkeep: 0, kw: 0, supply: 0, maxLevel: 1, limit: 2 },
@@ -766,6 +772,14 @@ export function normalize(input: unknown): Game | null {
     if(!Array.isArray(room.decor))delete room.decor;
     else room.decor=room.decor.filter(id=>!!decorDef(id)).slice(0,MAX_ROOM_DECOR);
   }
+  for(const person of g.staff){
+    if(!person.course)continue;
+    const c=person.course;
+    if(!g.rooms.some(r=>r.id===person.roomId&&r.type==="classroom")||!Number.isInteger(c.modules)||c.modules<0||c.modules>2){
+      delete person.course;
+      if(g.rooms.some(r=>r.id===person.roomId&&r.type==="classroom"))person.roomId=null;
+    }
+  }
   migrateNavigation(g);
   refreshStaffMotion(g);
   return g;
@@ -886,7 +900,7 @@ export type PowerReport = { supply: number; demand: number; off: { roomId: strin
 
 export function powerReport(g: Game): PowerReport {
   let supply = BALANCE.foundation.power + (hasMastery(g, "utilities") && g.rooms.some((r) => r.type === "power" && r.halt === 0 && roomOnline(g, r)) ? 2 : 0);
-  const loads: { roomId: string; index: number; kw: number; supply: number }[] = [];
+  const loads: { roomId: string; index: number; kw: number; supply: number; optional:boolean }[] = [];
   for (const room of g.rooms) {
     if (!roomOnline(g, room) || room.halt > 0) continue;
     room.slots.forEach((slot, index) => {
@@ -895,11 +909,12 @@ export function powerReport(g: Game): PowerReport {
       if (def.supply > 0) supply += def.supply * slot.item.level * (def.id === "trasformatore" ? room.level : 1);
       else if (def.kw > 0) {
         const kw = def.id === "reattore" ? 2 + slot.item.level : def.kw;
-        loads.push({ roomId: room.id, index, kw, supply: 0 });
+        loads.push({ roomId: room.id, index, kw, supply: 0, optional:def.id==="simulatore" });
       }
     });
   }
-  loads.sort((a, b) => b.kw - a.kw);
+  // The optional simulator must never starve the core classroom or a running line.
+  loads.sort((a,b)=>Number(a.optional)-Number(b.optional)||b.kw-a.kw);
   const off: { roomId: string; index: number }[] = [];
   let left = supply;
   let demand = 0;
@@ -1050,7 +1065,7 @@ export function roomBaseUpkeep(room:Pick<Room,"type"|"w"|"h"|"customArea">){retu
 export function canPlace(g: Game, type: RoomType, c: number, r: number,size?:RoomSize) {
   const def = roomDef(type);
   if (type === "hq") return "La direzione c'è già.";
-  if((type==="lounge"||type==="canteen")&&g.stats.batches===0)return "Disponibile dopo il primo lotto consegnato.";
+  if((type==="lounge"||type==="canteen"||type==="classroom")&&g.stats.batches===0)return "Disponibile dopo il primo lotto consegnato.";
   if (def.tech && !hasTech(g, def.tech)) return `Prima la tecnica «${techDef(def.tech).name}».`;
   if (countType(g, type) >= maxRooms(g, type)) return "Non puoi averne un'altra.";
   if(size&&(flexibleRoomShell(g,type)?!roomSizeAllowed(type,size):size.w!==def.w||size.h!==def.h))return "Dimensioni non consentite.";
@@ -1125,6 +1140,7 @@ export function removeRoom(g: Game, id: string) {
   const next = structuredClone(g) as Game;
   const room = next.rooms.find((r) => r.id === id);
   if (!room || room.type === "hq") return g;
+  if (room.type==="classroom"&&next.staff.some(s=>s.course&&s.roomId===id))return "Attendi il rientro del partecipante.";
   if (room.slots.some((s) => s.item)) return "Prima togli macchine e arredi.";
   if (next.jobs.some((j) => j.roomId === id)) return "C'è un lotto in corso.";
   for (const s of next.staff) if (s.roomId === id) s.roomId = null;
@@ -1805,6 +1821,7 @@ export function assign(g: Game, staffId: string, roomId: string | null) {
   const next = structuredClone(g) as Game;
   const member = next.staff.find((s) => s.id === staffId);
   if (!member) return g;
+  if(member.course)return "Attendi il rientro dalla formazione o ritira la persona dal corso.";
   if (roomId) {
     const room = next.rooms.find((r) => r.id === roomId);
     if (!room) return g;
@@ -1826,6 +1843,7 @@ export function train(g: Game, id: string) {
   const next = structuredClone(g) as Game;
   const member = next.staff.find((s) => s.id === id);
   if (!member) return g;
+  if(member.course)return "La persona è già in formazione.";
   if (member.skill >= 6) return "È già al massimo.";
   const cost = trainCost(next, member.skill);
   if (next.cash < cost) return "Cassa insufficiente.";
@@ -1834,6 +1852,99 @@ export function train(g: Game, id: string) {
   member.salary = Math.round(member.salary * 1.08);
   pushLog(next, `${member.name} sale ad abilità ${member.skill}.`, "good");
   return next;
+}
+
+export function classroomService(g:Game,room:Room){
+  const active=(id:string)=>room.slots.some((s,i)=>s.item?.defId===id&&gearOn(g,room.id,i));
+  const student=g.staff.find(s=>s.roomId===room.id&&s.course);
+  const block=room.type!=="classroom"?"Seleziona un’aula.":
+    !roomOnline(g,room)?"Collega l’aula alla direzione.":room.halt>0?"Aula in pausa.":
+    !active("docente")?"Installa e alimenta la postazione docente (1 kW).":
+    !active("lavagna-aula")?"Installa la lavagna didattica.":null;
+  return {student,block,rate:block?0:active("simulatore")?2:1};
+}
+export function courseQuote(g:Game,room:Room,s:Staff){
+  const {student,block,rate}=classroomService(g,room);
+  const cost=Math.round(trainCost(g,s.skill)*BALANCE.training.feeShare);
+  const home=g.rooms.find(r=>r.id===s.roomId);
+  const reason=!hasTech(g,"formazione")?"Ricerca Formazione.":!g.stats.batches?"Consegna il primo lotto.":
+    student||s.course?"Aula già occupata.":s.skill>=6?"Livello massimo.":block||
+    (home&&!roomOnline(g,home)?"Collega prima il reparto di partenza.":g.cash<cost?"Cassa insufficiente.":null);
+  return {cost,rate,reason,shortfall:g.cash<cost,home,uncovered:!!home&&staffIn(g,home.id,s.role).length===1,
+    xp:Math.max(0,xpForSkill(s.skill)-(s.xp??0)),salary:Math.round(s.salary*1.08)};
+}
+export function startCourse(g:Game,roomId:string,id:string):Game|string{
+  const room=g.rooms.find(r=>r.id===roomId&&r.type==="classroom"),person=g.staff.find(s=>s.id===id);
+  if(!room||!person)return "Seleziona aula e partecipante.";
+  const q=courseQuote(g,room,person);
+  if(q.reason)return q.reason;
+  const next=structuredClone(g),s=next.staff.find(s=>s.id===id)!;
+  s.course={home:s.roomId,modules:0};
+  s.roomId=roomId;
+  refreshStaffMotion(next);
+  if(next.staffMotion?.[id]?.state==="blocked")return "Libera il percorso verso l’aula.";
+  postCash(next,"staff",-q.cost);
+  pushLog(next,s.name+" si dirige in aula. Corso da "+euro(q.cost)+".","info");
+  return next;
+}
+export function withdrawCourse(g:Game,id:string):Game|string{
+  const next=structuredClone(g),s=next.staff.find(s=>s.id===id);
+  if(!s?.course||s.course.modules>=2||s.course.returning)return "Nessun corso da interrompere.";
+  s.course.returning=true;
+  pushLog(next,s.name+" ha interrotto il corso senza rimborso.","info");
+  prepareCourseReturns(next);
+  refreshStaffMotion(next);
+  return next;
+}
+export function courseStatus(g:Game,s:Staff){
+  const c=s.course,room=g.rooms.find(r=>r.id===s.roomId);
+  if(!c||!room)return "";
+  if(g.staffMotion?.[s.id]?.state==="blocked")return "Percorso interrotto. Ripristina il collegamento.";
+  if(c.returning)return "Rientro al reparto in corso.";
+  if(c.modules===2)return "Corso completato. Rientro la prossima settimana.";
+  const {block}=classroomService(g,room);
+  if(block)return "Corso sospeso. "+block;
+  return g.staffMotion?.[s.id]?.state==="walking"?"In cammino verso l’aula.":"In aula · "+c.modules+"/2 moduli completati.";
+}
+function prepareCourseReturns(g:Game){
+  for(const s of g.staff){
+    const c=s.course;
+    if(!c||(!c.returning&&c.modules<2))continue;
+    const home=g.rooms.find(r=>r.id===c.home&&roomDef(r.type).role===s.role);
+    if(!home||staffIn(g,home.id).length>=slotsFor(home)){
+      delete s.course;
+      s.roomId=null;
+      pushLog(g,s.name+" torna disponibile in direzione.","info");
+    }else c.returning=true;
+  }
+}
+function finishCourseReturns(g:Game){
+  for(const s of g.staff){
+    if(s.course?.returning&&g.staffMotion?.[s.id]?.state==="arrived"){
+      s.roomId=s.course.home;
+      delete s.course;
+      pushLog(g,s.name+" è di nuovo in servizio.","good");
+    }
+  }
+}
+function teachCourses(g:Game){
+  for(const s of g.staff){
+    const c=s.course;
+    if(!c||c.returning||c.modules>=2||staffWorkFraction(g,s.id)<0.5)continue;
+    const room=g.rooms.find(r=>r.id===s.roomId&&r.type==="classroom");
+    if(!room)continue;
+    const {rate}=classroomService(g,room);
+    if(!rate)continue;
+    c.modules=Math.min(2,c.modules+rate);
+    g.productionReport!.staffWorkTime![s.id]=0.5;
+    if(c.modules===2&&s.skill<6){
+      s.xp=Math.max(s.xp??0,xpForSkill(s.skill));
+      s.skill++;
+      s.salary=Math.round(s.salary*1.08);
+      pushLog(g,s.name+" completa il corso. Abilità "+s.skill+".","good");
+      addFloating("Livello "+s.skill,"gold",room.c,room.r);
+    }
+  }
 }
 
 export function seatsFor(g: Game, member: Staff) {
@@ -1850,6 +1961,7 @@ export function seatsFor(g: Game, member: Staff) {
   });
 }
 export function dutyOf(g: Game, member: Staff) {
+  if(member.course)return courseStatus(g,member);
   if (!member.roomId) {
     const bench: Record<Role, string> = {
       operator: "In panchina. Senza un operatore la linea non parte.",
@@ -2954,7 +3066,7 @@ function produce(g: Game) {
         if (job.done >= job.batches) {
           const client = g.clients.find((c) => c.id === job.clientId);
           if (client) {
-            const warm = job.scrap === 0 && g.staff.some((member) => member.trait === "negoziatore" && member.role === "commercial" && member.roomId);
+            const warm = job.scrap === 0 && g.staff.some((member) => member.trait === "negoziatore" && member.role === "commercial" && !member.course && member.roomId);
             client.trust = clamp(client.trust + (job.scrap > 0 ? 2 : 8) + (warm ? 1 : 0), 0, 100);
             client.last = g.week;
           }
@@ -3032,7 +3144,7 @@ export function trialRisk(g: Game, program: Program) {
   if (hasGear(g, "biostat")) chance -= 0.06;
   if ((program.heat ?? 0) >= 3) chance += 0.04;
   if (hasMastery(g, "clinica3")) chance -= 0.03;
-  if (g.staff.some((member) => member.role === "clinical" && member.trait === "calmo" && member.roomId)) chance -= 0.015;
+  if (g.staff.some((member) => member.role === "clinical" && member.trait === "calmo" && !member.course && member.roomId)) chance -= 0.015;
   return clamp(chance, BALANCE.clinical.minRisk, BALANCE.clinical.maxRisk);
 }
 export function licenseValue(program: Program, g?: Game) {
@@ -3301,7 +3413,7 @@ export function advanceProgram(g: Game, id: string, authorityId?: string) {
     program.waiting = false;
     program.progress = 0;
     program.authority = authority.name;
-    const staffed = next.staff.some((s) => s.role === "regulatory" && s.roomId);
+    const staffed = next.staff.some((s) => s.role === "regulatory" && !s.course && s.roomId);
     const cut = (staffed ? 2 : 0) + (itemLevel(next, "dossier") >= 2 ? 2 : 0) + (hasMastery(next, "affari") ? 1 : 0);
     program.reviewLeft = Math.max(3, authority.weeks - cut);
     pushLog(next, `${program.code} è da ${authority.name}.`, "info");
@@ -3447,7 +3559,7 @@ function upkeep(g: Game) {
 
   // Work experience & morale progression for assigned staff
   for (const s of g.staff) {
-    if (s.roomId) {
+    if (s.roomId && !s.course) {
       const room = g.rooms.find((r) => r.id === s.roomId);
       if (room && roomOnline(g, room) && room.halt === 0) {
         const res = grantStaffWorkXP(s, true);
@@ -3601,7 +3713,7 @@ function markGoals(g: Game) {
   if (g.tiles.flat().filter((t) => t.corridor).length >= 6) give("corr", "Il corridoio cammina.", 15_000);
   if (hasGear(g, "scaffale")) give("wh", "Il magazzino tiene qualcosa.", 25_000);
   if (hasGear(g, "reattore")) give("line", "Il reattore è acceso.", 30_000);
-  if (g.staff.some((s) => s.role === "operator" && s.roomId)) give("op", "Operatore in stanza.", 20_000);
+  if (g.staff.some((s) => s.role === "operator" && !s.course && s.roomId)) give("op", "Operatore in stanza.", 20_000);
   if (g.jobs.length || g.stats.batches) give("job", "Contratto firmato.", 20_000);
   if (g.stats.batches > 0) give("batch", "Primo lotto uscito.", 40_000);
   if (hasGear(g, "bilancia")) give("qc", "QC minimo in casa.", 15_000);
@@ -3652,8 +3764,11 @@ export function tick(g: Game) {
   const collected=collectReceivables(next);
   if(collected) pushLog(next,"Incassate fatture: "+euro(collected)+".","good");
   upkeep(next);
+  prepareCourseReturns(next);
   refreshStaffMotion(next,true);
+  finishCourseReturns(next);
   produce(next);
+  teachCourses(next);
   updateStaffNeeds(next);
   research(next);
   commerce(next);
@@ -3872,6 +3987,9 @@ export function skipLesson(g: Game) {
 
 export function gearNote(id: string) {
   const notes: Record<string, string> = {
+    docente:"Videolezioni per una persona alla volta. Servono anche una lavagna e 1 kW.",
+    "lavagna-aula":"Necessaria insieme alla postazione docente. Il corso dura due lezioni.",
+    simulatore:"Con 2 kW svolgi entrambi i moduli in una lezione. Senza corrente il corso continua a ritmo normale.",
     "tavolo-mensa":"Quattro posti per le pause automatiche. Richiede un bancone ristoro operativo nella stessa mensa.",
     "bancone-mensa":"Rende utilizzabili i tavoli della mensa; recupero energia rapido, richiede 1 kW.",
     divano:"Due posti per le pause automatiche; la sala relax favorisce il morale.",
@@ -3922,6 +4040,7 @@ export function gearNote(id: string) {
 }
 
 export function roomLevelNote(type: RoomType) {
+  if(type==="classroom")return "Un partecipante alla volta. Solo il simulatore accelera il corso.";
   if(type==="canteen"||type==="lounge")return "La capacità dipende dai posti installati, non dal livello della stanza.";
   if (type === "pilot" || type === "plant" || type === "sterile") return "Ogni livello rende la linea circa il 6% più svelta. Il mantenimento sale. Al 3 entra un posto in più.";
   if (type === "warehouse") return "Gli scaffali tengono di più. Il mantenimento sale. Al 3 entra un posto in più.";

@@ -1,3 +1,13 @@
+## 2026-12-20 — M3.4c · Aula di formazione
+
+**Ripresa** · Ramo `aurelia-v2/m34c-training-room`, base [#179, 0790406](https://github.com/lallievi-cell/aurelia/pull/179). Verifiche e [pubblicazione Pages](https://github.com/lallievi-cell/aurelia/actions/runs/50633750001) di M3.4b riuscite. Controllare PR e Pages di M3.4c prima della prossima modifica.
+
+**Da provare** · Dopo il primo lotto e la ricerca Formazione, scegliere un dipendente in Staff e usare “Trova spazio per l’aula”. Costruire in Benessere, installare postazione docente e lavagna. Confrontare i due prezzi, iscrivere il dipendente, controllare il turno scoperto e il rientro. Provare il simulatore con e senza 2 kW liberi. [Regole e prova economica](implementation/M3.4c.md).
+
+**Codice e prove** · model, staffCareer, activity, staffMotion e staffNeeds gestiscono iscrizione, percorso e ripresa del lavoro. Classroom, AureliaGame e Campus3D collegano carriera, stanza e scena. Superati 336 test, controllo ingombri, TypeScript ed entrambe le build. Chromium a 390×844 e 1366×768 copre costruzione, dotazioni, iscrizione, salvataggio, rientro e simulatore. In 20 confronti su linea singola con un solo corso la mediana delle consegne a 260 settimane scende di un lotto. Restano da misurare corsi ripetuti e sostituzioni su campus a più linee e da provare un telefono fisico.
+
+**Prossimo passo M3.4d** · Selezionare una persona nella vista 3D e seguirne il percorso reale verso il servizio, una pausa o l'aula e al ritorno. Distinguere il tempo di viaggio dall'attività e mostrare se il reparto rimane scoperto. Riutilizzare i percorsi esistenti senza introdurre penalità aggiuntive.
+
 ## 2026-12-20 — M3.4b · Portacampioni nel QC
 
 **Ripresa** · Ramo `aurelia-v2/m34b-qc-rack`, base [#178, e2582c2](https://github.com/lallievi-cell/aurelia/pull/178). Quattro verifiche della PR precedente e [pubblicazione Pages](https://github.com/lallievi-cell/aurelia/actions/runs/50629641633) riuscite. Controllare PR e Pages di M3.4b prima della prossima modifica.

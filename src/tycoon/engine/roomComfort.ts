@@ -29,7 +29,7 @@ export type RoomDecorDef = {
 export const MAX_ROOM_DECOR = 4;
 
 /** Non-classified office and hospitality areas where plants, wood & textiles are allowed. */
-const OFFICE_ROOMS = new Set(["hq", "lounge", "canteen", "regulatory"]);
+const OFFICE_ROOMS = new Set(["hq", "lounge", "canteen", "classroom", "regulatory"]);
 
 /** Classified GMP, cleanroom, lab and gowning zones with strict contamination control. */
 const CLEANROOM_ROOMS = new Set([
@@ -44,6 +44,7 @@ const QUALITY_BOARD_ROOMS = new Set([
 const BASE_COMFORT: Partial<Record<string, number>> = {
   hq: 52,
   lounge: 52,
+  classroom: 50,
   canteen: 52,
   regulatory: 52,
   phase1: 48,

@@ -61,6 +61,7 @@ export function planStaffRest(g:Game,seats:LoungeSeat[]=[],visits:Record<string,
   const groups=new Map<string,Staff[]>();
   for(const s of g.staff){
     if(s.role!=="operator"&&s.role!=="qa")continue;
+    if(s.course)continue;
     s.resting=!!s.roomId&&wantsRest(energyOf(s),s.resting===true);
     if(!s.roomId||staffWorkFraction(g,s.id)<=0)continue;
     const key=s.roomId+":"+s.role;
@@ -117,7 +118,7 @@ export function planIdleLoungeVisits(g:Game,seats:LoungeSeat[],rest:RestPlan,vis
   const key=(v:LoungeSeat)=>v.roomId+":"+v.stationIndex+":"+v.seat;
   const used=new Set(Object.values(visits).map(key));
   const free=seats.filter(s=>!used.has(key(s)));
-  const crew=g.staff.filter(s=>(s.role==="operator"||s.role==="qa")&&s.roomId&&!(rest[s.id]>0)&&!visits[s.id]&&staffWorkFraction(g,s.id)>0)
+  const crew=g.staff.filter(s=>!s.course&&(s.role==="operator"||s.role==="qa")&&s.roomId&&!(rest[s.id]>0)&&!visits[s.id]&&staffWorkFraction(g,s.id)>0)
     .sort((a,b)=>energyOf(a)-energyOf(b)||a.id.localeCompare(b.id));
   for(const s of crew){
     const available=staffWorkFraction(g,s.id),worked=Math.min(available,Math.max(0,work[s.id]??0));

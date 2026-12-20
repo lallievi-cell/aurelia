@@ -17,6 +17,10 @@ export function roomDiagnostics(g:Game,room:Room):RoomDiagnostic[]{
  const on=(id:string)=>room.slots.some((s,i)=>s.item?.defId===id&&gearOn(g,room.id,i));
  const campusOn=(id:string)=>g.rooms.some(r=>r.slots.some((s,i)=>s.item?.defId===id&&gearOn(g,r.id,i)));
  const required:Partial<Record<Room["type"],string[]>>={pilot:["reattore"],plant:["reattore-gmp"],sterile:["bioreattore"],qc:["bilancia","hplc"],discovery:["banco"],canteen:["bancone-mensa"],lounge:["divano"]};
+ if(room.type==="classroom"){
+  const missing=["docente","lavagna-aula"].filter(id=>!room.slots.some(s=>s.item?.defId===id));
+  if(missing.length)add("classroom-gear","blocked","Completa l’aula",missing.map(id=>gearDef(id).name).join(" e ")+".",equipment());
+ }
  const needed=required[room.type];
  if(needed&&!room.slots.some(s=>s.item&&needed.includes(s.item.defId)))add("missing-equipment","blocked","Attrezzatura necessaria mancante",needed.map(id=>gearDef(id).name).join(" oppure ")+".",equipment());
  const off=powerReport(g).off.filter(s=>s.roomId===room.id);

@@ -78,7 +78,8 @@ export function refreshStaffMotion(g:Game,advance=false,station?:{room:Room;capa
   const plans=g.staff.map(s=>{
     const old=existing[s.id];
     const start=validCell(g,old?.cell)?{...old.cell}:entrance(hq,nav);
-    const assigned=s.roomId?g.rooms.find(r=>r.id===s.roomId):hq;
+    const destination=s.course?.returning?s.course.home:s.roomId;
+    const assigned=destination?g.rooms.find(r=>r.id===destination):hq;
     const target=assigned&&nav.rooms.has(assigned.id)?entrance(assigned,nav):null;
     let access:StaffMotion["access"];
     let path:Cell[]|null=null;

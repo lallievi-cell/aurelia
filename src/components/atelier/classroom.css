@@ -1,0 +1,14 @@
+.campus-course{display:grid;gap:8px;min-width:0;padding:12px;border:1px solid #b2c8bc;border-left:4px solid #537d8d;background:#fcf9ee;border-radius:12px;color:#213e3b;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.course-heading,.course-candidate{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+.course-heading strong{font:700 17px Georgia,serif}
+.course-heading span,.course-candidate b{color:#33596a;font-size:12px;font-weight:700}
+.course-steps{display:flex;gap:4px}
+.course-steps i{flex:1;background:#d7dfd9;border-radius:2px;height:7px}
+.course-steps i[data-done=true]{background:#237963}
+.course-candidate,.course-back,.course-enrol,.campus-course summary{width:100%;min-height:44px;padding:9px 10px;border-radius:9px;cursor:pointer;font-size:14px}
+.course-back,.course-candidate{background:#e2ece4;border:1px solid #b2c8bc;color:#294a44;text-align:left}
+.course-candidate small{display:block}
+.course-candidate:hover,.course-back:hover{background:#c9e2d4}
+.course-enrol{background:#1b6458;color:white;font-weight:700}
+.course-enrol:disabled{background:#5f716d;cursor:default}
+.campus-course .course-warning{background:#fae8c1;color:#754216;padding:8px;border-radius:6px}

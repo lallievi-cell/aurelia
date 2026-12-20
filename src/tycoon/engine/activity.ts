@@ -1,10 +1,18 @@
 import { campusNavigation, doorRoute, type Cell } from "@/tycoon/engine/navigation";
-import { gearOn, gearOperational, qcRack, productionStatus, qcRoomCapacity, roomOnline, researchPlan, type Game, type Room } from "@/tycoon/model";
+import { classroomService, gearOn, gearOperational, qcRack, productionStatus, qcRoomCapacity, roomOnline, researchPlan, type Game, type Room } from "@/tycoon/model";
 import { roomIssue } from "@/tycoon/engine/guidance";
 export type Activity = {kind:"idle"|"making"|"checking"|"waiting"|"blocked";label:string;machineIds:string[];crewWorking:boolean};
 const productionRooms = ["pilot","plant","sterile"];
 export function roomActivity(g:Game,room:Room):Activity|null{
   const idle:Activity={kind:"idle",label:"Pronta",machineIds:[],crewWorking:false};
+  if(room.type==="classroom"){
+    const {block,student,rate}=classroomService(g,room);
+    if(block)return {...idle,kind:"blocked",label:"Aula non pronta"};
+    if(!student)return {...idle,label:"Aula libera"};
+    if(student.course?.returning||student.course?.modules===2)return {...idle,label:"Rientro in reparto"};
+    if(g.staffMotion?.[student.id]?.state!=="arrived")return {...idle,kind:"waiting",label:"In attesa"};
+    return {kind:"making",label:"Lezione in corso",machineIds:["docente","lavagna-aula",...(rate===2?["simulatore"]:[])],crewWorking:true};
+  }
   if(!productionRooms.includes(room.type)&&room.type!=="qc"&&room.type!=="discovery")return null;
   const issue=roomIssue(g,room);
   if(room.type==="discovery"){

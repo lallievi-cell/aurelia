@@ -10,7 +10,7 @@ const profiles:Record<CharacterFamily,CharacterProfile>={
   changing:{family:"changing",panel:"#E6E9DF",base:"#91A6A1",frame:"#5C7875",glass:"#9EBAB7",windows:false},
 };
 const families:Record<RoomType|"lounge",CharacterFamily>={
-  hq:"office",regulatory:"office",lounge:"office",canteen:"office",warehouse:"logistics",quarantine:"logistics",cold:"logistics",shipping:"logistics",pack:"logistics",
+  hq:"office",regulatory:"office",lounge:"office",canteen:"office",classroom:"office",warehouse:"logistics",quarantine:"logistics",cold:"logistics",shipping:"logistics",pack:"logistics",
   pilot:"cleanroom",plant:"cleanroom",sterile:"cleanroom",qc:"research",stability:"research",discovery:"research",preclinical:"research",
   phase1:"research",phase23:"research",power:"utility",water:"utility",gown:"changing"
 };

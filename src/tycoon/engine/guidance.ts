@@ -1,6 +1,6 @@
 import { campusNavigation } from "@/tycoon/engine/navigation";
 import { introUpgrades } from "@/tycoon/engine/session";
-import { canPlace, deskLines, gearOn, loungeSeats, releaseReady, roomOnline, staffIn, roomDef, productionStatus,
+import { classroomService, canPlace, deskLines, gearOn, loungeSeats, releaseReady, roomOnline, staffIn, roomDef, productionStatus,
   type Game, type Room, type RoomType, type BriefTab } from "@/tycoon/model";
 
 export type CampusHint={title:string; detail:string; action:string; tab:BriefTab; roomId?:string;
@@ -23,7 +23,7 @@ function buildCell(g:Game,type:"pilot"|"qc"){
   });
 }
 /** Suggest a legal connected lounge site close to the current production crew. */
-export function loungeBuildCell(g:Game,type:"lounge"|"canteen"="lounge"){
+export function loungeBuildCell(g:Game,type:"lounge"|"canteen"|"classroom"="lounge"){
   if(g.stats.batches===0)return undefined;
   const connected=campusNavigation(g).reachable,def=roomDef(type);
   const crew=g.staff.filter(s=>s.roomId&&(s.role==="operator"||s.role==="qa"));
@@ -50,6 +50,11 @@ function buildHint(g:Game,type:"pilot"|"qc",step:number):CampusHint{
 export function roomIssue(g:Game,room:Room):{title:string;detail:string;tone:CampusHint["tone"]}{
   if(!roomOnline(g,room))return {title:"Stanza scollegata",detail:"Collegala alla direzione con un corridoio.",tone:"warning"};
   if(room.halt>0)return {title:"In pausa",detail:`Riparte tra ${room.halt} settimane.`,tone:"warning"};
+  if(room.type==="classroom"){
+    const {block,student,rate}=classroomService(g,room);
+    if(block)return {title:"Aula non pronta",detail:block,tone:"warning"};
+    return {title:student?"Aula occupata":"Aula libera",detail:student?student.name+" · "+student.course!.modules+"/2 moduli":rate===2?"Corso in una lezione.":"Corso in due lezioni.",tone:"good"};
+  }
   if(room.type==="canteen"){
     const food=room.slots.some((s,i)=>s.item?.defId==="bancone-mensa"&&gearOn(g,room.id,i));
     const seats=loungeSeats(g).filter(s=>s.roomId===room.id);

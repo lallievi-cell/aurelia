@@ -47,7 +47,7 @@ test("live starter footprints reserve all allocated stations and cardinal walkin
 
 import { floorMarks, roomFloorFinish } from "../src/tycoon/art/floorCharacter.ts";
 test("functional floor finish families cover existing rooms and future lounge",()=>{
-  const families={timber:["hq","regulatory","lounge"],industrial:["warehouse","shipping","pack","quarantine"],resin:["pilot","plant","sterile","cold"],terrazzo:["qc","discovery","preclinical","stability"],vinyl:["phase1","phase23","gown"],rubber:["power","water"]};
+  const families={timber:["hq","regulatory","lounge","classroom"],industrial:["warehouse","shipping","pack","quarantine"],resin:["pilot","plant","sterile","cold"],terrazzo:["qc","discovery","preclinical","stability"],vinyl:["phase1","phase23","gown"],rubber:["power","water"]};
   for(const [finish,types] of Object.entries(families))for(const type of types){
     const p=roomFloorFinish(type,true);
     assert.equal(p.finish,finish);assert.ok(p.roughness>=.6&&p.roughness<=1);
@@ -74,8 +74,8 @@ test("floor patterns are deterministic, bounded and never use world geometry",()
 
 import { ROOM_SIGN_CODES,roomSignPlan,roomSignCode } from "../src/tycoon/art/roomSignage.ts";
 test("room signage covers all existing types including welfare rooms, with opposite non-door walls",()=>{
-  assert.equal(Object.keys(ROOM_SIGN_CODES).length,21);
-  assert.equal(new Set(Object.values(ROOM_SIGN_CODES).map(x=>x[0])).size,21);
+  assert.equal(Object.keys(ROOM_SIGN_CODES).length,22);
+  assert.equal(new Set(Object.values(ROOM_SIGN_CODES).map(x=>x[0])).size,22);
   for(const type of Object.keys(ROOM_SIGN_CODES))assert.ok(roomSignCode(type).every(Boolean));
   assert.deepEqual(roomSignCode("canteen"),["MEN","MENSA"]);
   assert.deepEqual(roomSignCode("unknown"),["",""]);
