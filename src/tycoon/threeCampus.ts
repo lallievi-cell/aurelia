@@ -1,3 +1,5 @@
+import type { StaffTrace } from "@/tycoon/engine/staffJourney";
+import { roomExampleAsset } from "@/tycoon/art/roomExampleAsset";
 import { lineRouteMarkers } from "@/tycoon/art/lineRouteMarkers";
 import type { LineRoute } from "@/tycoon/engine/lineRoutes";
 import * as THREE from "three";
@@ -189,6 +191,7 @@ export class ThreeCampus {
   private currentZoom = 26;
   private lineRouteGroup=new THREE.Group();
   private lineRoute:LineRoute|null=null;
+  private staffTrace:StaffTrace|null=null;
   private focusedRoomId:string|null=null;
   private focusedStaffId:string|null=null;
   private focusRect:CameraRect|null=null;
@@ -248,6 +251,7 @@ export class ThreeCampus {
   private constructionGroup = new THREE.Group();
   private construction: {roomId:string;age:number;duration:number;reduced:boolean;trace:THREE.LineLoop;particles:THREE.Mesh[];phase:string}|null=null;
   private buildPreviewKey = "";
+  private buildExample?:ReturnType<typeof roomExampleAsset> & {type:RoomType};
   private terrainKey:string|null=null;
   private terrainPickables:THREE.Object3D[]=[];
   private selectedSlab:{mesh:THREE.Mesh;material:THREE.Material|THREE.Material[]}|null=null;
@@ -510,19 +514,35 @@ export class ThreeCampus {
     const span=fitCameraSpan(this.cols*TILE_SIZE+6,this.rows*TILE_SIZE+6,3,aspect,this.cameraAngle,1.24,this.maxZoom());
     this.beginCameraMotion(this.cameraAngle,new THREE.Vector3(0,0,0),span);
   }
-  public setLineRoute(route:LineRoute|null){
-    if(!this.lineRoute&&!route)return;
-    const canvas=this.renderer.domElement;
-    const key=route?JSON.stringify([route.kind,route.otherId,route.cells]):"";
-    if(key===canvas.dataset.lineRoute)return;
+  public setMapRoute(route:LineRoute|StaffTrace|null){
+    if(!this.lineRoute&&!this.staffTrace&&!route)return;
+    const canvas=this.renderer.domElement,wasStaff=!!this.staffTrace;
+    const trace=route&&"id" in route?route:null;
+    const line=route&&"otherId" in route?route:null;
+    const key=route?JSON.stringify([route.kind,trace?.id??line?.otherId,route.cells]):"";
+    if(key===(canvas.dataset.lineRoute??canvas.dataset.staffRoute))return;
     this.clearGroup(this.lineRouteGroup);
-    this.lineRoute=route;
+    this.lineRoute=line;this.staffTrace=trace;
+    delete canvas.dataset.staffRoute;delete canvas.dataset.lineRoute;
     if(route){
       this.lineRouteGroup.add(lineRouteMarkers(route,this.cols,this.rows));
-      canvas.dataset.lineRoute=key;
-    }else delete canvas.dataset.lineRoute;
-    this.focusSelectedRoom();
+      if(trace)canvas.dataset.staffRoute=key;
+      else canvas.dataset.lineRoute=key;
+    }
+    if(trace||(!line&&wasStaff&&this.selectedStaffId))this.focusSelectedStaff();
+    else this.focusSelectedRoom();
     this.frameDirty=true;
+  }
+
+  private framePath(cells:StaffTrace["cells"],angle:number,rect:CameraRect,aspect:number){
+    const cols=cells.map(p=>p.c),rows=cells.map(p=>p.r);
+    const padding=this.staffTrace?.id ? .05 : .45;
+    const c=Math.min(...cols)-padding,r=Math.min(...rows)-padding;
+    const w=Math.max(...cols)+1+padding-c,h=Math.max(...rows)+1+padding-r;
+    const center={x:(c+w/2-this.cols/2)*TILE_SIZE,y:.35,z:(r+h/2-this.rows/2)*TILE_SIZE};
+    const frame=frameRoom(w*TILE_SIZE,h*TILE_SIZE,1,aspect,angle,rect,center,1.16,this.maxZoom());
+    this.beginCameraMotion(angle,new THREE.Vector3(frame.target.x,frame.target.y,frame.target.z),frame.span);
+    return true;
   }
 
   private visibleRoomRect():CameraRect{
@@ -545,14 +565,10 @@ export class ThreeCampus {
     const aspect=(this.container.clientWidth||800)/(this.container.clientHeight||600);
     const rect=this.visibleRoomRect();this.focusRect=rect;
     const height=3.1;
-    let {c,r,w,h}=room;
-    if(this.lineRoute){
-      const cols=this.lineRoute.cells.map(p=>p.c),rows=this.lineRoute.cells.map(p=>p.r);
-      c=Math.min(...cols)-.45;r=Math.min(...rows)-.45;
-      w=Math.max(...cols)+1.45-c;h=Math.max(...rows)+1.45-r;
-    }
-    const center={x:(c+w/2-this.cols/2)*TILE_SIZE,y:this.lineRoute ? .35 : height/2,z:(r+h/2-this.rows/2)*TILE_SIZE};
-    const frame=frameRoom(w*TILE_SIZE,h*TILE_SIZE,this.lineRoute?1:height,aspect,angle,rect,center,1.16,this.lineRoute?this.maxZoom():CAMERA_MAX_ZOOM);
+    if(this.lineRoute)return this.framePath(this.lineRoute.cells,angle,rect,aspect);
+    const {c,r,w,h}=room;
+    const center={x:(c+w/2-this.cols/2)*TILE_SIZE,y:height/2,z:(r+h/2-this.rows/2)*TILE_SIZE};
+    const frame=frameRoom(w*TILE_SIZE,h*TILE_SIZE,height,aspect,angle,rect,center,1.16,CAMERA_MAX_ZOOM);
     this.beginCameraMotion(angle,new THREE.Vector3(frame.target.x,frame.target.y,frame.target.z),frame.span);
     return true;
   }
@@ -1113,13 +1129,20 @@ export class ThreeCampus {
   }
 
   /** Purchase preview is presentation only; never edits Game or adds pickable meshes. */
-  public setBuildPreview(type:RoomType|null,cell:{c:number;r:number}|null,size?:RoomSize){
+  public setBuildPreview(type:RoomType|null,cell:{c:number;r:number}|null,size?:RoomSize,showExample=true){
     const game=this.currentGame;
     const quote=game&&type&&cell?roomBuildQuote(game,type,cell.c,cell.r,size):null;
     const block=quote?.block??null;
-    const key=quote?`${type}:${quote.c}:${quote.r}:${quote.w}:${quote.h}:${block??""}`:"";
+    const key=quote?`${showExample}:${type}:${quote.c}:${quote.r}:${quote.w}:${quote.h}:${block??""}`:"";
     if(key===this.buildPreviewKey)return;
-    this.buildPreviewKey=key;this.clearGroup(this.buildPreviewGroup);
+    const entering=!this.buildPreviewKey;
+    this.buildPreviewKey=key;
+    // Keep the batched props while nudging. They never join interactive meshes.
+    this.buildExample?.root.removeFromParent();
+    if(!showExample||!quote||this.buildExample?.type!==type){
+      this.buildExample?.dispose();this.buildExample=undefined;
+    }
+    this.clearGroup(this.buildPreviewGroup);
     delete this.renderer.domElement.dataset.buildPreview;
     if(!game||!type||!cell||!quote)return;
     const def=quote,color=block?0xe65a55:0x28c6a0;
@@ -1127,7 +1150,23 @@ export class ThreeCampus {
     const slab=new THREE.Mesh(new THREE.BoxGeometry(w*.98,.28,d*.98),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.32,depthWrite:false}));
     slab.position.set((cell.c+def.w/2-this.cols/2)*TILE_SIZE,.32,(cell.r+def.h/2-this.rows/2)*TILE_SIZE);
     this.buildPreviewGroup.add(slab,new THREE.BoxHelper(slab,color));
-    this.renderer.domElement.dataset.buildPreview=JSON.stringify({type,c:cell.c,r:cell.r,w:def.w,h:def.h,valid:!block});
+    // Frame once on entering the detail, preserving manual camera and nudges.
+    if(entering){
+      const angle=this.cameraMotion?.toAngle??this.cameraAngle;
+      const frame=frameRoom(w,d,2.7,(this.container.clientWidth||800)/(this.container.clientHeight||600),angle,
+        this.visibleRoomRect(),{x:slab.position.x,y:1,z:slab.position.z},1.26,this.maxZoom());
+      this.beginCameraMotion(angle,new THREE.Vector3(frame.target.x,frame.target.y,frame.target.z),frame.span);
+    }
+    if(showExample&&!block){
+      const base=roomDef(type);
+      const display=this.buildExample??={type,...roomExampleAsset(base)};
+      const rotate=(def.w<def.h)!==(base.w<base.h);
+      display.root.rotation.y=rotate?Math.PI/2:0;
+      display.root.scale.setScalar(Math.min(1,def.w/(rotate?base.h:base.w),def.h/(rotate?base.w:base.h)));
+      display.root.position.copy(slab.position);display.root.position.y=.47;
+      this.buildPreviewGroup.add(display.root);
+    }
+    this.renderer.domElement.dataset.buildPreview=JSON.stringify({type,c:cell.c,r:cell.r,w:def.w,h:def.h,valid:!block,example:showExample&&!block});
     this.frameDirty=true;
   }
 
@@ -1276,7 +1315,7 @@ export class ThreeCampus {
     // Keep ordinary campus play uncluttered; the staff overlay reveals at
     // most two additional recorded path blockers, never decorative alarms.
     const extra=this.overlayMode==="staff"?this.staffAgents.filter(a=>a!==selected&&a.presentation?.pose==="blocked").slice(0,2):[];
-    const agents=selected?[selected,...extra]:extra;
+    const agents=this.staffTrace?[]:selected?[selected,...extra]:extra;
     const styles:Record<StaffPresentation["pose"],{label:string;color:string}>={
       walking:{label:"In arrivo",color:"#36546b"},blocked:{label:"Percorso bloccato",color:"#914c35"},
       idle:{label:"In attesa",color:"#425651"},waiting:{label:"In attesa",color:"#425651"},
@@ -1325,6 +1364,7 @@ export class ThreeCampus {
     // Use current rendered position and current unobstructed screen rectangle.
     // Reframe on rotation or layout changes, not on every simulation tick.
     const rect=this.visibleRoomRect();this.focusRect=rect;
+    if(this.staffTrace?.id===agent.id)return this.framePath(this.staffTrace.cells,angle,rect,aspect);
     const frame=frameStaff(aspect,angle,rect,{x:marker.x,y:marker.y-.55,z:marker.z});
     this.beginCameraMotion(angle,new THREE.Vector3(frame.target.x,frame.target.y,frame.target.z),frame.span);
     return true;
@@ -2454,7 +2494,7 @@ export class ThreeCampus {
     const labelHeight=labelWidth/4;
     const point=new THREE.Vector3();
     // The selected classroom already shows its progress in the room sheet.
-    const candidates=this.roomLabels.filter(({sprite,id})=>id!==this.selectedRoomId||!sprite.userData.lesson).map(({id,sprite,priority})=>{
+    const candidates=this.roomLabels.filter(({sprite,id})=>!this.staffTrace&&(id!==this.selectedRoomId||!sprite.userData.lesson)).map(({id,sprite,priority})=>{
       sprite.getWorldPosition(point);point.project(this.camera);
       sprite.scale.set(labelWidth/pixelsPerUnit,labelHeight/pixelsPerUnit,1);
       return {id,x:(point.x+1)*width/2,y:(1-point.y)*height/2,width:labelWidth,height:labelHeight,priority:priority+(id===this.selectedRoomId?10:0)};
@@ -2835,6 +2875,7 @@ export class ThreeCampus {
       this.animFrameId = null;
     }
     this.finishEquipmentMotion();this.setEquipmentPreview(null);this.setEquipmentMovePreview(null);this.finishConstruction();this.clearGroup(this.constructionGroup);
+    this.buildExample?.root.removeFromParent();this.buildExample?.dispose();this.buildExample=undefined;
     this.restoreSlab();this.clearGroup(this.selectionGroup);this.clearGroup(this.buildPreviewGroup);this.setRoomResizePreview(null);this.clearGroup(this.guideSiteGroup);this.selectionMaterial.dispose();
     this.disposeStarterArt();
     this.clearGroup(this.lineRouteGroup);

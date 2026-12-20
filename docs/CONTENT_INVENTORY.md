@@ -1,4 +1,8 @@
 # Content inventory — source audit, 2026-12-15
+## M3.4d · 20 dicembre 2026
+
+Le 22 stanze comprendono 21 strutture acquistabili e la Direzione iniziale. Il [catalogo allestito](implementation/M3.4d.md) usa i modelli delle dotazioni esistenti. `src/tycoon/art/roomExamples.ts` elenca gli ID per tipo di stanza. Quantità, prezzi e prerequisiti del catalogo di gioco invariati.
+
 ## M3.4c · 20 dicembre 2026
 
 **22 stanze, 64 attrezzature**, 25 tecnologie e 9 arredi. [Aula di formazione](implementation/M3.4c.md) (`classroom`), una per campus dopo il primo lotto e `formazione`, 48.000 € e 900 €/settimana. Tre postazioni, un esemplare per tipo.

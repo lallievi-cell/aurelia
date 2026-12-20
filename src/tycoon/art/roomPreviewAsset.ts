@@ -1,3 +1,4 @@
+import { roomExampleAsset } from "./roomExampleAsset";
 import * as THREE from "three";
 import type { RoomDef } from "@/tycoon/model";
 import { ROOM_ART, ART_SCALE } from "./direction";
@@ -6,7 +7,7 @@ import { addRoomSignage } from "./roomSignage";
 import { roomFloorFinish } from "./floorCharacter";
 import { roomFinishTexture } from "@/tycoon/textures3d";
 
-export function createRoomPreviewAsset(def:RoomDef){
+export function createRoomPreviewAsset(def:RoomDef,furnished=true){
   const root=new THREE.Group(),art=ROOM_ART[def.type],w=def.w*ART_SCALE.tileReference,d=def.h*ART_SCALE.tileReference;
   const finish=roomFloorFinish(def.type,true);
   // Clone the cached texture so preview disposal cannot invalidate the campus.
@@ -16,8 +17,10 @@ export function createRoomPreviewAsset(def:RoomDef){
   const envelope=createRoomEnvelope({width:w,depth:d,height:1.65,roomType:def.type,accent:art.trim,online:true,windows:!["power","water","warehouse","shipping","quarantine","pack"].includes(def.type)});
   addRoomSignage(envelope.root,def.type,w,d,1.65,undefined,art.trim);
   envelope.setViewAngle(Math.atan2(4.2,5.0));root.add(envelope.root);
-  // No invented equipment or furniture: this is a shell purchase, not a furnished room.
+  const example=furnished?roomExampleAsset(def):null;
+  if(example){example.root.position.y=.165;root.add(example.root);}
   return {root,pose(_activity:string,_time:number){},dispose(){
+    example?.root.removeFromParent();example?.dispose();
     const geos=new Set<THREE.BufferGeometry>(),mats=new Set<THREE.Material>(),textures=new Set<THREE.Texture>();
     root.traverse(o=>{if(o instanceof THREE.Mesh){
       if(o instanceof THREE.InstancedMesh)o.dispose();

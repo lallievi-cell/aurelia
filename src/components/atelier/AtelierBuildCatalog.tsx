@@ -1,5 +1,6 @@
+import { ROOM_EXAMPLES } from "@/tycoon/art/roomExamples";
 import { useState,useRef,useEffect } from "react";
-import { euro,techDef,roomSizeAllowed,roomSizeLimits,type RoomDef,type RoomType,type RoomBuildQuote,type RoomSize } from "@/tycoon/model";
+import { euro,gearDef,techDef,roomSizeAllowed,roomSizeLimits,type RoomDef,type RoomType,type RoomBuildQuote,type RoomSize } from "@/tycoon/model";
 import { RoomFootprint } from "../AureliaCatalog";
 import { AtelierCommand,AtelierIcon,AtelierStatus,AtelierEmpty,type AtelierGlyph } from "./Atelier";
 
@@ -15,7 +16,7 @@ const families={
 type Family=keyof typeof families;
 const roomFamily:Record<RoomType,Family>={lounge:"welfare",canteen:"welfare",classroom:"welfare",hq:"infrastructure",gown:"infrastructure",warehouse:"logistics",quarantine:"logistics",cold:"logistics",shipping:"logistics",pilot:"production",plant:"production",pack:"production",sterile:"production",qc:"quality",stability:"quality",discovery:"science",preclinical:"science",phase1:"clinic",phase23:"clinic",regulatory:"science",power:"infrastructure",water:"infrastructure"};
 type Entry={def:RoomDef;block:string|null};
-function RoomThumbnail({def}:{def:RoomDef}){
+function RoomThumbnail({def,furnished=true}:{def:RoomDef;furnished?:boolean}){
  const host=useRef<HTMLDivElement>(null);
  const [src,setSrc]=useState<string|undefined>();
  const [state,setState]=useState<"loading"|"ready"|"unavailable">("loading");
@@ -24,7 +25,7 @@ function RoomThumbnail({def}:{def:RoomDef}){
   setSrc(undefined);setState("loading");
   const load=()=>{
    if(!active||started)return;started=true;
-   import("@/tycoon/art/catalogPreviews").then(m=>m.roomCatalogPreview(def)).then(image=>{
+   import("@/tycoon/art/catalogPreviews").then(m=>m.roomCatalogPreview(def,furnished)).then(image=>{
     if(active){setSrc(image);setState(image?"ready":"unavailable");}
    }).catch(()=>{if(active)setState("unavailable");});
   };
@@ -34,16 +35,17 @@ function RoomThumbnail({def}:{def:RoomDef}){
    observer.observe(host.current);
   }else load();
   return()=>{active=false;observer?.disconnect();};
- },[def]);
- return <div ref={host} className="atelier-room-thumbnail" data-testid={"room-thumbnail-"+def.type} data-preview-state={state}>
-   {src&&state==="ready"?<img src={src} width={240} height={180} alt={"Struttura 3D di "+def.name+" senza attrezzature"} onError={()=>setState("unavailable")}/>:<div className="atelier-room-thumbnail-fallback"><AtelierIcon name={families[roomFamily[def.type]].glyph}/><small>{state==="unavailable"?"Anteprima non disponibile":"Anteprima 3D"}</small></div>}
+ },[def,furnished]);
+ return <div ref={host} className="atelier-room-thumbnail" data-testid={"room-thumbnail-"+def.type} data-preview-state={state} data-furnished={furnished}>
+   {src&&state==="ready"?<img src={src} width={240} height={180} alt={def.name+(furnished?" · esempio con "+ROOM_EXAMPLES[def.type].map(id=>gearDef(id).name).join(", "):" · struttura vuota")} onError={()=>setState("unavailable")}/>:<div className="atelier-room-thumbnail-fallback"><AtelierIcon name={families[roomFamily[def.type]].glyph}/><small>{state==="unavailable"?"Anteprima non disponibile":"Anteprima 3D"}</small></div>}
  </div>;
 }
 
-export function AtelierBuildCatalog({entries,suggested,onBuild,onPreview,target,origin,onTarget,getQuote,onSize}:{entries:Entry[];suggested?:RoomType;onBuild:(type:RoomType)=>void;onPreview:(type:RoomType|null)=>void;target:{c:number;r:number};origin:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void;getQuote:(type:RoomType)=>RoomBuildQuote;onSize:(size:RoomSize|null)=>void}){
+export function AtelierBuildCatalog({entries,suggested,onBuild,onPreview,furnished,onFurnished,target,origin,onTarget,getQuote,onSize}:{entries:Entry[];suggested?:RoomType;onBuild:(type:RoomType)=>void;onPreview:(type:RoomType|null)=>void;furnished:boolean;onFurnished:(show:boolean)=>void;target:{c:number;r:number};origin:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void;getQuote:(type:RoomType)=>RoomBuildQuote;onSize:(size:RoomSize|null)=>void}){
  const [family,setFamily]=useState<Family|"all">("all"),[query,setQuery]=useState(""),[readyOnly,setReadyOnly]=useState(false),[selected,setSelected]=useState<RoomType|null>(null);
  const host=useRef<HTMLDivElement>(null),detail=useRef<HTMLDivElement>(null);
  const entry=entries.find(e=>e.def.type===selected);
+ const example=entry?ROOM_EXAMPLES[entry.def.type].map(id=>gearDef(id)):[];
  const quote=entry?getQuote(entry.def.type):null;
  const block=quote?.block??null;
  const groups=(Object.keys(families) as Family[]).filter(f=>entries.some(e=>roomFamily[e.def.type]===f));
@@ -54,7 +56,18 @@ export function AtelierBuildCatalog({entries,suggested,onBuild,onPreview,target,
  return <div ref={host} className="atelier-build-catalog" data-testid="room-catalog" data-view={entry?"detail":"browse"}>
   {entry&&quote?<div className="atelier-build-detail" ref={detail} tabIndex={-1} data-testid="room-build-detail">
    <AtelierCommand onClick={back} glyph="arrow" className="atelier-build-back">Torna al catalogo</AtelierCommand>
-   <div className="atelier-build-blueprint"><RoomThumbnail def={entry.def}/><RoomFootprint def={{...entry.def,w:quote.w,h:quote.h}}/><small>Miniatura base · sagoma aggiornata · attrezzature escluse</small></div>
+   <div className="atelier-build-blueprint">
+    <RoomThumbnail def={entry.def} furnished={furnished}/>
+    <div className="atelier-example-options">
+     <RoomFootprint def={{...entry.def,w:quote.w,h:quote.h}}/>
+     <button type="button" data-testid="toggle-room-example" aria-pressed={furnished} onClick={()=>onFurnished(!furnished)}>{furnished?"Vedi vuota":"Vedi allestita"}</button>
+    </div>
+    <div className="atelier-example-legend" data-testid="room-example-legend">
+     <strong>{furnished?"Esempio · dotazioni escluse":"Acquisti solo la struttura"}</strong>
+     {furnished&&<><span>+ {euro(example.reduce((sum,d)=>sum+d.cost,0))}</span>
+     <small>{example.map(d=>d.name).join(" · ")}. Acquisto separato dopo gli eventuali sblocchi.</small></>}
+    </div>
+   </div>
    <div className="atelier-build-detail-head"><span>{families[roomFamily[entry.def.type]].label}</span><h3>{entry.def.name}</h3><p>{entry.def.blurb}</p></div>
    <div className="atelier-build-costs"><div><span>Costruzione</span><strong>{euro(quote.cost)}</strong></div><div><span>Mantenimento</span><strong>{euro(quote.upkeep)}/sett.</strong></div><div><span>Cassa dopo costruzione</span><strong>{euro(quote.cashAfter)}</strong><small>Premi esclusi</small></div></div>
    <dl className="atelier-build-specs"><div><dt>Ingombro</dt><dd>{quote.w} × {quote.h}</dd></div><div><dt>Postazioni</dt><dd>{entry.def.anchors}</dd></div><div><dt>Personale</dt><dd>{entry.def.roleLabel||"Non richiesto"}</dd></div><div><dt>Tecnologia</dt><dd>{entry.def.tech?techDef(entry.def.tech).name:"Nessuna"}</dd></div></dl>
@@ -85,11 +98,11 @@ export function AtelierBuildCatalog({entries,suggested,onBuild,onPreview,target,
     <AtelierCommand aria-pressed={family==="all"} onClick={()=>setFamily("all")}>Tutte <small>{entries.length}</small></AtelierCommand>
     {groups.map(f=><AtelierCommand key={f} glyph={families[f].glyph} aria-pressed={family===f} onClick={()=>setFamily(f)}>{families[f].label}</AtelierCommand>)}
    </div>
-   <div className="atelier-build-count" role="status">{filtered.length} stanze · {filtered.filter(e=>!e.block).length} disponibili</div>
+   <div className="atelier-build-count" role="status">{filtered.length} stanze · {filtered.filter(e=>!e.block).length} disponibili · Dotazioni escluse</div>
    <div className="atelier-build-list">
     {filtered.map(({def,block})=><button type="button" className="aurelia-catalog-card atelier-build-card" key={def.type} data-testid={"build-room-"+def.type} data-availability={block?"blocked":"available"} data-recommended={String(def.type===suggested)} disabled={!!block} onClick={()=>setSelected(def.type)}>
-      <div className="atelier-build-card-art"><RoomThumbnail def={def}/><div className="atelier-room-size"><RoomFootprint def={def}/></div></div>
-      <div className="atelier-build-card-info">{def.type===suggested&&<span className="atelier-build-recommended">Obiettivo attuale</span>}<strong>{def.name}</strong><small>{def.anchors} postazioni · {families[roomFamily[def.type]].label}</small><b>{euro(def.shell)}</b>{block?<span className="aurelia-catalog-block">{block}</span>:<span className="aurelia-catalog-ready">Dettagli e costruzione</span>}</div>
+      <div className="atelier-build-card-art"><RoomThumbnail def={def}/></div>
+      <div className="atelier-build-card-info">{def.type===suggested&&<span className="atelier-build-recommended">Obiettivo attuale</span>}<strong>{def.name}</strong><small>{def.anchors} postazioni · {families[roomFamily[def.type]].label}</small><div className="atelier-card-price"><b>{euro(def.shell)}<small>Struttura</small></b><div className="atelier-room-size"><RoomFootprint def={def}/></div></div>{block?<span className="aurelia-catalog-block">{block}</span>:<span className="aurelia-catalog-ready">Dettagli e costruzione</span>}</div>
     </button>)}
    </div>
    {!filtered.length&&<AtelierEmpty glyph="search" title="Nessuna stanza corrisponde" action={<AtelierCommand onClick={()=>{setFamily("all");setQuery("");setReadyOnly(false);}}>Azzera filtri</AtelierCommand>}>Prova un’altra categoria o ricerca.</AtelierEmpty>}

@@ -86,6 +86,12 @@ Room connectivity is now the selected entrance on the HQ corridor component; HQ 
 ## M2.2c1 arrival-dependent work amendment (candidate)
 Operator and QA movement consumes real service time: 24 cardinal steps per simulated week, arriving leaves 1 - steps/24 of the week's time; blocked or in transit gives zero. Travel is one-time when moving to assignment, not a recurrent commute tax. Production uses available arrived crew; QC analyst budgets use actual time while nominal installed service remains a steady-state planning estimate. Staff text exposes travel/blocked states. Provisional rate subject to paired calibration; other roles retain existing behavior. Renderer must consume traversed path and actual worker/station report, not invent independent actions. See docs/implementation/M2.2c1.md. Not a complete M2 milestone until visual integration and verification.
 
+## M3.4d · Leggere il campus prima e dopo l'acquisto
+
+Nel catalogo ogni stanza mostra un allestimento di esempio con oggetti compatibili. Il prezzo di costruzione copre la struttura. Gli oggetti illustrati hanno un costo separato e conservano i propri requisiti. Il confronto con la stanza vuota non cambia posizione, dimensioni o saldo. Solo la conferma costruisce il locale, con postazioni libere.
+
+Sulla mappa la scheda del dipendente permette di seguire il percorso pianificato, oppure quello già effettuato nel turno. Le pause includono entrambe le tratte. Il tempo previsto esclude l'attesa allo spogliatoio. Durante la formazione la copertura segnala se un collega dello stesso ruolo è arrivato nel reparto di origine. Questa informazione non garantisce che una macchina sia operativa. [Dettagli](implementation/M3.4d.md).
+
 ## M3.4c · Formare una persona e coprirne il turno
 
 Dopo il primo lotto e la ricerca Formazione, il giocatore può costruire una sola [aula](implementation/M3.4c.md) per un partecipante alla volta. La carriera permette di scegliere fra corso immediato e corso interno. Il secondo costa il 45% della tariffa individuale e toglie la persona dal reparto. Il giocatore decide se sostituirla. Dopo il tragitto serve almeno metà settimana disponibile. Postazione docente alimentata e lavagna consentono un modulo per settimana, il simulatore alimentato ne consente due. Le interruzioni conservano il progresso. Il ritiro non prevede rimborso.

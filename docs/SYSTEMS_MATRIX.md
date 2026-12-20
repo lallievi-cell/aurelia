@@ -3,6 +3,8 @@ This is a source-level audit (not human or visual playtest). R0–R1.2 automated
 
 | System | Current evidence / issue | Decision | Package | Acceptance evidence |
 |---|---|---|---|---|
+| Room previews | [Furnished examples](implementation/M3.4d.md) | Compare a furnished cutaway to the shell before placing it | M3.4d | 21 unique catalog images, equipment eligibility by type and quantity, measured clearance, price and empty slots |
+| Staff routes | [Staff journey](implementation/M3.4d.md) | Read ongoing travel or the last completed path, including training and breaks | M3.4d | Planned cells, round trip, blocked path, cover, return, selection and camera in Chromium |
 | Staff training | [Classroom](implementation/M3.4c.md) | Compare immediate training with paid time away, temporary cover and return | M3.4c | Save, interruption, power priority, replacement, salary, 20 paired runs, mobile and desktop browser tests |
 | QC peaks | [Sample trolley](implementation/M3.4b.md) | Shift idle line time for one lot and keep QC work unchanged | M3.4b | Queue, rerouting, interruption, sale, reload, capacity comparison and paired campaigns |
 | Research catalogue and decor | [Seven areas and nine illustrated items](implementation/M3.4a.md) | Show decor at unlock, charge on placement and preserve existing saves | M3.4a | 25 unique nodes, 11 cross-area links, geometry bounds, purchase, reload and sale |

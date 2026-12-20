@@ -250,7 +250,9 @@
 .aurelia-shell .atelier-room-thumbnail-fallback{height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;color:#52675b;padding:6px;text-align:center;}
 .aurelia-shell .atelier-room-thumbnail-fallback .atelier-icon{width:26px;height:26px;}
 .aurelia-shell .atelier-room-thumbnail-fallback small{font-size:10px;}
-.aurelia-shell .atelier-room-size{position:absolute;bottom:4px;right:4px;display:grid;place-items:center;padding:3px;border-radius:4px;background:#f8f5e8e8;box-shadow:0 1px 3px #263f4320;}
+.aurelia-shell .atelier-card-price{display:flex;align-items:center;justify-content:space-between;gap:3px;font-size:14px;font-variant-numeric:tabular-nums}
+.aurelia-shell .atelier-card-price b small{display:block;color:#52645b;font-size:10px;font-weight:500}
+.aurelia-shell .atelier-room-size{display:grid;place-items:center}
 .aurelia-shell .atelier-room-size .aurelia-footprint{min-width:0;gap:1px;}
 .aurelia-shell .atelier-room-size .aurelia-footprint>div{max-width:34px;max-height:24px;padding:2px!important;gap:1px!important;}
 .aurelia-shell .atelier-room-size small{font-size:9px;}
@@ -406,3 +408,10 @@
 @media(prefers-reduced-motion:reduce){
  .aurelia-shell .atelier-build-card,.aurelia-shell .atelier-gear-card{transition:none;transform:none}
 }
+
+.aurelia-shell .atelier-example-options{display:grid;justify-items:center;gap:12px}
+.aurelia-shell .atelier-example-options button{border:1px solid #e6c37c;background:#344f47;color:#ffe5a7;border-radius:8px;min-height:44px;padding:5px 8px;font-size:12px;font-weight:700}
+.aurelia-shell .atelier-example-options button:hover{background:#43675c}
+.aurelia-shell .atelier-example-legend{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px;text-align:left;font-size:13px;padding:2px 4px}
+.aurelia-shell .atelier-example-legend span{font-weight:700;color:#ffdc95}
+.aurelia-shell .atelier-example-legend small{width:100%;font-size:12px;line-height:1.35;color:#e3eada}

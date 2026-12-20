@@ -1,3 +1,4 @@
+import type { StaffTrace } from "@/tycoon/engine/staffJourney";
 import { lineRoutes } from "@/tycoon/engine/lineRoutes";
 import { LineRoutesCard } from "./atelier/LineRoutesCard";
 import React, { useEffect, useRef, useState } from "react";
@@ -13,6 +14,7 @@ export interface Campus3DProps {
   active?:boolean;
   game: Game;
   selectedRoomId: string | null;
+  staffTrace?:StaffTrace|null;
   routeLine?:Game["rooms"][number];
   onCloseRoutes?:()=>void;
   selectedStaffId?:string|null;
@@ -29,6 +31,7 @@ export interface Campus3DProps {
   buildPreviewType?: RoomType | null;
   buildTarget?: {c:number;r:number}|null;
   buildSize?: RoomSize;
+  showExample?:boolean;
   guideSite?:{c:number;r:number;type:"pilot"|"qc"}|null;
   inspectorOpen?: boolean;
   playing:boolean;
@@ -48,7 +51,7 @@ export interface Campus3DProps {
 export const Campus3D: React.FC<Campus3DProps> = ({
   active=true,
   game,
-  selectedRoomId,routeLine,onCloseRoutes,
+  selectedRoomId,routeLine,onCloseRoutes,staffTrace,
   selectedStaffId,
   selectedSlot,
   equipmentPreview,
@@ -57,7 +60,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   movingRoomId,
   buildPreviewType,
   buildTarget,
-  buildSize,
+  buildSize,showExample,
   guideSite,
   inspectorOpen,
   playing,
@@ -193,7 +196,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   useEffect(()=>{if(buildPreviewType||equipmentPreview||equipmentMoveDraft||resizeDraft)setBulldozer(false);},[buildPreviewType,equipmentPreview,equipmentMoveDraft,resizeDraft]);
   useEffect(()=>{campusRef.current?.setRoomResizePreview(active&&!movingRoomId&&!buildPreviewType?resizeDraft??null:null);},[active,game,resizeDraft,movingRoomId,buildPreviewType]);
   useEffect(()=>{campusRef.current?.setEquipmentMovePreview(active&&!movingRoomId&&!buildPreviewType?equipmentMoveDraft??null:null);},[active,game,equipmentMoveDraft,movingRoomId,buildPreviewType]);
-  useEffect(()=>{campusRef.current?.setBuildPreview(!movingRoomId&&!bulldozer&&selectedCell?buildPreviewType??null:null,buildTarget??selectedCell,buildSize);},[game,selectedCell,buildTarget,buildSize,buildPreviewType,movingRoomId,bulldozer]);
+  useEffect(()=>{campusRef.current?.setBuildPreview(!movingRoomId&&!bulldozer&&selectedCell?buildPreviewType??null:null,buildTarget??selectedCell,buildSize,showExample);},[game,selectedCell,buildTarget,buildSize,showExample,buildPreviewType,movingRoomId,bulldozer]);
 
   // The guidance footprint is not an interactive preview or a selection.
   useEffect(()=>{
@@ -201,7 +204,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
     campusRef.current?.setGuideSite(unobstructed?guideSite??null:null);
   },[game,guideSite?.c,guideSite?.r,guideSite?.type,selectedRoomId,selectedCell,selectedStaffId,movingRoomId,inspectorOpen,bulldozer,buildPreviewType,equipmentPreview,overlay]);
 
-  useEffect(()=>{campusRef.current?.setLineRoute(route??null);},[route]);
+  useEffect(()=>{campusRef.current?.setMapRoute(route??(active&&!bulldozer&&selectedStaffId===staffTrace?.id?staffTrace??null:null));},[route,staffTrace,active,bulldozer,selectedStaffId]);
 
   // An open/collapsed inspector changes the usable view, not the canvas size.
   useEffect(()=>{
