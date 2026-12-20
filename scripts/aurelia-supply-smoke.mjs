@@ -45,6 +45,36 @@ try {
       await button("Contratti").click();
       await id("board-lines").click();
       await page.locator('[data-testid="dispatch-line"][data-room-id="'+pilot+'"]').getByRole("button",{name:"Vai alla stanza"}).click();
+      const card=id("line-routes");
+      const canvas=id("campus-scene").locator("canvas");
+      const ready=async(kind,prev=null)=>{
+        await page.waitForFunction(({kind,prev})=>{
+          const el=document.querySelector('[data-testid="campus-scene"] canvas');
+          const camera=JSON.parse(el?.dataset.renderStats||"null")?.camera;
+          return JSON.parse(el?.dataset.lineRoute||"[]")[0]===kind && camera && !camera.moving &&
+            (prev===null||Math.abs(camera.angle-prev)>1);
+        },{kind,prev});
+      };
+      await id("show-line-routes").click();
+      await ready("qc");
+      assert.match(await card.innerText(),/Verso/);
+      await page.screenshot({path:dir+"/"+width+"-qc.png"});
+      await button("Percorso successivo").click();
+      await ready("supply");
+      const [,source,cells]=JSON.parse(await canvas.getAttribute("data-line-route"));
+      assert.equal(source,depot);
+      assert.equal(cells.length-1,played.productionReport.supplies[0].steps);
+      assert.match(await card.innerText(),/Da Magazzino · 4 passi/);
+      assert.match(await card.innerText(),/Usato questa settimana/);
+      assert.ok(await card.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1));
+      await page.screenshot({path:dir+"/"+width+"-route.png"});
+      const camera=JSON.parse(await canvas.getAttribute("data-render-stats")).camera;
+      await button("Ruota 3D a destra").click();
+      await ready("supply",camera.angle);
+      await page.screenshot({path:dir+"/"+width+"-rotated.png"});
+      await button("Torna alla linea").click();
+      await id("room-management").waitFor();
+      await page.waitForFunction(()=>!document.querySelector('[data-testid="campus-scene"] canvas').dataset.lineRoute);
       await analysis.click();
       await supply.scrollIntoViewIfNeeded();
       assert.match(await supply.innerText(),/Magazzino · 4 passi/);
@@ -54,6 +84,11 @@ try {
       await supply.getByRole("button",{name:/Magazzino/}).click();
       await analysis.click();
       await supply.getByRole("button",{name:/Locale pilota/}).click();
+      await id("show-line-routes").click();
+      await button("Percorso successivo").click();
+      await id("line-route-visit").click();
+      await id("room-management").waitFor();
+      assert.equal(await card.count(),0);
       await page.reload();
       await id("campus-scene").locator("canvas").waitFor();
       const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")));

@@ -1,3 +1,13 @@
+## 2026-12-20 — M3.3b.3 · Percorsi della linea sulla mappa
+
+**Ripresa** · Ramo `aurelia-v2/line-routes`, base [#176, 6c1024d](https://github.com/lallievi-cell/aurelia/pull/176). Le quattro verifiche della PR precedente sono riuscite, inclusa la calibrazione su 20 coppie. [Pubblicazione di #176](https://github.com/lallievi-cell/aurelia/actions/runs/50623906410). Verificare su GitHub l'esito di Pages e della PR dei percorsi prima di riprendere.
+
+**Da provare** · Nel campus esteso in 3D aprire la scheda di una linea e scegliere **Percorsi sulla mappa**. Le frecce seguono i corridoi attuali. Le frecce laterali della scheda cambiano tratta, la riga colorata apre l'altra stanza. Chiudendo si torna alla linea. Il magazzino rapido richiede Ufficio acquisti e scaffali idonei. [Regole e limiti](implementation/M3.3b.3.md).
+
+**Codice e prove** · lineRoutes combina dati del motore e attività della settimana. LineRoutesCard, Campus3D, AureliaGame, threeCampus, lineRouteMarkers e cameraMath gestiscono selezione e inquadratura. Nessuna modifica al salvataggio. Superati in locale 176 test motore e mappa, 144 test grafici, TypeScript, build di sviluppo e Pages. scripts/aurelia-supply-smoke.mjs verifica la build statica in Chromium a 390×844 e 1366×768. Emulazione, nessuna misura sul dispositivo fisico. Il confronto con i percorsi delle persone e delle pause resta aperto. M3.3c.1–5 coprono già l'espansione della mappa.
+
+**Prossimo passo M3.4** · Definire nel [piano di espansione](PIANO_ESPANSIONE.md) la prima serie di oggetti e servizi insieme ai sette ambiti della ricerca. Verificare prerequisiti e alternative prima di migrare il grafo in M5.1.
+
 ## 2026-12-20 — M3.3b.2 · Stanze potenziate e rifornimento
 
 **Ripresa** · Leggere il [piano di espansione](PIANO_ESPANSIONE.md) e la [scheda M3.3b.2](implementation/M3.3b.2.md). Base pubblicata verificata [#175, ace36ee](https://github.com/lallievi-cell/aurelia/pull/175), [Pages 50601891312](https://github.com/lallievi-cell/aurelia/actions/runs/50601891312) riuscita. Controllare PR e Pages per il ramo aurelia-v2/room-upgrades-supply prima di riprendere.

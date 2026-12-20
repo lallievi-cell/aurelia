@@ -1,3 +1,5 @@
+import { lineRoutes } from "@/tycoon/engine/lineRoutes";
+import { LineRoutesCard } from "./atelier/LineRoutesCard";
 import React, { useEffect, useRef, useState } from "react";
 import { ThreeCampus } from "@/tycoon/threeCampus";
 import type { StaffAttire } from "@/tycoon/art/staffAttire";
@@ -11,6 +13,8 @@ export interface Campus3DProps {
   active?:boolean;
   game: Game;
   selectedRoomId: string | null;
+  routeLine?:Game["rooms"][number];
+  onCloseRoutes?:()=>void;
   selectedStaffId?:string|null;
   selectedSlot?:number|null;
   equipmentPreview?:EquipmentPreview|null;
@@ -44,7 +48,7 @@ export interface Campus3DProps {
 export const Campus3D: React.FC<Campus3DProps> = ({
   active=true,
   game,
-  selectedRoomId,
+  selectedRoomId,routeLine,onCloseRoutes,
   selectedStaffId,
   selectedSlot,
   equipmentPreview,
@@ -74,6 +78,11 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   const [bulldozer, setBulldozer] = useState(false);
   const [overlay, setOverlay] = useState<CampusOverlay>("normal");
   const [webglError, setWebglError] = useState<string | null>(null);
+
+  const [destination,setDestination]=useState<string|null>(null);
+  const plan=React.useMemo(()=>routeLine?lineRoutes(game,routeLine):null,[game,routeLine]);
+  const route=plan?.routes.find(r=>r.otherId===destination)??plan?.routes[0];
+  useEffect(()=>{if(!plan)setDestination(null);else setBulldozer(false);},[!!plan]);
 
   // Initialize ThreeCampus
   useEffect(() => {
@@ -192,12 +201,14 @@ export const Campus3D: React.FC<Campus3DProps> = ({
     campusRef.current?.setGuideSite(unobstructed?guideSite??null:null);
   },[game,guideSite?.c,guideSite?.r,guideSite?.type,selectedRoomId,selectedCell,selectedStaffId,movingRoomId,inspectorOpen,bulldozer,buildPreviewType,equipmentPreview,overlay]);
 
+  useEffect(()=>{campusRef.current?.setLineRoute(route??null);},[route]);
+
   // An open/collapsed inspector changes the usable view, not the canvas size.
   useEffect(()=>{
     const stage=containerRef.current?.closest('[data-testid="game-stage"]');
     if(!stage)return;
     const ro=new ResizeObserver(()=>campusRef.current?.refreshFocusLayout());
-    for(const selector of ['[data-testid="campus-inspector"]','[data-testid="campus-tools"]','[data-testid="campus-camera-controls"]']){const el=stage.querySelector(selector);if(el)ro.observe(el);}
+    for(const selector of ['[data-testid="line-routes"]','[data-testid="campus-inspector"]','[data-testid="campus-tools"]','[data-testid="campus-camera-controls"]']){const el=stage.querySelector(selector);if(el)ro.observe(el);}
     campusRef.current?.refreshFocusLayout();
     return ()=>ro.disconnect();
   },[inspectorOpen,selectedRoomId,selectedStaffId]);
@@ -226,9 +237,9 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   // Sync heatmap overlay mode
   useEffect(() => {
     if (campusRef.current) {
-      campusRef.current.setOverlayMode(overlay);
+      campusRef.current.setOverlayMode(plan?"normal":overlay);
     }
-  }, [overlay]);
+  }, [overlay,!!plan]);
 
   const totalSlots = game.rooms.reduce((acc, r) => acc + r.slots.length, 0);
   const totalProps = game.rooms.reduce(
@@ -275,11 +286,12 @@ export const Campus3D: React.FC<Campus3DProps> = ({
         </div>
       )}
 
+      {plan?<LineRoutesCard plan={plan} route={route} close={()=>onCloseRoutes?.()} select={setDestination} visit={onSelectRoom}/>:
       <AtelierMapTools placing={!!buildPreviewType||!!equipmentPreview||!!equipmentMoveDraft||!!resizeDraft} overlay={overlay} onOverlay={setOverlay} bulldozer={bulldozer}
         onDemolish={()=>{if(buildPreviewType||equipmentPreview||equipmentMoveDraft||resizeDraft)return;if(movingRoomId)onCancelMove?.();setBulldozer(v=>!v);}}
         onEndDemolish={()=>setBulldozer(false)} onToggle2D={onToggle2D}
         rooms={activeRooms} installed={totalProps} slots={totalSlots}
-        moving={!!movingRoomId&&!!movingRoom} onCancelMove={onCancelMove}/>
+        moving={!!movingRoomId&&!!movingRoom} onCancelMove={onCancelMove}/>}
       <AtelierCameraTools inspector={!!inspectorOpen} selected={!!selectedRoomId||!!selectedStaffId} staffSelected={!!selectedStaffId}
         onRotate={direction=>campusRef.current?.rotateView(direction)}
         onZoom={factor=>campusRef.current?.setZoom(factor)}
