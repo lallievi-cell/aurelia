@@ -3,7 +3,9 @@
 
 ## Aggiornamento del 20 dicembre 2026
 
-M7.4b e M3.2c.4 pubblicate con verifica Pages fino a 36472d5. [M3.3a.1](implementation/M3.3a.1.md) introduce l'accesso controllato facoltativo per reparto, il percorso di cambio e la coda condivisa. Proseguire con M3.3b.1, percorso verso il controllo qualità, costo di trasferimento limitato e indicazione del punto di attesa. Restano da verificare su dispositivo fisico fluidità e leggibilità nei campus affollati.
+Il [piano di espansione](PIANO_ESPANSIONE.md) coordina M3–M8 e C3–C8. Progettare i sette ambiti in M3.4 mentre si ampliano catalogo e servizi. Migrare il grafo in M5.1. La sequenza logistica comprende [trasferimento al QC](implementation/M3.3b.1.md), collegamento del magazzino e vista dei percorsi.
+
+M7.4b, M3.2c.4 e [M3.3a.1](implementation/M3.3a.1.md) pubblicate con verifica Pages fino a 550c0b1. [Stato aggiornato e prossimo passo](DEVELOPMENT_STATUS.md). Restano da verificare su dispositivo fisico fluidità e leggibilità nei campus affollati.
 
 ## M0 — Product contract and baseline [design ready; baseline released]
 M0.1 Audit GDD, system inventory, scope, competitor principles, target audience and platform. Deliver GDD, matrix, roadmap, instructions. This reset retains R0–R1.2 verified. M0.2 Evidence: public deploy Pages run 49638783118 success, 30 tests, first delivery feedback, desktop/mobile smoke, no physical-device FPS/human test. Snapshot main commit 3438d53c71915eb40f1e2b0da4d3796e310d6c0b. Next M1.1. Do not redo proven accounting foundations.
@@ -41,7 +43,7 @@ M4.4 Context events: 8 original situation-driven incidents, cooldown, choice and
 Exit: at least two viable strategies (volume vs reliability), no dominant exploit; tradeoffs clear. Release M4.
 
 ## M5 — Research, specialization and market [depends on M2–4]
-M5.1 Typed tech tree with 3 branches, preview and unique unlocks; finite staffed research allocation, no idle free science after migration. Keep legacy research state mapped.
+M5.1 Typed tech tree with seven campaign areas and three initial pathways, preview and unique unlocks; finite staffed research allocation, no idle free science after migration. Keep legacy research state mapped.
 M5.2 Discovery/Develop/Launch prototype with fiction and simple choices, license vs own production. Three product families; distinct machine, work/cost/risk/demand. Do not copy real protocols or introduce dozens of trial gates.
 M5.3 Supply-constrained own products: stock in/out, demand per family, simple price tier, rivalry/loyalty; compete for production/QC capacity. Verify no sales without stock, no duplicate product revenue.
 M5.4 Strategy calibration: volume/premium/innovation bots use legal actions; meaningful opportunity costs, no mandatory investor; compare common seeds and human play. Reveal systems progressively.

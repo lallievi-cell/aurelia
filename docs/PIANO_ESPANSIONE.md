@@ -1,0 +1,142 @@
+# Aurelia · Piano di espansione del campus e della ricerca
+
+**Decisioni del 20 dicembre 2026 · riferimento per M3–M8 · base verificata [550c0b1](https://github.com/lallievi-cell/aurelia/commit/550c0b1424a3ad8bc494ea04521f6ef69f803b0d).**
+
+Luca vuole che due aziende possano diventare profondamente diverse per stanze, persone, ricerca e fonti di reddito. Una può puntare sui volumi, una sulla puntualità e sull'affidabilità, una sulle proprie invenzioni. Il giocatore deve capire sul campus che cosa ha ottenuto investendo in una tecnologia.
+
+## 1. Riprendere il lavoro da una nuova chat
+
+1. Leggi [istruzioni di progetto](../AGENTS.project.md), la prima voce di [stato e consegne](DEVELOPMENT_STATUS.md) e la [roadmap](ROADMAP.md). Confronta il commit pubblicato con il ramo principale e le PR aperte. Se qualcuno ha lavorato in parallelo, conserva le sue modifiche e aggiorna le differenze prima di proseguire.
+2. Usa il [GDD](GDD.md) per le regole del gioco, questo piano per le decisioni di espansione e il loro ordine, [catalogo](CONTENT_INVENTORY.md) e [matrice](SYSTEMS_MATRIX.md) per rintracciare gli elementi nel codice. [Content Design](CONTENT_DESIGN.md) contiene le ipotesi economiche e il metodo di calibrazione. Le [idee precedenti](implementation/CONTENT-EXPANSION-CANDIDATES.md) restano materiale di confronto.
+3. Parti dal primo passo aperto indicato nello stato. Controlla prima il risultato di una pubblicazione eventualmente in sospeso. Una funzione è **pubblicata** solo con codice integrato e distribuzione Pages riuscita. Una voce nell'inventario indica una definizione, senza garanzia che ogni effetto sia già simulato.
+4. Per ogni consegna aggiorna lo stato con data, ramo o PR, cosa può provare il giocatore, prove svolte, limiti e **un prossimo passo**. Cambia questo piano quando cambia una decisione, aggiungendo in fondo data, motivo e conseguenze. Aggiorna GDD e inventario quando cambiano regole o contenuti. Non serve la cronologia della chat per continuare.
+
+**Come leggere il piano.** La sezione 2 fotografa la base di partenza. Le sezioni successive fissano la direzione e l'ordine di sviluppo. I nomi delle nuove ricerche, gli effetti numerici e le dimensioni del catalogo sono proposte da provare. Per sapere quali parti sono entrate nel gioco dopo la fotografia iniziale, consulta lo stato.
+
+## 2. Cosa esiste e dove intervenire
+
+| Area a 550c0b1 | Base concreta | Differenza da colmare |
+| --- | --- | --- |
+| Costruzione | 21 tipi di stanza, tra cui mensa e sala relax. Mappa estesa 32×24, porte, corridoi, spostamento e ridimensionamento | Dare un'attività distinguibile a ogni spazio. Conservare il campus classico e le stanze già costruite |
+| Oggetti | 60 voci di attrezzatura e arredo funzionale, 6 arredi decorativi separati | Distinguere oggetti operativi, servizi al personale e personalizzazione. Verificare che ogni oggetto acquistabile abbia l'effetto descritto |
+| Mobilità | Percorsi del personale, pause e accesso controllato facoltativo per impianto e suite. Uno o due ingressi condivisi per settimana | Rendere visibili anche i costi degli spostamenti di campioni e materiali |
+| Tecnologia | 25 tecnologie, quattro rami tecnici attuali Casa, Impianto, Qualità e Molecole. Esistono grafo, schede, prerequisiti e maestrie | Riordinare in sette aree. Conservare identificativi, conoscenza, acquisti e maestrie |
+| Ricerca | Un laboratorio di scoperta operativo assegna il proprio tempo alla conoscenza o a un progetto iniziale. Esistono progetti avanzati, brevetti, licenze e lancio | Estendere il limite di tempo alle fasi successive, rendere visibili priorità e rinunce, semplificare le decisioni |
+| Prodotti propri | Il ricavo settimanale dipende da quota, domanda, prezzo e modificatori. Confezionamento e Spedizioni hanno già stanze e attrezzature | Collegare le vendite a produzione, controlli, giacenze e capacità di spedizione. Oggi il calcolo dei ricavi non scarica le unità vendute da uno stock di prodotto |
+
+Per orientarsi nel codice a questa revisione, consultare [modello](../src/tycoon/model.ts) con ROOMS, GEAR, TECH, researchPlan, produce e commerce, [bilanciamento](../src/tycoon/balance.ts), [scheda tecnologica](../src/tycoon/engine/technologyDossier.ts), [percorsi](../src/tycoon/engine/navigation.ts) e [interfaccia](../src/components/AureliaGame.tsx). Se vengono spostati, seguire i simboli nel repository. La prima fotografia da 19 stanze e 56 attrezzature precede i due servizi per il personale.
+
+## 3. In quale ordine costruire
+
+| Passo | Cosa deve cambiare per il giocatore | Condizione per passare oltre |
+| --- | --- | --- |
+| M3.3b.1 | Confrontare la distanza dalle linee al QC e capire quando conviene avvicinare le porte | Percorso valido, effetto limitato, preventivo coerente, nessuna penalità retroattiva. [Regole di consegna](implementation/M3.3b.1.md) |
+| M3.3b.2 | Vedere da quale magazzino arriva una fornitura e dove si accumula il lavoro | Scorte conservate, nessun doppio prelievo, acquisto automatico iniziale preservato, un suggerimento contestuale |
+| M3.3b.3 e M3.3c | Confrontare percorsi di personale, merci e pause sulla mappa. Evidenziare il punto che rallenta il campus | Una sola vista alla volta, distanza e causa leggibili su telefono. Verificare quanto già realizzato nei pacchetti M3.3c prima di intervenire |
+| M3.4 e C3 | Estendere oggetti, finiture e servizi. **Progettare qui il nuovo albero** insieme al primo gruppo di oggetti | Ogni nuovo acquisto è raggiungibile da uno sblocco, ha un posto fisico ed è riconoscibile nella scena |
+| M4 e C4 | Formazione, manutenzione, economia, clienti ricorrenti, urgenze, affidabilità ed eventi | Almeno due strategie praticabili. Costi e contromisure comprensibili prima della spesa |
+| M5.1 e C5 | Migrare il grafo, introdurre percorsi alternativi e progetti con capacità finita | Grafo senza cicli, salvataggi conservati, stima del tempo e anteprime verificabili |
+| M5.2 | Scoperta, sviluppo, scelta di licenza o lancio | Due esiti economici distinti e un solo premio per decisione |
+| M5.3–5.4 | Prodotti propri con scorte, concorrenza per le linee, domanda e prezzi | Zero vendite senza unità disponibili. Confronto di volume, affidabilità e innovazione |
+| M6–M8, con M7 continuo | Primo scenario completo, poi nuove mappe e specializzazioni. Grafica e interfaccia accompagnano ogni consegna | Prima partita leggibile, obiettivi e ripresa del salvataggio verificati. Ogni nuova mappa introduce una scelta diversa |
+
+Il primo scenario introduce gradualmente direzione, pilota, controllo qualità, magazzino, relax e servizi tecnici. Ricerca e altri servizi restano opportunità successive. Salvaguardare la prima consegna e la scelta già esistente fra filtro e calibrazione. Nessun obbligo di completare sette rami per giocare una mappa.
+
+## 4. Stanze, attrezzature e attività
+
+Ogni riga è una proposta di gioco con un'alternativa. Prima si estende una stanza esistente quando svolge già il servizio. Una nuova stanza richiede una ragione per dedicarle personale, spazio e tempo.
+
+| Intervento e fase | Oggetti e sblocco proposto | Attività visibile, scelta e limite |
+| --- | --- | --- |
+| Ricevimento e logistica · M3 | Magazzino, quarantena e spedizioni esistenti. Banco accettazione, scaffale, transpallet, nuova rastrelliera di attesa. Ufficio acquisti → movimentazione | Le forniture attendono in posti limitati. Un carrello riduce il tempo di tratta. Confrontare una scorta più ampia con una via di accesso più corta |
+| QC avanzato · M3–4 | Estendere il laboratorio esistente. Portacampioni, analizzatore rapido e stazione specialistica dopo Analitica | Il portacampioni assorbe un picco, lo strumento rapido smaltisce la coda, la calibrazione migliora l'affidabilità. Senza analista disponibile la capacità aggiunta resta inutilizzata |
+| Aula formazione · M3.4–4 | Nuova. Postazione docente, lavagna, simulatore dopo Formazione e prima attività stabile | Chi frequenta lascia temporaneamente la postazione. Posti limitati, viaggio, esperienza e rientro visibili. Scegliere tra addestramento e copertura del turno. Conservare le abilità già pagate |
+| Officina manutenzione · M4 | Nuova. Banco, armadio ricambi e carrello diagnostico dopo Energia del campus e manutenzione | Un avviso anticipa il fermo. Prenotare un intervento breve o attendere la riparazione. Aggiungere il tecnico solo quando esistono assegnazioni reali e una soluzione iniziale automatica |
+| Servizi e vita del personale · M3–4 | Ampliare mensa e relax con sedute, distributori, giochi e tavoli condivisi. Arredi base e specializzazione benessere | Una pausa occupa un posto e richiede un tragitto. Evitare nuove barre dei bisogni. Valutare servizi igienici soltanto con un'attività distinta e comprensibile |
+| Laboratorio sviluppo prodotti · M5 | Nuovo se la coda è distinta dalla scoperta. Banco prove, simulatore e armadio campioni dopo Ricerca e sviluppo prodotti | Confrontare due varianti fittizie per costo, tempo o affidabilità. Lo scienziato impegnato rinuncia alla conoscenza della settimana. Mostrare il nuovo preventivo |
+| Prove pilota e industrializzazione · M5 | Riutilizzare pilota e impianto. Banco prove e console automazione dopo Scale-up | Riservare una linea per una prova o servire clienti paganti. Il risultato modifica la previsione del prodotto scelto |
+| Suite specialistica e freddo · M5 | Estendere suite, cella frigo e controlli esistenti. Sensore, scaffale protetto e postazione specialistica dopo Catena del freddo e Qualità | Famiglia fittizia ad alto valore con capacità scarsa. Una sospensione del servizio blocca temporaneamente il flusso e offre una via di recupero |
+| Confezionamento · M5.3 | Riutilizzare blisteratrice, astucciatrice e serializzazione. Varianti di finitura dopo Packaging | Il prodotto controllato attende una postazione. Scegliere volumi o finitura di pregio. Il lavoro occupa operatori e produce unità vendibili una sola volta |
+| Spedizioni · M5.3 | Riutilizzare baia e strumenti esistenti. Banco spedizioni, carrello e seconda baia dopo logistica avanzata | Smaltire ordini da stock e decidere priorità. Il limite è la capacità di uscita. Nessun incasso ripetuto ricaricando |
+| Centro visitatori · M6–8 | Nuovo solo con visite attive. Reception, vetrina, trofei e sala presentazioni dopo traguardi clienti | Ospitare una visita richiede tempo commerciale e può aprire una collaborazione. Una stanza vuota non genera ricavi |
+| Cortili e aree esterne · M6–8 | Percorsi, giardini, panchine, piazzette, lampioni e insegne di scenario | Creare identità e orientamento. Una seduta funzionale richiede accesso e un'utilizzazione reale. Salvaguardare porte, percorsi e prestazioni |
+
+### Oggetti condivisi e stile
+
+- **Lavoro e servizio.** Scrivanie, armadi, scaffalature, carrelli, sedute e distributori devono dichiarare postazioni, ingombro, alimentazione, costo, manutenzione e comportamento quando il servizio si interrompe.
+- **Orientamento e carattere.** Segnaletica, orologi, quadri, poster, bacheche, piante, cestini, librerie, lampade e trofei. Distinguere pavimento, parete, superficie e spazio esterno. Le ricompense di scenario possono offrire varianti estetiche.
+- **Finiture.** Pareti, pavimenti e illuminazione coordinati per reparto. Conservare gli acquisti quando una stanza viene ridimensionata. Mostrare prima della conferma cosa entrerà e cosa resterà riposto.
+- **Bilanciamento.** Gli arredi puramente estetici sono validi. Dove esiste comfort, limitare l'accumulo di elementi identici e mostrare il guadagno marginale. Evitare aumenti di produzione per la semplice presenza di un soprammobile.
+
+Come riferimento iniziale, provare 24–32 oggetti distinti nel primo scenario, inclusi 12–20 oggetti di supporto o decorativi. L'intervallo storico di 65–90 nell'intera campagna va rivalutato contando attività e scelte distinte. Livelli e colorazioni vanno contati separatamente dalle nuove funzioni.
+
+## 5. Albero tecnologico · sette aree
+
+**Direzione approvata.** Preparare il disegno durante M3.4 e realizzare la migrazione in M5.1. La vecchia proposta a tre rami è superata per la campagna completa. Produzione, Qualità e Ricerca restano i tre percorsi da presentare per primi. Il codice di partenza usa quattro rami. I sette ambiti sotto sono destinazioni di progetto.
+
+L'obiettivo indicativo è **50–70 tecnologie totali** nella campagna, comprese quelle conservate. La prima mappa ne presenta un sottoinsieme. I 20–26 nodi del vecchio piano sono una possibile selezione iniziale. Ampliare solo se ogni nuovo nodo offre una scelta, un oggetto, un'azione o una capacità utilizzabile.
+
+| Area futura | ID attuali da conservare e riclassificare | Estensioni candidate in ordine di profondità | Scelta per il giocatore |
+| --- | --- | --- | --- |
+| Produzione | `reattore50`, `classeC`, `scaleup`, `asettico`, `continuo` | Postazioni modulari, pianificazione turni, automazione, linee flessibili, capacità specialistica | Aumentare il volume o mantenere spazio libero per ordini differenti |
+| Qualità | `gmp`, `analitica`, `stabilita` | Gestione campioni, analisi rapida, controlli specialistici, affidabilità avanzata, rete di laboratori | Smaltire code o ridurre scarti e accedere a clienti esigenti |
+| Ricerca e sviluppo | `scoperta`, `preclinica`, `brevetti`, `clinica1`, `clinica2`, `clinica3`, `affari`, `piattaforma` | Ideazione, confronto prototipi, sviluppo prodotti, collaborazioni, progetti paralleli, portafoglio | Usare il tempo degli scienziati per nuove conoscenze o per portare un prodotto sul mercato |
+| Logistica | `acquisti`, `freddo`, `packaging` | Movimentazione, ricevimento, depositi intermedi, spedizioni coordinate, consegne protette | Investire in spazio, velocità di trasferimento o capacità di uscita |
+| Personale | `formazione` | Tutoraggio, aula attrezzata, benessere, polivalenza, specializzazione, formazione avanzata | Sviluppare esperti o personale flessibile, rinunciando temporaneamente a ore di lavoro |
+| Infrastrutture | `utilities`, `acque` | Monitoraggio consumi, manutenzione, officina, riserva energetica, efficienza, sostenibilità | Espandere la potenza o ridurre costi e interruzioni |
+| Commerciale | `commerciale`, `licenze`, `lancio` | Clienti ricorrenti, partnership, marchio proprio, visite, rete di distribuzione, mercati avanzati | Scegliere ricavi prevedibili, licenze immediate o margini potenziali più alti |
+
+La tabella assegna ogni vecchio ID una volta. Spostare un nodo nella vista non deve riacquistarlo né alterarne automaticamente i prerequisiti. Per ogni vecchia fase accorpata mantenere l'identificativo come riferimento di compatibilità.
+
+### Collegamenti da provare
+
+| Partenza | Percorso e condizione | Risultato osservabile |
+| --- | --- | --- |
+| Prima consegna | Filtro o calibrazione acquistabili in seguito entrambi. Ricerca ed energia accessibili separatamente senza punti ricerca iniziali | Nessun blocco circolare prima di poter produrre conoscenza |
+| Pilota stabile | Produzione → capacità industriale. Qualità → strumenti rapidi. Logistica → gestione del flusso | Chi accelera la linea vede dove si sposta la coda e può scegliere come risolverla |
+| Formazione e turni coperti | Personale → aula → specializzazione. Infrastrutture → manutenzione → officina | Il tempo dedicato a imparare o riparare è sottratto ad altre attività |
+| Scoperta e brevetti | Ricerca → sviluppo. Commerciale → licenza oppure marchio proprio | Confrontare incasso immediato e costi futuri per vendere direttamente |
+| Prodotto pronto | Produzione e Qualità → scorte controllate. Packaging e Logistica → confezionamento e uscita quando richiesti | Vendita limitata alle unità realmente disponibili |
+| Specializzazione avanzata | Produzione specialistica, capacità di controllo e servizio freddo operativo | Contratti e famiglie distinguibili per percorso, domanda e carico del campus |
+
+**Interfaccia.** Grafo con collegamenti visibili, panoramica, scorrimento libero e zoom centrato sul gesto. Toccare un obiettivo evidenzia il percorso minimo ancora necessario, i prerequisiti soddisfatti e il primo ostacolo. Distinguere stato e disponibilità anche con simboli e testo. Mostrare anteprima di stanza, oggetto o attività, denaro, punti, settimane stimate alla velocità corrente e vantaggio concreto. Se mancano ricercatori, proporre il laboratorio da aprire. Dopo lo sblocco offrire il passaggio al catalogo o alla stanza giusta. Nessuna costruzione o spesa automatica.
+
+**Controlli sul grafo.** Verificare identificativi duplicati o mancanti, cicli, nodi irraggiungibili, prerequisiti impossibili, oggetti senza una destinazione e differenze fra mappa, scheda, catalogo e simulazione. Rappresentare anche lo sblocco di azioni come Formazione e Licensing quando non viene aggiunta un'attrezzatura. Controllare trascinamento, rilascio del dito senza acquisto involontario, ritorno dalla scheda alla stessa posizione, rotazione del telefono e pulsanti di almeno 44 px.
+
+## 6. Ricerca, sviluppo e ricavi
+
+### Decisione di ogni settimana
+
+Il laboratorio dispone del tempo di persone e postazioni operative. Un'ora assegnata alla conoscenza non avanza anche un progetto. Conservare le priorità automatiche e rendere facoltativa l'assegnazione puntuale. Mostrare chi sta lavorando, cosa viene rimandato e come cambia la data stimata assumendo un altro scienziato o aprendo una seconda postazione. Un progetto sospeso mantiene il lavoro già svolto.
+
+| Fase visibile | Decisione | Risultato e limite |
+| --- | --- | --- |
+| Scoperta | Scegli un'opportunità fittizia in base a domanda, capacità e concorrenza | Una proposta con nome, identità, impegno stimato e alternativa |
+| Sviluppo | Scegli se investire in rapidità, affidabilità o collaborazione. Riserva eventualmente una prova su una linea | Una scheda aggiornata mostra con quali reparti si può realizzare il prodotto, a quale costo e con quali rinunce |
+| Licenza o lancio | Per un progetto brevettato idoneo valuta la cessione prima del lancio. In alternativa conserva diritti e finanzia il completamento | Un incasso di licenza una tantum oppure un prodotto da fabbricare e vendere. Vietato remunerare due volte lo stesso diritto |
+
+Per i salvataggi esistenti, raggruppare visivamente scoperta e selezione iniziale nella prima fase, prove e valutazioni successive nello sviluppo, approvazione e ingresso sul mercato nel lancio. Trattare brevetto e licenza come decisioni trasversali. Conservare esito, progresso, attese, diritti, durata residua e somme già pagate. Prima della conversione scrivere una tabella esatta per ogni vecchio stato, compresi fallito, ceduto, approvato e già lanciato.
+
+### Famiglie e mercato
+
+- **Primo gruppo.** Prodotti standard fittizi, rapidi, adatti ai volumi. La sfida è gestire la coda. I prodotti confezionati introducono una variante di percorso quando esistono finitura e spedizione.
+- **Secondo gruppo.** Prodotti specialistici con domanda diversa, maggior carico di controllo e servizi refrigerati. Diventano disponibili solo se il giocatore può gestire questi vincoli.
+- **Terzo gruppo.** Prodotti avanzati fittizi, scarsa disponibilità di postazioni e maggiore valore potenziale. Verificare che non rendano sempre svantaggiosi i primi due gruppi.
+- **Mercato.** Presentare domanda, tendenza, concorrenza e tre fasce di prezzo. Mostrare margine e ordini persi per capacità insufficiente. Usare un linguaggio da gestionale e unità di gioco astratte.
+
+I prodotti propri usano le stesse linee e ore di controllo dei contratti. Ogni lotto trasforma risorse prenotate una volta in unità da controllare, poi in scorta vendibile dopo eventuale confezionamento. Per ogni prodotto, vendite della settimana = minimo fra domanda al prezzo scelto, giacenza utilizzabile e capacità di spedizione residua quando richiesta. Sottrarre subito le unità vendute, ridurre la capacità condivisa e accreditare una volta il prezzo per unità. Definire una priorità esplicita se più prodotti usano la stessa baia.
+
+**Esempio di accettazione.** Due prodotti hanno ciascuno 8 unità e domanda per 6. Una baia può evaderne 9 complessive. A parità di altre condizioni, con priorità al primo si vendono 6 e 3 unità, lasciandone 2 e 5. Riaprire il salvataggio mantiene queste giacenze e il medesimo saldo. Con zero scorte si vende zero. Prima della migrazione decidere come avviare i prodotti già lanciati, con anteprima e possibilità di ripresa per evitare un crollo improvviso degli incassi.
+
+## 7. Come accettare una nuova funzione
+
+Prima di creare un nuovo ID, indicare in una scheda di implementazione la scelta offerta, l'alternativa, la tecnologia che la rende raggiungibile, la stanza, il ruolo, il costo, il mantenimento, la capacità e il limite di accumulo. Aggiungere percorso, interazione 3D, stato senza corrente o senza personale, testo italiano, effetti sulla previsione e comportamento nei vecchi salvataggi. Una variante estetica richiede collocazione, leggibilità e stile coerente.
+
+- Provare acquisto, utilizzo, rimozione, spostamento, spegnimento, interruzione, ripresa e salvataggio in base alla funzione. Controllare che la previsione condivida le regole del motore.
+- Per gli interventi economici confrontare almeno 20 scenari casuali identici a 52, 104 e 260 settimane. Misurare cassa, consegne puntuali, code, utilizzo, fallimenti e momento degli sblocchi. Verificare se una strategia domina sempre. Le 3–8 consegne per ripagare un miglioramento iniziale sono un obiettivo di prova.
+- Verificare la prima partita e il campus affollato, su desktop e telefono. Distinguere emulazione e prove su dispositivo fisico. Controllare visibilità delle attività, accessibilità dei comandi e fluidità.
+- Registrare nel documento di stato il risultato della PR e della pubblicazione, con il prossimo passo. Se una verifica è già coperta dalla CI sul medesimo codice, concentrare le prove locali sui casi nuovi e sugli errori riproducibili.
+
+## 8. Registro delle decisioni
+
+**20 dicembre 2026.** Luca ha approvato di procedere con l'espansione integrata di stanze, oggetti, tecnologia e ricerca. Anticipare il disegno dell'albero a M3.4 per evitare oggetti privi di uno sblocco utile. Organizzare la campagna in sette aree e collegare in M5 i ricavi dei prodotti propri alle risorse reali del campus. Le quantità indicate restano obiettivi da calibrare. Rimangono aperte le scelte sui costi finali, la conversione delle campagne esistenti e quali servizi richiedano davvero una stanza dedicata.

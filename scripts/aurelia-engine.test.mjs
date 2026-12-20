@@ -3074,3 +3074,81 @@ test("a long walk carries clearance across weeks without repeating the change", 
   assert.equal(second.staffMotion[first].state,"arrived");
   assert.ok(second.staffMotion[first].traversed.every(p=>second.tiles[p.r][p.c].roomId!==station));
 });
+
+const qcTransfer = load("src/tycoon/engine/qcTransfer.ts");
+function releasingOrder(g, plant) {
+  const next = model.acceptOffer(g,g.offers.find(o=>!o.intro).id);
+  Object.assign(next.jobs[0],{status:"active",step:"rilascio",progress:0,materialsReserved:true,roomId:plant,batches:1});
+  return next;
+}
+
+test("QC routes use door steps and cap the extra line time in forecasts and simulation",()=>{
+  const {g,plant}=accessCampus();
+  const lab=g.rooms.find(r=>r.type==="qc"),line=g.rooms.find(r=>r.id===plant);
+  const far=model.moveRoom(g,lab.id,4,0);
+  assert.equal(qcTransfer.transferWeeks(6),0);
+  assert.equal(qcTransfer.transferWeeks(7),0.01);
+  assert.equal(qcTransfer.transferWeeks(80),0.12);
+  assert.equal(model.qcTransferPreview(g,line).steps,6);
+  assert.deepEqual(model.qcTransferPreview(far,line),{labId:lab.id,steps:11,enabled:true,weeks:0.05});
+  const offer=g.offers.find(o=>!o.intro);
+  assert.ok(model.contractForecast(far,offer).expectedCost>model.contractForecast(g,offer).expectedCost);
+  const signed=releasingOrder(far,plant);
+  assert.equal(signed.jobs[0].qcRouting,1);
+  const report=model.tick(signed).productionReport;
+  assert.equal(report.qcUsed,1);
+  assert.equal(report.qcTravelByLine[plant],0.05);
+  assert.equal(model.tick(releasingOrder(g,plant)).productionReport.qcTravelByLine,undefined);
+});
+
+test("QC routing preserves introductory, classic and already signed contracts",()=>{
+  const {g,plant}=accessCampus();
+  const far=model.moveRoom(g,g.rooms.find(r=>r.type==="qc").id,4,0);
+  const intro=far.offers.find(o=>o.intro);
+  assert.equal(model.acceptOffer(far,intro.id).jobs[0].qcRouting,undefined);
+  assert.equal(model.contractForecast(g,intro).expectedCost,model.contractForecast(far,intro).expectedCost);
+  const classic=model.newGame("Aurelia","sintesi",1);
+  assert.equal(model.acceptOffer(classic,classic.offers.find(o=>!o.intro).id).jobs[0].qcRouting,undefined);
+  const old=releasingOrder(far,plant);
+  delete old.jobs[0].qcRouting;
+  const restored=model.normalize(JSON.parse(JSON.stringify(old)));
+  assert.equal(model.qcTransferPreview(restored,restored.rooms.find(r=>r.id===plant),restored.jobs[0]).enabled,false);
+  const report=model.tick(restored).productionReport;
+  assert.equal(report.qcUsed,1);
+  assert.equal(report.qcTravelByLine,undefined);
+});
+
+test("QC overflow charges only the fraction routed to the more distant lab",()=>{
+  const {g,plant}=accessCampus();
+  const near=g.rooms.find(r=>r.type==="qc").id;
+  let next=model.placeRoom(g,"qc",4,0);
+  const far=next.rooms.at(-1).id;
+  for(let c=4;c<=11;c++)next=model.placeCorridor(next,c,14);
+  next=model.installGear(next,far,0,"bilancia");
+  next.staff.push({...next.staff.find(s=>s.id==="analyst"),id:"extra",roomId:far});
+  // The analyst of the nearer lab spends part of this week walking.
+  next.staffMotion.analyst.cell={c:11,r:14};
+  const report=model.tick(releasingOrder(next,plant)).productionReport;
+  assert.ok(report.qcByRoom[near]>0&&report.qcByRoom[far]>0);
+  assert.ok(Math.abs(report.qcByRoom[near]+report.qcByRoom[far]-1)<1e-8);
+  assert.ok(Math.abs(report.qcTravelByLine[plant]-0.05*report.qcByRoom[far])<1e-8);
+  assert.equal(report.handoffs.length,1);
+  assert.equal(report.handoffs[0].toRoomId,near);
+});
+
+test("QC transfer keeps partial progress through an outage and reload without paying twice",()=>{
+  const {g,plant}=accessCampus();
+  const lab=g.rooms.find(r=>r.type==="qc").id;
+  let next=releasingOrder(model.moveRoom(g,lab,4,0),plant);
+  next.jobs[0].progress=0.4;
+  next=model.removeGear(next,lab,0);
+  assert.equal(model.qcTransferPreview(next,next.rooms.find(r=>r.id===plant)),null);
+  const stopped=model.tick(next);
+  assert.equal(stopped.jobs[0].progress,0.4);
+  assert.equal(stopped.productionReport.qcUsed,0);
+  assert.equal(stopped.productionReport.qcTravelByLine,undefined);
+  const restored=model.normalize(JSON.parse(JSON.stringify(stopped)));
+  const report=model.tick(model.installGear(restored,lab,0,"bilancia")).productionReport;
+  assert.ok(Math.abs(report.qcUsed-0.6)<1e-8);
+  assert.ok(Math.abs(report.qcTravelByLine[plant]-0.03)<1e-8);
+});

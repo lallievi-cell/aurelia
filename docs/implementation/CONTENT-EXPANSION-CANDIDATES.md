@@ -1,4 +1,6 @@
 # C3–C8: Aurelia content expansion candidate backlog
+Per le priorità e le decisioni successive consultare il [piano di espansione](../PIANO_ESPANSIONE.md).
+
 2026-12-18. Proposal supplement to CONTENT_DESIGN.md and GDD.md, not shipped scope or a replacement for them. Luca requested an audit of room/equipment variety after M3. Priority: finish layout, door, placement and task foundations; prove first scenario before bulk content. Preserve existing IDs, no new mandatory real-world pharmaceutical protocol or paperwork.
 ## Existing overlap and gaps
 Existing rooms cover production, QC, research, clinical, storage, utilities, changing, canteen and lounge. Existing equipment already includes many reactors, chromatography, micro, stability, cold storage, packaging and dispatch assets. Do not duplicate those merely to increase catalog count. Biggest missing categories are shared functional furnishings, player-authored decoration, autonomous support activities, differentiated product/service routes and late-game specialization. Distinguish variants (same role, style) from new mechanics.

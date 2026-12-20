@@ -90,7 +90,7 @@ import {
   materialReadiness,
   lotProgress,
   qcCapacity,
-  qcRoomCapacity, qcServiceBudget,
+  qcRoomCapacity, qcServiceBudget, qcTransferPreview,
   gearOperational,
   installGear,
   labPace,
@@ -1071,7 +1071,20 @@ function RoomServiceContext({game,room}:{game:Game;room:Game["rooms"][number]}){
  case "pilot":case "plant":case "sterile":{
   const job=game.jobs.find(j=>j.status==="active"&&j.roomId===room.id);
   const phase=job?({reazione:"Reazione",filtro:"Filtrazione",rilascio:"Rilascio QC"} as const)[job.step]:null;
-  return service("Produzione e commesse",<>{job?<><div className="aurelia-service-line"><strong>{job.client} · {job.title}</strong><span>{phase} · {job.done}/{job.batches} lotti consegnati</span></div>{metrics([{label:"Lotto in corso",value:Math.round(lotProgress(job)*100)+"%"},{label:"Scadenza",value:"Sett. "+job.due}])}<span className="aurelia-room-meter" aria-hidden="true"><i style={{width:100*lotProgress(job)+"%"}}/></span></>:<p className="text-sm text-mist">Nessun ordine attivo su questa linea.</p>}{metrics([asset(room.type==="pilot"?"reattore":room.type==="plant"?"reattore-gmp":"bioreattore"),asset(room.type==="pilot"?"filtro-pilota":room.type==="plant"?"filtro":"isolatore")])}</>);
+  const route=qcTransferPreview(game,room,job);
+  const spent=game.productionReport?.week===game.week?game.productionReport.qcTravelByLine?.[room.id]:undefined;
+  const transfer=game.layoutVersion===2&&<div data-testid="qc-transfer" className="grid gap-1 text-sm">
+    <strong>Verso il controllo qualità</strong>
+    {!route?<p>Collega un laboratorio con strumento e analista.</p>:<>
+      <p>Laboratorio più vicino · {route.steps} passi</p>
+      {!route.enabled?<p>Questo ordine conserva i tempi originali.</p>:route.weeks>0?
+        <p>Trasferimento per lotto · {fmt(route.weeks*100)}% di una settimana. Avvicina le porte o accorcia il corridoio.</p>:
+        <p>Percorso breve, nessun tempo extra.</p>}
+      {route.enabled&&<small>Se il laboratorio è occupato, il percorso può cambiare.</small>}
+    </>}
+    {spent!==undefined&&<p>Tempo di linea usato per i trasferimenti questa settimana · {fmt(spent*100)}%</p>}
+  </div>;
+  return service("Produzione e commesse",<>{transfer}{job?<><div className="aurelia-service-line"><strong>{job.client} · {job.title}</strong><span>{phase} · {job.done}/{job.batches} lotti consegnati</span></div>{metrics([{label:"Lotto in corso",value:Math.round(lotProgress(job)*100)+"%"},{label:"Scadenza",value:"Sett. "+job.due}])}<span className="aurelia-room-meter" aria-hidden="true"><i style={{width:100*lotProgress(job)+"%"}}/></span></>:<p className="text-sm text-mist">Nessun ordine attivo su questa linea.</p>}{metrics([asset(room.type==="pilot"?"reattore":room.type==="plant"?"reattore-gmp":"bioreattore"),asset(room.type==="pilot"?"filtro-pilota":room.type==="plant"?"filtro":"isolatore")])}</>);
  }
  case "qc":return service("Capacità di controllo",<>{metrics([{label:"Questa stanza",value:fmt(qcRoomCapacity(game,room)),note:"lotti equivalenti / sett."},{label:"Campus",value:fmt(qcCapacity(game)),note:"lotti equivalenti / sett."},{label:"Coda campus",value:game.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length,note:"lotti in rilascio"}])}<p className="text-xs text-mist">Conta il limite più basso tra strumenti e analisti.</p></>,"qc-service");
  case "discovery":{const lab=researchPlan(game).labs.find(l=>l.roomId===room.id),p=game.pipeline.find(p=>p.id===lab?.projectId);return service("Attività di ricerca",lab?<>{metrics([{label:p?"Progetto":"Conoscenza",value:p?p.code:fmt(lab.science),note:p?"programma in corso":"punti / sett."},...(p?[{label:"Lavoro di ricerca",value:fmt(lab.projectWork),note:"unità / sett."}]:[])])}</>:<p className="text-sm text-mist">Prepara il banco e assegna uno scienziato.</p>,"research-room-service");}
