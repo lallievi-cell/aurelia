@@ -1,4 +1,8 @@
 # Content inventory — source audit, 2026-12-15
+## M3.4b · 20 dicembre 2026
+
+21 stanze, **61 attrezzature**, 25 tecnologie e 9 arredi. Il [portacampioni](implementation/M3.4b.md) occupa una postazione QC, con modello 3D di ingombro misurato 1,22 × 0,90 e altezza 1,07. ID `portacampioni`, stanza `qc`, ricerca `analitica`, massimo uno per stanza. Costo 18.000 €, rivendita 7.200 €, nessun consumo o mantenimento. Il lavoro anticipato sul singolo lotto scade dopo un turno.
+
 ## M3.4a · 20 dicembre 2026
 
 21 stanze, 60 voci di attrezzatura, 25 tecnologie e **9 arredi**. I sette ambiti del catalogo raggruppano le tecnologie esistenti. [Regole e prezzi dei tre nuovi arredi](implementation/M3.4a.md).

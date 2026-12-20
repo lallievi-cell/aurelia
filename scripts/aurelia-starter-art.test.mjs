@@ -45,7 +45,7 @@ test("asset lookup and honest coverage audit",()=>{
   assert.equal(hasStarterAsset("toString"),false);
   assert.equal(hasStarterAsset("unknown"),false);
   const c=auditStarterCoverage([...Object.entries(STARTER_ASSETS).map(([id,m])=>({id,room:m.room})),{id:"legacy",room:"warehouse"}]);
-  assert.equal(c.prototypeIds.length,5);assert.deepEqual(c.remainingIds,["legacy"]);
+  assert.equal(c.prototypeIds.length,6);assert.deepEqual(c.remainingIds,["legacy"]);
   assert.deepEqual(c.orphanIds,[]);assert.deepEqual(c.wrongRoomIds,[]);
 });
 test("reactor motion respects supplied work state; instances do not share owned resources",()=>{

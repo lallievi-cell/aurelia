@@ -86,6 +86,10 @@ Room connectivity is now the selected entrance on the HQ corridor component; HQ 
 ## M2.2c1 arrival-dependent work amendment (candidate)
 Operator and QA movement consumes real service time: 24 cardinal steps per simulated week, arriving leaves 1 - steps/24 of the week's time; blocked or in transit gives zero. Travel is one-time when moving to assignment, not a recurrent commute tax. Production uses available arrived crew; QC analyst budgets use actual time while nominal installed service remains a steady-state planning estimate. Staff text exposes travel/blocked states. Provisional rate subject to paired calibration; other roles retain existing behavior. Renderer must consume traversed path and actual worker/station report, not invent independent actions. See docs/implementation/M2.2c1.md. Not a complete M2 milestone until visual integration and verification.
 
+## M3.4b · Gestire i picchi al controllo qualità
+
+Quando i laboratori operativi raggiungibili hanno esaurito la capacità settimanale, il primo lotto in attesa può usare un portacampioni libero. L'operatore anticipa una parte del lavoro di linea durante il tempo altrimenti perso. La settimana seguente il beneficio si applica alla sola quota controllata nello stesso QC. Ogni controllo impegna comunque personale e strumenti e richiede il consueto trasferimento. Per code frequenti il giocatore può investire sul limite fra strumenti e analisti. [Regole, limiti e prove](implementation/M3.4b.md).
+
 ## M3.4a · Dalla tecnologia alla stanza
 
 Nel catalogo il giocatore può cercare per ambito, nome o oggetto da sbloccare. Scegliere una tecnologia mostra gli arredi che diventeranno acquistabili, con l'anteprima del modello 3D. La ricerca apre la possibilità di acquisto. È nella singola stanza che si sceglie se spendere e come usare lo spazio libero. La Mappa del campus sfrutta le pareti anche nei laboratori affollati. La Colonna Prisma occupa spazio a terra, il Jukebox Riviera è riservato a uffici e aree comuni. Si applicano i limiti di comfort indicati sotto. [Scelte, ingombri e collegamenti fra i sette ambiti](implementation/M3.4a.md).

@@ -599,7 +599,7 @@ test("M1.2 new quotes distinguish routine, urgent and specialist terms and prese
 const catalog=load("src/tycoon/engine/catalog.ts");
 test("C1.1 all existing catalog definitions pass reference and graph validation",()=>{
   assert.equal(model.ROOMS.length,21);
-  assert.equal(model.GEAR.length,60);
+  assert.equal(model.GEAR.length,61);
   assert.equal(model.TECH.length,25);
   assert.deepEqual(catalog.catalogErrors(),[]);
   const broken=structuredClone(model.TECH);
@@ -3366,4 +3366,120 @@ test("M3.4a research, purchase, save and sell respect placement, payment and pro
       assert.equal(typeof model.sellRoomDecor(sold,active.id,0),"string");
     }
   }
+});
+
+import { peakCampus } from "./aurelia-rack-fixture.mjs";
+
+test("M3.4b rack unlock, cost, physical slot, single copy, sale and offline state",()=>{
+  const {g,lab,pilot}=peakCampus();
+  const locked=structuredClone(g);
+  locked.tech=locked.tech.filter(t=>t!=="analitica");
+  assert.match(model.canInstall(locked,lab,1,"portacampioni"),/Analitica/);
+  assert.ok(model.techOpens("analitica").includes("Portacampioni"));
+  assert.match(model.canInstall(g,pilot,1,"portacampioni"),/Stanza/);
+  assert.equal(model.canInstall(g,lab,1,"portacampioni"),null);
+  const placed=model.installGear(g,lab,1,"portacampioni");
+  assert.equal(placed.pendingCash.at(-1).amount,-18000);
+  assert.equal(model.weeklyFixedCost(placed).total,model.weeklyFixedCost(g).total);
+  assert.deepEqual(model.powerReport(placed),model.powerReport(g));
+  assert.equal(model.qcCapacity(g),model.qcCapacity(placed));
+  const empty=model.removeGear(placed,lab,0);
+  assert.match(model.canInstall(empty,lab,0,"portacampioni"),/Limite/);
+  assert.equal(model.gearOperational(empty,lab,1),false);
+  assert.equal(model.qcCapacity(empty),0);
+  const stopped=model.tick(empty);
+  assert.equal(stopped.productionReport.qcUsed,0);
+  assert.equal(stopped.productionReport.deliveries.length,0);
+  assert.equal(model.qcRack(stopped.rooms.find(r=>r.id===lab)).prep,undefined);
+  const sold=model.removeGear(placed,lab,1);
+  assert.equal(sold.pendingCash.at(-1).amount,7200);
+  assert.equal(model.qcRack(sold.rooms.find(r=>r.id===lab)),undefined);
+});
+
+test("M3.4b two lines share one rack, measured time is recovered once after reload",()=>{
+  const {g,lab,pilot}=peakCampus();
+  const plain=model.tick(g);
+  const peak=model.tick(model.installGear(g,lab,1,"portacampioni"));
+  const room=peak.rooms.find(r=>r.id===lab),prep=model.qcRack(room).prep;
+  assert.equal(prep.lotId,model.lotId(peak.jobs.find(j=>j.roomId===pilot)));
+  assert.equal(peak.productionReport.qcUsed,1.4);
+  assert.deepEqual(peak.productionReport.work,plain.productionReport.work);
+  assert.deepEqual(peak.productionReport.deliveries,plain.productionReport.deliveries);
+  assert.ok(prep.weeks>0&&prep.weeks<=0.25);
+  assert.ok(Math.abs(peak.productionReport.staffWorkTime.zz-prep.weeks)<1e-8);
+  assert.ok(activity.roomActivity(peak,room).machineIds.includes("portacampioni"));
+  const saved=model.normalize(JSON.parse(JSON.stringify(peak)));
+  const resumed=model.tick(saved),base=model.tick(plain);
+  const value=resumed.productionReport.rackSavings[lab];
+  assert.ok(value>0&&value<=prep.weeks+1e-9);
+  assert.equal(model.qcRack(resumed.rooms.find(r=>r.id===lab)).prep,undefined);
+  assert.equal(resumed.productionReport.qcUsed,base.productionReport.qcUsed);
+  assert.equal(peak.productionReport.qcUsed+resumed.productionReport.qcUsed,2);
+  assert.deepEqual(resumed.productionReport.qcTravelByLine,base.productionReport.qcTravelByLine);
+  assert.equal(resumed.jobs[0].done,base.jobs[0].done);
+  assert.ok(model.lotProgress(resumed.jobs[0])>model.lotProgress(base.jobs[0]));
+  assert.equal(resumed.lastWeekSummary.cashFlow.reconciliation,0);
+  assert.equal(model.tick(resumed).productionReport.rackSavings,undefined);
+  // A seven-lot queue crosses a rounded planning week only with real pending prep.
+  saved.jobs[0].batches=7;
+  assert.equal(model.productionQueuePlan(saved).loads.get(pilot)+1,
+    model.productionQueuePlan(model.removeGear(saved,lab,1)).loads.get(pilot));
+});
+
+test("M3.4b prepared work expires on outage, sale or lot change without losing actual QC progress",()=>{
+  const {g,lab}=peakCampus();
+  const peak=model.tick(model.installGear(g,lab,1,"portacampioni"));
+  const sold=model.removeGear(peak,lab,1);
+  assert.equal(model.tick(model.installGear(sold,lab,1,"portacampioni")).productionReport.rackSavings,undefined);
+  for(const reason of ["halt","unassigned","different lot","old","bad credit"]){
+    const changed=structuredClone(peak),room=changed.rooms.find(r=>r.id===lab);
+    const prep=model.qcRack(room).prep;
+    if(reason==="halt")room.halt=3;
+    if(reason==="unassigned")changed.staff=changed.staff.filter(s=>s.role!=="qa");
+    if(reason==="different lot")changed.jobs[0].scrap++;
+    if(reason==="old")prep.week--;
+    if(reason==="bad credit")prep.weeks=Infinity;
+    const week=model.tick(changed);
+    assert.equal(week.productionReport.rackSavings,undefined,reason);
+    if(reason==="halt"||reason==="unassigned"){
+      assert.equal(week.productionReport.qcUsed,0);
+      assert.equal(week.jobs[0].progress,peak.jobs[0].progress);
+      assert.equal(model.qcRack(week.rooms.find(r=>r.id===lab)).prep,undefined);
+    }
+  }
+});
+
+test("M3.4b capacity alternatives and available overflow QC take precedence over preparation",()=>{
+  const {g,lab}=peakCampus();
+  const instrument=model.tick(model.installGear(g,lab,1,"hplc"));
+  assert.equal(instrument.productionReport.qcUsed,2);
+  const extra=model.installGear(g,lab,1,"portacampioni");
+  let campus=model.placeRoom(extra,"qc",4,3);
+  assert.notEqual(typeof campus,"string",String(campus));
+  const other=campus.rooms.at(-1).id;
+  campus=model.installGear(campus,other,0,"bilancia");
+  campus.staff.push({...g.staff.at(-1),id:"overflow",roomId:other});
+  const result=model.tick(campus);
+  assert.ok(result.productionReport.qcByRoom[other]>0);
+  assert.equal(result.productionReport.qcUsed,2);
+  assert.equal(model.qcRack(result.rooms.find(r=>r.id===lab)).prep,undefined);
+  const intro=structuredClone(extra);
+  intro.jobs.forEach(j=>j.intro=true);
+  assert.equal(model.qcRack(model.tick(intro).rooms.find(r=>r.id===lab)).prep,undefined);
+});
+
+test("M3.4b a single rack takes only the first waiting lot and cannot cover absent analysts",()=>{
+  const {g,lab}=peakCampus();
+  g.staff=g.staff.filter(s=>s.id!=="extra");
+  g.staffMotion.analyst.cell={c:11,r:14};
+  const limited=model.tick(model.installGear(g,lab,1,"portacampioni"));
+  const bench=model.tick(model.installGear(g,lab,1,"hplc"));
+  assert.equal(bench.productionReport.qcUsed,limited.productionReport.qcUsed);
+  assert.ok(limited.productionReport.qcUsed<1);
+  assert.equal(limited.productionReport.waitingQC,2);
+  assert.equal(model.qcRack(limited.rooms.find(r=>r.id===lab)).prep.lotId,model.lotId(limited.jobs[0]));
+  assert.equal(limited.jobs[1].progress,0);
+  const extra=structuredClone(g);
+  extra.staff.push({...g.staff.at(-1),id:"available",roomId:lab});
+  assert.ok(model.tick(extra).productionReport.qcUsed>limited.productionReport.qcUsed);
 });

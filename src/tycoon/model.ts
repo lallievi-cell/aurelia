@@ -101,7 +101,8 @@ export type Tier = "pilota" | "standard" | "premium" | "sterile";
 export type Shape = "campione" | "fornitura" | "urgenza" | "trasferimento";
 export type Clauses = { rush: boolean; tight: boolean; penalty: boolean };
 
-export type Gear = { defId: string; level: number; mat?: MatKey; floorPose?: FloorPose };
+type RackPrep = { week:number; lotId:string; weeks:number; share:number };
+export type Gear = { prep?: RackPrep; defId: string; level: number; mat?: MatKey; floorPose?: FloorPose };
 export type Room = {
   id: string;
   type: RoomType;
@@ -400,7 +401,7 @@ export const TECH: TechDef[] = [
   { id: "commerciale", era: "early", branch: "casa", name: "Sala contratti", blurb: "In direzione entra la sala. Un commerciale lì alza la paga dell'8%.", deep: "Lo stesso commerciale porta l'aumento all'11%.", cash: 30_000, sci: 5, need: ["gmp"] },
   { id: "reattore50", era: "early", branch: "impianto", name: "Reattore 50 L", blurb: "Il pilota sale di livello e regge i contratti standard.", deep: "Il locale pilota lavora il 6% più svelto.", cash: 70_000, sci: 8, need: ["gmp"] },
   { id: "classeC", era: "mid", branch: "impianto", name: "Classe C", blurb: "Apre il lotto produzione e l'impianto GMP.", deep: "L'impianto acceso va il 5% più svelto.", cash: 140_000, sci: 12, need: ["reattore50"] },
-  { id: "analitica", era: "mid", branch: "qualita", name: "Analitica", blurb: "HPLC, quarantena, microbiologia. La copertura sale di 8.", deep: "La copertura sale di altri 5.", cash: 90_000, sci: 12, need: ["gmp"] },
+  { id: "analitica", era: "mid", branch: "qualita", name: "Analitica", blurb: "HPLC, portacampioni, quarantena e microbiologia. La copertura sale di 8.", deep: "La copertura sale di altri 5.", cash: 90_000, sci: 12, need: ["gmp"] },
   { id: "scaleup", era: "mid", branch: "impianto", name: "Scale-up", blurb: "Il banco arriva a 200 L. In scoperta entra il sintetizzatore.", deep: "Sull'impianto GMP uno scarto è un filo più raro.", cash: 160_000, sci: 14, need: ["reattore50", "analitica"] },
   { id: "freddo", era: "mid", branch: "casa", name: "Catena del freddo", blurb: "Cella frigo, freezer e allarme per i flaconi.", deep: "I freezer tengono il 15% di flaconi in più.", cash: 80_000, sci: 10, need: ["gmp"] },
   { id: "packaging", era: "mid", branch: "casa", name: "Packaging", blurb: "Confezionamento, blister e baia di carico.", deep: "Il farmaco tuo incassa il 5% in più.", cash: 60_000, sci: 8, need: ["gmp"] },
@@ -482,6 +483,7 @@ export const GEAR: GearDef[] = [
   { id: "serial", name: "Serializzazione", kind: "util", room: "pack", tech: "lancio", cost: 100_000, upkeep: 2_000, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "bilancia", name: "Bilancia e pH", kind: "furn", room: "qc", tech: null, cost: 12_000, upkeep: 0, kw: 0, supply: 0, maxLevel: 2, limit: 1 },
   { id: "hplc", name: "HPLC", kind: "machine", room: "qc", tech: "analitica", cost: 160_000, upkeep: 4_000, kw: 2, supply: 0, maxLevel: 3, limit: 1 },
+  { id: "portacampioni", name: "Portacampioni", kind: "furn", room: "qc", tech: "analitica", cost: 18_000, upkeep: 0, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "micro", name: "Microbiologia", kind: "machine", room: "qc", tech: "analitica", cost: 140_000, upkeep: 4_000, kw: 2, supply: 0, maxLevel: 3, limit: 1, needExpand: true },
   { id: "climatica", name: "Camera climatica", kind: "machine", room: "stability", tech: "stabilita", cost: 150_000, upkeep: 4_000, kw: 3, supply: 0, maxLevel: 1, limit: 1 },
   { id: "archivio-stab", name: "Archivio stabilità", kind: "furn", room: "stability", tech: "stabilita", cost: 30_000, upkeep: 1_000, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
@@ -920,6 +922,7 @@ export function gearOperational(g:Game,roomId:string,index:number){
   const item=room.slots[index]?.item;
   if(!item)return false;
   if(item.defId==="scrivania")return true;
+  if(item.defId==="portacampioni")return qcRoomCapacity(g,room)>0;
   const role=roomDef(room.type).role;
   return !role||staffIn(g,room.id,role).length>0;
 }
@@ -2431,6 +2434,18 @@ export function roomProductionCapacity(g:Game,room:Room){
   const filtration=reaction*stepMul(g,room,line.kind,"filtro");
   return {reaction,filtration,upstream:reaction>0&&filtration>0?1/(1/reaction+1/filtration):0};
 }
+export function qcRack(room:Room){
+  return room.type==="qc"?room.slots.find(s=>s.item?.defId==="portacampioni")?.item:undefined;
+}
+// A rack only shifts already spent line time. QC work, travel and dispatch order stay unchanged.
+function rackCredit(prep:RackPrep|undefined,job:Job,week:number,baseWeeks:number){
+  if(!prep||prep.week!==week||prep.lotId!==lotId(job)||job.intro||job.step!=="rilascio"||
+     !Number.isFinite(prep.weeks)||prep.weeks<=0||!Number.isFinite(prep.share)||prep.share<=0)return 0;
+  const {maxWeeks,maxShare}=BALANCE.production.qcRack;
+  const remaining=Math.max(0,1-job.progress);
+  const fraction=Math.min(1,remaining/prep.share);
+  return Math.min(Math.min(prep.weeks,maxWeeks)*fraction,remaining*baseWeeks*maxShare);
+}
 function remainingLineWeeks(g:Game,job:Job,line:ProductionLine){
   const times=phaseTimes(g,job,line),total=times.reduce((a,b)=>a+b,0);
   const lots=Math.max(0,job.batches-job.done);
@@ -2438,7 +2453,15 @@ function remainingLineWeeks(g:Game,job:Job,line:ProductionLine){
   const at=job.status==="active"?Math.max(0,STEPS.indexOf(job.step)):0;
   const progress=job.status==="active"?clamp(job.progress,0,1):0;
   const spent=times.slice(0,at).reduce((a,b)=>a+b,0)+(times[at]??0)*progress;
-  return Math.max(0,total*lots/(1-riskForLine(g,job,line))-spent);
+  let prepared=0;
+  if(job.status==="active"&&job.step==="rilascio"&&g.rooms.some(r=>qcRack(r)?.prep)){
+    const route=availableQcRoutes(g,line.room.id)[0];
+    if(route){
+      const travel=usesQcRouting(g,job)?transferWeeks(route.steps):0;
+      prepared=rackCredit(qcRack(route.lab)?.prep,job,g.week,times[at]!-travel);
+    }
+  }
+  return Math.max(0,total*lots/(1-riskForLine(g,job,line))-spent-prepared);
 }
  
 /** Same pin-first/EDF ordering for dispatch and planning. */
@@ -2566,6 +2589,7 @@ export type ProductionReport = {
   scrapped:number;
   qcByRoom?:Record<string,number>;
   qcTravelByLine?:Record<string,number>;
+  rackSavings?:Record<string,number>;
   supplies?:{lotId:string;fromRoomId:string;toRoomId:string;materials:MatKey[];steps:number}[];
   work?:ProductionWork[];
   staffWorkTime?:Record<string,number>;
@@ -2721,7 +2745,11 @@ function produce(g: Game) {
   const staffLoungeVisits:Record<string,LoungeVisit>={};
   const seats=loungeSeats(g);
   const staffRestTime=planStaffRest(g,seats,staffLoungeVisits);
-  const labs=g.rooms.map(room=>({id:room.id,...qcServiceBudget(g,room,true,staffRestTime,needsEnabled)})).filter(l=>l.capacity>0);
+  const labs=g.rooms.map(room=>{
+    const rack=qcRack(room),prior=rack?.prep;
+    if(rack)delete rack.prep;
+    return {id:room.id,rack,prior,...qcServiceBudget(g,room,true,staffRestTime,needsEnabled)};
+  }).filter(l=>l.capacity>0);
   const nav=campusNavigation(g);
   const labOrder=new Map<string,{lab:typeof labs[number];steps:number}[]>();
   const labsFor=(roomId:string)=>{
@@ -2804,9 +2832,26 @@ function produce(g: Game) {
       // Charge only the part of the lot actually handled by this lab. When it
       // fills up, the next iteration spends the remaining time on the next route.
       const route=checking?labsFor(room.id).find(({lab})=>lab.capacity-(qcByRoom[lab.id]??0)>1e-9):undefined;
-      if(checking&&!route)break;
+      if(checking&&!route){
+        // Only a saturated reachable lab can take a sample. A stopped QC has no place.
+        const rack=!job.intro&&labsFor(room.id).find(({lab})=>lab.rack&&!lab.rack.prep)?.lab.rack;
+        if(rack){
+          const {maxWeeks,maxShare}=BALANCE.production.qcRack;
+          const weeks=Math.min(remaining,maxWeeks,(1-job.progress)*maxShare/baseRate);
+          if(weeks>1e-9){
+            rack.prep={lotId:lotId(job),week:g.week,weeks,share:1-job.progress};
+            for(const entry of arrived){
+              const time=arrivedWorkTime(remaining,weeks,entry.fraction);
+              if(time>0)staffWorkTime[entry.member.id]=(staffWorkTime[entry.member.id]??0)+time;
+            }
+          }
+        }
+        break;
+      }
       const travel=route&&usesQcRouting(g,job)?transferWeeks(route.steps):0;
-      const rate=travel>0?1/(1/baseRate+travel):baseRate;
+      const credit=route?rackCredit(route.lab.prior,job,g.week-1,1/baseRate):0;
+      const saving=credit>0?credit/(1-job.progress):0;
+      const rate=travel||saving?1/(1/baseRate+travel-saving):baseRate;
       const available=route?Math.min(remaining,(route.lab.capacity-(qcByRoom[route.lab.id]??0))/rate):remaining;
       if(available<=1e-9)break;
       const before=job.progress;
@@ -2815,6 +2860,11 @@ function produce(g: Game) {
         const {lab}=route;
         const share=Math.max(0,work.progress-before);
         if(share<=0&&!work.completed)break;
+        if(saving>0){
+          const savings=report.rackSavings??={};
+          savings[lab.id]=(savings[lab.id]??0)+saving*share;
+          lab.prior=undefined;
+        }
         report.qcUsed+=share;
         if(travel>0){
           const times=report.qcTravelByLine??={};
@@ -3833,6 +3883,7 @@ export function gearNote(id: string) {
     "reattore-gmp": "Ogni livello alza la velocità. Al 2, con l'HPLC, arrivano i lotti di scala.",
     bioreattore: "Ogni livello alza la velocità. Senza isolatore la suite va a metà.",
     hplc: "Con un analista: +1,25 unità di controllo a settimana e +7 affidabilità per livello. La capacità è limitata dal personale.",
+    portacampioni: "Utile per picchi occasionali. A QC pieno, la linea prepara un lotto per la settimana successiva. Senza code non dà vantaggi.",
     micro: "Copre i lotti sterili. Chiede la stanza allargata.",
     blister: "Bonus sui vecchi contratti, se operativa. Il confezionamento dei nuovi prodotti sarà un servizio dedicato.",
     astuccio: "Bonus sui vecchi contratti, se operativo. Non cambia il prezzo dei nuovi ordini firmati.",

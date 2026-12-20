@@ -446,6 +446,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "rotors": 0
     }
   ],
+  "portacampioni": [
+    {
+      "width": 1.22,
+      "depth": 0.9,
+      "height": 1.07,
+      "rotors": 0
+    }
+  ],
   "pv": [
     {
       "width": 1.41,
