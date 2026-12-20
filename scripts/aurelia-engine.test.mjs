@@ -3154,14 +3154,28 @@ test("QC transfer keeps partial progress through an outage and reload without pa
 });
 
 const {supplyPlan}=load("src/tycoon/engine/supplyRoutes.ts");
-function supplyCampus(){
+function supplyCampus(unlocked=true){
   const {game:g,errors}=simulator.setupPilot(model.newGame("Rifornimenti","sintesi",2));
   assert.deepEqual(errors,[]);
   const depot=g.rooms.find(r=>r.type==="warehouse");
   const line=g.rooms.find(r=>r.type==="pilot");
   const offer=g.offers.find(o=>!o.intro);
+  if(unlocked)g.tech.push("acquisti");
   return {g,depot,line,offer};
 }
+test("Ufficio acquisti only enables faster supply on orders signed after research",()=>{
+  const {g,line,offer}=supplyCampus(false);
+  assert.equal(supplyPlan(g,line).enabled,false);
+  assert.equal(supplyPlan(g,line,offer).saving,0);
+  const old=model.acceptOffer(g,offer.id);
+  assert.equal(old.jobs[0].supplyRouting,undefined);
+  g.science=100;
+  const unlocked=model.buyTech(g,"acquisti");
+  assert.ok(unlocked.tech.includes("acquisti"));
+  assert.equal(supplyPlan(unlocked,line,old.jobs[0]).enabled,false);
+  assert.ok(supplyPlan(unlocked,line,offer).saving>0);
+  assert.equal(model.acceptOffer(unlocked,offer.id).jobs[0].supplyRouting,1);
+});
 test("a warehouse handles only matching materials, with bounded savings and conserved consumption",()=>{
   const {g,depot,line,offer}=supplyCampus();
   const order={...offer,api:2,solvent:1,eccipient:1,vials:5};
@@ -3187,7 +3201,6 @@ test("local hand trucks change dispatch priority without shortening the reported
   let next=model.placeCorridor(g,3,6);
   next=model.placeRoom(next,"warehouse",0,5);
   const other=next.rooms.at(-1).id;
-  next.tech.push("acquisti");
   next=model.installGear(next,other,0,"scaffale","api");
   const route=()=>supplyPlan(next,line,offer).routes[0];
   assert.equal(route().sourceId,depot.id);

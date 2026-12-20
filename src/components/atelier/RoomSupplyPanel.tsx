@@ -28,6 +28,7 @@ export function RoomSupplyPanel({ game, room, visit }: Props) {
   }));
   function advice() {
     if (!roomOnline(game,room) || room.halt > 0) return "Ripristina il servizio della stanza e il collegamento al campus.";
+    if (!game.tech.includes("acquisti")) return "Ricerca Ufficio acquisti per velocizzare i rifornimenti dei prossimi ordini.";
     if (depot) {
       if (!room.slots.some(s => s.item?.defId === "scaffale")) return "Installa uno scaffale e scegli il materiale da fornire.";
       if (!links.length) return "Nessuna linea servita al momento. Le scorte restano disponibili nel campus.";

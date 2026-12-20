@@ -12,7 +12,7 @@ export type SupplyRoute = {
 };
 
 export function usesSupplyRoutes(g: Game, order: Offer | Job) {
-  return g.layoutVersion === 2 && !order.intro && (!("status" in order) || order.supplyRouting === 1);
+  return g.layoutVersion === 2 && g.tech.includes("acquisti") && !order.intro && (!("status" in order) || order.supplyRouting === 1);
 }
 
 /** A shelf is a dispatch point for pooled inventory. No ownership or stock
@@ -20,7 +20,7 @@ export function usesSupplyRoutes(g: Game, order: Offer | Job) {
 export function supplyPlan(g: Game, line: Room, order?: Offer | Job) {
   const routes: SupplyRoute[] = [];
   const missing: MatKey[] = [];
-  const enabled = g.layoutVersion === 2 && (!order || usesSupplyRoutes(g, order));
+  const enabled = order ? usesSupplyRoutes(g, order) : g.layoutVersion === 2 && g.tech.includes("acquisti");
   if (!enabled || !["plant","pilot","sterile"].includes(line.type))
     return { enabled, routes, missing, saving: 0 };
 

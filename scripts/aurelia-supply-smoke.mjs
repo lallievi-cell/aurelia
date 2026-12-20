@@ -7,6 +7,7 @@ const model = load("src/tycoon/model.ts");
 const {setupPilot} = load("src/tycoon/engine/simulator.ts");
 const base = setupPilot(model.newGame("Officina", "sintesi", 2));
 assert.deepEqual(base.errors, []);
+base.game.tech.push("acquisti");
 const g = model.acceptOffer(base.game,base.game.offers.find(o => !o.intro).id);
 const pilot = g.rooms.find(r=>r.type==="pilot").id;
 const depot = g.rooms.find(r=>r.type==="warehouse").id;

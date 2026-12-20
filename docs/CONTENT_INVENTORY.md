@@ -157,4 +157,4 @@ M1.4a/b: shelf now passive 0 kW, same cost/capacity; unfiltered pilot speed cand
 
 ## M3.3b.2 · Servizio di magazzino
 
-Nessun nuovo ID o costo. In warehouse, scaffale serve il materiale assegnato (api, solvent, eccipient). Un transpallet locale riduce di tre passi il tempo equivalente di ogni tratta, senza cumulo per copie. Destinazioni pilot, plant e sterile. Un magazzino scollegato o sospeso perde il beneficio. Il carrello di rifornimento è un effetto visivo, senza slot o acquisto. [Dettagli](implementation/M3.3b.2.md).
+Nessun nuovo ID o costo. Dopo la ricerca acquisti, in warehouse, scaffale serve il materiale assegnato (api, solvent, eccipient). Un transpallet locale riduce di tre passi il tempo equivalente di ogni tratta, senza cumulo per copie. Destinazioni pilot, plant e sterile. Un magazzino scollegato o sospeso perde il beneficio. Il carrello di rifornimento è un effetto visivo, senza slot o acquisto. [Dettagli](implementation/M3.3b.2.md).

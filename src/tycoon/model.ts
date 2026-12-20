@@ -395,7 +395,7 @@ export function roomAllowedOnLand(g:Pick<Game,"layoutVersion">,def:RoomDef,id:Pa
 
 export const TECH: TechDef[] = [
   { id: "gmp", era: "early", branch: "casa", name: "GMP di base", blurb: "Apre lo spogliatoio. La qualità sale di 4.", deep: "Con gli armadietti, uno scarto è un filo più raro.", cash: 28_000, sci: 5, need: [] },
-  { id: "acquisti", era: "early", branch: "casa", name: "Ufficio acquisti", blurb: "Il magazzino si allarga. Entrano transpallet e banco accettazione.", deep: "API, solvente ed eccipiente costano il 4% in meno.", cash: 24_000, sci: 4, need: [] },
+  { id: "acquisti", era: "early", branch: "casa", name: "Ufficio acquisti", blurb: "Amplia il magazzino e sblocca transpallet e banco accettazione. Nel campus esteso le tratte brevi accelerano i nuovi ordini.", deep: "API, solvente ed eccipiente costano il 4% in meno.", cash: 24_000, sci: 4, need: [] },
   { id: "formazione", era: "early", branch: "casa", name: "Formazione", blurb: "Puoi far crescere l'abilità delle persone.", deep: "Formare costa il 15% in meno.", cash: 20_000, sci: 4, need: [] },
   { id: "commerciale", era: "early", branch: "casa", name: "Sala contratti", blurb: "In direzione entra la sala. Un commerciale lì alza la paga dell'8%.", deep: "Lo stesso commerciale porta l'aumento all'11%.", cash: 30_000, sci: 5, need: ["gmp"] },
   { id: "reattore50", era: "early", branch: "impianto", name: "Reattore 50 L", blurb: "Il pilota sale di livello e regge i contratti standard.", deep: "Il locale pilota lavora il 6% più svelto.", cash: 70_000, sci: 8, need: ["gmp"] },
