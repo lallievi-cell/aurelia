@@ -1,3 +1,13 @@
+## 2026-12-20 — M3.4a · Dalla ricerca agli arredi
+
+**Ripresa** · Ramo `aurelia-v2/m34a-campus-collection`, base [#177, 827e4da](https://github.com/lallievi-cell/aurelia/pull/177). Verifiche della PR precedente e [pubblicazione Pages](https://github.com/lallievi-cell/aurelia/actions/runs/50625720535) riuscite. Controllare PR e Pages di M3.4a su GitHub prima della prossima modifica.
+
+**Da provare** · In Tecnologie aprire il catalogo e cercare “jukebox”. Verificare lo sblocco con Formazione, poi acquistare il Jukebox Riviera in Direzione, sotto Ambiente e decoro. Mappa del campus e Colonna Prisma sono disponibili anche nei laboratori dopo le rispettive ricerche. [Prezzi, regole e sette ambiti](implementation/M3.4a.md). L'albero grafico mantiene le quattro corsie fino a M5.1.
+
+**Codice e prove** · technologyAreas, model e AureliaGame collegano filtri, schede e sblocchi. roomComfort, decorPlan e roomDecor governano posto e aspetto. RoomDecorPanel, DecorPortrait e campusCollection.css usano le nove anteprime di decor.webp generate da scripts/aurelia-decor-portraits.mjs. Stesso formato di salvataggio. In locale superati 178 test di motore e mappa, 145 di grafica, TypeScript ed entrambe le build (sviluppo e Pages). In Chromium scripts/aurelia-collection-smoke.mjs e il controllo degli arredi coprono acquisto, ripristino e vendita a 390×844 e 1366×768. Restano da provare la leggibilità su telefono fisico e il bilanciamento in una campagna lunga.
+
+**Prossimo passo M3.4b** · Valutare il portacampioni nel QC dopo Analitica come alternativa per assorbire picchi temporanei. Confrontare coda e tempi con una postazione e un analista aggiuntivi prima di introdurre un nuovo ID.
+
 ## 2026-12-20 — M3.3b.3 · Percorsi della linea sulla mappa
 
 **Ripresa** · Ramo `aurelia-v2/line-routes`, base [#176, 6c1024d](https://github.com/lallievi-cell/aurelia/pull/176). Le quattro verifiche della PR precedente sono riuscite, inclusa la calibrazione su 20 coppie. [Pubblicazione di #176](https://github.com/lallievi-cell/aurelia/actions/runs/50623906410). Verificare su GitHub l'esito di Pages e della PR dei percorsi prima di riprendere.

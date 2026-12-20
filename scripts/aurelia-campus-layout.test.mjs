@@ -55,7 +55,7 @@ test("M3.2c.2 roomComfort enforces strict GMP/lab decor zones, diminishing retur
  const cMod={exports:{}};
  new Function("module","exports",ts.transpileModule(comfortSrc,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(cMod,cMod.exports);
  const {DECOR_CATALOG,MAX_ROOM_DECOR,decorZoneBlock,roomComfort,decorQualityBonus,roomDecorRefund}=cMod.exports;
- assert.equal(DECOR_CATALOG.length,6);
+ assert.equal(DECOR_CATALOG.length,9);
  assert.equal(MAX_ROOM_DECOR,4);
  // Tech gates: starter warmth + GMP bin unlocked immediately; others progress with tech tree.
  assert.equal(DECOR_CATALOG.find(d=>d.id==="pianta-ulivo").tech,null);
@@ -66,8 +66,8 @@ test("M3.2c.2 roomComfort enforces strict GMP/lab decor zones, diminishing retur
  assert.equal(DECOR_CATALOG.find(d=>d.id==="libreria-bassa").tech,"formazione");
  const officeOnly=DECOR_CATALOG.filter(d=>d.zone==="office");
  const gmpSafe=DECOR_CATALOG.filter(d=>d.zone==="all");
- assert.equal(officeOnly.length,4);
- assert.equal(gmpSafe.length,2);
+ assert.equal(officeOnly.length,5);
+ assert.equal(gmpSafe.length,4);
  for(const rt of ["pilot","plant","sterile","qc","discovery","stability","preclinical","gown","warehouse","power","water"]){
   for(const d of officeOnly)assert.ok(decorZoneBlock(rt,d),`${d.id} must be blocked in ${rt}`);
   for(const d of gmpSafe)assert.equal(decorZoneBlock(rt,d),null,`${d.id} must be allowed in ${rt}`);

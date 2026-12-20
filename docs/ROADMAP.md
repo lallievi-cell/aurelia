@@ -3,7 +3,7 @@
 
 ## Aggiornamento del 20 dicembre 2026
 
-Il [piano di espansione](PIANO_ESPANSIONE.md) coordina M3–M8 e C3–C8. Progettare i sette ambiti in M3.4 mentre si ampliano catalogo e servizi. Migrare il grafo in M5.1. La sequenza logistica comprende [trasferimento al QC](implementation/M3.3b.1.md), [rifornimento dal magazzino e visuale delle stanze potenziate](implementation/M3.3b.2.md) e [percorsi della linea sulla mappa 3D](implementation/M3.3b.3.md). I pacchetti M3.3c.1–5 riguardano il campus esteso. Il confronto con i percorsi delle persone e delle pause resta una voce distinta.
+Il [piano di espansione](PIANO_ESPANSIONE.md) coordina M3–M8 e C3–C8. [M3.4a](implementation/M3.4a.md) introduce sette ambiti nel catalogo e tre arredi legati alla ricerca. In M3.4b verificare l'utilità di un portacampioni nel QC esistente durante i picchi di consegne. Migrare il grafo in M5.1. La sequenza logistica comprende [trasferimento al QC](implementation/M3.3b.1.md), [rifornimento dal magazzino e visuale delle stanze potenziate](implementation/M3.3b.2.md) e [percorsi della linea sulla mappa 3D](implementation/M3.3b.3.md). I pacchetti M3.3c.1–5 riguardano il campus esteso. Il confronto con i percorsi delle persone e delle pause resta una voce distinta.
 
 M7.4b, M3.2c.4 e [M3.3a.1](implementation/M3.3a.1.md) pubblicate con verifica Pages fino a 550c0b1. [Stato aggiornato e prossimo passo](DEVELOPMENT_STATUS.md). Restano da verificare su dispositivo fisico fluidità e leggibilità nei campus affollati.
 

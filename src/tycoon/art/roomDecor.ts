@@ -147,6 +147,45 @@ export function createRoomDecor(o: RoomDecorOptions): {
       shade.castShadow = true;
       g.add(shade);
       add(c.cyl(0.032, 0.032, 0.025, 10), c.mat("#b8914b", 0.4, 0.4), 0, 1.15, 0);
+    } else if (p.kind === "jukebox") {
+      // Riviera: enamel arch, recessed vinyl disc and gilt speaker grille.
+      const enamel=c.mat("#b83d36",.42),gold=c.mat("#e6b35a",.4,.28);
+      const cream=c.mat("#fff0bc",.55),ink=c.mat("#183741",.6),aqua=c.mat("#48b9b0",.5);
+      add(c.rbox(.78,.89,.45,.065),enamel,0,.49,0);
+      add(c.cyl(.39,.39,.45,32),enamel,0,.9,0,Math.PI/2);
+      add(c.rbox(.82,.09,.50,.024),ink,0,.05,0);
+      add(c.rbox(.76,.035,.49,.01),gold,0,.11,0);
+      for(const [r,z,mat] of [[.352,.229,cream],[.30,.237,gold],[.273,.246,aqua],[.206,.251,ink],[.075,.26,cream],[.027,.268,enamel]] as const)
+        add(c.cyl(r,r,.012,28),mat,0,.9,z,Math.PI/2);
+      // Cutaway cameras often see the rear from above.
+      add(c.cyl(.35,.35,.024,28),gold,0,.9,-.226,Math.PI/2);
+      add(c.cyl(.287,.287,.024,28),aqua,0,.9,-.238,Math.PI/2);
+      add(c.cyl(.21,.21,.014,28),ink,0,.9,-.254,Math.PI/2);
+      add(c.cyl(.075,.075,.015,18),cream,0,.9,-.263,Math.PI/2);
+      add(c.rbox(.58,.47,.026,.012),ink,0,.391,-.226);
+      for(const y of [.23,.31,.39,.47,.55])add(c.rbox(.505,.027,.02,.006),gold,0,y,-.248);
+      for(const side of [-1,1]){
+        add(c.rbox(.063,.724,.045,.016),cream,.331*side,.529,-.224);
+        add(c.rbox(.03,.70,.096,.011),gold,.39*side,.521,0);
+        add(c.rbox(.077,.735,.046,.017),cream,.316*side,.529,.228);
+        add(c.rbox(.081,.046,.052,.009),gold,.316*side,.30,.23);
+      }
+      add(c.rbox(.52,.46,.026,.012),ink,0,.383,.226);
+      for(const x of [-.18,-.09,0,.09,.18])
+        add(c.rbox(.032,.38,.023,.009),gold,x,.377,.249);
+      add(c.rbox(.58,.095,.07,.02),enamel,0,.612,.235);
+      for(let i=-3;i<=3;i++)add(c.rbox(.049,.034,.024,.004),i===0?aqua:cream,i*.065,.616,.266);
+    } else if (p.kind === "prism") {
+      const navy=c.mat("#22485c",.52),gilt=c.mat("#e1b45e",.38,.38);
+      add(c.cyl(.255,.255,.073,16),navy,0,.04,0);
+      add(c.cyl(.165,.214,.55,8),c.mat("#ebe7d8",.6),0,.345,0);
+      add(c.cyl(.222,.189,.064,16),gilt,0,.634,0);
+      add(c.cyl(.20,.20,.035,16),navy,0,.683,0);
+      for(const [x,z,r,h,color] of [[-.105,.045,.086,.37,"#1cb7b1"],[.044,-.058,.132,.60,"#2372a5"],[.113,.09,.07,.26,"#ed9551"]] as const){
+        const mat=c.mat(color,.26,.12);
+        add(c.cyl(r,r*.8,h*.68,5),mat,x,.7+h*.34,z);
+        add(c.cyl(0,r,h*.32,5),mat,x,.7+h*.84,z);
+      }
     } else if (p.kind === "bookshelf") {
       // Low oak bookcase with colorful spines (offices & common rooms only).
       add(c.rbox(0.68, 0.62, 0.26, 0.018), c.mat("#a87e52", 0.8), 0, 0.31, 0);
@@ -241,7 +280,23 @@ export function attachWallDecor(envelopeRoot: THREE.Group, o: RoomDecorOptions):
     g.position.set(p.x, p.y, p.inside * (WALL_THICKNESS / 2 + 0.014));
     if (p.inside < 0) g.rotation.y = Math.PI;
 
-    if (p.kind === "clock") {
+    if (p.kind === "map") {
+      const tile=(w:number,h:number,x:number,y:number,z:number,color:string)=>{
+        const m=new THREE.Mesh(c.rbox(w,h,.012,.003),c.mat(color));
+        m.position.set(x,y,z);
+        g.add(m);
+      };
+      tile(p.width,p.height,0,0,0,"#195160");
+      tile(.544,.365,0,0,.012,"#fff8df");
+      tile(.46,.032,0,.135,.024,"#2a6870");
+      for(const [x,y,w,h,color] of [[-.168,.046,.12,.08,"#5baf92"],[.125,.046,.21,.08,"#4197ad"],
+        [-.142,-.088,.174,.098,"#e8ac55"],[.17,-.088,.116,.10,"#5baf92"]] as const)
+        tile(w,h,x,y,.024,color);
+      tile(.028,.12,-.044,.05,.024,"#ca6445");
+      tile(.146,.026,.015,-.021,.024,"#ca6445");
+      tile(.028,.106,.075,-.061,.024,"#ca6445");
+      tile(.055,.055,.075,-.112,.037,"#b53928");
+    } else if (p.kind === "clock") {
       // Brass-rimmed enamel clock in offices; flush stainless bezel in cleanrooms/labs.
       const sterileClock = CLEANROOM_TYPES.has(o.roomType);
       const rim = new THREE.Mesh(
