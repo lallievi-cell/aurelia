@@ -3,6 +3,7 @@ This is a source-level audit (not human or visual playtest). R0–R1.2 automated
 
 | System | Current evidence / issue | Decision | Package | Acceptance evidence |
 |---|---|---|---|---|
+| QC peaks | [Sample trolley](implementation/M3.4b.md) | Shift idle line time for one lot and keep QC work unchanged | M3.4b | Queue, rerouting, interruption, sale, reload, capacity comparison and paired campaigns |
 | Research catalogue and decor | [Seven areas and nine illustrated items](implementation/M3.4a.md) | Show decor at unlock, charge on placement and preserve existing saves | M3.4a | 25 unique nodes, 11 cross-area links, geometry bounds, purchase, reload and sale |
 | Expansion and progression | [Current inventory, target branches and decisions](PIANO_ESPANSIONE.md) | map all 25 tech IDs and stage new services | M3.4–M8 | migration, reachability, competing choices and stock conservation |
 | Line routes | [3D map](implementation/M3.3b.3.md) | current doors, weekly activity and one suggested change | M3.3b.3 | split QC, broken routes, rotation, mobile and desktop |

@@ -1,3 +1,13 @@
+## 2026-12-20 — M3.4b · Portacampioni nel QC
+
+**Ripresa** · Ramo `aurelia-v2/m34b-qc-rack`, base [#178, e2582c2](https://github.com/lallievi-cell/aurelia/pull/178). Quattro verifiche della PR precedente e [pubblicazione Pages](https://github.com/lallievi-cell/aurelia/actions/runs/50629641633) riuscite. Controllare PR e Pages di M3.4b prima della prossima modifica.
+
+**Da provare** · Dopo Analitica scegliere un posto libero nel Laboratorio QC e installare il portacampioni accanto a uno strumento attivo. Con due linee in attesa controllare la spia, la dicitura “Campione pronto” e la scheda Attività e rendimento. Il beneficio effettivo si legge la settimana seguente. [Regola e dati](implementation/M3.4b.md).
+
+**Codice e prove** · model, balance, activity e AureliaGame coordinano il lavoro anticipato e il suo riepilogo. starterAssets e le dimensioni rigenerate coprono scena, catalogo e posizionamento. Il dato facoltativo viene salvato sul carrello. Superati 183 test di simulazione e mappa, 146 di grafica, misura degli ingombri, TypeScript ed entrambe le build. In Chromium scripts/aurelia-rack-smoke.mjs passa a 390×844 e 1366×768. starterCalibration e scripts/aurelia-rack-calibration.mjs confrontano 20 coppie a una linea fino a 260 settimane. Restano aperti il bilanciamento a più linee su campagne lunghe e la prova su telefono fisico.
+
+**Prossimo passo M3.4c** · Aula di formazione. Definire posti, tempo fuori servizio, tragitto, esperienza e rientro. Conservare abilità e spese pregresse e confrontare il beneficio con il costo di lasciare una postazione scoperta.
+
 ## 2026-12-20 — M3.4a · Dalla ricerca agli arredi
 
 **Ripresa** · Ramo `aurelia-v2/m34a-campus-collection`, base [#177, 827e4da](https://github.com/lallievi-cell/aurelia/pull/177). Verifiche della PR precedente e [pubblicazione Pages](https://github.com/lallievi-cell/aurelia/actions/runs/50625720535) riuscite. Controllare PR e Pages di M3.4a su GitHub prima della prossima modifica.

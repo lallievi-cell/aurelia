@@ -12,6 +12,7 @@ export const STARTER_ASSETS = {
   "filtro-pilota": {room:"pilot",name:"Filtro in linea",motif:"Twin membrane cylinders, pump skid",maxLevel:1},
   cappa: {room:"pilot",name:"Cappa",motif:"Tall enclosure, sash and work surface",maxLevel:1},
   bilancia: {room:"qc",name:"Bilancia e pH",motif:"Scale pan, probe stand, sample rack",maxLevel:2},
+  portacampioni: {room:"qc",name:"Portacampioni",motif:"Enamel trolley, twin trays, amber caps and beacon",maxLevel:1},
   hplc: {room:"qc",name:"HPLC",motif:"Stacked analyzer, autosampler, vials",maxLevel:3},
 } as const;
 export type StarterAssetId = keyof typeof STARTER_ASSETS;
@@ -216,6 +217,39 @@ function balance(k:Kit,level:number){
   k.status(p,.33,.70,.38);
   if(level>=2)k.box(p,.36,.17,.30,-.46,.72,-.34,"teal");
 }
+function sampleTrolley(k:Kit){
+  const p=k.root;
+  for(const x of [-.5,.5])for(const z of [-.29,.29]){
+    k.cyl(p,.093,.075,x,.095,z,"rubber").rotation.x=Math.PI/2;
+    k.cyl(p,.04,.081,x,.095,z,"steel").rotation.x=Math.PI/2;
+    k.cyl(p,.036,.69,x,.50,z,"steel");
+  }
+  for(const y of [.24,.83]){
+    k.box(p,1.22,.095,.8,0,y,0,"teal");
+    k.box(p,1.14,.055,.73,0,y+.045,0,"ivory");
+  }
+  // Two under-shelf bins with recessed pulls, and a raised loop handle.
+  for(const x of [-.25,.25]){
+    k.box(p,.448,.275,.58,x,.46,0,"qc");
+    k.box(p,.23,.055,.61,x,.52,0,"dark");
+    k.box(p,.14,.026,.625,x,.52,0,"ivory");
+  }
+  k.pipe(p,[[.5,.82,-.29],[.66,1.17,-.29],[.66,1.17,.29],[.5,.82,.29]],.036,"steel");
+  k.cyl(p,.048,.42,.66,1.17,0,"teal").rotation.x=Math.PI/2;
+  for(const z of [-.145,.145]){
+    k.box(p,.85,.11,.235,-.07,.965,z,z<0?"ochre":"qc");
+    for(let i=0;i<5;i++){
+      const x=-.39+i*.16;
+      k.cyl(p,.054,.21,x,1.111,z,"ivory");
+      k.cyl(p,.056,.073,x,1.113,z,"sample");
+      k.cyl(p,.065,.061,x,1.236,z,z<0?"teal":"ochre");
+    }
+  }
+  k.box(p,.24,.155,.14,-.38,.805,.38,"dark");
+  k.status(p,-.38,.805,.454);
+  // A second lamp faces the opposite aisle.
+  k.box(p,.34,.08,.026,0,.82,-.409,"lamp");
+}
 function hplc(k:Kit,level:number){
   const p=k.root;k.bench(1.65,1.03);k.cabinet(.48,.45);
   const x=-.25;
@@ -247,6 +281,7 @@ export function createStarterAsset(id:StarterAssetId,level=1):StarterAsset{
     case "filtro-pilota":filter(k);break;
     case "cappa":hood(k);break;
     case "bilancia":balance(k,n);break;
+    case "portacampioni":sampleTrolley(k);break;
     case "hplc":hplc(k,n);break;
   }
   return k.finish(id);

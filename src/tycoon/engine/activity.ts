@@ -1,5 +1,5 @@
 import { campusNavigation, doorRoute, type Cell } from "@/tycoon/engine/navigation";
-import { gearOn, gearOperational, productionStatus, qcRoomCapacity, roomOnline, researchPlan, type Game, type Room } from "@/tycoon/model";
+import { gearOn, gearOperational, qcRack, productionStatus, qcRoomCapacity, roomOnline, researchPlan, type Game, type Room } from "@/tycoon/model";
 import { roomIssue } from "@/tycoon/engine/guidance";
 export type Activity = {kind:"idle"|"making"|"checking"|"waiting"|"blocked";label:string;machineIds:string[];crewWorking:boolean};
 const productionRooms = ["pilot","plant","sterile"];
@@ -25,7 +25,9 @@ export function roomActivity(g:Game,room:Room):Activity|null{
       // reports identify the exact QC station and worker, not every powered machine.
       const indices=report?.work?new Set(report.work.filter(w=>w.roomId===room.id&&w.phase==="rilascio"&&g.staff.some(s=>s.id===w.staffId&&s.roomId===room.id&&s.role==="qa")).map(w=>w.stationIndex)):null;
       const machineIds=room.slots.filter((s,i)=>s.item&&["bilancia","hplc"].includes(s.item.defId)&&gearOn(g,room.id,i)&&(!indices||indices.has(i))).map(s=>s.item!.defId);
-      if(machineIds.length)return {kind:"checking",label:"Controlli in corso",machineIds,crewWorking:true};
+      const staged=qcRack(room)?.prep?.week===g.week;
+      if(staged)machineIds.push("portacampioni");
+      if(machineIds.length)return {kind:"checking",label:staged?"Campione pronto":"Controlli in corso",machineIds,crewWorking:true};
     }
     const waiting=g.jobs.some(j=>j.status==="active"&&j.step==="rilascio");
     return waiting?{...idle,kind:"waiting",label:"Lotti in attesa"}:idle;

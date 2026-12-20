@@ -10,7 +10,7 @@ export const HORIZONS=[52,104,260] as const;
 export const PROFILES=["idle","base","speed","quality","both","research","overload"] as const;
 export type Profile=typeof PROFILES[number];
 export type LoungeMode="none"|"sofa"|"coffee"|"canteen";
-export type QcPlan="none"|"large"|"double"|"staffed";
+export type QcPlan="rack"|"none"|"large"|"double"|"staffed";
 export type LayoutPlan="none"|"compact"|"long";
 export type Sample={restVisits?:number;week:number;cash:number;minCash:number;batches:number;scrap:number;onTime:number;qcUtilization:number;lineOccupancy:number;blockedWeeks:number;lateWeeks:number;coreNet:number;capex:number;science:number;tech:number;reconciliationErrors:number;bankrupt:boolean;stop:string|null};
 export type Trial={layoutInvestment?:{mode:LayoutPlan;week:number|null;distance:number|null;factor:number};qcInvestment?:{mode:QcPlan;activationWeek:number|null;secondBenchWeek:number|null;secondAnalystWeek:number|null;stationCapacity:number;analystCapacity:number;actualCapacity:number};landPurchases?:{id:M.ParcelId;week:number;cost:number;cashAfter:number}[];loungeMode?:LoungeMode;profile:Profile;seed:number;setupCost:number;fixedCost:number;firstPayout:number|null;firstUpgrade:number|null;researchWeek:number|null;firstTech:number|null;errors:string[];samples:Sample[];trace:{coreNet:number;batches:number}[]};
@@ -126,6 +126,13 @@ export function starterTrial(profile:Profile,seed:number,loungeMode:LoungeMode="
             }
             // Same research, shell and demand in every paired QC scenario.
             // A second bench is not assumed to be profitable in a one-line campus.
+            if(qcPlan==="rack"&&qcInvestment.activationWeek===null&&g.stats.batches>0&&M.hasTech(g,"analitica")){
+              const qc=g.rooms.find(r=>r.type==="qc");
+              if(qc&&g.cash>=8*M.weeklyFixedCost(g).total+M.gearDef("portacampioni").cost){
+                if(apply(M.installGear(g,qc.id,1,"portacampioni"),"QC rack"))qcInvestment.activationWeek=g.week;
+                else stop="QC rack rejected";
+              }
+            }
             if(qcPlan==="double"||qcPlan==="staffed"){
               const qc=g.rooms.find(r=>r.type==="qc");
               if(qc&&g.stats.batches>0&&M.hasTech(g,"analitica")&&g.cash>=8*M.weeklyFixedCost(g).total+12000){

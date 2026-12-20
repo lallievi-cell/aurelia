@@ -94,7 +94,7 @@ import {
   materialReadiness,
   lotProgress,
   qcCapacity,
-  qcRoomCapacity, qcServiceBudget, qcTransferPreview,
+  lotId, qcRack, qcRoomCapacity, qcServiceBudget, qcTransferPreview,
   gearOperational,
   installGear,
   labPace,
@@ -1099,7 +1099,19 @@ function RoomServiceContext({game,room}:{game:Game;room:Game["rooms"][number]}){
   </div>;
   return service("Produzione e commesse",<>{transfer}{job?<><div className="aurelia-service-line"><strong>{job.client} · {job.title}</strong><span>{phase} · {job.done}/{job.batches} lotti consegnati</span></div>{metrics([{label:"Lotto in corso",value:Math.round(lotProgress(job)*100)+"%"},{label:"Scadenza",value:"Sett. "+job.due}])}<span className="aurelia-room-meter" aria-hidden="true"><i style={{width:100*lotProgress(job)+"%"}}/></span></>:<p className="text-sm text-mist">Nessun ordine attivo su questa linea.</p>}{metrics([asset(room.type==="pilot"?"reattore":room.type==="plant"?"reattore-gmp":"bioreattore"),asset(room.type==="pilot"?"filtro-pilota":room.type==="plant"?"filtro":"isolatore")])}</>);
  }
- case "qc":return service("Capacità di controllo",<>{metrics([{label:"Questa stanza",value:fmt(qcRoomCapacity(game,room)),note:"lotti equivalenti / sett."},{label:"Campus",value:fmt(qcCapacity(game)),note:"lotti equivalenti / sett."},{label:"Coda campus",value:game.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length,note:"lotti in rilascio"}])}<p className="text-xs text-mist">Conta il limite più basso tra strumenti e analisti.</p></>,"qc-service");
+ case "qc":{
+  const rack=qcRack(room),prep=rack?.prep;
+  const waiting=prep&&game.jobs.find(j=>lotId(j)===prep.lotId);
+  const recovered=game.productionReport?.week===game.week?game.productionReport.rackSavings?.[room.id]:0;
+  const ready=qcRoomCapacity(game,room)>0;
+  return service("Capacità di controllo",<>
+    {rack&&<div data-testid="qc-rack" className="grid gap-1 rounded-xl border border-mist/30 p-3 text-sm">
+      <strong>Portacampioni · {ready?prep?"1/1":"0/1":"fermo"}</strong>
+      {!ready?<p>Collega il QC e verifica strumento e analista.</p>:prep?
+        <p>{waiting?waiting.client+" · Lotto "+(waiting.done+1):"Campione pronto"}. Se il QC lo controlla qui la prossima settimana, la linea recupera fino al {fmt(100*prep.weeks)}% della settimana.</p>:
+        <p>Quando tutti i QC sono occupati, la linea prepara qui un lotto in attesa.</p>}
+      {!!recovered&&<p>Tempo di linea recuperato · {fmt(100*recovered)}% di una settimana.</p>}
+    </div>}{metrics([{label:"Questa stanza",value:fmt(qcRoomCapacity(game,room)),note:"lotti equivalenti / sett."},{label:"Campus",value:fmt(qcCapacity(game)),note:"lotti equivalenti / sett."},{label:"Coda campus",value:game.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length,note:"lotti in rilascio"}])}<p className="text-xs text-mist">Conta il limite più basso tra strumenti e analisti.</p></>,"qc-service");}
  case "discovery":{const lab=researchPlan(game).labs.find(l=>l.roomId===room.id),p=game.pipeline.find(p=>p.id===lab?.projectId);return service("Attività di ricerca",lab?<>{metrics([{label:p?"Progetto":"Conoscenza",value:p?p.code:fmt(lab.science),note:p?"programma in corso":"punti / sett."},...(p?[{label:"Lavoro di ricerca",value:fmt(lab.projectWork),note:"unità / sett."}]:[])])}</>:<p className="text-sm text-mist">Prepara il banco e assegna uno scienziato.</p>,"research-room-service");}
  case "warehouse":case "cold":return service(room.type==="cold"?"Catena del freddo":"Scorte e logistica",<><p className="text-xs text-mist">Scorte complessive del campus</p>{metrics((room.type==="cold"?["vials"] as const:["api","solvent","eccipient"] as const).map(key=>({label:MAT_LABEL[key],value:game[key]+"/"+capOf(game,key),note:game[key]>capOf(game,key)?"Oltre capacità · riordino limitato":"Disponibili / capacità"})))}{metrics(room.type==="cold"?[asset("freezer"),asset("allarme")]:[asset("transpallet"),asset("accettazione")])}</>);
  case "power":{const power=powerReport(game);return service("Energia del campus",<>{metrics([{label:"Disponibile",value:power.supply+" kW"},{label:"Richiesta",value:power.demand+" kW"},{label:"Carichi spenti",value:power.off.length}])}{metrics([asset("trasformatore"),asset("generatore")])}</>);}
@@ -1263,7 +1275,7 @@ function RoomPanel({
         }
         const spec = gearDef(item.defId);
         const on = gearOn(game, id, index);
-        const gearState=!online?"Scollegata":room.halt>0?"In pausa":!on?"Senza corrente":gearOperational(game,id,index)?"Operativa":"In attesa di personale";
+        const gearState=!online?"Scollegata":room.halt>0?"In pausa":!on?"Senza corrente":gearOperational(game,id,index)?"Operativa":item.defId==="portacampioni"?"Verifica strumenti e analisti":"In attesa di personale";
         const selected=pick===index,upgradeBlock=canUpgradeGear(game,id,index);
         return (
           <div key={index} className="aurelia-gear-slot is-equipped" data-testid={`installed-gear-${index}`} data-selected={selected} data-state={gearState==="Operativa"?"ready":"waiting"}>
