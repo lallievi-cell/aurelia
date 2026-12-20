@@ -1,3 +1,11 @@
+## 2026-12-21 — M3.4g · Atlante a sette aree
+
+Base main 6d1c814 dopo [PR 183](https://github.com/lallievi-cell/aurelia/pull/183) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50691774059). Ramo aurelia-v2/m34g-technology-atlas. Verificare PR e Pages della M3.4g alla ripresa.
+
+**Prova** — Tecnologie → Albero → Produzione → Scale-up. Seguire le frecce e toccare Prima per centrare il primo requisito mancante. In orizzontale su schermi bassi la selezione sostituisce i comandi. Chiuderla con × per ritrovare zoom e aree.
+
+**Modifiche** — technologyOverview.ts, AureliaGame.tsx, technologyAtlas.css, test motore e HUD, [scheda](implementation/M3.4g.md) e piano. Stessi 26 ID e 27 collegamenti. 348 test locali, typecheck, build Pages e sviluppo, Chromium 390×844, 667×375 e 1366×768. Nessun dispositivo fisico. Controllare la leggibilità degli incroci all'aumentare dei nodi. Prossimo M3.4h, P1 Postazioni modulari e carrello.
+
 ## 2026-12-20 — M3.4f · Memoria scientifica
 
 Base main 4b0fdeb dopo [PR 182](https://github.com/lallievi-cell/aurelia/pull/182) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50688778231). Ramo aurelia-v2/m34f-research-expansion. Verificare PR e Pages della M3.4f prima del prossimo intervento.

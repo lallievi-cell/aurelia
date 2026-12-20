@@ -13,7 +13,7 @@
 .aurelia-atlas-balance .atelier-icon{height:15px;width:15px}
 .aurelia-atlas-switch{display:flex;gap:3px;flex-shrink:0;background:#163030;border:1px solid #6b8679;padding:3px;border-radius:9px;box-shadow:inset 0 1px 3px #08151766}
 .aurelia-atlas-switch button,.aurelia-atlas-selection button{min-height:44px;padding:4px 11px;border:1px solid transparent;border-radius:7px;color:#dce8e0;font-size:.76rem;font-weight:750;cursor:pointer;transition:background .12s ease,transform .1s ease}
-.aurelia-atlas-switch button[aria-pressed="true"],.aurelia-atlas-selection button[data-testid]{background:linear-gradient(180deg,#f5e4b7,#d8b36b);color:#203632;border-color:#e8c98e;box-shadow:inset 0 1px #fff9e5,0 2px 0 #5b431c55}
+.aurelia-atlas-switch button[aria-pressed="true"],.aurelia-atlas-selection button[data-testid="tech-map-open-detail"]{background:linear-gradient(180deg,#f5e4b7,#d8b36b);color:#203632;border-color:#e8c98e;box-shadow:inset 0 1px #fff9e5,0 2px 0 #5b431c55}
 .aurelia-atlas-stage{position:relative;flex:1;min-height:0;min-width:0;display:flex;overflow:hidden}
 .aurelia-atlas-map,.aurelia-atlas-map .aurelia-technology-map-body{display:flex;flex-direction:column;gap:0;flex:1;min-width:0;min-height:0;padding:0}
 .aurelia-atlas-tools{display:flex;flex-wrap:wrap;gap:5px;justify-content:space-between;align-items:center;padding:5px 10px;background:linear-gradient(180deg,#f4f2e8,#e7eadd);border-bottom:1px solid #c3d0c1;flex-shrink:0}
@@ -72,9 +72,9 @@
 .aurelia-atlas-lane{position:absolute;pointer-events:none;border:1.5px solid #9bb4a56e;border-radius:14px;background:linear-gradient(90deg,#edf3ea99,#ffffff33);padding:10px 14px;display:flex;gap:12px;align-items:flex-start;color:#27473e}
 .aurelia-atlas-lane strong{font-size:12px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
 .aurelia-atlas-lane small{font-size:11px;color:#4a665c;font-weight:600}
-.aurelia-atlas-lane[data-branch="impianto"]{border-color:#5fa6ab6e;background:linear-gradient(90deg,#dff0f1aa,#e7f3f433);color:#1f535e}
-.aurelia-atlas-lane[data-branch="qualita"]{border-color:#cda04c75;background:linear-gradient(90deg,#faf0d8aa,#fcf5e433);color:#6e4a12}
-.aurelia-atlas-lane[data-branch="molecole"]{border-color:#8d7dbb6e;background:linear-gradient(90deg,#ebe7f5aa,#f2eff933);color:#423370}
+.aurelia-atlas-lane[data-area="Produzione"]{border-color:#5fa6ab6e;background:linear-gradient(90deg,#dff0f1aa,#e7f3f433);color:#1f535e}
+.aurelia-atlas-lane[data-area="Qualità"]{border-color:#cda04c75;background:linear-gradient(90deg,#faf0d8aa,#fcf5e433);color:#6e4a12}
+.aurelia-atlas-lane[data-area="Ricerca e sviluppo"]{border-color:#8d7dbb6e;background:linear-gradient(90deg,#ebe7f5aa,#f2eff933);color:#423370}
 .aurelia-atlas-minimap{position:absolute;right:9px;bottom:32px;width:112px;height:76px;padding:4px;border:1.5px solid #b89858;border-radius:8px;background:#1e3a38ec;box-shadow:0 3px 12px #18322c44;z-index:2;cursor:crosshair}
 .aurelia-atlas-minimap svg{display:block;width:100%;height:100%;pointer-events:none}
 .aurelia-atlas-minimap:focus-visible{outline:2px solid #f4d184;outline-offset:2px}
@@ -151,3 +151,23 @@
 .aurelia-shell .aurelia-technology-workbench[data-view="atlas"]{box-sizing:border-box;overflow:clip;contain:layout paint}
 .aurelia-atlas-stage,.aurelia-atlas-map,.aurelia-atlas-map .aurelia-technology-map-body,.aurelia-atlas-tools{max-width:100%;box-sizing:border-box;min-width:0}
 .aurelia-atlas-tools .aurelia-tech-map-controls,.aurelia-atlas-tools .aurelia-tech-map-branches{flex:0 1 auto;min-width:0;max-width:100%;overflow-x:auto}
+
+.aurelia-atlas-lane[data-area="Logistica"]{border-color:#b4764e88;background:#fae3cc77;color:#793e21}
+.aurelia-atlas-lane[data-area="Personale"]{border-color:#46835888;background:#cbe9c955;color:#225038}
+.aurelia-atlas-lane[data-area="Infrastrutture"]{border-color:#60788a88;background:#ccdae655;color:#324858}
+.aurelia-atlas-lane[data-area="Commerciale"]{border-color:#b6638288;background:#f9dbe555;color:#77344d}
+.aurelia-atlas-selection .aurelia-route-start{display:grid;align-content:center;justify-items:start;text-align:left;white-space:normal;min-height:44px;padding:3px 4px;background:#152f2c;color:#ffdd93;border:1px solid #d6bd7966;border-radius:6px;font-size:.78rem;line-height:1.15}
+.aurelia-atlas-selection .aurelia-route-start small{font-weight:500;line-height:1.2}
+
+.aurelia-atlas-lane>span{display:flex;align-items:baseline;gap:12px;position:sticky;left:14px}
+@media(max-width:850px),(max-height:500px){
+ .aurelia-atlas-stage:has(.aurelia-atlas-selection) .aurelia-atlas-minimap{display:none}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .aurelia-atlas-selection{inset:0 0 auto;max-width:none;padding:2px 6px;border-width:1px}
+ .aurelia-atlas-selection>div{display:flex;align-items:center;gap:8px}
+ .aurelia-atlas-selection strong{flex:1;font-size:.78rem}
+ .aurelia-atlas-selection .aurelia-route-start{flex:2;min-width:0;padding:1px 5px}
+ .aurelia-atlas-selection small{font-size:.68rem}
+ .aurelia-atlas-stage:has(.aurelia-atlas-selection) .aurelia-atlas-tools{visibility:hidden}
+}

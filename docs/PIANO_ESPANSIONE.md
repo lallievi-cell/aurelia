@@ -153,3 +153,6 @@ Prima di creare un nuovo ID, indicare in una scheda di implementazione la scelta
 
 
 **20 dicembre 2026 · M3.4f.** La priorità passa dalla verifica del tavolo condiviso all'[espansione tecnologica](implementation/M3.4f.md). Il piano dettaglia i 35 nuovi nodi per arrivare da 25 a 60. Il primo è giocabile. M3.4g anticipa la migrazione grafica a sette corsie prevista in M5.1. Seguono i primi acquisti per produzione, qualità e logistica, poi arredi e stanze. M4 verifica l'economia e M5 amplia il ciclo dei progetti.
+
+
+**21 dicembre 2026 · [M3.4g](implementation/M3.4g.md).** Atlante e catalogo condividono sette aree. Restano 26 tecnologie e 66 attrezzature. La selezione evidenzia il percorso e permette di raggiungere il primo requisito. M3.4h aggiungerà P1 e il carrello modulare con confronto dei tempi tra ordini.
