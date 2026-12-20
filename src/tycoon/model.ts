@@ -70,6 +70,7 @@ export type TechId =
   | "freddo"
   | "packaging"
   | "utilities"
+  | "memoria"
   | "scoperta"
   | "acque"
   | "asettico"
@@ -408,6 +409,7 @@ export const TECH: TechDef[] = [
   { id: "freddo", era: "mid", branch: "casa", name: "Catena del freddo", blurb: "Cella frigo, freezer e allarme per i flaconi.", deep: "I freezer tengono il 15% di flaconi in più.", cash: 80_000, sci: 10, need: ["gmp"] },
   { id: "packaging", era: "mid", branch: "casa", name: "Packaging", blurb: "Confezionamento, blister e baia di carico.", deep: "Il farmaco tuo incassa il 5% in più.", cash: 60_000, sci: 8, need: ["gmp"] },
   { id: "utilities", era: "early", branch: "impianto", name: "Energia del campus", blurb: "Dopo il primo lotto puoi espandere l’alimentazione, anche prima dell’industria.", deep: "Centralina collegata: +2 kW.", cash: 70_000, sci: 0, need: [] },
+  { id: "memoria", era: "mid", branch: "molecole", name: "Memoria scientifica", blurb: "Sblocca Archivio studi. Il laboratorio produce il 20% di conoscenza in più quando non lavora a un progetto.", deep: "Il bonus locale dell’archivio sale dal 20% al 30%.", cash: 45_000, sci: 6, need: ["scoperta"] },
   { id: "scoperta", era: "early", branch: "molecole", name: "Laboratorio di ricerca", blurb: "Dopo il primo lotto puoi costruire un laboratorio e ottenere conoscenza con uno scienziato.", deep: "I laboratori operativi rendono il 12% di conoscenza in più.", cash: 100_000, sci: 0, need: [] },
   { id: "acque", era: "mid", branch: "impianto", name: "Acque", blurb: "Loop PW e WFI. Senza PW la suite non parte.", deep: "Con il WFI acceso la suite va il 5% più svelta.", cash: 90_000, sci: 12, need: ["utilities"] },
   { id: "asettico", era: "late", branch: "impianto", name: "Processo asettico", blurb: "Apre la suite sterile e il bioreattore.", deep: "In suite, gli scarti calano.", cash: 220_000, sci: 18, need: ["classeC", "freddo", "acque"] },
@@ -495,6 +497,7 @@ export const GEAR: GearDef[] = [
   { id: "climatica", name: "Camera climatica", kind: "machine", room: "stability", tech: "stabilita", cost: 150_000, upkeep: 4_000, kw: 3, supply: 0, maxLevel: 1, limit: 1 },
   { id: "archivio-stab", name: "Archivio stabilità", kind: "furn", room: "stability", tech: "stabilita", cost: 30_000, upkeep: 1_000, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "banco", name: "Banco chimico", kind: "furn", room: "discovery", tech: "scoperta", cost: 20_000, upkeep: 0, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "archivio-ricerca", name: "Archivio studi", kind: "machine", room: "discovery", tech: "memoria", cost: 35_000, upkeep: 700, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "lcms", name: "LC-MS", kind: "machine", room: "discovery", tech: "scoperta", cost: 210_000, upkeep: 6_000, kw: 3, supply: 0, maxLevel: 3, limit: 1 },
   { id: "sintetizzatore", name: "Sintetizzatore", kind: "machine", room: "discovery", tech: "scaleup", cost: 160_000, upkeep: 4_000, kw: 2, supply: 0, maxLevel: 1, limit: 1 },
   { id: "saggi", name: "Piattaforma saggi", kind: "machine", room: "preclinical", tech: "preclinica", cost: 180_000, upkeep: 5_000, kw: 2, supply: 0, maxLevel: 3, limit: 1 },
@@ -1651,6 +1654,8 @@ function proofOf(g: Game, id: TechId) {
       return batches >= 12 ? null : "Servono 12 lotti, poi il 200 L.";
     case "packaging":
       return batches >= 4 ? null : "Consegna 4 lotti, poi confezioni.";
+    case "memoria":
+      return researchPlan(g).labs.length ? null : "Attiva un laboratorio con banco e scienziato.";
     case "scoperta":
     case "utilities":
       return batches >= 1 ? null : "Consegna il primo lotto per sbloccare questa opportunità.";
@@ -1725,6 +1730,8 @@ function useOf(g: Game, id: TechId) {
       return hasGear(g, "blister") || hasGear(g, "baia") ? null : "Blisteratrice o baia di carico.";
     case "utilities":
       return hasGear(g, "trasformatore") || hasGear(g, "generatore") ? null : "Trasformatore o gruppo elettrogeno.";
+    case "memoria":
+      return researchPlan(g).labs.some(l=>l.archiveBonus>0) ? null : "Produci conoscenza con un Archivio studi attivo.";
     case "scoperta":
       return hasGear(g, "banco") || hasGear(g, "lcms") ? null : "Banco chimico o LC-MS.";
     case "acque":
@@ -3101,7 +3108,7 @@ function staffSkill(g: Game, role: Role, type: RoomType) {
   if (!list.length) return 0;
   return list.reduce((sum, s) => sum + s.skill, 0) / list.length;
 }
-export type ResearchLab={roomId:string;scientistId:string;science:number;projectId:string|null;projectWork:number};
+export type ResearchLab={roomId:string;scientistId:string;science:number;archiveBonus:number;projectId:string|null;projectWork:number};
 export type ResearchPlan={labs:ResearchLab[];science:number;projects:Record<string,{roomId:string;speed:number}>};
 export function researchPlan(g:Game):ResearchPlan{
   const b=BALANCE.research;
@@ -3126,7 +3133,10 @@ export function researchPlan(g:Game):ResearchPlan{
       projects[program.id]={roomId:room.id,speed:projectWork};
       science=0;
     }
-    labs.push({roomId:room.id,scientistId:staff.id,science,projectId:program?.id??null,projectWork});
+    const archiveBonus=!program&&operationalLevel(g,"archivio-ricerca",room.id)
+      ? science*(hasMastery(g,"memoria")?.30:.20) : 0;
+    science+=archiveBonus;
+    labs.push({roomId:room.id,scientistId:staff.id,science,archiveBonus,projectId:program?.id??null,projectWork});
   }
   return {labs,science:labs.reduce((sum,l)=>sum+l.science,0),projects};
 }
@@ -4010,6 +4020,7 @@ export function gearNote(id: string) {
     micro: "Copre i lotti sterili. Chiede la stanza allargata.",
     blister: "Bonus sui vecchi contratti, se operativa. Il confezionamento dei nuovi prodotti sarà un servizio dedicato.",
     astuccio: "Bonus sui vecchi contratti, se operativo. Non cambia il prezzo dei nuovi ordini firmati.",
+    "archivio-ricerca": "Conoscenza locale +20% (+30% con padronanza). Nessuna accelerazione dei progetti.",
     lcms: "Aumenta conoscenza e velocità dei progetti del laboratorio in cui è installato.",
     saggi: "Fa correre la preclinica. Ogni livello un po' di più.",
     "monitor-1": "Ogni livello accelera la fase I.",

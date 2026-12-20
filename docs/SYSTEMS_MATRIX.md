@@ -3,6 +3,7 @@ This is a source-level audit (not human or visual playtest). R0–R1.2 automated
 
 | System | Current evidence / issue | Decision | Package | Acceptance evidence |
 |---|---|---|---|---|
+| Research allocation | [Archivio studi](implementation/M3.4f.md) | Local knowledge bonus only on idle project capacity | M3.4f | Tech and gear costs, mastery, restore, project priority, halted room |
 | Break capacity | [Armchair and missed visits](implementation/M3.4e.md) | Report denied useful visits after checking free alternatives | M3.4e | Same routes, second room, seat competition, power loss, reload, seated pose and 60 campaigns |
 | Room previews | [Furnished examples](implementation/M3.4d.md) | Compare a furnished cutaway to the shell before placing it | M3.4d | 21 unique catalog images, equipment eligibility by type and quantity, measured clearance, price and empty slots |
 | Staff routes | [Staff journey](implementation/M3.4d.md) | Read ongoing travel or the last completed path, including training and breaks | M3.4d | Planned cells, round trip, blocked path, cover, return, selection and camera in Chromium |

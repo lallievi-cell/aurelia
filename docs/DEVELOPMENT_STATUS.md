@@ -1,3 +1,11 @@
+## 2026-12-20 — M3.4f · Memoria scientifica
+
+Base main 4b0fdeb dopo [PR 182](https://github.com/lallievi-cell/aurelia/pull/182) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50688778231). Ramo aurelia-v2/m34f-research-expansion. Verificare PR e Pages della M3.4f prima del prossimo intervento.
+
+**Prova** — Attivare banco e scienziato. In Tecnologie aprire Memoria scientifica, spendere 6 punti e 45.000 €, installare Archivio studi per 35.000 €. In Ricerca → Laboratori confrontare il contributo in Conoscenza e con un progetto attivo. [Piano e bilanciamento](implementation/M3.4f.md).
+
+**Verifiche locali** — 348 test, typecheck, controllo ingombri, build Pages e sviluppo. Nessun dispositivo fisico. Prossimo M3.4g, atlante a sette corsie. I 34 nodi ulteriori sono proposte. Rimandata la verifica del tavolo condiviso.
+
 ## 2026-12-20 — M3.4e · Poltrona Alba e capienza delle pause
 
 **Ripresa** · Ramo `aurelia-v2/m34e-lounge-armchair`, base [#181, b914d8f](https://github.com/lallievi-cell/aurelia/pull/181). Verifiche e [pubblicazione Pages](https://github.com/lallievi-cell/aurelia/actions/runs/50662106426) di M3.4d riuscite. Controllare PR e Pages di M3.4e prima della prossima modifica.

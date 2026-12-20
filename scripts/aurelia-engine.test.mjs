@@ -599,8 +599,8 @@ test("M1.2 new quotes distinguish routine, urgent and specialist terms and prese
 const catalog=load("src/tycoon/engine/catalog.ts");
 test("C1.1 all existing catalog definitions pass reference and graph validation",()=>{
   assert.equal(model.ROOMS.length,22);
-  assert.equal(model.GEAR.length,65);
-  assert.equal(model.TECH.length,25);
+  assert.equal(model.GEAR.length,66);
+  assert.equal(model.TECH.length,26);
   assert.deepEqual(catalog.catalogErrors(),[]);
   const broken=structuredClone(model.TECH);
   broken[0].need=[broken[0].id];
@@ -720,6 +720,35 @@ test("C1.2 one staffed bench chooses either project work or knowledge, never bot
   const restored=model.normalize(JSON.parse(JSON.stringify(g)));
   assert.equal(restored.researchPriority,"knowledge");
   assert.equal(model.setResearchPriority(restored,"projects").researchPriority,"projects");
+});
+test("M3.4f · Archivio studi richiede ricerca, premia solo la conoscenza e conserva la padronanza",()=>{
+ let {g,labId}=setupResearch();
+ g.science=60;
+ const base=model.scienceRate(g), cash=g.cash;
+ assert.equal(typeof model.installGear(g,labId,1,"archivio-ricerca"),"string");
+ g=model.buyTech(g,"memoria");
+ assert.equal(g.cash,cash-45000);
+ assert.equal(g.science,54);
+ assert.ok(model.masteryGate(g,"memoria"));
+ assert.equal(model.scienceRate(g),base);
+ const speed=model.researchPlan(model.startProgram(g,"Infezioni")).labs[0].projectWork;
+ g=model.installGear(g,labId,1,"archivio-ricerca");
+ assert.equal(g.cash,cash-80000);
+ assert.equal(typeof model.installGear(g,labId,2,"archivio-ricerca"),"string");
+ assert.ok(Math.abs(model.scienceRate(g)-base*1.2)<1e-8);
+ g=model.masterTech(g,"memoria");
+ g=model.normalize(JSON.parse(JSON.stringify(g)));
+ assert.ok(Math.abs(model.scienceRate(g)-base*1.3)<1e-8);
+ g=model.startProgram(g,"Infezioni");
+ const lab=model.researchPlan(g).labs[0];
+ assert.ok(speed>0);
+ assert.equal(lab.projectWork,speed);
+ assert.equal(lab.archiveBonus,0);
+ assert.equal(lab.science,0);
+ g=model.setResearchPriority(g,"knowledge");
+ assert.ok(Math.abs(model.scienceRate(g)-base*1.3)<1e-8);
+ g.rooms.find(r=>r.id===labId).halt=1;
+ assert.equal(model.scienceRate(g),0);
 });
 test("C1.2 analytical equipment improves its own lab and independent lab budgets are conserved",()=>{
   let {g,labId}=setupResearch();

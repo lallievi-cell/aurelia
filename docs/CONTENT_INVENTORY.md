@@ -1,4 +1,8 @@
 # Content inventory — source audit, 2026-12-15
+## M3.4f · 20 dicembre 2026
+
+22 stanze, **66 attrezzature**, **26 tecnologie** e 9 arredi decorativi. [Archivio studi](implementation/M3.4f.md) è una macchina del laboratorio di ricerca. Le altre 34 proposte restano escluse dai conteggi.
+
 ## M3.4e · 20 dicembre 2026
 
 22 stanze, **65 attrezzature**, 25 tecnologie e 9 arredi decorativi. [Poltrona Alba](implementation/M3.4e.md), ID `poltrona`, dotazione funzionale per `lounge`. Un esemplare, un posto, 6.000 € all'acquisto e 2.400 € alla rivendita. Nessun consumo o mantenimento. Ingombro misurato 0,92 × 0,81, altezza 0,88. Si acquista dopo la prima consegna nella sala relax, senza ricerca aggiuntiva.
