@@ -8,6 +8,7 @@ export const BALANCE = {
     workRate: 3, filterWithEquipment: 1.15, filterWithoutEquipment: 0.85,
     releaseRate: 1.2, learningSpeed: 0.15,
     baseScrap: 0.04, qualityGapDivisor: 140, knowledgeRiskReduction: 0.05,
+    qcTransfer: { includedSteps: 6, perStep: 0.01, maxWeeks: 0.12 },
     controlledAccess: { riskReduction: 0.02, weeklyEntries: 1, monitoredEntries: 2 },
     minScrap: 0.02, maxScrap: 0.45,
     latePenalty: 0.08, scrapPenalty: 0.40, unfilledGmpMultiplier: 0.90,

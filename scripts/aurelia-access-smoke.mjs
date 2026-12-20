@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
+import { load } from "./aurelia-test-loader.mjs";
 import { accessCampus } from "./aurelia-access-fixture.mjs";
 
+const model = load("src/tycoon/model.ts");
 const url = process.env.AURELIA_TEST_URL ?? "http://127.0.0.1:8080/aurelia/";
 const dir = "test-results/aurelia-access";
 await mkdir(dir, { recursive: true });
@@ -17,7 +19,9 @@ try {
     });
     const errors = [];
     page.on("pageerror", err => errors.push(err.message));
-    const { g, plant, first } = accessCampus();
+    const { g: campus, plant, first } = accessCampus();
+    const g = model.moveRoom(campus, campus.rooms.find(r => r.type === "qc").id, 4, 0);
+    assert.equal(typeof g,"object");
     const id = name => page.getByTestId(name);
     const read = () => page.evaluate(() => JSON.parse(localStorage.getItem("aurelia-cdmo-v1")));
     const panel = id("room-access");
@@ -59,6 +63,13 @@ try {
       await id("toggle-access").click();
       await panel.getByRole("button", { name: /Attiva accesso/ }).waitFor();
       assert.equal((await read()).staffMotion[first].access, undefined);
+      await id("room-analysis-toggle").locator("summary").click();
+      const transfer = id("qc-transfer");
+      await transfer.scrollIntoViewIfNeeded();
+      assert.match(await transfer.innerText(), /11 passi/);
+      assert.match(await transfer.innerText(), /5% di una settimana/);
+      assert.ok(await transfer.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+      await page.screenshot({path: dir + "/qc-" + width + ".png"});
       assert.deepEqual(errors, []);
       console.log(width, "access, station, reload and reset passed");
     } catch (error) {

@@ -1,4 +1,10 @@
 # Content inventory — source audit, 2026-12-15
+## Base al 20 dicembre 2026
+
+Verifica delle definizioni esportate a 550c0b1. ROOMS include 21 stanze, GEAR 60 voci, TECH 25 tecnologie e DECOR_CATALOG 6 arredi distinti. Le aggiunte successive alle tabelle iniziali sono in fondo a questo file. Vedi il [piano di espansione](PIANO_ESPANSIONE.md) per la destinazione degli ID e le proposte future.
+
+## Fotografia storica del 15 dicembre
+
 Source: src/tycoon/model.ts at content SHA 11c8a2f9bad1513658c9de8a8d9a594f2ec09a14; threeCampus.ts content SHA bbb8340aab0623224d302505f0250178f7b99eba. This is a catalog census and proposed disposition, not a claim that each item works. Existing ids are stable; never remove a serialized id without migration. Counts: 19 rooms, 56 gear entries, 25 technologies; 6 roles, 10 clients, 8 indications, 4 material keys including vials. References outside catalog are textual hits only; not proof of actual effect or asset quality. Every retained/new entry needs executable effect test, UI copy, visual asset/interaction, price and dependency checks.
 
 ## Rooms (all existing IDs)

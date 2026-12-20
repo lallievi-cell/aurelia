@@ -1,3 +1,15 @@
+## 2026-12-20 — Passaggio di consegne e M3.3b.1
+
+**Da qui per una nuova chat** · [Piano di espansione](PIANO_ESPANSIONE.md) · [GDD](GDD.md) · [Roadmap](ROADMAP.md). La sezione 5 del piano mappa i 25 ID delle tecnologie nei sette ambiti della campagna. Le nuove stanze e il nuovo albero sono pianificati. Il codice di partenza usa ancora quattro rami.
+
+Ultima base pubblicata verificata prima di questa modifica, [M3.3a.1 #174](https://github.com/lallievi-cell/aurelia/pull/174) su 550c0b1. [Pages 50596900035](https://github.com/lallievi-cell/aurelia/actions/runs/50596900035) completata, bundle pubblico identico alla build locale.
+
+**Consegna M3.3b.1** · Ramo `aurelia-v2/expansion-plan-qc`. [Percorso verso il controllo qualità](implementation/M3.3b.1.md) in qcTransfer.ts, balance.ts, model.ts e AureliaGame.tsx. Nel campus esteso aprire una linea e scegliere Attività e rendimento. Le tratte oltre sei passi incidono sui nuovi ordini ordinari. Restano invariati primo ordine, contratti precedenti e mappa classica.
+
+Superati 168 test locali, TypeScript, build di sviluppo e Pages, prova Chromium dell'ispettore a 390×844 e 1366×768. Percorsi e tempi verificati con un laboratorio vicino, uno lontano, carico ripartito, interruzione e ricaricamento. La prova mobile è emulata. Da calibrare l'effetto sulle campagne lunghe. Prima di proseguire controllare lo stato della PR e del relativo deploy Pages su GitHub.
+
+**Prossimo passo M3.3b.2** · Collegare il magazzino alle linee con preventivo del tragitto, suggerimento sul percorso e conservazione delle scorte. Mantenere il rifornimento automatico iniziale. Preparare il disegno dei sette ambiti tecnologici durante M3.4.
+
 ## 2026-12-20 — M3.3a.1 · Accesso controllato
 
 Pubblicate [M7.4b, 080171b](https://github.com/lallievi-cell/aurelia/actions/runs/50556743125) e [M3.2c.4, 36472d5](https://github.com/lallievi-cell/aurelia/actions/runs/50558175424). Verificata la corrispondenza del bundle pubblico con la build locale di 36472d5.

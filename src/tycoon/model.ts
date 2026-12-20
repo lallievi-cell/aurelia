@@ -2,6 +2,7 @@ import { decorFitsInRoom, placedDecorIndices, type RoomDecorOptions } from "@/ty
 import { interiorReservations, isStarterInterior, planInterior } from "@/tycoon/engine/interiorPlan";
 import { equipmentFootprint } from "@/tycoon/engine/equipmentFootprints";
 import { ROOM_WALL_THICKNESS, rotatedFloorBounds, ROOM_TILE_SIZE, type FloorPose } from "@/tycoon/engine/interiorGeometry";
+import { qcRoutes, transferWeeks } from "@/tycoon/engine/qcTransfer";
 import { pilotTransfer } from "@/tycoon/engine/layoutProductivity";
 import { sanitizeEquipmentPoses, manualMoveBlock, manualLayoutBlock, manualEquipmentRoom, hasManualEquipment, manualTopologyBlock, checkedEquipmentLayout, equipmentPose } from "@/tycoon/engine/equipmentPlacement";
 import { campusLayout, adjacentLand, matchesLayoutDimensions, type CampusLayoutVersion, type LandId } from "@/tycoon/engine/campusLayout";
@@ -168,6 +169,8 @@ export type Offer = {
 };
 export type Step = "reazione" | "filtro" | "rilascio";
 export type Job = Offer & {
+  /** Orders signed before M3.3b.1 retain their original release time. */
+  qcRouting?:1;
   status: "queued" | "active";
   done: number;
   roomId: string | null;
@@ -2297,7 +2300,7 @@ export function acceptOffer(g: Game, id: string) {
   if(offer.intro){if(next.introState!=="available")return g;next.introState="accepted";}
   else if(next.introState==="available"){next.introState="declined";next.offers=next.offers.filter(o=>!o.intro);}
   // Standard gameplay: immediate payment on release. Previously signed contracts retain their terms.
-  next.jobs.push({ ...offer, status: "queued", done: 0, roomId: null, progress: 0, due: next.week + offer.dueWeeks, scrap: 0, prefer: null, lateHit: false, penalScrap: false, step: "reazione" });
+  next.jobs.push({ ...offer, ...(usesQcRouting(g,offer)?{qcRouting:1 as const}:{}), status: "queued", done: 0, roomId: null, progress: 0, due: next.week + offer.dueWeeks, scrap: 0, prefer: null, lateHit: false, penalScrap: false, step: "reazione" });
   pushLog(next, `Firmato ${offer.client}: ${offer.batches} lotti entro la settimana ${next.week + offer.dueWeeks}.`, "info");
   markGoals(next);
   return next;
@@ -2388,10 +2391,25 @@ function riskForLine(g:Game,offer:Offer,line?:ProductionLine){
   if(g.staff.some(s=>s.trait==="preciso"&&s.role==="qa"&&g.rooms.some(r=>r.id===s.roomId&&qcRoomCapacity(g,r)>0)))modifiers-=0.008;
   return productionRisk(offer.quality,coverage(g,room?.id),g.processes.find(p=>p.id===offer.processId)?.known??0,modifiers);
 }
+function usesQcRouting(g:Game,order:Offer|Job){
+  return g.layoutVersion===2&&!order.intro&&(!("status" in order)||order.qcRouting===1);
+}
+function availableQcRoutes(g:Game,roomId:string){
+  return qcRoutes(campusNavigation(g),roomId,g.rooms.filter(r=>qcRoomCapacity(g,r)>0));
+}
+/** The forecast assumes the nearest staffed QC has free capacity. */
+export function qcTransferPreview(g:Game,room:Room,order?:Offer|Job){
+  if(g.layoutVersion!==2||!["pilot","plant","sterile"].includes(room.type))return null;
+  const route=availableQcRoutes(g,room.id)[0];
+  if(!route)return null;
+  const enabled=!order||usesQcRouting(g,order);
+  return {labId:route.lab.id,steps:route.steps,enabled,weeks:enabled?transferWeeks(route.steps):0};
+}
 function phaseTimes(g:Game,offer:Offer,line:ProductionLine){
   const knowledge=g.processes.find(p=>p.id===offer.processId)?.known??0;
   const rate=line.vel*BALANCE.production.workRate*(1+knowledge/100*BALANCE.production.learningSpeed);
-  return STEPS.map(step=>1/(rate*stepMul(g,line.room,line.kind,step)));
+  const travel=usesQcRouting(g,offer)?qcTransferPreview(g,line.room,offer)?.weeks??0:0;
+  return STEPS.map(step=>1/(rate*stepMul(g,line.room,line.kind,step))+(step==="rilascio"?travel:0));
 }
 /** Read-only layout contribution; shares the production phase rule. */
 export function roomTransferPerformance(g:Game,room:Room){
@@ -2540,6 +2558,7 @@ export type ProductionReport = {
   deliveries:{jobId:string; lotId:string; client:string; roomId:string; amount:number; paidNow:boolean}[];
   scrapped:number;
   qcByRoom?:Record<string,number>;
+  qcTravelByLine?:Record<string,number>;
   work?:ProductionWork[];
   staffWorkTime?:Record<string,number>;
   staffRestTime?:Record<string,number>;
@@ -2650,8 +2669,7 @@ export function productionStatus(g:Game,job:Job):{label:string;detail:string;blo
   if(job.step!=="rilascio"&&operators.every(s=>["walking","blocked"].includes(g.staffMotion?.[s.id]?.state??"")))return result("Operatore in arrivo","La linea parte quando l'operatore raggiunge la stanza.",false,room.id,"queue");
   if(job.step==="reazione"&&!job.materialsReserved){const block=material();if(block)return block;}
   if(job.step==="rilascio"){
-    const nav=campusNavigation(g);
-    const qc=g.rooms.filter(r=>qcRoomCapacity(g,r)>0).map(r=>({r,distance:doorRoute(nav,room.id,r.id).length||Infinity})).sort((a,b)=>a.distance-b.distance||a.r.id.localeCompare(b.r.id))[0]?.r;
+    const qc=availableQcRoutes(g,room.id)[0]?.lab;
     if(!qc)return result("In attesa del controllo","Prepara un laboratorio con attrezzatura e analista.",true,g.rooms.find(r=>r.type==="qc")?.id??null,"qc");
     const analysts=g.rooms.filter(r=>qcRoomCapacity(g,r)>0).flatMap(r=>staffIn(g,r.id,"qa"));
     if(analysts.every(s=>g.staffMotion?.[s.id]?.state==="blocked"))return result("Analisti bloccati","Ripristina il percorso verso il laboratorio.",true,qc.id,"qc");
@@ -2697,12 +2715,10 @@ function produce(g: Game) {
   const staffRestTime=planStaffRest(g,seats,staffLoungeVisits);
   const labs=g.rooms.map(room=>({id:room.id,...qcServiceBudget(g,room,true,staffRestTime,needsEnabled)})).filter(l=>l.capacity>0);
   const nav=campusNavigation(g);
-  const labOrder=new Map<string,typeof labs>();
+  const labOrder=new Map<string,{lab:typeof labs[number];steps:number}[]>();
   const labsFor=(roomId:string)=>{
     const cached=labOrder.get(roomId);if(cached)return cached;
-    // Every operating production room and QC belongs to the same HQ component.
-    const ordered=labs.map(lab=>({lab,distance:doorRoute(nav,roomId,lab.id).length||Infinity}))
-      .sort((a,b)=>a.distance-b.distance||a.lab.id.localeCompare(b.lab.id)).map(x=>x.lab);
+    const ordered=qcRoutes(nav,roomId,labs);
     labOrder.set(roomId,ordered);return ordered;
   };
   const qcByRoom:Record<string,number>={};
@@ -2767,23 +2783,30 @@ function produce(g: Game) {
         }
         break;
       }
-      const rate=effectiveVelocity*BALANCE.production.workRate*mul*practiced;
+      const baseRate=effectiveVelocity*BALANCE.production.workRate*mul*practiced;
       const checking=job.step==="rilascio";
-      const available=checking?Math.min(remaining,Math.max(0,report.qcCapacity-report.qcUsed)/rate):remaining;
+      // Charge only the part of the lot actually handled by this lab. When it
+      // fills up, the next iteration spends the remaining time on the next route.
+      const route=checking?labsFor(room.id).find(({lab})=>lab.capacity-(qcByRoom[lab.id]??0)>1e-9):undefined;
+      if(checking&&!route)break;
+      const travel=route&&usesQcRouting(g,job)?transferWeeks(route.steps):0;
+      const rate=travel>0?1/(1/baseRate+travel):baseRate;
+      const available=route?Math.min(remaining,(route.lab.capacity-(qcByRoom[route.lab.id]??0))/rate):remaining;
       if(available<=1e-9)break;
       const before=job.progress;
       const work=spendPhaseTime(before,rate,available);
-      if(checking){
-        let used=Math.max(0,work.progress-before);
-        report.qcUsed+=used;
-        for(const lab of labsFor(room.id)){
-          const share=Math.min(used,Math.max(0,lab.capacity-(qcByRoom[lab.id]??0)));
-          if(share<=1e-9)continue;
-          if(before<=1e-9&&!handoffs.some(h=>h.lotId===lotId(job)))handoffs.push({lotId:lotId(job),fromRoomId:room.id,toRoomId:lab.id});
-          qcByRoom[lab.id]=(qcByRoom[lab.id]??0)+share;
-          recordQCWork(lab,share,{lotId:lotId(job),jobId:job.id,sourceRoomId:room.id,roomId:lab.id,phase:"rilascio",supportIds:[]},actualWork,staffWorkTime);
-          used-=share;
+      if(route){
+        const {lab}=route;
+        const share=Math.max(0,work.progress-before);
+        if(share<=0&&!work.completed)break;
+        report.qcUsed+=share;
+        if(travel>0){
+          const times=report.qcTravelByLine??={};
+          times[room.id]=(times[room.id]??0)+travel*share;
         }
+        if(share>0&&before<=1e-9&&!handoffs.some(h=>h.lotId===lotId(job)))handoffs.push({lotId:lotId(job),fromRoomId:room.id,toRoomId:lab.id});
+        qcByRoom[lab.id]=(qcByRoom[lab.id]??0)+share;
+        recordQCWork(lab,share,{lotId:lotId(job),jobId:job.id,sourceRoomId:room.id,roomId:lab.id,phase:"rilascio",supportIds:[]},actualWork,staffWorkTime);
       }else if(work.progress>before&&crew[0]){
         const spent=available-work.remaining;
         for(const entry of arrived){
@@ -2795,7 +2818,10 @@ function produce(g: Game) {
       }
       job.progress=work.progress;
       remaining=Math.max(0,remaining-(available-work.remaining));
-      if (!work.completed) break;
+      if (!work.completed) {
+        if(route&&remaining>1e-9)continue;
+        break;
+      }
       if (job.step === "reazione") {
         job.progress = 0;
         job.step = "filtro";
