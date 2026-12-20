@@ -38,9 +38,43 @@ try{
    await id("staff-classroom-link").click();
    await id("campus-inspector").getByRole("button",{name:/^Stanza/}).click();
    const build=id("build-room-classroom");
+   if(width===390){
+     const images=new Set();
+     for(const card of await id("room-catalog").locator(".atelier-build-card").all()){
+       await card.scrollIntoViewIfNeeded();
+       const thumb=card.locator(".atelier-room-thumbnail img");
+       await thumb.waitFor({state:"attached"});
+       const src=await thumb.getAttribute("src");
+       assert.ok(src.startsWith("data:image/png;base64,")&&!images.has(src));images.add(src);
+       await thumb.screenshot({path:dir+"/"+await card.getAttribute("data-testid")+".png"});
+     }
+     console.log("Distinct room previews",images.size);
+     assert.equal(images.size,m.ROOMS.length-1);
+   }
    await build.scrollIntoViewIfNeeded();
    await build.click();
+   const toggle=id("toggle-room-example");
+   const thumb=id("room-thumbnail-classroom").locator("img");
+   const ghost=()=>id("campus-scene").locator("canvas").evaluate(el=>JSON.parse(el.dataset.buildPreview));
+   await thumb.waitFor({state:"attached"});
+   const furnished=await thumb.getAttribute("src");
+   assert.match(await id("room-example-legend").innerText(),/dotazioni escluse/i);
+   assert.equal((await ghost()).example,true);
+   await toggle.scrollIntoViewIfNeeded();
+   const stopped=()=>page.waitForFunction(()=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats??"{}").camera?.moving===false);
+   await stopped();
+   await snap("example");
+   await toggle.click();
+   await page.waitForFunction(src=>{const img=document.querySelector('[data-testid="room-thumbnail-classroom"] img');return img&&img.src!==src;},furnished);
+   assert.equal((await ghost()).example,false);
+   await toggle.click();
+   await page.waitForFunction(src=>document.querySelector('[data-testid="room-thumbnail-classroom"] img')?.src===src,furnished);
+   assert.equal((await ghost()).example,true);
+   const before=await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).cash);
    await id("confirm-room-build").click();
+   const after=await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")));
+   assert.equal(before-after.cash,m.roomDef("classroom").shell);
+   assert.ok(after.rooms.find(r=>r.type==="classroom").slots.every(slot=>!slot.item));
    const room=await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).rooms.find(r=>r.type==="classroom").id);
    await dossier();
    await id("staff-classroom-link").click();
@@ -57,6 +91,21 @@ try{
    assert.ok(await offer.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
    await snap("offer");
    await offer.getByTestId("enrol-"+op.id).click();
+   await id("personnel-dossier").getByRole("button",{name:"Inquadra nel campus",exact:true}).click();
+   const journey=id("staff-journey"),route=id("show-staff-route");
+   assert.match(await journey.innerText(),/turno scoperto/);
+   await route.click();
+   await page.waitForFunction(()=>!!document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.staffRoute);
+   const path=await id("campus-scene").locator("canvas").evaluate(el=>JSON.parse(el.dataset.staffRoute));
+   const movement=await page.evaluate(key=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).staffMotion[key],op.id);
+   assert.deepEqual(path,["course",op.id,[movement.cell,...movement.remaining]]);
+   await stopped();
+   await page.waitForFunction(()=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.staffStatusBadges??"[]").length===0);
+   await snap("route");
+   await route.click();
+   await page.waitForFunction(()=>!document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.staffRoute);
+   await id("staff-inspector-roster").click();
+   await id("personnel-token-"+op.id).click();
    await id("staff-inspector-room").click();
    await id("room-management").waitFor();
    await tick();

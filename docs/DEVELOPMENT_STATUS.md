@@ -1,3 +1,13 @@
+## 2026-12-20 — M3.4d · Anteprime allestite e percorsi del personale
+
+**Ripresa** · Ramo `aurelia-v2/m34d-room-previews-and-staff-routes`, base [#180, 478c8e5](https://github.com/lallievi-cell/aurelia/pull/180). Verifiche e [pubblicazione Pages](https://github.com/lallievi-cell/aurelia/actions/runs/50657892923) di M3.4c riuscite. Controllare PR e Pages di M3.4d prima della prossima modifica.
+
+**Da provare** · Aprire Costruisci → Stanza e scegliere un locale. Confrontare “Vedi vuota” e “Vedi allestita” sulla mappa e nella miniatura. La conferma acquista solo la struttura. Iscrivere un dipendente a un corso, selezionarlo sulla mappa oppure usare Staff → Inquadra nel campus. Mostrare il percorso e verificare la copertura del turno. [Scelte e prove](implementation/M3.4d.md).
+
+**Codice e prove** · roomExamples e roomExampleAsset alimentano catalogPreviews, AtelierBuildCatalog e threeCampus. staffJourney legge staffMotion e il resoconto del turno. AureliaGame e Campus3D collegano la scheda alla traccia con lineRouteMarkers. Superati 339 test, misura ingombri, TypeScript ed entrambe le build. Chromium a 390×844 e 1366×768 per anteprime, addebito e percorso. Restano da verificare prestazioni del catalogo a freddo e gesti sul telefono fisico.
+
+**Prossimo passo M3.4e** · Ampliare i servizi del personale. Confrontare una nuova seduta singola per la sala relax con divano e caffè. Prima di inserirla verificare che spazio, costo, tempo di pausa e posti realmente utilizzabili diano una scelta utile. Misurare le code e il recupero del personale a parità di tragitto.
+
 ## 2026-12-20 — M3.4c · Aula di formazione
 
 **Ripresa** · Ramo `aurelia-v2/m34c-training-room`, base [#179, 0790406](https://github.com/lallievi-cell/aurelia/pull/179). Verifiche e [pubblicazione Pages](https://github.com/lallievi-cell/aurelia/actions/runs/50633750001) di M3.4b riuscite. Controllare PR e Pages di M3.4c prima della prossima modifica.

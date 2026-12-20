@@ -144,3 +144,32 @@ test("M3.4a purchased objects fit the reserved floor and wall surfaces at all do
     assert.ok(size.x<=placed.width+1e-5&&size.y<=placed.height+1e-5);
   }
 });
+
+import {load} from "./aurelia-test-loader.mjs";
+import {roomExampleAsset} from "../src/tycoon/art/roomExampleAsset.ts";
+import {ROOM_EXAMPLES} from "../src/tycoon/art/roomExamples.ts";
+import {ART_SCALE} from "../src/tycoon/art/direction.ts";
+test("M3.4d catalog vignettes fit the shell with compatible level-one equipment",()=>{
+  const {ROOMS,gearDef}=load("src/tycoon/model.ts");
+  assert.equal(ROOMS.length,Object.keys(ROOM_EXAMPLES).length);
+  for(const def of ROOMS){
+    const sample=roomExampleAsset(def),ids=ROOM_EXAMPLES[def.type];
+    try{
+      assert.ok(ids.length>=2&&ids.length<=def.anchors);
+      assert.deepEqual(sample.root.children.map(child=>child.name),ids);
+      const boxes=[];
+      sample.root.updateMatrixWorld(true);
+      for(const child of sample.root.children){
+        const gear=gearDef(child.name),box=new THREE.Box3().setFromObject(child,true);
+        assert.equal(gear.room,def.type);
+        assert.ok(ids.filter(x=>x===gear.id).length<=(gear.limit??Infinity));
+        assert.ok(!box.isEmpty());
+        const w=def.w*ART_SCALE.tileReference/2-.13,d=def.h*ART_SCALE.tileReference/2-.13;
+        assert.ok(box.min.x>=-w&&box.max.x<=w&&box.min.z>=-d&&box.max.z<=d,child.name+" outside "+def.type);
+        assert.ok(boxes.every(b=>!b.intersectsBox(box)),child.name+" overlaps in "+def.type);
+        boxes.push(box);
+      }
+    }finally{sample.dispose();}
+    assert.equal(sample.root.children.length,0);
+  }
+});

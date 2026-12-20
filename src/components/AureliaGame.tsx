@@ -1,3 +1,4 @@
+import { staffJourney } from "@/tycoon/engine/staffJourney";
 import { Classroom, CourseOffer, CourseProgress } from "./atelier/Classroom";
 import { matchesTechnology, technologyArea, TECHNOLOGY_AREAS, type TechnologyArea } from "@/tycoon/engine/technologyAreas";
 import { DecorPortrait } from "./atelier/DecorPortrait";
@@ -228,10 +229,11 @@ export function AureliaGame() {
   useEffect(()=>{if(slotSelection&&(activeSlot===null||tab!=="map"))setSlotSelection(null);},[slotSelection,activeSlot,tab]);
   const activeEquipmentMove=equipmentMoveDraft&&equipmentMoveDraft.roomId===roomId&&equipmentMoveDraft.index===activeSlot&&tab==="map"&&slotRoom?.slots[equipmentMoveDraft.index]&&!!slotRoom.slots[equipmentMoveDraft.index]?.item!==!!equipmentMoveDraft.install?equipmentMoveDraft:null;
   useEffect(()=>{if(equipmentMoveDraft&&!activeEquipmentMove)setEquipmentMoveDraft(null);},[equipmentMoveDraft,activeEquipmentMove]);
+  const [showExample,setShowExample]=useState(true);
   const [buildPreviewType,setBuildPreviewType]=useState<RoomType|null>(null);
   const [buildTarget,setBuildTarget]=useState<{c:number;r:number}|null>(null);
   const [buildSize,setBuildSize]=useState<RoomSize|null>(null);
-  const onBuildPreview=useCallback((type:RoomType|null)=>{setBuildPreviewType(type);setBuildTarget(null);setBuildSize(null);},[]);
+  const onBuildPreview=useCallback((type:RoomType|null)=>{setShowExample(true);setBuildPreviewType(type);setBuildTarget(null);setBuildSize(null);},[]);
   const placement=buildPreviewType&&cell?buildTarget??cell:null;
   const previewRef=useRef<{type:RoomType;c:number;r:number;size?:RoomSize}|null>(null);
   previewRef.current=buildPreviewType&&placement?{type:buildPreviewType,...placement,size:buildSize??undefined}:null;
@@ -250,6 +252,10 @@ export function AureliaGame() {
   const [armReset, setArmReset] = useState(false);
   const [showGuide,setShowGuide]=useState(false);
   const [viewMode, setViewMode] = useState<"3d" | "2d">("3d");
+  const [journeyId,setJourneyId]=useState<string|null>(null);
+  const journey=game&&selectedMember&&tab==="map"&&viewMode==="3d"&&!cell&&!roomId?staffJourney(game,selectedMember):null;
+  const staffTrace=journey?.trace?.id===journeyId?journey.trace:null;
+  useEffect(()=>{if(journeyId&&!staffTrace)setJourneyId(null);},[journeyId,staffTrace]);
   const [routeLine,setRouteLine]=useState<string|null>(null);
   const showingRoutes=!!routeLine&&routeLine===roomId&&tab==="map"&&viewMode==="3d"&&!!slotRoom&&!cell;
   useEffect(()=>{if(routeLine&&!showingRoutes)setRouteLine(null);},[routeLine,showingRoutes]);
@@ -585,6 +591,7 @@ export function AureliaGame() {
               active={viewMode==="3d"}
               game={game}
               selectedRoomId={roomId}
+              staffTrace={staffTrace}
               routeLine={showingRoutes?slotRoom:undefined}
               onCloseRoutes={()=>setRouteLine(null)}
               selectedStaffId={selectedMember?.id??null}
@@ -601,7 +608,7 @@ export function AureliaGame() {
               selectedCell={cell}
               buildPreviewType={cell?buildPreviewType:null}
               buildTarget={placement}
-              buildSize={buildSize??undefined}
+              buildSize={buildSize??undefined} showExample={showExample}
               guideSite={showGuide?null:guideSite}
               movingRoomId={movingRoomId}
               inspectorOpen={!showingRoutes&&Boolean(roomId || cell || selectedMember)}
@@ -807,7 +814,7 @@ export function AureliaGame() {
             game={game}
             c={cell.c}
             r={cell.r}
-            onPreview={onBuildPreview}
+            onPreview={onBuildPreview} furnished={showExample} onFurnished={setShowExample}
             size={buildSize??undefined}
             onSize={setBuildSize}
             target={placement??cell}
@@ -823,7 +830,7 @@ export function AureliaGame() {
             }}
           />
         ) : null}
-        {tab==="map"&&selectedMember&&!room&&!cell?<Sheet key={"staff-"+selectedMember.id} title={selectedMember.name} subtitle={ROLE_LABEL[selectedMember.role]+" · "+TRAIT_LABEL[selectedMember.trait]} onClose={()=>setStaffId(null)} back><StaffInspector game={game} member={selectedMember} attireOverride={viewMode==="3d"&&selectedAttire?.id===selectedMember.id?selectedAttire.attire:undefined} apply={apply} onRoom={id=>{setStaffId(null);setRoomId(id);setCell(null);}} onTeam={()=>{setStaffId(null);setTab("team");}}/></Sheet>:null}
+        {tab==="map"&&selectedMember&&!room&&!cell?<Sheet key={"staff-"+selectedMember.id} title={selectedMember.name} subtitle={ROLE_LABEL[selectedMember.role]+" · "+TRAIT_LABEL[selectedMember.trait]} onClose={()=>setStaffId(null)} back><StaffInspector journey={journey} traceVisible={!!staffTrace} toggleTrace={()=>setJourneyId(staffTrace?null:selectedMember.id)} game={game} member={selectedMember} attireOverride={viewMode==="3d"&&selectedAttire?.id===selectedMember.id?selectedAttire.attire:undefined} apply={apply} onRoom={id=>{setStaffId(null);setRoomId(id);setCell(null);}} onTeam={()=>{setStaffId(null);setTab("team");}}/></Sheet>:null}
         {tab === "map" && room && !showingRoutes ? (
           <Sheet
             title={roomDef(room.type).name}
@@ -970,7 +977,7 @@ function scienceHint(game: Game) {
   return "Nessuno produce scienza. Lascia uno scienziato in panchina, oppure mettilo nel lab di scoperta con l'LC-MS acceso.";
 }
 
-function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview,target,onTarget,size,onSize,onParcelSelect }: { game: Game; c: number; r: number; suggestedRoom?: RoomType; onPreview:(type:RoomType|null)=>void; size?:RoomSize; onSize:(size:RoomSize|null)=>void; onParcelSelect:(id:ParcelId)=>void; target:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void; apply: (g: Game | string) => void; close: () => void; bought: () => void }) {
+function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview,furnished,onFurnished,target,onTarget,size,onSize,onParcelSelect }: { game: Game; c: number; r: number; suggestedRoom?: RoomType; onPreview:(type:RoomType|null)=>void; furnished:boolean; onFurnished:(value:boolean)=>void; size?:RoomSize; onSize:(size:RoomSize|null)=>void; onParcelSelect:(id:ParcelId)=>void; target:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void; apply: (g: Game | string) => void; close: () => void; bought: () => void }) {
   const parcel = parcelAt(c, r,game);
   const tile = game.tiles[r]![c]!;
   const [want, setWant] = useState<"path" | "room" | null>(tile?.corridor ? "path" : null);
@@ -1062,7 +1069,7 @@ function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview,
           <div className="mt-3 space-y-2">
             <div className="aurelia-catalog-header" data-testid="room-catalog-summary"><strong>Catalogo stanze</strong><small>{available}/{options.length} disponibili</small></div>
             <p className="text-xs text-mist">La casella selezionata è l'angolo nord-ovest. Seleziona una stanza per verificarne costi e ingombro prima di costruire.</p>
-            <AtelierBuildCatalog entries={ordered} suggested={suggestedRoom} onPreview={onPreview} target={target} origin={{c,r}} onTarget={onTarget} onSize={onSize} getQuote={type=>roomBuildQuote(game,type,target.c,target.r,size)} onBuild={type=>{
+            <AtelierBuildCatalog entries={ordered} suggested={suggestedRoom} onPreview={onPreview} furnished={furnished} onFurnished={onFurnished} target={target} origin={{c,r}} onTarget={onTarget} onSize={onSize} getQuote={type=>roomBuildQuote(game,type,target.c,target.r,size)} onBuild={type=>{
               const result=placeRoom(game,type,target.c,target.r,size);apply(result);if(typeof result!=="string")close();
             }}/>
           </div>
@@ -2491,7 +2498,7 @@ function StaffCareerPanel({game,member,apply,compact=false}:{game:Game;member:Ga
  </section>;
 }
 const staffPoseLabel={walking:"In arrivo",blocked:"Percorso bloccato",idle:"In attesa",waiting:"In attesa",ready:"Pronto alla postazione",working:"In lavorazione",support:"Supporto operativo",resting:"In pausa"} as const;
-function StaffInspector({game,member,apply,onRoom,onTeam,careerFirst=false,attireOverride}:{game:Game;member:Game["staff"][number];apply:(g:Game|string)=>void;onRoom:(id:string)=>void;onTeam:()=>void;careerFirst?:boolean;attireOverride?:StaffAttire}){
+function StaffInspector({game,member,apply,onRoom,onTeam,careerFirst=false,attireOverride,journey,traceVisible,toggleTrace}:{journey?:ReturnType<typeof staffJourney>;traceVisible?:boolean;toggleTrace?:()=>void;game:Game;member:Game["staff"][number];apply:(g:Game|string)=>void;onRoom:(id:string)=>void;onTeam:()=>void;careerFirst?:boolean;attireOverride?:StaffAttire}){
  const row=staffPresentation(game).find(p=>p.staffId===member.id);
  const assigned=game.rooms.find(r=>r.id===member.roomId);
  const physical=row?game.rooms.find(r=>r.id===game.tiles[row.cell.r]?.[row.cell.c]?.roomId):undefined;
@@ -2506,6 +2513,13 @@ function StaffInspector({game,member,apply,onRoom,onTeam,careerFirst=false,attir
    <div className="aurelia-staff-context-hero" data-testid="staff-context-hero" data-pose={row?.pose??"idle"}><PersonnelPortrait game={game} member={member} attireOverride={attireOverride}/><div className="aurelia-staff-context-copy"><p className="aurelia-room-kicker">{ROLE_LABEL[member.role]} · Livello {member.skill}</p><strong className="aurelia-staff-context-name">{member.name}</strong><p data-testid="staff-inspector-pose" className="aurelia-staff-context-pose" data-pose={row?.pose??"idle"}>{member.course?courseStatus(game,member):staffPoseLabel[row?.pose??"idle"]}</p><p className="text-sm text-mist">{dutyOf(game,member)}</p></div></div>
    <div className="aurelia-room-indicators"><div><span>Energia</span><strong>{energy}%</strong><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:energy+"%"}}/></span></div><div><span>Morale</span><strong>{morale}%</strong><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:morale+"%"}}/></span></div><div><span>Abilità</span><strong>{member.skill}/6</strong></div></div>
   </section>
+  {journey&&<section data-testid="staff-journey" className="aurelia-inspector-section grid gap-2">
+   <h3 className="aurelia-section-title"><AtelierIcon name="campus"/>{journey.title}</h3>
+   {journey.times.length>0&&<p className="text-sm">{journey.times.join(" · ")}</p>}
+   {journey.access&&<p className="text-sm">{journey.access}</p>}
+   {journey.cover&&<strong className="text-sm" style={{color:journey.uncovered?"#90420f":"#245d49"}}>{journey.cover}</strong>}
+   {journey.trace&&<AtelierCommand data-testid="show-staff-route" aria-pressed={traceVisible} glyph="campus" className="min-h-11" onClick={toggleTrace}>{traceVisible?"Torna al dipendente":journey.upcoming?"Mostra percorso":"Mostra tragitto del turno"}</AtelierCommand>}
+  </section>}
   {careerFirst&&<StaffCareerPanel game={game} member={member} apply={apply}/>}
   <section className="aurelia-inspector-section grid gap-2"><h3 className="aurelia-section-title">Attività e posizione</h3>
    <div className="aurelia-staff-location" data-testid="staff-context-location"><div data-testid="staff-physical-room" data-room-id={physical?.id??""}><small>Posizione registrata</small><strong>{physical?roomDef(physical.type).name:row?"Corridoio / campus":"Non disponibile"}</strong>{physical&&physical.id!==assigned?.id&&<AtelierCommand data-testid="staff-inspector-physical-room" onClick={()=>onRoom(physical.id)}>Apri posizione attuale</AtelierCommand>}</div><div data-testid="staff-assigned-room" data-room-id={assigned?.id??""}><small>Assegnazione</small><strong>{assigned?roomDef(assigned.type).name:"Non assegnato"}</strong>{assigned&&<AtelierCommand data-testid="staff-inspector-room" onClick={()=>onRoom(assigned.id)}>{physical?.id===assigned.id?"Apri stanza attuale":"Apri stanza assegnata"}</AtelierCommand>}</div></div>
