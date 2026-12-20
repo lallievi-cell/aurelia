@@ -11,7 +11,7 @@ export const technologyArea: Record<TechId, TechnologyArea> = {
   reattore50:"Produzione", classeC:"Produzione", scaleup:"Produzione",
   asettico:"Produzione", continuo:"Produzione",
   gmp:"Qualità", analitica:"Qualità", stabilita:"Qualità",
-  scoperta:"Ricerca e sviluppo", preclinica:"Ricerca e sviluppo", brevetti:"Ricerca e sviluppo",
+  memoria:"Ricerca e sviluppo", scoperta:"Ricerca e sviluppo", preclinica:"Ricerca e sviluppo", brevetti:"Ricerca e sviluppo",
   clinica1:"Ricerca e sviluppo", clinica2:"Ricerca e sviluppo", clinica3:"Ricerca e sviluppo",
   affari:"Ricerca e sviluppo", piattaforma:"Ricerca e sviluppo",
   acquisti:"Logistica", freddo:"Logistica", packaging:"Logistica",

@@ -1,6 +1,10 @@
 # AURELIA — Master Game Design Document v3.0
 Design baseline 2026-12-15. Owner Luca. Status: approved direction (fun-first), proposed rules and balancing targets pending implementation and playtesting. This is the normative gameplay specification, not a description of features already shipped. Read with AGENTS.project.md, docs/ROADMAP.md, docs/DEVELOPMENT_STATUS.md and docs/SYSTEMS_MATRIX.md. Rules and values below supersede previous proposals when implemented; compatibility is mandatory.
 
+## Aggiornamento M3.4f · 20 dicembre 2026
+
+[Espansione tecnologica](implementation/M3.4f.md). La conoscenza compete con l'avanzamento dei progetti per il tempo dello stesso laboratorio. Memoria scientifica richiede un laboratorio attivo e sblocca un archivio opzionale. L'archivio occupa una postazione e aumenta solo la produzione locale di conoscenza del 20%, elevabile al 30% con la padronanza. L'obiettivo di campagna è di 60 tecnologie, di cui 26 giocabili in questa versione.
+
 ## 1. Product definition
 A single-player, real-time-with-pause, stylized pharmaceutical campus builder/tycoon for desktop and mobile browsers. Fantasy: transform a tiny eccentric laboratory into a prestigious research and production network. The player is the director, not a bench scientist, accountant or clinical regulator. Playable without industry knowledge. Two Point is the primary reference for immediate play, charm and building; Paradox-published Cities: Skylines and Stellaris inform systemic consequences, specialization and long-term choices. Original art, fictional firms and diseases/product names; no copied IP. Do not equate feature count with studio quality.
 
