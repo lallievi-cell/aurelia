@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { DecorPortrait } from "./DecorPortrait";
 import { ChevronDown } from "lucide-react";
 import {
   buyRoomDecor,
@@ -26,6 +28,7 @@ export function RoomDecorPanel({
   room: Room;
   apply: (result: Game | string) => void;
 }) {
+  const [filter,setFilter]=useState<"all"|"floor"|"wall">("all");
   const installed = room.decor ?? [];
   const { placed, decor, comfort } = roomDecorState(game, room);
   const stored = installed.length - placed.size;
@@ -93,7 +96,13 @@ export function RoomDecorPanel({
             ` Bonus pausa potenziale +${comfort.moraleLift} su 4.`}
           {!!hasBoard && ` Lavagna attiva. Bonus qualità del campus +${quality} su 2.`}
         </p>
-        {DECOR_CATALOG.map((item) => {
+        <p className="text-sm font-bold text-ink">Scegli un arredo da acquistare</p>
+        <div role="group" aria-label="Tipo di arredo" className="decor-filters">
+          {([["all","Tutti"],["floor","Pavimento"],["wall","Parete"]] as const).map(([id,label])=>
+            <button type="button" key={id} onClick={()=>setFilter(id)} aria-pressed={filter===id}>{label}</button>)}
+        </div>
+        <div className="decor-shelf">
+        {DECOR_CATALOG.filter(item=>filter==="all"||item.placement===filter).map((item) => {
           const block = canBuyRoomDecor(game, room.id, item.id);
           const next = [...decor, item.id];
           const delta = roomComfort({ type: room.type, decor: next }).score - comfort.score;
@@ -106,29 +115,22 @@ export function RoomDecorPanel({
               disabled={!!block}
               data-testid={"buy-decor-" + item.id}
               onClick={() => commit(buyRoomDecor(game, room.id, item.id))}
-              className={`min-h-11 w-full rounded-xl border p-2.5 text-left transition-colors ${block ? "border-line/70 bg-paper/60 text-mist cursor-not-allowed" : "border-line bg-card hover:border-teal cursor-pointer"}`}
+              title={item.blurb}
             >
-              <span className="flex items-center justify-between gap-2">
-                <strong className="text-sm text-ink">{item.name}</strong>
-                <span className="shrink-0 text-xs font-bold tabular-nums text-teal">
-                  {euro(item.cost)}
-                </span>
-              </span>
-              <span className="block text-xs text-mist">{item.blurb}</span>
-              <span
-                className={`mt-1 block text-xs font-semibold ${block ? "text-amber-800" : "text-teal"}`}
-              >
-                {block || (
-                  <>
-                    {item.placement === "wall" ? "Parete" : "Pavimento"} ·{" "}
-                    {delta ? `+${delta} comfort` : "Comfort invariato"}
-                    {qualityGain && " · +1 obiettivo qualità"}
-                  </>
-                )}
+              <DecorPortrait id={item.id}/>
+              <strong>{item.name}</strong>
+              <span className="decor-price">{euro(item.cost)}</span>
+              <small>{item.placement === "wall" ? "Parete" : "Pavimento"} · {item.category}</small>
+              <span className="decor-action">
+                {block || <>
+                  {delta ? `+${delta} comfort` : "Comfort invariato"}
+                  {qualityGain && " · +1 qualità"}
+                </>}
               </span>
             </button>
           );
         })}
+        </div>
       </section>
     </details>
   );

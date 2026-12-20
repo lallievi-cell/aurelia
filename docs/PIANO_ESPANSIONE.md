@@ -72,7 +72,7 @@ Come riferimento iniziale, provare 24–32 oggetti distinti nel primo scenario, 
 
 ## 5. Albero tecnologico · sette aree
 
-**Direzione approvata.** Preparare il disegno durante M3.4 e realizzare la migrazione in M5.1. La vecchia proposta a tre rami è superata per la campagna completa. Produzione, Qualità e Ricerca restano i tre percorsi da presentare per primi. Il codice di partenza usa quattro rami. I sette ambiti sotto sono destinazioni di progetto.
+**Direzione approvata.** Preparare il disegno durante M3.4 e realizzare la migrazione in M5.1. La vecchia proposta a tre rami è superata per la campagna completa. Produzione, Qualità e Ricerca restano i tre percorsi da presentare per primi. Il codice di partenza usa quattro rami. In [M3.4a](implementation/M3.4a.md) il catalogo usa già i sette ambiti. La tabella dei prerequisiti fra ambiti nella scheda di implementazione serve per ridisegnare le connessioni sullo schermo in M5.1.
 
 L'obiettivo indicativo è **50–70 tecnologie totali** nella campagna, comprese quelle conservate. La prima mappa ne presenta un sottoinsieme. I 20–26 nodi del vecchio piano sono una possibile selezione iniziale. Ampliare solo se ogni nuovo nodo offre una scelta, un oggetto, un'azione o una capacità utilizzabile.
 
@@ -140,3 +140,5 @@ Prima di creare un nuovo ID, indicare in una scheda di implementazione la scelta
 ## 8. Registro delle decisioni
 
 **20 dicembre 2026.** Luca ha approvato di procedere con l'espansione integrata di stanze, oggetti, tecnologia e ricerca. Anticipare il disegno dell'albero a M3.4 per evitare oggetti privi di uno sblocco utile. Organizzare la campagna in sette aree e collegare in M5 i ricavi dei prodotti propri alle risorse reali del campus. Le quantità indicate restano obiettivi da calibrare. Rimangono aperte le scelte sui costi finali, la conversione delle campagne esistenti e quali servizi richiedano davvero una stanza dedicata.
+
+**20 dicembre 2026 · M3.4a.** I 25 nodi conservano costi e prerequisiti. Dei 26 collegamenti diretti, 11 attraversano due ambiti. Il catalogo permette di cercare gli arredi per nome e di riconoscerli nella stanza tramite anteprima. Con tre nuovi arredi il totale sale da sei a nove. La prossima verifica riguarda il portacampioni dopo Analitica. Confrontare la coda durante un picco e a regime con le alternative di una postazione e di un analista aggiuntivi. Evitare di attribuire analisi automatiche a uno spazio di attesa.

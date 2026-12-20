@@ -3319,3 +3319,51 @@ test("route map reflects the actual technology and signed order, never adds a cl
   assert.equal(lineRoutes(model.newGame("Classico","sintesi",1),line),null);
   assert.equal(lineRoutes(g,g.rooms[0]),null);
 });
+
+test("M3.4a seven areas cover the existing graph once and search reveals all researched decor",()=>{
+  const {TECHNOLOGY_AREAS,technologyArea,matchesTechnology}=load("src/tycoon/engine/technologyAreas.ts");
+  const g=model.newGame("Riviera","sintesi",2);
+  const {rows,graph}=technologyModule.technologyOverview(g);
+  assert.deepEqual(Object.keys(technologyArea).sort(),model.TECH.map(t=>t.id).sort());
+  assert.equal(TECHNOLOGY_AREAS.length,7);
+  assert.deepEqual(new Set(Object.values(technologyArea)),new Set(TECHNOLOGY_AREAS));
+  assert.equal(graph.edges.filter(e=>technologyArea[e.from]!==technologyArea[e.to]).length,11);
+  for(const item of model.DECOR_CATALOG.filter(d=>d.tech)){
+    const row=rows.find(r=>r.tech.id===item.tech);
+    assert.ok(matchesTechnology(row,item.name.toUpperCase()));
+    assert.ok(row.opens.includes(item.name));
+    assert.ok(technologyDossierModule.technologyDossier(g,item.tech).unlocks.some(u=>u.kind==="decor"&&u.name===item.name&&u.cost===item.cost));
+  }
+  assert.deepEqual(rows.filter(r=>matchesTechnology(r,"jukebox")).map(r=>r.tech.id),["formazione"]);
+  assert.ok(matchesTechnology(rows.find(r=>r.tech.id==="analitica"),"qualita"));
+});
+
+test("M3.4a research, purchase, save and sell respect placement, payment and production capacity",()=>{
+  for(const version of [1,2]){
+    for(const [id,tech,cost,roomType] of [["jukebox-riviera","formazione",5600,"hq"],["mappa-campus","acquisti",2100,"warehouse"],["colonna-prisma","scoperta",3800,"qc"]]){
+      const {game:g}=simulator.setupPilot(model.newGame("Riviera","sintesi",version));
+      g.stats.batches=1;
+      g.science=12;
+      const room=g.rooms.find(r=>r.type===roomType);
+      assert.match(model.buyRoomDecor(g,room.id,id),/Richiede/);
+      const unlocked=model.buyTech(g,tech);
+      const entries=unlocked.pendingCash.slice(g.pendingCash.length);
+      assert.deepEqual(entries.filter(e=>e.kind==="research").map(e=>e.amount),[-model.techDef(tech).cash]);
+      assert.equal(unlocked.cash,g.cash-model.techDef(tech).cash+entries.filter(e=>e.kind==="goals").reduce((n,e)=>n+e.amount,0));
+      assert.equal(unlocked.science,g.science-model.techDef(tech).sci);
+      assert.equal(room.decor,undefined);
+      if(id==="jukebox-riviera")assert.match(model.buyRoomDecor(unlocked,g.rooms.find(r=>r.type==="qc").id,id),/Non ammesso/);
+      const bought=model.buyRoomDecor(unlocked,room.id,id);
+      assert.equal(bought.cash,unlocked.cash-cost);
+      const saved=model.normalize(JSON.parse(JSON.stringify(bought)));
+      const active=saved.rooms.find(r=>r.id===room.id);
+      assert.deepEqual(model.roomDecorState(saved,active).decor,[id]);
+      assert.ok(model.roomDecorState(saved,active).comfort.bonus>0);
+      assert.equal(model.campusDecorQuality(saved),0);
+      assert.equal(model.qcCapacity(saved),model.qcCapacity(unlocked));
+      const sold=model.sellRoomDecor(saved,active.id,0);
+      assert.equal(sold.cash,unlocked.cash-cost/2);
+      assert.equal(typeof model.sellRoomDecor(sold,active.id,0),"string");
+    }
+  }
+});

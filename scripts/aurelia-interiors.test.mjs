@@ -113,3 +113,34 @@ test("staff stance handles station near wall, furnishing and fully obstructed sp
  assert.ok(point&&isStaffStanceClear(point,room,[station,furniture]));
  assert.equal(planStaffStance(room,{x:0,z:0},[room]),null);
 });
+
+import { createRoomDecor, planRoomDecor, attachWallDecor, planWallDecor } from "../src/tycoon/art/roomDecor.ts";
+test("M3.4a purchased objects fit the reserved floor and wall surfaces at all door orientations",()=>{
+  for(const side of ["N","E","S","W"]){
+    const o={roomType:"hq",width:7.2,depth:7.2,height:2,door:{side,offset:0},occupied:[],windows:true,
+      extraDecor:["jukebox-riviera","colonna-prisma","mappa-campus"]};
+    const plan=planRoomDecor(o);
+    const {floorProps}=createRoomDecor(o);
+    for(const i of [0,1]){
+      const object=floorProps.find(m=>m.userData.ownedIndex===i);
+      const {bounds:b}=plan.find(p=>p.ownedIndex===i);
+      const box=new THREE.Box3().setFromObject(object);
+      assert.ok(box.min.x>=b.x-b.width/2-1e-5&&box.max.x<=b.x+b.width/2+1e-5);
+      assert.ok(box.min.z>=b.z-b.depth/2-1e-5&&box.max.z<=b.z+b.depth/2+1e-5);
+      assert.ok(box.min.y>=.16-1e-5&&box.max.y<1.6);
+    }
+    const root=new THREE.Group();
+    for(const edge of ["N","E","S","W"]){
+      const wall=new THREE.Group(),upper=new THREE.Group();
+      wall.name="envelope-"+edge;upper.name="upper";root.add(wall);wall.add(upper);
+    }
+    attachWallDecor(root,o);
+    const map=root.getObjectByName("aurelia-wall-map");
+    const placed=planWallDecor(o).find(p=>p.ownedIndex===2);
+    assert.equal(map.userData.ownedIndex,2);
+    assert.notEqual(placed.side,side);
+    assert.equal(map.parent.parent.name,"envelope-"+placed.side);
+    const size=new THREE.Box3().setFromObject(map).getSize(new THREE.Vector3());
+    assert.ok(size.x<=placed.width+1e-5&&size.y<=placed.height+1e-5);
+  }
+});

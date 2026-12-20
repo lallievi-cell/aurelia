@@ -4,12 +4,15 @@ export type RoomDecorId =
   | "lampada-ottone"
   | "libreria-bassa"
   | "targa-qualita"
+  | "jukebox-riviera"
+  | "mappa-campus"
+  | "colonna-prisma"
   | "carrello-ordine";
 
 export type DecorCategory = "flora" | "arte" | "luce" | "relax" | "ordine" | "igiene";
 export type DecorZone = "office" | "all";
 export type DecorPlacement = "floor" | "wall";
-export type DecorTechId = "gmp" | "commerciale" | "formazione";
+export type DecorTechId = "gmp" | "commerciale" | "formazione" | "acquisti" | "scoperta";
 
 export type RoomDecorDef = {
   id: RoomDecorId;
@@ -131,6 +134,24 @@ export const DECOR_CATALOG: readonly RoomDecorDef[] = [
     cost: 4_200,
     weight: 2.6,
     blurb: "Scaffale basso con volumi tecnici e riviste.",
+  },
+  {
+    id: "jukebox-riviera", name: "Jukebox Riviera", category: "relax",
+    zone: "office", placement: "floor", tech: "formazione",
+    cost: 5_600, weight: 3.2,
+    blurb: "Un angolo da bar della Riviera per le pause della squadra.",
+  },
+  {
+    id: "mappa-campus", name: "Mappa del campus", category: "ordine",
+    zone: "all", placement: "wall", tech: "acquisti",
+    cost: 2_100, weight: 1.6,
+    blurb: "Planimetria a colori per dare carattere alle pareti.",
+  },
+  {
+    id: "colonna-prisma", name: "Colonna Prisma", category: "arte",
+    zone: "all", placement: "floor", tech: "scoperta",
+    cost: 3_800, weight: 2.3,
+    blurb: "Una scultura di cristallo su un piedistallo compatto.",
   },
 ];
 

@@ -1606,6 +1606,7 @@ export function techOpens(id: TechId) {
     const level = gear.levelTech ? Object.entries(gear.levelTech).find(([, tech]) => tech === id) : undefined;
     if (level) out.push(gear.id === "reattore" ? (level[0] === "2" ? "Reattore 50 L" : "Reattore 200 L") : `${gear.name} liv. ${level[0]}`);
   }
+  for (const item of DECOR_CATALOG) if (item.tech === id) out.push(item.name);
   return out;
 }
 function passed(g: Game, stages: Stage[]) {

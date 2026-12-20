@@ -1,0 +1,28 @@
+.decor-portrait{display:block;width:60px;aspect-ratio:1;background-repeat:no-repeat;filter:drop-shadow(0 3px 2px #41301c26)}
+.aurelia-tech-unlock-item .decor-portrait{width:80px;margin:auto}
+.decor-shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));gap:7px}
+.decor-shelf button{
+  display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;
+  border-radius:14px;border:1px solid #b5caba;background:linear-gradient(#e9f1e4 0,#f6f1dc 78px,#fffdf5 78px);
+  padding:8px 6px 6px;color:#23483f;font-size:13px;font-weight:650;line-height:1.2;
+  min-width:0;box-shadow:0 2px 0 #274f4221;text-align:center
+}
+.decor-shelf button:enabled:hover,.decor-shelf button:focus-visible{border-color:#177667;box-shadow:0 0 0 2px #177667}
+.decor-shelf button:disabled{background:linear-gradient(#e5e8e2 0,#eae6de 78px,#f9f6ec 78px);border-color:#d6d7ce}
+.decor-shelf button:disabled .decor-portrait{filter:grayscale(.55) opacity(.75)}
+.decor-shelf .decor-price{font-size:12px;font-weight:750;color:#195948}
+.decor-shelf .decor-action{margin-top:auto;display:block;padding:6px;border-radius:9px;background:#215b50;color:white;font-size:12px;width:100%}
+.decor-shelf button:disabled .decor-action{background:#eee5d4;color:#79542b}
+.decor-shelf small{font-size:12px;font-weight:500;line-height:1.3}
+.decor-shelf strong{margin-top:9px}
+.decor-filters{display:flex;gap:4px}
+.decor-filters button{flex:1;min-height:44px;padding:4px;border-radius:11px;background:#e6eadf;font-size:13px;font-weight:700;color:#315b50}
+.decor-filters button[aria-pressed=true]{color:white;background:#225449}
+.aurelia-tech-branches.campus-areas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:6px}
+.campus-areas button{min-width:0;min-height:52px;padding:7px 3px;line-height:1.25}
+.campus-areas button span{font-size:13px}
+.campus-areas button small{font-size:11px}
+.campus-areas button[aria-pressed=true]{background:#184e46;color:#fff4db;box-shadow:inset 0 -3px #dbab60}
+@media (min-width:340px) and (max-width:440px){
+  .campus-areas button:last-child{grid-column:1/-1}
+}

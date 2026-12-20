@@ -1,4 +1,14 @@
 # Content inventory — source audit, 2026-12-15
+## M3.4a · 20 dicembre 2026
+
+21 stanze, 60 voci di attrezzatura, 25 tecnologie e **9 arredi**. I sette ambiti del catalogo raggruppano le tecnologie esistenti. [Regole e prezzi dei tre nuovi arredi](implementation/M3.4a.md).
+
+| ID aggiunto | Ricerca | Destinazione | Posizione |
+| --- | --- | --- | --- |
+| jukebox-riviera | formazione | Uffici e aree comuni | Pavimento |
+| mappa-campus | acquisti | Tutte le stanze | Parete |
+| colonna-prisma | scoperta | Tutte le stanze | Pavimento |
+
 ## Base al 20 dicembre 2026
 
 Verifica delle definizioni esportate a 550c0b1. ROOMS include 21 stanze, GEAR 60 voci, TECH 25 tecnologie e DECOR_CATALOG 6 arredi distinti. Le aggiunte successive alle tabelle iniziali sono in fondo a questo file. Vedi il [piano di espansione](PIANO_ESPANSIONE.md) per la destinazione degli ID e le proposte future.

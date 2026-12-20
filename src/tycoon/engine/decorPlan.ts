@@ -4,8 +4,8 @@ import { roomCharacter } from "../art/roomProfile.ts";
 import { decorDef, decorZoneBlock, type RoomDecorId } from "./roomComfort.ts";
 
 export type DecorFootprint = { x: number; z: number; width: number; depth: number };
-export type FloorDecorKind = "plant" | "cooler" | "bins" | "lamp" | "bookshelf";
-export type WallDecorKind = "clock" | "board" | "poster" | "botanical" | "sop";
+export type FloorDecorKind = "plant" | "cooler" | "bins" | "lamp" | "bookshelf" | "jukebox" | "prism";
+export type WallDecorKind = "clock" | "board" | "poster" | "botanical" | "sop" | "map";
 
 export type FloorDecorPlacement = {
   ownedIndex?: number;
@@ -46,10 +46,14 @@ const PROP_SIZE: Record<FloorDecorKind, { w: number; d: number }> = {
   cooler: { w: 0.42, d: 0.40 },
   bins: { w: 0.56, d: 0.34 },
   lamp: { w: 0.38, d: 0.38 },
+  jukebox: { w: 0.86, d: 0.56 },
+  prism: { w: 0.54, d: 0.54 },
   bookshelf: { w: 0.72, d: 0.32 },
 };
 
 const DECOR_TO_FLOOR: Partial<Record<RoomDecorId, FloorDecorKind>> = {
+  "jukebox-riviera": "jukebox",
+  "colonna-prisma": "prism",
   "pianta-ulivo": "plant",
   "lampada-ottone": "lamp",
   "libreria-bassa": "bookshelf",
@@ -57,6 +61,7 @@ const DECOR_TO_FLOOR: Partial<Record<RoomDecorId, FloorDecorKind>> = {
 };
 
 const DECOR_TO_WALL: Partial<Record<RoomDecorId, WallDecorKind>> = {
+  "mappa-campus": "map",
   "stampa-botanica": "botanical",
   "targa-qualita": "sop",
 };
@@ -297,7 +302,7 @@ export function planWallDecor(o: RoomDecorOptions): WallDecorPlacement[] {
     const dim =
       kind === "clock"
         ? { w: 0.28, h: 0.28 }
-        : kind === "board" || kind === "sop"
+        : kind === "board" || kind === "sop" || kind === "map"
           ? { w: 0.58, h: 0.40 }
           : { w: 0.44, h: 0.38 };
 

@@ -876,7 +876,7 @@ try{
    assert.equal(await technologies.getByTestId("technology-atlas-inspector").count(),0);
    await technologies.getByRole("group",{name:"Vista tecnologie"}).getByRole("button",{name:"Catalogo",exact:true}).click();
    const branches=technologies.getByRole("group",{name:"Rami tecnologici"});
-   assert.equal(await branches.getByRole("button").count(),4);
+   assert.equal(await branches.getByRole("button").count(),7);
    for(const button of await branches.getByRole("button").all()){
      await button.click();
      assert.equal(await button.getAttribute("aria-pressed"),"true");
@@ -895,6 +895,11 @@ try{
    assert.equal(await masteryOverview.getByTestId("mastery-summary").locator(":scope > div").count(),4);
    await masteryOverview.locator("summary").click();
    const technologySearch=technologies.getByRole("searchbox",{name:"Cerca in tutti i rami"});
+   await technologySearch.fill("Jukebox");
+   assert.equal(await technologies.locator("[data-tech-state]").count(),1);
+   const unlock=technologies.getByTestId("tech-unlock-decor-jukebox-riviera");
+   assert.ok(await unlock.isVisible());
+   assert.ok(await unlock.locator(".decor-portrait").isVisible());
    await technologySearch.fill("Scale-up");
    assert.equal(await technologies.getByTestId("tech-scaleup").count(),1);
    await technologies.getByRole("button",{name:"Azzera",exact:true}).click();
