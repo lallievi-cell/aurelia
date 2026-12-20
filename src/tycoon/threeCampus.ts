@@ -1932,7 +1932,7 @@ export class ThreeCampus {
     const wallHeight = decorOpts.height;
     const wallThick = WALL_THICKNESS;
     const envelope=createRoomEnvelope({
-      width:roomW,depth:roomD,height:wallHeight,
+      width:roomW,depth:roomD,height:wallHeight,level:room.level,
       door:decorOpts.door,
       accent:starterTheme?.trim??theme.accent,online,roomType:room.type,
       windows:decorOpts.windows,
@@ -2009,48 +2009,8 @@ export class ThreeCampus {
       });
       envelope.root.userData.placedDecor=placed.sort((a,b)=>a-b);
     }
-    // --- 5. LEVEL 2 & LEVEL 3 EXPANSION ARCHITECTURE ---
-    if (room.level >= 2) {
-      const hepa = new THREE.Mesh(
-        new THREE.BoxGeometry(0.95, 0.14, 0.95),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 })
-      );
-      hepa.position.set(0, wallHeight + 0.08, 0);
-      roomRoot.add(hepa);
-
-      const pipe = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.04, 0.04, roomD * 0.8, 8),
-        new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.1 })
-      );
-      pipe.rotation.x = Math.PI / 2;
-      pipe.position.set(-roomW / 2 + wallThick + 0.06, wallHeight - 0.12, 0);
-      roomRoot.add(pipe);
-    }
-
-    if (room.level >= 3) {
-      const catwalk = new THREE.Mesh(
-        new THREE.BoxGeometry(roomW * 0.85, 0.06, 0.45),
-        new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.85, roughness: 0.3 })
-      );
-      catwalk.position.set(0, wallHeight - 0.05, -roomD / 2 + 0.45);
-      roomRoot.add(catwalk);
-
-      const rail = new THREE.Mesh(
-        new THREE.BoxGeometry(roomW * 0.85, 0.35, 0.03),
-        new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3 })
-      );
-      rail.position.set(0, wallHeight + 0.15, -roomD / 2 + 0.65);
-      roomRoot.add(rail);
-
-      const ladder = new THREE.Mesh(
-        new THREE.BoxGeometry(0.24, wallHeight, 0.04),
-        new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8 })
-      );
-      ladder.position.set(-roomW / 2 + 0.35, wallHeight / 2 + 0.16, -roomD / 2 + 0.25);
-      roomRoot.add(ladder);this.rememberStaffObstacle(room,[ladder]);
-    }
-
-    // 6. ALL EQUIPMENT IN SLOTS
+    // Upgrades belong to the cutaway walls. Keep the whole floor visible
+    // and reserve obstacles only for objects that are actually on the floor.
     const anchors = anchorTiles(room);
     room.slots.forEach((slot, index) => {
       const tilePos = anchors[index],pose=equipmentPose(room,index);
@@ -2494,17 +2454,21 @@ export class ThreeCampus {
       object.position.copy(points[0]!);if(kind==="transfer")object.rotation.y=sampleTransfer(points,0).angle;
       this.activityEffects.add(object);this.activityMotions.push({object,points,age:0,duration,kind});this.frameDirty=true;
     };
-    for(const h of (report.handoffs??[]).slice(0,6)){
+    const trips=[
+      ...(report.supplies??[]).slice(0,4).map(h=>({...h,kind:"supply" as const})),
+      ...(report.handoffs??[]).slice(0,6).map(h=>({...h,kind:"handoff" as const})),
+    ];
+    for(const h of trips){
       const from=game.rooms.find(r=>r.id===h.fromRoomId),to=game.rooms.find(r=>r.id===h.toRoomId);if(!from||!to)continue;
-      const key=productionEffectKey(report.week,"handoff",h.lotId,to.id);if(this.eventKeys.has(key))continue;this.eventKeys.add(key);
+      const key=productionEffectKey(report.week,h.kind,h.lotId,h.kind==="supply"?from.id:to.id);if(this.eventKeys.has(key))continue;this.eventKeys.add(key);
       const route=corridorRoute(game,from,to);
       if(route.length<2||reduced){
         this.eventCounts.fallbacks++;
-        // No real corridor path: signal the handoff at QC, never fly through walls.
+        // Shared threshold or reduced motion: signal receipt at the destination.
         const pos=center(to);pos.y=2.6;
-        add(this.activityLabel("Campione ricevuto","#197a69"),[pos],1.3,"reward");continue;
+        add(this.activityLabel(h.kind==="supply"?"Scorte ricevute":"Campione ricevuto","#197a69"),[pos],1.3,"reward");continue;
       }
-      const parcel=createSampleTrolley();
+      const parcel=createSampleTrolley(h.kind==="supply"?"supplies":"sample");
       const points=route.map(p=>new THREE.Vector3((p.c+0.5-this.cols/2)*TILE_SIZE,.13,(p.r+0.5-this.rows/2)*TILE_SIZE));
       this.eventCounts.transfers++;
       add(parcel,points,Math.min(3.8,Math.max(1.2,.42*points.length)),"transfer");

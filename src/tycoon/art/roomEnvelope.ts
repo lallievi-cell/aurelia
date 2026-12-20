@@ -14,13 +14,17 @@ export function cutawaySide(side:RoomSide,angle:number,previous?:boolean):boolea
   if(dot<-.055)return false;
   return previous??false;
 }
-export type ShellOptions={width:number;depth:number;height:number;door?:ShellDoor;accent:THREE.ColorRepresentation;online:boolean;windows:boolean;roomType?:string};
+export type ShellOptions={level?:number;width:number;depth:number;height:number;door?:ShellDoor;accent:THREE.ColorRepresentation;online:boolean;windows:boolean;roomType?:string};
 export type RoomEnvelope={root:THREE.Group;setViewAngle(angle:number):boolean};
 export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
   const root=new THREE.Group();root.name="aurelia-room-envelope";
   const {box,flush}=wallBuilder();
   const profile=roomCharacter(o.roomType??"");
   const panel=wallFinish(profile?.panel??"#EAE7DA"),base=wallFinish(profile?.base??"#9DAEA5"),trim=wallFinish(o.accent),cap=wallFinish("#C8C5B6",.58),frame=wallFinish(profile?.frame??"#526966",.55),glass=wallFinish(profile?.glass??"#91B4B2",.33),inner=wallFinish("#C3D7CD"),status=wallFinish(o.online?"#399278":"#B34B43");
+  // Inlaid metal edging uses the same opaque batch as the panel. It is
+  // attached to the wall's upper group, including on the camera-facing side.
+  const level=o.level??1;
+  const edging=wallFinish(level>=3?"#E2B66C":"#B5C9CB");
   let detailGeo:THREE.BoxGeometry|undefined,detailMat:THREE.MeshStandardMaterial|undefined;
   let detailCount=0;
   const walls:{side:RoomSide;low:THREE.Group;high:THREE.Group;cut?:boolean}[]=[];
@@ -62,6 +66,10 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
       }
       box(high,size,.085,.035,c,.37,inside*(T/2+.012),trim);
       box(high,size,.075,T+.045,c,H+.025,0,trim);
+      if(level>=2&&size>.24){
+        box(high,size-.10,.020,T-.04,c,H+.071,0,edging,.004);
+        if(level>=3)box(high,size-.10,.044,.020,c,H-.043,inside*(T/2+.009),edging,.005);
+      }
     }
     if(offset!==undefined){
       // Frame lies outside the clear 1.30 opening. No glass across the entrance.
@@ -89,7 +97,7 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
     if(changed)root.userData.cutaways=walls.filter(w=>w.cut).map(w=>w.side);
     return changed;
   }
-  root.userData={door:o.door??null,sides:4,character:profile?.family??null,detailCount};
+  root.userData={door:o.door??null,level,sides:4,character:profile?.family??null,detailCount};
   setViewAngle(Math.PI/4);
   return {root,setViewAngle};
 }

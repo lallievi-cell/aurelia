@@ -577,8 +577,8 @@ test("shadow frustum fits the occupied campus and remains stable on camera-indep
 });
 
 import {createSampleTrolley,sampleTransfer,productionEffectKey} from "../src/tycoon/art/productionEffects.ts";
-test("sample trolley stays grounded, fits a corridor and uses bounded mesh resources",()=>{
- const trolley=createSampleTrolley(),box=new THREE.Box3().setFromObject(trolley),size=box.getSize(new THREE.Vector3());
+for(const cargo of ["sample","supplies"])test(cargo+" trolley stays grounded, fits a corridor and uses bounded mesh resources",()=>{
+ const trolley=createSampleTrolley(cargo),box=new THREE.Box3().setFromObject(trolley),size=box.getSize(new THREE.Vector3());
  assert.ok(Math.abs(box.min.y)<.001);assert.ok(size.x<.6&&size.z<.8&&size.y<.6);
  const gs=new Set(),ms=new Set();
  trolley.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
@@ -1337,4 +1337,46 @@ test("R12d seven sculpted hairlines survive every LOD with a bounded shared batc
  try{for(let i=0;i<256&&seen.size<8;i++){const r=createStaffRig("scientist","r12d-hair-"+i,"campus");const h=r.root.userData.identity.hair;r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});rigs.push(r);seen.add(h);const shell=r.head.getObjectByName("staff-hair-shell");if(h==="shaved")assert.equal(shell,undefined);else assert.equal(shell.geometry.userData.staffHair,h);assert.equal(r.root.userData.hairFinish,"sculpted-r12d");}
  assert.equal(seen.size,8);batch.setRigs(rigs);batch.update();assert.equal(batch.stats().batches,12);for(const detail of ["medium","distant","close"]){batch.setDetail(detail);assert.equal(batch.stats().batches,12);assert.equal(new Set(output.children.filter(o=>o.count>0&&o.geometry.userData.staffHair).map(o=>o.geometry.userData.staffHair)).size,7);}
  }finally{batch.dispose();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+});
+
+test("level 2 and 3 room details stay on cutaway walls across sizes and views",()=>{
+  for(const [type,width,depth] of [["hq",4.8,4.8],["pilot",7.2,4.8],["qc",7.2,7.2],["plant",9.6,7.2]]){
+    let originalDraws;
+    for(const level of [1,2,3]){
+      const e=createRoomEnvelope({level,width,depth,height:1.65+(level-1)*.32,
+        door:{side:"E",offset:1.2},accent:"#537C75",online:true,windows:true,roomType:type});
+      const geometries=new Set(),materials=new Set();
+      try{
+        assert.equal(e.root.userData.level,level);
+        assert.equal(e.root.children.length,4);
+        e.root.traverse(m=>{
+          if(!m.isMesh)return;
+          geometries.add(m.geometry);materials.add(m.material);
+          assert.ok(["cutaway","upper"].includes(m.parent.name));
+          assert.ok(m.parent.parent.name.startsWith("envelope-"));
+          const shape=m.isInstancedMesh?m:m.geometry;
+          shape.computeBoundingBox();
+          const box=shape.boundingBox;
+          assert.ok(Math.max(Math.abs(box.min.z),Math.abs(box.max.z))<=.151,"wall-local geometry cannot span the room");
+        });
+        for(let i=0;i<4;i++){
+          e.setViewAngle(Math.PI/4+i*Math.PI/2);
+          e.root.updateMatrixWorld(true);
+          let draws=0;
+          e.root.traverseVisible(m=>{
+            if(!m.isMesh)return;
+            draws++;
+            const box=new THREE.Box3().setFromObject(m);
+            if(box.max.y>.5)assert.equal(m.parent.name,"upper");
+            assert.ok(box.min.x>=width/2-.28||box.max.x<=-width/2+.28||
+              box.min.z>=depth/2-.28||box.max.z<=-depth/2+.28,"keep the interior clear");
+          });
+          if(!i){if(level===1)originalDraws=draws;else assert.equal(draws,originalDraws);}
+        }
+      }finally{
+        e.root.traverse(m=>{if(m.isInstancedMesh)m.dispose();});
+        geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
+      }
+    }
+  }
 });

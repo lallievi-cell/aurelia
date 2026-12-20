@@ -1,3 +1,13 @@
+## 2026-12-20 — M3.3b.2 · Stanze potenziate e rifornimento
+
+**Ripresa** · Leggere il [piano di espansione](PIANO_ESPANSIONE.md) e la [scheda M3.3b.2](implementation/M3.3b.2.md). Base pubblicata verificata [#175, ace36ee](https://github.com/lallievi-cell/aurelia/pull/175), [Pages 50601891312](https://github.com/lallievi-cell/aurelia/actions/runs/50601891312) riuscita. Controllare PR e Pages per il ramo aurelia-v2/room-upgrades-supply prima di riprendere.
+
+**Modifiche** · threeCampus e roomEnvelope liberano la vista nelle stanze ai livelli 2 e 3. AureliaGame mostra il livello massimo. supplyRoutes, balance e model collegano scaffali e transpallet ai tempi di preparazione, RoomSupplyPanel collega gli ispettori e productionEffects distingue i carrelli. Nessun azzeramento dei salvataggi. Invariati i tempi di ordini già firmati, primo ordine e mappa classica.
+
+**Prove locali** · 172 test motore e mappa, 144 test grafici, TypeScript, build di sviluppo e Pages superati. Prove Chromium di potenziamento e magazzino riuscite su desktop e telefono emulato. Rimangono da misurare effetto economico in campagna e prestazioni su telefono reale.
+
+**Prossimo passo M3.3b.3** · Mostrare sulla mappa i percorsi effettivi della linea selezionata verso magazzino e controllo qualità. Indicare il principale rallentamento e suggerire una modifica concreta. Verificare anche la perdita del collegamento e la visuale su telefono. Segue M3.4 con progettazione dei sette ambiti della ricerca.
+
 ## 2026-12-20 — Passaggio di consegne e M3.3b.1
 
 **Da qui per una nuova chat** · [Piano di espansione](PIANO_ESPANSIONE.md) · [GDD](GDD.md) · [Roadmap](ROADMAP.md). La sezione 5 del piano mappa i 25 ID delle tecnologie nei sette ambiti della campagna. Le nuove stanze e il nuovo albero sono pianificati. Il codice di partenza usa ancora quattro rami.

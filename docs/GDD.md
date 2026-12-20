@@ -101,3 +101,9 @@ Gli armadietti operativi consentono un ingresso ogni settimana, condiviso fra i 
 ## M3.3b.1 · Trasferimento al controllo qualità
 
 Per i nuovi ordini del campus esteso, escluso quello introduttivo, il trasferimento occupa una quota del tempo della linea. I primi sei passi da porta a porta sono inclusi. Ogni passo in più costa l'1% di una settimana per lotto fino al 12%. Il preventivo considera il laboratorio operativo più vicino. La lavorazione usa la capacità disponibile in ordine di distanza, pesando il tempo per la quota di lotto effettivamente controllata da ciascun laboratorio. Le ore di controllo e i materiali non si contano due volte. I contratti già firmati e la mappa classica conservano le regole originali. Distanza e suggerimento sono visibili in Attività e rendimento della linea. [Regole e prove](implementation/M3.3b.1.md).
+
+## M3.3b.2 · Rifornimento e visibilità delle stanze
+
+Avvicinare un magazzino alla linea, orientarne le porte e scegliere gli scaffali giusti fa partire più rapidamente i lotti. Per ogni materiale base la linea usa il tragitto operativo più rapido. Rispetto a dodici passi, ogni passo risparmiato riduce dell'1% la preparazione relativa a quel materiale, fino all'8%. Un transpallet nel magazzino di partenza vale tre passi di vantaggio. Il tempo risparmiato viene ponderato per le quantità, includendo a vantaggio zero i materiali privi di percorso. I flaconi sono esclusi. Le scorte restano condivise, il magazzino facoltativo e il rifornimento automatico disponibile. Si applica ai nuovi ordini ordinari del campus esteso.
+
+La linea e il magazzino mostrano i collegamenti in Attività e rendimento. Il carrello parte alla prenotazione delle scorte. Il trasporto visivo non addebita materiali e non ritarda l'ordine. Durante i potenziamenti la visuale dall'alto deve restare libera in ogni orientamento. Il bordo della parete distingue i livelli 2 e 3. [Regole ed esempi](implementation/M3.3b.2.md).

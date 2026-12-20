@@ -2,6 +2,7 @@ import { decorFitsInRoom, placedDecorIndices, type RoomDecorOptions } from "@/ty
 import { interiorReservations, isStarterInterior, planInterior } from "@/tycoon/engine/interiorPlan";
 import { equipmentFootprint } from "@/tycoon/engine/equipmentFootprints";
 import { ROOM_WALL_THICKNESS, rotatedFloorBounds, ROOM_TILE_SIZE, type FloorPose } from "@/tycoon/engine/interiorGeometry";
+import { supplyPlan, usesSupplyRoutes } from "@/tycoon/engine/supplyRoutes";
 import { qcRoutes, transferWeeks } from "@/tycoon/engine/qcTransfer";
 import { pilotTransfer } from "@/tycoon/engine/layoutProductivity";
 import { sanitizeEquipmentPoses, manualMoveBlock, manualLayoutBlock, manualEquipmentRoom, hasManualEquipment, manualTopologyBlock, checkedEquipmentLayout, equipmentPose } from "@/tycoon/engine/equipmentPlacement";
@@ -171,6 +172,7 @@ export type Step = "reazione" | "filtro" | "rilascio";
 export type Job = Offer & {
   /** Orders signed before M3.3b.1 retain their original release time. */
   qcRouting?:1;
+  supplyRouting?:1;
   status: "queued" | "active";
   done: number;
   roomId: string | null;
@@ -2300,7 +2302,10 @@ export function acceptOffer(g: Game, id: string) {
   if(offer.intro){if(next.introState!=="available")return g;next.introState="accepted";}
   else if(next.introState==="available"){next.introState="declined";next.offers=next.offers.filter(o=>!o.intro);}
   // Standard gameplay: immediate payment on release. Previously signed contracts retain their terms.
-  next.jobs.push({ ...offer, ...(usesQcRouting(g,offer)?{qcRouting:1 as const}:{}), status: "queued", done: 0, roomId: null, progress: 0, due: next.week + offer.dueWeeks, scrap: 0, prefer: null, lateHit: false, penalScrap: false, step: "reazione" });
+  next.jobs.push({ ...offer,
+    ...(usesQcRouting(g,offer)?{qcRouting:1 as const}:{}),
+    ...(usesSupplyRoutes(g,offer)?{supplyRouting:1 as const}:{}),
+    status: "queued", done: 0, roomId: null, progress: 0, due: next.week + offer.dueWeeks, scrap: 0, prefer: null, lateHit: false, penalScrap: false, step: "reazione" });
   pushLog(next, `Firmato ${offer.client}: ${offer.batches} lotti entro la settimana ${next.week + offer.dueWeeks}.`, "info");
   markGoals(next);
   return next;
@@ -2409,7 +2414,8 @@ function phaseTimes(g:Game,offer:Offer,line:ProductionLine){
   const knowledge=g.processes.find(p=>p.id===offer.processId)?.known??0;
   const rate=line.vel*BALANCE.production.workRate*(1+knowledge/100*BALANCE.production.learningSpeed);
   const travel=usesQcRouting(g,offer)?qcTransferPreview(g,line.room,offer)?.weeks??0:0;
-  return STEPS.map(step=>1/(rate*stepMul(g,line.room,line.kind,step))+(step==="rilascio"?travel:0));
+  const supply=supplyPlan(g,line.room,offer);
+  return STEPS.map(step=>(step==="reazione"?1-supply.saving:1)/(rate*stepMul(g,line.room,line.kind,step))+(step==="rilascio"?travel:0));
 }
 /** Read-only layout contribution; shares the production phase rule. */
 export function roomTransferPerformance(g:Game,room:Room){
@@ -2559,6 +2565,7 @@ export type ProductionReport = {
   scrapped:number;
   qcByRoom?:Record<string,number>;
   qcTravelByLine?:Record<string,number>;
+  supplies?:{lotId:string;fromRoomId:string;toRoomId:string;materials:MatKey[];steps:number}[];
   work?:ProductionWork[];
   staffWorkTime?:Record<string,number>;
   staffRestTime?:Record<string,number>;
@@ -2768,12 +2775,19 @@ function produce(g: Game) {
     const effectiveCrew=(BALANCE.production.crewBase+BALANCE.production.crewSkill*skill)*(crew.some(s=>s.trait==="svelto")?BALANCE.production.fastTrait:1);
     const efficiency=arrived.reduce((n,x)=>n+x.fraction*serviceEfficiency(x.member,needsEnabled),0)/total;
     const effectiveVelocity=line.vel*effectiveCrew/crewMul(g,room)*efficiency;
+    const supply=supplyPlan(g,room,job);
     let warned = false;
     while (remaining > 1e-9 && job.done < job.batches) {
-      if(job.step==="reazione"&&!reserveLotMaterials(g,job)){
-        if(!warned&&g.week%3===0)pushLog(g,`${job.client}: ${materialReadiness(g,job).detail}`,"bad");
-        warned=true;
-        break;
+      if(job.step==="reazione"&&!job.materialsReserved){
+        if(!reserveLotMaterials(g,job)){
+          if(!warned&&g.week%3===0)pushLog(g,`${job.client}: ${materialReadiness(g,job).detail}`,"bad");
+          warned=true;
+          break;
+        }
+        // Exactly one trip per source on successful reservation, never on a replan.
+        for(const route of supply.routes){
+          (report.supplies??=[]).push({lotId:lotId(job),fromRoomId:route.sourceId,toRoomId:room.id,materials:route.materials,steps:route.steps});
+        }
       }
       const mul = stepMul(g, room, line.kind, job.step ?? "reazione");
       if (mul <= 0) {
@@ -2783,7 +2797,8 @@ function produce(g: Game) {
         }
         break;
       }
-      const baseRate=effectiveVelocity*BALANCE.production.workRate*mul*practiced;
+      const setup=job.step==="reazione"?1-supply.saving:1;
+      const baseRate=effectiveVelocity*BALANCE.production.workRate*mul*practiced/setup;
       const checking=job.step==="rilascio";
       // Charge only the part of the lot actually handled by this lab. When it
       // fills up, the next iteration spends the remaining time on the next route.
@@ -3812,7 +3827,7 @@ export function gearNote(id: string) {
     caffe:"Aumenta il recupero energia dei divani nella stessa sala relax quando è alimentato.",
     scaffale: "25 unità aggiuntive per livello dello scaffale e della stanza, quando è utilizzabile. Non consuma elettricità.",
     accettazione: "Acquisti di materiali base e consumabili: −8% se il banco è operativo.",
-    transpallet: "Aumenta del 10% la capacità degli scaffali nella stessa stanza.",
+    transpallet: "Aumenta del 10% la capacità degli scaffali locali. Nel campus esteso fa risparmiare tre passi di trasporto sui nuovi ordini.",
     reattore: "Livello 1: solo lotti pilota. 2: contratti standard. 3: più svelto.",
     "reattore-gmp": "Ogni livello alza la velocità. Al 2, con l'HPLC, arrivano i lotti di scala.",
     bioreattore: "Ogni livello alza la velocità. Senza isolatore la suite va a metà.",

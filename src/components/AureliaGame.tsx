@@ -15,6 +15,7 @@ import { AtelierCommandDeck } from "./atelier/AtelierCommandDeck";
 import { GearBrowser } from "./AureliaCatalog";
 import type { EquipmentPreview } from "@/tycoon/art/equipmentPreview";
 import { equipmentEvents } from "@/tycoon/art/equipmentEvents";
+import { RoomSupplyPanel } from "./atelier/RoomSupplyPanel";
 import { RoomAccessPanel } from "./atelier/RoomAccessPanel";
 import { RoomDecorPanel } from "./atelier/RoomDecorPanel";
 import { AtelierBuildCatalog } from "./atelier/AtelierBuildCatalog";
@@ -1199,7 +1200,7 @@ function RoomPanel({
       <RoomAccessPanel key={id+"-access"} game={game} room={room} apply={apply} visit={roomId=>onDiagnosticNavigate({kind:"room",roomId,label:"Apri stanza"})}/>
       {!online&&<div data-testid="room-connection" className="rounded-xl border border-amber/40 bg-paper p-3 text-sm">{connection?.length?<><p>Servono {connection.length} tratti di corridoio per raggiungere la direzione.</p><button data-testid="connect-room" type="button" disabled={game.cash<8000} className="mt-2 min-h-11 w-full rounded-xl bg-teal text-card font-semibold disabled:opacity-50" onClick={()=>{const p=connection[0]!;apply(placeCorridor(game,p.c,p.r));}}>Costruisci prossimo tratto · 8.000 €</button></>:<p>Non c’è un percorso libero nel lotto. Ricolloca la stanza oppure libera spazio.</p>}</div>}
       {diagnostics.length>0&&(()=>{const blocked=diagnostics.filter(d=>d.severity==="blocked").length,warnings=diagnostics.filter(d=>d.severity==="warning").length,advice=diagnostics.filter(d=>d.severity==="advice").length;return <details key={id+"-diagnostics"} className="aurelia-inspector-disclosure" data-testid="room-diagnostics-toggle"><summary><span><strong>Diagnosi operativa</strong><small>{blocked} {blocked===1?"blocco":"blocchi"} · {warnings} {warnings===1?"avviso":"avvisi"} · {advice} {advice===1?"suggerimento":"suggerimenti"}</small></span><ChevronDown aria-hidden="true" className="h-4 w-4"/></summary><section data-testid="room-diagnostics" className="aurelia-service-context aurelia-diagnostics"><h3>Diagnosi operativa</h3>{diagnostics.map(d=><div key={d.code} data-testid={"room-issue-"+d.code} data-severity={d.severity} className="aurelia-diagnostic"><span className="aurelia-diagnostic-kind">{d.severity==="blocked"?"Blocco":d.severity==="warning"?"Attenzione":"Ottimizzazione"}</span><strong>{d.title}</strong><p>{d.detail}</p>{d.action&&<button type="button" className="aurelia-room-primary" onClick={()=>resolveDiagnostic(d.action!)}>{d.action.label}<span aria-hidden="true">→</span></button>}</div>)}</section></details>;})()}
-      <details key={id+"-analysis"} className="aurelia-inspector-disclosure" data-testid="room-analysis-toggle"><summary><span><strong>Attività e rendimento</strong><small>Capacità, risultati e costi</small></span><ChevronDown aria-hidden="true" className="h-4 w-4"/></summary><div className="aurelia-analysis-body"><RoomServiceContext game={game} room={room}/><RoomPerformance game={game} room={room}/></div></details>
+      <details key={id+"-analysis"} className="aurelia-inspector-disclosure" data-testid="room-analysis-toggle"><summary><span><strong>Attività e rendimento</strong><small>Capacità, risultati e costi</small></span><ChevronDown aria-hidden="true" className="h-4 w-4"/></summary><div className="aurelia-analysis-body"><RoomServiceContext game={game} room={room}/><RoomSupplyPanel game={game} room={room} visit={roomId=>onDiagnosticNavigate({kind:"room",roomId,label:"Apri stanza"})}/><RoomPerformance game={game} room={room}/></div></details>
       <RoomDecorPanel key={id+"-decor"} game={game} room={room} apply={apply}/>
       {def.role ? (
         <section data-testid="room-crew-section" aria-label="Personale" className="aurelia-inspector-section grid gap-2">
@@ -1285,6 +1286,7 @@ function RoomPanel({
       })}
       </section>
       <details key={id+"-development"} className="aurelia-inspector-disclosure" data-testid="room-development-toggle"><summary><span><strong>Sviluppo</strong><small>Livello, ampliamento e servizi</small></span><ChevronDown aria-hidden="true" className="h-4 w-4"/></summary><section data-testid="room-development-section" aria-label="Sviluppo stanza" className="aurelia-inspector-section grid gap-2">
+      {room.level >= 3 && <p className="text-sm font-semibold text-teal">Livello massimo raggiunto</p>}
       {room.level < 3 ? (
         <div>
           <button type="button" className="min-h-11 w-full rounded-full bg-ink text-card hover:bg-teal active:scale-95 transition-all shadow-xs" onClick={() => { soundLevelUp(); apply(upgradeRoom(game, id)); }}>
