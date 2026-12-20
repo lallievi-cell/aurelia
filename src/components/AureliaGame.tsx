@@ -1154,6 +1154,26 @@ function RoomPerformance({game,room}:{game:Game;room:Game["rooms"][number]}){
  </section>;
 }
 
+function WelfareService({game,room}:{game:Game;room:Game["rooms"][number]}){
+  const report=game.productionReport?.week===game.week?game.productionReport:undefined;
+  const seats=loungeSeats(game).filter(s=>s.roomId===room.id);
+  const visits=report?.staffLoungeVisits;
+  const missed=report?.loungeMisses?.[room.id]??0;
+  const served=visits?Object.values(visits).filter(v=>v.roomId===room.id).length:null;
+  const extra=room.slots.some(s=>!s.item);
+  const hasChair=room.slots.some(s=>s.item?.defId==="poltrona");
+  const advice=room.type==="canteen"?(extra?"Un altro tavolo offre quattro posti.":"Valuta una seconda mensa."):
+    extra?"Un divano aggiunge due posti.":hasChair?"Sostituire la poltrona con un divano aggiunge un posto.":"Valuta una seconda sala relax.";
+  return <>
+    <div data-testid="welfare-service" className="aurelia-room-indicators">
+      <div><span>Posti attivi</span><strong>{seats.length}</strong><small>adesso</small></div>
+      <div><span>Visite</span><strong>{served??"—"}</strong><small>ultimo turno</small></div>
+      <div><span>Senza posto</span><strong data-testid="welfare-misses">{report?.loungeMisses?missed:"—"}</strong><small>ultimo turno</small></div>
+    </div>
+    {missed>0&&seats.length>0&&served!==null&&seats.length<=served&&<p className="text-sm" data-testid="welfare-capacity-tip">Nel turno scorso tutti i posti utili erano occupati. {advice}</p>}
+  </>;
+}
+
 function RoomPanel({
   game,
   id,
@@ -1220,7 +1240,7 @@ function RoomPanel({
         <div className="aurelia-room-condition aurelia-room-lead"><span data-testid="room-condition-emblem" data-condition={attention?"attention":"ready"} className="aurelia-room-condition-emblem" aria-hidden="true"><AtelierIcon name={attention?"warning":"check"}/></span><div className="aurelia-room-condition-copy"><h3>{status.title}</h3><p>{status.detail}</p></div></div>
         {primary&&<button type="button" className="aurelia-room-primary" data-testid="room-primary-action" onClick={()=>resolveDiagnostic(primary)}>{primary.label}<span aria-hidden="true">→</span></button>}
         <div className="aurelia-room-facts"><span data-testid="room-connection-state" data-connected={online}><AtelierIcon name={online?"check":"blocked"}/>{online?"Rete campus collegata":"Rete campus scollegata"}</span>{room.halt>0&&<span><AtelierIcon name="clock"/>Fermo · {room.halt} sett.</span>}</div>
-        {(room.type==="lounge"||room.type==="canteen")&&<div data-testid="welfare-service" className="aurelia-room-indicators"><div><span>Posti utilizzabili</span><strong>{loungeSeats(game).filter(s=>s.roomId===id).length}</strong><small>capacità di recupero</small></div><div><span>Visite</span><strong>{Object.values(game.productionReport?.staffLoungeVisits??{}).filter(v=>v.roomId===id).length}</strong><small>ultima settimana</small></div></div>}
+        {(room.type==="lounge"||room.type==="canteen")&&<WelfareService game={game} room={room}/>}
         <div className="aurelia-room-indicators">
           <div><span className="aurelia-room-meter-label"><AtelierIcon name="reactor"/>Macchinari</span><strong>{operational}/{installed}</strong><small>operativi / installati</small><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:installed?100*operational/installed+"%":"0%"}}/></span></div>
           <div><span className="aurelia-room-meter-label"><AtelierIcon name="build"/>Postazioni</span><strong>{installed}/{anchorsOf(room)}</strong><small>occupate</small><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:100*installed/Math.max(1,anchorsOf(room))+"%"}}/></span></div>
@@ -2547,7 +2567,7 @@ function StaffWelfarePanel({game,onRoom,onBuildSite,onStaff}:{game:Game;onRoom:(
     {welfare.tired.length>0&&<div className="aurelia-welfare-attention"><strong>Energia bassa · {welfare.tired.length}</strong>{welfare.tired.map(s=><button type="button" className="aurelia-welfare-action" key={s.id} onClick={()=>onStaff(s.id)}><span>{s.name}</span><strong>{Math.round(energyOf(s))}%</strong></button>)}</div>}
     <strong className="text-sm">Spazi per le pause</strong>
     {welfare.rooms.length===0&&<p className="text-sm text-mist">Non hai ancora una mensa o una sala relax.</p>}
-    {welfare.rooms.map(r=><button type="button" key={r.id} className="aurelia-welfare-room" data-testid={"welfare-room-"+r.id} data-status={r.status} onClick={()=>onRoom(r.id)}><span><strong>{r.name}</strong><small>{status[r.status]}</small></span><span><strong>{r.seats} posti</strong><small>Visite: {r.visits??"—"}</small></span></button>)}
+    {welfare.rooms.map(r=><button type="button" key={r.id} className="aurelia-welfare-room" data-testid={"welfare-room-"+r.id} data-status={r.status} onClick={()=>onRoom(r.id)}><span><strong>{r.name}</strong><small>{status[r.status]}</small></span><span><strong>{r.seats===1?"1 posto":r.seats+" posti"}</strong><small>Visite · {r.visits??"—"}{r.missed>0&&" · Senza posto "+r.missed}</small></span></button>)}
     {(["lounge","canteen"] as const).map(type=>{const site=loungeBuildCell(game,type);return <button key={type} type="button" data-testid={"welfare-build-"+type} className="aurelia-welfare-action" disabled={!site} onClick={()=>site&&onBuildSite(site)}>{site?"Trova spazio per "+roomDef(type).name:"Nessuno spazio collegato per "+roomDef(type).name}</button>;})}
    </>}
   </div>
@@ -2620,7 +2640,7 @@ function WelfareDeck({game,onRoom,onBuildSite,onStaff,onBack}:{game:Game;onRoom:
   <div className="aurelia-welfare-track" data-testid="welfare-track" role="region" aria-label="Spazi comuni" tabIndex={0}>
    {(["lounge","canteen"] as const).map(type=>{const rooms=welfare.rooms.filter(r=>r.type===type),site=loungeBuildCell(game,type);return <article key={type} className="aurelia-welfare-station" data-testid={"welfare-station-"+type}>
     <WelfareRoomArt type={type}/><header><strong>{roomDef(type).name}</strong><small>{type==="lounge"?"Riposo e recupero":"Pausa e ristoro"}</small></header>
-    <div className="aurelia-welfare-station-body">{rooms.length===0?<p>Non costruita</p>:rooms.map(r=><button type="button" key={r.id} data-testid={"welfare-deck-room-"+r.id} data-state={r.status} onClick={()=>onRoom(r.id)}><span><strong>{labels[r.status]}</strong><small>{r.seats} posti · {r.visits??"—"} visite</small></span><AtelierIcon name="arrow"/></button>)}
+    <div className="aurelia-welfare-station-body">{rooms.length===0?<p>Non costruita</p>:rooms.map(r=><button type="button" key={r.id} data-testid={"welfare-deck-room-"+r.id} data-state={r.status} onClick={()=>onRoom(r.id)}><span><strong>{labels[r.status]}</strong><small>{r.seats===1?"1 posto":r.seats+" posti"} · {r.visits===1?"1 visita":(r.visits??"—")+" visite"}{r.missed>0&&" · Senza posto "+r.missed}</small></span><AtelierIcon name="arrow"/></button>)}
     <button type="button" className="aurelia-welfare-build" data-testid={"welfare-deck-build-"+type} disabled={!site||!welfare.active} onClick={()=>site&&onBuildSite(site)}>{!welfare.active?"Dopo la prima consegna":site?"Trova spazio nel campus":"Nessuno spazio disponibile"}</button></div>
    </article>;})}
   </div>

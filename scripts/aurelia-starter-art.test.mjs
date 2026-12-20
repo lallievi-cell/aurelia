@@ -851,6 +851,9 @@ import {welfareSeat,seatPhase,seatedLegs,seatedActivity,planSeatApproach,WELFARE
 import {poseSeatedStaff} from "../src/tycoon/art/staffRig.ts";
 test("welfare seating uses unique real cushion positions and grounded transitions",()=>{
  const height=WELFARE_SEAT_TOP*WELFARE_ASSET_SCALE;
+ assert.equal(welfareSeat("poltrona",1),null);
+ assert.equal(welfareSeat("poltrona",0).x,0);
+ assert.equal(welfareSeat("poltrona",0).y,WELFARE_SEAT_TOP);
  assert.equal(welfareSeat("divano",2),null);assert.equal(welfareSeat("tavolo-mensa",4),null);
  const seats=Array.from({length:4},(_,i)=>welfareSeat("tavolo-mensa",i));
  assert.equal(new Set(seats.map(s=>s.x+":"+s.z)).size,4);
@@ -860,7 +863,7 @@ test("welfare seating uses unique real cushion positions and grounded transition
  const rig=createStaffRig("operator","seat-test","campus"),gs=new Set(),ms=new Set();
  rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
  try{
-  for(const kind of ["divano","tavolo-mensa"])for(let i=0;i<=20;i++){
+  for(const kind of ["poltrona","divano","tavolo-mensa"])for(let i=0;i<=20;i++){
    poseSeatedStaff(rig,kind,height,i/20,i/3);
    rig.root.updateMatrixWorld(true);
    const soles=rig.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y);
@@ -1379,4 +1382,17 @@ test("level 2 and 3 room details stay on cutaway walls across sizes and views",(
       }
     }
   }
+});
+
+test("M3.4e a person entering behind the armchair takes a short clear aisle around the back",()=>{
+ const bounds={minX:0,maxX:4.8,minZ:0,maxZ:4.8};
+ const armchair={minX:.76,maxX:1.64,minZ:2.02,maxZ:2.76};
+ const sofa={minX:2.9,maxX:4.3,minZ:2.05,maxZ:2.75};
+ const from={x:1.2,z:1.2},to={x:1.2,z:2.4+welfareSeat("poltrona",0).approachZ*WELFARE_ASSET_SCALE};
+ for(const obstacles of [[armchair],[armchair,sofa]]){
+   const route=planSeatApproach(from,to,bounds,obstacles);
+   assert.ok(route&&route.length===4);
+   assert.ok(route.every(p=>p.x<=2.4));
+   assert.ok(route.slice(1).every((p,i)=>idleSegmentClear(route[i],p,bounds,obstacles,[])));
+ }
 });

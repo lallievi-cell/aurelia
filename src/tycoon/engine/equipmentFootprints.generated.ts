@@ -462,6 +462,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "rotors": 0
     }
   ],
+  "poltrona": [
+    {
+      "width": 0.92,
+      "depth": 0.81,
+      "height": 0.88,
+      "rotors": 0
+    }
+  ],
   "portacampioni": [
     {
       "width": 1.22,

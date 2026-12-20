@@ -1276,17 +1276,18 @@ export class ThreeCampus {
     const game=this.currentGame,room=game?.rooms.find(r=>r.id===preview?.roomId);
     const anchor=room&&preview?anchorTiles(room)[preview.index]:undefined;
     const slot=room&&preview?room.slots[preview.index]:undefined;
+    const pose=room&&preview?equipmentPose(room,preview.index):null;
     const visible=!!(game&&preview&&room&&anchor&&slot&&!slot.item&&this.selectedRoomId===room.id&&this.selectedSlotIndex===preview.index);
     const block=visible&&game&&preview?canInstall(game,preview.roomId,preview.index,preview.defId,preview.mat):null;
-    const key=visible&&preview&&anchor?JSON.stringify([preview.roomId,preview.index,preview.defId,preview.mat,anchor.c,anchor.r,block]):"";
+    const key=visible&&preview&&anchor?JSON.stringify([preview.roomId,preview.index,preview.defId,preview.mat,anchor.c,anchor.r,pose,block]):"";
     if(key===this.equipmentPreviewKey)return;
     this.equipmentPreviewKey=key;
     this.equipmentPreviewAsset?.root.removeFromParent();this.equipmentPreviewAsset?.dispose();this.equipmentPreviewAsset=null;
     delete this.renderer.domElement.dataset.equipmentPreview;
     this.frameDirty=true;
-    if(!visible||!preview||!anchor)return;
+    if(!visible||!preview||!anchor||!room||!pose)return;
     const asset=createEquipmentPreview(preview.defId,preview.mat,!block);
-    asset.root.position.set((anchor.c+.5-this.cols/2)*TILE_SIZE,.16,(anchor.r+.5-this.rows/2)*TILE_SIZE);
+    asset.root.position.set((room.c-this.cols/2)*TILE_SIZE+pose.x,.16,(room.r-this.rows/2)*TILE_SIZE+pose.z);
     this.equipmentPreviewGroup.add(asset.root);this.equipmentPreviewAsset=asset;
     this.renderer.domElement.dataset.equipmentPreview=JSON.stringify({...preview,c:anchor.c,r:anchor.r,valid:!block,mode:asset.mode});
   }
@@ -2701,7 +2702,7 @@ export class ThreeCampus {
             }else{
               agent.group.position.lerp(new THREE.Vector3(seat.x,approach.y,seat.z),phase.sit);
               agent.group.rotation.y=seatSpec.yaw+furniture.rotation.y;
-              poseSeatedStaff(agent.rig,item.defId==="divano"?"divano":"tavolo-mensa",seat.y-approach.y,phase.sit,time,reduced);
+              poseSeatedStaff(agent.rig,item.defId==="poltrona"?"poltrona":item.defId==="divano"?"divano":"tavolo-mensa",seat.y-approach.y,phase.sit,time,reduced);
             }
             continue;
           }
@@ -2817,9 +2818,10 @@ export class ThreeCampus {
         this.lastEvidenceSceneBuilds=this.sceneBuilds;
         // Screen-space evidence for real canvas interaction tests, not invisible hit areas.
         const room=this.currentGame?.rooms.find(r=>r.id===this.selectedRoomId);
-        const targets=room?anchorTiles(room).flatMap((anchor,index)=>{
+        const targets=room?anchorTiles(room).flatMap((_,index)=>{
           if(!room.slots[index]||room.slots[index]?.item)return [];
-          const p=new THREE.Vector3((anchor.c+.5-this.cols/2)*TILE_SIZE,.24,(anchor.r+.5-this.rows/2)*TILE_SIZE).project(this.camera);
+          const pose=equipmentPose(room,index);if(!pose)return [];
+          const p=new THREE.Vector3((room.c-this.cols/2)*TILE_SIZE+pose.x,.24,(room.r-this.rows/2)*TILE_SIZE+pose.z).project(this.camera);
           return [{roomId:room.id,index,x:(p.x+1)*this.container.clientWidth/2,y:(1-p.y)*this.container.clientHeight/2}];
         }):[];
         this.renderer.domElement.dataset.slotTargets=JSON.stringify(targets);

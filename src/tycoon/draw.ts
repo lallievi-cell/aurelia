@@ -860,7 +860,7 @@ function drawRoom(ctx: CanvasRenderingContext2D, game: Game, room: Room, m: Metr
   room.slots.forEach((slot, index) => {
     const at = anchorTiles(room)[index];
     if (!at) return;
-    const pose=slot.item?.floorPose?equipmentPose(room,index):null;
+    const pose=slot.item?.floorPose||room.type==="lounge"?equipmentPose(room,index):null;
     const pos = pose?tilePos(room.c+pose.x/ROOM_TILE_SIZE-.5,room.r+pose.z/ROOM_TILE_SIZE-.5,m):tilePos(at.c, at.r, m);
     if (!slot.item) {
       emptySlot(ctx, pos.x, pos.y + 2 * s, s);
@@ -868,7 +868,7 @@ function drawRoom(ctx: CanvasRenderingContext2D, game: Game, room: Room, m: Metr
     }
     const on = online && room.halt === 0 && !off.some((hit) => hit.roomId === room.id && hit.index === index);
     drawProp(ctx, slot.item.defId, slot.item.mat, slot.item.level, pos.x, pos.y - 2 * s, s, on, t + index);
-    if(pose){const offset=[[0,1],[-1,0],[0,-1],[1,0]][pose.turn]!;const tip=tilePos(room.c+pose.x/ROOM_TILE_SIZE-.5+offset[0]!*.29,room.r+pose.z/ROOM_TILE_SIZE-.5+offset[1]!*.29,m);ctx.save();ctx.strokeStyle="#126c50";ctx.lineWidth=2*s;ctx.beginPath();ctx.moveTo(pos.x,pos.y);ctx.lineTo(tip.x,tip.y);ctx.stroke();ctx.restore();}
+    if(pose&&slot.item.floorPose){const offset=[[0,1],[-1,0],[0,-1],[1,0]][pose.turn]!;const tip=tilePos(room.c+pose.x/ROOM_TILE_SIZE-.5+offset[0]!*.29,room.r+pose.z/ROOM_TILE_SIZE-.5+offset[1]!*.29,m);ctx.save();ctx.strokeStyle="#126c50";ctx.lineWidth=2*s;ctx.beginPath();ctx.moveTo(pos.x,pos.y);ctx.lineTo(tip.x,tip.y);ctx.stroke();ctx.restore();}
   });
 
   const free = tiles.filter((spot) => !anchor.has(`${spot.c},${spot.r}`));
