@@ -19,7 +19,7 @@ let state:AssetActivity="idle",angle=0,portrait=false,overview=false,motionPhase
 const furnitureLabels:Record<InteriorKind,{name:string;motif:string}>={hq:{name:"Reception",motif:"Legno, documenti e monitor"},warehouse:{name:"Scaffalatura",motif:"Ripiani industriali e contenitori"},pilot:{name:"Bancone pilota",motif:"Superfici lavabili e accessori"},qc:{name:"Bancone QC",motif:"Portacampioni e materiali analitici"}};
 const family=new URLSearchParams(location.search).get("family");
 const analyticalRooms=new Set(["qc","discovery","stability","preclinical"]);
-const productionRooms=new Set(["plant","sterile"]);
+const productionRooms=new Set(["pilot","plant","sterile"]);
 const packagingIds=new Set(["blister","astuccio","serial","hvac","hvacb"]);
 const clinicalIds=new Set(["sintetizzatore","toss","freezer-campioni","monitor-1","letti","monitor-2"]);
 const officeIds=new Set(["scrivania","sala","dossier","brevetti-desk","registro"]);

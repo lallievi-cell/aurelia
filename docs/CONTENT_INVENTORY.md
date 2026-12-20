@@ -1,4 +1,8 @@
 # Content inventory — source audit, 2026-12-15
+## M3.4h · 21 dicembre 2026
+
+22 stanze, **67 attrezzature**, **27 tecnologie** e 9 arredi decorativi. [Carrello modulare](implementation/M3.4h.md) occupa un posto nel Locale pilota. Restano 33 nodi proposti.
+
 ## M3.4f · 20 dicembre 2026
 
 22 stanze, **66 attrezzature**, **26 tecnologie** e 9 arredi decorativi. [Archivio studi](implementation/M3.4f.md) è una macchina del laboratorio di ricerca. Le altre 34 proposte restano escluse dai conteggi.

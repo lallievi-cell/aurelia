@@ -1,3 +1,11 @@
+## 2026-12-21 — M3.4h · Postazioni modulari
+
+Base main 971a0e4 dopo [PR 184](https://github.com/lallievi-cell/aurelia/pull/184) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50695015763). Ramo aurelia-v2/m34h-modular-cart. Verificare PR e Pages della M3.4h alla ripresa.
+
+**Prova** — Produzione → Reattore 50 L → Postazioni modulari. Acquistare Carrello modulare in un posto libero del Locale pilota. Dopo una commessa avviare la successiva, poi Attività e rendimento. [Regole e prezzi](implementation/M3.4h.md).
+
+**Modifiche** — model.ts, technologyAreas, productionAssets, technologyPortraits, impronte, AureliaGame, galleria e test. 351 test locali, ingombri, typecheck e build Pages e sviluppo. Chromium 390×844 e 1366×768 per sblocco, acquisto, ricarica e consultazione dopo avanzamento via motore. Nessun dispositivo fisico. A parità di ordine da due lotti il test ha recuperato il 12,62% di una settimana (18,93% con padronanza) senza anticipare la settimana di consegna. Verificare la redditività su più commesse in M4. Prossimo M3.4i, Q1 e L1.
+
 ## 2026-12-21 — M3.4g · Atlante a sette aree
 
 Base main 6d1c814 dopo [PR 183](https://github.com/lallievi-cell/aurelia/pull/183) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50691774059). Ramo aurelia-v2/m34g-technology-atlas. Verificare PR e Pages della M3.4g alla ripresa.

@@ -96,7 +96,7 @@ import {
   materialReadiness,
   lotProgress,
   qcCapacity,
-  lotId, qcRack, qcRoomCapacity, qcServiceBudget, qcTransferPreview,
+  cartReduction, lotId, qcRack, qcRoomCapacity, qcServiceBudget, qcTransferPreview,
   gearOperational,
   installGear,
   labPace,
@@ -1105,7 +1105,16 @@ function RoomServiceContext({game,room}:{game:Game;room:Game["rooms"][number]}){
     </>}
     {spent!==undefined&&<p>Tempo di linea usato per i trasferimenti questa settimana · {fmt(spent*100)}%</p>}
   </div>;
-  return service("Produzione e commesse",<>{transfer}{job?<><div className="aurelia-service-line"><strong>{job.client} · {job.title}</strong><span>{phase} · {job.done}/{job.batches} lotti consegnati</span></div>{metrics([{label:"Lotto in corso",value:Math.round(lotProgress(job)*100)+"%"},{label:"Scadenza",value:"Sett. "+job.due}])}<span className="aurelia-room-meter" aria-hidden="true"><i style={{width:100*lotProgress(job)+"%"}}/></span></>:<p className="text-sm text-mist">Nessun ordine attivo su questa linea.</p>}{metrics([asset(room.type==="pilot"?"reattore":room.type==="plant"?"reattore-gmp":"bioreattore"),asset(room.type==="pilot"?"filtro-pilota":room.type==="plant"?"filtro":"isolatore")])}</>);
+  const saved=game.productionReport?.week===game.week?game.productionReport.changeoverSavings?.[room.id]:0;
+  const cart=room.slots.some(s=>s.item?.defId==="carrello-modulare");
+  const reduction=cartReduction(game,room);
+  const changeover=(cart||!!saved)&&<div data-testid="cart-changeover" className="grid gap-1 text-sm">
+    <strong>Carrello modulare · cambio commessa</strong>
+    {cart&&<p>{!reduction?"Non operativo. Verifica corrente, accesso e operatore.":room.changeoverReady?
+      (job?"Avvio in corso":"Prossimo avvio")+" · −"+Math.round(reduction*100)+"% sul tempo del primo avvio.":"Disponibile dopo la consegna dell’ultimo lotto della commessa."}</p>}
+    {!!saved&&<p>Tempo di linea risparmiato questa settimana · {(saved*100).toLocaleString("it-IT",{maximumFractionDigits:2})}% di una settimana</p>}
+  </div>;
+  return service("Produzione e commesse",<>{changeover}{transfer}{job?<><div className="aurelia-service-line"><strong>{job.client} · {job.title}</strong><span>{phase} · {job.done}/{job.batches} lotti consegnati</span></div>{metrics([{label:"Lotto in corso",value:Math.round(lotProgress(job)*100)+"%"},{label:"Scadenza",value:"Sett. "+job.due}])}<span className="aurelia-room-meter" aria-hidden="true"><i style={{width:100*lotProgress(job)+"%"}}/></span></>:<p className="text-sm text-mist">Nessun ordine attivo su questa linea.</p>}{metrics([asset(room.type==="pilot"?"reattore":room.type==="plant"?"reattore-gmp":"bioreattore"),asset(room.type==="pilot"?"filtro-pilota":room.type==="plant"?"filtro":"isolatore")])}</>);
  }
  case "qc":{
   const rack=qcRack(room),prep=rack?.prep;

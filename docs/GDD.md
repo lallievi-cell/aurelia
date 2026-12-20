@@ -1,6 +1,10 @@
 # AURELIA — Master Game Design Document v3.0
 Design baseline 2026-12-15. Owner Luca. Status: approved direction (fun-first), proposed rules and balancing targets pending implementation and playtesting. This is the normative gameplay specification, not a description of features already shipped. Read with AGENTS.project.md, docs/ROADMAP.md, docs/DEVELOPMENT_STATUS.md and docs/SYSTEMS_MATRIX.md. Rules and values below supersede previous proposals when implemented; compatibility is mandatory.
 
+## Aggiornamento M3.4h · 21 dicembre 2026
+
+[Postazioni modulari](implementation/M3.4h.md) introduce una scelta per chi alterna commesse brevi. Il carrello installato nel Locale pilota riduce il tempo di avvio del primo lotto dopo una commessa del 20% o del 30% con padronanza. Resta invariato il lavoro degli altri lotti. Il risparmio si vede in Attività e rendimento. Il catalogo conta 27 tecnologie giocabili sulle 60 previste.
+
 ## Aggiornamento M3.4f · 20 dicembre 2026
 
 [Espansione tecnologica](implementation/M3.4f.md). La conoscenza compete con l'avanzamento dei progetti per il tempo dello stesso laboratorio. Memoria scientifica richiede un laboratorio attivo e sblocca un archivio opzionale. L'archivio occupa una postazione e aumenta solo la produzione locale di conoscenza del 20%, elevabile al 30% con la padronanza. L'obiettivo di campagna è di 60 tecnologie, di cui 26 giocabili in questa versione.
