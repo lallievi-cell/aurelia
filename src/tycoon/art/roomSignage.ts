@@ -3,13 +3,8 @@ import type { RoomType } from "../model";
 export const ROOM_SIGN_CODES:Record<RoomType|"lounge",readonly [string,string]>={
  hq:["HQ","DIREZIONE"],gown:["ACC","SPOGLIATOIO"],warehouse:["LOG","MAGAZZINO"],quarantine:["QTN","QUARANTENA"],cold:["CLD","CATENA DEL FREDDO"],shipping:["SHP","SPEDIZIONI"],pilot:["PD","LAB PILOTA"],plant:["GMP","PRODUZIONE"],pack:["PKG","CONFEZIONAMENTO"],sterile:["ASP","ASETTICO"],qc:["QC","CONTROLLO QUALITÀ"],stability:["STB","STABILITÀ"],discovery:["R&D","RICERCA"],preclinical:["PRE","PRECLINICA"],phase1:["CL1","CLINICA I"],phase23:["CL2","CLINICA II–III"],regulatory:["REG","REGOLATORIO"],power:["PWR","ENERGIA"],water:["WFI","ACQUA"],lounge:["REL","SALA RELAX"],canteen:["MEN","MENSA"]
 };
-type Side="N"|"E"|"S"|"W";
-type SignPlan={side:Side;width:number;y:number;inside:number};
-export function roomSignPlan(width:number,depth:number,height:number,door?:Side):SignPlan[]{
- if(width<1.6||depth<1.6||height<1.65)return [];
- const sides:Side[]=door==="N"||door==="S"?["E","W"]:["N","S"];
- return sides.map(side=>({side,width:Math.min(1.58,(side==="N"||side==="S"?width:depth)-.30),y:height-.245,inside:side==="N"||side==="E"?1:-1}));
-}
+import { roomSignPlan, type RoomSide as Side } from "../engine/wallPlan.ts";
+export { roomSignPlan } from "../engine/wallPlan.ts";
 export function roomSignCode(type:string):readonly [string,string]{
  return Object.prototype.hasOwnProperty.call(ROOM_SIGN_CODES,type)?ROOM_SIGN_CODES[type as RoomType|"lounge"]:["",""];
 }

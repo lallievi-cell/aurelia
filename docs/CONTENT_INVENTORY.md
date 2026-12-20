@@ -137,3 +137,14 @@ M1.4a/b: shelf now passive 0 kW, same cost/capacity; unfiltered pilot speed cand
 | caffe | Distributore di caffè | servizio 1 kW | candidata |
 | tavolo-mensa | Tavolo con sedute | arredo 4 posti | candidata |
 | bancone-mensa | Bancone ristoro | servizio 1 kW | candidata |
+
+## M3.2c — Catalogo arredi di proprietà
+
+| ID | Disponibilità | Posizione |
+| --- | --- | --- |
+| pianta-ulivo | iniziale, uffici e aree comuni | pavimento |
+| carrello-ordine | iniziale, tutte le stanze | pavimento |
+| stampa-botanica | commerciale, uffici e aree comuni | parete |
+| lampada-ottone | commerciale, uffici e aree comuni | pavimento |
+| libreria-bassa | formazione, uffici e aree comuni | pavimento |
+| targa-qualita | gmp, tutte le stanze, bonus limitato alle aree idonee | parete |

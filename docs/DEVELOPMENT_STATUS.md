@@ -1,3 +1,11 @@
+## 2026-12-20 — M3.2c.4 verifica dello spazio e arredi riposti
+
+[Pages ebc9ed9](https://github.com/lallievi-cell/aurelia/actions/runs/50555186587) completata con successo. [M7.4b #172](https://github.com/lallievi-cell/aurelia/pull/172) su 94ec74a ha superato localmente entrambi i percorsi browser desktop e mobile su mappa originale ed estesa. [Modelli](https://github.com/lallievi-cell/aurelia/actions/runs/50555952399) e [confronto visivo automatico](https://github.com/lallievi-cell/aurelia/actions/runs/50555952319) superati.
+
+Candidata M3.2c.4 basata su 94ec74a. Il motore e ThreeCampus usano la stessa disposizione. RoomDecorPanel mostra l’effetto dell’acquisto e distingue gli oggetti riposti. GDD e inventario aggiornati. [Contratto e verifiche](implementation/M3.2c.4.md). Test locali superati su 159 casi motore, 142 casi grafici, TypeScript, build di sviluppo e Pages. Eseguire anche scripts/aurelia-decor-smoke.mjs contro la build Pages per verificare acquisto, rendering, ricaricamento e vendita. Confermare i controlli GitHub e il deploy della revisione integrata.
+
+Prossimo pacchetto di costruzione M3.3a/b, accessi opzionali e logistica. M7.4 resta aperta per le misure di fluidità su hardware reale. Nessuna prova utente sul dispositivo fisico.
+
 ## 2026-12-20 — Allineamento a main ebc9ed9 e candidata M7.4b
 
 Su main sono presenti la mappa 32×24, porte, spostamento e ridimensionamento delle stanze attrezzate (#152–170), il percorso pilota (#171, 578140a), le schermate MG7.2–7.3, gli arredi M3.2c.1–3 e il raggruppamento M7.4a. La voce R12 qui sotto è storica. [Pages della base](https://github.com/lallievi-cell/aurelia/actions/runs/50555186587) in verifica all’avvio.

@@ -2,23 +2,10 @@ import * as THREE from "three";
 import { wallBuilder, wallFinish } from "./wallBatch.ts";
 
 import { roomCharacter, characterDetails, createCharacterBatch } from "./roomCharacter.ts";
-import { ROOM_DOOR_WIDTH, ROOM_WALL_THICKNESS } from "../engine/interiorGeometry.ts";
-
-export type RoomSide="N"|"E"|"S"|"W";
-export type ShellDoor={side:RoomSide;offset:number};
-export const SHELL_SIDES=["N","E","S","W"] as const;
-export const DOOR_WIDTH=ROOM_DOOR_WIDTH;
-export const WALL_THICKNESS=ROOM_WALL_THICKNESS;
+import { SHELL_SIDES, DOOR_WIDTH, WALL_THICKNESS, wallSpans, type RoomSide, type ShellDoor } from "../engine/wallPlan.ts";
+export { SHELL_SIDES, DOOR_WIDTH, WALL_THICKNESS, wallSpans, type RoomSide, type ShellDoor } from "../engine/wallPlan.ts";
 const FLOOR=.16;
 const NORMAL:Record<RoomSide,readonly [number,number]>={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]};
-type Span={start:number;end:number};
-export function wallSpans(length:number,doorOffset?:number):Span[]{
-  if(!Number.isFinite(length)||length<=0)throw new RangeError("Invalid wall length");
-  const min=-length/2,max=length/2;
-  if(doorOffset===undefined)return [{start:min,end:max}];
-  if(!Number.isFinite(doorOffset)||doorOffset-DOOR_WIDTH/2<min||doorOffset+DOOR_WIDTH/2>max)throw new RangeError("Door outside wall");
-  return [{start:min,end:doorOffset-DOOR_WIDTH/2},{start:doorOffset+DOOR_WIDTH/2,end:max}].filter(s=>s.end-s.start>1e-6);
-}
 /** Orthographic camera direction is shared by every room. Deadband avoids
  * toggling parallel walls repeatedly while rotating across a cardinal axis. */
 export function cutawaySide(side:RoomSide,angle:number,previous?:boolean):boolean{
