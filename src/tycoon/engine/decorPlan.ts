@@ -70,6 +70,7 @@ const ROOM_FLOOR_PROPS: Partial<Record<string, readonly FloorDecorKind[]>> = {
   // Non-classified office & hospitality areas: leave corner room for player-purchased decor.
   hq: ["plant", "cooler"],
   lounge: ["plant", "cooler"],
+  classroom: ["plant"],
   canteen: ["plant", "bins"],
   regulatory: ["plant", "cooler"],
   // Labs, GMP production, sterile suites, gowning & utilities: strictly NO soil plants
@@ -97,6 +98,7 @@ const ROOM_WALL_PROPS: Partial<Record<string, readonly WallDecorKind[]>> = {
   // Corkboards (wood/paper dust) stay strictly out of labs, GMP, sterile & gowning.
   hq: ["clock", "board"],
   lounge: ["clock", "board"],
+  classroom: ["clock","poster"],
   canteen: ["clock", "board"],
   regulatory: ["clock", "board"],
   warehouse: ["board", "poster"],

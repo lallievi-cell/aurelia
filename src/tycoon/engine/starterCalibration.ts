@@ -56,7 +56,7 @@ export function pairedPilotLayouts(g:M.Game){
  const compact=options[0],long=options.at(-1);
  return compact&&long&&compact.factor>long.factor+1e-6?{compact,long}:null;
 }
-export function starterTrial(profile:Profile,seed:number,loungeMode:LoungeMode="none",layoutVersion:1|2=1,landPlan=false,qcPlan:QcPlan="none",layoutPlan:LayoutPlan="none"):Trial{
+export function starterTrial(profile:Profile,seed:number,loungeMode:LoungeMode="none",layoutVersion:1|2=1,landPlan=false,qcPlan:QcPlan="none",layoutPlan:LayoutPlan="none",training?:"immediate"|"classroom"):Trial{
   return withoutFloating(()=>{
     let g=M.newGame("Aurelia benchmark","sintesi",layoutVersion);
     g.rngState=seedFromString(String(seed));
@@ -153,6 +153,19 @@ export function starterTrial(profile:Profile,seed:number,loungeMode:LoungeMode="
                     if(apply(M.hire(g,candidate.id),"QC hire analyst")&&apply(M.assign(g,candidate.id,qc.id),"QC assign analyst"))qcInvestment.secondAnalystWeek=g.week;
                   }
                 }
+              }
+            }
+            if(training&&g.stats.batches>0&&firstTech===null&&!M.techGate(g,"formazione")){
+              const operator=g.staff.find(s=>s.role==="operator"&&s.roomId&&s.skill<6);
+              if(operator&&apply(M.buyTech(g,"formazione"),"unlock training")){
+                if(training==="immediate")apply(M.train(g,operator.id),"immediate");
+                else if(apply(M.placeRoom(g,"classroom",0,5),"classroom")){
+                  const room=g.rooms.find(r=>r.type==="classroom")!;
+                  apply(M.installGear(g,room.id,0,"docente"),"lectern");
+                  apply(M.installGear(g,room.id,1,"lavagna-aula"),"board");
+                  apply(M.startCourse(g,room.id,operator.id),"enrol");
+                }
+                firstTech=g.week;
               }
             }
             // Same policy for all standard profiles; different only in infrastructure investment.

@@ -10,6 +10,7 @@ const FLOOR = 0.16;
 const ROOM_MAT_COLOR: Partial<Record<string, { base: string; stripe: string; tacky?: true }>> = {
   hq: { base: "#5f7d6e", stripe: "#c8a363" },
   lounge: { base: "#b47353", stripe: "#f0e3c7" },
+  classroom: { base: "#466a83", stripe: "#f0bc63" },
   canteen: { base: "#4d827a", stripe: "#e7bf77" },
   regulatory: { base: "#5f7d6e", stripe: "#c8a363" },
   pilot: { base: "#6fa6ba", stripe: "#dceef4", tacky: true },

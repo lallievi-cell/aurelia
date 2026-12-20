@@ -10,7 +10,7 @@ const FINISHES:Record<FloorFinish,FinishSpec>={
   vinyl:{finish:"vinyl",roughness:.77,metalness:0},
 };
 const ROOM_FINISH:Record<RoomType|"lounge",FloorFinish>={
-  hq:"timber",regulatory:"timber",lounge:"timber",canteen:"terrazzo",
+  hq:"timber",regulatory:"timber",lounge:"timber",canteen:"terrazzo",classroom:"timber",
   warehouse:"industrial",shipping:"industrial",pack:"industrial",quarantine:"industrial",
   pilot:"resin",plant:"resin",sterile:"resin",cold:"resin",
   qc:"terrazzo",discovery:"terrazzo",preclinical:"terrazzo",stability:"terrazzo",

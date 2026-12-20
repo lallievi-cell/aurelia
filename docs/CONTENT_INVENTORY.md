@@ -1,4 +1,14 @@
 # Content inventory — source audit, 2026-12-15
+## M3.4c · 20 dicembre 2026
+
+**22 stanze, 64 attrezzature**, 25 tecnologie e 9 arredi. [Aula di formazione](implementation/M3.4c.md) (`classroom`), una per campus dopo il primo lotto e `formazione`, 48.000 € e 900 €/settimana. Tre postazioni, un esemplare per tipo.
+
+| ID | Dotazione | Acquisto | Costo settimanale | Potenza |
+|---|---|---:|---:|---:|
+| `docente` | Postazione docente | 16.000 € | 0 € | 1 kW |
+| `lavagna-aula` | Lavagna didattica | 8.000 € | 0 € | 0 kW |
+| `simulatore` | Simulatore facoltativo | 34.000 € | 400 € | 2 kW |
+
 ## M3.4b · 20 dicembre 2026
 
 21 stanze, **61 attrezzature**, 25 tecnologie e 9 arredi. Il [portacampioni](implementation/M3.4b.md) occupa una postazione QC, con modello 3D di ingombro misurato 1,22 × 0,90 e altezza 1,07. ID `portacampioni`, stanza `qc`, ricerca `analitica`, massimo uno per stanza. Costo 18.000 €, rivendita 7.200 €, nessun consumo o mantenimento. Il lavoro anticipato sul singolo lotto scade dopo un turno.

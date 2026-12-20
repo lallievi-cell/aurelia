@@ -86,6 +86,12 @@ Room connectivity is now the selected entrance on the HQ corridor component; HQ 
 ## M2.2c1 arrival-dependent work amendment (candidate)
 Operator and QA movement consumes real service time: 24 cardinal steps per simulated week, arriving leaves 1 - steps/24 of the week's time; blocked or in transit gives zero. Travel is one-time when moving to assignment, not a recurrent commute tax. Production uses available arrived crew; QC analyst budgets use actual time while nominal installed service remains a steady-state planning estimate. Staff text exposes travel/blocked states. Provisional rate subject to paired calibration; other roles retain existing behavior. Renderer must consume traversed path and actual worker/station report, not invent independent actions. See docs/implementation/M2.2c1.md. Not a complete M2 milestone until visual integration and verification.
 
+## M3.4c · Formare una persona e coprirne il turno
+
+Dopo il primo lotto e la ricerca Formazione, il giocatore può costruire una sola [aula](implementation/M3.4c.md) per un partecipante alla volta. La carriera permette di scegliere fra corso immediato e corso interno. Il secondo costa il 45% della tariffa individuale e toglie la persona dal reparto. Il giocatore decide se sostituirla. Dopo il tragitto serve almeno metà settimana disponibile. Postazione docente alimentata e lavagna consentono un modulo per settimana, il simulatore alimentato ne consente due. Le interruzioni conservano il progresso. Il ritiro non prevede rimborso.
+
+Due moduli danno un livello fino al sesto e aumentano lo stipendio dell'8% una sola volta. Si conserva l'esperienza oltre la soglia. Le specializzazioni veterane richiedono ancora esperienza sul lavoro. Il rientro inizia la settimana seguente. Se il posto è occupato o scomparso, la persona torna disponibile in Direzione.
+
 ## M3.4b · Gestire i picchi al controllo qualità
 
 Quando i laboratori operativi raggiungibili hanno esaurito la capacità settimanale, il primo lotto in attesa può usare un portacampioni libero. L'operatore anticipa una parte del lavoro di linea durante il tempo altrimenti perso. La settimana seguente il beneficio si applica alla sola quota controllata nello stesso QC. Ogni controllo impegna comunque personale e strumenti e richiede il consueto trasferimento. Per code frequenti il giocatore può investire sul limite fra strumenti e analisti. [Regole, limiti e prove](implementation/M3.4b.md).

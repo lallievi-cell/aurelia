@@ -598,8 +598,8 @@ test("M1.2 new quotes distinguish routine, urgent and specialist terms and prese
 
 const catalog=load("src/tycoon/engine/catalog.ts");
 test("C1.1 all existing catalog definitions pass reference and graph validation",()=>{
-  assert.equal(model.ROOMS.length,21);
-  assert.equal(model.GEAR.length,61);
+  assert.equal(model.ROOMS.length,22);
+  assert.equal(model.GEAR.length,64);
   assert.equal(model.TECH.length,25);
   assert.deepEqual(catalog.catalogErrors(),[]);
   const broken=structuredClone(model.TECH);
@@ -3482,4 +3482,111 @@ test("M3.4b a single rack takes only the first waiting lot and cannot cover abse
   const extra=structuredClone(g);
   extra.staff.push({...g.staff.at(-1),id:"available",roomId:lab});
   assert.ok(model.tick(extra).productionReport.qcUsed>limited.productionReport.qcUsed);
+});
+
+function trainingCampus(){
+  let {game:g}=simulator.setupPilot(model.newGame("Accademia","sintesi",2));
+  g.tech.push("formazione");
+  g.stats.batches=2;
+  g=model.placeRoom(g,"classroom",0,5);
+  const room=g.rooms.at(-1).id;
+  for(const [i,key] of ["docente","lavagna-aula"].entries())g=model.installGear(g,room,i,key);
+  g=model.tick(g);
+  const op=g.staff.find(s=>s.role==="operator"),qa=g.staff.find(s=>s.role==="qa");
+  return {g,room,op,qa,home:op.roomId};
+}
+test("M3.4c construction and course gates, fee, supervision and eligibility",()=>{
+  const base=model.newGame("Campus","sintesi",2);
+  assert.match(model.canPlace(base,"classroom",0,5),/primo lotto/);
+  base.stats.batches=1;
+  assert.match(model.canPlace(base,"classroom",0,5),/Formazione/);
+  base.tech.push("formazione");
+  const q=model.roomBuildQuote(base,"classroom",0,5);
+  assert.equal(q.cost,48000);assert.equal(q.upkeep,900);
+  const {g,room,op,qa}=trainingCampus();
+  const offer=model.courseQuote(g,g.rooms.at(-1),op);
+  assert.equal(offer.cost,18900);
+  assert.equal(offer.uncovered,true);
+  assert.equal(offer.rate,1);
+  assert.equal(typeof model.startCourse({...g,cash:0},room,op.id),"string");
+  assert.match(model.startCourse(model.removeGear(g,room,1),room,op.id),/lavagna/);
+  assert.match(model.startCourse(model.removeGear(g,room,0),room,op.id),/docente/);
+  const enrolled=model.startCourse(g,room,op.id);
+  assert.equal(enrolled.cash,g.cash-offer.cost);
+  assert.equal(typeof model.startCourse(enrolled,room,qa.id),"string");
+  assert.equal(typeof model.train(enrolled,op.id),"string");
+  assert.equal(typeof model.assign(enrolled,op.id,null),"string");
+  assert.equal(model.train(g,op.id).staff.find(s=>s.id===op.id).skill,op.skill+1);
+  op.skill=6;
+  assert.match(model.startCourse(g,room,op.id),/massimo/);
+});
+
+test("M3.4c real absence, motion, reload and return produce one level and one salary increase",()=>{
+  const {g,room,op,home}=trainingCampus();
+  const order=model.acceptOffer(g,g.offers.find(o=>!o.intro).id);
+  const working=model.tick(order);
+  assert.ok(working.productionReport.work.some(w=>w.staffId===op.id));
+  const away=model.startCourse(order,room,op.id);
+  assert.equal(model.staffIn(away,home).length,0);
+  assert.equal(away.staffMotion[op.id].state,"walking");
+  const one=model.tick(away),student=one.staff.find(s=>s.id===op.id);
+  assert.equal(student.course.modules,1);
+  assert.equal(student.xp,op.xp);
+  assert.equal(one.productionReport.work.length,0);
+  assert.ok(one.staffMotion[op.id].traversed.length>1);
+  assert.equal(one.tiles[one.staffMotion[op.id].cell.r][one.staffMotion[op.id].cell.c].roomId,room);
+  const row=presentation.staffPresentation(one).find(p=>p.staffId===op.id);
+  assert.equal(row.stationIndex,0);assert.equal(row.pose,"working");
+  assert.ok(activity.roomActivity(one,one.rooms.at(-1)).machineIds.includes("docente"));
+  const restored=model.normalize(JSON.parse(JSON.stringify(one)));
+  const two=model.tick(restored),trained=two.staff.find(s=>s.id===op.id);
+  assert.equal(trained.course.modules,2);
+  assert.equal(trained.skill,op.skill+1);
+  assert.equal(trained.salary,Math.round(op.salary*1.08));
+  assert.equal(trained.xp,420);
+  assert.equal(two.lastWeekSummary.cashFlow.reconciliation,0);
+  const back=model.tick(model.normalize(JSON.parse(JSON.stringify(two))));
+  const returned=back.staff.find(s=>s.id===op.id);
+  assert.equal(returned.roomId,home);assert.equal(returned.course,undefined);
+  assert.equal(returned.salary,trained.salary);assert.equal(returned.skill,trained.skill);
+  assert.ok(back.staffMotion[op.id].traversed.length>1);
+  assert.ok(back.productionReport.work.some(w=>w.staffId===op.id));
+});
+
+test("M3.4c pauses preserve progress, withdrawal never grants XP, new assignment wins",()=>{
+  const {g,room,op,home}=trainingCampus();
+  const one=model.tick(model.startCourse(g,room,op.id));
+  const broken=model.tick(model.removeCorridor(one,3,5));
+  assert.equal(broken.staff.find(s=>s.id===op.id).course.modules,1);
+  assert.equal(broken.staffMotion[op.id].state,"blocked");
+  const resumed=model.tick(model.placeCorridor(broken,3,5));
+  assert.equal(resumed.staff.find(s=>s.id===op.id).course.modules,2);
+  const paused=model.tick(model.removeGear(one,room,0));
+  assert.equal(paused.staff.find(s=>s.id===op.id).course.modules,1);
+  const stopped=model.withdrawCourse(paused,op.id);
+  assert.equal(stopped.cash,paused.cash);
+  const back=model.tick(stopped).staff.find(s=>s.id===op.id);
+  assert.equal(back.xp,op.xp);assert.equal(back.skill,op.skill);assert.equal(back.roomId,home);
+  const full=structuredClone(resumed);
+  full.staff.push({...op,id:"stand-in",roomId:home});
+  const result=model.tick(full);
+  assert.deepEqual(model.staffIn(result,home).map(s=>s.id),["stand-in"]);
+  assert.equal(result.staff.find(s=>s.id===op.id).roomId,null);
+});
+
+test("M3.4c simulator yields to essential loads, only a powered one shortens the course",()=>{
+  const {g,room,qa}=trainingCampus();
+  const fast=model.installGear(g,room,2,"simulatore");
+  assert.equal(model.classroomService(fast,fast.rooms.at(-1)).rate,2);
+  const enrolled=model.startCourse(fast,room,qa.id);
+  assert.equal(model.qcCapacity(enrolled),0);
+  const finished=model.tick(enrolled);
+  assert.equal(finished.staff.find(s=>s.id===qa.id).course.modules,2);
+  assert.ok(model.qcCapacity(model.tick(finished))>0);
+  const low=structuredClone(fast);
+  low.rooms.find(r=>r.type==="pilot").slots[0].item.level=2;
+  assert.equal(model.gearOn(low,room,2),false);
+  assert.equal(model.gearOn(low,room,0),true);
+  assert.equal(model.classroomService(low,low.rooms.at(-1)).rate,1);
+  assert.equal(model.tick(model.startCourse(low,room,qa.id)).staff.find(s=>s.id===qa.id).course.modules,1);
 });
