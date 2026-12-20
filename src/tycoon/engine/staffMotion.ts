@@ -2,6 +2,7 @@ import { campusNavigation, cellKey, type Cell } from "@/tycoon/engine/navigation
 import type { Game, Room } from "@/tycoon/model";
 
 export type StaffMotion = {
+  access?:{roomId:string;stationId:string;phase:"approach"|"queue"|"cleared"};
   cell:Cell;
   target:Cell|null;
   state:"idle"|"walking"|"arrived"|"blocked";
@@ -65,22 +66,61 @@ function entrance(room:Room,nav:ReturnType<typeof campusNavigation>):Cell{
   return nav.doors.get(room.id)?.inside??{c:room.c,r:room.r};
 }
 /** Update route state. A tick's traversed steps define the remaining service time. */
-export function refreshStaffMotion(g:Game,advance=false):void{
+export function refreshStaffMotion(g:Game,advance=false,station?:{room:Room;capacity:number}):void{
   const nav=campusNavigation(g),hq=g.rooms.find(r=>r.type==="hq");
   if(!hq){g.staffMotion={};return;}
   const existing=g.staffMotion??{};
   const next:Record<string,StaffMotion>={};
-  for(const s of g.staff){
+  const door=station&&nav.doors.get(station.room.id);
+  // One step inside the changing room beyond the threshold, then back out.
+  const change=door&&adjacent(door.inside).find(p=>roomAt(g,p)?.id===station?.room.id);
+  const arrivals:{id:string;distance:number;waiting:boolean}[]=[];
+  const plans=g.staff.map(s=>{
     const old=existing[s.id];
     const start=validCell(g,old?.cell)?{...old.cell}:entrance(hq,nav);
     const assigned=s.roomId?g.rooms.find(r=>r.id===s.roomId):hq;
     const target=assigned&&nav.rooms.has(assigned.id)?entrance(assigned,nav):null;
-    const path=target?route(g,start,target,nav):null;
-    const steps=advance&&path?path.slice(0,STEPS_PER_WEEK):[];
+    let access:StaffMotion["access"];
+    let path:Cell[]|null=null;
+    if(assigned?.controlledAccess){
+      if(target&&station&&change&&door){
+        const previous=old?.access?.roomId===assigned.id&&old.access.stationId===station.room.id?old.access.phase:null;
+        if(previous==="cleared"){
+          path=route(g,start,target,nav);
+          if(path)access={roomId:assigned.id,stationId:station.room.id,phase:"cleared"};
+        }else{
+          const approach=route(g,start,change,nav),onward=route(g,change,target,nav);
+          if(approach&&onward){
+            path=[...approach,...onward];
+            access={roomId:assigned.id,stationId:station.room.id,phase:previous==="queue"&&same(start,door.outside)?"queue":"approach"};
+            if(advance&&approach.length<=STEPS_PER_WEEK)
+              arrivals.push({id:s.id,distance:approach.length,waiting:access.phase==="queue"});
+          }
+        }
+      }
+    }else if(target)path=route(g,start,target,nav);
+    return {s,start,target,path,access};
+  });
+  arrivals.sort((a,b)=>Number(b.waiting)-Number(a.waiting)||a.distance-b.distance||a.id.localeCompare(b.id));
+  const admitted=new Set(arrivals.slice(0,station?.capacity??0).map(a=>a.id));
+  for(const {s,start,target,path,access} of plans){
+    let budget=advance?STEPS_PER_WEEK:0;
+    if(advance&&access&&access.phase!=="cleared"&&path&&door){
+      if(admitted.has(s.id))access.phase="cleared";
+      else{
+        // Never start a change that cannot finish this week. Keep the whole future path.
+        const threshold=path.findIndex(p=>same(p,door.inside));
+        if(threshold>=0&&threshold<=budget){
+          budget=threshold;
+          access.phase=threshold+2<=STEPS_PER_WEEK?"queue":"approach";
+        }
+      }
+    }
+    const steps=path?path.slice(0,budget):[];
     const cell=steps.at(-1)??start;
     const remaining=path?path.slice(steps.length):[];
     // Commands and loading replan but never replay the previous tick's animation.
-    next[s.id]={cell,target,state:path===null?"blocked":remaining.length?"walking":s.roomId?"arrived":"idle",remaining,traversed:advance?[start,...steps]:[start]};
+    next[s.id]={cell,target,state:path===null?"blocked":remaining.length?"walking":s.roomId?"arrived":"idle",remaining,traversed:advance?[start,...steps]:[start],...(access?{access}:{})};
   }
   g.staffMotion=next;
 }

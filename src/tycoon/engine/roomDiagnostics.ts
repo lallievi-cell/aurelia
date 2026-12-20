@@ -24,6 +24,7 @@ export function roomDiagnostics(g:Game,room:Room):RoomDiagnostic[]{
  const role=roomDef(room.type).role,crew=staffIn(g,room.id,role??undefined);
  if(role&&!crew.length)add("staff","blocked","Personale mancante","Assegna "+roomDef(room.type).roleLabel.toLowerCase()+" alla stanza.",crewAction);
  if(role&&crew.length&&crew.every(s=>g.staffMotion?.[s.id]?.state==="blocked"))add("staff-route","blocked","Personale bloccato","Il percorso verso la stanza non è percorribile.",crewAction);
+ else if(room.controlledAccess&&crew.some(s=>g.staffMotion?.[s.id]?.access?.phase==="queue"))add("changing-queue","advice","Coda allo spogliatoio","Il limite di ingressi è condiviso fra i reparti. Controlla la capacità dello spogliatoio.",roomAction(g,"gown","Apri spogliatoio",crewAction));
  else if(role&&crew.length&&crew.every(s=>["walking","blocked"].includes(g.staffMotion?.[s.id]?.state??"")))add("staff-arrival","advice","Personale in arrivo","Attendi il completamento degli spostamenti.",crewAction);
  if(room.type==="plant"||room.type==="sterile"){
   if(!campusOn("armadietti"))add("gown","blocked","Spogliatoio non disponibile","La linea richiede armadietti in uno spogliatoio collegato.",roomAction(g,"gown","Apri spogliatoio",{kind:"workspace",tab:"tech",label:"Controlla tecnologie"}));

@@ -1,3 +1,11 @@
+## 2026-12-20 — M3.3a.1 · Accesso controllato
+
+Pubblicate [M7.4b, 080171b](https://github.com/lallievi-cell/aurelia/actions/runs/50556743125) e [M3.2c.4, 36472d5](https://github.com/lallievi-cell/aurelia/actions/runs/50558175424). Verificata la corrispondenza del bundle pubblico con la build locale di 36472d5.
+
+Candidata [M3.3a.1](implementation/M3.3a.1.md) su 36472d5. model.ts, balance.ts, staffMotion.ts e roomDiagnostics.ts gestiscono scelta, spostamenti, turni d'ingresso e rischio. RoomAccessPanel e AureliaGame collegano gli ispettori di reparto e spogliatoio. Campi opzionali, nessuna migrazione automatica. GDD, matrice e inventario aggiornati.
+
+Verifiche locali superate con 164 test motore e mappa, 142 test grafici, TypeScript, build di sviluppo e Pages. scripts/aurelia-access-smoke.mjs verifica la coda, gli spostamenti tra pannelli, il ricaricamento e il ripristino dell'accesso diretto in Chromium a 390×844 e 1366×768. Controllare CI e pubblicazione della revisione integrata. Restano il bilanciamento su partite lunghe e il test su telefono reale. Prossimo pacchetto M3.3b.1 sul trasferimento al controllo qualità.
+
 ## 2026-12-20 — M3.2c.4 verifica dello spazio e arredi riposti
 
 [Pages ebc9ed9](https://github.com/lallievi-cell/aurelia/actions/runs/50555186587) completata con successo. [M7.4b #172](https://github.com/lallievi-cell/aurelia/pull/172) su 94ec74a ha superato localmente entrambi i percorsi browser desktop e mobile su mappa originale ed estesa. [Modelli](https://github.com/lallievi-cell/aurelia/actions/runs/50555952399) e [confronto visivo automatico](https://github.com/lallievi-cell/aurelia/actions/runs/50555952319) superati.
