@@ -3075,6 +3075,7 @@ test("a long walk carries clearance across weeks without repeating the change", 
   assert.ok(second.staffMotion[first].traversed.every(p=>second.tiles[p.r][p.c].roomId!==station));
 });
 
+const {lineRoutes}=load("src/tycoon/engine/lineRoutes.ts");
 const qcTransfer = load("src/tycoon/engine/qcTransfer.ts");
 function releasingOrder(g, plant) {
   const next = model.acceptOffer(g,g.offers.find(o=>!o.intro).id);
@@ -3128,7 +3129,11 @@ test("QC overflow charges only the fraction routed to the more distant lab",()=>
   next.staff.push({...next.staff.find(s=>s.id==="analyst"),id:"extra",roomId:far});
   // The analyst of the nearer lab spends part of this week walking.
   next.staffMotion.analyst.cell={c:11,r:14};
-  const report=model.tick(releasingOrder(next,plant)).productionReport;
+  const played=model.tick(releasingOrder(next,plant));
+  const report=played.productionReport;
+  const map=lineRoutes(played,played.rooms.find(r=>r.id===plant));
+  assert.deepEqual(map.routes.filter(r=>r.used).map(r=>[r.otherId,r.cells.length-1]),[[near,6],[far,11]]);
+  assert.match(map.advice,/6 passi/);
   assert.ok(report.qcByRoom[near]>0&&report.qcByRoom[far]>0);
   assert.ok(Math.abs(report.qcByRoom[near]+report.qcByRoom[far]-1)<1e-8);
   assert.ok(Math.abs(report.qcTravelByLine[plant]-0.05*report.qcByRoom[far])<1e-8);
@@ -3259,4 +3264,58 @@ test("manual shortage never sends a trolley, automatic restock and reload reserv
   assert.equal(again.productionReport.supplies,undefined);
   assert.equal(again.solvent,next.solvent);
   assert.equal(again.lastWeekSummary.cashFlow.reconciliation,0);
+});
+
+test("route map follows real door cells in travel order and reads weekly evidence without mutating saves",()=>{
+  const {g,line,depot,offer}=supplyCampus();
+  const next=model.tick(model.acceptOffer(g,offer.id));
+  const before=JSON.stringify(next);
+  const {routes}=lineRoutes(next,line);
+  const lab=next.rooms.find(r=>r.type==="qc");
+  assert.deepEqual(routes.map(r=>[r.kind,r.used]),[["qc",false],["supply",true]]);
+  for(const [route,start,end] of [[routes[0],line,lab],[routes[1],depot,line]]){
+    const cells=route.cells;
+    const tile=p=>next.tiles[p.r][p.c];
+    assert.equal(tile(cells[0]).roomId,start.id);
+    assert.equal(tile(cells.at(-1)).roomId,end.id);
+    assert.ok(cells.slice(1,-1).every(p=>tile(p).corridor&&!tile(p).roomId));
+    assert.ok(cells.slice(1).every((p,i)=>Math.abs(p.c-cells[i].c)+Math.abs(p.r-cells[i].r)===1));
+  }
+  assert.equal(routes[1].cells.length-1,next.productionReport.supplies[0].steps);
+  assert.equal(JSON.stringify(next),before);
+  next.week++;
+  assert.equal(lineRoutes(next,line).routes.some(r=>r.used),false);
+});
+
+test("route map re-routes, drops disconnected endpoints and recovers after corridor repair",()=>{
+  const {g,line}=supplyCampus();
+  const diverted=model.removeCorridor(g,4,2);
+  assert.ok(lineRoutes(diverted,line).routes.every(r=>!r.cells.some(p=>p.c===4&&p.r===2)));
+  const cut=model.removeCorridor(g,3,3);
+  assert.deepEqual(lineRoutes(cut,line).routes.map(r=>r.kind),["qc"]);
+  const both=model.removeCorridor(g,3,2);
+  assert.deepEqual(lineRoutes(both,line).routes,[]);
+  assert.match(lineRoutes(both,line).advice,/scollegato/);
+  const restored=model.placeCorridor(both,3,2);
+  assert.equal(lineRoutes(restored,line).routes.length,2);
+  const lab=g.rooms.find(r=>r.type==="qc");
+  const noStation=model.removeGear(g,lab.id,0);
+  assert.equal(lineRoutes(noStation,line).routes[0].kind,"supply");
+  assert.match(lineRoutes(noStation,line).advice,/strumento/);
+});
+
+test("route map reflects the actual technology and signed order, never adds a classic route",()=>{
+  const {g,line,offer}=supplyCampus(false);
+  assert.match(lineRoutes(g,line).advice,/Ufficio acquisti/);
+  const signed=model.acceptOffer(g,offer.id);
+  signed.tech.push("acquisti");
+  delete signed.jobs[0].qcRouting;
+  const active=model.tick(signed);
+  assert.equal(active.jobs[0].roomId,line.id);
+  const old=lineRoutes(active,line);
+  assert.equal(old.routes.length,1);
+  assert.match(old.routes[0].detail,/originali/);
+  assert.match(old.advice,/originali/);
+  assert.equal(lineRoutes(model.newGame("Classico","sintesi",1),line),null);
+  assert.equal(lineRoutes(g,g.rooms[0]),null);
 });

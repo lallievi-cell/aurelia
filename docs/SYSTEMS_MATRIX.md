@@ -4,6 +4,7 @@ This is a source-level audit (not human or visual playtest). R0–R1.2 automated
 | System | Current evidence / issue | Decision | Package | Acceptance evidence |
 |---|---|---|---|---|
 | Expansion and progression | [Current inventory, target branches and decisions](PIANO_ESPANSIONE.md) | map all 25 tech IDs and stage new services | M3.4–M8 | migration, reachability, competing choices and stock conservation |
+| Line routes | [3D map](implementation/M3.3b.3.md) | current doors, weekly activity and one suggested change | M3.3b.3 | split QC, broken routes, rotation, mobile and desktop |
 | Room upgrades | [Perimeter trim](implementation/M3.3b.2.md) | keep camera cutaway and floor clear at every level | M3.3b.2 | geometry, four views, two upgrades and save reload |
 | Supply routes | Connected shelves and local hand truck | time saving weighted by material, shared stock | M3.3b.2 | route priority, forecast, shortage, reload, two-way inspector links |
 | QC transfer | [Route and limits](implementation/M3.3b.1.md) | ranked door routes and proportional time per QC share | M3.3b.1 | forecast, overflow, older contracts, outage and browser inspector |

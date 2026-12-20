@@ -1,3 +1,5 @@
+import { lineRouteMarkers } from "@/tycoon/art/lineRouteMarkers";
+import type { LineRoute } from "@/tycoon/engine/lineRoutes";
 import * as THREE from "three";
 import { planIdleRoute,sampleIdleRoutine,sampleIdleRoute,idleRouteLength,type IdleRoute } from "@/tycoon/art/staffIdleRoutes";
 import { idleActivity } from "@/tycoon/art/staffIdleActivities";
@@ -184,6 +186,8 @@ export class ThreeCampus {
   private roomEnvelopes:RoomEnvelope[]=[];
   private cameraMotion:{start:number;fromAngle:number;toAngle:number;fromTarget:THREE.Vector3;toTarget:THREE.Vector3;fromZoom:number;toZoom:number}|null=null;
   private currentZoom = 26;
+  private lineRouteGroup=new THREE.Group();
+  private lineRoute:LineRoute|null=null;
   private focusedRoomId:string|null=null;
   private focusedStaffId:string|null=null;
   private focusRect:CameraRect|null=null;
@@ -385,7 +389,7 @@ export class ThreeCampus {
     this.scene.add(this.staffGroup,this.staffBatchGroup);
     this.scene.add(this.effectsGroup);
     this.scene.add(this.phantomGroup);
-    this.scene.add(this.activityEffects);
+    this.scene.add(this.activityEffects,this.lineRouteGroup);
     this.scene.add(this.selectionGroup,this.buildPreviewGroup,this.resizeGroup,this.constructionGroup,this.equipmentPreviewGroup,this.equipmentMoveGroup,this.equipmentMotionGroup,this.guideSiteGroup);
 
     // 6. Listeners (with touch pinch support)
@@ -505,14 +509,31 @@ export class ThreeCampus {
     const span=fitCameraSpan(this.cols*TILE_SIZE+6,this.rows*TILE_SIZE+6,3,aspect,this.cameraAngle,1.24,this.maxZoom());
     this.beginCameraMotion(this.cameraAngle,new THREE.Vector3(0,0,0),span);
   }
+  public setLineRoute(route:LineRoute|null){
+    if(!this.lineRoute&&!route)return;
+    const canvas=this.renderer.domElement;
+    const key=route?JSON.stringify([route.kind,route.otherId,route.cells]):"";
+    if(key===canvas.dataset.lineRoute)return;
+    this.clearGroup(this.lineRouteGroup);
+    this.lineRoute=route;
+    if(route){
+      this.lineRouteGroup.add(lineRouteMarkers(route,this.cols,this.rows));
+      canvas.dataset.lineRoute=key;
+    }else delete canvas.dataset.lineRoute;
+    this.focusSelectedRoom();
+    this.frameDirty=true;
+  }
+
   private visibleRoomRect():CameraRect{
     const box=this.container.getBoundingClientRect();
     const stage=this.container.closest('[data-testid="game-stage"]');
     const normalized=(r:DOMRect)=>({left:(r.left-box.left)/Math.max(1,box.width),right:(r.right-box.left)/Math.max(1,box.width),top:(r.top-box.top)/Math.max(1,box.height),bottom:(r.bottom-box.top)/Math.max(1,box.height)});
     const toolbar=stage?.querySelector('[data-testid="campus-tools"]')?.getBoundingClientRect();
+    const routeCard=stage?.querySelector('[data-testid="line-routes"]')?.getBoundingClientRect();
     const inspector=stage?.querySelector('[data-testid="campus-inspector"]')?.getBoundingClientRect();
     const controls=stage?.querySelector('[data-testid="campus-camera-controls"]')?.getBoundingClientRect();
     let view:CameraRect={left:.035,right:.965,top:Math.min(.32,Math.max(.05,toolbar?normalized(toolbar).bottom+.025:.05)),bottom:.965};
+    if(routeCard)view=roomSafeRect(view,normalized(routeCard));
     if(inspector&&inspector.width>0&&inspector.height>0)view=roomSafeRect(view,normalized(inspector));
     if(controls&&controls.width>0&&controls.height>0)view=roomSafeRect(view,normalized(controls));
     return view.right-view.left>=.08&&view.bottom-view.top>=.08?view:{left:.04,right:.96,top:.12,bottom:.90};
@@ -523,8 +544,14 @@ export class ThreeCampus {
     const aspect=(this.container.clientWidth||800)/(this.container.clientHeight||600);
     const rect=this.visibleRoomRect();this.focusRect=rect;
     const height=3.1;
-    const center={x:(room.c+room.w/2-this.cols/2)*TILE_SIZE,y:height/2,z:(room.r+room.h/2-this.rows/2)*TILE_SIZE};
-    const frame=frameRoom(room.w*TILE_SIZE,room.h*TILE_SIZE,height,aspect,angle,rect,center);
+    let {c,r,w,h}=room;
+    if(this.lineRoute){
+      const cols=this.lineRoute.cells.map(p=>p.c),rows=this.lineRoute.cells.map(p=>p.r);
+      c=Math.min(...cols)-.45;r=Math.min(...rows)-.45;
+      w=Math.max(...cols)+1.45-c;h=Math.max(...rows)+1.45-r;
+    }
+    const center={x:(c+w/2-this.cols/2)*TILE_SIZE,y:this.lineRoute ? .35 : height/2,z:(r+h/2-this.rows/2)*TILE_SIZE};
+    const frame=frameRoom(w*TILE_SIZE,h*TILE_SIZE,this.lineRoute?1:height,aspect,angle,rect,center,1.16,this.lineRoute?this.maxZoom():CAMERA_MAX_ZOOM);
     this.beginCameraMotion(angle,new THREE.Vector3(frame.target.x,frame.target.y,frame.target.z),frame.span);
     return true;
   }
@@ -2807,6 +2834,7 @@ export class ThreeCampus {
     this.finishEquipmentMotion();this.setEquipmentPreview(null);this.setEquipmentMovePreview(null);this.finishConstruction();this.clearGroup(this.constructionGroup);
     this.restoreSlab();this.clearGroup(this.selectionGroup);this.clearGroup(this.buildPreviewGroup);this.setRoomResizePreview(null);this.clearGroup(this.guideSiteGroup);this.selectionMaterial.dispose();
     this.disposeStarterArt();
+    this.clearGroup(this.lineRouteGroup);
     this.clearGroup(this.environmentGroup);
     this.clearGroup(this.groundGroup);
     this.clearGroup(this.corridorsGroup);
