@@ -784,7 +784,7 @@ try{
 
    assert.equal(await technologyMap.locator("path[data-edge]").count(),27);
    const zoomControls=technologyMap.getByRole("group",{name:"Navigazione albero"});
-   assert.equal(await technologyMap.locator(".aurelia-atlas-lane").count(),4);
+   assert.equal(await technologyMap.locator(".aurelia-atlas-lane").count(),7);
    const mini=technologyMap.getByTestId("technology-minimap");
    assert.ok(await mini.isVisible());
    await zoomControls.getByRole("button",{name:"Inquadra tutto"}).click();
@@ -834,6 +834,18 @@ try{
    await zoomControls.getByRole("button",{name:"Ripristina zoom"}).click();
    assert.equal(await zoomControls.getByRole("button",{name:"Ripristina zoom"}).innerText(),"100%");
    const mapBranches=technologyMap.getByRole("group",{name:"Evidenzia ramo nell’albero"});
+   for(const area of ["Produzione","Qualità","Ricerca e sviluppo","Logistica","Personale","Infrastrutture","Commerciale"]){
+    const button=mapBranches.getByRole("button",{name:area,exact:true});
+    await button.click();
+    assert.equal(await button.getAttribute("aria-pressed"),"true");
+    assert.ok(await technologyViewport.evaluate((el,area)=>{
+     const r=el.getBoundingClientRect();
+     return [...el.querySelectorAll('[data-related=true]')].some(n=>{
+      const b=n.getBoundingClientRect();
+      return n.querySelector("small")?.textContent===area&&b.left<r.right&&b.right>r.left&&b.top<r.bottom&&b.bottom>r.top;
+     });
+    },area));
+   }
    await mapBranches.getByRole("button",{name:"Tutti",exact:true}).click();
    const scaleupNode=technologyMap.getByTestId("tech-node-scaleup");
    await scaleupNode.click();

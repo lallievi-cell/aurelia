@@ -2067,11 +2067,12 @@ test("debt preview caps repayment at outstanding principal and matches actual co
  assert.ok(financeCapitalModule.debtPreview(g,"borrow",0).gate);
 });
 
-test("game atlas has four non-overlapping lanes and exact dependency topology",()=>{
+test("game atlas has seven non-overlapping lanes and exact dependency topology",()=>{
  const graph=technologyModule.technologyGraph(),layout=technologyModule.technologyAtlasLayout(graph);
- assert.equal(layout.lanes.length,4);assert.equal(layout.nodes.length,graph.nodes.length);assert.equal(layout.edges.length,graph.edges.length);
+ const areas=load("src/tycoon/engine/technologyAreas.ts");
+ assert.deepEqual(layout.lanes.map(l=>l.area),areas.TECHNOLOGY_AREAS);assert.equal(layout.nodes.length,graph.nodes.length);assert.equal(layout.edges.length,graph.edges.length);
  for(const lane of layout.lanes)for(const n of lane.nodes){
-  assert.equal(n.branch,lane.branch);assert.ok(n.y>=lane.y&&n.y+n.height<=lane.y+lane.height);
+  assert.equal(areas.technologyArea[n.id],lane.area);assert.ok(n.y>=lane.y&&n.y+n.height<=lane.y+lane.height);
   assert.ok(n.x+n.width<=layout.width);
   for(const other of layout.nodes.filter(o=>o.id!==n.id))assert.ok(n.x+n.width<=other.x||other.x+other.width<=n.x||n.y+n.height<=other.y||other.y+other.height<=n.y);
  }
