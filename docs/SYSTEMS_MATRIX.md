@@ -4,6 +4,8 @@ This is a source-level audit (not human or visual playtest). R0–R1.2 automated
 | System | Current evidence / issue | Decision | Package | Acceptance evidence |
 |---|---|---|---|---|
 | Expansion and progression | [Current inventory, target branches and decisions](PIANO_ESPANSIONE.md) | map all 25 tech IDs and stage new services | M3.4–M8 | migration, reachability, competing choices and stock conservation |
+| Room upgrades | [Perimeter trim](implementation/M3.3b.2.md) | keep camera cutaway and floor clear at every level | M3.3b.2 | geometry, four views, two upgrades and save reload |
+| Supply routes | Connected shelves and local hand truck | time saving weighted by material, shared stock | M3.3b.2 | route priority, forecast, shortage, reload, two-way inspector links |
 | QC transfer | [Route and limits](implementation/M3.3b.1.md) | ranked door routes and proportional time per QC share | M3.3b.1 | forecast, overflow, older contracts, outage and browser inspector |
 | Controlled access | Shared changing queue and physical route for new assignments | opt in per advanced room on expanded maps | M3.3a.1 | five engine cases and scripts/aurelia-access-smoke.mjs |
 | Core loop | UI-only first paid lot week 4, both viewports | retain | M1 | first upgrade, QC loss/recovery, tutorial skip |

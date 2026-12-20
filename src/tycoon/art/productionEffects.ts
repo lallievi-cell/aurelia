@@ -1,10 +1,10 @@
 import * as THREE from "three";
 
 /** Presentation of a recorded handoff, not a simulated autonomous vehicle. */
-export function createSampleTrolley(){
- const root=new THREE.Group();root.name="aurelia-sample-transfer";
+export function createSampleTrolley(cargo:"sample"|"supplies"="sample"){
+ const root=new THREE.Group();root.name=cargo==="sample"?"aurelia-sample-transfer":"aurelia-supply-transfer";
  const steel=new THREE.MeshStandardMaterial({color:"#829B98",roughness:.48,metalness:.35});
- const teal=new THREE.MeshStandardMaterial({color:"#39786F",roughness:.75});
+ const crate=new THREE.MeshStandardMaterial({color:cargo==="sample"?"#39786F":"#C17B35",roughness:.75});
  const lid=new THREE.MeshStandardMaterial({color:"#E5D3A7",roughness:.8});
  const rubber=new THREE.MeshStandardMaterial({color:"#35464B",roughness:.94});
  const light=new THREE.MeshBasicMaterial({color:"#F3EBD4",toneMapped:false});
@@ -13,9 +13,12 @@ export function createSampleTrolley(){
   const o=new THREE.Mesh(box,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.castShadow=true;root.add(o);return o;
  };
  b(steel,0,.19,0,.48,.06,.65);
- b(teal,0,.35,-.02,.37,.27,.46);
+ b(crate,0,.35,-.02,.37,.27,.46);
  b(lid,0,.495,-.02,.40,.05,.49);
  b(light,0,.36,.215,.18,.075,.012);
+ if(cargo==="supplies"){
+  for(const x of [-.12,.12])b(rubber,x,.522,-.02,.035,.012,.48);
+ }
  for(const x of [-.175,.175]){
   b(steel,x,.32,.28,.035,.28,.035);
   for(const z of [-.24,.24]){
@@ -46,6 +49,6 @@ export function sampleTransfer(points:readonly THREE.Vector3[],fraction:number){
  return {position:result.copy(points[points.length-1]!),angle:0};
 }
 
-export function productionEffectKey(week:number,kind:"handoff"|"delivery",lotId:string,roomId:string){
+export function productionEffectKey(week:number,kind:"handoff"|"delivery"|"supply",lotId:string,roomId:string){
  return JSON.stringify([week,kind,lotId,roomId]);
 }
