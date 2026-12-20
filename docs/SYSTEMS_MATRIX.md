@@ -3,6 +3,7 @@ This is a source-level audit (not human or visual playtest). R0–R1.2 automated
 
 | System | Current evidence / issue | Decision | Package | Acceptance evidence |
 |---|---|---|---|---|
+| Controlled access | Shared changing queue and physical route for new assignments | opt in per advanced room on expanded maps | M3.3a.1 | five engine cases and scripts/aurelia-access-smoke.mjs |
 | Core loop | UI-only first paid lot week 4, both viewports | retain | M1 | first upgrade, QC loss/recovery, tutorial skip |
 | Time | 1× tick 1s, 4× 250ms; compressed for watching animations | redesign pace | M1 | pause and speed invariants, human timing |
 | UI | simplified objective HUD, still legacy large tabs, landscape scene ~181px high | improve contextual flow | M1/M7 | screenshots + viewport checks |

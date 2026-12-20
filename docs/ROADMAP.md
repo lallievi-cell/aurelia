@@ -3,7 +3,7 @@
 
 ## Aggiornamento del 20 dicembre 2026
 
-M3.2b.5 e M3.2c.1–3 sono su main. [M7.4b](implementation/M7.4b.md) prosegue M7.4a sulle pareti. [M3.2c.4](implementation/M3.2c.4.md) verifica lo spazio per gli acquisti e conserva gli arredi riposti. Dopo la verifica di rilascio, proseguire con M3.3a/b.
+M7.4b e M3.2c.4 pubblicate con verifica Pages fino a 36472d5. [M3.3a.1](implementation/M3.3a.1.md) introduce l'accesso controllato facoltativo per reparto, il percorso di cambio e la coda condivisa. Proseguire con M3.3b.1, percorso verso il controllo qualità, costo di trasferimento limitato e indicazione del punto di attesa. Restano da verificare su dispositivo fisico fluidità e leggibilità nei campus affollati.
 
 ## M0 — Product contract and baseline [design ready; baseline released]
 M0.1 Audit GDD, system inventory, scope, competitor principles, target audience and platform. Deliver GDD, matrix, roadmap, instructions. This reset retains R0–R1.2 verified. M0.2 Evidence: public deploy Pages run 49638783118 success, 30 tests, first delivery feedback, desktop/mobile smoke, no physical-device FPS/human test. Snapshot main commit 3438d53c71915eb40f1e2b0da4d3796e310d6c0b. Next M1.1. Do not redo proven accounting foundations.

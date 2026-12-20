@@ -29,8 +29,8 @@ Source: src/tycoon/model.ts at content SHA 11c8a2f9bad1513658c9de8a8d9a594f2ec09
 |---|---|---|---:|---|---:|---:|
 | scrivania | Scrivania | hq | 0 | retain | 2 | 0 |
 | sala | Sala contratti | hq | 30000 | redesign | 3 | 0 |
-| armadietti | Armadietti | gown | 12000 | repurpose | 2 | 1 |
-| badge | Monitoraggio accessi | gown | 25000 | merge | 1 | 0 |
+| armadietti | Armadietti | gown | 12000 | retain · 1 ingresso/sett. M3.3a.1 | 2 | 1 |
+| badge | Monitoraggio accessi | gown | 25000 | retain · 2 ingressi/sett. con corrente e armadietti M3.3a.1 | 1 | 0 |
 | scaffale | Scaffale | warehouse | 25000 | redesign | 2 | 1 |
 | transpallet | Transpallet | warehouse | 18000 | redesign | 2 | 1 |
 | accettazione | Banco accettazione | warehouse | 22000 | redesign | 4 | 0 |

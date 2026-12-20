@@ -1,31 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
 import test from "node:test";
-import ts from "typescript";
-
-// Load actual TS simulation modules without starting React, Vite or a database.
-const root = fileURLToPath(new URL("../", import.meta.url));
-const cache = new Map();
-function load(path) {
-  const filename = resolve(root, path);
-  if (cache.has(filename)) return cache.get(filename).exports;
-  const mod = { exports: {} };
-  cache.set(filename, mod);
-  const nativeRequire = createRequire(filename);
-  const localRequire = (id) => id.startsWith("@/")
-    ? load("src/" + id.slice(2) + ".ts")
-    : nativeRequire(id);
-  const compiled = ts.transpileModule(readFileSync(filename, "utf8"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
-  }).outputText;
-  new Function("require", "module", "exports", "__filename", "__dirname", compiled)(
-    localRequire, mod, mod.exports, filename, dirname(filename)
-  );
-  return mod.exports;
-}
+import { load } from "./aurelia-test-loader.mjs";
+import { accessCampus } from "./aurelia-access-fixture.mjs";
 
 const foundation = load("src/tycoon/engine/foundation.ts");
 const model = load("src/tycoon/model.ts");
@@ -2988,4 +2964,113 @@ test("M3.2c.4 earlier purchases stay usable without tech, unknown entries cannot
   assert.match(model.canBuyRoomDecor(restored,"hq","lampada-ottone"),/Richiede/);
   g.rooms[0].decor={};
   assert.equal(model.normalize(g).rooms[0].decor,undefined);
+});
+
+test("controlled access is opt-in and limited to expanded production rooms", () => {
+  const {g, plant, station, first} = accessCampus();
+  const classic = model.newGame("Classic","sintesi",1);
+  assert.equal(model.canControlAccess(classic,{type:"plant"}),false);
+  assert.equal(typeof model.setControlledAccess(g,station,true),"string");
+  const saved = structuredClone(g);
+  saved.rooms.find(r=>r.id===station).controlledAccess=true;
+  saved.rooms.find(r=>r.id===plant).controlledAccess="true";
+  assert.ok(model.normalize(saved).rooms.every(r=>!r.controlledAccess));
+  const direct=model.tick(g);
+  assert.equal(direct.staffMotion[first].access,undefined);
+  assert.equal(direct.staffMotion.zz.state,"arrived");
+  assert.ok(direct.staffMotion[first].traversed.every(p=>g.tiles[p.r][p.c].roomId!==station));
+  assert.equal(typeof model.setControlledAccess(model.removeGear(g,station,0),plant,true),"string");
+  const busy={...g,jobs:[{status:"active",roomId:plant}]};
+  assert.match(model.setControlledAccess(busy,plant,true),/contratto/);
+  const controlled=model.setControlledAccess(g,plant,true);
+  assert.equal(controlled.week,g.week);
+  assert.equal(controlled.cash,g.cash);
+  assert.equal(g.rooms.find(r=>r.id===plant).controlledAccess,undefined);
+  assert.equal(controlled.staffMotion[first].access.phase,"approach");
+  const disabled=model.setControlledAccess(controlled,plant,false);
+  assert.deepEqual(disabled.staffMotion,g.staffMotion);
+});
+
+test("changing uses real steps, shares one slot and keeps waiters out of actual work", () => {
+  const {g,plant,station,first}=accessCampus();
+  const offer={...g.offers[0],intro:false,tier:"standard",quality:66,batches:3};
+  const next=model.setControlledAccess(g,plant,true);
+  const difference=model.contractForecast(g,offer).risk-model.contractForecast(next,offer).risk;
+  assert.ok(Math.abs(difference-0.02)<1e-8);
+  next.jobs.push({...offer,status:"active",done:0,roomId:plant,progress:0,due:100,scrap:0,prefer:null,lateHit:false,penalScrap:false,step:"reazione",materialsReserved:true});
+  next.staff.reverse();
+  const week=model.tick(next),m=week.staffMotion[first],q=week.staffMotion.zz;
+  const door=navigation.campusNavigation(week).doors.get(station);
+  assert.equal(m.access.phase,"cleared");
+  assert.equal(m.state,"arrived");
+  assert.equal(m.traversed.filter(p=>g.tiles[p.r][p.c].roomId===station).length,3);
+  assert.ok(m.traversed.every((p,i,a)=>!i||Math.abs(p.c-a[i-1].c)+Math.abs(p.r-a[i-1].r)===1));
+  assert.equal(motion.staffWorkFraction(week,first),1-(m.traversed.length-1)/24);
+  assert.equal(q.access.phase,"queue");
+  assert.deepEqual(q.cell,door.outside);
+  assert.equal(motion.staffWorkFraction(week,"zz"),0);
+  assert.equal(week.productionReport.work[0].staffId,first);
+  assert.deepEqual(week.productionReport.work[0].supportIds,[]);
+  assert.ok(diagnostics.roomDiagnostics(week,week.rooms.find(r=>r.id===plant)).some(i=>i.code==="changing-queue"));
+  const restored=model.normalize(JSON.parse(JSON.stringify(week)));
+  assert.equal(restored.staffMotion.zz.access.phase,"queue");
+  assert.equal(restored.staffMotion[first].access.phase,"cleared");
+  const second=model.tick(restored);
+  assert.equal(second.staffMotion.zz.state,"arrived");
+  assert.equal(second.staffMotion[first].traversed.length,1);
+});
+
+test("monitoring needs spare power and capacity is shared with the sterile suite", () => {
+  const {g,plant,station,first}=accessCampus();
+  let next=model.placeRoom(g,"sterile",4,13);
+  assert.equal(typeof next,"object",String(next));
+  const suite=next.rooms.at(-1).id;
+  next=model.assign(next,"zz",suite);
+  next=model.setControlledAccess(model.setControlledAccess(next,suite,true),plant,true);
+  next=model.installGear(next,station,1,"badge");
+  assert.equal(model.changingStation(next).capacity,1);
+  const week=model.tick(next);
+  assert.equal(week.staffMotion.zz.access.phase,"queue");
+  assert.equal(week.staffMotion[first].access.phase,"cleared");
+  const powered=model.removeGear(next,plant,0);
+  assert.equal(model.changingStation(powered).capacity,2);
+  assert.equal(model.tick(powered).staffMotion.zz.state,"arrived");
+  const moved=model.assign(week,first,suite);
+  assert.equal(moved.staffMotion[first].access.phase,"approach");
+  moved.staffMotion[first].cell={...week.staffMotion.zz.cell};
+  const priority=model.tick(moved);
+  assert.equal(priority.staffMotion.zz.access.phase,"cleared");
+  assert.equal(priority.staffMotion[first].access.phase,"queue");
+});
+
+test("closure, disconnection, removing lockers and reassignment revoke access", () => {
+  const {g,plant,station,first}=accessCampus();
+  const week=model.tick(model.setControlledAccess(g,plant,true));
+  const home=model.assign(week,first,null);
+  assert.equal(home.staffMotion[first].access,undefined);
+  assert.equal(model.assign(home,first,plant).staffMotion[first].access.phase,"approach");
+  const removed=model.removeGear(week,station,0);
+  assert.equal(removed.staffMotion[first].state,"blocked");
+  assert.equal(removed.staffMotion[first].access,undefined);
+  assert.equal(model.installGear(removed,station,0,"armadietti").staffMotion[first].access.phase,"approach");
+  const closed=structuredClone(week);
+  closed.rooms.find(r=>r.id===station).halt=3;
+  assert.equal(model.tick(closed).staffMotion[first].state,"blocked");
+  const disconnected=model.removeCorridor(week,3,4);
+  assert.equal(disconnected.staffMotion[first].state,"blocked");
+  assert.equal(model.placeCorridor(disconnected,3,4).staffMotion[first].access.phase,"approach");
+});
+
+test("a long walk carries clearance across weeks without repeating the change", () => {
+  const {g,plant,station,first}=accessCampus();
+  let next=model.assign(g,"zz",null);
+  for(let c=4;c<=11;c++)next=model.placeCorridor(next,c,14);
+  next.staffMotion[first].cell={c:11,r:14};
+  const week=model.tick(model.setControlledAccess(next,plant,true));
+  assert.equal(week.staffMotion[first].access.phase,"cleared");
+  assert.equal(week.staffMotion[first].state,"walking");
+  assert.equal(motion.staffWorkFraction(week,first),0);
+  const second=model.tick(model.normalize(JSON.parse(JSON.stringify(week))));
+  assert.equal(second.staffMotion[first].state,"arrived");
+  assert.ok(second.staffMotion[first].traversed.every(p=>second.tiles[p.r][p.c].roomId!==station));
 });

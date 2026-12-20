@@ -8,7 +8,7 @@ import { campusLayout, adjacentLand, matchesLayoutDimensions, type CampusLayoutV
 import { rectangleFootprint, rectanglePerimeter } from "@/tycoon/engine/construction";
 import { deliverMilestone, collectReceivables, type Receivable, type ContractPayment } from "@/tycoon/engine/workingCapital";
 import { campusNavigation, doorRoute, missingConnection, cellKey, type Cell, type DoorPreference, doorCandidates, doorPreferenceOf } from "@/tycoon/engine/navigation";
-import { refreshStaffMotion, staffWorkFraction, type StaffMotion } from "@/tycoon/engine/staffMotion";
+import { refreshStaffMotion as planStaffMotion, staffWorkFraction, type StaffMotion } from "@/tycoon/engine/staffMotion";
 import { BALANCE, baseLineSpeed, productionRisk } from "@/tycoon/balance";
 import { nextRandom, seedFromString, spendPhaseTime, validMoney } from "@/tycoon/engine/foundation";
 import { type WeekLedger } from "@/tycoon/ledger";
@@ -114,6 +114,7 @@ export type Room = {
   doorPreference?:DoorPreference;
   /** Opt-in larger QC layout. Never inferred from a historical footprint. */
   qcFlexibleStations?:true;
+  controlledAccess?:true;
   /** Optional player-purchased GMP-validated decorative items (M3.2c.2). */
   decor?: RoomDecorId[];
   halt: number;
@@ -753,6 +754,7 @@ export function normalize(input: unknown): Game | null {
   g.offers ??= [];
   heal(g);
   for(const room of g.rooms){
+    if(room.controlledAccess!==true||!canControlAccess(g,room))delete room.controlledAccess;
     sanitizeEquipmentPoses(room);
     if(!Array.isArray(room.decor))delete room.decor;
     else room.decor=room.decor.filter(id=>!!decorDef(id)).slice(0,MAX_ROOM_DECOR);
@@ -1480,6 +1482,7 @@ export function installGear(g: Game, roomId: string, index: number, defId: strin
   const def = gearDef(defId);
   postCash(next, "capex", -(def.cost));
   room.slots[index]!.item = { defId, level: 1, mat: def.mats ? mat : undefined,...(pose?{floorPose:{...pose}}:{}) };
+  if(defId==="armadietti")refreshStaffMotion(next);
   if(defId==="filtro-pilota"&&next.stats.batches>0&&!next.firstImprovement)next.firstImprovement="speed";
   pushLog(next, `${def.name} installata in ${roomDef(room.type).name}.`, "good");
   markGoals(next);
@@ -1508,6 +1511,7 @@ export function removeGear(g: Game, roomId: string, index: number) {
   if (!room || !item || item.defId === "scrivania") return g;
   postCash(next, "assetSale", Math.round(gearDef(item.defId).cost * item.level * 0.4));
   room.slots[index]!.item = null;
+  if(item.defId==="armadietti")refreshStaffMotion(next);
   return next;
 }
 export function upgradeGearCost(item:Gear){
@@ -1853,6 +1857,9 @@ export function dutyOf(g: Game, member: Staff) {
   const name = roomDef(room.type).name;
   if((member.role==="operator"||member.role==="qa")&&(!roomOnline(g,room)||room.halt>0))return "Fermo: ripristina il collegamento o il funzionamento della stanza.";
   const motion=g.staffMotion?.[member.id];
+  if(motion?.access?.phase==="queue")return "In coda allo spogliatoio. Entrerà al prossimo posto libero.";
+  if(motion?.access?.phase==="approach")return "Verso lo spogliatoio prima di entrare in "+name+".";
+  if(room.controlledAccess&&!changingStation(g))return "Ripristina gli armadietti e il collegamento dello spogliatoio.";
   if((member.role==="operator"||member.role==="qa")&&motion?.state==="walking")return "In cammino verso "+name+". Lavorerà dopo l’arrivo.";
   if((member.role==="operator"||member.role==="qa")&&motion?.state==="blocked")return "Percorso interrotto: collega la stanza e libera il passaggio.";
   const rest=g.productionReport?.week===g.week?g.productionReport.staffRestTime?.[member.id]??0:0;
@@ -1920,6 +1927,45 @@ export function audit(g: Game) {
   next.lastAuditWeek=next.week;
   next.quality = clamp(next.quality + BALANCE.quality.auditGain, 0, 100);
   pushLog(next, "Audit interno. La qualità sale.", "good");
+  return next;
+}
+
+export function canControlAccess(g:Game,room:Room){
+  return g.layoutVersion===2&&(room.type==="plant"||room.type==="sterile");
+}
+export function changingStation(g:Game){
+  const room=g.rooms.find(r=>r.type==="gown");
+  if(!room)return undefined;
+  const on=(id:string)=>room.slots.some((slot,i)=>slot.item?.defId===id&&gearOn(g,room.id,i));
+  const limits=BALANCE.production.controlledAccess;
+  return on("armadietti")?{room,capacity:on("badge")?limits.monitoredEntries:limits.weeklyEntries}:undefined;
+}
+function refreshStaffMotion(g:Game,advance=false){
+  planStaffMotion(g,advance,g.rooms.some(r=>r.controlledAccess)?changingStation(g):undefined);
+}
+export function accessPlan(g:Game,room:Room){
+  const station=changingStation(g);
+  const path=station?doorRoute(campusNavigation(g),station.room.id,room.id):[];
+  let block="";
+  if(!canControlAccess(g,room))block="Accesso controllato non disponibile in questa stanza.";
+  else if(!roomOnline(g,room)||room.halt>0)block="Rimetti in servizio il reparto e collegalo alla direzione.";
+  else if(!station)block="Collega uno spogliatoio e installa gli armadietti.";
+  else if(!path.length)block="Collega le due porte con un corridoio.";
+  else if(!room.controlledAccess&&g.jobs.some(j=>j.roomId===room.id&&j.status==="active"))block="Attendi la fine del contratto in corso.";
+  return {station,block,steps:path.length?path.length+1:0};
+}
+export function setControlledAccess(g:Game,roomId:string,enabled:boolean):Game|string{
+  const room=g.rooms.find(r=>r.id===roomId);
+  if(!room||!canControlAccess(g,room))return "Accesso controllato non disponibile.";
+  if(!!room.controlledAccess===enabled)return g;
+  if(enabled){
+    const {block}=accessPlan(g,room);
+    if(block)return block;
+  }
+  const next=structuredClone(g),target=next.rooms.find(r=>r.id===roomId)!;
+  if(enabled)target.controlledAccess=true;
+  else delete target.controlledAccess;
+  refreshStaffMotion(next);
   return next;
 }
 
@@ -2334,6 +2380,7 @@ function riskForLine(g:Game,offer:Offer,line?:ProductionLine){
   if(offer.tier==="sterile"&&!(room?operationalLevel(g,"isolatore",room.id):operationalLevel(g,"isolatore")))modifiers+=0.1;
   if(offer.tier==="sterile"&&!operationalLevel(g,"micro"))modifiers+=0.06;
   if(room?.slots.some((s,k)=>s.item?.defId==="cip"&&gearOn(g,room.id,k)))modifiers-=0.04;
+  if(room?.controlledAccess)modifiers-=BALANCE.production.controlledAccess.riskReduction;
   if(hasMastery(g,"gmp")&&gownOk(g))modifiers-=0.01;
   if(line?.kind==="plant"&&hasMastery(g,"scaleup"))modifiers-=0.01;
   if(line?.kind==="sterile"&&hasMastery(g,"asettico"))modifiers-=0.02;
@@ -2599,6 +2646,7 @@ export function productionStatus(g:Game,job:Job):{label:string;detail:string;blo
   }
   const operators=staffIn(g,room.id,"operator");
   if(operators.every(s=>g.staffMotion?.[s.id]?.state==="blocked"))return result("Operatore bloccato","Ripristina un percorso dalla posizione del dipendente alla linea.",true,room.id,"line");
+  if(job.step!=="rilascio"&&operators.every(s=>g.staffMotion?.[s.id]?.access?.phase==="queue"))return result("Coda allo spogliatoio","Il monitoraggio accessi alimentato permette due ingressi a settimana.",false,g.rooms.find(r=>r.type==="gown")?.id??room.id,"queue");
   if(job.step!=="rilascio"&&operators.every(s=>["walking","blocked"].includes(g.staffMotion?.[s.id]?.state??"")))return result("Operatore in arrivo","La linea parte quando l'operatore raggiunge la stanza.",false,room.id,"queue");
   if(job.step==="reazione"&&!job.materialsReserved){const block=material();if(block)return block;}
   if(job.step==="rilascio"){
@@ -3762,7 +3810,8 @@ export function gearNote(id: string) {
     pw: "Senza il PW la suite non parte.",
     wfi: "La suite va il 10% più svelta.",
     cip: "Sull'impianto, meno scarti.",
-    armadietti: "Senza, impianto e suite non partono.",
+    armadietti: "Servono per avviare impianto e suite. Nel campus esteso permettono un ingresso controllato a settimana.",
+    badge: "Nel campus esteso, con corrente e armadietti, permette due ingressi controllati a settimana.",
     sala: "Con un commerciale operativo: quattro offerte disponibili e compensi migliori sulle nuove offerte.",
     climatica: "Con un analista: migliora l’affidabilità del campus e contribuisce allo sblocco di offerte avanzate.",
     banco: "Con uno scienziato operativo: conoscenza o un progetto alla volta. Non servono strumenti avanzati per iniziare.",
