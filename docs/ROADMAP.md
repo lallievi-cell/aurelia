@@ -2,11 +2,11 @@
 
 ## Priorità dal 21 dicembre 2026
 
-Ultima implementazione [M3.4j.2](implementation/M3.4j.2.md). Prossimo pacchetto M4a.1 Monitoraggio e Manutenzione. Per le aggiunte di contenuto prevale l'[ordine di lavoro della campagna](CAMPAGNA_75.md#ordine-di-lavoro). Ogni fase è un insieme di consegne da verificare separatamente. Le attività trasversali di economia, grafica, accessibilità e collaudo restano attive.
+Ultima implementazione [M4a.1](implementation/M4a.1.md). Seguono S1 Tutoraggio e S2 Didattica pratica. Per le aggiunte di contenuto prevale l'[ordine di lavoro della campagna](CAMPAGNA_75.md#ordine-di-lavoro). Ogni fase è un insieme di consegne da verificare separatamente. Le attività trasversali di economia, grafica, accessibilità e collaudo restano attive.
 
 1. **M3.4j.1 · Implementato** · R2 Ideazione, Lavagna idee, Portaschede e cinque decorazioni. Primo test del percorso R&S prima di M5.
 2. **M3.4j.2 · Implementato** · S3 Benessere, Angolo lettura, Leggio riviste e cinque decorazioni.
-3. **M4a.1** · I1 Monitoraggio e I2 Manutenzione, prima nuova stanza candidata con l'Officina. Confrontare servizio interno ed esterno.
+3. **M4a.1 · Implementato** · I1 Monitoraggio, I2 Manutenzione e Officina. Verificare nel tempo la convenienza del servizio interno.
 4. **M4–M6** · Seguire gli altri nodi, le attività e i criteri di prova della matrice. M7 e M8 mantengono le verifiche di qualità e di scenario.
 
 ## Storico

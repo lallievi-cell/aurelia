@@ -10,6 +10,12 @@ L'obiettivo di 41 stanze è subordinato alla verifica di attività distinte. Nes
 
 ## Cronologia delle regole
 
+## M4a.1 · Rete e manutenzione
+
+[Le priorità della Centralina](implementation/M4a.1.md) decidono quali reparti servire per primi in sovraccarico. L’anteprima usa il medesimo calcolo del turno. Senza quadro attivo si applica l’ordine automatico. Il simulatore è sempre l’ultima utenza.
+
+Dopo 12 lotti, una linea si usura una sola volta per settimana di lavoro effettivo. Il responsabile sceglie fra servizio esterno immediato, ripristino gratuito in tre settimane o servizio interno. L’Officina impegna un operatore per un singolo viaggio di andata e ritorno. Se due linee richiedono attenzione, la politica scelta decide fra prevenzione e guasto. Le ispezioni restano indipendenti.
+
 ## M3.4j.2 · Benessere
 
 [La lettura](implementation/M3.4j.2.md) offre a operatori e QA una pausa individuale dopo il primo lotto. A morale sotto 75, tra i posti raggiungibili e convenienti, si preferisce leggere. Si recupera energia più lentamente e si guadagnano 3 punti di morale, 5 con specializzazione. Il leggio consente di cambiare il titolo. La scelta è estetica, senza moltiplicatori.

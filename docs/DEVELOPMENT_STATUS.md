@@ -1,3 +1,11 @@
+## 2026-12-21 — M4a.1 · I1 Monitoraggio e I2 Manutenzione
+
+Base main 89deeaa dopo [PR 189](https://github.com/lallievi-cell/aurelia/pull/189) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50757610440). Ramo aurelia-v2/m4a1-infrastructure. Verificare PR e Pages della M4a.1 alla ripresa.
+
+**Prova** — Energia del campus → Monitoraggio. Installare il Quadro consumi in Centralina. In sovraccarico confrontare i distacchi previsti e dare priorità al reparto desiderato. Con Manutenzione costruire l’Officina e assegnare un operatore al banco. Confrontare urgenza e prevenzione, ricambi e tempi di rientro. [Regole e prezzi](implementation/M4a.1.md).
+
+**Modifiche** — Modello, attività, priorità, diagnosi, personale, comandi della stanza, anteprima arredata, catalogo, arredi 3D, insegne, ingombri, test e documenti. 374 test locali, typecheck, ingombri, build sviluppo e Pages. Chromium 390×844 e 1366×768 su campus predisposto, comandi di priorità, cambio strategia e intervento esterno. Nessun dispositivo fisico. Da calibrare il costo dell’Officina su campus con più impianti. Prossimi nodi S1 Tutoraggio e S2 Didattica pratica.
+
 ## 2026-12-21 — M3.4j.2 · S3 Benessere
 
 Base main 9b4234a dopo [PR 188](https://github.com/lallievi-cell/aurelia/pull/188) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50752623457). Ramo aurelia-v2/m34j2-wellbeing. Alla ripresa verificare PR e Pages.

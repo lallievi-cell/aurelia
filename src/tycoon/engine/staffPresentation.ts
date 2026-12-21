@@ -53,6 +53,12 @@ export function staffPresentation(g:Game):StaffPresentation[]{
       row.pose="working";
       return row;
     }
+    const shop=g.rooms.find(r=>r.type==="workshop"&&r.id===s.roomId);
+    if(shop?.serviceLog?.week===g.week&&shop.serviceLog.worker===s.id){
+      const bench=shop.slots.findIndex(slot=>slot.item?.defId==="banco-riparazioni");
+      if(bench>=0&&gearOn(g,shop.id,bench)){row.pose="working";row.stationIndex=bench;}
+      return row;
+    }
     const rest=g.productionReport?.week===g.week?g.productionReport.staffRestTime?.[s.id]??0:0;
     if(rest>0&&!(g.productionReport?.staffWorkTime?.[s.id]??0)){row.pose="resting";return row;}
     const history=work.filter(w=>w.staffId===s.id&&w.roomId===s.roomId&&w.amount>0&&gearOn(g,w.roomId,w.stationIndex)).at(-1);

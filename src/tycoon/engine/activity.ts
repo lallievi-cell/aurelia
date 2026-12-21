@@ -5,6 +5,12 @@ export type Activity = {kind:"idle"|"making"|"checking"|"waiting"|"blocked";labe
 const productionRooms = ["pilot","plant","sterile"];
 export function roomActivity(g:Game,room:Room):Activity|null{
   const idle:Activity={kind:"idle",label:"Pronta",machineIds:[],crewWorking:false};
+  if(room.fault)return {...idle,kind:"blocked",label:"Guasto tecnico"};
+  if(room.type==="workshop"){
+    if(!room.slots.some((s,i)=>s.item?.defId==="banco-riparazioni"&&gearOperational(g,room.id,i)))return {...idle,kind:"blocked",label:"Servono banco e tecnico"};
+    if(room.serviceLog?.week===g.week)return {kind:"making",label:"Intervento · "+room.serviceLog.target,machineIds:["banco-riparazioni",...(room.serviceLog.cart?["carrello-diagnostico"]:[])],crewWorking:true};
+    return {...idle,label:"Tecnico disponibile"};
+  }
   if(room.type==="classroom"){
     const {block,student,rate}=classroomService(g,room);
     if(block)return {...idle,kind:"blocked",label:"Aula non pronta"};

@@ -598,9 +598,9 @@ test("M1.2 new quotes distinguish routine, urgent and specialist terms and prese
 
 const catalog=load("src/tycoon/engine/catalog.ts");
 test("C1.1 all existing catalog definitions pass reference and graph validation",()=>{
-  assert.equal(model.ROOMS.length,22);
-  assert.equal(model.GEAR.length,71);
-  assert.equal(model.TECH.length,31);
+  assert.equal(model.ROOMS.length,23);
+  assert.equal(model.GEAR.length,75);
+  assert.equal(model.TECH.length,33);
   assert.deepEqual(catalog.catalogErrors(),[]);
   const broken=structuredClone(model.TECH);
   broken[0].need=[broken[0].id];
@@ -4027,4 +4027,140 @@ test("S3 Formazione unlocks the research path and five purely visual decorations
     assert.equal(model.roomComfort(room).score,model.roomComfort(placed).score);
     assert.ok(model.canBuyRoomDecor(bought,room.id,item.id));
   }
+});
+
+function infrastructure(){
+  let {game:g}=simulator.setupPilot(model.newGame("Interventi","sintesi",2));
+  g.stats.batches=12;g.science=80;
+  assert.equal(typeof model.buyTech(g,"manutenzione"),"string");
+  for(const id of ["utilities","monitoraggio","manutenzione"])g=model.buyTech(g,id);
+  assert.equal(g.science,67);
+  g=model.placeRoom(g,"workshop",0,5);
+  const shop=g.rooms.at(-1).id;
+  g=model.installGear(g,shop,0,"banco-riparazioni");
+  g=model.placeRoom(g,"power",6,2);
+  g=model.placeCorridor(g,5,2);
+  const power=g.rooms.at(-1).id;
+  g=model.installGear(g,power,0,"quadro-consumi");
+  const op=g.staff.find(s=>s.role==="operator"),pilot=op.roomId,qc=g.rooms.find(r=>r.type==="qc").id;
+  return {g,shop,power,op:op.id,pilot,qc};
+}
+const serviceRoom=(g,id)=>g.rooms.find(r=>r.id===id);
+test("I1 priority changes real outages only while the board works and retains automatic fallback",()=>{
+  let {g,shop,power,pilot,qc}=infrastructure();
+  g.tech.push("analitica");
+  g=model.installGear(g,qc,1,"hplc");
+  serviceRoom(g,pilot).slots[0].item.level=2;
+  const before=model.powerReport(g);
+  assert.equal(before.demand,7);
+  assert.deepEqual(before.off,[{roomId:shop,index:0}]);
+  const next=model.prioritizeRoom(g,shop);
+  assert.equal(model.gearOn(next,shop,0),true);
+  assert.equal(model.gearOn(next,qc,1),false);
+  assert.equal(model.gearOn(g,qc,1),true);
+  assert.deepEqual(model.powerReport(model.prioritizeRoom(next,null)),before);
+  assert.deepEqual(model.powerReport(model.normalize(JSON.parse(JSON.stringify(next)))),model.powerReport(next));
+  assert.deepEqual(model.powerReport(model.removeGear(next,power,0)),before);
+  const cut=model.removeCorridor(next,5,2);
+  assert.deepEqual(model.powerReport(cut),before);
+  assert.equal(typeof model.prioritizeRoom(cut,qc),"string");
+  next.mastered.push("monitoraggio");
+  assert.equal(model.powerReport(next).off.length,0);
+});
+test("I2 paired internal service, actual travel, access, diagnostic time, spares and occupied technician",()=>{
+  const {g,shop,pilot,op}=infrastructure();
+  const ready=model.tick(model.assign(g,op,shop));
+  serviceRoom(ready,pilot).wear=22;
+  const basic=model.tick(ready);
+  assert.equal(serviceRoom(basic,shop).serviceLog.cost,4000);
+  assert.equal(serviceRoom(basic,pilot).wear,undefined);
+  assert.equal(basic.staffMotion[op].traversed.length,13);
+  const technician=presentation.staffPresentation(basic).find(s=>s.staffId===op);
+  assert.equal(technician.pose,"working");
+  assert.equal(technician.stationIndex,0);
+  assert.equal(technician.path.length,13);
+  assert.equal(basic.productionReport.staffWorkTime[op],8/24);
+  assert.equal(basic.productionReport.staffLoungeVisits[op],undefined);
+  const full=model.installGear(model.installGear(ready,shop,1,"armadio-ricambi"),shop,2,"carrello-diagnostico");
+  const fixed=model.tick(full);
+  assert.equal(serviceRoom(fixed,shop).serviceLog.cost,2000);
+  assert.equal(fixed.productionReport.staffWorkTime[op],4/24);
+  assert.equal(model.tick(fixed).rooms.find(r=>r.id===shop).serviceLog.week,fixed.week);
+  for(const blocked of [model.removeCorridor(ready,3,5),model.removeGear(ready,shop,0),model.assign(ready,op,null)]){
+    assert.equal(serviceRoom(model.tick(blocked),pilot).wear,22);
+  }
+  serviceRoom(ready,pilot).wear=16;
+  assert.equal(serviceRoom(model.tick(ready),pilot).wear,16);
+  ready.mastered.push("manutenzione");
+  assert.equal(serviceRoom(model.tick(ready),pilot).wear,undefined);
+});
+test("I2 only actual active turns wear a line, repairs do not bypass inspections or charge twice",()=>{
+  const {g,pilot,shop,op}=infrastructure();
+  serviceRoom(g,pilot).wear=23;
+  assert.equal(serviceRoom(model.tick(g),pilot).wear,23);
+  let live=model.acceptOffer(g,g.offers[0].id);
+  for(let turn=0;turn<4&&!serviceRoom(live,pilot).fault;turn++)live=model.tick(live);
+  assert.equal(serviceRoom(live,pilot).fault,3);
+  assert.equal(model.gearOn(live,pilot,0),false);
+  const free=model.tick(model.tick(model.tick(live)));
+  assert.equal(serviceRoom(free,pilot).fault,undefined);
+  const inside=model.tick(model.tick(model.assign(live,op,shop)));
+  assert.equal(serviceRoom(inside,shop).serviceLog.preventive,false);
+  assert.equal(serviceRoom(inside,pilot).fault,undefined);
+  serviceRoom(live,pilot).halt=2;
+  const paid=model.externalService(live,pilot);
+  assert.equal(live.cash-paid.cash,18000);
+  assert.equal(serviceRoom(paid,pilot).halt,2);
+  assert.equal(model.gearOn(paid,pilot,0),false);
+  assert.equal(typeof model.externalService(paid,pilot),"string");
+  assert.equal(typeof model.externalService({...live,cash:0},pilot),"string");
+});
+test("I1 & I2 service walls fit the real utility rooms without raising comfort",()=>{
+  const {g,power,shop,pilot}=infrastructure();
+  const items=model.DECOR_CATALOG.filter(i=>["manutenzione","monitoraggio"].includes(i.tech));
+  assert.equal(items.length,7);
+  for(const item of items){
+    const id=item.zone==="power"?power:shop;
+    assert.ok(model.canBuyRoomDecor(g,pilot,item.id));
+    const bought=model.buyRoomDecor(g,id,item.id);
+    assert.equal(typeof bought,"object",item.id+": "+String(bought));
+    assert.deepEqual(model.roomDecorState(bought,serviceRoom(bought,id)).decor,[item.id]);
+    assert.equal(model.roomComfort(serviceRoom(g,id)).score,model.roomComfort(serviceRoom(bought,id)).score);
+  }
+});
+test("I2 urgent and preventive order compete for one technician without double visits",()=>{
+  let {g,shop,pilot,op}=infrastructure();
+  g.owned.push("produzione");
+  g.tech.push("classeC","gmp");
+  for(let r=6;r<=14;r++)if(!g.tiles[r][3].corridor)g=model.placeCorridor(g,3,r);
+  g=model.placeRoom(g,"plant",4,10);
+  const plant=g.rooms.at(-1).id;
+  g=model.installGear(g,plant,0,"reattore-gmp");
+  g=model.installGear(g,shop,1,"carrello-diagnostico");
+  g=model.tick(model.tick(model.assign(g,op,shop)));
+  serviceRoom(g,plant).fault=3;
+  serviceRoom(g,plant).wear=24;
+  serviceRoom(g,pilot).wear=22;
+  const urgent=model.tick(g),prevent=model.tick(model.toggleMaintenance(g,shop));
+  assert.equal(serviceRoom(urgent,plant).fault,undefined);
+  assert.equal(serviceRoom(urgent,pilot).wear,22);
+  assert.equal(serviceRoom(prevent,plant).fault,2);
+  assert.equal(serviceRoom(prevent,pilot).wear,undefined);
+  assert.equal(serviceRoom(urgent,shop).serviceLog.cost,4000);
+  assert.equal(urgent.cash,prevent.cash);
+});
+test("I2 free recovery this week takes neither parts nor technician time",()=>{
+  const {g,shop,pilot,op}=infrastructure();
+  const ready=model.tick(model.tick(model.assign(g,op,shop)));
+  const line=serviceRoom(ready,pilot);
+  line.fault=1;line.wear=24;
+  const control=structuredClone(ready);
+  delete serviceRoom(control,pilot).fault;
+  delete serviceRoom(control,pilot).wear;
+  const next=model.tick(ready);
+  assert.equal(serviceRoom(next,pilot).fault,undefined);
+  assert.equal(serviceRoom(next,pilot).wear,undefined);
+  assert.equal(serviceRoom(next,shop).serviceLog,undefined);
+  assert.equal(next.staffMotion[op].traversed.length,1);
+  assert.equal(next.cash,model.tick(control).cash);
 });

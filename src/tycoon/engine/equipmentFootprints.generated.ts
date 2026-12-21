@@ -48,6 +48,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "rotors": 0
     }
   ],
+  "armadio-ricambi": [
+    {
+      "width": 1.41,
+      "depth": 0.99,
+      "height": 1.44,
+      "rotors": 0
+    }
+  ],
   "astuccio": [
     {
       "width": 1.41,
@@ -77,6 +85,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "width": 1.41,
       "depth": 0.99,
       "height": 1.16,
+      "rotors": 0
+    }
+  ],
+  "banco-riparazioni": [
+    {
+      "width": 1.41,
+      "depth": 0.99,
+      "height": 1.39,
       "rotors": 0
     }
   ],
@@ -179,6 +195,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "width": 1.34,
       "depth": 0.94,
       "height": 1.19,
+      "rotors": 0
+    }
+  ],
+  "carrello-diagnostico": [
+    {
+      "width": 1.29,
+      "depth": 0.88,
+      "height": 1.13,
       "rotors": 0
     }
   ],
@@ -531,6 +555,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "width": 1.41,
       "depth": 0.99,
       "height": 1.24,
+      "rotors": 0
+    }
+  ],
+  "quadro-consumi": [
+    {
+      "width": 1.41,
+      "depth": 0.99,
+      "height": 1.56,
       "rotors": 0
     }
   ],
