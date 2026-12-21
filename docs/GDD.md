@@ -10,6 +10,10 @@ L'obiettivo di 41 stanze è subordinato alla verifica di attività distinte. Nes
 
 ## Cronologia delle regole
 
+## M3.4j.2 · Benessere
+
+[La lettura](implementation/M3.4j.2.md) offre a operatori e QA una pausa individuale dopo il primo lotto. A morale sotto 75, tra i posti raggiungibili e convenienti, si preferisce leggere. Si recupera energia più lentamente e si guadagnano 3 punti di morale, 5 con specializzazione. Il leggio consente di cambiare il titolo. La scelta è estetica, senza moltiplicatori.
+
 ## M3.4j.1 · Ideazione
 
 [La Lavagna idee](implementation/M3.4j.1.md) consente di anticipare parte della scoperta anche quando la pipeline è piena. Si rinuncia a un turno di conoscenza o di lavoro locale. La proposta conserva 1 unità su 4 di scoperta, 1,5 con padronanza. L'avvio richiede un posto libero e 70.000 €. Il premio esistente per il primo progetto rimane separato. La proposta non è un progetto attivo e non consuma il budget settimanale dopo la preparazione.

@@ -44,15 +44,17 @@ export function updateStaffNeeds(g:Game){
     const rest=g.productionReport?.week===g.week?g.productionReport.staffRestTime?.[s.id]??0:0;
     const visit=g.productionReport?.week===g.week?g.productionReport.staffLoungeVisits?.[s.id]:undefined;
     Object.assign(s,nextNeeds(s,staffWeekTime(work,steps/STEPS_PER_WEEK,rest),visit?.recovery,visit?.moraleBonus));
+    if(visit?.reading&&rest>=.08)s.morale=bound(moraleOf(s)+(visit.readingBonus??0),0,100);
     if(energyOf(s)>=NEEDS.breakEnd)s.resting=false;
   }
 }
 
 export type RestPlan=Record<string,number>;
 export function welfareCapacity(id?:string){
-  return id==="poltrona"?1:id==="divano"?2:id==="tavolo-mensa"?4:0;
+  return id==="angolo-lettura"||id==="poltrona"?1:id==="divano"?2:id==="tavolo-mensa"?4:0;
 }
-export type LoungeSeat={roomId:string;stationIndex:number;seat:number;recovery:number;moraleBonus?:number};
+export type LoungeSeat={roomId:string;stationIndex:number;seat:number;recovery:number;reading?:string;readingBonus?:number;moraleBonus?:number};
+function readingPriority(s:Staff,seat:LoungeSeat){return seat.reading&&moraleOf(s)<75?1:0;}
 // The best reachable but occupied option counts only when no useful alternative
 // exists. A miss does not reduce service or reserve anything for the next turn.
 function chooseSeat<T extends {seat:LoungeSeat}>(choices:T[],used:Set<LoungeSeat>,misses?:Record<string,number>){
@@ -104,8 +106,8 @@ export function planStaffRest(g:Game,seats:LoungeSeat[]=[],visits:Record<string,
       const rest=pause-travel;
       // Compare recovery per reserved service time to local rest of equal duration.
       const gain=seat.recovery*rest-NEEDS.travelDrain*travel-NEEDS.restRecovery*pause;
-      return rest>0&&gain>1e-8?[{seat,path,travel,rest,gain,pause}]:[];
-    }).sort((a,b)=>b.gain/b.pause-a.gain/a.pause||a.travel-b.travel||a.seat.roomId.localeCompare(b.seat.roomId)||a.seat.stationIndex-b.seat.stationIndex||a.seat.seat-b.seat.seat);
+      return rest>0&&(!seat.reading||rest>=.08)&&gain>1e-8?[{seat,path,travel,rest,gain,pause}]:[];
+    }).sort((a,b)=>readingPriority(s,b.seat)-readingPriority(s,a.seat)||b.gain/b.pause-a.gain/a.pause||a.travel-b.travel||a.seat.roomId.localeCompare(b.seat.roomId)||a.seat.stationIndex-b.seat.stationIndex||a.seat.seat-b.seat.seat);
     const choice=chooseSeat(choices,reservedSeats,misses);
     const before=(g.staffMotion?.[s.id]?.traversed.length??1)-1;
     if(choice&&recordStaffRestTrip(g,s.id,choice.path)){
@@ -146,7 +148,7 @@ export function planIdleLoungeVisits(g:Game,seats:LoungeSeat[],rest:RestPlan,vis
       const duration=Math.min(idle-travel,(85-projected+(NEEDS.travelDrain+NEEDS.idleRecovery)*travel)/(seat.recovery-NEEDS.idleRecovery));
       const gain=(seat.recovery-NEEDS.idleRecovery)*duration-(NEEDS.travelDrain+NEEDS.idleRecovery)*travel;
       return duration>=0.08&&gain>=5?[{seat,path,travel,duration,gain}]:[];
-    }).sort((a,b)=>b.gain-a.gain||a.travel-b.travel||key(a.seat).localeCompare(key(b.seat)));
+    }).sort((a,b)=>readingPriority(s,b.seat)-readingPriority(s,a.seat)||b.gain-a.gain||a.travel-b.travel||key(a.seat).localeCompare(key(b.seat)));
     const choice=chooseSeat(choices,reservedSeats,misses);
     const before=(g.staffMotion?.[s.id]?.traversed.length??1)-1;
     if(choice&&recordStaffRestTrip(g,s.id,choice.path)){

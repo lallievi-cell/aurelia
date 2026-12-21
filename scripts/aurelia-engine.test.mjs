@@ -599,8 +599,8 @@ test("M1.2 new quotes distinguish routine, urgent and specialist terms and prese
 const catalog=load("src/tycoon/engine/catalog.ts");
 test("C1.1 all existing catalog definitions pass reference and graph validation",()=>{
   assert.equal(model.ROOMS.length,22);
-  assert.equal(model.GEAR.length,70);
-  assert.equal(model.TECH.length,30);
+  assert.equal(model.GEAR.length,71);
+  assert.equal(model.TECH.length,31);
   assert.deepEqual(catalog.catalogErrors(),[]);
   const broken=structuredClone(model.TECH);
   broken[0].need=[broken[0].id];
@@ -3962,6 +3962,66 @@ test("M3.4j.1 · idea collection is optional, placeable and neutral for comfort"
     const bought=model.buyRoomDecor(g,room.id,item.id);
     assert.equal(typeof bought,"object",item.id+": "+String(bought));
     assert.equal(g.cash-bought.cash,support?1500:750);
+    const placed=bought.rooms.find(r=>r.id===room.id);
+    assert.ok(model.roomDecorState(bought,placed).decor.includes(item.id));
+    assert.equal(model.roomComfort(room).score,model.roomComfort(placed).score);
+    assert.ok(model.canBuyRoomDecor(bought,room.id,item.id));
+  }
+});
+
+test("S3 reading trades time for morale, reserves one seat and keeps coffee separate",()=>{
+  const {g,id,op,chair}=armchairFixture();
+  assert.ok(model.canInstall(g,id,0,"angolo-lettura"));
+  g.goals.push("tech");g.tech.push("formazione","benessere");
+  const nook=model.installGear(g,id,0,"angolo-lettura");
+  assert.equal(g.cash-nook.cash,12000);
+  assert.match(model.canInstall(nook,id,1,"angolo-lettura"),/Limite/);
+  const a=model.tick(chair),b=model.tick(nook);
+  assert.deepEqual(b.productionReport.loungeMisses,{[id]:1});
+  assert.equal(b.productionReport.staffLoungeVisits[op.id].reading,"Atlante delle stelle");
+  assert.ok(b.productionReport.staffRestTime[op.id]>a.productionReport.staffRestTime[op.id]);
+  const morale=state=>state.staff.find(s=>s.id===op.id).morale;
+  assert.ok(morale(b)>morale(a)+2.99);
+  nook.mastered.push("benessere");
+  assert.equal(morale(model.tick(nook)),morale(b)+2);
+  assert.equal(model.loungeSeats(model.installGear(nook,id,1,"caffe"))[0].recovery,80);
+  const both=model.installGear(nook,id,1,"poltrona");
+  both.staff.find(s=>s.id===op.id).morale=50;
+  assert.equal(model.tick(both).productionReport.staffLoungeVisits[op.id].readingBonus,5);
+  assert.equal(model.loungeSeats(model.removeGear(nook,id,0)).length,0);
+  const sold=model.removeGear(b,id,0);
+  assert.equal(model.loungeSeats(sold).length,0);
+  assert.deepEqual(model.tick(sold).productionReport.staffLoungeVisits,{});
+});
+test("S3 magazine choice survives reload, cycles and resets on sale without adding capacity",()=>{
+  const {g,id}=armchairFixture();
+  g.goals.push("tech");g.tech.push("formazione","benessere");
+  const rack=model.buyRoomDecor(g,id,"leggio-riviste");
+  assert.equal(g.cash-rack.cash,1500);
+  assert.equal(model.loungeSeats(rack).length,0);
+  assert.ok(model.canBuyRoomDecor(rack,id,"leggio-riviste"));
+  const next=model.normalize(JSON.parse(JSON.stringify(model.cycleMagazine(rack,id))));
+  assert.equal(model.magazine(next,next.rooms.at(-1)),"Giardini segreti");
+  const wrap=model.cycleMagazine(model.cycleMagazine(next,id),id);
+  assert.equal(model.magazine(wrap,wrap.rooms.at(-1)),"Atlante delle stelle");
+  const sold=model.sellRoomDecor(next,id,0);
+  assert.equal(sold.rooms.at(-1).readingIndex,undefined);
+  assert.equal(typeof model.cycleMagazine(sold,id),"string");
+});
+test("S3 Formazione unlocks the research path and five purely visual decorations",()=>{
+  const {g}=armchairFixture();
+  g.science=60;
+  assert.equal(typeof model.buyTech(g,"benessere"),"string");
+  const trained=model.buyTech(g,"formazione"),unlocked=model.buyTech(trained,"benessere");
+  assert.equal(trained.cash-unlocked.cash,50000);
+  assert.equal(trained.science-unlocked.science,6);
+  const items=model.DECOR_CATALOG.filter(x=>x.tech==="benessere"&&x.zone==="office");
+  assert.equal(items.length,5);
+  for(const item of items){
+    const room=unlocked.rooms.find(r=>r.type==="hq");
+    const bought=model.buyRoomDecor(unlocked,room.id,item.id);
+    assert.equal(typeof bought,"object",item.id+": "+String(bought));
+    assert.equal(unlocked.cash-bought.cash,750);
     const placed=bought.rooms.find(r=>r.id===room.id);
     assert.ok(model.roomDecorState(bought,placed).decor.includes(item.id));
     assert.equal(model.roomComfort(room).score,model.roomComfort(placed).score);

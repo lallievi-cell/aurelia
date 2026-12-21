@@ -1,4 +1,10 @@
 export type RoomDecorId =
+  | "leggio-riviste"
+  | "stampa-lunare"
+  | "ficus"
+  | "lampada-arco"
+  | "tappeto-onde"
+  | "fermalibri"
   | "portaschede"
   | "poster-intuizioni"
   | "orologio-orbite"
@@ -16,9 +22,9 @@ export type RoomDecorId =
   | "carrello-ordine";
 
 export type DecorCategory = "flora" | "arte" | "luce" | "relax" | "ordine" | "igiene";
-export type DecorZone = "discovery" | "office" | "all";
+export type DecorZone = "lounge" | "discovery" | "office" | "all";
 export type DecorPlacement = "floor" | "wall";
-export type DecorTechId = "ideazione" | "gmp" | "commerciale" | "formazione" | "acquisti" | "scoperta";
+export type DecorTechId = "benessere" | "ideazione" | "gmp" | "commerciale" | "formazione" | "acquisti" | "scoperta";
 
 export type RoomDecorDef = {
   id: RoomDecorId;
@@ -166,6 +172,12 @@ export const DECOR_CATALOG: readonly RoomDecorDef[] = [
   { id: "mobile-sospeso", name: "Mobile sospeso", category: "arte", zone: "office", placement: "wall", tech: "ideazione", cost: 750, weight: 0, blurb: "Forme colorate appese a un braccio da parete." },
   { id: "stampa-geometrica", name: "Stampa geometrica", category: "arte", zone: "all", placement: "wall", tech: "ideazione", cost: 750, weight: 0, blurb: "Un gioco di forme su carta avorio." },
   { id: "lampada-clessidra", name: "Lampada a clessidra", category: "luce", zone: "office", placement: "wall", tech: "ideazione", cost: 750, weight: 0, blurb: "Una doppia applique color miele." },
+  { id: "leggio-riviste", name: "Leggio riviste", category: "ordine", zone: "lounge", placement: "wall", tech: "benessere", cost: 1500, weight: 0, blurb: "Cambia il titolo della prossima lettura. Non aggiunge posti." },
+  { id: "stampa-lunare", name: "Stampa lunare", category: "arte", zone: "office", placement: "wall", tech: "benessere", cost: 750, weight: 0, blurb: "Una falce di luna fra le stelle." },
+  { id: "ficus", name: "Ficus a foglia larga", category: "flora", zone: "office", placement: "floor", tech: "benessere", cost: 750, weight: 0, blurb: "Foglie lucide in vaso di terracotta." },
+  { id: "lampada-arco", name: "Lampada ad arco", category: "luce", zone: "office", placement: "floor", tech: "benessere", cost: 750, weight: 0, blurb: "Una cupola dorata su uno stelo ricurvo." },
+  { id: "tappeto-onde", name: "Tappeto a onde", category: "arte", zone: "office", placement: "floor", tech: "benessere", cost: 750, weight: 0, blurb: "Onde turchesi su un tappeto color sabbia." },
+  { id: "fermalibri", name: "Fermalibri in ceramica", category: "arte", zone: "office", placement: "wall", tech: "benessere", cost: 750, weight: 0, blurb: "Due mezze lune di ceramica su una mensola." },
 ];
 
 export function decorDef(id: string): RoomDecorDef | undefined {
@@ -182,6 +194,7 @@ export function isOfficeDecorZone(roomType: string): boolean {
 
 export function decorZoneBlock(roomType: string, def: RoomDecorDef): string | null {
   if(def.zone==="discovery")return roomType==="discovery"?null:"Solo nel Laboratorio di ricerca";
+  if(def.zone==="lounge")return roomType==="lounge"?null:"Solo in Sala relax";
   if (def.zone === "all") return null;
   if (OFFICE_ROOMS.has(roomType)) return null;
   return CLEANROOM_ROOMS.has(roomType)

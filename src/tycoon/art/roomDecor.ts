@@ -114,7 +114,30 @@ export function createRoomDecor(o: RoomDecorOptions): {
       return m;
     };
 
-    if (p.kind === "plant") {
+    if(p.kind==="ficus"){
+      add(c.cyl(.14,.10,.26,16),c.mat("#ca6b49"),0,.13,0);
+      add(c.cyl(.015,.021,.72,8),c.mat("#83502e"),0,.59,0);
+      for(let j=0;j<9;j++){
+        const a=j*2.4;
+        const leaf=add(c.cyl(.09,.09,.028,12),c.mat(j%2?"#266952":"#66aa60"),.12*Math.cos(a),.38+j*.077,.12*Math.sin(a),0,.42,1.55,1,1);
+        leaf.rotation.order="YXZ";leaf.rotation.y=-a;
+      }
+    }else if(p.kind==="arc"){
+      const brass=c.mat("#bf8a43");
+      add(c.cyl(.105,.115,.045,20),brass,-.17,.024,0);
+      add(c.cyl(.013,.013,.93,10),brass,-.17,.49,0);
+      for(let j=0;j<12;j++){
+        const a=(j+.5)*Math.PI/12;
+        add(c.cyl(.013,.013,.05,8),brass,-.01-.16*Math.cos(a),.955+.16*Math.sin(a),0,0,-a);
+      }
+      add(c.cyl(.065,.14,.16,18),brass,.15,.89,0);
+      add(c.cyl(.13,.13,.025,18),c.mat("#ffedb1"),.15,.81,0);
+    }else if(p.kind==="waves"){
+      add(c.rbox(.82,.018,.54,.008),c.mat("#f4dda9"),0,.014,0);
+      for(let j=-1;j<=1;j++)for(let i=-6;i<=6;i++){
+        add(c.rbox(.071,.009,.038,.004),c.mat(j?"#277689":"#4dbaa6"),i*.058,.025,j*.135+Math.sin(i*.8)*.04).rotation.y=-Math.atan(.55*Math.cos(i*.8));
+      }
+    }else if (p.kind === "plant") {
       // Mediterranean terracotta pot with soft olive/ficus crown.
       add(c.cyl(0.16, 0.115, 0.25, 12), c.mat("#bf6f4c", 0.84), 0, 0.125, 0);
       add(c.cyl(0.175, 0.168, 0.048, 12), c.mat("#cc7e5b", 0.8), 0, 0.255, 0);
@@ -281,7 +304,7 @@ export function attachWallDecor(envelopeRoot: THREE.Group, o: RoomDecorOptions):
     g.position.set(p.x, p.y, p.inside * (WALL_THICKNESS / 2 + 0.014));
     if (p.inside < 0) g.rotation.y = Math.PI;
 
-    if (["cards","insight","orbit","mobile","geometry","hourglass"].includes(p.kind)) {
+    if (["magazines","moon","bookends","cards","insight","orbit","mobile","geometry","hourglass"].includes(p.kind)) {
       const tile=(w:number,h:number,x:number,y:number,z:number,color:string,angle=0)=>{
         const m=new THREE.Mesh(c.rbox(w,h,.014,.003),c.mat(color));
         m.position.set(x,y,z);m.rotation.z=angle;g.add(m);
@@ -291,7 +314,24 @@ export function attachWallDecor(envelopeRoot: THREE.Group, o: RoomDecorOptions):
         m.rotation.x=Math.PI/2;m.position.set(x,y,z);g.add(m);
       };
       const ink="#183d50",mint="#4ba999",ivory="#fff2cf",honey="#f6af3b",red="#d9544c";
-      if(p.kind==="cards"){
+      if(p.kind==="magazines"){
+        tile(.5,.32,0,0,0,ink);
+        for(let i=0;i<3;i++){
+          const x=(i-1)*.15,y=i===(o.readingIndex??0) ? .06 : 0;
+          tile(.135,.21,x,y,.018,[honey,mint,red][i]!);
+          tile(.10,.024,x,y+.066,.036,ivory);
+          disk(.033,x,y,.038,ink);
+        }
+        tile(.52,.092,0,-.11,.055,honey);
+      }else if(p.kind==="moon"){
+        tile(.46,.36,0,0,0,honey);tile(.43,.33,0,0,.016,ink);
+        disk(.115,-.04,0,.032,ivory);disk(.098,.007,.024,.048,ink);
+        for(const [x,y] of [[.14,.09],[.096,-.09],[-.16,.11]])disk(.013,x!,y!,.064,honey);
+      }else if(p.kind==="bookends"){
+        tile(.52,.04,0,-.14,0,ink);
+        for(const x of [-.16,.16])disk(.083,x,-.036,.022,mint);
+        for(let i=-1;i<=1;i++)tile(.052,.22+i*.035,i*.055,i*.0175-.01,.04,i?red:honey);
+      }else if(p.kind==="cards"){
         tile(.42,.34,0,0,0,ink);
         const ready=o.ideaStatus==="ready",pending=o.ideaStatus==="pending";
         for(const x of [-.092,.092]){

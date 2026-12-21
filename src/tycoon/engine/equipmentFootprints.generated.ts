@@ -16,6 +16,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "rotors": 0
     }
   ],
+  "angolo-lettura": [
+    {
+      "width": 1.56,
+      "depth": 0.81,
+      "height": 1.14,
+      "rotors": 0
+    }
+  ],
   "archivio-ricerca": [
     {
       "width": 1.41,

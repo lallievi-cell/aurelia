@@ -82,7 +82,7 @@ import {
   gearDef,
   gearNote,
   gearOn,
-  loungeSeats,
+  magazine, cycleMagazine, loungeSeats,
   hasGear,
   hasMastery,
   hasTech,
@@ -1177,10 +1177,12 @@ function RoomPerformance({game,room}:{game:Game;room:Game["rooms"][number]}){
  </section>;
 }
 
-function WelfareService({game,room}:{game:Game;room:Game["rooms"][number]}){
+function WelfareService({game,room,apply}:{apply:(g:Game|string)=>void;game:Game;room:Game["rooms"][number]}){
   const report=game.productionReport?.week===game.week?game.productionReport:undefined;
   const seats=loungeSeats(game).filter(s=>s.roomId===room.id);
   const visits=report?.staffLoungeVisits;
+  const title=magazine(game,room);
+  const reader=Object.values(visits??{}).find(v=>v.roomId===room.id&&v.reading);
   const missed=report?.loungeMisses?.[room.id]??0;
   const served=visits?Object.values(visits).filter(v=>v.roomId===room.id).length:null;
   const extra=room.slots.some(s=>!s.item);
@@ -1193,6 +1195,8 @@ function WelfareService({game,room}:{game:Game;room:Game["rooms"][number]}){
       <div><span>Visite</span><strong>{served??"—"}</strong><small>ultimo turno</small></div>
       <div><span>Senza posto</span><strong data-testid="welfare-misses">{report?.loungeMisses?missed:"—"}</strong><small>ultimo turno</small></div>
     </div>
+    {title&&<button type="button" className="rounded-lg border px-3 py-2 text-sm" data-testid="cycle-magazine" onClick={()=>apply(cycleMagazine(game,room.id))}>{title} · Cambia lettura</button>}
+    {reader&&<p className="text-sm" data-testid="reading-report">Ultima lettura · {reader.reading} · {Math.round(reader.rest*100)}% del turno · +{Math.round(reader.recovery*reader.rest)} energia lorda · +{reader.readingBonus} morale (max 100)</p>}
     {missed>0&&seats.length>0&&served!==null&&seats.length<=served&&<p className="text-sm" data-testid="welfare-capacity-tip">Nel turno scorso tutti i posti utili erano occupati. {advice}</p>}
   </>;
 }
@@ -1264,7 +1268,7 @@ function RoomPanel({
         <div className="aurelia-room-condition aurelia-room-lead"><span data-testid="room-condition-emblem" data-condition={attention?"attention":"ready"} className="aurelia-room-condition-emblem" aria-hidden="true"><AtelierIcon name={attention?"warning":"check"}/></span><div className="aurelia-room-condition-copy"><h3>{status.title}</h3><p>{status.detail}</p></div></div>
         {primary&&<button type="button" className="aurelia-room-primary" data-testid="room-primary-action" onClick={()=>resolveDiagnostic(primary)}>{primary.label}<span aria-hidden="true">→</span></button>}
         <div className="aurelia-room-facts"><span data-testid="room-connection-state" data-connected={online}><AtelierIcon name={online?"check":"blocked"}/>{online?"Rete campus collegata":"Rete campus scollegata"}</span>{room.halt>0&&<span><AtelierIcon name="clock"/>Fermo · {room.halt} sett.</span>}</div>
-        {(room.type==="lounge"||room.type==="canteen")&&<WelfareService game={game} room={room}/>}
+        {(room.type==="lounge"||room.type==="canteen")&&<WelfareService apply={apply} game={game} room={room}/>}
         <div className="aurelia-room-indicators">
           <div><span className="aurelia-room-meter-label"><AtelierIcon name="reactor"/>Macchinari</span><strong>{operational}/{installed}</strong><small>operativi / installati</small><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:installed?100*operational/installed+"%":"0%"}}/></span></div>
           <div><span className="aurelia-room-meter-label"><AtelierIcon name="build"/>Postazioni</span><strong>{installed}/{anchorsOf(room)}</strong><small>occupate</small><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:100*installed/Math.max(1,anchorsOf(room))+"%"}}/></span></div>

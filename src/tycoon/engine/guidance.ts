@@ -66,6 +66,8 @@ export function roomIssue(g:Game,room:Room):{title:string;detail:string;tone:Cam
   if(room.type==="lounge"){
     const seats=loungeSeats(g).filter(s=>s.roomId===room.id);
     if(!seats.length)return {title:"Mancano posti per il riposo",detail:"Scegli una poltrona per una persona o un divano per due.",tone:"warning"};
+    const reader=seats.find(s=>s.reading);
+    if(reader)return {title:"Sala relax pronta",detail:`Lettura · +${reader.readingBonus} morale. Il caffè accelera solo poltrona e divano.`,tone:"good"};
     const info=seats.some(s=>s.recovery===115)?"Poltrona · recupero +15% sul divano base.":"Recupero durante le pause.";
     const coffee=seats.some(s=>s.recovery===120);
     const note=coffee?"Caffè attivo.":room.slots.some(s=>s.item?.defId==="caffe")?"Caffè senza corrente.":room.slots.some(s=>!s.item)?"Il caffè accelera il recupero.":"";

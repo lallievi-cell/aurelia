@@ -14,7 +14,7 @@
 
 Le 69 attrezzature comprendono già mobili funzionali. I 46 oggetti aggiuntivi sono contati a parte e una sola volta. Le finiture e le varianti di colore non contano come oggetti. Se due proposte finiscono per svolgere lo stesso lavoro, unirle e aggiornare i totali.
 
-**Avanzamento M3.4j.1** · [R2 Ideazione](implementation/M3.4j.1.md) implementato. La tabella sopra conserva la base M3.4i. Lo stato corrente è nell'[inventario](CONTENT_INVENTORY.md). Restano 45 tecnologie proposte. Segue S3 Benessere.
+**Avanzamento M3.4j.2** · [R2 Ideazione](implementation/M3.4j.1.md) e [S3 Benessere](implementation/M3.4j.2.md) implementati. La tabella sopra conserva la base M3.4i. Lo stato corrente è nell’[inventario](CONTENT_INVENTORY.md). Restano 44 tecnologie proposte. Segue M4a.1.
 
 ## Ordine di lavoro
 
@@ -34,7 +34,7 @@ Le fasi indicano quando sviluppare una funzione. In partita valgono le dipendenz
 ### Prime tre consegne
 
 1. **M3.4j.1 · Ideazione, implementato.** Nel Laboratorio di ricerca la Lavagna idee occupa un posto. Uno scienziato dedica un turno a salvare una proposta alternativa. La proposta ha un ID stabile e mantiene i costi originali. Se si seleziona l'alternativa, si libera il posto in lavagna. Il costo del progetto viene addebitato una sola volta all'avvio. Il Portaschede, facoltativo, segnala la riserva anche sulla mappa. Aggiungere le cinque decorazioni Ideazione nelle aree compatibili. Provare banco più lavagna contro banco più archivio in uno spazio limitato, ricaricamento e vendita con idea in sospeso. Confermare la perdita della riserva prima della vendita.
-2. **M3.4j.2 · Benessere.** Un lettore sceglie una pausa più lunga per recuperare morale invece di privilegiare il rientro rapido della poltrona. La seduta resta occupata fino al termine. Il Leggio cambia il libro mostrato. Un secondo dipendente cerca un posto libero. Confrontare posti, tragitto e rientro con poltrona e divano. Provare i cinque elementi Lettura, i limiti di comfort e la vendita a posto occupato.
+2. **M3.4j.2 · Benessere, implementato.** Un lettore sceglie una pausa più lunga per recuperare morale invece di privilegiare il rientro rapido della poltrona. La seduta resta occupata fino al termine. Il Leggio cambia il libro mostrato. Un secondo dipendente cerca un posto libero. Confrontare posti, tragitto e rientro con poltrona e divano. Provare i cinque elementi Lettura, i limiti di comfort e la vendita a posto occupato.
 3. **M4a.1 · Monitoraggio e manutenzione.** Prima quadro consumi e scelta delle utenze, poi Officina. Un tecnico raggiunge il guasto solo se il percorso è libero. Il preventivo esterno mantiene praticabile un campus piccolo. Confrontare tempo fermo e costo su una serie identica di guasti.
 
 ## Le 19 stanze candidate
