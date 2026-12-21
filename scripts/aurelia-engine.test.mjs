@@ -4149,3 +4149,18 @@ test("I2 urgent and preventive order compete for one technician without double v
   assert.equal(serviceRoom(urgent,shop).serviceLog.cost,4000);
   assert.equal(urgent.cash,prevent.cash);
 });
+test("I2 free recovery this week takes neither parts nor technician time",()=>{
+  const {g,shop,pilot,op}=infrastructure();
+  const ready=model.tick(model.tick(model.assign(g,op,shop)));
+  const line=serviceRoom(ready,pilot);
+  line.fault=1;line.wear=24;
+  const control=structuredClone(ready);
+  delete serviceRoom(control,pilot).fault;
+  delete serviceRoom(control,pilot).wear;
+  const next=model.tick(ready);
+  assert.equal(serviceRoom(next,pilot).fault,undefined);
+  assert.equal(serviceRoom(next,pilot).wear,undefined);
+  assert.equal(serviceRoom(next,shop).serviceLog,undefined);
+  assert.equal(next.staffMotion[op].traversed.length,1);
+  assert.equal(next.cash,model.tick(control).cash);
+});

@@ -17,3 +17,5 @@ Prove richieste su sovraccarico, perdita del quadro, continuità del percorso, c
 | Cinque arredi da parete | 750 € ciascuno | 0 € | Sale tecniche |
 
 Nel confronto su due linee con identico stato iniziale, una ferma e una a 22/24, dando priorità ai guasti si riattiva la prima al termine del turno. Dando priorità alla prevenzione si azzera l’usura della seconda e restano due settimane di fermo sulla prima. Stesso esborso di 4.000 €. La chiamata esterna richiede una linea collegata. L’operatore indossa il kit nel turno dell’intervento e segue il percorso di andata e ritorno.
+
+Nel turno di ripristino gratuito il tecnico passa al prossimo intervento utile, senza addebitare ricambi per la linea già in rientro. Il servizio esterno resta disponibile prima di avanzare, se si vuole lavorare già in quel turno.

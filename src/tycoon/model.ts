@@ -3999,7 +3999,7 @@ export function workshopPlan(g:Game,shop:Room,dispatch=false){
   if(shop.type!=="workshop"||!installed("banco-riparazioni"))return idle("Collega e alimenta il Banco riparazioni.");
   if(!worker)return idle("Assegna un operatore come tecnico.");
   if(g.staffMotion?.[worker.id]?.state!=="arrived")return idle("In attesa del tecnico. Verifica il percorso.");
-  const queue=g.rooms.filter(r=>isLine(r)&&!r.halt&&(r.fault||(r.wear??0)>=threshold))
+  const queue=g.rooms.filter(r=>isLine(r)&&!r.halt&&(r.fault?r.fault>1:(r.wear??0)>=threshold))
     .sort((a,b)=>(shop.preventiveFirst?1:-1)*(Number(!!a.fault)-Number(!!b.fault))||(b.wear??0)-(a.wear??0));
   if(!queue.length)return idle("Nessuna linea da servire.");
   if(g.cash<cost)return idle("Fondi insufficienti per i ricambi.");
