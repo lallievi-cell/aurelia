@@ -1,4 +1,5 @@
 import { staffJourney } from "@/tycoon/engine/staffJourney";
+import { ArrivalPlanner } from "./atelier/ArrivalPlanner";
 import { RenewalCalendar, RenewalPanel } from "./atelier/Renewals";
 import { reservedRenewal } from "@/tycoon/model";
 import { CampusServices } from "./atelier/CampusServices";
@@ -1326,6 +1327,7 @@ function RoomPanel({
         <div className="aurelia-room-condition aurelia-room-lead"><span data-testid="room-condition-emblem" data-condition={attention?"attention":"ready"} className="aurelia-room-condition-emblem" aria-hidden="true"><AtelierIcon name={attention?"warning":"check"}/></span><div className="aurelia-room-condition-copy"><h3>{status.title}</h3><p>{status.detail}</p></div></div>
         {primary&&<button type="button" className="aurelia-room-primary" data-testid="room-primary-action" onClick={()=>resolveDiagnostic(primary)}>{primary.label}<span aria-hidden="true">→</span></button>}
         <div className="aurelia-room-facts"><span data-testid="room-connection-state" data-connected={online}><AtelierIcon name={online?"check":"blocked"}/>{online?"Rete campus collegata":"Rete campus scollegata"}</span>{room.halt>0&&<span><AtelierIcon name="clock"/>Fermo · {room.halt} sett.</span>}</div>
+        <ArrivalPlanner game={game} room={room} apply={apply}/>
         <RenewalCalendar game={game} room={room}/>
         <CampusServices game={game} room={room} apply={apply}/>
         <ShiftPanel game={game} room={room} apply={apply}/>
@@ -1593,6 +1595,7 @@ function ContractMaterials({game,apply,onRoom,jobs}:{game:Game;apply:(g:Game|str
   <button type="button" className="aurelia-dispatch-action aurelia-toggle-plate" data-testid="materials-auto-buy" aria-pressed={!!game.autoBuy} onClick={()=>apply(setAutoBuy(game,!game.autoBuy))}><span className="aurelia-toggle-led" aria-hidden="true"/>Riordino automatico: {game.autoBuy?"attivo":"spento"}</button>
   {selected&&<><label className="aurelia-dispatch-label" htmlFor="contract-material-job">Fabbisogno del lotto</label><select id="contract-material-job" value={selected.id} onChange={e=>setChoice(e.target.value)}>{needs.map(j=><option key={j.id} value={j.id}>{j.client}</option>)}</select><p className="aurelia-dispatch-note" data-warning={!readiness?.ready}>{readiness?.detail}</p></>}
   {!selected&&<p className="aurelia-dispatch-note">Nessun nuovo lotto da approvvigionare al momento.</p>}
+  {game.rooms.filter(r=>r.inbound).map(r=><button type="button" key={r.id} className="aurelia-dispatch-secondary" data-testid={"material-inbound-"+r.id} onClick={()=>onRoom(r.id)}>In arrivo · {MAT_LABEL[r.inbound!.key]} × {r.inbound!.units} · sett. {r.inbound!.due}</button>)}
   <div className="aurelia-material-grid">{keys.map(key=>{
    const stock=game[key],capacity=capOf(game,key),need=readiness?.shortages.find(x=>x.key===key);
    const units=Math.max(0,Math.min(key==="vials"?6:8,capacity-stock)),cost=units*matPrice(game,key);
@@ -1605,7 +1608,7 @@ function ContractMaterials({game,apply,onRoom,jobs}:{game:Game;apply:(g:Game|str
     <button className="aurelia-dispatch-action" type="button" data-testid={"material-order-"+key} disabled={units<=0||game.cash<cost} onClick={()=>apply(orderMat(game,key,units))}>{units>0?"+"+units+" · "+euro(cost):"Nessuno spazio"}</button>
    </article>;
   })}</div>
-  <div className="aurelia-dispatch-actions">{game.rooms.filter(r=>r.type==="warehouse"||r.type==="cold").map(r=><button type="button" key={r.id} className="aurelia-dispatch-secondary" onClick={()=>onRoom(r.id)}>{roomDef(r.type).name}</button>)}</div>
+  <div className="aurelia-dispatch-actions">{game.rooms.filter(r=>r.type==="warehouse"||r.type==="cold").map(r=><button type="button" key={r.id} data-testid={"material-room-"+r.id} className="aurelia-dispatch-secondary" onClick={()=>onRoom(r.id)}>{roomDef(r.type).name}{r.type==="warehouse"&&game.tech.includes("ricevimento")?" · Ricevimento":""}</button>)}</div>
  </div>;
 }
 function ContractDeliveries({game,onRoom}:{game:Game;onRoom:(id:string)=>void}){

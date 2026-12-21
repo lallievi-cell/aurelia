@@ -55,7 +55,7 @@ test("M3.2c.2 roomComfort enforces strict GMP/lab decor zones, diminishing retur
  const cMod={exports:{}};
  new Function("module","exports",ts.transpileModule(comfortSrc,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(cMod,cMod.exports);
  const {DECOR_CATALOG,MAX_ROOM_DECOR,decorZoneBlock,roomComfort,decorQualityBonus,roomDecorRefund}=cMod.exports;
- assert.equal(DECOR_CATALOG.length,35);
+ assert.equal(DECOR_CATALOG.length,36);
  assert.equal(MAX_ROOM_DECOR,4);
  // Tech gates: starter warmth + GMP bin unlocked immediately; others progress with tech tree.
  assert.equal(DECOR_CATALOG.find(d=>d.id==="pianta-ulivo").tech,null);
@@ -73,7 +73,7 @@ test("M3.2c.2 roomComfort enforces strict GMP/lab decor zones, diminishing retur
   for(const d of gmpSafe)assert.equal(decorZoneBlock(rt,d),null,`${d.id} must be allowed in ${rt}`);
  }
  for(const rt of ["hq","lounge","canteen","regulatory"]){
-  for(const d of DECOR_CATALOG)assert.equal(decorZoneBlock(rt,d),d.zone==="hq"?(rt==="hq"?null:"Solo in Direzione"):d.zone==="hr"?"Solo in Ufficio personale":d.zone==="cafe"?"Solo in Caffetteria":d.zone==="pilot"?"Solo nel Locale pilota":d.zone==="classroom"?"Solo in Aula di formazione":d.zone==="power"?"Solo in Centralina":d.zone==="workshop"?"Solo in Officina":d.zone==="utility"?"Solo nelle sale tecniche":d.zone==="lounge"&&rt!=="lounge"?"Solo in Sala relax":d.zone==="discovery"?"Solo nel Laboratorio di ricerca":null,`${d.id} must be allowed in ${rt}`);
+  for(const d of DECOR_CATALOG)assert.equal(decorZoneBlock(rt,d),d.zone==="warehouse"?"Solo in Magazzino":d.zone==="hq"?(rt==="hq"?null:"Solo in Direzione"):d.zone==="hr"?"Solo in Ufficio personale":d.zone==="cafe"?"Solo in Caffetteria":d.zone==="pilot"?"Solo nel Locale pilota":d.zone==="classroom"?"Solo in Aula di formazione":d.zone==="power"?"Solo in Centralina":d.zone==="workshop"?"Solo in Officina":d.zone==="utility"?"Solo nelle sale tecniche":d.zone==="lounge"&&rt!=="lounge"?"Solo in Sala relax":d.zone==="discovery"?"Solo nel Laboratorio di ricerca":null,`${d.id} must be allowed in ${rt}`);
  }
  // Diminishing returns: 4 distinct categories beat 4 identical plants, and 4th repeat adds 0 weight.
  const same4=roomComfort({type:"lounge",decor:["pianta-ulivo","pianta-ulivo","pianta-ulivo","pianta-ulivo"]});

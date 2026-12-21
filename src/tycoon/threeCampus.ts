@@ -2556,6 +2556,20 @@ export class ThreeCampus {
       object.position.copy(points[0]!);if(kind==="transfer")object.rotation.y=sampleTransfer(points,0).angle;
       this.activityEffects.add(object);this.activityMotions.push({object,points,age:0,duration,kind});this.frameDirty=true;
     };
+    for(const room of game.rooms){
+      const receipt=room.receipt;
+      if(!receipt||receipt.issue||receipt.week!==report.week)continue;
+      const key="receipt-"+room.id+"-"+receipt.week;
+      if(this.eventKeys.has(key))continue;
+      this.eventKeys.add(key);
+      const door=campusNavigation(game).doors.get(room.id);
+      if(door&&!reduced){
+        const path=[door.outside,door.inside].map(p=>new THREE.Vector3((p.c+.5-this.cols/2)*TILE_SIZE,.13,(p.r+.5-this.rows/2)*TILE_SIZE));
+        add(createSampleTrolley("supplies"),path,1.45,"transfer");
+      }
+      const pos=center(room);pos.y=2.8;
+      add(this.activityLabel("Scarico +"+receipt.units,"#146c58"),[pos],2,"reward");
+    }
     const trips=[
       ...(report.supplies??[]).slice(0,4).map(h=>({...h,kind:"supply" as const})),
       ...(report.handoffs??[]).slice(0,6).map(h=>({...h,kind:"handoff" as const})),

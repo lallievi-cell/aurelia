@@ -582,6 +582,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "rotors": 0
     }
   ],
+  "pianificatore": [
+    {
+      "width": 1.41,
+      "depth": 0.99,
+      "height": 1.34,
+      "rotors": 0
+    }
+  ],
   "poltrona": [
     {
       "width": 0.92,

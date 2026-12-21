@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## M4b.1 · 21 dicembre 2026
+
+**25 stanze**, **85 attrezzature**, **41 tecnologie**, **24 decorazioni** e **12 supporti**. [Ricevimento](implementation/M4b.1.md) aggiunge Pianificatore arrivi e Tabella finestre al Magazzino. Restano 34 tecnologie per il traguardo di 75.
+
 ## M4a.5 · 21 dicembre 2026
 
 **25 stanze**, **84 attrezzature**, **40 tecnologie**, **24 decorazioni** e **11 supporti**. [Clienti ricorrenti](implementation/M4a.5.md) aggiunge Agenda rinnovi e Calendario clienti alla Direzione. Restano 35 tecnologie per il traguardo di 75.

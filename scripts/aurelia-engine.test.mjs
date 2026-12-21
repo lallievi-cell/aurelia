@@ -599,8 +599,8 @@ test("M1.2 new quotes distinguish routine, urgent and specialist terms and prese
 const catalog=load("src/tycoon/engine/catalog.ts");
 test("C1.1 all existing catalog definitions pass reference and graph validation",()=>{
   assert.equal(model.ROOMS.length,25);
-  assert.equal(model.GEAR.length,84);
-  assert.equal(model.TECH.length,40);
+  assert.equal(model.GEAR.length,85);
+  assert.equal(model.TECH.length,41);
   assert.deepEqual(catalog.catalogErrors(),[]);
   const broken=structuredClone(model.TECH);
   broken[0].need=[broken[0].id];
@@ -4510,4 +4510,79 @@ test("C1 demolition releases only the reservation and preserves the signed order
   assert.equal(restored.prefer,replacement);
   assert.equal(model.reservedRenewal(restored),false);
   assert.equal(typeof model.pinJob(next,renewal.id,null),"object");
+});
+function arrivalCampus(){
+  let {game:g}=simulator.setupPilot(model.newGame("Portico","sintesi",2));
+  g.guideHidden=true;
+  g.stats.batches=2;
+  g.science=60;
+  const room=g.rooms.find(r=>r.type==="warehouse").id;
+  for(const key of ["acquisti","movimentazione","ricevimento"]){
+    assert.equal(model.techGate(g,key),null);
+    g=model.buyTech(g,key);
+  }
+  g=model.installGear(g,room,1,"accettazione");
+  g=model.installGear(g,room,2,"pianificatore");
+  g=model.buyRoomDecor(g,room,"tabella-finestre");
+  assert.equal(typeof g,"object",String(g));
+  return {g,room};
+}
+test("L2 fixed quote charges only at arrival, survives reload and unlocks mastery",()=>{
+  const {g,room}=arrivalCampus();
+  const quote=model.receiptQuote(g,room,"api",4,2);
+  assert.equal(quote.cost,Math.round(model.matPrice(g,"api")*4*.85));
+  const order=model.bookReceipt(g,room,"api",4,2);
+  assert.equal(order.cash,g.cash);
+  assert.equal(order.api,g.api);
+  assert.equal(serviceRoom(g,room).inbound,undefined);
+  assert.equal(typeof model.bookReceipt(order,room,"api",2,1),"string");
+  const pending=model.tick(model.normalize(JSON.parse(JSON.stringify(order))));
+  assert.equal(pending.api,g.api);
+  const control=model.tick(model.cancelReceipt(pending,room));
+  const arrived=model.tick(pending);
+  assert.equal(arrived.api,control.api+4);
+  assert.equal(arrived.cash,control.cash-quote.cost);
+  assert.equal(serviceRoom(arrived,room).inbound,undefined);
+  assert.equal(serviceRoom(arrived,room).receipt.issue,null);
+  assert.equal(model.tick(arrived).api,arrived.api);
+  const better=model.masterTech(arrived,"ricevimento");
+  assert.equal(model.receiptQuote(better,room,"api",4,2).discount,19);
+});
+test("L2 unavailable desk, capacity and cash cancel without phantom stock or charges",()=>{
+  const {g,room}=arrivalCampus();
+  for(const [key,units,delay] of [["vials",1,1],["api",0,1],["api",1.3,1],["api",9,2],["api",1,3]])assert.equal(typeof model.bookReceipt(g,room,key,units,delay),"string");
+  const order=model.bookReceipt(g,room,"api",8,1);
+  for(const state of [model.removeGear(order,room,1),model.removeGear(order,room,2),model.orderMat(order,"api",40),{...order,cash:0}]){
+    const baseline=model.tick(model.cancelReceipt(state,room));
+    const failed=model.tick(state);
+    assert.ok(serviceRoom(failed,room).receipt.issue);
+    assert.equal(failed.api,baseline.api);
+    assert.equal(failed.cash,baseline.cash);
+    assert.equal(failed.receivedOrder,undefined);
+  }
+});
+test("L2 two warehouses share discharge windows and reserved capacity",()=>{
+  let {g,room}=arrivalCampus();
+  g=model.placeRoom(g,"warehouse",0,5);
+  assert.equal(typeof g,"object",String(g));
+  const other=g.rooms.at(-1).id;
+  g=model.installGear(g,other,0,"accettazione");
+  g=model.installGear(g,other,1,"pianificatore");
+  g.api=model.capOf(g,"api")-5;
+  const a=model.bookReceipt(g,room,"api",3,1);
+  assert.match(model.bookReceipt(a,other,"api",2,1),/occupata/);
+  assert.match(model.bookReceipt(a,other,"api",3,2),/Spazio/);
+  const b=model.bookReceipt(a,other,"api",2,2);
+  assert.equal(model.tick(model.tick(b)).api,model.capOf(g,"api"));
+});
+test("L2 receipt feeds the same week production without automatic purchases",()=>{
+  const {g,room}=arrivalCampus();
+  const job=model.acceptOffer(g,g.offers.find(o=>o.intro).id);
+  job.api=0;
+  job.autoBuy=false;
+  const idle=model.tick(job);
+  assert.ok(!idle.jobs[0].materialsReserved);
+  const delivered=model.tick(model.bookReceipt(job,room,"api",job.jobs[0].api,1));
+  assert.equal(delivered.api,0);
+  assert.ok(delivered.jobs[0].materialsReserved);
 });
