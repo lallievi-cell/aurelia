@@ -185,3 +185,5 @@ Prima di creare un nuovo ID, indicare in una scheda di implementazione la scelta
 **21 dicembre 2026 · [M4b.1](implementation/M4b.1.md).** Ricevimento porta a 41 le tecnologie. Aggiunti Pianificatore arrivi e Tabella finestre. Seguono Q2 Analisi rapida e Q4 Affidabilità.
 
 **21 dicembre 2026 · [M4b.2](implementation/M4b.2.md).** Analisi rapida e Affidabilità portano a 43 le tecnologie, 87 le attrezzature e 14 i supporti. Aggiunti Analizzatore rapido, Unità di autoverifica, Ripiano ordini standard e Calendario interventi nel Laboratorio QC. Seguono S6 Recupero programmato e S8 Socialità.
+
+**21 dicembre 2026 · [M4b.3](implementation/M4b.3.md).** Recupero programmato e Socialità portano a 27 le stanze, 45 le tecnologie, 91 le attrezzature, 29 le decorazioni e 16 i supporti. Aggiunti Centro benessere (Postazione recupero, Console appuntamenti, Paravento acustico) e Sala giochi (Tavolo da gioco, Cabinato cooperativo, Segnapunti e cinque decori *Tempo libero*). Seguono C2 Partnership e I3 Riserva.

@@ -4,8 +4,8 @@ import { roomCharacter } from "../art/roomProfile.ts";
 import { decorDef, decorZoneBlock, type RoomDecorId } from "./roomComfort.ts";
 
 export type DecorFootprint = { x: number; z: number; width: number; depth: number };
-export type FloorDecorKind = "ficus" | "arc" | "waves" | "plant" | "cooler" | "bins" | "lamp" | "bookshelf" | "jukebox" | "prism";
-export type WallDecorKind = "rapidShelf" | "checkCalendar" | "windows" | "renewals" | "vacancy" | "cups" | "shiftClock" | "register" | "badges" | "handouts" | "gridPanel" | "toolWall" | "cog" | "enamel" | "patent" | "factoryClock" | "cageLight" |  "magazines" | "moon" | "bookends" | "cards" | "insight" | "orbit" | "mobile" | "geometry" | "hourglass" |  "clock" | "board" | "poster" | "botanical" | "sop" | "map";
+export type FloorDecorKind = "checkerLamp" | "ficus" | "arc" | "waves" | "plant" | "cooler" | "bins" | "lamp" | "bookshelf" | "jukebox" | "prism";
+export type WallDecorKind = "privacyScreen" | "scoreboard" | "neonDice" | "arcadePoster" | "pennants" | "pixelArt" | "rapidShelf" | "checkCalendar" | "windows" | "renewals" | "vacancy" | "cups" | "shiftClock" | "register" | "badges" | "handouts" | "gridPanel" | "toolWall" | "cog" | "enamel" | "patent" | "factoryClock" | "cageLight" |  "magazines" | "moon" | "bookends" | "cards" | "insight" | "orbit" | "mobile" | "geometry" | "hourglass" |  "clock" | "board" | "poster" | "botanical" | "sop" | "map";
 
 export type FloorDecorPlacement = {
   ownedIndex?: number;
@@ -36,6 +36,8 @@ export type RoomDecorOptions = {
   occupied: readonly DecorFootprint[];
   windows: boolean;
   /** Optional player-purchased decor IDs (M3.2c.2) rendered directly inside the room. */
+  recoveryReturnWeek?:number;
+  arcadePairs?:number;
   receiptSlots?:boolean[];
   rapidOrders?:number;
   selfCheckWeeks?:number;
@@ -53,6 +55,7 @@ export type RoomDecorOptions = {
 const CORNER_MARGIN = WALL_THICKNESS + 0.08;
 
 const PROP_SIZE: Record<FloorDecorKind, { w: number; d: number }> = {
+  checkerLamp:{w:.46,d:.46},
   ficus:{w:.56,d:.56}, arc:{w:.6,d:.4}, waves:{w:.84,d:.56},
   plant: { w: 0.48, d: 0.48 },
   cooler: { w: 0.42, d: 0.40 },
@@ -64,6 +67,7 @@ const PROP_SIZE: Record<FloorDecorKind, { w: number; d: number }> = {
 };
 
 const DECOR_TO_FLOOR: Partial<Record<RoomDecorId, FloorDecorKind>> = {
+  "lampada-scacchi": "checkerLamp",
   "jukebox-riviera": "jukebox",
   "colonna-prisma": "prism",
   "ficus": "ficus",
@@ -76,6 +80,12 @@ const DECOR_TO_FLOOR: Partial<Record<RoomDecorId, FloorDecorKind>> = {
 };
 
 const DECOR_TO_WALL: Partial<Record<RoomDecorId, WallDecorKind>> = {
+  "paravento-acustico": "privacyScreen",
+  "segnapunti": "scoreboard",
+  "neon-dadi": "neonDice",
+  "poster-arcade": "arcadePoster",
+  "bandierine": "pennants",
+  "quadro-pixel": "pixelArt",
   "portaschede": "cards",
   "poster-intuizioni": "insight",
   "orologio-orbite": "orbit",
@@ -107,6 +117,8 @@ const ROOM_FLOOR_PROPS: Partial<Record<string, readonly FloorDecorKind[]>> = {
   // Non-classified office & hospitality areas: leave corner room for player-purchased decor.
   hq: ["plant", "cooler"],
   lounge: ["plant", "cooler"],
+  wellness: ["plant"],
+  arcade: ["bins"],
   classroom: ["plant"],
   hr: ["plant"], cafe: ["bins"],
   canteen: ["plant", "bins"],
@@ -137,6 +149,8 @@ const ROOM_WALL_PROPS: Partial<Record<string, readonly WallDecorKind[]>> = {
   // Corkboards (wood/paper dust) stay strictly out of labs, GMP, sterile & gowning.
   hq: ["clock", "board"],
   lounge: ["clock", "board"],
+  wellness: ["clock"],
+  arcade: ["poster"],
   classroom: ["clock","poster"],
   hr: ["clock"], cafe: ["poster"],
   canteen: ["clock", "board"],

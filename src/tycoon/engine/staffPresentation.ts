@@ -1,7 +1,7 @@
 import { welfareCapacity, type LoungeVisit } from "@/tycoon/engine/staffNeeds";
 import { staffTaskPlan, type StaffTask } from "@/tycoon/engine/staffTasks";
 import { campusNavigation, type Cell } from "@/tycoon/engine/navigation";
-import { lessonDesk, classroomService, gearOn, lotId, type Game, type Staff, type ProductionWork } from "@/tycoon/model";
+import { wellnessService, lessonDesk, classroomService, gearOn, lotId, type Game, type Staff, type ProductionWork } from "@/tycoon/model";
 
 export type StaffPresentation = {
   staffId:string; role:Staff["role"]; roomId:string|null;
@@ -52,6 +52,15 @@ export function staffPresentation(g:Game):StaffPresentation[]{
       if(service.occupants.some(person=>!arrived(g,person))){row.pose="waiting";return row;}
       row.stationIndex=room.slots.findIndex(slot=>slot.item?.defId===(s.course?.target?"banco-qualifiche":service.mode?lessonDesk(service.mode):service.rate===2?"simulatore":"docente"));
       row.pose="working";
+      return row;
+    }
+    if(s.recovery){
+      const room=g.rooms.find(r=>r.id===s.roomId);
+      if(!room||s.recovery.returning)return row;
+      const service=wellnessService(g,room);
+      if(service.block){row.pose="blocked";return row;}
+      row.stationIndex=room.slots.findIndex(slot=>slot.item?.defId==="postazione-recupero");
+      row.pose="resting";
       return row;
     }
     const serviceRoom=g.rooms.find(r=>r.id===s.roomId&&(r.type==="cafe"||r.type==="hr"));

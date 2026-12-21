@@ -61,6 +61,8 @@ export const ROOM_ART = {
   regulatory: {floor:"#E3D8C8",trim:"#A58C73",sign:"#67523F",motif:"Archive and desk (legacy)"},
   hr:{floor:"#E9D6BB",trim:"#935E37",sign:"#406879",motif:"Candidate cards and folders"},
   cafe:{floor:"#F7DFB4",trim:"#743C26",sign:"#A55239",motif:"Coffee cups and brass fittings"},
+  wellness:{floor:"#E5EFEA",trim:"#4F8B7E",sign:"#2A5E58",motif:"Acoustic screen, recovery lounger and booking desk"},
+  arcade:{floor:"#F2E4CE",trim:"#3B7A8C",sign:"#2D4B5E",motif:"Cooperative board table and retro twin cabinet"},
   workshop:   {floor:"#C6C9BD",trim:"#D68435",sign:"#495C63",motif:"Tool wall and brass drawer pulls"},
   power:      {floor:"#D4D5C5",trim:"#B5A35C",sign:"#6B5E31",motif:"Transformer cabinets and cable trunk"},
   water:      {floor:"#D3DFDF",trim:"#6495A1",sign:"#386572",motif:"Utility loops and pumps (legacy)"},

@@ -2,7 +2,7 @@
 
 ## Priorità dal 21 dicembre 2026
 
-Ultima implementazione [M4b.2](implementation/M4b.2.md). Seguono S6 Recupero programmato e S8 Socialità. Per le aggiunte di contenuto prevale l'[ordine di lavoro della campagna](CAMPAGNA_75.md#ordine-di-lavoro). Ogni fase è un insieme di consegne da verificare separatamente. Le attività trasversali di economia, grafica, accessibilità e collaudo restano attive.
+Ultima implementazione [M4b.3](implementation/M4b.3.md). Seguono C2 Partnership e I3 Riserva. Per le aggiunte di contenuto prevale l'[ordine di lavoro della campagna](CAMPAGNA_75.md#ordine-di-lavoro). Ogni fase è un insieme di consegne da verificare separatamente. Le attività trasversali di economia, grafica, accessibilità e collaudo restano attive.
 
 1. **M3.4j.1 · Implementato** · R2 Ideazione, Lavagna idee, Portaschede e cinque decorazioni. Primo test del percorso R&S prima di M5.
 2. **M3.4j.2 · Implementato** · S3 Benessere, Angolo lettura, Leggio riviste e cinque decorazioni.
@@ -13,7 +13,8 @@ Ultima implementazione [M4b.2](implementation/M4b.2.md). Seguono S6 Recupero pro
 7. **M4a.5 · Implementato** · C1 Clienti ricorrenti. Scelta tra rinnovo vincolante e capacità per commesse future.
 8. **M4b.1 · Implementato** · L2 Ricevimento. Finestre di scarico e consegna prima della produzione.
 9. **M4b.2 · Implementato** · Q2 Analisi rapida e Q4 Affidabilità. Corsia standard veloce con esclusione degli specialistici e autoverifica QC periodica.
-10. **M4–M6** · Seguire gli altri nodi, le attività e i criteri di prova della matrice. M7 e M8 mantengono le verifiche di qualità e di scenario.
+10. **M4b.3 · Implementato** · S6 Recupero programmato e S8 Socialità. Centro benessere con sedute prenotate e Sala giochi per pause in coppia.
+11. **M4–M6** · Seguire gli altri nodi, le attività e i criteri di prova della matrice. M7 e M8 mantengono le verifiche di qualità e di scenario.
 
 ## Storico
 

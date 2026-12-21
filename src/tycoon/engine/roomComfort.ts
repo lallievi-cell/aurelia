@@ -1,4 +1,11 @@
 export type RoomDecorId =
+  | "paravento-acustico"
+  | "segnapunti"
+  | "neon-dadi"
+  | "poster-arcade"
+  | "bandierine"
+  | "quadro-pixel"
+  | "lampada-scacchi"
   | "ripiano-standard"
   | "calendario-interventi"
   | "tabella-finestre"
@@ -38,9 +45,9 @@ export type RoomDecorId =
   | "carrello-ordine";
 
 export type DecorCategory = "flora" | "arte" | "luce" | "relax" | "ordine" | "igiene";
-export type DecorZone = "qc" | "warehouse" | "hq" | "hr" | "cafe" | "pilot" | "classroom" | "power" | "workshop" | "utility" | "lounge" | "discovery" | "office" | "all";
+export type DecorZone = "wellness" | "arcade" | "qc" | "warehouse" | "hq" | "hr" | "cafe" | "pilot" | "classroom" | "power" | "workshop" | "utility" | "lounge" | "discovery" | "office" | "all";
 export type DecorPlacement = "floor" | "wall";
-export type DecorTechId = "rapida" | "affidabilita" | "ricevimento" | "rinnovi" | "selezione" | "pause" | "turni" | "specializzazione" | "tutoraggio" | "didattica" | "monitoraggio" | "manutenzione" | "benessere" | "ideazione" | "gmp" | "commerciale" | "formazione" | "acquisti" | "scoperta";
+export type DecorTechId = "recupero" | "socialita" | "rapida" | "affidabilita" | "ricevimento" | "rinnovi" | "selezione" | "pause" | "turni" | "specializzazione" | "tutoraggio" | "didattica" | "monitoraggio" | "manutenzione" | "benessere" | "ideazione" | "gmp" | "commerciale" | "formazione" | "acquisti" | "scoperta";
 
 export type RoomDecorDef = {
   id: RoomDecorId;
@@ -57,7 +64,7 @@ export type RoomDecorDef = {
 export const MAX_ROOM_DECOR = 4;
 
 /** Non-classified office and hospitality areas where plants, wood & textiles are allowed. */
-const OFFICE_ROOMS = new Set(["hr","cafe","hq", "lounge", "canteen", "classroom", "regulatory"]);
+const OFFICE_ROOMS = new Set(["wellness","arcade","hr","cafe","hq", "lounge", "canteen", "classroom", "regulatory"]);
 
 /** Classified GMP, cleanroom, lab and gowning zones with strict contamination control. */
 const CLEANROOM_ROOMS = new Set([
@@ -72,6 +79,8 @@ const QUALITY_BOARD_ROOMS = new Set([
 const BASE_COMFORT: Partial<Record<string, number>> = {
   hq: 52,
   lounge: 52,
+  wellness: 54,
+  arcade: 54,
   classroom: 50,
   hr: 50, cafe: 52,
   canteen: 52,
@@ -213,6 +222,13 @@ export const DECOR_CATALOG: readonly RoomDecorDef[] = [
   { id: "tabella-finestre", name: "Tabella finestre", category: "ordine", zone: "warehouse", placement: "wall", tech: "ricevimento", cost: 1500, weight: 0, blurb: "Indica quali delle prossime due settimane hanno già uno scarico prenotato nel campus." },
   { id: "ripiano-standard", name: "Ripiano ordini standard", category: "ordine", zone: "qc", placement: "wall", tech: "rapida", cost: 1500, weight: 0, blurb: "Conta gli ordini ammessi alla corsia rapida sulla parete e nella scheda del QC." },
   { id: "calendario-interventi", name: "Calendario interventi", category: "ordine", zone: "qc", placement: "wall", tech: "affidabilita", cost: 1500, weight: 0, blurb: "Indica la prossima autoverifica e le settimane di copertura nella scheda del QC." },
+  { id: "paravento-acustico", name: "Paravento acustico", category: "ordine", zone: "wellness", placement: "wall", tech: "recupero", cost: 1500, weight: 0, blurb: "Separa visivamente il posto prenotato e mostra la settimana di rientro nella scheda della stanza." },
+  { id: "segnapunti", name: "Segnapunti", category: "ordine", zone: "arcade", placement: "wall", tech: "socialita", cost: 1500, weight: 0, blurb: "Registra sulla parete e nella scheda della Sala giochi le ultime coppie di gioco." },
+  { id: "neon-dadi", name: "Neon dadi", category: "luce", zone: "office", placement: "wall", tech: "socialita", cost: 750, weight: 0, blurb: "Due dadi luminosi dal gusto retrò per le aree comuni." },
+  { id: "poster-arcade", name: "Poster arcade", category: "arte", zone: "office", placement: "wall", tech: "socialita", cost: 750, weight: 0, blurb: "Manifesto grafico con navicella e punteggi colorati." },
+  { id: "bandierine", name: "Bandierine", category: "arte", zone: "office", placement: "wall", tech: "socialita", cost: 750, weight: 0, blurb: "Ghirlanda triangolare in tessuto vivace." },
+  { id: "quadro-pixel", name: "Quadro pixel", category: "arte", zone: "office", placement: "wall", tech: "socialita", cost: 750, weight: 0, blurb: "Mosaico astratto a tasselli colorati." },
+  { id: "lampada-scacchi", name: "Lampada a scacchi", category: "luce", zone: "office", placement: "floor", tech: "socialita", cost: 750, weight: 0, blurb: "Luce da terra con paralume a scacchiera bicolore." },
 ];
 
 export function decorDef(id: string): RoomDecorDef | undefined {
@@ -230,6 +246,8 @@ export function isOfficeDecorZone(roomType: string): boolean {
 export function decorZoneBlock(roomType: string, def: RoomDecorDef): string | null {
   if(def.zone==="discovery")return roomType==="discovery"?null:"Solo nel Laboratorio di ricerca";
   if(def.zone==="lounge")return roomType==="lounge"?null:"Solo in Sala relax";
+  if(def.zone==="wellness")return roomType==="wellness"?null:"Solo nel Centro benessere";
+  if(def.zone==="arcade")return roomType==="arcade"?null:"Solo in Sala giochi";
   if(def.zone==="power")return roomType==="power"?null:"Solo in Centralina";
   if(def.zone==="workshop")return roomType==="workshop"?null:"Solo in Officina";
   if(def.zone==="utility")return ["power","workshop","water"].includes(roomType)?null:"Solo nelle sale tecniche";

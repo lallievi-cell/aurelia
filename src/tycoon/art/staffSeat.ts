@@ -2,11 +2,16 @@ import {idleRouteLength,idleSegmentClear,type IdleRoute} from "./staffIdleRoutes
 import type {BoundsXZ,PointXZ} from "./staffStance.ts";
 export const WELFARE_SEAT_TOP=.32;
 export const WELFARE_ASSET_SCALE=.82;
-export type SeatKind="lesson"|"angolo-lettura"|"poltrona"|"divano"|"tavolo-mensa";
+export type SeatKind="lesson"|"angolo-lettura"|"poltrona"|"divano"|"tavolo-mensa"|"tavolo-gioco";
 export function welfareSeat(kind:string,index:number){
  if(!Number.isInteger(index)||index<0)return null;
  if((kind==="angolo-lettura"||kind==="poltrona")&&index===0)return {x:0,y:WELFARE_SEAT_TOP,z:.18,yaw:0,approachX:0,approachZ:.84};
  if(kind==="banco-rapido"&&index===0)return {x:-.23,y:0,z:.83,yaw:Math.PI,approachX:-.23,approachZ:.92};
+ if(kind==="cabinato"&&index<2)return {x:index===0?-.34:.34,y:0,z:.82,yaw:Math.PI,approachX:index===0?-.34:.34,approachZ:.92};
+ if(kind==="tavolo-gioco"&&index<2){
+  const z=index===0?-.58:.58;
+  return {x:0,y:WELFARE_SEAT_TOP,z,yaw:index===0?0:Math.PI,approachX:index===0?-.92:.92,approachZ:z};
+ }
  if(kind==="divano"&&index<2)return {x:index===0?-.37:.37,y:WELFARE_SEAT_TOP,z:.20,yaw:0,approachX:index===0?-.37:.37,approachZ:.80};
  if(kind==="tavolo-mensa"&&index<4){
   const x=index%2===0?-.36:.36,z=index<2?-.64:.64;

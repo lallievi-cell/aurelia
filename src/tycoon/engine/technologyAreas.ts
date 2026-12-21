@@ -16,7 +16,7 @@ export const technologyArea: Record<TechId, TechnologyArea> = {
   clinica1:"Ricerca e sviluppo", clinica2:"Ricerca e sviluppo", clinica3:"Ricerca e sviluppo",
   affari:"Ricerca e sviluppo", piattaforma:"Ricerca e sviluppo",
   ricevimento:"Logistica",  acquisti:"Logistica", freddo:"Logistica", packaging:"Logistica",
-  benessere:"Personale", tutoraggio:"Personale", didattica:"Personale", formazione:"Personale", monitoraggio:"Infrastrutture", manutenzione:"Infrastrutture", utilities:"Infrastrutture", acque:"Infrastrutture",
+  benessere:"Personale", recupero:"Personale", socialita:"Personale", tutoraggio:"Personale", didattica:"Personale", formazione:"Personale", monitoraggio:"Infrastrutture", manutenzione:"Infrastrutture", utilities:"Infrastrutture", acque:"Infrastrutture",
   rinnovi:"Commerciale",  commerciale:"Commerciale", licenze:"Commerciale", lancio:"Commerciale",
 };
 type Row = ReturnType<typeof technologyOverview>["rows"][number];

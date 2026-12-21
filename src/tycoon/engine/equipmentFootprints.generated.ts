@@ -222,6 +222,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "rotors": 0
     }
   ],
+  "cabinato": [
+    {
+      "width": 1.33,
+      "depth": 0.94,
+      "height": 1.59,
+      "rotors": 0
+    }
+  ],
   "caffe": [
     {
       "width": 0.71,
@@ -292,6 +300,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "depth": 1.08,
       "height": 1.16,
       "rotors": 0
+    }
+  ],
+  "console-appuntamenti": [
+    {
+      "width": 1.33,
+      "depth": 0.94,
+      "height": 1.15,
+      "rotors": 1
     }
   ],
   "divano": [
@@ -622,6 +638,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "rotors": 0
     }
   ],
+  "postazione-recupero": [
+    {
+      "width": 1.38,
+      "depth": 0.97,
+      "height": 1.37,
+      "rotors": 1
+    }
+  ],
   "postazione-tutor": [
     {
       "width": 1.39,
@@ -803,6 +827,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "width": 1.39,
       "depth": 0.91,
       "height": 1.42,
+      "rotors": 0
+    }
+  ],
+  "tavolo-gioco": [
+    {
+      "width": 1.19,
+      "depth": 1.31,
+      "height": 0.77,
       "rotors": 0
     }
   ],

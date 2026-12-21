@@ -1,6 +1,6 @@
 import { campusNavigation } from "@/tycoon/engine/navigation";
 import { introUpgrades } from "@/tycoon/engine/session";
-import { serviceBlock, classroomService, canPlace, deskLines, gearOn, loungeSeats, releaseReady, roomOnline, staffIn, roomDef, productionStatus,
+import { wellnessService, serviceBlock, classroomService, canPlace, deskLines, gearOn, loungeSeats, releaseReady, roomOnline, staffIn, roomDef, productionStatus,
   type Game, type Room, type RoomType, type BriefTab } from "@/tycoon/model";
 
 export type CampusHint={title:string; detail:string; action:string; tab:BriefTab; roomId?:string;
@@ -23,7 +23,7 @@ function buildCell(g:Game,type:"pilot"|"qc"){
   });
 }
 /** Suggest a legal connected lounge site close to the current production crew. */
-export function loungeBuildCell(g:Game,type:"lounge"|"canteen"|"cafe"|"classroom"="lounge"){
+export function loungeBuildCell(g:Game,type:"lounge"|"canteen"|"cafe"|"wellness"|"arcade"|"classroom"="lounge"){
   if(g.stats.batches===0)return undefined;
   const connected=campusNavigation(g).reachable,def=roomDef(type);
   const crew=g.staff.filter(s=>s.roomId&&(s.role==="operator"||s.role==="qa"));
@@ -51,6 +51,17 @@ export function roomIssue(g:Game,room:Room):{title:string;detail:string;tone:Cam
   if(!roomOnline(g,room))return {title:"Stanza scollegata",detail:"Collegala alla direzione con un corridoio.",tone:"warning"};
   if(room.fault)return {title:"Guasto tecnico",detail:"Apri la linea per ripararla. Ripristino gratuito fra "+room.fault+" sett.",tone:"warning"};
   if(room.halt>0)return {title:"In pausa",detail:`Riparte tra ${room.halt} settimane.`,tone:"warning"};
+  if(room.type==="wellness"){
+    const {guest,block,returnWeek}=wellnessService(g,room);
+    if(block)return {title:"Centro non pronto",detail:block,tone:"warning"};
+    return {title:guest?"Seduta in corso":"Centro pronto",detail:guest?guest.name+" · rientro previsto sett. "+returnWeek:"Prenota un recupero per un dipendente affaticato.",tone:"good"};
+  }
+  if(room.type==="arcade"){
+    const seats=loungeSeats(g).filter(s=>s.roomId===room.id);
+    if(!seats.length)return {title:"Manca un gioco attivo",detail:"Installa un Tavolo da gioco o un Cabinato cooperativo alimentato.",tone:"warning"};
+    const used=Object.values(g.productionReport?.staffLoungeVisits??{}).filter(v=>v.roomId===room.id&&v.partnerId).length;
+    return {title:"Sala giochi pronta",detail:`${seats.length} posti a coppie · ${Math.floor(used/2)} partite nell’ultimo turno.`,tone:"good"};
+  }
   if(room.type==="hr"||room.type==="cafe"){
     const block=serviceBlock(g,room);
     if(block)return {title:"Servizio in attesa",detail:block,tone:"warning"};

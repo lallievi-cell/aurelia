@@ -128,6 +128,8 @@ const ROOM_THEMES: Record<
   regulatory: { floor: 0xfef9c3, wall: 0x1a2f35, accent: 0xca8a04, trim: 0x854d0e, name: "Uffici Direzione & Regolatorio", grade: "EXECUTIVE SUITE", motif: "office" },
   hr: {floor:0xe9d6bb,wall:0x406879,accent:0xb2d9d4,trim:0x935e37,name:"Ufficio personale",grade:"AREA PERSONALE",motif:"office"},
   cafe: {floor:0xf7dfb4,wall:0xa55239,accent:0xf3b754,trim:0x743c26,name:"Caffetteria",grade:"AREA PERSONALE",motif:"office"},
+  wellness: {floor:0xe5efea,wall:0x4f8b7e,accent:0x7cc4b5,trim:0x2a5e58,name:"Centro benessere",grade:"AREA PERSONALE",motif:"office"},
+  arcade: {floor:0xf2e4ce,wall:0x3b7a8c,accent:0xe69c5d,trim:0x2d4b5e,name:"Sala giochi",grade:"AREA PERSONALE",motif:"office"},
   workshop: { floor: 0x909795, wall: 0x245359, accent: 0xe7a446, trim: 0xe57938, name: "Officina manutenzione", grade: "SERVIZI", motif: "hazard" },
   power: { floor: 0x334155, wall: 0x1f3035, accent: 0xf59e0b, trim: 0xef4444, name: "Centrale Elettrica & UPS", grade: "UTILITIES 400V", motif: "power" },
   water: { floor: 0xe0f2fe, wall: 0x164c58, accent: 0x0284c7, trim: 0x38bdf8, name: "Impianto Acqua PW / WFI", grade: "USP / EP WATER", motif: "water" },
@@ -1866,6 +1868,18 @@ export class ThreeCampus {
     poseSeatedStaff(agent.rig,"lesson",WELFARE_SEAT_TOP*desk.scale.y,1,time,reduced);
     return true;
   }
+  private seatAtRecovery(agent:StaffAgent,row:StaffPresentation,time:number,reduced:boolean){
+    if(row.pose!=="resting"||row.stationIndex===null||!row.roomId)return false;
+    const rec=this.currentGame?.staff.find(s=>s.id===agent.id)?.recovery;
+    if(!rec||rec.returning)return false;
+    const pod=this.buildingsGroup.children.find(o=>o.userData.roomId===row.roomId)?.children.find(o=>o.userData.equipmentSlot===row.stationIndex);
+    if(!pod)return false;
+    const seat=pod.localToWorld(new THREE.Vector3(.08,0,.44));
+    agent.group.position.copy(seat);
+    agent.group.rotation.y=pod.rotation.y+Math.PI;
+    poseSeatedStaff(agent.rig,"poltrona",WELFARE_SEAT_TOP*pod.scale.y,1,time,reduced);
+    return true;
+  }
   private settleStaffAgent(agent:StaffAgent,row:StaffPresentation){
     agent.localWalk=undefined;
     agent.currentPos.copy(this.staffStation(row));agent.group.position.copy(agent.currentPos);agent.gait=0;
@@ -1875,7 +1889,7 @@ export class ThreeCampus {
     const pose=row.pose==="walking"?"idle":row.pose;
     const member=this.currentGame?.staff.find(s=>s.id===agent.id),profile=staffPersonality(member?.trait);
     agent.rig.motionStyle=staffMotionStyle(member?.trait,member?.energy,member?.morale,window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    if(!this.seatAtLesson(agent,row,this.workTime,true))poseStaffRig(agent.rig,pose,this.workTime*profile.tempo,agent.walkCycle,{gesture:"rest",strength:0,work:this.stationWorkMotion(row,pose)});
+    if(!this.seatAtLesson(agent,row,this.workTime,true)&&!this.seatAtRecovery(agent,row,this.workTime,true))poseStaffRig(agent.rig,pose,this.workTime*profile.tempo,agent.walkCycle,{gesture:"rest",strength:0,work:this.stationWorkMotion(row,pose)});
     applyStaffExpression(agent.rig,staffExpression(pose,member?.energy,member?.morale),this.workTime,profile,true);
   }
   private publishStaffPositions(){
@@ -2037,7 +2051,7 @@ export class ThreeCampus {
     }else{
     const {width:benchW,depth:benchD,x:benchX,z:benchZ}=bench;
     const benchH = 0.48;
-    const familyWarm = room.type === "lounge" || room.type === "classroom" || room.type === "hr" || room.type === "cafe" || room.type === "canteen" || room.type === "regulatory";
+    const familyWarm = room.type === "lounge" || room.type === "wellness" || room.type === "arcade" || room.type === "classroom" || room.type === "hr" || room.type === "cafe" || room.type === "canteen" || room.type === "regulatory";
     const bodyCol = familyWarm ? 0xb78c62 : room.type === "power" || room.type === "water" ? 0x6f8486 : 0xc8d4d2;
     const bodyMetal = familyWarm ? 0 : room.type === "power" || room.type === "water" ? 0.25 : 0.32;
     const bodyRough = familyWarm ? 0.78 : 0.56;
@@ -2759,7 +2773,8 @@ export class ThreeCampus {
               agent.group.position.lerp(new THREE.Vector3(seat.x,approach.y,seat.z),phase.sit);
               agent.group.rotation.y=seatSpec.yaw+furniture.rotation.y;
               if(item.defId==="banco-rapido")poseStaffRig(agent.rig,"resting",reduced?0:time,agent.walkCycle);
-              else poseSeatedStaff(agent.rig,item.defId==="angolo-lettura"?"angolo-lettura":item.defId==="poltrona"?"poltrona":item.defId==="divano"?"divano":"tavolo-mensa",seat.y-approach.y,phase.sit,time,reduced);
+              else if(item.defId==="cabinato")poseStaffRig(agent.rig,"working",reduced?0:time,agent.walkCycle);
+              else poseSeatedStaff(agent.rig,item.defId==="angolo-lettura"?"angolo-lettura":item.defId==="poltrona"?"poltrona":item.defId==="divano"?"divano":item.defId==="tavolo-gioco"?"tavolo-gioco":"tavolo-mensa",seat.y-approach.y,phase.sit,time,reduced);
             }
             continue;
           }
@@ -2768,7 +2783,7 @@ export class ThreeCampus {
         poseStaffRig(agent.rig,"resting",reduced?0:time,agent.walkCycle);continue;
       }
       agent.seatApproach=undefined;
-      if(!moving&&!blockedLocal&&!previous.pending.length&&this.seatAtLesson(agent,row,time,reduced))continue;
+      if(!moving&&!blockedLocal&&!previous.pending.length&&(this.seatAtLesson(agent,row,time,reduced)||this.seatAtRecovery(agent,row,time,reduced)))continue;
       if(moving){
         agent.group.rotation.y=turnStaff(agent.group.rotation.y,Math.atan2(movement.x,movement.z),realDelta,reduced);
         walk(movement.length(),time);

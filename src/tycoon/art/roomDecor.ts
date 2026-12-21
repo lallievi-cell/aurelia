@@ -10,6 +10,8 @@ const FLOOR = 0.16;
 const ROOM_MAT_COLOR: Partial<Record<string, { base: string; stripe: string; tacky?: true }>> = {
   hq: { base: "#5f7d6e", stripe: "#c8a363" },
   lounge: { base: "#b47353", stripe: "#f0e3c7" },
+  wellness: { base: "#4f8b7e", stripe: "#e5efea" },
+  arcade: { base: "#3b7a8c", stripe: "#f2c16b" },
   classroom: { base: "#466a83", stripe: "#f0bc63" },
   canteen: { base: "#4d827a", stripe: "#e7bf77" },
   regulatory: { base: "#5f7d6e", stripe: "#c8a363" },
@@ -161,6 +163,21 @@ export function createRoomDecor(o: RoomDecorOptions): {
       // Stacked paper cups on right side.
       add(c.cyl(0.032, 0.024, 0.09, 8), c.mat("#fbf8ef", 0.85), 0.165, 0.44, 0.02);
       add(c.cyl(0.034, 0.034, 0.015, 8), c.mat("#d9b974", 0.7), 0.165, 0.49, 0.02);
+    } else if (p.kind === "checkerLamp") {
+      // Checkered shade floor lamp for Tempo libero series.
+      add(c.cyl(0.145, 0.16, 0.04, 14), c.mat("#263f43", 0.55), 0, 0.02, 0);
+      add(c.cyl(0.02, 0.024, 0.92, 10), c.mat("#c7a055", 0.38, 0.44), 0, 0.48, 0);
+      add(c.rbox(0.28, 0.24, 0.28, 0.02), c.mat("#faf4e6", 0.72), 0, 1.00, 0);
+      for (const [cx, cy, cz] of [
+        [-0.07, 1.06, 0.142], [0.07, 0.94, 0.142],
+        [0.07, 1.06, -0.142], [-0.07, 0.94, -0.142],
+        [0.142, 1.06, 0.07], [0.142, 0.94, -0.07],
+        [-0.142, 1.06, -0.07], [-0.142, 0.94, 0.07],
+      ] as const) {
+        const faceX = Math.abs(cx) > 0.1;
+        add(c.rbox(faceX ? 0.012 : 0.12, 0.11, faceX ? 0.12 : 0.012, 0.002), c.mat("#263f43", 0.6), cx, cy, cz);
+      }
+      add(c.cyl(0.03, 0.03, 0.025, 10), c.mat("#e69c5d", 0.5), 0, 1.135, 0);
     } else if (p.kind === "lamp") {
       // Warm brass floor lamp with cream linen drum shade.
       add(c.cyl(0.14, 0.155, 0.04, 14), c.mat("#a88342", 0.38, 0.42), 0, 0.02, 0);
@@ -338,6 +355,62 @@ export function attachWallDecor(envelopeRoot: THREE.Group, o: RoomDecorOptions):
             const color=i<weeks?mint:o.selfCheckQueued&&i===weeks?honey:"#d2dbd8";
             tile(.094,.074,x,y,.034,color);
             tile(.052,.014,x,y,.048,ink);
+          }
+        }
+      }else if(p.kind==="privacyScreen"){
+        // Acoustic folding divider mounted behind the wellness recovery bed.
+        for(const x of [-.16,0,.16]){
+          tile(.145,.34,x,0,.02,x===0?mint:ivory);
+          for(let row=0;row<4;row++)tile(.115,.018,x,.11-row*.075,.038,honey);
+        }
+        if(o.recoveryReturnWeek!==undefined)disk(.042,.16,.11,.05,mint);
+      }else if(p.kind==="scoreboard"){
+        // Arcade scoreboard listing up to 4 recent cooperative pairs.
+        tile(.49,.35,0,0,0,ink);
+        tile(.44,.048,0,.122,.022,honey);
+        const count=o.arcadePairs??0;
+        for(let i=0;i<4;i++){
+          const y=.052-i*.064;
+          tile(.41,.046,0,y,.024,ivory);
+          disk(.018,-.15,y,.04,i<count?mint:"#cbd5d5");
+          tile(.16,.014,.02,y,.042,ink);
+          disk(.018,.15,y,.04,i<count?red:"#cbd5d5");
+        }
+      }else if(p.kind==="neonDice"){
+        // Retro pair of glowing dice on a dark plaque.
+        tile(.46,.30,0,0,0,ink);
+        for(const [dx,dy,rot,col] of [[-.10,-.01,.14,mint],[.10,.02,-.14,honey]] as const){
+          tile(.14,.14,dx,dy,.026,col,rot);
+          disk(.014,dx,dy,.044,ivory);
+          disk(.014,dx-.032,dy+.032,.044,ivory);
+          disk(.014,dx+.032,dy-.032,.044,ivory);
+        }
+      }else if(p.kind==="arcadePoster"){
+        // Framed retro arcade poster with starship silhouette and score bars.
+        tile(.36,.44,0,0,0,ink);
+        tile(.31,.39,0,0,.02,ivory);
+        tile(.27,.06,0,.145,.034,red);
+        tile(.05,.09,0,-.06,.036,mint);
+        tile(.14,.04,0,-.08,.036,mint);
+        for(const [bx,by,col] of [[-.09,.04,honey],[0,.07,ink],[.09,.03,honey]] as const){
+          tile(.045,.045,bx,by,.036,col);
+        }
+      }else if(p.kind==="pennants"){
+        // Colorful triangular bunting garland across a wall bar.
+        tile(.48,.018,0,.085,.02,ink);
+        const colors=[red,honey,mint,ink,honey];
+        for(let i=0;i<5;i++){
+          const x=(i-2)*.09;
+          tile(.07,.07,x,.028,.026,colors[i]!,Math.PI/4);
+        }
+      }else if(p.kind==="pixelArt"){
+        // Framed geometric pixel-tile mosaic.
+        tile(.42,.34,0,0,0,ink);
+        tile(.37,.29,0,0,.018,ivory);
+        const palette=[mint,honey,red,ink];
+        for(let r=0;r<3;r++){
+          for(let col=0;col<4;col++){
+            tile(.072,.072,(col-1.5)*.082,(1-r)*.082,.032,palette[(r*2+col)%4]!);
           }
         }
       }else if(p.kind==="windows"){

@@ -1,4 +1,4 @@
-import {loungeSeats,roomDef,roomOnline,type Game} from "@/tycoon/model";
+import {wellnessService,loungeSeats,roomDef,roomOnline,type Game} from "@/tycoon/model";
 import {energyOf,moraleOf,NEEDS} from "@/tycoon/engine/staffNeeds";
 export function staffWelfare(g:Game){
  const active=g.stats.batches>0;
@@ -7,7 +7,12 @@ export function staffWelfare(g:Game){
  const seats=loungeSeats(g);
  const report=g.productionReport?.week===g.week?g.productionReport:undefined;
  const visits=report?.staffLoungeVisits;
- const rooms=g.rooms.filter(r=>r.type==="lounge"||r.type==="canteen"||r.type==="cafe").map(r=>{
+ const rooms=g.rooms.filter(r=>r.type==="lounge"||r.type==="canteen"||r.type==="cafe"||r.type==="wellness"||r.type==="arcade").map(r=>{
+  if(r.type==="wellness"){
+   const svc=wellnessService(g,r);
+   const status:"disconnected"|"paused"|"unequipped"|"ready"=!roomOnline(g,r)?"disconnected":r.halt>0?"paused":svc.block?"unequipped":"ready";
+   return {id:r.id,name:roomDef(r.type).name,type:r.type,seats:svc.block?0:1,missed:0,visits:svc.guest?1:0,status};
+  }
   const count=seats.filter(s=>s.roomId===r.id).length;
   const status:"disconnected"|"paused"|"unequipped"|"ready"=!roomOnline(g,r)?"disconnected":r.halt>0?"paused":count===0?"unequipped":"ready";
   return {id:r.id,name:roomDef(r.type).name,type:r.type,seats:count,missed:report?.loungeMisses?.[r.id]??0,visits:visits?Object.values(visits).filter(v=>v.roomId===r.id).length:null,status};

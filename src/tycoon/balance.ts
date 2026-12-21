@@ -2,6 +2,14 @@
 export const BALANCE = {
   session: { weekMs: 10_000, filterCost:60_000, calibrationCost:45_000, calibrationCapacity:0.35, calibrationCoverage:6 },
   training: { feeShare: 0.45 },
+  welfare: {
+    recoveryCost: 4_000, recoveryMasteryCost: 2_500,
+    recoveryShortEnergy: 55, recoveryLongEnergy: 100,
+    recoveryShortMorale: 6, recoveryShortMasteryMorale: 10,
+    recoveryLongMorale: 12, recoveryLongMasteryMorale: 18,
+    socialBaseRecovery: 100, socialMasteryRecovery: 115,
+    socialBaseMorale: 8, socialMasteryMorale: 12,
+  },
   research: { baseScience:1, analyzerSciencePerLevel:0.35, curiousScience:1.15, discoveryMastery:1.12, platformScience:0.25, baseProjectWork:0.45, analyzerProjectPerLevel:0.2, curiousProject:1.08, productionExperience:0.4 },
   foundation: { cash: 2_400_000, reputation: 46, quality: 42, power: 6 },
   production: {

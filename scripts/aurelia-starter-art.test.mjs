@@ -855,6 +855,8 @@ test("welfare seating uses unique real cushion positions and grounded transition
  assert.equal(welfareSeat("poltrona",0).x,0);
  assert.equal(welfareSeat("poltrona",0).y,WELFARE_SEAT_TOP);
  assert.equal(welfareSeat("divano",2),null);assert.equal(welfareSeat("tavolo-mensa",4),null);
+ assert.equal(welfareSeat("tavolo-gioco",2),null);assert.equal(welfareSeat("cabinato",2),null);
+ assert.equal(welfareSeat("cabinato",0).y,0);assert.equal(welfareSeat("cabinato",1).y,0);
  const seats=Array.from({length:4},(_,i)=>welfareSeat("tavolo-mensa",i));
  assert.equal(new Set(seats.map(s=>s.x+":"+s.z)).size,4);
  assert.equal(seats[0].yaw,0);assert.equal(seats[2].yaw,Math.PI);
@@ -863,7 +865,7 @@ test("welfare seating uses unique real cushion positions and grounded transition
  const rig=createStaffRig("operator","seat-test","campus"),gs=new Set(),ms=new Set();
  rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
  try{
-  for(const kind of ["angolo-lettura","poltrona","divano","tavolo-mensa"])for(let i=0;i<=20;i++){
+  for(const kind of ["angolo-lettura","poltrona","divano","tavolo-mensa","tavolo-gioco"])for(let i=0;i<=20;i++){
    poseSeatedStaff(rig,kind,height,i/20,i/3);
    rig.root.updateMatrixWorld(true);
    const soles=rig.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y);

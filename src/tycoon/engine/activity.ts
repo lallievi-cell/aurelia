@@ -1,5 +1,5 @@
 import { campusNavigation, doorRoute, type Cell } from "@/tycoon/engine/navigation";
-import { serviceBlock, lessonDesk, classroomService, gearOn, gearOperational, qcRack, productionStatus, qcRoomCapacity, roomOnline, researchPlan, type Game, type Room } from "@/tycoon/model";
+import { wellnessService, serviceBlock, lessonDesk, classroomService, gearOn, gearOperational, qcRack, productionStatus, qcRoomCapacity, roomOnline, researchPlan, type Game, type Room } from "@/tycoon/model";
 import { roomIssue } from "@/tycoon/engine/guidance";
 export type Activity = {kind:"idle"|"making"|"checking"|"waiting"|"blocked";label:string;machineIds:string[];crewWorking:boolean};
 const productionRooms = ["pilot","plant","sterile"];
@@ -9,6 +9,27 @@ export function roomActivity(g:Game,room:Room):Activity|null{
   if(room.type==="warehouse"&&(room.inbound||room.receipt?.week===g.week)){
     if(room.receipt?.week===g.week&&!room.receipt.issue)return {kind:"making",label:"Scarico completato",machineIds:["pianificatore","accettazione"],crewWorking:false};
     if(room.inbound)return {...idle,label:"Scarico · sett. "+room.inbound.due,kind:"waiting"};
+  }
+  if(room.type==="wellness"){
+    const {guest,block,returnWeek}=wellnessService(g,room);
+    if(block)return {...idle,kind:"blocked",label:block};
+    if(!guest)return {...idle,label:"Centro pronto"};
+    if(guest.recovery?.returning)return {...idle,label:"Rientro in reparto"};
+    return {kind:"making",label:"Recupero · sett. "+returnWeek,machineIds:["postazione-recupero","console-appuntamenti"],crewWorking:true};
+  }
+  if(room.type==="arcade"){
+    if(!roomOnline(g,room)||room.halt>0)return {...idle,kind:"blocked",label:room.halt>0?"In pausa":"Stanza scollegata"};
+    const activeIds=new Set<string>();
+    const visits=g.productionReport?.week===g.week?Object.values(g.productionReport.staffLoungeVisits??{}):[];
+    for(const v of visits){
+      if(v.roomId===room.id&&v.partnerId){
+        const defId=room.slots[v.stationIndex]?.item?.defId;
+        if(defId)activeIds.add(defId);
+      }
+    }
+    if(activeIds.size)return {kind:"making",label:"Partita in coppia",machineIds:[...activeIds],crewWorking:true};
+    const hasStation=room.slots.some((s,i)=>(s.item?.defId==="tavolo-gioco"||s.item?.defId==="cabinato")&&gearOn(g,room.id,i));
+    return hasStation?{...idle,label:"Sala pronta"}:{...idle,kind:"blocked",label:"Installa un gioco"};
   }
   if(room.type==="hr"||room.type==="cafe"){
     const block=serviceBlock(g,room);
