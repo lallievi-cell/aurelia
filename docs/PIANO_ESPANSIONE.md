@@ -175,3 +175,5 @@ Prima di creare un nuovo ID, indicare in una scheda di implementazione la scelta
 **21 dicembre 2026 · [M4a.1](implementation/M4a.1.md).** Monitoraggio e Manutenzione portano a 33 le tecnologie. Aggiunta l’Officina con tecnico, prevenzione e riparazione. Seguono S1 Tutoraggio e S2 Didattica pratica.
 
 **21 dicembre 2026 · [M4a.2](implementation/M4a.2.md).** Tutoraggio e Didattica pratica portano a 35 le tecnologie. Due postazioni e due supporti facoltativi per la formazione. Seguono P2 Piano turni e S4 Specializzazione.
+
+**21 dicembre 2026 · [M4a.3](implementation/M4a.3.md).** Piano turni e Specializzazione portano a 37 le tecnologie. Due postazioni e due supporti in Locale pilota e Aula. Seguono S5 Selezione mirata e S7 Pause brevi.

@@ -9,6 +9,8 @@ export const TECHNOLOGY_PORTRAITS:Record<TechId,PortraitSpec>={
  gmp:{props:[p("armadietti")],accent:"#b9d1c3",motif:"Vestizione e procedure GMP"},
  acquisti:{props:[p("transpallet")],accent:"#d6ba87",motif:"Logistica dei materiali"},
  benessere:{props:[p("angolo-lettura")],accent:"#edbb6a",motif:"Pausa di lettura"},
+ turni:{props:[p("tabellone-turni")],accent:"#efbb53",motif:"Turno prenotato"},
+ specializzazione:{props:[p("banco-qualifiche")],accent:"#76c3aa",motif:"Qualifica di reparto"},
  tutoraggio:{props:[p("postazione-tutor")],accent:"#edbb6a",motif:"Affiancamento"},
  didattica:{props:[p("banco-coppie")],accent:"#68bfb2",motif:"Esercizi in coppia"},
  formazione:{props:[{id:"scrivania",x:-.48,scale:.85},{id:"registro",x:.55,z:-.25,scale:.7}],accent:"#e2c697",motif:"Postazione di formazione e registro"},

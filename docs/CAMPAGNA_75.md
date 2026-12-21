@@ -14,7 +14,7 @@
 
 Le 69 attrezzature comprendono già mobili funzionali. I 46 oggetti aggiuntivi sono contati a parte e una sola volta. Le finiture e le varianti di colore non contano come oggetti. Se due proposte finiscono per svolgere lo stesso lavoro, unirle e aggiornare i totali.
 
-**Avanzamento M4a.2** · Implementati R2, S3, I1, I2, [S1 e S2](implementation/M4a.2.md). La tabella sopra conserva la base M3.4i. Lo stato corrente è nell’[inventario](CONTENT_INVENTORY.md). Restano 40 tecnologie proposte. Seguono P2 e S4.
+**Avanzamento M4a.3** · Implementati R2, S3, I1, I2, [S1 e S2](implementation/M4a.2.md), [P2 e S4](implementation/M4a.3.md). La tabella sopra conserva la base M3.4i. Lo stato corrente è nell’[inventario](CONTENT_INVENTORY.md). Restano 38 tecnologie proposte. Seguono S5 e S7.
 
 ## Ordine di lavoro
 

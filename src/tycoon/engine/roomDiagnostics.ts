@@ -21,6 +21,7 @@ export function roomDiagnostics(g:Game,room:Room):RoomDiagnostic[]{
  if(room.type==="classroom"){
   const missing=["docente","lavagna-aula"].filter(id=>!room.slots.some(s=>s.item?.defId===id));
   const mode=g.staff.find(s=>s.roomId===room.id&&s.course&&!s.course.returning)?.course?.mode;
+  if(g.staff.some(s=>s.roomId===room.id&&s.course?.target&&!s.course.returning)&&!on("banco-qualifiche"))missing.push("banco-qualifiche");
   if(mode&&!on(lessonDesk(mode)))missing.push(lessonDesk(mode));
   if(missing.length)add("classroom-gear","blocked","Completa l’aula",missing.map(id=>gearDef(id).name).join(" e ")+".",equipment());
  }

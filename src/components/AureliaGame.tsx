@@ -1,5 +1,5 @@
 import { staffJourney } from "@/tycoon/engine/staffJourney";
-import { Classroom, CourseOffer, CourseProgress } from "./atelier/Classroom";
+import { ShiftPanel, Classroom, CourseOffer, CourseProgress } from "./atelier/Classroom";
 import { matchesTechnology, technologyArea, TECHNOLOGY_AREAS, type TechnologyArea } from "@/tycoon/engine/technologyAreas";
 import { DecorPortrait } from "./atelier/DecorPortrait";
 import { hasLineRoutes } from "@/tycoon/engine/lineRoutes";
@@ -439,6 +439,7 @@ export function AureliaGame() {
       const assigned=next.staff.find(p=>p.roomId&&previous.staff.some(s=>s.id===p.id&&s.roomId!==p.roomId));
       if(built){soundBuild();notify(roomDef(built.type).name+" costruita","success","construction");}
       else if(hired)notify(hired.name+" · assunzione completata","success","personnel");
+      else if(assigned?.course?.target)notify(assigned.name+" · qualifica in corso","success","personnel");
       else if(assigned?.course?.partner)notify(assigned.name+" e "+next.staff.find(s=>s.id===assigned.course?.partner)?.name+" · iscrizione confermata","success","personnel");
       else if(assigned)notify(assigned.name+(assigned.course?" · iscrizione al corso confermata":" · assegnazione confermata"),"success","personnel");
       else {const event=equipmentEvents(previous,next)[0];if(event){
@@ -1322,6 +1323,7 @@ function RoomPanel({
         <div className="aurelia-room-condition aurelia-room-lead"><span data-testid="room-condition-emblem" data-condition={attention?"attention":"ready"} className="aurelia-room-condition-emblem" aria-hidden="true"><AtelierIcon name={attention?"warning":"check"}/></span><div className="aurelia-room-condition-copy"><h3>{status.title}</h3><p>{status.detail}</p></div></div>
         {primary&&<button type="button" className="aurelia-room-primary" data-testid="room-primary-action" onClick={()=>resolveDiagnostic(primary)}>{primary.label}<span aria-hidden="true">→</span></button>}
         <div className="aurelia-room-facts"><span data-testid="room-connection-state" data-connected={online}><AtelierIcon name={online?"check":"blocked"}/>{online?"Rete campus collegata":"Rete campus scollegata"}</span>{room.halt>0&&<span><AtelierIcon name="clock"/>Fermo · {room.halt} sett.</span>}</div>
+        <ShiftPanel game={game} room={room} apply={apply}/>
         <InfrastructurePanel game={game} room={room} apply={apply}/>
         {(room.type==="lounge"||room.type==="canteen")&&<WelfareService apply={apply} game={game} room={room}/>}
         <div className="aurelia-room-indicators">
@@ -2668,6 +2670,7 @@ function StaffInspector({game,member,apply,onRoom,onTeam,careerFirst=false,attir
  const seats=seatsFor(game,member);
  return <div data-testid="staff-inspector" data-staff-id={member.id} className="grid gap-3">
   <section className="aurelia-room-status grid gap-2">
+   {member.qualification&&<strong className="text-sm">◆ Qualifica · {roomDef(member.qualification).name}</strong>}
    <div className="aurelia-staff-context-hero" data-testid="staff-context-hero" data-pose={row?.pose??"idle"}><PersonnelPortrait game={game} member={member} attireOverride={attireOverride}/><div className="aurelia-staff-context-copy"><p className="aurelia-room-kicker">{ROLE_LABEL[member.role]} · Livello {member.skill}</p><strong className="aurelia-staff-context-name">{member.name}</strong><p data-testid="staff-inspector-pose" className="aurelia-staff-context-pose" data-pose={row?.pose??"idle"}>{member.course?courseStatus(game,member):staffPoseLabel[row?.pose??"idle"]}</p><p className="text-sm text-mist">{dutyOf(game,member)}</p></div></div>
    <div className="aurelia-room-indicators"><div><span>Energia</span><strong>{energy}%</strong><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:energy+"%"}}/></span></div><div><span>Morale</span><strong>{morale}%</strong><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:morale+"%"}}/></span></div><div><span>Abilità</span><strong>{member.skill}/6</strong></div></div>
   </section>

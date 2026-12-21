@@ -29,7 +29,7 @@ const palette:Record<Role,{coat:string;trousers:string;gloves:string;cover:strin
 };
 export function staffSeed(id:string){let h=2166136261;for(let i=0;i<id.length;i++)h=Math.imul(h^id.charCodeAt(i),16777619);return (h>>>0)/4294967296;}
 export const STAFF_RIG_VERSION=13;
-export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultStaffAttire(role),name="",repairKit=false):StaffRig{
+export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultStaffAttire(role),name="",repairKit=false,badge=""):StaffRig{
  const seed=staffSeed(id),base=palette[role],root=new THREE.Group(),body=new THREE.Group();
  const gmp=attire==="gmp",office=attire==="campus";
  const identity=staffIdentity(id,name),hair=identity.hairColor,shape=staffSilhouette(identity,attire);
@@ -163,6 +163,13 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
   legs.push({pivot:hip,joint:knee,end:ankle});
  }
  // Accessories are attached to the palm, not the scene or torso.
+ root.userData.qualification=badge;
+ if(badge){
+   const enamel=mat(badge==="qc"?"#4ba7e1":badge==="discovery"?"#9664c4":badge==="plant"?"#de753b":badge==="sterile"?"#49b89a":"#f3bf3e");
+   cube(body,dark,-.075,.744,.125,.095,.095,.019).rotation.z=Math.PI/4;
+   cube(body,enamel,-.075,.744,.139,.074,.074,.014).rotation.z=Math.PI/4;
+   cube(body,paper,-.075,.744,.148,.029,.029,.009).name="qualification-badge";
+ }
  const hand=arms[1]!.end;
  root.userData.repairKit=repairKit;
  if(repairKit&&role==="operator"){
