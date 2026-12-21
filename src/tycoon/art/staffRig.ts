@@ -305,8 +305,13 @@ export function poseSeatedStaff(rig:StaffRig,kind:SeatKind,height:number,blend:n
  rig.head.rotation.x=.07*b+.12*eat-.09*sip-.08*settle;
  rig.head.rotation.y=(rig.seed<.5?-1:1)*.34*look;
  rig.marker.position.y=1.28+legs.bodyY;
+ if(kind==="lesson"){
+   rig.root.userData.pose="working";
+   rig.head.rotation.x=.18;
+   for(const arm of rig.arms){arm.pivot.rotation.x=-.93;arm.joint.rotation.x=-.65;}
+ }
  rig.root.userData.seatBlend=b;
- rig.root.userData.seatedActivity=b>.95?(reduced?"relax":a.gesture):null;
+ rig.root.userData.seatedActivity=b>.95?(kind==="lesson"?"study":reduced?"relax":a.gesture):null;
 }
 
 /** Small one-handed expressive beat; does not displace the body or a held prop. */

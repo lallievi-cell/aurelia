@@ -65,6 +65,8 @@ export type TechId =
   | "monitoraggio"
   | "manutenzione"
   | "benessere"
+  | "tutoraggio"
+  | "didattica"
   | "formazione"
   | "commerciale"
   | "campioni"
@@ -158,7 +160,7 @@ export type Staff = {
   energy?: number;
   resting?: boolean;
   veteran?: VeteranPerk;
-  course?: { home:string|null; modules:number; returning?:boolean };
+  course?: { mode?:LessonMode; partner?:string; second?:boolean; home:string|null; modules:number; returning?:boolean };
 };
 export type Client = { id: string; name: string; trust: number; taste: Tier; note: string; last: number };
 export type ContractKind="routine"|"rush"|"specialist";
@@ -418,6 +420,8 @@ export const TECH: TechDef[] = [
   { id: "gmp", era: "early", branch: "casa", name: "GMP di base", blurb: "Apre lo spogliatoio. La qualità sale di 4.", deep: "Con gli armadietti, uno scarto è un filo più raro.", cash: 28_000, sci: 5, need: [] },
   { id: "acquisti", era: "early", branch: "casa", name: "Ufficio acquisti", blurb: "Amplia il magazzino e sblocca transpallet e banco accettazione. Nel campus esteso le tratte brevi accelerano i nuovi ordini.", deep: "API, solvente ed eccipiente costano il 4% in meno.", cash: 24_000, sci: 4, need: [] },
   { id: "benessere", era: "mid", branch: "casa", name: "Benessere", blurb: "Angolo lettura e Leggio riviste in Sala relax. Pause più lunghe per recuperare 3 punti di morale.", deep: "Ogni lettura recupera 5 punti di morale anziché 3.", cash: 50_000, sci: 6, need: ["formazione"] },
+  { id: "tutoraggio", era: "mid", branch: "casa", name: "Tutoraggio", blurb: "Affianca un esperto all’allievo. Una lezione al 60% della quota interna.", deep: "La quota scende al 45% del corso interno.", cash: 35_000, sci: 4, need: ["formazione"] },
+  { id: "didattica", era: "mid", branch: "casa", name: "Didattica pratica", blurb: "Due ruoli diversi crescono insieme in due lezioni. Risparmia il 20% su entrambe le quote.", deep: "Risparmia il 35% sulle due quote interne.", cash: 65_000, sci: 8, need: ["tutoraggio"] },
   { id: "formazione", era: "early", branch: "casa", name: "Formazione", blurb: "Forma subito il personale o costruisci un’aula dopo il primo lotto.", deep: "Formare costa il 15% in meno.", cash: 20_000, sci: 4, need: [] },
   { id: "commerciale", era: "early", branch: "casa", name: "Sala contratti", blurb: "In direzione entra la sala. Un commerciale lì alza la paga dell'8%.", deep: "Lo stesso commerciale porta l'aumento all'11%.", cash: 30_000, sci: 5, need: ["gmp"] },
   { id: "reattore50", era: "early", branch: "impianto", name: "Reattore 50 L", blurb: "Il pilota sale di livello e regge i contratti standard.", deep: "Il locale pilota lavora il 6% più svelto.", cash: 70_000, sci: 8, need: ["gmp"] },
@@ -452,7 +456,7 @@ export const TECH: TechDef[] = [
 
 export const ROOMS: RoomDef[] = [
   { type: "canteen", name: "Mensa", blurb: "Tavoli e bancone ristoro per recuperare energia e migliorare il morale, con quattro posti per tavolo.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 55_000, upkeep: 1_200, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: null, max: 3, role: null, roleLabel: "", need: {} },
-  { type: "classroom", name: "Aula di formazione", blurb: "Una persona alla volta. Installa postazione docente e lavagna. Il simulatore dimezza le lezioni.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 48_000, upkeep: 900, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "formazione", max: 1, role: null, roleLabel: "1 partecipante", need: {} },
+  { type: "classroom", name: "Aula di formazione", blurb: "Installa docente e lavagna. Scegli fra simulatore, tutor o banco per due.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 48_000, upkeep: 900, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "formazione", max: 1, role: null, roleLabel: "1 o 2 partecipanti", need: {} },
   { type: "lounge", name: "Sala relax", blurb: "Poltrona per la velocità, divano per due o lettura per il morale.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 30_000, upkeep: 300, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: null, max: 4, role: null, roleLabel: "", need: {} },
   { type: "hq", name: "Direzione", blurb: "Già in piedi.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 0, upkeep: 12_000, parcels: ["fondazione"], tech: null, max: 1, role: "commercial", roleLabel: "Commerciali", need: {} },
   { type: "gown", name: "Spogliatoio", blurb: "Serve prima dell'impianto e della suite.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 40_000, upkeep: 2_000, parcels: ["fondazione", "produzione"], tech: "gmp", max: 1, role: null, roleLabel: "", need: { 2: "badge" } },
@@ -477,6 +481,8 @@ export const ROOMS: RoomDef[] = [
 ];
 
 export const GEAR: GearDef[] = [
+  { id: "postazione-tutor", name: "Postazione tutor", kind: "furn", room: "classroom", tech: "tutoraggio", cost: 18_000, upkeep: 250, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "banco-coppie", name: "Banco esercizi a coppie", kind: "furn", room: "classroom", tech: "didattica", cost: 26_000, upkeep: 350, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "docente", name: "Postazione docente", kind: "machine", room: "classroom", tech: "formazione", cost: 16_000, upkeep: 0, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "lavagna-aula", name: "Lavagna didattica", kind: "furn", room: "classroom", tech: "formazione", cost: 8_000, upkeep: 0, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "simulatore", name: "Simulatore", kind: "machine", room: "classroom", tech: "formazione", cost: 34_000, upkeep: 400, kw: 2, supply: 0, maxLevel: 1, limit: 1 },
@@ -1287,7 +1293,7 @@ export function canBuyRoomDecor(g: Game, roomId: string, decorId: RoomDecorId): 
   const zoneIssue = decorZoneBlock(room.type, def);
   if (zoneIssue) return zoneIssue;
   if (def.tech && !hasTech(g, def.tech)) return `Richiede: ${techDef(def.tech).name}`;
-  if((def.tech==="ideazione"||def.tech==="benessere"||def.tech==="monitoraggio"||def.tech==="manutenzione")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
+  if((def.tech==="ideazione"||def.tech==="benessere"||def.tech==="monitoraggio"||def.tech==="manutenzione"||def.tech==="tutoraggio"||def.tech==="didattica")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
   if ((room.decor?.length ?? 0) >= MAX_ROOM_DECOR) return `Spazio decori pieno (${MAX_ROOM_DECOR}/${MAX_ROOM_DECOR}).`;
   if (g.cash < def.cost) return `Liquidità insufficiente (serve ${euro(def.cost)}).`;
   if (!decorFitsInRoom(roomDecorLayout(g,room).options, decorId))
@@ -1797,6 +1803,10 @@ function useOf(g: Game, id: TechId) {
       return hasGear(g, "transpallet") || hasGear(g, "accettazione") ? null : "Compra il transpallet o il banco accettazione.";
     case "benessere":
       return loungeSeats(g).some(s=>s.reading) ? null : "Attiva un Angolo lettura in Sala relax.";
+    case "tutoraggio":
+      return operationalLevel(g,"postazione-tutor")?null:"Attiva una Postazione tutor.";
+    case "didattica":
+      return operationalLevel(g,"banco-coppie")?null:"Attiva un Banco esercizi a coppie.";
     case "formazione":
       return g.staff.some((s) => s.skill >= 4) ? null : "Forma qualcuno almeno ad abilità 4.";
     case "commerciale":
@@ -1916,6 +1926,8 @@ export function dismiss(g: Game, id: string) {
   const next = structuredClone(g) as Game;
   const gone = next.staff.find((s) => s.id === id);
   if (!gone) return g;
+  const partner=lessonPartner(next,gone);
+  if(partner?.course)partner.course.returning=true;
   next.staff = next.staff.filter((s) => s.id !== id);
   postCash(next, "staff", -(gone.salary * 2));
   pushLog(next, `${gone.name} esce. Liquidazione ${euro(gone.salary * 2)}.`, "info");
@@ -1959,14 +1971,66 @@ export function train(g: Game, id: string) {
   return next;
 }
 
+export type LessonMode="tutor"|"pair";
+export const lessonDesk=(mode:LessonMode)=>mode==="tutor"?"postazione-tutor":"banco-coppie";
+export function lessonPartner(g:Game,s:Staff){
+  const c=s.course;
+  if(!c?.mode||!c.partner)return undefined;
+  return g.staff.find(p=>p.id!==s.id&&p.id===c.partner&&p.roomId===s.roomId&&p.course?.partner===s.id&&p.course.mode===c.mode);
+}
 export function classroomService(g:Game,room:Room){
   const active=(id:string)=>room.slots.some((s,i)=>s.item?.defId===id&&gearOn(g,room.id,i));
-  const student=g.staff.find(s=>s.roomId===room.id&&s.course);
+  const occupants=g.staff.filter(s=>s.roomId===room.id&&s.course);
+  const student=occupants.find(s=>!s.course?.second)??occupants[0];
+  const mode=student?.course?.mode;
+  const partner=student&&lessonPartner(g,student);
   const block=room.type!=="classroom"?"Seleziona un’aula.":
     !roomOnline(g,room)?"Collega l’aula alla direzione.":room.halt>0?"Aula in pausa.":
     !active("docente")?"Installa e alimenta la postazione docente (1 kW).":
-    !active("lavagna-aula")?"Installa la lavagna didattica.":null;
-  return {student,block,rate:block?0:active("simulatore")?2:1};
+    !active("lavagna-aula")?"Installa la lavagna didattica.":
+    mode&&!active(lessonDesk(mode))?"Ripristina "+gearDef(lessonDesk(mode)).name+".":
+    mode&&!partner&&!student.course?.returning?"Manca il secondo partecipante. Interrompi il corso.":null;
+  const rate=block?0:mode==="pair"?1:mode==="tutor"||active("simulatore")?2:1;
+  return {student,partner,mode,occupants,block,rate};
+}
+export function compatiblePartner(s:Staff,p:Staff,mode:LessonMode){
+  if(p.id===s.id||p.course||s.course||s.skill>=6)return false;
+  return mode==="tutor"?!!p.roomId&&p.skill>=4&&p.skill>s.skill:p.skill<6&&s.role!==p.role;
+}
+export function jointQuote(g:Game,room:Room,s:Staff,p:Staff,mode:LessonMode){
+  const tutor=mode==="tutor",tech=tutor?"tutoraggio":"didattica";
+  const share=(tutor ? .60 : .80)-(hasMastery(g,tech) ? .15 : 0);
+  const fee=(person:Staff)=>Math.round(trainCost(g,person.skill)*BALANCE.training.feeShare*share);
+  const cost=fee(s)+(tutor?0:fee(p));
+  const {student,block}=classroomService(g,room);
+  const homes=g.rooms.filter(r=>r.id===s.roomId||r.id===p.roomId);
+  const absent=homes.map(r=>{
+    const people=[s,p].filter(person=>person.roomId===r.id);
+    const covered=staffIn(g,r.id).some(worker=>!people.includes(worker)&&!worker.course&&g.staffMotion?.[worker.id]?.state==="arrived");
+    return {name:roomDef(r.type).name,count:people.length,empty:!covered};
+  });
+  const reason=!g.stats.batches||!hasTech(g,"formazione")||!hasTech(g,tech)?"Completa la ricerca e consegna il primo lotto.":
+    student?"Aula già occupata.":block||
+    (!compatiblePartner(s,p,mode)?tutor?"Serve un tutor in servizio di livello 4 o superiore e più esperto.":"Scegli due ruoli diversi sotto il livello 6.":
+    !room.slots.some((slot,i)=>slot.item?.defId===lessonDesk(mode)&&gearOn(g,room.id,i))?"Installa "+gearDef(lessonDesk(mode)).name+".":
+    homes.some(r=>!roomOnline(g,r))?"Collega entrambi i reparti.":g.cash<cost?"Cassa insufficiente.":null);
+  return {cost,absent,reason};
+}
+export function startJointCourse(g:Game,roomId:string,id:string,other:string,mode:LessonMode):Game|string{
+  const next=structuredClone(g),room=next.rooms.find(r=>r.id===roomId&&r.type==="classroom");
+  const s=next.staff.find(m=>m.id===id),p=next.staff.find(m=>m.id===other);
+  if(!room||!s||!p||!["tutor","pair"].includes(mode))return "Seleziona aula e partecipanti.";
+  const q=jointQuote(next,room,s,p,mode);
+  if(q.reason)return q.reason;
+  for(const member of [s,p]){
+    member.course={home:member.roomId,modules:0,mode,partner:member===s?p.id:s.id,second:member===p};
+    member.roomId=roomId;
+  }
+  refreshStaffMotion(next);
+  if([s,p].some(m=>next.staffMotion?.[m.id]?.state==="blocked"))return "Libera entrambi i percorsi verso l’aula.";
+  postCash(next,"staff",-q.cost);
+  pushLog(next,(mode==="tutor"?"Tutoraggio":"Esercitazione")+" · "+s.name+" e "+p.name+" · "+euro(q.cost),"info");
+  return next;
 }
 export function courseQuote(g:Game,room:Room,s:Staff){
   const {student,block,rate}=classroomService(g,room);
@@ -1995,6 +2059,8 @@ export function startCourse(g:Game,roomId:string,id:string):Game|string{
 export function withdrawCourse(g:Game,id:string):Game|string{
   const next=structuredClone(g),s=next.staff.find(s=>s.id===id);
   if(!s?.course||s.course.modules>=2||s.course.returning)return "Nessun corso da interrompere.";
+  const partner=lessonPartner(next,s);
+  if(partner?.course)partner.course.returning=true;
   s.course.returning=true;
   pushLog(next,s.name+" ha interrotto il corso senza rimborso.","info");
   prepareCourseReturns(next);
@@ -2006,9 +2072,11 @@ export function courseStatus(g:Game,s:Staff){
   if(!c||!room)return "";
   if(g.staffMotion?.[s.id]?.state==="blocked")return "Percorso interrotto. Ripristina il collegamento.";
   if(c.returning)return "Rientro al reparto in corso.";
-  if(c.modules===2)return "Corso completato. Rientro la prossima settimana.";
+  if(c.modules===2)return c.mode==="tutor"&&c.second?"Tutoraggio completato. Rientro la prossima settimana.":"Corso completato. Rientro la prossima settimana.";
   const {block}=classroomService(g,room);
   if(block)return "Corso sospeso. "+block;
+  const partner=lessonPartner(g,s);
+  if(partner&&g.staffMotion?.[s.id]?.state==="arrived"&&g.staffMotion?.[partner.id]?.state!=="arrived")return "In attesa di "+partner.name+".";
   return g.staffMotion?.[s.id]?.state==="walking"?"In cammino verso l’aula.":"In aula · "+c.modules+"/2 moduli completati.";
 }
 function prepareCourseReturns(g:Game){
@@ -2026,9 +2094,10 @@ function prepareCourseReturns(g:Game){
 function finishCourseReturns(g:Game){
   for(const s of g.staff){
     if(s.course?.returning&&g.staffMotion?.[s.id]?.state==="arrived"){
-      s.roomId=s.course.home;
+      const home=g.rooms.find(r=>r.id===s.course?.home);
+      s.roomId=home&&staffIn(g,home.id).length<slotsFor(home)?home.id:null;
       delete s.course;
-      pushLog(g,s.name+" è di nuovo in servizio.","good");
+      pushLog(g,s.name+(s.roomId?" è di nuovo in servizio.":" torna disponibile in direzione."),"good");
     }
   }
 }
@@ -2038,17 +2107,22 @@ function teachCourses(g:Game){
     if(!c||c.returning||c.modules>=2||staffWorkFraction(g,s.id)<0.5)continue;
     const room=g.rooms.find(r=>r.id===s.roomId&&r.type==="classroom");
     if(!room)continue;
-    const {rate}=classroomService(g,room);
-    if(!rate)continue;
-    c.modules=Math.min(2,c.modules+rate);
-    g.productionReport!.staffWorkTime![s.id]=0.5;
-    if(c.modules===2&&s.skill<6){
-      s.xp=Math.max(s.xp??0,xpForSkill(s.skill));
-      s.skill++;
-      s.salary=Math.round(s.salary*1.08);
-      pushLog(g,s.name+" completa il corso. Abilità "+s.skill+".","good");
-      addFloating("Livello "+s.skill,"gold",room.c,room.r);
-    }
+    const {rate,partner,student}=classroomService(g,room);
+    if(!rate||student!==s)continue;
+    if(partner&&(partner.course?.returning||staffWorkFraction(g,partner.id)<0.5))continue;
+    for(const member of partner?[s,partner]:[s])teachModule(g,room,member,rate);
+  }
+}
+function teachModule(g:Game,room:Room,s:Staff,rate:number){
+  const c=s.course!;
+  c.modules=Math.min(2,c.modules+rate);
+  g.productionReport!.staffWorkTime![s.id]=0.5;
+  if(c.modules===2&&s.skill<6&&!(c.mode==="tutor"&&c.second)){
+    s.xp=Math.max(s.xp??0,xpForSkill(s.skill));
+    s.skill++;
+    s.salary=Math.round(s.salary*1.08);
+    pushLog(g,s.name+" completa il corso. Abilità "+s.skill+".","good");
+    addFloating("Livello "+s.skill,"gold",room.c,room.r);
   }
 }
 
@@ -4280,6 +4354,8 @@ export function gearNote(id: string) {
   const notes: Record<string, string> = {
     docente:"Videolezioni per una persona alla volta. Servono anche una lavagna e 1 kW.",
     "lavagna-aula":"Necessaria insieme alla postazione docente. Il corso dura due lezioni.",
+    "postazione-tutor":"Una lezione con un esperto in servizio di livello almeno 4 e superiore all’allievo. Solo l’allievo avanza.",
+    "banco-coppie":"Due persone di ruoli diversi, due lezioni. Entrambe salgono di livello.",
     simulatore:"Con 2 kW svolgi entrambi i moduli in una lezione. Senza corrente il corso continua a ritmo normale.",
     "tavolo-mensa":"Quattro posti per le pause automatiche. Richiede un bancone ristoro operativo nella stessa mensa.",
     "bancone-mensa":"Rende utilizzabili i tavoli della mensa; recupero energia rapido, richiede 1 kW.",
@@ -4342,7 +4418,7 @@ export function gearNote(id: string) {
 }
 
 export function roomLevelNote(type: RoomType) {
-  if(type==="classroom")return "Un partecipante alla volta. Solo il simulatore accelera il corso.";
+  if(type==="classroom")return "Terzo posto a scelta tra simulatore, tutor e banco a coppie.";
   if(type==="canteen"||type==="lounge")return "La capacità dipende dai posti installati, non dal livello della stanza.";
   if (type === "pilot" || type === "plant" || type === "sterile") return "Ogni livello rende la linea circa il 6% più svelta. Il mantenimento sale. Al 3 entra un posto in più.";
   if (type === "warehouse") return "Gli scaffali tengono di più. Il mantenimento sale. Al 3 entra un posto in più.";

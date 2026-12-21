@@ -173,3 +173,5 @@ Prima di creare un nuovo ID, indicare in una scheda di implementazione la scelta
 **21 dicembre 2026 · [M3.4j.2](implementation/M3.4j.2.md).** Benessere porta a 31 le tecnologie. Angolo lettura, Leggio riviste e cinque elementi estetici. Segue M4a.1 con il Quadro consumi e poi l’Officina manutenzione.
 
 **21 dicembre 2026 · [M4a.1](implementation/M4a.1.md).** Monitoraggio e Manutenzione portano a 33 le tecnologie. Aggiunta l’Officina con tecnico, prevenzione e riparazione. Seguono S1 Tutoraggio e S2 Didattica pratica.
+
+**21 dicembre 2026 · [M4a.2](implementation/M4a.2.md).** Tutoraggio e Didattica pratica portano a 35 le tecnologie. Due postazioni e due supporti facoltativi per la formazione. Seguono P2 Piano turni e S4 Specializzazione.

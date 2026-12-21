@@ -599,8 +599,8 @@ test("M1.2 new quotes distinguish routine, urgent and specialist terms and prese
 const catalog=load("src/tycoon/engine/catalog.ts");
 test("C1.1 all existing catalog definitions pass reference and graph validation",()=>{
   assert.equal(model.ROOMS.length,23);
-  assert.equal(model.GEAR.length,75);
-  assert.equal(model.TECH.length,33);
+  assert.equal(model.GEAR.length,77);
+  assert.equal(model.TECH.length,35);
   assert.deepEqual(catalog.catalogErrors(),[]);
   const broken=structuredClone(model.TECH);
   broken[0].need=[broken[0].id];
@@ -4163,4 +4163,99 @@ test("I2 free recovery this week takes neither parts nor technician time",()=>{
   assert.equal(serviceRoom(next,shop).serviceLog,undefined);
   assert.equal(next.staffMotion[op].traversed.length,1);
   assert.equal(next.cash,model.tick(control).cash);
+});
+
+function jointCampus(mode){
+  const {g,room,op,qa,home}=trainingCampus();
+  g.science=60;
+  qa.skill=5;
+  assert.equal(typeof model.buyTech(g,"didattica"),"string");
+  const tutor=model.buyTech(g,"tutoraggio");
+  assert.equal(tutor.science,56);
+  const trained=model.buyTech(tutor,"didattica");
+  assert.equal(trained.science,48);
+  const ready=model.installGear(trained,room,2,model.lessonDesk(mode));
+  assert.equal(typeof ready,"object");
+  return {ready,room,op,qa,home};
+}
+const pupil=(game,id)=>game.staff.find(s=>s.id===id);
+test("S1 an expert forgoes service for one lesson and gains neither salary nor skill",()=>{
+  const {ready,room,op,qa}=jointCampus("tutor");
+  const fee=model.courseQuote(ready,ready.rooms.at(-1),op).cost;
+  const start=model.startJointCourse(ready,room,op.id,qa.id,"tutor");
+  assert.equal(ready.cash-start.cash,Math.round(fee*.60));
+  assert.equal(model.qcCapacity(start),0);
+  assert.equal(model.staffIn(start,op.roomId).length,0);
+  assert.equal(typeof model.startCourse(start,room,op.id),"string");
+  const done=model.tick(start);
+  for(const s of [op,qa]){
+    assert.equal(pupil(done,s.id).course.modules,2);
+    assert.equal(done.productionReport.staffWorkTime[s.id],.5);
+  }
+  assert.equal(pupil(done,qa.id).skill,qa.skill);
+  assert.equal(pupil(done,qa.id).salary,qa.salary);
+  assert.equal(pupil(done,op.id).skill,op.skill+1);
+  const back=model.tick(model.normalize(JSON.parse(JSON.stringify(done))));
+  for(const s of [op,qa])assert.equal(pupil(back,s.id).roomId,s.roomId);
+  assert.ok(model.qcCapacity(back)>0);
+  ready.mastered.push("tutoraggio");
+  assert.equal(ready.cash-model.startJointCourse(ready,room,op.id,qa.id,"tutor").cash,Math.round(fee*.45));
+  pupil(ready,qa.id).skill=3;
+  assert.equal(typeof model.startJointCourse(ready,room,op.id,qa.id,"tutor"),"string");
+});
+test("S2 simultaneous lessons suspend together, resume once and restore individual assignments",()=>{
+  const {ready,room,op,qa}=jointCampus("pair");
+  const fee=[op,qa].reduce((n,s)=>n+Math.round(.8*model.courseQuote(ready,ready.rooms.at(-1),s).cost),0);
+  const start=model.startJointCourse(ready,room,op.id,qa.id,"pair");
+  assert.equal(ready.cash-start.cash,fee);
+  const first=model.tick(start);
+  assert.equal(model.classroomService(first,first.rooms.at(-1)).occupants.length,2);
+  assert.equal(presentation.staffPresentation(first).filter(row=>row.pose==="working"&&row.stationIndex===2).length,2);
+  assert.ok(activity.roomActivity(first,first.rooms.at(-1)).machineIds.includes("banco-coppie"));
+  const stopped=model.tick(model.removeGear(first,room,2));
+  for(const s of [op,qa])assert.equal(pupil(stopped,s.id).course.modules,1);
+  const cut=model.tick(model.removeCorridor(first,3,5));
+  for(const s of [op,qa])assert.equal(pupil(cut,s.id).course.modules,1);
+  const loaded=model.normalize(JSON.parse(JSON.stringify(stopped)));
+  const done=model.tick(model.installGear(loaded,room,2,"banco-coppie"));
+  const returned=model.tick(done);
+  for(const s of [op,qa]){
+    assert.equal(pupil(done,s.id).course.modules,2);
+    assert.equal(pupil(returned,s.id).skill,s.skill+1);
+    assert.equal(pupil(returned,s.id).salary,Math.round(s.salary*1.08));
+    assert.equal(pupil(returned,s.id).roomId,s.roomId);
+  }
+  assert.equal(done.lastWeekSummary.cashFlow.reconciliation,0);
+});
+test("S2 no duplicate enrolment, no partial charge, no abandoned partner after withdrawal or dismissal",()=>{
+  const {ready,room,op,qa}=jointCampus("pair");
+  const enter=game=>model.startJointCourse(game,room,op.id,qa.id,"pair");
+  assert.equal(typeof enter({...ready,cash:0}),"string");
+  assert.equal(typeof enter(model.removeGear(ready,room,2)),"string");
+  assert.equal(typeof model.startJointCourse(ready,room,op.id,op.id,"pair"),"string");
+  const same=structuredClone(ready);
+  pupil(same,qa.id).role=op.role;
+  assert.equal(typeof enter(same),"string");
+  const first=model.tick(enter(ready));
+  const stop=model.withdrawCourse(first,qa.id);
+  assert.equal(stop.cash,first.cash);
+  const back=model.tick(stop);
+  for(const s of [op,qa]){
+    assert.equal(pupil(back,s.id).roomId,s.roomId);
+    assert.equal(pupil(back,s.id).skill,s.skill);
+  }
+  const gone=model.tick(model.dismiss(first,op.id));
+  assert.equal(pupil(gone,qa.id).roomId,qa.roomId);
+  assert.equal(pupil(gone,qa.id).skill,qa.skill);
+});
+test("S1 & S2 classroom supports are optional and limited to the training room",()=>{
+  const {ready,room,home}=jointCampus("pair");
+  for(const id of ["portabadge-tutor","portadispense"]){
+    assert.ok(model.canBuyRoomDecor(ready,home,id));
+    const bought=model.buyRoomDecor(ready,room,id);
+    assert.equal(ready.cash-bought.cash,1500);
+    assert.ok(model.roomDecorState(bought,bought.rooms.at(-1)).decor.includes(id));
+    assert.equal(model.roomComfort(bought.rooms.at(-1)).score,model.roomComfort(ready.rooms.at(-1)).score);
+    assert.ok(model.canBuyRoomDecor(bought,room,id));
+  }
 });

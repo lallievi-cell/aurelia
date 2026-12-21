@@ -439,6 +439,7 @@ export function AureliaGame() {
       const assigned=next.staff.find(p=>p.roomId&&previous.staff.some(s=>s.id===p.id&&s.roomId!==p.roomId));
       if(built){soundBuild();notify(roomDef(built.type).name+" costruita","success","construction");}
       else if(hired)notify(hired.name+" · assunzione completata","success","personnel");
+      else if(assigned?.course?.partner)notify(assigned.name+" e "+next.staff.find(s=>s.id===assigned.course?.partner)?.name+" · iscrizione confermata","success","personnel");
       else if(assigned)notify(assigned.name+(assigned.course?" · iscrizione al corso confermata":" · assegnazione confermata"),"success","personnel");
       else {const event=equipmentEvents(previous,next)[0];if(event){
         if(event.kind==="install"){soundInstall();notify("Attrezzatura installata","success","equipment");}

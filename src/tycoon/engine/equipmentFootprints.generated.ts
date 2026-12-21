@@ -88,6 +88,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "rotors": 0
     }
   ],
+  "banco-coppie": [
+    {
+      "width": 1.39,
+      "depth": 1.17,
+      "height": 1.15,
+      "rotors": 0
+    }
+  ],
   "banco-riparazioni": [
     {
       "width": 1.41,
@@ -539,6 +547,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "width": 1.22,
       "depth": 0.9,
       "height": 1.07,
+      "rotors": 0
+    }
+  ],
+  "postazione-tutor": [
+    {
+      "width": 1.39,
+      "depth": 1.17,
+      "height": 1.26,
       "rotors": 0
     }
   ],

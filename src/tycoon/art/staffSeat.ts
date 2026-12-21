@@ -2,7 +2,7 @@ import {idleRouteLength,idleSegmentClear,type IdleRoute} from "./staffIdleRoutes
 import type {BoundsXZ,PointXZ} from "./staffStance.ts";
 export const WELFARE_SEAT_TOP=.32;
 export const WELFARE_ASSET_SCALE=.82;
-export type SeatKind="angolo-lettura"|"poltrona"|"divano"|"tavolo-mensa";
+export type SeatKind="lesson"|"angolo-lettura"|"poltrona"|"divano"|"tavolo-mensa";
 export function welfareSeat(kind:string,index:number){
  if(!Number.isInteger(index)||index<0)return null;
  if((kind==="angolo-lettura"||kind==="poltrona")&&index===0)return {x:0,y:WELFARE_SEAT_TOP,z:.18,yaw:0,approachX:0,approachZ:.84};
