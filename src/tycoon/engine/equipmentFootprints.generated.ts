@@ -166,6 +166,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "rotors": 0
     }
   ],
+  "carrello-compatto": [
+    {
+      "width": 1.34,
+      "depth": 0.94,
+      "height": 1.19,
+      "rotors": 0
+    }
+  ],
   "carrello-modulare": [
     {
       "width": 1.32,
@@ -643,6 +651,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "width": 1.41,
       "depth": 0.99,
       "height": 1.36,
+      "rotors": 0
+    }
+  ],
+  "smistatore": [
+    {
+      "width": 1.41,
+      "depth": 0.99,
+      "height": 1.41,
       "rotors": 0
     }
   ],

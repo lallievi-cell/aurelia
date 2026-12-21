@@ -3,6 +3,7 @@ This is a source-level audit (not human or visual playtest). R0–R1.2 automated
 
 | System | Current evidence / issue | Decision | Package | Acceptance evidence |
 |---|---|---|---|---|
+| QC and logistics | [Local priority and short routes](implementation/M3.4i.md) | Choose a job for the first QC, save time on served shares | M3.4i | Reversal, restoration, offline state, mastery, distance, material conservation and legacy routing |
 | Pilot changeover | [Carrello modulare](implementation/M3.4h.md) | One first phase after a completed order | M3.4h | Active cart, mastery, restore, forecast, unchanged supplies, retries and later lots |
 | Research allocation | [Archivio studi](implementation/M3.4f.md) | Local knowledge bonus only on idle project capacity | M3.4f | Tech and gear costs, mastery, restore, project priority, halted room |
 | Break capacity | [Armchair and missed visits](implementation/M3.4e.md) | Report denied useful visits after checking free alternatives | M3.4e | Same routes, second room, seat competition, power loss, reload, seated pose and 60 campaigns |

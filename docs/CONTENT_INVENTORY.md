@@ -1,4 +1,8 @@
 # Content inventory — source audit, 2026-12-15
+## M3.4i · 21 dicembre 2026
+
+22 stanze, **69 attrezzature**, **29 tecnologie** e 9 arredi decorativi. [Smistatore e Carrello compatto](implementation/M3.4i.md) occupano rispettivamente un posto in QC e uno nel magazzino. Restano 31 nodi proposti.
+
 ## M3.4h · 21 dicembre 2026
 
 22 stanze, **67 attrezzature**, **27 tecnologie** e 9 arredi decorativi. [Carrello modulare](implementation/M3.4h.md) occupa un posto nel Locale pilota. Restano 33 nodi proposti.

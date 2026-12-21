@@ -10,6 +10,8 @@ export const TECHNOLOGY_PORTRAITS:Record<TechId,PortraitSpec>={
  acquisti:{props:[p("transpallet")],accent:"#d6ba87",motif:"Logistica dei materiali"},
  formazione:{props:[{id:"scrivania",x:-.48,scale:.85},{id:"registro",x:.55,z:-.25,scale:.7}],accent:"#e2c697",motif:"Postazione di formazione e registro"},
  commerciale:{props:[p("sala")],accent:"#e5c290",motif:"Sala di negoziazione"},
+ campioni:{props:[p("smistatore")],accent:"#e7b967",motif:"Priorità di controllo"},
+ movimentazione:{props:[p("carrello-compatto")],accent:"#e58860",motif:"Consegna di prossimità"},
  modulare:{props:[p("carrello-modulare")],accent:"#efbc71",motif:"Cambio commessa"},
  reattore50:{props:[p("reattore",2)],accent:"#87c7ca",motif:"Reattore pilota 50 L"},
  classeC:{props:[p("reattore-gmp")],accent:"#8ac1bc",motif:"Impianto GMP classe C"},

@@ -599,8 +599,8 @@ test("M1.2 new quotes distinguish routine, urgent and specialist terms and prese
 const catalog=load("src/tycoon/engine/catalog.ts");
 test("C1.1 all existing catalog definitions pass reference and graph validation",()=>{
   assert.equal(model.ROOMS.length,22);
-  assert.equal(model.GEAR.length,67);
-  assert.equal(model.TECH.length,27);
+  assert.equal(model.GEAR.length,69);
+  assert.equal(model.TECH.length,29);
   assert.deepEqual(catalog.catalogErrors(),[]);
   const broken=structuredClone(model.TECH);
   broken[0].need=[broken[0].id];
@@ -3813,4 +3813,81 @@ test("M3.4h · one local start per changeover, same supplies and no repeat on re
   }
   assert.equal(next.jobs.length,0);
   assert.equal(next.rooms.find(r=>r.id===line.id).changeoverReady,true);
+});
+
+test("M3.4i · local QC preference survives reload, replaces deadline order and expires after one lot",()=>{
+  let {g,lab}=peakCampus();
+  g.science=60;
+  assert.equal(typeof model.installGear(g,lab,1,"smistatore"),"string");
+  g=model.buyTech(g,"campioni");
+  assert.equal(g.pendingCash.at(-1).amount,-45000);
+  assert.equal(g.science,55);
+  assert.ok(model.masteryGate(g,"campioni"));
+  g=model.installGear(g,lab,1,"smistatore");
+  assert.equal(g.pendingCash.at(-1).amount,-32000);
+  assert.equal(typeof model.setQcPriority(g,lab,"unknown"),"string");
+  const priority=model.normalize(JSON.parse(JSON.stringify(model.setQcPriority(g,lab,"o21"))));
+  const baseline=model.tick(g),preferred=model.tick(priority);
+  assert.notEqual(baseline.productionReport.deliveries[0].jobId,"o21");
+  assert.equal(preferred.productionReport.deliveries[0].jobId,"o21");
+  assert.equal(preferred.productionReport.qcUsed,baseline.productionReport.qcUsed);
+  assert.equal(model.gearList(preferred,"smistatore")[0].item.priority,undefined);
+  const repeat=model.tick(model.masterTech(priority,"campioni"));
+  assert.equal(model.gearList(repeat,"smistatore")[0].item.priority.jobId,"o21");
+  for(const reset of [model.setQcPriority(priority,lab,null),model.removeGear(priority,lab,1)]){
+    assert.deepEqual(model.tick(reset).productionReport.deliveries,baseline.productionReport.deliveries);
+  }
+  const offline=model.removeGear(priority,lab,0);
+  assert.equal(model.gearOperational(offline,lab,1),false);
+  assert.equal(typeof model.setQcPriority(offline,lab,"o21"),"string");
+  assert.equal(model.tick(offline).productionReport.qcUsed,0);
+});
+
+test("M3.4i · compact cart saves only served shares, preserving distance, stocks and legacy routing",()=>{
+  let {g,line,depot,offer}=supplyCampus(false);
+  g.science=64;g=model.buyTech(g,"acquisti");
+  assert.equal(typeof model.installGear(g,depot.id,1,"carrello-compatto"),"string");
+  g=model.buyTech(g,"movimentazione");
+  assert.equal(g.pendingCash.at(-1).amount,-35000);
+  assert.equal(g.science,56);
+  const cart=model.installGear(g,depot.id,1,"carrello-compatto");
+  assert.equal(cart.pendingCash.at(-1).amount,-16000);
+  assert.equal(typeof model.installGear(cart,depot.id,2,"carrello-compatto"),"string");
+  assert.equal(model.capOf(g,"api"),model.capOf(cart,"api"));
+  const plan=supplyPlan(cart,line,{...offer,api:2,solvent:1,eccipient:1});
+  assert.equal(plan.routes[0].steps,4);
+  assert.equal(plan.routes[0].compact,true);
+  assert.equal(plan.saving,.055);
+  const signed=model.acceptOffer(cart,offer.id);
+  const old={...signed.jobs[0],supplyRouting:undefined};
+  assert.equal(supplyPlan(cart,line,old).saving,0);
+  const fast=model.tick(signed),slow=model.tick(model.acceptOffer(g,offer.id));
+  assert.ok(model.lotProgress(fast.jobs[0])>model.lotProgress(slow.jobs[0]));
+  for(const key of ["api","solvent","eccipient","vials"])assert.equal(fast[key],slow[key]);
+  assert.equal(fast.productionReport.supplies.length,1);
+  const classic=simulator.setupPilot(model.newGame("Classico","sintesi",1)).game;
+  classic.tech.push("acquisti");classic.science=60;
+  assert.match(model.techGate(classic,"movimentazione"),/campus esteso/);
+});
+
+test("M3.4i · compact distance limits count real steps even with a hand truck",()=>{
+  const {g,line,depot,offer}=supplyCampus();
+  g.tech.push("movimentazione");g.science=60;
+  for(const r of [5,6,8]){
+    let game=model.removeGear(g,depot.id,0);
+    for(let i=6;i<=r+1;i++)if(!game.tiles[i][3].corridor)game=model.placeCorridor(game,3,i);
+    game=model.placeRoom(game,"warehouse",0,r);
+    const id=game.rooms.at(-1).id;
+    game=model.installGear(game,id,0,"scaffale","api");
+    game=model.installGear(game,id,1,"carrello-compatto");
+    game=model.installGear(game,id,2,"transpallet");
+    const route=supplyPlan(game,line,offer).routes[0];
+    assert.equal(route.steps,r+1);
+    assert.equal(route.compact,r===5);
+    assert.equal(route.trolley,true);
+    const master=model.masterTech(game,"movimentazione");
+    assert.equal(supplyPlan(master,line,offer).routes[0].compact,true);
+    master.rooms.find(room=>room.id===id).halt=1;
+    assert.equal(supplyPlan(master,line,offer).routes.length,0);
+  }
 });

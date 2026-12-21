@@ -1,6 +1,10 @@
 # AURELIA — Master Game Design Document v3.0
 Design baseline 2026-12-15. Owner Luca. Status: approved direction (fun-first), proposed rules and balancing targets pending implementation and playtesting. This is the normative gameplay specification, not a description of features already shipped. Read with AGENTS.project.md, docs/ROADMAP.md, docs/DEVELOPMENT_STATUS.md and docs/SYSTEMS_MATRIX.md. Rules and values below supersede previous proposals when implemented; compatibility is mandatory.
 
+## Aggiornamento M3.4i · 21 dicembre 2026
+
+[Gestione campioni e Movimentazione](implementation/M3.4i.md) portano il catalogo a 29 tecnologie. Con lo Smistatore si può privilegiare un lotto rispetto alle scadenze concorrenti nello stesso QC. Il Carrello compatto premia i magazzini vicini alle linee del campus esteso. Il tempo risparmiato dipende dalla quota di materiali effettivamente servita. Entrambi competono con altri strumenti per lo spazio disponibile.
+
 ## Aggiornamento M3.4h · 21 dicembre 2026
 
 [Postazioni modulari](implementation/M3.4h.md) introduce una scelta per chi alterna commesse brevi. Il carrello installato nel Locale pilota riduce il tempo di avvio del primo lotto dopo una commessa del 20% o del 30% con padronanza. Resta invariato il lavoro degli altri lotti. Il risparmio si vede in Attività e rendimento. Il catalogo conta 27 tecnologie giocabili sulle 60 previste.
