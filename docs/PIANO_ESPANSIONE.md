@@ -156,3 +156,6 @@ Prima di creare un nuovo ID, indicare in una scheda di implementazione la scelta
 
 
 **21 dicembre 2026 · [M3.4g](implementation/M3.4g.md).** Atlante e catalogo condividono sette aree. Restano 26 tecnologie e 66 attrezzature. La selezione evidenzia il percorso e permette di raggiungere il primo requisito. M3.4h aggiungerà P1 e il carrello modulare con confronto dei tempi tra ordini.
+
+
+**21 dicembre 2026 · [M3.4h](implementation/M3.4h.md).** P1 Postazioni modulari e Carrello modulare portano il catalogo a 27 tecnologie e 67 attrezzature. Seguono M3.4i Q1 Gestione campioni e L1 Movimentazione. Verificare che gli sblocchi si distinguano dal portacampioni e dal transpallet già presenti.

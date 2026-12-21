@@ -166,6 +166,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "rotors": 0
     }
   ],
+  "carrello-modulare": [
+    {
+      "width": 1.32,
+      "depth": 0.89,
+      "height": 1.2,
+      "rotors": 0
+    }
+  ],
   "cip": [
     {
       "width": 1.41,

@@ -599,8 +599,8 @@ test("M1.2 new quotes distinguish routine, urgent and specialist terms and prese
 const catalog=load("src/tycoon/engine/catalog.ts");
 test("C1.1 all existing catalog definitions pass reference and graph validation",()=>{
   assert.equal(model.ROOMS.length,22);
-  assert.equal(model.GEAR.length,66);
-  assert.equal(model.TECH.length,26);
+  assert.equal(model.GEAR.length,67);
+  assert.equal(model.TECH.length,27);
   assert.deepEqual(catalog.catalogErrors(),[]);
   const broken=structuredClone(model.TECH);
   broken[0].need=[broken[0].id];
@@ -3754,4 +3754,63 @@ test("M3.4e automatic lounge positions avoid the entrance cell for all door side
     assert.equal(placement.equipmentMoveQuote(pair,id,index,p).block,null);
     for(const x of [1.2,3.6])for(const z of [1.2,3.6])assert.ok(Math.hypot(p.x-x,p.z-z)>=1.19);
   }
+});
+
+test("M3.4h · Postazioni modulari richiede il 50 L e il carrello operativo per la padronanza",()=>{
+  let {g,line}=supplyCampus(false);
+  g.science=73;
+  g.stats.batches=3;
+  g=model.buyTech(g,"gmp");
+  assert.ok(model.techGate(g,"modulare"));
+  assert.equal(typeof model.installGear(g,line.id,1,"carrello-modulare"),"string");
+  g=model.buyTech(g,"reattore50");
+  const cash=g.cash;
+  g=model.buyTech(g,"modulare");
+  assert.deepEqual([g.cash,g.science],[cash-50000,54]);
+  assert.ok(model.masteryGate(g,"modulare"));
+  g=model.installGear(g,line.id,1,"carrello-modulare");
+  assert.equal(g.cash,cash-80000);
+  assert.equal(typeof model.installGear(g,line.id,2,"carrello-modulare"),"string");
+  assert.equal(model.cartReduction(g,line),.2);
+  assert.equal(model.cartReduction(g,g.rooms.find(r=>r.type==="qc")),0);
+  const closed=structuredClone(g);
+  closed.rooms.find(r=>r.id===line.id).halt=2;
+  assert.ok(model.masteryGate(closed,"modulare"));
+  assert.equal(model.cartReduction(closed,line),0);
+  assert.equal(model.cartReduction(model.masterTech(g,"modulare"),line),.3);
+});
+
+test("M3.4h · one local start per changeover, same supplies and no repeat on retries or later lots",()=>{
+  let {g,line}=supplyCampus(false);
+  g.tech.push("reattore50","modulare");
+  g.science=60;
+  g=model.installGear(g,line.id,1,"carrello-modulare");
+  g=model.acceptOffer(g,g.offers.find(o=>o.intro).id);
+  for(let i=0;i<10&&g.jobs.length;i++){
+    g=model.tick(g);
+    assert.equal(g.productionReport.changeoverSavings,undefined);
+  }
+  g=model.normalize(JSON.parse(JSON.stringify(g)));
+  assert.equal(g.rooms.find(r=>r.id===line.id).changeoverReady,true);
+  const offer=g.offers.find(o=>!o.intro&&model.contractForecast(g,o).feasible);
+  assert.equal(offer.batches,2);
+  const noCart=model.removeGear(g,line.id,1);
+  const start=state=>model.tick(model.acceptOffer(state,offer.id));
+  const slow=start(noCart),fast=start(g),master=start(model.masterTech(g,"modulare"));
+  assert.ok(model.contractForecast(g,offer).overhead<model.contractForecast(noCart,offer).overhead);
+  assert.equal(slow.productionReport.changeoverSavings,undefined);
+  const saved=fast.productionReport.changeoverSavings[line.id];
+  assert.ok(saved>0&&Math.abs(master.productionReport.changeoverSavings[line.id]-1.5*saved)<1e-8);
+  assert.ok(model.lotProgress(fast.jobs[0])>model.lotProgress(slow.jobs[0]));
+  assert.deepEqual([fast.api,fast.solvent,fast.eccipient,fast.vials],[slow.api,slow.solvent,slow.eccipient,slow.vials]);
+  const retry=model.acceptOffer(g,offer.id);
+  retry.jobs[0].scrap=1;
+  assert.equal(model.tick(retry).productionReport.changeoverSavings,undefined);
+  let next=fast;
+  for(let i=0;i<12&&next.jobs.length;i++){
+    next=model.tick(next);
+    assert.equal(next.productionReport.changeoverSavings,undefined);
+  }
+  assert.equal(next.jobs.length,0);
+  assert.equal(next.rooms.find(r=>r.id===line.id).changeoverReady,true);
 });

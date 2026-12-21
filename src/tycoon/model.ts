@@ -63,6 +63,7 @@ export type TechId =
   | "acquisti"
   | "formazione"
   | "commerciale"
+  | "modulare"
   | "reattore50"
   | "classeC"
   | "analitica"
@@ -119,6 +120,8 @@ export type Room = {
   doorPreference?:DoorPreference;
   /** Opt-in larger QC layout. Never inferred from a historical footprint. */
   qcFlexibleStations?:true;
+  /** Cleared as soon as the next order finishes its first start. */
+  changeoverReady?:true;
   controlledAccess?:true;
   /** Optional player-purchased GMP-validated decorative items (M3.2c.2). */
   decor?: RoomDecorId[];
@@ -403,6 +406,7 @@ export const TECH: TechDef[] = [
   { id: "formazione", era: "early", branch: "casa", name: "Formazione", blurb: "Forma subito il personale o costruisci un’aula dopo il primo lotto.", deep: "Formare costa il 15% in meno.", cash: 20_000, sci: 4, need: [] },
   { id: "commerciale", era: "early", branch: "casa", name: "Sala contratti", blurb: "In direzione entra la sala. Un commerciale lì alza la paga dell'8%.", deep: "Lo stesso commerciale porta l'aumento all'11%.", cash: 30_000, sci: 5, need: ["gmp"] },
   { id: "reattore50", era: "early", branch: "impianto", name: "Reattore 50 L", blurb: "Il pilota sale di livello e regge i contratti standard.", deep: "Il locale pilota lavora il 6% più svelto.", cash: 70_000, sci: 8, need: ["gmp"] },
+  { id: "modulare", era: "mid", branch: "impianto", name: "Postazioni modulari", blurb: "Sblocca il Carrello modulare. Dopo una commessa, il primo lotto della successiva richiede il 20% di tempo in meno in avvio.", deep: "Il carrello riduce il tempo di avvio del 30% anziché del 20%.", cash: 50_000, sci: 6, need: ["reattore50"] },
   { id: "classeC", era: "mid", branch: "impianto", name: "Classe C", blurb: "Apre il lotto produzione e l'impianto GMP.", deep: "L'impianto acceso va il 5% più svelto.", cash: 140_000, sci: 12, need: ["reattore50"] },
   { id: "analitica", era: "mid", branch: "qualita", name: "Analitica", blurb: "HPLC, portacampioni, quarantena e microbiologia. La copertura sale di 8.", deep: "La copertura sale di altri 5.", cash: 90_000, sci: 12, need: ["gmp"] },
   { id: "scaleup", era: "mid", branch: "impianto", name: "Scale-up", blurb: "Il banco arriva a 200 L. In scoperta entra il sintetizzatore.", deep: "Sull'impianto GMP uno scarto è un filo più raro.", cash: 160_000, sci: 14, need: ["reattore50", "analitica"] },
@@ -475,6 +479,7 @@ export const GEAR: GearDef[] = [
   { id: "gdp", name: "Logger GDP", kind: "util", room: "shipping", tech: "lancio", cost: 35_000, upkeep: 1_000, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "reattore", name: "Reattore da banco", kind: "machine", room: "pilot", tech: null, cost: 85_000, upkeep: 3_000, kw: 3, supply: 0, maxLevel: 3, limit: 1, levelTech: { 2: "reattore50", 3: "scaleup" } },
   { id: "cappa", name: "Cappa", kind: "furn", room: "pilot", tech: "gmp", cost: 20_000, upkeep: 0, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "carrello-modulare", name: "Carrello modulare", kind: "machine", room: "pilot", tech: "modulare", cost: 30_000, upkeep: 600, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "filtro-pilota", name: "Filtro in linea", kind: "machine", room: "pilot", tech: "analitica", cost: BALANCE.session.filterCost, upkeep: 2_000, kw: 2, supply: 0, maxLevel: 1, limit: 1 },
   { id: "reattore-gmp", name: "Reattore GMP", kind: "machine", room: "plant", tech: "classeC", cost: 420_000, upkeep: 12_000, kw: 6, supply: 0, maxLevel: 3, limit: 1 },
   { id: "filtro", name: "Filtro pressa", kind: "machine", room: "plant", tech: "classeC", cost: 140_000, upkeep: 4_000, kw: 2, supply: 0, maxLevel: 1, limit: 1 },
@@ -1716,6 +1721,8 @@ function useOf(g: Game, id: TechId) {
       return g.staff.some((s) => s.skill >= 4) ? null : "Forma qualcuno almeno ad abilità 4.";
     case "commerciale":
       return sellerOn(g) ? null : "Metti un commerciale in sala, in direzione.";
+    case "modulare":
+      return operationalLevel(g,"carrello-modulare") ? null : "Attiva il Carrello modulare nel Locale pilota con un operatore.";
     case "reattore50":
       return itemLevel(g, "reattore") >= 2 ? null : "Porta il reattore da banco a 50 L.";
     case "classeC":
@@ -2534,6 +2541,14 @@ export function qcTransferPreview(g:Game,room:Room,order?:Offer|Job){
   const enabled=!order||usesQcRouting(g,order);
   return {labId:route.lab.id,steps:route.steps,enabled,weeks:enabled?transferWeeks(route.steps):0};
 }
+export function cartReduction(g:Game,room:Room){
+  if(room.type!=="pilot"||!operationalLevel(g,"carrello-modulare",room.id))return 0;
+  return hasMastery(g,"modulare") ? .30 : .20;
+}
+function changeoverShare(g:Game,room:Room,job:Partial<Job>,afterQueue=false){
+  if(!(room.changeoverReady||afterQueue)||job.done||job.scrap||(job.step&&job.step!=="reazione"))return 0;
+  return cartReduction(g,room);
+}
 function phaseTimes(g:Game,offer:Offer,line:ProductionLine){
   const knowledge=g.processes.find(p=>p.id===offer.processId)?.known??0;
   const rate=line.vel*BALANCE.production.workRate*(1+knowledge/100*BALANCE.production.learningSpeed);
@@ -2566,7 +2581,15 @@ function rackCredit(prep:RackPrep|undefined,job:Job,week:number,baseWeeks:number
   const fraction=Math.min(1,remaining/prep.share);
   return Math.min(Math.min(prep.weeks,maxWeeks)*fraction,remaining*baseWeeks*maxShare);
 }
-function remainingLineWeeks(g:Game,job:Job,line:ProductionLine){
+function orderWeeks(g:Game,offer:Offer,line:ProductionLine,queue:number,dispatch=false){
+  const times=phaseTimes(g,offer,line);
+  const attempts=offer.batches/(1-riskForLine(g,offer,line));
+  // Dispatch can start before QC is online. Forecasting still requires QC.
+  const baseline=(dispatch?times.filter(Number.isFinite):times).reduce((a,b)=>a+b,0)*attempts;
+  const credit=Number.isFinite(times[0])?times[0]!*changeoverShare(g,line.room,offer,queue>0):0;
+  return baseline-credit;
+}
+function remainingLineWeeks(g:Game,job:Job,line:ProductionLine,afterQueue=false){
   const times=phaseTimes(g,job,line),total=times.reduce((a,b)=>a+b,0);
   const lots=Math.max(0,job.batches-job.done);
   if(!lots)return 0;
@@ -2581,7 +2604,8 @@ function remainingLineWeeks(g:Game,job:Job,line:ProductionLine){
       prepared=rackCredit(qcRack(route.lab)?.prep,job,g.week,times[at]!-travel);
     }
   }
-  return Math.max(0,total*lots/(1-riskForLine(g,job,line))-spent-prepared);
+  const credit=times[0]!*(1-progress)*changeoverShare(g,line.room,job,afterQueue);
+  return Math.max(0,total*lots/(1-riskForLine(g,job,line))-spent-prepared-credit);
 }
  
 /** Same pin-first/EDF ordering for dispatch and planning. */
@@ -2590,7 +2614,7 @@ function orderedQueue(g:Game){
 }
 function selectLine(g:Game,job:Offer,lines:ProductionLine[],loads:Map<string,number>,prefer?:string|null){
   return lines.filter(l=>(!prefer||l.room.id===prefer)&&fitsTier(job.tier,l.kind,l.m))
-    .map(line=>({line,finish:(loads.get(line.room.id)??0)+phaseTimes(g,job,line).filter(Number.isFinite).reduce((a,b)=>a+b,0)*job.batches/(1-riskForLine(g,job,line))}))
+    .map(line=>({line,finish:(loads.get(line.room.id)??0)+orderWeeks(g,job,line,loads.get(line.room.id)??0,true)}))
     .sort((a,b)=>a.finish-b.finish||a.line.room.id.localeCompare(b.line.room.id))[0]?.line;
 }
 export function productionQueuePlan(g:Game){
@@ -2606,7 +2630,8 @@ export function productionQueuePlan(g:Game){
     const line=selectLine(g,job,lines,loads,job.prefer);
     if(!line)continue;
     assignments[job.id]=line.room.id;
-    loads.set(line.room.id,(loads.get(line.room.id)??0)+Math.ceil(remainingLineWeeks(g,job,line)));
+    const queue=loads.get(line.room.id)??0;
+    loads.set(line.room.id,queue+Math.ceil(remainingLineWeeks(g,job,line,queue>0)));
   }
   return {lines,loads,assignments};
 }
@@ -2618,8 +2643,8 @@ export function contractForecast(g: Game, offer: Offer): ContractForecast {
   const compatible=schedule.lines.filter(l=>fitsTier(offer.tier,l.kind,l.m));
   const candidates=qc>0?compatible.map(line=>{
     const risk=riskForLine(g,offer,line),attempts=offer.batches/(1-risk);
-    const processing=phaseTimes(g,offer,line).reduce((a,b)=>a+b,0)*attempts;
     const queue=schedule.loads.get(line.room.id)??0;
+    const processing=orderWeeks(g,offer,line,queue);
     const qcQueue=g.jobs.reduce((sum,j)=>sum+Math.max(0,(j.batches-j.done)/(1-riskForLine(g,j))- (j.status==="active"&&j.step==="rilascio"?clamp(j.progress,0,1):0)),0);
     return {risk,processing,queue,total:Math.max(processing+queue,(qcQueue+attempts)/qc)};
   }).filter(c=>Number.isFinite(c.total)).sort((a,b)=>a.total-b.total):[];
@@ -2709,6 +2734,7 @@ export type ProductionReport = {
   scrapped:number;
   qcByRoom?:Record<string,number>;
   qcTravelByLine?:Record<string,number>;
+  changeoverSavings?:Record<string,number>;
   rackSavings?:Record<string,number>;
   supplies?:{lotId:string;fromRoomId:string;toRoomId:string;materials:MatKey[];steps:number}[];
   work?:ProductionWork[];
@@ -2949,7 +2975,8 @@ function produce(g: Game) {
         }
         break;
       }
-      const setup=job.step==="reazione"?1-supply.saving:1;
+      const reduction=changeoverShare(g,room,job);
+      const setup=job.step==="reazione"?(1-supply.saving)*(1-reduction):1;
       const baseRate=effectiveVelocity*BALANCE.production.workRate*mul*practiced/setup;
       const checking=job.step==="rilascio";
       // Charge only the part of the lot actually handled by this lab. When it
@@ -2998,6 +3025,10 @@ function produce(g: Game) {
         recordQCWork(lab,share,{lotId:lotId(job),jobId:job.id,sourceRoomId:room.id,roomId:lab.id,phase:"rilascio",supportIds:[]},actualWork,staffWorkTime);
       }else if(work.progress>before&&crew[0]){
         const spent=available-work.remaining;
+        if(reduction>0){
+          const saved=report.changeoverSavings??={};
+          saved[room.id]=(saved[room.id]??0)+spent*reduction/(1-reduction);
+        }
         for(const entry of arrived){
           const time=arrivedWorkTime(remaining,spent,entry.fraction);
           if(time>0)staffWorkTime[entry.member.id]=(staffWorkTime[entry.member.id]??0)+time;
@@ -3012,6 +3043,7 @@ function produce(g: Game) {
         break;
       }
       if (job.step === "reazione") {
+        delete room.changeoverReady;
         job.progress = 0;
         job.step = "filtro";
         continue;
@@ -3075,6 +3107,7 @@ function produce(g: Game) {
         g.reputation = clamp(g.reputation + 0.5, 0, 100);
         g.quality = clamp(g.quality + BALANCE.quality.cleanLotGain * Math.max(0,1-g.quality/100), 0, 100);
         if (job.done >= job.batches) {
+          if(room.type==="pilot")room.changeoverReady=true;
           const client = g.clients.find((c) => c.id === job.clientId);
           if (client) {
             const warm = job.scrap === 0 && g.staff.some((member) => member.trait === "negoziatore" && member.role === "commercial" && !member.course && member.roomId);
@@ -4030,6 +4063,7 @@ export function gearNote(id: string) {
     generatore: "Ogni livello dà 8 kW.",
     freezer: "18 unità refrigerate per livello dello strumento e della stanza. Da spento non aumenta lo spazio di riordino.",
     filtro: "L'impianto va il 12% più svelto.",
+    "carrello-modulare": "Dopo una commessa, tempo di avvio del primo lotto successivo −20% (−30% con padronanza).",
     "filtro-pilota": "Filtrazione molto più rapida; il pilota lavora anche l’8% più velocemente.",
     bilancia: "Con un analista: 1,4 unità di controllo a settimana. Calibrazione: +0,35 capacità e +6 affidabilità.",
     riempimento: "La linea va il 15% più veloce quando è operativo; i nuovi ordini mantengono il compenso firmato.",
