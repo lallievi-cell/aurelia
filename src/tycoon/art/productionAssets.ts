@@ -32,6 +32,8 @@ export const PRODUCTION_ASSETS={
  riempimento:{room:"plant",name:"Linea di riempimento",maxLevel:1},
  "fill-sterile":{room:"sterile",name:"Riempimento asettico",maxLevel:1},
  smistatore:{room:"qc",name:"Smistatore",maxLevel:1},
+ "analizzatore-rapido":{room:"qc",name:"Analizzatore rapido",maxLevel:1},
+ autoverifica:{room:"qc",name:"Unità di autoverifica",maxLevel:1},
  "carrello-compatto":{room:"warehouse",name:"Carrello compatto",maxLevel:1},
  "carrello-modulare":{room:"pilot",name:"Carrello modulare",maxLevel:1},
  "lavagna-idee":{room:"discovery",name:"Lavagna idee",maxLevel:1},
@@ -1193,6 +1195,68 @@ function welfareCounter(k:ProductionKit){
  for(const x of [-.5,0,.5]){k.box(.45,.44,.035,x,.43,.35,"wood");k.box(.16,.026,.025,x,.60,.38,"steel");k.box(.37,.07,.39,x,.91,0,"steel");k.box(.28,.04,.30,x,.96,0,"gold");}
  k.box(1.58,.26,.045,0,1.08,-.30,"glass");k.status(.67,.94,.33);
 }
+function rapidAnalyzer(k:ProductionKit){
+ k.base(1.62,1.12);
+ k.box(1.50,.56,.86,0,.42,0,"ivory");
+ for(const x of [-.36,.36]){
+   k.box(.64,.30,.045,x,.42,.44,"teal");
+   k.box(.20,.032,.038,x,.46,.475,"steel");
+ }
+ k.box(1.58,.08,.94,0,.74,0,"steel");
+ // Left optical hood with translucent viewing pane and top spinning rotor.
+ k.box(.66,.54,.08,-.36,1.05,-.32,"ivory");
+ for(const x of [-.65,-.07])k.box(.08,.54,.62,x,1.05,-.05,"ivory");
+ k.box(.68,.12,.68,-.36,1.35,-.05,"teal");
+ k.box(.52,.44,.035,-.36,1.05,.25,"glass");
+ k.drive(-0.36,1.49,-0.06);
+ // Right express sample lane ("corsia corta") with golden rails and 4 vials.
+ k.box(.68,.06,.30,.36,.81,.12,"graphite");
+ for(const z of [-.02,.26])k.box(.70,.05,.035,.36,.85,z,"gold");
+ for(let i=0;i<4;i++){
+   const x=.14+i*.145;
+   k.cyl(.042,.16,x,.92,.12,"bag");
+   k.cyl(.046,.045,x,1.02,.12,"gold");
+ }
+ // Upright telemetry gantry with progress bars and status lamp.
+ for(const x of [.14,.58])k.box(.055,.46,.06,x,1.01,-.26,"steel");
+ k.box(.62,.38,.09,.36,1.28,-.26,"graphite");
+ k.box(.52,.28,.025,.36,1.28,-.205,"screen");
+ for(let i=0;i<3;i++){
+   k.box(.10,.055+i*.05,.02,.20+i*.14,1.22+i*.025,-.185,i===2?"gold":"teal");
+ }
+ k.status(.58,1.34,-.19);
+}
+function selfCheckUnit(k:ProductionKit){
+ k.base(1.56,1.08);
+ k.box(1.46,.58,.82,0,.43,0,"graphite");
+ for(const x of [-.34,.34]){
+   k.box(.58,.44,.04,x,.43,.42,"ivory");
+   k.box(.18,.03,.035,x,.50,.45,"gold");
+ }
+ k.box(1.54,.08,.90,0,.76,0,"ivory");
+ // Left glass-enclosed calibration chamber with stepped reference standards.
+ for(const x of [-.64,-.12])for(const z of [-.24,.24])k.box(.05,.72,.05,x,1.16,z,"steel");
+ k.box(.58,.06,.54,-.38,.83,0,"teal");
+ k.box(.58,.12,.54,-.38,1.52,0,"teal");
+ k.box(.50,.60,.04,-.38,1.16,-.22,"ivory");
+ k.box(.50,.60,.03,-.38,1.16,.24,"glass");
+ for(let i=0;i<3;i++){
+   const x=-.54+i*.16,h=.16+i*.09;
+   k.cyl(.052,h,x,.86+h/2,0,"steel");
+   k.cyl(.056,.035,x,.86+h+.018,0,"gold");
+ }
+ k.drive(-.38,1.66,0);
+ // Right countdown tower displaying active coverage bars.
+ k.box(.62,.82,.56,.36,1.21,-.08,"teal");
+ k.box(.52,.42,.08,.36,1.34,.21,"graphite");
+ k.box(.44,.32,.024,.36,1.34,.26,"screen");
+ for(let i=0;i<4;i++){
+   k.box(.075,.06+.045*i,.02,.21+i*.10,1.26+.022*i,.28,i<3?"bag":"gold");
+ }
+ k.box(.44,.05,.18,.36,.84,.28,"graphite");
+ for(let i=0;i<3;i++)k.box(.075,.025,.05,.24+i*.12,.875,.28,"steel");
+ k.status(.36,1.64,.16);
+}
 export function createProductionAsset(id:ProductionAssetId,level=1,matKey?:MatKey):StarterAsset{
  const k=new ProductionKit(),n=Number.isFinite(level)?Math.max(1,Math.min(PRODUCTION_ASSETS[id].maxLevel,Math.floor(level))):1;
  switch(id){
@@ -1200,7 +1264,7 @@ export function createProductionAsset(id:ProductionAssetId,level=1,matKey?:MatKe
  case "armadio-ricambi":spares(k);break;
  case "carrello-diagnostico":diagnosticCart(k);break;
  case "quadro-consumi":switchboard(k);break;
- case "angolo-lettura":readingCorner(k);break;case "lavagna-idee":ideaBoard(k);break;case "smistatore":sorter(k);break;case "carrello-compatto":compactCart(k);break;case "carrello-modulare":modularCart(k);break;case "archivio-ricerca":researchArchive(k);break;case "pianificatore":arrivalPlanner(k);break;
+ case "angolo-lettura":readingCorner(k);break;case "lavagna-idee":ideaBoard(k);break;case "smistatore":sorter(k);break;case "analizzatore-rapido":rapidAnalyzer(k);break;case "autoverifica":selfCheckUnit(k);break;case "carrello-compatto":compactCart(k);break;case "carrello-modulare":modularCart(k);break;case "archivio-ricerca":researchArchive(k);break;case "pianificatore":arrivalPlanner(k);break;
  case "agenda":case "agenda":renewalDesk(k);break;
  case "colloqui":case "colloqui":recruitment(k,false);break;
  case "candidature":recruitment(k,true);break;

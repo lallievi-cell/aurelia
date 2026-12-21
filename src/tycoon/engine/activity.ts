@@ -45,14 +45,18 @@ export function roomActivity(g:Game,room:Room):Activity|null{
     if(crew.length&&crew.every(s=>["walking","blocked"].includes(g.staffMotion?.[s.id]?.state??"")))return {...idle,kind:"waiting",label:"Analista in arrivo"};
     const report=g.productionReport;
     const worked=report?.week===g.week&&(report.qcByRoom?.[room.id]??0)>1e-9;
-    if(worked){
+    const selfCheck=report?.week===g.week?report.selfChecks?.[room.id]:undefined;
+    if(worked||selfCheck){
       // Older saves lack work entries: preserve the old visual fallback. Current
       // reports identify the exact QC station and worker, not every powered machine.
       const indices=report?.work?new Set(report.work.filter(w=>w.roomId===room.id&&w.phase==="rilascio"&&g.staff.some(s=>s.id===w.staffId&&s.roomId===room.id&&s.role==="qa")).map(w=>w.stationIndex)):null;
-      const machineIds=room.slots.filter((s,i)=>s.item&&["bilancia","hplc"].includes(s.item.defId)&&gearOn(g,room.id,i)&&(!indices||indices.has(i))).map(s=>s.item!.defId);
-      const staged=qcRack(room)?.prep?.week===g.week;
+      const machineIds=worked?room.slots.filter((s,i)=>s.item&&["bilancia","hplc","analizzatore-rapido"].includes(s.item.defId)&&gearOn(g,room.id,i)&&(!indices||indices.has(i))).map(s=>s.item!.defId):[];
+      const staged=worked&&qcRack(room)?.prep?.week===g.week;
       if(staged)machineIds.push("portacampioni");
-      if(machineIds.length)return {kind:"checking",label:staged?"Campione pronto":"Controlli in corso",machineIds,crewWorking:true};
+      if(selfCheck)machineIds.push("autoverifica");
+      const rapidOnly=worked&&(report?.rapidByRoom?.[room.id]??0)>1e-9&&(report?.rapidByRoom?.[room.id]??0)>=(report?.qcByRoom?.[room.id]??0)-1e-6;
+      const label=selfCheck&&!worked?"Autoverifica QC":staged?"Campione pronto":rapidOnly?"Corsia rapida":"Controlli in corso";
+      if(machineIds.length)return {kind:"checking",label,machineIds,crewWorking:true};
     }
     const waiting=g.jobs.some(j=>j.status==="active"&&j.step==="rilascio");
     return waiting?{...idle,kind:"waiting",label:"Lotti in attesa"}:idle;

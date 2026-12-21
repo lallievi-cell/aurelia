@@ -67,6 +67,10 @@ export function staffPresentation(g:Game):StaffPresentation[]{
       if(bench>=0&&gearOn(g,shop.id,bench)){row.pose="working";row.stationIndex=bench;}
       return row;
     }
+    const selfCheck=g.productionReport?.week===g.week&&s.roomId?g.productionReport.selfChecks?.[s.roomId]:undefined;
+    if(selfCheck?.staffId===s.id&&!live(s,t)&&gearOn(g,s.roomId!,selfCheck.stationIndex)){
+      row.pose="working";row.stationIndex=selfCheck.stationIndex;return row;
+    }
     const rest=g.productionReport?.week===g.week?g.productionReport.staffRestTime?.[s.id]??0:0;
     if(rest>0&&!(g.productionReport?.staffWorkTime?.[s.id]??0)){row.pose="resting";return row;}
     const history=work.filter(w=>w.staffId===s.id&&w.roomId===s.roomId&&w.amount>0&&gearOn(g,w.roomId,w.stationIndex)).at(-1);

@@ -1,4 +1,4 @@
-import { lessonDesk, gearDef,gearOn,roomOnline,roomDef,staffIn,powerReport,productionStatus,materialReadiness,qcServiceBudget,loungeSeats,roomProductionCapacity,roomTransferPerformance,type Game,type Room } from "@/tycoon/model";
+import { lessonDesk, gearDef,gearOn,roomOnline,roomDef,staffIn,powerReport,productionStatus,materialReadiness,qcServiceBudget,rapidEligible,loungeSeats,roomProductionCapacity,roomTransferPerformance,type Game,type Room } from "@/tycoon/model";
 export type RoomDiagnosticAction={kind:"section";section:"room-connection"|"room-equipment-section"|"room-crew-section";label:string}|{kind:"room";roomId:string;label:string}|{kind:"workspace";tab:"team"|"deals"|"world"|"tech";label:string};
 export type RoomDiagnostic={code:string;severity:"blocked"|"warning"|"advice";title:string;detail:string;action?:RoomDiagnosticAction};
 const equipment=(label="Controlla le attrezzature"):RoomDiagnosticAction=>({kind:"section",section:"room-equipment-section",label});
@@ -17,7 +17,7 @@ export function roomDiagnostics(g:Game,room:Room):RoomDiagnostic[]{
  if(room.halt>0){add("halt","blocked","Stanza in pausa","Riparte tra "+room.halt+" settimane.");return issues;}
  const on=(id:string)=>room.slots.some((s,i)=>s.item?.defId===id&&gearOn(g,room.id,i));
  const campusOn=(id:string)=>g.rooms.some(r=>r.slots.some((s,i)=>s.item?.defId===id&&gearOn(g,r.id,i)));
- const required:Partial<Record<Room["type"],string[]>>={cafe:["espresso","banco-rapido"],hr:["colloqui","candidature"],workshop:["banco-riparazioni"],pilot:["reattore"],plant:["reattore-gmp"],sterile:["bioreattore"],qc:["bilancia","hplc"],discovery:["banco"],canteen:["bancone-mensa"],lounge:["angolo-lettura","poltrona","divano"]};
+ const required:Partial<Record<Room["type"],string[]>>={cafe:["espresso","banco-rapido"],hr:["colloqui","candidature"],workshop:["banco-riparazioni"],pilot:["reattore"],plant:["reattore-gmp"],sterile:["bioreattore"],qc:["bilancia","hplc","analizzatore-rapido"],discovery:["banco"],canteen:["bancone-mensa"],lounge:["angolo-lettura","poltrona","divano"]};
  if(room.type==="classroom"){
   const missing=["docente","lavagna-aula"].filter(id=>!room.slots.some(s=>s.item?.defId===id));
   const mode=g.staff.find(s=>s.roomId===room.id&&s.course&&!s.course.returning)?.course?.mode;
@@ -44,6 +44,9 @@ export function roomDiagnostics(g:Game,room:Room):RoomDiagnostic[]{
  if(room.type==="canteen"&&on("bancone-mensa")&&!loungeSeats(g).some(s=>s.roomId===room.id))add("canteen-seats","blocked","Mancano sedute utilizzabili","Installa un tavolo con sedute.",equipment());
  if(room.type==="qc"){
   const b=qcServiceBudget(g,room),instrument=b.stations.reduce((n,s)=>n+s.left,0),analyst=b.analysts.reduce((n,s)=>n+s.left,0);
+  if(b.capacity>0&&b.universalCapacity<=0&&g.jobs.some(j=>!rapidEligible(j))){
+   add("qc-specialist-only","warning","Contratti specialistici esclusi","L’Analizzatore rapido non controlla i contratti specialistici. Aggiungi Bilancia o HPLC.",equipment());
+  }
   if(instrument>0&&analyst>0&&Math.abs(instrument-analyst)>.01){
    const limited=instrument<analyst;
    add("qc-limit","advice",limited?"Capacità limitata dagli strumenti":"Capacità limitata dagli analisti","Il limite più basso determina la capacità nominale; non implica una coda attiva.",limited?equipment():crewAction);

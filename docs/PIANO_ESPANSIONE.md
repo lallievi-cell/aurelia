@@ -183,3 +183,5 @@ Prima di creare un nuovo ID, indicare in una scheda di implementazione la scelta
 **21 dicembre 2026 · [M4a.5](implementation/M4a.5.md).** Clienti ricorrenti porta a 40 le tecnologie. Aggiunti Agenda rinnovi e Calendario clienti. Segue M4b con L2 Ricevimento.
 
 **21 dicembre 2026 · [M4b.1](implementation/M4b.1.md).** Ricevimento porta a 41 le tecnologie. Aggiunti Pianificatore arrivi e Tabella finestre. Seguono Q2 Analisi rapida e Q4 Affidabilità.
+
+**21 dicembre 2026 · [M4b.2](implementation/M4b.2.md).** Analisi rapida e Affidabilità portano a 43 le tecnologie, 87 le attrezzature e 14 i supporti. Aggiunti Analizzatore rapido, Unità di autoverifica, Ripiano ordini standard e Calendario interventi nel Laboratorio QC. Seguono S6 Recupero programmato e S8 Socialità.

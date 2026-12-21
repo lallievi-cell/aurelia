@@ -1,5 +1,5 @@
 import { campusNavigation, doorRoute, type Cell } from "@/tycoon/engine/navigation";
-import { gearOn, productionStationIndex, productionStatus, qcRoomCapacity, type Game, type Job, type Room, type Staff } from "@/tycoon/model";
+import { gearOn, productionStationIndex, productionStatus, qcRoomCapacity, rapidEligible, type Game, type Job, type Room, type Staff } from "@/tycoon/model";
 
 /**
  * M2.2a — deterministic task INTENT snapshot, not an additional work budget.
@@ -58,7 +58,7 @@ export function staffTaskPlan(g:Game): StaffTask[] {
   const available:{room:Room;staff:Staff;index:number}[]=[];
   for(const room of rooms.filter(r=>r.type==="qc"&&nav.rooms.has(r.id)&&r.halt<=0)){
     const crew=inRoom(room,"qa");
-    const stations=stationIndices(g,room,["bilancia","hplc"]);
+    const stations=stationIndices(g,room,["bilancia","hplc","analizzatore-rapido"]);
     if(qcRoomCapacity(g,room)<=0){for(const s of crew)set(s,"blocked","no-station");continue;}
     for(const s of crew)set(s,"wait","no-job");
     crew.slice(0,stations.length).forEach((staff,i)=>available.push({room,staff,index:stations[i]!}));
@@ -67,8 +67,9 @@ export function staffTaskPlan(g:Game): StaffTask[] {
   const reservedJobs=new Set<string>();
   for(const job of queue){
     if(reservedJobs.has(job.id))continue;
+    const eligible=rapidEligible(job);
     const candidates=available.map((entry,i)=>({entry,i,route:doorRoute(nav,job.roomId!,entry.room.id)}))
-      .filter(c=>c.route.length>0)
+      .filter(c=>c.route.length>0&&(eligible||c.entry.room.slots[c.entry.index]?.item?.defId!=="analizzatore-rapido"))
       .sort((a,b)=>a.route.length-b.route.length||byId(a.entry.room,b.entry.room)||a.entry.index-b.entry.index||byId(a.entry.staff,b.entry.staff));
     const selected=candidates[0];
     if(!selected)continue;

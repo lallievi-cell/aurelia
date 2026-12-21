@@ -12,6 +12,8 @@ L'obiettivo di 41 stanze è subordinato alla verifica di attività distinte. Nes
 
 ## M4a.2 · Formazione condivisa
 
+[Analisi rapida e Affidabilità](implementation/M4b.2.md) ampliano il Laboratorio QC con due scelte distinte. L’Analizzatore rapido accelera gli ordini ordinari e urgenti riducendo del 25% l’impegno dell’analista, ma rifiuta i contratti specialistici e non aggiunge copertura qualità; il giocatore può dare priorità alla corsia rapida oppure lasciare l’ordine di scadenza. L’Unità di autoverifica permette di prenotare un turno di verifica (0,9 unità analista) rinunciando a capacità immediata per ridurre di 3 punti percentuali il rischio scarti per 4 settimane (4 punti e 6 sett. con padronanza).
+
 [Ricevimento](implementation/M4b.1.md) permette di anticipare il fabbisogno di materiali. Il prezzo diminuisce se il giocatore può aspettare due settimane. Lo scarico prenotato occupa una finestra comune ai magazzini del campus. Il costo viene addebitato all’arrivo solo se ci sono spazio, denaro e postazioni operative. La consegna avviene prima del lavoro delle linee. Acquisto immediato e riordino automatico restano disponibili.
 
 [Clienti ricorrenti](implementation/M4a.5.md) consente di firmare il prossimo ordine durante la produzione. L’Agenda indica il compenso, l’avvio previsto, la scadenza e le altre commesse previste sulla stessa linea. Il rinnovo passa davanti alle preferenze manuali in attesa, lasciando agli altri ordini la possibilità di usare altre linee compatibili. La firma esclude una seconda proposta spontanea alla chiusura del contratto di origine.

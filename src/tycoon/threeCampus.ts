@@ -2570,6 +2570,17 @@ export class ThreeCampus {
       const pos=center(room);pos.y=2.8;
       add(this.activityLabel("Scarico +"+receipt.units,"#146c58"),[pos],2,"reward");
     }
+    if(report.selfChecks){
+      for(const [roomId,check] of Object.entries(report.selfChecks)){
+        const room=game.rooms.find(r=>r.id===roomId);
+        if(!room)continue;
+        const key="selfcheck-"+room.id+"-"+report.week;
+        if(this.eventKeys.has(key))continue;
+        this.eventKeys.add(key);
+        const pos=center(room);pos.y=2.8;
+        add(this.activityLabel("Autoverifica · "+check.weeks+" sett.","#146c58"),[pos],2,"reward");
+      }
+    }
     const trips=[
       ...(report.supplies??[]).slice(0,4).map(h=>({...h,kind:"supply" as const})),
       ...(report.handoffs??[]).slice(0,6).map(h=>({...h,kind:"handoff" as const})),

@@ -20,8 +20,9 @@ export function roomMetrics(g:Game,room:Room){
   week:report?.week??null,facility,payroll,fixed:facility+payroll,
   nominal,transfer:roomTransferPerformance(g,room),phases,deliveries:delivered?.length??null,billed:delivered?.reduce((n,d)=>n+d.amount,0)??null,
   stationsWorked:work?new Set(work.map(w=>w.stationIndex)).size:null,
-  qc:qc?{nominal:qc.capacity,equipment:qc.stations.reduce((n,s)=>n+s.left,0),analysts:qc.analysts.reduce((n,s)=>n+s.left,0),
+  qc:qc?{nominal:qc.capacity,universal:qc.universalCapacity,equipment:qc.stations.reduce((n,s)=>n+s.left,0),analysts:qc.analysts.reduce((n,s)=>n+s.left,0),
     used:report?.qcByRoom?report.qcByRoom[room.id]??0:null,
+    rapidUsed:report?.rapidByRoom?report.rapidByRoom[room.id]??0:null,
     campusUtilization:report&&report.qcCapacity>0?report.qcUsed/report.qcCapacity:null}:null,
   welfare:seats?{seats:seats.length,visits:visits?.length??null,occupied:visits?new Set(visits.map(v=>v.stationIndex+":"+v.seat)).size:null}:null,
  };

@@ -80,7 +80,7 @@ export function roomIssue(g:Game,room:Room):{title:string;detail:string;tone:Cam
     const note=coffee?"Caffè attivo.":room.slots.some(s=>s.item?.defId==="caffe")?"Caffè senza corrente.":room.slots.some(s=>!s.item)?"Il caffè accelera il recupero.":"";
     return {title:"Sala relax pronta",detail:coffee?"Caffè attivo · recupero +20% sul divano base.":`${info} ${note}`.trim(),tone:"good"};
   }
-  const machines:Partial<Record<RoomType,string[]>>={pilot:["reattore"],plant:["reattore-gmp"],sterile:["bioreattore"],qc:["bilancia","hplc"],discovery:["banco"]};
+  const machines:Partial<Record<RoomType,string[]>>={pilot:["reattore"],plant:["reattore-gmp"],sterile:["bioreattore"],qc:["bilancia","hplc","analizzatore-rapido"],discovery:["banco"]};
   const required=machines[room.type];
   if(required){
     const installed=room.slots.map((s,i)=>({s,i})).filter(({s})=>s.item&&required.includes(s.item.defId));

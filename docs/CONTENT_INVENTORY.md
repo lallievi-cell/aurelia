@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## M4b.2 · 21 dicembre 2026
+
+**25 stanze**, **87 attrezzature**, **43 tecnologie**, **24 decorazioni** e **14 supporti**. [Analisi rapida e Affidabilità](implementation/M4b.2.md) aggiungono Analizzatore rapido, Unità di autoverifica, Ripiano ordini standard e Calendario interventi al Laboratorio QC. Restano 32 tecnologie per il traguardo di 75.
+
 ## M4b.1 · 21 dicembre 2026
 
 **25 stanze**, **85 attrezzature**, **41 tecnologie**, **24 decorazioni** e **12 supporti**. [Ricevimento](implementation/M4b.1.md) aggiunge Pianificatore arrivi e Tabella finestre al Magazzino. Restano 34 tecnologie per il traguardo di 75.

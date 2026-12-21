@@ -24,6 +24,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "rotors": 0
     }
   ],
+  "analizzatore-rapido": [
+    {
+      "width": 1.38,
+      "depth": 0.97,
+      "height": 1.35,
+      "rotors": 1
+    }
+  ],
   "angolo-lettura": [
     {
       "width": 1.56,
@@ -70,6 +78,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "depth": 0.99,
       "height": 1.21,
       "rotors": 0
+    }
+  ],
+  "autoverifica": [
+    {
+      "width": 1.33,
+      "depth": 0.94,
+      "height": 1.49,
+      "rotors": 1
     }
   ],
   "badge": [

@@ -1,4 +1,6 @@
 export type RoomDecorId =
+  | "ripiano-standard"
+  | "calendario-interventi"
   | "tabella-finestre"
   | "calendario-clienti"
   | "bacheca-posizioni" | "mensola-tazze"
@@ -36,9 +38,9 @@ export type RoomDecorId =
   | "carrello-ordine";
 
 export type DecorCategory = "flora" | "arte" | "luce" | "relax" | "ordine" | "igiene";
-export type DecorZone = "warehouse" | "hq" | "hr" | "cafe" | "pilot" | "classroom" | "power" | "workshop" | "utility" | "lounge" | "discovery" | "office" | "all";
+export type DecorZone = "qc" | "warehouse" | "hq" | "hr" | "cafe" | "pilot" | "classroom" | "power" | "workshop" | "utility" | "lounge" | "discovery" | "office" | "all";
 export type DecorPlacement = "floor" | "wall";
-export type DecorTechId = "ricevimento" | "rinnovi" | "selezione" | "pause" | "turni" | "specializzazione" | "tutoraggio" | "didattica" | "monitoraggio" | "manutenzione" | "benessere" | "ideazione" | "gmp" | "commerciale" | "formazione" | "acquisti" | "scoperta";
+export type DecorTechId = "rapida" | "affidabilita" | "ricevimento" | "rinnovi" | "selezione" | "pause" | "turni" | "specializzazione" | "tutoraggio" | "didattica" | "monitoraggio" | "manutenzione" | "benessere" | "ideazione" | "gmp" | "commerciale" | "formazione" | "acquisti" | "scoperta";
 
 export type RoomDecorDef = {
   id: RoomDecorId;
@@ -209,6 +211,8 @@ export const DECOR_CATALOG: readonly RoomDecorDef[] = [
   { id: "mensola-tazze", name: "Mensola tazze", category: "ordine", zone: "cafe", placement: "wall", tech: "pause", cost: 1500, weight: 0, blurb: "Mostra le richieste rimaste senza posto all’ultimo turno." },
   { id: "calendario-clienti", name: "Calendario clienti", category: "ordine", zone: "hq", placement: "wall", tech: "rinnovi", cost: 1500, weight: 0, blurb: "Indica il rinnovo più vicino in Direzione e la sua scadenza." },
   { id: "tabella-finestre", name: "Tabella finestre", category: "ordine", zone: "warehouse", placement: "wall", tech: "ricevimento", cost: 1500, weight: 0, blurb: "Indica quali delle prossime due settimane hanno già uno scarico prenotato nel campus." },
+  { id: "ripiano-standard", name: "Ripiano ordini standard", category: "ordine", zone: "qc", placement: "wall", tech: "rapida", cost: 1500, weight: 0, blurb: "Conta gli ordini ammessi alla corsia rapida sulla parete e nella scheda del QC." },
+  { id: "calendario-interventi", name: "Calendario interventi", category: "ordine", zone: "qc", placement: "wall", tech: "affidabilita", cost: 1500, weight: 0, blurb: "Indica la prossima autoverifica e le settimane di copertura nella scheda del QC." },
 ];
 
 export function decorDef(id: string): RoomDecorDef | undefined {
@@ -230,6 +234,7 @@ export function decorZoneBlock(roomType: string, def: RoomDecorDef): string | nu
   if(def.zone==="workshop")return roomType==="workshop"?null:"Solo in Officina";
   if(def.zone==="utility")return ["power","workshop","water"].includes(roomType)?null:"Solo nelle sale tecniche";
   if(def.zone==="classroom")return roomType==="classroom"?null:"Solo in Aula di formazione";
+  if(def.zone==="qc")return roomType==="qc"?null:"Solo in Laboratorio QC";
   if(def.zone==="warehouse")return roomType==="warehouse"?null:"Solo in Magazzino";
   if(def.zone==="hq")return roomType==="hq"?null:"Solo in Direzione";
   if(def.zone==="hr")return roomType==="hr"?null:"Solo in Ufficio personale";

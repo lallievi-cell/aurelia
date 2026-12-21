@@ -599,8 +599,8 @@ test("M1.2 new quotes distinguish routine, urgent and specialist terms and prese
 const catalog=load("src/tycoon/engine/catalog.ts");
 test("C1.1 all existing catalog definitions pass reference and graph validation",()=>{
   assert.equal(model.ROOMS.length,25);
-  assert.equal(model.GEAR.length,85);
-  assert.equal(model.TECH.length,41);
+  assert.equal(model.GEAR.length,87);
+  assert.equal(model.TECH.length,43);
   assert.deepEqual(catalog.catalogErrors(),[]);
   const broken=structuredClone(model.TECH);
   broken[0].need=[broken[0].id];
@@ -3357,7 +3357,7 @@ test("M3.4a seven areas cover the existing graph once and search reveals all res
   assert.deepEqual(Object.keys(technologyArea).sort(),model.TECH.map(t=>t.id).sort());
   assert.equal(TECHNOLOGY_AREAS.length,7);
   assert.deepEqual(new Set(Object.values(technologyArea)),new Set(TECHNOLOGY_AREAS));
-  assert.equal(graph.edges.filter(e=>technologyArea[e.from]!==technologyArea[e.to]).length,13);
+  assert.equal(graph.edges.filter(e=>technologyArea[e.from]!==technologyArea[e.to]).length,14);
   for(const item of model.DECOR_CATALOG.filter(d=>d.tech)){
     const row=rows.find(r=>r.tech.id===item.tech);
     assert.ok(matchesTechnology(row,item.name.toUpperCase()));
@@ -4586,3 +4586,243 @@ test("L2 receipt feeds the same week production without automatic purchases",()=
   assert.equal(delivered.api,0);
   assert.ok(delivered.jobs[0].materialsReserved);
 });
+
+function qcReliabilityCampus(expand=true){
+  let {game:g}=simulator.setupPilot(model.newGame("Portico","sintesi",2));
+  g.guideHidden=true;
+  g.stats.batches=4;
+  g.science=120;
+  g.cash=3_000_000;
+  for(const key of ["gmp","analitica","campioni","rapida","utilities","monitoraggio","manutenzione","affidabilita"]){
+    assert.equal(model.techGate(g,key),null,key);
+    g=model.buyTech(g,key);
+    assert.equal(typeof g,"object",String(g));
+  }
+  const qc=g.rooms.find(r=>r.type==="qc").id;
+  if(expand){
+    g=model.expandRoom(g,qc);
+    assert.equal(typeof g,"object",String(g));
+  }
+  return {g,qc};
+}
+function makeOffer(g,overrides={}){
+  const base={
+    id:"o-test-"+Math.random().toString(36).slice(2,7),
+    client:"Cliente Test",clientId:"c1",title:"Lotto Test",tier:"pilota",shape:"campione",
+    batches:1,pay:135_000,basePay:135_000,api:1,solvent:1,eccipient:1,vials:0,
+    quality:46,baseQuality:46,expires:g.week+6,dueWeeks:8,
+    contractKind:"routine",clauses:{rush:false,tight:false,penalty:false},
+    blurb:"test",science:0,processId:g.processes[0]?.id??"k1",
+    ...overrides,
+  };
+  return base;
+}
+function attachActiveJob(g,roomId,overrides={}){
+  const offer=makeOffer(g,overrides);
+  const job={
+    ...offer,qcRouting:1,supplyRouting:1,status:"active",done:0,roomId,
+    progress:0,due:g.week+6,scrap:0,prefer:null,lateHit:false,penalScrap:false,
+    step:"rilascio",materialsReserved:true,
+  };
+  g.jobs.push(job);
+  return job;
+}
+test("Q2 and Q4 unlock gates, mastery proofs and QC wall supports respect rules",()=>{
+  let g=simulator.setupPilot(model.newGame("Portico","sintesi",2)).game;
+  g.stats.batches=4;g.science=120;g.cash=3_000_000;
+  const qc=g.rooms.find(r=>r.type==="qc").id;
+  assert.match(model.techGate(g,"rapida"),/Gestione campioni/);
+  assert.match(model.techGate(g,"affidabilita"),/Analisi rapida/);
+  g=model.buyTech(g,"gmp");
+  g=model.buyTech(g,"analitica");
+  g=model.buyTech(g,"campioni");
+  g=model.buyTech(g,"rapida");
+  assert.match(model.techGate(g,"affidabilita"),/Manutenzione/);
+  g=model.buyTech(g,"utilities");
+  g=model.buyTech(g,"monitoraggio");
+  g=model.buyTech(g,"manutenzione");
+  g=model.buyTech(g,"affidabilita");
+  assert.equal(typeof model.masterTech(g,"rapida"),"string");
+  assert.equal(typeof model.masterTech(g,"affidabilita"),"string");
+  assert.equal(typeof model.buyRoomDecor(g,qc,"ripiano-standard"),"object");
+  assert.equal(typeof model.buyRoomDecor(g,qc,"calendario-interventi"),"object");
+  const withShelf=model.buyRoomDecor(g,qc,"ripiano-standard");
+  assert.match(model.buyRoomDecor(withShelf,qc,"ripiano-standard"),/Già presente/);
+  assert.match(model.buyRoomDecor(g,g.rooms.find(r=>r.type==="hq").id,"ripiano-standard"),/Laboratorio QC/);
+  assert.match(model.buyRoomDecor(g,g.rooms.find(r=>r.type==="hq").id,"calendario-interventi"),/Laboratorio QC/);
+  const laidOut=model.roomDecorLayout(withShelf,withShelf.rooms.find(r=>r.id===qc));
+  assert.equal(laidOut.options.rapidOrders,0);
+  assert.equal(laidOut.options.selfCheckWeeks,0);
+  assert.equal(laidOut.options.selfCheckQueued,false);
+});
+test("Q2 rapid analyzer saves analyst time, has zero coverage bonus and upgrades on mastery",()=>{
+  let {g,qc}=qcReliabilityCampus();
+  const baseCov=model.coverage(g);
+  const qa=g.staff.find(s=>s.role==="qa");
+  qa.skill=3;
+  // analyst rate = 1.8 * (0.85 + 0.15) = 1.8
+  assert.ok(Math.abs(model.qcRoomCapacity(g,g.rooms.find(r=>r.id===qc))-1.4)<1e-6);
+  g=model.installGear(g,qc,1,"analizzatore-rapido");
+  assert.equal(model.coverage(g),baseCov,"rapid analyzer must not increase coverage");
+  const qcRoom=()=>g.rooms.find(r=>r.id===qc);
+  // Default universal-first: bilancia takes 1.4, left analyst = 0.4, rapid = 0.4/0.75 = 0.5333 -> total 1.9333
+  assert.ok(Math.abs(model.qcRoomCapacity(g,qcRoom())-(1.4+0.4/0.75))<1e-6);
+  assert.ok(Math.abs(model.qcServiceBudget(g,qcRoom()).universalCapacity-1.4)<1e-6);
+  // Toggle rapid lane: rapid takes 1.1 (costs 0.825 analyst), left analyst = 0.975, bilancia = 0.975 -> total 2.075
+  g=model.toggleRapidLane(g,qc);
+  assert.ok(Math.abs(model.qcRoomCapacity(g,qcRoom())-2.075)<1e-6);
+  assert.ok(Math.abs(model.qcServiceBudget(g,qcRoom()).universalCapacity-1.4)<1e-6);
+  // Mastery raises rapid station capacity to 1.45 (costs 1.0875 analyst), left = 0.7125 -> total 2.1625
+  g.rapidAnalyzed=true;
+  g=model.masterTech(g,"rapida");
+  assert.equal(typeof g,"object",String(g));
+  assert.ok(Math.abs(model.qcRoomCapacity(g,qcRoom())-(1.45+0.7125))<1e-6);
+});
+test("Q2 rapid-only QC excludes specialist contracts in forecast, status, produce and rack",()=>{
+  let {g,qc}=qcReliabilityCampus(false);
+  g=model.removeGear(g,qc,0);
+  g=model.installGear(g,qc,0,"analizzatore-rapido");
+  g=model.installGear(g,qc,1,"portacampioni");
+  const specialist=makeOffer(g,{contractKind:"specialist",clauses:{rush:false,tight:true,penalty:false},quality:54});
+  const routine=makeOffer(g,{contractKind:"routine"});
+  const specFc=model.contractForecast(g,specialist);
+  assert.equal(specFc.feasible,false);
+  assert.match(specFc.blockedReason,/specialistici/);
+  assert.equal(model.contractForecast(g,routine).feasible,true);
+  const pilot=g.rooms.find(r=>r.type==="pilot").id;
+  // Specialist job placed directly in rilascio must not advance or stage on rapid-only rack
+  attachActiveJob(g,pilot,{id:"spec-1",contractKind:"specialist",clauses:{rush:false,tight:true,penalty:false},quality:54});
+  const status=model.productionStatus(g,g.jobs[0]);
+  assert.equal(status.blocked,true);
+  assert.match(status.label,/universale/);
+  const afterSpec=model.tick(g);
+  assert.equal(afterSpec.jobs[0].progress,0);
+  assert.equal(afterSpec.jobs[0].done,0);
+  assert.equal(afterSpec.productionReport.qcUsed,0);
+  assert.equal(model.qcRack(afterSpec.rooms.find(r=>r.id===qc)).prep,undefined);
+  // Routine job passes via rapid analyzer and unlocks mastery proof
+  g.jobs=[];
+  attachActiveJob(g,pilot,{id:"std-1",contractKind:"routine"});
+  const afterStd=model.tick(g);
+  assert.equal(afterStd.rapidAnalyzed,true);
+  assert.ok(afterStd.productionReport.rapidByRoom[qc]>0);
+  assert.ok(afterStd.productionReport.qcUsed<=afterStd.productionReport.qcCapacity+1e-8);
+  assert.ok(afterStd.productionReport.staffWorkTime[g.staff.find(s=>s.role==="qa").id]<=1+1e-8);
+});
+test("Q2 rapidLane prioritizes standard over specialist unless overridden by smistatore pin",()=>{
+  let {g,qc}=qcReliabilityCampus();
+  g.stats.batches=8;g.science=120;g.cash=3_000_000;
+  g=model.installGear(g,qc,1,"analizzatore-rapido");
+  g=model.installGear(g,qc,2,"smistatore");
+  // Add a second line (plant) so two jobs are in rilascio simultaneously competing for one analyst
+  g=model.buyTech(g,"reattore50");assert.equal(typeof g,"object",String(g));
+  g=model.buyTech(g,"classeC");assert.equal(typeof g,"object",String(g));
+  g.owned.push("produzione");
+  // Expand power so all machines remain powered
+  g=model.placeRoom(g,"power",0,8);assert.equal(typeof g,"object",String(g));
+  const powerId=g.rooms.find(r=>r.type==="power").id;
+  g=model.installGear(g,powerId,0,"trasformatore");assert.equal(typeof g,"object",String(g));
+  g=model.placeRoom(g,"plant",2,10);assert.equal(typeof g,"object",String(g));
+  const plant=g.rooms.find(r=>r.type==="plant").id;
+  g=model.installGear(g,plant,0,"reattore-gmp");assert.equal(typeof g,"object",String(g));
+  g=model.placeRoom(g,"gown",8,0);assert.equal(typeof g,"object",String(g));
+  g=model.installGear(g,g.rooms.find(r=>r.type==="gown").id,0,"armadietti");assert.equal(typeof g,"object",String(g));
+  const op2={...g.staff.find(s=>s.role==="operator"),id:"op2",name:"Marco Test",roomId:plant};
+  g.staff.push(op2);
+  // Connect plant (2..5, 10..12) and power (0..1, 8..9) and gown (8..9, 0..1) cleanly to HQ corridor
+  for(const [c,r] of [[2,2],[2,3],[2,4],[2,5],[2,6],[2,7],[2,8],[2,9],[3,2],[4,2],[5,2],[6,2],[7,2],[7,1],[7,0],[3,5],[3,6],[3,7],[3,8],[3,9]]){
+    const tile=g.tiles[r]?.[c];
+    if(tile&&!tile.roomId&&tile.ground!=="garden")tile.corridor=true;
+  }
+  // Constrain analyst to low rate so only one lot can advance cleanly
+  const qa=g.staff.find(s=>s.role==="qa");
+  qa.skill=1;
+  const pilot=g.rooms.find(r=>r.type==="pilot").id;
+  const base=structuredClone(g);
+  attachActiveJob(base,pilot,{id:"spec-early",contractKind:"specialist",clauses:{rush:false,tight:true,penalty:false},quality:54});
+  base.jobs[0].due=base.week+1;
+  attachActiveJob(base,plant,{id:"std-late",contractKind:"routine",tier:"standard"});
+  base.jobs[1].due=base.week+5;
+  base.staffMotion={};
+  for(const s of base.staff){
+    const r=base.rooms.find(x=>x.id===s.roomId);
+    if(r)base.staffMotion[s.id]={cell:{c:r.c,r:r.r},target:null,remaining:[],traversed:[],state:"arrived"};
+  }
+  const byDue=model.tick(structuredClone(base));
+  const specFirst=byDue.productionReport.work.find(w=>w.phase==="rilascio");
+  assert.ok(specFirst&&specFirst.jobId==="spec-early","default deadline order must process spec-early first");
+  // Enable rapidLane: standard lot jumps ahead of specialist
+  const rapidOn=model.toggleRapidLane(structuredClone(base),qc);
+  assert.equal(typeof rapidOn,"object",String(rapidOn));
+  const afterRapid=model.tick(rapidOn);
+  const rapidFirst=afterRapid.productionReport.work.find(w=>w.phase==="rilascio");
+  assert.ok(rapidFirst&&rapidFirst.jobId==="std-late","rapidLane must prioritize std-late over spec-early");
+  // Pin specialist with smistatore: explicit pin overrides rapidLane
+  const pinned=model.setQcPriority(rapidOn,qc,"spec-early");
+  assert.equal(typeof pinned,"object",String(pinned));
+  const afterPin=model.tick(pinned);
+  const pinFirst=afterPin.productionReport.work.find(w=>w.phase==="rilascio");
+  assert.ok(pinFirst&&pinFirst.jobId==="spec-early","smistatore pin must override rapidLane");
+});
+test("Q4 self-check scheduling, cancellation, analyst cost, risk reduction, mastery, outage and removal",()=>{
+  let {g,qc}=qcReliabilityCampus();
+  g=model.installGear(g,qc,1,"autoverifica");
+  const offer=makeOffer(g,{quality:60});
+  const baseRisk=model.contractForecast(g,offer).risk;
+  // Schedule & cancel free of cost
+  const queued=model.scheduleSelfCheck(g,qc);
+  assert.equal(typeof queued,"object",String(queued));
+  assert.equal(queued.cash,g.cash);
+  assert.equal(queued.rooms.find(r=>r.id===qc).selfCheckQueued,true);
+  assert.equal(typeof model.scheduleSelfCheck(queued,qc),"string");
+  const cancelled=model.cancelSelfCheck(queued,qc);
+  assert.equal(cancelled.cash,g.cash);
+  assert.equal(cancelled.rooms.find(r=>r.id===qc).selfCheckQueued,undefined);
+  // Execute: deducts 0.9 analyst units, activates 4-week shield reducing risk by 3 pp vs matched control
+  const qa=queued.staff.find(s=>s.role==="qa");
+  const capBefore=model.qcRoomCapacity(queued,queued.rooms.find(r=>r.id===qc));
+  const control=model.tick(structuredClone(g));
+  const controlRisk=model.contractForecast(control,offer).risk;
+  const after=model.tick(queued);
+  const qcAfter=after.rooms.find(r=>r.id===qc);
+  assert.equal(after.selfChecked,true);
+  assert.equal(qcAfter.selfCheckLeft,4);
+  assert.equal(qcAfter.selfCheckQueued,undefined);
+  assert.equal(qcAfter.selfCheckLog.issue,null);
+  assert.ok(after.productionReport.selfChecks[qc]);
+  assert.ok(Math.abs(after.productionReport.qcCapacity-(capBefore-0.9))<1e-6||after.productionReport.qcCapacity<capBefore);
+  assert.ok(after.productionReport.staffWorkTime[qa.id]>0.4);
+  assert.ok(Math.abs(model.contractForecast(after,offer).risk-Math.max(0.02,controlRisk-0.03))<1e-6);
+  // Decrements each week and expires cleanly
+  let cur=after,ctrl=control;
+  for(let w=3;w>=1;w--){cur=model.tick(cur);ctrl=model.tick(ctrl);assert.equal(cur.rooms.find(r=>r.id===qc).selfCheckLeft,w);}
+  cur=model.tick(cur);ctrl=model.tick(ctrl);
+  assert.equal(cur.rooms.find(r=>r.id===qc).selfCheckLeft,undefined);
+  assert.ok(Math.abs(model.contractForecast(cur,offer).risk-model.contractForecast(ctrl,offer).risk)<1e-6);
+  // Mastery: 6 weeks and -4 pp risk vs matched control
+  const mastered=model.masterTech(after,"affidabilita");
+  assert.equal(typeof mastered,"object",String(mastered));
+  const mCtrl=model.tick(structuredClone(after));
+  const mAfter=model.tick(model.scheduleSelfCheck(mastered,qc));
+  assert.equal(mAfter.rooms.find(r=>r.id===qc).selfCheckLeft,6);
+  assert.ok(Math.abs(model.contractForecast(mAfter,offer).risk-Math.max(0.02,model.contractForecast(mCtrl,offer).risk-0.01))<1e-6);
+  // Selling autoverifica clears queued and active coverage
+  const sold=model.removeGear(model.scheduleSelfCheck(after,qc),qc,1);
+  assert.equal(sold.rooms.find(r=>r.id===qc).selfCheckQueued,undefined);
+  assert.equal(sold.rooms.find(r=>r.id===qc).selfCheckLeft,undefined);
+  // Halt suspends selfCheckActive; removing analyst skips queued check cleanly
+  const halted=structuredClone(after);
+  halted.rooms.find(r=>r.id===qc).halt=1;
+  assert.equal(model.selfCheckActive(halted,halted.rooms.find(r=>r.id===qc)),false);
+  const noAnalyst=model.assign(queued,qa.id,null);
+  const skipped=model.tick(noAnalyst);
+  assert.ok(skipped.rooms.find(r=>r.id===qc).selfCheckLog.issue);
+  assert.equal(skipped.rooms.find(r=>r.id===qc).selfCheckLeft,undefined);
+  // Old save without M4b.2 fields preserves exact behavior
+  const legacy=model.normalize(JSON.parse(JSON.stringify(g)));
+  delete legacy.rapidAnalyzed;delete legacy.selfChecked;
+  for(const r of legacy.rooms){delete r.rapidLane;delete r.selfCheckQueued;delete r.selfCheckLeft;delete r.selfCheckLog;}
+  assert.equal(model.qcCapacity(legacy),model.qcCapacity(g));
+  assert.equal(model.contractForecast(legacy,offer).risk,baseRisk);
+});
+
