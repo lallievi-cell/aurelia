@@ -10,6 +10,10 @@ L'obiettivo di 41 stanze è subordinato alla verifica di attività distinte. Nes
 
 ## Cronologia delle regole
 
+## M3.4j.1 · Ideazione
+
+[La Lavagna idee](implementation/M3.4j.1.md) consente di anticipare parte della scoperta anche quando la pipeline è piena. Si rinuncia a un turno di conoscenza o di lavoro locale. La proposta conserva 1 unità su 4 di scoperta, 1,5 con padronanza. L'avvio richiede un posto libero e 70.000 €. Il premio esistente per il primo progetto rimane separato. La proposta non è un progetto attivo e non consuma il budget settimanale dopo la preparazione.
+
 Design baseline 2026-12-15. Owner Luca. Status: approved direction (fun-first), proposed rules and balancing targets pending implementation and playtesting. This is the normative gameplay specification, not a description of features already shipped. Read with AGENTS.project.md, docs/ROADMAP.md, docs/DEVELOPMENT_STATUS.md and docs/SYSTEMS_MATRIX.md. Rules and values below supersede previous proposals when implemented; compatibility is mandatory.
 
 ## Aggiornamento M3.4i · 21 dicembre 2026

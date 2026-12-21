@@ -599,8 +599,8 @@ test("M1.2 new quotes distinguish routine, urgent and specialist terms and prese
 const catalog=load("src/tycoon/engine/catalog.ts");
 test("C1.1 all existing catalog definitions pass reference and graph validation",()=>{
   assert.equal(model.ROOMS.length,22);
-  assert.equal(model.GEAR.length,69);
-  assert.equal(model.TECH.length,29);
+  assert.equal(model.GEAR.length,70);
+  assert.equal(model.TECH.length,30);
   assert.deepEqual(catalog.catalogErrors(),[]);
   const broken=structuredClone(model.TECH);
   broken[0].need=[broken[0].id];
@@ -3889,5 +3889,82 @@ test("M3.4i · compact distance limits count real steps even with a hand truck",
     assert.equal(supplyPlan(master,line,offer).routes[0].compact,true);
     master.rooms.find(room=>room.id===id).halt=1;
     assert.equal(supplyPlan(master,line,offer).routes.length,0);
+  }
+});
+
+function ideaFixture(){
+  let {g,labId}=setupResearch();
+  g.science=60;
+  assert.equal(typeof model.installGear(g,labId,1,"lavagna-idee"),"string");
+  g=model.buyTech(g,"ideazione");
+  assert.equal(g.science,53);
+  assert.equal(g.pendingCash.at(-1).amount,-55000);
+  g=model.installGear(g,labId,1,"lavagna-idee");
+  assert.equal(g.pendingCash.at(-1).amount,-12000);
+  assert.equal(typeof model.installGear(g,labId,2,"lavagna-idee"),"string");
+  return {g,labId};
+}
+const boardOf=g=>model.gearList(g,"lavagna-idee")[0].item;
+test("M3.4j.1 · one exclusive turn, persistent idea, exactly one charge, stable project and no duplicate launch",()=>{
+  const {g,labId}=ideaFixture();
+  const prepared=model.prepareIdea(g,labId,"Infezioni","biologico");
+  const {id}=boardOf(prepared).idea;
+  assert.equal(prepared.cash,g.cash);
+  assert.equal(model.scienceRate(prepared),0);
+  assert.equal(model.researchPlan(prepared).labs[0].ideating,true);
+  assert.equal(typeof model.prepareIdea(prepared,labId,"Oncologia","chimica"),"string");
+  assert.equal(typeof model.resolveIdea(prepared,labId,id,"start"),"string");
+  const ready=model.normalize(JSON.parse(JSON.stringify(model.tick(prepared))));
+  assert.equal(ready.science,prepared.science);
+  assert.ok(model.scienceRate(ready)>0);
+  assert.deepEqual(boardOf(ready).idea,{id,indication:"Infezioni",modality:"biologico",price:70000,credit:1});
+  assert.equal(typeof model.resolveIdea({...ready,cash:69999},labId,id,"start"),"string");
+  assert.equal(boardOf(ready).idea.id,id);
+  const started=model.resolveIdea(ready,labId,id,"start");
+  assert.equal(started.pipeline.length,1);
+  assert.equal(started.pipeline[0].progress,1);
+  assert.equal(started.pipeline[0].modality,"biologico");
+  assert.deepEqual(started.pendingCash.slice(ready.pendingCash.length).map(e=>[e.kind,e.amount]),[["research",-70000],["goals",40000]]);
+  assert.equal(boardOf(started).idea,undefined);
+  assert.equal(typeof model.resolveIdea(started,labId,id,"start"),"string");
+});
+test("M3.4j.1 · lab interruptions, pipeline competition, sale protection and mastery",()=>{
+  let {g,labId}=ideaFixture();
+  g=model.startProgram(g,"Oncologia","chimica");
+  g=model.prepareIdea(g,labId,"Metabolico","chimica");
+  const {id}=boardOf(g).idea;
+  const paused=model.removeGear(g,labId,0);
+  assert.equal(boardOf(model.tick(paused)).idea.credit,0);
+  const ready=model.tick(g);
+  assert.equal(ready.pipeline[0].progress,g.pipeline[0].progress);
+  assert.equal(typeof model.resolveIdea(ready,labId,id,"start"),"string");
+  assert.ok(model.tick(ready).pipeline[0].progress>0);
+  assert.equal(model.removeGear(ready,labId,1),ready);
+  assert.equal(model.removeGear(ready,labId,1,"stale"),ready);
+  const sold=model.removeGear(ready,labId,1,id);
+  assert.equal(model.gearList(sold,"lavagna-idee").length,0);
+  assert.equal(sold.cash-ready.cash,4800);
+  const mastered=model.masterTech(ready,"ideazione");
+  assert.equal(boardOf(mastered).idea.credit,1);
+  const empty=model.resolveIdea(mastered,labId,id,"discard");
+  const second=model.tick(model.prepareIdea(empty,labId,"Oncologia","chimica"));
+  assert.equal(boardOf(second).idea.credit,1.5);
+  assert.notEqual(boardOf(second).idea.id,id);
+  assert.equal(typeof model.resolveIdea(second,labId,id,"discard"),"string");
+});
+test("M3.4j.1 · idea collection is optional, placeable and neutral for comfort",()=>{
+  const {g,labId}=ideaFixture();
+  const group=model.DECOR_CATALOG.filter(x=>x.tech==="ideazione");
+  assert.equal(group.length,6);
+  for(const item of group){
+    const support=item.id==="portaschede";
+    const room=g.rooms.find(r=>support?r.id===labId:r.type==="hq");
+    const bought=model.buyRoomDecor(g,room.id,item.id);
+    assert.equal(typeof bought,"object",item.id+": "+String(bought));
+    assert.equal(g.cash-bought.cash,support?1500:750);
+    const placed=bought.rooms.find(r=>r.id===room.id);
+    assert.ok(model.roomDecorState(bought,placed).decor.includes(item.id));
+    assert.equal(model.roomComfort(room).score,model.roomComfort(placed).score);
+    assert.ok(model.canBuyRoomDecor(bought,room.id,item.id));
   }
 });

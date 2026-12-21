@@ -137,7 +137,7 @@ import {
   SHAPE_LABEL,
   slotsFor,
   staffIn,
-  startProgram,
+  ideaBoard, prepareIdea, resolveIdea, startProgram,
   takeProcess,
   techDef,
   techGate,
@@ -1143,7 +1143,7 @@ function RoomServiceContext({game,room,apply}:{apply:(next:Game|string)=>void;ga
         <p>Quando tutti i QC sono occupati, la linea prepara qui un lotto in attesa.</p>}
       {!!recovered&&<p>Tempo di linea recuperato · {fmt(100*recovered)}% di una settimana.</p>}
     </div>}{metrics([{label:"Questa stanza",value:fmt(qcRoomCapacity(game,room)),note:"lotti equivalenti / sett."},{label:"Campus",value:fmt(qcCapacity(game)),note:"lotti equivalenti / sett."},{label:"Coda campus",value:game.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length,note:"lotti in rilascio"}])}<p className="text-xs text-mist">Conta il limite più basso tra strumenti e analisti.</p></>,"qc-service");}
- case "discovery":{const lab=researchPlan(game).labs.find(l=>l.roomId===room.id),p=game.pipeline.find(p=>p.id===lab?.projectId);return service("Attività di ricerca",lab?<>{metrics([{label:p?"Progetto":"Conoscenza",value:p?p.code:fmt(lab.science),note:p?"programma in corso":"punti / sett."},...(p?[{label:"Lavoro di ricerca",value:fmt(lab.projectWork),note:"unità / sett."}]:[])])}</>:<p className="text-sm text-mist">Prepara il banco e assegna uno scienziato.</p>,"research-room-service");}
+ case "discovery":{const lab=researchPlan(game).labs.find(l=>l.roomId===room.id),p=game.pipeline.find(p=>p.id===lab?.projectId);const idea=ideaBoard(room)?.idea;return service("Attività di ricerca",<>{idea&&<p className="text-sm"><strong>Lavagna · {idea.indication}</strong> · {idea.credit?"Pronta in Ricerca → Nuovo progetto":lab?"Ideazione in corso":"In attesa del laboratorio"}</p>}{lab?.ideating?<p>Un turno dedicato alla proposta.</p>:lab?<>{metrics([{label:p?"Progetto":"Conoscenza",value:p?p.code:fmt(lab.science),note:p?"programma in corso":"punti / sett."},...(p?[{label:"Lavoro di ricerca",value:fmt(lab.projectWork),note:"unità / sett."}]:[])])}</>:<p className="text-sm text-mist">Prepara il banco e assegna uno scienziato.</p>}</>,"research-room-service");}
  case "warehouse":case "cold":return service(room.type==="cold"?"Catena del freddo":"Scorte e logistica",<><p className="text-xs text-mist">Scorte complessive del campus</p>{metrics((room.type==="cold"?["vials"] as const:["api","solvent","eccipient"] as const).map(key=>({label:MAT_LABEL[key],value:game[key]+"/"+capOf(game,key),note:game[key]>capOf(game,key)?"Oltre capacità · riordino limitato":"Disponibili / capacità"})))}{metrics(room.type==="cold"?[asset("freezer"),asset("allarme")]:[asset("transpallet"),asset("accettazione")])}</>);
  case "power":{const power=powerReport(game);return service("Energia del campus",<>{metrics([{label:"Disponibile",value:power.supply+" kW"},{label:"Richiesta",value:power.demand+" kW"},{label:"Carichi spenti",value:power.off.length}])}{metrics([asset("trasformatore"),asset("generatore")])}</>);}
  case "water":return service("Acqua di processo",metrics([asset("pw"),asset("wfi")]));
@@ -1220,6 +1220,7 @@ function RoomPanel({
   onDiagnosticNavigate:(action:Exclude<RoomDiagnosticAction,{kind:"section"}>)=>void;
 }) {
   const room = game.rooms.find((item) => item.id === id);
+  const [saleIdea,setSaleIdea]=useState<string|null>(null);
   const panelRef=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     if(!sceneFocus||sceneFocus.roomId!==id)return;
@@ -1354,7 +1355,11 @@ function RoomPanel({
                 </button>
               ) : null}
               {item.defId !== "scrivania" ? (
-                <button type="button" className="min-h-11 rounded-full px-3 text-sm text-mist hover:text-red-500 transition-colors" onClick={() => { apply(removeGear(game, id, index)); }}>
+                item.idea&&saleIdea===item.idea.id?<div className="grid gap-1 text-sm" role="group" aria-label="Conferma vendita">
+                  <strong>Vendendo la lavagna perderai la proposta per {item.idea.indication}.</strong>
+                  <button type="button" className="min-h-11 rounded-xl border border-line" onClick={()=>setSaleIdea(null)}>Annulla</button>
+                  <button type="button" className="min-h-11 rounded-xl bg-ink text-card" onClick={()=>{apply(removeGear(game,id,index,saleIdea));setSaleIdea(null);}}>Vendi e perdi la proposta</button>
+                </div>:<button type="button" className="min-h-11 rounded-full px-3 text-sm text-mist hover:text-red-500 transition-colors" onClick={() => { if(item.idea)setSaleIdea(item.idea.id);else apply(removeGear(game, id, index)); }}>
                   Vendi
                 </button>
               ) : null}
@@ -1931,7 +1936,7 @@ function ScientificLabDeck({game,apply,onRoom,onProject}:{game:Game;apply:(g:Gam
  const v=researchLabMap(game);
  const [selectedId,setSelectedId]=useState<string|null>(null);
  const lab=v.rooms.find(r=>r.id===selectedId)??v.rooms[0];
- const labels:Record<string,string>={project:"Esperimento in corso",knowledge:"Produzione di conoscenza",connection:"Collegamento mancante",paused:"Laboratorio fermo",bench:"Banco mancante",power:"Alimentazione mancante",staff:"Scienziato mancante",unavailable:"Non operativo"};
+ const labels:Record<string,string>={ideation:"Ideazione",project:"Esperimento in corso",knowledge:"Produzione di conoscenza",connection:"Collegamento mancante",paused:"Laboratorio fermo",bench:"Banco mancante",power:"Alimentazione mancante",staff:"Scienziato mancante",unavailable:"Non operativo"};
  const initials=(name:string)=>name.split(" ").slice(0,2).map(n=>n[0]).join("");
  return <div className="aurelia-lab-deck" data-testid="research-visual-labs">
  <div className="aurelia-lab-deck-command"><div><small>OPERATIVI</small><strong>{v.operational}/{v.rooms.length}</strong></div><div><small>PROGETTI</small><strong>{v.projects}</strong></div><div><small>CONOSCENZA / SETT.</small><strong>{v.science.toFixed(2)}</strong></div></div>
@@ -1943,7 +1948,7 @@ function ScientificLabDeck({game,apply,onRoom,onProject}:{game:Game;apply:(g:Gam
  <header><strong>{lab.name} · Liv. {lab.level}</strong><span>{labels[lab.state]}</span></header>
  <div className="aurelia-lab-diorama"><DiscoveryLabScene/><div className="aurelia-lab-scientists" aria-label="Scienziati assegnati">{lab.crewMembers.length?lab.crewMembers.map(s=><div key={s.id} data-active={s.active} title={s.name}><i>{initials(s.name)}</i><small>{s.name}</small><span>{s.active?"Responsabile": "Assegnato"} · {s.skill}/6</span></div>):<p>Nessuno scienziato assegnato</p>}</div></div>
  <div className="aurelia-lab-equipment" aria-label="Attrezzature installate">{lab.gear.length?lab.gear.map(g=><span key={g.index} data-powered={g.powered}><i/>{gearDef(g.id).name} · L{g.level}</span>):<span>Nessuna attrezzatura</span>}</div>
- <div className="aurelia-lab-output">{lab.project?<button type="button" onClick={()=>onProject(lab.project!.id)}><ResearchArtwork code={lab.project.code} modality={game.pipeline.find(p=>p.id===lab.project!.id)?.modality??"chimica"} glyph="research"/><span><strong>{lab.project.code}</strong><small>{lab.work.toFixed(2)} unità di lavoro / sett.</small></span><ChevronDown size={16}/></button>:lab.state==="knowledge"?<div><AtelierIcon name="research"/><span><strong>Conoscenza scientifica</strong><small>+{lab.science.toFixed(2)} punti / sett.{lab.archiveBonus>0&&<><br/>di cui +{lab.archiveBonus.toFixed(2)} dall’archivio</>}</small></span></div>:<p>{labels[lab.state]}: nessuna produzione di ricerca.</p>}</div>
+ <div className="aurelia-lab-output">{lab.project?<button type="button" onClick={()=>onProject(lab.project!.id)}><ResearchArtwork code={lab.project.code} modality={game.pipeline.find(p=>p.id===lab.project!.id)?.modality??"chimica"} glyph="research"/><span><strong>{lab.project.code}</strong><small>{lab.work.toFixed(2)} unità di lavoro / sett.</small></span><ChevronDown size={16}/></button>:lab.state==="ideation"?<p>Un turno dedicato alla Lavagna idee.</p>:lab.state==="knowledge"?<div><AtelierIcon name="research"/><span><strong>Conoscenza scientifica</strong><small>+{lab.science.toFixed(2)} punti / sett.{lab.archiveBonus>0&&<><br/>di cui +{lab.archiveBonus.toFixed(2)} dall’archivio</>}</small></span></div>:<p>{labels[lab.state]}: nessuna produzione di ricerca.</p>}</div>
  <button type="button" className="aurelia-lab-campus-button" onClick={()=>onRoom(lab.id)}>Vai al laboratorio nel campus</button></section>
  </>}
  {v.queued.length>0&&<div className="aurelia-lab-queue-visual"><strong>In attesa di laboratorio</strong>{v.queued.map(p=><button type="button" key={p.id} onClick={()=>onProject(p.id)}>{p.code} <small>{v.priority==="knowledge"?"Priorità tecnologie":"Capacità occupata"}</small></button>)}</div>}
@@ -2008,6 +2013,19 @@ function Research({ game, apply, outcomes, indication, setIndication,onRoom }: {
   const openProject=(id:string)=>{setSelectedProgram(id);setResearchDrawer("project");};
   const closeResearchDrawer=()=>{setResearchDrawer(null);requestAnimationFrame(()=>{if(lastControl.current?.isConnected)lastControl.current.focus({preventScroll:true});else mapRef.current?.focus({preventScroll:true});});};
   useEffect(()=>{if(!researchDrawer)return;drawerRef.current?.querySelector<HTMLButtonElement>("header button")?.focus({preventScroll:true});const close=(e:KeyboardEvent)=>{if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();closeResearchDrawer();}};window.addEventListener("keydown",close,true);return()=>window.removeEventListener("keydown",close,true);},[researchDrawer]);
+  const [discardIdea,setDiscardIdea]=useState<string|null>(null);
+  const boards=game.rooms.filter(r=>ideaBoard(r));
+  const sameIdea=boards.some(room=>{
+    const idea=ideaBoard(room)?.idea;
+    return idea?.credit&&idea.indication===picked.name&&idea.modality===modality&&overview.plan.labs.some(l=>l.roomId===room.id);
+  });
+  const launch=(next:Game|string)=>{
+    apply(next);
+    if(typeof next!=="string"&&researchView==="map"){
+      const created=next.pipeline.at(-1)!;
+      openProject(created.id);focusStage(created.stage);
+    }
+  };
   const newProjectForm=(<section data-testid="research-new" className="aurelia-science-card aurelia-new-study min-w-0 px-4 py-3">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal">Nuovo progetto</p>
         <div className="mt-2 grid grid-cols-2 gap-2">
@@ -2023,11 +2041,32 @@ function Research({ game, apply, outcomes, indication, setIndication,onRoom }: {
           ))}
         </div>
         <h3 className="mt-3 font-display text-3xl leading-none">{picked.name}</h3>
+        {boards.length>0&&<small>Selezione libera · {modality==="chimica"?"Chimica":"Biologico"}</small>}
         <p className="mt-1 text-sm">{picked.note}</p>
         <div className="aurelia-science-metrics is-pair"><div><span>Rischio di base</span><strong>{picked.risk >= 0.16 ? "Alto" : picked.risk >= 0.11 ? "Medio" : "Basso"}</strong></div><div><span>Potenziale mercato</span><strong>{picked.pull >= 1.25 ? "Elevato" : picked.pull >= 1.05 ? "Ampio" : "Limitato"}</strong></div></div>
         <p className="mt-2 text-sm text-mist">Progetti {active}/{slots} · conoscenza {Math.floor(game.science)} · {rate.toFixed(1).replace(".", ",")} punti/sett.</p>
         {!labReady||active>=slots||game.cash<70000?<div className="aurelia-science-gate" data-testid="research-start-block">{!labReady&&<p>Serve il laboratorio di scoperta operativo, con banco chimico e scienziato.</p>}{active>=slots&&<p>Tutti i posti progetto sono occupati.</p>}{game.cash<70000&&<p>Liquidità insufficiente: servono 70 mila €.</p>}</div>:null}
-        <button type="button" disabled={!labReady||active>=slots||game.cash<70000} className="mt-3 min-h-12 w-full rounded-full bg-teal font-semibold text-card disabled:opacity-50" onClick={() => {const next=startProgram(game,picked.name,modality);apply(next);if(typeof next!=="string"&&researchView==="map"){const created=next.pipeline.find(p=>!game.pipeline.some(q=>q.id===p.id));if(created){setSelectedProgram(created.id);setResearchDrawer("project");focusStage(created.stage);}}}}>Avvia progetto · 70 mila €</button>
+        {sameIdea?<p className="mt-2 text-sm font-semibold text-teal">Questa proposta è già pronta. Avviala dalla lavagna o scegli un’altra combinazione per confrontarle.</p>:<button type="button" disabled={!labReady||active>=slots||game.cash<70000} className="mt-3 min-h-12 w-full rounded-full bg-teal font-semibold text-card disabled:opacity-50" onClick={()=>launch(startProgram(game,picked.name,modality))}>Avvia progetto · 70 mila €</button>}
+        {hasTech(game,"ideazione")&&!boards.length&&<p className="mt-3 text-sm">Installa una Lavagna idee nel Laboratorio di ricerca per preparare una proposta in anticipo.</p>}
+        {boards.map((room,i)=>{
+          const idea=ideaBoard(room)!.idea;
+          const online=overview.plan.labs.some(l=>l.roomId===room.id);
+          const alt=INDICATION_BOOK.find(t=>t.name===idea?.indication);
+          const credit=idea?.credit===1.5?"37,5%":"25%";
+          return <section key={room.id} data-testid="idea-board" className="mt-3 grid min-w-0 gap-2 rounded-2xl border border-line bg-paper p-3 text-sm">
+            <div className="flex items-center justify-between gap-2"><strong>Lavagna idee{boards.length>1?" · "+(i+1):""}</strong>
+              <span className="text-xs font-semibold text-teal">{idea?.credit?"Pronta":idea?online?"In preparazione":"In pausa":"Libera"}</span></div>
+            {!online&&<p>Verifica banco, corrente e scienziato nel laboratorio.</p>}
+            {idea&&alt?<><strong className="font-display text-xl">{alt.name} · {idea.modality==="chimica"?"Chimica":"Biologico"}</strong>
+              {idea.credit>0?<><p>Scoperta già al {credit}. La selezione libera parte da zero.</p>
+              <div className="h-2 overflow-hidden rounded-full bg-ink/10"><div className="h-full rounded-full bg-teal" style={{width:idea.credit*25+"%"}}/></div>
+              <p>Rischio di base {alt.risk>=.16?"alto":alt.risk>=.11?"medio":"basso"} · Mercato {alt.pull>=1.25?"elevato":alt.pull>=1.05?"ampio":"limitato"}</p>
+              <button type="button" data-testid="idea-start" disabled={!online||active>=slots||game.cash<idea.price} className="min-h-12 rounded-xl bg-ink px-2 font-semibold text-card disabled:opacity-50" onClick={()=>launch(resolveIdea(game,room.id,idea.id,"start"))}>Avvia dalla lavagna · {euro(idea.price)}</button></>:<p>Serve un turno di laboratorio. Il lavoro ordinario riprende appena la proposta è pronta.</p>}
+              {discardIdea===idea.id?<div className="grid grid-cols-2 gap-1"><button type="button" className="min-h-11 rounded-xl border border-line" onClick={()=>setDiscardIdea(null)}>Annulla</button><button type="button" className="min-h-11 rounded-xl bg-ink text-card" onClick={()=>{apply(resolveIdea(game,room.id,idea.id,"discard"));setDiscardIdea(null);}}>Elimina proposta</button></div>:<button type="button" className="min-h-11 rounded-xl border border-line" onClick={()=>setDiscardIdea(idea.id)}>Scarta proposta</button>}
+            </>:<><p>Dedica un turno a questa idea al posto di conoscenza o progetti. La scoperta partirà dal {hasMastery(game,"ideazione")?"37,5%":"25%"}. Paghi solo all’avvio.</p>
+              <button type="button" disabled={!online} data-testid="idea-prepare" className="min-h-12 rounded-xl bg-ink px-2 font-semibold text-card disabled:opacity-50" onClick={()=>apply(prepareIdea(game,room.id,picked.name,modality))}>Prepara {picked.name} · 1 turno</button></>}
+          </section>;
+        })}
       </section>);
   return (
     <div data-view={researchView} data-testid="research-console" onClickCapture={e=>{if(!researchDrawer&&e.target instanceof Element){const btn=e.target.closest("button");if(btn)lastControl.current=btn;}}} className="aurelia-science-console atelier-console atelier-research aurelia-research-workbench mx-auto grid w-full min-w-0 gap-4">
@@ -2221,7 +2260,7 @@ function StudyPage({ game, program, apply }: { game: Game; program: Program; app
 function ResearchCapacity({game,apply,onRoom}:{game:Game;apply:(g:Game|string)=>void;onRoom:(id:string)=>void}){
   const plan=researchPlan(game),priority=game.researchPriority??"projects";
   const labs=researchLabOverview(game);
-  const stateLabel:Record<string,string>={project:"Dedicato al progetto",knowledge:"Produzione di conoscenza",connection:"Stanza scollegata",paused:"Stanza temporaneamente ferma",bench:"Banco di ricerca mancante",power:"Banco senza alimentazione",staff:"Scienziato non assegnato",unavailable:"Servizio non operativo"};
+  const stateLabel:Record<string,string>={ideation:"Preparazione idea",project:"Dedicato al progetto",knowledge:"Produzione di conoscenza",connection:"Stanza scollegata",paused:"Stanza temporaneamente ferma",bench:"Banco di ricerca mancante",power:"Banco senza alimentazione",staff:"Scienziato non assegnato",unavailable:"Servizio non operativo"};
   return <section data-testid="research-capacity" className="aurelia-science-card aurelia-lab-capacity rounded-2xl border border-line bg-card p-3">
     <p className="font-display text-xl">Capacità dei laboratori</p>
     <div className="aurelia-science-metrics"><div><span>Laboratori operativi</span><strong>{plan.labs.length}</strong></div><div><span>Conoscenza / sett.</span><strong>{plan.science.toFixed(2).replace(".",",")}</strong></div><div><span>Progetti lavorati</span><strong>{Object.keys(plan.projects).length}</strong></div></div>

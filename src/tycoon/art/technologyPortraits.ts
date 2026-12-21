@@ -20,6 +20,7 @@ export const TECHNOLOGY_PORTRAITS:Record<TechId,PortraitSpec>={
  freddo:{props:[p("freezer",2)],accent:"#a4d5e8",motif:"Conservazione refrigerata"},
  packaging:{props:[p("blister",2)],accent:"#dfc18d",motif:"Linea blister"},
  utilities:{props:[p("trasformatore",2)],accent:"#ebc276",motif:"Distribuzione elettrica"},
+ ideazione:{props:[p("lavagna-idee")],accent:"#f5bf61",motif:"Idee in riserva"},
  memoria:{props:[p("archivio-ricerca")],accent:"#68c9bc",motif:"Memoria scientifica"},
  scoperta:{props:[p("lcms",2)],accent:"#b7b2e2",motif:"Scoperta molecolare"},
  acque:{props:[p("wfi")],accent:"#81d0dd",motif:"Circuito WFI"},

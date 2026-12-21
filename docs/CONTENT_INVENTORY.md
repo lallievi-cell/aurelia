@@ -1,6 +1,10 @@
 # Content inventory — source audit, 2026-12-15
 
-**Base giocabile M3.4i.** Tenere separati i conteggi delle versioni pubblicate dalle [proposte per la campagna](CAMPAGNA_75.md). Aggiornare questo inventario a ogni incremento verificato. Le 46 schede successive alla M3.4i sono ancora da implementare.
+## M3.4j.1 · 21 dicembre 2026
+
+22 stanze, **70 attrezzature**, **30 tecnologie**, **14 decorazioni** e un supporto a parete. [Ideazione](implementation/M3.4j.1.md) aggiunge la Lavagna idee. Il Portaschede è conteggiato una sola volta come supporto, pur condividendo il catalogo Ambiente e decoro con i 14 elementi estetici e di comfort. Cinque nuovi modelli estetici senza modificatori.
+
+**Base storica M3.4i.** Tenere separati i conteggi delle versioni pubblicate dalle [proposte per la campagna](CAMPAGNA_75.md). Aggiornare questo inventario a ogni incremento verificato. Delle 46 schede successive alla M3.4i ne restano 45 da implementare.
 
 ## M3.4i · 21 dicembre 2026
 

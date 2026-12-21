@@ -1,4 +1,10 @@
 export type RoomDecorId =
+  | "portaschede"
+  | "poster-intuizioni"
+  | "orologio-orbite"
+  | "mobile-sospeso"
+  | "stampa-geometrica"
+  | "lampada-clessidra"
   | "pianta-ulivo"
   | "stampa-botanica"
   | "lampada-ottone"
@@ -10,9 +16,9 @@ export type RoomDecorId =
   | "carrello-ordine";
 
 export type DecorCategory = "flora" | "arte" | "luce" | "relax" | "ordine" | "igiene";
-export type DecorZone = "office" | "all";
+export type DecorZone = "discovery" | "office" | "all";
 export type DecorPlacement = "floor" | "wall";
-export type DecorTechId = "gmp" | "commerciale" | "formazione" | "acquisti" | "scoperta";
+export type DecorTechId = "ideazione" | "gmp" | "commerciale" | "formazione" | "acquisti" | "scoperta";
 
 export type RoomDecorDef = {
   id: RoomDecorId;
@@ -154,6 +160,12 @@ export const DECOR_CATALOG: readonly RoomDecorDef[] = [
     cost: 3_800, weight: 2.3,
     blurb: "Una scultura di cristallo su un piedistallo compatto.",
   },
+  { id: "portaschede", name: "Portaschede", category: "ordine", zone: "discovery", placement: "wall", tech: "ideazione", cost: 1500, weight: 0, blurb: "Ambra durante il lavoro, verde con una proposta pronta. Non serve per avviare il progetto." },
+  { id: "poster-intuizioni", name: "Poster delle intuizioni", category: "arte", zone: "all", placement: "wall", tech: "ideazione", cost: 750, weight: 0, blurb: "Una lampadina incorniciata su fondo blu." },
+  { id: "orologio-orbite", name: "Orologio a orbite", category: "arte", zone: "all", placement: "wall", tech: "ideazione", cost: 750, weight: 0, blurb: "Un piccolo sistema solare da parete." },
+  { id: "mobile-sospeso", name: "Mobile sospeso", category: "arte", zone: "office", placement: "wall", tech: "ideazione", cost: 750, weight: 0, blurb: "Forme colorate appese a un braccio da parete." },
+  { id: "stampa-geometrica", name: "Stampa geometrica", category: "arte", zone: "all", placement: "wall", tech: "ideazione", cost: 750, weight: 0, blurb: "Un gioco di forme su carta avorio." },
+  { id: "lampada-clessidra", name: "Lampada a clessidra", category: "luce", zone: "office", placement: "wall", tech: "ideazione", cost: 750, weight: 0, blurb: "Una doppia applique color miele." },
 ];
 
 export function decorDef(id: string): RoomDecorDef | undefined {
@@ -169,6 +181,7 @@ export function isOfficeDecorZone(roomType: string): boolean {
 }
 
 export function decorZoneBlock(roomType: string, def: RoomDecorDef): string | null {
+  if(def.zone==="discovery")return roomType==="discovery"?null:"Solo nel Laboratorio di ricerca";
   if (def.zone === "all") return null;
   if (OFFICE_ROOMS.has(roomType)) return null;
   return CLEANROOM_ROOMS.has(roomType)
@@ -193,7 +206,7 @@ export function roomComfort(room: { type: string; decor?: readonly RoomDecorId[]
   let weighted = 0;
   for (const id of room.decor ?? []) {
     const def = decorDef(id);
-    if (!def || decorZoneBlock(room.type, def)) continue;
+    if (!def || !def.weight || decorZoneBlock(room.type, def)) continue;
     const seen = counts.get(def.category) ?? 0;
     const mult = CATEGORY_DECAY[Math.min(seen, CATEGORY_DECAY.length - 1)] ?? 0;
     weighted += def.weight * mult;

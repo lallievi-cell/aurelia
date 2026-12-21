@@ -281,7 +281,53 @@ export function attachWallDecor(envelopeRoot: THREE.Group, o: RoomDecorOptions):
     g.position.set(p.x, p.y, p.inside * (WALL_THICKNESS / 2 + 0.014));
     if (p.inside < 0) g.rotation.y = Math.PI;
 
-    if (p.kind === "map") {
+    if (["cards","insight","orbit","mobile","geometry","hourglass"].includes(p.kind)) {
+      const tile=(w:number,h:number,x:number,y:number,z:number,color:string,angle=0)=>{
+        const m=new THREE.Mesh(c.rbox(w,h,.014,.003),c.mat(color));
+        m.position.set(x,y,z);m.rotation.z=angle;g.add(m);
+      };
+      const disk=(r:number,x:number,y:number,z:number,color:string)=>{
+        const m=new THREE.Mesh(c.cyl(r,r,.014,28),c.mat(color));
+        m.rotation.x=Math.PI/2;m.position.set(x,y,z);g.add(m);
+      };
+      const ink="#183d50",mint="#4ba999",ivory="#fff2cf",honey="#f6af3b",red="#d9544c";
+      if(p.kind==="cards"){
+        tile(.42,.34,0,0,0,ink);
+        const ready=o.ideaStatus==="ready",pending=o.ideaStatus==="pending";
+        for(const x of [-.092,.092]){
+          tile(.157,.22,x,.025,.02,x<0?ivory:ready?mint:pending?honey:"#587382");
+          for(const y of [.09,.04])tile(.1,.012,x,y,.04,ink);
+        }
+        tile(.39,.113,0,-.092,.058,ready?mint:pending?honey:"#87959a");
+        disk(.028,0,-.092,.078,ivory);
+      }else if(p.kind==="insight"){
+        tile(.37,.37,0,0,0,honey);tile(.34,.34,0,0,.018,ink);
+        disk(.071,0,.024,.036,honey);tile(.068,.042,0,-.05,.05,honey);
+        for(const y of [-.086,-.113])tile(.064,.013,0,y,.05,ivory);
+        for(const a of [-1.4,-.7,0,.7,1.4])tile(.014,.04,Math.sin(a)*.11,.024+Math.cos(a)*.11,.04,ivory,-a);
+      }else if(p.kind==="orbit"){
+        disk(.182,0,0,0,ink);disk(.155,0,0,.016,honey);disk(.145,0,0,.032,ink);
+        for(const a of [0,2,4])disk(.026,Math.sin(a)*.151,Math.cos(a)*.151,.048,[red,ivory,mint][a/2]!);
+        tile(.015,.13,.033,.046,.054,ivory,-.62);tile(.08,.017,-.036,.016,.06,ivory,-.35);disk(.023,0,0,.078,red);
+      }else if(p.kind==="mobile"){
+        tile(.024,.09,0,.137,.025,ink);tile(.395,.017,0,.1,.041,honey,.15);
+        for(const [x,y,color] of [[-.145,-.046,red],[0,-.122,mint],[.143,.002,honey]] as const){
+          tile(.009,.1+.15*x-y,x,(.1+.15*x+y)/2,.057,ink);disk(.055,x,y,.076,color);
+        }
+      }else if(p.kind==="geometry"){
+        tile(.42,.36,0,0,0,ink);tile(.39,.33,0,0,.018,ivory);
+        disk(.088,-.079,.044,.036,red);tile(.17,.17,.061,-.027,.052,mint,.785);
+        tile(.32,.021,0,-.087,.07,ink);disk(.045,.127,.097,.07,honey);
+      }else{
+        tile(.14,.35,0,0,0,ink);
+        for(const sign of [-1,1]){
+          const shade=new THREE.Mesh(c.cyl(sign>0?.108:.036,sign>0?.036:.108,.138,20),c.mat(honey));
+          shade.position.set(0,sign*.08,.11);g.add(shade);
+          tile(.21,.02,0,sign*.15,.12,ivory);
+        }
+        tile(.11,.036,0,0,.13,ink);
+      }
+    } else if (p.kind === "map") {
       const tile=(w:number,h:number,x:number,y:number,z:number,color:string)=>{
         const m=new THREE.Mesh(c.rbox(w,h,.012,.003),c.mat(color));
         m.position.set(x,y,z);
