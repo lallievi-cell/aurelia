@@ -166,3 +166,6 @@ Prima di creare un nuovo ID, indicare in una scheda di implementazione la scelta
 
 
 **21 dicembre 2026 · [M3.4i](implementation/M3.4i.md).** Gestione campioni e Movimentazione portano il catalogo a 29 tecnologie e 69 attrezzature. Il primo nodo sblocca la scelta di precedenza in QC. Il secondo migliora le tratte brevi del campus esteso. Segue M3.4j per oggetti funzionali e decorativi con anteprime e limiti locali.
+
+
+**21 dicembre 2026 · [M3.4j.1](implementation/M3.4j.1.md).** Ideazione porta a 30 le tecnologie. Lavagna idee, Portaschede e cinque arredi estetici collegano la preparazione di una proposta al laboratorio. Segue M3.4j.2 con S3 Benessere e la serie Lettura.

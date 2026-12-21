@@ -73,6 +73,7 @@ export type TechId =
   | "freddo"
   | "packaging"
   | "utilities"
+  | "ideazione"
   | "memoria"
   | "scoperta"
   | "acque"
@@ -107,7 +108,8 @@ export type Shape = "campione" | "fornitura" | "urgenza" | "trasferimento";
 export type Clauses = { rush: boolean; tight: boolean; penalty: boolean };
 
 type RackPrep = { week:number; lotId:string; weeks:number; share:number };
-export type Gear = { priority?: {jobId:string;lotId:string}; prep?: RackPrep; defId: string; level: number; mat?: MatKey; floorPose?: FloorPose };
+export type LabIdea={id:string;indication:string;modality:Modality;price:70000;credit:0|1|1.5};
+export type Gear = { idea?:LabIdea; priority?: {jobId:string;lotId:string}; prep?: RackPrep; defId: string; level: number; mat?: MatKey; floorPose?: FloorPose };
 export type Room = {
   id: string;
   type: RoomType;
@@ -417,6 +419,7 @@ export const TECH: TechDef[] = [
   { id: "freddo", era: "mid", branch: "casa", name: "Catena del freddo", blurb: "Cella frigo, freezer e allarme per i flaconi.", deep: "I freezer tengono il 15% di flaconi in più.", cash: 80_000, sci: 10, need: ["gmp"] },
   { id: "packaging", era: "mid", branch: "casa", name: "Packaging", blurb: "Confezionamento, blister e baia di carico.", deep: "Il farmaco tuo incassa il 5% in più.", cash: 60_000, sci: 8, need: ["gmp"] },
   { id: "utilities", era: "early", branch: "impianto", name: "Energia del campus", blurb: "Dopo il primo lotto puoi espandere l’alimentazione, anche prima dell’industria.", deep: "Centralina collegata: +2 kW.", cash: 70_000, sci: 0, need: [] },
+  { id: "ideazione", era: "mid", branch: "molecole", name: "Ideazione", blurb: "Prepara una proposta sulla Lavagna idee in un turno di laboratorio. Parte con il 25% della scoperta già svolto.", deep: "Le nuove proposte conservano il 37,5% della scoperta.", cash: 55_000, sci: 7, need: ["scoperta"] },
   { id: "memoria", era: "mid", branch: "molecole", name: "Memoria scientifica", blurb: "Sblocca Archivio studi. Il laboratorio produce il 20% di conoscenza in più quando non lavora a un progetto.", deep: "Il bonus locale dell’archivio sale dal 20% al 30%.", cash: 45_000, sci: 6, need: ["scoperta"] },
   { id: "scoperta", era: "early", branch: "molecole", name: "Laboratorio di ricerca", blurb: "Dopo il primo lotto puoi costruire un laboratorio e ottenere conoscenza con uno scienziato.", deep: "I laboratori operativi rendono il 12% di conoscenza in più.", cash: 100_000, sci: 0, need: [] },
   { id: "acque", era: "mid", branch: "impianto", name: "Acque", blurb: "Loop PW e WFI. Senza PW la suite non parte.", deep: "Con il WFI acceso la suite va il 5% più svelta.", cash: 90_000, sci: 12, need: ["utilities"] },
@@ -508,6 +511,7 @@ export const GEAR: GearDef[] = [
   { id: "climatica", name: "Camera climatica", kind: "machine", room: "stability", tech: "stabilita", cost: 150_000, upkeep: 4_000, kw: 3, supply: 0, maxLevel: 1, limit: 1 },
   { id: "archivio-stab", name: "Archivio stabilità", kind: "furn", room: "stability", tech: "stabilita", cost: 30_000, upkeep: 1_000, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "banco", name: "Banco chimico", kind: "furn", room: "discovery", tech: "scoperta", cost: 20_000, upkeep: 0, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "lavagna-idee", name: "Lavagna idee", kind: "furn", room: "discovery", tech: "ideazione", cost: 12_000, upkeep: 200, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "archivio-ricerca", name: "Archivio studi", kind: "machine", room: "discovery", tech: "memoria", cost: 35_000, upkeep: 700, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "lcms", name: "LC-MS", kind: "machine", room: "discovery", tech: "scoperta", cost: 210_000, upkeep: 6_000, kw: 3, supply: 0, maxLevel: 3, limit: 1 },
   { id: "sintetizzatore", name: "Sintetizzatore", kind: "machine", room: "discovery", tech: "scaleup", cost: 160_000, upkeep: 4_000, kw: 2, supply: 0, maxLevel: 1, limit: 1 },
@@ -784,6 +788,12 @@ export function normalize(input: unknown): Game | null {
   for(const room of g.rooms){
     if(room.controlledAccess!==true||!canControlAccess(g,room))delete room.controlledAccess;
     sanitizeEquipmentPoses(room);
+    for(const {item} of room.slots){
+      const idea=item?.idea;
+      if(idea&&(item.defId!=="lavagna-idee"||room.type!=="discovery"||!g.tech.includes("ideazione")||
+        typeof idea.id!=="string"||!idea.id||!INDICATIONS.includes(idea.indication)||
+        !["chimica","biologico"].includes(idea.modality)||idea.price!==70000||![0,1,1.5].includes(idea.credit)))delete item.idea;
+    }
     if(!Array.isArray(room.decor))delete room.decor;
     else room.decor=room.decor.filter(id=>!!decorDef(id)).slice(0,MAX_ROOM_DECOR);
   }
@@ -1195,7 +1205,7 @@ export function roomDecorLayout(g: Game, room: Room) {
   const options: RoomDecorOptions = {
     roomType: room.type, width, depth, height: 1.65+(room.level-1)*.32,
     door, occupied: fixed ? [...occupied,fixed] : occupied,
-    windows:true, extraDecor:room.decor,
+    windows:true, extraDecor:room.decor,ideaStatus:ideaBoard(room)?.idea?.credit?"ready":ideaBoard(room)?.idea?"pending":"empty",
   };
   return {options, starter, furniture, bench};
 }
@@ -1220,6 +1230,7 @@ export function canBuyRoomDecor(g: Game, roomId: string, decorId: RoomDecorId): 
   const zoneIssue = decorZoneBlock(room.type, def);
   if (zoneIssue) return zoneIssue;
   if (def.tech && !hasTech(g, def.tech)) return `Richiede: ${techDef(def.tech).name}`;
+  if(def.tech==="ideazione"&&room.decor?.includes(decorId))return "Già presente nella stanza.";
   if ((room.decor?.length ?? 0) >= MAX_ROOM_DECOR) return `Spazio decori pieno (${MAX_ROOM_DECOR}/${MAX_ROOM_DECOR}).`;
   if (g.cash < def.cost) return `Liquidità insufficiente (serve ${euro(def.cost)}).`;
   if (!decorFitsInRoom(roomDecorLayout(g,room).options, decorId))
@@ -1543,11 +1554,12 @@ export function resetEquipmentLayout(g:Game,roomId:string):Game|string{
  const block=manualLayoutBlock(next,roomId);if(block)return "Il ripristino automatico non è sicuro: "+block;
  return next;
 }
-export function removeGear(g: Game, roomId: string, index: number) {
+export function removeGear(g: Game, roomId: string, index: number,confirmedIdeaId?:string) {
   const next = structuredClone(g) as Game;
   const room = next.rooms.find((r) => r.id === roomId);
   const item = room?.slots[index]?.item;
   if (!room || !item || item.defId === "scrivania") return g;
+  if(item.idea&&confirmedIdeaId!==item.idea.id)return g;
   postCash(next, "assetSale", Math.round(gearDef(item.defId).cost * item.level * 0.4));
   room.slots[index]!.item = null;
   if(item.defId==="armadietti")refreshStaffMotion(next);
@@ -1749,6 +1761,8 @@ function useOf(g: Game, id: TechId) {
       return hasGear(g, "blister") || hasGear(g, "baia") ? null : "Blisteratrice o baia di carico.";
     case "utilities":
       return hasGear(g, "trasformatore") || hasGear(g, "generatore") ? null : "Trasformatore o gruppo elettrogeno.";
+    case "ideazione":
+      return gearList(g,"lavagna-idee").some(h=>h.item.idea?.credit&&operationalLevel(g,"banco",h.room.id)) ? null : "Completa una proposta e tienila sulla lavagna con il laboratorio attivo.";
     case "memoria":
       return researchPlan(g).labs.some(l=>l.archiveBonus>0) ? null : "Produci conoscenza con un Archivio studi attivo.";
     case "scoperta":
@@ -3194,7 +3208,7 @@ function staffSkill(g: Game, role: Role, type: RoomType) {
   if (!list.length) return 0;
   return list.reduce((sum, s) => sum + s.skill, 0) / list.length;
 }
-export type ResearchLab={roomId:string;scientistId:string;science:number;archiveBonus:number;projectId:string|null;projectWork:number};
+export type ResearchLab={roomId:string;ideating?:boolean;scientistId:string;science:number;archiveBonus:number;projectId:string|null;projectWork:number};
 export type ResearchPlan={labs:ResearchLab[];science:number;projects:Record<string,{roomId:string;speed:number}>};
 export function researchPlan(g:Game):ResearchPlan{
   const b=BALANCE.research;
@@ -3205,6 +3219,10 @@ export function researchPlan(g:Game):ResearchPlan{
     if(!operationalLevel(g,"banco",room.id))continue;
     const staff=staffIn(g,room.id,"scientist").slice().sort((a,b)=>b.skill-a.skill||a.id.localeCompare(b.id))[0];
     if(!staff)continue;
+    if(ideaBoard(room)?.idea?.credit===0&&operationalLevel(g,"lavagna-idee",room.id)){
+      labs.push({roomId:room.id,scientistId:staff.id,ideating:true,science:0,archiveBonus:0,projectId:null,projectWork:0});
+      continue;
+    }
     const level=operationalLevel(g,"lcms",room.id);
     const program=queued.shift();
     let science=(b.baseScience+b.analyzerSciencePerLevel*level)*(staff.skill/3)*(staff.trait==="curioso"?b.curiousScience:1);
@@ -3350,6 +3368,14 @@ export function labPace(g: Game, program: Program, plan=researchPlan(g)): { spee
 function research(g: Game) {
   const plan=researchPlan(g);
   g.science+=plan.science;
+  for(const lab of plan.labs){
+    if(!lab.ideating)continue;
+    const idea=ideaBoard(g.rooms.find(r=>r.id===lab.roomId)!)?.idea;
+    if(idea&&idea.credit===0){
+      idea.credit=hasMastery(g,"ideazione")?1.5:1;
+      pushLog(g,"Lavagna idee · "+idea.indication+" è pronta. Confrontala in Ricerca.","good");
+    }
+  }
   for (const program of g.pipeline) {
     if (["failed", "launched", "licensed", "approved"].includes(program.stage)) continue;
     if (program.stage === "review") {
@@ -3462,6 +3488,30 @@ export function takeProcess(g: Game, id: string) {
   return next;
 }
 
+export function ideaBoard(room:Room){
+  return room.type==="discovery"?room.slots.find(s=>s.item?.defId==="lavagna-idee")?.item:undefined;
+}
+export function prepareIdea(g:Game,roomId:string,indication:string,modality:Modality):Game|string{
+  const room=g.rooms.find(r=>r.id===roomId);
+  if(!room||!hasTech(g,"ideazione")||!ideaBoard(room))return "Serve una Lavagna idee.";
+  if(ideaBoard(room)?.idea)return "La lavagna è occupata.";
+  if(!INDICATIONS.includes(indication)||!["chimica","biologico"].includes(modality))return "Proposta non valida.";
+  if(!researchPlan(g).labs.some(l=>l.roomId===roomId))return "Attiva il banco e assegna uno scienziato.";
+  const next=structuredClone(g);
+  ideaBoard(next.rooms.find(r=>r.id===roomId)!)!.idea={id:nid(next,"idea"),indication,modality,price:70000,credit:0};
+  return next;
+}
+export function resolveIdea(g:Game,roomId:string,id:string,action:"start"|"discard"):Game|string{
+  const room=g.rooms.find(r=>r.id===roomId);
+  const idea=room&&ideaBoard(room)?.idea;
+  if(!idea||idea.id!==id)return "Questa proposta non è più disponibile.";
+  if(action==="start"&&(!idea.credit||!researchPlan(g).labs.some(l=>l.roomId===roomId)))return "Serve una proposta pronta nel laboratorio operativo.";
+  const next=action==="start"?startProgram(g,idea.indication,idea.modality):structuredClone(g);
+  if(typeof next==="string")return next;
+  if(action==="start")next.pipeline.at(-1)!.progress=idea.credit;
+  delete ideaBoard(next.rooms.find(r=>r.id===roomId)!)!.idea;
+  return next;
+}
 export function startProgram(g: Game, indication: string, modality: Modality = "chimica") {
   if (!researchPlan(g).labs.length) return "Metti uno scienziato nel lab con il banco chimico.";
   const active = g.pipeline.filter((p) => !["failed", "launched", "licensed"].includes(p.stage)).length;
@@ -4108,6 +4158,7 @@ export function gearNote(id: string) {
     micro: "Copre i lotti sterili. Chiede la stanza allargata.",
     blister: "Bonus sui vecchi contratti, se operativa. Il confezionamento dei nuovi prodotti sarà un servizio dedicato.",
     astuccio: "Bonus sui vecchi contratti, se operativo. Non cambia il prezzo dei nuovi ordini firmati.",
+    "lavagna-idee": "Da Ricerca, prepara un’alternativa in un turno. La scoperta parte dal 25% o dal 37,5% con padronanza.",
     "archivio-ricerca": "Conoscenza locale +20% (+30% con padronanza). Nessuna accelerazione dei progetti.",
     lcms: "Aumenta conoscenza e velocità dei progetti del laboratorio in cui è installato.",
     saggi: "Fa correre la preclinica. Ogni livello un po' di più.",

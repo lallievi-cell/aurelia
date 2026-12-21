@@ -18,6 +18,7 @@ export function roomActivity(g:Game,room:Room):Activity|null{
   if(room.type==="discovery"){
     const lab=researchPlan(g).labs.find(l=>l.roomId===room.id);
     if(!lab)return {...idle,kind:"blocked",label:issue.title};
+    if(lab.ideating)return {kind:"making",label:"Ideazione",machineIds:["lavagna-idee"],crewWorking:true};
     return {kind:"making",label:lab.projectId?"Ricerca progetto":"Nuove conoscenze",machineIds:room.slots.filter((s,i)=>s.item&&["banco","lcms","sintetizzatore"].includes(s.item.defId)&&gearOperational(g,room.id,i)).map(s=>s.item!.defId),crewWorking:true};
   }
   if(room.type==="qc"){

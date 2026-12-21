@@ -5,7 +5,7 @@ import { decorDef, decorZoneBlock, type RoomDecorId } from "./roomComfort.ts";
 
 export type DecorFootprint = { x: number; z: number; width: number; depth: number };
 export type FloorDecorKind = "plant" | "cooler" | "bins" | "lamp" | "bookshelf" | "jukebox" | "prism";
-export type WallDecorKind = "clock" | "board" | "poster" | "botanical" | "sop" | "map";
+export type WallDecorKind = "cards" | "insight" | "orbit" | "mobile" | "geometry" | "hourglass" |  "clock" | "board" | "poster" | "botanical" | "sop" | "map";
 
 export type FloorDecorPlacement = {
   ownedIndex?: number;
@@ -36,6 +36,7 @@ export type RoomDecorOptions = {
   occupied: readonly DecorFootprint[];
   windows: boolean;
   /** Optional player-purchased decor IDs (M3.2c.2) rendered directly inside the room. */
+  ideaStatus?:"empty"|"pending"|"ready";
   extraDecor?: readonly RoomDecorId[];
 };
 
@@ -61,6 +62,12 @@ const DECOR_TO_FLOOR: Partial<Record<RoomDecorId, FloorDecorKind>> = {
 };
 
 const DECOR_TO_WALL: Partial<Record<RoomDecorId, WallDecorKind>> = {
+  "portaschede": "cards",
+  "poster-intuizioni": "insight",
+  "orologio-orbite": "orbit",
+  "mobile-sospeso": "mobile",
+  "stampa-geometrica": "geometry",
+  "lampada-clessidra": "hourglass",
   "mappa-campus": "map",
   "stampa-botanica": "botanical",
   "targa-qualita": "sop",

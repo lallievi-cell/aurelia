@@ -1,3 +1,11 @@
+## 2026-12-21 — M3.4j.1 · R2 Ideazione
+
+Base main fa67d0f dopo [PR 187](https://github.com/lallievi-cell/aurelia/pull/187) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50747454565). Ramo aurelia-v2/m34j1-ideation. Verificare PR e Pages della M3.4j.1 alla ripresa.
+
+**Prova** — Sbloccare Ideazione dopo Laboratorio di ricerca. Installare Lavagna idee con banco e scienziato. In Ricerca → Nuovo progetto preparare una proposta, avanzare di una settimana e confrontarla con la selezione libera. Avviare dalla lavagna e verificare il 25% iniziale. Il Portaschede si acquista da Ambiente e decoro. [Regole e prezzi](implementation/M3.4j.1.md).
+
+**Modifiche** — Modello, allocazione, attività, UI ricerca e vendita, catalogo, arredi 3D e anteprime, ingombri, test e documenti. 360 test locali, typecheck, ingombri, build sviluppo e Pages. Chromium 390×844 e 1366×768 su laboratorio predisposto dal motore, preparazione, cambio settimana, ricarica e avvio con addebito e premio separati. Nessun dispositivo fisico. In M4 verificare il valore di anticipare la scoperta per tipi di scienziati diversi. Prossimo M3.4j.2, S3 Benessere.
+
 ## 2026-12-21 — Revisione GDD e campagna prima della M3.4j
 
 Ultima base giocabile verificata 16ec53a dopo [PR 186](https://github.com/lallievi-cell/aurelia/pull/186) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50740913836). Ramo aurelia-v2/expansion-masterplan. Consegna documentale. Verificare lo stato della PR e il commit su main alla ripresa.

@@ -390,6 +390,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "rotors": 0
     }
   ],
+  "lavagna-idee": [
+    {
+      "width": 1.39,
+      "depth": 0.91,
+      "height": 1.52,
+      "rotors": 0
+    }
+  ],
   "lcms": [
     {
       "width": 1.41,

@@ -36,7 +36,7 @@ try{
         const w=new T.Group(),upper=new T.Group();
         w.name="envelope-"+side;upper.name="upper";w.add(upper);shell.add(w);
       }
-      const opts={roomType:"hq",width:9.6,depth:9.6,height:2,windows:false,occupied:[],extraDecor:[item.id]};
+      const opts={roomType:item.zone==="discovery"?"discovery":"hq",ideaStatus:"ready",width:9.6,depth:9.6,height:2,windows:false,occupied:[],extraDecor:[item.id]};
       attachWallDecor(shell,opts);
       const obj=wall?shell.getObjectsByProperty("type","Group").find(g=>g.userData.ownedIndex===0)
         :createRoomDecor(opts).floorProps.find(g=>g.userData.ownedIndex===0);
