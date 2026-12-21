@@ -5,7 +5,7 @@ import { decorDef, decorZoneBlock, type RoomDecorId } from "./roomComfort.ts";
 
 export type DecorFootprint = { x: number; z: number; width: number; depth: number };
 export type FloorDecorKind = "ficus" | "arc" | "waves" | "plant" | "cooler" | "bins" | "lamp" | "bookshelf" | "jukebox" | "prism";
-export type WallDecorKind = "windows" | "renewals" | "vacancy" | "cups" | "shiftClock" | "register" | "badges" | "handouts" | "gridPanel" | "toolWall" | "cog" | "enamel" | "patent" | "factoryClock" | "cageLight" |  "magazines" | "moon" | "bookends" | "cards" | "insight" | "orbit" | "mobile" | "geometry" | "hourglass" |  "clock" | "board" | "poster" | "botanical" | "sop" | "map";
+export type WallDecorKind = "rapidShelf" | "checkCalendar" | "windows" | "renewals" | "vacancy" | "cups" | "shiftClock" | "register" | "badges" | "handouts" | "gridPanel" | "toolWall" | "cog" | "enamel" | "patent" | "factoryClock" | "cageLight" |  "magazines" | "moon" | "bookends" | "cards" | "insight" | "orbit" | "mobile" | "geometry" | "hourglass" |  "clock" | "board" | "poster" | "botanical" | "sop" | "map";
 
 export type FloorDecorPlacement = {
   ownedIndex?: number;
@@ -37,6 +37,9 @@ export type RoomDecorOptions = {
   windows: boolean;
   /** Optional player-purchased decor IDs (M3.2c.2) rendered directly inside the room. */
   receiptSlots?:boolean[];
+  rapidOrders?:number;
+  selfCheckWeeks?:number;
+  selfCheckQueued?:boolean;
   renewalDue?:number;
   recruiting?:boolean; missedCoffee?:number;
   booked?:boolean;
@@ -90,6 +93,7 @@ const DECOR_TO_WALL: Partial<Record<RoomDecorId, WallDecorKind>> = {
   "orologio-industriale": "factoryClock",
   "applique-gabbia": "cageLight",
   "portabadge-tutor":"badges", "portadispense":"handouts",
+  "ripiano-standard":"rapidShelf", "calendario-interventi":"checkCalendar",
   "tabella-finestre":"windows",
   "calendario-clienti":"renewals",
   "bacheca-posizioni":"vacancy", "mensola-tazze":"cups",

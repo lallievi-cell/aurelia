@@ -20,6 +20,8 @@ export const TECHNOLOGY_PORTRAITS:Record<TechId,PortraitSpec>={
  rinnovi:{props:[p("agenda")],accent:"#ffbf60",motif:"Calendario clienti"},
  commerciale:{props:[p("sala")],accent:"#e5c290",motif:"Sala di negoziazione"},
  campioni:{props:[p("smistatore")],accent:"#e7b967",motif:"Priorità di controllo"},
+ rapida:{props:[p("analizzatore-rapido")],accent:"#5cc2b4",motif:"Corsia standard rapida"},
+ affidabilita:{props:[p("autoverifica")],accent:"#6eb6d4",motif:"Autoverifica periodica"},
  movimentazione:{props:[p("carrello-compatto")],accent:"#e58860",motif:"Consegna di prossimità"},
  modulare:{props:[p("carrello-modulare")],accent:"#efbc71",motif:"Cambio commessa"},
  reattore50:{props:[p("reattore",2)],accent:"#87c7ca",motif:"Reattore pilota 50 L"},

@@ -8,7 +8,7 @@ export const TECHNOLOGY_AREAS = [
 ] as const;
 export type TechnologyArea = typeof TECHNOLOGY_AREAS[number];
 export const technologyArea: Record<TechId, TechnologyArea> = {
-  campioni:"Qualità", movimentazione:"Logistica",
+  campioni:"Qualità", rapida:"Qualità", affidabilita:"Qualità", movimentazione:"Logistica",
   selezione:"Personale", pause:"Personale", turni:"Produzione", specializzazione:"Personale", modulare:"Produzione", reattore50:"Produzione", classeC:"Produzione", scaleup:"Produzione",
   asettico:"Produzione", continuo:"Produzione",
   gmp:"Qualità", analitica:"Qualità", stabilita:"Qualità",

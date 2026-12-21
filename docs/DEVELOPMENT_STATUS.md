@@ -1,3 +1,11 @@
+## 2026-12-21 — M4b.2 · Q2 Analisi rapida e Q4 Affidabilità
+
+Base main 4a24fb5 dopo [PR 195](https://github.com/lallievi-cell/aurelia/pull/195) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50875592489). Ramo aurelia-v2/m4b2-qc-reliability. Verificare PR e Pages della M4b.2 alla ripresa.
+
+**Prova** — Laboratorio QC → Analisi rapida e Affidabilità. Installa Analizzatore rapido e Autoverifica nel Laboratorio QC (o in QC dedicati). Attiva Corsia rapida per dare precedenza ai lotti standard rispetto agli specialistici salvo vincolo esplicito di Smistatore, e pianifica un'autoverifica preventiva verificando l'assorbimento di 0,9 unità analista, la durata (4 sett., 6 con maestria) e la riduzione del rischio sulla linea rilasciata. [Regole e prezzi](implementation/M4b.2.md).
+
+**Modifiche** — Modello, bilanciamento, aree e dossier tecnologici, arredi/supporti da parete QC (ripiano-standard, calendario-interventi), modelli 3D e ritratti, attività/pose analisti, diagnosi e metriche QC, pannello QcQualityPanel, ingombri, galleria modelli, test e documenti. 411 test locali (237 motore/layout + 174 arte/interni/produzione), typecheck, controllo ingombri (87 tipi, 124 varianti, 0 fuori misura), build sviluppo, Pages e galleria visuale. Prova con Chromium a 390×844 e 1366×768 su campus predisposto: corsia rapida, pianificazione autoverifica, ricarica ed esecuzione. Nessun dispositivo fisico. Da calibrare nelle campagne lunghe il compromesso tra corsia rapida, autoverifica preventiva e lotti specialistici. Seguono S6 Recupero programmato e S8 Socialità.
+
 ## 2026-12-21 — M4b.1 · L2 Ricevimento
 
 Base main 0f37c4d dopo [PR 194](https://github.com/lallievi-cell/aurelia/pull/194) con conteggio dei rinnovi riservati in coda. [Pubblicazione M4a.5](https://github.com/lallievi-cell/aurelia/actions/runs/50873176044). Ramo aurelia-v2/m4b1-arrivals. Verificare PR e Pages della M4b.1 alla ripresa.

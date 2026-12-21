@@ -304,7 +304,7 @@ export function attachWallDecor(envelopeRoot: THREE.Group, o: RoomDecorOptions):
     g.position.set(p.x, p.y, p.inside * (WALL_THICKNESS / 2 + 0.014));
     if (p.inside < 0) g.rotation.y = Math.PI;
 
-    if (["windows","renewals","vacancy","cups","shiftClock","register","badges","handouts","gridPanel","toolWall","cog","enamel","patent","factoryClock","cageLight","magazines","moon","bookends","cards","insight","orbit","mobile","geometry","hourglass"].includes(p.kind)) {
+    if (["rapidShelf","checkCalendar","windows","renewals","vacancy","cups","shiftClock","register","badges","handouts","gridPanel","toolWall","cog","enamel","patent","factoryClock","cageLight","magazines","moon","bookends","cards","insight","orbit","mobile","geometry","hourglass"].includes(p.kind)) {
       const tile=(w:number,h:number,x:number,y:number,z:number,color:string,angle=0)=>{
         const m=new THREE.Mesh(c.rbox(w,h,.014,.003),c.mat(color));
         m.position.set(x,y,z);m.rotation.z=angle;g.add(m);
@@ -314,7 +314,33 @@ export function attachWallDecor(envelopeRoot: THREE.Group, o: RoomDecorOptions):
         m.rotation.x=Math.PI/2;m.position.set(x,y,z);g.add(m);
       };
       const ink="#183d50",mint="#4ba999",ivory="#fff2cf",honey="#f6af3b",red="#d9544c";
-      if(p.kind==="windows"){
+      if(p.kind==="rapidShelf"){
+        tile(.44,.34,0,0,0,ink);
+        tile(.40,.30,0,0,.016,ivory);
+        tile(.36,.024,0,.015,.034,ink);
+        tile(.36,.024,0,-.10,.034,ink);
+        tile(.12,.024,-.11,.108,.034,honey);
+        disk(.022,.135,.108,.034,mint);
+        for(let i=0;i<4;i++){
+          const x=(i-1.5)*.084;
+          tile(.064,.096,x,-.04,.032,i<Math.min(4,o.rapidOrders??0)?mint:ivory);
+          tile(.048,.014,x,-.02,.048,ink);
+        }
+      }else if(p.kind==="checkCalendar"){
+        tile(.44,.34,0,0,0,ink);
+        tile(.40,.30,0,0,.016,ivory);
+        const weeks=Math.max(0,o.selfCheckWeeks??0);
+        tile(.36,.052,0,.102,.034,o.selfCheckQueued?honey:weeks>0?mint:ink);
+        for(let row=0;row<2;row++){
+          for(let col=0;col<3;col++){
+            const i=row*3+col;
+            const x=(col-1)*.114,y=.018-row*.095;
+            const color=i<weeks?mint:o.selfCheckQueued&&i===weeks?honey:"#d2dbd8";
+            tile(.094,.074,x,y,.034,color);
+            tile(.052,.014,x,y,.048,ink);
+          }
+        }
+      }else if(p.kind==="windows"){
         tile(.48,.346,0,0,0,ink);
         for(let i=0;i<2;i++){
           const y=.076-i*.152;

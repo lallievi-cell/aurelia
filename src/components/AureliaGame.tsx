@@ -1,5 +1,6 @@
 import { staffJourney } from "@/tycoon/engine/staffJourney";
 import { ArrivalPlanner } from "./atelier/ArrivalPlanner";
+import { QcQualityPanel } from "./atelier/QcQualityPanel";
 import { RenewalCalendar, RenewalPanel } from "./atelier/Renewals";
 import { reservedRenewal } from "@/tycoon/model";
 import { CampusServices } from "./atelier/CampusServices";
@@ -1148,7 +1149,7 @@ function RoomServiceContext({game,room,apply}:{apply:(next:Game|string)=>void;ga
         <p>{waiting?waiting.client+" · Lotto "+(waiting.done+1):"Campione pronto"}. Se il QC lo controlla qui la prossima settimana, la linea recupera fino al {fmt(100*prep.weeks)}% della settimana.</p>:
         <p>Quando tutti i QC sono occupati, la linea prepara qui un lotto in attesa.</p>}
       {!!recovered&&<p>Tempo di linea recuperato · {fmt(100*recovered)}% di una settimana.</p>}
-    </div>}{metrics([{label:"Questa stanza",value:fmt(qcRoomCapacity(game,room)),note:"lotti equivalenti / sett."},{label:"Campus",value:fmt(qcCapacity(game)),note:"lotti equivalenti / sett."},{label:"Coda campus",value:game.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length,note:"lotti in rilascio"}])}<p className="text-xs text-mist">Conta il limite più basso tra strumenti e analisti.</p></>,"qc-service");}
+    </div>}{(()=>{const qcB=qcServiceBudget(game,room);const roomNote=qcB.capacity!==qcB.universalCapacity?"Standard · specialistici "+fmt(qcB.universalCapacity):"lotti equivalenti / sett.";return metrics([{label:"Questa stanza",value:fmt(qcB.capacity),note:roomNote},{label:"Campus",value:fmt(qcCapacity(game)),note:"lotti equivalenti / sett."},{label:"Coda campus",value:game.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length,note:"lotti in rilascio"}]);})()}<p className="text-xs text-mist">Conta il limite più basso tra strumenti e analisti.</p></>,"qc-service");}
  case "discovery":{const lab=researchPlan(game).labs.find(l=>l.roomId===room.id),p=game.pipeline.find(p=>p.id===lab?.projectId);const idea=ideaBoard(room)?.idea;return service("Attività di ricerca",<>{idea&&<p className="text-sm"><strong>Lavagna · {idea.indication}</strong> · {idea.credit?"Pronta in Ricerca → Nuovo progetto":lab?"Ideazione in corso":"In attesa del laboratorio"}</p>}{lab?.ideating?<p>Un turno dedicato alla proposta.</p>:lab?<>{metrics([{label:p?"Progetto":"Conoscenza",value:p?p.code:fmt(lab.science),note:p?"programma in corso":"punti / sett."},...(p?[{label:"Lavoro di ricerca",value:fmt(lab.projectWork),note:"unità / sett."}]:[])])}</>:<p className="text-sm text-mist">Prepara il banco e assegna uno scienziato.</p>}</>,"research-room-service");}
  case "warehouse":case "cold":return service(room.type==="cold"?"Catena del freddo":"Scorte e logistica",<><p className="text-xs text-mist">Scorte complessive del campus</p>{metrics((room.type==="cold"?["vials"] as const:["api","solvent","eccipient"] as const).map(key=>({label:MAT_LABEL[key],value:game[key]+"/"+capOf(game,key),note:game[key]>capOf(game,key)?"Oltre capacità · riordino limitato":"Disponibili / capacità"})))}{metrics(room.type==="cold"?[asset("freezer"),asset("allarme")]:[asset("transpallet"),asset("accettazione")])}</>);
  case "power":{const power=powerReport(game);return service("Energia del campus",<>{metrics([{label:"Disponibile",value:power.supply+" kW"},{label:"Richiesta",value:power.demand+" kW"},{label:"Carichi spenti",value:power.off.length}])}{metrics([asset("trasformatore"),asset("generatore")])}</>);}
@@ -1328,6 +1329,7 @@ function RoomPanel({
         {primary&&<button type="button" className="aurelia-room-primary" data-testid="room-primary-action" onClick={()=>resolveDiagnostic(primary)}>{primary.label}<span aria-hidden="true">→</span></button>}
         <div className="aurelia-room-facts"><span data-testid="room-connection-state" data-connected={online}><AtelierIcon name={online?"check":"blocked"}/>{online?"Rete campus collegata":"Rete campus scollegata"}</span>{room.halt>0&&<span><AtelierIcon name="clock"/>Fermo · {room.halt} sett.</span>}</div>
         <ArrivalPlanner game={game} room={room} apply={apply}/>
+        <QcQualityPanel game={game} room={room} apply={apply}/>
         <RenewalCalendar game={game} room={room}/>
         <CampusServices game={game} room={room} apply={apply}/>
         <ShiftPanel game={game} room={room} apply={apply}/>
@@ -1396,7 +1398,7 @@ function RoomPanel({
         }
         const spec = gearDef(item.defId);
         const on = gearOn(game, id, index);
-        const gearState=!online?"Scollegata":room.halt>0?"In pausa":!on?"Senza corrente":gearOperational(game,id,index)?"Operativa":item.defId==="portacampioni"?"Verifica strumenti e analisti":"In attesa di personale";
+        const gearState=!online?"Scollegata":room.halt>0?"In pausa":!on?"Senza corrente":gearOperational(game,id,index)?"Operativa":item.defId==="portacampioni"||item.defId==="smistatore"||item.defId==="autoverifica"?"Verifica strumenti e analisti":"In attesa di personale";
         const selected=pick===index,upgradeBlock=canUpgradeGear(game,id,index);
         return (
           <div key={index} className="aurelia-gear-slot is-equipped" data-testid={`installed-gear-${index}`} data-selected={selected} data-state={gearState==="Operativa"?"ready":"waiting"}>

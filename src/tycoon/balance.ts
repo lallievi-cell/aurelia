@@ -6,6 +6,9 @@ export const BALANCE = {
   foundation: { cash: 2_400_000, reputation: 46, quality: 42, power: 6 },
   production: {
     qcBasicCapacity: 1.4, qcHplcCapacityPerLevel: 1.25, qcAnalystCapacity: 1.8,
+    qcRapidCapacity: 1.1, qcRapidMasteryCapacity: 1.45, qcRapidAnalystFactor: 0.75,
+    qcSelfCheckWork: 0.9, qcSelfCheckWeeks: 4, qcSelfCheckMasteryWeeks: 6,
+    qcSelfCheckRiskReduction: 0.03, qcSelfCheckMasteryRiskReduction: 0.04,
     workRate: 3, filterWithEquipment: 1.15, filterWithoutEquipment: 0.85,
     releaseRate: 1.2, learningSpeed: 0.15,
     baseScrap: 0.04, qualityGapDivisor: 140, knowledgeRiskReduction: 0.05,

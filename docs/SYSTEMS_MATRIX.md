@@ -3,6 +3,7 @@ This is a source-level audit (not human or visual playtest). R0–R1.2 automated
 
 | System | Current evidence / issue | Decision | Package | Acceptance evidence |
 |---|---|---|---|---|
+| QC rapid lane & self-check | [Q2 and Q4](implementation/M4b.2.md) | Trade specialist eligibility or immediate analyst capacity for throughput or scrap reduction | M4b.2 | Analyst savings, specialist exclusion, sorter override, self-check cost/countdown/expiry, outage, removal, reload |
 | Scheduled deliveries | [L2](implementation/M4b.1.md) | Trade time for a discount and reserve one campus delivery window | M4b.1 | Shared windows, cancellation, capacity, cash, reload and same-week production |
 | Contract renewals | [C1](implementation/M4a.5.md) | Reserve the next line slot or stay available for spot orders | M4a.5 | Binding quote, priority, expiry of reservation on demolition, reload, delivery |
 | Recruitment and coffee | [S5 and S7](implementation/M4a.4.md) | Pay for a targeted shortlist or wait for free applications. Trade a worker for a nearby break. | M4a.4 | Absence, reload, hiring, expiry, equipment, travel and limited capacity |
