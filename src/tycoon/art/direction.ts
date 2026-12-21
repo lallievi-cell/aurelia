@@ -59,6 +59,7 @@ export const ROOM_ART = {
   phase1:     {floor:"#DBDFE4",trim:"#8C9FB3",sign:"#4D627B",motif:"Clinical desk and beds (legacy)"},
   phase23:    {floor:"#D6DCE5",trim:"#8094AE",sign:"#4A607B",motif:"Monitoring and study stations (legacy)"},
   regulatory: {floor:"#E3D8C8",trim:"#A58C73",sign:"#67523F",motif:"Archive and desk (legacy)"},
+  workshop:   {floor:"#C6C9BD",trim:"#D68435",sign:"#495C63",motif:"Tool wall and brass drawer pulls"},
   power:      {floor:"#D4D5C5",trim:"#B5A35C",sign:"#6B5E31",motif:"Transformer cabinets and cable trunk"},
   water:      {floor:"#D3DFDF",trim:"#6495A1",sign:"#386572",motif:"Utility loops and pumps (legacy)"},
 } as const satisfies Record<RoomType,RoomArt>;

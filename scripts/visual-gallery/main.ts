@@ -26,7 +26,7 @@ const officeIds=new Set(["scrivania","sala","dossier","brevetti-desk","registro"
 const supportIds=new Set(["armadietti","badge","gabbia","baia","gdp"]);
 const accessoryIds=new Set(["transpallet","accettazione","allarme","ipc","vestizione","archivio-stab","banco"]);
 const clinicalAccessoryIds=new Set(["pharmacy","unitdose","biostat","pv","imp","tmf"]);
-const logisticsRooms=new Set(["warehouse","cold","power","water"]);
+const logisticsRooms=new Set(["warehouse","cold","power","water","workshop"]);
 const staffLabels:Record<Role,string>={operator:"Operatore GMP",scientist:"Scienziato",qa:"Analista qualità",clinical:"Clinico",regulatory:"Regolatorio",commercial:"Commerciale"};
 const castNames=["Marco Riva","Elena Conti","Davide Greco","Noor Sala","Giulia Costa","Marta Marini","Sara Gallo","Pietro Leone"];
 const cast=HAIR_STYLES.map((hair,i)=>{

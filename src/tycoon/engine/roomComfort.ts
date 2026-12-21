@@ -1,4 +1,11 @@
 export type RoomDecorId =
+  | "schema-utenze"
+  | "pannello-attrezzi"
+  | "ruota-dentata"
+  | "placca-smaltata"
+  | "poster-invenzioni"
+  | "orologio-industriale"
+  | "applique-gabbia"
   | "leggio-riviste"
   | "stampa-lunare"
   | "ficus"
@@ -22,9 +29,9 @@ export type RoomDecorId =
   | "carrello-ordine";
 
 export type DecorCategory = "flora" | "arte" | "luce" | "relax" | "ordine" | "igiene";
-export type DecorZone = "lounge" | "discovery" | "office" | "all";
+export type DecorZone = "power" | "workshop" | "utility" | "lounge" | "discovery" | "office" | "all";
 export type DecorPlacement = "floor" | "wall";
-export type DecorTechId = "benessere" | "ideazione" | "gmp" | "commerciale" | "formazione" | "acquisti" | "scoperta";
+export type DecorTechId = "monitoraggio" | "manutenzione" | "benessere" | "ideazione" | "gmp" | "commerciale" | "formazione" | "acquisti" | "scoperta";
 
 export type RoomDecorDef = {
   id: RoomDecorId;
@@ -74,6 +81,7 @@ const BASE_COMFORT: Partial<Record<string, number>> = {
   shipping: 42,
   cold: 42,
   quarantine: 42,
+  workshop: 38,
   power: 38,
   water: 38,
 };
@@ -178,6 +186,13 @@ export const DECOR_CATALOG: readonly RoomDecorDef[] = [
   { id: "lampada-arco", name: "Lampada ad arco", category: "luce", zone: "office", placement: "floor", tech: "benessere", cost: 750, weight: 0, blurb: "Una cupola dorata su uno stelo ricurvo." },
   { id: "tappeto-onde", name: "Tappeto a onde", category: "arte", zone: "office", placement: "floor", tech: "benessere", cost: 750, weight: 0, blurb: "Onde turchesi su un tappeto color sabbia." },
   { id: "fermalibri", name: "Fermalibri in ceramica", category: "arte", zone: "office", placement: "wall", tech: "benessere", cost: 750, weight: 0, blurb: "Due mezze lune di ceramica su una mensola." },
+  { id: "schema-utenze", name: "Schema utenze", category: "ordine", zone: "power", placement: "wall", tech: "monitoraggio", cost: 1500, weight: 0, blurb: "Segnala distacchi e identifica la prima utenza esclusa nel quadro." },
+  { id: "pannello-attrezzi", name: "Pannello attrezzi", category: "ordine", zone: "workshop", placement: "wall", tech: "manutenzione", cost: 1500, weight: 0, blurb: "Indica il kit usato dal tecnico nel turno." },
+  { id: "ruota-dentata", name: "Ruota dentata da parete", category: "arte", zone: "utility", placement: "wall", tech: "manutenzione", cost: 750, weight: 0, blurb: "Una corona in ottone su fondo antracite." },
+  { id: "placca-smaltata", name: "Placca smaltata", category: "arte", zone: "utility", placement: "wall", tech: "manutenzione", cost: 750, weight: 0, blurb: "Targa bicolore con motivo a freccia." },
+  { id: "poster-invenzioni", name: "Poster delle invenzioni", category: "arte", zone: "utility", placement: "wall", tech: "manutenzione", cost: 750, weight: 0, blurb: "Schizzo tecnico su carta blu." },
+  { id: "orologio-industriale", name: "Orologio industriale", category: "arte", zone: "utility", placement: "wall", tech: "manutenzione", cost: 750, weight: 0, blurb: "Quadrante avorio e lancette rosse." },
+  { id: "applique-gabbia", name: "Applique a gabbia", category: "luce", zone: "utility", placement: "wall", tech: "manutenzione", cost: 750, weight: 0, blurb: "Una luce ambrata protetta da una griglia." },
 ];
 
 export function decorDef(id: string): RoomDecorDef | undefined {
@@ -195,6 +210,9 @@ export function isOfficeDecorZone(roomType: string): boolean {
 export function decorZoneBlock(roomType: string, def: RoomDecorDef): string | null {
   if(def.zone==="discovery")return roomType==="discovery"?null:"Solo nel Laboratorio di ricerca";
   if(def.zone==="lounge")return roomType==="lounge"?null:"Solo in Sala relax";
+  if(def.zone==="power")return roomType==="power"?null:"Solo in Centralina";
+  if(def.zone==="workshop")return roomType==="workshop"?null:"Solo in Officina";
+  if(def.zone==="utility")return ["power","workshop","water"].includes(roomType)?null:"Solo nelle sale tecniche";
   if (def.zone === "all") return null;
   if (OFFICE_ROOMS.has(roomType)) return null;
   return CLEANROOM_ROOMS.has(roomType)

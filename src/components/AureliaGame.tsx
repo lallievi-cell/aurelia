@@ -116,7 +116,7 @@ import {
   parcelAt,
   placeCorridor,
   placeRoom,
-  powerReport,
+  powerReport, supplyOrder, prioritizeRoom, roomDecorState, SERVICE, workshopPlan, toggleMaintenance, externalService,
   pushScience,
   removeCorridor,
   corridorRefund,
@@ -1177,6 +1177,59 @@ function RoomPerformance({game,room}:{game:Game;room:Game["rooms"][number]}){
  </section>;
 }
 
+function InfrastructurePanel({game,room,apply}:{game:Game;room:Game["rooms"][number];apply:(g:Game|string)=>void}){
+ const button="min-h-10 rounded-lg border px-3 py-2 text-sm font-bold";
+ if(room.type==="power"&&room.slots.some((s,i)=>s.item?.defId==="quadro-consumi"&&gearOn(game,room.id,i))){
+   const ids=supplyOrder(game);
+   const name=(id:string)=>{
+     const r=game.rooms.find(x=>x.id===id)!;
+     const peers=game.rooms.filter(x=>x.type===r.type);
+     return roomDef(r.type).name+(peers.length>1?" "+(peers.indexOf(r)+1):"");
+   };
+   const off=(state:Game)=>powerReport(state).off.map(hit=>{
+     const item=state.rooms.find(r=>r.id===hit.roomId)?.slots[hit.index]?.item;
+     return name(hit.roomId)+(item?" · "+gearDef(item.defId).name:"");
+   });
+   const now=off(game),power=powerReport(game);
+   const scheme=roomDecorState(game,room).decor.includes("schema-utenze");
+   return <details data-testid="power-priorities" className="text-sm">
+     <summary className="py-2 font-bold">Quadro consumi · {power.demand}/{power.supply} kW · {now.length} spente</summary>
+     <p>{room.priorities?"Ordine manuale":"Automatico · prima i carichi maggiori"}. Il simulatore resta ultimo.</p>
+     {now.length>0&&<p>Spente ora · {now.join(", ")}</p>}
+     {scheme&&<p>Schema utenze · prima esclusa {now[0]??"nessuna"}</p>}
+     <div className="grid gap-1 py-2">{ids.map((id,i)=>{
+       const preview=prioritizeRoom(game,id);
+       if(typeof preview==="string")return null;
+       const excluded=off(preview);
+       return <button type="button" className={button+" text-left"} key={id} data-testid={"protect-"+id} onClick={()=>apply(preview)}>
+         {room.priorities?(i+1)+". ":""}{name(id)} · Porta in cima
+         <small className="block font-normal">Resterebbero spente · {excluded.join(", ")||"nessuna"}</small>
+       </button>;
+     })}</div>
+     {room.priorities&&<button type="button" className={button} onClick={()=>apply(prioritizeRoom(game,null))}>Ripristina automatico</button>}
+   </details>;
+ }
+ if(room.type==="workshop"){
+   const plan=workshopPlan(game,room),last=room.serviceLog;
+   return <div data-testid="workshop-plan" className="grid gap-1 text-sm">
+     <strong>{plan.status}</strong>
+     <span>Ricambi · {euro(plan.cost)} per uscita. Prevenzione da {plan.threshold}/24 turni.</span>
+     <button type="button" className={button} data-testid="service-priority" onClick={()=>apply(toggleMaintenance(game,room.id))}>
+       {room.preventiveFirst?"Prima la prevenzione":"Prima i guasti"} · Cambia
+     </button>
+     {last&&<span>Sett. {last.week} · {last.preventive?"Prevenzione":"Riparazione"} · {last.target} · {euro(last.cost)}</span>}
+     {roomDecorState(game,room).decor.includes("pannello-attrezzi")&&<span>Attrezzi · {last?.week===game.week?(last.cart?"Carrello e kit":"Kit manuale")+" in uso nel turno":"Tutti disponibili"}</span>}
+   </div>;
+ }
+ if(["pilot","plant","sterile"].includes(room.type)&&(room.wear||room.fault||game.stats.batches>=SERVICE.start))return <div data-testid="line-service" className="grid gap-1 text-sm">
+   <strong>Usura · {room.wear??0}/{SERVICE.limit} turni di lavoro</strong>
+   {room.fault?<><span>Ripristino gratuito fra {room.fault} sett. Le ispezioni restano in vigore.</span>
+     <button type="button" className={button} data-testid="external-repair" disabled={game.cash<SERVICE.external||!roomOnline(game,room)} onClick={()=>apply(externalService(game,room.id))}>Ripara subito · {euro(SERVICE.external)}</button></>:
+     (room.wear??0)>=SERVICE.prevent&&<span>Guasto vicino. Assegna un operatore in Officina.</span>}
+ </div>;
+ return null;
+}
+
 function WelfareService({game,room,apply}:{apply:(g:Game|string)=>void;game:Game;room:Game["rooms"][number]}){
   const report=game.productionReport?.week===game.week?game.productionReport:undefined;
   const seats=loungeSeats(game).filter(s=>s.roomId===room.id);
@@ -1268,6 +1321,7 @@ function RoomPanel({
         <div className="aurelia-room-condition aurelia-room-lead"><span data-testid="room-condition-emblem" data-condition={attention?"attention":"ready"} className="aurelia-room-condition-emblem" aria-hidden="true"><AtelierIcon name={attention?"warning":"check"}/></span><div className="aurelia-room-condition-copy"><h3>{status.title}</h3><p>{status.detail}</p></div></div>
         {primary&&<button type="button" className="aurelia-room-primary" data-testid="room-primary-action" onClick={()=>resolveDiagnostic(primary)}>{primary.label}<span aria-hidden="true">→</span></button>}
         <div className="aurelia-room-facts"><span data-testid="room-connection-state" data-connected={online}><AtelierIcon name={online?"check":"blocked"}/>{online?"Rete campus collegata":"Rete campus scollegata"}</span>{room.halt>0&&<span><AtelierIcon name="clock"/>Fermo · {room.halt} sett.</span>}</div>
+        <InfrastructurePanel game={game} room={room} apply={apply}/>
         {(room.type==="lounge"||room.type==="canteen")&&<WelfareService apply={apply} game={game} room={room}/>}
         <div className="aurelia-room-indicators">
           <div><span className="aurelia-room-meter-label"><AtelierIcon name="reactor"/>Macchinari</span><strong>{operational}/{installed}</strong><small>operativi / installati</small><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:installed?100*operational/installed+"%":"0%"}}/></span></div>

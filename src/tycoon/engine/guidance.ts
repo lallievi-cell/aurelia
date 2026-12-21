@@ -49,6 +49,7 @@ function buildHint(g:Game,type:"pilot"|"qc",step:number):CampusHint{
 }
 export function roomIssue(g:Game,room:Room):{title:string;detail:string;tone:CampusHint["tone"]}{
   if(!roomOnline(g,room))return {title:"Stanza scollegata",detail:"Collegala alla direzione con un corridoio.",tone:"warning"};
+  if(room.fault)return {title:"Guasto tecnico",detail:"Apri la linea per ripararla. Ripristino gratuito fra "+room.fault+" sett.",tone:"warning"};
   if(room.halt>0)return {title:"In pausa",detail:`Riparte tra ${room.halt} settimane.`,tone:"warning"};
   if(room.type==="classroom"){
     const {block,student,rate}=classroomService(g,room);

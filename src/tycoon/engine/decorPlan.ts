@@ -5,7 +5,7 @@ import { decorDef, decorZoneBlock, type RoomDecorId } from "./roomComfort.ts";
 
 export type DecorFootprint = { x: number; z: number; width: number; depth: number };
 export type FloorDecorKind = "ficus" | "arc" | "waves" | "plant" | "cooler" | "bins" | "lamp" | "bookshelf" | "jukebox" | "prism";
-export type WallDecorKind = "magazines" | "moon" | "bookends" | "cards" | "insight" | "orbit" | "mobile" | "geometry" | "hourglass" |  "clock" | "board" | "poster" | "botanical" | "sop" | "map";
+export type WallDecorKind = "gridPanel" | "toolWall" | "cog" | "enamel" | "patent" | "factoryClock" | "cageLight" |  "magazines" | "moon" | "bookends" | "cards" | "insight" | "orbit" | "mobile" | "geometry" | "hourglass" |  "clock" | "board" | "poster" | "botanical" | "sop" | "map";
 
 export type FloorDecorPlacement = {
   ownedIndex?: number;
@@ -36,6 +36,8 @@ export type RoomDecorOptions = {
   occupied: readonly DecorFootprint[];
   windows: boolean;
   /** Optional player-purchased decor IDs (M3.2c.2) rendered directly inside the room. */
+  toolsOut?:boolean;
+  shedding?:boolean;
   readingIndex?:number;
   ideaStatus?:"empty"|"pending"|"ready";
   extraDecor?: readonly RoomDecorId[];
@@ -76,6 +78,13 @@ const DECOR_TO_WALL: Partial<Record<RoomDecorId, WallDecorKind>> = {
   "leggio-riviste": "magazines",
   "stampa-lunare": "moon",
   "fermalibri": "bookends",
+  "schema-utenze": "gridPanel",
+  "pannello-attrezzi": "toolWall",
+  "ruota-dentata": "cog",
+  "placca-smaltata": "enamel",
+  "poster-invenzioni": "patent",
+  "orologio-industriale": "factoryClock",
+  "applique-gabbia": "cageLight",
   "mappa-campus": "map",
   "stampa-botanica": "botanical",
   "targa-qualita": "sop",
@@ -103,6 +112,7 @@ const ROOM_FLOOR_PROPS: Partial<Record<string, readonly FloorDecorKind[]>> = {
   shipping: ["bins"],
   cold: ["bins"],
   quarantine: ["bins"],
+  workshop: ["bins"],
   power: ["bins"],
   water: ["bins"],
   phase1: ["cooler", "bins"],
@@ -131,6 +141,7 @@ const ROOM_WALL_PROPS: Partial<Record<string, readonly WallDecorKind[]>> = {
   cold: ["poster"],
   quarantine: ["poster"],
   gown: ["poster"],
+  workshop: ["clock"],
   power: ["poster"],
   water: ["poster"],
 };

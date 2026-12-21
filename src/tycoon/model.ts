@@ -10,7 +10,7 @@ import { campusLayout, adjacentLand, matchesLayoutDimensions, type CampusLayoutV
 import { rectangleFootprint, rectanglePerimeter } from "@/tycoon/engine/construction";
 import { deliverMilestone, collectReceivables, type Receivable, type ContractPayment } from "@/tycoon/engine/workingCapital";
 import { campusNavigation, doorRoute, missingConnection, cellKey, type Cell, type DoorPreference, doorCandidates, doorPreferenceOf } from "@/tycoon/engine/navigation";
-import { refreshStaffMotion as planStaffMotion, staffWorkFraction, type StaffMotion } from "@/tycoon/engine/staffMotion";
+import { staffRestRoundTrip, recordStaffRestTrip, STEPS_PER_WEEK, refreshStaffMotion as planStaffMotion, staffWorkFraction, type StaffMotion } from "@/tycoon/engine/staffMotion";
 import { BALANCE, baseLineSpeed, productionRisk } from "@/tycoon/balance";
 import { nextRandom, seedFromString, spendPhaseTime, validMoney } from "@/tycoon/engine/foundation";
 import { type WeekLedger } from "@/tycoon/ledger";
@@ -53,6 +53,7 @@ export type RoomType =
   | "phase1"
   | "phase23"
   | "regulatory"
+  | "workshop"
   | "power"
   | "water"
   | "lounge"
@@ -61,6 +62,8 @@ export type RoomType =
 export type TechId =
   | "gmp"
   | "acquisti"
+  | "monitoraggio"
+  | "manutenzione"
   | "benessere"
   | "formazione"
   | "commerciale"
@@ -129,6 +132,11 @@ export type Room = {
   changeoverReady?:true;
   controlledAccess?:true;
   /** Optional player-purchased GMP-validated decorative items (M3.2c.2). */
+  wear?:number;
+  fault?:number;
+  priorities?:string[];
+  preventiveFirst?:boolean;
+  serviceLog?:{week:number;target:string;worker:string;cost:number;preventive:boolean;cart:boolean};
   readingIndex?: number;
   decor?: RoomDecorId[];
   halt: number;
@@ -421,6 +429,8 @@ export const TECH: TechDef[] = [
   { id: "scaleup", era: "mid", branch: "impianto", name: "Scale-up", blurb: "Il banco arriva a 200 L. In scoperta entra il sintetizzatore.", deep: "Sull'impianto GMP uno scarto è un filo più raro.", cash: 160_000, sci: 14, need: ["reattore50", "analitica"] },
   { id: "freddo", era: "mid", branch: "casa", name: "Catena del freddo", blurb: "Cella frigo, freezer e allarme per i flaconi.", deep: "I freezer tengono il 15% di flaconi in più.", cash: 80_000, sci: 10, need: ["gmp"] },
   { id: "packaging", era: "mid", branch: "casa", name: "Packaging", blurb: "Confezionamento, blister e baia di carico.", deep: "Il farmaco tuo incassa il 5% in più.", cash: 60_000, sci: 8, need: ["gmp"] },
+  { id: "monitoraggio", era: "mid", branch: "impianto", name: "Monitoraggio", blurb: "Installa il Quadro consumi in Centralina e scegli chi resta acceso in sovraccarico.", deep: "Con il quadro attivo recuperi 1 kW di capacità.", cash: 40_000, sci: 5, need: ["utilities"] },
+  { id: "manutenzione", era: "mid", branch: "impianto", name: "Manutenzione", blurb: "Apri l’Officina e assegna un operatore per prevenire i guasti o riparare le linee.", deep: "Prevenzione già dopo 16 turni di lavoro anziché 20.", cash: 70_000, sci: 8, need: ["monitoraggio"] },
   { id: "utilities", era: "early", branch: "impianto", name: "Energia del campus", blurb: "Dopo il primo lotto puoi espandere l’alimentazione, anche prima dell’industria.", deep: "Centralina collegata: +2 kW.", cash: 70_000, sci: 0, need: [] },
   { id: "ideazione", era: "mid", branch: "molecole", name: "Ideazione", blurb: "Prepara una proposta sulla Lavagna idee in un turno di laboratorio. Parte con il 25% della scoperta già svolto.", deep: "Le nuove proposte conservano il 37,5% della scoperta.", cash: 55_000, sci: 7, need: ["scoperta"] },
   { id: "memoria", era: "mid", branch: "molecole", name: "Memoria scientifica", blurb: "Sblocca Archivio studi. Il laboratorio produce il 20% di conoscenza in più quando non lavora a un progetto.", deep: "Il bonus locale dell’archivio sale dal 20% al 30%.", cash: 45_000, sci: 6, need: ["scoperta"] },
@@ -461,6 +471,7 @@ export const ROOMS: RoomDef[] = [
   { type: "phase1", name: "Unità fase I", blurb: "Uno studio alla volta.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 180_000, upkeep: 12_000, parcels: ["clinica"], tech: "clinica1", max: 1, role: "clinical", roleLabel: "Clinici", need: {} },
   { type: "phase23", name: "Unità fase II/III", blurb: "La fase III chiede l'archivio TMF.", w: 4, h: 3, anchors: 6, anchorsExpanded: 6, shell: 260_000, upkeep: 16_000, parcels: ["clinica"], tech: "clinica2", max: 1, role: "clinical", roleLabel: "Clinici", need: {} },
   { type: "regulatory", name: "Affari regolatori", blurb: "Brevetti e invio all'autorità.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 90_000, upkeep: 6_000, parcels: ["scienza", "clinica"], tech: "affari", max: 1, role: "regulatory", roleLabel: "Regolatori", need: {} },
+  { type: "workshop", name: "Officina manutenzione", blurb: "Assegna un operatore al banco per prevenire guasti e riparare le linee. Un viaggio per turno.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 55_000, upkeep: 1_200, parcels: ["fondazione","logistica","produzione"], tech: "manutenzione", max: 1, role: "operator", roleLabel: "Operatore tecnico", need: {} },
   { type: "power", name: "Centralina", blurb: "Aumenta l’energia disponibile per macchine e ricerca.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 70_000, upkeep: 3_000, parcels: ["fondazione","logistica","produzione"], tech: "utilities", max: 1, role: null, roleLabel: "", need: {} },
   { type: "water", name: "Acque", blurb: "Loop PW obbligatorio per la suite.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 85_000, upkeep: 4_000, parcels: ["produzione"], tech: "acque", max: 1, role: null, roleLabel: "", need: {} },
 ];
@@ -533,6 +544,10 @@ export const GEAR: GearDef[] = [
   { id: "tmf", name: "Archivio TMF", kind: "util", room: "phase23", tech: "clinica3", cost: 60_000, upkeep: 1_000, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "dossier", name: "Archivio dossier", kind: "machine", room: "regulatory", tech: "affari", cost: 70_000, upkeep: 2_000, kw: 1, supply: 0, maxLevel: 3, limit: 1 },
   { id: "brevetti-desk", name: "Banco brevetti", kind: "furn", room: "regulatory", tech: "brevetti", cost: 40_000, upkeep: 1_000, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "quadro-consumi", name: "Quadro consumi", kind: "util", room: "power", tech: "monitoraggio", cost: 18_000, upkeep: 300, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "banco-riparazioni", name: "Banco riparazioni", kind: "machine", room: "workshop", tech: "manutenzione", cost: 22_000, upkeep: 400, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "armadio-ricambi", name: "Armadio ricambi", kind: "furn", room: "workshop", tech: "manutenzione", cost: 14_000, upkeep: 150, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "carrello-diagnostico", name: "Carrello diagnostico", kind: "util", room: "workshop", tech: "manutenzione", cost: 16_000, upkeep: 200, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "trasformatore", name: "Trasformatore", kind: "supply", room: "power", tech: "utilities", cost: 80_000, upkeep: 2_000, kw: 0, supply: 10, maxLevel: 3, limit: 1 },
   { id: "generatore", name: "Gruppo elettrogeno", kind: "supply", room: "power", tech: "utilities", cost: 70_000, upkeep: 2_000, kw: 0, supply: 8, maxLevel: 3, limit: 1 },
   { id: "pw", name: "Loop PW", kind: "machine", room: "water", tech: "acque", cost: 100_000, upkeep: 3_000, kw: 2, supply: 0, maxLevel: 1, limit: 1 },
@@ -852,6 +867,7 @@ export function staffIn(g: Game, roomId: string, role?: Role) {
   return g.staff.filter((s) => s.roomId === roomId && (!role || s.role === role));
 }
 export function slotsFor(room: Room) {
+  if(room.type==="workshop")return 1;
   const tiles = roomTiles(room).length;
   let n = tiles >= 8 ? 2 : 1;
   if (room.type === "hq") n = Math.max(n, 2);
@@ -927,11 +943,29 @@ function migrateNavigation(g:Game){
 
 export type PowerReport = { supply: number; demand: number; off: { roomId: string; index: number }[] };
 
+function activeSwitchboard(g:Game){
+  return g.rooms.find(r=>r.type==="power"&&!r.halt&&r.slots.some(s=>s.item?.defId==="quadro-consumi")&&roomOnline(g,r));
+}
+export function supplyOrder(g:Game){
+  const ids=g.rooms.filter(r=>r.slots.some(s=>s.item&&gearDef(s.item.defId).kw>0)).map(r=>r.id);
+  const saved=activeSwitchboard(g)?.priorities??[];
+  return [...new Set([...saved.filter(id=>ids.includes(id)),...ids])];
+}
+export function prioritizeRoom(g:Game,id:string|null):Game|string{
+  const panel=activeSwitchboard(g);
+  if(!panel)return "Serve un Quadro consumi collegato.";
+  const ids=supplyOrder(g);
+  if(id!==null&&!ids.includes(id))return "Utenza assente.";
+  const priorities=id===null?undefined:[id,...ids.filter(i=>i!==id)];
+  return {...g,rooms:g.rooms.map(r=>r===panel?{...r,priorities}:r)};
+}
 export function powerReport(g: Game): PowerReport {
+  const panel=activeSwitchboard(g);
   let supply = BALANCE.foundation.power + (hasMastery(g, "utilities") && g.rooms.some((r) => r.type === "power" && r.halt === 0 && roomOnline(g, r)) ? 2 : 0);
+  if(panel&&hasMastery(g,"monitoraggio"))supply++;
   const loads: { roomId: string; index: number; kw: number; supply: number; optional:boolean }[] = [];
   for (const room of g.rooms) {
-    if (!roomOnline(g, room) || room.halt > 0) continue;
+    if (!roomOnline(g, room) || room.halt > 0 || room.fault) continue;
     room.slots.forEach((slot, index) => {
       if (!slot.item) return;
       const def = gearDef(slot.item.defId);
@@ -943,7 +977,9 @@ export function powerReport(g: Game): PowerReport {
     });
   }
   // The optional simulator must never starve the core classroom or a running line.
-  loads.sort((a,b)=>Number(a.optional)-Number(b.optional)||b.kw-a.kw);
+  const priorities=panel?.priorities;
+  const rank=(id:string)=>{const i=priorities?.indexOf(id)??-1;return i<0?Infinity:i;};
+  loads.sort((a,b)=>Number(a.optional)-Number(b.optional)||(priorities?rank(a.roomId)-rank(b.roomId):0)||b.kw-a.kw);
   const off: { roomId: string; index: number }[] = [];
   let left = supply;
   let demand = 0;
@@ -956,7 +992,7 @@ export function powerReport(g: Game): PowerReport {
 }
 export function gearOn(g: Game, roomId: string, index: number) {
   const room = g.rooms.find((item) => item.id === roomId);
-  if (!room || room.halt > 0 || !room.slots[index]?.item || !roomOnline(g, room)) return false;
+  if (!room || room.halt > 0 || room.fault || !room.slots[index]?.item || !roomOnline(g, room)) return false;
   return !powerReport(g).off.some((hit) => hit.roomId === roomId && hit.index === index);
 }
 /** Powered equipment is not necessarily a staffed service. Keep hasGear for ownership/unlocks. */
@@ -1224,6 +1260,8 @@ export function roomDecorLayout(g: Game, room: Room) {
   const options: RoomDecorOptions = {
     roomType: room.type, width, depth, height: 1.65+(room.level-1)*.32,
     door, occupied: fixed ? [...occupied,fixed] : occupied,
+    toolsOut:room.type==="workshop"&&room.serviceLog?.week===g.week,
+    shedding:room.type==="power"&&powerReport(g).off.length>0,
     windows:true, readingIndex:readingIndex(room), extraDecor:room.decor,ideaStatus:ideaBoard(room)?.idea?.credit?"ready":ideaBoard(room)?.idea?"pending":"empty",
   };
   return {options, starter, furniture, bench};
@@ -1249,7 +1287,7 @@ export function canBuyRoomDecor(g: Game, roomId: string, decorId: RoomDecorId): 
   const zoneIssue = decorZoneBlock(room.type, def);
   if (zoneIssue) return zoneIssue;
   if (def.tech && !hasTech(g, def.tech)) return `Richiede: ${techDef(def.tech).name}`;
-  if((def.tech==="ideazione"||def.tech==="benessere")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
+  if((def.tech==="ideazione"||def.tech==="benessere"||def.tech==="monitoraggio"||def.tech==="manutenzione")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
   if ((room.decor?.length ?? 0) >= MAX_ROOM_DECOR) return `Spazio decori pieno (${MAX_ROOM_DECOR}/${MAX_ROOM_DECOR}).`;
   if (g.cash < def.cost) return `Liquidità insufficiente (serve ${euro(def.cost)}).`;
   if (!decorFitsInRoom(roomDecorLayout(g,room).options, decorId))
@@ -1781,6 +1819,10 @@ function useOf(g: Game, id: TechId) {
       return hasGear(g, "freezer") ? null : "Accendi un freezer.";
     case "packaging":
       return hasGear(g, "blister") || hasGear(g, "baia") ? null : "Blisteratrice o baia di carico.";
+    case "monitoraggio":
+      return activeSwitchboard(g)?null:"Collega un Quadro consumi in Centralina.";
+    case "manutenzione":
+      return operationalLevel(g,"banco-riparazioni")?null:"Attiva il Banco riparazioni con un operatore.";
     case "utilities":
       return hasGear(g, "trasformatore") || hasGear(g, "generatore") ? null : "Trasformatore o gruppo elettrogeno.";
     case "ideazione":
@@ -2048,6 +2090,7 @@ export function dutyOf(g: Game, member: Staff) {
   if((member.role==="operator"||member.role==="qa")&&motion?.state==="blocked")return "Percorso interrotto: collega la stanza e libera il passaggio.";
   const rest=g.productionReport?.week===g.week?g.productionReport.staffRestTime?.[member.id]??0:0;
   const visit=g.productionReport?.week===g.week?g.productionReport.staffLoungeVisits?.[member.id]:undefined;
+  if(room.type==="workshop")return room.serviceLog?.week===g.week&&room.serviceLog.worker===member.id?"Intervento completato · "+room.serviceLog.target:"Tecnico in Officina · "+workshopPlan(g,room).status;
   if(visit?.reading)return `Lettura · ${visit.reading} · ${Math.round(rest*100)}% del turno. Recupero lordo ${Math.round(visit.recovery*rest)} energia e +${visit.readingBonus} morale (massimo 100).`;
   if(visit)return `Ultima settimana: pausa in ${g.rooms.find(r=>r.id===visit.roomId)?.type==="canteen"?"mensa":"sala relax"}. Recupero ${Math.round(visit.recovery*rest)} energia prima degli altri effetti.`;
   if(rest>0)return `Ultima settimana: pausa di recupero (${Math.round(rest*100)}% del tempo). ${member.resting?"Sta recuperando energia.":"Pronto a riprendere."}`;
@@ -2532,6 +2575,7 @@ export function deskLines(g: Game, tier: Tier): DeskLine[] {
     if (!m) why = room.type === "sterile" ? "Manca il bioreattore" : "Manca il reattore";
     else if (!fit) why = tier === "premium" ? "Serve il reattore GMP almeno a 2" : "Linea non adatta";
     else if (!roomOnline(g, room)) why = "Stanza scollegata";
+    else if (room.fault) why = "Guasto tecnico";
     else if (room.halt > 0) why = "In pausa";
     else if (!staffIn(g, room.id, "operator").length) why = "Senza operatore";
     else if ((kind === "plant" || kind === "sterile") && !gownOk(g)) why = "Manca lo spogliatoio";
@@ -3927,6 +3971,78 @@ function refreshChapter(g: Game) {
   else g.chapter = "Fondazione";
 }
 
+export const SERVICE={start:12,prevent:20,limit:24,delay:3,external:18000} as const;
+const isLine=(room:Room)=>["pilot","plant","sterile"].includes(room.type);
+export function externalService(g:Game,id:string):Game|string{
+  const next=structuredClone(g),room=next.rooms.find(r=>r.id===id);
+  if(!room||!isLine(room)||!room.fault)return "Nessun guasto tecnico.";
+  if(!roomOnline(next,room))return "Ricollega la linea per ricevere assistenza.";
+  if(next.cash<SERVICE.external)return "Fondi insufficienti.";
+  postCash(next,"upkeep",-SERVICE.external);
+  delete room.fault;delete room.wear;
+  pushLog(next,roomDef(room.type).name+" · riparazione esterna completata.","good");
+  return next;
+}
+export function toggleMaintenance(g:Game,id:string):Game|string{
+  const next=structuredClone(g),room=next.rooms.find(r=>r.type==="workshop"&&r.id===id);
+  if(!room)return "Officina assente.";
+  room.preventiveFirst=!room.preventiveFirst;
+  return next;
+}
+export function workshopPlan(g:Game,shop:Room,dispatch=false){
+  const installed=(id:string)=>shop.slots.some((s,i)=>s.item?.defId===id&&gearOn(g,shop.id,i));
+  const cost=installed("armadio-ricambi")?2000:4000,cart=installed("carrello-diagnostico");
+  const steps=cart?4:8,threshold=hasMastery(g,"manutenzione")?16:SERVICE.prevent;
+  const worker=staffIn(g,shop.id,"operator").find(s=>!s.course);
+  const base={cost,cart,threshold,steps};
+  const idle=(status:string)=>({...base,status,trip:null});
+  if(shop.type!=="workshop"||!installed("banco-riparazioni"))return idle("Collega e alimenta il Banco riparazioni.");
+  if(!worker)return idle("Assegna un operatore come tecnico.");
+  if(g.staffMotion?.[worker.id]?.state!=="arrived")return idle("In attesa del tecnico. Verifica il percorso.");
+  const queue=g.rooms.filter(r=>isLine(r)&&!r.halt&&(r.fault||(r.wear??0)>=threshold))
+    .sort((a,b)=>(shop.preventiveFirst?1:-1)*(Number(!!a.fault)-Number(!!b.fault))||(b.wear??0)-(a.wear??0));
+  if(!queue.length)return idle("Nessuna linea da servire.");
+  if(g.cash<cost)return idle("Fondi insufficienti per i ricambi.");
+  // UI shows the next full shift. Dispatch accounts for time spent arriving this week.
+  const available=dispatch?staffWorkFraction(g,worker.id):1;
+  for(const target of queue){
+    const path=staffRestRoundTrip(g,worker.id,target.id);
+    if(!path||path.length+steps>STEPS_PER_WEEK*available+1e-8)continue;
+    return {...base,status:(target.fault?"Riparazione":"Prevenzione")+" · "+roomDef(target.type).name+" · "+path.length+" passi A/R",trip:{target,worker,path}};
+  }
+  return idle("Percorso interrotto o troppo lungo per il turno.");
+}
+function maintainLines(g:Game){
+  const report=g.productionReport!;
+  const shop=g.rooms.find(r=>r.type==="workshop");
+  if(shop){
+    const {trip,cost,cart,steps}=workshopPlan(g,shop,true);
+    if(trip&&recordStaffRestTrip(g,trip.worker.id,trip.path)){
+      const {worker,target}=trip;
+      shop.serviceLog={week:g.week,worker:worker.id,target:roomDef(target.type).name,cost,cart,preventive:!target.fault};
+      postCash(g,"upkeep",-cost);
+      report.staffWorkTime![worker.id]=steps/STEPS_PER_WEEK;
+      delete target.fault;delete target.wear;
+      pushLog(g,worker.name+" · intervento in "+shop.serviceLog.target+" · "+euro(cost),"good");
+      addFloating(shop.serviceLog.preventive?"Revisionata":"Riparata","gold",target.c,target.r);
+    }
+  }
+  const busy=new Set(report.work?.filter(w=>w.amount>0).map(w=>w.roomId));
+  for(const r of g.rooms.filter(isLine)){
+    if(r.fault){
+      if(--r.fault<=0){delete r.fault;delete r.wear;pushLog(g,roomDef(r.type).name+" · ripristino gratuito completato.","good");}
+    }else if(g.stats.batches>=SERVICE.start&&busy.has(r.id)){
+      r.wear=(r.wear??0)+1;
+      if(r.wear===SERVICE.prevent)pushLog(g,roomDef(r.type).name+" · restano 4 turni di lavoro prima del fermo. Puoi intervenire in Officina.","info");
+      if(r.wear>=SERVICE.limit){
+        r.fault=SERVICE.delay;
+        pushLog(g,roomDef(r.type).name+" · guasto. Apri la linea per la riparazione esterna o attendi 3 settimane.","bad");
+        addFloating("Guasto","gold",r.c,r.r);
+      }
+    }
+  }
+}
+
 export function tick(g: Game) {
   if(g.distress?.bankrupt) return g;
   const next = structuredClone(g) as Game;
@@ -3942,6 +4058,7 @@ export function tick(g: Game) {
   refreshStaffMotion(next,true);
   finishCourseReturns(next);
   produce(next);
+  maintainLines(next);
   teachCourses(next);
   updateStaffNeeds(next);
   research(next);
@@ -4167,6 +4284,10 @@ export function gearNote(id: string) {
     "tavolo-mensa":"Quattro posti per le pause automatiche. Richiede un bancone ristoro operativo nella stessa mensa.",
     "bancone-mensa":"Rende utilizzabili i tavoli della mensa; recupero energia rapido, richiede 1 kW.",
     "angolo-lettura":"Un posto. +3 morale (+5 con specializzazione), recupero energia all’80% del divano base. Il caffè non accelera la lettura.",
+    "quadro-consumi":"Ordina le utenze della rete. Il simulatore resta sempre ultimo.",
+    "banco-riparazioni":"Serve un operatore in Officina. Un intervento per settimana, 4.000 € di ricambi.",
+    "armadio-ricambi":"Dimezza i ricambi per intervento da 4.000 a 2.000 €.",
+    "carrello-diagnostico":"Il tecnico dedica 4 passi al lavoro invece di 8. Può raggiungere linee più lontane.",
     poltrona:"Un posto. A parità di tempo recuperi il 15% di energia in più rispetto al divano base. Una per sala.",
     divano:"Due posti per le pause automatiche. Più capienza a parità di postazioni.",
     caffe:"Con 1 kW porta poltrona e divano al 120% del recupero base. Non aggiunge posti.",

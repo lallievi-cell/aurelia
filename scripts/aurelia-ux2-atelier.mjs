@@ -32,7 +32,7 @@ try{
   await page.locator("#state-filter").selectOption("blocked");assert.equal(await page.locator("#filtered-list .row:visible").count(),1);
   await page.locator("#query").fill("nessuna corrispondenza");assert.ok(await page.locator("#filter-empty").isVisible());
   await page.locator("#query").fill("");await page.locator("#state-filter").selectOption("all");assert.equal(await page.locator("#filtered-list .row:visible").count(),3);
-  report.push(await check("icons"));assert.equal(await page.locator("[data-glyph]").count(),22);
+  report.push(await check("icons"));assert.equal(await page.locator("[data-glyph]").count(),23);
   for(const id of await page.locator("[data-glyph]").evaluateAll(els=>els.map(e=>e.dataset.glyph)))assert.equal(await page.locator("#a-"+id).count(),1);
   report.push(await check("workbench"));await page.locator('[data-panel=workbench] .primary').click();assert.match(await page.locator("#work-feedback").innerText(),/nessun effetto/);
   assert.deepEqual(errors,[]);await page.close();

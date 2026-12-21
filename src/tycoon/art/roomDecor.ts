@@ -304,7 +304,7 @@ export function attachWallDecor(envelopeRoot: THREE.Group, o: RoomDecorOptions):
     g.position.set(p.x, p.y, p.inside * (WALL_THICKNESS / 2 + 0.014));
     if (p.inside < 0) g.rotation.y = Math.PI;
 
-    if (["magazines","moon","bookends","cards","insight","orbit","mobile","geometry","hourglass"].includes(p.kind)) {
+    if (["gridPanel","toolWall","cog","enamel","patent","factoryClock","cageLight","magazines","moon","bookends","cards","insight","orbit","mobile","geometry","hourglass"].includes(p.kind)) {
       const tile=(w:number,h:number,x:number,y:number,z:number,color:string,angle=0)=>{
         const m=new THREE.Mesh(c.rbox(w,h,.014,.003),c.mat(color));
         m.position.set(x,y,z);m.rotation.z=angle;g.add(m);
@@ -314,7 +314,44 @@ export function attachWallDecor(envelopeRoot: THREE.Group, o: RoomDecorOptions):
         m.rotation.x=Math.PI/2;m.position.set(x,y,z);g.add(m);
       };
       const ink="#183d50",mint="#4ba999",ivory="#fff2cf",honey="#f6af3b",red="#d9544c";
-      if(p.kind==="magazines"){
+      if(p.kind==="gridPanel"){
+        tile(.48,.35,0,0,0,ink);
+        tile(.34,.014,0,.068,.018,ivory);
+        for(const x of [-.16,0,.16]){
+          tile(.014,.13,x,.005,.018,ivory);
+          disk(.045,x,-.075,.035,o.shedding&&x===.16?red:mint);
+        }
+        tile(.095,.06,0,.1,.036,honey);
+      }else if(p.kind==="toolWall"){
+        tile(.48,.34,0,0,0,honey);
+        for(const x of [-.15,-.05,.05,.15]){
+          const color=o.toolsOut?ink:ivory;
+          tile(.032,.19,x,-.015,.022,color);disk(.038,x,.083,.022,color);disk(.017,x,.083,.042,honey);
+        }
+      }else if(p.kind==="cog"||p.kind==="factoryClock"){
+        const clock=p.kind==="factoryClock";
+        for(let i=0;i<12;i++){
+          const a=i*Math.PI/6;
+          tile(.045,.07,.155*Math.sin(a),.155*Math.cos(a),0,clock?ink:honey,-a);
+        }
+        disk(.168,0,0,.016,clock?ink:honey);disk(.135,0,0,.035,clock?ivory:ink);
+        if(clock){tile(.018,.122,.025,.048,.054,red,-.45);tile(.025,.092,-.033,.025,.054,ink,.96);}
+        else{disk(.072,0,0,.052,honey);disk(.036,0,0,.069,ink);}
+      }else if(p.kind==="enamel"){
+        tile(.49,.23,0,0,0,ivory);tile(.46,.20,0,0,.016,red);
+        for(const x of [-.10,0,.10])for(const s of [-1,1])tile(.036,.105,x,s*.037,.035,ivory,s*.75);
+      }else if(p.kind==="patent"){
+        tile(.32,.39,0,0,0,ink);
+        for(const x of [-.068,.068]){
+          disk(.064,x,.036,.018,ivory);disk(.054,x,.036,.034,ink);
+          tile(.018,.146,x,0,.052,ivory,.52);
+        }
+        tile(.24,.019,0,-.116,.02,mint);
+      }else if(p.kind==="cageLight"){
+        tile(.21,.32,0,0,0,ink);tile(.17,.254,0,0,.02,honey);
+        for(const x of [-.05,0,.05])tile(.012,.28,x,0,.038,ink);
+        for(const y of [-.08,.08])tile(.19,.012,0,y,.038,ink);
+      }else if(p.kind==="magazines"){
         tile(.5,.32,0,0,0,ink);
         for(let i=0;i<3;i++){
           const x=(i-1)*.15,y=i===(o.readingIndex??0) ? .06 : 0;

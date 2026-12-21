@@ -47,6 +47,7 @@ const LOOK: Record<RoomType, Look> = {
   phase1: { floor: "#e8eef6", wall: "#3d5270", wallDark: "#243248", accent: "#3d5270", motif: "grid" },
   phase23: { floor: "#dce6f2", wall: "#2c415c", wallDark: "#182636", accent: "#2c415c", motif: "grid" },
   regulatory: { floor: "#f6edd4", wall: "#12262c", wallDark: "#0c1a1e", accent: "#c88812", motif: "none" },
+  workshop: { floor: "#c6c9bd", wall: "#245359", wallDark: "#121c20", accent: "#d68435", motif: "hazard" },
   power: { floor: "#d5dbdc", wall: "#24383e", wallDark: "#121c20", accent: "#c88812", motif: "hazard" },
   water: { floor: "#c9e8ef", wall: "#1d5968", wallDark: "#103840", accent: "#1d5968", motif: "none" },
 };
@@ -70,6 +71,7 @@ const NAME: Record<RoomType, string> = {
   phase1: "Fase I",
   phase23: "Fase II",
   regulatory: "Regolatorio",
+  workshop: "Officina",
   power: "Energia",
   water: "Acque",
 };
@@ -866,7 +868,7 @@ function drawRoom(ctx: CanvasRenderingContext2D, game: Game, room: Room, m: Metr
       emptySlot(ctx, pos.x, pos.y + 2 * s, s);
       return;
     }
-    const on = online && room.halt === 0 && !off.some((hit) => hit.roomId === room.id && hit.index === index);
+    const on = online && !room.fault && room.halt === 0 && !off.some((hit) => hit.roomId === room.id && hit.index === index);
     drawProp(ctx, slot.item.defId, slot.item.mat, slot.item.level, pos.x, pos.y - 2 * s, s, on, t + index);
     if(pose&&slot.item.floorPose){const offset=[[0,1],[-1,0],[0,-1],[1,0]][pose.turn]!;const tip=tilePos(room.c+pose.x/ROOM_TILE_SIZE-.5+offset[0]!*.29,room.r+pose.z/ROOM_TILE_SIZE-.5+offset[1]!*.29,m);ctx.save();ctx.strokeStyle="#126c50";ctx.lineWidth=2*s;ctx.beginPath();ctx.moveTo(pos.x,pos.y);ctx.lineTo(tip.x,tip.y);ctx.stroke();ctx.restore();}
   });

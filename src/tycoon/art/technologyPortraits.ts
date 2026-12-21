@@ -20,6 +20,8 @@ export const TECHNOLOGY_PORTRAITS:Record<TechId,PortraitSpec>={
  scaleup:{props:[p("reattore",3)],accent:"#87c7ca",motif:"Reattore pilota 200 L"},
  freddo:{props:[p("freezer",2)],accent:"#a4d5e8",motif:"Conservazione refrigerata"},
  packaging:{props:[p("blister",2)],accent:"#dfc18d",motif:"Linea blister"},
+ monitoraggio:{props:[p("quadro-consumi")],accent:"#edbb6a",motif:"Priorità della rete"},
+ manutenzione:{props:[p("banco-riparazioni")],accent:"#de9364",motif:"Banco di lavoro"},
  utilities:{props:[p("trasformatore",2)],accent:"#ebc276",motif:"Distribuzione elettrica"},
  ideazione:{props:[p("lavagna-idee")],accent:"#f5bf61",motif:"Idee in riserva"},
  memoria:{props:[p("archivio-ricerca")],accent:"#68c9bc",motif:"Memoria scientifica"},

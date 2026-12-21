@@ -126,6 +126,7 @@ const ROOM_THEMES: Record<
   phase1: { floor: 0xeff6ff, wall: 0x324763, accent: 0x2563eb, trim: 0x60a5fa, name: "Unità Clinica Fase I", grade: "GCP CLINICAL", motif: "clinical" },
   phase23: { floor: 0xeff6ff, wall: 0x223650, accent: 0x1d4ed8, trim: 0x3b82f6, name: "Unità Clinica Fase II/III", grade: "GCP ADVANCED", motif: "clinical" },
   regulatory: { floor: 0xfef9c3, wall: 0x1a2f35, accent: 0xca8a04, trim: 0x854d0e, name: "Uffici Direzione & Regolatorio", grade: "EXECUTIVE SUITE", motif: "office" },
+  workshop: { floor: 0x909795, wall: 0x245359, accent: 0xe7a446, trim: 0xe57938, name: "Officina manutenzione", grade: "SERVIZI", motif: "hazard" },
   power: { floor: 0x334155, wall: 0x1f3035, accent: 0xf59e0b, trim: 0xef4444, name: "Centrale Elettrica & UPS", grade: "UTILITIES 400V", motif: "power" },
   water: { floor: 0xe0f2fe, wall: 0x164c58, accent: 0x0284c7, trim: 0x38bdf8, name: "Impianto Acqua PW / WFI", grade: "USP / EP WATER", motif: "water" },
 };
@@ -1833,10 +1834,12 @@ export class ThreeCampus {
     const roomId=game.tiles[r]?.[c]?.roomId;
     const room=game.rooms.find(r=>r.id===roomId);
     const attire=staffAttire(room?.type);
-    if(agent.rig.root.userData.attire===attire)return false;
+    const service=game.rooms.find(r=>r.type==="workshop"&&r.id===agent.roomId)?.serviceLog;
+    const repairKit=service?.week===game.week&&service.worker===agent.id;
+    if(agent.rig.root.userData.attire===attire&&agent.rig.root.userData.repairKit===repairKit)return false;
     const old=agent.rig;
     // Keep agent/group identity, position, route and walk phase; replace only owned art.
-    agent.rig=createStaffRig(agent.role,agent.id,attire,game.staff.find(s=>s.id===agent.id)?.name);
+    agent.rig=createStaffRig(agent.role,agent.id,attire,game.staff.find(s=>s.id===agent.id)?.name,repairKit);
     agent.group.remove(old.root);this.disposeHierarchy(old.root);agent.group.add(agent.rig.root);
     this.staffEvidenceDirty=true;
     return true;
@@ -2091,7 +2094,7 @@ export class ThreeCampus {
       if (!slot.item) {
         this.createEmptySlotMarker(roomRoot, slotWorldX, 0.16, slotWorldZ,room.id,index);
       } else {
-        const isGearOff = !online || room.halt > 0 || unpoweredList.some((h) => h.roomId === room.id && h.index === index);
+        const isGearOff = !online || !!room.fault || room.halt > 0 || unpoweredList.some((h) => h.roomId === room.id && h.index === index);
         const measured=slot.item.floorPose?equipmentFootprint(slot.item.defId,slot.item.level):null;
         this.contactFootprints.push({x:posX+slotWorldX,z:posZ+slotWorldZ,y:.164,width:measured?(pose.turn%2?measured.depth:measured.width):1.75,depth:measured?(pose.turn%2?measured.width:measured.depth):1.35});
         const objectStart=roomRoot.children.length;

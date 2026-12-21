@@ -171,3 +171,5 @@ Prima di creare un nuovo ID, indicare in una scheda di implementazione la scelta
 **21 dicembre 2026 · [M3.4j.1](implementation/M3.4j.1.md).** Ideazione porta a 30 le tecnologie. Lavagna idee, Portaschede e cinque arredi estetici collegano la preparazione di una proposta al laboratorio. Segue M3.4j.2 con S3 Benessere e la serie Lettura.
 
 **21 dicembre 2026 · [M3.4j.2](implementation/M3.4j.2.md).** Benessere porta a 31 le tecnologie. Angolo lettura, Leggio riviste e cinque elementi estetici. Segue M4a.1 con il Quadro consumi e poi l’Officina manutenzione.
+
+**21 dicembre 2026 · [M4a.1](implementation/M4a.1.md).** Monitoraggio e Manutenzione portano a 33 le tecnologie. Aggiunta l’Officina con tecnico, prevenzione e riparazione. Seguono S1 Tutoraggio e S2 Didattica pratica.

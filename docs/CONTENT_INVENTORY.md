@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## M4a.1 · 21 dicembre 2026
+
+**23 stanze**, **75 attrezzature**, **33 tecnologie**, **24 decorazioni** e **4 supporti**. [Infrastrutture](implementation/M4a.1.md) aggiunge Officina manutenzione, Quadro consumi, Banco riparazioni, Armadio ricambi, Carrello diagnostico, Schema utenze, Pannello attrezzi e cinque decori. Restano 42 tecnologie per il traguardo di 75.
+
 ## M3.4j.2 · 21 dicembre 2026
 
 22 stanze, **71 attrezzature**, **31 tecnologie**, **19 decorazioni** e 2 supporti a parete. [Benessere](implementation/M3.4j.2.md) aggiunge Angolo lettura, Leggio riviste e 5 decori. Restano 44 tecnologie per il traguardo di 75.

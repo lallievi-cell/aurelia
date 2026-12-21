@@ -13,10 +13,11 @@ export function roomDiagnostics(g:Game,room:Room):RoomDiagnostic[]{
   add("connection","blocked","Stanza scollegata","Serve un percorso di corridoi fino alla direzione.",{kind:"section",section:"room-connection",label:"Ripristina collegamento"});
   return issues;
  }
+ if(room.fault)add("fault","blocked","Guasto tecnico","Intervento esterno disponibile. Ripristino gratuito fra "+room.fault+" sett.");
  if(room.halt>0){add("halt","blocked","Stanza in pausa","Riparte tra "+room.halt+" settimane.");return issues;}
  const on=(id:string)=>room.slots.some((s,i)=>s.item?.defId===id&&gearOn(g,room.id,i));
  const campusOn=(id:string)=>g.rooms.some(r=>r.slots.some((s,i)=>s.item?.defId===id&&gearOn(g,r.id,i)));
- const required:Partial<Record<Room["type"],string[]>>={pilot:["reattore"],plant:["reattore-gmp"],sterile:["bioreattore"],qc:["bilancia","hplc"],discovery:["banco"],canteen:["bancone-mensa"],lounge:["angolo-lettura","poltrona","divano"]};
+ const required:Partial<Record<Room["type"],string[]>>={workshop:["banco-riparazioni"],pilot:["reattore"],plant:["reattore-gmp"],sterile:["bioreattore"],qc:["bilancia","hplc"],discovery:["banco"],canteen:["bancone-mensa"],lounge:["angolo-lettura","poltrona","divano"]};
  if(room.type==="classroom"){
   const missing=["docente","lavagna-aula"].filter(id=>!room.slots.some(s=>s.item?.defId===id));
   if(missing.length)add("classroom-gear","blocked","Completa l’aula",missing.map(id=>gearDef(id).name).join(" e ")+".",equipment());
