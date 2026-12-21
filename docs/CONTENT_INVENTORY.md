@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## M4a.2 · 21 dicembre 2026
+
+**23 stanze**, **77 attrezzature**, **35 tecnologie**, **24 decorazioni** e **6 supporti**. [Formazione condivisa](implementation/M4a.2.md) aggiunge Postazione tutor, Banco esercizi a coppie, Portabadge tutor e Portadispense nell’Aula esistente. Restano 40 tecnologie per il traguardo di 75.
+
 ## M4a.1 · 21 dicembre 2026
 
 **23 stanze**, **75 attrezzature**, **33 tecnologie**, **24 decorazioni** e **4 supporti**. [Infrastrutture](implementation/M4a.1.md) aggiunge Officina manutenzione, Quadro consumi, Banco riparazioni, Armadio ricambi, Carrello diagnostico, Schema utenze, Pannello attrezzi e cinque decori. Restano 42 tecnologie per il traguardo di 75.

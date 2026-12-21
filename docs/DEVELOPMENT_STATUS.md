@@ -1,3 +1,11 @@
+## 2026-12-21 — M4a.2 · S1 Tutoraggio e S2 Didattica pratica
+
+Base main 182cb29 dopo [PR 190](https://github.com/lallievi-cell/aurelia/pull/190) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50788794238). Ramo aurelia-v2/m4a2-training. Controllare PR e Pages della M4a.2 alla ripresa.
+
+**Prova** — Formazione → Tutoraggio → Didattica pratica. Installa docente, lavagna e una delle due nuove postazioni. Seleziona un allievo dall’aula o dalla scheda personale, verifica le assenze e scegli il collega. Controlla posti, progressi e rientro. [Regole e prezzi](implementation/M4a.2.md).
+
+**Modifiche** — Modello, attestazione del lavoro, Classroom, scheda personale, diagnosi, presentazione e pose, modelli e catalogo, ingombri, test e documenti. 380 test locali, typecheck, controllo ingombri, build sviluppo e Pages. Chromium a 390×844 per la coppia e 1366×768 per il tutor su campus predisposto, iscrizione, sedute, ricarica e rientro. Nessun dispositivo fisico. Da calibrare il costo delle assenze sui turni avanzati. Seguono P2 Piano turni e S4 Specializzazione.
+
 ## 2026-12-21 — M4a.1 · I1 Monitoraggio e I2 Manutenzione
 
 Base main 89deeaa dopo [PR 189](https://github.com/lallievi-cell/aurelia/pull/189) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50757610440). Ramo aurelia-v2/m4a1-infrastructure. Verificare PR e Pages della M4a.1 alla ripresa.

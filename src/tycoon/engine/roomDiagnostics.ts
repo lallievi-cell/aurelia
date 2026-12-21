@@ -1,4 +1,4 @@
-import { gearDef,gearOn,roomOnline,roomDef,staffIn,powerReport,productionStatus,materialReadiness,qcServiceBudget,loungeSeats,roomProductionCapacity,roomTransferPerformance,type Game,type Room } from "@/tycoon/model";
+import { lessonDesk, gearDef,gearOn,roomOnline,roomDef,staffIn,powerReport,productionStatus,materialReadiness,qcServiceBudget,loungeSeats,roomProductionCapacity,roomTransferPerformance,type Game,type Room } from "@/tycoon/model";
 export type RoomDiagnosticAction={kind:"section";section:"room-connection"|"room-equipment-section"|"room-crew-section";label:string}|{kind:"room";roomId:string;label:string}|{kind:"workspace";tab:"team"|"deals"|"world"|"tech";label:string};
 export type RoomDiagnostic={code:string;severity:"blocked"|"warning"|"advice";title:string;detail:string;action?:RoomDiagnosticAction};
 const equipment=(label="Controlla le attrezzature"):RoomDiagnosticAction=>({kind:"section",section:"room-equipment-section",label});
@@ -20,6 +20,8 @@ export function roomDiagnostics(g:Game,room:Room):RoomDiagnostic[]{
  const required:Partial<Record<Room["type"],string[]>>={workshop:["banco-riparazioni"],pilot:["reattore"],plant:["reattore-gmp"],sterile:["bioreattore"],qc:["bilancia","hplc"],discovery:["banco"],canteen:["bancone-mensa"],lounge:["angolo-lettura","poltrona","divano"]};
  if(room.type==="classroom"){
   const missing=["docente","lavagna-aula"].filter(id=>!room.slots.some(s=>s.item?.defId===id));
+  const mode=g.staff.find(s=>s.roomId===room.id&&s.course&&!s.course.returning)?.course?.mode;
+  if(mode&&!on(lessonDesk(mode)))missing.push(lessonDesk(mode));
   if(missing.length)add("classroom-gear","blocked","Completa l’aula",missing.map(id=>gearDef(id).name).join(" e ")+".",equipment());
  }
  const needed=required[room.type];

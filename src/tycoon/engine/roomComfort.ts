@@ -1,4 +1,6 @@
 export type RoomDecorId =
+  | "portabadge-tutor"
+  | "portadispense"
   | "schema-utenze"
   | "pannello-attrezzi"
   | "ruota-dentata"
@@ -29,9 +31,9 @@ export type RoomDecorId =
   | "carrello-ordine";
 
 export type DecorCategory = "flora" | "arte" | "luce" | "relax" | "ordine" | "igiene";
-export type DecorZone = "power" | "workshop" | "utility" | "lounge" | "discovery" | "office" | "all";
+export type DecorZone = "classroom" | "power" | "workshop" | "utility" | "lounge" | "discovery" | "office" | "all";
 export type DecorPlacement = "floor" | "wall";
-export type DecorTechId = "monitoraggio" | "manutenzione" | "benessere" | "ideazione" | "gmp" | "commerciale" | "formazione" | "acquisti" | "scoperta";
+export type DecorTechId = "tutoraggio" | "didattica" | "monitoraggio" | "manutenzione" | "benessere" | "ideazione" | "gmp" | "commerciale" | "formazione" | "acquisti" | "scoperta";
 
 export type RoomDecorDef = {
   id: RoomDecorId;
@@ -193,6 +195,8 @@ export const DECOR_CATALOG: readonly RoomDecorDef[] = [
   { id: "poster-invenzioni", name: "Poster delle invenzioni", category: "arte", zone: "utility", placement: "wall", tech: "manutenzione", cost: 750, weight: 0, blurb: "Schizzo tecnico su carta blu." },
   { id: "orologio-industriale", name: "Orologio industriale", category: "arte", zone: "utility", placement: "wall", tech: "manutenzione", cost: 750, weight: 0, blurb: "Quadrante avorio e lancette rosse." },
   { id: "applique-gabbia", name: "Applique a gabbia", category: "luce", zone: "utility", placement: "wall", tech: "manutenzione", cost: 750, weight: 0, blurb: "Una luce ambrata protetta da una griglia." },
+  { id: "portabadge-tutor", name: "Portabadge tutor", category: "ordine", zone: "classroom", placement: "wall", tech: "tutoraggio", cost: 1500, weight: 0, blurb: "Mostra i tutor disponibili nella scheda dell’aula." },
+  { id: "portadispense", name: "Portadispense", category: "ordine", zone: "classroom", placement: "wall", tech: "didattica", cost: 1500, weight: 0, blurb: "Mostra i ruoli abbinabili per gli esercizi." },
 ];
 
 export function decorDef(id: string): RoomDecorDef | undefined {
@@ -213,6 +217,7 @@ export function decorZoneBlock(roomType: string, def: RoomDecorDef): string | nu
   if(def.zone==="power")return roomType==="power"?null:"Solo in Centralina";
   if(def.zone==="workshop")return roomType==="workshop"?null:"Solo in Officina";
   if(def.zone==="utility")return ["power","workshop","water"].includes(roomType)?null:"Solo nelle sale tecniche";
+  if(def.zone==="classroom")return roomType==="classroom"?null:"Solo in Aula di formazione";
   if (def.zone === "all") return null;
   if (OFFICE_ROOMS.has(roomType)) return null;
   return CLEANROOM_ROOMS.has(roomType)

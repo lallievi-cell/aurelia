@@ -52,9 +52,9 @@ export function roomIssue(g:Game,room:Room):{title:string;detail:string;tone:Cam
   if(room.fault)return {title:"Guasto tecnico",detail:"Apri la linea per ripararla. Ripristino gratuito fra "+room.fault+" sett.",tone:"warning"};
   if(room.halt>0)return {title:"In pausa",detail:`Riparte tra ${room.halt} settimane.`,tone:"warning"};
   if(room.type==="classroom"){
-    const {block,student,rate}=classroomService(g,room);
+    const {block,student,rate,partner}=classroomService(g,room);
     if(block)return {title:"Aula non pronta",detail:block,tone:"warning"};
-    return {title:student?"Aula occupata":"Aula libera",detail:student?student.name+" · "+student.course!.modules+"/2 moduli":rate===2?"Corso in una lezione.":"Corso in due lezioni.",tone:"good"};
+    return {title:student?"Aula occupata":"Aula libera",detail:student?student.name+(partner?" e "+partner.name:"")+" · "+student.course!.modules+"/2 moduli":rate===2?"Corso in una lezione.":"Corso in due lezioni.",tone:"good"};
   }
   if(room.type==="canteen"){
     const food=room.slots.some((s,i)=>s.item?.defId==="bancone-mensa"&&gearOn(g,room.id,i));

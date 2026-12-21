@@ -12,3 +12,4 @@
 .course-enrol{background:#1b6458;color:white;font-weight:700}
 .course-enrol:disabled{background:#5f716d;cursor:default}
 .campus-course .course-warning{background:#fae8c1;color:#754216;padding:8px;border-radius:6px}
+.course-candidate[aria-pressed=true]{border-color:#1b6458;box-shadow:inset 4px 0 #1b6458;background:#c9e2d4}

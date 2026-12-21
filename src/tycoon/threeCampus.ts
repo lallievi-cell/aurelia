@@ -9,7 +9,7 @@ import { staffWorkMotion } from "@/tycoon/art/staffWorkMotion";
 import { staffAttire,type StaffAttire } from "@/tycoon/art/staffAttire";
 import { staffExpression,staffPersonality,staffReaction } from "@/tycoon/art/staffPersonality";
 import { turnStaff,gaitEnvelope,localApproachDistance,staffMotionStyle,staffWalkPhase } from "@/tycoon/art/staffLocomotion";
-import { welfareSeat,seatPhase,planSeatApproach } from "@/tycoon/art/staffSeat";
+import { WELFARE_SEAT_TOP,welfareSeat,seatPhase,planSeatApproach } from "@/tycoon/art/staffSeat";
 import { planSocialPairs,socialBeat,type SocialPair } from "@/tycoon/art/staffSocial";
 import { isCommonIdle,mayVisitRefreshment,planBreakVisit,atBreakStop } from "@/tycoon/art/staffBreak";
 import { equipmentEvents,type EquipmentEvent } from "@/tycoon/art/equipmentEvents";
@@ -1851,6 +1851,18 @@ export class ThreeCampus {
     const gear=this.currentGame?.rooms.find(r=>r.id===row.roomId)?.slots[row.stationIndex]?.item;
     return staffWorkMotion(pose,gear?.defId);
   }
+  private seatAtLesson(agent:StaffAgent,row:StaffPresentation,time:number,reduced:boolean){
+    if(row.pose!=="working"||row.stationIndex===null||!row.roomId)return false;
+    const course=this.currentGame?.staff.find(s=>s.id===agent.id)?.course;
+    if(!course?.mode)return false;
+    const desk=this.buildingsGroup.children.find(o=>o.userData.roomId===row.roomId)?.children.find(o=>o.userData.equipmentSlot===row.stationIndex);
+    if(!desk)return false;
+    const seat=desk.localToWorld(new THREE.Vector3(course.second ? .4 : -.4,0,.48));
+    agent.group.position.copy(seat);
+    agent.group.rotation.y=desk.rotation.y+Math.PI;
+    poseSeatedStaff(agent.rig,"lesson",WELFARE_SEAT_TOP*desk.scale.y,1,time,reduced);
+    return true;
+  }
   private settleStaffAgent(agent:StaffAgent,row:StaffPresentation){
     agent.localWalk=undefined;
     agent.currentPos.copy(this.staffStation(row));agent.group.position.copy(agent.currentPos);agent.gait=0;
@@ -1860,7 +1872,7 @@ export class ThreeCampus {
     const pose=row.pose==="walking"?"idle":row.pose;
     const member=this.currentGame?.staff.find(s=>s.id===agent.id),profile=staffPersonality(member?.trait);
     agent.rig.motionStyle=staffMotionStyle(member?.trait,member?.energy,member?.morale,window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    poseStaffRig(agent.rig,pose,this.workTime*profile.tempo,agent.walkCycle,{gesture:"rest",strength:0,work:this.stationWorkMotion(row,pose)});
+    if(!this.seatAtLesson(agent,row,this.workTime,true))poseStaffRig(agent.rig,pose,this.workTime*profile.tempo,agent.walkCycle,{gesture:"rest",strength:0,work:this.stationWorkMotion(row,pose)});
     applyStaffExpression(agent.rig,staffExpression(pose,member?.energy,member?.morale),this.workTime,profile,true);
   }
   private publishStaffPositions(){
@@ -2714,6 +2726,7 @@ export class ThreeCampus {
         poseStaffRig(agent.rig,"resting",reduced?0:time,agent.walkCycle);continue;
       }
       agent.seatApproach=undefined;
+      if(!moving&&!blockedLocal&&!previous.pending.length&&this.seatAtLesson(agent,row,time,reduced))continue;
       if(moving){
         agent.group.rotation.y=turnStaff(agent.group.rotation.y,Math.atan2(movement.x,movement.z),realDelta,reduced);
         walk(movement.length(),time);

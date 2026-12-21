@@ -3,6 +3,7 @@ This is a source-level audit (not human or visual playtest). R0–R1.2 automated
 
 | System | Current evidence / issue | Decision | Package | Acceptance evidence |
 |---|---|---|---|---|
+| Joint courses | [Tutoraggio e Didattica](implementation/M4a.2.md) | Trade department coverage for shared training | M4a.2 | Seats, fees, progression, withdrawal, reload, returns |
 | Power and service | [Infrastructure](implementation/M4a.1.md) | Preview outages, prioritize departments, prevent or repair a fault | M4a.1 | Overload, fallback, paired service order, travel and cost, inspection isolation |
 | Reading break | [Benessere](implementation/M3.4j.2.md) | One seat, slower energy recovery, morale bonus | M3.4j.2 | Paired visits, preference, sale, save, reading smoke |
 | Idea reserve | [Ideazione](implementation/M3.4j.1.md) | One local lab turn, optional launch, one charge | M3.4j.1 | Restore, pause, project capacity, sale protection, comparison, mastery and neutral decorations |
