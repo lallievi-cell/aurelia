@@ -179,3 +179,5 @@ Prima di creare un nuovo ID, indicare in una scheda di implementazione la scelta
 **21 dicembre 2026 · [M4a.3](implementation/M4a.3.md).** Piano turni e Specializzazione portano a 37 le tecnologie. Due postazioni e due supporti in Locale pilota e Aula. Seguono S5 Selezione mirata e S7 Pause brevi.
 
 **21 dicembre 2026 · [M4a.4](implementation/M4a.4.md).** Selezione mirata e Pause brevi portano a 39 le tecnologie. Aggiunti Ufficio personale e Caffetteria con quattro attrezzature e due supporti. Segue C1 Clienti ricorrenti.
+
+**21 dicembre 2026 · [M4a.5](implementation/M4a.5.md).** Clienti ricorrenti porta a 40 le tecnologie. Aggiunti Agenda rinnovi e Calendario clienti. Segue M4b con L2 Ricevimento.

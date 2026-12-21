@@ -16,6 +16,7 @@ export const TECHNOLOGY_PORTRAITS:Record<TechId,PortraitSpec>={
  tutoraggio:{props:[p("postazione-tutor")],accent:"#edbb6a",motif:"Affiancamento"},
  didattica:{props:[p("banco-coppie")],accent:"#68bfb2",motif:"Esercizi in coppia"},
  formazione:{props:[{id:"scrivania",x:-.48,scale:.85},{id:"registro",x:.55,z:-.25,scale:.7}],accent:"#e2c697",motif:"Postazione di formazione e registro"},
+ rinnovi:{props:[p("agenda")],accent:"#ffbf60",motif:"Calendario clienti"},
  commerciale:{props:[p("sala")],accent:"#e5c290",motif:"Sala di negoziazione"},
  campioni:{props:[p("smistatore")],accent:"#e7b967",motif:"Priorità di controllo"},
  movimentazione:{props:[p("carrello-compatto")],accent:"#e58860",motif:"Consegna di prossimità"},

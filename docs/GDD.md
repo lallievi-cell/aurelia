@@ -12,6 +12,8 @@ L'obiettivo di 41 stanze è subordinato alla verifica di attività distinte. Nes
 
 ## M4a.2 · Formazione condivisa
 
+[Clienti ricorrenti](implementation/M4a.5.md) consente di firmare il prossimo ordine durante la produzione. L’Agenda indica il compenso, l’avvio previsto, la scadenza e le altre commesse previste sulla stessa linea. Il rinnovo passa davanti alle preferenze manuali in attesa, lasciando agli altri ordini la possibilità di usare altre linee compatibili. La firma esclude una seconda proposta spontanea alla chiusura del contratto di origine.
+
 [Selezione mirata e Pause brevi](implementation/M4a.4.md) aggiungono due servizi. L’Ufficio personale richiede un commerciale e offre due profili a confronto per tre settimane. Il giocatore paga per trovare il ruolo giusto e decide separatamente se assumere. La Caffetteria richiede un operatore e permette una sola visita per turno. A parità di energia, una pausa più vicina lascia più tempo al banco. La simulazione tiene conto di andata, ritorno e recupero prima di impegnare l’addetto.
 
 [Piano turni e Specializzazione](implementation/M4a.3.md) permettono di concentrare lavoro in un reparto lasciandone temporaneamente scoperto un altro. Il Locale pilota riserva un posto per una settimana. Al cambio successivo chi non trova posto nel reparto di origine torna disponibile. La qualifica si ottiene con due lezioni in aula e vale solo nel reparto scelto. I due bonus si sommano sul contributo individuale. Viaggi, pause e limiti delle macchine conservano il loro effetto.

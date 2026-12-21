@@ -5,6 +5,7 @@ import type { MatKey } from "../model";
 import type { StarterAsset, AssetActivity } from "./starterAssets";
 
 export const PRODUCTION_ASSETS={
+ "agenda":{room:"hq",name:"Agenda rinnovi",maxLevel:1},
  "colloqui":{room:"hr",name:"Banco colloqui",maxLevel:1},
  "candidature":{room:"hr",name:"Terminale candidature",maxLevel:1},
  "espresso":{room:"cafe",name:"Macchina espresso",maxLevel:1},
@@ -982,6 +983,31 @@ function chalkboard(k:ProductionKit){
  k.box(.24,.065,.09,.43,.75,.115,"graphite");
  k.status(-.55,.69,.2);
 }
+function renewalDesk(k:ProductionKit){
+ k.base();
+ for(const x of [-.61,.61]){
+   k.box(.093,1.43,.094,x,.83,-.31,"graphite");
+   k.box(.15,.55,.65,x,.39,.015,"wood");
+ }
+ k.box(1.54,.073,.82,0,.7,0,"wood");
+ k.box(1.46,.795,.12,0,1.223,-.32,"teal");
+ k.box(1.36,.62,.034,0,1.177,-.24,"ivory");
+ for(let i=0;i<7;i++){
+   const x=(i-3)*.182;
+   k.box(.151,.049,.045,x,1.537,-.23,"gold");
+   for(let j=0;j<3;j++){
+     const y=1.37-j*.19;
+     k.box(.15,.154,.032,x,y,-.197,(i+j*2)%5===0?"gold":"bag");
+     k.box(.095,.023,.022,x,y,-.174,"teal");
+   }
+ }
+ for(const x of [-.17,.17]){
+   k.box(.32,.048,.419,x,.762,.113,"teal");
+   k.box(.286,.045,.388,x,.793,.113,"ivory");
+   for(let i=0;i<4;i++)k.box(.21,.009,.017,x,.821,i*.067,"steel");
+ }
+ k.cyl(.104,.178,.561,.825,.171,"gold");k.status(-.59,1.54,-.185);
+}
 function serviceCounter(k:ProductionKit,espresso:boolean){
  k.base();
  k.box(1.48,.63,.77,0,.427,0,"wood");
@@ -1148,7 +1174,8 @@ export function createProductionAsset(id:ProductionAssetId,level=1,matKey?:MatKe
  case "armadio-ricambi":spares(k);break;
  case "carrello-diagnostico":diagnosticCart(k);break;
  case "quadro-consumi":switchboard(k);break;
- case "angolo-lettura":readingCorner(k);break;case "lavagna-idee":ideaBoard(k);break;case "smistatore":sorter(k);break;case "carrello-compatto":compactCart(k);break;case "carrello-modulare":modularCart(k);break;case "archivio-ricerca":researchArchive(k);break;case "colloqui":recruitment(k,false);break;
+ case "angolo-lettura":readingCorner(k);break;case "lavagna-idee":ideaBoard(k);break;case "smistatore":sorter(k);break;case "carrello-compatto":compactCart(k);break;case "carrello-modulare":modularCart(k);break;case "archivio-ricerca":researchArchive(k);break;case "agenda":renewalDesk(k);break;
+ case "colloqui":case "colloqui":recruitment(k,false);break;
  case "candidature":recruitment(k,true);break;
  case "espresso":serviceCounter(k,true);break;
  case "banco-rapido":serviceCounter(k,false);break;

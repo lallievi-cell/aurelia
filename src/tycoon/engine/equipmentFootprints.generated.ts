@@ -8,6 +8,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "rotors": 0
     }
   ],
+  "agenda": [
+    {
+      "width": 1.41,
+      "depth": 0.99,
+      "height": 1.36,
+      "rotors": 0
+    }
+  ],
   "allarme": [
     {
       "width": 1.41,
