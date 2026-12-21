@@ -12,6 +12,8 @@ L'obiettivo di 41 stanze è subordinato alla verifica di attività distinte. Nes
 
 ## M4a.2 · Formazione condivisa
 
+[Piano turni e Specializzazione](implementation/M4a.3.md) permettono di concentrare lavoro in un reparto lasciandone temporaneamente scoperto un altro. Il Locale pilota riserva un posto per una settimana. Al cambio successivo chi non trova posto nel reparto di origine torna disponibile. La qualifica si ottiene con due lezioni in aula e vale solo nel reparto scelto. I due bonus si sommano sul contributo individuale. Viaggi, pause e limiti delle macchine conservano il loro effetto.
+
 [Due persone in aula](implementation/M4a.2.md) lasciano contemporaneamente il servizio. La Postazione tutor permette di formare un solo allievo in una lezione con un collega più esperto. Il Banco esercizi a coppie permette a due ruoli diversi di avanzare insieme in due lezioni. Il preventivo mostra le assenze e addebita il totale una volta sola. Entrambi devono raggiungere l’aula e disporre almeno di mezzo turno. Solo chi avanza riceve l’aumento. Il corso individuale resta disponibile.
 
 ## M4a.1 · Rete e manutenzione

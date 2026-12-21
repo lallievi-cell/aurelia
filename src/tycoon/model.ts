@@ -65,6 +65,8 @@ export type TechId =
   | "monitoraggio"
   | "manutenzione"
   | "benessere"
+  | "turni"
+  | "specializzazione"
   | "tutoraggio"
   | "didattica"
   | "formazione"
@@ -160,7 +162,10 @@ export type Staff = {
   energy?: number;
   resting?: boolean;
   veteran?: VeteranPerk;
-  course?: { mode?:LessonMode; partner?:string; second?:boolean; home:string|null; modules:number; returning?:boolean };
+  booking?:string;
+  shift?:{room:string;home:string|null};
+  qualification?:Qualification;
+  course?: { target?:Qualification; mode?:LessonMode; partner?:string; second?:boolean; home:string|null; modules:number; returning?:boolean };
 };
 export type Client = { id: string; name: string; trust: number; taste: Tier; note: string; last: number };
 export type ContractKind="routine"|"rush"|"specialist";
@@ -427,6 +432,8 @@ export const TECH: TechDef[] = [
   { id: "reattore50", era: "early", branch: "impianto", name: "Reattore 50 L", blurb: "Il pilota sale di livello e regge i contratti standard.", deep: "Il locale pilota lavora il 6% più svelto.", cash: 70_000, sci: 8, need: ["gmp"] },
   { id: "campioni", era: "mid", branch: "qualita", name: "Gestione campioni", blurb: "Sblocca lo Smistatore. Scegli il lotto che entra per primo nel controllo qualità.", deep: "La precedenza resta attiva per tutti i lotti della commessa.", cash: 45_000, sci: 5, need: ["analitica"] },
   { id: "movimentazione", era: "early", branch: "casa", name: "Movimentazione", blurb: "Sblocca il Carrello compatto. Nel campus esteso le tratte fino a 6 passi risparmiano altri 3 punti percentuali di tempo.", deep: "Il carrello serve anche tratte fino a 9 passi.", cash: 35_000, sci: 4, need: ["acquisti"] },
+  { id: "turni", era: "mid", branch: "impianto", name: "Piano turni", blurb: "Prenota una squadra per la prossima settimana nel Locale pilota. +6% al contributo degli operatori di turno.", deep: "Il contributo degli operatori prenotati cresce del 9% anziché del 6%.", cash: 75_000, sci: 9, need: ["modulare","formazione"] },
+  { id: "specializzazione", era: "late", branch: "casa", name: "Specializzazione", blurb: "Due lezioni per una qualifica di reparto. +10% al contributo individuale nel reparto scelto.", deep: "Il contributo degli specialisti aumenta del 15% anziché del 10%.", cash: 120_000, sci: 14, need: ["didattica","turni"] },
   { id: "modulare", era: "mid", branch: "impianto", name: "Postazioni modulari", blurb: "Sblocca il Carrello modulare. Dopo una commessa, il primo lotto della successiva richiede il 20% di tempo in meno in avvio.", deep: "Il carrello riduce il tempo di avvio del 30% anziché del 20%.", cash: 50_000, sci: 6, need: ["reattore50"] },
   { id: "classeC", era: "mid", branch: "impianto", name: "Classe C", blurb: "Apre il lotto produzione e l'impianto GMP.", deep: "L'impianto acceso va il 5% più svelto.", cash: 140_000, sci: 12, need: ["reattore50"] },
   { id: "analitica", era: "mid", branch: "qualita", name: "Analitica", blurb: "HPLC, portacampioni, quarantena e microbiologia. La copertura sale di 8.", deep: "La copertura sale di altri 5.", cash: 90_000, sci: 12, need: ["gmp"] },
@@ -507,6 +514,8 @@ export const GEAR: GearDef[] = [
   { id: "gdp", name: "Logger GDP", kind: "util", room: "shipping", tech: "lancio", cost: 35_000, upkeep: 1_000, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "reattore", name: "Reattore da banco", kind: "machine", room: "pilot", tech: null, cost: 85_000, upkeep: 3_000, kw: 3, supply: 0, maxLevel: 3, limit: 1, levelTech: { 2: "reattore50", 3: "scaleup" } },
   { id: "cappa", name: "Cappa", kind: "furn", room: "pilot", tech: "gmp", cost: 20_000, upkeep: 0, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "tabellone-turni", name: "Tabellone turni", kind: "furn", room: "pilot", tech: "turni", cost: 20_000, upkeep: 250, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "banco-qualifiche", name: "Banco qualifiche", kind: "furn", room: "classroom", tech: "specializzazione", cost: 32_000, upkeep: 450, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "carrello-modulare", name: "Carrello modulare", kind: "machine", room: "pilot", tech: "modulare", cost: 30_000, upkeep: 600, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "filtro-pilota", name: "Filtro in linea", kind: "machine", room: "pilot", tech: "analitica", cost: BALANCE.session.filterCost, upkeep: 2_000, kw: 2, supply: 0, maxLevel: 1, limit: 1 },
   { id: "reattore-gmp", name: "Reattore GMP", kind: "machine", room: "plant", tech: "classeC", cost: 420_000, upkeep: 12_000, kw: 6, supply: 0, maxLevel: 3, limit: 1 },
@@ -1007,7 +1016,7 @@ export function gearOperational(g:Game,roomId:string,index:number){
   if(!room||!gearOn(g,roomId,index))return false;
   const item=room.slots[index]?.item;
   if(!item)return false;
-  if(item.defId==="scrivania")return true;
+  if(item.defId==="scrivania"||item.defId==="tabellone-turni")return true;
   if(item.defId==="portacampioni"||item.defId==="smistatore")return qcRoomCapacity(g,room)>0;
   const role=roomDef(room.type).role;
   return !role||staffIn(g,room.id,role).length>0;
@@ -1214,7 +1223,12 @@ export function removeRoom(g: Game, id: string) {
   if (room.type==="classroom"&&next.staff.some(s=>s.course&&s.roomId===id))return "Attendi il rientro del partecipante.";
   if (room.slots.some((s) => s.item)) return "Prima togli macchine e arredi.";
   if (next.jobs.some((j) => j.roomId === id)) return "C'è un lotto in corso.";
-  for (const s of next.staff) if (s.roomId === id) s.roomId = null;
+  releaseBookings(next,id);
+  for (const s of next.staff) if (s.roomId === id){
+    const home=next.rooms.find(r=>r.id===s.shift?.home&&r.id!==id);
+    s.roomId=home&&staffIn(next,home.id).length<slotsFor(home)?home.id:null;
+    delete s.shift;
+  }
   for (const job of next.jobs) if (job.prefer === id) job.prefer = null;
   for (const t of roomTiles(room)) next.tiles[t.r]![t.c]!.roomId = null;
   next.rooms = next.rooms.filter((r) => r.id !== id);
@@ -1266,6 +1280,7 @@ export function roomDecorLayout(g: Game, room: Room) {
   const options: RoomDecorOptions = {
     roomType: room.type, width, depth, height: 1.65+(room.level-1)*.32,
     door, occupied: fixed ? [...occupied,fixed] : occupied,
+    booked:room.type==="pilot"&&g.staff.some(s=>s.booking===room.id),
     toolsOut:room.type==="workshop"&&room.serviceLog?.week===g.week,
     shedding:room.type==="power"&&powerReport(g).off.length>0,
     windows:true, readingIndex:readingIndex(room), extraDecor:room.decor,ideaStatus:ideaBoard(room)?.idea?.credit?"ready":ideaBoard(room)?.idea?"pending":"empty",
@@ -1293,7 +1308,7 @@ export function canBuyRoomDecor(g: Game, roomId: string, decorId: RoomDecorId): 
   const zoneIssue = decorZoneBlock(room.type, def);
   if (zoneIssue) return zoneIssue;
   if (def.tech && !hasTech(g, def.tech)) return `Richiede: ${techDef(def.tech).name}`;
-  if((def.tech==="ideazione"||def.tech==="benessere"||def.tech==="monitoraggio"||def.tech==="manutenzione"||def.tech==="tutoraggio"||def.tech==="didattica")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
+  if((def.tech==="ideazione"||def.tech==="benessere"||def.tech==="monitoraggio"||def.tech==="manutenzione"||def.tech==="tutoraggio"||def.tech==="didattica"||def.tech==="turni"||def.tech==="specializzazione")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
   if ((room.decor?.length ?? 0) >= MAX_ROOM_DECOR) return `Spazio decori pieno (${MAX_ROOM_DECOR}/${MAX_ROOM_DECOR}).`;
   if (g.cash < def.cost) return `Liquidità insufficiente (serve ${euro(def.cost)}).`;
   if (!decorFitsInRoom(roomDecorLayout(g,room).options, decorId))
@@ -1623,6 +1638,7 @@ export function removeGear(g: Game, roomId: string, index: number,confirmedIdeaI
   const room = next.rooms.find((r) => r.id === roomId);
   const item = room?.slots[index]?.item;
   if (!room || !item || item.defId === "scrivania") return g;
+  if(item.defId==="tabellone-turni")releaseBookings(next,roomId);
   if(item.idea&&confirmedIdeaId!==item.idea.id)return g;
   postCash(next, "assetSale", Math.round(gearDef(item.defId).cost * item.level * 0.4));
   room.slots[index]!.item = null;
@@ -1815,6 +1831,10 @@ function useOf(g: Game, id: TechId) {
       return operationalLevel(g,"smistatore") ? null : "Attiva lo Smistatore con strumento e analista.";
     case "movimentazione":
       return operationalLevel(g,"carrello-compatto") ? null : "Installa il Carrello compatto in un magazzino collegato.";
+    case "turni":
+      return g.staff.some(s=>s.shift&&g.rooms.some(r=>r.id===s.shift?.room&&shiftBoard(g,r))&&g.staffMotion?.[s.id]?.state==="arrived")?null:"Completa un turno prenotato nel Locale pilota.";
+    case "specializzazione":
+      return g.staff.some(s=>s.qualification)?null:"Completa un corso al Banco qualifiche.";
     case "modulare":
       return operationalLevel(g,"carrello-modulare") ? null : "Attiva il Carrello modulare nel Locale pilota con un operatore.";
     case "reattore50":
@@ -1938,6 +1958,7 @@ export function assign(g: Game, staffId: string, roomId: string | null) {
   const next = structuredClone(g) as Game;
   const member = next.staff.find((s) => s.id === staffId);
   if (!member) return g;
+  if(member.booking)return "Annulla prima la prenotazione sul Tabellone turni.";
   if(member.course)return "Attendi il rientro dalla formazione o ritira la persona dal corso.";
   if (roomId) {
     const room = next.rooms.find((r) => r.id === roomId);
@@ -1945,8 +1966,9 @@ export function assign(g: Game, staffId: string, roomId: string | null) {
     const def = roomDef(room.type);
     if (!def.role || def.role !== member.role) return g;
     const used = staffIn(next, room.id).filter((s) => s.id !== member.id).length;
-    if (used >= slotsFor(room)) return "Non ci sono posti.";
+    if (used >= slotsFor(room)||room.type==="pilot"&&(member.roomId!==roomId||member.shift&&member.shift.home!==roomId)&&shiftOccupancy(next,room)>=slotsFor(room)) return "Non ci sono posti.";
   }
+  delete member.shift;
   member.roomId = roomId;
   markGoals(next);
   refreshStaffMotion(next);
@@ -1960,6 +1982,7 @@ export function train(g: Game, id: string) {
   const next = structuredClone(g) as Game;
   const member = next.staff.find((s) => s.id === id);
   if (!member) return g;
+  if(member.booking||member.shift)return "Operatore impegnato nel piano turni.";
   if(member.course)return "La persona è già in formazione.";
   if (member.skill >= 6) return "È già al massimo.";
   const cost = trainCost(next, member.skill);
@@ -1969,6 +1992,95 @@ export function train(g: Game, id: string) {
   member.salary = Math.round(member.salary * 1.08);
   pushLog(next, `${member.name} sale ad abilità ${member.skill}.`, "good");
   return next;
+}
+
+export const qualificationTypes=["pilot","plant","sterile","qc","discovery"] as const;
+export type Qualification=typeof qualificationTypes[number];
+export function qualificationsFor(s:Staff){
+  return qualificationTypes.filter(type=>roomDef(type).role===s.role);
+}
+export function qualificationBonus(g:Game,s:Staff,r:Room){
+  return s.qualification===r.type&&s.roomId===r.id&&!s.course&&roomDef(r.type).role===s.role?
+    (hasMastery(g,"specializzazione") ? .15 : .10):0;
+}
+export const qualificationFee=24_000;
+export function startQualification(g:Game,roomId:string,id:string,target:Qualification):Game|string{
+  const next=structuredClone(g),room=next.rooms.find(r=>r.id===roomId&&r.type==="classroom"),s=next.staff.find(m=>m.id===id);
+  if(!room||!s||!qualificationsFor(s).includes(target))return "Qualifica non applicabile a questo ruolo.";
+  if(!hasTech(g,"specializzazione")||!g.stats.batches)return "Sblocca Specializzazione dopo il primo lotto.";
+  if(s.qualification===target)return "Qualifica già acquisita.";
+  if(s.course||s.booking||s.shift)return "Persona già impegnata.";
+  const {student,block}=classroomService(next,room);
+  if(student)return "Aula già occupata.";
+  if(block)return block;
+  if(!room.slots.some((slot,i)=>slot.item?.defId==="banco-qualifiche"&&gearOn(next,room.id,i)))return "Installa il Banco qualifiche.";
+  if(next.cash<qualificationFee)return "Cassa insufficiente.";
+  const home=next.rooms.find(r=>r.id===s.roomId);
+  if(home&&!roomOnline(next,home))return "Collega il reparto di partenza.";
+  s.course={home:s.roomId,modules:0,target};
+  s.roomId=roomId;
+  refreshStaffMotion(next);
+  if(next.staffMotion?.[s.id]?.state==="blocked")return "Libera il percorso verso l’aula.";
+  postCash(next,"staff",-qualificationFee);
+  pushLog(next,s.name+" · corso di qualifica per "+roomDef(target).name+" · "+euro(qualificationFee),"info");
+  return next;
+}
+
+export function shiftBoard(g:Game,room:Room){
+  return room.type==="pilot"&&room.slots.some((slot,i)=>slot.item?.defId==="tabellone-turni"&&gearOn(g,room.id,i));
+}
+function shiftOccupancy(g:Game,room:Room){
+  return g.staff.filter(s=>s.booking===room.id||s.roomId===room.id&&(!s.shift||s.shift.home===room.id)).length;
+}
+export function shiftBlock(g:Game,r:Room,s:Staff){
+  if(!shiftBoard(g,r)||!hasTech(g,"turni"))return "Attiva il Tabellone turni.";
+  if(s.role!=="operator"||s.course||s.booking)return "Operatore non disponibile.";
+  if((s.roomId!==r.id||s.shift&&s.shift.home!==r.id)&&shiftOccupancy(g,r)>=slotsFor(r))return "Squadra al completo.";
+  const home=g.rooms.find(item=>item.id===s.roomId);
+  if(home&&!roomOnline(g,home))return "Collega il reparto di partenza.";
+  return null;
+}
+export function bookShift(g:Game,roomId:string,id:string):Game|string{
+  const next=structuredClone(g),room=next.rooms.find(r=>r.id===roomId&&r.type==="pilot"),s=next.staff.find(m=>m.id===id);
+  if(!room||!s)return "Scegli un operatore e un Locale pilota.";
+  if(s.booking===roomId){delete s.booking;return next;}
+  const reason=shiftBlock(next,room,s);
+  if(reason)return reason;
+  s.booking=roomId;
+  return next;
+}
+function releaseBookings(g:Game,id:string){
+  for(const s of g.staff)if(s.booking===id)delete s.booking;
+}
+function changeShifts(g:Game){
+  for(const s of g.staff){
+    const shift=s.shift;
+    if(!shift)continue;
+    delete s.shift;
+    if(s.roomId!==shift.room||s.course)continue;
+    const home=g.rooms.find(r=>r.id===shift.home&&roomDef(r.type).role===s.role);
+    // Returning staff can use spare places after next week's reservations.
+    const reserved=s.booking===home?.id;
+    s.roomId=home&&(home.id===s.roomId||reserved||shiftOccupancy(g,home)<slotsFor(home))?home.id:null;
+    if(!s.roomId&&shift.home)pushLog(g,s.name+" · posto non disponibile al rientro. In direzione.","info");
+  }
+  for(const s of g.staff){
+    if(!s.booking)continue;
+    const room=g.rooms.find(r=>r.id===s.booking);
+    delete s.booking;
+    if(!room||!shiftBoard(g,room)||s.course||s.role!=="operator"||
+      (s.roomId!==room.id&&staffIn(g,room.id).length>=slotsFor(room))){
+      pushLog(g,s.name+" · turno annullato. Verifica tabellone e posti.","info");
+      continue;
+    }
+    s.shift={room:room.id,home:s.roomId};
+    s.roomId=room.id;
+    pushLog(g,s.name+" · in turno nel Locale pilota.","good");
+  }
+}
+function operatorFactor(g:Game,s:Staff,room:Room){
+  const shift=s.shift?.room===room.id&&shiftBoard(g,room)?(hasMastery(g,"turni") ? .09 : .06):0;
+  return 1+shift+qualificationBonus(g,s,room);
 }
 
 export type LessonMode="tutor"|"pair";
@@ -1988,13 +2100,14 @@ export function classroomService(g:Game,room:Room){
     !roomOnline(g,room)?"Collega l’aula alla direzione.":room.halt>0?"Aula in pausa.":
     !active("docente")?"Installa e alimenta la postazione docente (1 kW).":
     !active("lavagna-aula")?"Installa la lavagna didattica.":
+    student?.course?.target&&!active("banco-qualifiche")?"Ripristina il Banco qualifiche.":
     mode&&!active(lessonDesk(mode))?"Ripristina "+gearDef(lessonDesk(mode)).name+".":
     mode&&!partner&&!student.course?.returning?"Manca il secondo partecipante. Interrompi il corso.":null;
-  const rate=block?0:mode==="pair"?1:mode==="tutor"||active("simulatore")?2:1;
+  const rate=block?0:mode==="pair"||student?.course?.target?1:mode==="tutor"||active("simulatore")?2:1;
   return {student,partner,mode,occupants,block,rate};
 }
 export function compatiblePartner(s:Staff,p:Staff,mode:LessonMode){
-  if(p.id===s.id||p.course||s.course||s.skill>=6)return false;
+  if(p.id===s.id||p.course||s.course||p.booking||p.shift||s.booking||s.shift||s.skill>=6)return false;
   return mode==="tutor"?!!p.roomId&&p.skill>=4&&p.skill>s.skill:p.skill<6&&s.role!==p.role;
 }
 export function jointQuote(g:Game,room:Room,s:Staff,p:Staff,mode:LessonMode){
@@ -2037,7 +2150,7 @@ export function courseQuote(g:Game,room:Room,s:Staff){
   const cost=Math.round(trainCost(g,s.skill)*BALANCE.training.feeShare);
   const home=g.rooms.find(r=>r.id===s.roomId);
   const reason=!hasTech(g,"formazione")?"Ricerca Formazione.":!g.stats.batches?"Consegna il primo lotto.":
-    student||s.course?"Aula già occupata.":s.skill>=6?"Livello massimo.":block||
+    s.booking||s.shift?"Operatore impegnato nel piano turni.":student||s.course?"Aula già occupata.":s.skill>=6?"Livello massimo.":block||
     (home&&!roomOnline(g,home)?"Collega prima il reparto di partenza.":g.cash<cost?"Cassa insufficiente.":null);
   return {cost,rate,reason,shortfall:g.cash<cost,home,uncovered:!!home&&staffIn(g,home.id,s.role).length===1,
     xp:Math.max(0,xpForSkill(s.skill)-(s.xp??0)),salary:Math.round(s.salary*1.08)};
@@ -2117,6 +2230,14 @@ function teachModule(g:Game,room:Room,s:Staff,rate:number){
   const c=s.course!;
   c.modules=Math.min(2,c.modules+rate);
   g.productionReport!.staffWorkTime![s.id]=0.5;
+  if(c.target){
+    if(c.modules===2){
+      s.qualification=c.target;
+      pushLog(g,s.name+" · qualifica acquisita per "+roomDef(c.target).name+".","good");
+      addFloating("Qualifica","gold",room.c,room.r);
+    }
+    return;
+  }
   if(c.modules===2&&s.skill<6&&!(c.mode==="tutor"&&c.second)){
     s.xp=Math.max(s.xp??0,xpForSkill(s.skill));
     s.skill++;
@@ -2133,13 +2254,15 @@ export function seatsFor(g: Game, member: Staff) {
     const index = siblings.findIndex((other) => other.id === room.id);
     const base = roomDef(room.type).name;
     const name = siblings.length > 1 ? `${base} ${index + 1}` : base;
-    const used = staffIn(g, room.id).length;
+    const used = Math.max(staffIn(g, room.id).length, room.type==="pilot"?shiftOccupancy(g,room):0);
     const cap = slotsFor(room);
     const here = member.roomId === room.id;
-    return { id: room.id, name, open: here || used < cap, here, used, cap };
+    return { id: room.id, name, open: here || (!member.booking && used < cap), here, used, cap };
   });
 }
 export function dutyOf(g: Game, member: Staff) {
+  if(member.booking)return "Prenotazione · Locale pilota, settimana "+(g.week+1)+".";
+  if(member.shift)return "In turno nel Locale pilota. Rientro al prossimo cambio.";
   if(member.course)return courseStatus(g,member);
   if (!member.roomId) {
     const bench: Record<Role, string> = {
@@ -2281,7 +2404,7 @@ function crewMul(g: Game, room: Room) {
   const skill = ops.reduce((sum, member) => sum + member.skill, 0) / ops.length;
   let mul = BALANCE.production.crewBase + BALANCE.production.crewSkill * skill;
   if (ops.some((member) => member.trait === "svelto")) mul *= BALANCE.production.fastTrait;
-  return mul;
+  return mul*ops.reduce((n,s)=>n+operatorFactor(g,s,room),0)/ops.length;
 }
 function lineOf(g: Game, room: Room) {
   if (!roomOnline(g, room) || room.halt > 0) return null;
@@ -2968,7 +3091,7 @@ export function qcServiceBudget(g:Game,room:Room,actualWeek=false,rest:RestPlan=
     if(left>0)stations.push({index,left});
   });
   for(const s of staffIn(g,room.id,"qa")){
-    const rate=b.qcAnalystCapacity*(0.85+0.05*s.skill)*(actualWeek?serviceEfficiency(s,needsEnabled):1);
+    const rate=b.qcAnalystCapacity*(0.85+0.05*s.skill)*(1+qualificationBonus(g,s,room))*(actualWeek?serviceEfficiency(s,needsEnabled):1);
     const left=rate*(actualWeek?serviceTime(g,s.id,rest):1);
     if(left>0)analysts.push({id:s.id,left,rate});
   }
@@ -3155,7 +3278,7 @@ function produce(g: Game) {
     const total=arrived.reduce((n,x)=>n+x.fraction,0);
     const skill=arrived.reduce((n,x)=>n+x.member.skill*x.fraction,0)/total;
     const effectiveCrew=(BALANCE.production.crewBase+BALANCE.production.crewSkill*skill)*(crew.some(s=>s.trait==="svelto")?BALANCE.production.fastTrait:1);
-    const efficiency=arrived.reduce((n,x)=>n+x.fraction*serviceEfficiency(x.member,needsEnabled),0)/total;
+    const efficiency=arrived.reduce((n,x)=>n+x.fraction*serviceEfficiency(x.member,needsEnabled)*operatorFactor(g,x.member,room),0)/total;
     const effectiveVelocity=line.vel*effectiveCrew/crewMul(g,room)*efficiency;
     const supply=supplyPlan(g,room,job);
     let warned = false;
@@ -3359,7 +3482,8 @@ export function researchPlan(g:Game):ResearchPlan{
   const queued=g.researchPriority==="knowledge"?[]:g.pipeline.filter(p=>!p.waiting&&(p.stage==="discovery"||p.stage==="lead"));
   for(const room of g.rooms.filter(r=>r.type==="discovery")){
     if(!operationalLevel(g,"banco",room.id))continue;
-    const staff=staffIn(g,room.id,"scientist").slice().sort((a,b)=>b.skill-a.skill||a.id.localeCompare(b.id))[0];
+    const score=(s:Staff)=>s.skill*(1+qualificationBonus(g,s,room));
+    const staff=staffIn(g,room.id,"scientist").slice().sort((a,b)=>score(b)-score(a)||a.id.localeCompare(b.id))[0];
     if(!staff)continue;
     if(ideaBoard(room)?.idea?.credit===0&&operationalLevel(g,"lavagna-idee",room.id)){
       labs.push({roomId:room.id,scientistId:staff.id,ideating:true,science:0,archiveBonus:0,projectId:null,projectWork:0});
@@ -3367,12 +3491,12 @@ export function researchPlan(g:Game):ResearchPlan{
     }
     const level=operationalLevel(g,"lcms",room.id);
     const program=queued.shift();
-    let science=(b.baseScience+b.analyzerSciencePerLevel*level)*(staff.skill/3)*(staff.trait==="curioso"?b.curiousScience:1);
+    let science=(b.baseScience+b.analyzerSciencePerLevel*level)*(score(staff)/3)*(staff.trait==="curioso"?b.curiousScience:1);
     if(hasMastery(g,"scoperta"))science*=b.discoveryMastery;
     if(hasMastery(g,"piattaforma"))science+=b.platformScience;
     let projectWork=0;
     if(program){
-      projectWork=b.baseProjectWork*(0.7+b.analyzerProjectPerLevel*level)*(staff.skill/3);
+      projectWork=b.baseProjectWork*(0.7+b.analyzerProjectPerLevel*level)*(score(staff)/3);
       if(program.stage==="lead"&&operationalLevel(g,"sintetizzatore",room.id))projectWork*=1.2;
       projectWork*=program.modality==="biologico"?(g.focus==="biologici"?1.12:0.9):g.focus==="biologici"?0.92:1;
       if(staff.trait==="curioso")projectWork*=b.curiousProject;
@@ -4128,6 +4252,7 @@ export function tick(g: Game) {
   const collected=collectReceivables(next);
   if(collected) pushLog(next,"Incassate fatture: "+euro(collected)+".","good");
   upkeep(next);
+  changeShifts(next);
   prepareCourseReturns(next);
   refreshStaffMotion(next,true);
   finishCourseReturns(next);
@@ -4354,6 +4479,8 @@ export function gearNote(id: string) {
   const notes: Record<string, string> = {
     docente:"Videolezioni per una persona alla volta. Servono anche una lavagna e 1 kW.",
     "lavagna-aula":"Necessaria insieme alla postazione docente. Il corso dura due lezioni.",
+    "tabellone-turni":"Riserva gli operatori per una settimana nel Locale pilota. Il viaggio riduce il tempo disponibile. Rientro automatico.",
+    "banco-qualifiche":"Forma uno specialista in due lezioni. La nuova qualifica sostituisce la precedente solo a corso concluso.",
     "postazione-tutor":"Una lezione con un esperto in servizio di livello almeno 4 e superiore all’allievo. Solo l’allievo avanza.",
     "banco-coppie":"Due persone di ruoli diversi, due lezioni. Entrambe salgono di livello.",
     simulatore:"Con 2 kW svolgi entrambi i moduli in una lezione. Senza corrente il corso continua a ritmo normale.",

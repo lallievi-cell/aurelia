@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## M4a.3 · 21 dicembre 2026
+
+**23 stanze**, **79 attrezzature**, **37 tecnologie**, **24 decorazioni** e **8 supporti**. [Piano turni e Specializzazione](implementation/M4a.3.md) aggiungono Tabellone turni e Orologio di reparto al Locale pilota, Banco qualifiche e Albo competenze in Aula. Restano 38 tecnologie per il traguardo di 75.
+
 ## M4a.2 · 21 dicembre 2026
 
 **23 stanze**, **77 attrezzature**, **35 tecnologie**, **24 decorazioni** e **6 supporti**. [Formazione condivisa](implementation/M4a.2.md) aggiunge Postazione tutor, Banco esercizi a coppie, Portabadge tutor e Portadispense nell’Aula esistente. Restano 40 tecnologie per il traguardo di 75.

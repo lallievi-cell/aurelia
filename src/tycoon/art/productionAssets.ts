@@ -5,6 +5,8 @@ import type { MatKey } from "../model";
 import type { StarterAsset, AssetActivity } from "./starterAssets";
 
 export const PRODUCTION_ASSETS={
+ "tabellone-turni":{room:"pilot",name:"Tabellone turni",maxLevel:1},
+ "banco-qualifiche":{room:"classroom",name:"Banco qualifiche",maxLevel:1},
  "postazione-tutor":{room:"classroom",name:"Postazione tutor",maxLevel:1},
  "banco-coppie":{room:"classroom",name:"Banco esercizi a coppie",maxLevel:1},
  docente:{room:"classroom",name:"Postazione docente",maxLevel:1},
@@ -976,6 +978,47 @@ function chalkboard(k:ProductionKit){
  k.box(.24,.065,.09,.43,.75,.115,"graphite");
  k.status(-.55,.69,.2);
 }
+function shiftBoard(k:ProductionKit){
+ for(const x of [-.68,.68]){
+   k.box(.14,.08,1.04,x,.055,0,"graphite");
+   k.box(.072,1.6,.074,x,.83,0,"steel");
+   for(const z of [-.39,.39])k.box(.16,.045,.095,x,.103,z,"gold");
+ }
+ k.box(1.63,1.10,.14,0,1.14,0,"graphite");
+ k.box(1.52,.95,.032,0,1.145,.08,"ivory");
+ for(let i=0;i<5;i++){
+   const x=(i-2)*.29;
+   k.box(.258,.12,.033,x,1.51,.115,i===1?"gold":"teal");
+   for(let j=0;j<3;j++){
+     const y=1.30-j*.235;
+     k.box(.246,.19,.04,x,y,.113,(i+2*j)%3===0?"gold":"bag");
+     k.box(.16,.027,.02,x,y+.035,.145,"graphite");
+     k.box(.106,.021,.02,x-.026,y-.032,.145,"teal");
+   }
+ }
+ k.box(1.63,.045,.27,0,.60,.085,"steel");k.status(.65,.60,.23);
+}
+function certificateDesk(k:ProductionKit){
+ k.base();k.box(1.55,.09,.92,0,.79,0,"wood");
+ for(const x of [-.55,.55]){
+   k.box(.34,.61,.77,x,.44,0,"teal");
+   for(let i=0;i<3;i++){
+     k.box(.31,.17,.04,x,.257+i*.18,.403,"wood");
+     k.box(.16,.029,.035,x,.26+i*.18,.438,"gold");
+   }
+ }
+ k.box(1.48,.67,.085,0,1.17,-.41,"teal");
+ for(const x of [-.48,0,.48]){
+   k.box(.396,.48,.045,x,1.18,-.34,"gold");
+   k.box(.34,.425,.025,x,1.18,-.294,"ivory");
+   for(let j=0;j<3;j++)k.box(.22-j*.03,.019,.016,x,1.30-j*.056,-.27,"teal");
+   k.cyl(.052,.026,x,1.069,-.261,"gold").rotation.x=Math.PI/2;
+ }
+ k.box(.5,.022,.34,-.16,.85,.18,"ivory");
+ k.cyl(.077,.058,.24,.87,.19,"graphite");k.cyl(.032,.16,.24,.966,.19,"wood");
+ k.dome(.064,.046,.24,1.06,.19,"gold");
+ k.console(.54,1.0,.03,.35);
+}
 function sharedDesk(k:ProductionKit,tutor:boolean){
  const finish=tutor?"wood":"teal";
  for(const x of [-.7,.7]){
@@ -1047,6 +1090,6 @@ export function createProductionAsset(id:ProductionAssetId,level=1,matKey?:MatKe
  case "armadio-ricambi":spares(k);break;
  case "carrello-diagnostico":diagnosticCart(k);break;
  case "quadro-consumi":switchboard(k);break;
- case "angolo-lettura":readingCorner(k);break;case "lavagna-idee":ideaBoard(k);break;case "smistatore":sorter(k);break;case "carrello-compatto":compactCart(k);break;case "carrello-modulare":modularCart(k);break;case "archivio-ricerca":researchArchive(k);break;case "postazione-tutor":sharedDesk(k,true);break;case "banco-coppie":sharedDesk(k,false);break;case "docente":lectern(k);break;case "lavagna-aula":chalkboard(k);break;case "simulatore":simulator(k);break;case "poltrona":welfareArmchair(k);break;case "divano":welfareSofa(k);break;case "caffe":welfareCoffee(k);break;case "tavolo-mensa":welfareTable(k);break;case "bancone-mensa":welfareCounter(k);break;case "reattore-gmp":gmp(k,n);break;case "bioreattore":singleUse(k,n);break;case "isolatore":isolator(k);break;case "filtro":filterPress(k);break;case "cip":cipSkid(k);break;case "riempimento":fillLine(k,false);break;case "fill-sterile":fillLine(k,true);break;case "lcms":lcms(k,n);break;case "micro":microbiology(k,n);break;case "climatica":climatic(k);break;case "saggi":assay(k,n);break;case "scaffale":warehouseRack(k,n,matKey);break;case "freezer":freezer(k,n);break;case "trasformatore":transformer(k,n);break;case "generatore":generator(k,n);break;case "pw":waterLoop(k,false);break;case "wfi":waterLoop(k,true);break;case "blister":blisterLine(k,n);break;case "astuccio":cartoner(k);break;case "serial":serialization(k);break;case "hvac":airHandler(k,false);break;case "hvacb":airHandler(k,true);break;case "sintetizzatore":synthesizer(k);break;case "toss":toxicology(k);break;case "freezer-campioni":sampleFreezer(k);break;case "monitor-1":patientMonitor(k,n);break;case "letti":patientBed(k,false);break;case "monitor-2":centralMonitor(k,n);break;case "scrivania":desk(k);break;case "sala":meeting(k);break;case "armadietti":lockers(k);break;case "badge":accessStation(k);break;case "gabbia":quarantineCage(k);break;case "registro":lotRegistry(k);break;case "baia":loadingDock(k);break;case "gdp":logger(k);break;case "dossier":dossierArchive(k,n);break;case "brevetti-desk":desk(k,true);break;case "transpallet":palletJack(k);break;case "accettazione":receiving(k);break;case "allarme":temperatureAlarm(k);break;case "ipc":analyticalBench(k,false);break;case "vestizione":gowningBench(k);break;case "archivio-stab":sampleArchive(k,"stability");break;case "banco":analyticalBench(k,true);break;case "pharmacy":dispensing(k,false);break;case "unitdose":dispensing(k,true);break;case "biostat":clinicalOffice(k,true);break;case "pv":clinicalOffice(k,false);break;case "imp":sampleArchive(k,"imp");break;case "tmf":sampleArchive(k,"tmf");break;}
+ case "angolo-lettura":readingCorner(k);break;case "lavagna-idee":ideaBoard(k);break;case "smistatore":sorter(k);break;case "carrello-compatto":compactCart(k);break;case "carrello-modulare":modularCart(k);break;case "archivio-ricerca":researchArchive(k);break;case "tabellone-turni":shiftBoard(k);break;case "banco-qualifiche":certificateDesk(k);break;case "postazione-tutor":sharedDesk(k,true);break;case "banco-coppie":sharedDesk(k,false);break;case "docente":lectern(k);break;case "lavagna-aula":chalkboard(k);break;case "simulatore":simulator(k);break;case "poltrona":welfareArmchair(k);break;case "divano":welfareSofa(k);break;case "caffe":welfareCoffee(k);break;case "tavolo-mensa":welfareTable(k);break;case "bancone-mensa":welfareCounter(k);break;case "reattore-gmp":gmp(k,n);break;case "bioreattore":singleUse(k,n);break;case "isolatore":isolator(k);break;case "filtro":filterPress(k);break;case "cip":cipSkid(k);break;case "riempimento":fillLine(k,false);break;case "fill-sterile":fillLine(k,true);break;case "lcms":lcms(k,n);break;case "micro":microbiology(k,n);break;case "climatica":climatic(k);break;case "saggi":assay(k,n);break;case "scaffale":warehouseRack(k,n,matKey);break;case "freezer":freezer(k,n);break;case "trasformatore":transformer(k,n);break;case "generatore":generator(k,n);break;case "pw":waterLoop(k,false);break;case "wfi":waterLoop(k,true);break;case "blister":blisterLine(k,n);break;case "astuccio":cartoner(k);break;case "serial":serialization(k);break;case "hvac":airHandler(k,false);break;case "hvacb":airHandler(k,true);break;case "sintetizzatore":synthesizer(k);break;case "toss":toxicology(k);break;case "freezer-campioni":sampleFreezer(k);break;case "monitor-1":patientMonitor(k,n);break;case "letti":patientBed(k,false);break;case "monitor-2":centralMonitor(k,n);break;case "scrivania":desk(k);break;case "sala":meeting(k);break;case "armadietti":lockers(k);break;case "badge":accessStation(k);break;case "gabbia":quarantineCage(k);break;case "registro":lotRegistry(k);break;case "baia":loadingDock(k);break;case "gdp":logger(k);break;case "dossier":dossierArchive(k,n);break;case "brevetti-desk":desk(k,true);break;case "transpallet":palletJack(k);break;case "accettazione":receiving(k);break;case "allarme":temperatureAlarm(k);break;case "ipc":analyticalBench(k,false);break;case "vestizione":gowningBench(k);break;case "archivio-stab":sampleArchive(k,"stability");break;case "banco":analyticalBench(k,true);break;case "pharmacy":dispensing(k,false);break;case "unitdose":dispensing(k,true);break;case "biostat":clinicalOffice(k,true);break;case "pv":clinicalOffice(k,false);break;case "imp":sampleArchive(k,"imp");break;case "tmf":sampleArchive(k,"tmf");break;}
  return k.finish(id);
 }

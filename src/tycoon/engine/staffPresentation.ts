@@ -50,7 +50,7 @@ export function staffPresentation(g:Game):StaffPresentation[]{
       const service=classroomService(g,room);
       if(service.block){row.pose="blocked";return row;}
       if(service.occupants.some(person=>!arrived(g,person))){row.pose="waiting";return row;}
-      row.stationIndex=room.slots.findIndex(slot=>slot.item?.defId===(service.mode?lessonDesk(service.mode):service.rate===2?"simulatore":"docente"));
+      row.stationIndex=room.slots.findIndex(slot=>slot.item?.defId===(s.course?.target?"banco-qualifiche":service.mode?lessonDesk(service.mode):service.rate===2?"simulatore":"docente"));
       row.pose="working";
       return row;
     }

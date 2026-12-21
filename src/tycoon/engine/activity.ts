@@ -17,7 +17,7 @@ export function roomActivity(g:Game,room:Room):Activity|null{
     if(!student)return {...idle,label:"Aula libera"};
     if(student.course?.returning||student.course?.modules===2)return {...idle,label:"Rientro in reparto"};
     if(g.staffMotion?.[student.id]?.state!=="arrived"||partner&&g.staffMotion?.[partner.id]?.state!=="arrived")return {...idle,kind:"waiting",label:"In attesa"};
-    return {kind:"making",label:"Lezione in corso",machineIds:["docente","lavagna-aula",...(mode?[lessonDesk(mode)]:rate===2?["simulatore"]:[])],crewWorking:true};
+    return {kind:"making",label:"Lezione in corso",machineIds:["docente","lavagna-aula",...(student.course?.target?["banco-qualifiche"]:mode?[lessonDesk(mode)]:rate===2?["simulatore"]:[])],crewWorking:true};
   }
   if(!productionRooms.includes(room.type)&&room.type!=="qc"&&room.type!=="discovery")return null;
   const issue=roomIssue(g,room);

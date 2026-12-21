@@ -1836,10 +1836,11 @@ export class ThreeCampus {
     const attire=staffAttire(room?.type);
     const service=game.rooms.find(r=>r.type==="workshop"&&r.id===agent.roomId)?.serviceLog;
     const repairKit=service?.week===game.week&&service.worker===agent.id;
-    if(agent.rig.root.userData.attire===attire&&agent.rig.root.userData.repairKit===repairKit)return false;
+    const member=game.staff.find(s=>s.id===agent.id),badge=member?.qualification??"";
+    if(agent.rig.root.userData.qualification===badge&&agent.rig.root.userData.attire===attire&&agent.rig.root.userData.repairKit===repairKit)return false;
     const old=agent.rig;
     // Keep agent/group identity, position, route and walk phase; replace only owned art.
-    agent.rig=createStaffRig(agent.role,agent.id,attire,game.staff.find(s=>s.id===agent.id)?.name,repairKit);
+    agent.rig=createStaffRig(agent.role,agent.id,attire,member?.name,repairKit,badge);
     agent.group.remove(old.root);this.disposeHierarchy(old.root);agent.group.add(agent.rig.root);
     this.staffEvidenceDirty=true;
     return true;
@@ -1883,7 +1884,7 @@ export class ThreeCampus {
     this.lastStaffEvidenceMs=performance.now();this.staffEvidenceDirty=false;
     this.renderer.domElement.dataset.staffAgents=JSON.stringify(this.staffAgents.map(a=>{
       const stance=this.staffStances.get(a.id),p=a.group.position,stop=a.routePlayback?activeRestStop(a.routePlayback):undefined;
-      return {id:a.id,meshId:a.group.uuid,roomId:a.roomId,pose:a.presentation?.pose,rigPose:a.rig.root.userData.pose,rigVersion:a.rig.root.userData.rigVersion,identity:a.rig.root.userData.identity,motionStyle:a.rig.motionStyle,attire:a.rig.root.userData.attire,expression:a.rig.root.userData.expression??"neutral",stationIndex:a.presentation?.stationIndex,
+      return {id:a.id,qualification:a.rig.root.userData.qualification,meshId:a.group.uuid,roomId:a.roomId,pose:a.presentation?.pose,rigPose:a.rig.root.userData.pose,rigVersion:a.rig.root.userData.rigVersion,identity:a.rig.root.userData.identity,motionStyle:a.rig.motionStyle,attire:a.rig.root.userData.attire,expression:a.rig.root.userData.expression??"neutral",stationIndex:a.presentation?.stationIndex,
         position:{x:p.x,y:p.y,z:p.z},ambientGesture:a.rig.root.userData.ambientGesture??null,ambientActivity:a.rig.root.userData.ambientActivity??null,workMotion:a.rig.root.userData.workMotion??null,socialGesture:a.rig.root.userData.socialGesture??null,reaction:a.rig.root.userData.reaction??null,socialPartner:a.rig.root.userData.socialPartner??null,breakVisit:this.breakVisitors.has(a.id),idleDestination:this.idleRoutes.get(a.id)?.at(-1)??null,idleRoute:this.idleRoutes.get(a.id)??null,physicalRoomId:stop?.visit.roomId??stance?.roomId??null,restVisit:stop?.visit??null,seatedActivity:a.rig.root.userData.seatedActivity??null,seatBlend:a.rig.root.userData.seatBlend??0,stance:stance?{x:stance.point.x,z:stance.point.z,clear:stance.clear}:null,
         localWalk:a.localWalk?{route:a.localWalk.route,index:a.localWalk.index}:null,
         settled:!a.routePlayback?.pending.length&&Math.hypot(p.x-(stance?.point.x??p.x),p.z-(stance?.point.z??p.z))<.04};

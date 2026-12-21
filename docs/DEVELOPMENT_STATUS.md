@@ -1,3 +1,11 @@
+## 2026-12-21 — M4a.3 · P2 Piano turni e S4 Specializzazione
+
+Base main bfb60bf dopo [PR 191](https://github.com/lallievi-cell/aurelia/pull/191) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50793442263). Ramo aurelia-v2/m4a3-shifts. Verificare PR e Pages della M4a.3 alla ripresa.
+
+**Prova** — Installa Tabellone turni nel Locale pilota e Banco qualifiche in aula con docente e lavagna. Qualifica un operatore per il Locale pilota, controlla il distintivo al rientro e prenotalo per la settimana seguente. [Regole e prezzi](implementation/M4a.3.md).
+
+**Modifiche** — Modello, capacità e contributi, prenotazioni, qualifiche, aula, schede, scena, atlante, attrezzature, ingombri, test e documenti. 387 test locali, typecheck, controllo ingombri, build sviluppo e Pages. Prova con Chromium a 390×844 e 1366×768 su campus predisposto, iscrizione, ricarica, rientro e turno. Nessun dispositivo fisico. Da calibrare il costo delle assenze e il cumulo dei bonus nelle partite lunghe. Seguono S5 Selezione mirata e S7 Pause brevi.
+
 ## 2026-12-21 — M4a.2 · S1 Tutoraggio e S2 Didattica pratica
 
 Base main 182cb29 dopo [PR 190](https://github.com/lallievi-cell/aurelia/pull/190) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50788794238). Ramo aurelia-v2/m4a2-training. Controllare PR e Pages della M4a.2 alla ripresa.

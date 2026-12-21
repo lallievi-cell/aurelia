@@ -599,8 +599,8 @@ test("M1.2 new quotes distinguish routine, urgent and specialist terms and prese
 const catalog=load("src/tycoon/engine/catalog.ts");
 test("C1.1 all existing catalog definitions pass reference and graph validation",()=>{
   assert.equal(model.ROOMS.length,23);
-  assert.equal(model.GEAR.length,77);
-  assert.equal(model.TECH.length,35);
+  assert.equal(model.GEAR.length,79);
+  assert.equal(model.TECH.length,37);
   assert.deepEqual(catalog.catalogErrors(),[]);
   const broken=structuredClone(model.TECH);
   broken[0].need=[broken[0].id];
@@ -3357,7 +3357,7 @@ test("M3.4a seven areas cover the existing graph once and search reveals all res
   assert.deepEqual(Object.keys(technologyArea).sort(),model.TECH.map(t=>t.id).sort());
   assert.equal(TECHNOLOGY_AREAS.length,7);
   assert.deepEqual(new Set(Object.values(technologyArea)),new Set(TECHNOLOGY_AREAS));
-  assert.equal(graph.edges.filter(e=>technologyArea[e.from]!==technologyArea[e.to]).length,11);
+  assert.equal(graph.edges.filter(e=>technologyArea[e.from]!==technologyArea[e.to]).length,13);
   for(const item of model.DECOR_CATALOG.filter(d=>d.tech)){
     const row=rows.find(r=>r.tech.id===item.tech);
     assert.ok(matchesTechnology(row,item.name.toUpperCase()));
@@ -4258,4 +4258,92 @@ test("S1 & S2 classroom supports are optional and limited to the training room",
     assert.equal(model.roomComfort(bought.rooms.at(-1)).score,model.roomComfort(ready.rooms.at(-1)).score);
     assert.ok(model.canBuyRoomDecor(bought,room,id));
   }
+});
+
+function shiftCampus(){
+  const campus=trainingCampus(),{g,home,room}=campus;
+  g.tech.push("modulare","tutoraggio","didattica");
+  g.science=60;
+  let ready=model.buyTech(g,"turni");
+  ready=model.buyTech(ready,"specializzazione");
+  ready=model.installGear(ready,home,1,"tabellone-turni");
+  ready=model.installGear(ready,room,2,"banco-qualifiche");
+  return {...campus,g:ready};
+}
+test("P2 reservations lock one person and release on cancellation or board removal",()=>{
+  const {g,home,op,qa,room}=shiftCampus();
+  assert.equal(typeof model.bookShift(g,home,qa.id),"string");
+  const booked=model.bookShift(g,home,op.id);
+  assert.equal(pupil(g,op.id).booking,undefined);
+  assert.equal(pupil(booked,op.id).booking,home);
+  assert.equal(typeof model.assign(booked,op.id,null),"string");
+  assert.equal(typeof model.startCourse(booked,room,op.id),"string");
+  assert.equal(typeof model.startQualification(booked,room,op.id,"pilot"),"string");
+  assert.equal(pupil(model.bookShift(booked,home,op.id),op.id).booking,undefined);
+  assert.equal(pupil(model.removeGear(booked,home,1),op.id).booking,undefined);
+});
+test("P2 one week on loan, renewal, additive individual speed and return",()=>{
+  const {g,home,op}=shiftCampus();
+  const speed=x=>model.roomProductionCapacity(x,serviceRoom(x,home)).reaction;
+  const idle=model.assign(g,op.id,null);
+  const booked=model.bookShift(idle,home,op.id);
+  assert.equal(pupil(booked,op.id).roomId,null);
+  const active=model.tick(model.normalize(JSON.parse(JSON.stringify(booked))));
+  assert.equal(pupil(active,op.id).roomId,home);
+  const normal=model.tick(g);
+  assert.ok(Math.abs(speed(active)/speed(normal)-1.06)<1e-6);
+  pupil(active,op.id).qualification="pilot";
+  assert.ok(Math.abs(speed(active)/speed(normal)-1.16)<1e-6);
+  const extended=model.tick(model.bookShift(active,home,op.id));
+  assert.equal(pupil(extended,op.id).shift.home,null);
+  assert.equal(pupil(model.tick(extended),op.id).roomId,null);
+});
+test("S4 replaces a qualification only after both lessons, even at level six",()=>{
+  const {g,home,op,room}=shiftCampus(),member=pupil(g,op.id);
+  member.skill=6;
+  member.qualification="plant";
+  assert.equal(typeof model.startQualification(g,room,op.id,"qc"),"string");
+  assert.equal(typeof model.startQualification(g,room,op.id,"plant"),"string");
+  const start=model.startQualification(g,room,op.id,"pilot");
+  assert.equal(g.cash-start.cash,24000);
+  const first=model.tick(start);
+  assert.equal(pupil(first,op.id).course.modules,1);
+  assert.equal(pupil(model.withdrawCourse(first,op.id),op.id).qualification,"plant");
+  const paused=model.tick(model.removeGear(first,room,2));
+  assert.equal(pupil(paused,op.id).course.modules,1);
+  const saved=model.normalize(JSON.parse(JSON.stringify(paused)));
+  const done=model.tick(model.installGear(saved,room,2,"banco-qualifiche"));
+  const back=pupil(model.tick(done),op.id);
+  assert.equal(back.roomId,home);
+  assert.equal(back.skill,6);
+  assert.equal(back.salary,member.salary);
+  assert.equal(back.qualification,"pilot");
+});
+test("S4 specialist rates respect role and the QC bottleneck",()=>{
+  const {g,qa}=shiftCampus();
+  const budget=()=>model.qcServiceBudget(g,serviceRoom(g,qa.roomId));
+  const baseline=budget();
+  pupil(g,qa.id).qualification="qc";
+  assert.ok(Math.abs(budget().analysts[0].rate/baseline.analysts[0].rate-1.10)<1e-6);
+  assert.equal(budget().capacity,baseline.capacity);
+  const {g:lab}=setupResearch(),rate=model.scienceRate(lab);
+  const scientist=lab.staff.find(s=>s.role==="scientist");
+  scientist.qualification="qc";
+  assert.equal(model.scienceRate(lab),rate);
+  scientist.qualification="discovery";
+  assert.ok(model.scienceRate(lab)>rate);
+});
+test("P2 reservations count against seats before the change of shift",()=>{
+  const {g,home,op}=shiftCampus();
+  let next=model.assign(g,op.id,null);
+  const cap=model.slotsFor(serviceRoom(g,home));
+  for(let i=0;i<cap;i++){
+    const id="reserve-"+i;
+    next.staff.push({...op,id,roomId:null});
+    next=model.bookShift(next,home,id);
+  }
+  assert.equal(model.seatsFor(next,pupil(next,op.id)).find(s=>s.id===home).open,false);
+  assert.equal(typeof model.bookShift(next,home,op.id),"string");
+  assert.equal(typeof model.assign(next,op.id,home),"string");
+  assert.equal(model.tick(next).staff.filter(s=>s.roomId===home).length,cap);
 });
