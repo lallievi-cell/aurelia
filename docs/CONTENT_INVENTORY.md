@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## M4b.3 · 21 dicembre 2026
+
+**27 stanze**, **91 attrezzature**, **45 tecnologie**, **29 decorazioni** e **16 supporti**. [Recupero programmato e Socialità](implementation/M4b.3.md) aggiungono Centro benessere (Postazione recupero, Console appuntamenti, Paravento acustico) e Sala giochi (Tavolo da gioco, Cabinato cooperativo, Segnapunti e cinque decori *Tempo libero*: Neon dadi, Poster arcade, Bandierine, Quadro pixel, Lampada a scacchi). Restano 30 tecnologie per il traguardo di 75.
+
 ## M4b.2 · 21 dicembre 2026
 
 **25 stanze**, **87 attrezzature**, **43 tecnologie**, **24 decorazioni** e **14 supporti**. [Analisi rapida e Affidabilità](implementation/M4b.2.md) aggiungono Analizzatore rapido, Unità di autoverifica, Ripiano ordini standard e Calendario interventi al Laboratorio QC. Restano 32 tecnologie per il traguardo di 75.

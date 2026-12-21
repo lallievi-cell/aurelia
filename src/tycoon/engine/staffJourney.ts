@@ -11,9 +11,10 @@ export function staffJourney(g:Game,s:Staff){
   const m=g.staffMotion?.[s.id];
   if(!m)return null;
   const report=g.productionReport?.week===g.week?g.productionReport:undefined;
-  const home=s.course&&g.rooms.find(r=>r.id===s.course?.home);
+  const homeId=s.course?.home??s.recovery?.home;
+  const home=homeId?g.rooms.find(r=>r.id===homeId):undefined;
   const uncovered=!!home&&!g.staff.some(other=>other.id!==s.id&&other.roomId===home.id&&other.role===s.role&&
-    !other.course&&g.staffMotion?.[other.id]?.state==="arrived");
+    !other.course&&!other.recovery&&g.staffMotion?.[other.id]?.state==="arrived");
   const cover=home?roomDef(home.type).name+(uncovered?" · turno scoperto":" · sostituto presente"):"";
   const blocked=m.state==="blocked";
   const upcoming=!blocked&&m.remaining.length>0;
@@ -22,10 +23,10 @@ export function staffJourney(g:Game,s:Staff){
   const roomAt=(p?:Cell)=>p&&g.rooms.find(r=>r.id===g.tiles[p.r]?.[p.c]?.roomId);
   const visit=report?.staffLoungeVisits?.[s.id];
   const stop=!upcoming&&visit?roomAt(cells[visit.arrivalStep]):undefined;
-  const pause=stop&&stop.id===visit?.roomId&&(stop.type==="lounge"||stop.type==="canteen"||stop.type==="cafe")?stop:null;
+  const pause=stop&&stop.id===visit?.roomId&&(stop.type==="lounge"||stop.type==="canteen"||stop.type==="cafe"||stop.type==="arcade")?stop:null;
   const from=roomAt(cells[0]),to=roomAt(cells.at(-1));
-  const returning=s.course?.returning||(!s.course&&from?.type==="classroom");
-  const kind=pause?"break":s.course||returning?"course":"trip";
+  const returning=s.course?.returning||s.recovery?.returning||(!s.course&&from?.type==="classroom")||(!s.recovery&&from?.type==="wellness");
+  const kind=pause||s.recovery?"break":s.course||returning?"course":"trip";
   const valid=steps>0&&cells.every((p,i)=>{
     const t=g.tiles[p.r]?.[p.c];
     return !!(t?.roomId||t?.corridor)&&(!i||Math.abs(cells[i-1].c-p.c)+Math.abs(cells[i-1].r-p.r)===1);
@@ -34,7 +35,7 @@ export function staffJourney(g:Game,s:Staff){
   const work=report?.staffWorkTime?.[s.id]??0,rest=report?.staffRestTime?.[s.id]??0;
   const destination=to?roomDef(to.type).name:"Corridoio";
   const title=blocked?"Percorso interrotto":pause?"Pausa · "+roomDef(pause.type).name+" e ritorno":
-    returning?"Rientro · "+destination:upcoming?"Verso "+destination:trace?"Arrivo · "+destination:"Ultimo turno";
+    returning?"Rientro · "+destination:s.recovery?"Recupero · "+destination:upcoming?"Verso "+destination:trace?"Arrivo · "+destination:"Ultimo turno";
   const times:string[]=[];
   if(trace){
     times.push(steps+(steps===1?" passo":" passi")+(upcoming?" da fare":steps===1?" percorso":" percorsi"));

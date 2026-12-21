@@ -598,9 +598,9 @@ test("M1.2 new quotes distinguish routine, urgent and specialist terms and prese
 
 const catalog=load("src/tycoon/engine/catalog.ts");
 test("C1.1 all existing catalog definitions pass reference and graph validation",()=>{
-  assert.equal(model.ROOMS.length,25);
-  assert.equal(model.GEAR.length,87);
-  assert.equal(model.TECH.length,43);
+  assert.equal(model.ROOMS.length,27);
+  assert.equal(model.GEAR.length,91);
+  assert.equal(model.TECH.length,45);
   assert.deepEqual(catalog.catalogErrors(),[]);
   const broken=structuredClone(model.TECH);
   broken[0].need=[broken[0].id];
@@ -4826,3 +4826,194 @@ test("Q4 self-check scheduling, cancellation, analyst cost, risk reduction, mast
   assert.equal(model.contractForecast(legacy,offer).risk,baseRisk);
 });
 
+
+test("S6 and S8 unlock gates, mastery prerequisites, Tempo libero decor rules, and save compatibility",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Alba","sintesi",2));
+  g.stats.batches=2;
+  g.cash=3_000_000;
+  g.science=100;
+  assert.equal(model.buyTech(g,"recupero"),"Prima Benessere.");
+  assert.equal(model.buyTech(g,"socialita"),"Prima Benessere.");
+  g=model.buyTech(g,"formazione");assert.equal(typeof g,"object",String(g));
+  g=model.buyTech(g,"benessere");assert.equal(typeof g,"object",String(g));
+  assert.equal(typeof model.buyTech(g,"recupero"),"string");
+  assert.equal(typeof model.buyTech(g,"socialita"),"string");
+  g=model.buyTech(g,"selezione");assert.equal(typeof g,"object",String(g));
+  g=model.buyTech(g,"tutoraggio");assert.equal(typeof g,"object",String(g));
+  g=model.buyTech(g,"recupero");assert.equal(typeof g,"object",String(g));
+  g=model.buyTech(g,"socialita");assert.equal(typeof g,"object",String(g));
+  assert.ok(model.masteryGate(g,"recupero"));
+  assert.ok(model.masteryGate(g,"socialita"));
+  const wSite=guidance.loungeBuildCell(g,"wellness");
+  assert.ok(wSite);
+  g=model.placeRoom(g,"wellness",wSite.c,wSite.r);assert.equal(typeof g,"object",String(g));
+  const wId=g.rooms.at(-1).id;
+  const aSite=guidance.loungeBuildCell(g,"arcade");
+  assert.ok(aSite);
+  g=model.placeRoom(g,"arcade",aSite.c,aSite.r);assert.equal(typeof g,"object",String(g));
+  const aId=g.rooms.at(-1).id;
+  // Wall supports are strictly zoned and unique per room
+  assert.equal(typeof model.canBuyRoomDecor(g,wId,"segnapunti"),"string");
+  assert.equal(typeof model.canBuyRoomDecor(g,aId,"paravento-acustico"),"string");
+  g=model.buyRoomDecor(g,wId,"paravento-acustico");assert.equal(typeof g,"object",String(g));
+  assert.equal(typeof model.canBuyRoomDecor(g,wId,"paravento-acustico"),"string");
+  g=model.buyRoomDecor(g,aId,"segnapunti");assert.equal(typeof g,"object",String(g));
+  assert.equal(typeof model.canBuyRoomDecor(g,aId,"segnapunti"),"string");
+  // Tempo libero items allowed in common/office areas, blocked in GMP/QC
+  const qc=g.rooms.find(r=>r.type==="qc");
+  for(const id of ["neon-dadi","poster-arcade","bandierine","quadro-pixel","lampada-scacchi"]){
+    assert.ok(model.canBuyRoomDecor(g,qc.id,id),id+" must be blocked in QC");
+    assert.equal(model.canBuyRoomDecor(g,aId,id),null,id+" must be allowed in arcade");
+  }
+  // Legacy save without M4b.3 fields normalizes cleanly
+  const legacy=model.normalize(JSON.parse(JSON.stringify(g)));
+  delete legacy.recoverySessions;delete legacy.socialMatches;
+  for(const r of legacy.rooms){delete r.recoveryLog;delete r.gameLog;}
+  for(const s of legacy.staff){delete s.recovery;}
+  assert.equal(model.wellnessService(legacy,legacy.rooms.find(r=>r.id===wId)).guest,undefined);
+});
+
+test("S6 scheduled 1-week recovery deducts fee, covers absence, restores energy/morale, returns home, and applies mastery",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Alba","sintesi",2));
+  g.stats.batches=2;g.cash=3_000_000;g.science=100;
+  g.tech.push("formazione","benessere","selezione","recupero");
+  const site=guidance.loungeBuildCell(g,"wellness");
+  g=model.placeRoom(g,"wellness",site.c,site.r);
+  const wId=g.rooms.at(-1).id;
+  g=model.installGear(g,wId,0,"postazione-recupero");assert.equal(typeof g,"object",String(g));
+  g=model.installGear(g,wId,1,"console-appuntamenti");assert.equal(typeof g,"object",String(g));
+  const qa=g.staff.find(s=>s.role==="qa"),homeId=qa.roomId;
+  qa.energy=30;qa.morale=55;
+  const cashBefore=g.cash;
+  g=model.bookRecovery(g,wId,qa.id,1);assert.equal(typeof g,"object",String(g));
+  assert.equal(g.cash,cashBefore-4_000);
+  assert.ok(g.staff.find(s=>s.id===qa.id).recovery);
+  assert.equal(typeof model.assign(g,qa.id,null),"string");
+  assert.equal(typeof model.train(g,qa.id),"string");
+  // Room deletion blocked while occupied
+  assert.equal(typeof model.removeRoom(g,wId),"string");
+  // Tick 1: travel & complete 1-week recovery session
+  g=model.tick(g);
+  const after1=g.staff.find(s=>s.id===qa.id);
+  assert.equal(g.recoverySessions,1);
+  assert.equal(after1.energy,85);
+  assert.equal(after1.morale,61);
+  assert.equal(g.rooms.find(r=>r.id===wId).recoveryLog.length,1);
+  assert.ok(!model.masteryGate(g,"recupero")?.includes("Centro benessere"));
+  // Tick 2: returns to home QC room
+  g=model.tick(g);
+  const after2=g.staff.find(s=>s.id===qa.id);
+  assert.equal(after2.recovery,undefined);
+  assert.equal(after2.roomId,homeId);
+  // Mastery: lower fee (2.500 €) and higher morale (+10 for 1 week)
+  const mastered=model.masterTech(g,"recupero");assert.equal(typeof mastered,"object",String(mastered));
+  const mQa=mastered.staff.find(s=>s.id===qa.id);
+  mQa.energy=35;mQa.morale=60;
+  const mCash=mastered.cash;
+  let mg=model.bookRecovery(mastered,wId,qa.id,1);assert.equal(typeof mg,"object",String(mg));
+  assert.equal(mg.cash,mCash-2_500);
+  mg=model.tick(mg);
+  assert.equal(mg.staff.find(s=>s.id===qa.id).morale,70);
+});
+
+test("S6 scheduled 2-week recovery splits progress, handles cancellation without refund, and suspends on outage",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Alba","sintesi",2));
+  g.stats.batches=2;g.cash=3_000_000;g.science=100;
+  g.tech.push("formazione","benessere","selezione","recupero");
+  const site=guidance.loungeBuildCell(g,"wellness");
+  g=model.placeRoom(g,"wellness",site.c,site.r);
+  const wId=g.rooms.at(-1).id;
+  g=model.installGear(g,wId,0,"postazione-recupero");
+  g=model.installGear(g,wId,1,"console-appuntamenti");
+  const op=g.staff.find(s=>s.role==="operator"),homeId=op.roomId;
+  op.energy=20;op.morale=50;
+  const booked=model.bookRecovery(g,wId,op.id,2);assert.equal(typeof booked,"object",String(booked));
+  // Cancellation gives no refund and returns guest next tick
+  const cancelCash=booked.cash;
+  let cancelled=model.cancelRecovery(booked,op.id);assert.equal(typeof cancelled,"object",String(cancelled));
+  assert.equal(cancelled.cash,cancelCash);
+  cancelled=model.tick(cancelled);
+  assert.equal(cancelled.staff.find(s=>s.id===op.id).recovery,undefined);
+  assert.equal(cancelled.staff.find(s=>s.id===op.id).roomId,homeId);
+  // Outage pauses progression (halt=2 stays paused after upkeep decrement)
+  const halted=structuredClone(booked);
+  halted.rooms.find(r=>r.id===wId).halt=2;
+  assert.ok(model.wellnessService(halted,halted.rooms.find(r=>r.id===wId)).block);
+  const paused=model.tick(halted);
+  assert.equal(paused.staff.find(s=>s.id===op.id).recovery.left,2);
+  // Normal 2-week run restores energy to 100 and morale by +12 total
+  let cur=model.tick(booked);
+  assert.equal(cur.staff.find(s=>s.id===op.id).recovery.left,1);
+  assert.ok(cur.staff.find(s=>s.id===op.id).energy>20&&cur.staff.find(s=>s.id===op.id).energy<100);
+  cur=model.tick(cur);
+  assert.equal(cur.staff.find(s=>s.id===op.id).energy,100);
+  assert.equal(cur.staff.find(s=>s.id===op.id).morale,62);
+  assert.equal(cur.recoverySessions,1);
+  cur=model.tick(cur);
+  assert.equal(cur.staff.find(s=>s.id===op.id).roomId,homeId);
+});
+
+test("S8 paired colleagues resting simultaneously share arcade station with separate returns and scoreboard log",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Alba","sintesi",2));
+  g.stats.batches=2;g.cash=3_000_000;g.science=100;
+  g.tech.push("formazione","benessere","tutoraggio","socialita");
+  const site=guidance.loungeBuildCell(g,"arcade");
+  g=model.placeRoom(g,"arcade",site.c,site.r);
+  const aId=g.rooms.at(-1).id;
+  g=model.installGear(g,aId,0,"tavolo-gioco");assert.equal(typeof g,"object",String(g));
+  g=model.buyRoomDecor(g,aId,"segnapunti");assert.equal(typeof g,"object",String(g));
+  // Add a backup operator in Pilot so the resting operator can walk the full round-trip
+  g.staff.push({id:"op-backup",name:"Elena Riva",role:"operator",roomId:g.rooms.find(r=>r.type==="pilot").id,skill:3,salary:3000,trait:"calmo",leave:0,energy:95,morale:80});
+  g=model.tick(g);
+  const op=g.staff.find(s=>s.role==="operator"&&s.id!=="op-backup");
+  const qa=g.staff.find(s=>s.role==="qa");
+  op.energy=25;op.morale=55;
+  qa.energy=25;qa.morale=55;
+  const g1=model.tick(g);
+  const visits=g1.productionReport.staffLoungeVisits;
+  assert.ok(visits[op.id]?.social&&visits[qa.id]?.social,"both colleagues matched at arcade");
+  assert.equal(visits[op.id].partnerId,qa.id);
+  assert.equal(visits[qa.id].partnerId,op.id);
+  assert.notEqual(visits[op.id].arrivalStep,visits[qa.id].arrivalStep,"separate travel and return steps");
+  assert.equal(g1.socialMatches,1);
+  assert.equal(g1.rooms.find(r=>r.id===aId).gameLog.length,1);
+  assert.ok(g1.staff.find(s=>s.id===op.id).morale>55+7);
+  assert.ok(g1.staff.find(s=>s.id===qa.id).morale>55+7);
+  assert.ok(!model.masteryGate(g1,"socialita")?.includes("Sala giochi"));
+  // Mastery increases arcade morale bonus (+12) and energy recovery (115)
+  const mSeats=model.loungeSeats(model.masterTech(g1,"socialita")).filter(s=>s.roomId===aId);
+  assert.equal(mSeats.length,2);
+  assert.equal(mSeats[0].socialBonus,12);
+  assert.equal(mSeats[0].recovery,115);
+});
+
+test("S8 solo resting colleague skips arcade without waiting, and power loss disables cabinato while keeping tavolo-gioco",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("Alba","sintesi",2));
+  g.stats.batches=2;g.cash=3_000_000;g.science=100;
+  g.tech.push("formazione","benessere","tutoraggio","socialita","gmp","analitica");
+  const site=guidance.loungeBuildCell(g,"arcade");
+  g=model.placeRoom(g,"arcade",site.c,site.r);
+  const aId=g.rooms.at(-1).id;
+  g=model.installGear(g,aId,0,"tavolo-gioco");
+  g=model.installGear(g,aId,1,"cabinato");
+  g=model.tick(g);
+  // With sufficient power (6 kW) both stations provide 2 seats each (4 total)
+  assert.equal(model.loungeSeats(g).filter(s=>s.roomId===aId).length,4);
+  // Sole tired colleague never takes an arcade social seat and never waits
+  const op=g.staff.find(s=>s.role==="operator");
+  const qa=g.staff.find(s=>s.role==="qa");
+  op.energy=25;op.morale=55;
+  qa.energy=95;qa.morale=80;
+  const afterSolo=model.tick(g);
+  assert.equal(afterSolo.productionReport.staffLoungeVisits[op.id],undefined);
+  assert.equal(afterSolo.socialMatches??0,0);
+  // Push real power demand above 6 kW so cabinato (1 kW) sheds after hplc (2 kW): reattore 3 + filtro 2 + cappa 1 + hplc 2 + cabinato 1 = 9 kW
+  const pilot=g.rooms.find(r=>r.type==="pilot"),qc=g.rooms.find(r=>r.type==="qc");
+  let overloaded=model.installGear(g,pilot.id,1,"filtro-pilota");assert.equal(typeof overloaded,"object",String(overloaded));
+  overloaded=model.installGear(overloaded,pilot.id,2,"cappa");assert.equal(typeof overloaded,"object",String(overloaded));
+  overloaded=model.installGear(overloaded,qc.id,1,"hplc");assert.equal(typeof overloaded,"object",String(overloaded));
+  assert.ok(model.powerReport(overloaded).demand>model.powerReport(overloaded).supply);
+  const arcadeSeats=model.loungeSeats(overloaded).filter(s=>s.roomId===aId);
+  assert.equal(arcadeSeats.length,2);
+  assert.equal(arcadeSeats[0].stationIndex,0);
+});

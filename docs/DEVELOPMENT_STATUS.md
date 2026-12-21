@@ -1,3 +1,11 @@
+## 2026-12-21 — M4b.3 · S6 Recupero programmato e S8 Socialità
+
+Base main 7411106 dopo [PR 196](https://github.com/lallievi-cell/aurelia/pull/196) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50887605374). Ramo aurelia-v2/m4b3-recovery-social. Verificare PR e Pages della M4b.3 alla ripresa.
+
+**Prova** — Area Personale → Benessere → Recupero programmato e Socialità. Costruisci Centro benessere (Postazione recupero e Console appuntamenti, 1 kW ciascuna) e Sala giochi (Tavolo da gioco 0 kW e Cabinato cooperativo 1 kW). Prenota un recupero da 1 o 2 settimane per un dipendente affaticato verificando addebito, assenza dal reparto, sospensione in caso di fermo, annullamento senza rimborso e rientro automatico. In Sala giochi osserva la coincidenza di due pause sullo stesso strumento, la registrazione sul Segnapunti, il rientro separato e il ripiego immediato senza attesa quando manca un compagno. Disponibili Paravento acustico, Segnapunti e cinque decori *Tempo libero*. [Regole e prezzi](implementation/M4b.3.md).
+
+**Modifiche** — Modello, bilanciamento, bisogni e movimento del personale, carriera, comfort e decori (Paravento acustico, Segnapunti e serie *Tempo libero*), diagnosi/metriche/guida, modelli 3D, pose sedute/in piedi, insegne, ritratti, atlante decori, pannello WellnessSocialPanel, catalogo costruzioni, ingombri, galleria modelli, test e documenti. 420 test locali (242 motore/layout + 178 arte/interni/produzione), typecheck, controllo ingombri (91 tipi, 128 varianti, 0 fuori misura), build sviluppo, Pages e galleria visuale. Prova con Chromium a 390×844 e 1366×768 su campus predisposto: prenotazione recupero, ricarica, rientro e partita in coppia con segnapunti. Nessun dispositivo fisico. Da calibrare nelle campagne lunghe il peso economico delle assenze programmate rispetto alla produttività di squadra. Seguono C2 Partnership e I3 Riserva.
+
 ## 2026-12-21 — M4b.2 · Q2 Analisi rapida e Q4 Affidabilità
 
 Base main 4a24fb5 dopo [PR 195](https://github.com/lallievi-cell/aurelia/pull/195) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50875592489). Ramo aurelia-v2/m4b2-qc-reliability. Verificare PR e Pages della M4b.2 alla ripresa.

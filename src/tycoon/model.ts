@@ -19,7 +19,7 @@ import { DECOR_CATALOG, MAX_ROOM_DECOR, decorDef, decorQualityBonus, decorZoneBl
 import { addFloating } from "@/tycoon/floating";
 import { type FinanceState, type InvestmentRound, initialFinanceState, calculateCreditRating, roundEquityPercent, dilutedFounderOwnership } from "@/tycoon/finance";
 import { type DecisionEvent, DECISION_EVENTS } from "@/tycoon/events";
-import { ESPRESSO_RECOVERY, welfareCapacity, normalizeNeeds, updateStaffNeeds, arrivedWorkTime, planStaffRest, planIdleLoungeVisits, serviceTime, serviceEfficiency, type RestPlan, type LoungeSeat, type LoungeVisit } from "@/tycoon/engine/staffNeeds";
+import { energyOf, moraleOf, NEEDS, ESPRESSO_RECOVERY, welfareCapacity, normalizeNeeds, updateStaffNeeds, arrivedWorkTime, planStaffRest, planIdleLoungeVisits, serviceTime, serviceEfficiency, type RestPlan, type LoungeSeat, type LoungeVisit } from "@/tycoon/engine/staffNeeds";
 import { type VeteranPerk, grantStaffWorkXP, xpForSkill } from "@/tycoon/staff_xp";
 import { calculateEnterpriseValuation, currentRank, RANKS } from "@/tycoon/valuation";
 import { ACHIEVEMENTS_LIST } from "@/tycoon/achievements";
@@ -59,6 +59,8 @@ export type RoomType =
   | "power"
   | "water"
   | "lounge"
+  | "wellness"
+  | "arcade"
   | "classroom"
   | "canteen";
 export type TechId =
@@ -67,6 +69,8 @@ export type TechId =
   | "monitoraggio"
   | "manutenzione"
   | "benessere"
+  | "recupero"
+  | "socialita"
   | "selezione"
   | "pause"
   | "turni"
@@ -127,6 +131,8 @@ type RackPrep = { week:number; lotId:string; weeks:number; share:number };
 export type LabIdea={id:string;indication:string;modality:Modality;price:70000;credit:0|1|1.5};
 export type Gear = { idea?:LabIdea; priority?: {jobId:string;lotId:string}; prep?: RackPrep; defId: string; level: number; mat?: MatKey; floorPose?: FloorPose };
 export type Room = {
+  recoveryLog?:{week:number;staffName:string;weeks:number;energyGain:number;moraleGain:number}[];
+  gameLog?:{week:number;names:[string,string];gear:string}[];
   rapidLane?:boolean;
   selfCheckQueued?:boolean;
   selfCheckLeft?:number;
@@ -184,6 +190,7 @@ export type Staff = {
   shift?:{room:string;home:string|null};
   qualification?:Qualification;
   course?: { target?:Qualification; mode?:LessonMode; partner?:string; second?:boolean; home:string|null; modules:number; returning?:boolean };
+  recovery?: { home:string|null; total:number; left:number; returning?:boolean; startedWeek?:number };
 };
 export type Client = { id: string; name: string; trust: number; taste: Tier; note: string; last: number };
 export type ContractKind="routine"|"rush"|"specialist";
@@ -256,6 +263,8 @@ export type LogItem = { week: number; text: string; tone: Tone };
 export type MarketMod = { label: string; apiMul: number; demandAdd: number; until: number } | null;
 
 export type Game = {
+  recoverySessions?:number;
+  socialMatches?:number;
   rapidAnalyzed?:boolean;
   selfChecked?:boolean;
   receivedOrder?:boolean;
@@ -463,6 +472,8 @@ export const TECH: TechDef[] = [
   { id: "movimentazione", era: "early", branch: "casa", name: "Movimentazione", blurb: "Sblocca il Carrello compatto. Nel campus esteso le tratte fino a 6 passi risparmiano altri 3 punti percentuali di tempo.", deep: "Il carrello serve anche tratte fino a 9 passi.", cash: 35_000, sci: 4, need: ["acquisti"] },
   { id: "selezione", era: "mid", branch: "casa", name: "Selezione mirata", blurb: "Apri un Ufficio personale. Un commerciale cerca due candidati del ruolo richiesto in un turno.", deep: "La ricerca costa 5.000 € invece di 8.000 €.", cash: 55_000, sci: 6, need: ["formazione"] },
   { id: "pause", era: "mid", branch: "casa", name: "Pause brevi", blurb: "Apri una Caffetteria accanto alle linee. Un operatore serve una pausa breve per settimana.", deep: "Recupero rapido da 155 a 175 energia per settimana equivalente.", cash: 65_000, sci: 7, need: ["benessere"] },
+  { id: "recupero", era: "mid", branch: "casa", name: "Recupero programmato", blurb: "Apri un Centro benessere. Prenota un recupero lungo che riporta un dipendente affaticato al massimo, lasciando scoperto il reparto per la durata scelta.", deep: "Le sedute costano 2.500 € invece di 4.000 € e aggiungono +10/+18 morale anziché +6/+12.", cash: 95_000, sci: 11, need: ["benessere", "selezione"] },
+  { id: "socialita", era: "mid", branch: "casa", name: "Socialità", blurb: "Apri una Sala giochi. Due colleghi in pausa nello stesso turno condividono una partita per un recupero di morale elevato; senza compagno ripiegano su altre pause.", deep: "Ogni partita in coppia vale +12 morale invece di +8 e 115 energia equivalente invece di 100.", cash: 85_000, sci: 9, need: ["benessere", "tutoraggio"] },
   { id: "turni", era: "mid", branch: "impianto", name: "Piano turni", blurb: "Prenota una squadra per la prossima settimana nel Locale pilota. +6% al contributo degli operatori di turno.", deep: "Il contributo degli operatori prenotati cresce del 9% anziché del 6%.", cash: 75_000, sci: 9, need: ["modulare","formazione"] },
   { id: "specializzazione", era: "late", branch: "casa", name: "Specializzazione", blurb: "Due lezioni per una qualifica di reparto. +10% al contributo individuale nel reparto scelto.", deep: "Il contributo degli specialisti aumenta del 15% anziché del 10%.", cash: 120_000, sci: 14, need: ["didattica","turni"] },
   { id: "modulare", era: "mid", branch: "impianto", name: "Postazioni modulari", blurb: "Sblocca il Carrello modulare. Dopo una commessa, il primo lotto della successiva richiede il 20% di tempo in meno in avvio.", deep: "Il carrello riduce il tempo di avvio del 30% anziché del 20%.", cash: 50_000, sci: 6, need: ["reattore50"] },
@@ -515,6 +526,8 @@ export const ROOMS: RoomDef[] = [
   { type: "regulatory", name: "Affari regolatori", blurb: "Brevetti e invio all'autorità.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 90_000, upkeep: 6_000, parcels: ["scienza", "clinica"], tech: "affari", max: 1, role: "regulatory", roleLabel: "Regolatori", need: {} },
   { type: "hr", name: "Ufficio personale", blurb: "Un commerciale confronta due candidati del ruolo che scegli. Servono banco e terminale.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 45_000, upkeep: 900, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "selezione", max: 1, role: "commercial", roleLabel: "Selezionatore", need: {} },
   { type: "cafe", name: "Caffetteria", blurb: "Un operatore serve una pausa breve a settimana. Costruisci vicino a chi lavora.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 35_000, upkeep: 750, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "pause", max: 3, role: "operator", roleLabel: "Barista", need: {} },
+  { type: "wellness", name: "Centro benessere", blurb: "Prenota sedute di recupero lungo per chi è affaticato. Richiede Postazione recupero e Console appuntamenti.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 55_000, upkeep: 1_000, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "recupero", max: 2, role: null, roleLabel: "", need: {} },
+  { type: "arcade", name: "Sala giochi", blurb: "Due colleghi con pause coincidenti condividono tavolo o cabinato per rialzare il morale. Senza compagno ripiegano su altre pause.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 50_000, upkeep: 900, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "socialita", max: 2, role: null, roleLabel: "", need: {} },
   { type: "workshop", name: "Officina manutenzione", blurb: "Assegna un operatore al banco per prevenire guasti e riparare le linee. Un viaggio per turno.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 55_000, upkeep: 1_200, parcels: ["fondazione","logistica","produzione"], tech: "manutenzione", max: 1, role: "operator", roleLabel: "Operatore tecnico", need: {} },
   { type: "power", name: "Centralina", blurb: "Aumenta l’energia disponibile per macchine e ricerca.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 70_000, upkeep: 3_000, parcels: ["fondazione","logistica","produzione"], tech: "utilities", max: 1, role: null, roleLabel: "", need: {} },
   { type: "water", name: "Acque", blurb: "Loop PW obbligatorio per la suite.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 85_000, upkeep: 4_000, parcels: ["produzione"], tech: "acque", max: 1, role: null, roleLabel: "", need: {} },
@@ -553,6 +566,10 @@ export const GEAR: GearDef[] = [
   { id: "candidature", name: "Terminale candidature", kind: "util", room: "hr", tech: "selezione", cost: 18000, upkeep: 350, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "espresso", name: "Macchina espresso", kind: "util", room: "cafe", tech: "pause", cost: 16000, upkeep: 400, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "banco-rapido", name: "Banco servizio rapido", kind: "furn", room: "cafe", tech: "pause", cost: 9000, upkeep: 200, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "postazione-recupero", name: "Postazione recupero", kind: "furn", room: "wellness", tech: "recupero", cost: 22_000, upkeep: 450, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "console-appuntamenti", name: "Console appuntamenti", kind: "util", room: "wellness", tech: "recupero", cost: 15_000, upkeep: 300, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "tavolo-gioco", name: "Tavolo da gioco", kind: "furn", room: "arcade", tech: "socialita", cost: 16_000, upkeep: 250, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "cabinato", name: "Cabinato cooperativo", kind: "util", room: "arcade", tech: "socialita", cost: 24_000, upkeep: 400, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "tabellone-turni", name: "Tabellone turni", kind: "furn", room: "pilot", tech: "turni", cost: 20_000, upkeep: 250, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "banco-qualifiche", name: "Banco qualifiche", kind: "furn", room: "classroom", tech: "specializzazione", cost: 32_000, upkeep: 450, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "carrello-modulare", name: "Carrello modulare", kind: "machine", room: "pilot", tech: "modulare", cost: 30_000, upkeep: 600, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
@@ -878,6 +895,14 @@ export function normalize(input: unknown): Game | null {
     if(!g.rooms.some(r=>r.id===person.roomId&&r.type==="classroom")||!Number.isInteger(c.modules)||c.modules<0||c.modules>2){
       delete person.course;
       if(g.rooms.some(r=>r.id===person.roomId&&r.type==="classroom"))person.roomId=null;
+    }
+  }
+  for(const person of g.staff){
+    if(!person.recovery)continue;
+    const rec=person.recovery;
+    if(!g.rooms.some(r=>r.id===person.roomId&&r.type==="wellness")||!Number.isInteger(rec.left)||rec.left<0||![1,2].includes(rec.total)){
+      delete person.recovery;
+      if(g.rooms.some(r=>r.id===person.roomId&&r.type==="wellness"))person.roomId=null;
     }
   }
   migrateNavigation(g);
@@ -1262,6 +1287,7 @@ export function removeRoom(g: Game, id: string) {
   const room = next.rooms.find((r) => r.id === id);
   if (!room || room.type === "hq") return g;
   if (room.type==="classroom"&&next.staff.some(s=>s.course&&s.roomId===id))return "Attendi il rientro del partecipante.";
+  if (room.type==="wellness"&&next.staff.some(s=>s.recovery&&s.roomId===id))return "Attendi il rientro del dipendente dal recupero.";
   if (room.slots.some((s) => s.item)) return "Prima togli macchine e arredi.";
   if(room.inbound)pushLog(next,"Magazzino rimosso. Scarico annullato senza spese.","info");
   if(room.vacancy)pushLog(next,"Ufficio chiuso, ricerca annullata senza rimborso.","info");
@@ -1325,6 +1351,8 @@ export function roomDecorLayout(g: Game, room: Room) {
     door, occupied: fixed ? [...occupied,fixed] : occupied,
     receiptSlots:room.type==="warehouse"?[1,2].map(n=>g.rooms.some(r=>r.inbound?.due===g.week+n)):undefined,
     rapidOrders:room.type==="qc"?g.jobs.filter(j=>rapidEligible(j)).length:undefined,
+    recoveryReturnWeek:room.type==="wellness"?wellnessService(g,room).returnWeek??undefined:undefined,
+    arcadePairs:room.type==="arcade"?(room.gameLog?.length??0):undefined,
     selfCheckWeeks:room.type==="qc"?(room.selfCheckLeft??0):undefined,
     selfCheckQueued:room.type==="qc"&&!!room.selfCheckQueued,
     renewalDue:room.type==="hq"?g.jobs.filter(j=>j.renewalOf).sort((a,b)=>a.due-b.due)[0]?.due:undefined,
@@ -1357,7 +1385,7 @@ export function canBuyRoomDecor(g: Game, roomId: string, decorId: RoomDecorId): 
   const zoneIssue = decorZoneBlock(room.type, def);
   if (zoneIssue) return zoneIssue;
   if (def.tech && !hasTech(g, def.tech)) return `Richiede: ${techDef(def.tech).name}`;
-  if((def.tech==="ideazione"||def.tech==="benessere"||def.tech==="monitoraggio"||def.tech==="manutenzione"||def.tech==="tutoraggio"||def.tech==="didattica"||def.tech==="turni"||def.tech==="specializzazione"||def.tech==="ricevimento"||def.tech==="rapida"||def.tech==="affidabilita"||def.tech==="rinnovi"||def.tech==="selezione"||def.tech==="pause")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
+  if((def.tech==="ideazione"||def.tech==="benessere"||def.tech==="recupero"||def.tech==="socialita"||def.tech==="monitoraggio"||def.tech==="manutenzione"||def.tech==="tutoraggio"||def.tech==="didattica"||def.tech==="turni"||def.tech==="specializzazione"||def.tech==="ricevimento"||def.tech==="rapida"||def.tech==="affidabilita"||def.tech==="rinnovi"||def.tech==="selezione"||def.tech==="pause")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
   if ((room.decor?.length ?? 0) >= MAX_ROOM_DECOR) return `Spazio decori pieno (${MAX_ROOM_DECOR}/${MAX_ROOM_DECOR}).`;
   if (g.cash < def.cost) return `Liquidità insufficiente (serve ${euro(def.cost)}).`;
   if (!decorFitsInRoom(roomDecorLayout(g,room).options, decorId))
@@ -1876,6 +1904,10 @@ function useOf(g: Game, id: TechId) {
       return hasGear(g, "transpallet") || hasGear(g, "accettazione") ? null : "Compra il transpallet o il banco accettazione.";
     case "benessere":
       return loungeSeats(g).some(s=>s.reading) ? null : "Attiva un Angolo lettura in Sala relax.";
+    case "recupero":
+      return (g.recoverySessions??0)>0 ? null : "Completa una seduta nel Centro benessere.";
+    case "socialita":
+      return (g.socialMatches??0)>0 ? null : "Completa una partita in coppia nella Sala giochi.";
     case "tutoraggio":
       return operationalLevel(g,"postazione-tutor")?null:"Attiva una Postazione tutor.";
     case "didattica":
@@ -2028,6 +2060,7 @@ export function assign(g: Game, staffId: string, roomId: string | null) {
   if (!member) return g;
   if(member.booking)return "Annulla prima la prenotazione sul Tabellone turni.";
   if(member.course)return "Attendi il rientro dalla formazione o ritira la persona dal corso.";
+  if(member.recovery)return "Attendi il rientro dal Centro benessere o annulla la seduta.";
   if (roomId) {
     const room = next.rooms.find((r) => r.id === roomId);
     if (!room) return g;
@@ -2052,6 +2085,7 @@ export function train(g: Game, id: string) {
   if (!member) return g;
   if(member.booking||member.shift)return "Operatore impegnato nel piano turni.";
   if(member.course)return "La persona è già in formazione.";
+  if(member.recovery)return "La persona è in recupero programmato.";
   if (member.skill >= 6) return "È già al massimo.";
   const cost = trainCost(next, member.skill);
   if (next.cash < cost) return "Cassa insufficiente.";
@@ -2077,7 +2111,7 @@ export function startQualification(g:Game,roomId:string,id:string,target:Qualifi
   if(!room||!s||!qualificationsFor(s).includes(target))return "Qualifica non applicabile a questo ruolo.";
   if(!hasTech(g,"specializzazione")||!g.stats.batches)return "Sblocca Specializzazione dopo il primo lotto.";
   if(s.qualification===target)return "Qualifica già acquisita.";
-  if(s.course||s.booking||s.shift)return "Persona già impegnata.";
+  if(s.course||s.recovery||s.booking||s.shift)return "Persona già impegnata.";
   const {student,block}=classroomService(next,room);
   if(student)return "Aula già occupata.";
   if(block)return block;
@@ -2102,7 +2136,7 @@ function shiftOccupancy(g:Game,room:Room){
 }
 export function shiftBlock(g:Game,r:Room,s:Staff){
   if(!shiftBoard(g,r)||!hasTech(g,"turni"))return "Attiva il Tabellone turni.";
-  if(s.role!=="operator"||s.course||s.booking)return "Operatore non disponibile.";
+  if(s.role!=="operator"||s.course||s.recovery||s.booking)return "Operatore non disponibile.";
   if((s.roomId!==r.id||s.shift&&s.shift.home!==r.id)&&shiftOccupancy(g,r)>=slotsFor(r))return "Squadra al completo.";
   const home=g.rooms.find(item=>item.id===s.roomId);
   if(home&&!roomOnline(g,home))return "Collega il reparto di partenza.";
@@ -2175,7 +2209,7 @@ export function classroomService(g:Game,room:Room){
   return {student,partner,mode,occupants,block,rate};
 }
 export function compatiblePartner(s:Staff,p:Staff,mode:LessonMode){
-  if(p.id===s.id||p.course||s.course||p.booking||p.shift||s.booking||s.shift||s.skill>=6)return false;
+  if(p.id===s.id||p.course||s.course||p.recovery||s.recovery||p.booking||p.shift||s.booking||s.shift||s.skill>=6)return false;
   return mode==="tutor"?!!p.roomId&&p.skill>=4&&p.skill>s.skill:p.skill<6&&s.role!==p.role;
 }
 export function jointQuote(g:Game,room:Room,s:Staff,p:Staff,mode:LessonMode){
@@ -2187,7 +2221,7 @@ export function jointQuote(g:Game,room:Room,s:Staff,p:Staff,mode:LessonMode){
   const homes=g.rooms.filter(r=>r.id===s.roomId||r.id===p.roomId);
   const absent=homes.map(r=>{
     const people=[s,p].filter(person=>person.roomId===r.id);
-    const covered=staffIn(g,r.id).some(worker=>!people.includes(worker)&&!worker.course&&g.staffMotion?.[worker.id]?.state==="arrived");
+    const covered=staffIn(g,r.id).some(worker=>!people.includes(worker)&&!worker.course&&!worker.recovery&&g.staffMotion?.[worker.id]?.state==="arrived");
     return {name:roomDef(r.type).name,count:people.length,empty:!covered};
   });
   const reason=!g.stats.batches||!hasTech(g,"formazione")||!hasTech(g,tech)?"Completa la ricerca e consegna il primo lotto.":
@@ -2218,7 +2252,7 @@ export function courseQuote(g:Game,room:Room,s:Staff){
   const cost=Math.round(trainCost(g,s.skill)*BALANCE.training.feeShare);
   const home=g.rooms.find(r=>r.id===s.roomId);
   const reason=!hasTech(g,"formazione")?"Ricerca Formazione.":!g.stats.batches?"Consegna il primo lotto.":
-    s.booking||s.shift?"Operatore impegnato nel piano turni.":student||s.course?"Aula già occupata.":s.skill>=6?"Livello massimo.":block||
+    s.booking||s.shift?"Operatore impegnato nel piano turni.":s.recovery?"Persona in recupero programmato.":student||s.course?"Aula già occupata.":s.skill>=6?"Livello massimo.":block||
     (home&&!roomOnline(g,home)?"Collega prima il reparto di partenza.":g.cash<cost?"Cassa insufficiente.":null);
   return {cost,rate,reason,shortfall:g.cash<cost,home,uncovered:!!home&&staffIn(g,home.id,s.role).length===1,
     xp:Math.max(0,xpForSkill(s.skill)-(s.xp??0)),salary:Math.round(s.salary*1.08)};
@@ -2315,6 +2349,129 @@ function teachModule(g:Game,room:Room,s:Staff,rate:number){
   }
 }
 
+export function wellnessService(g:Game,room:Room){
+  const active=(id:string)=>room.slots.some((s,i)=>s.item?.defId===id&&gearOn(g,room.id,i));
+  const guest=g.staff.find(s=>s.roomId===room.id&&s.recovery);
+  const block=room.type!=="wellness"?"Seleziona un Centro benessere.":
+    !roomOnline(g,room)?"Collega il Centro benessere alla direzione.":
+    room.halt>0?"Centro benessere in pausa.":
+    !active("postazione-recupero")?"Installa e alimenta la Postazione recupero (1 kW).":
+    !active("console-appuntamenti")?"Installa e alimenta la Console appuntamenti (1 kW).":null;
+  const returnWeek=guest?.recovery?(guest.recovery.returning?g.week+1:g.week+guest.recovery.left+1):null;
+  return {guest,block,returnWeek};
+}
+export function recoveryFee(g:Game,weeks:1|2){
+  return weeks*(hasMastery(g,"recupero")?BALANCE.welfare.recoveryMasteryCost:BALANCE.welfare.recoveryCost);
+}
+export function recoveryQuote(g:Game,room:Room,s:Staff,weeks:1|2=1){
+  const {guest,block}=wellnessService(g,room);
+  const cost=recoveryFee(g,weeks);
+  const mastered=hasMastery(g,"recupero");
+  const energyTarget=weeks===2?BALANCE.welfare.recoveryLongEnergy:Math.min(100,Math.round(energyOf(s)+BALANCE.welfare.recoveryShortEnergy));
+  const moraleGain=weeks===2?(mastered?BALANCE.welfare.recoveryLongMasteryMorale:BALANCE.welfare.recoveryLongMorale):(mastered?BALANCE.welfare.recoveryShortMasteryMorale:BALANCE.welfare.recoveryShortMorale);
+  const home=g.rooms.find(r=>r.id===s.roomId);
+  const uncovered=!!home&&staffIn(g,home.id,s.role).filter(w=>w.id!==s.id&&!w.course&&!w.recovery).length===0;
+  const eligible=s.role==="operator"||s.role==="qa";
+  const reason=!hasTech(g,"recupero")?"Ricerca Recupero programmato.":
+    !g.stats.batches?"Consegna il primo lotto.":
+    !eligible?"Solo per operatori e analisti QC.":
+    s.booking||s.shift?"Operatore impegnato nel piano turni.":
+    s.course?"Persona già in formazione.":
+    s.recovery?"Persona già in recupero.":
+    guest?"Centro benessere già occupato.":
+    block||
+    (energyOf(s)>=85&&moraleOf(s)>=80?"Energia e morale già elevati.":
+    home&&!roomOnline(g,home)?"Collega prima il reparto di partenza.":
+    g.cash<cost?"Cassa insufficiente.":null);
+  return {cost,weeks,energyTarget,moraleGain,home,uncovered,reason};
+}
+export function bookRecovery(g:Game,roomId:string,staffId:string,weeks:1|2=1):Game|string{
+  if(weeks!==1&&weeks!==2)return "Durata non valida.";
+  const room=g.rooms.find(r=>r.id===roomId&&r.type==="wellness"),person=g.staff.find(s=>s.id===staffId);
+  if(!room||!person)return "Seleziona Centro benessere e dipendente.";
+  const q=recoveryQuote(g,room,person,weeks);
+  if(q.reason)return q.reason;
+  const next=structuredClone(g),s=next.staff.find(m=>m.id===staffId)!;
+  s.recovery={home:s.roomId,total:weeks,left:weeks,startedWeek:next.week};
+  s.roomId=roomId;
+  refreshStaffMotion(next);
+  if(next.staffMotion?.[staffId]?.state==="blocked")return "Libera il percorso verso il Centro benessere.";
+  postCash(next,"staff",-q.cost);
+  pushLog(next,s.name+" prenotato al Centro benessere ("+weeks+(weeks===1?" sett.":" sett.")+") · "+euro(q.cost)+".","info");
+  return next;
+}
+export function cancelRecovery(g:Game,staffId:string):Game|string{
+  const next=structuredClone(g),s=next.staff.find(m=>m.id===staffId);
+  if(!s?.recovery||s.recovery.left<=0||s.recovery.returning)return "Nessuna seduta da annullare.";
+  s.recovery.returning=true;
+  pushLog(next,s.name+" interrompe il recupero senza rimborso.","info");
+  prepareRecoveryReturns(next);
+  refreshStaffMotion(next);
+  return next;
+}
+export function recoveryStatus(g:Game,s:Staff){
+  const rec=s.recovery,room=g.rooms.find(r=>r.id===s.roomId);
+  if(!rec||!room)return "";
+  if(g.staffMotion?.[s.id]?.state==="blocked")return "Percorso interrotto. Ripristina il collegamento.";
+  if(rec.returning)return "Rientro al reparto dal Centro benessere.";
+  if(rec.left<=0)return "Recupero completato. Rientro la prossima settimana.";
+  const {block,returnWeek}=wellnessService(g,room);
+  if(block)return "Seduta sospesa. "+block;
+  return g.staffMotion?.[s.id]?.state==="walking"?"In cammino verso il Centro benessere.":"In recupero · rientro previsto sett. "+returnWeek+".";
+}
+function prepareRecoveryReturns(g:Game){
+  for(const s of g.staff){
+    const rec=s.recovery;
+    if(!rec||(!rec.returning&&rec.left>0))continue;
+    const home=g.rooms.find(r=>r.id===rec.home&&roomDef(r.type).role===s.role);
+    if(!home||staffIn(g,home.id).length>=slotsFor(home)){
+      delete s.recovery;
+      s.roomId=null;
+      pushLog(g,s.name+" torna disponibile in direzione.","info");
+    }else rec.returning=true;
+  }
+}
+function finishRecoveryReturns(g:Game){
+  for(const s of g.staff){
+    if(s.recovery?.returning&&g.staffMotion?.[s.id]?.state==="arrived"){
+      const home=g.rooms.find(r=>r.id===s.recovery?.home);
+      s.roomId=home&&staffIn(g,home.id).length<slotsFor(home)?home.id:null;
+      delete s.recovery;
+      pushLog(g,s.name+(s.roomId?" è rientrato dal Centro benessere.":" torna disponibile in direzione."),"good");
+    }
+  }
+}
+function runRecoverySessions(g:Game){
+  const mastered=hasMastery(g,"recupero");
+  for(const s of g.staff){
+    const rec=s.recovery;
+    if(!rec||rec.returning||rec.left<=0||staffWorkFraction(g,s.id)<0.5)continue;
+    const room=g.rooms.find(r=>r.id===s.roomId&&r.type==="wellness");
+    if(!room||wellnessService(g,room).block)continue;
+    rec.left=Math.max(0,rec.left-1);
+    const beforeE=energyOf(s),beforeM=moraleOf(s);
+    if(rec.total>=2&&rec.left===1){
+      const midMorale=Math.round((mastered?BALANCE.welfare.recoveryLongMasteryMorale:BALANCE.welfare.recoveryLongMorale)*0.5);
+      s.energy=clamp(Math.round(beforeE+(BALANCE.welfare.recoveryLongEnergy-beforeE)*0.5),0,100);
+      s.morale=clamp(beforeM+midMorale,0,100);
+      pushLog(g,s.name+" · prima settimana di recupero completata.","info");
+      continue;
+    }
+    const targetEnergy=rec.total>=2?BALANCE.welfare.recoveryLongEnergy:Math.min(100,beforeE+BALANCE.welfare.recoveryShortEnergy);
+    const moraleAdd=rec.total>=2
+      ?Math.round((mastered?BALANCE.welfare.recoveryLongMasteryMorale:BALANCE.welfare.recoveryLongMorale)*0.5)
+      :(mastered?BALANCE.welfare.recoveryShortMasteryMorale:BALANCE.welfare.recoveryShortMorale);
+    s.energy=clamp(Math.round(targetEnergy),0,100);
+    s.morale=clamp(beforeM+moraleAdd,0,100);
+    s.resting=false;
+    g.recoverySessions=(g.recoverySessions??0)+1;
+    const loggedMorale=rec.total>=2?(mastered?BALANCE.welfare.recoveryLongMasteryMorale:BALANCE.welfare.recoveryLongMorale):moraleAdd;
+    room.recoveryLog=[{week:g.week,staffName:s.name,weeks:rec.total,energyGain:Math.max(0,Math.round(s.energy-beforeE)),moraleGain:loggedMorale},...(room.recoveryLog??[])].slice(0,3);
+    pushLog(g,s.name+" completa il recupero programmato.","good");
+    addFloating("Recupero OK","gold",room.c,room.r);
+  }
+}
+
 export function seatsFor(g: Game, member: Staff) {
   const rooms = g.rooms.filter((room) => roomDef(room.type).role === member.role);
   return rooms.map((room) => {
@@ -2332,6 +2489,7 @@ export function dutyOf(g: Game, member: Staff) {
   if(member.booking)return "Prenotazione · Locale pilota, settimana "+(g.week+1)+".";
   if(member.shift)return "In turno nel Locale pilota. Rientro al prossimo cambio.";
   if(member.course)return courseStatus(g,member);
+  if(member.recovery)return recoveryStatus(g,member);
   if (!member.roomId) {
     const bench: Record<Role, string> = {
       operator: "In panchina. Senza un operatore la linea non parte.",
@@ -3356,9 +3514,23 @@ export function qcServiceBudget(g:Game,room:Room,actualWeek=false,rest:RestPlan=
 /** Connected seats are reserved once per week. Coffee changes recovery, never capacity. */
 export function loungeSeats(g:Game):LoungeSeat[]{
   const seats:LoungeSeat[]=[];
-  for(const room of g.rooms.filter(r=>(r.type==="lounge"||r.type==="canteen"||r.type==="cafe")&&roomOnline(g,r)&&r.halt<=0)){
+  for(const room of g.rooms.filter(r=>(r.type==="lounge"||r.type==="canteen"||r.type==="cafe"||r.type==="arcade")&&roomOnline(g,r)&&r.halt<=0)){
     if(room.type==="cafe"){
       if(!serviceBlock(g,room))seats.push({roomId:room.id,stationIndex:room.slots.findIndex(s=>s.item?.defId==="banco-rapido"),seat:0,quick:true,recovery:hasMastery(g,"pause")?ESPRESSO_RECOVERY.mastered:ESPRESSO_RECOVERY.base,moraleBonus:3+roomDecorState(g,room).comfort.moraleLift});
+      continue;
+    }
+    if(room.type==="arcade"){
+      const comfortBonus=roomDecorState(g,room).comfort.moraleLift;
+      const mastered=hasMastery(g,"socialita");
+      const recovery=mastered?BALANCE.welfare.socialMasteryRecovery:BALANCE.welfare.socialBaseRecovery;
+      const socialBonus=mastered?BALANCE.welfare.socialMasteryMorale:BALANCE.welfare.socialBaseMorale;
+      room.slots.forEach((s,i)=>{
+        const id=s.item?.defId;
+        if((id!=="tavolo-gioco"&&id!=="cabinato")||!gearOn(g,room.id,i))return;
+        for(let seat=0;seat<2;seat++){
+          seats.push({roomId:room.id,stationIndex:i,seat,social:true,socialBonus,recovery,moraleBonus:8+comfortBonus});
+        }
+      });
       continue;
     }
     const coffee=room.slots.some((s,i)=>s.item?.defId==="caffe"&&gearOn(g,room.id,i));
@@ -3799,6 +3971,19 @@ function produce(g: Game) {
     if(cafe)cafe.coffeeWeek=g.week;
     const barista=staffIn(g,visit.roomId,"operator")[0];
     if(barista)staffWorkTime[barista.id]=Math.min(staffWorkFraction(g,barista.id),visit.rest);
+  }
+  const seenPairs=new Set<string>();
+  for(const [staffId,visit] of Object.entries(staffLoungeVisits)){
+    if(!visit.social||!visit.partnerId)continue;
+    const pairKey=[staffId,visit.partnerId].sort().join("|")+":"+visit.roomId+":"+visit.stationIndex;
+    if(seenPairs.has(pairKey))continue;
+    seenPairs.add(pairKey);
+    const arcade=g.rooms.find(r=>r.id===visit.roomId&&r.type==="arcade");
+    const first=g.staff.find(s=>s.id===staffId),second=g.staff.find(s=>s.id===visit.partnerId);
+    if(!arcade||!first||!second)continue;
+    const gearId=arcade.slots[visit.stationIndex]?.item?.defId??"tavolo-gioco";
+    arcade.gameLog=[{week:g.week,names:[first.name,second.name] as [string,string],gear:gearId},...(arcade.gameLog??[])].slice(0,4);
+    g.socialMatches=(g.socialMatches??0)+1;
   }
   for(const room of g.rooms){
     if(room.type!=="qc"||!room.selfCheckLeft||checkedNow.has(room.id))continue;
@@ -4314,7 +4499,7 @@ function upkeep(g: Game) {
 
   // Work experience & morale progression for assigned staff
   for (const s of g.staff) {
-    if (s.roomId && !s.course) {
+    if (s.roomId && !s.course && !s.recovery) {
       const room = g.rooms.find((r) => r.id === s.roomId);
       if (room && roomOnline(g, room) && room.halt === 0) {
         const res = grantStaffWorkXP(s, true);
@@ -4628,11 +4813,14 @@ export function tick(g: Game) {
   receiveOrders(next);
   changeShifts(next);
   prepareCourseReturns(next);
+  prepareRecoveryReturns(next);
   refreshStaffMotion(next,true);
   finishCourseReturns(next);
+  finishRecoveryReturns(next);
   produce(next);
   maintainLines(next);
   teachCourses(next);
+  runRecoverySessions(next);
   updateStaffNeeds(next);
   research(next);
   commerce(next);
@@ -4862,6 +5050,10 @@ export function gearNote(id: string) {
     "tavolo-mensa":"Quattro posti per le pause automatiche. Richiede un bancone ristoro operativo nella stessa mensa.",
     "bancone-mensa":"Rende utilizzabili i tavoli della mensa; recupero energia rapido, richiede 1 kW.",
     "angolo-lettura":"Un posto. +3 morale (+5 con specializzazione), recupero energia all’80% del divano base. Il caffè non accelera la lettura.",
+    "postazione-recupero":"Lettino ergonomico per recuperi programmati (1 kW). Richiede la Console appuntamenti nella stessa stanza.",
+    "console-appuntamenti":"Gestisce prenotazioni e durata delle sedute (1 kW). Richiede la Postazione recupero nella stessa stanza.",
+    "tavolo-gioco":"Due posti per partite tra colleghi in pausa simultanea (0 kW). +8 morale (+12 con padronanza). Senza compagno si ripiega su altre pause.",
+    cabinato:"Postazione cooperativa alimentata (1 kW) per due colleghi in pausa simultanea. +8 morale (+12 con padronanza).",
     "quadro-consumi":"Ordina le utenze della rete. Il simulatore resta sempre ultimo.",
     "banco-riparazioni":"Serve un operatore in Officina. Un intervento per settimana, 4.000 € di ricambi.",
     "armadio-ricambi":"Dimezza i ricambi per intervento da 4.000 a 2.000 €.",

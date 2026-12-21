@@ -11,14 +11,14 @@ for(const [id,meta] of Object.entries(PRODUCTION_ASSETS)){
    try{
     a.root.updateMatrixWorld(true);
     const b=new THREE.Box3().setFromObject(a.root),size=b.getSize(new THREE.Vector3());
-    const furniture={"angolo-lettura":{min:[1.78,.8,1.3],max:[1.86,.95,1.4]},poltrona:{min:[1,.8,1],max:[1.1,.95,1.1]},divano:{min:[1.65,.78,.70],max:[1.85,1.05,1]},caffe:{min:[.75,.65,.85],max:[1,1,1.2]},"tavolo-mensa":{min:[1.35,1.45,.90],max:[1.6,1.72,1.1]},"bancone-mensa":{min:[1.6,.70,1.1],max:[1.85,.95,1.4]}}[id];
-    const passive=id==="angolo-lettura"||id==="poltrona"||id==="divano"||id==="tavolo-mensa";
+    const furniture={"angolo-lettura":{min:[1.78,.8,1.3],max:[1.86,.95,1.4]},poltrona:{min:[1,.8,1],max:[1.1,.95,1.1]},divano:{min:[1.65,.78,.70],max:[1.85,1.05,1]},caffe:{min:[.75,.65,.85],max:[1,1,1.2]},"tavolo-mensa":{min:[1.35,1.45,.90],max:[1.6,1.72,1.1]},"tavolo-gioco":{min:[1.32,1.45,.88],max:[1.65,1.65,1.15]},"bancone-mensa":{min:[1.6,.70,1.1],max:[1.85,.95,1.4]}}[id];
+    const passive=id==="angolo-lettura"||id==="poltrona"||id==="divano"||id==="tavolo-mensa"||id==="tavolo-gioco";
     assert.ok(size.x>=(furniture?.min[0]??1.5)&&size.x<=(furniture?.max[0]??1.85),id+" width "+size.x);
     assert.ok(size.z>=(furniture?.min[1]??1)&&size.z<=(furniture?.max[1]??1.55),id+" depth "+size.z);
     const minHeight=furniture?furniture.min[2]:id==="sala"?.78:["scrivania","brevetti-desk","registro","transpallet","vestizione","biostat","pv"].includes(id)?1.1:1.3;
     assert.ok(size.y>=minHeight&&size.y<=(furniture?.max[2]??2.15),id+" height "+size.y);
     assert.ok(Math.abs(b.min.y)<.06);
-    assert.ok(b.min.x>=-.94&&b.max.x<=.94&&b.min.z>=-(id==="tavolo-mensa"?.86:.8)&&b.max.z<=(id==="tavolo-mensa"?.86:.8));
+    assert.ok(b.min.x>=-.94&&b.max.x<=.94&&b.min.z>=-(id==="tavolo-mensa"||id==="tavolo-gioco"?.86:.8)&&b.max.z<=(id==="tavolo-mensa"||id==="tavolo-gioco"?.86:.8));
     const gs=new Set(),ms=new Set();let meshes=0,tris=0;
     a.root.traverse(m=>{if(m.isMesh){gs.add(m.geometry);ms.add(m.material);meshes++;tris+=(m.geometry.index?.count??m.geometry.attributes.position.count)/3;}});
     assert.ok(meshes>=(furniture?8:20)&&meshes<=(id==="dossier"?130:95));assert.ok(tris<=85000);assert.ok(ms.size<=9&&gs.size<meshes);
@@ -102,7 +102,7 @@ test("all dedicated equipment variants retain triangles, bounds, materials and a
    }
    for(const rotor of rotors)assert.equal(rotor.parent,asset.root);
    asset.pose("working",1.3);
-   assert.equal([...after.materials].some(m=>m.emissiveIntensity>=.5),!["angolo-lettura","poltrona","divano","tavolo-mensa"].includes(id),id+" working lamp only on powered objects");
+   assert.equal([...after.materials].some(m=>m.emissiveIntensity>=.5),!["angolo-lettura","poltrona","divano","tavolo-mensa","tavolo-gioco"].includes(id),id+" working lamp only on powered objects");
    const angles=rotors.map(r=>r.rotation.y);
    asset.pose("idle",3);assert.deepEqual(rotors.map(r=>r.rotation.y),angles);
    asset.pose("offline",4);
