@@ -61,6 +61,7 @@ export type RoomType =
 export type TechId =
   | "gmp"
   | "acquisti"
+  | "benessere"
   | "formazione"
   | "commerciale"
   | "campioni"
@@ -128,6 +129,7 @@ export type Room = {
   changeoverReady?:true;
   controlledAccess?:true;
   /** Optional player-purchased GMP-validated decorative items (M3.2c.2). */
+  readingIndex?: number;
   decor?: RoomDecorId[];
   halt: number;
   slots: ({ item: Gear | null })[];
@@ -407,6 +409,7 @@ export function roomAllowedOnLand(g:Pick<Game,"layoutVersion">,def:RoomDef,id:Pa
 export const TECH: TechDef[] = [
   { id: "gmp", era: "early", branch: "casa", name: "GMP di base", blurb: "Apre lo spogliatoio. La qualità sale di 4.", deep: "Con gli armadietti, uno scarto è un filo più raro.", cash: 28_000, sci: 5, need: [] },
   { id: "acquisti", era: "early", branch: "casa", name: "Ufficio acquisti", blurb: "Amplia il magazzino e sblocca transpallet e banco accettazione. Nel campus esteso le tratte brevi accelerano i nuovi ordini.", deep: "API, solvente ed eccipiente costano il 4% in meno.", cash: 24_000, sci: 4, need: [] },
+  { id: "benessere", era: "mid", branch: "casa", name: "Benessere", blurb: "Angolo lettura e Leggio riviste in Sala relax. Pause più lunghe per recuperare 3 punti di morale.", deep: "Ogni lettura recupera 5 punti di morale anziché 3.", cash: 50_000, sci: 6, need: ["formazione"] },
   { id: "formazione", era: "early", branch: "casa", name: "Formazione", blurb: "Forma subito il personale o costruisci un’aula dopo il primo lotto.", deep: "Formare costa il 15% in meno.", cash: 20_000, sci: 4, need: [] },
   { id: "commerciale", era: "early", branch: "casa", name: "Sala contratti", blurb: "In direzione entra la sala. Un commerciale lì alza la paga dell'8%.", deep: "Lo stesso commerciale porta l'aumento all'11%.", cash: 30_000, sci: 5, need: ["gmp"] },
   { id: "reattore50", era: "early", branch: "impianto", name: "Reattore 50 L", blurb: "Il pilota sale di livello e regge i contratti standard.", deep: "Il locale pilota lavora il 6% più svelto.", cash: 70_000, sci: 8, need: ["gmp"] },
@@ -440,7 +443,7 @@ export const TECH: TechDef[] = [
 export const ROOMS: RoomDef[] = [
   { type: "canteen", name: "Mensa", blurb: "Tavoli e bancone ristoro per recuperare energia e migliorare il morale, con quattro posti per tavolo.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 55_000, upkeep: 1_200, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: null, max: 3, role: null, roleLabel: "", need: {} },
   { type: "classroom", name: "Aula di formazione", blurb: "Una persona alla volta. Installa postazione docente e lavagna. Il simulatore dimezza le lezioni.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 48_000, upkeep: 900, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "formazione", max: 1, role: null, roleLabel: "1 partecipante", need: {} },
-  { type: "lounge", name: "Sala relax", blurb: "Poltrona per una pausa rapida o divano per due. Il caffè accelera il recupero.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 30_000, upkeep: 300, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: null, max: 4, role: null, roleLabel: "", need: {} },
+  { type: "lounge", name: "Sala relax", blurb: "Poltrona per la velocità, divano per due o lettura per il morale.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 30_000, upkeep: 300, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: null, max: 4, role: null, roleLabel: "", need: {} },
   { type: "hq", name: "Direzione", blurb: "Già in piedi.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 0, upkeep: 12_000, parcels: ["fondazione"], tech: null, max: 1, role: "commercial", roleLabel: "Commerciali", need: {} },
   { type: "gown", name: "Spogliatoio", blurb: "Serve prima dell'impianto e della suite.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 40_000, upkeep: 2_000, parcels: ["fondazione", "produzione"], tech: "gmp", max: 1, role: null, roleLabel: "", need: { 2: "badge" } },
   { type: "warehouse", name: "Magazzino", blurb: "Scaffali per API, solvente o eccipiente.", w: 3, h: 2, anchors: 3, anchorsExpanded: 5, shell: 70_000, upkeep: 5_000, parcels: ["fondazione", "logistica"], tech: null, max: 2, role: null, roleLabel: "", expand: "s", need: { 2: "accettazione" } },
@@ -468,6 +471,7 @@ export const GEAR: GearDef[] = [
   { id: "simulatore", name: "Simulatore", kind: "machine", room: "classroom", tech: "formazione", cost: 34_000, upkeep: 400, kw: 2, supply: 0, maxLevel: 1, limit: 1 },
   { id: "tavolo-mensa", name: "Tavolo con sedute", kind: "furn", room: "canteen", tech: null, cost: 14_000, upkeep: 0, kw: 0, supply: 0, maxLevel: 1, limit: 2 },
   { id: "bancone-mensa", name: "Bancone ristoro", kind: "util", room: "canteen", tech: null, cost: 24_000, upkeep: 800, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "angolo-lettura", name: "Angolo lettura", kind: "furn", room: "lounge", tech: "benessere", cost: 12_000, upkeep: 200, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "poltrona", name: "Poltrona Alba", kind: "furn", room: "lounge", tech: null, cost: 6_000, upkeep: 0, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "divano", name: "Divano", kind: "furn", room: "lounge", tech: null, cost: 10_000, upkeep: 0, kw: 0, supply: 0, maxLevel: 1, limit: 2 },
   { id: "caffe", name: "Distributore di caffè", kind: "util", room: "lounge", tech: null, cost: 8_000, upkeep: 0, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
@@ -1179,6 +1183,21 @@ export function removeRoom(g: Game, id: string) {
 
 /** Same reservations for the purchase quote, persisted effects and 3D scene.
  * Navigation selects a physical door independently of the camera. */
+const READINGS=["Atlante delle stelle","Giardini segreti","Viaggi in treno"];
+function readingIndex(room:Room){
+  const i=room.readingIndex??0;
+  return Number.isInteger(i)&&i>=0&&i<READINGS.length?i:0;
+}
+export function magazine(g:Game,room:Room){
+  return room.type==="lounge"&&roomDecorState(g,room).decor.includes("leggio-riviste")?READINGS[readingIndex(room)]:undefined;
+}
+export function cycleMagazine(g:Game,id:string):Game|string{
+  const next=structuredClone(g),room=next.rooms.find(r=>r.id===id);
+  if(!room||!magazine(next,room))return "Serve un Leggio riviste in Sala relax.";
+  room.readingIndex=(readingIndex(room)+1)%READINGS.length;
+  return next;
+}
+
 export function roomDecorLayout(g: Game, room: Room) {
   const width = room.w * ROOM_TILE_SIZE, depth = room.h * ROOM_TILE_SIZE;
   const entry = campusNavigation(g).doors.get(room.id);
@@ -1205,7 +1224,7 @@ export function roomDecorLayout(g: Game, room: Room) {
   const options: RoomDecorOptions = {
     roomType: room.type, width, depth, height: 1.65+(room.level-1)*.32,
     door, occupied: fixed ? [...occupied,fixed] : occupied,
-    windows:true, extraDecor:room.decor,ideaStatus:ideaBoard(room)?.idea?.credit?"ready":ideaBoard(room)?.idea?"pending":"empty",
+    windows:true, readingIndex:readingIndex(room), extraDecor:room.decor,ideaStatus:ideaBoard(room)?.idea?.credit?"ready":ideaBoard(room)?.idea?"pending":"empty",
   };
   return {options, starter, furniture, bench};
 }
@@ -1230,7 +1249,7 @@ export function canBuyRoomDecor(g: Game, roomId: string, decorId: RoomDecorId): 
   const zoneIssue = decorZoneBlock(room.type, def);
   if (zoneIssue) return zoneIssue;
   if (def.tech && !hasTech(g, def.tech)) return `Richiede: ${techDef(def.tech).name}`;
-  if(def.tech==="ideazione"&&room.decor?.includes(decorId))return "Già presente nella stanza.";
+  if((def.tech==="ideazione"||def.tech==="benessere")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
   if ((room.decor?.length ?? 0) >= MAX_ROOM_DECOR) return `Spazio decori pieno (${MAX_ROOM_DECOR}/${MAX_ROOM_DECOR}).`;
   if (g.cash < def.cost) return `Liquidità insufficiente (serve ${euro(def.cost)}).`;
   if (!decorFitsInRoom(roomDecorLayout(g,room).options, decorId))
@@ -1254,6 +1273,7 @@ export function sellRoomDecor(g: Game, roomId: string, index: number): Game | st
   const room = next.rooms.find((r) => r.id === roomId);
   if (!room?.decor || !Number.isSafeInteger(index) || index < 0 || index >= room.decor.length) return "Decoro non trovato.";
   const [removed] = room.decor.splice(index, 1);
+  if(removed==="leggio-riviste")delete room.readingIndex;
   if (room.decor.length === 0) delete room.decor;
   const def = decorDef(removed!);
   if (def) postCash(next, "assetSale", Math.round(def.cost * 0.5));
@@ -1737,6 +1757,8 @@ function useOf(g: Game, id: TechId) {
       return g.rooms.some((r) => r.type === "gown" && r.slots.some((s) => s.item?.defId === "armadietti")) ? null : "Metti gli armadietti nello spogliatoio.";
     case "acquisti":
       return hasGear(g, "transpallet") || hasGear(g, "accettazione") ? null : "Compra il transpallet o il banco accettazione.";
+    case "benessere":
+      return loungeSeats(g).some(s=>s.reading) ? null : "Attiva un Angolo lettura in Sala relax.";
     case "formazione":
       return g.staff.some((s) => s.skill >= 4) ? null : "Forma qualcuno almeno ad abilità 4.";
     case "commerciale":
@@ -2026,6 +2048,7 @@ export function dutyOf(g: Game, member: Staff) {
   if((member.role==="operator"||member.role==="qa")&&motion?.state==="blocked")return "Percorso interrotto: collega la stanza e libera il passaggio.";
   const rest=g.productionReport?.week===g.week?g.productionReport.staffRestTime?.[member.id]??0:0;
   const visit=g.productionReport?.week===g.week?g.productionReport.staffLoungeVisits?.[member.id]:undefined;
+  if(visit?.reading)return `Lettura · ${visit.reading} · ${Math.round(rest*100)}% del turno. Recupero lordo ${Math.round(visit.recovery*rest)} energia e +${visit.readingBonus} morale (massimo 100).`;
   if(visit)return `Ultima settimana: pausa in ${g.rooms.find(r=>r.id===visit.roomId)?.type==="canteen"?"mensa":"sala relax"}. Recupero ${Math.round(visit.recovery*rest)} energia prima degli altri effetti.`;
   if(rest>0)return `Ultima settimana: pausa di recupero (${Math.round(rest*100)}% del tempo). ${member.resting?"Sta recuperando energia.":"Pronto a riprendere."}`;
   const actual=g.productionReport?.week===g.week?g.productionReport.work?.filter(w=>w.roomId===room.id&&(w.staffId===member.id||w.supportIds.includes(member.id))):undefined;
@@ -2846,9 +2869,10 @@ export function loungeSeats(g:Game):LoungeSeat[]{
       const id=s.item?.defId,capacity=welfareCapacity(id);
       const meal=id==="tavolo-mensa";
       if(!capacity||(meal?!food||room.type!=="canteen":room.type!=="lounge")||!gearOn(g,room.id,i))return;
-      const recovery=meal||coffee?120:id==="poltrona"?115:100;
+      const reading=id==="angolo-lettura"?{reading:magazine(g,room)??READINGS[0],readingBonus:hasMastery(g,"benessere")?5:3}:{};
+      const recovery=reading.reading?80:meal||coffee?120:id==="poltrona"?115:100;
       for(let seat=0;seat<capacity;seat++){
-        seats.push({roomId:room.id,stationIndex:i,seat,recovery,moraleBonus:(meal?4:8)+comfortBonus});
+        seats.push({roomId:room.id,stationIndex:i,seat,recovery,...reading,moraleBonus:(meal?4:8)+comfortBonus});
       }
     });
   }
@@ -4142,6 +4166,7 @@ export function gearNote(id: string) {
     simulatore:"Con 2 kW svolgi entrambi i moduli in una lezione. Senza corrente il corso continua a ritmo normale.",
     "tavolo-mensa":"Quattro posti per le pause automatiche. Richiede un bancone ristoro operativo nella stessa mensa.",
     "bancone-mensa":"Rende utilizzabili i tavoli della mensa; recupero energia rapido, richiede 1 kW.",
+    "angolo-lettura":"Un posto. +3 morale (+5 con specializzazione), recupero energia all’80% del divano base. Il caffè non accelera la lettura.",
     poltrona:"Un posto. A parità di tempo recuperi il 15% di energia in più rispetto al divano base. Una per sala.",
     divano:"Due posti per le pause automatiche. Più capienza a parità di postazioni.",
     caffe:"Con 1 kW porta poltrona e divano al 120% del recupero base. Non aggiunge posti.",

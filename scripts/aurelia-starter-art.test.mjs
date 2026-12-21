@@ -863,7 +863,7 @@ test("welfare seating uses unique real cushion positions and grounded transition
  const rig=createStaffRig("operator","seat-test","campus"),gs=new Set(),ms=new Set();
  rig.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
  try{
-  for(const kind of ["poltrona","divano","tavolo-mensa"])for(let i=0;i<=20;i++){
+  for(const kind of ["angolo-lettura","poltrona","divano","tavolo-mensa"])for(let i=0;i<=20;i++){
    poseSeatedStaff(rig,kind,height,i/20,i/3);
    rig.root.updateMatrixWorld(true);
    const soles=rig.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y);

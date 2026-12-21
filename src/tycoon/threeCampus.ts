@@ -2702,7 +2702,7 @@ export class ThreeCampus {
             }else{
               agent.group.position.lerp(new THREE.Vector3(seat.x,approach.y,seat.z),phase.sit);
               agent.group.rotation.y=seatSpec.yaw+furniture.rotation.y;
-              poseSeatedStaff(agent.rig,item.defId==="poltrona"?"poltrona":item.defId==="divano"?"divano":"tavolo-mensa",seat.y-approach.y,phase.sit,time,reduced);
+              poseSeatedStaff(agent.rig,item.defId==="angolo-lettura"?"angolo-lettura":item.defId==="poltrona"?"poltrona":item.defId==="divano"?"divano":"tavolo-mensa",seat.y-approach.y,phase.sit,time,reduced);
             }
             continue;
           }

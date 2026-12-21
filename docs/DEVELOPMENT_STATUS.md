@@ -1,3 +1,11 @@
+## 2026-12-21 — M3.4j.2 · S3 Benessere
+
+Base main 9b4234a dopo [PR 188](https://github.com/lallievi-cell/aurelia/pull/188) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50752623457). Ramo aurelia-v2/m34j2-wellbeing. Alla ripresa verificare PR e Pages.
+
+**Prova** — Formazione → Benessere → Sala relax. Installare Angolo lettura e acquistare Leggio riviste in Ambiente e decoro. Cambiare titolo e avanzare dopo il primo lotto con due persone stanche. Confrontare recupero e posti persi con il divano. [Regole e prezzi](implementation/M3.4j.2.md).
+
+**Modifiche** — Modello, staffNeeds, guida, indicatori, arredi 3D, ritratti, ingombri, catalogo, test e documenti. 364 test locali, typecheck, ingombri, build sviluppo e Pages. Chromium 390×844 e 1366×768 su campus predisposto, installazione, lettura, seduta, ricarica e divano aggiuntivo. Nessun dispositivo fisico. Da valutare il valore del morale sulle campagne lunghe. Segue M4a.1 Monitoraggio e Manutenzione.
+
 ## 2026-12-21 — M3.4j.1 · R2 Ideazione
 
 Base main fa67d0f dopo [PR 187](https://github.com/lallievi-cell/aurelia/pull/187) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50747454565). Ramo aurelia-v2/m34j1-ideation. Verificare PR e Pages della M3.4j.1 alla ripresa.

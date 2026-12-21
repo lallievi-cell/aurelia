@@ -4,8 +4,8 @@ import { roomCharacter } from "../art/roomProfile.ts";
 import { decorDef, decorZoneBlock, type RoomDecorId } from "./roomComfort.ts";
 
 export type DecorFootprint = { x: number; z: number; width: number; depth: number };
-export type FloorDecorKind = "plant" | "cooler" | "bins" | "lamp" | "bookshelf" | "jukebox" | "prism";
-export type WallDecorKind = "cards" | "insight" | "orbit" | "mobile" | "geometry" | "hourglass" |  "clock" | "board" | "poster" | "botanical" | "sop" | "map";
+export type FloorDecorKind = "ficus" | "arc" | "waves" | "plant" | "cooler" | "bins" | "lamp" | "bookshelf" | "jukebox" | "prism";
+export type WallDecorKind = "magazines" | "moon" | "bookends" | "cards" | "insight" | "orbit" | "mobile" | "geometry" | "hourglass" |  "clock" | "board" | "poster" | "botanical" | "sop" | "map";
 
 export type FloorDecorPlacement = {
   ownedIndex?: number;
@@ -36,6 +36,7 @@ export type RoomDecorOptions = {
   occupied: readonly DecorFootprint[];
   windows: boolean;
   /** Optional player-purchased decor IDs (M3.2c.2) rendered directly inside the room. */
+  readingIndex?:number;
   ideaStatus?:"empty"|"pending"|"ready";
   extraDecor?: readonly RoomDecorId[];
 };
@@ -43,6 +44,7 @@ export type RoomDecorOptions = {
 const CORNER_MARGIN = WALL_THICKNESS + 0.08;
 
 const PROP_SIZE: Record<FloorDecorKind, { w: number; d: number }> = {
+  ficus:{w:.56,d:.56}, arc:{w:.6,d:.4}, waves:{w:.84,d:.56},
   plant: { w: 0.48, d: 0.48 },
   cooler: { w: 0.42, d: 0.40 },
   bins: { w: 0.56, d: 0.34 },
@@ -55,6 +57,9 @@ const PROP_SIZE: Record<FloorDecorKind, { w: number; d: number }> = {
 const DECOR_TO_FLOOR: Partial<Record<RoomDecorId, FloorDecorKind>> = {
   "jukebox-riviera": "jukebox",
   "colonna-prisma": "prism",
+  "ficus": "ficus",
+  "lampada-arco": "arc",
+  "tappeto-onde": "waves",
   "pianta-ulivo": "plant",
   "lampada-ottone": "lamp",
   "libreria-bassa": "bookshelf",
@@ -68,6 +73,9 @@ const DECOR_TO_WALL: Partial<Record<RoomDecorId, WallDecorKind>> = {
   "mobile-sospeso": "mobile",
   "stampa-geometrica": "geometry",
   "lampada-clessidra": "hourglass",
+  "leggio-riviste": "magazines",
+  "stampa-lunare": "moon",
+  "fermalibri": "bookends",
   "mappa-campus": "map",
   "stampa-botanica": "botanical",
   "targa-qualita": "sop",

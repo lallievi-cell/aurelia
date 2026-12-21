@@ -3,6 +3,7 @@ This is a source-level audit (not human or visual playtest). R0–R1.2 automated
 
 | System | Current evidence / issue | Decision | Package | Acceptance evidence |
 |---|---|---|---|---|
+| Reading break | [Benessere](implementation/M3.4j.2.md) | One seat, slower energy recovery, morale bonus | M3.4j.2 | Paired visits, preference, sale, save, reading smoke |
 | Idea reserve | [Ideazione](implementation/M3.4j.1.md) | One local lab turn, optional launch, one charge | M3.4j.1 | Restore, pause, project capacity, sale protection, comparison, mastery and neutral decorations |
 | QC and logistics | [Local priority and short routes](implementation/M3.4i.md) | Choose a job for the first QC, save time on served shares | M3.4i | Reversal, restoration, offline state, mastery, distance, material conservation and legacy routing |
 | Pilot changeover | [Carrello modulare](implementation/M3.4h.md) | One first phase after a completed order | M3.4h | Active cart, mastery, restore, forecast, unchanged supplies, retries and later lots |

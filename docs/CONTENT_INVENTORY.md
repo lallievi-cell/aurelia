@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## M3.4j.2 · 21 dicembre 2026
+
+22 stanze, **71 attrezzature**, **31 tecnologie**, **19 decorazioni** e 2 supporti a parete. [Benessere](implementation/M3.4j.2.md) aggiunge Angolo lettura, Leggio riviste e 5 decori. Restano 44 tecnologie per il traguardo di 75.
+
 ## M3.4j.1 · 21 dicembre 2026
 
 22 stanze, **70 attrezzature**, **30 tecnologie**, **14 decorazioni** e un supporto a parete. [Ideazione](implementation/M3.4j.1.md) aggiunge la Lavagna idee. Il Portaschede è conteggiato una sola volta come supporto, pur condividendo il catalogo Ambiente e decoro con i 14 elementi estetici e di comfort. Cinque nuovi modelli estetici senza modificatori.
