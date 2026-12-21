@@ -1,6 +1,6 @@
 import { campusNavigation } from "@/tycoon/engine/navigation";
 import { introUpgrades } from "@/tycoon/engine/session";
-import { classroomService, canPlace, deskLines, gearOn, loungeSeats, releaseReady, roomOnline, staffIn, roomDef, productionStatus,
+import { serviceBlock, classroomService, canPlace, deskLines, gearOn, loungeSeats, releaseReady, roomOnline, staffIn, roomDef, productionStatus,
   type Game, type Room, type RoomType, type BriefTab } from "@/tycoon/model";
 
 export type CampusHint={title:string; detail:string; action:string; tab:BriefTab; roomId?:string;
@@ -23,7 +23,7 @@ function buildCell(g:Game,type:"pilot"|"qc"){
   });
 }
 /** Suggest a legal connected lounge site close to the current production crew. */
-export function loungeBuildCell(g:Game,type:"lounge"|"canteen"|"classroom"="lounge"){
+export function loungeBuildCell(g:Game,type:"lounge"|"canteen"|"cafe"|"classroom"="lounge"){
   if(g.stats.batches===0)return undefined;
   const connected=campusNavigation(g).reachable,def=roomDef(type);
   const crew=g.staff.filter(s=>s.roomId&&(s.role==="operator"||s.role==="qa"));
@@ -51,6 +51,12 @@ export function roomIssue(g:Game,room:Room):{title:string;detail:string;tone:Cam
   if(!roomOnline(g,room))return {title:"Stanza scollegata",detail:"Collegala alla direzione con un corridoio.",tone:"warning"};
   if(room.fault)return {title:"Guasto tecnico",detail:"Apri la linea per ripararla. Ripristino gratuito fra "+room.fault+" sett.",tone:"warning"};
   if(room.halt>0)return {title:"In pausa",detail:`Riparte tra ${room.halt} settimane.`,tone:"warning"};
+  if(room.type==="hr"||room.type==="cafe"){
+    const block=serviceBlock(g,room);
+    if(block)return {title:"Servizio in attesa",detail:block,tone:"warning"};
+    return room.type==="hr"?{title:room.vacancy?"Ricerca in corso":"Ufficio pronto",detail:room.vacancy?"Colloqui al prossimo cambio turno.":"Scegli un ruolo per cercare due candidati.",tone:"good"}:
+      {title:"Caffetteria pronta",detail:"Un posto per le pause brevi dei reparti vicini.",tone:"good"};
+  }
   if(room.type==="classroom"){
     const {block,student,rate,partner}=classroomService(g,room);
     if(block)return {title:"Aula non pronta",detail:block,tone:"warning"};

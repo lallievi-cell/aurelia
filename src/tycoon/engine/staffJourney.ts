@@ -22,7 +22,7 @@ export function staffJourney(g:Game,s:Staff){
   const roomAt=(p?:Cell)=>p&&g.rooms.find(r=>r.id===g.tiles[p.r]?.[p.c]?.roomId);
   const visit=report?.staffLoungeVisits?.[s.id];
   const stop=!upcoming&&visit?roomAt(cells[visit.arrivalStep]):undefined;
-  const pause=stop&&stop.id===visit?.roomId&&(stop.type==="lounge"||stop.type==="canteen")?stop:null;
+  const pause=stop&&stop.id===visit?.roomId&&(stop.type==="lounge"||stop.type==="canteen"||stop.type==="cafe")?stop:null;
   const from=roomAt(cells[0]),to=roomAt(cells.at(-1));
   const returning=s.course?.returning||(!s.course&&from?.type==="classroom");
   const kind=pause?"break":s.course||returning?"course":"trip";

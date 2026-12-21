@@ -1,11 +1,17 @@
 import { campusNavigation, doorRoute, type Cell } from "@/tycoon/engine/navigation";
-import { lessonDesk, classroomService, gearOn, gearOperational, qcRack, productionStatus, qcRoomCapacity, roomOnline, researchPlan, type Game, type Room } from "@/tycoon/model";
+import { serviceBlock, lessonDesk, classroomService, gearOn, gearOperational, qcRack, productionStatus, qcRoomCapacity, roomOnline, researchPlan, type Game, type Room } from "@/tycoon/model";
 import { roomIssue } from "@/tycoon/engine/guidance";
 export type Activity = {kind:"idle"|"making"|"checking"|"waiting"|"blocked";label:string;machineIds:string[];crewWorking:boolean};
 const productionRooms = ["pilot","plant","sterile"];
 export function roomActivity(g:Game,room:Room):Activity|null{
   const idle:Activity={kind:"idle",label:"Pronta",machineIds:[],crewWorking:false};
   if(room.fault)return {...idle,kind:"blocked",label:"Guasto tecnico"};
+  if(room.type==="hr"||room.type==="cafe"){
+    const block=serviceBlock(g,room);
+    if(block)return {...idle,kind:"blocked",label:block};
+    const active=room.type==="hr"?room.vacancy||room.interviewWeek===g.week:Object.values(g.productionReport?.staffLoungeVisits??{}).some(v=>v.roomId===room.id);
+    return active?{kind:"making",label:room.type==="hr"?"Colloqui":"Espresso",machineIds:room.type==="hr"?["colloqui","candidature"]:["espresso","banco-rapido"],crewWorking:true}:idle;
+  }
   if(room.type==="workshop"){
     if(!room.slots.some((s,i)=>s.item?.defId==="banco-riparazioni"&&gearOperational(g,room.id,i)))return {...idle,kind:"blocked",label:"Servono banco e tecnico"};
     if(room.serviceLog?.week===g.week)return {kind:"making",label:"Intervento · "+room.serviceLog.target,machineIds:["banco-riparazioni",...(room.serviceLog.cart?["carrello-diagnostico"]:[])],crewWorking:true};

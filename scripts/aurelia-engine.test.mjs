@@ -598,9 +598,9 @@ test("M1.2 new quotes distinguish routine, urgent and specialist terms and prese
 
 const catalog=load("src/tycoon/engine/catalog.ts");
 test("C1.1 all existing catalog definitions pass reference and graph validation",()=>{
-  assert.equal(model.ROOMS.length,23);
-  assert.equal(model.GEAR.length,79);
-  assert.equal(model.TECH.length,37);
+  assert.equal(model.ROOMS.length,25);
+  assert.equal(model.GEAR.length,83);
+  assert.equal(model.TECH.length,39);
   assert.deepEqual(catalog.catalogErrors(),[]);
   const broken=structuredClone(model.TECH);
   broken[0].need=[broken[0].id];
@@ -4346,4 +4346,94 @@ test("P2 reservations count against seats before the change of shift",()=>{
   assert.equal(typeof model.bookShift(next,home,op.id),"string");
   assert.equal(typeof model.assign(next,op.id,home),"string");
   assert.equal(model.tick(next).staff.filter(s=>s.roomId===home).length,cap);
+});
+
+function serviceCampus(){
+  let {game:g}=simulator.setupPilot(model.newGame("Aurora","sintesi",2));
+  g.stats.batches=2;
+  g.tech.push("formazione","benessere");
+  g.science=80;
+  g=model.buyTech(model.buyTech(g,"selezione"),"pause");
+  for(const [type,c,ids] of [["cafe",4,["espresso","banco-rapido"]],["hr",0,["colloqui","candidature"]]]){
+    g=model.placeRoom(g,type,c,5);
+    const id=g.rooms.at(-1).id;
+    for(const [i,key] of ids.entries())g=model.installGear(g,id,i,key);
+    const recruit=g.candidates.find(s=>s.role===model.roomDef(type).role);
+    g=model.assign(model.hire(g,recruit.id),recruit.id,id);
+  }
+  g=model.tick(g);
+  return {g,cafe:g.rooms.at(-2).id,office:g.rooms.at(-1).id};
+}
+test("S5 paid search survives reload and waits for staff and terminal, then offers two different profiles",()=>{
+  const {g,office}=serviceCampus();
+  const recruiter=g.staff.find(s=>s.roomId===office);
+  assert.equal(typeof model.requestCandidates({...g,cash:0},office,"operator"),"string");
+  const started=model.requestCandidates(g,office,"qa");
+  assert.equal(started.cash,g.cash-8000);
+  assert.equal(typeof model.requestCandidates(started,office,"scientist"),"string");
+  const absent=model.tick(model.assign(started,recruiter.id,null));
+  assert.equal(serviceRoom(absent,office).vacancy,"qa");
+  const paused=model.tick(model.removeGear(model.assign(absent,recruiter.id,office),office,1));
+  assert.equal(paused.candidates.filter(c=>c.shortlist).length,0);
+  const loaded=model.normalize(JSON.parse(JSON.stringify(paused)));
+  const result=model.tick(model.installGear(loaded,office,1,"candidature"));
+  const list=result.candidates.filter(c=>c.shortlist);
+  assert.equal(result.week,5);
+  assert.equal(result.candidates.filter(c=>!c.shortlist).length,1);
+  assert.equal(list.length,2);
+  assert.ok(list.every(c=>c.role==="qa"));
+  assert.ok(list[0].skill<list[1].skill);
+  assert.equal(typeof model.requestCandidates(result,office,"qa"),"string");
+  const joined=model.hire(result,list[1].id);
+  assert.equal(pupil(joined,list[1].id).shortlist,undefined);
+  assert.equal(joined.cash,result.cash-model.hireCost(list[1].skill));
+  const expired=model.tick(model.tick(model.tick(joined)));
+  assert.equal(expired.candidates.some(c=>c.shortlist),false);
+  assert.equal(model.searchFee(model.masterTech(expired,"selezione")),5000);
+});
+test("S7 short break reserves one place and accounts for travel, counter service and mastery",()=>{
+  const {g,cafe}=serviceCampus();
+  for(const s of g.staff)s.energy=25;
+  const served=model.tick(g),report=served.productionReport;
+  const visits=Object.values(report.staffLoungeVisits);
+  assert.equal(visits.length,1);
+  const [v]=visits;
+  assert.equal(v.roomId,cafe);
+  assert.equal(v.quick,true);
+  assert.ok(v.rest>0&&v.rest<=.300001&&v.travel+v.rest<=.650001);
+  assert.equal(v.recovery,155);
+  const barista=g.staff.find(s=>s.roomId===cafe);
+  assert.equal(report.staffLoungeVisits[barista.id],undefined);
+  assert.equal(report.staffWorkTime[barista.id],v.rest);
+  assert.equal(model.loungeSeats(model.masterTech(served,"pause"))[0].recovery,175);
+  assert.equal(model.loungeSeats(model.assign(g,barista.id,null)).length,0);
+  assert.equal(model.loungeSeats(model.removeGear(g,cafe,0)).length,0);
+  assert.equal(model.loungeSeats(model.removeGear(g,cafe,1)).length,0);
+});
+test("S5 and S7 furnished rooms advertise unique functional supports",()=>{
+  const {g,cafe,office}=serviceCampus();
+  for(const [id,key,tech] of [[office,"bacheca-posizioni","selezione"],[cafe,"mensola-tazze","pause"]]){
+    assert.ok(model.techOpens(tech).includes(model.roomDef(serviceRoom(g,id).type).name));
+    const withSupport=model.buyRoomDecor(g,id,key);
+    assert.equal(withSupport.cash,g.cash-1500);
+    assert.equal(typeof model.buyRoomDecor(withSupport,id,key),"string");
+  }
+});
+test("S7 actual end-of-week energy uses the espresso rate before and after mastery",()=>{
+  const {g}=serviceCampus();
+  const op=g.staff.find(s=>s.role==="operator"&&serviceRoom(g,s.roomId)?.type==="pilot");
+  function check(game,rate){
+    pupil(game,op.id).energy=25;
+    const next=model.tick(game),report=next.productionReport;
+    const visit=report.staffLoungeVisits[op.id];
+    assert.ok(visit.quick);
+    const {travel,rest}=visit;
+    const work=report.staffWorkTime[op.id]??0;
+    const expected=25-6*work-4*travel+5*(1-work-travel-rest)+rate*rest;
+    assert.ok(Math.abs(pupil(next,op.id).energy-expected)<1e-6);
+    return next;
+  }
+  const ordinary=check(g,155);
+  const improved=check(model.masterTech(ordinary,"pause"),175);
+  assert.ok(pupil(improved,op.id).energy>pupil(ordinary,op.id).energy);
 });

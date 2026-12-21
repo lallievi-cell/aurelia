@@ -1,4 +1,5 @@
 export type RoomDecorId =
+  | "bacheca-posizioni" | "mensola-tazze"
   | "orologio-reparto"
   | "albo-competenze"
   | "portabadge-tutor"
@@ -33,9 +34,9 @@ export type RoomDecorId =
   | "carrello-ordine";
 
 export type DecorCategory = "flora" | "arte" | "luce" | "relax" | "ordine" | "igiene";
-export type DecorZone = "pilot" | "classroom" | "power" | "workshop" | "utility" | "lounge" | "discovery" | "office" | "all";
+export type DecorZone = "hr" | "cafe" | "pilot" | "classroom" | "power" | "workshop" | "utility" | "lounge" | "discovery" | "office" | "all";
 export type DecorPlacement = "floor" | "wall";
-export type DecorTechId = "turni" | "specializzazione" | "tutoraggio" | "didattica" | "monitoraggio" | "manutenzione" | "benessere" | "ideazione" | "gmp" | "commerciale" | "formazione" | "acquisti" | "scoperta";
+export type DecorTechId = "selezione" | "pause" | "turni" | "specializzazione" | "tutoraggio" | "didattica" | "monitoraggio" | "manutenzione" | "benessere" | "ideazione" | "gmp" | "commerciale" | "formazione" | "acquisti" | "scoperta";
 
 export type RoomDecorDef = {
   id: RoomDecorId;
@@ -52,7 +53,7 @@ export type RoomDecorDef = {
 export const MAX_ROOM_DECOR = 4;
 
 /** Non-classified office and hospitality areas where plants, wood & textiles are allowed. */
-const OFFICE_ROOMS = new Set(["hq", "lounge", "canteen", "classroom", "regulatory"]);
+const OFFICE_ROOMS = new Set(["hr","cafe","hq", "lounge", "canteen", "classroom", "regulatory"]);
 
 /** Classified GMP, cleanroom, lab and gowning zones with strict contamination control. */
 const CLEANROOM_ROOMS = new Set([
@@ -68,6 +69,7 @@ const BASE_COMFORT: Partial<Record<string, number>> = {
   hq: 52,
   lounge: 52,
   classroom: 50,
+  hr: 50, cafe: 52,
   canteen: 52,
   regulatory: 52,
   phase1: 48,
@@ -201,6 +203,8 @@ export const DECOR_CATALOG: readonly RoomDecorDef[] = [
   { id: "portadispense", name: "Portadispense", category: "ordine", zone: "classroom", placement: "wall", tech: "didattica", cost: 1500, weight: 0, blurb: "Mostra i ruoli abbinabili per gli esercizi." },
   { id: "orologio-reparto", name: "Orologio di reparto", category: "ordine", zone: "pilot", placement: "wall", tech: "turni", cost: 1500, weight: 0, blurb: "Segnala il cambio turno e le prenotazioni nel Locale pilota." },
   { id: "albo-competenze", name: "Albo competenze", category: "ordine", zone: "classroom", placement: "wall", tech: "specializzazione", cost: 1500, weight: 0, blurb: "Filtra gli specialisti per reparto nella scheda dell’aula." },
+  { id: "bacheca-posizioni", name: "Bacheca posizioni", category: "ordine", zone: "hr", placement: "wall", tech: "selezione", cost: 1500, weight: 0, blurb: "Segnala la posizione aperta sulla parete e nella scheda della stanza." },
+  { id: "mensola-tazze", name: "Mensola tazze", category: "ordine", zone: "cafe", placement: "wall", tech: "pause", cost: 1500, weight: 0, blurb: "Mostra le richieste rimaste senza posto all’ultimo turno." },
 ];
 
 export function decorDef(id: string): RoomDecorDef | undefined {
@@ -222,6 +226,8 @@ export function decorZoneBlock(roomType: string, def: RoomDecorDef): string | nu
   if(def.zone==="workshop")return roomType==="workshop"?null:"Solo in Officina";
   if(def.zone==="utility")return ["power","workshop","water"].includes(roomType)?null:"Solo nelle sale tecniche";
   if(def.zone==="classroom")return roomType==="classroom"?null:"Solo in Aula di formazione";
+  if(def.zone==="hr")return roomType==="hr"?null:"Solo in Ufficio personale";
+  if(def.zone==="cafe")return roomType==="cafe"?null:"Solo in Caffetteria";
   if(def.zone==="pilot")return roomType==="pilot"?null:"Solo nel Locale pilota";
   if (def.zone === "all") return null;
   if (OFFICE_ROOMS.has(roomType)) return null;

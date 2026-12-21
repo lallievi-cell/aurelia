@@ -19,7 +19,7 @@ import { DECOR_CATALOG, MAX_ROOM_DECOR, decorDef, decorQualityBonus, decorZoneBl
 import { addFloating } from "@/tycoon/floating";
 import { type FinanceState, type InvestmentRound, initialFinanceState, calculateCreditRating, roundEquityPercent, dilutedFounderOwnership } from "@/tycoon/finance";
 import { type DecisionEvent, DECISION_EVENTS } from "@/tycoon/events";
-import { welfareCapacity, normalizeNeeds, updateStaffNeeds, arrivedWorkTime, planStaffRest, planIdleLoungeVisits, serviceTime, serviceEfficiency, type RestPlan, type LoungeSeat, type LoungeVisit } from "@/tycoon/engine/staffNeeds";
+import { ESPRESSO_RECOVERY, welfareCapacity, normalizeNeeds, updateStaffNeeds, arrivedWorkTime, planStaffRest, planIdleLoungeVisits, serviceTime, serviceEfficiency, type RestPlan, type LoungeSeat, type LoungeVisit } from "@/tycoon/engine/staffNeeds";
 import { type VeteranPerk, grantStaffWorkXP, xpForSkill } from "@/tycoon/staff_xp";
 import { calculateEnterpriseValuation, currentRank, RANKS } from "@/tycoon/valuation";
 import { ACHIEVEMENTS_LIST } from "@/tycoon/achievements";
@@ -53,6 +53,8 @@ export type RoomType =
   | "phase1"
   | "phase23"
   | "regulatory"
+  | "hr"
+  | "cafe"
   | "workshop"
   | "power"
   | "water"
@@ -65,6 +67,8 @@ export type TechId =
   | "monitoraggio"
   | "manutenzione"
   | "benessere"
+  | "selezione"
+  | "pause"
   | "turni"
   | "specializzazione"
   | "tutoraggio"
@@ -136,6 +140,9 @@ export type Room = {
   changeoverReady?:true;
   controlledAccess?:true;
   /** Optional player-purchased GMP-validated decorative items (M3.2c.2). */
+  vacancy?:Role;
+  interviewWeek?:number;
+  coffeeWeek?:number;
   wear?:number;
   fault?:number;
   priorities?:string[];
@@ -162,6 +169,7 @@ export type Staff = {
   energy?: number;
   resting?: boolean;
   veteran?: VeteranPerk;
+  shortlist?:boolean;
   booking?:string;
   shift?:{room:string;home:string|null};
   qualification?:Qualification;
@@ -432,6 +440,8 @@ export const TECH: TechDef[] = [
   { id: "reattore50", era: "early", branch: "impianto", name: "Reattore 50 L", blurb: "Il pilota sale di livello e regge i contratti standard.", deep: "Il locale pilota lavora il 6% più svelto.", cash: 70_000, sci: 8, need: ["gmp"] },
   { id: "campioni", era: "mid", branch: "qualita", name: "Gestione campioni", blurb: "Sblocca lo Smistatore. Scegli il lotto che entra per primo nel controllo qualità.", deep: "La precedenza resta attiva per tutti i lotti della commessa.", cash: 45_000, sci: 5, need: ["analitica"] },
   { id: "movimentazione", era: "early", branch: "casa", name: "Movimentazione", blurb: "Sblocca il Carrello compatto. Nel campus esteso le tratte fino a 6 passi risparmiano altri 3 punti percentuali di tempo.", deep: "Il carrello serve anche tratte fino a 9 passi.", cash: 35_000, sci: 4, need: ["acquisti"] },
+  { id: "selezione", era: "mid", branch: "casa", name: "Selezione mirata", blurb: "Apri un Ufficio personale. Un commerciale cerca due candidati del ruolo richiesto in un turno.", deep: "La ricerca costa 5.000 € invece di 8.000 €.", cash: 55_000, sci: 6, need: ["formazione"] },
+  { id: "pause", era: "mid", branch: "casa", name: "Pause brevi", blurb: "Apri una Caffetteria accanto alle linee. Un operatore serve una pausa breve per settimana.", deep: "Recupero rapido da 155 a 175 energia per settimana equivalente.", cash: 65_000, sci: 7, need: ["benessere"] },
   { id: "turni", era: "mid", branch: "impianto", name: "Piano turni", blurb: "Prenota una squadra per la prossima settimana nel Locale pilota. +6% al contributo degli operatori di turno.", deep: "Il contributo degli operatori prenotati cresce del 9% anziché del 6%.", cash: 75_000, sci: 9, need: ["modulare","formazione"] },
   { id: "specializzazione", era: "late", branch: "casa", name: "Specializzazione", blurb: "Due lezioni per una qualifica di reparto. +10% al contributo individuale nel reparto scelto.", deep: "Il contributo degli specialisti aumenta del 15% anziché del 10%.", cash: 120_000, sci: 14, need: ["didattica","turni"] },
   { id: "modulare", era: "mid", branch: "impianto", name: "Postazioni modulari", blurb: "Sblocca il Carrello modulare. Dopo una commessa, il primo lotto della successiva richiede il 20% di tempo in meno in avvio.", deep: "Il carrello riduce il tempo di avvio del 30% anziché del 20%.", cash: 50_000, sci: 6, need: ["reattore50"] },
@@ -482,6 +492,8 @@ export const ROOMS: RoomDef[] = [
   { type: "phase1", name: "Unità fase I", blurb: "Uno studio alla volta.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 180_000, upkeep: 12_000, parcels: ["clinica"], tech: "clinica1", max: 1, role: "clinical", roleLabel: "Clinici", need: {} },
   { type: "phase23", name: "Unità fase II/III", blurb: "La fase III chiede l'archivio TMF.", w: 4, h: 3, anchors: 6, anchorsExpanded: 6, shell: 260_000, upkeep: 16_000, parcels: ["clinica"], tech: "clinica2", max: 1, role: "clinical", roleLabel: "Clinici", need: {} },
   { type: "regulatory", name: "Affari regolatori", blurb: "Brevetti e invio all'autorità.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 90_000, upkeep: 6_000, parcels: ["scienza", "clinica"], tech: "affari", max: 1, role: "regulatory", roleLabel: "Regolatori", need: {} },
+  { type: "hr", name: "Ufficio personale", blurb: "Un commerciale confronta due candidati del ruolo che scegli. Servono banco e terminale.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 45_000, upkeep: 900, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "selezione", max: 1, role: "commercial", roleLabel: "Selezionatore", need: {} },
+  { type: "cafe", name: "Caffetteria", blurb: "Un operatore serve una pausa breve a settimana. Costruisci vicino a chi lavora.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 35_000, upkeep: 750, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "pause", max: 3, role: "operator", roleLabel: "Barista", need: {} },
   { type: "workshop", name: "Officina manutenzione", blurb: "Assegna un operatore al banco per prevenire guasti e riparare le linee. Un viaggio per turno.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 55_000, upkeep: 1_200, parcels: ["fondazione","logistica","produzione"], tech: "manutenzione", max: 1, role: "operator", roleLabel: "Operatore tecnico", need: {} },
   { type: "power", name: "Centralina", blurb: "Aumenta l’energia disponibile per macchine e ricerca.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 70_000, upkeep: 3_000, parcels: ["fondazione","logistica","produzione"], tech: "utilities", max: 1, role: null, roleLabel: "", need: {} },
   { type: "water", name: "Acque", blurb: "Loop PW obbligatorio per la suite.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 85_000, upkeep: 4_000, parcels: ["produzione"], tech: "acque", max: 1, role: null, roleLabel: "", need: {} },
@@ -514,6 +526,10 @@ export const GEAR: GearDef[] = [
   { id: "gdp", name: "Logger GDP", kind: "util", room: "shipping", tech: "lancio", cost: 35_000, upkeep: 1_000, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "reattore", name: "Reattore da banco", kind: "machine", room: "pilot", tech: null, cost: 85_000, upkeep: 3_000, kw: 3, supply: 0, maxLevel: 3, limit: 1, levelTech: { 2: "reattore50", 3: "scaleup" } },
   { id: "cappa", name: "Cappa", kind: "furn", room: "pilot", tech: "gmp", cost: 20_000, upkeep: 0, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "colloqui", name: "Banco colloqui", kind: "furn", room: "hr", tech: "selezione", cost: 14000, upkeep: 200, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "candidature", name: "Terminale candidature", kind: "util", room: "hr", tech: "selezione", cost: 18000, upkeep: 350, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "espresso", name: "Macchina espresso", kind: "util", room: "cafe", tech: "pause", cost: 16000, upkeep: 400, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "banco-rapido", name: "Banco servizio rapido", kind: "furn", room: "cafe", tech: "pause", cost: 9000, upkeep: 200, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "tabellone-turni", name: "Tabellone turni", kind: "furn", room: "pilot", tech: "turni", cost: 20_000, upkeep: 250, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "banco-qualifiche", name: "Banco qualifiche", kind: "furn", room: "classroom", tech: "specializzazione", cost: 32_000, upkeep: 450, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "carrello-modulare", name: "Carrello modulare", kind: "machine", room: "pilot", tech: "modulare", cost: 30_000, upkeep: 600, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
@@ -882,7 +898,7 @@ export function staffIn(g: Game, roomId: string, role?: Role) {
   return g.staff.filter((s) => s.roomId === roomId && (!role || s.role === role));
 }
 export function slotsFor(room: Room) {
-  if(room.type==="workshop")return 1;
+  if(["workshop","hr","cafe"].includes(room.type))return 1;
   const tiles = roomTiles(room).length;
   let n = tiles >= 8 ? 2 : 1;
   if (room.type === "hq") n = Math.max(n, 2);
@@ -1222,6 +1238,7 @@ export function removeRoom(g: Game, id: string) {
   if (!room || room.type === "hq") return g;
   if (room.type==="classroom"&&next.staff.some(s=>s.course&&s.roomId===id))return "Attendi il rientro del partecipante.";
   if (room.slots.some((s) => s.item)) return "Prima togli macchine e arredi.";
+  if(room.vacancy)pushLog(next,"Ufficio chiuso, ricerca annullata senza rimborso.","info");
   if (next.jobs.some((j) => j.roomId === id)) return "C'è un lotto in corso.";
   releaseBookings(next,id);
   for (const s of next.staff) if (s.roomId === id){
@@ -1280,6 +1297,7 @@ export function roomDecorLayout(g: Game, room: Room) {
   const options: RoomDecorOptions = {
     roomType: room.type, width, depth, height: 1.65+(room.level-1)*.32,
     door, occupied: fixed ? [...occupied,fixed] : occupied,
+    recruiting:!!room.vacancy, missedCoffee:room.type==="cafe"?g.productionReport?.loungeMisses?.[room.id]??0:0,
     booked:room.type==="pilot"&&g.staff.some(s=>s.booking===room.id),
     toolsOut:room.type==="workshop"&&room.serviceLog?.week===g.week,
     shedding:room.type==="power"&&powerReport(g).off.length>0,
@@ -1308,7 +1326,7 @@ export function canBuyRoomDecor(g: Game, roomId: string, decorId: RoomDecorId): 
   const zoneIssue = decorZoneBlock(room.type, def);
   if (zoneIssue) return zoneIssue;
   if (def.tech && !hasTech(g, def.tech)) return `Richiede: ${techDef(def.tech).name}`;
-  if((def.tech==="ideazione"||def.tech==="benessere"||def.tech==="monitoraggio"||def.tech==="manutenzione"||def.tech==="tutoraggio"||def.tech==="didattica"||def.tech==="turni"||def.tech==="specializzazione")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
+  if((def.tech==="ideazione"||def.tech==="benessere"||def.tech==="monitoraggio"||def.tech==="manutenzione"||def.tech==="tutoraggio"||def.tech==="didattica"||def.tech==="turni"||def.tech==="specializzazione"||def.tech==="selezione"||def.tech==="pause")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
   if ((room.decor?.length ?? 0) >= MAX_ROOM_DECOR) return `Spazio decori pieno (${MAX_ROOM_DECOR}/${MAX_ROOM_DECOR}).`;
   if (g.cash < def.cost) return `Liquidità insufficiente (serve ${euro(def.cost)}).`;
   if (!decorFitsInRoom(roomDecorLayout(g,room).options, decorId))
@@ -1831,6 +1849,10 @@ function useOf(g: Game, id: TechId) {
       return operationalLevel(g,"smistatore") ? null : "Attiva lo Smistatore con strumento e analista.";
     case "movimentazione":
       return operationalLevel(g,"carrello-compatto") ? null : "Installa il Carrello compatto in un magazzino collegato.";
+    case "selezione":
+      return g.rooms.some(r=>r.type==="hr"&&r.interviewWeek)?null:"Completa una selezione mirata.";
+    case "pause":
+      return g.rooms.some(r=>r.type==="cafe"&&r.coffeeWeek)?null:"Servi una pausa in Caffetteria.";
     case "turni":
       return g.staff.some(s=>s.shift&&g.rooms.some(r=>r.id===s.shift?.room&&shiftBoard(g,r))&&g.staffMotion?.[s.id]?.state==="arrived")?null:"Completa un turno prenotato nel Locale pilota.";
     case "specializzazione":
@@ -1935,6 +1957,7 @@ export function hire(g: Game, id: string) {
   const cost = hireCost(next.candidates[idx]!.skill);
   if (next.cash < cost) return "Cassa insufficiente.";
   const hired = next.candidates.splice(idx, 1)[0]!;
+  delete hired.shortlist;
   hired.leave = 0;
   postCash(next, "staff", -(cost));
   next.staff.push(hired);
@@ -2287,9 +2310,11 @@ export function dutyOf(g: Game, member: Staff) {
   if((member.role==="operator"||member.role==="qa")&&motion?.state==="blocked")return "Percorso interrotto: collega la stanza e libera il passaggio.";
   const rest=g.productionReport?.week===g.week?g.productionReport.staffRestTime?.[member.id]??0:0;
   const visit=g.productionReport?.week===g.week?g.productionReport.staffLoungeVisits?.[member.id]:undefined;
+  if(room.type==="hr")return room.vacancy?"Selezione · "+ROLE_LABEL[room.vacancy]:"Ufficio personale · colloqui";
+  if(room.type==="cafe")return "Caffetteria · servizio rapido";
   if(room.type==="workshop")return room.serviceLog?.week===g.week&&room.serviceLog.worker===member.id?"Intervento completato · "+room.serviceLog.target:"Tecnico in Officina · "+workshopPlan(g,room).status;
   if(visit?.reading)return `Lettura · ${visit.reading} · ${Math.round(rest*100)}% del turno. Recupero lordo ${Math.round(visit.recovery*rest)} energia e +${visit.readingBonus} morale (massimo 100).`;
-  if(visit)return `Ultima settimana: pausa in ${g.rooms.find(r=>r.id===visit.roomId)?.type==="canteen"?"mensa":"sala relax"}. Recupero ${Math.round(visit.recovery*rest)} energia prima degli altri effetti.`;
+  if(visit)return `Ultima settimana: pausa in ${visit.quick?"caffetteria":g.rooms.find(r=>r.id===visit.roomId)?.type==="canteen"?"mensa":"sala relax"}. Recupero ${Math.round(visit.recovery*rest)} energia prima degli altri effetti.`;
   if(rest>0)return `Ultima settimana: pausa di recupero (${Math.round(rest*100)}% del tempo). ${member.resting?"Sta recuperando energia.":"Pronto a riprendere."}`;
   const actual=g.productionReport?.week===g.week?g.productionReport.work?.filter(w=>w.roomId===room.id&&(w.staffId===member.id||w.supportIds.includes(member.id))):undefined;
   if(actual?.length){
@@ -3102,7 +3127,11 @@ export function qcServiceBudget(g:Game,room:Room,actualWeek=false,rest:RestPlan=
 /** Connected seats are reserved once per week. Coffee changes recovery, never capacity. */
 export function loungeSeats(g:Game):LoungeSeat[]{
   const seats:LoungeSeat[]=[];
-  for(const room of g.rooms.filter(r=>(r.type==="lounge"||r.type==="canteen")&&roomOnline(g,r)&&r.halt<=0)){
+  for(const room of g.rooms.filter(r=>(r.type==="lounge"||r.type==="canteen"||r.type==="cafe")&&roomOnline(g,r)&&r.halt<=0)){
+    if(room.type==="cafe"){
+      if(!serviceBlock(g,room))seats.push({roomId:room.id,stationIndex:room.slots.findIndex(s=>s.item?.defId==="banco-rapido"),seat:0,quick:true,recovery:hasMastery(g,"pause")?ESPRESSO_RECOVERY.mastered:ESPRESSO_RECOVERY.base,moraleBonus:3+roomDecorState(g,room).comfort.moraleLift});
+      continue;
+    }
     const coffee=room.slots.some((s,i)=>s.item?.defId==="caffe"&&gearOn(g,room.id,i));
     const food=room.slots.some((s,i)=>s.item?.defId==="bancone-mensa"&&gearOn(g,room.id,i));
     const comfortBonus=roomDecorState(g,room).comfort.moraleLift;
@@ -3466,6 +3495,13 @@ function produce(g: Game) {
   }
   report.waitingQC=g.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length;
   if(needsEnabled)planIdleLoungeVisits(g,seats,staffRestTime,staffLoungeVisits,staffWorkTime,loungeMisses);
+  for(const visit of Object.values(staffLoungeVisits)){
+    if(!visit.quick)continue;
+    const cafe=g.rooms.find(r=>r.id===visit.roomId);
+    if(cafe)cafe.coffeeWeek=g.week;
+    const barista=staffIn(g,visit.roomId,"operator")[0];
+    if(barista)staffWorkTime[barista.id]=Math.min(staffWorkFraction(g,barista.id),visit.rest);
+  }
 }
 
 function staffSkill(g: Game, role: Role, type: RoomType) {
@@ -4056,6 +4092,40 @@ function worldEvent(g: Game) {
   }
 }
 
+export function serviceBlock(g:Game,r:Room){
+  if(r.type!=="hr"&&r.type!=="cafe")return "Servizio non disponibile.";
+  if(!roomOnline(g,r)||r.halt>0)return "Collega la stanza e verifica il servizio.";
+  for(const id of r.type==="hr"?["colloqui","candidature"]:["espresso","banco-rapido"]){
+    if(!r.slots.some((s,i)=>s.item?.defId===id&&gearOn(g,r.id,i)))return "Attiva "+gearDef(id).name+".";
+  }
+  const worker=staffIn(g,r.id,r.type==="hr"?"commercial":"operator")[0];
+  if(!worker)return r.type==="hr"?"Assegna un commerciale.":"Assegna un operatore.";
+  return g.staffMotion?.[worker.id]?.state==="arrived"?null:"In attesa dell’addetto.";
+}
+export function searchFee(g:Game){return hasMastery(g,"selezione")?5000:8000;}
+export function requestCandidates(g:Game,id:string,role:Role):Game|string{
+  const next=structuredClone(g),r=next.rooms.find(r=>r.id===id&&r.type==="hr");
+  if(!r||!hasTech(g,"selezione")||!Object.hasOwn(ROLE_LABEL,role))return "Scegli un ruolo in Ufficio personale.";
+  if(r.vacancy||next.candidates.some(c=>c.shortlist))return "Concludi la selezione in corso.";
+  const blocked=serviceBlock(next,r);
+  if(blocked)return blocked;
+  const fee=searchFee(next);
+  if(g.cash<fee)return "Cassa insufficiente.";
+  r.vacancy=role;
+  postCash(next,"staff",-fee);
+  pushLog(next,"Selezione aperta · "+ROLE_LABEL[role]+" · "+euro(fee),"info");
+  return next;
+}
+function interview(g:Game){
+  const r=g.rooms.find(r=>r.type==="hr"&&r.vacancy);
+  if(!r?.vacancy||serviceBlock(g,r))return;
+  const role=r.vacancy;
+  for(const level of [2,4])g.candidates.push({...person(g,role,level+Math.floor(roll(g.seq+g.week)*2),g.week+2),shortlist:true});
+  delete r.vacancy;
+  r.interviewWeek=g.week;
+  pushLog(g,"Due candidati · "+ROLE_LABEL[role]+" · confrontali in Ufficio personale o in Staff.","good");
+}
+
 function candidates(g: Game) {
   const gone = g.candidates.filter((member) => member.leave > 0 && member.leave < g.week);
   if (gone.length) {
@@ -4068,7 +4138,7 @@ function candidates(g: Game) {
   if (g.stats.batches > 2) pool.push("commercial");
   const role = pool[Math.floor(roll(g.week * 11) * pool.length)]!;
   g.candidates.push(person(g, role, 2 + Math.floor(roll(g.week + g.seq) * 4), g.week + 5));
-  if (g.candidates.length > 5) g.candidates.shift();
+  if (g.candidates.filter(c=>!c.shortlist).length > 5) g.candidates.splice(g.candidates.findIndex(c=>!c.shortlist),1);
 }
 
 export function canRestructure(g: Game): boolean {
@@ -4265,6 +4335,7 @@ export function tick(g: Game) {
   worldEvent(next);
   rivalPress(next);
   candidates(next);
+  interview(next);
   refreshOffers(next, false);
   markGoals(next);
   refreshChapter(next);

@@ -14,7 +14,7 @@ const families={
  welfare:{label:"Benessere",glyph:"clinical"},
 } as const satisfies Record<string,{label:string;glyph:AtelierGlyph}>;
 type Family=keyof typeof families;
-const roomFamily:Record<RoomType,Family>={lounge:"welfare",canteen:"welfare",classroom:"welfare",hq:"infrastructure",gown:"infrastructure",warehouse:"logistics",quarantine:"logistics",cold:"logistics",shipping:"logistics",pilot:"production",plant:"production",pack:"production",sterile:"production",qc:"quality",stability:"quality",discovery:"science",preclinical:"science",phase1:"clinic",phase23:"clinic",regulatory:"science",workshop:"infrastructure",power:"infrastructure",water:"infrastructure"};
+const roomFamily:Record<RoomType,Family>={hr:"welfare",cafe:"welfare",lounge:"welfare",canteen:"welfare",classroom:"welfare",hq:"infrastructure",gown:"infrastructure",warehouse:"logistics",quarantine:"logistics",cold:"logistics",shipping:"logistics",pilot:"production",plant:"production",pack:"production",sterile:"production",qc:"quality",stability:"quality",discovery:"science",preclinical:"science",phase1:"clinic",phase23:"clinic",regulatory:"science",workshop:"infrastructure",power:"infrastructure",water:"infrastructure"};
 type Entry={def:RoomDef;block:string|null};
 function RoomThumbnail({def,furnished=true}:{def:RoomDef;furnished?:boolean}){
  const host=useRef<HTMLDivElement>(null);

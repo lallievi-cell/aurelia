@@ -3,6 +3,7 @@ This is a source-level audit (not human or visual playtest). R0–R1.2 automated
 
 | System | Current evidence / issue | Decision | Package | Acceptance evidence |
 |---|---|---|---|---|
+| Recruitment and coffee | [S5 and S7](implementation/M4a.4.md) | Pay for a targeted shortlist or wait for free applications. Trade a worker for a nearby break. | M4a.4 | Absence, reload, hiring, expiry, equipment, travel and limited capacity |
 | Shifts and qualifications | [P2 and S4](implementation/M4a.3.md) | Reserve staff for one week or invest in a lasting department skill | M4a.3 | Seats, loan, cancellation, reload, replacement, rates and QC cap |
 | Joint courses | [Tutoraggio e Didattica](implementation/M4a.2.md) | Trade department coverage for shared training | M4a.2 | Seats, fees, progression, withdrawal, reload, returns |
 | Power and service | [Infrastructure](implementation/M4a.1.md) | Preview outages, prioritize departments, prevent or repair a fault | M4a.1 | Overload, fallback, paired service order, travel and cost, inspection isolation |

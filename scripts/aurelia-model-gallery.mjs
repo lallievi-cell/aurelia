@@ -66,7 +66,7 @@ try{
    await page.waitForTimeout(500);
    const name="clinical-"+label+".png";await page.screenshot({path:out+"/"+name,fullPage:true,timeout:60000});report.screenshots.push(name);
  }
- for(const [family,ids] of [["office",["banco-qualifiche","postazione-tutor","banco-coppie","scrivania","sala","dossier","brevetti-desk","registro"]],["support",["armadietti","badge","gabbia","baia","gdp"]],["accessories",["transpallet","accettazione","allarme","ipc","vestizione","archivio-stab","banco"]],["clinical-support",["pharmacy","unitdose","biostat","pv","imp","tmf"]]]){
+ for(const [family,ids] of [["office",["colloqui","candidature","espresso","banco-rapido","banco-qualifiche","postazione-tutor","banco-coppie","scrivania","sala","dossier","brevetti-desk","registro"]],["support",["armadietti","badge","gabbia","baia","gdp"]],["accessories",["transpallet","accettazione","allarme","ipc","vestizione","archivio-stab","banco"]],["clinical-support",["pharmacy","unitdose","biostat","pv","imp","tmf"]]]){
    await page.goto("http://127.0.0.1:8081/?family="+family,{waitUntil:"domcontentloaded"});
    await page.locator('body[data-ready="true"]').waitFor({timeout:60000});
    assert.equal(await page.locator(".asset canvas").count(),ids.length);
