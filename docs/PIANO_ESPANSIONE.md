@@ -1,5 +1,7 @@
 # Aurelia · Piano di espansione del campus e della ricerca
 
+**Revisione del 21 dicembre 2026.** La [matrice di campagna](CAMPAGNA_75.md) è il riferimento aggiornato per quantità, ordine dei rilasci, costi proposti e dipendenze. Le sezioni sotto conservano la motivazione e la cronologia delle scelte. In caso di differenze sul numero di stanze o sulle fasi, seguire la matrice. Il catalogo in gioco è riportato nell'[inventario](CONTENT_INVENTORY.md).
+
 **Decisioni del 20 dicembre 2026 · riferimento per M3–M8 · base verificata [550c0b1](https://github.com/lallievi-cell/aurelia/commit/550c0b1424a3ad8bc494ea04521f6ef69f803b0d).**
 
 Luca vuole che due aziende possano diventare profondamente diverse per stanze, persone, ricerca e fonti di reddito. Una può puntare sui volumi, una sulla puntualità e sull'affidabilità, una sulle proprie invenzioni. Il giocatore deve capire sul campus che cosa ha ottenuto investendo in una tecnologia.
@@ -72,9 +74,9 @@ Come riferimento iniziale, provare 24–32 oggetti distinti nel primo scenario, 
 
 ## 5. Albero tecnologico · sette aree
 
-**Direzione approvata.** Preparare il disegno durante M3.4 e realizzare la migrazione in M5.1. La vecchia proposta a tre rami è superata per la campagna completa. Produzione, Qualità e Ricerca restano i tre percorsi da presentare per primi. Il codice di partenza usa quattro rami. In [M3.4a](implementation/M3.4a.md) il catalogo usa già i sette ambiti. La tabella dei prerequisiti fra ambiti nella scheda di implementazione serve per ridisegnare le connessioni sullo schermo in M5.1.
+**Direzione approvata.** La migrazione grafica a sette corsie prevista in M5.1 è stata anticipata in M3.4g. La vecchia proposta a tre rami è superata per la campagna completa. Produzione, Qualità e Ricerca restano i tre percorsi da presentare per primi. I dati storici conservano quattro rami per compatibilità. In [M3.4a](implementation/M3.4a.md) il catalogo usa già i sette ambiti. La tabella dei prerequisiti fra ambiti nella scheda di implementazione serve per ridisegnare le connessioni sullo schermo in M5.1.
 
-L'obiettivo indicativo è **50–70 tecnologie totali** nella campagna, comprese quelle conservate. La prima mappa ne presenta un sottoinsieme. I 20–26 nodi del vecchio piano sono una possibile selezione iniziale. Ampliare solo se ogni nuovo nodo offre una scelta, un oggetto, un'azione o una capacità utilizzabile.
+L'obiettivo di progetto è **75 tecnologie totali**, comprese le 29 della M3.4i. La prima mappa ne presenta un sottoinsieme. I 20–26 nodi del vecchio piano sono una possibile selezione iniziale. Ampliare solo se ogni nuovo nodo offre una scelta, un oggetto, un'azione o una capacità utilizzabile.
 
 | Area futura | ID attuali da conservare e riclassificare | Estensioni candidate in ordine di profondità | Scelta per il giocatore |
 | --- | --- | --- | --- |
@@ -138,6 +140,8 @@ Prima di creare un nuovo ID, indicare in una scheda di implementazione la scelta
 - Registrare nel documento di stato il risultato della PR e della pubblicazione, con il prossimo passo. Se una verifica è già coperta dalla CI sul medesimo codice, concentrare le prove locali sui casi nuovi e sugli errori riproducibili.
 
 ## 8. Registro delle decisioni
+
+**21 dicembre 2026 · Revisione prima della M3.4j.** [Campagna estesa](CAMPAGNA_75.md). I 31 nodi residui del primo piano sono conservati. Aggiunti 15 candidati e censiti gli acquisti. Prima consegna R2 Ideazione. I prezzi sono ipotesi e le stanze richiedono convalida attraverso il gioco.
 
 **20 dicembre 2026.** Luca ha approvato di procedere con l'espansione integrata di stanze, oggetti, tecnologia e ricerca. Anticipare il disegno dell'albero a M3.4 per evitare oggetti privi di uno sblocco utile. Organizzare la campagna in sette aree e collegare in M5 i ricavi dei prodotti propri alle risorse reali del campus. Le quantità indicate restano obiettivi da calibrare. Rimangono aperte le scelte sui costi finali, la conversione delle campagne esistenti e quali servizi richiedano davvero una stanza dedicata.
 

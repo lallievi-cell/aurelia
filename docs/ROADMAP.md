@@ -1,4 +1,16 @@
 # AURELIA — Master roadmap v3.0
+
+## Priorità dal 21 dicembre 2026
+
+Ultima versione giocabile alla revisione [M3.4i](implementation/M3.4i.md). Per le aggiunte di contenuto prevale l'[ordine di lavoro della campagna](CAMPAGNA_75.md#ordine-di-lavoro). Ogni fase è un insieme di consegne da verificare separatamente. Le attività trasversali di economia, grafica, accessibilità e collaudo restano attive.
+
+1. **M3.4j.1** · R2 Ideazione, Lavagna idee, Portaschede e cinque decorazioni. Primo test del percorso R&S prima di M5.
+2. **M3.4j.2** · S3 Benessere, Angolo lettura, Leggio riviste e cinque decorazioni.
+3. **M4a.1** · I1 Monitoraggio e I2 Manutenzione, prima nuova stanza candidata con l'Officina. Confrontare servizio interno ed esterno.
+4. **M4–M6** · Seguire gli altri nodi, le attività e i criteri di prova della matrice. M7 e M8 mantengono le verifiche di qualità e di scenario.
+
+## Storico
+
 2026-12-15. Supersedes R0–R8 ordering; preserves completed work. GDD.md is the gameplay contract; SYSTEMS_MATRIX.md traces existing systems. Work package means design acceptance + code + visual/UX + verification + release evidence. No arbitrary percentage progress; status: proposed, active, coded, automated-pass, playtested, released. Release coherent increments to existing Pages URL after gates; not every intermediate commit. Dependency graph: M0 → M1 → M2 → M3; M4 builds on M1–3; M5 builds on M2–4; M6 integrates M1–5; M7 runs throughout, full polish after slice; M8 after M6/M7; M9 final. Critical path first complete scenario, then campaign. Never start multiple large rewrites at once.
 
 ## Aggiornamento del 20 dicembre 2026
