@@ -1,6 +1,7 @@
 import type { Game, Staff } from "@/tycoon/model";
 import { STEPS_PER_WEEK, staffWorkFraction, staffRestRoundTrip, recordStaffRestTrip } from "@/tycoon/engine/staffMotion";
 
+export const ESPRESSO_RECOVERY={base:155,mastered:175} as const;
 export const NEEDS={workDrain:6,travelDrain:4,idleRecovery:5,restRecovery:28,breakStart:35,breakEnd:75,emergency:15,moraleRate:0.1} as const;
 const bound=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
 const finite=(n:unknown,fallback:number)=>typeof n==="number"&&Number.isFinite(n)?n:fallback;
@@ -28,7 +29,7 @@ export function arrivedWorkTime(remaining:number,spent:number,available:number):
 }
 export function nextNeeds(staff:Pick<Staff,"energy"|"morale">,time:StaffWeekTime,recovery:number=NEEDS.restRecovery,moraleBonus=0){
   const t=staffWeekTime(time.work,time.travel,time.rest);
-  const energy=bound(energyOf(staff)-NEEDS.workDrain*t.work-NEEDS.travelDrain*t.travel+NEEDS.idleRecovery*t.idle+bound(finite(recovery,NEEDS.restRecovery),NEEDS.restRecovery,120)*t.rest,0,100);
+  const energy=bound(energyOf(staff)-NEEDS.workDrain*t.work-NEEDS.travelDrain*t.travel+NEEDS.idleRecovery*t.idle+bound(finite(recovery,NEEDS.restRecovery),NEEDS.restRecovery,ESPRESSO_RECOVERY.mastered)*t.rest,0,100);
   const target=bound(75+5*t.idle+5*t.rest+bound(finite(moraleBonus,0),0,8)*t.rest-10*Math.max(0,35-energy)/35,65,88);
   const morale=bound(moraleOf(staff)+(target-moraleOf(staff))*NEEDS.moraleRate,0,100);
   return {energy,morale};

@@ -4,7 +4,7 @@ Base main 632a82f dopo [PR 192](https://github.com/lallievi-cell/aurelia/pull/19
 
 **Prova** — Costruire Ufficio personale e Caffetteria. Installare le due postazioni in ciascuna e assegnare rispettivamente un commerciale e un operatore. Da Staff → candidati → Ufficio personale cercare un ruolo e confrontare i profili la settimana successiva. Da Staff → Benessere aprire la Caffetteria e controllare il servizio dopo una pausa. [Regole e prezzi](implementation/M4a.4.md).
 
-**Modifiche** — Modello, percorsi e recupero, assunzioni, confronto, schede, scena, modelli, anteprime arredate, ingombri, test e documenti. 394 test locali, typecheck, controllo ingombri, build sviluppo e Pages. Prova con Chromium a 390×844 e 1366×768 su campus predisposto, ricerca, ricarica, confronto, assunzione e pausa. Nessun dispositivo fisico. Da calibrare l’impatto economico dei due addetti nelle partite lunghe. Segue C1 Clienti ricorrenti.
+**Modifiche** — Modello, percorsi e recupero, assunzioni, confronto, schede, scena, modelli, anteprime arredate, ingombri, test e documenti. 395 test locali, inclusa energia a fine turno prima e dopo il perfezionamento, typecheck, controllo ingombri, build sviluppo e Pages. Prova con Chromium a 390×844 e 1366×768 su campus predisposto, ricerca, ricarica, confronto, assunzione e pausa. Nessun dispositivo fisico. Da calibrare l’impatto economico dei due addetti nelle partite lunghe. Segue C1 Clienti ricorrenti.
 
 ## 2026-12-21 — M4a.3 · P2 Piano turni e S4 Specializzazione
 

@@ -19,7 +19,7 @@ import { DECOR_CATALOG, MAX_ROOM_DECOR, decorDef, decorQualityBonus, decorZoneBl
 import { addFloating } from "@/tycoon/floating";
 import { type FinanceState, type InvestmentRound, initialFinanceState, calculateCreditRating, roundEquityPercent, dilutedFounderOwnership } from "@/tycoon/finance";
 import { type DecisionEvent, DECISION_EVENTS } from "@/tycoon/events";
-import { welfareCapacity, normalizeNeeds, updateStaffNeeds, arrivedWorkTime, planStaffRest, planIdleLoungeVisits, serviceTime, serviceEfficiency, type RestPlan, type LoungeSeat, type LoungeVisit } from "@/tycoon/engine/staffNeeds";
+import { ESPRESSO_RECOVERY, welfareCapacity, normalizeNeeds, updateStaffNeeds, arrivedWorkTime, planStaffRest, planIdleLoungeVisits, serviceTime, serviceEfficiency, type RestPlan, type LoungeSeat, type LoungeVisit } from "@/tycoon/engine/staffNeeds";
 import { type VeteranPerk, grantStaffWorkXP, xpForSkill } from "@/tycoon/staff_xp";
 import { calculateEnterpriseValuation, currentRank, RANKS } from "@/tycoon/valuation";
 import { ACHIEVEMENTS_LIST } from "@/tycoon/achievements";
@@ -3129,7 +3129,7 @@ export function loungeSeats(g:Game):LoungeSeat[]{
   const seats:LoungeSeat[]=[];
   for(const room of g.rooms.filter(r=>(r.type==="lounge"||r.type==="canteen"||r.type==="cafe")&&roomOnline(g,r)&&r.halt<=0)){
     if(room.type==="cafe"){
-      if(!serviceBlock(g,room))seats.push({roomId:room.id,stationIndex:room.slots.findIndex(s=>s.item?.defId==="banco-rapido"),seat:0,quick:true,recovery:hasMastery(g,"pause")?175:155,moraleBonus:3+roomDecorState(g,room).comfort.moraleLift});
+      if(!serviceBlock(g,room))seats.push({roomId:room.id,stationIndex:room.slots.findIndex(s=>s.item?.defId==="banco-rapido"),seat:0,quick:true,recovery:hasMastery(g,"pause")?ESPRESSO_RECOVERY.mastered:ESPRESSO_RECOVERY.base,moraleBonus:3+roomDecorState(g,room).comfort.moraleLift});
       continue;
     }
     const coffee=room.slots.some((s,i)=>s.item?.defId==="caffe"&&gearOn(g,room.id,i));

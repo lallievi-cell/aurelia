@@ -4419,3 +4419,21 @@ test("S5 and S7 furnished rooms advertise unique functional supports",()=>{
     assert.equal(typeof model.buyRoomDecor(withSupport,id,key),"string");
   }
 });
+test("S7 actual end-of-week energy uses the espresso rate before and after mastery",()=>{
+  const {g}=serviceCampus();
+  const op=g.staff.find(s=>s.role==="operator"&&serviceRoom(g,s.roomId)?.type==="pilot");
+  function check(game,rate){
+    pupil(game,op.id).energy=25;
+    const next=model.tick(game),report=next.productionReport;
+    const visit=report.staffLoungeVisits[op.id];
+    assert.ok(visit.quick);
+    const {travel,rest}=visit;
+    const work=report.staffWorkTime[op.id]??0;
+    const expected=25-6*work-4*travel+5*(1-work-travel-rest)+rate*rest;
+    assert.ok(Math.abs(pupil(next,op.id).energy-expected)<1e-6);
+    return next;
+  }
+  const ordinary=check(g,155);
+  const improved=check(model.masterTech(ordinary,"pause"),175);
+  assert.ok(pupil(improved,op.id).energy>pupil(ordinary,op.id).energy);
+});
