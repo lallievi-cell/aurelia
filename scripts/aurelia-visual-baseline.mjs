@@ -76,7 +76,7 @@ async function capture(page,result,label){
   assert.ok(stats.roomEnvelopes.every(e=>e.sides===4&&e.cutaways.length===2),"four wall kits with two visible upper walls at diagonal");
   assert.equal(stats.roomEnvelopes.filter(e=>e.door!==null).length,stats.corridors.thresholds,"doors and corridor thresholds agree");
   assert.ok(stats.roomEnvelopes.every(e=>typeof e.character==="string"&&e.detailCount>0),"all live rooms have distinct wall character and flush detail");
-  const expectedFamily={hq:"office",regulatory:"office",lounge:"office",canteen:"office",classroom:"office",warehouse:"logistics",quarantine:"logistics",cold:"logistics",shipping:"logistics",pack:"logistics",pilot:"cleanroom",plant:"cleanroom",sterile:"cleanroom",qc:"research",stability:"research",discovery:"research",preclinical:"research",phase1:"research",phase23:"research",workshop:"utility",power:"utility",water:"utility",gown:"changing"};
+  const expectedFamily={hq:"office",regulatory:"office",lounge:"office",hr:"office",cafe:"office",canteen:"office",classroom:"office",warehouse:"logistics",quarantine:"logistics",cold:"logistics",shipping:"logistics",pack:"logistics",pilot:"cleanroom",plant:"cleanroom",sterile:"cleanroom",qc:"research",stability:"research",discovery:"research",preclinical:"research",phase1:"research",phase23:"research",workshop:"utility",power:"utility",water:"utility",gown:"changing"};
   assert.deepEqual(stats.roomEnvelopes.map(e=>e.character).sort(),game.rooms.map(r=>expectedFamily[r.type]).sort(),"room families match actual saved campus at every stage");
   const starterRooms=game.rooms.filter(r=>["hq","warehouse","pilot","qc"].includes(r.type));
   assert.deepEqual(stats.interiors.map(i=>i.roomId).sort(),starterRooms.map(r=>r.id).sort(),"starter interiors attached to live rooms");
@@ -90,7 +90,7 @@ async function capture(page,result,label){
     }
   }
   assert.ok(stats.interiors.some(i=>i.placement),"at least one safe starter furnishing visible");
-  const expectedFloor={hq:"timber",regulatory:"timber",lounge:"timber",canteen:"terrazzo",classroom:"timber",warehouse:"industrial",shipping:"industrial",pack:"industrial",quarantine:"industrial",pilot:"resin",plant:"resin",sterile:"resin",cold:"resin",qc:"terrazzo",discovery:"terrazzo",preclinical:"terrazzo",stability:"terrazzo",phase1:"vinyl",phase23:"vinyl",gown:"vinyl",workshop:"rubber",power:"rubber",water:"rubber"};
+  const expectedFloor={hq:"timber",regulatory:"timber",lounge:"timber",hr:"timber",cafe:"terrazzo",canteen:"terrazzo",classroom:"timber",warehouse:"industrial",shipping:"industrial",pack:"industrial",quarantine:"industrial",pilot:"resin",plant:"resin",sterile:"resin",cold:"resin",qc:"terrazzo",discovery:"terrazzo",preclinical:"terrazzo",stability:"terrazzo",phase1:"vinyl",phase23:"vinyl",gown:"vinyl",workshop:"rubber",power:"rubber",water:"rubber"};
   assert.deepEqual(stats.floors.map(f=>f.roomId).sort(),game.rooms.map(r=>r.id).sort(),"all live room floors reported");
   for(const f of stats.floors)assert.equal(f.finish,expectedFloor[game.rooms.find(r=>r.id===f.roomId).type],"correct functional floor finish");
   assert.equal(stats.roomSigns.length,game.rooms.length*2,"two architectural signs per room");

@@ -51,9 +51,9 @@ export function updateStaffNeeds(g:Game){
 
 export type RestPlan=Record<string,number>;
 export function welfareCapacity(id?:string){
-  return id==="angolo-lettura"||id==="poltrona"?1:id==="divano"?2:id==="tavolo-mensa"?4:0;
+  return id==="banco-rapido"||id==="angolo-lettura"||id==="poltrona"?1:id==="divano"?2:id==="tavolo-mensa"?4:0;
 }
-export type LoungeSeat={roomId:string;stationIndex:number;seat:number;recovery:number;reading?:string;readingBonus?:number;moraleBonus?:number};
+export type LoungeSeat={quick?:boolean;roomId:string;stationIndex:number;seat:number;recovery:number;reading?:string;readingBonus?:number;moraleBonus?:number};
 function readingPriority(s:Staff,seat:LoungeSeat){return seat.reading&&moraleOf(s)<75?1:0;}
 // The best reachable but occupied option counts only when no useful alternative
 // exists. A miss does not reduce service or reserve anything for the next turn.
@@ -76,7 +76,7 @@ export function planStaffRest(g:Game,seats:LoungeSeat[]=[],visits:Record<string,
   const groups=new Map<string,Staff[]>();
   for(const s of g.staff){
     if(s.role!=="operator"&&s.role!=="qa")continue;
-    if(s.course||g.rooms.some(r=>r.type==="workshop"&&r.id===s.roomId))continue;
+    if(s.course||g.rooms.some(r=>(r.type==="workshop"||r.type==="cafe")&&r.id===s.roomId))continue;
     s.resting=!!s.roomId&&wantsRest(energyOf(s),s.resting===true);
     if(!s.roomId||staffWorkFraction(g,s.id)<=0)continue;
     const key=s.roomId+":"+s.role;
@@ -102,7 +102,7 @@ export function planStaffRest(g:Game,seats:LoungeSeat[]=[],visits:Record<string,
       const ceiling=available*(backup?1:0.65);
       const priorTravel=1-available;
       const toTarget=(NEEDS.breakEnd-energyOf(s)+NEEDS.workDrain*available+NEEDS.travelDrain*priorTravel+(seat.recovery+NEEDS.travelDrain)*travel)/(seat.recovery+NEEDS.workDrain);
-      const pause=Math.min(ceiling,Math.max(reserved,toTarget));
+      const pause=seat.quick?Math.min(.30+travel,.65,ceiling,toTarget):Math.min(ceiling,Math.max(reserved,toTarget));
       const rest=pause-travel;
       // Compare recovery per reserved service time to local rest of equal duration.
       const gain=seat.recovery*rest-NEEDS.travelDrain*travel-NEEDS.restRecovery*pause;
@@ -133,7 +133,7 @@ export function planIdleLoungeVisits(g:Game,seats:LoungeSeat[],rest:RestPlan,vis
   const key=(v:LoungeSeat)=>v.roomId+":"+v.stationIndex+":"+v.seat;
   const used=new Set(Object.values(visits).map(key));
   const reservedSeats=new Set(seats.filter(s=>used.has(key(s))));
-  const crew=g.staff.filter(s=>!s.course&&!g.rooms.some(r=>r.type==="workshop"&&r.id===s.roomId)&&(s.role==="operator"||s.role==="qa")&&s.roomId&&!(rest[s.id]>0)&&!visits[s.id]&&staffWorkFraction(g,s.id)>0)
+  const crew=g.staff.filter(s=>!s.course&&!g.rooms.some(r=>(r.type==="workshop"||r.type==="cafe")&&r.id===s.roomId)&&(s.role==="operator"||s.role==="qa")&&s.roomId&&!(rest[s.id]>0)&&!visits[s.id]&&staffWorkFraction(g,s.id)>0)
     .sort((a,b)=>energyOf(a)-energyOf(b)||a.id.localeCompare(b.id));
   for(const s of crew){
     const available=staffWorkFraction(g,s.id),worked=Math.min(available,Math.max(0,work[s.id]??0));
@@ -145,7 +145,7 @@ export function planIdleLoungeVisits(g:Game,seats:LoungeSeat[],rest:RestPlan,vis
       if(!paths.has(seat.roomId))paths.set(seat.roomId,staffRestRoundTrip(g,s.id,seat.roomId));
       const path=paths.get(seat.roomId);if(!path)return [];
       const travel=path.length/STEPS_PER_WEEK;
-      const duration=Math.min(idle-travel,(85-projected+(NEEDS.travelDrain+NEEDS.idleRecovery)*travel)/(seat.recovery-NEEDS.idleRecovery));
+      const duration=Math.min((seat.quick?Math.min(.30+travel,.65,idle):idle)-travel,(85-projected+(NEEDS.travelDrain+NEEDS.idleRecovery)*travel)/(seat.recovery-NEEDS.idleRecovery));
       const gain=(seat.recovery-NEEDS.idleRecovery)*duration-(NEEDS.travelDrain+NEEDS.idleRecovery)*travel;
       return duration>=0.08&&gain>=5?[{seat,path,travel,duration,gain}]:[];
     }).sort((a,b)=>readingPriority(s,b.seat)-readingPriority(s,a.seat)||b.gain-a.gain||a.travel-b.travel||key(a.seat).localeCompare(key(b.seat)));

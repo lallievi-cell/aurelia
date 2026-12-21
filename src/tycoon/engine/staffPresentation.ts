@@ -54,6 +54,13 @@ export function staffPresentation(g:Game):StaffPresentation[]{
       row.pose="working";
       return row;
     }
+    const serviceRoom=g.rooms.find(r=>r.id===s.roomId&&(r.type==="cafe"||r.type==="hr"));
+    if(serviceRoom){
+      const busy=serviceRoom.type==="hr"?serviceRoom.vacancy||serviceRoom.interviewWeek===g.week:Object.values(g.productionReport?.staffLoungeVisits??{}).some(v=>v.roomId===serviceRoom.id);
+      const station=serviceRoom.slots.findIndex(slot=>slot.item?.defId===(serviceRoom.type==="hr"?"candidature":"espresso"));
+      if(busy&&station>=0&&gearOn(g,serviceRoom.id,station)){row.pose="working";row.stationIndex=station;}
+      return row;
+    }
     const shop=g.rooms.find(r=>r.type==="workshop"&&r.id===s.roomId);
     if(shop?.serviceLog?.week===g.week&&shop.serviceLog.worker===s.id){
       const bench=shop.slots.findIndex(slot=>slot.item?.defId==="banco-riparazioni");

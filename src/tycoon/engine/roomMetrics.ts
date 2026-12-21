@@ -13,7 +13,7 @@ export function roomMetrics(g:Game,room:Room){
  const phases=production&&work?{reaction:work.filter(w=>w.phase==="reazione").reduce((n,w)=>n+w.amount,0),filtration:work.filter(w=>w.phase==="filtro").reduce((n,w)=>n+w.amount,0)}:null;
  const delivered=production&&report?report.deliveries.filter(d=>d.roomId===room.id):null;
  const qc=room.type==="qc"?qcServiceBudget(g,room):null;
- const welfare=room.type==="lounge"||room.type==="canteen";
+ const welfare=room.type==="lounge"||room.type==="canteen"||room.type==="cafe";
  const seats=welfare?loungeSeats(g).filter(s=>s.roomId===room.id):null;
  const visits=welfare&&report?.staffLoungeVisits?Object.values(report.staffLoungeVisits).filter(v=>v.roomId===room.id):null;
  return {

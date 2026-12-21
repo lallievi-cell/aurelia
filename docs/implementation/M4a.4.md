@@ -1,0 +1,7 @@
+# M4a.4 · Selezione mirata e Pause brevi
+
+S5 dopo Formazione, 55.000 € e 6 punti. Apri un Ufficio personale (45.000 €, 900 € a settimana), assegna un commerciale e installa Banco colloqui e Terminale candidature. Per 8.000 € chiedi due profili dello stesso ruolo. Arrivano al prossimo cambio se il selezionatore è presente e le postazioni funzionano. Le assenze sospendono la pratica. Finché i profili restano disponibili puoi confrontarli o assumerli dalla lista Staff. Restano valide le normali spese di assunzione e i limiti di organico. La ricerca spontanea continua senza spese. Una sola rosa mirata alla volta. Perfezionamento a 5.000 € per ricerca.
+
+S7 dopo Benessere, 65.000 € e 7 punti. Apri una Caffetteria (35.000 €, 750 € a settimana) vicino alle linee e assegna un operatore. Una Macchina espresso alimentata e un Banco servizio rapido offrono una pausa per turno, al massimo il 30% della settimana al banco e il 65% complessivo incluso il viaggio. Il recupero rapido favorisce percorsi brevi. Il perfezionamento aumenta il recupero da 155 a 175 per settimana equivalente. La Mensa mantiene quattro coperti per tavolo e le pause lunghe. Confronta clienti serviti e occasioni perse.
+
+Le anteprime arredate mostrano le due postazioni. La Bacheca posizioni e la Mensola tazze sono supporti facoltativi. Verificare assenza e rientro, ricarica, candidature spontanee, assunzione, interruzione elettrica, distanza e capienza.

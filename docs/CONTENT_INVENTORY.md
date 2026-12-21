@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## M4a.4 · 21 dicembre 2026
+
+**25 stanze**, **83 attrezzature**, **39 tecnologie**, **24 decorazioni** e **10 supporti**. [Selezione mirata e Pause brevi](implementation/M4a.4.md) aggiungono Ufficio personale con Banco colloqui, Terminale candidature e Bacheca posizioni, Caffetteria con Macchina espresso, Banco servizio rapido e Mensola tazze. Restano 36 tecnologie per il traguardo di 75.
+
 ## M4a.3 · 21 dicembre 2026
 
 **23 stanze**, **79 attrezzature**, **37 tecnologie**, **24 decorazioni** e **8 supporti**. [Piano turni e Specializzazione](implementation/M4a.3.md) aggiungono Tabellone turni e Orologio di reparto al Locale pilota, Banco qualifiche e Albo competenze in Aula. Restano 38 tecnologie per il traguardo di 75.

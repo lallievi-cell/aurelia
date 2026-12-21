@@ -304,7 +304,7 @@ export function attachWallDecor(envelopeRoot: THREE.Group, o: RoomDecorOptions):
     g.position.set(p.x, p.y, p.inside * (WALL_THICKNESS / 2 + 0.014));
     if (p.inside < 0) g.rotation.y = Math.PI;
 
-    if (["shiftClock","register","badges","handouts","gridPanel","toolWall","cog","enamel","patent","factoryClock","cageLight","magazines","moon","bookends","cards","insight","orbit","mobile","geometry","hourglass"].includes(p.kind)) {
+    if (["vacancy","cups","shiftClock","register","badges","handouts","gridPanel","toolWall","cog","enamel","patent","factoryClock","cageLight","magazines","moon","bookends","cards","insight","orbit","mobile","geometry","hourglass"].includes(p.kind)) {
       const tile=(w:number,h:number,x:number,y:number,z:number,color:string,angle=0)=>{
         const m=new THREE.Mesh(c.rbox(w,h,.014,.003),c.mat(color));
         m.position.set(x,y,z);m.rotation.z=angle;g.add(m);
@@ -314,7 +314,19 @@ export function attachWallDecor(envelopeRoot: THREE.Group, o: RoomDecorOptions):
         m.rotation.x=Math.PI/2;m.position.set(x,y,z);g.add(m);
       };
       const ink="#183d50",mint="#4ba999",ivory="#fff2cf",honey="#f6af3b",red="#d9544c";
-      if(p.kind==="shiftClock"){
+      if(p.kind==="cups"){
+        tile(.49,.043,0,-.077,.036,honey);
+        for(let i=0;i<3;i++){
+          const x=(i-1)*.15;
+          tile(.093,.102,x,.001,.04,i<(o.missedCoffee??0)?red:ivory);
+          tile(.035,.045,x+.055,.009,.043,ink);
+        }
+      }else if(p.kind==="vacancy"){
+        tile(.49,.342,0,0,0,ink);
+        tile(.438,.26,0,0,.025,ivory);
+        disk(.063,-.119,.022,.043,o.recruiting?honey:mint);
+        for(const y of [-.037,.018,.074])tile(.169,.023,.081,y,.045,ink);
+      }else if(p.kind==="shiftClock"){
         tile(.48,.30,0,0,0,ink);
         disk(.12,-.087,0,.018,ivory);
         tile(.02,.104,-.087,.048,.036,ink);tile(.082,.022,-.055,0,.039,red);

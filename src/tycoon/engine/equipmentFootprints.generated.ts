@@ -104,6 +104,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "rotors": 0
     }
   ],
+  "banco-rapido": [
+    {
+      "width": 1.41,
+      "depth": 0.99,
+      "height": 1.11,
+      "rotors": 0
+    }
+  ],
   "banco-riparazioni": [
     {
       "width": 1.41,
@@ -198,6 +206,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "rotors": 0
     }
   ],
+  "candidature": [
+    {
+      "width": 1.41,
+      "depth": 0.99,
+      "height": 1.11,
+      "rotors": 0
+    }
+  ],
   "cappa": [
     {
       "width": 1.4,
@@ -246,6 +262,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "rotors": 0
     }
   ],
+  "colloqui": [
+    {
+      "width": 1.41,
+      "depth": 1.08,
+      "height": 1.16,
+      "rotors": 0
+    }
+  ],
   "divano": [
     {
       "width": 1.45,
@@ -279,6 +303,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "width": 1.41,
       "depth": 0.99,
       "height": 1.48,
+      "rotors": 0
+    }
+  ],
+  "espresso": [
+    {
+      "width": 1.41,
+      "depth": 0.99,
+      "height": 1.35,
       "rotors": 0
     }
   ],
