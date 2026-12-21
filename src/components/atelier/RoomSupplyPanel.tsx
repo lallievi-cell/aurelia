@@ -22,7 +22,7 @@ export function RoomSupplyPanel({ game, room, visit }: Props) {
     return <button key={destination.id} type="button" className="min-h-11 rounded-xl border border-line bg-paper p-2 text-left"
       onClick={() => visit(destination.id)}>
       <strong>{roomDef(destination.type).name}{number} · {route.steps} passi →</strong>
-      <span className="block">{route.materials.map(k => MAT_LABEL[k]).join(", ")}{route.trolley && " · Transpallet"}</span>
+      <span className="block">{route.materials.map(k => MAT_LABEL[k]).join(", ")}{route.trolley && " · Transpallet"}{route.compact && " · Carrello compatto"}</span>
       <small>{job ? "Ordine di " + job.client : "Percorso disponibile"} · {route.saving ? "Tempo sulla tratta −" + percent(route.saving) : "Tempi standard"}</small>
     </button>;
   }));
@@ -49,6 +49,7 @@ export function RoomSupplyPanel({ game, room, visit }: Props) {
   return <section className="aurelia-service-context text-sm" data-testid="room-supply">
     <h3>{depot ? "Linee servite" : "Rifornimento materiali"}</h3>
     {current && current.saving > 0 && <strong>Prima fase · {percent(current.saving)} di tempo in meno</strong>}
+    {depot&&room.slots.some(s=>s.item?.defId==="carrello-compatto")&&<p data-testid="compact-range">Carrello compatto · entro {game.mastered.includes("movimentazione")?BALANCE.production.supply.compactMasterySteps:BALANCE.production.supply.compactSteps} passi · altri 3 punti percentuali di risparmio sulla tratta.</p>}
     {links}
     <p>{advice()}</p>
   </section>;

@@ -32,8 +32,8 @@ try{
  }
  await page.goto("http://127.0.0.1:8081/?family=analytical",{waitUntil:"domcontentloaded"});
  await page.locator('body[data-ready="true"]').waitFor({timeout:60000});
- assert.equal(await page.locator(".asset canvas").count(),5);
- for(const id of ["archivio-ricerca","lcms","micro","climatica","saggi"])assert.equal(await page.locator('[data-asset="'+id+'"] canvas').count(),1);
+ assert.equal(await page.locator(".asset canvas").count(),6);
+ for(const id of ["smistatore","archivio-ricerca","lcms","micro","climatica","saggi"])assert.equal(await page.locator('[data-asset="'+id+'"] canvas').count(),1);
  for(const [label,action] of [["idle",null],["working","Al lavoro"],["offline","Non operativo"],["reverse","Ruota vista"]]){
    if(action)await page.getByRole("button",{name:action,exact:true}).click();
    await page.waitForTimeout(500);
@@ -41,8 +41,8 @@ try{
  }
  await page.goto("http://127.0.0.1:8081/?family=logistics",{waitUntil:"domcontentloaded"});
  await page.locator('body[data-ready="true"]').waitFor({timeout:60000});
- assert.equal(await page.locator(".asset canvas").count(),6);
- for(const id of ["scaffale","freezer","trasformatore","generatore","pw","wfi"])assert.equal(await page.locator('[data-asset="'+id+'"] canvas').count(),1);
+ assert.equal(await page.locator(".asset canvas").count(),7);
+ for(const id of ["carrello-compatto","scaffale","freezer","trasformatore","generatore","pw","wfi"])assert.equal(await page.locator('[data-asset="'+id+'"] canvas').count(),1);
  for(const [label,action] of [["idle",null],["working","Al lavoro"],["offline","Non operativo"],["reverse","Ruota vista"]]){
    if(action)await page.getByRole("button",{name:action,exact:true}).click();
    await page.waitForTimeout(500);

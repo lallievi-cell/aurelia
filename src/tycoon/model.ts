@@ -63,6 +63,8 @@ export type TechId =
   | "acquisti"
   | "formazione"
   | "commerciale"
+  | "campioni"
+  | "movimentazione"
   | "modulare"
   | "reattore50"
   | "classeC"
@@ -105,7 +107,7 @@ export type Shape = "campione" | "fornitura" | "urgenza" | "trasferimento";
 export type Clauses = { rush: boolean; tight: boolean; penalty: boolean };
 
 type RackPrep = { week:number; lotId:string; weeks:number; share:number };
-export type Gear = { prep?: RackPrep; defId: string; level: number; mat?: MatKey; floorPose?: FloorPose };
+export type Gear = { priority?: {jobId:string;lotId:string}; prep?: RackPrep; defId: string; level: number; mat?: MatKey; floorPose?: FloorPose };
 export type Room = {
   id: string;
   type: RoomType;
@@ -406,6 +408,8 @@ export const TECH: TechDef[] = [
   { id: "formazione", era: "early", branch: "casa", name: "Formazione", blurb: "Forma subito il personale o costruisci un’aula dopo il primo lotto.", deep: "Formare costa il 15% in meno.", cash: 20_000, sci: 4, need: [] },
   { id: "commerciale", era: "early", branch: "casa", name: "Sala contratti", blurb: "In direzione entra la sala. Un commerciale lì alza la paga dell'8%.", deep: "Lo stesso commerciale porta l'aumento all'11%.", cash: 30_000, sci: 5, need: ["gmp"] },
   { id: "reattore50", era: "early", branch: "impianto", name: "Reattore 50 L", blurb: "Il pilota sale di livello e regge i contratti standard.", deep: "Il locale pilota lavora il 6% più svelto.", cash: 70_000, sci: 8, need: ["gmp"] },
+  { id: "campioni", era: "mid", branch: "qualita", name: "Gestione campioni", blurb: "Sblocca lo Smistatore. Scegli il lotto che entra per primo nel controllo qualità.", deep: "La precedenza resta attiva per tutti i lotti della commessa.", cash: 45_000, sci: 5, need: ["analitica"] },
+  { id: "movimentazione", era: "early", branch: "casa", name: "Movimentazione", blurb: "Sblocca il Carrello compatto. Nel campus esteso le tratte fino a 6 passi risparmiano altri 3 punti percentuali di tempo.", deep: "Il carrello serve anche tratte fino a 9 passi.", cash: 35_000, sci: 4, need: ["acquisti"] },
   { id: "modulare", era: "mid", branch: "impianto", name: "Postazioni modulari", blurb: "Sblocca il Carrello modulare. Dopo una commessa, il primo lotto della successiva richiede il 20% di tempo in meno in avvio.", deep: "Il carrello riduce il tempo di avvio del 30% anziché del 20%.", cash: 50_000, sci: 6, need: ["reattore50"] },
   { id: "classeC", era: "mid", branch: "impianto", name: "Classe C", blurb: "Apre il lotto produzione e l'impianto GMP.", deep: "L'impianto acceso va il 5% più svelto.", cash: 140_000, sci: 12, need: ["reattore50"] },
   { id: "analitica", era: "mid", branch: "qualita", name: "Analitica", blurb: "HPLC, portacampioni, quarantena e microbiologia. La copertura sale di 8.", deep: "La copertura sale di altri 5.", cash: 90_000, sci: 12, need: ["gmp"] },
@@ -497,6 +501,8 @@ export const GEAR: GearDef[] = [
   { id: "serial", name: "Serializzazione", kind: "util", room: "pack", tech: "lancio", cost: 100_000, upkeep: 2_000, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "bilancia", name: "Bilancia e pH", kind: "furn", room: "qc", tech: null, cost: 12_000, upkeep: 0, kw: 0, supply: 0, maxLevel: 2, limit: 1 },
   { id: "hplc", name: "HPLC", kind: "machine", room: "qc", tech: "analitica", cost: 160_000, upkeep: 4_000, kw: 2, supply: 0, maxLevel: 3, limit: 1 },
+  { id: "smistatore", name: "Smistatore", kind: "machine", room: "qc", tech: "campioni", cost: 32_000, upkeep: 650, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "carrello-compatto", name: "Carrello compatto", kind: "furn", room: "warehouse", tech: "movimentazione", cost: 16_000, upkeep: 0, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "portacampioni", name: "Portacampioni", kind: "furn", room: "qc", tech: "analitica", cost: 18_000, upkeep: 0, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "micro", name: "Microbiologia", kind: "machine", room: "qc", tech: "analitica", cost: 140_000, upkeep: 4_000, kw: 2, supply: 0, maxLevel: 3, limit: 1, needExpand: true },
   { id: "climatica", name: "Camera climatica", kind: "machine", room: "stability", tech: "stabilita", cost: 150_000, upkeep: 4_000, kw: 3, supply: 0, maxLevel: 1, limit: 1 },
@@ -946,7 +952,7 @@ export function gearOperational(g:Game,roomId:string,index:number){
   const item=room.slots[index]?.item;
   if(!item)return false;
   if(item.defId==="scrivania")return true;
-  if(item.defId==="portacampioni")return qcRoomCapacity(g,room)>0;
+  if(item.defId==="portacampioni"||item.defId==="smistatore")return qcRoomCapacity(g,room)>0;
   const role=roomDef(room.type).role;
   return !role||staffIn(g,room.id,role).length>0;
 }
@@ -1643,6 +1649,8 @@ function passed(g: Game, stages: Stage[]) {
 function proofOf(g: Game, id: TechId) {
   const batches = g.stats.batches;
   switch (id) {
+    case "movimentazione":
+      return g.layoutVersion===2 ? null : "Le tratte del carrello richiedono il campus esteso.";
     case "acquisti":
       return g.rooms.some((r) => r.type === "warehouse") ? null : "Prima posa un magazzino.";
     case "commerciale":
@@ -1721,6 +1729,10 @@ function useOf(g: Game, id: TechId) {
       return g.staff.some((s) => s.skill >= 4) ? null : "Forma qualcuno almeno ad abilità 4.";
     case "commerciale":
       return sellerOn(g) ? null : "Metti un commerciale in sala, in direzione.";
+    case "campioni":
+      return operationalLevel(g,"smistatore") ? null : "Attiva lo Smistatore con strumento e analista.";
+    case "movimentazione":
+      return operationalLevel(g,"carrello-compatto") ? null : "Installa il Carrello compatto in un magazzino collegato.";
     case "modulare":
       return operationalLevel(g,"carrello-modulare") ? null : "Attiva il Carrello modulare nel Locale pilota con un operatore.";
     case "reattore50":
@@ -2569,6 +2581,27 @@ export function roomProductionCapacity(g:Game,room:Room){
   const filtration=reaction*stepMul(g,room,line.kind,"filtro");
   return {reaction,filtration,upstream:reaction>0&&filtration>0?1/(1/reaction+1/filtration):0};
 }
+export function sorterStatus(g:Game,room:Room){
+  const index=room.slots.findIndex(s=>s.item?.defId==="smistatore");
+  if(room.type!=="qc"||index<0)return null;
+  const item=room.slots[index]!.item!;
+  const active=gearOperational(g,room.id,index);
+  const jobs=active?g.jobs.filter(j=>j.status==="active"&&j.roomId&&availableQcRoutes(g,j.roomId)[0]?.lab.id===room.id):[];
+  return {active,jobs,item};
+}
+export function setQcPriority(g:Game,roomId:string,jobId:string|null):Game|string{
+  const room=g.rooms.find(r=>r.id===roomId);
+  const status=room&&sorterStatus(g,room);
+  if(!status)return "Installa uno Smistatore in questo QC.";
+  const job=status.jobs.find(j=>j.id===jobId);
+  if(jobId!==null&&!job)return "Scegli una commessa attiva diretta a questo QC.";
+  const next=structuredClone(g);
+  for(const {item,room:r} of gearList(next,"smistatore")){
+    if(job&&r.id===roomId)item.priority={jobId:job.id,lotId:lotId(job)};
+    else if(r.id===roomId||(job&&item.priority?.jobId===job.id))delete item.priority;
+  }
+  return next;
+}
 export function qcRack(room:Room){
   return room.type==="qc"?room.slots.find(s=>s.item?.defId==="portacampioni")?.item:undefined;
 }
@@ -2934,6 +2967,21 @@ function produce(g: Game) {
   const commercial = sellerOn(g);
   // Give existing QC work priority; then earlier deadlines, stable order.
   const ordered=[...g.jobs].sort((a,b)=>Number(b.step==="rilascio")-Number(a.step==="rilascio")||a.due-b.due||a.id.localeCompare(b.id));
+  // Reorder only the release slots sharing this first available QC.
+  const sorters=gearList(g,"smistatore");
+  for(const {room,item,index} of sorters){
+    const target=item.priority;
+    if(!target||!gearOn(g,room.id,index))continue;
+    const slots:number[]=[];
+    ordered.forEach((j,i)=>{
+      if(j.status==="active"&&j.step==="rilascio"&&j.roomId&&labsFor(j.roomId)[0]?.lab.id===room.id)slots.push(i);
+    });
+    const pos=slots.findIndex(i=>ordered[i]!.id===target.jobId&&(target.lotId===lotId(ordered[i]!)||hasMastery(g,"campioni")));
+    if(pos<1)continue;
+    const chosen=ordered[slots[pos]!]!;
+    for(let k=pos;k>0;k--)ordered[slots[k]!]=ordered[slots[k-1]!]!;
+    ordered[slots[0]!]=chosen;
+  }
   for (const job of ordered) {
     if (job.status !== "active" || !job.roomId) continue;
     const room = g.rooms.find((r) => r.id === job.roomId);
@@ -3132,6 +3180,11 @@ function produce(g: Game) {
     }
   }
   g.jobs = g.jobs.filter((j) => j.done < j.batches);
+  for(const {item} of sorters){
+    if(!item.priority)continue;
+    const job=g.jobs.find(j=>j.id===item.priority!.jobId);
+    if(!job||(!hasMastery(g,"campioni")&&item.priority.lotId!==lotId(job)))delete item.priority;
+  }
   report.waitingQC=g.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length;
   if(needsEnabled)planIdleLoungeVisits(g,seats,staffRestTime,staffLoungeVisits,staffWorkTime,loungeMisses);
 }
@@ -4049,6 +4102,8 @@ export function gearNote(id: string) {
     "reattore-gmp": "Ogni livello alza la velocità. Al 2, con l'HPLC, arrivano i lotti di scala.",
     bioreattore: "Ogni livello alza la velocità. Senza isolatore la suite va a metà.",
     hplc: "Con un analista: +1,25 unità di controllo a settimana e +7 affidabilità per livello. La capacità è limitata dal personale.",
+    smistatore: "Scegli una priorità in Attività e rendimento. Richiede strumento e analista. La capacità resta invariata.",
+    "carrello-compatto": "Nel campus esteso risparmia altri 3 punti percentuali sulle tratte entro 6 passi (9 con padronanza). Serve uno scaffale.",
     portacampioni: "Utile per picchi occasionali. A QC pieno, la linea prepara un lotto per la settimana successiva. Senza code non dà vantaggi.",
     micro: "Copre i lotti sterili. Chiede la stanza allargata.",
     blister: "Bonus sui vecchi contratti, se operativa. Il confezionamento dei nuovi prodotti sarà un servizio dedicato.",

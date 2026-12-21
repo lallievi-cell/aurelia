@@ -1,3 +1,11 @@
+## 2026-12-21 — M3.4i · Qualità e logistica
+
+Base main a131c35 dopo [PR 185](https://github.com/lallievi-cell/aurelia/pull/185) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50698375028). Ramo aurelia-v2/m34i-qc-logistics. Verificare PR e Pages della M3.4i alla ripresa.
+
+**Prova** — Analitica → Gestione campioni → Smistatore nel QC. Da Attività e rendimento scegliere una commessa tra due concorrenti e avanzare di una settimana. Ufficio acquisti → Movimentazione → Carrello compatto nel magazzino del campus esteso. Verificare il risparmio in Linee servite. [Regole e prezzi](implementation/M3.4i.md).
+
+**Modifiche** — model.ts, balance, supplyRoutes, technologyAreas, productionAssets, technologyPortraits, impronte, AureliaGame, RoomSupplyPanel, galleria e test. 356 test locali, ingombri, typecheck e build Pages e sviluppo. Chromium 390×844 e 1366×768 per acquisti, precedenza e verifica su tratta di quattro passi. Nessun dispositivo fisico. Controllare in M4 il rischio di ritardo degli ordini superati. Prossimo M3.4j, oggetti funzionali e decorativi.
+
 ## 2026-12-21 — M3.4h · Postazioni modulari
 
 Base main 971a0e4 dopo [PR 184](https://github.com/lallievi-cell/aurelia/pull/184) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50695015763). Ramo aurelia-v2/m34h-modular-cart. Verificare PR e Pages della M3.4h alla ripresa.

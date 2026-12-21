@@ -96,7 +96,7 @@ import {
   materialReadiness,
   lotProgress,
   qcCapacity,
-  cartReduction, lotId, qcRack, qcRoomCapacity, qcServiceBudget, qcTransferPreview,
+  setQcPriority, sorterStatus, cartReduction, lotId, qcRack, qcRoomCapacity, qcServiceBudget, qcTransferPreview,
   gearOperational,
   installGear,
   labPace,
@@ -1080,7 +1080,7 @@ function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview,
 }
 
 /** Contextual information uses local engine values or explicitly labelled campus totals. */
-function RoomServiceContext({game,room}:{game:Game;room:Game["rooms"][number]}){
+function RoomServiceContext({game,room,apply}:{apply:(next:Game|string)=>void;game:Game;room:Game["rooms"][number]}){
  const active=(gear:string)=>room.slots.some((s,i)=>s.item?.defId===gear&&gearOperational(game,room.id,i));
  const fmt=(n:number)=>n.toLocaleString("it-IT",{maximumFractionDigits:2});
  const metrics=(rows:{label:string;value:string|number;note?:string}[])=><div className="aurelia-service-metrics">{rows.map(m=><div key={m.label}><span>{m.label}</span><strong>{m.value}</strong>{m.note&&<small>{m.note}</small>}</div>)}</div>;
@@ -1121,7 +1121,21 @@ function RoomServiceContext({game,room}:{game:Game;room:Game["rooms"][number]}){
   const waiting=prep&&game.jobs.find(j=>lotId(j)===prep.lotId);
   const recovered=game.productionReport?.week===game.week?game.productionReport.rackSavings?.[room.id]:0;
   const ready=qcRoomCapacity(game,room)>0;
+  const sorter=sorterStatus(game,room);
+  const chosen=sorter?.item.priority?.jobId;
   return service("Capacità di controllo",<>
+    {sorter&&<div data-testid="qc-sorter" className="grid gap-2 rounded-xl border border-mist/30 p-3 text-sm">
+      <strong>Smistatore · precedenza QC</strong>
+      {!sorter.active?<p>Verifica alimentazione, strumento e analista.</p>:!sorter.jobs.length?<p>Nessuna commessa diretta a questo laboratorio.</p>:
+       <p>{hasMastery(game,"campioni")?"La precedenza segue tutta la commessa.":"La precedenza vale per un lotto."} Le altre commesse potrebbero attendere.</p>}
+      {sorter.jobs.map(j=><button type="button" className="min-h-11 rounded-xl border border-line p-2 text-left aria-pressed:bg-teal aria-pressed:text-card" key={j.id}
+        data-testid={"qc-first-"+j.id} aria-pressed={chosen===j.id} onClick={()=>apply(setQcPriority(game,room.id,j.id))}>
+        <strong>{chosen===j.id?"✓ Prima · ":""}{j.client} · Lotto {j.done+j.scrap+1}</strong>
+        <span className="block">{j.title} · Scade sett. {j.due} · {j.step==="rilascio"?"In rilascio":"In produzione"}</span>
+      </button>)}
+      {chosen&&!sorter.jobs.some(j=>j.id===chosen)&&<p>Precedenza sospesa finché la commessa non torna a questo QC.</p>}
+      {chosen?<button type="button" className="min-h-11 rounded-xl border border-line" onClick={()=>apply(setQcPriority(game,room.id,null))}>Ripristina ordine di scadenza</button>:<small>Ordine di scadenza attivo</small>}
+    </div>}
     {rack&&<div data-testid="qc-rack" className="grid gap-1 rounded-xl border border-mist/30 p-3 text-sm">
       <strong>Portacampioni · {ready?prep?"1/1":"0/1":"fermo"}</strong>
       {!ready?<p>Collega il QC e verifica strumento e analista.</p>:prep?
@@ -1264,7 +1278,7 @@ function RoomPanel({
       <RoomAccessPanel key={id+"-access"} game={game} room={room} apply={apply} visit={roomId=>onDiagnosticNavigate({kind:"room",roomId,label:"Apri stanza"})}/>
       {!online&&<div data-testid="room-connection" className="rounded-xl border border-amber/40 bg-paper p-3 text-sm">{connection?.length?<><p>Servono {connection.length} tratti di corridoio per raggiungere la direzione.</p><button data-testid="connect-room" type="button" disabled={game.cash<8000} className="mt-2 min-h-11 w-full rounded-xl bg-teal text-card font-semibold disabled:opacity-50" onClick={()=>{const p=connection[0]!;apply(placeCorridor(game,p.c,p.r));}}>Costruisci prossimo tratto · 8.000 €</button></>:<p>Non c’è un percorso libero nel lotto. Ricolloca la stanza oppure libera spazio.</p>}</div>}
       {diagnostics.length>0&&(()=>{const blocked=diagnostics.filter(d=>d.severity==="blocked").length,warnings=diagnostics.filter(d=>d.severity==="warning").length,advice=diagnostics.filter(d=>d.severity==="advice").length;return <details key={id+"-diagnostics"} className="aurelia-inspector-disclosure" data-testid="room-diagnostics-toggle"><summary><span><strong>Diagnosi operativa</strong><small>{blocked} {blocked===1?"blocco":"blocchi"} · {warnings} {warnings===1?"avviso":"avvisi"} · {advice} {advice===1?"suggerimento":"suggerimenti"}</small></span><ChevronDown aria-hidden="true" className="h-4 w-4"/></summary><section data-testid="room-diagnostics" className="aurelia-service-context aurelia-diagnostics"><h3>Diagnosi operativa</h3>{diagnostics.map(d=><div key={d.code} data-testid={"room-issue-"+d.code} data-severity={d.severity} className="aurelia-diagnostic"><span className="aurelia-diagnostic-kind">{d.severity==="blocked"?"Blocco":d.severity==="warning"?"Attenzione":"Ottimizzazione"}</span><strong>{d.title}</strong><p>{d.detail}</p>{d.action&&<button type="button" className="aurelia-room-primary" onClick={()=>resolveDiagnostic(d.action!)}>{d.action.label}<span aria-hidden="true">→</span></button>}</div>)}</section></details>;})()}
-      <details key={id+"-analysis"} className="aurelia-inspector-disclosure" data-testid="room-analysis-toggle"><summary><span><strong>Attività e rendimento</strong><small>Capacità, risultati e costi</small></span><ChevronDown aria-hidden="true" className="h-4 w-4"/></summary><div className="aurelia-analysis-body"><RoomServiceContext game={game} room={room}/><RoomSupplyPanel game={game} room={room} visit={roomId=>onDiagnosticNavigate({kind:"room",roomId,label:"Apri stanza"})}/><RoomPerformance game={game} room={room}/></div></details>
+      <details key={id+"-analysis"} className="aurelia-inspector-disclosure" data-testid="room-analysis-toggle"><summary><span><strong>Attività e rendimento</strong><small>Capacità, risultati e costi</small></span><ChevronDown aria-hidden="true" className="h-4 w-4"/></summary><div className="aurelia-analysis-body"><RoomServiceContext game={game} room={room} apply={apply}/><RoomSupplyPanel game={game} room={room} visit={roomId=>onDiagnosticNavigate({kind:"room",roomId,label:"Apri stanza"})}/><RoomPerformance game={game} room={room}/></div></details>
       <RoomDecorPanel key={id+"-decor"} game={game} room={room} apply={apply}/>
       {def.role ? (
         <section data-testid="room-crew-section" aria-label="Personale" className="aurelia-inspector-section grid gap-2">

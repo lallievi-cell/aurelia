@@ -159,3 +159,6 @@ Prima di creare un nuovo ID, indicare in una scheda di implementazione la scelta
 
 
 **21 dicembre 2026 · [M3.4h](implementation/M3.4h.md).** P1 Postazioni modulari e Carrello modulare portano il catalogo a 27 tecnologie e 67 attrezzature. Seguono M3.4i Q1 Gestione campioni e L1 Movimentazione. Verificare che gli sblocchi si distinguano dal portacampioni e dal transpallet già presenti.
+
+
+**21 dicembre 2026 · [M3.4i](implementation/M3.4i.md).** Gestione campioni e Movimentazione portano il catalogo a 29 tecnologie e 69 attrezzature. Il primo nodo sblocca la scelta di precedenza in QC. Il secondo migliora le tratte brevi del campus esteso. Segue M3.4j per oggetti funzionali e decorativi con anteprime e limiti locali.

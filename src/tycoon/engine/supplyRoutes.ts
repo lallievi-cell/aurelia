@@ -7,6 +7,7 @@ export type SupplyRoute = {
   sourceId: string;
   steps: number;
   trolley: boolean;
+  compact: boolean;
   materials: MatKey[];
   saving: number;
 };
@@ -26,6 +27,8 @@ export function supplyPlan(g: Game, line: Room, order?: Offer | Job) {
 
   const nav = campusNavigation(g);
   const { referenceSteps, trolleySteps, perStep, maxSaving } = BALANCE.production.supply;
+  const {compactSteps,compactMasterySteps,compactSaving}=BALANCE.production.supply;
+  const range=g.mastered?.includes("movimentazione")?compactMasterySteps:compactSteps;
   const depots = g.rooms.flatMap(room => {
     if (room.type !== "warehouse" || room.halt > 0 || !nav.rooms.has(room.id)) return [];
     // Both shelves and hand trucks have zero power demand.
@@ -37,9 +40,10 @@ export function supplyPlan(g: Game, line: Room, order?: Offer | Job) {
     const steps = path.length + 1;
     const trolley = room.slots.some(s => s.item?.defId === "transpallet");
     const effort = steps - (trolley ? trolleySteps : 0);
-    const saving = Math.min(maxSaving, Math.max(0, referenceSteps - effort) * perStep);
-    return [{sourceId: room.id, steps, trolley, effort, saving, shelves}];
-  }).sort((a,b) => a.effort-b.effort || a.steps-b.steps || a.sourceId.localeCompare(b.sourceId));
+    const compact=steps<=range&&room.slots.some(s=>s.item?.defId==="carrello-compatto");
+    const saving = Math.min(maxSaving, Math.max(0, referenceSteps - effort) * perStep)+(compact?compactSaving:0);
+    return [{sourceId: room.id, steps, trolley, compact, effort, saving, shelves}];
+  }).sort((a,b) => b.saving-a.saving || a.effort-b.effort || a.steps-b.steps || a.sourceId.localeCompare(b.sourceId));
 
   let total = 0, saved = 0;
   for (const key of materials) {
@@ -52,9 +56,9 @@ export function supplyPlan(g: Game, line: Room, order?: Offer | Job) {
     const route = routes.find(r => r.sourceId === depot.sourceId);
     if (route) route.materials.push(key);
     else {
-      const { sourceId, steps, trolley, saving } = depot;
-      routes.push({sourceId, steps, trolley, saving, materials:[key]});
+      const { sourceId, steps, trolley, compact, saving } = depot;
+      routes.push({sourceId, steps, trolley, compact, saving, materials:[key]});
     }
   }
-  return { enabled, routes, missing, saving: order && total ? Math.min(maxSaving, saved / total) : 0 };
+  return { enabled, routes, missing, saving: order && total ? Math.min(maxSaving+compactSaving, saved / total) : 0 };
 }
