@@ -6,6 +6,10 @@ const productionRooms = ["pilot","plant","sterile"];
 export function roomActivity(g:Game,room:Room):Activity|null{
   const idle:Activity={kind:"idle",label:"Pronta",machineIds:[],crewWorking:false};
   if(room.fault)return {...idle,kind:"blocked",label:"Guasto tecnico"};
+  if(room.type==="warehouse"&&(room.inbound||room.receipt?.week===g.week)){
+    if(room.receipt?.week===g.week&&!room.receipt.issue)return {kind:"making",label:"Scarico completato",machineIds:["pianificatore","accettazione"],crewWorking:false};
+    if(room.inbound)return {...idle,label:"Scarico · sett. "+room.inbound.due,kind:"waiting"};
+  }
   if(room.type==="hr"||room.type==="cafe"){
     const block=serviceBlock(g,room);
     if(block)return {...idle,kind:"blocked",label:block};

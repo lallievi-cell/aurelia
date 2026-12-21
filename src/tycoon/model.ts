@@ -77,6 +77,7 @@ export type TechId =
   | "rinnovi"
   | "commerciale"
   | "campioni"
+  | "ricevimento"
   | "movimentazione"
   | "modulare"
   | "reattore50"
@@ -124,6 +125,8 @@ type RackPrep = { week:number; lotId:string; weeks:number; share:number };
 export type LabIdea={id:string;indication:string;modality:Modality;price:70000;credit:0|1|1.5};
 export type Gear = { idea?:LabIdea; priority?: {jobId:string;lotId:string}; prep?: RackPrep; defId: string; level: number; mat?: MatKey; floorPose?: FloorPose };
 export type Room = {
+  inbound?:ReceiptSlot;
+  receipt?:(ReceiptSlot&{week:number;issue:string|null});
   id: string;
   type: RoomType;
   level: number;
@@ -247,6 +250,7 @@ export type LogItem = { week: number; text: string; tone: Tone };
 export type MarketMod = { label: string; apiMul: number; demandAdd: number; until: number } | null;
 
 export type Game = {
+  receivedOrder?:boolean;
   renewalDelivered?:boolean;
   v: 3;
   /** Missing version is a legacy campus. Version 2 is opt-in until rendering is migrated. */
@@ -445,6 +449,7 @@ export const TECH: TechDef[] = [
   { id: "commerciale", era: "early", branch: "casa", name: "Sala contratti", blurb: "In direzione entra la sala. Un commerciale lì alza la paga dell'8%.", deep: "Lo stesso commerciale porta l'aumento all'11%.", cash: 30_000, sci: 5, need: ["gmp"] },
   { id: "reattore50", era: "early", branch: "impianto", name: "Reattore 50 L", blurb: "Il pilota sale di livello e regge i contratti standard.", deep: "Il locale pilota lavora il 6% più svelto.", cash: 70_000, sci: 8, need: ["gmp"] },
   { id: "campioni", era: "mid", branch: "qualita", name: "Gestione campioni", blurb: "Sblocca lo Smistatore. Scegli il lotto che entra per primo nel controllo qualità.", deep: "La precedenza resta attiva per tutti i lotti della commessa.", cash: 45_000, sci: 5, need: ["analitica"] },
+  { id: "ricevimento", era: "mid", branch: "casa", name: "Ricevimento", blurb: "Prenota uno scarico in Magazzino. Risparmia l’8% aspettando una settimana o il 15% aspettandone due.", deep: "Sconti del 12% e del 19% sui nuovi arrivi.", cash: 65_000, sci: 7, need: ["movimentazione"] },
   { id: "movimentazione", era: "early", branch: "casa", name: "Movimentazione", blurb: "Sblocca il Carrello compatto. Nel campus esteso le tratte fino a 6 passi risparmiano altri 3 punti percentuali di tempo.", deep: "Il carrello serve anche tratte fino a 9 passi.", cash: 35_000, sci: 4, need: ["acquisti"] },
   { id: "selezione", era: "mid", branch: "casa", name: "Selezione mirata", blurb: "Apri un Ufficio personale. Un commerciale cerca due candidati del ruolo richiesto in un turno.", deep: "La ricerca costa 5.000 € invece di 8.000 €.", cash: 55_000, sci: 6, need: ["formazione"] },
   { id: "pause", era: "mid", branch: "casa", name: "Pause brevi", blurb: "Apri una Caffetteria accanto alle linee. Un operatore serve una pausa breve per settimana.", deep: "Recupero rapido da 155 a 175 energia per settimana equivalente.", cash: 65_000, sci: 7, need: ["benessere"] },
@@ -524,6 +529,7 @@ export const GEAR: GearDef[] = [
   { id: "badge", name: "Monitoraggio accessi", kind: "util", room: "gown", tech: "gmp", cost: 25_000, upkeep: 1_000, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "scaffale", name: "Scaffale", kind: "furn", room: "warehouse", tech: null, cost: 25_000, upkeep: 1_000, kw: 0, supply: 0, maxLevel: 3, limit: 4, mats: true },
   { id: "transpallet", name: "Transpallet", kind: "furn", room: "warehouse", tech: "acquisti", cost: 18_000, upkeep: 0, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "pianificatore", name: "Pianificatore arrivi", kind: "furn", room: "warehouse", tech: "ricevimento", cost: 16_000, upkeep: 250, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "accettazione", name: "Banco accettazione", kind: "furn", room: "warehouse", tech: "acquisti", cost: 22_000, upkeep: 1_000, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "gabbia", name: "Gabbia di quarantena", kind: "machine", room: "quarantine", tech: "analitica", cost: 40_000, upkeep: 1_000, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "registro", name: "Registro lotti", kind: "furn", room: "quarantine", tech: "analitica", cost: 15_000, upkeep: 0, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
@@ -1245,6 +1251,7 @@ export function removeRoom(g: Game, id: string) {
   if (!room || room.type === "hq") return g;
   if (room.type==="classroom"&&next.staff.some(s=>s.course&&s.roomId===id))return "Attendi il rientro del partecipante.";
   if (room.slots.some((s) => s.item)) return "Prima togli macchine e arredi.";
+  if(room.inbound)pushLog(next,"Magazzino rimosso. Scarico annullato senza spese.","info");
   if(room.vacancy)pushLog(next,"Ufficio chiuso, ricerca annullata senza rimborso.","info");
   if (next.jobs.some((j) => j.roomId === id)) return "C'è un lotto in corso.";
   releaseBookings(next,id);
@@ -1304,6 +1311,7 @@ export function roomDecorLayout(g: Game, room: Room) {
   const options: RoomDecorOptions = {
     roomType: room.type, width, depth, height: 1.65+(room.level-1)*.32,
     door, occupied: fixed ? [...occupied,fixed] : occupied,
+    receiptSlots:room.type==="warehouse"?[1,2].map(n=>g.rooms.some(r=>r.inbound?.due===g.week+n)):undefined,
     renewalDue:room.type==="hq"?g.jobs.filter(j=>j.renewalOf).sort((a,b)=>a.due-b.due)[0]?.due:undefined,
     recruiting:!!room.vacancy, missedCoffee:room.type==="cafe"?g.productionReport?.loungeMisses?.[room.id]??0:0,
     booked:room.type==="pilot"&&g.staff.some(s=>s.booking===room.id),
@@ -1334,7 +1342,7 @@ export function canBuyRoomDecor(g: Game, roomId: string, decorId: RoomDecorId): 
   const zoneIssue = decorZoneBlock(room.type, def);
   if (zoneIssue) return zoneIssue;
   if (def.tech && !hasTech(g, def.tech)) return `Richiede: ${techDef(def.tech).name}`;
-  if((def.tech==="ideazione"||def.tech==="benessere"||def.tech==="monitoraggio"||def.tech==="manutenzione"||def.tech==="tutoraggio"||def.tech==="didattica"||def.tech==="turni"||def.tech==="specializzazione"||def.tech==="rinnovi"||def.tech==="selezione"||def.tech==="pause")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
+  if((def.tech==="ideazione"||def.tech==="benessere"||def.tech==="monitoraggio"||def.tech==="manutenzione"||def.tech==="tutoraggio"||def.tech==="didattica"||def.tech==="turni"||def.tech==="specializzazione"||def.tech==="ricevimento"||def.tech==="rinnovi"||def.tech==="selezione"||def.tech==="pause")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
   if ((room.decor?.length ?? 0) >= MAX_ROOM_DECOR) return `Spazio decori pieno (${MAX_ROOM_DECOR}/${MAX_ROOM_DECOR}).`;
   if (g.cash < def.cost) return `Liquidità insufficiente (serve ${euro(def.cost)}).`;
   if (!decorFitsInRoom(roomDecorLayout(g,room).options, decorId))
@@ -1845,6 +1853,8 @@ function useOf(g: Game, id: TechId) {
   switch (id) {
     case "gmp":
       return g.rooms.some((r) => r.type === "gown" && r.slots.some((s) => s.item?.defId === "armadietti")) ? null : "Metti gli armadietti nello spogliatoio.";
+    case "ricevimento":
+      return g.receivedOrder?null:"Completa un primo scarico programmato.";
     case "acquisti":
       return hasGear(g, "transpallet") || hasGear(g, "accettazione") ? null : "Compra il transpallet o il banco accettazione.";
     case "benessere":
@@ -2360,6 +2370,63 @@ export function peopleWaiting(g: Game) {
     if (room.type === "hq" && !hasGear(g, "sala")) return false;
     return roomDef(room.type).role === member.role && staffIn(g, room.id, member.role).length === 0;
   }));
+}
+
+export type ReceiptSlot={key:MatKey;units:number;due:number;cost:number;discount:number};
+export function receiptBlock(g:Game,room:Room){
+  if(room.type!=="warehouse"||!hasTech(g,"ricevimento"))return "Sblocca Ricevimento in Magazzino.";
+  for(const key of ["accettazione","pianificatore"]){
+    if(!room.slots.some((s,i)=>s.item?.defId===key&&gearOn(g,room.id,i)))return "Attiva "+gearDef(key).name+" in questo magazzino.";
+  }
+  return null;
+}
+export function receiptQuote(g:Game,id:string,key:MatKey,units:number,delay:1|2):ReceiptSlot|string{
+  const room=g.rooms.find(r=>r.id===id);
+  if(!room||!["api","solvent","eccipient"].includes(key)||![1,2].includes(delay)||
+     !Number.isSafeInteger(units)||units<1||units>8)return "Scegli materiale, quantità e settimana.";
+  const blocked=receiptBlock(g,room);
+  if(blocked)return blocked;
+  if(room.inbound)return "Hai già una prenotazione in questo magazzino.";
+  const due=g.week+delay;
+  if(g.rooms.some(r=>r.inbound?.due===due))return "Finestra occupata.";
+  const pending=g.rooms.reduce((n,r)=>n+(r.inbound?.key===key?r.inbound.units:0),0);
+  if(have(g,key)+pending+units>capOf(g,key))return "Spazio insufficiente per gli arrivi previsti.";
+  const discount=(delay===1?8:15)+(hasMastery(g,"ricevimento")?4:0);
+  const cost=Math.round(matPrice(g,key)*units*(100-discount)/100);
+  return {key,units,due,cost,discount};
+}
+export function bookReceipt(g:Game,id:string,key:MatKey,units:number,delay:1|2):Game|string{
+  const slot=receiptQuote(g,id,key,units,delay);
+  if(typeof slot==="string")return slot;
+  const next=structuredClone(g);
+  next.rooms.find(r=>r.id===id)!.inbound=slot;
+  pushLog(next,"Scarico prenotato · "+units+" "+MAT_LABEL[key]+" · sett. "+slot.due+" · "+euro(slot.cost),"info");
+  return next;
+}
+export function cancelReceipt(g:Game,id:string){
+  const next=structuredClone(g),room=next.rooms.find(r=>r.id===id);
+  if(!room?.inbound)return g;
+  delete room.inbound;
+  pushLog(next,"Finestra di scarico liberata senza spese.","info");
+  return next;
+}
+function receiveOrders(g:Game){
+  for(const room of g.rooms){
+    const slot=room.inbound;
+    if(!slot||slot.due>g.week)continue;
+    delete room.inbound;
+    const {key,units,cost}=slot;
+    const issue=receiptBlock(g,room)??(have(g,key)+units>capOf(g,key)?"Spazio insufficiente.":g.cash<cost?"Cassa insufficiente.":null);
+    room.receipt={...slot,week:g.week,issue};
+    if(issue){
+      pushLog(g,"Scarico "+MAT_LABEL[key]+" saltato senza spese. "+issue,"bad");
+      continue;
+    }
+    postCash(g,"materials",-cost);
+    add(g,key,units);
+    g.receivedOrder=true;
+    pushLog(g,"Scarico completato · +"+units+" "+MAT_LABEL[key]+" · "+euro(cost),"good");
+  }
 }
 
 export function orderMat(g: Game, key: MatKey | "vials", units: number) {
@@ -4390,6 +4457,7 @@ export function tick(g: Game) {
   const collected=collectReceivables(next);
   if(collected) pushLog(next,"Incassate fatture: "+euro(collected)+".","good");
   upkeep(next);
+  receiveOrders(next);
   changeShifts(next);
   prepareCourseReturns(next);
   refreshStaffMotion(next,true);

@@ -12,6 +12,8 @@ L'obiettivo di 41 stanze è subordinato alla verifica di attività distinte. Nes
 
 ## M4a.2 · Formazione condivisa
 
+[Ricevimento](implementation/M4b.1.md) permette di anticipare il fabbisogno di materiali. Il prezzo diminuisce se il giocatore può aspettare due settimane. Lo scarico prenotato occupa una finestra comune ai magazzini del campus. Il costo viene addebitato all’arrivo solo se ci sono spazio, denaro e postazioni operative. La consegna avviene prima del lavoro delle linee. Acquisto immediato e riordino automatico restano disponibili.
+
 [Clienti ricorrenti](implementation/M4a.5.md) consente di firmare il prossimo ordine durante la produzione. L’Agenda indica il compenso, l’avvio previsto, la scadenza e le altre commesse previste sulla stessa linea. Il rinnovo passa davanti alle preferenze manuali in attesa, lasciando agli altri ordini la possibilità di usare altre linee compatibili. La firma esclude una seconda proposta spontanea alla chiusura del contratto di origine.
 
 [Selezione mirata e Pause brevi](implementation/M4a.4.md) aggiungono due servizi. L’Ufficio personale richiede un commerciale e offre due profili a confronto per tre settimane. Il giocatore paga per trovare il ruolo giusto e decide separatamente se assumere. La Caffetteria richiede un operatore e permette una sola visita per turno. A parità di energia, una pausa più vicina lascia più tempo al banco. La simulazione tiene conto di andata, ritorno e recupero prima di impegnare l’addetto.

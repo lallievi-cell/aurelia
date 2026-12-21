@@ -181,3 +181,5 @@ Prima di creare un nuovo ID, indicare in una scheda di implementazione la scelta
 **21 dicembre 2026 · [M4a.4](implementation/M4a.4.md).** Selezione mirata e Pause brevi portano a 39 le tecnologie. Aggiunti Ufficio personale e Caffetteria con quattro attrezzature e due supporti. Segue C1 Clienti ricorrenti.
 
 **21 dicembre 2026 · [M4a.5](implementation/M4a.5.md).** Clienti ricorrenti porta a 40 le tecnologie. Aggiunti Agenda rinnovi e Calendario clienti. Segue M4b con L2 Ricevimento.
+
+**21 dicembre 2026 · [M4b.1](implementation/M4b.1.md).** Ricevimento porta a 41 le tecnologie. Aggiunti Pianificatore arrivi e Tabella finestre. Seguono Q2 Analisi rapida e Q4 Affidabilità.

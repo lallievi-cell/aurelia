@@ -15,7 +15,7 @@ export const technologyArea: Record<TechId, TechnologyArea> = {
   ideazione:"Ricerca e sviluppo", memoria:"Ricerca e sviluppo", scoperta:"Ricerca e sviluppo", preclinica:"Ricerca e sviluppo", brevetti:"Ricerca e sviluppo",
   clinica1:"Ricerca e sviluppo", clinica2:"Ricerca e sviluppo", clinica3:"Ricerca e sviluppo",
   affari:"Ricerca e sviluppo", piattaforma:"Ricerca e sviluppo",
-  acquisti:"Logistica", freddo:"Logistica", packaging:"Logistica",
+  ricevimento:"Logistica",  acquisti:"Logistica", freddo:"Logistica", packaging:"Logistica",
   benessere:"Personale", tutoraggio:"Personale", didattica:"Personale", formazione:"Personale", monitoraggio:"Infrastrutture", manutenzione:"Infrastrutture", utilities:"Infrastrutture", acque:"Infrastrutture",
   rinnovi:"Commerciale",  commerciale:"Commerciale", licenze:"Commerciale", lancio:"Commerciale",
 };

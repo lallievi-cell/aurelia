@@ -1,3 +1,11 @@
+## 2026-12-21 — M4b.1 · L2 Ricevimento
+
+Base main 0f37c4d dopo [PR 194](https://github.com/lallievi-cell/aurelia/pull/194) con conteggio dei rinnovi riservati in coda. [Pubblicazione M4a.5](https://github.com/lallievi-cell/aurelia/actions/runs/50873176044). Ramo aurelia-v2/m4b1-arrivals. Verificare PR e Pages della M4b.1 alla ripresa.
+
+**Prova** — Ufficio acquisti → Movimentazione → Ricevimento. Installa Banco accettazione e Pianificatore arrivi nello stesso Magazzino. Confronta le due settimane, prenota, verifica le unità in arrivo da Contratti → Materiali e il pagamento alla consegna. [Regole e prezzi](implementation/M4b.1.md).
+
+**Modifiche** — Modello, Magazzino, Contratti, anteprime, carrello alla soglia, catalogo, ingombri, test e documenti. 404 test locali, typecheck, controllo ingombri, build sviluppo e Pages. Prova con Chromium a 390×844 e 1366×768 su campus predisposto, confronto, prenotazione, ricarica e consegna. Nessun dispositivo fisico. Da calibrare lo sconto rispetto al riordino immediato nelle partite lunghe. Seguono Q2 Analisi rapida e Q4 Affidabilità.
+
 ## 2026-12-21 — M4a.5 · C1 Clienti ricorrenti
 
 Base main 0dd5ef0 dopo [PR 193](https://github.com/lallievi-cell/aurelia/pull/193) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50810360355). Ramo aurelia-v2/m4a5-renewals. Verificare PR e Pages della M4a.5 alla ripresa.
