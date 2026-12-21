@@ -17,7 +17,7 @@ export const technologyArea: Record<TechId, TechnologyArea> = {
   affari:"Ricerca e sviluppo", piattaforma:"Ricerca e sviluppo",
   acquisti:"Logistica", freddo:"Logistica", packaging:"Logistica",
   benessere:"Personale", tutoraggio:"Personale", didattica:"Personale", formazione:"Personale", monitoraggio:"Infrastrutture", manutenzione:"Infrastrutture", utilities:"Infrastrutture", acque:"Infrastrutture",
-  commerciale:"Commerciale", licenze:"Commerciale", lancio:"Commerciale",
+  rinnovi:"Commerciale",  commerciale:"Commerciale", licenze:"Commerciale", lancio:"Commerciale",
 };
 type Row = ReturnType<typeof technologyOverview>["rows"][number];
 const normalize = (s:string) => s.normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase("it").trim();

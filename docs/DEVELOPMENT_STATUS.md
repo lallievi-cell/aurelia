@@ -1,3 +1,11 @@
+## 2026-12-21 — M4a.5 · C1 Clienti ricorrenti
+
+Base main 0dd5ef0 dopo [PR 193](https://github.com/lallievi-cell/aurelia/pull/193) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50810360355). Ramo aurelia-v2/m4a5-renewals. Verificare PR e Pages della M4a.5 alla ripresa.
+
+**Prova** — Sala contratti → Clienti ricorrenti. Installa Sala contratti e Agenda rinnovi e assegna un commerciale in Direzione. In Contratti apri un ordine in produzione, controlla il compenso e il possibile slittamento dei clienti in coda, firma e verifica la prenotazione. [Regole e prezzi](implementation/M4a.5.md).
+
+**Modifiche** — Modello, pianificazione, bacheca, Direzione, catalogo, ingombri, test e documenti. 399 test locali, typecheck, controllo ingombri, build sviluppo e Pages. Prova con Chromium a 390×844 e 1366×768 su campus predisposto, firma, ricarica e prenotazione. Nessun dispositivo fisico. Da verificare il costo opportunità rispetto alle urgenze nelle campagne lunghe. Segue M4b con L2 Ricevimento.
+
 ## 2026-12-21 — M4a.4 · S5 Selezione mirata e S7 Pause brevi
 
 Base main 632a82f dopo [PR 192](https://github.com/lallievi-cell/aurelia/pull/192) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50802494768). Ramo aurelia-v2/m4a4-services. Verificare PR e Pages della M4a.4 alla ripresa.

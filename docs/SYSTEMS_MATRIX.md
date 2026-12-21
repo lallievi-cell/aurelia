@@ -3,6 +3,7 @@ This is a source-level audit (not human or visual playtest). R0–R1.2 automated
 
 | System | Current evidence / issue | Decision | Package | Acceptance evidence |
 |---|---|---|---|---|
+| Contract renewals | [C1](implementation/M4a.5.md) | Reserve the next line slot or stay available for spot orders | M4a.5 | Binding quote, priority, expiry of reservation on demolition, reload, delivery |
 | Recruitment and coffee | [S5 and S7](implementation/M4a.4.md) | Pay for a targeted shortlist or wait for free applications. Trade a worker for a nearby break. | M4a.4 | Absence, reload, hiring, expiry, equipment, travel and limited capacity |
 | Shifts and qualifications | [P2 and S4](implementation/M4a.3.md) | Reserve staff for one week or invest in a lasting department skill | M4a.3 | Seats, loan, cancellation, reload, replacement, rates and QC cap |
 | Joint courses | [Tutoraggio e Didattica](implementation/M4a.2.md) | Trade department coverage for shared training | M4a.2 | Seats, fees, progression, withdrawal, reload, returns |

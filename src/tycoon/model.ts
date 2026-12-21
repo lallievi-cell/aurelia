@@ -74,6 +74,7 @@ export type TechId =
   | "tutoraggio"
   | "didattica"
   | "formazione"
+  | "rinnovi"
   | "commerciale"
   | "campioni"
   | "movimentazione"
@@ -206,6 +207,9 @@ export type Offer = {
 };
 export type Step = "reazione" | "filtro" | "rilascio";
 export type Job = Offer & {
+  renewalOf?:string;
+  reservedLine?:string;
+  renewed?:boolean;
   /** Orders signed before M3.3b.1 retain their original release time. */
   qcRouting?:1;
   supplyRouting?:1;
@@ -243,6 +247,7 @@ export type LogItem = { week: number; text: string; tone: Tone };
 export type MarketMod = { label: string; apiMul: number; demandAdd: number; until: number } | null;
 
 export type Game = {
+  renewalDelivered?:boolean;
   v: 3;
   /** Missing version is a legacy campus. Version 2 is opt-in until rendering is migrated. */
   layoutVersion?: CampusLayoutVersion;
@@ -436,6 +441,7 @@ export const TECH: TechDef[] = [
   { id: "tutoraggio", era: "mid", branch: "casa", name: "Tutoraggio", blurb: "Affianca un esperto all’allievo. Una lezione al 60% della quota interna.", deep: "La quota scende al 45% del corso interno.", cash: 35_000, sci: 4, need: ["formazione"] },
   { id: "didattica", era: "mid", branch: "casa", name: "Didattica pratica", blurb: "Due ruoli diversi crescono insieme in due lezioni. Risparmia il 20% su entrambe le quote.", deep: "Risparmia il 35% sulle due quote interne.", cash: 65_000, sci: 8, need: ["tutoraggio"] },
   { id: "formazione", era: "early", branch: "casa", name: "Formazione", blurb: "Forma subito il personale o costruisci un’aula dopo il primo lotto.", deep: "Formare costa il 15% in meno.", cash: 20_000, sci: 4, need: [] },
+  { id: "rinnovi", era: "mid", branch: "casa", name: "Clienti ricorrenti", blurb: "Installa l’Agenda rinnovi in Direzione e riserva al cliente il prossimo ordine sulla stessa linea. Premio del 5%.", deep: "Premio del 10% sui nuovi rinnovi.", cash: 45_000, sci: 5, need: ["commerciale"] },
   { id: "commerciale", era: "early", branch: "casa", name: "Sala contratti", blurb: "In direzione entra la sala. Un commerciale lì alza la paga dell'8%.", deep: "Lo stesso commerciale porta l'aumento all'11%.", cash: 30_000, sci: 5, need: ["gmp"] },
   { id: "reattore50", era: "early", branch: "impianto", name: "Reattore 50 L", blurb: "Il pilota sale di livello e regge i contratti standard.", deep: "Il locale pilota lavora il 6% più svelto.", cash: 70_000, sci: 8, need: ["gmp"] },
   { id: "campioni", era: "mid", branch: "qualita", name: "Gestione campioni", blurb: "Sblocca lo Smistatore. Scegli il lotto che entra per primo nel controllo qualità.", deep: "La precedenza resta attiva per tutti i lotti della commessa.", cash: 45_000, sci: 5, need: ["analitica"] },
@@ -512,6 +518,7 @@ export const GEAR: GearDef[] = [
   { id: "divano", name: "Divano", kind: "furn", room: "lounge", tech: null, cost: 10_000, upkeep: 0, kw: 0, supply: 0, maxLevel: 1, limit: 2 },
   { id: "caffe", name: "Distributore di caffè", kind: "util", room: "lounge", tech: null, cost: 8_000, upkeep: 0, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "scrivania", name: "Scrivania", kind: "furn", room: "hq", tech: null, cost: 0, upkeep: 0, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "agenda", name: "Agenda rinnovi", kind: "furn", room: "hq", tech: "rinnovi", cost: 18_000, upkeep: 300, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "sala", name: "Sala contratti", kind: "furn", room: "hq", tech: "commerciale", cost: 30_000, upkeep: 1_000, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "armadietti", name: "Armadietti", kind: "furn", room: "gown", tech: "gmp", cost: 12_000, upkeep: 0, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "badge", name: "Monitoraggio accessi", kind: "util", room: "gown", tech: "gmp", cost: 25_000, upkeep: 1_000, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
@@ -711,7 +718,7 @@ export function roomTiles(room: Room) {
 }
 export function anchorsOf(room: Room) {
   const def = roomDef(room.type);
-  return room.qcFlexibleStations?room.slots.length:room.expanded ? def.anchorsExpanded : def.anchors;
+  return room.type==="hq"||room.qcFlexibleStations?room.slots.length:room.expanded ? def.anchorsExpanded : def.anchors;
 }
 export function anchorTiles(room: Room) {
   return roomTiles(room).slice(0, anchorsOf(room));
@@ -1246,7 +1253,7 @@ export function removeRoom(g: Game, id: string) {
     s.roomId=home&&staffIn(next,home.id).length<slotsFor(home)?home.id:null;
     delete s.shift;
   }
-  for (const job of next.jobs) if (job.prefer === id) job.prefer = null;
+  for (const job of next.jobs) if (job.prefer === id) {job.prefer = null;delete job.reservedLine;}
   for (const t of roomTiles(room)) next.tiles[t.r]![t.c]!.roomId = null;
   next.rooms = next.rooms.filter((r) => r.id !== id);
   postCash(next, "assetSale", Math.round(roomShellCost(room) * 0.5) + roomDecorRefund(room));
@@ -1297,6 +1304,7 @@ export function roomDecorLayout(g: Game, room: Room) {
   const options: RoomDecorOptions = {
     roomType: room.type, width, depth, height: 1.65+(room.level-1)*.32,
     door, occupied: fixed ? [...occupied,fixed] : occupied,
+    renewalDue:room.type==="hq"?g.jobs.filter(j=>j.renewalOf).sort((a,b)=>a.due-b.due)[0]?.due:undefined,
     recruiting:!!room.vacancy, missedCoffee:room.type==="cafe"?g.productionReport?.loungeMisses?.[room.id]??0:0,
     booked:room.type==="pilot"&&g.staff.some(s=>s.booking===room.id),
     toolsOut:room.type==="workshop"&&room.serviceLog?.week===g.week,
@@ -1326,7 +1334,7 @@ export function canBuyRoomDecor(g: Game, roomId: string, decorId: RoomDecorId): 
   const zoneIssue = decorZoneBlock(room.type, def);
   if (zoneIssue) return zoneIssue;
   if (def.tech && !hasTech(g, def.tech)) return `Richiede: ${techDef(def.tech).name}`;
-  if((def.tech==="ideazione"||def.tech==="benessere"||def.tech==="monitoraggio"||def.tech==="manutenzione"||def.tech==="tutoraggio"||def.tech==="didattica"||def.tech==="turni"||def.tech==="specializzazione"||def.tech==="selezione"||def.tech==="pause")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
+  if((def.tech==="ideazione"||def.tech==="benessere"||def.tech==="monitoraggio"||def.tech==="manutenzione"||def.tech==="tutoraggio"||def.tech==="didattica"||def.tech==="turni"||def.tech==="specializzazione"||def.tech==="rinnovi"||def.tech==="selezione"||def.tech==="pause")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
   if ((room.decor?.length ?? 0) >= MAX_ROOM_DECOR) return `Spazio decori pieno (${MAX_ROOM_DECOR}/${MAX_ROOM_DECOR}).`;
   if (g.cash < def.cost) return `Liquidità insufficiente (serve ${euro(def.cost)}).`;
   if (!decorFitsInRoom(roomDecorLayout(g,room).options, decorId))
@@ -1732,6 +1740,10 @@ export function buyTech(g: Game, id: TechId) {
   next.science -= tech.sci;
   postCash(next, "research", -(tech.cash));
   next.tech.push(id);
+  if(id==="rinnovi"){
+    const hq=next.rooms.find(r=>r.type==="hq");
+    if(hq&&hq.slots.length===2)hq.slots.push({item:null});
+  }
   if (id === "gmp") next.quality = clamp(next.quality + 4, 0, 100);
   pushLog(next, `Tecnica firmata: ${tech.name}.`, "good");
   markGoals(next);
@@ -1843,6 +1855,8 @@ function useOf(g: Game, id: TechId) {
       return operationalLevel(g,"banco-coppie")?null:"Attiva un Banco esercizi a coppie.";
     case "formazione":
       return g.staff.some((s) => s.skill >= 4) ? null : "Forma qualcuno almeno ad abilità 4.";
+    case "rinnovi":
+      return g.renewalDelivered?null:"Consegna tutti i lotti di un rinnovo.";
     case "commerciale":
       return sellerOn(g) ? null : "Metti un commerciale in sala, in direzione.";
     case "campioni":
@@ -2697,7 +2711,7 @@ function pushOffer(g: Game, fixed?: { client: Client; tier: Tier; shape: Shape; 
   return true;
 }
 function followOn(g: Game, job: Job) {
-  if (job.shape !== "fornitura" || job.scrap > 0) return;
+  if (job.renewed || job.shape !== "fornitura" || job.scrap > 0) return;
   if (g.offers.length >= deskCap(g)) return;
   const client = g.clients.find((c) => c.id === job.clientId);
   if (!client || client.trust < 36) return;
@@ -2738,6 +2752,61 @@ export function workingCapital(g: Game) {
     dueNextWeek:(g.receivables??[]).filter(i=>i.dueWeek<=g.week+1).reduce((sum,i)=>sum+i.amount,0) };
 }
 
+function newOrder(g:Game,offer:Offer):Job{
+  return { ...offer,
+    ...(usesQcRouting(g,offer)?{qcRouting:1 as const}:{}),
+    ...(usesSupplyRoutes(g,offer)?{supplyRouting:1 as const}:{}),
+    status: "queued", done: 0, roomId: null, progress: 0, due: g.week + offer.dueWeeks, scrap: 0, prefer: null, lateHit: false, penalScrap: false, step: "reazione" };
+}
+export type RenewalQuote={
+  offer:Offer;
+  start:number;
+  due:number;
+  lineId:string;
+  affected:string[];
+  premium:number;
+};
+
+function prepareRenewal(next:Game,id:string):RenewalQuote|string{
+  if(!hasTech(next,"rinnovi"))return "Sblocca Clienti ricorrenti.";
+  const job=next.jobs.find(j=>j.id===id);
+  if(!job||job.status!=="active"||!job.roomId)return "Scegli una commessa in linea.";
+  if(job.renewed||next.jobs.some(j=>j.renewalOf===id))return "Rinnovo già firmato.";
+  if(!sellerOn(next)||!operationalLevel(next,"agenda"))return "Attiva Sala contratti e Agenda rinnovi con un commerciale in Direzione.";
+  if(!next.staff.some(s=>s.role==="commercial"&&s.roomId==="hq"&&next.staffMotion?.[s.id]?.state==="arrived"))return "Attendi il commerciale in Direzione.";
+  const client=next.clients.find(c=>c.id===job.clientId);
+  if(!client)return "Cliente non disponibile.";
+  const room=next.rooms.find(r=>r.id===job.roomId);
+  const line=room&&lineOf(next,room);
+  if(!line||!fitsTier(job.tier,line.kind,line.m)||!releaseReady(next))return "Ripristina linea e controllo qualità.";
+  const premium=hasMastery(next,"rinnovi")?10:5;
+  const before=productionQueuePlan(next);
+  const affected=next.jobs.filter(j=>before.assignments[j.id]===room.id).map(j=>j.client);
+  // Generate on the quote's private copy, preserving the public offer desk.
+  if(!pushOffer(next,{client,tier:job.tier,shape:job.tier==="pilota"?"campione":"fornitura",payMul:1+premium/100}))return "Rinnovo non disponibile.";
+  const offer=next.offers.pop()!;
+  const wait=Math.max(1,Math.ceil(remainingLineWeeks(next,job,line)));
+  const work=Math.ceil(orderWeeks(next,offer,line,wait));
+  if(!Number.isFinite(wait+work))return "Ripristina il percorso verso il controllo qualità.";
+  offer.dueWeeks=wait+work+BALANCE.contracts.routineBuffer;
+  return {offer,start:next.week+wait+1,due:next.week+offer.dueWeeks,lineId:room.id,affected,premium};
+}
+export function renewalQuote(g:Game,id:string){
+  return prepareRenewal(structuredClone(g),id);
+}
+export function signRenewal(g:Game,id:string):Game|string{
+  const next=structuredClone(g);
+  const quote=prepareRenewal(next,id);
+  if(typeof quote==="string")return quote;
+  const {offer,lineId,due}=quote;
+  next.jobs.find(j=>j.id===id)!.renewed=true;
+  next.jobs.push({...newOrder(next,offer),renewalOf:id,reservedLine:lineId,prefer:lineId});
+  pushLog(next,offer.client+" · rinnovo firmato fino alla sett. "+due+" · "+euro(offer.pay),"good");
+  markGoals(next);
+  return next;
+}
+export function reservedRenewal(j:Job){return !!j.renewalOf&&j.status==="queued"&&!!j.prefer&&j.prefer===j.reservedLine;}
+
 export function acceptOffer(g: Game, id: string) {
   const next = structuredClone(g) as Game;
   heal(next);
@@ -2747,10 +2816,7 @@ export function acceptOffer(g: Game, id: string) {
   if(offer.intro){if(next.introState!=="available")return g;next.introState="accepted";}
   else if(next.introState==="available"){next.introState="declined";next.offers=next.offers.filter(o=>!o.intro);}
   // Standard gameplay: immediate payment on release. Previously signed contracts retain their terms.
-  next.jobs.push({ ...offer,
-    ...(usesQcRouting(g,offer)?{qcRouting:1 as const}:{}),
-    ...(usesSupplyRoutes(g,offer)?{supplyRouting:1 as const}:{}),
-    status: "queued", done: 0, roomId: null, progress: 0, due: next.week + offer.dueWeeks, scrap: 0, prefer: null, lateHit: false, penalScrap: false, step: "reazione" });
+  next.jobs.push(newOrder(next,offer));
   pushLog(next, `Firmato ${offer.client}: ${offer.batches} lotti entro la settimana ${next.week + offer.dueWeeks}.`, "info");
   markGoals(next);
   return next;
@@ -2814,6 +2880,7 @@ export function pinJob(g: Game, id: string, roomId: string | null) {
   heal(next);
   const job = next.jobs.find((j) => j.id === id);
   if (!job || job.status !== "queued") return g;
+  if(reservedRenewal(job))return "La linea è riservata al rinnovo.";
   if (roomId && !deskLines(next, job.tier).some((line) => line.id === roomId && line.fit)) return "Quella linea non regge questo contratto.";
   job.prefer = roomId;
   return next;
@@ -2944,9 +3011,9 @@ function remainingLineWeeks(g:Game,job:Job,line:ProductionLine,afterQueue=false)
   return Math.max(0,total*lots/(1-riskForLine(g,job,line))-spent-prepared-credit);
 }
  
-/** Same pin-first/EDF ordering for dispatch and planning. */
+/** Reserved renewals, then pinned orders, then earliest deadline. */
 function orderedQueue(g:Game){
-  return g.jobs.filter(j=>j.status==="queued").slice().sort((a,b)=>Number(!!b.prefer)-Number(!!a.prefer)||a.due-b.due||a.id.localeCompare(b.id));
+  return g.jobs.filter(j=>j.status==="queued").slice().sort((a,b)=>Number(reservedRenewal(b))-Number(reservedRenewal(a))||Number(!!b.prefer)-Number(!!a.prefer)||a.due-b.due||a.id.localeCompare(b.id));
 }
 function selectLine(g:Game,job:Offer,lines:ProductionLine[],loads:Map<string,number>,prefer?:string|null){
   return lines.filter(l=>(!prefer||l.room.id===prefer)&&fitsTier(job.tier,l.kind,l.m))
@@ -3482,6 +3549,7 @@ function produce(g: Game) {
           }
           nudgeRival(g, job.scrap > 0 ? 0.4 : -0.8);
           pushLog(g, `Contratto ${job.client} chiuso.`, "good");
+          if(job.renewalOf)g.renewalDelivered=true;
           followOn(g, job);
         }
       }

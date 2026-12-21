@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## M4a.5 · 21 dicembre 2026
+
+**25 stanze**, **84 attrezzature**, **40 tecnologie**, **24 decorazioni** e **11 supporti**. [Clienti ricorrenti](implementation/M4a.5.md) aggiunge Agenda rinnovi e Calendario clienti alla Direzione. Restano 35 tecnologie per il traguardo di 75.
+
 ## M4a.4 · 21 dicembre 2026
 
 **25 stanze**, **83 attrezzature**, **39 tecnologie**, **24 decorazioni** e **10 supporti**. [Selezione mirata e Pause brevi](implementation/M4a.4.md) aggiungono Ufficio personale con Banco colloqui, Terminale candidature e Bacheca posizioni, Caffetteria con Macchina espresso, Banco servizio rapido e Mensola tazze. Restano 36 tecnologie per il traguardo di 75.
