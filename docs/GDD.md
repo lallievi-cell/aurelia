@@ -1,4 +1,15 @@
 # AURELIA — Master Game Design Document v3.0
+
+## Campagna estesa · revisione del 21 dicembre 2026
+
+[Campagna a 75 tecnologie](CAMPAGNA_75.md) definisce i nuovi obiettivi e sostituisce le precedenti stime numeriche della campagna. Le regole della versione giocabile restano documentate nelle schede delle singole consegne. Il giocatore deve poter scegliere quali attività portare in casa, come impegnare il personale e quali mercati servire. Il valore della ricerca si vede nei nuovi gesti sul campus e nelle decisioni che diventano possibili.
+
+I primi due percorsi aprono la scelta tra idee concorrenti e un nuovo tipo di pausa. Seguono energia e officina. In R&S la sequenza proposta è idea, confronto dei prototipi, sviluppo e scelta commerciale. Mantenere una via breve alla licenza. Il centro di simulazione, la collaborazione esterna e la gestione separata dei budget sono opzioni per chi vuole investire in un portafoglio.
+
+L'obiettivo di 41 stanze è subordinato alla verifica di attività distinte. Nessuna stanza nuova deve rendere impossibile continuare una partita precedente. L'elenco delle funzioni effettive rimane nell'[inventario](CONTENT_INVENTORY.md).
+
+## Cronologia delle regole
+
 Design baseline 2026-12-15. Owner Luca. Status: approved direction (fun-first), proposed rules and balancing targets pending implementation and playtesting. This is the normative gameplay specification, not a description of features already shipped. Read with AGENTS.project.md, docs/ROADMAP.md, docs/DEVELOPMENT_STATUS.md and docs/SYSTEMS_MATRIX.md. Rules and values below supersede previous proposals when implemented; compatibility is mandatory.
 
 ## Aggiornamento M3.4i · 21 dicembre 2026
@@ -11,7 +22,7 @@ Design baseline 2026-12-15. Owner Luca. Status: approved direction (fun-first), 
 
 ## Aggiornamento M3.4f · 20 dicembre 2026
 
-[Espansione tecnologica](implementation/M3.4f.md). La conoscenza compete con l'avanzamento dei progetti per il tempo dello stesso laboratorio. Memoria scientifica richiede un laboratorio attivo e sblocca un archivio opzionale. L'archivio occupa una postazione e aumenta solo la produzione locale di conoscenza del 20%, elevabile al 30% con la padronanza. L'obiettivo di campagna è di 60 tecnologie, di cui 26 giocabili in questa versione.
+[Espansione tecnologica](implementation/M3.4f.md). La conoscenza compete con l'avanzamento dei progetti per il tempo dello stesso laboratorio. Memoria scientifica richiede un laboratorio attivo e sblocca un archivio opzionale. L'archivio occupa una postazione e aumenta solo la produzione locale di conoscenza del 20%, elevabile al 30% con la padronanza. Alla M3.4f il piano iniziale contava 60 tecnologie, di cui 26 giocabili.
 
 ## 1. Product definition
 A single-player, real-time-with-pause, stylized pharmaceutical campus builder/tycoon for desktop and mobile browsers. Fantasy: transform a tiny eccentric laboratory into a prestigious research and production network. The player is the director, not a bench scientist, accountant or clinical regulator. Playable without industry knowledge. Two Point is the primary reference for immediate play, charm and building; Paradox-published Cities: Skylines and Stellaris inform systemic consequences, specialization and long-term choices. Original art, fictional firms and diseases/product names; no copied IP. Do not equate feature count with studio quality.

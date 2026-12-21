@@ -1,3 +1,11 @@
+## 2026-12-21 — Revisione GDD e campagna prima della M3.4j
+
+Ultima base giocabile verificata 16ec53a dopo [PR 186](https://github.com/lallievi-cell/aurelia/pull/186) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50740913836). Ramo aurelia-v2/expansion-masterplan. Consegna documentale. Verificare lo stato della PR e il commit su main alla ripresa.
+
+**Ripresa** — Leggere [Campagna estesa](CAMPAGNA_75.md), [GDD](GDD.md) e [roadmap](ROADMAP.md). Aggiornati piano, inventario, guida contenuti e rinvio dal piano M3.4f. Controllati i 29 ID reali, i 46 proposti, le dipendenze senza cicli, l'ordine di sviluppo, gli sblocchi delle stanze e le omonimie esatte. Prezzi, capienza e differenziazione richiedono test in gioco. Nessuna modifica al motore o ai salvataggi.
+
+**Prossimo pacchetto** — M3.4j.1 R2 Ideazione, Lavagna idee, Portaschede e serie Ideazione. Il catalogo giocabile resta quello della M3.4i finché il nuovo pacchetto non supera i controlli.
+
 ## 2026-12-21 — M3.4i · Qualità e logistica
 
 Base main a131c35 dopo [PR 185](https://github.com/lallievi-cell/aurelia/pull/185) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50698375028). Ramo aurelia-v2/m34i-qc-logistics. Verificare PR e Pages della M3.4i alla ripresa.

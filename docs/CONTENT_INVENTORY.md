@@ -1,4 +1,7 @@
 # Content inventory — source audit, 2026-12-15
+
+**Base giocabile M3.4i.** Tenere separati i conteggi delle versioni pubblicate dalle [proposte per la campagna](CAMPAGNA_75.md). Aggiornare questo inventario a ogni incremento verificato. Le 46 schede successive alla M3.4i sono ancora da implementare.
+
 ## M3.4i · 21 dicembre 2026
 
 22 stanze, **69 attrezzature**, **29 tecnologie** e 9 arredi decorativi. [Smistatore e Carrello compatto](implementation/M3.4i.md) occupano rispettivamente un posto in QC e uno nel magazzino. Restano 31 nodi proposti.
