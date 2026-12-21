@@ -36,7 +36,7 @@ try{
         const w=new T.Group(),upper=new T.Group();
         w.name="envelope-"+side;upper.name="upper";w.add(upper);shell.add(w);
       }
-      const opts={roomType:item.zone==="wellness"?"wellness":item.zone==="arcade"?"arcade":item.zone==="qc"?"qc":item.zone==="warehouse"?"warehouse":item.zone==="hq"?"hq":item.zone==="hr"||item.zone==="cafe"?item.zone:item.zone==="pilot"?"pilot":item.zone==="classroom"?"classroom":item.zone==="power"?"power":["workshop","utility"].includes(item.zone)?"workshop":item.zone==="lounge"?"lounge":item.zone==="discovery"?"discovery":"hq",ideaStatus:"ready",width:9.6,depth:9.6,height:2,windows:false,occupied:[],extraDecor:[item.id]};
+      const opts={roomType:item.zone==="wellness"?"wellness":item.zone==="arcade"?"arcade":item.zone==="qc"?"qc":item.zone==="warehouse"?"warehouse":item.zone==="hq"?"hq":item.zone==="hr"||item.zone==="cafe"?item.zone:item.zone==="pilot"?"pilot":item.zone==="classroom"?"classroom":item.zone==="power"?"power":["workshop","utility"].includes(item.zone)?"workshop":item.zone==="lounge"?"lounge":item.zone==="discovery"?"discovery":"hq",ideaStatus:"ready",recoveryReturnWeek:4,arcadePairs:3,rapidOrders:3,selfCheckWeeks:4,receiptSlots:[true,false],renewalDue:9,recruiting:true,missedCoffee:1,booked:true,width:9.6,depth:9.6,height:2,windows:false,occupied:[],extraDecor:[item.id]};
       attachWallDecor(shell,opts);
       const obj=wall?shell.getObjectsByProperty("type","Group").find(g=>g.userData.ownedIndex===0)
         :createRoomDecor(opts).floorProps.find(g=>g.userData.ownedIndex===0);
@@ -46,7 +46,7 @@ try{
       const box=new T.Box3().setFromObject(obj),center=box.getCenter(new T.Vector3());
       obj.position.sub(center);
       const camera=new T.OrthographicCamera(-1,1,1,-1,.01,20);
-      camera.position.set(...(wall?[1,.65,6]:[3,2.4,6]));camera.lookAt(0,0,0);
+      camera.position.set(...(wall?[1.65,.88,5.4]:[3,2.4,6]));camera.lookAt(0,0,0);
       camera.updateMatrixWorld();obj.updateMatrixWorld();
       const bounds=new T.Box3();
       obj.traverse(mesh=>{

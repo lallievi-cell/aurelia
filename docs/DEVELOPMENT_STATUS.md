@@ -1,3 +1,11 @@
+## 2026-12-21 — M4b.3.1 · Rifinitura 3D arredi e correzione pareti M4b.3
+
+Base main 8d8d8e5 dopo [PR 197](https://github.com/lallievi-cell/aurelia/pull/197) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50898086313). Ramo aurelia-v2/m4b3-decor-3d-polish. Verificare PR e Pages della M4b.3.1 alla ripresa.
+
+**Prova** — Apri Ambiente e decoro in qualsiasi stanza o l'atlante `decor.webp`. I 6 arredi a parete di M4b.3 (*Paravento acustico*, *Segnapunti*, *Neon dadi*, *Poster arcade*, *Bandierine*, *Quadro pixel*) non ricadono più nel poster generico di fallback. Tutti gli elementi a parete usano ora modelli 3D scolpiti con cornici a 4 listelli, mensole con staffe, tazze con manico, gabbie metalliche, lampade e LED `emissive`, e *Orologio a orbite*, *Poster delle invenzioni*, *Lampada ad arco*, *Ficus*, *Tappeto a onde* e *Lampada a scacchi* sono stati rifiniti.
+
+**Modifiche** — `src/tycoon/art/roomDecor.ts` (dispatch esaustivo `switch` con controllo `never` su `WallDecorKind`, helper 3D `frame`/`box`/`cyl`/`sph`/`emissive`, rifinitura modelli a pavimento e a parete), `scripts/aurelia-decor-portraits.mjs` (stati attivi e inquadratura 3/4), atlante `src/components/atelier/decor.webp` rigenerato e ispezionato visivamente su tutti i 45 elementi, test di regressione in `scripts/aurelia-interiors.test.mjs`. 421 test locali (242 motore/layout + 179 arte/interni/produzione), `typecheck`, ingombri (91 tipi, 128 varianti, 0 fuori misura), build `dev`, `dist-pages` e `visual-gallery`. Nessun dispositivo fisico. Prossimo pacchetto invariato: **C2 `Partnership` e I3 `Riserva`**.
+
 ## 2026-12-21 — M4b.3 · S6 Recupero programmato e S8 Socialità
 
 Base main 7411106 dopo [PR 196](https://github.com/lallievi-cell/aurelia/pull/196) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50887605374). Ramo aurelia-v2/m4b3-recovery-social. Verificare PR e Pages della M4b.3 alla ripresa.

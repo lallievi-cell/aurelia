@@ -4,7 +4,9 @@ import { batchStaticTree } from "./staticBatch.ts";
 import { WALL_THICKNESS } from "../engine/wallPlan.ts";
 import { planRoomDecor, planWallDecor, type RoomDecorOptions } from "../engine/decorPlan.ts";
 export * from "../engine/decorPlan.ts";
+
 const FLOOR = 0.16;
+
 // Woven fabric rugs strictly in office/hospitality; cleanroom/lab zones get
 // authentic blue/teal adhesive tacky-mats at thresholds (no shedding fibers!).
 const ROOM_MAT_COLOR: Partial<Record<string, { base: string; stripe: string; tacky?: true }>> = {
@@ -50,6 +52,33 @@ function makeCache() {
       }
       return g;
     },
+    cone(r: number, h: number, seg = 12): THREE.BufferGeometry {
+      const k = `cn:${r}:${h}:${seg}`;
+      let g = geos.get(k);
+      if (!g) {
+        g = new THREE.ConeGeometry(r, h, seg);
+        geos.set(k, g);
+      }
+      return g;
+    },
+    sphere(r: number, wSeg = 14, hSeg = 10): THREE.BufferGeometry {
+      const k = `sp:${r}:${wSeg}:${hSeg}`;
+      let g = geos.get(k);
+      if (!g) {
+        g = new THREE.SphereGeometry(r, wSeg, hSeg);
+        geos.set(k, g);
+      }
+      return g;
+    },
+    torus(r: number, tube: number, rSeg = 8, tSeg = 20): THREE.BufferGeometry {
+      const k = `tr:${r}:${tube}:${rSeg}:${tSeg}`;
+      let g = geos.get(k);
+      if (!g) {
+        g = new THREE.TorusGeometry(r, tube, rSeg, tSeg);
+        geos.set(k, g);
+      }
+      return g;
+    },
     blob(r: number): THREE.BufferGeometry {
       const k = `bl:${r}`;
       let g = geos.get(k);
@@ -69,6 +98,21 @@ function makeCache() {
           metalness,
           transparent: opacity < 1,
           opacity,
+        });
+        mats.set(k, m);
+      }
+      return m;
+    },
+    emissive(color: string, emissive: string, intensity = 0.55, roughness = 0.35, metalness = 0.05): THREE.MeshStandardMaterial {
+      const k = `em:${color}:${emissive}:${intensity}:${roughness}:${metalness}`;
+      let m = mats.get(k);
+      if (!m) {
+        m = new THREE.MeshStandardMaterial({
+          color,
+          emissive: new THREE.Color(emissive),
+          emissiveIntensity: intensity,
+          roughness,
+          metalness,
         });
         mats.set(k, m);
       }
@@ -116,38 +160,68 @@ export function createRoomDecor(o: RoomDecorOptions): {
       return m;
     };
 
-    if(p.kind==="ficus"){
-      add(c.cyl(.14,.10,.26,16),c.mat("#ca6b49"),0,.13,0);
-      add(c.cyl(.015,.021,.72,8),c.mat("#83502e"),0,.59,0);
-      for(let j=0;j<9;j++){
-        const a=j*2.4;
-        const leaf=add(c.cyl(.09,.09,.028,12),c.mat(j%2?"#266952":"#66aa60"),.12*Math.cos(a),.38+j*.077,.12*Math.sin(a),0,.42,1.55,1,1);
-        leaf.rotation.order="YXZ";leaf.rotation.y=-a;
+    if (p.kind === "ficus") {
+      // Rimmed terracotta planter with dark soil and 11 glossy broad leaves.
+      add(c.cyl(0.145, 0.105, 0.24, 16), c.mat("#c76b48", 0.84), 0, 0.12, 0);
+      add(c.cyl(0.16, 0.152, 0.045, 16), c.mat("#d47a57", 0.8), 0, 0.242, 0);
+      add(c.cyl(0.132, 0.132, 0.016, 14), c.mat("#4e3a2d", 0.96), 0, 0.256, 0);
+      add(c.cyl(0.016, 0.023, 0.72, 8), c.mat("#7e4e2e", 0.9), 0, 0.59, 0);
+      for (let j = 0; j < 11; j++) {
+        const a = j * 2.18;
+        const leaf = add(
+          c.sphere(0.072, 10, 8),
+          c.mat(j % 2 ? "#286c53" : "#5da65d", 0.42),
+          0.115 * Math.cos(a),
+          0.42 + j * 0.062,
+          0.115 * Math.sin(a),
+          0,
+          0.38,
+          1.45,
+          0.36,
+          0.95,
+        );
+        leaf.rotation.order = "YXZ";
+        leaf.rotation.y = -a;
       }
-    }else if(p.kind==="arc"){
-      const brass=c.mat("#bf8a43");
-      add(c.cyl(.105,.115,.045,20),brass,-.17,.024,0);
-      add(c.cyl(.013,.013,.93,10),brass,-.17,.49,0);
-      for(let j=0;j<12;j++){
-        const a=(j+.5)*Math.PI/12;
-        add(c.cyl(.013,.013,.05,8),brass,-.01-.16*Math.cos(a),.955+.16*Math.sin(a),0,0,-a);
+    } else if (p.kind === "arc") {
+      // Marble plinth with metallic brass sweeping stem and glowing warm dome diffuser.
+      const brass = c.mat("#c99649", 0.32, 0.52);
+      add(c.cyl(0.105, 0.112, 0.042, 20), c.mat("#ece5d5", 0.48), -0.17, 0.021, 0);
+      add(c.cyl(0.055, 0.068, 0.028, 16), brass, -0.17, 0.054, 0);
+      add(c.cyl(0.013, 0.015, 0.90, 10), brass, -0.17, 0.49, 0);
+      for (let j = 0; j < 12; j++) {
+        const a = ((j + 0.5) * Math.PI) / 12;
+        add(c.cyl(0.013, 0.013, 0.052, 8), brass, -0.01 - 0.16 * Math.cos(a), 0.95 + 0.155 * Math.sin(a), 0, 0, -a);
       }
-      add(c.cyl(.065,.14,.16,18),brass,.15,.89,0);
-      add(c.cyl(.13,.13,.025,18),c.mat("#ffedb1"),.15,.81,0);
-    }else if(p.kind==="waves"){
-      add(c.rbox(.82,.018,.54,.008),c.mat("#f4dda9"),0,.014,0);
-      for(let j=-1;j<=1;j++)for(let i=-6;i<=6;i++){
-        add(c.rbox(.071,.009,.038,.004),c.mat(j?"#277689":"#4dbaa6"),i*.058,.025,j*.135+Math.sin(i*.8)*.04).rotation.y=-Math.atan(.55*Math.cos(i*.8));
+      add(c.cyl(0.062, 0.138, 0.155, 20), brass, 0.15, 0.89, 0);
+      add(c.sphere(0.105, 16, 10), c.emissive("#fff2c2", "#ffcf6e", 0.56, 0.36), 0.15, 0.808, 0, 0, 0, 1.05, 0.5, 1.05);
+    } else if (p.kind === "waves") {
+      // Matte woven sand rug with raised turquoise wave tufts and side fringes.
+      add(c.rbox(0.80, 0.016, 0.54, 0.008), c.mat("#eed8a6", 0.94), 0, 0.009, 0);
+      for (const side of [-1, 1] as const) {
+        add(c.rbox(0.02, 0.01, 0.50, 0.003), c.mat("#dcc38d", 0.96), side * 0.405, 0.006, 0);
       }
-    }else if (p.kind === "plant") {
+      for (let j = -1; j <= 1; j++) {
+        for (let i = -6; i <= 6; i++) {
+          const wave = add(
+            c.rbox(0.069, 0.009, 0.036, 0.004),
+            c.mat(j ? "#28798c" : "#4cb8a4", 0.92),
+            i * 0.056,
+            0.02,
+            j * 0.135 + Math.sin(i * 0.8) * 0.04,
+          );
+          wave.rotation.y = -Math.atan(0.55 * Math.cos(i * 0.8));
+        }
+      }
+    } else if (p.kind === "plant") {
       // Mediterranean terracotta pot with soft olive/ficus crown.
       add(c.cyl(0.16, 0.115, 0.25, 12), c.mat("#bf6f4c", 0.84), 0, 0.125, 0);
       add(c.cyl(0.175, 0.168, 0.048, 12), c.mat("#cc7e5b", 0.8), 0, 0.255, 0);
       add(c.cyl(0.145, 0.145, 0.018, 10), c.mat("#523e31", 0.96), 0, 0.268, 0);
       add(c.cyl(0.022, 0.032, 0.36, 8), c.mat("#73563e", 0.9), 0, 0.42, 0, 0.06, -0.04);
-      add(c.blob(0.155), c.mat("#5c855d", 0.86), 0, 0.62, 0, 0, 0, 1.05, 0.86, 1.02);
-      add(c.blob(0.115), c.mat("#729e6c", 0.84), 0.10, 0.68, 0.04, 0, 0, 1.0, 0.88, 0.96);
-      add(c.blob(0.105), c.mat("#85b07a", 0.82), -0.09, 0.72, -0.03, 0, 0, 0.95, 0.85, 0.95);
+      add(c.blob(0.145), c.mat("#5c855d", 0.86), 0, 0.62, 0, 0, 0, 1.0, 0.86, 1.0);
+      add(c.blob(0.105), c.mat("#729e6c", 0.84), 0.08, 0.68, 0.03, 0, 0, 1.0, 0.88, 0.96);
+      add(c.blob(0.095), c.mat("#85b07a", 0.82), -0.075, 0.72, -0.025, 0, 0, 0.95, 0.85, 0.95);
     } else if (p.kind === "cooler") {
       // Crisp ivory water dispenser with aqua glass carboy & cup stack.
       add(c.rbox(0.32, 0.54, 0.29, 0.028), c.mat("#f2ede0", 0.72), 0, 0.27, 0);
@@ -155,19 +229,19 @@ export function createRoomDecor(o: RoomDecorOptions): {
       add(c.rbox(0.20, 0.11, 0.02, 0.006), c.mat("#d8dfd6", 0.78), 0, 0.49, 0.145);
       add(c.rbox(0.035, 0.04, 0.035, 0.006), c.mat("#c7604c", 0.55), -0.055, 0.49, 0.16);
       add(c.rbox(0.035, 0.04, 0.035, 0.006), c.mat("#4b99b0", 0.55), 0.055, 0.49, 0.16);
-      // Translucent aqua water jug on top collar.
       add(c.cyl(0.125, 0.125, 0.04, 12), c.mat("#d9d5c5", 0.7), 0, 0.56, 0);
       add(c.cyl(0.122, 0.122, 0.28, 12), c.mat("#8fd0dc", 0.25, 0.05, 0.76), 0, 0.72, 0);
       add(c.cyl(0.075, 0.122, 0.07, 12), c.mat("#8fd0dc", 0.25, 0.05, 0.76), 0, 0.895, 0);
       add(c.cyl(0.045, 0.045, 0.04, 10), c.mat("#3c84a8", 0.5), 0, 0.94, 0);
-      // Stacked paper cups on right side.
       add(c.cyl(0.032, 0.024, 0.09, 8), c.mat("#fbf8ef", 0.85), 0.165, 0.44, 0.02);
       add(c.cyl(0.034, 0.034, 0.015, 8), c.mat("#d9b974", 0.7), 0.165, 0.49, 0.02);
     } else if (p.kind === "checkerLamp") {
-      // Checkered shade floor lamp for Tempo libero series.
+      // Checkered shade floor lamp with warm glowing diffuser and brass hardware.
+      const brass = c.mat("#c7a055", 0.36, 0.48);
       add(c.cyl(0.145, 0.16, 0.04, 14), c.mat("#263f43", 0.55), 0, 0.02, 0);
-      add(c.cyl(0.02, 0.024, 0.92, 10), c.mat("#c7a055", 0.38, 0.44), 0, 0.48, 0);
-      add(c.rbox(0.28, 0.24, 0.28, 0.02), c.mat("#faf4e6", 0.72), 0, 1.00, 0);
+      add(c.cyl(0.045, 0.055, 0.032, 12), brass, 0, 0.052, 0);
+      add(c.cyl(0.02, 0.024, 0.90, 10), brass, 0, 0.49, 0);
+      add(c.rbox(0.28, 0.24, 0.28, 0.02), c.emissive("#faf4e6", "#f5d78e", 0.24, 0.72), 0, 1.00, 0);
       for (const [cx, cy, cz] of [
         [-0.07, 1.06, 0.142], [0.07, 0.94, 0.142],
         [0.07, 1.06, -0.142], [-0.07, 0.94, -0.142],
@@ -175,9 +249,10 @@ export function createRoomDecor(o: RoomDecorOptions): {
         [-0.142, 1.06, -0.07], [-0.142, 0.94, 0.07],
       ] as const) {
         const faceX = Math.abs(cx) > 0.1;
-        add(c.rbox(faceX ? 0.012 : 0.12, 0.11, faceX ? 0.12 : 0.012, 0.002), c.mat("#263f43", 0.6), cx, cy, cz);
+        add(c.rbox(faceX ? 0.012 : 0.12, 0.11, faceX ? 0.12 : 0.012, 0.002), c.mat("#263f43", 0.58), cx, cy, cz);
       }
-      add(c.cyl(0.03, 0.03, 0.025, 10), c.mat("#e69c5d", 0.5), 0, 1.135, 0);
+      add(c.cyl(0.034, 0.04, 0.026, 12), brass, 0, 1.132, 0);
+      add(c.sphere(0.022, 10, 8), c.mat("#e69c5d", 0.45, 0.15), 0, 1.158, 0);
     } else if (p.kind === "lamp") {
       // Warm brass floor lamp with cream linen drum shade.
       add(c.cyl(0.14, 0.155, 0.04, 14), c.mat("#a88342", 0.38, 0.42), 0, 0.02, 0);
@@ -190,42 +265,41 @@ export function createRoomDecor(o: RoomDecorOptions): {
       add(c.cyl(0.032, 0.032, 0.025, 10), c.mat("#b8914b", 0.4, 0.4), 0, 1.15, 0);
     } else if (p.kind === "jukebox") {
       // Riviera: enamel arch, recessed vinyl disc and gilt speaker grille.
-      const enamel=c.mat("#b83d36",.42),gold=c.mat("#e6b35a",.4,.28);
-      const cream=c.mat("#fff0bc",.55),ink=c.mat("#183741",.6),aqua=c.mat("#48b9b0",.5);
-      add(c.rbox(.78,.89,.45,.065),enamel,0,.49,0);
-      add(c.cyl(.39,.39,.45,32),enamel,0,.9,0,Math.PI/2);
-      add(c.rbox(.82,.09,.50,.024),ink,0,.05,0);
-      add(c.rbox(.76,.035,.49,.01),gold,0,.11,0);
-      for(const [r,z,mat] of [[.352,.229,cream],[.30,.237,gold],[.273,.246,aqua],[.206,.251,ink],[.075,.26,cream],[.027,.268,enamel]] as const)
-        add(c.cyl(r,r,.012,28),mat,0,.9,z,Math.PI/2);
-      // Cutaway cameras often see the rear from above.
-      add(c.cyl(.35,.35,.024,28),gold,0,.9,-.226,Math.PI/2);
-      add(c.cyl(.287,.287,.024,28),aqua,0,.9,-.238,Math.PI/2);
-      add(c.cyl(.21,.21,.014,28),ink,0,.9,-.254,Math.PI/2);
-      add(c.cyl(.075,.075,.015,18),cream,0,.9,-.263,Math.PI/2);
-      add(c.rbox(.58,.47,.026,.012),ink,0,.391,-.226);
-      for(const y of [.23,.31,.39,.47,.55])add(c.rbox(.505,.027,.02,.006),gold,0,y,-.248);
-      for(const side of [-1,1]){
-        add(c.rbox(.063,.724,.045,.016),cream,.331*side,.529,-.224);
-        add(c.rbox(.03,.70,.096,.011),gold,.39*side,.521,0);
-        add(c.rbox(.077,.735,.046,.017),cream,.316*side,.529,.228);
-        add(c.rbox(.081,.046,.052,.009),gold,.316*side,.30,.23);
+      const enamel = c.mat("#b83d36", 0.42), gold = c.mat("#e6b35a", 0.4, 0.28);
+      const cream = c.mat("#fff0bc", 0.55), ink = c.mat("#183741", 0.6), aqua = c.mat("#48b9b0", 0.5);
+      add(c.rbox(0.78, 0.89, 0.45, 0.065), enamel, 0, 0.49, 0);
+      add(c.cyl(0.39, 0.39, 0.45, 32), enamel, 0, 0.9, 0, Math.PI / 2);
+      add(c.rbox(0.82, 0.09, 0.50, 0.024), ink, 0, 0.05, 0);
+      add(c.rbox(0.76, 0.035, 0.49, 0.01), gold, 0, 0.11, 0);
+      for (const [r, z, mat] of [[0.352, 0.229, cream], [0.30, 0.237, gold], [0.273, 0.246, aqua], [0.206, 0.251, ink], [0.075, 0.26, cream], [0.027, 0.268, enamel]] as const)
+        add(c.cyl(r, r, 0.012, 28), mat, 0, 0.9, z, Math.PI / 2);
+      add(c.cyl(0.35, 0.35, 0.024, 28), gold, 0, 0.9, -0.226, Math.PI / 2);
+      add(c.cyl(0.287, 0.287, 0.024, 28), aqua, 0, 0.9, -0.238, Math.PI / 2);
+      add(c.cyl(0.21, 0.21, 0.014, 28), ink, 0, 0.9, -0.254, Math.PI / 2);
+      add(c.cyl(0.075, 0.075, 0.015, 18), cream, 0, 0.9, -0.263, Math.PI / 2);
+      add(c.rbox(0.58, 0.47, 0.026, 0.012), ink, 0, 0.391, -0.226);
+      for (const y of [0.23, 0.31, 0.39, 0.47, 0.55]) add(c.rbox(0.505, 0.027, 0.02, 0.006), gold, 0, y, -0.248);
+      for (const side of [-1, 1]) {
+        add(c.rbox(0.063, 0.724, 0.045, 0.016), cream, 0.331 * side, 0.529, -0.224);
+        add(c.rbox(0.03, 0.70, 0.096, 0.011), gold, 0.39 * side, 0.521, 0);
+        add(c.rbox(0.077, 0.735, 0.046, 0.017), cream, 0.316 * side, 0.529, 0.228);
+        add(c.rbox(0.081, 0.046, 0.052, 0.009), gold, 0.316 * side, 0.30, 0.23);
       }
-      add(c.rbox(.52,.46,.026,.012),ink,0,.383,.226);
-      for(const x of [-.18,-.09,0,.09,.18])
-        add(c.rbox(.032,.38,.023,.009),gold,x,.377,.249);
-      add(c.rbox(.58,.095,.07,.02),enamel,0,.612,.235);
-      for(let i=-3;i<=3;i++)add(c.rbox(.049,.034,.024,.004),i===0?aqua:cream,i*.065,.616,.266);
+      add(c.rbox(0.52, 0.46, 0.026, 0.012), ink, 0, 0.383, 0.226);
+      for (const x of [-0.18, -0.09, 0, 0.09, 0.18])
+        add(c.rbox(0.032, 0.38, 0.023, 0.009), gold, x, 0.377, 0.249);
+      add(c.rbox(0.58, 0.095, 0.07, 0.02), enamel, 0, 0.612, 0.235);
+      for (let i = -3; i <= 3; i++) add(c.rbox(0.049, 0.034, 0.024, 0.004), i === 0 ? aqua : cream, i * 0.065, 0.616, 0.266);
     } else if (p.kind === "prism") {
-      const navy=c.mat("#22485c",.52),gilt=c.mat("#e1b45e",.38,.38);
-      add(c.cyl(.255,.255,.073,16),navy,0,.04,0);
-      add(c.cyl(.165,.214,.55,8),c.mat("#ebe7d8",.6),0,.345,0);
-      add(c.cyl(.222,.189,.064,16),gilt,0,.634,0);
-      add(c.cyl(.20,.20,.035,16),navy,0,.683,0);
-      for(const [x,z,r,h,color] of [[-.105,.045,.086,.37,"#1cb7b1"],[.044,-.058,.132,.60,"#2372a5"],[.113,.09,.07,.26,"#ed9551"]] as const){
-        const mat=c.mat(color,.26,.12);
-        add(c.cyl(r,r*.8,h*.68,5),mat,x,.7+h*.34,z);
-        add(c.cyl(0,r,h*.32,5),mat,x,.7+h*.84,z);
+      const navy = c.mat("#22485c", 0.52), gilt = c.mat("#e1b45e", 0.38, 0.38);
+      add(c.cyl(0.255, 0.255, 0.073, 16), navy, 0, 0.04, 0);
+      add(c.cyl(0.165, 0.214, 0.55, 8), c.mat("#ebe7d8", 0.6), 0, 0.345, 0);
+      add(c.cyl(0.222, 0.189, 0.064, 16), gilt, 0, 0.634, 0);
+      add(c.cyl(0.20, 0.20, 0.035, 16), navy, 0, 0.683, 0);
+      for (const [x, z, r, h, color] of [[-0.105, 0.045, 0.086, 0.37, "#1cb7b1"], [0.044, -0.058, 0.132, 0.60, "#2372a5"], [0.113, 0.09, 0.07, 0.26, "#ed9551"]] as const) {
+        const mat = c.mat(color, 0.26, 0.12);
+        add(c.cyl(r, r * 0.8, h * 0.68, 5), mat, x, 0.7 + h * 0.34, z);
+        add(c.cyl(0, r, h * 0.32, 5), mat, x, 0.7 + h * 0.84, z);
       }
     } else if (p.kind === "bookshelf") {
       // Low oak bookcase with colorful spines (offices & common rooms only).
@@ -302,14 +376,43 @@ export function createRoomDecor(o: RoomDecorOptions): {
   return { floorProps, mat };
 }
 
-/** Attaches wall clocks, cork noticeboards and cleanroom/safety posters directly
- * into each envelope wall's cutaway `upper` group so props disappear seamlessly
- * with their wall when rotating the camera. */
+/** Attaches sculpted 3D wall decor, functional racks, clocks, sconces and plaques
+ * directly into each envelope wall's cutaway `upper` group so props disappear
+ * seamlessly with their wall when rotating the camera. */
 export function attachWallDecor(envelopeRoot: THREE.Group, o: RoomDecorOptions): number {
   const placements = planWallDecor(o);
   if (!placements.length) return 0;
   const c = makeCache();
   let count = 0;
+
+  // Shared Atelier materials
+  const M = {
+    ink: c.mat("#1c3743", 0.58),
+    iron: c.mat("#28363c", 0.46, 0.52),
+    steel: c.mat("#aebec2", 0.34, 0.54),
+    chrome: c.mat("#d2dce0", 0.22, 0.72),
+    brass: c.mat("#c99d4e", 0.32, 0.55),
+    oak: c.mat("#a67c50", 0.72),
+    walnut: c.mat("#6b4a33", 0.68),
+    ivory: c.mat("#faf4e6", 0.78),
+    linen: c.mat("#f2e8d2", 0.88),
+    navy: c.mat("#162c3d", 0.62),
+    teal: c.mat("#2d6f76", 0.46),
+    mint: c.mat("#49a693", 0.42),
+    sage: c.mat("#7ea594", 0.82),
+    honey: c.mat("#e6a844", 0.48),
+    red: c.mat("#c94e43", 0.42),
+    coral: c.mat("#d96b52", 0.5),
+    slate: c.mat("#495f68", 0.64),
+    ceramicMint: c.mat("#58aa9c", 0.22),
+    enamelRed: c.mat("#b8392e", 0.22),
+    ledMint: c.emissive("#6ef0ce", "#3ad9b4", 0.62, 0.28),
+    ledHoney: c.emissive("#ffcb66", "#f5a623", 0.62, 0.28),
+    ledRed: c.emissive("#ff786b", "#e64539", 0.62, 0.28),
+    neonCyan: c.emissive("#7cfce8", "#2ee8cc", 0.78, 0.2),
+    neonGold: c.emissive("#ffe07d", "#ffae2b", 0.78, 0.2),
+    bulbAmber: c.emissive("#ffd373", "#ffaa2b", 0.64, 0.25),
+  };
 
   for (const p of placements) {
     const wall = envelopeRoot.getObjectByName(`envelope-${p.side}`);
@@ -321,358 +424,732 @@ export function attachWallDecor(envelopeRoot: THREE.Group, o: RoomDecorOptions):
     g.position.set(p.x, p.y, p.inside * (WALL_THICKNESS / 2 + 0.014));
     if (p.inside < 0) g.rotation.y = Math.PI;
 
-    if (["rapidShelf","checkCalendar","windows","renewals","vacancy","cups","shiftClock","register","badges","handouts","gridPanel","toolWall","cog","enamel","patent","factoryClock","cageLight","magazines","moon","bookends","cards","insight","orbit","mobile","geometry","hourglass"].includes(p.kind)) {
-      const tile=(w:number,h:number,x:number,y:number,z:number,color:string,angle=0)=>{
-        const m=new THREE.Mesh(c.rbox(w,h,.014,.003),c.mat(color));
-        m.position.set(x,y,z);m.rotation.z=angle;g.add(m);
-      };
-      const disk=(r:number,x:number,y:number,z:number,color:string)=>{
-        const m=new THREE.Mesh(c.cyl(r,r,.014,28),c.mat(color));
-        m.rotation.x=Math.PI/2;m.position.set(x,y,z);g.add(m);
-      };
-      const ink="#183d50",mint="#4ba999",ivory="#fff2cf",honey="#f6af3b",red="#d9544c";
-      if(p.kind==="rapidShelf"){
-        tile(.44,.34,0,0,0,ink);
-        tile(.40,.30,0,0,.016,ivory);
-        tile(.36,.024,0,.015,.034,ink);
-        tile(.36,.024,0,-.10,.034,ink);
-        tile(.12,.024,-.11,.108,.034,honey);
-        disk(.022,.135,.108,.034,mint);
-        for(let i=0;i<4;i++){
-          const x=(i-1.5)*.084;
-          tile(.064,.096,x,-.04,.032,i<Math.min(4,o.rapidOrders??0)?mint:ivory);
-          tile(.048,.014,x,-.02,.048,ink);
+    const add = (
+      geo: THREE.BufferGeometry,
+      mat: THREE.MeshStandardMaterial,
+      x: number,
+      y: number,
+      z: number,
+      rx = 0,
+      ry = 0,
+      rz = 0,
+    ) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      m.rotation.set(rx, ry, rz);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      g.add(m);
+      return m;
+    };
+
+    const box = (
+      w: number,
+      h: number,
+      d: number,
+      x: number,
+      y: number,
+      z: number,
+      mat: THREE.MeshStandardMaterial,
+      rx = 0,
+      ry = 0,
+      rz = 0,
+    ) => add(c.rbox(w, h, d, Math.min(0.006, Math.min(w, h, d) * 0.2)), mat, x, y, z, rx, ry, rz);
+
+    const cyl = (
+      rt: number,
+      rb: number,
+      h: number,
+      x: number,
+      y: number,
+      z: number,
+      mat: THREE.MeshStandardMaterial,
+      rx = 0,
+      ry = 0,
+      rz = 0,
+      seg = 18,
+    ) => add(c.cyl(rt, rb, h, seg), mat, x, y, z, rx, ry, rz);
+
+    const sph = (r: number, x: number, y: number, z: number, mat: THREE.MeshStandardMaterial) =>
+      add(c.sphere(r, 14, 10), mat, x, y, z);
+
+    // Real 4-rail shadow-box frame with recessed back panel.
+    const frame = (
+      w: number,
+      h: number,
+      d: number,
+      border: number,
+      backMat: THREE.MeshStandardMaterial,
+      frameMat: THREE.MeshStandardMaterial,
+    ) => {
+      box(w - border * 1.4, h - border * 1.4, 0.012, 0, 0, 0.006, backMat);
+      box(w, border, d, 0, h / 2 - border / 2, d / 2, frameMat);
+      box(w, border, d, 0, -h / 2 + border / 2, d / 2, frameMat);
+      box(border, h - border * 2, d, -w / 2 + border / 2, 0, d / 2, frameMat);
+      box(border, h - border * 2, d, w / 2 - border / 2, 0, d / 2, frameMat);
+    };
+
+    switch (p.kind) {
+      // === M4b.3 · S6 & S8 (6 items) ===
+      case "privacyScreen": {
+        // 3 hinged oak-framed sage acoustic panels angled in a real 3D zigzag.
+        const pw = 0.148;
+        const ph = 0.36;
+        const panels: readonly [number, number, number][] = [
+          [-0.142, 0.036, 0.28],
+          [0, 0.056, -0.26],
+          [0.142, 0.036, 0.28],
+        ];
+        for (const [idx, [px, pz, ry]] of panels.entries()) {
+          const panel = new THREE.Group();
+          panel.position.set(px, 0, pz);
+          panel.rotation.y = ry;
+          const pm = (geo: THREE.BufferGeometry, mat: THREE.MeshStandardMaterial, x: number, y: number, z: number) => {
+            const m = new THREE.Mesh(geo, mat);
+            m.position.set(x, y, z);
+            m.castShadow = true;
+            m.receiveShadow = true;
+            panel.add(m);
+          };
+          // Acoustic fabric core
+          pm(c.rbox(pw - 0.02, ph - 0.02, 0.02, 0.004), idx === 1 ? M.sage : M.ivory, 0, 0, 0);
+          // Oak perimeter rails
+          pm(c.rbox(pw, 0.022, 0.028, 0.005), M.oak, 0, ph / 2 - 0.011, 0);
+          pm(c.rbox(pw, 0.022, 0.028, 0.005), M.oak, 0, -ph / 2 + 0.011, 0);
+          pm(c.rbox(0.02, ph - 0.04, 0.028, 0.005), M.oak, -pw / 2 + 0.01, 0, 0);
+          pm(c.rbox(0.02, ph - 0.04, 0.028, 0.005), M.oak, pw / 2 - 0.01, 0, 0);
+          // Raised horizontal acoustic wood slats
+          for (const sy of [-0.10, -0.033, 0.033, 0.10]) {
+            pm(c.rbox(pw - 0.045, 0.015, 0.012, 0.003), idx === 1 ? M.oak : M.honey, 0, sy, 0.014);
+          }
+          g.add(panel);
         }
-      }else if(p.kind==="checkCalendar"){
-        tile(.44,.34,0,0,0,ink);
-        tile(.40,.30,0,0,.016,ivory);
-        const weeks=Math.max(0,o.selfCheckWeeks??0);
-        tile(.36,.052,0,.102,.034,o.selfCheckQueued?honey:weeks>0?mint:ink);
-        for(let row=0;row<2;row++){
-          for(let col=0;col<3;col++){
-            const i=row*3+col;
-            const x=(col-1)*.114,y=.018-row*.095;
-            const color=i<weeks?mint:o.selfCheckQueued&&i===weeks?honey:"#d2dbd8";
-            tile(.094,.074,x,y,.034,color);
-            tile(.052,.014,x,y,.048,ink);
+        // Brass hinge barrels joining adjacent panels
+        for (const hx of [-0.072, 0.072]) {
+          for (const hy of [-0.11, 0.11]) {
+            cyl(0.011, 0.011, 0.044, hx, hy, 0.056, M.brass, 0, 0, 0, 12);
           }
         }
-      }else if(p.kind==="privacyScreen"){
-        // Acoustic folding divider mounted behind the wellness recovery bed.
-        for(const x of [-.16,0,.16]){
-          tile(.145,.34,x,0,.02,x===0?mint:ivory);
-          for(let row=0;row<4;row++)tile(.115,.018,x,.11-row*.075,.038,honey);
+        // Top status indicator lamp when a guest has a booked recovery return week
+        cyl(0.022, 0.024, 0.022, 0.142, 0.135, 0.068, M.brass, Math.PI / 2, 0, 0, 14);
+        cyl(0.015, 0.015, 0.02, 0.142, 0.135, 0.076, o.recoveryReturnWeek !== undefined ? M.ledMint : M.slate, Math.PI / 2, 0, 0, 14);
+        break;
+      }
+
+      case "scoreboard": {
+        // Deep charcoal/walnut arcade scoreboard with brass header and 4 dual-LED pair rows.
+        frame(0.46, 0.36, 0.048, 0.024, M.navy, M.walnut);
+        box(0.39, 0.052, 0.022, 0, 0.125, 0.024, M.brass);
+        box(0.24, 0.016, 0.012, 0, 0.125, 0.038, M.iron);
+        const pairs = o.arcadePairs ?? 0;
+        for (let i = 0; i < 4; i++) {
+          const ry = 0.052 - i * 0.062;
+          const active = i < pairs;
+          box(0.38, 0.046, 0.016, 0, ry, 0.018, M.iron);
+          // Bezeled left/right player LEDs
+          cyl(0.018, 0.02, 0.016, -0.145, ry, 0.029, M.steel, Math.PI / 2, 0, 0, 14);
+          cyl(0.012, 0.012, 0.014, -0.145, ry, 0.036, active ? M.ledMint : M.slate, Math.PI / 2, 0, 0, 14);
+          cyl(0.018, 0.02, 0.016, 0.145, ry, 0.029, M.steel, Math.PI / 2, 0, 0, 14);
+          cyl(0.012, 0.012, 0.014, 0.145, ry, 0.036, active ? M.ledRed : M.slate, Math.PI / 2, 0, 0, 14);
+          // Raised center bar
+          box(active ? 0.20 : 0.11, 0.014, 0.012, 0, ry, 0.03, active ? M.ivory : M.slate);
         }
-        if(o.recoveryReturnWeek!==undefined)disk(.042,.16,.11,.05,mint);
-      }else if(p.kind==="scoreboard"){
-        // Arcade scoreboard listing up to 4 recent cooperative pairs.
-        tile(.49,.35,0,0,0,ink);
-        tile(.44,.048,0,.122,.022,honey);
-        const count=o.arcadePairs??0;
-        for(let i=0;i<4;i++){
-          const y=.052-i*.064;
-          tile(.41,.046,0,y,.024,ivory);
-          disk(.018,-.15,y,.04,i<count?mint:"#cbd5d5");
-          tile(.16,.014,.02,y,.042,ink);
-          disk(.018,.15,y,.04,i<count?red:"#cbd5d5");
-        }
-      }else if(p.kind==="neonDice"){
-        // Retro pair of glowing dice on a dark plaque.
-        tile(.46,.30,0,0,0,ink);
-        for(const [dx,dy,rot,col] of [[-.10,-.01,.14,mint],[.10,.02,-.14,honey]] as const){
-          tile(.14,.14,dx,dy,.026,col,rot);
-          disk(.014,dx,dy,.044,ivory);
-          disk(.014,dx-.032,dy+.032,.044,ivory);
-          disk(.014,dx+.032,dy-.032,.044,ivory);
-        }
-      }else if(p.kind==="arcadePoster"){
-        // Framed retro arcade poster with starship silhouette and score bars.
-        tile(.36,.44,0,0,0,ink);
-        tile(.31,.39,0,0,.02,ivory);
-        tile(.27,.06,0,.145,.034,red);
-        tile(.05,.09,0,-.06,.036,mint);
-        tile(.14,.04,0,-.08,.036,mint);
-        for(const [bx,by,col] of [[-.09,.04,honey],[0,.07,ink],[.09,.03,honey]] as const){
-          tile(.045,.045,bx,by,.036,col);
-        }
-      }else if(p.kind==="pennants"){
-        // Colorful triangular bunting garland across a wall bar.
-        tile(.48,.018,0,.085,.02,ink);
-        const colors=[red,honey,mint,ink,honey];
-        for(let i=0;i<5;i++){
-          const x=(i-2)*.09;
-          tile(.07,.07,x,.028,.026,colors[i]!,Math.PI/4);
-        }
-      }else if(p.kind==="pixelArt"){
-        // Framed geometric pixel-tile mosaic.
-        tile(.42,.34,0,0,0,ink);
-        tile(.37,.29,0,0,.018,ivory);
-        const palette=[mint,honey,red,ink];
-        for(let r=0;r<3;r++){
-          for(let col=0;col<4;col++){
-            tile(.072,.072,(col-1.5)*.082,(1-r)*.082,.032,palette[(r*2+col)%4]!);
+        break;
+      }
+
+      case "neonDice": {
+        // Dark steel wall mount with 4 brass standoffs and 2 glowing tilted 3D neon die tubes.
+        box(0.44, 0.30, 0.018, 0, 0, 0.009, M.navy);
+        for (const sx of [-0.195, 0.195]) {
+          for (const sy of [-0.125, 0.125]) {
+            cyl(0.01, 0.01, 0.028, sx, sy, 0.018, M.brass, Math.PI / 2, 0, 0, 10);
           }
         }
-      }else if(p.kind==="windows"){
-        tile(.48,.346,0,0,0,ink);
-        for(let i=0;i<2;i++){
-          const y=.076-i*.152;
-          tile(.431,.124,0,y,.024,ivory);
-          disk(.045,-.142,y,.045,o.receiptSlots?.[i]?red:mint);
-          tile(.193,.028,.051,y,.055,ink);
-        }
-      }else if(p.kind==="renewals"){
-        tile(.492,.35,0,0,0,ink);
-        tile(.449,.25,0,-.026,.018,ivory);
-        for(let i=0;i<7;i++){
-          const x=(i-3)*.062;
-          tile(.024,.043,x,.133,.037,honey);
-          for(let j=0;j<3;j++)tile(.046,.052,x,.05-j*.075,.04,o.renewalDue!==undefined&&o.renewalDue%21===i+7*j?red:mint);
-        }
-      }else if(p.kind==="cups"){
-        tile(.49,.043,0,-.077,.036,honey);
-        for(let i=0;i<3;i++){
-          const x=(i-1)*.15;
-          tile(.093,.102,x,.001,.04,i<(o.missedCoffee??0)?red:ivory);
-          tile(.035,.045,x+.055,.009,.043,ink);
-        }
-      }else if(p.kind==="vacancy"){
-        tile(.49,.342,0,0,0,ink);
-        tile(.438,.26,0,0,.025,ivory);
-        disk(.063,-.119,.022,.043,o.recruiting?honey:mint);
-        for(const y of [-.037,.018,.074])tile(.169,.023,.081,y,.045,ink);
-      }else if(p.kind==="shiftClock"){
-        tile(.48,.30,0,0,0,ink);
-        disk(.12,-.087,0,.018,ivory);
-        tile(.02,.104,-.087,.048,.036,ink);tile(.082,.022,-.055,0,.039,red);
-        disk(.053,.133,.05,.024,o.booked?honey:mint);
-        tile(.115,.029,.133,-.064,.024,ivory);
-      }else if(p.kind==="register"){
-        tile(.48,.35,0,0,0,honey);tile(.447,.317,0,0,.018,ink);
-        for(const x of [-.14,0,.14]){
-          tile(.119,.21,x,0,.036,ivory);
-          tile(.061,.061,x,.039,.054,x===0?red:mint,Math.PI/4);
-          tile(.077,.016,x,-.044,.054,ink);
-        }
-      }else if(p.kind==="badges"){
-        tile(.45,.32,0,0,0,ink);
-        for(const x of [-.108,.108]){
-          tile(.157,.206,x,-.018,.02,ivory);
-          tile(.053,.06,x,.095,.04,honey);
-          disk(.034,x,.005,.046,mint);
-          tile(.11,.022,x,-.066,.046,red);
-        }
-      }else if(p.kind==="handouts"){
-        tile(.42,.34,0,0,0,mint);
-        for(let i=0;i<3;i++){
-          const y=.12-i*.106;
-          tile(.31,.09,0,y,.024+i*.025,ivory);
-          tile(.23,.015,0,y+.016,.04+i*.025,ink);
-          tile(.38,.052,0,y-.045,.056+i*.025,i===1?honey:ink);
-        }
-      }else if(p.kind==="gridPanel"){
-        tile(.48,.35,0,0,0,ink);
-        tile(.34,.014,0,.068,.018,ivory);
-        for(const x of [-.16,0,.16]){
-          tile(.014,.13,x,.005,.018,ivory);
-          disk(.045,x,-.075,.035,o.shedding&&x===.16?red:mint);
-        }
-        tile(.095,.06,0,.1,.036,honey);
-      }else if(p.kind==="toolWall"){
-        tile(.48,.34,0,0,0,honey);
-        for(const x of [-.15,-.05,.05,.15]){
-          const color=o.toolsOut?ink:ivory;
-          tile(.032,.19,x,-.015,.022,color);disk(.038,x,.083,.022,color);disk(.017,x,.083,.042,honey);
-        }
-      }else if(p.kind==="cog"||p.kind==="factoryClock"){
-        const clock=p.kind==="factoryClock";
-        for(let i=0;i<12;i++){
-          const a=i*Math.PI/6;
-          tile(.045,.07,.155*Math.sin(a),.155*Math.cos(a),0,clock?ink:honey,-a);
-        }
-        disk(.168,0,0,.016,clock?ink:honey);disk(.135,0,0,.035,clock?ivory:ink);
-        if(clock){tile(.018,.122,.025,.048,.054,red,-.45);tile(.025,.092,-.033,.025,.054,ink,.96);}
-        else{disk(.072,0,0,.052,honey);disk(.036,0,0,.069,ink);}
-      }else if(p.kind==="enamel"){
-        tile(.49,.23,0,0,0,ivory);tile(.46,.20,0,0,.016,red);
-        for(const x of [-.10,0,.10])for(const s of [-1,1])tile(.036,.105,x,s*.037,.035,ivory,s*.75);
-      }else if(p.kind==="patent"){
-        tile(.32,.39,0,0,0,ink);
-        for(const x of [-.068,.068]){
-          disk(.064,x,.036,.018,ivory);disk(.054,x,.036,.034,ink);
-          tile(.018,.146,x,0,.052,ivory,.52);
-        }
-        tile(.24,.019,0,-.116,.02,mint);
-      }else if(p.kind==="cageLight"){
-        tile(.21,.32,0,0,0,ink);tile(.17,.254,0,0,.02,honey);
-        for(const x of [-.05,0,.05])tile(.012,.28,x,0,.038,ink);
-        for(const y of [-.08,.08])tile(.19,.012,0,y,.038,ink);
-      }else if(p.kind==="magazines"){
-        tile(.5,.32,0,0,0,ink);
-        for(let i=0;i<3;i++){
-          const x=(i-1)*.15,y=i===(o.readingIndex??0) ? .06 : 0;
-          tile(.135,.21,x,y,.018,[honey,mint,red][i]!);
-          tile(.10,.024,x,y+.066,.036,ivory);
-          disk(.033,x,y,.038,ink);
-        }
-        tile(.52,.092,0,-.11,.055,honey);
-      }else if(p.kind==="moon"){
-        tile(.46,.36,0,0,0,honey);tile(.43,.33,0,0,.016,ink);
-        disk(.115,-.04,0,.032,ivory);disk(.098,.007,.024,.048,ink);
-        for(const [x,y] of [[.14,.09],[.096,-.09],[-.16,.11]])disk(.013,x!,y!,.064,honey);
-      }else if(p.kind==="bookends"){
-        tile(.52,.04,0,-.14,0,ink);
-        for(const x of [-.16,.16])disk(.083,x,-.036,.022,mint);
-        for(let i=-1;i<=1;i++)tile(.052,.22+i*.035,i*.055,i*.0175-.01,.04,i?red:honey);
-      }else if(p.kind==="cards"){
-        tile(.42,.34,0,0,0,ink);
-        const ready=o.ideaStatus==="ready",pending=o.ideaStatus==="pending";
-        for(const x of [-.092,.092]){
-          tile(.157,.22,x,.025,.02,x<0?ivory:ready?mint:pending?honey:"#587382");
-          for(const y of [.09,.04])tile(.1,.012,x,y,.04,ink);
-        }
-        tile(.39,.113,0,-.092,.058,ready?mint:pending?honey:"#87959a");
-        disk(.028,0,-.092,.078,ivory);
-      }else if(p.kind==="insight"){
-        tile(.37,.37,0,0,0,honey);tile(.34,.34,0,0,.018,ink);
-        disk(.071,0,.024,.036,honey);tile(.068,.042,0,-.05,.05,honey);
-        for(const y of [-.086,-.113])tile(.064,.013,0,y,.05,ivory);
-        for(const a of [-1.4,-.7,0,.7,1.4])tile(.014,.04,Math.sin(a)*.11,.024+Math.cos(a)*.11,.04,ivory,-a);
-      }else if(p.kind==="orbit"){
-        disk(.182,0,0,0,ink);disk(.155,0,0,.016,honey);disk(.145,0,0,.032,ink);
-        for(const a of [0,2,4])disk(.026,Math.sin(a)*.151,Math.cos(a)*.151,.048,[red,ivory,mint][a/2]!);
-        tile(.015,.13,.033,.046,.054,ivory,-.62);tile(.08,.017,-.036,.016,.06,ivory,-.35);disk(.023,0,0,.078,red);
-      }else if(p.kind==="mobile"){
-        tile(.024,.09,0,.137,.025,ink);tile(.395,.017,0,.1,.041,honey,.15);
-        for(const [x,y,color] of [[-.145,-.046,red],[0,-.122,mint],[.143,.002,honey]] as const){
-          tile(.009,.1+.15*x-y,x,(.1+.15*x+y)/2,.057,ink);disk(.055,x,y,.076,color);
-        }
-      }else if(p.kind==="geometry"){
-        tile(.42,.36,0,0,0,ink);tile(.39,.33,0,0,.018,ivory);
-        disk(.088,-.079,.044,.036,red);tile(.17,.17,.061,-.027,.052,mint,.785);
-        tile(.32,.021,0,-.087,.07,ink);disk(.045,.127,.097,.07,honey);
-      }else{
-        tile(.14,.35,0,0,0,ink);
-        for(const sign of [-1,1]){
-          const shade=new THREE.Mesh(c.cyl(sign>0?.108:.036,sign>0?.036:.108,.138,20),c.mat(honey));
-          shade.position.set(0,sign*.08,.11);g.add(shade);
-          tile(.21,.02,0,sign*.15,.12,ivory);
-        }
-        tile(.11,.036,0,0,.13,ink);
+        // Subtle connecting cord behind the dice
+        box(0.14, 0.01, 0.01, 0, 0.005, 0.028, M.iron);
+        const buildDie = (cx: number, cy: number, rz: number, neon: THREE.MeshStandardMaterial, pips: readonly [number, number][]) => {
+          const die = new THREE.Group();
+          die.position.set(cx, cy, 0.044);
+          die.rotation.z = rz;
+          const s = 0.135;
+          const t = 0.015;
+          const tube = (w: number, h: number, x: number, y: number) => {
+            const m = new THREE.Mesh(c.rbox(w, h, t, 0.006), neon);
+            m.position.set(x, y, 0);
+            die.add(m);
+          };
+          tube(s, t, 0, s / 2 - t / 2);
+          tube(s, t, 0, -s / 2 + t / 2);
+          tube(t, s - t * 2, -s / 2 + t / 2, 0);
+          tube(t, s - t * 2, s / 2 - t / 2, 0);
+          // Glass backing inset
+          const back = new THREE.Mesh(c.rbox(s - t * 2, s - t * 2, 0.006, 0.002), M.iron);
+          back.position.z = -0.012;
+          die.add(back);
+          for (const [px, py] of pips) {
+            const pip = new THREE.Mesh(c.sphere(0.013, 10, 8), neon);
+            pip.position.set(px, py, 0.004);
+            die.add(pip);
+          }
+          g.add(die);
+        };
+        buildDie(-0.105, -0.012, 0.18, M.neonCyan, [[0, 0], [-0.032, 0.032], [0.032, -0.032]]);
+        buildDie(0.105, 0.016, -0.15, M.neonGold, [[-0.03, 0.03], [0.03, 0.03], [-0.03, -0.03], [0.03, -0.03]]);
+        break;
       }
-    } else if (p.kind === "map") {
-      const tile=(w:number,h:number,x:number,y:number,z:number,color:string)=>{
-        const m=new THREE.Mesh(c.rbox(w,h,.012,.003),c.mat(color));
-        m.position.set(x,y,z);
-        g.add(m);
-      };
-      tile(p.width,p.height,0,0,0,"#195160");
-      tile(.544,.365,0,0,.012,"#fff8df");
-      tile(.46,.032,0,.135,.024,"#2a6870");
-      for(const [x,y,w,h,color] of [[-.168,.046,.12,.08,"#5baf92"],[.125,.046,.21,.08,"#4197ad"],
-        [-.142,-.088,.174,.098,"#e8ac55"],[.17,-.088,.116,.10,"#5baf92"]] as const)
-        tile(w,h,x,y,.024,color);
-      tile(.028,.12,-.044,.05,.024,"#ca6445");
-      tile(.146,.026,.015,-.021,.024,"#ca6445");
-      tile(.028,.106,.075,-.061,.024,"#ca6445");
-      tile(.055,.055,.075,-.112,.037,"#b53928");
-    } else if (p.kind === "clock") {
-      // Brass-rimmed enamel clock in offices; flush stainless bezel in cleanrooms/labs.
-      const sterileClock = CLEANROOM_TYPES.has(o.roomType);
-      const rim = new THREE.Mesh(
-        c.cyl(0.145, 0.145, 0.028, 18),
-        c.mat(sterileClock ? "#b6c5c8" : "#c8a258", sterileClock ? 0.36 : 0.42, sterileClock ? 0.45 : 0.35),
-      );
-      rim.rotation.x = Math.PI / 2;
-      g.add(rim);
-      const face = new THREE.Mesh(c.cyl(0.122, 0.122, 0.032, 18), c.mat("#faf6ea", 0.72));
-      face.rotation.x = Math.PI / 2;
-      face.position.z = 0.002;
-      g.add(face);
-      const h1 = new THREE.Mesh(c.rbox(0.014, 0.068, 0.012, 0.003), c.mat("#22403a", 0.5));
-      h1.position.set(-0.02, 0.022, 0.02);
-      h1.rotation.z = 0.85;
-      g.add(h1);
-      const h2 = new THREE.Mesh(c.rbox(0.011, 0.088, 0.012, 0.003), c.mat("#22403a", 0.5));
-      h2.position.set(0.028, 0.026, 0.021);
-      h2.rotation.z = -0.82;
-      g.add(h2);
-      const pin = new THREE.Mesh(c.cyl(0.016, 0.016, 0.018, 10), c.mat("#c96b4e", 0.5));
-      pin.rotation.x = Math.PI / 2;
-      pin.position.z = 0.022;
-      g.add(pin);
-    } else if (p.kind === "board") {
-      // Framed oak corkboard with colorful pinned notes.
-      const frame = new THREE.Mesh(c.rbox(p.width, p.height, 0.024, 0.008), c.mat("#a67d52", 0.8));
-      g.add(frame);
-      const cork = new THREE.Mesh(c.rbox(p.width - 0.06, p.height - 0.06, 0.028, 0.004), c.mat("#c99d6e", 0.94));
-      cork.position.z = 0.002;
-      g.add(cork);
-      const notes: readonly [number, number, string, number][] = [
-        [-0.16, 0.06, "#f7dc88", -0.06],
-        [-0.01, 0.07, "#9ed1be", 0.04],
-        [0.16, 0.05, "#faf6ea", -0.03],
-        [-0.09, -0.07, "#efa489", 0.07],
-        [0.10, -0.07, "#f7dc88", -0.05],
-      ];
-      for (const [nx, ny, col, rot] of notes) {
-        const note = new THREE.Mesh(c.rbox(0.11, 0.115, 0.008, 0.002), c.mat(col, 0.85));
-        note.position.set(nx, ny, 0.018);
-        note.rotation.z = rot;
-        g.add(note);
+
+      case "arcadePoster": {
+        // Deep shadow-box frame with midnight canvas, crimson marquee and 3D retro starship.
+        frame(0.35, 0.40, 0.044, 0.022, M.navy, M.walnut);
+        box(0.29, 0.052, 0.016, 0, 0.14, 0.018, M.enamelRed);
+        box(0.20, 0.014, 0.01, 0, 0.14, 0.028, M.neonGold);
+        // 3D retro starship silhouette lifting out of the frame
+        box(0.048, 0.105, 0.024, 0, -0.055, 0.026, M.ivory);
+        cyl(0.004, 0.026, 0.042, 0, 0.016, 0.026, M.ivory, 0, 0, 0, 12);
+        box(0.15, 0.036, 0.018, 0, -0.075, 0.022, M.mint);
+        box(0.024, 0.032, 0.022, 0, -0.045, 0.038, M.neonCyan);
+        cyl(0.018, 0.004, 0.044, 0, -0.125, 0.026, M.ledHoney, 0, 0, 0, 10);
+        // Stepped enemy blocks and stars
+        for (const [bx, by, mat] of [[-0.088, 0.045, M.ledHoney], [0, 0.072, M.coral], [0.088, 0.038, M.ledMint]] as const) {
+          box(0.042, 0.038, 0.02, bx, by, 0.022, mat);
+        }
+        break;
       }
-    } else if (p.kind === "botanical") {
-      // Framed Mediterranean herbarium botanical print (offices/common rooms only).
-      const frame = new THREE.Mesh(c.rbox(p.width, p.height, 0.024, 0.008), c.mat("#9f7649", 0.76));
-      g.add(frame);
-      const paper = new THREE.Mesh(c.rbox(p.width - 0.055, p.height - 0.055, 0.028, 0.003), c.mat("#fbf6e8", 0.84));
-      paper.position.z = 0.002;
-      g.add(paper);
-      const stem = new THREE.Mesh(c.rbox(0.016, 0.22, 0.009, 0.002), c.mat("#54724f", 0.8));
-      stem.position.set(0, -0.02, 0.017);
-      g.add(stem);
-      for (const [lx, ly, rz] of [[-0.055, 0.02, 0.65], [0.055, 0.04, -0.62], [-0.048, -0.05, 0.75], [0.05, -0.04, -0.72]] as const) {
-        const leaf = new THREE.Mesh(c.rbox(0.095, 0.04, 0.009, 0.012), c.mat("#6f9a69", 0.78));
-        leaf.position.set(lx, ly, 0.018);
-        leaf.rotation.z = rz;
-        g.add(leaf);
+
+      case "pennants": {
+        // Two brass wall hooks supporting a sagging 3D cord with 5 true triangular flags.
+        const cordPts: readonly [number, number, number][] = [
+          [-0.21, 0.095, 0.036],
+          [-0.105, 0.064, 0.048],
+          [0, 0.052, 0.052],
+          [0.105, 0.064, 0.048],
+          [0.21, 0.095, 0.036],
+        ];
+        for (const sx of [-0.21, 0.21]) {
+          cyl(0.016, 0.018, 0.016, sx, 0.095, 0.01, M.brass, Math.PI / 2, 0, 0, 12);
+          cyl(0.008, 0.008, 0.038, sx, 0.095, 0.024, M.brass, Math.PI / 2, 0, 0, 10);
+        }
+        // Cord segments connecting curve points
+        for (let i = 0; i < cordPts.length - 1; i++) {
+          const [x1, y1, z1] = cordPts[i]!;
+          const [x2, y2, z2] = cordPts[i + 1]!;
+          const dx = x2 - x1, dy = y2 - y1, dz = z2 - z1;
+          const len = Math.hypot(dx, dy, dz);
+          const seg = cyl(0.006, 0.006, len, (x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2, M.ink, 0, 0, -Math.PI / 2 + Math.atan2(dy, dx), 8);
+          seg.rotation.y = -Math.atan2(dz, dx);
+        }
+        // 5 real 3D triangular fabric pennants hanging from the cord
+        const flagMats = [M.red, M.honey, M.mint, M.teal, M.coral];
+        const flagX = [-0.155, -0.078, 0, 0.078, 0.155];
+        const flagY = [0.077, 0.058, 0.052, 0.058, 0.077];
+        const flagZ = [0.042, 0.05, 0.052, 0.05, 0.042];
+        for (let i = 0; i < 5; i++) {
+          const cone = add(c.cone(0.044, 0.115, 3), flagMats[i]!, flagX[i]!, flagY[i]! - 0.055, flagZ[i]!, Math.PI, Math.PI / 6, 0);
+          cone.scale.set(1, 1, 0.28);
+        }
+        break;
       }
-    } else if (p.kind === "sop") {
-      // Wipeable stainless-steel GMP SOP whiteboard (safe in labs & cleanrooms).
-      const frame = new THREE.Mesh(c.rbox(p.width, p.height, 0.022, 0.006), c.mat("#aebec2", 0.38, 0.42));
-      g.add(frame);
-      const board = new THREE.Mesh(c.rbox(p.width - 0.05, p.height - 0.05, 0.026, 0.003), c.mat("#f6faf9", 0.35));
-      board.position.z = 0.002;
-      g.add(board);
-      const band = new THREE.Mesh(c.rbox(p.width - 0.10, 0.05, 0.009, 0.002), c.mat("#3d7e94", 0.45));
-      band.position.set(0, 0.11, 0.016);
-      g.add(band);
-      for (const [ly, col] of [[0.03, "#4f9a78"], [-0.035, "#8da4ab"], [-0.10, "#d4a046"]] as const) {
-        const line = new THREE.Mesh(c.rbox(p.width - 0.16, 0.022, 0.008, 0.002), c.mat(col, 0.55));
-        line.position.set(0, ly, 0.016);
-        g.add(line);
+
+      case "pixelArt": {
+        // Oak gallery shadow-box with glossy ceramic cubes at staggered 3D Z-depths.
+        frame(0.42, 0.34, 0.048, 0.024, M.linen, M.oak);
+        const palette = [M.ceramicMint, M.honey, M.enamelRed, M.teal];
+        const depths = [0.022, 0.036, 0.018, 0.042, 0.03, 0.02, 0.044, 0.024, 0.028, 0.018, 0.038, 0.032];
+        for (let r = 0; r < 3; r++) {
+          for (let col = 0; col < 4; col++) {
+            const idx = r * 4 + col;
+            const d = depths[idx]!;
+            box(0.072, 0.072, d, (col - 1.5) * 0.084, (1 - r) * 0.084, 0.012 + d / 2, palette[(r * 2 + col) % 4]!);
+          }
+        }
+        break;
       }
-    } else {
-      // Framed Atelier safety / process poster (clean geometric bars, zero gibberish).
-      const frame = new THREE.Mesh(c.rbox(p.width, p.height, 0.022, 0.006), c.mat("#31544d", 0.65));
-      g.add(frame);
-      const paper = new THREE.Mesh(c.rbox(p.width - 0.048, p.height - 0.048, 0.026, 0.003), c.mat("#f7f2e4", 0.82));
-      paper.position.z = 0.002;
-      g.add(paper);
-      const header = new THREE.Mesh(c.rbox(p.width - 0.10, 0.055, 0.01, 0.002), c.mat("#3f8b72", 0.72));
-      header.position.set(0, 0.105, 0.016);
-      g.add(header);
-      const bars: readonly [number, number, string][] = [
-        [-0.08, 0.08, "#e3b358"],
-        [0.0, 0.125, "#4c969f"],
-        [0.08, 0.095, "#cf7456"],
-      ];
-      for (const [bx, bh, col] of bars) {
-        const bar = new THREE.Mesh(c.rbox(0.058, bh, 0.009, 0.002), c.mat(col, 0.72));
-        bar.position.set(bx, -0.095 + bh / 2, 0.016);
-        g.add(bar);
+
+      // === Functional Wall Supports (14 items) ===
+      case "rapidShelf": {
+        // Brushed steel backplate + 2 projecting 3D shelves holding standing QC folders.
+        box(0.44, 0.34, 0.014, 0, 0, 0.007, M.steel);
+        box(0.44, 0.022, 0.02, 0, 0.16, 0.012, M.iron);
+        box(0.18, 0.034, 0.014, -0.095, 0.11, 0.02, M.honey);
+        cyl(0.02, 0.022, 0.018, 0.14, 0.11, 0.022, M.iron, Math.PI / 2, 0, 0, 14);
+        cyl(0.014, 0.014, 0.016, 0.14, 0.11, 0.03, M.ledMint, Math.PI / 2, 0, 0, 14);
+        for (const sy of [0.025, -0.105]) {
+          box(0.41, 0.016, 0.082, 0, sy, 0.048, M.iron);
+          for (const bx of [-0.16, 0.16]) box(0.014, 0.032, 0.056, bx, sy - 0.022, 0.036, M.steel);
+        }
+        const active = Math.min(4, o.rapidOrders ?? 0);
+        for (let i = 0; i < 4; i++) {
+          const x = (i - 1.5) * 0.088;
+          box(0.064, 0.105, 0.058, x, -0.044, 0.044, i < active ? M.mint : M.ivory);
+          box(0.046, 0.014, 0.01, x, -0.02, 0.074, M.brass);
+        }
+        break;
+      }
+
+      case "checkCalendar": {
+        // Aluminum-framed magnetic QC board with brass top binder rail & 2×3 raised tiles.
+        frame(0.44, 0.34, 0.042, 0.02, M.ivory, M.steel);
+        box(0.38, 0.026, 0.024, 0, 0.135, 0.022, M.brass);
+        const weeks = Math.max(0, o.selfCheckWeeks ?? 0);
+        box(0.36, 0.048, 0.018, 0, 0.088, 0.02, o.selfCheckQueued ? M.ledHoney : weeks > 0 ? M.ledMint : M.iron);
+        for (let row = 0; row < 2; row++) {
+          for (let col = 0; col < 3; col++) {
+            const i = row * 3 + col;
+            const x = (col - 1) * 0.114;
+            const y = 0.008 - row * 0.092;
+            const mat = i < weeks ? M.mint : o.selfCheckQueued && i === weeks ? M.honey : M.steel;
+            box(0.092, 0.072, 0.02, x, y, 0.022, mat);
+            box(0.052, 0.014, 0.012, x, y, 0.033, M.iron);
+          }
+        }
+        break;
+      }
+
+      case "windows": {
+        // Dark steel dispatch board with 2 recessed channels & glowing slot lamps.
+        frame(0.46, 0.34, 0.046, 0.022, M.iron, M.steel);
+        for (let i = 0; i < 2; i++) {
+          const y = 0.072 - i * 0.144;
+          box(0.39, 0.11, 0.018, 0, y, 0.02, M.ivory);
+          cyl(0.036, 0.04, 0.022, -0.128, y, 0.032, M.iron, Math.PI / 2, 0, 0, 16);
+          cyl(0.025, 0.025, 0.02, -0.128, y, 0.04, o.receiptSlots?.[i] ? M.ledRed : M.ledMint, Math.PI / 2, 0, 0, 16);
+          box(0.19, 0.026, 0.022, 0.048, y, 0.036, M.teal);
+          box(0.05, 0.044, 0.02, o.receiptSlots?.[i] ? 0.10 : 0.0, y, 0.044, M.brass);
+        }
+        break;
+      }
+
+      case "renewals": {
+        // Oak spiral wall calendar with 7 brass binding rings & protruding red due pin.
+        box(0.46, 0.32, 0.022, 0, -0.01, 0.011, M.oak);
+        box(0.41, 0.25, 0.018, 0, -0.024, 0.026, M.ivory);
+        for (let i = 0; i < 7; i++) {
+          const x = (i - 3) * 0.058;
+          const ring = add(c.torus(0.022, 0.0055, 8, 16), M.brass, x, 0.125, 0.028, 0, Math.PI / 2, 0);
+          void ring;
+          for (let j = 0; j < 3; j++) {
+            const isDue = o.renewalDue !== undefined && o.renewalDue % 21 === i + 7 * j;
+            const ty = 0.046 - j * 0.072;
+            box(0.044, 0.05, 0.012, x, ty, 0.038, isDue ? M.red : M.mint);
+            if (isDue) sph(0.014, x, ty, 0.052, M.brass);
+          }
+        }
+        break;
+      }
+
+      case "vacancy": {
+        // Oak-framed job board with brass clip and sculpted 3D candidate bust medallion.
+        frame(0.46, 0.34, 0.042, 0.022, M.ivory, M.oak);
+        box(0.095, 0.028, 0.026, 0, 0.155, 0.032, M.brass);
+        cyl(0.076, 0.08, 0.022, -0.108, 0.01, 0.022, o.recruiting ? M.ledHoney : M.mint, Math.PI / 2, 0, 0, 20);
+        cyl(0.06, 0.06, 0.02, -0.108, 0.01, 0.03, M.ivory, Math.PI / 2, 0, 0, 20);
+        // Sculpted bust
+        sph(0.024, -0.108, 0.032, 0.046, M.ink);
+        box(0.064, 0.03, 0.02, -0.108, -0.016, 0.044, M.ink);
+        for (const [y, w] of [[0.066, 0.155], [0.01, 0.175], [-0.046, 0.125]] as const) {
+          box(w, 0.022, 0.016, 0.084, y, 0.024, M.ink);
+        }
+        break;
+      }
+
+      case "cups": {
+        // Projecting oak shelf on 2 brass L-brackets supporting 3 genuine 3D ceramic mugs.
+        box(0.46, 0.026, 0.115, 0, -0.068, 0.062, M.oak);
+        for (const bx of [-0.165, 0.165]) {
+          box(0.02, 0.072, 0.018, bx, -0.112, 0.014, M.brass);
+          box(0.018, 0.018, 0.085, bx, -0.086, 0.048, M.brass);
+        }
+        for (let i = 0; i < 3; i++) {
+          const mx = (i - 1) * 0.145;
+          const missed = i < (o.missedCoffee ?? 0);
+          cyl(0.044, 0.038, 0.098, mx, -0.006, 0.068, missed ? M.enamelRed : M.ivory, 0, 0, 0, 18);
+          cyl(0.035, 0.035, 0.01, mx, 0.044, 0.068, M.walnut, 0, 0, 0, 16);
+          add(c.torus(0.026, 0.007, 8, 14), missed ? M.enamelRed : M.ivory, mx + 0.046, -0.004, 0.068, 0, 0, 0);
+        }
+        break;
+      }
+
+      case "shiftClock": {
+        // Dark steel station with protruding brass-rimmed clock & glowing booking beacon.
+        box(0.46, 0.30, 0.024, 0, 0, 0.012, M.iron);
+        cyl(0.115, 0.122, 0.044, -0.085, 0, 0.032, M.brass, Math.PI / 2, 0, 0, 22);
+        cyl(0.096, 0.096, 0.016, -0.085, 0, 0.05, M.ivory, Math.PI / 2, 0, 0, 22);
+        box(0.014, 0.068, 0.012, -0.085, 0.026, 0.062, M.ink);
+        box(0.062, 0.014, 0.012, -0.062, 0, 0.064, M.red);
+        cyl(0.014, 0.014, 0.016, -0.085, 0, 0.068, M.brass, Math.PI / 2, 0, 0, 10);
+        // Shift indicator lamp + label plate
+        cyl(0.048, 0.054, 0.03, 0.125, 0.05, 0.034, M.steel, Math.PI / 2, 0, 0, 16);
+        cyl(0.036, 0.036, 0.02, 0.125, 0.05, 0.044, o.booked ? M.ledHoney : M.ledMint, Math.PI / 2, 0, 0, 16);
+        box(0.125, 0.042, 0.018, 0.125, -0.06, 0.03, M.ivory);
+        box(0.088, 0.014, 0.01, 0.125, -0.06, 0.042, M.ink);
+        break;
+      }
+
+      case "register": {
+        // Brass-rimmed walnut honor board with 3 protruding diploma plaques & faceted seals.
+        frame(0.46, 0.34, 0.046, 0.022, M.navy, M.walnut);
+        for (const [idx, x] of ([-0.132, 0, 0.132] as const).entries()) {
+          box(0.114, 0.215, 0.022, x, 0, 0.022, M.ivory);
+          box(0.114, 0.02, 0.026, x, 0.10, 0.024, M.brass);
+          box(0.048, 0.048, 0.018, x, 0.036, 0.038, idx === 1 ? M.enamelRed : M.ceramicMint, 0, 0, Math.PI / 4);
+          sph(0.011, x, 0.036, 0.048, M.brass);
+          box(0.078, 0.014, 0.01, x, -0.046, 0.036, M.ink);
+          box(0.06, 0.012, 0.01, x, -0.072, 0.036, M.brass);
+        }
+        break;
+      }
+
+      case "badges": {
+        // Brushed steel wall rail with 2 brass hooks and 2 hanging 3D tutor ID cards.
+        box(0.42, 0.034, 0.026, 0, 0.125, 0.016, M.steel);
+        for (const x of [-0.105, 0.105]) {
+          cyl(0.014, 0.014, 0.036, x, 0.125, 0.03, M.brass, Math.PI / 2, 0, 0, 12);
+          box(0.018, 0.042, 0.014, x, 0.095, 0.038, M.ink);
+          box(0.145, 0.195, 0.022, x, -0.018, 0.038, M.ivory);
+          box(0.056, 0.034, 0.028, x, 0.078, 0.04, M.brass);
+          cyl(0.032, 0.032, 0.014, x, 0.008, 0.05, M.mint, Math.PI / 2, 0, 0, 16);
+          box(0.102, 0.02, 0.01, x, -0.062, 0.05, M.coral);
+        }
+        break;
+      }
+
+      case "handouts": {
+        // 3-tier stepped projecting teal metal rack with ivory booklet stacks.
+        box(0.40, 0.34, 0.016, 0, 0, 0.008, M.iron);
+        for (let i = 0; i < 3; i++) {
+          const y = 0.088 - i * 0.096;
+          const z = 0.032 + i * 0.024;
+          box(0.32, 0.092, 0.024, 0, y + 0.02, z - 0.004, M.ivory, -0.14);
+          box(0.22, 0.016, 0.008, 0, y + 0.038, z + 0.01, M.ink, -0.14);
+          box(0.36, 0.06, 0.028, 0, y - 0.024, z + 0.016, M.teal);
+          box(0.12, 0.018, 0.012, 0, y - 0.006, z + 0.032, M.brass);
+        }
+        break;
+      }
+
+      case "gridPanel": {
+        // Industrial electrical mimic cabinet with raised busbars and glowing breaker LEDs.
+        frame(0.46, 0.34, 0.052, 0.024, M.iron, M.steel);
+        box(0.11, 0.064, 0.026, 0, 0.098, 0.026, M.brass);
+        box(0.34, 0.016, 0.016, 0, 0.048, 0.022, M.chrome);
+        for (const x of [-0.14, 0, 0.14]) {
+          box(0.016, 0.12, 0.016, x, -0.01, 0.022, M.chrome);
+          cyl(0.034, 0.038, 0.024, x, -0.088, 0.026, M.steel, Math.PI / 2, 0, 0, 16);
+          cyl(0.024, 0.024, 0.02, x, -0.088, 0.036, o.shedding && x === 0.14 ? M.ledRed : M.ledMint, Math.PI / 2, 0, 0, 16);
+        }
+        break;
+      }
+
+      case "toolWall": {
+        // Ochre pegboard with steel frame and 4 sculpted 3D wrenches (or dark silhouettes if toolsOut).
+        frame(0.46, 0.34, 0.04, 0.02, M.honey, M.iron);
+        for (const x of [-0.145, -0.048, 0.048, 0.145]) {
+          const toolMat = o.toolsOut ? M.ink : M.chrome;
+          const depth = o.toolsOut ? 0.008 : 0.026;
+          const z = o.toolsOut ? 0.014 : 0.032;
+          box(0.026, 0.175, depth, x, -0.018, z, toolMat);
+          cyl(0.034, 0.034, depth, x, 0.072, z, toolMat, Math.PI / 2, 0, 0, 14);
+          cyl(0.015, 0.015, depth + 0.006, x, 0.072, z + 0.002, M.honey, Math.PI / 2, 0, 0, 10);
+          cyl(0.01, 0.01, 0.026, x, 0.112, 0.024, M.brass, Math.PI / 2, 0, 0, 10);
+          if (!o.toolsOut) box(0.034, 0.034, 0.028, x, -0.095, z, M.enamelRed);
+        }
+        break;
+      }
+
+      case "magazines": {
+        // Walnut wall magazine rack with brass front rail and 3 glossy tilted magazines.
+        box(0.46, 0.024, 0.095, 0, -0.11, 0.052, M.walnut);
+        box(0.46, 0.16, 0.016, 0, -0.03, 0.008, M.walnut);
+        const magMats = [M.honey, M.ceramicMint, M.enamelRed];
+        for (let i = 0; i < 3; i++) {
+          const active = i === (o.readingIndex ?? 0);
+          const x = (i - 1) * 0.142;
+          const y = active ? 0.022 : -0.006;
+          const z = active ? 0.062 : 0.044;
+          box(0.122, 0.215, 0.022, x, y, z, magMats[i]!, active ? -0.14 : -0.08);
+          box(0.094, 0.024, 0.008, x, y + 0.066, z + 0.012, M.ivory, active ? -0.14 : -0.08);
+          cyl(0.028, 0.028, 0.01, x, y - 0.006, z + 0.014, M.ink, Math.PI / 2 - (active ? 0.14 : 0.08), 0, 0, 14);
+        }
+        box(0.48, 0.02, 0.016, 0, -0.042, 0.096, M.brass);
+        for (const sx of [-0.228, 0.228]) box(0.022, 0.072, 0.095, sx, -0.068, 0.052, M.walnut);
+        break;
+      }
+
+      case "cards": {
+        // Brushed teal two-slot lab card holder with standing cards & brass trough.
+        frame(0.42, 0.34, 0.042, 0.018, M.ink, M.steel);
+        const rightMat = o.ideaStatus === "ready" ? M.ledMint : o.ideaStatus === "pending" ? M.ledHoney : M.slate;
+        box(0.148, 0.215, 0.02, -0.09, 0.026, 0.032, M.ivory, -0.08);
+        box(0.148, 0.215, 0.02, 0.09, 0.026, 0.032, rightMat, -0.08);
+        for (const x of [-0.09, 0.09]) {
+          for (const y of [0.082, 0.034]) box(0.098, 0.013, 0.008, x, y, 0.044, M.ink, -0.08);
+        }
+        box(0.39, 0.105, 0.064, 0, -0.088, 0.044, M.teal);
+        box(0.40, 0.018, 0.07, 0, -0.034, 0.044, M.brass);
+        sph(0.022, 0, -0.088, 0.084, M.brass);
+        break;
+      }
+
+      // === Decorative Wall Art & Lights (12 items) ===
+      case "insight": {
+        // Gilt shadow-box with sculpted 3D glowing Edison bulb and brass rays.
+        frame(0.36, 0.36, 0.048, 0.022, M.navy, M.brass);
+        sph(0.068, 0, 0.032, 0.056, M.bulbAmber);
+        cyl(0.034, 0.048, 0.052, 0, -0.034, 0.052, M.bulbAmber, 0, 0, 0, 14);
+        for (const y of [-0.072, -0.094, -0.114]) {
+          cyl(0.036, 0.036, 0.014, 0, y, 0.052, M.brass, 0, 0, 0, 14);
+        }
+        for (const a of [-1.45, -0.75, 0, 0.75, 1.45]) {
+          box(0.014, 0.046, 0.016, Math.sin(a) * 0.108, 0.032 + Math.cos(a) * 0.108, 0.034, M.brass, 0, 0, -a);
+        }
+        break;
+      }
+
+      case "orbit": {
+        // 3D brass-bezel astronomical clock with sun sphere, orbit ring & 3 glossy planets.
+        cyl(0.178, 0.184, 0.04, 0, 0, 0.02, M.brass, Math.PI / 2, 0, 0, 28);
+        cyl(0.152, 0.152, 0.016, 0, 0, 0.039, M.navy, Math.PI / 2, 0, 0, 28);
+        add(c.torus(0.114, 0.006, 8, 28), M.brass, 0, 0, 0.052, 0, 0, 0);
+        sph(0.03, 0, 0, 0.06, M.bulbAmber);
+        for (const [a, col, r] of [[0.3, M.enamelRed, 0.022], [2.3, M.ivory, 0.018], [4.3, M.ceramicMint, 0.024]] as const) {
+          sph(r, Math.sin(a) * 0.114, Math.cos(a) * 0.114, 0.058, col);
+        }
+        box(0.012, 0.098, 0.01, 0.026, 0.036, 0.054, M.brass, 0, 0, -0.62);
+        box(0.072, 0.013, 0.01, -0.032, 0.016, 0.058, M.ivory, 0, 0, -0.35);
+        break;
+      }
+
+      case "mobile": {
+        // Sculpted 3D wall rosette, projecting brass arm, balance bar & floating spheres.
+        cyl(0.036, 0.04, 0.02, 0, 0.135, 0.01, M.brass, Math.PI / 2, 0, 0, 16);
+        box(0.018, 0.018, 0.115, 0, 0.135, 0.066, M.brass);
+        cyl(0.012, 0.012, 0.032, 0, 0.122, 0.118, M.iron, 0, 0, 0, 10);
+        box(0.38, 0.015, 0.015, 0, 0.095, 0.118, M.brass, 0, 0, 0.14);
+        for (const [x, y, mat, r] of [[-0.142, -0.05, M.coral, 0.044], [0, -0.118, M.ceramicMint, 0.05], [0.142, -0.008, M.honey, 0.04]] as const) {
+          const topY = 0.095 + Math.tan(0.14) * x;
+          cyl(0.004, 0.004, topY - y, x, (topY + y) / 2, 0.118, M.iron, 0, 0, 0, 8);
+          sph(r, x, y, 0.118, mat);
+        }
+        break;
+      }
+
+      case "geometry": {
+        // Walnut shadow-box Bauhaus relief with stepped coral dome, emerald block & brass bar.
+        frame(0.42, 0.34, 0.048, 0.022, M.linen, M.walnut);
+        cyl(0.08, 0.086, 0.03, -0.082, 0.038, 0.026, M.enamelRed, Math.PI / 2, 0, 0, 22);
+        box(0.145, 0.145, 0.038, 0.062, -0.024, 0.03, M.ceramicMint, 0, 0, Math.PI / 4);
+        box(0.31, 0.018, 0.022, 0, -0.086, 0.05, M.brass);
+        sph(0.036, 0.125, 0.092, 0.05, M.honey);
+        break;
+      }
+
+      case "hourglass": {
+        // Architectural wall sconce with projecting brass arm and glowing amber glass cones.
+        box(0.11, 0.32, 0.022, 0, 0, 0.011, M.iron);
+        box(0.024, 0.024, 0.085, 0, 0, 0.054, M.brass);
+        cyl(0.052, 0.052, 0.028, 0, 0, 0.092, M.brass, 0, 0, 0, 18);
+        for (const sign of [-1, 1] as const) {
+          cyl(sign > 0 ? 0.092 : 0.028, sign > 0 ? 0.028 : 0.092, 0.132, 0, sign * 0.078, 0.092, M.bulbAmber, 0, 0, 0, 20);
+          cyl(0.096, 0.096, 0.018, 0, sign * 0.148, 0.092, M.brass, 0, 0, 0, 20);
+        }
+        break;
+      }
+
+      case "moon": {
+        // Brass shadow-box night sky with sculpted 3D crescent moon & emissive golden stars.
+        frame(0.42, 0.34, 0.046, 0.022, M.navy, M.brass);
+        cyl(0.105, 0.105, 0.028, -0.038, 0, 0.026, M.ivory, Math.PI / 2, 0, 0, 24);
+        cyl(0.092, 0.092, 0.034, 0.008, 0.02, 0.029, M.navy, Math.PI / 2, 0, 0, 24);
+        for (const [sx, sy, sr] of [[0.125, 0.085, 0.016], [0.095, -0.082, 0.012], [-0.142, 0.095, 0.014], [0.148, -0.015, 0.01]] as const) {
+          sph(sr, sx, sy, 0.036, M.neonGold);
+        }
+        break;
+      }
+
+      case "bookends": {
+        // Projecting oak shelf on brackets with glazed ceramic half-dome bookends & 3 thick books.
+        box(0.46, 0.024, 0.115, 0, -0.11, 0.06, M.oak);
+        for (const bx of [-0.165, 0.165]) {
+          box(0.02, 0.066, 0.018, bx, -0.148, 0.014, M.brass);
+          box(0.018, 0.018, 0.078, bx, -0.124, 0.046, M.brass);
+        }
+        for (const x of [-0.145, 0.145]) {
+          cyl(0.072, 0.072, 0.048, x, -0.026, 0.062, M.ceramicMint, Math.PI / 2, 0, 0, 18);
+          box(0.048, 0.08, 0.056, x > 0 ? x - 0.028 : x + 0.028, -0.062, 0.062, M.ceramicMint);
+        }
+        const books: readonly [number, number, number, THREE.MeshStandardMaterial][] = [
+          [-0.06, 0.19, 0.048, M.enamelRed],
+          [0, 0.225, 0.052, M.honey],
+          [0.062, 0.205, 0.048, M.teal],
+        ];
+        for (const [bx, bh, bw, mat] of books) {
+          box(bw, bh, 0.088, bx, -0.098 + bh / 2, 0.062, mat);
+          box(bw + 0.002, 0.016, 0.09, bx, -0.098 + bh * 0.72, 0.062, M.brass);
+        }
+        break;
+      }
+
+      case "cog": {
+        // Thick sculpted 3D brass gear with 12 extruded teeth, dark iron core & axle nut.
+        const depth = 0.048;
+        cyl(0.145, 0.145, depth, 0, 0, depth / 2, M.brass, Math.PI / 2, 0, 0, 24);
+        for (let i = 0; i < 12; i++) {
+          const a = (i * Math.PI) / 6;
+          box(0.046, 0.074, depth, 0.15 * Math.sin(a), 0.15 * Math.cos(a), depth / 2, M.brass, 0, 0, -a);
+        }
+        cyl(0.112, 0.112, 0.016, 0, 0, depth + 0.002, M.iron, Math.PI / 2, 0, 0, 20);
+        cyl(0.058, 0.062, 0.032, 0, 0, depth + 0.014, M.brass, Math.PI / 2, 0, 0, 16);
+        cyl(0.028, 0.028, 0.038, 0, 0, depth + 0.022, M.chrome, Math.PI / 2, 0, 0, 6);
+        break;
+      }
+
+      case "enamel": {
+        // Glossy vintage red porcelain enamel sign with rolled ivory lip & brass rivets.
+        box(0.46, 0.24, 0.028, 0, 0, 0.014, M.ivory);
+        box(0.43, 0.21, 0.018, 0, 0, 0.026, M.enamelRed);
+        for (const rx of [-0.19, 0.19]) {
+          for (const ry of [-0.08, 0.08]) cyl(0.012, 0.012, 0.016, rx, ry, 0.034, M.brass, Math.PI / 2, 0, 0, 10);
+        }
+        for (const x of [-0.095, 0, 0.095]) {
+          for (const s of [-1, 1] as const) {
+            box(0.034, 0.098, 0.014, x, s * 0.034, 0.038, M.ivory, 0, 0, s * 0.72);
+          }
+        }
+        break;
+      }
+
+      case "patent": {
+        // Slate metal frame with blueprint indigo sheet and raised 3D technical schematic.
+        frame(0.35, 0.40, 0.042, 0.02, M.navy, M.steel);
+        // Subtle blueprint grid rules
+        box(0.26, 0.006, 0.008, 0, -0.068, 0.014, M.slate);
+        box(0.26, 0.006, 0.008, 0, 0.125, 0.014, M.slate);
+        // Twin clean technical gear/lens rings joined by a horizontal drafting bridge
+        for (const x of [-0.074, 0.074]) {
+          add(c.torus(0.046, 0.008, 8, 22), M.ivory, x, 0.038, 0.026, 0, 0, 0);
+          cyl(0.012, 0.012, 0.014, x, 0.038, 0.026, M.brass, Math.PI / 2, 0, 0, 12);
+          box(0.01, 0.056, 0.01, x, -0.032, 0.022, M.ivory);
+        }
+        box(0.058, 0.012, 0.012, 0, 0.038, 0.026, M.chrome);
+        box(0.18, 0.012, 0.012, 0, -0.062, 0.022, M.chrome);
+        box(0.24, 0.028, 0.014, 0, -0.118, 0.024, M.mint);
+        break;
+      }
+
+      case "factoryClock": {
+        // Heavy 3D cast-iron gear-bezel wall clock with brass pips & red second hand.
+        cyl(0.155, 0.16, 0.056, 0, 0, 0.028, M.iron, Math.PI / 2, 0, 0, 24);
+        for (let i = 0; i < 12; i++) {
+          const a = (i * Math.PI) / 6;
+          box(0.042, 0.064, 0.048, 0.15 * Math.sin(a), 0.15 * Math.cos(a), 0.024, M.iron, 0, 0, -a);
+        }
+        cyl(0.128, 0.128, 0.018, 0, 0, 0.054, M.ivory, Math.PI / 2, 0, 0, 24);
+        for (let i = 0; i < 4; i++) {
+          const a = (i * Math.PI) / 2;
+          box(0.016, 0.026, 0.012, 0.105 * Math.sin(a), 0.105 * Math.cos(a), 0.062, M.brass, 0, 0, -a);
+        }
+        box(0.018, 0.11, 0.012, 0.022, 0.04, 0.066, M.red, 0, 0, -0.45);
+        box(0.024, 0.088, 0.014, -0.028, 0.022, 0.07, M.ink, 0, 0, 0.96);
+        cyl(0.018, 0.018, 0.022, 0, 0, 0.072, M.brass, Math.PI / 2, 0, 0, 12);
+        break;
+      }
+
+      case "cageLight": {
+        // Real 3D industrial bulkhead sconce with glowing amber glass dome & wire cage.
+        cyl(0.105, 0.115, 0.028, 0, 0, 0.014, M.iron, Math.PI / 2, 0, 0, 20);
+        box(0.18, 0.28, 0.026, 0, 0, 0.013, M.iron);
+        // Projecting amber glass globe
+        cyl(0.072, 0.072, 0.145, 0, 0, 0.06, M.bulbAmber, 0, 0, 0, 18);
+        sph(0.072, 0, 0.072, 0.06, M.bulbAmber);
+        sph(0.072, 0, -0.072, 0.06, M.bulbAmber);
+        // Dark-iron protective wire guard cage wrapping outside the glass
+        for (const gy of [-0.078, 0, 0.078]) {
+          add(c.torus(0.082, 0.008, 8, 18), M.iron, 0, gy, 0.06, Math.PI / 2, 0, 0);
+        }
+        for (const gx of [-0.064, 0, 0.064]) {
+          box(0.012, 0.255, 0.012, gx, 0, gx === 0 ? 0.142 : 0.115, M.iron);
+        }
+        break;
+      }
+
+      // === Classic Wall Items (6 items) ===
+      case "map": {
+        frame(p.width, p.height, 0.036, 0.02, M.ivory, M.teal);
+        box(0.46, 0.03, 0.012, 0, 0.132, 0.02, M.teal);
+        for (const [x, y, w, h, col] of [
+          [-0.168, 0.044, 0.12, 0.08, M.mint],
+          [0.125, 0.044, 0.20, 0.08, M.teal],
+          [-0.142, -0.086, 0.17, 0.095, M.honey],
+          [0.168, -0.086, 0.114, 0.098, M.mint],
+        ] as const) {
+          box(w, h, 0.012, x, y, 0.02, col);
+        }
+        box(0.026, 0.115, 0.014, -0.044, 0.048, 0.024, M.coral);
+        box(0.14, 0.024, 0.014, 0.015, -0.021, 0.024, M.coral);
+        box(0.026, 0.10, 0.014, 0.075, -0.058, 0.024, M.coral);
+        sph(0.022, 0.075, -0.108, 0.034, M.enamelRed);
+        break;
+      }
+
+      case "clock": {
+        const sterileClock = CLEANROOM_TYPES.has(o.roomType);
+        const rimMat = sterileClock ? M.steel : M.brass;
+        cyl(0.14, 0.145, 0.034, 0, 0, 0.017, rimMat, Math.PI / 2, 0, 0, 20);
+        cyl(0.118, 0.118, 0.018, 0, 0, 0.028, M.ivory, Math.PI / 2, 0, 0, 20);
+        box(0.014, 0.068, 0.01, -0.02, 0.022, 0.04, M.ink, 0, 0, 0.85);
+        box(0.011, 0.088, 0.01, 0.028, 0.026, 0.042, M.ink, 0, 0, -0.82);
+        cyl(0.015, 0.015, 0.018, 0, 0, 0.044, M.coral, Math.PI / 2, 0, 0, 10);
+        break;
+      }
+
+      case "board": {
+        frame(p.width, p.height, 0.036, 0.028, c.mat("#c99d6e", 0.94), M.oak);
+        const notes: readonly [number, number, string, number][] = [
+          [-0.16, 0.06, "#f7dc88", -0.06],
+          [-0.01, 0.07, "#9ed1be", 0.04],
+          [0.16, 0.05, "#faf6ea", -0.03],
+          [-0.09, -0.07, "#efa489", 0.07],
+          [0.10, -0.07, "#f7dc88", -0.05],
+        ];
+        for (const [nx, ny, col, rot] of notes) {
+          box(0.11, 0.112, 0.009, nx, ny, 0.019, c.mat(col, 0.85), 0, 0, rot);
+        }
+        break;
+      }
+
+      case "botanical": {
+        frame(p.width, p.height, 0.034, 0.024, M.ivory, M.oak);
+        box(0.016, 0.22, 0.01, 0, -0.02, 0.018, c.mat("#54724f", 0.8));
+        for (const [lx, ly, rz] of [[-0.055, 0.02, 0.65], [0.055, 0.04, -0.62], [-0.048, -0.05, 0.75], [0.05, -0.04, -0.72]] as const) {
+          box(0.092, 0.038, 0.01, lx, ly, 0.02, c.mat("#6f9a69", 0.78), 0, 0, rz);
+        }
+        break;
+      }
+
+      case "sop": {
+        frame(p.width, p.height, 0.034, 0.022, c.mat("#f6faf9", 0.35), M.steel);
+        box(p.width - 0.10, 0.048, 0.01, 0, 0.108, 0.018, M.teal);
+        for (const [ly, col] of [[0.03, "#4f9a78"], [-0.035, "#8da4ab"], [-0.10, "#d4a046"]] as const) {
+          box(p.width - 0.16, 0.022, 0.009, 0, ly, 0.018, c.mat(col, 0.55));
+        }
+        break;
+      }
+
+      case "poster": {
+        frame(p.width, p.height, 0.032, 0.022, M.ivory, c.mat("#31544d", 0.65));
+        box(p.width - 0.10, 0.052, 0.01, 0, 0.105, 0.018, c.mat("#3f8b72", 0.72));
+        for (const [bx, bh, col] of [[-0.08, 0.08, "#e3b358"], [0, 0.125, "#4c969f"], [0.08, 0.095, "#cf7456"]] as const) {
+          box(0.058, bh, 0.01, bx, -0.095 + bh / 2, 0.018, c.mat(col, 0.72));
+        }
+        break;
+      }
+
+      default: {
+        const _exhaustive: never = p.kind;
+        void _exhaustive;
       }
     }
+
     batchStaticTree(g, "wall-decor-batch");
     if (p.ownedIndex !== undefined) g.userData.ownedIndex = p.ownedIndex;
     upper.add(g);

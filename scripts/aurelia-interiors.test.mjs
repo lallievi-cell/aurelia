@@ -173,3 +173,58 @@ test("M3.4d catalog vignettes fit the shell with compatible level-one equipment"
     assert.equal(sample.root.children.length,0);
   }
 });
+
+import { DECOR_CATALOG } from "../src/tycoon/engine/roomComfort.ts";
+test("all 45 catalog decor items fit room bounds, have real 3D relief, and never fall back to the generic poster",()=>{
+  assert.equal(DECOR_CATALOG.length,45);
+  const roomFor=zone=>zone==="wellness"?"wellness":zone==="arcade"?"arcade":zone==="qc"?"qc":zone==="warehouse"?"warehouse":zone==="hq"?"hq":zone==="hr"||zone==="cafe"?zone:zone==="pilot"?"pilot":zone==="classroom"?"classroom":zone==="power"?"power":["workshop","utility"].includes(zone)?"workshop":zone==="lounge"?"lounge":zone==="discovery"?"discovery":"hq";
+  const sig=obj=>{
+    let count=0;
+    obj.traverse(m=>{if(m.isInstancedMesh)count+=m.count;else if(m.isMesh)count+=1;});
+    const sz=new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3());
+    return `${count}:${sz.x.toFixed(3)}x${sz.y.toFixed(3)}x${sz.z.toFixed(3)}`;
+  };
+  const posterShell=new THREE.Group();
+  for(const edge of ["N","E","S","W"]){
+    const wall=new THREE.Group(),upper=new THREE.Group();
+    wall.name="envelope-"+edge;upper.name="upper";posterShell.add(wall);wall.add(upper);
+  }
+  attachWallDecor(posterShell,{roomType:"arcade",width:9.6,depth:9.6,height:2,windows:false,occupied:[]});
+  const posterObj=posterShell.getObjectByName("aurelia-wall-poster");
+  assert.ok(posterObj,"expected baseline arcade poster");
+  const fallbackSig=sig(posterObj);
+  for(const item of DECOR_CATALOG){
+    const o={roomType:roomFor(item.zone),width:9.6,depth:9.6,height:2,windows:false,occupied:[],
+      ideaStatus:"ready",recoveryReturnWeek:4,arcadePairs:3,rapidOrders:3,selfCheckWeeks:4,
+      receiptSlots:[true,false],renewalDue:9,recruiting:true,missedCoffee:1,booked:true,extraDecor:[item.id]};
+    if(item.placement==="floor"){
+      const p=planRoomDecor(o).find(x=>x.ownedIndex===0);
+      assert.ok(p,item.id+" floor placement missing");
+      const obj=createRoomDecor(o).floorProps.find(x=>x.userData.ownedIndex===0);
+      assert.ok(obj,item.id+" floor object missing");
+      const b=new THREE.Box3().setFromObject(obj);
+      // 0.01m covers the axis-aligned corner of round rims rotated 45° (e.g. plant pot 0.175*sqrt(2)=0.2475 vs 0.24).
+      assert.ok(b.min.x>=p.bounds.x-p.bounds.width/2-0.01&&b.max.x<=p.bounds.x+p.bounds.width/2+0.01,item.id+" x bounds");
+      assert.ok(b.min.z>=p.bounds.z-p.bounds.depth/2-0.01&&b.max.z<=p.bounds.z+p.bounds.depth/2+0.01,item.id+" z bounds");
+      assert.ok(b.min.y>=.16-1e-5&&b.max.y<1.6,item.id+" y bounds");
+    }else{
+      const shell=new THREE.Group();
+      for(const edge of ["N","E","S","W"]){
+        const wall=new THREE.Group(),upper=new THREE.Group();
+        wall.name="envelope-"+edge;upper.name="upper";shell.add(wall);wall.add(upper);
+      }
+      const placed=planWallDecor(o).find(x=>x.ownedIndex===0);
+      assert.ok(placed,item.id+" wall placement missing");
+      attachWallDecor(shell,o);
+      const obj=shell.getObjectsByProperty("type","Group").find(x=>x.userData.ownedIndex===0);
+      assert.ok(obj,item.id+" wall object missing");
+      assert.notEqual(obj.name,"aurelia-wall-poster",item.id+" must not map to fallback poster");
+      assert.notEqual(sig(obj),fallbackSig,item.id+" must not render fallback poster geometry");
+      const sz=new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3());
+      assert.ok(sz.z>0.025,item.id+" must have 3D relief depth (got "+sz.z.toFixed(4)+")");
+      assert.ok(sz.x<=Math.max(placed.width,0.58)+1e-5,item.id+" wall width "+sz.x.toFixed(4));
+      assert.ok(sz.y<=Math.max(placed.height,0.46)+1e-5,item.id+" wall height "+sz.y.toFixed(4));
+      assert.ok(sz.z<=0.24,item.id+" wall depth "+sz.z.toFixed(4));
+    }
+  }
+});
