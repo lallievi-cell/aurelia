@@ -56,6 +56,13 @@ try{
    assert.equal(renewal.prefer,line);
    await page.reload();
    await board();
+   await id("board-lines").click();
+   const row=page.locator('[data-testid="dispatch-line"][data-room-id="'+line+'"]');
+   assert.match(await row.innerText(),/2 in coda/i);
+   assert.ok((await row.innerText()).includes(renewal.client+" (rinnovo)"));
+   assert.equal(await id("dispatch-job-select").locator("option").count(),1);
+   await page.reload();
+   await board();
    await job(renewal.id).click();
    await id("reserved-line").scrollIntoViewIfNeeded();
    await snap("reserved");

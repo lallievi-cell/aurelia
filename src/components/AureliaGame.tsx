@@ -1549,7 +1549,8 @@ function ContractStationArt({station,icon}:{station:"offers"|"queue"|"production
  return <span ref={host} className="aurelia-contract-station-art" data-testid={"contract-station-art-"+station} data-art-state={src?"ready":"fallback"} aria-hidden="true">{src?<img src={src} width={192} height={192} alt="" draggable={false}/>:<AtelierIcon name={icon}/>}</span>;
 }
 function ContractDispatch({game,apply,onRoom,jobs}:{game:Game;apply:(g:Game|string)=>void;onRoom:(id:string)=>void;jobs:Job[]}){
- const queued=jobs.filter(j=>j.status==="queued"&&!reservedRenewal(j));
+ const waiting=jobs.filter(j=>j.status==="queued");
+ const queued=waiting.filter(j=>!reservedRenewal(j));
  const [choice,setChoice]=useState<string|null>(null);
  const chosen=queued.find(j=>j.id===choice)??queued[0];
  const plan=productionQueuePlan(game);
@@ -1567,14 +1568,15 @@ function ContractDispatch({game,apply,onRoom,jobs}:{game:Game;apply:(g:Game|stri
     const active=jobs.find(j=>j.status==="active"&&j.roomId===line.id);
     const candidate=eligible.find(l=>l.id===line.id);
     const why=compatible[0]?.lines.find(l=>l.id===line.id)?.why??line.why;
-    const projected=queued.filter(j=>plan.assignments[j.id]===line.id);
+    const projected=waiting.filter(j=>(reservedRenewal(j)?j.prefer:plan.assignments[j.id])===line.id)
+      .sort((a,b)=>Number(reservedRenewal(b))-Number(reservedRenewal(a)));
     const preferred=!!chosen&&chosen.prefer===line.id;
     return <article key={line.id} data-testid="dispatch-line" data-room-id={line.id} data-state={!operational?"offline":active?"busy":"ready"} className="aurelia-dispatch-line">
       <header><AtelierIcon name="reactor"/><div><strong>{line.name}</strong><small>{!operational?why:active?"Occupata":"Operativa"}</small></div><b>{projected.length} in coda</b></header>
       <div className="aurelia-dispatch-tiers">{compatible.length?compatible.map(t=><span key={t.tier}>{TIER_LABEL[t.tier]}</span>):<span>Nessuna capacità compatibile</span>}</div>
       {active&&<div className="aurelia-dispatch-current"><strong>{active.client}</strong><small>{productionStatus(game,active).label} · {Math.round(Math.max(0,Math.min(1,lotProgress(active)))*100)}%</small></div>}
       {operational&&<small>Carico stimato: {plan.loads.get(line.id)??0} sett.</small>}
-      {projected.length>0&&<small>Pianificate: {projected.map(j=>j.client).join(" · ")}</small>}
+      {projected.length>0&&<small>Pianificate: {projected.map(j=>j.client+(reservedRenewal(j)?" (rinnovo)":"")).join(" · ")}</small>}
       <div className="aurelia-dispatch-actions">{chosen&&<button type="button" data-testid="dispatch-pin" className="aurelia-dispatch-action" disabled={!candidate?.fit} aria-pressed={preferred} onClick={()=>apply(pinJob(game,chosen.id,line.id))}>{preferred?"Preferita":candidate?.fit?"Preferisci linea":"Non compatibile"}</button>}<button type="button" className="aurelia-dispatch-secondary" onClick={()=>onRoom(line.id)}>Vai alla stanza</button></div>
     </article>;
   })}
