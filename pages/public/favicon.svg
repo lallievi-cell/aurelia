@@ -1,7 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="7" fill="#12262c"/>
-  <rect x="6" y="26.3" width="20" height="2.1" rx="1" fill="#1b7a64"/>
-  <path fill="#eef3f0" d="M16 4.6 26.4 24.6h-5.2l-1.55-4h-7.3l-1.55 4H5.6L16 4.6z"/>
-  <path fill="#12262c" d="M16 11.15 13.2 17.85h5.6z"/>
-  <rect x="12.15" y="14.8" width="7.7" height="2.15" rx="0.45" fill="#c88812"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <rect x="1" y="1" width="30" height="30" rx="8" fill="#113138" stroke="#f5b833" stroke-width="2"/>
+  <path d="M12.2 7.2h5.6v5.2l4.8 9.2c.8 1.5-.3 3.4-2 3.4H9.4c-1.7 0-2.8-1.9-2-3.4l4.8-9.2z" fill="#e6fbf4" stroke="#0b1f25" stroke-width="1.1"/>
+  <path d="M9.1 17.5h11.8l2 4c.4.8-.1 2.2-1.2 2.2H9.4c-1.1 0-1.6-1.4-1.2-2.2z" fill="#10b981"/>
+  <rect x="11" y="5.6" width="8" height="2.4" rx="1.2" fill="#f5b833"/>
+  <g transform="rotate(-36 22 11)">
+    <rect x="16" y="8" width="12" height="6" rx="3" fill="#fffdf4" stroke="#0b1f25" stroke-width="1.1"/>
+    <path d="M22 8h3a3 3 0 0 1 0 6h-3z" fill="#f59e0b"/>
+  </g>
 </svg>

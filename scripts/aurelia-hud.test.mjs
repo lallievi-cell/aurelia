@@ -4,7 +4,7 @@ import { chromium } from "playwright";
 const url=process.env.AURELIA_TEST_URL||"http://127.0.0.1:8080/aurelia/";
 const dir="test-results/aurelia-hud";
 await mkdir(dir,{recursive:true});
-const browser=await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
 const profiles=[
  {name:"desktop",viewport:{width:1440,height:900},deviceScaleFactor:1,minShare:.65},
  {name:"portrait",viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,minShare:.60},
@@ -41,6 +41,14 @@ try{
   page.on("pageerror",e=>p.errors.push(e.message));
   try{
    await page.goto(url,{waitUntil:"domcontentloaded"});
+   const menu=page.getByTestId("main-menu");
+   await menu.waitFor({state:"visible"});
+   await page.waitForFunction(()=>[...document.querySelectorAll('[data-testid="main-menu"] img')].every(img=>img.complete&&img.naturalWidth>0));
+   const menuMetrics=await menu.evaluate(el=>({width:el.clientWidth,scrollWidth:el.scrollWidth,height:el.clientHeight,scrollHeight:el.scrollHeight}));
+   await page.screenshot({path:dir+"/"+p.name+"-main-menu.png",animations:"disabled",timeout:60000});
+   assert.ok(menuMetrics.scrollWidth<=menuMetrics.width+2,"main menu horizontal overflow: "+JSON.stringify(menuMetrics));
+   assert.ok(menuMetrics.scrollHeight<=menuMetrics.height+2,"main menu vertical overflow: "+JSON.stringify(menuMetrics));
+   await menu.getByTestId("menu-new-game").click();
    const foundation=page.getByTestId("foundation-campaign");
    await foundation.waitFor({state:"visible"});
    await page.waitForFunction(()=>[...document.querySelectorAll('[data-testid="foundation-campaign"] img')].every(img=>img.complete&&img.naturalWidth>0));
@@ -51,6 +59,11 @@ try{
    assert.equal(await synth.getAttribute("aria-pressed"),"false");
    await synth.click();
    assert.equal(await synth.getAttribute("aria-pressed"),"true");
+   for(const diff of ["sfida","sandbox","standard"]){
+     const btn=foundation.getByTestId("foundation-difficulty-"+diff);
+     await btn.click();
+     assert.equal(await btn.getAttribute("aria-pressed"),"true");
+   }
    const launch=foundation.getByRole("button",{name:"Apri il lotto",exact:true});
    const founding=await foundation.evaluate(el=>({width:el.clientWidth,scrollWidth:el.scrollWidth,height:el.clientHeight,scrollHeight:el.scrollHeight}));
    const launchRect=await launch.boundingBox();
@@ -1149,6 +1162,20 @@ try{
    await capture(page,p,"finance-investors");
    await finance.getByRole("button",{name:"Nascondi finanza avanzata",exact:true}).click();
    assert.equal(await sections.getByRole("button",{name:"Bilancio",exact:true}).getAttribute("aria-pressed"),"true");
+   await page.locator(".aurelia-objective").getByRole("button",{name:"Guida e risorse",exact:true}).click();
+   const guideMenu=page.getByTestId("campus-guide");
+   await guideMenu.waitFor({state:"visible"});
+   await guideMenu.getByTestId("return-to-menu").click();
+   const backMenu=page.getByTestId("main-menu");
+   await backMenu.waitFor({state:"visible"});
+   await backMenu.getByTestId("menu-continue").waitFor({state:"visible"});
+   await backMenu.getByTestId("menu-load-game").click();
+   const slotsModal=page.getByTestId("save-slots-modal");
+   await slotsModal.waitFor({state:"visible"});
+   assert.ok(await slotsModal.getByTestId("load-slot-slot-1").isVisible());
+   await slotsModal.getByRole("button",{name:"Chiudi salvataggi",exact:true}).click();
+   await backMenu.getByTestId("menu-continue").click();
+   await page.getByTestId("campus-scene").locator("canvas").waitFor({state:"visible"});
    assert.deepEqual(p.errors,[]);p.complete=true;
   }catch(e){p.failure=e?.stack??String(e);await page.screenshot({path:dir+"/"+name+"-failure.png",timeout:15000}).catch(()=>{});}
   finally{await ctx.close();}

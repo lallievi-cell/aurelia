@@ -464,7 +464,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
             <p className="mt-2 text-sm text-mist leading-relaxed">
               Cedere quote societarie porta liquidità immediata senza debito né interessi,
               ma diluisce il tuo controllo sul capitale dell'azienda.
-              L'IPO sui mercati pubblici consacra Aurelia tra le grandi Big Pharma mondiali.
+              L'IPO sui mercati pubblici consacra {game.name} tra le grandi Big Pharma mondiali.
             </p>
           </div>
 
@@ -666,7 +666,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
                     <div className="mt-2.5 flex items-center justify-between text-xs pt-2 border-t border-line/40">
                       <span className="text-mist">
                         {isAcquired
-                          ? "Azienda fusa nel gruppo Aurelia"
+                          ? `Azienda fusa nel gruppo ${game.name}`
                           : `Richiede valutazione >= ${euro(Math.round(estVal * 1.5))}`}
                       </span>
 

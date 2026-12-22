@@ -185,7 +185,7 @@ export const DECOR_CATALOG: readonly RoomDecorDef[] = [
     id: "mappa-campus", name: "Mappa del campus", category: "ordine",
     zone: "all", placement: "wall", tech: "acquisti",
     cost: 2_100, weight: 1.6,
-    blurb: "Comfort stanza · Planimetria a colori del polo Aurelia, idonea anche a GMP e laboratori.",
+    blurb: "Comfort stanza · Planimetria a colori del tuo campus, idonea anche a GMP e laboratori.",
   },
   {
     id: "colonna-prisma", name: "Colonna Prisma", category: "arte",

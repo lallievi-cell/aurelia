@@ -1,10 +1,10 @@
-# Lore e tono di Aurelia
+# Lore e tono di Pharma Campus Tycoon
 
-Micro-bibbia narrativa e redazionale del campus **Aurelia**, ispirata ai pilastri del [GDD](GDD.md): un mondo italiano/mediterraneo sobrio ma vivo, leggero e umano nei toni (umorismo gentile alla *Two Point*, mai infantile né burocratese).
+Micro-bibbia narrativa e redazionale di **Pharma Campus Tycoon**, ispirata ai pilastri del [GDD](GDD.md): un mondo italiano/mediterraneo sobrio ma vivo, leggero e umano nei toni (umorismo gentile alla *Two Point*, mai infantile né burocratese).
 
 ## Identità del campus
 
-Aurelia nasce come piccola officina farmaceutica conto terzi (CDMO) affacciata sulla costa della Riviera, con un solo reattore da banco, una bilancia appena calibrata e la voglia di dimostrare che la qualità non è un lusso da multinazionale. Da lì il campus può crescere in tre direzioni — produzione industriale, controllo qualità e ricerca proprietaria — fino a diventare una piattaforma biofarmaceutica internazionale.
+La tua azienda nasce come piccola officina farmaceutica conto terzi (CDMO) affacciata sulla costa della Riviera, con un solo reattore da banco, una bilancia appena calibrata e la voglia di dimostrare che la qualità non è un lusso da multinazionale. Da lì il campus può crescere in tre direzioni — produzione industriale, controllo qualità e ricerca proprietaria — fino a diventare una piattaforma biofarmaceutica internazionale.
 
 ## Marchi, clienti, rivali e investitori ricorrenti
 

@@ -8,8 +8,8 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "Aurelia" },
-      { name: "description", content: "Fondi una CDMO e portala fino a big pharma. Campus isometrico, contratti, ricerca, trial e rivali." },
+      { title: "Pharma Campus Tycoon" },
+      { name: "description", content: "Da un laboratorio pilota a un impero farmaceutico. Campus 3D, contratti, ricerca, trial e rivali." },
       { name: "theme-color", content: "#12262c" },
     ],
     links: [

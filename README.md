@@ -1,6 +1,6 @@
-# Aurelia
+# Pharma Campus Tycoon
 
-Gestionale di un campus farmaceutico immaginario. [Gioca alla versione pubblicata](https://lallievi-cell.github.io/aurelia/).
+Gestionale farmaceutico 3D: da un laboratorio pilota a un impero farmaceutico. [Gioca alla versione pubblicata](https://lallievi-cell.github.io/aurelia/) (percorso storico del repository `/aurelia/`).
 
 ## Riprendere lo sviluppo
 

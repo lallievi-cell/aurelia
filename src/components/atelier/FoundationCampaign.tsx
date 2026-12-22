@@ -1,43 +1,213 @@
-import type { Focus } from "@/tycoon/model";
+import { ArrowLeft, Dices } from "lucide-react";
+import { DEFAULT_COMPANY_NAME, pickRandomCompanyName } from "@/tycoon/brand";
+import { DIFFICULTY_PROFILES, euro, type Difficulty, type Focus } from "@/tycoon/model";
+import type { SaveSlotEntry, SaveSlotId } from "@/tycoon/save";
 import { AtelierIcon } from "./Atelier";
+import { brandAsset, BrandLogo } from "./BrandLogo";
 import "./foundationCampaign.css";
 
-const routes=[
- {id:"sintesi",title:"Sintesi",asset:"pilot",kicker:"Percorso classico",description:"La chimica è il tuo punto di partenza. Sviluppa le tecnologie man mano."},
- {id:"biologici",title:"Biologici",asset:"sterile",kicker:"GMP già sbloccata",description:"Parti con la tecnologia GMP. Anche qui il primo lotto nasce dal pilota."},
+const routes = [
+  {
+    id: "sintesi",
+    title: "Sintesi",
+    asset: "focus-sintesi.webp",
+    kicker: "Percorso classico",
+    badge: "Chimica",
+    description: "Parti dal laboratorio pilota di sintesi e sblocca le tecnologie in ordine.",
+  },
+  {
+    id: "biologici",
+    title: "Biologici",
+    asset: "focus-biologici.webp",
+    kicker: "GMP sbloccata",
+    badge: "Biotech",
+    description: "Inizi già con GMP di base per arrivare prima alla Suite sterile.",
+  },
 ] as const;
-type Props={company:string;focus:Focus;onCompany:(value:string)=>void;onFocus:(value:Focus)=>void;onFound:()=>void};
-const art=(name:string)=>import.meta.env.BASE_URL+"aurelia/"+name+".png";
 
-export function FoundationCampaign({company,focus,onCompany,onFocus,onFound}:Props){
- return <main className="aurelia-foundation" data-testid="foundation-campaign">
-  <div className="aurelia-foundation-frame">
-   <section className="aurelia-foundation-poster" aria-label="Capitolo uno: Fondazione">
-    <div className="aurelia-foundation-masthead"><img src={art("crest")} alt="" width={60} height={60}/><div><span>LA TUA AZIENDA FARMACEUTICA</span><h1>Aurelia</h1></div></div>
-    <div className="aurelia-foundation-art"><img data-testid="foundation-hero" src={art("hq")} alt="" /><span aria-hidden="true">01</span></div>
-    <div className="aurelia-foundation-brief">
-     <span className="aurelia-foundation-eyebrow">CAPITOLO I · FONDAZIONE</span>
-     <h2>Da un lotto a un impero.</h2>
-     <p>Un piccolo campus, grandi ambizioni. Trasforma un terreno e una squadra in un'azienda che sa mantenere le promesse.</p>
-     <div className="aurelia-foundation-journey" aria-label="Costruisci, produci, consegna"><span><AtelierIcon name="build"/>Costruisci</span><AtelierIcon name="arrow"/><span><AtelierIcon name="reactor"/>Produci</span><AtelierIcon name="arrow"/><span><AtelierIcon name="quality"/>Consegna</span></div>
-    </div>
-   </section>
-   <form className="aurelia-foundation-setup" onSubmit={e=>{e.preventDefault();onFound();}}>
-    <div className="aurelia-foundation-heading"><span className="aurelia-foundation-eyebrow">IL TUO PRIMO CAMPUS</span><h2>Scrivi il tuo nome.</h2></div>
-    <label className="aurelia-foundation-name"><span>Nome dell'azienda</span><input value={company} maxLength={22} onChange={e=>onCompany(e.target.value)} placeholder="Aurelia" autoComplete="off"/></label>
-    <fieldset className="aurelia-foundation-routes"><legend>Scegli la tua vocazione</legend>
-     <div className="aurelia-foundation-route-grid">
-      {routes.map(route=><button type="button" key={route.id} data-testid={"foundation-focus-"+route.id} aria-label={route.title} aria-pressed={focus===route.id} onClick={()=>onFocus(route.id)} className="aurelia-foundation-route">
-       <div className="aurelia-foundation-route-art"><img src={art(route.asset)} alt=""/><span className="aurelia-foundation-selection" aria-hidden="true">{focus===route.id?<AtelierIcon name="check"/>:null}</span></div>
-       <div className="aurelia-foundation-route-copy"><strong>{route.title}</strong><span>{route.kicker}</span><p>{route.description}</p></div>
-      </button>)}
-     </div>
-    </fieldset>
-    <div className="aurelia-foundation-launch">
-     <p><AtelierIcon name="info"/>Obiettivo: consegnare il primo lotto. Il tempo parte quando lo decidi tu.</p>
-     <button type="submit" className="aurelia-foundation-start" aria-label="Apri il lotto">Apri il lotto <AtelierIcon name="arrow"/></button>
-    </div>
-   </form>
-  </div>
- </main>;
+const DIFFICULTIES: readonly Difficulty[] = ["standard", "sfida", "sandbox"];
+const SLOT_SHORT: Record<SaveSlotId, string> = {
+  "slot-1": "Slot 1",
+  "slot-2": "Slot 2",
+  "slot-3": "Slot 3",
+  "slot-4": "Slot 4",
+};
+
+type Props = {
+  company: string;
+  focus: Focus;
+  difficulty: Difficulty;
+  targetSlot: SaveSlotId;
+  slots: SaveSlotEntry[];
+  onCompany: (value: string) => void;
+  onFocus: (value: Focus) => void;
+  onDifficulty: (value: Difficulty) => void;
+  onTargetSlot: (slotId: SaveSlotId) => void;
+  onBack: () => void;
+  onFound: () => void;
+};
+
+export function FoundationCampaign({
+  company,
+  focus,
+  difficulty,
+  targetSlot,
+  slots,
+  onCompany,
+  onFocus,
+  onDifficulty,
+  onTargetSlot,
+  onBack,
+  onFound,
+}: Props) {
+  const profile = DIFFICULTY_PROFILES[difficulty];
+  const targetEntry = slots.find((s) => s.slotId === targetSlot);
+
+  return (
+    <main className="aurelia-foundation" data-testid="foundation-campaign">
+      <form
+        className="aurelia-foundation-frame"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onFound();
+        }}
+      >
+        <section className="aurelia-foundation-left" aria-label="Configurazione azienda e difficoltà">
+          <div className="aurelia-foundation-top">
+            <button
+              type="button"
+              className="aurelia-foundation-back"
+              data-testid="foundation-back"
+              onClick={onBack}
+            >
+              <ArrowLeft size={16} aria-hidden="true" />
+              <span>Menù</span>
+            </button>
+            <BrandLogo size="compact" />
+          </div>
+
+          <div className="aurelia-foundation-heading">
+            <span className="aurelia-foundation-eyebrow">NUOVA PARTITA · FONDAZIONE</span>
+            <h2>Fonda il tuo campus</h2>
+          </div>
+
+          <label className="aurelia-foundation-name">
+            <span>Nome dell&apos;azienda</span>
+            <div className="aurelia-foundation-name-row">
+              <input
+                data-testid="foundation-company-input"
+                value={company}
+                maxLength={22}
+                onChange={(e) => onCompany(e.target.value)}
+                placeholder={DEFAULT_COMPANY_NAME}
+                autoComplete="off"
+              />
+              <button
+                type="button"
+                className="aurelia-foundation-dice"
+                aria-label="Genera nome casuale"
+                title="Suggerisci un nome azienda"
+                onClick={() => onCompany(pickRandomCompanyName(company))}
+              >
+                <Dices size={18} aria-hidden="true" />
+              </button>
+            </div>
+          </label>
+
+          <fieldset className="aurelia-foundation-difficulty">
+            <legend>Condizioni iniziali</legend>
+            <div className="aurelia-foundation-diff-grid">
+              {DIFFICULTIES.map((id) => {
+                const item = DIFFICULTY_PROFILES[id];
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    data-testid={`foundation-difficulty-${id}`}
+                    aria-pressed={difficulty === id}
+                    onClick={() => onDifficulty(id)}
+                    className="aurelia-foundation-diff"
+                  >
+                    <strong>{item.label}</strong>
+                    <span>{euro(item.cash)}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="aurelia-foundation-diff-note">{profile.summary}</p>
+          </fieldset>
+
+          <div className="aurelia-foundation-summary" aria-label="Riepilogo condizioni iniziali">
+            <div><span>Capitale</span><strong>{euro(profile.cash)}</strong></div>
+            <div><span>Reputazione</span><strong>{profile.reputation}</strong></div>
+            <div><span>Tech</span><strong>{focus === "biologici" ? "GMP" : "Base"}</strong></div>
+            <div><span>Insolvenza</span><strong>{profile.allowBankruptcy ? `${profile.bankruptcyWeeks} sett.` : "Disattivata"}</strong></div>
+          </div>
+
+          <div className="aurelia-foundation-slots" role="group" aria-label="Slot di salvataggio">
+            <span className="aurelia-foundation-slots-label">
+              Salva in: <strong>{SLOT_SHORT[targetSlot]}</strong>
+              {targetEntry?.summary ? ` · sostituisce ${targetEntry.summary.company}` : " · libero"}
+            </span>
+            <div className="aurelia-foundation-slot-pills">
+              {slots.map((entry) => (
+                <button
+                  key={entry.slotId}
+                  type="button"
+                  aria-pressed={targetSlot === entry.slotId}
+                  onClick={() => onTargetSlot(entry.slotId)}
+                  title={entry.summary ? `${SLOT_SHORT[entry.slotId]}: ${entry.summary.company}` : `${SLOT_SHORT[entry.slotId]}: libero`}
+                >
+                  {SLOT_SHORT[entry.slotId].replace("Slot ", "")}
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="aurelia-foundation-right" aria-label="Scelta vocazione e avvio">
+          <fieldset className="aurelia-foundation-routes">
+            <legend>Scegli la tua vocazione</legend>
+            <div className="aurelia-foundation-route-grid">
+              {routes.map((route) => (
+                <button
+                  type="button"
+                  key={route.id}
+                  data-testid={`foundation-focus-${route.id}`}
+                  aria-label={route.title}
+                  aria-pressed={focus === route.id}
+                  onClick={() => onFocus(route.id)}
+                  className="aurelia-foundation-route"
+                >
+                  <div className="aurelia-foundation-route-art">
+                    <img src={brandAsset(route.asset)} alt="" />
+                    <span className="aurelia-foundation-badge">{route.badge}</span>
+                    <span className="aurelia-foundation-selection" aria-hidden="true">
+                      {focus === route.id ? <AtelierIcon name="check" /> : null}
+                    </span>
+                  </div>
+                  <div className="aurelia-foundation-route-copy">
+                    <strong>{route.title}</strong>
+                    <span>{route.kicker}</span>
+                    <p>{route.description}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="aurelia-foundation-launch">
+            <p className="aurelia-foundation-goal">
+              <AtelierIcon name="info" />
+              <span>Obiettivo: consegna il primo lotto. La partita inizia in pausa.</span>
+            </p>
+            <button type="submit" className="aurelia-foundation-start" aria-label="Apri il lotto">
+              <span>Apri il lotto</span>
+              <AtelierIcon name="arrow" />
+            </button>
+          </div>
+        </section>
+      </form>
+    </main>
+  );
 }

@@ -45,7 +45,7 @@ export interface Campus3DProps {
   onMoveRoom?: (roomId: string, targetCell: { c: number; r: number }) => void;
   onCancelMove?: () => void;
   onDemolishTile?: (cell: { c: number; r: number }) => void;
-  onToggle2D?: () => void;
+  onReturnToMenu?: () => void;
 }
 
 export const Campus3D: React.FC<Campus3DProps> = ({
@@ -74,7 +74,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   onMoveRoom,
   onCancelMove,
   onDemolishTile,
-  onToggle2D,
+  onReturnToMenu,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const campusRef = useRef<ThreeCampus | null>(null);
@@ -123,7 +123,6 @@ export const Campus3D: React.FC<Campus3DProps> = ({
     } catch (err) {
       console.error("ThreeCampus initialization error:", err);
       setWebglError(err instanceof Error ? err.message : "Inizializzazione grafica 3D fallita");
-      onToggle2D?.();
       return;
     }
 
@@ -279,19 +278,26 @@ export const Campus3D: React.FC<Campus3DProps> = ({
       {/* WebGL Error / Mobile GPU Fallback */}
       {webglError && (
         <div className="absolute inset-0 flex flex-col items-center justify-center p-6 bg-paper/95 z-50 text-center animate-in fade-in">
-          <div className="p-4 rounded-3xl bg-card border border-line/80 shadow-2xl max-w-sm flex flex-col items-center">
-            <Box className="h-10 w-10 text-amber mb-3" />
-            <h3 className="font-bold text-ink text-base mb-1">Accelerazione 3D non disponibile</h3>
-            <p className="text-mist text-xs mb-4">
-              La scheda grafica o il browser del tuo dispositivo non consentono il rendering 3D ({webglError}).
+          <div className="p-5 rounded-3xl bg-card border border-line/80 shadow-2xl max-w-sm flex flex-col items-center gap-2">
+            <Box className="h-10 w-10 text-amber mb-1" />
+            <h3 className="font-bold text-ink text-base">Accelerazione 3D WebGL richiesta</h3>
+            <p className="text-mist text-xs mb-2">
+              Questo dispositivo o browser non riesce ad avviare il campus 3D ({webglError}). Attiva l&apos;accelerazione hardware o aggiorna il browser.
             </p>
-            {onToggle2D && (
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="w-full min-h-11 py-2.5 px-4 bg-teal text-white rounded-xl font-bold text-xs shadow-md hover:bg-teal/90 active:scale-95 transition-all cursor-pointer"
+            >
+              Riprova
+            </button>
+            {onReturnToMenu && (
               <button
                 type="button"
-                onClick={onToggle2D}
-                className="w-full py-2.5 px-4 bg-teal text-white rounded-xl font-bold text-xs shadow-md hover:bg-teal/90 active:scale-95 transition-all cursor-pointer"
+                onClick={onReturnToMenu}
+                className="w-full min-h-11 py-2.5 px-4 bg-paper text-ink border border-line rounded-xl font-semibold text-xs hover:border-teal transition-all cursor-pointer"
               >
-                Passa alla Vista Planimetrica 2D
+                Torna al menù
               </button>
             )}
           </div>
@@ -301,7 +307,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
       {plan?<LineRoutesCard plan={plan} route={route} close={()=>onCloseRoutes?.()} select={setDestination} visit={onSelectRoom}/>:
       <AtelierMapTools placing={!!buildPreviewType||!!equipmentPreview||!!equipmentMoveDraft||!!resizeDraft} overlay={overlay} onOverlay={setOverlay} bulldozer={bulldozer}
         onDemolish={()=>{if(buildPreviewType||equipmentPreview||equipmentMoveDraft||resizeDraft)return;if(movingRoomId)onCancelMove?.();setBulldozer(v=>!v);}}
-        onEndDemolish={()=>setBulldozer(false)} onToggle2D={onToggle2D}
+        onEndDemolish={()=>setBulldozer(false)}
         rooms={activeRooms} installed={totalProps} slots={totalSlots}
         moving={!!movingRoomId&&!!movingRoom} onCancelMove={onCancelMove}/>}
       <AtelierCameraTools inspector={!!inspectorOpen} selected={!!selectedRoomId||!!selectedStaffId} staffSelected={!!selectedStaffId}

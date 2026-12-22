@@ -89,7 +89,7 @@ export const INITIAL_ROUNDS: InvestmentRound[] = [
     id: "ipo",
     name: "IPO - Quotazione in Borsa",
     investor: "Piazza Affari & Euronext",
-    blurb: "Offerta pubblica iniziale: Aurelia diventa una Public Company quotata.",
+    blurb: "Offerta pubblica iniziale: la tua azienda diventa una Public Company quotata.",
     equityPercent: 18,
     valuationPre: 250_000_000,
     cashRaised: 45_000_000,
