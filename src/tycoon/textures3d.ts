@@ -88,24 +88,24 @@ export function withRepeat(tex: THREE.Texture, rx: number, ry: number): THREE.Te
   return clone;
 }
 
-/** Lush lawn: layered greens, clover patches and fine blade strokes. */
+/** Lush lawn: layered Two Point emerald greens, sunlit patches and fine blade strokes. */
 export function grassTexture(): THREE.CanvasTexture {
   return make("grass", 512, 11, (ctx, s, rand) => {
-    ctx.fillStyle = "#4f8a3c";
+    ctx.fillStyle = "#448231";
     ctx.fillRect(0, 0, s, s);
-    // Large soft tonal patches
-    speckle(ctx, s, rand, 60, ["#5c9a45", "#467d35", "#62a24b", "#3f7330"], 30, 70, 0.22);
+    // Large soft sunlit tonal mowing/clover patches
+    speckle(ctx, s, rand, 68, ["#55983E", "#397029", "#64AA48", "#3E782D"], 30, 74, 0.24);
     // Mid clumps
-    speckle(ctx, s, rand, 900, ["#6aa851", "#3d6f2e", "#79b65c", "#558f40", "#2f5e25"], 1.5, 4.5, 0.55);
+    speckle(ctx, s, rand, 960, ["#62A946", "#326424", "#74BA54", "#4B8B36", "#2A561E"], 1.5, 4.5, 0.56);
     // Fine blades
-    for (let i = 0; i < 5200; i++) {
+    for (let i = 0; i < 5400; i++) {
       const x = rand() * s;
       const y = rand() * s;
-      const len = 2 + rand() * 5;
+      const len = 2 + rand() * 5.2;
       const ang = -Math.PI / 2 + (rand() - 0.5) * 0.9;
       const shade = rand();
-      ctx.strokeStyle = shade > 0.6 ? "#8cc56a" : shade > 0.3 ? "#5f9a46" : "#36652a";
-      ctx.globalAlpha = 0.5;
+      ctx.strokeStyle = shade > 0.6 ? "#84C65E" : shade > 0.3 ? "#50923A" : "#2D5D22";
+      ctx.globalAlpha = 0.52;
       ctx.lineWidth = 1;
       wrapDraw(s, x, y, len, (px, py) => {
         ctx.beginPath();
@@ -118,21 +118,21 @@ export function grassTexture(): THREE.CanvasTexture {
   });
 }
 
-/** Pale concrete pavers with grooves — owned building lots. Near-white so it can be tinted. */
+/** Warm sunlit campus limestone pavers with crisp architectural grooves — owned building lots. */
 export function paverTexture(): THREE.CanvasTexture {
   return make("paver", 256, 23, (ctx, s, rand) => {
-    ctx.fillStyle = "#eef1f3";
+    ctx.fillStyle = "#E7E0D1";
     ctx.fillRect(0, 0, s, s);
-    speckle(ctx, s, rand, 1400, ["#d9dee2", "#f8fafb", "#cfd5da", "#e4e8eb"], 0.6, 1.8, 0.7);
-    speckle(ctx, s, rand, 30, ["#dfe4e8", "#f5f7f8"], 12, 28, 0.25);
-    // 2x2 paver grid with grooves + soft bevel highlight
+    speckle(ctx, s, rand, 1450, ["#D4CCB8", "#F4EFE4", "#CABFA9", "#DFD7C6"], 0.6, 1.8, 0.68);
+    speckle(ctx, s, rand, 32, ["#DDD5C4", "#F2ECE0"], 12, 28, 0.28);
+    // 2x2 limestone paver grid with recessed grout + subtle top-left highlight
     const half = s / 2;
-    ctx.fillStyle = "#b9c1c8";
+    ctx.fillStyle = "#ACA390";
     for (const p of [0, half]) {
       ctx.fillRect(p, 0, 3, s);
       ctx.fillRect(0, p, s, 3);
     }
-    ctx.fillStyle = "rgba(255,255,255,0.7)";
+    ctx.fillStyle = "rgba(255,255,255,0.72)";
     for (const p of [0, half]) {
       ctx.fillRect(p + 3, 0, 1.5, s);
       ctx.fillRect(0, p + 3, s, 1.5);
@@ -150,13 +150,13 @@ export function asphaltTexture(): THREE.CanvasTexture {
   });
 }
 
-/** Glossy cleanroom epoxy with fine flake — near-white so the room theme colour tints it. */
+/** Glossy cleanroom epoxy with fine satin flake — near-white so the room theme colour tints it. */
 export function epoxyTexture(): THREE.CanvasTexture {
   return make("epoxy", 256, 41, (ctx, s, rand) => {
-    ctx.fillStyle = "#f4f6f8";
+    ctx.fillStyle = "#F6F8F9";
     ctx.fillRect(0, 0, s, s);
-    speckle(ctx, s, rand, 26, ["#eceff2", "#fbfcfd"], 18, 40, 0.35);
-    speckle(ctx, s, rand, 900, ["#d5dbe0", "#ffffff", "#c9d0d6", "#e3e7ea"], 0.5, 1.3, 0.65);
+    speckle(ctx, s, rand, 32, ["#ECF0F3", "#FFFFFF"], 16, 40, 0.36);
+    speckle(ctx, s, rand, 960, ["#D2DADF", "#FFFFFF", "#C6CFD6", "#E5EAEF"], 0.5, 1.4, 0.62);
   });
 }
 
@@ -191,9 +191,9 @@ export function skyTexture(): THREE.CanvasTexture {
   canvas.height = 256;
   const ctx = canvas.getContext("2d")!;
   const g = ctx.createLinearGradient(0, 0, 0, 256);
-  g.addColorStop(0, "#8fc4e8");
-  g.addColorStop(0.55, "#cfe6ef");
-  g.addColorStop(1, "#e9efe4");
+  g.addColorStop(0, "#75B9E8");
+  g.addColorStop(0.55, "#C7E6F2");
+  g.addColorStop(1, "#ECF3E4");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 4, 256);
   const tex = new THREE.CanvasTexture(canvas);
@@ -206,24 +206,142 @@ export function skyTexture(): THREE.CanvasTexture {
 export function roomFinishTexture(finish:FloorFinish):THREE.CanvasTexture{
   if(finish==="resin")return epoxyTexture();
   return make("room-finish-"+finish,256,101+["timber","industrial","terrazzo","rubber","vinyl"].indexOf(finish),(ctx,s,rand)=>{
-    ctx.fillStyle="#F5F5F5";ctx.fillRect(0,0,s,s);
+    ctx.fillStyle="#F6F6F5";ctx.fillRect(0,0,s,s);
     for(const m of floorMarks(finish)){
       ctx.fillStyle="rgb("+m.gray+","+m.gray+","+m.gray+")";
       ctx.fillRect(m.x*s,m.y*s,m.w*s,m.h*s);
     }
     if(finish==="timber"){
-      for(let i=0;i<190;i++){
-        const x=rand()*s,y=rand()*s,w=12+rand()*65;
-        ctx.fillStyle=i%2?"rgba(150,150,150,.08)":"rgba(255,255,255,.17)";
-        const h=.5+rand()*.4;
+      // Warm fine plank variation & wood grain streaks
+      for(let row=0;row<8;row++){
+        ctx.fillStyle=row%2?"rgba(195,180,160,.11)":"rgba(255,252,244,.14)";
+        ctx.fillRect(0,(row/8)*s,s,s/8-1.5);
+      }
+      for(let i=0;i<240;i++){
+        const x=rand()*s,y=rand()*s,w=16+rand()*72;
+        ctx.fillStyle=i%2?"rgba(135,120,105,.12)":"rgba(255,255,255,.22)";
+        const h=.6+rand()*.5;
         wrapDraw(s,x,y,w,(px,py)=>ctx.fillRect(px,py,w,h));
       }
     }else if(finish==="terrazzo"){
-      speckle(ctx,s,rand,640,["#BFC3C1","#D5D5D5","#FFFFFF"],.7,2.1,.48);
+      speckle(ctx,s,rand,760,["#B2B8B8","#CFD4D4","#FFFFFF","#9DA5A8"],.7,2.4,.54);
+      speckle(ctx,s,rand,180,["#E8E6DF","#8D989D"],1.2,3.0,.35);
     }else if(finish==="industrial"){
-      speckle(ctx,s,rand,1100,["#D2D2D2","#FFFFFF","#E1E1E1"],.5,1.8,.4);
+      speckle(ctx,s,rand,1250,["#C8C9C6","#FFFFFF","#DEDFDB"],.5,1.9,.45);
+      speckle(ctx,s,rand,26,["#D8D9D5","#FBFBF9"],14,32,.25);
     }else if(finish==="vinyl"){
-      speckle(ctx,s,rand,450,["#D7D7D7","#FFFFFF"],.6,1.2,.35);
+      speckle(ctx,s,rand,520,["#CFD6DA","#FFFFFF","#E2E7EA"],.6,1.4,.42);
     }
   });
+}
+
+/** Soft procedural lawn grain bump map (non-sRGB). */
+export function grassBumpTexture(): THREE.CanvasTexture {
+  return make("grass-bump", 256, 211, (ctx, s, rand) => {
+    ctx.fillStyle = "#808080";
+    ctx.fillRect(0, 0, s, s);
+    speckle(ctx, s, rand, 45, ["#6E6E6E", "#949494"], 16, 40, 0.35);
+    speckle(ctx, s, rand, 1200, ["#5A5A5A", "#A8A8A8", "#707070"], 1.0, 3.0, 0.5);
+  }, false);
+}
+
+/** Recessed 2x2 limestone paver grout + stone micro-grain bump map (non-sRGB). */
+export function paverBumpTexture(): THREE.CanvasTexture {
+  return make("paver-bump", 256, 223, (ctx, s, rand) => {
+    ctx.fillStyle = "#D2D2D2";
+    ctx.fillRect(0, 0, s, s);
+    speckle(ctx, s, rand, 1400, ["#BCBCBC", "#E4E4E4", "#C8C8C8"], 0.6, 1.8, 0.55);
+    const half = s / 2;
+    ctx.fillStyle = "#383838";
+    for (const p of [0, half]) {
+      ctx.fillRect(p, 0, 4, s);
+      ctx.fillRect(0, p, s, 4);
+    }
+  }, false);
+}
+
+/** Per-finish procedural height map for room floors (non-sRGB). */
+export function roomFinishBumpTexture(finish: FloorFinish): THREE.CanvasTexture {
+  return make("room-bump-"+finish, 256, 301+["timber","industrial","terrazzo","rubber","vinyl","resin"].indexOf(finish), (ctx, s, rand) => {
+    ctx.fillStyle = "#B8B8B8";
+    ctx.fillRect(0, 0, s, s);
+    if (finish === "timber") {
+      for (let i = 0; i < 8; i++) {
+        const y = (i / 8) * s;
+        ctx.fillStyle = "#3E3E3E";
+        ctx.fillRect(0, y, s, 2);
+        const x = i % 2 === 0 ? s / 2 : 0;
+        ctx.fillRect(x, y, 2, s / 8);
+        if (i % 2 === 0) ctx.fillRect(0, y, 2, s / 8);
+      }
+      for (let i = 0; i < 200; i++) {
+        const x = rand() * s, y = rand() * s, w = 14 + rand() * 58;
+        ctx.fillStyle = i % 2 ? "rgba(80,80,80,.22)" : "rgba(220,220,220,.22)";
+        wrapDraw(s, x, y, w, (px, py) => ctx.fillRect(px, py, w, 1));
+      }
+    } else if (finish === "industrial" || finish === "vinyl") {
+      speckle(ctx, s, rand, finish === "industrial" ? 900 : 420, ["#9C9C9C", "#D0D0D0"], 0.6, 1.6, 0.45);
+      ctx.fillStyle = finish === "industrial" ? "#454545" : "#6E6E6E";
+      for (const p of [0, s / 2]) {
+        ctx.fillRect(p, 0, finish === "industrial" ? 3 : 2, s);
+        ctx.fillRect(0, p, s, finish === "industrial" ? 3 : 2);
+      }
+    } else if (finish === "rubber") {
+      ctx.fillStyle = "#8C8C8C";
+      ctx.fillRect(0, 0, s, s);
+      ctx.fillStyle = "#E8E8E8";
+      for (let i = 0; i < 12; i++) {
+        for (let j = 0; j < 12; j++) {
+          ctx.beginPath();
+          ctx.arc(((i + 0.5) / 12) * s, ((j + 0.5) / 12) * s, 5.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    } else if (finish === "terrazzo") {
+      speckle(ctx, s, rand, 650, ["#9A9A9A", "#CFCFCF", "#DCDCDC"], 0.7, 2.2, 0.42);
+    } else {
+      speckle(ctx, s, rand, 500, ["#A8A8A8", "#C8C8C8"], 0.6, 1.4, 0.30);
+    }
+  }, false);
+}
+
+/** Baked room-floor perimeter AO texture: bright center, soft darkening near all 4 walls and corners. */
+export function roomPerimeterAoTexture(): THREE.CanvasTexture {
+  const key = "room-perimeter-ao";
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const size = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  const img = ctx.createImageData(size, size);
+  const data = img.data;
+  const margin = 0.18;
+  for (let y = 0; y < size; y++) {
+    const v = (y + 0.5) / size;
+    const dv = Math.min(v, 1 - v);
+    const ov = dv < margin ? 1 - 0.62 * Math.pow(1 - dv / margin, 1.8) : 1;
+    for (let x = 0; x < size; x++) {
+      const u = (x + 0.5) / size;
+      const du = Math.min(u, 1 - u);
+      const ou = du < margin ? 1 - 0.62 * Math.pow(1 - du / margin, 1.8) : 1;
+      const val = Math.max(72, Math.min(255, Math.round(255 * ou * ov)));
+      const i = (y * size + x) * 4;
+      data[i] = val;
+      data[i + 1] = val;
+      data[i + 2] = val;
+      data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.channel = 0;
+  tex.needsUpdate = true;
+  cache.set(key, tex);
+  return tex;
 }

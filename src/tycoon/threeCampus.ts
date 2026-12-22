@@ -46,9 +46,13 @@ import { syncStaffPlayback, advanceStaffPlayback, displayedStaffPose, activeRest
 import { roomActivity, corridorRoute } from "@/tycoon/engine/activity";
 import {
   grassTexture,
+  grassBumpTexture,
   paverTexture,
+  paverBumpTexture,
   asphaltTexture,
   roomFinishTexture,
+  roomFinishBumpTexture,
+  roomPerimeterAoTexture,
   concreteTexture,
   skyTexture,
   withRepeat,
@@ -356,7 +360,7 @@ export class ThreeCampus {
     this.renderer.shadowMap.enabled = false;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 1.04;
     this.container.appendChild(this.renderer.domElement);
 
     // Context loss handlers for mobile stability
@@ -1503,7 +1507,9 @@ export class ThreeCampus {
     const grassTex = withRepeat(grassTexture(), 36, 36);
     const grassMat = new THREE.MeshStandardMaterial({
       map: grassTex,
-      roughness: 0.92,
+      bumpMap: withRepeat(grassBumpTexture(), 36, 36),
+      bumpScale: 0.022,
+      roughness: 0.88,
       metalness: 0.02,
     });
     const grassMesh = new THREE.Mesh(grassGeo, grassMat);
@@ -1516,9 +1522,9 @@ export class ThreeCampus {
     const concreteTex = withRepeat(concreteTexture(), 10, 10);
     const plinthMat = new THREE.MeshStandardMaterial({
       map: concreteTex,
-      color: 0xDDD7C7,
-      roughness: 0.8,
-      metalness: 0.05,
+      color: 0xE8DFCE,
+      roughness: 0.78,
+      metalness: 0.04,
     });
     const plinth = new THREE.Mesh(
       new THREE.BoxGeometry(campusWidth + 3.2, 0.24, campusDepth + 3.2),
@@ -1529,7 +1535,7 @@ export class ThreeCampus {
     this.environmentGroup.add(plinth);
 
     // Perimeter curb stone around the foundation
-    const curbMat = new THREE.MeshStandardMaterial({ color: 0xA6A99A, roughness: 0.82 });
+    const curbMat = new THREE.MeshStandardMaterial({ color: 0xB5B09E, roughness: 0.78 });
     const curbNorth = new THREE.Mesh(new THREE.BoxGeometry(campusWidth + 3.4, 0.16, 0.4), curbMat);
     curbNorth.position.set(0, -0.12, -campusDepth / 2 - 1.4);
     this.environmentGroup.add(curbNorth);
@@ -1595,22 +1601,28 @@ export class ThreeCampus {
     const paverTex = withRepeat(paverTexture(), 1, 1);
     const matOwnedLot = new THREE.MeshStandardMaterial({
       map: paverTex,
-      color: 0xf1f5f9,
-      roughness: 0.65,
-      metalness: 0.05,
+      bumpMap: withRepeat(paverBumpTexture(), 1, 1),
+      bumpScale: 0.018,
+      color: 0xF3ECE0,
+      roughness: 0.72,
+      metalness: 0.02,
     });
     const gardenTex = withRepeat(grassTexture(), 1.5, 1.5);
     const matGarden = new THREE.MeshStandardMaterial({
       map: gardenTex,
-      color: 0x9AB58A,
-      roughness: 0.88,
+      bumpMap: withRepeat(grassBumpTexture(), 1.5, 1.5),
+      bumpScale: 0.02,
+      color: 0x7CC455,
+      roughness: 0.86,
       metalness: 0.02,
     });
     const unownedTex = withRepeat(grassTexture(), 1, 1);
     const matUnowned = new THREE.MeshStandardMaterial({
       map: unownedTex,
-      color: 0x78966D,
-      roughness: 0.92,
+      bumpMap: withRepeat(grassBumpTexture(), 1, 1),
+      bumpScale: 0.02,
+      color: 0x63A845,
+      roughness: 0.88,
       metalness: 0.02,
     });
 
@@ -1999,9 +2011,14 @@ export class ThreeCampus {
     // Functional matte finish; diagnostic overlays retain a neutral resin base.
     const floorFinish=roomFloorFinish(room.type,this.overlayMode==="normal");
     const finishTex=withRepeat(roomFinishTexture(floorFinish.finish),Math.max(1,room.w),Math.max(1,room.h));
+    const finishBump=withRepeat(roomFinishBumpTexture(floorFinish.finish),Math.max(1,room.w),Math.max(1,room.h));
+    const bumpScale=floorFinish.finish==="timber"?.022:floorFinish.finish==="rubber"?.024:floorFinish.finish==="industrial"?.018:floorFinish.finish==="terrazzo"?.012:floorFinish.finish==="vinyl"?.010:.008;
     const floorGeo = new THREE.BoxGeometry(roomW * 0.98, 0.16, roomD * 0.98);
     const floorMat = new THREE.MeshStandardMaterial({
       map: finishTex,
+      bumpMap: finishBump,
+      bumpScale,
+      ...(this.overlayMode==="normal"?{aoMap:roomPerimeterAoTexture(),aoMapIntensity:.92}:{}),
       color: floorColor,
       emissive: emissiveColor,
       emissiveIntensity: emissiveInt,
@@ -2172,30 +2189,36 @@ export class ThreeCampus {
     slotGroup.position.set(x, y, z);
     slotGroup.name="aurelia-empty-slot";slotGroup.userData.emptySlot={roomId,index};
 
-    // 1. Sleek metallic equipment mounting pad
+    // 1. Soft low-profile recessed placement pad
     const pad = new THREE.Mesh(
-      new THREE.BoxGeometry(1.16, 0.045, 1.16),
-      new THREE.MeshStandardMaterial({ color: 0x436762, roughness: 0.76, metalness: 0.18 })
+      new THREE.BoxGeometry(0.96, 0.016, 0.96),
+      new THREE.MeshStandardMaterial({ color: 0xF5F1E6, roughness: 0.68, transparent: true, opacity: 0.82 })
     );
-    pad.position.y = 0.015;
+    pad.position.y = 0.009;
+    pad.receiveShadow = true;
     slotGroup.add(pad);
 
-    // 2. Stainless corner brackets with anchor bolts
-    const bracketMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.15 });
-    for (const bx of [-0.49, 0.49]) {
-      for (const bz of [-0.49, 0.49]) {
-        const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.04, 0.12), bracketMat);
-        bracket.position.set(bx, 0.035, bz);
-        slotGroup.add(bracket);
+    // 2. Slim L-shaped brushed-teal corner markers
+    const cornerMat = new THREE.MeshStandardMaterial({ color: 0x298A82, roughness: 0.36, metalness: 0.28 });
+    const barLen = 0.20, barW = 0.044, barH = 0.018;
+    const armX = new THREE.BoxGeometry(barLen, barH, barW);
+    const armZ = new THREE.BoxGeometry(barW, barH, barLen);
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        const edgeX = new THREE.Mesh(armX, cornerMat);
+        edgeX.position.set(sx * (0.44 - barLen / 2 + barW / 2), 0.020, sz * 0.44);
+        const edgeZ = new THREE.Mesh(armZ, cornerMat);
+        edgeZ.position.set(sx * 0.44, 0.020, sz * (0.44 - barLen / 2 + barW / 2));
+        slotGroup.add(edgeX, edgeZ);
       }
     }
 
-    // A readable physical plus sign, not a floating hologram. Static when paused.
-    const inset=new THREE.Mesh(new THREE.BoxGeometry(.83,.025,.83),new THREE.MeshStandardMaterial({color:0xe9e5d5,roughness:.8}));
-    inset.position.y=.045;slotGroup.add(inset);
-    const plusMat=new THREE.MeshBasicMaterial({color:0x287b79});
-    const h=new THREE.Mesh(new THREE.BoxGeometry(.48,.025,.105),plusMat),v=new THREE.Mesh(new THREE.BoxGeometry(.105,.025,.48),plusMat);
-    h.position.y=v.position.y=.074;slotGroup.add(h,v);
+    // 3. Clean slender centered plus icon (static when paused)
+    const plusMat = new THREE.MeshStandardMaterial({ color: 0x24857E, roughness: 0.42, metalness: 0.16 });
+    const h = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.016, 0.064), plusMat);
+    const v = new THREE.Mesh(new THREE.BoxGeometry(0.064, 0.016, 0.34), plusMat);
+    h.position.y = v.position.y = 0.024;
+    slotGroup.add(h, v);
     parent.add(slotGroup);
   }
 

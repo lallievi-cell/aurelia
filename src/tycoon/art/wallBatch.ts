@@ -45,13 +45,15 @@ export function wallBuilder() {
     for (const v of shape.vertices) {
       // Offset the corner centres, then add a circular bevel of constant
       // radius. Scaling a unit rounded box would stretch narrow profiles.
+      const vy = y + (h/2-radius)*v.sy + radius*v.ny;
+      const ao = vy < .32 ? .78 + .22 * Math.max(0, vy) / .32 : 1;
       bucket.positions.push(
         x + (w/2-radius)*v.sx + radius*v.nx,
-        y + (h/2-radius)*v.sy + radius*v.ny,
+        vy,
         z + (d/2-radius)*v.sz + radius*v.nz,
       );
       bucket.normals.push(v.nx, v.ny, v.nz);
-      bucket.colors.push(r, g, b);
+      bucket.colors.push(r * ao, g * ao, b * ao);
     }
     for (const index of shape.indices) bucket.indices.push(start + index);
   }
@@ -61,7 +63,8 @@ export function wallBuilder() {
       for (const [roughness, data] of groups) {
         let mat = materials.get(roughness);
         if (!mat) {
-          mat = new THREE.MeshStandardMaterial({ roughness, vertexColors: true });
+          const metalness = roughness <= .25 ? .22 : roughness <= .62 ? .12 : 0;
+          mat = new THREE.MeshStandardMaterial({ roughness, metalness, vertexColors: true });
           materials.set(roughness, mat);
         }
         const geometry = new THREE.BufferGeometry();
