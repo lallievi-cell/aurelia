@@ -333,7 +333,6 @@ try {
     cv.width = 1440;
     cv.height = 900;
     const ctx = cv.getContext("2d");
-    ctx.filter = "contrast(1.06) saturate(1.16) brightness(0.98)";
     ctx.drawImage(img, 0, 0, 1440, 900);
     return cv.toDataURL("image/webp", 0.86).split(",")[1];
   }, heroPng.toString("base64"));
@@ -381,7 +380,6 @@ try {
       cv.width = 760;
       cv.height = 440;
       const ctx = cv.getContext("2d");
-      ctx.filter = "contrast(1.06) saturate(1.16)";
       ctx.drawImage(img, 0, 0, 760, 440);
       return cv.toDataURL("image/webp", 0.86).split(",")[1];
     }, shot.toString("base64"));

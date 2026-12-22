@@ -328,10 +328,9 @@ export class ThreeCampus {
       (window.innerWidth < 768 ||
         /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent));
 
-    // 1. Scene with soft atmospheric haze and sky dome
+    // 1. Scene with crisp sky background (no fog: orthographic 2x pullback on 32x24 washed out colors)
     this.scene = new THREE.Scene();
     this.scene.background = skyTexture();
-    this.scene.fog = new THREE.FogExp2(0xdfebee, 0.0065);
 
     // 2. Camera (True Isometric Orthographic)
     const frustumSize = this.currentZoom;
