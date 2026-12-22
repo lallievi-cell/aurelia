@@ -11,7 +11,15 @@ import { rectangleFootprint, rectanglePerimeter } from "@/tycoon/engine/construc
 import { deliverMilestone, collectReceivables, type Receivable, type ContractPayment } from "@/tycoon/engine/workingCapital";
 import { campusNavigation, doorRoute, missingConnection, cellKey, type Cell, type DoorPreference, doorCandidates, doorPreferenceOf } from "@/tycoon/engine/navigation";
 import { staffRestRoundTrip, recordStaffRestTrip, STEPS_PER_WEEK, refreshStaffMotion as planStaffMotion, staffWorkFraction, type StaffMotion } from "@/tycoon/engine/staffMotion";
-import { BALANCE, baseLineSpeed, productionRisk } from "@/tycoon/balance";
+import { BALANCE, DIFFICULTY_PROFILES, baseLineSpeed, productionRisk, type Difficulty } from "@/tycoon/balance";
+import { DEFAULT_COMPANY_NAME } from "@/tycoon/brand";
+export { DIFFICULTY_PROFILES, type Difficulty };
+export function gameDifficulty(g?: Pick<Game, "difficulty"> | null): Difficulty {
+  return g?.difficulty === "sfida" || g?.difficulty === "sandbox" ? g.difficulty : "standard";
+}
+export function difficultyProfile(g?: Pick<Game, "difficulty"> | null) {
+  return DIFFICULTY_PROFILES[gameDifficulty(g)];
+}
 import { nextRandom, seedFromString, spendPhaseTime, validMoney } from "@/tycoon/engine/foundation";
 import { type WeekLedger } from "@/tycoon/ledger";
 import { postCash, summarizeCash, operationalRevenue, type CashEntry } from "@/tycoon/engine/cash";
@@ -270,6 +278,7 @@ export type Game = {
   receivedOrder?:boolean;
   renewalDelivered?:boolean;
   v: 3;
+  difficulty?: Difficulty;
   /** Missing version is a legacy campus. Version 2 is opt-in until rendering is migrated. */
   layoutVersion?: CampusLayoutVersion;
   name: string;
@@ -675,7 +684,7 @@ export const CHAPTER_BLURB: Record<string, string> = {
   Fondazione: "Sulla Riviera basta un reattore da banco, una bilancia e un corridoio asciutto. I primi lotti di Lumen tengono accese le luci.",
   Officina: "L’officina conto terzi prende ritmo: tieni la linea collegata e investi solo in ciò che una tecnica ha già sbloccato.",
   CDMO: "Contro Helix Nord contano kilowatt, qualità e puntualità. I contratti industriali pagano il laboratorio.",
-  Ricerca: "Dalle prime molecole alla preclinica: due stanze diverse, due squadre diverse, e finalmente un nome tutto di Aurelia.",
+  Ricerca: "Dalle prime molecole alla preclinica: due stanze diverse, due squadre diverse, e finalmente un nome tutto tuo.",
   Clinica: "Prove lunghe e nervi saldi. Cedere una molecola in licenza è una scelta da registi, non una sconfitta.",
   "Big Pharma": "Flaconi, spedizioni e prezzi difesi settimana dopo settimana: il brevetto è un orologio che non si ferma.",
   Piattaforma: "Da officina costiera a polo biofarmaceutico: il secondo farmaco vive nell’ordine del campus, non nel cemento.",
@@ -787,18 +796,21 @@ function blankTiles(version:CampusLayoutVersion): Tile[][] {
 }
 
 /** Version 2 is headless opt-in until UI and renderers are migrated. */
-export function newGame(name: string, focus: Focus, layoutVersion:CampusLayoutVersion=1): Game {
+export function newGame(name: string, focus: Focus, layoutVersion:CampusLayoutVersion=1, difficulty:Difficulty="standard"): Game {
+  const safeDifficulty: Difficulty = difficulty === "sfida" || difficulty === "sandbox" ? difficulty : "standard";
+  const profile = DIFFICULTY_PROFILES[safeDifficulty];
   const g: Game = {
     v: 3,
+    ...(safeDifficulty !== "standard" ? { difficulty: safeDifficulty } : {}),
     ...(layoutVersion===2?{layoutVersion}:{}),
-    name: name.trim().slice(0, 22) || "Aurelia",
+    name: name.trim().slice(0, 22) || DEFAULT_COMPANY_NAME,
     focus,
     week: 1,
-    cash: BALANCE.foundation.cash,
-    reputation: BALANCE.foundation.reputation,
+    cash: profile.cash,
+    reputation: profile.reputation,
     quality: BALANCE.foundation.quality,
     seq: 1,
-    rngState: seedFromString(`${name}:${focus}`),
+    rngState: seedFromString(safeDifficulty === "standard" ? `${name}:${focus}` : `${name}:${focus}:${safeDifficulty}`),
     pendingCash: [],
     introState:"available",
     navigationVersion:1,
@@ -815,7 +827,7 @@ export function newGame(name: string, focus: Focus, layoutVersion:CampusLayoutVe
     solvent: 8,
     eccipient: 8,
     vials: 0,
-    science: 1,
+    science: profile.science,
     tech: focus === "biologici" ? ["gmp"] : [],
     mastered: [],
     autoBuy: true,
@@ -867,6 +879,7 @@ export function normalize(input: unknown): Game | null {
   const g = input as Game;
   if (!g.tiles || !g.rooms || !g.name) return null;
   if(g.layoutVersion!==undefined&&g.layoutVersion!==1&&g.layoutVersion!==2)return null;
+  if(g.difficulty!==undefined&&g.difficulty!=="standard"&&g.difficulty!=="sfida"&&g.difficulty!=="sandbox")delete g.difficulty;
   if(!Array.isArray(g.tiles)||!matchesLayoutDimensions(campusLayout(g.layoutVersion),g.tiles))return null;
   g.owned ??= ["fondazione"];
   if(!Array.isArray(g.owned)||g.owned.some(id=>!campusParcels(g).some(p=>p.id===id)))return null;
@@ -2908,11 +2921,12 @@ export function contractKind(offer:Offer):ContractKind{
   return offer.contractKind??(offer.clauses?.rush?"rush":offer.clauses?.tight?"specialist":"routine");
 }
 /** New urgent orders risk only their quoted premium; old agreements retain their original 8%. */
-export function latePenaltyFor(offer:Offer){
+export function latePenaltyFor(offer:Offer, g?:Pick<Game,"difficulty">){
   if(!offer.clauses.penalty)return 0;
-  return Number.isSafeInteger(offer.latePenaltyAmount)&&offer.latePenaltyAmount!>=0
+  const base=Number.isSafeInteger(offer.latePenaltyAmount)&&offer.latePenaltyAmount!>=0
     ?Math.min(offer.pay,offer.latePenaltyAmount!)
     :Math.round(offer.pay*BALANCE.production.latePenalty);
+  return g?Math.min(offer.pay,Math.round(base*difficultyProfile(g).penaltyMultiplier)):base;
 }
 function specialistReady(g:Game,tier:Tier){
   return g.stats.batches>0&&qcCapacity(g,{contractKind:"specialist",clauses:{rush:false,tight:true,penalty:false}})>0&&coverage(g)>=BALANCE.contracts.quality[tier]+BALANCE.contracts.specialistQuality-BALANCE.contracts.specialistEntryGap;
@@ -3352,7 +3366,7 @@ export function contractForecast(g: Game, offer: Offer): ContractForecast {
   const blockedReason=!compatible.length?"Prepara una linea compatibile e un operatore.":qc<=0?(!rapidEligible(offer)&&qcCapacity(g)>0?"I contratti specialistici richiedono Bilancia o HPLC in QC.":"Prepara il controllo qualità e un analista."):!plan.ready?plan.detail:!best?"La linea non è operativa.":null;
   const expectedWeeks=feasible?Math.max(1,Math.ceil(best!.total)):null;
   const deadlineRisk=expectedWeeks===null||expectedWeeks>offer.dueWeeks;
-  const expectedPenalty=offer.clauses.penalty?Math.round((deadlineRisk?latePenaltyFor(offer):0)+(!offer.contractKind?(1-Math.pow(1-risk,offer.batches))*offer.pay/offer.batches*BALANCE.production.scrapPenalty:0)):0;
+  const expectedPenalty=offer.clauses.penalty?Math.round((deadlineRisk?latePenaltyFor(offer,g):0)+(!offer.contractKind?(1-Math.pow(1-risk,offer.batches))*offer.pay/offer.batches*BALANCE.production.scrapPenalty*difficultyProfile(g).penaltyMultiplier:0)):0;
   const overhead=feasible?Math.round(best!.processing*weeklyFixedCost(g).total/Math.max(1,compatible.length)):null;
   const expectedCost=overhead===null?null:materialCost+overhead+expectedPenalty;
   const profit=expectedCost===null?null:offer.pay-expectedCost;
@@ -3707,7 +3721,7 @@ function produce(g: Game) {
     if (job.done >= job.batches || g.week <= job.due) continue;
     if (g.week <= job.due + 4) g.reputation = clamp(g.reputation - 1, 0, 100);
     if (job.clauses.penalty && !job.lateHit) {
-      const hit = latePenaltyFor(job);
+      const hit = latePenaltyFor(job, g);
       postCash(g, "penalties", -(hit));
       job.lateHit = true;
       pushLog(g, `${job.client}: penale di ritardo ${euro(hit)}.`, "bad");
@@ -3894,7 +3908,7 @@ function produce(g: Game) {
         nudgeRival(g, 0.5);
         addFloating("Scarto!", "bad", room.c, room.r);
         if (!job.contractKind && job.clauses.penalty && !job.penalScrap) {
-          const hit = Math.round((job.pay / job.batches) * BALANCE.production.scrapPenalty);
+          const hit = Math.round((job.pay / job.batches) * BALANCE.production.scrapPenalty * difficultyProfile(g).penaltyMultiplier);
           postCash(g, "penalties", -(hit));
           job.penalScrap = true;
           pushLog(g, `${job.client}: scarto con penale ${euro(hit)}.`, "bad");
@@ -4648,10 +4662,15 @@ export function restructureCompany(g: Game): Game | string {
 }
 
 function updateDistress(g: Game) {
+  const profile=difficultyProfile(g);
   const state=g.distress??={negativeWeeks:0,bankrupt:false};
   state.negativeWeeks=g.cash<0?state.negativeWeeks+1:0;
+  if(!profile.allowBankruptcy){
+    state.bankrupt=false;
+    return;
+  }
   if(state.negativeWeeks===BALANCE.finance.rescueAfterWeeks) pushLog(g,"Crisi di liquidità: serve una ristrutturazione immediata.","bad");
-  if(state.negativeWeeks>=BALANCE.finance.bankruptcyAfterWeeks){
+  if(state.negativeWeeks>=profile.bankruptcyWeeks){
     state.bankrupt=true;
     state.bankruptcyWeek=g.week;
     pushLog(g,"Insolvenza: attività cessata. La partita è terminata.","bad");
@@ -4846,7 +4865,7 @@ export function tick(g: Game) {
     if (bonusCash > 0) {
       postCash(next, "goals", bonusCash);
       next.reputation = clamp(next.reputation + 5, 0, 100);
-      pushLog(next, `PROMOZIONE AZIENDALE: Aurelia sale a '${cRank.title}'! Premio crescita +${euro(bonusCash)}. (${cRank.perk})`, "good");
+      pushLog(next, `PROMOZIONE AZIENDALE: ${next.name} sale a '${cRank.title}'! Premio crescita +${euro(bonusCash)}. (${cRank.perk})`, "good");
       addFloating(`GRADO: ${cRank.title}`, "gold", 1, 1);
     }
   }
@@ -4990,7 +5009,7 @@ export function acquireRival(g: Game, rivalId: string): Game | string {
   next.playerShare = clamp(next.playerShare + absorbedShare, 0, shareCap(next));
   next.reputation = clamp(next.reputation + 8, 0, 100);
 
-  pushLog(next, `M&A STRAORDINARIO: Aurelia ha acquisito e fuso ${rival.name}! Quota assorbita +${absorbedShare}%.`, "good");
+  pushLog(next, `M&A STRAORDINARIO: ${next.name} ha acquisito e fuso ${rival.name}! Quota assorbita +${absorbedShare}%.`, "good");
   addFloating(`M&A: +${absorbedShare}% Quota`, "gold", 1, 1);
   return next;
 }

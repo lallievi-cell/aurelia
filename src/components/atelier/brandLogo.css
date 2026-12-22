@@ -1,0 +1,93 @@
+/* Pharma Campus Tycoon brand lockup */
+.pct-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.pct-logo-emblem {
+  flex-shrink: 0;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 14px rgba(5, 19, 23, 0.55));
+}
+
+.pct-logo-lockup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pct-logo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.pct-logo-wordmark {
+  font-family: Fraunces, Georgia, serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 0.96;
+  color: #fbf7ea;
+  text-shadow: 0 3px 0 #0a2026, 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.pct-logo-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 11px 3px;
+  border-radius: 9px;
+  border: 1px solid #fff2b2;
+  background: linear-gradient(180deg, #ffd866 0%, #f5a623 100%);
+  box-shadow: 0 3px 0 #8a520a, 0 6px 14px rgba(0, 0, 0, 0.28);
+  color: #0e282e;
+  font-family: Outfit, system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  transform: rotate(-2deg);
+}
+
+.pct-logo-subtitle {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #fde68a;
+}
+
+.pct-logo-hero .pct-logo-emblem {
+  width: clamp(64px, 8vw, 96px);
+  height: clamp(64px, 8vw, 96px);
+}
+
+.pct-logo-hero .pct-logo-wordmark {
+  font-size: clamp(30px, 4.4vw, 54px);
+}
+
+.pct-logo-hero .pct-logo-badge {
+  font-size: clamp(12px, 1.3vw, 17px);
+}
+
+.pct-logo-compact {
+  gap: 9px;
+}
+
+.pct-logo-compact .pct-logo-emblem {
+  width: 38px;
+  height: 38px;
+}
+
+.pct-logo-compact .pct-logo-wordmark {
+  font-size: 20px;
+}
+
+.pct-logo-compact .pct-logo-badge {
+  font-size: 10px;
+  padding: 3px 8px 2px;
+  border-radius: 6px;
+}

@@ -157,7 +157,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         apply: (g) => {
           g.reputation = clamp(g.reputation + 9, 0, 100);
           g.science += 6;
-          return { log: "La rivista scientifica mette Aurelia in copertina: mail di complimenti da mezzo continente!", tone: "good" };
+          return { log: `La rivista scientifica mette ${g.name} in copertina: mail di complimenti da mezzo continente!`, tone: "good" };
         },
       },
     ],
@@ -285,7 +285,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
     id: "press_investigation",
     title: "Microfoni al cancello",
     category: "regulatory",
-    description: "Un cronista locale indaga sugli scarichi del distretto chimico e ha inserito Aurelia nella lista delle «fabbriche da visitare con taccuino».",
+    description: "Un cronista locale indaga sugli scarichi del distretto chimico e ha inserito la tua azienda nella lista delle «fabbriche da visitare con taccuino».",
     canTrigger: (g) => g.week > 22 && g.reputation > 30,
     choices: [
       {
@@ -454,7 +454,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
           postCash(g, "event", -60_000);
           g.quality = clamp(g.quality + 5, 0, 100);
           g.reputation = clamp(g.reputation + 3, 0, 100);
-          return { log: "Tutto chiarito su dosaggio e dati: il comitato applaude il rigore di Aurelia.", tone: "good" };
+          return { log: `Tutto chiarito su dosaggio e dati: il comitato applaude il rigore di ${g.name}.`, tone: "good" };
         },
       },
       {
@@ -488,7 +488,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
           g.science += 12;
           g.reputation = clamp(g.reputation + 6, 0, 100);
           addFloating("+12 Sci", "gold", 1, 1);
-          return { log: "Firma messa in aula magna: +12 conoscenza e nuovo brevetto di casa Aurelia!", tone: "good" };
+          return { log: `Firma messa in aula magna: +12 conoscenza e nuovo brevetto di casa ${g.name}!`, tone: "good" };
         },
       },
       {
@@ -557,7 +557,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         blurb: "Nessuna spesa: il fair play ti porta comunque +2 reputazione.",
         apply: (g) => {
           g.reputation = clamp(g.reputation + 2, 0, 100);
-          return { log: "Aurelia non infierisce e il settore apprezza lo stile: +2 reputazione.", tone: "good" };
+          return { log: `${g.name} non infierisce e il settore apprezza lo stile: +2 reputazione.`, tone: "good" };
         },
       },
     ],

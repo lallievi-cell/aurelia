@@ -104,7 +104,7 @@ export const ACHIEVEMENTS_LIST: Achievement[] = [
     id: "ipo_bell",
     title: "La Campanella della Borsa",
     category: "finanza",
-    description: "Completa la quotazione in Borsa (IPO) di Aurelia.",
+    description: "Completa la quotazione in Borsa (IPO) della tua azienda.",
     icon: "🔔",
     rewardCash: 500_000,
     isUnlocked: (g) => (g as any).finance?.ipoDone === true,

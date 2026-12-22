@@ -165,6 +165,7 @@ async function run(profile){
   }
   try{
     await page.goto(url,{waitUntil:"domcontentloaded"});
+    await page.getByTestId("menu-new-game").click();
     await page.getByRole("button",{name:"Apri il lotto",exact:true}).click();
     await capture(page,result,"01-starter");
     await build("pilot");

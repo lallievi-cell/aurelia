@@ -8,7 +8,7 @@ if(expanded)url.searchParams.delete("campus");else url.searchParams.set("campus"
 const dir = expanded?"test-results/aurelia-expanded-browser":"test-results/aurelia-browser";
 const saveKey = "aurelia-cdmo-v1";
 await mkdir(dir,{recursive:true});
-const browser = await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
 const results=[];
 const profiles=[
   {name:"desktop",viewport:{width:1366,height:768},deviceScaleFactor:1},
@@ -245,6 +245,7 @@ async function run(profile){
   }
   try{
     await page.goto(url.href,{waitUntil:"domcontentloaded"});
+    await page.getByTestId("menu-new-game").click();
     await page.getByRole("button",{name:"Apri il lotto",exact:true}).click();
     await checkScene(page);
     if(!expanded){const legacy=await read(page);assert.equal(legacy.layoutVersion??1,1);assert.equal(legacy.tiles.length,16);assert.ok(legacy.tiles.every(r=>r.length===20));}
@@ -271,18 +272,9 @@ async function run(profile){
       await page.getByTestId("campus-inspector").getByRole("button",{name:"Chiudi",exact:true}).click();
       await page.getByRole("button",{name:"Ricentra vista 3D",exact:true}).click();
       await page.waitForFunction(()=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.camera?.moving===false&&s.camera.zoom<60;});
-      const sceneCanvas=page.getByTestId("campus-scene").locator("canvas");
-      const originalCanvas=await sceneCanvas.elementHandle();
-      await page.getByRole("button",{name:"Vista 2D",exact:true}).click();
-      await page.getByRole("button",{name:"Vista 3D",exact:true}).waitFor();
-      await page.waitForFunction(()=>document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.suspended==="true");
-      const suspendedFrames=JSON.parse(await sceneCanvas.getAttribute("data-render-stats")).frames;
-      await snap("expanded-plan");
-      await page.getByRole("button",{name:"Vista 3D",exact:true}).click();
+      assert.equal(await page.getByRole("button",{name:"Vista 2D",exact:true}).count(),0,"legacy 2D map toggle must be removed");
       await checkScene(page);
-      assert.ok(await originalCanvas.evaluate(el=>el===document.querySelector('[data-testid="campus-scene"] canvas')),"2D round trip must keep the original WebGL canvas");
-      await page.waitForFunction(before=>{const c=document.querySelector('[data-testid="campus-scene"] canvas');const s=JSON.parse(c?.dataset.renderStats||"{}");return c?.dataset.suspended==="false"&&s.campus?.cols===32&&s.frames>before;},suspendedFrames,{timeout:60000});
-      result.steps.push("expanded-overview","expanded-2d-roundtrip","webgl-context-preserved");
+      result.steps.push("expanded-overview","3d-only-no-2d-toggle");
     }
     const crest=page.locator(".aurelia-crest img");
     await crest.waitFor({state:"visible"});

@@ -1,4 +1,4 @@
-import { Eye, Layers, RotateCcw, RotateCw, ZoomIn, ZoomOut, Trash2, Move, Map } from "lucide-react";
+import { Eye, RotateCcw, RotateCw, ZoomIn, ZoomOut, Trash2, Move, Map } from "lucide-react";
 import { AtelierCommand, AtelierIcon, type AtelierGlyph } from "./Atelier";
 
 export type CampusOverlay="normal"|"power"|"quality"|"staff";
@@ -8,18 +8,17 @@ const views:{id:CampusOverlay;label:string;glyph?:AtelierGlyph;legend?:[string,s
  {id:"quality",label:"Qualità",glyph:"quality",legend:[["#10b981","Sterile / impianto GMP"],["#f59e0b","Altre stanze"]]},
  {id:"staff",label:"Personale",glyph:"staff",legend:[["#10b981","Assegnato / non richiesto"],["#f59e0b","Ruolo non assegnato"]]},
 ];
-type ToolsProps={placing?:boolean;overlay:CampusOverlay;onOverlay:(mode:CampusOverlay)=>void;bulldozer:boolean;onDemolish:()=>void;onToggle2D?:()=>void;rooms:number;installed:number;slots:number;moving:boolean;onCancelMove?:()=>void;onEndDemolish:()=>void};
+type ToolsProps={placing?:boolean;overlay:CampusOverlay;onOverlay:(mode:CampusOverlay)=>void;bulldozer:boolean;onDemolish:()=>void;rooms:number;installed:number;slots:number;moving:boolean;onCancelMove?:()=>void;onEndDemolish:()=>void};
 export function AtelierMapTools(p:ToolsProps){
  const current=views.find(v=>v.id===p.overlay)!;
  return <div data-testid="campus-tools" data-overlay={p.overlay} data-mode={p.placing?"build":p.moving?"move":p.bulldozer?"demolish":"inspect"} className="atelier-map-tools absolute z-10 pointer-events-none">
   <div className="atelier-map-tool-row">
-   <div className="atelier-map-telemetry"><AtelierIcon name="campus"/><div><strong>Campus 3D</strong><span>{p.rooms} stanze · {p.installed}/{p.slots} strumenti</span></div></div>
+   <div className="atelier-map-telemetry"><AtelierIcon name="campus"/><div><strong>Campus</strong><span>{p.rooms} stanze · {p.installed}/{p.slots} strumenti</span></div></div>
    <div className="atelier-tool-tray" role="group" aria-label="Visualizzazioni campus">
     {views.map(v=><AtelierCommand key={v.id} variant="deck" glyph={v.glyph} aria-label={v.label} title={v.label} aria-pressed={p.overlay===v.id} onClick={()=>p.onOverlay(v.id)}>{!v.glyph&&<Eye className="atelier-icon"/>}<span className="atelier-map-tool-label">{v.label}</span></AtelierCommand>)}
    </div>
    <div className="atelier-tool-tray atelier-actions-tray" role="group" aria-label="Strumenti campus">
     <AtelierCommand variant={p.bulldozer?"danger":"deck"} aria-pressed={p.bulldozer} aria-label={p.bulldozer?"Demolizione Attiva":"Demolisci"} title="Modalità demolizione" disabled={p.placing} onClick={p.onDemolish}><Trash2 className="atelier-icon"/><span className="atelier-map-tool-label">{p.bulldozer?"Demolizione":"Demolisci"}</span></AtelierCommand>
-    {p.onToggle2D&&<AtelierCommand variant="deck" aria-label="Vista 2D" title="Vista planimetrica" onClick={p.onToggle2D}><Layers className="atelier-icon"/><span className="atelier-map-tool-label">2D</span></AtelierCommand>}
    </div>
   </div>
   {current.legend&&<div data-testid="campus-overlay-legend" className="atelier-map-legend" aria-label={"Legenda "+current.label}>

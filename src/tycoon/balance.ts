@@ -67,3 +67,58 @@ export function productionRisk(qualityRequired: number, coverage: number, knowle
     - Math.max(0, Math.min(100, knowledge)) / 100 * b.knowledgeRiskReduction + modifiers;
   return Math.max(b.minScrap, Math.min(b.maxScrap, raw));
 }
+
+export type Difficulty = "standard" | "sfida" | "sandbox";
+
+export type DifficultyProfile = {
+  id: Difficulty;
+  label: string;
+  kicker: string;
+  cash: number;
+  reputation: number;
+  science: number;
+  penaltyMultiplier: number;
+  bankruptcyWeeks: number;
+  allowBankruptcy: boolean;
+  summary: string;
+};
+
+export const DIFFICULTY_PROFILES: Record<Difficulty, DifficultyProfile> = {
+  standard: {
+    id: "standard",
+    label: "Standard",
+    kicker: "Equilibrio classico",
+    cash: BALANCE.foundation.cash,
+    reputation: BALANCE.foundation.reputation,
+    science: 1,
+    penaltyMultiplier: 1,
+    bankruptcyWeeks: BALANCE.finance.bankruptcyAfterWeeks,
+    allowBankruptcy: true,
+    summary: "Capitale bilanciato, penali eque e insolvenza dopo 6 settimane in rosso.",
+  },
+  sfida: {
+    id: "sfida",
+    label: "Sfida",
+    kicker: "Margini stretti",
+    cash: 1_750_000,
+    reputation: 40,
+    science: 1,
+    penaltyMultiplier: 1.35,
+    bankruptcyWeeks: 4,
+    allowBankruptcy: true,
+    summary: "Capitale ridotto, penali più severe (+35%) e insolvenza dopo 4 settimane in rosso.",
+  },
+  sandbox: {
+    id: "sandbox",
+    label: "Sandbox",
+    kicker: "Ampio capitale",
+    cash: 6_000_000,
+    reputation: 55,
+    science: 6,
+    penaltyMultiplier: 0.5,
+    bankruptcyWeeks: BALANCE.finance.bankruptcyAfterWeeks,
+    allowBankruptcy: false,
+    summary: "6M € iniziali, penali dimezzate e nessuna chiusura per insolvenza.",
+  },
+};
+

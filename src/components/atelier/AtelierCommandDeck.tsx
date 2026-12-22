@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Pause, Play, SkipForward } from "lucide-react";
 import { AtelierCommand, AtelierIcon } from "./Atelier";
+import { GAME_TITLE } from "@/tycoon/brand";
+import { brandAsset } from "./BrandLogo";
 
 type Props={
  company:string;chapter:string;year:number;week:number;cash:string;net:string;negative:boolean;
@@ -22,7 +24,7 @@ export function AtelierCommandDeck(p:Props){
  },[resourcesOpen]);
  return <header data-resources-open={resourcesOpen} className="aurelia-header atelier-deck hud safe-top z-20" data-running={p.running} data-testid="atelier-command-deck" data-simulation={p.blocked?"blocked":p.running?"running":"paused"}>
   <div className="aurelia-identity atelier-deck-identity">
-   <div className="aurelia-crest"><img src={`${import.meta.env.BASE_URL}aurelia/crest.png`} alt="Aurelia CDMO"/></div>
+   <div className="aurelia-crest"><img src={brandAsset("emblem.svg")} alt={GAME_TITLE} width={44} height={44}/></div>
    <div className="atelier-company"><p className="aurelia-chapter">{p.chapter}</p><strong title={p.company}>{p.company}</strong><p className="aurelia-year">Anno {p.year}</p><span className="atelier-resource-hint" data-warning={p.energyWarning}>Risorse <ChevronDown size={11}/></span></div>
    <button ref={toggle} type="button" className="atelier-resource-toggle" data-testid="deck-resource-toggle" aria-label="Risorse operative del campus" aria-expanded={resourcesOpen} aria-controls="aurelia-deck-resources" onClick={()=>setResourcesOpen(v=>!v)}/>
   </div>

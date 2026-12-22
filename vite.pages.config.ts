@@ -10,12 +10,12 @@ export default defineConfig({
   root: "pages",
   publicDir: "public",
   plugins: [react(), tailwindcss(), {
-    name:"aurelia-shared-campaign-art",
+    name:"pharma-campus-brand-art",
     apply:"build",
     generateBundle(){
-      // Pages has its own publicDir. Include the shared campaign and campus art.
-      for(const name of ["crest","hq","pilot","sterile","tree"]){
-        this.emitFile({type:"asset",fileName:`aurelia/${name}.png`,source:readFileSync(new URL(`./public/aurelia/${name}.png`,import.meta.url))});
+      // Pages has its own publicDir. Include the shared brand emblem and 3D renders.
+      for(const file of ["emblem.svg","menu-hero.webp","focus-sintesi.webp","focus-biologici.webp"]){
+        this.emitFile({type:"asset",fileName:`brand/${file}`,source:readFileSync(new URL(`./public/brand/${file}`,import.meta.url))});
       }
     },
   }],

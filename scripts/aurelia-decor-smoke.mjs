@@ -40,6 +40,7 @@ try {
       await id("room-decor-toggle").locator("summary").click();
     };
     await page.goto(url);
+    await page.getByTestId("menu-new-game").click();
     await page.getByRole("button", { name: "Apri il lotto", exact: true }).click();
     await id("campus-scene").locator("canvas").waitFor();
     await id("campus-next-action").click();

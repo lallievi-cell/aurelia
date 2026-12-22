@@ -5099,4 +5099,113 @@ test("M4b.3.4 · Glossario a schermo intero accessibile, sigle e filtro Per iniz
   assert.ok(glossary.filterGlossary("","qualita").every(e=>e.category==="qualita"));
 });
 
+test("M4b.4 · Rebrand Pharma Campus Tycoon, difficoltà e salvataggi multi-slot",()=>{
+  const brand=load("src/tycoon/brand.ts");
+  const glossary=load("src/tycoon/engine/glossary.ts");
+  const achievements=load("src/tycoon/achievements.ts");
+  const finance=load("src/tycoon/finance.ts");
+  const saveMod=load("src/tycoon/save.ts");
 
+  assert.equal(brand.GAME_TITLE,"Pharma Campus Tycoon");
+  assert.ok(brand.COMPANY_NAME_PRESETS.length>=12);
+  assert.notEqual(brand.pickRandomCompanyName("BioRiviera"),"BioRiviera");
+
+  // User-facing lore/guide strings should not leak the old "Aurelia" title
+  for(const e of glossary.GLOSSARY){
+    assert.ok(!/\bAurelia\b/.test(e.summary)&&!/\bAurelia\b/.test(e.tip),`Old brand leaked in glossary ${e.id}`);
+  }
+  for(const a of achievements.ACHIEVEMENTS_LIST){
+    assert.ok(!/\bAurelia\b/.test(a.description),`Old brand leaked in achievement ${a.id}`);
+  }
+  for(const r of finance.initialFinanceState().rounds){
+    assert.ok(!/\bAurelia\b/.test(r.blurb),`Old brand leaked in round ${r.id}`);
+  }
+
+  // Difficulty profiles apply starting resources, penalty multipliers, and bankruptcy rules
+  const std=model.newGame("BioRiviera","sintesi",2,"standard");
+  const sfida=model.newGame("BioRiviera","sintesi",2,"sfida");
+  const sandbox=model.newGame("BioRiviera","sintesi",2,"sandbox");
+  assert.equal(std.difficulty,undefined);
+  assert.equal(model.gameDifficulty(std),"standard");
+  assert.equal(std.cash,2_400_000);
+  assert.equal(sfida.difficulty,"sfida");
+  assert.equal(sfida.cash,1_750_000);
+  assert.equal(sfida.reputation,40);
+  assert.equal(sandbox.difficulty,"sandbox");
+  assert.equal(sandbox.cash,6_000_000);
+  assert.equal(sandbox.science,6);
+
+  const offer={...std.offers[0],clauses:{rush:true,tight:false,penalty:true},latePenaltyAmount:10_000,pay:100_000};
+  assert.equal(model.latePenaltyFor(offer,std),10_000);
+  assert.equal(model.latePenaltyFor(offer,sfida),13_500);
+  assert.equal(model.latePenaltyFor(offer,sandbox),5_000);
+
+  // Unknown difficulty sanitized cleanly by normalize()
+  const corrupted={...structuredClone(std),difficulty:"impossibile"};
+  const healed=model.normalize(corrupted);
+  assert.equal(healed.difficulty,undefined);
+  assert.equal(model.gameDifficulty(healed),"standard");
+
+  // Bankruptcy threshold respects difficulty (Sfida = 4 weeks, Sandbox = never bankrupt)
+  let sBank=structuredClone(sfida);
+  sBank.cash=-50_000;
+  for(let i=0;i<4;i++)sBank=model.tick(sBank);
+  assert.equal(sBank.distress.bankrupt,true);
+
+  let sbRun=structuredClone(sandbox);
+  sbRun.cash=-50_000;
+  for(let i=0;i<8;i++)sbRun=model.tick(sbRun);
+  assert.equal(sbRun.distress.bankrupt,false);
+
+  // Multi-slot save manager + legacy migration + non-mutating loadSlot + export/import JSON
+  const mem=new Map();
+  const sess=new Map();
+  const prevLS=globalThis.localStorage;
+  const prevSS=globalThis.sessionStorage;
+  globalThis.localStorage={
+    getItem:k=>mem.has(k)?mem.get(k):null,
+    setItem:(k,v)=>mem.set(k,String(v)),
+    removeItem:k=>mem.delete(k),
+  };
+  globalThis.sessionStorage={
+    getItem:k=>sess.has(k)?sess.get(k):null,
+    setItem:(k,v)=>sess.set(k,String(v)),
+    removeItem:k=>sess.delete(k),
+  };
+  try{
+    const legacySerialized=JSON.stringify(std);
+    globalThis.localStorage.setItem(saveMod.LEGACY_SAVE_KEY,legacySerialized);
+    assert.equal(saveMod.migrateLegacySave(),"slot-1");
+    assert.equal(globalThis.localStorage.getItem(saveMod.LEGACY_SAVE_KEY),legacySerialized,"migration must not rewrite legacy key");
+    assert.equal(saveMod.listSaveSlots().filter(s=>s.summary).length,1);
+    assert.equal(saveMod.findFirstEmptySlot(),"slot-2");
+
+    // Non-mutating loadSlot respects external fixture updates to legacy key
+    const edited=structuredClone(std);edited.cash=3_333_333;
+    const editedRaw=JSON.stringify(edited);
+    globalThis.localStorage.setItem(saveMod.LEGACY_SAVE_KEY,editedRaw);
+    const loaded=saveMod.loadSlot("slot-1");
+    assert.equal(loaded.cash,3_333_333);
+    assert.equal(globalThis.localStorage.getItem(saveMod.LEGACY_SAVE_KEY),editedRaw);
+
+    // Save second slot and switch active slot
+    saveMod.saveSlot("slot-2",sfida);
+    assert.equal(saveMod.listSaveSlots().filter(s=>s.summary).length,2);
+    assert.equal(saveMod.activateSlot("slot-1").name,"BioRiviera");
+
+    // Export / Import JSON validation
+    const json=saveMod.exportSlotJson("slot-2");
+    assert.ok(json&&json.includes('"sfida"'));
+    assert.equal(typeof saveMod.importSlotJson("slot-3","{bad json"),"string");
+    assert.equal(typeof saveMod.importSlotJson("slot-3",JSON.stringify({v:1})),"string");
+    const imported=saveMod.importSlotJson("slot-3",json);
+    assert.equal(imported.difficulty,"sfida");
+    assert.equal(saveMod.listSaveSlots().filter(s=>s.summary).length,3);
+
+    saveMod.deleteSlot("slot-3");
+    assert.equal(saveMod.listSaveSlots().filter(s=>s.summary).length,2);
+  }finally{
+    globalThis.localStorage=prevLS;
+    globalThis.sessionStorage=prevSS;
+  }
+});

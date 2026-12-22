@@ -43,7 +43,8 @@ import { staffVacancies } from "@/tycoon/engine/staffVacancies";
 import { recruitmentOverview,type RecruitmentSort } from "@/tycoon/engine/recruitmentOverview";
 import { roomDiagnostics,type RoomDiagnosticAction } from "@/tycoon/engine/roomDiagnostics";
 import { Campus3D } from "@/components/Campus3D";
-import { drawCampus, fitZoom, loadCampusArt, pickSign, pickTile, cameraBounds, type Cam } from "@/tycoon/draw";
+import { DEFAULT_COMPANY_NAME, GAME_TITLE } from "@/tycoon/brand";
+import { MainMenu } from "./atelier/MainMenu";
 import {
   campusDimensions, campusParcels, roomAllowedOnLand,
   AUTHORITIES,
@@ -83,6 +84,7 @@ import {
   declineOffer,
   demandOf,
   deskLines,
+  difficultyProfile,
   dismiss,
   dutyOf,
   euro,
@@ -168,6 +170,7 @@ import {
   waitingProgram,
   yearOf,
   type Branch,
+  type Difficulty,
   type Focus,
   type Game,
   type Job,
@@ -181,7 +184,18 @@ import {
   type Stage,
   type TechId,
 } from "@/tycoon/model";
-import { clearGame, loadGame, saveGame } from "@/tycoon/save";
+import {
+  activateSlot,
+  deleteSlot,
+  findFirstEmptySlot,
+  getSessionSlot,
+  listSaveSlots,
+  loadSlot,
+  migrateLegacySave,
+  saveSlot,
+  setSessionSlot,
+  type SaveSlotId,
+} from "@/tycoon/save";
 import { energyOf,moraleOf } from "@/tycoon/engine/staffNeeds";
 import { campusHint, roomIssue,loungeBuildCell, introObjectiveMask, INTRO_OBJECTIVES } from "@/tycoon/engine/guidance";
 import { ObjectiveProgress } from "./atelier/ObjectiveProgress";
@@ -211,8 +225,8 @@ import { FinanceView } from "@/components/FinanceView";
 
 type Tab = "map" | "deals" | "research" | "tech" | "team" | "world";
 
-function commit(game: Game, setGame: (g: Game) => void) {
-  saveGame(game);
+function commit(game: Game, slotId: SaveSlotId, setGame: (g: Game) => void) {
+  saveSlot(slotId, game);
   setGame(game);
   blip();
 }
@@ -220,9 +234,14 @@ function commit(game: Game, setGame: (g: Game) => void) {
 export function AureliaGame() {
   const [game, setGame] = useState<Game | null>(null);
   const [booted, setBooted] = useState(false);
+  const [screen, setScreen] = useState<"menu" | "setup" | "play">("menu");
+  const [currentSlot, setCurrentSlot] = useState<SaveSlotId>("slot-1");
+  const [targetSlot, setTargetSlot] = useState<SaveSlotId>("slot-1");
+  const [slotsVersion, setSlotsVersion] = useState(0);
   const [tab, setTab] = useState<Tab>("map");
-  const [company, setCompany] = useState("Aurelia");
+  const [company, setCompany] = useState(DEFAULT_COMPANY_NAME);
   const [focus, setFocus] = useState<Focus>("sintesi");
+  const [difficulty, setDifficulty] = useState<Difficulty>("standard");
   const [cell, setCell] = useState<{ c: number; r: number } | null>(null);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [staffId,setStaffId]=useState<string|null>(null);
@@ -244,8 +263,6 @@ export function AureliaGame() {
   const [buildSize,setBuildSize]=useState<RoomSize|null>(null);
   const onBuildPreview=useCallback((type:RoomType|null)=>{setShowExample(true);setBuildPreviewType(type);setBuildTarget(null);setBuildSize(null);},[]);
   const placement=buildPreviewType&&cell?buildTarget??cell:null;
-  const previewRef=useRef<{type:RoomType;c:number;r:number;size?:RoomSize}|null>(null);
-  previewRef.current=buildPreviewType&&placement?{type:buildPreviewType,...placement,size:buildSize??undefined}:null;
   function retarget(hit:{c:number;r:number}){if(!game)return;const {cols,rows}=campusDimensions(game);setBuildTarget({c:Math.max(0,Math.min(cols-1,hit.c)),r:Math.max(0,Math.min(rows-1,hit.r))});}
   const [movingRoomId, setMovingRoomId] = useState<string | null>(null);
   const activeResize=resizeDraft&&resizeDraft.roomId===roomId&&tab==="map"&&slotRoom&&!movingRoomId&&!cell?resizeDraft:null;
@@ -263,17 +280,15 @@ export function AureliaGame() {
   const [glossaryTerm,setGlossaryTerm]=useState<GlossaryTermId|null>(null);
   const [glossaryOpen,setGlossaryOpen]=useState(false);
   const openGlossary=(term?:GlossaryTermId)=>{setGlossaryTerm(term??null);setGlossaryOpen(true);setShowGuide(false);};
-  const [viewMode, setViewMode] = useState<"3d" | "2d">("3d");
   const [journeyId,setJourneyId]=useState<string|null>(null);
-  const journey=game&&selectedMember&&tab==="map"&&viewMode==="3d"&&!cell&&!roomId?staffJourney(game,selectedMember):null;
+  const journey=game&&selectedMember&&tab==="map"&&!cell&&!roomId?staffJourney(game,selectedMember):null;
   const staffTrace=journey?.trace?.id===journeyId?journey.trace:null;
   useEffect(()=>{if(journeyId&&!staffTrace)setJourneyId(null);},[journeyId,staffTrace]);
   const [routeLine,setRouteLine]=useState<string|null>(null);
-  const showingRoutes=!!routeLine&&routeLine===roomId&&tab==="map"&&viewMode==="3d"&&!!slotRoom&&!cell;
+  const showingRoutes=!!routeLine&&routeLine===roomId&&tab==="map"&&!!slotRoom&&!cell;
   useEffect(()=>{if(routeLine&&!showingRoutes)setRouteLine(null);},[routeLine,showingRoutes]);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const cam = useRef<Cam>({ panX: 0, panY: 0, zoom: 1, user: false });
   const gameRef = useRef<Game | null>(null);
+  const activeSlotRef = useRef<SaveSlotId>("slot-1");
   const deliveryCursor=useRef<{week:number;batches:number}|null>(null);
   const outcomeCursor=useRef<Program[]|null>(null);
   const [outcomes,setOutcomes]=useState<ResearchOutcome[]>([]);
@@ -291,17 +306,26 @@ export function AureliaGame() {
     if(tone==="success")soundSuccess();
     if(events.some(e=>e.kind==="launched"))fireConfetti();
   },[game?.pipeline]);
-  const cellRef = useRef<{ c: number; r: number } | null>(null);
-  const drag = useRef({ x: 0, y: 0, panX: 0, panY: 0, moved: false, active: false });
-  const touchMap = useRef<Map<number, { x: number; y: number }>>(new Map());
-  const lastPinchDist = useRef<number>(0);
   gameRef.current = game;
-  cellRef.current = cell;
+  activeSlotRef.current = currentSlot;
 
   useEffect(() => {
-    loadCampusArt();
-    const saved = loadGame();
-    if (saved) setGame(saved);
+    migrateLegacySave();
+    const sessionSlot = getSessionSlot();
+    if (sessionSlot) {
+      const resumed = loadSlot(sessionSlot);
+      if (resumed) {
+        setCurrentSlot(sessionSlot);
+        activeSlotRef.current = sessionSlot;
+        setGame(resumed);
+        setScreen("play");
+        setBooted(true);
+        return;
+      }
+      setSessionSlot(null);
+    }
+    setSlotsVersion((v) => v + 1);
+    setScreen("menu");
     setBooted(true);
   }, []);
 
@@ -332,6 +356,7 @@ export function AureliaGame() {
       if(e.key==="Escape"){
         if(gameRef.current?.pendingDecision)return;
         if(glossaryOpen){setGlossaryOpen(false);setGlossaryTerm(null);e.preventDefault();return;}
+        if(screen!=="play")return;
         if(e.target instanceof HTMLElement&&(e.target.matches("input,textarea,select")||e.target.isContentEditable))return;
         if(showGuide){setShowGuide(false);setGlossaryTerm(null);e.preventDefault();return;}
         if(tab!=="map"){setTab("map");e.preventDefault();return;}
@@ -340,6 +365,7 @@ export function AureliaGame() {
         if(movingRoomId){setMovingRoomId(null);e.preventDefault();return;}
         if(roomId||cell||staffId){setRoomId(null);setCell(null);setStaffId(null);e.preventDefault();return;}
       }
+      if(screen!=="play")return;
       if(e.target instanceof HTMLElement&&(e.target.matches("input,textarea,select,button")||e.target.isContentEditable))return;
       if (e.code === "Space") {
         e.preventDefault();
@@ -355,18 +381,18 @@ export function AureliaGame() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [glossaryOpen,showGuide,tab,movingRoomId,roomId,cell,staffId,activeResize,showingRoutes]);
+  }, [screen,glossaryOpen,showGuide,tab,movingRoomId,roomId,cell,staffId,activeResize,showingRoutes]);
 
   // One authoritative tick per timeout. Never catch up after a hidden tab or pause.
   const simulationBlocked=!canAdvance(game);
   useEffect(()=>{
-    const active=!!game&&playing&&!simulationBlocked&&tab==="map"&&!document.hidden;
+    const active=screen==="play"&&!!game&&playing&&!simulationBlocked&&tab==="map"&&!document.hidden;
     const working=active&&game?game.rooms.filter(r=>roomActivity(game,r)?.crewWorking).length:0;
     setCampusAmbience(active,working?Math.min(1,.22+working*.16):.1);
     const hide=()=>{if(document.hidden)setCampusAmbience(false,0);};
     document.addEventListener("visibilitychange",hide);
     return ()=>{document.removeEventListener("visibilitychange",hide);setCampusAmbience(false,0);};
-  },[game,playing,simulationBlocked,tab]);
+  },[screen,game,playing,simulationBlocked,tab]);
   useEffect(()=>()=>releaseCampusAudio(),[]);
   useEffect(()=>{
     const onVisibility=()=>{if(document.hidden)setPlaying(false);};
@@ -377,7 +403,7 @@ export function AureliaGame() {
     if(simulationBlocked&&playing)setPlaying(false);
   },[simulationBlocked,playing]);
   useEffect(() => {
-    if (!booted || !playing || simulationBlocked || activeResize || !game || document.hidden) return;
+    if (!booted || screen!=="play" || !playing || simulationBlocked || activeResize || !game || document.hidden) return;
     const timer=window.setTimeout(()=>{
       const previous=gameRef.current;
       if(document.hidden||!canAdvance(previous)){setPlaying(false);return;}
@@ -385,56 +411,84 @@ export function AureliaGame() {
       if(!canAdvance(stepped)||shouldPauseForDelivery(previous,stepped))setPlaying(false);
       if(stepped.chapter!==previous.chapter||(stepped.achievements?.length??0)>(previous.achievements?.length??0))fireConfetti(true);
       gameRef.current=stepped;
-      saveGame(stepped);
+      saveSlot(activeSlotRef.current, stepped);
       setGame(stepped);
       blip(460);
     },weekDurationMs(speed));
     return ()=>window.clearTimeout(timer);
-  },[booted,playing,speed,game?.week,simulationBlocked,!!activeResize]);
+  },[booted,screen,playing,speed,game?.week,simulationBlocked,!!activeResize]);
 
-  useEffect(() => {
-    if (!booted || tab !== "map") return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    let raf = 0;
-    let last = -Infinity;
-    let previousGame:Game|null=null,previousView="";
-    const frame = (now: number) => {
-      raf=requestAnimationFrame(frame);
-      const rect = canvas.getBoundingClientRect();
-      const current=gameRef.current;
-      const view=JSON.stringify([rect.width,rect.height,cam.current,cellRef.current,previewRef.current]);
-      const changed=current!==previousGame||view!==previousView;
-      // The planning view is not a second high-frequency 3D renderer.
-      // User gestures and changed game state draw immediately; ambience at 15 Hz.
-      if(!changed&&now-last<1000/15)return;
-      last=now;previousGame=current;previousView=view;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const bw = Math.max(1, Math.round(rect.width * dpr));
-      const bh = Math.max(1, Math.round(rect.height * dpr));
-      if (canvas.width !== bw || canvas.height !== bh) {
-        canvas.width = bw;
-        canvas.height = bh;
-      }
-      const ctx = canvas.getContext("2d");
-      if (ctx && current && rect.width > 0) {
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        drawCampus(ctx, current, rect.width, rect.height, cam.current, now / 1000, cellRef.current,previewRef.current);
-      }
-    };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, [booted, tab, viewMode]);
+  function resetUiSelection() {
+    setPlaying(false);
+    setSpeed(1);
+    setShowGuide(false);
+    setTab("map");
+    setRoomId(null);
+    setCell(null);
+    setStaffId(null);
+    setSlotSelection(null);
+    setMovingRoomId(null);
+    setBuildPreviewType(null);
+    setBuildTarget(null);
+    setBuildSize(null);
+    setEquipmentPreview(null);
+    setEquipmentMoveDraft(null);
+    setResizeDraft(null);
+    setRouteLine(null);
+    setArmReset(false);
+  }
+
+  function openNewGameSetup(slot?: SaveSlotId) {
+    unlockAudio();
+    const chosen = slot ?? findFirstEmptySlot();
+    setTargetSlot(chosen);
+    setCompany(DEFAULT_COMPANY_NAME);
+    setFocus("sintesi");
+    setDifficulty("standard");
+    setScreen("setup");
+  }
+
+  function openSavedSlot(slotId: SaveSlotId) {
+    unlockAudio();
+    const loaded = activateSlot(slotId);
+    if (!loaded) {
+      setSlotsVersion((v) => v + 1);
+      return;
+    }
+    resetUiSelection();
+    setCurrentSlot(slotId);
+    activeSlotRef.current = slotId;
+    setSessionSlot(slotId);
+    gameRef.current = loaded;
+    setGame(loaded);
+    setScreen("play");
+    setSlotsVersion((v) => v + 1);
+  }
+
+  function returnToMenu() {
+    unlockAudio();
+    setPlaying(false);
+    setShowGuide(false);
+    setArmReset(false);
+    setSessionSlot(null);
+    setSlotsVersion((v) => v + 1);
+    setScreen("menu");
+  }
 
   function found() {
     unlockAudio();
-    cam.current = { panX: 0, panY: 0, zoom: 1, user: false };
     // Default only for a new foundation. Loading existing games never changes layout.
     // The explicit legacy URL is kept for regression testing/reproducibility.
     const legacy=new URLSearchParams(window.location.search).get("campus")==="legacy";
-    const founded=newGame(company,focus,legacy?1:2);
-    gameRef.current=founded;setPlaying(false);setSpeed(1);setShowGuide(false);
-    commit(founded,setGame);
+    const founded=newGame(company,focus,legacy?1:2,difficulty);
+    resetUiSelection();
+    setCurrentSlot(targetSlot);
+    activeSlotRef.current = targetSlot;
+    setSessionSlot(targetSlot);
+    gameRef.current=founded;
+    commit(founded,targetSlot,setGame);
+    setSlotsVersion((v) => v + 1);
+    setScreen("play");
   }
 
   function apply(next: Game | string) {
@@ -445,7 +499,7 @@ export function AureliaGame() {
     }
     const previous=gameRef.current;
     gameRef.current=next;
-    commit(next, setGame);
+    commit(next, activeSlotRef.current, setGame);
     if(previous&&next.week===previous.week){
       const built=next.rooms.find(r=>!previous.rooms.some(p=>p.id===r.id));
       const hired=next.staff.find(p=>!previous.staff.some(s=>s.id===p.id));
@@ -463,84 +517,60 @@ export function AureliaGame() {
     }
   }
 
-  function onPointerDown(e: React.PointerEvent<HTMLCanvasElement>) {
-    touchMap.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (touchMap.current.size >= 2) {
-      const pts = Array.from(touchMap.current.values());
-      lastPinchDist.current = Math.hypot(pts[0]!.x - pts[1]!.x, pts[0]!.y - pts[1]!.y);
-      drag.current.moved = true;
-      return;
-    }
-    drag.current = { x: e.clientX, y: e.clientY, panX: cam.current.panX, panY: cam.current.panY, moved: false, active: true };
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {
-      /* già rilasciato */
-    }
-  }
-  function onPointerMove(e: React.PointerEvent<HTMLCanvasElement>) {
-    touchMap.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (touchMap.current.size >= 2) {
-      drag.current.moved = true;
-      const pts = Array.from(touchMap.current.values());
-      const dist = Math.hypot(pts[0]!.x - pts[1]!.x, pts[0]!.y - pts[1]!.y);
-      if (lastPinchDist.current > 0 && Math.abs(dist - lastPinchDist.current) > 2) {
-        const factor = dist / lastPinchDist.current;
-        zoomBy(cam.current, canvasRef.current, game!, factor);
-        lastPinchDist.current = dist;
-      }
-      return;
-    }
-    if (!drag.current.active) return;
-    const dx = e.clientX - drag.current.x;
-    const dy = e.clientY - drag.current.y;
-    if (Math.hypot(dx, dy) > 8) drag.current.moved = true;
-    if (!drag.current.moved) return;
-    cam.current.panX = drag.current.panX + dx;
-    cam.current.panY = drag.current.panY + dy;
-  }
-  function onPointerUp(e: React.PointerEvent<HTMLCanvasElement>) {
-    touchMap.current.delete(e.pointerId);
-    if (touchMap.current.size < 2) {
-      lastPinchDist.current = 0;
-    }
-    drag.current.active = false;
-    if (!game || drag.current.moved) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const localX = e.clientX - rect.left;
-    const localY = e.clientY - rect.top;
-    const sign = pickSign(localX, localY);
-    if (sign) {
-      const parcel = campusParcels(game).find((item) => item.id === sign);
-      if (!parcel) return;
-      if(placement){retarget({c:parcel.c0,r:parcel.r0});return;}
-      setRoomId(null);
-      setCell({ c: parcel.c0, r: parcel.r0 });
-      return;
-    }
-    const hit = pickTile(localX, localY, rect.width, rect.height, cam.current, game);
-    if (!hit) return;
-    if(placement){retarget(hit);return;}
-    const tile = game.tiles[hit.r]![hit.c]!;
-    if (tile.ground === "garden") {
-      notify("Il cortile resta verde.","info");
-      return;
-    }
-    if (tile.roomId) {
-      setRoomId(tile.roomId);
-      setCell(null);
-      return;
-    }
-    setRoomId(null);
-    setCell(hit);
-  }
-
   const waiting = game ? waitingProgram(game) : null;
   const power = game ? powerReport(game) : null;
 
-  if (!booted) return <div className="grid h-dvh place-items-center bg-paper font-display text-3xl text-ink">Aurelia</div>;
+  if (!booted) return <div className="grid h-dvh place-items-center bg-paper font-display text-3xl text-ink">{GAME_TITLE}</div>;
 
-  if (!game) return <FoundationCampaign company={company} focus={focus} onCompany={setCompany} onFocus={setFocus} onFound={found}/>;
+  const glossaryNode = (
+    <CampusGlossaryModal
+      open={glossaryOpen}
+      activeTerm={glossaryTerm}
+      onSelectTerm={setGlossaryTerm}
+      onClose={() => { setGlossaryOpen(false); setGlossaryTerm(null); }}
+    />
+  );
+
+  if (screen === "menu" || (!game && screen === "play")) {
+    return (
+      <>
+        <MainMenu
+          slotsVersion={slotsVersion}
+          audio={audio}
+          onChangeAudio={changeAudio}
+          onContinue={openSavedSlot}
+          onNewGame={openNewGameSetup}
+          onLoadSlot={openSavedSlot}
+          onSlotsChanged={() => setSlotsVersion((v) => v + 1)}
+          onOpenGlossary={() => openGlossary()}
+        />
+        {glossaryNode}
+      </>
+    );
+  }
+
+  if (screen === "setup" || !game) {
+    return (
+      <>
+        <FoundationCampaign
+          company={company}
+          focus={focus}
+          difficulty={difficulty}
+          targetSlot={targetSlot}
+          slots={listSaveSlots()}
+          onCompany={setCompany}
+          onFocus={setFocus}
+          onDifficulty={setDifficulty}
+          onTargetSlot={setTargetSlot}
+          onBack={returnToMenu}
+          onFound={found}
+        />
+        {glossaryNode}
+      </>
+    );
+  }
+
+  const profile = difficultyProfile(game);
 
   const room = game.rooms.find((item) => item.id === roomId) ?? null;
   const inspectStaff=(id:string)=>{if(!game.staff.some(s=>s.id===id))return;soundClick();setRoomId(null);setCell(null);setSlotSelection(null);setBuildPreviewType(null);setBuildTarget(null);setEquipmentPreview(null);setMovingRoomId(null);setStaffId(id);setTab("map");};
@@ -565,7 +595,11 @@ export function AureliaGame() {
 
       {(game.distress?.negativeWeeks??0)>0 && !game.distress?.bankrupt && (
         <div role="alert" className="aurelia-warning bg-amber/15 border-y border-amber/30 px-3 py-2 flex items-center justify-between gap-2 text-xs">
-          <span>Liquidità negativa · {game.distress?.negativeWeeks}/6 settimane. Recupera la cassa prima dell'insolvenza.</span>
+          <span>
+            {profile.allowBankruptcy
+              ? `Liquidità negativa · ${game.distress?.negativeWeeks}/${profile.bankruptcyWeeks} settimane. Recupera la cassa prima dell'insolvenza.`
+              : `Modalità Sandbox · ${game.distress?.negativeWeeks} settimane in rosso (nessuna insolvenza).`}
+          </span>
           {canRestructure(game) && <button className="shrink-0 rounded-full bg-ink px-3 py-2 text-card" onClick={()=>{setPlaying(false);setTab("world");}}>Piano di salvataggio</button>}
         </div>
       )}
@@ -574,10 +608,13 @@ export function AureliaGame() {
           <section className="max-w-sm text-center grid gap-4">
             <p className="text-xs tracking-widest uppercase text-amber">Fine partita · settimana {game.week}</p>
             <h2 className="font-display text-4xl">Insolvenza</h2>
-            <p>La cassa è rimasta negativa per sei settimane consecutive. L'attività è cessata.</p>
+            <p>La cassa è rimasta negativa per {profile.bankruptcyWeeks} settimane consecutive. L&apos;attività è cessata.</p>
             <p>Lotti consegnati: {game.stats.batches} · Cassa: {euro(game.cash)}</p>
-            <button className="rounded-full bg-teal py-3 font-semibold" onClick={()=>{if(!armReset){setArmReset(true);return;} clearGame();setGame(null);setPlaying(false);setArmReset(false);setRoomId(null);setCell(null);}}>
+            <button className="min-h-11 rounded-full bg-teal py-3 font-semibold" onClick={()=>{if(!armReset){setArmReset(true);return;} deleteSlot(activeSlotRef.current);setSessionSlot(null);setGame(null);resetUiSelection();setTargetSlot(activeSlotRef.current);setCompany(DEFAULT_COMPANY_NAME);setDifficulty("standard");setSlotsVersion(v=>v+1);setScreen("setup");}}>
               {armReset?"Conferma nuova partita":"Avvia una nuova azienda"}
+            </button>
+            <button type="button" className="min-h-11 rounded-full border border-line/50 py-2.5 text-sm font-semibold text-card/90" onClick={returnToMenu}>
+              Torna al menù
             </button>
           </section>
         </div>
@@ -586,7 +623,7 @@ export function AureliaGame() {
         <ObjectiveProgress mask={introMask} step={nextHint.step??0} visible={!game.guideHidden&&!game.firstImprovement}/>
         {(!game.guideHidden||nextHint.tone==="warning")?<><div className="min-w-0 flex-1">
           <p className="aurelia-objective-title truncate font-semibold text-ink">{nextHint.step? <span className="aurelia-objective-step">{nextHint.step}/8</span>:null}{nextHint.title}</p>
-          <p className="aurelia-objective-detail truncate text-mist">{guideSite&&tab==="map"&&viewMode==="3d"?"Terreno suggerito in oro · "+nextHint.detail:nextHint.detail}</p>
+          <p className="aurelia-objective-detail truncate text-mist">{guideSite&&tab==="map"?"Terreno suggerito in oro · "+nextHint.detail:nextHint.detail}</p>
         </div>
         <AtelierCommand data-testid="campus-next-action" variant="primary" className="shrink-0" onClick={()=>{
           setMovingRoomId(null);setCell(null);setRoomId(null);setTab(nextHint.tab);setShowGuide(false);
@@ -600,10 +637,9 @@ export function AureliaGame() {
       {(power?.off.length??0)>0 && <button type="button" className="aurelia-warning shrink-0 bg-amber/15 px-3 py-1 text-left text-xs font-medium text-ink" onClick={()=>{setTab("map");setCell(null);setRoomId(power!.off[0]!.roomId);}}>Attrezzature senza corrente · Tocca per controllare</button>}
       <main data-testid="game-stage" className="aurelia-stage relative min-h-0 flex-1">
         {tab === "map" ? (
-          <>
-            <div className="absolute inset-0" style={{visibility:viewMode==="3d"?"visible":"hidden",pointerEvents:viewMode==="3d"?"auto":"none"}} aria-hidden={viewMode!=="3d"}>
+          <div className="absolute inset-0">
             <Campus3D
-              active={viewMode==="3d"}
+              active={true}
               game={game}
               selectedRoomId={roomId}
               staffTrace={staffTrace}
@@ -712,32 +748,9 @@ export function AureliaGame() {
                   notify(`Guscio ${roomDef(r.type).name} demolito (+${euro(Math.round(roomShellCost(r) * 0.5))}).`,"success");
                 }
               }}
-              onToggle2D={() => setViewMode("2d")}
+              onReturnToMenu={returnToMenu}
             />
-            </div>
-            {viewMode==="2d"&&<div className="relative w-full h-full">
-              <canvas
-                ref={canvasRef}
-                className="absolute inset-0 h-full w-full touch-none"
-                onPointerDown={onPointerDown}
-                onPointerMove={onPointerMove}
-                onPointerUp={onPointerUp}
-                onWheel={(e) => {
-                  e.preventDefault();
-                  zoomBy(cam.current, canvasRef.current, game, e.deltaY > 0 ? 0.9 : 1.1);
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => setViewMode("3d")}
-                className="absolute top-3 right-3 flex items-center gap-1.5 bg-card/95 hover:bg-paper text-ink px-3 py-1.5 rounded-2xl border border-line/70 text-xs font-semibold shadow-md cursor-pointer transition-all active:scale-95 hover:border-teal z-10"
-                title="Passa alla vista 3D Three.js"
-              >
-                <Box className="h-3.5 w-3.5 text-teal" />
-                <span>Vista 3D</span>
-              </button>
-            </div>}
-          </>
+          </div>
         ) : (
           <AtelierWorkspace key={tab} id={tab} onBack={()=>setTab("map")}>
             {tab === "deals" ? <Deals game={game} apply={apply} onGlossary={openGlossary} onRoom={(id)=>{setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
@@ -754,12 +767,16 @@ export function AureliaGame() {
                     setArmReset(true);
                     return;
                   }
-                  clearGame();
+                  const slot = activeSlotRef.current;
+                  deleteSlot(slot);
+                  setSessionSlot(null);
                   setGame(null);
-                  setPlaying(false);
-                  setRoomId(null);
-                  setCell(null);
-                  setArmReset(false);
+                  resetUiSelection();
+                  setTargetSlot(slot);
+                  setCompany(DEFAULT_COMPANY_NAME);
+                  setDifficulty("standard");
+                  setSlotsVersion((v) => v + 1);
+                  setScreen("setup");
                 }}
               />
             ) : null}
@@ -805,27 +822,12 @@ export function AureliaGame() {
             </div>}
             <CampusGlossaryTrigger onOpen={() => openGlossary()} />
             <section data-testid="audio-settings" className="aurelia-audio-settings"><h3>Audio del campus</h3><div className="aurelia-audio-buttons"><AtelierCommand aria-pressed={audio.muted} onClick={()=>changeAudio({...audio,muted:!audio.muted})}>{audio.muted?"Audio disattivato":"Audio attivo"}</AtelierCommand><AtelierCommand aria-pressed={audio.ambient} onClick={()=>changeAudio({...audio,ambient:!audio.ambient})}>Ambiente {audio.ambient?"attivo":"disattivato"}</AtelierCommand></div><label>Volume <strong>{Math.round(audio.volume*100)}%</strong><input type="range" min="0" max="100" step="5" aria-label="Volume audio" value={Math.round(audio.volume*100)} onChange={e=>changeAudio({...audio,volume:Number(e.target.value)/100})}/></label></section>
+            <AtelierCommand data-testid="return-to-menu" className="mt-2 w-full" onClick={returnToMenu}>Torna al menù principale</AtelierCommand>
             {game.log.length>0&&<p className="mt-2 text-xs text-mist">Ultima notizia: {game.log[0]?.text}</p>}
           </section>
         )}
 
-        <CampusGlossaryModal
-          open={glossaryOpen}
-          activeTerm={glossaryTerm}
-          onSelectTerm={setGlossaryTerm}
-          onClose={() => { setGlossaryOpen(false); setGlossaryTerm(null); }}
-        />
-
-        {tab === "map" && viewMode === "2d" ? (
-          <div className="absolute right-3 bottom-3 flex flex-col gap-2">
-            <button type="button" aria-label="Avvicina" className="grid h-11 w-11 place-items-center rounded-full border border-line bg-card shadow-md" onClick={() => zoomBy(cam.current, canvasRef.current, game, 1.12)}>
-              <Plus />
-            </button>
-            <button type="button" aria-label="Allontana" className="grid h-11 w-11 place-items-center rounded-full border border-line bg-card shadow-md" onClick={() => zoomBy(cam.current, canvasRef.current, game, 0.88)}>
-              <Minus />
-            </button>
-          </div>
-        ) : null}
+        {glossaryNode}
 
         {toast ? <CampusFeedback key={toast.id} event={toast} onDismiss={()=>setToast(current=>current?.id===toast.id?null:current)}
           onGrowth={toast.milestone&&!game.guideHidden&&upgrades.some(c=>!c.blocked)?()=>{setToast(current=>current?.id===toast.id?null:current);setMovingRoomId(null);setCell(null);setRoomId(null);setStaffId(null);setTab("map");setShowGuide(true);}:undefined}/> : null}
@@ -846,14 +848,10 @@ export function AureliaGame() {
             apply={apply}
             onParcelSelect={id=>{const p=campusParcels(game).find(x=>x.id===id);if(p){setCell({c:p.c0,r:p.r0});}}}
             close={() => setCell(null)}
-            bought={() => {
-              cam.current.user = false;
-              cam.current.panX = 0;
-              cam.current.panY = 0;
-            }}
+            bought={() => {}}
           />
         ) : null}
-        {tab==="map"&&selectedMember&&!room&&!cell?<Sheet key={"staff-"+selectedMember.id} title={selectedMember.name} subtitle={ROLE_LABEL[selectedMember.role]+" · "+TRAIT_LABEL[selectedMember.trait]} onClose={()=>setStaffId(null)} back><StaffInspector journey={journey} traceVisible={!!staffTrace} toggleTrace={()=>setJourneyId(staffTrace?null:selectedMember.id)} game={game} member={selectedMember} attireOverride={viewMode==="3d"&&selectedAttire?.id===selectedMember.id?selectedAttire.attire:undefined} apply={apply} onRoom={id=>{setStaffId(null);setRoomId(id);setCell(null);}} onTeam={()=>{setStaffId(null);setTab("team");}}/></Sheet>:null}
+        {tab==="map"&&selectedMember&&!room&&!cell?<Sheet key={"staff-"+selectedMember.id} title={selectedMember.name} subtitle={ROLE_LABEL[selectedMember.role]+" · "+TRAIT_LABEL[selectedMember.trait]} onClose={()=>setStaffId(null)} back><StaffInspector journey={journey} traceVisible={!!staffTrace} toggleTrace={()=>setJourneyId(staffTrace?null:selectedMember.id)} game={game} member={selectedMember} attireOverride={selectedAttire?.id===selectedMember.id?selectedAttire.attire:undefined} apply={apply} onRoom={id=>{setStaffId(null);setRoomId(id);setCell(null);}} onTeam={()=>{setStaffId(null);setTab("team");}}/></Sheet>:null}
         {tab === "map" && room && !showingRoutes ? (
           <Sheet
             title={roomDef(room.type).name}
@@ -865,7 +863,7 @@ export function AureliaGame() {
               game={game}
               id={room.id}
               onGlossary={openGlossary}
-              onShowRoutes={viewMode==="3d"&&!activeResize&&!activeEquipmentMove&&hasLineRoutes(game,room)?()=>{
+              onShowRoutes={!activeResize&&!activeEquipmentMove&&hasLineRoutes(game,room)?()=>{
                 setSlotSelection(null);setEquipmentPreview(null);setRouteLine(room.id);
               }:undefined}
               onStaff={inspectStaff}
@@ -908,13 +906,6 @@ export function AureliaGame() {
       </nav>
     </div>
   );
-}
-
-function zoomBy(cam: Cam, canvas: HTMLCanvasElement | null, game: Game, factor: number) {
-  const rect = canvas?.getBoundingClientRect();
-  const base = cam.user ? cam.zoom : fitZoom(rect?.width ?? 390, rect?.height ?? 520, cameraBounds(game));
-  cam.user = true;
-  cam.zoom = Math.max(0.32, Math.min(1.7, base * factor));
 }
 
 function Nav({ icon, label, group, attention, on, click, dot }: { icon: ReactNode; label: string; group: "campus" | "operations" | "science" | "management"; attention?: string; on: boolean; click: () => void; dot?: boolean }) {
@@ -2854,7 +2845,7 @@ function PersonnelDeck({game,apply,onRoom,onStaff,onManage,onRecruit,onWelfare,o
  useEffect(()=>{if(member)closeButton.current?.focus();},[selected]);
  useEffect(()=>{if(selected&&!member)setSelected(null);},[selected,member]);
  return <section className="aurelia-personnel-deck" data-testid="staff-console" data-view="deck" onKeyDown={e=>{if(e.key==="Escape"&&member){e.stopPropagation();e.preventDefault();close();}}}>
-  <header className="aurelia-personnel-command"><div><strong>Squadra Aurelia</strong><small>{game.staff.length}/{headroom(game)} dipendenti · {euro(payroll(game))}/sett.</small></div><div className="aurelia-personnel-tools"><button type="button" data-testid="personnel-welfare" onClick={onWelfare}>Benessere</button><button type="button" data-testid="personnel-management" onClick={onManage}>Gestione</button></div></header>
+  <header className="aurelia-personnel-command"><div><strong>Squadra {game.name}</strong><small>{game.staff.length}/{headroom(game)} dipendenti · {euro(payroll(game))}/sett.</small></div><div className="aurelia-personnel-tools"><button type="button" data-testid="personnel-welfare" onClick={onWelfare}>Benessere</button><button type="button" data-testid="personnel-management" onClick={onManage}>Gestione</button></div></header>
   <div className="aurelia-personnel-status"><span><strong>{overview.assigned}</strong> assegnati</span><button type="button" aria-pressed={filter==="unassigned"} onClick={()=>setFilter(filter==="unassigned"?"all":"unassigned")}><strong>{overview.unassigned}</strong> liberi</button><button type="button" aria-pressed={filter==="attention"} onClick={()=>setFilter(filter==="attention"?"all":"attention")}><strong>{overview.attention}</strong> da verificare</button><button type="button" data-testid="personnel-recruit" onClick={onRecruit}><strong>{game.candidates.length}</strong> candidati</button></div>
   <div className="aurelia-personnel-filter"><select aria-label="Ruolo del dipendente" value={role} onChange={e=>setRole(e.target.value as Role|"tutti")}><option value="tutti">Tutti i ruoli</option>{ROLE_ORDER.map(r=><option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select><input type="search" aria-label="Cerca nella squadra" placeholder="Cerca persona…" value={query} onChange={e=>setQuery(e.target.value)}/></div>
   <div className="aurelia-personnel-gallery" data-testid="personnel-gallery" role="region" aria-label="Personaggi del campus" tabIndex={0}>
