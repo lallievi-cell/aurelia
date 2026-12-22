@@ -3,6 +3,7 @@ import { WELFARE_SEAT_TOP } from "./staffSeat.ts";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { MatKey } from "../model";
 import type { StarterAsset, AssetActivity } from "./starterAssets";
+import { equipmentScreenTexture } from "./screenTexture.ts";
 
 export const PRODUCTION_ASSETS={
  "pianificatore":{room:"warehouse",name:"Pianificatore arrivi",maxLevel:1},
@@ -96,12 +97,13 @@ export const hasProductionAsset=(id:string):id is ProductionAssetId=>Object.prot
 
 type Finish="velvet"|"wood"|"ivory"|"steel"|"graphite"|"teal"|"bag"|"glass"|"gold"|"screen"|"lamp";
 const finishes:Record<Finish,THREE.MeshStandardMaterialParameters>={
- velvet:{color:"#C66C38",roughness:.94},
- wood:{color:"#A87A54",roughness:.83},
- ivory:{color:"#E5E5D9",roughness:.72},steel:{color:"#A9BDBD",roughness:.44,metalness:.65},
- graphite:{color:"#3A5053",roughness:.8},teal:{color:"#337F7A",roughness:.54,metalness:.12},
- bag:{color:"#CAE0D6",roughness:.78},glass:{color:"#B2D8D6",roughness:.26,transparent:true,opacity:.54,depthWrite:false},
- gold:{color:"#CBAD6A",roughness:.64},screen:{color:"#405D60",roughness:.38},lamp:{color:"#83958C",roughness:.52,emissive:"#000000",emissiveIntensity:0},
+ velvet:{color:"#D9743A",roughness:.86},
+ wood:{color:"#BD8858",roughness:.66},
+ ivory:{color:"#F2EFE4",roughness:.56},steel:{color:"#C2D3D6",roughness:.30,metalness:.62},
+ graphite:{color:"#32484C",roughness:.54,metalness:.18},teal:{color:"#258C84",roughness:.38,metalness:.16},
+ bag:{color:"#A2E0D6",roughness:.26,metalness:.06},glass:{color:"#C6EEF0",roughness:.12,metalness:.14,transparent:true,opacity:.46,depthWrite:false},
+ gold:{color:"#DEB656",roughness:.34,metalness:.42},screen:{color:"#68E4D0",roughness:.20,metalness:.08,emissive:"#24B59E",emissiveIntensity:.18},
+ lamp:{color:"#8DA49B",roughness:.30,metalness:.10,emissive:"#000000",emissiveIntensity:0},
 };
 class ProductionKit{
  root=new THREE.Group();
@@ -109,9 +111,19 @@ class ProductionKit{
  private geos=new Map<string,THREE.BufferGeometry>();
  private disposed=false;
  private lamp?:THREE.MeshStandardMaterial;
+ private screen?:THREE.MeshStandardMaterial;
  private rotor?:THREE.Group;
  private mat(key:Finish){
-  let m=this.mats.get(key);if(!m){m=new THREE.MeshStandardMaterial({emissiveIntensity:0,...finishes[key]});this.mats.set(key,m);}
+  let m=this.mats.get(key);
+  if(!m){
+   m=new THREE.MeshStandardMaterial({emissiveIntensity:0,...finishes[key]});
+   if(key==="screen"){
+    const tex=equipmentScreenTexture();
+    if(tex){m.map=tex;m.emissiveMap=tex;}
+    this.screen=m;
+   }
+   this.mats.set(key,m);
+  }
   return m;
  }
  private mesh(parent:THREE.Object3D,key:string,build:()=>THREE.BufferGeometry,finish:Finish,x:number,y:number,z:number){
@@ -161,9 +173,15 @@ class ProductionKit{
   const pose=(activity:AssetActivity,t:number)=>{
    if(this.disposed)return;
    if(this.lamp){
-    this.lamp.color.set(activity==="working"?"#399278":activity==="offline"?"#B34B43":"#83958C");
-    this.lamp.emissive.set(activity==="working"?"#399278":"#000000");
-    this.lamp.emissiveIntensity=activity==="working"?.75:0;
+    const pulse=.78+.18*Math.sin((Number.isFinite(t)?t:0)*4.5);
+    this.lamp.color.set(activity==="working"?"#3BE8A8":activity==="offline"?"#B34B43":"#8DA49B");
+    this.lamp.emissive.set(activity==="working"?"#28C88E":activity==="offline"?"#9E2A22":"#000000");
+    this.lamp.emissiveIntensity=activity==="working"?pulse:activity==="offline"?.30:0;
+   }
+   if(this.screen){
+    this.screen.color.set(activity==="working"?"#7EF6E4":activity==="offline"?"#32494D":"#62D2C0");
+    this.screen.emissive.set(activity==="working"?"#2CD8BC":activity==="offline"?"#000000":"#1F9A88");
+    this.screen.emissiveIntensity=activity==="working"?.38:activity==="idle"?.18:0;
    }
    if(this.rotor&&activity==="working"&&Number.isFinite(t))this.rotor.rotation.y=t*3;
   };

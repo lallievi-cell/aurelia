@@ -120,3 +120,23 @@ test("all dedicated equipment variants retain triangles, bounds, materials and a
  assert.ok(variants>=87&&instanced>0&&drawParts<sourceParts*.82,JSON.stringify({variants,sourceParts,drawParts,instanced}));
  console.log("equipment-batch-audit",JSON.stringify({variants,sourceParts,drawParts,instanced,reduction:1-drawParts/sourceParts}));
 });
+
+test("equipment console screens respond across working/idle/offline states within material budgets",()=>{
+ for(const [id,create] of [["reattore",()=>createStarterAsset("reattore",2)],["hplc",()=>createStarterAsset("hplc",2)],["bioreattore",()=>createProductionAsset("bioreattore",2)],["reattore-gmp",()=>createProductionAsset("reattore-gmp",2)]]){
+  const asset=create();
+  try{
+   const mats=new Set();
+   asset.root.traverse(o=>{if(o.isMesh)mats.add(o.material);});
+   assert.ok(mats.size<=13,id+" material budget");
+   asset.pose("working",0.35);
+   const workingGlow=[...mats].filter(m=>m.emissiveIntensity>0.3&&m.emissiveIntensity<0.5);
+   assert.ok(workingGlow.length>=1,id+" screen should glow softly when working");
+   assert.ok([...mats].some(m=>m.emissiveIntensity>=0.5),id+" lamp should glow brightly when working");
+   asset.pose("idle",1.0);
+   assert.ok([...mats].some(m=>m.emissiveIntensity>0.1&&m.emissiveIntensity<0.3),id+" screen should stay softly lit when idle");
+   asset.pose("offline",2.0);
+   assert.ok(![...mats].some(m=>m.emissiveIntensity>=0.5),id+" no material >= 0.5 when offline");
+   assert.ok([...mats].some(m=>m.color.getHexString()==="b34b43"),id+" offline lamp red");
+  }finally{asset.dispose();}
+ }
+});

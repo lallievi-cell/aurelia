@@ -91,6 +91,7 @@ async function renderPreview(id:string,room?:RoomDef,portrait?:PortraitSpec,prog
  Object.assign(sun.shadow.camera,{left:-shadowSpan,right:shadowSpan,top:shadowSpan,bottom:-shadowSpan,near:.1,far:room?shadowSpan*5:16});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.025;scene.add(sun);
  const fill=new THREE.DirectionalLight("#C4E0DB",.65);fill.position.set(-4,2,-3);scene.add(fill);
  if(illustrated){const rim=new THREE.DirectionalLight(portrait?.accent??program?.color??"#b6d6c3",1.7);rim.position.set(-3,4,-4);scene.add(rim);}
+ else{const rim=new THREE.DirectionalLight("#F5FAFF",.46);rim.position.set(-3,5,3);scene.add(rim);}
  const asset=staff?staffPortraitAsset(staff):program?createProgramArt(program):portrait?portraitAsset(portrait):room?createRoomPreviewAsset(room,id.startsWith("room:")):hasStarterAsset(id)?createStarterAsset(id,1):hasProductionAsset(id)?createProductionAsset(id,1):undefined;
  try{
   if(!asset)return;

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { ART_PALETTE, ART_MATERIALS } from "./direction.ts";
+import { equipmentScreenTexture } from "./screenTexture.ts";
 
 /** Presentation-only contract. +Y up, +Z front, floor-center pivot; units match campus tile 2.4.
  * Every returned instance owns its own geometry/materials; sharing is local to that instance.
@@ -40,15 +41,25 @@ class Kit {
   mat(k:MaterialKey):THREE.MeshStandardMaterial {
     const cached=this.materials.get(k); if(cached)return cached;
     const props: Record<MaterialKey,THREE.MeshStandardMaterialParameters> = {
-      ivory:ART_MATERIALS.wall,teal:ART_MATERIALS.paintedSteel,steel:ART_MATERIALS.brushedSteel,
-      dark:{color:M.ink,roughness:.65},rubber:ART_MATERIALS.rubber,
-      glass:{color:M.glass,roughness:.22,metalness:.1,transparent:true,opacity:.65,depthWrite:false},
-      ochre:{color:M.ochre,roughness:.62},qc:{color:"#788CAD",roughness:.53,metalness:.12},
-      screen:{color:"#243E43",roughness:.42},display:{color:"#8FBDB6",roughness:.35,emissive:"#6AA69A",emissiveIntensity:.13},
-      lamp:{color:"#82958B",roughness:.38,emissive:"#000000",emissiveIntensity:0},
-      sample:{color:"#DBA653",roughness:.46},
+      ivory:{color:"#F4F0E5",roughness:.56,metalness:0},
+      teal:{color:"#228E85",roughness:.38,metalness:.16},
+      steel:{color:"#C2D3D6",roughness:.30,metalness:.62},
+      dark:{color:"#284044",roughness:.52,metalness:.16},
+      rubber:ART_MATERIALS.rubber,
+      glass:{color:"#C6EEF0",roughness:.12,metalness:.14,transparent:true,opacity:.48,depthWrite:false},
+      ochre:{color:"#E2B24C",roughness:.40,metalness:.24},
+      qc:{color:"#5E84C2",roughness:.42,metalness:.16},
+      screen:{color:"#1C3A40",roughness:.30,metalness:.08},
+      display:{color:"#76F0DC",roughness:.20,metalness:.08,emissive:"#28C4AA",emissiveIntensity:.20},
+      lamp:{color:"#8DA49B",roughness:.28,metalness:.10,emissive:"#000000",emissiveIntensity:0},
+      sample:{color:"#F2B644",roughness:.22,metalness:.08,emissive:"#7A4C0E",emissiveIntensity:.14},
     };
-    const mat=new THREE.MeshStandardMaterial({emissiveIntensity:0,...props[k]});this.materials.set(k,mat);return mat;
+    const mat=new THREE.MeshStandardMaterial({emissiveIntensity:0,...props[k]});
+    if(k==="display"){
+      const tex=equipmentScreenTexture();
+      if(tex){mat.map=tex;mat.emissiveMap=tex;}
+    }
+    this.materials.set(k,mat);return mat;
   }
   geom(key:string,create:()=>THREE.BufferGeometry) {
     let g=this.geometries.get(key); if(!g){g=create();this.geometries.set(key,g);}return g;
@@ -122,13 +133,15 @@ class Kit {
     const pose=(activity:AssetActivity,t:number)=>{
       if(disposed)return;
       if(lamp){
-        lamp.color.set(activity==="working"?"#49D5A5":activity==="offline"?M.danger:"#82958B");
-        lamp.emissive.set(activity==="working"?"#24A67C":"#000000");
-        lamp.emissiveIntensity=activity==="working"?.55:0;
+        const pulse=.78+.18*Math.sin((Number.isFinite(t)?t:0)*4.5);
+        lamp.color.set(activity==="working"?"#3BE8A8":activity==="offline"?M.danger:"#8DA49B");
+        lamp.emissive.set(activity==="working"?"#24C488":activity==="offline"?"#9E2A22":"#000000");
+        lamp.emissiveIntensity=activity==="working"?pulse:activity==="offline"?.30:0;
       }
       if(screen){
-        screen.color.set(activity==="offline"?"#435559":"#8FBDB6");
-        screen.emissiveIntensity=activity==="working"?.32:activity==="idle"?.1:0;
+        screen.color.set(activity==="working"?"#82F8E6":activity==="offline"?"#3A4E52":"#6AD8C6");
+        screen.emissive.set(activity==="working"?"#2EDAC0":activity==="offline"?"#000000":"#209E8C");
+        screen.emissiveIntensity=activity==="working"?.38:activity==="idle"?.18:0;
       }
       if(rotor&&activity==="working"&&Number.isFinite(t))rotor.rotation.y=t*3.4;
     };

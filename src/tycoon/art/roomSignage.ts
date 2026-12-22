@@ -16,11 +16,13 @@ export function addRoomSignage(root:THREE.Group,type:string,width:number,depth:n
  if(hosts.some(h=>!h.host))return 0;
  const canvas=document.createElement("canvas");canvas.width=768;canvas.height=96;
  const ctx=canvas.getContext("2d");if(!ctx)return 0;
- ctx.fillStyle="#F1EFE6";ctx.fillRect(0,0,768,96);
- ctx.fillStyle="#253F43";ctx.fillRect(0,0,168,96);
- ctx.fillStyle=accent;ctx.fillRect(168,0,10,96);
- ctx.textBaseline="middle";ctx.textAlign="center";ctx.font="bold 48px system-ui, sans-serif";ctx.fillStyle="#FFFFFF";ctx.fillText(code,84,48,150);
- ctx.font="bold 40px system-ui, sans-serif";ctx.textAlign="left";ctx.fillStyle="#263F43";ctx.fillText(label,200,48,540);
+ ctx.fillStyle="#F7F4EC";ctx.fillRect(0,0,768,96);
+ ctx.fillStyle="#DDD6C4";ctx.fillRect(0,90,768,6);
+ ctx.fillStyle="#1E3D42";ctx.fillRect(0,0,172,96);
+ ctx.fillStyle=accent;ctx.fillRect(172,0,12,96);
+ ctx.strokeStyle="#2B484C";ctx.lineWidth=4;ctx.strokeRect(2,2,764,92);
+ ctx.textBaseline="middle";ctx.textAlign="center";ctx.font="bold 48px system-ui, sans-serif";ctx.fillStyle="#FFFFFF";ctx.fillText(code,86,48,150);
+ ctx.font="bold 40px system-ui, sans-serif";ctx.textAlign="left";ctx.fillStyle="#1E3A3E";ctx.fillText(label,204,48,536);
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;texture.userData.aureliaOwnedTexture=true;
  const material=new THREE.MeshBasicMaterial({map:texture,side:THREE.FrontSide});
  const geometry=new THREE.PlaneGeometry(plans[0]!.width,.18);
