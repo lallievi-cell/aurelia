@@ -1,206 +1,705 @@
-.aurelia-glossary {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid #b9c5b4;
-  color: #1d3530;
-}
-
-.aurelia-glossary > summary {
+/* Trigger card inside Guida e risorse popover */
+.aurelia-glossary-trigger {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 44px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  border: 1px solid #aebaa8;
-  background: linear-gradient(180deg, #fffdf5, #eaeadd);
-  box-shadow: 0 2px 0 #1f3c3314;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  margin-top: 12px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  border: 1px solid #b4965d;
+  background: linear-gradient(180deg, #2b544b, #1a3a35);
+  color: #fff6de;
+  text-align: left;
+  box-shadow: 0 3px 8px #10242429, inset 0 1px #ffffff24;
   cursor: pointer;
-  list-style: none;
 }
 
-.aurelia-glossary > summary::-webkit-details-marker {
-  display: none;
+.aurelia-glossary-trigger:hover,
+.aurelia-glossary-trigger:focus-visible {
+  background: linear-gradient(180deg, #326258, #1e443e);
+  outline: 2px solid #d4af64;
+  outline-offset: 2px;
 }
 
-.aurelia-glossary > summary span {
+.aurelia-glossary-trigger-emblem {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #d4af6429;
+  border: 1px solid #d4af6488;
+  color: #f4d898;
+}
+
+.aurelia-glossary-trigger-copy {
   display: grid;
   min-width: 0;
+  flex: 1;
 }
 
-.aurelia-glossary > summary strong {
+.aurelia-glossary-trigger-copy strong {
   font-family: Fraunces, Georgia, serif;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 650;
-  color: #1d3530;
-}
-
-.aurelia-glossary > summary small {
-  font-size: 11px;
-  color: #4f665d;
-  font-weight: 600;
-}
-
-.aurelia-glossary[open] > summary svg {
-  transform: rotate(180deg);
-}
-
-.aurelia-glossary-body {
-  display: grid;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.aurelia-glossary-search {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px;
-}
-
-.aurelia-glossary-search input {
-  min-width: 0;
-  min-height: 44px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  border: 1px solid #aebaa8;
-  background: #fffdf8;
-  color: #1d3530;
-  font-size: 13px;
-}
-
-.aurelia-glossary-search button {
-  min-height: 44px;
-  padding: 0 10px;
-  border-radius: 10px;
-  border: 1px solid #aebaa8;
-  background: #eaeadd;
-  color: #1d3530;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.aurelia-glossary-search button:disabled {
-  opacity: 0.45;
-}
-
-.aurelia-glossary-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.aurelia-glossary-filters button {
-  min-height: 44px;
-  padding: 6px 10px;
-  border-radius: 999px;
-  border: 1px solid #b9c1ad;
-  background: #fffdf5;
-  color: #26463d;
-  font-size: 11px;
-  font-weight: 700;
+  color: #fff6de;
   line-height: 1.2;
 }
 
-.aurelia-glossary-filters button[aria-pressed="true"] {
-  background: #184e46;
-  color: #fff4db;
-  border-color: #184e46;
-  box-shadow: inset 0 -2px #dbab60;
+.aurelia-glossary-trigger-copy small {
+  font-size: 11px;
+  color: #d6e4dc;
 }
 
-.aurelia-glossary-list {
-  display: grid;
-  gap: 7px;
-  max-height: 360px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-right: 2px;
-}
-
-.aurelia-glossary-card {
-  display: grid;
-  gap: 4px;
-  padding: 9px 10px;
-  border-radius: 10px;
-  border: 1px solid #b9c1ad;
-  background: #fffdf5;
-  color: #1d3530;
+.aurelia-glossary-trigger-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
   font-size: 12px;
-  line-height: 1.38;
+  font-weight: 750;
+  color: #f4d898;
+}
+
+/* Full-screen Atlas / Codex Modal */
+.aurelia-codex-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  padding: 0;
+  background: #0d201ecc;
+  backdrop-filter: blur(5px);
+  animation: aurelia-codex-in 180ms ease-out;
+}
+
+@media (min-width: 860px) {
+  .aurelia-codex-backdrop {
+    padding: 20px;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+@keyframes aurelia-codex-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurelia-codex-backdrop { animation: none; }
+}
+
+.aurelia-codex-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  max-width: 1160px;
+  max-height: 100%;
+  background: linear-gradient(180deg, #fcf9ef 0%, #f1ede0 100%);
+  color: #1a332e;
+  overflow: hidden;
+  box-shadow: 0 24px 60px #06141280;
+}
+
+@media (min-width: 860px) {
+  .aurelia-codex-shell {
+    height: min(860px, 100%);
+    border-radius: 20px;
+    border: 1px solid #b4965d;
+  }
+}
+
+/* Editorial Header */
+.aurelia-codex-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: linear-gradient(180deg, #224f47 0%, #163a35 100%);
+  border-bottom: 2px solid #d4af64;
+  color: #fff6de;
+  flex-shrink: 0;
+}
+
+.aurelia-codex-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   min-width: 0;
-  overflow-wrap: anywhere;
 }
 
-.aurelia-glossary-card[data-highlighted="true"] {
-  border-color: #184e46;
-  border-left: 4px solid #dbab60;
-  background: #eef4ec;
-  box-shadow: 0 0 0 1px #184e46;
-}
-
-.aurelia-glossary-card header {
+.aurelia-codex-emblem {
   display: grid;
-  gap: 1px;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #d4af6438, #d4af6414);
+  border: 1px solid #d4af64aa;
+  color: #f6dc9c;
 }
 
-.aurelia-glossary-card header small {
+.aurelia-codex-brand p {
   font-size: 10px;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.14em;
+  color: #e8cd90;
+  line-height: 1.2;
+}
+
+.aurelia-codex-brand h2 {
+  font-family: Fraunces, Georgia, serif;
+  font-size: clamp(20px, 3vw, 26px);
+  font-weight: 650;
+  color: #fff8e6;
+  line-height: 1.1;
+}
+
+.aurelia-codex-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid #86a394;
+  background: #2b544b;
+  color: #fff6de;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.aurelia-codex-close:hover,
+.aurelia-codex-close:focus-visible {
+  background: #36675c;
+  outline: 2px solid #d4af64;
+  outline-offset: 2px;
+}
+
+/* Search & Category Toolbar */
+.aurelia-codex-toolbar {
+  display: grid;
+  gap: 8px;
+  padding: 12px 16px;
+  background: #f4efe0;
+  border-bottom: 1px solid #cfc9b2;
+  flex-shrink: 0;
+}
+
+.aurelia-codex-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 8px 0 12px;
+  border-radius: 12px;
+  border: 1px solid #b4bfa9;
+  background: #fffdf8;
+  color: #466157;
+}
+
+.aurelia-codex-search:focus-within {
+  border-color: #184e46;
+  box-shadow: 0 0 0 2px #184e4626;
+}
+
+.aurelia-codex-search input {
+  min-width: 0;
+  flex: 1;
+  min-height: 44px;
+  background: transparent;
+  color: #1a332e;
+  font-size: 14px;
+  border: 0;
+  outline: 0;
+}
+
+.aurelia-codex-clear {
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: #e9e4d3;
+  color: #1e3d36;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.aurelia-codex-count {
+  font-size: 11px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  color: #4a6359;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+.aurelia-codex-filters {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: thin;
+}
+
+.aurelia-codex-filters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid #b9c1ad;
+  background: #fffdf6;
+  color: #214239;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.aurelia-codex-filters button b {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #e8ece2;
+  color: #2c4e43;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.aurelia-codex-filters button[data-kind="starter"] {
+  border-color: #c8a258;
+  background: #fdf6e3;
+  color: #6a4c18;
+}
+
+.aurelia-codex-filters button[aria-pressed="true"] {
+  background: #184e46;
+  color: #fff6de;
+  border-color: #184e46;
+  box-shadow: inset 0 -2px #d4af64;
+}
+
+.aurelia-codex-filters button[aria-pressed="true"] b {
+  background: #d4af6433;
+  color: #fff2cf;
+}
+
+/* Category color tokens */
+[data-category="qualita"] { --codex-accent: #1b6b5c; --codex-tint: #e3f1ed; }
+[data-category="produzione"] { --codex-accent: #2c5f78; --codex-tint: #e4eff5; }
+[data-category="personale"] { --codex-accent: #9a5f1f; --codex-tint: #f8eedf; }
+[data-category="contratti"] { --codex-accent: #6e4f28; --codex-tint: #f4ece0; }
+[data-category="ricerca"] { --codex-accent: #554882; --codex-tint: #edeaf7; }
+[data-category="campus"] { --codex-accent: #356343; --codex-tint: #e7f1e8; }
+[data-category="sigle"] { --codex-accent: #823f49; --codex-tint: #f7e9eb; }
+
+/* Master-Detail Body */
+.aurelia-codex-body {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 860px) {
+  .aurelia-codex-body {
+    grid-template-columns: 340px minmax(0, 1fr);
+  }
+}
+
+.aurelia-codex-list {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  padding: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-right: 1px solid #d5ceb7;
+  background: #f2ede0;
+}
+
+.aurelia-codex-detail {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  padding: 18px 18px 28px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #fffdf7;
+  outline: 0;
+}
+
+@media (min-width: 860px) {
+  .aurelia-codex-detail {
+    padding: 26px 34px 36px;
+  }
+}
+
+/* Mobile switching between list and detail */
+@media (max-width: 859px) {
+  .aurelia-codex-shell[data-mobile-reading="false"] .aurelia-codex-detail {
+    display: none;
+  }
+  .aurelia-codex-shell[data-mobile-reading="true"] .aurelia-codex-list {
+    display: none;
+  }
+}
+
+.aurelia-codex-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid #b9c1ad;
+  background: #f4efe0;
+  color: #184e46;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (min-width: 860px) {
+  .aurelia-codex-back {
+    display: none;
+  }
+}
+
+/* List Items */
+.aurelia-codex-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #cbc6b0;
+  background: #fffdf7;
+  color: #1a332e;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms, background-color 140ms, box-shadow 140ms;
+}
+
+.aurelia-codex-item:hover {
+  border-color: var(--codex-accent, #184e46);
+  background: #fffef9;
+}
+
+.aurelia-codex-item[data-selected="true"] {
+  border-color: var(--codex-accent, #184e46);
+  border-left: 4px solid var(--codex-accent, #184e46);
+  background: var(--codex-tint, #e7f1ed);
+  box-shadow: 0 2px 6px #18343714;
+}
+
+.aurelia-codex-item-dot {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: var(--codex-tint, #e7f1ed);
+  color: var(--codex-accent, #184e46);
+}
+
+.aurelia-codex-item-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.aurelia-codex-item-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.aurelia-codex-item-meta small {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--codex-accent, #4f665d);
+}
+
+.aurelia-codex-item-meta em {
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #f3e4bd;
+  color: #6a4c18;
+}
+
+.aurelia-codex-item-copy strong {
+  font-family: Fraunces, Georgia, serif;
+  font-size: 15px;
+  font-weight: 650;
+  color: #16332d;
+  line-height: 1.2;
+}
+
+.aurelia-codex-item-preview {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #4f665d;
+}
+
+/* Detail Reading Card */
+.aurelia-codex-detail-head {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #d9d3bd;
+}
+
+.aurelia-codex-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.aurelia-codex-cat-badge,
+.aurelia-codex-starter-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+.aurelia-codex-cat-badge {
+  background: var(--codex-tint, #e7f1ed);
+  color: var(--codex-accent, #184e46);
+  border: 1px solid color-mix(in srgb, var(--codex-accent, #184e46) 30%, transparent);
+}
+
+.aurelia-codex-starter-badge {
+  background: #fdf1cf;
+  color: #6e4e14;
+  border: 1px solid #d9b56a;
+}
+
+.aurelia-codex-detail-head h3 {
+  font-family: Fraunces, Georgia, serif;
+  font-size: clamp(24px, 4vw, 34px);
+  font-weight: 650;
+  line-height: 1.12;
+  color: #15312c;
+}
+
+.aurelia-codex-aliases {
+  font-size: 13px;
+  color: #5b6d66;
+}
+
+.aurelia-codex-aliases strong {
+  color: #1c3a33;
+}
+
+.aurelia-codex-block {
+  display: grid;
+  gap: 10px;
+}
+
+.aurelia-codex-block h4,
+.aurelia-codex-tip h4,
+.aurelia-codex-related h4 {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   color: #4f665d;
 }
 
-.aurelia-glossary-card h4 {
-  font-family: Fraunces, Georgia, serif;
-  font-size: 15px;
-  font-weight: 650;
-  color: #183630;
+.aurelia-codex-summary {
+  font-size: 16px;
+  line-height: 1.6;
+  color: #1d3530;
+  max-width: 68ch;
 }
 
-.aurelia-glossary-aliases {
+.aurelia-codex-example {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #e1cfa1;
+  border-left: 4px solid #c99d49;
+  background: #fcf6e5;
+  color: #4a3a19;
+  max-width: 68ch;
+}
+
+.aurelia-codex-example strong {
+  display: block;
   font-size: 11px;
-  font-weight: 650;
-  color: #6a5226;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+  color: #795619;
 }
 
-.aurelia-glossary-impact {
-  padding: 5px 7px;
-  border-radius: 7px;
-  background: #edf3ec;
-  border: 1px solid #c6d4c2;
-  color: #1e4238;
-  font-size: 11.5px;
+.aurelia-codex-example p {
+  font-size: 14px;
+  line-height: 1.5;
 }
 
-.aurelia-glossary-related {
+.aurelia-codex-tip {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid #9dc0a8;
+  border-left: 4px solid #1b6b5c;
+  background: linear-gradient(180deg, #edf5ec, #e2eee2);
+  color: #193b33;
+  max-width: 68ch;
+}
+
+.aurelia-codex-tip-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #1b6b5c1f;
+  color: #16594c;
+}
+
+.aurelia-codex-tip p {
+  margin-top: 3px;
+  font-size: 14.5px;
+  line-height: 1.52;
+}
+
+.aurelia-codex-numbers {
+  border-radius: 12px;
+  border: 1px dashed #8da398;
+  background: #f3f6f2;
+  max-width: 68ch;
+}
+
+.aurelia-codex-numbers summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #34544b;
+  cursor: pointer;
+  list-style: none;
+}
+
+.aurelia-codex-numbers summary::-webkit-details-marker {
+  display: none;
+}
+
+.aurelia-codex-numbers[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.aurelia-codex-numbers p {
+  padding: 0 14px 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #214039;
+  font-variant-numeric: tabular-nums;
+}
+
+.aurelia-codex-related {
+  display: grid;
+  gap: 8px;
+}
+
+.aurelia-codex-related > div {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 2px;
+  gap: 7px;
 }
 
-.aurelia-glossary-related button {
+.aurelia-codex-related button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   min-height: 44px;
-  padding: 6px 10px;
-  border-radius: 8px;
+  padding: 6px 12px;
+  border-radius: 10px;
   border: 1px solid #b9c1ad;
-  background: #f5f2e6;
+  background: #f6f3e8;
   color: #184e46;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
-  text-align: left;
-  overflow-wrap: anywhere;
+  cursor: pointer;
 }
 
-.aurelia-glossary-empty {
-  padding: 12px 8px;
+.aurelia-codex-related button:hover,
+.aurelia-codex-related button:focus-visible {
+  background: #e6efe6;
+  border-color: #184e46;
+  outline: 2px solid #397f70;
+  outline-offset: 1px;
+}
+
+.aurelia-codex-empty {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  padding: 28px 16px;
   text-align: center;
-  font-size: 12px;
   color: #4f665d;
+  font-size: 14px;
 }
 
+.aurelia-codex-empty button {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #184e46;
+  color: #fff6de;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Contextual inline trigger inside panels */
 .aurelia-glossary-link {
   display: inline-flex;
   align-items: center;

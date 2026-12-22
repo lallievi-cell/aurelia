@@ -4,7 +4,10 @@ export type GlossaryCategory =
   | "personale"
   | "contratti"
   | "ricerca"
-  | "campus";
+  | "campus"
+  | "sigle";
+
+export type GlossaryFilter = "starter" | "all" | GlossaryCategory;
 
 export type GlossaryTermId =
   // Qualità e QC (6)
@@ -46,15 +49,27 @@ export type GlossaryTermId =
   | "collegamento"
   | "livelli-stanza"
   | "tetto-personale"
-  | "arredi-supporti";
+  | "arredi-supporti"
+  // Sigle del settore (8)
+  | "sigla-gmp"
+  | "sigla-qc"
+  | "sigla-api"
+  | "sigla-hplc"
+  | "sigla-cip"
+  | "sigla-acque"
+  | "sigla-autorita"
+  | "sigla-gdp-tmf";
 
 export type GlossaryEntry = {
   id: GlossaryTermId;
   term: string;
   aliases?: readonly string[];
   category: GlossaryCategory;
+  starter?: boolean;
   summary: string;
-  impact: string;
+  example?: string;
+  tip: string;
+  numbers?: string;
   related?: readonly GlossaryTermId[];
 };
 
@@ -65,6 +80,7 @@ export const GLOSSARY_CATEGORIES: readonly { id: GlossaryCategory; label: string
   { id: "contratti", label: "Contratti e finanza" },
   { id: "ricerca", label: "Ricerca e tecnologie" },
   { id: "campus", label: "Campus ed energia" },
+  { id: "sigle", label: "Sigle del settore" },
 ];
 
 export const GLOSSARY: readonly GlossaryEntry[] = [
@@ -73,50 +89,65 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     id: "qualita",
     term: "Qualità e Qualità obiettivo",
     category: "qualita",
-    summary: "La Qualità del campus converge dell’8% a settimana verso la Qualità obiettivo (base 40, massimo 95), determinata da analisti, tecnologie e attrezzature attive.",
-    impact: "GMP +5 (+3 con padronanza), Analitica +8, HPLC +4/liv., Stabilità +5, Gabbia di quarantena +3 e Lavagne SOP inox +1 ciascuna (max +2).",
-    related: ["copertura", "rischio-scarti", "reputazione"],
+    starter: true,
+    summary: "Dice quanto è affidabile la tua fabbrica agli occhi di clienti e ispettori. Non scatta di colpo: ogni settimana sale pian piano fino a raggiungere il livello dei controlli che hai attivi (la Qualità obiettivo).",
+    example: "Se compri un HPLC o sblocchi le GMP di base, la Qualità obiettivo si alza subito, ma la Qualità del campus cresce settimana dopo settimana per arrivarci.",
+    tip: "Tieni sempre un analista al lavoro in Laboratorio QC e aggiungi strumenti o tecnologie di controllo per alzare il tetto della Qualità.",
+    numbers: "Base 40, massimo 95, recupero settimanale dell’8% verso l’obiettivo. GMP +5 (+3 padronanza), Analitica +8, HPLC +4/liv., Stabilità +5, Gabbia di quarantena +3, Lavagne SOP inox +1 ciascuna (max +2).",
+    related: ["copertura", "rischio-scarti", "sigla-gmp", "reputazione"],
   },
   {
     id: "copertura",
     term: "Copertura QC",
     aliases: ["Affidabilità", "Affidabilità del campus"],
     category: "qualita",
-    summary: "Indice di affidabilità del campus usato per valutare il rischio scarti e sbloccare i contratti specialistici: unisce 20 + 0,45 × Qualità agli strumenti attivi.",
-    impact: "Bilancia +4 (+6 calibrazione), HPLC +7/liv., Microbiologia +5/liv., Camera climatica +6, Analitica +8 (+5 padronanza), Banco IPC +3 sulla sua linea, Registro +2; senza Gabbia −4.",
-    related: ["qualita", "rischio-scarti", "tipi-contratto"],
+    starter: true,
+    summary: "È l’Affidabilità reale del campus: misura quanto bene riesci a controllare i lotti prima di consegnarli. Unisce la Qualità generale agli strumenti di controllo effettivamente accesi.",
+    example: "Se un ordine specialistico chiede più affidabilità di quella che hai, prima di accettarlo conviene accendere un HPLC o aggiungere una Gabbia di quarantena.",
+    tip: "Prima di firmare contratti importanti controlla questo valore: più alto è rispetto alla richiesta dell’ordine, meno rischi di dover buttare il lavoro.",
+    numbers: "Formula: 20 + 0,45 × Qualità + strumenti attivi (Bilancia +4, +6 se calibrata; HPLC +7/liv.; Microbiologia +5/liv.; Camera climatica +6; Analitica +8, +5 padronanza; Banco IPC +3 locale; Registro +2; senza Gabbia −4).",
+    related: ["qualita", "rischio-scarti", "tipi-contratto", "sigla-qc"],
   },
   {
     id: "rischio-scarti",
     term: "Rischio scarti",
     category: "qualita",
-    summary: "Probabilità che un lotto venga scartato a fine ciclo (sempre compresa tra 2% e 45%), calcolata dal divario tra qualità richiesta e Copertura QC.",
-    impact: "Uno scarto applica una penale del 40% sul lotto. Riducilo con conoscenza del processo (fino a −5 pt), CIP (−4 pt), ingressi controllati (−2 pt), Autoverifica (−3/−4 pt) e personale Preciso.",
-    related: ["copertura", "autoverifica", "ingressi-controllati"],
+    starter: true,
+    summary: "La probabilità che un lotto venga bocciato al controllo finale e debba essere pagato con uno sconto pesante. Più l’ordine è difficile rispetto ai tuoi controlli, più il rischio sale.",
+    example: "Un primo ordine pilota è molto tollerante; un lotto sterile senza Isolatore o senza Microbiologia diventa invece rischioso.",
+    tip: "Riduci il rischio alzando la Copertura QC, lavando gli impianti con il CIP, usando lo Spogliatoio e programmando un’Autoverifica preventiva.",
+    numbers: "Sempre compreso tra 2% e 45%. Penale scarto: −40% sul lotto. Riduzioni: conoscenza processo (fino a −5 pt), CIP (−4 pt), ingressi controllati (−2 pt), Autoverifica (−3 pt, −4 pt con padronanza), tratto Preciso.",
+    related: ["copertura", "autoverifica", "ingressi-controllati", "sigla-cip"],
   },
   {
     id: "capacita-qc",
     term: "Capacità QC",
     aliases: ["u./sett.", "Unità di controllo"],
     category: "qualita",
-    summary: "Quanti lotti equivalenti a settimana può rilasciare un Laboratorio QC. È sempre il valore minore tra la capacità degli strumenti e quella degli analisti (1,8 u./sett. ciascuno).",
-    impact: "Ogni lotto consuma 1 unità (0,75 sulla corsia rapida). Bilancia e pH: 1,4 u. (1,75 calibrata); HPLC: +1,25 u./liv.; Analizzatore rapido: 1,1 u. (1,45 con padronanza).",
-    related: ["corsia-rapida", "autoverifica", "lotto"],
+    starter: true,
+    summary: "Quanti lotti riesce a controllare e liberare il Laboratorio QC ogni settimana. Dipende sia dagli strumenti accesi sia dagli analisti presenti: comanda sempre il più debole dei due.",
+    example: "Se hai 1 analista (quasi 2 lotti a settimana) ma una sola Bilancia base (1,4 lotti), il tappo è la bilancia: calibrarla o aggiungere un HPLC sblocca subito la coda.",
+    tip: "Controlla nella scheda del Laboratorio QC quale lato fa da collo di bottiglia prima di assumere nuovo personale o comprare un’altra macchina.",
+    numbers: "Ogni lotto consuma 1 unità (0,75 sulla corsia rapida). Un analista regge 1,8 u./sett. Bilancia e pH: 1,4 u. (1,75 calibrata); HPLC: +1,25 u./liv.; Analizzatore rapido: 1,1 u. (1,45 con padronanza).",
+    related: ["corsia-rapida", "autoverifica", "lotto", "sigla-qc"],
   },
   {
     id: "corsia-rapida",
     term: "Corsia rapida e Smistatore",
     category: "qualita",
-    summary: "L’Analizzatore rapido gestisce i contratti ordinari e urgenti con −25% impegno analista, ma rifiuta gli specialistici. Lo Smistatore permette di scegliere la priorità di coda.",
-    impact: "Utile per smaltire i picchi standard senza aumentare la capacità degli analisti; con padronanza la priorità dello Smistatore vale per tutta la commessa.",
+    summary: "Due aiuti per smaltire le code nel Laboratorio QC. L’Analizzatore rapido velocizza i contratti normali e urgenti ma rifiuta gli specialistici; lo Smistatore decide quale lotto passa per primo.",
+    example: "Se hai un ordine urgente in ritardo dietro a un ordine comodo, usa lo Smistatore per mandare davanti quello più vicino alla scadenza.",
+    tip: "Usa la corsia rapida quando fai tanti ordini standard e vuoi liberare gli analisti senza dover ampliare subito l’organico.",
+    numbers: "Analizzatore rapido: −25% impegno analista, capacità 1,1 u./sett. (1,45 con padronanza). Con padronanza Gestione campioni la priorità dello Smistatore vale per tutti i lotti della commessa.",
     related: ["capacita-qc", "tipi-contratto"],
   },
   {
     id: "autoverifica",
     term: "Autoverifica QC",
     category: "qualita",
-    summary: "Controllo preventivo programmato sull’Unità di autoverifica nel Laboratorio QC per stabilizzare la linea rilasciata.",
-    impact: "Assorbe 0,9 unità analista quando viene eseguita e riduce di 3 punti percentuali il rischio scarti per 4 settimane (4 punti e 6 settimane con padronanza).",
+    summary: "Un controllo extra di prevenzione che puoi prenotare nel Laboratorio QC: tiene occupato un po’ di tempo analista per una settimana, ma in cambio rende la linea molto più sicura nelle settimane successive.",
+    tip: "Attivala prima di partire con una serie di lotti di valore o quando hai un piccolo margine libero nel Laboratorio QC.",
+    numbers: "Assorbe 0,9 unità analista una sola volta; riduce il rischio scarti di 3 punti percentuali per 4 settimane (4 punti e 6 settimane con padronanza Affidabilità).",
     related: ["capacita-qc", "rischio-scarti"],
   },
 
@@ -126,16 +157,20 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     term: "Lotto e fasi produttive",
     aliases: ["Reazione", "Filtrazione", "Rilascio"],
     category: "produzione",
-    summary: "Ogni contratto è diviso in lotti. Un lotto attraversa tre fasi in sequenza: reazione e filtrazione sulla linea produttiva, poi rilascio in Laboratorio QC.",
-    impact: "Una linea veloce finisce prima reazione e filtrazione, ma se il QC è saturo il lotto resta in coda e rischia ritardi sulla scadenza.",
-    related: ["velocita-linea", "capacita-qc"],
+    starter: true,
+    summary: "Ogni contratto è diviso in blocchi di produzione chiamati lotti. Ogni lotto segue tre tappe: preparazione in linea (reazione e filtrazione) e controllo finale in Laboratorio QC (rilascio).",
+    example: "Se la linea lavora velocissima ma il Laboratorio QC è pieno, i lotti finiscono la prima parte e si fermano ad aspettare il rilascio.",
+    tip: "Mantieni un buon equilibrio tra velocità della fabbrica e capacità del Laboratorio QC: è così che consegni sempre in tempo.",
+    numbers: "Nei contratti a più lotti ogni consegna pulita può pagare subito la propria quota oppure seguire la scadenza di pagamento concordata.",
+    related: ["velocita-linea", "capacita-qc", "sigla-qc"],
   },
   {
     id: "velocita-linea",
     term: "Velocità di linea",
     category: "produzione",
-    summary: "Ritmo settimanale con cui il Locale pilota, l’Impianto GMP o la Suite sterile completano reazione e filtrazione.",
-    impact: "Dipende dal livello del reattore/bioreattore, dal livello stanza (~+5–6%/liv.), da filtri, WFI, Ciclo continuo (+0,25/+0,36 base in GMP) e da abilità, morale e turni degli operatori.",
+    summary: "Quanto in fretta il Locale pilota, l’Impianto GMP o la Suite sterile riescono a completare reazione e filtrazione di un lotto.",
+    tip: "Quando un ordine rischia di sforare la scadenza, potenzia il reattore, aggiungi un filtro o assegna operatori più esperti e riposati.",
+    numbers: "Sale con il livello della macchina, il livello stanza (~+5–6%/liv.), Filtro pilota (+8%), Filtro pressa (+12%), Linea di riempimento (+15%), WFI (+10%, +5% extra con padronanza), Ciclo continuo (+0,25/+0,36 base in GMP), abilità e Piano turni (+6%/+9%).",
     related: ["lotto", "livelli-stanza", "specializzazione"],
   },
   {
@@ -143,8 +178,10 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     term: "Passi e tratte",
     aliases: ["Distanza", "Corridoi"],
     category: "produzione",
-    summary: "Distanza in caselle di corridoio tra magazzino, linee produttive, QC e servizi. Le stanze vicine riducono i tempi di trasporto e di viaggio del personale.",
-    impact: "Il Transpallet scala 3 passi di consegna sui nuovi ordini; il Carrello compatto risparmia un altro 3% sulle tratte entro 6 passi (9 con padronanza).",
+    summary: "La distanza in caselle di corridoio tra magazzino, sale di produzione, QC e locali pausa. Più le stanze sono vicine, meno tempo si perde camminando.",
+    example: "Una Caffetteria messa proprio vicino alle linee fa perdere molto meno tempo rispetto a una dall’altro lato del campus.",
+    tip: "Metti Magazzino, QC e aree pausa vicino ai reparti produttivi e usa Transpallet o Carrello compatto per accorciare le consegne.",
+    numbers: "Il Transpallet fa risparmiare 3 passi sui nuovi ordini; il Carrello compatto taglia un altro 3% di tempo sulle tratte entro 6 passi (9 con padronanza).",
     related: ["collegamento", "manutenzione-guasti"],
   },
   {
@@ -152,24 +189,27 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     term: "Materiali e flaconi",
     aliases: ["API", "Solvente", "Eccipiente", "Flaconi"],
     category: "produzione",
-    summary: "Scorte fisiche richieste per avviare i lotti: API, solvente ed eccipiente stanno sugli Scaffali del Magazzino; i flaconi per i lotti sterili stanno nei Freezer della Cella frigo.",
-    impact: "Ogni Scaffale offre 25 × liv. scaffale × liv. Magazzino (+10% con Transpallet); ogni Freezer offre 18 × liv. freezer × liv. Cella frigo (+15% con padronanza Catena del freddo).",
-    related: ["livelli-stanza", "mantenimento"],
+    summary: "Gli ingredienti fisici che servono per produrre: principi attivi (API), solventi ed eccipienti stanno in Magazzino; i flaconi per i biologici stanno al fresco nella Cella frigo.",
+    tip: "Se un ordine non parte per mancanza di spazio, potenzia o aggiungi Scaffali in Magazzino (o Freezer in Cella frigo). Con il Pianificatore arrivi risparmi sugli ordini programmati.",
+    numbers: "Scaffale: 25 × liv. scaffale × liv. Magazzino (+10% con Transpallet). Freezer: 18 × liv. freezer × liv. Cella frigo (+15% con padronanza Catena del freddo). Senza Allarme temperatura rischi di perdere il 20% dei flaconi.",
+    related: ["sigla-api", "livelli-stanza", "mantenimento"],
   },
   {
     id: "ingressi-controllati",
     term: "Ingressi controllati",
     category: "produzione",
-    summary: "Protocollo dello Spogliatoio che prepara gli operatori prima dell’Impianto GMP e della Suite sterile, limitando la contaminazione.",
-    impact: "Riduce il rischio scarti di 2 punti percentuali sulle linee protette. Gli Armadietti consentono 1 ingresso/sett.; il Monitoraggio accessi lo porta a 2/sett.",
-    related: ["rischio-scarti", "velocita-linea"],
+    summary: "Il passaggio ordinato dallo Spogliatoio prima di entrare nell’Impianto GMP o nella Suite sterile: riduce la sporcizia portata da fuori e protegge i lotti.",
+    tip: "Installa gli Armadietti nello Spogliatoio appena apri la produzione industriale, e aggiungi il Monitoraggio accessi per proteggere fino a due linee a settimana.",
+    numbers: "Riduce il rischio scarti di 2 punti percentuali sulle linee coperte. Armadietti: 1 ingresso/sett.; con Monitoraggio accessi: 2 ingressi/sett.",
+    related: ["rischio-scarti", "sigla-gmp"],
   },
   {
     id: "manutenzione-guasti",
     term: "Guasti e manutenzione",
     category: "produzione",
-    summary: "Le macchine accumulate si usurano. L’Officina manutenzione assegna un operatore tecnico per intervenire in anticipo o riparare una linea ferma.",
-    impact: "Un intervento a settimana da 4.000 € di ricambi (2.000 € con Armadio ricambi). La prevenzione scatta dopo 20 turni di lavoro (16 con padronanza).",
+    summary: "Più una linea lavora, più rischia di guastarsi e fermarsi. L’Officina manutenzione manda un tecnico a prevenire i guasti in anticipo o a riparare le macchine bloccate.",
+    tip: "Apri l’Officina appena inizi a fare lotti di valore: prevenire un fermo costa molto meno dei ritardi su una grossa commessa.",
+    numbers: "1 intervento/sett., ricambi 4.000 € (2.000 € con Armadio ricambi). Prevenzione automatica dopo 20 turni di lavoro (16 con padronanza). Il Carrello diagnostico dimezza i passi dedicati al lavoro (da 8 a 4).",
     related: ["tratte", "lotto"],
   },
 
@@ -178,32 +218,39 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     id: "energia",
     term: "Energia del personale",
     category: "personale",
-    summary: "Resistenza settimanale di ogni dipendente. Quando scende, lo staff entra in pausa automatica o può essere inviato a un recupero programmato.",
-    impact: "Divano: recupero base 100; Poltrona Alba: 115 (+15%); Caffè o Mensa: 120; Caffetteria: pausa breve da 155 (175 con padronanza); Centro benessere: recupero completo lasciando scoperto il reparto.",
+    starter: true,
+    summary: "È la carica fisica di ogni dipendente durante il turno. Quando si stanca va da solo a fare pausa; più veloce è il posto dove si riposa, meno tempo resta lontano dalla postazione.",
+    example: "I numeri come 100, 115 o 155 non sono il limite della barra, ma la velocità di ricarica: una pausa in Caffetteria (155) rimette in piedi molto prima di un divano base (100).",
+    tip: "Tieni una Sala relax vicino ai reparti; quando il campus cresce aggiungi Mensa, Caffetteria o un Centro benessere per chi è molto affaticato.",
+    numbers: "Velocità di ricarica equivalente: Divano 100, Poltrona Alba 115, Caffè/Mensa 120, Caffetteria 155 (175 con padronanza), Angolo lettura 80 (ma alza il morale). Centro benessere: recupero completo lasciando scoperto il reparto.",
     related: ["morale", "comfort"],
   },
   {
     id: "morale",
     term: "Morale",
     category: "personale",
-    summary: "Benessere psicologico della squadra (0–100). Influenza la resa effettiva durante il lavoro e il mantenimento delle prestazioni nei periodi intensi.",
-    impact: "Cresce con Comfort stanza (soglie 56 e 64), Angolo lettura (+3/+5), Sala giochi in coppia (+8/+12) e sedute nel Centro benessere (+6/+12, +10/+18 con padronanza).",
+    summary: "Indica quanto la squadra sta bene al lavoro (da 0 a 100). Persone serene rendono meglio e reggono meglio i periodi con tante consegne.",
+    tip: "Cura il comfort delle stanze e offri pause piacevoli come Angolo lettura, Sala giochi o sedute di recupero nel Centro benessere.",
+    numbers: "Comfort stanza ≥56/64: +1/+2 morale/sett. Angolo lettura: +3 (+5 padronanza). Sala giochi in coppia: +8 (+12 padronanza). Centro benessere: +6/+12 (+10/+18 padronanza).",
     related: ["comfort", "energia"],
   },
   {
     id: "comfort",
     term: "Comfort stanza",
     category: "personale",
-    summary: "Qualità ambientale di ogni stanza (0–100) ottenuta alternando arredi di categorie diverse; ripetere la stessa categoria dà rendimenti decrescenti.",
-    impact: "A 56 e 64 il personale assegnato alla stanza attiva recupera +1 e +2 morale a settimana. In aree comuni e pausa aggiunge fino a +4 morale extra a pausa.",
+    summary: "Quanto è accogliente e curata una stanza (da 0 a 100). Per alzarlo davvero conviene variare gli oggetti scelti invece di riempire tutto con lo stesso tipo di arredo.",
+    example: "Mettere una pianta, una lampada e un quadro rende la stanza molto più piacevole che mettere tre piante uguali una accanto all’altra.",
+    tip: "Superare quota 56 e 64 in una stanza attiva regala morale gratis al personale assegnato ogni settimana; in Sala relax e Mensa potenzia anche le pause.",
+    numbers: "Soglie comfort stanza attiva: 56 (+1 morale/sett.) e 64 (+2 morale/sett.). Bonus pausa nelle aree comuni/relax: fino a +4 morale. Ogni categoria ripetuta vale progressivamente meno.",
     related: ["morale", "arredi-supporti"],
   },
   {
     id: "abilita",
     term: "Abilità e Tratto",
     category: "personale",
-    summary: "Ogni dipendente ha un livello di abilità (1–6) e un tratto caratteriale legato al ruolo (Preciso, Svelto, Curioso, Calmo, Chiaro, Negoziatore).",
-    impact: "L’abilità sale con esperienza o formazione in Aula e fa crescere lo stipendio. Il tratto aggiunge un bonus gratuito e permanente sul proprio ambito.",
+    summary: "Ogni dipendente ha un livello di bravura (da 1 a 6) e un carattere che lo rende portato per qualcosa (Preciso, Svelto, Curioso, Calmo, Chiaro o Negoziatore).",
+    tip: "Scegli tratti adatti al reparto (es. Preciso in produzione o QC, Curioso in laboratorio) e forma in Aula chi deve fare un salto di qualità.",
+    numbers: "L’abilità sale con esperienza sul campo o corsi in Aula, ma aumenta anche lo stipendio settimanale. Il tratto resta attivo gratis per sempre.",
     related: ["specializzazione", "veterano"],
   },
   {
@@ -211,16 +258,18 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     term: "Specializzazione di reparto",
     aliases: ["Qualifica di reparto"],
     category: "personale",
-    summary: "Qualifica ottenibile in Aula di formazione tramite il Banco qualifiche (2 lezioni), legata a un reparto specifico del campus.",
-    impact: "Aggiunge +10% al contributo individuale nel reparto scelto (+15% con padronanza), lasciando invariati livello e stipendio. È distinta dalla Padronanza tecnica.",
+    summary: "Un breve corso in Aula che trasforma un dipendente in un esperto di un preciso reparto, facendolo rendere di più senza aumentarne lo stipendio.",
+    tip: "Assegnala agli operatori e agli analisti che passano più tempo nello stesso reparto. Non confonderla con la Padronanza tecnica delle tecnologie.",
+    numbers: "Richiede Banco qualifiche e 2 lezioni. Bonus: +10% contributo individuale nel reparto scelto (+15% con padronanza). Livello e stipendio restano invariati.",
     related: ["abilita", "padronanza", "veterano"],
   },
   {
     id: "veterano",
     term: "Specializzazione veterana",
     category: "personale",
-    summary: "Riconoscimento speciale che può attivarsi solo quando un dipendente raggiunge il livello 5 o 6 grazie all’esperienza sul campo.",
-    impact: "La formazione in Aula aumenta il livello di abilità, ma non assegna direttamente una Specializzazione veterana.",
+    summary: "Un riconoscimento speciale riservato a chi cresce davvero lavorando sul campo fino ai livelli più alti.",
+    tip: "I corsi in Aula velocizzano la crescita di livello, ma per ottenere la qualifica veterana serve esperienza reale nelle settimane di lavoro.",
+    numbers: "Può comparire solo alle promozioni per esperienza verso il livello 5 o 6.",
     related: ["abilita", "specializzazione"],
   },
 
@@ -230,33 +279,38 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     term: "Classi di contratto",
     aliases: ["Pilota", "Standard", "Scala", "Premium", "Sterile"],
     category: "contratti",
-    summary: "Identificano l’impianto e il livello di scala richiesti: Pilota (reattore base), Standard (50 L o GMP), Scala/Premium (Stabilità o GMP liv. 2 + HPLC) e Sterile (Suite sterile + flaconi).",
-    impact: "Le classi superiori pagano sensibilmente di più ma richiedono qualità più alta, più kW e attrezzature dedicate.",
-    related: ["tipi-contratto", "copertura"],
+    summary: "Dicono che tipo di impianto ti serve per produrre l’ordine: si parte da Pilota (il reattore piccolo), poi si sale a Standard, Scala/Premium e infine Sterile per i farmaci biologici.",
+    tip: "Non serve saltare subito ai contratti più grandi: costruisci la base prima di firmare ordini che chiedono nuovi impianti o più energia.",
+    numbers: "Pilota: reattore base. Standard: Reattore 50 L o Impianto GMP. Scala/Premium: Stabilità o GMP liv. 2 + HPLC. Sterile: Suite sterile + Loop PW + flaconi in Cella frigo.",
+    related: ["tipi-contratto", "copertura", "sigla-gmp"],
   },
   {
     id: "tipi-contratto",
     term: "Tipi di contratto",
     aliases: ["Ordinario", "Urgente", "Specialistico"],
     category: "contratti",
-    summary: "Definiscono la sfida commerciale: Ordinario (scadenza comoda), Urgente (margine stretto) e Specialistico (alta esigenza di qualità).",
-    impact: "L’Urgente premia del +25% ma fa perdere il bonus se arrivi tardi; lo Specialistico paga +30% ma richiede alta Copertura QC e rifiuta la corsia rapida.",
+    summary: "Dicono che tipo di sfida ti aspetta: Ordinario (tempi comodi), Urgente (paga di più se corri e consegni in tempo) e Specialistico (paga molto ma vuole controlli rigorosi).",
+    example: "Se il tuo campus è ancora piccolo, accetta prima gli Ordinari; passa agli Urgenti quando hai margine libero sulla linea.",
+    tip: "Controlla sempre l’affidabilità e i tempi stimati sulla scheda dell’offerta prima di firmare.",
+    numbers: "Urgente: bonus +25% perso se consegni in ritardo. Specialistico: +30% compenso, soglia qualità/copertura più alta e vietato in corsia rapida.",
     related: ["classi-contratto", "corsia-rapida", "copertura"],
   },
   {
     id: "rinnovo",
     term: "Rinnovo riservato e Fiducia",
     category: "contratti",
-    summary: "Chiudere un ordine senza scarti alza la fiducia del cliente. Con l’Agenda rinnovi in Direzione puoi prenotare il suo prossimo contratto sulla stessa linea.",
-    impact: "Un rinnovo riservato garantisce un premio del +5% sul compenso (+10% con padronanza) e ha precedenza fissa nella pianificazione delle linee.",
+    summary: "Se lavori bene senza scarti, i clienti si fidano di più di te. Con l’Agenda rinnovi in Direzione puoi già bloccare il loro prossimo ordine sulla stessa linea con un premio extra.",
+    tip: "Usa i rinnovi per assicurarti entrate regolari mentre pianifichi investimenti grossi come la ricerca o l’Impianto GMP.",
+    numbers: "Premio rinnovo: +5% sul compenso (+10% con padronanza Clienti ricorrenti). I rinnovi riservati hanno la precedenza in pianificazione.",
     related: ["reputazione", "classi-contratto"],
   },
   {
     id: "reputazione",
     term: "Reputazione",
     category: "contratti",
-    summary: "Credibilità pubblica di Aurelia presso clienti, ospedali e autorità (0–100). Sale con lotti puliti e audit del QC.",
-    impact: "Sostiene il valore delle offerte e la tenuta sul mercato; uno stop clinico toglie 4 punti di reputazione (2 con Farmacovigilanza attiva).",
+    summary: "La buona fama di Aurelia nel settore (da 0 a 100). Sale quando consegni lotti puliti o superi un audit di controllo qualità, e scende se qualcosa va storto negli studi clinici.",
+    tip: "Difendi la reputazione con un buon Laboratorio QC e, quando inizi la clinica, installa la Farmacovigilanza per ridurre eventuali danni.",
+    numbers: "Audit QC: +3 reputazione. Stop in uno studio clinico: −4 reputazione (−2 con Farmacovigilanza attiva).",
     related: ["rinnovo", "pipeline", "finanza-quote"],
   },
   {
@@ -264,17 +318,21 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     term: "Mantenimento fisso",
     aliases: ["Upkeep", "Costi fissi"],
     category: "contratti",
-    summary: "Uscita settimanale automatica che copre stipendi, corridoi, stanze e macchinari anche quando una linea non produce.",
-    impact: "Stanze +20% sul costo base per ogni livello oltre il 1°; macchinari = costo base × livello; corridoi = 400 €/casella. Controllalo prima di espandere.",
+    starter: true,
+    summary: "I soldi che escono automaticamente ogni settimana per stipendi, stanze, corridoi e macchine accese — anche quando la fabbrica è ferma senza ordini.",
+    example: "Costruire troppi corridoi vuoti o potenziare subito un grande impianto fa salire le spese fisse anche prima di incassare.",
+    tip: "Prima di espandere il campus o assumere, verifica nel Bilancio che gli incassi dei tuoi ordini coprano con margine i costi settimanali.",
+    numbers: "Stanze: +20% sul costo base per ogni livello oltre il 1°. Macchinari: costo mantenimento base × livello. Corridoi: 400 €/casella.",
     related: ["livelli-stanza", "finanza-quote"],
   },
   {
     id: "finanza-quote",
     term: "Quota fondatore e Quota di mercato",
     category: "contratti",
-    summary: "La Quota fondatore è la percentuale di proprietà che conservi dopo eventuali round di investimento; la Quota di mercato misura le vendite dei tuoi farmaci proprietari.",
-    impact: "Con Lancio globale il tetto di quota di mercato passa a 48% (54% con padronanza); il Logger GDP evita erosioni di quota fino a prezzo 130 anziché 120.",
-    related: ["pipeline", "licenza"],
+    summary: "La Quota fondatore è quanto possiedi ancora della tua azienda dopo eventuali round di finanziamento. La Quota di mercato è la fetta di vendite dei farmaci creati da Aurelia.",
+    tip: "Non diluire troppo la Quota fondatore se non serve davvero cassa; per i tuoi farmaci tieni d’occhio il prezzo per non perdere clienti.",
+    numbers: "Tetto quota di mercato: 48% con Lancio globale (54% con padronanza). Il Logger GDP protegge la quota fino a prezzo 130 invece di 120.",
+    related: ["pipeline", "licenza", "sigla-gdp-tmf"],
   },
 
   // Ricerca e tecnologie
@@ -283,16 +341,19 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     term: "Conoscenza",
     aliases: ["Punti conoscenza", "Scienza"],
     category: "ricerca",
-    summary: "Risorsa usata per sbloccare tecnologie e padronanze. Si genera nei Laboratori di ricerca senza progetto attivo e consegnando lotti puliti.",
-    impact: "LC-MS (+0,35 base/liv.), Archivio studi (+20%/+30% locale) e padronanza di Laboratorio di ricerca (+12%) aumentano la resa settimanale.",
+    summary: "I punti ricerca che servono per sbloccare nuove tecnologie e padronanze. Si accumulano consegnando lotti puliti e tenendo gli scienziati liberi da progetti.",
+    tip: "Se sei fermo nell’albero tecnologico, metti temporaneamente il Laboratorio di ricerca su conoscenza invece che su un nuovo farmaco.",
+    numbers: "Bonus: LC-MS (+0,35 base/liv.), Archivio studi (+20% locale, +30% con padronanza), padronanza Laboratorio di ricerca (+12%).",
     related: ["padronanza", "proposta-idee", "pipeline"],
   },
   {
     id: "padronanza",
     term: "Padronanza tecnica",
     category: "ricerca",
-    summary: "Secondo livello di investimento su una tecnologia già sbloccata: richiede l’uso reale sul campo (macchina accesa, corso o ordine completato) più cassa e conoscenza.",
-    impact: "Potenzia i numeri della tecnologia (badge Approfondita). È distinta dalla Specializzazione del personale in Aula.",
+    summary: "Un secondo potenziamento facoltativo per le tecnologie che hai già sbloccato: prima devi usarle davvero in gioco, poi puoi approfondirle per ottenere numeri migliori.",
+    example: "Non puoi comprare subito la padronanza di Analisi rapida: prima devi completare almeno un vero controllo con l’Analizzatore rapido.",
+    tip: "Apri il riepilogo Padronanze del campus nella pagina Tecnologie per vedere quali miglioramenti sono già pronti da acquistare.",
+    numbers: "Porta la scheda allo stato Approfondita. Investimento separato dallo sblocco base e distinto dalla Specializzazione del personale.",
     related: ["conoscenza", "specializzazione"],
   },
   {
@@ -300,24 +361,27 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     term: "Pipeline molecolare",
     aliases: ["Scoperta", "Lead", "Preclinica", "Fase I", "Fase II", "Fase III", "Dossier"],
     category: "ricerca",
-    summary: "Percorso di un farmaco di Aurelia: Scoperta → Lead → Preclinica → Brevetto → Fasi I/II/III → Dossier → Revisione (AIFA, EMA o FDA) → Lancio.",
-    impact: "Scoperta e Lead avvengono nel Laboratorio di ricerca, la Preclinica solo nel Lab preclinico, i trial nelle Unità cliniche e il Dossier in Affari regolatori.",
-    related: ["licenza", "proposta-idee", "finanza-quote"],
+    summary: "È il lungo viaggio per inventare un farmaco tutto di Aurelia: si parte dall’idea in laboratorio, si prova prima in provetta e poi sugli esseri umani, si prepara il dossier e lo si fa approvare per venderlo.",
+    tip: "Non serve fare tutto in una volta: puoi finanziare la ricerca usando i guadagni del conto terzi, oppure cedere in licenza la molecola dopo il brevetto.",
+    numbers: "Tappe: Scoperta → Lead (Lab ricerca) → Preclinica (Lab preclinico) → Brevetto → Fasi I/II/III (Unità cliniche) → Dossier (Affari regolatori) → Revisione AIFA/EMA/FDA → Lancio.",
+    related: ["licenza", "proposta-idee", "sigla-autorita"],
   },
   {
     id: "licenza",
     term: "Brevetto e Licenza",
     category: "ricerca",
-    summary: "Il brevetto protegge la molecola prima della clinica; la licenza permette di cederla subito a terzi incassando senza sostenere i costi e i rischi dei trial.",
-    impact: "Banco brevetti: −25% costo deposito (−12% extra con padronanza). Durata: 48 sett. (60 con padronanza Lancio globale). Padronanza Licensing: +8% sul ricavo.",
+    summary: "Il brevetto protegge la tua scoperta dai concorrenti. Una volta brevettata, puoi scegliere se portare avanti il farmaco da solo oppure cederlo in licenza per incassare subito senza rischi.",
+    tip: "La licenza è un’ottima mossa quando hai poca cassa o non vuoi ancora costruire le costose stanze cliniche.",
+    numbers: "Banco brevetti: −25% costo deposito (−12% extra con padronanza). Durata brevetto: 48 sett. (60 con padronanza Lancio globale). Padronanza Licensing: +8% sul ricavo.",
     related: ["pipeline", "finanza-quote"],
   },
   {
     id: "proposta-idee",
     term: "Lavagna idee",
     category: "ricerca",
-    summary: "Permette allo scienziato di preparare in 1 turno una proposta molecolare alternativa prima di avviare lo sviluppo.",
-    impact: "La nuova scoperta parte già dal 25% completato (37,5% con padronanza Ideazione). Il Portaschede segnala quando la proposta è pronta.",
+    summary: "Permette a uno scienziato di preparare in anticipo una proposta alternativa per il prossimo progetto, così quando inizi non parti da zero.",
+    tip: "Utile nei momenti in cui il laboratorio non ha ancora fondi per lanciare una nuova molecola ma vuoi comunque guadagnare terreno.",
+    numbers: "Impiega 1 turno di laboratorio e fa partire la nuova scoperta al 25% (37,5% con padronanza Ideazione).",
     related: ["conoscenza", "pipeline"],
   },
 
@@ -327,8 +391,11 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     term: "Energia elettrica (kW)",
     aliases: ["Sovraccarico", "Quadro consumi"],
     category: "campus",
-    summary: "Bilancio tra la potenza fornita dalla rete/Centralina e la somma dei kW assorbiti dalle macchine installate.",
-    impact: "In sovraccarico le macchine più pesanti si spengono; con il Quadro consumi scegli la priorità delle stanze (il Simulatore resta sempre ultimo). Padronanza Monitoraggio: +1 kW.",
+    starter: true,
+    summary: "La corrente disponibile per tenere accese macchine e laboratori. Se installi troppi macchinari rispetto ai kW disponibili, il campus va in sovraccarico e qualcosa si spegne.",
+    example: "In caso di mancanza di corrente, un macchinario importante potrebbe spegnersi da solo: con il Quadro consumi scegli tu chi ha la priorità.",
+    tip: "Costruisci la Centralina prima di aprire l’Impianto GMP e usa Trasformatore o Gruppo elettrogeno per avere sempre un piccolo margine di sicurezza.",
+    numbers: "Trasformatore: 10 kW × liv. strumento × liv. Centralina (fino a 90 kW). Gruppo elettrogeno: 8 kW × liv. strumento (fino a 24 kW). Padronanza Monitoraggio: +1 kW. Il Simulatore viene spento per primo.",
     related: ["livelli-stanza", "collegamento"],
   },
   {
@@ -336,33 +403,118 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     term: "Collegamento alla rete",
     aliases: ["Corridoio", "Scollegata"],
     category: "campus",
-    summary: "Ogni stanza deve toccare con la propria porta un corridoio collegato alla Direzione per ricevere personale, energia e materiali.",
-    impact: "Una stanza scollegata non lavora e non eroga alcun bonus di qualità o comfort, ma continua a generare costi fissi finché non la colleghi o demolisci.",
+    summary: "Ogni stanza deve avere la porta attaccata a un corridoio che arriva fino alla Direzione: è la strada che usano persone, corrente e materiali.",
+    tip: "Se vedi il cartello Scollegata, apri la scheda della stanza e usa il pulsante rapido per costruire il tratto di corridoio mancante.",
+    numbers: "Una stanza scollegata non produce né dà bonus di qualità o comfort, ma paga comunque il mantenimento settimanale.",
     related: ["tratte", "mantenimento"],
   },
   {
     id: "livelli-stanza",
     term: "Livelli stanza e attrezzature",
     category: "campus",
-    summary: "I potenziamenti di stanza (liv. 1–3) e di macchina sono investimenti separati e con effetti distinti da reparto a reparto.",
-    impact: "Linee: +5–6% velocità/liv. e +1 posto al 3°; Magazzino/Cella frigo/Centralina moltiplicano Scaffali, Freezer e Trasformatore. Alcuni livelli richiedono una macchina specifica.",
+    summary: "Puoi potenziare sia l’involucro della stanza (livelli 1–3) sia le singole macchine dentro di essa, con vantaggi diversi a seconda del reparto.",
+    example: "Alzare il livello del Magazzino moltiplica la capienza di tutti gli Scaffali dentro; alzare la Direzione aumenta quante persone puoi assumere.",
+    tip: "Leggi sempre il riepilogo sotto il pulsante di potenziamento: alcune stanze chiedono prima una macchina precisa (es. Cappa o Allarme temperatura).",
+    numbers: "Linee: ~+5–6% velocità/liv. e +1 posto al 3°. Magazzino, Cella frigo e Centralina moltiplicano Scaffali, Freezer e Trasformatore. Ogni livello stanza aggiunge +20% al suo mantenimento base.",
     related: ["mantenimento", "tetto-personale", "materiali"],
   },
   {
     id: "tetto-personale",
     term: "Tetto del personale",
     category: "campus",
-    summary: "Numero massimo di dipendenti assumibili contemporaneamente nel campus, fissato dal livello della Direzione.",
-    impact: "Formula: 4 + 3 × livello Direzione (7 al liv. 1, 10 al liv. 2, 13 al liv. 3). Potenziare la Direzione è il modo per far crescere la squadra.",
+    starter: true,
+    summary: "Il numero massimo di persone che puoi assumere nello stesso momento. Dipende dal livello della Direzione.",
+    tip: "Se hai già assunto il massimo consentito e ti serve un nuovo operatore o analista, potenzia la Direzione dalla mappa.",
+    numbers: "Formula: 4 + 3 × livello Direzione (7 al liv. 1, 10 al liv. 2, 13 al liv. 3).",
     related: ["livelli-stanza", "mantenimento"],
   },
   {
     id: "arredi-supporti",
     term: "Arredi, indicatori e decori",
     category: "campus",
-    summary: "I 45 oggetti da parete o pavimento sono divisi in tre famiglie: Comfort (peso > 0), Indicatori/Supporti (1.500 €, funzioni di lettura stanza) e Solo estetici (750 €).",
-    impact: "Solo gli arredi con peso > 0 alzano il Comfort; la Lavagna SOP inox aggiunge anche +1 qualità obiettivo per GMP/Lab attivo (max +2).",
+    summary: "Non tutti gli oggetti decorativi fanno la stessa cosa: alcuni alzano il comfort della stanza, altri sono comodi pannelli informativi da parete e altri servono solo a rendere il campus più bello.",
+    tip: "Leggi l’etichetta in basso su ogni card: Comfort alza il morale, Indicatore/Supporto mostra dati utili nella scheda, Solo estetico personalizza lo spazio senza effetti.",
+    numbers: "9 arredi di comfort (peso > 0), 16 supporti/indicatori da 1.500 € (peso 0), 20 decori estetici da 750 € (peso 0). Solo la Lavagna SOP inox alza anche la qualità obiettivo (+1 per GMP/Lab attivo, max +2).",
     related: ["comfort", "qualita"],
+  },
+
+  // Sigle del settore
+  {
+    id: "sigla-gmp",
+    term: "GMP · Buone Pratiche",
+    aliases: ["GMP", "Good Manufacturing Practice"],
+    category: "sigle",
+    summary: "Sono le regole di ordine, pulizia e controllo richieste per produrre medicinali sicuri in scala industriale.",
+    tip: "In gioco indicano il passaggio dalla piccola officina pilota al vero Impianto GMP e allo Spogliatoio.",
+    related: ["qualita", "ingressi-controllati", "classi-contratto"],
+  },
+  {
+    id: "sigla-qc",
+    term: "QC · Controllo Qualità",
+    aliases: ["QC", "Quality Control"],
+    category: "sigle",
+    summary: "Il laboratorio che controlla ogni lotto finito prima che esca dalla fabbrica, per assicurarsi che sia puro ed efficace.",
+    tip: "Senza un Laboratorio QC con personale e strumenti accesi, i lotti non vengono mai rilasciati e non incassi.",
+    related: ["copertura", "capacita-qc", "lotto"],
+  },
+  {
+    id: "sigla-api",
+    term: "API · Principio Attivo",
+    aliases: ["API", "Active Pharmaceutical Ingredient"],
+    category: "sigle",
+    summary: "È l’ingrediente vero del farmaco — cioè la sostanza che cura — distinta da solventi ed eccipienti che servono solo a prepararlo.",
+    tip: "Conservalo sugli Scaffali del Magazzino: è quasi sempre la materia prima più costosa di un ordine.",
+    related: ["materiali"],
+  },
+  {
+    id: "sigla-hplc",
+    term: "HPLC · Analizzatore chimico",
+    aliases: ["HPLC"],
+    category: "sigle",
+    summary: "Uno strumento molto preciso del Laboratorio QC che misura la purezza e la composizione di un campione.",
+    tip: "È il modo più rapido per far salire insieme capacità di rilascio, Qualità obiettivo e Copertura QC.",
+    numbers: "Ogni livello: +1,25 u./sett. di controllo, +7 Copertura QC e +4 Qualità obiettivo.",
+    related: ["copertura", "capacita-qc", "qualita"],
+  },
+  {
+    id: "sigla-cip",
+    term: "CIP · Lavaggio automatico",
+    aliases: ["CIP", "Clean-in-Place"],
+    category: "sigle",
+    summary: "Un sistema che lava i serbatoi dell’Impianto GMP dall’interno senza doverli smontare ogni volta.",
+    tip: "Installalo appena apri l’Impianto GMP: taglia il rischio di scarti ed è richiesto per portare la stanza al livello 2.",
+    numbers: "Consuma 2 kW e riduce il rischio scarti di 4 punti percentuali sulla propria linea.",
+    related: ["rischio-scarti", "livelli-stanza"],
+  },
+  {
+    id: "sigla-acque",
+    term: "PW e WFI · Acque purificate",
+    aliases: ["PW", "WFI", "Loop PW", "Loop WFI"],
+    category: "sigle",
+    summary: "Due gradi di acqua ultra-pulita usata nei farmaci sterili. La PW (acqua purificata) è il minimo obbligatorio; la WFI (per preparazioni iniettabili) è ancora più pura.",
+    tip: "Costruisci la stanza Acque prima della Suite sterile: senza il Loop PW la suite non parte, mentre il Loop WFI la fa girare più veloce.",
+    numbers: "Loop WFI attivo: +10% velocità Suite sterile (+5% aggiuntivo con padronanza Acque).",
+    related: ["velocita-linea", "classi-contratto"],
+  },
+  {
+    id: "sigla-autorita",
+    term: "AIFA, EMA e FDA · Autorità",
+    aliases: ["AIFA", "EMA", "FDA"],
+    category: "sigle",
+    summary: "Gli enti pubblici che controllano il dossier finale di un farmaco prima di lasciarlo vendere: AIFA (Italia), EMA (Europa) e FDA (Stati Uniti).",
+    tip: "AIFA è veloce ma più piccola; FDA è la più severa e richiede la Serializzazione, ma se approva aumenta molto la tua quota di mercato.",
+    numbers: "Revisione base: AIFA 6 sett., EMA 10 sett., FDA 12 sett. Archivio dossier liv. 2 riduce di 2 sett., padronanza Affari regolatori di 1 sett.",
+    related: ["pipeline", "finanza-quote"],
+  },
+  {
+    id: "sigla-gdp-tmf",
+    term: "GDP, IMP e TMF · Logistica e archivi",
+    aliases: ["GDP", "IMP", "TMF"],
+    category: "sigle",
+    summary: "Tre sigle della fase avanzata: GDP riguarda il trasporto sicuro dei farmaci pronti; IMP sono le scorte riservate ai test clinici; TMF è l’archivio ordinato di tutte le prove della fase III.",
+    tip: "Non preoccuparti di queste sigle all’inizio: ti serviranno solo quando entrerai nella clinica avanzata e nel lancio globale.",
+    numbers: "TMF obbligatorio per Fase III; IMP consuma 1 API/sett. in Fasi II/III; Logger GDP protegge la quota fino a prezzo 130 invece di 120.",
+    related: ["pipeline", "finanza-quote"],
   },
 ];
 
@@ -380,17 +532,22 @@ export function glossaryEntry(id: GlossaryTermId): GlossaryEntry | undefined {
 
 export function filterGlossary(
   query: string,
-  category: GlossaryCategory | "all",
+  filter: GlossaryFilter,
 ): readonly GlossaryEntry[] {
   const term = normalizeText(query);
   return GLOSSARY.filter((entry) => {
-    if (category !== "all" && entry.category !== category) return false;
+    if (filter === "starter" && !entry.starter) return false;
+    if (filter !== "all" && filter !== "starter" && entry.category !== filter) {
+      return false;
+    }
     if (!term) return true;
     const haystack = [
       entry.term,
       ...(entry.aliases ?? []),
       entry.summary,
-      entry.impact,
+      entry.example ?? "",
+      entry.tip,
+      entry.numbers ?? "",
     ]
       .map(normalizeText)
       .join(" ");
