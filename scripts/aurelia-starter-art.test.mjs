@@ -207,22 +207,37 @@ test("deterministic garden variants stay on their own tile",()=>{
     }
   }
 });
-test("perimeter furniture never occupies playable grid; instanced batch has bounded draws",()=>{
-  const parts=perimeterLayout(48,38.4);
-  assert.deepEqual(parts,perimeterLayout(48,38.4));
-  for(const p of parts){
-    const rx=(Math.abs(Math.cos(p.angle))*p.sx+Math.abs(Math.sin(p.angle))*p.sz)/2;
-    const rz=(Math.abs(Math.sin(p.angle))*p.sx+Math.abs(Math.cos(p.angle))*p.sz)/2;
-    assert.ok(Math.abs(p.x)-rx>=24||Math.abs(p.z)-rz>=19.2,"perimeter stays outside playable grid");
+test("perimeter furniture never occupies playable grid, roads, parking or utility yard; instanced batch has bounded draws",()=>{
+  for(const [w,d] of [[48,38.4],[76.8,57.6]]){
+    const parts=perimeterLayout(w,d);
+    const plan=exteriorSitePlan(w,d);
+    assert.deepEqual(parts,perimeterLayout(w,d));
+    const blocks=[
+      {name:"grid",x0:-w/2,x1:w/2,z0:-d/2,z1:d/2},
+      {name:"southRoad",x0:-w/2-12,x1:w/2+12,z0:plan.roadZ-2.7,z1:plan.roadZ+2.7},
+      {name:"eastRoad",x0:w/2+1.5,x1:w/2+6.9,z0:-d/2-12,z1:d/2+12},
+      {name:"parking",x0:plan.parking.x-plan.parking.width/2,x1:plan.parking.x+plan.parking.width/2,z0:plan.parking.z-plan.parking.depth/2,z1:plan.parking.z+plan.parking.depth/2},
+      {name:"driveway",x0:plan.driveway.x-plan.driveway.width/2,x1:plan.driveway.x+plan.driveway.width/2,z0:plan.driveway.z-plan.driveway.depth/2,z1:plan.driveway.z+plan.driveway.depth/2},
+      {name:"utilities",x0:plan.utilities.x-plan.utilities.width/2,x1:plan.utilities.x+plan.utilities.width/2,z0:plan.utilities.z-plan.utilities.depth/2,z1:plan.utilities.z+plan.utilities.depth/2},
+    ];
+    for(const p of parts){
+      const rx=(Math.abs(Math.cos(p.angle))*p.sx+Math.abs(Math.sin(p.angle))*p.sz)/2;
+      const rz=(Math.abs(Math.sin(p.angle))*p.sx+Math.abs(Math.cos(p.angle))*p.sz)/2;
+      for(const b of blocks){
+        const hitX=p.x+rx>b.x0+.01&&p.x-rx<b.x1-.01;
+        const hitZ=p.z+rz>b.z0+.01&&p.z-rz<b.z1-.01;
+        assert.ok(!(hitX&&hitZ),`(${w}x${d}) ${p.part} at (${p.x.toFixed(2)},${p.z.toFixed(2)}) overlaps ${b.name}`);
+      }
+    }
+    const root=createLandscape(parts,"test-landscape");
+    try{
+      assert.ok(parts.length>150);
+      assert.ok(root.children.length<=12);
+      assert.equal(root.children.reduce((sum,m)=>sum+m.count,0),parts.length);
+      assert.ok(root.children.every(m=>m.isInstancedMesh&&m.instanceColor&&m.boundingSphere));
+      assert.deepEqual(createLandscape([],"empty").children,[]);
+    }finally{root.children.forEach(m=>{m.dispose();m.geometry.dispose();m.material.dispose();});}
   }
-  const root=createLandscape(parts,"test-landscape");
-  try{
-    assert.ok(parts.length>150);
-    assert.ok(root.children.length<=12);
-    assert.equal(root.children.reduce((sum,m)=>sum+m.count,0),parts.length);
-    assert.ok(root.children.every(m=>m.isInstancedMesh&&m.instanceColor&&m.boundingSphere));
-    assert.deepEqual(createLandscape([],"empty").children,[]);
-  }finally{root.children.forEach(m=>{m.dispose();m.geometry.dispose();m.material.dispose();});}
 });
 
 import { exteriorSitePlan, createEntrance, createParking, createUtilityYard } from "../src/tycoon/art/exteriorArchitecture.ts";
