@@ -46,12 +46,9 @@ import { syncStaffPlayback, advanceStaffPlayback, displayedStaffPose, activeRest
 import { roomActivity, corridorRoute } from "@/tycoon/engine/activity";
 import {
   grassTexture,
-  grassBumpTexture,
   paverTexture,
-  paverBumpTexture,
   asphaltTexture,
   roomFinishTexture,
-  roomFinishBumpTexture,
   roomPerimeterAoTexture,
   concreteTexture,
   skyTexture,
@@ -1507,8 +1504,6 @@ export class ThreeCampus {
     const grassTex = withRepeat(grassTexture(), 36, 36);
     const grassMat = new THREE.MeshStandardMaterial({
       map: grassTex,
-      bumpMap: withRepeat(grassBumpTexture(), 36, 36),
-      bumpScale: 0.022,
       roughness: 0.88,
       metalness: 0.02,
     });
@@ -1601,8 +1596,6 @@ export class ThreeCampus {
     const paverTex = withRepeat(paverTexture(), 1, 1);
     const matOwnedLot = new THREE.MeshStandardMaterial({
       map: paverTex,
-      bumpMap: withRepeat(paverBumpTexture(), 1, 1),
-      bumpScale: 0.018,
       color: 0xF3ECE0,
       roughness: 0.72,
       metalness: 0.02,
@@ -1610,8 +1603,6 @@ export class ThreeCampus {
     const gardenTex = withRepeat(grassTexture(), 1.5, 1.5);
     const matGarden = new THREE.MeshStandardMaterial({
       map: gardenTex,
-      bumpMap: withRepeat(grassBumpTexture(), 1.5, 1.5),
-      bumpScale: 0.02,
       color: 0x7CC455,
       roughness: 0.86,
       metalness: 0.02,
@@ -1619,8 +1610,6 @@ export class ThreeCampus {
     const unownedTex = withRepeat(grassTexture(), 1, 1);
     const matUnowned = new THREE.MeshStandardMaterial({
       map: unownedTex,
-      bumpMap: withRepeat(grassBumpTexture(), 1, 1),
-      bumpScale: 0.02,
       color: 0x63A845,
       roughness: 0.88,
       metalness: 0.02,
@@ -2011,13 +2000,9 @@ export class ThreeCampus {
     // Functional matte finish; diagnostic overlays retain a neutral resin base.
     const floorFinish=roomFloorFinish(room.type,this.overlayMode==="normal");
     const finishTex=withRepeat(roomFinishTexture(floorFinish.finish),Math.max(1,room.w),Math.max(1,room.h));
-    const finishBump=withRepeat(roomFinishBumpTexture(floorFinish.finish),Math.max(1,room.w),Math.max(1,room.h));
-    const bumpScale=floorFinish.finish==="timber"?.022:floorFinish.finish==="rubber"?.024:floorFinish.finish==="industrial"?.018:floorFinish.finish==="terrazzo"?.012:floorFinish.finish==="vinyl"?.010:.008;
     const floorGeo = new THREE.BoxGeometry(roomW * 0.98, 0.16, roomD * 0.98);
     const floorMat = new THREE.MeshStandardMaterial({
       map: finishTex,
-      bumpMap: finishBump,
-      bumpScale,
       ...(this.overlayMode==="normal"?{aoMap:roomPerimeterAoTexture(),aoMapIntensity:.92}:{}),
       color: floorColor,
       emissive: emissiveColor,
@@ -2198,20 +2183,23 @@ export class ThreeCampus {
     pad.receiveShadow = true;
     slotGroup.add(pad);
 
-    // 2. Slim L-shaped brushed-teal corner markers
+    // 2. Slim L-shaped brushed-teal corner markers (single instanced draw)
     const cornerMat = new THREE.MeshStandardMaterial({ color: 0x298A82, roughness: 0.36, metalness: 0.28 });
+    const corners = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), cornerMat, 8);
     const barLen = 0.20, barW = 0.044, barH = 0.018;
-    const armX = new THREE.BoxGeometry(barLen, barH, barW);
-    const armZ = new THREE.BoxGeometry(barW, barH, barLen);
+    const m = new THREE.Matrix4();
+    let idx = 0;
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
-        const edgeX = new THREE.Mesh(armX, cornerMat);
-        edgeX.position.set(sx * (0.44 - barLen / 2 + barW / 2), 0.020, sz * 0.44);
-        const edgeZ = new THREE.Mesh(armZ, cornerMat);
-        edgeZ.position.set(sx * 0.44, 0.020, sz * (0.44 - barLen / 2 + barW / 2));
-        slotGroup.add(edgeX, edgeZ);
+        m.makeScale(barLen, barH, barW).setPosition(sx * (0.44 - barLen / 2 + barW / 2), 0.020, sz * 0.44);
+        corners.setMatrixAt(idx++, m);
+        m.makeScale(barW, barH, barLen).setPosition(sx * 0.44, 0.020, sz * (0.44 - barLen / 2 + barW / 2));
+        corners.setMatrixAt(idx++, m);
       }
     }
+    corners.instanceMatrix.needsUpdate = true;
+    corners.computeBoundingSphere();
+    slotGroup.add(corners);
 
     // 3. Clean slender centered plus icon (static when paused)
     const plusMat = new THREE.MeshStandardMaterial({ color: 0x24857E, roughness: 0.42, metalness: 0.16 });

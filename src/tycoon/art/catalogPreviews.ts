@@ -10,7 +10,6 @@ import { createProgramArt } from "./programArtAsset";
 import { createStaffRig,poseStaffRig,STAFF_RIG_VERSION } from "./staffRig";
 import type { StaffAttire } from "./staffAttire";
 import {staffIdentity} from "./staffIdentity";
-import {createCampusEnvironment} from "./campusLighting";
 type StaffPortraitSpec={id:string;name:string;role:Role;attire:StaffAttire};
 export const STAFF_PORTRAIT_VERSION=2;
 
@@ -20,8 +19,7 @@ const pending=new Map<string,Promise<string|undefined>>();
 let queue:Promise<unknown>=Promise.resolve();
 let unavailable=false;
 let activeRenderer:THREE.WebGLRenderer|undefined;
-let activeEnv:THREE.WebGLRenderTarget|undefined;
-function releaseRenderer(){const e=activeEnv;activeEnv=undefined;e?.dispose();const r=activeRenderer;activeRenderer=undefined;if(r){r.dispose();r.forceContextLoss();}}
+function releaseRenderer(){const r=activeRenderer;activeRenderer=undefined;if(r){r.dispose();r.forceContextLoss();}}
 const MAX_CACHE=64;
 export const hasCatalogPreview=(id:string)=>hasStarterAsset(id)||hasProductionAsset(id);
 export function catalogPreview(id:string):Promise<string|undefined>{
@@ -97,10 +95,8 @@ async function renderPreview(id:string,room?:RoomDef,portrait?:PortraitSpec,prog
  try{
   if(!asset)return;
   try{renderer=activeRenderer??(activeRenderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true,powerPreference:"low-power"}));}catch{unavailable=true;return;}
-  if(!activeEnv)activeEnv=createCampusEnvironment(renderer);
-  scene.environment=activeEnv.texture;scene.environmentIntensity=.28;
   renderer.setPixelRatio(1);renderer.setSize(illustrated?192:PREVIEW_WIDTH,illustrated?192:PREVIEW_HEIGHT,false);
-  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;
+  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
   const box=new THREE.Box3().setFromObject(asset.root),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
   const half=room?Math.hypot(size.x,size.z)*.444:staff ? .32:illustrated?Math.max(.78,size.y*.67,Math.hypot(size.x,size.z)*.57):Math.max(1.3,size.y*.67,Math.hypot(size.x,size.z)*.58);

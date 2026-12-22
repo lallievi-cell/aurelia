@@ -123,9 +123,13 @@ export function createCampusLighting(scene:THREE.Scene){
       renderer.shadowMap.autoUpdate=false;
       renderer.shadowMap.needsUpdate=size>0;
       renderer.toneMappingExposure=LIGHT_RIG.exposure;
-      if(typeof (renderer as unknown as {compile?:unknown}).compile==="function"&&(!envTarget||force)){
-        envTarget?.dispose();
-        envTarget=createCampusEnvironment(renderer);
+      if(size===0){
+        scene.environment=null;
+      }else if(typeof (renderer as unknown as {compile?:unknown}).compile==="function"){
+        if(!envTarget||force){
+          envTarget?.dispose();
+          envTarget=createCampusEnvironment(renderer);
+        }
         scene.environment=envTarget.texture;
         scene.environmentIntensity=LIGHT_RIG.environmentIntensity;
       }
