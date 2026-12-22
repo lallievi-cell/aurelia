@@ -14,6 +14,7 @@
 .decor-shelf .decor-action{margin-top:auto;display:block;padding:6px;border-radius:9px;background:#215b50;color:white;font-size:12px;width:100%}
 .decor-shelf button:disabled .decor-action{background:#eee5d4;color:#79542b}
 .decor-shelf small{font-size:12px;font-weight:500;line-height:1.3}
+.decor-shelf .decor-blurb{font-size:11px;font-weight:450;line-height:1.3;color:#4f6860;overflow-wrap:anywhere}
 .decor-shelf strong{margin-top:9px}
 .decor-filters{display:flex;gap:4px}
 .decor-filters button{flex:1;min-height:44px;padding:4px;border-radius:11px;background:#e6eadf;font-size:13px;font-weight:700;color:#315b50}

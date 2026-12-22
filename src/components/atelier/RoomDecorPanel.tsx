@@ -121,9 +121,10 @@ export function RoomDecorPanel({
               <strong>{item.name}</strong>
               <span className="decor-price">{euro(item.cost)}</span>
               <small>{item.placement === "wall" ? "Parete" : "Pavimento"} · {item.category}</small>
+              <span className="decor-blurb">{item.blurb}</span>
               <span className="decor-action">
                 {block || <>
-                  {delta ? `+${delta} comfort` : "Comfort invariato"}
+                  {delta ? `+${delta} comfort` : item.weight === 0 ? (item.id === "leggio-riviste" ? "Supporto stanza" : item.cost >= 1500 ? "Indicatore stanza" : "Solo estetico") : "Categoria satura"}
                   {qualityGain && " · +1 qualità"}
                 </>}
               </span>
