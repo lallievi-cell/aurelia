@@ -5067,30 +5067,36 @@ test("M4b.3.2 · Chiarezza testi, potenziamenti, padronanze e dossier arredi",()
   }
 });
 
-test("M4b.3.3 · Glossario del campus completo e coerente",()=>{
+test("M4b.3.4 · Glossario a schermo intero accessibile, sigle e filtro Per iniziare",()=>{
   const glossary=load("src/tycoon/engine/glossary.ts");
-  assert.ok(glossary.GLOSSARY.length>=30,`Expected >=30 glossary entries, got ${glossary.GLOSSARY.length}`);
+  assert.ok(glossary.GLOSSARY.length>=40,`Expected >=40 glossary entries, got ${glossary.GLOSSARY.length}`);
   const ids=new Set();
   const categories=new Set();
   const forbidden=/campus esteso|vecchi contratti|con specializzazione|sarà un servizio dedicato|\*/i;
+  const formulaInSummary=/×|converge|rendimenti decrescenti|macchine accumulate/i;
   for(const entry of glossary.GLOSSARY){
     assert.ok(!ids.has(entry.id),`Duplicate glossary id ${entry.id}`);
     ids.add(entry.id);
     categories.add(entry.category);
-    assert.ok(entry.term.length>2&&entry.summary.length>15&&entry.impact.length>15,`Incomplete entry ${entry.id}`);
-    assert.ok(!forbidden.test(entry.summary)&&!forbidden.test(entry.impact)&&!forbidden.test(entry.term),`Forbidden jargon or markdown asterisk in glossary ${entry.id}`);
+    assert.ok(entry.term.length>2&&entry.summary.length>20&&entry.tip.length>15,`Incomplete entry ${entry.id}`);
+    assert.ok(!forbidden.test(entry.summary)&&!forbidden.test(entry.tip)&&!forbidden.test(entry.term)&&!forbidden.test(entry.numbers??""),`Forbidden jargon or markdown asterisk in glossary ${entry.id}`);
+    assert.ok(!formulaInSummary.test(entry.summary),`Technical formula leaked into plain summary for ${entry.id}: ${entry.summary}`);
   }
   assert.equal(categories.size,glossary.GLOSSARY_CATEGORIES.length);
+  assert.ok(glossary.GLOSSARY.filter(e=>e.category==="sigle").length>=8,"Expected >=8 acronym entries");
+  assert.ok(glossary.GLOSSARY.filter(e=>e.starter).length>=8,"Expected >=8 starter entries");
   for(const entry of glossary.GLOSSARY){
     for(const rel of entry.related??[]){
       assert.notEqual(rel,entry.id,`Self-referential related link in ${entry.id}`);
       assert.ok(ids.has(rel),`Missing related term ${rel} referenced by ${entry.id}`);
     }
   }
+  assert.ok(glossary.filterGlossary("","starter").every(e=>e.starter===true));
   assert.ok(glossary.filterGlossary("affidabilità","all").some(e=>e.id==="copertura"));
+  assert.ok(glossary.filterGlossary("hplc","all").some(e=>e.id==="sigla-hplc"));
+  assert.ok(glossary.filterGlossary("gmp","sigle").some(e=>e.id==="sigla-gmp"));
   assert.ok(glossary.filterGlossary("padronanza","ricerca").some(e=>e.id==="padronanza"));
   assert.ok(glossary.filterGlossary("","qualita").every(e=>e.category==="qualita"));
-  assert.ok(glossary.filterGlossary("","qualita").length>=5);
 });
 
 

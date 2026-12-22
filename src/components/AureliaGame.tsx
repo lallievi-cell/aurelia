@@ -29,7 +29,7 @@ import { equipmentEvents } from "@/tycoon/art/equipmentEvents";
 import { RoomSupplyPanel } from "./atelier/RoomSupplyPanel";
 import { RoomAccessPanel } from "./atelier/RoomAccessPanel";
 import { RoomDecorPanel } from "./atelier/RoomDecorPanel";
-import { CampusGlossary, GlossaryLink } from "./atelier/CampusGlossary";
+import { CampusGlossaryModal, CampusGlossaryTrigger, GlossaryLink } from "./atelier/CampusGlossary";
 import type { GlossaryTermId } from "@/tycoon/engine/glossary";
 import { AtelierBuildCatalog } from "./atelier/AtelierBuildCatalog";
 import { ParcelDossier } from "./atelier/ParcelDossier";
@@ -261,7 +261,8 @@ export function AureliaGame() {
   const [armReset, setArmReset] = useState(false);
   const [showGuide,setShowGuide]=useState(false);
   const [glossaryTerm,setGlossaryTerm]=useState<GlossaryTermId|null>(null);
-  const openGlossary=(term:GlossaryTermId)=>{setGlossaryTerm(term);setShowGuide(true);};
+  const [glossaryOpen,setGlossaryOpen]=useState(false);
+  const openGlossary=(term?:GlossaryTermId)=>{setGlossaryTerm(term??null);setGlossaryOpen(true);setShowGuide(false);};
   const [viewMode, setViewMode] = useState<"3d" | "2d">("3d");
   const [journeyId,setJourneyId]=useState<string|null>(null);
   const journey=game&&selectedMember&&tab==="map"&&viewMode==="3d"&&!cell&&!roomId?staffJourney(game,selectedMember):null;
@@ -330,6 +331,7 @@ export function AureliaGame() {
       if(e.repeat)return;
       if(e.key==="Escape"){
         if(gameRef.current?.pendingDecision)return;
+        if(glossaryOpen){setGlossaryOpen(false);setGlossaryTerm(null);e.preventDefault();return;}
         if(e.target instanceof HTMLElement&&(e.target.matches("input,textarea,select")||e.target.isContentEditable))return;
         if(showGuide){setShowGuide(false);setGlossaryTerm(null);e.preventDefault();return;}
         if(tab!=="map"){setTab("map");e.preventDefault();return;}
@@ -353,7 +355,7 @@ export function AureliaGame() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [showGuide,tab,movingRoomId,roomId,cell,staffId,activeResize,showingRoutes]);
+  }, [glossaryOpen,showGuide,tab,movingRoomId,roomId,cell,staffId,activeResize,showingRoutes]);
 
   // One authoritative tick per timeout. Never catch up after a hidden tab or pause.
   const simulationBlocked=!canAdvance(game);
@@ -801,11 +803,18 @@ export function AureliaGame() {
                 {choice.blocked&&<span className="block text-xs text-amber">{choice.blocked}</span>}
               </button>)}
             </div>}
-            <CampusGlossary activeTerm={glossaryTerm} onSelectTerm={setGlossaryTerm} />
+            <CampusGlossaryTrigger onOpen={() => openGlossary()} />
             <section data-testid="audio-settings" className="aurelia-audio-settings"><h3>Audio del campus</h3><div className="aurelia-audio-buttons"><AtelierCommand aria-pressed={audio.muted} onClick={()=>changeAudio({...audio,muted:!audio.muted})}>{audio.muted?"Audio disattivato":"Audio attivo"}</AtelierCommand><AtelierCommand aria-pressed={audio.ambient} onClick={()=>changeAudio({...audio,ambient:!audio.ambient})}>Ambiente {audio.ambient?"attivo":"disattivato"}</AtelierCommand></div><label>Volume <strong>{Math.round(audio.volume*100)}%</strong><input type="range" min="0" max="100" step="5" aria-label="Volume audio" value={Math.round(audio.volume*100)} onChange={e=>changeAudio({...audio,volume:Number(e.target.value)/100})}/></label></section>
             {game.log.length>0&&<p className="mt-2 text-xs text-mist">Ultima notizia: {game.log[0]?.text}</p>}
           </section>
         )}
+
+        <CampusGlossaryModal
+          open={glossaryOpen}
+          activeTerm={glossaryTerm}
+          onSelectTerm={setGlossaryTerm}
+          onClose={() => { setGlossaryOpen(false); setGlossaryTerm(null); }}
+        />
 
         {tab === "map" && viewMode === "2d" ? (
           <div className="absolute right-3 bottom-3 flex flex-col gap-2">

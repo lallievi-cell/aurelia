@@ -1,6 +1,14 @@
+## 2026-12-22 — M4b.3.4 · Glossario a schermo intero (Atlante) e testi accessibili
+
+Base main efd5921 dopo [PR 200](https://github.com/lallievi-cell/aurelia/pull/200) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50990880986). Ramo aurelia-v2/m4b3-glossary-fullscreen. Verificare PR e Pages della M4b.3.4 alla ripresa.
+
+**Prova** — Apri `Guida e risorse` (`i`) → card `Glossario e guida del campus` (`Apri →`), oppure qualsiasi link contestuale `?` in stanza, Laboratorio QC, Ambiente e decoro, Tecnologie o Offerte. Si apre l’Atlante a schermo intero (layout indice + scheda di lettura su desktop, elenco / scheda con `Torna all’elenco` su mobile), filtro iniziale *Per iniziare* (9 basi), 7 categorie tra cui *Sigle del settore* (`GMP`, `QC`, `API`, `HPLC`, `CIP`, `PW/WFI`, `AIFA/EMA/FDA`, `GDP/IMP/TMF`) e sezioni *In parole semplici*, *Esempio pratico*, *Cosa fare in gioco* e *Numeri esatti per ottimizzare*. Chiusura con `Chiudi` o `Esc` (anche dalla barra di ricerca).
+
+**Modifiche** — `src/tycoon/engine/glossary.ts` (42 voci riscritte in italiano semplice con `starter`, `example`, `tip`, `numbers` opzionale e 8 sigle farmaceutiche), `src/components/atelier/CampusGlossary.tsx` e `campusGlossary.css` (`CampusGlossaryTrigger` + `CampusGlossaryModal` a schermo intero `z-40`, master-detail responsive, touch ≥44px, palette verde bosco/ottone/pergamena Atelier), `src/components/AureliaGame.tsx` (trigger dentro `campus-guide`, modale fuori da `campus-guide` sopra ogni tab, chiusura `Esc` prioritaria), test `M4b.3.4` in `scripts/aurelia-engine.test.mjs`. Nessun cambio agli ID o ai salvataggi. Prossimo pacchetto invariato: **C2 `Partnership` e I3 `Riserva`**.
+
 ## 2026-12-22 — M4b.3.3 · Glossario del campus
 
-Base main d3a5a46 dopo [PR 199](https://github.com/lallievi-cell/aurelia/pull/199) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50940616172). Ramo aurelia-v2/m4b3-campus-glossary. Verificare PR e Pages della M4b.3.3 alla ripresa.
+Base main d3a5a46 dopo [PR 199](https://github.com/lallievi-cell/aurelia/pull/199) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50940616172). Ramo aurelia-v2/m4b3-campus-glossary. [PR 200](https://github.com/lallievi-cell/aurelia/pull/200) fusa in `efd5921`, [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50990880986).
 
 **Prova** — Apri `Guida e risorse` (`i`) → `Glossario del campus`: cerca termini o alias (es. `"affidabilità"` trova *Copertura QC*), filtra per una delle 6 categorie e naviga tra i termini correlati. Prova anche i link rapidi contestuali: *Copertura QC* in `Informazioni sulla stanza`, *Capacità QC* nel dossier del Laboratorio QC, *Comfort* in `Ambiente e decoro`, *Padronanza tecnica* nella scheda tecnologia e *Rischio scarti* nella scheda offerte.
 
