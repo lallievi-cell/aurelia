@@ -4,10 +4,10 @@ import {writeChangedInstance} from "./instanceUpdates.ts";
 
 /** V2.2: presentation-only lighting. No simulation or navigation dependencies. */
 export const LIGHT_RIG = {
-  sky:"#FFF7E6", ground:"#90A59A", hemisphere:.94,
-  sun:"#FFF1D8", sunIntensity:2.22,
-  fill:"#CEE4DF", fillIntensity:.56,
-  exposure:1.05,
+  sky:"#FFF9EB", ground:"#6F8F84", hemisphere:.78,
+  sun:"#FFF0D2", sunIntensity:2.48,
+  fill:"#BFE3DE", fillIntensity:.44,
+  exposure:1.08,
 } as const;
 
 export const SHADOW_BUDGET = {

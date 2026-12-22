@@ -1,6 +1,14 @@
+## 2026-12-22 — M4b.4.1 · Rimozione nebbia 3D ortografica e luce diurna stile Two Point
+
+Base main bb7e852 dopo [PR 203](https://github.com/lallievi-cell/aurelia/pull/203) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/51131676904). Ramo `aurelia-v2/m4b4-3d-clarity-lighting`.
+
+**Prova** — Aprendo qualsiasi campus `32×24` (o il menù iniziale e le anteprime `Sintesi` / `Biologici`), scompare il velo grigio-azzurro causato dalla `FogExp2` applicata alla telecamera ortografica 2×. Prati, pavimenti, arredi, pareti e personale recuperano colori saturi, ombre più definite e luce diurna più calda e vivace stile *Two Point*.
+
+**Modifiche** — `src/tycoon/threeCampus.ts` (rimossa `THREE.FogExp2(0xdfebee, 0.0065)` che sulla distanza ortografica raddoppiata spegneva il 33–47% dei colori), `src/tycoon/art/campusLighting.ts` (`LIGHT_RIG` aggiornato con `hemisphere: .78`, `sunIntensity: 2.48`, `fillIntensity: .44`, `exposure: 1.08`, ombre e budget invariati), `scripts/generate-brand-renders.mjs` (rimossi i filtri canvas artificiali) e rigenerazione di `public/brand/menu-hero.webp`, `focus-sintesi.webp`, `focus-biologici.webp`, `public/og.jpg` e `public/x-banner.jpg`. Nessun cambio agli ID o ai salvataggi. Prossimo pacchetto invariato: **C2 `Partnership` e I3 `Riserva`**.
+
 ## 2026-12-22 — M4b.4 · Pharma Campus Tycoon: rebrand, logo, menù iniziale, multi-slot, setup 3D e rimozione mappa 2D
 
-Base main e71262f dopo [PR 202](https://github.com/lallievi-cell/aurelia/pull/202) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/51003230399). Ramo `aurelia-v2/m4b4-rebrand-menu-3d-only`.
+Base main e71262f dopo [PR 202](https://github.com/lallievi-cell/aurelia/pull/202) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/51003230399). [PR 203](https://github.com/lallievi-cell/aurelia/pull/203) fusa in `bb7e852`, [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/51131676904).
 
 **Prova** — Aprendo il gioco compare il **Menù iniziale** a schermo intero con sfondo 3D reale del campus, il nuovo logo **Pharma Campus Tycoon**, `Continua` (quando esiste un salvataggio), `Nuova partita`, `Carica partita` (4 slot con esporta/importa backup JSON ed elimina in 2 tap), `Atlante e glossario` e controlli rapidi `Audio`. La schermata **Nuova partita** mostra anteprime 3D reali di `Sintesi` e `Biologici` (niente più PNG legacy), selettore nome azienda + generatore casuale, scelta slot e difficoltà (`Standard`, `Sfida`, `Sandbox`). Da `Guida e risorse` è presente `Torna al menù principale`. La vecchia mappa 2D e il pulsante `2D` sono stati rimossi.
 
