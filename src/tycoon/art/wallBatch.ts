@@ -63,7 +63,7 @@ export function wallBuilder() {
       for (const [roughness, data] of groups) {
         let mat = materials.get(roughness);
         if (!mat) {
-          const metalness = roughness <= .25 ? .22 : roughness <= .62 ? .12 : 0;
+          const metalness = roughness <= .25 ? .08 : roughness <= .62 ? .10 : 0;
           mat = new THREE.MeshStandardMaterial({ roughness, metalness, vertexColors: true });
           materials.set(roughness, mat);
         }

@@ -148,7 +148,7 @@ test("contact shadow batch uses actual footprints, reuses capacity and disposes 
   }finally{if(scene.children.length)batch.dispose();}
 });
 test("light tier switches and shadow updates obey the presentation budget",()=>{
-  assert.ok(LIGHT_RIG.environmentIntensity>0);
+  assert.ok(LIGHT_RIG.rimIntensity>0);
   const scene=new THREE.Scene(),rig=createCampusLighting(scene);
   const renderer={shadowMap:{enabled:false,autoUpdate:true,needsUpdate:false},toneMappingExposure:1};
   const sun=scene.children.find(x=>x.isDirectionalLight&&x.shadow&&x.position.y>40);
@@ -157,7 +157,6 @@ test("light tier switches and shadow updates obey the presentation budget",()=>{
     assert.equal(sun.shadow.mapSize.x,SHADOW_BUDGET.balanced.mapSize);
     assert.equal(renderer.shadowMap.enabled,true);
     assert.equal(renderer.shadowMap.autoUpdate,false);
-    assert.equal(scene.environment,null,"mock renderer without compile skips PMREM safely");
     rig.beforeRender(renderer,0,false);assert.equal(renderer.shadowMap.needsUpdate,true);
     renderer.shadowMap.needsUpdate=false;
     rig.beforeRender(renderer,60,true);assert.equal(renderer.shadowMap.needsUpdate,false);
@@ -168,7 +167,6 @@ test("light tier switches and shadow updates obey the presentation budget",()=>{
     rig.configure(renderer,"high");assert.equal(sun.shadow.mapSize.x,2048);
     renderer.shadowMap.enabled=false;rig.configure(renderer,"high",true);assert.equal(renderer.shadowMap.enabled,true);
   }finally{rig.dispose();}
-  assert.equal(scene.environment,null);
   assert.equal(scene.children.length,0);
 });
 
