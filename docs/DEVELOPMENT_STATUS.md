@@ -1,6 +1,14 @@
+## 2026-12-21 — M4b.3.2 · Revisione testi, chiarezza potenziamenti/padronanze e lore
+
+Base main 6b2ca6e dopo [PR 198](https://github.com/lallievi-cell/aurelia/pull/198) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50905756944). Ramo aurelia-v2/m4b3-text-clarity-lore. Verificare PR e Pages della M4b.3.2 alla ripresa.
+
+**Prova** — Apri Tecnologia → qualsiasi scheda (Padronanza tecnica distinta da Specializzazione), una stanza → Sviluppo (livelli reali, requisiti e manutenzione +20%/liv.), un’attrezzatura installata o nel catalogo (note complete, `gearUpgradeNote` con numeri reali e kW) e Ambiente e decoro (ruolo esplicito tra comfort, indicatore, supporto o solo estetico). Verifica il Dossier Tecnologie per arredi tecnici e supporti (zone mappate in modo esaustivo).
+
+**Modifiche** — `docs/LORE.md` (nuova micro-bibbia con marchi *Alba Design* e *Officine Riviera*, clienti, rivali, investitori e convenzioni terminologiche), link in `docs/CONTENT_DESIGN.md`; `src/tycoon/model.ts` (revisione di tutte le 45 `TECH` `blurb`/`deep`, 27 `ROOMS`, tutte le 91 note `gearNote` eliminando il fallback generico, nuovo helper `gearUpgradeNote`, riscrittura veritiera di `roomLevelNote`, arricchimento `CHAPTER_BLURB`, `INDICATION_BOOK`, `BOOK`, `rivals`); `src/tycoon/engine/technologyDossier.ts` (mappa esaustiva `Record<DecorZone, string>`); `src/tycoon/engine/roomComfort.ts` (45 `blurb` espliciti sul ruolo); `src/components/AureliaGame.tsx`, `src/components/AureliaCatalog.tsx`, `src/components/atelier/RoomDecorPanel.tsx`, `src/components/atelier/campusCollection.css`; test di integrità in `scripts/aurelia-engine.test.mjs`. Nessun cambio agli ID o ai salvataggi. Prossimo pacchetto invariato: **C2 `Partnership` e I3 `Riserva`**.
+
 ## 2026-12-21 — M4b.3.1 · Rifinitura 3D arredi e correzione pareti M4b.3
 
-Base main 8d8d8e5 dopo [PR 197](https://github.com/lallievi-cell/aurelia/pull/197) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50898086313). Ramo aurelia-v2/m4b3-decor-3d-polish. Verificare PR e Pages della M4b.3.1 alla ripresa.
+Base main 8d8d8e5 dopo [PR 197](https://github.com/lallievi-cell/aurelia/pull/197) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50898086313). Ramo aurelia-v2/m4b3-decor-3d-polish. [PR 198](https://github.com/lallievi-cell/aurelia/pull/198) fusa in `6b2ca6e`, [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50905756944).
 
 **Prova** — Apri Ambiente e decoro in qualsiasi stanza o l'atlante `decor.webp`. I 6 arredi a parete di M4b.3 (*Paravento acustico*, *Segnapunti*, *Neon dadi*, *Poster arcade*, *Bandierine*, *Quadro pixel*) non ricadono più nel poster generico di fallback. Tutti gli elementi a parete usano ora modelli 3D scolpiti con cornici a 4 listelli, mensole con staffe, tazze con manico, gabbie metalliche, lampade e LED `emissive`, e *Orologio a orbite*, *Poster delle invenzioni*, *Lampada ad arco*, *Ficus*, *Tappeto a onde* e *Lampada a scacchi* sono stati rifiniti.
 

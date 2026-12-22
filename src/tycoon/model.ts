@@ -456,81 +456,81 @@ export function roomAllowedOnLand(g:Pick<Game,"layoutVersion">,def:RoomDef,id:Pa
 }
 
 export const TECH: TechDef[] = [
-  { id: "gmp", era: "early", branch: "casa", name: "GMP di base", blurb: "Apre lo spogliatoio. La qualità sale di 4.", deep: "Con gli armadietti, uno scarto è un filo più raro.", cash: 28_000, sci: 5, need: [] },
-  { id: "acquisti", era: "early", branch: "casa", name: "Ufficio acquisti", blurb: "Amplia il magazzino e sblocca transpallet e banco accettazione. Nel campus esteso le tratte brevi accelerano i nuovi ordini.", deep: "API, solvente ed eccipiente costano il 4% in meno.", cash: 24_000, sci: 4, need: [] },
-  { id: "benessere", era: "mid", branch: "casa", name: "Benessere", blurb: "Angolo lettura e Leggio riviste in Sala relax. Pause più lunghe per recuperare 3 punti di morale.", deep: "Ogni lettura recupera 5 punti di morale anziché 3.", cash: 50_000, sci: 6, need: ["formazione"] },
-  { id: "tutoraggio", era: "mid", branch: "casa", name: "Tutoraggio", blurb: "Affianca un esperto all’allievo. Una lezione al 60% della quota interna.", deep: "La quota scende al 45% del corso interno.", cash: 35_000, sci: 4, need: ["formazione"] },
-  { id: "didattica", era: "mid", branch: "casa", name: "Didattica pratica", blurb: "Due ruoli diversi crescono insieme in due lezioni. Risparmia il 20% su entrambe le quote.", deep: "Risparmia il 35% sulle due quote interne.", cash: 65_000, sci: 8, need: ["tutoraggio"] },
-  { id: "formazione", era: "early", branch: "casa", name: "Formazione", blurb: "Forma subito il personale o costruisci un’aula dopo il primo lotto.", deep: "Formare costa il 15% in meno.", cash: 20_000, sci: 4, need: [] },
-  { id: "rinnovi", era: "mid", branch: "casa", name: "Clienti ricorrenti", blurb: "Installa l’Agenda rinnovi in Direzione e riserva al cliente il prossimo ordine sulla stessa linea. Premio del 5%.", deep: "Premio del 10% sui nuovi rinnovi.", cash: 45_000, sci: 5, need: ["commerciale"] },
-  { id: "commerciale", era: "early", branch: "casa", name: "Sala contratti", blurb: "In direzione entra la sala. Un commerciale lì alza la paga dell'8%.", deep: "Lo stesso commerciale porta l'aumento all'11%.", cash: 30_000, sci: 5, need: ["gmp"] },
-  { id: "reattore50", era: "early", branch: "impianto", name: "Reattore 50 L", blurb: "Il pilota sale di livello e regge i contratti standard.", deep: "Il locale pilota lavora il 6% più svelto.", cash: 70_000, sci: 8, need: ["gmp"] },
-  { id: "campioni", era: "mid", branch: "qualita", name: "Gestione campioni", blurb: "Sblocca lo Smistatore. Scegli il lotto che entra per primo nel controllo qualità.", deep: "La precedenza resta attiva per tutti i lotti della commessa.", cash: 45_000, sci: 5, need: ["analitica"] },
-  { id: "rapida", era: "mid", branch: "qualita", name: "Analisi rapida", blurb: "Sblocca l’Analizzatore rapido in QC: corsia standard veloce (−25% impegno analista), rifiuta i contratti specialistici.", deep: "La capacità dell’Analizzatore rapido sale da 1,1 a 1,45 lotti equivalenti a settimana.", cash: 80_000, sci: 9, need: ["campioni"] },
-  { id: "affidabilita", era: "late", branch: "qualita", name: "Affidabilità", blurb: "Sblocca l’Unità di autoverifica in QC. Impegna 0,9 unità di analista per ridurre di 3 punti il rischio scarti per 4 settimane.", deep: "L’autoverifica riduce il rischio di 4 punti percentuali e dura 6 settimane.", cash: 160_000, sci: 17, need: ["rapida", "manutenzione"] },
-  { id: "ricevimento", era: "mid", branch: "casa", name: "Ricevimento", blurb: "Prenota uno scarico in Magazzino. Risparmia l’8% aspettando una settimana o il 15% aspettandone due.", deep: "Sconti del 12% e del 19% sui nuovi arrivi.", cash: 65_000, sci: 7, need: ["movimentazione"] },
-  { id: "movimentazione", era: "early", branch: "casa", name: "Movimentazione", blurb: "Sblocca il Carrello compatto. Nel campus esteso le tratte fino a 6 passi risparmiano altri 3 punti percentuali di tempo.", deep: "Il carrello serve anche tratte fino a 9 passi.", cash: 35_000, sci: 4, need: ["acquisti"] },
-  { id: "selezione", era: "mid", branch: "casa", name: "Selezione mirata", blurb: "Apri un Ufficio personale. Un commerciale cerca due candidati del ruolo richiesto in un turno.", deep: "La ricerca costa 5.000 € invece di 8.000 €.", cash: 55_000, sci: 6, need: ["formazione"] },
-  { id: "pause", era: "mid", branch: "casa", name: "Pause brevi", blurb: "Apri una Caffetteria accanto alle linee. Un operatore serve una pausa breve per settimana.", deep: "Recupero rapido da 155 a 175 energia per settimana equivalente.", cash: 65_000, sci: 7, need: ["benessere"] },
-  { id: "recupero", era: "mid", branch: "casa", name: "Recupero programmato", blurb: "Apri un Centro benessere. Prenota un recupero lungo che riporta un dipendente affaticato al massimo, lasciando scoperto il reparto per la durata scelta.", deep: "Le sedute costano 2.500 € invece di 4.000 € e aggiungono +10/+18 morale anziché +6/+12.", cash: 95_000, sci: 11, need: ["benessere", "selezione"] },
-  { id: "socialita", era: "mid", branch: "casa", name: "Socialità", blurb: "Apri una Sala giochi. Due colleghi in pausa nello stesso turno condividono una partita per un recupero di morale elevato; senza compagno ripiegano su altre pause.", deep: "Ogni partita in coppia vale +12 morale invece di +8 e 115 energia equivalente invece di 100.", cash: 85_000, sci: 9, need: ["benessere", "tutoraggio"] },
-  { id: "turni", era: "mid", branch: "impianto", name: "Piano turni", blurb: "Prenota una squadra per la prossima settimana nel Locale pilota. +6% al contributo degli operatori di turno.", deep: "Il contributo degli operatori prenotati cresce del 9% anziché del 6%.", cash: 75_000, sci: 9, need: ["modulare","formazione"] },
-  { id: "specializzazione", era: "late", branch: "casa", name: "Specializzazione", blurb: "Due lezioni per una qualifica di reparto. +10% al contributo individuale nel reparto scelto.", deep: "Il contributo degli specialisti aumenta del 15% anziché del 10%.", cash: 120_000, sci: 14, need: ["didattica","turni"] },
-  { id: "modulare", era: "mid", branch: "impianto", name: "Postazioni modulari", blurb: "Sblocca il Carrello modulare. Dopo una commessa, il primo lotto della successiva richiede il 20% di tempo in meno in avvio.", deep: "Il carrello riduce il tempo di avvio del 30% anziché del 20%.", cash: 50_000, sci: 6, need: ["reattore50"] },
-  { id: "classeC", era: "mid", branch: "impianto", name: "Classe C", blurb: "Apre il lotto produzione e l'impianto GMP.", deep: "L'impianto acceso va il 5% più svelto.", cash: 140_000, sci: 12, need: ["reattore50"] },
-  { id: "analitica", era: "mid", branch: "qualita", name: "Analitica", blurb: "HPLC, portacampioni, quarantena e microbiologia. La copertura sale di 8.", deep: "La copertura sale di altri 5.", cash: 90_000, sci: 12, need: ["gmp"] },
-  { id: "scaleup", era: "mid", branch: "impianto", name: "Scale-up", blurb: "Il banco arriva a 200 L. In scoperta entra il sintetizzatore.", deep: "Sull'impianto GMP uno scarto è un filo più raro.", cash: 160_000, sci: 14, need: ["reattore50", "analitica"] },
-  { id: "freddo", era: "mid", branch: "casa", name: "Catena del freddo", blurb: "Cella frigo, freezer e allarme per i flaconi.", deep: "I freezer tengono il 15% di flaconi in più.", cash: 80_000, sci: 10, need: ["gmp"] },
-  { id: "packaging", era: "mid", branch: "casa", name: "Packaging", blurb: "Confezionamento, blister e baia di carico.", deep: "Il farmaco tuo incassa il 5% in più.", cash: 60_000, sci: 8, need: ["gmp"] },
-  { id: "monitoraggio", era: "mid", branch: "impianto", name: "Monitoraggio", blurb: "Installa il Quadro consumi in Centralina e scegli chi resta acceso in sovraccarico.", deep: "Con il quadro attivo recuperi 1 kW di capacità.", cash: 40_000, sci: 5, need: ["utilities"] },
-  { id: "manutenzione", era: "mid", branch: "impianto", name: "Manutenzione", blurb: "Apri l’Officina e assegna un operatore per prevenire i guasti o riparare le linee.", deep: "Prevenzione già dopo 16 turni di lavoro anziché 20.", cash: 70_000, sci: 8, need: ["monitoraggio"] },
-  { id: "utilities", era: "early", branch: "impianto", name: "Energia del campus", blurb: "Dopo il primo lotto puoi espandere l’alimentazione, anche prima dell’industria.", deep: "Centralina collegata: +2 kW.", cash: 70_000, sci: 0, need: [] },
-  { id: "ideazione", era: "mid", branch: "molecole", name: "Ideazione", blurb: "Prepara una proposta sulla Lavagna idee in un turno di laboratorio. Parte con il 25% della scoperta già svolto.", deep: "Le nuove proposte conservano il 37,5% della scoperta.", cash: 55_000, sci: 7, need: ["scoperta"] },
-  { id: "memoria", era: "mid", branch: "molecole", name: "Memoria scientifica", blurb: "Sblocca Archivio studi. Il laboratorio produce il 20% di conoscenza in più quando non lavora a un progetto.", deep: "Il bonus locale dell’archivio sale dal 20% al 30%.", cash: 45_000, sci: 6, need: ["scoperta"] },
-  { id: "scoperta", era: "early", branch: "molecole", name: "Laboratorio di ricerca", blurb: "Dopo il primo lotto puoi costruire un laboratorio e ottenere conoscenza con uno scienziato.", deep: "I laboratori operativi rendono il 12% di conoscenza in più.", cash: 100_000, sci: 0, need: [] },
-  { id: "acque", era: "mid", branch: "impianto", name: "Acque", blurb: "Loop PW e WFI. Senza PW la suite non parte.", deep: "Con il WFI acceso la suite va il 5% più svelta.", cash: 90_000, sci: 12, need: ["utilities"] },
-  { id: "asettico", era: "late", branch: "impianto", name: "Processo asettico", blurb: "Apre la suite sterile e il bioreattore.", deep: "In suite, gli scarti calano.", cash: 220_000, sci: 18, need: ["classeC", "freddo", "acque"] },
-  { id: "preclinica", era: "late", branch: "molecole", name: "Preclinica", blurb: "Saggi e tossicologia. Solo quella stanza fa la preclinica.", deep: "La preclinica corre il 12% più svelta.", cash: 140_000, sci: 16, need: ["scoperta"] },
-  { id: "brevetti", era: "late", branch: "molecole", name: "Brevetti", blurb: "Banco brevetti. Con il banco, il deposito costa il 25% in meno.", deep: "Il deposito costa un altro 12% in meno.", cash: 80_000, sci: 14, need: ["scoperta"] },
-  { id: "clinica1", era: "late", branch: "molecole", name: "Clinica I", blurb: "Apre il lotto clinica e l'unità di fase I.", deep: "La fase I corre il 12% più svelta.", cash: 180_000, sci: 18, need: ["brevetti", "preclinica"] },
-  { id: "clinica2", era: "late", branch: "molecole", name: "Clinica II", blurb: "Unità di fase II e III, unit dose e monitoraggio.", deep: "La fase II corre il 10% più svelta.", cash: 200_000, sci: 20, need: ["clinica1"] },
-  { id: "clinica3", era: "late", branch: "molecole", name: "Clinica III", blurb: "Biostatistica, farmacovigilanza e archivio TMF.", deep: "Il rischio di fermarsi in clinica cala di 3 punti.", cash: 220_000, sci: 22, need: ["clinica2"] },
-  { id: "affari", era: "late", branch: "molecole", name: "Affari regolatori", blurb: "La stanza del dossier e l'invio all'autorità.", deep: "L'autorità legge una settimana in meno.", cash: 120_000, sci: 18, need: ["clinica1"] },
-  { id: "stabilita", era: "late", branch: "qualita", name: "Stabilità", blurb: "Camera climatica. I contratti di scala hanno 2 settimane in più.", deep: "Un'altra settimana, e la paga di scala sale del 4%.", cash: 110_000, sci: 16, need: ["analitica"] },
-  { id: "licenze", era: "late", branch: "molecole", name: "Licensing", blurb: "Puoi cedere una molecola già brevettata.", deep: "La cessione rende l'8% in più.", cash: 100_000, sci: 14, need: ["brevetti"] },
-  { id: "lancio", era: "oltre", branch: "molecole", name: "Lancio globale", blurb: "Serializzazione e GDP. Il tetto di quota passa a 48.", deep: "Il tetto sale a 54. Il brevetto nuovo dura 60 settimane.", cash: 280_000, sci: 26, need: ["affari", "packaging"] },
-  { id: "continuo", era: "oltre", branch: "impianto", name: "Processo continuo", blurb: "L'impianto GMP chiude i lotti più spesso.", deep: "Li chiude ancora più spesso.", cash: 320_000, sci: 28, need: ["scaleup", "classeC"] },
-  { id: "piattaforma", era: "oltre", branch: "molecole", name: "Piattaforma", blurb: "Secondo lab di scoperta e due molecole in parallelo.", deep: "Ogni laboratorio dedicato alla conoscenza produce 0,25 punti in più a settimana.", cash: 360_000, sci: 30, need: ["lancio"] },
+  { id: "gmp", era: "early", branch: "casa", name: "GMP di base", blurb: "Apre lo Spogliatoio (Armadietti e Monitoraggio accessi) e la Cappa del Locale pilota. Qualità obiettivo +5; gli ingressi controllati riducono gli scarti di 2 punti percentuali.", deep: "Qualità obiettivo +3 aggiuntivi e rischio scarti −1 punto percentuale con Spogliatoio attivo.", cash: 28_000, sci: 5, need: [] },
+  { id: "acquisti", era: "early", branch: "casa", name: "Ufficio acquisti", blurb: "Amplia il Magazzino e sblocca Transpallet (+10% capienza scaffali, −3 passi di trasporto) e Banco accettazione (−8% costo materiali).", deep: "API, solvente ed eccipiente costano un ulteriore 4% in meno.", cash: 24_000, sci: 4, need: [] },
+  { id: "benessere", era: "mid", branch: "casa", name: "Benessere", blurb: "Sblocca Angolo lettura e Leggio riviste di Alba Design in Sala relax. Recupero energia più lento (80% del divano) ma +3 morale a pausa.", deep: "Ogni pausa all’Angolo lettura vale +5 morale anziché +3.", cash: 50_000, sci: 6, need: ["formazione"] },
+  { id: "tutoraggio", era: "mid", branch: "casa", name: "Tutoraggio", blurb: "Sblocca Postazione tutor in Aula: un esperto di livello ≥4 affianca un allievo in 1 sola lezione al 60% del costo interno.", deep: "Il costo della lezione con tutor scende dal 60% al 45%.", cash: 35_000, sci: 4, need: ["formazione"] },
+  { id: "didattica", era: "mid", branch: "casa", name: "Didattica pratica", blurb: "Sblocca Banco esercizi a coppie in Aula: due colleghi di ruoli diversi salgono insieme in 2 lezioni (−20% sul costo di entrambi).", deep: "Lo sconto sulle quote del corso a coppie sale dal 20% al 35%.", cash: 65_000, sci: 8, need: ["tutoraggio"] },
+  { id: "formazione", era: "early", branch: "casa", name: "Formazione", blurb: "Sblocca l’Aula di formazione (Postazione docente, Lavagna e Simulatore) per far salire di livello il personale.", deep: "Ogni corso di formazione costa il 15% in meno.", cash: 20_000, sci: 4, need: [] },
+  { id: "rinnovi", era: "mid", branch: "casa", name: "Clienti ricorrenti", blurb: "Sblocca l’Agenda rinnovi in Direzione: riserva al cliente il prossimo ordine sulla stessa linea con +5% sul compenso.", deep: "Il premio sui nuovi contratti rinnovati sale dal 5% al 10%.", cash: 45_000, sci: 5, need: ["commerciale"] },
+  { id: "commerciale", era: "early", branch: "casa", name: "Sala contratti", blurb: "Sblocca la Sala contratti in Direzione: con un commerciale porta le offerte a 4 e aumenta i compensi dell’8%.", deep: "L’aumento sui compensi garantito dal commerciale sale dall’8% all’11%.", cash: 30_000, sci: 5, need: ["gmp"] },
+  { id: "reattore50", era: "early", branch: "impianto", name: "Reattore 50 L", blurb: "Consente di potenziare il Reattore da banco a 50 L (liv. 2, 4 kW): apre i contratti standard e alza la velocità base del +25%.", deep: "Il Locale pilota lavora il 6% più veloce.", cash: 70_000, sci: 8, need: ["gmp"] },
+  { id: "campioni", era: "mid", branch: "qualita", name: "Gestione campioni", blurb: "Sblocca lo Smistatore in QC: scegli il lotto che entra per primo nel controllo qualità (la capacità resta invariata).", deep: "La precedenza resta attiva per tutti i lotti della commessa.", cash: 45_000, sci: 5, need: ["analitica"] },
+  { id: "rapida", era: "mid", branch: "qualita", name: "Analisi rapida", blurb: "Sblocca l’Analizzatore rapido in QC: corsia standard veloce (−25% impegno analista, 1,1 u./sett.), rifiuta i contratti specialistici.", deep: "La capacità dell’Analizzatore rapido sale da 1,1 a 1,45 lotti equivalenti a settimana.", cash: 80_000, sci: 9, need: ["campioni"] },
+  { id: "affidabilita", era: "late", branch: "qualita", name: "Affidabilità", blurb: "Sblocca l’Unità di autoverifica in QC: impegna 0,9 unità di analista per ridurre di 3 punti percentuali il rischio scarti per 4 settimane.", deep: "L’autoverifica riduce il rischio di 4 punti percentuali e dura 6 settimane.", cash: 160_000, sci: 17, need: ["rapida", "manutenzione"] },
+  { id: "ricevimento", era: "mid", branch: "casa", name: "Ricevimento", blurb: "Sblocca il Pianificatore arrivi in Magazzino: prenota uno scarico risparmiando l’8% (attesa 1 sett.) o il 15% (2 sett.).", deep: "Gli sconti sui nuovi arrivi salgono al 12% (1 sett.) e al 19% (2 sett.).", cash: 65_000, sci: 7, need: ["movimentazione"] },
+  { id: "movimentazione", era: "early", branch: "casa", name: "Movimentazione", blurb: "Sblocca il Carrello compatto in Magazzino: sulle consegne entro 6 passi riduce i tempi di linea di altri 3 punti percentuali.", deep: "Il Carrello compatto copre tratte fino a 9 passi anziché 6.", cash: 35_000, sci: 4, need: ["acquisti"] },
+  { id: "selezione", era: "mid", branch: "casa", name: "Selezione mirata", blurb: "Apre l’Ufficio personale: un commerciale cerca 2 candidati del ruolo richiesto in un turno (8.000 € a ricerca).", deep: "La ricerca costa 5.000 € invece di 8.000 €.", cash: 55_000, sci: 6, need: ["formazione"] },
+  { id: "pause", era: "mid", branch: "casa", name: "Pause brevi", blurb: "Apre la Caffetteria di Officine Riviera accanto alle linee: un barista serve 1 pausa breve/sett. (155 energia equivalente, +3 morale).", deep: "Il recupero rapido sale da 155 a 175 energia per settimana equivalente.", cash: 65_000, sci: 7, need: ["benessere"] },
+  { id: "recupero", era: "mid", branch: "casa", name: "Recupero programmato", blurb: "Apre il Centro benessere: prenota sedute lunghe (4.000 €/sett., +6/+12 morale) che rigenerano un dipendente lasciando scoperto il reparto.", deep: "Le sedute costano 2.500 € invece di 4.000 € e aggiungono +10/+18 morale anziché +6/+12.", cash: 95_000, sci: 11, need: ["benessere", "selezione"] },
+  { id: "socialita", era: "mid", branch: "casa", name: "Socialità", blurb: "Apre la Sala giochi: due colleghi in pausa simultanea condividono una partita (+8 morale, 100 energia); da soli ripiegano altrove.", deep: "Ogni partita in coppia vale +12 morale invece di +8 e 115 energia equivalente invece di 100.", cash: 85_000, sci: 9, need: ["benessere", "tutoraggio"] },
+  { id: "turni", era: "mid", branch: "impianto", name: "Piano turni", blurb: "Sblocca il Tabellone turni nel Locale pilota: prenota una squadra per la settimana successiva (+6% al contributo degli operatori).", deep: "Il contributo degli operatori prenotati cresce del 9% anziché del 6%.", cash: 75_000, sci: 9, need: ["modulare", "formazione"] },
+  { id: "specializzazione", era: "late", branch: "casa", name: "Specializzazione", blurb: "Sblocca il Banco qualifiche in Aula: due lezioni assegnano una qualifica di reparto (+10% al contributo individuale).", deep: "Il contributo degli specialisti aumenta del 15% anziché del 10%.", cash: 120_000, sci: 14, need: ["didattica", "turni"] },
+  { id: "modulare", era: "mid", branch: "impianto", name: "Postazioni modulari", blurb: "Sblocca il Carrello modulare nel Locale pilota: dopo una commessa, il primo lotto della successiva richiede il 20% di tempo in meno in avvio.", deep: "Il carrello riduce il tempo di avvio del 30% anziché del 20%.", cash: 50_000, sci: 6, need: ["reattore50"] },
+  { id: "classeC", era: "mid", branch: "impianto", name: "Classe C", blurb: "Apre il lotto Produzione e l’Impianto GMP (Reattore GMP, Filtro pressa, CIP e HVAC) per produzioni su scala industriale.", deep: "L’Impianto GMP operativo lavora il 5% più veloce.", cash: 140_000, sci: 12, need: ["reattore50"] },
+  { id: "analitica", era: "mid", branch: "qualita", name: "Analitica", blurb: "Sblocca HPLC, Portacampioni, Microbiologia, Quarantena, Filtro in linea e Banco IPC. Qualità obiettivo e copertura QC +8.", deep: "La copertura qualità del campus sale di altri 5 punti.", cash: 90_000, sci: 12, need: ["gmp"] },
+  { id: "scaleup", era: "mid", branch: "impianto", name: "Scale-up", blurb: "Consente di potenziare il Reattore del pilota a 200 L (liv. 3, 5 kW, +20% velocità) e sblocca il Sintetizzatore (+20% velocità fase Lead).", deep: "Sull’Impianto GMP il rischio scarti cala di 1 punto percentuale.", cash: 160_000, sci: 14, need: ["reattore50", "analitica"] },
+  { id: "freddo", era: "mid", branch: "casa", name: "Catena del freddo", blurb: "Apre la Cella frigo (Freezer e Allarme temperatura) e il Freezer campioni per conservare i flaconi dei lotti sterili.", deep: "I Freezer conservano il 15% di flaconi in più.", cash: 80_000, sci: 10, need: ["gmp"] },
+  { id: "packaging", era: "mid", branch: "casa", name: "Packaging", blurb: "Apre Confezionamento e Spedizioni (Baia di carico, Linea di riempimento, Blisteratrice e Astucciatrice) per rifinire i lotti e vendere i propri farmaci a prezzo pieno.", deep: "I farmaci proprietari in commercio incassano il 5% in più.", cash: 60_000, sci: 8, need: ["gmp"] },
+  { id: "monitoraggio", era: "mid", branch: "impianto", name: "Monitoraggio", blurb: "Sblocca il Quadro consumi in Centralina: ordina la priorità delle stanze in caso di sovraccarico elettrico.", deep: "Con il Quadro consumi attivo recuperi 1 kW di capacità.", cash: 40_000, sci: 5, need: ["utilities"] },
+  { id: "manutenzione", era: "mid", branch: "impianto", name: "Manutenzione", blurb: "Apre l’Officina manutenzione (Banco riparazioni, Armadio ricambi, Carrello diagnostico): previene i guasti dopo 20 turni o ripara le linee.", deep: "La prevenzione scatta già dopo 16 turni di lavoro anziché 20.", cash: 70_000, sci: 8, need: ["monitoraggio"] },
+  { id: "utilities", era: "early", branch: "impianto", name: "Energia del campus", blurb: "Apre la Centralina (Trasformatore e Gruppo elettrogeno) per espandere i kW disponibili del campus.", deep: "Con la Centralina collegata ottieni +2 kW extra senza costi di gestione.", cash: 70_000, sci: 0, need: [] },
+  { id: "ideazione", era: "mid", branch: "molecole", name: "Ideazione", blurb: "Sblocca la Lavagna idee in Laboratorio: prepara una proposta in un turno partendo già dal 25% della scoperta.", deep: "Le nuove proposte conservano il 37,5% della scoperta.", cash: 55_000, sci: 7, need: ["scoperta"] },
+  { id: "memoria", era: "mid", branch: "molecole", name: "Memoria scientifica", blurb: "Sblocca l’Archivio studi in Laboratorio: +20% conoscenza locale quando il laboratorio non lavora a un progetto.", deep: "Il bonus locale dell’Archivio studi sale dal 20% al 30%.", cash: 45_000, sci: 6, need: ["scoperta"] },
+  { id: "scoperta", era: "early", branch: "molecole", name: "Laboratorio di ricerca", blurb: "Apre il lotto Scienza e il Laboratorio di ricerca (Banco chimico e LC-MS): con uno scienziato produce conoscenza o sviluppa molecole.", deep: "I Laboratori di ricerca operativi producono il 12% di conoscenza in più.", cash: 100_000, sci: 0, need: [] },
+  { id: "acque", era: "mid", branch: "impianto", name: "Acque", blurb: "Apre la stanza Acque con Loop PW (obbligatorio per avviare la Suite sterile) e Loop WFI (+10% velocità Suite).", deep: "Con il Loop WFI attivo la Suite sterile guadagna un ulteriore +5% di velocità.", cash: 90_000, sci: 12, need: ["utilities"] },
+  { id: "asettico", era: "late", branch: "impianto", name: "Processo asettico", blurb: "Apre la Suite sterile (Bioreattore, Isolatore, Riempimento asettico, HVAC classe B e Vestizione) per i contratti biologici sterili.", deep: "Nella Suite sterile il rischio scarti cala di 2 punti percentuali.", cash: 220_000, sci: 18, need: ["classeC", "freddo", "acque"] },
+  { id: "preclinica", era: "late", branch: "molecole", name: "Preclinica", blurb: "Apre il Lab preclinico (Piattaforma saggi e Tossicologia in vitro), necessario per la fase preclinica delle molecole.", deep: "Gli studi preclinici avanzano il 12% più veloci.", cash: 140_000, sci: 16, need: ["scoperta"] },
+  { id: "brevetti", era: "late", branch: "molecole", name: "Brevetti", blurb: "Sblocca il Banco brevetti in Affari regolatori: riduce del 25% il costo di deposito brevetto.", deep: "Riduce di un ulteriore 12% il costo di deposito brevetto.", cash: 80_000, sci: 14, need: ["scoperta"] },
+  { id: "clinica1", era: "late", branch: "molecole", name: "Clinica I", blurb: "Apre il lotto Clinica e l’Unità fase I (Pharmacy clinica, Unità letti e Monitoraggio) per i primi trial sull’uomo.", deep: "Gli studi di fase I avanzano il 12% più veloci.", cash: 180_000, sci: 18, need: ["brevetti", "preclinica"] },
+  { id: "clinica2", era: "late", branch: "molecole", name: "Clinica II", blurb: "Apre l’Unità fase II/III (Unit dose, Monitoraggio centrale e Magazzino IMP) per i trial clinici su larga scala.", deep: "Gli studi di fase II avanzano il 10% più veloci.", cash: 200_000, sci: 20, need: ["clinica1"] },
+  { id: "clinica3", era: "late", branch: "molecole", name: "Clinica III", blurb: "Sblocca Archivio TMF (obbligatorio per la fase III), Biostatistica (−6 punti rischio fallimento trial) e Farmacovigilanza (dimezza il danno reputazione in caso di stop).", deep: "Il rischio di fallimento nei trial clinici cala di altri 3 punti percentuali.", cash: 220_000, sci: 22, need: ["clinica2"] },
+  { id: "affari", era: "late", branch: "molecole", name: "Affari regolatori", blurb: "Apre Affari regolatori e l’Archivio dossier per redigere e inviare le domande di approvazione ad AIFA, EMA o FDA.", deep: "L’autorità riduce di 1 settimana i tempi di revisione del dossier.", cash: 120_000, sci: 18, need: ["clinica1"] },
+  { id: "stabilita", era: "late", branch: "qualita", name: "Stabilità", blurb: "Apre la stanza Stabilità (Camera climatica e Archivio stabilità): aggiunge 2 settimane di scadenza ai contratti premium e apre offerte avanzate.", deep: "I contratti premium guadagnano 3 settimane extra di scadenza anziché 2.", cash: 110_000, sci: 16, need: ["analitica"] },
+  { id: "licenze", era: "late", branch: "molecole", name: "Licensing", blurb: "Consente di cedere in licenza una molecola brevettata per incassare subito senza affrontare la clinica.", deep: "Le cessioni in licenza rendono l’8% in più.", cash: 100_000, sci: 14, need: ["brevetti"] },
+  { id: "lancio", era: "oltre", branch: "molecole", name: "Lancio globale", blurb: "Sblocca Serializzazione (obbligatoria per FDA, evita −10% ricavi) e Logger GDP (protegge la quota fino a prezzo 130). Tetto quota di mercato: 48%.", deep: "Il tetto di quota sale al 54% e i nuovi brevetti durano 60 settimane anziché 48.", cash: 280_000, sci: 26, need: ["affari", "packaging"] },
+  { id: "continuo", era: "oltre", branch: "impianto", name: "Processo continuo", blurb: "Introduce il ciclo continuo sull’Impianto GMP: aggiunge +0,25 alla velocità base della linea.", deep: "Il bonus del ciclo continuo sale da +0,25 a +0,36 alla velocità base dell’Impianto GMP.", cash: 320_000, sci: 28, need: ["scaleup", "classeC"] },
+  { id: "piattaforma", era: "oltre", branch: "molecole", name: "Piattaforma", blurb: "Consente un secondo Laboratorio di ricerca e lo sviluppo di due molecole in parallelo.", deep: "Ogni Laboratorio di ricerca dedicato alla conoscenza genera +0,25 punti extra a settimana.", cash: 360_000, sci: 30, need: ["lancio"] },
 ];
 
 export const ROOMS: RoomDef[] = [
-  { type: "canteen", name: "Mensa", blurb: "Tavoli e bancone ristoro per recuperare energia e migliorare il morale, con quattro posti per tavolo.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 55_000, upkeep: 1_200, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: null, max: 3, role: null, roleLabel: "", need: {} },
-  { type: "classroom", name: "Aula di formazione", blurb: "Installa docente e lavagna. Scegli fra simulatore, tutor o banco per due.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 48_000, upkeep: 900, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "formazione", max: 1, role: null, roleLabel: "1 o 2 partecipanti", need: {} },
-  { type: "lounge", name: "Sala relax", blurb: "Poltrona per la velocità, divano per due o lettura per il morale.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 30_000, upkeep: 300, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: null, max: 4, role: null, roleLabel: "", need: {} },
-  { type: "hq", name: "Direzione", blurb: "Già in piedi.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 0, upkeep: 12_000, parcels: ["fondazione"], tech: null, max: 1, role: "commercial", roleLabel: "Commerciali", need: {} },
-  { type: "gown", name: "Spogliatoio", blurb: "Serve prima dell'impianto e della suite.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 40_000, upkeep: 2_000, parcels: ["fondazione", "produzione"], tech: "gmp", max: 1, role: null, roleLabel: "", need: { 2: "badge" } },
-  { type: "warehouse", name: "Magazzino", blurb: "Scaffali per API, solvente o eccipiente.", w: 3, h: 2, anchors: 3, anchorsExpanded: 5, shell: 70_000, upkeep: 5_000, parcels: ["fondazione", "logistica"], tech: null, max: 2, role: null, roleLabel: "", expand: "s", need: { 2: "accettazione" } },
-  { type: "quarantine", name: "Quarantena", blurb: "Senza gabbia i materiali in ingresso sporcano i lotti.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 55_000, upkeep: 3_000, parcels: ["logistica"], tech: "analitica", max: 1, role: null, roleLabel: "", need: {} },
-  { type: "cold", name: "Cella frigo", blurb: "Flaconi. Senza allarme qualcosa si scioglie.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 80_000, upkeep: 4_000, parcels: ["logistica"], tech: "freddo", max: 1, role: null, roleLabel: "", need: { 2: "allarme" } },
-  { type: "shipping", name: "Spedizioni", blurb: "Il farmaco tuo vende a prezzo pieno.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 60_000, upkeep: 3_000, parcels: ["logistica"], tech: "packaging", max: 1, role: null, roleLabel: "", need: {} },
-  { type: "pilot", name: "Locale pilota", blurb: "Prima linea. Reattore da banco, poi 50 L e 200 L.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 90_000, upkeep: 6_000, parcels: ["fondazione"], tech: null, max: 1, role: "operator", roleLabel: "Operatori", need: { 2: "cappa" } },
-  { type: "plant", name: "Impianto GMP", blurb: "Sintesi a regime. Ci vogliono kW e lo spogliatoio.", w: 4, h: 3, anchors: 6, anchorsExpanded: 6, shell: 220_000, upkeep: 16_000, parcels: ["produzione"], tech: "classeC", max: 2, role: "operator", roleLabel: "Operatori", need: { 2: "cip", 3: "hvac" } },
-  { type: "pack", name: "Confezionamento", blurb: "Alza la paga di ogni lotto.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 100_000, upkeep: 6_000, parcels: ["logistica", "produzione"], tech: "packaging", max: 1, role: "operator", roleLabel: "Operatori", need: {} },
-  { type: "sterile", name: "Suite sterile", blurb: "Biologici. Serve il loop acque e tanto freddo.", w: 4, h: 3, anchors: 6, anchorsExpanded: 6, shell: 260_000, upkeep: 22_000, parcels: ["produzione"], tech: "asettico", max: 1, role: "operator", roleLabel: "Operatori", need: { 2: "hvacb", 3: "wfi-ready" } },
-  { type: "qc", name: "Laboratorio QC", blurb: "Bilancia subito, HPLC quando hai l'analitica.", w: 2, h: 2, anchors: 2, anchorsExpanded: 3, shell: 45_000, upkeep: 3_000, parcels: ["fondazione", "scienza"], tech: null, max: 2, role: "qa", roleLabel: "Analisti", expand: "e", need: {} },
-  { type: "stability", name: "Stabilità", blurb: "Apre i contratti premium lunghi.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 75_000, upkeep: 4_000, parcels: ["scienza"], tech: "stabilita", max: 1, role: "qa", roleLabel: "Analisti", need: {} },
-  { type: "discovery", name: "Laboratorio di ricerca", blurb: "Un banco e uno scienziato producono conoscenza oppure lavorano a un progetto.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 110_000, upkeep: 8_000, parcels: ["fondazione","logistica","scienza"], tech: "scoperta", max: 1, role: "scientist", roleLabel: "Scienziati", need: {} },
-  { type: "preclinical", name: "Lab preclinico", blurb: "Solo la preclinica, in vitro.", w: 3, h: 3, anchors: 4, anchorsExpanded: 4, shell: 160_000, upkeep: 10_000, parcels: ["scienza"], tech: "preclinica", max: 1, role: "scientist", roleLabel: "Scienziati", need: { 2: "freezer-campioni" } },
-  { type: "phase1", name: "Unità fase I", blurb: "Uno studio alla volta.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 180_000, upkeep: 12_000, parcels: ["clinica"], tech: "clinica1", max: 1, role: "clinical", roleLabel: "Clinici", need: {} },
-  { type: "phase23", name: "Unità fase II/III", blurb: "La fase III chiede l'archivio TMF.", w: 4, h: 3, anchors: 6, anchorsExpanded: 6, shell: 260_000, upkeep: 16_000, parcels: ["clinica"], tech: "clinica2", max: 1, role: "clinical", roleLabel: "Clinici", need: {} },
-  { type: "regulatory", name: "Affari regolatori", blurb: "Brevetti e invio all'autorità.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 90_000, upkeep: 6_000, parcels: ["scienza", "clinica"], tech: "affari", max: 1, role: "regulatory", roleLabel: "Regolatori", need: {} },
-  { type: "hr", name: "Ufficio personale", blurb: "Un commerciale confronta due candidati del ruolo che scegli. Servono banco e terminale.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 45_000, upkeep: 900, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "selezione", max: 1, role: "commercial", roleLabel: "Selezionatore", need: {} },
-  { type: "cafe", name: "Caffetteria", blurb: "Un operatore serve una pausa breve a settimana. Costruisci vicino a chi lavora.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 35_000, upkeep: 750, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "pause", max: 3, role: "operator", roleLabel: "Barista", need: {} },
+  { type: "canteen", name: "Mensa", blurb: "Tavoli e bancone ristoro per pause ad alto recupero (4 posti per tavolo, serve il Bancone ristoro acceso).", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 55_000, upkeep: 1_200, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: null, max: 3, role: null, roleLabel: "", need: {} },
+  { type: "classroom", name: "Aula di formazione", blurb: "Formazione del personale: installa Docente e Lavagna, poi scegli tra Simulatore, Tutor, Banco a coppie o Qualifiche.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 48_000, upkeep: 900, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "formazione", max: 1, role: null, roleLabel: "1 o 2 partecipanti", need: {} },
+  { type: "lounge", name: "Sala relax", blurb: "Pause di reparto firmate Alba Design: Poltrona per recuperare in fretta, Divano per due posti o Angolo lettura per il morale.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 30_000, upkeep: 300, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: null, max: 4, role: null, roleLabel: "", need: {} },
+  { type: "hq", name: "Direzione", blurb: "Cuore gestionale del campus: ospita i commerciali per offerte, Sala contratti e Agenda rinnovi. Potenziarla aumenta il limite del personale.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 0, upkeep: 12_000, parcels: ["fondazione"], tech: null, max: 1, role: "commercial", roleLabel: "Commerciali", need: {} },
+  { type: "gown", name: "Spogliatoio", blurb: "Zona filtro obbligatoria prima di avviare Impianto GMP e Suite sterile. Gli Armadietti abilitano gli ingressi controllati (−2 punti scarti).", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 40_000, upkeep: 2_000, parcels: ["fondazione", "produzione"], tech: "gmp", max: 1, role: null, roleLabel: "", need: { 2: "badge" } },
+  { type: "warehouse", name: "Magazzino", blurb: "Deposito materiali per API, solventi ed eccipienti. Ampliala per aggiungere scaffali, carrelli e pianificazione arrivi.", w: 3, h: 2, anchors: 3, anchorsExpanded: 5, shell: 70_000, upkeep: 5_000, parcels: ["fondazione", "logistica"], tech: null, max: 2, role: null, roleLabel: "", expand: "s", need: { 2: "accettazione" } },
+  { type: "quarantine", name: "Quarantena", blurb: "Isola i lotti in ingresso: la Gabbia evita la penalità di −4 copertura QC e il Registro aggiunge +2 copertura.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 55_000, upkeep: 3_000, parcels: ["logistica"], tech: "analitica", max: 1, role: null, roleLabel: "", need: {} },
+  { type: "cold", name: "Cella frigo", blurb: "Conserva i flaconi per i lotti sterili. Installa l’Allarme temperatura per evitare perdite del 20% in caso di sbalzi termici.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 80_000, upkeep: 4_000, parcels: ["logistica"], tech: "freddo", max: 1, role: null, roleLabel: "", need: { 2: "allarme" } },
+  { type: "shipping", name: "Spedizioni", blurb: "Logistica di uscita per i farmaci proprietari: con la Baia di carico vendono a prezzo pieno (senza, −25% ricavi).", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 60_000, upkeep: 3_000, parcels: ["logistica"], tech: "packaging", max: 1, role: null, roleLabel: "", need: {} },
+  { type: "pilot", name: "Locale pilota", blurb: "Prima linea di sintesi per lotti pilota e standard: cresce dal Reattore da banco ai 50 L e 200 L.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 90_000, upkeep: 6_000, parcels: ["fondazione"], tech: null, max: 1, role: "operator", roleLabel: "Operatori", need: { 2: "cappa" } },
+  { type: "plant", name: "Impianto GMP", blurb: "Produzione industriale GMP su grande scala. Richiede Spogliatoio attivo, almeno 6 kW e operatori dedicati.", w: 4, h: 3, anchors: 6, anchorsExpanded: 6, shell: 220_000, upkeep: 16_000, parcels: ["produzione"], tech: "classeC", max: 2, role: "operator", roleLabel: "Operatori", need: { 2: "cip", 3: "hvac" } },
+  { type: "pack", name: "Confezionamento", blurb: "Linea dedicata a blister, astucci e serializzazione: prepara i prodotti per la distribuzione e i requisiti FDA.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 100_000, upkeep: 6_000, parcels: ["logistica", "produzione"], tech: "packaging", max: 1, role: "operator", roleLabel: "Operatori", need: {} },
+  { type: "sterile", name: "Suite sterile", blurb: "Produzione di biologici sterili in camera bianca. Richiede Spogliatoio, Loop PW attivo e flaconi refrigerati.", w: 4, h: 3, anchors: 6, anchorsExpanded: 6, shell: 260_000, upkeep: 22_000, parcels: ["produzione"], tech: "asettico", max: 1, role: "operator", roleLabel: "Operatori", need: { 2: "hvacb", 3: "wfi-ready" } },
+  { type: "qc", name: "Laboratorio QC", blurb: "Controllo qualità e rilascio dei lotti: parte con Bilancia e pH, cresce con HPLC, Smistatore, Analizzatore rapido e Autoverifica.", w: 2, h: 2, anchors: 2, anchorsExpanded: 3, shell: 45_000, upkeep: 3_000, parcels: ["fondazione", "scienza"], tech: null, max: 2, role: "qa", roleLabel: "Analisti", expand: "e", need: {} },
+  { type: "stability", name: "Stabilità", blurb: "Studi di stabilità con analisti dedicati: alza qualità obiettivo (+5) e copertura (+6) e apre contratti premium più lunghi.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 75_000, upkeep: 4_000, parcels: ["scienza"], tech: "stabilita", max: 1, role: "qa", roleLabel: "Analisti", need: {} },
+  { type: "discovery", name: "Laboratorio di ricerca", blurb: "Ricerca interna: con Banco chimico e scienziato genera punti conoscenza oppure fa avanzare un progetto molecolare.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 110_000, upkeep: 8_000, parcels: ["fondazione","logistica","scienza"], tech: "scoperta", max: 1, role: "scientist", roleLabel: "Scienziati", need: {} },
+  { type: "preclinical", name: "Lab preclinico", blurb: "Saggi in vitro e tossicologia: stanza dedicata esclusivamente alla fase preclinica delle molecole.", w: 3, h: 3, anchors: 4, anchorsExpanded: 4, shell: 160_000, upkeep: 10_000, parcels: ["scienza"], tech: "preclinica", max: 1, role: "scientist", roleLabel: "Scienziati", need: { 2: "freezer-campioni" } },
+  { type: "phase1", name: "Unità fase I", blurb: "Prima sperimentazione sull’uomo (uno studio alla volta): richiede un clinico, Pharmacy clinica e Unità letti.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 180_000, upkeep: 12_000, parcels: ["clinica"], tech: "clinica1", max: 1, role: "clinical", roleLabel: "Clinici", need: {} },
+  { type: "phase23", name: "Unità fase II/III", blurb: "Trial clinici su larga scala (fasi II e III): richiede Unit dose e, per la fase III, l’Archivio TMF.", w: 4, h: 3, anchors: 6, anchorsExpanded: 6, shell: 260_000, upkeep: 16_000, parcels: ["clinica"], tech: "clinica2", max: 1, role: "clinical", roleLabel: "Clinici", need: {} },
+  { type: "regulatory", name: "Affari regolatori", blurb: "Gestisce il deposito brevetti (Banco brevetti) e prepara i dossier per AIFA, EMA e FDA.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 90_000, upkeep: 6_000, parcels: ["scienza", "clinica"], tech: "affari", max: 1, role: "regulatory", roleLabel: "Regolatori", need: {} },
+  { type: "hr", name: "Ufficio personale", blurb: "Un commerciale confronta 2 candidati del ruolo scelto in un turno. Richiede Banco colloqui e Terminale candidature.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 45_000, upkeep: 900, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "selezione", max: 1, role: "commercial", roleLabel: "Selezionatore", need: {} },
+  { type: "cafe", name: "Caffetteria", blurb: "Banco caffè di Officine Riviera: un barista serve una pausa breve a settimana per operatore. Costruiscila vicino ai reparti.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 35_000, upkeep: 750, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "pause", max: 3, role: "operator", roleLabel: "Barista", need: {} },
   { type: "wellness", name: "Centro benessere", blurb: "Prenota sedute di recupero lungo per chi è affaticato. Richiede Postazione recupero e Console appuntamenti.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 55_000, upkeep: 1_000, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "recupero", max: 2, role: null, roleLabel: "", need: {} },
-  { type: "arcade", name: "Sala giochi", blurb: "Due colleghi con pause coincidenti condividono tavolo o cabinato per rialzare il morale. Senza compagno ripiegano su altre pause.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 50_000, upkeep: 900, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "socialita", max: 2, role: null, roleLabel: "", need: {} },
-  { type: "workshop", name: "Officina manutenzione", blurb: "Assegna un operatore al banco per prevenire guasti e riparare le linee. Un viaggio per turno.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 55_000, upkeep: 1_200, parcels: ["fondazione","logistica","produzione"], tech: "manutenzione", max: 1, role: "operator", roleLabel: "Operatore tecnico", need: {} },
-  { type: "power", name: "Centralina", blurb: "Aumenta l’energia disponibile per macchine e ricerca.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 70_000, upkeep: 3_000, parcels: ["fondazione","logistica","produzione"], tech: "utilities", max: 1, role: null, roleLabel: "", need: {} },
-  { type: "water", name: "Acque", blurb: "Loop PW obbligatorio per la suite.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 85_000, upkeep: 4_000, parcels: ["produzione"], tech: "acque", max: 1, role: null, roleLabel: "", need: {} },
+  { type: "arcade", name: "Sala giochi", blurb: "Angolo retrò di Officine Riviera: due colleghi in pausa simultanea condividono tavolo o cabinato per rialzare il morale.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 50_000, upkeep: 900, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "socialita", max: 2, role: null, roleLabel: "", need: {} },
+  { type: "workshop", name: "Officina manutenzione", blurb: "Assegna un operatore tecnico al Banco riparazioni per prevenire guasti e riparare le linee (un intervento per turno).", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 55_000, upkeep: 1_200, parcels: ["fondazione","logistica","produzione"], tech: "manutenzione", max: 1, role: "operator", roleLabel: "Operatore tecnico", need: {} },
+  { type: "power", name: "Centralina", blurb: "Centrale elettrica del campus: ospita Trasformatore, Gruppo elettrogeno e Quadro consumi per reggere le linee.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 70_000, upkeep: 3_000, parcels: ["fondazione","logistica","produzione"], tech: "utilities", max: 1, role: null, roleLabel: "", need: {} },
+  { type: "water", name: "Acque", blurb: "Impianto acque purificate: il Loop PW è obbligatorio per la Suite sterile, il Loop WFI ne accelera il ciclo del 10%.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 85_000, upkeep: 4_000, parcels: ["produzione"], tech: "acque", max: 1, role: null, roleLabel: "", need: {} },
 ];
 
 export const GEAR: GearDef[] = [
@@ -630,14 +630,14 @@ export const GEAR: GearDef[] = [
 export const ERA_LABEL: Record<Era, string> = { early: "Inizio", mid: "Crescita", late: "Espansione", oltre: "Oltre" };
 export const BRANCH_LABEL: Record<Branch, string> = { casa: "Casa", impianto: "Impianto", qualita: "Qualità", molecole: "Molecole" };
 export const INDICATION_BOOK: { name: string; risk: number; pull: number; note: string }[] = [
-  { name: "Infezioni", risk: 0.08, pull: 1.05, note: "Tanti pazienti. I trial si leggono bene." },
-  { name: "Oncologia", risk: 0.16, pull: 1.28, note: "Mercato grosso. Cade più spesso." },
-  { name: "Metabolico", risk: 0.1, pull: 1.08, note: "Domanda larga, concorrenza vicina." },
-  { name: "Malattie rare", risk: 0.06, pull: 0.86, note: "Pochi pazienti. In licenza rende di più." },
-  { name: "Immunologia", risk: 0.12, pull: 1.16, note: "Vuole una preclinica pulita." },
-  { name: "Cardiologia", risk: 0.14, pull: 1.12, note: "La fase III è lunga e cara." },
-  { name: "Neurologia", risk: 0.2, pull: 1.34, note: "Il premio alto. Anche il fallimento." },
-  { name: "Respiratorio", risk: 0.09, pull: 1, note: "Se arriva una pandemia, vende di più." },
+  { name: "Infezioni", risk: 0.08, pull: 1.05, note: "Bacino ampio sulla Riviera e oltre: trial rapidi da leggere." },
+  { name: "Oncologia", risk: 0.16, pull: 1.28, note: "Grande mercato e forte pressione: si cade più spesso." },
+  { name: "Metabolico", risk: 0.1, pull: 1.08, note: "Domanda costante, ma i rivali come Helix Nord restano vicini." },
+  { name: "Malattie rare", risk: 0.06, pull: 0.86, note: "Pochi pazienti, ottima resa se ceduta in licenza." },
+  { name: "Immunologia", risk: 0.12, pull: 1.16, note: "Mercato vivo: pretende una preclinica impeccabile." },
+  { name: "Cardiologia", risk: 0.14, pull: 1.12, note: "Cliniche affollate: la fase III è lunga e costosa." },
+  { name: "Neurologia", risk: 0.2, pull: 1.34, note: "Il premio più alto del listino, con il rischio di stop più duro." },
+  { name: "Respiratorio", risk: 0.09, pull: 1, note: "Linee stagionali: in caso di pandemia la domanda schizza in alto." },
 ];
 export const INDICATIONS = INDICATION_BOOK.map((item) => item.name);
 export const AUTHORITIES = [
@@ -672,28 +672,28 @@ export const NEXT_STAGE: Partial<Record<Stage, { stage: Stage; cost: number; lab
   dossier: { stage: "review", cost: 160_000, label: "Scegli l'autorità" },
 };
 export const CHAPTER_BLURB: Record<string, string> = {
-  Fondazione: "Corridoio, magazzino, reattore da banco. I lotti piccoli pagano gli stipendi.",
-  Officina: "Tieni la linea collegata e compra solo ciò che una tecnica ha sbloccato.",
-  CDMO: "Impianto, qualità, kW. I contratti grossi finanziano il laboratorio.",
-  Ricerca: "La scoperta non fa la preclinica. Sono due stanze.",
-  Clinica: "Fasi lunghe. Una licenza è un'uscita, non una sconfitta.",
-  "Big Pharma": "Spedisci, difendi il prezzo, non far scadere il brevetto.",
-  Piattaforma: "Il secondo farmaco sta nel layout, non in un cubo in più.",
+  Fondazione: "Sulla Riviera basta un reattore da banco, una bilancia e un corridoio asciutto. I primi lotti di Lumen tengono accese le luci.",
+  Officina: "L’officina conto terzi prende ritmo: tieni la linea collegata e investi solo in ciò che una tecnica ha già sbloccato.",
+  CDMO: "Contro Helix Nord contano kilowatt, qualità e puntualità. I contratti industriali pagano il laboratorio.",
+  Ricerca: "Dalle prime molecole alla preclinica: due stanze diverse, due squadre diverse, e finalmente un nome tutto di Aurelia.",
+  Clinica: "Prove lunghe e nervi saldi. Cedere una molecola in licenza è una scelta da registi, non una sconfitta.",
+  "Big Pharma": "Flaconi, spedizioni e prezzi difesi settimana dopo settimana: il brevetto è un orologio che non si ferma.",
+  Piattaforma: "Da officina costiera a polo biofarmaceutico: il secondo farmaco vive nell’ordine del campus, non nel cemento.",
 };
 
 const FIRST = ["Giulia", "Marco", "Lea", "Davide", "Noor", "Chiara", "Andrea", "Sara", "Luca", "Marta", "Elena", "Pietro"];
 const LAST = ["Riva", "Conti", "Greco", "Ferrari", "Sala", "Costa", "Marini", "Gallo", "Leone", "Vitale"];
 const BOOK: { id: string; name: string; taste: Tier; note: string; trust: number }[] = [
-  { id: "lumen", name: "Lumen", taste: "pilota", note: "Prima fornitura. Specifica morbida.", trust: 36 },
-  { id: "oster", name: "Oster & Vale", taste: "standard", note: "Vuole la data, non le scuse.", trust: 34 },
-  { id: "marrow", name: "Marrow", taste: "premium", note: "Scala clinica. Uno scarto basta.", trust: 28 },
-  { id: "siena", name: "Siena Labs", taste: "standard", note: "Se chiudi pulito, torna.", trust: 40 },
-  { id: "quill", name: "Quill", taste: "pilota", note: "Cede processi. Paga poco.", trust: 30 },
-  { id: "nord", name: "Nordlicht", taste: "sterile", note: "Solo flaconi, solo suite.", trust: 26 },
-  { id: "petra", name: "Petra Bio", taste: "sterile", note: "Biologici. Isolatore o niente.", trust: 24 },
-  { id: "ilex", name: "Ilex", taste: "premium", note: "Urgenze di fine trimestre.", trust: 32 },
-  { id: "monte", name: "Monteluce", taste: "standard", note: "Ospedale. Conta la reputazione.", trust: 38 },
-  { id: "nara", name: "Nara", taste: "pilota", note: "Startup. Cresce se cresci tu.", trust: 22 },
+  { id: "lumen", name: "Lumen", taste: "pilota", note: "Storico cliente della Riviera. Specifiche morbide per la prima fornitura.", trust: 36 },
+  { id: "oster", name: "Oster & Vale", taste: "standard", note: "Precisione da orologiai: vogliono la data, non le scuse.", trust: 34 },
+  { id: "marrow", name: "Marrow", taste: "premium", note: "Scala clinica ad alta posta: basta uno scarto per raffreddare il rapporto.", trust: 28 },
+  { id: "siena", name: "Siena Labs", taste: "standard", note: "Partner di lunga data: se chiudi pulito torna con un nuovo ordine.", trust: 40 },
+  { id: "quill", name: "Quill", taste: "pilota", note: "Cede volentieri i propri processi, ma paga poco.", trust: 30 },
+  { id: "nord", name: "Nordlicht", taste: "sterile", note: "Flaconi freddi dal Nord: pretende solo la Suite sterile.", trust: 26 },
+  { id: "petra", name: "Petra Bio", taste: "sterile", note: "Biologici purissimi: senza isolatore non firma neppure il preventivo.", trust: 24 },
+  { id: "ilex", name: "Ilex", taste: "premium", note: "Urgenze di fine trimestre: paga bene chi sa correre senza rompere nulla.", trust: 32 },
+  { id: "monte", name: "Monteluce", taste: "standard", note: "Ospedale di riferimento: qui pesa la reputazione quanto il prezzo.", trust: 38 },
+  { id: "nara", name: "Nara", taste: "pilota", note: "Giovane startup: cresce in fretta se il tuo campus regge il passo.", trust: 22 },
 ];
 const BLURB: Record<Shape, string> = {
   campione: "Due lotti piccoli, per vedere se il processo regge.",
@@ -826,9 +826,9 @@ export function newGame(name: string, focus: Focus, layoutVersion:CampusLayoutVe
     pipeline: [],
     products: [],
     rivals: [
-      { id: "helix", name: "Helix Nord", share: 31, note: "Conto terzi, prezzi stabili." },
-      { id: "vanta", name: "Vanta Bio", share: 27, note: "Ti contende i biologici." },
-      { id: "kite", name: "Kite & Morrow", share: 24, note: "Brevetti grossi, reazioni lente." },
+      { id: "helix", name: "Helix Nord", share: 31, note: "Veterano del conto terzi: listini regolari e tempi prevedibili." },
+      { id: "vanta", name: "Vanta Bio", share: 27, note: "Aggressivo sui biologici e sulle commesse sterili." },
+      { id: "kite", name: "Kite & Morrow", share: 24, note: "Colosso dei brevetti: si muove lento, ma pesa sul mercato." },
     ],
     log: [],
     chapter: "Fondazione",
@@ -5040,87 +5040,170 @@ export function skipLesson(g: Game) {
 
 export function gearNote(id: string) {
   const notes: Record<string, string> = {
-    docente:"Videolezioni per una persona alla volta. Servono anche una lavagna e 1 kW.",
-    "lavagna-aula":"Necessaria insieme alla postazione docente. Il corso dura due lezioni.",
-    "tabellone-turni":"Riserva gli operatori per una settimana nel Locale pilota. Il viaggio riduce il tempo disponibile. Rientro automatico.",
-    "banco-qualifiche":"Forma uno specialista in due lezioni. La nuova qualifica sostituisce la precedente solo a corso concluso.",
-    "postazione-tutor":"Una lezione con un esperto in servizio di livello almeno 4 e superiore all’allievo. Solo l’allievo avanza.",
-    "banco-coppie":"Due persone di ruoli diversi, due lezioni. Entrambe salgono di livello.",
-    simulatore:"Con 2 kW svolgi entrambi i moduli in una lezione. Senza corrente il corso continua a ritmo normale.",
-    "tavolo-mensa":"Quattro posti per le pause automatiche. Richiede un bancone ristoro operativo nella stessa mensa.",
-    "bancone-mensa":"Rende utilizzabili i tavoli della mensa; recupero energia rapido, richiede 1 kW.",
-    "angolo-lettura":"Un posto. +3 morale (+5 con specializzazione), recupero energia all’80% del divano base. Il caffè non accelera la lettura.",
+    docente:"Videolezioni per una persona alla volta (1 kW). Richiede anche la Lavagna didattica.",
+    "lavagna-aula":"Richiesta insieme alla Postazione docente (0 kW). Il corso standard dura 2 lezioni.",
+    "tabellone-turni":"Riserva gli operatori per la settimana successiva nel Locale pilota (+6% contributo, +9% con padronanza; 0 kW).",
+    "banco-qualifiche":"Forma uno specialista di reparto in 2 lezioni (+10% contributo, +15% con padronanza; 0 kW). La nuova qualifica sostituisce la precedente solo a fine corso.",
+    "postazione-tutor":"Una lezione con un esperto in servizio di livello ≥4 e superiore all’allievo (60% costo interno, 45% con padronanza; 0 kW). Solo l’allievo avanza.",
+    "banco-coppie":"Due persone di ruoli diversi crescono insieme in 2 lezioni (−20% sul costo, −35% con padronanza; 0 kW).",
+    simulatore:"Con 2 kW svolge entrambi i moduli del corso in 1 sola lezione. Senza corrente il corso prosegue al ritmo normale.",
+    "tavolo-mensa":"Quattro posti per le pause automatiche (0 kW). Richiede un Bancone ristoro operativo nella stessa mensa.",
+    "bancone-mensa":"Rende utilizzabili i tavoli della mensa (1 kW): recupero energia rapido (120%) e +4 morale.",
+    "angolo-lettura":"Un posto di Alba Design (0 kW): +3 morale (+5 con padronanza), recupero energia all’80% del divano. Il caffè non accelera la lettura.",
     "postazione-recupero":"Lettino ergonomico per recuperi programmati (1 kW). Richiede la Console appuntamenti nella stessa stanza.",
     "console-appuntamenti":"Gestisce prenotazioni e durata delle sedute (1 kW). Richiede la Postazione recupero nella stessa stanza.",
-    "tavolo-gioco":"Due posti per partite tra colleghi in pausa simultanea (0 kW). +8 morale (+12 con padronanza). Senza compagno si ripiega su altre pause.",
-    cabinato:"Postazione cooperativa alimentata (1 kW) per due colleghi in pausa simultanea. +8 morale (+12 con padronanza).",
-    "quadro-consumi":"Ordina le utenze della rete. Il simulatore resta sempre ultimo.",
-    "banco-riparazioni":"Serve un operatore in Officina. Un intervento per settimana, 4.000 € di ricambi.",
-    "armadio-ricambi":"Dimezza i ricambi per intervento da 4.000 a 2.000 €.",
-    "carrello-diagnostico":"Il tecnico dedica 4 passi al lavoro invece di 8. Può raggiungere linee più lontane.",
-    poltrona:"Un posto. A parità di tempo recuperi il 15% di energia in più rispetto al divano base. Una per sala.",
-    divano:"Due posti per le pause automatiche. Più capienza a parità di postazioni.",
+    "tavolo-gioco":"Due posti di Officine Riviera per partite in pausa simultanea (0 kW): +8 morale (+12 con padronanza), 100 energia (115 con padronanza).",
+    cabinato:"Postazione cooperativa di Officine Riviera (1 kW) per due colleghi in pausa simultanea: +8 morale (+12 con padronanza), 100 energia (115 con padronanza).",
+    "quadro-consumi":"Ordina le priorità elettriche delle stanze in sovraccarico (0 kW; +1 kW recuperato con padronanza). Il Simulatore resta sempre ultimo.",
+    "banco-riparazioni":"Richiede un operatore in Officina (1 kW): 1 intervento per settimana, 4.000 € di ricambi (prevenzione dopo 20 turni, 16 con padronanza).",
+    "armadio-ricambi":"Dimezza il costo ricambi per intervento da 4.000 € a 2.000 € (0 kW).",
+    "carrello-diagnostico":"Il tecnico dedica 4 passi al lavoro anziché 8 (0 kW), raggiungendo linee più lontane.",
+    poltrona:"Poltrona Alba di Alba Design (0 kW): 1 posto, +15% recupero energia rispetto al divano. Una per sala.",
+    divano:"Due posti per le pause automatiche (0 kW). Più capienza a parità di postazioni.",
     caffe:"Con 1 kW porta poltrona e divano al 120% del recupero base. Non aggiunge posti.",
-    scaffale: "25 unità aggiuntive per livello dello scaffale e della stanza, quando è utilizzabile. Non consuma elettricità.",
-    accettazione: "Acquisti di materiali base e consumabili: −8% se il banco è operativo.",
-    transpallet: "Aumenta del 10% la capacità degli scaffali locali. Nel campus esteso fa risparmiare tre passi di trasporto sui nuovi ordini.",
-    reattore: "Livello 1: solo lotti pilota. 2: contratti standard. 3: più svelto.",
-    "reattore-gmp": "Ogni livello alza la velocità. Al 2, con l'HPLC, arrivano i lotti di scala.",
-    bioreattore: "Ogni livello alza la velocità. Senza isolatore la suite va a metà.",
-    hplc: "Con un analista: +1,25 unità di controllo a settimana e +7 affidabilità per livello. La capacità è limitata dal personale.",
-    smistatore: "Scegli una priorità in Attività e rendimento. Richiede strumento e analista. La capacità resta invariata.",
-    "analizzatore-rapido": "Corsia veloce per contratti ordinari e urgenti (−25% impegno analista, 1,1 u./sett., 1,45 con padronanza). Rifiuta i contratti specialistici.",
-    autoverifica: "Programma una verifica da 0,9 u. analista: riduce di 3 punti percentuali il rischio scarti per 4 settimane (4 punti e 6 sett. con padronanza).",
-    "carrello-compatto": "Nel campus esteso risparmia altri 3 punti percentuali sulle tratte entro 6 passi (9 con padronanza). Serve uno scaffale.",
-    portacampioni: "Utile per picchi occasionali. A QC pieno, la linea prepara un lotto per la settimana successiva. Senza code non dà vantaggi.",
-    micro: "Copre i lotti sterili. Chiede la stanza allargata.",
-    blister: "Bonus sui vecchi contratti, se operativa. Il confezionamento dei nuovi prodotti sarà un servizio dedicato.",
-    astuccio: "Bonus sui vecchi contratti, se operativo. Non cambia il prezzo dei nuovi ordini firmati.",
-    "lavagna-idee": "Da Ricerca, prepara un’alternativa in un turno. La scoperta parte dal 25% o dal 37,5% con padronanza.",
-    "archivio-ricerca": "Conoscenza locale +20% (+30% con padronanza). Nessuna accelerazione dei progetti.",
-    lcms: "Aumenta conoscenza e velocità dei progetti del laboratorio in cui è installato.",
-    saggi: "Fa correre la preclinica. Ogni livello un po' di più.",
-    "monitor-1": "Ogni livello accelera la fase I.",
-    "monitor-2": "Ogni livello accelera la fase II.",
-    dossier: "Dal livello 2 l'autorità legge due settimane in meno.",
-    trasformatore: "Ogni livello dà 10 kW. Di più se la centralina è alta.",
-    generatore: "Ogni livello dà 8 kW.",
-    freezer: "18 unità refrigerate per livello dello strumento e della stanza. Da spento non aumenta lo spazio di riordino.",
-    filtro: "L'impianto va il 12% più svelto.",
-    "carrello-modulare": "Dopo una commessa, tempo di avvio del primo lotto successivo −20% (−30% con padronanza).",
-    "filtro-pilota": "Filtrazione molto più rapida; il pilota lavora anche l’8% più velocemente.",
-    bilancia: "Con un analista: 1,4 unità di controllo a settimana. Calibrazione: +0,35 capacità e +6 affidabilità.",
-    riempimento: "La linea va il 15% più veloce quando è operativo; i nuovi ordini mantengono il compenso firmato.",
-    isolatore: "Senza, la suite è lenta e scarta di più.",
-    pw: "Senza il PW la suite non parte.",
-    wfi: "La suite va il 10% più svelta.",
-    cip: "Sull'impianto, meno scarti.",
-    armadietti: "Servono per avviare impianto e suite. Nel campus esteso permettono un ingresso controllato a settimana.",
-    badge: "Nel campus esteso, con corrente e armadietti, permette due ingressi controllati a settimana.",
-    sala: "Con un commerciale operativo: quattro offerte disponibili e compensi migliori sulle nuove offerte.",
-    climatica: "Con un analista: migliora l’affidabilità del campus e contribuisce allo sblocco di offerte avanzate.",
-    banco: "Con uno scienziato operativo: conoscenza o un progetto alla volta. Non servono strumenti avanzati per iniziare.",
-    sintetizzatore: "Il lead corre il 20% più svelto.",
-    pharmacy: "Senza, non si entra in clinica.",
-    letti: "Insieme alla pharmacy fanno partire la fase I.",
-    unitdose: "Senza, la fase II non parte.",
-    tmf: "Senza, la fase III non parte.",
-    "brevetti-desk": "Depositare il brevetto costa il 25% in meno.",
-    gabbia: "Alza la copertura. Senza, il QC è più cieco.",
-    baia: "Il farmaco tuo vende di più. Senza, incassa il 25% in meno.",
-    serial: "Serve per la FDA, e l'incasso non perde il 10%.",
+    scaffale: "25 unità aggiuntive per livello dello scaffale e del Magazzino (0 kW). Da inutilizzabile non aumenta la capienza.",
+    accettazione: "Sconto dell’8% sugli acquisti di materiali base e consumabili quando è operativo (0 kW). Richiesto per il livello 2 del Magazzino.",
+    transpallet: "+10% capienza degli scaffali locali e −3 passi di trasporto sui nuovi ordini (0 kW).",
+    reattore: "Reattore principale del Locale pilota (liv. 1: 3 kW, lotti pilota; liv. 2: 50 L, 4 kW, contratti standard e +25% velocità; liv. 3: 200 L, 5 kW, +20% velocità).",
+    "reattore-gmp": "Cuore dell’Impianto GMP (6 kW). Ogni livello alza la velocità base; dal livello 2 con HPLC attivo apre i contratti premium.",
+    bioreattore: "Cuore della Suite sterile per biologici (8 kW). Ogni livello alza la velocità base; richiede Isolatore per girare a pieno regime.",
+    hplc: "Con un analista: +1,25 unità di controllo QC/sett., +7 copertura e +4 qualità obiettivo per livello (2 kW). La capacità dipende dal personale.",
+    smistatore: "Scegli una priorità in Attività e rendimento (1 kW). Richiede strumento e analista; la capacità resta invariata.",
+    "analizzatore-rapido": "Corsia veloce per contratti ordinari e urgenti (1 kW, −25% impegno analista, 1,1 u./sett., 1,45 con padronanza). Rifiuta gli specialistici.",
+    autoverifica: "Programma una verifica da 0,9 u. analista (1 kW): −3 punti percentuali rischio scarti per 4 settimane (−4 punti e 6 sett. con padronanza).",
+    "carrello-compatto": "Risparmia altri 3 punti percentuali di tempo sulle tratte entro 6 passi (9 con padronanza; 0 kW). Richiede uno scaffale.",
+    portacampioni: "Buffer per picchi occasionali (0 kW): a QC pieno la linea prepara un lotto per la settimana successiva. Senza code non dà vantaggi.",
+    micro: "Copre i lotti sterili (evita +6 punti rischio scarti) e aggiunge +5 copertura QC per livello (2 kW). Richiede Laboratorio QC allargato.",
+    blister: "Confezionamento in blister (3 kW): necessaria per la padronanza Packaging e migliora fino a +5% per livello i lotti a tariffa variabile.",
+    astuccio: "Linea di astucciamento (2 kW): completa il reparto Confezionamento (+6% sui lotti a tariffa variabile).",
+    "lavagna-idee": "In Laboratorio, prepara una proposta alternativa in 1 turno (0 kW): la scoperta parte già dal 25% (37,5% con padronanza).",
+    "archivio-ricerca": "Conoscenza locale +20% (+30% con padronanza; 1 kW) quando il laboratorio non lavora a un progetto.",
+    lcms: "Analizzatore avanzato (3 kW): aggiunge +0,35 conoscenza base e +0,20 velocità progetti per livello nel laboratorio in cui è installato.",
+    saggi: "Avvia e accelera gli studi preclinici (2 kW): ogni livello aumenta del 20–25% la velocità del Lab preclinico.",
+    "monitor-1": "Monitoraggio clinico fase I (1 kW): +0,15 velocità base per livello (circa +17–20% per potenziamento).",
+    "monitor-2": "Monitoraggio centrale fasi II/III (2 kW): +0,15 velocità base per livello (circa +17–20% per potenziamento).",
+    dossier: "Avvia la scrittura del dossier (1 kW). Al livello 2 riduce di 2 settimane la revisione dell’autorità (il liv. 3 non aggiunge ulteriori riduzioni).",
+    trasformatore: "Fornisce 10 kW per livello dello strumento moltiplicati per il livello della Centralina (fino a 90 kW al liv. 3/3; 0 kW consumati).",
+    generatore: "Fornisce 8 kW per livello dello strumento (fino a 24 kW al liv. 3), indipendenti dal livello della Centralina.",
+    freezer: "18 unità refrigerate per livello dello strumento e della Cella frigo (3 kW). Da spento non aumenta lo spazio di riordino.",
+    filtro: "Accelera del 12% l’Impianto GMP quando è operativo (2 kW).",
+    "carrello-modulare": "Dopo una commessa, riduce del 20% il tempo di avvio del primo lotto successivo (−30% con padronanza; 1 kW).",
+    "filtro-pilota": "Filtrazione rapida nel Locale pilota (2 kW): +8% velocità della linea.",
+    bilancia: "Con un analista: 1,4 u./sett. controllo QC e +4 copertura (0 kW). Calibrazione (liv. 2): +0,35 capacità e +6 affidabilità.",
+    riempimento: "Accelera del 15% l’Impianto GMP quando è operativo (3 kW).",
+    isolatore: "Indispensabile in Suite sterile (4 kW): senza isolatore la velocità si dimezza e il rischio scarti sale di 10 punti.",
+    pw: "Loop acqua purificata (2 kW): obbligatorio per avviare la Suite sterile.",
+    wfi: "Loop acqua per preparazioni iniettabili (3 kW): +10% velocità Suite sterile (+5% extra con padronanza Acque).",
+    cip: "Lavaggio automatico dell’Impianto GMP (2 kW): −4 punti percentuali al rischio scarti sulla linea. Richiesto per il livello 2 della stanza.",
+    armadietti: "Obbligatori per avviare Impianto GMP e Suite sterile (0 kW). Permettono 1 ingresso controllato a settimana (−2 punti scarti).",
+    badge: "Con corrente e Armadietti permette 2 ingressi controllati a settimana (1 kW). Richiesto per il livello 2 dello Spogliatoio.",
+    sala: "Con un commerciale operativo (0 kW): 4 offerte disponibili e +8% compensi sulle nuove offerte (+11% con padronanza).",
+    climatica: "Con un analista (3 kW): +5 qualità obiettivo, +6 copertura QC e sblocca offerte premium con scadenze più lunghe.",
+    banco: "Con uno scienziato operativo (1 kW): genera conoscenza o avanza un progetto alla volta. Base per iniziare la ricerca.",
+    sintetizzatore: "Accelera del 20% la fase Lead nei progetti di scoperta (2 kW).",
+    pharmacy: "Obbligatoria insieme all’Unità letti per avviare la fase I (1 kW).",
+    letti: "Obbligatoria insieme alla Pharmacy clinica per avviare la fase I (1 kW).",
+    unitdose: "Obbligatoria per avviare la fase II (2 kW).",
+    tmf: "Obbligatorio per avviare la fase III (0 kW).",
+    "brevetti-desk": "Riduce del 25% il costo di deposito brevetto (0 kW).",
+    gabbia: "Evita la penalità di −4 alla copertura QC e aggiunge +3 alla qualità obiettivo del campus (1 kW).",
+    baia: "Spedisce i farmaci proprietari a prezzo pieno (1 kW): senza Baia di carico i ricavi commerciali calano del 25%.",
+    serial: "Tracciatura obbligatoria per l’approvazione FDA (1 kW): senza Serializzazione i ricavi commerciali perdono il 10%.",
+    scrivania: "Postazione base del direttore e dei commerciali in Direzione (0 kW).",
+    agenda: "Consente di prenotare un rinnovo cliente sulla stessa linea: +5% sul compenso (+10% con padronanza; 0 kW).",
+    pianificatore: "Prenota scarichi programmati in Magazzino: −8% aspettando 1 settimana o −15% con 2 settimane (−12% / −19% con padronanza; 0 kW).",
+    registro: "Traccia i lotti in quarantena: +2 punti di copertura qualità del campus (0 kW).",
+    allarme: "Protegge i flaconi da sbalzi termici (evita perdite del 20%) e abilita il livello 2 della Cella frigo (1 kW).",
+    gdp: "Protegge la quota di mercato dei farmaci propri fino a prezzo 130 anziché 120 (1 kW).",
+    cappa: "Aspirazione di sicurezza del Locale pilota (1 kW). Richiesta per portare la stanza al livello 2.",
+    colloqui: "Postazione per colloqui in Ufficio personale (0 kW). Con Terminale candidature e un commerciale seleziona 2 candidati mirati.",
+    candidature: "Terminale di ricerca in Ufficio personale (1 kW). Con Banco colloqui e un commerciale avvia selezioni mirate da 8.000 € (5.000 € con padronanza).",
+    espresso: "Macchina professionale di Officine Riviera (1 kW). Con Banco servizio rapido e barista eroga pause brevi ad alto recupero.",
+    "banco-rapido": "Bancone della Caffetteria (0 kW): serve 1 pausa breve a settimana per operatore (155 energia equivalente, 175 con padronanza; +3 morale). Richiede Macchina espresso.",
+    hvac: "Climatizzazione di classe C per l’Impianto GMP (3 kW). Richiesta per portare l’Impianto GMP al livello 3.",
+    ipc: "Controllo in-process locale nell’Impianto GMP (1 kW): +3 punti di copertura qualità sui lotti prodotti in questa sala.",
+    "fill-sterile": "Stazione di riempimento in camera bianca per la Suite sterile (3 kW).",
+    hvacb: "Filtrazione d’aria classe B per la Suite sterile (4 kW). Richiesta per portare la Suite sterile al livello 2.",
+    vestizione: "Area di preparazione asettica all’interno della Suite sterile (0 kW).",
+    "archivio-stab": "Archivio dati di stabilità (0 kW): accelera del 10% la stesura del dossier regolatorio.",
+    toss: "Tossicologia in vitro (2 kW): porta la velocità preclinica al 125% (senza, il Lab preclinico lavora all’80%).",
+    "freezer-campioni": "Conserva i campioni biologici in preclinica (2 kW). Richiesto per portare il Lab preclinico al livello 2.",
+    biostat: "Analisi biostatistica in Unità fase II/III (1 kW): riduce di 6 punti percentuali il rischio di fallimento dei trial.",
+    pv: "Farmacovigilanza (0 kW): dimezza la perdita di reputazione (da −4 a −2) se un trial clinico si ferma.",
+    imp: "Magazzino clinico IMP (1 kW): gestisce la fornitura di API durante gli studi di fase II e III (consuma 1 unità API a settimana di trial attivo).",
   };
-  return notes[id] ?? "Se non ha corrente, non conta.";
+  return notes[id] ?? "Attrezzatura di reparto.";
 }
 
-export function roomLevelNote(type: RoomType) {
-  if(type==="classroom")return "Terzo posto a scelta tra simulatore, tutor e banco a coppie.";
-  if(type==="canteen"||type==="lounge")return "La capacità dipende dai posti installati, non dal livello della stanza.";
-  if (type === "pilot" || type === "plant" || type === "sterile") return "Ogni livello rende la linea circa il 6% più svelta. Il mantenimento sale. Al 3 entra un posto in più.";
-  if (type === "warehouse") return "Gli scaffali tengono di più. Il mantenimento sale. Al 3 entra un posto in più.";
-  if (type === "power") return "Il trasformatore rende di più. Al 3 entra un posto in più.";
-  if (type === "cold") return "I freezer tengono più flaconi. Al 3 entra un posto in più.";
-  return "Il mantenimento sale. Al livello 3 entra un posto in più. Le macchine si comprano a parte.";
+export function gearUpgradeNote(item: Pick<Gear, "defId" | "level">, room?: Pick<Room, "level">): string | null {
+  const def = gearDef(item.defId);
+  if (item.level >= def.maxLevel) return null;
+  const next = item.level + 1;
+  const roomLv = room?.level ?? 1;
+  const upkeepDelta = def.upkeep > 0 ? `manutenzione +${euro(def.upkeep)}/sett.` : "manutenzione invariata";
+  const reqTech = def.levelTech?.[next];
+  const reqText = reqTech ? ` · Richiede ${techDef(reqTech).name}` : "";
+  const bodyByDef: Record<string, string> = {
+    scaffale: `Liv. ${next}: +${25 * roomLv} unità di capienza (25 × liv. Magazzino ${roomLv})`,
+    freezer: `Liv. ${next}: +${18 * roomLv} flaconi refrigerati (18 × liv. Cella frigo ${roomLv})`,
+    reattore: next === 2
+      ? `Liv. 2 (50 L): apre contratti standard, velocità +25% · ${2 + next} kW (+1 kW)`
+      : `Liv. 3 (200 L): velocità +20% · ${2 + next} kW (+1 kW)`,
+    "reattore-gmp": next === 2
+      ? `Liv. 2: velocità +21,4% e apre contratti premium con HPLC attivo`
+      : `Liv. 3: velocità +17,6%`,
+    bioreattore: next === 2 ? `Liv. 2: velocità Suite sterile +17,8%` : `Liv. 3: velocità Suite sterile +15,1%`,
+    blister: `Liv. ${next}: +5% extra sui lotti a tariffa variabile`,
+    bilancia: `Calibrazione (liv. 2): +0,35 u./sett. controllo QC e +6 affidabilità`,
+    hplc: `Liv. ${next}: +1,25 u./sett. controllo QC, +7 copertura e +4 qualità obiettivo`,
+    micro: `Liv. ${next}: +5 punti copertura QC`,
+    lcms: next === 2
+      ? `Liv. 2: conoscenza base +0,35 (+25,9%), velocità progetti +0,20 (+22,2%)`
+      : `Liv. 3: conoscenza base +0,35 (+20,6%), velocità progetti +0,20 (+18,2%)`,
+    saggi: next === 2 ? `Liv. 2: velocità Lab preclinico +25%` : `Liv. 3: velocità Lab preclinico +20%`,
+    "monitor-1": next === 2 ? `Liv. 2: velocità fase I +0,15 base (~+20%)` : `Liv. 3: velocità fase I +0,15 base (~+16,7%)`,
+    "monitor-2": next === 2 ? `Liv. 2: velocità fase II/III +0,15 base (~+20%)` : `Liv. 3: velocità fase II/III +0,15 base (~+16,7%)`,
+    dossier: next === 2
+      ? `Liv. 2: l’autorità riduce di 2 settimane la revisione del dossier`
+      : `Liv. 3: nessun bonus aggiuntivo rispetto al livello 2`,
+    trasformatore: `Liv. ${next}: +${10 * roomLv} kW (10 kW × liv. Centralina ${roomLv})`,
+    generatore: `Liv. ${next}: +8 kW aggiuntivi (indipendenti dal livello Centralina)`,
+  };
+  const body = bodyByDef[item.defId] ?? `Liv. ${next}: potenzia le prestazioni dello strumento`;
+  return `${body} · ${upkeepDelta}${reqText}.`;
+}
+
+export function roomLevelNote(type: RoomType, currentLevel?: number) {
+  const next = currentLevel && currentLevel < 3 ? currentLevel + 1 : undefined;
+  const needId = next ? roomDef(type).need[next] : undefined;
+  const reqText = needId === "wfi-ready"
+    ? " Richiede Loop WFI attivo in Acque."
+    : needId
+      ? ` Richiede ${gearDef(needId).name} nella stanza.`
+      : "";
+  const upkeep = " Mantenimento stanza +20% per livello.";
+  if (type === "hq") {
+    return `Liv. 2/3: +3 posti al tetto massimo del personale del campus (fino a 13 al liv. 3); al liv. 3 aggiunge +1 posto commerciale.${upkeep}`;
+  }
+  if (type === "pilot" || type === "plant" || type === "sterile") {
+    return `Velocità linea ~+5–6% per livello; al livello 3 aggiunge +1 posto operatore.${reqText}${upkeep}`;
+  }
+  if (type === "warehouse") {
+    return `Moltiplica la capienza di tutti gli Scaffali (×2 al liv. 2, ×3 al liv. 3).${reqText}${upkeep}`;
+  }
+  if (type === "cold") {
+    return `Moltiplica la capienza di tutti i Freezer (×2 al liv. 2, ×3 al liv. 3).${reqText}${upkeep}`;
+  }
+  if (type === "power") {
+    return `Moltiplica la potenza del Trasformatore (×2 al liv. 2, ×3 al liv. 3; il Gruppo elettrogeno non cambia).${reqText}${upkeep}`;
+  }
+  if (type === "phase1" || type === "phase23") {
+    return `Accelera i trial clinici (+0,10 velocità base per livello); al livello 3 aggiunge +1 posto clinico.${reqText}${upkeep}`;
+  }
+  if (type === "qc" || type === "stability" || type === "discovery" || type === "preclinical" || type === "regulatory" || type === "pack") {
+    return `Al livello 3 aggiunge +1 posto per il personale assegnato (liv. 2 propedeutico).${reqText}${upkeep}`;
+  }
+  return `Potenziamento estetico e strutturale: capacità e posti dipendono solo dalle attrezzature installate (non aggiunge personale).${reqText}${upkeep}`;
 }
 
 export type BriefTab = "map" | "deals" | "research" | "tech" | "team" | "world";

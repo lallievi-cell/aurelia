@@ -5017,3 +5017,53 @@ test("S8 solo resting colleague skips arcade without waiting, and power loss dis
   assert.equal(arcadeSeats.length,2);
   assert.equal(arcadeSeats[0].stationIndex,0);
 });
+
+test("M4b.3.2 · Chiarezza testi, potenziamenti, padronanze e dossier arredi",()=>{
+  const g=model.newGame("Aurelia","sintesi",2);
+  const comfort=load("src/tycoon/engine/roomComfort.ts");
+  // Every gear item has an explicit dedicated note (no fallback string)
+  for(const gear of model.GEAR){
+    const note=model.gearNote(gear.id);
+    assert.ok(note&&note.trim().length>10,`Missing gearNote for ${gear.id}`);
+    assert.notEqual(note,"Se non ha corrente, non conta.");
+    assert.notEqual(note,"Attrezzatura di reparto.");
+  }
+  // Every upgradeable gear item exposes concrete upgrade notes for each level < maxLevel and null at maxLevel
+  for(const gear of model.GEAR){
+    if(gear.maxLevel>1){
+      for(let lv=1;lv<gear.maxLevel;lv++){
+        const up=model.gearUpgradeNote({defId:gear.id,level:lv},{level:1});
+        assert.ok(up&&up.includes(`manutenzione`),`Missing gearUpgradeNote for ${gear.id} lv ${lv}`);
+      }
+      assert.equal(model.gearUpgradeNote({defId:gear.id,level:gear.maxLevel},{level:1}),null);
+    }
+  }
+  // Room level notes are accurate and never claim +1 staff slot where slotsFor does not increase staff capacity
+  const noExtraStaffRooms=["workshop","hr","cafe","warehouse","cold","power","canteen","lounge","wellness","arcade","gown","quarantine","shipping","water"];
+  for(const room of model.ROOMS){
+    const n1=model.roomLevelNote(room.type,1);
+    const n2=model.roomLevelNote(room.type,2);
+    assert.ok(n1.length>15&&n2.length>15,`Empty roomLevelNote for ${room.type}`);
+    if(noExtraStaffRooms.includes(room.type)){
+      assert.ok(!/posto in più|posto operatore|posto clinico|posto commerciale/i.test(n1),`Misleading extra slot text for ${room.type}: ${n1}`);
+    }
+  }
+  assert.ok(model.roomLevelNote("hq",1).includes("+3"));
+  // Forbidden internal jargon removed from TECH, ROOMS, and gearNote; every TECH has blurb and deep
+  const forbidden=/campus esteso|vecchi contratti|con specializzazione|sarà un servizio dedicato/i;
+  for(const tech of model.TECH){
+    assert.ok(tech.blurb.length>15&&tech.deep.length>10,`Missing blurb/deep for tech ${tech.id}`);
+    assert.ok(!forbidden.test(tech.blurb)&&!forbidden.test(tech.deep),`Forbidden jargon in tech ${tech.id}`);
+  }
+  for(const room of model.ROOMS)assert.ok(!forbidden.test(room.blurb),`Forbidden jargon in room ${room.type}`);
+  for(const gear of model.GEAR)assert.ok(!forbidden.test(model.gearNote(gear.id)),`Forbidden jargon in gear ${gear.id}`);
+  // technologyDossier maps every decor zone accurately (never falling back to Uffici e aree comuni for non-office zones)
+  for(const d of comfort.DECOR_CATALOG){
+    if(!d.tech)continue;
+    const unlock=technologyDossierModule.technologyDossier(g,d.tech).unlocks.find(u=>u.id===`decor-${d.id}`);
+    assert.ok(unlock,`Missing decor unlock for ${d.id} in ${d.tech}`);
+    if(d.zone!=="office")assert.notEqual(unlock.detail,"Uffici e aree comuni",`Wrong zone label for ${d.id} (${d.zone})`);
+    else assert.equal(unlock.detail,"Uffici e aree comuni");
+  }
+});
+

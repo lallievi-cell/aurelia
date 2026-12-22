@@ -1,6 +1,6 @@
 import { useEffect,useState,useRef } from "react";
 import type { RoomDef,GearDef,MatKey } from "@/tycoon/model";
-import { euro, MAT_LABEL, techDef } from "@/tycoon/model";
+import { euro, gearUpgradeNote, MAT_LABEL, techDef } from "@/tycoon/model";
 import { ROOM_ART } from "@/tycoon/art/direction";
 import { Box,Check,LockKeyhole,Plug,Zap,Users,Grid2X2,Layers } from "lucide-react";
 
@@ -108,6 +108,7 @@ export function GearBrowser({entries,index,cash,onInstall,onPreview,onPlace}:{en
      <p className="atelier-gear-description">{entry.note}</p>
      <div className="atelier-build-costs"><div><span>Acquisto</span><strong>{euro(entry.item.cost)}</strong></div><div><span>Mantenimento</span><strong>{euro(entry.item.upkeep)}/sett.</strong></div><div><span>Cassa dopo acquisto</span><strong>{euro(cash-entry.item.cost)}</strong></div></div>
      <GearFacts item={entry.item}/>
+     {entry.item.maxLevel>1&&<p className="atelier-gear-description" data-testid="gear-catalog-upgrade-preview"><strong>Potenziabile fino al liv. {entry.item.maxLevel}:</strong> {gearUpgradeNote({defId:entry.item.id,level:1})}</p>}
      <p className="atelier-gear-description">In vista 3D: anteprima sulla postazione selezionata. Verde se installabile, rosso se manca un requisito. Nessun acquisto fino alla conferma.</p>
      <p className="atelier-gear-description">Tecnologia: {entry.item.tech?techDef(entry.item.tech).name:"Nessuna"}</p>
      {entry.item.mats&&<div className="atelier-gear-variants" role="group" aria-label="Materiale da conservare"><strong>Materiale da conservare</strong>{entry.variants.map(({mat,block})=><button type="button" className="aurelia-material-choice" key={mat} data-testid={"gear-material-"+mat} disabled={!!block} aria-pressed={material===mat} onClick={()=>setMaterial(mat)}><strong>{MAT_LABEL[mat]}</strong><small>{block??(material===mat?"Selezionato":"Scegli")}</small></button>)}</div>}
