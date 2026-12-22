@@ -6,6 +6,7 @@ import {
   Briefcase,
   Building2,
   ChevronDown,
+  ChevronRight,
   Factory,
   FlaskConical,
   HelpCircle,
@@ -81,12 +82,16 @@ export function CampusGlossaryModal({
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<GlossaryFilter>("starter");
   const [mobileReading, setMobileReading] = useState(false);
+  const wasOpenRef = useRef(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   const detailRef = useRef<HTMLElement>(null);
 
-  // Sync state when modal opens directly on a contextual term or generically
+  // Initialize state ONLY on modal open transition so internal taps never reset the active filter.
   useEffect(() => {
-    if (!open) return;
+    const justOpened = open && !wasOpenRef.current;
+    wasOpenRef.current = open;
+    if (!justOpened) return;
+
     if (activeTerm) {
       setFilter("all");
       setQuery("");
@@ -107,7 +112,11 @@ export function CampusGlossaryModal({
   }, [open, activeTerm]);
 
   const entries = useMemo(
-    () => filterGlossary(query, query.trim() ? (filter === "starter" ? "all" : filter) : filter),
+    () =>
+      filterGlossary(
+        query,
+        query.trim() ? (filter === "starter" ? "all" : filter) : filter,
+      ),
     [query, filter],
   );
 
@@ -121,17 +130,40 @@ export function CampusGlossaryModal({
 
   if (!open) return null;
 
-  const CategoryIcon = selectedEntry ? CATEGORY_ICON[selectedEntry.category] : BookOpen;
+  const CategoryIcon = selectedEntry
+    ? CATEGORY_ICON[selectedEntry.category]
+    : BookOpen;
 
-  const handleSelectEntry = (id: GlossaryTermId) => {
-    onSelectTerm(id);
-    setMobileReading(true);
+  const scrollDetailTop = () => {
     requestAnimationFrame(() => {
       if (detailRef.current) {
         detailRef.current.scrollTop = 0;
         detailRef.current.focus({ preventScroll: true });
       }
     });
+  };
+
+  const handleSelectEntry = (id: GlossaryTermId) => {
+    // Preserve current filter & query so "← Elenco" returns to the exact list the player came from.
+    onSelectTerm(id);
+    setMobileReading(true);
+    scrollDetailTop();
+  };
+
+  const handleJumpRelated = (relId: GlossaryTermId) => {
+    const target = glossaryEntry(relId);
+    if (!target) return;
+    const inCurrentFilter =
+      filter === "all" ||
+      (filter === "starter" && !!target.starter) ||
+      target.category === filter;
+    if (!inCurrentFilter) {
+      setFilter("all");
+      setQuery("");
+    }
+    onSelectTerm(relId);
+    setMobileReading(true);
+    scrollDetailTop();
   };
 
   const handleFilterChange = (next: GlossaryFilter) => {
@@ -160,8 +192,21 @@ export function CampusGlossaryModal({
       aria-label="Glossario e guida del campus"
       data-testid="campus-glossary"
     >
-      <div className="aurelia-codex-shell" data-mobile-reading={mobileReading ? "true" : "false"}>
+      <div
+        className="aurelia-codex-shell"
+        data-mobile-reading={mobileReading ? "true" : "false"}
+      >
         <header className="aurelia-codex-head">
+          <button
+            type="button"
+            className="aurelia-codex-head-back"
+            data-testid="glossary-back-to-list"
+            onClick={() => setMobileReading(false)}
+          >
+            <ArrowLeft size={18} aria-hidden="true" />
+            <span>Elenco</span>
+          </button>
+
           <div className="aurelia-codex-brand">
             <span className="aurelia-codex-emblem" aria-hidden="true">
               <BookOpen size={22} />
@@ -171,6 +216,7 @@ export function CampusGlossaryModal({
               <h2>Glossario e Guida</h2>
             </div>
           </div>
+
           <button
             ref={closeRef}
             type="button"
@@ -189,7 +235,7 @@ export function CampusGlossaryModal({
             <input
               type="search"
               aria-label="Cerca nel glossario"
-              placeholder="Cerca una parola o sigla (es. affidabilità, GMP, kW)…"
+              placeholder="Cerca termine o sigla…"
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value);
@@ -206,7 +252,7 @@ export function CampusGlossaryModal({
               </button>
             )}
             <span className="aurelia-codex-count" aria-live="polite">
-              {entries.length} di {GLOSSARY.length}
+              {entries.length}/{GLOSSARY.length}
             </span>
           </div>
 
@@ -284,7 +330,7 @@ export function CampusGlossaryModal({
                     onClick={() => handleSelectEntry(entry.id)}
                   >
                     <span className="aurelia-codex-item-dot" aria-hidden="true">
-                      <Icon size={14} />
+                      <Icon size={15} />
                     </span>
                     <span className="aurelia-codex-item-copy">
                       <span className="aurelia-codex-item-meta">
@@ -292,8 +338,15 @@ export function CampusGlossaryModal({
                         {entry.starter && <em>Base</em>}
                       </span>
                       <strong>{entry.term}</strong>
-                      <span className="aurelia-codex-item-preview">{entry.summary}</span>
+                      <span className="aurelia-codex-item-preview">
+                        {entry.summary}
+                      </span>
                     </span>
+                    <ChevronRight
+                      size={18}
+                      aria-hidden="true"
+                      className="aurelia-codex-item-chevron"
+                    />
                   </button>
                 );
               })
@@ -305,19 +358,12 @@ export function CampusGlossaryModal({
             tabIndex={-1}
             className="aurelia-codex-detail"
             data-category={selectedEntry?.category}
-            aria-label={selectedEntry ? `Scheda: ${selectedEntry.term}` : "Scheda voce"}
+            aria-label={
+              selectedEntry ? `Scheda: ${selectedEntry.term}` : "Scheda voce"
+            }
           >
             {selectedEntry ? (
               <>
-                <button
-                  type="button"
-                  className="aurelia-codex-back"
-                  onClick={() => setMobileReading(false)}
-                >
-                  <ArrowLeft size={16} aria-hidden="true" />
-                  <span>Torna all’elenco</span>
-                </button>
-
                 <header className="aurelia-codex-detail-head">
                   <div className="aurelia-codex-badges">
                     <span
@@ -335,16 +381,20 @@ export function CampusGlossaryModal({
                     )}
                   </div>
                   <h3>{selectedEntry.term}</h3>
-                  {selectedEntry.aliases && selectedEntry.aliases.length > 0 && (
-                    <p className="aurelia-codex-aliases">
-                      Detto anche: <strong>{selectedEntry.aliases.join(" · ")}</strong>
-                    </p>
-                  )}
+                  {selectedEntry.aliases &&
+                    selectedEntry.aliases.length > 0 && (
+                      <p className="aurelia-codex-aliases">
+                        Detto anche:{" "}
+                        <strong>{selectedEntry.aliases.join(" · ")}</strong>
+                      </p>
+                    )}
                 </header>
 
                 <section className="aurelia-codex-block">
                   <h4>In parole semplici</h4>
-                  <p className="aurelia-codex-summary">{selectedEntry.summary}</p>
+                  <p className="aurelia-codex-summary">
+                    {selectedEntry.summary}
+                  </p>
                   {selectedEntry.example && (
                     <div className="aurelia-codex-example">
                       <strong>Esempio pratico</strong>
@@ -384,7 +434,7 @@ export function CampusGlossaryModal({
                           <button
                             key={relId}
                             type="button"
-                            onClick={() => handleSelectEntry(relId)}
+                            onClick={() => handleJumpRelated(relId)}
                           >
                             <span>{rel.term}</span>
                             <ArrowRight size={14} aria-hidden="true" />
@@ -394,10 +444,22 @@ export function CampusGlossaryModal({
                     </div>
                   </section>
                 )}
+
+                <button
+                  type="button"
+                  className="aurelia-codex-back"
+                  onClick={() => setMobileReading(false)}
+                >
+                  <ArrowLeft size={16} aria-hidden="true" />
+                  <span>Torna all’elenco</span>
+                </button>
               </>
             ) : (
               <div className="aurelia-codex-empty">
-                <p>Seleziona una voce dall’elenco per leggere la spiegazione completa.</p>
+                <p>
+                  Seleziona una voce dall’elenco per leggere la spiegazione
+                  completa.
+                </p>
               </div>
             )}
           </article>
