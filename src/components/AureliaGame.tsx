@@ -29,6 +29,8 @@ import { equipmentEvents } from "@/tycoon/art/equipmentEvents";
 import { RoomSupplyPanel } from "./atelier/RoomSupplyPanel";
 import { RoomAccessPanel } from "./atelier/RoomAccessPanel";
 import { RoomDecorPanel } from "./atelier/RoomDecorPanel";
+import { CampusGlossary, GlossaryLink } from "./atelier/CampusGlossary";
+import type { GlossaryTermId } from "@/tycoon/engine/glossary";
 import { AtelierBuildCatalog } from "./atelier/AtelierBuildCatalog";
 import { ParcelDossier } from "./atelier/ParcelDossier";
 import { RoomDoorEditor } from "./atelier/RoomDoorEditor";
@@ -258,6 +260,8 @@ export function AureliaGame() {
   const [indication, setIndication] = useState(INDICATIONS[0]!);
   const [armReset, setArmReset] = useState(false);
   const [showGuide,setShowGuide]=useState(false);
+  const [glossaryTerm,setGlossaryTerm]=useState<GlossaryTermId|null>(null);
+  const openGlossary=(term:GlossaryTermId)=>{setGlossaryTerm(term);setShowGuide(true);};
   const [viewMode, setViewMode] = useState<"3d" | "2d">("3d");
   const [journeyId,setJourneyId]=useState<string|null>(null);
   const journey=game&&selectedMember&&tab==="map"&&viewMode==="3d"&&!cell&&!roomId?staffJourney(game,selectedMember):null;
@@ -327,7 +331,7 @@ export function AureliaGame() {
       if(e.key==="Escape"){
         if(gameRef.current?.pendingDecision)return;
         if(e.target instanceof HTMLElement&&(e.target.matches("input,textarea,select")||e.target.isContentEditable))return;
-        if(showGuide){setShowGuide(false);e.preventDefault();return;}
+        if(showGuide){setShowGuide(false);setGlossaryTerm(null);e.preventDefault();return;}
         if(tab!=="map"){setTab("map");e.preventDefault();return;}
         if(showingRoutes){setRouteLine(null);e.preventDefault();return;}
         if(activeResize){setResizeDraft(null);e.preventDefault();return;}
@@ -589,7 +593,7 @@ export function AureliaGame() {
           if(nextHint.roomId)setRoomId(nextHint.roomId);
           else if(nextHint.cell)setCell(nextHint.cell);
         }}>{nextHint.intent==="play"&&running?"Osserva":nextHint.action}</AtelierCommand></>:<p className="flex-1 text-mist">Guida nascosta · {running?"In attività":"In pausa"}</p>}
-        <AtelierCommand glyph="info" iconOnly aria-label="Guida e risorse" aria-expanded={showGuide} className="shrink-0" onClick={()=>setShowGuide(v=>!v)}/>
+        <AtelierCommand glyph="info" iconOnly aria-label="Guida e risorse" aria-expanded={showGuide} className="shrink-0" onClick={()=>setShowGuide(v=>{if(v)setGlossaryTerm(null);return !v;})}/>
       </div>
       {(power?.off.length??0)>0 && <button type="button" className="aurelia-warning shrink-0 bg-amber/15 px-3 py-1 text-left text-xs font-medium text-ink" onClick={()=>{setTab("map");setCell(null);setRoomId(power!.off[0]!.roomId);}}>Attrezzature senza corrente · Tocca per controllare</button>}
       <main data-testid="game-stage" className="aurelia-stage relative min-h-0 flex-1">
@@ -734,9 +738,9 @@ export function AureliaGame() {
           </>
         ) : (
           <AtelierWorkspace key={tab} id={tab} onBack={()=>setTab("map")}>
-            {tab === "deals" ? <Deals game={game} apply={apply} onRoom={(id)=>{setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
+            {tab === "deals" ? <Deals game={game} apply={apply} onGlossary={openGlossary} onRoom={(id)=>{setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
             {tab === "research" ? <Research game={game} apply={apply} outcomes={outcomes} indication={indication} setIndication={setIndication} onRoom={id=>{setStaffId(null);setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
-            {tab === "tech" ? <TechTree game={game} apply={apply} onRoom={id=>{setStaffId(null);setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
+            {tab === "tech" ? <TechTree game={game} apply={apply} onGlossary={openGlossary} onRoom={id=>{setStaffId(null);setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
             {tab === "team" ? <Team game={game} apply={apply} onStaff={inspectStaff} onBuildSite={site=>{setMovingRoomId(null);setRoomId(null);setCell(site);setTab("map");}} onRoom={id=>{setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
             {tab === "world" ? (
               <FinanceView
@@ -772,7 +776,7 @@ export function AureliaGame() {
 
         {showGuide && (
           <section data-testid="campus-guide" aria-label="Guida e risorse" className="aurelia-guide absolute top-2 right-3 left-3 z-30 ml-auto max-w-xs max-h-[85%] overflow-y-auto rounded-2xl bg-card p-3 text-ink shadow-lg border border-line">
-            <div className="aurelia-guide-head flex justify-between items-center"><div><p>CONTROLLO CAMPUS</p><h2 className="font-display text-xl">Guida e risorse</h2></div><AtelierCommand variant="deck" iconOnly glyph="close" aria-label="Chiudi guida" onClick={()=>setShowGuide(false)}/></div>
+            <div className="aurelia-guide-head flex justify-between items-center"><div><p>CONTROLLO CAMPUS</p><h2 className="font-display text-xl">Guida e risorse</h2></div><AtelierCommand variant="deck" iconOnly glyph="close" aria-label="Chiudi guida" onClick={()=>{setShowGuide(false);setGlossaryTerm(null);}}/></div>
             <div className="aurelia-guide-resources" data-testid="guide-resources">
               <AtelierReadout label="API" value={`${game.api}/${capOf(game,"api")}`}/><AtelierReadout label="Solvente" value={`${game.solvent}/${capOf(game,"solvent")}`}/>
               <AtelierReadout label="Conoscenza" value={Math.floor(game.science)}/><AtelierReadout label="Energia" value={`${power?.demand??0}/${power?.supply??0} kW`}/>
@@ -797,6 +801,7 @@ export function AureliaGame() {
                 {choice.blocked&&<span className="block text-xs text-amber">{choice.blocked}</span>}
               </button>)}
             </div>}
+            <CampusGlossary activeTerm={glossaryTerm} onSelectTerm={setGlossaryTerm} />
             <section data-testid="audio-settings" className="aurelia-audio-settings"><h3>Audio del campus</h3><div className="aurelia-audio-buttons"><AtelierCommand aria-pressed={audio.muted} onClick={()=>changeAudio({...audio,muted:!audio.muted})}>{audio.muted?"Audio disattivato":"Audio attivo"}</AtelierCommand><AtelierCommand aria-pressed={audio.ambient} onClick={()=>changeAudio({...audio,ambient:!audio.ambient})}>Ambiente {audio.ambient?"attivo":"disattivato"}</AtelierCommand></div><label>Volume <strong>{Math.round(audio.volume*100)}%</strong><input type="range" min="0" max="100" step="5" aria-label="Volume audio" value={Math.round(audio.volume*100)} onChange={e=>changeAudio({...audio,volume:Number(e.target.value)/100})}/></label></section>
             {game.log.length>0&&<p className="mt-2 text-xs text-mist">Ultima notizia: {game.log[0]?.text}</p>}
           </section>
@@ -850,6 +855,7 @@ export function AureliaGame() {
             <RoomPanel
               game={game}
               id={room.id}
+              onGlossary={openGlossary}
               onShowRoutes={viewMode==="3d"&&!activeResize&&!activeEquipmentMove&&hasLineRoutes(game,room)?()=>{
                 setSlotSelection(null);setEquipmentPreview(null);setRouteLine(room.id);
               }:undefined}
@@ -1269,7 +1275,7 @@ function RoomPanel({
   apply,
   close,
   onStartMove,
-  onShowRoutes,pick,onPick,sceneFocus,onEquipmentPreview,onStaff,onDiagnosticNavigate,equipmentMoveDraft,onEquipmentMoveDraft,resizeDraft,onResizeDraft,
+  onShowRoutes,pick,onPick,sceneFocus,onEquipmentPreview,onStaff,onDiagnosticNavigate,equipmentMoveDraft,onEquipmentMoveDraft,resizeDraft,onResizeDraft,onGlossary,
 }: {
   game: Game;
   id: string;
@@ -1284,6 +1290,7 @@ function RoomPanel({
   resizeDraft:RoomResizeDraft|null;onResizeDraft:(draft:RoomResizeDraft|null)=>void;
   onStaff:(id:string)=>void;
   onDiagnosticNavigate:(action:Exclude<RoomDiagnosticAction,{kind:"section"}>)=>void;
+  onGlossary?:(term:GlossaryTermId)=>void;
 }) {
   const room = game.rooms.find((item) => item.id === id);
   const [saleIdea,setSaleIdea]=useState<string|null>(null);
@@ -1353,7 +1360,7 @@ function RoomPanel({
       {!online&&<div data-testid="room-connection" className="rounded-xl border border-amber/40 bg-paper p-3 text-sm">{connection?.length?<><p>Servono {connection.length} tratti di corridoio per raggiungere la direzione.</p><button data-testid="connect-room" type="button" disabled={game.cash<8000} className="mt-2 min-h-11 w-full rounded-xl bg-teal text-card font-semibold disabled:opacity-50" onClick={()=>{const p=connection[0]!;apply(placeCorridor(game,p.c,p.r));}}>Costruisci prossimo tratto · 8.000 €</button></>:<p>Non c’è un percorso libero nel lotto. Ricolloca la stanza oppure libera spazio.</p>}</div>}
       {diagnostics.length>0&&(()=>{const blocked=diagnostics.filter(d=>d.severity==="blocked").length,warnings=diagnostics.filter(d=>d.severity==="warning").length,advice=diagnostics.filter(d=>d.severity==="advice").length;return <details key={id+"-diagnostics"} className="aurelia-inspector-disclosure" data-testid="room-diagnostics-toggle"><summary><span><strong>Diagnosi operativa</strong><small>{blocked} {blocked===1?"blocco":"blocchi"} · {warnings} {warnings===1?"avviso":"avvisi"} · {advice} {advice===1?"suggerimento":"suggerimenti"}</small></span><ChevronDown aria-hidden="true" className="h-4 w-4"/></summary><section data-testid="room-diagnostics" className="aurelia-service-context aurelia-diagnostics"><h3>Diagnosi operativa</h3>{diagnostics.map(d=><div key={d.code} data-testid={"room-issue-"+d.code} data-severity={d.severity} className="aurelia-diagnostic"><span className="aurelia-diagnostic-kind">{d.severity==="blocked"?"Blocco":d.severity==="warning"?"Attenzione":"Ottimizzazione"}</span><strong>{d.title}</strong><p>{d.detail}</p>{d.action&&<button type="button" className="aurelia-room-primary" onClick={()=>resolveDiagnostic(d.action!)}>{d.action.label}<span aria-hidden="true">→</span></button>}</div>)}</section></details>;})()}
       <details key={id+"-analysis"} className="aurelia-inspector-disclosure" data-testid="room-analysis-toggle"><summary><span><strong>Attività e rendimento</strong><small>Capacità, risultati e costi</small></span><ChevronDown aria-hidden="true" className="h-4 w-4"/></summary><div className="aurelia-analysis-body"><RoomServiceContext game={game} room={room} apply={apply}/><RoomSupplyPanel game={game} room={room} visit={roomId=>onDiagnosticNavigate({kind:"room",roomId,label:"Apri stanza"})}/><RoomPerformance game={game} room={room}/></div></details>
-      <RoomDecorPanel key={id+"-decor"} game={game} room={room} apply={apply}/>
+      <RoomDecorPanel key={id+"-decor"} game={game} room={room} apply={apply} onGlossary={onGlossary}/>
       {def.role ? (
         <section data-testid="room-crew-section" aria-label="Personale" className="aurelia-inspector-section grid gap-2">
           <h3 className="aurelia-section-title"><Users className="h-4 w-4"/> Personale <span>{crew.length} assegnati</span></h3>
@@ -1384,7 +1391,7 @@ function RoomPanel({
           <div><span>Strumenti</span><strong data-testid="qc-station-capacity">{capacityLabel(stationCapacity)}</strong><small>{qcBudget?.stations.length??0} attivi</small></div>
           <div><span>Analisti</span><strong data-testid="qc-analyst-capacity">{capacityLabel(analystCapacity)}</strong><small>{qcBudget?.analysts.length??0} assegnati</small></div>
           <div><span>Capacità utile</span><strong data-testid="qc-effective-capacity">{capacityLabel(qcBudget?.capacity??0)}</strong><small>limite combinato</small></div>
-        </div><p data-testid="qc-capacity-bottleneck" className="text-xs text-mist">{!online?"Collega il laboratorio.":room.halt>0?"Laboratorio fermo.":stationCapacity===0?"Nessuno strumento di controllo attivo.":analystCapacity===0?"Assegna un analista.":stationCapacity<analystCapacity-.001?"Collo di bottiglia: strumenti.":analystCapacity<stationCapacity-.001?"Collo di bottiglia: analisti.":"Capacità bilanciate."} La resa settimanale dipende anche da arrivo, riposo e ordini.</p>{!room.qcFlexibleStations&&<><AtelierCommand data-testid="enable-qc-capacity" disabled={!!qcCapacity.block} onClick={()=>apply(enableQcCapacity(game,id))}>Attiva capacità estesa</AtelierCommand>{qcCapacity.block&&<p className="text-xs text-mist">{qcCapacity.block}</p>}</>}</div>}
+        </div><p data-testid="qc-capacity-bottleneck" className="text-xs text-mist">{!online?"Collega il laboratorio.":room.halt>0?"Laboratorio fermo.":stationCapacity===0?"Nessuno strumento di controllo attivo.":analystCapacity===0?"Assegna un analista.":stationCapacity<analystCapacity-.001?"Collo di bottiglia: strumenti.":analystCapacity<stationCapacity-.001?"Collo di bottiglia: analisti.":"Capacità bilanciate."} La resa settimanale dipende anche da arrivo, riposo e ordini.</p>{onGlossary&&<div><GlossaryLink term="capacita-qc" label="Come funziona la capacità QC?" onOpen={onGlossary}/></div>}{!room.qcFlexibleStations&&<><AtelierCommand data-testid="enable-qc-capacity" disabled={!!qcCapacity.block} onClick={()=>apply(enableQcCapacity(game,id))}>Attiva capacità estesa</AtelierCommand>{qcCapacity.block&&<p className="text-xs text-mist">{qcCapacity.block}</p>}</>}</div>}
       {room.slots.length>0&&<p className="atelier-slot-hint">Tocca una postazione con il simbolo + o un macchinario nel campus 3D.</p>}
       {room.slots.map((slot, index) => {
         const item = slot.item;
@@ -1486,7 +1493,7 @@ function RoomPanel({
         </button>
       ) : null}
       </section></details>
-      <details className="aurelia-room-about"><summary>Informazioni sulla stanza</summary><p className="mt-2 text-sm text-mist">{def.blurb}</p><p className="mt-1 text-xs text-mist">Copertura qualità campus: {Math.round(coverage(game))}.</p></details>
+      <details className="aurelia-room-about"><summary>Informazioni sulla stanza</summary><p className="mt-2 text-sm text-mist">{def.blurb}</p><p className="mt-1 text-xs text-mist">Copertura qualità campus: {Math.round(coverage(game))}.</p>{onGlossary&&<GlossaryLink term="copertura" label="Cos'è copertura / affidabilità?" onOpen={onGlossary}/>}</details>
     </div>
   );
 }
@@ -1639,7 +1646,7 @@ function ContractDeliveries({game,onRoom}:{game:Game;onRoom:(id:string)=>void}){
   <small className="aurelia-delivery-disclaimer">Mostra solo il più recente rapporto del motore, non uno storico completo.</small>
  </div>;
 }
-function ContractsBoard({game,apply,onRoom,onManage,offers,jobs,quotes}:{game:Game;apply:(g:Game|string)=>void;onRoom:(id:string)=>void;onManage:()=>void;offers:Offer[];jobs:Job[];quotes:Map<string,ReturnType<typeof contractForecast>>}){
+function ContractsBoard({game,apply,onRoom,onManage,offers,jobs,quotes,onGlossary}:{game:Game;apply:(g:Game|string)=>void;onRoom:(id:string)=>void;onManage:()=>void;offers:Offer[];jobs:Job[];quotes:Map<string,ReturnType<typeof contractForecast>>;onGlossary?:(term:GlossaryTermId)=>void}){
   const [selection,setSelection]=useState<{kind:"offer"|"job";id:string}|null>(null);
   const [details,setDetails]=useState(false);
   const [operations,setOperations]=useState<"lines"|"materials"|"deliveries"|null>(null);
@@ -1717,11 +1724,11 @@ function ContractsBoard({game,apply,onRoom,onManage,offers,jobs,quotes}:{game:Ga
     </div>
     {arrival&&<div key={arrival.sequence} className="aurelia-contract-arrival" data-testid="contract-arrival" role="status"><AtelierIcon name="contracts"/><strong>{arrival.client}</strong><span> → {arrival.station}</span></div>}
     {deliveries.length>0&&<div className="aurelia-contract-delivery" data-testid="board-delivery" data-fresh={deliveryPulse} role={deliveryPulse?"status":undefined}><AtelierIcon name="quality"/><span>{deliveries.length} {deliveries.length===1?"lotto consegnato":"lotti consegnati"}</span><strong>{deliveryPulse?"Rilascio completato · ":""}{euro(deliveries.reduce((n,l)=>n+l.amount,0))} valore</strong></div>}
-    {(selectedOffer||selectedJob||operations)&&<aside className="aurelia-contract-drawer" data-testid="contract-board-drawer" aria-label="Scheda commessa"><header><strong>{operations==="lines"?"Linee produttive":operations==="materials"?"Scorte materiali":operations==="deliveries"?"Rapporto consegne":selectedOffer?"Offerta commerciale":"Ordine di produzione"}</strong><button ref={closeButton} type="button" onClick={close} aria-label="Chiudi scheda commessa"><X size={20}/></button></header>{selectedOffer&&<Letter game={game} offer={selectedOffer} estimate={quotes.get(selectedOffer.id)!} open={details} apply={apply} toggle={()=>setDetails(v=>!v)} signed={close}/>}{selectedJob&&<JobCard game={game} job={selectedJob} apply={apply} onRoom={onRoom}/>} {operations==="lines"&&<ContractDispatch game={game} apply={apply} onRoom={onRoom} jobs={jobs}/>} {operations==="materials"&&<ContractMaterials game={game} apply={apply} onRoom={onRoom} jobs={jobs}/>} {operations==="deliveries"&&<ContractDeliveries game={game} onRoom={onRoom}/>}</aside>}
+    {(selectedOffer||selectedJob||operations)&&<aside className="aurelia-contract-drawer" data-testid="contract-board-drawer" aria-label="Scheda commessa"><header><strong>{operations==="lines"?"Linee produttive":operations==="materials"?"Scorte materiali":operations==="deliveries"?"Rapporto consegne":selectedOffer?"Offerta commerciale":"Ordine di produzione"}</strong><button ref={closeButton} type="button" onClick={close} aria-label="Chiudi scheda commessa"><X size={20}/></button></header>{selectedOffer&&<Letter game={game} offer={selectedOffer} estimate={quotes.get(selectedOffer.id)!} open={details} apply={apply} onGlossary={onGlossary} toggle={()=>setDetails(v=>!v)} signed={close}/>}{selectedJob&&<JobCard game={game} job={selectedJob} apply={apply} onRoom={onRoom}/>} {operations==="lines"&&<ContractDispatch game={game} apply={apply} onRoom={onRoom} jobs={jobs}/>} {operations==="materials"&&<ContractMaterials game={game} apply={apply} onRoom={onRoom} jobs={jobs}/>} {operations==="deliveries"&&<ContractDeliveries game={game} onRoom={onRoom}/>}</aside>}
   </div>;
 }
 
-function Deals({ game, apply, onRoom }: { game: Game; apply: (g: Game | string) => void; onRoom:(id:string)=>void }) {
+function Deals({ game, apply, onRoom, onGlossary }: { game: Game; apply: (g: Game | string) => void; onRoom:(id:string)=>void; onGlossary?:(term:GlossaryTermId)=>void }) {
   const [open, setOpen] = useState<string | null>(null);
   const [view,setView]=useState<"board"|"management">("board");
   const clients = game.clients ?? [];
@@ -1733,7 +1740,7 @@ function Deals({ game, apply, onRoom }: { game: Game; apply: (g: Game | string) 
   const activeCount=jobs.filter(j=>j.status==="active").length;
   const lateCount=jobs.filter(j=>j.due!==undefined&&game.week>j.due).length;
   const sections=[{id:"production-overview",label:"Produzione",count:activeCount,icon:Box},{id:"contract-offers",label:"Offerte",count:offers.length,icon:ScrollText},{id:"contract-clients",label:"Clienti",count:clients.length,icon:Users},{id:"contract-stock",label:"Scorte",count:undefined,icon:Box}];
-  if(view==="board")return <ContractsBoard game={game} apply={apply} onRoom={onRoom} offers={offers} jobs={jobs} quotes={quotes} onManage={()=>setView("management")}/>;
+  if(view==="board")return <ContractsBoard game={game} apply={apply} onRoom={onRoom} onGlossary={onGlossary} offers={offers} jobs={jobs} quotes={quotes} onManage={()=>setView("management")}/>;
   return (
     <div data-testid="contracts-console" data-view="management" className="aurelia-deals atelier-console atelier-contracts mx-auto grid gap-4">
       <button type="button" className="aurelia-contract-management-return" onClick={()=>setView("board")}>Torna alla bacheca</button>
@@ -1767,7 +1774,7 @@ function Deals({ game, apply, onRoom }: { game: Game; apply: (g: Game | string) 
       <section data-testid="contract-offers" className="aurelia-deals-section grid gap-3">
         <div className="aurelia-deals-section-head"><h3 className="font-display text-2xl">Nuovi ordini</h3><span>{offers.length} offerte</span></div>
         {offers.length ? offers.map((offer) => (
-          <Letter key={offer.id} game={game} offer={offer} estimate={quotes.get(offer.id)!} open={open === offer.id} apply={apply} toggle={() => setOpen(open === offer.id ? null : offer.id)} signed={() => setOpen(null)} />
+          <Letter key={offer.id} game={game} offer={offer} estimate={quotes.get(offer.id)!} open={open === offer.id} apply={apply} onGlossary={onGlossary} toggle={() => setOpen(open === offer.id ? null : offer.id)} signed={() => setOpen(null)} />
         )) : <p className="text-sm text-mist">Il tavolo è vuoto. Le case riscrivono entro un paio di settimane.</p>}
       </section>
 
@@ -1918,7 +1925,7 @@ function JobCard({ game, job, apply, onRoom }: { game: Game; job: Job; apply: (g
   );
 }
 
-function Letter({game,offer,estimate,open,apply,toggle,signed}:{game:Game;offer:Offer;estimate:ReturnType<typeof contractForecast>;open:boolean;apply:(g:Game|string)=>void;toggle:()=>void;signed:()=>void}){
+function Letter({game,offer,estimate,open,apply,toggle,signed,onGlossary}:{game:Game;offer:Offer;estimate:ReturnType<typeof contractForecast>;open:boolean;apply:(g:Game|string)=>void;toggle:()=>void;signed:()=>void;onGlossary?:(term:GlossaryTermId)=>void}){
   const kind=contractKind(offer),label=offer.intro?"Primo ordine":kind==="routine"?"Ordinario":kind==="rush"?"Urgente":"Specialistico";
   const ready=estimate.feasible&&!estimate.deadlineRisk;
   const status=!estimate.feasible?"Prepara il campus":estimate.deadlineRisk?"Rischio di ritardo":"Pronto da accettare";
@@ -1945,6 +1952,7 @@ function Letter({game,offer,estimate,open,apply,toggle,signed}:{game:Game;offer:
     <div className={`aurelia-offer-readiness mt-2 rounded-xl p-2 text-sm ${ready?"is-ready":"is-attention"}`}>
       <p data-testid="contract-readiness" className="aurelia-offer-readiness-title font-semibold"><AtelierIcon name={ready?"check":!estimate.feasible?"blocked":"warning"}/><span>{status}</span></p>
       <p className="text-xs">{estimate.blockedReason??(estimate.deadlineRisk?"Libera una linea o migliora il controllo prima di accettare.":kind==="specialist"?"Controlla l'affidabilità del campus.":"Stima basata sulla capacità e sulla coda attuali.")}</p>
+      {onGlossary&&<GlossaryLink term="rischio-scarti" label="Come funziona il rischio scarti?" onOpen={onGlossary}/>}
     </div>
     {clauses.penalty&&<p className="mt-1 text-xs text-mist">{offer.latePenaltyAmount!==undefined?"Bonus rapidità a rischio: ":"Ritardo: penale una tantum di "}{euro(latePenaltyFor(offer))}.{!offer.contractKind?" Possibile penale per scarto.":""}</p>}
     <p className="mt-1 text-xs text-mist">{offer.intro?"Disponibile fino al primo ordine accettato.":`Disponibile ancora ${left} sett.`}</p>
@@ -2498,14 +2506,14 @@ function TechnologyRoutePanel({game,id,onSelect}:{game:Game;id:TechId;onSelect:(
   </div>
  </details>;
 }
-function MasteryPanel({game,id,apply}:{game:Game;id:TechId;apply:(g:Game|string)=>void}){
+function MasteryPanel({game,id,apply,onGlossary}:{game:Game;id:TechId;apply:(g:Game|string)=>void;onGlossary?:(term:GlossaryTermId)=>void}){
  const m=technologyMastery(game,id);
  const labels={locked:"Prima sblocca la tecnologia",blocked:"Requisiti mancanti",ready:"Approfondimento disponibile",mastered:"Bonus acquisito"};
  return <details className="aurelia-inspector-disclosure aurelia-mastery-panel" data-testid="tech-mastery" data-mastery-state={m.state}>
  <summary><span><strong>Padronanza tecnica</strong><small>{labels[m.state]}</small></span><ChevronDown className="h-4 w-4" aria-hidden="true"/></summary>
  <div className="grid gap-2"><p className="aurelia-mastery-benefit"><strong>{m.state==="mastered"?"Beneficio acquisito":"Beneficio aggiuntivo"}</strong><span>{m.benefit}</span></p>
  <div className="aurelia-tech-price" data-testid="mastery-cost"><div><small>{m.state==="mastered"?"Costo di riferimento":"Investimento aggiuntivo"}</small><strong>{euro(m.cost.cash)}</strong></div><div><small>Conoscenza richiesta</small><strong>{m.cost.sci}</strong></div></div>
- {m.state!=="mastered"&&<><p className="text-sm text-mist">Lo sblocco di base e la padronanza tecnica sono investimenti distinti.</p><div className="aurelia-mastery-checks"><span data-ok={m.state!=="locked"}>{m.state==="locked"?"○":"✓"} Tecnologia di base</span>{m.state!=="locked"&&<span data-ok={!m.usageGate}>{m.usageGate?"○ "+m.usageGate:"✓ Requisito di utilizzo soddisfatto"}</span>}<span data-ok={m.cashMissing===0}>{m.cashMissing>0?"○ Mancano "+euro(m.cashMissing):"✓ Liquidità sufficiente"}</span><span data-ok={m.scienceMissing===0}>{m.scienceMissing>0?"○ Mancano "+Math.ceil(m.scienceMissing)+" punti conoscenza":"✓ Conoscenza sufficiente"}</span></div>{m.gate&&<p className="text-sm text-amber">{m.gate}</p>}<button type="button" className="min-h-12 w-full rounded-full bg-ink font-semibold text-card disabled:opacity-50" disabled={m.state!=="ready"} onClick={()=>apply(masterTech(game,id))}>Approfondisci · {euro(m.cost.cash)}</button></>}
+ {m.state!=="mastered"&&<><p className="text-sm text-mist">Lo sblocco di base e la padronanza tecnica sono investimenti distinti.</p>{onGlossary&&<div><GlossaryLink term="padronanza" label="Cos'è la padronanza?" onOpen={onGlossary}/></div>}<div className="aurelia-mastery-checks"><span data-ok={m.state!=="locked"}>{m.state==="locked"?"○":"✓"} Tecnologia di base</span>{m.state!=="locked"&&<span data-ok={!m.usageGate}>{m.usageGate?"○ "+m.usageGate:"✓ Requisito di utilizzo soddisfatto"}</span>}<span data-ok={m.cashMissing===0}>{m.cashMissing>0?"○ Mancano "+euro(m.cashMissing):"✓ Liquidità sufficiente"}</span><span data-ok={m.scienceMissing===0}>{m.scienceMissing>0?"○ Mancano "+Math.ceil(m.scienceMissing)+" punti conoscenza":"✓ Conoscenza sufficiente"}</span></div>{m.gate&&<p className="text-sm text-amber">{m.gate}</p>}<button type="button" className="min-h-12 w-full rounded-full bg-ink font-semibold text-card disabled:opacity-50" disabled={m.state!=="ready"} onClick={()=>apply(masterTech(game,id))}>Approfondisci · {euro(m.cost.cash)}</button></>}
  </div></details>;
 }
 function MasteryOverviewPanel({game,onSelect}:{game:Game;onSelect:(id:TechId)=>void}){
@@ -2513,7 +2521,7 @@ function MasteryOverviewPanel({game,onSelect}:{game:Game;onSelect:(id:TechId)=>v
  const candidates=view.rows.filter(r=>r.state==="ready"||r.state==="blocked").sort((a,b)=>Number(b.state==="ready")-Number(a.state==="ready"));
  return <details className="aurelia-inspector-disclosure aurelia-mastery-overview" data-testid="mastery-overview"><summary><span><strong>Padronanze del campus</strong><small>{view.mastered}/{view.rows.length} approfondite · {view.ready} disponibili</small></span><ChevronDown className="h-4 w-4" aria-hidden="true"/></summary><div className="grid gap-2"><div className="aurelia-research-summary" data-testid="mastery-summary"><div><small>Acquisite</small><strong>{view.mastered}</strong></div><div><small>Disponibili</small><strong>{view.ready}</strong></div><div><small>Requisiti mancanti</small><strong>{view.blocked}</strong></div><div><small>Da sbloccare</small><strong>{view.locked}</strong></div></div>{candidates.length===0&&<p className="text-sm text-mist">Nessun approfondimento da valutare tra le tecnologie sbloccate.</p>}{candidates.map(m=><button type="button" key={m.id} data-mastery-candidate={m.state} className="aurelia-mastery-candidate" onClick={()=>onSelect(m.id)}><strong>{m.name}</strong><small>{m.state==="ready"?"Disponibile · "+euro(m.cost.cash):m.gate}</small><span>{m.benefit}</span></button>)}</div></details>;
 }
-function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string) => void;onRoom:(id:string)=>void }) {
+function TechTree({ game, apply,onRoom,onGlossary }: { game: Game; apply: (g: Game | string) => void;onRoom:(id:string)=>void;onGlossary?:(term:GlossaryTermId)=>void }) {
   const [area, setArea] = useState<TechnologyArea>("Produzione");
   const [view,setView]=useState<"atlas"|"catalogue">("atlas");
   const [inspect,setInspect]=useState(false);
@@ -2613,7 +2621,7 @@ function TechTree({ game, apply,onRoom }: { game: Game; apply: (g: Game | string
                 Sblocca · {euro(tech.cash)}{tech.sci>0?` · ${tech.sci} conoscenza`:""}
               </button>
             ) : null}
-            <MasteryPanel game={game} id={tech.id} apply={next=>applyTech(tech.id,next)}/>
+            <MasteryPanel game={game} id={tech.id} apply={next=>applyTech(tech.id,next)} onGlossary={onGlossary}/>
           </article>
         );
       })}</div>}

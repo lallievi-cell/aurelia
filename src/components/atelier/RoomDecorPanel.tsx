@@ -18,15 +18,19 @@ import {
 } from "@/tycoon/model";
 import { decorQualityBonus } from "@/tycoon/engine/roomComfort";
 import { soundClick } from "@/tycoon/audio";
+import { GlossaryLink } from "./CampusGlossary";
+import type { GlossaryTermId } from "@/tycoon/engine/glossary";
 
 export function RoomDecorPanel({
   game,
   room,
   apply,
+  onGlossary,
 }: {
   game: Game;
   room: Room;
   apply: (result: Game | string) => void;
+  onGlossary?: (term: GlossaryTermId) => void;
 }) {
   const [filter,setFilter]=useState<"all"|"floor"|"wall">("all");
   const installed = room.decor ?? [];
@@ -96,6 +100,11 @@ export function RoomDecorPanel({
             ` Bonus pausa potenziale +${comfort.moraleLift} su 4.`}
           {!!hasBoard && ` Lavagna attiva. Bonus qualità del campus +${quality} su 2.`}
         </p>
+        {onGlossary && (
+          <div>
+            <GlossaryLink term="comfort" label="Cos'è il comfort?" onOpen={onGlossary} />
+          </div>
+        )}
         <p className="text-sm font-bold text-ink">Scegli un arredo da acquistare</p>
         <div role="group" aria-label="Tipo di arredo" className="decor-filters">
           {([["all","Tutti"],["floor","Pavimento"],["wall","Parete"]] as const).map(([id,label])=>
