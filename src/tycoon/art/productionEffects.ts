@@ -3,11 +3,11 @@ import * as THREE from "three";
 /** Presentation of a recorded handoff, not a simulated autonomous vehicle. */
 export function createSampleTrolley(cargo:"sample"|"supplies"="sample"){
  const root=new THREE.Group();root.name=cargo==="sample"?"aurelia-sample-transfer":"aurelia-supply-transfer";
- const steel=new THREE.MeshStandardMaterial({color:"#829B98",roughness:.48,metalness:.35});
- const crate=new THREE.MeshStandardMaterial({color:cargo==="sample"?"#39786F":"#C17B35",roughness:.75});
- const lid=new THREE.MeshStandardMaterial({color:"#E5D3A7",roughness:.8});
+ const steel=new THREE.MeshStandardMaterial({color:"#BCCFD1",roughness:.32,metalness:.55});
+ const crate=new THREE.MeshStandardMaterial({color:cargo==="sample"?"#268E80":"#D8852C",roughness:.52,metalness:.10});
+ const lid=new THREE.MeshStandardMaterial({color:"#F2E2BA",roughness:.62});
  const rubber=new THREE.MeshStandardMaterial({color:"#35464B",roughness:.94});
- const light=new THREE.MeshBasicMaterial({color:"#F3EBD4",toneMapped:false});
+ const light=new THREE.MeshBasicMaterial({color:"#FFF4CC",toneMapped:false});
  const box=new THREE.BoxGeometry(1,1,1),wheel=new THREE.CylinderGeometry(.075,.075,.05,12);
  const b=(m:THREE.Material,x:number,y:number,z:number,w:number,h:number,d:number)=>{
   const o=new THREE.Mesh(box,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.castShadow=true;root.add(o);return o;
