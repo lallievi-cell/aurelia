@@ -1,6 +1,14 @@
+## 2026-12-22 — M4b.3.3 · Glossario del campus
+
+Base main d3a5a46 dopo [PR 199](https://github.com/lallievi-cell/aurelia/pull/199) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50940616172). Ramo aurelia-v2/m4b3-campus-glossary. Verificare PR e Pages della M4b.3.3 alla ripresa.
+
+**Prova** — Apri `Guida e risorse` (`i`) → `Glossario del campus`: cerca termini o alias (es. `"affidabilità"` trova *Copertura QC*), filtra per una delle 6 categorie e naviga tra i termini correlati. Prova anche i link rapidi contestuali: *Copertura QC* in `Informazioni sulla stanza`, *Capacità QC* nel dossier del Laboratorio QC, *Comfort* in `Ambiente e decoro`, *Padronanza tecnica* nella scheda tecnologia e *Rischio scarti* nella scheda offerte.
+
+**Modifiche** — `src/tycoon/engine/glossary.ts` (34 voci accurate rispetto a `model.ts` e `balance.ts`, 6 categorie, ricerca accent/case-insensitive), `src/components/atelier/CampusGlossary.tsx` e `campusGlossary.css` (touch ≥44px, pannello chiuso di default dentro `campus-guide`, zero `AtelierReadout` aggiuntivi), integrazione e 5 link contestuali in `src/components/AureliaGame.tsx` e `src/components/atelier/RoomDecorPanel.tsx`, test `M4b.3.3` in `scripts/aurelia-engine.test.mjs`. Nessun cambio agli ID o ai salvataggi. Prossimo pacchetto invariato: **C2 `Partnership` e I3 `Riserva`**.
+
 ## 2026-12-21 — M4b.3.2 · Revisione testi, chiarezza potenziamenti/padronanze e lore
 
-Base main 6b2ca6e dopo [PR 198](https://github.com/lallievi-cell/aurelia/pull/198) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50905756944). Ramo aurelia-v2/m4b3-text-clarity-lore. Verificare PR e Pages della M4b.3.2 alla ripresa.
+Base main 6b2ca6e dopo [PR 198](https://github.com/lallievi-cell/aurelia/pull/198) e [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50905756944). Ramo aurelia-v2/m4b3-text-clarity-lore. [PR 199](https://github.com/lallievi-cell/aurelia/pull/199) fusa in `d3a5a46`, [Pages riuscite](https://github.com/lallievi-cell/aurelia/actions/runs/50940616172).
 
 **Prova** — Apri Tecnologia → qualsiasi scheda (Padronanza tecnica distinta da Specializzazione), una stanza → Sviluppo (livelli reali, requisiti e manutenzione +20%/liv.), un’attrezzatura installata o nel catalogo (note complete, `gearUpgradeNote` con numeri reali e kW) e Ambiente e decoro (ruolo esplicito tra comfort, indicatore, supporto o solo estetico). Verifica il Dossier Tecnologie per arredi tecnici e supporti (zone mappate in modo esaustivo).
 
