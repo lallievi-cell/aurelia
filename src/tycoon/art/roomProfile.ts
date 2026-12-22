@@ -2,12 +2,12 @@ import type { RoomType } from "../model";
 export type CharacterFamily="office"|"logistics"|"cleanroom"|"research"|"utility"|"changing";
 export type CharacterProfile={family:CharacterFamily;panel:string;base:string;frame:string;glass:string;windows:boolean};
 const profiles:Record<CharacterFamily,CharacterProfile>={
-  office:{family:"office",panel:"#F1E5D2",base:"#B89B7C",frame:"#6C6655",glass:"#A9C6C1",windows:true},
-  logistics:{family:"logistics",panel:"#E3E1D2",base:"#89918A",frame:"#646D67",glass:"#A3B5AF",windows:false},
-  cleanroom:{family:"cleanroom",panel:"#E4EDE9",base:"#8AA6A3",frame:"#537474",glass:"#9BBFBE",windows:true},
-  research:{family:"research",panel:"#E6E9DB",base:"#9AAE99",frame:"#607B6B",glass:"#AAC7BE",windows:true},
-  utility:{family:"utility",panel:"#DBDFD6",base:"#849391",frame:"#596E70",glass:"#9DADAE",windows:false},
-  changing:{family:"changing",panel:"#E6E9DF",base:"#91A6A1",frame:"#5C7875",glass:"#9EBAB7",windows:false},
+  office:{family:"office",panel:"#F7ECD9",base:"#B8865B",frame:"#5E4F3E",glass:"#86C9D2",windows:true},
+  logistics:{family:"logistics",panel:"#EAE3D2",base:"#8C8574",frame:"#525C58",glass:"#8BB9BE",windows:false},
+  cleanroom:{family:"cleanroom",panel:"#E4EDE9",base:"#5F9B96",frame:"#346266",glass:"#7CC4D1",windows:true},
+  research:{family:"research",panel:"#EBF2E4",base:"#6E9C72",frame:"#3F6950",glass:"#85C9C5",windows:true},
+  utility:{family:"utility",panel:"#DFE5E2",base:"#647E82",frame:"#3E555A",glass:"#82B1BC",windows:false},
+  changing:{family:"changing",panel:"#E6F0EC",base:"#689E99",frame:"#3F6C6B",glass:"#82C2C7",windows:false},
 };
 const families:Record<RoomType|"lounge",CharacterFamily>={
   hq:"office",regulatory:"office",lounge:"office",canteen:"office",classroom:"office",warehouse:"logistics",quarantine:"logistics",cold:"logistics",shipping:"logistics",pack:"logistics",

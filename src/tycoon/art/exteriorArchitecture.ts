@@ -69,12 +69,12 @@ export function createEntrance(site:SiteBox){
   k.box(p,8.05,.14,1.30,0,.07,0,P.stone,.045,false);
   // Shallow, covered reception kiosk stays in the strip between grid and vehicle lane.
   k.box(p,1.72,1.36,.98,-1.7,.82,0,P.ivory,.05);
-  k.box(p,1.62,.50,.045,-1.7,.99,.505,P.glass,.015,true,.23,.05);
-  k.box(p,.045,.50,.83,-.82,.99,0,P.glass,.014,true,.23,.05);
+  k.box(p,1.62,.50,.045,-1.7,.99,.505,P.glass,.015,true,.16,.08);
+  k.box(p,.045,.50,.83,-.82,.99,0,P.glass,.014,true,.16,.08);
   for(const x of [-2.46,-1.70,-.94])k.box(p,.035,.56,.035,x,.99,.536,P.ink,.006);
   k.box(p,2.04,.16,1.30,-1.7,1.59,0,P.teal,.045);
   k.box(p,1.88,.07,1.15,-1.7,1.475,0,P.ivory,.02);
-  k.sign(p,1.87,.91,.24,2.65,.62,"AURELIA","CAMPUS FARMACEUTICO");
+  k.sign(p,1.87,.91,.24,2.65,.62,"PHARMA CAMPUS","POLO FARMACEUTICO");
   k.box(p,2.76,.18,.66,1.87,.23,.10,P.stone,.045);
   for(const x of [.66,3.06])k.box(p,.13,.50,.20,x,.53,.1,P.ink,.015);
   // Decorative barrier aligned with the perimeter, never blocking a playable cell.
@@ -88,20 +88,20 @@ export function createEntrance(site:SiteBox){
 }
 function car(k:Kit,parent:THREE.Object3D,x:number,z:number,color:string,van=false){
   const p=new THREE.Group();p.position.set(x,.16,z);p.rotation.y=Math.PI;parent.add(p);
-  k.box(p,van?1.27:1.10,.44,van?2.36:2.07,0,.38,0,color,.12,true,.38,.16);
+  k.box(p,van?1.27:1.10,.44,van?2.36:2.07,0,.38,0,color,.12,true,.28,.16);
   if(van){
     k.box(p,1.23,.86,1.47,0,.88,-.36,P.ivory,.08);
     k.box(p,1.06,.54,.75,0,.75,.70,color,.10);
-    k.box(p,.95,.29,.12,0,.91,1.08,P.glass,.025);
+    k.box(p,.95,.29,.12,0,.91,1.08,P.glass,.025,true,.16,.08);
     for(const x of [-.624,.624]){
       k.box(p,.018,.18,1.37,x,.93,-.36,P.teal,.005);
-      k.box(p,.035,.42,.31,x*.85,.83,.68,P.glass,.022);
+      k.box(p,.035,.42,.31,x*.85,.83,.68,P.glass,.022,true,.16,.08);
     }
     k.box(p,1.04,.10,.035,0,.72,-1.11,P.teal,.008);
   }else{
-    k.box(p,.89,.49,1.22,0,.77,-.12,P.glass,.15,true,.22,.07);
-    k.box(p,.86,.10,.84,0,1.00,-.17,color,.04,true,.38,.16);
-    k.box(p,1.03,.15,.45,0,.59,.78,color,.055,true,.38,.16);
+    k.box(p,.89,.49,1.22,0,.77,-.12,P.glass,.15,true,.16,.08);
+    k.box(p,.86,.10,.84,0,1.00,-.17,color,.04,true,.28,.16);
+    k.box(p,1.03,.15,.45,0,.59,.78,color,.055,true,.28,.16);
     for(const x of [-.459,.459])k.box(p,.025,.40,.06,x,.77,-.12,P.ink,.005);
   }
   const front=van?1.18:1.04;

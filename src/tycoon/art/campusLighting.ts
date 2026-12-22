@@ -2,12 +2,13 @@ import * as THREE from "three";
 import type { QualityTier } from "./renderBudget";
 import {writeChangedInstance} from "./instanceUpdates.ts";
 
-/** V2.2: presentation-only lighting. No simulation or navigation dependencies. */
+/** V2.2: presentation-only lighting. Analytic 4-light daylight studio rig with zero PMREM overhead. */
 export const LIGHT_RIG = {
-  sky:"#FFF9EB", ground:"#6F8F84", hemisphere:.78,
-  sun:"#FFF0D2", sunIntensity:2.48,
-  fill:"#BFE3DE", fillIntensity:.44,
-  exposure:1.08,
+  sky:"#FFF9EA", ground:"#4C6B5E", hemisphere:.66,
+  sun:"#FFEEC8", sunIntensity:2.72,
+  fill:"#A8DFDF", fillIntensity:.44,
+  rim:"#D8F1FF", rimIntensity:.36,
+  exposure:1.05,
 } as const;
 
 export const SHADOW_BUDGET = {
@@ -36,10 +37,12 @@ export function createCampusLighting(scene:THREE.Scene){
   const d=42;
   Object.assign(sun.shadow.camera,{left:-d,right:d,top:d,bottom:-d,near:1,far:135});
   sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.bias=-.00015;sun.shadow.normalBias=.045;sun.shadow.radius=2;
+  sun.shadow.bias=-.00018;sun.shadow.normalBias=.038;sun.shadow.radius=2.6;
   const fill=new THREE.DirectionalLight(LIGHT_RIG.fill,LIGHT_RIG.fillIntensity);
   fill.position.set(-25,18,-28);
-  scene.add(hemisphere,sun,sun.target,fill);
+  const rim=new THREE.DirectionalLight(LIGHT_RIG.rim,LIGHT_RIG.rimIntensity);
+  rim.position.set(-14,34,24);
+  scene.add(hemisphere,sun,sun.target,fill,rim);
   let tier:QualityTier|null=null,dirty=true,lastShadow=-Infinity;
   let region:ShadowRegion|null=null;
   let currentFrame:{x:number;z:number;radius:number}|null=null;
@@ -81,7 +84,7 @@ export function createCampusLighting(scene:THREE.Scene){
     },
     dispose(){
       sun.shadow.map?.dispose();sun.shadow.map=null;
-      scene.remove(hemisphere,sun,sun.target,fill);
+      scene.remove(hemisphere,sun,sun.target,fill,rim);
     },
   };
 }

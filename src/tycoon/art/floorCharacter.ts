@@ -2,12 +2,12 @@ import type { RoomType } from "../model";
 export type FloorFinish="timber"|"industrial"|"resin"|"terrazzo"|"rubber"|"vinyl";
 type FinishSpec={finish:FloorFinish;roughness:number;metalness:number};
 const FINISHES:Record<FloorFinish,FinishSpec>={
-  timber:{finish:"timber",roughness:.80,metalness:0},
-  industrial:{finish:"industrial",roughness:.88,metalness:0},
-  resin:{finish:"resin",roughness:.61,metalness:0},
-  terrazzo:{finish:"terrazzo",roughness:.73,metalness:0},
-  rubber:{finish:"rubber",roughness:.94,metalness:0},
-  vinyl:{finish:"vinyl",roughness:.77,metalness:0},
+  timber:{finish:"timber",roughness:.70,metalness:0},
+  industrial:{finish:"industrial",roughness:.80,metalness:0},
+  resin:{finish:"resin",roughness:.60,metalness:0},
+  terrazzo:{finish:"terrazzo",roughness:.64,metalness:0},
+  rubber:{finish:"rubber",roughness:.88,metalness:0},
+  vinyl:{finish:"vinyl",roughness:.66,metalness:0},
 };
 const ROOM_FINISH:Record<RoomType|"lounge",FloorFinish>={
   hq:"timber",regulatory:"timber",lounge:"timber",canteen:"terrazzo",classroom:"timber",

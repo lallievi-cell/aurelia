@@ -122,7 +122,7 @@ test("resolution budget avoids blanket phone downgrade and adapts with hysteresi
   for(let i=0;i<40;i++)budget.observe(40);assert.equal(budget.tier,"high","interrupted measurement cannot accumulate slow windows");
 });
 
-import { ContactShadows, contactShadowPixels, createCampusLighting, SHADOW_BUDGET, campusShadowFrame } from "../src/tycoon/art/campusLighting.ts";
+import { ContactShadows, contactShadowPixels, createCampusLighting, LIGHT_RIG, SHADOW_BUDGET, campusShadowFrame } from "../src/tycoon/art/campusLighting.ts";
 test("contact shadow batch uses actual footprints, reuses capacity and disposes resources",()=>{
   const pixels=contactShadowPixels(32);
   assert.equal(pixels.length,32*32*4);
@@ -148,6 +148,7 @@ test("contact shadow batch uses actual footprints, reuses capacity and disposes 
   }finally{if(scene.children.length)batch.dispose();}
 });
 test("light tier switches and shadow updates obey the presentation budget",()=>{
+  assert.ok(LIGHT_RIG.rimIntensity>0);
   const scene=new THREE.Scene(),rig=createCampusLighting(scene);
   const renderer={shadowMap:{enabled:false,autoUpdate:true,needsUpdate:false},toneMappingExposure:1};
   const sun=scene.children.find(x=>x.isDirectionalLight&&x.shadow&&x.position.y>40);

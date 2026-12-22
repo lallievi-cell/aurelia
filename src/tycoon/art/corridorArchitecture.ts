@@ -28,7 +28,7 @@ export function corridorKind(mask:number){
 }
 type PieceKind="foundation"|"paving"|"inlay"|"curb"|"coping"|"marker"|"threshold";
 type Piece={kind:PieceKind;x:number;y:number;z:number;w:number;h:number;d:number;color:string};
-const PALETTE={foundation:"#A8ADA1",paving:"#E7E1D1",isolated:"#D1C9B6",center:"#D2DCD2",edge:"#537C75",coping:"#EAE5D7",curb:"#B4C0B4",brass:"#BEA36D",joint:"#9EADA0",threshold:"#8BA49D",closed:"#B1AA98"};
+const PALETTE={foundation:"#A5AEA3",paving:"#F4EFE2",isolated:"#D7CFBD",center:"#DCEAE4",edge:"#2C867E",coping:"#F6F2E8",curb:"#9DBAB2",brass:"#D9A74A",joint:"#96ACA0",threshold:"#5F9992",closed:"#B5AE9C"};
 /** Geometry pieces in world units. Walkable surface tops at .16, threshold at .167.
  * Raised curbs remain along CLOSED edges, beyond the 1.48-wide walking band.
  * No rail, sign or other object obstructs a graph aperture. */
@@ -90,7 +90,9 @@ export function createCorridorArchitecture(modules:readonly CorridorModule[],col
   for(const [kind,list] of batches){
     // Fine flat inlays remain crisp; low raised edges get crafted bevels.
     const geometry=kind==="curb"||kind==="coping"?new RoundedBoxGeometry(1,1,1,1,.10):new THREE.BoxGeometry(1,1,1);
-    const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness:kind==="threshold"?.50:.82,metalness:kind==="threshold"?.18:0});
+    const roughness=kind==="threshold"?.38:kind==="marker"?.42:kind==="paving"||kind==="inlay"?.64:.74;
+    const metalness=kind==="threshold"?.28:kind==="marker"?.22:0;
+    const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness,metalness});
     const mesh=new THREE.InstancedMesh(geometry,material,list.length);
     mesh.name="corridor-"+kind;
     list.forEach(({piece:p,x,z},i)=>{

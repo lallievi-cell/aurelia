@@ -20,7 +20,7 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
   const root=new THREE.Group();root.name="aurelia-room-envelope";
   const {box,flush}=wallBuilder();
   const profile=roomCharacter(o.roomType??"");
-  const panel=wallFinish(profile?.panel??"#EAE7DA"),base=wallFinish(profile?.base??"#9DAEA5"),trim=wallFinish(o.accent),cap=wallFinish("#C8C5B6",.58),frame=wallFinish(profile?.frame??"#526966",.55),glass=wallFinish(profile?.glass??"#91B4B2",.33),inner=wallFinish("#C3D7CD"),status=wallFinish(o.online?"#399278":"#B34B43");
+  const panel=wallFinish(profile?.panel??"#EAE7DA"),base=wallFinish(profile?.base??"#9DAEA5"),trim=wallFinish(o.accent),cap=wallFinish("#C8C5B6",.58),frame=wallFinish(profile?.frame??"#526966",.48),glass=wallFinish(profile?.glass??"#84C5CE",.14),inner=wallFinish("#C3D7CD"),status=wallFinish(o.online?"#399278":"#B34B43");
   // Inlaid metal edging uses the same opaque batch as the panel. It is
   // attached to the wall's upper group, including on the camera-facing side.
   const level=o.level??1;
