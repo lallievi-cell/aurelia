@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { batchStaticTree } from "./staticBatch.ts";
 
 /** Decorative site architecture only. All dimensions in campus world units. */
-const P={ivory:"#F4EDDD",stone:"#D8CBB3",teal:"#367C78",ink:"#315451",glass:"#83AAA8",steel:"#A9B7B6",rubber:"#303C3D",wood:"#A77952",red:"#B95648",amber:"#D9AF67",road:"#626D6D",white:"#F8F3DE",sage:"#8EA580",blue:"#687F9B"};
+const P={ivory:"#F8F2E4",stone:"#DDD2BC",teal:"#248680",ink:"#284B4A",glass:"#7CC2CC",steel:"#B5C4C4",rubber:"#2E3A3C",wood:"#B57D4D",red:"#D9564A",amber:"#E5B24C",road:"#4B555E",white:"#FAF6EC",sage:"#66AD68",blue:"#3E84BA"};
 type SiteBox={x:number;z:number;width:number;depth:number};
 export function exteriorSitePlan(w:number,d:number){
   const roadZ=d/2+4.2,roadOuter=roadZ+2.7;

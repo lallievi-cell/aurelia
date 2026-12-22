@@ -1517,7 +1517,7 @@ export class ThreeCampus {
     const concreteTex = withRepeat(concreteTexture(), 10, 10);
     const plinthMat = new THREE.MeshStandardMaterial({
       map: concreteTex,
-      color: 0xE8DFCE,
+      color: 0xECE4D4,
       roughness: 0.78,
       metalness: 0.04,
     });
@@ -1529,47 +1529,111 @@ export class ThreeCampus {
     plinth.receiveShadow = true;
     this.environmentGroup.add(plinth);
 
-    // Perimeter curb stone around the foundation
-    const curbMat = new THREE.MeshStandardMaterial({ color: 0xB5B09E, roughness: 0.78 });
-    const curbNorth = new THREE.Mesh(new THREE.BoxGeometry(campusWidth + 3.4, 0.16, 0.4), curbMat);
+    // Architectural travertine perimeter curb & coping around North and West foundation edges
+    const curbMat = new THREE.MeshStandardMaterial({ color: 0xC6BFA9, roughness: 0.76 });
+    const copingMat = new THREE.MeshStandardMaterial({ color: 0xF2ECDF, roughness: 0.68 });
+    const curbNorth = new THREE.Mesh(new THREE.BoxGeometry(campusWidth + 3.4, 0.16, 0.44), curbMat);
     curbNorth.position.set(0, -0.12, -campusDepth / 2 - 1.4);
-    this.environmentGroup.add(curbNorth);
+    const copingNorth = new THREE.Mesh(new THREE.BoxGeometry(campusWidth + 3.5, 0.05, 0.50), copingMat);
+    copingNorth.position.set(0, -0.025, -campusDepth / 2 - 1.4);
+    this.environmentGroup.add(curbNorth, copingNorth);
 
-    const curbWest = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.16, campusDepth + 3.4), curbMat);
+    const curbWest = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.16, campusDepth + 3.4), curbMat);
     curbWest.position.set(-campusWidth / 2 - 1.4, -0.12, 0);
-    this.environmentGroup.add(curbWest);
+    const copingWest = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.05, campusDepth + 3.5), copingMat);
+    copingWest.position.set(-campusWidth / 2 - 1.4, -0.025, 0);
+    this.environmentGroup.add(curbWest, copingWest);
 
     // 3. Perimeter Asphalt Two-Lane Roadway (South & East Borders)
-    const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const yellowLineMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0xF5F2E8 });
+    const dashMat = new THREE.MeshBasicMaterial({ color: 0xF6E6B4 });
 
-    // South Road
+    // Art-only site architecture plan (computed first so roadside curbs break cleanly at crosswalk and driveway)
+    const site=exteriorSitePlan(campusWidth,campusDepth);
     const roadZ = campusDepth / 2 + 4.2;
+    const roadX = campusWidth / 2 + 4.2;
     const roadWidth = 5.4;
     const roadLength = campusWidth + 24;
+    const eastRoadLength = campusDepth + 24;
+    const curbX = (z: number, cuts: readonly [number, number][]) => {
+      const sorted = [...cuts].sort((a, b) => a[0] - b[0]);
+      let cursor = -roadLength / 2;
+      for (const [c0, c1] of sorted) {
+        if (c0 - cursor > 0.2) {
+          const seg = new THREE.Mesh(new THREE.BoxGeometry(c0 - cursor, 0.10, 0.24), curbMat);
+          seg.position.set((cursor + c0) / 2, -0.17, z);
+          this.environmentGroup.add(seg);
+        }
+        cursor = Math.max(cursor, c1);
+      }
+      if (roadLength / 2 - cursor > 0.2) {
+        const seg = new THREE.Mesh(new THREE.BoxGeometry(roadLength / 2 - cursor, 0.10, 0.24), curbMat);
+        seg.position.set((cursor + roadLength / 2) / 2, -0.17, z);
+        this.environmentGroup.add(seg);
+      }
+    };
+    const curbZ = (x: number, cuts: readonly [number, number][]) => {
+      const sorted = [...cuts].sort((a, b) => a[0] - b[0]);
+      let cursor = -eastRoadLength / 2;
+      for (const [c0, c1] of sorted) {
+        if (c0 - cursor > 0.2) {
+          const seg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, c0 - cursor), curbMat);
+          seg.position.set(x, -0.17, (cursor + c0) / 2);
+          this.environmentGroup.add(seg);
+        }
+        cursor = Math.max(cursor, c1);
+      }
+      if (eastRoadLength / 2 - cursor > 0.2) {
+        const seg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, eastRoadLength / 2 - cursor), curbMat);
+        seg.position.set(x, -0.17, (cursor + eastRoadLength / 2) / 2);
+        this.environmentGroup.add(seg);
+      }
+    };
+
+    // South Road + broken stone curbs
     const southRoadTex = withRepeat(asphaltTexture(), 16, 2);
-    const southRoadMat = new THREE.MeshStandardMaterial({ map: southRoadTex, roughness: 0.85 });
+    const southRoadMat = new THREE.MeshStandardMaterial({ map: southRoadTex, roughness: 0.84 });
     const southRoad = new THREE.Mesh(new THREE.BoxGeometry(roadLength, 0.12, roadWidth), southRoadMat);
     southRoad.position.set(0, -0.22, roadZ);
     southRoad.receiveShadow = true;
     this.environmentGroup.add(southRoad);
 
-    const southDblLine = new THREE.Mesh(new THREE.BoxGeometry(roadLength - 2, 0.02, 0.16), yellowLineMat);
-    southDblLine.position.set(0, -0.15, roadZ);
-    this.environmentGroup.add(southDblLine);
+    const driveCut: [number, number] = [site.driveway.x - site.driveway.width / 2 - 0.1, site.driveway.x + site.driveway.width / 2 + 0.1];
+    const eastRoadCut: [number, number] = [roadX - roadWidth / 2 - 0.24, roadX + roadWidth / 2 + 0.24];
+    const southRoadCut: [number, number] = [roadZ - roadWidth / 2 - 0.24, roadZ + roadWidth / 2 + 0.24];
+    curbX(roadZ - roadWidth / 2 - 0.12, [[-2.9, 2.9], eastRoadCut]);
+    curbX(roadZ + roadWidth / 2 + 0.12, [driveCut, eastRoadCut]);
 
-    // East Road
-    const roadX = campusWidth / 2 + 4.2;
+    // East Road + broken stone curbs
     const eastRoadTex = withRepeat(asphaltTexture(), 2, 16);
-    const eastRoadMat = new THREE.MeshStandardMaterial({ map: eastRoadTex, roughness: 0.85 });
-    const eastRoad = new THREE.Mesh(new THREE.BoxGeometry(roadWidth, 0.12, campusDepth + 24), eastRoadMat);
+    const eastRoadMat = new THREE.MeshStandardMaterial({ map: eastRoadTex, roughness: 0.84 });
+    const eastRoad = new THREE.Mesh(new THREE.BoxGeometry(roadWidth, 0.12, eastRoadLength), eastRoadMat);
     eastRoad.position.set(roadX, -0.22, 0);
     eastRoad.receiveShadow = true;
     this.environmentGroup.add(eastRoad);
 
-    const eastDblLine = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.02, campusDepth + 20), yellowLineMat);
-    eastDblLine.position.set(roadX, -0.15, 0);
-    this.environmentGroup.add(eastDblLine);
+    curbZ(roadX - roadWidth / 2 - 0.12, [southRoadCut]);
+    curbZ(roadX + roadWidth / 2 + 0.12, [southRoadCut]);
+
+    // Single InstancedMesh of crisp dashed ivory-gold lane markings for both avenues
+    const dashTransforms: THREE.Matrix4[] = [];
+    const dm = new THREE.Matrix4();
+    for (let x = -roadLength / 2 + 2.5; x <= roadLength / 2 - 2.5; x += 3.8) {
+      if (x > -3.4 && x < 3.4) continue; // keep pedestrian crosswalk clean
+      if (x > roadX - 2.8 && x < roadX + 2.8) continue; // keep intersection clean
+      dashTransforms.push(dm.clone().makeScale(1.8, 0.02, 0.16).setPosition(x, -0.15, roadZ));
+    }
+    for (let z = -eastRoadLength / 2 + 2.5; z <= eastRoadLength / 2 - 2.5; z += 3.8) {
+      if (z > roadZ - 2.8 && z < roadZ + 2.8) continue;
+      dashTransforms.push(dm.clone().makeScale(0.16, 0.02, 1.8).setPosition(roadX, -0.15, z));
+    }
+    if (dashTransforms.length) {
+      const dashes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), dashMat, dashTransforms.length);
+      dashTransforms.forEach((mat, i) => dashes.setMatrixAt(i, mat));
+      dashes.instanceMatrix.needsUpdate = true;
+      dashes.computeBoundingSphere();
+      this.environmentGroup.add(dashes);
+    }
 
     // Painted Pedestrian Crosswalk (Zebra Stripes) leading into the campus gate
     for (let i = 0; i < 7; i++) {
@@ -1578,8 +1642,6 @@ export class ThreeCampus {
       this.environmentGroup.add(stripe);
     }
 
-    // Art-only site architecture, with every footprint outside the playable grid.
-    const site=exteriorSitePlan(campusWidth,campusDepth);
     this.environmentGroup.add(createEntrance(site.entrance),createParking(site.parking,site.driveway),createUtilityYard(site.utilities));
     this.buildPerimeterLandscaping(campusWidth,campusDepth,roadZ,roadX);
   }
@@ -1676,7 +1738,7 @@ export class ThreeCampus {
 
       const signPost1 = new THREE.Mesh(
         new THREE.CylinderGeometry(0.08, 0.08, 1.8, 8),
-        new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7 })
+        new THREE.MeshStandardMaterial({ color: 0x345250, metalness: 0.45, roughness: 0.45 })
       );
       signPost1.position.set(-0.6, 0.9, 0);
       signPost1.castShadow = true;
@@ -1688,17 +1750,17 @@ export class ThreeCampus {
 
       const signBoard = new THREE.Mesh(
         new THREE.BoxGeometry(1.8, 1.0, 0.12),
-        new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.2 })
+        new THREE.MeshStandardMaterial({ color: 0x246A62, roughness: 0.48, metalness: 0.12 })
       );
       signBoard.position.set(0, 1.5, 0);
       signBoard.castShadow = true;
       signGroup.add(signBoard);
 
       const signHeader = new THREE.Mesh(
-        new THREE.BoxGeometry(1.7, 0.3, 0.14),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
+        new THREE.BoxGeometry(1.74, 0.24, 0.14),
+        new THREE.MeshStandardMaterial({ color: 0xD9A443, roughness: 0.36, metalness: 0.22 })
       );
-      signHeader.position.set(0, 1.8, 0);
+      signHeader.position.set(0, 1.92, 0);
       signGroup.add(signHeader);
       if(expanded)signGroup.add(createLandPlaque(p));
 
@@ -1709,18 +1771,18 @@ export class ThreeCampus {
 
   private createSurveyorStake(x: number, y: number, z: number) {
     const stake = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.03, 0.04, 0.7, 6),
-      new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.8 })
+      new THREE.CylinderGeometry(0.03, 0.04, 0.72, 6),
+      new THREE.MeshStandardMaterial({ color: 0xEFE9DA, roughness: 0.65 })
     );
-    stake.position.set(x + 0.4, y + 0.35, z + 0.4);
+    stake.position.set(x + 0.4, y + 0.36, z + 0.4);
     stake.castShadow = true;
     this.groundGroup.add(stake);
 
     const flag = new THREE.Mesh(
-      new THREE.BoxGeometry(0.2, 0.12, 0.02),
-      new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.3 })
+      new THREE.BoxGeometry(0.22, 0.13, 0.025),
+      new THREE.MeshStandardMaterial({ color: 0x288B83, roughness: 0.35 })
     );
-    flag.position.set(x + 0.5, y + 0.65, z + 0.4);
+    flag.position.set(x + 0.51, y + 0.66, z + 0.4);
     this.groundGroup.add(flag);
   }
 

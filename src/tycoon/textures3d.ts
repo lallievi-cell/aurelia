@@ -118,35 +118,44 @@ export function grassTexture(): THREE.CanvasTexture {
   });
 }
 
-/** Warm sunlit campus limestone pavers with crisp architectural grooves — owned building lots. */
+/** Warm sunlit campus courtyard limestone pavers with subtle architectural accents — owned building lots. */
 export function paverTexture(): THREE.CanvasTexture {
   return make("paver", 256, 23, (ctx, s, rand) => {
-    ctx.fillStyle = "#E7E0D1";
+    ctx.fillStyle = "#ECE5D6";
     ctx.fillRect(0, 0, s, s);
-    speckle(ctx, s, rand, 1450, ["#D4CCB8", "#F4EFE4", "#CABFA9", "#DFD7C6"], 0.6, 1.8, 0.68);
-    speckle(ctx, s, rand, 32, ["#DDD5C4", "#F2ECE0"], 12, 28, 0.28);
-    // 2x2 limestone paver grid with recessed grout + subtle top-left highlight
+    speckle(ctx, s, rand, 1450, ["#D8D0BC", "#F7F3EA", "#CEC5B0", "#E4DCCB"], 0.6, 1.8, 0.66);
+    speckle(ctx, s, rand, 32, ["#E1D9C8", "#F5F0E5"], 12, 28, 0.28);
+    // 2x2 limestone paver grid with recessed grout + crisp top-left bevel highlight
     const half = s / 2;
-    ctx.fillStyle = "#ACA390";
+    ctx.fillStyle = "#B6AD9A";
     for (const p of [0, half]) {
       ctx.fillRect(p, 0, 3, s);
       ctx.fillRect(0, p, s, 3);
     }
-    ctx.fillStyle = "rgba(255,255,255,0.72)";
+    ctx.fillStyle = "rgba(255,255,255,0.76)";
     for (const p of [0, half]) {
       ctx.fillRect(p + 3, 0, 1.5, s);
       ctx.fillRect(0, p + 3, s, 1.5);
     }
+    // Subtle center courtyard diamond inlay at slab intersection
+    ctx.fillStyle = "#D4CBB6";
+    ctx.beginPath();
+    ctx.moveTo(half, half - 7);
+    ctx.lineTo(half + 7, half);
+    ctx.lineTo(half, half + 7);
+    ctx.lineTo(half - 7, half);
+    ctx.closePath();
+    ctx.fill();
   });
 }
 
-/** Asphalt with aggregate grain. */
+/** Crisp slate-charcoal asphalt with fine aggregate grain. */
 export function asphaltTexture(): THREE.CanvasTexture {
   return make("asphalt", 256, 37, (ctx, s, rand) => {
-    ctx.fillStyle = "#3a4149";
+    ctx.fillStyle = "#424B54";
     ctx.fillRect(0, 0, s, s);
-    speckle(ctx, s, rand, 40, ["#353c44", "#414952"], 14, 34, 0.35);
-    speckle(ctx, s, rand, 2600, ["#2a3036", "#4b545e", "#5b646e", "#30363d"], 0.5, 1.4, 0.8);
+    speckle(ctx, s, rand, 44, ["#3A434C", "#4B555F"], 14, 34, 0.35);
+    speckle(ctx, s, rand, 2600, ["#313940", "#55606A", "#68737D", "#384149"], 0.5, 1.4, 0.78);
   });
 }
 

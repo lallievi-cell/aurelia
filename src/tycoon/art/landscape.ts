@@ -4,26 +4,43 @@ import * as THREE from "three";
 type Part="box"|"trunk"|"crown"|"spire"|"bloom"|"disc";
 type Piece={part:Part;color:string;x:number;y:number;z:number;sx:number;sy:number;sz:number;angle:number;cast:boolean};
 export type GardenPoint={x:number;z:number};
-const P={wood:"#A77952",bark:"#745744",ink:"#405956",stone:"#D8CBB3",curb:"#E7DFCC",soil:"#786957",sage:"#8EA580",olive:"#6F946B",pine:"#406B58",light:"#AFC29A",rose:"#D69489",cream:"#F2D9AE",path:"#C6C9B6",teal:"#367C78"};
+export type TreeKind="cypress"|"olive"|"flower"|"amber";
+
+const P={
+  wood:"#B57D4D",bark:"#72503B",ink:"#325251",stone:"#E3D7BE",curb:"#F0E8D6",soil:"#6B5844",
+  path:"#DBD4C2",teal:"#248680",
+  pine:"#2E6848",emerald:"#458B42",leaf:"#67AD4B",leafTop:"#88C95E",
+  hedge:"#4E9456",hedgeTop:"#6EB369",
+  rose:"#EA918B",blush:"#F6C1BA",cream:"#FFF1D6",
+  amber:"#E4A143",amberDeep:"#D4873A",apricot:"#F2C263",
+  marigold:"#F2BE42",lavender:"#9D8BD4",lampGlow:"#FFF4C4",
+};
+
 function seed(x:number,z:number){const a=Math.sin(x*12.9898+z*78.233)*43758.5453;return a-Math.floor(a);}
+
 class Layout{
   pieces:Piece[]=[];
   add(part:Part,color:string,x:number,y:number,z:number,sx:number,sy:number,sz:number,angle=0,cast=true){
     this.pieces.push({part,color,x,y,z,sx,sy,sz,angle,cast});
   }
-  tree(x:number,y:number,z:number,kind:"cypress"|"olive"|"flower",s=1){
+  tree(x:number,y:number,z:number,kind:TreeKind,s=1){
     const a=seed(x,z)*Math.PI*2;
-    this.add("trunk",P.bark,x,y+.55*s,z,.17*s,1.1*s,.17*s,a);
+    this.add("disc",P.bark,x,y+.055*s,z,.30*s,.11*s,.30*s,0,false);
+    this.add("trunk",P.bark,x,y+.58*s,z,.19*s,1.16*s,.19*s,a);
     if(kind==="cypress"){
-      this.add("spire",P.pine,x,y+1.85*s,z,.78*s,2.65*s,.78*s,a);
-      this.add("spire",P.olive,x+.09*s,y+2.35*s,z,.48*s,1.45*s,.49*s,a);
+      this.add("spire",P.pine,x,y+1.45*s,z,.88*s,1.85*s,.88*s,a);
+      this.add("spire","#408052",x,y+2.28*s,z,.68*s,1.65*s,.68*s,a+.4);
+      this.add("spire","#5A9B61",x,y+2.95*s,z,.42*s,1.15*s,.42*s,a+.9);
     }else{
-      const primary=kind==="flower"?P.rose:P.olive,secondary=kind==="flower"?P.cream:P.sage;
-      this.add("crown",primary,x,y+1.35*s,z,1.38*s,.91*s,1.19*s,a);
+      const base=kind==="flower"?P.rose:kind==="amber"?P.amberDeep:"#3B7A3B";
+      const mid=kind==="flower"?P.blush:kind==="amber"?P.amber:"#529945";
+      const top=kind==="flower"?P.cream:kind==="amber"?P.apricot:"#77BC54";
+      this.add("crown",base,x,y+1.34*s,z,1.32*s,.84*s,1.22*s,a);
       for(let i=0;i<3;i++){
         const t=a+i*Math.PI*2/3;
-        this.add("crown",i===1?secondary:primary,x+Math.cos(t)*.43*s,y+(1.53+i*.06)*s,z+Math.sin(t)*.36*s,.89*s,.80*s,.83*s,t);
+        this.add("crown",i===1?top:mid,x+Math.cos(t)*.34*s,y+(1.50+i*.05)*s,z+Math.sin(t)*.31*s,.84*s,.72*s,.80*s,t);
       }
+      this.add("crown",top,x+.05*s,y+1.82*s,z-.04*s,.76*s,.62*s,.72*s,a+.5);
     }
   }
   bench(x:number,y:number,z:number,a=0,s=1){
@@ -34,78 +51,211 @@ class Layout{
     for(let i=0;i<3;i++)put(P.wood,0,.40,-.135+i*.135,1.13,.07,.11);
     for(let i=0;i<2;i++)put(P.wood,0,.57+i*.13,-.19,1.13,.10,.055);
   }
-  planter(x:number,y:number,z:number,s=1){
-    this.add("box",P.curb,x,y+.13*s,z,.78*s,.26*s,.61*s);
-    this.add("box",P.soil,x,y+.266*s,z,.65*s,.02*s,.48*s,0,false);
-    for(let i=0;i<3;i++)this.add("crown",i===1?P.light:P.sage,x+(i-1)*.19*s,y+.39*s,z,.30*s,.28*s,.38*s);
-    this.add("bloom",P.rose,x-.15*s,y+.52*s,z,.12*s,.10*s,.12*s);
-    this.add("bloom",P.cream,x+.14*s,y+.51*s,z+.06*s,.12*s,.10*s,.12*s);
+  flowerbed(x:number,y:number,z:number,s=1,a=0){
+    const rot=(lx:number,lz:number)=>[x+(lx*Math.cos(a)+lz*Math.sin(a))*s,z+(-lx*Math.sin(a)+lz*Math.cos(a))*s] as const;
+    this.add("box",P.curb,x,y+.13*s,z,.88*s,.26*s,.62*s,a);
+    this.add("box",P.soil,x,y+.266*s,z,.74*s,.02*s,.48*s,a,false);
+    for(let i=0;i<3;i++){
+      const [bx,bz]=rot((i-1)*.22,0);
+      this.add("crown",i===1?P.hedgeTop:P.hedge,bx,y+.39*s,bz,.34*s,.28*s,.38*s,a);
+    }
+    const colors=[P.marigold,P.rose,P.lavender,P.cream];
+    const pts=[[-.22,-.06],[.0,.08],[.21,-.05],[-.08,.11]] as const;
+    pts.forEach(([lx,lz],i)=>{
+      const [px,pz]=rot(lx,lz);
+      this.add("bloom",colors[(i+Math.floor(seed(x,z)*4))%4]!,px,y+.53*s,pz,.13*s,.11*s,.13*s,0,false);
+    });
+  }
+  hedge(x:number,y:number,z:number,length:number,alongX:boolean,s=1,flowers=true){
+    const thick=.56*s,h=.46*s;
+    this.add("box",P.hedge,x,y+h/2,z,alongX?length:thick,h,alongX?thick:length,0,true);
+    const puffs=Math.max(2,Math.min(4,Math.round(length/(1.15*s))));
+    for(let i=0;i<puffs;i++){
+      const off=-length/2+(i+.5)*(length/puffs);
+      const px=alongX?x+off:x,pz=alongX?z:z+off;
+      this.add("crown",i%2?P.hedgeTop:P.leaf,px,y+h*.92,pz,alongX?.68*s:.54*s,.34*s,alongX?.54*s:.68*s,0,true);
+      if(flowers){
+        this.add("bloom",i%2?P.cream:P.rose,px+(alongX?.08*s:0),y+h*1.22,pz+(alongX?0:.08*s),.12*s,.10*s,.12*s,0,false);
+      }
+    }
+  }
+  shrub(x:number,y:number,z:number,s=1,blossom=false){
+    const a=seed(x,z)*Math.PI*2;
+    this.add("crown",P.emerald,x,y+.26*s,z,.76*s,.52*s,.68*s,a);
+    this.add("crown",P.leafTop,x+Math.cos(a)*.22*s,y+.34*s,z+Math.sin(a)*.18*s,.52*s,.42*s,.50*s,a+.6);
+    if(blossom){
+      this.add("bloom",seed(z,x)>.5?P.marigold:P.rose,x-.14*s,y+.49*s,z+.12*s,.14*s,.12*s,.14*s,0,false);
+      this.add("bloom",P.cream,x+.18*s,y+.47*s,z-.08*s,.12*s,.10*s,.12*s,0,false);
+    }
   }
   bollard(x:number,y:number,z:number,s=1){
-    this.add("trunk",P.ink,x,y+.25*s,z,.085*s,.50*s,.085*s);
-    this.add("disc",P.cream,x,y+.50*s,z,.13*s,.08*s,.13*s,0,false);
+    this.add("trunk",P.ink,x,y+.25*s,z,.09*s,.50*s,.09*s);
+    this.add("bloom",P.lampGlow,x,y+.52*s,z,.14*s,.11*s,.14*s,0,false);
   }
   lamp(x:number,y:number,z:number,a=0){
-    this.add("trunk",P.ink,x,y+1.35,z,.12,2.7,.12);
-    this.add("box",P.ink,x+.23*Math.cos(a),y+2.68,z-.23*Math.sin(a),.58,.075,.09,a);
-    this.add("box",P.cream,x+.46*Math.cos(a),y+2.62,z-.46*Math.sin(a),.32,.08,.19,a,false);
+    this.add("disc",P.ink,x,y+.08,z,.32,.16,.32,0,true);
+    this.add("trunk",P.ink,x,y+1.40,z,.13,2.72,.13);
+    this.add("box",P.ink,x+.24*Math.cos(a),y+2.74,z-.24*Math.sin(a),.60,.08,.10,a);
+    this.add("box",P.ink,x+.48*Math.cos(a),y+2.72,z-.48*Math.sin(a),.34,.08,.24,a);
+    this.add("bloom",P.lampGlow,x+.48*Math.cos(a),y+2.59,z-.48*Math.sin(a),.24,.18,.24,0,false);
   }
 }
-/** Deterministic garden tile arrangement, all pieces stay within their tile's footprint. */
+
+/** Deterministic garden tile arrangement, strictly bounded within each 2.4x2.4 tile footprint. */
 export function gardenLayout(points:readonly GardenPoint[]){
   const l=new Layout();
   for(const {x,z} of points){
     const variant=Math.floor(seed(x,z)*3);
-    l.add("disc",P.stone,x-.38,.033,z+.34,.78,.065,.69,0,false);
-    l.add("disc",P.stone,x+.25,.033,z+.34,.57,.065,.69,0,false);
+    l.add("disc",P.stone,x-.36,.033,z+.32,.78,.065,.69,0,false);
+    l.add("disc",P.stone,x+.28,.033,z+.32,.56,.065,.66,0,false);
     if(variant===0){
-      l.tree(x+.28,0,z-.30,"olive",.76);
-      l.bench(x-.10,0,z+.77,0,.81);
+      l.tree(x+.24,0,z-.26,"olive",.68);
+      l.bench(x-.12,0,z+.72,0,.78);
+      l.flowerbed(x-.64,0,z-.48,.66);
     }else if(variant===1){
-      l.tree(x-.25,0,z-.29,"flower",.75);
-      l.planter(x+.55,0,z+.15,.84);
-      l.bollard(x-.77,0,z+.79,.82);
+      l.tree(x-.22,0,z-.24,"flower",.68);
+      l.flowerbed(x+.54,0,z+.12,.72);
+      l.hedge(x-.54,0,z+.78,.94,true,.72,true);
+      l.bollard(x+.82,0,z+.78,.80);
     }else{
-      l.tree(x+.40,0,z-.38,"cypress",.70);
-      l.bench(x-.14,0,z+.72,0,.79);
-      l.planter(x-.65,0,z-.45,.68);
+      l.tree(x+.34,0,z-.30,"cypress",.68);
+      l.bench(x-.14,0,z+.70,0,.76);
+      l.shrub(x-.58,0,z-.42,.68,true);
+      l.bollard(x+.78,0,z+.74,.80);
     }
   }
   return l.pieces;
 }
-/** Outside the grid; no intersections with the south/east vehicle lanes or west utility yard. */
+
+/** Outside the playable grid; strictly clear of south/east vehicle lanes, driveway, parking and west utility yard. */
 export function perimeterLayout(w:number,d:number){
-  const l=new Layout(),north=-d/2-2.2,south=d/2+8.05,east=w/2+8.05;
-  l.add("box",P.path,0,-.22,north,w+3,.17,1.6,0,false);
-  l.add("box",P.curb,0,-.15,north-.87,w+3,.14,.12,0,false);
-  l.add("box",P.path,0,-.22,south,w+16,.17,1.5,0,false);
-  l.add("box",P.path,east,-.22,0,1.5,.17,d+12,0,false);
-  for(let i=0;i<Math.floor(w/6);i++){
-    const x=-w/2+3+i*6;
-    l.tree(x,-.32,north-2.2,i%3===0?"cypress":"olive",.9+seed(x,north)*.25);
-    l.tree(x,-.32,south+1.7,i%3===1?"flower":"olive",.92);
-    if(i%2===0){l.bench(x,-.13,north+.25,Math.PI,.98);l.planter(x+1.8,-.13,north,.85);}
-    else l.lamp(x,-.13,south,Math.PI);
+  const l=new Layout();
+  const north=-d/2-2.3,south=d/2+8.05,east=w/2+8.05,west=-w/2-2.3;
+  const roadInner=d/2+1.5,roadOuter=d/2+6.9;
+  const eRoadInner=w/2+1.5,eRoadOuter=w/2+6.9;
+  const kinds:TreeKind[]=["olive","cypress","flower","amber"];
+  const pick=(x:number,z:number)=>kinds[Math.floor(seed(x*1.3,z*1.7)*4)]!;
+
+  // 1. North boulevard (stops west of the East road lane)
+  const nLen=w+3.2,nCx=-.4;
+  l.add("box",P.path,nCx,-.22,north,nLen,.17,1.65,0,false);
+  l.add("box",P.curb,nCx,-.14,north-.88,nLen,.16,.14,0,false);
+  l.add("box",P.curb,nCx,-.14,north+.88,nLen,.14,.12,0,false);
+  for(let x=-w/2+1.2;x<=w/2-.8;x+=6){
+    const idx=Math.round((x+w/2)/6);
+    if(idx%2===0){
+      l.bench(x,-.13,north+.28,Math.PI,.96);
+      l.flowerbed(x+2.0,-.13,north-.08,.90);
+    }else{
+      l.lamp(x,-.13,north-.55,0);
+      l.hedge(x+2.2,-.32,north-1.30,2.2,true,.82,idx%3===1);
+    }
   }
-  for(let i=0;i<Math.floor(d/6);i++){
-    const z=-d/2+3+i*6;
-    l.tree(east+1.8,-.32,z,i%2?"olive":"cypress",1);
-    if(i%2===0)l.lamp(east,-.13,z,-Math.PI/2);
-    else l.bench(east,-.13,z,-Math.PI/2,.95);
+
+  // 2. North multi-row parkland grove (rich background backdrop)
+  for(const rowZ of [-d/2-5.8,-d/2-10.2]){
+    for(let x=-w/2-13.5;x<=w/2+14.0;x+=5.8){
+      // Skip East road corridor [-d/2-12, d/2+12] x [eRoadInner, eRoadOuter]
+      if(x>eRoadInner-1.8&&x<eRoadOuter+1.8)continue;
+      const ox=(seed(x,rowZ)-.5)*1.5,oz=(seed(rowZ,x)-.5)*1.1;
+      const tx=x+ox,tz=rowZ+oz;
+      if(tx>eRoadInner-1.6&&tx<eRoadOuter+1.6)continue;
+      l.tree(tx,-.32,tz,pick(tx,tz),.95+seed(tz,tx)*.38);
+      const sx=tx+1.7,sz=tz+1.1;
+      if(seed(x+7,rowZ+3)>.48&&!(sx>eRoadInner-1.8&&sx<eRoadOuter+1.8))l.shrub(sx,-.32,sz,.85+seed(x,tz)*.35,seed(rowZ,tx)>.55);
+    }
   }
+  for(let x=-w/2-14.0;x<=w/2+14.0;x+=6.2){
+    const ox=(seed(x+3,-d/2-14.8)-.5)*1.6,oz=(seed(-d/2-14.8,x)-.5)*1.0;
+    l.tree(x+ox,-.32,-d/2-14.8+oz,pick(x,-d/2-14.8),1.05+seed(x,d)*.42);
+  }
+
+  // 3. West border segments (strictly clear of utility yard z in [-8.4, 4.4])
+  for(const [z0,z1] of [[-d/2-1.4,-10.0],[6.4,d/2+1.2]] as const){
+    if(z1-z0<2.0)continue;
+    const len=z1-z0,cz=(z0+z1)/2;
+    l.add("box",P.path,west,-.22,cz,1.65,.17,len,0,false);
+    l.add("box",P.curb,west-.88,-.14,cz,.14,.16,len,0,false);
+    for(let z=z0+1.6;z<z1-1.2;z+=5.6){
+      l.tree(west-2.5,-.32,z,pick(west,z),.95+seed(z,west)*.28);
+      if(Math.abs(z)%11<5.6)l.lamp(west-.45,-.13,z,0);
+      else l.hedge(west-1.30,-.32,z,2.0,false,.80,true);
+    }
+  }
+  // Far-west woodland grove behind utility yard (strictly clear of southRoad extension)
+  for(const colX of [-w/2-10.8,-w/2-15.2]){
+    for(let z=-d/2-2.0;z<=d/2+8.0;z+=6.0){
+      const ox=(seed(colX,z)-.5)*1.2,oz=(seed(z,colX)-.5)*1.4;
+      const tx=colX+ox,tz=z+oz;
+      if(tx>-w/2-13.2&&tz>roadInner-1.8&&tz<roadOuter+1.8)continue;
+      l.tree(tx,-.32,tz,pick(colX,z),1.0+seed(z+2,colX)*.35);
+      if(seed(z,colX+5)>.55){
+        const sx=tx+1.2,sz=tz+1.4;
+        if(!(sx>-w/2-13.2&&sz>roadInner-1.8&&sz<roadOuter+1.8))l.shrub(sx,-.32,sz,.85,true);
+      }
+    }
+  }
+
+  // 4. South outer promenade (split cleanly around driveway x in [4.2, 7.4] and eastRoad x in [eRoadInner, eRoadOuter])
+  const hitsEastRoad=(x:number,pad=1.6)=>x>eRoadInner-pad&&x<eRoadOuter+pad;
+  for(const [x0,x1] of [[-w/2-8.0,3.9],[7.7,eRoadInner-.2],[eRoadOuter+.3,w/2+8.8]] as const){
+    if(x1-x0<1.0)continue;
+    const len=x1-x0,cx=(x0+x1)/2;
+    l.add("box",P.path,cx,-.22,south,len,.17,1.5,0,false);
+    l.add("box",P.curb,cx,-.14,south+.82,len,.14,.12,0,false);
+  }
+  for(let x=-w/2-4.0;x<=w/2+5.5;x+=6.0){
+    const inDriveway=x>3.2&&x<8.4;
+    if(!inDriveway&&!hitsEastRoad(x,1.4)){
+      if(Math.round(Math.abs(x)/6)%2===0)l.lamp(x,-.13,south,Math.PI);
+      else{
+        l.bench(x,-.13,south+.25,0,.94);
+        if(!hitsEastRoad(x+1.9,1.2))l.flowerbed(x+1.9,-.13,south+.12,.82);
+      }
+    }
+    // Outer south park trees strictly outside parking footprint x in [2.5, 14.5] and eastRoad
+    const hitsParking=(tx:number)=>tx>0.6&&tx<16.4;
+    if(!hitsParking(x)&&!hitsEastRoad(x,1.8))l.tree(x,-.32,south+2.3,pick(x,south),.96+seed(x,south)*.28);
+    if(!hitsParking(x+2.4)&&!hitsEastRoad(x+2.4,1.8))l.tree(x+2.4,-.32,south+6.5,pick(x+2,south+6),1.05+seed(south,x)*.32);
+  }
+
+  // 5. East outer promenade & park belt (clear of East road x in [eRoadInner, eRoadOuter] and southRoad z in [roadInner, roadOuter])
+  const hitsSouthRoad=(z:number,pad=1.6)=>z>roadInner-pad&&z<roadOuter+pad;
+  for(const [z0,z1] of [[-d/2-6.4,roadInner-.2],[roadOuter+.3,d/2+8.8]] as const){
+    if(z1-z0<1.0)continue;
+    const len=z1-z0,cz=(z0+z1)/2;
+    l.add("box",P.path,east,-.22,cz,1.5,.17,len,0,false);
+    l.add("box",P.curb,east+.82,-.14,cz,.12,.14,len,0,false);
+  }
+  for(let z=-d/2-3.0;z<=d/2+4.5;z+=6.0){
+    const idx=Math.round((z+d/2)/6);
+    if(!hitsSouthRoad(z,1.4)){
+      if(idx%2===0)l.lamp(east,-.13,z,-Math.PI/2);
+      else{
+        l.bench(east,-.13,z,-Math.PI/2,.95);
+        if(!hitsSouthRoad(z+2.2,1.4))l.hedge(east+.52,-.13,z+2.2,2.0,false,.80,idx%4===1);
+      }
+      l.tree(east+2.7,-.32,z,pick(east,z),.98+seed(east,z)*.28);
+    }
+    l.tree(east+7.0,-.32,z+2.6,pick(east+7,z+2),1.06+seed(z,east+7)*.34);
+    if(idx%2===1&&!hitsSouthRoad(z-1.5,1.4))l.shrub(east+1.6,-.32,z-1.5,.82,true);
+  }
+
   return l.pieces;
 }
+
 function geometry(part:Part):THREE.BufferGeometry{
   switch(part){
     case "box":return new THREE.BoxGeometry(1,1,1);
-    case "trunk":return new THREE.CylinderGeometry(.42,.5,1,8);
-    case "crown":return new THREE.IcosahedronGeometry(.5,2);
-    case "spire":return new THREE.CylinderGeometry(.10,.5,1,10,2);
-    case "bloom":return new THREE.IcosahedronGeometry(.5,1);
+    case "trunk":return new THREE.CylinderGeometry(.38,.52,1,8);
+    case "crown":return new THREE.SphereGeometry(.5,10,8);
+    case "spire":return new THREE.CylinderGeometry(.08,.5,1,9,2);
+    case "bloom":return new THREE.SphereGeometry(.5,7,5);
     case "disc":return new THREE.CylinderGeometry(.5,.5,1,12);
   }
 }
-/** At most one draw batch per part/cast combination. Vertex colors carry the palette. */
+
+/** At most 12 draw batches (6 primitives x cast flag). Instance colors carry the vibrant Two Point palette. */
 export function createLandscape(pieces:readonly Piece[],name:string){
   const root=new THREE.Group();root.name=name;
   const buckets=new Map<string,Piece[]>();
@@ -113,7 +263,11 @@ export function createLandscape(pieces:readonly Piece[],name:string){
   const dummy=new THREE.Object3D();
   for(const list of buckets.values()){
     const first=list[0]!;
-    const mesh=new THREE.InstancedMesh(geometry(first.part),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.88}),list.length);
+    const glowing=first.part==="bloom"&&!first.cast;
+    const mat=glowing
+      ?new THREE.MeshStandardMaterial({color:0xffffff,roughness:.45,emissive:0x261f0e,emissiveIntensity:.25})
+      :new THREE.MeshStandardMaterial({color:0xffffff,roughness:.84});
+    const mesh=new THREE.InstancedMesh(geometry(first.part),mat,list.length);
     mesh.name=name+":"+first.part+":"+first.cast;
     list.forEach((p,i)=>{
       dummy.position.set(p.x,p.y,p.z);dummy.scale.set(p.sx,p.sy,p.sz);dummy.rotation.set(0,p.angle,0);dummy.updateMatrix();
