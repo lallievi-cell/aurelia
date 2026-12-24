@@ -11,6 +11,7 @@ import { DecorPortrait } from "./atelier/DecorPortrait";
 import { hasLineRoutes } from "@/tycoon/engine/lineRoutes";
 import { EquipmentLayoutEditor } from "./atelier/EquipmentLayoutEditor";
 import { manualEquipmentRoom,equipmentPose,snapEquipmentPose,type EquipmentMoveDraft } from "@/tycoon/engine/equipmentPlacement";
+import { campusNavigation } from "@/tycoon/engine/navigation";
 import type { FloorPose } from "@/tycoon/engine/interiorGeometry";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import "./aureliaHud.css";
@@ -34,7 +35,7 @@ import type { GlossaryTermId } from "@/tycoon/engine/glossary";
 import { AtelierBuildCatalog } from "./atelier/AtelierBuildCatalog";
 import { ParcelDossier } from "./atelier/ParcelDossier";
 import { RoomDoorEditor } from "./atelier/RoomDoorEditor";
-import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Minus, Move, Plus, ScrollText, Users, X } from "lucide-react";
+import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Minus, Move, Plus, ScrollText, Sparkles, Users, X } from "lucide-react";
 import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, soundWarning, soundBuild, soundInstall, soundTransfer, readAudioSettings, setAudioSettings, setCampusAmbience, releaseCampusAudio, type AudioSettings } from "@/tycoon/audio";
 import { roomActivity } from "@/tycoon/engine/activity";
 import { roomMetrics } from "@/tycoon/engine/roomMetrics";
@@ -945,20 +946,63 @@ function Sheet({
   back?: boolean;
   subtitle?: string;
 }) {
-  const [collapsed, setCollapsed] = useState(false);
+  const [size, setSize] = useState<"collapsed" | "half" | "tall">("half");
+  const dragStartY = useRef<number | null>(null);
+  const dragged = useRef(false);
+  const collapsed = size === "collapsed";
+
+  const onGripDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    dragStartY.current = e.clientY;
+    dragged.current = false;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+  };
+  const onGripMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (dragStartY.current === null) return;
+    const dy = e.clientY - dragStartY.current;
+    if (Math.abs(dy) > 28) {
+      dragged.current = true;
+      dragStartY.current = e.clientY;
+      setSize((cur) => {
+        if (dy < 0) return cur === "collapsed" ? "half" : "tall";
+        return cur === "tall" ? "half" : "collapsed";
+      });
+    }
+  };
+  const onGripEnd = () => {
+    dragStartY.current = null;
+  };
+  const onGripClick = () => {
+    if (dragged.current) { dragged.current = false; return; }
+    setSize((cur) => (cur === "tall" ? "half" : cur === "collapsed" ? "half" : "tall"));
+  };
 
   return (
     <section
       data-testid="campus-inspector"
-      data-collapsed={collapsed?"true":"false"}
+      data-collapsed={collapsed ? "true" : "false"}
+      data-sheet-size={size}
       className={`sheet absolute z-30 transition-all duration-300 ease-out flex flex-col ${
         collapsed
           ? "inset-x-0 bottom-0 md:inset-x-auto md:right-4 md:bottom-20 md:top-auto md:w-[410px] rounded-t-3xl md:rounded-3xl shadow-xl"
           : "inset-x-0 bottom-0 max-h-[48vh] md:max-h-[calc(100%-8.5rem)] md:inset-x-auto md:right-4 md:top-14 md:bottom-20 md:w-[410px] rounded-t-3xl md:rounded-3xl shadow-2xl"
       }`}
     >
-      {/* Mobile drag bar */}
-      <div className="aurelia-sheet-grip md:hidden mx-auto mt-2 h-1.5 w-10 rounded-full bg-line shrink-0" />
+      {/* Interactive AAA mobile resize handlebar */}
+      <button
+        type="button"
+        data-testid="sheet-resize-handle"
+        aria-label="Ridimensiona scheda"
+        aria-expanded={size === "tall"}
+        onPointerDown={onGripDown}
+        onPointerMove={onGripMove}
+        onPointerUp={onGripEnd}
+        onPointerCancel={onGripEnd}
+        onClick={onGripClick}
+        className="aurelia-sheet-grip-bar md:hidden shrink-0"
+      >
+        <span className="aurelia-sheet-grip" aria-hidden="true" />
+        <span className="aurelia-sheet-grip-label">{size === "tall" ? "Vista 3D ▾" : "Espandi ▴"}</span>
+      </button>
 
       {/* Header */}
       <div className="aurelia-sheet-header flex items-center justify-between gap-2 px-4 py-2.5 border-b border-line/60 bg-paper/95 backdrop-blur-md rounded-t-3xl md:rounded-t-3xl shrink-0">
@@ -968,10 +1012,10 @@ function Sheet({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <AtelierCommand variant="deck" iconOnly aria-label={collapsed?"Espandi scheda":"Riduci scheda"} aria-expanded={!collapsed} title={collapsed?"Espandi":"Riduci a barra"} onClick={()=>setCollapsed(v=>!v)}>
-            {collapsed?<ChevronUp className="h-4 w-4"/>:<ChevronDown className="h-4 w-4"/>}
+          <AtelierCommand variant="deck" iconOnly aria-label={collapsed ? "Espandi scheda" : "Riduci scheda"} aria-expanded={!collapsed} title={collapsed ? "Espandi" : "Riduci a barra"} onClick={() => setSize((v) => (v === "collapsed" ? "half" : "collapsed"))}>
+            {collapsed ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
           </AtelierCommand>
-          <AtelierCommand variant="deck" iconOnly glyph="close" aria-label={back?"Chiudi scheda":"Chiudi"} title="Chiudi pannello" onClick={onClose}/>
+          <AtelierCommand variant="deck" iconOnly glyph="close" aria-label={back ? "Chiudi scheda" : "Chiudi"} title="Chiudi pannello" onClick={onClose} />
         </div>
       </div>
 
@@ -1322,14 +1366,14 @@ function RoomPanel({
   const poseLabels={walking:"In arrivo",blocked:"Percorso bloccato",idle:"In attesa",waiting:"In attesa",ready:"Pronto alla postazione",working:"In lavorazione",support:"Supporto operativo",resting:"In pausa"} as const;
   const jumpTo=(section:string)=>{
     const panel=panelRef.current,body=panel?.closest(".aurelia-sheet-body"),target=panel?.querySelector(`[data-testid="${section}"]`);
-    if(body&&target){const disclosure=target.closest("details");if(disclosure)disclosure.open=true;body.scrollTop+=target.getBoundingClientRect().top-body.getBoundingClientRect().top-6;}
+    if(body&&target){const disclosure=target.closest("details")??(target.tagName==="DETAILS"?target as HTMLDetailsElement:null);if(disclosure)disclosure.open=true;const bar=panel?.querySelector<HTMLElement>(".aurelia-room-shortcuts");const offset=bar&&getComputedStyle(bar).position==="sticky"?bar.offsetHeight+10:4;body.scrollTop+=target.getBoundingClientRect().top-body.getBoundingClientRect().top-offset;}
   };
   const arrived=crew.filter(s=>game.staffMotion?.[s.id]?.state==="arrived"&&presentations.get(s.id)?.cell&&game.tiles[presentations.get(s.id)!.cell.r]?.[presentations.get(s.id)!.cell.c]?.roomId===id).length;
   const diagnostics=roomDiagnostics(game,room);
   const attention=status.tone==="warning"||diagnostics.some(d=>d.severity==="blocked"||d.severity==="warning");
   const primary=diagnostics.find(d=>d.severity!=="advice"&&d.action)?.action;
   const resolveDiagnostic=(action:RoomDiagnosticAction)=>{if(action.kind==="section")jumpTo(action.section);else onDiagnosticNavigate(action);};
-  const shortcuts=[...(def.role?[{id:"room-crew-section",label:"Personale",icon:Users}]:[]),{id:"room-equipment-section",label:"Attrezzature",icon:Box},{id:"room-development-section",label:"Sviluppo",icon:GitBranch},{id:"room-layout-section",label:"Disposizione",icon:Move}];
+  const shortcuts=[...(def.role?[{id:"room-crew-section",label:"Personale",icon:Users}]:[]),{id:"room-equipment-section",label:"Attrezzature",icon:Box},{id:"room-decor-toggle",label:"Decoro",icon:Sparkles},{id:"room-development-section",label:"Sviluppo",icon:GitBranch},{id:"room-layout-section",label:"Disposizione",icon:Move}];
   return (
     <div ref={panelRef} data-testid="room-management" className="aurelia-room-panel aurelia-room-panel-v2 aurelia-room-panel-compact grid gap-2">
       <section data-testid="room-status-summary" aria-label="Stato della stanza" className="aurelia-room-status aurelia-room-overview" data-tone={attention?"warning":"ready"}>
@@ -1402,7 +1446,7 @@ function RoomPanel({
               <button data-testid={`gear-slot-${index}`} type="button" aria-label={`Posto ${index+1} · ${open?"scegli qui sotto":"tocca per arredare"}`} aria-expanded={open} className={`min-h-11 w-full text-left text-sm ${status.title==="Manca l'attrezzatura"&&!game.guideHidden?"text-teal font-semibold":""}`} onClick={() => { soundClick(); onPick(open ? null : index); }}>
                 <span className="flex items-center gap-2"><Plus className="h-4 w-4 shrink-0 text-teal"/><span>Postazione {index + 1}<span className="block text-xs text-mist">{open ? "Seleziona un macchinario" : "Installa attrezzatura"}</span></span></span>
               </button>
-              {open ? equipmentMoveDraft?.install&&equipmentMoveDraft.index===index?<EquipmentLayoutEditor game={game} room={room} index={index} apply={apply} install={equipmentMoveDraft.install} draft={equipmentMoveDraft.pose} onDraft={pose=>onEquipmentMoveDraft(pose?{...equipmentMoveDraft,pose}:null)}/>:<GearChoices game={game} roomType={room.type} roomId={id} index={index} apply={apply} onPreview={onEquipmentPreview} onPlace={manualEquipmentRoom(game,room)?(defId,mat)=>{const pose=equipmentPose(room,index);if(pose)onEquipmentMoveDraft({roomId:id,index,pose,install:{defId,mat}});}:undefined}/> : null}
+              {open ? equipmentMoveDraft?.install&&equipmentMoveDraft.index===index?<EquipmentLayoutEditor game={game} room={room} index={index} apply={apply} install={equipmentMoveDraft.install} draft={equipmentMoveDraft.pose} onDraft={pose=>onEquipmentMoveDraft(pose?{...equipmentMoveDraft,pose}:null)}/>:<GearChoices game={game} roomType={room.type} roomId={id} index={index} apply={apply} onPreview={onEquipmentPreview} onPlace={manualEquipmentRoom(game,room)?(defId,mat)=>{const pose=equipmentPose(room,index,campusNavigation(game).doors.get(id));if(pose)onEquipmentMoveDraft({roomId:id,index,pose,install:{defId,mat}});}:undefined}/> : null}
             </div>
           );
         }
@@ -2697,7 +2741,7 @@ function StaffInspector({game,member,apply,onRoom,onTeam,careerFirst=false,attir
   <section className="aurelia-room-status grid gap-2">
    {member.qualification&&<strong className="text-sm">◆ Qualifica · {roomDef(member.qualification).name}</strong>}
    <div className="aurelia-staff-context-hero" data-testid="staff-context-hero" data-pose={row?.pose??"idle"}><PersonnelPortrait game={game} member={member} attireOverride={attireOverride}/><div className="aurelia-staff-context-copy"><p className="aurelia-room-kicker">{ROLE_LABEL[member.role]} · Livello {member.skill}</p><strong className="aurelia-staff-context-name">{member.name}</strong><p data-testid="staff-inspector-pose" className="aurelia-staff-context-pose" data-pose={row?.pose??"idle"}>{member.course?courseStatus(game,member):staffPoseLabel[row?.pose??"idle"]}</p><p className="text-sm text-mist">{dutyOf(game,member)}</p></div></div>
-   <div className="aurelia-room-indicators"><div><span>Energia</span><strong>{energy}%</strong><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:energy+"%"}}/></span></div><div><span>Morale</span><strong>{morale}%</strong><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:morale+"%"}}/></span></div><div><span>Abilità</span><strong>{member.skill}/6</strong></div></div>
+   <div className="aurelia-room-indicators"><div data-level={energy>=60?"good":energy>=30?"mid":"low"}><span>Energia</span><strong>{energy}%</strong><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:energy+"%"}}/></span></div><div data-level={morale>=60?"good":morale>=30?"mid":"low"}><span>Morale</span><strong>{morale}%</strong><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:morale+"%"}}/></span></div><div><span>Abilità</span><strong>{member.skill}/6</strong></div></div>
   </section>
   {journey&&<section data-testid="staff-journey" className="aurelia-inspector-section grid gap-2">
    <h3 className="aurelia-section-title"><AtelierIcon name="campus"/>{journey.title}</h3>

@@ -1,24 +1,34 @@
-.decor-portrait{display:block;width:60px;aspect-ratio:1;background-repeat:no-repeat;filter:drop-shadow(0 3px 2px #41301c26)}
+.decor-portrait{display:block;width:48px;aspect-ratio:1;background-repeat:no-repeat;filter:drop-shadow(0 2px 2px #41301c26)}
 .aurelia-tech-unlock-item .decor-portrait{width:80px;margin:auto}
-.decor-shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));gap:7px}
+.decor-portrait-frame{grid-row:1/span 2;width:54px;height:54px;display:grid;place-items:center;border-radius:11px;border:1px solid #c3d6c8;background:radial-gradient(circle at 32% 28%,#ffffff 0%,#e9f3ea 72%,#d6e8dc 100%);flex:none}
+.decor-installed-row{display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:11px;border:1px solid #c2d4c7;background:linear-gradient(180deg,#fffef8,#f1f4ea);padding:6px 10px;font-size:13px;box-shadow:0 1px 0 #1f3c3412}
+.decor-sell-btn{min-height:44px;flex:none;border-radius:999px;padding:0 12px;font-size:11.5px;font-weight:750;color:#1b6255;background:#e5efe8;border:1px solid #bdd2c4;cursor:pointer}
+.decor-sell-btn:hover,.decor-sell-btn:focus-visible{background:#d4e7da;border-color:#1b6255}
+.decor-shelf{display:grid;grid-template-columns:1fr;gap:6px;min-width:0}
 .decor-shelf button{
-  display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;
-  border-radius:14px;border:1px solid #b5caba;background:linear-gradient(#e9f1e4 0,#f6f1dc 78px,#fffdf5 78px);
-  padding:8px 6px 6px;color:#23483f;font-size:13px;font-weight:650;line-height:1.2;
-  min-width:0;box-shadow:0 2px 0 #274f4221;text-align:center
+  display:grid;grid-template-columns:54px minmax(0,1fr);grid-template-rows:auto auto;align-items:start;gap:3px 10px;position:relative;
+  border-radius:13px;border:1px solid #bdd0c2;background:linear-gradient(180deg,#fffef8 0%,#f5f6eb 100%);
+  padding:8px 10px;color:#1e3f38;font-size:13px;font-weight:650;line-height:1.2;
+  min-width:0;box-shadow:inset 0 1px #fff,0 2px 0 #274f4216;text-align:left;cursor:pointer
 }
-.decor-shelf button:enabled:hover,.decor-shelf button:focus-visible{border-color:#177667;box-shadow:0 0 0 2px #177667}
-.decor-shelf button:disabled{background:linear-gradient(#e5e8e2 0,#eae6de 78px,#f9f6ec 78px);border-color:#d6d7ce}
-.decor-shelf button:disabled .decor-portrait{filter:grayscale(.55) opacity(.75)}
-.decor-shelf .decor-price{font-size:12px;font-weight:750;color:#195948}
-.decor-shelf .decor-action{margin-top:auto;display:block;padding:6px;border-radius:9px;background:#215b50;color:white;font-size:12px;width:100%}
-.decor-shelf button:disabled .decor-action{background:#eee5d4;color:#79542b}
-.decor-shelf small{font-size:12px;font-weight:500;line-height:1.3}
-.decor-shelf .decor-blurb{font-size:11px;font-weight:450;line-height:1.3;color:#4f6860;overflow-wrap:anywhere}
-.decor-shelf strong{margin-top:9px}
-.decor-filters{display:flex;gap:4px}
-.decor-filters button{flex:1;min-height:44px;padding:4px;border-radius:11px;background:#e6eadf;font-size:13px;font-weight:700;color:#315b50}
-.decor-filters button[aria-pressed=true]{color:white;background:#225449}
+.decor-shelf button:enabled:hover,.decor-shelf button:focus-visible{border-color:#177667;box-shadow:0 0 0 2px #17766740;background:#ffffff}
+.decor-shelf button:disabled{background:linear-gradient(180deg,#f2f2ec 0%,#e9e9e2 100%);border-color:#d4d6cd;box-shadow:none;cursor:not-allowed}
+.decor-shelf button:disabled .decor-portrait-frame{background:#e5e7e1;border-color:#ced1c8}
+.decor-shelf button:disabled .decor-portrait{filter:grayscale(.6) opacity(.72)}
+.decor-shelf button[data-zone-compatible="false"]{opacity:.78}
+.decor-card-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px;min-width:0}
+.decor-card-head strong{font-size:13px;font-weight:750;color:#193b35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.decor-shelf .decor-price{flex:none;font-size:11px;font-weight:800;color:#195948;background:#e4f0e7;border:1px solid #bdd4c5;border-radius:999px;padding:2px 7px;font-variant-numeric:tabular-nums}
+.decor-shelf button:disabled .decor-price{background:#ebeae2;border-color:#d2d2c8;color:#5c655f}
+.decor-card-body{display:grid;gap:3px;min-width:0}
+.decor-shelf small{font-size:10.5px;font-weight:600;line-height:1.2;color:#4f6b61;text-transform:uppercase;letter-spacing:.03em}
+.decor-shelf .decor-blurb{font-size:11px;font-weight:450;line-height:1.28;color:#475f57;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.decor-shelf .decor-action{justify-self:start;display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;background:#1d6658;color:#fffdf6;font-size:11px;font-weight:700;line-height:1.25;margin-top:2px;max-width:100%;overflow-wrap:anywhere}
+.decor-shelf button:disabled .decor-action{background:#efe5d0;color:#754f24;border:1px solid #dfd0b4}
+.decor-filters{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.decor-filters::-webkit-scrollbar{display:none}
+.decor-filters button{flex:1 0 auto;min-height:40px;padding:0 10px;border-radius:999px;background:#e4e9de;border:1px solid #c6d3c6;font-size:11.5px;font-weight:750;color:#2c544a;white-space:nowrap}
+.decor-filters button[aria-pressed=true]{color:#fff7e3;background:#1d4e44;border-color:#173f37;box-shadow:inset 0 -2px #d9af67}
 .aurelia-tech-branches.campus-areas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:6px}
 .campus-areas button{min-width:0;min-height:52px;padding:7px 3px;line-height:1.25}
 .campus-areas button span{font-size:13px}

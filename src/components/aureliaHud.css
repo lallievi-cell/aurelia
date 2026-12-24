@@ -877,3 +877,102 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
 .aurelia-shell .aurelia-feedback[data-milestone="first-delivery"] .aurelia-feedback-detail{font-size:12px;font-weight:700}
 .aurelia-shell .aurelia-feedback .aurelia-milestone-growth{grid-column:2/4;display:flex;justify-content:center;align-items:center;gap:6px;min-height:44px;padding:4px 8px;border:1px solid #ad8d56;background:linear-gradient(#ead7a4,#c4a164);color:#284438;font-size:12px;font-weight:750}
 @media(orientation:landscape) and (max-height:420px){.aurelia-shell .aurelia-feedback[data-milestone="first-delivery"]{width:min(350px,calc(100% - 16px));gap:4px 6px}.aurelia-shell .aurelia-milestone-caption{display:none}}
+
+/* M4b.4.5 — AAA mobile bottom sheet (3 heights), sticky section tabs, crisp gear & staff cards. */
+.aurelia-shell .aurelia-sheet-grip-bar{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+ width:100%;min-height:30px;padding:6px 12px 4px;border:0;cursor:ns-resize;touch-action:none;
+ background:linear-gradient(180deg,#244848 0%,#1d3c3c 100%);
+ border-bottom:1px solid rgba(217,175,103,.24);color:#e9d6a6;
+}
+.aurelia-shell .aurelia-sheet-grip-bar:focus-visible{outline:2px solid #d9af67;outline-offset:-2px}
+.aurelia-shell .aurelia-sheet-grip{display:block;width:42px;height:4px;border-radius:999px;background:rgba(233,214,166,.78);margin:0}
+.aurelia-shell .aurelia-sheet-grip-label{font-size:9.5px;font-weight:750;letter-spacing:.07em;text-transform:uppercase;line-height:1;opacity:.92}
+.aurelia-shell .aurelia-sheet-header{
+ background:linear-gradient(180deg,#1d3c3c 0%,#173133 100%);
+ border-bottom:1px solid rgba(217,175,103,.38);
+ padding:7px 12px;
+}
+.aurelia-shell .aurelia-sheet-header h2{font-size:19px;font-weight:750;letter-spacing:-.015em;color:#fff8e6}
+.aurelia-shell .aurelia-sheet-header p{font-size:11px;color:#c2d7cf}
+.aurelia-shell .aurelia-sheet-body{padding:10px 11px 16px;background:linear-gradient(180deg,#f5f2e6 0%,#edeade 100%)}
+
+@media (orientation:landscape) and (max-height:600px){
+ .aurelia-shell .aurelia-sheet-grip-bar{display:none}
+}
+
+@media (max-width:767px) and (orientation:portrait){
+ .aurelia-shell [data-testid="campus-inspector"]{
+  border-radius:18px 18px 0 0;border-bottom:0;border-color:#53736b;
+  box-shadow:0 -8px 28px rgba(13,34,36,.36);
+  transition:height .24s cubic-bezier(.22,1,.36,1),max-height .24s cubic-bezier(.22,1,.36,1);
+ }
+ .aurelia-shell [data-testid="campus-inspector"][data-collapsed="false"]{max-height:min(42%,330px)}
+ .aurelia-shell [data-testid="campus-inspector"][data-sheet-size="tall"]{height:86%;max-height:86%}
+ .aurelia-shell [data-testid="campus-inspector"][data-sheet-size="tall"] .aurelia-room-shortcuts{position:sticky;top:-8px;z-index:6}
+ .aurelia-shell [data-testid="campus-inspector"][data-sheet-size="tall"] .aurelia-sheet-body{scroll-padding-top:60px}
+ .aurelia-shell [data-testid="campus-inspector"][data-sheet-size="half"] .aurelia-equipment-plan{max-height:172px}
+ .aurelia-shell [data-testid="campus-inspector"][data-collapsed="true"] .aurelia-sheet-grip-label{display:none}
+ .aurelia-shell [data-testid="campus-inspector"][data-collapsed="true"] .aurelia-sheet-grip-bar{min-height:20px;padding:6px 12px 2px}
+ .aurelia-shell .aurelia-stage:has([data-testid="campus-inspector"][data-sheet-size="tall"]) .atelier-camera-tray{opacity:0;pointer-events:none}
+ .aurelia-shell .aurelia-stage .atelier-camera-tray{transition:opacity .18s ease}
+ .aurelia-shell .aurelia-sheet-header{padding:6px 10px}
+ .aurelia-shell .aurelia-sheet-header h2{font-size:18px}
+ .aurelia-shell .aurelia-sheet-body{padding:8px 10px 20px}
+}
+@media(prefers-reduced-motion:reduce){
+ .aurelia-shell [data-testid="campus-inspector"],.aurelia-shell .aurelia-stage .atelier-camera-tray{transition:none}
+}
+
+/* Segmented room tab bar (sticky only when sheet has ample height) */
+.aurelia-shell .aurelia-room-shortcuts{
+ position:static;
+ display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;
+ padding:5px 4px;margin:-2px -2px 2px;
+ border-radius:12px;border:1px solid #c3d3c5;
+ background:rgba(244,242,232,.95);backdrop-filter:blur(6px);
+ box-shadow:0 3px 10px rgba(23,49,51,.09);
+}
+@media (min-width:768px) and (min-height:620px){
+ .aurelia-shell .aurelia-room-shortcuts{position:sticky;top:-10px;z-index:6}
+ .aurelia-shell .aurelia-sheet-body{scroll-padding-top:60px}
+}
+.aurelia-shell .aurelia-room-shortcuts::-webkit-scrollbar{display:none}
+.aurelia-shell .aurelia-room-panel-v2 .aurelia-room-shortcuts button{
+ flex:1 0 auto;flex-direction:row;gap:4px;min-height:40px;padding:0 10px;
+ border-radius:9px;border:1px solid #c9d7ca;background:#eef2e8;
+ font-size:11.5px;font-weight:750;color:#244a42;white-space:nowrap;
+}
+.aurelia-shell .aurelia-room-panel-v2 .aurelia-room-shortcuts button svg{width:14px;height:14px;color:#287b79;flex:none}
+.aurelia-shell .aurelia-room-panel-v2 .aurelia-room-shortcuts button:active{transform:scale(.97);background:#d6e6da}
+
+/* Crisp equipment slot cards & status pills */
+.aurelia-shell .aurelia-gear-slot{border-radius:12px;padding:10px;border:1px solid #c4d5c7;background:linear-gradient(180deg,#fffef8,#f3f4e9);box-shadow:0 2px 0 rgba(30,61,55,.08)}
+.aurelia-shell .aurelia-gear-slot.is-empty{border:1.5px dashed #7ba699;background:linear-gradient(180deg,#f3f8f3,#e9f1e9);padding:4px 10px;box-shadow:none}
+.aurelia-shell .aurelia-gear-slot.is-equipped[data-state="ready"]{box-shadow:inset 4px 0 #2f8b6f,0 2px 0 rgba(30,61,55,.08)}
+.aurelia-shell .aurelia-gear-slot.is-equipped[data-state="waiting"]{box-shadow:inset 4px 0 #cf9f48,0 2px 0 rgba(30,61,55,.08)}
+.aurelia-shell .aurelia-gear-state{display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;background:#f7e9ca;color:#7a4e16;font-size:10.5px;font-weight:750}
+.aurelia-shell .aurelia-gear-slot[data-state="ready"] .aurelia-gear-state{background:#d9eee1;color:#1e5d45}
+.aurelia-shell .aurelia-room-indicators>div[data-level="good"] .aurelia-room-meter i{background:#2d956f}
+.aurelia-shell .aurelia-room-indicators>div[data-level="mid"] .aurelia-room-meter i{background:#d49735}
+.aurelia-shell .aurelia-room-indicators>div[data-level="low"] .aurelia-room-meter i{background:#c54e45}
+.aurelia-shell .aurelia-room-indicators>div[data-level="low"] strong{color:#a1352d}
+
+/* AAA Staff hero & pose pill polish */
+.aurelia-shell .aurelia-staff-context-hero{
+ display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;
+ background:linear-gradient(135deg,#fffef9,#eaf2e8);border:1px solid #bfd1c2;
+}
+.aurelia-shell .aurelia-staff-context-pose{
+ display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;margin:2px 0;
+ font-size:11px;font-weight:750;background:#e4ede7;color:#285449;
+}
+.aurelia-shell .aurelia-staff-context-pose[data-pose="working"],.aurelia-shell .aurelia-staff-context-pose[data-pose="support"]{background:#d4eddf;color:#1c5f43}
+.aurelia-shell .aurelia-staff-context-pose[data-pose="resting"]{background:#faebca;color:#825314}
+.aurelia-shell .aurelia-staff-context-pose[data-pose="blocked"]{background:#f8dcd9;color:#932e27}
+.aurelia-shell .aurelia-staff-context-pose[data-pose="walking"],.aurelia-shell .aurelia-staff-context-pose[data-pose="ready"]{background:#d9ecf0;color:#1e5663}
+.aurelia-shell .aurelia-staff-location{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.aurelia-shell .aurelia-staff-location>div{display:grid;gap:3px;padding:8px;border-radius:10px;background:#faf9f1;border:1px solid #c7d6c8;min-width:0}
+.aurelia-shell .aurelia-staff-location small{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#546f65}
+.aurelia-shell .aurelia-staff-location strong{font-size:12.5px;color:#1c3d38;overflow-wrap:anywhere}
+

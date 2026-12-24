@@ -14,14 +14,45 @@ export function validEquipmentPose(p:unknown):p is FloorPose{
 export function localRoomBounds(room:Pick<Room,"w"|"h">):FloorBounds{
  return {minX:0,maxX:room.w*ROOM_TILE_SIZE,minZ:0,maxZ:room.h*ROOM_TILE_SIZE};
 }
-export function equipmentPose(room:Room,index:number):FloorPose|null{
+export function equipmentPose(room:Room,index:number,door?:Door):FloorPose|null{
  if(!Number.isSafeInteger(index)||index<0||index>=room.slots.length||index>=room.w*room.h)return null;
  const stored=room.slots[index]?.item?.floorPose;
  if(validEquipmentPose(stored))return {...stored};
  // The first row contains possible entrance cells. Keep both automatic lounge
  // pads between the first two rows, clear of the door centre on all four sides.
  if(room.type==="lounge"&&room.h>=2)return {x:(index+.5)*ROOM_TILE_SIZE,z:ROOM_TILE_SIZE,turn:0};
- return {x:(index%room.w+.5)*ROOM_TILE_SIZE,z:(Math.floor(index/room.w)+.5)*ROOM_TILE_SIZE,turn:0};
+ let tileIdx=index;
+ if(door&&room.w*room.h>room.slots.length){
+  const dc=door.inside.c-room.c,dr=door.inside.r-room.r;
+  const doorIdx=dr>=0&&dr<room.h&&dc>=0&&dc<room.w?dr*room.w+dc:-1;
+  if(doorIdx===index){
+   const manualObstacles=room.slots.flatMap((s,i)=>{
+    if(i===index||!s.item?.floorPose||!validEquipmentPose(s.item.floorPose))return [];
+    const f=equipmentFootprint(s.item.defId,s.item.level);
+    const b=f?rotatedFloorBounds(f,s.item.floorPose):null;
+    return b?[b]:[];
+   });
+   const spares:number[]=[];
+   for(let t=room.slots.length;t<room.w*room.h;t++)if(t!==doorIdx)spares.push(t);
+   if(spares.length){
+    spares.sort((a,b)=>{
+     const poseA={x:(a%room.w+.5)*ROOM_TILE_SIZE,z:(Math.floor(a/room.w)+.5)*ROOM_TILE_SIZE,turn:0 as const};
+     const poseB={x:(b%room.w+.5)*ROOM_TILE_SIZE,z:(Math.floor(b/room.w)+.5)*ROOM_TILE_SIZE,turn:0 as const};
+     const boundsA=rotatedFloorBounds({width:1.5,depth:1.5},poseA);
+     const boundsB=rotatedFloorBounds({width:1.5,depth:1.5},poseB);
+     const clearA=boundsA&&manualObstacles.every(o=>!overlaps(boundsA,o))?1:0;
+     const clearB=boundsB&&manualObstacles.every(o=>!overlaps(boundsB,o))?1:0;
+     if(clearA!==clearB)return clearB-clearA;
+     const distA=Math.abs(a%room.w-dc)+Math.abs(Math.floor(a/room.w)-dr);
+     const distB=Math.abs(b%room.w-dc)+Math.abs(Math.floor(b/room.w)-dr);
+     if(distA!==distB)return distB-distA;
+     return a-b;
+    });
+    tileIdx=spares[0]!;
+   }
+  }
+ }
+ return {x:(tileIdx%room.w+.5)*ROOM_TILE_SIZE,z:(Math.floor(tileIdx/room.w)+.5)*ROOM_TILE_SIZE,turn:0};
 }
 export function roomDoorReservation(room:Room,door:Door|undefined):FloorBounds|null{
  if(!door)return null;
@@ -36,15 +67,16 @@ export function equipmentMoveQuote(g:Game,roomId:string,index:number,pose:FloorP
  if(!room||!Number.isSafeInteger(index)||!item||!validEquipmentPose(pose))return {bounds:null,block:"invalid" as const,collisions:[] as string[]};
  const size=equipmentFootprint(item.defId,nextLevel??item.level);
  if(!size)return {bounds:null,block:"invalid" as const,collisions:[] as string[]};
+ const nav=campusNavigation(g),door=nav.doors.get(roomId);
  const obstacles:FloorObstacle[]=[];
  for(let i=0;i<room.slots.length;i++){
   const other=room.slots[i]?.item;if(!other||i===index)continue;
-  const f=equipmentFootprint(other.defId,other.level),p=equipmentPose(room,i);
+  const f=equipmentFootprint(other.defId,other.level),p=equipmentPose(room,i,door);
   const bounds=f&&p?rotatedFloorBounds(f,p):null;
   if(!bounds)return {bounds:null,block:"invalid" as const,collisions:[] as string[]};
   obstacles.push({id:stationKey(room,i),bounds});
  }
- const nav=campusNavigation(g),entry=roomDoorReservation(room,nav.doors.get(roomId));
+ const entry=roomDoorReservation(room,door);
  const reserved=entry?[{id:"entrance",bounds:entry}]:[];
  return floorPlacementQuote(localRoomBounds(room),size,pose,obstacles,reserved,stationKey(room,index));
 }
@@ -73,7 +105,7 @@ export function equipmentCirculationQuote(g:Game,roomId:string,edit?:{index:numb
  const stations:FloorObstacle[]=[];
  for(let index=0;index<room.slots.length;index++){
   const item=room.slots[index]?.item;if(!item)continue;
-  const pose=edit?.index===index?edit.pose:equipmentPose(room,index);
+  const pose=edit?.index===index?edit.pose:equipmentPose(room,index,door);
   const size=equipmentFootprint(item.defId,edit?.index===index?(edit.level??item.level):item.level);
   const footprint=pose&&size?rotatedFloorBounds(size,pose):null;
   if(!footprint)return null;
@@ -100,9 +132,10 @@ export function manualMoveBlock(g:Game,roomId:string,index:number,pose:FloorPose
  if(quote.block)return {invalid:"Posizione non valida.",outside:"Troppo vicino alla parete.",occupied:"Sovrapposizione con un'attrezzatura.",access:"Lascia libero l'ingresso."}[quote.block];
  const item=room.slots[index]?.item,size=item&&equipmentFootprint(item.defId,item.level);
  if(!size)return "Attrezzatura non disponibile.";
+ const door=campusNavigation(g).doors.get(roomId);
  const emptyPads:FloorObstacle[]=room.slots.flatMap((s,i)=>{
   if(s.item||i===index)return [];
-  const p=equipmentPose(room,i),bounds=p&&rotatedFloorBounds({width:1.5,depth:1.5},p);
+  const p=equipmentPose(room,i,door),bounds=p&&rotatedFloorBounds({width:1.5,depth:1.5},p);
   return bounds?[{id:stationKey(room,i),bounds}]:[];
  });
  if(floorPlacementQuote(localRoomBounds(room),size,pose,emptyPads,[]).block)return "Lascia libera la postazione per nuove installazioni.";
@@ -113,9 +146,11 @@ export function manualMoveBlock(g:Game,roomId:string,index:number,pose:FloorPose
  * keep existing automatic placement; they are not silently migrated. */
 export function manualLayoutBlock(g:Game,roomId:string):string|null{
  const room=g.rooms.find(r=>r.id===roomId);if(!room||!checkedEquipmentLayout(room))return null;
- if(!campusNavigation(g).rooms.has(roomId))return "Collega la stanza alla direzione.";
+ const nav=campusNavigation(g);
+ if(!nav.rooms.has(roomId))return "Collega la stanza alla direzione.";
+ const door=nav.doors.get(roomId);
  for(let i=0;i<room.slots.length;i++){
-  const item=room.slots[i]?.item,pose=item?(item.floorPose??(room.qcFlexibleStations?equipmentPose(room,i):null)):null;
+  const item=room.slots[i]?.item,pose=item?(item.floorPose??(room.qcFlexibleStations?equipmentPose(room,i,door):null)):null;
   if(pose){const block=manualMoveBlock(g,roomId,i,pose);if(block)return block;}
  }
  return null;

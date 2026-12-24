@@ -16,7 +16,7 @@ import {
   type Game,
   type Room,
 } from "@/tycoon/model";
-import { decorQualityBonus } from "@/tycoon/engine/roomComfort";
+import { decorQualityBonus, decorZoneBlock } from "@/tycoon/engine/roomComfort";
 import { soundClick } from "@/tycoon/audio";
 import { GlossaryLink } from "./CampusGlossary";
 import type { GlossaryTermId } from "@/tycoon/engine/glossary";
@@ -33,6 +33,7 @@ export function RoomDecorPanel({
   onGlossary?: (term: GlossaryTermId) => void;
 }) {
   const [filter,setFilter]=useState<"all"|"floor"|"wall">("all");
+  const [compatibleOnly,setCompatibleOnly]=useState(false);
   const installed = room.decor ?? [];
   const { placed, decor, comfort } = roomDecorState(game, room);
   const stored = installed.length - placed.size;
@@ -45,6 +46,24 @@ export function RoomDecorPanel({
     if (typeof result !== "string") soundClick();
     apply(result);
   };
+
+  const entries = DECOR_CATALOG.filter(item => filter === "all" || item.placement === filter)
+    .map(item => {
+      const block = canBuyRoomDecor(game, room.id, item.id);
+      const zoneBlocked = !!decorZoneBlock(room.type, item);
+      const next = [...decor, item.id];
+      const delta = roomComfort({ type: room.type, decor: next }).score - comfort.score;
+      const qualityGain = item.id === "targa-qualita" && !hasBoard && quality < 2 && board(next) > 0;
+      const tier = !block ? 0 : !zoneBlocked ? 1 : 2;
+      const impact = (qualityGain ? 10 : 0) + delta;
+      return { item, block, zoneBlocked, delta, qualityGain, tier, impact };
+    })
+    .filter(e => !compatibleOnly || !e.zoneBlocked)
+    .sort((a, b) => {
+      if (a.tier !== b.tier) return a.tier - b.tier;
+      if (a.tier === 0 && a.impact !== b.impact) return b.impact - a.impact;
+      return a.item.cost - b.item.cost;
+    });
 
   return (
     <details className="aurelia-inspector-disclosure" data-testid="room-decor-toggle">
@@ -76,7 +95,7 @@ export function RoomDecorPanel({
           return (
             <div
               key={id + "-" + i}
-              className="flex items-center justify-between gap-2 rounded-lg border border-line bg-paper px-2.5 py-1.5 text-sm"
+              className="decor-installed-row"
             >
               <span className="font-semibold">
                 {item.name}
@@ -84,7 +103,7 @@ export function RoomDecorPanel({
               </span>
               <button
                 type="button"
-                className="min-h-11 shrink-0 rounded-full px-2 text-xs font-bold text-teal hover:bg-teal/10 cursor-pointer"
+                className="decor-sell-btn"
                 data-testid={"sell-decor-" + i}
                 onClick={() => commit(sellRoomDecor(game, room.id, i))}
               >
@@ -109,37 +128,36 @@ export function RoomDecorPanel({
         <div role="group" aria-label="Tipo di arredo" className="decor-filters">
           {([["all","Tutti"],["floor","Pavimento"],["wall","Parete"]] as const).map(([id,label])=>
             <button type="button" key={id} onClick={()=>setFilter(id)} aria-pressed={filter===id}>{label}</button>)}
+          <button type="button" onClick={()=>setCompatibleOnly(v=>!v)} aria-pressed={compatibleOnly}>Adatti qui</button>
         </div>
         <div className="decor-shelf">
-        {DECOR_CATALOG.filter(item=>filter==="all"||item.placement===filter).map((item) => {
-          const block = canBuyRoomDecor(game, room.id, item.id);
-          const next = [...decor, item.id];
-          const delta = roomComfort({ type: room.type, decor: next }).score - comfort.score;
-          const qualityGain =
-            item.id === "targa-qualita" && !hasBoard && quality < 2 && board(next) > 0;
-          return (
+        {entries.map(({ item, block, zoneBlocked, delta, qualityGain }) => (
             <button
               key={item.id}
               type="button"
               disabled={!!block}
               data-testid={"buy-decor-" + item.id}
+              data-zone-compatible={!zoneBlocked ? "true" : "false"}
               onClick={() => commit(buyRoomDecor(game, room.id, item.id))}
               title={item.blurb}
             >
-              <DecorPortrait id={item.id}/>
-              <strong>{item.name}</strong>
-              <span className="decor-price">{euro(item.cost)}</span>
-              <small>{item.placement === "wall" ? "Parete" : "Pavimento"} · {item.category}</small>
-              <span className="decor-blurb">{item.blurb}</span>
-              <span className="decor-action">
-                {block || <>
-                  {delta ? `+${delta} comfort` : item.weight === 0 ? (item.id === "leggio-riviste" ? "Supporto stanza" : item.cost >= 1500 ? "Indicatore stanza" : "Solo estetico") : "Categoria satura"}
-                  {qualityGain && " · +1 qualità"}
-                </>}
+              <span className="decor-portrait-frame"><DecorPortrait id={item.id}/></span>
+              <span className="decor-card-head">
+                <strong>{item.name}</strong>
+                <span className="decor-price">{euro(item.cost)}</span>
+              </span>
+              <span className="decor-card-body">
+                <small>{item.placement === "wall" ? "Parete" : "Pavimento"} · {item.category}</small>
+                <span className="decor-blurb">{item.blurb}</span>
+                <span className="decor-action">
+                  {block || <>
+                    {delta ? `+${delta} comfort` : item.weight === 0 ? (item.id === "leggio-riviste" ? "Supporto stanza" : item.cost >= 1500 ? "Indicatore stanza" : "Solo estetico") : "Categoria satura"}
+                    {qualityGain && " · +1 qualità"}
+                  </>}
+                </span>
               </span>
             </button>
-          );
-        })}
+        ))}
         </div>
       </section>
     </details>
