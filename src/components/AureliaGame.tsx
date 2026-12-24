@@ -1366,7 +1366,7 @@ function RoomPanel({
   const poseLabels={walking:"In arrivo",blocked:"Percorso bloccato",idle:"In attesa",waiting:"In attesa",ready:"Pronto alla postazione",working:"In lavorazione",support:"Supporto operativo",resting:"In pausa"} as const;
   const jumpTo=(section:string)=>{
     const panel=panelRef.current,body=panel?.closest(".aurelia-sheet-body"),target=panel?.querySelector(`[data-testid="${section}"]`);
-    if(body&&target){const disclosure=target.closest("details")??(target.tagName==="DETAILS"?target as HTMLDetailsElement:null);if(disclosure)disclosure.open=true;const bar=panel?.querySelector<HTMLElement>(".aurelia-room-shortcuts");const offset=(bar?.offsetHeight??0)+10;body.scrollTop+=target.getBoundingClientRect().top-body.getBoundingClientRect().top-offset;}
+    if(body&&target){const disclosure=target.closest("details")??(target.tagName==="DETAILS"?target as HTMLDetailsElement:null);if(disclosure)disclosure.open=true;const bar=panel?.querySelector<HTMLElement>(".aurelia-room-shortcuts");const offset=bar&&getComputedStyle(bar).position==="sticky"?bar.offsetHeight+10:4;body.scrollTop+=target.getBoundingClientRect().top-body.getBoundingClientRect().top-offset;}
   };
   const arrived=crew.filter(s=>game.staffMotion?.[s.id]?.state==="arrived"&&presentations.get(s.id)?.cell&&game.tiles[presentations.get(s.id)!.cell.r]?.[presentations.get(s.id)!.cell.c]?.roomId===id).length;
   const diagnostics=roomDiagnostics(game,room);

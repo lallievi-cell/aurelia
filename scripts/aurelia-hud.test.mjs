@@ -491,7 +491,7 @@ try{
    await action.click();
    await page.waitForFunction(()=>{const body=document.querySelector(".aurelia-sheet-body"),target=document.querySelector('[data-testid="room-equipment-section"]');return !!body&&!!target&&body.scrollTop>0&&target.getBoundingClientRect().top<body.getBoundingClientRect().bottom;});
    const shortcuts=panel.getByRole("navigation",{name:"Sezioni della stanza"});
-   assert.equal(await shortcuts.getByRole("button").count(),4);
+   assert.equal(await shortcuts.getByRole("button").count(),5);
    await shortcuts.getByTestId("jump-room-development-section").click();
    assert.equal(await panel.getByTestId("room-development-toggle").evaluate(el=>el.open),true);
    await panel.getByTestId("room-development-toggle").locator("summary").click();

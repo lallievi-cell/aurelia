@@ -897,6 +897,10 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
 .aurelia-shell .aurelia-sheet-header p{font-size:11px;color:#c2d7cf}
 .aurelia-shell .aurelia-sheet-body{padding:10px 11px 16px;background:linear-gradient(180deg,#f5f2e6 0%,#edeade 100%)}
 
+@media (orientation:landscape) and (max-height:600px){
+ .aurelia-shell .aurelia-sheet-grip-bar{display:none}
+}
+
 @media (max-width:767px) and (orientation:portrait){
  .aurelia-shell [data-testid="campus-inspector"]{
   border-radius:18px 18px 0 0;border-bottom:0;border-color:#53736b;
@@ -905,6 +909,9 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
  }
  .aurelia-shell [data-testid="campus-inspector"][data-collapsed="false"]{max-height:min(42%,330px)}
  .aurelia-shell [data-testid="campus-inspector"][data-sheet-size="tall"]{height:86%;max-height:86%}
+ .aurelia-shell [data-testid="campus-inspector"][data-sheet-size="tall"] .aurelia-room-shortcuts{position:sticky;top:-8px;z-index:6}
+ .aurelia-shell [data-testid="campus-inspector"][data-sheet-size="tall"] .aurelia-sheet-body{scroll-padding-top:60px}
+ .aurelia-shell [data-testid="campus-inspector"][data-sheet-size="half"] .aurelia-equipment-plan{max-height:172px}
  .aurelia-shell [data-testid="campus-inspector"][data-collapsed="true"] .aurelia-sheet-grip-label{display:none}
  .aurelia-shell [data-testid="campus-inspector"][data-collapsed="true"] .aurelia-sheet-grip-bar{min-height:20px;padding:6px 12px 2px}
  .aurelia-shell .aurelia-stage:has([data-testid="campus-inspector"][data-sheet-size="tall"]) .atelier-camera-tray{opacity:0;pointer-events:none}
@@ -917,14 +924,18 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
  .aurelia-shell [data-testid="campus-inspector"],.aurelia-shell .aurelia-stage .atelier-camera-tray{transition:none}
 }
 
-/* Sticky AAA segmented room tab bar */
+/* Segmented room tab bar (sticky only when sheet has ample height) */
 .aurelia-shell .aurelia-room-shortcuts{
- position:sticky;top:-8px;z-index:6;
+ position:static;
  display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;
  padding:5px 4px;margin:-2px -2px 2px;
  border-radius:12px;border:1px solid #c3d3c5;
  background:rgba(244,242,232,.95);backdrop-filter:blur(6px);
  box-shadow:0 3px 10px rgba(23,49,51,.09);
+}
+@media (min-width:768px) and (min-height:620px){
+ .aurelia-shell .aurelia-room-shortcuts{position:sticky;top:-10px;z-index:6}
+ .aurelia-shell .aurelia-sheet-body{scroll-padding-top:60px}
 }
 .aurelia-shell .aurelia-room-shortcuts::-webkit-scrollbar{display:none}
 .aurelia-shell .aurelia-room-panel-v2 .aurelia-room-shortcuts button{
