@@ -994,7 +994,7 @@ export class ThreeCampus {
   }
   private startEquipmentMotion(event:EquipmentEvent){
     this.finishEquipmentMotion();
-    const room=this.currentGame?.rooms.find(r=>r.id===event.roomId),pose=room&&(event.floorPose??equipmentPose(room,event.index));if(!room||!pose)return;
+    const room=this.currentGame?.rooms.find(r=>r.id===event.roomId),pose=room&&(event.floorPose??equipmentPose(room,event.index,this.currentGame?campusNavigation(this.currentGame).doors.get(room.id):undefined));if(!room||!pose)return;
     const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const color=event.kind==="install"?0x48bca2:event.kind==="upgrade"?0xe7bf77:0x9eb5bf;
     const ring=new THREE.Mesh(new THREE.RingGeometry(.70,.80,40),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false,toneMapped:false}));
@@ -1281,7 +1281,7 @@ export class ThreeCampus {
     const game=this.currentGame,room=game?.rooms.find(r=>r.id===preview?.roomId);
     const anchor=room&&preview?anchorTiles(room)[preview.index]:undefined;
     const slot=room&&preview?room.slots[preview.index]:undefined;
-    const pose=room&&preview?equipmentPose(room,preview.index):null;
+    const pose=room&&preview&&game?equipmentPose(room,preview.index,campusNavigation(game).doors.get(room.id)):null;
     const visible=!!(game&&preview&&room&&anchor&&slot&&!slot.item&&this.selectedRoomId===room.id&&this.selectedSlotIndex===preview.index);
     const block=visible&&game&&preview?canInstall(game,preview.roomId,preview.index,preview.defId,preview.mat):null;
     const key=visible&&preview&&anchor?JSON.stringify([preview.roomId,preview.index,preview.defId,preview.mat,anchor.c,anchor.r,pose,block]):"";
@@ -1397,7 +1397,7 @@ export class ThreeCampus {
     }
     delete this.renderer.domElement.dataset.selectedSlot;
     if(room&&this.selectedSlotIndex!==null){
-      const slot=room.slots[this.selectedSlotIndex],anchor=anchorTiles(room)[this.selectedSlotIndex],pose=equipmentPose(room,this.selectedSlotIndex);
+      const slot=room.slots[this.selectedSlotIndex],anchor=anchorTiles(room)[this.selectedSlotIndex],pose=equipmentPose(room,this.selectedSlotIndex,campusNavigation(game).doors.get(room.id));
       if(slot&&anchor&&pose){
         const size=slot.item?2.12:1.32;
         const ring=createRoomSelection(size,size,room.id);ring.name="aurelia-slot-selection";
@@ -2175,9 +2175,9 @@ export class ThreeCampus {
     }
     // Upgrades belong to the cutaway walls. Keep the whole floor visible
     // and reserve obstacles only for objects that are actually on the floor.
-    const anchors = anchorTiles(room);
+    const anchors = anchorTiles(room),roomDoor=campusNavigation(game).doors.get(room.id);
     room.slots.forEach((slot, index) => {
-      const tilePos = anchors[index],pose=equipmentPose(room,index);
+      const tilePos = anchors[index],pose=equipmentPose(room,index,roomDoor);
       if (!tilePos||!pose) return;
 
       const slotWorldX = pose.x-roomW/2;
@@ -2963,9 +2963,9 @@ export class ThreeCampus {
         this.lastEvidenceSceneBuilds=this.sceneBuilds;
         // Screen-space evidence for real canvas interaction tests, not invisible hit areas.
         const room=this.currentGame?.rooms.find(r=>r.id===this.selectedRoomId);
-        const targets=room?anchorTiles(room).flatMap((_,index)=>{
+        const targets=room&&this.currentGame?anchorTiles(room).flatMap((_,index)=>{
           if(!room.slots[index]||room.slots[index]?.item)return [];
-          const pose=equipmentPose(room,index);if(!pose)return [];
+          const pose=equipmentPose(room,index,campusNavigation(this.currentGame!).doors.get(room.id));if(!pose)return [];
           const p=new THREE.Vector3((room.c-this.cols/2)*TILE_SIZE+pose.x,.24,(room.r-this.rows/2)*TILE_SIZE+pose.z).project(this.camera);
           return [{roomId:room.id,index,x:(p.x+1)*this.container.clientWidth/2,y:(1-p.y)*this.container.clientHeight/2}];
         }):[];

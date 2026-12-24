@@ -1512,7 +1512,8 @@ export function canExpand(g: Game, id: string) {
 function roomExpansionCandidate(g:Game,id:string):Game{
  const next=structuredClone(g) as Game,room=next.rooms.find(r=>r.id===id)!,def=roomDef(room.type);
  if(checkedEquipmentLayout(room)){
-  room.slots.forEach((s,i)=>{if(s.item){const pose=equipmentPose(room,i);if(pose)s.item.floorPose=pose;}});
+  const door=campusNavigation(g).doors.get(id);
+  room.slots.forEach((s,i)=>{if(s.item){const pose=equipmentPose(room,i,door);if(pose)s.item.floorPose=pose;}});
  }
  if(def.expand==="s")room.h+=2;else room.w+=1;
  room.expanded=true;
@@ -1573,9 +1574,10 @@ function planRoomResize(g:Game,id:string,target:RoomResizeTarget):{quote:ResizeQ
  }
  const next=structuredClone(g) as Game,room=next.rooms.find(x=>x.id===id)!;
  // Maintain world-space positions for all occupied slots, including legacy automatic ones.
+ const oldDoor=campusNavigation(g).doors.get(id);
  for(let i=0;i<old.slots.length;i++){
   const item=room.slots[i]?.item;if(!item)continue;
-  const pose=equipmentPose(old,i);if(!pose)return fail("Postazione non valida.");
+  const pose=equipmentPose(old,i,oldDoor);if(!pose)return fail("Postazione non valida.");
   item.floorPose={...pose,x:pose.x+(old.c-c)*ROOM_TILE_SIZE,z:pose.z+(old.r-r)*ROOM_TILE_SIZE};
  }
  const preferred=room.doorPreference;

@@ -2545,6 +2545,32 @@ test("M3.2a placement quotes check occupied stations without changing their indi
  assert.equal(qc.slots[0].item.defId,"bilancia");assert.equal(qc.slots[1].item.defId,"hplc");
 });
 
+test("M4b.4.5 default slots shift cleanly away from the room door when spare tiles exist",()=>{
+ const nearPose=(a,b,msg)=>assert.ok(a&&b&&Math.abs(a.x-b.x)<1e-8&&Math.abs(a.z-b.z)<1e-8&&a.turn===b.turn,`${msg}: ${JSON.stringify({a,b})}`);
+ const {game:g}=simulator.setupPilot(model.newGame("Door-safe slots","sintesi",2));
+ const nav=navigation.campusNavigation(g);
+ const hq=g.rooms.find(r=>r.type==="hq"),hqDoor=nav.doors.get(hq.id);
+ // HQ East door sits on local (1,0), which is slot 1; slot 1 moves to farthest spare tile (0,1).
+ nearPose(placement.equipmentPose(hq,1),{x:3.6,z:1.2,turn:0},"legacy 2-arg unchanged");
+ nearPose(placement.equipmentPose(hq,1,hqDoor),{x:1.2,z:3.6,turn:0},"door-colliding empty slot moves to (0,1)");
+ nearPose(placement.equipmentPose(hq,0,hqDoor),{x:1.2,z:1.2,turn:0},"non-colliding slot 0 unchanged");
+ // QC West door sits on local (0,0), which is slot 0; unplaced slot 0 shifts to (1,1).
+ const qc=g.rooms.find(r=>r.type==="qc"),qcDoor=nav.doors.get(qc.id);
+ nearPose(placement.equipmentPose(qc,0,qcDoor),{x:3.6,z:3.6,turn:0},"qc slot 0 shifts away from west door");
+ nearPose(placement.equipmentPose(qc,1,qcDoor),{x:3.6,z:1.2,turn:0},"qc slot 1 unchanged");
+ // Moving the door to another default slot moves only the newly colliding slot.
+ const qcNorthDoor={...qcDoor,side:"N",inside:{c:qc.c+1,r:qc.r},outside:{c:qc.c+1,r:qc.r-1}};
+ nearPose(placement.equipmentPose(qc,0,qcNorthDoor),{x:1.2,z:1.2,turn:0},"qc slot 0 stays when north door moves to slot 1");
+ nearPose(placement.equipmentPose(qc,1,qcNorthDoor),{x:1.2,z:3.6,turn:0},"qc slot 1 shifts away from north door");
+ // Stored manual floorPose stays untouched even if a door is near.
+ const manual=structuredClone(qc);
+ manual.slots[0].item.floorPose={x:1.5,z:1.5,turn:1};
+ nearPose(placement.equipmentPose(manual,0,qcDoor),{x:1.5,z:1.5,turn:1},"manual floorPose unchanged");
+ // Full rooms (w*h === slots.length) have no spare tile to shift into.
+ const full={...structuredClone(qc),slots:[{item:null},{item:null},{item:null},{item:null}]};
+ nearPose(placement.equipmentPose(full,0,qcDoor),{x:1.2,z:1.2,turn:0},"full room unchanged");
+});
+
 const circulation=load("src/tycoon/engine/interiorCirculation.ts");
 test("M3.2a circulation finds continuous collision-free paths around furniture, not just free endpoints",()=>{
  const room={minX:0,maxX:8,minZ:0,maxZ:6};
