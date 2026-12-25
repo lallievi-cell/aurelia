@@ -7,6 +7,7 @@ import {
   STAFF_GLB_HAIR_NODES,
   staffGlbClipForState,
   staffGlbPalette,
+  staffGlbProportions,
   staffGlbVisibility,
 } from "../src/tycoon/art/staffGlbConfig.ts";
 import { HAIR_STYLES } from "../src/tycoon/art/staffIdentity.ts";
@@ -30,7 +31,7 @@ test("public/models/staff_character.glb is a valid lean GLB v2 asset with embedd
   assert.equal(buf.readUInt32LE(4), 2, "glTF version 2");
   assert.equal(buf.readUInt32LE(8), buf.length, "GLB length header matches file size");
 
-  // Parse JSON chunk to verify single shared material, 8 clips, and all modular nodes
+  // Parse JSON chunk to verify single shared material, 10 clips, Eyes bone, and all modular nodes
   const jsonLen = buf.readUInt32LE(12);
   const jsonType = buf.toString("ascii", 16, 20);
   assert.equal(jsonType, "JSON", "first GLB chunk must be JSON");
@@ -43,9 +44,13 @@ test("public/models/staff_character.glb is a valid lean GLB v2 asset with embedd
   const nodeNames = new Set((gltf.nodes ?? []).map((n) => n.name));
   for (const required of [
     "Staff_Body",
+    "Sleeves_Long",
+    "Forearms_Bare",
     "Staff_Head_Exposed",
+    "Eyes",
     "Outfit_LabCoat",
     "Outfit_Campus",
+    "Outfit_Polo",
     "Outfit_GMP",
     "Acc_LabMask",
     "Acc_Glasses",
@@ -60,7 +65,7 @@ test("public/models/staff_character.glb is a valid lean GLB v2 asset with embedd
   }
 });
 
-test("staffGlbPalette returns 16 valid sRGB hex swatches for every role and attire", () => {
+test("staffGlbPalette returns 16 valid sRGB hex swatches and calm surgical mask color in lab", () => {
   for (const role of ROLES) {
     for (const attire of ATTIRES) {
       const pal = staffGlbPalette(role, `test-${role}-${attire}`, attire, "Elena Conti", "qc");
@@ -68,11 +73,14 @@ test("staffGlbPalette returns 16 valid sRGB hex swatches for every role and atti
       for (const hex of pal) {
         assert.match(hex, /^#[0-9a-f]{6}$/i, `invalid hex swatch: ${hex}`);
       }
+      if (attire === "lab") {
+        assert.equal(pal[4], "#D8EEF3", "lab mask/shirt swatch stays calm medical ice-blue");
+      }
     }
   }
 });
 
-test("staffGlbVisibility guarantees zero exposed skin, hair, beard, glasses or lab mask in GMP", () => {
+test("staffGlbVisibility guarantees zero exposed parts in GMP and mutually exclusive polo sleeves", () => {
   for (const role of ROLES) {
     for (let i = 0; i < 64; i++) {
       const id = `gmp-check-${role}-${i}`;
@@ -80,6 +88,9 @@ test("staffGlbVisibility guarantees zero exposed skin, hair, beard, glasses or l
       assert.equal(vis.Outfit_GMP, true);
       assert.equal(vis.Outfit_LabCoat, false);
       assert.equal(vis.Outfit_Campus, false);
+      assert.equal(vis.Outfit_Polo, false);
+      assert.equal(vis.Sleeves_Long, true);
+      assert.equal(vis.Forearms_Bare, false);
       assert.equal(vis.Staff_Head_Exposed, false, "no exposed head under GMP hood");
       assert.equal(vis.Acc_LabMask, false, "no lab mask under GMP hood");
       assert.equal(vis.Acc_Glasses, false, "no glasses outside GMP hood");
@@ -90,7 +101,8 @@ test("staffGlbVisibility guarantees zero exposed skin, hair, beard, glasses or l
     }
   }
 
-  // Non-GMP campus characters cover every sculpted hairstyle cleanly
+  let sawPolo = false;
+  let sawLongCampus = false;
   const seenHair = new Set();
   for (const name of ["Giulia Costa", "Marco Riva", "Noor Sala"]) {
     for (let i = 0; i < 120; i++) {
@@ -98,21 +110,45 @@ test("staffGlbVisibility guarantees zero exposed skin, hair, beard, glasses or l
       const activeHair = STAFF_GLB_HAIR_NODES.filter((h) => vis[h]);
       assert.ok(activeHair.length <= 1, "at most one hairstyle active at once");
       if (activeHair[0]) seenHair.add(activeHair[0].slice("Hair_".length));
+      assert.equal(vis.Sleeves_Long, !vis.Forearms_Bare, "long sleeves and bare forearms are exclusive");
+      if (vis.Outfit_Polo) {
+        sawPolo = true;
+        assert.equal(vis.Forearms_Bare, true);
+        assert.equal(vis.Outfit_Campus, false);
+      } else if (vis.Outfit_Campus) {
+        sawLongCampus = true;
+        assert.equal(vis.Sleeves_Long, true);
+      }
     }
   }
+  assert.ok(sawPolo && sawLongCampus, "both campus polo and long-sleeve outfits appear across cast");
   for (const cut of HAIR_STYLES) {
     if (cut === "shaved") continue;
     assert.ok(seenHair.has(cut), `hairstyle ${cut} should appear across campus cast`);
   }
 });
 
-test("staffGlbClipForState maps every live pose, seat, social beat, and fatigue cleanly", () => {
+test("staffGlbProportions yields bounded distinct body/face scales across cast", () => {
+  const seenBody = new Set();
+  for (let i = 0; i < 100; i++) {
+    const p = staffGlbProportions(`prop-${i}`, "Elena Conti");
+    assert.ok(p.bodyScaleX >= 0.9 && p.bodyScaleX <= 1.12);
+    assert.ok(p.bodyScaleZ >= 0.9 && p.bodyScaleZ <= 1.12);
+    assert.ok(p.headScaleX >= 0.93 && p.headScaleX <= 1.07);
+    seenBody.add(p.bodyScaleX);
+  }
+  assert.equal(seenBody.size, 3, "slim, average, and broad body silhouettes all present");
+});
+
+test("staffGlbClipForState maps every live pose, seat, social beat, stretch, celebrate, and fatigue cleanly", () => {
   assert.equal(staffGlbClipForState({ pose: "walking", role: "operator", gait: 0.9, cadence: 1.1 }).clip, "Walk");
   assert.equal(staffGlbClipForState({ pose: "working", role: "operator" }).clip, "Work");
   assert.equal(staffGlbClipForState({ pose: "working", role: "qa" }).clip, "Work_Inspect");
   assert.equal(staffGlbClipForState({ pose: "resting", seatBlend: 1, seatedActivity: "relax", role: "scientist" }).clip, "Sit");
   assert.equal(staffGlbClipForState({ pose: "working", seatBlend: 1, seatedActivity: "study", role: "scientist" }).clip, "Sit_Work");
   assert.equal(staffGlbClipForState({ pose: "idle", socialGesture: "speak", role: "commercial" }).clip, "Talk");
+  assert.equal(staffGlbClipForState({ pose: "idle", ambientGesture: "stretch", role: "operator" }).clip, "Stretch");
+  assert.equal(staffGlbClipForState({ pose: "idle", reaction: "satisfaction", role: "scientist" }).clip, "Celebrate");
   assert.equal(staffGlbClipForState({ pose: "idle", expression: "tired", role: "operator" }).clip, "Tired");
   assert.equal(staffGlbClipForState({ pose: "idle", role: "scientist" }).clip, "Idle");
 });

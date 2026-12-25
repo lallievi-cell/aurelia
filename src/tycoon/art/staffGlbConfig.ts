@@ -1,6 +1,7 @@
 import type { Role } from "../model.ts";
 import { defaultStaffAttire, type StaffAttire } from "./staffAttire.ts";
 import { staffIdentity } from "./staffIdentity.ts";
+import { staffOutfit } from "./staffWardrobe.ts";
 
 export type StaffGlbClipName =
   | "Idle"
@@ -10,7 +11,9 @@ export type StaffGlbClipName =
   | "Sit"
   | "Sit_Work"
   | "Talk"
-  | "Tired";
+  | "Tired"
+  | "Stretch"
+  | "Celebrate";
 
 export const STAFF_GLB_CLIPS: readonly StaffGlbClipName[] = [
   "Idle",
@@ -21,6 +24,8 @@ export const STAFF_GLB_CLIPS: readonly StaffGlbClipName[] = [
   "Sit_Work",
   "Talk",
   "Tired",
+  "Stretch",
+  "Celebrate",
 ];
 
 const ROLE_PALETTE: Record<
@@ -29,13 +34,13 @@ const ROLE_PALETTE: Record<
 > = {
   operator: {
     coat: "#CBE0E6",
-    shirt: "#E6F1F4",
+    shirt: "#DCEFF4",
     trousers: "#4E7886",
     accent: "#2892BD",
   },
   scientist: {
     coat: "#F5F2E8",
-    shirt: "#CBE6EC",
+    shirt: "#DCEFF4",
     trousers: "#3E5B66",
     accent: "#32A88A",
   },
@@ -47,7 +52,7 @@ const ROLE_PALETTE: Record<
   },
   clinical: {
     coat: "#689EC0",
-    shirt: "#E4F0F6",
+    shirt: "#DCEFF4",
     trousers: "#3E627C",
     accent: "#5AA8D6",
   },
@@ -91,6 +96,7 @@ export function staffGlbPalette(
   const base = ROLE_PALETTE[role];
   const gmp = attire === "gmp";
   const campus = attire === "campus";
+  const lab = attire === "lab";
 
   const coat = gmp
     ? "#DCE8EA"
@@ -100,7 +106,8 @@ export function staffGlbPalette(
         ? "#DDEBE7"
         : base.coat;
 
-  const shirt = gmp ? "#246B96" : base.shirt;
+  // Keep lab shirt/surgical mask swatch a calm medical ice-blue instead of bright role accent.
+  const shirt = gmp ? "#246B96" : lab ? "#D8EEF3" : base.shirt;
   const trousers = gmp
     ? "#94B3BF"
     : campus
@@ -117,18 +124,18 @@ export function staffGlbPalette(
     "#E58A7D", // 1 blush
     identity.hairColor, // 2 hair
     coat, // 3 coat
-    shirt, // 4 shirt / GMP respirator
+    shirt, // 4 shirt / surgical mask / GMP respirator
     trousers, // 5 trousers
     shoes, // 6 shoes
     "#EFECE1", // 7 shoe_sole
-    accent, // 8 accent (tie/cuff/badge/mask)
+    accent, // 8 accent (tie/cuff/badge)
     "#FCFBF8", // 9 eye_white
     "#1D303C", // 10 eye_iris
     "#FFFFFF", // 11 eye_glint
     identity.hairColor, // 12 brow
     "#9F4840", // 13 mouth
-    "#263742", // 14 dark_metal (glasses/buttons/visor/briefcase)
-    "#F6F2E8", // 15 paper_prop
+    "#263742", // 14 dark_metal (glasses/buttons/visor/briefcase/watch)
+    "#F6F2E8", // 15 paper_prop (mask loops/pleats/clipboard/badge card)
   ];
 }
 
@@ -142,6 +149,22 @@ export const STAFF_GLB_HAIR_NODES = [
   "Hair_ponytail",
 ] as const;
 
+export function staffGlbProportions(id: string, name = "") {
+  const identity = staffIdentity(id, name);
+  const bodyScaleX = identity.body === "slim" ? 0.92 : identity.body === "broad" ? 1.09 : 1.0;
+  const bodyScaleZ = identity.body === "slim" ? 0.95 : identity.body === "broad" ? 1.07 : 1.0;
+  const headScaleX =
+    identity.face === "round"
+      ? 1.05
+      : identity.face === "oval"
+        ? 0.95
+        : identity.face === "square"
+          ? 1.04
+          : 0.98;
+  const headScaleZ = identity.face === "oval" ? 1.03 : 1.0;
+  return { bodyScaleX, bodyScaleZ, headScaleX, headScaleZ };
+}
+
 export function staffGlbVisibility(
   role: Role,
   id: string,
@@ -151,8 +174,11 @@ export function staffGlbVisibility(
   badge = "",
 ): Record<string, boolean> {
   const identity = staffIdentity(id, name);
+  const outfit = staffOutfit(role, attire, identity.wardrobe);
   const gmp = attire === "gmp";
   const lab = attire === "lab";
+  const campus = attire === "campus";
+  const isPolo = campus && outfit === "polo";
   const medicalMask =
     lab && (role === "operator" || role === "clinical" || role === "scientist");
   const hasClipboard =
@@ -167,9 +193,12 @@ export function staffGlbVisibility(
 
   const vis: Record<string, boolean> = {
     Staff_Body: true,
+    Sleeves_Long: !isPolo,
+    Forearms_Bare: isPolo,
     Staff_Head_Exposed: !gmp,
     Outfit_LabCoat: lab,
-    Outfit_Campus: attire === "campus",
+    Outfit_Campus: campus && !isPolo,
+    Outfit_Polo: isPolo,
     Outfit_GMP: gmp,
     Acc_LabMask: !gmp && medicalMask,
     Acc_Glasses: !gmp && !medicalMask && identity.glasses,
@@ -195,6 +224,7 @@ export function staffGlbClipForState(state: {
   workMotion?: string | null;
   socialGesture?: string | null;
   ambientActivity?: string | null;
+  ambientGesture?: string | null;
   expression?: string | null;
   reaction?: string | null;
   role: Role;
@@ -224,8 +254,16 @@ export function staffGlbClipForState(state: {
     return { clip: inspect ? "Work_Inspect" : "Work", speed: 1, fadeSec: 0.2 };
   }
 
+  if (state.reaction === "satisfaction") {
+    return { clip: "Celebrate", speed: 1, fadeSec: 0.18 };
+  }
+
   if (state.socialGesture === "speak" || state.socialGesture === "greet" || state.socialGesture === "farewell") {
     return { clip: "Talk", speed: 1, fadeSec: 0.22 };
+  }
+
+  if (state.ambientGesture === "stretch") {
+    return { clip: "Stretch", speed: 1, fadeSec: 0.24 };
   }
 
   if (
