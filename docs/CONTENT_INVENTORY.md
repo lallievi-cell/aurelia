@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## M5.4 · 25 dicembre 2026
+
+**30 stanze**, **99 attrezzature**, **49 tecnologie**, **34 decorazioni**, **20 supporti**, **47 voci di glossario** e **29 eventi decisionali** (+10 contestuali M4–M5.3). [Gioco Vivo](implementation/M5.4.md) aggiunge inoltre **22 annunci radio campus** non modali (`campusAnnouncements.ts`), **5 nuovi cue WebAudio** + musica lounge procedurale con toggle dedicato (`audio.ts`) e calibrazione automatica su **3 strategie legali** (`strategyCalibration.ts`, 52/104/260 settimane). Restano 26 tecnologie per il traguardo di 75.
+
 ## M5.3 · 25 dicembre 2026
 
 **30 stanze**, **99 attrezzature**, **49 tecnologie**, **34 decorazioni**, **20 supporti** e **47 voci di glossario**. [Ponte Fabbrica ↔ Prodotti propri](implementation/M5.3.md) non aggiunge nuove stanze o tecnologie ma collega i prodotti propri (`Product`) alle linee GMP e al QC tramite scorte fisiche, politica persistente `Interna (100%)` / `Terzista (62%)`, scheda riutilizzabile `ProductSupplyCard` (Bilancio/Mercato, Ricerca/Pipeline Archivio, Ricerca/Gestione Archivio, Dossier esiti), tag `Prodotto proprio` in Contratti, riepilogo scorte in Spedizioni e nuova voce di glossario `scorte-prodotti`. Restano 26 tecnologie per il traguardo di 75.

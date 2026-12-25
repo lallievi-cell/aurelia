@@ -35,6 +35,7 @@ import { DECOR_CATALOG, MAX_ROOM_DECOR, decorDef, decorQualityBonus, decorZoneBl
 import { addFloating } from "@/tycoon/floating";
 import { type FinanceState, type InvestmentRound, initialFinanceState, calculateCreditRating, roundEquityPercent, dilutedFounderOwnership } from "@/tycoon/finance";
 import { type DecisionEvent, DECISION_EVENTS } from "@/tycoon/events";
+import { pickCampusAnnouncement } from "@/tycoon/engine/campusAnnouncements";
 import { energyOf, moraleOf, NEEDS, ESPRESSO_RECOVERY, welfareCapacity, normalizeNeeds, updateStaffNeeds, arrivedWorkTime, planStaffRest, planIdleLoungeVisits, serviceTime, serviceEfficiency, type RestPlan, type LoungeSeat, type LoungeVisit } from "@/tycoon/engine/staffNeeds";
 import { type VeteranPerk, grantStaffWorkXP, xpForSkill } from "@/tycoon/staff_xp";
 import { calculateEnterpriseValuation, currentRank, RANKS } from "@/tycoon/valuation";
@@ -449,6 +450,9 @@ export type Game = {
   finance?: FinanceState;
   pendingDecision?: PendingDecisionState | null;
   eventHistory?: string[];
+  lastEventWeek?: number;
+  lastAnnouncementWeek?: number;
+  campusTicker?: { week: number; text: string; tone: Tone } | null;
   achievements?: string[];
   valuation?: number;
 };
@@ -974,6 +978,9 @@ export function newGame(name: string, focus: Focus, layoutVersion:CampusLayoutVe
     finance: initialFinanceState(),
     pendingDecision: null,
     eventHistory: [],
+    lastEventWeek: 0,
+    lastAnnouncementWeek: 0,
+    campusTicker: null,
     achievements: [],
     valuation: 3_800_000,
   };
@@ -1111,6 +1118,25 @@ export function normalize(input: unknown): Game | null {
       delete person.recovery;
       if(g.rooms.some(r=>r.id===person.roomId&&r.type==="wellness"))person.roomId=null;
     }
+  }
+  if (typeof g.lastEventWeek !== "number" || !Number.isFinite(g.lastEventWeek) || g.lastEventWeek < 0) {
+    g.lastEventWeek = 0;
+  } else {
+    g.lastEventWeek = Math.floor(g.lastEventWeek);
+  }
+  if (typeof g.lastAnnouncementWeek !== "number" || !Number.isFinite(g.lastAnnouncementWeek) || g.lastAnnouncementWeek < 0) {
+    g.lastAnnouncementWeek = 0;
+  } else {
+    g.lastAnnouncementWeek = Math.floor(g.lastAnnouncementWeek);
+  }
+  if (
+    !g.campusTicker ||
+    typeof g.campusTicker.text !== "string" ||
+    typeof g.campusTicker.week !== "number" ||
+    !Number.isFinite(g.campusTicker.week) ||
+    !["info", "good", "bad"].includes(g.campusTicker.tone)
+  ) {
+    g.campusTicker = null;
   }
   migrateNavigation(g);
   refreshStaffMotion(g);
@@ -5551,8 +5577,14 @@ function upkeep(g: Game) {
 }
 
 function worldEvent(g: Game) {
-  // Decision events trigger check
-  if (!g.pendingDecision && g.week > 10 && roll(g.week * 23 + g.seq) > 0.45) {
+  // Decision events trigger check with explicit cooldown between dilemmas.
+  const sinceLastDecision = g.week - (g.lastEventWeek ?? 0);
+  if (
+    !g.pendingDecision &&
+    g.week > BALANCE.events.minDecisionWeek &&
+    sinceLastDecision >= BALANCE.events.decisionCooldownWeeks &&
+    roll(g.week * 23 + g.seq) > 0.45
+  ) {
     const eligible = DECISION_EVENTS.filter((e) => !g.eventHistory?.includes(e.id) && e.canTrigger(g));
     if (eligible.length > 0) {
       const picked = eligible[Math.floor(roll(g.week * 13 + g.seq) * eligible.length)]!;
@@ -5570,9 +5602,22 @@ function worldEvent(g: Game) {
       };
       g.eventHistory ??= [];
       g.eventHistory.push(picked.id);
+      g.lastEventWeek = g.week;
       pushLog(g, `Dilemma strategico: ${picked.title}. Richiesta una decisione.`, "info");
       return;
     }
+  }
+
+  // Non-modal Two Point-style campus PA announcements.
+  if (
+    !g.pendingDecision &&
+    g.week >= BALANCE.events.minDecisionWeek &&
+    g.week - (g.lastAnnouncementWeek ?? 0) >= BALANCE.events.announcementIntervalWeeks
+  ) {
+    const announcement = pickCampusAnnouncement(g, roll(g.week * 31 + g.seq), g.campusTicker?.text);
+    g.campusTicker = { week: g.week, text: announcement.text, tone: announcement.tone };
+    g.lastAnnouncementWeek = g.week;
+    pushLog(g, announcement.text, announcement.tone);
   }
 
   if (g.week < g.nextEvent) return;
@@ -5924,6 +5969,7 @@ export function resolveDecision(g: Game, choiceId: string): Game {
   const res = choice.apply(next);
   pushLog(next, res.log, res.tone);
   next.pendingDecision = null;
+  next.lastEventWeek = next.week;
   return next;
 }
 

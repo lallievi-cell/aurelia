@@ -616,7 +616,8 @@ test("transfers follow the actual corridor segments at constant distance rate",(
 import {normalizeAudioSettings,AUDIO_DEFAULTS} from "../src/tycoon/audio.ts";
 test("audio settings normalize invalid values without changing game state",()=>{
  assert.deepEqual(normalizeAudioSettings(null),AUDIO_DEFAULTS);
- assert.deepEqual(normalizeAudioSettings({muted:true,volume:2,ambient:false}),{muted:true,volume:1,ambient:false});
+ assert.deepEqual(normalizeAudioSettings({muted:true,volume:2,ambient:false}),{muted:true,volume:1,ambient:false,music:true});
+ assert.deepEqual(normalizeAudioSettings({muted:false,volume:.4,ambient:true,music:false}),{muted:false,volume:.4,ambient:true,music:false});
  assert.equal(normalizeAudioSettings({volume:-1}).volume,0);
  assert.equal(normalizeAudioSettings({volume:NaN}).volume,AUDIO_DEFAULTS.volume);
 });

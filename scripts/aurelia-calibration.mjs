@@ -139,3 +139,24 @@ const layoutPairs=seeds.map(seed=>{
 console.log("AURELIA_LAYOUT_CALIBRATION",JSON.stringify({pairs:layoutPairs.length,compactDistance:medianLand(layoutPairs.map(p=>p.compact.distance)),longDistance:medianLand(layoutPairs.map(p=>p.long.distance)),compactFactor:medianLand(layoutPairs.map(p=>p.compact.factor)),longFactor:medianLand(layoutPairs.map(p=>p.long.factor)),horizons:[0,1,2].map(i=>({week:[52,104,260][i],extraLots:medianLand(layoutPairs.map(p=>p.at[i].extraLots)),extraCoreNet:medianLand(layoutPairs.map(p=>p.at[i].extraCoreNet)),compactCash:medianLand(layoutPairs.map(p=>p.at[i].compactCash)),longCash:medianLand(layoutPairs.map(p=>p.at[i].longCash)),bankrupt:layoutPairs.filter(p=>p.at[i].compactBankrupt||p.at[i].longBankrupt).length}))}));
 writeFileSync("test-results/aurelia-calibration/layout-productivity.json",JSON.stringify(layoutPairs,null,2));
 assert.equal(layoutTrials.length,40);
+
+// M5.4a — Three distinct legal long-horizon strategies (52 / 104 / 260 weeks).
+const strategyMod=load("src/tycoon/engine/strategyCalibration.ts");
+const strategyTrials=[];
+for(const profile of strategyMod.STRATEGY_PROFILES){
+ for(const seed of strategyMod.STRATEGY_SEEDS){
+  const t=strategyMod.strategyTrial(profile,seed);
+  assert.deepEqual(t.errors,[],profile+" "+seed);
+  for(const s of t.samples){
+   assert.equal(s.reconciliationErrors,0,`${profile} ${seed} w${s.week} reconciliation`);
+   assert.equal(s.bankrupt,false,`${profile} ${seed} w${s.week} bankrupt`);
+   assert.ok(Number.isSafeInteger(s.cash));
+  }
+  strategyTrials.push(t);
+ }
+}
+const strategySummary=strategyMod.summarizeStrategies(strategyTrials);
+for(const row of strategySummary)console.log("AURELIA_STRATEGY_CALIBRATION",JSON.stringify(row));
+writeFileSync("test-results/aurelia-calibration/strategies.json",JSON.stringify({seeds:strategyMod.STRATEGY_SEEDS,summary:strategySummary,trials:strategyTrials},null,2));
+assert.equal(strategyTrials.length,18);
+

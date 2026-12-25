@@ -16,6 +16,7 @@ import {
   type PartnershipClause,
   type Room,
 } from "@/tycoon/model";
+import { soundPartnership } from "@/tycoon/audio";
 
 const CLAUSE_KEYS: readonly PartnershipClause[] = ["zeroScrap", "fastTrack", "volume"];
 const CLAUSE_DESC: Record<PartnershipClause, string> = {
@@ -241,7 +242,11 @@ export function PartnershipPanel({
                 type="button"
                 data-testid="sign-partnership"
                 disabled={!!quote.block}
-                onClick={() => apply(signPartnership(game, room.id, selectedClientId, clauses))}
+                onClick={() => {
+                  const next = signPartnership(game, room.id, selectedClientId, clauses);
+                  apply(next);
+                  if (typeof next !== "string") soundPartnership();
+                }}
                 className="min-h-11 rounded-lg bg-[#1d6f5a] px-3 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:bg-[#a9b9b3]"
               >
                 {quote.block ? quote.block : `Firma accordo · ${euro(quote.meetingCost)}`}

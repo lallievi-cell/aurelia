@@ -5999,7 +5999,101 @@ test("M5.3 Ponte Fabbrica <-> Prodotti propri: scorte fisiche, produzione intern
   assert.equal(healedLegacy.jobs.filter(j=>j.ownProductId==="deleted-prod").length,0,"orphaned ownProductId job must be removed");
 });
 
+test("M5.4 · Eventi contestuali (29), cooldown, annunci radio campus e calibrazione 3 strategie",()=>{
+  const eventsMod=load("src/tycoon/events.ts");
+  const annMod=load("src/tycoon/engine/campusAnnouncements.ts");
+  const balanceMod=load("src/tycoon/balance.ts");
+  const stratMod=load("src/tycoon/engine/strategyCalibration.ts");
 
+  assert.equal(eventsMod.DECISION_EVENTS.length,29,"Expected 29 decision events (19 legacy + 10 M5.4b)");
+  const seenIds=new Set();
+  const validCategories=new Set(["regulatory","science","market","staff","production","opportunity"]);
+  for(const ev of eventsMod.DECISION_EVENTS){
+    assert.ok(!seenIds.has(ev.id),`Duplicate event id ${ev.id}`);
+    seenIds.add(ev.id);
+    assert.ok(validCategories.has(ev.category),`Invalid category ${ev.category} on ${ev.id}`);
+    assert.ok(ev.choices.length>=2,`Event ${ev.id} needs >=2 choices`);
+    assert.ok(!/\bAurelia\b/.test(ev.title)&&!/\bAurelia\b/.test(ev.description),`Old brand leaked in event ${ev.id}`);
+    for(const ch of ev.choices){
+      assert.ok(!/\bAurelia\b/.test(ch.label)&&!/\bAurelia\b/.test(ch.blurb),`Old brand leaked in choice ${ev.id}.${ch.id}`);
+    }
+  }
 
+  // Test all 10 new M5.4b contextual triggers and choice execution cleanly.
+  const ctx=model.newGame("Campus M5.4","sintesi",2);
+  ctx.week=30;
+  ctx.cash=2_000_000;
+  ctx.partnership={id:"pt1",roomId:"mt1",clientId:"c1",clientName:"NovaMed",targetBatches:3,delivered:0,scrapped:0,dueWeek:40,clauses:[],bonusPct:18,latePenalty:12000,status:"active"};
+  ctx.rooms.push(
+    {id:"pw1",type:"power",level:1,c:1,r:10,w:2,h:2,expanded:false,halt:0,slots:[{item:{defId:"accumulatore",level:1}},{item:null},{item:null}],reserveCharge:2},
+    {id:"ws1",type:"workshop",level:1,c:5,r:10,w:3,h:2,expanded:false,halt:0,slots:[{item:null}]},
+    {id:"pr1",type:"proto",level:1,c:9,r:10,w:3,h:2,expanded:false,halt:0,slots:[{item:null}]},
+    {id:"ds1",type:"devstudio",level:1,c:13,r:10,w:3,h:2,expanded:false,halt:0,slots:[{item:null}]},
+    {id:"qc1",type:"qc",level:1,c:17,r:10,w:2,h:2,expanded:false,halt:0,slots:[{item:{defId:"analizzatore-rapido",level:1}}]},
+    {id:"wl1",type:"wellness",level:1,c:20,r:10,w:3,h:2,expanded:false,halt:0,slots:[{item:null}]},
+    {id:"wh1",type:"warehouse",level:1,c:24,r:10,w:3,h:2,expanded:false,halt:0,slots:[{item:{defId:"pianificatore",level:1}}]},
+  );
+  ctx.products=[{id:"prod1",code:"PCT-900",indication:"Cardio",price:100,patented:true,patentLeft:40,stock:230,targetStock:64,productionMode:"inhouse",weeklyDemand:6,lastSold:0,stockoutWeeks:2,modality:"chimica"}];
 
+  const newIds=[
+    "partnership_milestone_dinner","reserve_grid_surge","workshop_spare_parts_offer",
+    "prototype_benchmark_leak","devstudio_focus_group","qc_rapid_calibration_check",
+    "wellness_ergonomics_day","own_product_pharmacy_boom","own_product_stockout_press",
+    "receiving_dock_discount",
+  ];
+  for(const id of newIds){
+    const def=eventsMod.DECISION_EVENTS.find(e=>e.id===id);
+    assert.ok(def,`Missing new event ${id}`);
+    assert.ok(def.choices.some(c=>!c.cost||c.cost<=0),`New event ${id} must offer at least one free choice`);
+    assert.equal(def.canTrigger(ctx),true,`Expected ${id} to trigger on matching state`);
+    for(const choice of def.choices){
+      const clone=structuredClone(ctx);
+      const out=choice.apply(clone);
+      assert.ok(out.log&&["good","bad","info"].includes(out.tone));
+      assert.ok(Number.isFinite(clone.cash));
+      assert.ok((clone.products[0].stock??0)<=balanceMod.BALANCE.ownProduct.maxStock,"Stock bonus must respect maxStock cap");
+      assert.ok((clone.products[0].stock??0)>=0);
+    }
+  }
 
+  // Test decision cooldown and legacy normalize() defaults.
+  const rawLegacy=model.newGame("Legacy M5.4","sintesi",2);
+  delete rawLegacy.lastEventWeek;
+  delete rawLegacy.lastAnnouncementWeek;
+  delete rawLegacy.campusTicker;
+  const healed=model.normalize(rawLegacy);
+  assert.equal(healed.lastEventWeek,0);
+  assert.equal(healed.lastAnnouncementWeek,0);
+  assert.equal(healed.campusTicker,null);
+
+  let cdGame=model.newGame("Cooldown M5.4","sintesi",2);
+  cdGame.week=20;
+  cdGame.lastEventWeek=18;
+  cdGame.lastAnnouncementWeek=15;
+  cdGame.stats.batches=6;
+  cdGame.cash=2_000_000;
+  cdGame=model.tick(cdGame);
+  assert.equal(cdGame.pendingDecision,null,"No decision may trigger before cooldown elapses");
+  assert.ok(cdGame.campusTicker&&cdGame.campusTicker.text.length>10,"PA announcement should populate campusTicker");
+  assert.ok(!/\bAurelia\b/.test(cdGame.campusTicker.text));
+
+  // Contextual PA announcements prefer active systems and avoid repeating previous text.
+  const firstAnn=annMod.pickCampusAnnouncement(ctx,0.1);
+  const secondAnn=annMod.pickCampusAnnouncement(ctx,0.1,firstAnn.text);
+  assert.notEqual(secondAnn.text,firstAnn.text,"Announcement picker must avoid immediate duplicate");
+  for(const a of annMod.CAMPUS_ANNOUNCEMENTS){
+    assert.ok(!/\bAurelia\b/.test(a.text),`Old brand leaked in announcement ${a.id}`);
+  }
+
+  // 3-strategy calibration smoke (seed 42 across all 3 legal bots over 260 weeks).
+  for(const strat of stratMod.STRATEGY_PROFILES){
+    const trial=stratMod.strategyTrial(strat,42);
+    assert.deepEqual(trial.errors,[],`Strategy ${strat} errors`);
+    assert.equal(trial.samples.length,3);
+    for(const s of trial.samples){
+      assert.equal(s.reconciliationErrors,0,`${strat} w${s.week} reconciliation`);
+      assert.equal(s.bankrupt,false,`${strat} w${s.week} bankrupt`);
+      assert.ok(Number.isSafeInteger(s.cash));
+    }
+  }
+});

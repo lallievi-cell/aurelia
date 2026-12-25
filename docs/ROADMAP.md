@@ -2,7 +2,7 @@
 
 ## Priorità dal 25 dicembre 2026 (v3.1)
 
-Ultima implementazione [M5.3](implementation/M5.3.md) (*Ponte Fabbrica ↔ Prodotti propri*: scorte fisiche reali, `Interna (100%)` vs `Terzista (62%)`, migrazione salvataggi legacy; base `main` `899370c` dopo PR #218 / Pages `51818335392`). La revisione v3.1 è dettagliata nel **[Piano di integrazione v3.1](PIANO_INTEGRAZIONE_V31.md)** (politiche persistenti zero micro-clic, consolidamento **41 → 38 stanze** mantenendo **75/75 tecnologie**, protocollo multi-AI). Per le aggiunte di contenuto restano validi i dettagli delle schede in [CAMPAGNA_75.md](CAMPAGNA_75.md). Ogni fase è un insieme di consegne da verificare separatamente.
+Ultima implementazione [M5.4](implementation/M5.4.md) (*Gioco Vivo*: calibrazione 3 strategie su 52/104/260 sett., 10 nuovi eventi contestuali M4–M5.3 = 29 totali con cooldown 7 sett., 22 annunci PA non modali, 5 cue WebAudio + musica lounge procedurale; base `main` `c605d31` dopo PR #219 e #220 / Pages `51833718795`). La revisione v3.1 è dettagliata nel **[Piano di integrazione v3.1](PIANO_INTEGRAZIONE_V31.md)** (politiche persistenti zero micro-clic, consolidamento **41 → 38 stanze** mantenendo **75/75 tecnologie**, protocollo multi-AI). Per le aggiunte di contenuto restano validi i dettagli delle schede in [CAMPAGNA_75.md](CAMPAGNA_75.md). Ogni fase è un insieme di consegne da verificare separatamente.
 
 1. **M3.4j.1 · Implementato** · R2 Ideazione, Lavagna idee, Portaschede e cinque decorazioni. Primo test del percorso R&S prima di M5.
 2. **M3.4j.2 · Implementato** · S3 Benessere, Angolo lettura, Leggio riviste e cinque decorazioni.
@@ -17,8 +17,9 @@ Ultima implementazione [M5.3](implementation/M5.3.md) (*Ponte Fabbrica ↔ Prodo
 11. **M4b.4 · Implementato** · C2 Partnership e I3 Riserva. Sala incontri con accordi a obiettivi e clausole negoziabili; terzo posto in Centralina con Accumulatore per sostenere un reparto scelto durante i picchi.
 12. **M5a · Implementato** · R3 Prototipi e R4 Sviluppo prodotto. Laboratorio di prototipazione con confronto preventivi Economico/Rapido e Studio sviluppo prodotti con scelta Mercato ampio/Nicchia specialistica e 5 decori *Sviluppo*.
 13. **M5.3 · Implementato** · Ponte **Fabbrica ↔ Prodotti propri** (scorte fisiche, produzione interna su linee GMP/QC con riordino automatico vs terzista esterno al 62%, migrazione salvataggi legacy, `ProductSupplyCard` 1-tap, badge `Prodotto proprio` in Contratti). Prerequisito per `C4/C5/C6` soddisfatto.
-14. **M5.4 · Prossimo pacchetto prioritario** · **Gioco Vivo**: calibrazione economica lunga durata (3 strategie su 52/104/260 sett.), nuovi eventi contestuali M4–M5a con cooldown, cue audio dedicati + tappeto musicale discreto. *(Parallelizzabile con `M5b.1` `I4`+`I5` o modulo puro `M6.0`.)*
-15. **M5b → M5c → M6.0 → M6a/M6b** · 8 tech `M5b` con politiche persistenti (`M5b.1` `I4`+`I5`), 8 tech `M5c` su scorte reali, infrastruttura **Scenari 1–3 stelle + Sandbox (`M6.0`)** e ultimi 10 nodi fino a **75/75 tecnologie e 38 stanze**. Vedi [PIANO_INTEGRAZIONE_V31.md](PIANO_INTEGRAZIONE_V31.md).
+14. **M5.4 · Implementato** · **Gioco Vivo**: calibrazione 3 strategie su 52/104/260 sett. (0/18 bancarotte, 0 errori riconciliazione), 10 nuovi eventi contestuali M4–M5.3 (29 totali, cooldown 7 sett.), 22 annunci Radio Campus non modali, 5 cue WebAudio + musica lounge procedurale.
+15. **M5b.1 · Prossimo pacchetto prioritario** · **`I4 · Rete campus` + `I5 · Interventi coordinati`** (politiche persistenti zero micro-clic). *(Parallelizzabile con il modulo puro **`M6.0`** `src/tycoon/engine/scenarios.ts`.)*
+16. **M5b.2–4 → M5c → M6.0 → M6a/M6b** · Restanti 6 tech `M5b`, 8 tech `M5c` su scorte reali, infrastruttura **Scenari 1–3 stelle + Sandbox (`M6.0`)** e ultimi 10 nodi fino a **75/75 tecnologie e 38 stanze**. Vedi [PIANO_INTEGRAZIONE_V31.md](PIANO_INTEGRAZIONE_V31.md).
 
 ## Storico
 
