@@ -35,7 +35,7 @@ import type { GlossaryTermId } from "@/tycoon/engine/glossary";
 import { AtelierBuildCatalog } from "./atelier/AtelierBuildCatalog";
 import { ParcelDossier } from "./atelier/ParcelDossier";
 import { RoomDoorEditor } from "./atelier/RoomDoorEditor";
-import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Minus, Move, Plus, ScrollText, Sparkles, Users, X } from "lucide-react";
+import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Info, Minus, Move, Plus, ScrollText, Sparkles, Trash2, TrendingUp, Users, X, Zap } from "lucide-react";
 import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, soundWarning, soundBuild, soundInstall, soundTransfer, readAudioSettings, setAudioSettings, setCampusAmbience, releaseCampusAudio, type AudioSettings } from "@/tycoon/audio";
 import { roomActivity } from "@/tycoon/engine/activity";
 import { roomMetrics } from "@/tycoon/engine/roomMetrics";
@@ -987,7 +987,7 @@ function Sheet({
           : "inset-x-0 bottom-0 max-h-[48vh] md:max-h-[calc(100%-8.5rem)] md:inset-x-auto md:right-4 md:top-14 md:bottom-20 md:w-[410px] rounded-t-3xl md:rounded-3xl shadow-2xl"
       }`}
     >
-      {/* Interactive AAA mobile resize handlebar */}
+      {/* Seamless AAA mobile resize handlebar */}
       <button
         type="button"
         data-testid="sheet-resize-handle"
@@ -1001,11 +1001,11 @@ function Sheet({
         className="aurelia-sheet-grip-bar md:hidden shrink-0"
       >
         <span className="aurelia-sheet-grip" aria-hidden="true" />
-        <span className="aurelia-sheet-grip-label">{size === "tall" ? "Vista 3D ▾" : "Espandi ▴"}</span>
+        <span className="aurelia-sheet-grip-label">{size === "tall" ? "Riduci ▾" : "Espandi ▴"}</span>
       </button>
 
       {/* Header */}
-      <div className="aurelia-sheet-header flex items-center justify-between gap-2 px-4 py-2.5 border-b border-line/60 bg-paper/95 backdrop-blur-md rounded-t-3xl md:rounded-t-3xl shrink-0">
+      <div className="aurelia-sheet-header flex items-center justify-between gap-2 px-4 py-2.5 shrink-0">
         <div className="min-w-0 flex-1">
           <h2 className="font-display text-xl sm:text-2xl truncate text-ink leading-tight">{title}</h2>
           {subtitle ? <p className="text-[11px] text-mist truncate mt-0.5">{subtitle}</p> : null}
@@ -1313,6 +1313,35 @@ function WelfareService({game,room,apply}:{apply:(g:Game|string)=>void;game:Game
   </>;
 }
 
+function GearThumb({id,name,level,maxLevel,testId}:{id:string;name:string;level:number;maxLevel:number;testId?:string}){
+  const host=useRef<HTMLSpanElement>(null);
+  const [src,setSrc]=useState<string|undefined>();
+  useEffect(()=>{
+    let active=true,started=false;
+    setSrc(undefined);
+    const load=()=>{
+      if(started||!active)return;started=true;
+      import("@/tycoon/art/catalogPreviews").then(m=>m.catalogPreview(id)).then(image=>{
+        if(active&&image)setSrc(image);
+      }).catch(()=>{});
+    };
+    let observer:IntersectionObserver|undefined;
+    if(host.current&&typeof IntersectionObserver!=="undefined"){
+      observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer?.disconnect();load();}},{rootMargin:"80px"});
+      observer.observe(host.current);
+    }else load();
+    return ()=>{active=false;observer?.disconnect();};
+  },[id]);
+  return (
+    <span ref={host} className="aurelia-gear-thumb" data-testid={testId} data-state={src?"ready":"fallback"}>
+      {src?<img src={src} width={96} height={72} alt={name} draggable={false}/>:<Box className="h-6 w-6 text-teal/65" aria-hidden="true"/>}
+      <span className="aurelia-gear-lvl-pill">LV {level}/{maxLevel}</span>
+    </span>
+  );
+}
+
+type RoomTabId="ops"|"decor"|"dev"|"layout"|"info";
+
 function RoomPanel({
   game,
   id,
@@ -1338,7 +1367,15 @@ function RoomPanel({
 }) {
   const room = game.rooms.find((item) => item.id === id);
   const [saleIdea,setSaleIdea]=useState<string|null>(null);
+  const [activeTab,setActiveTab]=useState<RoomTabId>("ops");
   const panelRef=useRef<HTMLDivElement>(null);
+  useEffect(()=>{setActiveTab("ops");},[id]);
+  useEffect(()=>{
+    if(sceneFocus?.roomId===id||equipmentMoveDraft?.roomId===id)setActiveTab("ops");
+  },[sceneFocus,equipmentMoveDraft,id]);
+  useEffect(()=>{
+    if(resizeDraft?.roomId===id)setActiveTab("layout");
+  },[resizeDraft,id]);
   useEffect(()=>{
     if(!sceneFocus||sceneFocus.roomId!==id)return;
     const frame=requestAnimationFrame(()=>{
@@ -1364,180 +1401,386 @@ function RoomPanel({
   const operational=room.slots.filter((s,i)=>s.item&&gearOperational(game,id,i)).length;
   const presentations=new Map(staffPresentation(game).filter(p=>p.roomId===id).map(p=>[p.staffId,p]));
   const poseLabels={walking:"In arrivo",blocked:"Percorso bloccato",idle:"In attesa",waiting:"In attesa",ready:"Pronto alla postazione",working:"In lavorazione",support:"Supporto operativo",resting:"In pausa"} as const;
+  const { comfort } = roomDecorState(game, room);
+  const powerActive=online&&room.halt===0&&!room.fault;
+  const suppliedKw=powerActive?room.slots.reduce((sum,s)=>{
+    if(!s.item)return sum;
+    const d=gearDef(s.item.defId);
+    return d.supply>0?sum+d.supply*s.item.level*(d.id==="trasformatore"?room.level:1):sum;
+  },0):0;
+  const maxPossibleKw=Math.max(6,room.slots.reduce((sum,s)=>{
+    if(!s.item)return sum;
+    const d=gearDef(s.item.defId);
+    return d.supply>0?sum+d.supply*d.maxLevel*(d.id==="trasformatore"?3:1):sum;
+  },0));
+  const tabForSection=(section:string):RoomTabId=>{
+    if(section==="room-decor-toggle"||section==="room-decor-section")return "decor";
+    if(section==="room-development-section"||section==="room-development-toggle")return "dev";
+    if(section==="room-layout-section"||section==="room-layout-toggle")return "layout";
+    if(section==="room-info-section"||section==="room-diagnostics"||section==="room-analysis-toggle"||section==="room-diagnostics-toggle")return "info";
+    return "ops";
+  };
   const jumpTo=(section:string)=>{
-    const panel=panelRef.current,body=panel?.closest(".aurelia-sheet-body"),target=panel?.querySelector(`[data-testid="${section}"]`);
-    if(body&&target){const disclosure=target.closest("details")??(target.tagName==="DETAILS"?target as HTMLDetailsElement:null);if(disclosure)disclosure.open=true;const bar=panel?.querySelector<HTMLElement>(".aurelia-room-shortcuts");const offset=bar&&getComputedStyle(bar).position==="sticky"?bar.offsetHeight+10:4;body.scrollTop+=target.getBoundingClientRect().top-body.getBoundingClientRect().top-offset;}
+    const nextTab=tabForSection(section);
+    setActiveTab(nextTab);
+    requestAnimationFrame(()=>{
+      const panel=panelRef.current,body=panel?.closest(".aurelia-sheet-body");
+      const target=panel?.querySelector(`[data-testid="${section}"]`)??(nextTab==="info"?panel?.querySelector('[data-testid="room-info-section"]'):null);
+      if(body&&target){
+        const bar=panel?.querySelector<HTMLElement>(".aurelia-room-shortcuts");
+        const offset=bar&&getComputedStyle(bar).position==="sticky"?bar.offsetHeight+10:4;
+        body.scrollTop+=target.getBoundingClientRect().top-body.getBoundingClientRect().top-offset;
+      }
+    });
   };
   const arrived=crew.filter(s=>game.staffMotion?.[s.id]?.state==="arrived"&&presentations.get(s.id)?.cell&&game.tiles[presentations.get(s.id)!.cell.r]?.[presentations.get(s.id)!.cell.c]?.roomId===id).length;
   const diagnostics=roomDiagnostics(game,room);
   const attention=status.tone==="warning"||diagnostics.some(d=>d.severity==="blocked"||d.severity==="warning");
   const primary=diagnostics.find(d=>d.severity!=="advice"&&d.action)?.action;
   const resolveDiagnostic=(action:RoomDiagnosticAction)=>{if(action.kind==="section")jumpTo(action.section);else onDiagnosticNavigate(action);};
-  const shortcuts=[...(def.role?[{id:"room-crew-section",label:"Personale",icon:Users}]:[]),{id:"room-equipment-section",label:"Attrezzature",icon:Box},{id:"room-decor-toggle",label:"Decoro",icon:Sparkles},{id:"room-development-section",label:"Sviluppo",icon:GitBranch},{id:"room-layout-section",label:"Disposizione",icon:Move}];
+  const tabs:{id:RoomTabId;testId:string;label:string;icon:typeof Box;badge?:string;alert?:boolean}[]=[
+    {id:"ops",testId:"jump-room-equipment-section",label:"Operativa",icon:Box,badge:`${installed}/${room.slots.length}`},
+    {id:"decor",testId:"jump-room-decor-toggle",label:"Decoro",icon:Sparkles,badge:String(comfort.score)},
+    {id:"dev",testId:"jump-room-development-section",label:"Sviluppo",icon:GitBranch,badge:`L${room.level}`},
+    {id:"layout",testId:"jump-room-layout-section",label:"Struttura",icon:Move},
+    {id:"info",testId:"jump-room-info-section",label:"Info",icon:Info,alert:diagnostics.length>0},
+  ];
   return (
     <div ref={panelRef} data-testid="room-management" className="aurelia-room-panel aurelia-room-panel-v2 aurelia-room-panel-compact grid gap-2">
       <section data-testid="room-status-summary" aria-label="Stato della stanza" className="aurelia-room-status aurelia-room-overview" data-tone={attention?"warning":"ready"}>
-        <div className="aurelia-room-overview-top"><span className="aurelia-room-kicker">Stato operativo</span><span className="aurelia-room-level">Liv. {room.level} · {room.w}×{room.h}</span></div>
-        <div className="aurelia-room-condition aurelia-room-lead"><span data-testid="room-condition-emblem" data-condition={attention?"attention":"ready"} className="aurelia-room-condition-emblem" aria-hidden="true"><AtelierIcon name={attention?"warning":"check"}/></span><div className="aurelia-room-condition-copy"><h3>{status.title}</h3><p>{status.detail}</p></div></div>
-        {primary&&<button type="button" className="aurelia-room-primary" data-testid="room-primary-action" onClick={()=>resolveDiagnostic(primary)}>{primary.label}<span aria-hidden="true">→</span></button>}
-        <div className="aurelia-room-facts"><span data-testid="room-connection-state" data-connected={online}><AtelierIcon name={online?"check":"blocked"}/>{online?"Rete campus collegata":"Rete campus scollegata"}</span>{room.halt>0&&<span><AtelierIcon name="clock"/>Fermo · {room.halt} sett.</span>}</div>
-        <ArrivalPlanner game={game} room={room} apply={apply}/>
-        <QcQualityPanel game={game} room={room} apply={apply}/>
-        <RenewalCalendar game={game} room={room}/>
-        <CampusServices game={game} room={room} apply={apply}/>
-        <WellnessSocialPanel game={game} room={room} apply={apply}/>
-        <ShiftPanel game={game} room={room} apply={apply}/>
-        <InfrastructurePanel game={game} room={room} apply={apply}/>
-        {(room.type==="lounge"||room.type==="canteen"||room.type==="cafe")&&<WelfareService apply={apply} game={game} room={room}/>}
-        <div className="aurelia-room-indicators">
-          <div><span className="aurelia-room-meter-label"><AtelierIcon name="reactor"/>Macchinari</span><strong>{operational}/{installed}</strong><small>operativi / installati</small><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:installed?100*operational/installed+"%":"0%"}}/></span></div>
-          <div><span className="aurelia-room-meter-label"><AtelierIcon name="build"/>Postazioni</span><strong>{installed}/{anchorsOf(room)}</strong><small>occupate</small><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:100*installed/Math.max(1,anchorsOf(room))+"%"}}/></span></div>
-          {def.role&&<div><span className="aurelia-room-meter-label"><AtelierIcon name="staff"/>Personale</span><strong>{crew.length}/{slotsFor(room)}</strong><small>{arrived} presenti · assegnati / posti</small><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:100*crew.length/Math.max(1,slotsFor(room))+"%"}}/></span></div>}
+        <div className="aurelia-room-overview-top">
+          <span className="aurelia-room-kicker">Stato operativo</span>
+          <span className="aurelia-room-level">Liv. {room.level} · {room.w}×{room.h}</span>
         </div>
-      </section>
-      <nav className="aurelia-room-shortcuts" aria-label="Sezioni della stanza">
-        {shortcuts.map(({id:section,label,icon:Icon})=><button key={section} type="button" aria-label={"Vai a "+label.toLowerCase()} data-testid={"jump-"+section} onClick={()=>jumpTo(section)}><Icon className="h-4 w-4" aria-hidden="true"/><span>{label}</span></button>)}
-      </nav>
-      {onShowRoutes&&<AtelierCommand data-testid="show-line-routes" glyph="campus" className="min-h-11" onClick={onShowRoutes}>Percorsi sulla mappa</AtelierCommand>}
-      {room.type==="classroom"&&<Classroom key={id} game={game} room={room} apply={apply}/>}
-      <RoomAccessPanel key={id+"-access"} game={game} room={room} apply={apply} visit={roomId=>onDiagnosticNavigate({kind:"room",roomId,label:"Apri stanza"})}/>
-      {!online&&<div data-testid="room-connection" className="rounded-xl border border-amber/40 bg-paper p-3 text-sm">{connection?.length?<><p>Servono {connection.length} tratti di corridoio per raggiungere la direzione.</p><button data-testid="connect-room" type="button" disabled={game.cash<8000} className="mt-2 min-h-11 w-full rounded-xl bg-teal text-card font-semibold disabled:opacity-50" onClick={()=>{const p=connection[0]!;apply(placeCorridor(game,p.c,p.r));}}>Costruisci prossimo tratto · 8.000 €</button></>:<p>Non c’è un percorso libero nel lotto. Ricolloca la stanza oppure libera spazio.</p>}</div>}
-      {diagnostics.length>0&&(()=>{const blocked=diagnostics.filter(d=>d.severity==="blocked").length,warnings=diagnostics.filter(d=>d.severity==="warning").length,advice=diagnostics.filter(d=>d.severity==="advice").length;return <details key={id+"-diagnostics"} className="aurelia-inspector-disclosure" data-testid="room-diagnostics-toggle"><summary><span><strong>Diagnosi operativa</strong><small>{blocked} {blocked===1?"blocco":"blocchi"} · {warnings} {warnings===1?"avviso":"avvisi"} · {advice} {advice===1?"suggerimento":"suggerimenti"}</small></span><ChevronDown aria-hidden="true" className="h-4 w-4"/></summary><section data-testid="room-diagnostics" className="aurelia-service-context aurelia-diagnostics"><h3>Diagnosi operativa</h3>{diagnostics.map(d=><div key={d.code} data-testid={"room-issue-"+d.code} data-severity={d.severity} className="aurelia-diagnostic"><span className="aurelia-diagnostic-kind">{d.severity==="blocked"?"Blocco":d.severity==="warning"?"Attenzione":"Ottimizzazione"}</span><strong>{d.title}</strong><p>{d.detail}</p>{d.action&&<button type="button" className="aurelia-room-primary" onClick={()=>resolveDiagnostic(d.action!)}>{d.action.label}<span aria-hidden="true">→</span></button>}</div>)}</section></details>;})()}
-      <details key={id+"-analysis"} className="aurelia-inspector-disclosure" data-testid="room-analysis-toggle"><summary><span><strong>Attività e rendimento</strong><small>Capacità, risultati e costi</small></span><ChevronDown aria-hidden="true" className="h-4 w-4"/></summary><div className="aurelia-analysis-body"><RoomServiceContext game={game} room={room} apply={apply}/><RoomSupplyPanel game={game} room={room} visit={roomId=>onDiagnosticNavigate({kind:"room",roomId,label:"Apri stanza"})}/><RoomPerformance game={game} room={room}/></div></details>
-      <RoomDecorPanel key={id+"-decor"} game={game} room={room} apply={apply} onGlossary={onGlossary}/>
-      {def.role ? (
-        <section data-testid="room-crew-section" aria-label="Personale" className="aurelia-inspector-section grid gap-2">
-          <h3 className="aurelia-section-title"><Users className="h-4 w-4"/> Personale <span>{crew.length} assegnati</span></h3>
-          {crew.length===0&&free.length===0&&<p className="text-sm text-mist">Nessun addetto disponibile. Puoi assumere personale dalla sezione Staff.</p>}
-          {crew.map((s) => (
-            <div key={s.id} className="aurelia-crew-row flex items-center justify-between rounded-xl bg-paper px-3 py-2">
-              <span className="min-w-0">
-                <button type="button" className="aurelia-crew-name min-h-11 text-left text-teal" data-testid={"inspect-staff-"+s.id} onClick={()=>onStaff(s.id)}>{s.name}</button>
-                <span className="block text-sm text-mist">{TRAIT_LABEL[s.trait]} · abilità {s.skill}</span>
-                <span data-testid={"room-staff-state-"+s.id} data-pose={presentations.get(s.id)?.pose??"idle"} className="aurelia-crew-state">{poseLabels[presentations.get(s.id)?.pose??"idle"]}</span>
-              </span>
-              <button type="button" className="min-h-11 rounded-full px-3 text-sm text-teal hover:bg-teal/10 transition-colors" data-testid={`unassign-${s.role}`} onClick={() => { soundClick(); apply(assign(game, s.id, null)); }}>
-                Togli
-              </button>
-            </div>
-          ))}
-          {free.map((s) => (
-            <button key={s.id} data-testid={`assign-${s.role}`} type="button" className={`min-h-11 rounded-xl border px-3 text-left hover:border-teal transition-colors ${status.title==="Manca il personale"&&!game.guideHidden?"border-teal bg-teal/10":"border-line"}`} onClick={() => { soundClick(); apply(assign(game, s.id, id)); }}>
-              Assegna {s.name} · {TRAIT_LABEL[s.trait]}
-            </button>
-          ))}
-        </section>
-      ) : null}
-      <section data-testid="room-equipment-section" aria-label="Attrezzature" className="aurelia-inspector-section grid gap-2">
-      <h3 className="aurelia-section-title"><Box className="h-4 w-4"/> Attrezzature <span>{installed}/{room.slots.length}</span></h3>
-      {qcCapacity&&<div data-testid="qc-capacity-dossier" className="aurelia-service-context"><strong>Capacità del laboratorio</strong><p className="text-sm">{room.w*room.h} caselle · {qcCapacity.current} postazioni{room.qcFlexibleStations?" · layout esteso attivo":` · fino a ${qcCapacity.target} con layout esteso`}</p><small>Due bilance o due HPLC solo nel QC esteso. Capacità nominale in lotti equivalenti/settimana.</small>
-        <div className="aurelia-room-indicators" data-testid="qc-capacity-balance">
-          <div><span>Strumenti</span><strong data-testid="qc-station-capacity">{capacityLabel(stationCapacity)}</strong><small>{qcBudget?.stations.length??0} attivi</small></div>
-          <div><span>Analisti</span><strong data-testid="qc-analyst-capacity">{capacityLabel(analystCapacity)}</strong><small>{qcBudget?.analysts.length??0} assegnati</small></div>
-          <div><span>Capacità utile</span><strong data-testid="qc-effective-capacity">{capacityLabel(qcBudget?.capacity??0)}</strong><small>limite combinato</small></div>
-        </div><p data-testid="qc-capacity-bottleneck" className="text-xs text-mist">{!online?"Collega il laboratorio.":room.halt>0?"Laboratorio fermo.":stationCapacity===0?"Nessuno strumento di controllo attivo.":analystCapacity===0?"Assegna un analista.":stationCapacity<analystCapacity-.001?"Collo di bottiglia: strumenti.":analystCapacity<stationCapacity-.001?"Collo di bottiglia: analisti.":"Capacità bilanciate."} La resa settimanale dipende anche da arrivo, riposo e ordini.</p>{onGlossary&&<div><GlossaryLink term="capacita-qc" label="Come funziona la capacità QC?" onOpen={onGlossary}/></div>}{!room.qcFlexibleStations&&<><AtelierCommand data-testid="enable-qc-capacity" disabled={!!qcCapacity.block} onClick={()=>apply(enableQcCapacity(game,id))}>Attiva capacità estesa</AtelierCommand>{qcCapacity.block&&<p className="text-xs text-mist">{qcCapacity.block}</p>}</>}</div>}
-      {room.slots.length>0&&<p className="atelier-slot-hint">Tocca una postazione con il simbolo + o un macchinario nel campus 3D.</p>}
-      {room.slots.map((slot, index) => {
-        const item = slot.item;
-        if (!item) {
-          const open = pick === index;
-          return (
-            <div key={index} className="aurelia-gear-slot is-empty" data-selected={open}>
-              <button data-testid={`gear-slot-${index}`} type="button" aria-label={`Posto ${index+1} · ${open?"scegli qui sotto":"tocca per arredare"}`} aria-expanded={open} className={`min-h-11 w-full text-left text-sm ${status.title==="Manca l'attrezzatura"&&!game.guideHidden?"text-teal font-semibold":""}`} onClick={() => { soundClick(); onPick(open ? null : index); }}>
-                <span className="flex items-center gap-2"><Plus className="h-4 w-4 shrink-0 text-teal"/><span>Postazione {index + 1}<span className="block text-xs text-mist">{open ? "Seleziona un macchinario" : "Installa attrezzatura"}</span></span></span>
-              </button>
-              {open ? equipmentMoveDraft?.install&&equipmentMoveDraft.index===index?<EquipmentLayoutEditor game={game} room={room} index={index} apply={apply} install={equipmentMoveDraft.install} draft={equipmentMoveDraft.pose} onDraft={pose=>onEquipmentMoveDraft(pose?{...equipmentMoveDraft,pose}:null)}/>:<GearChoices game={game} roomType={room.type} roomId={id} index={index} apply={apply} onPreview={onEquipmentPreview} onPlace={manualEquipmentRoom(game,room)?(defId,mat)=>{const pose=equipmentPose(room,index,campusNavigation(game).doors.get(id));if(pose)onEquipmentMoveDraft({roomId:id,index,pose,install:{defId,mat}});}:undefined}/> : null}
-            </div>
-          );
-        }
-        const spec = gearDef(item.defId);
-        const on = gearOn(game, id, index);
-        const gearState=!online?"Scollegata":room.halt>0?"In pausa":!on?"Senza corrente":gearOperational(game,id,index)?"Operativa":item.defId==="portacampioni"||item.defId==="smistatore"||item.defId==="autoverifica"?"Verifica strumenti e analisti":"In attesa di personale";
-        const selected=pick===index,upgradeBlock=canUpgradeGear(game,id,index);
-        return (
-          <div key={index} className="aurelia-gear-slot is-equipped" data-testid={`installed-gear-${index}`} data-selected={selected} data-state={gearState==="Operativa"?"ready":"waiting"}>
-            <button type="button" className="atelier-installed-heading" data-testid={`gear-slot-${index}`} aria-pressed={selected} onClick={()=>{soundClick();onPick(selected?null:index);}}>
-            <span className="aurelia-room-kicker">Postazione {index+1}{selected?" · Selezionata":""}</span>
-            <strong>
-              {item.defId === "reattore" && item.level === 2 ? "Reattore 50 L" : item.defId === "reattore" && item.level === 3 ? "Reattore 200 L" : spec.name}
-              {item.mat ? ` · ${MAT_LABEL[item.mat]}` : ""}
-            </strong>
-            <span className="text-sm text-mist">Livello {item.level}/{spec.maxLevel} · <span className="aurelia-gear-state">{gearState}</span></span>
-            </button>
-            {selected&&<p className="text-sm">{gearNote(item.defId)}</p>}
-            {selected&&manualEquipmentRoom(game,room)&&<EquipmentLayoutEditor key={room.id+":"+index} game={game} room={room} index={index} apply={apply} draft={equipmentMoveDraft?.index===index?equipmentMoveDraft.pose:null} onDraft={(pose:FloorPose|null)=>onEquipmentMoveDraft(pose?{roomId:room.id,index,pose}:null)}/> }
-            {selected&&<div data-testid="installed-gear-details" className="atelier-installed-details">
-              <div><span>Manutenzione attuale</span><strong>{euro(spec.upkeep*item.level)}/sett.</strong></div>
-              <div><span>Stato</span><strong>{gearState}</strong></div>
-              {item.defId!=="scrivania"&&<div><span>Valore di vendita</span><strong>{euro(Math.round(spec.cost*item.level*.4))}</strong></div>}
-              {item.level<spec.maxLevel&&upgradeBlock&&<p>{upgradeBlock}</p>}
-            </div>}
-            <div className="mt-2 flex gap-2">
-              {item.level < spec.maxLevel ? (
-                <button type="button" disabled={!!upgradeBlock} title={upgradeBlock??undefined} className="min-h-11 flex-1 rounded-full bg-ink text-sm text-card hover:bg-teal active:scale-95 transition-all shadow-xs disabled:opacity-50" onClick={() => { apply(upgradeGear(game, id, index)); }}>
-                  {item.defId==="bilancia"?"Calibra":"Potenzia"} · {euro(upgradeGearCost(item))}
-                </button>
-              ) : null}
-              {item.defId !== "scrivania" ? (
-                item.idea&&saleIdea===item.idea.id?<div className="grid gap-1 text-sm" role="group" aria-label="Conferma vendita">
-                  <strong>Vendendo la lavagna perderai la proposta per {item.idea.indication}.</strong>
-                  <button type="button" className="min-h-11 rounded-xl border border-line" onClick={()=>setSaleIdea(null)}>Annulla</button>
-                  <button type="button" className="min-h-11 rounded-xl bg-ink text-card" onClick={()=>{apply(removeGear(game,id,index,saleIdea));setSaleIdea(null);}}>Vendi e perdi la proposta</button>
-                </div>:<button type="button" className="min-h-11 rounded-full px-3 text-sm text-mist hover:text-red-500 transition-colors" onClick={() => { if(item.idea)setSaleIdea(item.idea.id);else apply(removeGear(game, id, index)); }}>
-                  Vendi
-                </button>
-              ) : null}
-            </div>
-            {selected&&item.level<spec.maxLevel&&<p className="mt-1 text-xs text-mist" data-testid="gear-upgrade-note">{gearUpgradeNote(item,room)}</p>}
+        <div className="aurelia-room-condition aurelia-room-lead">
+          <span data-testid="room-condition-emblem" data-condition={attention?"attention":"ready"} className="aurelia-room-condition-emblem" aria-hidden="true">
+            <AtelierIcon name={attention?"warning":"check"}/>
+          </span>
+          <div className="aurelia-room-condition-copy">
+            <h3>{status.title}</h3>
+            <p>{status.detail}</p>
           </div>
-        );
-      })}
-      </section>
-      <details key={id+"-development"} className="aurelia-inspector-disclosure" data-testid="room-development-toggle"><summary><span><strong>Sviluppo</strong><small>Livello, ampliamento e servizi</small></span><ChevronDown aria-hidden="true" className="h-4 w-4"/></summary><section data-testid="room-development-section" aria-label="Sviluppo stanza" className="aurelia-inspector-section grid gap-2">
-      {room.level >= 3 && <p className="text-sm font-semibold text-teal">Livello massimo raggiunto</p>}
-      {room.level < 3 ? (
-        <div>
-          <button type="button" className="min-h-11 w-full rounded-full bg-ink text-card hover:bg-teal active:scale-95 transition-all shadow-xs" onClick={() => { soundLevelUp(); apply(upgradeRoom(game, id)); }}>
-            Livello stanza {room.level + 1} · {euro(upgradeRoomCost(room))}
-          </button>
-          <p className="mt-1 text-sm text-mist">{roomLevelNote(room.type,room.level)}</p>
         </div>
-      ) : null}
-      {def.expand && !room.expanded ? (
-        <button type="button" data-testid="expand-furnished-room" disabled={!!expansionBlock} className="min-h-11 rounded-full bg-paper hover:bg-card transition-colors disabled:opacity-50" onClick={() => { const result=expandRoom(game,id);apply(result);if(typeof result!=="string")soundClick(); }}>
-          Allarga · {euro(Math.round(def.shell * 0.7))}
-          {expansionBlock ? ` · ${expansionBlock}` : ""}
-        </button>
-      ) : null}
-      {room.type === "qc" && qcRoomCapacity(game,room)>0 ? (
-        <button type="button" className="min-h-11 rounded-full bg-teal font-semibold text-card hover:opacity-95 active:scale-95 transition-all shadow-xs" onClick={() => { soundSuccess(); apply(audit(game)); }}>
-          Audit · 40 mila €
-        </button>
-      ) : null}
-      </section></details>
-      <details key={id+"-layout"} className="aurelia-inspector-disclosure" data-testid="room-layout-toggle"><summary><span><strong>Disposizione</strong><small>Ingresso, spostamento e demolizione</small></span><ChevronDown aria-hidden="true" className="h-4 w-4"/></summary><section data-testid="room-layout-section" aria-label="Disposizione stanza" className="aurelia-inspector-section grid gap-2">
-      {room.type!=="hq"&&<RoomDoorEditor key={room.id} game={game} room={room} apply={apply}/>}
-      {roomResizeAvailable(game,room)&&<RoomResizeEditor key={[room.id,room.c,room.r,room.w,room.h].join(":")} game={game} room={room} apply={apply} draft={resizeDraft?.target??null} onDraft={target=>onResizeDraft(target?{roomId:room.id,target}:null)}/> }
-      <button
-        type="button"
-        className="min-h-11 rounded-full bg-paper border border-line text-ink hover:border-teal hover:text-teal font-medium flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs active:scale-98"
-        onClick={() => {
-          soundClick();
-          onStartMove?.(id);
-          close();
-        }}
-      >
-        <Move className="h-4 w-4 text-teal" />
-        <span>Sposta stanza sulla mappa</span>
-      </button>
+        {primary&&<button type="button" className="aurelia-room-primary" data-testid="room-primary-action" onClick={()=>resolveDiagnostic(primary)}>{primary.label}<span aria-hidden="true">→</span></button>}
+        <div className="aurelia-room-facts">
+          <span data-testid="room-connection-state" data-connected={online}><AtelierIcon name={online?"check":"blocked"}/>{online?"Rete campus collegata":"Rete campus scollegata"}</span>
+          {room.halt>0&&<span><AtelierIcon name="clock"/>Fermo · {room.halt} sett.</span>}
+        </div>
+        <div className="aurelia-room-indicators">
+          <div>
+            <span className="aurelia-room-meter-label"><AtelierIcon name="reactor"/>Macchinari</span>
+            <strong>{operational}/{installed}</strong>
+            <small>operativi / installati</small>
+            <span className="aurelia-room-meter" aria-hidden="true"><i style={{width:installed?100*operational/installed+"%":"0%"}}/></span>
+          </div>
+          <div>
+            <span className="aurelia-room-meter-label"><AtelierIcon name="build"/>Postazioni</span>
+            <strong>{installed}/{anchorsOf(room)}</strong>
+            <small>occupate</small>
+            <span className="aurelia-room-meter" aria-hidden="true"><i style={{width:100*installed/Math.max(1,anchorsOf(room))+"%"}}/></span>
+          </div>
+          {def.role ? (
+            <div>
+              <span className="aurelia-room-meter-label"><AtelierIcon name="staff"/>Personale</span>
+              <strong>{crew.length}/{slotsFor(room)}</strong>
+              <small>{arrived} presenti</small>
+              <span className="aurelia-room-meter" aria-hidden="true"><i style={{width:100*crew.length/Math.max(1,slotsFor(room))+"%"}}/></span>
+            </div>
+          ) : room.type==="power" ? (
+            <div>
+              <span className="aurelia-room-meter-label"><AtelierIcon name="utilities"/>Energia</span>
+              <strong>+{suppliedKw} kW</strong>
+              <small>{powerActive?"erogata":"sospesa"}</small>
+              <span className="aurelia-room-meter" aria-hidden="true"><i style={{width:Math.min(100,100*suppliedKw/maxPossibleKw)+"%"}}/></span>
+            </div>
+          ) : (
+            <div>
+              <span className="aurelia-room-meter-label"><AtelierIcon name="quality"/>Comfort</span>
+              <strong>{comfort.score}/100</strong>
+              <small>{comfort.workMoraleLift>0?`+${comfort.workMoraleLift} morale`:"base"}</small>
+              <span className="aurelia-room-meter" aria-hidden="true"><i style={{width:comfort.score+"%"}}/></span>
+            </div>
+          )}
+        </div>
+      </section>
 
-      {room.type !== "hq" ? (
-        <button type="button" className="min-h-11 rounded-full border border-line text-mist hover:text-red-500 hover:border-red-400 transition-colors" onClick={() => { soundCash(); const result = removeRoom(game, id); apply(result); if (typeof result !== "string") close(); }}>
-          Smonta il guscio vuoto
-        </button>
-      ) : null}
-      </section></details>
-      <details className="aurelia-room-about"><summary>Informazioni sulla stanza</summary><p className="mt-2 text-sm text-mist">{def.blurb}</p><p className="mt-1 text-xs text-mist">Copertura qualità campus: {Math.round(coverage(game))}.</p>{onGlossary&&<GlossaryLink term="copertura" label="Cos'è copertura / affidabilità?" onOpen={onGlossary}/>}</details>
+      <nav className="aurelia-room-shortcuts" role="tablist" aria-label="Sezioni della stanza">
+        {tabs.map(({id:tabId,testId,label,icon:Icon,badge,alert})=>{
+          const active=activeTab===tabId;
+          return (
+            <button
+              key={tabId}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              aria-label={label}
+              data-testid={testId}
+              onClick={()=>{
+                soundClick();
+                setActiveTab(tabId);
+                const body=panelRef.current?.closest(".aurelia-sheet-body");
+                if(body)body.scrollTop=0;
+              }}
+            >
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true"/>
+              <span>{label}</span>
+              {badge&&<em className="aurelia-tab-badge">{badge}</em>}
+              {alert&&<i className="aurelia-tab-dot" data-tone={attention?"warning":"info"} aria-hidden="true"/>}
+            </button>
+          );
+        })}
+      </nav>
+
+      {activeTab==="ops" && (
+        <div className="aurelia-tab-panel grid gap-2.5" role="tabpanel" aria-label="Operativa">
+          {!online&&<div data-testid="room-connection" className="aurelia-room-subcard text-sm">{connection?.length?<><p>Servono {connection.length} tratti di corridoio per raggiungere la direzione.</p><button data-testid="connect-room" type="button" disabled={game.cash<8000} className="aurelia-game-btn is-upgrade mt-2 w-full" onClick={()=>{const p=connection[0]!;apply(placeCorridor(game,p.c,p.r));}}>Costruisci prossimo tratto · 8.000 €</button></>:<p>Non c’è un percorso libero nel lotto. Ricolloca la stanza oppure libera spazio.</p>}</div>}
+          {onShowRoutes&&<AtelierCommand data-testid="show-line-routes" glyph="campus" className="min-h-11" onClick={onShowRoutes}>Percorsi sulla mappa</AtelierCommand>}
+          {room.type==="classroom"&&<Classroom key={id} game={game} room={room} apply={apply}/>}
+          <RoomAccessPanel key={id+"-access"} game={game} room={room} apply={apply} visit={roomId=>onDiagnosticNavigate({kind:"room",roomId,label:"Apri stanza"})}/>
+          <ArrivalPlanner game={game} room={room} apply={apply}/>
+          <QcQualityPanel game={game} room={room} apply={apply}/>
+          <RenewalCalendar game={game} room={room}/>
+          <CampusServices game={game} room={room} apply={apply}/>
+          <WellnessSocialPanel game={game} room={room} apply={apply}/>
+          <ShiftPanel game={game} room={room} apply={apply}/>
+          <InfrastructurePanel game={game} room={room} apply={apply}/>
+          {(room.type==="lounge"||room.type==="canteen"||room.type==="cafe")&&<WelfareService apply={apply} game={game} room={room}/>}
+
+          {def.role ? (
+            <section data-testid="room-crew-section" aria-label="Personale" className="aurelia-inspector-section grid gap-2">
+              <h3 className="aurelia-section-title"><Users className="h-4 w-4"/> Personale <span>{crew.length}/{slotsFor(room)}</span></h3>
+              {crew.length===0&&free.length===0&&<p className="text-sm text-mist">Nessun addetto disponibile. Puoi assumere personale dalla sezione Staff.</p>}
+              {crew.map((s) => (
+                <div key={s.id} className="aurelia-crew-row">
+                  <span className="aurelia-crew-avatar"><PersonnelPortrait game={game} member={s}/></span>
+                  <span className="min-w-0 flex-1">
+                    <button type="button" className="aurelia-crew-name min-h-9 text-left text-teal" data-testid={"inspect-staff-"+s.id} onClick={()=>onStaff(s.id)}>{s.name}</button>
+                    <span className="block text-xs text-mist">{TRAIT_LABEL[s.trait]} · abilità {s.skill}</span>
+                    <span data-testid={"room-staff-state-"+s.id} data-pose={presentations.get(s.id)?.pose??"idle"} className="aurelia-crew-state">{poseLabels[presentations.get(s.id)?.pose??"idle"]}</span>
+                  </span>
+                  <button type="button" className="aurelia-game-btn is-secondary aurelia-btn-compact" data-testid={`unassign-${s.role}`} onClick={() => { soundClick(); apply(assign(game, s.id, null)); }}>
+                    Togli
+                  </button>
+                </div>
+              ))}
+              {free.map((s) => (
+                <button key={s.id} data-testid={`assign-${s.role}`} type="button" className={`aurelia-game-btn is-assign w-full justify-start text-left ${status.title==="Manca il personale"&&!game.guideHidden?"is-highlighted":""}`} onClick={() => { soundClick(); apply(assign(game, s.id, id)); }}>
+                  <Plus className="h-4 w-4 shrink-0" aria-hidden="true"/>
+                  <span>Assegna {s.name} · {TRAIT_LABEL[s.trait]}</span>
+                </button>
+              ))}
+            </section>
+          ) : null}
+
+          <section data-testid="room-equipment-section" aria-label="Attrezzature" className="aurelia-inspector-section grid gap-2">
+            <h3 className="aurelia-section-title"><Box className="h-4 w-4"/> Attrezzature <span>{installed}/{room.slots.length}</span></h3>
+            {qcCapacity&&<div data-testid="qc-capacity-dossier" className="aurelia-service-context"><strong>Capacità del laboratorio</strong><p className="text-sm">{room.w*room.h} caselle · {qcCapacity.current} postazioni{room.qcFlexibleStations?" · layout esteso attivo":` · fino a ${qcCapacity.target} con layout esteso`}</p><small>Due bilance o due HPLC solo nel QC esteso. Capacità nominale in lotti equivalenti/settimana.</small>
+              <div className="aurelia-room-indicators" data-testid="qc-capacity-balance">
+                <div><span>Strumenti</span><strong data-testid="qc-station-capacity">{capacityLabel(stationCapacity)}</strong><small>{qcBudget?.stations.length??0} attivi</small></div>
+                <div><span>Analisti</span><strong data-testid="qc-analyst-capacity">{capacityLabel(analystCapacity)}</strong><small>{qcBudget?.analysts.length??0} assegnati</small></div>
+                <div><span>Capacità utile</span><strong data-testid="qc-effective-capacity">{capacityLabel(qcBudget?.capacity??0)}</strong><small>limite combinato</small></div>
+              </div><p data-testid="qc-capacity-bottleneck" className="text-xs text-mist">{!online?"Collega il laboratorio.":room.halt>0?"Laboratorio fermo.":stationCapacity===0?"Nessuno strumento di controllo attivo.":analystCapacity===0?"Assegna un analista.":stationCapacity<analystCapacity-.001?"Collo di bottiglia: strumenti.":analystCapacity<stationCapacity-.001?"Collo di bottiglia: analisti.":"Capacità bilanciate."} La resa settimanale dipende anche da arrivo, riposo e ordini.</p>{onGlossary&&<div><GlossaryLink term="capacita-qc" label="Come funziona la capacità QC?" onOpen={onGlossary}/></div>}{!room.qcFlexibleStations&&<><AtelierCommand data-testid="enable-qc-capacity" disabled={!!qcCapacity.block} onClick={()=>apply(enableQcCapacity(game,id))}>Attiva capacità estesa</AtelierCommand>{qcCapacity.block&&<p className="text-xs text-mist">{qcCapacity.block}</p>}</>}</div>}
+            {room.slots.length>0&&<p className="atelier-slot-hint">Tocca una postazione con + o un macchinario nel campus 3D.</p>}
+            {room.slots.map((slot, index) => {
+              const item = slot.item;
+              if (!item) {
+                const open = pick === index;
+                return (
+                  <div key={index} className="aurelia-gear-slot is-empty" data-selected={open}>
+                    <button data-testid={`gear-slot-${index}`} type="button" aria-label={`Posto ${index+1} · ${open?"scegli qui sotto":"tocca per arredare"}`} aria-expanded={open} className={`aurelia-empty-slot-btn ${status.title==="Manca l'attrezzatura"&&!game.guideHidden?"is-highlighted":""}`} onClick={() => { soundClick(); onPick(open ? null : index); }}>
+                      <span className="aurelia-empty-slot-plus" aria-hidden="true"><Plus className="h-4 w-4"/></span>
+                      <span className="min-w-0 text-left">
+                        <strong className="block text-sm text-ink">Postazione {index + 1}</strong>
+                        <span className="block text-xs text-mist">{open ? "Seleziona un macchinario" : "Installa attrezzatura"}</span>
+                      </span>
+                    </button>
+                    {open ? equipmentMoveDraft?.install&&equipmentMoveDraft.index===index?<EquipmentLayoutEditor game={game} room={room} index={index} apply={apply} install={equipmentMoveDraft.install} draft={equipmentMoveDraft.pose} onDraft={pose=>onEquipmentMoveDraft(pose?{...equipmentMoveDraft,pose}:null)}/>:<GearChoices game={game} roomType={room.type} roomId={id} index={index} apply={apply} onPreview={onEquipmentPreview} onPlace={manualEquipmentRoom(game,room)?(defId,mat)=>{const pose=equipmentPose(room,index,campusNavigation(game).doors.get(id));if(pose)onEquipmentMoveDraft({roomId:id,index,pose,install:{defId,mat}});}:undefined}/> : null}
+                  </div>
+                );
+              }
+              const spec = gearDef(item.defId);
+              const on = gearOn(game, id, index);
+              const gearState=!online?"Scollegata":room.halt>0?"In pausa":!on?"Senza corrente":gearOperational(game,id,index)?"Operativa":item.defId==="portacampioni"||item.defId==="smistatore"||item.defId==="autoverifica"?"Verifica strumenti e analisti":"In attesa di personale";
+              const selected=pick===index,upgradeBlock=canUpgradeGear(game,id,index);
+              const upgradeNote=item.level<spec.maxLevel?gearUpgradeNote(item,room):null;
+              const kwValue=spec.supply>0?`+${spec.supply*item.level*(spec.id==="trasformatore"?room.level:1)} kW`:spec.kw>0?`${spec.id==="reattore"?2+item.level:spec.kw} kW`:"0 kW";
+              const gearTitle=item.defId === "reattore" && item.level === 2 ? "Reattore 50 L" : item.defId === "reattore" && item.level === 3 ? "Reattore 200 L" : spec.name;
+              return (
+                <div key={index} className="aurelia-gear-slot is-equipped" data-testid={`installed-gear-${index}`} data-selected={selected} data-state={gearState==="Operativa"?"ready":"waiting"}>
+                  <button type="button" className="aurelia-gear-head-btn" data-testid={`gear-slot-${index}`} aria-pressed={selected} onClick={()=>{soundClick();onPick(selected?null:index);}}>
+                    <GearThumb id={item.defId} name={spec.name} level={item.level} maxLevel={spec.maxLevel} testId={`installed-gear-thumb-${index}`}/>
+                    <div className="min-w-0 grid gap-1 text-left">
+                      <div className="flex items-center justify-between gap-1.5 min-w-0">
+                        <span className="aurelia-room-kicker truncate">Postazione {index+1}{selected?" · Attiva":""}</span>
+                        <span className="aurelia-gear-state">{gearState}</span>
+                      </div>
+                      <strong className="aurelia-gear-title">{gearTitle}{item.mat ? ` · ${MAT_LABEL[item.mat]}` : ""}</strong>
+                      <div className="aurelia-gear-pips" aria-label={`Livello ${item.level} di ${spec.maxLevel}`}>
+                        {Array.from({length:spec.maxLevel},(_,pip)=><i key={pip} data-filled={pip<item.level?"true":"false"}/>)}
+                      </div>
+                      <div className="aurelia-gear-facts">
+                        <span><Zap className="h-3 w-3 shrink-0" aria-hidden="true"/>{kwValue}</span>
+                        <span>{euro(spec.upkeep*item.level)}/sett.</span>
+                      </div>
+                    </div>
+                  </button>
+                  {upgradeNote&&(
+                    <div className="aurelia-gear-upgrade-callout" data-testid="gear-upgrade-note">
+                      <TrendingUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>
+                      <span>{/^Liv\./i.test(upgradeNote)?upgradeNote:<><strong>Liv. {item.level+1}:</strong> {upgradeNote}</>}</span>
+                    </div>
+                  )}
+                  {selected&&<p className="text-xs text-mist px-0.5">{gearNote(item.defId)}</p>}
+                  {selected&&manualEquipmentRoom(game,room)&&<EquipmentLayoutEditor key={room.id+":"+index} game={game} room={room} index={index} apply={apply} draft={equipmentMoveDraft?.index===index?equipmentMoveDraft.pose:null} onDraft={(pose:FloorPose|null)=>onEquipmentMoveDraft(pose?{roomId:room.id,index,pose}:null)}/> }
+                  {selected&&<div data-testid="installed-gear-details" className="atelier-installed-details">
+                    <div><span>Manutenzione attuale</span><strong>{euro(spec.upkeep*item.level)}/sett.</strong></div>
+                    <div><span>Stato</span><strong>{gearState}</strong></div>
+                    {item.defId!=="scrivania"&&<div><span>Valore di vendita</span><strong>{euro(Math.round(spec.cost*item.level*.4))}</strong></div>}
+                    {item.level<spec.maxLevel&&upgradeBlock&&<p>{upgradeBlock}</p>}
+                  </div>}
+                  <div className="aurelia-gear-actions">
+                    {item.level < spec.maxLevel ? (
+                      <button type="button" disabled={!!upgradeBlock} title={upgradeBlock??undefined} className="aurelia-game-btn is-upgrade flex-1" onClick={() => { apply(upgradeGear(game, id, index)); }}>
+                        <span>{item.defId==="bilancia"?"Calibra":"Potenzia"} · {euro(upgradeGearCost(item))}</span>
+                      </button>
+                    ) : (
+                      <span className="aurelia-gear-max-badge flex-1">Livello massimo</span>
+                    )}
+                    {item.defId !== "scrivania" ? (
+                      item.idea&&saleIdea===item.idea.id?<div className="grid gap-1 text-sm w-full" role="group" aria-label="Conferma vendita">
+                        <strong>Vendendo la lavagna perderai la proposta per {item.idea.indication}.</strong>
+                        <div className="flex gap-2">
+                          <button type="button" className="aurelia-game-btn is-secondary flex-1" onClick={()=>setSaleIdea(null)}>Annulla</button>
+                          <button type="button" className="aurelia-game-btn is-danger flex-1" onClick={()=>{apply(removeGear(game,id,index,saleIdea));setSaleIdea(null);}}>Vendi</button>
+                        </div>
+                      </div>:<button type="button" className="aurelia-game-btn is-danger aurelia-btn-compact" onClick={() => { if(item.idea)setSaleIdea(item.idea.id);else apply(removeGear(game, id, index)); }}>
+                        <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>
+                        <span>Vendi</span>
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+        </div>
+      )}
+
+      {activeTab==="decor" && (
+        <div className="aurelia-tab-panel" role="tabpanel" aria-label="Decoro">
+          <RoomDecorPanel key={id+"-decor"} game={game} room={room} apply={apply} onGlossary={onGlossary} embedded/>
+        </div>
+      )}
+
+      {activeTab==="dev" && (
+        <section data-testid="room-development-section" aria-label="Sviluppo stanza" role="tabpanel" className="aurelia-tab-panel aurelia-inspector-section grid gap-3">
+          <div className="aurelia-room-subcard grid gap-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <strong className="text-sm text-ink">Livello stanza</strong>
+              <span className="aurelia-room-level">{room.level}/3</span>
+            </div>
+            <div className="aurelia-level-steps" aria-label={`Livello ${room.level} di 3`}>
+              {[1,2,3].map(lvl=>(
+                <div key={lvl} className="aurelia-level-step" data-state={lvl<room.level?"done":lvl===room.level?"current":"locked"}>
+                  <span>Liv. {lvl}</span>
+                </div>
+              ))}
+            </div>
+            {room.level < 3 ? (
+              <>
+                <p className="text-xs text-mist">{roomLevelNote(room.type,room.level)}</p>
+                <button type="button" className="aurelia-game-btn is-gold w-full" onClick={() => { soundLevelUp(); apply(upgradeRoom(game, id)); }}>
+                  Livello stanza {room.level + 1} · {euro(upgradeRoomCost(room))}
+                </button>
+              </>
+            ) : (
+              <span className="aurelia-gear-max-badge">Livello massimo raggiunto</span>
+            )}
+          </div>
+          {def.expand && !room.expanded ? (
+            <div className="aurelia-room-subcard grid gap-2">
+              <strong className="text-sm text-ink">Ampliamento rapido</strong>
+              <p className="text-xs text-mist">Aggiunge superficie e nuove postazioni attrezzabili mantenendo i macchinari già installati.</p>
+              <button type="button" data-testid="expand-furnished-room" disabled={!!expansionBlock} className="aurelia-game-btn is-secondary w-full" onClick={() => { const result=expandRoom(game,id);apply(result);if(typeof result!=="string")soundClick(); }}>
+                Allarga · {euro(Math.round(def.shell * 0.7))}{expansionBlock ? ` · ${expansionBlock}` : ""}
+              </button>
+            </div>
+          ) : null}
+          {room.type === "qc" && qcRoomCapacity(game,room)>0 ? (
+            <div className="aurelia-room-subcard grid gap-2">
+              <strong className="text-sm text-ink">Audit qualità</strong>
+              <p className="text-xs text-mist">Verifica ispettiva straordinaria per rafforzare la reputazione del campus.</p>
+              <button type="button" className="aurelia-game-btn is-upgrade w-full" onClick={() => { soundSuccess(); apply(audit(game)); }}>
+                Audit · 40 mila €
+              </button>
+            </div>
+          ) : null}
+        </section>
+      )}
+
+      {activeTab==="layout" && (
+        <section data-testid="room-layout-section" aria-label="Disposizione stanza" role="tabpanel" className="aurelia-tab-panel aurelia-inspector-section grid gap-3">
+          {room.type!=="hq"&&<div className="aurelia-room-subcard"><RoomDoorEditor key={room.id} game={game} room={room} apply={apply}/></div>}
+          {roomResizeAvailable(game,room)&&<div className="aurelia-room-subcard"><RoomResizeEditor key={[room.id,room.c,room.r,room.w,room.h].join(":")} game={game} room={room} apply={apply} draft={resizeDraft?.target??null} onDraft={target=>onResizeDraft(target?{roomId:room.id,target}:null)}/></div>}
+          <div className="aurelia-room-subcard grid gap-2">
+            <strong className="text-sm text-ink">Riposizionamento</strong>
+            <button type="button" className="aurelia-game-btn is-secondary w-full" onClick={() => { soundClick(); onStartMove?.(id); close(); }}>
+              <Move className="h-4 w-4 text-teal shrink-0" aria-hidden="true"/>
+              <span>Sposta stanza sulla mappa</span>
+            </button>
+          </div>
+          {room.type !== "hq" ? (
+            <div className="aurelia-danger-card grid gap-2">
+              <strong className="text-sm">Demolizione</strong>
+              <p className="text-xs">Rimuovi la stanza solo quando è vuota e scollegata da lavorazioni attive.</p>
+              <button type="button" className="aurelia-game-btn is-danger w-full" onClick={() => { soundCash(); const result = removeRoom(game, id); apply(result); if (typeof result !== "string") close(); }}>
+                <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true"/>
+                <span>Smonta il guscio vuoto</span>
+              </button>
+            </div>
+          ) : null}
+        </section>
+      )}
+
+      {activeTab==="info" && (
+        <section data-testid="room-info-section" aria-label="Informazioni e analisi" role="tabpanel" className="aurelia-tab-panel aurelia-inspector-section grid gap-3">
+          {diagnostics.length>0 ? (
+            <section data-testid="room-diagnostics" className="aurelia-service-context aurelia-diagnostics grid gap-2">
+              <h3 className="aurelia-section-title">Diagnosi operativa</h3>
+              {diagnostics.map(d=>(
+                <div key={d.code} data-testid={"room-issue-"+d.code} data-severity={d.severity} className="aurelia-diagnostic">
+                  <span className="aurelia-diagnostic-kind">{d.severity==="blocked"?"Blocco":d.severity==="warning"?"Attenzione":"Ottimizzazione"}</span>
+                  <strong>{d.title}</strong>
+                  <p>{d.detail}</p>
+                  {d.action&&<button type="button" className="aurelia-room-primary" onClick={()=>resolveDiagnostic(d.action!)}>{d.action.label}<span aria-hidden="true">→</span></button>}
+                </div>
+              ))}
+            </section>
+          ) : (
+            <div className="aurelia-all-clear-card">
+              <AtelierIcon name="check"/>
+              <div>
+                <strong>Stanza operativa</strong>
+                <small>Nessun problema rilevato.</small>
+              </div>
+            </div>
+          )}
+          <div className="aurelia-room-subcard grid gap-2">
+            <h3 className="aurelia-section-title">Attività e rendimento</h3>
+            <div className="aurelia-analysis-body">
+              <RoomServiceContext game={game} room={room} apply={apply}/>
+              <RoomSupplyPanel game={game} room={room} visit={roomId=>onDiagnosticNavigate({kind:"room",roomId,label:"Apri stanza"})}/>
+              <RoomPerformance game={game} room={room}/>
+            </div>
+          </div>
+          <div data-testid="room-about" className="aurelia-room-dossier-card grid gap-1.5">
+            <strong className="text-sm text-ink">Scheda stanza</strong>
+            <p className="text-sm text-mist">{def.blurb}</p>
+            <p className="text-xs text-mist">Copertura qualità campus: <strong>{Math.round(coverage(game))}</strong>.</p>
+            {onGlossary&&<div><GlossaryLink term="copertura" label="Cos'è copertura / affidabilità?" onOpen={onGlossary}/></div>}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

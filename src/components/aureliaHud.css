@@ -878,90 +878,270 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
 .aurelia-shell .aurelia-feedback .aurelia-milestone-growth{grid-column:2/4;display:flex;justify-content:center;align-items:center;gap:6px;min-height:44px;padding:4px 8px;border:1px solid #ad8d56;background:linear-gradient(#ead7a4,#c4a164);color:#284438;font-size:12px;font-weight:750}
 @media(orientation:landscape) and (max-height:420px){.aurelia-shell .aurelia-feedback[data-milestone="first-delivery"]{width:min(350px,calc(100% - 16px));gap:4px 6px}.aurelia-shell .aurelia-milestone-caption{display:none}}
 
-/* M4b.4.5 — AAA mobile bottom sheet (3 heights), sticky section tabs, crisp gear & staff cards. */
+/* M4b.4.6 — Structural AAA mobile tycoon room UI: seamless cap, true 5 tabs, tactile buttons, 3D gear cards. */
 .aurelia-shell .aurelia-sheet-grip-bar{
- display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
- width:100%;min-height:30px;padding:6px 12px 4px;border:0;cursor:ns-resize;touch-action:none;
- background:linear-gradient(180deg,#244848 0%,#1d3c3c 100%);
- border-bottom:1px solid rgba(217,175,103,.24);color:#e9d6a6;
+ display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;
+ width:100%;min-height:22px;padding:7px 12px 2px;border:0;cursor:ns-resize;touch-action:none;
+ background:#1d3c3c;color:#dfd0a3;
 }
 .aurelia-shell .aurelia-sheet-grip-bar:focus-visible{outline:2px solid #d9af67;outline-offset:-2px}
-.aurelia-shell .aurelia-sheet-grip{display:block;width:42px;height:4px;border-radius:999px;background:rgba(233,214,166,.78);margin:0}
-.aurelia-shell .aurelia-sheet-grip-label{font-size:9.5px;font-weight:750;letter-spacing:.07em;text-transform:uppercase;line-height:1;opacity:.92}
+.aurelia-shell .aurelia-sheet-grip{display:block;width:40px;height:4px;border-radius:999px;background:rgba(233,214,166,.78);margin:0}
+.aurelia-shell .aurelia-sheet-grip-label{font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;line-height:1;opacity:.88}
 .aurelia-shell .aurelia-sheet-header{
- background:linear-gradient(180deg,#1d3c3c 0%,#173133 100%);
- border-bottom:1px solid rgba(217,175,103,.38);
- padding:7px 12px;
+ background:linear-gradient(180deg,#1d3c3c 0%,#152d2f 100%);
+ border:0;border-bottom:2px solid #c9a15b;border-radius:0;
+ padding:5px 12px 8px;
 }
-.aurelia-shell .aurelia-sheet-header h2{font-size:19px;font-weight:750;letter-spacing:-.015em;color:#fff8e6}
+.aurelia-shell .aurelia-sheet-header h2{font-size:19px;font-weight:800;letter-spacing:-.015em;color:#fff8e6}
 .aurelia-shell .aurelia-sheet-header p{font-size:11px;color:#c2d7cf}
-.aurelia-shell .aurelia-sheet-body{padding:10px 11px 16px;background:linear-gradient(180deg,#f5f2e6 0%,#edeade 100%)}
+.aurelia-shell .aurelia-sheet-body{padding:10px 11px 18px;background:#efece0;overflow-x:hidden}
 
 @media (orientation:landscape) and (max-height:600px){
  .aurelia-shell .aurelia-sheet-grip-bar{display:none}
+ .aurelia-shell .aurelia-sheet-header{padding:5px 9px}
 }
 
 @media (max-width:767px) and (orientation:portrait){
  .aurelia-shell [data-testid="campus-inspector"]{
-  border-radius:18px 18px 0 0;border-bottom:0;border-color:#53736b;
-  box-shadow:0 -8px 28px rgba(13,34,36,.36);
+  border-radius:20px 20px 0 0;border:2px solid #3f665f;border-bottom:0;
+  box-shadow:0 -10px 30px rgba(10,28,30,.42);
   transition:height .24s cubic-bezier(.22,1,.36,1),max-height .24s cubic-bezier(.22,1,.36,1);
  }
  .aurelia-shell [data-testid="campus-inspector"][data-collapsed="false"]{max-height:min(42%,330px)}
- .aurelia-shell [data-testid="campus-inspector"][data-sheet-size="tall"]{height:86%;max-height:86%}
- .aurelia-shell [data-testid="campus-inspector"][data-sheet-size="tall"] .aurelia-room-shortcuts{position:sticky;top:-8px;z-index:6}
- .aurelia-shell [data-testid="campus-inspector"][data-sheet-size="tall"] .aurelia-sheet-body{scroll-padding-top:60px}
+ .aurelia-shell [data-testid="campus-inspector"][data-sheet-size="tall"]{height:92%;max-height:92%}
+ .aurelia-shell [data-testid="campus-inspector"][data-sheet-size="tall"] .aurelia-room-shortcuts{
+  position:sticky;top:0;z-index:8;
+  margin:0;padding:5px;border-radius:13px;
+  border:1.5px solid #bfd0c1;background:#e3e8db;
+  box-shadow:0 -12px 0 #efece0,0 4px 10px rgba(21,45,47,.10);
+ }
+ .aurelia-shell [data-testid="campus-inspector"][data-sheet-size="tall"] .aurelia-sheet-body{padding-top:8px;scroll-padding-top:64px}
  .aurelia-shell [data-testid="campus-inspector"][data-sheet-size="half"] .aurelia-equipment-plan{max-height:172px}
  .aurelia-shell [data-testid="campus-inspector"][data-collapsed="true"] .aurelia-sheet-grip-label{display:none}
- .aurelia-shell [data-testid="campus-inspector"][data-collapsed="true"] .aurelia-sheet-grip-bar{min-height:20px;padding:6px 12px 2px}
- .aurelia-shell .aurelia-stage:has([data-testid="campus-inspector"][data-sheet-size="tall"]) .atelier-camera-tray{opacity:0;pointer-events:none}
- .aurelia-shell .aurelia-stage .atelier-camera-tray{transition:opacity .18s ease}
- .aurelia-shell .aurelia-sheet-header{padding:6px 10px}
+ .aurelia-shell [data-testid="campus-inspector"][data-collapsed="true"] .aurelia-sheet-grip-bar{min-height:18px;padding:6px 12px 2px}
+ .aurelia-shell .aurelia-stage:has([data-testid="campus-inspector"][data-sheet-size="tall"]) .atelier-camera-tray,
+ .aurelia-shell .aurelia-stage:has([data-testid="campus-inspector"][data-sheet-size="tall"]) [data-testid="campus-tools"]{opacity:0;pointer-events:none}
+ .aurelia-shell .aurelia-stage .atelier-camera-tray,
+ .aurelia-shell .aurelia-stage [data-testid="campus-tools"]{transition:opacity .18s ease}
+ .aurelia-shell .aurelia-sheet-header{padding:4px 10px 7px}
  .aurelia-shell .aurelia-sheet-header h2{font-size:18px}
- .aurelia-shell .aurelia-sheet-body{padding:8px 10px 20px}
+ .aurelia-shell .aurelia-sheet-body{padding:8px 10px 22px}
 }
 @media(prefers-reduced-motion:reduce){
- .aurelia-shell [data-testid="campus-inspector"],.aurelia-shell .aurelia-stage .atelier-camera-tray{transition:none}
+ .aurelia-shell [data-testid="campus-inspector"],
+ .aurelia-shell .aurelia-stage .atelier-camera-tray,
+ .aurelia-shell .aurelia-stage [data-testid="campus-tools"]{transition:none}
 }
 
-/* Segmented room tab bar (sticky only when sheet has ample height) */
+/* Compact hero status card inside RoomPanel */
+.aurelia-shell .aurelia-room-panel-v2 .aurelia-room-status{
+ border-radius:14px;border:1.5px solid #c2d2c3;padding:9px 10px;
+ background:linear-gradient(180deg,#fffef9 0%,#eef3e8 100%);
+ box-shadow:0 2px 0 rgba(21,45,47,.08);
+}
+.aurelia-shell .aurelia-room-panel-v2 .aurelia-room-indicators{gap:5px}
+.aurelia-shell .aurelia-room-panel-v2 .aurelia-room-indicators>div{
+ border:1px solid #d0ddd0;border-radius:10px;padding:6px 7px;background:#ffffff;
+}
+.aurelia-shell .aurelia-room-panel-v2 .aurelia-room-indicators strong{font-size:17px;line-height:1.1}
+.aurelia-shell .aurelia-room-panel-v2 .aurelia-room-indicators small{font-size:9.5px}
+
+/* True 5-tab segmented game bar */
 .aurelia-shell .aurelia-room-shortcuts{
- position:static;
- display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;
- padding:5px 4px;margin:-2px -2px 2px;
- border-radius:12px;border:1px solid #c3d3c5;
- background:rgba(244,242,232,.95);backdrop-filter:blur(6px);
- box-shadow:0 3px 10px rgba(23,49,51,.09);
+ position:static;display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;
+ padding:5px;margin:0;border-radius:13px;border:1.5px solid #bfd0c1;
+ background:#e3e8db;box-shadow:inset 0 1px 2px rgba(20,44,44,.08);
 }
 @media (min-width:768px) and (min-height:620px){
- .aurelia-shell .aurelia-room-shortcuts{position:sticky;top:-10px;z-index:6}
- .aurelia-shell .aurelia-sheet-body{scroll-padding-top:60px}
+ .aurelia-shell .aurelia-room-shortcuts{
+  position:sticky;top:0;z-index:8;
+  margin:0;padding:5px;border-radius:13px;
+  border:1.5px solid #bfd0c1;background:#e3e8db;
+  box-shadow:0 -12px 0 #efece0,0 4px 10px rgba(21,45,47,.10);
+ }
+ .aurelia-shell .aurelia-sheet-body{scroll-padding-top:64px}
 }
 .aurelia-shell .aurelia-room-shortcuts::-webkit-scrollbar{display:none}
 .aurelia-shell .aurelia-room-panel-v2 .aurelia-room-shortcuts button{
- flex:1 0 auto;flex-direction:row;gap:4px;min-height:40px;padding:0 10px;
- border-radius:9px;border:1px solid #c9d7ca;background:#eef2e8;
- font-size:11.5px;font-weight:750;color:#244a42;white-space:nowrap;
+ position:relative;flex:1 0 auto;flex-direction:row;align-items:center;justify-content:center;gap:4px;
+ min-height:42px;padding:0 9px;border-radius:10px;border:1.5px solid #c5d4c6;
+ background:linear-gradient(180deg,#fffef9,#f0f3e8);color:#244941;
+ font-size:11.5px;font-weight:800;white-space:nowrap;box-shadow:0 2px 0 rgba(30,61,55,.08);
+ transition:transform .1s ease,background .14s ease,border-color .14s ease;
 }
 .aurelia-shell .aurelia-room-panel-v2 .aurelia-room-shortcuts button svg{width:14px;height:14px;color:#287b79;flex:none}
-.aurelia-shell .aurelia-room-panel-v2 .aurelia-room-shortcuts button:active{transform:scale(.97);background:#d6e6da}
+.aurelia-shell .aurelia-room-panel-v2 .aurelia-room-shortcuts button[aria-selected="true"]{
+ background:linear-gradient(180deg,#255751 0%,#193d3a 100%);
+ border-color:#13312f;color:#fff8e6;
+ box-shadow:inset 0 -2px #d9af67,0 2px 0 rgba(19,49,47,.25);
+}
+.aurelia-shell .aurelia-room-panel-v2 .aurelia-room-shortcuts button[aria-selected="true"] svg{color:#f0c975}
+.aurelia-shell .aurelia-room-panel-v2 .aurelia-room-shortcuts button:active{transform:translateY(1px)}
+.aurelia-shell .aurelia-tab-badge{
+ font-style:normal;font-size:10px;font-weight:800;font-variant-numeric:tabular-nums;
+ padding:1px 5px;border-radius:999px;background:#dde7dc;color:#234a41;line-height:1.25;
+}
+.aurelia-shell .aurelia-room-shortcuts button[aria-selected="true"] .aurelia-tab-badge{
+ background:rgba(240,201,117,.22);color:#ffefc2;
+}
+.aurelia-shell .aurelia-tab-dot{
+ position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:999px;
+ background:#3c8f78;border:1.5px solid #fffef9;
+}
+.aurelia-shell .aurelia-tab-dot[data-tone="warning"]{background:#d9623b}
 
-/* Crisp equipment slot cards & status pills */
-.aurelia-shell .aurelia-gear-slot{border-radius:12px;padding:10px;border:1px solid #c4d5c7;background:linear-gradient(180deg,#fffef8,#f3f4e9);box-shadow:0 2px 0 rgba(30,61,55,.08)}
-.aurelia-shell .aurelia-gear-slot.is-empty{border:1.5px dashed #7ba699;background:linear-gradient(180deg,#f3f8f3,#e9f1e9);padding:4px 10px;box-shadow:none}
-.aurelia-shell .aurelia-gear-slot.is-equipped[data-state="ready"]{box-shadow:inset 4px 0 #2f8b6f,0 2px 0 rgba(30,61,55,.08)}
-.aurelia-shell .aurelia-gear-slot.is-equipped[data-state="waiting"]{box-shadow:inset 4px 0 #cf9f48,0 2px 0 rgba(30,61,55,.08)}
-.aurelia-shell .aurelia-gear-state{display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;background:#f7e9ca;color:#7a4e16;font-size:10.5px;font-weight:750}
-.aurelia-shell .aurelia-gear-slot[data-state="ready"] .aurelia-gear-state{background:#d9eee1;color:#1e5d45}
+.aurelia-shell .aurelia-tab-panel{min-width:0}
+.aurelia-shell .aurelia-tab-panel .aurelia-inspector-section{border-top:0;padding-top:2px}
+
+/* Tactile 3D-beveled game buttons */
+.aurelia-shell .aurelia-game-btn{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;
+ min-height:44px;padding:0 14px;border-radius:12px;font-size:13px;font-weight:800;
+ letter-spacing:.005em;cursor:pointer;border:1.5px solid transparent;
+ transition:transform .08s ease,filter .12s ease,box-shadow .08s ease;
+}
+.aurelia-shell .aurelia-game-btn:active:enabled{transform:translateY(2px)}
+.aurelia-shell .aurelia-game-btn:disabled{opacity:.52;cursor:not-allowed;filter:grayscale(.35);box-shadow:none}
+.aurelia-shell .aurelia-btn-compact{min-height:40px;padding:0 11px;font-size:12px;flex:none}
+.aurelia-shell .aurelia-game-btn.is-upgrade{
+ background:linear-gradient(180deg,#2fa374 0%,#1f7c58 100%);
+ border-color:#15583f;color:#fffdf6;
+ box-shadow:inset 0 1px rgba(255,255,255,.32),0 3px 0 #144936;
+}
+.aurelia-shell .aurelia-game-btn.is-upgrade:active:enabled{box-shadow:inset 0 1px rgba(255,255,255,.22),0 1px 0 #144936}
+.aurelia-shell .aurelia-game-btn.is-gold{
+ background:linear-gradient(180deg,#ebd087 0%,#cfa148 100%);
+ border-color:#9e7628;color:#223a32;
+ box-shadow:inset 0 1px rgba(255,255,255,.55),0 3px 0 #8d6923;
+}
+.aurelia-shell .aurelia-game-btn.is-gold:active:enabled{box-shadow:inset 0 1px rgba(255,255,255,.4),0 1px 0 #8d6923}
+.aurelia-shell .aurelia-game-btn.is-danger{
+ background:linear-gradient(180deg,#fff7f5 0%,#fae5e1 100%);
+ border-color:#d89c94;color:#993228;
+ box-shadow:inset 0 1px #fff,0 2px 0 #dfc0bc;
+}
+.aurelia-shell .aurelia-game-btn.is-danger:active:enabled{box-shadow:0 1px 0 #dfc0bc}
+.aurelia-shell .aurelia-game-btn.is-secondary{
+ background:linear-gradient(180deg,#fffef9 0%,#ebf1e6 100%);
+ border-color:#b5c9ba;color:#1d443c;
+ box-shadow:inset 0 1px #fff,0 2px 0 #bfd0c3;
+}
+.aurelia-shell .aurelia-game-btn.is-assign{
+ background:linear-gradient(180deg,#eef8f2 0%,#d9eee1 100%);
+ border-color:#8cc0a4;color:#19533d;
+ box-shadow:inset 0 1px rgba(255,255,255,.65),0 2px 0 #9bc3ad;
+}
+.aurelia-shell .aurelia-game-btn.is-assign.is-highlighted{
+ border-color:#26886a;box-shadow:0 0 0 2px rgba(38,136,106,.24),0 2px 0 #78af96;
+}
+
+/* AAA Equipment cards with 3D thumb, level pips & upgrade callout */
+.aurelia-shell .aurelia-gear-slot{
+ display:grid;gap:8px;border-radius:14px;padding:10px;
+ border:1.5px solid #c2d4c5;background:linear-gradient(180deg,#fffef9,#f3f5ea);
+ box-shadow:inset 0 1px #fff,0 3px 0 rgba(26,57,50,.10);
+}
+.aurelia-shell .aurelia-gear-slot.is-empty{
+ border:2px dashed #7aa899;background:linear-gradient(180deg,#f1f7f2,#e6f0e8);
+ padding:6px 10px;box-shadow:none;
+}
+.aurelia-shell .aurelia-empty-slot-btn{
+ display:flex;align-items:center;gap:10px;width:100%;min-height:48px;
+ background:transparent;border:0;padding:2px;cursor:pointer;
+}
+.aurelia-shell .aurelia-empty-slot-plus{
+ width:34px;height:34px;border-radius:999px;display:grid;place-items:center;flex:none;
+ background:#dceee5;color:#1c6652;border:1.5px solid #88bba7;
+}
+.aurelia-shell .aurelia-empty-slot-btn.is-highlighted .aurelia-empty-slot-plus{
+ background:#237f64;color:#fffdf6;border-color:#195d49;
+}
+.aurelia-shell .aurelia-gear-slot.is-equipped[data-state="ready"]{box-shadow:inset 4px 0 #2b946c,inset 0 1px #fff,0 3px 0 rgba(26,57,50,.10)}
+.aurelia-shell .aurelia-gear-slot.is-equipped[data-state="waiting"]{box-shadow:inset 4px 0 #d49b3d,inset 0 1px #fff,0 3px 0 rgba(26,57,50,.10)}
+.aurelia-shell .aurelia-gear-head-btn{
+ display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center;
+ width:100%;background:transparent;border:0;padding:0;cursor:pointer;text-align:left;
+}
+.aurelia-shell .aurelia-gear-thumb{
+ position:relative;width:64px;height:64px;border-radius:12px;overflow:hidden;
+ display:grid;place-items:center;flex:none;
+ border:1.5px solid #b8cec0;
+ background:radial-gradient(circle at 32% 28%,#ffffff 0%,#e7f1ea 68%,#cfe3d7 100%);
+}
+.aurelia-shell .aurelia-gear-thumb img{width:100%;height:100%;object-fit:contain;display:block}
+.aurelia-shell .aurelia-gear-lvl-pill{
+ position:absolute;bottom:2px;right:2px;border-radius:6px;padding:1px 4px;
+ font-size:8.5px;font-weight:850;letter-spacing:.03em;font-variant-numeric:tabular-nums;
+ background:#173435e8;color:#ffefc2;line-height:1.25;
+}
+.aurelia-shell .aurelia-gear-title{font-size:15px;font-weight:800;color:#173733;line-height:1.18;overflow-wrap:anywhere}
+.aurelia-shell .aurelia-gear-state{
+ display:inline-flex;align-items:center;flex:none;padding:2px 7px;border-radius:999px;
+ background:#f8e8c5;color:#7a4e14;font-size:10px;font-weight:800;
+}
+.aurelia-shell .aurelia-gear-slot[data-state="ready"] .aurelia-gear-state{background:#d7eee0;color:#1a5c42}
+.aurelia-shell .aurelia-gear-pips{display:flex;gap:4px;align-items:center;margin:1px 0}
+.aurelia-shell .aurelia-gear-pips i{display:block;flex:1;max-width:28px;height:6px;border-radius:999px;background:#d6dfd3;border:1px solid #bfcbbe}
+.aurelia-shell .aurelia-gear-pips i[data-filled="true"]{background:linear-gradient(180deg,#f0cf7d,#c99a3e);border-color:#9b7426}
+.aurelia-shell .aurelia-gear-facts{display:flex;flex-wrap:wrap;gap:6px;font-size:11px;font-weight:750;color:#35594f;font-variant-numeric:tabular-nums}
+.aurelia-shell .aurelia-gear-facts span{display:inline-flex;align-items:center;gap:2px;background:#e8efe5;border-radius:6px;padding:1px 6px}
+.aurelia-shell .aurelia-gear-upgrade-callout{
+ display:flex;align-items:flex-start;gap:6px;padding:7px 9px;border-radius:10px;
+ background:#eaf5ee;border:1px solid #b3d5c0;color:#1c533f;font-size:11.5px;line-height:1.3;
+}
+.aurelia-shell .aurelia-gear-upgrade-callout svg{margin-top:1px;color:#238361}
+.aurelia-shell .aurelia-gear-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.aurelia-shell .aurelia-gear-max-badge{
+ display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 12px;
+ border-radius:10px;background:#f4ead0;border:1.5px solid #d4b671;color:#6c4e18;
+ font-size:12px;font-weight:800;
+}
+
+/* Subcards, Level 3-step, Danger zone, All-clear & Info dossier */
+.aurelia-shell .aurelia-room-subcard{
+ border-radius:13px;border:1.5px solid #c3d4c6;padding:11px;
+ background:linear-gradient(180deg,#fffef9,#f4f5ea);
+ box-shadow:0 2px 0 rgba(26,57,50,.08);
+}
+.aurelia-shell .aurelia-level-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.aurelia-shell .aurelia-level-step{
+ display:grid;place-items:center;min-height:36px;border-radius:10px;
+ font-size:12px;font-weight:800;border:1.5px solid #cdd7ca;background:#eef0e6;color:#63756d;
+}
+.aurelia-shell .aurelia-level-step[data-state="done"]{background:#d9eee1;border-color:#74b292;color:#1b5a42}
+.aurelia-shell .aurelia-level-step[data-state="current"]{background:linear-gradient(180deg,#f5df9f,#dbb057);border-color:#a57d2b;color:#223a32;box-shadow:0 2px 0 #936f24}
+.aurelia-shell .aurelia-danger-card{
+ border-radius:13px;border:1.5px solid #e0a9a1;padding:11px;
+ background:linear-gradient(180deg,#fff8f6,#f9ebe8);color:#7f2b22;
+}
+.aurelia-shell .aurelia-all-clear-card{
+ display:flex;align-items:center;gap:10px;border-radius:13px;padding:11px 12px;
+ background:#e4f3ea;border:1.5px solid #9cc8ad;color:#1b5940;
+}
+.aurelia-shell .aurelia-all-clear-card strong{display:block;font-size:13.5px;font-weight:800}
+.aurelia-shell .aurelia-all-clear-card small{font-size:11.5px;color:#336a52}
+.aurelia-shell .aurelia-room-dossier-card{
+ border-radius:13px;border:1.5px solid #c9d5c5;padding:11px;background:#faf8ee;
+}
+
+/* Crew rows with compact 3D portraits */
+.aurelia-shell .aurelia-crew-row{
+ display:flex;align-items:center;gap:9px;padding:7px 9px;
+ border-radius:12px;border:1.5px solid #c6d6c8;
+ background:linear-gradient(180deg,#fffef9,#f2f5ea);
+ box-shadow:0 2px 0 rgba(26,57,50,.07);
+}
+.aurelia-shell .aurelia-crew-avatar{width:44px;height:44px;border-radius:10px;overflow:hidden;flex:none;border:1px solid #bfd1c2;background:#e7f0e9;display:grid;place-items:center}
+.aurelia-shell .aurelia-crew-avatar .aurelia-staff-portrait{width:44px;height:44px;border:0;border-radius:0}
+
+/* Vitality bars & staff hero polish */
 .aurelia-shell .aurelia-room-indicators>div[data-level="good"] .aurelia-room-meter i{background:#2d956f}
 .aurelia-shell .aurelia-room-indicators>div[data-level="mid"] .aurelia-room-meter i{background:#d49735}
 .aurelia-shell .aurelia-room-indicators>div[data-level="low"] .aurelia-room-meter i{background:#c54e45}
 .aurelia-shell .aurelia-room-indicators>div[data-level="low"] strong{color:#a1352d}
-
-/* AAA Staff hero & pose pill polish */
 .aurelia-shell .aurelia-staff-context-hero{
  display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;
- background:linear-gradient(135deg,#fffef9,#eaf2e8);border:1px solid #bfd1c2;
+ background:linear-gradient(135deg,#fffef9,#eaf2e8);border:1.5px solid #bfd1c2;
 }
 .aurelia-shell .aurelia-staff-context-pose{
  display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;margin:2px 0;
@@ -972,7 +1152,6 @@ button.aurelia-catalog-card:not(:disabled):hover{border-color:#287b79;background
 .aurelia-shell .aurelia-staff-context-pose[data-pose="blocked"]{background:#f8dcd9;color:#932e27}
 .aurelia-shell .aurelia-staff-context-pose[data-pose="walking"],.aurelia-shell .aurelia-staff-context-pose[data-pose="ready"]{background:#d9ecf0;color:#1e5663}
 .aurelia-shell .aurelia-staff-location{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.aurelia-shell .aurelia-staff-location>div{display:grid;gap:3px;padding:8px;border-radius:10px;background:#faf9f1;border:1px solid #c7d6c8;min-width:0}
+.aurelia-shell .aurelia-staff-location>div{display:grid;gap:3px;padding:8px;border-radius:10px;background:#faf9f1;border:1.5px solid #c7d6c8;min-width:0}
 .aurelia-shell .aurelia-staff-location small{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#546f65}
 .aurelia-shell .aurelia-staff-location strong{font-size:12.5px;color:#1c3d38;overflow-wrap:anywhere}
-

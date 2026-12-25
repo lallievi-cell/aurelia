@@ -152,6 +152,7 @@ async function run(profile){
       assert.equal(await editor.getAttribute("data-active"),original);
       assert.equal((await read(page)).rooms.find(r=>r.id===room.id).doorPreference,undefined);
       result.steps.push("manual-room-door","room-door-3d-match","automatic-door-reset");
+      await inspector.getByTestId("jump-room-equipment-section").click();
     }
     await inspector.getByTestId("gear-slot-0").click();
     await inspector.getByTestId("install-gear-"+gear).click();
