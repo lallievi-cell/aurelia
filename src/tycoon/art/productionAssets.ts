@@ -44,6 +44,11 @@ export const PRODUCTION_ASSETS={
  "carrello-compatto":{room:"warehouse",name:"Carrello compatto",maxLevel:1},
  "carrello-modulare":{room:"pilot",name:"Carrello modulare",maxLevel:1},
  "lavagna-idee":{room:"discovery",name:"Lavagna idee",maxLevel:1},
+ "banco-prototipi":{room:"proto",name:"Banco prototipi",maxLevel:1},
+ comparatore:{room:"proto",name:"Comparatore di progetto",maxLevel:1},
+ "banco-prove":{room:"devstudio",name:"Banco prove",maxLevel:1},
+ "simulatore-mercato":{room:"devstudio",name:"Simulatore di mercato",maxLevel:1},
+ "armadio-campioni":{room:"devstudio",name:"Armadio campioni",maxLevel:1},
  "archivio-ricerca":{room:"discovery",name:"Archivio studi",maxLevel:1},
  lcms:{room:"discovery",name:"LC-MS",maxLevel:3},
  micro:{room:"qc",name:"Microbiologia",maxLevel:3},
@@ -1454,6 +1459,111 @@ function batteryReserve(k:ProductionKit){
  k.cyl(.08,.12,.36,1.70,-.04,"steel");
  k.status(.56,1.68,.38);
 }
+function prototypeBench(k:ProductionKit){
+ k.base(1.66,1.16);
+ // Powder-coated frame & stainless lab workdeck.
+ k.box(1.52,.14,.98,0,.18,0,"graphite");
+ for(const x of [-.66,.66])for(const z of [-.40,.40])k.box(.09,.60,.09,x,.54,z,"steel");
+ k.box(1.58,.08,1.04,0,.86,0,"ivory");
+ k.box(1.48,.035,.94,0,.91,0,"steel");
+ // Two side-by-side miniature prototype rigs (Economico teal vs Rapido gold).
+ for(const [px,accent] of [[-.38,"teal"],[.38,"gold"]] as const){
+  k.box(.54,.06,.56,px,.95,.04,"graphite");
+  k.cyl(.11,.24,px-.11,1.10,.04,accent);
+  k.cyl(.09,.18,px+.13,1.07,.04,"glass");
+  k.box(.18,.04,.12,px+.13,.99,.22,"screen");
+ }
+ // Articulated overhead inspection lamp arch & tool caddy.
+ k.box(.08,.52,.08,0,1.16,-.38,"steel");
+ k.box(.76,.06,.12,0,1.42,-.28,"graphite");
+ k.box(.62,.03,.08,0,1.38,-.24,"lamp");
+ k.box(.26,.09,.18,0,.96,.34,"bag");
+ k.status(.66,1.44,-.28);
+}
+function projectComparator(k:ProductionKit){
+ k.base(1.52,1.10);
+ // Four corner leveling feet + slate pedestal + brushed steel body.
+ for(const x of [-.56,.56])for(const z of [-.36,.36])k.cyl(.055,.10,x,.11,z,"steel");
+ k.box(1.24,.16,.84,0,.20,0,"graphite");
+ k.box(1.12,.72,.62,0,.62,-.04,"steel");
+ for(const x of [-.59,.59])k.box(.06,.64,.52,x,.62,-.04,"teal");
+ k.box(.98,.08,.34,0,.82,.26,"ivory");
+ // Angled dual comparison display hood with two live screens.
+ k.box(1.22,.58,.44,0,1.26,-.08,"graphite");
+ k.box(.48,.42,.04,-.27,1.28,.15,"screen");
+ k.box(.48,.42,.04,.27,1.28,.15,"screen");
+ // Four tactile gauge bars beneath screens.
+ for(let i=0;i<4;i++)k.box(.12,.035,.04,-.36+i*.24,.99,.15,i<2?"teal":"gold");
+ // Side-by-side physical cost/time bar indicators on top bridge.
+ k.box(.10,.22,.06,-.27,1.62,-.08,"teal");
+ k.box(.10,.30,.06,.27,1.66,-.08,"gold");
+ k.box(.86,.06,.20,0,1.56,-.08,"graphite");
+ // Printed quote tray, rotary selection dial & receipt slot.
+ k.box(.36,.03,.18,.30,.87,.26,"ivory");
+ k.box(.26,.02,.12,.30,.89,.26,"bag");
+ k.cyl(.07,.045,0,.88,.26,"gold");
+ k.box(.32,.04,.14,-.32,.87,.26,"graphite");
+ k.status(-.52,1.56,.10);
+}
+function testBench(k:ProductionKit){
+ k.base(1.64,1.14);
+ k.box(1.50,.14,.96,0,.18,0,"graphite");
+ for(const x of [-.64,.64])for(const z of [-.38,.38])k.box(.09,.60,.09,x,.54,z,"steel");
+ k.box(1.56,.08,1.02,0,.86,0,"steel");
+ // Validation assay deck with cartridge rack and articulated probe head.
+ k.box(.62,.36,.52,-.36,1.08,-.04,"teal");
+ k.box(.48,.22,.04,-.36,1.10,.23,"screen");
+ k.box(.48,.10,.40,.38,.95,.04,"graphite");
+ for(let i=0;i<3;i++)k.cyl(.05,.18,.24+i*.14,1.08,.04,i===1?"gold":"glass");
+ // Overhead sensor gantry.
+ k.box(.07,.48,.07,.62,1.16,-.32,"steel");
+ k.box(.44,.06,.12,.42,1.40,-.14,"graphite");
+ k.cyl(.045,.18,.38,1.28,.04,"gold");
+ k.status(-.62,1.26,.22);
+}
+function marketSimulator(k:ProductionKit){
+ k.base(1.58,1.12);
+ // Corner leveling feet + curved corporate console base.
+ for(const x of [-.58,.58])for(const z of [-.36,.36])k.cyl(.055,.10,x,.11,z,"steel");
+ k.box(1.30,.16,.88,0,.20,0,"graphite");
+ k.box(1.16,.76,.60,0,.64,-.06,"teal");
+ for(const x of [-.60,.60])k.box(.06,.50,.18,x,1.02,-.06,"steel");
+ k.box(1.06,.07,.36,0,.86,.26,"ivory");
+ // Panoramic tri-panel scenario display.
+ k.box(.54,.54,.08,-.38,1.28,-.06,"graphite");
+ k.box(.60,.58,.08,0,1.30,-.12,"graphite");
+ k.box(.54,.54,.08,.38,1.28,-.06,"graphite");
+ k.box(.44,.42,.03,-.38,1.29,-.01,"screen");
+ k.box(.50,.46,.03,0,1.31,-.07,"screen");
+ k.box(.44,.42,.03,.38,1.29,-.01,"screen");
+ // Tactile chart-column controls & Broad vs Niche scenario keys on desk lip.
+ for(let i=0;i<4;i++)k.box(.06,.07+i*.025,.06,-.46+i*.09,.93+i*.012,.30,i%2===0?"teal":"gold");
+ k.box(.26,.045,.16,-.06,.91,.28,"bag");
+ k.box(.26,.045,.16,.28,.91,.28,"gold");
+ k.box(.82,.07,.24,0,1.62,-.12,"gold");
+ k.status(.48,1.62,-.04);
+}
+function sampleCabinet(k:ProductionKit){
+ k.base(1.52,1.04);
+ // Four leveling feet + tall glazed laboratory specimen & dossier cabinet.
+ for(const x of [-.56,.56])for(const z of [-.32,.32])k.cyl(.05,.09,x,.10,z,"steel");
+ k.box(1.26,.14,.76,0,.18,0,"graphite");
+ k.box(1.22,1.46,.66,0,.98,-.04,"steel");
+ for(const x of [-.63,.63])k.box(.05,1.46,.68,x,.98,-.04,"graphite");
+ // Three color-coded sample drawers with brass handles and index plates.
+ for(let r=0;r<3;r++){
+  const y=.48+r*.34;
+  k.box(1.04,.26,.06,0,y,.30,r===2?"glass":r===1?"ivory":"teal");
+  k.box(.34,.035,.035,0,y,.34,"gold");
+  k.box(.22,.08,.02,-.32,y,.34,"ivory");
+ }
+ // Top indexed dossier cap and sample vials.
+ k.box(1.28,.12,.72,0,1.74,-.04,"teal");
+ k.box(.74,.06,.12,0,1.75,.34,"ivory");
+ for(let i=0;i<3;i++)k.cyl(.045,.16,-.32+i*.16,1.88,-.06,i===1?"gold":"glass");
+ k.box(.28,.14,.22,.34,1.87,-.06,"bag");
+ k.status(.50,1.74,.34);
+}
 export function createProductionAsset(id:ProductionAssetId,level=1,matKey?:MatKey):StarterAsset{
  const k=new ProductionKit(),n=Number.isFinite(level)?Math.max(1,Math.min(PRODUCTION_ASSETS[id].maxLevel,Math.floor(level))):1;
  switch(id){
@@ -1462,6 +1572,11 @@ export function createProductionAsset(id:ProductionAssetId,level=1,matKey?:MatKe
  case "carrello-diagnostico":diagnosticCart(k);break;
  case "quadro-consumi":switchboard(k);break;
  case "accumulatore":batteryReserve(k);break;
+ case "banco-prototipi":prototypeBench(k);break;
+ case "comparatore":projectComparator(k);break;
+ case "banco-prove":testBench(k);break;
+ case "simulatore-mercato":marketSimulator(k);break;
+ case "armadio-campioni":sampleCabinet(k);break;
  case "angolo-lettura":readingCorner(k);break;case "lavagna-idee":ideaBoard(k);break;case "smistatore":sorter(k);break;case "analizzatore-rapido":rapidAnalyzer(k);break;case "autoverifica":selfCheckUnit(k);break;case "carrello-compatto":compactCart(k);break;case "carrello-modulare":modularCart(k);break;case "archivio-ricerca":researchArchive(k);break;case "pianificatore":arrivalPlanner(k);break;
  case "postazione-recupero":recoveryPod(k);break;
  case "console-appuntamenti":appointmentConsole(k);break;

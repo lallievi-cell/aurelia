@@ -11,7 +11,7 @@ const profiles:Record<CharacterFamily,CharacterProfile>={
 };
 const families:Record<RoomType|"lounge",CharacterFamily>={
   hq:"office",regulatory:"office",lounge:"office",canteen:"office",classroom:"office",warehouse:"logistics",quarantine:"logistics",cold:"logistics",shipping:"logistics",pack:"logistics",
-  pilot:"cleanroom",plant:"cleanroom",sterile:"cleanroom",qc:"research",stability:"research",discovery:"research",preclinical:"research",
+  pilot:"cleanroom",plant:"cleanroom",sterile:"cleanroom",qc:"research",stability:"research",discovery:"research",proto:"research",devstudio:"research",preclinical:"research",
   phase1:"research",phase23:"research",hr:"office",cafe:"office",wellness:"office",arcade:"office",meeting:"office",workshop:"utility",power:"utility",water:"utility",gown:"changing"
 };
 export function roomCharacter(type:string):CharacterProfile|undefined{

@@ -126,6 +126,8 @@ const ROOM_THEMES: Record<
   qc: { floor: 0xecfdf5, wall: 0x315c34, accent: 0x059669, trim: 0x34d399, name: "Laboratorio QC", grade: "GLP / ANALYTICAL", motif: "sterile" },
   stability: { floor: 0xf0fdf4, wall: 0x3d5c36, accent: 0x16a34a, trim: 0x4ade80, name: "Camere Stabilità ICH", grade: "ICH STABILITY", motif: "sterile" },
   discovery: { floor: 0xecfeff, wall: 0x10594b, accent: 0x0891b2, trim: 0x06b6d4, name: "Lab Drug Discovery", grade: "R&D DISCOVERY", motif: "sterile" },
+  proto: { floor: 0xe6f4f1, wall: 0x1d5d5a, accent: 0x2e8f84, trim: 0x5cc4b4, name: "Laboratorio di prototipazione", grade: "R&D PROTOTYPES", motif: "sterile" },
+  devstudio: { floor: 0xe9f1f7, wall: 0x244e6b, accent: 0x3b7ca6, trim: 0x6bb2dc, name: "Studio sviluppo prodotti", grade: "PRODUCT STUDIO", motif: "sterile" },
   preclinical: { floor: 0xf0fdfa, wall: 0x0d4c40, accent: 0x0d9488, trim: 0x14b8a6, name: "Lab Preclinico GLP", grade: "PRECLINICAL", motif: "sterile" },
   phase1: { floor: 0xeff6ff, wall: 0x324763, accent: 0x2563eb, trim: 0x60a5fa, name: "Unità Clinica Fase I", grade: "GCP CLINICAL", motif: "clinical" },
   phase23: { floor: 0xeff6ff, wall: 0x223650, accent: 0x1d4ed8, trim: 0x3b82f6, name: "Unità Clinica Fase II/III", grade: "GCP ADVANCED", motif: "clinical" },

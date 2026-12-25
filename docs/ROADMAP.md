@@ -2,7 +2,7 @@
 
 ## Priorità dal 21 dicembre 2026
 
-Ultima implementazione [M4b.4](implementation/M4b.4.md) (completi tutti i nodi M4b!). Seguono le tecnologie **M5a** (`R3`/`R4`). Per le aggiunte di contenuto prevale l'[ordine di lavoro della campagna](CAMPAGNA_75.md#ordine-di-lavoro). Ogni fase è un insieme di consegne da verificare separatamente. Le attività trasversali di economia, grafica, accessibilità e collaudo restano attive.
+Ultima implementazione [M5a](implementation/M5a.md) (`R3 Prototipi` e `R4 Sviluppo prodotto`). Seguono le tecnologie **M5b.1** (`I4 Rete campus` e `I5 Interventi coordinati`). Per le aggiunte di contenuto prevale l'[ordine di lavoro della campagna](CAMPAGNA_75.md#ordine-di-lavoro). Ogni fase è un insieme di consegne da verificare separatamente. Le attività trasversali di economia, grafica, accessibilità e collaudo restano attive.
 
 1. **M3.4j.1 · Implementato** · R2 Ideazione, Lavagna idee, Portaschede e cinque decorazioni. Primo test del percorso R&S prima di M5.
 2. **M3.4j.2 · Implementato** · S3 Benessere, Angolo lettura, Leggio riviste e cinque decorazioni.
@@ -15,7 +15,8 @@ Ultima implementazione [M4b.4](implementation/M4b.4.md) (completi tutti i nodi M
 9. **M4b.2 · Implementato** · Q2 Analisi rapida e Q4 Affidabilità. Corsia standard veloce con esclusione degli specialistici e autoverifica QC periodica.
 10. **M4b.3 · Implementato** · S6 Recupero programmato e S8 Socialità. Centro benessere con sedute prenotate e Sala giochi per pause in coppia.
 11. **M4b.4 · Implementato** · C2 Partnership e I3 Riserva. Sala incontri con accordi a obiettivi e clausole negoziabili; terzo posto in Centralina con Accumulatore per sostenere un reparto scelto durante i picchi.
-12. **M5–M6** · Seguire gli altri nodi, le attività e i criteri di prova della matrice. M7 e M8 mantengono le verifiche di qualità e di scenario.
+12. **M5a · Implementato** · R3 Prototipi e R4 Sviluppo prodotto. Laboratorio di prototipazione con confronto preventivi Economico/Rapido e Studio sviluppo prodotti con scelta Mercato ampio/Nicchia specialistica e 5 decori *Sviluppo*.
+13. **M5b–M6** · Prossimo pacchetto: **M5b.1 (`I4` e `I5`)**. Seguire gli altri nodi, le attività e i criteri di prova della matrice. M7 e M8 mantengono le verifiche di qualità e di scenario.
 
 ## Storico
 

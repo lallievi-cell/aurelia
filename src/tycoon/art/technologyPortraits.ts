@@ -38,6 +38,8 @@ export const TECHNOLOGY_PORTRAITS:Record<TechId,PortraitSpec>={
  manutenzione:{props:[p("banco-riparazioni")],accent:"#de9364",motif:"Banco di lavoro"},
  utilities:{props:[p("trasformatore",2)],accent:"#ebc276",motif:"Distribuzione elettrica"},
  ideazione:{props:[p("lavagna-idee")],accent:"#f5bf61",motif:"Idee in riserva"},
+ prototipi:{props:[p("banco-prototipi"),p("comparatore")],accent:"#5cc4b4",motif:"Preventivi a confronto"},
+ "sviluppo-prodotto":{props:[p("banco-prove"),p("simulatore-mercato")],accent:"#6bb2dc",motif:"Profilo mercato e rischio"},
  memoria:{props:[p("archivio-ricerca")],accent:"#68c9bc",motif:"Memoria scientifica"},
  scoperta:{props:[p("lcms",2)],accent:"#b7b2e2",motif:"Scoperta molecolare"},
  acque:{props:[p("wfi")],accent:"#81d0dd",motif:"Circuito WFI"},

@@ -598,9 +598,9 @@ test("M1.2 new quotes distinguish routine, urgent and specialist terms and prese
 
 const catalog=load("src/tycoon/engine/catalog.ts");
 test("C1.1 all existing catalog definitions pass reference and graph validation",()=>{
-  assert.equal(model.ROOMS.length,28);
-  assert.equal(model.GEAR.length,94);
-  assert.equal(model.TECH.length,47);
+  assert.equal(model.ROOMS.length,30);
+  assert.equal(model.GEAR.length,99);
+  assert.equal(model.TECH.length,49);
   assert.deepEqual(catalog.catalogErrors(),[]);
   const broken=structuredClone(model.TECH);
   broken[0].need=[broken[0].id];
@@ -5684,6 +5684,223 @@ test("M4b.4 C2 Partnership: Sala incontri, clauses, on-time bonus, zeroScrap pen
   assert.ok(healedBad);
   assert.equal(healedBad.partnership??null,null);
 });
+
+test("M5a R3 Prototipi: proto room, prereq, unique drawer, economico vs rapido quotes, mastery, guards & legacy save",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("ProtoTest","sintesi",2));
+  g.stats.batches=2;
+  g.cash=5_000_000;
+  g.science=200;
+  assert.ok(model.TECH.find(t=>t.id==="prototipi"));
+  assert.deepEqual(model.TECH.find(t=>t.id==="prototipi").need,["ideazione"]);
+  assert.match(model.buyTech(g,"prototipi"),/ideazione/i,"prototipi must require ideazione");
+
+  // Unlock prerequisites + prototipi
+  g.tech=[...new Set([...g.tech,"scoperta","ideazione"])];
+  g=model.buyTech(g,"prototipi");assert.equal(typeof g,"object",String(g));
+  assert.ok(g.tech.includes("prototipi"));
+
+  // Build Laboratorio di prototipazione connected to corridor
+  g=model.buyParcel(g,"logistica");assert.equal(typeof g,"object",String(g));
+  const pSite=guidance.loungeBuildCell(g,"proto");
+  assert.ok(pSite,"expected build site for proto room");
+  g=model.placeRoom(g,"proto",pSite.c,pSite.r);assert.equal(typeof g,"object",String(g));
+  const proto=g.rooms.find(r=>r.type==="proto");
+  assert.ok(proto&&model.roomOnline(g,proto),"proto room must be online");
+
+  // Equip banco-prototipi + comparatore + unique cassettiera-modelli
+  g=model.installGear(g,proto.id,0,"banco-prototipi");assert.equal(typeof g,"object",String(g));
+  g=model.installGear(g,proto.id,1,"comparatore");assert.equal(typeof g,"object",String(g));
+  const gDrawer=model.buyRoomDecor(g,proto.id,"cassettiera-modelli");
+  assert.equal(typeof gDrawer,"object",`expected cassettiera-modelli, got: ${gDrawer}`);
+  assert.match(model.buyRoomDecor(gDrawer,proto.id,"cassettiera-modelli"),/unic|già|presente/i);
+  g=gDrawer;
+
+  // Assign an arrived scientist
+  g.staff.push({id:"st-sci-proto",name:"Marco Proto",role:"scientist",skill:4,level:2,xp:0,morale:85,energy:90,roomId:proto.id,salary:2400,traits:[]});
+  g.staffMotion={...(g.staffMotion??{}),"st-sci-proto":{state:"arrived",roomId:proto.id,cell:{c:proto.c,r:proto.r},target:{c:proto.c,r:proto.r},remaining:[],traversed:[]}};
+
+  const svc=model.prototypeService(g,g.rooms.find(r=>r.id===proto.id));
+  assert.equal(svc.ready,true,`prototypeService must be ready, got: ${svc.reason}`);
+  assert.equal(svc.hasDrawer,true);
+
+  // Seed a discovery program and check candidates
+  g.pipeline.push({id:"prog-proto-1",code:"PCT-101",indication:"Cardio",modality:"chimica",stage:"discovery",progress:0,need:4,risk:0.25,quality:60,patent:null,patentWeeks:0});
+  assert.ok(model.prototypeCandidates(g).some(p=>p.id==="prog-proto-1"));
+
+  const cashBefore=g.cash;
+  const gStarted=model.startPrototypeStudy(g,proto.id,"prog-proto-1");
+  assert.equal(typeof gStarted,"object",String(gStarted));
+  assert.equal(gStarted.cash,cashBefore-8_000);
+  assert.equal(gStarted.rooms.find(r=>r.id===proto.id).prototypeStudy.done,false);
+
+  // Remove room guard while study active
+  assert.match(model.removeRoom(gStarted,proto.id),/prototip/i);
+
+  // Advance 1 week to complete study
+  const gReady=model.tick(gStarted);
+  const readyStudy=gReady.rooms.find(r=>r.id===proto.id).prototypeStudy;
+  assert.ok(readyStudy&&readyStudy.done===true,"study should complete after 1 week");
+  assert.equal(readyStudy.options.length,2);
+
+  // Discard clears study with no refund
+  const gDiscard=model.discardPrototypeStudy(gReady,proto.id);
+  assert.equal(gDiscard.rooms.find(r=>r.id===proto.id).prototypeStudy??null,null);
+  assert.equal(gDiscard.cash,gReady.cash);
+
+  // Apply economico vs rapido and verify researchCost & labPace impact
+  const baseProg=gReady.pipeline.find(p=>p.id==="prog-proto-1");
+  const baseCost=model.researchCost(gReady,baseProg);
+  const basePace=model.labPace(gReady,baseProg).speed;
+
+  const gEco=model.applyPrototypeChoice(gReady,proto.id,"economico");
+  assert.equal(typeof gEco,"object",String(gEco));
+  assert.equal(gEco.prototypesCompared,1);
+  assert.equal(gEco.rooms.find(r=>r.id===proto.id).prototypeStudy??null,null);
+  assert.equal(gEco.rooms.find(r=>r.id===proto.id).lastPrototypeStudy.appliedChoice,"economico");
+  const ecoProg=gEco.pipeline.find(p=>p.id==="prog-proto-1");
+  assert.ok(model.researchCost(gEco,ecoProg)<baseCost,"economico must lower researchCost");
+  assert.ok(model.labPace(gEco,ecoProg).speed<=basePace,"economico must not speed up labPace");
+
+  const gFast=model.applyPrototypeChoice(gReady,proto.id,"rapido");
+  assert.equal(typeof gFast,"object",String(gFast));
+  const fastProg=gFast.pipeline.find(p=>p.id==="prog-proto-1");
+  assert.ok(model.researchCost(gFast,fastProg)>baseCost,"rapido must raise researchCost");
+  assert.ok(model.labPace(gFast,fastProg).speed>=basePace,"rapido must boost labPace");
+
+  // Mastery boosts economico costMul (0.82 -> 0.76) and rapido speedMul (1.25 -> 1.30)
+  const gMast=structuredClone(g);
+  gMast.mastered=[...new Set([...(gMast.mastered??[]),"prototipi"])];
+  const gMastStart=model.startPrototypeStudy(gMast,proto.id,"prog-proto-1");
+  const mastOpts=gMastStart.rooms.find(r=>r.id===proto.id).prototypeStudy.options;
+  assert.equal(mastOpts.find(o=>o.choice==="economico").costMul,0.76);
+  assert.equal(mastOpts.find(o=>o.choice==="rapido").speedMul,1.30);
+
+  // Removing required gear clears unfinished study
+  const gSold=model.removeGear(gStarted,proto.id,0);
+  if(typeof gSold==="object"){
+    assert.equal(gSold.rooms.find(r=>r.id===proto.id).prototypeStudy??null,null);
+  }
+
+  // Legacy save normalization sanitizes corrupted prototypeStudy & program fields
+  const badSave=structuredClone(model.newGame("LegacyProto","sintesi",2));
+  badSave.rooms[0].prototypeStudy={id:"broken"};
+  badSave.pipeline=[{id:"p1",code:"X-1",indication:"Dolore",modality:"chimica",stage:"discovery",progress:0,need:4,risk:0.2,quality:50,prototypeChoice:"invalid",prototypeCostMul:-5,prototypeSpeedMul:99}];
+  const healed=model.normalize(badSave);
+  assert.ok(healed);
+  assert.equal(healed.rooms[0].prototypeStudy??null,null);
+  assert.equal(healed.pipeline[0].prototypeChoice??null,null);
+});
+
+test("M5a R4 Sviluppo prodotto: devstudio room, prereqs, Sviluppo decor zoning, broad vs niche, mastery, guards & legacy save",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("DevStudioTest","sintesi",2));
+  g.stats.batches=2;
+  g.cash=5_000_000;
+  g.science=300;
+  assert.ok(model.TECH.find(t=>t.id==="sviluppo-prodotto"));
+  assert.deepEqual(model.TECH.find(t=>t.id==="sviluppo-prodotto").need,["prototipi","preclinica"]);
+  assert.match(model.buyTech(g,"sviluppo-prodotto"),/prototipi|preclinica/i);
+
+  g.tech=[...new Set([...g.tech,"scoperta","ideazione","prototipi","preclinica"])];
+  g=model.buyTech(g,"sviluppo-prodotto");assert.equal(typeof g,"object",String(g));
+  assert.ok(g.tech.includes("sviluppo-prodotto"));
+
+  // Build Studio sviluppo prodotti connected to corridor
+  g=model.buyParcel(g,"logistica");assert.equal(typeof g,"object",String(g));
+  const dSite=guidance.loungeBuildCell(g,"devstudio");
+  assert.ok(dSite,"expected build site for devstudio");
+  g=model.placeRoom(g,"devstudio",dSite.c,dSite.r);assert.equal(typeof g,"object",String(g));
+  const ds=g.rooms.find(r=>r.type==="devstudio");
+  assert.ok(ds&&model.roomOnline(g,ds),"devstudio must be online");
+
+  // Equip all 3 required items + unique pannello-profili + check non-unique Sviluppo decor
+  g=model.installGear(g,ds.id,0,"banco-prove");assert.equal(typeof g,"object",String(g));
+  g=model.installGear(g,ds.id,1,"simulatore-mercato");assert.equal(typeof g,"object",String(g));
+  g=model.installGear(g,ds.id,2,"armadio-campioni");assert.equal(typeof g,"object",String(g));
+  const gBoard=model.buyRoomDecor(g,ds.id,"pannello-profili");
+  assert.equal(typeof gBoard,"object",`expected pannello-profili, got: ${gBoard}`);
+  assert.match(model.buyRoomDecor(gBoard,ds.id,"pannello-profili"),/unic|già|presente/i);
+  g=gBoard;
+
+  // Non-unique Sviluppo aesthetic decor allowed in devstudio and across rooms (not blocked as unique)
+  const gArt1=model.buyRoomDecor(g,ds.id,"stampa-stratificata");
+  assert.equal(typeof gArt1,"object",`expected stampa-stratificata in devstudio, got: ${gArt1}`);
+  const hq=gArt1.rooms.find(r=>r.type==="hq");
+  const gArtHq1=model.buyRoomDecor(gArt1,hq.id,"stampa-stratificata");
+  assert.equal(typeof gArtHq1,"object",`expected stampa-stratificata in hq, got: ${gArtHq1}`);
+  const secondHq=model.buyRoomDecor(gArtHq1,hq.id,"stampa-stratificata");
+  if(typeof secondHq==="string")assert.doesNotMatch(secondHq,/unic|già|presente/i,"non-unique decor must not fail uniqueness check");
+  g=gArt1;
+
+  // Assign arrived scientist
+  g.staff.push({id:"st-sci-dev",name:"Elena Dev",role:"scientist",skill:4,level:2,xp:0,morale:85,energy:90,roomId:ds.id,salary:2400,traits:[]});
+  g.staffMotion={...(g.staffMotion??{}),"st-sci-dev":{state:"arrived",roomId:ds.id,cell:{c:ds.c,r:ds.r},target:{c:ds.c,r:ds.r},remaining:[],traversed:[]}};
+
+  const svc=model.devStudioService(g,g.rooms.find(r=>r.id===ds.id));
+  assert.equal(svc.ready,true,`devStudioService must be ready, got: ${svc.reason}`);
+  assert.equal(svc.hasProfileBoard,true);
+
+  // Seed a preclinical program
+  g.pipeline.push({id:"prog-dev-1",code:"PCT-202",indication:"Onco",modality:"chimica",stage:"preclinical",progress:0,need:5,risk:0.30,quality:65,patent:null,patentWeeks:0});
+  assert.ok(model.productDevCandidates(g).some(p=>p.id==="prog-dev-1"));
+
+  const cashBefore=g.cash;
+  const gStarted=model.startProductDev(g,ds.id,"prog-dev-1");
+  assert.equal(typeof gStarted,"object",String(gStarted));
+  assert.equal(gStarted.cash,cashBefore-12_000);
+  assert.match(model.removeRoom(gStarted,ds.id),/analisi prodotto/i);
+
+  // Complete 1-week study
+  const gReady=model.tick(gStarted);
+  assert.equal(gReady.rooms.find(r=>r.id===ds.id).devStudy.done,true);
+
+  // Compare broad vs niche on trialRisk (phase2) and licenseValue
+  const baseProg=gReady.pipeline.find(p=>p.id==="prog-dev-1");
+  const baseRisk=model.trialRisk(gReady,{...baseProg,stage:"phase2"});
+  const baseLic=model.licenseValue(baseProg,gReady);
+
+  const gBroad=model.applyProductProfile(gReady,ds.id,"broad");
+  assert.equal(typeof gBroad,"object",String(gBroad));
+  assert.equal(gBroad.productProfilesApplied,1);
+  assert.equal(gBroad.rooms.find(r=>r.id===ds.id).lastDevProfile.profile,"broad");
+  const broadProg=gBroad.pipeline.find(p=>p.id==="prog-dev-1");
+  assert.ok(model.trialRisk(gBroad,{...broadProg,stage:"phase2"})<baseRisk,"broad must lower trialRisk");
+  assert.ok(model.licenseValue(broadProg,gBroad)<baseLic,"broad must lower licenseValue");
+
+  const gNiche=model.applyProductProfile(gReady,ds.id,"niche");
+  assert.equal(typeof gNiche,"object",String(gNiche));
+  const nicheProg=gNiche.pipeline.find(p=>p.id==="prog-dev-1");
+  assert.ok(model.trialRisk(gNiche,{...nicheProg,stage:"phase2"})>baseRisk,"niche must raise trialRisk");
+  assert.ok(model.licenseValue(nicheProg,gNiche)>baseLic,"niche must raise licenseValue");
+
+  // Mastery boosts broad revenue (0.86 -> 0.96) and reduces niche risk penalty (+0.05 -> +0.03)
+  const gMast=structuredClone(gReady);
+  gMast.mastered=[...new Set([...(gMast.mastered??[]),"sviluppo-prodotto"])];
+  const gMastNiche=model.applyProductProfile(gMast,ds.id,"niche");
+  assert.ok(model.trialRisk(gMastNiche,{...gMastNiche.pipeline.find(p=>p.id==="prog-dev-1"),stage:"phase2"})<model.trialRisk(gNiche,{...nicheProg,stage:"phase2"}),"mastery must soften niche risk");
+
+  // Launch product preserves profile and shifts share
+  gBroad.pipeline.find(p=>p.id==="prog-dev-1").stage="approved";
+  gNiche.pipeline.find(p=>p.id==="prog-dev-1").stage="approved";
+  const lBroad=model.launchProduct(gBroad,"prog-dev-1");
+  const lNiche=model.launchProduct(gNiche,"prog-dev-1");
+  assert.equal(typeof lBroad,"object",String(lBroad));
+  assert.equal(typeof lNiche,"object",String(lNiche));
+  const pBroad=lBroad.products.find(p=>p.code==="PCT-202");
+  const pNiche=lNiche.products.find(p=>p.code==="PCT-202");
+  assert.equal(pBroad.profile,"broad");
+  assert.equal(pNiche.profile,"niche");
+  assert.ok(lBroad.playerShare>lNiche.playerShare,"broad launch share should exceed niche");
+
+  // Legacy save normalization sanitizes corrupted devStudy & profile fields
+  const badSave=structuredClone(model.newGame("LegacyDev","sintesi",2));
+  badSave.rooms[0].devStudy={programId:"missing"};
+  badSave.products=[{id:"pr1",code:"Z-1",indication:"Dolore",modality:"chimica",price:100,demand:50,share:10,quality:60,profile:"bad-val"}];
+  const healed=model.normalize(badSave);
+  assert.ok(healed);
+  assert.equal(healed.rooms[0].devStudy??null,null);
+  assert.equal(healed.products[0].profile??null,null);
+});
+
 
 
 

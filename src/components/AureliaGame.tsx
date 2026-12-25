@@ -6,6 +6,7 @@ import { reservedRenewal } from "@/tycoon/model";
 import { CampusServices } from "./atelier/CampusServices";
 import { WellnessSocialPanel } from "./atelier/WellnessSocialPanel";
 import { PartnershipPanel, PowerReservePanel } from "./atelier/PartnershipReservePanel";
+import { PrototypeLabPanel, ProductDevStudioPanel } from "./atelier/ResearchStudioPanel";
 import { ShiftPanel, Classroom, CourseOffer, CourseProgress } from "./atelier/Classroom";
 import { matchesTechnology, technologyArea, TECHNOLOGY_AREAS, type TechnologyArea } from "@/tycoon/engine/technologyAreas";
 import { DecorPortrait } from "./atelier/DecorPortrait";
@@ -1261,6 +1262,8 @@ function RoomServiceContext({game,room,apply}:{apply:(next:Game|string)=>void;ga
  case "warehouse":case "cold":return service(room.type==="cold"?"Catena del freddo":"Scorte e logistica",<><p className="text-xs text-mist">Scorte complessive del campus</p>{metrics((room.type==="cold"?["vials"] as const:["api","solvent","eccipient"] as const).map(key=>({label:MAT_LABEL[key],value:game[key]+"/"+capOf(game,key),note:game[key]>capOf(game,key)?"Oltre capacità · riordino limitato":"Disponibili / capacità"})))}{metrics(room.type==="cold"?[asset("freezer"),asset("allarme")]:[asset("transpallet"),asset("accettazione")])}</>);
  case "power":{const power=powerReport(game);return service("Energia del campus",<>{metrics([{label:"Disponibile",value:power.supply+" kW"},{label:"Richiesta",value:power.demand+" kW"},{label:"Carichi spenti",value:power.off.length},...(power.reserveUsed?[{label:"Da riserva",value:power.reserveUsed+" kW"}]:[])])}{metrics([asset("trasformatore"),asset("generatore"),...(room.slots.some(s=>s.item?.defId==="accumulatore")?[asset("accumulatore")]:[])])}</>);}
  case "meeting":return service("Sala incontri",<>{metrics([asset("tavolo-negoziale"),asset("terminale-accordi")])}<p className="text-sm text-mist">{roomDef(room.type).blurb}</p></>);
+ case "proto":return service("Laboratorio di prototipazione",<>{metrics([asset("banco-prototipi"),asset("comparatore")])}<p className="text-sm text-mist">{roomDef(room.type).blurb}</p></>);
+ case "devstudio":return service("Studio sviluppo prodotti",<>{metrics([asset("banco-prove"),asset("simulatore-mercato"),asset("armadio-campioni")])}<p className="text-sm text-mist">{roomDef(room.type).blurb}</p></>);
  case "water":return service("Acqua di processo",metrics([asset("pw"),asset("wfi")]));
  case "gown":return service("Accessi e vestizione",metrics([asset("armadietti"),asset("badge")]));
  case "quarantine":return service("Controllo dei materiali",metrics([asset("gabbia"),asset("registro")]));
@@ -1615,6 +1618,8 @@ function RoomPanel({
           <CampusServices game={game} room={room} apply={apply}/>
           <WellnessSocialPanel game={game} room={room} apply={apply}/>
           <PartnershipPanel game={game} room={room} apply={apply}/>
+          <PrototypeLabPanel game={game} room={room} apply={apply}/>
+          <ProductDevStudioPanel game={game} room={room} apply={apply}/>
           <ShiftPanel game={game} room={room} apply={apply}/>
           <InfrastructurePanel game={game} room={room} apply={apply}/>
           {(room.type==="lounge"||room.type==="canteen"||room.type==="cafe")&&<WelfareService apply={apply} game={game} room={room}/>}
@@ -2599,7 +2604,7 @@ function StudyPage({ game, program, apply }: { game: Game; program: Program; app
         <div className="min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal">{STAGE_LABEL[program.stage]} · {(program.modality ?? "chimica") === "biologico" ? "Biologico" : "Chimica"}</p>
           <h4 className="mt-1 font-display text-3xl leading-none break-words">{program.code}</h4>
-          <p className="mt-1 text-sm text-mist">{program.indication}{program.patented ? " · brevettata" : ""}</p>
+          <p className="mt-1 text-sm text-mist">{program.indication}{program.patented ? " · brevettata" : ""}{program.prototypeChoice ? ` · Prototipo: ${program.prototypeChoice === "rapido" ? "Rapido" : "Economico"}` : ""}{program.productProfile ? ` · Profilo: ${program.productProfile === "niche" ? "Nicchia" : "Mercato ampio"}` : ""}</p>
         </div>
         <ResearchArtwork code={program.code} modality={program.modality??"chimica"} glyph={program.modality==="biologico"?"research":"utilities"}/>
       </div>

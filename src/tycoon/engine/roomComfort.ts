@@ -1,4 +1,11 @@
 export type RoomDecorId =
+  | "cassettiera-modelli"
+  | "pannello-profili"
+  | "stampa-stratificata"
+  | "pannello-iridescente"
+  | "modello-astratto"
+  | "orologio-dischi"
+  | "fascia-mosaico"
   | "portafascicoli-clienti"
   | "indicatore-riserva"
   | "paravento-acustico"
@@ -47,9 +54,9 @@ export type RoomDecorId =
   | "carrello-ordine";
 
 export type DecorCategory = "flora" | "arte" | "luce" | "relax" | "ordine" | "igiene";
-export type DecorZone = "meeting" | "wellness" | "arcade" | "qc" | "warehouse" | "hq" | "hr" | "cafe" | "pilot" | "classroom" | "power" | "workshop" | "utility" | "lounge" | "discovery" | "office" | "all";
+export type DecorZone = "proto" | "devstudio" | "meeting" | "wellness" | "arcade" | "qc" | "warehouse" | "hq" | "hr" | "cafe" | "pilot" | "classroom" | "power" | "workshop" | "utility" | "lounge" | "discovery" | "office" | "all";
 export type DecorPlacement = "floor" | "wall";
-export type DecorTechId = "partnership" | "riserva" | "recupero" | "socialita" | "rapida" | "affidabilita" | "ricevimento" | "rinnovi" | "selezione" | "pause" | "turni" | "specializzazione" | "tutoraggio" | "didattica" | "monitoraggio" | "manutenzione" | "benessere" | "ideazione" | "gmp" | "commerciale" | "formazione" | "acquisti" | "scoperta";
+export type DecorTechId = "prototipi" | "sviluppo-prodotto" | "partnership" | "riserva" | "recupero" | "socialita" | "rapida" | "affidabilita" | "ricevimento" | "rinnovi" | "selezione" | "pause" | "turni" | "specializzazione" | "tutoraggio" | "didattica" | "monitoraggio" | "manutenzione" | "benessere" | "ideazione" | "gmp" | "commerciale" | "formazione" | "acquisti" | "scoperta";
 
 export type RoomDecorDef = {
   id: RoomDecorId;
@@ -70,12 +77,12 @@ const OFFICE_ROOMS = new Set(["meeting","wellness","arcade","hr","cafe","hq", "l
 
 /** Classified GMP, cleanroom, lab and gowning zones with strict contamination control. */
 const CLEANROOM_ROOMS = new Set([
-  "pilot", "plant", "sterile", "qc", "discovery", "stability", "preclinical", "gown",
+  "pilot", "plant", "sterile", "qc", "discovery", "proto", "devstudio", "stability", "preclinical", "gown",
 ]);
 
 /** Online lab/GMP rooms where a wipeable SOP board contributes to quality stability. */
 const QUALITY_BOARD_ROOMS = new Set([
-  "pilot", "plant", "sterile", "qc", "discovery", "stability", "preclinical",
+  "pilot", "plant", "sterile", "qc", "discovery", "proto", "devstudio", "stability", "preclinical",
 ]);
 
 const BASE_COMFORT: Partial<Record<string, number>> = {
@@ -93,6 +100,8 @@ const BASE_COMFORT: Partial<Record<string, number>> = {
   pilot: 46,
   qc: 46,
   discovery: 46,
+  proto: 48,
+  devstudio: 50,
   stability: 46,
   preclinical: 46,
   plant: 44,
@@ -112,6 +121,13 @@ const BASE_COMFORT: Partial<Record<string, number>> = {
 const CATEGORY_DECAY = [1.0, 0.35, 0.1, 0] as const;
 
 export const DECOR_CATALOG: readonly RoomDecorDef[] = [
+  { id: "cassettiera-modelli", name: "Cassettiera modelli", category: "ordine", zone: "proto", placement: "wall", tech: "prototipi", cost: 1_500, weight: 0, blurb: "Supporto a parete · Richiama lo stato del confronto prototipi (nessun bonus comfort)." },
+  { id: "pannello-profili", name: "Pannello profili", category: "ordine", zone: "devstudio", placement: "wall", tech: "sviluppo-prodotto", cost: 1_500, weight: 0, blurb: "Supporto a parete · Mostra il profilo attivo Mercato ampio o Nicchia (nessun bonus comfort)." },
+  { id: "stampa-stratificata", name: "Stampa stratificata", category: "arte", zone: "all", placement: "wall", tech: "sviluppo-prodotto", cost: 750, weight: 0, blurb: "Solo estetico · Composizione a livelli colorati della serie Sviluppo." },
+  { id: "pannello-iridescente", name: "Pannello iridescente", category: "arte", zone: "all", placement: "wall", tech: "sviluppo-prodotto", cost: 750, weight: 0, blurb: "Solo estetico · Rilievo cromatico satinato idoneo anche ai laboratori." },
+  { id: "modello-astratto", name: "Modello astratto", category: "arte", zone: "office", placement: "floor", tech: "sviluppo-prodotto", cost: 750, weight: 0, blurb: "Solo estetico · Scultura molecolare su piedistallo per uffici e aree comuni." },
+  { id: "orologio-dischi", name: "Orologio a dischi", category: "arte", zone: "all", placement: "wall", tech: "sviluppo-prodotto", cost: 750, weight: 0, blurb: "Solo estetico · Quadrante stratificato della linea Sviluppo." },
+  { id: "fascia-mosaico", name: "Fascia a mosaico", category: "arte", zone: "office", placement: "wall", tech: "sviluppo-prodotto", cost: 750, weight: 0, blurb: "Solo estetico · Pannello geometrico a tasselli smaltati per uffici e pause." },
   { id: "portafascicoli-clienti", name: "Portafascicoli clienti", category: "ordine", zone: "meeting", placement: "wall", tech: "partnership", cost: 1_500, weight: 0, blurb: "Supporto a parete · Espone il riepilogo dell’accordo di partnership attivo in Sala incontri (nessun bonus comfort)." },
   { id: "indicatore-riserva", name: "Indicatore di riserva", category: "ordine", zone: "power", placement: "wall", tech: "riserva", cost: 1_500, weight: 0, blurb: "Supporto a parete · Mostra celle di carica e autonomia residua dell’Accumulatore (nessun bonus comfort)." },
   {
@@ -250,6 +266,8 @@ export function isOfficeDecorZone(roomType: string): boolean {
 
 export function decorZoneBlock(roomType: string, def: RoomDecorDef): string | null {
   if(def.zone==="discovery")return roomType==="discovery"?null:"Solo nel Laboratorio di ricerca";
+  if(def.zone==="proto")return roomType==="proto"?null:"Solo nel Laboratorio di prototipazione";
+  if(def.zone==="devstudio")return roomType==="devstudio"?null:"Solo nello Studio sviluppo prodotti";
   if(def.zone==="lounge")return roomType==="lounge"?null:"Solo in Sala relax";
   if(def.zone==="wellness")return roomType==="wellness"?null:"Solo nel Centro benessere";
   if(def.zone==="arcade")return roomType==="arcade"?null:"Solo in Sala giochi";

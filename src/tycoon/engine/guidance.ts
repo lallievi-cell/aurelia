@@ -1,6 +1,6 @@
 import { campusNavigation } from "@/tycoon/engine/navigation";
 import { introUpgrades } from "@/tycoon/engine/session";
-import { wellnessService, meetingService, serviceBlock, classroomService, canPlace, deskLines, gearOn, loungeSeats, releaseReady, roomOnline, staffIn, roomDef, productionStatus,
+import { wellnessService, meetingService, prototypeService, devStudioService, serviceBlock, classroomService, canPlace, deskLines, gearOn, loungeSeats, releaseReady, roomOnline, staffIn, roomDef, productionStatus,
   type Game, type Room, type RoomType, type BriefTab } from "@/tycoon/model";
 
 export type CampusHint={title:string; detail:string; action:string; tab:BriefTab; roomId?:string;
@@ -23,7 +23,7 @@ function buildCell(g:Game,type:"pilot"|"qc"){
   });
 }
 /** Suggest a legal connected lounge site close to the current production crew. */
-export function loungeBuildCell(g:Game,type:"lounge"|"canteen"|"cafe"|"wellness"|"arcade"|"meeting"|"classroom"="lounge"){
+export function loungeBuildCell(g:Game,type:"lounge"|"canteen"|"cafe"|"wellness"|"arcade"|"meeting"|"proto"|"devstudio"|"classroom"="lounge"){
   if(g.stats.batches===0)return undefined;
   const connected=campusNavigation(g).reachable,def=roomDef(type);
   const crew=g.staff.filter(s=>s.roomId&&(s.role==="operator"||s.role==="qa"));
@@ -56,6 +56,20 @@ export function roomIssue(g:Game,room:Room):{title:string;detail:string;tone:Cam
     if(!svc.ready)return {title:"Sala non pronta",detail:svc.reason??"Completa dotazioni e assegna un commerciale.",tone:"warning"};
     if(svc.active)return {title:"Accordo attivo",detail:`${svc.active.clientName} · ${svc.active.delivered}/${svc.active.targetBatches} lotti entro sett. ${svc.active.dueWeek}.`,tone:"good"};
     return {title:"Sala incontri pronta",detail:"Scegli un cliente partner e le clausole dell’accordo.",tone:"good"};
+  }
+  if(room.type==="proto"){
+    const svc=prototypeService(g,room);
+    if(!svc.ready)return {title:"Laboratorio non pronto",detail:svc.reason??"Completa dotazioni e assegna uno scienziato.",tone:"warning"};
+    if(svc.study&&!svc.study.done)return {title:"Confronto in corso",detail:`Analisi costi/tempi per ${svc.study.programCode}.`,tone:"good"};
+    if(svc.study?.done)return {title:"Preventivi pronti",detail:`Scegli Economico o Rapido per ${svc.study.programCode}.`,tone:"good"};
+    return {title:"Prototipazione pronta",detail:"Avvia un confronto su un progetto R&S attivo.",tone:"good"};
+  }
+  if(room.type==="devstudio"){
+    const svc=devStudioService(g,room);
+    if(!svc.ready)return {title:"Studio non pronto",detail:svc.reason??"Completa dotazioni e assegna uno scienziato.",tone:"warning"};
+    if(svc.study&&!svc.study.done)return {title:"Valutazione in corso",detail:`Analisi commerciale per ${svc.study.programCode}.`,tone:"good"};
+    if(svc.study?.done)return {title:"Profilo pronto",detail:`Scegli Mercato ampio o Nicchia per ${svc.study.programCode}.`,tone:"good"};
+    return {title:"Studio prodotti pronto",detail:"Seleziona una molecola dalla preclinica in avanti.",tone:"good"};
   }
   if(room.type==="wellness"){
     const {guest,block,returnWeek}=wellnessService(g,room);

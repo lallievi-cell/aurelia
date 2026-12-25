@@ -1,5 +1,5 @@
 import { campusNavigation, doorRoute, type Cell } from "@/tycoon/engine/navigation";
-import { wellnessService, meetingService, serviceBlock, lessonDesk, classroomService, gearOn, gearOperational, qcRack, productionStatus, qcRoomCapacity, roomOnline, researchPlan, type Game, type Room } from "@/tycoon/model";
+import { wellnessService, meetingService, prototypeService, devStudioService, serviceBlock, lessonDesk, classroomService, gearOn, gearOperational, qcRack, productionStatus, qcRoomCapacity, roomOnline, researchPlan, type Game, type Room } from "@/tycoon/model";
 import { roomIssue } from "@/tycoon/engine/guidance";
 export type Activity = {kind:"idle"|"making"|"checking"|"waiting"|"blocked";label:string;machineIds:string[];crewWorking:boolean};
 const productionRooms = ["pilot","plant","sterile"];
@@ -15,6 +15,20 @@ export function roomActivity(g:Game,room:Room):Activity|null{
     if(!svc.ready)return {...idle,kind:"blocked",label:svc.reason??"Sala non pronta"};
     if(svc.active)return {kind:"making",label:"Accordo · "+svc.active.delivered+"/"+svc.active.targetBatches,machineIds:["tavolo-negoziale","terminale-accordi"],crewWorking:true};
     return {...idle,label:"Pronta a negoziare"};
+  }
+  if(room.type==="proto"){
+    const svc=prototypeService(g,room);
+    if(!svc.ready)return {...idle,kind:"blocked",label:svc.reason??"Laboratorio non pronto"};
+    if(svc.study&&!svc.study.done)return {kind:"making",label:"Prototipi · "+svc.study.programCode,machineIds:["banco-prototipi","comparatore"],crewWorking:true};
+    if(svc.study?.done)return {...idle,kind:"waiting",label:"Preventivi pronti · "+svc.study.programCode};
+    return {...idle,label:"Pronto al confronto"};
+  }
+  if(room.type==="devstudio"){
+    const svc=devStudioService(g,room);
+    if(!svc.ready)return {...idle,kind:"blocked",label:svc.reason??"Studio non pronto"};
+    if(svc.study&&!svc.study.done)return {kind:"making",label:"Profilo · "+svc.study.programCode,machineIds:["banco-prove","simulatore-mercato"],crewWorking:true};
+    if(svc.study?.done)return {...idle,kind:"waiting",label:"Scelta profilo · "+svc.study.programCode};
+    return {...idle,label:"Pronto alla valutazione"};
   }
   if(room.type==="wellness"){
     const {guest,block,returnWeek}=wellnessService(g,room);

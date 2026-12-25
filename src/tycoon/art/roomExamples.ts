@@ -10,7 +10,7 @@ export const ROOM_EXAMPLES:Record<RoomType,readonly string[]>={
   plant:["reattore-gmp","hvac","filtro","riempimento","cip","ipc"],
   sterile:["bioreattore","hvacb","isolatore","fill-sterile","vestizione"],
   pack:["blister","astuccio","serial"],qc:["bilancia","hplc"],
-  stability:["climatica","archivio-stab"],discovery:["banco","lcms","sintetizzatore"],
+  stability:["climatica","archivio-stab"],discovery:["banco","lcms","sintetizzatore"],proto:["banco-prototipi","comparatore"],devstudio:["banco-prove","simulatore-mercato","armadio-campioni"],
   preclinical:["saggi","freezer-campioni","toss"],phase1:["letti","monitor-1","pharmacy"],
   phase23:["monitor-2","pv","unitdose","biostat","imp","tmf"],
   regulatory:["dossier","brevetti-desk"],hr:["colloqui","candidature"],cafe:["espresso","banco-rapido"],wellness:["postazione-recupero","console-appuntamenti"],arcade:["tavolo-gioco","cabinato"],meeting:["tavolo-negoziale","terminale-accordi"],workshop:["armadio-ricambi","banco-riparazioni","carrello-diagnostico"],power:["generatore","trasformatore"],water:["pw","wfi"],

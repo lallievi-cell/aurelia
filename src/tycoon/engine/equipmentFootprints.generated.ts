@@ -72,6 +72,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "rotors": 0
     }
   ],
+  "armadio-campioni": [
+    {
+      "width": 1.3,
+      "depth": 0.91,
+      "height": 1.64,
+      "rotors": 0
+    }
+  ],
   "armadio-ricambi": [
     {
       "width": 1.41,
@@ -125,6 +133,22 @@ export const EQUIPMENT_FOOTPRINTS = {
       "width": 1.39,
       "depth": 1.17,
       "height": 1.15,
+      "rotors": 0
+    }
+  ],
+  "banco-prototipi": [
+    {
+      "width": 1.42,
+      "depth": 1.01,
+      "height": 1.23,
+      "rotors": 0
+    }
+  ],
+  "banco-prove": [
+    {
+      "width": 1.4,
+      "depth": 0.99,
+      "height": 1.2,
       "rotors": 0
     }
   ],
@@ -307,6 +331,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "width": 1.41,
       "depth": 1.08,
       "height": 1.16,
+      "rotors": 0
+    }
+  ],
+  "comparatore": [
+    {
+      "width": 1.3,
+      "depth": 0.96,
+      "height": 1.51,
       "rotors": 0
     }
   ],
@@ -811,6 +843,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "width": 1.41,
       "depth": 0.99,
       "height": 1.29,
+      "rotors": 0
+    }
+  ],
+  "simulatore-mercato": [
+    {
+      "width": 1.35,
+      "depth": 0.97,
+      "height": 1.39,
       "rotors": 0
     }
   ],

@@ -63,10 +63,10 @@ export function staffPresentation(g:Game):StaffPresentation[]{
       row.pose="resting";
       return row;
     }
-    const serviceRoom=g.rooms.find(r=>r.id===s.roomId&&(r.type==="cafe"||r.type==="hr"||r.type==="meeting"));
+    const serviceRoom=g.rooms.find(r=>r.id===s.roomId&&(r.type==="cafe"||r.type==="hr"||r.type==="meeting"||r.type==="proto"||r.type==="devstudio"));
     if(serviceRoom){
-      const busy=serviceRoom.type==="meeting"?g.partnership?.status==="active"&&g.partnership.roomId===serviceRoom.id:serviceRoom.type==="hr"?serviceRoom.vacancy||serviceRoom.interviewWeek===g.week:Object.values(g.productionReport?.staffLoungeVisits??{}).some(v=>v.roomId===serviceRoom.id);
-      const station=serviceRoom.slots.findIndex(slot=>slot.item?.defId===(serviceRoom.type==="meeting"?"tavolo-negoziale":serviceRoom.type==="hr"?"candidature":"espresso"));
+      const busy=serviceRoom.type==="meeting"?g.partnership?.status==="active"&&g.partnership.roomId===serviceRoom.id:serviceRoom.type==="proto"?Boolean(serviceRoom.prototypeStudy):serviceRoom.type==="devstudio"?Boolean(serviceRoom.devStudy):serviceRoom.type==="hr"?serviceRoom.vacancy||serviceRoom.interviewWeek===g.week:Object.values(g.productionReport?.staffLoungeVisits??{}).some(v=>v.roomId===serviceRoom.id);
+      const station=serviceRoom.slots.findIndex(slot=>slot.item?.defId===(serviceRoom.type==="meeting"?"tavolo-negoziale":serviceRoom.type==="proto"?"banco-prototipi":serviceRoom.type==="devstudio"?"banco-prove":serviceRoom.type==="hr"?"candidature":"espresso"));
       if(busy&&station>=0&&gearOn(g,serviceRoom.id,station)){row.pose="working";row.stationIndex=station;}
       return row;
     }
