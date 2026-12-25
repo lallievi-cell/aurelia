@@ -159,7 +159,7 @@ async function run(profile){
     if(expanded&&type==="pilot"){
       const before=await read(page),pilot=before.rooms.find(r=>r.type==="pilot");
       await inspector.getByTestId("place-gear-manually").click();
-      const editor=inspector.getByTestId("equipment-layout-editor"),plan=editor.locator("svg");
+      const editor=inspector.getByTestId("equipment-layout-editor"),plan=editor.locator("svg.aurelia-equipment-plan");
       await plan.waitFor();await plan.scrollIntoViewIfNeeded();
       const tap=async(x,z)=>{await plan.scrollIntoViewIfNeeded();const p=await plan.evaluate((el,p)=>{const a=new DOMPoint(p.x,p.z).matrixTransform(el.getScreenCTM());return {x:a.x,y:a.y};},{x,z});await page.mouse.click(p.x,p.y);};
       await tap(.1,.1);
@@ -194,7 +194,7 @@ async function run(profile){
       const heading=inspector.getByTestId("gear-slot-0");
       if(await heading.getAttribute("aria-pressed")!=="true")await heading.click();
       await inspector.getByTestId("start-equipment-move").click();
-      const editor=inspector.getByTestId("equipment-layout-editor"),plan=editor.locator("svg");
+      const editor=inspector.getByTestId("equipment-layout-editor"),plan=editor.locator("svg.aurelia-equipment-plan");
       await plan.waitFor();await plan.scrollIntoViewIfNeeded();
       const tap=async(x,z)=>{const target=await plan.evaluate((el,p)=>{const matrix=el.getScreenCTM();const pt=new DOMPoint(p.x,p.z).matrixTransform(matrix);return {x:pt.x,y:pt.y};},{x,z});await page.mouse.click(target.x,target.y);};
       await tap(.1,.1);
@@ -487,7 +487,7 @@ async function run(profile){
       assert.ok(await qlayout.isVisible());
       await qi.getByTestId("gear-slot-0").click();
       await qi.getByTestId("start-equipment-move").click();
-      const edit=qi.getByTestId("equipment-layout-editor"),plan=edit.locator("svg");
+      const edit=qi.getByTestId("equipment-layout-editor"),plan=edit.locator("svg.aurelia-equipment-plan");
       const tapQC=async(x,z)=>{await plan.scrollIntoViewIfNeeded();const p=await plan.evaluate((el,p)=>{const a=new DOMPoint(p.x,p.z).matrixTransform(el.getScreenCTM());return {x:a.x,y:a.y};},{x,z});await page.mouse.click(p.x,p.y);};
       await tapQC(4.8,3.6);
       await edit.getByTestId("rotate-equipment").click();
