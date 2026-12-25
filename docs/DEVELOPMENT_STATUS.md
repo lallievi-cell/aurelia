@@ -1,3 +1,15 @@
+## 2026-12-25 — Roadmap v3.1 e Piano di integrazione multi-AI (`M5.3–M6b`)
+
+Base main `f19bf47` dopo [PR 217](https://github.com/lallievi-cell/aurelia/pull/217) (**M5a** `R3 Prototipi` e `R4 Sviluppo prodotto`, Pages `51812653496` `build` `10m3s` `success`, `deploy` `11s` `success`). Ramo `docs/roadmap-v31-integration-plan`.
+
+**Decisione** — Su richiesta di Luca, aggiornata la roadmap a **v3.1** con nuovo documento operativo [`docs/PIANO_INTEGRAZIONE_V31.md`](PIANO_INTEGRAZIONE_V31.md):
+- **Politiche persistenti, zero micro-clic**: ogni tecnologia residua espone regole automatiche invece di compiti manuali settimanali.
+- **Consolidamento stanze 41 → 38** (mantenendo tutte le **75/75 tecnologie**): `R7` integrata in `devstudio` (4° posto), `C7` integrata in `meeting`, `C8` unita a `C3` in `visitors`.
+- **Nuovo ordine**: **M5.3** (*Ponte Fabbrica ↔ Prodotti propri*: scorte reali, produzione interna su linee GMP/QC vs terzista esterno) e **M5.4** (*Gioco Vivo*: calibrazione 3 strategie su 52/104/260 sett., eventi contestuali M4–M5a sopra i 19 esistenti con cooldown, audio/musica procedurale — **parallelizzabile subito con M5.3**), poi `M5b.1–4`, `M5c.1–4`, `M6.0` (scenari 1–3 stelle + Sandbox) e `M6a–M6b`.
+- **Multi-AI**: definiti file a lock esclusivo, coppie parallelizzabili, invarianti CI anti-regressione e prompt pronti per delegare task ad altra AI.
+
+**Modifiche** — nuovo `docs/PIANO_INTEGRAZIONE_V31.md`; aggiornati `docs/ROADMAP.md`, `docs/CAMPAGNA_75.md`, `docs/PIANO_ESPANSIONE.md`, `docs/DEVELOPMENT_STATUS.md`, `README.md`, `AGENTS.project.md`. Nessuna modifica a codice o salvataggi. **Prossimo pacchetto**: **M5.3 · Ponte Fabbrica ↔ Prodotti propri** (con **M5.4** parallelizzabile sullo stesso giro di base `f19bf47`).
+
 ## 2026-12-25 — M5a · R3 Prototipi e R4 Sviluppo prodotto
 
 Base main `da4e3cf` dopo [PR 216](https://github.com/lallievi-cell/aurelia/pull/216) (M4b.4 `C2 Partnership` e `I3 Riserva`, fine fase M4b) e Pages `51790654055`. Ramo `feat/m5a-prototipi-sviluppo`.
