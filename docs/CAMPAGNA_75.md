@@ -14,22 +14,25 @@
 
 Le 69 attrezzature comprendono già mobili funzionali. I 46 oggetti aggiuntivi sono contati a parte e una sola volta. Le finiture e le varianti di colore non contano come oggetti. Se due proposte finiscono per svolgere lo stesso lavoro, unirle e aggiornare i totali.
 
-**Avanzamento M5a** · Implementati R2, S3, I1, I2, [S1 e S2](implementation/M4a.2.md), [P2 e S4](implementation/M4a.3.md), [S5 e S7](implementation/M4a.4.md), [C1](implementation/M4a.5.md), [L2](implementation/M4b.1.md), [Q2 e Q4](implementation/M4b.2.md), [S6 e S8](implementation/M4b.3.md), [C2 e I3](implementation/M4b.4.md), [R3 e R4](implementation/M5a.md). La tabella sopra conserva la base M3.4i. Lo stato corrente è nell’[inventario](CONTENT_INVENTORY.md). Restano 26 tecnologie proposte. Completata M5a: segue M5b.1 (`I4` e `I5`). Resta da confrontare il bilanciamento economico delle scelte M4–M5 nelle partite lunghe.
+**Avanzamento M5a + Roadmap v3.1** · Implementati R2, S3, I1, I2, [S1 e S2](implementation/M4a.2.md), [P2 e S4](implementation/M4a.3.md), [S5 e S7](implementation/M4a.4.md), [C1](implementation/M4a.5.md), [L2](implementation/M4b.1.md), [Q2 e Q4](implementation/M4b.2.md), [S6 e S8](implementation/M4b.3.md), [C2 e I3](implementation/M4b.4.md), [R3 e R4](implementation/M5a.md). La tabella sopra conserva la base M3.4i; lo stato corrente è nell’[inventario](CONTENT_INVENTORY.md) (**30 stanze, 49 tecnologie, 26 restanti**). Dal 25 dicembre 2026 vale la revisione **[PIANO_INTEGRAZIONE_V31.md](PIANO_INTEGRAZIONE_V31.md)**: politiche persistenti zero micro-clic, consolidamento **41 → 38 stanze** (`R7` in `devstudio`, `C7` in `meeting`, `C8` con `C3` in `visitors`), **M5.3** (scorte fisiche prodotti propri) e **M5.4** (calibrazione, eventi, audio) prima di `M5b–M6b`.
 
 ## Ordine di lavoro
 
-Le fasi indicano quando sviluppare una funzione. In partita valgono le dipendenze della singola tecnologia. Ogni fase si divide in rilasci giocabili. Verificare un percorso completo prima di aprire il successivo.
+Le fasi indicano quando sviluppare una funzione. In partita valgono le dipendenze della singola tecnologia. Ogni fase si divide in rilasci giocabili. Verificare un percorso completo prima di aprire il successivo. Per i contratti tecnici e il lavoro multi-AI in parallelo vedi [PIANO_INTEGRAZIONE_V31.md](PIANO_INTEGRAZIONE_V31.md).
 
-| Fase | Nodi in ordine di sviluppo | Prova di accettazione |
+| Fase | Nodi / contenuto in ordine di sviluppo | Prova di accettazione |
 |---|---|---|
 | M3.4j | R2 → S3 | Conservare una seconda idea senza duplicare progetti. Confrontare pausa singola e divano a parità di affluenza. |
 | M4a | I1 → I2 → S1 → S2 → P2 → S4 → S5 → S7 → C1 | Confrontare manutenzione interna ed esterna, ore coperte, liquidità e ordini persi. |
 | M4b | L2 → Q2 → Q4 → S6 → S8 → C2 → I3 | Simulare un picco di lavoro. Verificare carica, saturazione, rientro del personale e costo degli appuntamenti. |
 | M5a | R3 → R4 | Portare una proposta alla scelta del prodotto e confrontarla con la licenza anticipata. |
-| M5b | I4 → I5 → P3 → P4 → Q3 → L3 → L4 → R7 | Verificare il collo di bottiglia dopo ogni acquisto e la conservazione di scorte, energia e tempo. |
-| M5c | P5 → Q5 → L5 → R5 → R6 → R8 → C4 → C5 | Gestire due progetti e seguire una vendita dalla disponibilità al pagamento, senza doppio incasso. |
-| M6a | P6 → P7 → Q6 → L6 → I6 → C3 → C7 | Verificare risorse condivise, visite, accessi vietati, resi e ritardi. |
-| M6b | C6 → C8 → C9 | Confrontare una gara con vendite dirette e osservare il costo di un reclamo. |
+| **M5.3** | Ponte **Fabbrica ↔ Prodotti propri** *(prerequisito C4–C6)* | Nessuna vendita senza scorte fisiche; scelta interna (linee GMP/QC) vs terzista esterno; salvataggi legacy sicuri. |
+| **M5.4** | **Gioco Vivo** *(parallelizzabile con M5.3)* | 3 strategie calibrate su 52/104/260 sett.; nuovi dilemmi M4–M5a con cooldown; cue audio e musica procedurale discreta. |
+| M5b | `I4 → I5` · `P3 → P4` · `Q3 → R7` *(in `devstudio`)* · `L3 → L4` | Politiche persistenti zero micro-clic; verifica colli di bottiglia e conservazione scorte, energia e tempo. |
+| M5c | `P5 → Q5` · `R5 → R6` · `R8 → L5` · `C4 → C5` *(su scorte M5.3)* | Gestire due progetti e seguire una vendita dalla disponibilità fisica al pagamento, senza doppio incasso. |
+| M6.0 | Scenari **1–3 stelle** + Sandbox | Progressione multi-campus persistente e obiettivi chiari. |
+| M6a | `I6 → P6` · `P7 → Q6 → L6` · `C3 → C7` *(in `meeting`)* | Verificare risorse condivise, visite, accessi vietati, resi e ritardi. |
+| M6b | `C6 → C8` *(in `visitors`)* `→ C9` | Confrontare una gara con vendite dirette e osservare il costo di un reclamo → **75/75 tecnologie, 38 stanze**. |
 
 ### Prime tre consegne
 

@@ -1,0 +1,178 @@
+# Pharma Campus Tycoon · Roadmap v3.1 e Piano di Integrazione Multi-AI
+
+Data: **25 dicembre 2026** · Base verificata: `main` [`f19bf47`](https://github.com/lallievi-cell/aurelia/commit/f19bf47) ([PR #217](https://github.com/lallievi-cell/aurelia/pull/217), [M5a](implementation/M5a.md), Pages `51812653496` `build` + `deploy` `success`).  
+Complementa [AGENTS.project.md](../AGENTS.project.md), [GDD](GDD.md), [ROADMAP](ROADMAP.md), [CAMPAGNA_75](CAMPAGNA_75.md), [CONTENT_INVENTORY](CONTENT_INVENTORY.md) e [DEVELOPMENT_STATUS](DEVELOPMENT_STATUS.md).
+
+---
+
+## 1. Stato verificato della base (`f19bf47`, post-M5a)
+
+- **Catalogo**: **30 stanze**, **49 tecnologie** (**26 restanti** al traguardo di 75), **99 attrezzature**, **34 decorazioni**, **20 supporti**, **46 voci di glossario**.
+- **Moduli chiave già pronti nel repository**:
+  - Motore simulazione e stato: `src/tycoon/model.ts` (`6049` righe; `commerce()` alle righe `5195–5228`, `launchProduct()` alle righe `5159–5182`, `worldEvent()` alle righe `5294–5325`).
+  - Bilanciamento centralizzato: `src/tycoon/balance.ts`.
+  - Dilemmi ed eventi decisionali: `src/tycoon/events.ts` (**19** `DECISION_EVENTS` esistenti, `626` righe).
+  - Audio procedurale WebAudio (zero asset esterni): `src/tycoon/audio.ts` (`98` righe; `soundClick`, `soundCash`, `soundSuccess`, `soundLevelUp`, `soundWarning`, `soundBuild`, `soundInstall`, `soundTransfer`, `setCampusAmbience`).
+  - Calibrazione automatica: `scripts/aurelia-calibration.mjs` (`141` righe).
+  - Arte 3D e pipeline: personaggi Blender `.glb` (`public/models/staff_character.glb`) con ritratti UI unificati (`PersonnelPortrait`), HUD flottante di piazzamento su mappa 3D (`src/components/atelier/MapPlacementHud.tsx`), pannelli stanza a 5 tab.
+  - Deploy continuo: `.github/workflows/pages.yml` su `https://lallievi-cell.github.io/aurelia/`.
+
+### Debito strutturale rilevato (da risolvere prima di spingere fino a 75 tecnologie)
+1. **Prodotti propri scollegati dalla fabbrica**: `commerce()` in `src/tycoon/model.ts:5195-5228` accredita ricavi settimanali per ogni `Product` senza produrre lotti fisici, senza impegnare QC e senza consumare scorte.
+2. **Rischio di micro-gestione ripetitiva**: molti nodi residui di `M5b–M6b` rischiano di trasformarsi in azioni manuali settimanali invece che scelte strategiche.
+3. **Stanze ridondanti**: arrivare a 41 stanze rischia di affollare la mappa `32×24` con locali quasi doppioni.
+4. **Ritmo lungo periodo**: mancano calibrazione multi-strategia su 52/104/260 settimane, eventi agganciati ai nuovi sistemi M4–M5a, cooldown esplicito dei dilemmi, cue audio dedicati agli eventi recenti e scenari a 1–3 stelle.
+
+---
+
+## 2. Principi di design v3.1 (vincolanti da M5.3 a M6b)
+
+### A) Politiche persistenti, zero micro-clic
+Ogni tecnologia nuova deve introdurre una **regola configurabile di reparto o di campus** che personale e linee eseguono autonomamente ogni settimana (stile *Paradox* / *Two Point*).
+- Il giocatore imposta la politica (1–2 tap) e vede gli operatori, i flussi e i costi adattarsi in 3D.
+- Nessun nuovo nodo deve obbligare il giocatore a entrare in una stanza ogni settimana per premere "Avvia" su un compito di routine.
+
+### B) Consolidamento stanze: da 41 a **38 stanze** (mantenendo tutte le **75/75 tecnologie**)
+Applicando la regola di [CAMPAGNA_75.md](CAMPAGNA_75.md) (*«Se due proposte finiscono per svolgere lo stesso lavoro, unirle e aggiornare i totali»*), tre tecnologie si integrano in stanze già esistenti o condivise invece di creare locali doppioni:
+
+| Tecnologia | Scelta v3.1 | Motivo |
+|---|---|---|
+| **R7 · Scenari di mercato** | Integrata in **Studio sviluppo prodotti** (`devstudio`) | Apre il **4° posto** con `Proiettore comparativo` + `Archivio ipotesi`, evitando una 4ª stanza R&S separata |
+| **C7 · Eventi di settore** | Integrata in **Sala incontri** (`meeting`) | Espande `meeting` con `Podio multimediale` e `Regia eventi`, evitando una sala conferenze doppione |
+| **C8 · Dimostrazioni** | Integrata in **Centro visitatori & Showroom** (`visitors`) | Condivide la stanza con `C3 · Visite` aggiungendo `Isola dimostrativa` + `Teche prodotti` |
+
+Restano **8 nuove stanze** con attività o posizionamento su mappa davvero distinti (`30 + 8 = 38 stanze finali`):
+1. **Centro gestione energetica** (`I4` + `I6`)
+2. **Centro di automazione** (`P3` + `P6`)
+3. **Sala verifiche** (`Q3` + `Q5`)
+4. **Deposito intermedio** (`L3`, 2×2 posizionabile vicino alle linee lontane)
+5. **Ufficio gestione progetti** (`R6` + `R8`)
+6. **Reparto specialistico** (`P5`)
+7. **Centro distribuzione** (`C5` + `C6` + `L6`)
+8. **Centro visitatori & Showroom** (`C3` + `C8`)
+
+---
+
+## 3. Ordine di esecuzione v3.1 e contratti tecnici
+
+### Track A — `M5.3 · Ponte Fabbrica ↔ Prodotti propri` *(Priorità #1 — prerequisito per `C4/C5/C6`)*
+- **Obiettivo**: collegare i farmaci lanciati dalla ricerca (`Product`) a scorte reali, produzione GMP e QC.
+- **Contratto dati retrocompatibile su `Product`** (`src/tycoon/model.ts`):
+  ```ts
+  stock?: number;
+  targetStock?: number;
+  productionMode?: "inhouse" | "outsource";
+  weeklyDemand?: number;
+  lastSold?: number;
+  stockoutWeeks?: number;
+  modality?: Modality;
+  ```
+- **Decisione giocatore (1 tap per prodotto nella vista Ricerca/Prodotti)**:
+  - **Produzione interna (`inhouse`)**: quando `stock < targetStock`, il campus accoda lotti interni sulle linee GMP e nel QC condiviso. Margine pieno, ma compete fisicamente con gli ordini CDMO.
+  - **Terzista esterno (`outsource`)**: nessun consumo di linee GMP o QC del campus; scorte reintegrate automaticamente a pagamento con margine ridotto (**~62%**).
+- **Migrazione salvataggi legacy (`normalize()`)**: i prodotti esistenti privi di `stock` ricevono un buffer iniziale pari a **4 settimane di domanda** e default `outsource` se il campus non dispone di capacità libera, evitando crolli improvvisi di cassa nei vecchi salvataggi.
+- **Modulo puro consigliato**: `src/tycoon/engine/productSupply.ts` (calcolo domanda, deficit scorte, priorità coda interna/esterna, margine, validazione migrazione).
+- **Criteri di accettazione & test**:
+  1. Nessun ricavo in `commerce()` senza scorte disponibili (`lastSold <= stock`, `stockoutWeeks` incrementato a secco).
+  2. Competizione reale su linee GMP e QC con gli ordini CDMO in modalità `inhouse`.
+  3. Switch pulito `inhouse ↔ outsource` senza perdita/duplicazione di scorte o cassa.
+  4. Conservazione dei modificatori di profilo commerciale `broad`/`niche` di M5a.
+  5. Compatibilità salvataggio legacy (reload dopo `normalize()`).
+  6. UI mobile/desktop chiara (badge scorte, stato *Produzione interna / Terzista*, avviso esaurimento).
+
+### Track B — `M5.4 · Gioco Vivo` *(3 sub-task puliti, parallelizzabili con Track A)*
+- **`M5.4a · Calibrazione economica lunga durata`**:
+  - Estendere `scripts/aurelia-calibration.mjs` con **3 bot strategici legali**: (1) *CDMO Volume*, (2) *Qualità & Partnership*, (3) *R&S & Prodotti propri*, simulati su **52 / 104 / 260 settimane**.
+  - Tarare `src/tycoon/balance.ts` affinché tutte e 3 le strategie siano vitali, senza strategia dominante o accumulo infinito di cassa nel primo anno.
+- **`M5.4b · Eventi contestuali M4–M5a + Campus Ticker`**:
+  - Estendere `src/tycoon/events.ts` (oggi **19** eventi) con **8–10 nuovi dilemmi** collegati ai sistemi reali M4–M5a: Partnership attiva (`C2`), picco elettrico con riserva (`I3`), guasto/richiesta in Officina (`I2`), confronto preventivi prototipo (`R3`), lancio profilo *Mercato ampio* / *Nicchia* (`R4`), corsia rapida QC (`Q2`), recupero e socialità (`S6`/`S8`).
+  - Aggiungere **cooldown esplicito** (`lastEventWeek?: number`, minimo **6–8 settimane** tra dilemmi) in `worldEvent()`.
+  - Brevi annunci di campus opzionali stile *Two Point* (solo feed non modale, tono italiano leggero).
+- **`M5.4c · Audio & Feedback vitale`**:
+  - Estendere `src/tycoon/audio.ts` (WebAudio sintetizzato, zero asset esterni) con cue dedicati per: firma/completamento partnership, preventivo prototipo pronto, lancio farmaco proprio, apertura dilemma strategico, conquista stella scenario.
+  - Aggiungere un tappeto musicale procedurale discreto e caldo con **toggle separato** rispetto a SFX (oltre al controllo volume esistente).
+
+### Track C — `M5b · Infrastrutture, Automazione, Qualità e Logistica` *(8 tech in 4 pacchetti, tutte con politiche persistenti)*
+
+| Pacchetto | Tecnologie | Stanze / Supporti | Politica persistente |
+|---|---|---|---|
+| **M5b.1** | `I4 · Rete campus` + `I5 · Interventi coordinati` | **Centro gestione energetica** (nuova) + `Terminale manutenzioni` in `Officina` | Ripartizione automatica riserva kW tra reparti collegati + accorpamento automatico guasti vicini |
+| **M5b.2** | `P3 · Automazione` + `P4 · Linee flessibili` | **Centro di automazione** (nuova) + `Selettore di linea` in `Impianto GMP` | Supervisione automatica di una linea collegata + politica cambio lotto intelligente (riduzione fermi) |
+| **M5b.3** | `Q3 · Controlli specialistici` + `R7 · Scenari di mercato` | **Sala verifiche** (nuova) + 4° posto in **`devstudio`** (`Proiettore comparativo`, `Archivio ipotesi`) | Instradamento automatico verifiche specialistiche + simulazione scenari domanda con banda di incertezza |
+| **M5b.4** | `L3 · Deposito intermedio` + `L4 · Spedizioni coordinate` | **Deposito intermedio** (nuova, 2×2) + `Console spedizioni` in `Spedizioni` | Rifornimento a soglia automatica verso linee lontane + consolidamento automatico di due ordini in uscita |
+
+### Track D — `M5c · Scala Industriale, Portafoglio e Commerciale su Scorte Reali` *(8 tech in 4 pacchetti, richiede M5.3)*
+
+| Pacchetto | Tecnologie | Stanze / Attrezzature | Impatto chiave |
+|---|---|---|---|
+| **M5c.1** | `P5 · Capacità specialistica` + `Q5 · Rete laboratori` | **Reparto specialistico** (nuova) + `Console rete QC` in `Sala verifiche` | Linea dedicata ad alto valore + instradamento automatico tra QC compatibili |
+| **M5c.2** | `R5 · Collaborazioni` + `R6 · Portafoglio` | `Terminale partner` in `devstudio` + **Ufficio gestione progetti** (nuova) | Cofinanziamento progetti con quota ricavi + budget separato per progetti paralleli |
+| **M5c.3** | `R8 · Diritti commerciali` + `L5 · Consegne protette` | `Registro licenze` in `Ufficio gestione progetti` + `Contenitore protetto` in `Cella frigo` | Scelta anticipo vs royalty + rotazione contenitori termici tracciata |
+| **M5c.4** | `C4 · Marchio proprio` + `C5 · Distribuzione` | `Console promozioni` in `Direzione` + **Centro distribuzione** (nuova) | Campagne marketing e apertura territori **su scorte fisiche reali (`M5.3`)** |
+
+### Track E — `M6 · Scenari a 1–3 Stelle e Chiusura Campagna 75/75`
+
+| Pacchetto | Contenuto | Risultato |
+|---|---|---|
+| **M6.0** | Infrastruttura scenari (`src/tycoon/engine/scenarios.ts` + selettore dal menu iniziale): 3 scenari giocabili con obiettivi 1–3 stelle persistenti + modalità Sandbox | Progressione stile *Two Point* |
+| **M6a.1** | `I6 · Risparmio programmato` + `P6 · Livellamento carichi` | Politiche orarie anti-picco su `Centro gestione energetica` e `Centro di automazione` |
+| **M6a.2** | `P7 · Finiture personalizzate` + `Q6 · Certificazioni` + `L6 · Logistica inversa` | Finiture premium, audit periodici e rientro contenitori |
+| **M6a.3** | `C3 · Visite` + `C7 · Eventi di settore` | **Centro visitatori & Showroom** (nuova) + espansione `Sala incontri` (`Podio multimediale`, `Regia eventi`) |
+| **M6b** | `C6 · Mercati avanzati` + `C8 · Dimostrazioni` + `C9 · Assistenza clienti` | Gare multi-territorio, demo in `visitors` e gestione reclami → **75/75 tecnologie, 38 stanze** |
+
+---
+
+## 4. Protocollo Multi-AI e Matrice di Proprietà File
+
+Quando due AI lavorano in parallelo (o ci si passa il testimone tra sessioni), rispettare questa matrice per evitare conflitti di merge e regressioni.
+
+### File a lock esclusivo (MAI modificati da 2 AI in parallelo)
+- `src/tycoon/model.ts`
+- `src/components/AureliaGame.tsx`
+- `src/tycoon/threeCampus.ts`
+- `src/tycoon/art/productionAssets.ts`
+- `src/components/atelier/decor.webp`
+- `src/tycoon/engine/equipmentFootprints.generated.ts`
+- `docs/DEVELOPMENT_STATUS.md`
+
+### Coppie di task 100% parallelizzabili subito
+1. **Coppia 1 (immediata, file quasi del tutto disgiunti)**:
+   - **AI-1**: **`M5.3` · Ponte Fabbrica ↔ Prodotti propri** (`src/tycoon/engine/productSupply.ts`, `src/tycoon/model.ts`, UI prodotti in `src/components/`).
+   - **AI-2**: **`M5.4c` (Audio `src/tycoon/audio.ts`) + `M5.4b` (nuovi eventi `src/tycoon/events.ts`, senza toccare `worldEvent()` finché AI-1 non fa merge) + `M5.4a` (estensione bot in `scripts/aurelia-calibration.mjs`)**.
+2. **Coppia 2 (dopo M5.3)**:
+   - **AI-1**: **`M5b.1` (`I4 · Rete campus` + `I5 · Interventi coordinati`)**.
+   - **AI-2**: **`M6.0` (dati/regole scenari in un nuovo modulo puro `src/tycoon/engine/scenarios.ts` + unit test dedicato)**.
+
+*(Per collegare `worldEvent()` cooldown, i nuovi cue audio e gli scenari alla UI principale, fare un piccolo PR di integrazione successivo a `M5.3`.)*
+
+---
+
+## 5. Checklist invarianti CI (obbligatoria prima di ogni PR)
+
+- [ ] Conteggi catalogo aggiornati proattivamente in:
+  - `scripts/aurelia-engine.test.mjs` (test `C1.1`: `ROOMS`, `GEAR`, `TECH`).
+  - `scripts/aurelia-campus-layout.test.mjs` (`DECOR_CATALOG`, conteggi per zona, messaggi `decorZoneBlock`).
+  - `scripts/aurelia-interiors.test.mjs` (`ROOM_SIGN_CODES`, test rilievo 3D decori, `roomFor`).
+  - `scripts/aurelia-hud.test.mjs` (`tech-node-`, `[data-portrait]`, `path[data-edge]` = `TECH.reduce((s,t)=>s+t.need.length,0)`).
+  - `scripts/aurelia-visual-baseline.mjs` (`expectedFamily`, `expectedFloor`, set `known`).
+  - `scripts/aurelia-model-gallery.mjs` e `scripts/visual-gallery/main.ts` (nuove stanze e nuovi `GEAR`).
+- [ ] Ogni nuova voce di `GEAR` in `src/tycoon/model.ts` resta su **una singola riga** (invariante regex).
+- [ ] Nuove attrezzature non-arredo in `src/tycoon/art/productionAssets.ts`: `meshes >= 20`, `meshes <= 95`, `width >= 1.50` e `<= 1.85`, materiale `Finish` valido.
+- [ ] Se cambiano modelli 3D o decori: rigenerare `src/tycoon/engine/equipmentFootprints.generated.ts` (`node --experimental-strip-types scripts/aurelia-equipment-footprints.mjs --write`) e `src/components/atelier/decor.webp` (`scripts/aurelia-decor-portraits.mjs`).
+- [ ] Ogni pannello stanza React ha guardia esplicita `if (room.type !== "<tipo>") return null;`, target tattili `min-h-11`, numeri `whitespace-nowrap`.
+- [ ] Audit visivo reale Chromium desktop (`1280×800`) e mobile (`390×844`): `PANEL_LEAK=false`, `MOBILE_OVERFLOW` con `sw <= cw`, `ZERO_ERRORS=true`.
+- [ ] Eseguire `npm run typecheck`, `aurelia-equipment-footprints.mjs`, le 6 suite test unitari, `npx vite build --config vite.pages.config.ts` e `npm run build`.
+- [ ] **Mai** committare `test-results/` o modifiche non richieste a `package-lock.json`; **mai** dichiarare la versione online finché il workflow **Pages** (`build` + `deploy`) non risulta `completed` e `success`.
+
+---
+
+## 6. Prompt pronti copia-incolla per un'altra AI
+
+### Prompt A — `M5.3 · Ponte Fabbrica ↔ Prodotti propri`
+> Lavora sul repository `lallievi-cell/aurelia` (Pharma Campus Tycoon) a partire da `main`. Prima di scrivere codice leggi `AGENTS.project.md`, `docs/PIANO_INTEGRAZIONE_V31.md`, la voce più recente di `docs/DEVELOPMENT_STATUS.md`, e `src/tycoon/model.ts` intorno a `launchProduct()`/`commerce()`. Implementa **M5.3 · Ponte Fabbrica ↔ Prodotti propri** su un branch dedicato `feat/m53-product-supply`: aggiungi `src/tycoon/engine/productSupply.ts`, campi retrocompatibili su `Product` (`stock`, `targetStock`, `productionMode: "inhouse" | "outsource"`, `weeklyDemand`, `lastSold`, `stockoutWeeks`, `modality`), migrazione sicura in `normalize()`, switch 1-tap Produzione interna vs Terzista esterno nella UI, preservazione del profilo `broad`/`niche` di M5a, test completi (incluse scorte zero, competizione CDMO/QC, reload legacy), audit visivo desktop/mobile `390×844`, aggiornamento docs e PR con CI + deploy Pages verificati. Rispondi in italiano.
+
+### Prompt B — `M5.4 · Gioco Vivo` *(eseguibile in parallelo a M5.3)*
+> Lavora sul repository `lallievi-cell/aurelia` (Pharma Campus Tycoon) in **parallelo** a M5.3 su un branch dedicato `feat/m54-living-game-core`. Leggi `AGENTS.project.md` e `docs/PIANO_INTEGRAZIONE_V31.md`. **NON modificare** `src/tycoon/model.ts`, `src/components/AureliaGame.tsx`, `src/tycoon/threeCampus.ts`, `src/tycoon/art/productionAssets.ts`, `src/components/atelier/decor.webp`, `src/tycoon/engine/equipmentFootprints.generated.ts` o `docs/DEVELOPMENT_STATUS.md`. Concentrati su: (1) `M5.4c` — nuovi cue WebAudio + toggle musica procedurale discreta in `src/tycoon/audio.ts`; (2) `M5.4b` — 8–10 nuovi `DECISION_EVENTS` contestuali M4–M5a in `src/tycoon/events.ts` (senza toccare `model.ts`); (3) `M5.4a` — estensione di `scripts/aurelia-calibration.mjs` con i 3 bot strategici su 52/104/260 settimane. Aggiungi test unitari dedicati, verifica `typecheck` e build, e apri una PR pronta per essere integrata dopo M5.3. Rispondi in italiano.
+
+### Prompt C — `M5b.1 · I4 Rete campus e I5 Interventi coordinati` *(dopo M5.3)*
+> Lavora sul repository `lallievi-cell/aurelia` (Pharma Campus Tycoon) a partire da `main`. Leggi `AGENTS.project.md`, `docs/PIANO_INTEGRAZIONE_V31.md`, `docs/CAMPAGNA_75.md` (`I4` e `I5`) e `docs/DEVELOPMENT_STATUS.md`. Implementa **M5b.1 (`I4 · Rete campus` e `I5 · Interventi coordinati`)** su branch `feat/m5b1-rete-interventi`, applicando il principio v3.1 **politiche persistenti, zero micro-clic**: (1) `Centro gestione energetica` con politica di ripartizione automatica della riserva kW fra reparti collegati; (2) `Terminale manutenzioni` in `Officina` con politica di accorpamento automatico dei guasti vicini. Rispetta tutti gli invarianti CI della sezione 5 di `docs/PIANO_INTEGRAZIONE_V31.md`, esegui `typecheck`, ingombri, 6 suite test, audit visivo Chromium desktop/mobile, aggiorna docs e apri PR fino al deploy Pages verde. Rispondi in italiano.

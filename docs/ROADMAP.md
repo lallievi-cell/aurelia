@@ -1,8 +1,8 @@
-# AURELIA — Master roadmap v3.0
+# AURELIA — Master roadmap v3.1
 
-## Priorità dal 21 dicembre 2026
+## Priorità dal 25 dicembre 2026 (v3.1)
 
-Ultima implementazione [M5a](implementation/M5a.md) (`R3 Prototipi` e `R4 Sviluppo prodotto`). Seguono le tecnologie **M5b.1** (`I4 Rete campus` e `I5 Interventi coordinati`). Per le aggiunte di contenuto prevale l'[ordine di lavoro della campagna](CAMPAGNA_75.md#ordine-di-lavoro). Ogni fase è un insieme di consegne da verificare separatamente. Le attività trasversali di economia, grafica, accessibilità e collaudo restano attive.
+Ultima implementazione [M5a](implementation/M5a.md) (`R3 Prototipi` e `R4 Sviluppo prodotto`, `f19bf47`, Pages `51812653496`). La revisione v3.1 è dettagliata nel **[Piano di integrazione v3.1](PIANO_INTEGRAZIONE_V31.md)** (politiche persistenti zero micro-clic, consolidamento **41 → 38 stanze** mantenendo **75/75 tecnologie**, protocollo multi-AI). Per le aggiunte di contenuto restano validi i dettagli delle schede in [CAMPAGNA_75.md](CAMPAGNA_75.md). Ogni fase è un insieme di consegne da verificare separatamente.
 
 1. **M3.4j.1 · Implementato** · R2 Ideazione, Lavagna idee, Portaschede e cinque decorazioni. Primo test del percorso R&S prima di M5.
 2. **M3.4j.2 · Implementato** · S3 Benessere, Angolo lettura, Leggio riviste e cinque decorazioni.
@@ -16,7 +16,9 @@ Ultima implementazione [M5a](implementation/M5a.md) (`R3 Prototipi` e `R4 Svilup
 10. **M4b.3 · Implementato** · S6 Recupero programmato e S8 Socialità. Centro benessere con sedute prenotate e Sala giochi per pause in coppia.
 11. **M4b.4 · Implementato** · C2 Partnership e I3 Riserva. Sala incontri con accordi a obiettivi e clausole negoziabili; terzo posto in Centralina con Accumulatore per sostenere un reparto scelto durante i picchi.
 12. **M5a · Implementato** · R3 Prototipi e R4 Sviluppo prodotto. Laboratorio di prototipazione con confronto preventivi Economico/Rapido e Studio sviluppo prodotti con scelta Mercato ampio/Nicchia specialistica e 5 decori *Sviluppo*.
-13. **M5b–M6** · Prossimo pacchetto: **M5b.1 (`I4` e `I5`)**. Seguire gli altri nodi, le attività e i criteri di prova della matrice. M7 e M8 mantengono le verifiche di qualità e di scenario.
+13. **M5.3 · Prossimo pacchetto prioritario** · Ponte **Fabbrica ↔ Prodotti propri** (scorte fisiche, produzione interna su linee GMP/QC vs terzista esterno, migrazione salvataggi legacy). Prerequisito per `C4/C5/C6`.
+14. **M5.4 · Parallelizzabile subito con M5.3** · **Gioco Vivo**: calibrazione economica lunga durata (3 strategie su 52/104/260 sett.), nuovi eventi contestuali M4–M5a con cooldown, cue audio dedicati + tappeto musicale discreto.
+15. **M5b → M5c → M6.0 → M6a/M6b** · 8 tech `M5b` con politiche persistenti (`M5b.1` `I4`+`I5`), 8 tech `M5c` su scorte reali, infrastruttura **Scenari 1–3 stelle + Sandbox (`M6.0`)** e ultimi 10 nodi fino a **75/75 tecnologie e 38 stanze**. Vedi [PIANO_INTEGRAZIONE_V31.md](PIANO_INTEGRAZIONE_V31.md).
 
 ## Storico
 
