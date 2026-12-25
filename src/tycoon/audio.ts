@@ -20,6 +20,7 @@ let ambient:{source:AudioBufferSourceNode;gain:GainNode;filter:BiquadFilterNode}
 let musicBus:BiquadFilterNode|null=null;
 let musicTimer:number|null=null;
 let musicStep=0;
+let musicAllowed=false;
 let noise:AudioBuffer|null=null;
 let ambientLevel=0;
 const last=new Map<string,number>();
@@ -30,6 +31,7 @@ const MUSIC_CHORDS:readonly (readonly number[])[]=[
  [220.0,261.63,329.63,392.0,493.88],
  [196.0,246.94,293.66,329.63,392.0],
 ];
+const MELODY_PATTERN:readonly number[]=[1,3,2,-1,4,2,3,-1,1,2,4,-1,3,2,1,-1];
 function updateMaster(){
  if(!ctx||!master)return;
  master.gain.setTargetAtTime(settings.muted?0:settings.volume,ctx.currentTime,.025);
@@ -97,7 +99,14 @@ export function soundDecision(){cue("decision",.8,(c,o,t)=>{tone(c,o,t,440,440,.
 export function soundMilestone(){cue("milestone",.6,(c,o,t)=>{[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(c,o,t+i*.08,f,f,.44,.046,"sine"));});}
 export function setCampusAmbience(active:boolean,workload:number){
  ambientLevel=active?Math.min(1,Math.max(0,Number.isFinite(workload)?workload:0)):0;
- syncAmbient();syncMusic();
+ syncAmbient();
+}
+export function setCampusMusicActive(active:boolean){
+ musicAllowed=active;
+ syncMusic();
+}
+export function isCampusMusicPlaying():boolean{
+ return musicTimer!==null;
 }
 function syncAmbient(){
  if(!ctx||!master||ctx.state!=="running")return;
@@ -119,42 +128,48 @@ function stopMusic(){
  }
 }
 function playMusicBeat(){
- if(!ctx||!master||ctx.state!=="running"||!settings.music||settings.muted||settings.volume<=0||ambientLevel<=0){
+ if(!ctx||!master||ctx.state!=="running"||!settings.music||settings.muted||settings.volume<=0||!musicAllowed){
   stopMusic();
   return;
  }
  if(!musicBus){
   musicBus=ctx.createBiquadFilter();
   musicBus.type="lowpass";
-  musicBus.frequency.value=900;
-  musicBus.Q.value=.5;
+  musicBus.frequency.value=1800;
+  musicBus.Q.value=.6;
   musicBus.connect(master);
  }
- const chord=MUSIC_CHORDS[Math.floor(musicStep/2)%MUSIC_CHORDS.length]!;
+ const chord=MUSIC_CHORDS[Math.floor(musicStep/4)%MUSIC_CHORDS.length]!;
  const t=ctx.currentTime;
  try{
-  if(musicStep%2===0){
-   // Warm soft pad root + fifth
-   tone(ctx,musicBus,t,chord[0]!/2,chord[0]!/2,2.6,.018,"sine");
-   tone(ctx,musicBus,t+.08,chord[2]!/2,chord[2]!/2,2.4,.014,"sine");
+  if(musicStep%4===0){
+   // Warm mid-register chord pad + gentle bass root (audible on mobile speakers).
+   tone(ctx,musicBus,t,chord[0]!,chord[0]!,2.8,.048,"sine");
+   tone(ctx,musicBus,t+.06,chord[2]!,chord[2]!,2.6,.036,"sine");
+   tone(ctx,musicBus,t+.02,chord[0]!/2,chord[0]!/2,2.4,.032,"sine");
   }
-  // Gentle rotating pentatonic pluck
-  const note=chord[(musicStep*2+1)%chord.length]!;
-  tone(ctx,musicBus,t,note,note*.999,.85,.024,"triangle");
+  // Gentle rotating pentatonic lounge pluck.
+  const idx=MELODY_PATTERN[musicStep%MELODY_PATTERN.length]!;
+  if(idx>=0){
+   const note=chord[idx]!;
+   const level=musicStep%2===0?.062:.044;
+   tone(ctx,musicBus,t,note,note*.999,.62,level,"triangle");
+  }
  }catch{/* audio fallback */}
  musicStep=(musicStep+1)%16;
 }
 function syncMusic(){
  if(typeof window==="undefined")return;
- const active=!!ctx&&ctx.state==="running"&&settings.music&&!settings.muted&&settings.volume>0&&ambientLevel>0;
+ const active=!!ctx&&ctx.state==="running"&&settings.music&&!settings.muted&&settings.volume>0&&musicAllowed;
  if(!active){stopMusic();return;}
  if(musicTimer===null){
   playMusicBeat();
-  musicTimer=window.setInterval(playMusicBeat,1600);
+  musicTimer=window.setInterval(playMusicBeat,750);
  }
 }
 export function releaseCampusAudio(){
  ambientLevel=0;
+ musicAllowed=false;
  stopMusic();
  if(ambient){try{ambient.source.stop();}catch{}ambient.source.disconnect();ambient.filter.disconnect();ambient.gain.disconnect();ambient=null;}
  if(musicBus){musicBus.disconnect();musicBus=null;}

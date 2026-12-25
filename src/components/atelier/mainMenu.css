@@ -124,6 +124,10 @@
   gap: 8px;
 }
 
+.pct-menu-audio-toggles button:nth-child(3) {
+  grid-column: 1 / -1;
+}
+
 .pct-menu-audio-toggles button {
   min-height: 44px;
   padding: 0 10px;
