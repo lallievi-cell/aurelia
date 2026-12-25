@@ -1,9 +1,21 @@
 .decor-portrait{display:block;width:48px;aspect-ratio:1;background-repeat:no-repeat;filter:drop-shadow(0 2px 2px #41301c26)}
 .aurelia-tech-unlock-item .decor-portrait{width:80px;margin:auto}
-.decor-portrait-frame{grid-row:1/span 2;width:54px;height:54px;display:grid;place-items:center;border-radius:11px;border:1px solid #c3d6c8;background:radial-gradient(circle at 32% 28%,#ffffff 0%,#e9f3ea 72%,#d6e8dc 100%);flex:none}
-.decor-installed-row{display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:11px;border:1px solid #c2d4c7;background:linear-gradient(180deg,#fffef8,#f1f4ea);padding:6px 10px;font-size:13px;box-shadow:0 1px 0 #1f3c3412}
-.decor-sell-btn{min-height:44px;flex:none;border-radius:999px;padding:0 12px;font-size:11.5px;font-weight:750;color:#1b6255;background:#e5efe8;border:1px solid #bdd2c4;cursor:pointer}
-.decor-sell-btn:hover,.decor-sell-btn:focus-visible{background:#d4e7da;border-color:#1b6255}
+.decor-portrait-frame{grid-row:1/span 2;width:54px;height:54px;display:grid;place-items:center;border-radius:11px;border:1.5px solid #b8cec0;background:radial-gradient(circle at 32% 28%,#ffffff 0%,#e9f3ea 72%,#d6e8dc 100%);flex:none}
+.decor-comfort-hero{display:grid;gap:7px;padding:10px 11px;border-radius:14px;border:1.5px solid #bdd0c0;background:linear-gradient(180deg,#fffef9 0%,#edf3e8 100%);box-shadow:0 2px 0 rgba(26,57,50,.08)}
+.decor-comfort-head{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.decor-comfort-score{display:block;font-size:17px;font-weight:850;color:#183a34;line-height:1.15}
+.decor-slot-pill{flex:none;padding:3px 9px;border-radius:999px;background:#dce9de;border:1px solid #b4cbbb;color:#214b41;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
+.decor-comfort-track{position:relative;height:12px;border-radius:999px;background:#d6dfd3;border:1px solid #b8c8ba;margin:4px 0 11px;overflow:visible}
+.decor-comfort-fill{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#3da178 0%,#268368 60%,#cf9f42 100%);transition:width .24s ease}
+.decor-comfort-tick{position:absolute;top:-3px;bottom:-3px;width:2px;background:#1e433d;border-radius:1px;transform:translateX(-1px)}
+.decor-comfort-tick b{position:absolute;top:14px;left:50%;transform:translateX(-50%);font-size:9px;font-weight:800;color:#2a4f45;font-variant-numeric:tabular-nums}
+.decor-comfort-badges{display:flex;flex-wrap:wrap;gap:4px}
+.decor-comfort-badges span{padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:750;background:#e6eae0;color:#54675f;border:1px solid #c9d2c5}
+.decor-comfort-badges span[data-active="true"]{background:#d4eddf;color:#19593f;border-color:#8cc0a4}
+.decor-installed-row{display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:12px;border:1.5px solid #c2d4c7;background:linear-gradient(180deg,#fffef8,#f1f4ea);padding:6px 8px;font-size:13px;box-shadow:0 2px 0 #1f3c3412}
+.decor-installed-thumb{width:38px;height:38px;border-radius:9px;border:1px solid #bfd2c4;background:radial-gradient(circle at 30% 25%,#fff,#e4f0e7);display:grid;place-items:center;flex:none;overflow:hidden}
+.decor-installed-thumb .decor-portrait{width:32px}
+.decor-sell-btn{min-height:38px;flex:none}
 .decor-shelf{display:grid;grid-template-columns:1fr;gap:6px;min-width:0}
 .decor-shelf button{
   display:grid;grid-template-columns:54px minmax(0,1fr);grid-template-rows:auto auto;align-items:start;gap:3px 10px;position:relative;

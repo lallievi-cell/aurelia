@@ -37,7 +37,7 @@ try {
       );
     const open = async () => {
       await id("campus-next-action").click();
-      await id("room-decor-toggle").locator("summary").click();
+      await id("jump-room-decor-toggle").click();
     };
     await page.goto(url);
     await page.getByTestId("menu-new-game").click();
@@ -61,7 +61,7 @@ try {
     assert.deepEqual(pilot(bought).decor, ["carrello-ordine"]);
     assert.equal(bought.cash, before.cash - 1900);
     await onScene(pilot(bought).id, 1);
-    assert.match(await id("room-decor-toggle").locator("summary").innerText(), /Comfort 50\/100/);
+    assert.match(await id("room-decor-comfort").innerText(), /50\/100/);
     await page.reload();
     await id("campus-scene").locator("canvas").waitFor();
     await open();
