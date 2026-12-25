@@ -23,7 +23,6 @@ import {
 } from "lucide-react";
 import {
   euro,
-  setPrice,
   type Game,
   borrowMoney,
   repayMoney,
@@ -34,8 +33,8 @@ import {
   canRestructure,
   restructureCompany,
   acquireRival,
-  extendPatent,
 } from "@/tycoon/model";
+import { ProductSupplyCard } from "@/components/atelier/ProductSupplyCard";
 import { soundCash, soundClick, soundSuccess } from "@/tycoon/audio";
 import { fireConfetti } from "@/tycoon/celebrate";
 import {
@@ -562,52 +561,15 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
                 Nessun farmaco ancora approvato sul mercato. Sviluppa un programma clinico nella scheda Ricerca.
               </p>
             ) : (
-              <div className="space-y-2">
+              <div className="grid gap-2.5">
                 {game.products.map((product) => (
-                  <div key={product.id} className="rounded-xl border border-line/70 bg-paper/60 p-3 flex items-center justify-between gap-3">
-                    <div>
-                      <p className="font-semibold text-sm text-ink">{product.code} · {product.indication}</p>
-                      <p className="text-xs text-mist">
-                        Prezzo unitario: {euro(product.price)}
-                        {product.patentLeft
-                          ? ` · Brevetto attivo (${product.patentLeft} sett. rimaste)`
-                          : " · Brevetto scaduto (competizione generici)"}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          soundClick();
-                          apply(setPrice(game, product.id, product.price - 5));
-                        }}
-                        className="h-8 px-2.5 rounded-lg border border-line bg-card text-xs font-medium hover:border-teal cursor-pointer active:scale-95 transition-all"
-                      >
-                        -5 €
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          soundClick();
-                          apply(setPrice(game, product.id, product.price + 5));
-                        }}
-                        className="h-8 px-2.5 rounded-lg border border-line bg-card text-xs font-medium hover:border-teal cursor-pointer active:scale-95 transition-all"
-                      >
-                        +5 €
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          soundCash();
-                          apply(extendPatent(game, product.id));
-                        }}
-                        className="h-8 px-2.5 rounded-lg bg-teal/10 border border-teal/30 text-teal text-xs font-semibold hover:bg-teal hover:text-card transition-colors cursor-pointer active:scale-95"
-                        title="Deposita nuova formulazione: estende il brevetto di 120 settimane (+10 € prezzo, costo: 75.000 € e 3 scienza)"
-                      >
-                        Nuova Formulazione
-                      </button>
-                    </div>
-                  </div>
+                  <ProductSupplyCard
+                    key={product.id}
+                    game={game}
+                    product={product}
+                    apply={apply}
+                    showPricing
+                  />
                 ))}
               </div>
             )}

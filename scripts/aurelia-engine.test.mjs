@@ -5901,6 +5901,105 @@ test("M5a R4 Sviluppo prodotto: devstudio room, prereqs, Sviluppo decor zoning, 
   assert.equal(healed.products[0].profile??null,null);
 });
 
+const productSupply=load("src/tycoon/engine/productSupply.ts");
+test("M5.3 Ponte Fabbrica <-> Prodotti propri: scorte fisiche, produzione interna vs terzista 62%, stockout, switch, profili M5a e legacy save",()=>{
+  // 1. Pure engine invariants
+  const demandBroad=productSupply.estimateWeeklyDemand({playerShare:20,marketDemand:60,price:100,profile:"broad"});
+  const demandNiche=productSupply.estimateWeeklyDemand({playerShare:20,marketDemand:60,price:100,profile:"niche"});
+  assert.ok(demandBroad>demandNiche,"broad volume demand should exceed niche");
+
+  const zeroInhouse=productSupply.calculateProductSale({stock:0,weeklyDemand:10,grossRevenue:100_000,mode:"inhouse",outsourceMarginMul:0.62});
+  assert.equal(zeroInhouse.revenue,0);
+  assert.equal(zeroInhouse.stockout,true);
+  assert.equal(zeroInhouse.nextStock,0);
+
+  const partialOutsource=productSupply.calculateProductSale({stock:4,weeklyDemand:10,grossRevenue:100_000,mode:"outsource",outsourceMarginMul:0.62});
+  assert.equal(partialOutsource.soldFromStock,4);
+  assert.equal(partialOutsource.soldOutsourced,6);
+  assert.equal(partialOutsource.nextStock,0);
+  assert.equal(partialOutsource.stockout,false);
+  assert.equal(partialOutsource.revenue,40_000+37_200);
+
+  // 2. Launch initializes physical stock, targetStock and productionMode
+  let {game:g}=simulator.setupPilot(model.newGame("SupplyTest","sintesi",2));
+  g.stats.batches=2;
+  g.cash=5_000_000;
+  g.pipeline.push({id:"prog-own-1",code:"PCT-301",indication:"Cardio",modality:"chimica",stage:"approved",progress:0,need:4,risk:0.1,quality:70,patent:null,patentWeeks:0,productProfile:"niche",productProfileMastery:false});
+  g=model.launchProduct(g,"prog-own-1");
+  const prod=g.products.find(p=>p.code==="PCT-301");
+  assert.ok(prod);
+  assert.ok((prod.stock??0)>0,"launch must seed initial stock");
+  assert.ok((prod.targetStock??0)>=32);
+  assert.equal(prod.productionMode,"inhouse");
+  assert.equal(prod.profile,"niche");
+
+  // 3. Auto-replenishment enqueues exactly one real Job when stock < targetStock, no duplicates
+  g.products[0].stock=8;
+  g.products[0].targetStock=64;
+  // Clear stockout revenue ambiguity by keeping enough materials
+  g.api=20;g.solvent=20;g.eccipient=20;
+  let gNext=model.tick(g);
+  const ownJobs=gNext.jobs.filter(j=>j.ownProductId===prod.id);
+  assert.ok(ownJobs.length<=1,"must never enqueue duplicate replenishment jobs");
+  // If lot completed in the same tick, stock jumped by +32 without paying CDMO batches cash
+  const batchCash=gNext.ledger?.at(-1)?.revenue?.batches??0;
+  assert.equal(batchCash,0,"own-product lot must not double-pay CDMO batches revenue");
+  assert.ok((gNext.products[0].lastSold??0)>0,"commerce must sell from physical stock");
+
+  // 4. Stockout in inhouse mode earns 0 commerce cash, increments stockoutWeeks and erodes playerShare
+  let gDry=structuredClone(g);
+  gDry.products[0].stock=0;
+  gDry.products[0].targetStock=0; // temporarily suppress enqueue for clean isolation
+  gDry.products[0].productionMode="inhouse";
+  gDry.jobs=[];
+  // Ensure no pilot line can replenish during this dry week
+  const dryShareBefore=gDry.playerShare;
+  gDry=model.tick(gDry);
+  const dryProd=gDry.products.find(p=>p.id===prod.id);
+  assert.equal(dryProd.lastSold,0);
+  assert.equal(dryProd.stockoutWeeks,1);
+  assert.equal(gDry.ledger?.at(-1)?.revenue?.commerce??0,0,"stockout must earn 0 commerce revenue");
+  assert.ok(gDry.playerShare<dryShareBefore,"stockout must reduce playerShare");
+
+  // 5. Outsource mode earns ~62% margin with zero line/QC consumption and cancels only queued own lots
+  let gQueued=structuredClone(g);
+  gQueued.jobs=[{
+    id:"own-q1",ownProductId:prod.id,client:"PCT-301 (Proprio)",clientId:"house",title:"Rifornimento",tier:"pilota",shape:"fornitura",
+    batches:1,pay:0,basePay:0,api:3,solvent:3,eccipient:2,vials:0,quality:46,baseQuality:46,expires:20,due:10,dueWeeks:6,
+    clauses:{rush:false,tight:false,penalty:false},blurb:"test",science:0,processId:"house-"+prod.id,
+    status:"queued",done:0,roomId:null,progress:0,scrap:0,prefer:null,lateHit:false,penalScrap:false,step:"reazione",
+  }];
+  const gOut=model.setProductProductionMode(gQueued,prod.id,"outsource");
+  assert.equal(gOut.products[0].productionMode,"outsource");
+  assert.equal(gOut.jobs.filter(j=>j.ownProductId===prod.id).length,0,"switching to outsource must cancel queued own lots");
+  let gOutDry=structuredClone(gOut);
+  gOutDry.products[0].stock=0;
+  gOutDry=model.tick(gOutDry);
+  assert.ok((gOutDry.ledger?.at(-1)?.revenue?.commerce??0)>0,"outsource mode must fulfill demand even at 0 local stock");
+  assert.equal(gOutDry.products[0].stockoutWeeks,0);
+  assert.equal(gOutDry.jobs.filter(j=>j.ownProductId===prod.id).length,0,"outsource must not enqueue internal lots");
+
+  // Target stock clamping
+  assert.equal(model.setProductTargetStock(g,prod.id,999).products[0].targetStock,200);
+  assert.equal(model.setProductTargetStock(g,prod.id,2).products[0].targetStock,16);
+
+  // 6. Legacy save migration populates safe 4-week stock buffer and cleans orphaned ownProductId jobs
+  const legacy=structuredClone(model.newGame("LegacySupply","sintesi",2));
+  legacy.products=[{id:"leg-1",code:"OLD-1",indication:"Dolore",price:100,patented:false,patentLeft:0}];
+  legacy.jobs=[{
+    id:"orphan-own",ownProductId:"deleted-prod",client:"GHOST",clientId:"house",title:"Ghost",tier:"pilota",shape:"fornitura",
+    batches:1,pay:0,basePay:0,api:3,solvent:3,eccipient:2,vials:0,quality:46,baseQuality:46,expires:20,due:10,dueWeeks:6,
+    clauses:{rush:false,tight:false,penalty:false},blurb:"",science:0,processId:"house-x",
+    status:"queued",done:0,roomId:null,progress:0,scrap:0,prefer:null,lateHit:false,penalScrap:false,step:"reazione",
+  }];
+  const healedLegacy=model.normalize(legacy);
+  assert.ok(healedLegacy);
+  assert.ok((healedLegacy.products[0].stock??0)>=16,"legacy product must receive stock buffer");
+  assert.ok(["inhouse","outsource"].includes(healedLegacy.products[0].productionMode));
+  assert.equal(healedLegacy.jobs.filter(j=>j.ownProductId==="deleted-prod").length,0,"orphaned ownProductId job must be removed");
+});
+
+
 
 
 

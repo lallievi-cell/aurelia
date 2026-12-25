@@ -10,6 +10,10 @@ L'obiettivo di 41 stanze è subordinato alla verifica di attività distinte. Nes
 
 ## Cronologia delle regole
 
+## M5.3 · Ponte Fabbrica ↔ Prodotti propri
+
+[Ponte Fabbrica ↔ Prodotti propri](implementation/M5.3.md) collega ogni farmaco lanciato dalla Ricerca (`Product`) a scorte fisiche reali, linee GMP e controllo qualità condiviso. In `commerce()` nessun ricavo viene accreditato senza unità disponibili (`lastSold <= stock`). Per ogni prodotto il giocatore sceglie con un tocco **Produzione interna** (riordino automatico di lotti da `+32` unità quando `stock < targetStock`, 3 API / 3 solventi / 2 eccipienti e +2 fiale se biologico; margine **100%**, competizione fisica con le commesse CDMO sulle linee e sul QC, nessun doppio incasso `batches`, stockout = 0 € e deriva quota `−0,4`) oppure **Terzista esterno** (nessun carico sulle linee del campus, consumo scorte esistenti al 100% e copertura eccedenza al **62%** del ricavo). I salvataggi legacy privi di `stock` ricevono in `normalize()` un buffer sicuro di **4 settimane di domanda** e default `inhouse`/`outsource` in base alla capacità libera. Restano pienamente attivi i modificatori `broad`/`niche` di M5a.
+
 ## M5a · Prototipi e Sviluppo prodotto
 
 [Prototipi e Sviluppo prodotto](implementation/M5a.md) aprono la filiera intermedia R&S con due decisioni distinte. Dopo `ideazione`, il **Laboratorio di prototipazione** (`proto`, 3×2, 55.000 €, **Banco prototipi** + **Comparatore di progetto**, 1 kW ciascuno) permette a uno scienziato di spendere 8.000 € in 1 settimana per confrontare un preventivo **Economico** (costi fasi 82% / 76% con padronanza, velocità 90%) e uno **Rapido** (velocità 125% / 130% con padronanza, costi 112%). Dopo `prototipi` e `preclinica`, lo **Studio sviluppo prodotti** (`devstudio`, 3×2, 75.000 €, **Banco prove**, **Simulatore di mercato**, **Armadio campioni**) valuta in 1 settimana (12.000 €) una molecola dalla preclinica in avanti scegliendo **Mercato ampio** (−4 punti rischio clinico, +3 quota lancio, ricavi 86% / 96% con padronanza, licenza 92%) oppure **Nicchia specialistica** (+5 / +3 punti rischio clinico, ricavi 134%, licenza 122%, tolleranza prezzo +15).

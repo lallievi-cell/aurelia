@@ -39,7 +39,8 @@ Per orientarsi nel codice a questa revisione, consultare [modello](../src/tycoon
 | M4 e C4 | Formazione, manutenzione, economia, clienti ricorrenti, urgenze, affidabilità ed eventi | Almeno due strategie praticabili. Costi e contromisure comprensibili prima della spesa |
 | M5.1 e C5 | Migrare il grafo, introdurre percorsi alternativi e progetti con capacità finita | Grafo senza cicli, salvataggi conservati, stima del tempo e anteprime verificabili |
 | M5.2 | Scoperta, sviluppo, scelta di licenza o lancio | Due esiti economici distinti e un solo premio per decisione |
-| M5.3–5.4 | Prodotti propri con scorte, concorrenza per le linee, domanda e prezzi | Zero vendite senza unità disponibili. Confronto di volume, affidabilità e innovazione |
+| M5.3 · Implementato | [Prodotti propri con scorte reali](implementation/M5.3.md), concorrenza per linee GMP/QC, scelta `inhouse`/`outsource` (62%) | Zero vendite senza unità disponibili; nessun doppio incasso `batches`; salvataggi legacy sicuri |
+| M5.4 | Calibrazione 3 strategie, eventi contestuali M4–M5a con cooldown e audio procedurale | Confronto di volume, affidabilità e innovazione su 52/104/260 sett. |
 | M6–M8, con M7 continuo | Primo scenario completo, poi nuove mappe e specializzazioni. Grafica e interfaccia accompagnano ogni consegna | Prima partita leggibile, obiettivi e ripresa del salvataggio verificati. Ogni nuova mappa introduce una scelta diversa |
 
 Il primo scenario introduce gradualmente direzione, pilota, controllo qualità, magazzino, relax e servizi tecnici. Ricerca e altri servizi restano opportunità successive. Salvaguardare la prima consegna e la scelta già esistente fra filtro e calibrazione. Nessun obbligo di completare sette rami per giocare una mappa.

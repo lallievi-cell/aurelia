@@ -39,7 +39,7 @@ export type GlossaryTermId =
   | "reputazione"
   | "mantenimento"
   | "finanza-quote"
-  // Ricerca e tecnologie (7)
+  // Ricerca e tecnologie (8)
   | "conoscenza"
   | "padronanza"
   | "pipeline"
@@ -47,6 +47,7 @@ export type GlossaryTermId =
   | "proposta-idee"
   | "prototipi"
   | "sviluppo-prodotto"
+  | "scorte-prodotti"
   // Campus ed energia (5)
   | "energia-kw"
   | "riserva-elettrica"
@@ -563,6 +564,17 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     tip: "Scegli il profilo prima di entrare nelle fasi cliniche più costose e ricorda che la cessione in licenza resta sempre disponibile.",
     numbers: "Analisi 12.000 €. Mercato ampio: −4% rischio clinico, +3 quota lancio, ricavi 86% (96% con padronanza). Nicchia: +5% rischio (+3% con padronanza), ricavi 134%, licenza 122%.",
     related: ["prototipi", "padronanza"],
+  },
+  {
+    id: "scorte-prodotti",
+    term: "Scorte prodotti propri (Interna vs Terzista)",
+    aliases: ["Produzione interna", "Terzista esterno", "Stockout"],
+    category: "ricerca",
+    summary: "I farmaci lanciati dalla Ricerca consumano scorte reali ogni settimana. Puoi scegliere con un tocco se rifornirli sulle tue linee GMP e nel QC condiviso (margine pieno) oppure tramite terzista esterno (margine ridotto al 62%, zero consumo di linee).",
+    example: "Se lasci un prodotto in Produzione interna con 0 unità in magazzino, per quella settimana incassi 0 € e perdi leggermente quota di mercato.",
+    tip: "Passa a Terzista esterno nei picchi di ordini CDMO così non blocchi i contratti a scadenza; torna in Interna appena hai capacità libera.",
+    numbers: "1 lotto interno = +32 unità (3 API, 3 solventi, 2 eccipienti; +2 fiale se biologico). Soglie rapide: 32 / 64 / 96 u. Terzista: 62% del ricavo sulle unità scoperte.",
+    related: ["sviluppo-prodotto", "lotto", "capacita-qc"],
   },
 ];
 
