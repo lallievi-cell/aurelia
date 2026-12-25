@@ -1,1 +1,27 @@
-.aurelia-equipment-layout{display:grid;gap:8px;padding:10px;border:1px solid #aebdae;border-radius:10px;background:#eff3e8;color:#284139}.aurelia-equipment-layout header{display:grid;gap:4px}.aurelia-equipment-layout header small,.aurelia-equipment-layout p{font-size:11px;line-height:1.4}.aurelia-equipment-plan{width:100%;max-height:230px;touch-action:manipulation;cursor:crosshair;background:#e6ecdf;border-radius:7px}.aurelia-layout-actions,.aurelia-layout-coordinates,.aurelia-layout-nudge{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.aurelia-layout-coordinates span{flex:1;font-size:12px;font-weight:700}.aurelia-layout-actions button,.aurelia-layout-coordinates button,.aurelia-layout-nudge button{min-height:44px;border:1px solid #a4b7a5;border-radius:8px;background:#fffdf3;color:#294536;font-size:12px;font-weight:700;padding:5px 8px;flex:1}.aurelia-layout-actions button[data-testid=confirm-equipment-move]{background:#285b48;color:white}.aurelia-layout-actions button:disabled{opacity:.5}.aurelia-equipment-layout[data-valid=false] p{color:#943f3f}.aurelia-layout-actions button:focus-visible,.aurelia-layout-nudge button:focus-visible{outline:2px solid #385d4a;outline-offset:-3px}
+.aurelia-equipment-layout{display:grid;gap:9px;padding:10px;border:1.5px solid #aac0ad;border-radius:14px;background:linear-gradient(180deg,#f4f7ee,#e9efe2);color:#203f36;box-shadow:inset 0 1px #fff}
+.aurelia-equipment-layout header{display:grid;gap:3px}
+.aurelia-layout-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.aurelia-layout-head strong{font-size:13px;font-weight:800;color:#173934}
+.aurelia-layout-pose-pill{font-size:10.5px;font-weight:800;font-variant-numeric:tabular-nums;padding:2px 7px;border-radius:999px;background:#dce7da;color:#214b41;border:1px solid #b8ccb9}
+.aurelia-equipment-layout header small{font-size:11px;line-height:1.35;color:#4a655c}
+.aurelia-equipment-plan{width:100%;max-height:220px;touch-action:none;cursor:grab;background:#e1e9dc;border-radius:10px;border:1.5px solid #b4c7b5;user-select:none}
+.aurelia-equipment-plan:active{cursor:grabbing}
+.aurelia-layout-pad{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px}
+.aurelia-layout-dpad{display:grid;grid-template-columns:repeat(3,40px);grid-template-rows:repeat(3,40px);gap:3px;padding:4px;border-radius:14px;background:#dae3d5;border:1px solid #bacab8;place-items:center}
+.aurelia-layout-dpad button{width:40px;height:40px;display:grid;place-items:center;border-radius:10px;border:1.5px solid #9eb5a2;background:linear-gradient(180deg,#fffef9,#eaf1e5);color:#1f4a40;box-shadow:0 2px 0 #9db3a0;cursor:pointer;touch-action:manipulation}
+.aurelia-layout-dpad button:active{transform:translateY(1px);box-shadow:0 1px 0 #9db3a0;background:#dcebe1}
+.aurelia-layout-dpad .is-up{grid-column:2;grid-row:1}
+.aurelia-layout-dpad .is-left{grid-column:1;grid-row:2}
+.aurelia-layout-dpad .is-center{grid-column:2;grid-row:2;width:28px;height:28px;border-radius:999px;display:grid;place-items:center;background:#cdd9c8;color:#4f6b5f}
+.aurelia-layout-dpad .is-right{grid-column:3;grid-row:2}
+.aurelia-layout-dpad .is-down{grid-column:2;grid-row:3}
+.aurelia-layout-pad-side{display:grid;gap:7px;min-width:0}
+.aurelia-layout-status{display:flex;align-items:flex-start;gap:5px;padding:7px 9px;border-radius:10px;font-size:11px;font-weight:750;line-height:1.3;background:#d9eee0;border:1px solid #90c3a5;color:#1a593f}
+.aurelia-layout-status[data-valid="false"]{background:#fae3df;border-color:#d89c94;color:#8e2e24}
+.aurelia-layout-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.aurelia-layout-actions .aurelia-game-btn{white-space:nowrap;flex:1 1 auto}
+.aurelia-equipment-layout button:focus-visible{outline:2px solid #2b7b66;outline-offset:2px}
+@media (max-width:359px){
+ .aurelia-layout-pad{grid-template-columns:1fr;justify-items:center}
+ .aurelia-layout-pad-side{width:100%}
+}

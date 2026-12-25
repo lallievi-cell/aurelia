@@ -5235,3 +5235,70 @@ test("M4b.4 · Rebrand Pharma Campus Tycoon, difficoltà e salvataggi multi-slot
     globalThis.sessionStorage=prevSS;
   }
 });
+
+test("M4b.5a free equipment placement works across all expanded campus rooms with circulation checks",()=>{
+  const placement=load("src/tycoon/engine/equipmentPlacement.ts");
+  const navMod=load("src/tycoon/engine/navigation.ts");
+  const types=["hq","power","warehouse","lounge","plant","sterile","discovery","pilot","qc"];
+  const expanded={layoutVersion:2};
+  const legacy={layoutVersion:1};
+  for(const type of types){
+    const room={id:"r-"+type,type,c:0,r:0,w:3,h:2,level:1,slots:[{item:null}]};
+    assert.equal(placement.manualEquipmentRoom(expanded,room),true,`expected manualEquipmentRoom=true for ${type}`);
+    assert.equal(placement.manualEquipmentRoom(legacy,room),false,`expected manualEquipmentRoom=false in legacy for ${type}`);
+    assert.equal(model.roomResizeAvailable(expanded,room),type==="pilot"||type==="qc",`roomResizeAvailable mismatch for ${type}`);
+  }
+  assert.equal(placement.manualEquipmentRoom(expanded,{id:"empty",type:"pilot",c:0,r:0,w:2,h:2,level:1,slots:[]}),false);
+
+  // Move & rotate scrivania in HQ (2x2), block door cell, persist across save/reload, reset cleanly.
+  const g0=model.newGame("UniversalMove","sintesi",2);
+  const hq=g0.rooms.find(r=>r.type==="hq");
+  assert.ok(hq&&hq.slots[0]?.item?.defId==="scrivania");
+  const hqDoor=navMod.campusNavigation(g0).doors.get(hq.id);
+  assert.ok(hqDoor);
+  const doorCenter={x:(hqDoor.inside.c-hq.c+.5)*2.4,z:(hqDoor.inside.r-hq.r+.5)*2.4,turn:0};
+  assert.equal(typeof model.moveEquipment(g0,hq.id,0,doorCenter),"string","must reject desk overlapping HQ door");
+  let validHqPose=null;
+  for(let x=0.9;x<=hq.w*2.4-0.9&&!validHqPose;x+=0.3)for(let z=0.9;z<=hq.h*2.4-0.9&&!validHqPose;z+=0.3){
+    const pose={x:Math.round(x*10)/10,z:Math.round(z*10)/10,turn:1};
+    const res=model.moveEquipment(g0,hq.id,0,pose);
+    if(typeof res==="object")validHqPose=pose;
+  }
+  assert.ok(validHqPose,"expected at least one valid reachable HQ desk pose");
+  const movedHq=model.moveEquipment(g0,hq.id,0,validHqPose);
+  assert.equal(typeof movedHq,"object",`expected valid HQ move, got: ${movedHq}`);
+  const reloaded=model.normalize(JSON.parse(JSON.stringify(movedHq)));
+  assert.ok(reloaded);
+  assert.deepEqual(reloaded.rooms.find(r=>r.id===hq.id).slots[0].item.floorPose,validHqPose);
+  const resetHq=model.resetEquipmentLayout(reloaded,hq.id);
+  assert.equal(typeof resetHq,"object");
+  assert.equal(resetHq.rooms.find(r=>r.id===hq.id).slots[0].item.floorPose,undefined);
+
+  // Build power room connected to corridor, install generator, move & reject wall/door collision.
+  let g1=structuredClone(g0);g1.cash=2_000_000;g1.tech=[...new Set([...g1.tech,"utilities"])];
+  let builtPower=null;
+  for(let r=0;r<g1.tiles.length&&!builtPower;r++)for(let c=0;c<g1.tiles[0].length&&!builtPower;c++){
+    if(model.canPlace(g1,"power",c,r)===null){
+      const next=model.placeRoom(g1,"power",c,r);
+      if(typeof next==="object"){
+        const pr=next.rooms.find(x=>x.type==="power");
+        if(pr&&model.roomOnline(next,pr))builtPower=next;
+      }
+    }
+  }
+  assert.ok(builtPower,"must build connected power room");
+  const power=builtPower.rooms.find(x=>x.type==="power");
+  const gPower=model.installGear(builtPower,power.id,0,"generatore");
+  assert.equal(typeof gPower,"object",`expected generator install, got: ${gPower}`);
+  assert.equal(typeof model.moveEquipment(gPower,power.id,0,{x:0.1,z:0.1,turn:0}),"string","must reject generator in wall");
+  const pDoor=navMod.campusNavigation(gPower).doors.get(power.id);
+  assert.equal(typeof model.moveEquipment(gPower,power.id,0,{x:(pDoor.inside.c-power.c+.5)*2.4,z:(pDoor.inside.r-power.r+.5)*2.4,turn:0}),"string","must reject generator blocking door");
+  const powerTargets=[];
+  for(let x=1.0;x<=power.w*2.4-1.0;x+=0.6)for(let z=1.0;z<=power.h*2.4-1.0;z+=0.6){
+    const pose={x:Math.round(x*10)/10,z:Math.round(z*10)/10,turn:1};
+    const res=model.moveEquipment(gPower,power.id,0,pose);
+    if(typeof res==="object")powerTargets.push(pose);
+  }
+  assert.ok(powerTargets.length>0,"power room must expose at least one valid manual move pose");
+});
+

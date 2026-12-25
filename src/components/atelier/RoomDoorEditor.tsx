@@ -32,7 +32,7 @@ export function RoomDoorEditor({game,room,apply}:{game:Game;room:Room;apply:(g:G
    {Array.from({length:room.w*room.h},(_,i)=><rect key={i} x={margin+(i%room.w)*unit} y={margin+Math.floor(i/room.w)*unit} width={unit} height={unit} fill="none" stroke="#9aafa0" strokeWidth=".7"/>)}
    {options.map(({door,pref},i)=>{
     const p=mark(door),active=activeKey===key(pref),preview=selected===key(pref);
-    return <g key={key(pref)}><circle cx={p.x} cy={p.y} r="11" fill={preview?"#e6c17b":active?"#34795b":"#c5d5c3"} stroke={preview?"#89632f":"#496b56"} strokeWidth={preview?2:1.5}/><text x={p.x} y={p.y+4} textAnchor="middle" fontSize="11" fontWeight="bold" fill={active&&!preview?"#fff":"#203b30"}>{i+1}</text></g>;
+    return <g key={key(pref)} style={{cursor:"pointer"}} onClick={()=>setSelected(key(pref))}><circle cx={p.x} cy={p.y} r="16" fill="transparent"/><circle cx={p.x} cy={p.y} r="11" fill={preview?"#e6c17b":active?"#34795b":"#c5d5c3"} stroke={preview?"#89632f":"#496b56"} strokeWidth={preview?2:1.5}/><text x={p.x} y={p.y+4} textAnchor="middle" fontSize="11" fontWeight="bold" fill={active&&!preview?"#fff":"#203b30"} pointerEvents="none">{i+1}</text></g>;
    })}
    <text x="8" y="13" fill="#62766a" fontSize="10" fontWeight="bold">N ↑</text>
   </svg>

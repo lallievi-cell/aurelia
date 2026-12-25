@@ -1646,6 +1646,12 @@ function RoomPanel({
                     ) : (
                       <span className="aurelia-gear-max-badge flex-1">Livello massimo</span>
                     )}
+                    {manualEquipmentRoom(game,room)&&!(equipmentMoveDraft?.roomId===room.id&&equipmentMoveDraft.index===index)?(
+                      <button type="button" className="aurelia-game-btn is-secondary aurelia-btn-compact" data-testid={`quick-move-gear-${index}`} onClick={()=>{soundClick();onPick(index);const pose=equipmentPose(room,index,campusNavigation(game).doors.get(id));if(pose)onEquipmentMoveDraft({roomId:id,index,pose});}}>
+                        <Move className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>
+                        <span>Sposta</span>
+                      </button>
+                    ):null}
                     {item.defId !== "scrivania" ? (
                       item.idea&&saleIdea===item.idea.id?<div className="grid gap-1 text-sm w-full" role="group" aria-label="Conferma vendita">
                         <strong>Vendendo la lavagna perderai la proposta per {item.idea.indication}.</strong>
