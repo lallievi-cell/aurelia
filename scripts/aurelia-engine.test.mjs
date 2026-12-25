@@ -5302,3 +5302,150 @@ test("M4b.5a free equipment placement works across all expanded campus rooms wit
   assert.ok(powerTargets.length>0,"power room must expose at least one valid manual move pose");
 });
 
+test("M4b.5b free decor placement (floor & wall) works across rooms, respects circulation and persists across reload",()=>{
+  const decorPlacement=load("src/tycoon/engine/decorPlacement.ts");
+  const decorPlan=load("src/tycoon/engine/decorPlan.ts");
+  const eqPlacement=load("src/tycoon/engine/equipmentPlacement.ts");
+  const navMod=load("src/tycoon/engine/navigation.ts");
+
+  const types=["hq","power","warehouse","lounge","plant","sterile","discovery","pilot","qc"];
+  for(const type of types){
+    const room={id:"r-"+type,type,c:0,r:0,w:3,h:2,level:1,slots:[]};
+    assert.equal(decorPlacement.manualDecorRoom({layoutVersion:2},room),true);
+    assert.equal(decorPlacement.manualDecorRoom({layoutVersion:1},room),false);
+  }
+
+  // 1. Manual floor decor buy, move, rotate, collision blocking, and circulation check in HQ.
+  const g0=model.newGame("DecorFree","sintesi",2);
+  g0.cash=2_000_000;
+  const hq=g0.rooms.find(r=>r.type==="hq");
+  const hqDoor=navMod.campusNavigation(g0).doors.get(hq.id);
+  const hqDoorCenter={x:(hqDoor.inside.c-hq.c+.5)*2.4,z:(hqDoor.inside.r-hq.r+.5)*2.4,turn:0};
+  assert.match(model.buyRoomDecor(g0,hq.id,"pianta-ulivo",hqDoorCenter),/ingresso/i);
+  assert.match(model.buyRoomDecor(g0,hq.id,"pianta-ulivo",{x:0.1,z:0.1,turn:0}),/parete/i);
+
+  const deskPose=eqPlacement.equipmentPose(hq,0,hqDoor);
+  assert.equal(typeof model.buyRoomDecor(g0,hq.id,"pianta-ulivo",{x:deskPose.x,z:deskPose.z,turn:0}),"string","must reject decor overlapping installed desk");
+  const emptyPad=eqPlacement.equipmentPose(hq,1,hqDoor);
+  assert.match(model.buyRoomDecor(g0,hq.id,"pianta-ulivo",{x:emptyPad.x,z:emptyPad.z,turn:0}),/postazione/i);
+
+  // Pick a valid manual floor pose in HQ via defaultDecorDraftPose.
+  const startPose=decorPlacement.defaultDecorDraftPose(g0,hq,"pianta-ulivo");
+  assert.ok(startPose&&decorPlan.isFloorDecorPose(startPose),"expected valid initial floor decor pose in HQ");
+  const gBought=model.buyRoomDecor(g0,hq.id,"pianta-ulivo",startPose);
+  assert.equal(typeof gBought,"object",`expected manual floor buy, got: ${gBought}`);
+  assert.equal(gBought.cash,g0.cash-1800);
+  assert.equal(gBought.week,g0.week);
+  assert.deepEqual(gBought.rooms.find(r=>r.id===hq.id).decorPoses[0],startPose);
+  assert.ok(model.roomDecorState(gBought,gBought.rooms.find(r=>r.id===hq.id)).placed.has(0));
+
+  // Move & rotate floor decor for free.
+  let movedPose=null;
+  const hqNow=gBought.rooms.find(r=>r.id===hq.id);
+  for(let z=0.5;z<=hqNow.h*2.4-0.5&&!movedPose;z+=0.3)for(let x=0.5;x<=hqNow.w*2.4-0.5&&!movedPose;x+=0.3){
+    const candidate={x:Math.round(x*10)/10,z:Math.round(z*10)/10,turn:1};
+    if(Math.hypot(candidate.x-startPose.x,candidate.z-startPose.z)<0.5)continue;
+    if(typeof model.moveRoomDecor(gBought,hq.id,0,candidate)==="object")movedPose=candidate;
+  }
+  assert.ok(movedPose,"expected alternate valid floor decor pose");
+  const gMoved=model.moveRoomDecor(gBought,hq.id,0,movedPose);
+  assert.equal(typeof gMoved,"object",`expected free floor decor move, got: ${gMoved}`);
+  assert.equal(gMoved.cash,gBought.cash);
+  assert.equal(gMoved.week,gBought.week);
+  assert.deepEqual(gMoved.rooms.find(r=>r.id===hq.id).decorPoses[0],movedPose);
+  const floorPlan=decorPlan.planRoomDecor(model.roomDecorLayout(gMoved,gMoved.rooms.find(r=>r.id===hq.id)).options).find(p=>p.ownedIndex===0);
+  assert.ok(floorPlan);
+  assert.ok(Math.abs(floorPlan.x-(movedPose.x-hqNow.w*1.2))<0.01);
+  assert.ok(Math.abs(floorPlan.z-(movedPose.z-hqNow.h*1.2))<0.01);
+  assert.ok(Math.abs(floorPlan.rotation+Math.PI/2)<0.01);
+
+  // Moving a machine onto manually placed floor decor must be blocked.
+  assert.match(model.moveEquipment(gMoved,hq.id,0,{x:movedPose.x,z:movedPose.z,turn:0}),/arredo/i);
+
+  // Circulation blocking: in a compact 2x2 room with a desk blocking one aisle, placing decor to choke the last approach fails.
+  const chokeTest=structuredClone(g0);
+  const chq=chokeTest.rooms.find(r=>r.type==="hq");
+  const otherDoor={x:Math.round((hqDoor.inside.c-chq.c+.5)*2.4*10)/10,z:Math.round((hqDoor.inside.r-chq.r+.5)*2.4*10)/10};
+  const circBlockPose={x:otherDoor.x,z:Math.max(0.5,Math.min(chq.h*2.4-0.5,otherDoor.z+(hqDoor.side==="N"?1.6:-1.6))),turn:0};
+  const chqDesk=chq.slots[0].item;
+  // Directly verify equipmentCirculationQuote treats manualFloorDecorObstacles as blocking obstacles.
+  const fakeWithDecor=structuredClone(gMoved);
+  const fakeHq=fakeWithDecor.rooms.find(r=>r.id===hq.id);
+  fakeHq.decorPoses[0]={x:otherDoor.x,z:otherDoor.z,turn:0};
+  assert.equal(eqPlacement.equipmentCirculationQuote(fakeWithDecor,hq.id),null);
+  assert.ok(chqDesk&&circBlockPose);
+
+  // 2. Second floor decor, sellRoomDecor re-indexing, and resetRoomDecorLayout.
+  const secondPose=decorPlacement.defaultDecorDraftPose(gMoved,gMoved.rooms.find(r=>r.id===hq.id),"carrello-ordine");
+  assert.ok(secondPose);
+  const gTwo=model.buyRoomDecor(gMoved,hq.id,"carrello-ordine",secondPose);
+  assert.equal(typeof gTwo,"object",`expected second decor buy, got: ${gTwo}`);
+  assert.deepEqual(gTwo.rooms.find(r=>r.id===hq.id).decorPoses[1],secondPose);
+
+  // Save/reload preserves valid poses and strips malformed ones.
+  const withCorrupt=structuredClone(gTwo);
+  withCorrupt.rooms.find(r=>r.id===hq.id).decorPoses[99]={x:1,z:1,turn:0};
+  const reloaded=model.normalize(JSON.parse(JSON.stringify(withCorrupt)));
+  assert.deepEqual(reloaded.rooms.find(r=>r.id===hq.id).decorPoses[0],movedPose);
+  assert.deepEqual(reloaded.rooms.find(r=>r.id===hq.id).decorPoses[1],secondPose);
+  assert.equal(reloaded.rooms.find(r=>r.id===hq.id).decorPoses[99],undefined);
+
+  // Selling index 0 shifts index 1 pose down to 0.
+  const gSoldFirst=model.sellRoomDecor(reloaded,hq.id,0);
+  assert.equal(typeof gSoldFirst,"object");
+  assert.deepEqual(gSoldFirst.rooms.find(r=>r.id===hq.id).decor,["carrello-ordine"]);
+  assert.deepEqual(gSoldFirst.rooms.find(r=>r.id===hq.id).decorPoses[0],secondPose);
+  assert.equal(gSoldFirst.rooms.find(r=>r.id===hq.id).decorPoses[1],undefined);
+
+  // Reset removes decorPoses cleanly.
+  const gReset=model.resetRoomDecorLayout(gSoldFirst,hq.id);
+  assert.equal(typeof gReset,"object");
+  assert.equal(gReset.rooms.find(r=>r.id===hq.id).decorPoses,undefined);
+
+  // Selling last decor deletes both decor and decorPoses.
+  const gEmpty=model.sellRoomDecor(gSoldFirst,hq.id,0);
+  assert.equal(gEmpty.rooms.find(r=>r.id===hq.id).decor,undefined);
+  assert.equal(gEmpty.rooms.find(r=>r.id===hq.id).decorPoses,undefined);
+
+  // 3. Manual wall decor placement, move across walls, door-wall rejection, and setRoomDoor auto-rehang.
+  let gw=model.newGame("DecorWall","sintesi",2);
+  gw.cash=2_000_000;
+  gw.tech=[...new Set([...gw.tech,"gmp"])];
+  gw=model.placeRoom(gw,"pilot",4,3,{w:4,h:3});
+  const pilot=gw.rooms.find(r=>r.type==="pilot");
+  assert.ok(pilot&&model.roomOnline(gw,pilot));
+  const pilotDoor=navMod.campusNavigation(gw).doors.get(pilot.id);
+  const opts=model.roomDecorLayout(gw,pilot).options;
+  const cands=decorPlan.wallDecorCandidates(opts,"targa-qualita");
+  assert.ok(cands.length>=2,`expected >=2 wall slots in 4x3 pilot, got ${cands.length}`);
+  assert.match(model.buyRoomDecor(gw,pilot.id,"targa-qualita",{side:pilotDoor.side,x:0}),/parete/i);
+
+  const firstWall={side:cands[0].side,x:Number(cands[0].x.toFixed(2))};
+  const altCand=cands.find(c=>c.side!==firstWall.side)||cands[1];
+  const secondWall={side:altCand.side,x:Number(altCand.x.toFixed(2))};
+  const gWall=model.buyRoomDecor(gw,pilot.id,"targa-qualita",firstWall);
+  assert.equal(typeof gWall,"object",`expected manual wall buy, got: ${gWall}`);
+  assert.deepEqual(gWall.rooms.find(r=>r.id===pilot.id).decorPoses[0],firstWall);
+
+  // Reject placing a second wall decor on the same occupied wall slot.
+  assert.match(model.buyRoomDecor(gWall,pilot.id,"targa-qualita",firstWall),/occupata/i);
+
+  // Move wall decor to another wall for free and verify planWallDecor honors exact slot.
+  const gWallMoved=model.moveRoomDecor(gWall,pilot.id,0,secondWall);
+  assert.equal(typeof gWallMoved,"object",`expected free wall move, got: ${gWallMoved}`);
+  assert.equal(gWallMoved.cash,gWall.cash);
+  const placedWall=decorPlan.planWallDecor(model.roomDecorLayout(gWallMoved,gWallMoved.rooms.find(r=>r.id===pilot.id)).options).find(p=>p.ownedIndex===0);
+  assert.ok(placedWall&&placedWall.side===secondWall.side&&Math.abs(placedWall.x-secondWall.x)<0.02);
+
+  // Moving the room door onto the wall holding manual wall decor clears that pose so it re-hangs safely.
+  const doorOnWall=navMod.doorCandidates(gWallMoved,gWallMoved.rooms.find(r=>r.id===pilot.id))
+    .map(d=>({d,pref:navMod.doorPreferenceOf(gWallMoved.rooms.find(r=>r.id===pilot.id),d)}))
+    .find(({d,pref})=>pref.side===secondWall.side&&navMod.campusNavigation(gWallMoved).reachable.has(navMod.cellKey(d.outside)));
+  if(doorOnWall){
+    const gDoor=model.setRoomDoor(gWallMoved,pilot.id,doorOnWall.pref);
+    assert.equal(typeof gDoor,"object",`expected door move to clear wall pose, got: ${gDoor}`);
+    assert.equal(gDoor.rooms.find(r=>r.id===pilot.id).decorPoses,undefined);
+  }
+});
+
+

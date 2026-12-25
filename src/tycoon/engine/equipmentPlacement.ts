@@ -2,6 +2,8 @@ import {auditInteriorCirculation,walkSegmentClear,WALK_WALL_MARGIN,type WalkPoin
 import {canInstall,type Game,type Room,type MatKey} from "@/tycoon/model";
 import {campusNavigation,type Door} from "@/tycoon/engine/navigation";
 import {equipmentFootprint} from "@/tycoon/engine/equipmentFootprints";
+import {floorDecorSize,isFloorDecorPose,validDecorPose} from "@/tycoon/engine/decorPlan";
+import type {RoomDecorId} from "@/tycoon/engine/roomComfort";
 import {ROOM_TILE_SIZE,entranceClearance,rotatedFloorBounds,floorPlacementQuote,overlaps,type FloorPose,type FloorBounds,type FloorObstacle} from "@/tycoon/engine/interiorGeometry";
 
 /** Stored poses are relative to the north-west floor corner, in game world units.
@@ -60,8 +62,23 @@ export function roomDoorReservation(room:Room,door:Door|undefined):FloorBounds|n
  return entranceClearance(localRoomBounds(room),door.side,offset);
 }
 export function stationKey(room:Pick<Room,"id">,index:number){return room.id+":"+index;}
+export function manualFloorDecorObstacles(room:Room,excludeDecorIndex?:number):FloorObstacle[]{
+ if(!room.decor?.length||!room.decorPoses)return [];
+ const out:FloorObstacle[]=[];
+ for(let i=0;i<room.decor.length;i++){
+  if(i===excludeDecorIndex)continue;
+  const id=room.decor[i],pose=room.decorPoses[i];
+  if(!id||!isFloorDecorPose(pose))continue;
+  const size=floorDecorSize(id),bounds=size&&rotatedFloorBounds(size,pose);
+  if(bounds)out.push({id:"decor:"+room.id+":"+i,bounds});
+ }
+ return out;
+}
+export function hasManualFloorDecor(room:Room){return manualFloorDecorObstacles(room).length>0;}
+export function hasManualDecor(room:Room){return !!(room.decor&&room.decorPoses&&room.decor.some((_,i)=>validDecorPose(room.decorPoses?.[i])));}
+
 /** Read-only placement quote; current geometry, not a financial or production transaction.
- * Fixed decorative furniture and continuous workstation reachability are not certified here. */
+ * Continuous workstation reachability is checked in equipmentCirculationQuote. */
 export function equipmentMoveQuote(g:Game,roomId:string,index:number,pose:FloorPose,nextLevel?:number){
  const room=g.rooms.find(r=>r.id===roomId),item=room?.slots[index]?.item;
  if(!room||!Number.isSafeInteger(index)||!item||!validEquipmentPose(pose))return {bounds:null,block:"invalid" as const,collisions:[] as string[]};
@@ -76,6 +93,7 @@ export function equipmentMoveQuote(g:Game,roomId:string,index:number,pose:FloorP
   if(!bounds)return {bounds:null,block:"invalid" as const,collisions:[] as string[]};
   obstacles.push({id:stationKey(room,i),bounds});
  }
+ obstacles.push(...manualFloorDecorObstacles(room));
  const entry=roomDoorReservation(room,door);
  const reserved=entry?[{id:"entrance",bounds:entry}]:[];
  return floorPlacementQuote(localRoomBounds(room),size,pose,obstacles,reserved,stationKey(room,index));
@@ -92,8 +110,13 @@ export function sanitizeEquipmentPoses(room:Room){
 }
 
 /** Preview all reachable station approaches after a proposed edit. No mutation.
- * Separate from the basic collision quote until the full edit transaction is enabled. */
-export function equipmentCirculationQuote(g:Game,roomId:string,edit?:{index:number;pose:FloorPose;level?:number}){
+ * Manually placed floor decor items are treated as fixed obstacles. */
+export function equipmentCirculationQuote(
+ g:Game,
+ roomId:string,
+ edit?:{index:number;pose:FloorPose;level?:number},
+ decorEdit?:{index:number;id:RoomDecorId;pose:FloorPose},
+){
  const room=g.rooms.find(r=>r.id===roomId);
  if(!room)return null;
  const nav=campusNavigation(g),door=nav.doors.get(roomId);
@@ -111,25 +134,35 @@ export function equipmentCirculationQuote(g:Game,roomId:string,edit?:{index:numb
   if(!footprint)return null;
   stations.push({id:stationKey(room,index),bounds:footprint});
  }
+ const fixedDecor=manualFloorDecorObstacles(room,decorEdit?.index);
+ if(decorEdit){
+  const size=floorDecorSize(decorEdit.id),b=size&&rotatedFloorBounds(size,decorEdit.pose);
+  if(!b)return null;
+  fixedDecor.push({id:"decor:"+room.id+":"+decorEdit.index,bounds:b});
+ }
+ const allObstacles=[...stations,...fixedDecor];
  // Manual layouts must also keep the authoritative door tile center reachable.
  // The existing corridor playback enters/exits at that center.
- if(edit||checkedEquipmentLayout(room)){
+ if(edit||decorEdit||checkedEquipmentLayout(room)){
   const entry=roomDoorReservation(room,door);
-  if(!entry||stations.some(s=>overlaps(entry,s.bounds))||!walkSegmentClear(bounds,stations,start,{x,z}))return null;
+  if(!entry||allObstacles.some(s=>overlaps(entry,s.bounds))||!walkSegmentClear(bounds,allObstacles,start,{x,z}))return null;
  }
- return auditInteriorCirculation(bounds,start,stations);
+ return auditInteriorCirculation(bounds,start,stations,fixedDecor);
 }
 
 export function manualEquipmentRoom(g:Game,room:Room){return g.layoutVersion===2&&room.slots.length>0;}
 export function hasManualEquipment(room:Room){return room.slots.some(s=>!!s.item?.floorPose);}
-export function checkedEquipmentLayout(room:Room){return !!room.qcFlexibleStations||hasManualEquipment(room); }
+export function checkedEquipmentLayout(room:Room){return !!room.qcFlexibleStations||hasManualEquipment(room)||hasManualFloorDecor(room); }
 /** Initial editor preserves the installation pads of empty legacy slots.
  * New installs must still go through their normal research/cost transaction. */
 export function manualMoveBlock(g:Game,roomId:string,index:number,pose:FloorPose):string|null{
  const room=g.rooms.find(r=>r.id===roomId);
  if(!room||!manualEquipmentRoom(g,room))return "Disposizione manuale non disponibile in questa stanza.";
  const quote=equipmentMoveQuote(g,roomId,index,pose);
- if(quote.block)return {invalid:"Posizione non valida.",outside:"Troppo vicino alla parete.",occupied:"Sovrapposizione con un'attrezzatura.",access:"Lascia libero l'ingresso."}[quote.block];
+ if(quote.block){
+  if(quote.block==="occupied"&&quote.collisions.every(c=>c.startsWith("decor:")))return "Sovrapposizione con un arredo.";
+  return {invalid:"Posizione non valida.",outside:"Troppo vicino alla parete.",occupied:"Sovrapposizione con un'attrezzatura.",access:"Lascia libero l'ingresso."}[quote.block];
+ }
  const item=room.slots[index]?.item,size=item&&equipmentFootprint(item.defId,item.level);
  if(!size)return "Attrezzatura non disponibile.";
  const door=campusNavigation(g).doors.get(roomId);
@@ -152,6 +185,33 @@ export function manualLayoutBlock(g:Game,roomId:string):string|null{
  for(let i=0;i<room.slots.length;i++){
   const item=room.slots[i]?.item,pose=item?(item.floorPose??(room.qcFlexibleStations?equipmentPose(room,i,door):null)):null;
   if(pose){const block=manualMoveBlock(g,roomId,i,pose);if(block)return block;}
+ }
+ if(hasManualFloorDecor(room)&&room.decor&&room.decorPoses){
+  const entry=roomDoorReservation(room,door);
+  const reserved=entry?[{id:"entrance",bounds:entry}]:[];
+  const roomBounds=localRoomBounds(room);
+  const gearObstacles:FloorObstacle[]=room.slots.flatMap((s,i)=>{
+   if(!s.item)return [];
+   const p=equipmentPose(room,i,door),f=equipmentFootprint(s.item.defId,s.item.level);
+   const b=p&&f?rotatedFloorBounds(f,p):null;
+   return b?[{id:stationKey(room,i),bounds:b}]:[];
+  });
+  const emptyPads:FloorObstacle[]=room.slots.flatMap((s,i)=>{
+   if(s.item)return [];
+   const p=equipmentPose(room,i,door),b=p&&rotatedFloorBounds({width:1.5,depth:1.5},p);
+   return b?[{id:stationKey(room,i),bounds:b}]:[];
+  });
+  for(let i=0;i<room.decor.length;i++){
+   const id=room.decor[i],pose=room.decorPoses[i];
+   if(!id||!isFloorDecorPose(pose))continue;
+   const size=floorDecorSize(id);
+   if(!size)return "Posizione arredo non valida.";
+   const otherDecor=manualFloorDecorObstacles(room,i);
+   const q=floorPlacementQuote(roomBounds,size,pose,[...gearObstacles,...otherDecor],reserved,"decor:"+room.id+":"+i);
+   if(q.block)return {invalid:"Posizione arredo non valida.",outside:"Un arredo è troppo vicino alla parete.",occupied:"Sovrapposizione con un arredo.",access:"Un arredo blocca l'ingresso."}[q.block];
+   if(floorPlacementQuote(roomBounds,size,pose,emptyPads,[]).block)return "Un arredo occupa una postazione libera.";
+  }
+  if(!equipmentCirculationQuote(g,roomId)?.clear)return "Un arredo ostruisce il passaggio del personale.";
  }
  return null;
 }
