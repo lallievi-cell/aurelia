@@ -10,6 +10,10 @@ import {
   staffGlbProportions,
   staffGlbVisibility,
 } from "../src/tycoon/art/staffGlbConfig.ts";
+import {
+  createStaffGlbPortraitAsset,
+  loadStaffGlbTemplate,
+} from "../src/tycoon/art/staffGlb.ts";
 import { HAIR_STYLES } from "../src/tycoon/art/staffIdentity.ts";
 
 const ROLES = [
@@ -151,4 +155,22 @@ test("staffGlbClipForState maps every live pose, seat, social beat, stretch, cel
   assert.equal(staffGlbClipForState({ pose: "idle", reaction: "satisfaction", role: "scientist" }).clip, "Celebrate");
   assert.equal(staffGlbClipForState({ pose: "idle", expression: "tired", role: "operator" }).clip, "Tired");
   assert.equal(staffGlbClipForState({ pose: "idle", role: "scientist" }).clip, "Idle");
+});
+
+test("shared GLB portrait loader returns null safely in headless Node and catalogPreviews uses v3+", async () => {
+  assert.equal(await loadStaffGlbTemplate(), null);
+  assert.equal(
+    await createStaffGlbPortraitAsset({
+      id: "s1",
+      role: "scientist",
+      attire: "lab",
+      name: "Elena Conti",
+    }),
+    null,
+  );
+  const src = fs.readFileSync(path.resolve("src/tycoon/art/catalogPreviews.ts"), "utf8");
+  const m = src.match(/export\s+const\s+STAFF_PORTRAIT_VERSION\s*=\s*(\d+)/);
+  assert.ok(m, "STAFF_PORTRAIT_VERSION must be exported");
+  assert.ok(Number(m[1]) >= 3, `expected STAFF_PORTRAIT_VERSION >= 3, got ${m[1]}`);
+  assert.match(src, /createStaffGlbPortraitAsset/, "catalogPreviews must render UI portraits with Blender GLB");
 });

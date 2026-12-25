@@ -73,6 +73,107 @@ function makePaletteTexture(hexColors: readonly string[]): THREE.DataTexture {
 
 const MARKER_GEO = new THREE.OctahedronGeometry(0.065, 0);
 
+let sharedTemplate: LoadedTemplate | null = null;
+let sharedLoading: Promise<LoadedTemplate | null> | null = null;
+
+/**
+ * Fetch and parse models/staff_character.glb at most once per browser session,
+ * shared between the live 3D StaffGlbLayer and UI portrait previews.
+ */
+export function loadStaffGlbTemplate(): Promise<LoadedTemplate | null> {
+  if (sharedTemplate) return Promise.resolve(sharedTemplate);
+  if (sharedLoading) return sharedLoading;
+  if (typeof window === "undefined") return Promise.resolve(null);
+  const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? "/";
+  const url = `${base}models/staff_character.glb`;
+  const loader = new GLTFLoader();
+  sharedLoading = loader
+    .loadAsync(url)
+    .then((gltf) => {
+      const clips = new Map<StaffGlbClipName, THREE.AnimationClip>();
+      for (const clip of gltf.animations) {
+        clips.set(clip.name as StaffGlbClipName, clip);
+      }
+      sharedTemplate = { scene: gltf.scene, clips };
+      return sharedTemplate;
+    })
+    .catch((err) => {
+      console.warn("[StaffGlb] fallback to procedural rigs:", err);
+      sharedLoading = null;
+      return null;
+    });
+  return sharedLoading;
+}
+
+/**
+ * Build a standalone cloned GLB character posed on Idle frame 0 for offscreen
+ * UI portrait rendering. Callers must NOT dispose geometries because they are
+ * shared with the cached template scene.
+ */
+export async function createStaffGlbPortraitAsset(spec: {
+  id: string;
+  name?: string;
+  role: Role;
+  attire: StaffAttire;
+  badge?: string;
+}): Promise<{ root: THREE.Group; pose: () => void; dispose: () => void } | null> {
+  const tpl = await loadStaffGlbTemplate();
+  if (!tpl) return null;
+
+  const palette = staffGlbPalette(spec.role, spec.id, spec.attire, spec.name ?? "", spec.badge ?? "");
+  const vis = staffGlbVisibility(spec.role, spec.id, spec.attire, spec.name ?? "", false, spec.badge ?? "");
+  const props = staffGlbProportions(spec.id, spec.name ?? "");
+  const texture = makePaletteTexture(palette);
+  const material = new THREE.MeshStandardMaterial({
+    map: texture,
+    roughness: 0.72,
+    metalness: 0.04,
+  });
+
+  const clone = SkeletonUtils.clone(tpl.scene) as THREE.Group;
+  clone.name = `staff-glb-portrait-${spec.id}`;
+  clone.scale.set(props.bodyScaleX, 1, props.bodyScaleZ);
+  clone.frustumCulled = false;
+
+  clone.traverse((obj) => {
+    const matchedKey = Object.keys(vis).find((k) => obj.name === k || obj.name.startsWith(k + "."));
+    if (matchedKey !== undefined) {
+      obj.visible = vis[matchedKey]!;
+    }
+    if (obj instanceof THREE.Mesh) {
+      obj.material = material;
+      obj.castShadow = true;
+      obj.receiveShadow = false;
+      obj.frustumCulled = false;
+    }
+  });
+
+  const mixer = new THREE.AnimationMixer(clone);
+  const idle = tpl.clips.get("Idle");
+  if (idle) {
+    const act = mixer.clipAction(idle);
+    act.play();
+    act.time = 0;
+    mixer.update(0);
+  }
+
+  const headBone = clone.getObjectByName("Head");
+  if (headBone) headBone.scale.set(props.headScaleX, 1, props.headScaleZ);
+  const eyesBone = clone.getObjectByName("Eyes");
+  if (eyesBone) eyesBone.scale.set(1, 1, 1);
+  clone.updateMatrixWorld(true);
+
+  return {
+    root: clone,
+    pose: () => {},
+    dispose: () => {
+      mixer.stopAllAction();
+      material.dispose();
+      texture.dispose();
+    },
+  };
+}
+
 /**
  * Skinned GLB character renderer layered cleanly beside StaffBatch (instant fallback).
  * Uses a single 16x1 UV palette atlas material per character instance so each person
@@ -97,25 +198,15 @@ export class StaffGlbLayer {
   load(): Promise<boolean> {
     if (this.template) return Promise.resolve(true);
     if (this.loading) return this.loading;
-    const url = `${import.meta.env.BASE_URL}models/staff_character.glb`;
-    const loader = new GLTFLoader();
-    this.loading = loader
-      .loadAsync(url)
-      .then((gltf) => {
-        if (this.disposed) return false;
-        const clips = new Map<StaffGlbClipName, THREE.AnimationClip>();
-        for (const clip of gltf.animations) {
-          clips.set(clip.name as StaffGlbClipName, clip);
-        }
-        this.template = { scene: gltf.scene, clips };
-        this.parent.visible = true;
-        return true;
-      })
-      .catch((err) => {
-        console.warn("[StaffGlbLayer] fallback to procedural rigs:", err);
+    this.loading = loadStaffGlbTemplate().then((tpl) => {
+      if (this.disposed || !tpl) {
         this.loading = null;
         return false;
-      });
+      }
+      this.template = tpl;
+      this.parent.visible = true;
+      return true;
+    });
     return this.loading;
   }
 
