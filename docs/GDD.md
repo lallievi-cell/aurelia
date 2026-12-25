@@ -10,6 +10,10 @@ L'obiettivo di 41 stanze è subordinato alla verifica di attività distinte. Nes
 
 ## Cronologia delle regole
 
+## M5.4 · Gioco Vivo
+
+[Gioco Vivo](implementation/M5.4.md) calibra tre percorsi strategici distinti (`cdmo_volume`, `quality_partnership`, `rd_products`) su 52/104/260 settimane senza bancarotte né errori di riconciliazione, introduce un cooldown esplicito di **7 settimane** (`minDecisionWeek: 10`) tra dilemmi strategici, aggiunge **10 nuovi eventi contestuali** legati ai sistemi M4–M5.3 (**29 totali**, ciascuno con almeno una scelta gratuita), **22 annunci PA non modali** stile *Two Point* ogni 5 settimane (`campusTicker`), **5 nuovi cue WebAudio** sintetizzati e un tappeto musicale lounge procedurale con toggle separato (`Musica attiva/disattivata`).
+
 ## M5.3 · Ponte Fabbrica ↔ Prodotti propri
 
 [Ponte Fabbrica ↔ Prodotti propri](implementation/M5.3.md) collega ogni farmaco lanciato dalla Ricerca (`Product`) a scorte fisiche reali, linee GMP e controllo qualità condiviso. In `commerce()` nessun ricavo viene accreditato senza unità disponibili (`lastSold <= stock`). Per ogni prodotto il giocatore sceglie con un tocco **Produzione interna** (riordino automatico di lotti da `+32` unità quando `stock < targetStock`, 3 API / 3 solventi / 2 eccipienti e +2 fiale se biologico; margine **100%**, competizione fisica con le commesse CDMO sulle linee e sul QC, nessun doppio incasso `batches`, stockout = 0 € e deriva quota `−0,4`) oppure **Terzista esterno** (nessun carico sulle linee del campus, consumo scorte esistenti al 100% e copertura eccedenza al **62%** del ricavo). I salvataggi legacy privi di `stock` ricevono in `normalize()` un buffer sicuro di **4 settimane di domanda** e default `inhouse`/`outsource` in base alla capacità libera. Restano pienamente attivi i modificatori `broad`/`niche` di M5a.

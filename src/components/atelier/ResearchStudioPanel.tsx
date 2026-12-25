@@ -17,6 +17,7 @@ import {
   type Game,
   type Room,
 } from "@/tycoon/model";
+import { soundPrototype } from "@/tycoon/audio";
 
 export function PrototypeLabPanel({
   game,
@@ -156,7 +157,11 @@ export function PrototypeLabPanel({
                     type="button"
                     data-testid={"apply-prototype-" + opt.choice}
                     disabled={!study.done}
-                    onClick={() => apply(applyPrototypeChoice(game, room.id, opt.choice))}
+                    onClick={() => {
+                      const next = applyPrototypeChoice(game, room.id, opt.choice);
+                      apply(next);
+                      if (typeof next !== "string") soundPrototype();
+                    }}
                     className={
                       "min-h-11 rounded-lg px-3 py-2 text-xs font-bold text-white disabled:cursor-not-allowed disabled:bg-[#a9b9b3] " +
                       (isEco ? "bg-[#1d6f5a]" : "bg-[#b0791c]")
@@ -338,7 +343,11 @@ export function ProductDevStudioPanel({
                 type="button"
                 data-testid="apply-profile-broad"
                 disabled={!study.done}
-                onClick={() => apply(applyProductProfile(game, room.id, "broad"))}
+                onClick={() => {
+                  const next = applyProductProfile(game, room.id, "broad");
+                  apply(next);
+                  if (typeof next !== "string") soundPrototype();
+                }}
                 className="mt-1 min-h-11 rounded-lg bg-[#1d6f5a] px-3 py-2 text-xs font-bold text-white disabled:cursor-not-allowed disabled:bg-[#a9b9b3]"
               >
                 {study.done ? "Scegli Mercato ampio" : "In analisi"}
@@ -357,7 +366,11 @@ export function ProductDevStudioPanel({
                 type="button"
                 data-testid="apply-profile-niche"
                 disabled={!study.done}
-                onClick={() => apply(applyProductProfile(game, room.id, "niche"))}
+                onClick={() => {
+                  const next = applyProductProfile(game, room.id, "niche");
+                  apply(next);
+                  if (typeof next !== "string") soundPrototype();
+                }}
                 className="mt-1 min-h-11 rounded-lg bg-[#b0791c] px-3 py-2 text-xs font-bold text-white disabled:cursor-not-allowed disabled:bg-[#a9b9b3]"
               >
                 {study.done ? "Scegli Nicchia" : "In analisi"}

@@ -64,6 +64,11 @@ export const BALANCE = {
     eccipientPerBatch: 2,
     vialsBioPerBatch: 2,
   },
+  events: {
+    decisionCooldownWeeks: 7,
+    minDecisionWeek: 10,
+    announcementIntervalWeeks: 5,
+  },
   foundation: { cash: 2_400_000, reputation: 46, quality: 42, power: 6 },
   production: {
     qcBasicCapacity: 1.4, qcHplcCapacityPerLevel: 1.25, qcAnalystCapacity: 1.8,

@@ -1,6 +1,7 @@
 import { postCash } from "@/tycoon/engine/cash";
 import { nextRandom } from "@/tycoon/engine/foundation";
 import { clamp, type Game } from "@/tycoon/model";
+import { BALANCE } from "@/tycoon/balance";
 import { addFloating } from "@/tycoon/floating";
 
 export type EventChoice = {
@@ -620,6 +621,319 @@ export const DECISION_EVENTS: DecisionEvent[] = [
           }
           return { log: "Cartelle ordinate al millimetro: pratica chiusa senza un centesimo di extra.", tone: "good" };
         },
+      },
+    ],
+  },
+  // M5.4b — 10 nuovi dilemmi contestuali ai sistemi reali M4–M5.3
+  {
+    id: "partnership_milestone_dinner",
+    title: "Cena di chiusura con il partner",
+    category: "opportunity",
+    description: "I referenti dell’accordo attivo in Sala incontri propongono una serata di allineamento anticipato: un modo elegante per consolidare fiducia e qualità.",
+    canTrigger: (g) => g.partnership?.status === "active",
+    choices: [
+      {
+        id: "host_executive_dinner",
+        label: "Organizza la serata in campus",
+        cost: 28_000,
+        blurb: "Investimento relazionale: +5 reputazione, +3 qualità e +1 sett. extra alla scadenza dell’accordo.",
+        apply: (g) => {
+          postCash(g, "event", -28_000);
+          g.reputation = clamp(g.reputation + 5, 0, 100);
+          g.quality = clamp(g.quality + 3, 0, 100);
+          if (g.partnership && g.partnership.status === "active") g.partnership.dueWeek += 1;
+          addFloating("+1 sett. accordo", "gold", 1, 1);
+          return { log: "Cena impeccabile: il partner concede una settimana in più di margine sull’accordo!", tone: "good" };
+        },
+      },
+      {
+        id: "send_slide_deck",
+        label: "Invia solo il report settimanale",
+        blurb: "Nessun costo: il partner apprezza comunque la trasparenza (+2 reputazione).",
+        apply: (g) => {
+          g.reputation = clamp(g.reputation + 2, 0, 100);
+          return { log: "Slide pulite e numeri chiari: accordo confermato senza spese extra.", tone: "info" };
+        },
+      },
+    ],
+  },
+  {
+    id: "reserve_grid_surge",
+    title: "Sbalzo di rete sulla linea esterna",
+    category: "production",
+    description: "Il gestore elettrico avvisa di una manutenzione improvvisa in zona: il tuo Accumulatore in Centralina può coprire il picco oppure puoi noleggiare energia d’emergenza.",
+    canTrigger: (g) => g.rooms.some((r) => r.type === "power" && r.slots.some((s) => s.item?.defId === "accumulatore")),
+    choices: [
+      {
+        id: "charge_reserve_boost",
+        label: "Ricarica rapida della riserva",
+        cost: 22_000,
+        blurb: "Allinea gli inverter e porta l’Accumulatore a +4 kW·sett. di carica (entro il limite) e +2 qualità.",
+        apply: (g) => {
+          postCash(g, "event", -22_000);
+          const pwr = g.rooms.find((r) => r.type === "power" && r.slots.some((s) => s.item?.defId === "accumulatore"));
+          if (pwr) pwr.reserveCharge = Math.min(BALANCE.reserve.masteryMaxCharge, (pwr.reserveCharge ?? 0) + 4);
+          g.quality = clamp(g.quality + 2, 0, 100);
+          return { log: "Accumulatori tirati a lucido: campus blindato anche contro i picchi serali.", tone: "good" };
+        },
+      },
+      {
+        id: "ride_with_existing_charge",
+        label: "Affidati alla carica già accumulata",
+        blurb: "Nessun esborso: se hai accumulatore carico non succede nulla, altrimenti lieve calo di reputazione (-1).",
+        apply: (g) => {
+          const pwr = g.rooms.find((r) => r.type === "power" && r.slots.some((s) => s.item?.defId === "accumulatore"));
+          if ((pwr?.reserveCharge ?? 0) >= 3) {
+            return { log: "La riserva interna ha assorbito lo sbalzo senza far battere ciglio a una sola bilancia.", tone: "good" };
+          }
+          g.reputation = clamp(g.reputation - 1, 0, 100);
+          return { log: "Piccolo sfarfallio nei corridoi: niente danni, ma qualche telefonata di troppo.", tone: "bad" };
+        },
+      },
+    ],
+  },
+  {
+    id: "workshop_spare_parts_offer",
+    title: "Cassa d’occasione per l’Officina",
+    category: "production",
+    description: "Un fornitore storico di valvole e guarnizioni chiude il magazzino trimestrale e propone un kit completo scontato per la tua Officina manutenzione.",
+    canTrigger: (g) => g.rooms.some((r) => r.type === "workshop"),
+    choices: [
+      {
+        id: "buy_spare_kit",
+        label: "Ritira il kit di ricambi",
+        cost: 25_000,
+        blurb: "Scorta strategica di guarnizioni e sensori: +3 qualità e +2 reputazione operativa.",
+        apply: (g) => {
+          postCash(g, "event", -25_000);
+          g.quality = clamp(g.quality + 3, 0, 100);
+          g.reputation = clamp(g.reputation + 2, 0, 100);
+          return { log: "Armadio ricambi pieno: le linee girano con la dolcezza di un orologio svizzero.", tone: "good" };
+        },
+      },
+      {
+        id: "skip_spare_kit",
+        label: "Tieni lo scaffale leggero",
+        blurb: "Conservi cassa e ordini solo i pezzi strettamente necessari quando servono.",
+        apply: () => ({ log: "Offerta declinata con ordine: nessun fermo di capitale in officina.", tone: "info" }),
+      },
+    ],
+  },
+  {
+    id: "prototype_benchmark_leak",
+    title: "Confronto esterno sui prototipi",
+    category: "science",
+    description: "Una rivista di ingegneria farmaceutica vuole raccontare il metodo di prototipazione del tuo campus con un dossier fotografico sui tuoi banchi.",
+    canTrigger: (g) => g.rooms.some((r) => r.type === "proto"),
+    choices: [
+      {
+        id: "commission_proto_feature",
+        label: "Co-produci il caso studio tecnico",
+        cost: 30_000,
+        blurb: "Ottima vetrina per talenti e partner: +5 conoscenza e +4 reputazione.",
+        apply: (g) => {
+          postCash(g, "event", -30_000);
+          g.science += 5;
+          g.reputation = clamp(g.reputation + 4, 0, 100);
+          addFloating("+5 Scienza", "gold", 1, 1);
+          return { log: "Articolo uscito in prima pagina: domande di collaborazione già in arrivo!", tone: "good" };
+        },
+      },
+      {
+        id: "short_quote_only",
+        label: "Concedi solo una breve intervista",
+        blurb: "Nessun costo: visibilità discreta con +2 conoscenza.",
+        apply: (g) => {
+          g.science += 2;
+          return { log: "Due colonne pulite e zero distrazioni per il Laboratorio di prototipazione.", tone: "info" };
+        },
+      },
+    ],
+  },
+  {
+    id: "devstudio_focus_group",
+    title: "Tavolo medici sullo sviluppo prodotti",
+    category: "science",
+    description: "Un gruppo di farmacisti e clinici offre una sessione dedicata per validare posizionamento e confezione delle prossime molecole nello Studio sviluppo prodotti.",
+    canTrigger: (g) => g.rooms.some((r) => r.type === "devstudio"),
+    choices: [
+      {
+        id: "run_full_focus_group",
+        label: "Prenota la sessione completa",
+        cost: 35_000,
+        blurb: "Dati freschi dal campo: +4 conoscenza, +2% quota di mercato e +3 reputazione.",
+        apply: (g) => {
+          postCash(g, "event", -35_000);
+          g.science += 4;
+          g.playerShare = clamp(g.playerShare + 2, 0, 50);
+          g.reputation = clamp(g.reputation + 3, 0, 100);
+          return { log: "Osservazioni preziosissime: il piano commerciale dei prossimi lanci è ora cristallino.", tone: "good" };
+        },
+      },
+      {
+        id: "email_survey",
+        label: "Manda un questionario rapido",
+        blurb: "Gratis: raccogli spunti essenziali con +2 conoscenza.",
+        apply: (g) => {
+          g.science += 2;
+          return { log: "Qualche risposta sintetica ma utile: il simulatore di mercato ringrazia.", tone: "info" };
+        },
+      },
+    ],
+  },
+  {
+    id: "qc_rapid_calibration_check",
+    title: "Gara tra corsie al Controllo qualità",
+    category: "regulatory",
+    description: "Il laboratorio di riferimento regionale invita i tuoi analisti a un confronto incrociato su standard rapidi e procedure di autoverifica.",
+    canTrigger: (g) =>
+      g.rooms.some(
+        (r) =>
+          r.type === "qc" &&
+          r.slots.some((s) => s.item?.defId === "analizzatore-rapido" || s.item?.defId === "autoverifica"),
+      ),
+    choices: [
+      {
+        id: "enter_ring_trial",
+        label: "Partecipa con campioni certificati",
+        cost: 18_000,
+        blurb: "Ottima prova esterna: +4 qualità, +3 reputazione e +1 conoscenza.",
+        apply: (g) => {
+          postCash(g, "event", -18_000);
+          g.quality = clamp(g.quality + 4, 0, 100);
+          g.reputation = clamp(g.reputation + 3, 0, 100);
+          g.science += 1;
+          return { log: "Analisi allineate allo 0,1% con lo standard regionale: il QC esulta!", tone: "good" };
+        },
+      },
+      {
+        id: "observe_results",
+        label: "Leggi solo il bollettino finale",
+        blurb: "Nessun costo: resti concentrato sui lotti interni senza spendere campioni.",
+        apply: () => ({ log: "Report archiviato in bacheca per il prossimo aggiornamento del laboratorio.", tone: "info" }),
+      },
+    ],
+  },
+  {
+    id: "wellness_ergonomics_day",
+    title: "Giornata del benessere in campus",
+    category: "staff",
+    description: "Tra Centro benessere e Sala giochi, il team propone una mezza giornata dedicata a ergonomia, tornei amichevoli e tisane della casa.",
+    canTrigger: (g) => g.rooms.some((r) => r.type === "wellness" || r.type === "arcade"),
+    choices: [
+      {
+        id: "sponsor_wellness_day",
+        label: "Finanzia la giornata completa",
+        cost: 20_000,
+        blurb: "Tutto lo staff recupera +25 energia e +8 morale, più +3 reputazione.",
+        apply: (g) => {
+          postCash(g, "event", -20_000);
+          for (const member of g.staff) {
+            member.energy = clamp((member.energy ?? 80) + 25, 0, 100);
+            member.morale = clamp((member.morale ?? 75) + 8, 0, 100);
+          }
+          g.reputation = clamp(g.reputation + 3, 0, 100);
+          return { log: "Sorrisi in ogni corridoio: clima splendido e personale ricaricato al massimo!", tone: "good" };
+        },
+      },
+      {
+        id: "keep_regular_breaks",
+        label: "Resta sulle pause ordinarie",
+        blurb: "Nessuna spesa: lieve recupero naturale (+3 morale al team).",
+        apply: (g) => {
+          for (const member of g.staff) member.morale = clamp((member.morale ?? 75) + 3, 0, 100);
+          return { log: "Un brindisi con espresso e biscotti durante il cambio turno: semplice ed efficace.", tone: "info" };
+        },
+      },
+    ],
+  },
+  {
+    id: "own_product_pharmacy_boom",
+    title: "Richiesta boom nelle farmacie",
+    category: "market",
+    description: "Una catena di farmacie indipendenti chiede un rifornimento straordinario dei tuoi prodotti propri per metterli in vetrina per tutto il mese.",
+    canTrigger: (g) => g.products.length > 0 && g.week > 20,
+    choices: [
+      {
+        id: "express_pharmacy_stock",
+        label: "Prepara un lotto extra immediato",
+        cost: 42_000,
+        blurb: "Aggiunge +24 unità alle scorte del primo prodotto proprio (entro il tetto) e +2% quota di mercato.",
+        apply: (g) => {
+          postCash(g, "event", -42_000);
+          const prod = g.products[0];
+          if (prod) prod.stock = Math.min(BALANCE.ownProduct.maxStock, (prod.stock ?? 0) + 24);
+          g.playerShare = clamp(g.playerShare + 2, 0, 50);
+          addFloating("+24 u scorte", "gold", 1, 1);
+          return { log: "Vetrine piene in decine di farmacie: scorte rafforzate e marchio più riconosciuto!", tone: "good" };
+        },
+      },
+      {
+        id: "keep_standard_allocation",
+        label: "Mantieni le consegne ordinarie",
+        blurb: "Nessun costo: lasci che la produzione interna e il terzista seguano la soglia impostata.",
+        apply: () => ({ log: "Allocazione regolare confermata: nessun picco imprevisto sul magazzino.", tone: "info" }),
+      },
+    ],
+  },
+  {
+    id: "own_product_stockout_press",
+    title: "Scaffali vuoti sotto i riflettori",
+    category: "market",
+    description: "Alcune farmacie segnalano attese sui tuoi prodotti propri rimasti temporaneamente senza scorte. Serve rassicurare i pazienti in fretta.",
+    canTrigger: (g) => g.products.some((p) => (p.stockoutWeeks ?? 0) >= 1),
+    choices: [
+      {
+        id: "emergency_contract_batch",
+        label: "Acquista un ponte dal terzista",
+        cost: 38_000,
+        blurb: "Riempie subito +20 unità sul prodotto più scarso (entro il tetto) e recupera +3 reputazione.",
+        apply: (g) => {
+          postCash(g, "event", -38_000);
+          const low = g.products.slice().sort((a, b) => (a.stock ?? 0) - (b.stock ?? 0))[0];
+          if (low) low.stock = Math.min(BALANCE.ownProduct.maxStock, (low.stock ?? 0) + 20);
+          g.reputation = clamp(g.reputation + 3, 0, 100);
+          return { log: "Fornitura ponte arrivata in tempo record: scaffali ripristinati e clienti sollevati!", tone: "good" };
+        },
+      },
+      {
+        id: "transparent_apology",
+        label: "Comunica la data del prossimo lotto",
+        blurb: "Nessuna spesa: eviti costi extra ma perdi leggermente reputazione (-2).",
+        apply: (g) => {
+          g.reputation = clamp(g.reputation - 2, 0, 100);
+          return { log: "Avviso onesto inviato alle farmacie: qualcuno aspetta, qualcun altro prova un rivale.", tone: "bad" };
+        },
+      },
+    ],
+  },
+  {
+    id: "receiving_dock_discount",
+    title: "Finestra lampo al molo arrivi",
+    category: "production",
+    description: "Il tuo Pianificatore arrivi ha individuato uno slot libero di un corriere locale carico di materie prime certificate a prezzo ribassato.",
+    canTrigger: (g) =>
+      g.rooms.some((r) => r.type === "warehouse" && r.slots.some((s) => s.item?.defId === "pianificatore")),
+    choices: [
+      {
+        id: "grab_dock_bundle",
+        label: "Blocca lo scarico agevolato",
+        cost: 55_000,
+        blurb: "Rifornimento immediato: +12 API, +12 solventi e +10 eccipienti pronti in magazzino.",
+        apply: (g) => {
+          postCash(g, "event", -55_000);
+          g.api += 12;
+          g.solvent += 12;
+          g.eccipient += 10;
+          addFloating("+34 materie", "gold", 1, 1);
+          return { log: "Scarico lampo perfetto: magazzino rimpinguato con un bel risparmio sul listino!", tone: "good" };
+        },
+      },
+      {
+        id: "leave_dock_free",
+        label: "Lascia libera la finestra",
+        blurb: "Nessun esborso: il magazzino continua con il piano ordinario degli arrivi.",
+        apply: () => ({ log: "Finestra lasciata libera per gli arrivi già prenotati.", tone: "info" }),
       },
     ],
   },

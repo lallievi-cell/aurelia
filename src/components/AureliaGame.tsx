@@ -43,7 +43,7 @@ import { AtelierBuildCatalog } from "./atelier/AtelierBuildCatalog";
 import { ParcelDossier } from "./atelier/ParcelDossier";
 import { RoomDoorEditor } from "./atelier/RoomDoorEditor";
 import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Info, Minus, Move, Plus, ScrollText, Sparkles, Trash2, TrendingUp, Users, X, Zap } from "lucide-react";
-import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, soundWarning, soundBuild, soundInstall, soundTransfer, readAudioSettings, setAudioSettings, setCampusAmbience, releaseCampusAudio, type AudioSettings } from "@/tycoon/audio";
+import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, soundWarning, soundBuild, soundInstall, soundTransfer, soundPartnership, soundPrototype, soundLaunch, soundDecision, soundMilestone, readAudioSettings, setAudioSettings, setCampusAmbience, releaseCampusAudio, type AudioSettings } from "@/tycoon/audio";
 import { roomActivity } from "@/tycoon/engine/activity";
 import { roomMetrics } from "@/tycoon/engine/roomMetrics";
 import { staffOverview,type RosterFilter } from "@/tycoon/engine/staffOverview";
@@ -360,8 +360,42 @@ export function AureliaGame() {
     const deferred=deliveries.filter(d=>!d.paidNow).reduce((sum,d)=>sum+d.amount,0);
     const receipt=[paid>0?"Incassati +"+euro(paid):null,deferred>0?"Pagamento differito "+euro(deferred):null].filter(Boolean).join(" · ");
     const milestone=firstDeliveryMilestone(previous,game);
+    if(milestone)soundMilestone();
     notify(deliveries.length===1?"Lotto consegnato":deliveries.length+" lotti consegnati","success","delivery",receipt||undefined,milestone??undefined);
   },[game?.week,game?.stats.batches]);
+
+  const decisionCursor=useRef<string|null|undefined>(undefined);
+  useEffect(()=>{
+    if(!game){decisionCursor.current=undefined;return;}
+    const id=game.pendingDecision?.id??null;
+    if(decisionCursor.current===undefined){decisionCursor.current=id;return;}
+    if(id&&id!==decisionCursor.current)soundDecision();
+    decisionCursor.current=id;
+  },[!!game,game?.pendingDecision?.id]);
+
+  const partnershipCursor=useRef<string|null|undefined>(undefined);
+  useEffect(()=>{
+    if(!game){partnershipCursor.current=undefined;return;}
+    const status=game.partnership?.status??null;
+    if(partnershipCursor.current===undefined){partnershipCursor.current=status;return;}
+    if(partnershipCursor.current==="active"&&status==="completed"){
+      soundPartnership();
+      notify("Partnership completata!","success","general",game.partnership?.clientName);
+    }
+    partnershipCursor.current=status;
+  },[!!game,game?.partnership?.status]);
+
+  const tickerCursor=useRef<string|null|undefined>(undefined);
+  useEffect(()=>{
+    if(!game){tickerCursor.current=undefined;return;}
+    const key=game.campusTicker?`${game.campusTicker.week}:${game.campusTicker.text}`:null;
+    if(tickerCursor.current===undefined){tickerCursor.current=key;return;}
+    if(key&&key!==tickerCursor.current&&game.campusTicker&&!game.pendingDecision&&!toast){
+      const tone=game.campusTicker.tone==="bad"?"warning":game.campusTicker.tone==="good"?"success":"info";
+      notify(game.campusTicker.text,tone,"general");
+    }
+    tickerCursor.current=key;
+  },[!!game,game?.campusTicker?.week,game?.campusTicker?.text]);
 
   // Keyboard shortcuts (Space = play/pause, 1/2/4 = speed)
   useEffect(() => {
@@ -848,7 +882,8 @@ export function AureliaGame() {
               </button>)}
             </div>}
             <CampusGlossaryTrigger onOpen={() => openGlossary()} />
-            <section data-testid="audio-settings" className="aurelia-audio-settings"><h3>Audio del campus</h3><div className="aurelia-audio-buttons"><AtelierCommand aria-pressed={audio.muted} onClick={()=>changeAudio({...audio,muted:!audio.muted})}>{audio.muted?"Audio disattivato":"Audio attivo"}</AtelierCommand><AtelierCommand aria-pressed={audio.ambient} onClick={()=>changeAudio({...audio,ambient:!audio.ambient})}>Ambiente {audio.ambient?"attivo":"disattivato"}</AtelierCommand></div><label>Volume <strong>{Math.round(audio.volume*100)}%</strong><input type="range" min="0" max="100" step="5" aria-label="Volume audio" value={Math.round(audio.volume*100)} onChange={e=>changeAudio({...audio,volume:Number(e.target.value)/100})}/></label></section>
+            {game.campusTicker&&<aside data-testid="campus-ticker" data-tone={game.campusTicker.tone} className="aurelia-campus-ticker"><small>Radio campus · Sett. {game.campusTicker.week}</small><p>{game.campusTicker.text}</p></aside>}
+            <section data-testid="audio-settings" className="aurelia-audio-settings"><h3>Audio del campus</h3><div className="aurelia-audio-buttons"><AtelierCommand aria-pressed={audio.muted} onClick={()=>changeAudio({...audio,muted:!audio.muted})}>{audio.muted?"Audio disattivato":"Audio attivo"}</AtelierCommand><AtelierCommand aria-pressed={audio.ambient} onClick={()=>changeAudio({...audio,ambient:!audio.ambient})}>Ambiente {audio.ambient?"attivo":"disattivato"}</AtelierCommand><AtelierCommand aria-pressed={audio.music} onClick={()=>changeAudio({...audio,music:!audio.music})}>Musica {audio.music?"attiva":"disattivata"}</AtelierCommand></div><label>Volume <strong>{Math.round(audio.volume*100)}%</strong><input type="range" min="0" max="100" step="5" aria-label="Volume audio" value={Math.round(audio.volume*100)} onChange={e=>changeAudio({...audio,volume:Number(e.target.value)/100})}/></label></section>
             <AtelierCommand data-testid="return-to-menu" className="mt-2 w-full" onClick={returnToMenu}>Torna al menù principale</AtelierCommand>
             {game.log.length>0&&<p className="mt-2 text-xs text-mist">Ultima notizia: {game.log[0]?.text}</p>}
           </section>
@@ -2641,7 +2676,9 @@ function StudyPage({ game, program, apply }: { game: Game; program: Program; app
           type="button"
           className="mt-3 min-h-12 w-full rounded-full bg-teal font-semibold text-card hover:opacity-95 active:scale-95 transition-all shadow-md"
           onClick={() => {
-            apply(launchProduct(game, program.id));
+            const next = launchProduct(game, program.id);
+            apply(next);
+            if (typeof next !== "string") soundLaunch();
           }}
         >
           Metti in commercio

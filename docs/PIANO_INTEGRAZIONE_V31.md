@@ -1,19 +1,20 @@
 # Pharma Campus Tycoon · Roadmap v3.1 e Piano di Integrazione Multi-AI
 
-Data: **25 dicembre 2026** · Base precedente: `main` [`899370c`](https://github.com/lallievi-cell/aurelia/commit/899370c) ([PR #218](https://github.com/lallievi-cell/aurelia/pull/218), Pages `51818335392`). Pacchetto completato su branch `feat/m53-product-supply`: **[M5.3](implementation/M5.3.md)**.  
+Data: **25 dicembre 2026** · Base precedente: `main` [`c605d31`](https://github.com/lallievi-cell/aurelia/commit/c605d31) ([PR #219](https://github.com/lallievi-cell/aurelia/pull/219) M5.3 + [PR #220](https://github.com/lallievi-cell/aurelia/pull/220) fix camera settle smoke CI, Pages `51833718795`). Pacchetto completato su branch `feat/m54-living-game`: **[M5.4](implementation/M5.4.md)**.  
 Complementa [AGENTS.project.md](../AGENTS.project.md), [GDD](GDD.md), [ROADMAP](ROADMAP.md), [CAMPAGNA_75](CAMPAGNA_75.md), [CONTENT_INVENTORY](CONTENT_INVENTORY.md) e [DEVELOPMENT_STATUS](DEVELOPMENT_STATUS.md).
 
 ---
 
-## 1. Stato verificato della base (post-M5.3)
+## 1. Stato verificato della base (post-M5.4)
 
-- **Catalogo**: **30 stanze**, **49 tecnologie** (**26 restanti** al traguardo di 75), **99 attrezzature**, **34 decorazioni**, **20 supporti**, **47 voci di glossario**.
+- **Catalogo**: **30 stanze**, **49 tecnologie** (**26 restanti** al traguardo di 75), **99 attrezzature**, **34 decorazioni**, **20 supporti**, **47 voci di glossario**, **29 eventi decisionali**.
 - **Moduli chiave già pronti nel repository**:
-  - Motore simulazione e stato: `src/tycoon/model.ts` (`6049` righe; `commerce()` alle righe `5195–5228`, `launchProduct()` alle righe `5159–5182`, `worldEvent()` alle righe `5294–5325`).
-  - Bilanciamento centralizzato: `src/tycoon/balance.ts`.
-  - Dilemmi ed eventi decisionali: `src/tycoon/events.ts` (**19** `DECISION_EVENTS` esistenti, `626` righe).
-  - Audio procedurale WebAudio (zero asset esterni): `src/tycoon/audio.ts` (`98` righe; `soundClick`, `soundCash`, `soundSuccess`, `soundLevelUp`, `soundWarning`, `soundBuild`, `soundInstall`, `soundTransfer`, `setCampusAmbience`).
-  - Calibrazione automatica: `scripts/aurelia-calibration.mjs` (`141` righe).
+  - Motore simulazione e stato: `src/tycoon/model.ts` (`commerce()`, `launchProduct()`, `worldEvent()` con cooldown esplicito di 7 sett. e Radio Campus ogni 5 sett.).
+  - Bilanciamento centralizzato: `src/tycoon/balance.ts` (incluso `BALANCE.events`).
+  - Dilemmi ed eventi decisionali: `src/tycoon/events.ts` (**29** `DECISION_EVENTS` contestuali con scelte gratuite garantite).
+  - Annunci PA non modali: `src/tycoon/engine/campusAnnouncements.ts` (**22** annunci italiani stile *Two Point*).
+  - Audio procedurale WebAudio (zero asset esterni): `src/tycoon/audio.ts` (13 cue sintetizzati inclusi `soundPartnership`, `soundPrototype`, `soundLaunch`, `soundDecision`, `soundMilestone` + tappeto lounge procedurale `AudioSettings.music`).
+  - Calibrazione automatica: `scripts/aurelia-calibration.mjs` + `src/tycoon/engine/strategyCalibration.ts` (3 bot strategici legali su 52/104/260 settimane, 0/18 bancarotte).
   - Arte 3D e pipeline: personaggi Blender `.glb` (`public/models/staff_character.glb`) con ritratti UI unificati (`PersonnelPortrait`), HUD flottante di piazzamento su mappa 3D (`src/components/atelier/MapPlacementHud.tsx`), pannelli stanza a 5 tab.
   - Deploy continuo: `.github/workflows/pages.yml` su `https://lallievi-cell.github.io/aurelia/`.
 
@@ -21,7 +22,7 @@ Complementa [AGENTS.project.md](../AGENTS.project.md), [GDD](GDD.md), [ROADMAP](
 1. ~~**Prodotti propri scollegati dalla fabbrica**~~ → **RISOLTO in [M5.3](implementation/M5.3.md)**: `commerce()` scarica scorte fisiche reali (`lastSold <= stock`), accoda lotti interni su linee GMP/QC o copre con terzista al 62%.
 2. **Rischio di micro-gestione ripetitiva**: molti nodi residui di `M5b–M6b` rischiano di trasformarsi in azioni manuali settimanali invece che scelte strategiche.
 3. **Stanze ridondanti**: arrivare a 41 stanze rischia di affollare la mappa `32×24` con locali quasi doppioni.
-4. **Ritmo lungo periodo**: mancano calibrazione multi-strategia su 52/104/260 settimane, eventi agganciati ai nuovi sistemi M4–M5a, cooldown esplicito dei dilemmi, cue audio dedicati agli eventi recenti e scenari a 1–3 stelle.
+4. ~~**Ritmo lungo periodo**~~ → **RISOLTO in [M5.4](implementation/M5.4.md)** (restano gli scenari **1–3 stelle + Sandbox** in `M6.0`).
 
 ---
 
@@ -80,7 +81,7 @@ Restano **8 nuove stanze** con attività o posizionamento su mappa davvero disti
   5. Compatibilità salvataggio legacy (reload dopo `normalize()`).
   6. UI mobile/desktop chiara (badge scorte, stato *Produzione interna / Terzista*, avviso esaurimento).
 
-### Track B — `M5.4 · Gioco Vivo` *(3 sub-task puliti, parallelizzabili con Track A)*
+### Track B — `M5.4 · Gioco Vivo` *(✅ COMPLETATO — [scheda](implementation/M5.4.md))*
 - **`M5.4a · Calibrazione economica lunga durata`**:
   - Estendere `scripts/aurelia-calibration.mjs` con **3 bot strategici legali**: (1) *CDMO Volume*, (2) *Qualità & Partnership*, (3) *R&S & Prodotti propri*, simulati su **52 / 104 / 260 settimane**.
   - Tarare `src/tycoon/balance.ts` affinché tutte e 3 le strategie siano vitali, senza strategia dominante o accumulo infinito di cassa nel primo anno.
@@ -135,15 +136,15 @@ Quando due AI lavorano in parallelo (o ci si passa il testimone tra sessioni), r
 - `src/tycoon/engine/equipmentFootprints.generated.ts`
 - `docs/DEVELOPMENT_STATUS.md`
 
-### Coppie di task 100% parallelizzabili subito (post-M5.3)
+### Coppie di task 100% parallelizzabili subito (post-M5.4)
 1. **Coppia 1 (immediata, file disgiunti)**:
    - **AI-1**: **`M5b.1` (`I4 · Rete campus` + `I5 · Interventi coordinati`)** (lock esclusivo su `model.ts`, `AureliaGame.tsx`, `threeCampus.ts`, `productionAssets.ts`, `decor.webp`, `equipmentFootprints.generated.ts`).
-   - **AI-2**: **`M5.4` core** (`src/tycoon/audio.ts`, `src/tycoon/events.ts` senza toccare `worldEvent()` in `model.ts`, `scripts/aurelia-calibration.mjs`) **oppure `M6.0` modulo puro** (`src/tycoon/engine/scenarios.ts` + unit test dedicato).
+   - **AI-2**: **`M6.0` modulo puro** (`src/tycoon/engine/scenarios.ts` + unit test dedicato, zero modifiche ai file a lock esclusivo).
 2. **Coppia 2 (dopo M5b.1)**:
    - **AI-1**: **`M5b.2` (`P3 · Automazione` + `P4 · Linee flessibili`)**.
-   - **AI-2**: **`M5.4` integrazione finale** (cooldown `lastEventWeek` in `worldEvent()`, collegamento cue audio in UI, calibrazione finale `balance.ts`).
+   - **AI-2**: **UI scenari `M6.0`** (dopo chiusura `M5b.1`, integrazione selettore scenari 1–3 stelle + Sandbox nel menu iniziale).
 
-*(Per collegare `worldEvent()` cooldown, i nuovi cue audio e gli scenari alla UI principale, fare un piccolo PR di integrazione quando `model.ts` e `AureliaGame.tsx` sono liberi.)*
+*(Per collegare gli scenari `M6.0` alla UI principale, fare un piccolo PR di integrazione quando `model.ts` e `AureliaGame.tsx` sono liberi.)*
 
 ---
 
@@ -168,11 +169,8 @@ Quando due AI lavorano in parallelo (o ci si passa il testimone tra sessioni), r
 
 ## 6. Prompt pronti copia-incolla per un'altra AI
 
-### Prompt A — `M5.4 · Gioco Vivo` *(prossimo pacchetto consigliato)*
-> Lavora sul repository `lallievi-cell/aurelia` (Pharma Campus Tycoon) a partire da `main`. Prima di scrivere codice leggi `AGENTS.project.md`, `docs/PIANO_INTEGRAZIONE_V31.md` e la voce più recente di `docs/DEVELOPMENT_STATUS.md`. Implementa **M5.4 · Gioco Vivo** su branch dedicato `feat/m54-living-game`: (1) `M5.4a` — estendi `scripts/aurelia-calibration.mjs` con i 3 bot strategici legali (*CDMO Volume*, *Qualità & Partnership*, *R&S & Prodotti propri*) su 52/104/260 settimane e tara `src/tycoon/balance.ts`; (2) `M5.4b` — aggiungi 8–10 nuovi `DECISION_EVENTS` contestuali M4–M5.3 in `src/tycoon/events.ts` con cooldown esplicito (`lastEventWeek`, 6–8 sett.) in `worldEvent()` e brevi annunci campus non modali; (3) `M5.4c` — nuovi cue WebAudio e tappeto musicale procedurale discreto con toggle separato in `src/tycoon/audio.ts`. Se lavori in **parallelo** a `M5b.1`, **NON** modificare `src/tycoon/model.ts`, `src/components/AureliaGame.tsx` o `docs/DEVELOPMENT_STATUS.md`. Aggiungi test unitari, verifica `typecheck` e build, aggiorna docs (se non in parallelo) e apri PR fino al deploy Pages verde. Rispondi in italiano.
+### Prompt A — `M5b.1 · I4 Rete campus e I5 Interventi coordinati` *(prossimo pacchetto consigliato)*
+> Lavora sul repository `lallievi-cell/aurelia` (Pharma Campus Tycoon) a partire da `main`. Leggi `AGENTS.project.md`, `docs/PIANO_INTEGRAZIONE_V31.md`, `docs/CAMPAGNA_75.md` (`I4` e `I5`) e la voce più recente di `docs/DEVELOPMENT_STATUS.md`. Implementa **M5b.1 (`I4 · Rete campus` e `I5 · Interventi coordinati`)** su branch `feat/m5b1-rete-interventi`, applicando il principio v3.1 **politiche persistenti, zero micro-clic**: (1) `Centro gestione energetica` con politica di ripartizione automatica della riserva kW fra reparti collegati; (2) `Terminale manutenzioni` in `Officina` con politica di accorpamento automatico dei guasti vicini. Rispetta tutti gli invarianti CI della sezione 5 di `docs/PIANO_INTEGRAZIONE_V31.md`, esegui `typecheck`, ingombri, 6 suite test, audit visivo Chromium desktop/mobile, aggiorna docs e apri PR fino al deploy Pages verde. Rispondi in italiano.
 
-### Prompt B — `M5b.1 · I4 Rete campus e I5 Interventi coordinati` *(eseguibile subito o in parallelo a M5.4 core)*
-> Lavora sul repository `lallievi-cell/aurelia` (Pharma Campus Tycoon) a partire da `main`. Leggi `AGENTS.project.md`, `docs/PIANO_INTEGRAZIONE_V31.md`, `docs/CAMPAGNA_75.md` (`I4` e `I5`) e `docs/DEVELOPMENT_STATUS.md`. Implementa **M5b.1 (`I4 · Rete campus` e `I5 · Interventi coordinati`)** su branch `feat/m5b1-rete-interventi`, applicando il principio v3.1 **politiche persistenti, zero micro-clic**: (1) `Centro gestione energetica` con politica di ripartizione automatica della riserva kW fra reparti collegati; (2) `Terminale manutenzioni` in `Officina` con politica di accorpamento automatico dei guasti vicini. Rispetta tutti gli invarianti CI della sezione 5 di `docs/PIANO_INTEGRAZIONE_V31.md`, esegui `typecheck`, ingombri, 6 suite test, audit visivo Chromium desktop/mobile, aggiorna docs e apri PR fino al deploy Pages verde. Rispondi in italiano.
-
-### Prompt C — `M6.0 · Modulo puro scenari 1–3 stelle e Sandbox` *(100% parallelizzabile)*
+### Prompt B — `M6.0 · Modulo puro scenari 1–3 stelle e Sandbox` *(100% parallelizzabile con M5b.1)*
 > Lavora sul repository `lallievi-cell/aurelia` (Pharma Campus Tycoon) in parallelo su branch `feat/m60-scenarios-core`. Leggi `AGENTS.project.md` e `docs/PIANO_INTEGRAZIONE_V31.md`. **NON modificare** `src/tycoon/model.ts`, `src/components/AureliaGame.tsx`, `src/tycoon/threeCampus.ts`, `src/tycoon/art/productionAssets.ts`, `src/components/atelier/decor.webp`, `src/tycoon/engine/equipmentFootprints.generated.ts` o `docs/DEVELOPMENT_STATUS.md`. Crea `src/tycoon/engine/scenarios.ts` (3 scenari giocabili con obiettivi 1–3 stelle deterministi + Sandbox, ID stabili, ricompense one-time) e relativo unit test dedicato. Verifica `typecheck` e build, e apri una PR pronta per l'integrazione UI. Rispondi in italiano.
