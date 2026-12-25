@@ -6,6 +6,7 @@ import type { StaffAttire } from "./staffAttire.ts";
 import {
   staffGlbClipForState,
   staffGlbPalette,
+  staffGlbProportions,
   staffGlbVisibility,
   type StaffGlbClipName,
 } from "./staffGlbConfig.ts";
@@ -29,7 +30,13 @@ type Instance = {
   id: string;
   key: string;
   root: THREE.Group;
+  clone: THREE.Group;
   marker: THREE.Mesh;
+  eyesBone: THREE.Object3D | null;
+  headBone: THREE.Object3D | null;
+  headScaleX: number;
+  headScaleZ: number;
+  blinkTime: number;
   mixer: THREE.AnimationMixer;
   actions: Map<StaffGlbClipName, THREE.AnimationAction>;
   currentClip: StaffGlbClipName | null;
@@ -120,6 +127,7 @@ export class StaffGlbLayer {
 
     const palette = staffGlbPalette(agent.role, agent.id, attire, agent.name ?? "", badge);
     const vis = staffGlbVisibility(agent.role, agent.id, attire, agent.name ?? "", repairKit, badge);
+    const props = staffGlbProportions(agent.id, agent.name ?? "");
     const texture = makePaletteTexture(palette);
     const material = new THREE.MeshStandardMaterial({
       map: texture,
@@ -129,6 +137,8 @@ export class StaffGlbLayer {
 
     const clone = SkeletonUtils.clone(tpl.scene) as THREE.Group;
     clone.name = `staff-glb-${agent.id}`;
+    // Horizontal body silhouette variety without touching vertical Y grounding!
+    clone.scale.set(props.bodyScaleX, 1, props.bodyScaleZ);
     clone.frustumCulled = false;
 
     const pickMeshes: THREE.Mesh[] = [];
@@ -153,6 +163,10 @@ export class StaffGlbLayer {
         }
       }
     });
+
+    const eyesBone = clone.getObjectByName("Eyes") ?? null;
+    const headBone = clone.getObjectByName("Head") ?? null;
+    if (headBone) headBone.scale.set(props.headScaleX, 1, props.headScaleZ);
 
     // Floating role diamond marker matching StaffRig.marker
     const markerMat = new THREE.MeshBasicMaterial({
@@ -179,7 +193,13 @@ export class StaffGlbLayer {
       id: agent.id,
       key,
       root,
+      clone,
       marker,
+      eyesBone,
+      headBone,
+      headScaleX: props.headScaleX,
+      headScaleZ: props.headScaleZ,
+      blinkTime: agent.rig.seed * 4.5,
       mixer,
       actions,
       currentClip: null,
@@ -233,6 +253,7 @@ export class StaffGlbLayer {
         workMotion: data.workMotion ?? null,
         socialGesture: data.socialGesture ?? null,
         ambientActivity: data.ambientActivity ?? null,
+        ambientGesture: data.ambientGesture ?? null,
         expression: data.expression ?? null,
         reaction: data.reaction ?? null,
         role: agent.role,
@@ -261,6 +282,25 @@ export class StaffGlbLayer {
 
       const step = reduced ? 0 : Math.min(deltaSec, 0.08) * Math.max(0, playbackRate);
       inst.mixer.update(step);
+
+      // Preserve face shape proportions & drive periodic eye blinking on the unkeyed Eyes bone.
+      if (inst.headBone) inst.headBone.scale.set(inst.headScaleX, 1, inst.headScaleZ);
+      if (inst.eyesBone) {
+        if (reduced) {
+          inst.eyesBone.scale.set(1, 1, 1);
+        } else {
+          inst.blinkTime += Math.min(deltaSec, 0.08);
+          const period = 3.4 + agent.rig.seed * 1.8;
+          const phase = inst.blinkTime % period;
+          const tiredSquint = data.expression === "tired" ? 0.68 : 1.0;
+          let blinkScale = tiredSquint;
+          if (phase < 0.14) {
+            const u = phase / 0.14;
+            blinkScale = Math.min(tiredSquint, 1.0 - Math.sin(u * Math.PI) * 0.88);
+          }
+          inst.eyesBone.scale.set(1, Math.max(0.12, blinkScale), 1);
+        }
+      }
     }
 
     for (const id of [...this.instances.keys()]) {

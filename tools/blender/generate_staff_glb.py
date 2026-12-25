@@ -398,19 +398,28 @@ def build_body(mat):
         segs=10, mat=mat, swatch="trousers",
     ))
 
+    parts_long = []
+    parts_bare = []
+
     for side in (-1, 1):
         lbl = "L" if side > 0 else "R"
-        # Compact gentle A-pose arms so sleeves never flare outside clearance
-        pts = [
+        # Upper-arm sleeve stays on Staff_Body for both long-sleeve & short-sleeve polo
+        upper_pts = [
             (Vector((side * 0.128, 0.000, 0.758)), 0.045, 0.047),
             (Vector((side * 0.164, 0.002, 0.740)), 0.049, 0.051),
             (Vector((side * 0.194, 0.004, 0.672)), 0.045, 0.047),
             (Vector((side * 0.216, 0.006, 0.598)), 0.043, 0.045),
+        ]
+        parts.append(loft_along_points(f"SleeveUp_{lbl}", upper_pts, segs=8, mat=mat, swatch="coat"))
+
+        # Long forearm sleeve + accent cuff (default outfits)
+        fore_pts = [
+            (Vector((side * 0.214, 0.006, 0.606)), 0.043, 0.045),
             (Vector((side * 0.234, 0.002, 0.520)), 0.042, 0.044),
             (Vector((side * 0.246, -0.002, 0.456)), 0.041, 0.043),
         ]
-        parts.append(loft_along_points(f"Sleeve_{lbl}", pts, segs=8, mat=mat, swatch="coat"))
-        parts.append(loft_along_points(
+        parts_long.append(loft_along_points(f"SleeveLo_{lbl}", fore_pts, segs=8, mat=mat, swatch="coat"))
+        parts_long.append(loft_along_points(
             f"Cuff_{lbl}",
             [
                 (Vector((side * 0.241, 0.000, 0.486)), 0.047, 0.049),
@@ -418,6 +427,37 @@ def build_body(mat):
             ],
             segs=8, mat=mat, swatch="accent",
         ))
+
+        # Short-sleeve cuff trim + bare skin forearm (for campus polo!)
+        parts_bare.append(loft_along_points(
+            f"ShortCuff_{lbl}",
+            [
+                (Vector((side * 0.208, 0.005, 0.624)), 0.049, 0.051),
+                (Vector((side * 0.218, 0.006, 0.594)), 0.048, 0.050),
+            ],
+            segs=8, mat=mat, swatch="accent",
+        ))
+        parts_bare.append(loft_along_points(
+            f"ForeBare_{lbl}",
+            [
+                (Vector((side * 0.214, 0.006, 0.602)), 0.036, 0.038),
+                (Vector((side * 0.234, 0.002, 0.520)), 0.034, 0.036),
+                (Vector((side * 0.246, -0.002, 0.452)), 0.032, 0.034),
+            ],
+            segs=8, mat=mat, swatch="skin",
+        ))
+        if side > 0:
+            # Neat wristwatch on left bare wrist
+            parts_bare.append(loft_along_points(
+                "WatchBand",
+                [
+                    (Vector((0.242, -0.001, 0.482)), 0.037, 0.039),
+                    (Vector((0.245, -0.002, 0.464)), 0.037, 0.039),
+                ],
+                segs=8, mat=mat, swatch="dark_metal",
+            ))
+            parts_bare.append(make_box("WatchFace", (0.258, -0.034, 0.473), (0.024, 0.010, 0.022), mat, "paper_prop"))
+
         wrist = Vector((side * 0.248, -0.002, 0.448))
         parts.append(make_ellipsoid(f"Palm_{lbl}", wrist + Vector((side * 0.006, -0.002, -0.036)), (0.028, 0.035, 0.038), mat, "skin", segs=8, rings=5, rot=(0, math.radians(-side * 10), 0)))
         parts.append(make_ellipsoid(f"Fingers_{lbl}", wrist + Vector((side * 0.008, -0.004, -0.064)), (0.022, 0.027, 0.029), mat, "skin", segs=7, rings=5))
@@ -456,6 +496,8 @@ def build_body(mat):
         parts.extend([sole, upper, laces, toecap])
 
     body = join_objects("Staff_Body", parts)
+    sleeves_long = join_objects("Sleeves_Long", parts_long)
+    forearms_bare = join_objects("Forearms_Bare", parts_bare)
     # Clamp lowest vertex strictly to Z = 0.000
     min_z = min((body.matrix_world @ v.co).z for v in body.data.vertices)
     body.location.z -= min_z
@@ -463,11 +505,17 @@ def build_body(mat):
     body.select_set(True)
     bpy.context.view_layer.objects.active = body
     bpy.ops.object.transform_apply(location=True)
-    return body
+    return body, sleeves_long, forearms_bare
+
+
+def _tag_rigid_group(obj, group_name: str):
+    vg = obj.vertex_groups.new(name=group_name)
+    vg.add([v.index for v in obj.data.vertices], 1.0, "REPLACE")
+    return obj
 
 
 def build_head_exposed(mat):
-    """Smooth sculpted Two Point head + ears + nose + eyes + glints + brows + blush + smile."""
+    """Smooth sculpted Two Point head + ears + nose + eyes (Eyes bone) + brows + blush + smile."""
     head_rings = [
         (0.0, -0.004, 0.892, 0.060, 0.056, 1.02, 0.96),
         (0.0, -0.012, 0.916, 0.094, 0.084, 1.06, 0.90),
@@ -478,42 +526,42 @@ def build_head_exposed(mat):
         (0.0, 0.012, 1.122, 0.102, 0.100, 0.92, 1.02),
         (0.0, 0.014, 1.148, 0.056, 0.056, 0.94, 0.98),
     ]
-    skull = loft_rings("Head_Skull", head_rings, segs=14, mat=mat, swatch="skin")
+    skull = _tag_rigid_group(loft_rings("Head_Skull", head_rings, segs=14, mat=mat, swatch="skin"), "Head")
     parts = [skull]
 
     for side in (-1, 1):
-        parts.append(make_ellipsoid(
+        parts.append(_tag_rigid_group(make_ellipsoid(
             f"Ear_{side}", (side * 0.135, 0.004, 1.012), (0.023, 0.020, 0.034),
             mat, "skin", segs=7, rings=5, rot=(0, math.radians(-side * 10), math.radians(side * 12)),
-        ))
+        ), "Head"))
 
     n_hit, n_nrm = project_onto_mesh(skull, Vector((0.0, -0.40, 1.000)), Vector((0.0, 1.0, 0.0)))
-    parts.append(make_ellipsoid("Nose", n_hit + n_nrm * 0.010, (0.020, 0.022, 0.019), mat, "skin", segs=8, rings=5))
+    parts.append(_tag_rigid_group(make_ellipsoid("Nose", n_hit + n_nrm * 0.010, (0.020, 0.022, 0.019), mat, "skin", segs=8, rings=5), "Head"))
 
     for side in (-1, 1):
         ex, ez = side * 0.048, 1.032
         ehit, enorm = project_onto_mesh(skull, Vector((ex, -0.40, ez)), Vector((0.0, 1.0, 0.0)))
         e_rot = Vector((0, -1, 0)).rotation_difference(enorm).to_euler()
-        parts.append(make_ellipsoid(f"EyeW_{side}", ehit + enorm * 0.004, (0.027, 0.011, 0.032), mat, "eye_white", segs=8, rings=5, rot=e_rot))
+        parts.append(_tag_rigid_group(make_ellipsoid(f"EyeW_{side}", ehit + enorm * 0.004, (0.027, 0.011, 0.032), mat, "eye_white", segs=8, rings=5, rot=e_rot), "Eyes"))
         iris_p = ehit + enorm * 0.012 + Vector((-side * 0.002, 0, -0.002))
-        parts.append(make_ellipsoid(f"EyeI_{side}", iris_p, (0.018, 0.008, 0.021), mat, "eye_iris", segs=8, rings=5, rot=e_rot))
-        parts.append(make_ellipsoid(f"EyeG_{side}", iris_p + enorm * 0.006 + Vector((-0.006, 0, 0.007)), (0.0065, 0.0045, 0.007), mat, "eye_glint", segs=6, rings=4, rot=e_rot))
+        parts.append(_tag_rigid_group(make_ellipsoid(f"EyeI_{side}", iris_p, (0.018, 0.008, 0.021), mat, "eye_iris", segs=8, rings=5, rot=e_rot), "Eyes"))
+        parts.append(_tag_rigid_group(make_ellipsoid(f"EyeG_{side}", iris_p + enorm * 0.006 + Vector((-0.006, 0, 0.007)), (0.0065, 0.0045, 0.007), mat, "eye_glint", segs=6, rings=4, rot=e_rot), "Eyes"))
 
         brow_pts = []
         for dx, dz, rad in [(-0.020, 0.001, 0.0055), (0.0, 0.009, 0.0072), (0.020, 0.0, 0.0048)]:
             bhit, bnorm = project_onto_mesh(skull, Vector((ex + dx * side, -0.40, 1.078 + dz)), Vector((0.0, 1.0, 0.0)))
             brow_pts.append((bhit + bnorm * 0.008, rad))
-        parts.append(make_curve_mesh(f"Brow_{side}", brow_pts, mat, "brow", res_u=3, bevel_res=1))
+        parts.append(_tag_rigid_group(make_curve_mesh(f"Brow_{side}", brow_pts, mat, "brow", res_u=3, bevel_res=1), "Head"))
 
         chit, cnorm = project_onto_mesh(skull, Vector((side * 0.078, -0.40, 0.985)), Vector((0.0, 1.0, 0.0)))
         c_rot = Vector((0, -1, 0)).rotation_difference(cnorm).to_euler()
-        parts.append(make_ellipsoid(f"Blush_{side}", chit + cnorm * 0.002, (0.022, 0.005, 0.012), mat, "blush", segs=7, rings=4, rot=c_rot))
+        parts.append(_tag_rigid_group(make_ellipsoid(f"Blush_{side}", chit + cnorm * 0.002, (0.022, 0.005, 0.012), mat, "blush", segs=7, rings=4, rot=c_rot), "Head"))
 
     smile_pts = []
     for sx, sz, rad in [(-0.028, 0.963, 0.004), (-0.011, 0.953, 0.0054), (0.011, 0.953, 0.0054), (0.028, 0.963, 0.004)]:
         shit, snorm = project_onto_mesh(skull, Vector((sx, -0.40, sz)), Vector((0.0, 1.0, 0.0)))
         smile_pts.append((shit + snorm * 0.007, rad))
-    parts.append(make_curve_mesh("Smile", smile_pts, mat, "mouth", res_u=4, bevel_res=1))
+    parts.append(_tag_rigid_group(make_curve_mesh("Smile", smile_pts, mat, "mouth", res_u=4, bevel_res=1), "Head"))
 
     return skull, join_objects("Staff_Head_Exposed", parts)
 
@@ -651,7 +699,28 @@ def build_outfits(mat):
         gmp_hood, gmp_visor, gmp_tint, gmp_glint, gmp_resp, gmp_filter,
     ])
 
-    return {"lab": outfit_lab, "campus": outfit_campus, "gmp": outfit_gmp}
+    # 4. Short-sleeve Campus Polo shirt (pairs with Forearms_Bare!)
+    pl_shell = loft_rings("PL_Shell", cp_rings, segs=12, mat=mat, swatch="coat")
+    pl_parts = [
+        pl_shell,
+        make_curve_mesh("PL_Collar", collar_pts, mat, "shirt", res_u=4, bevel_res=1),
+    ]
+    def _pl_pt(x, z, proud=0.005):
+        hit, nrm = project_onto_mesh(pl_shell, Vector((x, -0.40, z)), Vector((0.0, 1.0, 0.0)))
+        rot = Vector((0, -1, 0)).rotation_difference(nrm).to_euler()
+        return hit + nrm * proud, rot
+    pl_p, pl_r = _pl_pt(0.0, 0.770, proud=0.006)
+    pl_parts.append(make_box("PL_Placket", pl_p, (0.026, 0.010, 0.092), mat, "paper_prop", rot=pl_r))
+    for bz in (0.752, 0.788):
+        bp, _ = _pl_pt(0.0, bz, proud=0.012)
+        pl_parts.append(make_ellipsoid(f"PL_Btn_{bz:.2f}", bp, (0.008, 0.005, 0.008), mat, "dark_metal", segs=6, rings=4))
+    bg_p, bg_r = _pl_pt(-0.088, 0.712, proud=0.006)
+    pl_parts.append(make_box("PL_BadgeBg", bg_p, (0.048, 0.010, 0.038), mat, "accent", rot=bg_r))
+    cd_p, cd_r = _pl_pt(-0.088, 0.712, proud=0.010)
+    pl_parts.append(make_box("PL_BadgeCd", cd_p, (0.032, 0.006, 0.020), mat, "paper_prop", rot=cd_r))
+    outfit_polo = join_objects("Outfit_Polo", pl_parts)
+
+    return {"lab": outfit_lab, "campus": outfit_campus, "polo": outfit_polo, "gmp": outfit_gmp}
 
 
 def build_hairstyles(mat):
@@ -719,12 +788,107 @@ def build_hairstyles(mat):
     return styles
 
 
+def build_surgical_mask(skull, mat):
+    """Thin contoured pleated surgical face mask hugging cheeks & chin with nose/mouth clearance and ear loops."""
+    bm = bmesh.new()
+    xs = [-0.088, -0.062, -0.038, -0.018, 0.0, 0.018, 0.038, 0.062, 0.088]
+    zs = [0.922, 0.946, 0.970, 0.992, 1.006]
+
+    def mask_point(x, z_norm, extra=0.0):
+        """Return world point on mask front contour for normalized row t in [0,1]."""
+        t_x = abs(x) / 0.088
+        # Bottom curves neatly under chin; top rises subtly over nose bridge between eyes (never covers eyes!)
+        z_bot = 0.920 + 0.014 * (t_x * t_x)
+        nose_arch = math.exp(-((x / 0.028) ** 2))
+        z_top = 0.990 + 0.022 * nose_arch
+        z_adj = z_bot + (z_top - z_bot) * z_norm
+
+        angle = (x / 0.088) * 0.58
+        orig = Vector((math.sin(angle) * 0.42, -math.cos(angle) * 0.42, z_adj))
+        direction = Vector((-math.sin(angle), math.cos(angle), 0.0))
+        hit, nrm = project_onto_mesh(skull, orig, direction)
+
+        # Smooth center tent clears smile (+0.0124 at z=0.953..0.963) & nose (+0.032 at x=0, z=1.000)
+        # while pulling snugly onto the cheeks (|x|=0.088).
+        center_falloff = max(0.0, 1.0 - t_x * t_x)
+        mouth_tent = 0.010 * (center_falloff ** 0.7) * (0.45 + 0.55 * math.sin(z_norm * math.pi))
+        nose_bump = 0.020 * math.exp(-((x / 0.036) ** 2)) * math.exp(-(((z_adj - 1.000) / 0.028) ** 2))
+        base = 0.0085 + mouth_tent + nose_bump
+        return hit + nrm * (base + extra), nrm
+
+    grid_front = []
+    grid_back = []
+    for rz in range(len(zs)):
+        z_norm = rz / (len(zs) - 1)
+        pleat = 0.0022 if rz in (1, 2) else 0.0004
+        rf = []
+        rb = []
+        for x in xs:
+            pf, nrm = mask_point(x, z_norm, extra=pleat + 0.0030)
+            pb, _ = mask_point(x, z_norm, extra=pleat - 0.0022)
+            rf.append(bm.verts.new(pf))
+            rb.append(bm.verts.new(pb))
+        grid_front.append(rf)
+        grid_back.append(rb)
+
+    rows, cols = len(zs), len(xs)
+    for r in range(rows - 1):
+        for c in range(cols - 1):
+            bm.faces.new((grid_front[r][c], grid_front[r][c + 1], grid_front[r + 1][c + 1], grid_front[r + 1][c]))
+            bm.faces.new((grid_back[r][c + 1], grid_back[r][c], grid_back[r + 1][c], grid_back[r + 1][c + 1]))
+    # Stitch rim edges
+    for c in range(cols - 1):
+        bm.faces.new((grid_back[0][c], grid_back[0][c + 1], grid_front[0][c + 1], grid_front[0][c]))
+        bm.faces.new((grid_front[rows - 1][c], grid_front[rows - 1][c + 1], grid_back[rows - 1][c + 1], grid_back[rows - 1][c]))
+    for r in range(rows - 1):
+        bm.faces.new((grid_back[r][0], grid_front[r][0], grid_front[r + 1][0], grid_back[r + 1][0]))
+        bm.faces.new((grid_front[r][cols - 1], grid_back[r][cols - 1], grid_back[r + 1][cols - 1], grid_front[r + 1][cols - 1]))
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new("Mask_Shield")
+    bm.to_mesh(mesh)
+    bm.free()
+    shield = bpy.data.objects.new("Mask_Shield", mesh)
+    link_obj(shield)
+    finalize_part(shield, mat, "shirt", smooth=True)
+
+    parts = [shield]
+
+    # Top nose-wire trim & two crisp horizontal surgical pleats hugging the shield surface
+    for name, z_norm, rad, extra in [
+        ("Mask_TopWire", 1.0, 0.0032, 0.0038),
+        ("Mask_Pleat1", 0.62, 0.0024, 0.0046),
+        ("Mask_Pleat2", 0.30, 0.0024, 0.0046),
+    ]:
+        pts = []
+        for x in (-0.082, -0.052, -0.022, 0.0, 0.022, 0.052, 0.082):
+            p, _ = mask_point(x, z_norm, extra=extra)
+            pts.append((p, rad))
+        parts.append(make_curve_mesh(name, pts, mat, "paper_prop", res_u=3, bevel_res=1))
+
+    # Left & right thin elastic ear loops tucked around ears!
+    for side in (-1, 1):
+        top_p, _ = mask_point(side * 0.088, 0.88, extra=0.0005)
+        bot_p, _ = mask_point(side * 0.088, 0.16, extra=0.0005)
+        ear_top = (side * 0.136, 0.016, 1.032)
+        ear_mid = (side * 0.144, 0.026, 1.008)
+        ear_bot = (side * 0.136, 0.016, 0.986)
+        loop_pts = [
+            (top_p, 0.0028),
+            ((side * 0.118, -0.048, 1.016), 0.0028),
+            (ear_top, 0.0028),
+            (ear_mid, 0.0028),
+            (ear_bot, 0.0028),
+            ((side * 0.118, -0.052, 0.960), 0.0028),
+            (bot_p, 0.0028),
+        ]
+        parts.append(make_curve_mesh(f"Mask_Loop_{side}", loop_pts, mat, "paper_prop", res_u=2, bevel_res=1))
+
+    return join_objects("Acc_LabMask", parts)
+
+
 def build_accessories_and_props(skull, mat):
-    # Lab surgical mask hugging nose & chin crisply
-    m_hit, _ = project_onto_mesh(skull, Vector((0.0, -0.40, 0.960)), Vector((0.0, 1.0, 0.0)))
-    mask_main = make_ellipsoid("Mask_Body", (0.0, m_hit.y - 0.002, 0.958), (0.096, 0.022, 0.036), mat, "accent", segs=10, rings=5)
-    mask_bar = make_box("Mask_Bar", (0.0, m_hit.y - 0.022, 0.968), (0.082, 0.006, 0.008), mat, "paper_prop")
-    acc_lab_mask = join_objects("Acc_LabMask", [mask_main, mask_bar])
+    acc_lab_mask = build_surgical_mask(skull, mat)
 
     # Sleek rounded-square glasses (ultra-lean bevel_res=1)
     g_parts = []
@@ -819,6 +983,8 @@ def build_armature():
     add_bone("Chest", (0, 0, 0.70), (0, 0, 0.84), "Spine", True)
     add_bone("Neck", (0, 0, 0.84), (0, 0, 0.90), "Chest", True)
     add_bone("Head", (0, 0, 0.90), (0, 0, 1.15), "Neck", True)
+    # Eyes bone anchored at eye midline so runtime scale.y drives crisp eye blinking
+    add_bone("Eyes", (0, -0.126, 1.032), (0, -0.126, 1.062), "Head", False)
 
     for side in (-1, 1):
         lbl = "L" if side > 0 else "R"
@@ -835,10 +1001,26 @@ def build_armature():
     return arm_obj
 
 
-def skin_all(arm_obj, body, head_exposed, outfits, styles, acc):
+def skin_all(arm_obj, body, sleeves_long, forearms_bare, head_exposed, outfits, styles, acc):
+    def w_arm(p):
+        l = "L" if p.x > 0 else "R"
+        if p.z > 0.745:
+            t = smoothstep(0.735, 0.775, p.z)
+            return {f"UpperArm.{l}": 1.0 - t, f"Shoulder.{l}": t}
+        if p.z > 0.620:
+            return {f"UpperArm.{l}": 1.0}
+        if p.z > 0.576:
+            t = smoothstep(0.576, 0.620, p.z)
+            return {f"Forearm.{l}": 1.0 - t, f"UpperArm.{l}": t}
+        if p.z > 0.470:
+            return {f"Forearm.{l}": 1.0}
+        if p.z > 0.440:
+            t = smoothstep(0.440, 0.470, p.z)
+            return {f"Hand.{l}": 1.0 - t, f"Forearm.{l}": t}
+        return {f"Hand.{l}": 1.0}
+
     # Combined Staff_Body weight function (by rest coordinates)
     def w_body(p):
-        # Neck region
         if p.z > 0.80 and abs(p.x) < 0.09:
             if p.z >= 0.895:
                 return {"Head": 1.0}
@@ -846,25 +1028,9 @@ def skin_all(arm_obj, body, head_exposed, outfits, styles, acc):
                 return {"Chest": 1.0}
             t = smoothstep(0.830, 0.885, p.z)
             return {"Chest": 1.0 - t, "Neck": t}
-        # Arms & hands (strictly outside pelvis max |x|=0.144 and thigh max |x|=0.154!)
         arm_x_min = 0.122 if p.z >= 0.70 else 0.172
         if abs(p.x) >= arm_x_min and p.z >= 0.34:
-            l = "L" if p.x > 0 else "R"
-            if p.z > 0.745:
-                t = smoothstep(0.735, 0.775, p.z)
-                return {f"UpperArm.{l}": 1.0 - t, f"Shoulder.{l}": t}
-            if p.z > 0.620:
-                return {f"UpperArm.{l}": 1.0}
-            if p.z > 0.576:
-                t = smoothstep(0.576, 0.620, p.z)
-                return {f"Forearm.{l}": 1.0 - t, f"UpperArm.{l}": t}
-            if p.z > 0.470:
-                return {f"Forearm.{l}": 1.0}
-            if p.z > 0.440:
-                t = smoothstep(0.440, 0.470, p.z)
-                return {f"Hand.{l}": 1.0 - t, f"Forearm.{l}": t}
-            return {f"Hand.{l}": 1.0}
-        # Pelvis & legs & shoes
+            return w_arm(p)
         if p.z > 0.448:
             if abs(p.x) < 0.04 or p.z > 0.472:
                 return {"Hips": 1.0}
@@ -885,6 +1051,8 @@ def skin_all(arm_obj, body, head_exposed, outfits, styles, acc):
         return {f"Foot.{l}": 1.0}
 
     add_weights_by_fn(body, arm_obj, w_body)
+    add_weights_by_fn(sleeves_long, arm_obj, w_arm)
+    add_weights_by_fn(forearms_bare, arm_obj, w_arm)
 
     # Torso outfits (smooth spine/chest/hip/thigh blend; GMP hood rigid Head!)
     def w_torso(p):
@@ -906,8 +1074,13 @@ def skin_all(arm_obj, body, head_exposed, outfits, styles, acc):
     for o in outfits.values():
         add_weights_by_fn(o, arm_obj, w_torso)
 
+    # Preserve pre-tagged "Eyes" / "Head" groups on Staff_Head_Exposed!
+    hmod = head_exposed.modifiers.new("Armature", "ARMATURE")
+    hmod.object = arm_obj
+    head_exposed.parent = arm_obj
+
     # Rigid Head attachments
-    for o in [head_exposed, *styles.values(), acc["lab_mask"], acc["glasses"], acc["beard"]]:
+    for o in [*styles.values(), acc["lab_mask"], acc["glasses"], acc["beard"]]:
         add_weights_by_fn(o, arm_obj, lambda p: {"Head": 1.0})
 
     add_weights_by_fn(acc["badge"], arm_obj, lambda p: {"Chest": 1.0})
@@ -1233,6 +1406,55 @@ def build_and_verify_animations(arm_obj, body_obj, outfit_lab, prop_clipboard):
             rot("Shin.R", f, 2.0, 0.0, 0.0)
             rot("Foot.R", f, 0.0, 0.0, 0.0)
 
+    # 9. Stretch (gentle upright refresh stretch strictly inside clearance envelope)
+    def anim_stretch(rot, loc, end):
+        for f, zb, cp, hp, a_x, a_y, f_x in [
+            (1,  0.000,  0.0,   0.0,  -4.0,  12.0, -16.0),
+            (20, 0.006, -5.0,  -9.0,  -4.0, -14.0, -124.0),
+            (38, 0.008, -6.0, -10.0,  -6.0, -16.0, -126.0),
+            (57, 0.000,  0.0,   0.0,  -4.0,  12.0, -16.0),
+        ]:
+            loc("Hips", f, 0.0, 0.0, zb)
+            rot("Hips", f, 0.0, 0.0, 0.0)
+            rot("Spine", f, cp * 0.5, 0.0, 0.0)
+            rot("Chest", f, cp, 0.0, 0.0)
+            rot("Head", f, hp, 0.0, 0.0)
+            rot("UpperArm.L", f, a_x, a_y, 0.0)
+            rot("Forearm.L", f, f_x, 0.0, 0.0)
+            rot("UpperArm.R", f, a_x, -a_y, 0.0)
+            rot("Forearm.R", f, f_x, 0.0, 0.0)
+            rot("Thigh.L", f, -1.0, 0.0, 2.0)
+            rot("Shin.L", f, 2.0, 0.0, 0.0)
+            rot("Foot.L", f, 0.0, 0.0, 0.0)
+            rot("Thigh.R", f, -1.0, 0.0, -2.0)
+            rot("Shin.R", f, 2.0, 0.0, 0.0)
+            rot("Foot.R", f, 0.0, 0.0, 0.0)
+
+    # 10. Celebrate (upbeat two-beat happy bounce & fist pumps)
+    def anim_celebrate(rot, loc, end):
+        for f, zb, hp, cp, al, fl, ar, fr in [
+            (1,  0.000,  0.0,  0.0,  -2.0,  -96.0,  -2.0,  -96.0),
+            (10, 0.028, -8.0, -4.0, -10.0, -126.0,  -6.0, -120.0),
+            (19, 0.000,  2.0,  2.0,  -2.0,  -96.0,  -2.0,  -96.0),
+            (28, 0.028, -8.0, -4.0,  -6.0, -120.0, -10.0, -126.0),
+            (37, 0.000,  0.0,  0.0,  -2.0,  -96.0,  -2.0,  -96.0),
+        ]:
+            loc("Hips", f, 0.0, 0.0, zb)
+            rot("Hips", f, 0.0, 0.0, 0.0)
+            rot("Spine", f, cp * 0.4, 0.0, 0.0)
+            rot("Chest", f, cp, 0.0, 0.0)
+            rot("Head", f, hp, 0.0, 0.0)
+            rot("UpperArm.L", f, al, -4.0, -4.0)
+            rot("Forearm.L", f, fl, 0.0, 0.0)
+            rot("UpperArm.R", f, ar, 4.0, 4.0)
+            rot("Forearm.R", f, fr, 0.0, 0.0)
+            rot("Thigh.L", f, -2.0 if zb > 0.01 else -1.0, 0.0, 2.0)
+            rot("Shin.L", f, 6.0 if zb > 0.01 else 2.0, 0.0, 0.0)
+            rot("Foot.L", f, 0.0, 0.0, 0.0)
+            rot("Thigh.R", f, -2.0 if zb > 0.01 else -1.0, 0.0, -2.0)
+            rot("Shin.R", f, 6.0 if zb > 0.01 else 2.0, 0.0, 0.0)
+            rot("Foot.R", f, 0.0, 0.0, 0.0)
+
     make_clip("Idle", 57, anim_idle)
     make_clip("Walk", 21, anim_walk)
     make_clip("Work", 49, anim_work, is_work=True)
@@ -1241,6 +1463,8 @@ def build_and_verify_animations(arm_obj, body_obj, outfit_lab, prop_clipboard):
     make_clip("Sit_Work", 49, anim_sit_work, is_sit=True, is_work=True)
     make_clip("Talk", 49, anim_talk)
     make_clip("Tired", 57, anim_tired)
+    make_clip("Stretch", 57, anim_stretch)
+    make_clip("Celebrate", 37, anim_celebrate)
 
 
 def print_stats(arm_obj):
@@ -1257,6 +1481,7 @@ def print_stats(arm_obj):
 
     active_sample = (
         counts["Staff_Body"]
+        + counts["Sleeves_Long"]
         + counts["Staff_Head_Exposed"]
         + counts["Outfit_LabCoat"]
         + counts["Hair_quiff"]
@@ -1272,14 +1497,14 @@ def print_stats(arm_obj):
 def main():
     clear_scene()
     mat = create_atlas_material()
-    body = build_body(mat)
+    body, sleeves_long, forearms_bare = build_body(mat)
     skull, head_exposed = build_head_exposed(mat)
     outfits = build_outfits(mat)
     styles = build_hairstyles(mat)
     acc = build_accessories_and_props(skull, mat)
 
     arm_obj = build_armature()
-    skin_all(arm_obj, body, head_exposed, outfits, styles, acc)
+    skin_all(arm_obj, body, sleeves_long, forearms_bare, head_exposed, outfits, styles, acc)
     build_and_verify_animations(arm_obj, body, outfits["lab"], acc["clipboard"])
     print_stats(arm_obj)
 
