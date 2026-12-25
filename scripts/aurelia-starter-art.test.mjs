@@ -613,13 +613,17 @@ test("transfers follow the actual corridor segments at constant distance rate",(
  assert.notEqual(productionEffectKey(1,"handoff","a","qc"),productionEffectKey(2,"handoff","a","qc"));
 });
 
-import {normalizeAudioSettings,AUDIO_DEFAULTS} from "../src/tycoon/audio.ts";
+import {normalizeAudioSettings,AUDIO_DEFAULTS,setCampusMusicActive,isCampusMusicPlaying} from "../src/tycoon/audio.ts";
 test("audio settings normalize invalid values without changing game state",()=>{
  assert.deepEqual(normalizeAudioSettings(null),AUDIO_DEFAULTS);
  assert.deepEqual(normalizeAudioSettings({muted:true,volume:2,ambient:false}),{muted:true,volume:1,ambient:false,music:true});
  assert.deepEqual(normalizeAudioSettings({muted:false,volume:.4,ambient:true,music:false}),{muted:false,volume:.4,ambient:true,music:false});
  assert.equal(normalizeAudioSettings({volume:-1}).volume,0);
  assert.equal(normalizeAudioSettings({volume:NaN}).volume,AUDIO_DEFAULTS.volume);
+ setCampusMusicActive(true);
+ assert.equal(isCampusMusicPlaying(),false);
+ setCampusMusicActive(false);
+ assert.equal(isCampusMusicPlaying(),false);
 });
 
 import {StaffBatch} from "../src/tycoon/art/staffBatch.ts";

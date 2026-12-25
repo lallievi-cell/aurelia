@@ -203,6 +203,13 @@ export function MainMenu({
             >
               Ambiente {audio.ambient ? "attivo" : "off"}
             </button>
+            <button
+              type="button"
+              aria-pressed={audio.music}
+              onClick={() => onChangeAudio({ ...audio, music: !audio.music })}
+            >
+              Musica {audio.music ? "attiva" : "off"}
+            </button>
           </div>
           <label className="pct-menu-audio-slider">
             <span>Volume <strong>{Math.round(audio.volume * 100)}%</strong></span>

@@ -1,3 +1,12 @@
+## 2026-12-25 — M5.4.1 · Fix riproduzione musica campus su mobile e in pausa
+
+Base main `b4b55c2` dopo [PR 221](https://github.com/lallievi-cell/aurelia/pull/221) (M5.4, Pages `51849421420` `build` `14m5s` `success`, `deploy` `10s` `success`). Ramo `fix/campus-music-playback`.
+
+**Fix** — Risolti i tre motivi segnalati da Luca per cui la musica procedurale non si sentiva da telefono:
+- **Disaccoppiata da pausa e tab (`src/tycoon/audio.ts`, `src/components/AureliaGame.tsx`)**: aggiunti `setCampusMusicActive()` e `isCampusMusicPlaying()`; la musica ora suona in qualsiasi scheda durante la partita (`screen === "play" && !!game`) anche in pausa, fermandosi solo in background o se disattivata.
+- **Mix udibile su speaker smartphone**: filtro passa-basso `900 Hz → 1800 Hz`, passo `1600 ms → 750 ms` con pattern melodico pentatonico `MELODY_PATTERN`, pad accordi spostato nel registro medio (`0.048` / `0.036`) + basso morbido (`0.032`) e pizzicato `triangle` (`0.062` / `0.044`).
+- **Sblocco touch e rientro da background**: listener one-time su `pointerdown`/`keydown` che sblocca `AudioContext` al primo tocco, `unlockAudio()` chiamato prima di `setAudioSettings()` in `changeAudio`, ripristino di musica e ambiente su `visibilitychange`, e toggle **`Musica attiva/off`** aggiunto anche nel popover audio del `MainMenu` (`MainMenu.tsx`, `mainMenu.css`). Nessuna modifica al catalogo o ai salvataggi.
+
 ## 2026-12-25 — M5.4 · Gioco Vivo
 
 Base main `c605d31` dopo [PR 219](https://github.com/lallievi-cell/aurelia/pull/219) (M5.3) e [PR 220](https://github.com/lallievi-cell/aurelia/pull/220) (fix camera settle su smoke mobile CI; Pages `51833718795` `build` `15m9s` `success`, `deploy` `8s` `success`). Ramo `feat/m54-living-game`.

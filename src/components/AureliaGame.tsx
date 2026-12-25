@@ -43,7 +43,7 @@ import { AtelierBuildCatalog } from "./atelier/AtelierBuildCatalog";
 import { ParcelDossier } from "./atelier/ParcelDossier";
 import { RoomDoorEditor } from "./atelier/RoomDoorEditor";
 import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Info, Minus, Move, Plus, ScrollText, Sparkles, Trash2, TrendingUp, Users, X, Zap } from "lucide-react";
-import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, soundWarning, soundBuild, soundInstall, soundTransfer, soundPartnership, soundPrototype, soundLaunch, soundDecision, soundMilestone, readAudioSettings, setAudioSettings, setCampusAmbience, releaseCampusAudio, type AudioSettings } from "@/tycoon/audio";
+import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, soundWarning, soundBuild, soundInstall, soundTransfer, soundPartnership, soundPrototype, soundLaunch, soundDecision, soundMilestone, readAudioSettings, setAudioSettings, setCampusAmbience, setCampusMusicActive, releaseCampusAudio, type AudioSettings } from "@/tycoon/audio";
 import { roomActivity } from "@/tycoon/engine/activity";
 import { roomMetrics } from "@/tycoon/engine/roomMetrics";
 import { staffOverview,type RosterFilter } from "@/tycoon/engine/staffOverview";
@@ -284,7 +284,7 @@ export function AureliaGame() {
   const [toast, setToast] = useState<CampusEvent | null>(null);
   const feedbackSequence=useRef(0);
   const [audio,setAudio]=useState<AudioSettings>(readAudioSettings);
-  function changeAudio(next:AudioSettings){setAudio(next);setAudioSettings(next);unlockAudio();}
+  function changeAudio(next:AudioSettings){unlockAudio();setAudio(next);setAudioSettings(next);}
   function notify(message:string,tone:CampusEvent["tone"]="info",kind:CampusEventKind=tone==="warning"?"warning":"general",detail?:string,milestone?:CampusEvent["milestone"]){setToast({id:++feedbackSequence.current,message,tone,kind,detail,milestone});if(tone==="warning")soundWarning();}
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<1 | 2 | 4>(1);
@@ -431,15 +431,28 @@ export function AureliaGame() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [screen,glossaryOpen,showGuide,tab,movingRoomId,roomId,cell,staffId,activeResize,showingRoutes]);
 
+  // Unlock WebAudio on the first user gesture so lounge music can start right away without requiring Play.
+  useEffect(()=>{
+    const unlock=()=>unlockAudio();
+    window.addEventListener("pointerdown",unlock,{once:true,passive:true});
+    window.addEventListener("keydown",unlock,{once:true});
+    return ()=>{window.removeEventListener("pointerdown",unlock);window.removeEventListener("keydown",unlock);};
+  },[]);
   // One authoritative tick per timeout. Never catch up after a hidden tab or pause.
   const simulationBlocked=!canAdvance(game);
   useEffect(()=>{
-    const active=screen==="play"&&!!game&&playing&&!simulationBlocked&&tab==="map"&&!document.hidden;
-    const working=active&&game?game.rooms.filter(r=>roomActivity(game,r)?.crewWorking).length:0;
-    setCampusAmbience(active,working?Math.min(1,.22+working*.16):.1);
-    const hide=()=>{if(document.hidden)setCampusAmbience(false,0);};
-    document.addEventListener("visibilitychange",hide);
-    return ()=>{document.removeEventListener("visibilitychange",hide);setCampusAmbience(false,0);};
+    const musicActive=screen==="play"&&!!game;
+    const ambientActive=musicActive&&playing&&!simulationBlocked&&tab==="map";
+    const working=ambientActive&&game?game.rooms.filter(r=>roomActivity(game,r)?.crewWorking).length:0;
+    const workload=working?Math.min(1,.22+working*.16):.1;
+    const sync=()=>{
+      const visible=!document.hidden;
+      setCampusMusicActive(musicActive&&visible);
+      setCampusAmbience(ambientActive&&visible,visible?workload:0);
+    };
+    sync();
+    document.addEventListener("visibilitychange",sync);
+    return ()=>{document.removeEventListener("visibilitychange",sync);setCampusAmbience(false,0);setCampusMusicActive(false);};
   },[screen,game,playing,simulationBlocked,tab]);
   useEffect(()=>()=>releaseCampusAudio(),[]);
   useEffect(()=>{
