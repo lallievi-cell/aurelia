@@ -10,6 +10,7 @@ import { matchesTechnology, technologyArea, TECHNOLOGY_AREAS, type TechnologyAre
 import { DecorPortrait } from "./atelier/DecorPortrait";
 import { hasLineRoutes } from "@/tycoon/engine/lineRoutes";
 import { EquipmentLayoutEditor } from "./atelier/EquipmentLayoutEditor";
+import { EquipmentPlacementHud, DecorPlacementHud, RoomResizeHud, RoomMoveHud } from "./atelier/MapPlacementHud";
 import { manualEquipmentRoom,equipmentPose,snapEquipmentPose,type EquipmentMoveDraft } from "@/tycoon/engine/equipmentPlacement";
 import { isFloorDecorPose,isWallDecorPose,wallDecorCandidates } from "@/tycoon/engine/decorPlan";
 import { nearestWallCandidate,snapDecorPose,type DecorMoveDraft } from "@/tycoon/engine/decorPlacement";
@@ -274,6 +275,9 @@ export function AureliaGame() {
   const [movingRoomId, setMovingRoomId] = useState<string | null>(null);
   const activeResize=resizeDraft&&resizeDraft.roomId===roomId&&tab==="map"&&slotRoom&&!movingRoomId&&!cell?resizeDraft:null;
   useEffect(()=>{if(resizeDraft&&!activeResize)setResizeDraft(null);},[resizeDraft,activeResize]);
+  const [roomReturnTab,setRoomReturnTab]=useState<RoomTabId|null>(null);
+  const placementMode=tab==="map"&&Boolean(slotRoom&&(activeEquipmentMove||activeDecorMove||activeResize));
+  const movingRoom=movingRoomId?game?.rooms.find(r=>r.id===movingRoomId)??null:null;
   const [toast, setToast] = useState<CampusEvent | null>(null);
   const feedbackSequence=useRef(0);
   const [audio,setAudio]=useState<AudioSettings>(readAudioSettings);
@@ -675,6 +679,7 @@ export function AureliaGame() {
               resizeDraft={activeResize}
               onResizeTarget={target=>setResizeDraft(prev=>prev?{...prev,target}:prev)}
               onCancelResize={()=>setResizeDraft(null)}
+              placementMode={placementMode}
               selectedCell={cell}
               buildPreviewType={cell?buildPreviewType:null}
               buildTarget={placement}
@@ -872,40 +877,69 @@ export function AureliaGame() {
         ) : null}
         {tab==="map"&&selectedMember&&!room&&!cell?<Sheet key={"staff-"+selectedMember.id} title={selectedMember.name} subtitle={ROLE_LABEL[selectedMember.role]+" · "+TRAIT_LABEL[selectedMember.trait]} onClose={()=>setStaffId(null)} back><StaffInspector journey={journey} traceVisible={!!staffTrace} toggleTrace={()=>setJourneyId(staffTrace?null:selectedMember.id)} game={game} member={selectedMember} attireOverride={selectedAttire?.id===selectedMember.id?selectedAttire.attire:undefined} apply={apply} onRoom={id=>{setStaffId(null);setRoomId(id);setCell(null);}} onTeam={()=>{setStaffId(null);setTab("team");}}/></Sheet>:null}
         {tab === "map" && room && !showingRoutes ? (
-          <Sheet
-            title={roomDef(room.type).name}
-            subtitle={`${room.w}×${room.h} · Livello ${room.level} · ${roomOnline(game, room) ? "Collegata" : "Scollegata"}`}
-            onClose={() => setRoomId(null)}
-            back
-          >
-            <RoomPanel
+          activeEquipmentMove ? (
+            <EquipmentPlacementHud
               game={game}
-              id={room.id}
-              onGlossary={openGlossary}
-              onShowRoutes={!activeResize&&!activeEquipmentMove&&hasLineRoutes(game,room)?()=>{
-                setSlotSelection(null);setEquipmentPreview(null);setRouteLine(room.id);
-              }:undefined}
-              onStaff={inspectStaff}
-              onDiagnosticNavigate={action=>{setSlotSelection(null);setEquipmentPreview(null);setStaffId(null);setCell(null);if(action.kind==="room"){setRoomId(action.roomId);setTab("map");}else{setRoomId(null);setTab(action.tab);}}}
-              pick={activeSlot}
-              onEquipmentPreview={setEquipmentPreview}
-              equipmentMoveDraft={activeEquipmentMove}
-              onEquipmentMoveDraft={(draft)=>{if(draft){setPlaying(false);setResizeDraft(null);setDecorMoveDraft(null);}setEquipmentMoveDraft(draft);}}
-              decorMoveDraft={activeDecorMove}
-              onDecorMoveDraft={(draft)=>{if(draft){setPlaying(false);setResizeDraft(null);setEquipmentMoveDraft(null);setEquipmentPreview(null);}setDecorMoveDraft(draft);}}
-              resizeDraft={activeResize}
-              onResizeDraft={draft=>{if(draft){setPlaying(false);setEquipmentMoveDraft(null);setDecorMoveDraft(null);setEquipmentPreview(null);setSlotSelection(null);}setResizeDraft(draft);}}
-              onPick={index=>setSlotSelection(index===null?null:{roomId:room.id,index,fromScene:false,occupied:!!room.slots[index]?.item})}
-              sceneFocus={activeSlot!==null&&slotSelection?.fromScene?slotSelection:null}
+              room={room}
+              draft={activeEquipmentMove}
+              onDraft={draft => setEquipmentMoveDraft(draft)}
               apply={apply}
-              close={() => setRoomId(null)}
-              onStartMove={(targetId) => {
-                setMovingRoomId(targetId);
-                setRoomId(null);
-                notify("Modalità spostamento attiva: tocca una casella libera per ricollocare la stanza.","info");
-              }}
             />
-          </Sheet>
+          ) : activeDecorMove ? (
+            <DecorPlacementHud
+              game={game}
+              room={room}
+              draft={activeDecorMove}
+              onDraft={draft => setDecorMoveDraft(draft)}
+              apply={apply}
+            />
+          ) : activeResize ? (
+            <RoomResizeHud
+              game={game}
+              room={room}
+              draft={activeResize}
+              onDraft={draft => setResizeDraft(draft)}
+              apply={apply}
+            />
+          ) : (
+            <Sheet
+              title={roomDef(room.type).name}
+              subtitle={`${room.w}×${room.h} · Livello ${room.level} · ${roomOnline(game, room) ? "Collegata" : "Scollegata"}`}
+              onClose={() => setRoomId(null)}
+              back
+            >
+              <RoomPanel
+                game={game}
+                id={room.id}
+                initialTab={roomReturnTab ?? undefined}
+                onGlossary={openGlossary}
+                onShowRoutes={hasLineRoutes(game,room)?()=>{
+                  setSlotSelection(null);setEquipmentPreview(null);setRouteLine(room.id);
+                }:undefined}
+                onStaff={inspectStaff}
+                onDiagnosticNavigate={action=>{setSlotSelection(null);setEquipmentPreview(null);setStaffId(null);setCell(null);if(action.kind==="room"){setRoomId(action.roomId);setTab("map");}else{setRoomId(null);setTab(action.tab);}}}
+                pick={activeSlot}
+                onEquipmentPreview={setEquipmentPreview}
+                equipmentMoveDraft={activeEquipmentMove}
+                onEquipmentMoveDraft={(draft)=>{if(draft){setPlaying(false);setResizeDraft(null);setDecorMoveDraft(null);setRoomReturnTab("ops");}setEquipmentMoveDraft(draft);}}
+                decorMoveDraft={activeDecorMove}
+                onDecorMoveDraft={(draft)=>{if(draft){setPlaying(false);setResizeDraft(null);setEquipmentMoveDraft(null);setEquipmentPreview(null);setRoomReturnTab("decor");}setDecorMoveDraft(draft);}}
+                resizeDraft={activeResize}
+                onResizeDraft={draft=>{if(draft){setPlaying(false);setEquipmentMoveDraft(null);setDecorMoveDraft(null);setEquipmentPreview(null);setSlotSelection(null);setRoomReturnTab("layout");}setResizeDraft(draft);}}
+                onPick={index=>setSlotSelection(index===null?null:{roomId:room.id,index,fromScene:false,occupied:!!room.slots[index]?.item})}
+                sceneFocus={activeSlot!==null&&slotSelection?.fromScene?slotSelection:null}
+                apply={apply}
+                close={() => setRoomId(null)}
+                onStartMove={(targetId) => {
+                  setMovingRoomId(targetId);
+                  setRoomId(null);
+                  notify("Modalità spostamento attiva: tocca una casella libera per ricollocare la stanza.","info");
+                }}
+              />
+            </Sheet>
+          )
+        ) : tab === "map" && movingRoom ? (
+          <RoomMoveHud room={movingRoom} onCancel={() => setMovingRoomId(null)} />
         ) : null}
       </main>
 
@@ -1368,10 +1402,11 @@ function RoomPanel({
   apply,
   close,
   onStartMove,
-  onShowRoutes,pick,onPick,sceneFocus,onEquipmentPreview,onStaff,onDiagnosticNavigate,equipmentMoveDraft,onEquipmentMoveDraft,decorMoveDraft,onDecorMoveDraft,resizeDraft,onResizeDraft,onGlossary,
+  onShowRoutes,pick,onPick,sceneFocus,onEquipmentPreview,onStaff,onDiagnosticNavigate,equipmentMoveDraft,onEquipmentMoveDraft,decorMoveDraft,onDecorMoveDraft,resizeDraft,onResizeDraft,onGlossary,initialTab,
 }: {
   game: Game;
   id: string;
+  initialTab?: RoomTabId;
   apply: (g: Game | string) => void;
   close: () => void;
   onStartMove?: (id: string) => void;
@@ -1389,9 +1424,12 @@ function RoomPanel({
 }) {
   const room = game.rooms.find((item) => item.id === id);
   const [saleIdea,setSaleIdea]=useState<string|null>(null);
-  const [activeTab,setActiveTab]=useState<RoomTabId>("ops");
+  const [activeTab,setActiveTab]=useState<RoomTabId>(initialTab??"ops");
   const panelRef=useRef<HTMLDivElement>(null);
-  useEffect(()=>{setActiveTab("ops");},[id]);
+  const prevRoomId=useRef(id);
+  useEffect(()=>{
+    if(prevRoomId.current!==id){prevRoomId.current=id;setActiveTab("ops");}
+  },[id]);
   useEffect(()=>{
     if(sceneFocus?.roomId===id||equipmentMoveDraft?.roomId===id)setActiveTab("ops");
   },[sceneFocus,equipmentMoveDraft,id]);

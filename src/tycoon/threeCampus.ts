@@ -645,37 +645,51 @@ export class ThreeCampus {
     el.style.userSelect = "none";
 
     el.addEventListener("pointerdown", (e) => {
-      if(this.resizeDrag)return;
-      if(this.resizeDraft&&e.button===0&&this.activePointers.size===0&&this.startResizeDrag(e)){try{el.setPointerCapture(e.pointerId);}catch{}return;}
-      if(this.equipmentMoveDraft){if(this.equipmentMovePointer!==null||e.button!==0)return;this.equipmentMovePointer=e.pointerId;this.stopCameraMotion();try{el.setPointerCapture(e.pointerId);}catch{}this.updateEquipmentMovePoint(e);return;}
-      if(this.decorMoveDraft){if(this.decorMovePointer!==null||e.button!==0)return;this.decorMovePointer=e.pointerId;this.stopCameraMotion();try{el.setPointerCapture(e.pointerId);}catch{}this.updateDecorMovePoint(e);return;}
       try {
         el.setPointerCapture(e.pointerId);
       } catch {}
 
-      if(this.activePointers.size===0)this.gestureWasPinch=false;
+      if (this.activePointers.size === 0) this.gestureWasPinch = false;
       this.stopCameraMotion();
       this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (this.activePointers.size >= 2) {
+        // Two-finger pinch-to-zoom & pan always wins, even during move/place/resize.
+        // Cancel only the active pointer drag — never discard the placement draft itself.
+        this.gestureWasPinch = true;
+        this.isDragging = false;
+        this.equipmentMovePointer = null;
+        this.decorMovePointer = null;
+        this.resizeDrag = null;
+        const pts = Array.from(this.activePointers.values());
+        this.prevPinchDist = Math.hypot(pts[0]!.x - pts[1]!.x, pts[0]!.y - pts[1]!.y);
+        this.prevPinchMid = { x: (pts[0]!.x + pts[1]!.x) / 2, y: (pts[0]!.y + pts[1]!.y) / 2 };
+        return;
+      }
+
+      if (this.activePointers.size === 1 && !this.gestureWasPinch && e.button === 0) {
+        if (this.resizeDraft && this.startResizeDrag(e)) return;
+        if (this.equipmentMoveDraft) {
+          this.equipmentMovePointer = e.pointerId;
+          this.updateEquipmentMovePoint(e);
+          return;
+        }
+        if (this.decorMoveDraft) {
+          this.decorMovePointer = e.pointerId;
+          this.updateDecorMovePoint(e);
+          return;
+        }
+      }
 
       if (this.activePointers.size === 1) {
         this.isDragging = true;
         this.pointerDownPos = { x: e.clientX, y: e.clientY };
         this.lastGroundPos = this.getGroundIntersection(e.clientX, e.clientY);
         this.lastMoveTime = performance.now();
-      } else if (this.activePointers.size === 2) {
-        // Pinch-to-zoom + pan init
-        this.gestureWasPinch=true;
-        this.isDragging = false;
-        const pts = Array.from(this.activePointers.values());
-        this.prevPinchDist = Math.hypot(pts[0]!.x - pts[1]!.x, pts[0]!.y - pts[1]!.y);
-        this.prevPinchMid = { x: (pts[0]!.x + pts[1]!.x) / 2, y: (pts[0]!.y + pts[1]!.y) / 2 };
       }
     },{signal:this.cameraEvents.signal});
 
     window.addEventListener("pointermove", (e) => {
-      if(this.resizeDrag){if(this.resizeDrag.pointer===e.pointerId)this.updateResizeDrag(e);return;}
-      if(this.equipmentMoveDraft){if(this.equipmentMovePointer===e.pointerId)this.updateEquipmentMovePoint(e);return;}
-      if(this.decorMoveDraft){if(this.decorMovePointer===e.pointerId)this.updateDecorMovePoint(e);return;}
       if (this.activePointers.has(e.pointerId)) {
         this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       }
@@ -696,6 +710,19 @@ export class ThreeCampus {
         const after=this.getGroundIntersection(midX,midY);
         if(before&&after){const shift=anchoredPan(before,after);this.camTarget.x+=shift.x;this.camTarget.z+=shift.z;this.clampCameraTarget();this.updateCameraPosition();}
         this.prevPinchMid = { x: midX, y: midY };
+        return;
+      }
+
+      if (this.resizeDrag) {
+        if (this.resizeDrag.pointer === e.pointerId && !this.gestureWasPinch) this.updateResizeDrag(e);
+        return;
+      }
+      if (this.equipmentMovePointer !== null) {
+        if (this.equipmentMovePointer === e.pointerId && !this.gestureWasPinch && this.equipmentMoveDraft) this.updateEquipmentMovePoint(e);
+        return;
+      }
+      if (this.decorMovePointer !== null) {
+        if (this.decorMovePointer === e.pointerId && !this.gestureWasPinch && this.decorMoveDraft) this.updateDecorMovePoint(e);
         return;
       }
 
@@ -740,12 +767,24 @@ export class ThreeCampus {
     },{signal:this.cameraEvents.signal});
 
     const onPointerEnd = (e: PointerEvent) => {
-      if(this.resizeDrag?.pointer===e.pointerId){const drag=this.resizeDrag;if(e.type==="pointercancel")this.options.onResizeTarget?.(drag.target);else this.updateResizeDrag(e);this.resizeDrag=null;try{el.releasePointerCapture(e.pointerId);}catch{}return;}
-      if(this.equipmentMovePointer===e.pointerId){if(e.type!=="pointercancel"&&this.equipmentMoveDraft)this.updateEquipmentMovePoint(e);this.equipmentMovePointer=null;try{el.releasePointerCapture(e.pointerId);}catch{}return;}
-      if(this.decorMovePointer===e.pointerId){if(e.type!=="pointercancel"&&this.decorMoveDraft)this.updateDecorMovePoint(e);this.decorMovePointer=null;try{el.releasePointerCapture(e.pointerId);}catch{}return;}
-      if(!this.activePointers.has(e.pointerId))return;
-      const cancelled=e.type==="pointercancel";
-      if(cancelled)this.gestureWasPinch=true;
+      const cancelled = e.type === "pointercancel";
+      if (cancelled) this.gestureWasPinch = true;
+      const inPlacement = Boolean(this.equipmentMoveDraft || this.decorMoveDraft || this.resizeDraft);
+
+      if (this.resizeDrag?.pointer === e.pointerId) {
+        const drag = this.resizeDrag;
+        if (cancelled || this.gestureWasPinch) this.options.onResizeTarget?.(drag.target);
+        else this.updateResizeDrag(e);
+        this.resizeDrag = null;
+      } else if (this.equipmentMovePointer === e.pointerId) {
+        if (!cancelled && !this.gestureWasPinch && this.equipmentMoveDraft) this.updateEquipmentMovePoint(e);
+        this.equipmentMovePointer = null;
+      } else if (this.decorMovePointer === e.pointerId) {
+        if (!cancelled && !this.gestureWasPinch && this.decorMoveDraft) this.updateDecorMovePoint(e);
+        this.decorMovePointer = null;
+      }
+
+      if (!this.activePointers.has(e.pointerId)) return;
       try {
         el.releasePointerCapture(e.pointerId);
       } catch {}
@@ -753,14 +792,19 @@ export class ThreeCampus {
       this.activePointers.delete(e.pointerId);
 
       if (this.activePointers.size === 1) {
+        this.prevPinchDist = 0;
+        this.prevPinchMid = null;
+        if (inPlacement) {
+          // Wait until all fingers lift after a pinch before resuming item placement.
+          this.isDragging = false;
+          return;
+        }
         // Seamlessly continue 1-finger drag when lifting one finger from pinch
         const remaining = Array.from(this.activePointers.values())[0]!;
         this.lastGroundPos = this.getGroundIntersection(remaining.x, remaining.y);
-        this.pointerDownPos={x:remaining.x,y:remaining.y};
+        this.pointerDownPos = { x: remaining.x, y: remaining.y };
         this.isDragging = true;
         this.lastMoveTime = performance.now();
-        this.prevPinchDist = 0;
-        this.prevPinchMid = null;
         return;
       }
 
@@ -775,10 +819,11 @@ export class ThreeCampus {
           const isTouch = e.pointerType === "touch";
           const tapThreshold = isTouch ? 16 : 7;
 
-          if(cancelled||this.gestureWasPinch){this.panVelocity={x:0,z:0};}
-          else if (dist < tapThreshold) {
+          if (cancelled || this.gestureWasPinch) {
             this.panVelocity = { x: 0, z: 0 };
-            if(!this.resizeDraft)this.handleClick(e);
+          } else if (dist < tapThreshold) {
+            this.panVelocity = { x: 0, z: 0 };
+            if (!this.resizeDraft) this.handleClick(e);
           } else {
             // Cap fling speed so map stays within comfortable viewing range
             const maxSpeed = 30;
@@ -786,6 +831,7 @@ export class ThreeCampus {
             this.panVelocity.z = Math.max(-maxSpeed, Math.min(maxSpeed, this.panVelocity.z));
           }
         }
+        this.gestureWasPinch = false;
       }
     };
 
