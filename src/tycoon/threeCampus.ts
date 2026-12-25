@@ -17,6 +17,7 @@ import { createEquipmentPreview,type EquipmentPreview } from "@/tycoon/art/equip
 import { createSampleTrolley,sampleTransfer,productionEffectKey } from "@/tycoon/art/productionEffects";
 import { batchEquipment, type EquipmentBatchStats } from "@/tycoon/art/equipmentBatch";
 import { StaffBatch } from "@/tycoon/art/staffBatch";
+import { StaffGlbLayer } from "@/tycoon/art/staffGlb";
 import { staffDetail } from "@/tycoon/art/staffDetail";
 import { createStaffRig,poseStaffRig,poseSeatedStaff,applyStaffExpression,applyStaffReaction,captureStaffPose,blendStaffPose,staffSeed,type StaffRig,type StaffPoseSnapshot } from "@/tycoon/art/staffRig";
 import { createRoomSelection, placeRoomLabels, visibleRoomHit } from "@/tycoon/art/roomReadability";
@@ -228,6 +229,8 @@ export class ThreeCampus {
   private staffGroup = new THREE.Group();
   private staffBatchGroup=new THREE.Group();
   private staffBatch=new StaffBatch(this.staffBatchGroup);
+  private staffGlbGroup=new THREE.Group();
+  private staffGlb=new StaffGlbLayer(this.staffGlbGroup);
   private selectedStaffId:string|null=null;
   private reportedSelectedAttire="";
   private staffSelectionRing:THREE.Mesh|null=null;
@@ -404,7 +407,7 @@ export class ThreeCampus {
     this.scene.add(this.corridorsGroup);
     this.scene.add(this.buildingsGroup);
     this.scene.add(this.propsGroup);
-    this.scene.add(this.staffGroup,this.staffBatchGroup);
+    this.scene.add(this.staffGroup,this.staffBatchGroup,this.staffGlbGroup);
     this.scene.add(this.effectsGroup);
     this.scene.add(this.phantomGroup);
     this.scene.add(this.activityEffects,this.lineRouteGroup);
@@ -412,6 +415,16 @@ export class ThreeCampus {
 
     // 6. Listeners (with touch pinch support)
     this.setupEventListeners();
+
+    // Load skinned Blender GLB characters asynchronously; StaffBatch renders immediately as fallback.
+    void this.staffGlb.load().then((ok)=>{
+      if(ok&&!this.destroyed){
+        this.staffBatchGroup.visible=false;
+        this.staffGlbGroup.visible=true;
+        this.staffEvidenceDirty=true;
+        this.frameDirty=true;
+      }
+    });
 
     // 7. Start Render Loop
     this.renderLoop = this.renderLoop.bind(this);
@@ -628,6 +641,7 @@ export class ThreeCampus {
     // Keep click rays in sync with the last displayed camera and instance transforms.
     this.camera.updateMatrixWorld(true);
     this.staffBatchGroup.updateWorldMatrix(true,true);
+    this.staffGlbGroup.updateWorldMatrix(true,true);
     this.raycaster.setFromCamera(this.mouse, this.camera);
     const target = new THREE.Vector3();
     return this.raycaster.ray.intersectPlane(this.groundPlane, target);
@@ -939,8 +953,10 @@ export class ThreeCampus {
     const topHit=intersects.map(hit=>visibleRoomHit(hit.object)).find(hit=>hit!==null);
     if(!this.movingRoomId&&!this.bulldozerMode&&!this.buildPreviewGroup.children.length&&!this.equipmentPreviewGroup.children.length&&this.options.onSelectStaff){
       const surface=intersects.find(hit=>visibleRoomHit(hit.object)!==null);
-      const id=this.staffBatch.pick(this.raycaster,surface?.distance??Infinity);
-      this.renderer.domElement.dataset.lastStaffPick=JSON.stringify({direct:id,unoccluded:this.staffBatch.pick(this.raycaster),occluder:surface?.object.name??null,occluderRoom:surface?visibleRoomHit(surface.object)?.userData.roomId??null:null,distance:surface?.distance??null,mouse:{x:this.mouse.x,y:this.mouse.y}});
+      const maxPickDist=surface?.distance??Infinity;
+      const glbPick=this.staffGlb.isReady()?this.staffGlb.pick(this.raycaster,maxPickDist):null;
+      const id=glbPick??this.staffBatch.pick(this.raycaster,maxPickDist);
+      this.renderer.domElement.dataset.lastStaffPick=JSON.stringify({direct:id,unoccluded:this.staffGlb.isReady()?this.staffGlb.pick(this.raycaster)??this.staffBatch.pick(this.raycaster):this.staffBatch.pick(this.raycaster),occluder:surface?.object.name??null,occluderRoom:surface?visibleRoomHit(surface.object)?.userData.roomId??null:null,distance:surface?.distance??null,mouse:{x:this.mouse.x,y:this.mouse.y}});
       if(id){this.options.onSelectStaff(id);return;}
       // Probe actual articulated marker/head/chest positions, including seated
       // characters; a fixed standing-height point can be hidden by equipment.
@@ -952,7 +968,9 @@ export class ThreeCampus {
       for(const p of near){
         probe.setFromCamera(new THREE.Vector2(p.x,p.y),this.camera);
         const obstacle=probe.intersectObjects(this.interactiveMeshes,true).find(hit=>visibleRoomHit(hit.object)!==null);
-        if(this.staffBatch.pick(probe,obstacle?.distance??Infinity)===p.id){this.renderer.domElement.dataset.lastStaffPick=JSON.stringify({tolerance:p.id});this.options.onSelectStaff(p.id);return;}
+        const probeMax=obstacle?.distance??Infinity;
+        const hitId=(this.staffGlb.isReady()?this.staffGlb.pick(probe,probeMax):null)??this.staffBatch.pick(probe,probeMax);
+        if(hitId===p.id){this.renderer.domElement.dataset.lastStaffPick=JSON.stringify({tolerance:p.id});this.options.onSelectStaff(p.id);return;}
       }
     }
     if(topHit){
@@ -3102,7 +3120,14 @@ export class ThreeCampus {
     try {
       const detail=staffDetail(this.container.clientHeight/Math.max(1,this.currentZoom),this.staffBatch.getDetail(),this.renderBudget.tier);
       this.staffBatch.setDetail(detail);
-      this.staffBatch.update(this.playbackRate>0);this.updateStaffSelection();
+      if(this.staffGlb.isReady()){
+        const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const staffNames=new Map((this.currentGame?.staff??[]).map(s=>[s.id,s.name]));
+        this.staffGlb.update(this.staffAgents.map(a=>({id:a.id,role:a.role,name:staffNames.get(a.id),group:a.group,rig:a.rig,gait:a.gait})),delta,reduced,this.playbackRate);
+      }else{
+        this.staffBatch.update(this.playbackRate>0);
+      }
+      this.updateStaffSelection();
       if(this.staffEvidenceDirty&&(now-this.lastStaffEvidenceMs>=150||!continuous||this.playbackRate===0))this.publishStaffPositions();
       this.lightRig?.beforeRender(this.renderer,now,continuous);
       this.layoutRoomLabels();
@@ -3159,7 +3184,7 @@ export class ThreeCampus {
         this.renderer.domElement.dataset.manualEquipment=JSON.stringify(this.buildingsGroup.children.flatMap(r=>r.children.filter(o=>o.userData.floorPose).map(o=>({roomId:r.userData.roomId,index:o.userData.equipmentSlot,localX:o.position.x,localZ:o.position.z,yaw:o.rotation.y,floorPose:o.userData.floorPose}))))
         this.renderer.domElement.dataset.manualDecor=JSON.stringify((this.currentGame?.rooms??[]).flatMap(r=>r.decor&&r.decorPoses?Object.entries(r.decorPoses).map(([k,pose])=>({roomId:r.id,index:Number(k),decorId:r.decor![Number(k)],pose})):[]));
         const info=this.renderer.info;
-        this.renderer.domElement.dataset.renderStats=JSON.stringify({campus:{cols:this.cols,rows:this.rows},tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,selectionRoomId:this.selectionGroup.getObjectByName("aurelia-room-selection")?.userData.roomId??null,roomLabels:{total:this.roomLabels.length,visible:this.placedRoomLabels},rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,staffContactShadows:this.staffContactShadows?.count??0,staffShadowMatrixWrites:this.staffContactShadows?.matrixWrites??0,staffBatch:this.staffBatch.stats(),equipmentBatch:this.starterArt.reduce((total,e)=>({sourceParts:total.sourceParts+e.batch.sourceParts,drawParts:total.drawParts+e.batch.drawParts,instances:total.instances+e.batch.instances,batches:total.batches+e.batch.batches}),{sourceParts:0,drawParts:0,instances:0,batches:0}),shadowFrame:this.lightRig?.getFrame()??null,productionEffects:{week:this.eventWeek,...this.eventCounts,active:this.activityMotions.length},shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,y:this.camTarget.y,z:this.camTarget.z,moving:!!this.cameraMotion,focusedRoomId:this.focusedRoomId,focusedStaffId:this.focusedStaffId,safeRect:this.focusRect},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,roomSigns:this.buildingsGroup.getObjectsByProperty("name","aurelia-room-plaque").map(p=>({roomId:p.parent?.parent?.parent?.parent?.userData.roomId,...p.userData,visible:p.parent?.visible})),corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null,roomEnvelopes:this.roomEnvelopes.map(e=>e.root.userData),floors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>typeof c.userData.finish==="string").map(c=>({roomId:r.userData.roomId,finish:c.userData.finish}))),interiors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>c.name.startsWith("aurelia-interior-")).map(c=>({roomId:r.userData.roomId,...c.userData})))});
+        this.renderer.domElement.dataset.renderStats=JSON.stringify({campus:{cols:this.cols,rows:this.rows},tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,selectionRoomId:this.selectionGroup.getObjectByName("aurelia-room-selection")?.userData.roomId??null,roomLabels:{total:this.roomLabels.length,visible:this.placedRoomLabels},rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,staffContactShadows:this.staffContactShadows?.count??0,staffShadowMatrixWrites:this.staffContactShadows?.matrixWrites??0,staffBatch:this.staffBatch.stats(),staffGlb:this.staffGlb.stats(),equipmentBatch:this.starterArt.reduce((total,e)=>({sourceParts:total.sourceParts+e.batch.sourceParts,drawParts:total.drawParts+e.batch.drawParts,instances:total.instances+e.batch.instances,batches:total.batches+e.batch.batches}),{sourceParts:0,drawParts:0,instances:0,batches:0}),shadowFrame:this.lightRig?.getFrame()??null,productionEffects:{week:this.eventWeek,...this.eventCounts,active:this.activityMotions.length},shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,y:this.camTarget.y,z:this.camTarget.z,moving:!!this.cameraMotion,focusedRoomId:this.focusedRoomId,focusedStaffId:this.focusedStaffId,safeRect:this.focusRect},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,roomSigns:this.buildingsGroup.getObjectsByProperty("name","aurelia-room-plaque").map(p=>({roomId:p.parent?.parent?.parent?.parent?.userData.roomId,...p.userData,visible:p.parent?.visible})),corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null,roomEnvelopes:this.roomEnvelopes.map(e=>e.root.userData),floors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>typeof c.userData.finish==="string").map(c=>({roomId:r.userData.roomId,finish:c.userData.finish}))),interiors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>c.name.startsWith("aurelia-interior-")).map(c=>({roomId:r.userData.roomId,...c.userData})))});
       }
     } catch (error) {
       // Context-loss recovery is handled by the dedicated WebGL event listener.
@@ -3188,6 +3213,7 @@ export class ThreeCampus {
     this.clearGroup(this.buildingsGroup);
     this.clearGroup(this.propsGroup);
     this.staffBatch.dispose();this.staffBatchGroup.removeFromParent();
+    this.staffGlb.dispose();this.staffGlbGroup.removeFromParent();
     if(this.staffSelectionRing){this.staffSelectionRing.removeFromParent();this.disposeHierarchy(this.staffSelectionRing);this.staffSelectionRing=null;}
     for(const entry of this.staffStatusBadges){entry.sprite.removeFromParent();this.disposeHierarchy(entry.sprite);}
     this.staffStatusBadges=[];
