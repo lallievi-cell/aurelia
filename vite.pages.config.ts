@@ -17,6 +17,7 @@ export default defineConfig({
       for(const file of ["emblem.svg","menu-hero.webp","focus-sintesi.webp","focus-biologici.webp"]){
         this.emitFile({type:"asset",fileName:`brand/${file}`,source:readFileSync(new URL(`./public/brand/${file}`,import.meta.url))});
       }
+      this.emitFile({type:"asset",fileName:"models/staff_character.glb",source:readFileSync(new URL("./public/models/staff_character.glb",import.meta.url))});
     },
   }],
   resolve: {

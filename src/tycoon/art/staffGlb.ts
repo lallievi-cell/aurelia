@@ -1,0 +1,306 @@
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
+import type { Role } from "../model.ts";
+import type { StaffAttire } from "./staffAttire.ts";
+import {
+  staffGlbClipForState,
+  staffGlbPalette,
+  staffGlbVisibility,
+  type StaffGlbClipName,
+} from "./staffGlbConfig.ts";
+import type { StaffRig } from "./staffRig.ts";
+
+export interface StaffGlbAgentView {
+  id: string;
+  role: Role;
+  name?: string;
+  group: THREE.Group;
+  rig: StaffRig;
+  gait?: number;
+}
+
+type LoadedTemplate = {
+  scene: THREE.Group;
+  clips: Map<StaffGlbClipName, THREE.AnimationClip>;
+};
+
+type Instance = {
+  id: string;
+  key: string;
+  root: THREE.Group;
+  marker: THREE.Mesh;
+  mixer: THREE.AnimationMixer;
+  actions: Map<StaffGlbClipName, THREE.AnimationAction>;
+  currentClip: StaffGlbClipName | null;
+  material: THREE.MeshStandardMaterial;
+  texture: THREE.DataTexture;
+  pickMeshes: THREE.Mesh[];
+  triangles: number;
+};
+
+const HEX_RE = /^#([0-9a-f]{6})$/i;
+
+function makePaletteTexture(hexColors: readonly string[]): THREE.DataTexture {
+  const data = new Uint8Array(16 * 4);
+  for (let i = 0; i < 16; i++) {
+    const raw = hexColors[i] ?? "#CCCCCC";
+    const m = HEX_RE.exec(raw);
+    const hex = m ? m[1]! : "CCCCCC";
+    data[i * 4 + 0] = parseInt(hex.slice(0, 2), 16);
+    data[i * 4 + 1] = parseInt(hex.slice(2, 4), 16);
+    data[i * 4 + 2] = parseInt(hex.slice(4, 6), 16);
+    data[i * 4 + 3] = 255;
+  }
+  const tex = new THREE.DataTexture(data, 16, 1, THREE.RGBAFormat);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.flipY = false;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+const MARKER_GEO = new THREE.OctahedronGeometry(0.065, 0);
+
+/**
+ * Skinned GLB character renderer layered cleanly beside StaffBatch (instant fallback).
+ * Uses a single 16x1 UV palette atlas material per character instance so each person
+ * renders in ~5-6 draw calls instead of 28+ multi-material primitives.
+ */
+export class StaffGlbLayer {
+  private parent: THREE.Object3D;
+  private template: LoadedTemplate | null = null;
+  private loading: Promise<boolean> | null = null;
+  private disposed = false;
+  private instances = new Map<string, Instance>();
+
+  constructor(parent: THREE.Object3D) {
+    this.parent = parent;
+    this.parent.visible = false;
+  }
+
+  isReady(): boolean {
+    return this.template !== null && !this.disposed;
+  }
+
+  load(): Promise<boolean> {
+    if (this.template) return Promise.resolve(true);
+    if (this.loading) return this.loading;
+    const url = `${import.meta.env.BASE_URL}models/staff_character.glb`;
+    const loader = new GLTFLoader();
+    this.loading = loader
+      .loadAsync(url)
+      .then((gltf) => {
+        if (this.disposed) return false;
+        const clips = new Map<StaffGlbClipName, THREE.AnimationClip>();
+        for (const clip of gltf.animations) {
+          clips.set(clip.name as StaffGlbClipName, clip);
+        }
+        this.template = { scene: gltf.scene, clips };
+        this.parent.visible = true;
+        return true;
+      })
+      .catch((err) => {
+        console.warn("[StaffGlbLayer] fallback to procedural rigs:", err);
+        this.loading = null;
+        return false;
+      });
+    return this.loading;
+  }
+
+  private buildInstance(agent: StaffGlbAgentView, key: string): Instance {
+    const tpl = this.template!;
+    const attire = (agent.rig.root.userData.attire ?? "campus") as StaffAttire;
+    const repairKit = Boolean(agent.rig.root.userData.repairKit);
+    const badge = String(agent.rig.root.userData.qualification ?? "");
+
+    const palette = staffGlbPalette(agent.role, agent.id, attire, agent.name ?? "", badge);
+    const vis = staffGlbVisibility(agent.role, agent.id, attire, agent.name ?? "", repairKit, badge);
+    const texture = makePaletteTexture(palette);
+    const material = new THREE.MeshStandardMaterial({
+      map: texture,
+      roughness: 0.72,
+      metalness: 0.04,
+    });
+
+    const clone = SkeletonUtils.clone(tpl.scene) as THREE.Group;
+    clone.name = `staff-glb-${agent.id}`;
+    clone.frustumCulled = false;
+
+    const pickMeshes: THREE.Mesh[] = [];
+    let triangles = 0;
+
+    clone.traverse((obj) => {
+      // Match Blender node name (handle sanitized suffixes like .001 if any)
+      const matchedKey = Object.keys(vis).find((k) => obj.name === k || obj.name.startsWith(k + "."));
+      if (matchedKey !== undefined) {
+        obj.visible = vis[matchedKey]!;
+      }
+      if (obj instanceof THREE.Mesh) {
+        obj.material = material;
+        obj.castShadow = true;
+        obj.receiveShadow = false;
+        obj.frustumCulled = false;
+        obj.userData.staffPickId = agent.id;
+        if (obj.visible) {
+          pickMeshes.push(obj);
+          const count = obj.geometry.index?.count ?? obj.geometry.attributes.position.count;
+          triangles += count / 3;
+        }
+      }
+    });
+
+    // Floating role diamond marker matching StaffRig.marker
+    const markerMat = new THREE.MeshBasicMaterial({
+      color: palette[8]!,
+      toneMapped: false,
+    });
+    const marker = new THREE.Mesh(MARKER_GEO, markerMat);
+    marker.position.y = 1.28;
+    marker.scale.setScalar(0.78);
+    marker.userData.staffPickId = agent.id;
+
+    const root = new THREE.Group();
+    root.name = `staff-glb-root-${agent.id}`;
+    root.add(clone, marker);
+    this.parent.add(root);
+
+    const mixer = new THREE.AnimationMixer(clone);
+    const actions = new Map<StaffGlbClipName, THREE.AnimationAction>();
+    for (const [clipName, clip] of tpl.clips) {
+      actions.set(clipName, mixer.clipAction(clip));
+    }
+
+    const inst: Instance = {
+      id: agent.id,
+      key,
+      root,
+      marker,
+      mixer,
+      actions,
+      currentClip: null,
+      material,
+      texture,
+      pickMeshes,
+      triangles,
+    };
+    this.instances.set(agent.id, inst);
+    return inst;
+  }
+
+  private removeInstance(id: string) {
+    const inst = this.instances.get(id);
+    if (!inst) return;
+    inst.mixer.stopAllAction();
+    inst.root.removeFromParent();
+    inst.material.dispose();
+    inst.texture.dispose();
+    (inst.marker.material as THREE.Material).dispose();
+    this.instances.delete(id);
+  }
+
+  update(agents: readonly StaffGlbAgentView[], deltaSec: number, reduced: boolean, playbackRate: number) {
+    if (!this.template || this.disposed) return;
+
+    const alive = new Set<string>();
+    for (const agent of agents) {
+      alive.add(agent.id);
+      const data = agent.rig.root.userData;
+      const key = `${agent.role}|${data.attire ?? "campus"}|${data.repairKit ? 1 : 0}|${data.qualification ?? ""}|${agent.name ?? ""}`;
+      let inst = this.instances.get(agent.id);
+      if (inst && inst.key !== key) {
+        this.removeInstance(agent.id);
+        inst = undefined;
+      }
+      if (!inst) inst = this.buildInstance(agent, key);
+
+      // Sync exact floor position & yaw from authoritative agent group
+      inst.root.position.copy(agent.group.position);
+      inst.root.rotation.copy(agent.group.rotation);
+
+      // Lower floating role diamond gently when seated
+      const seatBlend = Number(data.seatBlend ?? 0);
+      inst.marker.position.y = 1.28 - 0.184 * Math.max(0, Math.min(1, seatBlend));
+
+      const choice = staffGlbClipForState({
+        pose: String(data.pose ?? "idle"),
+        seatBlend,
+        seatedActivity: data.seatedActivity ?? null,
+        workMotion: data.workMotion ?? null,
+        socialGesture: data.socialGesture ?? null,
+        ambientActivity: data.ambientActivity ?? null,
+        expression: data.expression ?? null,
+        reaction: data.reaction ?? null,
+        role: agent.role,
+        gait: agent.gait ?? 1,
+        cadence: agent.rig.motionStyle?.cadence ?? 1,
+      });
+
+      const nextAction = inst.actions.get(choice.clip) ?? inst.actions.get("Idle");
+      if (nextAction) {
+        if (inst.currentClip !== choice.clip) {
+          const prevAction = inst.currentClip ? inst.actions.get(inst.currentClip) : undefined;
+          nextAction.reset().setEffectiveWeight(1).setEffectiveTimeScale(choice.speed).play();
+          if (prevAction && !reduced) {
+            prevAction.crossFadeTo(nextAction, choice.fadeSec, true);
+          } else if (prevAction) {
+            prevAction.stop();
+          } else {
+            // Deterministic phase desync so staff never bob in lockstep
+            nextAction.time = (agent.rig.seed * nextAction.getClip().duration) % Math.max(0.05, nextAction.getClip().duration);
+          }
+          inst.currentClip = choice.clip;
+        } else {
+          nextAction.setEffectiveTimeScale(choice.speed);
+        }
+      }
+
+      const step = reduced ? 0 : Math.min(deltaSec, 0.08) * Math.max(0, playbackRate);
+      inst.mixer.update(step);
+    }
+
+    for (const id of [...this.instances.keys()]) {
+      if (!alive.has(id)) this.removeInstance(id);
+    }
+  }
+
+  pick(raycaster: THREE.Raycaster, maxDistance = Infinity): string | null {
+    if (!this.isReady() || !this.instances.size) return null;
+    const targets: THREE.Object3D[] = [];
+    for (const inst of this.instances.values()) targets.push(...inst.pickMeshes, inst.marker);
+    const hits = raycaster.intersectObjects(targets, false);
+    for (const hit of hits) {
+      if (hit.distance > maxDistance + 0.02) break;
+      const pickId = hit.object.userData.staffPickId;
+      if (typeof pickId === "string") return pickId;
+    }
+    return null;
+  }
+
+  stats() {
+    let triangles = 0;
+    let activeMeshes = 0;
+    for (const inst of this.instances.values()) {
+      triangles += inst.triangles;
+      activeMeshes += inst.pickMeshes.length;
+    }
+    return {
+      loaded: this.isReady(),
+      instances: this.instances.size,
+      activeMeshes,
+      triangles: Math.round(triangles),
+    };
+  }
+
+  dispose() {
+    this.disposed = true;
+    for (const id of [...this.instances.keys()]) this.removeInstance(id);
+    this.instances.clear();
+    this.template = null;
+    this.parent.visible = false;
+  }
+}
