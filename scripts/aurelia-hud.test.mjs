@@ -784,12 +784,12 @@ try{
    await capture(page,p,"technology-atlas-default");
 
    const technologyMap=technologies.getByTestId("technology-map");
-   assert.equal(await technologyMap.locator('[data-testid^="tech-node-"]').count(),45);
-   assert.equal(await technologyMap.locator("[data-portrait]").count(),45);
+   assert.equal(await technologyMap.locator('[data-testid^="tech-node-"]').count(),47);
+   assert.equal(await technologyMap.locator("[data-portrait]").count(),47);
    assert.equal(await technologyMap.locator("[data-portrait=reattore50]").count(),1);
    assert.equal(await technologyMap.locator("[data-portrait=scaleup]").count(),1);
 
-   assert.equal(await technologyMap.locator("path[data-edge]").count(),51);
+   assert.equal(await technologyMap.locator("path[data-edge]").count(),53);
    const zoomControls=technologyMap.getByRole("group",{name:"Navigazione albero"});
    assert.equal(await technologyMap.locator(".aurelia-atlas-lane").count(),7);
    const mini=technologyMap.getByTestId("technology-minimap");

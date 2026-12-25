@@ -10,6 +10,7 @@ const DECOR_ZONE_LABEL: Record<DecorZone, string> = {
  arcade: "Sala giochi",
  warehouse: "Magazzino",
  hq: "Direzione",
+ meeting: "Sala incontri",
  hr: "Ufficio personale",
  cafe: "Caffetteria",
  pilot: "Locale pilota",

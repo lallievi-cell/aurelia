@@ -22,7 +22,7 @@ const analyticalRooms=new Set(["qc","discovery","stability","preclinical"]);
 const productionRooms=new Set(["pilot","plant","sterile"]);
 const packagingIds=new Set(["blister","astuccio","serial","hvac","hvacb"]);
 const clinicalIds=new Set(["sintetizzatore","toss","freezer-campioni","monitor-1","letti","monitor-2"]);
-const officeIds=new Set(["agenda","colloqui","candidature","espresso","banco-rapido","banco-qualifiche","postazione-tutor","banco-coppie","scrivania","sala","dossier","brevetti-desk","registro"]);
+const officeIds=new Set(["agenda","tavolo-negoziale","terminale-accordi","colloqui","candidature","espresso","banco-rapido","banco-qualifiche","postazione-tutor","banco-coppie","scrivania","sala","dossier","brevetti-desk","registro"]);
 const supportIds=new Set(["armadietti","badge","gabbia","baia","gdp"]);
 const accessoryIds=new Set(["transpallet","accettazione","allarme","ipc","vestizione","archivio-stab","banco"]);
 const clinicalAccessoryIds=new Set(["pharmacy","unitdose","biostat","pv","imp","tmf"]);
@@ -50,7 +50,7 @@ for(const meta of entries){
   const card=document.createElement("article");
   card.className=meta.kind?"asset room-sample":meta.interior?"asset interior-sample":"asset";card.dataset.asset=id;
   const host=document.createElement("div");host.className="viewer";
-  const tag=document.createElement("span");tag.className="tag";tag.textContent=staffRole?"PERSONALE":({wellness:"CENTRO BENESSERE",arcade:"SALA GIOCHI",lounge:"SALA RELAX",canteen:"MENSA",hq:"DIREZIONE",warehouse:"MAGAZZINO",pilot:"PILOTA",qc:"CONTROLLO QUALITÀ",plant:"PRODUZIONE GMP",sterile:"ASETTICO",discovery:"RICERCA",stability:"STABILITÀ",preclinical:"PRECLINICA",cold:"CATENA DEL FREDDO",power:"ENERGIA",water:"ACQUA",pack:"CONFEZIONAMENTO",phase1:"CLINICA I",phase23:"CLINICA II–III",gown:"SPOGLIATOIO",quarantine:"QUARANTENA",shipping:"SPEDIZIONI",regulatory:"REGOLATORIO"} as const)[meta.room];host.append(tag);
+  const tag=document.createElement("span");tag.className="tag";tag.textContent=staffRole?"PERSONALE":({wellness:"CENTRO BENESSERE",arcade:"SALA GIOCHI",meeting:"SALA INCONTRI",lounge:"SALA RELAX",canteen:"MENSA",hq:"DIREZIONE",warehouse:"MAGAZZINO",pilot:"PILOTA",qc:"CONTROLLO QUALITÀ",plant:"PRODUZIONE GMP",sterile:"ASETTICO",discovery:"RICERCA",stability:"STABILITÀ",preclinical:"PRECLINICA",cold:"CATENA DEL FREDDO",power:"ENERGIA",water:"ACQUA",pack:"CONFEZIONAMENTO",phase1:"CLINICA I",phase23:"CLINICA II–III",gown:"SPOGLIATOIO",quarantine:"QUARANTENA",shipping:"SPEDIZIONI",regulatory:"REGOLATORIO"} as const)[meta.room];host.append(tag);
   const label=document.createElement("div");label.className="label";
   const title=document.createElement("div");const h=document.createElement("h2");h.textContent=meta.name;
   const desc=document.createElement("p");desc.textContent=meta.motif;title.append(h,desc);

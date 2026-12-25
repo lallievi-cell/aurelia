@@ -70,12 +70,14 @@ export type RoomType =
   | "lounge"
   | "wellness"
   | "arcade"
+  | "meeting"
   | "classroom"
   | "canteen";
 export type TechId =
   | "gmp"
   | "acquisti"
   | "monitoraggio"
+  | "riserva"
   | "manutenzione"
   | "benessere"
   | "recupero"
@@ -88,6 +90,7 @@ export type TechId =
   | "didattica"
   | "formazione"
   | "rinnovi"
+  | "partnership"
   | "commerciale"
   | "campioni"
   | "rapida"
@@ -118,6 +121,25 @@ export type TechId =
   | "lancio"
   | "continuo"
   | "piattaforma";
+export type PartnershipClause = "zeroScrap" | "fastTrack" | "volume";
+export type PartnershipAgreement = {
+  id: string;
+  roomId: string;
+  clientId: string;
+  clientName: string;
+  tier: Tier;
+  targetBatches: number;
+  delivered: number;
+  scrapped: number;
+  startWeek: number;
+  dueWeek: number;
+  clauses: PartnershipClause[];
+  milestoneBonus: number;
+  latePenalty: number;
+  meetingCost: number;
+  status: "active" | "completed" | "failed";
+  completedWeek?: number;
+};
 export type Stage =
   | "discovery"
   | "lead"
@@ -148,6 +170,8 @@ export type Room = {
   selfCheckLog?:{week:number;issue:string|null;weeks:number;worker?:string};
   inbound?:ReceiptSlot;
   receipt?:(ReceiptSlot&{week:number;issue:string|null});
+  reserveCharge?:number;
+  reserveTarget?:string|null;
   id: string;
   type: RoomType;
   level: number;
@@ -236,6 +260,7 @@ export type Job = Offer & {
   renewalOf?:string;
   reservedLine?:string;
   renewed?:boolean;
+  partnershipId?:string;
   /** Orders signed before M3.3b.1 retain their original release time. */
   qcRouting?:1;
   supplyRouting?:1;
@@ -275,6 +300,9 @@ export type MarketMod = { label: string; apiMul: number; demandAdd: number; unti
 export type Game = {
   recoverySessions?:number;
   socialMatches?:number;
+  partnership?:PartnershipAgreement|null;
+  partnershipsCompleted?:number;
+  reserveSustained?:boolean;
   rapidAnalyzed?:boolean;
   selfChecked?:boolean;
   receivedOrder?:boolean;
@@ -474,6 +502,7 @@ export const TECH: TechDef[] = [
   { id: "didattica", era: "mid", branch: "casa", name: "Didattica pratica", blurb: "Sblocca Banco esercizi a coppie in Aula: due colleghi di ruoli diversi salgono insieme in 2 lezioni (−20% sul costo di entrambi).", deep: "Lo sconto sulle quote del corso a coppie sale dal 20% al 35%.", cash: 65_000, sci: 8, need: ["tutoraggio"] },
   { id: "formazione", era: "early", branch: "casa", name: "Formazione", blurb: "Sblocca l’Aula di formazione (Postazione docente, Lavagna e Simulatore) per far salire di livello il personale.", deep: "Ogni corso di formazione costa il 15% in meno.", cash: 20_000, sci: 4, need: [] },
   { id: "rinnovi", era: "mid", branch: "casa", name: "Clienti ricorrenti", blurb: "Sblocca l’Agenda rinnovi in Direzione: riserva al cliente il prossimo ordine sulla stessa linea con +5% sul compenso.", deep: "Il premio sui nuovi contratti rinnovati sale dal 5% al 10%.", cash: 45_000, sci: 5, need: ["commerciale"] },
+  { id: "partnership", era: "mid", branch: "casa", name: "Partnership", blurb: "Apre la Sala incontri (Tavolo negoziale e Terminale accordi): un commerciale incontra un cliente per firmare accordi a obiettivi con clausole selezionabili.", deep: "Il premio obiettivi degli accordi di partnership sale dal 18% al 28% e il cliente guadagna +9 fiducia invece di +6.", cash: 80_000, sci: 9, need: ["rinnovi"] },
   { id: "commerciale", era: "early", branch: "casa", name: "Sala contratti", blurb: "Sblocca la Sala contratti in Direzione: con un commerciale porta le offerte a 4 e aumenta i compensi dell’8%.", deep: "L’aumento sui compensi garantito dal commerciale sale dall’8% all’11%.", cash: 30_000, sci: 5, need: ["gmp"] },
   { id: "reattore50", era: "early", branch: "impianto", name: "Reattore 50 L", blurb: "Consente di potenziare il Reattore da banco a 50 L (liv. 2, 4 kW): apre i contratti standard e alza la velocità base del +25%.", deep: "Il Locale pilota lavora il 6% più veloce.", cash: 70_000, sci: 8, need: ["gmp"] },
   { id: "campioni", era: "mid", branch: "qualita", name: "Gestione campioni", blurb: "Sblocca lo Smistatore in QC: scegli il lotto che entra per primo nel controllo qualità (la capacità resta invariata).", deep: "La precedenza resta attiva per tutti i lotti della commessa.", cash: 45_000, sci: 5, need: ["analitica"] },
@@ -494,6 +523,7 @@ export const TECH: TechDef[] = [
   { id: "freddo", era: "mid", branch: "casa", name: "Catena del freddo", blurb: "Apre la Cella frigo (Freezer e Allarme temperatura) e il Freezer campioni per conservare i flaconi dei lotti sterili.", deep: "I Freezer conservano il 15% di flaconi in più.", cash: 80_000, sci: 10, need: ["gmp"] },
   { id: "packaging", era: "mid", branch: "casa", name: "Packaging", blurb: "Apre Confezionamento e Spedizioni (Baia di carico, Linea di riempimento, Blisteratrice e Astucciatrice) per rifinire i lotti e vendere i propri farmaci a prezzo pieno.", deep: "I farmaci proprietari in commercio incassano il 5% in più.", cash: 60_000, sci: 8, need: ["gmp"] },
   { id: "monitoraggio", era: "mid", branch: "impianto", name: "Monitoraggio", blurb: "Sblocca il Quadro consumi in Centralina: ordina la priorità delle stanze in caso di sovraccarico elettrico.", deep: "Con il Quadro consumi attivo recuperi 1 kW di capacità.", cash: 40_000, sci: 5, need: ["utilities"] },
+  { id: "riserva", era: "mid", branch: "impianto", name: "Riserva", blurb: "Apre il terzo posto in Centralina e l’Accumulatore: accumula kW liberi e sostiene un reparto scelto durante i picchi di consumo.", deep: "La capacità dell’Accumulatore sale da 12 a 18 kW·sett., la ricarica da 3 a 4 kW/sett. e l’erogazione da 6 a 9 kW.", cash: 100_000, sci: 11, need: ["monitoraggio"] },
   { id: "manutenzione", era: "mid", branch: "impianto", name: "Manutenzione", blurb: "Apre l’Officina manutenzione (Banco riparazioni, Armadio ricambi, Carrello diagnostico): previene i guasti dopo 20 turni o ripara le linee.", deep: "La prevenzione scatta già dopo 16 turni di lavoro anziché 20.", cash: 70_000, sci: 8, need: ["monitoraggio"] },
   { id: "utilities", era: "early", branch: "impianto", name: "Energia del campus", blurb: "Apre la Centralina (Trasformatore e Gruppo elettrogeno) per espandere i kW disponibili del campus.", deep: "Con la Centralina collegata ottieni +2 kW extra senza costi di gestione.", cash: 70_000, sci: 0, need: [] },
   { id: "ideazione", era: "mid", branch: "molecole", name: "Ideazione", blurb: "Sblocca la Lavagna idee in Laboratorio: prepara una proposta in un turno partendo già dal 25% della scoperta.", deep: "Le nuove proposte conservano il 37,5% della scoperta.", cash: 55_000, sci: 7, need: ["scoperta"] },
@@ -539,8 +569,9 @@ export const ROOMS: RoomDef[] = [
   { type: "cafe", name: "Caffetteria", blurb: "Banco caffè di Officine Riviera: un barista serve una pausa breve a settimana per operatore. Costruiscila vicino ai reparti.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 35_000, upkeep: 750, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "pause", max: 3, role: "operator", roleLabel: "Barista", need: {} },
   { type: "wellness", name: "Centro benessere", blurb: "Prenota sedute di recupero lungo per chi è affaticato. Richiede Postazione recupero e Console appuntamenti.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 55_000, upkeep: 1_000, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "recupero", max: 2, role: null, roleLabel: "", need: {} },
   { type: "arcade", name: "Sala giochi", blurb: "Angolo retrò di Officine Riviera: due colleghi in pausa simultanea condividono tavolo o cabinato per rialzare il morale.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 50_000, upkeep: 900, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "socialita", max: 2, role: null, roleLabel: "", need: {} },
+  { type: "meeting", name: "Sala incontri", blurb: "Incontri commerciali con clienti partner: installa Tavolo negoziale e Terminale accordi per negoziare accordi a obiettivi.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 55_000, upkeep: 1_000, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "partnership", max: 1, role: "commercial", roleLabel: "Commerciale", need: {} },
   { type: "workshop", name: "Officina manutenzione", blurb: "Assegna un operatore tecnico al Banco riparazioni per prevenire guasti e riparare le linee (un intervento per turno).", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 55_000, upkeep: 1_200, parcels: ["fondazione","logistica","produzione"], tech: "manutenzione", max: 1, role: "operator", roleLabel: "Operatore tecnico", need: {} },
-  { type: "power", name: "Centralina", blurb: "Centrale elettrica del campus: ospita Trasformatore, Gruppo elettrogeno e Quadro consumi per reggere le linee.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 70_000, upkeep: 3_000, parcels: ["fondazione","logistica","produzione"], tech: "utilities", max: 1, role: null, roleLabel: "", need: {} },
+  { type: "power", name: "Centralina", blurb: "Centrale elettrica del campus: ospita Trasformatore, Gruppo elettrogeno, Quadro consumi e Accumulatore per reggere le linee.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 70_000, upkeep: 3_000, parcels: ["fondazione","logistica","produzione"], tech: "utilities", max: 1, role: null, roleLabel: "", need: {} },
   { type: "water", name: "Acque", blurb: "Impianto acque purificate: il Loop PW è obbligatorio per la Suite sterile, il Loop WFI ne accelera il ciclo del 10%.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 85_000, upkeep: 4_000, parcels: ["produzione"], tech: "acque", max: 1, role: null, roleLabel: "", need: {} },
 ];
 
@@ -581,6 +612,8 @@ export const GEAR: GearDef[] = [
   { id: "console-appuntamenti", name: "Console appuntamenti", kind: "util", room: "wellness", tech: "recupero", cost: 15_000, upkeep: 300, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "tavolo-gioco", name: "Tavolo da gioco", kind: "furn", room: "arcade", tech: "socialita", cost: 16_000, upkeep: 250, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "cabinato", name: "Cabinato cooperativo", kind: "util", room: "arcade", tech: "socialita", cost: 24_000, upkeep: 400, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "tavolo-negoziale", name: "Tavolo negoziale", kind: "furn", room: "meeting", tech: "partnership", cost: 20_000, upkeep: 300, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "terminale-accordi", name: "Terminale accordi", kind: "util", room: "meeting", tech: "partnership", cost: 16_000, upkeep: 300, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "tabellone-turni", name: "Tabellone turni", kind: "furn", room: "pilot", tech: "turni", cost: 20_000, upkeep: 250, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "banco-qualifiche", name: "Banco qualifiche", kind: "furn", room: "classroom", tech: "specializzazione", cost: 32_000, upkeep: 450, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "carrello-modulare", name: "Carrello modulare", kind: "machine", room: "pilot", tech: "modulare", cost: 30_000, upkeep: 600, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
@@ -629,6 +662,7 @@ export const GEAR: GearDef[] = [
   { id: "dossier", name: "Archivio dossier", kind: "machine", room: "regulatory", tech: "affari", cost: 70_000, upkeep: 2_000, kw: 1, supply: 0, maxLevel: 3, limit: 1 },
   { id: "brevetti-desk", name: "Banco brevetti", kind: "furn", room: "regulatory", tech: "brevetti", cost: 40_000, upkeep: 1_000, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "quadro-consumi", name: "Quadro consumi", kind: "util", room: "power", tech: "monitoraggio", cost: 18_000, upkeep: 300, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "accumulatore", name: "Accumulatore", kind: "util", room: "power", tech: "riserva", cost: 28_000, upkeep: 450, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "banco-riparazioni", name: "Banco riparazioni", kind: "machine", room: "workshop", tech: "manutenzione", cost: 22_000, upkeep: 400, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "armadio-ricambi", name: "Armadio ricambi", kind: "furn", room: "workshop", tech: "manutenzione", cost: 14_000, upkeep: 150, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "carrello-diagnostico", name: "Carrello diagnostico", kind: "util", room: "workshop", tech: "manutenzione", cost: 16_000, upkeep: 200, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
@@ -764,7 +798,7 @@ export function roomTiles(room: Room) {
 }
 export function anchorsOf(room: Room) {
   const def = roomDef(room.type);
-  return room.type==="hq"||room.qcFlexibleStations?room.slots.length:room.expanded ? def.anchorsExpanded : def.anchors;
+  return room.type==="hq"||room.type==="power"||room.qcFlexibleStations?room.slots.length:room.expanded ? def.anchorsExpanded : def.anchors;
 }
 export function anchorTiles(room: Room) {
   return roomTiles(room).slice(0, anchorsOf(room));
@@ -917,6 +951,14 @@ export function normalize(input: unknown): Game | null {
       else delete room.decorPoses;
       sanitizeDecorPoses(room);
     }
+    if(room.reserveCharge!==undefined){
+      const maxC=hasMastery(g,"riserva")?BALANCE.reserve.masteryMaxCharge:BALANCE.reserve.baseMaxCharge;
+      room.reserveCharge=Number.isFinite(room.reserveCharge)?clamp(room.reserveCharge,0,maxC):0;
+    }
+    if(room.reserveTarget&&!g.rooms.some(r=>r.id===room.reserveTarget))room.reserveTarget=null;
+  }
+  if(g.partnership&&(!g.rooms.some(r=>r.id===g.partnership!.roomId&&r.type==="meeting")||!["active","completed","failed"].includes(g.partnership.status))){
+    g.partnership=null;
   }
   for(const person of g.staff){
     if(!person.course)continue;
@@ -1063,10 +1105,30 @@ function migrateNavigation(g:Game){
   if(blocked.length)pushLog(g,`${blocked.length} stanze richiedono un corridoio o una ricollocazione. Nessuna scorta o attrezzatura è stata rimossa.`,"bad");
 }
 
-export type PowerReport = { supply: number; demand: number; off: { roomId: string; index: number }[] };
+export type PowerReport = { supply: number; demand: number; off: { roomId: string; index: number }[]; reserveUsed?: number; reserveRoomId?: string | null };
 
 function activeSwitchboard(g:Game){
   return g.rooms.find(r=>r.type==="power"&&!r.halt&&r.slots.some(s=>s.item?.defId==="quadro-consumi")&&roomOnline(g,r));
+}
+function activeReserve(g:Game){
+  return g.rooms.find(r=>r.type==="power"&&!r.halt&&r.slots.some(s=>s.item?.defId==="accumulatore")&&roomOnline(g,r));
+}
+export function reserveLimits(g:Game){
+  const m=hasMastery(g,"riserva");
+  return {
+    maxCharge:m?BALANCE.reserve.masteryMaxCharge:BALANCE.reserve.baseMaxCharge,
+    chargeRate:m?BALANCE.reserve.masteryChargeRate:BALANCE.reserve.baseChargeRate,
+    drawCap:m?BALANCE.reserve.masteryDrawCap:BALANCE.reserve.baseDrawCap,
+  };
+}
+export function setReserveTarget(g:Game,targetRoomId:string|null):Game|string{
+  const bank=activeReserve(g);
+  if(!bank)return "Serve un Accumulatore in Centralina collegata.";
+  if(targetRoomId!==null){
+    const target=g.rooms.find(r=>r.id===targetRoomId);
+    if(!target||!target.slots.some(s=>s.item&&gearDef(s.item.defId).kw>0))return "Scegli un reparto con utenze elettriche.";
+  }
+  return {...g,rooms:g.rooms.map(r=>r.id===bank.id?{...r,reserveTarget:targetRoomId}:r)};
 }
 export function supplyOrder(g:Game){
   const ids=g.rooms.filter(r=>r.slots.some(s=>s.item&&gearDef(s.item.defId).kw>0)).map(r=>r.id);
@@ -1110,7 +1172,74 @@ export function powerReport(g: Game): PowerReport {
     if (load.kw <= left) left -= load.kw;
     else off.push({ roomId: load.roomId, index: load.index });
   }
+  // I3 Riserva: protect loads in the selected target room up to min(charge, drawCap).
+  const bank=activeReserve(g);
+  const targetId=bank?.reserveTarget??null;
+  const charge=bank?Math.max(0,bank.reserveCharge??0):0;
+  if(bank&&targetId&&charge>0&&off.length>0){
+    const budget=Math.min(charge,reserveLimits(g).drawCap);
+    let used=0;
+    const kept: { roomId: string; index: number }[] = [];
+    for(const hit of off){
+      if(hit.roomId===targetId){
+        const kw=loads.find(l=>l.roomId===hit.roomId&&l.index===hit.index)?.kw??0;
+        if(kw>0&&used+kw<=budget+1e-9){used+=kw;continue;}
+      }
+      kept.push(hit);
+    }
+    if(used>0)return { supply, demand, off: kept, reserveUsed: used, reserveRoomId: targetId };
+  }
   return { supply, demand, off };
+}
+export function reserveStatus(g:Game){
+  const room=activeReserve(g)??g.rooms.find(r=>r.type==="power"&&r.slots.some(s=>s.item?.defId==="accumulatore"))??null;
+  const limits=reserveLimits(g);
+  const active=!!activeReserve(g);
+  const charge=room?Math.round(Math.max(0,Math.min(limits.maxCharge,room.reserveCharge??0))*10)/10:0;
+  const report=powerReport(g);
+  const targetId=room?.reserveTarget??null;
+  const targetRoom=targetId?g.rooms.find(r=>r.id===targetId)??null:null;
+  const coveringKw=report.reserveUsed??0;
+  const surplusKw=Math.max(0,report.supply-report.demand);
+  const targetDeficitKw=targetId?report.off.filter(h=>h.roomId===targetId).reduce((sum,h)=>{
+    const item=targetRoom?.slots[h.index]?.item;
+    if(!item)return sum;
+    return sum+(item.defId==="reattore"?2+item.level:gearDef(item.defId).kw);
+  },0):0;
+  const weeksAutonomy=coveringKw>0?Math.floor((charge/coveringKw)*10)/10:null;
+  return {
+    room, active, charge, maxCharge: limits.maxCharge, chargeRate: limits.chargeRate, drawCap: limits.drawCap,
+    targetId, targetName: targetRoom?roomDef(targetRoom.type).name:null,
+    coveringKw, surplusKw, targetDeficitKw,
+    levelRatio: limits.maxCharge>0?charge/limits.maxCharge:0,
+    weeksAutonomy,
+    hasIndicator: !!room&&roomDecorState(g,room).decor.includes("indicatore-riserva"),
+  };
+}
+function updatePowerReserve(g:Game){
+  const bank=activeReserve(g);
+  if(!bank)return;
+  const {maxCharge,chargeRate}=reserveLimits(g);
+  const charge=Math.max(0,Math.min(maxCharge,bank.reserveCharge??0));
+  const report=powerReport(g);
+  if((report.reserveUsed??0)>0){
+    const nextCharge=Math.max(0,Math.round((charge-(report.reserveUsed??0))*10)/10);
+    bank.reserveCharge=nextCharge;
+    g.reserveSustained=true;
+    const target=g.rooms.find(r=>r.id===report.reserveRoomId);
+    const label=target?roomDef(target.type).name:"reparto";
+    if(nextCharge<=0){
+      addFloating("Riserva esaurita","bad",bank.c,bank.r);
+      pushLog(g,`Accumulatore scarico dopo aver sostenuto ${label}. Libera potenza per ricaricarlo.`,"bad");
+    }else{
+      addFloating(`Riserva −${report.reserveUsed} kW`,"info",bank.c,bank.r);
+    }
+  }else if(report.supply>report.demand&&charge<maxCharge){
+    const gain=Math.min(maxCharge-charge,chargeRate,report.supply-report.demand);
+    bank.reserveCharge=Math.round((charge+gain)*10)/10;
+  }else{
+    bank.reserveCharge=Math.round(charge*10)/10;
+  }
 }
 export function gearOn(g: Game, roomId: string, index: number) {
   const room = g.rooms.find((item) => item.id === roomId);
@@ -1312,7 +1441,7 @@ export function placeRoom(g: Game, type: RoomType, c: number, r: number,size?:Ro
     ...(type!=="pilot"&&quote.w*quote.h!==def.w*def.h?{customArea:quote.w*quote.h}:{}),
     expanded: false,
     halt: 0,
-    slots: Array.from({ length: def.anchors }, () => ({ item: null })),
+    slots: Array.from({ length: type==="power"&&hasTech(next,"riserva")?Math.max(def.anchors,3):def.anchors }, () => ({ item: null })),
   };
   next.rooms.push(room);
   for (const t of quote.cells) next.tiles[t.r]![t.c]!.roomId = room.id;
@@ -1329,11 +1458,13 @@ export function removeRoom(g: Game, id: string) {
   if (!room || room.type === "hq") return g;
   if (room.type==="classroom"&&next.staff.some(s=>s.course&&s.roomId===id))return "Attendi il rientro del partecipante.";
   if (room.type==="wellness"&&next.staff.some(s=>s.recovery&&s.roomId===id))return "Attendi il rientro del dipendente dal recupero.";
+  if (room.type==="meeting"&&next.partnership?.status==="active"&&next.partnership.roomId===id)return "Attendi la chiusura della partnership attiva.";
   if (room.slots.some((s) => s.item)) return "Prima togli macchine e arredi.";
   if(room.inbound)pushLog(next,"Magazzino rimosso. Scarico annullato senza spese.","info");
   if(room.vacancy)pushLog(next,"Ufficio chiuso, ricerca annullata senza rimborso.","info");
   if (next.jobs.some((j) => j.roomId === id)) return "C'è un lotto in corso.";
   releaseBookings(next,id);
+  for (const r of next.rooms) if (r.reserveTarget === id) r.reserveTarget = null;
   for (const s of next.staff) if (s.roomId === id){
     const home=next.rooms.find(r=>r.id===s.shift?.home&&r.id!==id);
     s.roomId=home&&staffIn(next,home.id).length<slotsFor(home)?home.id:null;
@@ -1391,6 +1522,8 @@ export function roomDecorLayout(g: Game, room: Room) {
     roomType: room.type, width, depth, height: 1.65+(room.level-1)*.32,
     door, occupied: fixed ? [...occupied,fixed] : occupied,
     receiptSlots:room.type==="warehouse"?[1,2].map(n=>g.rooms.some(r=>r.inbound?.due===g.week+n)):undefined,
+    partnershipActive:room.type==="meeting"&&g.partnership?.status==="active",
+    reserveRatio:room.type==="power"?reserveLimits(g).maxCharge>0?clamp((room.reserveCharge??0)/reserveLimits(g).maxCharge,0,1):0:undefined,
     rapidOrders:room.type==="qc"?g.jobs.filter(j=>rapidEligible(j)).length:undefined,
     recoveryReturnWeek:room.type==="wellness"?wellnessService(g,room).returnWeek??undefined:undefined,
     arcadePairs:room.type==="arcade"?(room.gameLog?.length??0):undefined,
@@ -1426,7 +1559,7 @@ export function canBuyRoomDecor(g: Game, roomId: string, decorId: RoomDecorId, p
   const zoneIssue = decorZoneBlock(room.type, def);
   if (zoneIssue) return zoneIssue;
   if (def.tech && !hasTech(g, def.tech)) return `Richiede: ${techDef(def.tech).name}`;
-  if((def.tech==="ideazione"||def.tech==="benessere"||def.tech==="recupero"||def.tech==="socialita"||def.tech==="monitoraggio"||def.tech==="manutenzione"||def.tech==="tutoraggio"||def.tech==="didattica"||def.tech==="turni"||def.tech==="specializzazione"||def.tech==="ricevimento"||def.tech==="rapida"||def.tech==="affidabilita"||def.tech==="rinnovi"||def.tech==="selezione"||def.tech==="pause")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
+  if((def.tech==="partnership"||def.tech==="riserva"||def.tech==="ideazione"||def.tech==="benessere"||def.tech==="recupero"||def.tech==="socialita"||def.tech==="monitoraggio"||def.tech==="manutenzione"||def.tech==="tutoraggio"||def.tech==="didattica"||def.tech==="turni"||def.tech==="specializzazione"||def.tech==="ricevimento"||def.tech==="rapida"||def.tech==="affidabilita"||def.tech==="rinnovi"||def.tech==="selezione"||def.tech==="pause")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
   if ((room.decor?.length ?? 0) >= MAX_ROOM_DECOR) return `Spazio decori pieno (${MAX_ROOM_DECOR}/${MAX_ROOM_DECOR}).`;
   if (g.cash < def.cost) return `Liquidità insufficiente (serve ${euro(def.cost)}).`;
   if (pose !== undefined) {
@@ -1829,6 +1962,7 @@ export function removeGear(g: Game, roomId: string, index: number,confirmedIdeaI
   if(item.defId==="tabellone-turni")releaseBookings(next,roomId);
   if(item.defId==="analizzatore-rapido")delete room.rapidLane;
   if(item.defId==="autoverifica"){delete room.selfCheckQueued;delete room.selfCheckLeft;}
+  if(item.defId==="accumulatore"){delete room.reserveCharge;delete room.reserveTarget;}
   if(item.idea&&confirmedIdeaId!==item.idea.id)return g;
   postCash(next, "assetSale", Math.round(gearDef(item.defId).cost * item.level * 0.4));
   room.slots[index]!.item = null;
@@ -1907,6 +2041,9 @@ export function buyTech(g: Game, id: TechId) {
   if(id==="rinnovi"){
     const hq=next.rooms.find(r=>r.type==="hq");
     if(hq&&hq.slots.length===2)hq.slots.push({item:null});
+  }
+  if(id==="riserva"){
+    for(const p of next.rooms)if(p.type==="power")while(p.slots.length<3)p.slots.push({item:null});
   }
   if (id === "gmp") next.quality = clamp(next.quality + 4, 0, 100);
   pushLog(next, `Tecnica firmata: ${tech.name}.`, "good");
@@ -2027,6 +2164,10 @@ function useOf(g: Game, id: TechId) {
       return g.staff.some((s) => s.skill >= 4) ? null : "Forma qualcuno almeno ad abilità 4.";
     case "rinnovi":
       return g.renewalDelivered?null:"Consegna tutti i lotti di un rinnovo.";
+    case "partnership":
+      return (g.partnershipsCompleted??0)>0?null:"Completa un accordo a obiettivi in Sala incontri.";
+    case "riserva":
+      return g.reserveSustained?null:"Sostieni un reparto durante un picco con l’Accumulatore.";
     case "commerciale":
       return sellerOn(g) ? null : "Metti un commerciale in sala, in direzione.";
     case "campioni":
@@ -3165,6 +3306,167 @@ export function signRenewal(g:Game,id:string):Game|string{
 }
 export function reservedRenewal(j:Job){return !!j.renewalOf&&j.status==="queued"&&!!j.prefer&&j.prefer===j.reservedLine;}
 
+export const PARTNERSHIP_CLAUSE_LABEL:Record<PartnershipClause,string>={
+  zeroScrap:"Zero scarti (+8%)",
+  fastTrack:"Consegna accelerata (−3 sett., +10%)",
+  volume:"Volume esteso (+1 lotto, +12%)",
+};
+function partnershipTierFor(g:Game,taste:Tier):Tier{
+  const order:Tier[]=[taste,"premium","standard","pilota"];
+  for(const tier of order){
+    if(tier==="pilota"||deskLines(g,tier).length>0)return tier;
+  }
+  return "pilota";
+}
+export function meetingService(g:Game,room:Room){
+  const hasTable=room.slots.some(s=>s.item?.defId==="tavolo-negoziale");
+  const hasTerminal=room.slots.some((s,i)=>s.item?.defId==="terminale-accordi"&&gearOn(g,room.id,i));
+  const commercial=staffIn(g,room.id,"commercial").find(s=>!s.course&&!s.recovery&&g.staffMotion?.[s.id]?.state==="arrived")??null;
+  const hasDossierRack=roomDecorState(g,room).decor.includes("portafascicoli-clienti");
+  let reason:string|null=null;
+  if(room.type!=="meeting")reason="Seleziona una Sala incontri.";
+  else if(!roomOnline(g,room))reason="Collega la Sala incontri alla Direzione.";
+  else if(room.halt>0)reason="Sala in pausa.";
+  else if(!hasTable&&!hasTerminal)reason="Installa Tavolo negoziale e Terminale accordi.";
+  else if(!hasTable)reason="Installa il Tavolo negoziale.";
+  else if(!hasTerminal)reason="Installa o alimenta il Terminale accordi (1 kW).";
+  else if(!staffIn(g,room.id,"commercial").length)reason="Assegna un commerciale alla Sala incontri.";
+  else if(!commercial)reason="Attendi l’arrivo del commerciale in Sala incontri.";
+  return {
+    ready:!reason,
+    reason,
+    commercial,
+    hasTable,
+    hasTerminal,
+    hasDossierRack,
+    active:g.partnership?.status==="active"?g.partnership:null,
+    last:g.partnership??null,
+  };
+}
+export function partnershipProposals(g:Game,roomId:string){
+  const room=g.rooms.find(r=>r.id===roomId);
+  if(!room||room.type!=="meeting")return [];
+  return [...g.clients].sort((a,b)=>b.trust-a.trust||a.name.localeCompare(b.name)).map(client=>({
+    client,
+    tier:partnershipTierFor(g,client.taste),
+  }));
+}
+export type PartnershipQuote={
+  client:Client;
+  tier:Tier;
+  targetBatches:number;
+  dueWeeks:number;
+  dueWeek:number;
+  baseOrderPay:number;
+  milestoneBonus:number;
+  latePenalty:number;
+  meetingCost:number;
+  clauses:PartnershipClause[];
+  bonusPct:number;
+  block:string|null;
+};
+export function quotePartnership(g:Game,roomId:string,clientId:string,rawClauses:readonly PartnershipClause[]=[]):PartnershipQuote|string{
+  if(!hasTech(g,"partnership"))return "Sblocca Partnership.";
+  const room=g.rooms.find(r=>r.id===roomId&&r.type==="meeting");
+  if(!room)return "Seleziona una Sala incontri.";
+  const client=g.clients.find(c=>c.id===clientId);
+  if(!client)return "Cliente partner non trovato.";
+  const svc=meetingService(g,room);
+  const b=BALANCE.partnership;
+  const clauses=[...new Set(rawClauses.filter((c):c is PartnershipClause=>c==="zeroScrap"||c==="fastTrack"||c==="volume"))];
+  const tier=partnershipTierFor(g,client.taste);
+  const targetBatches=b.baseBatches+(clauses.includes("volume")?b.volumeExtraBatches:0);
+  const dueWeeks=Math.max(5,b.baseDueWeeks-(clauses.includes("fastTrack")?b.fastTrackCutWeeks:0)+(tier==="sterile"?2:tier==="premium"?1:0));
+  const baseOrderPay=BALANCE.contracts.pay[tier]*targetBatches;
+  const bonusPct=(hasMastery(g,"partnership")?b.masteryBonusPct:b.baseBonusPct)
+    +(clauses.includes("zeroScrap")?b.zeroScrapBonusPct:0)
+    +(clauses.includes("fastTrack")?b.fastTrackBonusPct:0)
+    +(clauses.includes("volume")?b.volumeBonusPct:0);
+  const milestoneBonus=Math.round(baseOrderPay*(bonusPct/100));
+  const latePenalty=clauses.includes("fastTrack")?b.fastTrackLatePenalty:b.baseLatePenalty;
+  const block=!svc.ready?svc.reason:svc.active?"C’è già un accordo di partnership attivo.":g.cash<b.meetingCost?"Liquidità insufficiente per avviare l’incontro.":null;
+  return {
+    client, tier, targetBatches, dueWeeks, dueWeek:g.week+dueWeeks,
+    baseOrderPay, milestoneBonus, latePenalty, meetingCost:b.meetingCost,
+    clauses, bonusPct, block,
+  };
+}
+export function signPartnership(g:Game,roomId:string,clientId:string,rawClauses:readonly PartnershipClause[]=[]):Game|string{
+  const quote=quotePartnership(g,roomId,clientId,rawClauses);
+  if(typeof quote==="string")return quote;
+  if(quote.block)return quote.block;
+  const next=structuredClone(g) as Game;
+  const id=nid(next,"prt");
+  const {client,tier,targetBatches,dueWeeks,dueWeek,baseOrderPay,milestoneBonus,latePenalty,meetingCost,clauses}=quote;
+  const mat=tier==="sterile"?{api:3,solvent:2,eccipient:2}:tier==="premium"?{api:3,solvent:2,eccipient:1}:{api:2,solvent:1,eccipient:1};
+  const offer:Offer={
+    id:nid(next,"o"),
+    contractKind:"routine",
+    client:client.name,
+    clientId:client.id,
+    title:"Partnership · "+client.name,
+    tier,
+    shape:"fornitura",
+    batches:targetBatches,
+    pay:baseOrderPay,
+    basePay:baseOrderPay,
+    api:mat.api,
+    solvent:mat.solvent,
+    eccipient:mat.eccipient,
+    vials:tier==="sterile"?4:0,
+    quality:BALANCE.contracts.quality[tier],
+    baseQuality:BALANCE.contracts.quality[tier],
+    expires:dueWeek,
+    dueWeeks,
+    clauses:{rush:clauses.includes("fastTrack"),tight:clauses.includes("zeroScrap"),penalty:false},
+    blurb:"Accordo a obiettivi firmato in Sala incontri.",
+    science:0,
+    processId:ensureProcess(next,client.id,client.name,tier).id,
+  };
+  postCash(next,"event",-meetingCost);
+  next.partnership={
+    id, roomId, clientId:client.id, clientName:client.name, tier,
+    targetBatches, delivered:0, scrapped:0, startWeek:next.week, dueWeek,
+    clauses:[...clauses], milestoneBonus, latePenalty, meetingCost, status:"active",
+  };
+  next.jobs.push({...newOrder(next,offer),partnershipId:id});
+  pushLog(next,`Partnership firmata con ${client.name}: ${targetBatches} lotti entro sett. ${dueWeek} (premio ${euro(milestoneBonus)}).`,"good");
+  markGoals(next);
+  return next;
+}
+export function dismissPartnershipSummary(g:Game):Game{
+  if(!g.partnership||g.partnership.status==="active")return g;
+  return {...g,partnership:null};
+}
+function settlePartnershipDeadline(g:Game){
+  const p=g.partnership;
+  if(!p||p.status!=="active")return;
+  const room=g.rooms.find(r=>r.id===p.roomId);
+  if(p.delivered>=p.targetBatches&&g.week<=p.dueWeek){
+    const zeroMiss=p.clauses.includes("zeroScrap")&&p.scrapped>0;
+    const bonus=zeroMiss?Math.round(p.milestoneBonus*BALANCE.partnership.zeroScrapFailKeep):p.milestoneBonus;
+    postCash(g,"batches",bonus);
+    g.stats.revenue+=bonus;
+    const client=g.clients.find(c=>c.id===p.clientId);
+    if(client)client.trust=clamp(client.trust+(hasMastery(g,"partnership")?BALANCE.partnership.masteryTrustGain:BALANCE.partnership.trustGain),0,100);
+    p.status="completed";
+    p.completedWeek=g.week;
+    g.partnershipsCompleted=(g.partnershipsCompleted??0)+1;
+    if(room)addFloating(`+${euro(bonus)} partnership`,"gold",room.c,room.r);
+    pushLog(g,`Partnership con ${p.clientName} completata! Premio obiettivi: ${euro(bonus)}${zeroMiss?" (ridotto per scarto)":""}.`,"good");
+    return;
+  }
+  if(g.week>p.dueWeek){
+    postCash(g,"penalties",-p.latePenalty);
+    const client=g.clients.find(c=>c.id===p.clientId);
+    if(client)client.trust=clamp(client.trust-BALANCE.partnership.trustLoss,0,100);
+    p.status="failed";
+    p.completedWeek=g.week;
+    if(room)addFloating(`Scadenza partnership`,"bad",room.c,room.r);
+    pushLog(g,`Partnership con ${p.clientName} scaduta: penale ${euro(p.latePenalty)}.`,"bad");
+  }
+}
+
 export function acceptOffer(g: Game, id: string) {
   const next = structuredClone(g) as Game;
   heal(next);
@@ -3997,6 +4299,9 @@ function produce(g: Game) {
       if (nextRandom(g, g.seq) < fail) {
         report.scrapped++;
         job.scrap += 1;
+        if (job.partnershipId && g.partnership?.id === job.partnershipId && g.partnership.status === "active") {
+          g.partnership.scrapped += 1;
+        }
         job.step = "reazione";
         learnProcess(g, job, false);
         g.quality = clamp(g.quality - 2, 0, 100);
@@ -4013,6 +4318,9 @@ function produce(g: Game) {
         } else pushLog(g, `Lotto ${job.client} fuori specifica.`, "bad");
       } else {
         job.done += 1;
+        if (job.partnershipId && g.partnership?.id === job.partnershipId && g.partnership.status === "active") {
+          g.partnership.delivered += 1;
+        }
         job.step = "reazione";
         learnProcess(g, job, true);
         g.stats.batches += 1;
@@ -4935,6 +5243,8 @@ export function tick(g: Game) {
   finishCourseReturns(next);
   finishRecoveryReturns(next);
   produce(next);
+  settlePartnershipDeadline(next);
+  updatePowerReserve(next);
   maintainLines(next);
   teachCourses(next);
   runRecoverySessions(next);
@@ -5171,7 +5481,10 @@ export function gearNote(id: string) {
     "console-appuntamenti":"Gestisce prenotazioni e durata delle sedute (1 kW). Richiede la Postazione recupero nella stessa stanza.",
     "tavolo-gioco":"Due posti di Officine Riviera per partite in pausa simultanea (0 kW): +8 morale (+12 con padronanza), 100 energia (115 con padronanza).",
     cabinato:"Postazione cooperativa di Officine Riviera (1 kW) per due colleghi in pausa simultanea: +8 morale (+12 con padronanza), 100 energia (115 con padronanza).",
+    "tavolo-negoziale":"Postazione per gli incontri con clienti partner in Sala incontri (0 kW). Richiede il Terminale accordi alimentato e un commerciale.",
+    "terminale-accordi":"Attiva la negoziazione di accordi a obiettivi con clausole selezionabili in Sala incontri (1 kW). Richiede il Tavolo negoziale.",
     "quadro-consumi":"Ordina le priorità elettriche delle stanze in sovraccarico (0 kW; +1 kW recuperato con padronanza). Il Simulatore resta sempre ultimo.",
+    accumulatore:"Riserva fino a 12 kW·sett. (18 con padronanza) ricaricandosi con potenza libera (3/4 kW·sett.) e protegge un reparto scelto fino a 6 kW (9 con padronanza) nei picchi.",
     "banco-riparazioni":"Richiede un operatore in Officina (1 kW): 1 intervento per settimana, 4.000 € di ricambi (prevenzione dopo 20 turni, 16 con padronanza).",
     "armadio-ricambi":"Dimezza il costo ricambi per intervento da 4.000 € a 2.000 € (0 kW).",
     "carrello-diagnostico":"Il tecnico dedica 4 passi al lavoro anziché 8 (0 kW), raggiungendo linee più lontane.",

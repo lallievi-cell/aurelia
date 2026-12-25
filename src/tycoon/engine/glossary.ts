@@ -35,6 +35,7 @@ export type GlossaryTermId =
   | "classi-contratto"
   | "tipi-contratto"
   | "rinnovo"
+  | "partnership"
   | "reputazione"
   | "mantenimento"
   | "finanza-quote"
@@ -46,6 +47,7 @@ export type GlossaryTermId =
   | "proposta-idee"
   // Campus ed energia (5)
   | "energia-kw"
+  | "riserva-elettrica"
   | "collegamento"
   | "livelli-stanza"
   | "tetto-personale"
@@ -515,6 +517,28 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     tip: "Non preoccuparti di queste sigle all’inizio: ti serviranno solo quando entrerai nella clinica avanzata e nel lancio globale.",
     numbers: "TMF obbligatorio per Fase III; IMP consuma 1 API/sett. in Fasi II/III; Logger GDP protegge la quota fino a prezzo 130 invece di 120.",
     related: ["pipeline", "finanza-quote"],
+  },
+  {
+    id: "partnership",
+    term: "Partnership (Sala incontri)",
+    aliases: ["Accordo a obiettivi", "Tavolo negoziale"],
+    category: "contratti",
+    summary: "Dopo Clienti ricorrenti puoi aprire la Sala incontri: un commerciale negozia con un cliente un accordo a obiettivi con clausole a scelta, separato dagli ordini ordinari in Sala contratti.",
+    example: "Scegliendo Zero scarti e Consegna accelerata il premio sale, ma devi consegnare tutto in meno tempo e senza errori per incassare il bonus pieno.",
+    tip: "Usa le partnership quando le linee e il QC sono stabili: il premio finale si somma al compenso dei lotti.",
+    numbers: "Costo incontro 6.000 €. Base: 3 lotti, premio +18% (+28% con padronanza), +6 fiducia (+9 con padronanza). Clausole: Zero scarti (+8%), Accelerata (−3 sett., +10%), Volume (+1 lotto, +12%).",
+    related: ["rinnovo", "reputazione", "classi-contratto"],
+  },
+  {
+    id: "riserva-elettrica",
+    term: "Riserva elettrica (Accumulatore)",
+    aliases: ["Accumulatore", "Picco di consumo"],
+    category: "campus",
+    summary: "Dopo Monitoraggio, l’Accumulatore occupa il terzo posto in Centralina: accumula la potenza elettrica libera nei turni tranquilli e la rilascia su un reparto scelto durante un picco di consumo.",
+    example: "Se accendi un nuovo reattore e la richiesta supera la rete, l’Accumulatore protegge il Laboratorio QC finché ha carica, evitando di bloccare i rilasci.",
+    tip: "Scegli un reparto critico da proteggere e ricorda di aumentare la capacità in Centralina prima che la riserva si scarichi.",
+    numbers: "Capacità 12 kW·sett. (18 con padronanza), ricarica 3 kW/sett. (4), erogazione massima 6 kW (9).",
+    related: ["energia-kw", "collegamento"],
   },
 ];
 

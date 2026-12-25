@@ -10,7 +10,9 @@ L'obiettivo di 41 stanze è subordinato alla verifica di attività distinte. Nes
 
 ## Cronologia delle regole
 
-## M4a.2 · Formazione condivisa
+## M4b.4 · Partnership e Riserva
+
+[Partnership e Riserva](implementation/M4b.4.md) completano M4b con due scelte strategiche distinte. La **Sala incontri** (`meeting`, 3×2, 55.000 €, richiede `rinnovi` → `partnership`) ospita **Tavolo negoziale** e **Terminale accordi** (1 kW) con un commerciale dedicato: il giocatore investe 6.000 € per negoziare un accordo a obiettivi con un cliente scelto, aggiungendo clausole facoltative (*Zero scarti*, *Corsia veloce*, *Volume esteso*) che alzano il premio (base +18%, +28% con padronanza; fiducia +6/+9) ma espongono a riduzione del 40% per scarto o penale ritardo. **Riserva** (dopo `monitoraggio`) apre il terzo posto in **Centralina** per l’**Accumulatore** (0 kW): immagazzina il surplus elettrico fino a 12 kW·sett. (+3 kW/sett.) e protegge un solo reparto scelto durante i picchi fino a 6 kW (18 / +4 / 9 con padronanza).
 
 [Recupero programmato e Socialità](implementation/M4b.3.md) aggiungono due servizi facoltativi per il personale. Il Centro benessere richiede Postazione recupero e Console appuntamenti (1 kW ciascuna) e consente di prenotare sedute da 1 o 2 settimane (4.000 €/8.000 €, 2.500 €/5.000 € con padronanza) che sottraggono temporaneamente il dipendente al servizio per ripristinarne energia e morale prima del rientro automatico. La Sala giochi ospita Tavolo da gioco (passivo, 0 kW) e Cabinato cooperativo (1 kW): entrambi servono due colleghi soltanto se le pause coincidono (+8 morale e 100 energia equivalente, +12 e 115 con padronanza), con registrazione sul Segnapunti e rientro separato; chi resta solo ripiega senza attesa su altre pause.
 

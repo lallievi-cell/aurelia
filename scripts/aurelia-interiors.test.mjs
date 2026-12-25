@@ -74,8 +74,8 @@ test("floor patterns are deterministic, bounded and never use world geometry",()
 
 import { ROOM_SIGN_CODES,roomSignPlan,roomSignCode } from "../src/tycoon/art/roomSignage.ts";
 test("room signage covers all existing types including welfare rooms, with opposite non-door walls",()=>{
-  assert.equal(Object.keys(ROOM_SIGN_CODES).length,27);
-  assert.equal(new Set(Object.values(ROOM_SIGN_CODES).map(x=>x[0])).size,27);
+  assert.equal(Object.keys(ROOM_SIGN_CODES).length,28);
+  assert.equal(new Set(Object.values(ROOM_SIGN_CODES).map(x=>x[0])).size,28);
   for(const type of Object.keys(ROOM_SIGN_CODES))assert.ok(roomSignCode(type).every(Boolean));
   assert.deepEqual(roomSignCode("canteen"),["MEN","MENSA"]);
   assert.deepEqual(roomSignCode("unknown"),["",""]);
@@ -175,9 +175,9 @@ test("M3.4d catalog vignettes fit the shell with compatible level-one equipment"
 });
 
 import { DECOR_CATALOG } from "../src/tycoon/engine/roomComfort.ts";
-test("all 45 catalog decor items fit room bounds, have real 3D relief, and never fall back to the generic poster",()=>{
-  assert.equal(DECOR_CATALOG.length,45);
-  const roomFor=zone=>zone==="wellness"?"wellness":zone==="arcade"?"arcade":zone==="qc"?"qc":zone==="warehouse"?"warehouse":zone==="hq"?"hq":zone==="hr"||zone==="cafe"?zone:zone==="pilot"?"pilot":zone==="classroom"?"classroom":zone==="power"?"power":["workshop","utility"].includes(zone)?"workshop":zone==="lounge"?"lounge":zone==="discovery"?"discovery":"hq";
+test("all 47 catalog decor items fit room bounds, have real 3D relief, and never fall back to the generic poster",()=>{
+  assert.equal(DECOR_CATALOG.length,47);
+  const roomFor=zone=>zone==="meeting"?"meeting":zone==="wellness"?"wellness":zone==="arcade"?"arcade":zone==="qc"?"qc":zone==="warehouse"?"warehouse":zone==="hq"?"hq":zone==="hr"||zone==="cafe"?zone:zone==="pilot"?"pilot":zone==="classroom"?"classroom":zone==="power"?"power":["workshop","utility"].includes(zone)?"workshop":zone==="lounge"?"lounge":zone==="discovery"?"discovery":"hq";
   const sig=obj=>{
     let count=0;
     obj.traverse(m=>{if(m.isInstancedMesh)count+=m.count;else if(m.isMesh)count+=1;});
@@ -195,7 +195,7 @@ test("all 45 catalog decor items fit room bounds, have real 3D relief, and never
   const fallbackSig=sig(posterObj);
   for(const item of DECOR_CATALOG){
     const o={roomType:roomFor(item.zone),width:9.6,depth:9.6,height:2,windows:false,occupied:[],
-      ideaStatus:"ready",recoveryReturnWeek:4,arcadePairs:3,rapidOrders:3,selfCheckWeeks:4,
+      ideaStatus:"ready",partnershipActive:true,reserveRatio:.8,recoveryReturnWeek:4,arcadePairs:3,rapidOrders:3,selfCheckWeeks:4,
       receiptSlots:[true,false],renewalDue:9,recruiting:true,missedCoffee:1,booked:true,extraDecor:[item.id]};
     if(item.placement==="floor"){
       const p=planRoomDecor(o).find(x=>x.ownedIndex===0);

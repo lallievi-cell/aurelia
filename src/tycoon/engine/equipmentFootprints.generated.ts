@@ -8,6 +8,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "rotors": 0
     }
   ],
+  "accumulatore": [
+    {
+      "width": 1.4,
+      "depth": 1.07,
+      "height": 1.47,
+      "rotors": 0
+    }
+  ],
   "agenda": [
     {
       "width": 1.41,
@@ -843,6 +851,22 @@ export const EQUIPMENT_FOOTPRINTS = {
       "width": 1.2,
       "depth": 1.45,
       "height": 0.81,
+      "rotors": 0
+    }
+  ],
+  "tavolo-negoziale": [
+    {
+      "width": 1.47,
+      "depth": 1.29,
+      "height": 1.25,
+      "rotors": 0
+    }
+  ],
+  "terminale-accordi": [
+    {
+      "width": 1.33,
+      "depth": 0.99,
+      "height": 1.44,
       "rotors": 0
     }
   ],

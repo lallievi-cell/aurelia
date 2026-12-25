@@ -15,6 +15,7 @@ const ROOM_MAT_COLOR: Partial<Record<string, { base: string; stripe: string; tac
   lounge: { base: "#b47353", stripe: "#f0e3c7" },
   wellness: { base: "#4f8b7e", stripe: "#e5efea" },
   arcade: { base: "#3b7a8c", stripe: "#f2c16b" },
+  meeting: { base: "#4f6f68", stripe: "#d4a85d" },
   classroom: { base: "#466a83", stripe: "#f0bc63" },
   canteen: { base: "#4d827a", stripe: "#e7bf77" },
   regulatory: { base: "#5f7d6e", stripe: "#c8a363" },
@@ -491,6 +492,38 @@ export function attachWallDecor(envelopeRoot: THREE.Group, o: RoomDecorOptions):
     };
 
     switch (p.kind) {
+      // === M4b.4 · C2 & I3 (2 items) ===
+      case "dossierRack": {
+        // Walnut & brass wall dossier rack with 3 angled colored folders highlighting active partnership.
+        frame(0.46, 0.36, 0.044, 0.022, M.linen, M.walnut);
+        box(0.40, 0.022, 0.092, 0, -0.10, 0.048, M.brass);
+        box(0.40, 0.022, 0.072, 0, 0.04, 0.040, M.walnut);
+        const folders: readonly [number, number, THREE.MeshStandardMaterial][] = [
+          [-0.12, -0.02, o.partnershipActive ? M.honey : M.sage],
+          [0.0, 0.09, o.partnershipActive ? M.teal : M.ivory],
+          [0.12, -0.02, o.partnershipActive ? M.mint : M.slate],
+        ];
+        for (const [fx, fy, fmat] of folders) {
+          box(0.10, 0.14, 0.026, fx, fy, 0.036, fmat, -0.08, 0, 0);
+          box(0.06, 0.022, 0.010, fx, fy + 0.045, 0.052, M.ivory);
+        }
+        sph(0.022, 0.17, 0.13, 0.036, o.partnershipActive ? M.ledMint : M.ledHoney);
+        break;
+      }
+      case "reserveGauge": {
+        // Brushed steel battery telemetry wall panel with 5 segmented LED bars proportional to reserveRatio.
+        frame(0.44, 0.38, 0.048, 0.024, M.navy, M.steel);
+        box(0.36, 0.032, 0.016, 0, 0.135, 0.026, M.brass);
+        const lit = Math.max(0, Math.min(5, Math.round((o.reserveRatio ?? 0) * 5)));
+        for (let i = 0; i < 5; i++) {
+          const y = -0.11 + i * 0.054;
+          const active = i < lit;
+          const mat = !active ? M.slate : lit <= 1 ? M.ledRed : lit <= 2 ? M.ledHoney : M.ledMint;
+          box(0.26, 0.036, 0.018, -0.02, y, 0.028, mat);
+        }
+        for (const sy of [-0.08, 0.08]) cyl(0.022, 0.022, 0.020, 0.14, sy, 0.026, M.iron, Math.PI / 2, 0, 0, 12);
+        break;
+      }
       // === M4b.3 · S6 & S8 (6 items) ===
       case "privacyScreen": {
         // 3 hinged oak-framed sage acoustic panels angled in a real 3D zigzag.

@@ -29,6 +29,8 @@ export const PRODUCTION_ASSETS={
  "console-appuntamenti":{room:"wellness",name:"Console appuntamenti",maxLevel:1},
  "tavolo-gioco":{room:"arcade",name:"Tavolo da gioco",maxLevel:1},
  "cabinato":{room:"arcade",name:"Cabinato cooperativo",maxLevel:1},
+ "tavolo-negoziale":{room:"meeting",name:"Tavolo negoziale",maxLevel:1},
+ "terminale-accordi":{room:"meeting",name:"Terminale accordi",maxLevel:1},
  "reattore-gmp":{room:"plant",name:"Reattore GMP",maxLevel:3},
  bioreattore:{room:"sterile",name:"Bioreattore",maxLevel:3},
  isolatore:{room:"sterile",name:"Isolatore",maxLevel:1},
@@ -50,6 +52,7 @@ export const PRODUCTION_ASSETS={
  scaffale:{room:"warehouse",name:"Scaffale",maxLevel:3},
  freezer:{room:"cold",name:"Freezer",maxLevel:3},
  "quadro-consumi":{room:"power",name:"Quadro consumi",maxLevel:1},
+ accumulatore:{room:"power",name:"Accumulatore",maxLevel:1},
  "banco-riparazioni":{room:"workshop",name:"Banco riparazioni",maxLevel:1},
  "armadio-ricambi":{room:"workshop",name:"Armadio ricambi",maxLevel:1},
  "carrello-diagnostico":{room:"workshop",name:"Carrello diagnostico",maxLevel:1},
@@ -1375,6 +1378,82 @@ function arcadeCabinet(k:ProductionKit){
  k.box(1.28,.12,.04,0,1.80,.21,"gold");
  k.status(.58,1.80,.24);
 }
+function negotiationTable(k:ProductionKit){
+ k.base(1.72,1.28);
+ // Brass trestle legs and crossbar under walnut conference table.
+ for(const x of [-.56,.56]){
+  k.box(.08,.64,.56,x,.44,0,"gold");
+  k.box(.12,.06,.74,x,.15,0,"graphite");
+ }
+ k.box(1.18,.07,.10,0,.34,0,"graphite");
+ // Beveled walnut table top + inlaid brass trim strip.
+ k.box(1.56,.09,.96,0,.78,0,"wood");
+ k.box(1.40,.018,.045,0,.832,0,"gold");
+ // Two facing upholstered teal chairs.
+ for(const z of [-.56,.56]){
+  const dir=z>0?1:-1;
+  k.box(.48,.07,.38,0,.48,z,"teal");
+  k.box(.48,.36,.07,0,.67,z+dir*.16,"teal");
+  for(const lx of [-.18,.18])k.cyl(.026,.34,lx,.31,z,"graphite");
+ }
+ // Dossier binders, pens & ceramic coffee cups on the tabletop.
+ k.box(.32,.045,.24,-.38,.85,-.18,"ivory");
+ k.box(.30,.045,.22,.38,.85,.18,"teal");
+ k.box(.18,.012,.22,-.38,.876,-.18,"gold");
+ for(const [cx,cz] of [[-.56,.22],[.56,-.22]] as const){
+  k.cyl(.05,.075,cx,.865,cz,"ivory");
+  k.cyl(.038,.012,cx,.904,cz,"graphite");
+ }
+ // Central architectural brass lamp bringing silhouette cleanly into [1.3, 1.6].
+ k.cyl(.08,.04,0,.845,0,"graphite");
+ k.cyl(.024,.56,0,1.14,0,"gold");
+ k.cyl(.18,.09,0,1.44,0,"teal");
+ k.box(.24,.035,.12,0,1.39,0,"lamp");
+ k.status(.66,.86,.36);
+}
+function agreementsTerminal(k:ProductionKit){
+ k.base(1.56,1.14);
+ // Dark slate pedestal base + brass accent plinth.
+ k.box(1.22,.16,.86,0,.20,0,"graphite");
+ k.box(1.16,.05,.80,0,.30,0,"gold");
+ // Twin upright teal kiosk body with front document tray.
+ k.box(1.06,.86,.58,0,.75,-.06,"teal");
+ k.box(.90,.06,.30,0,.76,.32,"ivory");
+ k.box(.54,.035,.20,-.12,.80,.32,"wood");
+ k.box(.24,.04,.16,.28,.80,.32,"steel");
+ // Slanted consultation header + live telemetry screen.
+ k.box(1.14,.62,.42,0,1.34,-.10,"graphite");
+ k.box(1.00,.48,.04,0,1.36,.12,"screen");
+ // Three illuminated clause bars beside screen frame.
+ for(let i=0;i<3;i++)k.box(.12,.08,.035,.48,1.22+i*.13,.13,i===0?"gold":i===1?"bag":"teal");
+ // Brass crown rail + side badge slots + status lamp.
+ k.box(1.20,.08,.46,0,1.68,-.10,"gold");
+ for(const x of [-.56,.56])k.box(.08,.56,.36,x,.75,-.06,"steel");
+ k.status(-.48,1.68,.16);
+}
+function batteryReserve(k:ProductionKit){
+ k.base(1.64,1.24);
+ // Heavy industrial plinth & bolted frame.
+ k.box(1.48,.16,1.02,0,.20,0,"graphite");
+ k.box(1.36,1.26,.82,0,.90,-.04,"steel");
+ // Side cooling fin stacks.
+ for(const sx of [-.72,.72]){
+  for(let i=0;i<4;i++)k.box(.07,1.06,.12,sx,.90,-.32+i*.20,"graphite");
+ }
+ // Dual copper/brass vertical busbars flanking the charge bay.
+ for(const bx of [-.52,.52])k.box(.08,1.10,.08,bx,.92,.40,"gold");
+ // 6 segmented glowing emerald/teal charge cells behind protective window.
+ k.box(.90,1.00,.06,0,.92,.38,"graphite");
+ for(let i=0;i<6;i++){
+  const y=.54+i*.155;
+  k.box(.74,.105,.045,0,y,.415,i<4?"bag":"teal");
+ }
+ // Top crown conduit manifold & safety beacon.
+ k.box(1.42,.12,.90,0,1.58,-.04,"graphite");
+ k.box(.48,.09,.36,-.34,1.68,-.04,"gold");
+ k.cyl(.08,.12,.36,1.70,-.04,"steel");
+ k.status(.56,1.68,.38);
+}
 export function createProductionAsset(id:ProductionAssetId,level=1,matKey?:MatKey):StarterAsset{
  const k=new ProductionKit(),n=Number.isFinite(level)?Math.max(1,Math.min(PRODUCTION_ASSETS[id].maxLevel,Math.floor(level))):1;
  switch(id){
@@ -1382,11 +1461,14 @@ export function createProductionAsset(id:ProductionAssetId,level=1,matKey?:MatKe
  case "armadio-ricambi":spares(k);break;
  case "carrello-diagnostico":diagnosticCart(k);break;
  case "quadro-consumi":switchboard(k);break;
+ case "accumulatore":batteryReserve(k);break;
  case "angolo-lettura":readingCorner(k);break;case "lavagna-idee":ideaBoard(k);break;case "smistatore":sorter(k);break;case "analizzatore-rapido":rapidAnalyzer(k);break;case "autoverifica":selfCheckUnit(k);break;case "carrello-compatto":compactCart(k);break;case "carrello-modulare":modularCart(k);break;case "archivio-ricerca":researchArchive(k);break;case "pianificatore":arrivalPlanner(k);break;
  case "postazione-recupero":recoveryPod(k);break;
  case "console-appuntamenti":appointmentConsole(k);break;
  case "tavolo-gioco":gameTable(k);break;
  case "cabinato":arcadeCabinet(k);break;
+ case "tavolo-negoziale":negotiationTable(k);break;
+ case "terminale-accordi":agreementsTerminal(k);break;
  case "agenda":case "agenda":renewalDesk(k);break;
  case "colloqui":case "colloqui":recruitment(k,false);break;
  case "candidature":recruitment(k,true);break;

@@ -10,6 +10,21 @@ export const BALANCE = {
     socialBaseRecovery: 100, socialMasteryRecovery: 115,
     socialBaseMorale: 8, socialMasteryMorale: 12,
   },
+  reserve: {
+    baseMaxCharge: 12, masteryMaxCharge: 18,
+    baseChargeRate: 3, masteryChargeRate: 4,
+    baseDrawCap: 6, masteryDrawCap: 9,
+  },
+  partnership: {
+    meetingCost: 6_000,
+    baseBatches: 3, volumeExtraBatches: 1,
+    baseDueWeeks: 12, fastTrackCutWeeks: 3,
+    baseBonusPct: 18, masteryBonusPct: 28,
+    zeroScrapBonusPct: 8, fastTrackBonusPct: 10, volumeBonusPct: 12,
+    zeroScrapFailKeep: 0.6,
+    baseLatePenalty: 12_000, fastTrackLatePenalty: 20_000,
+    trustGain: 6, masteryTrustGain: 9, trustLoss: 6,
+  },
   research: { baseScience:1, analyzerSciencePerLevel:0.35, curiousScience:1.15, discoveryMastery:1.12, platformScience:0.25, baseProjectWork:0.45, analyzerProjectPerLevel:0.2, curiousProject:1.08, productionExperience:0.4 },
   foundation: { cash: 2_400_000, reputation: 46, quality: 42, power: 6 },
   production: {

@@ -14,7 +14,7 @@
 
 Le 69 attrezzature comprendono già mobili funzionali. I 46 oggetti aggiuntivi sono contati a parte e una sola volta. Le finiture e le varianti di colore non contano come oggetti. Se due proposte finiscono per svolgere lo stesso lavoro, unirle e aggiornare i totali.
 
-**Avanzamento M4b.3** · Implementati R2, S3, I1, I2, [S1 e S2](implementation/M4a.2.md), [P2 e S4](implementation/M4a.3.md), [S5 e S7](implementation/M4a.4.md), [C1](implementation/M4a.5.md), [L2](implementation/M4b.1.md), [Q2 e Q4](implementation/M4b.2.md), [S6 e S8](implementation/M4b.3.md). La tabella sopra conserva la base M3.4i. Lo stato corrente è nell’[inventario](CONTENT_INVENTORY.md). Restano 30 tecnologie proposte. Seguono C2 Partnership e I3 Riserva. Resta da confrontare il bilanciamento economico delle scelte M4 nelle partite lunghe.
+**Avanzamento M4b.4** · Implementati R2, S3, I1, I2, [S1 e S2](implementation/M4a.2.md), [P2 e S4](implementation/M4a.3.md), [S5 e S7](implementation/M4a.4.md), [C1](implementation/M4a.5.md), [L2](implementation/M4b.1.md), [Q2 e Q4](implementation/M4b.2.md), [S6 e S8](implementation/M4b.3.md), [C2 e I3](implementation/M4b.4.md). La tabella sopra conserva la base M3.4i. Lo stato corrente è nell’[inventario](CONTENT_INVENTORY.md). Restano 28 tecnologie proposte. La fase M4b è completata: segue M5a (`R3` e `R4`). Resta da confrontare il bilanciamento economico delle scelte M4 nelle partite lunghe.
 
 ## Ordine di lavoro
 

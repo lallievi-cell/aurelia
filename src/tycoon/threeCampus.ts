@@ -133,6 +133,7 @@ const ROOM_THEMES: Record<
   hr: {floor:0xe9d6bb,wall:0x406879,accent:0xb2d9d4,trim:0x935e37,name:"Ufficio personale",grade:"AREA PERSONALE",motif:"office"},
   cafe: {floor:0xf7dfb4,wall:0xa55239,accent:0xf3b754,trim:0x743c26,name:"Caffetteria",grade:"AREA PERSONALE",motif:"office"},
   wellness: {floor:0xe5efea,wall:0x4f8b7e,accent:0x7cc4b5,trim:0x2a5e58,name:"Centro benessere",grade:"AREA PERSONALE",motif:"office"},
+  meeting: {floor:0xebe1cf,wall:0x2d5b54,accent:0xc89a3b,trim:0x6d4a2f,name:"Sala incontri",grade:"PARTNERSHIP",motif:"office"},
   arcade: {floor:0xf2e4ce,wall:0x3b7a8c,accent:0xe69c5d,trim:0x2d4b5e,name:"Sala giochi",grade:"AREA PERSONALE",motif:"office"},
   workshop: { floor: 0x909795, wall: 0x245359, accent: 0xe7a446, trim: 0xe57938, name: "Officina manutenzione", grade: "SERVIZI", motif: "hazard" },
   power: { floor: 0x334155, wall: 0x1f3035, accent: 0xf59e0b, trim: 0xef4444, name: "Centrale Elettrica & UPS", grade: "UTILITIES 400V", motif: "power" },
@@ -2287,7 +2288,7 @@ export class ThreeCampus {
     }else{
     const {width:benchW,depth:benchD,x:benchX,z:benchZ}=bench;
     const benchH = 0.48;
-    const familyWarm = room.type === "lounge" || room.type === "wellness" || room.type === "arcade" || room.type === "classroom" || room.type === "hr" || room.type === "cafe" || room.type === "canteen" || room.type === "regulatory";
+    const familyWarm = room.type === "meeting" || room.type === "lounge" || room.type === "wellness" || room.type === "arcade" || room.type === "classroom" || room.type === "hr" || room.type === "cafe" || room.type === "canteen" || room.type === "regulatory";
     const bodyCol = familyWarm ? 0xb78c62 : room.type === "power" || room.type === "water" ? 0x6f8486 : 0xc8d4d2;
     const bodyMetal = familyWarm ? 0 : room.type === "power" || room.type === "water" ? 0.25 : 0.32;
     const bodyRough = familyWarm ? 0.78 : 0.56;
@@ -2386,6 +2387,19 @@ export class ThreeCampus {
             rig.root.position.set(.17,0,.437).applyMatrix4(desk.matrix);
             rig.root.rotation.y=desk.rotation.y+Math.PI;
             rig.root.userData.interview=visitor.id;
+            roomRoot.add(rig.root);
+          }
+        }
+        if(room.type==="meeting"&&slot.item.defId==="tavolo-negoziale"&&!isGearOff){
+          const partner=game.partnership?.status==="active"&&game.partnership.roomId===room.id?game.partnership:null;
+          const desk=roomRoot.children[objectStart];
+          if(partner&&desk){
+            const rig=createStaffRig("commercial","partner-"+partner.clientId,"campus",partner.clientName);
+            poseSeatedStaff(rig,"lesson",.44*EQUIPMENT_WORLD_SCALE,1,0,true);
+            desk.updateMatrix();
+            rig.root.position.set(0,0,.48).applyMatrix4(desk.matrix);
+            rig.root.rotation.y=desk.rotation.y+Math.PI;
+            rig.root.userData.partner=partner.id;
             roomRoot.add(rig.root);
           }
         }
