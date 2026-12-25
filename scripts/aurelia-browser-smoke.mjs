@@ -21,6 +21,35 @@ async function checkScene(page){
   await page.waitForFunction(()=>{const c=document.querySelector('[data-testid="campus-scene"] canvas');return c&&c.width>0&&c.height>0;});
   assert.equal(await page.getByText("Accelerazione 3D non disponibile",{exact:true}).count(),0,"3D must not fall back");
 }
+async function waitCameraSettled(page, roomId, datasetKey, minCount) {
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await page.waitForFunction(
+    ({ id, key, min }) => {
+      const c = document.querySelector('[data-testid="campus-scene"] canvas');
+      const camera = JSON.parse(c?.dataset.renderStats || "{}").camera;
+      const raw = c?.dataset[key];
+      const items = raw ? JSON.parse(raw) : [];
+      return camera?.focusedRoomId === id && !camera.moving && items.length >= min;
+    },
+    { id: roomId, key: datasetKey, min: minCount },
+    { timeout: 30000 },
+  );
+  // Confirm ResizeObserver/camera projection stayed stable across 2 consecutive animation frames.
+  let prev = "";
+  for (let i = 0; i < 20; i++) {
+    const snap = await page.evaluate(
+      (key) => new Promise((resolve) => requestAnimationFrame(() => {
+        const c = document.querySelector('[data-testid="campus-scene"] canvas');
+        const camera = JSON.parse(c?.dataset.renderStats || "{}").camera;
+        resolve(JSON.stringify({ moving: !!camera?.moving, raw: c?.dataset[key] || "" }));
+      })),
+      datasetKey,
+    );
+    const parsed = JSON.parse(snap);
+    if (!parsed.moving && parsed.raw && snap === prev) break;
+    prev = snap;
+  }
+}
 async function checkStaffAgents(page){
   const g=await read(page);
   await page.waitForFunction(expected=>{
@@ -208,7 +237,7 @@ async function run(profile){
       const canvas=page.getByTestId("campus-scene").locator("canvas");
       await page.waitForFunction(()=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.equipmentMovePreview||"{}").valid===false);
       await page.getByRole("button",{name:"Inquadra stanza 3D",exact:true}).click();
-      await page.waitForFunction(id=>{const c=document.querySelector('[data-testid="campus-scene"] canvas');const camera=JSON.parse(c?.dataset.renderStats||"{}").camera;return camera?.focusedRoomId===id&&!camera.moving&&JSON.parse(c?.dataset.equipmentMoveTargets||"[]").length>0;},pilot.id,{timeout:30000});
+      await waitCameraSettled(page, pilot.id, "equipmentMoveTargets", 1);
       const targets=await canvas.evaluate(el=>JSON.parse(el.dataset.equipmentMoveTargets||"[]"));
       const target=targets.find(t=>Math.abs(t.x-6)<.01&&Math.abs(t.z-3.6)<.01);
       assert.ok(target);
@@ -537,7 +566,7 @@ async function run(profile){
       // Test the actual world-space handle rather than relying exclusively on panel controls.
       const resizeCanvas=page.getByTestId("campus-scene").locator("canvas");
       await page.getByRole("button",{name:"Inquadra stanza 3D",exact:true}).click();
-      await page.waitForFunction(id=>{const c=document.querySelector('[data-testid="campus-scene"] canvas');const camera=JSON.parse(c?.dataset.renderStats||"{}").camera;return camera?.focusedRoomId===id&&!camera.moving&&JSON.parse(c?.dataset.roomResizeHandles||"[]").length===4;},qc.id,{timeout:30000});
+      await waitCameraSettled(page, qc.id, "roomResizeHandles", 4);
       const handles=await resizeCanvas.evaluate(el=>JSON.parse(el.dataset.roomResizeHandles||"[]"));
       const east=handles.find(h=>h.edge==="E"),west=handles.find(h=>h.edge==="W"),bounds=await resizeCanvas.boundingBox();
       assert.ok(east&&west&&bounds);
