@@ -250,6 +250,7 @@ export class ThreeCampus {
   private equipmentMovePointer:number|null=null;
   private equipmentMoveGhost:ReturnType<typeof createEquipmentPreview>|null=null;
   private equipmentMoveFootprint:THREE.Mesh<THREE.PlaneGeometry,THREE.MeshBasicMaterial>|null=null;
+  private equipmentMoveArrow:THREE.Mesh<THREE.ShapeGeometry,THREE.MeshBasicMaterial>|null=null;
   private equipmentMoveGhostKey="";
   private equipmentMoveGroup=new THREE.Group();
   private equipmentMotionGroup=new THREE.Group();
@@ -1255,6 +1256,7 @@ export class ThreeCampus {
       this.equipmentMoveDraft=null;this.equipmentMovePointer=null;
       this.equipmentMoveGhost?.dispose();this.equipmentMoveGhost=null;
       if(this.equipmentMoveFootprint){this.equipmentMoveFootprint.geometry.dispose();this.equipmentMoveFootprint.material.dispose();this.equipmentMoveFootprint=null;}
+      if(this.equipmentMoveArrow){this.equipmentMoveArrow.geometry.dispose();this.equipmentMoveArrow.material.dispose();this.equipmentMoveArrow=null;}
       this.equipmentMoveGroup.clear();this.equipmentMoveGhostKey="";
       delete this.renderer.domElement.dataset.equipmentMovePreview;delete this.renderer.domElement.dataset.equipmentMoveTargets;this.frameDirty=true;return;
     }
@@ -1265,11 +1267,15 @@ export class ThreeCampus {
     if(this.equipmentMoveGhostKey!==key){
       this.equipmentMoveGhost?.dispose();
       if(this.equipmentMoveFootprint){this.equipmentMoveFootprint.geometry.dispose();this.equipmentMoveFootprint.material.dispose();}
+      if(this.equipmentMoveArrow){this.equipmentMoveArrow.geometry.dispose();this.equipmentMoveArrow.material.dispose();}
       this.equipmentMoveGroup.clear();
       this.equipmentMoveGhost=createEquipmentPreview(item.defId,item.mat,!block,item.level);
       this.equipmentMoveGroup.add(this.equipmentMoveGhost.root);
       this.equipmentMoveFootprint=new THREE.Mesh(new THREE.PlaneGeometry(size.width,size.depth),new THREE.MeshBasicMaterial({color:block?0xce554e:0x35b478,transparent:true,opacity:.38,side:THREE.DoubleSide,depthWrite:false,toneMapped:false}));
       this.equipmentMoveFootprint.rotation.x=-Math.PI/2;this.equipmentMoveFootprint.position.y=.025;this.equipmentMoveGroup.add(this.equipmentMoveFootprint);
+      const arrowShape=new THREE.Shape();arrowShape.moveTo(-.22,0);arrowShape.lineTo(.22,0);arrowShape.lineTo(0,.34);arrowShape.closePath();
+      this.equipmentMoveArrow=new THREE.Mesh(new THREE.ShapeGeometry(arrowShape),new THREE.MeshBasicMaterial({color:block?0xb53b35:0x1a7c52,side:THREE.DoubleSide,depthWrite:false,toneMapped:false}));
+      this.equipmentMoveArrow.rotation.x=Math.PI/2;this.equipmentMoveArrow.position.set(0,.032,size.depth/2+.06);this.equipmentMoveGroup.add(this.equipmentMoveArrow);
       this.equipmentMoveGhostKey=key;
     }
     this.equipmentMoveGroup.position.set((room.c-this.cols/2)*TILE_SIZE+draft.pose.x,.16,(room.r-this.rows/2)*TILE_SIZE+draft.pose.z);

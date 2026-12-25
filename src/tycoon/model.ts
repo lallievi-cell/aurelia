@@ -1547,7 +1547,7 @@ export function adjustRoomResize(g:Game,room:Room,previous:RoomResizeTarget,edge
  if(next.c>=room.c+room.w||next.c+next.w<=room.c||next.r>=room.r+room.h||next.r+next.h<=room.r)return previous;
  return next.c===previous.c&&next.r===previous.r&&next.w===previous.w&&next.h===previous.h?previous:next;
 }
-export function roomResizeAvailable(g:Game,room:Room){return manualEquipmentRoom(g,room);}
+export function roomResizeAvailable(g:Game,room:Room){return g.layoutVersion===2&&(room.type==="pilot"||room.type==="qc");}
 type ResizeQuote={cost:number;upkeep:number;added:number;removed:number;stations:number;block:string|null};
 function planRoomResize(g:Game,id:string,target:RoomResizeTarget):{quote:ResizeQuote;candidate:Game|null}{
  const old=g.rooms.find(r=>r.id===id);

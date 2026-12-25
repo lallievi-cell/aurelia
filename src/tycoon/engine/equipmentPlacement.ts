@@ -120,7 +120,7 @@ export function equipmentCirculationQuote(g:Game,roomId:string,edit?:{index:numb
  return auditInteriorCirculation(bounds,start,stations);
 }
 
-export function manualEquipmentRoom(g:Game,room:Room){return g.layoutVersion===2&&(room.type==="pilot"||room.type==="qc");}
+export function manualEquipmentRoom(g:Game,room:Room){return g.layoutVersion===2&&room.slots.length>0;}
 export function hasManualEquipment(room:Room){return room.slots.some(s=>!!s.item?.floorPose);}
 export function checkedEquipmentLayout(room:Room){return !!room.qcFlexibleStations||hasManualEquipment(room); }
 /** Initial editor preserves the installation pads of empty legacy slots.
