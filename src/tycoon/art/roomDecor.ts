@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { batchStaticTree } from "./staticBatch.ts";
 import { WALL_THICKNESS } from "../engine/wallPlan.ts";
 import { planRoomDecor, planWallDecor, type RoomDecorOptions } from "../engine/decorPlan.ts";
+import type { RoomDecorId } from "../engine/roomComfort.ts";
 export * from "../engine/decorPlan.ts";
 
 const FLOOR = 0.16;
@@ -1156,4 +1157,60 @@ export function attachWallDecor(envelopeRoot: THREE.Group, o: RoomDecorOptions):
     count++;
   }
   return count;
+}
+
+/** Build a translucent tinted 3D ghost preview for dragging floor decor in the scene. */
+export function createFloorDecorPreview(
+  decorId: RoomDecorId,
+  roomType: string,
+  valid: boolean,
+): { root: THREE.Group; dispose(): void } | null {
+  const { floorProps } = createRoomDecor({
+    roomType,
+    width: 4,
+    depth: 4,
+    height: 2,
+    occupied: [],
+    windows: false,
+    extraDecor: [decorId],
+    manualPoses: { 0: { x: 2, z: 2, turn: 0 } },
+  });
+  const target = floorProps.find((p) => p.userData.ownedIndex === 0);
+  if (!target) return null;
+  target.position.set(0, 0, 0);
+  target.rotation.set(0, 0, 0);
+  const ownedGeos = new Set<THREE.BufferGeometry>();
+  const ownedMats = new Set<THREE.Material>();
+  const tint = new THREE.Color(valid ? 0x2f9869 : 0xc95e58);
+  target.traverse((node) => {
+    if (node instanceof THREE.Mesh) {
+      node.castShadow = false;
+      node.receiveShadow = false;
+      ownedGeos.add(node.geometry);
+      const cloneMat = (m: THREE.Material) => {
+        const next = m.clone();
+        if (next instanceof THREE.MeshStandardMaterial) {
+          next.transparent = true;
+          next.opacity = 0.72;
+          next.emissive.copy(tint);
+          next.emissiveIntensity = 0.35;
+          next.depthWrite = false;
+        }
+        ownedMats.add(next);
+        return next;
+      };
+      node.material = Array.isArray(node.material) ? node.material.map(cloneMat) : cloneMat(node.material);
+    }
+  });
+  const root = new THREE.Group();
+  root.name = "aurelia-decor-move-ghost";
+  root.add(target);
+  return {
+    root,
+    dispose() {
+      ownedGeos.forEach((g) => g.dispose());
+      ownedMats.forEach((m) => m.dispose());
+      root.clear();
+    },
+  };
 }

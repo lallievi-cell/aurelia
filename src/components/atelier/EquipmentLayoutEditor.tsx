@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { AlertTriangle, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Move, RotateCcw, RotateCw } from "lucide-react";
 import { moveEquipment,installGear,resetEquipmentLayout,gearDef,euro,type Game,type Room,type MatKey } from "@/tycoon/model";
-import { equipmentPose,localRoomBounds,roomDoorReservation,equipmentDraftBlock,equipmentDraftGame,hasManualEquipment,equipmentCirculationQuote,snapEquipmentPose } from "@/tycoon/engine/equipmentPlacement";
+import { equipmentPose,localRoomBounds,roomDoorReservation,equipmentDraftBlock,equipmentDraftGame,hasManualEquipment,manualFloorDecorObstacles,equipmentCirculationQuote,snapEquipmentPose } from "@/tycoon/engine/equipmentPlacement";
 import { campusNavigation } from "@/tycoon/engine/navigation";
 import { equipmentFootprint } from "@/tycoon/engine/equipmentFootprints";
 import { rotatedFloorBounds,ROOM_TILE_SIZE,type FloorPose } from "@/tycoon/engine/interiorGeometry";
@@ -88,6 +88,7 @@ export function EquipmentLayoutEditor({game,room,index,apply,draft,onDraft,insta
      <text x={(door.minX+door.maxX)/2} y={(door.minZ+door.maxZ)/2+.09} fontSize=".26" fontWeight="700" textAnchor="middle" fill="#6b4b14">Porta</text>
     </g>}
     {route?.routes.map(r=>r.route&&<polyline key={r.id} points={r.route.map(p=>p.x+","+p.z).join(" ")} fill="none" stroke="#228157" strokeWidth=".065" strokeDasharray=".14 .09" strokeLinecap="round" pointerEvents="none"/>)}
+    {manualFloorDecorObstacles(room).map(o=><rect key={o.id} x={o.bounds.minX} y={o.bounds.minZ} width={o.bounds.maxX-o.bounds.minX} height={o.bounds.maxZ-o.bounds.minZ} rx=".05" fill="#6f8e70" fillOpacity=".7" stroke="#3f5940" strokeWidth=".035" pointerEvents="none"/>)}
     {previewRoom.slots.map((slot,i)=>{
      const p=i===index?pose:equipmentPose(room,i,navDoor);
      const size=slot.item?equipmentFootprint(slot.item.defId,slot.item.level):{width:1.5,depth:1.5};

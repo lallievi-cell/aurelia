@@ -11,6 +11,9 @@ import { DecorPortrait } from "./atelier/DecorPortrait";
 import { hasLineRoutes } from "@/tycoon/engine/lineRoutes";
 import { EquipmentLayoutEditor } from "./atelier/EquipmentLayoutEditor";
 import { manualEquipmentRoom,equipmentPose,snapEquipmentPose,type EquipmentMoveDraft } from "@/tycoon/engine/equipmentPlacement";
+import { isFloorDecorPose,isWallDecorPose,wallDecorCandidates } from "@/tycoon/engine/decorPlan";
+import { nearestWallCandidate,snapDecorPose,type DecorMoveDraft } from "@/tycoon/engine/decorPlacement";
+import { roomDecorLayout } from "@/tycoon/model";
 import { campusNavigation } from "@/tycoon/engine/navigation";
 import type { FloorPose } from "@/tycoon/engine/interiorGeometry";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -252,12 +255,15 @@ export function AureliaGame() {
   const [slotSelection,setSlotSelection]=useState<{roomId:string;index:number;fromScene:boolean;occupied:boolean}|null>(null);
   const [equipmentPreview,setEquipmentPreview]=useState<EquipmentPreview|null>(null);
   const [equipmentMoveDraft,setEquipmentMoveDraft]=useState<EquipmentMoveDraft|null>(null);
+  const [decorMoveDraft,setDecorMoveDraft]=useState<DecorMoveDraft|null>(null);
   const [resizeDraft,setResizeDraft]=useState<RoomResizeDraft|null>(null);
   const slotRoom=game?.rooms.find(r=>r.id===roomId);
   const activeSlot=slotSelection&&slotSelection.roomId===roomId&&slotRoom?.slots[slotSelection.index]&&!!slotRoom.slots[slotSelection.index]?.item===slotSelection.occupied?slotSelection.index:null;
   useEffect(()=>{if(slotSelection&&(activeSlot===null||tab!=="map"))setSlotSelection(null);},[slotSelection,activeSlot,tab]);
   const activeEquipmentMove=equipmentMoveDraft&&equipmentMoveDraft.roomId===roomId&&equipmentMoveDraft.index===activeSlot&&tab==="map"&&slotRoom?.slots[equipmentMoveDraft.index]&&!!slotRoom.slots[equipmentMoveDraft.index]?.item!==!!equipmentMoveDraft.install?equipmentMoveDraft:null;
   useEffect(()=>{if(equipmentMoveDraft&&!activeEquipmentMove)setEquipmentMoveDraft(null);},[equipmentMoveDraft,activeEquipmentMove]);
+  const activeDecorMove=decorMoveDraft&&decorMoveDraft.roomId===roomId&&tab==="map"&&slotRoom&&(decorMoveDraft.buy||slotRoom.decor?.[decorMoveDraft.index]===decorMoveDraft.decorId)?decorMoveDraft:null;
+  useEffect(()=>{if(decorMoveDraft&&!activeDecorMove)setDecorMoveDraft(null);},[decorMoveDraft,activeDecorMove]);
   const [showExample,setShowExample]=useState(true);
   const [buildPreviewType,setBuildPreviewType]=useState<RoomType|null>(null);
   const [buildTarget,setBuildTarget]=useState<{c:number;r:number}|null>(null);
@@ -654,6 +660,18 @@ export function AureliaGame() {
               equipmentMoveDraft={activeEquipmentMove}
               onEquipmentMovePoint={(x,z)=>setEquipmentMoveDraft(prev=>{const r=gameRef.current?.rooms.find(r=>r.id===prev?.roomId);return prev&&r?{...prev,pose:snapEquipmentPose(r,prev.pose,x,z)}:prev;})}
               onCancelEquipmentMove={()=>setEquipmentMoveDraft(null)}
+              decorMoveDraft={activeDecorMove}
+              onDecorMovePoint={(x,z)=>setDecorMoveDraft(prev=>{
+                const g=gameRef.current,r=g?.rooms.find(r=>r.id===prev?.roomId);
+                if(!prev||!g||!r)return prev;
+                if(isFloorDecorPose(prev.pose))return {...prev,pose:snapDecorPose(r,prev.pose,x,z)};
+                if(isWallDecorPose(prev.pose)){
+                  const next=nearestWallCandidate(r,wallDecorCandidates(roomDecorLayout(g,r).options,prev.decorId,prev.buy?undefined:prev.index),x,z);
+                  return next?{...prev,pose:next}:prev;
+                }
+                return prev;
+              })}
+              onCancelDecorMove={()=>setDecorMoveDraft(null)}
               resizeDraft={activeResize}
               onResizeTarget={target=>setResizeDraft(prev=>prev?{...prev,target}:prev)}
               onCancelResize={()=>setResizeDraft(null)}
@@ -872,9 +890,11 @@ export function AureliaGame() {
               pick={activeSlot}
               onEquipmentPreview={setEquipmentPreview}
               equipmentMoveDraft={activeEquipmentMove}
-              onEquipmentMoveDraft={(draft)=>{if(draft){setPlaying(false);setResizeDraft(null);}setEquipmentMoveDraft(draft);}}
+              onEquipmentMoveDraft={(draft)=>{if(draft){setPlaying(false);setResizeDraft(null);setDecorMoveDraft(null);}setEquipmentMoveDraft(draft);}}
+              decorMoveDraft={activeDecorMove}
+              onDecorMoveDraft={(draft)=>{if(draft){setPlaying(false);setResizeDraft(null);setEquipmentMoveDraft(null);setEquipmentPreview(null);}setDecorMoveDraft(draft);}}
               resizeDraft={activeResize}
-              onResizeDraft={draft=>{if(draft){setPlaying(false);setEquipmentMoveDraft(null);setEquipmentPreview(null);setSlotSelection(null);}setResizeDraft(draft);}}
+              onResizeDraft={draft=>{if(draft){setPlaying(false);setEquipmentMoveDraft(null);setDecorMoveDraft(null);setEquipmentPreview(null);setSlotSelection(null);}setResizeDraft(draft);}}
               onPick={index=>setSlotSelection(index===null?null:{roomId:room.id,index,fromScene:false,occupied:!!room.slots[index]?.item})}
               sceneFocus={activeSlot!==null&&slotSelection?.fromScene?slotSelection:null}
               apply={apply}
@@ -1348,7 +1368,7 @@ function RoomPanel({
   apply,
   close,
   onStartMove,
-  onShowRoutes,pick,onPick,sceneFocus,onEquipmentPreview,onStaff,onDiagnosticNavigate,equipmentMoveDraft,onEquipmentMoveDraft,resizeDraft,onResizeDraft,onGlossary,
+  onShowRoutes,pick,onPick,sceneFocus,onEquipmentPreview,onStaff,onDiagnosticNavigate,equipmentMoveDraft,onEquipmentMoveDraft,decorMoveDraft,onDecorMoveDraft,resizeDraft,onResizeDraft,onGlossary,
 }: {
   game: Game;
   id: string;
@@ -1360,6 +1380,8 @@ function RoomPanel({
   onEquipmentPreview:(preview:EquipmentPreview|null)=>void;
   equipmentMoveDraft:EquipmentMoveDraft|null;
   onEquipmentMoveDraft:(draft:EquipmentMoveDraft|null)=>void;
+  decorMoveDraft:DecorMoveDraft|null;
+  onDecorMoveDraft:(draft:DecorMoveDraft|null)=>void;
   resizeDraft:RoomResizeDraft|null;onResizeDraft:(draft:RoomResizeDraft|null)=>void;
   onStaff:(id:string)=>void;
   onDiagnosticNavigate:(action:Exclude<RoomDiagnosticAction,{kind:"section"}>)=>void;
@@ -1373,6 +1395,9 @@ function RoomPanel({
   useEffect(()=>{
     if(sceneFocus?.roomId===id||equipmentMoveDraft?.roomId===id)setActiveTab("ops");
   },[sceneFocus,equipmentMoveDraft,id]);
+  useEffect(()=>{
+    if(decorMoveDraft?.roomId===id)setActiveTab("decor");
+  },[decorMoveDraft,id]);
   useEffect(()=>{
     if(resizeDraft?.roomId===id)setActiveTab("layout");
   },[resizeDraft,id]);
@@ -1517,6 +1542,7 @@ function RoomPanel({
               data-testid={testId}
               onClick={()=>{
                 soundClick();
+                if(tabId!=="decor"&&decorMoveDraft)onDecorMoveDraft(null);
                 setActiveTab(tabId);
                 const body=panelRef.current?.closest(".aurelia-sheet-body");
                 if(body)body.scrollTop=0;
@@ -1674,7 +1700,7 @@ function RoomPanel({
 
       {activeTab==="decor" && (
         <div className="aurelia-tab-panel" role="tabpanel" aria-label="Decoro">
-          <RoomDecorPanel key={id+"-decor"} game={game} room={room} apply={apply} onGlossary={onGlossary} embedded/>
+          <RoomDecorPanel key={id+"-decor"} game={game} room={room} apply={apply} onGlossary={onGlossary} decorMoveDraft={decorMoveDraft} onDecorMoveDraft={onDecorMoveDraft} embedded/>
         </div>
       )}
 

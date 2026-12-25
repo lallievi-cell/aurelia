@@ -1,11 +1,12 @@
-import { decorFitsInRoom, placedDecorIndices, type RoomDecorOptions } from "@/tycoon/engine/decorPlan";
+import { decorFitsInRoom, floorDecorSize, isFloorDecorPose, isWallDecorPose, placedDecorIndices, type DecorPose, type RoomDecorOptions, type WallDecorPose } from "@/tycoon/engine/decorPlan";
 import { interiorReservations, isStarterInterior, planInterior } from "@/tycoon/engine/interiorPlan";
 import { equipmentFootprint } from "@/tycoon/engine/equipmentFootprints";
-import { ROOM_WALL_THICKNESS, rotatedFloorBounds, ROOM_TILE_SIZE, type FloorPose } from "@/tycoon/engine/interiorGeometry";
+import { contains, overlaps, ROOM_WALL_THICKNESS, rotatedFloorBounds, ROOM_TILE_SIZE, type FloorPose } from "@/tycoon/engine/interiorGeometry";
 import { supplyPlan, usesSupplyRoutes } from "@/tycoon/engine/supplyRoutes";
 import { qcRoutes, transferWeeks } from "@/tycoon/engine/qcTransfer";
 import { pilotTransfer } from "@/tycoon/engine/layoutProductivity";
-import { sanitizeEquipmentPoses, manualMoveBlock, manualLayoutBlock, manualEquipmentRoom, hasManualEquipment, manualTopologyBlock, checkedEquipmentLayout, equipmentPose } from "@/tycoon/engine/equipmentPlacement";
+import { sanitizeEquipmentPoses, manualMoveBlock, manualLayoutBlock, manualEquipmentRoom, hasManualEquipment, hasManualDecor, manualTopologyBlock, checkedEquipmentLayout, equipmentPose, roomDoorReservation, localRoomBounds } from "@/tycoon/engine/equipmentPlacement";
+import { decorMoveBlock, manualDecorRoom, sanitizeDecorPoses } from "@/tycoon/engine/decorPlacement";
 import { campusLayout, adjacentLand, matchesLayoutDimensions, type CampusLayoutVersion, type LandId } from "@/tycoon/engine/campusLayout";
 import { rectangleFootprint, rectanglePerimeter } from "@/tycoon/engine/construction";
 import { deliverMilestone, collectReceivables, type Receivable, type ContractPayment } from "@/tycoon/engine/workingCapital";
@@ -174,6 +175,7 @@ export type Room = {
   serviceLog?:{week:number;target:string;worker:string;cost:number;preventive:boolean;cart:boolean};
   readingIndex?: number;
   decor?: RoomDecorId[];
+  decorPoses?: Record<number, DecorPose>;
   halt: number;
   slots: ({ item: Gear | null })[];
 };
@@ -899,8 +901,22 @@ export function normalize(input: unknown): Game | null {
         typeof idea.id!=="string"||!idea.id||!INDICATIONS.includes(idea.indication)||
         !["chimica","biologico"].includes(idea.modality)||idea.price!==70000||![0,1,1.5].includes(idea.credit)))delete item.idea;
     }
-    if(!Array.isArray(room.decor))delete room.decor;
-    else room.decor=room.decor.filter(id=>!!decorDef(id)).slice(0,MAX_ROOM_DECOR);
+    if(!Array.isArray(room.decor)){delete room.decor;delete room.decorPoses;}
+    else{
+      const nextDecor:RoomDecorId[]=[];
+      const nextPoses:Record<number,DecorPose>={};
+      room.decor.forEach((id,oldIndex)=>{
+        if(nextDecor.length>=MAX_ROOM_DECOR||!decorDef(id))return;
+        const newIndex=nextDecor.length;
+        nextDecor.push(id);
+        const pose=room.decorPoses?.[oldIndex];
+        if(pose)nextPoses[newIndex]=pose;
+      });
+      room.decor=nextDecor;
+      if(Object.keys(nextPoses).length)room.decorPoses=nextPoses;
+      else delete room.decorPoses;
+      sanitizeDecorPoses(room);
+    }
   }
   for(const person of g.staff){
     if(!person.course)continue;
@@ -1007,6 +1023,18 @@ export function setRoomDoor(g:Game,id:string,preference:DoorPreference|null):Gam
  const next=structuredClone(g) as Game;
  const target=next.rooms.find(r=>r.id===id)!;
  if(preference)target.doorPreference={...preference};else delete target.doorPreference;
+ if(target.decorPoses){
+  const nextDoor=campusNavigation(next).doors.get(id);
+  if(nextDoor){
+   const nextPoses:Record<number,DecorPose>={};
+   for(const [k,v] of Object.entries(target.decorPoses)){
+    if(isWallDecorPose(v)&&v.side===nextDoor.side)continue;
+    nextPoses[Number(k)]=v;
+   }
+   if(Object.keys(nextPoses).length)target.decorPoses=nextPoses;
+   else delete target.decorPoses;
+  }
+ }
  const block=manualLayoutBlock(next,id);if(block)return block;
  refreshStaffMotion(next);return next;
 }
@@ -1373,7 +1401,7 @@ export function roomDecorLayout(g: Game, room: Room) {
     booked:room.type==="pilot"&&g.staff.some(s=>s.booking===room.id),
     toolsOut:room.type==="workshop"&&room.serviceLog?.week===g.week,
     shedding:room.type==="power"&&powerReport(g).off.length>0,
-    windows:true, readingIndex:readingIndex(room), extraDecor:room.decor,ideaStatus:ideaBoard(room)?.idea?.credit?"ready":ideaBoard(room)?.idea?"pending":"empty",
+    windows:true, readingIndex:readingIndex(room), extraDecor:room.decor, manualPoses:room.decorPoses, ideaStatus:ideaBoard(room)?.idea?.credit?"ready":ideaBoard(room)?.idea?"pending":"empty",
   };
   return {options, starter, furniture, bench};
 }
@@ -1390,7 +1418,7 @@ export function campusDecorQuality(g: Game) {
     roomDecorState(g,r).decor.includes("targa-qualita"));
 }
 
-export function canBuyRoomDecor(g: Game, roomId: string, decorId: RoomDecorId): string | null {
+export function canBuyRoomDecor(g: Game, roomId: string, decorId: RoomDecorId, pose?: DecorPose): string | null {
   const room = g.rooms.find((r) => r.id === roomId);
   if (!room) return "Stanza non trovata.";
   const def = decorDef(decorId);
@@ -1401,19 +1429,53 @@ export function canBuyRoomDecor(g: Game, roomId: string, decorId: RoomDecorId): 
   if((def.tech==="ideazione"||def.tech==="benessere"||def.tech==="recupero"||def.tech==="socialita"||def.tech==="monitoraggio"||def.tech==="manutenzione"||def.tech==="tutoraggio"||def.tech==="didattica"||def.tech==="turni"||def.tech==="specializzazione"||def.tech==="ricevimento"||def.tech==="rapida"||def.tech==="affidabilita"||def.tech==="rinnovi"||def.tech==="selezione"||def.tech==="pause")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
   if ((room.decor?.length ?? 0) >= MAX_ROOM_DECOR) return `Spazio decori pieno (${MAX_ROOM_DECOR}/${MAX_ROOM_DECOR}).`;
   if (g.cash < def.cost) return `Liquidità insufficiente (serve ${euro(def.cost)}).`;
+  if (pose !== undefined) {
+    if (!manualDecorRoom(g, room)) return "Posizionamento manuale non disponibile.";
+    return decorMoveBlock(g, roomId, room.decor?.length ?? 0, pose, decorId);
+  }
   if (!decorFitsInRoom(roomDecorLayout(g,room).options, decorId))
     return def.placement === "wall" ? "Nessuno spazio libero sulla parete" : "Manca spazio sul pavimento";
   return null;
 }
 
-export function buyRoomDecor(g: Game, roomId: string, decorId: RoomDecorId): Game | string {
-  const issue = canBuyRoomDecor(g, roomId, decorId);
+export function buyRoomDecor(g: Game, roomId: string, decorId: RoomDecorId, pose?: DecorPose): Game | string {
+  const issue = canBuyRoomDecor(g, roomId, decorId, pose);
   if (issue) return issue;
   const def = decorDef(decorId)!;
   const next = structuredClone(g) as Game;
   const room = next.rooms.find((r) => r.id === roomId)!;
+  const index = room.decor?.length ?? 0;
   room.decor = [...(room.decor ?? []), decorId];
+  if (pose !== undefined) {
+    room.decorPoses = { ...(room.decorPoses ?? {}), [index]: { ...pose } };
+  }
   postCash(next, "capex", -def.cost);
+  return next;
+}
+
+/** Free same-room relocation for floor or wall decor; cash and week remain unchanged. */
+export function moveRoomDecor(g: Game, roomId: string, index: number, pose: DecorPose): Game | string {
+  const block = decorMoveBlock(g, roomId, index, pose);
+  if (block) return block;
+  const next = structuredClone(g) as Game;
+  const room = next.rooms.find((r) => r.id === roomId)!;
+  room.decorPoses = { ...(room.decorPoses ?? {}), [index]: { ...pose } };
+  if (isFloorDecorPose(pose)) {
+    const after = manualLayoutBlock(next, roomId);
+    if (after) return after;
+  }
+  return next;
+}
+
+/** Restore automatic placement for all decor items in a room. */
+export function resetRoomDecorLayout(g: Game, roomId: string): Game | string {
+  const room = g.rooms.find((r) => r.id === roomId);
+  if (!room || !manualDecorRoom(g, room)) return "Posizionamento libero non disponibile.";
+  if (!hasManualDecor(room)) return g;
+  const next = structuredClone(g) as Game;
+  delete next.rooms.find((r) => r.id === roomId)!.decorPoses;
+  const block = manualLayoutBlock(next, roomId);
+  if (block) return "Il ripristino automatico non è sicuro: " + block;
   return next;
 }
 
@@ -1422,13 +1484,26 @@ export function sellRoomDecor(g: Game, roomId: string, index: number): Game | st
   const room = next.rooms.find((r) => r.id === roomId);
   if (!room?.decor || !Number.isSafeInteger(index) || index < 0 || index >= room.decor.length) return "Decoro non trovato.";
   const [removed] = room.decor.splice(index, 1);
+  if (room.decorPoses) {
+    const reindexed: Record<number, DecorPose> = {};
+    for (const [k, v] of Object.entries(room.decorPoses)) {
+      const idx = Number(k);
+      if (!Number.isSafeInteger(idx) || idx === index) continue;
+      reindexed[idx > index ? idx - 1 : idx] = v;
+    }
+    if (Object.keys(reindexed).length > 0) room.decorPoses = reindexed;
+    else delete room.decorPoses;
+  }
   if(removed==="leggio-riviste")delete room.readingIndex;
-  if (room.decor.length === 0) delete room.decor;
+  if (room.decor.length === 0) {
+    delete room.decor;
+    delete room.decorPoses;
+  }
   const def = decorDef(removed!);
   if (def) postCash(next, "assetSale", Math.round(def.cost * 0.5));
   return next;
 }
-export { DECOR_CATALOG, MAX_ROOM_DECOR, decorDef, decorZoneBlock, roomComfort, type RoomDecorId };
+export { DECOR_CATALOG, MAX_ROOM_DECOR, decorDef, decorZoneBlock, roomComfort, type RoomDecorId, type DecorPose, type WallDecorPose };
 
 export function canMoveRoom(g: Game, id: string, newC: number, newR: number): string | null {
   const room = g.rooms.find((r) => r.id === id);
@@ -1590,6 +1665,27 @@ function planRoomResize(g:Game,id:string,target:RoomResizeTarget):{quote:ResizeQ
  for(const p of roomTiles(old))if(next.tiles[p.r]?.[p.c]?.roomId===id)next.tiles[p.r]![p.c]!.roomId=null;
  Object.assign(room,{c,r,w,h});
  for(const p of cells)next.tiles[p.r]![p.c]!.roomId=id;
+ if(room.decorPoses&&room.decor){
+  const nextDoor=campusNavigation(next).doors.get(id);
+  const entry=roomDoorReservation(room,nextDoor);
+  const interior={minX:ROOM_WALL_THICKNESS,maxX:w*ROOM_TILE_SIZE-ROOM_WALL_THICKNESS,minZ:ROOM_WALL_THICKNESS,maxZ:h*ROOM_TILE_SIZE-ROOM_WALL_THICKNESS};
+  const nextPoses:Record<number,DecorPose>={};
+  const dx=(old.c-c)*ROOM_TILE_SIZE,dz=(old.r-r)*ROOM_TILE_SIZE;
+  for(const [k,v] of Object.entries(room.decorPoses)){
+   const idx=Number(k),decorId=room.decor[idx];
+   if(!decorId)continue;
+   if(isWallDecorPose(v))continue; // Perimeter changed: re-hang wall decor automatically on valid wall bays.
+   if(!isFloorDecorPose(v))continue;
+   const shifted:FloorPose={...v,x:Math.round((v.x+dx)*10)/10,z:Math.round((v.z+dz)*10)/10};
+   const size=floorDecorSize(decorId),bounds=size&&rotatedFloorBounds(size,shifted);
+   if(!bounds||!contains(interior,bounds))continue;
+   if(entry&&overlaps(bounds,entry))continue;
+   nextPoses[idx]=shifted;
+  }
+  if(Object.keys(nextPoses).length)room.decorPoses=nextPoses;
+  else delete room.decorPoses;
+  sanitizeDecorPoses(room);
+ }
  // Legacy expansion was a separate purchase; don't revalue its entire footprint for free.
  if(room.type!=="pilot"){
   const min=def.w*def.h;

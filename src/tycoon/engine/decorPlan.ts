@@ -1,11 +1,29 @@
-import { ROOM_TILE_SIZE } from "./interiorGeometry.ts";
+import { ROOM_TILE_SIZE, entranceClearance, rotatedFloorBounds, overlaps as boundsOverlaps, type FloorPose, type FloorBounds } from "./interiorGeometry.ts";
 import { wallSpans, WALL_THICKNESS, SHELL_SIDES, roomSignPlan, type RoomSide, type ShellDoor } from "./wallPlan.ts";
 import { roomCharacter } from "../art/roomProfile.ts";
 import { decorDef, decorZoneBlock, type RoomDecorId } from "./roomComfort.ts";
 
 export type DecorFootprint = { x: number; z: number; width: number; depth: number };
+export type WallDecorPose = { side: RoomSide; x: number };
+export type DecorPose = FloorPose | WallDecorPose;
 export type FloorDecorKind = "checkerLamp" | "ficus" | "arc" | "waves" | "plant" | "cooler" | "bins" | "lamp" | "bookshelf" | "jukebox" | "prism";
 export type WallDecorKind = "privacyScreen" | "scoreboard" | "neonDice" | "arcadePoster" | "pennants" | "pixelArt" | "rapidShelf" | "checkCalendar" | "windows" | "renewals" | "vacancy" | "cups" | "shiftClock" | "register" | "badges" | "handouts" | "gridPanel" | "toolWall" | "cog" | "enamel" | "patent" | "factoryClock" | "cageLight" |  "magazines" | "moon" | "bookends" | "cards" | "insight" | "orbit" | "mobile" | "geometry" | "hourglass" |  "clock" | "board" | "poster" | "botanical" | "sop" | "map";
+
+export function isFloorDecorPose(p: unknown): p is FloorPose {
+  if (!p || typeof p !== "object" || "side" in p) return false;
+  const a = p as FloorPose;
+  return Number.isFinite(a.x) && Number.isFinite(a.z) && a.x >= 0 && a.z >= 0 && [0, 1, 2, 3].includes(a.turn);
+}
+
+export function isWallDecorPose(p: unknown): p is WallDecorPose {
+  if (!p || typeof p !== "object") return false;
+  const a = p as WallDecorPose;
+  return ["N", "E", "S", "W"].includes(a.side) && Number.isFinite(a.x);
+}
+
+export function validDecorPose(p: unknown): p is DecorPose {
+  return isFloorDecorPose(p) || isWallDecorPose(p);
+}
 
 export type FloorDecorPlacement = {
   ownedIndex?: number;
@@ -50,6 +68,8 @@ export type RoomDecorOptions = {
   readingIndex?:number;
   ideaStatus?:"empty"|"pending"|"ready";
   extraDecor?: readonly RoomDecorId[];
+  /** Optional player-selected poses keyed by index in extraDecor (M4b.5b). */
+  manualPoses?: Partial<Record<number, DecorPose>>;
 };
 
 const CORNER_MARGIN = WALL_THICKNESS + 0.08;
@@ -193,18 +213,77 @@ function doorReservation(width: number, depth: number, door?: ShellDoor): DecorF
   };
 }
 
+export function decorFloorKind(id: RoomDecorId): FloorDecorKind | undefined {
+  return DECOR_TO_FLOOR[id];
+}
+
+export function decorWallKind(id: RoomDecorId): WallDecorKind | undefined {
+  return DECOR_TO_WALL[id];
+}
+
+export function floorDecorSize(id: RoomDecorId): { width: number; depth: number } | null {
+  const kind = DECOR_TO_FLOOR[id];
+  if (!kind) return null;
+  const s = PROP_SIZE[kind];
+  return { width: s.w, depth: s.d };
+}
+
+export function wallDecorDim(kind: WallDecorKind): { width: number; height: number } {
+  return kind === "clock"
+    ? { width: 0.28, height: 0.28 }
+    : kind === "board" || kind === "sop" || kind === "map"
+      ? { width: 0.58, height: 0.40 }
+      : { width: 0.44, height: 0.38 };
+}
+
+function manualEntranceBounds(o: RoomDecorOptions): FloorBounds | null {
+  if (!o.door) return null;
+  return entranceClearance({ minX: 0, maxX: o.width, minZ: 0, maxZ: o.depth }, o.door.side, o.door.offset);
+}
+
 /** Deterministic pure corner-prop planner. Zero overlap with walls, door tile,
  * station reservations, placed starter furniture or physical equipment bounds. */
 export function planRoomDecor(o: RoomDecorOptions): FloorDecorPlacement[] {
+  const placed: FloorDecorPlacement[] = [];
+  const usedOccupied: DecorFootprint[] = [...o.occupied];
+  const placedManual = new Set<number>();
+
+  // Pass 1: honor valid player-selected floor poses before planning automatic props.
+  if (o.extraDecor?.length && o.manualPoses) {
+    const entry = manualEntranceBounds(o);
+    const placedBounds: FloorBounds[] = [];
+    o.extraDecor.forEach((id, ownedIndex) => {
+      const pose = o.manualPoses?.[ownedIndex];
+      if (!isFloorDecorPose(pose)) return;
+      const def = decorDef(id), kind = DECOR_TO_FLOOR[id];
+      if (!def || !kind || decorZoneBlock(o.roomType, def)) return;
+      const s = PROP_SIZE[kind];
+      const nwBounds = rotatedFloorBounds({ width: s.w, depth: s.d }, pose);
+      if (!nwBounds) return;
+      const w = nwBounds.maxX - nwBounds.minX;
+      const d = nwBounds.maxZ - nwBounds.minZ;
+      const cx = pose.x - o.width / 2;
+      const cz = pose.z - o.depth / 2;
+      if (Math.abs(cx) + w / 2 > o.width / 2 - WALL_THICKNESS + 1e-4) return;
+      if (Math.abs(cz) + d / 2 > o.depth / 2 - WALL_THICKNESS + 1e-4) return;
+      if (entry && boundsOverlaps(nwBounds, entry)) return;
+      if (placedBounds.some((prev) => boundsOverlaps(nwBounds, prev))) return;
+      const bounds: DecorFootprint = { x: cx, z: cz, width: w, depth: d };
+      placed.push({ kind, ownedIndex, x: cx, z: cz, rotation: -pose.turn * Math.PI / 2, bounds });
+      usedOccupied.push(bounds);
+      placedBounds.push(nwBounds);
+      placedManual.add(ownedIndex);
+    });
+  }
+
   const baseWanted = ROOM_FLOOR_PROPS[o.roomType] ?? ["bins"];
   const wanted: {kind: FloorDecorKind; ownedIndex?: number}[] = baseWanted.map(kind => ({kind}));
   o.extraDecor?.forEach((id, ownedIndex) => {
+    if (placedManual.has(ownedIndex)) return;
     const def = decorDef(id), kind = DECOR_TO_FLOOR[id];
     if (def && kind && !decorZoneBlock(o.roomType, def)) wanted.push({kind, ownedIndex});
   });
   const doorTile = doorReservation(o.width, o.depth, o.door);
-  const placed: FloorDecorPlacement[] = [];
-  const usedOccupied: DecorFootprint[] = [...o.occupied];
 
   // Try all 4 corners in a warm back-to-front order (NW, NE, SW, SE), preferring
   // back corners first so cutaway visibility frames plants and coolers naturally.
@@ -280,19 +359,13 @@ export function planRoomDecor(o: RoomDecorOptions): FloorDecorPlacement[] {
   return placed;
 }
 
-/** Deterministic pure wall-prop planner. Every item stays strictly inside a solid
- * wall bay or wide window pier, never crossing doors or window glazing. */
-export function planWallDecor(o: RoomDecorOptions): WallDecorPlacement[] {
-  const baseWanted = ROOM_WALL_PROPS[o.roomType] ?? ["clock"];
-  const wanted: {kind: WallDecorKind; ownedIndex?: number}[] = baseWanted.map(kind => ({kind}));
-  o.extraDecor?.forEach((id, ownedIndex) => {
-    const def = decorDef(id), kind = DECOR_TO_WALL[id];
-    if (def && kind && !decorZoneBlock(o.roomType, def)) wanted.push({kind, ownedIndex});
-  });
+type WallSlotCandidate = { side: RoomSide; x: number; y: number; maxW: number; inside: 1 | -1; pier: boolean };
+
+function computeWallSlots(o: RoomDecorOptions): { slots: WallSlotCandidate[]; signs: ReturnType<typeof roomSignPlan> } {
   const profile = roomCharacter(o.roomType);
   const windowsOn = o.windows && (profile?.windows ?? true);
   const signs = roomSignPlan(o.width, o.depth, o.height, o.door?.side);
-  const slots: { side: RoomSide; x: number; y: number; maxW: number; inside: 1 | -1; pier: boolean }[] = [];
+  const slots: WallSlotCandidate[] = [];
 
   for (const side of SHELL_SIDES) {
     // Never place clocks, boards or posters on the door wall where room signage hangs.
@@ -350,28 +423,81 @@ export function planWallDecor(o: RoomDecorOptions): WallDecorPlacement[] {
   // Prefer N and W walls (most often visible in default isometric camera angle).
   const sideScore = (s: RoomSide) => ({ N: 0, W: 1, E: 2, S: 3 }[s]);
   slots.sort((a, b) => Number(a.pier) - Number(b.pier) || sideScore(a.side) - sideScore(b.side));
+  return { slots, signs };
+}
 
+function wallSlotFits(
+  sl: WallSlotCandidate,
+  kind: WallDecorKind,
+  dim: { w: number; h: number },
+  o: RoomDecorOptions,
+  signs: ReturnType<typeof roomSignPlan>,
+): boolean {
+  if (kind !== "clock" && sl.pier) return false;
+  const py = kind === "clock" ? Math.min(1.16, o.height - 0.30) : sl.y;
+  if (signs.some((sg) => sg.side === sl.side && Math.abs(sl.x) < sg.width / 2 + dim.w / 2 + 0.08 && py + dim.h / 2 > sg.y - 0.14)) return false;
+  return sl.maxW >= dim.w && py + dim.h / 2 <= o.height - 0.14;
+}
+
+/** Deterministic pure wall-prop planner. Every item stays strictly inside a solid
+ * wall bay or wide window pier, never crossing doors or window glazing. */
+export function planWallDecor(o: RoomDecorOptions): WallDecorPlacement[] {
+  const { slots, signs } = computeWallSlots(o);
   const out: WallDecorPlacement[] = [];
   const usedKeys = new Set<string>();
   const usedSides = new Set<RoomSide>();
+  const manualWallPlaced = new Set<number>();
+
+  // Pass 1: honor player-selected wall poses before assigning automatic props.
+  if (o.extraDecor?.length && o.manualPoses) {
+    o.extraDecor.forEach((id, ownedIndex) => {
+      const pose = o.manualPoses?.[ownedIndex];
+      if (!isWallDecorPose(pose)) return;
+      const def = decorDef(id), kind = DECOR_TO_WALL[id];
+      if (!def || !kind || decorZoneBlock(o.roomType, def)) return;
+      const rawDim = wallDecorDim(kind);
+      const dim = { w: rawDim.width, h: rawDim.height };
+      const slot = slots.find((sl) => {
+        const key = `${sl.side}:${sl.x.toFixed(2)}`;
+        if (usedKeys.has(key)) return false;
+        if (sl.side !== pose.side || Math.abs(sl.x - pose.x) >= 0.02) return false;
+        return wallSlotFits(sl, kind, dim, o, signs);
+      });
+      if (!slot) return;
+      usedKeys.add(`${slot.side}:${slot.x.toFixed(2)}`);
+      usedSides.add(slot.side);
+      manualWallPlaced.add(ownedIndex);
+      out.push({
+        kind,
+        ownedIndex,
+        side: slot.side,
+        x: slot.x,
+        y: kind === "clock" ? Math.min(1.16, o.height - 0.30) : slot.y,
+        width: dim.w,
+        height: dim.h,
+        inside: slot.inside,
+      });
+    });
+  }
+
+  const baseWanted = ROOM_WALL_PROPS[o.roomType] ?? ["clock"];
+  const wanted: {kind: WallDecorKind; ownedIndex?: number}[] = baseWanted.map(kind => ({kind}));
+  o.extraDecor?.forEach((id, ownedIndex) => {
+    if (manualWallPlaced.has(ownedIndex)) return;
+    const def = decorDef(id), kind = DECOR_TO_WALL[id];
+    if (def && kind && !decorZoneBlock(o.roomType, def)) wanted.push({kind, ownedIndex});
+  });
 
   for (const {kind, ownedIndex} of wanted) {
-    const dim =
-      kind === "clock"
-        ? { w: 0.28, h: 0.28 }
-        : kind === "board" || kind === "sop" || kind === "map"
-          ? { w: 0.58, h: 0.40 }
-          : { w: 0.44, h: 0.38 };
+    const rawDim = wallDecorDim(kind);
+    const dim = { w: rawDim.width, h: rawDim.height };
 
     // Clocks look crisp on piers or solid panels; boards/posters need solid panels.
     const slot = slots.find((sl) => {
       const key = `${sl.side}:${sl.x.toFixed(2)}`;
       if (usedKeys.has(key)) return false;
       if (usedSides.has(sl.side) && slots.some((alt) => !usedSides.has(alt.side) && alt.maxW >= dim.w && (kind === "clock" || !alt.pier))) return false;
-      if (kind !== "clock" && sl.pier) return false;
-      const py = kind === "clock" ? Math.min(1.16, o.height - 0.30) : sl.y;
-      if (signs.some((sg) => sg.side === sl.side && Math.abs(sl.x) < sg.width / 2 + dim.w / 2 + 0.08 && py + dim.h / 2 > sg.y - 0.14)) return false;
-      return sl.maxW >= dim.w && py + dim.h / 2 <= o.height - 0.14;
+      return wallSlotFits(sl, kind, dim, o, signs);
     });
     if (!slot) continue;
     usedKeys.add(`${slot.side}:${slot.x.toFixed(2)}`);
@@ -387,6 +513,53 @@ export function planWallDecor(o: RoomDecorOptions): WallDecorPlacement[] {
     });
   }
   return out;
+}
+
+export type WallSlotOption = {
+  side: RoomSide;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  inside: 1 | -1;
+  occupied: boolean;
+  occupiedByOwned?: number;
+};
+
+/** Valid wall mounting spots for a decor item. Only other player-owned wall decor
+ * blocks a slot; built-in wall props shift automatically to free the chosen wall bay. */
+export function wallDecorCandidates(
+  o: RoomDecorOptions,
+  id: RoomDecorId,
+  excludeOwnedIndex?: number,
+): WallSlotOption[] {
+  const def = decorDef(id), kind = DECOR_TO_WALL[id];
+  if (!def || !kind || decorZoneBlock(o.roomType, def)) return [];
+  const rawDim = wallDecorDim(kind);
+  const dim = { w: rawDim.width, h: rawDim.height };
+  const { slots, signs } = computeWallSlots(o);
+  const occupiedMap = new Map<string, number>();
+  for (const p of planWallDecor(o)) {
+    if (p.ownedIndex !== undefined && p.ownedIndex !== excludeOwnedIndex) {
+      occupiedMap.set(`${p.side}:${p.x.toFixed(2)}`, p.ownedIndex);
+    }
+  }
+  return slots
+    .filter((sl) => wallSlotFits(sl, kind, dim, o, signs))
+    .map((sl) => {
+      const key = `${sl.side}:${sl.x.toFixed(2)}`;
+      const owner = occupiedMap.get(key);
+      return {
+        side: sl.side,
+        x: sl.x,
+        y: kind === "clock" ? Math.min(1.16, o.height - 0.30) : sl.y,
+        width: dim.w,
+        height: dim.h,
+        inside: sl.inside,
+        occupied: owner !== undefined,
+        ...(owner !== undefined ? { occupiedByOwned: owner } : {}),
+      };
+    });
 }
 
 /** The index distinguishes purchases of the same item from each other and

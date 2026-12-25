@@ -21,6 +21,15 @@
 .aurelia-layout-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .aurelia-layout-actions .aurelia-game-btn{white-space:nowrap;flex:1 1 auto}
 .aurelia-equipment-layout button:focus-visible{outline:2px solid #2b7b66;outline-offset:2px}
+.aurelia-decor-editor-title{display:flex;align-items:center;gap:7px;min-width:0}
+.aurelia-decor-editor-title strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aurelia-decor-plan.is-wall-mode{cursor:default}
+.aurelia-wall-picker{display:grid;gap:7px}
+.aurelia-wall-sides{display:flex;flex-wrap:wrap;gap:5px}
+.aurelia-wall-sides button{flex:1 1 auto;min-height:40px;padding:0 12px;border-radius:10px;border:1.5px solid #9eb5a2;background:linear-gradient(180deg,#fffef9,#eaf1e5);color:#1f4a40;font-size:12px;font-weight:800;box-shadow:0 2px 0 #9db3a0;cursor:pointer;touch-action:manipulation}
+.aurelia-wall-sides button[aria-pressed="true"]{background:linear-gradient(180deg,#256355,#1b4b40);color:#fff7e3;border-color:#153e35;box-shadow:inset 0 -2px #d9af67}
+.aurelia-wall-cycle{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.aurelia-wall-count{font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums;color:#274e43;padding:2px 8px;border-radius:999px;background:#dce7da;border:1px solid #b8ccb9}
 @media (max-width:359px){
  .aurelia-layout-pad{grid-template-columns:1fr;justify-items:center}
  .aurelia-layout-pad-side{width:100%}
