@@ -1,3 +1,11 @@
+## 2026-12-25 — M4b.5f · Ritratti UI del personale unificati sui nuovi modelli Blender `.glb`
+
+Base main `03c4485` dopo [PR 214](https://github.com/lallievi-cell/aurelia/pull/214) e Pages `51775161168`. Ramo `feat/m4b5f-ui-glb-portraits`.
+
+**Prova** — Tutti i ritratti `PersonnelPortrait` dell'interfaccia (**Squadra**, **Dossier**, **Confronto candidati**, **Elenco stanza** e **Area benessere**) usano ora lo stesso modello Blender 4.0.2 `.glb` della scena 3D (`public/models/staff_character.glb`) invece del vecchio rig procedurale, con **un unico download e parsing condiviso per sessione** (`GLB_HTTP_STATUS=200`, `GLB_REQUESTS=1`), inquadratura busto calibrata (`half=0.29`, `target=(0, 0.96, 0.01)`), occhi aperti su frame `Idle` 0 e visibilità del badge di qualifica (`qualification`). Verificato visivamente in Chromium su **Staff** (`ui_portraits_staff.png`) e **Selezione candidati** (`ui_portraits_recruit.png`): ritratti `192×192` nitidi, nessun taglio di capelli o spalle, `ZERO_ERRORS=true` e fallback istantaneo al rig procedurale se il `.glb` non fosse disponibile.
+
+**Modifiche** — `src/tycoon/art/staffGlb.ts` (`loadStaffGlbTemplate` con cache condivisa di modulo e `createStaffGlbPortraitAsset` senza dispose delle geometrie condivise; `StaffGlbLayer.load` riutilizza il template condiviso), `src/tycoon/art/catalogPreviews.ts` (`STAFF_PORTRAIT_VERSION = 3`, `badge` nella chiave di cache, preferenza GLB con inquadratura busto e fallback procedurale), `src/components/AureliaGame.tsx` (passaggio `member.qualification` in `PersonnelPortrait`), `scripts/aurelia-staff-glb.test.mjs` (test headless Node + verifica `STAFF_PORTRAIT_VERSION >= 3`). Prossimo pacchetto roadmap: **M4b.4 (`C2 Partnership` e `I3 Riserva`)**.
+
 ## 2026-12-25 — M4b.5e · Mascherina chirurgica anatomica, polo a maniche corte, varietà corporature, blink occhi e animazioni `Stretch`/`Celebrate`
 
 Base main `be451b9` dopo [PR 213](https://github.com/lallievi-cell/aurelia/pull/213) e Pages `51753363737`. Ramo `feat/m4b-staff-polish`.

@@ -8,10 +8,11 @@ import type { StarterAsset } from "./starterAssets";
 import { RESEARCH_STATION_ART,programArt,type ProgramArt } from "./researchArt";
 import { createProgramArt } from "./programArtAsset";
 import { createStaffRig,poseStaffRig,STAFF_RIG_VERSION } from "./staffRig";
+import { createStaffGlbPortraitAsset } from "./staffGlb";
 import type { StaffAttire } from "./staffAttire";
 import {staffIdentity} from "./staffIdentity";
-type StaffPortraitSpec={id:string;name:string;role:Role;attire:StaffAttire};
-export const STAFF_PORTRAIT_VERSION=2;
+type StaffPortraitSpec={id:string;name:string;role:Role;attire:StaffAttire;badge?:string};
+export const STAFF_PORTRAIT_VERSION=3;
 
 export const PREVIEW_WIDTH=240,PREVIEW_HEIGHT=180;
 const cache=new Map<string,string>();
@@ -46,8 +47,8 @@ export const CONTRACT_STATION_ART:Record<ContractStation,PortraitSpec>={
 export function contractStationPortrait(station:ContractStation):Promise<string|undefined>{
  return enqueue("contract-station:"+station,undefined,CONTRACT_STATION_ART[station]);
 }
-export function staffPortrait(id:string,role:Role,attire:StaffAttire,name=""):Promise<string|undefined>{
- return enqueue("staff:"+STAFF_PORTRAIT_VERSION+":"+STAFF_RIG_VERSION+":"+JSON.stringify([id,role,attire,staffIdentity(id,name)]),undefined,undefined,undefined,{id,name,role,attire});
+export function staffPortrait(id:string,role:Role,attire:StaffAttire,name="",badge=""):Promise<string|undefined>{
+ return enqueue("staff:"+STAFF_PORTRAIT_VERSION+":"+STAFF_RIG_VERSION+":"+JSON.stringify([id,role,attire,staffIdentity(id,name),badge]),undefined,undefined,undefined,{id,name,role,attire,badge});
 }
 function staffPortraitAsset(spec:StaffPortraitSpec):StarterAsset{
  const rig=createStaffRig(spec.role,spec.id,spec.attire,spec.name);
@@ -92,7 +93,9 @@ async function renderPreview(id:string,room?:RoomDef,portrait?:PortraitSpec,prog
  const fill=new THREE.DirectionalLight("#C4E0DB",.65);fill.position.set(-4,2,-3);scene.add(fill);
  if(illustrated){const rim=new THREE.DirectionalLight(portrait?.accent??program?.color??"#b6d6c3",1.7);rim.position.set(-3,4,-4);scene.add(rim);}
  else{const rim=new THREE.DirectionalLight("#F5FAFF",.46);rim.position.set(-3,5,3);scene.add(rim);}
- const asset=staff?staffPortraitAsset(staff):program?createProgramArt(program):portrait?portraitAsset(portrait):room?createRoomPreviewAsset(room,id.startsWith("room:")):hasStarterAsset(id)?createStarterAsset(id,1):hasProductionAsset(id)?createProductionAsset(id,1):undefined;
+ const glbStaff=staff?await createStaffGlbPortraitAsset(staff):null;
+ const isGlbStaff=!!glbStaff;
+ const asset=glbStaff??(staff?staffPortraitAsset(staff):program?createProgramArt(program):portrait?portraitAsset(portrait):room?createRoomPreviewAsset(room,id.startsWith("room:")):hasStarterAsset(id)?createStarterAsset(id,1):hasProductionAsset(id)?createProductionAsset(id,1):undefined);
  try{
   if(!asset)return;
   try{renderer=activeRenderer??(activeRenderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true,powerPreference:"low-power"}));}catch{unavailable=true;return;}
@@ -100,11 +103,11 @@ async function renderPreview(id:string,room?:RoomDef,portrait?:PortraitSpec,prog
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
   const box=new THREE.Box3().setFromObject(asset.root),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
-  const half=room?Math.hypot(size.x,size.z)*.444:staff ? .32:illustrated?Math.max(.78,size.y*.67,Math.hypot(size.x,size.z)*.57):Math.max(1.3,size.y*.67,Math.hypot(size.x,size.z)*.58);
+  const half=room?Math.hypot(size.x,size.z)*.444:isGlbStaff?.29:staff?.32:illustrated?Math.max(.78,size.y*.67,Math.hypot(size.x,size.z)*.57):Math.max(1.3,size.y*.67,Math.hypot(size.x,size.z)*.58);
   const aspect=illustrated?1:4/3;
   const camera=new THREE.OrthographicCamera(-half*aspect,half*aspect,half,-half,.1,30);
-  const target=staff?new THREE.Vector3(0,.93,.015):new THREE.Vector3(center.x,Math.max(.55,center.y*.85),center.z);
-  camera.position.copy(target).add(staff?new THREE.Vector3(.57,.17,2.4):room?new THREE.Vector3(4.2,4.7,5.0).multiplyScalar(Math.max(room.w,room.h)):new THREE.Vector3(4.2,3.2,5.0));camera.far=room?100:30;camera.updateProjectionMatrix();camera.lookAt(target);
+  const target=isGlbStaff?new THREE.Vector3(0,.96,.01):staff?new THREE.Vector3(0,.93,.015):new THREE.Vector3(center.x,Math.max(.55,center.y*.85),center.z);
+  camera.position.copy(target).add(isGlbStaff?new THREE.Vector3(.56,.16,2.4):staff?new THREE.Vector3(.57,.17,2.4):room?new THREE.Vector3(4.2,4.7,5.0).multiplyScalar(Math.max(room.w,room.h)):new THREE.Vector3(4.2,3.2,5.0));camera.far=room?100:30;camera.updateProjectionMatrix();camera.lookAt(target);
   asset.pose("idle",0);scene.add(asset.root);renderer.render(scene,camera);
   if(renderer.getContext().isContextLost()){unavailable=true;return;}
   const image=renderer.domElement.toDataURL("image/png");
