@@ -19,6 +19,8 @@ const DECOR_ZONE_LABEL: Record<DecorZone, string> = {
  workshop: "Officina manutenzione",
  lounge: "Sala relax",
  discovery: "Laboratorio di ricerca",
+ proto: "Laboratorio di prototipazione",
+ devstudio: "Studio sviluppo prodotti",
 };
 
 export type TechnologyUnlock={id:string;kind:"parcel"|"room"|"equipment"|"upgrade"|"decor";name:string;detail:string;cost:number|null;assetId?:string;roomType?:typeof ROOMS[number]["type"]};

@@ -13,7 +13,7 @@ const ROOM_FINISH:Record<RoomType|"lounge",FloorFinish>={
   hq:"timber",regulatory:"timber",lounge:"timber",canteen:"terrazzo",classroom:"timber",
   warehouse:"industrial",shipping:"industrial",pack:"industrial",quarantine:"industrial",
   pilot:"resin",plant:"resin",sterile:"resin",cold:"resin",
-  qc:"terrazzo",discovery:"terrazzo",preclinical:"terrazzo",stability:"terrazzo",
+  qc:"terrazzo",discovery:"terrazzo",proto:"terrazzo",devstudio:"terrazzo",preclinical:"terrazzo",stability:"terrazzo",
   phase1:"vinyl",phase23:"vinyl",gown:"vinyl",hr:"timber",cafe:"terrazzo",wellness:"timber",arcade:"terrazzo",meeting:"timber",workshop:"rubber",power:"rubber",water:"rubber"
 };
 /** For diagnostic overlays, return a plain, untinted base texture. */

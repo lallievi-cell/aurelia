@@ -39,12 +39,14 @@ export type GlossaryTermId =
   | "reputazione"
   | "mantenimento"
   | "finanza-quote"
-  // Ricerca e tecnologie (5)
+  // Ricerca e tecnologie (7)
   | "conoscenza"
   | "padronanza"
   | "pipeline"
   | "licenza"
   | "proposta-idee"
+  | "prototipi"
+  | "sviluppo-prodotto"
   // Campus ed energia (5)
   | "energia-kw"
   | "riserva-elettrica"
@@ -539,6 +541,28 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     tip: "Scegli un reparto critico da proteggere e ricorda di aumentare la capacità in Centralina prima che la riserva si scarichi.",
     numbers: "Capacità 12 kW·sett. (18 con padronanza), ricarica 3 kW/sett. (4), erogazione massima 6 kW (9).",
     related: ["energia-kw", "collegamento"],
+  },
+  {
+    id: "prototipi",
+    term: "Prototipi (preventivi progetto)",
+    aliases: ["Laboratorio di prototipazione", "Comparatore"],
+    category: "ricerca",
+    summary: "Dopo Ideazione, il Laboratorio di prototipazione permette a uno scienziato di preparare in 1 settimana due preventivi alternativi per una molecola in scoperta, lead o preclinica.",
+    example: "Con Economico risparmi sui costi delle fasi future accettando tempi più lunghi; con Rapido acceleri lo sviluppo spendendo di più.",
+    tip: "Usa Economico quando hai cassa limitata e Rapido quando un rivale ti tallona o vuoi lanciare prima.",
+    numbers: "Analisi 8.000 €. Economico: costi all’82% (76% con padronanza), velocità 90%. Rapido: velocità 125% (130% con padronanza), costi 112%.",
+    related: ["padronanza", "pipeline"],
+  },
+  {
+    id: "sviluppo-prodotto",
+    term: "Sviluppo prodotto (profilo commerciale)",
+    aliases: ["Studio sviluppo prodotti", "Mercato ampio", "Nicchia"],
+    category: "ricerca",
+    summary: "Dopo Prototipi e Preclinica, lo Studio sviluppo prodotti assegna a una molecola un posizionamento commerciale: Mercato ampio (più sicuro e più quota al lancio) o Nicchia specialistica (più ricavi e licenza, ma più rischio clinico).",
+    example: "Una molecola di Nicchia incassa di più ogni settimana dopo il lancio e regge prezzi più alti, ma rischia di fermarsi più spesso nei trial clinici.",
+    tip: "Scegli il profilo prima di entrare nelle fasi cliniche più costose e ricorda che la cessione in licenza resta sempre disponibile.",
+    numbers: "Analisi 12.000 €. Mercato ampio: −4% rischio clinico, +3 quota lancio, ricavi 86% (96% con padronanza). Nicchia: +5% rischio (+3% con padronanza), ricavi 134%, licenza 122%.",
+    related: ["prototipi", "padronanza"],
   },
 ];
 

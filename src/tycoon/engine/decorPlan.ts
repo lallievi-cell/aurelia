@@ -6,8 +6,8 @@ import { decorDef, decorZoneBlock, type RoomDecorId } from "./roomComfort.ts";
 export type DecorFootprint = { x: number; z: number; width: number; depth: number };
 export type WallDecorPose = { side: RoomSide; x: number };
 export type DecorPose = FloorPose | WallDecorPose;
-export type FloorDecorKind = "checkerLamp" | "ficus" | "arc" | "waves" | "plant" | "cooler" | "bins" | "lamp" | "bookshelf" | "jukebox" | "prism";
-export type WallDecorKind = "dossierRack" | "reserveGauge" | "privacyScreen" | "scoreboard" | "neonDice" | "arcadePoster" | "pennants" | "pixelArt" | "rapidShelf" | "checkCalendar" | "windows" | "renewals" | "vacancy" | "cups" | "shiftClock" | "register" | "badges" | "handouts" | "gridPanel" | "toolWall" | "cog" | "enamel" | "patent" | "factoryClock" | "cageLight" |  "magazines" | "moon" | "bookends" | "cards" | "insight" | "orbit" | "mobile" | "geometry" | "hourglass" |  "clock" | "board" | "poster" | "botanical" | "sop" | "map";
+export type FloorDecorKind = "abstractModel" | "checkerLamp" | "ficus" | "arc" | "waves" | "plant" | "cooler" | "bins" | "lamp" | "bookshelf" | "jukebox" | "prism";
+export type WallDecorKind = "modelDrawer" | "profileBoard" | "layeredPrint" | "iridescentPanel" | "discClock" | "mosaicStrip" | "dossierRack" | "reserveGauge" | "privacyScreen" | "scoreboard" | "neonDice" | "arcadePoster" | "pennants" | "pixelArt" | "rapidShelf" | "checkCalendar" | "windows" | "renewals" | "vacancy" | "cups" | "shiftClock" | "register" | "badges" | "handouts" | "gridPanel" | "toolWall" | "cog" | "enamel" | "patent" | "factoryClock" | "cageLight" |  "magazines" | "moon" | "bookends" | "cards" | "insight" | "orbit" | "mobile" | "geometry" | "hourglass" |  "clock" | "board" | "poster" | "botanical" | "sop" | "map";
 
 export function isFloorDecorPose(p: unknown): p is FloorPose {
   if (!p || typeof p !== "object" || "side" in p) return false;
@@ -55,6 +55,8 @@ export type RoomDecorOptions = {
   windows: boolean;
   /** Optional player-purchased decor IDs (M3.2c.2) rendered directly inside the room. */
   partnershipActive?:boolean;
+  protoState?:"idle"|"running"|"ready";
+  devProfile?:"broad"|"niche"|null;
   reserveRatio?:number;
   recoveryReturnWeek?:number;
   arcadePairs?:number;
@@ -77,6 +79,7 @@ export type RoomDecorOptions = {
 const CORNER_MARGIN = WALL_THICKNESS + 0.08;
 
 const PROP_SIZE: Record<FloorDecorKind, { w: number; d: number }> = {
+  abstractModel:{w:.48,d:.48},
   checkerLamp:{w:.46,d:.46},
   ficus:{w:.56,d:.56}, arc:{w:.6,d:.4}, waves:{w:.84,d:.56},
   plant: { w: 0.48, d: 0.48 },
@@ -89,6 +92,7 @@ const PROP_SIZE: Record<FloorDecorKind, { w: number; d: number }> = {
 };
 
 const DECOR_TO_FLOOR: Partial<Record<RoomDecorId, FloorDecorKind>> = {
+  "modello-astratto": "abstractModel",
   "lampada-scacchi": "checkerLamp",
   "jukebox-riviera": "jukebox",
   "colonna-prisma": "prism",
@@ -102,6 +106,12 @@ const DECOR_TO_FLOOR: Partial<Record<RoomDecorId, FloorDecorKind>> = {
 };
 
 const DECOR_TO_WALL: Partial<Record<RoomDecorId, WallDecorKind>> = {
+  "cassettiera-modelli": "modelDrawer",
+  "pannello-profili": "profileBoard",
+  "stampa-stratificata": "layeredPrint",
+  "pannello-iridescente": "iridescentPanel",
+  "orologio-dischi": "discClock",
+  "fascia-mosaico": "mosaicStrip",
   "portafascicoli-clienti": "dossierRack",
   "indicatore-riserva": "reserveGauge",
   "paravento-acustico": "privacyScreen",
@@ -153,6 +163,8 @@ const ROOM_FLOOR_PROPS: Partial<Record<string, readonly FloorDecorKind[]>> = {
   pilot: ["bins"],
   qc: ["bins"],
   discovery: ["bins"],
+  proto: ["bins"],
+  devstudio: ["bins"],
   stability: ["bins"],
   preclinical: ["bins"],
   plant: ["bins"],
@@ -186,6 +198,8 @@ const ROOM_WALL_PROPS: Partial<Record<string, readonly WallDecorKind[]>> = {
   pilot: ["clock", "poster"],
   qc: ["clock", "poster"],
   discovery: ["clock", "poster"],
+  proto: ["clock", "poster"],
+  devstudio: ["clock", "poster"],
   stability: ["clock", "poster"],
   pack: ["clock", "poster"],
   plant: ["clock", "poster"],

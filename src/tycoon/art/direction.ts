@@ -55,6 +55,8 @@ export const ROOM_ART = {
   qc:         {floor:"#B8CBEA",trim:"#4D73B8",sign:"#2F497D",motif:"Stacked analyzer and sample rack"},
   stability:  {floor:"#D7D3EE",trim:"#7E6BB3",sign:"#4F3F7D",motif:"Climate cabinets and sample archive"},
   discovery:  {floor:"#B2DCA8",trim:"#4CA14E",sign:"#2C6B30",motif:"Research bench, instruments and bottles"},
+  proto:      {floor:"#C6E1DA",trim:"#2E8F84",sign:"#1D5D5A",motif:"Dual-model prototype bench and twin-bar comparator console"},
+  devstudio:  {floor:"#D8E4EB",trim:"#3B7CA6",sign:"#244E6B",motif:"Precision test bench, panoramic market simulator and sample cabinet"},
   preclinical:{floor:"#CFE6BF",trim:"#67A348",sign:"#3D6B28",motif:"Assay workstations and sample cabinet"},
   phase1:     {floor:"#CCE0F2",trim:"#4B84BA",sign:"#2D567D",motif:"Clinical desk and beds (legacy)"},
   phase23:    {floor:"#C4D9EE",trim:"#3D72B0",sign:"#254A78",motif:"Monitoring and study stations (legacy)"},

@@ -71,6 +71,8 @@ export type RoomType =
   | "wellness"
   | "arcade"
   | "meeting"
+  | "proto"
+  | "devstudio"
   | "classroom"
   | "canteen";
 export type TechId =
@@ -106,6 +108,8 @@ export type TechId =
   | "packaging"
   | "utilities"
   | "ideazione"
+  | "prototipi"
+  | "sviluppo-prodotto"
   | "memoria"
   | "scoperta"
   | "acque"
@@ -121,6 +125,39 @@ export type TechId =
   | "lancio"
   | "continuo"
   | "piattaforma";
+export type PrototypeChoice = "economico" | "rapido";
+export type PrototypeQuoteOption = {
+  choice: PrototypeChoice;
+  label: string;
+  costMul: number;
+  speedMul: number;
+  estPhaseCost: number;
+  estWeeks: number;
+  summary: string;
+};
+export type PrototypeStudy = {
+  id: string;
+  programId: string;
+  programCode: string;
+  indication: string;
+  startWeek: number;
+  done: boolean;
+  options: [PrototypeQuoteOption, PrototypeQuoteOption];
+  appliedChoice?: PrototypeChoice;
+};
+export type ProductProfile = "broad" | "niche";
+export const PRODUCT_PROFILE_LABEL: Record<ProductProfile, string> = {
+  broad: "Mercato ampio",
+  niche: "Nicchia specialistica",
+};
+export type ProductDevAssignment = {
+  programId: string;
+  programCode: string;
+  indication: string;
+  startWeek: number;
+  done: boolean;
+  selectedProfile?: ProductProfile;
+};
 export type PartnershipClause = "zeroScrap" | "fastTrack" | "volume";
 export type PartnershipAgreement = {
   id: string;
@@ -162,6 +199,10 @@ type RackPrep = { week:number; lotId:string; weeks:number; share:number };
 export type LabIdea={id:string;indication:string;modality:Modality;price:70000;credit:0|1|1.5};
 export type Gear = { idea?:LabIdea; priority?: {jobId:string;lotId:string}; prep?: RackPrep; defId: string; level: number; mat?: MatKey; floorPose?: FloorPose };
 export type Room = {
+  prototypeStudy?: PrototypeStudy | null;
+  lastPrototypeStudy?: PrototypeStudy | null;
+  devStudy?: ProductDevAssignment | null;
+  lastDevProfile?: { programCode: string; profile: ProductProfile } | null;
   recoveryLog?:{week:number;staffName:string;weeks:number;energyGain:number;moraleGain:number}[];
   gameLog?:{week:number;names:[string,string];gear:string}[];
   rapidLane?:boolean;
@@ -290,14 +331,21 @@ export type Program = {
   modality: Modality;
   heat: number;
   rivalId: string | null;
+  prototypeChoice?: PrototypeChoice;
+  prototypeCostMul?: number;
+  prototypeSpeedMul?: number;
+  productProfile?: ProductProfile;
+  productProfileMastery?: boolean;
 };
 export type Process = { id: string; clientId: string; name: string; tier: Tier; known: number; runs: number; scrap: number; house: boolean };
-export type Product = { id: string; code: string; indication: string; price: number; patented: boolean; patentLeft: number };
+export type Product = { id: string; code: string; indication: string; price: number; patented: boolean; patentLeft: number; profile?: ProductProfile; profileMastery?: boolean };
 export type Rival = { id: string; name: string; share: number; note: string };
 export type LogItem = { week: number; text: string; tone: Tone };
 export type MarketMod = { label: string; apiMul: number; demandAdd: number; until: number } | null;
 
 export type Game = {
+  prototypesCompared?: number;
+  productProfilesApplied?: number;
   recoverySessions?:number;
   socialMatches?:number;
   partnership?:PartnershipAgreement|null;
@@ -527,6 +575,8 @@ export const TECH: TechDef[] = [
   { id: "manutenzione", era: "mid", branch: "impianto", name: "Manutenzione", blurb: "Apre l’Officina manutenzione (Banco riparazioni, Armadio ricambi, Carrello diagnostico): previene i guasti dopo 20 turni o ripara le linee.", deep: "La prevenzione scatta già dopo 16 turni di lavoro anziché 20.", cash: 70_000, sci: 8, need: ["monitoraggio"] },
   { id: "utilities", era: "early", branch: "impianto", name: "Energia del campus", blurb: "Apre la Centralina (Trasformatore e Gruppo elettrogeno) per espandere i kW disponibili del campus.", deep: "Con la Centralina collegata ottieni +2 kW extra senza costi di gestione.", cash: 70_000, sci: 0, need: [] },
   { id: "ideazione", era: "mid", branch: "molecole", name: "Ideazione", blurb: "Sblocca la Lavagna idee in Laboratorio: prepara una proposta in un turno partendo già dal 25% della scoperta.", deep: "Le nuove proposte conservano il 37,5% della scoperta.", cash: 55_000, sci: 7, need: ["scoperta"] },
+  { id: "prototipi", era: "mid", branch: "molecole", name: "Prototipi", blurb: "Apre il Laboratorio di prototipazione (Banco prototipi e Comparatore di progetto): uno scienziato confronta due preventivi costo/tempo prima delle fasi successive.", deep: "L’opzione Economico riduce i costi di fase al 76% (invece di 82%) e Rapido porta la velocità al 130% (invece di 125%).", cash: 85_000, sci: 10, need: ["ideazione"] },
+  { id: "sviluppo-prodotto", era: "late", branch: "molecole", name: "Sviluppo prodotto", blurb: "Apre lo Studio sviluppo prodotti (Banco prove, Simulatore di mercato e Armadio campioni): scegli per un progetto fra Mercato ampio e Nicchia specialistica.", deep: "Il Mercato ampio conserva il 96% dei ricavi (invece di 86%) e la Nicchia riduce il sovrarischio clinico da +5 a +3 punti percentuali.", cash: 135_000, sci: 15, need: ["prototipi", "preclinica"] },
   { id: "memoria", era: "mid", branch: "molecole", name: "Memoria scientifica", blurb: "Sblocca l’Archivio studi in Laboratorio: +20% conoscenza locale quando il laboratorio non lavora a un progetto.", deep: "Il bonus locale dell’Archivio studi sale dal 20% al 30%.", cash: 45_000, sci: 6, need: ["scoperta"] },
   { id: "scoperta", era: "early", branch: "molecole", name: "Laboratorio di ricerca", blurb: "Apre il lotto Scienza e il Laboratorio di ricerca (Banco chimico e LC-MS): con uno scienziato produce conoscenza o sviluppa molecole.", deep: "I Laboratori di ricerca operativi producono il 12% di conoscenza in più.", cash: 100_000, sci: 0, need: [] },
   { id: "acque", era: "mid", branch: "impianto", name: "Acque", blurb: "Apre la stanza Acque con Loop PW (obbligatorio per avviare la Suite sterile) e Loop WFI (+10% velocità Suite).", deep: "Con il Loop WFI attivo la Suite sterile guadagna un ulteriore +5% di velocità.", cash: 90_000, sci: 12, need: ["utilities"] },
@@ -561,6 +611,8 @@ export const ROOMS: RoomDef[] = [
   { type: "qc", name: "Laboratorio QC", blurb: "Controllo qualità e rilascio dei lotti: parte con Bilancia e pH, cresce con HPLC, Smistatore, Analizzatore rapido e Autoverifica.", w: 2, h: 2, anchors: 2, anchorsExpanded: 3, shell: 45_000, upkeep: 3_000, parcels: ["fondazione", "scienza"], tech: null, max: 2, role: "qa", roleLabel: "Analisti", expand: "e", need: {} },
   { type: "stability", name: "Stabilità", blurb: "Studi di stabilità con analisti dedicati: alza qualità obiettivo (+5) e copertura (+6) e apre contratti premium più lunghi.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 75_000, upkeep: 4_000, parcels: ["scienza"], tech: "stabilita", max: 1, role: "qa", roleLabel: "Analisti", need: {} },
   { type: "discovery", name: "Laboratorio di ricerca", blurb: "Ricerca interna: con Banco chimico e scienziato genera punti conoscenza oppure fa avanzare un progetto molecolare.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 110_000, upkeep: 8_000, parcels: ["fondazione","logistica","scienza"], tech: "scoperta", max: 1, role: "scientist", roleLabel: "Scienziati", need: {} },
+  { type: "proto", name: "Laboratorio di prototipazione", blurb: "Confronto preventivi in 1 settimana: installa Banco prototipi e Comparatore di progetto per scegliere tra Economico e Rapido.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 55_000, upkeep: 1_100, parcels: ["fondazione","logistica","scienza"], tech: "prototipi", max: 1, role: "scientist", roleLabel: "Scienziati", need: {} },
+  { type: "devstudio", name: "Studio sviluppo prodotti", blurb: "Profilo commerciale per molecole in sviluppo: con Banco prove, Simulatore di mercato e Armadio campioni scegli fra Mercato ampio e Nicchia.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 75_000, upkeep: 1_400, parcels: ["fondazione","scienza","clinica"], tech: "sviluppo-prodotto", max: 1, role: "scientist", roleLabel: "Ricercatore", need: {} },
   { type: "preclinical", name: "Lab preclinico", blurb: "Saggi in vitro e tossicologia: stanza dedicata esclusivamente alla fase preclinica delle molecole.", w: 3, h: 3, anchors: 4, anchorsExpanded: 4, shell: 160_000, upkeep: 10_000, parcels: ["scienza"], tech: "preclinica", max: 1, role: "scientist", roleLabel: "Scienziati", need: { 2: "freezer-campioni" } },
   { type: "phase1", name: "Unità fase I", blurb: "Prima sperimentazione sull’uomo (uno studio alla volta): richiede un clinico, Pharmacy clinica e Unità letti.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 180_000, upkeep: 12_000, parcels: ["clinica"], tech: "clinica1", max: 1, role: "clinical", roleLabel: "Clinici", need: {} },
   { type: "phase23", name: "Unità fase II/III", blurb: "Trial clinici su larga scala (fasi II e III): richiede Unit dose e, per la fase III, l’Archivio TMF.", w: 4, h: 3, anchors: 6, anchorsExpanded: 6, shell: 260_000, upkeep: 16_000, parcels: ["clinica"], tech: "clinica2", max: 1, role: "clinical", roleLabel: "Clinici", need: {} },
@@ -644,6 +696,11 @@ export const GEAR: GearDef[] = [
   { id: "archivio-stab", name: "Archivio stabilità", kind: "furn", room: "stability", tech: "stabilita", cost: 30_000, upkeep: 1_000, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "banco", name: "Banco chimico", kind: "furn", room: "discovery", tech: "scoperta", cost: 20_000, upkeep: 0, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "lavagna-idee", name: "Lavagna idee", kind: "furn", room: "discovery", tech: "ideazione", cost: 12_000, upkeep: 200, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "banco-prototipi", name: "Banco prototipi", kind: "machine", room: "proto", tech: "prototipi", cost: 22_000, upkeep: 400, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "comparatore", name: "Comparatore di progetto", kind: "util", room: "proto", tech: "prototipi", cost: 18_000, upkeep: 350, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "banco-prove", name: "Banco prove", kind: "machine", room: "devstudio", tech: "sviluppo-prodotto", cost: 26_000, upkeep: 500, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "simulatore-mercato", name: "Simulatore di mercato", kind: "util", room: "devstudio", tech: "sviluppo-prodotto", cost: 24_000, upkeep: 450, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "armadio-campioni", name: "Armadio campioni", kind: "furn", room: "devstudio", tech: "sviluppo-prodotto", cost: 16_000, upkeep: 250, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "archivio-ricerca", name: "Archivio studi", kind: "machine", room: "discovery", tech: "memoria", cost: 35_000, upkeep: 700, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "lcms", name: "LC-MS", kind: "machine", room: "discovery", tech: "scoperta", cost: 210_000, upkeep: 6_000, kw: 3, supply: 0, maxLevel: 3, limit: 1 },
   { id: "sintetizzatore", name: "Sintetizzatore", kind: "machine", room: "discovery", tech: "scaleup", cost: 160_000, upkeep: 4_000, kw: 2, supply: 0, maxLevel: 1, limit: 1 },
@@ -956,6 +1013,31 @@ export function normalize(input: unknown): Game | null {
       room.reserveCharge=Number.isFinite(room.reserveCharge)?clamp(room.reserveCharge,0,maxC):0;
     }
     if(room.reserveTarget&&!g.rooms.some(r=>r.id===room.reserveTarget))room.reserveTarget=null;
+    if(room.prototypeStudy&&(room.type!=="proto"||!g.tech.includes("prototipi")||!g.pipeline.some(p=>p.id===room.prototypeStudy!.programId)||!Array.isArray(room.prototypeStudy.options)||room.prototypeStudy.options.length!==2)){
+      delete room.prototypeStudy;
+    }
+    if(room.lastPrototypeStudy&&(room.type!=="proto"||!Array.isArray(room.lastPrototypeStudy.options)||room.lastPrototypeStudy.options.length!==2)){
+      delete room.lastPrototypeStudy;
+    }
+    if(room.devStudy&&(room.type!=="devstudio"||!g.tech.includes("sviluppo-prodotto")||!g.pipeline.some(p=>p.id===room.devStudy!.programId))){
+      delete room.devStudy;
+    }
+    if(room.lastDevProfile&&(room.type!=="devstudio"||!["broad","niche"].includes(room.lastDevProfile.profile))){
+      delete room.lastDevProfile;
+    }
+  }
+  for(const p of g.pipeline){
+    if(p.prototypeChoice!==undefined&&p.prototypeChoice!=="economico"&&p.prototypeChoice!=="rapido"){
+      delete p.prototypeChoice;delete p.prototypeCostMul;delete p.prototypeSpeedMul;
+    }
+    if(p.productProfile!==undefined&&p.productProfile!=="broad"&&p.productProfile!=="niche"){
+      delete p.productProfile;delete p.productProfileMastery;
+    }
+  }
+  for(const prod of g.products){
+    if(prod.profile!==undefined&&prod.profile!=="broad"&&prod.profile!=="niche"){
+      delete prod.profile;delete prod.profileMastery;
+    }
   }
   if(g.partnership&&(!g.rooms.some(r=>r.id===g.partnership!.roomId&&r.type==="meeting")||!["active","completed","failed"].includes(g.partnership.status))){
     g.partnership=null;
@@ -1459,6 +1541,8 @@ export function removeRoom(g: Game, id: string) {
   if (room.type==="classroom"&&next.staff.some(s=>s.course&&s.roomId===id))return "Attendi il rientro del partecipante.";
   if (room.type==="wellness"&&next.staff.some(s=>s.recovery&&s.roomId===id))return "Attendi il rientro del dipendente dal recupero.";
   if (room.type==="meeting"&&next.partnership?.status==="active"&&next.partnership.roomId===id)return "Attendi la chiusura della partnership attiva.";
+  if (room.type==="proto"&&room.prototypeStudy&&!room.prototypeStudy.done)return "Attendi la fine del confronto prototipi.";
+  if (room.type==="devstudio"&&room.devStudy&&!room.devStudy.done)return "Attendi la fine dell’analisi prodotto.";
   if (room.slots.some((s) => s.item)) return "Prima togli macchine e arredi.";
   if(room.inbound)pushLog(next,"Magazzino rimosso. Scarico annullato senza spese.","info");
   if(room.vacancy)pushLog(next,"Ufficio chiuso, ricerca annullata senza rimborso.","info");
@@ -1523,6 +1607,8 @@ export function roomDecorLayout(g: Game, room: Room) {
     door, occupied: fixed ? [...occupied,fixed] : occupied,
     receiptSlots:room.type==="warehouse"?[1,2].map(n=>g.rooms.some(r=>r.inbound?.due===g.week+n)):undefined,
     partnershipActive:room.type==="meeting"&&g.partnership?.status==="active",
+    protoState:room.type==="proto"?room.prototypeStudy?.done?"ready":room.prototypeStudy?"running":room.lastPrototypeStudy?"ready":"idle":undefined,
+    devProfile:room.type==="devstudio"?room.devStudy?.selectedProfile??room.lastDevProfile?.profile??null:undefined,
     reserveRatio:room.type==="power"?reserveLimits(g).maxCharge>0?clamp((room.reserveCharge??0)/reserveLimits(g).maxCharge,0,1):0:undefined,
     rapidOrders:room.type==="qc"?g.jobs.filter(j=>rapidEligible(j)).length:undefined,
     recoveryReturnWeek:room.type==="wellness"?wellnessService(g,room).returnWeek??undefined:undefined,
@@ -1559,7 +1645,7 @@ export function canBuyRoomDecor(g: Game, roomId: string, decorId: RoomDecorId, p
   const zoneIssue = decorZoneBlock(room.type, def);
   if (zoneIssue) return zoneIssue;
   if (def.tech && !hasTech(g, def.tech)) return `Richiede: ${techDef(def.tech).name}`;
-  if((def.tech==="partnership"||def.tech==="riserva"||def.tech==="ideazione"||def.tech==="benessere"||def.tech==="recupero"||def.tech==="socialita"||def.tech==="monitoraggio"||def.tech==="manutenzione"||def.tech==="tutoraggio"||def.tech==="didattica"||def.tech==="turni"||def.tech==="specializzazione"||def.tech==="ricevimento"||def.tech==="rapida"||def.tech==="affidabilita"||def.tech==="rinnovi"||def.tech==="selezione"||def.tech==="pause")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
+  if((decorId==="cassettiera-modelli"||decorId==="pannello-profili"||def.tech==="partnership"||def.tech==="riserva"||def.tech==="ideazione"||def.tech==="benessere"||def.tech==="recupero"||def.tech==="socialita"||def.tech==="monitoraggio"||def.tech==="manutenzione"||def.tech==="tutoraggio"||def.tech==="didattica"||def.tech==="turni"||def.tech==="specializzazione"||def.tech==="ricevimento"||def.tech==="rapida"||def.tech==="affidabilita"||def.tech==="rinnovi"||def.tech==="selezione"||def.tech==="pause")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
   if ((room.decor?.length ?? 0) >= MAX_ROOM_DECOR) return `Spazio decori pieno (${MAX_ROOM_DECOR}/${MAX_ROOM_DECOR}).`;
   if (g.cash < def.cost) return `Liquidità insufficiente (serve ${euro(def.cost)}).`;
   if (pose !== undefined) {
@@ -1963,6 +2049,8 @@ export function removeGear(g: Game, roomId: string, index: number,confirmedIdeaI
   if(item.defId==="analizzatore-rapido")delete room.rapidLane;
   if(item.defId==="autoverifica"){delete room.selfCheckQueued;delete room.selfCheckLeft;}
   if(item.defId==="accumulatore"){delete room.reserveCharge;delete room.reserveTarget;}
+  if((item.defId==="banco-prototipi"||item.defId==="comparatore")&&room.prototypeStudy&&!room.prototypeStudy.done)delete room.prototypeStudy;
+  if((item.defId==="banco-prove"||item.defId==="simulatore-mercato"||item.defId==="armadio-campioni")&&room.devStudy&&!room.devStudy.done)delete room.devStudy;
   if(item.idea&&confirmedIdeaId!==item.idea.id)return g;
   postCash(next, "assetSale", Math.round(gearDef(item.defId).cost * item.level * 0.4));
   room.slots[index]!.item = null;
@@ -2208,6 +2296,10 @@ function useOf(g: Game, id: TechId) {
       return hasGear(g, "trasformatore") || hasGear(g, "generatore") ? null : "Trasformatore o gruppo elettrogeno.";
     case "ideazione":
       return gearList(g,"lavagna-idee").some(h=>h.item.idea?.credit&&operationalLevel(g,"banco",h.room.id)) ? null : "Completa una proposta e tienila sulla lavagna con il laboratorio attivo.";
+    case "prototipi":
+      return (g.prototypesCompared??0)>0 ? null : "Applica un confronto nel Laboratorio di prototipazione.";
+    case "sviluppo-prodotto":
+      return (g.productProfilesApplied??0)>0 ? null : "Assegna un profilo prodotto nello Studio sviluppo prodotti.";
     case "memoria":
       return researchPlan(g).labs.some(l=>l.archiveBonus>0) ? null : "Produci conoscenza con un Archivio studi attivo.";
     case "scoperta":
@@ -4473,6 +4565,8 @@ export function trialRisk(g: Game, program: Program) {
   if ((program.heat ?? 0) >= 3) chance += 0.04;
   if (hasMastery(g, "clinica3")) chance -= 0.03;
   if (g.staff.some((member) => member.role === "clinical" && member.trait === "calmo" && !member.course && member.roomId)) chance -= 0.015;
+  if (program.productProfile === "broad") chance += BALANCE.productDev.broadRiskDelta;
+  else if (program.productProfile === "niche") chance += program.productProfileMastery ? BALANCE.productDev.nicheMasteryRiskDelta : BALANCE.productDev.nicheRiskDelta;
   return clamp(chance, BALANCE.clinical.minRisk, BALANCE.clinical.maxRisk);
 }
 export function licenseValue(program: Program, g?: Game) {
@@ -4481,7 +4575,8 @@ export function licenseValue(program: Program, g?: Game) {
   const bio = (program.modality ?? "chimica") === "biologico" ? 1.12 : 1;
   const heat = 1 - 0.08 * (program.heat ?? 0);
   const deep = g && hasMastery(g, "licenze") ? 1.08 : 1;
-  return Math.round((420_000 + bonus) * marketMul(program) * rare * bio * heat * deep);
+  const profileMul = program.productProfile === "broad" ? BALANCE.productDev.broadLicenseMul : program.productProfile === "niche" ? BALANCE.productDev.nicheLicenseMul : 1;
+  return Math.round((420_000 + bonus) * marketMul(program) * rare * bio * heat * deep * profileMul);
 }
 export function researchCost(g: Game, program: Program) {
   const step = NEXT_STAGE[program.stage];
@@ -4489,6 +4584,7 @@ export function researchCost(g: Game, program: Program) {
   let cost = step.cost;
   if (program.stage === "patent" && hasGear(g, "brevetti-desk")) cost = Math.round(cost * 0.75);
   if (program.stage === "patent" && hasMastery(g, "brevetti")) cost = Math.round(cost * 0.88);
+  if (program.prototypeCostMul && program.prototypeCostMul !== 1) cost = Math.round(cost * program.prototypeCostMul);
   return cost;
 }
 export function researchGate(g: Game, program: Program): string | null {
@@ -4572,10 +4668,13 @@ export function labPace(g: Game, program: Program, plan=researchPlan(g)): { spee
     if (speed > 0 && g.staff.some((member) => member.trait === "chiaro" && member.role === "regulatory" && g.rooms.find((r) => r.id === member.roomId)?.type === "regulatory")) speed *= 1.1;
   }
   if (speed <= 0) return { speed: 0, need, text: block };
+  if (program.prototypeSpeedMul && program.prototypeSpeedMul !== 1) speed *= program.prototypeSpeedMul;
   const weeks = Math.max(1, Math.ceil(Math.max(0, need - program.progress) / speed));
   return { speed, need, text: `Ancora circa ${weeks} ${weeks === 1 ? "settimana" : "settimane"}.` };
 }
 function research(g: Game) {
+  updatePrototypeStudies(g);
+  updateProductDev(g);
   const plan=researchPlan(g);
   g.science+=plan.science;
   for(const lab of plan.labs){
@@ -4722,6 +4821,240 @@ export function resolveIdea(g:Game,roomId:string,id:string,action:"start"|"disca
   delete ideaBoard(next.rooms.find(r=>r.id===roomId)!)!.idea;
   return next;
 }
+
+const ACTIVE_EXCLUDED = new Set<Stage>(["failed", "launched", "licensed"]);
+function activeProgram(p: Program) { return !ACTIVE_EXCLUDED.has(p.stage); }
+function estimateRemainingResearch(g: Game, program: Program) {
+  const stages: Stage[] = ["discovery", "lead", "preclinical", "patent", "phase1", "phase2", "phase3", "dossier"];
+  const idx = stages.indexOf(program.stage);
+  const tail = idx >= 0 ? stages.slice(idx) : [];
+  let cost = 0;
+  let weeks = 0;
+  for (const s of tail) {
+    const step = NEXT_STAGE[s];
+    if (step) cost += step.cost;
+    weeks += Math.max(2, Math.round((STAGE_NEED[s] ?? 4) * 2.2));
+  }
+  if (!cost) cost = 120_000;
+  return { cost, weeks: Math.max(4, weeks) };
+}
+export function prototypeService(g: Game, room: Room) {
+  const hasBench = room.slots.some((s, i) => s.item?.defId === "banco-prototipi" && gearOn(g, room.id, i));
+  const hasComparator = room.slots.some((s, i) => s.item?.defId === "comparatore" && gearOn(g, room.id, i));
+  const scientist = staffIn(g, room.id, "scientist").find((s) => !s.course && !s.recovery && g.staffMotion?.[s.id]?.state === "arrived") ?? null;
+  const hasDrawer = roomDecorState(g, room).decor.includes("cassettiera-modelli");
+  let reason: string | null = null;
+  if (room.type !== "proto") reason = "Seleziona un Laboratorio di prototipazione.";
+  else if (!roomOnline(g, room)) reason = "Collega il laboratorio alla Direzione.";
+  else if (room.halt > 0) reason = "Laboratorio in pausa.";
+  else if (!hasBench && !hasComparator) reason = "Installa Banco prototipi e Comparatore di progetto.";
+  else if (!hasBench) reason = "Installa o alimenta il Banco prototipi (1 kW).";
+  else if (!hasComparator) reason = "Installa o alimenta il Comparatore di progetto (1 kW).";
+  else if (!staffIn(g, room.id, "scientist").length) reason = "Assegna uno scienziato al laboratorio.";
+  else if (!scientist) reason = "Attendi l’arrivo dello scienziato in laboratorio.";
+  return {
+    ready: !reason,
+    reason,
+    scientist,
+    hasBench,
+    hasComparator,
+    hasDrawer,
+    study: room.prototypeStudy ?? null,
+    lastStudy: room.lastPrototypeStudy ?? null,
+  };
+}
+export function prototypeCandidates(g: Game) {
+  return g.pipeline.filter((p) => ["discovery", "lead", "preclinical"].includes(p.stage) && !p.prototypeChoice);
+}
+export function startPrototypeStudy(g: Game, roomId: string, programId: string): Game | string {
+  if (!hasTech(g, "prototipi")) return "Sblocca Prototipi.";
+  const room = g.rooms.find((r) => r.id === roomId && r.type === "proto");
+  if (!room) return "Seleziona un Laboratorio di prototipazione.";
+  const svc = prototypeService(g, room);
+  if (!svc.ready) return svc.reason ?? "Laboratorio non pronto.";
+  if (room.prototypeStudy) return "C’è già un confronto prototipi attivo o in attesa.";
+  const program = g.pipeline.find((p) => p.id === programId && ["discovery", "lead", "preclinical"].includes(p.stage) && !p.prototypeChoice);
+  if (!program) return "Scegli un progetto in scoperta, lead o preclinica senza prototipo.";
+  const b = BALANCE.prototyping;
+  if (g.cash < b.studyCost) return `Liquidità insufficiente (serve ${euro(b.studyCost)}).`;
+  const next = structuredClone(g) as Game;
+  const nRoom = next.rooms.find((r) => r.id === roomId)!;
+  const nProg = next.pipeline.find((p) => p.id === programId)!;
+  postCash(next, "research", -b.studyCost);
+  const mastery = hasMastery(next, "prototipi");
+  const est = estimateRemainingResearch(next, nProg);
+  const ecoCostMul = mastery ? b.economicoMasteryCostMul : b.economicoCostMul;
+  const fastSpeedMul = mastery ? b.rapidoMasterySpeedMul : b.rapidoSpeedMul;
+  nRoom.prototypeStudy = {
+    id: nid(next, "proto"),
+    programId: nProg.id,
+    programCode: nProg.code,
+    indication: nProg.indication,
+    startWeek: next.week,
+    done: false,
+    options: [
+      {
+        choice: "economico",
+        label: "Economico",
+        costMul: ecoCostMul,
+        speedMul: b.economicoSpeedMul,
+        estPhaseCost: Math.round(est.cost * ecoCostMul),
+        estWeeks: Math.max(1, Math.round(est.weeks / b.economicoSpeedMul)),
+        summary: `Costi fasi al ${Math.round(ecoCostMul * 100)}%, velocità al ${Math.round(b.economicoSpeedMul * 100)}%.`,
+      },
+      {
+        choice: "rapido",
+        label: "Rapido",
+        costMul: b.rapidoCostMul,
+        speedMul: fastSpeedMul,
+        estPhaseCost: Math.round(est.cost * b.rapidoCostMul),
+        estWeeks: Math.max(1, Math.round(est.weeks / fastSpeedMul)),
+        summary: `Velocità al ${Math.round(fastSpeedMul * 100)}%, costi fasi al ${Math.round(b.rapidoCostMul * 100)}%.`,
+      },
+    ],
+  };
+  pushLog(next, `Confronto prototipi avviato per ${nProg.code} (${euro(b.studyCost)}, 1 settimana).`, "info");
+  return next;
+}
+export function applyPrototypeChoice(g: Game, roomId: string, choice: PrototypeChoice): Game | string {
+  const next = structuredClone(g) as Game;
+  const room = next.rooms.find((r) => r.id === roomId && r.type === "proto");
+  const study = room?.prototypeStudy;
+  if (!room || !study) return "Nessun confronto prototipi disponibile.";
+  if (!study.done) return "Attendi la fine della settimana di analisi.";
+  const opt = study.options.find((o) => o.choice === choice);
+  const program = next.pipeline.find((p) => p.id === study.programId && activeProgram(p));
+  if (!opt || !program) return "Progetto non più attivo.";
+  program.prototypeChoice = opt.choice;
+  program.prototypeCostMul = opt.costMul;
+  program.prototypeSpeedMul = opt.speedMul;
+  room.lastPrototypeStudy = { ...study, appliedChoice: opt.choice };
+  delete room.prototypeStudy;
+  next.prototypesCompared = (next.prototypesCompared ?? 0) + 1;
+  pushLog(next, `${program.code}: scelto preventivo ${opt.label} (${opt.summary})`, "good");
+  markGoals(next);
+  return next;
+}
+export function discardPrototypeStudy(g: Game, roomId: string): Game {
+  const next = structuredClone(g) as Game;
+  const room = next.rooms.find((r) => r.id === roomId && r.type === "proto");
+  if (!room?.prototypeStudy) return g;
+  delete room.prototypeStudy;
+  pushLog(next, "Confronto prototipi scartato (nessun rimborso).", "info");
+  return next;
+}
+function updatePrototypeStudies(g: Game) {
+  for (const room of g.rooms) {
+    if (room.type !== "proto" || !room.prototypeStudy) continue;
+    const study = room.prototypeStudy;
+    if (!g.pipeline.some((p) => p.id === study.programId && activeProgram(p))) {
+      delete room.prototypeStudy;
+      continue;
+    }
+    if (!study.done && prototypeService(g, room).ready) {
+      study.done = true;
+      pushLog(g, `Confronto prototipi pronto per ${study.programCode}. Scegli Economico o Rapido.`, "good");
+    }
+  }
+}
+
+export function devStudioService(g: Game, room: Room) {
+  const hasBench = room.slots.some((s, i) => s.item?.defId === "banco-prove" && gearOn(g, room.id, i));
+  const hasSimulator = room.slots.some((s, i) => s.item?.defId === "simulatore-mercato" && gearOn(g, room.id, i));
+  const hasCabinet = room.slots.some((s) => s.item?.defId === "armadio-campioni");
+  const scientist = staffIn(g, room.id, "scientist").find((s) => !s.course && !s.recovery && g.staffMotion?.[s.id]?.state === "arrived") ?? null;
+  const hasProfileBoard = roomDecorState(g, room).decor.includes("pannello-profili");
+  let reason: string | null = null;
+  if (room.type !== "devstudio") reason = "Seleziona uno Studio sviluppo prodotti.";
+  else if (!roomOnline(g, room)) reason = "Collega lo studio alla Direzione.";
+  else if (room.halt > 0) reason = "Studio in pausa.";
+  else if (!hasBench || !hasSimulator || !hasCabinet) {
+    const missing: string[] = [];
+    if (!hasBench) missing.push("Banco prove");
+    if (!hasSimulator) missing.push("Simulatore di mercato");
+    if (!hasCabinet) missing.push("Armadio campioni");
+    reason = `Installa o alimenta: ${missing.join(", ")}.`;
+  } else if (!staffIn(g, room.id, "scientist").length) reason = "Assegna uno scienziato allo studio.";
+  else if (!scientist) reason = "Attendi l’arrivo dello scienziato nello studio.";
+  return {
+    ready: !reason,
+    reason,
+    scientist,
+    hasBench,
+    hasSimulator,
+    hasCabinet,
+    hasProfileBoard,
+    study: room.devStudy ?? null,
+    lastProfile: room.lastDevProfile ?? null,
+  };
+}
+export function productDevCandidates(g: Game) {
+  return g.pipeline.filter((p) => ["preclinical", "patent", "phase1", "phase2", "phase3", "dossier", "approved"].includes(p.stage) && !p.productProfile);
+}
+export function startProductDev(g: Game, roomId: string, programId: string): Game | string {
+  if (!hasTech(g, "sviluppo-prodotto")) return "Sblocca Sviluppo prodotto.";
+  const room = g.rooms.find((r) => r.id === roomId && r.type === "devstudio");
+  if (!room) return "Seleziona uno Studio sviluppo prodotti.";
+  const svc = devStudioService(g, room);
+  if (!svc.ready) return svc.reason ?? "Studio non pronto.";
+  if (room.devStudy) return "C’è già un’analisi prodotto in corso o pronta.";
+  const program = productDevCandidates(g).find((p) => p.id === programId);
+  if (!program) return "Scegli una molecola dalla preclinica in avanti senza profilo assegnato.";
+  const cost = BALANCE.productDev.studyCost;
+  if (g.cash < cost) return `Liquidità insufficiente (serve ${euro(cost)}).`;
+  const next = structuredClone(g) as Game;
+  const nRoom = next.rooms.find((r) => r.id === roomId)!;
+  const nProg = next.pipeline.find((p) => p.id === programId)!;
+  postCash(next, "research", -cost);
+  nRoom.devStudy = {
+    programId: nProg.id,
+    programCode: nProg.code,
+    indication: nProg.indication,
+    startWeek: next.week,
+    done: false,
+  };
+  pushLog(next, `Studio sviluppo prodotti avviato per ${nProg.code} (${euro(cost)}, 1 settimana).`, "info");
+  return next;
+}
+export function applyProductProfile(g: Game, roomId: string, profile: ProductProfile): Game | string {
+  const next = structuredClone(g) as Game;
+  const room = next.rooms.find((r) => r.id === roomId && r.type === "devstudio");
+  const study = room?.devStudy;
+  if (!room || !study) return "Nessun’analisi prodotto disponibile.";
+  if (!study.done) return "Attendi la fine della settimana di valutazione.";
+  const program = next.pipeline.find((p) => p.id === study.programId && activeProgram(p));
+  if (!program) return "Progetto non più attivo.";
+  program.productProfile = profile;
+  program.productProfileMastery = hasMastery(next, "sviluppo-prodotto");
+  room.lastDevProfile = { programCode: program.code, profile };
+  delete room.devStudy;
+  next.productProfilesApplied = (next.productProfilesApplied ?? 0) + 1;
+  pushLog(next, `${program.code}: profilo impostato su ${PRODUCT_PROFILE_LABEL[profile]}.`, "good");
+  markGoals(next);
+  return next;
+}
+export function cancelProductDev(g: Game, roomId: string): Game {
+  const next = structuredClone(g) as Game;
+  const room = next.rooms.find((r) => r.id === roomId && r.type === "devstudio");
+  if (!room?.devStudy) return g;
+  delete room.devStudy;
+  pushLog(next, "Analisi profilo prodotto annullata (nessun rimborso).", "info");
+  return next;
+}
+function updateProductDev(g: Game) {
+  for (const room of g.rooms) {
+    if (room.type !== "devstudio" || !room.devStudy) continue;
+    const study = room.devStudy;
+    if (!g.pipeline.some((p) => p.id === study.programId && activeProgram(p))) {
+      delete room.devStudy;
+      continue;
+    }
+    if (!study.done && devStudioService(g, room).ready) {
+      study.done = true;
+      pushLog(g, `Valutazione prodotto pronta per ${study.programCode}. Scegli Mercato ampio o Nicchia.`, "good");
+    }
+  }
+}
 export function startProgram(g: Game, indication: string, modality: Modality = "chimica") {
   if (!researchPlan(g).labs.length) return "Metti uno scienziato nel lab con il banco chimico.";
   const active = g.pipeline.filter((p) => !["failed", "launched", "licensed"].includes(p.stage)).length;
@@ -4828,8 +5161,17 @@ export function launchProduct(g: Game, id: string) {
   const program = next.pipeline.find((p) => p.id === id);
   if (!program || program.stage !== "approved") return g;
   program.stage = "launched";
-  next.products.push({ id: nid(next, "d"), code: program.code, indication: program.indication, price: 100, patented: program.patented, patentLeft: program.patented ? (hasMastery(next, "lancio") ? 60 : 48) : 0 });
-  const bump = Math.max(4, Math.round((hasTech(next, "lancio") ? 10 : 7) * marketMul(program)));
+  next.products.push({
+    id: nid(next, "d"),
+    code: program.code,
+    indication: program.indication,
+    price: 100,
+    patented: program.patented,
+    patentLeft: program.patented ? (hasMastery(next, "lancio") ? 60 : 48) : 0,
+    ...(program.productProfile ? { profile: program.productProfile, profileMastery: program.productProfileMastery } : {}),
+  });
+  const bump = Math.max(4, Math.round((hasTech(next, "lancio") ? 10 : 7) * marketMul(program)))
+    + (program.productProfile === "broad" ? BALANCE.productDev.broadShareBonus : 0);
   next.playerShare = clamp(next.playerShare + bump, 0, shareCap(next));
   next.stats.launches += 1;
   addFloating(`Lancio ${program.code}!`, "gold", 1, 1);
@@ -4857,10 +5199,17 @@ function commerce(g: Game) {
   const serialOk = hasGear(g, "serial") ? 1 : 0.9;
   let drift = 0;
   for (const product of g.products) {
-    if (product.price > (hasGear(g, "gdp") ? 130 : 120)) drift -= 0.3;
+    const baseTol = hasGear(g, "gdp") ? 130 : 120;
+    const tol = baseTol + (product.profile === "broad" ? BALANCE.productDev.broadPriceToleranceDelta : product.profile === "niche" ? BALANCE.productDev.nichePriceToleranceDelta : 0);
+    if (product.price > tol) drift -= 0.3;
     else if (product.price < 90) drift += 0.15;
     const pandemic = g.mod?.label.includes("Pandemia") && product.indication === "Respiratorio" ? 1.35 : 1;
-    const revenue = Math.round(g.playerShare * demandOf(g) * (product.price / 100) * 1100 * ship * serialOk * pandemic);
+    const profileRevMul = product.profile === "broad"
+      ? (product.profileMastery ? BALANCE.productDev.broadMasteryRevenueMul : BALANCE.productDev.broadRevenueMul)
+      : product.profile === "niche"
+        ? BALANCE.productDev.nicheRevenueMul
+        : 1;
+    const revenue = Math.round(g.playerShare * demandOf(g) * (product.price / 100) * 1100 * ship * serialOk * pandemic * profileRevMul);
     postCash(g, "commerce", revenue);
     g.stats.revenue += revenue;
     const hq = g.rooms.find((r) => r.type === "hq") || g.rooms[0];
@@ -5507,6 +5856,11 @@ export function gearNote(id: string) {
     blister: "Confezionamento in blister (3 kW): necessaria per la padronanza Packaging e migliora fino a +5% per livello i lotti a tariffa variabile.",
     astuccio: "Linea di astucciamento (2 kW): completa il reparto Confezionamento (+6% sui lotti a tariffa variabile).",
     "lavagna-idee": "In Laboratorio, prepara una proposta alternativa in 1 turno (0 kW): la scoperta parte già dal 25% (37,5% con padronanza).",
+    "banco-prototipi": "In Laboratorio di prototipazione (1 kW), prepara due preventivi costo/tempo in 1 settimana insieme al Comparatore.",
+    comparatore: "Affianca i preventivi Economico e Rapido sui progetti in scoperta, lead o preclinica (1 kW).",
+    "banco-prove": "Nello Studio sviluppo prodotti (1 kW), valida il profilo commerciale di una molecola in 1 settimana.",
+    "simulatore-mercato": "Simula domanda e rischio tra Mercato ampio e Nicchia specialistica prima del lancio (1 kW).",
+    "armadio-campioni": "Conserva fascicoli e campioni dello Studio sviluppo prodotti (0 kW), richiesto per avviare la valutazione.",
     "archivio-ricerca": "Conoscenza locale +20% (+30% con padronanza; 1 kW) quando il laboratorio non lavora a un progetto.",
     lcms: "Analizzatore avanzato (3 kW): aggiunge +0,35 conoscenza base e +0,20 velocità progetti per livello nel laboratorio in cui è installato.",
     saggi: "Avvia e accelera gli studi preclinici (2 kW): ogni livello aumenta del 20–25% la velocità del Lab preclinico.",

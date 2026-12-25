@@ -237,6 +237,17 @@ export function createRoomDecor(o: RoomDecorOptions): {
       add(c.cyl(0.045, 0.045, 0.04, 10), c.mat("#3c84a8", 0.5), 0, 0.94, 0);
       add(c.cyl(0.032, 0.024, 0.09, 8), c.mat("#fbf8ef", 0.85), 0.165, 0.44, 0.02);
       add(c.cyl(0.034, 0.034, 0.015, 8), c.mat("#d9b974", 0.7), 0.165, 0.49, 0.02);
+    } else if (p.kind === "abstractModel") {
+      // Sculptural molecular abstract model on a satin stone pedestal (serie Sviluppo).
+      const brass = c.mat("#c7a055", 0.34, 0.50);
+      add(c.rbox(0.32, 0.62, 0.32, 0.02), c.mat("#e9e4d8", 0.72), 0, 0.31, 0);
+      add(c.rbox(0.36, 0.05, 0.36, 0.01), c.mat("#284c52", 0.5), 0, 0.64, 0);
+      add(c.cyl(0.018, 0.024, 0.24, 10), brass, 0, 0.78, 0);
+      add(c.sphere(0.085, 12, 10), c.mat("#2d8f83", 0.35, 0.2), -0.07, 0.94, 0.04);
+      add(c.sphere(0.068, 12, 10), c.mat("#e3ad4e", 0.32, 0.3), 0.09, 1.02, -0.04);
+      add(c.sphere(0.058, 12, 10), c.mat("#6cb2dc", 0.34, 0.2), 0.02, 1.12, 0.05);
+      add(c.cyl(0.012, 0.012, 0.19, 8), brass, 0.01, 0.98, 0.0, 0, 0, -1.05);
+      add(c.cyl(0.012, 0.012, 0.16, 8), brass, 0.05, 1.07, 0.0, 0.4, 0, 0.55);
     } else if (p.kind === "checkerLamp") {
       // Checkered shade floor lamp with warm glowing diffuser and brass hardware.
       const brass = c.mat("#c7a055", 0.36, 0.48);
@@ -492,6 +503,76 @@ export function attachWallDecor(envelopeRoot: THREE.Group, o: RoomDecorOptions):
     };
 
     switch (p.kind) {
+      // === M5a · R3 & R4 (6 wall items) ===
+      case "modelDrawer": {
+        // Wall-mounted prototype specimen drawer cabinet with state LED (idle/running/ready).
+        frame(0.46, 0.36, 0.056, 0.022, M.ivory, M.teal);
+        for (let r = 0; r < 2; r++) {
+          for (let col = 0; col < 2; col++) {
+            const dx = -0.095 + col * 0.19;
+            const dy = -0.065 + r * 0.125;
+            box(0.165, 0.10, 0.044, dx, dy, 0.030, M.linen);
+            box(0.065, 0.016, 0.018, dx, dy, 0.056, M.brass);
+          }
+        }
+        const led = o.protoState === "ready" ? M.ledMint : o.protoState === "running" ? M.ledHoney : M.slate;
+        sph(0.024, 0.175, 0.13, 0.040, led);
+        break;
+      }
+      case "profileBoard": {
+        // Dual-track product profile board highlighting Mercato ampio (teal) or Nicchia (gold).
+        frame(0.48, 0.36, 0.046, 0.022, M.navy, M.steel);
+        const broadOn = o.devProfile === "broad";
+        const nicheOn = o.devProfile === "niche";
+        box(0.19, 0.24, 0.018, -0.105, -0.01, 0.028, broadOn ? M.mint : M.slate);
+        box(0.19, 0.24, 0.018, 0.105, -0.01, 0.028, nicheOn ? M.honey : M.slate);
+        box(0.13, 0.045, 0.016, -0.105, 0.06, 0.040, broadOn ? M.teal : M.ivory);
+        box(0.13, 0.045, 0.016, 0.105, 0.06, 0.040, nicheOn ? M.brass : M.ivory);
+        sph(0.020, -0.105, -0.075, 0.042, broadOn ? M.ledMint : M.slate);
+        sph(0.020, 0.105, -0.075, 0.042, nicheOn ? M.ledHoney : M.slate);
+        break;
+      }
+      case "layeredPrint": {
+        // Stepped color-layered modernist print (serie Sviluppo).
+        frame(0.42, 0.36, 0.040, 0.020, M.linen, M.walnut);
+        box(0.32, 0.075, 0.016, 0, -0.09, 0.024, M.navy);
+        box(0.27, 0.075, 0.022, -0.015, -0.02, 0.030, M.teal);
+        box(0.22, 0.075, 0.028, 0.02, 0.05, 0.036, M.mint);
+        box(0.14, 0.060, 0.032, -0.03, 0.11, 0.042, M.honey);
+        break;
+      }
+      case "iridescentPanel": {
+        // Satin angled-slat chromatic relief panel (cleanroom-safe, serie Sviluppo).
+        frame(0.44, 0.32, 0.042, 0.018, M.ivory, M.steel);
+        const slats = [M.teal, M.mint, M.sage, M.honey, M.teal, M.mint];
+        slats.forEach((sm, i) => {
+          box(0.052, 0.24, 0.026, -0.15 + i * 0.060, 0, 0.030, sm, 0, (i % 2 ? 0.28 : -0.28), 0);
+        });
+        break;
+      }
+      case "discClock": {
+        // Layered offset disc wall clock with brass hands (serie Sviluppo).
+        cyl(0.175, 0.175, 0.024, 0, 0, 0.016, M.teal, Math.PI / 2, 0, 0, 20);
+        cyl(0.135, 0.135, 0.028, 0.014, 0.010, 0.030, M.ivory, Math.PI / 2, 0, 0, 20);
+        cyl(0.088, 0.088, 0.024, -0.018, -0.010, 0.042, M.honey, Math.PI / 2, 0, 0, 18);
+        box(0.014, 0.095, 0.014, 0.014, 0.038, 0.056, M.navy, 0, 0, 0.2);
+        box(0.012, 0.072, 0.014, 0.036, 0.004, 0.058, M.brass, 0, 0, -1.05);
+        sph(0.016, 0.014, 0.010, 0.062, M.brass);
+        break;
+      }
+      case "mosaicStrip": {
+        // Enamel geometric tile mosaic strip framed in brass (serie Sviluppo).
+        frame(0.50, 0.24, 0.038, 0.016, M.ivory, M.brass);
+        const palette = [M.teal, M.honey, M.mint, M.navy, M.sage, M.linen];
+        for (let r = 0; r < 2; r++) {
+          for (let col = 0; col < 6; col++) {
+            const tx = -0.19 + col * 0.076;
+            const ty = -0.046 + r * 0.092;
+            box(0.062, 0.074, 0.020 + ((r + col) % 2) * 0.010, tx, ty, 0.026, palette[(col + r * 2) % palette.length]);
+          }
+        }
+        break;
+      }
       // === M4b.4 · C2 & I3 (2 items) ===
       case "dossierRack": {
         // Walnut & brass wall dossier rack with 3 angled colored folders highlighting active partnership.

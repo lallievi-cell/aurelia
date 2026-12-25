@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## M5a · 25 dicembre 2026
+
+**30 stanze**, **99 attrezzature**, **49 tecnologie**, **34 decorazioni**, **20 supporti** e **46 voci di glossario**. [Prototipi e Sviluppo prodotto](implementation/M5a.md) aggiungono Laboratorio di prototipazione (`Banco prototipi`, `Comparatore di progetto`, `Cassettiera modelli`) e Studio sviluppo prodotti (`Banco prove`, `Simulatore di mercato`, `Armadio campioni`, `Pannello profili` e 5 decori *Sviluppo*: Stampa stratificata, Pannello iridescente, Modello astratto, Orologio a dischi, Fascia a mosaico). Restano 26 tecnologie per il traguardo di 75.
+
 ## M4b.4 · 25 dicembre 2026
 
 **28 stanze**, **94 attrezzature**, **47 tecnologie**, **29 decorazioni** e **18 supporti**. [Partnership e Riserva](implementation/M4b.4.md) aggiungono Sala incontri (`Tavolo negoziale`, `Terminale accordi`, `Portafascicoli clienti`) e il terzo posto in Centralina (`Accumulatore`, `Indicatore di riserva`). Restano 28 tecnologie per il traguardo di 75.

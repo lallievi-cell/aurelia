@@ -10,6 +10,10 @@ L'obiettivo di 41 stanze è subordinato alla verifica di attività distinte. Nes
 
 ## Cronologia delle regole
 
+## M5a · Prototipi e Sviluppo prodotto
+
+[Prototipi e Sviluppo prodotto](implementation/M5a.md) aprono la filiera intermedia R&S con due decisioni distinte. Dopo `ideazione`, il **Laboratorio di prototipazione** (`proto`, 3×2, 55.000 €, **Banco prototipi** + **Comparatore di progetto**, 1 kW ciascuno) permette a uno scienziato di spendere 8.000 € in 1 settimana per confrontare un preventivo **Economico** (costi fasi 82% / 76% con padronanza, velocità 90%) e uno **Rapido** (velocità 125% / 130% con padronanza, costi 112%). Dopo `prototipi` e `preclinica`, lo **Studio sviluppo prodotti** (`devstudio`, 3×2, 75.000 €, **Banco prove**, **Simulatore di mercato**, **Armadio campioni**) valuta in 1 settimana (12.000 €) una molecola dalla preclinica in avanti scegliendo **Mercato ampio** (−4 punti rischio clinico, +3 quota lancio, ricavi 86% / 96% con padronanza, licenza 92%) oppure **Nicchia specialistica** (+5 / +3 punti rischio clinico, ricavi 134%, licenza 122%, tolleranza prezzo +15).
+
 ## M4b.4 · Partnership e Riserva
 
 [Partnership e Riserva](implementation/M4b.4.md) completano M4b con due scelte strategiche distinte. La **Sala incontri** (`meeting`, 3×2, 55.000 €, richiede `rinnovi` → `partnership`) ospita **Tavolo negoziale** e **Terminale accordi** (1 kW) con un commerciale dedicato: il giocatore investe 6.000 € per negoziare un accordo a obiettivi con un cliente scelto, aggiungendo clausole facoltative (*Zero scarti*, *Corsia veloce*, *Volume esteso*) che alzano il premio (base +18%, +28% con padronanza; fiducia +6/+9) ma espongono a riduzione del 40% per scarto o penale ritardo. **Riserva** (dopo `monitoraggio`) apre il terzo posto in **Centralina** per l’**Accumulatore** (0 kW): immagazzina il surplus elettrico fino a 12 kW·sett. (+3 kW/sett.) e protegge un solo reparto scelto durante i picchi fino a 6 kW (18 / +4 / 9 con padronanza).
