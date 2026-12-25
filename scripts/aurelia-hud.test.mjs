@@ -784,8 +784,8 @@ try{
    await capture(page,p,"technology-atlas-default");
 
    const technologyMap=technologies.getByTestId("technology-map");
-   assert.equal(await technologyMap.locator('[data-testid^="tech-node-"]').count(),45);
-   assert.equal(await technologyMap.locator("[data-portrait]").count(),45);
+   assert.equal(await technologyMap.locator('[data-testid^="tech-node-"]').count(),47);
+   assert.equal(await technologyMap.locator("[data-portrait]").count(),47);
    assert.equal(await technologyMap.locator("[data-portrait=reattore50]").count(),1);
    assert.equal(await technologyMap.locator("[data-portrait=scaleup]").count(),1);
 

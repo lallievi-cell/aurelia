@@ -1,5 +1,5 @@
 import { campusNavigation, doorRoute, type Cell } from "@/tycoon/engine/navigation";
-import { wellnessService, serviceBlock, lessonDesk, classroomService, gearOn, gearOperational, qcRack, productionStatus, qcRoomCapacity, roomOnline, researchPlan, type Game, type Room } from "@/tycoon/model";
+import { wellnessService, meetingService, serviceBlock, lessonDesk, classroomService, gearOn, gearOperational, qcRack, productionStatus, qcRoomCapacity, roomOnline, researchPlan, type Game, type Room } from "@/tycoon/model";
 import { roomIssue } from "@/tycoon/engine/guidance";
 export type Activity = {kind:"idle"|"making"|"checking"|"waiting"|"blocked";label:string;machineIds:string[];crewWorking:boolean};
 const productionRooms = ["pilot","plant","sterile"];
@@ -9,6 +9,12 @@ export function roomActivity(g:Game,room:Room):Activity|null{
   if(room.type==="warehouse"&&(room.inbound||room.receipt?.week===g.week)){
     if(room.receipt?.week===g.week&&!room.receipt.issue)return {kind:"making",label:"Scarico completato",machineIds:["pianificatore","accettazione"],crewWorking:false};
     if(room.inbound)return {...idle,label:"Scarico · sett. "+room.inbound.due,kind:"waiting"};
+  }
+  if(room.type==="meeting"){
+    const svc=meetingService(g,room);
+    if(!svc.ready)return {...idle,kind:"blocked",label:svc.reason??"Sala non pronta"};
+    if(svc.active)return {kind:"making",label:"Accordo · "+svc.active.delivered+"/"+svc.active.targetBatches,machineIds:["tavolo-negoziale","terminale-accordi"],crewWorking:true};
+    return {...idle,label:"Pronta a negoziare"};
   }
   if(room.type==="wellness"){
     const {guest,block,returnWeek}=wellnessService(g,room);

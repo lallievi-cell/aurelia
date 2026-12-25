@@ -5,6 +5,7 @@ import { RenewalCalendar, RenewalPanel } from "./atelier/Renewals";
 import { reservedRenewal } from "@/tycoon/model";
 import { CampusServices } from "./atelier/CampusServices";
 import { WellnessSocialPanel } from "./atelier/WellnessSocialPanel";
+import { PartnershipPanel, PowerReservePanel } from "./atelier/PartnershipReservePanel";
 import { ShiftPanel, Classroom, CourseOffer, CourseProgress } from "./atelier/Classroom";
 import { matchesTechnology, technologyArea, TECHNOLOGY_AREAS, type TechnologyArea } from "@/tycoon/engine/technologyAreas";
 import { DecorPortrait } from "./atelier/DecorPortrait";
@@ -1258,7 +1259,8 @@ function RoomServiceContext({game,room,apply}:{apply:(next:Game|string)=>void;ga
     </div>}{(()=>{const qcB=qcServiceBudget(game,room);const roomNote=qcB.capacity!==qcB.universalCapacity?"Standard · specialistici "+fmt(qcB.universalCapacity):"lotti equivalenti / sett.";return metrics([{label:"Questa stanza",value:fmt(qcB.capacity),note:roomNote},{label:"Campus",value:fmt(qcCapacity(game)),note:"lotti equivalenti / sett."},{label:"Coda campus",value:game.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length,note:"lotti in rilascio"}]);})()}<p className="text-xs text-mist">Conta il limite più basso tra strumenti e analisti.</p></>,"qc-service");}
  case "discovery":{const lab=researchPlan(game).labs.find(l=>l.roomId===room.id),p=game.pipeline.find(p=>p.id===lab?.projectId);const idea=ideaBoard(room)?.idea;return service("Attività di ricerca",<>{idea&&<p className="text-sm"><strong>Lavagna · {idea.indication}</strong> · {idea.credit?"Pronta in Ricerca → Nuovo progetto":lab?"Ideazione in corso":"In attesa del laboratorio"}</p>}{lab?.ideating?<p>Un turno dedicato alla proposta.</p>:lab?<>{metrics([{label:p?"Progetto":"Conoscenza",value:p?p.code:fmt(lab.science),note:p?"programma in corso":"punti / sett."},...(p?[{label:"Lavoro di ricerca",value:fmt(lab.projectWork),note:"unità / sett."}]:[])])}</>:<p className="text-sm text-mist">Prepara il banco e assegna uno scienziato.</p>}</>,"research-room-service");}
  case "warehouse":case "cold":return service(room.type==="cold"?"Catena del freddo":"Scorte e logistica",<><p className="text-xs text-mist">Scorte complessive del campus</p>{metrics((room.type==="cold"?["vials"] as const:["api","solvent","eccipient"] as const).map(key=>({label:MAT_LABEL[key],value:game[key]+"/"+capOf(game,key),note:game[key]>capOf(game,key)?"Oltre capacità · riordino limitato":"Disponibili / capacità"})))}{metrics(room.type==="cold"?[asset("freezer"),asset("allarme")]:[asset("transpallet"),asset("accettazione")])}</>);
- case "power":{const power=powerReport(game);return service("Energia del campus",<>{metrics([{label:"Disponibile",value:power.supply+" kW"},{label:"Richiesta",value:power.demand+" kW"},{label:"Carichi spenti",value:power.off.length}])}{metrics([asset("trasformatore"),asset("generatore")])}</>);}
+ case "power":{const power=powerReport(game);return service("Energia del campus",<>{metrics([{label:"Disponibile",value:power.supply+" kW"},{label:"Richiesta",value:power.demand+" kW"},{label:"Carichi spenti",value:power.off.length},...(power.reserveUsed?[{label:"Da riserva",value:power.reserveUsed+" kW"}]:[])])}{metrics([asset("trasformatore"),asset("generatore"),...(room.slots.some(s=>s.item?.defId==="accumulatore")?[asset("accumulatore")]:[])])}</>);}
+ case "meeting":return service("Sala incontri",<>{metrics([asset("tavolo-negoziale"),asset("terminale-accordi")])}<p className="text-sm text-mist">{roomDef(room.type).blurb}</p></>);
  case "water":return service("Acqua di processo",metrics([asset("pw"),asset("wfi")]));
  case "gown":return service("Accessi e vestizione",metrics([asset("armadietti"),asset("badge")]));
  case "quarantine":return service("Controllo dei materiali",metrics([asset("gabbia"),asset("registro")]));
@@ -1292,7 +1294,10 @@ function RoomPerformance({game,room}:{game:Game;room:Game["rooms"][number]}){
 
 function InfrastructurePanel({game,room,apply}:{game:Game;room:Game["rooms"][number];apply:(g:Game|string)=>void}){
  const button="min-h-10 rounded-lg border px-3 py-2 text-sm font-bold";
- if(room.type==="power"&&room.slots.some((s,i)=>s.item?.defId==="quadro-consumi"&&gearOn(game,room.id,i))){
+ if(room.type==="power"){
+   const hasBoard=room.slots.some((s,i)=>s.item?.defId==="quadro-consumi"&&gearOn(game,room.id,i));
+   const hasReserve=room.slots.some(s=>s.item?.defId==="accumulatore");
+   if(!hasBoard&&!hasReserve)return null;
    const ids=supplyOrder(game);
    const name=(id:string)=>{
      const r=game.rooms.find(x=>x.id===id)!;
@@ -1305,22 +1310,25 @@ function InfrastructurePanel({game,room,apply}:{game:Game;room:Game["rooms"][num
    });
    const now=off(game),power=powerReport(game);
    const scheme=roomDecorState(game,room).decor.includes("schema-utenze");
-   return <details data-testid="power-priorities" className="text-sm">
-     <summary className="py-2 font-bold">Quadro consumi · {power.demand}/{power.supply} kW · {now.length} spente</summary>
-     <p>{room.priorities?"Ordine manuale":"Automatico · prima i carichi maggiori"}. Il simulatore resta ultimo.</p>
-     {now.length>0&&<p>Spente ora · {now.join(", ")}</p>}
-     {scheme&&<p>Schema utenze · prima esclusa {now[0]??"nessuna"}</p>}
-     <div className="grid gap-1 py-2">{ids.map((id,i)=>{
-       const preview=prioritizeRoom(game,id);
-       if(typeof preview==="string")return null;
-       const excluded=off(preview);
-       return <button type="button" className={button+" text-left"} key={id} data-testid={"protect-"+id} onClick={()=>apply(preview)}>
-         {room.priorities?(i+1)+". ":""}{name(id)} · Porta in cima
-         <small className="block font-normal">Resterebbero spente · {excluded.join(", ")||"nessuna"}</small>
-       </button>;
-     })}</div>
-     {room.priorities&&<button type="button" className={button} onClick={()=>apply(prioritizeRoom(game,null))}>Ripristina automatico</button>}
-   </details>;
+   return <div className="grid gap-2">
+     {hasBoard&&<details data-testid="power-priorities" className="text-sm">
+       <summary className="py-2 font-bold">Quadro consumi · {power.demand}/{power.supply} kW · {now.length} spente</summary>
+       <p>{room.priorities?"Ordine manuale":"Automatico · prima i carichi maggiori"}. Il simulatore resta ultimo.</p>
+       {now.length>0&&<p>Spente ora · {now.join(", ")}</p>}
+       {scheme&&<p>Schema utenze · prima esclusa {now[0]??"nessuna"}</p>}
+       <div className="grid gap-1 py-2">{ids.map((id,i)=>{
+         const preview=prioritizeRoom(game,id);
+         if(typeof preview==="string")return null;
+         const excluded=off(preview);
+         return <button type="button" className={button+" text-left"} key={id} data-testid={"protect-"+id} onClick={()=>apply(preview)}>
+           {room.priorities?(i+1)+". ":""}{name(id)} · Porta in cima
+           <small className="block font-normal">Resterebbero spente · {excluded.join(", ")||"nessuna"}</small>
+         </button>;
+       })}</div>
+       {room.priorities&&<button type="button" className={button} onClick={()=>apply(prioritizeRoom(game,null))}>Ripristina automatico</button>}
+     </details>}
+     {hasReserve&&<PowerReservePanel game={game} room={room} apply={apply}/>}
+   </div>;
  }
  if(room.type==="workshop"){
    const plan=workshopPlan(game,room),last=room.serviceLog;
@@ -1606,6 +1614,7 @@ function RoomPanel({
           <RenewalCalendar game={game} room={room}/>
           <CampusServices game={game} room={room} apply={apply}/>
           <WellnessSocialPanel game={game} room={room} apply={apply}/>
+          <PartnershipPanel game={game} room={room} apply={apply}/>
           <ShiftPanel game={game} room={room} apply={apply}/>
           <InfrastructurePanel game={game} room={room} apply={apply}/>
           {(room.type==="lounge"||room.type==="canteen"||room.type==="cafe")&&<WelfareService apply={apply} game={game} room={room}/>}
@@ -2074,7 +2083,7 @@ function ContractsBoard({game,apply,onRoom,onManage,offers,jobs,quotes,onGlossar
         <header><ContractStationArt station={station.id} icon={station.icon}/><div><strong>{station.name}</strong><small>{station.sub}</small></div><b>{station.id==="offers"?offers.length:station.jobs.length}</b></header>
         {station.id!=="offers"&&station.jobs.some(j=>productionStatus(game,j).blocked)&&<div className="aurelia-contract-bottleneck" role="status"><AtelierIcon name="warning"/><span>{station.jobs.filter(j=>productionStatus(game,j).blocked).length} commesse bloccate</span></div>}
         <div className="aurelia-contract-tokens">
-          {station.id==="offers"?offers.map(o=>{const q=quotes.get(o.id)!,tone=!q.feasible?"blocked":q.deadlineRisk?"risk":"ready",kind=contractKind(o),lotWord=o.batches===1?"lotto":"lotti";return <button key={o.id} type="button" className="aurelia-contract-token" data-testid="board-offer" data-offer-id={o.id} data-tone={tone} onClick={e=>select("offer",o.id,e.currentTarget)}><span className="aurelia-token-top"><strong className="aurelia-token-client">{o.client}</strong><b className="aurelia-token-value">{euro(o.pay)}</b></span><span className="aurelia-token-meta">{o.intro&&<span className="aurelia-token-tag">Primo ordine</span>}{!o.intro&&kind==="rush"&&<span className="aurelia-token-tag" data-kind="rush">Urgente</span>}{!o.intro&&kind==="specialist"&&<span className="aurelia-token-tag" data-kind="specialist">Specialistico</span>}<span>{TIER_LABEL[o.tier]} · {o.batches} {lotWord}</span></span><span className="aurelia-token-foot"><em className="aurelia-token-status" data-tone={tone}><AtelierIcon name={tone==="blocked"?"blocked":tone==="risk"?"warning":"check"}/>{!q.feasible?"Non pronto":q.deadlineRisk?"A rischio":"Pronto"}</em><span className="aurelia-token-due">{o.dueWeeks} sett.</span></span></button>}):station.jobs.map(j=>{const status=productionStatus(game,j),late=j.due!==undefined&&game.week>j.due,tone=status.blocked?"blocked":late?"risk":"ready",progress=Math.max(0,Math.min(1,lotProgress(j)));return <button key={j.id} type="button" data-testid="board-job" data-job-id={j.id} data-tone={tone} className="aurelia-contract-token" onClick={e=>select("job",j.id,e.currentTarget)}><span className="aurelia-token-top"><strong className="aurelia-token-client">{j.client}</strong><b className="aurelia-token-value">{j.done??0}/{j.batches}</b></span><span className="aurelia-token-meta"><span>{reservedRenewal(j)?"Riservata":j.renewalOf?"Rinnovo":TIER_LABEL[j.tier]} · {dueLabel(game,j)}</span></span><span className="aurelia-token-foot"><em className="aurelia-token-status" data-tone={tone}><AtelierIcon name={tone==="blocked"?"blocked":tone==="risk"?"warning":j.status==="active"?"clock":"check"}/>{status.label}</em>{j.status==="active"&&<span className="aurelia-token-pct">{Math.round(progress*100)}%</span>}</span>{j.status==="active"&&<i className="aurelia-contract-progress" role="progressbar" aria-label="Avanzamento lotto" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress*100)}><b style={{width:progress*100+"%"}}/></i>}</button>})}
+          {station.id==="offers"?offers.map(o=>{const q=quotes.get(o.id)!,tone=!q.feasible?"blocked":q.deadlineRisk?"risk":"ready",kind=contractKind(o),lotWord=o.batches===1?"lotto":"lotti";return <button key={o.id} type="button" className="aurelia-contract-token" data-testid="board-offer" data-offer-id={o.id} data-tone={tone} onClick={e=>select("offer",o.id,e.currentTarget)}><span className="aurelia-token-top"><strong className="aurelia-token-client">{o.client}</strong><b className="aurelia-token-value">{euro(o.pay)}</b></span><span className="aurelia-token-meta">{o.intro&&<span className="aurelia-token-tag">Primo ordine</span>}{!o.intro&&kind==="rush"&&<span className="aurelia-token-tag" data-kind="rush">Urgente</span>}{!o.intro&&kind==="specialist"&&<span className="aurelia-token-tag" data-kind="specialist">Specialistico</span>}<span>{TIER_LABEL[o.tier]} · {o.batches} {lotWord}</span></span><span className="aurelia-token-foot"><em className="aurelia-token-status" data-tone={tone}><AtelierIcon name={tone==="blocked"?"blocked":tone==="risk"?"warning":"check"}/>{!q.feasible?"Non pronto":q.deadlineRisk?"A rischio":"Pronto"}</em><span className="aurelia-token-due">{o.dueWeeks} sett.</span></span></button>}):station.jobs.map(j=>{const status=productionStatus(game,j),late=j.due!==undefined&&game.week>j.due,tone=status.blocked?"blocked":late?"risk":"ready",progress=Math.max(0,Math.min(1,lotProgress(j)));return <button key={j.id} type="button" data-testid="board-job" data-job-id={j.id} data-tone={tone} className="aurelia-contract-token" onClick={e=>select("job",j.id,e.currentTarget)}><span className="aurelia-token-top"><strong className="aurelia-token-client">{j.client}</strong><b className="aurelia-token-value">{j.done??0}/{j.batches}</b></span><span className="aurelia-token-meta"><span>{j.partnershipId?"Partnership":reservedRenewal(j)?"Riservata":j.renewalOf?"Rinnovo":TIER_LABEL[j.tier]} · {dueLabel(game,j)}</span></span><span className="aurelia-token-foot"><em className="aurelia-token-status" data-tone={tone}><AtelierIcon name={tone==="blocked"?"blocked":tone==="risk"?"warning":j.status==="active"?"clock":"check"}/>{status.label}</em>{j.status==="active"&&<span className="aurelia-token-pct">{Math.round(progress*100)}%</span>}</span>{j.status==="active"&&<i className="aurelia-contract-progress" role="progressbar" aria-label="Avanzamento lotto" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress*100)}><b style={{width:progress*100+"%"}}/></i>}</button>})}
           {(station.id==="offers"?offers.length:station.jobs.length)===0&&<div className="aurelia-contract-empty"><AtelierIcon name={station.icon}/><span>{station.id==="offers"?"Nessuna nuova offerta":"Nessuna commessa in questa fase"}</span></div>}
         </div>
       </section>)}

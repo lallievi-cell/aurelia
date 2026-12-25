@@ -13,7 +13,7 @@ export const ROOM_EXAMPLES:Record<RoomType,readonly string[]>={
   stability:["climatica","archivio-stab"],discovery:["banco","lcms","sintetizzatore"],
   preclinical:["saggi","freezer-campioni","toss"],phase1:["letti","monitor-1","pharmacy"],
   phase23:["monitor-2","pv","unitdose","biostat","imp","tmf"],
-  regulatory:["dossier","brevetti-desk"],hr:["colloqui","candidature"],cafe:["espresso","banco-rapido"],wellness:["postazione-recupero","console-appuntamenti"],arcade:["tavolo-gioco","cabinato"],workshop:["armadio-ricambi","banco-riparazioni","carrello-diagnostico"],power:["generatore","trasformatore"],water:["pw","wfi"],
+  regulatory:["dossier","brevetti-desk"],hr:["colloqui","candidature"],cafe:["espresso","banco-rapido"],wellness:["postazione-recupero","console-appuntamenti"],arcade:["tavolo-gioco","cabinato"],meeting:["tavolo-negoziale","terminale-accordi"],workshop:["armadio-ricambi","banco-riparazioni","carrello-diagnostico"],power:["generatore","trasformatore"],water:["pw","wfi"],
   canteen:["tavolo-mensa","bancone-mensa","tavolo-mensa"],
   lounge:["divano","caffe"],classroom:["docente","lavagna-aula","simulatore"],
 };

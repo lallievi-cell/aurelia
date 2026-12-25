@@ -598,9 +598,9 @@ test("M1.2 new quotes distinguish routine, urgent and specialist terms and prese
 
 const catalog=load("src/tycoon/engine/catalog.ts");
 test("C1.1 all existing catalog definitions pass reference and graph validation",()=>{
-  assert.equal(model.ROOMS.length,27);
-  assert.equal(model.GEAR.length,91);
-  assert.equal(model.TECH.length,45);
+  assert.equal(model.ROOMS.length,28);
+  assert.equal(model.GEAR.length,94);
+  assert.equal(model.TECH.length,47);
   assert.deepEqual(catalog.catalogErrors(),[]);
   const broken=structuredClone(model.TECH);
   broken[0].need=[broken[0].id];
@@ -5447,5 +5447,243 @@ test("M4b.5b free decor placement (floor & wall) works across rooms, respects ci
     assert.equal(gDoor.rooms.find(r=>r.id===pilot.id).decorPoses,undefined);
   }
 });
+
+test("M4b.4 I3 Riserva: 3rd power slot, surplus charge, peak protection, mastery, cleanup & legacy save",()=>{
+  // Prerequisite check
+  let {game:g}=simulator.setupPilot(model.newGame("RiservaTest","sintesi",2));
+  g.stats.batches=2;
+  g.cash=5_000_000;
+  g.science=100;
+  assert.ok(model.TECH.find(t=>t.id==="riserva"));
+  assert.deepEqual(model.TECH.find(t=>t.id==="riserva").need,["monitoraggio"]);
+  const beforeUnlock=model.buyTech(g,"riserva");
+  assert.match(beforeUnlock,/monitoraggio/i,"riserva must require monitoraggio");
+
+  // Unlock utilities & place first Centralina (starts with 2 slots before riserva)
+  g=model.buyTech(g,"utilities");assert.equal(typeof g,"object",String(g));
+  const pSite=guidance.loungeBuildCell(g,"power");
+  assert.ok(pSite,"expected build site for Centralina");
+  g=model.placeRoom(g,"power",pSite.c,pSite.r);assert.equal(typeof g,"object",String(g));
+  const power0=g.rooms.find(r=>r.type==="power");
+  assert.ok(power0&&power0.slots.length===2,`expected 2 slots before riserva, got ${power0?.slots.length}`);
+
+  // Unlock monitoraggio -> riserva adds 3rd slot to existing Centralina
+  g=model.buyTech(g,"monitoraggio");assert.equal(typeof g,"object",String(g));
+  g=model.buyTech(g,"riserva");assert.equal(typeof g,"object",String(g));
+  assert.ok(g.tech.includes("riserva"));
+  assert.equal(g.rooms.find(r=>r.id===power0.id).slots.length,3);
+
+  // New power rooms built after unlocking riserva also get 3 slots
+  const pSite2=guidance.loungeBuildCell(g,"power");
+  if(pSite2){
+    const g2=model.placeRoom(g,"power",pSite2.c,pSite2.r);
+    if(typeof g2==="object"){
+      const newPower=g2.rooms.find(r=>r.type==="power"&&r.id!==power0.id);
+      assert.ok(newPower&&newPower.slots.length===3);
+    }
+  }
+
+  // Install trasformatore (slot 0) and accumulatore (slot 2)
+  g=model.installGear(g,power0.id,0,"trasformatore");assert.equal(typeof g,"object",String(g));
+  g=model.installGear(g,power0.id,2,"accumulatore");assert.equal(typeof g,"object",String(g));
+  assert.equal(g.rooms.find(r=>r.id===power0.id).slots[2].item?.defId,"accumulatore");
+
+  // Unique indicatore-riserva per Centralina
+  const gInd=model.buyRoomDecor(g,power0.id,"indicatore-riserva");
+  assert.equal(typeof gInd,"object",`expected indicatore-riserva purchase, got: ${gInd}`);
+  assert.match(model.buyRoomDecor(gInd,power0.id,"indicatore-riserva"),/unic|già|presente/i);
+  g=gInd;
+
+  // Surplus-only charge (capped by baseChargeRate=3 and baseMaxCharge=12)
+  const repSurplus=model.powerReport(g);
+  assert.ok(repSurplus.supply>repSurplus.demand,`expected surplus, got ${repSurplus.supply}/${repSurplus.demand}`);
+  let gCh=structuredClone(g);
+  gCh.rooms.find(r=>r.id===power0.id).reserveCharge=0;
+  gCh=model.tick(gCh);
+  const afterCharge1=gCh.rooms.find(r=>r.id===power0.id).reserveCharge;
+  assert.ok(afterCharge1>0&&afterCharge1<=3,`expected charge in (0,3], got ${afterCharge1}`);
+
+  // Charge caps at 12 without mastery, 18 with mastery
+  let gFull=structuredClone(gCh);
+  gFull.rooms.find(r=>r.id===power0.id).reserveCharge=11.5;
+  gFull=model.tick(gFull);
+  assert.equal(gFull.rooms.find(r=>r.id===power0.id).reserveCharge,12);
+  assert.deepEqual(model.reserveLimits(gFull),{maxCharge:12,chargeRate:3,drawCap:6});
+
+  // Create a genuine power deficit on the pilot room and verify peak protection up to min(charge, drawCap)
+  let gp=structuredClone(gFull);
+  const pilot=gp.rooms.find(r=>r.type==="pilot");
+  assert.ok(pilot,"expected pilot room from setupPilot");
+  gp.rooms.find(r=>r.id===pilot.id).slots.push({item:{defId:"reattore",level:3,cond:100}});
+  gp.rooms.find(r=>r.id===pilot.id).slots.push({item:{defId:"reattore",level:3,cond:100}});
+  gp.rooms.find(r=>r.id===pilot.id).slots.push({item:{defId:"reattore",level:3,cond:100}});
+  gp.rooms.find(r=>r.id===power0.id).reserveCharge=10;
+
+  const repNoTarget=model.powerReport(gp);
+  assert.ok(repNoTarget.demand>repNoTarget.supply,"expected deficit scenario");
+  assert.ok(repNoTarget.off.some(h=>h.roomId===pilot.id),"expected pilot load off without target");
+
+  const gTargeted=model.setReserveTarget(gp,pilot.id);
+  assert.equal(typeof gTargeted,"object",String(gTargeted));
+  const repTargeted=model.powerReport(gTargeted);
+  assert.ok((repTargeted.reserveUsed??0)>0&&(repTargeted.reserveUsed??0)<=6,`expected reserveUsed in (0,6], got ${repTargeted.reserveUsed}`);
+  assert.equal(repTargeted.reserveRoomId,pilot.id);
+
+  // Tick discharges reserve and marks reserveSustained=true
+  const chargeBefore=gTargeted.rooms.find(r=>r.id===power0.id).reserveCharge;
+  const gDischarged=model.tick(gTargeted);
+  assert.equal(gDischarged.reserveSustained,true);
+  assert.ok(gDischarged.rooms.find(r=>r.id===power0.id).reserveCharge<chargeBefore);
+
+  // Mastery upgrade values: maxCharge 18, chargeRate 4, drawCap 9
+  const gMast=structuredClone(gDischarged);
+  gMast.mastered=[...new Set([...(gMast.mastered??[]),"riserva"])];
+  assert.deepEqual(model.reserveLimits(gMast),{maxCharge:18,chargeRate:4,drawCap:9});
+
+  // Cleanup: removing target room clears reserveTarget
+  const gReadyToRemove=structuredClone(gTargeted);
+  const pTarget=gReadyToRemove.rooms.find(r=>r.id===pilot.id);
+  pTarget.slots=pTarget.slots.map(()=>({item:null}));
+  delete pTarget.decor;
+  const gRemovedTarget=model.removeRoom(gReadyToRemove,pilot.id);
+  assert.equal(typeof gRemovedTarget,"object",String(gRemovedTarget));
+  assert.equal(gRemovedTarget.rooms.find(r=>r.id===power0.id).reserveTarget??null,null);
+
+  // Cleanup: removing accumulatore clears reserveCharge and reserveTarget
+  const gSoldAcc=model.removeGear(gTargeted,power0.id,2);
+  assert.equal(typeof gSoldAcc,"object",String(gSoldAcc));
+  assert.equal(gSoldAcc.rooms.find(r=>r.id===power0.id).reserveCharge??undefined,undefined);
+  assert.equal(gSoldAcc.rooms.find(r=>r.id===power0.id).reserveTarget??null,null);
+
+  // Legacy save normalization keeps invalid values clean
+  const legacy=structuredClone(model.newGame("LegacyRes","sintesi",2));
+  const legacyPower=legacy.rooms.find(r=>r.type==="hq");
+  legacyPower.reserveCharge=-5;
+  legacyPower.reserveTarget="non-existent";
+  const healed=model.normalize(legacy);
+  assert.ok(healed);
+  assert.equal(healed.rooms.find(r=>r.id===legacyPower.id).reserveCharge,0);
+  assert.equal(healed.rooms.find(r=>r.id===legacyPower.id).reserveTarget??null,null);
+});
+
+test("M4b.4 C2 Partnership: Sala incontri, clauses, on-time bonus, zeroScrap penalty, expiry, removal block & legacy save",()=>{
+  let {game:g}=simulator.setupPilot(model.newGame("PartnerTest","sintesi",2));
+  g.stats.batches=2;
+  g.cash=5_000_000;
+  g.science=100;
+  assert.ok(model.TECH.find(t=>t.id==="partnership"));
+  assert.deepEqual(model.TECH.find(t=>t.id==="partnership").need,["rinnovi"]);
+  assert.match(model.buyTech(g,"partnership"),/clienti ricorrenti/i,"partnership must require rinnovi");
+
+  // Unlock prerequisites + partnership
+  g.tech=[...new Set([...g.tech,"ricevimento","commerciale","rinnovi"])];
+  g=model.buyTech(g,"partnership");assert.equal(typeof g,"object",String(g));
+  assert.ok(g.tech.includes("partnership"));
+
+  // Build Sala incontri connected to corridor
+  const mSite=guidance.loungeBuildCell(g,"meeting");
+  assert.ok(mSite,"expected build site for Sala incontri");
+  g=model.placeRoom(g,"meeting",mSite.c,mSite.r);assert.equal(typeof g,"object",String(g));
+  const meeting=g.rooms.find(r=>r.type==="meeting");
+  assert.ok(meeting&&model.roomOnline(g,meeting),"meeting room must be online");
+
+  // Equip tavolo-negoziale + terminale-accordi + unique portafascicoli-clienti
+  g=model.installGear(g,meeting.id,0,"tavolo-negoziale");assert.equal(typeof g,"object",String(g));
+  g=model.installGear(g,meeting.id,1,"terminale-accordi");assert.equal(typeof g,"object",String(g));
+  const gRack=model.buyRoomDecor(g,meeting.id,"portafascicoli-clienti");
+  assert.equal(typeof gRack,"object",`expected portafascicoli-clienti, got: ${gRack}`);
+  assert.match(model.buyRoomDecor(gRack,meeting.id,"portafascicoli-clienti"),/unic|già|presente/i);
+  g=gRack;
+
+  // Assign an arrived commercial staff member
+  if(!g.staff.some(s=>s.role==="commercial")){
+    const cand=g.candidates?.find(c=>c.role==="commercial");
+    if(cand)g=model.hire(g,cand.id);
+  }
+  if(!g.staff.some(s=>s.role==="commercial")){
+    g.staff.push({id:"st-comm-test",name:"Elena Partner",role:"commercial",skill:3,level:2,xp:0,morale:85,energy:90,roomId:meeting.id,salary:2200,traits:[]});
+  }else{
+    const cMember=g.staff.find(s=>s.role==="commercial");
+    g=model.assign(g,cMember.id,meeting.id);assert.equal(typeof g,"object",String(g));
+  }
+  const commId=g.staff.find(s=>s.roomId===meeting.id&&s.role==="commercial").id;
+  g.staffMotion={...(g.staffMotion??{}),[commId]:{state:"arrived",roomId:meeting.id,cell:{c:meeting.c,r:meeting.r},target:{c:meeting.c,r:meeting.r},remaining:[],traversed:[]}};
+
+  const svc=model.meetingService(g,g.rooms.find(r=>r.id===meeting.id));
+  assert.equal(svc.ready,true,`meetingService must be ready, got reason: ${svc.reason}`);
+  assert.equal(svc.hasDossierRack,true);
+
+  const proposal=model.partnershipProposals(g,meeting.id)[0];
+  assert.ok(proposal,"expected at least one client proposal");
+  const spotJobsBefore=g.jobs.length;
+  const cashBeforeSign=g.cash;
+  const trustBefore=g.clients.find(c=>c.id===proposal.client.id).trust;
+
+  // Quote & sign with zeroScrap + fastTrack + volume
+  const quote=model.quotePartnership(g,meeting.id,proposal.client.id,["zeroScrap","fastTrack","volume"]);
+  assert.equal(typeof quote,"object");
+  assert.equal(quote.block,null);
+  assert.equal(quote.targetBatches,4);
+  assert.equal(quote.meetingCost,6_000);
+  assert.equal(quote.bonusPct,18+8+10+12);
+
+  const gSigned=model.signPartnership(g,meeting.id,proposal.client.id,["zeroScrap","fastTrack","volume"]);
+  assert.equal(typeof gSigned,"object",`signPartnership failed: ${gSigned}`);
+  assert.equal(gSigned.cash,cashBeforeSign-6_000);
+  assert.equal(gSigned.jobs.length,spotJobsBefore+1);
+  assert.equal(gSigned.partnership.status,"active");
+  assert.equal(gSigned.jobs[gSigned.jobs.length-1].partnershipId,gSigned.partnership.id);
+
+  // Block deleting Sala incontri while active partnership exists
+  assert.match(model.removeRoom(gSigned,meeting.id),/partnership/i);
+
+  // On-time completion WITH zeroScrap satisfied pays 100% bonus and raises trust
+  let gWin=structuredClone(gSigned);
+  gWin.partnership.delivered=gWin.partnership.targetBatches;
+  gWin.partnership.scrapped=0;
+  const cashPreWin=gWin.cash;
+  gWin=model.tick(gWin);
+  assert.equal(gWin.partnership.status,"completed");
+  assert.equal(gWin.partnershipsCompleted,1);
+  assert.ok(gWin.cash>=cashPreWin+quote.milestoneBonus-50_000);
+  assert.equal(gWin.clients.find(c=>c.id===proposal.client.id).trust,Math.min(100,trustBefore+6));
+
+  // On-time completion WITH zeroScrap violated pays only 60% of bonus
+  let gZeroMiss=structuredClone(gSigned);
+  gZeroMiss.partnership.delivered=gZeroMiss.partnership.targetBatches;
+  gZeroMiss.partnership.scrapped=1;
+  gZeroMiss=model.tick(gZeroMiss);
+  assert.equal(gZeroMiss.partnership.status,"completed");
+  assert.ok(gZeroMiss.log.some(l=>/ridotto per scarto/i.test(l.text)));
+
+  // Deadline expiry applies penalty once and lowers trust (no double penalty on subsequent tick)
+  let gLate=structuredClone(gSigned);
+  gLate.week=gLate.partnership.dueWeek; // next tick advances week to dueWeek+1
+  gLate=model.tick(gLate);
+  assert.equal(gLate.partnership.status,"failed");
+  assert.equal(gLate.clients.find(c=>c.id===proposal.client.id).trust,Math.max(0,trustBefore-6));
+  const failLogCount=gLate.log.filter(l=>/scaduta: penale/i.test(l.text)).length;
+  assert.equal(failLogCount,1);
+  const gLate2=model.tick(gLate);
+  assert.equal(gLate2.log.filter(l=>/scaduta: penale/i.test(l.text)).length,1,"must not double penalize");
+
+  // Dismiss summary works only when non-active
+  assert.equal(model.dismissPartnershipSummary(gSigned),gSigned);
+  assert.equal(model.dismissPartnershipSummary(gLate).partnership,null);
+
+  // Mastery bonus check (18% -> 28%)
+  const gMast=structuredClone(g);
+  gMast.mastered=[...new Set([...(gMast.mastered??[]),"partnership"])];
+  const qMast=model.quotePartnership(gMast,meeting.id,proposal.client.id,[]);
+  assert.equal(qMast.bonusPct,28);
+
+  // Legacy save normalization sanitizes corrupted partnership
+  const badSave=structuredClone(model.newGame("LegacyPrt","sintesi",2));
+  badSave.partnership={id:"bad"};
+  const healedBad=model.normalize(badSave);
+  assert.ok(healedBad);
+  assert.equal(healedBad.partnership??null,null);
+});
+
 
 

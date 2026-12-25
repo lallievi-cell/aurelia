@@ -17,7 +17,7 @@ export function roomDiagnostics(g:Game,room:Room):RoomDiagnostic[]{
  if(room.halt>0){add("halt","blocked","Stanza in pausa","Riparte tra "+room.halt+" settimane.");return issues;}
  const on=(id:string)=>room.slots.some((s,i)=>s.item?.defId===id&&gearOn(g,room.id,i));
  const campusOn=(id:string)=>g.rooms.some(r=>r.slots.some((s,i)=>s.item?.defId===id&&gearOn(g,r.id,i)));
- const required:Partial<Record<Room["type"],string[]>>={wellness:["postazione-recupero","console-appuntamenti"],arcade:["tavolo-gioco","cabinato"],cafe:["espresso","banco-rapido"],hr:["colloqui","candidature"],workshop:["banco-riparazioni"],pilot:["reattore"],plant:["reattore-gmp"],sterile:["bioreattore"],qc:["bilancia","hplc","analizzatore-rapido"],discovery:["banco"],canteen:["bancone-mensa"],lounge:["angolo-lettura","poltrona","divano"]};
+ const required:Partial<Record<Room["type"],string[]>>={meeting:["tavolo-negoziale","terminale-accordi"],wellness:["postazione-recupero","console-appuntamenti"],arcade:["tavolo-gioco","cabinato"],cafe:["espresso","banco-rapido"],hr:["colloqui","candidature"],workshop:["banco-riparazioni"],pilot:["reattore"],plant:["reattore-gmp"],sterile:["bioreattore"],qc:["bilancia","hplc","analizzatore-rapido"],discovery:["banco"],canteen:["bancone-mensa"],lounge:["angolo-lettura","poltrona","divano"]};
  if(room.type==="classroom"){
   const missing=["docente","lavagna-aula"].filter(id=>!room.slots.some(s=>s.item?.defId===id));
   const mode=g.staff.find(s=>s.roomId===room.id&&s.course&&!s.course.returning)?.course?.mode;
@@ -26,7 +26,7 @@ export function roomDiagnostics(g:Game,room:Room):RoomDiagnostic[]{
   if(missing.length)add("classroom-gear","blocked","Completa l’aula",missing.map(id=>gearDef(id).name).join(" e ")+".",equipment());
  }
  const needed=required[room.type];
- if(needed&&(room.type==="hr"||room.type==="cafe"||room.type==="wellness")){
+ if(needed&&(room.type==="hr"||room.type==="cafe"||room.type==="wellness"||room.type==="meeting")){
    const missing=needed.filter(id=>!room.slots.some(s=>s.item?.defId===id));
    if(missing.length)add("missing-equipment","blocked","Completa il servizio",missing.map(id=>gearDef(id).name).join(" e ")+".",equipment());
  }else if(needed&&!room.slots.some(s=>s.item&&needed.includes(s.item.defId)))add("missing-equipment","blocked","Attrezzatura necessaria mancante",needed.map(id=>gearDef(id).name).join(" oppure ")+".",equipment());

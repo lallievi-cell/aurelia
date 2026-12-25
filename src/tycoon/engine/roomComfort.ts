@@ -1,4 +1,6 @@
 export type RoomDecorId =
+  | "portafascicoli-clienti"
+  | "indicatore-riserva"
   | "paravento-acustico"
   | "segnapunti"
   | "neon-dadi"
@@ -45,9 +47,9 @@ export type RoomDecorId =
   | "carrello-ordine";
 
 export type DecorCategory = "flora" | "arte" | "luce" | "relax" | "ordine" | "igiene";
-export type DecorZone = "wellness" | "arcade" | "qc" | "warehouse" | "hq" | "hr" | "cafe" | "pilot" | "classroom" | "power" | "workshop" | "utility" | "lounge" | "discovery" | "office" | "all";
+export type DecorZone = "meeting" | "wellness" | "arcade" | "qc" | "warehouse" | "hq" | "hr" | "cafe" | "pilot" | "classroom" | "power" | "workshop" | "utility" | "lounge" | "discovery" | "office" | "all";
 export type DecorPlacement = "floor" | "wall";
-export type DecorTechId = "recupero" | "socialita" | "rapida" | "affidabilita" | "ricevimento" | "rinnovi" | "selezione" | "pause" | "turni" | "specializzazione" | "tutoraggio" | "didattica" | "monitoraggio" | "manutenzione" | "benessere" | "ideazione" | "gmp" | "commerciale" | "formazione" | "acquisti" | "scoperta";
+export type DecorTechId = "partnership" | "riserva" | "recupero" | "socialita" | "rapida" | "affidabilita" | "ricevimento" | "rinnovi" | "selezione" | "pause" | "turni" | "specializzazione" | "tutoraggio" | "didattica" | "monitoraggio" | "manutenzione" | "benessere" | "ideazione" | "gmp" | "commerciale" | "formazione" | "acquisti" | "scoperta";
 
 export type RoomDecorDef = {
   id: RoomDecorId;
@@ -64,7 +66,7 @@ export type RoomDecorDef = {
 export const MAX_ROOM_DECOR = 4;
 
 /** Non-classified office and hospitality areas where plants, wood & textiles are allowed. */
-const OFFICE_ROOMS = new Set(["wellness","arcade","hr","cafe","hq", "lounge", "canteen", "classroom", "regulatory"]);
+const OFFICE_ROOMS = new Set(["meeting","wellness","arcade","hr","cafe","hq", "lounge", "canteen", "classroom", "regulatory"]);
 
 /** Classified GMP, cleanroom, lab and gowning zones with strict contamination control. */
 const CLEANROOM_ROOMS = new Set([
@@ -78,6 +80,7 @@ const QUALITY_BOARD_ROOMS = new Set([
 
 const BASE_COMFORT: Partial<Record<string, number>> = {
   hq: 52,
+  meeting: 54,
   lounge: 52,
   wellness: 54,
   arcade: 54,
@@ -109,6 +112,8 @@ const BASE_COMFORT: Partial<Record<string, number>> = {
 const CATEGORY_DECAY = [1.0, 0.35, 0.1, 0] as const;
 
 export const DECOR_CATALOG: readonly RoomDecorDef[] = [
+  { id: "portafascicoli-clienti", name: "Portafascicoli clienti", category: "ordine", zone: "meeting", placement: "wall", tech: "partnership", cost: 1_500, weight: 0, blurb: "Supporto a parete · Espone il riepilogo dell’accordo di partnership attivo in Sala incontri (nessun bonus comfort)." },
+  { id: "indicatore-riserva", name: "Indicatore di riserva", category: "ordine", zone: "power", placement: "wall", tech: "riserva", cost: 1_500, weight: 0, blurb: "Supporto a parete · Mostra celle di carica e autonomia residua dell’Accumulatore (nessun bonus comfort)." },
   {
     id: "pianta-ulivo",
     name: "Ulivo in vaso",
@@ -248,6 +253,7 @@ export function decorZoneBlock(roomType: string, def: RoomDecorDef): string | nu
   if(def.zone==="lounge")return roomType==="lounge"?null:"Solo in Sala relax";
   if(def.zone==="wellness")return roomType==="wellness"?null:"Solo nel Centro benessere";
   if(def.zone==="arcade")return roomType==="arcade"?null:"Solo in Sala giochi";
+  if(def.zone==="meeting")return roomType==="meeting"?null:"Solo in Sala incontri";
   if(def.zone==="power")return roomType==="power"?null:"Solo in Centralina";
   if(def.zone==="workshop")return roomType==="workshop"?null:"Solo in Officina";
   if(def.zone==="utility")return ["power","workshop","water"].includes(roomType)?null:"Solo nelle sale tecniche";

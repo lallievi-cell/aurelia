@@ -7,7 +7,7 @@ export type DecorFootprint = { x: number; z: number; width: number; depth: numbe
 export type WallDecorPose = { side: RoomSide; x: number };
 export type DecorPose = FloorPose | WallDecorPose;
 export type FloorDecorKind = "checkerLamp" | "ficus" | "arc" | "waves" | "plant" | "cooler" | "bins" | "lamp" | "bookshelf" | "jukebox" | "prism";
-export type WallDecorKind = "privacyScreen" | "scoreboard" | "neonDice" | "arcadePoster" | "pennants" | "pixelArt" | "rapidShelf" | "checkCalendar" | "windows" | "renewals" | "vacancy" | "cups" | "shiftClock" | "register" | "badges" | "handouts" | "gridPanel" | "toolWall" | "cog" | "enamel" | "patent" | "factoryClock" | "cageLight" |  "magazines" | "moon" | "bookends" | "cards" | "insight" | "orbit" | "mobile" | "geometry" | "hourglass" |  "clock" | "board" | "poster" | "botanical" | "sop" | "map";
+export type WallDecorKind = "dossierRack" | "reserveGauge" | "privacyScreen" | "scoreboard" | "neonDice" | "arcadePoster" | "pennants" | "pixelArt" | "rapidShelf" | "checkCalendar" | "windows" | "renewals" | "vacancy" | "cups" | "shiftClock" | "register" | "badges" | "handouts" | "gridPanel" | "toolWall" | "cog" | "enamel" | "patent" | "factoryClock" | "cageLight" |  "magazines" | "moon" | "bookends" | "cards" | "insight" | "orbit" | "mobile" | "geometry" | "hourglass" |  "clock" | "board" | "poster" | "botanical" | "sop" | "map";
 
 export function isFloorDecorPose(p: unknown): p is FloorPose {
   if (!p || typeof p !== "object" || "side" in p) return false;
@@ -54,6 +54,8 @@ export type RoomDecorOptions = {
   occupied: readonly DecorFootprint[];
   windows: boolean;
   /** Optional player-purchased decor IDs (M3.2c.2) rendered directly inside the room. */
+  partnershipActive?:boolean;
+  reserveRatio?:number;
   recoveryReturnWeek?:number;
   arcadePairs?:number;
   receiptSlots?:boolean[];
@@ -100,6 +102,8 @@ const DECOR_TO_FLOOR: Partial<Record<RoomDecorId, FloorDecorKind>> = {
 };
 
 const DECOR_TO_WALL: Partial<Record<RoomDecorId, WallDecorKind>> = {
+  "portafascicoli-clienti": "dossierRack",
+  "indicatore-riserva": "reserveGauge",
   "paravento-acustico": "privacyScreen",
   "segnapunti": "scoreboard",
   "neon-dadi": "neonDice",
@@ -136,6 +140,7 @@ const DECOR_TO_WALL: Partial<Record<RoomDecorId, WallDecorKind>> = {
 const ROOM_FLOOR_PROPS: Partial<Record<string, readonly FloorDecorKind[]>> = {
   // Non-classified office & hospitality areas: leave corner room for player-purchased decor.
   hq: ["plant", "cooler"],
+  meeting: ["plant"],
   lounge: ["plant", "cooler"],
   wellness: ["plant"],
   arcade: ["bins"],
@@ -168,6 +173,7 @@ const ROOM_FLOOR_PROPS: Partial<Record<string, readonly FloorDecorKind[]>> = {
 const ROOM_WALL_PROPS: Partial<Record<string, readonly WallDecorKind[]>> = {
   // Corkboards (wood/paper dust) stay strictly out of labs, GMP, sterile & gowning.
   hq: ["clock", "board"],
+  meeting: ["clock", "board"],
   lounge: ["clock", "board"],
   wellness: ["clock"],
   arcade: ["poster"],
