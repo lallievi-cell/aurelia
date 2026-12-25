@@ -30,6 +30,7 @@ export interface Campus3DProps {
   resizeDraft?:RoomResizeDraft|null;
   onResizeTarget?:(target:RoomResizeTarget)=>void;
   onCancelResize?:()=>void;
+  placementMode?:boolean;
   selectedCell: { c: number; r: number } | null;
   movingRoomId: string | null;
   buildPreviewType?: RoomType | null;
@@ -59,7 +60,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   selectedStaffId,
   selectedSlot,
   equipmentPreview,
-  equipmentMoveDraft,onEquipmentMovePoint,onCancelEquipmentMove,decorMoveDraft,onDecorMovePoint,onCancelDecorMove,resizeDraft,onResizeTarget,onCancelResize,
+  equipmentMoveDraft,onEquipmentMovePoint,onCancelEquipmentMove,decorMoveDraft,onDecorMovePoint,onCancelDecorMove,resizeDraft,onResizeTarget,onCancelResize,placementMode=false,
   selectedCell,
   movingRoomId,
   buildPreviewType,
@@ -213,7 +214,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
 
   useEffect(()=>{campusRef.current?.setMapRoute(route??(active&&!bulldozer&&selectedStaffId===staffTrace?.id?staffTrace??null:null));},[route,staffTrace,active,bulldozer,selectedStaffId]);
 
-  // An open/collapsed inspector changes the usable view, not the canvas size.
+  // An open/collapsed inspector or floating placement dock changes the usable view, not the canvas size.
   useEffect(()=>{
     const stage=containerRef.current?.closest('[data-testid="game-stage"]');
     if(!stage)return;
@@ -221,7 +222,21 @@ export const Campus3D: React.FC<Campus3DProps> = ({
     for(const selector of ['[data-testid="line-routes"]','[data-testid="campus-inspector"]','[data-testid="campus-tools"]','[data-testid="campus-camera-controls"]']){const el=stage.querySelector(selector);if(el)ro.observe(el);}
     campusRef.current?.refreshFocusLayout();
     return ()=>ro.disconnect();
-  },[inspectorOpen,selectedRoomId,selectedStaffId]);
+  },[inspectorOpen,selectedRoomId,selectedStaffId,placementMode]);
+
+  // Automatically frame the active room dead-center when entering move/place/resize mode.
+  const prevPlacementMode=useRef(false);
+  useEffect(()=>{
+    const entering=active&&placementMode&&!prevPlacementMode.current;
+    prevPlacementMode.current=active&&placementMode;
+    if(entering){
+      const frame=requestAnimationFrame(()=>{
+        campusRef.current?.refreshFocusLayout();
+        campusRef.current?.focusSelectedRoom();
+      });
+      return ()=>cancelAnimationFrame(frame);
+    }
+  },[active,placementMode,selectedRoomId]);
 
   // Entering the campus from a dossier should actually frame the employee.
   // Normal canvas picks happen after mount and leave the player's camera alone.
@@ -267,6 +282,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   );
   const activeRooms = game.rooms.length;
   const movingRoom = game.rooms.find((r) => r.id === movingRoomId);
+  const isPlacing=!!buildPreviewType||!!equipmentPreview||!!equipmentMoveDraft||!!decorMoveDraft||!!resizeDraft;
 
   return (
     <div className="relative w-full h-full overflow-hidden select-none bg-paper">
@@ -277,7 +293,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
         className={`absolute inset-0 w-full h-full touch-none ${
           bulldozer
             ? "cursor-crosshair"
-            : movingRoomId||buildPreviewType||equipmentMoveDraft||resizeDraft
+            : movingRoomId||buildPreviewType||equipmentMoveDraft||decorMoveDraft||resizeDraft
             ? "cursor-copy"
             : "cursor-grab active:cursor-grabbing"
         }`}
@@ -313,11 +329,11 @@ export const Campus3D: React.FC<Campus3DProps> = ({
       )}
 
       {plan?<LineRoutesCard plan={plan} route={route} close={()=>onCloseRoutes?.()} select={setDestination} visit={onSelectRoom}/>:
-      <AtelierMapTools placing={!!buildPreviewType||!!equipmentPreview||!!equipmentMoveDraft||!!resizeDraft} overlay={overlay} onOverlay={setOverlay} bulldozer={bulldozer}
-        onDemolish={()=>{if(buildPreviewType||equipmentPreview||equipmentMoveDraft||resizeDraft)return;if(movingRoomId)onCancelMove?.();setBulldozer(v=>!v);}}
+      <AtelierMapTools placing={isPlacing} overlay={overlay} onOverlay={setOverlay} bulldozer={bulldozer}
+        onDemolish={()=>{if(isPlacing)return;if(movingRoomId)onCancelMove?.();setBulldozer(v=>!v);}}
         onEndDemolish={()=>setBulldozer(false)}
         rooms={activeRooms} installed={totalProps} slots={totalSlots}
-        moving={!!movingRoomId&&!!movingRoom} onCancelMove={onCancelMove}/>}
+        moving={false} onCancelMove={onCancelMove}/>}
       <AtelierCameraTools inspector={!!inspectorOpen} selected={!!selectedRoomId||!!selectedStaffId} staffSelected={!!selectedStaffId}
         onRotate={direction=>campusRef.current?.rotateView(direction)}
         onZoom={factor=>campusRef.current?.setZoom(factor)}

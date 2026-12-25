@@ -160,6 +160,7 @@ async function run(profile){
       const before=await read(page),pilot=before.rooms.find(r=>r.type==="pilot");
       await inspector.getByTestId("place-gear-manually").click();
       const editor=inspector.getByTestId("equipment-layout-editor"),plan=editor.locator("svg.aurelia-equipment-plan");
+      await editor.getByTestId("toggle-placement-plan").click();
       await plan.waitFor();await plan.scrollIntoViewIfNeeded();
       const tap=async(x,z)=>{await plan.scrollIntoViewIfNeeded();const p=await plan.evaluate((el,p)=>{const a=new DOMPoint(p.x,p.z).matrixTransform(el.getScreenCTM());return {x:a.x,y:a.y};},{x,z});await page.mouse.click(p.x,p.y);};
       await tap(.1,.1);
@@ -169,6 +170,8 @@ async function run(profile){
       assert.equal((await read(page)).rooms.find(r=>r.id===pilot.id).slots[0].item,null);
       await inspector.getByTestId("install-gear-"+gear).click();
       await inspector.getByTestId("place-gear-manually").click();
+      await editor.getByTestId("toggle-placement-plan").click();
+      await plan.waitFor();
       await tap(4.8,3.6);
       await editor.getByTestId("rotate-equipment").click();
       assert.equal(await editor.getAttribute("data-valid"),"true");
@@ -195,11 +198,13 @@ async function run(profile){
       if(await heading.getAttribute("aria-pressed")!=="true")await heading.click();
       await inspector.getByTestId("start-equipment-move").click();
       const editor=inspector.getByTestId("equipment-layout-editor"),plan=editor.locator("svg.aurelia-equipment-plan");
+      await editor.getByTestId("toggle-placement-plan").click();
       await plan.waitFor();await plan.scrollIntoViewIfNeeded();
       const tap=async(x,z)=>{const target=await plan.evaluate((el,p)=>{const matrix=el.getScreenCTM();const pt=new DOMPoint(p.x,p.z).matrixTransform(matrix);return {x:pt.x,y:pt.y};},{x,z});await page.mouse.click(target.x,target.y);};
       await tap(.1,.1);
       assert.equal(await editor.getAttribute("data-valid"),"false");
       assert.ok(await editor.getByTestId("confirm-equipment-move").isDisabled());
+      await editor.getByTestId("toggle-placement-plan").click();
       const canvas=page.getByTestId("campus-scene").locator("canvas");
       await page.waitForFunction(()=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.equipmentMovePreview||"{}").valid===false);
       await page.getByRole("button",{name:"Inquadra stanza 3D",exact:true}).click();
@@ -220,7 +225,8 @@ async function run(profile){
       assert.equal((await read(page)).rooms.find(r=>r.id===pilot.id).slots[0].item.floorPose,undefined);
       result.steps.push("scene-equipment-draft","scene-plan-draft-synchronized");
       await snap("equipment-scene-preview");
-      await plan.scrollIntoViewIfNeeded();
+      await editor.getByTestId("toggle-placement-plan").click();
+      await plan.waitFor();await plan.scrollIntoViewIfNeeded();
       await tap(4.8,3.6);
       await editor.getByTestId("rotate-equipment").click();
       assert.equal(await editor.getAttribute("data-valid"),"true");
@@ -488,6 +494,8 @@ async function run(profile){
       await qi.getByTestId("gear-slot-0").click();
       await qi.getByTestId("start-equipment-move").click();
       const edit=qi.getByTestId("equipment-layout-editor"),plan=edit.locator("svg.aurelia-equipment-plan");
+      await edit.getByTestId("toggle-placement-plan").click();
+      await plan.waitFor();
       const tapQC=async(x,z)=>{await plan.scrollIntoViewIfNeeded();const p=await plan.evaluate((el,p)=>{const a=new DOMPoint(p.x,p.z).matrixTransform(el.getScreenCTM());return {x:a.x,y:a.y};},{x,z});await page.mouse.click(p.x,p.y);};
       await tapQC(4.8,3.6);
       await edit.getByTestId("rotate-equipment").click();
@@ -502,6 +510,8 @@ async function run(profile){
       await qi.getByTestId("gear-slot-1").click();
       await qi.getByTestId("install-gear-bilancia").click();
       await qi.getByTestId("place-gear-manually").click();
+      await edit.getByTestId("toggle-placement-plan").click();
+      await plan.waitFor();
       await tapQC(7.2,5.7);
       assert.equal(await edit.getAttribute("data-valid"),"true");
       assert.equal((await read(page)).cash,activated.cash);
