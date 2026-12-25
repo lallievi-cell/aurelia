@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## M5.3 · 25 dicembre 2026
+
+**30 stanze**, **99 attrezzature**, **49 tecnologie**, **34 decorazioni**, **20 supporti** e **47 voci di glossario**. [Ponte Fabbrica ↔ Prodotti propri](implementation/M5.3.md) non aggiunge nuove stanze o tecnologie ma collega i prodotti propri (`Product`) alle linee GMP e al QC tramite scorte fisiche, politica persistente `Interna (100%)` / `Terzista (62%)`, scheda riutilizzabile `ProductSupplyCard` (Bilancio/Mercato, Ricerca/Pipeline Archivio, Ricerca/Gestione Archivio, Dossier esiti), tag `Prodotto proprio` in Contratti, riepilogo scorte in Spedizioni e nuova voce di glossario `scorte-prodotti`. Restano 26 tecnologie per il traguardo di 75.
+
 ## M5a · 25 dicembre 2026
 
 **30 stanze**, **99 attrezzature**, **49 tecnologie**, **34 decorazioni**, **20 supporti** e **46 voci di glossario**. [Prototipi e Sviluppo prodotto](implementation/M5a.md) aggiungono Laboratorio di prototipazione (`Banco prototipi`, `Comparatore di progetto`, `Cassettiera modelli`) e Studio sviluppo prodotti (`Banco prove`, `Simulatore di mercato`, `Armadio campioni`, `Pannello profili` e 5 decori *Sviluppo*: Stampa stratificata, Pannello iridescente, Modello astratto, Orologio a dischi, Fascia a mosaico). Restano 26 tecnologie per il traguardo di 75.

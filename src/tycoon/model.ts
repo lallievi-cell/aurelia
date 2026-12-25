@@ -14,7 +14,14 @@ import { campusNavigation, doorRoute, missingConnection, cellKey, type Cell, typ
 import { staffRestRoundTrip, recordStaffRestTrip, STEPS_PER_WEEK, refreshStaffMotion as planStaffMotion, staffWorkFraction, type StaffMotion } from "@/tycoon/engine/staffMotion";
 import { BALANCE, DIFFICULTY_PROFILES, baseLineSpeed, productionRisk, type Difficulty } from "@/tycoon/balance";
 import { DEFAULT_COMPANY_NAME } from "@/tycoon/brand";
-export { DIFFICULTY_PROFILES, type Difficulty };
+import {
+  TARGET_STOCK_PRESETS,
+  calculateProductSale,
+  estimateWeeklyDemand,
+  needsReplenishment,
+  type ProductProductionMode,
+} from "@/tycoon/engine/productSupply";
+export { DIFFICULTY_PROFILES, type Difficulty, TARGET_STOCK_PRESETS, type ProductProductionMode };
 export function gameDifficulty(g?: Pick<Game, "difficulty"> | null): Difficulty {
   return g?.difficulty === "sfida" || g?.difficulty === "sandbox" ? g.difficulty : "standard";
 }
@@ -302,6 +309,7 @@ export type Job = Offer & {
   reservedLine?:string;
   renewed?:boolean;
   partnershipId?:string;
+  ownProductId?:string;
   /** Orders signed before M3.3b.1 retain their original release time. */
   qcRouting?:1;
   supplyRouting?:1;
@@ -338,7 +346,23 @@ export type Program = {
   productProfileMastery?: boolean;
 };
 export type Process = { id: string; clientId: string; name: string; tier: Tier; known: number; runs: number; scrap: number; house: boolean };
-export type Product = { id: string; code: string; indication: string; price: number; patented: boolean; patentLeft: number; profile?: ProductProfile; profileMastery?: boolean };
+export type Product = {
+  id: string;
+  code: string;
+  indication: string;
+  price: number;
+  patented: boolean;
+  patentLeft: number;
+  profile?: ProductProfile;
+  profileMastery?: boolean;
+  modality?: Modality;
+  stock?: number;
+  targetStock?: number;
+  productionMode?: ProductProductionMode;
+  weeklyDemand?: number;
+  lastSold?: number;
+  stockoutWeeks?: number;
+};
 export type Rival = { id: string; name: string; share: number; note: string };
 export type LogItem = { week: number; text: string; tone: Tone };
 export type MarketMod = { label: string; apiMul: number; demandAdd: number; until: number } | null;
@@ -1038,7 +1062,37 @@ export function normalize(input: unknown): Game | null {
     if(prod.profile!==undefined&&prod.profile!=="broad"&&prod.profile!=="niche"){
       delete prod.profile;delete prod.profileMastery;
     }
+    const hasFreeLine=g.rooms.some(r=>{
+      const l=lineOf(g,r);
+      return l!==null&&!g.jobs.some(j=>j.status==="active"&&j.roomId===r.id);
+    });
+    const estDemand=estimateWeeklyDemand({
+      playerShare:g.playerShare,
+      marketDemand:demandOf(g),
+      price:prod.price,
+      profile:prod.profile,
+    });
+    const isLegacy=prod.stock===undefined||!Number.isFinite(prod.stock);
+    if(isLegacy){
+      prod.stock=Math.max(BALANCE.ownProduct.minTargetStock,estDemand*BALANCE.ownProduct.legacyBufferWeeks);
+      if(prod.productionMode!=="inhouse"&&prod.productionMode!=="outsource"){
+        prod.productionMode=hasFreeLine?"inhouse":"outsource";
+      }
+    }
+    prod.stock=clamp(Math.round(prod.stock!),0,BALANCE.ownProduct.maxStock);
+    prod.targetStock=clamp(
+      Math.round(Number.isFinite(prod.targetStock)?prod.targetStock!:Math.max(BALANCE.ownProduct.unitsPerBatch,estDemand*BALANCE.ownProduct.defaultTargetWeeks)),
+      BALANCE.ownProduct.minTargetStock,
+      BALANCE.ownProduct.maxTargetStock,
+    );
+    prod.productionMode=prod.productionMode==="outsource"?"outsource":"inhouse";
+    prod.weeklyDemand=Math.max(1,Math.round(Number.isFinite(prod.weeklyDemand)?prod.weeklyDemand!:estDemand));
+    prod.lastSold=Math.max(0,Math.round(Number.isFinite(prod.lastSold)?prod.lastSold!:0));
+    prod.stockoutWeeks=Math.max(0,Math.round(Number.isFinite(prod.stockoutWeeks)?prod.stockoutWeeks!:0));
+    prod.modality=prod.modality==="biologico"?"biologico":"chimica";
   }
+  const productIds=new Set(g.products.map(p=>p.id));
+  g.jobs=g.jobs.filter(j=>!j.ownProductId||productIds.has(j.ownProductId));
   if(g.partnership&&(!g.rooms.some(r=>r.id===g.partnership!.roomId&&r.type==="meeting")||!["active","completed","failed"].includes(g.partnership.status))){
     g.partnership=null;
   }
@@ -4210,7 +4264,7 @@ function produce(g: Game) {
   }
   report.qcCapacity=labs.reduce((sum,l)=>sum+l.capacity,0);
   for (const job of g.jobs) {
-    if (job.done >= job.batches || g.week <= job.due) continue;
+    if (job.ownProductId || job.done >= job.batches || g.week <= job.due) continue;
     if (g.week <= job.due + 4) g.reputation = clamp(g.reputation - 1, 0, 100);
     if (job.clauses.penalty && !job.lateHit) {
       const hit = latePenaltyFor(job, g);
@@ -4391,23 +4445,50 @@ function produce(g: Game) {
       if (nextRandom(g, g.seq) < fail) {
         report.scrapped++;
         job.scrap += 1;
-        if (job.partnershipId && g.partnership?.id === job.partnershipId && g.partnership.status === "active") {
-          g.partnership.scrapped += 1;
+        if (job.ownProductId) {
+          job.step = "reazione";
+          g.quality = clamp(g.quality - 1, 0, 100);
+          addFloating("Scarto!", "bad", room.c, room.r);
+          pushLog(g, `${job.client}: lotto scartato, nessuna unità aggiunta alle scorte.`, "bad");
+        } else {
+          if (job.partnershipId && g.partnership?.id === job.partnershipId && g.partnership.status === "active") {
+            g.partnership.scrapped += 1;
+          }
+          job.step = "reazione";
+          learnProcess(g, job, false);
+          g.quality = clamp(g.quality - 2, 0, 100);
+          g.reputation = clamp(g.reputation - 2, 0, 100);
+          const client = g.clients.find((c) => c.id === job.clientId);
+          if (client) client.trust = clamp(client.trust - 2, 0, 100);
+          nudgeRival(g, 0.5);
+          addFloating("Scarto!", "bad", room.c, room.r);
+          if (!job.contractKind && job.clauses.penalty && !job.penalScrap) {
+            const hit = Math.round((job.pay / job.batches) * BALANCE.production.scrapPenalty * difficultyProfile(g).penaltyMultiplier);
+            postCash(g, "penalties", -(hit));
+            job.penalScrap = true;
+            pushLog(g, `${job.client}: scarto con penale ${euro(hit)}.`, "bad");
+          } else pushLog(g, `Lotto ${job.client} fuori specifica.`, "bad");
         }
+      } else if (job.ownProductId) {
+        job.done += 1;
         job.step = "reazione";
-        learnProcess(g, job, false);
-        g.quality = clamp(g.quality - 2, 0, 100);
-        g.reputation = clamp(g.reputation - 2, 0, 100);
-        const client = g.clients.find((c) => c.id === job.clientId);
-        if (client) client.trust = clamp(client.trust - 2, 0, 100);
-        nudgeRival(g, 0.5);
-        addFloating("Scarto!", "bad", room.c, room.r);
-        if (!job.contractKind && job.clauses.penalty && !job.penalScrap) {
-          const hit = Math.round((job.pay / job.batches) * BALANCE.production.scrapPenalty * difficultyProfile(g).penaltyMultiplier);
-          postCash(g, "penalties", -(hit));
-          job.penalScrap = true;
-          pushLog(g, `${job.client}: scarto con penale ${euro(hit)}.`, "bad");
-        } else pushLog(g, `Lotto ${job.client} fuori specifica.`, "bad");
+        const ownProd = g.products.find((p) => p.id === job.ownProductId);
+        if (ownProd) {
+          const added = BALANCE.ownProduct.unitsPerBatch;
+          ownProd.stock = clamp((ownProd.stock ?? 0) + added, 0, BALANCE.ownProduct.maxStock);
+          ownProd.stockoutWeeks = 0;
+          addFloating(`+${added} scorte ${ownProd.code}`, "good", room.c, room.r);
+          pushLog(g, `Lotto interno ${ownProd.code} rilasciato: +${added} unità in scorta.`, "good");
+        }
+        report.deliveries.push({ jobId: job.id, lotId: completedLotId, client: job.client, roomId: room.id, amount: 0, paidNow: false });
+        for (const op of staffIn(g, room.id, "operator")) {
+          const res = grantStaffWorkXP(op, true);
+          if (res.leveledUp) {
+            pushLog(g, `${op.name} sale di livello con l'esperienza: abilità ${res.newSkill}!`, "good");
+            addFloating(`▲ ${op.name} L${res.newSkill}`, "gold", room.c, room.r);
+          }
+        }
+        g.quality = clamp(g.quality + BALANCE.quality.cleanLotGain * Math.max(0, 1 - g.quality / 100), 0, 100);
       } else {
         job.done += 1;
         if (job.partnershipId && g.partnership?.id === job.partnershipId && g.partnership.status === "active") {
@@ -5161,6 +5242,18 @@ export function launchProduct(g: Game, id: string) {
   const program = next.pipeline.find((p) => p.id === id);
   if (!program || program.stage !== "approved") return g;
   program.stage = "launched";
+  const bump = Math.max(4, Math.round((hasTech(next, "lancio") ? 10 : 7) * marketMul(program)))
+    + (program.productProfile === "broad" ? BALANCE.productDev.broadShareBonus : 0);
+  next.playerShare = clamp(next.playerShare + bump, 0, shareCap(next));
+  const estDemand = estimateWeeklyDemand({
+    playerShare: next.playerShare,
+    marketDemand: demandOf(next),
+    price: 100,
+    profile: program.productProfile,
+    pandemicBoost: !!next.mod?.label.includes("Pandemia") && program.indication === "Respiratorio",
+  });
+  const hasLine = next.rooms.some((r) => lineOf(next, r) !== null);
+  const b = BALANCE.ownProduct;
   next.products.push({
     id: nid(next, "d"),
     code: program.code,
@@ -5169,13 +5262,21 @@ export function launchProduct(g: Game, id: string) {
     patented: program.patented,
     patentLeft: program.patented ? (hasMastery(next, "lancio") ? 60 : 48) : 0,
     ...(program.productProfile ? { profile: program.productProfile, profileMastery: program.productProfileMastery } : {}),
+    modality: program.modality ?? "chimica",
+    stock: Math.max(b.minTargetStock, estDemand * b.launchBufferWeeks),
+    targetStock: clamp(Math.max(b.unitsPerBatch, estDemand * b.defaultTargetWeeks), b.minTargetStock, b.maxTargetStock),
+    productionMode: hasLine ? "inhouse" : "outsource",
+    weeklyDemand: estDemand,
+    lastSold: 0,
+    stockoutWeeks: 0,
   });
-  const bump = Math.max(4, Math.round((hasTech(next, "lancio") ? 10 : 7) * marketMul(program)))
-    + (program.productProfile === "broad" ? BALANCE.productDev.broadShareBonus : 0);
-  next.playerShare = clamp(next.playerShare + bump, 0, shareCap(next));
   next.stats.launches += 1;
   addFloating(`Lancio ${program.code}!`, "gold", 1, 1);
-  pushLog(next, `${program.code} entra in commercio.`, "good");
+  pushLog(
+    next,
+    `${program.code} entra in commercio (${hasLine ? "Produzione interna" : "Terzista esterno al 62%"}).`,
+    "good",
+  );
   markGoals(next);
   refreshChapter(next);
   return next;
@@ -5191,6 +5292,136 @@ export function setPrice(g: Game, id: string, price: number) {
   product.price = clamp(Math.round(price), 70, 160);
   return next;
 }
+export function setProductProductionMode(g: Game, productId: string, mode: ProductProductionMode): Game {
+  const next = structuredClone(g) as Game;
+  const product = next.products.find((p) => p.id === productId);
+  if (!product || product.productionMode === mode) return g;
+  product.productionMode = mode;
+  if (mode === "outsource") {
+    // Cancel only queued replenishment lots; active lots finish cleanly into physical stock.
+    next.jobs = next.jobs.filter((j) => !(j.ownProductId === productId && j.status === "queued"));
+    pushLog(next, `${product.code}: passaggio a Terzista esterno (margine 62%, zero consumo linee).`, "info");
+  } else {
+    pushLog(next, `${product.code}: passaggio a Produzione interna (100% margine su linee GMP/QC).`, "info");
+  }
+  return next;
+}
+export function setProductTargetStock(g: Game, productId: string, targetStock: number): Game {
+  const next = structuredClone(g) as Game;
+  const product = next.products.find((p) => p.id === productId);
+  if (!product) return g;
+  product.targetStock = clamp(Math.round(targetStock), BALANCE.ownProduct.minTargetStock, BALANCE.ownProduct.maxTargetStock);
+  return next;
+}
+export function productSupplyOverview(g: Game, productId: string) {
+  const product = g.products.find((p) => p.id === productId);
+  const stock = product?.stock ?? 0;
+  const targetStock = product?.targetStock ?? BALANCE.ownProduct.unitsPerBatch;
+  const weeklyDemand = product?.weeklyDemand ?? estimateWeeklyDemand({
+    playerShare: g.playerShare,
+    marketDemand: demandOf(g),
+    price: product?.price ?? 100,
+    profile: product?.profile,
+  });
+  const lastSold = product?.lastSold ?? 0;
+  const mode: ProductProductionMode = product?.productionMode === "outsource" ? "outsource" : "inhouse";
+  const stockoutWeeks = product?.stockoutWeeks ?? 0;
+  const weeksCover = weeklyDemand > 0 ? Math.floor(stock / weeklyDemand) : 0;
+  const activeJob = g.jobs.find((j) => j.ownProductId === productId && j.status === "active") ?? null;
+  const queuedJob = g.jobs.find((j) => j.ownProductId === productId && j.status === "queued") ?? null;
+  return {
+    stock,
+    targetStock,
+    weeklyDemand,
+    lastSold,
+    mode,
+    stockoutWeeks,
+    weeksCover,
+    inProduction: !!activeJob,
+    inQueue: !!queuedJob,
+    lowStock: mode === "inhouse" && stock < weeklyDemand * 2,
+    activeRoomId: activeJob?.roomId ?? null,
+  };
+}
+function ensureHouseProcess(g: Game, product: Product, tier: Tier) {
+  g.processes ??= [];
+  const pid = `house-${product.id}`;
+  const found = g.processes.find((p) => p.id === pid);
+  if (found) return found;
+  const created: Process = {
+    id: pid,
+    clientId: "house",
+    name: `${product.code} (Produzione interna)`,
+    tier,
+    known: 100,
+    runs: 0,
+    scrap: 0,
+    house: true,
+  };
+  g.processes.push(created);
+  return created;
+}
+function enqueueOwnProductLots(g: Game) {
+  if (!g.products.length) return;
+  const lines = g.rooms.map((r) => lineOf(g, r)).filter((l): l is ProductionLine => l !== null);
+  const b = BALANCE.ownProduct;
+  for (const prod of g.products) {
+    const hasLot = g.jobs.some((j) => j.ownProductId === prod.id);
+    if (!needsReplenishment(prod, hasLot)) continue;
+    const isBio = (prod.modality ?? "chimica") === "biologico";
+    const tier: Tier | null = isBio && lines.some((l) => l.kind === "sterile")
+      ? "sterile"
+      : lines.some((l) => l.kind === "plant")
+        ? "standard"
+        : lines.some((l) => l.kind === "pilot")
+          ? "pilota"
+          : null;
+    if (!tier) {
+      if ((prod.stock ?? 0) === 0 && g.week % 4 === 0) {
+        pushLog(g, `${prod.code}: nessuna linea operativa per produrre scorte. Costruisci una linea o passa a Terzista esterno.`, "bad");
+      }
+      continue;
+    }
+    const proc = ensureHouseProcess(g, prod, tier);
+    const quality = isBio ? BALANCE.contracts.quality.sterile : tier === "pilota" ? BALANCE.contracts.quality.pilota : BALANCE.contracts.quality.standard;
+    g.jobs.push({
+      id: nid(g, "own"),
+      ownProductId: prod.id,
+      client: `${prod.code} (Proprio)`,
+      clientId: "house",
+      title: `Rifornimento ${prod.code}`,
+      tier,
+      shape: "fornitura",
+      batches: 1,
+      pay: 0,
+      basePay: 0,
+      api: b.apiPerBatch,
+      solvent: b.solventPerBatch,
+      eccipient: b.eccipientPerBatch,
+      vials: isBio ? b.vialsBioPerBatch : 0,
+      quality,
+      baseQuality: quality,
+      expires: g.week + 12,
+      due: g.week + 6,
+      dueWeeks: 6,
+      clauses: { rush: false, tight: false, penalty: false },
+      blurb: `Lotto interno di rifornimento (+${b.unitsPerBatch} unità in scorta).`,
+      science: 0,
+      processId: proc.id,
+      status: "queued",
+      done: 0,
+      roomId: null,
+      progress: 0,
+      scrap: 0,
+      prefer: null,
+      lateHit: false,
+      penalScrap: false,
+      step: "reazione",
+      qcRouting: 1,
+      supplyRouting: 1,
+    });
+  }
+}
 
 function commerce(g: Game) {
   if (!g.products.length) return;
@@ -5203,18 +5434,46 @@ function commerce(g: Game) {
     const tol = baseTol + (product.profile === "broad" ? BALANCE.productDev.broadPriceToleranceDelta : product.profile === "niche" ? BALANCE.productDev.nichePriceToleranceDelta : 0);
     if (product.price > tol) drift -= 0.3;
     else if (product.price < 90) drift += 0.15;
-    const pandemic = g.mod?.label.includes("Pandemia") && product.indication === "Respiratorio" ? 1.35 : 1;
+    const isPandemic = !!g.mod?.label.includes("Pandemia") && product.indication === "Respiratorio";
+    const pandemic = isPandemic ? 1.35 : 1;
     const profileRevMul = product.profile === "broad"
       ? (product.profileMastery ? BALANCE.productDev.broadMasteryRevenueMul : BALANCE.productDev.broadRevenueMul)
       : product.profile === "niche"
         ? BALANCE.productDev.nicheRevenueMul
         : 1;
-    const revenue = Math.round(g.playerShare * demandOf(g) * (product.price / 100) * 1100 * ship * serialOk * pandemic * profileRevMul);
-    postCash(g, "commerce", revenue);
-    g.stats.revenue += revenue;
-    const hq = g.rooms.find((r) => r.type === "hq") || g.rooms[0];
-    if (hq && revenue > 0 && g.week % 3 === 0) {
-      addFloating(`+${euro(revenue)}`, "good", hq.c, hq.r);
+    const grossRevenue = Math.round(g.playerShare * demandOf(g) * (product.price / 100) * 1100 * ship * serialOk * pandemic * profileRevMul);
+    const weeklyDemand = estimateWeeklyDemand({
+      playerShare: g.playerShare,
+      marketDemand: demandOf(g),
+      price: product.price,
+      profile: product.profile,
+      pandemicBoost: isPandemic,
+    });
+    product.weeklyDemand = weeklyDemand;
+    const mode: ProductProductionMode = product.productionMode === "outsource" ? "outsource" : "inhouse";
+    const sale = calculateProductSale({
+      stock: product.stock ?? 0,
+      weeklyDemand,
+      grossRevenue,
+      mode,
+      outsourceMarginMul: BALANCE.ownProduct.outsourceMarginMul,
+    });
+    product.stock = sale.nextStock;
+    product.lastSold = sale.soldTotal;
+    if (sale.stockout) {
+      product.stockoutWeeks = (product.stockoutWeeks ?? 0) + 1;
+      drift += BALANCE.ownProduct.stockoutShareDrift;
+      if (product.stockoutWeeks === 1 || g.week % 2 === 0) {
+        pushLog(g, `${product.code}: scorte esaurite! Nessun ricavo questa settimana. Avvia produzione o passa a Terzista esterno.`, "bad");
+      }
+    } else {
+      product.stockoutWeeks = 0;
+      postCash(g, "commerce", sale.revenue);
+      g.stats.revenue += sale.revenue;
+      const hq = g.rooms.find((r) => r.type === "hq") || g.rooms[0];
+      if (hq && sale.revenue > 0 && g.week % 3 === 0) {
+        addFloating(`+${euro(sale.revenue)}`, "good", hq.c, hq.r);
+      }
     }
     if (product.patentLeft > 0) {
       product.patentLeft -= 1;
@@ -5591,6 +5850,7 @@ export function tick(g: Game) {
   refreshStaffMotion(next,true);
   finishCourseReturns(next);
   finishRecoveryReturns(next);
+  enqueueOwnProductLots(next);
   produce(next);
   settlePartnershipDeadline(next);
   updatePowerReserve(next);
