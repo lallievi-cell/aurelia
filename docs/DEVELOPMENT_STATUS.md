@@ -1,3 +1,11 @@
+## 2026-12-26 — G4b.1 · Arredi fissi e luce interna
+
+Base 8b18158, [G4b pubblicato](https://github.com/lallievi-cell/aurelia/actions/runs/51951671968). [PR del ramo art/g4b1-interni](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fg4b1-interni) · [Run Pages del merge](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml).
+
+- [Confronti e procedura](ROADMAP_GRAFICA.md#g4b1--arredi-fissi-e-luce-interna) · [Arredi](art/g4b1/arredi.webp) · [Telefono](art/g4b1/telefono.webp). Tre mobili Blender, luce dalle aperture sul pavimento, nessuno slot o salvataggio modificato. Conservato il punto pausa in Direzione.
+- Superati 464 test, 136 ingombri, typecheck e build locali. Verificate le viste diagnostiche e la selezione su sei scene Chromium. Mancano misure su telefono fisico. Rimane il caso HUD a forte ingrandimento osservato in G4b.
+- Ripresa proposta G4c, reattore GMP della Produzione. Ricontrollare main e lavori concorrenti prima di toccare productionAssets.ts. Gameplay M5b.1 separato.
+
 ## 2026-12-26 — G4b · Strumenti e decorazioni iniziali
 
 Base f2b58be, [G4a pubblicato](https://github.com/lallievi-cell/aurelia/actions/runs/51947318871). [PR del ramo art/g4b-atelier](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fg4b-atelier) · [Verificare il run Pages del merge](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml).

@@ -36,6 +36,7 @@ import { createProductionAsset, hasProductionAsset } from "@/tycoon/art/producti
 import { ROOM_ART } from "@/tycoon/art/direction";
 import { addRoomSignage } from "@/tycoon/art/roomSignage";
 import { roomFloorFinish } from "@/tycoon/art/floorCharacter";
+import { addInteriorDaylight } from "@/tycoon/art/interiorDaylight";
 import { createStarterInterior } from "@/tycoon/art/starterInteriors";
 import { createRoomDecor, attachWallDecor, createFloorDecorPreview, decorWallKind, floorDecorSize, isFloorDecorPose, isWallDecorPose, wallDecorCandidates, wallDecorDim } from "@/tycoon/art/roomDecor";
 import { campusNavigation } from "@/tycoon/engine/navigation";
@@ -2272,6 +2273,9 @@ export class ThreeCampus {
       accent:starterTheme?.trim??theme.accent,online,roomType:room.type,
       windows:decorOpts.windows,
     });
+    if(online && this.overlayMode==="normal" && starter && starter.kind!=="warehouse"){
+      addInteriorDaylight(floorMat,floorGeo,starter.kind,roomW,roomD,envelope.glazing,furniture);
+    }
     addRoomSignage(envelope.root,room.type,roomW,roomD,wallHeight,smartDoor.exists?smartDoor.wall:undefined,ROOM_ART[room.type]?.trim??"#64928C");
     envelope.setViewAngle(this.cameraAngle);
     envelope.root.userData.roomId=room.id;

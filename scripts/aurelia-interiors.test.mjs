@@ -301,3 +301,74 @@ test("G4b · buy, restore, render and sell every compatible decoration independe
   }
   assert.equal(ids.size,33);
 });
+
+import { createRoomEnvelope, DOOR_WIDTH } from "../src/tycoon/art/roomEnvelope.ts";
+import { addInteriorDaylight } from "../src/tycoon/art/interiorDaylight.ts";
+
+test("G4b.1 · integrated cabinets use one finish and keep the break station",()=>{
+  for(const kind of ["hq","pilot","qc"]){
+    const root=createStarterInterior({kind,width:4.8,depth:4.8,occupied:[]});
+    const meshes=[];
+    root.traverse(n=>{if(n.isMesh)meshes.push(n);});
+    assert.equal(meshes.length,kind==="hq"?2:1);
+    assert.equal(new Set(meshes.map(m=>m.material)).size,1);
+    assert.ok(root.getObjectByName("fitted-"+kind));
+    assert.equal(Boolean(root.getObjectByName("aurelia-hq-refreshments")),kind==="hq");
+    let triangles=0;
+    for(const mesh of meshes){
+      const {color,position,normal}=mesh.geometry.attributes;
+      assert.equal(position.count,color.count);
+      assert.ok(normal.array.every(Number.isFinite));
+      assert.ok(mesh.castShadow&&mesh.receiveShadow);
+      triangles+=position.count/3;
+      mesh.geometry.dispose();
+    }
+    assert.ok(triangles>0&&triangles<=2400,kind+" cabinet budget");
+    meshes[0].material.dispose();
+  }
+});
+
+test("G4b.1 · daylight follows the real glazed bays, with no light through the HQ emblem or doors",()=>{
+  for(const roomType of ["pilot","hq","qc"]){
+    const opts={roomType,width:7.2,depth:4.8,height:1.65,windows:true,online:true,accent:"#778899"};
+    for(const side of ["N","E","S","W"]){
+      const shell=createRoomEnvelope({...opts,door:{side,offset:0}});
+      const panes=shell.glazing;
+      assert.ok(panes.length);
+      for(const p of panes.filter(p=>p.side===side)){
+        assert.ok(Math.abs(p.center)-p.width/2>=DOOR_WIDTH/2-1e-6);
+      }
+      if(side!=="N"&&roomType==="hq")assert.ok(!panes.some(p=>p.side==="N"&&p.center< -1.2));
+      const snapshot=structuredClone(panes);
+      for(let i=0;i<4;i++)shell.setViewAngle(Math.PI/4+i*Math.PI/2);
+      assert.deepEqual(panes,snapshot);
+    }
+    assert.deepEqual(createRoomEnvelope({...opts,windows:false}).glazing,[]);
+  }
+});
+
+test("G4b.1 · projected light is bounded, secondary UVs leave the floor finish intact, texture is released",()=>{
+  const geometry=new THREE.BoxGeometry(4.704,.16,4.704);
+  const original=geometry.attributes.uv.array.slice();
+  const pane={side:"N",center:1.2,width:1.5,sill:.65,head:1.25,mullion:0};
+  const mat=new THREE.MeshStandardMaterial();
+  addInteriorDaylight(mat,geometry,"qc",4.8,4.8,[],null);
+  assert.equal(mat.lightMap,null);
+  addInteriorDaylight(mat,geometry,"qc",4.8,4.8,[pane],null);
+  assert.equal(mat.lightMap.channel,1);
+  assert.deepEqual(geometry.attributes.uv.array,original);
+  const {data,width,height}=mat.lightMap.image;
+  const sample=(x,z)=>data[(Math.floor((.5-z/4.704)*height)*width+Math.floor((.5+x/4.704)*width))*4+2];
+  assert.ok(sample(.4,-1.2)>sample(-.2,-1.2),"centre bar casts a shadow");
+  assert.ok(sample(.4,-1.2)>130);
+  assert.equal(sample(.4,1.2),0);
+  const large=new THREE.MeshStandardMaterial();
+  const slab=new THREE.BoxGeometry(23.52,.16,23.52);
+  addInteriorDaylight(large,slab,"pilot",24,24,[pane],null);
+  assert.ok(large.lightMap.image.data.length<=192*192*4);
+  let disposed=0;
+  mat.lightMap.addEventListener("dispose",()=>disposed++);
+  mat.dispose();
+  assert.equal(disposed,1);
+  large.dispose();slab.dispose();geometry.dispose();
+});
