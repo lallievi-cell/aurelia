@@ -1,3 +1,11 @@
+## 2026-12-26 — G4d · Filtro pressa e CIP
+
+Base [33abdd9](https://github.com/lallievi-cell/aurelia/commit/33abdd91ea9262645c47bcade05e73854e6a0182), [run G4c](https://github.com/lallievi-cell/aurelia/actions/runs/51982766098). Ultimo deploy confermato alla preparazione del pacchetto [G4b.1](https://github.com/lallievi-cell/aurelia/actions/runs/51980400259). [PR del ramo art/g4d-filtro-cip](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fg4d-filtro-cip) · [Controllare il run Pages del merge](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml).
+
+- [Sorgenti, procedura e misure](ROADMAP_GRAFICA.md#g4d--filtro-pressa-e-cip) · [Desktop](art/g4d/desktop.webp) · [Telefono](art/g4d/telefono.webp) · [Catalogo](art/g4d/catalogo.webp) · [Stati](art/g4d/stati.webp). Nuovi modelli Blender per i due strumenti esistenti, con console e segnali davanti e dietro. Il CIP alimentato mostra una spunta. Regole, salvataggi e ingombri invariati.
+- Superati 466 test, controllo TypeScript, build dev e Pages locali. Provate 136 varianti di ingombro. Clic e tocco sui due strumenti verificati con personale in stanza su Chromium desktop e mobile emulato. Rimangono da provare un campus affollato su telefono fisico e la selezione sotto la barra HUD a zoom elevato.
+- Ripresa proposta G4e, Linea di riempimento, HVAC di sala e Banco IPC. Controllare main, CI e lavori concorrenti prima di toccare productionAssets.ts. Proteggere la linea della Suite sterile che usa la stessa funzione di disegno. M5b.1 gestionale separato.
+
 ## 2026-12-26 — G4c · Reattore GMP
 
 Base ece366a, [G4b.1 pubblicato](https://github.com/lallievi-cell/aurelia/actions/runs/51980400259). [PR del ramo art/g4c-reattore-gmp](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fg4c-reattore-gmp) · [Controllare il run Pages del merge](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml).
