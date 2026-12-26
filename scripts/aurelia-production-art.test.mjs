@@ -140,3 +140,29 @@ test("equipment console screens respond across working/idle/offline states withi
   }finally{asset.dispose();}
  }
 });
+
+test("G4a · three bioreactor tiers retain their footprint, two-sided status and motion",()=>{
+ for(let level=1;level<=3;level++){
+  const {asset,stats}=batchEquipment(createProductionAsset("bioreattore",level));
+  try{
+   assert.ok(stats.drawParts<[0,27,28,32][level]);
+   const box=new THREE.Box3().setFromObject(asset.root);
+   assert.ok(box.min.x>=-.82501&&box.max.x<=.82501&&box.min.z>=-.57001&&box.max.z<=.57001);
+   assert.ok(Math.abs(box.max.y-(1.4565+.1*level))<.0001);
+   const rotor=asset.root.children.find(child=>child.isGroup&&!child.name&&child.children.length===2);
+   assert.ok(rotor);
+   const states=["idle","working","offline"];
+   const marks=states.map(key=>asset.root.getObjectByName("bio-"+key));
+   assert.equal(new Set(marks.map(g=>g.children[0].geometry)).size,3);
+   for(const state of [...states,"idle"]){
+    const previous=rotor.rotation.y;
+    asset.pose(state,.87);
+    assert.deepEqual(marks.map(g=>g.visible),states.map(key=>key===state));
+    const mark=marks[states.indexOf(state)];
+    assert.equal(mark.children.length,2);
+    assert.equal(mark.children[0].geometry,mark.children[1].geometry);
+    assert.equal(rotor.rotation.y!==previous,state==="working");
+   }
+  }finally{asset.dispose()}
+ }
+});
