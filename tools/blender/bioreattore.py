@@ -1,4 +1,4 @@
-"""G4a. Stylised, non-functional game prop. Blender 4.3.2.
+"""G4a and G4c. Stylised, non-functional game props. Blender 4.3.2.
 Run from project root. Export X right, Y up, Z forward in thousandths.
 The showpiece, pedestal and control cabinet share one palette and material.
 """
@@ -145,3 +145,131 @@ with dst.open("w") as f:
         f.write("export const "+name+" = "+json.dumps(obj,separators=(',',':'))+";\n")
 if "--save" in sys.argv:
     bpy.ops.wm.save_as_mainfile(filepath=str(Path.cwd()/"bioreattore.blend"))
+
+# G4c. A separate, non-functional, toy industrial silhouette. Keep the original
+# G4a output byte-for-byte identical. The spinning cap has a local origin.
+for old in list(bpy.context.scene.objects):
+    bpy.data.objects.remove(old,do_unlink=True)
+palette=palette+["263756","40618a","d65932","ffc354","f6edd1","62879a","86b3be"]
+night,cobalt,oxide,honey,ivory,slate,mist=range(14,21)
+for hue in palette[14:]:
+    m=bpy.data.materials.new(hue)
+    m.diffuse_color=[pow(int(hue[i:i+2],16)/255,2.2) for i in (0,2,4)]+[1]
+    mats.append(m)
+
+
+def cap(name,color,pos,r,h,front=False,n=12):
+    x,y,z=pos
+    bpy.ops.mesh.primitive_cylinder_add(vertices=n,radius=r,depth=h,
+        location=(x,-z,y),rotation=(math.pi/2 if front else 0,0,0))
+    bpy.context.object.name=name
+    bpy.context.object.data.materials.append(mats[color])
+
+
+def rib(label,color,angle,r,h,width,height,depth,bevel=.008):
+    block(label,color,(width,height,depth),(r*math.sin(angle),h,r*math.cos(angle)),bevel)
+    bpy.context.object.rotation_euler.z=angle
+
+
+# Perimeter plinth, chamfered footsteps, cabinet with an asymmetric side grille.
+block("Slitta",ink,(1.65,.116,1.12),(0,.093,0),.04)
+block("Battuta",mist,(1.598,.033,1.087),(0,.153,0),.015)
+block("Pedana",night,(1.56,.036,1.047),(0,.179,0),.016)
+for x in [-.628,.628]:
+    for z in [-.44,.44]:
+        block("Piedino",rubber,(.222,.062,.157),(x,.031,z),0)
+for side in [-1,1]:
+    block("Fascia",oxide,(1.29,.047,.008),(0,.095,side*.562))
+    for j in range(3):
+        block("Tratto",honey,(.086,.047,.006),(-.46+j*.14,.095,side*.567))
+block("Piede leggio",slate,(.51,.121,.81),(.508,.248,-.025),.029)
+block("Armadio",ivory,(.462,.526,.71),(.508,.554,-.048),.04)
+block("Bordo",orange,(.48,.06,.742),(.508,.796,-.048),.026)
+block("Incasso",night,(.371,.341,.044),(.508,.556,.302),.018)
+block("Porta",cobalt,(.315,.264,.039),(.508,.556,.322),.016)
+for j in range(3):
+    block("Feritoia",ink,(.028,.051,.365),(.74,.455+.088*j,-.076),0)
+block("Posteriore",night,(.37,.317,.045),(.508,.568,-.404),.018)
+block("Piantone",night,(.32,.37,.31),(.508,.938,-.121),.029)
+# Coloured chevrons on the narrow side are visible at the standard game angle.
+for z in [-.188,-.066,.056]:
+    block("Chevron",honey,(.016,.057,.086),(.747,.721,z))
+    bpy.context.object.rotation_euler.x=.30
+gmpBase=bake("Impianto",0)
+
+# Two-tone steel shell and large jewel-like badge. The stations share this
+# mesh at all levels. Only this central section changes scale in the game.
+turned("Tamburo",[
+ (.354,.194,night),(.388,.217,slate),(.394,.258,cobalt),(.355,.293,night),
+ (.295,.30,steel),(.303,.381,slate),(.364,.428,steel),
+ (.391,.441,ink),(.407,.466,orange),(.407,.514,honey),(.389,.53,oxide),
+ (.372,.547,night),(.368,.632,slate),(.368,.956,silver),
+ (.366,1.036,mist),(.382,1.057,steel),(.408,1.072,ink),
+ (.421,1.09,oxide),(.421,1.148,orange),(.401,1.166,honey),
+ (.39,1.185,night),(.346,1.238,silver),(.263,1.286,ivory),
+ (.214,1.298,mist),(.182,1.319,slate),(.164,1.358,night)
+],20)
+for side in [-1,1]:
+    # Badges on opposing faces. Flat jewel facets catch the studio rim light.
+    for r,z,c in [(.159,.359,night),(.137,.386,honey),(.109,.411,ink),(.081,.426,jade)]:
+        cap("Oblò",c,(0,.798,side*z),r,.034,True)
+    block("Scintilla",shine,(.056,.056,.017),(0,.811,side*.447),0)
+    bpy.context.object.rotation_euler.y=.7854
+    for j in range(3):
+        block("Indice",night,(.061,.026,.026),(.203*side,.731+j*.069,.304*side))
+for i in range(6):
+    a=math.tau*(i+.5)/6
+    rib("Gancio",night,a,.405,1.106,.084,.144,.045,0)
+    rib("Inserto",silver,a,.43,1.107,.046,.069,.018,0)
+for a in [math.pi/2,-math.pi/2]:
+    rib("Nervatura",cobalt,a,.364,.798,.147,.51,.052,0)
+    rib("Luce",aqua,a,.393,.798,.046,.363,.012,0)
+gmpDrum=bake("Guscio",-.282)
+
+# Sloping console. Front display, lit symbols and level bars remain dynamic.
+block("Bumper",night,(.545,.124,.58),(0,0,0),.04)
+block("Smusso",orange,(.51,.04,.555),(0,.064,0),.019)
+block("Bordo smalto",honey,(.471,.026,.516),(0,.083,0),.011)
+block("Incavo",ink,(.422,.022,.482),(0,.099,0),.01)
+gmpHead=bake("Leggio",.508)
+bpy.context.object.location.y=-.018
+bpy.context.object.location.z=1.009
+bpy.context.object.rotation_euler.x=-.67
+
+# Off-centre orange grip makes the rotation legible even in a small preview.
+turned("Volantino",[(.123,-.047,night),(.141,-.031,cobalt),(.141,.012,orange),
+                     (.126,.023,honey),(.098,.024,ink)],16)
+for j in range(3):
+    rib("Razze",honey if not j else steel,j*math.tau/3,.075,.025,.042,.022,.121,0)
+cap("Centro",silver,(0,.032,0),.044,.028,n=12)
+gmpWheel=bake("Ruota",-.282)
+bpy.context.object.location.z=1.58
+
+# The second stage adds upright fins. The third fits a broad toothed collar.
+for a in [math.pi/4,-math.pi/4,3*math.pi/4,-3*math.pi/4]:
+    rib("Montante",night,a,.409,.775,.124,.936,.066,.021)
+    rib("Smalto",teal,a,.444,.789,.085,.758,.051,0)
+    for h in [.455,1.086]:
+        rib("Morsetto",silver,a,.454,h,.131,.068,.071,0)
+    rib("Linea",shine,a,.471,.784,.033,.42,.012,0)
+gmpFins=bake("Telaio",-.282)
+bpy.context.object.location.y=1.7
+
+turned("Corona",[(.363,1.199,ink),(.487,1.201,night),(.506,1.23,oxide),
+                  (.506,1.306,orange),(.479,1.337,honey),(.442,1.349,ivory),
+                  (.349,1.369,cobalt),(.26,1.405,night),(.223,1.423,slate)],20)
+for j in range(10):
+    a=math.tau*j/10
+    rib("Dente",night,a,.489,1.26,.092,.146,.069,0)
+    rib("Perno",gold,a,.452,1.347,.056,.034,.096,0)
+gmpCrown=bake("Corona",-.282)
+bpy.context.object.location.y=3.4
+
+gmpParts=dict(gmpBase=gmpBase,gmpDrum=gmpDrum,gmpHead=gmpHead,
+              gmpWheel=gmpWheel,gmpFins=gmpFins,gmpCrown=gmpCrown)
+with dst.with_name("gmp.generated.ts").open("w") as f:
+    f.write("// Blender · tools/blender/bioreattore.py · Y up, 1/1000 units.\n")
+    for name,obj in gmpParts.items():
+        f.write("export const "+name+" = "+json.dumps(obj,separators=(',',':'))+";\n")
+if "--save" in sys.argv:
+    bpy.ops.wm.save_as_mainfile(filepath=str(Path.cwd()/"gmp.blend"))

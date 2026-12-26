@@ -340,3 +340,35 @@ Per riprodurre le due tavole di gioco usare le stesse sonde, salvataggi e zoom e
 | QC | 2 352 | 261 → 252 | 227 → 215 |
 
 Sono conteggi per scena, non misure di fluidità. Rimangono da provare un campus affollato su telefono fisico e la selezione sotto la barra HUD a zoom elevato. Passo grafico successivo G4c, reattore GMP e relativa anteprima, distinto dal reattore pilota e dal bioreattore sterile.
+
+## G4c · Reattore GMP
+
+Base ece366a. Distinguere il reattore dell'Impianto GMP dal modello pilota e da quello sterile, inclusi i tre livelli osservati su desktop e in verticale. Riconoscere a colpo d'occhio stato e livello anche da dietro. Usare l'asset effettivo nel catalogo. Mantenere interazione, salvataggi, costi, spazi e potenziamenti esistenti, compreso il limite di un reattore per impianto. Verificare rotazione, stato spento, selezione, anteprima, rilascio risorse e costo grafico.
+
+### Risultato e confronti
+
+Il modello del livello 1 poggia su una pedana blu scuro, con due oblò, fasce ambra e leggio inclinato. Al livello 2 quattro montanti allargano il profilo. Al livello 3 la corona dentata cambia anche il profilo dall'alto. Da entrambi i lati si vedono una, due o tre tacche e il simbolo dello stato. Il volantino gira solo durante il lavoro. Il catalogo usa lo stesso modello al livello 1. Nessuna modifica alle regole o ai salvataggi.
+
+[Desktop](art/g4c/desktop.webp) · [Telefono emulato](art/g4c/telefono.webp) · [Catalogo prima e dopo](art/g4c/catalogo.webp) · [Tre famiglie](art/g4c/famiglia.webp) · [Stati](art/g4c/stati.webp)
+
+Nei ritagli della mappa la fila superiore mostra ece366a, quella inferiore G4c. In catalogo il prima è a sinistra. Nelle tre famiglie, da sinistra, si vedono il pilota, il GMP e lo sterile. La tavola degli stati mostra attesa, lavoro, fermo e lavoro da dietro. Nell'ultima riga la rotazione della camera inverte l'ordine dei livelli.
+
+| Livello | Triangoli del modello prima → dopo | Parti dopo il raggruppamento prima → dopo |
+| --- | ---: | ---: |
+| 1 | 5 076 → 4 166 | 24 → 19 |
+| 2 | 5 652 → 4 750 | 28 → 20 |
+| 3 | 5 868 → 5 562 | 30 → 21 |
+
+I triangoli includono tutti i simboli, anche quelli nascosti. Nella scena di confronto frontale in attività, Chromium software con profilo balanced, le chiamate di disegno passano da 234 a 200 a 1280×800 e da 278 a 244 a 390×844. Il JavaScript principale cresce di circa 20 kB con gzip. Mancano misure di fluidità su telefono fisico.
+
+### Riproduzione G4c
+
+Il [generatore Blender](../tools/blender/bioreattore.py) produce anche [gmp.generated.ts](../src/tycoon/art/gmp.generated.ts). Due esportazioni con Blender 4.3.2 hanno dato file identici e conservato il modello sterile byte per byte. Con l'opzione facoltativa `-- --save` Blender salva anche le due scene di lavoro locali. Le parti di livello 2 e 3 sono separate per l'ispezione. [productionAssets.ts](../src/tycoon/art/productionAssets.ts) le assembla, collega gli stati e ruota il volantino.
+
+Eseguire i comandi di G4a dalla radice fino al server di anteprima incluso, poi in un altro terminale eseguire `node scripts/bioreactor-views.mjs --gmp test-results/g4c`. Usare un bundle locale dist-pages corrispondente al server. Per il confronto con ece366a usare la sonda aggiornata sul vecchio bundle solo per catturare le immagini, poiché il vecchio modello è privo dei simboli verificati nel test di ripristino.
+
+La [sonda](../scripts/bioreactor-views.mjs) affianca tre reattori solo nella scena di confronto, forza le pose e nasconde le etichette della stanza per evitare che coprano il modello centrale. Clic e tocco dal retro devono selezionare il secondo slot. Verifica anche tre immagini diverse di catalogo a 240×180. A parte, carica un salvataggio di prova con un solo reattore installato tramite le azioni del gioco, contratto introduttivo accettato e una settimana trascorsa. Al caricamento controlla lo stato di lavoro e il relativo simbolo senza forzare la posa.
+
+Verifiche locali superate con 465 test, controllo TypeScript, build dev e Pages e 136 ingombri invariati. [Test di regressione](../scripts/aurelia-production-art.test.mjs) per sagoma, dimensioni, stato sui due lati, movimento e costo dei tre livelli. Per il percorso completo di gioco e la pubblicazione controllare la CI Pages del merge.
+
+Proposta per G4d, Filtro pressa e CIP dello stesso impianto. Verificare insieme le sagome, le anteprime, la selezione con personale presente e il costo della scena. Conservare gli identificatori e gli ingombri. Il lavoro gestionale M5b.1 rimane separato.

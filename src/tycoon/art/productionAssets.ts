@@ -1,3 +1,4 @@
+import { gmpBase, gmpDrum, gmpHead, gmpWheel, gmpFins, gmpCrown } from "./gmp.generated.ts";
 import { officeInlays } from "./officeInlays.generated.ts";
 import { atelierGeometry } from "./atelierGeometry.ts";
 import { skirt, vessel, deck } from "./bioreactor.generated.ts";
@@ -241,9 +242,39 @@ class ProductionKit{
   this.box(.348,.027,.227,0,.105,.106,"lamp",panel);
   this.lamp=this.mat("lamp");
   this.box(.294,.195,.025,.505,.646,-.417,"lamp");
+  this.activityMarks("bio",panel,.122,.106,.646,-.433);
+ }
+ gmpDrive(x:number,height:number){
+  const rotor=new THREE.Group();
+  rotor.name="gmp-wheel";
+  rotor.position.set(x,height,0);
+  this.root.add(rotor);
+  this.rotor=rotor;
+  this.baked("wheel",gmpWheel,rotor);
+  this.cyl(.158,.059,x,height-.085,0,"lamp");
+ }
+ gmpControls(level:number){
+  const panel=new THREE.Group();
+  panel.position.set(.508,1.009,.018);
+  panel.rotation.x=.67;
+  this.root.add(panel);
+  this.baked("head",gmpHead,panel);
+  this.box(.368,.17,.02,0,.117,-.129,"screen",panel).rotation.x=-Math.PI/2;
+  this.box(.37,.021,.232,0,.118,.10,"lamp",panel);
+  this.lamp=this.mat("lamp");
+  this.box(.305,.223,.026,.508,.568,-.431,"lamp");
+  this.activityMarks("gmp",panel,.132,.10,.568,-.448);
+  // Raised level bars on both faces. One shared geometry, instanced after assembly.
+  for(let i=0;i<level;i++){
+   const x=.508+(i-(level-1)/2)*.103;
+   this.box(.065,.142,.03,x,.554,.351,"gold");
+   this.box(.065,.142,.03,x,.895,-.287,"gold");
+  }
+ }
+ private activityMarks(prefix:string,panel:THREE.Group,height:number,z:number,rearY:number,rearZ:number){
   const mark=(name:AssetActivity)=>{
    const g=new THREE.Group();
-   g.name="bio-"+name;
+   g.name=prefix+"-"+name;
    this.root.add(g);
    const glyph=()=>{
     const shape=new THREE.Shape();
@@ -257,10 +288,10 @@ class ProductionKit{
     return new THREE.ShapeGeometry(shapes);
    };
    const tint=name==="offline"?"ivory":"graphite";
-   const front=this.mesh(g,"bio-symbol-"+name,glyph,tint,0,.122,.106);
+   const front=this.mesh(g,prefix+"-symbol-"+name,glyph,tint,0,height,z);
    front.position.applyEuler(panel.rotation).add(panel.position);
    front.rotation.x=panel.rotation.x-Math.PI/2;
-   const rear=this.mesh(g,"bio-symbol-"+name,glyph,tint,.505,.646,-.433);
+   const rear=this.mesh(g,prefix+"-symbol-"+name,glyph,tint,panel.position.x,rearY,rearZ);
    rear.rotation.y=Math.PI;
    rear.scale.setScalar(.85);
    front.castShadow=rear.castShadow=false;
@@ -301,21 +332,33 @@ class ProductionKit{
  }
 }
 function gmp(k:ProductionKit,level:number){
- k.base();const x=-.25,r=.35+.035*(level-1),body=.83+.10*(level-1),bottom=.39,top=bottom+body;
- for(const dx of [-.22,.22])for(const z of [-.21,.21])k.cyl(.045,.29,x+dx,.27,z,"steel");
- k.cyl(r,body,x,bottom+body/2,0,"steel");
- k.dome(r,.12,x,bottom,0,"steel");k.dome(r,.12,x,top,0,"steel");
- for(const y of [bottom+.07,top-.07])k.cyl(r+.027,.045,x,y,0,"teal");
- k.cyl(.13,.13,x,top+.15,0,"graphite");k.drive(x,top+.29,0);
- k.box(.13,.27,.055,x-.13,bottom+body*.58,r+.016,"graphite");
- k.box(.065,.19,.025,x-.13,bottom+body*.58,r+.05,"glass");
- k.pipe([[x+r,top-.13,0],[.35,top-.13,0],[.35,.47,0],[.53,.47,0]],.035,"steel");
- k.pipe([[x,bottom-.09,0],[x,.20,0],[.30,.20,0],[.30,.35,0]],.035,"steel");
- k.box(.43,.68,.50,.53,.48,-.10,"ivory");
- k.console(.53,.96,-.08);
- for(const z of [-.26,.07])k.box(.31,.045,.055,.53,.25,z,"teal");
- if(level>=2){k.cyl(.085,.44,.60,.82,-.36,"steel");k.pipe([[.60,1.04,-.36],[.35,1.04,-.36],[.35,top-.13,0]],.026,"steel");}
- if(level>=3){k.box(.29,.22,.21,.53,.54,.31,"teal");k.box(.22,.045,.024,.53,.57,.43,"screen");}
+ const n=level-1,x=-.282,scale=1+.054*n;
+ const top=1.5805+.1*n;
+ k.baked("gmp-base",gmpBase);
+ // Keep the seat of the drum fixed while lifting the driven cap at each level.
+ const drum=k.baked("gmp-drum",gmpDrum);
+ drum.name="gmp-shell";
+ drum.scale.set(scale,1+.1*n/(1.358-.194),scale);
+ drum.position.set(x,.194*(1-drum.scale.y),0);
+ if(level>=2){
+  const fins=k.baked("fins",gmpFins);
+  fins.name="gmp-frame";
+  fins.scale.copy(drum.scale);
+  fins.position.copy(drum.position);
+ }
+ if(level===3){
+  const crown=k.baked("crown",gmpCrown);
+  crown.name="gmp-crown";
+  crown.position.set(x,.193,0);
+ }
+ k.cyl(.143,.17,x,top-.161,0,"graphite");
+ k.gmpDrive(x,top);
+ k.gmpControls(level);
+ for(const side of [-1,1]){
+  const z=side*.382;
+  k.trimCurve("rail"+side,[[.23,.215,z],[.23,.928,z],[.146,1.07,z*.63],[.028,1.07,z*.63]],.029,"steel");
+  for(const y of [.302,.868])k.cyl(.05,.058,.23,y,z,"teal");
+ }
 }
 function singleUse(k:ProductionKit,level:number){
  const n=level-1,x=-.307,r=1+.073*n,top=1.22+.1*n;

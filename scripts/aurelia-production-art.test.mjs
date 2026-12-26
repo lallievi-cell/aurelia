@@ -166,3 +166,37 @@ test("G4a · three bioreactor tiers retain their footprint, two-sided status and
   }finally{asset.dispose()}
  }
 });
+
+test("G4c · GMP tiers keep placement, two-sided status and motion below the old render cost",()=>{
+ for(let level=1;level<=3;level++){
+  const raw=createProductionAsset("reattore-gmp",level);
+  let triangles=0;
+  raw.root.traverse(m=>{
+   if(m.isMesh)triangles+=(m.geometry.index?.count??m.geometry.attributes.position.count)/3;
+  });
+  const {asset,stats}=batchEquipment(raw);
+  try{
+   assert.ok(triangles<[0,5076,5652,5868][level]);
+   assert.ok(stats.drawParts<[0,24,28,30][level]);
+   const root=asset.root;
+   assert.equal(!!root.getObjectByName("gmp-frame"),level>=2);
+   assert.equal(!!root.getObjectByName("gmp-crown"),level===3);
+   const rotor=root.getObjectByName("gmp-wheel");
+   const states=["idle","working","offline"];
+   const marks=states.map(key=>root.getObjectByName("gmp-"+key));
+   assert.equal(new Set(marks.map(g=>g.children[0].geometry)).size,3);
+   for(const state of [...states,"idle"]){
+    const previous=rotor.rotation.y;
+    asset.pose(state,.87);
+    assert.equal(rotor.rotation.y!==previous,state==="working");
+    assert.deepEqual(marks.map(g=>g.visible),states.map(key=>key===state));
+    const [front,rear]=marks[states.indexOf(state)].children;
+    assert.equal(front.geometry,rear.geometry);
+    assert.ok(front.position.z>0&&rear.position.z<0);
+    const box=new THREE.Box3().setFromObject(root);
+    assert.ok(box.min.distanceTo(new THREE.Vector3(-.825,0,-.57))<.0001);
+    assert.ok(box.max.distanceTo(new THREE.Vector3(.825,1.5265+.1*level,.57))<.0001);
+   }
+  }finally{asset.dispose()}
+ }
+});
