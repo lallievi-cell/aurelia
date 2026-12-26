@@ -4,22 +4,26 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 export type CorridorCell={c:number;r:number};
 type DoorEdge={inside:CorridorCell;outside:CorridorCell};
 type CorridorGraph={corridors:ReadonlySet<string>;reachable:ReadonlySet<string>;doors:ReadonlyMap<string,DoorEdge>};
-export type CorridorModule={c:number;r:number;open:number;doors:number;reachable:boolean};
+export type CorridorModule={c:number;r:number;open:number;doors:number;reachable:boolean;doorTints?:Record<number,string>};
 export const CORRIDOR_SIDES=[{bit:1,dc:0,dr:-1},{bit:2,dc:1,dr:0},{bit:4,dc:0,dr:1},{bit:8,dc:-1,dr:0}] as const;
 const key=(c:number,r:number)=>`${c},${r}`;
 /** Presentation adapter: only the authoritative graph determines the open apertures. */
-export function corridorModules(nav:CorridorGraph):CorridorModule[]{
+export function corridorModules(nav:CorridorGraph,tints?:ReadonlyMap<string,string>):CorridorModule[]{
   const entrances=new Map<string,number>();
-  for(const d of nav.doors.values()){
+  const colors=new Map<string,Record<number,string>>();
+  for(const [id,d] of nav.doors){
     const k=key(d.outside.c,d.outside.r);
     const side=CORRIDOR_SIDES.find(s=>d.outside.c+s.dc===d.inside.c&&d.outside.r+s.dr===d.inside.r);
-    if(side&&nav.corridors.has(k))entrances.set(k,(entrances.get(k)??0)|side.bit);
+    if(!side||!nav.corridors.has(k))continue;
+    entrances.set(k,(entrances.get(k)??0)|side.bit);
+    const tint=tints?.get(id);
+    if(tint)colors.set(k,{...colors.get(k),[side.bit]:tint});
   }
   return [...nav.corridors].map(k=>{
     const [c,r]=k.split(",").map(Number),doors=entrances.get(k)??0;
     let open=doors;
     for(const s of CORRIDOR_SIDES)if(nav.corridors.has(key(c!+s.dc,r!+s.dr)))open|=s.bit;
-    return {c:c!,r:r!,open,doors,reachable:nav.reachable.has(k)};
+    return {c:c!,r:r!,open,doors,reachable:nav.reachable.has(k),...(colors.has(k)?{doorTints:colors.get(k)!}:{})};
   }).sort((a,b)=>a.r-b.r||a.c-b.c);
 }
 export function corridorKind(mask:number){
@@ -27,9 +31,9 @@ export function corridorKind(mask:number){
   return n===0?"isolated":n===1?"end":n===2?(mask===5||mask===10?"straight":"corner"):n===3?"tee":"cross";
 }
 type PieceKind="foundation"|"paving"|"inlay"|"curb"|"coping"|"marker"|"threshold";
-type Piece={kind:PieceKind;x:number;y:number;z:number;w:number;h:number;d:number;color:string};
-const PALETTE={foundation:"#A5AEA3",paving:"#F4EFE2",isolated:"#D7CFBD",center:"#DCEAE4",edge:"#2C867E",coping:"#F6F2E8",curb:"#9DBAB2",brass:"#D9A74A",joint:"#96ACA0",threshold:"#5F9992",closed:"#B5AE9C"};
-/** Geometry pieces in world units. Walkable surface tops at .16, threshold at .167.
+type Piece={kind:PieceKind;x:number;y:number;z:number;w:number;h:number;d:number;color:string;yaw?:number};
+const PALETTE={foundation:"#526E70",paving:"#EDE0C6",isolated:"#CEC4AB",center:"#ACCEC4",edge:"#176065",coping:"#E0DBC2",curb:"#275360",brass:"#F2B84A",threshold:"#468B84",light:"#E4FFFC"};
+/** Geometry pieces in world units. Walkable surface tops at .164, threshold at .167.
  * Raised curbs remain along CLOSED edges, beyond the 1.48-wide walking band.
  * No rail, sign or other object obstructs a graph aperture. */
 export function corridorPieces(module:CorridorModule,tile=2.4):Piece[]{
@@ -41,33 +45,67 @@ export function corridorPieces(module:CorridorModule,tile=2.4):Piece[]{
   add("foundation",0,.06,0,2.4,.12,2.4,PALETTE.foundation);
   add("paving",0,.14,0,2.4,.04,2.4,mask?PALETTE.paving:PALETTE.isolated);
   // A continuous muted floor inlay, not an imaginary AGV route.
-  add("inlay",0,.162,0,1.48,.004,1.48,mask?PALETTE.center:PALETTE.isolated);
+  add("inlay",0,.162,0,1.48,.004,1.48,module.reachable?PALETTE.center:PALETTE.isolated);
+  const lane=module.reachable?PALETTE.center:PALETTE.isolated;
+  const edge=module.reachable?PALETTE.edge:"#897C67";
+  function stripe(x:number,z:number,length:number,width:number,yaw:number,tint:string,y=.166){
+    add("marker",x,y,z,length,.002,width,tint);
+    out[out.length-1]!.yaw=yaw;
+  }
   for(const s of CORRIDOR_SIDES){
     const alongX=s.dc!==0;
     const rect=(kind:PieceKind,along:number,across:number,y:number,len:number,wide:number,h:number,color:string)=>{
       add(kind,s.dc*along+s.dr*across,y,s.dr*along-s.dc*across,alongX?len:wide,h,alongX?wide:len,color);
     };
+    const neighbor=(sign:number)=>CORRIDOR_SIDES.find(n=>n.dc===sign*s.dr&&n.dr===-sign*s.dc)!;
     if(mask&s.bit){
-      rect("inlay",.97,0,.162,.46,1.48,.004,PALETTE.center);
-      for(const side of [-1,1])rect("marker",.97,side*.71,.166,.46,.045,.004,PALETTE.edge);
+      rect("inlay",.97,0,.162,.46,1.48,.004,lane);
       if(module.doors&s.bit){
-        // Flush threshold aligned to the actual door, not a fictional wall opening.
-        rect("threshold",1.10,0,.164,.20,1.30,.006,PALETTE.threshold);
-        rect("marker",1.015,0,.168,.026,1.20,.003,PALETTE.brass);
+        const tint=module.doorTints?.[s.bit]??PALETTE.threshold;
+        rect("threshold",1.08,0,.164,.24,1.30,.006,tint);
+        rect("marker",.992,0,.168,.034,1.22,.002,PALETTE.brass);
+        // Paired inlaid tabs point into the actual room.
+        for(const k of [-1,1])rect("marker",.815,k*.50,.166,.22,.115,.002,tint);
+      }
+      // Only one of the two perpendicular openings owns the inner mitre.
+      if(mask&neighbor(1).bit){
+        for(const t of [.86,1.06]){
+          const half=t===.86?.12:.035;
+          rect("marker",t,1.2-half,.166,.073,half*2,.002,t===.86?edge:PALETTE.brass);
+          rect("marker",1.2-half,t,.166,half*2,.073,.002,t===.86?edge:PALETTE.brass);
+          const mid=(t+1.2-2*half)/2,dx=s.dc+s.dr,dz=s.dr-s.dc;
+          stripe(dx*mid,dz*mid,(1.2-2*half-t)*Math.SQRT2,.073,dx*dz*Math.PI/4,t===.86?edge:PALETTE.brass,.168);
+        }
       }
     }else{
-      rect("curb",1.10,0,.205,.15,2.05,.09,PALETTE.curb);
-      rect("coping",1.10,0,.263,.18,2.05,.026,PALETTE.coping);
-      rect("marker",.94,0,.166,.045,1.98,.004,PALETTE.edge);
-      // Subtle end-cap insert; no route line on an isolated tile.
-      if(mask)rect("marker",.89,0,.166,.065,.30,.004,PALETTE.brass);
+      // Continue each rail to its neighbour or butt it into a closed corner.
+      const rail=(kind:PieceKind,at:number,y:number,depth:number,h:number,tint:string)=>{
+        const extent=(k:number)=>mask&neighbor(k).bit?1.2:at+(alongX?1:-1)*depth/2;
+        const lo=extent(-1),hi=extent(1);
+        rect(kind,at,(hi-lo)/2,y,depth,lo+hi,h,tint);
+      };
+      rail("marker",.86,.166,.073,.002,edge);
+      rail("curb",1.098,.208,.18,.096,PALETTE.curb);
+      rail("coping",1.098,.263,.165,.029,PALETTE.coping);
+      rect("marker",1.098,0,.278,.087,.76,.001,edge);
+      rect("marker",1.098,0,.2795,.052,.57,.001,PALETTE.light);
+      for(const k of [-1,1])rect("marker",.96,k*.58,.166,.063,.20,.002,PALETTE.brass);
     }
   }
-  // Junction medallion identifies a decision point without arrows implying staff routing.
-  if(corridorKind(mask)==="tee"||corridorKind(mask)==="cross"){
-    for(const x of [-.21,.21])for(const z of [-.21,.21])add("marker",x,.166,z,.09,.004,.09,PALETTE.edge);
-  }else if(corridorKind(mask)==="end"){
-    add("marker",0,.166,0,.24,.004,.24,PALETTE.brass);
+  const junction=corridorKind(mask);
+  if(junction==="tee"||junction==="cross"||junction==="end"){
+    const r=junction==="end"?.16:.315;
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4;
+      stripe(r*Math.sin(a),r*Math.cos(a),r*.81,.057,a,edge);
+    }
+    if(junction==="end")stripe(0,0,.135,.135,Math.PI/4,PALETTE.brass);
+    else{
+      // Compass arms show actual exits, including room doors.
+      for(const {dc,dr,bit} of CORRIDOR_SIDES)if(mask&bit)
+        stripe(.145*dc,.145*dr,.135,.078,dc?0:Math.PI/2,edge);
+      stripe(0,0,.141,.141,Math.PI/4,PALETTE.brass,.168);
+    }
   }
   return out;
 }
@@ -96,6 +134,7 @@ export function createCorridorArchitecture(modules:readonly CorridorModule[],col
     const mesh=new THREE.InstancedMesh(geometry,material,list.length);
     mesh.name="corridor-"+kind;
     list.forEach(({piece:p,x,z},i)=>{
+      dummy.rotation.y=p.yaw??0;
       dummy.position.set(x,p.y,z);dummy.scale.set(p.w,p.h,p.d);dummy.updateMatrix();
       mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,new THREE.Color(p.color));
     });

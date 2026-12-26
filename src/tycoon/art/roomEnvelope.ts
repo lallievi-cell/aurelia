@@ -5,6 +5,8 @@ import { roomCharacter, characterDetails, createCharacterBatch } from "./roomCha
 import { SHELL_SIDES, DOOR_WIDTH, WALL_THICKNESS, wallSpans, type RoomSide, type ShellDoor } from "../engine/wallPlan.ts";
 export { SHELL_SIDES, DOOR_WIDTH, WALL_THICKNESS, wallSpans, type RoomSide, type ShellDoor } from "../engine/wallPlan.ts";
 import { pilotWindow } from "./pilotWindow.generated.ts";
+import { emblem } from "./direzione.generated.ts";
+const relief=prepareInsert(emblem);
 const observationPanel=prepareInsert(pilotWindow);
 const FLOOR=.16;
 const NORMAL:Record<RoomSide,readonly [number,number]>={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]};
@@ -22,7 +24,9 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
   const root=new THREE.Group();root.name="aurelia-room-envelope";
   const {box,insert,flush}=wallBuilder();
   const pilot=o.roomType==="pilot";
-  const petrol=wallFinish("#164851"),brass=wallFinish("#FFC161"),light=wallFinish("#E2FFF8");
+  const office=o.roomType==="hq",fitted=office||pilot;
+  const walnut=wallFinish("#81442D"),aqua=wallFinish("#8EDAD2"),reflection=wallFinish("#C4E9DE");
+  const petrol=wallFinish(office?"#183E40":"#164851"),brass=wallFinish("#FFC161"),light=wallFinish("#E2FFF8");
   const profile=roomCharacter(o.roomType??"");
   const panel=wallFinish(profile?.panel??"#EAE7DA"),base=wallFinish(profile?.base??"#9DAEA5"),trim=wallFinish(o.accent),cap=wallFinish("#C8C5B6",.58),frame=wallFinish(profile?.frame??"#526966",.48),glass=wallFinish(profile?.glass??"#84C5CE",.14),inner=wallFinish("#C3D7CD"),status=wallFinish(o.online?"#399278":"#B34B43");
   // Inlaid metal edging uses the same opaque batch as the panel. It is
@@ -47,10 +51,10 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
     const details:(ReturnType<typeof characterDetails>[number]&{center:number;inside:number})[]=[];
     for(const s of spans){
       const size=s.end-s.start,c=(s.start+s.end)/2;
-      box(low,size,baseH,T,c,baseH/2,0,panel,pilot?0:.014);
+      box(low,size,baseH,T,c,baseH/2,0,panel,fitted?0:.014);
       box(low,size,.045,T+.035,c,baseH+.0225,0,cap);
-      box(low,size,.065,.028,c,.048,inside*(T/2+.011),base,pilot?0:.014);
-      if(pilot){
+      box(low,size,.065,.028,c,.048,inside*(T/2+.011),base,fitted?0:.014);
+      if(fitted){
         // Recessed rail remains legible even when the camera drops the upper wall.
         box(low,size,.038,T+.006,c,.206,0,petrol,0);
         box(low,size,.014,T-.065,c,.292,0,trim,0);
@@ -60,8 +64,16 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
       for(let j=0;j<bays;j++){
         const bw=size/bays,bx=s.start+(j+.5)*bw;
         const window=o.windows&&(profile?.windows??true)&&bw>=1.15&&H>=1.45;
-        if(profile)details.push(...characterDetails(profile,bw,H,window,o.accent).map(p=>({...p,center:bx,inside})));
-        if(window&&pilot){
+        // One shield per uninterrupted north wall, well clear of doorway and clock.
+        const shield=office&&side==="N"&&j===0&&offset===undefined&&bays>=2&&bw>=1.55&&H>=1.52;
+        if(profile&&!shield)details.push(...characterDetails(profile,bw,H,window,o.accent).map(p=>({...p,center:bx,inside})));
+        if(shield){
+          box(high,bw,H-baseH,T,bx,(H+baseH)/2,0,walnut,0);
+          insert(high,frame.roughness,relief,bx,.935,Math.min(1.69,bw*.82));
+          for(const k of [-1,1]){
+            box(high,.082,H-baseH,.036,bx+k*(bw/2-.133),(H+baseH)/2,.095,brass,0);
+          }
+        }else if(window&&pilot){
           // The aperture fits inside the bevel. Leave both glass faces exposed.
           const pane=bw*.76,flank=(bw-pane*.914)/2;
           box(high,bw,.68-baseH,T,bx,(.68+baseH)/2,0,panel,0);
@@ -73,20 +85,31 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
             for(const sign of [-1,1])box(high,bw*.32,.055,.018,bx+sign*bw*.177,H-.49,inside*.117,light,0);
           }
         }else if(window){
-          const sill=.65,head=Math.min(H-.20,1.30),winH=head-sill,winW=bw*.64,flank=(bw-winW)/2;
+          const sill=.65,head=Math.min(H-.20,1.30),winH=head-sill,winW=bw*(office?.785:.64),flank=(bw-winW)/2;
           box(high,bw,sill-baseH,T,bx,(sill+baseH)/2,0,panel,0);
           box(high,bw,H-head,T,bx,(H+head)/2,0,panel,0);
           for(const k of [-1,1])box(high,flank,winH,T,bx+k*(winW+flank)/2,(sill+head)/2,0,panel,0);
           box(high,winW,winH,.055,bx,(head+sill)/2,0,glass);
           for(const y of [sill,head])box(high,winW+.06,.045,T+.035,bx,y,0,frame);
           for(const k of [-1,1])box(high,.045,winH,T+.035,bx+k*winW/2,(sill+head)/2,0,frame);
-          box(high,winW*.80,.022,.009,bx,sill+winH*.72,inside*.034,inner,.001);
+          if(office){
+            // Tint bands and a recessed brass mullion, visible through either face.
+            for(const face of [-1,1]){
+              box(high,winW-.05,.17,.008,bx,head-.127,face*.033,aqua,0);
+              box(high,winW-.05,.135,.009,bx,sill+.102,face*.033,petrol,0);
+              box(high,winW-.05,.034,.011,bx,head-.081,face*.046,reflection,0);
+            }
+            box(high,.061,winH,.146,bx+winW*.21,(sill+head)/2,0,brass,0);
+            box(high,winW+.12,.088,.215,bx,sill,0,walnut,0);
+            box(high,winW+.12,.032,.221,bx,sill+.051,0,brass,0);
+          }else box(high,winW*.80,.022,.009,bx,sill+winH*.72,inside*.034,inner,.001);
         }else box(high,bw,H-baseH,T,bx,(H+baseH)/2,0,panel,0);
-        if(j>0)box(high,.025,H-baseH,.02,s.start+j*bw,(H+baseH)/2,inside*(T/2+.006),base,pilot?0:.003);
+        if(j>0)box(high,.025,H-baseH,.02,s.start+j*bw,(H+baseH)/2,inside*(T/2+.006),base,fitted?0:.003);
       }
-      box(high,size,.085,.035,c,.37,inside*(T/2+.012),trim,pilot?0:.014);
-      box(high,size,.075,T+.045,c,H+.025,0,trim);
-      if(pilot&&size>.28){
+      box(high,size,.085,.035,c,.37,inside*(T/2+.012),trim,fitted?0:.014);
+      box(high,size,.075,T+.045,c,H+.025,0,office?walnut:trim);
+      if(office&&size>.24)box(high,size-.11,.012,T*.42,c,H+.063,0,brass,0);
+      if(fitted&&size>.28){
         box(high,size,.044,T+.049,c,H-.037,0,petrol,0);
         box(high,size-.12,.022,.035,c,H-.001,inside*.101,light,0);
         for(const k of [-1,1])box(high,.072,.089,T+.052,c+k*(size/2-.055),H+.024,0,petrol,0);
@@ -101,10 +124,10 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
       const clearH=Math.min(H-.15,1.44);
       for(const k of [-1,1])box(high,.075,clearH,T+.07,offset+k*(DOOR_WIDTH/2+.0375),clearH/2,0,frame);
       box(high,DOOR_WIDTH+.15,H-clearH,T+.065,offset,(H+clearH)/2,0,trim);
-      if(!pilot)box(high,.57,.10,.045,offset,clearH+.07,inside*(T/2+.04),cap);
+      if(!fitted)box(high,.57,.10,.045,offset,clearH+.07,inside*(T/2+.04),cap);
       box(high,.09,.09,.055,offset+.48,clearH+.07,inside*(T/2+.043),status);
       box(low,DOOR_WIDTH,.008,.20,offset,.004,0,trim,.002);
-      if(pilot){
+      if(fitted){
         // Keep jambs on the solid sides and the floor inlay flush with the corridor.
         for(const k of [-1,1]){
           const x=offset+k*(DOOR_WIDTH/2+.088);

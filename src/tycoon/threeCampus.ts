@@ -1955,7 +1955,8 @@ export class ThreeCampus {
   // Corridors retain the authoritative M2.1 graph.
   private buildCorridors(game: Game) {
     // All openings, including thresholds, follow the current navigation snapshot.
-    const modules=corridorModules(campusNavigation(game));
+    const tints=new Map(game.rooms.map(room=>[room.id,ROOM_ART[room.type]?.trim??"#64928C"]));
+    const modules=corridorModules(campusNavigation(game),tints);
     this.corridorsGroup.add(createCorridorArchitecture(modules,this.cols,this.rows,TILE_SIZE));
   }
 

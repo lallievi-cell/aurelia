@@ -20,10 +20,12 @@ export function createStarterInterior(o:InteriorOptions, placement=planInterior(
   const ivory="#F2EFE4",steel="#BDCFD2",ink="#344E50",wood="#C49160",teal="#2B8C84";
   if(o.kind==="hq"){
     // Reception credenza: crafted timber, drawers, document trays and compact monitor.
-    box(1.46,.57,.40,0,.305,0,wood,.66);box(1.52,.055,.43,0,.62,0,ivory,.58);
+    box(1.46,.57,.40,0,.305,0,"#73432F",.66);
+    box(1.49,.045,.419,0,.564,0,"#EDBB66");
+    box(1.52,.055,.43,0,.62,0,ivory,.58);
     for(const x of [-.47,0,.47]){
-      box(.42,.43,.035,x,.32,.201,"#D2AD84",.64);
-      box(.15,.025,.025,x,.43,.225,ink,.54,.14);
+      box(.42,.43,.035,x,.32,.201,"#28635A",.64);
+      box(.15,.025,.025,x,.43,.225,"#EDBB66",.54,.14);
     }
     for(const x of [-.55,.55])box(.08,.07,.29,x,.035,0,ink,.54,.14);
     box(.30,.04,.22,-.38,.67,.03,ink,.54,.14);
@@ -38,6 +40,13 @@ export function createStarterInterior(o:InteriorOptions, placement=planInterior(
       box(.075,.085,.075,.38,.715,.15,ivory,.52),
       box(.045,.025,.025,.43,.715,.15,ivory,.52),
     ])coffee.add(part);
+    // Stacked espresso cups and a fluted brass tray share the original footprint.
+    box(.223,.024,.195,.041,.664,-.049,"#EDBB66");
+    for(const z of [-.094,-.01]){
+      const cup=new THREE.Mesh(new THREE.CylinderGeometry(.04,.029,.075,10),new THREE.MeshStandardMaterial({color:ivory}));
+      cup.position.set(.024,.714,z);coffee.add(cup);
+    }
+    box(.29,.036,.281,.38,.86,-.015,"#C37D44");
   }else if(o.kind==="warehouse"){
     // Storage rack with restrained, legible inventory shapes; no inventory stat claims.
     for(const x of [-.64,.64])for(const z of [-.18,.18])box(.055,1.18,.055,x,.59,z,ink,.54,.14);
