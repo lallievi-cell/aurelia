@@ -1,3 +1,11 @@
+## 2026-12-26 — G4c · Reattore GMP
+
+Base ece366a, [G4b.1 pubblicato](https://github.com/lallievi-cell/aurelia/actions/runs/51980400259). [PR del ramo art/g4c-reattore-gmp](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fg4c-reattore-gmp) · [Controllare il run Pages del merge](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml).
+
+- [Procedura, sorgenti e misure](ROADMAP_GRAFICA.md#g4c--reattore-gmp) · [Desktop](art/g4c/desktop.webp) · [Telefono](art/g4c/telefono.webp) · [Catalogo](art/g4c/famiglia.webp). Tre livelli Blender per il solo reattore GMP, segnali su entrambi i lati, volantino animato e anteprima dinamica. Costi, limiti, salvataggi e ingombri invariati.
+- Superati 465 test, controllo TypeScript, build dev e Pages locali e 136 ingombri. Chromium desktop e mobile emulato hanno verificato selezione e ripristino dello stato attivo con un singolo reattore. La vista a tre esemplari è solo per confronto. Restano da verificare un campus affollato su telefono fisico e la selezione sotto la barra HUD a zoom elevato.
+- Ripresa proposta G4d, Filtro pressa e CIP dell'Impianto GMP. Ricontrollare main, CI e lavori concorrenti prima di modificare productionAssets.ts. M5b.1 gestionale separato.
+
 ## 2026-12-26 — G4b.1 · Arredi fissi e luce interna
 
 Base 8b18158, [G4b pubblicato](https://github.com/lallievi-cell/aurelia/actions/runs/51951671968). [PR del ramo art/g4b1-interni](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fg4b1-interni) · [Run Pages del merge](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml).
