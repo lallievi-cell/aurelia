@@ -26,7 +26,7 @@ function overlaps(a:LabelRect,b:LabelRect,gap:number){
 
 /** Start above the far wall. If zoom has cropped it, search inside the
  * visible room around the original anchor. Never clamp onto a neighbouring room. */
-export function plantLabelAnchors(label:LabelRect,room:LabelRect,safe:LabelRect,blocked:LabelRect[]){
+export function roomLabelAnchors(label:LabelRect,room:LabelRect,safe:LabelRect,blocked:LabelRect[]){
  const gap=5,dx=label.width/2+gap,dy=label.height/2+gap;
  const top=room.y-room.height/2;
  const left=Math.max(room.x-room.width/2,safe.x-safe.width/2+dx);

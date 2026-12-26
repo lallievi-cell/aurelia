@@ -3,10 +3,11 @@ import type { InteriorPlacement } from "../engine/interiorPlan.ts";
 import { WALL_THICKNESS } from "../engine/wallPlan.ts";
 import type { Glazing } from "./roomEnvelope.ts";
 
-type Kind="hq"|"pilot"|"qc"|"plant";
+type Kind="hq"|"pilot"|"qc"|"plant"|"discovery";
 const finishes={
   hq:    {sun:[1,.79,.51],bounce:[1,.52,.21]},
   pilot: {sun:[.93,1,.87],bounce:[.26,.94,.82]},
+  discovery: {sun:[1,.92,.72],bounce:[.33,.88,.69]},
   plant: {sun:[.88,.86,.69],bounce:[.30,.64,.85]},
   qc:    {sun:[.87,.95,1],bounce:[.48,.73,1]},
 } as const;

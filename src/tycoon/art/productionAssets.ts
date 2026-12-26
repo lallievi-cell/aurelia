@@ -1,3 +1,4 @@
+import { studyBase, chemCanopy, spectrometer, studyMonitor, synthesisArch, studyLibrary, ideas } from "./discovery.generated.ts";
 import {
  plantStand,plantPanel,pressFin,pressFrame,cipTwin,cipBridge,cipSpin,
  plantStud,lineFrame,lineParcel,airCabinet,airFan,ipcDesk,ipcChip,
@@ -316,6 +317,26 @@ class ProductionKit{
   this.lamp=this.mat("lamp");
   this.activityMarks(id,front,.017,0,rearY,rearZ-.017,true);
  }
+ studyTrim(id:string){
+  const board=id==="lavagna-idee",library=id==="archivio-ricerca";
+  const y=board?.794:library?.519:.384,z=board?.147:.528;
+  for(const sx of [-1,1])for(const sz of [-1,1]){
+   if(board){
+    this.cyl(.084,.08,.612*sx,.084,.397*sz,"graphite").rotation.x=Math.PI/2;
+    this.cyl(.039,.086,.612*sx,.084,.397*sz,"gold").rotation.x=Math.PI/2;
+   }else{
+    this.baked("plant-stud",plantStud).position.set(.655*sx,0,.427*sz);
+    this.box(.076,.03,.016,.69*sx,.11,.562*sz,"gold");
+   }
+   this.box(.058,.034,.015,.698*sx,board?1.713:library?1.603:.641,
+    (board?.105:library?.511:.532)*sz,"gold");
+  }
+  const front=this.box(.302,.024,.219,0,y,z,"lamp");
+  front.rotation.x=Math.PI/2;
+  this.box(.302,.024,.219,0,y,-z,"lamp").rotation.x=Math.PI/2;
+  this.lamp=this.mat("lamp");
+  this.activityMarks(id,front,.017,0,y,-z-.017,library);
+ }
  private activityMarks(prefix:string,panel:THREE.Object3D,height:number,z:number,rearY:number,rearZ:number,passive=false){
   const mark=(name:AssetActivity)=>{
    const g=new THREE.Group();
@@ -353,7 +374,7 @@ class ProductionKit{
   this.root.name="aurelia-production-"+id;
   this.root.userData={assetId:id};
   // Upright signs receive less overhead light than the sloping consoles.
-  const upright=id==="riempimento"||id==="hvac"||id==="ipc";
+  const upright=id==="archivio-ricerca"||id==="riempimento"||id==="hvac"||id==="ipc";
   const pose=(activity:AssetActivity,t:number)=>{
    if(this.disposed)return;
    if(this.indicators){
@@ -604,58 +625,25 @@ function modularCart(k:ProductionKit){
  k.status(-.43,.86,.436);
 }
 function ideaBoard(k:ProductionKit){
- for(const x of [-.61,.61]){
-  k.box(.1,.09,1.04,x,.14,0,"teal");
-  for(const z of [-.4,.4])k.cyl(.084,.08,x,.084,z,"graphite").rotation.x=Math.PI/2;
-  k.box(.065,1.45,.065,x,.84,0,"steel");
- }
- k.box(1.63,1.17,.12,0,1.23,0,"wood");
- k.box(1.54,1.08,.04,0,1.23,.071,"ivory");
- k.box(1.56,.075,.22,0,.68,.13,"teal");
- for(const x of [-.5,0,.5]){
-  k.box(.38,.063,.021,x,1.62,.105,"graphite");
-  for(const y of [1.01,1.36]){
-   k.box(.34,.255,.027,x,y,.113,x<0?"gold":x>0?"teal":"steel");
-   k.box(.19,.024,.016,x-.03,y+.026,.135,"ivory");
-   k.box(.13,.02,.016,x-.06,y-.035,.135,"ivory");
-  }
- }
- k.status(.61,.68,.25);
+ k.baked("ideas",ideas);
+ k.studyTrim("lavagna-idee");
 }
 function researchArchive(k:ProductionKit){
- k.base();
- k.box(1.54,1.44,.78,0,.86,-.11,"teal");
- k.box(1.63,.085,.89,0,1.62,-.09,"wood");
- for(const y of [.48,1.17]){
-  k.box(.91,.59,.08,-.24,y,.29,"graphite");
-  k.box(.96,.045,.30,-.24,y-.29,.38,"wood");
-  for(let i=0;i<6;i++){
-   const x=-.61+i*.146,h=.43+(i%3)*.035;
-   k.box(.13,h,.15,x,y-.26+h/2,.397,i%3===0?"gold":i%3===1?"ivory":"teal");
-   k.box(.084,.06,.02,x,y+.08,.479,"steel");
-  }
- }
- k.box(.41,1.31,.16,.49,.86,.34,"ivory");
- k.box(.34,.38,.04,.49,1.24,.43,"screen");
- for(let i=0;i<4;i++)k.box(.31,.09,.04,.49,.35+i*.15,.43,"graphite");
- k.status(.49,.94,.44);
+ k.baked("library",studyLibrary);
+ k.studyTrim("archivio-ricerca");
 }
 function lcms(k:ProductionKit,level:number){
- labBench(k);
- for(let i=0;i<3;i++){
-  const y=.80+i*.20;k.box(.62,.19,.61,-.43,y,-.15,"ivory");
-  k.box(.57,.14,.045,-.43,y,.172,"teal");
-  k.box(.24,.058,.025,-.53,y,.202,"screen");
-  for(const x of [-.27,-.19])k.box(.045,.037,.025,x,y,.202,"steel");
+ k.baked("study-base",studyBase);
+ k.baked("spectrometer",spectrometer);
+ const rise=.081*(level-1);
+ k.baked("monitor",studyMonitor).position.y=rise;
+ k.box(.591,.146,.016,.342,1.545+rise,.179,"screen");
+ for(let i=0;i<level;i++){
+  const y=1.394+i*.08;
+  k.box(.724,.081,.489,.342,y,-.106,"graphite");
+  k.box(.512,.036,.031,.342,y,.144,"gold");
  }
- for(const x of [-.62,-.43,-.24])sampleVial(k,x,1.29,-.15);
- k.box(.71,.64+.08*(level-1),.72,.35,1.02+.04*(level-1),-.12,"ivory");
- k.box(.55,.41,.035,.35,1.04,.254,"graphite");
- k.cyl(.14,.07,.29,1.05,.30,"steel").rotation.x=Math.PI/2;
- k.cyl(.084,.09,.29,1.05,.34,"teal").rotation.x=Math.PI/2;
- k.pipe([[-.12,.91,.20],[.03,.91,.20],[.03,1.05,.34],[.20,1.05,.34]],.018,"gold");
- k.console(.50,1.52+.08*(level-1),-.12,.33);
- for(let i=0;i<level+1;i++)sampleVial(k,-.65+i*.13,.695,.33);
+ k.studyTrim("lcms");
 }
 function microbiology(k:ProductionKit,level:number){
  labBench(k);
@@ -905,14 +893,10 @@ function sterileAir(k:ProductionKit){
  k.box(.37,.13,.048,-.48,1.25,.46,"gold");k.box(.37,.13,.048,.48,1.25,.46,"gold");
 }
 function synthesizer(k:ProductionKit){
- labBench(k);
- k.box(.91,.70,.70,-.31,1.04,-.10,"ivory");k.box(.81,.55,.038,-.31,1.05,.27,"glass");
- for(const x of [-.65,.03])k.box(.055,.60,.055,x,1.04,.29,"teal");
- k.box(.72,.045,.53,-.31,.74,-.08,"graphite");
- for(const x of [-.54,-.31,-.08]){k.cyl(.084,.28,x,.91,.06,"bag");k.cyl(.052,.045,x,1.075,.06,"steel");k.pipe([[x,1.10,.06],[x,1.23,.06],[x,1.23,-.27]],.019,"gold");}
- k.box(.55,.085,.32,-.31,1.28,-.11,"teal");
- for(const x of [.32,.54]){k.cyl(.085,.29,x,.85,.23,"bag");k.cyl(.087,.045,x,1.02,.23,"graphite");}
- k.console(.50,1.47,-.15,.33);
+ k.baked("study-base",studyBase);
+ k.baked("arch",synthesisArch);
+ k.box(.529,.084,.018,0,1.452,.466,"screen");
+ k.studyTrim("sintetizzatore");
 }
 function toxicology(k:ProductionKit){
  labBench(k);
@@ -1083,16 +1067,10 @@ function temperatureAlarm(k:ProductionKit){
  k.pipe([[.60,.55,-.13],[.60,.27,-.13],[.10,.27,-.13]],.018,"teal");k.status(.06,.83,.26);
 }
 function analyticalBench(k:ProductionKit){
- labBench(k);
- k.box(.58,.42,.48,-.43,.93,-.11,"ivory");k.box(.48,.13,.025,-.43,.99,.145,"screen");
- k.box(.38,.045,.30,-.43,.75,.24,"steel");
- for(const x of [-.56,-.30])sampleVial(k,x,.78,.22);
- k.cyl(.025,.68,.16,1.04,-.23,"steel");k.box(.43,.042,.08,.16,1.30,-.23,"steel");
- k.cyl(.027,.31,.32,1.12,-.20,"teal");
- for(const x of [.13,.38,.63]){
-  k.cyl(.082,.20,x,.80,.16,"bag");k.dome(.085,.075,x,.88,.16,"glass");k.cyl(.04,.14,x,1.015,.16,"ivory");
- }
- k.box(.28,.11,.21,.56,.77,-.18,"graphite");k.status(.65,.84,-.06);
+ k.baked("study-base",studyBase);
+ k.baked("canopy",chemCanopy);
+ k.box(.35,.222,.019,-.442,.881,-.037,"screen");
+ k.studyTrim("banco");
 }
 function gowningBench(k:ProductionKit){
  k.base();k.box(1.48,.08,.42,0,.49,.10,"steel");

@@ -373,7 +373,7 @@ test("G4b.1 · projected light is bounded, secondary UVs leave the floor finish 
   large.dispose();slab.dispose();geometry.dispose();
 });
 
-import { plantLabelAnchors, placeRoomLabels } from "../src/tycoon/art/roomReadability.ts";
+import { roomLabelAnchors, placeRoomLabels } from "../src/tycoon/art/roomReadability.ts";
 import { wallSpans, glazedWidth } from "../src/tycoon/engine/wallPlan.ts";
 
 test("G4f · plant activity finds space clear of equipment, staff, HUD and higher-priority labels",()=>{
@@ -381,7 +381,7 @@ test("G4f · plant activity finds space clear of equipment, staff, HUD and highe
  const safe={x:195,y:335,width:350,height:530};
  const room={x:195,y:318,width:530,height:428};
  const blocked=[{x:224,y:250,width:85,height:100},{x:171,y:259,width:50,height:80}];
- const anchors=plantLabelAnchors(badge,room,safe,blocked);
+ const anchors=roomLabelAnchors(badge,room,safe,blocked);
  assert.ok(anchors.length>1);
  assert.deepEqual(anchors[0],{x:195,y:90.5});
  for(const p of anchors){
@@ -392,19 +392,20 @@ test("G4f · plant activity finds space clear of equipment, staff, HUD and highe
  const placed=placeRoomLabels([{...badge,anchors},issue],390,700);
  assert.deepEqual(placed.map(p=>p.id),["issue","plant"]);
  assert.notEqual(placed[1].y,issue.y);
- assert.deepEqual(plantLabelAnchors(badge,room,safe,[safe]),[]);
- assert.deepEqual(plantLabelAnchors(badge,{...room,x:-700},safe,[]),[]);
- assert.deepEqual(plantLabelAnchors(badge,room,{...safe,width:80},[]),[]);
+ assert.deepEqual(roomLabelAnchors(badge,room,safe,[safe]),[]);
+ assert.deepEqual(roomLabelAnchors(badge,{...room,x:-700},safe,[]),[]);
+ assert.deepEqual(roomLabelAnchors(badge,room,{...safe,width:80},[]),[]);
 });
 
-test("G4f · double-sided plant glazing preserves piers, sign band, door clearance and cutaways",()=>{
- for(const [w,d] of [[3,4],[4,3],[5,4],[6,6]]){
+for(const [roomType,sizes] of [["plant",[[3,4],[4,3],[5,4],[6,6]]],["discovery",[[3,2],[2,3]]]])
+test("G4f/G5a · double-sided "+roomType+" glazing preserves piers, sign band, door clearance and cutaways",()=>{
+ for(const [w,d] of sizes){
   for(const side of ["N","E","S","W"]){
    const width=w*2.4,depth=d*2.4,length=side==="N"||side==="S"?width:depth;
    const offset=length/2-1.2;
    for(const level of [1,2,3]){
     const height=1.65+(level-1)*.32;
-    const shell=createRoomEnvelope({roomType:"plant",width,depth,level,height,online:true,
+    const shell=createRoomEnvelope({roomType,width,depth,level,height,online:true,
       door:{side,offset},windows:true,accent:"#2683a0"});
     const gs=new Set(),ms=new Set();
     try{
@@ -443,4 +444,66 @@ test("G4f · double-sided plant glazing preserves piers, sign band, door clearan
    }
   }
  }
+});
+
+import { serviceCounter } from "../src/tycoon/art/serviceCounter.ts";
+
+test("G4g/G5a · counters yield to stations, purchased decor, door tiles and staff routes",()=>{
+ for(const [roomType,w,h,n] of [["plant",4,3,6],["discovery",3,2,3]]){
+  const anchors=Array.from({length:n},(_,i)=>({c:i%w,r:Math.floor(i/w)}));
+  const width=2.4*w,depth=2.4*h;
+  const occupied=interiorReservations(w,h,anchors);
+  const stations=[{x:width-1.2,z:depth-1.2,turn:0}];
+  const spare={x:width/2-1.2,z:depth/2-1.2,width:2.4,depth:2.4};
+  for(const side of ["N","E","S","W"]){
+   const horizontal=side==="N"||side==="S",offset=1.2-(horizontal?width:depth)/2;
+   const o={roomType,width,depth,door:{side,offset},height:1.65,windows:true,occupied};
+   const counter=serviceCounter(roomType,o,true,stations);
+   assert.ok(counter,roomType+" "+side);
+   const {mesh,placement:{bounds}}=counter;
+   try{
+    const box=new THREE.Box3().setFromObject(mesh);
+    assert.ok(box.min.x>=bounds.x-bounds.width/2-1e-5&&box.max.x<=bounds.x+bounds.width/2+1e-5);
+    assert.ok(box.min.z>=bounds.z-bounds.depth/2-1e-5&&box.max.z<=bounds.z+bounds.depth/2+1e-5);
+    assert.ok(box.min.y>=.15999&&box.max.y<1.04);
+    assert.ok(mesh.material.vertexColors&&mesh.geometry.attributes.position.count<=3300);
+    const door={x:horizontal?offset:(side==="W"?-1:1)*(width/2-1.2),
+      z:horizontal?(side==="N"?-1:1)*(depth/2-1.2):offset,width:2.4,depth:2.4};
+    for(const obstacle of [...occupied,spare,door,...planRoomDecor(o).map(d=>d.bounds)])
+      assert.ok(!overlap(bounds,obstacle));
+   }finally{mesh.geometry.dispose();mesh.material.dispose()}
+   assert.equal(serviceCounter(roomType,{...o,occupied:[{x:0,z:0,width,depth}]},false,stations),null);
+  }
+ }
+});
+
+test("G5a · each discovery model has distinct painted geometry and two matching activity marks",()=>{
+ const models=Object.entries(PRODUCTION_ASSETS).filter(([,def])=>def.room==="discovery");
+ assert.equal(models.length,5);
+ const profiles=new Set();
+ for(const [id,def] of models)for(let level=1;level<=def.maxLevel;level++){
+  const asset=createProductionAsset(id,level);
+  try{
+   let painted=0;
+   asset.root.traverse(m=>{
+    if(!m.isMesh||!m.material.vertexColors)return;
+    const {position,color}=m.geometry.attributes;
+    assert.equal(position.count,color.count);
+    assert.ok(position.array.every(Number.isFinite));
+    painted+=position.count/3;
+   });
+   assert.ok(painted>1400&&painted<2800,id+" "+painted);
+   profiles.add(painted);
+   for(const state of ["working","idle","offline"]){
+    asset.pose(state,.3);
+    for(const kind of ["working","idle","offline"]){
+     const marks=asset.root.getObjectByName(id+"-"+kind);
+     assert.equal(marks.visible,kind===state);
+     assert.equal(marks.children.length,2);
+     assert.ok(marks.children[0].position.z>0&&marks.children[1].position.z<0);
+    }
+   }
+  }finally{asset.dispose()}
+ }
+ assert.equal(profiles.size,5);
 });
