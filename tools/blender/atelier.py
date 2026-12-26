@@ -509,5 +509,149 @@ b(ochre,.421,.015,.019,0,-.151,.025)
 bake("renewals")
 export("wallInlays")
 
+
+# G4b.1 · Three fixed stations. Dimensions include handles and all worktop props.
+def tube(points, radius, colour):
+    """Continuous rounded brass/chrome tube, sampled in the local Y-up space."""
+    curve=bpy.data.curves.new("Bent tube","CURVE")
+    curve.dimensions="3D"
+    curve.bevel_depth=radius
+    curve.bevel_resolution=1
+    curve.use_fill_caps=True
+    path=curve.splines.new("POLY")
+    path.points.add(len(points)-1)
+    for p,(x,y,z) in zip(path.points,points):
+        p.co=(x,-z,y,1)
+    obj=bpy.data.objects.new("Rail",curve)
+    bpy.context.collection.objects.link(obj)
+    mesh=bpy.data.meshes.new_from_object(obj.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    mesh.materials.append(materials[colour])
+    bpy.data.objects.remove(obj,do_unlink=True)
+    bpy.context.collection.objects.link(bpy.data.objects.new("Rail",mesh))
+
+
+def cup(x,y,z):
+    drum(cream,.035,.075,x,y+.038,z,.049,n=12)
+    drum(bark,.04,.008,x,y+.075,z,n=12)
+    tube([(x+.044+.032*sin(t*pi/6),y+.041+.022*cos(t*pi/6),z) for t in range(7)],.009,cream)
+
+
+# Coffee credenza. Warm fluting, bottle green lacquer, brass pulls and stone slab.
+b(bark,1.39,.113,.351,0,.057,0,.021)
+b(ochre,1.50,.408,.411,0,.297,0,.028)
+b(ink,1.39,.38,.018,0,.296,.205)
+for side in [-1,1]:
+    x=.471*side
+    b(pine,.428,.352,.028,x,.296,.215,.014)
+    for i in range(-2,3):
+        b(slate,.021,.275,.008,x+i*.064,.296,.231)
+    b(gold,.038,.139,.016,x-.134*side,.317,.236,.007)
+for y in [.205,.388]:
+    b(clay,.482,.17,.028,0,y,.214,.011)
+    b(gold,.196,.03,.021,0,y+.024,.234,.008)
+b(gold,1.509,.044,.427,0,.498,0,.016)
+b(cream,1.534,.071,.466,0,.551,0,.027)
+# Slotted letter file and a leather blotter.
+b(pine,.453,.023,.34,-.454,.596,.008,.01)
+for j,c in enumerate([ochre,coral,gold]):
+    z=-.121+j*.112
+    b(c,.358,.103-j*.02,.057,-.458,.642,z,.009)
+    b(sand,.306,.054,.031,-.458,.702-j*.012,z)
+    b(ink,.117,.012,.014,-.438,.673-j*.013,z+.034)
+b(ochre,.305,.02,.322,-.01,.595,0,.009)
+for z in [-.076,.071]:
+    cup(-.026,.605,z)
+bake("hq")
+# Distinct mesh so the existing coffee stop can still be found by the staff rig.
+b(ink,.444,.045,.41,.432,.605,0,.021)
+b(silver,.354,.021,.153,.432,.631,.114,.009)
+b(clay,.412,.246,.227,.432,.729,-.078,.032)
+b(ink,.345,.148,.026,.432,.706,.039,.012)
+b(pine,.453,.125,.33,.432,.802,-.024,.038)
+b(gold,.421,.022,.265,.432,.865,-.048,.009)
+b(ink,.286,.034,.169,.432,.886,-.056,.014)
+for x in [.309,.554]:
+    drum(gold,.038,.027,x,.802,.141,front=True,n=12)
+    drum(cream,.023,.013,x,.802,.159,front=True,n=12)
+b(foam,.11,.041,.018,.432,.802,.145,.007)
+drum(silver,.032,.033,.432,.732,.107,n=12)
+cup(.432,.641,.118)
+bake("coffee")
+
+# Pilot hand-wash unit. Set the basin into four rails rather than painting a rectangle.
+b(ink,1.253,.112,.329,0,.056,0,.018)
+b(pine,1.352,.434,.388,0,.29,0,.024)
+b(foam,1.19,.022,.034,0,.101,.177)
+for side in [-1,1]:
+    x=.407*side
+    b(cream,.472,.358,.036,x,.299,.193,.017)
+    b(jade,.423,.064,.022,x,.428,.212,.01)
+    b(slate,.201,.031,.016,x,.406,.221,.006)
+grille(0,.274,.197,.238,.269,4,slate)
+b(ink,1.383,.042,.402,0,.514,0,.013)
+b(cream,.409,.084,.44,-.503,.566,0,.019)
+b(cream,.409,.084,.44,.503,.566,0,.019)
+for z in [-.174,.174]:
+    b(cream,.633,.084,.092,0,.566,z,.014)
+b(silver,.615,.035,.286,0,.541,0,.013)
+b(slate,.566,.023,.248,0,.568,0,.01)
+drum(silver,.049,.008,.061,.581,0,n=12)
+drum(ink,.032,.008,.061,.587,0,n=12)
+b(pine,1.29,.072,.054,0,.639,-.184,.015)
+drum(silver,.058,.099,0,.655,-.161)
+tube([(0,.656,-.161)]+[(0,.79+.091*sin(i*pi/10),-.07-.091*cos(i*pi/10))
+                         for i in range(11)]+[(0,.742,.021)],.022,silver)
+drum(ink,.032,.044,0,.744,.021,n=12)
+for side in [-1,1]:
+    drum(slate,.043,.063,side*.174,.635,-.162,n=12)
+    drum(gold if side<0 else sky,.039,.017,side*.174,.67,-.162,n=12)
+for i,c in enumerate([jade,foam]):
+    x=-.592+i*.164
+    y=.777+i*.036
+    drum(c,.076,y-.608,x,(y+.608)/2,0,.071,n=12)
+    drum(pine,.048,.044,x,y+.013,0,n=12)
+    b(ink,.034,.052,.034,x,y+.054,0)
+    b(cream,.045,.022,.108,x,y+.085,.033,.01)
+    b(cream,.09,.062,.015,x,.695,.064,.006)
+for i,c in enumerate([slate,foam,cream]):
+    b(c,.283,.046,.263,.501,.627+i*.044,.008,.021)
+    b(jade,.037,.03,.016,.563,.625+i*.044,.138)
+bake("pilot")
+
+# QC · stepped reference rack and a compact reader with an inset chart.
+b(ink,1.282,.11,.345,0,.055,0,.018)
+b(blue,1.356,.417,.391,0,.298,0,.028)
+for i in range(3):
+    y=.176+i*.127
+    b(ice if i==2 else cream,.813,.112,.039,-.225,y,.193,.014)
+    b(grey,.311,.029,.019,-.281,y,.217,.008)
+    b([sky,jade,gold][i],.077,.046,.019,.084,y,.216,.005)
+b(sky,.418,.374,.038,.419,.303,.192,.017)
+b(cream,.03,.19,.021,.272,.317,.215,.008)
+grille(.473,.207,.203,.215,.086,5,blue)
+b(sky,1.378,.04,.406,0,.51,0,.019)
+b(cream,1.41,.078,.444,0,.566,0,.028)
+for i in range(2):
+    z=.083-i*.175
+    y=.657+i*.093
+    b(blue if i else sky,.688,.102+i*.093,.161,-.309,y-i*.046,z,.017)
+    b(ice,.695,.021,.159,-.309,y+.046,z,.008)
+    for j in range(5):
+        x=-.574+j*.132
+        drum(foam,.043,.117,x,y+.11,z,n=10)
+        drum([sky,gold,coral,jade,blue][(j+2*i)%5],.051,.045,x,y+.181,z,n=10)
+        b(cream,.054,.045,.013,x,y+.103,z+.039)
+b(blue,.472,.067,.37,.38,.638,0,.021)
+b(ice,.45,.319,.228,.38,.818,-.073,.029)
+b(ink,.386,.216,.039,.38,.842,.052,.018)
+b(slate,.344,.171,.016,.38,.844,.074,.006)
+for j,h in enumerate([.067,.105,.047,.124,.084]):
+    b(gold if j==3 else foam,.036,h,.011,.259+.06*j,.779+h/2,.085,.003)
+b(blue,.355,.046,.114,.38,.688,.102,.018)
+for x in [.266,.38,.494]:
+    b(gold if x==.494 else cream,.073,.019,.064,x,.715,.10,.006)
+bake("qc")
+export("fixedStations")
+
 if "--save" in sys.argv:
     bpy.ops.wm.save_as_mainfile(filepath=str(Path.cwd()/"atelier.blend"))

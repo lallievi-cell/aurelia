@@ -25,9 +25,11 @@ export function cutawaySide(side:RoomSide,angle:number,previous?:boolean):boolea
   return previous??false;
 }
 export type ShellOptions={level?:number;width:number;depth:number;height:number;door?:ShellDoor;accent:THREE.ColorRepresentation;online:boolean;windows:boolean;roomType?:string};
-export type RoomEnvelope={root:THREE.Group;setViewAngle(angle:number):boolean};
+export type Glazing={side:RoomSide;center:number;width:number;sill:number;head:number;mullion?:number};
+export type RoomEnvelope={root:THREE.Group;glazing:Glazing[];setViewAngle(angle:number):boolean};
 export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
   const root=new THREE.Group();root.name="aurelia-room-envelope";
+  const glazing:Glazing[]=[];
   const {box,insert,flush}=wallBuilder();
   const pilot=o.roomType==="pilot";
   const office=o.roomType==="hq",qc=o.roomType==="qc",fitted=office||pilot||qc;
@@ -85,6 +87,7 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
           box(high,bw,.413,T,bx,.4465,0,panel,0);
           box(high,bw,H-1.233,T,bx,(H+1.233)/2,0,panel,0);
           for(const k of [-1,1])box(high,flank,.58,T,bx+k*(bw-flank)/2,.943,0,panel,0);
+          glazing.push({side,center:bx,width:pane*.93,sill:.653,head:1.233,mullion:0});
           insert(high,frame.roughness,assayPanel,bx,.943,pane);
           // Amber indices under the windows share the bench's color coding.
           box(high,pane,.054,.052,bx,.596,inside*.102,petrol,0);
@@ -95,6 +98,7 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
           box(high,bw,.68-baseH,T,bx,(.68+baseH)/2,0,panel,0);
           box(high,bw,H-1.292,T,bx,(H+1.292)/2,0,panel,0);
           for(const k of [-1,1])box(high,flank,.612,T,bx+k*(bw-flank)/2,.986,0,panel,0);
+          glazing.push({side,center:bx,width:pane*.914,sill:.68,head:1.292});
           insert(high,frame.roughness,observationPanel,bx,.986,pane);
           if(level>=2&&H>1.8){
             box(high,bw*.74,.13,.025,bx,H-.49,inside*.096,petrol,0);
@@ -109,6 +113,7 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
           for(const y of [sill,head])box(high,winW+.06,.045,T+.035,bx,y,0,frame);
           for(const k of [-1,1])box(high,.045,winH,T+.035,bx+k*winW/2,(sill+head)/2,0,frame);
           if(office){
+            glazing.push({side,center:bx,width:winW,sill,head,mullion:winW*.21});
             // Tint bands and a recessed brass mullion, visible through either face.
             for(const face of [-1,1]){
               box(high,winW-.05,.17,.008,bx,head-.127,face*.033,aqua,0);
@@ -179,5 +184,5 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
   }
   root.userData={door:o.door??null,level,sides:4,character:profile?.family??null,detailCount};
   setViewAngle(Math.PI/4);
-  return {root,setViewAngle};
+  return {root,glazing,setViewAngle};
 }

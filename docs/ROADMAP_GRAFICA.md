@@ -299,3 +299,44 @@ In Chromium con WebGL software sono state usate le sonde pilot-views, qc-views e
 Il JavaScript principale locale cresce di circa 82 kB gzip. Queste misure puntuali non sono FPS. Manca una prova su telefono fisico, soprattutto in un campus ricco di decorazioni. Prossimo controllo consigliato prima della Produzione GMP, verificare gli acquisti in partite dense e gli oggetti di fronte ai pannelli HUD a forte ingrandimento. Riprendere il reattore GMP come G4c, distinto dal reattore da banco e dal bioreattore sterile.
 
 Verificato anche il percorso utente di [aurelia-decor-smoke.mjs](../scripts/aurelia-decor-smoke.mjs) sulla build Pages locale. Nuova partita, costruzione del Locale pilota, acquisto della Stazione inox doppia, riscontro di costo e comfort, ricarica e vendita. Passato a 390 × 844 e 1366 × 768. [Catalogo su mobile](art/g4b/catalogo.webp).
+
+## G4b.1 · Arredi fissi e luce interna
+
+Su base 8b18158, priorità approvata prima di G4c. Rendere distinguibili la credenza della Direzione, il lavello del Locale pilota e il banco del QC dalla visuale di gioco. Modellare in Blender entro FURNITURE. Conservare il bersaglio delle pause, gli ingombri di passaggio, la rinuncia al mobile se manca posto e la resa del Magazzino. Luce diurna dalle aperture esistenti, con impronta sul pavimento indipendente dalla camera. Le viste diagnostiche e gli stati disalimentati conservano i colori funzionali. Nessuna nuova azione, modifica ai salvataggi o migrazione. Verificare anche ambienti piccoli, porte, pareti cieche, rotazione, selezione del personale e costo di rendering su desktop e in verticale.
+
+[Arredi da vicino](art/g4b1/arredi.webp) · [Desktop](art/g4b1/desktop.webp) · [Telefono](art/g4b1/telefono.webp)
+
+A sinistra G4b, a destra G4b.1. Dall'alto Direzione, Locale pilota e QC. Ritagli di catture WebGL. I dettagli usano una camera più vicina e nascondono solo nella sonda le etichette delle attività. Le altre due tavole mantengono le normali condizioni di gioco.
+
+### Implementazione e consegna
+
+- [Generatore Blender](../tools/blender/atelier.py) e [mesh](../src/tycoon/art/fixedStations.generated.ts). Piano in pietra, frontali verde bottiglia, portadocumenti e macchina da caffè con tazzine in Direzione. Nel Locale pilota ci sono una vasca incassata, un rubinetto ad arco e dispenser. Il QC ha un portacampioni a gradini, cassetti indicizzati e un lettore con grafico ornamentale. Sono arredi fissi, senza nuovi slot, bonus o dati di simulazione.
+- [Montaggio](../src/tycoon/art/starterInteriors.ts) con un materiale per mobile e due mesh in Direzione per mantenere la destinazione aurelia-hq-refreshments. Il percorso delle pause continua a usare i limiti del gruppo padre. Resta attivo il piano di occupazione esistente. Magazzino invariato.
+- [Pareti](../src/tycoon/art/roomEnvelope.ts) registra le aperture effettive prima del taglio delle pareti. [Luce](../src/tycoon/art/interiorDaylight.ts) proietta le aperture nord ed est sul pavimento lungo l'azimut solare del campus. Lunghezza stilizzata, bordo morbido, montanti e tenue riflesso alla base del mobile. È una mappa statica locale, senza luci dinamiche aggiuntive, che non cambia quando ruota la camera. Non simula occlusione da edifici vicini né riflessi su persone e macchinari.
+- [Integrazione](../src/tycoon/threeCampus.ts) solo con stanza operativa e vista normale. La mappa lineare usa il secondo canale UV della sola faccia superiore e al massimo 192 × 192 texel RGBA per stanza, circa 144 KiB. Viene liberata con il materiale quando si ricostruisce la scena. JS principale della build Pages locale da 875,55 a 911,18 kB gzip secondo Vite.
+
+### Verifiche G4b.1
+
+Passati 464 test, 136 ingombri, typecheck, build dev e build Pages locali. Le quattro raccolte Blender di G4b sono identiche dopo la rigenerazione. [Test aggiunti](../scripts/aurelia-interiors.test.mjs) su geometrie, ingombri, aperture, esclusione dello stemma, UV, limite e rilascio della mappa. [Sonda dei mobili](../scripts/fitted-views.mjs) sulle tre stanze con passaggio da vista normale a energia, qualità, personale e ritorno. Controlla che la prima mappa sia rilasciata una volta. BASELINE=1 consente di riprendere la versione precedente senza quei controlli.
+
+```sh
+blender -b -t 1 --python-exit-code 1 -P tools/blender/atelier.py
+node --experimental-strip-types --test scripts/aurelia-{engine,campus-layout,starter-art,interiors,production-art,staff-glb}.test.mjs
+node --experimental-strip-types scripts/aurelia-equipment-footprints.mjs
+npm run typecheck
+npm run build:dev
+npx vite build --config vite.pages.config.ts
+npx vite preview --config vite.pages.config.ts --host 127.0.0.1 --port 4689
+# Da un altro terminale
+node scripts/fitted-views.mjs test-results/fitted
+```
+
+Per riprodurre le due tavole di gioco usare le stesse sonde, salvataggi e zoom elencati in G4b. Chromium software, profilo balanced. Personale selezionato con successo su desktop e in verticale nelle tre scene.
+
+| Stanza | Triangoli del mobile | Chiamate desktop prima → dopo | Chiamate verticali prima → dopo |
+| --- | ---: | ---: | ---: |
+| Direzione | 2 124 | 169 → 153 | 165 → 149 |
+| Locale pilota | 1 872 | 209 → 201 | 232 → 224 |
+| QC | 2 352 | 261 → 252 | 227 → 215 |
+
+Sono conteggi per scena, non misure di fluidità. Rimangono da provare un campus affollato su telefono fisico e la selezione sotto la barra HUD a zoom elevato. Passo grafico successivo G4c, reattore GMP e relativa anteprima, distinto dal reattore pilota e dal bioreattore sterile.
