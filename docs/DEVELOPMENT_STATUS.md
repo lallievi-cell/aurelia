@@ -1,3 +1,11 @@
+## 2026-12-26 — G4f · Vetrate e cartello Produzione dell'Impianto GMP
+
+Base ceeb79e, [deploy G4e verificato](https://github.com/lallievi-cell/aurelia/actions/runs/51985612120). [PR del ramo art/g4f-impianto](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fg4f-impianto) · [Verificare il run Pages del merge prima di riprendere](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml).
+
+- [Prima e dopo su telefono](art/g4f/telefono.webp) · [Desktop](art/g4f/desktop.webp) · [Catalogo](art/g4f/stanza.webp) · [Sorgenti e prove](ROADMAP_GRAFICA.md#g4f--impianto-gmp-visibilità-della-stanza). Nuove vetrate Blender, finiture di pareti, varco e targa. Il cartello cerca spazio libero sopra o accanto alla stanza. Risolti i conflitti nelle dieci viste di prova. Se lo spazio finisce, il cartello può cedere il posto ai contenuti.
+- 469 test superati, TypeScript, build dev e Pages locali, 136 varianti di ingombro invariate. Chromium con viewport mobile simulato. Restano da verificare un telefono fisico, campus affollati e il percorso di gioco completo in CI. Nessuna modifica alle regole, alle posizioni degli strumenti o ai salvataggi.
+- Ripresa proposta G4g. Verificare su main gli arredi fissi dell'Impianto GMP, partendo dal banco. Controllare prima le disposizioni libere e il passaggio degli operatori. Conservare i sei modelli G4d/G4e. M5b.1 gestionale separato.
+
 ## 2026-12-26 — G4e · Ultimi tre strumenti dell'Impianto GMP
 
 Base 12f6f80, [deploy G4d verificato](https://github.com/lallievi-cell/aurelia/actions/runs/51984056454), comprensivo di G4c. [PR del ramo art/g4e-impianto](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fg4e-impianto) · [Controllare il run Pages del merge](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml).

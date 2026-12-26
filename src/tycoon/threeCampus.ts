@@ -20,7 +20,7 @@ import { StaffBatch } from "@/tycoon/art/staffBatch";
 import { StaffGlbLayer } from "@/tycoon/art/staffGlb";
 import { staffDetail } from "@/tycoon/art/staffDetail";
 import { createStaffRig,poseStaffRig,poseSeatedStaff,applyStaffExpression,applyStaffReaction,captureStaffPose,blendStaffPose,staffSeed,type StaffRig,type StaffPoseSnapshot } from "@/tycoon/art/staffRig";
-import { createRoomSelection, placeRoomLabels, visibleRoomHit } from "@/tycoon/art/roomReadability";
+import { createRoomSelection, placeRoomLabels, plantLabelAnchors, type LabelRect, visibleRoomHit } from "@/tycoon/art/roomReadability";
 import { pilotStripe, qualityBorder } from "./art/pilotStripe";
 import { createRoomEnvelope, WALL_THICKNESS, type RoomEnvelope } from "@/tycoon/art/roomEnvelope";
 import { corridorModules, createCorridorArchitecture } from "@/tycoon/art/corridorArchitecture";
@@ -327,7 +327,8 @@ export class ThreeCampus {
 
   // Interactive meshes map
   private interactiveMeshes: THREE.Object3D[] = [];
-  private roomLabels:{id:string;sprite:THREE.Sprite;priority:number}[]=[];
+  private labelObstacles:THREE.Box3[]=[];
+  private roomLabels:{id:string;sprite:THREE.Sprite;priority:number;plant?:THREE.Box3}[]=[];
   private placedRoomLabels:string[]=[];
 
   private environmentBuilt = false;
@@ -1644,7 +1645,7 @@ export class ThreeCampus {
       this.terrainPickables=this.interactiveMeshes.slice();this.terrainKey=nextTerrainKey;this.terrainBuilds++;
     }else{this.interactiveMeshes=this.terrainPickables.slice();}
     this.clearGroup(this.buildingsGroup);
-    this.roomEnvelopes=[];this.roomLabels=[];this.placedRoomLabels=[];
+    this.roomEnvelopes=[];this.labelObstacles=[];this.roomLabels=[];this.placedRoomLabels=[];
     this.clearGroup(this.propsGroup);
     this.clearGroup(this.effectsGroup);
 
@@ -1983,6 +1984,7 @@ export class ThreeCampus {
     const bounds=new THREE.Box3();
     for(const obj of objects){obj.updateWorldMatrix(true,true);bounds.union(new THREE.Box3().setFromObject(obj));}
     if(bounds.isEmpty())return;
+    this.labelObstacles.push(bounds);
     const b={minX:bounds.min.x,maxX:bounds.max.x,minZ:bounds.min.z,maxZ:bounds.max.z};
     const obstacles=this.staffObstacles.get(room.id)??[];obstacles.push(b);this.staffObstacles.set(room.id,obstacles);
     if(stationIndex!==undefined)this.staffStationBounds.set(room.id+":"+stationIndex,b);
@@ -2273,7 +2275,9 @@ export class ThreeCampus {
       accent:starterTheme?.trim??theme.accent,online,roomType:room.type,
       windows:decorOpts.windows,
     });
-    if(online && this.overlayMode==="normal" && starter && starter.kind!=="warehouse"){
+    if(online&&this.overlayMode==="normal"&&room.type==="plant"){
+      addInteriorDaylight(floorMat,floorGeo,"plant",roomW,roomD,envelope.glazing,null);
+    }else if(online && this.overlayMode==="normal" && starter && starter.kind!=="warehouse"){
       addInteriorDaylight(floorMat,floorGeo,starter.kind,roomW,roomD,envelope.glazing,furniture);
     }
     addRoomSignage(envelope.root,room.type,roomW,roomD,wallHeight,smartDoor.exists?smartDoor.wall:undefined,ROOM_ART[room.type]?.trim??"#64928C");
@@ -2408,11 +2412,18 @@ export class ThreeCampus {
     });
 
     if(activity&&activity.kind!=="idle"&&this.overlayMode==="normal"){
-      const badge=this.activityLabel(activity.label,activity.kind==="blocked"||activity.kind==="waiting"?"#a96516":"#146c58");
+      const badge=this.activityLabel(activity.label,activity.kind==="blocked"||activity.kind==="waiting"?"#a96516":"#146c58",room.type==="plant"?51:39);
       badge.userData.lesson=room.type==="classroom";
       badge.position.set(0,wallHeight+.65,0);
       roomRoot.add(badge);
-      this.roomLabels.push({id:room.id,sprite:badge,priority:activity.kind==="blocked"?3:activity.kind==="waiting"?2:1});
+      let plant:THREE.Box3|undefined;
+      if(room.type==="plant"){
+        const {minX,maxX,minZ,maxZ}=this.roomStaffBounds(room);
+        plant=new THREE.Box3(new THREE.Vector3(minX,0,minZ),new THREE.Vector3(maxX,wallHeight+.24,maxZ));
+        // Its visual anchor may be inside the viewport while the room centre is cropped.
+        badge.frustumCulled=false;
+      }
+      this.roomLabels.push({id:room.id,sprite:badge,plant,priority:activity.kind==="blocked"?3:activity.kind==="waiting"?2:1});
     }
 
     this.buildingsGroup.add(roomRoot);
@@ -2793,28 +2804,66 @@ export class ThreeCampus {
   }
 
   private layoutRoomLabels(){
+    if(!this.roomLabels.length)return;
     const width=this.container.clientWidth,height=this.container.clientHeight;
     if(!width||!height)return;
     const pixelsPerUnit=height/this.currentZoom;
     const labelWidth=Math.max(94,Math.min(152,3.2*pixelsPerUnit));
-    const labelHeight=labelWidth/4;
     const point=new THREE.Vector3();
-    // The selected classroom already shows its progress in the room sheet.
-    const candidates=this.roomLabels.filter(({sprite,id})=>!this.staffTrace&&(id!==this.selectedRoomId||!sprite.userData.lesson)).map(({id,sprite,priority})=>{
+    const blocked:LabelRect[]=[];
+    let safe:LabelRect|undefined;
+    let rect:((bounds:THREE.Box3)=>LabelRect)|undefined;
+    if(!this.staffTrace&&this.roomLabels.some(l=>l.plant)){
+      const project=new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix,this.camera.matrixWorldInverse);
+      const scratch=new THREE.Box3();
+      rect=(bounds:THREE.Box3):LabelRect=>{
+        const {min,max}=scratch.copy(bounds).applyMatrix4(project);
+        return {x:(2+min.x+max.x)*width/4,y:(2-min.y-max.y)*height/4,
+          width:(max.x-min.x)*width/2,height:(max.y-min.y)*height/2};
+      };
+      const ui=this.visibleRoomRect();
+      safe={x:(ui.left+ui.right)*width/2,y:(ui.top+ui.bottom)*height/2,
+        width:(ui.right-ui.left)*width,height:(ui.bottom-ui.top)*height};
+      // These bounds are already measured during construction. Do not traverse
+      // the meshes again when the camera or the workers move.
+      for(const bounds of this.labelObstacles)blocked.push(rect(bounds));
+      for(const {sprite} of this.staffStatusBadges)if(sprite.visible){
+        sprite.getWorldPosition(point).project(this.camera);
+        blocked.push({x:(1+point.x)*width/2,y:(1-point.y)*height/2,
+          width:sprite.scale.x*pixelsPerUnit,height:sprite.scale.y*pixelsPerUnit});
+      }
+      for(const agent of this.staffAgents){
+        agent.group.getWorldPosition(point).project(this.camera);
+        blocked.push({x:(1+point.x)*width/2,y:(1-point.y)*height/2-.55*pixelsPerUnit,
+          width:1.04*pixelsPerUnit,height:1.86*pixelsPerUnit});
+      }
+    }
+    const candidates=this.roomLabels.filter(({sprite,id})=>!this.staffTrace&&(id!==this.selectedRoomId||!sprite.userData.lesson)).map(({id,sprite,priority,plant})=>{
       sprite.getWorldPosition(point);point.project(this.camera);
-      sprite.scale.set(labelWidth/pixelsPerUnit,labelHeight/pixelsPerUnit,1);
-      return {id,x:(point.x+1)*width/2,y:(1-point.y)*height/2,width:labelWidth,height:labelHeight,priority:priority+(id===this.selectedRoomId?10:0)};
+      const w=plant?Math.min(labelWidth,124):labelWidth,h=w/4;
+      sprite.scale.set(w/pixelsPerUnit,h/pixelsPerUnit,1);
+      const label={id,x:(point.x+1)*width/2,y:(1-point.y)*height/2,width:w,height:h,priority:priority+(id===this.selectedRoomId?10:0)};
+      return {...label,anchors:plant&&safe&&rect?plantLabelAnchors(label,rect(plant),safe,blocked):undefined};
     });
-    this.placedRoomLabels=placeRoomLabels(candidates,width,height).map(p=>p.id);
-    const visible=new Set(this.placedRoomLabels);
-    for(const entry of this.roomLabels)entry.sprite.visible=visible.has(entry.id);
+    const placed=placeRoomLabels(candidates,width,height);
+    this.placedRoomLabels=placed.map(p=>p.id);
+    const visible=new Map(placed.map(p=>[p.id,p]));
+    for(const {sprite,id,plant} of this.roomLabels){
+      const p=visible.get(id);
+      sprite.visible=!!p;
+      if(plant&&p){
+        // Use the sprite pivot so the logical room anchor never drifts.
+        sprite.getWorldPosition(point).project(this.camera);
+        sprite.center.set(.5+((1+point.x)*width/2-p.x)/p.width,.5+(p.y-(1-point.y)*height/2)/p.height);
+      }
+    }
   }
-  private activityLabel(label:string,color:string){
+  private activityLabel(label:string,color:string,fontSize=39){
     const canvas=document.createElement("canvas");canvas.width=512;canvas.height=128;
     const ctx=canvas.getContext("2d")!;
     ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(6,6,500,116,36);ctx.fill();
     ctx.strokeStyle="#fff6e5";ctx.lineWidth=5;ctx.stroke();
-    ctx.font="bold 39px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.font="bold "+fontSize+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
     ctx.fillStyle="#ffffff";ctx.fillText(label,256,64,465);
     const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
     const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false}));
@@ -3145,8 +3194,8 @@ export class ThreeCampus {
       this.updateStaffSelection();
       if(this.staffEvidenceDirty&&(now-this.lastStaffEvidenceMs>=150||!continuous||this.playbackRate===0))this.publishStaffPositions();
       this.lightRig?.beforeRender(this.renderer,now,continuous);
-      this.layoutRoomLabels();
       this.layoutStaffStatusBadges();
+      this.layoutRoomLabels();
       this.staffContactShadows?.update(this.staffAgents.map(a=>({x:a.group.position.x,z:a.group.position.z,y:a.currentPos.y+.004,width:.60,depth:.49})));
       this.renderer.render(this.scene, this.camera);
       delete this.renderer.domElement.dataset.renderError;

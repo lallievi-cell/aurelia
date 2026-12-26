@@ -17,15 +17,56 @@ export function createRoomSelection(width:number,depth:number,roomId:string){
  return root;
 }
 
-export type RoomLabelCandidate={id:string;x:number;y:number;width:number;height:number;priority:number};
+type Point={x:number;y:number};
+export type LabelRect=Point&{width:number;height:number};
+export type RoomLabelCandidate=LabelRect&{id:string;priority:number;anchors?:Point[]};
+function overlaps(a:LabelRect,b:LabelRect,gap:number){
+ return Math.abs(a.x-b.x)<(a.width+b.width)/2+gap&&Math.abs(a.y-b.y)<(a.height+b.height)/2+gap;
+}
+
+/** Start above the far wall. If zoom has cropped it, search inside the
+ * visible room around the original anchor. Never clamp onto a neighbouring room. */
+export function plantLabelAnchors(label:LabelRect,room:LabelRect,safe:LabelRect,blocked:LabelRect[]){
+ const gap=5,dx=label.width/2+gap,dy=label.height/2+gap;
+ const top=room.y-room.height/2;
+ const left=Math.max(room.x-room.width/2,safe.x-safe.width/2+dx);
+ const right=Math.min(room.x+room.width/2,safe.x+safe.width/2-dx);
+ const min=Math.max(top-dy,safe.y-safe.height/2+dy);
+ const max=Math.min(room.y+room.height/2,safe.y+safe.height/2-dy);
+ const result:Point[]=[];
+ if(left>right||min>max||top>max)return result;
+ function offer(x:number,y:number){
+  if(x<left||x>right||y<min||y>max)return;
+  const candidate={x,y,width:label.width,height:label.height};
+  if(!blocked.some(b=>overlaps(candidate,b,gap)))result.push({x,y});
+ }
+ const x=Math.min(right,Math.max(left,label.x));
+ // At close zoom a clear strip can remain immediately below the toolbar.
+ // Try it as well, even when it lies between the regular search rows.
+ if(top>=min-2*dy)offer(x,min);
+ // Prefer a stable position over following a moving staff member.
+ for(const shift of [0,-1,1,-2,2,-3,3]){
+  const y=label.y+shift*(label.height+gap);
+  for(const column of [0,-1,1,-2,2])offer(x+column*dx,y);
+ }
+ for(const edge of [min,max]){
+  for(const column of [0,-1,1,-2,2])offer(x+column*dx,edge);
+ }
+ return result;
+}
+
 /** Stable priority order: selected room > issue > active. Reject overlapping and clipped labels. */
 export function placeRoomLabels(candidates:RoomLabelCandidate[],width:number,height:number,gap=5){
  const placed:RoomLabelCandidate[]=[];
  const ordered=[...candidates].sort((a,b)=>b.priority-a.priority||a.id.localeCompare(b.id));
  for(const label of ordered){
-  if(label.x-label.width/2<3||label.x+label.width/2>width-3||label.y-label.height/2<3||label.y+label.height/2>height-3)continue;
-  if(placed.some(p=>Math.abs(p.x-label.x)<(p.width+label.width)/2+gap&&Math.abs(p.y-label.y)<(p.height+label.height)/2+gap))continue;
-  placed.push(label);
+  for(const {x,y} of label.anchors??[label]){
+   if(x-label.width/2<3||x+label.width/2>width-3||y-label.height/2<3||y+label.height/2>height-3)continue;
+   const candidate=label.anchors?{...label,x,y}:label;
+   if(placed.some(p=>overlaps(candidate,p,gap)))continue;
+   placed.push(candidate);
+   break;
+  }
  }
  return placed;
 }

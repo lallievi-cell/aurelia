@@ -4,6 +4,7 @@ import { prepareInsert, wallBuilder, wallFinish } from "./wallBatch.ts";
 import { roomCharacter, characterDetails, createCharacterBatch } from "./roomCharacter.ts";
 import { glazedWidth, SHELL_SIDES, DOOR_WIDTH, WALL_THICKNESS, wallSpans, type RoomSide, type ShellDoor } from "../engine/wallPlan.ts";
 export { SHELL_SIDES, DOOR_WIDTH, WALL_THICKNESS, wallSpans, type RoomSide, type ShellDoor } from "../engine/wallPlan.ts";
+import { plantWindow } from "./plantWindow.generated.ts";
 import { pilotWindow } from "./pilotWindow.generated.ts";
 import { emblem } from "./direzione.generated.ts";
 import { qcGlass } from "./qc.generated.ts";
@@ -13,6 +14,7 @@ const assayPanel=prepareInsert({
   ...qcGlass,xyz:qcGlass.index.flatMap(i=>qcGlass.xyz.slice(3*i,3*i+3)),
   index:qcGlass.index.map((_,i)=>i)
 });
+const productionPanel=prepareInsert(plantWindow);
 const observationPanel=prepareInsert(pilotWindow);
 const FLOOR=.16;
 const NORMAL:Record<RoomSide,readonly [number,number]>={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]};
@@ -31,12 +33,12 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
   const root=new THREE.Group();root.name="aurelia-room-envelope";
   const glazing:Glazing[]=[];
   const {box,insert,flush}=wallBuilder();
-  const pilot=o.roomType==="pilot";
-  const office=o.roomType==="hq",qc=o.roomType==="qc",fitted=office||pilot||qc;
+  const pilot=o.roomType==="pilot",plant=o.roomType==="plant";
+  const office=o.roomType==="hq",qc=o.roomType==="qc",fitted=office||pilot||qc||plant;
   const walnut=wallFinish("#81442D"),aqua=wallFinish("#8EDAD2"),reflection=wallFinish("#C4E9DE");
-  const petrol=wallFinish(office?"#183E40":qc?"#1D385E":"#164851"),brass=wallFinish("#FFC161"),light=wallFinish("#E2FFF8");
+  const petrol=wallFinish(plant?"#1D3653":office?"#183E40":qc?"#1D385E":"#164851"),brass=wallFinish("#FFC161"),light=wallFinish("#E2FFF8");
   const profile=roomCharacter(o.roomType??"");
-  const panel=wallFinish(qc?"#E2EDF5":profile?.panel??"#EAE7DA"),base=wallFinish(qc?"#527CAE":profile?.base??"#9DAEA5"),trim=wallFinish(o.accent),cap=wallFinish("#C8C5B6",.58),frame=wallFinish(profile?.frame??"#526966",.48),glass=wallFinish(profile?.glass??"#84C5CE",.14),inner=wallFinish("#C3D7CD"),status=wallFinish(o.online?"#399278":"#B34B43");
+  const panel=wallFinish(plant?"#E8F0E9":qc?"#E2EDF5":profile?.panel??"#EAE7DA"),base=wallFinish(plant?"#426985":qc?"#527CAE":profile?.base??"#9DAEA5"),trim=wallFinish(plant?"#32748D":o.accent),cap=wallFinish("#C8C5B6",.58),frame=wallFinish(profile?.frame??"#526966",.48),glass=wallFinish(profile?.glass??"#84C5CE",.14),inner=wallFinish("#C3D7CD"),status=wallFinish(o.online?"#399278":"#B34B43");
   // Inlaid metal edging uses the same opaque batch as the panel. It is
   // attached to the wall's upper group, including on the camera-facing side.
   const level=o.level??1;
@@ -74,7 +76,7 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
         const window=o.windows&&(profile?.windows??true)&&bw>=1.15&&H>=1.45;
         // One shield per uninterrupted north wall, well clear of doorway and clock.
         const shield=office&&side==="N"&&j===0&&offset===undefined&&bays>=2&&bw>=1.55&&H>=1.52;
-        if(profile&&!shield)details.push(...characterDetails(profile,bw,H,window,o.accent).map(p=>({...p,center:bx,inside})));
+        if(profile&&!shield&&!plant)details.push(...characterDetails(profile,bw,H,window,o.accent).map(p=>({...p,center:bx,inside})));
         if(shield){
           const shieldWidth=glazedWidth(bw);
           box(high,bw,H-baseH,T,bx,(H+baseH)/2,0,panel,0);
@@ -82,6 +84,19 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
           for(const k of [-1,1]){
             box(high,.042,.774,.036,bx+k*(shieldWidth/2-.021),.874,.098,brass,0);
           }
+        }else if(window&&plant){
+          // The bevel sits inside the original bay reservation. Leave the
+          // piers clear for clocks and the top band free for the GMP plaque.
+          const pane=glazedWidth(bw),flank=(bw-pane*.92)/2;
+          box(high,bw,.416,T,bx,.448,0,panel,0);
+          box(high,bw,H-1.216,T,bx,(H+1.216)/2,0,panel,0);
+          for(const k of [-1,1])box(high,flank,.56,T,bx+k*(bw-flank)/2,.936,0,panel,0);
+          glazing.push({side,center:bx,width:pane*.92,sill:.656,head:1.216,mullion:0});
+          insert(high,frame.roughness,productionPanel,bx,.936,pane);
+          box(high,pane,.088,.036,bx,.502,inside*.092,petrol,0);
+          for(const k of [-1,1])box(high,pane*.21,.028,.012,bx+k*pane*.341,.502,inside*.115,brass,0);
+          if(level>=2)box(high,pane*.79,.056,.021,bx,1.365,inside*.09,light,0);
+          if(level>=3)box(high,pane*.58,.039,.024,bx,1.455,inside*.091,brass,0);
         }else if(window&&qc){
           const pane=glazedWidth(bw),flank=(bw-pane*.93)/2;
           box(high,bw,.413,T,bx,.4465,0,panel,0);
@@ -129,6 +144,10 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
       }
       box(high,size,.085,.035,c,.37,inside*(T/2+.012),trim,fitted?0:.014);
       box(high,size,.075,T+.045,c,H+.025,0,office?walnut:trim);
+      if(plant&&level===1&&size>.28){
+        // Same amber piping as the sill. Keep the upgrade inlay visible.
+        box(high,size-.17,.015,T*.43,c,H+.064,0,brass,0);
+      }
       if(office&&size>.24)box(high,size-.11,.012,T*.42,c,H+.063,0,brass,0);
       if(fitted&&size>.28){
         box(high,size,.044,T+.049,c,H-.037,0,petrol,0);
@@ -136,7 +155,7 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
         for(const k of [-1,1])box(high,.072,.089,T+.052,c+k*(size/2-.055),H+.024,0,petrol,0);
       }
       if(level>=2&&size>.24){
-        box(high,size-.10,.020,T-.04,c,H+.071,0,edging,.004);
+        box(high,size-.10,.020,T-.04,c,H+.071,0,plant?brass:edging,.004);
         if(level>=3)box(high,size-.10,.044,.020,c,H-.043,inside*(T/2+.009),edging,.005);
       }
     }
@@ -163,6 +182,14 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
         }
         box(high,DOOR_WIDTH+.32,.105,T+.08,offset,clearH+.055,0,petrol,0);
         box(high,.68,.046,T+.112,offset,clearH+.055,0,light,0);
+        if(plant){
+          // Flush markings outside the opening, attached to the cutaway.
+          for(const k of [-1,1]){
+            for(const h of [.46,.62,.78]){
+              box(high,.126,.055,T+.092,offset+k*(DOOR_WIDTH/2+.088),h,0,brass,0);
+            }
+          }
+        }
       }
     }
     if(details.length){
