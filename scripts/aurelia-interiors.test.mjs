@@ -228,3 +228,76 @@ test("all 54 catalog decor items fit room bounds, have real 3D relief, and never
     }
   }
 });
+
+import { decorZoneBlock } from "../src/tycoon/engine/roomComfort.ts";
+import { STARTER_ASSETS, createStarterAsset } from "../src/tycoon/art/starterAssets.ts";
+import { PRODUCTION_ASSETS, createProductionAsset } from "../src/tycoon/art/productionAssets.ts";
+
+function checkAtelier(root,id) {
+  const mesh=root.getObjectByName("atelier-"+id);
+  assert.ok(mesh?.isMesh,id+" missing Blender detail");
+  assert.ok(mesh.material.vertexColors);
+  const {color,position}=mesh.geometry.attributes;
+  assert.equal(color.count,position.count);
+  assert.ok(position.count>0 && position.count<=1500*3,id+" triangle budget");
+  assert.ok(position.array.every(Number.isFinite));
+  assert.ok(color.array.every(Number.isFinite));
+}
+
+test("G4b · all levels of the 15 opening instruments have authored inlays",()=>{
+  for (const [room,total] of [["hq",3],["pilot",5],["qc",7]]) {
+    const models=Object.entries({...STARTER_ASSETS,...PRODUCTION_ASSETS}).filter(([,v])=>v.room===room);
+    assert.equal(models.length,total);
+    for(const [id,meta] of models)for(let level=1;level<=meta.maxLevel;level++){
+      const asset=(Object.hasOwn(STARTER_ASSETS,id)?createStarterAsset:createProductionAsset)(id,level);
+      try { checkAtelier(asset.root,id); } finally { asset.dispose(); }
+    }
+  }
+});
+
+test("G4b · buy, restore, render and sell every compatible decoration independently",()=>{
+  const m=load("src/tycoon/model.ts"),ids=new Set();
+  for(const [type,total] of [["hq",30],["pilot",11],["qc",12]]) {
+    const seed=m.newGame("Atelier","sintesi",2);
+    const game=type==="hq"?seed:m.placeRoom(seed,type,4,3,{w:4,h:3});
+    assert.notEqual(typeof game,"string",String(game));
+    const room=game.rooms.find(r=>r.type===type);
+    const items=DECOR_CATALOG.filter(d=>!decorZoneBlock(type,d));
+    assert.equal(items.length,total);
+    for(const d of items) {
+      ids.add(d.id);
+      const base=structuredClone(game);
+      if(d.tech&&!base.tech.includes(d.tech))base.tech.push(d.tech);
+      const next=m.buyRoomDecor(base,room.id,d.id);
+      assert.notEqual(typeof next,"string",type+" "+d.id+" "+String(next));
+      assert.equal(next.cash,base.cash-d.cost);
+      const restored=JSON.parse(JSON.stringify(next));
+      const current=restored.rooms.find(r=>r.id===room.id);
+      assert.deepEqual(m.roomDecorState(restored,current).decor,[d.id]);
+      const {options}=m.roomDecorLayout(restored,current);
+      let obj,slot;
+      if(d.placement==="wall"){
+        const shell=new THREE.Group();
+        for(const edge of ["N","E","S","W"]){
+          const wall=new THREE.Group(),upper=new THREE.Group();
+          wall.name="envelope-"+edge;upper.name="upper";shell.add(wall);wall.add(upper);
+        }
+        attachWallDecor(shell,options);
+        obj=shell.getObjectsByProperty("type","Group").find(g=>g.userData.ownedIndex===0);
+        slot=planWallDecor(options).find(p=>p.ownedIndex===0);
+        const box=new THREE.Box3().setFromObject(obj,true);
+        for(const [axis,extent] of [["x",slot.width],["y",slot.height]]) {
+          assert.ok(box.min[axis]>=slot[axis]-extent/2-1e-5 && box.max[axis]<=slot[axis]+extent/2+1e-5,d.id);
+        }
+      } else {
+        obj=createRoomDecor(options).floorProps.find(g=>g.userData.ownedIndex===0);
+        slot=planRoomDecor(options).find(p=>p.ownedIndex===0);
+      }
+      checkAtelier(obj,slot.kind);
+      const sold=m.sellRoomDecor(restored,room.id,0);
+      assert.notEqual(typeof sold,"string");
+      assert.deepEqual(sold.rooms.find(r=>r.id===room.id).decor??[],[]);
+    }
+  }
+  assert.equal(ids.size,33);
+});

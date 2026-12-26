@@ -1,4 +1,5 @@
 // Bake the actual room models into one catalogue sheet. No renderer in the HUD.
+// Set REVIEW=sheet.webp for a labelled sheet of pilot, QC and HQ objects.
 import { build } from "vite";
 import { chromium } from "playwright";
 import { writeFile } from "node:fs/promises";
@@ -10,8 +11,10 @@ const {output}=await build({
     load(id){if(id==="decor-entry")return [
       'import * as THREE from "three";',
       'import {createRoomDecor,attachWallDecor} from "./src/tycoon/art/roomDecor.ts";',
-      'import {DECOR_CATALOG} from "./src/tycoon/engine/roomComfort.ts";',
-      'window.gallery={THREE,createRoomDecor,attachWallDecor,DECOR_CATALOG};'
+      'import {DECOR_CATALOG,decorZoneBlock} from "./src/tycoon/engine/roomComfort.ts";',
+      'import {createStarterAsset,STARTER_ASSETS} from "./src/tycoon/art/starterAssets.ts";',
+      'import {createProductionAsset,PRODUCTION_ASSETS} from "./src/tycoon/art/productionAssets.ts";',
+      'window.gallery={THREE,createStarterAsset,STARTER_ASSETS,createProductionAsset,PRODUCTION_ASSETS,decorZoneBlock,createRoomDecor,attachWallDecor,DECOR_CATALOG};'
     ].join("\n");}}],
   build:{write:false,rollupOptions:{input:"decor-entry",output:{format:"iife"}}}
 });
@@ -20,33 +23,44 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,
 try{
   const page=await browser.newPage();
   await page.addScriptTag({content:output[0].code});
-  const data=await page.evaluate(()=>{
-    const {THREE:T,createRoomDecor,attachWallDecor,DECOR_CATALOG}=window.gallery;
+  const data=await page.evaluate((review)=>{
+    const {THREE:T,createStarterAsset,STARTER_ASSETS,createProductionAsset,PRODUCTION_ASSETS,decorZoneBlock,createRoomDecor,attachWallDecor,DECOR_CATALOG}=window.gallery;
     const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
     const size=192;
     renderer.setSize(size*2,size*2);
     const sheet=document.createElement("canvas");
-    sheet.width=size*DECOR_CATALOG.length;sheet.height=size;
+    const rooms=["hq","pilot","qc"];
+    const equipment=rooms.flatMap(room=>Object.entries({...STARTER_ASSETS,...PRODUCTION_ASSETS})
+      .filter(([,v])=>v.room===room).map(([id])=>({id,placement:"equipment"})));
+    const items=review?[...equipment,...DECOR_CATALOG.filter(d=>rooms.some(r=>!decorZoneBlock(r,d)))]:DECOR_CATALOG;
+    const cols=review?6:9;
+    sheet.width=size*cols;sheet.height=size*Math.ceil(items.length/cols);
     const ctx=sheet.getContext("2d");
     ctx.imageSmoothingQuality="high";
-    for(const [i,item] of DECOR_CATALOG.entries()){
+    if(review){ctx.fillStyle="#e4edec";ctx.fillRect(0,0,sheet.width,sheet.height);}
+    for(const [i,item] of items.entries()){
       const scene=new T.Scene(),wall=item.placement==="wall";
-      const shell=new T.Group();
-      for(const side of ["N","W","S","E"]){
-        const w=new T.Group(),upper=new T.Group();
-        w.name="envelope-"+side;upper.name="upper";w.add(upper);shell.add(w);
-      }
-      const opts={roomType:item.zone==="proto"?"proto":item.zone==="devstudio"?"devstudio":item.zone==="meeting"?"meeting":item.zone==="wellness"?"wellness":item.zone==="arcade"?"arcade":item.zone==="qc"?"qc":item.zone==="warehouse"?"warehouse":item.zone==="hq"?"hq":item.zone==="hr"||item.zone==="cafe"?item.zone:item.zone==="pilot"?"pilot":item.zone==="classroom"?"classroom":item.zone==="power"?"power":["workshop","utility"].includes(item.zone)?"workshop":item.zone==="lounge"?"lounge":item.zone==="discovery"?"discovery":"hq",partnershipActive:true,protoState:"ready",devProfile:"niche",reserveRatio:.8,ideaStatus:"ready",recoveryReturnWeek:4,arcadePairs:3,rapidOrders:3,selfCheckWeeks:4,receiptSlots:[true,false],renewalDue:9,recruiting:true,missedCoffee:1,booked:true,width:9.6,depth:9.6,height:2,windows:false,occupied:[],extraDecor:[item.id]};
-      attachWallDecor(shell,opts);
-      const obj=wall?shell.getObjectsByProperty("type","Group").find(g=>g.userData.ownedIndex===0)
+      let obj;
+      if(item.placement==="equipment"){
+        obj=(STARTER_ASSETS[item.id]?createStarterAsset:createProductionAsset)(item.id,1).root;
+      }else{
+        const shell=new T.Group();
+        for(const side of ["N","W","S","E"]){
+          const w=new T.Group(),upper=new T.Group();
+          w.name="envelope-"+side;upper.name="upper";w.add(upper);shell.add(w);
+        }
+        const opts={roomType:item.zone==="proto"?"proto":item.zone==="devstudio"?"devstudio":item.zone==="meeting"?"meeting":item.zone==="wellness"?"wellness":item.zone==="arcade"?"arcade":item.zone==="qc"?"qc":item.zone==="warehouse"?"warehouse":item.zone==="hq"?"hq":item.zone==="hr"||item.zone==="cafe"?item.zone:item.zone==="pilot"?"pilot":item.zone==="classroom"?"classroom":item.zone==="power"?"power":["workshop","utility"].includes(item.zone)?"workshop":item.zone==="lounge"?"lounge":item.zone==="discovery"?"discovery":"hq",partnershipActive:true,protoState:"ready",devProfile:"niche",reserveRatio:.8,ideaStatus:"ready",recoveryReturnWeek:4,arcadePairs:3,rapidOrders:3,selfCheckWeeks:4,receiptSlots:[true,false],renewalDue:9,recruiting:true,missedCoffee:1,booked:true,width:9.6,depth:9.6,height:2,windows:false,occupied:[],extraDecor:[item.id]};
+        attachWallDecor(shell,opts);
+        obj=wall?shell.getObjectsByProperty("type","Group").find(g=>g.userData.ownedIndex===0)
         :createRoomDecor(opts).floorProps.find(g=>g.userData.ownedIndex===0);
+      }
       if(!obj)throw Error(item.id);
       obj.position.set(0,0,0);obj.rotation.set(0,0,0);
       scene.add(obj);
       const box=new T.Box3().setFromObject(obj),center=box.getCenter(new T.Vector3());
       obj.position.sub(center);
       const camera=new T.OrthographicCamera(-1,1,1,-1,.01,20);
-      camera.position.set(...(wall?[1.65,.88,5.4]:[3,2.4,6]));camera.lookAt(0,0,0);
+      camera.position.set(...(wall?[1.65,.88,5.4]:item.placement==="equipment"?[3,3.8,5]:[3,2.4,6]));camera.lookAt(0,0,0);
       camera.updateMatrixWorld();obj.updateMatrixWorld();
       const bounds=new T.Box3();
       obj.traverse(mesh=>{
@@ -67,10 +81,15 @@ try{
       const key=new T.DirectionalLight(0xfff2d8,2.1);key.position.set(-3,6,4);scene.add(key);
       const rim=new T.DirectionalLight(0xdaeeff,1.4);rim.position.set(3,3,-4);scene.add(rim);
       renderer.render(scene,camera);
-      ctx.drawImage(renderer.domElement,i*size,0,size,size);
+      const x=(i%cols)*size,y=Math.floor(i/cols)*size;
+      ctx.drawImage(renderer.domElement,x,y,size,size);
+      if(review){
+        ctx.fillStyle="#163849";ctx.textAlign="center";ctx.font="bold 13px sans-serif";
+        ctx.fillText(item.id,x+size/2,y+size-3);
+      }
     }
     renderer.dispose();
     return sheet.toDataURL("image/webp",.96);
-  });
-  await writeFile(resolve("src/components/atelier/decor.webp"),Buffer.from(data.split(",")[1],"base64"));
+  },Boolean(process.env.REVIEW));
+  await writeFile(resolve(process.env.REVIEW||"src/components/atelier/decor.webp"),Buffer.from(data.split(",")[1],"base64"));
 }finally{await browser.close();}

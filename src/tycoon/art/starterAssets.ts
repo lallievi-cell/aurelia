@@ -1,3 +1,5 @@
+import { pilotInlays } from "./pilotInlays.generated.ts";
+import { atelierGeometry } from "./atelierGeometry.ts";
 import { qcBench } from "./qc.generated.ts";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -95,20 +97,7 @@ class Kit {
     }
   }
   assayBench(analyzer=false){
-    const geometry=this.geom("qc-bench",()=>{
-      const geom=new THREE.BufferGeometry();
-      const colors=qcBench.palette.map(hex=>new THREE.Color("#"+hex));
-      const xyz=new Float32Array(qcBench.index.length*3);
-      const rgb=new Float32Array(xyz.length);
-      qcBench.index.forEach((v,i)=>{
-        for(let j=0;j<3;j++)xyz[i*3+j]=qcBench.xyz[v*3+j]!/1000;
-        colors[qcBench.paint[Math.floor(i/3)]!]!.toArray(rgb,i*3);
-      });
-      geom.setAttribute("position",new THREE.BufferAttribute(xyz,3));
-      geom.setAttribute("color",new THREE.BufferAttribute(rgb,3));
-      geom.computeVertexNormals();
-      return geom;
-    });
+    const geometry=this.geom("qc-bench",()=>atelierGeometry(qcBench));
     const base=this.mesh(this.root,geometry,"qcBench",0,0,0);
     // Keep the original bounds and mirror the pedestal under the analyzer.
     if(analyzer)base.scale.set(-1.65/1.6,1,1.03/1.02);
@@ -180,7 +169,7 @@ function reactor(k:Kit,level:number){
   const x=-.23,r=.245+(level-1)*.025,y=.64,bodyH=.55+(level-1)*.11;
   k.box(p,.75,.065,.63,x,y,0,"dark");
   for(const a of [-1,1])k.box(p,.075,.16,.075,x+a*r,y+.10,0,"steel");
-  k.cyl(p,r,bodyH,x,y+.16+bodyH/2,0,"steel");
+  // The tapered vessel is part of the level-specific Blender mesh.
   k.cyl(p,r+.035,.075,x,y+.16,0,"dark");
   k.cyl(p,r+.045,.075,x,y+.16+bodyH,0,"steel");
   for(const h of [.30,.73])k.ring(p,r+.01,.018,x,y+.16+bodyH*h,0,"dark");
@@ -224,7 +213,7 @@ function hood(k:Kit){
     k.box(p,.09,1.04,.94,x,1.17,0,"ivory");
     k.box(p,.045,.89,.06,x*.93,1.12,.47,"teal");
   }
-  k.box(p,1.63,.24,1.02,0,1.77,0,"teal");
+  k.box(p,1.63,.222,1.02,0,1.761,0,"teal");
   k.box(p,1.31,.27,.045,0,1.48,.47,"glass");
   k.box(p,1.36,.06,.07,0,1.34,.49,"steel");
   k.box(p,.42,.12,.04,.43,1.77,.53,"dark");
@@ -318,6 +307,8 @@ export function createStarterAsset(id:StarterAssetId,level=1):StarterAsset{
     case "portacampioni":sampleTrolley(k);break;
     case "hplc":hplc(k,n);break;
   }
+  const model=id==="reattore" ? pilotInlays[(["reattore1","reattore2","reattore3"] as const)[n-1]!] : pilotInlays[id];
+  k.mesh(k.root,k.geom("atelier",()=>atelierGeometry(model)),"qcBench",0,0,0).name="atelier-"+id;
   return k.finish(id);
 }
 

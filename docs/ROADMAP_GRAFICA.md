@@ -241,4 +241,61 @@ node scripts/bioreactor-views.mjs test-results/g4a
 
 La [sonda Chromium](../scripts/bioreactor-views.mjs) affianca tre livelli in una suite sintetica 4×3 in pausa e forza pose visive a tempo costante nel solo browser di prova. Il messaggio di stanza spenta nell'inquadratura completa appartiene alla partita simulata. I confronti ritagliano i modelli alla stessa scala. Per il prima usare la sonda sul bundle a64f61f. Non usare questa scena per collaudare la progressione o le cause di fermo. Nessun accesso di prova viene aggiunto al gioco pubblicato.
 
-**Ripresa G4b proposta.** Confrontare il reattore GMP della Produzione con il bioreattore della Suite sterile assicurando sagome diverse. Verificare anche la miniatura di acquisto, la leggibilità del livello in verticale e le pose in un normale salvataggio. Non cambiare in blocco gli altri strumenti. M5b.1 gestionale resta indipendente.
+**Proposta precedente, rinviata a G4c.** Confrontare il reattore GMP della Produzione con il bioreattore della Suite sterile assicurando sagome diverse. Verificare anche la miniatura di acquisto, la leggibilità del livello in verticale e le pose in un normale salvataggio. Non cambiare in blocco gli altri strumenti. M5b.1 gestionale resta indipendente.
+
+## G4b · Dotazioni delle tre stanze iniziali
+
+Priorità di Luca su base f2b58be, prima del reattore GMP. Rendere distinguibili i 3 strumenti della Direzione, i 5 del Locale pilota e i 7 del QC e le 33 decorazioni uniche compatibili, anche quelle da sbloccare. Conservare luci, rotori, stati dei pannelli, ingombri, livelli e regole. Confrontare i modelli in Three, verificare gli acquisti e riallineare le immagini del catalogo.
+
+### Risultato ed evidenze
+
+[Prima](art/g4b/prima.webp) · [Dopo](art/g4b/dopo.webp) · [Confronto desktop](art/g4b/desktop.webp) · [Confronto telefono](art/g4b/telefono.webp)
+
+Nelle due tavole, i primi 15 modelli sono strumenti al livello 1 e i successivi 33 sono decorazioni. Nei ritagli di gioco, a sinistra la build di partenza e a destra G4b. Dall'alto si vedono Locale pilota, QC e Direzione. L'illuminazione delle tavole è neutra per il confronto. In partita varia con il campus.
+
+| Stanza | Strumenti | Decori ammessi |
+| --- | --- | ---: |
+| Direzione | Scrivania, Agenda rinnovi, Sala contratti | 30 |
+| Locale pilota | Reattore da banco, Cappa, Filtro in linea, Tabellone turni, Carrello modulare | 11 |
+| Laboratorio QC | Bilancia e pH, HPLC, Portacampioni, Smistatore, Analizzatore rapido, Autoverifica, Microbiologia | 12 |
+
+Il conteggio usa la stanza del catalogo strumenti e il filtro decorZoneBlock. Include gli sblocchi futuri. Sono 22 varianti di livello, 11 decori da terra e 22 da parete. Le 53 associazioni decoro-stanza includono gli oggetti condivisi. Ciascun oggetto conserva il proprio costo, la sua tecnologia e le sue funzioni. L'arredo fisso della stanza resta separato.
+
+- [Atelier Blender](../tools/blender/atelier.py) genera quattro raccolte di parti statiche in src/tycoon/art, pilotInlays.generated.ts, officeInlays.generated.ts, floorInlays.generated.ts e wallInlays.generated.ts. La scala di esportazione usa millesimi di unità con Y verticale e fronte +Z. Un'unica mesh colorata per aggiunta. [Decodifica](../src/tycoon/art/atelierGeometry.ts) condivisa con le basi QC e Direzione.
+- [Starter](../src/tycoon/art/starterAssets.ts) e [Production](../src/tycoon/art/productionAssets.ts) conservano il funzionamento di console, luci, vetri e rotori. Il corpo del reattore da banco è rastremato, la cappa ha una griglia ribassata, la bilancia ha un telaio e la camera di Microbiologia segue i livelli. Tocchi più piccoli sulla scrivania già passata in Blender. La migrazione resta ibrida. I pezzi Three esistenti, comprese le parti mobili, non sono stati tutti convertiti.
+- [Decorazioni](../src/tycoon/art/roomDecor.ts) integra foglie piegate e rami, intarsi, fregi e indici degli orologi. Le decorazioni da parete interessate rientrano nella propria sede con un ridimensionamento locale che conserva la profondità. Ordini, scadenze e spie restano dinamici. Gli oggetti condivisi usano lo stesso modello anche nelle altre stanze compatibili.
+- [Miniature](../src/components/atelier/DecorPortrait.tsx) disposte su 9 × 6 celle da 192 px, invece di una striscia di 10 368 px. Rigenerati tutti i 54 ritratti per mantenere l'ordine del catalogo, comprese 21 voci esterne al pacchetto. Sette PNG QC rigenerati dalla build Pages. Le anteprime degli altri strumenti usano i modelli in tempo reale.
+
+### Riproduzione
+
+Dalla radice del repo, con Blender 4.3.2 e Chromium Playwright. Aggiungere `-- --save` al comando Blender per conservare la scena delle sole parti statiche in atelier.blend. Il codice Python è il sorgente versionato. La seconda build Pages incorpora i PNG appena generati.
+
+```sh
+blender -b -t 1 --python-exit-code 1 -P tools/blender/atelier.py
+node scripts/aurelia-decor-portraits.mjs
+REVIEW=dopo.webp node scripts/aurelia-decor-portraits.mjs
+node --experimental-strip-types scripts/aurelia-equipment-footprints.mjs
+node --experimental-strip-types --test scripts/aurelia-{engine,campus-layout,starter-art,interiors,production-art,staff-glb}.test.mjs
+npm run typecheck
+npm run build:dev
+npx vite build --config vite.pages.config.ts
+npx vite preview --config vite.pages.config.ts --host 127.0.0.1 --port 4689
+# Da un altro terminale
+node --experimental-strip-types scripts/qc-catalog.mjs
+# Dopo aver fermato la preview
+npx vite build --config vite.pages.config.ts
+```
+
+[Regressioni](../scripts/aurelia-interiors.test.mjs) su tutte le varianti, acquisto singolo, serializzazione JSON, collocazione, spazio parete e vendita per le 53 associazioni. Superati 461 test, controllo di 136 ingombri, typecheck, build dev e Pages locali. Nessuna riscrittura del manifesto degli ingombri.
+
+In Chromium con WebGL software sono state usate le sonde pilot-views, qc-views e hq-views, primo salvataggio e prima angolazione. Larghezze 1280 e 390 px, zoom rispettivamente 7/13, 11/14, 7/12. Selezione del personale riuscita nelle sei viste. Con QC a zoom 7 su desktop la testa dell'analista finiva dietro la barra strumenti già nella build di partenza. Per il confronto si è usato lo zoom desktop ordinario 11 su entrambe le versioni. Il comportamento della barra rimane da esaminare separatamente.
+
+| Scena | Triangoli desktop prima → dopo | Chiamate desktop | Chiamate verticali |
+| --- | ---: | ---: | ---: |
+| Pilota | 148 954 → 151 138 | 207 → 209 | 232 → 232 |
+| QC | 150 562 → 153 254 | 257 → 261 | 227 → 227 |
+| Direzione | 122 812 → 123 880 | 170 → 169 | 166 → 165 |
+
+Il JavaScript principale locale cresce di circa 82 kB gzip. Queste misure puntuali non sono FPS. Manca una prova su telefono fisico, soprattutto in un campus ricco di decorazioni. Prossimo controllo consigliato prima della Produzione GMP, verificare gli acquisti in partite dense e gli oggetti di fronte ai pannelli HUD a forte ingrandimento. Riprendere il reattore GMP come G4c, distinto dal reattore da banco e dal bioreattore sterile.
+
+Verificato anche il percorso utente di [aurelia-decor-smoke.mjs](../scripts/aurelia-decor-smoke.mjs) sulla build Pages locale. Nuova partita, costruzione del Locale pilota, acquisto della Stazione inox doppia, riscontro di costo e comfort, ricarica e vendita. Passato a 390 × 844 e 1366 × 768. [Catalogo su mobile](art/g4b/catalogo.webp).

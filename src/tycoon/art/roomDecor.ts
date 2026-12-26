@@ -1,3 +1,6 @@
+import { floorInlays } from "./floorInlays.generated.ts";
+import { wallInlays } from "./wallInlays.generated.ts";
+import { atelierGeometry, type PaintedMesh } from "./atelierGeometry.ts";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { batchStaticTree } from "./staticBatch.ts";
@@ -30,6 +33,18 @@ const ROOM_MAT_COLOR: Partial<Record<string, { base: string; stripe: string; tac
 const CLEANROOM_TYPES = new Set([
   "pilot", "plant", "sterile", "qc", "discovery", "stability", "preclinical", "gown",
 ]);
+
+// Keep the inlay in its local group for selection, wall cutaway and move ghosts.
+function addInlay(group: THREE.Group, kind: string, bank: Record<string, PaintedMesh>) {
+  const part = bank[kind];
+  if (!part) return;
+  const mesh = new THREE.Mesh(atelierGeometry(part), new THREE.MeshStandardMaterial({
+    vertexColors: true, roughness: 0.62,
+  }));
+  mesh.name = "atelier-" + kind;
+  mesh.castShadow = mesh.receiveShadow = true;
+  group.add(mesh);
+}
 
 function makeCache() {
   const geos = new Map<string, THREE.BufferGeometry>();
@@ -77,15 +92,6 @@ function makeCache() {
       let g = geos.get(k);
       if (!g) {
         g = new THREE.TorusGeometry(r, tube, rSeg, tSeg);
-        geos.set(k, g);
-      }
-      return g;
-    },
-    blob(r: number): THREE.BufferGeometry {
-      const k = `bl:${r}`;
-      let g = geos.get(k);
-      if (!g) {
-        g = new THREE.IcosahedronGeometry(r, 1);
         geos.set(k, g);
       }
       return g;
@@ -163,28 +169,11 @@ export function createRoomDecor(o: RoomDecorOptions): {
     };
 
     if (p.kind === "ficus") {
-      // Rimmed terracotta planter with dark soil and 11 glossy broad leaves.
+      // Rimmed terracotta planter with dark soil and folded leaves.
       add(c.cyl(0.145, 0.105, 0.24, 16), c.mat("#c76b48", 0.84), 0, 0.12, 0);
       add(c.cyl(0.16, 0.152, 0.045, 16), c.mat("#d47a57", 0.8), 0, 0.242, 0);
       add(c.cyl(0.132, 0.132, 0.016, 14), c.mat("#4e3a2d", 0.96), 0, 0.256, 0);
       add(c.cyl(0.016, 0.023, 0.72, 8), c.mat("#7e4e2e", 0.9), 0, 0.59, 0);
-      for (let j = 0; j < 11; j++) {
-        const a = j * 2.18;
-        const leaf = add(
-          c.sphere(0.072, 10, 8),
-          c.mat(j % 2 ? "#286c53" : "#5da65d", 0.42),
-          0.115 * Math.cos(a),
-          0.42 + j * 0.062,
-          0.115 * Math.sin(a),
-          0,
-          0.38,
-          1.45,
-          0.36,
-          0.95,
-        );
-        leaf.rotation.order = "YXZ";
-        leaf.rotation.y = -a;
-      }
     } else if (p.kind === "arc") {
       // Marble plinth with metallic brass sweeping stem and glowing warm dome diffuser.
       const brass = c.mat("#c99649", 0.32, 0.52);
@@ -216,14 +205,11 @@ export function createRoomDecor(o: RoomDecorOptions): {
         }
       }
     } else if (p.kind === "plant") {
-      // Mediterranean terracotta pot with soft olive/ficus crown.
+      // Mediterranean terracotta pot with branching olive crown.
       add(c.cyl(0.16, 0.115, 0.25, 12), c.mat("#bf6f4c", 0.84), 0, 0.125, 0);
       add(c.cyl(0.175, 0.168, 0.048, 12), c.mat("#cc7e5b", 0.8), 0, 0.255, 0);
       add(c.cyl(0.145, 0.145, 0.018, 10), c.mat("#523e31", 0.96), 0, 0.268, 0);
       add(c.cyl(0.022, 0.032, 0.36, 8), c.mat("#73563e", 0.9), 0, 0.42, 0, 0.06, -0.04);
-      add(c.blob(0.145), c.mat("#5c855d", 0.86), 0, 0.62, 0, 0, 0, 1.0, 0.86, 1.0);
-      add(c.blob(0.105), c.mat("#729e6c", 0.84), 0.08, 0.68, 0.03, 0, 0, 1.0, 0.88, 0.96);
-      add(c.blob(0.095), c.mat("#85b07a", 0.82), -0.075, 0.72, -0.025, 0, 0, 0.95, 0.85, 0.95);
     } else if (p.kind === "cooler") {
       // Crisp ivory water dispenser with aqua glass carboy & cup stack.
       add(c.rbox(0.32, 0.54, 0.29, 0.028), c.mat("#f2ede0", 0.72), 0, 0.27, 0);
@@ -347,6 +333,7 @@ export function createRoomDecor(o: RoomDecorOptions): {
         add(c.rbox(0.11, 0.02, 0.045, 0.006), c.mat("#2f4a44", 0.58), bx, 0.412, 0.06);
       }
     }
+    addInlay(g, p.kind, floorInlays);
     batchStaticTree(g, "decor-batch");
     if (p.ownedIndex !== undefined) g.userData.ownedIndex = p.ownedIndex;
     floorProps.push(g);
@@ -1235,9 +1222,6 @@ export function attachWallDecor(envelopeRoot: THREE.Group, o: RoomDecorOptions):
       case "botanical": {
         frame(p.width, p.height, 0.034, 0.024, M.ivory, M.oak);
         box(0.016, 0.22, 0.01, 0, -0.02, 0.018, c.mat("#54724f", 0.8));
-        for (const [lx, ly, rz] of [[-0.055, 0.02, 0.65], [0.055, 0.04, -0.62], [-0.048, -0.05, 0.75], [0.05, -0.04, -0.72]] as const) {
-          box(0.092, 0.038, 0.01, lx, ly, 0.02, c.mat("#6f9a69", 0.78), 0, 0, rz);
-        }
         break;
       }
 
@@ -1265,6 +1249,16 @@ export function attachWallDecor(envelopeRoot: THREE.Group, o: RoomDecorOptions):
       }
     }
 
+    addInlay(g, p.kind, wallInlays);
+    // Some original frame widths exceed the slot reserved by the wall planner.
+    // Fit the whole relief, including hooks, to keep adjacent purchases apart.
+    if (Object.hasOwn(wallInlays, p.kind)) {
+      const bounds = new THREE.Box3().setFromObject(g, true);
+      const halfWidth = Math.max(bounds.max.x - g.position.x, g.position.x - bounds.min.x);
+      const halfHeight = Math.max(bounds.max.y - g.position.y, g.position.y - bounds.min.y);
+      const fit = Math.min(1, p.width / (2 * halfWidth), p.height / (2 * halfHeight));
+      g.scale.set(fit, fit, 1);
+    }
     batchStaticTree(g, "wall-decor-batch");
     if (p.ownedIndex !== undefined) g.userData.ownedIndex = p.ownedIndex;
     upper.add(g);
