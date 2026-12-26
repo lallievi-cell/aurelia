@@ -1,3 +1,5 @@
+import { officeInlays } from "./officeInlays.generated.ts";
+import { atelierGeometry } from "./atelierGeometry.ts";
 import { skirt, vessel, deck } from "./bioreactor.generated.ts";
 import { studio } from "./direzione.generated.ts";
 import * as THREE from "three";
@@ -171,23 +173,11 @@ class ProductionKit{
   this.status(x+w*.28,y-.08,z+.117);
  }
  baked(key:string,data:typeof studio,parent:THREE.Object3D=this.root){
-  return this.mesh(parent,key,()=>{
-   const geo=new THREE.BufferGeometry();
-   const palette=data.palette.map(c=>new THREE.Color("#"+c));
-   const positions=new Float32Array(data.index.length*3);
-   const colors=new Float32Array(positions.length);
-   for(const [i,v] of data.index.entries()){
-    for(let j=0;j<3;j++)positions[i*3+j]=data.xyz[v*3+j]!/1000;
-    palette[data.paint[Math.floor(i/3)]!]!.toArray(colors,i*3);
-   }
-   geo.setAttribute("position",new THREE.BufferAttribute(positions,3));
-   geo.setAttribute("color",new THREE.BufferAttribute(colors,3));
-   geo.computeVertexNormals();
-   return geo;
-  },"studio",0,0,0);
+  return this.mesh(parent,key,()=>atelierGeometry(data),"studio",0,0,0);
  }
  executive(){
   this.baked("studio",studio);
+  this.baked("atelier",officeInlays.scrivania).name="atelier-scrivania";
   // Keep the live display, activity lamp and accessible station facing +Z.
   this.box(.31,.03,.175,.125,.807,-.287,"graphite");
   this.box(.083,.225,.064,.125,.919,-.327,"gold");
@@ -468,7 +458,7 @@ function sorter(k:ProductionKit){
  k.box(1.48,.65,.95,0,.47,0,"ivory");
  k.box(1.57,.12,1.04,0,.82,0,"graphite");
  k.box(1.42,.78,.27,0,1.21,-.37,"teal");
- k.box(1.53,.1,.47,0,1.63,-.29,"ivory");
+ k.box(1.53,.06,.47,0,1.61,-.29,"ivory");
  k.box(.62,.31,.06,0,1.35,-.202,"screen");
  for(const x of [-.38,.38]){
   k.box(.65,.095,.8,x,.93,.16,"steel");
@@ -1373,7 +1363,7 @@ function rapidAnalyzer(k:ProductionKit){
  for(const z of [-.02,.26])k.box(.70,.05,.035,.36,.85,z,"gold");
  for(let i=0;i<4;i++){
    const x=.14+i*.145;
-   k.cyl(.042,.16,x,.92,.12,"bag");
+   k.cyl(.042,.16,x,.92,.12,"ivory");
    k.cyl(.046,.045,x,1.02,.12,"gold");
  }
  // Upright telemetry gantry with progress bars and status lamp.
@@ -1410,7 +1400,7 @@ function selfCheckUnit(k:ProductionKit){
  k.box(.52,.42,.08,.36,1.34,.21,"graphite");
  k.box(.44,.32,.024,.36,1.34,.26,"screen");
  for(let i=0;i<4;i++){
-   k.box(.075,.06+.045*i,.02,.21+i*.10,1.26+.022*i,.28,i<3?"bag":"gold");
+   k.box(.075,.06+.045*i,.02,.21+i*.10,1.26+.022*i,.28,i<3?"ivory":"gold");
  }
  k.box(.44,.05,.18,.36,.84,.28,"graphite");
  for(let i=0;i<3;i++)k.box(.075,.025,.05,.24+i*.12,.875,.28,"steel");
@@ -1719,5 +1709,10 @@ export function createProductionAsset(id:ProductionAssetId,level=1,matKey?:MatKe
  case "espresso":serviceCounter(k,true);break;
  case "banco-rapido":serviceCounter(k,false);break;
  case "tabellone-turni":shiftBoard(k);break;case "banco-qualifiche":certificateDesk(k);break;case "postazione-tutor":sharedDesk(k,true);break;case "banco-coppie":sharedDesk(k,false);break;case "docente":lectern(k);break;case "lavagna-aula":chalkboard(k);break;case "simulatore":simulator(k);break;case "poltrona":welfareArmchair(k);break;case "divano":welfareSofa(k);break;case "caffe":welfareCoffee(k);break;case "tavolo-mensa":welfareTable(k);break;case "bancone-mensa":welfareCounter(k);break;case "reattore-gmp":gmp(k,n);break;case "bioreattore":singleUse(k,n);break;case "isolatore":isolator(k);break;case "filtro":filterPress(k);break;case "cip":cipSkid(k);break;case "riempimento":fillLine(k,false);break;case "fill-sterile":fillLine(k,true);break;case "lcms":lcms(k,n);break;case "micro":microbiology(k,n);break;case "climatica":climatic(k);break;case "saggi":assay(k,n);break;case "scaffale":warehouseRack(k,n,matKey);break;case "freezer":freezer(k,n);break;case "trasformatore":transformer(k,n);break;case "generatore":generator(k,n);break;case "pw":waterLoop(k,false);break;case "wfi":waterLoop(k,true);break;case "blister":blisterLine(k,n);break;case "astuccio":cartoner(k);break;case "serial":serialization(k);break;case "hvac":airHandler(k,false);break;case "hvacb":airHandler(k,true);break;case "sintetizzatore":synthesizer(k);break;case "toss":toxicology(k);break;case "freezer-campioni":sampleFreezer(k);break;case "monitor-1":patientMonitor(k,n);break;case "letti":patientBed(k,false);break;case "monitor-2":centralMonitor(k,n);break;case "scrivania":k.executive();break;case "sala":meeting(k);break;case "armadietti":lockers(k);break;case "badge":accessStation(k);break;case "gabbia":quarantineCage(k);break;case "registro":lotRegistry(k);break;case "baia":loadingDock(k);break;case "gdp":logger(k);break;case "dossier":dossierArchive(k,n);break;case "brevetti-desk":desk(k,true);break;case "transpallet":palletJack(k);break;case "accettazione":receiving(k);break;case "allarme":temperatureAlarm(k);break;case "ipc":analyticalBench(k,false);break;case "vestizione":gowningBench(k);break;case "archivio-stab":sampleArchive(k,"stability");break;case "banco":analyticalBench(k,true);break;case "pharmacy":dispensing(k,false);break;case "unitdose":dispensing(k,true);break;case "biostat":clinicalOffice(k,true);break;case "pv":clinicalOffice(k,false);break;case "imp":sampleArchive(k,"imp");break;case "tmf":sampleArchive(k,"tmf");break;}
+ // The executive desk receives its inlay before fitting to its floor envelope.
+ const key=id==="micro" ? (["micro1","micro2","micro3"] as const)[n-1]! : id;
+ if(key!=="scrivania" && Object.hasOwn(officeInlays,key)){
+  k.baked("atelier",officeInlays[key as keyof typeof officeInlays]).name="atelier-"+id;
+ }
  return k.finish(id);
 }

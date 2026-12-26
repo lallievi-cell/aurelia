@@ -1,3 +1,12 @@
+## 2026-12-26 — G4b · Strumenti e decorazioni iniziali
+
+Base f2b58be, [G4a pubblicato](https://github.com/lallievi-cell/aurelia/actions/runs/51947318871). [PR del ramo art/g4b-atelier](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fg4b-atelier) · [Verificare il run Pages del merge](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml).
+
+- Priorità aggiornata su richiesta di Luca. Coperti i 15 strumenti di Direzione, Locale pilota e QC e i 33 decori distinti acquistabili nelle tre stanze. [Confronti, file e procedura Blender](ROADMAP_GRAFICA.md#g4b--dotazioni-delle-tre-stanze-iniziali) · [Tavola completa](art/g4b/dopo.webp).
+- Modelli ibridi con nuove parti Blender e stati Three esistenti. Rinnovate le miniature QC e la tavola dei decori. Nessuna modifica alle regole o ai salvataggi.
+- Verificati 461 test, 136 ingombri, typecheck, build dev e Pages e sei viste Chromium con selezione del personale. Resta la prova su telefono fisico. Controllare le sovrapposizioni con la barra HUD a zoom elevato e il costo delle decorazioni in un campus affollato.
+- Ripresa grafica G4c, reattore GMP della Produzione. Verificare prima main e PR concorrenti su productionAssets.ts. Gameplay M5b.1 separato.
+
 ## 2026-12-26 — G4a · Bioreattore della Suite sterile
 
 Base a64f61f, [G3d pubblicato](https://github.com/lallievi-cell/aurelia/actions/runs/51944069550). [PR del ramo art/g4a-bioreattore](https://github.com/lallievi-cell/aurelia/pulls?q=head%3Aart%2Fg4a-bioreattore+is%3Apr) e [Pages su main](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml?query=branch%3Amain). Verificare il deploy del merge prima della ripresa.
