@@ -444,3 +444,30 @@ Il conteggio include le istanze e tutti i simboli di stato. Nella scena di lavor
 Superati 467 test, controllo TypeScript, build dev e Pages locali. Le 136 varianti di ingombro corrispondono al manifesto invariato. Verificare la CI Pages del merge per i percorsi completi di gioco e il rilascio.
 
 Proposta per G4f, passare all'involucro dell'Impianto GMP. Iniziare dal cartello Produzione che può coprire il filtro a 390×844, quindi verificare pareti, vetrate, segnaletica e rotazioni in stanze di misure diverse. Usare la scena completa di G4e prima e dopo. Preservare i percorsi e l'area selezionabile delle macchine. M5b.1 gestionale rimane separato.
+
+## G4f · Impianto GMP, visibilità della stanza
+
+Base ceeb79e. Riprodurre il cartello Produzione sopra filtro e personale nella scena completa di G4e. Spostare il cartello in uno spazio libero durante zoom e rotazione, conservando le priorità. Dare un profilo dedicato alle vetrate, al varco e alle targhe nel campus e in catalogo. Mantenere liberi gli spazi delle decorazioni esistenti, le porte e il pavimento. Verificare livelli, dimensioni, selezione e visibilità dei modelli. Nessuna modifica alle regole o ai salvataggi.
+
+### Risultato del 26 dicembre 2026
+
+[Telefono, prima a sinistra](art/g4f/telefono.webp) · [Desktop, prima in alto](art/g4f/desktop.webp) · [Quattro rotazioni](art/g4f/rotazioni.webp) · [Livello 3, prima in alto](art/g4f/vetrate.webp) · [Anteprima arredata, prima a sinistra](art/g4f/stanza.webp). Catture del gioco con la stessa scena 4×3, sei strumenti e due operatori.
+
+- Rigenerare con `blender -b -t 1 -P tools/blender/plant_window.py` dalla radice con Blender 4.3.2. Aggiungere `-- --save` per aprire il modello locale plant-window.blend in Blender. Due esportazioni identiche di src/tycoon/art/plantWindow.generated.ts. La vetrata a due facce usa 232 triangoli. In roomEnvelope.ts si adatta alla larghezza della campata ed entra nella geometria delle pareti. Il varco ha fasce ambra. roomSignage.ts e interiorDaylight.ts coordinano targa e luce sul pavimento. Le pareti seguono il taglio della camera ai tre livelli.
+- In threeCampus.ts e roomReadability.ts l'etichetta dell'impianto tiene conto degli ingombri proiettati, delle teste degli operatori, dell'area visibile e delle priorità delle altre etichette. Se necessario si sposta sotto i comandi. Dove nessuna posizione è libera può sparire. Verificare anche la continuità in movimento su un campus affollato.
+- `node --experimental-strip-types --test --test-name-pattern G4f scripts/aurelia-interiors.test.mjs` controlla la leggibilità e la geometria a 3×4, 4×3, 5×4 e 6×6, su quattro lati e tre livelli. Le dimensioni extra sono prove geometriche, senza sbloccare il ridimensionamento in partita.
+- Per riprodurre le viste eseguire `npx vite build --config vite.pages.config.ts`, poi `npx vite preview --config vite.pages.config.ts --host 127.0.0.1 --port 4801 --strictPort`. In un altro terminale eseguire `AURELIA_TEST_URL=http://127.0.0.1:4801/aurelia/ PAGES_DIST=dist-pages node scripts/plant-views.mjs test-results/g4f --walls`. Impostare CHROMIUM_PATH se necessario. Per registrare il riferimento usare lo stesso script sulla build di ceeb79e, indicando la sua cartella in PAGES_DIST e servendola sullo stesso URL. Aggiungere `--baseline` soltanto per misurare i vecchi conflitti.
+
+### Verifiche locali
+
+A 1280×800 e 390×844, sulle quattro rotazioni e nella vista di lavoro, il cartello incontrava almeno un ingombro in 10 viste su 10. Ora è visibile e libero in tutte e dieci. Provati anche cambio di stato, inversione della camera, livelli 2 e 3 e selezione di linea, HVAC e banco IPC. Immagini identiche per nove anteprime di strumenti e per le stanze sterile e discovery.
+
+| Scena balanced | Triangoli G4e → G4f | Chiamate di disegno G4e → G4f |
+| --- | ---: | ---: |
+| Desktop panoramica | 193470 → 189226 | 400 → 395 |
+| Desktop lavoro | 352938 → 344894 | 533 → 526 |
+| Telefono simulato lavoro | 361056 → 352904 | 562 → 554 |
+
+Misure di scena in Chromium software. Il JavaScript principale cresce di circa 2,8 kB gzip. Fluidità su dispositivo reale da misurare. Superati 469 test, controllo TypeScript, build dev e Pages locali e confronto delle 136 varianti di ingombro. Verificare il run Pages del merge prima del prossimo incremento.
+
+G4g proposto per gli arredi fissi dell'Impianto, iniziando dal banco e controllando che ogni intervento lasci liberi i percorsi e le posizioni personalizzate. Evitare di duplicare i sei strumenti già completati.

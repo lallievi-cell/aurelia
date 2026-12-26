@@ -372,3 +372,75 @@ test("G4b.1 · projected light is bounded, secondary UVs leave the floor finish 
   assert.equal(disposed,1);
   large.dispose();slab.dispose();geometry.dispose();
 });
+
+import { plantLabelAnchors, placeRoomLabels } from "../src/tycoon/art/roomReadability.ts";
+import { wallSpans, glazedWidth } from "../src/tycoon/engine/wallPlan.ts";
+
+test("G4f · plant activity finds space clear of equipment, staff, HUD and higher-priority labels",()=>{
+ const badge={id:"plant",priority:1,x:195,y:275,width:124,height:31};
+ const safe={x:195,y:335,width:350,height:530};
+ const room={x:195,y:318,width:530,height:428};
+ const blocked=[{x:224,y:250,width:85,height:100},{x:171,y:259,width:50,height:80}];
+ const anchors=plantLabelAnchors(badge,room,safe,blocked);
+ assert.ok(anchors.length>1);
+ assert.deepEqual(anchors[0],{x:195,y:90.5});
+ for(const p of anchors){
+  assert.ok(p.x-62>=20&&p.x+62<=370&&p.y-15.5>=70&&p.y+15.5<=600);
+  for(const b of blocked)assert.ok(Math.abs(p.x-b.x)>=67+b.width/2||Math.abs(p.y-b.y)>=20.5+b.height/2);
+ }
+ const issue={...badge,...anchors[0],id:"issue",priority:3};
+ const placed=placeRoomLabels([{...badge,anchors},issue],390,700);
+ assert.deepEqual(placed.map(p=>p.id),["issue","plant"]);
+ assert.notEqual(placed[1].y,issue.y);
+ assert.deepEqual(plantLabelAnchors(badge,room,safe,[safe]),[]);
+ assert.deepEqual(plantLabelAnchors(badge,{...room,x:-700},safe,[]),[]);
+ assert.deepEqual(plantLabelAnchors(badge,room,{...safe,width:80},[]),[]);
+});
+
+test("G4f · double-sided plant glazing preserves piers, sign band, door clearance and cutaways",()=>{
+ for(const [w,d] of [[3,4],[4,3],[5,4],[6,6]]){
+  for(const side of ["N","E","S","W"]){
+   const width=w*2.4,depth=d*2.4,length=side==="N"||side==="S"?width:depth;
+   const offset=length/2-1.2;
+   for(const level of [1,2,3]){
+    const height=1.65+(level-1)*.32;
+    const shell=createRoomEnvelope({roomType:"plant",width,depth,level,height,online:true,
+      door:{side,offset},windows:true,accent:"#2683a0"});
+    const gs=new Set(),ms=new Set();
+    try{
+     const panes=shell.glazing;
+     assert.ok(panes.length);
+     for(const p of panes){
+      const size=p.side==="N"||p.side==="S"?width:depth;
+      const span=wallSpans(size,p.side===side?offset:undefined).find(s=>s.start<=p.center&&p.center<=s.end);
+      const bay=(span.end-span.start)/Math.ceil((span.end-span.start)/2.4);
+      assert.ok(Math.abs(p.width-glazedWidth(bay)*.92)<1e-6);
+      if(p.side===side)assert.ok(Math.abs(p.center-offset)>DOOR_WIDTH/2+p.width/2);
+      assert.ok(p.sill>.6&&p.head<1.23&&p.mullion===0);
+     }
+     for(const sign of roomSignPlan(width,depth,height,side))assert.ok(sign.y-.09>.936+.344);
+     shell.root.traverse(m=>{
+      if(!m.isMesh)return;
+      gs.add(m.geometry);ms.add(m.material);
+      const box=m.geometry.boundingBox;
+      assert.ok(box.min.z>=-.151&&box.max.z<=.151);
+      assert.ok(m.geometry.attributes.normal.array.every(Number.isFinite));
+     });
+     const wall=shell.root.getObjectByName("envelope-"+side);
+     for(let i=0;i<4;i++){
+      shell.setViewAngle(Math.PI/4+i*Math.PI/2);
+      assert.equal(shell.root.userData.cutaways.length,2);
+      assert.equal(wall.getObjectByName("upper").visible,!shell.root.userData.cutaways.includes(side));
+      assert.ok(wall.getObjectByName("cutaway").visible);
+     }
+     shell.root.updateMatrixWorld(true);
+     for(const dx of [-.61,0,.61]){
+      const ray=new THREE.Raycaster(wall.localToWorld(new THREE.Vector3(offset+dx,.83,-.4)),
+        new THREE.Vector3(0,0,1).transformDirection(wall.matrixWorld),0,.8);
+      assert.equal(ray.intersectObject(wall,true).length,0,"open door");
+     }
+    }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose())}
+   }
+  }
+ }
+});

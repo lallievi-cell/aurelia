@@ -1,12 +1,14 @@
-// G4d/G4e. Add --full to cover all six slots. One furnished plant, two assigned operators, real simulation states.
+// G4d/G4e. Add --full to cover all six slots. --walls also checks rotations,
+// upgrades and the projected activity label. --baseline records old conflicts.
 // Point the preview at a matching Pages build. Camera probes exist only here.
 import {accessCampus} from "./aurelia-access-fixture.mjs";
 import {load} from "./aurelia-test-loader.mjs";
 import {chromium} from "playwright";
 import {mkdir,readdir,readFile,writeFile} from "node:fs/promises";
 import assert from "node:assert/strict";
-const full=process.argv.includes("--full");
-const out=process.argv.slice(2).find(a=>a!=="--full")||(full?"test-results/plant-full":"test-results/plant");
+const walls=process.argv.includes("--walls");
+const full=walls||process.argv.includes("--full");
+const out=process.argv.slice(2).find(a=>!a.startsWith("--"))||(full?"test-results/plant-full":"test-results/plant");
 await mkdir(out,{recursive:true});
 const model=load("src/tycoon/model.ts");
 const ids=["reattore-gmp","filtro","cip"];
@@ -35,7 +37,7 @@ try{
   const p=await b.newPage({viewport:{width,height:mobile?844:800},isMobile:mobile,hasTouch:mobile});
   p.setDefaultTimeout(90000);
   const errors=[];
-  p.on("pageerror",err=>errors.push(err.message));
+  p.on("pageerror",err=>{errors.push(err.message);console.error(err.message)});
   await p.route("https://fonts.**/*",route=>route.abort());
   await p.route("**/assets/index-*.js",async route=>{
     const response=await route.fetch();
@@ -48,7 +50,12 @@ try{
     sessionStorage.setItem("pharma-campus-session-slot","slot-1");
   },working);
   const canvas=p.getByTestId("campus-scene").locator("canvas");
-  for(const [state,game] of Object.entries({working,idle,offline})){
+  const saves={working,idle,offline};
+  if(walls){
+    saves.level2=ok(model.upgradeRoom(idle,plant));
+    saves.level3=ok(model.upgradeRoom(saves.level2,plant));
+  }
+  for(const [state,game] of Object.entries(saves)){
     if(state==="working")await p.goto(url,{waitUntil:"domcontentloaded"});
     else{
       await p.evaluate(g=>localStorage.setItem("aurelia-cdmo-v1",JSON.stringify(g)),game);
@@ -57,18 +64,22 @@ try{
     await canvas.waitFor();
     await p.waitForFunction(()=>window.probe?.renderedFrames>=3);
     const activities=await p.evaluate(ids=>ids.map(id=>window.probe.starterArt.find(a=>a.id===id)?.activity),ids);
-    assert.deepEqual(activities,ids.map((_,i)=>i===0?"idle":i===1?state:state==="offline"?"offline":"idle"));
-    for(const view of state==="idle"?["reverse","idle"]:[state]){
+    assert.deepEqual(activities,ids.map((_,i)=>i===0?"idle":i===1&&state==="working"?"working":state==="offline"?"offline":"idle"));
+    const views=walls&&state==="working"?["wide","east","back","west","working"]:
+      state==="idle"?["reverse","idle"]:[state];
+    for(const view of views){
       const frame=await p.evaluate(({mobile,view,focus})=>{
         const cam=window.probe;
         cam.stopCameraMotion();
         const pos=cam.starterArt.find(a=>a.id===focus).asset.root.getWorldPosition(cam.camTarget.clone());
-        const angle=Math.PI/4+(view==="reverse"?Math.PI:0);
+        const turn={east:1,back:2,reverse:2,west:3}[view]??0;
+        const angle=Math.PI/4+turn*Math.PI/2;
         cam.cameraAngle=angle;
         const r=Math.hypot(26,26);
         cam.camOffset.set(Math.sin(angle)*r,32,Math.cos(angle)*r);
         cam.camTarget.set(pos.x,.83,pos.z);
-        cam.setZoomSpan(mobile?14.7:4);
+        const wide=["wide","east","back","west","level2","level3"].includes(view);
+        cam.setZoomSpan(wide?(mobile?25:14):(mobile?14.7:4));
         cam.updateCameraPosition();
         cam.frameDirty=true;
         return cam.renderedFrames;
@@ -76,10 +87,46 @@ try{
       await p.waitForFunction(f=>window.probe.renderedFrames>f,frame);
       const stats=JSON.parse(await canvas.getAttribute("data-render-stats"));
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth));
+      if(walls&&state==="working"){
+        const badge=await p.evaluate(({plant,ids})=>{
+          const cam=window.probe,el=cam.renderer.domElement;
+          const sprite=cam.roomLabels.find(l=>l.id===plant).sprite;
+          const center=sprite.getWorldPosition(cam.camTarget.clone()).project(cam.camera);
+          const unit=el.clientHeight/cam.currentZoom;
+          const w=sprite.scale.x*unit,h=sprite.scale.y*unit;
+          const x=(1+center.x)*el.clientWidth/2+(.5-sprite.center.x)*w;
+          const y=(1-center.y)*el.clientHeight/2+(sprite.center.y-.5)*h;
+          const conflicts=[];
+          for(const row of cam.starterArt.filter(a=>ids.includes(a.id))){
+            row.asset.root.traverseVisible(node=>{
+              if(!node.isMesh)return;
+              if(!node.boundingBox&&!node.geometry.boundingBox)node.geometry.computeBoundingBox();
+              const bounds=(node.boundingBox||node.geometry.boundingBox).clone().applyMatrix4(node.matrixWorld)
+                .applyMatrix4(cam.camera.matrixWorldInverse.clone().premultiply(cam.camera.projectionMatrix));
+              if((bounds.min.x+1)*el.clientWidth/2<x+w/2&&(bounds.max.x+1)*el.clientWidth/2>x-w/2&&
+                (1-bounds.max.y)*el.clientHeight/2<y+h/2&&(1-bounds.min.y)*el.clientHeight/2>y-h/2)conflicts.push(row.id);
+            });
+          }
+          for(const a of cam.staffAgents){
+            const head=a.rig.head.getWorldPosition(cam.camTarget.clone()).project(cam.camera);
+            if(Math.abs((1+head.x)*el.clientWidth/2-x)<w/2+unit*.25&&Math.abs((1-head.y)*el.clientHeight/2-y)<h/2+unit*.25)conflicts.push(a.id);
+          }
+          const safe=cam.visibleRoomRect();
+          const fits=x-w/2>=safe.left*el.clientWidth&&x+w/2<=safe.right*el.clientWidth&&
+            y-h/2>=safe.top*el.clientHeight&&y+h/2<=safe.bottom*el.clientHeight;
+          return {visible:sprite.visible,fits,x:Math.round(x),y:Math.round(y),conflicts:[...new Set(conflicts)]};
+        },{plant,ids});
+        console.log(width,view,badge);
+        if(!process.argv.includes("--baseline")){
+          assert.ok(badge.visible,view+" activity must remain visible");
+          assert.ok(badge.fits,view+" activity under the HUD");
+          assert.deepEqual(badge.conflicts,[],view+" activity obscures equipment or staff");
+        }
+      }
       await p.screenshot({path:out+"/"+width+"-"+view+".png"});
       console.log(width,view,stats.tier,stats.triangles,stats.calls);
     }
-    if(full||state!=="offline"){
+    if(!state.startsWith("level")&&(full||state!=="offline")){
       const index=full?{working:3,idle:4,offline:5}[state]:state==="working"?1:2;
       const position=await p.evaluate(id=>{
         const cam=window.probe;
