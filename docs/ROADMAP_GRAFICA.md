@@ -64,3 +64,33 @@ Con il server attivo, ripetere i due smoke di .github/workflows/pages.yml e le d
 7. **G9** — profili, LOD e prestazioni misurate su hardware. Verifiche mobile già a ogni pacchetto.
 
 Per riprendere, leggere AGENTS.project.md, DEVELOPMENT_STATUS.md e PIANO_INTEGRAZIONE_V31.md. Verificare main, PR aperte e ultimo deploy. Questo filone affianca M5b.1. Concordare la proprietà di threeCampus.ts e non sovrascrivere cambi concorrenti. Aggiornare qui evidenze e passaggio di consegne prima del merge.
+
+## G1b / G2b · Ingresso, luce e spazi pedonali
+
+Base 8fc75f6. Preservare selezione del terreno, segnaletica, salvataggi, transito e griglia su entrambe le mappe. Solo grafica, nessuna migrazione o regola nuova. L'ingresso deve essere riconoscibile anche in verticale, distinguere il percorso pedonale dall'area edificabile e conservare la visibilità di personale e mobili in Direzione. Confrontare inquadrature fisse su desktop e touch. Restare nei limiti del livello precedente per triangoli e draw dell'ingresso e nei 12 batch per il parco. Confrontare anche il costo della panoramica. Scartare la nuova luce se riduce il contrasto degli interni.
+
+### Confronti G1b / G2b
+
+| Scena | Desktop 1280×800, prima sopra | Telefono 390×844, prima a sinistra |
+|---|---|---|
+| Portineria | [Vista strada](art/g2b/1280-gate.webp) | [Vista strada](art/g2b/390-gate.webp) |
+| Viale | [Arredi](art/g2b/1280-avenue.webp) | [Arredi](art/g2b/390-avenue.webp) |
+| Direzione | [Luce interna](art/g2b/1280-hq.webp) | [Luce interna](art/g2b/390-hq.webp) |
+
+Sorgente modificabile in [campus_gate.py](../tools/blender/campus_gate.py). Il modello di portineria comprende pensilina, stemma in rilievo, vetri, listelli, lettore e supporto dell'insegna. L'insegna resta una texture generata nel browser. La sbarra e le aiuole restano istanze in [exteriorArchitecture.ts](../src/tycoon/art/exteriorArchitecture.ts). Le due esecuzioni di Blender 4.3.2 hanno prodotto lo stesso file TypeScript. La prima prova copriva il vetro laterale con un montante, corretto nel generatore. Conservare il passaggio e la profondità di 1,36 unità fra lotto e carreggiata.
+
+```sh
+blender -b -t 1 -P tools/blender/campus_gate.py -- --save
+node --experimental-strip-types --test scripts/aurelia-starter-art.test.mjs
+npx vite build --config vite.pages.config.ts
+npx vite preview --config vite.pages.config.ts --host 127.0.0.1 --port 4689
+# In un altro terminale con Playwright Chromium disponibile
+node scripts/park-views.mjs test-results/park
+```
+
+L'opzione --save scrive anche campus-gate.blend per ispezione locale. Committare il generatore e gate.generated.ts. La sonda Playwright espone la camera solo nella pagina di test tramite intercettazione del bundle. Se Vite cambia la stringa this.camera.lookAt(this.camTarget), aggiornare la sonda. Per ripetere la base usare lo stesso script sulla build 8fc75f6. Confermare le tre viste anche dopo ogni modifica alla direzione della luce.
+
+- **G1b** — il sole arriva di lato rispetto alla camera iniziale. Regolate luce diffusa e controluce mantenendo invariati risoluzione e intervalli delle ombre. La proiezione dinamica resta limitata all'area costruita. Le ombre di contatto restano attive anche oltre. La Direzione mostra ora ombre leggibili ai piedi degli operatori. Non ancora valutati FPS reali o tutte le condizioni di luce su un campus saturo.
+- **G2b** — [landscape.ts](../src/tycoon/art/landscape.ts) aggiunge giunti e bordi ai marciapiedi, stendardi ai lampioni e ombre sotto panchine, fioriere e pali. Ridotti i segmenti delle piccole sfere di arbusti e fiori. Restano 10 batch per il perimetro e 9 per i giardini iniziali.
+- **Misure** — ingresso isolato senza testo DOM da 4060 a 3198 triangoli, 8 mesh dopo il raggruppamento. In panoramica balanced su Chromium SwiftShader da 165334 a 160750 triangoli e da 455 a 449 chiamate. Primo fotogramma stabile su telefono da 137312 a 133590 triangoli a 232 chiamate. Inquadratura ravvicinata della Direzione su desktop da 189 a 190 chiamate. Nessuna stima di FPS ricavata da questi numeri.
+- **Ripresa** — prossima fase grafica G3a. Sperimentare sul laboratorio pilota una cornice modulare e un accesso riconoscibile dal corridoio. Validare prima la pianta minima e una ampliata, tutte le rotazioni, battente, personaggi, selezione, anteprima e compatibilità di salvataggio. Lasciare libere griglia e visuale interna. Coordinare eventuali interventi in threeCampus.ts con il filone gestionale M5b.1, ancora distinto da questa roadmap.

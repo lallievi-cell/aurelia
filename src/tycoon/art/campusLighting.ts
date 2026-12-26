@@ -4,10 +4,10 @@ import {writeChangedInstance} from "./instanceUpdates.ts";
 
 /** V2.2: presentation-only lighting. Analytic 4-light daylight studio rig with zero PMREM overhead. */
 export const LIGHT_RIG = {
-  sky:"#FFF9EA", ground:"#4C6B5E", hemisphere:.66,
-  sun:"#FFEEC8", sunIntensity:2.72,
+  sky:"#FFF9EA", ground:"#4C6B5E", hemisphere:.82,
+  sun:"#FFEEC8", sunIntensity:2.51,
   fill:"#A8DFDF", fillIntensity:.44,
-  rim:"#D8F1FF", rimIntensity:.36,
+  rim:"#D8F1FF", rimIntensity:.72,
   exposure:1.05,
 } as const;
 
@@ -33,7 +33,7 @@ export function campusShadowFrame(region:ShadowRegion,mapSize:number){
 export function createCampusLighting(scene:THREE.Scene){
   const hemisphere=new THREE.HemisphereLight(LIGHT_RIG.sky,LIGHT_RIG.ground,LIGHT_RIG.hemisphere);
   const sun=new THREE.DirectionalLight(LIGHT_RIG.sun,LIGHT_RIG.sunIntensity);
-  sun.position.set(26,42,21);
+  sun.position.set(26,42,-21);
   const d=42;
   Object.assign(sun.shadow.camera,{left:-d,right:d,top:d,bottom:-d,near:1,far:135});
   sun.shadow.camera.updateProjectionMatrix();
@@ -52,7 +52,7 @@ export function createCampusLighting(scene:THREE.Scene){
     if(currentFrame&&next.x===currentFrame.x&&next.z===currentFrame.z&&next.radius===currentFrame.radius)return;
     currentFrame=next;
     sun.target.position.set(next.x,0,next.z);sun.target.updateMatrixWorld(true);
-    sun.position.set(next.x+26,42,next.z+21);
+    sun.position.set(next.x+26,42,next.z-21);
     const r=next.radius;
     Object.assign(sun.shadow.camera,{left:-r,right:r,top:r,bottom:-r,near:1,far:Math.max(135,2*r+70)});
     sun.shadow.camera.updateProjectionMatrix();dirty=true;

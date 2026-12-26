@@ -1,3 +1,11 @@
+## 2026-12-26 — G1b / G2b · Portineria, luce e spazi pedonali
+
+Base 8fc75f6, [G2a pubblicato con successo](https://github.com/lallievi-cell/aurelia/actions/runs/51870334338). Ramo art/g2b-portineria-viali. Consultare [stato PR](https://github.com/lallievi-cell/aurelia/pulls?q=head%3Aart%2Fg2b-portineria-viali+is%3Apr) e [Pages del merge](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml?query=branch%3Amain) prima di proseguire.
+
+- [Roadmap grafica e sei confronti](ROADMAP_GRAFICA.md#g1b--g2b--ingresso-luce-e-spazi-pedonali). Blender 4.3.2 rigenera il chiosco con pensilina e stemma. Nuovi camminamenti, stendardi, ombre di contatto e luce laterale. Nessun cambiamento a griglia, cataloghi, salvataggi o regole.
+- In locale 451 test passati, typecheck, controllo ingombri, build dev e Pages, riproducibilità Blender, catture su Chromium desktop e touch. Panoramica 160750 triangoli e 449 chiamate. Su telefono fisico restano da misurare fluidità e leggibilità.
+- Prossimo pacchetto grafico G3a, laboratorio pilota e raccordo modulare col corridoio. Verificare pianta ampliata senza tetto, operatori e selezione da quattro angolazioni. Il prossimo pacchetto gestionale resta M5b.1.
+
 ## 2026-12-26 — Grafica G0 / G1a / G2a · Parco, lotti e ombre di contatto
 
 Base main 5dadd7d, [Pages precedente verificato](https://github.com/lallievi-cell/aurelia/actions/runs/51855219868). Ramo art/g2a-parco-blender. [Roadmap grafica e confronti prima/dopo](ROADMAP_GRAFICA.md) con sorgenti, comandi, modifiche e rischi. Questa attività grafica è separata dal gameplay v3.1.
