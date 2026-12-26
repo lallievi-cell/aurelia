@@ -372,3 +372,42 @@ La [sonda](../scripts/bioreactor-views.mjs) affianca tre reattori solo nella sce
 Verifiche locali superate con 465 test, controllo TypeScript, build dev e Pages e 136 ingombri invariati. [Test di regressione](../scripts/aurelia-production-art.test.mjs) per sagoma, dimensioni, stato sui due lati, movimento e costo dei tre livelli. Per il percorso completo di gioco e la pubblicazione controllare la CI Pages del merge.
 
 Proposta per G4d, Filtro pressa e CIP dello stesso impianto. Verificare insieme le sagome, le anteprime, la selezione con personale presente e il costo della scena. Conservare gli identificatori e gli ingombri. Il lavoro gestionale M5b.1 rimane separato.
+
+## G4d · Filtro pressa e CIP
+
+Base 33abdd9. Rendere distinguibili i due strumenti a livello unico nella stessa inquadratura del reattore GMP e nelle rispettive anteprime. Conservare limiti, ingombri, animazioni previste e selezione con personale in stanza. Il CIP resta un supporto passivo in partita, senza un nuovo ciclo da gestire. Verificare anche la mancanza di energia, la ripresa dal salvataggio, il costo grafico e la compatibilità della disposizione esistente. Nessun nuovo acquisto o migrazione.
+
+### Confronti in gioco
+
+- [Impianto in attesa, desktop](art/g4d/desktop.webp) e [impianto al lavoro, telefono emulato](art/g4d/telefono.webp). In alto la base 33abdd9, in basso G4d. I ritagli mantengono scala, orientamento, arredi e personale.
+- [Anteprime di acquisto](art/g4d/catalogo.webp). Sopra la base, sotto G4d. Da sinistra reattore GMP, Filtro pressa e CIP. Il gioco genera le immagini a 240×180 dai modelli. Il PNG del reattore è identico prima e dopo.
+- [Stati e retro](art/g4d/stati.webp). In alto il filtro al lavoro con un operatore. Al centro la vista posteriore a riposo, con ordine invertito. In basso l'energia basta per il reattore, mentre filtro e CIP mostrano la croce rossa.
+
+Il filtro ha sette piastre arancioni, un telaio scuro e la propria console. Il CIP ha due corpi turchesi con gocce in rilievo su entrambi i lati. La spunta del CIP indica disponibilità, le barre del filtro indicano attesa e il triangolo indica lavoro. L'animazione del quadrante CIP rimane disponibile per la posa di lavoro del modello. Il gioco continua a trattarlo come supporto passivo. Stessi ID, prezzi, livelli, ingombri e salvataggi.
+
+### Sorgenti e prove G4d
+
+Il [generatore Blender](../tools/blender/plant.py) esporta [sette parti](../src/tycoon/art/plant.generated.ts) riutilizzabili. [productionAssets.ts](../src/tycoon/art/productionAssets.ts) compone gli strumenti, applica lo stato alle console e riusa la geometria di piastre e corpi gemelli. Due esportazioni con Blender 4.3.2 hanno prodotto file identici. Il generatore controlla l'area dei triangoli dopo l'arrotondamento in millesimi. L'opzione facoltativa `-- --save` salva la tavola dei componenti in plant.blend.
+
+```sh
+blender -b -t 1 --python-exit-code 1 -P tools/blender/plant.py
+node --experimental-strip-types scripts/aurelia-equipment-footprints.mjs
+node --experimental-strip-types --test scripts/aurelia-production-art.test.mjs
+npx vite build --config vite.pages.config.ts
+npx vite preview --config vite.pages.config.ts --host 127.0.0.1 --port 4689
+# In un altro terminale
+node scripts/plant-views.mjs test-results/g4d
+```
+
+La [sonda Chromium](../scripts/plant-views.mjs) parte dal campus di prova con due operatori assegnati. Installa e sposta le macchine con le funzioni del gioco. Carica tre salvataggi di prova per verificare il lavoro dopo il contratto introduttivo, l'attesa con energia e la carenza di energia. Osserva la selezione dello slot dopo clic e tocco, senza forzare pose né rimuovere etichette. Per ripetere il prima, puntare AURELIA_TEST_URL al server della base e PAGES_DIST alla directory del relativo bundle locale.
+
+| Modello | Triangoli prima → dopo | Parti dopo il raggruppamento prima → dopo |
+| --- | ---: | ---: |
+| Filtro pressa | 5 796 → 4 718 | 22 → 15 |
+| CIP | 6 120 → 4 566 | 25 → 19 |
+
+Conteggi con tutti i simboli, incluse le copie istanziate. Nella stessa scena di lavoro Chromium software con profilo balanced, le chiamate di disegno passano da 233 a 212 a 1280×800 e da 272 a 251 a 390×844. Il JavaScript principale cresce di circa 20 kB gzip. Mancano misure di fluidità su telefono fisico.
+
+Superati 466 test locali, controllo TypeScript, build dev e Pages. Il controllo delle 136 varianti di 99 strumenti conferma il manifesto invariato. I [test degli strumenti](../scripts/aurelia-production-art.test.mjs) coprono anche i due simboli di attesa distinti, gli indicatori anteriori e posteriori, la rotazione e il costo dei modelli. Per il percorso completo di gioco e il rilascio, verificare il run Pages del merge.
+
+Proposta per G4e, completare gli strumenti dell'Impianto GMP con Linea di riempimento, HVAC di sala e Banco IPC. La funzione di disegno della linea è condivisa con la Suite sterile. Proteggere la variante sterile con un confronto prima e dopo. Lasciare separato il lavoro gestionale M5b.1.

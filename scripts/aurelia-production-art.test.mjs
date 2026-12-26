@@ -122,7 +122,7 @@ test("all dedicated equipment variants retain triangles, bounds, materials and a
 });
 
 test("equipment console screens respond across working/idle/offline states within material budgets",()=>{
- for(const [id,create] of [["reattore",()=>createStarterAsset("reattore",2)],["hplc",()=>createStarterAsset("hplc",2)],["bioreattore",()=>createProductionAsset("bioreattore",2)],["reattore-gmp",()=>createProductionAsset("reattore-gmp",2)]]){
+ for(const [id,create] of [["reattore",()=>createStarterAsset("reattore",2)],["hplc",()=>createStarterAsset("hplc",2)],["bioreattore",()=>createProductionAsset("bioreattore",2)],["reattore-gmp",()=>createProductionAsset("reattore-gmp",2)],["filtro",()=>createProductionAsset("filtro",1)],["cip",()=>createProductionAsset("cip",1)]]){
   const asset=create();
   try{
    const mats=new Set();
@@ -199,4 +199,37 @@ test("G4c · GMP tiers keep placement, two-sided status and motion below the old
    }
   }finally{asset.dispose()}
  }
+});
+
+test("G4d · plant companions preserve placement, paired signals and independent drive",()=>{
+ const idleSymbols=[];
+ for(const [id,height,oldTriangles,oldParts] of [["filtro",1.34,5796,22],["cip",1.387,6120,25]]){
+  const {asset,stats}=batchEquipment(createProductionAsset(id,1));
+  try{
+   const root=asset.root;
+   let triangles=0;
+   root.traverse(m=>{
+    if(m.isMesh)triangles+=(m.geometry.index?.count??m.geometry.attributes.position.count)/3*(m.isInstancedMesh?m.count:1);
+   });
+   assert.ok(triangles<oldTriangles&&stats.drawParts<oldParts,id+" render budget");
+   const dial=root.getObjectByName("cip-dial");
+   assert.equal(!!dial,id==="cip");
+   const states=["idle","working","offline"];
+   const marks=states.map(key=>root.getObjectByName(id+"-"+key));
+   idleSymbols.push([...marks[0].children[0].geometry.attributes.position.array]);
+   for(const [i,state] of ["idle","offline","working","idle"].entries()){
+    const angle=dial?.rotation.y;
+    asset.pose(state,i+.4);
+    if(dial)assert.equal(angle!==dial.rotation.y,state==="working");
+    assert.deepEqual(marks.map(g=>g.visible),states.map(key=>key===state));
+    const [front,rear]=marks[states.indexOf(state)].children;
+    assert.equal(front.geometry,rear.geometry);
+    assert.ok(front.position.z>0&&rear.position.z<0);
+    const box=new THREE.Box3().setFromObject(root);
+    assert.ok(box.min.distanceTo(new THREE.Vector3(-.825,0,-.57))<.0001);
+    assert.ok(box.max.distanceTo(new THREE.Vector3(.825,height,.57))<.0001);
+   }
+  }finally{asset.dispose()}
+ }
+ assert.notDeepEqual(idleSymbols[0],idleSymbols[1],"available utility must differ from paused press");
 });

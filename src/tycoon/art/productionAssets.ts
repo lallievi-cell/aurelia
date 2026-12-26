@@ -1,3 +1,4 @@
+import { plantStand, plantPanel, pressFin, pressFrame, cipTwin, cipBridge, cipSpin } from "./plant.generated.ts";
 import { gmpBase, gmpDrum, gmpHead, gmpWheel, gmpFins, gmpCrown } from "./gmp.generated.ts";
 import { officeInlays } from "./officeInlays.generated.ts";
 import { atelierGeometry } from "./atelierGeometry.ts";
@@ -271,6 +272,32 @@ class ProductionKit{
    this.box(.065,.142,.03,x,.895,-.287,"gold");
   }
  }
+ plantConsole(id:"filtro"|"cip"){
+  this.baked("plant-stand",plantStand);
+  for(const x of [-.65,.65])for(const z of [-.43,.43]){
+   this.cyl(.084,.065,x,.0325,z,"graphite");
+   this.cyl(.035,.022,x,.211,z,"gold");
+  }
+  const panel=new THREE.Group();
+  panel.position.set(.556,1.007,.064);
+  panel.rotation.x=.62;
+  this.root.add(panel);
+  this.baked("plant-deck",plantPanel,panel);
+  this.box(.32,.147,.019,0,.122,-.119,"screen",panel).rotation.x=-Math.PI/2;
+  this.box(.324,.02,.218,0,.123,.089,"lamp",panel);
+  this.box(.29,.215,.024,.556,.59,-.41,"lamp");
+  this.lamp=this.mat("lamp");
+  this.activityMarks(id,panel,.138,.089,.59,-.426);
+ }
+ cipDial(){
+  const dial=new THREE.Group();
+  dial.name="cip-dial";
+  dial.position.set(-.23,.439,.334);
+  this.root.add(dial);
+  this.rotor=dial;
+  this.baked("cip-spin",cipSpin,dial);
+  this.cyl(.124,.06,-.23,.356,.334,"steel");
+ }
  private activityMarks(prefix:string,panel:THREE.Group,height:number,z:number,rearY:number,rearZ:number){
   const mark=(name:AssetActivity)=>{
    const g=new THREE.Group();
@@ -278,13 +305,16 @@ class ProductionKit{
    this.root.add(g);
    const glyph=()=>{
     const shape=new THREE.Shape();
-    const points=name==="working"?[[-.096,-.093],[.106,0],[-.096,.093]]:
+    // A powered passive utility is available without an active production job.
+    const ready=prefix==="cip"&&name==="idle";
+    const points=ready?[[-.11,.005],[-.068,.047],[-.023,.002],[.066,.091],[.108,.049],[-.023,-.082]]:
+      name==="working"?[[-.096,-.093],[.106,0],[-.096,.093]]:
       name==="idle"?[[-.077,-.077],[-.028,-.077],[-.028,.077],[-.077,.077]]:
       [[-.094,-.058],[-.058,-.094],[0,-.036],[.058,-.094],[.094,-.058],[.036,0],[.094,.058],[.058,.094],[0,.036],[-.058,.094],[-.094,.058],[-.036,0]];
     const contour=points.map(([x,y])=>new THREE.Vector2(x,y));
     shape.setFromPoints(contour);
     const shapes=[shape];
-    if(name==="idle")shapes.push(new THREE.Shape(contour.map(v=>new THREE.Vector2(-v.x,v.y))));
+    if(name==="idle"&&!ready)shapes.push(new THREE.Shape(contour.map(v=>new THREE.Vector2(-v.x,v.y))));
     return new THREE.ShapeGeometry(shapes);
    };
    const tint=name==="offline"?"ivory":"graphite";
@@ -424,36 +454,19 @@ function isolator(k:ProductionKit){
  k.box(.28,.10,.32,-.51,1.69,-.20,"ivory");
 }
 function filterPress(k:ProductionKit){
- k.base(); 
- // Open frame, parallel filter plates, compressed pack and discharge tray.
- for(const x of [-.67,.67])for(const z of [-.37,.37])k.box(.075,1.08,.075,x,.68,z,"steel");
- for(const z of [-.37,.37])for(const y of [.24,1.19])k.box(1.40,.07,.07,0,y,z,"teal");
- k.box(1.40,.07,.73,0,.33,0,"steel");
- for(let i=0;i<8;i++){
-  const x=-.47+i*.116;k.box(.068,.66,.59,x,.80,0,"ivory");k.box(.073,.10,.65,x,1.10,0,"graphite");
- }
- k.box(.13,.74,.66,-.60,.80,0,"teal");k.box(.13,.74,.66,.43,.80,0,"steel");
- k.cyl(.095,.28,.59,.79,0,"steel").rotation.z=Math.PI/2;
- k.cyl(.13,.14,.71,.79,0,"teal").rotation.z=Math.PI/2;
- k.pipe([[-.60,1.17,0],[-.60,1.29,0],[.40,1.29,0],[.40,1.17,0]],.027,"steel");
- k.pipe([[-.60,.47,0],[-.60,.28,0],[.33,.28,0]],.026,"steel");
- k.box(.31,.18,.28,.47,.25,-.28,"teal");k.console(.53,1.19,.25,.30);
+ k.plantConsole("filtro");
+ k.baked("press-frame",pressFrame);
+ for(let i=0;i<7;i++)k.baked("press-fin",pressFin).position.x=-.507+.115*i;
 }
 function cipSkid(k:ProductionKit){
- k.base();
- for(const x of [-.45,.09]){
-  for(const z of [-.13,.13])k.cyl(.034,.22,x,.23,z,"steel");
-  k.cyl(.22,.68,x,.68,-.10,"steel");
-  k.dome(.22,.095,x,1.02,-.10,"steel");k.dome(.22,.08,x,.34,-.10,"steel");
-  k.cyl(.24,.045,x,1.04,-.10,"teal");k.cyl(.045,.15,x,1.15,-.10,"steel");
-  k.box(.065,.30,.028,x,.68,.138,"graphite");
-  k.box(.032,.21,.023,x,.68,.159,"bag");
+ k.plantConsole("cip");
+ k.baked("cip-bridge",cipBridge);
+ for(const x of [-.5,.04]){
+  k.baked("cip-twin",cipTwin).position.set(x,0,-.06);
+  k.cyl(.041,.183,x,1.258,-.06,"steel");
+  k.cyl(.067,.064,x,1.29,-.06,"gold");
  }
- k.pipe([[-.45,1.23,-.10],[-.45,1.36,-.10],[.09,1.36,-.10],[.09,1.23,-.10]],.027,"steel");
- k.pipe([[-.45,.34,-.10],[-.45,.26,.27],[.26,.26,.27],[.26,.46,.27]],.025,"steel");
- k.box(.28,.22,.33,.31,.31,.25,"teal");k.cyl(.10,.12,.31,.34,.45,"steel").rotation.x=Math.PI/2;
- k.box(.28,.69,.36,.61,.49,-.16,"ivory");k.console(.61,1.02,-.15,.29);
- k.drive(.31,.51,.25);
+ k.cipDial();
 }
 function fillLine(k:ProductionKit,aseptic:boolean){
  k.base(1.70,1.12);
