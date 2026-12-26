@@ -40,11 +40,16 @@ function GearFacts({item}:{item:GearDef}){
     </span>
   </div>;
 }
+// Baked with scripts/qc-catalog.mjs from the same Three.js level-one models.
+// Load individual image URLs on demand without creating a catalog GPU context.
+const qcPhotos=import.meta.glob<string>("../tycoon/art/qc-catalog/*.png",{eager:true,query:"?url",import:"default"});
 function GearPreview({id,name}:{id:string;name:string}){
  const host=useRef<HTMLDivElement>(null);
  const [src,setSrc]=useState<string|undefined>();
  const [state,setState]=useState<"loading"|"ready"|"unavailable">("loading");
  useEffect(()=>{
+  const photo=qcPhotos["../tycoon/art/qc-catalog/"+id+".png"];
+  if(photo){setSrc(photo);setState("ready");return;}
   let active=true,started=false;
   setSrc(undefined);setState("loading");
   const load=()=>{

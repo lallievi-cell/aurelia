@@ -21,7 +21,7 @@ import { StaffGlbLayer } from "@/tycoon/art/staffGlb";
 import { staffDetail } from "@/tycoon/art/staffDetail";
 import { createStaffRig,poseStaffRig,poseSeatedStaff,applyStaffExpression,applyStaffReaction,captureStaffPose,blendStaffPose,staffSeed,type StaffRig,type StaffPoseSnapshot } from "@/tycoon/art/staffRig";
 import { createRoomSelection, placeRoomLabels, visibleRoomHit } from "@/tycoon/art/roomReadability";
-import { pilotStripe } from "./art/pilotStripe";
+import { pilotStripe, qualityBorder } from "./art/pilotStripe";
 import { createRoomEnvelope, WALL_THICKNESS, type RoomEnvelope } from "@/tycoon/art/roomEnvelope";
 import { corridorModules, createCorridorArchitecture } from "@/tycoon/art/corridorArchitecture";
 import { exteriorSitePlan, createEntrance, createParking, createUtilityYard } from "@/tycoon/art/exteriorArchitecture";
@@ -2247,6 +2247,7 @@ export class ThreeCampus {
     roomRoot.add(floorMesh);
     // The full room is registered once below: equipment and visible walls can select it.
 
+    if(room.type==="qc"&&this.overlayMode==="normal")roomRoot.add(qualityBorder(roomW,roomD,smartDoor.exists?smartDoor.wall:undefined));
     // Hazard / Dock Perimeter Warning Strip
     if(room.type==="pilot"){
       if(this.overlayMode==="normal")roomRoot.add(pilotStripe(roomW,roomD,smartDoor.exists?smartDoor.wall:undefined));

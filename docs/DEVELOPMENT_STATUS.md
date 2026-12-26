@@ -1,3 +1,11 @@
+## 2026-12-26 — G3d · Controllo qualità e correzione della Direzione
+
+Base cd50318, [G3b–G3c online](https://github.com/lallievi-cell/aurelia/actions/runs/51916143258). [PR di G3d](https://github.com/lallievi-cell/aurelia/pulls?q=head%3Aart%2Fg3d-qc+is%3Apr) e [Pages su main](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml?query=branch%3Amain). Verificare sempre l'esito del deploy relativo al merge prima di riprendere.
+
+- [Confronti e istruzioni di ripresa](ROADMAP_GRAFICA.md#g3d--controllo-qualità-e-pareti-della-direzione). Sistemati targa, stemma e bacheca, vetrate QC e nuovi banchi Blender per bilancia e HPLC. Le sette miniature QC in AureliaCatalog sono render anticipati dei modelli, da rigenerare con scripts/qc-catalog.mjs quando cambiano gli asset. Nessuna migrazione o regola nuova.
+- Passati 458 test, typecheck, build dev e Pages locale, controllo di 136 ingombri. Selezionato il QA 8 volte su 8 fra desktop e verticale. Seconda bilancia verificata con addebito singolo. [#227](https://github.com/lallievi-cell/aurelia/issues/227) migliorata in Chromium software, ancora da confermare su dispositivo reale.
+- Prossimo confronto G4, bioreattore nei tre livelli e nei tre stati. Evitare conflitti con il lavoro gestionale M5b.1.
+
 ## 2026-12-26 — G3b e G3c · Corridoi e Direzione
 
 Base 2b43c6d, [G3a pubblicato](https://github.com/lallievi-cell/aurelia/actions/runs/51912430266). [PR per il ramo art/g3bc-corridoi-direzione](https://github.com/lallievi-cell/aurelia/pulls?q=head%3Aart%2Fg3bc-corridoi-direzione+is%3Apr) e [Pages su main](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml?query=branch%3Amain). Verificare sempre il deploy del merge prima di riprendere.

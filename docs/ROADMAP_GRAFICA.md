@@ -56,7 +56,7 @@ Con il server attivo, ripetere i due smoke di .github/workflows/pages.yml e le d
 ## Sequenza grafica · stato al 26 dicembre
 
 1. **G1b e G2b** — pubblicati. Ingresso, viale, fondazione e ombre delle sedute. Confrontare interni, esterni e zoom ravvicinato. Eliminare eventuali dettagli che nascondono porte e operatori.
-2. **G3** — pilota G3a, corridoi G3b, Direzione G3c. Proseguire con QC G3d. Verificare pianta libera, rotazioni e passaggio di livello senza tetto visibile.
+2. **G3** — pilota G3a, corridoi G3b, Direzione G3c. QC G3d e correzione della parete HQ. Ripresa con G4. Verificare pianta libera, rotazioni e passaggio di livello senza tetto visibile.
 3. **G4** — partire dal bioreattore, verificare i tre livelli, macchina ferma, attiva e guasta. Solo dopo il confronto estendere alle altre famiglie. Aggiornare ingombri e anteprime.
 4. **G5** — oggetti e decori, ombre di appoggio e posizionamento libero.
 5. **G6–G7** — corpi e abiti del cast, pose in movimento e interazioni con strumenti e arredi. Preservare selezione e animazioni.
@@ -164,4 +164,46 @@ node scripts/hq-views.mjs test-results/hq
 
 La [sonda](../scripts/hq-views.mjs) crea una partita locale in pausa su Sintesi, acquisisce la visuale iniziale e quattro rotazioni e seleziona l'operatore da testa con mouse o tocco. Per riprodurre le immagini precedenti copiare la stessa sonda sul commit 2b43c6d. Se cambia la minificazione di Vite, verificare l'intercettazione di lookAt. Il codice di prova resta fuori dal gioco.
 
-**Ripresa G3d**. Controllo qualità con profilo cromatico proprio, due banchi affiancati, raccordo al corridoio e anteprima arredata. Confrontare prima e dopo sulle due risoluzioni e verificare la pianta minima e ampliata. Evitare sostituzioni globali delle altre stanze. Il filone gameplay M5b.1 resta separato.
+**Obiettivo G3d prima della revisione**. Controllo qualità con profilo cromatico proprio, due banchi affiancati, raccordo al corridoio e anteprima arredata. Confrontare prima e dopo sulle due risoluzioni e verificare la pianta minima e ampliata. Evitare sostituzioni globali delle altre stanze. Il filone gameplay M5b.1 resta separato.
+
+## G3d · Controllo qualità e pareti della Direzione
+
+Decisione del 26 dicembre. Correggere la targa coperta dai listelli e la bacheca sopra la finestra nella Direzione. Nel QC distinguere bilancia e HPLC anche in anteprima e lasciare libera la porta del reparto. Nessuna modifica alle regole, alle pose salvate o ai prezzi. Confrontare con cd50318, verificare gli ingombri, le quattro rotazioni e l'acquisto del secondo banco desktop e mobile. Misurare il comportamento del catalogo relativo alla segnalazione #227.
+
+### Confronti riproducibili
+
+| Inquadratura | Catture sulla stessa partita |
+|---|---|
+| Direzione, dettaglio della parete nord | [Prima sopra, dopo sotto](art/g3d/direzione.webp) |
+| QC 4×3, bilancia e HPLC, desktop | [Prima sopra, dopo sotto](art/g3d/qc-desktop.webp) |
+| QC 4×3 in verticale | [Prima a sinistra, dopo a destra](art/g3d/qc-mobile.webp) |
+| Anteprima arredata 2×2 nel catalogo | [Prima a sinistra, dopo a destra](art/g3d/catalogo.png) |
+
+**Difetto indicato da Luca.** In Direzione il vetro occupava il 78,5% del modulo mentre il piano delle decorazioni ne riservava il 64%. I listelli dello stemma e la fascia della targa si intersecavano. Ora [wallPlan](../src/tycoon/engine/wallPlan.ts), [decorPlan](../src/tycoon/engine/decorPlan.ts) e [roomEnvelope](../src/tycoon/art/roomEnvelope.ts) condividono la misura dei vetri standard. La parete HQ ha un campo più basso per lo stemma, profili contenuti nel modulo e una fascia libera per la [targa](../src/tycoon/art/roomSignage.ts). Il pannello pilota mantiene la propria sagoma. Il test G3d in aurelia-starter-art.test.mjs proietta raggi sui supporti reali di targhe, bacheche e orologi per tre livelli e quattro lati della porta in HQ e QC.
+
+**QC.** [Generatore](../tools/blender/qc.py) e [dati](../src/tycoon/art/qc.generated.ts) per il banco con cassettiera e spalla laterale (760 triangoli), e per il serramento a doppio vetro (280 triangoli). [starterAssets](../src/tycoon/art/starterAssets.ts) usa il basamento per bilancia e HPLC, mantenendo strumenti, livelli, display e spie. Profilo in blu cobalto con riferimenti ambra. Il [bordo](../src/tycoon/art/pilotStripe.ts) evita il lato di ingresso, è nascosto negli overlay diagnostici e compare anche nella [miniatura](../src/tycoon/art/roomPreviewAsset.ts). Nessuna nuova voce da acquistare. Manifesto dei 136 ingombri verificato senza rigenerazione.
+
+**Prestazioni.** Nella prima diagonale 4×3 a 1280×800 il renderer balanced passa da 162.214 a 150.562 triangoli e da 275 a 257 chiamate. A 390×844 da 175.372 a 163.720 triangoli e da 346 a 328 chiamate. Sono misure di scena in Chromium SwiftShader, non FPS.
+
+**[Segnalazione 227](https://github.com/lallievi-cell/aurelia/issues/227).** Le sette immagini 240×180 del catalogo QC sono render di livello 1 eseguiti in anticipo con la funzione catalogPreview del gioco. [AureliaCatalog](../src/components/AureliaCatalog.tsx) carica gli URL con hash di Vite e conserva il percorso dinamico per gli altri oggetti. Le immagini vanno rigenerate quando cambiano modelli, camera o illuminazione delle miniature. Il banco sulla mappa rimane 3D e interattivo. Prova mirata in Chromium software a 1366×768 su QC 4×3 con QA, primo lotto e tecnologie di prova, preparando la seconda bilancia come nella sezione qc-capacity-dossier di aurelia-browser-smoke.mjs. Il clic su install-gear-bilancia, dopo il caricamento della miniatura, ha impiegato 0,38 s contro 15–26 s osservati in precedenza. Dal clic sullo slot al piazzamento manuale aperto 5,34 s, addebito singolo di 12.000 alla conferma. Un campione locale, con carico variabile. Verificare su telefono reale prima di chiudere la segnalazione.
+
+### Rigenerazione e passaggio di consegne
+
+Eseguire con Blender 4.3.2 e Node 22 con supporto TypeScript o Node 24. Aggiungere -- --save al comando Blender per avere il file locale qc.blend. Due esportazioni provate con lo stesso risultato. Avviare il server dal medesimo checkout della build.
+
+```sh
+blender -b -t 1 -P tools/blender/qc.py
+node --experimental-strip-types scripts/aurelia-equipment-footprints.mjs
+npx vite build --config vite.pages.config.ts
+npx vite preview --config vite.pages.config.ts --host 127.0.0.1 --port 4689
+# In un altro terminale
+node --experimental-strip-types scripts/qc-catalog.mjs
+# Ricostruire il bundle dopo ogni modifica ai PNG
+npx vite build --config vite.pages.config.ts
+node scripts/office-detail.mjs test-results/hq-detail
+node scripts/qc-views.mjs test-results/qc
+```
+
+Per riprodurre le immagini precedenti usare le due sonde con la build cd50318. La sonda QC affianca i due banchi con pose legali, assegna un QA e verifica l'identità selezionata. Per la miniatura aprire Costruisci → Stanza e controllare room-thumbnail-qc. La sonda non modifica i dati del giocatore.
+
+**Ripresa G4.** Primo confronto sul bioreattore nei tre livelli e negli stati fermo, attivo e guasto. Prima verificare il deploy di G3d, le modifiche concorrenti ed eventuali riscontri reali sulla segnalazione 227. Il filone gestionale M5b.1 rimane separato.

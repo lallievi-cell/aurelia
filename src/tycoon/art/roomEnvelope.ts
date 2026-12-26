@@ -2,11 +2,17 @@ import * as THREE from "three";
 import { prepareInsert, wallBuilder, wallFinish } from "./wallBatch.ts";
 
 import { roomCharacter, characterDetails, createCharacterBatch } from "./roomCharacter.ts";
-import { SHELL_SIDES, DOOR_WIDTH, WALL_THICKNESS, wallSpans, type RoomSide, type ShellDoor } from "../engine/wallPlan.ts";
+import { glazedWidth, SHELL_SIDES, DOOR_WIDTH, WALL_THICKNESS, wallSpans, type RoomSide, type ShellDoor } from "../engine/wallPlan.ts";
 export { SHELL_SIDES, DOOR_WIDTH, WALL_THICKNESS, wallSpans, type RoomSide, type ShellDoor } from "../engine/wallPlan.ts";
 import { pilotWindow } from "./pilotWindow.generated.ts";
 import { emblem } from "./direzione.generated.ts";
-const relief=prepareInsert(emblem);
+import { qcGlass } from "./qc.generated.ts";
+// Keep the entire HQ relief below the sign band, even on a level-one wall.
+const relief=prepareInsert({...emblem,xyz:emblem.xyz.map((v,i)=>i%3===1?v*.76:v)});
+const assayPanel=prepareInsert({
+  ...qcGlass,xyz:qcGlass.index.flatMap(i=>qcGlass.xyz.slice(3*i,3*i+3)),
+  index:qcGlass.index.map((_,i)=>i)
+});
 const observationPanel=prepareInsert(pilotWindow);
 const FLOOR=.16;
 const NORMAL:Record<RoomSide,readonly [number,number]>={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]};
@@ -24,11 +30,11 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
   const root=new THREE.Group();root.name="aurelia-room-envelope";
   const {box,insert,flush}=wallBuilder();
   const pilot=o.roomType==="pilot";
-  const office=o.roomType==="hq",fitted=office||pilot;
+  const office=o.roomType==="hq",qc=o.roomType==="qc",fitted=office||pilot||qc;
   const walnut=wallFinish("#81442D"),aqua=wallFinish("#8EDAD2"),reflection=wallFinish("#C4E9DE");
-  const petrol=wallFinish(office?"#183E40":"#164851"),brass=wallFinish("#FFC161"),light=wallFinish("#E2FFF8");
+  const petrol=wallFinish(office?"#183E40":qc?"#1D385E":"#164851"),brass=wallFinish("#FFC161"),light=wallFinish("#E2FFF8");
   const profile=roomCharacter(o.roomType??"");
-  const panel=wallFinish(profile?.panel??"#EAE7DA"),base=wallFinish(profile?.base??"#9DAEA5"),trim=wallFinish(o.accent),cap=wallFinish("#C8C5B6",.58),frame=wallFinish(profile?.frame??"#526966",.48),glass=wallFinish(profile?.glass??"#84C5CE",.14),inner=wallFinish("#C3D7CD"),status=wallFinish(o.online?"#399278":"#B34B43");
+  const panel=wallFinish(qc?"#E2EDF5":profile?.panel??"#EAE7DA"),base=wallFinish(qc?"#527CAE":profile?.base??"#9DAEA5"),trim=wallFinish(o.accent),cap=wallFinish("#C8C5B6",.58),frame=wallFinish(profile?.frame??"#526966",.48),glass=wallFinish(profile?.glass??"#84C5CE",.14),inner=wallFinish("#C3D7CD"),status=wallFinish(o.online?"#399278":"#B34B43");
   // Inlaid metal edging uses the same opaque batch as the panel. It is
   // attached to the wall's upper group, including on the camera-facing side.
   const level=o.level??1;
@@ -68,11 +74,21 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
         const shield=office&&side==="N"&&j===0&&offset===undefined&&bays>=2&&bw>=1.55&&H>=1.52;
         if(profile&&!shield)details.push(...characterDetails(profile,bw,H,window,o.accent).map(p=>({...p,center:bx,inside})));
         if(shield){
-          box(high,bw,H-baseH,T,bx,(H+baseH)/2,0,walnut,0);
-          insert(high,frame.roughness,relief,bx,.935,Math.min(1.69,bw*.82));
+          const shieldWidth=glazedWidth(bw);
+          box(high,bw,H-baseH,T,bx,(H+baseH)/2,0,panel,0);
+          insert(high,frame.roughness,relief,bx,.874,shieldWidth);
           for(const k of [-1,1]){
-            box(high,.082,H-baseH,.036,bx+k*(bw/2-.133),(H+baseH)/2,.095,brass,0);
+            box(high,.042,.774,.036,bx+k*(shieldWidth/2-.021),.874,.098,brass,0);
           }
+        }else if(window&&qc){
+          const pane=glazedWidth(bw),flank=(bw-pane*.93)/2;
+          box(high,bw,.413,T,bx,.4465,0,panel,0);
+          box(high,bw,H-1.233,T,bx,(H+1.233)/2,0,panel,0);
+          for(const k of [-1,1])box(high,flank,.58,T,bx+k*(bw-flank)/2,.943,0,panel,0);
+          insert(high,frame.roughness,assayPanel,bx,.943,pane);
+          // Amber indices under the windows share the bench's color coding.
+          box(high,pane,.054,.052,bx,.596,inside*.102,petrol,0);
+          for(const k of [-1,0,1])box(high,.065,.044,.014,bx+k*.105,.596,inside*.137,brass,0);
         }else if(window&&pilot){
           // The aperture fits inside the bevel. Leave both glass faces exposed.
           const pane=bw*.76,flank=(bw-pane*.914)/2;
@@ -85,7 +101,7 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
             for(const sign of [-1,1])box(high,bw*.32,.055,.018,bx+sign*bw*.177,H-.49,inside*.117,light,0);
           }
         }else if(window){
-          const sill=.65,head=Math.min(H-.20,1.30),winH=head-sill,winW=bw*(office?.785:.64),flank=(bw-winW)/2;
+          const sill=.65,head=Math.min(H-.20,office?1.215:1.30),winH=head-sill,winW=glazedWidth(bw),flank=(bw-winW)/2;
           box(high,bw,sill-baseH,T,bx,(sill+baseH)/2,0,panel,0);
           box(high,bw,H-head,T,bx,(H+head)/2,0,panel,0);
           for(const k of [-1,1])box(high,flank,winH,T,bx+k*(winW+flank)/2,(sill+head)/2,0,panel,0);
