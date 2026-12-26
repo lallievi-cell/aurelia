@@ -1,3 +1,4 @@
+import { skirt, vessel, deck } from "./bioreactor.generated.ts";
 import { studio } from "./direzione.generated.ts";
 import * as THREE from "three";
 import { WELFARE_SEAT_TOP } from "./staffSeat.ts";
@@ -123,6 +124,7 @@ class ProductionKit{
  private lamp?:THREE.MeshStandardMaterial;
  private screen?:THREE.MeshStandardMaterial;
  private rotor?:THREE.Group;
+ private indicators?:Record<AssetActivity,THREE.Group>;
  private mat(key:Finish){
   let m=this.mats.get(key);
   if(!m){
@@ -168,21 +170,24 @@ class ProductionKit{
   for(const dx of [-.08,0,.08])this.box(.037,.024,.021,x+dx,y-.08,z+.115,"steel");
   this.status(x+w*.28,y-.08,z+.117);
  }
- executive(){
-  this.mesh(this.root,"studio",()=>{
+ baked(key:string,data:typeof studio,parent:THREE.Object3D=this.root){
+  return this.mesh(parent,key,()=>{
    const geo=new THREE.BufferGeometry();
-   const palette=studio.palette.map(c=>new THREE.Color("#"+c));
-   const positions=new Float32Array(studio.index.length*3);
+   const palette=data.palette.map(c=>new THREE.Color("#"+c));
+   const positions=new Float32Array(data.index.length*3);
    const colors=new Float32Array(positions.length);
-   for(const [i,v] of studio.index.entries()){
-    for(let j=0;j<3;j++)positions[i*3+j]=studio.xyz[v*3+j]!/1000;
-    palette[studio.paint[Math.floor(i/3)]!]!.toArray(colors,i*3);
+   for(const [i,v] of data.index.entries()){
+    for(let j=0;j<3;j++)positions[i*3+j]=data.xyz[v*3+j]!/1000;
+    palette[data.paint[Math.floor(i/3)]!]!.toArray(colors,i*3);
    }
    geo.setAttribute("position",new THREE.BufferAttribute(positions,3));
    geo.setAttribute("color",new THREE.BufferAttribute(colors,3));
    geo.computeVertexNormals();
    return geo;
   },"studio",0,0,0);
+ }
+ executive(){
+  this.baked("studio",studio);
   // Keep the live display, activity lamp and accessible station facing +Z.
   this.box(.31,.03,.175,.125,.807,-.287,"graphite");
   this.box(.083,.225,.064,.125,.919,-.327,"gold");
@@ -219,11 +224,72 @@ class ProductionKit{
   this.cyl(.095,.17,0,0,0,"teal",p);
   this.box(.18,.035,.055,0,.099,0,"gold",p);
  }
+ // Rounded trim without a full sphere at each joint.
+ trimCurve(key:string,points:[number,number,number][],radius:number,finish:Finish){
+  const vertices=points.map(p=>new THREE.Vector3(...p));
+  const path=new THREE.CurvePath<THREE.Vector3>();
+  let start=vertices[0]!;
+  for(let i=1;i<vertices.length-1;i++){
+   const corner=vertices[i]!;
+   const arcStart=corner.clone().lerp(vertices[i-1]!,.26);
+   const arcEnd=corner.clone().lerp(vertices[i+1]!,.26);
+   path.add(new THREE.LineCurve3(start,arcStart));
+   path.add(new THREE.QuadraticBezierCurve3(arcStart,corner,arcEnd));
+   start=arcEnd;
+  }
+  path.add(new THREE.LineCurve3(start,vertices.at(-1)!));
+  this.mesh(this.root,key,()=>new THREE.TubeGeometry(path,15,radius,7,false),finish,0,0,0);
+ }
+ // The same raised symbol on the deck and rear panel is readable without color.
+ bioControls(height:number){
+  const panel=new THREE.Group();
+  panel.position.set(.505,height,-.045);
+  panel.rotation.x=.52;
+  this.root.add(panel);
+  this.baked("deck",deck,panel);
+  this.box(.366,.195,.024,0,.104,-.139,"screen",panel).rotation.x=-Math.PI/2;
+  this.box(.348,.027,.227,0,.105,.106,"lamp",panel);
+  this.lamp=this.mat("lamp");
+  this.box(.294,.195,.025,.505,.646,-.417,"lamp");
+  const mark=(name:AssetActivity)=>{
+   const g=new THREE.Group();
+   g.name="bio-"+name;
+   this.root.add(g);
+   const glyph=()=>{
+    const shape=new THREE.Shape();
+    const points=name==="working"?[[-.096,-.093],[.106,0],[-.096,.093]]:
+      name==="idle"?[[-.077,-.077],[-.028,-.077],[-.028,.077],[-.077,.077]]:
+      [[-.094,-.058],[-.058,-.094],[0,-.036],[.058,-.094],[.094,-.058],[.036,0],[.094,.058],[.058,.094],[0,.036],[-.058,.094],[-.094,.058],[-.036,0]];
+    const contour=points.map(([x,y])=>new THREE.Vector2(x,y));
+    shape.setFromPoints(contour);
+    const shapes=[shape];
+    if(name==="idle")shapes.push(new THREE.Shape(contour.map(v=>new THREE.Vector2(-v.x,v.y))));
+    return new THREE.ShapeGeometry(shapes);
+   };
+   const tint=name==="offline"?"ivory":"graphite";
+   const front=this.mesh(g,"bio-symbol-"+name,glyph,tint,0,.122,.106);
+   front.position.applyEuler(panel.rotation).add(panel.position);
+   front.rotation.x=panel.rotation.x-Math.PI/2;
+   const rear=this.mesh(g,"bio-symbol-"+name,glyph,tint,.505,.646,-.433);
+   rear.rotation.y=Math.PI;
+   rear.scale.setScalar(.85);
+   front.castShadow=rear.castShadow=false;
+   return g;
+  };
+  const idle=mark("idle"),working=mark("working"),offline=mark("offline");
+  this.indicators={idle,working,offline};
+  working.visible=offline.visible=false;
+ }
  finish(id:ProductionAssetId):StarterAsset{
   this.root.name="aurelia-production-"+id;
   this.root.userData={assetId:id};
   const pose=(activity:AssetActivity,t:number)=>{
    if(this.disposed)return;
+   if(this.indicators){
+    this.indicators.idle.visible=activity==="idle";
+    this.indicators.working.visible=activity==="working";
+    this.indicators.offline.visible=activity==="offline";
+   }
    if(this.lamp){
     const pulse=.78+.18*Math.sin((Number.isFinite(t)?t:0)*4.5);
     this.lamp.color.set(activity==="working"?"#3BE8A8":activity==="offline"?"#B34B43":"#8DA49B");
@@ -262,24 +328,43 @@ function gmp(k:ProductionKit,level:number){
  if(level>=3){k.box(.29,.22,.21,.53,.54,.31,"teal");k.box(.22,.045,.024,.53,.57,.43,"screen");}
 }
 function singleUse(k:ProductionKit,level:number){
- k.base();const x=-.25,r=.31+.025*(level-1),h=.79+.1*(level-1);
- const y=.43+h/2;
- // Rigid support and translucent-looking disposable vessel with visible seam/rim.
- k.cyl(r+.08,.19,x,.26,0,"graphite");
- k.cyl(r+.06,.13,x,.39,0,"teal");
- k.cyl(r,h,x,y,0,"bag");k.dome(r,.11,x,.43+h,0,"bag");
- for(const dx of [-r-.038,r+.038])for(const z of [-.24,.24])k.box(.052,h+.22,.052,x+dx,.44+h/2,z,"steel");
- k.cyl(r+.065,.08,x,.43+h+.075,0,"teal");
- k.box(.046,h*.78,.028,x,y,r+.008,"ivory");
- for(const dx of [-.14,.14]){k.cyl(.035,.13,x+dx,.43+h+.17,.04,"steel");}
- k.pipe([[x-.14,.43+h+.23,.04],[x-.14,.43+h+.28,.04],[.36,.43+h+.28,.04],[.36,.82,.04]],.022,"gold");
- k.pipe([[x+.14,.43+h+.23,.04],[x+.14,.43+h+.24,.18],[.56,.43+h+.24,.18],[.56,.69,.18]],.019,"teal");
- k.box(.43,.94,.46,.54,.65,-.13,"ivory");
- k.console(.54,1.20,-.11);
- for(const yy of [.40,.57,.74]){k.box(.29,.10,.045,.54,yy,.128,"teal");k.cyl(.045,.035,.54,yy,.17,"steel").rotation.x=Math.PI/2;}
- k.drive(x,.43+h+.22,-.16);
- if(level>=2)k.box(.30,.19,.32,.51,.28,.34,"graphite");
- if(level>=3){k.cyl(.073,.35,.74,.50,-.34,"bag");k.pipe([[.74,.68,-.34],[.65,.84,-.34],[.65,.84,-.12]],.019,"gold");}
+ const n=level-1,x=-.307,r=1+.073*n,top=1.22+.1*n;
+ k.baked("skirt",skirt);
+ const body=k.baked("vessel",vessel);
+ // The pedestal stays on the floor while the top follows the level-specific drive.
+ body.scale.set(r,1+.1*n/1.148,r);
+ body.position.set(x,.205*(1-body.scale.y),0);
+ k.cyl(.15,.081,x,top+.138,0,"graphite");
+ k.drive(x,top+.22,0);
+ k.cyl(.156,.047,x,top+.153,0,"lamp");
+ // Paired trim arcs and distinct silhouettes, including from the back.
+ if(level>=2){
+  k.cyl(.332*r,.069,x,.884+.055*n,0,"gold");
+  k.cyl(.334*r,.025,x,.848+.055*n,0,"graphite");
+  k.trimCurve("handle",[[x-.33,top-.24,-.085],[x-.439,top-.24,-.085],[x-.439,.51,-.085],[x-.32,.51,-.085]],.036,"steel");
+ }
+ if(level===3){
+  k.cyl(.404,.093,x,top+.022,0,"gold");
+  k.cyl(.234,.048,x,top+.092,0,"teal");
+  for(const z of [-.24,.24]){
+   k.cyl(.069,.484,x-.339,.791,z,"teal");
+   k.cyl(.074,.064,x-.339,1.052,z,"gold");
+  }
+ }
+ // The level pips remain visible from above, even with a paused camera.
+ for(let i=0;i<level;i++){
+  const px=.494+(i-n/2)*.108;
+  k.box(.081,.043,.144,px,.224,.403,"gold");
+ }
+ const panelHeight=1.009+n*.058;
+ k.box(.224,.244+n*.058,.226,.505,.927+n*.029,-.096,"graphite");
+ for(const y of [.437,.606,.775]){
+  k.box(.29,.103,.04,.505,y,.255,"teal");
+  k.cyl(.038,.03,.424,y,.285,"steel").rotation.x=Math.PI/2;
+ }
+ k.trimCurve("arch",[[x+.15,top+.05,-.141],[x+.15,top+.164,-.141],[.073,top+.164,-.141],[.257,top+.065,-.141],[.341,panelHeight,-.141]],.028,"gold");
+ k.trimCurve("link",[[x+.26,.493,.16],[.159,.493,.16],[.159,.72,.16],[.324,.72,.16]],.034,"steel");
+ k.bioControls(panelHeight);
 }
 function isolator(k:ProductionKit){
  k.base(1.70,1.12);

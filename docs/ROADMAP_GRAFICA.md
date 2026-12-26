@@ -207,3 +207,38 @@ node scripts/qc-views.mjs test-results/qc
 Per riprodurre le immagini precedenti usare le due sonde con la build cd50318. La sonda QC affianca i due banchi con pose legali, assegna un QA e verifica l'identità selezionata. Per la miniatura aprire Costruisci → Stanza e controllare room-thumbnail-qc. La sonda non modifica i dati del giocatore.
 
 **Ripresa G4.** Primo confronto sul bioreattore nei tre livelli e negli stati fermo, attivo e guasto. Prima verificare il deploy di G3d, le modifiche concorrenti ed eventuali riscontri reali sulla segnalazione 227. Il filone gestionale M5b.1 rimane separato.
+
+## G4a · Bioreattore della Suite sterile
+
+Base a64f61f, G3d pubblicato. Il giocatore deve distinguere livello e attività della macchina a distanza di gioco. Solo grafica per bioreattore. Preservare costo, ingombri, livelli, rotazione, salvataggi e condizioni di arresto. Verificare tutte le combinazioni dei tre livelli e dei tre stati visivi, confronto alla stessa camera su desktop e in verticale, indicatori leggibili anche senza colore e rilascio risorse.
+
+### Confronti e costi
+
+| Inquadratura | Cosa leggere |
+|---|---|
+| [Confronto desktop](art/g4a/bioreattore.webp) | Prima sopra, dopo sotto. Livelli 1, 2 e 3 da sinistra |
+| [Tre stati e vista dal retro](art/g4a/stati.webp) | Attesa, lavoro, fermo, lavoro dal retro a livelli invertiti |
+| [Confronto verticale](art/g4a/verticale.webp) | Prima al lavoro, dopo al lavoro, dopo in fermo |
+
+- [Modello Blender](../tools/blender/bioreattore.py) per corpo, console e pedana. Il [file generato](../src/tycoon/art/bioreactor.generated.ts) contiene tre geometrie con tinte per faccia. Il caricatore in [productionAssets](../src/tycoon/art/productionAssets.ts) è condiviso con la scrivania HQ. Il motore aggiunge il rotore, le curve e i moduli per livello. Le tacche sulla pedana indicano il livello. Il secondo ha una cintura dorata e una maniglia laterale, il terzo ha anche una corona e due elementi ai lati.
+- Doppia barra in attesa, triangolo e rotore in movimento durante il lavoro, croce a macchina non operativa. Gli stessi simboli sono riportati sul retro, con anello luminoso sulla sommità. Il valore offline comprende guasto, arresto, assenza di energia o stanza non operativa. Consultare lo stato della stanza per la causa precisa. Nessun nuovo allarme.
+- Le curve tubolari hanno sostituito gli snodi a sfera della prima prova. Conteggio di tutti i triangoli del modello comprese le icone nascoste, ai livelli 1/2/3, da 5.220/5.328/5.904 a 4.214/4.676/5.216. Mesh dopo il raggruppamento da 27/28/32 a 22/25/29. Un solo rotore per variante. Ingombri registrati invariati.
+- Chromium SwiftShader balanced con tre modelli in lavoro. Desktop 1280×800 da 146.446 a 144.016 triangoli e da 237 a 214 chiamate. Verticale 390×844 da 154.262 a 151.832 e da 289 a 266. Bundle JS principale Pages compresso da 775,53 a 789,79 kB. Misurare separatamente il tempo di avvio e gli FPS su dispositivo reale.
+
+### Riproduzione
+
+Blender 4.3.2, due esportazioni identiche. Con -- --save si conserva la scena sorgente locale bioreattore.blend. Orientamento Y verticale, coordinate in millesimi. Sul file esportato verificare la corrispondenza tra facce e materiali. Conservare il manifesto degli ingombri e il limite di una macchina per stanza.
+
+```sh
+blender -b -t 1 -P tools/blender/bioreattore.py
+node --experimental-strip-types scripts/aurelia-equipment-footprints.mjs
+node --experimental-strip-types --test scripts/aurelia-production-art.test.mjs
+npx vite build --config vite.pages.config.ts
+npx vite preview --config vite.pages.config.ts --host 127.0.0.1 --port 4689
+# In un altro terminale
+node scripts/bioreactor-views.mjs test-results/g4a
+```
+
+La [sonda Chromium](../scripts/bioreactor-views.mjs) affianca tre livelli in una suite sintetica 4×3 in pausa e forza pose visive a tempo costante nel solo browser di prova. Il messaggio di stanza spenta nell'inquadratura completa appartiene alla partita simulata. I confronti ritagliano i modelli alla stessa scala. Per il prima usare la sonda sul bundle a64f61f. Non usare questa scena per collaudare la progressione o le cause di fermo. Nessun accesso di prova viene aggiunto al gioco pubblicato.
+
+**Ripresa G4b proposta.** Confrontare il reattore GMP della Produzione con il bioreattore della Suite sterile assicurando sagome diverse. Verificare anche la miniatura di acquisto, la leggibilità del livello in verticale e le pose in un normale salvataggio. Non cambiare in blocco gli altri strumenti. M5b.1 gestionale resta indipendente.

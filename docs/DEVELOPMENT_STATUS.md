@@ -1,3 +1,11 @@
+## 2026-12-26 — G4a · Bioreattore della Suite sterile
+
+Base a64f61f, [G3d pubblicato](https://github.com/lallievi-cell/aurelia/actions/runs/51944069550). [PR del ramo art/g4a-bioreattore](https://github.com/lallievi-cell/aurelia/pulls?q=head%3Aart%2Fg4a-bioreattore+is%3Apr) e [Pages su main](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml?query=branch%3Amain). Verificare il deploy del merge prima della ripresa.
+
+- [Confronti e sorgenti G4a](ROADMAP_GRAFICA.md#g4a--bioreattore-della-suite-sterile). Corpo, pedana e console Blender. Livelli riconoscibili, simboli di stato davanti e dietro, stessa occupazione. Nessuna modifica a salvataggi, catalogo o regole.
+- Passati 459 test, typecheck, build dev e Pages locale, verifica di 136 ingombri. Scena comparativa artificiale in Chromium su desktop e in verticale. Resta la prova su telefono fisico, incluso il riscontro del catalogo QC per #227.
+- Prossimo confronto proposto G4b, reattore GMP e relativa anteprima. Controllare le modifiche concorrenti a productionAssets.ts. Gameplay M5b.1 separato.
+
 ## 2026-12-26 — G3d · Controllo qualità e correzione della Direzione
 
 Base cd50318, [G3b–G3c online](https://github.com/lallievi-cell/aurelia/actions/runs/51916143258). [PR di G3d](https://github.com/lallievi-cell/aurelia/pulls?q=head%3Aart%2Fg3d-qc+is%3Apr) e [Pages su main](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml?query=branch%3Amain). Verificare sempre l'esito del deploy relativo al merge prima di riprendere.
