@@ -1,3 +1,11 @@
+## 2026-12-26 — G4g e G5a · Arredi GMP e Laboratorio di ricerca
+
+Base b812d83, [run G4f ancora in test alla stesura](https://github.com/lallievi-cell/aurelia/actions/runs/52015677814). [PR unica art/g4g-g5a-ricerca](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fg4g-g5a-ricerca) · [Verificare il run Pages del nuovo merge prima di riprendere](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml).
+
+- [Procedura e sorgenti](ROADMAP_GRAFICA.md#g4g-e-g5a--impianto-e-laboratorio-di-ricerca) · [Banco GMP](art/g5a/impianto.webp) · [Cinque modelli di ricerca](art/g5a/oggetti.webp) · [Due allestimenti](art/g5a/ricerca.webp) · [Telefono](art/g5a/telefono.webp). Nuovi arredi fissi, attrezzature, vetrate e cartello dinamico Ricerca. Le cinque opzioni continuano a dividersi tre posti. Gli arredi fissi cedono spazio alle disposizioni del giocatore.
+- 472 test superati, 136 ingombri invariati, TypeScript, build dev e Pages locali. Selezione e rotazioni in Chromium desktop e mobile simulato. Nessuna modifica alle regole o ai salvataggi. Verificare su dispositivo fisico e campus affollato.
+- G5b proposto per le decorazioni acquistabili della Ricerca e la verifica degli stati della lavagna in partita. Controllare prima main e PR concorrenti. M5b.1 gestionale separato.
+
 ## 2026-12-26 — G4f · Vetrate e cartello Produzione dell'Impianto GMP
 
 Base ceeb79e, [deploy G4e verificato](https://github.com/lallievi-cell/aurelia/actions/runs/51985612120). [PR del ramo art/g4f-impianto](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fg4f-impianto) · [Verificare il run Pages del merge prima di riprendere](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml).

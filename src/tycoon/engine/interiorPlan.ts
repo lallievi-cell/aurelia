@@ -29,7 +29,9 @@ export type InteriorPlacement={side:Side;offset:number;x:number;z:number;rotatio
 /** Wall-side furniture is strictly optional. Preserve full door tile and every
  * allocated station (even empty slots); no new collision or gameplay rules. */
 export function planInterior(o:InteriorOptions):InteriorPlacement|null{
-  const f=FURNITURE[o.kind];
+  return planWallFurniture(o,FURNITURE[o.kind]);
+}
+export function planWallFurniture(o:Omit<InteriorOptions,"kind">,f:{w:number;d:number}):InteriorPlacement|null{
   const order:Side[]=["N","W","E","S"];
   for(const side of order){
     const horiz=side==="N"||side==="S",length=horiz?o.width:o.depth;

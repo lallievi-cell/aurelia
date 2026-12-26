@@ -471,3 +471,41 @@ A 1280×800 e 390×844, sulle quattro rotazioni e nella vista di lavoro, il cart
 Misure di scena in Chromium software. Il JavaScript principale cresce di circa 2,8 kB gzip. Fluidità su dispositivo reale da misurare. Superati 469 test, controllo TypeScript, build dev e Pages locali e confronto delle 136 varianti di ingombro. Verificare il run Pages del merge prima del prossimo incremento.
 
 G4g proposto per gli arredi fissi dell'Impianto, iniziando dal banco e controllando che ogni intervento lasci liberi i percorsi e le posizioni personalizzate. Evitare di duplicare i sei strumenti già completati.
+
+## G4g e G5a · Impianto e Laboratorio di ricerca
+
+Incremento unico da b812d83 del 26 dicembre 2026. [Banco GMP prima e dopo](art/g5a/impianto.webp) · [Cinque modelli prima e dopo](art/g5a/oggetti.webp) · [Catalogo arredato](art/g5a/stanza.webp) · [Telefono](art/g5a/telefono.webp) · [Due allestimenti in partita](art/g5a/ricerca.webp). Nelle immagini affiancate il riferimento è a sinistra. Nei confronti verticali è in alto.
+
+**G4g.** Il vecchio banco standard con display staccato dalla base lascia spazio a una consolle di reparto con grafico, tasti, cassetti e raccoglitori. Il laboratorio ha una cassettiera con quaderni e vassoio. Questi arredi non occupano posti acquistabili. Il pianificatore in engine/interiorPlan.ts ora espone planWallFurniture. Il componente art/serviceCounter.ts riutilizza le riserve esistenti, evita anche le decorazioni, i posti automatici spostati dalla porta e gli ingombri personalizzati. Se tutte le pareti sono occupate, omette l'arredo. Non cambiare il piano dei salvataggi per farlo entrare.
+
+**G5a.** In art/productionAssets.ts il Banco chimico ha una struttura verde con quaderno e ampolle, LC-MS ha un oblò e tre livelli di display, il Sintetizzatore un arco viola. La Lavagna idee ha due facce con appunti collegati, l'Archivio studi ha ripiani e raccoglitori. Gli indicatori leggono lo stato di gioco sui due lati. Le vetrate con losanga ambra, la luce e la targa R&D sono gestite in art/roomEnvelope.ts, interiorDaylight.ts e roomSignage.ts. threeCampus.ts e art/roomReadability.ts riusano anche per Ricerca le posizioni alternative del cartello GMP. Se lo spazio è esaurito, restano prioritari gli strumenti.
+
+Il laboratorio ha tre posti. Il catalogo mostra il banco con LC-MS e Sintetizzatore. La seconda scena sostituisce gli ultimi due con lavagna e archivio. Non servono migrazioni. Non cambiano costi, sblocchi, capacità, percorsi logici o progressione scientifica.
+
+### Rigenerare e verificare
+
+Dalla radice con Blender 4.3.2, eseguire `blender -b -t 1 --python-exit-code 1 -P tools/blender/discovery.py`. Aggiungere `-- --save` per il file Blender locale. Il generatore produce src/tycoon/art/discovery.generated.ts. Due esportazioni identiche. Le funzioni comuni in tools/blender/atelier_parts.py sono condivise con plant.py, che rigenera plant.generated.ts identico al precedente. Le mesh statiche usano colori per vertice. Le luci di stato, i simboli e i livelli restano gestiti da Three.js.
+
+Superati 472 test locali, TypeScript, build dev e Pages. Eseguire anche `node --experimental-strip-types scripts/aurelia-equipment-footprints.mjs` senza riscrivere il manifesto. Verificati 99 tipi e 136 varianti. I test in scripts/aurelia-interiors.test.mjs controllano fra gli altri i quattro accessi, le pareti sezionabili, l'assenza del mobile in caso di ingombro, i due lati degli indicatori e la geometria a tre livelli.
+
+Servire il bundle della revisione da provare sulla porta 4801 con il comando di preview Pages descritto in G4f. Eseguire entrambi i controlli.
+
+```sh
+export AURELIA_TEST_URL=http://127.0.0.1:4801/aurelia/
+export PAGES_DIST=dist-pages
+node scripts/plant-views.mjs test-results/g4g --walls
+node scripts/plant-views.mjs test-results/g5a --research
+```
+
+Per ripetere il confronto su b812d83, servire il suo bundle e usare lo script nuovo con `--baseline`. A 1280×800 e 390×844, il cartello Ricerca intersecava almeno un oggetto in 8 viste su 10. Adesso è libero e dentro l'area utile in tutte e dieci, oltre alle due prove con lavagna e archivio. Confermate le dieci viste GMP. Selezione con mouse e tocco su LC-MS, lavagna, linea di riempimento, HVAC e banco IPC. Immagini identiche per i sei strumenti GMP, fill-sterile, hvacb, micro e saggi e per le anteprime arredate delle stanze plant e sterile.
+
+| Vista di lavoro, profilo balanced | Triangoli prima → dopo | Chiamate di disegno prima → dopo |
+| --- | ---: | ---: |
+| Ricerca desktop | 336270 → 329000 | 594 → 513 |
+| Ricerca telefono simulato | 337660 → 329402 | 606 → 525 |
+| GMP desktop | 344894 → 346834 | 526 → 523 |
+| GMP telefono simulato | 352904 → 354844 | 554 → 551 |
+
+I conteggi riguardano il campus visibile in Chromium software. Il nuovo arredo aumenta i triangoli nella vista GMP. Il JavaScript principale cresce di circa 46 kB gzip. Restano da misurare fluidità e leggibilità su telefono fisico, soprattutto su campus affollati. La CI Pages verifica il percorso di gioco completo sul merge.
+
+**Ripresa proposta G5b.** Esaminare in partita le decorazioni acquistabili della Ricerca, a partire da quelle a parete, verificando gli stati della lavagna e il posizionamento libero sui due allestimenti. Tenere separata la parte gestionale M5b.1.
