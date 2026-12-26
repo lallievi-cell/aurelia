@@ -1,3 +1,11 @@
+## 2026-12-26 — G3a · Locale pilota modulare
+
+Base 0b42e6e, [G2b pubblicato](https://github.com/lallievi-cell/aurelia/actions/runs/51875022942). Ramo art/g3a-laboratorio-pilota. Controllare [PR](https://github.com/lallievi-cell/aurelia/pulls?q=head%3Aart%2Fg3a-laboratorio-pilota+is%3Apr) e [Pages del merge](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml?query=branch%3Amain) prima di riprendere.
+
+- [Roadmap grafica, sorgenti e confronti G3a](ROADMAP_GRAFICA.md#g3a--locale-pilota-e-raccordo-con-il-corridoio). Finestra Blender, porta e soglia, finiture modulari e pavimento del pilota nella scena e nel catalogo. Nessun cambiamento a salvataggi o regole.
+- Verificati 453 test, typecheck, controllo ingombri, build dev e Pages. Su Chromium 1280×800 e 390×844, quattro diagonali del locale 3×2 al livello 1 e dopo il passaggio a 4×3 e livello 3. Selezione operatore riuscita 16 volte su 16. Non misurati FPS su dispositivo fisico.
+- Prossimo pacchetto grafico suggerito G3b, laboratorio QC con due banchi e raccordo al corridoio. Percorso gestionale M5b.1 invariato. Coordinare modifiche a threeCampus.ts e non sovrascrivere modifiche parallele.
+
 ## 2026-12-26 — G1b / G2b · Portineria, luce e spazi pedonali
 
 Base 8fc75f6, [G2a pubblicato con successo](https://github.com/lallievi-cell/aurelia/actions/runs/51870334338). Ramo art/g2b-portineria-viali. Consultare [stato PR](https://github.com/lallievi-cell/aurelia/pulls?q=head%3Aart%2Fg2b-portineria-viali+is%3Apr) e [Pages del merge](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml?query=branch%3Amain) prima di proseguire.

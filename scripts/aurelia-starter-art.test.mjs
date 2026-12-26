@@ -413,7 +413,7 @@ test("M7.4b pilot preserves rounded wall detail and room identity through camera
         colors.add(new THREE.Color().fromBufferAttribute(color,i).getHexString());
       }
     });
-    assert.equal(triangles,11328);
+    assert.equal(triangles,5436);
     assert.ok(meshes.length<=25&&materials.size<=5&&bytes<310000);
     assert.ok(colors.has("527d76")&&colors.has("399278")&&colors.has("e4ede9"));
     for(let i=0;i<8;i++){
@@ -1493,4 +1493,53 @@ test("G1b · key casts across the default view and follows construction without 
       assert.deepEqual(offset.toArray(),[26,42,-21]);
     }
   }finally{rig.dispose()}
+});
+
+import { pilotStripe } from "../src/tycoon/art/pilotStripe.ts";
+import { pilotWindow } from "../src/tycoon/art/pilotWindow.generated.ts";
+
+test("G3a · both pilot window faces have complete materials and fit inside the wall channel",()=>{
+  assert.equal(pilotWindow.paint.length,204);
+  assert.equal(pilotWindow.index.length,pilotWindow.paint.length*3);
+  assert.ok(pilotWindow.paint.every(i=>pilotWindow.palette[i]));
+  assert.ok(pilotWindow.index.every(i=>i>=0 && 3*i+2<pilotWindow.xyz.length));
+  for(let i=0;i<pilotWindow.xyz.length;i+=3){
+    assert.ok(Math.abs(pilotWindow.xyz[i])<=500);
+    assert.ok(Math.abs(pilotWindow.xyz[i+1])<=336);
+    assert.ok(Math.abs(pilotWindow.xyz[i+2])<=108);
+  }
+  assert.ok(pilotWindow.xyz.some((v,i)=>i%3===2&&v===108));
+  assert.ok(pilotWindow.xyz.some((v,i)=>i%3===2&&v===-108));
+});
+
+test("G3a · pilot door clears 1.30 units on each axis from both ends of a resized wall",()=>{
+  for(const [w,h,level] of [[3,2,1],[2,3,2],[4,3,3],[6,4,3]])for(const side of SHELL_SIDES){
+    const width=w*2.4,depth=h*2.4,horizontal=side==="N"||side==="S";
+    const length=horizontal?width:depth;
+    const stripe=pilotStripe(width,depth,side);
+    const bounds=new THREE.Box3().setFromObject(stripe);
+    const gap={N:bounds.min.z+depth/2,S:depth/2-bounds.max.z,E:width/2-bounds.max.x,W:bounds.min.x+width/2};
+    assert.ok(gap[side]>.70);
+    assert.equal(stripe.geometry.index.count,12);
+    stripe.geometry.dispose();stripe.material.dispose();
+    for(const offset of [1.2-length/2,length/2-1.2]){
+      const e=createRoomEnvelope({width,depth,level,height:1.65+.32*(level-1),roomType:"pilot",door:{side,offset},online:true,windows:true,accent:"#1D9A8B"});
+      const wall=e.root.getObjectByName("envelope-"+side);
+      const ray=new THREE.Raycaster();
+      for(const x of [-.649,0,.649])for(const y of [.04,.18,.52,1,1.42]){
+        ray.set(new THREE.Vector3(offset+x,y,.5),new THREE.Vector3(0,0,-1));
+        // Wall-local geometry before applying the envelope's world transform.
+        for(const child of wall.children)for(const mesh of child.children){
+          assert.equal(ray.intersectObject(mesh,false).length,0,side+" opening at "+x+","+y);
+        }
+      }
+      for(let i=0;i<4;i++){
+        e.setViewAngle(Math.PI/4+i*Math.PI/2);
+        assert.equal(e.root.userData.cutaways.length,2);
+        assert.equal(wall.getObjectByName("cutaway").visible,true);
+        assert.equal(wall.getObjectByName("upper").visible,!e.root.userData.cutaways.includes(side));
+      }
+      e.root.traverse(m=>{if(m.isMesh){if(m.isInstancedMesh)m.dispose();m.geometry.dispose();m.material.dispose()}});
+    }
+  }
 });

@@ -21,6 +21,7 @@ import { StaffGlbLayer } from "@/tycoon/art/staffGlb";
 import { staffDetail } from "@/tycoon/art/staffDetail";
 import { createStaffRig,poseStaffRig,poseSeatedStaff,applyStaffExpression,applyStaffReaction,captureStaffPose,blendStaffPose,staffSeed,type StaffRig,type StaffPoseSnapshot } from "@/tycoon/art/staffRig";
 import { createRoomSelection, placeRoomLabels, visibleRoomHit } from "@/tycoon/art/roomReadability";
+import { pilotStripe } from "./art/pilotStripe";
 import { createRoomEnvelope, WALL_THICKNESS, type RoomEnvelope } from "@/tycoon/art/roomEnvelope";
 import { corridorModules, createCorridorArchitecture } from "@/tycoon/art/corridorArchitecture";
 import { exteriorSitePlan, createEntrance, createParking, createUtilityYard } from "@/tycoon/art/exteriorArchitecture";
@@ -52,6 +53,7 @@ import {
   paverTexture,
   asphaltTexture,
   roomFinishTexture,
+  pilotResinTexture,
   roomPerimeterAoTexture,
   concreteTexture,
   withRepeat,
@@ -2225,7 +2227,8 @@ export class ThreeCampus {
 
     // Functional matte finish; diagnostic overlays retain a neutral resin base.
     const floorFinish=roomFloorFinish(room.type,this.overlayMode==="normal");
-    const finishTex=withRepeat(roomFinishTexture(floorFinish.finish),Math.max(1,room.w),Math.max(1,room.h));
+    const surface=room.type==="pilot"&&this.overlayMode==="normal"?pilotResinTexture():roomFinishTexture(floorFinish.finish);
+    const finishTex=withRepeat(surface,Math.max(1,room.w),Math.max(1,room.h));
     const floorGeo = new THREE.BoxGeometry(roomW * 0.98, 0.16, roomD * 0.98);
     const floorMat = new THREE.MeshStandardMaterial({
       map: finishTex,
@@ -2244,7 +2247,9 @@ export class ThreeCampus {
     // The full room is registered once below: equipment and visible walls can select it.
 
     // Hazard / Dock Perimeter Warning Strip
-    if (theme.motif === "hazard" || theme.motif === "dock") {
+    if(room.type==="pilot"){
+      if(this.overlayMode==="normal")roomRoot.add(pilotStripe(roomW,roomD,smartDoor.exists?smartDoor.wall:undefined));
+    }else if (theme.motif === "hazard" || theme.motif === "dock") {
       const borderMat = new THREE.MeshBasicMaterial({ color: theme.trim });
       const border1 = new THREE.Mesh(new THREE.BoxGeometry(roomW * 0.96, 0.02, 0.08), borderMat);
       border1.position.set(0, 0.165, roomD * 0.44);

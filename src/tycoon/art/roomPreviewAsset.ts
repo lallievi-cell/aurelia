@@ -2,19 +2,21 @@ import { roomExampleAsset } from "./roomExampleAsset";
 import * as THREE from "three";
 import type { RoomDef } from "@/tycoon/model";
 import { ROOM_ART, ART_SCALE } from "./direction";
+import { pilotStripe } from "./pilotStripe";
 import { createRoomEnvelope } from "./roomEnvelope";
 import { addRoomSignage } from "./roomSignage";
 import { roomFloorFinish } from "./floorCharacter";
-import { roomFinishTexture, roomPerimeterAoTexture } from "@/tycoon/textures3d";
+import { pilotResinTexture, roomFinishTexture, roomPerimeterAoTexture } from "@/tycoon/textures3d";
 
 export function createRoomPreviewAsset(def:RoomDef,furnished=true){
   const root=new THREE.Group(),art=ROOM_ART[def.type],w=def.w*ART_SCALE.tileReference,d=def.h*ART_SCALE.tileReference;
   const finish=roomFloorFinish(def.type,true);
   // Clone cached textures so preview disposal cannot invalidate the live campus.
-  const tex=roomFinishTexture(finish.finish).clone();tex.repeat.set(def.w,def.h);tex.needsUpdate=true;
+  const tex=(def.type==="pilot"?pilotResinTexture():roomFinishTexture(finish.finish)).clone();tex.repeat.set(def.w,def.h);tex.needsUpdate=true;
   const ao=roomPerimeterAoTexture().clone();ao.needsUpdate=true;
   const floor=new THREE.Mesh(new THREE.BoxGeometry(w*.98,.16,d*.98),new THREE.MeshStandardMaterial({map:tex,aoMap:ao,aoMapIntensity:.85,color:art.floor,roughness:finish.roughness,metalness:finish.metalness}));
   floor.position.y=.08;floor.receiveShadow=true;root.add(floor);
+  if(def.type==="pilot")root.add(pilotStripe(w,d));
   const envelope=createRoomEnvelope({width:w,depth:d,height:1.65,roomType:def.type,accent:art.trim,online:true,windows:!["power","water","warehouse","shipping","quarantine","pack"].includes(def.type)});
   addRoomSignage(envelope.root,def.type,w,d,1.65,undefined,art.trim);
   envelope.setViewAngle(Math.atan2(4.2,5.0));root.add(envelope.root);

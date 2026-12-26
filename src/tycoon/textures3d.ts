@@ -172,6 +172,29 @@ export function epoxyTexture(): THREE.CanvasTexture {
   });
 }
 
+/** One repeat per pilot tile. Fine welded panels and paired alignment marks. */
+export function pilotResinTexture(): THREE.CanvasTexture {
+  return make("pilot-resin",256,41,(ctx,s,rand)=>{
+    ctx.fillStyle="#F8FAFC";
+    ctx.fillRect(0,0,s,s);
+    for(const x of [0,s/2]){
+      for(const y of [0,s/2]){
+        ctx.fillStyle=x===y?"#EDF4F7":"#FBFBF9";
+        ctx.fillRect(x,y,s/2,s/2);
+        ctx.fillStyle="#C9DAD9";
+        ctx.fillRect(x,y,1.7,s/2);
+        ctx.fillRect(x,y,s/2,1.7);
+      }
+    }
+    speckle(ctx,s,rand,850,["#D2DADF","#FFFFFF","#C6CFD6"],.5,1.5,.42);
+    ctx.fillStyle="#94B8B8";
+    for(const x of [0,s-9])for(const y of [0,s-9]){
+      ctx.fillRect(x,y===0?0:s-2,9,2);
+      ctx.fillRect(x===0?0:s-2,y,2,9);
+    }
+  });
+}
+
 /** Sanitary vinyl corridor sheet with welded seams. */
 export function vinylTexture(): THREE.CanvasTexture {
   return make("vinyl", 256, 53, (ctx, s, rand) => {
