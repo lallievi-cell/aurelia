@@ -1,5 +1,5 @@
 import { ROOM_TILE_SIZE, entranceClearance, rotatedFloorBounds, overlaps as boundsOverlaps, type FloorPose, type FloorBounds } from "./interiorGeometry.ts";
-import { wallSpans, WALL_THICKNESS, SHELL_SIDES, roomSignPlan, type RoomSide, type ShellDoor } from "./wallPlan.ts";
+import { glazedWidth, wallSpans, WALL_THICKNESS, SHELL_SIDES, roomSignPlan, type RoomSide, type ShellDoor } from "./wallPlan.ts";
 import { roomCharacter } from "../art/roomProfile.ts";
 import { decorDef, decorZoneBlock, type RoomDecorId } from "./roomComfort.ts";
 
@@ -402,7 +402,7 @@ function computeWallSlots(o: RoomDecorOptions): { slots: WallSlotCandidate[]; si
         const bx = span.start + (j + 0.5) * bw;
         const hasWindow = windowsOn && bw >= 1.15 && o.height >= 1.45;
         if (hasWindow) {
-          const winW = bw * 0.64;
+          const winW = glazedWidth(bw);
           const flank = (bw - winW) / 2;
           // Merged solid inter-bay pier between two adjacent windows (width = 2 * flank).
           if (j < bays - 1 && flank * 2 >= 0.50 && o.height >= 1.48) {

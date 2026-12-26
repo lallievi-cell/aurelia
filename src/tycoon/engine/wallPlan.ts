@@ -13,10 +13,13 @@ export function wallSpans(length:number,doorOffset?:number):Span[]{
   if(!Number.isFinite(doorOffset)||doorOffset-DOOR_WIDTH/2<min||doorOffset+DOOR_WIDTH/2>max)throw new RangeError("Door outside wall");
   return [{start:min,end:doorOffset-DOOR_WIDTH/2},{start:doorOffset+DOOR_WIDTH/2,end:max}].filter(s=>s.end-s.start>1e-6);
 }
+// Authoritative width of a glazed bay. Keep the remaining solid piers
+// available to saved clock and board placements, even on fitted walls.
+export const glazedWidth=(bay:number)=>bay*.64;
 type Side=RoomSide;
 type SignPlan={side:Side;width:number;y:number;inside:number};
 export function roomSignPlan(width:number,depth:number,height:number,door?:Side):SignPlan[]{
  if(width<1.6||depth<1.6||height<1.65)return [];
  const sides:Side[]=door==="N"||door==="S"?["E","W"]:["N","S"];
- return sides.map(side=>({side,width:Math.min(1.58,(side==="N"||side==="S"?width:depth)-.30),y:height-.245,inside:side==="N"||side==="E"?1:-1}));
+ return sides.map(side=>({side,width:Math.min(1.58,(side==="N"||side==="S"?width:depth)-.30),y:height-.222,inside:side==="N"||side==="E"?1:-1}));
 }

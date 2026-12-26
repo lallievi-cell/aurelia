@@ -1599,3 +1599,50 @@ test("G3c · office keeps the break target, desk envelope and live monitor",()=>
     office.traverse(m=>{if(m.isInstancedMesh)m.dispose();if(m.isMesh){m.geometry.dispose();m.material.dispose();}});
   }
 });
+
+import { roomSignPlan as plaques } from "../src/tycoon/engine/wallPlan.ts";
+import { planWallDecor as hangings } from "../src/tycoon/engine/decorPlan.ts";
+import { qualityBorder } from "../src/tycoon/art/pilotStripe.ts";
+test("G3d · HQ and QC reserve clear mounting space for signs and boards",()=>{
+  for(const roomType of ["hq","qc"])for(const side of SHELL_SIDES)for(const level of [1,2,3]){
+    const width=roomType==="hq"?4.8:9.6,depth=roomType==="hq"?4.8:7.2;
+    const o={roomType,width,depth,level,height:1.65+(level-1)*.32,windows:true,door:{side,offset:1.2},accent:"#4D73B8",online:true,occupied:[]};
+    const {root}=createRoomEnvelope(o);
+    const props=hangings(o);
+    if(roomType==="hq"&&side==="E")assert.ok(props.some(p=>p.kind==="board"&&p.side===(level===1?"N":"W")));
+    const ray=new THREE.Raycaster();
+    // Raycast the actual wall-local surfaces across each sign and hanging.
+    for(const p of [...plaques(width,depth,o.height,side).map(p=>({...p,x:0,height:.18,label:true})),...props]){
+      const wall=root.getObjectByName("envelope-"+p.side).getObjectByName("upper");
+      for(const fx of [-.49,-.35,-.2,0,.2,.35,.49])for(const fy of [-.49,0,.49]){
+        ray.set(new THREE.Vector3(p.x+p.width*fx,p.y+p.height*fy,p.inside*.5),new THREE.Vector3(0,0,-p.inside));
+        const hit=ray.intersectObjects(wall.children,false)[0];
+        assert.ok(hit&&hit.distance>=.398,roomType+" "+p.side+" "+(p.kind??"label")+" blocked");
+      }
+    }
+    root.traverse(m=>{if(m.isInstancedMesh)m.dispose();if(m.isMesh){m.geometry.dispose();m.material.dispose();}});
+  }
+});
+
+test("G3d · QC benches keep active displays and calibrated bounds at every level",()=>{
+  for(const id of ["bilancia","hplc"])for(let level=1;level<=STARTER_ASSETS[id].maxLevel;level++){
+    const model=createStarterAsset(id,level);
+    try{
+      const body=model.root.children.find(m=>m.material?.vertexColors);
+      assert.ok(body.geometry.attributes.position.count/3<=800);
+      const size=new THREE.Box3().setFromObject(body).getSize(new THREE.Vector3());
+      assert.ok(Math.abs(size.x-(id==="bilancia"?1.60:1.65))<1e-5);
+      assert.ok(Math.abs(size.z-(id==="bilancia"?1.02:1.03))<1e-5);
+      model.pose("working",1);
+      assert.ok(model.root.children.some(m=>m.material?.emissiveIntensity>.5));
+    }finally{model.dispose()}
+  }
+  for(const side of SHELL_SIDES){
+    const border=qualityBorder(9.6,7.2,side);
+    const box=new THREE.Box3().setFromObject(border);
+    assert.ok(box.min.y>.16&&box.max.y<.17);
+    const gap={N:3.6+box.min.z,S:3.6-box.max.z,E:4.8-box.max.x,W:4.8+box.min.x};
+    assert.ok(gap[side]>.50);
+    border.geometry.dispose();border.material.dispose();
+  }
+});

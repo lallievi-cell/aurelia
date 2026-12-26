@@ -1,3 +1,4 @@
+import { qcBench } from "./qc.generated.ts";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { ART_PALETTE, ART_MATERIALS } from "./direction.ts";
@@ -28,7 +29,7 @@ export function hasStarterAsset(id:string): id is StarterAssetId {
   return Object.prototype.hasOwnProperty.call(STARTER_ASSETS,id);
 }
 
-type MaterialKey = "ivory"|"teal"|"steel"|"dark"|"rubber"|"glass"|"ochre"|"qc"|"screen"|"display"|"lamp"|"sample";
+type MaterialKey = "qcBench"|"ivory"|"teal"|"steel"|"dark"|"rubber"|"glass"|"ochre"|"qc"|"screen"|"display"|"lamp"|"sample";
 const M = ART_PALETTE;
 
 class Kit {
@@ -41,6 +42,7 @@ class Kit {
   mat(k:MaterialKey):THREE.MeshStandardMaterial {
     const cached=this.materials.get(k); if(cached)return cached;
     const props: Record<MaterialKey,THREE.MeshStandardMaterialParameters> = {
+      qcBench:{vertexColors:true,roughness:.52},
       ivory:{color:"#F4F0E5",roughness:.56,metalness:0},
       teal:{color:"#228E85",roughness:.38,metalness:.16},
       steel:{color:"#C2D3D6",roughness:.30,metalness:.62},
@@ -91,6 +93,25 @@ class Kit {
       this.rod(parent,a,b,r,k);
       if(i<points.length-1)this.mesh(parent,this.geom("joint:"+r,()=>new THREE.SphereGeometry(r,10,8)),k,b.x,b.y,b.z);
     }
+  }
+  assayBench(analyzer=false){
+    const geometry=this.geom("qc-bench",()=>{
+      const geom=new THREE.BufferGeometry();
+      const colors=qcBench.palette.map(hex=>new THREE.Color("#"+hex));
+      const xyz=new Float32Array(qcBench.index.length*3);
+      const rgb=new Float32Array(xyz.length);
+      qcBench.index.forEach((v,i)=>{
+        for(let j=0;j<3;j++)xyz[i*3+j]=qcBench.xyz[v*3+j]!/1000;
+        colors[qcBench.paint[Math.floor(i/3)]!]!.toArray(rgb,i*3);
+      });
+      geom.setAttribute("position",new THREE.BufferAttribute(xyz,3));
+      geom.setAttribute("color",new THREE.BufferAttribute(rgb,3));
+      geom.computeVertexNormals();
+      return geom;
+    });
+    const base=this.mesh(this.root,geometry,"qcBench",0,0,0);
+    // Keep the original bounds and mirror the pedestal under the analyzer.
+    if(analyzer)base.scale.set(-1.65/1.6,1,1.03/1.02);
   }
   bench(w=1.58,d=1.02){
     const p=this.root;
@@ -212,7 +233,7 @@ function hood(k:Kit){
   k.box(p,.29,.035,.25,.30,.72,.03,"steel");
 }
 function balance(k:Kit,level:number){
-  const p=k.root;k.bench(1.6,1.02);k.cabinet(-.48,.46);
+  const p=k.root;k.assayBench();
   k.box(p,.56,.15,.49,-.40,.69,.10,"qc");
   k.box(p,.42,.06,.33,-.40,.795,.03,"steel");
   k.cyl(p,.118,.026,-.40,.84,.03,"steel");
@@ -264,7 +285,7 @@ function sampleTrolley(k:Kit){
   k.box(p,.34,.08,.026,0,.82,-.409,"lamp");
 }
 function hplc(k:Kit,level:number){
-  const p=k.root;k.bench(1.65,1.03);k.cabinet(.48,.45);
+  const p=k.root;k.assayBench(true);
   const x=-.25;
   for(let i=0;i<3;i++){
     const y=.76+i*.24;

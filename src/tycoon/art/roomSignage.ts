@@ -22,12 +22,13 @@ export function addRoomSignage(root:THREE.Group,type:string,width:number,depth:n
  ctx.fillStyle=accent;ctx.fillRect(172,0,12,96);
  ctx.strokeStyle="#2B484C";ctx.lineWidth=4;ctx.strokeRect(2,2,764,92);
  ctx.textBaseline="middle";ctx.textAlign="center";ctx.font="bold 48px system-ui, sans-serif";ctx.fillStyle="#FFFFFF";ctx.fillText(code,86,48,150);
- ctx.font="bold 40px system-ui, sans-serif";ctx.textAlign="left";ctx.fillStyle="#1E3A3E";ctx.fillText(label,204,48,536);
+ ctx.font="bold 47px system-ui, sans-serif";ctx.textAlign="center";ctx.fillStyle="#1E3A3E";ctx.fillText(label,476,48,536);
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;texture.userData.aureliaOwnedTexture=true;
  const material=new THREE.MeshBasicMaterial({map:texture,side:THREE.FrontSide});
- const geometry=new THREE.PlaneGeometry(plans[0]!.width,.18);
+ const fitted=type==="hq"||type==="qc";
+ const geometry=new THREE.PlaneGeometry(plans[0]!.width,type==="hq"?.153:.18);
  for(const {p,host} of hosts){
-   const plaque=new THREE.Mesh(geometry,material);plaque.name="aurelia-room-plaque";plaque.position.set(0,p.y,p.inside*.133);plaque.rotation.y=p.inside===1?0:Math.PI;
+   const plaque=new THREE.Mesh(geometry,material);plaque.name="aurelia-room-plaque";plaque.position.set(0,p.y,p.inside*(fitted?.109:.133));plaque.rotation.y=p.inside===1?0:Math.PI;
    plaque.userData={code,label,side:p.side};host!.add(plaque);
  }
  return hosts.length;
