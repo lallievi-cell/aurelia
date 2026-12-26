@@ -94,3 +94,41 @@ L'opzione --save scrive anche campus-gate.blend per ispezione locale. Committare
 - **G2b** — [landscape.ts](../src/tycoon/art/landscape.ts) aggiunge giunti e bordi ai marciapiedi, stendardi ai lampioni e ombre sotto panchine, fioriere e pali. Ridotti i segmenti delle piccole sfere di arbusti e fiori. Restano 10 batch per il perimetro e 9 per i giardini iniziali.
 - **Misure** — ingresso isolato senza testo DOM da 4060 a 3198 triangoli, 8 mesh dopo il raggruppamento. In panoramica balanced su Chromium SwiftShader da 165334 a 160750 triangoli e da 455 a 449 chiamate. Primo fotogramma stabile su telefono da 137312 a 133590 triangoli a 232 chiamate. Inquadratura ravvicinata della Direzione su desktop da 189 a 190 chiamate. Nessuna stima di FPS ricavata da questi numeri.
 - **Ripresa** — prossima fase grafica G3a. Sperimentare sul laboratorio pilota una cornice modulare e un accesso riconoscibile dal corridoio. Validare prima la pianta minima e una ampliata, tutte le rotazioni, battente, personaggi, selezione, anteprima e compatibilità di salvataggio. Lasciare libere griglia e visuale interna. Coordinare eventuali interventi in threeCampus.ts con il filone gestionale M5b.1, ancora distinto da questa roadmap.
+
+## G3a · Locale pilota e raccordo con il corridoio
+
+Base 0b42e6e, 26 dicembre 2026. La porta deve rimanere individuabile anche quando la parete frontale si abbassa. Rendere il laboratorio riconoscibile dal viale e dall'interno. Mantenere il passaggio libero di 1,30 unità, la geometria adattabile alle dimensioni della stanza e la selezione del personale. Non aggiungere coperture. Nessuna modifica alle regole, alle collisioni, al catalogo, all'interfaccia o ai salvataggi. L'anteprima arredata deve usare le stesse finiture. Le sovrapposizioni di diagnosi conservano la base neutra.
+
+Prova prima e dopo su 3×2 al livello 1 e dopo il ridimensionamento a 4×3 al livello 3. Quattro diagonali su schermo desktop e verticale, controlli per porte sui quattro lati, pareti nascoste, assenza di ostacoli e costo di rendering. Evitare nuovi disegni per ogni pannello.
+
+### Evidenze e decisioni
+
+Confronti su una partita locale in pausa con reattore da banco, cappa, operatore e corridoio a ovest. Il menu e la camera usano il bundle Pages. La sonda crea partite di prova in un browser isolato e assegna GMP di base per allestire il laboratorio. La geometria della finestra è generata da Blender, mentre pareti, soglia e finiture vengono adattate alle dimensioni nel renderer.
+
+| Situazione | Desktop, prima sopra | Telefono, prima a sinistra |
+|---|---|---|
+| 3×2 · livello 1 | [Vetro e porta](art/g3a/1280-0-1.webp) | [Soglia a parete abbassata](art/g3a/390-0-2.webp) |
+| 4×3 · livello 3 | [Dopo ampliamento](art/g3a/1280-1-2.webp) | [Dopo ampliamento](art/g3a/390-1-1.webp) |
+
+- [Miniatura del catalogo](art/g3a/catalog-pilot.png) catturata dal pannello di costruzione in verticale. Resta un esempio con tre macchine. Il posizionamento e la dotazione del giocatore restano indipendenti.
+- [roomEnvelope.ts](../src/tycoon/art/roomEnvelope.ts) adatta la finestra alle campate larghe almeno 1,15. I pannelli stretti rimangono pieni. Finestra, traversa e illuminazione dei livelli superiori appartengono alla parte retrattile della parete. I piedritti bassi e la soglia bordata restano quando la camera la nasconde. Il varco mantiene 1,30 unità di luce. Nessun tetto o elemento sospeso.
+- [wallBatch.ts](../src/tycoon/art/wallBatch.ts) riusa normali, vertici delle singole facce e materiale del telaio. Il primo prototipo superava il limite di 310000 byte. Dopo l'indicizzazione e la semplificazione dei profili secondari il test M7.4b rileva 301168 byte, 20 mesh, quattro materiali e 5436 triangoli contro 11328 dell'involucro precedente. La misura riguarda solo le pareti del caso di riferimento. Il limite di memoria è rimasto invariato.
+- [pilotStripe.ts](../src/tycoon/art/pilotStripe.ts) realizza un angolo continuo orientato lontano dalla parete della porta. [threeCampus.ts](../src/tycoon/threeCampus.ts) e [roomPreviewAsset.ts](../src/tycoon/art/roomPreviewAsset.ts) condividono segnaletica e resina di [textures3d.ts](../src/tycoon/textures3d.ts). Nessuna nuova texture per dimensione. La striscia compare in vista normale e in catalogo.
+- Sul campione desktop 4×3 vista 2, da 303932 triangoli e 476 chiamate a 295512 e 471. Rendering software Chromium, nessuna misura di FPS su dispositivi fisici. Le 16 viste 3D sono state confrontate fra le due versioni. Il test geometrico separato copre N, E, S e W anche con porte decentrate.
+
+### Riproduzione
+
+```sh
+blender -b -t 1 --python-exit-code 1 -P tools/blender/pilot_window.py -- --save
+node --experimental-strip-types --test scripts/aurelia-starter-art.test.mjs
+npx vite build --config vite.pages.config.ts
+npx vite preview --config vite.pages.config.ts --host 127.0.0.1 --port 4689
+# Da un secondo terminale, con Chromium Playwright installato
+node scripts/pilot-views.mjs test-results/pilot
+```
+
+[Generatore](../tools/blender/pilot_window.py) provato due volte con Blender 4.3.2. Il file [pilotWindow.generated.ts](../src/tycoon/art/pilotWindow.generated.ts) deve risultare identico. Il file locale pilot-window.blend è opzionale. Conservare una faccia per tinta e vertici separati sugli spigoli rigidi. Il codice corregge le normali dopo lo stiramento lungo X. La [sonda](../scripts/pilot-views.mjs) usa i comandi del modello per costruire, ridimensionare e potenziare. Intercetta il JS nel browser di prova per fissare la camera. Se cambia la minificazione di Vite, verificare il riferimento lookAt come in G2b. Per il confronto con la base eseguire la sonda sulla build di 0b42e6e. I nomi delle catture indicano larghezza, variante 0 o 1 e rotazione 0–3.
+
+Verificata la selezione dell'operatore dalla testa nelle 16 combinazioni di variante, rotazione e schermo. La scheda ha restituito l'identificativo atteso in tutti i casi. Resta da controllare il comportamento in un campus affollato su telefono reale.
+
+**Ripresa G3b proposta** — partire dal Controllo qualità, con profilo cromatico proprio e valori distinti dal pilota. Verificare due banchi affiancati, raccordo al corridoio e anteprima arredata prima di estendere il kit. Evitare sostituzioni globali di tutte le stanze. Lavorare sulla versione aggiornata di main e verificare edit concorrenti. Il filone gameplay M5b.1 resta separato.

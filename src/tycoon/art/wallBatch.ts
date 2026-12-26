@@ -19,6 +19,25 @@ function template(source: THREE.BufferGeometry) {
 const flat = template(new THREE.BoxGeometry());
 const rounded = template(new RoundedBoxGeometry(1, 1, 1, 1, .1));
 
+type WallInsert={xyz:number[];index:number[];colors:THREE.Color[];normals:THREE.Vector3[]};
+
+/** Blender splits the vertices at each hard edge. Keep shared vertices inside
+ * each coplanar face, with one normal and finish per vertex. */
+export function prepareInsert(data:{xyz:number[];index:number[];paint:number[];palette:string[]}):WallInsert{
+  const {xyz,index,paint,palette}=data;
+  const colors:THREE.Color[]=[],normals:THREE.Vector3[]=[];
+  const surface=palette.map(hex=>new THREE.Color("#"+hex));
+  const point=(i:number)=>new THREE.Vector3().fromArray(xyz,index[i]!*3);
+  for(let i=0;i<index.length;i+=3){
+    const normal=THREE.Triangle.getNormal(point(i),point(i+1),point(i+2),new THREE.Vector3());
+    for(let j=0;j<3;j++){
+      const v=index[i+j]!;
+      colors[v]=surface[paint[i/3]!]!;
+      normals[v]=normal;
+    }
+  }
+  return {xyz,index,colors,normals};
+}
 type Finish = { color: THREE.Color; roughness: number };
 export function wallFinish(color: THREE.ColorRepresentation, roughness = .78): Finish {
   return { color: new THREE.Color(color), roughness };
@@ -31,13 +50,35 @@ export function wallBuilder() {
   type Bucket = { positions: number[]; normals: number[]; colors: number[]; indices: number[] };
   const pending = new Map<THREE.Group, Map<number, Bucket>>();
 
+  function bucketFor(parent:THREE.Group,roughness:number){
+    let groups = pending.get(parent);
+    if (!groups) pending.set(parent, groups = new Map());
+    let bucket = groups.get(roughness);
+    if (!bucket) groups.set(roughness, bucket = { positions: [], normals: [], colors: [], indices: [] });
+    return bucket;
+  }
+
+  // Baked faces join the same independently hidden material bucket as trim.
+  function insert(parent:THREE.Group,roughness:number,model:WallInsert,x:number,y:number,width:number){
+    const bucket=bucketFor(parent,roughness);
+    const start=bucket.positions.length/3,normal=new THREE.Vector3();
+    for(let i=0;i<model.xyz.length;i+=3){
+      const tint=model.colors[i/3]!;
+      bucket.positions.push(x+model.xyz[i]!*width/1000,y+model.xyz[i+1]!/1000,model.xyz[i+2]!/1000);
+      // Inverse transpose of the local X-only stretch.
+      normal.copy(model.normals[i/3]!);
+      normal.x/=width;
+      normal.normalize();
+      bucket.normals.push(normal.x,normal.y,normal.z);
+      bucket.colors.push(tint.r,tint.g,tint.b);
+    }
+    for(const i of model.index)bucket.indices.push(start+i);
+  }
+
   function box(parent: THREE.Group, w: number, h: number, d: number,
     x: number, y: number, z: number, finish: Finish, bevel = .014) {
     if (Math.min(w,h,d) <= 1e-6) return;
-    let groups = pending.get(parent);
-    if (!groups) pending.set(parent, groups = new Map());
-    let bucket = groups.get(finish.roughness);
-    if (!bucket) groups.set(finish.roughness, bucket = { positions: [], normals: [], colors: [], indices: [] });
+    const bucket = bucketFor(parent,finish.roughness);
     const radius = Math.min(bevel, w*.18, h*.18, d*.18);
     const shape = radius > 0 ? rounded : flat;
     const start = bucket.positions.length / 3;
@@ -82,5 +123,5 @@ export function wallBuilder() {
     }
     pending.clear();
   }
-  return { box, flush };
+  return { box, insert, flush };
 }
