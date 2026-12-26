@@ -91,12 +91,15 @@ export function withRepeat(tex: THREE.Texture, rx: number, ry: number): THREE.Te
 /** Lush lawn: layered Two Point emerald greens, sunlit patches and fine blade strokes. */
 export function grassTexture(): THREE.CanvasTexture {
   return make("grass", 512, 11, (ctx, s, rand) => {
-    ctx.fillStyle = "#448231";
+    ctx.fillStyle = "#78b469";
     ctx.fillRect(0, 0, s, s);
     // Large soft sunlit tonal mowing/clover patches
-    speckle(ctx, s, rand, 68, ["#55983E", "#397029", "#64AA48", "#3E782D"], 30, 74, 0.24);
+    speckle(ctx, s, rand, 68, ["#55983E", "#397029", "#64AA48", "#3E782D"], 30, 74, 0.16);
     // Mid clumps
-    speckle(ctx, s, rand, 960, ["#62A946", "#326424", "#74BA54", "#4B8B36", "#2A561E"], 1.5, 4.5, 0.56);
+    speckle(ctx, s, rand, 960, ["#62A946", "#326424", "#74BA54", "#4B8B36", "#2A561E"], 1.2, 3.2, 0.32);
+    // Broad alternating mower passes, continuous across repeats.
+    ctx.fillStyle = "rgba(255,244,170,.088)";
+    for (let x=0;x<s;x+=s/2) ctx.fillRect(x,0,s/4,s);
     // Fine blades
     for (let i = 0; i < 5400; i++) {
       const x = rand() * s;

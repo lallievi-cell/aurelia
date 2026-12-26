@@ -1,3 +1,12 @@
+## 2026-12-26 — Grafica G0 / G1a / G2a · Parco, lotti e ombre di contatto
+
+Base main 5dadd7d, [Pages precedente verificato](https://github.com/lallievi-cell/aurelia/actions/runs/51855219868). Ramo art/g2a-parco-blender. [Roadmap grafica e confronti prima/dopo](ROADMAP_GRAFICA.md) con sorgenti, comandi, modifiche e rischi. Questa attività grafica è separata dal gameplay v3.1.
+
+- Rigenerazione Blender ripetibile, due alberi instanziati, ombre, prato e bordo del plastico sull'acqua. Nessun cambiamento a partite o contenuti. In panoramica 165334 triangoli contro 177384 e 455 chiamate contro 451.
+- Verificati localmente 449 test su sei suite, TypeScript, 99 strumenti / 136 varianti entro ingombro, build Pages e catture Chromium 1366×768, 1280×800 e 390×844. FPS su telefono reale da misurare.
+- Ripresa obbligatoria — controllare [PR del ramo](https://github.com/lallievi-cell/aurelia/pulls?q=head%3Aart%2Fg2a-parco-blender+is%3Apr) e [Pages sul merge](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml?query=branch%3Amain) prima di assumere la pubblicazione. Correggere eventuali regressioni per prime.
+- Prossimo intervento grafico G1b/G2b su viale, ingresso e illuminazione con campus costruito. La prossima attività gestionale resta M5b.1, con verifica separata della strategia prodotti proprietari da nuova partita. Evitare edit concorrenti di threeCampus.ts.
+
 ## 2026-12-25 — M5.4.1 · Fix riproduzione musica campus su mobile e in pausa
 
 Base main `b4b55c2` dopo [PR 221](https://github.com/lallievi-cell/aurelia/pull/221) (M5.4, Pages `51849421420` `build` `14m5s` `success`, `deploy` `10s` `success`). Ramo `fix/campus-music-playback`.

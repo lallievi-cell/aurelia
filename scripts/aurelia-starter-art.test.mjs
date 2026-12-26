@@ -1419,3 +1419,37 @@ test("M3.4e a person entering behind the armchair takes a short clear aisle arou
    assert.ok(route.slice(1).every((p,i)=>idleSegmentClear(route[i],p,bounds,obstacles,[])));
  }
 });
+
+import { parkIsland, treeGeometry, treeShade } from "../src/tycoon/art/park.ts";
+
+test("G2a · Blender trees, soft shadows and island remain bounded at both campus sizes",()=>{
+  for(const kind of ["canopy","cypress"]){
+    const g=treeGeometry(kind);
+    g.computeBoundingBox();
+    assert.ok(g.boundingBox.min.toArray().every(v=>v>=-.501));
+    assert.ok(g.boundingBox.max.toArray().every(v=>v<=.501));
+    assert.equal(g.attributes.color.count,g.attributes.position.count);
+    assert.ok(g.index.count>300 && g.index.count<=480*3);
+    assert.ok(g.index.array.every(i=>i<g.attributes.position.count));
+    assert.ok(g.attributes.normal.array.every(Number.isFinite));
+    g.dispose();
+  }
+  const shade=treeShade();
+  assert.equal(shade.attributes.color.itemSize,4);
+  assert.ok(shade.attributes.color.array.includes(0));
+  shade.dispose();
+  for(const [w,d] of [[48,38.4],[76.8,57.6]]){
+    const texture=new THREE.Texture();
+    const park=parkIsland(w,d,texture);
+    assert.equal(park.children.length,2);
+    park.updateMatrixWorld(true);
+    const lawn=park.children[0];
+    const ray=new THREE.Raycaster();
+    for(const p of perimeterLayout(w,d)){
+      ray.set(new THREE.Vector3(p.x,2,p.z),new THREE.Vector3(0,-1,0));
+      assert.ok(ray.intersectObject(lawn).length>0,"park must support "+p.part);
+    }
+    park.children.forEach(m=>{m.geometry.dispose();m.material.dispose()});
+    texture.dispose();
+  }
+});
