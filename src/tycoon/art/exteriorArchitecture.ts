@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { gate } from "./gate.generated.ts";
 import { batchStaticTree } from "./staticBatch.ts";
 
 /** Decorative site architecture only. All dimensions in campus world units. */
@@ -54,8 +55,8 @@ class Kit{
     ctx.fillStyle=P.teal;ctx.fillRect(0,0,768,192);
     ctx.strokeStyle=P.amber;ctx.lineWidth=4;ctx.strokeRect(12,12,744,168);
     ctx.fillStyle=P.ivory;ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.font="700 74px Georgia, serif";ctx.fillText(heading,384,76,690);
-    ctx.font="600 23px system-ui, sans-serif";ctx.fillText(sub,384,140,680);
+    ctx.font="700 74px Georgia, serif";ctx.fillText(heading,384,heading==="PHARMA CAMPUS"?84:76,690);
+    ctx.font=heading==="PHARMA CAMPUS"?"700 40px system-ui, sans-serif":"600 23px system-ui, sans-serif";ctx.fillText(sub,384,140,680);
     const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
     map.userData.aureliaOwnedTexture=true;
     const material=new THREE.MeshBasicMaterial({map});
@@ -67,24 +68,67 @@ class Kit{
 export function createEntrance(site:SiteBox){
   const k=new Kit(),p=k.root;p.position.set(site.x,-.12,site.z);
   k.box(p,8.05,.14,1.30,0,.07,0,P.stone,.045,false);
-  // Shallow, covered reception kiosk stays in the strip between grid and vehicle lane.
-  k.box(p,1.72,1.36,.98,-1.7,.82,0,P.ivory,.05);
-  k.box(p,1.62,.50,.045,-1.7,.99,.505,P.glass,.015,true,.16,.08);
-  k.box(p,.045,.50,.83,-.82,.99,0,P.glass,.014,true,.16,.08);
-  for(const x of [-2.46,-1.70,-.94])k.box(p,.035,.56,.035,x,.99,.536,P.ink,.006);
-  k.box(p,2.04,.16,1.30,-1.7,1.59,0,P.teal,.045);
-  k.box(p,1.88,.07,1.15,-1.7,1.475,0,P.ivory,.02);
-  k.sign(p,1.87,.91,.24,2.65,.62,"PHARMA CAMPUS","POLO FARMACEUTICO");
-  k.box(p,2.76,.18,.66,1.87,.23,.10,P.stone,.045);
-  for(const x of [.66,3.06])k.box(p,.13,.50,.20,x,.53,.1,P.ink,.015);
-  // Decorative barrier aligned with the perimeter, never blocking a playable cell.
-  k.cyl(p,.10,.65,-.50,.47,.12,P.ink);
-  for(let i=0;i<6;i++)k.box(p,.20,.075,.075,-.48+i*.20,.79,.12,i%2?P.ivory:P.red,.008);
-  for(const x of [-3.45,3.68]){
-    k.box(p,.62,.34,.65,x,.31,0,P.ivory,.06);
-    for(let i=0;i<3;i++)k.sphere(p,.18,x+(i-1)*.15,.56,.02,P.sage);
+  // One flat-shaded draw for the baked booth, canopy, card reader and plinth.
+  const geometry=new THREE.BufferGeometry();
+  const palette=gate.palette.map(hex=>new THREE.Color("#"+hex));
+  const coords=new Float32Array(gate.index.length*3);
+  const colors=new Float32Array(coords.length);
+  gate.index.forEach((v,i)=>{
+    for(let j=0;j<3;j++)coords[i*3+j]=gate.xyz[3*v+j]!/1000;
+    palette[gate.paint[Math.floor(i/3)]!]!.toArray(colors,i*3);
+  });
+  geometry.setAttribute("position",new THREE.BufferAttribute(coords,3));
+  geometry.setAttribute("color",new THREE.BufferAttribute(colors,3));
+  geometry.computeVertexNormals();
+  const kiosk=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.65}));
+  kiosk.name="portineria";
+  kiosk.castShadow=kiosk.receiveShadow=true;
+  p.add(kiosk);
+  k.sign(p,1.94,1.085,.254,2.72,.88,"PHARMA CAMPUS","INGRESSO");
+  for(let i=0;i<6;i++)k.box(p,.116,.085,.085,-.14+i*.116,.84,.12,i%2?P.ivory:P.red,0);
+  for(const x of [-3.47,3.72]){
+    k.box(p,.61,.38,.96,x,.33,0,P.ivory,.055);
+    k.box(p,.51,.025,.86,x,.52,0,"#664839",0);
+    for(let i=0;i<4;i++){
+      const leaf=k.mesh(p,k.geom("laurel",()=>new THREE.IcosahedronGeometry(.20,1)),
+        x+(i%2?.065:-.065),.62+.025*(i%3),-.29+.19*i,i%2?"#95c955":"#4fa56d");
+      leaf.scale.y=1.22;
+    }
   }
-  return k.finish("aurelia-entrance");
+  // Diffuse grounding underneath freestanding pieces, independent of sun cascade.
+  const positions:number[]=[],rgba:number[]=[],idx:number[]=[];
+  for(const [x,w,d] of [[-3.47,.85,1.23],[-1.71,2.42,1.26],[-.33,.58,.64],[1.94,3.22,1.20],[3.72,.72,1.20]] as const){
+    const base=positions.length/3;
+    for(const [scale,opacity] of [[.62,.45],[1,0]] as const){
+      for(const [u,v] of [[-1,-1],[-1,1],[1,1],[1,-1]] as const){
+        positions.push(x+u*w*.5*scale,.145,v*d*.5*scale);
+        rgba.push(.035,.07,.07,opacity);
+      }
+    }
+    idx.push(base,base+1,base+2,base,base+2,base+3);
+    for(let i=0;i<4;i++){
+      const a=base+i,b=base+(i+1)%4;
+      idx.push(a,a+4,b+4,a,b+4,b);
+    }
+  }
+  const shade=new THREE.BufferGeometry();
+  shade.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+  shade.setAttribute("color",new THREE.Float32BufferAttribute(rgba,4));
+  shade.setIndex(idx);
+  p.add(new THREE.Mesh(shade,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false})));
+  const root=k.finish("aurelia-entrance");
+  // These batches differ only by instance tint and geometry. Reuse the same
+  // neutral opaque surface across the barrier, planters and foliage.
+  const neutral=k.mat("#ffffff");
+  for(const node of root.children){
+    if(node instanceof THREE.InstancedMesh && node.material instanceof THREE.MeshStandardMaterial
+      && node.material.roughness===neutral.roughness && node.material.metalness===neutral.metalness
+      && node.material.color.equals(neutral.color) && node.material!==neutral){
+      node.material.dispose();
+      node.material=neutral;
+    }
+  }
+  return root;
 }
 function car(k:Kit,parent:THREE.Object3D,x:number,z:number,color:string,van=false){
   const p=new THREE.Group();p.position.set(x,.16,z);p.rotation.y=Math.PI;parent.add(p);

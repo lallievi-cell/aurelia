@@ -268,10 +268,10 @@ test("actual exterior models retain intended world bounds and geometry budgets",
         meshes++;parts+=copies;geos.add(o.geometry);mats.add(o.material);
         triangles+=copies*(o.geometry.index?.count??o.geometry.attributes.position.count)/3;
       });
-      // Preserve every original component. One GPU draw can contain many copies.
-      assert.equal(parts,[28,118,103][i],r.name+" physical parts");
-      assert.equal(triangles,[4060,10984,10648][i],r.name+" full detail");
-      assert.ok(meshes<=[14,26,22][i],r.name+" mesh budget "+meshes);
+      // The 1980-triangle Blender bake replaces the primitive kiosk. Count all live instances.
+      assert.equal(parts,[22,118,103][i],r.name+" physical parts");
+      assert.equal(triangles,[3198,10984,10648][i],r.name+" full detail");
+      assert.ok(meshes<=[8,26,22][i],r.name+" mesh budget "+meshes);
       assert.ok(geos.size<parts&&mats.size<meshes,"local resource reuse");
     }
   }finally{for(const r of roots){const gs=new Set(),ms=new Set();r.traverse(o=>{if(o.isMesh){if(o.isInstancedMesh)o.dispose();gs.add(o.geometry);ms.add(o.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}}
@@ -1452,4 +1452,45 @@ test("G2a · Blender trees, soft shadows and island remain bounded at both campu
     park.children.forEach(m=>{m.geometry.dispose();m.material.dispose()});
     texture.dispose();
   }
+});
+
+test("G2b · booth colors, normals, pedestrian strip and roster of rendered surfaces",()=>{
+  for(const [w,d] of [[48,38.4],[76.8,57.6]]){
+    const plan=exteriorSitePlan(w,d);
+    const r=createEntrance(plan.entrance);
+    const cabin=r.getObjectByName("portineria");
+    const {position,color,normal}=cabin.geometry.attributes;
+    assert.equal(position.count,1980*3);
+    assert.equal(color.count,position.count);
+    assert.ok(color.array.every(v=>Number.isFinite(v)&&v>=0&&v<=1));
+    for(let i=0;i<normal.count;i++){
+      assert.ok(Math.abs(Math.hypot(normal.getX(i),normal.getY(i),normal.getZ(i))-1)<1e-4);
+    }
+    const bounds=new THREE.Box3().setFromObject(r);
+    assert.ok(bounds.min.z>d/2&&bounds.max.z<plan.roadZ-2.7);
+    assert.ok(bounds.min.x>=plan.entrance.x-plan.entrance.width/2);
+    assert.ok(bounds.max.x<=plan.entrance.x+plan.entrance.width/2);
+    assert.ok(bounds.max.y<=2.1);
+    const materials=new Set();
+    r.traverse(o=>{
+      if(!o.isMesh)return;
+      if(o.isInstancedMesh)o.dispose();
+      o.geometry.dispose();
+      materials.add(o.material);
+    });
+    materials.forEach(m=>m.dispose());
+  }
+});
+
+test("G1b · key casts across the default view and follows construction without changing direction",()=>{
+  const scene=new THREE.Scene();
+  const rig=createCampusLighting(scene);
+  try{
+    const sun=scene.children.find(o=>o.isDirectionalLight&&o.position.y>40);
+    for(const x of [-32,21]){
+      rig.setRegion({minX:x,maxX:x+8,minZ:-19,maxZ:7});
+      const offset=sun.position.clone().sub(sun.target.position);
+      assert.deepEqual(offset.toArray(),[26,42,-21]);
+    }
+  }finally{rig.dispose()}
 });

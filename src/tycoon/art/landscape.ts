@@ -40,7 +40,19 @@ class Layout{
       this.add("canopy",tint,x,y+1.61*size,z,1.64*size,1.58*size,1.64*size,a);
     }
   }
+  promenade(x:number,z:number,length:number,width:number,alongX:boolean){
+    // Joints and edge inlays share the non-casting box batch with the path.
+    const inset=(offset:number,cross:number,long:number,wide:number,tint:string)=>{
+      this.add("box",tint,x+(alongX?offset:cross),-.132,z+(alongX?cross:offset),
+        alongX?long:wide,.007,alongX?wide:long,0,false);
+    };
+    this.add("box",P.path,x,-.22,z,alongX?length:width,.17,alongX?width:length,0,false);
+    const count=Math.max(1,Math.round(length/1.35));
+    for(let i=1;i<count;i++)inset(length*(i/count-.5),0,.025,width-.28,"#ab9e8d");
+    for(const side of [-1,1])inset(0,side*(width/2-.095),length,.115,"#638e88");
+  }
   bench(x:number,y:number,z:number,a=0,s=1){
+    this.add("shade","#302a23",x,y+.018,z,1.55*s,1,.85*s,a,false);
     const put=(color:string,lx:number,ly:number,lz:number,w:number,h:number,d:number)=>{
       this.add("box",color,x+(lx*Math.cos(a)+lz*Math.sin(a))*s,y+ly*s,z+(-lx*Math.sin(a)+lz*Math.cos(a))*s,w*s,h*s,d*s,a);
     };
@@ -49,6 +61,7 @@ class Layout{
     for(let i=0;i<2;i++)put(P.wood,0,.57+i*.13,-.19,1.13,.10,.055);
   }
   flowerbed(x:number,y:number,z:number,s=1,a=0){
+    this.add("shade","#342d22",x,y+.016,z,1.27*s,1,.93*s,a,false);
     const rot=(lx:number,lz:number)=>[x+(lx*Math.cos(a)+lz*Math.sin(a))*s,z+(-lx*Math.sin(a)+lz*Math.cos(a))*s] as const;
     this.add("box",P.curb,x,y+.13*s,z,.88*s,.26*s,.62*s,a);
     this.add("box",P.soil,x,y+.266*s,z,.74*s,.02*s,.48*s,a,false);
@@ -90,7 +103,17 @@ class Layout{
     this.add("bloom",P.lampGlow,x,y+.52*s,z,.14*s,.11*s,.14*s,0,false);
   }
   lamp(x:number,y:number,z:number,a=0){
+    this.add("shade","#162c2e",x,y+.018,z,.84,1,.78,0,false);
     this.add("disc",P.ink,x,y+.08,z,.32,.16,.32,0,true);
+    this.add("disc",P.amber,x,y+.18,z,.205,.065,.205,0,true);
+    const flag=(offset:number,height:number,w:number,h:number,depth:number,color:string)=>{
+      this.add("box",color,x+offset*Math.cos(a),y+height,z-offset*Math.sin(a),w,h,depth,a,false);
+    };
+    flag(.33,2.38,.73,.042,.065,P.ink);
+    flag(.38,1.93,.48,.86,.04,P.teal);
+    flag(.38,1.53,.48,.063,.05,P.amber);
+    flag(.38,1.96,.32,.102,.056,P.cream);
+    flag(.38,1.96,.10,.32,.068,P.cream);
     this.add("trunk",P.ink,x,y+1.40,z,.13,2.72,.13);
     this.add("box",P.ink,x+.24*Math.cos(a),y+2.74,z-.24*Math.sin(a),.60,.08,.10,a);
     this.add("box",P.ink,x+.48*Math.cos(a),y+2.72,z-.48*Math.sin(a),.34,.08,.24,a);
@@ -135,7 +158,7 @@ export function perimeterLayout(w:number,d:number){
 
   // 1. North boulevard (stops west of the East road lane)
   const nLen=w+3.2,nCx=-.4;
-  l.add("box",P.path,nCx,-.22,north,nLen,.17,1.65,0,false);
+  l.promenade(nCx,north,nLen,1.65,true);
   l.add("box",P.curb,nCx,-.14,north-.88,nLen,.16,.14,0,false);
   l.add("box",P.curb,nCx,-.14,north+.88,nLen,.14,.12,0,false);
   for(let x=-w/2+1.2;x<=w/2-.8;x+=6){
@@ -171,11 +194,11 @@ export function perimeterLayout(w:number,d:number){
   for(const [z0,z1] of [[-d/2-1.4,-10.0],[6.4,d/2+1.2]] as const){
     if(z1-z0<2.0)continue;
     const len=z1-z0,cz=(z0+z1)/2;
-    l.add("box",P.path,west,-.22,cz,1.65,.17,len,0,false);
+    l.promenade(west,cz,len,1.65,false);
     l.add("box",P.curb,west-.88,-.14,cz,.14,.16,len,0,false);
     for(let z=z0+1.6;z<z1-1.2;z+=5.6){
       l.tree(west-2.5,-.32,z,pick(west,z),.95+seed(z,west)*.28);
-      if(Math.abs(z)%11<5.6)l.lamp(west-.45,-.13,z,0);
+      if(Math.abs(z)%11<5.6)l.lamp(west-.45,-.13,z,Math.PI/2);
       else l.hedge(west-1.30,-.32,z,2.0,false,.80,true);
     }
   }
@@ -198,7 +221,7 @@ export function perimeterLayout(w:number,d:number){
   for(const [x0,x1] of [[-w/2-8.0,3.9],[7.7,eRoadInner-.2],[eRoadOuter+.3,w/2+8.8]] as const){
     if(x1-x0<1.0)continue;
     const len=x1-x0,cx=(x0+x1)/2;
-    l.add("box",P.path,cx,-.22,south,len,.17,1.5,0,false);
+    l.promenade(cx,south,len,1.5,true);
     l.add("box",P.curb,cx,-.14,south+.82,len,.14,.12,0,false);
   }
   for(let x=-w/2-4.0;x<=w/2+5.5;x+=6.0){
@@ -221,7 +244,7 @@ export function perimeterLayout(w:number,d:number){
   for(const [z0,z1] of [[-d/2-6.4,roadInner-.2],[roadOuter+.3,d/2+8.8]] as const){
     if(z1-z0<1.0)continue;
     const len=z1-z0,cz=(z0+z1)/2;
-    l.add("box",P.path,east,-.22,cz,1.5,.17,len,0,false);
+    l.promenade(east,cz,len,1.5,false);
     l.add("box",P.curb,east+.82,-.14,cz,.12,.14,len,0,false);
   }
   for(let z=-d/2-3.0;z<=d/2+4.5;z+=6.0){
@@ -245,10 +268,10 @@ function geometry(part:Part):THREE.BufferGeometry{
   switch(part){
     case "box":return new THREE.BoxGeometry(1,1,1);
     case "trunk":return new THREE.CylinderGeometry(.38,.52,1,8);
-    case "crown":return new THREE.SphereGeometry(.5,10,8);
+    case "crown":return new THREE.SphereGeometry(.5,9,6);
     case "canopy":case "cypress":return treeGeometry(part);
     case "shade":return treeShade();
-    case "bloom":return new THREE.SphereGeometry(.5,7,5);
+    case "bloom":return new THREE.SphereGeometry(.5,7,4);
     case "disc":return new THREE.CylinderGeometry(.5,.5,1,12);
   }
 }
