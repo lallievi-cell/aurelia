@@ -24,6 +24,7 @@ import { createRoomSelection, placeRoomLabels, visibleRoomHit } from "@/tycoon/a
 import { createRoomEnvelope, WALL_THICKNESS, type RoomEnvelope } from "@/tycoon/art/roomEnvelope";
 import { corridorModules, createCorridorArchitecture } from "@/tycoon/art/corridorArchitecture";
 import { exteriorSitePlan, createEntrance, createParking, createUtilityYard } from "@/tycoon/art/exteriorArchitecture";
+import { parkIsland, WATER } from "./art/park";
 import { createLandscape, gardenLayout, perimeterLayout, type GardenPoint } from "@/tycoon/art/landscape";
 import { parcelLandscapeTint,createLandPlaque,createLandBoundary } from "@/tycoon/art/parcelLandscape";
 import { CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM, CAMERA_MOTION_MS, easeCamera, cameraOffset, fitCameraSpan, anchoredPan, decayPan, frameRoom, frameStaff, roomSafeRect, type CameraRect } from "@/tycoon/art/cameraMath";
@@ -53,7 +54,6 @@ import {
   roomFinishTexture,
   roomPerimeterAoTexture,
   concreteTexture,
-  skyTexture,
   withRepeat,
 } from "@/tycoon/textures3d";
 import {
@@ -343,9 +343,9 @@ export class ThreeCampus {
       (window.innerWidth < 768 ||
         /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent));
 
-    // 1. Scene with crisp sky background (no fog: orthographic 2x pullback on 32x24 washed out colors)
+    // 1. Water beyond the model shoreline (no fog: orthographic 2x pullback on 32x24 washed out colors)
     this.scene = new THREE.Scene();
-    this.scene.background = skyTexture();
+    this.scene.background = new THREE.Color(WATER);
 
     // 2. Camera (True Isometric Orthographic)
     const frustumSize = this.currentZoom;
@@ -1675,19 +1675,7 @@ export class ThreeCampus {
     const campusWidth = this.cols * TILE_SIZE;
     const campusDepth = this.rows * TILE_SIZE;
 
-    // 1. Vast Natural Landscape Terrain
-    const grassGeo = new THREE.PlaneGeometry(180, 180);
-    const grassTex = withRepeat(grassTexture(), 36, 36);
-    const grassMat = new THREE.MeshStandardMaterial({
-      map: grassTex,
-      roughness: 0.88,
-      metalness: 0.02,
-    });
-    const grassMesh = new THREE.Mesh(grassGeo, grassMat);
-    grassMesh.rotation.x = -Math.PI / 2;
-    grassMesh.position.y = -0.32;
-    grassMesh.receiveShadow = true;
-    this.environmentGroup.add(grassMesh);
+    this.environmentGroup.add(parkIsland(campusWidth,campusDepth,withRepeat(grassTexture(),1,1)));
 
     // 2. Concrete Campus Podium Under the Grid (strictly lower than tile surface to prevent z-fighting)
     const concreteTex = withRepeat(concreteTexture(), 10, 10);
@@ -1841,14 +1829,14 @@ export class ThreeCampus {
     const gardenTex = withRepeat(grassTexture(), 1.5, 1.5);
     const matGarden = new THREE.MeshStandardMaterial({
       map: gardenTex,
-      color: 0x7CC455,
+      color: 0xc8e5bb,
       roughness: 0.86,
       metalness: 0.02,
     });
     const unownedTex = withRepeat(grassTexture(), 1, 1);
     const matUnowned = new THREE.MeshStandardMaterial({
       map: unownedTex,
-      color: 0x63A845,
+      color: 0xd3e0c3,
       roughness: 0.88,
       metalness: 0.02,
     });
@@ -1899,7 +1887,7 @@ export class ThreeCampus {
 
       if(expanded){
         const w=(p.c1-p.c0)*TILE_SIZE,d=(p.r1-p.r0)*TILE_SIZE;
-        const tex=withRepeat(grassTexture(),p.c1-p.c0,p.r1-p.r0);
+        const tex=withRepeat(grassTexture(),w/12,d/12);
         const material=new THREE.MeshStandardMaterial({map:tex,color:parcelLandscapeTint(p.id),roughness:.92});
         const land=new THREE.Mesh(new THREE.BoxGeometry(w-.08,.22,d-.08),material);
         land.position.set(centerX,-.11,centerZ);land.receiveShadow=true;

@@ -3,8 +3,8 @@ import type {ParcelDef,ParcelId} from "@/tycoon/model";
 
 /** Harmonious sunlit meadow differences between neighboring expansion fields. */
 const FIELD_TINT:Record<ParcelId,number>={
- fondazione:0x6db84e,logistica:0x78c052,produzione:0x65b254,scienza:0x6ab862,
- clinica:0x7ec258,servizi:0x74bd56,"espansione-ovest":0x68b04c,"espansione-est":0x6fb85e
+ fondazione:0xd9e8d4,logistica:0xe6eac0,produzione:0xc2dfdd,scienza:0xc7e9ef,
+ clinica:0xf3edc5,servizi:0xdceabc,"espansione-ovest":0xc1dcd5,"espansione-est":0xcfe3cc
 };
 export function parcelLandscapeTint(id:ParcelId){return FIELD_TINT[id];}
 

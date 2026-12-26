@@ -1,7 +1,8 @@
+import { treeGeometry, treeShade } from "./park.ts";
 import * as THREE from "three";
 
 /** Art-only site furniture: no tile ownership, route, collision, or utility effects. */
-type Part="box"|"trunk"|"crown"|"spire"|"bloom"|"disc";
+type Part="box"|"trunk"|"crown"|"cypress"|"canopy"|"shade"|"bloom"|"disc";
 type Piece={part:Part;color:string;x:number;y:number;z:number;sx:number;sy:number;sz:number;angle:number;cast:boolean};
 export type GardenPoint={x:number;z:number};
 export type TreeKind="cypress"|"olive"|"flower"|"amber";
@@ -25,22 +26,18 @@ class Layout{
   }
   tree(x:number,y:number,z:number,kind:TreeKind,s=1){
     const a=seed(x,z)*Math.PI*2;
-    this.add("disc",P.bark,x,y+.055*s,z,.30*s,.11*s,.30*s,0,false);
-    this.add("trunk",P.bark,x,y+.58*s,z,.19*s,1.16*s,.19*s,a);
+    const field=y<0;
+    const spread=field?1.32:1;
+    const shadow=(field?3.15:1.75)*s;
+    this.add("shade","#122f32",x-.13*shadow,y+.012,z-.10*shadow,shadow,1,shadow,0,false);
+    this.add("disc",P.bark,x,y+.055*s,z,.34*s,.11*s,.34*s,0,false);
+    this.add("trunk",P.bark,x,y+.65*s,z,.23*s,1.30*s,.23*s,a);
     if(kind==="cypress"){
-      this.add("spire",P.pine,x,y+1.45*s,z,.88*s,1.85*s,.88*s,a);
-      this.add("spire","#408052",x,y+2.28*s,z,.68*s,1.65*s,.68*s,a+.4);
-      this.add("spire","#5A9B61",x,y+2.95*s,z,.42*s,1.15*s,.42*s,a+.9);
+      this.add("cypress","#50a46e",x,y+1.98*s,z,1.10*s,3.04*s,1.10*s,a);
     }else{
-      const base=kind==="flower"?P.rose:kind==="amber"?P.amberDeep:"#3B7A3B";
-      const mid=kind==="flower"?P.blush:kind==="amber"?P.amber:"#529945";
-      const top=kind==="flower"?P.cream:kind==="amber"?P.apricot:"#77BC54";
-      this.add("crown",base,x,y+1.34*s,z,1.32*s,.84*s,1.22*s,a);
-      for(let i=0;i<3;i++){
-        const t=a+i*Math.PI*2/3;
-        this.add("crown",i===1?top:mid,x+Math.cos(t)*.34*s,y+(1.50+i*.05)*s,z+Math.sin(t)*.31*s,.84*s,.72*s,.80*s,t);
-      }
-      this.add("crown",top,x+.05*s,y+1.82*s,z-.04*s,.76*s,.62*s,.72*s,a+.5);
+      const tint=kind==="flower"?"#ffa9ac":kind==="amber"?"#ffb746":seed(z,x)>.45?"#a0d650":"#63c977";
+      const size=spread*s;
+      this.add("canopy",tint,x,y+1.61*size,z,1.64*size,1.58*size,1.64*size,a);
     }
   }
   bench(x:number,y:number,z:number,a=0,s=1){
@@ -214,7 +211,7 @@ export function perimeterLayout(w:number,d:number){
       }
     }
     // Outer south park trees strictly outside parking footprint x in [2.5, 14.5] and eastRoad
-    const hitsParking=(tx:number)=>tx>0.6&&tx<16.4;
+    const hitsParking=(tx:number)=>tx>-.3&&tx<17.3;
     if(!hitsParking(x)&&!hitsEastRoad(x,1.8))l.tree(x,-.32,south+2.3,pick(x,south),.96+seed(x,south)*.28);
     if(!hitsParking(x+2.4)&&!hitsEastRoad(x+2.4,1.8))l.tree(x+2.4,-.32,south+6.5,pick(x+2,south+6),1.05+seed(south,x)*.32);
   }
@@ -249,13 +246,14 @@ function geometry(part:Part):THREE.BufferGeometry{
     case "box":return new THREE.BoxGeometry(1,1,1);
     case "trunk":return new THREE.CylinderGeometry(.38,.52,1,8);
     case "crown":return new THREE.SphereGeometry(.5,10,8);
-    case "spire":return new THREE.CylinderGeometry(.08,.5,1,9,2);
+    case "canopy":case "cypress":return treeGeometry(part);
+    case "shade":return treeShade();
     case "bloom":return new THREE.SphereGeometry(.5,7,5);
     case "disc":return new THREE.CylinderGeometry(.5,.5,1,12);
   }
 }
 
-/** At most 12 draw batches (6 primitives x cast flag). Instance colors carry the vibrant Two Point palette. */
+/** At most 12 draw batches. Instance colors carry the vibrant Two Point palette. */
 export function createLandscape(pieces:readonly Piece[],name:string){
   const root=new THREE.Group();root.name=name;
   const buckets=new Map<string,Piece[]>();
@@ -264,9 +262,11 @@ export function createLandscape(pieces:readonly Piece[],name:string){
   for(const list of buckets.values()){
     const first=list[0]!;
     const glowing=first.part==="bloom"&&!first.cast;
-    const mat=glowing
+    const mat=first.part==="shade"
+      ?new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,vertexColors:true,toneMapped:false})
+      :glowing
       ?new THREE.MeshStandardMaterial({color:0xffffff,roughness:.45,emissive:0x261f0e,emissiveIntensity:.25})
-      :new THREE.MeshStandardMaterial({color:0xffffff,roughness:.84});
+      :new THREE.MeshStandardMaterial({color:0xffffff,roughness:.84,vertexColors:first.part==="canopy"||first.part==="cypress"});
     const mesh=new THREE.InstancedMesh(geometry(first.part),mat,list.length);
     mesh.name=name+":"+first.part+":"+first.cast;
     list.forEach((p,i)=>{
