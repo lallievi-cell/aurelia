@@ -1,3 +1,11 @@
+## 2026-12-26 — G3b e G3c · Corridoi e Direzione
+
+Base 2b43c6d, [G3a pubblicato](https://github.com/lallievi-cell/aurelia/actions/runs/51912430266). [PR per il ramo art/g3bc-corridoi-direzione](https://github.com/lallievi-cell/aurelia/pulls?q=head%3Aart%2Fg3bc-corridoi-direzione+is%3Apr) e [Pages su main](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml?query=branch%3Amain). Verificare sempre il deploy del merge prima di riprendere.
+
+- Con Luca abbiamo anticipato corridoi e Direzione rispetto al QC. [Roadmap grafica e file modificati](ROADMAP_GRAFICA.md#g3b-e-g3c--corridoi-e-direzione), [confronto in verticale](art/g3bc/390-direzione.webp). Raccordi e segnaletica sulle porte effettive, postazione e stemma Blender, vetrate e angolo caffè. Nessuna modifica alle regole, agli ingombri registrati o ai salvataggi.
+- Verificati 456 test, typecheck, build dev e Pages locale, ingombri di 136 varianti, export Blender ripetibile. Chromium 1280×800 e 390×844, selezione operatore 8/8. Da misurare su hardware mobile reale. I controlli completi del percorso di gioco sulle due mappe fanno parte di Pages.
+- Prossimo intervento grafico G3d, Controllo qualità con due banchi, soglia e anteprima arredata. M5b.1 gestionale resta indipendente. Verificare interventi paralleli in threeCampus.ts e productionAssets.ts prima di modificare.
+
 ## 2026-12-26 — G3a · Locale pilota modulare
 
 Base 0b42e6e, [G2b pubblicato](https://github.com/lallievi-cell/aurelia/actions/runs/51875022942). Ramo art/g3a-laboratorio-pilota. Controllare [PR](https://github.com/lallievi-cell/aurelia/pulls?q=head%3Aart%2Fg3a-laboratorio-pilota+is%3Apr) e [Pages del merge](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml?query=branch%3Amain) prima di riprendere.

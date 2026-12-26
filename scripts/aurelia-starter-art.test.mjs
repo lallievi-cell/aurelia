@@ -1543,3 +1543,59 @@ test("G3a · pilot door clears 1.30 units on each axis from both ends of a resiz
     }
   }
 });
+
+test("G3b · reachable exits share a pair of aligned bands on every mask",()=>{
+  for(let open=0;open<16;open++){
+    const pieces=corridorPieces({open,c:0,r:0,reachable:true,doors:0});
+    for(const p of pieces){
+      const c=Math.abs(Math.cos(p.yaw??0)),s=Math.abs(Math.sin(p.yaw??0));
+      assert.ok(p.w>0&&p.h>0&&p.d>0);
+      assert.ok(Math.abs(p.x)+(p.w*c+p.d*s)/2<=1.200001);
+      assert.ok(Math.abs(p.z)+(p.w*s+p.d*c)/2<=1.200001);
+      if(p.y+p.h/2>.17)assert.ok(Math.abs(p.x)-p.w/2>=.74||Math.abs(p.z)-p.d/2>=.74);
+    }
+    for(const {dc,dr,bit} of CORRIDOR_SIDES)if(bit&open){
+      const bands=pieces.filter(p=>p.kind==="marker"&&!p.yaw&&p.y===.166&&
+        Math.abs(dc*p.x+dr*p.z+(dc?p.w:p.d)/2-1.2)<1e-6&&
+        Math.abs(Math.abs(dr*p.x-dc*p.z)-.86)<1e-6);
+      assert.equal(bands.length,2);
+      assert.equal(bands[0].color,bands[1].color);
+    }
+  }
+});
+
+test("G3b · distinct department thresholds can share a junction",()=>{
+  const nav={corridors:new Set(["1,1"]),reachable:new Set(["1,1"]),doors:new Map([
+    ["hq",{inside:{c:0,r:1},outside:{c:1,r:1}}],
+    ["lab",{inside:{c:1,r:2},outside:{c:1,r:1}}],
+  ])};
+  const [tile]=corridorModules(nav,new Map([["hq","#CC7722"],["lab","#228877"]]));
+  const doors=corridorPieces(tile).filter(p=>p.kind==="threshold");
+  assert.equal(doors.length,2);
+  assert.equal(doors.find(p=>p.x<0).color,"#CC7722");
+  assert.equal(doors.find(p=>p.z>0).color,"#228877");
+});
+
+import { createStarterInterior as hqInterior } from "../src/tycoon/art/starterInteriors.ts";
+import { createProductionAsset as hqEquipment } from "../src/tycoon/art/productionAssets.ts";
+test("G3c · office keeps the break target, desk envelope and live monitor",()=>{
+  const office=hqInterior({kind:"hq",width:4.8,depth:4.8,door:{side:"E",offset:-1.2},occupied:[]});
+  const desk=hqEquipment("scrivania");
+  try{
+    const coffee=office.getObjectByName("aurelia-hq-refreshments");
+    assert.ok(coffee?.parent&&!new THREE.Box3().setFromObject(coffee.parent).isEmpty());
+    const b=new THREE.Box3().setFromObject(desk.root);
+    assert.ok(b.max.x<=.82501&&b.min.x>=-.82501&&b.max.z<=.57001&&b.min.z>=-.57001&&b.max.y<=1.21001);
+    const baked=desk.root.children.find(m=>m.material?.vertexColors);
+    assert.ok(baked.geometry.attributes.color.count===baked.geometry.attributes.position.count);
+    assert.ok(baked.geometry.attributes.position.count/3<=2000);
+    desk.pose("working",0);
+    const screen=desk.root.children.find(m=>m.material?.emissiveIntensity===.38);
+    assert.ok(screen);
+    desk.pose("offline",0);
+    assert.equal(screen.material.emissiveIntensity,0);
+  }finally{
+    desk.dispose();
+    office.traverse(m=>{if(m.isInstancedMesh)m.dispose();if(m.isMesh){m.geometry.dispose();m.material.dispose();}});
+  }
+});

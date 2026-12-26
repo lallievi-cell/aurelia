@@ -53,10 +53,10 @@ npx vite preview --config vite.pages.config.ts --host 127.0.0.1 --port 8080
 
 Con il server attivo, ripetere i due smoke di .github/workflows/pages.yml e le due catture su ogni viewport. Se cambia la resa, confrontare con il genitore reale della PR. Nessuna nuova versione è online finché build e deploy Pages del merge non hanno successo.
 
-## Prossimi pacchetti in ordine suggerito
+## Sequenza grafica · stato al 26 dicembre
 
-1. **G1b e G2b** — valutare materiali e luce su un campus costruito. Prima prova su ingresso, viale, fondazione e ombre delle sedute. Confrontare interni, esterni e zoom ravvicinato. Eliminare eventuali dettagli che nascondono porte e operatori.
-2. **G3** — kit modulare per pareti e corridoi. Stanza campione pilota. Verificare pianta libera, rotazioni e passaggio di livello senza tetto visibile.
+1. **G1b e G2b** — pubblicati. Ingresso, viale, fondazione e ombre delle sedute. Confrontare interni, esterni e zoom ravvicinato. Eliminare eventuali dettagli che nascondono porte e operatori.
+2. **G3** — pilota G3a, corridoi G3b, Direzione G3c. Proseguire con QC G3d. Verificare pianta libera, rotazioni e passaggio di livello senza tetto visibile.
 3. **G4** — partire dal bioreattore, verificare i tre livelli, macchina ferma, attiva e guasta. Solo dopo il confronto estendere alle altre famiglie. Aggiornare ingombri e anteprime.
 4. **G5** — oggetti e decori, ombre di appoggio e posizionamento libero.
 5. **G6–G7** — corpi e abiti del cast, pose in movimento e interazioni con strumenti e arredi. Preservare selezione e animazioni.
@@ -131,4 +131,37 @@ node scripts/pilot-views.mjs test-results/pilot
 
 Verificata la selezione dell'operatore dalla testa nelle 16 combinazioni di variante, rotazione e schermo. La scheda ha restituito l'identificativo atteso in tutti i casi. Resta da controllare il comportamento in un campus affollato su telefono reale.
 
-**Ripresa G3b proposta** — partire dal Controllo qualità, con profilo cromatico proprio e valori distinti dal pilota. Verificare due banchi affiancati, raccordo al corridoio e anteprima arredata prima di estendere il kit. Evitare sostituzioni globali di tutte le stanze. Lavorare sulla versione aggiornata di main e verificare edit concorrenti. Il filone gameplay M5b.1 resta separato.
+## G3b e G3c · Corridoi e Direzione
+
+Decisione del 26 dicembre con Luca. Dare precedenza alla scena della prima partita, poi tornare al QC. Chi costruisce deve riconoscere dove passa il personale, quale soglia porta al reparto e dove resta posto per un secondo arredo. Nessuna nuova azione, UI, regola, modifica dei percorsi o migrazione. Verificare tutte le combinazioni dei raccordi, più porte sullo stesso modulo, quattro orientamenti della camera, selezione del personale, pausa caffè e ingombro degli arredi. Confrontare con 2b43c6d su desktop e in verticale.
+
+| Inquadratura | Prima e dopo |
+|---|---|
+| Prima apertura del campus, 390×844 | [Originale a sinistra](art/g3bc/390-inizio.webp) |
+| Direzione, 390×844 | [Originale a sinistra](art/g3bc/390-direzione.webp) |
+| Direzione, 1280×800 | [Originale sopra](art/g3bc/1280-direzione.webp) |
+
+### Implementazione e vincoli
+
+- **G3b**. In [corridorArchitecture.ts](../src/tycoon/art/corridorArchitecture.ts) le fasce verde petrolio si raccordano al bordo di ogni cella con smussi alle svolte. Il centro degli incroci indica le aperture reali. I due tasselli e la soglia riprendono il colore del reparto passato da [threeCampus.ts](../src/tycoon/threeCampus.ts) in base alla porta di campusNavigation. Un tratto scollegato è desaturato. Gli inserti chiari sul bordo simulano una luce lineare senza nuove sorgenti. Mantenere libere banda 1,48 e porta 1,30. Massimo sette gruppi di istanze anche aggiungendo caselle.
+- **G3c**. [Sorgente Blender](../tools/blender/direzione.py) e [dati esportati](../src/tycoon/art/direzione.generated.ts). Un solo modello statico da 1.864 triangoli per tappeto, scrivania, poltrona e lampada. [ProductionKit.executive](../src/tycoon/art/productionAssets.ts) aggiunge monitor, spia e piccoli accessori alla sola scrivania della Direzione. La versione di prova superava l'ingombro. La versione finale conserva i valori del manifesto 1,41 × 0,99 × 1,02 con margine incluso. Non rigenerare il manifesto per questo intervento.
+- [roomEnvelope.ts](../src/tycoon/art/roomEnvelope.ts) inserisce il matraccio in ottone da 572 triangoli nel primo modulo della parete nord intera, se sufficientemente ampia. Con porta a nord si omette lo stemma per evitare di coprire il passaggio. La parete alta e lo stemma scompaiono insieme. Vetrate, cornici, soglia e zoccolo seguono i lati esistenti. [starterInteriors.ts](../src/tycoon/art/starterInteriors.ts) conserva il riferimento aurelia-hq-refreshments, usato dalle pause. Il secondo posto attrezzatura resta libero.
+- **Costo**. Chromium con SwiftShader, profilo balanced. Nella prima diagonale ravvicinata a 390×844 da 132.542 a 133.150 triangoli e da 184 a 182 chiamate. A 1280×800 da 122.228 a 122.836 e da 174 a 172. Il JS principale Pages compresso passa da 746,87 a 768,43 kB. Da misurare fluidità e memoria su un telefono reale e un campus denso. Non si deducono FPS da queste misure.
+
+### Riproduzione
+
+Usare Blender 4.3.2. Due esportazioni devono dare lo stesso file TypeScript. L'opzione facoltativa --save crea direzione.blend solo per ispezione locale. Le coordinate esportate usano Y verticale, millesimi di unità. Mantenere lo stemma entro 0,151 in profondità e con vertici distinti per triangolo per la corretta resa dei colori di parete.
+
+```sh
+blender -b -t 1 -P tools/blender/direzione.py -- --save
+node --experimental-strip-types scripts/aurelia-equipment-footprints.mjs
+node --experimental-strip-types --test scripts/aurelia-starter-art.test.mjs scripts/aurelia-production-art.test.mjs scripts/aurelia-interiors.test.mjs
+npx vite build --config vite.pages.config.ts
+npx vite preview --config vite.pages.config.ts --host 127.0.0.1 --port 4689
+# In un altro terminale
+node scripts/hq-views.mjs test-results/hq
+```
+
+La [sonda](../scripts/hq-views.mjs) crea una partita locale in pausa su Sintesi, acquisisce la visuale iniziale e quattro rotazioni e seleziona l'operatore da testa con mouse o tocco. Per riprodurre le immagini precedenti copiare la stessa sonda sul commit 2b43c6d. Se cambia la minificazione di Vite, verificare l'intercettazione di lookAt. Il codice di prova resta fuori dal gioco.
+
+**Ripresa G3d**. Controllo qualità con profilo cromatico proprio, due banchi affiancati, raccordo al corridoio e anteprima arredata. Confrontare prima e dopo sulle due risoluzioni e verificare la pianta minima e ampliata. Evitare sostituzioni globali delle altre stanze. Il filone gameplay M5b.1 resta separato.
