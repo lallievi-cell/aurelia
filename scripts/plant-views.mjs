@@ -1,23 +1,31 @@
-// G4d. One furnished plant, two assigned operators, real simulation states.
+// G4d/G4e. Add --full to cover all six slots. One furnished plant, two assigned operators, real simulation states.
 // Point the preview at a matching Pages build. Camera probes exist only here.
 import {accessCampus} from "./aurelia-access-fixture.mjs";
 import {load} from "./aurelia-test-loader.mjs";
 import {chromium} from "playwright";
-import {mkdir,readdir,writeFile} from "node:fs/promises";
+import {mkdir,readdir,readFile,writeFile} from "node:fs/promises";
 import assert from "node:assert/strict";
-const out=process.argv[2]||"test-results/plant";
+const full=process.argv.includes("--full");
+const out=process.argv.slice(2).find(a=>a!=="--full")||(full?"test-results/plant-full":"test-results/plant");
 await mkdir(out,{recursive:true});
 const model=load("src/tycoon/model.ts");
 const ids=["reattore-gmp","filtro","cip"];
+if(full)ids.push("riempimento","hvac","ipc");
 const {g,plant}=accessCampus();
+if(full)g.tech.push("packaging","analitica");
 const ok=value=>{assert.equal(typeof value,"object",String(value));return value};
 let offline=g;
-for(const i of [1,2])offline=ok(model.installGear(offline,plant,i,ids[i]));
-for(const i of [0,1,2])offline=ok(model.moveEquipment(offline,plant,i,{x:5.1+1.5*(i-1),z:3.6-1.5*(i-1),turn:0}));
+for(let i=1;i<ids.length;i++)offline=ok(model.installGear(offline,plant,i,ids[i]));
+const center=full?4:1;
+for(let i=center-1;i<=center+1;i++)offline=ok(model.moveEquipment(offline,plant,i,{
+  x:5.1+1.5*(i-center),z:(full?3.9:3.6)-1.5*(i-center),turn:0
+}));
 const powered=structuredClone(offline);
 powered.tech.push("utilities");
 const grid=ok(model.placeRoom(powered,"power",1,9));
-const idle=ok(model.installGear(grid,grid.rooms.at(-1).id,0,"trasformatore"));
+const gridId=grid.rooms.at(-1).id;
+let idle=ok(model.installGear(grid,gridId,0,"trasformatore"));
+if(full)idle=ok(model.installGear(idle,gridId,1,"generatore"));
 const working=model.tick(ok(model.acceptOffer(idle,idle.offers.find(o=>o.intro).id)));
 const url=process.env.AURELIA_TEST_URL||"http://127.0.0.1:4689/aurelia/";
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
@@ -49,12 +57,12 @@ try{
     await canvas.waitFor();
     await p.waitForFunction(()=>window.probe?.renderedFrames>=3);
     const activities=await p.evaluate(ids=>ids.map(id=>window.probe.starterArt.find(a=>a.id===id)?.activity),ids);
-    assert.deepEqual(activities,["idle",state,state==="offline"?"offline":"idle"]);
+    assert.deepEqual(activities,ids.map((_,i)=>i===0?"idle":i===1?state:state==="offline"?"offline":"idle"));
     for(const view of state==="idle"?["reverse","idle"]:[state]){
-      const frame=await p.evaluate(({mobile,view})=>{
+      const frame=await p.evaluate(({mobile,view,focus})=>{
         const cam=window.probe;
         cam.stopCameraMotion();
-        const pos=cam.starterArt.find(a=>a.id==="filtro").asset.root.getWorldPosition(cam.camTarget.clone());
+        const pos=cam.starterArt.find(a=>a.id===focus).asset.root.getWorldPosition(cam.camTarget.clone());
         const angle=Math.PI/4+(view==="reverse"?Math.PI:0);
         cam.cameraAngle=angle;
         const r=Math.hypot(26,26);
@@ -64,15 +72,15 @@ try{
         cam.updateCameraPosition();
         cam.frameDirty=true;
         return cam.renderedFrames;
-      },{mobile,view});
+      },{mobile,view,focus:ids[center]});
       await p.waitForFunction(f=>window.probe.renderedFrames>f,frame);
       const stats=JSON.parse(await canvas.getAttribute("data-render-stats"));
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth));
       await p.screenshot({path:out+"/"+width+"-"+view+".png"});
       console.log(width,view,stats.tier,stats.triangles,stats.calls);
     }
-    if(state!=="offline"){
-      const index=state==="working"?1:2;
+    if(full||state!=="offline"){
+      const index=full?{working:3,idle:4,offline:5}[state]:state==="working"?1:2;
       const position=await p.evaluate(id=>{
         const cam=window.probe;
         const root=cam.starterArt.find(a=>a.id===id).asset.root;
@@ -95,16 +103,24 @@ try{
   if(!mobile){
     const files=(await readdir((process.env.PAGES_DIST||"dist-pages")+"/assets")).filter(name=>/^catalogPreviews-.*\.js$/.test(name));
     assert.equal(files.length,1);
+    // These controls originally shared builders with the three plant props.
+    const catalog=full?[...ids,"fill-sterile","hvacb","banco"]:ids;
     const urls=await p.evaluate(async({chunk,ids})=>{
       const mod=await import(new URL("assets/"+chunk,document.baseURI).href);
       return Promise.all(ids.map(id=>mod.catalogPreview(id)));
-    },{chunk:files[0],ids});
-    assert.equal(new Set(urls).size,ids.length);
+    },{chunk:files[0],ids:catalog});
+    assert.equal(new Set(urls).size,catalog.length);
     for(const [i,url] of urls.entries()){
       assert.match(url,/^data:image\/png;base64,/);
       const png=Buffer.from(url.split(",")[1],"base64");
       assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[240,180]);
-      await writeFile(out+"/"+ids[i]+".png",png);
+      const filename=catalog[i]+".png";
+      if(full&&process.env.PLANT_REFERENCE){
+        const original=await readFile(process.env.PLANT_REFERENCE+"/"+filename);
+        const changed=ids.slice(3).includes(catalog[i]);
+        assert.equal(!png.equals(original),changed,filename+" unexpected preview comparison");
+      }
+      await writeFile(out+"/"+filename,png);
     }
   }
   assert.deepEqual(errors,[]);

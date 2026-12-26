@@ -1,4 +1,4 @@
-"""G4d. Original toy props for the plant. Blender 4.3.2, run from repo root.
+"""G4d and G4e. Original toy props for the plant. Blender 4.3.2, run from repo root.
 Parts use local Y-up game coordinates. Launch with -- --save for the art board.
 """
 import bpy
@@ -13,7 +13,8 @@ colors = dict(ink="182c40", navy="283f61", blue="376599", shadow="537287",
               steel="91b2b7", frost="d3eddf", cream="ffefd0", white="fffbea",
               rust="a0442e", red="d65927", orange="fb8831", yellow="ffc64f",
               gold="f7a530", mint="83f3db", aqua="40c8c0", petrol="136778",
-              teal="188e96", sea="194866", sky="57adf1")
+              teal="188e96", sea="194866", sky="57adf1",
+              plum="482f65", purple="8455b7", lilac="cda6ff", ivory="fff3d4")
 materials = {}
 for key, value in colors.items():
     mat = bpy.data.materials.new(key)
@@ -224,6 +225,152 @@ bands("Ghiera",[(.102,-.062,"navy"),(.118,-.04,"sea"),(.118,.004,"aqua"),
 block("Presa","yellow",(.196,.048,.051),(0,.045,0),.015)
 block("Perno","orange",(.042,.027,.049),(.069,.07,0))
 bake("cipSpin",(-.23,.439,3.934))
+
+# G4e · Three companions for the G4d plant. Use one casting per repeated
+# part. The assembly, controls and powered state live in productionAssets.ts.
+def plinth(w,d):
+    block("Pattino","ink",(w,.112,d),(0,.1,0),.04)
+    block("Profilo","steel",(w-.044,.031,d-.046),(0,.154,0),.012)
+    block("Ponte","navy",(w-.079,.034,d-.09),(0,.18,0),.014)
+    for side in [-1,1]:
+        block("Taglio","blue",(1.314,.038,.016),(0,.1,side*(d/2-.006)))
+        for j in range(3):
+            block("Tacca","yellow",(.069,.038,.014),(.409-j*.108,.1,side*(d/2-.003)))
+
+
+# Feet and corner studs use two scales of the same steel casting.
+bands("Borchia",[(.079,0,"ink"),(.079,.045,"shadow"),(.062,.066,"steel")],8)
+bake("plantStud",(0,0,-1.2))
+
+# A bright coral arch and an uninterrupted, dark horizontal belt.
+plinth(1.70,1.112)
+for x in [-.54,.54]:
+    block("Gamba","shadow",(.229,.429,.7),(x,.393,0),.034)
+    block("Scarpa","ink",(.287,.107,.78),(x,.237,0),.03)
+    for side in [-1,1]:
+        block("Smalto","red",(.146,.241,.047),(x,.417,side*.347),.016)
+block("Sottoscocca","rust",(1.535,.125,.86),(0,.554,0),.03)
+block("Pedana","cream",(1.657,.123,.952),(0,.636,0),.043)
+block("Nastro","ink",(1.628,.063,.409),(0,.722,.17),.025)
+block("Spina","shadow",(1.588,.032,.271),(0,.754,.17),.012)
+for z in [-.054,.398]:
+    block("Guide","navy",(1.64,.077,.046),(0,.757,z),.02)
+    block("Bordo","gold",(1.516,.02,.026),(0,.792,z),.009)
+for x in [-.554,.144]:
+    block("Montante","navy",(.115,.746,.223),(x,1.042,-.205),.026)
+    block("Cerniera","orange",(.077,.478,.025),(x,1.014,-.322),.01)
+    block("Profilo","steel",(.044,.202,.059),(x,1.215,.369),.013)
+block("Arco","red",(.854,.206,.812),(-.205,1.383,.05),.067)
+block("Visiera","orange",(.816,.093,.779),(-.205,1.477,.05),.035)
+block("Fregio","cream",(.598,.048,.522),(-.205,1.514,.05),.023)
+block("Ombra","navy",(.754,.08,.652),(-.205,1.288,.081),.026)
+for x in [-.426,-.205,.016]:
+    for side in [-1,1]:
+        bar = block("Freccia","orange",(.072,.028,.205),(x,1.542,side*.074+.05),.011)
+        bar.rotation_euler.z = -.585*side
+    block("Luce","mint",(.109,.049,.153),(x,1.232,.177),.017)
+for z in [-.347,.456]:
+    block("Sorriso","ink",(.546,.066,.023),(-.205,1.371,z),.009)
+    block("Luce","yellow",(.435,.028,.021),(-.205,1.37,z+.011*(1 if z>0 else -1)))
+block("Porta","shadow",(.396,.75,.326),(.535,1.056,-.243),.032)
+block("Torretta","ink",(.48,.493,.393),(.535,1.292,-.235),.044)
+block("Cielo","red",(.468,.063,.387),(.535,1.5385,-.235),.022)
+for i in range(3):
+    block("Feritoia","steel",(.021,.036,.189),(.774,1.189+.074*i,-.229))
+block("Sportello","navy",(.432,.497,.07),(.535,1.211,-.4),.024)
+for x in [-.554,.144]:
+    block("Fermo","navy",(.104,.066,.094),(x,1.135,.369),.019)
+bake("lineFrame",(0,0,5.4))
+
+# Repeating little turquoise parcels, with a bright shoulder and a dark rim.
+bands("Flacone",[(.058,0,"ink"),(.076,.024,"teal"),(.076,.131,"aqua"),
+                  (.055,.162,"mint"),(.055,.175,"navy"),(.066,.184,"gold"),
+                  (.066,.218,"yellow")],10)
+for side in [-1,1]:
+    block("Etichetta","white",(.082,.069,.015),(0,.082,.074*side))
+bake("lineParcel",(-.67,.77,5.57))
+
+# A cobalt air cabinet. Two large roof fans define it from a distance.
+plinth(1.65,1.132)
+block("Piede","shadow",(1.432,.146,.894),(0,.258,0),.033)
+block("Cassa","frost",(1.414,.869,.865),(0,.723,0),.06)
+block("Giunto","sea",(1.471,.124,.932),(0,1.129,0),.032)
+block("Calotta","blue",(1.511,.088,.962),(0,1.201,0),.038)
+for side in [-1,1]:
+    block("Porta","navy",(.367,.782,.088),(0,.723,side*.438),.031)
+    block("Cornice","sky",(.34,.056,.046),(0,.423,side*.477),.022)
+    block("Cerniera","steel",(.232,.111,.034),(0,.977,side*.481),.014)
+    for x in [-.439,.439]:
+        block("Bocca","blue",(.442,.703,.073),(x,.719,side*.434),.03)
+        block("Incavo","ink",(.383,.571,.037),(x,.715,side*.466),.016)
+        for i in range(5):
+            vane=block("Aletta","sky" if i%2==0 else "steel",
+                       (.347,.047,.067),(x,.508+i*.104,side*.496))
+            vane.rotation_euler.x=.31*side
+    block("Pannello","navy",(.044,.625,.606),(side*.703,.71,0),.018)
+    block("Pannello","blue",(.031,.553,.546),(side*.727,.71,0),.014)
+    for i in range(3):
+        block("Fessura","frost",(.031,.039,.384),(side*.746,.61+i*.1,0))
+    block("Fibbia","yellow",(.039,.099,.149),(side*.737,1.123,0),.016)
+bake("airCabinet",(0,0,7.2))
+
+bands("Turbina",[(.278,1.226,"ink"),(.329,1.251,"navy"),(.337,1.302,"blue"),
+                 (.337,1.386,"sea"),(.325,1.418,"steel"),(.289,1.436,"frost"),
+                 (.271,1.417,"shadow"),(.27,1.383,"ink")],20)
+for i in range(6):
+    # Swept blades. Top faces sit above the recessed fan well.
+    a=math.tau*i/6
+    section=[(-.034,.073),(-.024,.173),(.013,.233),(.059,.25),
+             (.118,.209),(.10,.169),(.038,.139),(.013,.074)]
+    verts=[(x*math.cos(a)+z*math.sin(a),h,z*math.cos(a)-x*math.sin(a))
+           for h in [1.393,1.425] for x,z in section]
+    faces=[tuple(reversed(range(8))),tuple(range(8,16))]
+    for j in range(8):
+        k=(j+1)%8
+        faces.append((j,k,k+8,j+8))
+    solid("Pala",verts,faces,["sea","mint" if i%2 else "sky"]+["blue"]*8)
+bands("Mozzo",[(.103,1.377,"ink"),(.114,1.441,"shadow"),(.1,1.471,"navy"),
+               (.079,1.481,"orange"),(.064,1.509,"gold"),(.038,1.535,"yellow")],12)
+bake("airFan",(-.366,0,7.2))
+
+# Compact inspection desk. Plum scanner hood, a broad monitor and a row of
+# bright sample chips give the IPC desk a different outline from the line.
+plinth(1.65,1.132)
+for x in [-.513,.513]:
+    block("Cassettiera","cream",(.416,.435,.777),(x,.401,-.016),.036)
+    block("Zoccolo","shadow",(.431,.092,.777),(x,.232,-.016),.021)
+    for side in [-1,1]:
+        for y in [.362,.498]:
+            block("Cassetto","plum",(.346,.105,.028),(x,y,-.016+side*.389))
+            block("Presa","frost",(.179,.028,.032),(x,y+.014,-.016+side*.406))
+block("Battuta","ink",(1.546,.072,.939),(0,.601,0),.026)
+block("Top","ivory",(1.61,.086,.972),(0,.651,0),.032)
+block("Tappeto","purple",(.765,.027,.461),(.37,.7,.198),.012)
+block("Lettore","plum",(.609,.089,.709),(-.423,.724,-.012),.029)
+block("Piano","mint",(.491,.027,.348),(-.423,.775,.124),.01)
+block("Braccio","navy",(.39,.509,.209),(-.423,.976,-.23),.038)
+block("Mirino","purple",(.631,.266,.63),(-.423,1.211,-.041),.058)
+block("Paraluce","plum",(.506,.063,.366),(-.423,1.075,.063),.023)
+block("Lume","mint",(.378,.034,.206),(-.423,1.041,.083),.014)
+block("Segno","lilac",(.401,.041,.396),(-.423,1.3595,-.041),.019)
+for side in [-1,1]:
+    block("Spia","ink",(.361,.253,.046),(-.423,1.211,-.041+side*.315),.018)
+    block("Tasto","yellow",(.023,.055,.169),(-.423+side*.313,1.211,-.041),.009)
+block("Montante","shadow",(.154,.488,.123),(.36,.918,-.229))
+block("Schermo","ink",(.702,.382,.131),(.36,1.146,-.226),.04)
+block("Bordo","plum",(.678,.041,.138),(.36,1.32,-.226),.019)
+block("Schienale","purple",(.444,.316,.158),(.36,1.113,-.349),.031)
+for i in range(3):
+    block("Linea","lilac",(.293,.032,.02),(.36,1.047+.066*i,-.432))
+for i,c in enumerate(["gold","mint","orange"]):
+    block("Tasto",c,(.102,.024,.044),(.193+i*.161,.72,.359))
+bake("ipcDesk",(0,0,9))
+
+block("Chip","navy",(.15,.089,.178),(0,.043,0),.021)
+block("Cupola","aqua",(.119,.079,.13),(0,.118,0),.029)
+block("Luce","white",(.061,.012,.066),(0,.157,0))
+bake("ipcChip",(.168,.713,9.146))
+
 
 target = Path.cwd()/"src/tycoon/art/plant.generated.ts"
 with target.open("w") as out:

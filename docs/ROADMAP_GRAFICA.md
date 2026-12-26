@@ -411,3 +411,36 @@ Conteggi con tutti i simboli, incluse le copie istanziate. Nella stessa scena di
 Superati 466 test locali, controllo TypeScript, build dev e Pages. Il controllo delle 136 varianti di 99 strumenti conferma il manifesto invariato. I [test degli strumenti](../scripts/aurelia-production-art.test.mjs) coprono anche i due simboli di attesa distinti, gli indicatori anteriori e posteriori, la rotazione e il costo dei modelli. Per il percorso completo di gioco e il rilascio, verificare il run Pages del merge.
 
 Proposta per G4e, completare gli strumenti dell'Impianto GMP con Linea di riempimento, HVAC di sala e Banco IPC. La funzione di disegno della linea è condivisa con la Suite sterile. Proteggere la variante sterile con un confronto prima e dopo. Lasciare separato il lavoro gestionale M5b.1.
+
+## G4e · Linea di riempimento, HVAC di sala e Banco IPC
+
+Base 12f6f80. Completare i sei strumenti dell'Impianto GMP con tre profili leggibili in stanza e in catalogo, anche da dietro e su schermo stretto. Conservare il comportamento della simulazione e distinguere la disponibilità dalla mancanza di corrente. Nessun cambiamento a costi, capienza, ingombri, livelli o salvataggi. Controllare le anteprime delle varianti affini che condividono il codice, la selezione con personale in stanza e il costo grafico delle tre sostituzioni.
+
+### Risultato in gioco
+
+I sei strumenti acquistabili dell'Impianto GMP hanno ora modelli Blender. La Linea di riempimento ha un arco corallo con frecce e un nastro visibile, l'HVAC di sala due ventole azzurre sulla sommità, il Banco IPC un lettore viola e un monitor. La spia del banco è montata in alto per tenerla libera dal bordo del piano. Le ventole e il nastro sono elementi statici. La simulazione non assegna un ciclo animato distinto a queste tre dotazioni. La spunta ne indica la disponibilità e la croce rossa il fermo. Nessun cambiamento alle regole o ai salvataggi.
+
+- [Anteprima della stanza arredata](art/g4e/stanza.webp). A sinistra 12f6f80, a destra G4e. Immagini a 240×180 generate dal catalogo con roomCatalogPreview per la stanza plant. Le anteprime delle stanze sterile e discovery sono rimaste identiche byte per byte.
+- [Catalogo prima e dopo](art/g4e/catalogo.webp) e [sei strumenti insieme](art/g4e/impianto.webp). Le tre nuove anteprime sono cambiate. Sono identiche quelle di reattore GMP, Filtro pressa, CIP, Riempimento asettico, HVAC classe B e banco del laboratorio di ricerca.
+- [Desktop](art/g4e/desktop.webp) e [telefono emulato](art/g4e/telefono.webp). Ritagli alla stessa scala della stanza con sei strumenti e due operatori assegnati. In alto la base, in basso G4e. Nella vista mobile di lavoro, il cartello Produzione copre parte del filtro in secondo piano in entrambe le versioni.
+- [Stati e retro](art/g4e/stati.webp). Dall'alto, strumenti disponibili, retro dopo rotazione della telecamera, arresto per carenza di energia.
+
+### Riproduzione G4e
+
+Il [generatore Blender](../tools/blender/plant.py) aggiunge sette componenti a [plant.generated.ts](../src/tycoon/art/plant.generated.ts). Due esportazioni identiche con Blender 4.3.2, parti G4d invariate e controllo delle facce dopo l'arrotondamento. [productionAssets.ts](../src/tycoon/art/productionAssets.ts) separa il disegno dei tre strumenti da quello delle varianti affini. Le parti ripetute condividono la geometria. I [test degli strumenti](../scripts/aurelia-production-art.test.mjs) verificano anche le dimensioni, il costo e la visibilità dei segnali tramite raggi da entrambi i lati. La console della linea è arretrata rispetto al nastro.
+
+Eseguire i comandi di G4d fino al server di anteprima incluso, poi in un altro terminale eseguire `node scripts/plant-views.mjs test-results/g4e --full`. La [sonda](../scripts/plant-views.mjs) carica salvataggi di prova usando il motore per installazioni, spostamenti, alimentazione e contratto introduttivo. Controlla la selezione di tutti e tre gli slot con clic e tocco, gli stati effettivi e nove PNG di catalogo. Senza --full resta disponibile il confronto G4d.
+
+Per il confronto automatico produrre prima le immagini di riferimento con la stessa sonda e lo stesso Chromium sul bundle 12f6f80. Impostare PAGES_DIST e AURELIA_TEST_URL per puntare alla build di riferimento e al suo server. Tornare alla build nuova e impostare PLANT_REFERENCE sulla cartella contenente i PNG precedenti. Il confronto esige che cambino solo le tre anteprime previste.
+
+| Modello | Triangoli prima → dopo | Parti dopo il raggruppamento prima → dopo |
+| --- | ---: | ---: |
+| Linea di riempimento | 4 896 → 4 070 | 23 → 11 |
+| HVAC di sala | 4 500 → 3 614 | 12 → 11 |
+| Banco IPC | 2 808 → 2 498 | 15 → 11 |
+
+Il conteggio include le istanze e tutti i simboli di stato. Nella scena di lavoro Chromium software con profilo balanced, le chiamate di disegno passano da 247 a 218 a 1280×800 e da 276 a 247 a 390×844. Il JavaScript principale aumenta di circa 35 kB gzip. Mancano misure di fluidità su telefono fisico.
+
+Superati 467 test, controllo TypeScript, build dev e Pages locali. Le 136 varianti di ingombro corrispondono al manifesto invariato. Verificare la CI Pages del merge per i percorsi completi di gioco e il rilascio.
+
+Proposta per G4f, passare all'involucro dell'Impianto GMP. Iniziare dal cartello Produzione che può coprire il filtro a 390×844, quindi verificare pareti, vetrate, segnaletica e rotazioni in stanze di misure diverse. Usare la scena completa di G4e prima e dopo. Preservare i percorsi e l'area selezionabile delle macchine. M5b.1 gestionale rimane separato.

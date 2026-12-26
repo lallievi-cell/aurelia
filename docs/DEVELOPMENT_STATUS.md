@@ -1,3 +1,11 @@
+## 2026-12-26 — G4e · Ultimi tre strumenti dell'Impianto GMP
+
+Base 12f6f80, [deploy G4d verificato](https://github.com/lallievi-cell/aurelia/actions/runs/51984056454), comprensivo di G4c. [PR del ramo art/g4e-impianto](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fg4e-impianto) · [Controllare il run Pages del merge](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml).
+
+- [Sorgenti, procedura e misure](ROADMAP_GRAFICA.md#g4e--linea-di-riempimento-hvac-di-sala-e-banco-ipc) · [Stanza arredata](art/g4e/stanza.webp) · [Sei strumenti](art/g4e/impianto.webp) · [Telefono](art/g4e/telefono.webp). Modelli Blender per Linea di riempimento, HVAC di sala e Banco IPC. Disponibilità e fermo indicati sui due lati. Nessuna modifica alle regole, agli ingombri o ai salvataggi.
+- Superati 467 test, controllo TypeScript, build dev e Pages locali e 136 verifiche di ingombro. Clic e tocco verificati sui tre strumenti in una stanza completa. Invariate sei anteprime di controllo e quelle delle stanze sterile e discovery. Mancano prove su telefono fisico.
+- Ripresa proposta G4f, pareti e segnaletica dell'Impianto GMP. Prima risolvere la sovrapposizione del cartello Produzione sul filtro nella vista mobile di lavoro. Riprodurre con scripts/plant-views.mjs --full. Verificare main, CI e lavori concorrenti prima di intervenire sul rendering del campus. M5b.1 gestionale separato.
+
 ## 2026-12-26 — G4d · Filtro pressa e CIP
 
 Base [33abdd9](https://github.com/lallievi-cell/aurelia/commit/33abdd91ea9262645c47bcade05e73854e6a0182), [run G4c](https://github.com/lallievi-cell/aurelia/actions/runs/51982766098). Ultimo deploy confermato alla preparazione del pacchetto [G4b.1](https://github.com/lallievi-cell/aurelia/actions/runs/51980400259). [PR del ramo art/g4d-filtro-cip](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fg4d-filtro-cip) · [Controllare il run Pages del merge](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml).

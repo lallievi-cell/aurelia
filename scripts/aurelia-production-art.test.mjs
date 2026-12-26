@@ -122,7 +122,13 @@ test("all dedicated equipment variants retain triangles, bounds, materials and a
 });
 
 test("equipment console screens respond across working/idle/offline states within material budgets",()=>{
- for(const [id,create] of [["reattore",()=>createStarterAsset("reattore",2)],["hplc",()=>createStarterAsset("hplc",2)],["bioreattore",()=>createProductionAsset("bioreattore",2)],["reattore-gmp",()=>createProductionAsset("reattore-gmp",2)],["filtro",()=>createProductionAsset("filtro",1)],["cip",()=>createProductionAsset("cip",1)]]){
+ const machines=[
+  ["reattore",()=>createStarterAsset("reattore",2)],
+  ["hplc",()=>createStarterAsset("hplc",2)],
+  ...["bioreattore","reattore-gmp"].map(id=>[id,()=>createProductionAsset(id,2)]),
+  ...["filtro","cip","riempimento","hvac","ipc"].map(id=>[id,()=>createProductionAsset(id,1)])
+ ];
+ for(const [id,create] of machines){
   const asset=create();
   try{
    const mats=new Set();
@@ -201,9 +207,7 @@ test("G4c · GMP tiers keep placement, two-sided status and motion below the old
  }
 });
 
-test("G4d · plant companions preserve placement, paired signals and independent drive",()=>{
- const idleSymbols=[];
- for(const [id,height,oldTriangles,oldParts] of [["filtro",1.34,5796,22],["cip",1.387,6120,25]]){
+function inspectPlantProp(id,height,oldTriangles,oldParts){
   const {asset,stats}=batchEquipment(createProductionAsset(id,1));
   try{
    const root=asset.root;
@@ -216,7 +220,8 @@ test("G4d · plant companions preserve placement, paired signals and independent
    assert.equal(!!dial,id==="cip");
    const states=["idle","working","offline"];
    const marks=states.map(key=>root.getObjectByName(id+"-"+key));
-   idleSymbols.push([...marks[0].children[0].geometry.attributes.position.array]);
+   const width=id==="riempimento"?.85:.825;
+   const depth=id==="riempimento"?.56:.57;
    for(const [i,state] of ["idle","offline","working","idle"].entries()){
     const angle=dial?.rotation.y;
     asset.pose(state,i+.4);
@@ -224,12 +229,41 @@ test("G4d · plant companions preserve placement, paired signals and independent
     assert.deepEqual(marks.map(g=>g.visible),states.map(key=>key===state));
     const [front,rear]=marks[states.indexOf(state)].children;
     assert.equal(front.geometry,rear.geometry);
-    assert.ok(front.position.z>0&&rear.position.z<0);
+    // The line console sits behind its conveyor. Check the actual sightline
+    // to the symbol on either face rather than assuming a central pivot.
+    root.updateMatrixWorld(true);
+    const panelZ=id==="riempimento"?-.235:0;
+    assert.ok(front.position.z>panelZ&&rear.position.z<panelZ);
+    for(const [face,side] of [[front,1],[rear,-1]]){
+     const geometry=face.geometry;
+     const center=new THREE.Vector3();
+     for(let v=0;v<3;v++){
+      const index=geometry.index?.getX(v)??v;
+      center.add(new THREE.Vector3().fromBufferAttribute(geometry.attributes.position,index));
+     }
+     face.localToWorld(center.multiplyScalar(1/3));
+     center.z+=side*2;
+     const ray=new THREE.Raycaster(center,new THREE.Vector3(0,0,-side));
+     const hit=ray.intersectObject(root,true).find(h=>h.object.parent.visible);
+     assert.equal(hit?.object.uuid,face.uuid,id+" "+state+" sign obscured from side "+side);
+    }
     const box=new THREE.Box3().setFromObject(root);
-    assert.ok(box.min.distanceTo(new THREE.Vector3(-.825,0,-.57))<.0001);
-    assert.ok(box.max.distanceTo(new THREE.Vector3(.825,height,.57))<.0001);
+    assert.ok(box.min.distanceTo(new THREE.Vector3(-width,0,-depth))<.0001);
+    assert.ok(box.max.distanceTo(new THREE.Vector3(width,height,depth))<.0001);
    }
+   return [...marks[0].children[0].geometry.attributes.position.array];
   }finally{asset.dispose()}
+}
+
+test("G4d · plant companions preserve placement, paired signals and independent drive",()=>{
+ const press=inspectPlantProp("filtro",1.34,5796,22);
+ const ready=inspectPlantProp("cip",1.387,6120,25);
+ assert.notDeepEqual(press,ready,"available utility must differ from paused press");
+});
+
+test("G4e · all three additions retain their envelopes and use the powered support symbol",()=>{
+ const ready=inspectPlantProp("cip",1.387,6120,25);
+ for(const args of [["riempimento",1.57,4896,23],["hvac",1.535,4500,12],["ipc",1.38,2808,15]]){
+  assert.deepEqual(inspectPlantProp(...args),ready,args[0]+" availability signal");
  }
- assert.notDeepEqual(idleSymbols[0],idleSymbols[1],"available utility must differ from paused press");
 });
