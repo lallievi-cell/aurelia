@@ -382,7 +382,7 @@ try{
    await page.waitForFunction(()=>document.querySelector('[data-testid="room-thumbnail-pilot"]')?.getAttribute("data-preview-state")==="ready",{},{timeout:30000});
    assert.equal(await detailPreview.locator("img").getAttribute("src"),pilotImage,"detail should reuse cached image");
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).cash),beforeBuild.cash);
-   assert.ok((await detail.innerText()).includes("Cassa dopo costruzione"));
+   assert.ok((await detail.innerText()).includes("Cassa senza premi"));
    const previewCanvas=page.getByTestId("campus-scene").locator("canvas");
    await page.waitForFunction(()=>!!document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.buildPreview);
    const ghost=JSON.parse(await previewCanvas.getAttribute("data-build-preview"));
@@ -399,6 +399,7 @@ try{
    await sizing.getByRole("button",{name:"Dimensioni iniziali",exact:true}).click();
    await page.waitForFunction(()=>{const p=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.buildPreview||"{}");return p.w===3&&p.h===2&&p.valid===true;});
    assert.equal(await page.getByTestId("campus-tools").getAttribute("data-mode"),"build");
+   await revealTools(page,"views");
    const disabledDemolition=page.getByRole("button",{name:"Demolisci",exact:true});
    assert.ok(await disabledDemolition.isDisabled());
    const visualDisabled=await disabledDemolition.evaluate(el=>{const s=getComputedStyle(el);return {background:s.backgroundColor,cursor:s.cursor,shadow:s.boxShadow};});
@@ -493,13 +494,17 @@ try{
    await shortcuts.getByTestId("jump-room-layout-section").click();
    assert.equal(await panel.getByTestId("room-layout-section").isVisible(),true);
    const action=overview.getByTestId("room-primary-action");
-   assert.equal((await action.innerText()).includes("Controlla le attrezzature"),true);
+   assert.equal((await action.innerText()).includes("Scegli attrezzatura"),true);
    assert.ok((await action.boundingBox()).height>=44);
    await action.click();
    await page.waitForFunction(()=>{const tab=document.querySelector('[data-testid="jump-room-equipment-section"]'),target=document.querySelector('[data-testid="room-equipment-section"]');return tab?.getAttribute("aria-selected")==="true"&&!!target;});
    assert.equal(await panel.getByTestId("room-equipment-section").isVisible(),true);
    assert.equal(await panel.locator(".aurelia-room-meter").count(),3);
    const slot=panel.getByTestId("gear-slot-0");
+   await panel.getByTestId("gear-catalog").waitFor();
+   assert.equal(await slot.getAttribute("aria-expanded"),"true");
+   await slot.click();
+   assert.equal(await slot.getAttribute("aria-expanded"),"false");
    const slotCanvas=page.getByTestId("campus-scene").locator("canvas");
    // Real raycast from the visible 3D marker on desktop. Other profiles cover
    // the accessible inspector fallback and synchronized physical highlight.
@@ -551,8 +556,9 @@ try{
    const ghostEquipment=JSON.parse(await slotCanvas.getAttribute("data-equipment-preview"));
    const ghostSlot=JSON.parse(await slotCanvas.getAttribute("data-selected-slot"));
    assert.equal(ghostEquipment.roomId,ghostSlot.roomId);assert.equal(ghostEquipment.c,ghostSlot.c);assert.equal(ghostEquipment.r,ghostSlot.r);
+   await revealTools(page,"views");
    assert.ok(await page.getByRole("button",{name:"Demolisci",exact:true}).isDisabled());
-   assert.ok((await installDetail.innerText()).includes("Cassa dopo acquisto"));
+   assert.ok((await installDetail.innerText()).includes("Cassa senza premi"));
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).cash),beforeInstall.cash);
    await installDetail.getByRole("button",{name:"Torna alle attrezzature"}).click();
    await page.waitForFunction(()=>!document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.equipmentPreview);

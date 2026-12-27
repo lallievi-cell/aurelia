@@ -32,11 +32,30 @@ Sulla scheda in verticale una trascinata del titolo o della maniglia cambia una 
 - `src/components/atelier/CampusBadge.tsx` contiene le sei illustrazioni vettoriali originali. `campusHud.css` limita il nuovo stile alla partita. Il font locale Nunito latino variabile viene da @fontsource-variable/nunito 6.0.1, licenza SIL OFL 1.1 in `Nunito-OFL.txt`. Il percorso di prova funziona anche senza Google Fonts.
 - `scripts/campus-tools.mjs` apre i gruppi nelle prove esistenti prima di interagire con i comandi. Le verifiche di selezione, rotazione e posizione della telecamera restano necessarie. Non aggiungere scorciatoie al motore per i test.
 
+## UI2 · Stanze e attivazione — implementato
+
+Base ed0ab59. Nella versione UI1 a 390×844, aprendo il Locale pilota dal catalogo, il corpo della scheda mostrava 196 px su 1.453. Per il Reattore da banco mostrava 197 px su 1.615. Il pulsante di acquisto finiva fuori vista. Ora il preventivo e la conferma restano fermi. Solo le opzioni al centro scorrono. Lo spazio occupato dalla scheda intermedia in verticale passa al 63% dell'area di gioco quando si consulta il catalogo o si valuta un acquisto. È ancora possibile ridurre la scheda per controllare la mappa.
+
+| Percorso | Cosa verificare |
+| --- | --- |
+| [Catalogo](art/stanze-ui/catalog.webp) · [Confronto](art/stanze-ui/comparison.webp) | Le famiglie scorrono lateralmente. «Confronta» sotto due miniature affianca costo, spesa settimanale, spazio, postazioni e ruolo. Una stanza bloccata resta confrontabile. La freccia dall'anteprima riapre la coppia. Tornando all'elenco si conservano filtri e posizione. |
+| [Locale pilota](art/stanze-ui/pilot.webp) · [Posizione bloccata](art/stanze-ui/blocked.webp) | Il tocco sulla miniatura alterna esempio e struttura vuota. La cifra con il segno più è il totale delle dotazioni di esempio a parte. Provare le misure e la rotazione, spostare la sagoma fuori dal lotto e ripristinarla. Distinguere il blocco da un avvertimento di accesso mancante. |
+| [Dopo la costruzione](art/stanze-ui/room.webp) · [Prima postazione](art/stanze-ui/slot.webp) · [Installazione](art/stanze-ui/gear.webp) | La stanza appena costruita rimane selezionata. Se manca uno strumento l'azione apre la prima postazione libera. «Installa» acquista, «Posiziona» apre la scelta manuale. Un vincolo sulla posizione rapida lascia attiva la scelta manuale quando consentita. |
+| [Personale](art/stanze-ui/staff.webp) · [Laboratorio QC e bilancia](art/stanze-ui/qc.webp) | Dopo l'installazione si torna in cima alla scheda. Con un addetto libero del ruolo giusto si va alla scelta. Senza candidati interni si apre Staff. Il preventivo mostra la cassa residua prima dei premi. Contare un solo esborso in conto capitale anche quando un premio compensa la spesa. |
+| [Telefono orizzontale](art/stanze-ui/landscape.webp) · [Desktop](art/stanze-ui/desktop.webp) | Mappa a sinistra e acquisto a destra. Verificare anche la leggibilità dei nomi lunghi e dei motivi di blocco con la tastiera virtuale. |
+
+Nei confronti verticali UI1 è a sinistra e UI2 a destra. In orizzontale e su desktop UI1 è in alto. Confronto stanze e posizione bloccata mostrano solo UI2. La coppia QC mostra due momenti della nuova partita. Nella [prova a 667 px](art/stanze-ui/notifica.webp) si vede in alto la sovrapposizione della notifica nella prima versione di UI2, in basso il posizionamento corretto tra Strumenti e la scheda. Le immagini sono catture Chromium della build Pages locale.
+
+### Manutenzione
+
+- `OrderPanel.tsx` e `roomOrders.css` in `src/components/atelier` tengono il prezzo accanto all'azione. Il pannello usa l'altezza della scheda esistente. Conservare scorrimento interno, ritorno esplicito, accesso alla mappa e accessibilità da tastiera anche quando si aggiungono opzioni.
+- `AtelierBuildCatalog.tsx` mantiene il confronto in memoria e legge i preventivi da `roomBuildQuote`. `AureliaCatalog.tsx` distingue vincoli generali e vincoli di posizionamento rapido. `AureliaGame.tsx` apre la stanza creata e segue la diagnosi. Stessi comandi della simulazione, nessuna migrazione o variazione di prezzi, personale o modelli.
+- `scripts/campus-rooms.mjs` prova i cinque formati sotto indicati. A 390 px verifica anche scorrimento con eventi touch, ritorno dal dettaglio attrezzature, acquisto QC, assunzione e assegnazione. Le prove leggono lo stato salvato senza modificarlo direttamente. Per la parte successiva partire da «Apri Staff» nel QC e misurare quanti passaggi separano quel comando dall'arrivo dell'analista.
+
 ## Interventi successivi proposti
 
 | Fase | Esperienza da completare | Prova di uscita |
 | --- | --- | --- |
-| UI2 · Costruzione e gestione stanze | Dalla miniatura passare a una scheda con modello, costo, spazio e accesso. Avvicinare il comando di conferma al pollice. Separare i controlli di modifica dalla consultazione. Dopo la costruzione mostrare la prima azione utile su strumenti e personale. | Aprire il Locale pilota e QC, confrontare due stanze, ruotare, provare una posizione vietata, annullare, costruire, equipaggiare e riaprire dopo salvataggio. Nessun acquisto involontario o perdita della selezione. |
 | UI3 · Personale e vita del campus | Portare ritratto, destinazione reale, incarico e problema corrente in primo piano. Riunire confronto, assunzione e assegnazione in un percorso breve. | Trovare un operatore sul campus, assegnarlo, verificare arrivo e attività. Una scheda con nome lungo deve mantenere leggibili costo e azione. |
 | UI4 · Contratti, produzione e bilancio | Evidenziare ordine, progresso, margine e primo blocco. Collegare l'avviso al reparto che può risolverlo. Rendere distinguibili consegna e incasso. | Seguire il primo ordine fino all'incasso e risolvere un blocco QC senza perdere la posizione. Verificare anche la cassa negativa. |
 | UI5 · Ricerca e tecnologie | Riprogettare i contenuti interni per schermi stretti. Mettere sulla mappa dipendenze, sblocchi e strumenti, ridurre i filtri sempre visibili. | Provare trascinamento lungo, pizzico, selezione di un nodo e ritorno al ramo. Nessun conflitto con lo scorrimento di un pannello. |
@@ -51,8 +70,9 @@ Compilare con `npx vite build --config vite.pages.config.ts` e avviare `npx vite
 ```sh
 export AURELIA_TEST_URL=http://127.0.0.1:8080/aurelia/
 node scripts/campus-touch.mjs test-results/campus-touch
+node scripts/campus-rooms.mjs test-results/campus-rooms
 node scripts/aurelia-browser-smoke.mjs
 AURELIA_EXPANDED=1 node scripts/aurelia-browser-smoke.mjs
 ```
 
-La prova mirata genera dieci immagini per profilo. Si può aggiungere la larghezza in coda per isolare 320×640, 390×844, 667×375, 844×390 o 1366×768. Verifica gli ingombri delle barre, apertura e chiusura degli strumenti, l'anteprima e l'acquisto del Locale pilota, la persistenza al ricaricamento e il ritorno dai reparti. I gesti usano eventi touch di Chromium. Restano da verificare su hardware reale le aree sicure, la tastiera virtuale, la facilità di raggiungere i comandi con una mano e la fluidità durante le transizioni. Confrontare in particolare il vantaggio della mappa libera con il tocco in più per accedere ai comandi della camera.
+La prova campus-touch genera dieci immagini per profilo. Si può aggiungere la larghezza in coda per isolare 320×640, 390×844, 667×375, 844×390 o 1366×768. Verifica gli ingombri delle barre, apertura e chiusura degli strumenti, l'anteprima e l'acquisto del Locale pilota, la persistenza al ricaricamento e il ritorno dai reparti. I gesti usano eventi touch di Chromium. Restano da verificare su hardware reale le aree sicure, la tastiera virtuale, la facilità di raggiungere i comandi con una mano e la fluidità durante le transizioni. Confrontare in particolare il vantaggio della mappa libera con il tocco in più per accedere ai comandi della camera.

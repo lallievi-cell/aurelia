@@ -1,10 +1,11 @@
+import { OrderPanel } from "./atelier/OrderPanel";
 import { useEffect,useState,useRef } from "react";
 import type { RoomDef,GearDef,MatKey } from "@/tycoon/model";
 import { euro, gearUpgradeNote, MAT_LABEL, techDef } from "@/tycoon/model";
 import { ROOM_ART } from "@/tycoon/art/direction";
 import { Box,Check,LockKeyhole,Plug,Zap,Users,Grid2X2,Layers } from "lucide-react";
 
-import { AtelierCommand, AtelierEmpty, AtelierStatus } from "./atelier/Atelier";
+import { AtelierCommand, AtelierEmpty } from "./atelier/Atelier";
 
 const KIND:Record<GearDef["kind"],string>={machine:"Macchinario",furn:"Arredo",util:"Impianto",supply:"Servizio"};
 
@@ -92,7 +93,7 @@ type GearEntry={item:GearDef;note:string;block:string|null;quickBlock?:string|nu
 export function GearBrowser({entries,index,cash,onInstall,onPreview,onPlace}:{entries:GearEntry[];index:number;cash:number;onInstall:(id:string,mat?:MatKey)=>void;onPreview:(id:string|null,mat?:MatKey)=>void;onPlace?:(id:string,mat?:MatKey)=>void}){
  const [query,setQuery]=useState(""),[kind,setKind]=useState<GearDef["kind"]|"all">("all"),[available,setAvailable]=useState(false);
  const [selected,setSelected]=useState<string|null>(null),[material,setMaterial]=useState<MatKey|null>(null);
- const host=useRef<HTMLDivElement>(null),detail=useRef<HTMLDivElement>(null);
+ const host=useRef<HTMLDivElement>(null);
  const entry=entries.find(e=>e.item.id===selected);
  const groups=(Object.keys(KIND) as GearDef["kind"][]).filter(k=>entries.some(e=>e.item.kind===k));
  const term=query.trim().toLocaleLowerCase("it");
@@ -100,28 +101,34 @@ export function GearBrowser({entries,index,cash,onInstall,onPreview,onPlace}:{en
  const selectedVariant=entry?.variants.find(v=>v.mat===material);
  const reason=entry?.block??(entry?.item.mats?(selectedVariant?selectedVariant.block:"Scegli il materiale da conservare."):null);
  const quickReason=reason??(entry?.item.mats?selectedVariant?.quickBlock:entry?.quickBlock);
- useEffect(()=>{if(selected)detail.current?.focus();},[selected]);
+ useEffect(()=>{
+   if(!selected)host.current?.scrollIntoView({block:"start"});
+ },[selected]);
  useEffect(()=>{onPreview(entry?.item.id??null,material??undefined);return()=>onPreview(null);},[entry?.item.id,material,onPreview]);
  function back(){const id=selected;setSelected(null);setMaterial(null);requestAnimationFrame(()=>host.current?.querySelector<HTMLButtonElement>('[data-testid="install-gear-'+id+'"]')?.focus());}
  return <div ref={host} data-testid="gear-catalog" data-view={entry?"detail":"browse"} className="atelier-gear-browser">
    <div className="aurelia-catalog-header"><div><span className="aurelia-room-kicker">Postazione {index+1}</span><strong>Attrezzature</strong></div><small>{entries.filter(g=>!g.block).length}/{entries.length} disponibili</small></div>
-   {entry?<div className="atelier-gear-detail" data-testid="gear-install-detail" ref={detail} tabIndex={-1}>
-     <AtelierCommand glyph="arrow" onClick={back}>Torna alle attrezzature</AtelierCommand>
-     <GearPreview id={entry.item.id} name={entry.item.name}/>
-     <span className="aurelia-room-kicker">{KIND[entry.item.kind]}</span>
-     <h3>{entry.item.name}</h3>
-     <p className="atelier-gear-description">{entry.note}</p>
-     <div className="atelier-build-costs"><div><span>Acquisto</span><strong>{euro(entry.item.cost)}</strong></div><div><span>Mantenimento</span><strong>{euro(entry.item.upkeep)}/sett.</strong></div><div><span>Cassa dopo acquisto</span><strong>{euro(cash-entry.item.cost)}</strong></div></div>
-     <GearFacts item={entry.item}/>
-     {entry.item.maxLevel>1&&<p className="atelier-gear-description" data-testid="gear-catalog-upgrade-preview"><strong>Potenziabile fino al liv. {entry.item.maxLevel}:</strong> {gearUpgradeNote({defId:entry.item.id,level:1})}</p>}
-     <p className="atelier-gear-description">In vista 3D: anteprima sulla postazione selezionata. Verde se installabile, rosso se manca un requisito. Nessun acquisto fino alla conferma.</p>
-     <p className="atelier-gear-description">Tecnologia: {entry.item.tech?techDef(entry.item.tech).name:"Nessuna"}</p>
+   {entry?<OrderPanel kind="gear" title={entry.item.name} back={back} backLabel="Torna alle attrezzature"
+     price={entry.item.cost} upkeep={entry.item.upkeep} balance={cash-entry.item.cost}
+     reason={quickReason} notice={"Postazione "+(index+1)+" · Pronta per l’installazione"}
+     manual={onPlace?{blocked:!!reason,place:()=>onPlace(entry.item.id,material??undefined)}:undefined}
+     confirm={()=>onInstall(entry.item.id,material??undefined)}>
+     <div className="order-blueprint">
+       <GearPreview id={entry.item.id} name={entry.item.name}/>
+       <div className="order-footprint">
+         <span>{KIND[entry.item.kind]}</span>
+         <strong>Postazione {index+1}</strong>
+         <GearFacts item={entry.item}/>
+       </div>
+     </div>
      {entry.item.mats&&<div className="atelier-gear-variants" role="group" aria-label="Materiale da conservare"><strong>Materiale da conservare</strong>{entry.variants.map(({mat,block})=><button type="button" className="aurelia-material-choice" key={mat} data-testid={"gear-material-"+mat} disabled={!!block} aria-pressed={material===mat} onClick={()=>setMaterial(mat)}><strong>{MAT_LABEL[mat]}</strong><small>{block??(material===mat?"Selezionato":"Scegli")}</small></button>)}</div>}
-     {reason?<AtelierStatus tone="blocked">{reason}</AtelierStatus>:<AtelierStatus tone="ready">Pronto per l'installazione</AtelierStatus>}
-     {onPlace&&<AtelierCommand data-testid="place-gear-manually" glyph="build" disabled={!!reason} onClick={()=>onPlace(entry.item.id,material??undefined)}>Scegli posizione · {euro(entry.item.cost)}</AtelierCommand>}
-     {onPlace&&quickReason&&!reason&&<p className="atelier-gear-description">Installazione rapida: {quickReason} Scegli un’altra posizione.</p>}
-     <AtelierCommand data-testid="confirm-gear-install" glyph="check" variant="primary" disabled={!!quickReason} onClick={()=>onInstall(entry.item.id,material??undefined)}>Installa · {euro(entry.item.cost)}</AtelierCommand>
-   </div>:<>
+     <section className="order-info">
+       <strong>{entry.note}</strong>
+       {entry.item.maxLevel>1&&<p data-testid="gear-catalog-upgrade-preview">Fino al livello {entry.item.maxLevel} · {gearUpgradeNote({defId:entry.item.id,level:1})}</p>}
+       <p>Tecnologia richiesta · {entry.item.tech?techDef(entry.item.tech).name:"Nessuna"}</p>
+       {onPlace&&<p>Posiziona per scegliere il punto sulla mappa. Installa per acquistare nella posizione proposta.</p>}
+     </section>
+   </OrderPanel>:<>
      <div className="atelier-build-filters"><label className="atelier-build-search"><input type="search" aria-label="Cerca attrezzatura" placeholder="Cerca attrezzatura..." value={query} onChange={e=>setQuery(e.target.value)}/></label><AtelierCommand glyph="check" aria-pressed={available} onClick={()=>setAvailable(v=>!v)}>Disponibili</AtelierCommand></div>
      {groups.length>1&&<div className="atelier-build-families" role="group" aria-label="Categorie attrezzature"><AtelierCommand aria-pressed={kind==="all"} onClick={()=>setKind("all")}>Tutte</AtelierCommand>{groups.map(k=><AtelierCommand key={k} aria-pressed={kind===k} onClick={()=>setKind(k)}>{KIND[k]}</AtelierCommand>)}</div>}
      <div className="atelier-build-count" role="status">{filtered.length} attrezzature</div>
