@@ -2137,7 +2137,9 @@ export class ThreeCampus {
   }
   private settleStaffAgent(agent:StaffAgent,row:StaffPresentation){
     agent.localWalk=undefined;
-    agent.currentPos.copy(this.staffStation(row));agent.group.position.copy(agent.currentPos);agent.gait=0;
+    const position=this.staffStation(row);
+    const reframe=this.focusedStaffId===agent.id&&!this.staffTrace&&!this.lineRoute&&agent.currentPos.distanceToSquared(position)>.0001;
+    agent.currentPos.copy(position);agent.group.position.copy(agent.currentPos);agent.gait=0;
     this.updateStaffAttire(agent);
     const station=this.staffStances.get(row.staffId)?.station;
     if(station)agent.group.rotation.y=Math.atan2((station.minX+station.maxX)/2-agent.currentPos.x,(station.minZ+station.maxZ)/2-agent.currentPos.z);
@@ -2146,6 +2148,8 @@ export class ThreeCampus {
     agent.rig.motionStyle=staffMotionStyle(member?.trait,member?.energy,member?.morale,window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     if(!this.seatAtLesson(agent,row,this.workTime,true)&&!this.seatAtRecovery(agent,row,this.workTime,true))poseStaffRig(agent.rig,pose,this.workTime*profile.tempo,agent.walkCycle,{gesture:"rest",strength:0,work:this.stationWorkMotion(row,pose)});
     applyStaffExpression(agent.rig,staffExpression(pose,member?.energy,member?.morale),this.workTime,profile,true);
+    // A manually advanced week settles the model without playing its walk.
+    if(reframe)this.frameFocusedStaff(this.cameraMotion?.toAngle??this.cameraAngle);
   }
   private publishStaffPositions(){
     const selected=this.staffAgents.find(a=>a.id===this.selectedStaffId);
@@ -3134,6 +3138,20 @@ export class ThreeCampus {
       agent.rig.motionStyle=staffMotionStyle(member?.trait,member?.energy,member?.morale,reduced);
       const movement=agent.currentPos.clone().sub(start);
       const moving=movement.lengthSq()>1e-8;
+      // Track the actual walk, never the projected destination or idle rig sway.
+      // Manual pan/zoom clears focus. The route overview owns its own framing.
+      if(moving&&this.focusedStaffId===agent.id&&!this.staffTrace&&!this.lineRoute){
+        this.camTarget.x+=movement.x;
+        this.camTarget.z+=movement.z;
+        if(this.cameraMotion){
+          for(const target of [this.cameraMotion.fromTarget,this.cameraMotion.toTarget]){
+            target.x+=movement.x;
+            target.z+=movement.z;
+          }
+        }
+        this.clampCameraTarget();
+        this.updateCameraPosition();
+      }
       const pose=blockedLocal?"blocked":displayedStaffPose(agent.routePlayback??previous,row);
       const priorVisual=agent.group.position.clone();
       const walk=(distance:number,clock:number)=>{

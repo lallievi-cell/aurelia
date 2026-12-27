@@ -3,7 +3,7 @@ import { introUpgrades } from "@/tycoon/engine/session";
 import { wellnessService, meetingService, prototypeService, devStudioService, serviceBlock, classroomService, canPlace, deskLines, gearOn, loungeSeats, releaseReady, roomOnline, staffIn, roomDef, productionStatus,
   type Game, type Room, type RoomType, type BriefTab } from "@/tycoon/model";
 
-export type CampusHint={title:string; detail:string; action:string; tab:BriefTab; roomId?:string;
+export type CampusHint={title:string; detail:string; action:string; tab:BriefTab; roomId?:string; staffRoomId?:string;
   cell?:{c:number;r:number}; suggestedRoom?: "pilot"|"qc"; intent?:"play"|"upgrade"; tone:"next"|"warning"|"good"; step?:number};
 
 function buildCell(g:Game,type:"pilot"|"qc"){
@@ -136,7 +136,7 @@ export function campusHint(g:Game):CampusHint{
     const p=roomIssue(g,pilot);
     if(p.tone==="warning"&&p.title!=="In attesa del controllo"&&p.title!=="Controllo occupato"){
       if(p.title==="Manca il personale"&&!g.staff.some(s=>s.role==="operator"&&!s.roomId))
-        return hint("Assumi un operatore","Serve una persona per far funzionare il pilota.","Personale","team",3,"warning");
+        return {...hint("Assumi un operatore","Serve una persona per far funzionare il pilota.","Personale","team",3,"warning"),staffRoomId:pilot.id};
       return hint(p.title,p.detail,"Apri pilota","map",p.title==="Manca il personale"?3:2,"warning",pilot.id);
     }
     const work=g.jobs.find(j=>j.status==="active"&&j.step==="reazione");
@@ -145,7 +145,7 @@ export function campusHint(g:Game):CampusHint{
     if(!releaseReady(g)){
       const q=roomIssue(g,qc);
       if(q.title==="Manca il personale"&&!g.staff.some(s=>s.role==="qa"&&!s.roomId))
-        return hint("Assumi un analista","Il controllo qualità deve verificare i lotti.","Personale","team",5,"warning");
+        return {...hint("Assumi un analista","Il controllo qualità deve verificare i lotti.","Personale","team",5,"warning"),staffRoomId:qc.id};
       return hint(q.title,q.detail,"Apri controllo","map",5,"warning",qc.id);
     }
     if(g.jobs.length===0)return hint("Accetta il primo ordine","Scegli un contratto pilota e prepara la consegna.","Contratti","deals",6);
