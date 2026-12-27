@@ -1,3 +1,4 @@
+import { revealTools } from "./campus-tools.mjs";
 import assert from "node:assert/strict";
 import { mkdir,writeFile } from "node:fs/promises";
 import { chromium } from "playwright";
@@ -138,8 +139,10 @@ try{
    assert.equal(await sceneCanvas.getAttribute("data-build-preview"),null,"guidance is not a purchase preview");
    const mapTools=page.getByTestId("campus-tools"),cameraTools=page.getByTestId("campus-camera-controls");
    const overlays=mapTools.getByRole("group",{name:"Visualizzazioni campus"});
+   await revealTools(page,"views");
    assert.equal(await overlays.getByRole("button").count(),4);
-   assert.equal(await cameraTools.getByRole("button").count(),6);
+   await revealTools(page);
+   assert.equal(await cameraTools.locator(".campus-lens").getByRole("button").count(),6);
    assert.equal(await cameraTools.getByRole("button",{name:"Panoramica terreni",exact:true}).count(),1);
    const fresh=await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")||"null"));
    assert.equal(fresh.layoutVersion,2);assert.equal(fresh.tiles.length,24);assert.ok(fresh.tiles.every(r=>r.length===32));
@@ -153,7 +156,7 @@ try{
      const stage=document.querySelector('[data-testid="game-stage"]').getBoundingClientRect();
      const rect=el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};};
      const tools=document.querySelector('[data-testid="campus-tools"]'),camera=document.querySelector('[data-testid="campus-camera-controls"]'),inspector=document.querySelector('[data-testid="campus-inspector"]');
-     return {stage:{x:stage.x,y:stage.y,w:stage.width,h:stage.height},tools:rect(tools),camera:rect(camera),inspector:inspector?rect(inspector):null,buttons:[...tools.querySelectorAll("button"),...camera.querySelectorAll("button")].map(rect)};
+     return {stage:{x:stage.x,y:stage.y,w:stage.width,h:stage.height},tools:rect(tools),camera:rect(camera),inspector:inspector?rect(inspector):null,buttons:[...tools.querySelectorAll("button"),...camera.querySelectorAll("button")].filter(el=>el.getClientRects().length).map(rect)};
     });
    };
    const checkMapGeometry=m=>{
@@ -162,9 +165,12 @@ try{
    };
    checkMapGeometry(await mapGeometry());
    for(const [label,mode,legend] of [["Rete kW","power","Non alimentata"],["Qualità","quality","Sterile / impianto GMP"],["Personale","staff","Ruolo non assegnato"]]){
+    await revealTools(page,"views");
+    checkMapGeometry(await mapGeometry());
     await overlays.getByRole("button",{name:label,exact:true}).click();
     assert.equal(await mapTools.getAttribute("data-overlay"),mode);
     await page.waitForFunction(()=>!document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.guideSite);
+    await revealTools(page,"views");
     assert.equal(await overlays.getByRole("button",{name:label,exact:true}).getAttribute("aria-pressed"),"true");
     assert.equal(await overlays.locator('[aria-pressed="true"]').count(),1);
     assert.ok((await mapTools.getByTestId("campus-overlay-legend").innerText()).includes(legend));
@@ -174,6 +180,7 @@ try{
    await overlays.getByRole("button",{name:"Normale",exact:true}).click();
    assert.equal(await mapTools.getByTestId("campus-overlay-legend").count(),0);
    await page.waitForFunction(()=>!!document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.guideSite);
+   await revealTools(page,"views");
    await mapTools.getByRole("button",{name:"Demolisci",exact:true}).click();
    assert.equal(await mapTools.getAttribute("data-mode"),"demolish");
    const modeNotice=mapTools.getByTestId("campus-mode-notice");
@@ -316,7 +323,7 @@ try{
       });
       const accents={deals:"#bd9a60",research:"#91b5a8",tech:"#91acc3",team:"#bba18f",world:"#c4b272"};
       assert.equal(identity.accent,accents[id]);
-      assert.ok(identity.bar.includes("gradient")&&identity.emblem.includes("gradient")&&identity.titleFont.includes("Fraunces")&&identity.title>0&&identity.inside&&identity.visible,"department identity must render without clipping");
+      assert.ok(identity.bar.includes("gradient")&&identity.emblem.includes("gradient")&&identity.titleFont.includes("NunitoCampus")&&identity.title>0&&identity.inside&&identity.visible,"department identity must render without clipping");
       const beforeBar=await toolbar.boundingBox();
       await workspace.evaluate(el=>{el.scrollTop=el.scrollHeight;});
       const afterBar=await toolbar.boundingBox();
@@ -497,6 +504,7 @@ try{
    // Real raycast from the visible 3D marker on desktop. Other profiles cover
    // the accessible inspector fallback and synchronized physical highlight.
    if(name==="desktop"){
+     await revealTools(page);
      await cameraTools.getByRole("button",{name:"Inquadra stanza 3D",exact:true}).click();
      await page.waitForFunction(()=>{const c=document.querySelector('[data-testid="campus-scene"] canvas');const s=JSON.parse(c?.dataset.renderStats||"{}");return !!s.camera?.focusedRoomId&&!s.camera.moving&&JSON.parse(c?.dataset.slotTargets||"[]").length>0;});
      const target=JSON.parse(await slotCanvas.getAttribute("data-slot-targets")).find(t=>t.index===0);
@@ -577,6 +585,7 @@ try{
    assert.equal(await installedHeading.getAttribute("aria-pressed"),"false");
    const beforeSelection=await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).cash);
    if(name==="desktop"){
+     await revealTools(page);
      await cameraTools.getByRole("button",{name:"Inquadra stanza 3D",exact:true}).click();
      await page.waitForFunction(()=>{const c=document.querySelector('[data-testid="campus-scene"] canvas');const s=JSON.parse(c?.dataset.renderStats||"{}");return !!s.camera?.focusedRoomId&&!s.camera.moving&&JSON.parse(c?.dataset.equipmentTargets||"[]").length>0;});
      const target=JSON.parse(await slotCanvas.getAttribute("data-equipment-targets")).find(t=>t.index===0);
@@ -595,6 +604,7 @@ try{
 
    assert.ok((await panel.getByTestId("room-status-summary").innerText()).includes("1/1"));
    checkMapGeometry(await mapGeometry());
+   await revealTools(page);
    assert.equal(await cameraTools.getByRole("button",{name:"Inquadra stanza 3D",exact:true}).count(),1);
    const roomCapture=await capture(page,p,"room-management");
    assert.ok(roomCapture.inspector&&roomCapture.inspector.h>0);

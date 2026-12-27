@@ -1,3 +1,4 @@
+import { revealTools } from "./campus-tools.mjs";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
@@ -69,6 +70,7 @@ try {
       assert.ok(await card.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1));
       await page.screenshot({path:dir+"/"+width+"-route.png"});
       const camera=JSON.parse(await canvas.getAttribute("data-render-stats")).camera;
+      await revealTools(page);
       await button("Ruota 3D a destra").click();
       await ready("supply",camera.angle);
       await page.screenshot({path:dir+"/"+width+"-rotated.png"});

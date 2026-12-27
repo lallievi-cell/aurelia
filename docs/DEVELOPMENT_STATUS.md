@@ -1,3 +1,12 @@
+## 2026-12-27 — UI1 · Campus e navigazione su telefono
+
+Base c25ed72. [Deploy della PR #241 riuscito](https://github.com/lallievi-cell/aurelia/actions/runs/52103610163). [PR ui/campus-mobile](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Fcampus-mobile). Controllare [Pages su main](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml) alla ripresa.
+
+- **Cambio di priorità richiesto da Luca**. In pausa i nuovi modelli, inclusa la Cella frigo. Seguire la [roadmap dell'interfaccia](ROADMAP_INTERFACCIA.md). UI2 parte da acquisto, modifica e attivazione di Locale pilota e QC. Rendere subito visibili costo, impatto, accesso e conferma, preservando la libertà di ispezionare e spostare la sagoma. Nessuna modifica alle regole di gioco o ai salvataggi in UI1.
+- [Campus](art/hud/390-map.webp) · [Costruzione](art/hud/390-build.webp) · [Comandi](art/hud/comandi.webp) · [Testate dei reparti](art/hud/reparti.webp). Interventi su AureliaGame, AtelierWorkspace, AtelierMapTools, AtelierBuildCatalog, CampusBadge e campusHud.css. Sei icone originali e carattere Nunito locale con licenza. Su telefono i comandi secondari sono in Strumenti e Camera. Il titolo dei reparti accetta uno scorrimento verso destra. Le schede si riducono senza perdere la selezione. Il suggerimento della guida apre l'anteprima arredata in un passaggio.
+- Superati 484 test in sei suite, 99 tipi e 136 varianti di ingombro, TypeScript, build dev e Pages locali. La prova estesa di integrazione su una build intermedia ha completato 59 passaggi per profilo su desktop e mobile, inclusi assunzione, primo incasso, salvataggio e modifica QC. Le successive rifiniture della scheda e la scorciatoia della stanza sono coperte da scripts/campus-touch.mjs su cinque formati. Verificare anche la suite completa sul commit finale in CI.
+- Restano da provare un telefono fisico, i margini con tacca e barre di sistema e l'accessibilità con una mano. Gli interni dei reparti e i menu richiedono ancora i passaggi dedicati della roadmap.
+
 ## 2026-12-27 — Rendering globale · Finiture e bordi del campus
 
 Base 01f0f58. Il [run di #240](https://github.com/lallievi-cell/aurelia/actions/runs/52102518249) era ai test browser alla stesura. La nuova build comprende anche luce e ombre di #240. [PR art/finiture-campus](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Ffiniture-campus) · [Controllare il deploy di main alla ripresa](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml).

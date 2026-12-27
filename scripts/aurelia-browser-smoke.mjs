@@ -1,3 +1,4 @@
+import { revealTools } from "./campus-tools.mjs";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "playwright";
@@ -104,6 +105,7 @@ async function run(profile){
   };
   const next=()=>page.getByTestId("campus-next-action").click();
   async function openLand(id){
+    await revealTools(page);
     await page.getByRole("button",{name:"Panoramica terreni",exact:true}).click();
     await page.waitForFunction(()=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.camera?.moving===false&&s.camera.zoom>60&&Math.abs(s.camera.x)<.1&&Math.abs(s.camera.z)<.1;});
     const canvas=page.getByTestId("campus-scene").locator("canvas");
@@ -236,6 +238,7 @@ async function run(profile){
       await editor.getByTestId("toggle-placement-plan").click();
       const canvas=page.getByTestId("campus-scene").locator("canvas");
       await page.waitForFunction(()=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.equipmentMovePreview||"{}").valid===false);
+      await revealTools(page);
       await page.getByRole("button",{name:"Inquadra stanza 3D",exact:true}).click();
       await waitCameraSettled(page, pilot.id, "equipmentMoveTargets", 1);
       const targets=await canvas.evaluate(el=>JSON.parse(el.dataset.equipmentMoveTargets||"[]"));
@@ -290,6 +293,7 @@ async function run(profile){
       assert.equal(initial.layoutVersion,2);
       assert.equal(initial.tiles.length,24);assert.ok(initial.tiles.every(r=>r.length===32));
       await page.waitForFunction(()=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.campus?.cols===32&&s.campus.rows===24;});
+      await revealTools(page);
       await page.getByRole("button",{name:"Panoramica terreni",exact:true}).click();
       await page.waitForFunction(()=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.camera?.moving===false&&s.camera.zoom>60&&Math.abs(s.camera.x)<.1&&Math.abs(s.camera.z)<.1;});
       result.overview=JSON.parse(await page.getByTestId("campus-scene").locator("canvas").getAttribute("data-render-stats"));
@@ -306,6 +310,7 @@ async function run(profile){
       assert.equal((await read(page)).cash,initial.cash);
       await snap("expanded-land-locked");
       await page.getByTestId("campus-inspector").getByRole("button",{name:"Chiudi",exact:true}).click();
+      await revealTools(page);
       await page.getByRole("button",{name:"Ricentra vista 3D",exact:true}).click();
       await page.waitForFunction(()=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.camera?.moving===false&&s.camera.zoom<60;});
       assert.equal(await page.getByRole("button",{name:"Vista 2D",exact:true}).count(),0,"legacy 2D map toggle must be removed");
@@ -565,6 +570,7 @@ async function run(profile){
       await resize.getByRole("button",{name:"Ridimensiona perimetro"}).click();
       // Test the actual world-space handle rather than relying exclusively on panel controls.
       const resizeCanvas=page.getByTestId("campus-scene").locator("canvas");
+      await revealTools(page);
       await page.getByRole("button",{name:"Inquadra stanza 3D",exact:true}).click();
       await waitCameraSettled(page, qc.id, "roomResizeHandles", 4);
       const handles=await resizeCanvas.evaluate(el=>JSON.parse(el.dataset.roomResizeHandles||"[]"));
@@ -738,12 +744,14 @@ async function run(profile){
     await page.waitForFunction(id=>document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.selectedStaff===id,operator.id);
     await page.waitForFunction(id=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.camera?.focusedStaffId===id&&s.camera.moving===false&&!!s.camera.safeRect;},operator.id,{timeout:15000});
     const beforeFocus=JSON.parse(await staffCanvas.getAttribute("data-render-stats")||"{}").frames??0;
+    await revealTools(page);
     await page.getByRole("button",{name:"Inquadra dipendente 3D",exact:true}).click();
     await page.waitForFunction(before=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.frames>before&&s.camera?.moving===false;},beforeFocus);
     const framing=JSON.parse(await staffCanvas.getAttribute("data-staff-framing")||"null");
     assert.ok(framing?.id===operator.id&&Number.isFinite(framing.headToGroundPx)&&framing.headToGroundPx>0,"focused character must have measurable screen size");
     result.staffFraming={beforeRotation:framing};
     const focusAngle=JSON.parse(await staffCanvas.getAttribute("data-render-stats")||"{}").camera.angle;
+    await revealTools(page);
     await page.getByRole("button",{name:"Ruota 3D a destra",exact:true}).click();
     await page.waitForFunction(({id,angle})=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}");return s.camera?.focusedStaffId===id&&s.camera.moving===false&&Math.abs(Math.cos(s.camera.angle-angle))<.05&&!!s.camera.safeRect;},{id:operator.id,angle:focusAngle},{timeout:15000});
     const rotatedFraming=JSON.parse(await staffCanvas.getAttribute("data-staff-framing")||"null");

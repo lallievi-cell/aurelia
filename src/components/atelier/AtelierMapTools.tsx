@@ -1,5 +1,37 @@
-import { Eye, RotateCcw, RotateCw, ZoomIn, ZoomOut, Trash2, Move, Map } from "lucide-react";
+import {useEffect,useRef,useState} from "react";
+import { Layers, Camera, X, Eye, RotateCcw, RotateCw, ZoomIn, ZoomOut, Trash2, Move, Map } from "lucide-react";
 import { AtelierCommand, AtelierIcon, type AtelierGlyph } from "./Atelier";
+
+// Both trays stay open on desktop. On narrow screens the next pointer
+// outside a tray dismisses it without consuming a campus gesture.
+function useTray(){
+ const [open,setOpen]=useState(false);
+ const root=useRef<HTMLDivElement>(null);
+ const trigger=useRef<HTMLButtonElement>(null);
+ useEffect(()=>{
+   if(!open)return;
+   const desktop=window.matchMedia("(min-width:1120px) and (min-height:601px)");
+   const resize=()=>{if(desktop.matches)setOpen(false);};
+   desktop.addEventListener("change",resize);
+   const dismiss=(e:PointerEvent)=>{
+     if(e.target instanceof Node&&!root.current?.contains(e.target))setOpen(false);
+   };
+   const key=(e:KeyboardEvent)=>{
+     if(e.key==="Escape"){
+       e.preventDefault();e.stopImmediatePropagation();
+       setOpen(false);trigger.current?.focus();
+     }
+   };
+   document.addEventListener("pointerdown",dismiss,true);
+   window.addEventListener("keydown",key,true);
+   return ()=>{
+     desktop.removeEventListener("change",resize);
+     document.removeEventListener("pointerdown",dismiss,true);
+     window.removeEventListener("keydown",key,true);
+   };
+ },[open]);
+ return {root,open,trigger,setOpen};
+}
 
 export type CampusOverlay="normal"|"power"|"quality"|"staff";
 const views:{id:CampusOverlay;label:string;glyph?:AtelierGlyph;legend?:[string,string][]}[]=[
@@ -10,15 +42,19 @@ const views:{id:CampusOverlay;label:string;glyph?:AtelierGlyph;legend?:[string,s
 ];
 type ToolsProps={placing?:boolean;overlay:CampusOverlay;onOverlay:(mode:CampusOverlay)=>void;bulldozer:boolean;onDemolish:()=>void;rooms:number;installed:number;slots:number;moving:boolean;onCancelMove?:()=>void;onEndDemolish:()=>void};
 export function AtelierMapTools(p:ToolsProps){
+ const {open,root,trigger,setOpen}=useTray();
  const current=views.find(v=>v.id===p.overlay)!;
- return <div data-testid="campus-tools" data-overlay={p.overlay} data-mode={p.placing?"build":p.moving?"move":p.bulldozer?"demolish":"inspect"} className="atelier-map-tools absolute z-10 pointer-events-none">
+ return <div ref={root} data-expanded={open} data-testid="campus-tools" data-overlay={p.overlay} data-mode={p.placing?"build":p.moving?"move":p.bulldozer?"demolish":"inspect"} className="atelier-map-tools absolute z-10 pointer-events-none">
   <div className="atelier-map-tool-row">
+   <button ref={trigger} type="button" className="campus-tray-toggle" data-testid="views-toggle" aria-label="Viste e strumenti" aria-expanded={open} onClick={()=>setOpen(!open)}>
+     {open?<X/>:current.glyph?<AtelierIcon name={current.glyph}/>:<Layers/>}<span>{open?"Chiudi":"Strumenti"}</span>
+   </button>
    <div className="atelier-map-telemetry"><AtelierIcon name="campus"/><div><strong>Campus</strong><span>{p.rooms} stanze · {p.installed}/{p.slots} strumenti</span></div></div>
    <div className="atelier-tool-tray" role="group" aria-label="Visualizzazioni campus">
-    {views.map(v=><AtelierCommand key={v.id} variant="deck" glyph={v.glyph} aria-label={v.label} title={v.label} aria-pressed={p.overlay===v.id} onClick={()=>p.onOverlay(v.id)}>{!v.glyph&&<Eye className="atelier-icon"/>}<span className="atelier-map-tool-label">{v.label}</span></AtelierCommand>)}
+    {views.map(v=><AtelierCommand key={v.id} variant="deck" glyph={v.glyph} aria-label={v.label} title={v.label} aria-pressed={p.overlay===v.id} onClick={()=>{p.onOverlay(v.id);setOpen(false);if(open)trigger.current?.focus();}}>{!v.glyph&&<Eye className="atelier-icon"/>}<span className="atelier-map-tool-label">{v.label}</span></AtelierCommand>)}
    </div>
    <div className="atelier-tool-tray atelier-actions-tray" role="group" aria-label="Strumenti campus">
-    <AtelierCommand variant={p.bulldozer?"danger":"deck"} aria-pressed={p.bulldozer} aria-label={p.bulldozer?"Demolizione Attiva":"Demolisci"} title="Modalità demolizione" disabled={p.placing} onClick={p.onDemolish}><Trash2 className="atelier-icon"/><span className="atelier-map-tool-label">{p.bulldozer?"Demolizione":"Demolisci"}</span></AtelierCommand>
+    <AtelierCommand variant={p.bulldozer?"danger":"deck"} aria-pressed={p.bulldozer} aria-label={p.bulldozer?"Demolizione Attiva":"Demolisci"} title="Modalità demolizione" disabled={p.placing} onClick={()=>{setOpen(false);p.onDemolish();}}><Trash2 className="atelier-icon"/><span className="atelier-map-tool-label">{p.bulldozer?"Demolizione":"Demolisci"}</span></AtelierCommand>
    </div>
   </div>
   {current.legend&&<div data-testid="campus-overlay-legend" className="atelier-map-legend" aria-label={"Legenda "+current.label}>
@@ -30,13 +66,19 @@ export function AtelierMapTools(p:ToolsProps){
 }
 type CameraProps={inspector:boolean;selected:boolean;staffSelected?:boolean;onRotate:(direction:-1|1)=>void;onZoom:(factor:number)=>void;onFocus:()=>void;onReset:()=>void;onOverview?:()=>void};
 export function AtelierCameraTools(p:CameraProps){
- return <div data-testid="campus-camera-controls" data-inspector={p.inspector} className="atelier-camera-tray aurelia-camera-controls absolute z-10 pointer-events-auto" role="group" aria-label="Telecamera 3D">
+ const {open,root,trigger,setOpen}=useTray();
+ return <div ref={root} data-expanded={open} data-testid="campus-camera-controls" data-inspector={p.inspector} className="atelier-camera-tray aurelia-camera-controls absolute z-10 pointer-events-auto" role="group" aria-label="Telecamera 3D">
+  <button ref={trigger} type="button" className="campus-tray-toggle" data-testid="camera-toggle" aria-expanded={open} aria-label="Comandi telecamera" onClick={()=>setOpen(!open)}>
+    {open?<X/>:<Camera/>}<span>{open?"Chiudi":"Camera"}</span>
+  </button>
+  <div className="campus-lens">
   <AtelierCommand variant="deck" iconOnly aria-label="Ruota 3D a sinistra" title="Ruota a sinistra (Q)" onClick={()=>p.onRotate(-1)}><RotateCcw/></AtelierCommand>
   <AtelierCommand variant="deck" iconOnly aria-label="Ruota 3D a destra" title="Ruota a destra (E)" onClick={()=>p.onRotate(1)}><RotateCw/></AtelierCommand>
   <AtelierCommand variant="deck" iconOnly aria-label="Zoom avanti 3D" title="Zoom avanti" onClick={()=>p.onZoom(.85)}><ZoomIn/></AtelierCommand>
   <AtelierCommand variant="deck" iconOnly aria-label="Zoom indietro 3D" title="Zoom indietro" onClick={()=>p.onZoom(1.15)}><ZoomOut/></AtelierCommand>
-  {p.selected&&<AtelierCommand variant="deck" iconOnly glyph="focus" aria-label={p.staffSelected?"Inquadra dipendente 3D":"Inquadra stanza 3D"} title={p.staffSelected?"Inquadra il dipendente":"Inquadra la stanza"} onClick={p.onFocus}/>}
-  {p.onOverview&&<AtelierCommand variant="deck" iconOnly aria-label="Panoramica terreni" title="Inquadra tutti i lotti" onClick={p.onOverview}><Map/></AtelierCommand>}
-  <AtelierCommand variant="deck" iconOnly glyph="campus" aria-label="Ricentra vista 3D" title="Ricentra il campus" onClick={p.onReset}/>
+  {p.selected&&<AtelierCommand variant="deck" iconOnly glyph="focus" aria-label={p.staffSelected?"Inquadra dipendente 3D":"Inquadra stanza 3D"} title={p.staffSelected?"Inquadra il dipendente":"Inquadra la stanza"} onClick={()=>{setOpen(false);p.onFocus();}}/>}
+  {p.onOverview&&<AtelierCommand variant="deck" iconOnly aria-label="Panoramica terreni" title="Inquadra tutti i lotti" onClick={()=>{setOpen(false);p.onOverview?.();}}><Map/></AtelierCommand>}
+  <AtelierCommand variant="deck" iconOnly glyph="campus" aria-label="Ricentra vista 3D" title="Ricentra il campus" onClick={()=>{setOpen(false);p.onReset();}}/>
+  </div>
  </div>;
 }
