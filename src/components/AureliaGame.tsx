@@ -28,8 +28,8 @@ import "./aureliaHud.css";
 import "./technologyAtlas.css";
 import "./personnelDeck.css";
 import "./atelier/roomDossier.css";
-import {staffIdentity} from "@/tycoon/art/staffIdentity";
-import { staffAttire,type StaffAttire } from "@/tycoon/art/staffAttire";
+import {PersonnelPortrait,ROLE_INK} from "./atelier/PersonnelPortrait";
+import { type StaffAttire } from "@/tycoon/art/staffAttire";
 import { AtelierCommand, AtelierIcon, AtelierReadout } from "./atelier/Atelier";
 import { CampusFeedback, type CampusEvent, type CampusEventKind } from "./atelier/CampusFeedback";
 import { AtelierWorkspace } from "./atelier/AtelierWorkspace";
@@ -236,6 +236,10 @@ import { technologyMastery,masteryOverview } from "@/tycoon/engine/technologyMas
 import { DecisionModal } from "@/components/DecisionModal";
 import { FinanceView } from "@/components/FinanceView";
 
+// Keep filters and position only for the current play session, never in the save.
+type SquadCursor={role:Role|"tutti";filter:RosterFilter;query:string;top:number};
+const freshSquad=():SquadCursor=>({role:"tutti",filter:"all",query:"",top:0});
+
 type Tab = "map" | "deals" | "research" | "tech" | "team" | "world";
 
 function commit(game: Game, slotId: SaveSlotId, setGame: (g: Game) => void) {
@@ -259,6 +263,7 @@ export function AureliaGame() {
   const [currentSlot, setCurrentSlot] = useState<SaveSlotId>("slot-1");
   const [targetSlot, setTargetSlot] = useState<SaveSlotId>("slot-1");
   const [slotsVersion, setSlotsVersion] = useState(0);
+  const squad=useRef(freshSquad());
   const [tab, setTab] = useState<Tab>("map");
   const [company, setCompany] = useState(DEFAULT_COMPANY_NAME);
   const [focus, setFocus] = useState<Focus>("sintesi");
@@ -294,6 +299,11 @@ export function AureliaGame() {
   const activeResize=resizeDraft&&resizeDraft.roomId===roomId&&tab==="map"&&slotRoom&&!movingRoomId&&!cell?resizeDraft:null;
   useEffect(()=>{if(resizeDraft&&!activeResize)setResizeDraft(null);},[resizeDraft,activeResize]);
   const [roomReturnTab,setRoomReturnTab]=useState<RoomTabId|null>(null);
+  const [serviceEntry,setServiceEntry]=useState<string|null>(null);
+  useEffect(()=>{
+    if(tab!=="map"||!roomId)setRoomReturnTab(null);
+    if(serviceEntry)setServiceEntry(null);
+  },[roomId,tab,serviceEntry]);
   const placementMode=tab==="map"&&Boolean(slotRoom&&(activeEquipmentMove||activeDecorMove||activeResize));
   const movingRoom=movingRoomId?game?.rooms.find(r=>r.id===movingRoomId)??null:null;
   const [toast, setToast] = useState<CampusEvent | null>(null);
@@ -495,6 +505,7 @@ export function AureliaGame() {
   },[choice,booted,screen,playing,speed,game?.week,simulationBlocked,!!activeResize]);
 
   function resetUiSelection() {
+    squad.current=freshSquad();
     setPlaying(false);
     setSpeed(1);
     setShowGuide(false);
@@ -582,6 +593,7 @@ export function AureliaGame() {
       const assigned=next.staff.find(p=>p.roomId&&previous.staff.some(s=>s.id===p.id&&s.roomId!==p.roomId));
       if(built){soundBuild();notify(roomDef(built.type).name+" costruita","success","construction");}
       else if(hired){if(!inlineHire)notify(hired.name+" · assunzione completata","success","personnel");}
+      else if(assigned?.recovery&&!assigned.recovery.returning)notify(assigned.name+" · recupero prenotato per "+assigned.recovery.total+(assigned.recovery.total===1?" settimana":" settimane"),"success","personnel");
       else if(assigned?.course?.target)notify(assigned.name+" · qualifica in corso","success","personnel");
       else if(assigned?.course?.partner)notify(assigned.name+" e "+next.staff.find(s=>s.id===assigned.course?.partner)?.name+" · iscrizione confermata","success","personnel");
       else if(assigned)notify(assigned.name+(assigned.course?" · iscrizione al corso confermata":" · assegnazione confermata"),"success","personnel");
@@ -649,6 +661,13 @@ export function AureliaGame() {
   const profile = difficultyProfile(game);
 
   const room = game.rooms.find((item) => item.id === roomId) ?? null;
+  // From a management shortcut, take the player straight to the activity.
+  function openFromWorkspace(id:string){
+    const type=game?.rooms.find(r=>r.id===id)?.type;
+    if(type&&["classroom","hr","wellness","arcade","lounge","canteen","cafe","warehouse"].includes(type))setServiceEntry(id);
+    setRoomReturnTab(null);setStaffId(null);setSlotSelection(null);
+    setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");
+  }
   const inspectStaff=(id:string)=>{if(!game.staff.some(s=>s.id===id))return;soundClick();setRoomId(null);setCell(null);setSlotSelection(null);setBuildPreviewType(null);setBuildTarget(null);setEquipmentPreview(null);setMovingRoomId(null);setStaffId(id);setTab("map");};
   const nextHint = campusHint(game);
   const introMask=introObjectiveMask(game);
@@ -840,10 +859,10 @@ export function AureliaGame() {
           </div>
         ) : (
           <AtelierWorkspace key={tab} id={tab} objective={nextHint.tone==="warning"?null:objective} onBack={()=>setTab("map")}>
-            {tab === "deals" ? <Deals game={game} apply={apply} onGlossary={openGlossary} onRoom={(id)=>{setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
+            {tab === "deals" ? <Deals game={game} apply={apply} onGlossary={openGlossary} onRoom={openFromWorkspace} /> : null}
             {tab === "research" ? <Research game={game} apply={apply} outcomes={outcomes} indication={indication} setIndication={setIndication} onRoom={id=>{setStaffId(null);setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
             {tab === "tech" ? <TechTree game={game} apply={apply} onGlossary={openGlossary} onRoom={id=>{setStaffId(null);setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
-            {tab === "team" ? <Team key={staffRoomId??"team"} staffRoomId={staffRoomId} game={game} apply={apply} onStaff={inspectStaff} onBuildSite={site=>{setMovingRoomId(null);setRoomId(null);setCell(site);setTab("map");}} onRoom={id=>{setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
+            {tab === "team" ? <Team squad={squad.current} key={staffRoomId??"team"} staffRoomId={staffRoomId} game={game} apply={apply} onStaff={inspectStaff} onBuildSite={site=>{setMovingRoomId(null);setRoomId(null);setCell(site);setTab("map");}} onRoom={openFromWorkspace} /> : null}
             {tab === "world" ? (
               <FinanceView
                 game={game}
@@ -971,6 +990,7 @@ export function AureliaGame() {
             />
           ) : (
             <Sheet
+              expanded={serviceEntry===room.id}
               title={roomDef(room.type).name}
               subtitle={`${room.w}×${room.h} · Livello ${room.level} · ${roomOnline(game, room) ? "Collegata" : "Scollegata"}`}
               onClose={() => setRoomId(null)}
@@ -979,6 +999,7 @@ export function AureliaGame() {
               <RoomPanel
                 game={game}
                 id={room.id}
+                openService={serviceEntry===room.id}
                 initialTab={roomReturnTab ?? undefined}
                 onGlossary={openGlossary}
                 onShowRoutes={hasLineRoutes(game,room)?()=>{
@@ -1057,19 +1078,21 @@ function Nav({ icon, label, group, attention, on, click, dot }: { icon: ReactNod
   );
 }
 function Sheet({
+  expanded=false,
   title,
   onClose,
   children,
   back,
   subtitle,
 }: {
+  expanded?:boolean;
   title: string;
   onClose: () => void;
   children: ReactNode;
   back?: boolean;
   subtitle?: string;
 }) {
-  const [size, setSize] = useState<"collapsed" | "half" | "tall">("half");
+  const [size, setSize] = useState<"collapsed" | "half" | "tall">(expanded?"tall":"half");
   const drag = useRef<{id:number;x:number;y:number} | null>(null);
   const dragged = useRef(false);
   const collapsed = size === "collapsed";
@@ -1474,7 +1497,16 @@ function GearThumb({id,name,level,maxLevel,testId}:{id:string;name:string;level:
 
 type RoomTabId="ops"|"decor"|"dev"|"layout"|"info";
 
+function scrollToRoomSection(panel:HTMLElement,target:Element){
+  const body=panel.closest(".aurelia-sheet-body");
+  if(!body)return;
+  const bar=panel.querySelector<HTMLElement>(".aurelia-room-shortcuts");
+  const offset=bar&&getComputedStyle(bar).position==="sticky"?bar.offsetHeight+10:4;
+  body.scrollTop+=target.getBoundingClientRect().top-body.getBoundingClientRect().top-offset;
+}
+
 function RoomPanel({
+  openService,
   game,
   id,
   apply,
@@ -1484,6 +1516,7 @@ function RoomPanel({
 }: {
   game: Game;
   id: string;
+  openService?:boolean;
   initialTab?: RoomTabId;
   apply: (g: Game | string) => void;
   close: () => void;
@@ -1510,8 +1543,14 @@ function RoomPanel({
   // A completed installation changes the next need. Show the updated
   // room state instead of leaving the inspector at a stale catalogue offset.
   useLayoutEffect(()=>{
-    const body=panelRef.current?.closest(".aurelia-sheet-body");
-    if(body)body.scrollTop=0;
+    const panel=panelRef.current;
+    const body=panel?.closest(".aurelia-sheet-body");
+    if(!body||!panel)return;
+    body.scrollTop=0;
+    if(openService){
+      const target=panel.querySelector(".aurelia-tab-panel > .campus-course, [data-testid=welfare-service], [data-testid=course-progress]");
+      if(target)scrollToRoomSection(panel,target);
+    }
   },[id,installedCount]);
   useEffect(()=>{
     if(prevRoomId.current!==id){prevRoomId.current=id;setActiveTab("ops");}
@@ -1576,13 +1615,9 @@ function RoomPanel({
     const nextTab=tabForSection(section);
     setActiveTab(nextTab);
     requestAnimationFrame(()=>{
-      const panel=panelRef.current,body=panel?.closest(".aurelia-sheet-body");
+      const panel=panelRef.current;
       const target=panel?.querySelector(`[data-testid="${section}"]`)??(nextTab==="info"?panel?.querySelector('[data-testid="room-info-section"]'):null);
-      if(body&&target){
-        const bar=panel?.querySelector<HTMLElement>(".aurelia-room-shortcuts");
-        const offset=bar&&getComputedStyle(bar).position==="sticky"?bar.offsetHeight+10:4;
-        body.scrollTop+=target.getBoundingClientRect().top-body.getBoundingClientRect().top-offset;
-      }
+      if(panel&&target)scrollToRoomSection(panel,target);
     });
   };
   const arrived=crew.filter(s=>game.staffMotion?.[s.id]?.state==="arrived"&&presentations.get(s.id)?.cell&&game.tiles[presentations.get(s.id)!.cell.r]?.[presentations.get(s.id)!.cell.c]?.roomId===id).length;
@@ -3100,20 +3135,7 @@ function TechTree({ game, apply,onRoom,onGlossary }: { game: Game; apply: (g: Ga
   );
 }
 
-const ROLE_INK: Record<Role, string> = {
-  operator: "#1b7a64",
-  qa: "#c88812",
-  scientist: "#12262c",
-  clinical: "#8a4b45",
-  regulatory: "#3d5c66",
-  commercial: "#8a5a12",
-};
 const ROLE_ORDER: Role[] = ["operator", "qa", "scientist", "commercial", "clinical", "regulatory"];
-
-function mono(name: string) {
-  const bits = name.split(" ");
-  return `${bits[0]?.[0] ?? ""}${bits[1]?.[0] ?? ""}`.toUpperCase();
-}
 
 function Pips({ n }: { n: number }) {
   return (
@@ -3212,25 +3234,6 @@ function StaffWelfarePanel({game,onRoom,onBuildSite,onStaff}:{game:Game;onRoom:(
   </div>
  </details>;
 }
-function PersonnelPortrait({member,game,attireOverride}:{member:Pick<Game["staff"][number],"id"|"name"|"role">&{qualification?:string};game:Game;attireOverride?:StaffAttire}){
- const host=useRef<HTMLSpanElement>(null);
- const [image,setImage]=useState<{key:string;src:string}|null>(null);
- const cell=game.staffMotion?.[member.id]?.cell;
- const room=cell?game.rooms.find(r=>r.id===game.tiles[cell.r]?.[cell.c]?.roomId):undefined;
- const attire=attireOverride??staffAttire(room?.type);
- const badge=member.qualification??"";
- const identity=staffIdentity(member.id,member.name);
- const key=JSON.stringify([member.id,member.role,attire,identity,badge]);
- useEffect(()=>{
-  let alive=true,started=false;
-  const load=()=>{if(started||!alive)return;started=true;import("@/tycoon/art/catalogPreviews").then(m=>m.staffPortrait(member.id,member.role,attire,member.name,badge)).then(src=>{if(alive&&src)setImage({key,src});}).catch(()=>{});};
-  const observer=typeof IntersectionObserver!=="undefined"&&host.current?new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer?.disconnect();load();}},{root:host.current.closest(".aurelia-personnel-gallery"),rootMargin:"24px"}):null;
-  if(observer&&host.current)observer.observe(host.current);else load();
-  return()=>{alive=false;observer?.disconnect();};
- },[key]);
- const ready=image?.key===key;
- return <span ref={host} className="aurelia-personnel-emblem" style={{background:ROLE_INK[member.role]}} data-testid={"personnel-portrait-"+member.id} data-art-state={ready?"ready":"fallback"} data-attire={attire} data-staff-identity={JSON.stringify(identity)} aria-hidden="true">{ready?<img src={image.src} alt="" width={192} height={192} draggable={false}/>:<><AtelierIcon name="staff"/><b>{mono(member.name)}</b></>}</span>;
-}
 function RecruitmentDeck({game,apply,onBack,onRoom}:{onRoom:(id:string)=>void;game:Game;apply:(g:Game|string)=>void;onBack:()=>void}){
  const [role,setRole]=useState<Role|"tutti">("tutti");
  const [sort,setSort]=useState<RecruitmentSort>("need");
@@ -3290,10 +3293,22 @@ function WelfareDeck({game,onRoom,onBuildSite,onStaff,onBack}:{game:Game;onRoom:
   </aside>}
  </section>;
 }
-function PersonnelDeck({game,apply,onRoom,onStaff,onManage,onRecruit,onWelfare,onBuildSite}:{onBuildSite:(site:{c:number;r:number})=>void;game:Game;apply:(g:Game|string)=>void;onRoom:(id:string)=>void;onStaff:(id:string)=>void;onManage:()=>void;onRecruit:()=>void;onWelfare:()=>void}){
- const [role,setRole]=useState<Role|"tutti">("tutti");
- const [filter,setFilter]=useState<RosterFilter>("all");
- const [query,setQuery]=useState("");
+function PersonnelDeck({squad,game,apply,onRoom,onStaff,onManage,onRecruit,onWelfare,onBuildSite}:{squad:SquadCursor;onBuildSite:(site:{c:number;r:number})=>void;game:Game;apply:(g:Game|string)=>void;onRoom:(id:string)=>void;onStaff:(id:string)=>void;onManage:()=>void;onRecruit:()=>void;onWelfare:()=>void}){
+ const [role,setRole]=useState(squad.role);
+ const [filter,setFilter]=useState(squad.filter);
+ const [query,setQuery]=useState(squad.query);
+ const gallery=useRef<HTMLDivElement>(null);
+ useLayoutEffect(()=>{
+   const el=gallery.current!;
+   el.scrollTop=squad.top;
+   return ()=>{squad.top=el.scrollTop;};
+ },[squad]);
+ useLayoutEffect(()=>{
+   if(squad.role!==role||squad.filter!==filter||squad.query!==query){
+     gallery.current!.scrollTop=0;
+     Object.assign(squad,{role,filter,query,top:0});
+   }
+ },[squad,role,filter,query]);
  const [selected,setSelected]=useState<string|null>(null);
  const origin=useRef<HTMLButtonElement|null>(null);
  const closeButton=useRef<HTMLButtonElement>(null);
@@ -3322,7 +3337,7 @@ function PersonnelDeck({game,apply,onRoom,onStaff,onManage,onRecruit,onWelfare,o
   <header className="aurelia-personnel-command"><div><strong>Squadra {game.name}</strong><small>{game.staff.length}/{headroom(game)} dipendenti · {euro(payroll(game))}/sett.</small></div><div className="aurelia-personnel-tools"><button type="button" data-testid="personnel-welfare" onClick={onWelfare}>Benessere</button><button type="button" data-testid="personnel-management" onClick={onManage}>Gestione</button></div></header>
   <div className="aurelia-personnel-status"><span><strong>{overview.assigned}</strong> assegnati</span><button type="button" aria-pressed={filter==="unassigned"} onClick={()=>setFilter(filter==="unassigned"?"all":"unassigned")}><strong>{overview.unassigned}</strong> liberi</button><button type="button" aria-pressed={filter==="attention"} onClick={()=>setFilter(filter==="attention"?"all":"attention")}><strong>{overview.attention}</strong> da verificare</button><button type="button" data-testid="personnel-recruit" onClick={onRecruit}><strong>{game.candidates.length}</strong> candidati</button></div>
   <div className="aurelia-personnel-filter"><select aria-label="Ruolo del dipendente" value={role} onChange={e=>setRole(e.target.value as Role|"tutti")}><option value="tutti">Tutti i ruoli</option>{ROLE_ORDER.map(r=><option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select><input type="search" aria-label="Cerca nella squadra" placeholder="Cerca persona…" value={query} onChange={e=>setQuery(e.target.value)}/></div>
-  <div className="aurelia-personnel-gallery" data-testid="personnel-gallery" role="region" aria-label="Personaggi del campus" tabIndex={0}>
+  <div ref={gallery} className="aurelia-personnel-gallery" data-testid="personnel-gallery" role="region" aria-label="Personaggi del campus" tabIndex={0}>
    {overview.visible.map(s=>{
     const pose=overview.snapshots.get(s.id)?.pose??"idle";
     const room=game.rooms.find(r=>r.id===s.roomId);
@@ -3341,7 +3356,7 @@ function PersonnelDeck({game,apply,onRoom,onStaff,onManage,onRecruit,onWelfare,o
     <StaffInspector journey={staffJourney(game,member)} game={game} member={member} apply={apply} onRoom={onRoom} onTeam={close} careerFirst={careerFirst}/></aside>}
  </section>;
 }
-function Team({ game, apply,onRoom,onBuildSite,onStaff,staffRoomId }: { staffRoomId:string|null;game: Game; apply: (g: Game | string,inlineHire?:boolean) => void;onRoom:(id:string)=>void;onBuildSite:(site:{c:number;r:number})=>void;onStaff:(id:string)=>void }) {
+function Team({ squad,game, apply,onRoom,onBuildSite,onStaff,staffRoomId }: { squad:SquadCursor; staffRoomId:string|null;game: Game; apply: (g: Game | string,inlineHire?:boolean) => void;onRoom:(id:string)=>void;onBuildSite:(site:{c:number;r:number})=>void;onStaff:(id:string)=>void }) {
   const [view,setView]=useState<"call"|"deck"|"management"|"recruitment"|"welfare">(staffRoomId?"call":"deck");
   const [role, setRole] = useState<Role | "tutti">("tutti");
   const [filter,setFilter]=useState<RosterFilter>("all");
@@ -3377,7 +3392,7 @@ function Team({ game, apply,onRoom,onBuildSite,onStaff,staffRoomId }: { staffRoo
     }} onTeam={()=>setView("deck")}/>;
   if(view==="welfare")return <WelfareDeck game={game} onRoom={onRoom} onBuildSite={onBuildSite} onStaff={onStaff} onBack={()=>setView("deck")}/>;
   if(view==="recruitment")return <RecruitmentDeck onRoom={onRoom} game={game} apply={apply} onBack={()=>setView("deck")}/>;
-  if(view==="deck"||view==="call")return <PersonnelDeck onBuildSite={onBuildSite} game={game} apply={apply} onRoom={onRoom} onStaff={onStaff} onManage={()=>setView("management")} onRecruit={()=>setView("recruitment")} onWelfare={()=>setView("welfare")}/>;
+  if(view==="deck"||view==="call")return <PersonnelDeck squad={squad} onBuildSite={onBuildSite} game={game} apply={apply} onRoom={onRoom} onStaff={onStaff} onManage={()=>setView("management")} onRecruit={()=>setView("recruitment")} onWelfare={()=>setView("welfare")}/>;
   return (
     <div ref={management} data-testid="staff-console" data-view="management" className="aurelia-staff-console atelier-console atelier-personnel mx-auto grid gap-3">
       <header className="crew-bar">

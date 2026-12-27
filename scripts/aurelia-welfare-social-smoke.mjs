@@ -59,7 +59,8 @@ try{
     await page.addInitScript(game=>{
       if(!sessionStorage.started){
         localStorage.setItem("aurelia-cdmo-v1",JSON.stringify(game));
-        sessionStorage.started="yes";
+        sessionStorage.setItem("pharma-campus-session-slot","slot-1");
+    sessionStorage.started="yes";
       }
     },g);
     try{
@@ -88,6 +89,10 @@ try{
       await id("recovery-duration-1").click();
       const target=saved.staff.find(s=>s.role==="qa");
       await id("book-recovery-"+target.id).click();
+      await id("cancel-recovery").click();
+      assert.match(await id("campus-confirm").innerText(),/Nessun rimborso/);
+      await page.keyboard.press("Escape");
+      await id("campus-confirm").waitFor({state:"detached"});
       await page.reload();
       saved=await read();
       assert.ok(saved.staff.find(s=>s.id===target.id)?.recovery,"recovery booking persisted after reload");

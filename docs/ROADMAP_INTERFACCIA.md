@@ -90,13 +90,24 @@ Priorità di Luca del 27 dicembre dopo la prova su telefono. Usare le sei scherm
 
 Le immagini sono catture delle build Pages locali, con scenari sintetici. Il test normale attiva le pause impostando un lotto consegnato. Il caso event forza una decisione reale del catalogo per verificare la finestra, senza attenderne l’estrazione in partita.
 
-## UI3.2 · Verifiche prima di UI4
+## UI3.2 · Servizi delle stanze e personale
 
-I percorsi seguenti ricevono i componenti condivisi. Restano da provare singolarmente nei diversi stati, con interventi dedicati dove la disposizione standard non basta.
+Le scorciatoie da Staff aprono la scheda estesa sul servizio della stanza. Lo stesso vale per il ricevimento del magazzino dal pannello materiali. La selezione sulla mappa conserva la scheda compatta. Ricerca, ruolo, filtro e posizione della galleria Squadra durano per la sessione della partita. I pannelli Gestione e Assunzioni hanno i propri filtri.
 
-- Campus e mappa. Aprire Risorse, Strumenti, Camera e relative legende. Provare percorso della linea, lotto bloccato e acquistabile, corridoio e demolizione. Controllare rimborso, annullamento e ripresa del tempo.
-- Stanze. Provare porte, allargamento e riduzione, arredi a parete, pianta, rotazione, spostamento, reset e vendita. Visitare Direzione, spogliatoio, magazzino, servizi energetici, laboratorio di ricerca, linee avanzate e QC esteso. Controllare indicatori di guasto, blocchi, collegamenti e rifornimenti.
-- Personale. Verificare aula, qualifica, formazione in coppia, turni e prenotazioni, colloqui, promozione, recupero, locali comuni pieni e visite. Controllare le conferme con pochi fondi e il rientro a elenco filtrato con nomi lunghi.
+| Prova | Risultato osservato |
+| --- | --- |
+| [Aula e coppia](art/campus-staff/formazione.webp) | Ritratti di gioco, benefici per entrambi, avviso per i due reparti scoperti e costo comune. Iscrizione, annullamento del ritiro, lezioni, ritorno e livelli verificati anche per il tutoraggio. Qualifica in aula e prenotazione del turno verificate dopo il caricamento. |
+| [Recupero](art/campus-staff/recupero.webp) | Il settimo dipendente è raggiungibile. Verificati nome lungo, costo, conferma senza rimborso, inizio del rientro e annullamento con Esc. Una seconda prova segue la seduta fino al rientro. Provati anche partita in coppia, colloqui, assunzione e caffè. |
+| [QC e magazzino](art/campus-staff/reparti.webp) | Percorso dalla linea al QC, capacità standard e specialistica, cambio corsia e autoverifica programmata con salvataggio e attivazione. Scorte, quantità, prezzo immediato e alternative di consegna. Verificati prenotazione, annullamento e scarico. |
+| [Rotazione e dimensioni ridotte](art/campus-staff/magazzino.webp) | Prenotazione a 320 × 680 e annullamento a 667 × 375 nella stessa partita. Corretto lo sconfinamento del nome del materiale nel pannello laterale. |
+
+Le immagini vengono dalla build Pages locale. Con anteprima Vite in esecuzione impostare AURELIA_TEST_URL e CHROMIUM_PATH e lanciare `node scripts/campus-specialists.mjs`. Il percorso usa una partita sintetica con tecnologie disponibili, Direzione di livello 2, nomi lunghi, sette persone idonee per ruolo e impianti alimentati. I test di ogni reparto sono separati per verificare le conseguenze nella simulazione. La verifica dei bersagli da 44 px riguarda i comandi dei pannelli visitati in questo percorso.
+
+## UI3.3 · Verifiche ancora aperte prima di UI4
+
+- Campus e mappa. Aprire Risorse, Strumenti, Camera e relative legende. Provare percorsi alternativi della linea, lotto bloccato e acquistabile, corridoio e demolizione. Controllare rimborso, annullamento e ripresa del tempo.
+- Stanze. Provare porte, allargamento e riduzione, arredi a parete, pianta, rotazione, spostamento, reset e vendita. Visitare Direzione, spogliatoio, scorte automatiche del magazzino, servizi energetici, laboratorio di ricerca, linee avanzate e layout esteso QC. Controllare indicatori di guasto, blocchi, collegamenti e rifornimenti.
+- Personale. Verificare promozione, locali comuni pieni e visite. Controllare le conferme con pochi fondi, la mancanza di posti in Direzione e la posizione di scorrimento su una squadra numerosa.
 - Finestre condivise. Provare i diversi eventi, notizie, avanzamento, avvisi economici, insolvenza e ritorno al menu. Su telefono fisico provare tastiera e margini del sistema nelle due orientazioni. Nessun input deve raggiungere la mappa attraverso una finestra modale. Ogni azione critica richiede bersaglio raggiungibile, conseguenza esplicita, conferma e prova con saldo reale.
 
 ## Interventi successivi proposti

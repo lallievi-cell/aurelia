@@ -1,15 +1,67 @@
-.campus-course{display:grid;gap:8px;min-width:0;padding:12px;border:1px solid #b2c8bc;border-left:4px solid #537d8d;background:#fcf9ee;border-radius:12px;color:#213e3b;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
-.course-heading,.course-candidate{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
-.course-heading strong{font:700 17px Georgia,serif}
-.course-heading span,.course-candidate b{color:#33596a;font-size:12px;font-weight:700}
+.campus-course{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;padding:10px;border:1px solid #a2c6d6;background:#f7fcff;border-radius:16px;color:#143953;font-size:14px;line-height:1.32;overflow-wrap:anywhere;container-type:inline-size}
+.course-candidate{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+.course-candidate b{font-size:12px;font-weight:900}
 .course-steps{display:flex;gap:4px}
-.course-steps i{flex:1;background:#d7dfd9;border-radius:2px;height:7px}
-.course-steps i[data-done=true]{background:#237963}
-.course-candidate,.course-back,.course-enrol,.campus-course summary{width:100%;min-height:44px;padding:9px 10px;border-radius:9px;cursor:pointer;font-size:14px}
-.course-back,.course-candidate{background:#e2ece4;border:1px solid #b2c8bc;color:#294a44;text-align:left}
-.course-candidate small{display:block}
-.course-candidate:hover,.course-back:hover{background:#c9e2d4}
-.course-enrol{background:#1b6458;color:white;font-weight:700}
+.course-steps i{flex:1;background:#d1e6f0;border-radius:10px;height:10px;box-shadow:inset 0 2px #114b722e}
+.course-steps i[data-done=true]{background:linear-gradient(#79e8c1,#179b88)}
+.course-candidate,.course-back,.course-enrol,.campus-course summary{width:100%;min-height:44px;padding:8px;border-radius:10px;cursor:pointer;font-size:14px}
+.course-back,.course-candidate{background:#e2f5fc;border:1px solid #81b2cb;color:#194760;text-align:left}
+.course-candidate small,.delivery-count small{display:block;font:800 12px/1.26 var(--game-type)}
+.course-enrol{background:#1b6458;color:white;font-weight:900}
 .course-enrol:disabled{background:#5f716d;cursor:default}
-.campus-course .course-warning{background:#fae8c1;color:#754216;padding:8px;border-radius:6px}
-.course-candidate[aria-pressed=true]{border-color:#1b6458;box-shadow:inset 4px 0 #1b6458;background:#c9e2d4}
+.campus-course .course-warning{background:#ffefd0;color:#754216;padding:8px;border-radius:10px}
+.campus-hud.aurelia-shell .campus-course{
+ & > *{min-width:0}
+ & small{font-size:12px}
+ & .campus-course{padding:8px;box-shadow:none;background:#eef9ff}
+ & .service-title{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:6px 9px 7px 6px;background:var(--board);border-radius:15px;box-shadow:inset 0 -3px #082a4259,0 2px #78cbd9;color:white;font:1000 16px/1.12 var(--game-type)}
+ & .service-title>i{display:grid;place-items:center;width:34px;height:34px;background:var(--button);border-radius:12px;box-shadow:inset 0 -3px #e29a2b,inset 0 2px #fff6bf;color:#553312;transform:rotate(-5deg)}
+ & .service-title strong{color:white;flex:1 1 98px;font:inherit}
+ & .service-title span{margin-left:auto;color:#bcf5ff;font-size:12px}
+ & .course-student,& button.course-candidate{display:grid;grid-template-columns:48px minmax(0,1fr) fit-content(34%);gap:8px;align-items:center;padding:7px;text-align:left;overflow-wrap:anywhere}
+ & :is(.course-student,button.course-candidate) .aurelia-personnel-emblem{width:48px;min-height:48px;height:48px;aspect-ratio:1;border:2px solid #fff;box-shadow:0 2px #49829e;border-radius:50%;overflow:hidden}
+ & button.course-candidate strong{font:1000 14px/1.15 var(--game-type)}
+ & button.course-candidate b,& .course-student b{color:#16495e;background:#cbeff3;border-radius:12px;padding:6px;line-height:1.2;font-size:12px;text-align:center}
+ & button.course-candidate[aria-pressed=true] :is(strong,small){color:white}
+ & button.course-candidate:enabled b{background:#ffe192;color:#5a3500}
+ & button.course-candidate:disabled b{background:#edf4f8;color:#4b6170}
+ & .lesson-gain{display:grid;gap:3px;color:#09564f;background:#d5f7ea;padding:7px 10px;border-radius:12px;font-weight:950}
+ & .service-picks,& .delivery-quotes,& .delivery-windows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ & .service-picks button{padding:5px 3px;overflow-wrap:anywhere}
+ & .delivery-stock{grid-template-columns:repeat(3,minmax(0,1fr))}
+ & .delivery-stock button,& .delivery-count button{display:grid;place-items:center;gap:2px;padding:6px 1px 8px}
+ & .delivery-count{display:grid;grid-template-columns:46px 1fr 46px;align-items:center;text-align:center;font-size:16px;font-weight:1000}
+ & .delivery-quotes button.delivery-date{display:grid;align-content:space-between;gap:5px;text-align:center;padding:8px 4px;overflow-wrap:anywhere}
+ & .delivery-date:enabled b{background:var(--button);padding:7px 2px;color:#543306;border-radius:9px;box-shadow:0 2px #d8953e}
+ & .delivery-windows{color:#235570;text-align:center;font-size:12px}
+ & summary{font-weight:1000;align-content:center}
+ & summary:has(.service-title){padding:0;list-style:none}
+ & summary .service-title:after{content:"＋";color:#fff1b1;font-size:20px}
+ &[open]>summary .service-title:after{content:"−"}
+ &[open]>summary{margin-bottom:7px}
+ &[open]>.course-candidate{margin-top:7px}
+}
+@container (max-width:290px){
+ .campus-hud.aurelia-shell .campus-course{
+  & button.course-candidate,& .course-student{grid-template-columns:48px minmax(0,1fr)}
+  & button.course-candidate b,& .course-student b{grid-column:2;padding:4px}
+  & .delivery-stock button{font-size:12px}
+ }
+}
+.campus-hud.aurelia-shell .campus-course .qc-throughput{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;
+ & span{background:#d9effc;color:#154564;padding:6px 9px;border-radius:12px;font-size:12px}
+ & b{display:block;font:1000 21px/1.1 var(--game-type)}
+}
+/* The side inspector shares a short landscape screen with the 3D scene. */
+@media(max-height:520px) and (orientation:landscape){
+ .campus-hud.aurelia-shell .aurelia-stage [data-testid=campus-inspector][data-collapsed=false]:has(.aurelia-room-panel){
+  width:min(320px,55%);max-width:calc(100% - 16px)
+ }
+}
+@container(max-width:246px){
+ .campus-hud.aurelia-shell .campus-course .delivery-stock{
+  grid-template-columns:minmax(0,1fr);
+  & button{display:flex;justify-content:space-between;padding-inline:8px;gap:4px}
+ }
+}

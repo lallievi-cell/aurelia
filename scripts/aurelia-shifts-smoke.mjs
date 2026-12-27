@@ -37,6 +37,7 @@ try{
   await page.addInitScript(game=>{
    if(!sessionStorage.started){
     localStorage.setItem("aurelia-cdmo-v1",JSON.stringify(game));
+    sessionStorage.setItem("pharma-campus-session-slot","slot-1");
     sessionStorage.started="yes";
    }
   },g);
@@ -46,6 +47,8 @@ try{
    await id("personnel-token-"+op.id).click();
    await id("staff-classroom-link").click();
    await id("choose-student-"+op.id).click();
+   await id("qualification-offer").scrollIntoViewIfNeeded();
+   await snap("specialty");
    await id("qualify-pilot").click();
    await tick();
    await id("course-progress").last().scrollIntoViewIfNeeded();
@@ -57,7 +60,7 @@ try{
    assert.equal(after.qualification,"pilot");
    assert.equal(after.roomId,pilot);
    await page.waitForFunction(()=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.staffAgents??"[]").some(s=>s.qualification==="pilot"));
-   await page.getByRole("button",{name:"Contratti",exact:true}).click();
+   await id("campus-command-dock").getByRole("button",{name:"Contratti",exact:true}).click();
    await id("board-lines").click();
    await page.locator('[data-testid="dispatch-line"][data-room-id="'+pilot+'"]').getByRole("button",{name:"Vai alla stanza"}).click();
    await id("shift-board").locator("summary").click();

@@ -1,3 +1,4 @@
+import {useCampusConfirm} from "./CampusConfirm";
 import {useState} from "react";
 import {
   ROLE_LABEL,
@@ -14,9 +15,12 @@ import {
   type Game,
 } from "@/tycoon/model";
 import {energyOf, moraleOf} from "@/tycoon/engine/staffNeeds";
+import {PersonnelPortrait} from "./PersonnelPortrait";
+import {ServiceTitle} from "./ServiceTitle";
 import "./classroom.css";
 
 export function WellnessSocialPanel({game, room, apply}: {game: Game; room: Room; apply: (value: Game | string) => void}) {
+  const confirm=useCampusConfirm();
   const [weeks, setWeeks] = useState<1 | 2>(1);
   if (room.type !== "wellness" && room.type !== "arcade") return null;
   const decor = roomDecorState(game, room).decor;
@@ -34,7 +38,7 @@ export function WellnessSocialPanel({game, room, apply}: {game: Game; room: Room
     const log = room.gameLog ?? [];
     return (
       <section className="campus-course" data-testid="arcade-service">
-        <strong>Sala giochi · {activeSeats} posti a coppie</strong>
+        <ServiceTitle symbol="play" title="Sala giochi" status={activeSeats+" posti a coppie"}/>
         <p>
           {activeSeats > 0
             ? "Due colleghi in pausa nello stesso turno condividono una partita per un bonus di morale. Senza compagno ripiegano su altre pause."
@@ -71,9 +75,7 @@ export function WellnessSocialPanel({game, room, apply}: {game: Game; room: Room
 
   return (
     <section className="campus-course" data-testid="wellness-service">
-      <strong>
-        Centro benessere · {guest ? "Occupato" : block ? "In attesa" : "Disponibile"}
-      </strong>
+      <ServiceTitle symbol="health" title="Centro benessere" status={guest ? "Occupato" : block ? "In attesa" : "Disponibile"}/>
       {hasScreen && (
         <p data-testid="wellness-screen-note">
           Paravento acustico · {guest && returnWeek !== null ? `posto riservato, rientro sett. ${returnWeek}` : "posto libero per la prossima seduta."}
@@ -90,7 +92,7 @@ export function WellnessSocialPanel({game, room, apply}: {game: Game; room: Room
               type="button"
               className="course-back"
               data-testid="cancel-recovery"
-              onClick={() => apply(cancelRecovery(game, guest.id))}
+              onClick={() => confirm({icon:"staff",title:"Interrompere il recupero?",detail:guest.name+" lascerà il Centro benessere prima del termine.",amount:0,action:"Interrompi",commit:()=>apply(cancelRecovery(game,guest.id))})}
             >
               Interrompi recupero (senza rimborso)
             </button>
@@ -115,7 +117,7 @@ export function WellnessSocialPanel({game, room, apply}: {game: Game; room: Room
           {candidates.length === 0 ? (
             <p>Nessun operatore o analista QC in organico.</p>
           ) : (
-            candidates.slice(0, 6).map(s => {
+            candidates.map(s => {
               const q = recoveryQuote(game, room, s, weeks);
               return (
                 <button
@@ -126,12 +128,13 @@ export function WellnessSocialPanel({game, room, apply}: {game: Game; room: Room
                   disabled={!!q.reason}
                   onClick={() => apply(bookRecovery(game, room.id, s.id, weeks))}
                 >
+                  <PersonnelPortrait game={game} member={s}/>
                   <span>
                     <strong>{s.name} · {ROLE_LABEL[s.role]}</strong>
                     <small>Energia {Math.round(energyOf(s))}% → {q.energyTarget}% · Morale {Math.round(moraleOf(s))}% (+{q.moraleGain})</small>
-                    <small>{q.reason ?? (q.uncovered ? "Reparto scoperto per il turno" : "Sostituto presente in reparto")}</small>
+                    <small>{q.reason ?? (!s.roomId?"Senza reparto":q.uncovered ? "Reparto scoperto per il turno" : "Sostituto presente in reparto")}</small>
                   </span>
-                  <b>Prenota<br/>{euro(q.cost)}</b>
+                  <b>{q.reason?"Bloccato":"Prenota"}<br/>{euro(q.cost)}</b>
                 </button>
               );
             })

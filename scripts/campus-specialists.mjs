@@ -1,0 +1,137 @@
+import {chromium} from "playwright";
+import {mkdir} from "node:fs/promises";
+import assert from "node:assert/strict";
+import {load} from "./aurelia-test-loader.mjs";
+
+const m=load("src/tycoon/model.ts"),sim=load("src/tycoon/engine/simulator.ts"),guide=load("src/tycoon/engine/guidance.ts");
+let {game:g}=sim.setupPilot(m.newGame("Portico","sintesi",2));
+g.guideHidden=true;
+g.stats.batches=4;
+g.cash=3_000_000;
+g.tech.push("formazione","tutoraggio","didattica","benessere","recupero","socialita","acquisti","movimentazione","ricevimento","utilities","gmp","analitica","campioni","rapida","monitoraggio","manutenzione","affidabilita");
+function equip(type,gear){
+ let room=g.rooms.find(r=>r.type===type);
+ if(!room){
+   const site=guide.loungeBuildCell(g,type);
+   assert.ok(site,type);
+   g=m.placeRoom(g,type,site.c,site.r);
+   assert.equal(typeof g,"object",String(g));
+   room=g.rooms.at(-1);
+ }
+ if(type==="qc")g=m.expandRoom(g,room.id);
+ for(const key of gear){
+   const i=g.rooms.find(r=>r.id===room.id).slots.findIndex(s=>!s.item);
+   g=m.installGear(g,room.id,i,key);
+   assert.equal(typeof g,"object",String(g));
+ }
+ return room.id;
+}
+const warehouse=equip("warehouse",["accettazione","pianificatore"]);
+equip("qc",["analizzatore-rapido","autoverifica"]);
+equip("classroom",["docente","lavagna-aula","banco-coppie"]);
+const wellness=equip("wellness",["postazione-recupero","console-appuntamenti"]);
+g=m.removeGear(g,g.rooms.find(r=>r.type==="pilot").id,0);
+assert.equal(m.powerReport(g).off.length,0);
+g.rooms.find(r=>r.type==="hq").level=2;
+const op=g.staff.find(s=>s.role==="operator"),qa=g.staff.find(s=>s.role==="qa");
+qa.name="Maria Vittoria Della Francesca";
+for(let n=0;n<5;n++)g.staff.push({...op,id:"standby"+n,name:"Riserva "+(n+1),roomId:null,energy:45+n,morale:62});
+assert.ok(g.staff.length<=m.headroom(g));
+op.energy=24;
+qa.energy=73;
+qa.morale=63;
+assert.equal(m.wellnessService(g,g.rooms.find(r=>r.id===wellness)).block,null);
+const dir=process.argv[2]||"test-results/campus-specialists";
+await mkdir(dir,{recursive:true});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+const errors=[];
+page.on("pageerror",err=>errors.push(err.message));
+page.setDefaultTimeout(45000);
+const id=name=>page.getByTestId(name);
+const tap=name=>id(name).tap();
+const nav=name=>id("campus-command-dock").getByRole("button",{name,exact:true}).tap();
+const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")));
+const snap=async(name,section)=>{
+ const panel=id(section);
+ await panel.waitFor();
+ await page.waitForTimeout(380);
+ const bad=await panel.evaluate(el=>[el,...el.querySelectorAll("button,summary")].filter(x=>x.offsetWidth>0&&(x.scrollWidth>x.clientWidth+1||(x.matches("button,summary")&&(x.offsetWidth<44||x.offsetHeight<44)))).map(x=>[x.dataset.testid,x.offsetWidth,x.offsetHeight,x.scrollWidth]));
+ await page.screenshot({path:dir+"/"+name+".png",animations:"disabled"});
+ assert.deepEqual(bad,[],name);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ console.log(name,"OK");
+};
+const expanded=async()=>assert.equal(await id("campus-inspector").getAttribute("data-sheet-size"),"tall");
+await page.addInitScript(game=>{
+ localStorage.setItem("aurelia-cdmo-v1",JSON.stringify(game));
+ sessionStorage.setItem("pharma-campus-session-slot","slot-1");
+},g);
+try{
+ await page.goto(process.env.AURELIA_TEST_URL??"http://127.0.0.1:8080/aurelia/");
+ await nav("Staff");
+ const search=page.getByLabel("Cerca nella squadra");
+ await search.fill(op.name);
+ await tap("personnel-token-"+op.id);
+ await tap("staff-classroom-link");
+ await expanded();
+ await id("choose-student-"+op.id).locator("img").waitFor();
+ await snap("aula","classroom");
+ await tap("choose-student-"+op.id);
+ await tap("partner-"+qa.id);
+ await id("joint-offer").scrollIntoViewIfNeeded();
+ await snap("coppia","joint-offer");
+ await nav("Staff");
+ assert.equal(await search.inputValue(),op.name);
+ await search.fill(qa.name);
+ await tap("personnel-token-"+qa.id);
+ await id("personnel-dossier").getByTestId("staff-inspector-room").tap();
+ await id("sheet-resize-handle").tap();
+ await id("qc-rapid-panel").scrollIntoViewIfNeeded();
+ await snap("qualita","qc-quality-controls");
+ await nav("Staff");
+ await tap("personnel-welfare");
+ await tap("welfare-deck-room-"+wellness);
+ await expanded();
+ assert.equal(await id("wellness-service").locator('[data-testid^="book-recovery-"]').count(),7);
+ await tap("recovery-duration-2");
+ await id("book-recovery-"+qa.id).scrollIntoViewIfNeeded();
+ await id("book-recovery-"+qa.id).locator("img").waitFor();
+ await snap("benessere","wellness-service");
+ const cash=(await read()).cash;
+ await tap("book-recovery-"+qa.id);
+ const paid=(await read()).cash;
+ assert.ok(paid<cash);
+ assert.ok((await read()).staff.find(s=>s.id===qa.id).recovery);
+ await tap("cancel-recovery");
+ await snap("conferma","campus-confirm");
+ await tap("confirm-campus-action");
+ assert.equal((await read()).cash,paid);
+ assert.equal((await read()).staff.find(s=>s.id===qa.id).recovery.returning,true);
+ await nav("Contratti");
+ await tap("board-materials");
+ await tap("material-room-"+warehouse);
+ await expanded();
+ await tap("arrival-key-solvent");
+ await tap("arrival-plus");
+ await snap("ricevimento","arrival-planner");
+ await page.setViewportSize({width:320,height:680});
+ await id("arrival-planner").scrollIntoViewIfNeeded();
+ await snap("stretto","arrival-planner");
+ await tap("arrival-week-2");
+ const order=(await read()).rooms.find(r=>r.id===warehouse).inbound;
+ assert.equal(order.units,3);
+ assert.equal(order.key,"solvent");
+ assert.equal((await read()).cash,paid);
+ await page.setViewportSize({width:667,height:375});
+ await tap("cancel-receipt");
+ await tap("arrival-key-api");
+ await snap("orizzontale","arrival-planner");
+ assert.ok(!(await read()).rooms.find(r=>r.id===warehouse).inbound);
+ await page.setViewportSize({width:390,height:844});
+ await nav("Staff");
+ assert.deepEqual(errors,[]);
+} catch(err){
+ await page.screenshot({path:dir+"/failure.png"});
+ throw err;
+} finally {await browser.close();}
