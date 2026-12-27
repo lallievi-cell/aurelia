@@ -43,6 +43,12 @@ export function wallFinish(color: THREE.ColorRepresentation, roughness = .78): F
   return { color: new THREE.Color(color), roughness };
 }
 
+// Shade lower panels while preserving the upper paint and door signals. Use local height so a
+// cutaway or a change of viewing angle never changes the baked tint.
+function panelLight(height:number){
+  return 1-.34*(1-THREE.MathUtils.smoothstep(height,-.20,1.28));
+}
+
 // A wall is the smallest independently hidden unit. Upper and lower groups
 // share materials but own separate indexed geometry and raycast bounds.
 export function wallBuilder() {
@@ -70,7 +76,8 @@ export function wallBuilder() {
       normal.x/=width;
       normal.normalize();
       bucket.normals.push(normal.x,normal.y,normal.z);
-      bucket.colors.push(tint.r,tint.g,tint.b);
+      const value=panelLight(y+model.xyz[i+1]!/1000);
+      bucket.colors.push(tint.r*value,tint.g*value,tint.b*value);
     }
     for(const i of model.index)bucket.indices.push(start+i);
   }
@@ -87,7 +94,7 @@ export function wallBuilder() {
       // Offset the corner centres, then add a circular bevel of constant
       // radius. Scaling a unit rounded box would stretch narrow profiles.
       const vy = y + (h/2-radius)*v.sy + radius*v.ny;
-      const ao = vy < .32 ? .78 + .22 * Math.max(0, vy) / .32 : 1;
+      const ao = panelLight(vy);
       bucket.positions.push(
         x + (w/2-radius)*v.sx + radius*v.nx,
         vy,

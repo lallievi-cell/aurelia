@@ -1,3 +1,12 @@
+## 2026-12-27 — Rendering globale · Luce e materiali del campus
+
+Base 910b264. [Build e pubblicazione di G6c confermate](https://github.com/lallievi-cell/aurelia/actions/runs/52082133714). [PR art/luce-campus](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fluce-campus). Verificare il run Pages del nuovo merge alla ripresa.
+
+- Luca ha dato priorità al rendering globale prima di riprendere le singole stanze. [Intervento, limiti e procedura](ROADMAP_GRAFICA.md#luce-e-materiali-del-campus) · [Confronti su telefono simulato](art/luce/telefono.webp) · [Impianto](art/luce/plant-high.webp) · [Campus](art/luce/overview-balanced.webp).
+- Luce diffusa più neutra, ombre di contatto sulle dimensioni reali di strumenti e mobili, gradiente alla base delle pareti e riflessi selettivi. Costi, salvataggi, catalogo, ingombri e animazioni del Magazzino invariati.
+- 482 test, 136 varianti di ingombro, TypeScript, build dev e Pages locali. In 14 inquadrature stesso numero di chiamate di disegno, 26 triangoli aggiunti nel campus di prova e 3 texture in più dopo l'attivazione dei riflessi. Ripristino WebGL e viste diagnostiche verificati in Chromium desktop e mobile simulato.
+- Prossimo controllo su telefono fisico, con attenzione al primo caricamento dei materiali e ai cambi di profilo durante lo zoom. La Cella frigo resta la prossima stanza proposta, ancora da avviare.
+
 ## 2026-12-27 — G6c · Dal varco allo scaffale
 
 Base 284722c. Il [run di #238](https://github.com/lallievi-cell/aurelia/actions/runs/52080731617) era ancora nella prova browser alla stesura, dopo test motore, TypeScript e build. Ultimo deploy confermato [#237](https://github.com/lallievi-cell/aurelia/actions/runs/52069517228). [PR art/g6c-percorso-magazzino](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fg6c-percorso-magazzino). Verificare alla ripresa il run di main, che include G6b e G6c.

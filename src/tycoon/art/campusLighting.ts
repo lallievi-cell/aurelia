@@ -2,13 +2,14 @@ import * as THREE from "three";
 import type { QualityTier } from "./renderBudget";
 import {writeChangedInstance} from "./instanceUpdates.ts";
 
-/** V2.2: presentation-only lighting. Analytic 4-light daylight studio rig with zero PMREM overhead. */
+/** Stable daylight in world space. Neutral sky and reflected warm floor
+ * separate the blue steel from the ivory shell, even without shadow maps. */
 export const LIGHT_RIG = {
-  sky:"#FFF9EA", ground:"#4C6B5E", hemisphere:.82,
-  sun:"#FFEEC8", sunIntensity:2.51,
-  fill:"#A8DFDF", fillIntensity:.44,
-  rim:"#D8F1FF", rimIntensity:.72,
-  exposure:1.05,
+  sky:"#E2F2FF", ground:"#E8C8AB", hemisphere:1.04,
+  sun:"#FFF0D7", sunIntensity:2.22,
+  fill:"#AFD3FF", fillIntensity:.68,
+  rim:"#C9F0FF", rimIntensity:.93,
+  exposure:1.02,
 } as const;
 
 export const SHADOW_BUDGET = {
@@ -30,6 +31,29 @@ export function campusShadowFrame(region:ShadowRegion,mapSize:number){
   const texel=2*radius/Math.max(1,mapSize);
   return {x:Math.round(centerX/texel)*texel,z:Math.round(centerZ/texel)*texel,radius};
 }
+/** Small linear panorama for the reflective surfaces of working equipment.
+ * Warm floor, dark horizon and two cool strips like the high lab windows.
+ * Three filters this once per context. No capture of the scene per frame. */
+export function finishPanorama(){
+  const w=128,h=64,rgba=new Uint8Array(w*h*4);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const v=(y+.5)/h,u=(x+.5)/w;
+    const panel=v>.55&&v<.73&&((u>.08&&u<.21)||(u>.62&&u<.80));
+    const sky=THREE.MathUtils.smoothstep(v,.52,.9);
+    const floor=1-THREE.MathUtils.smoothstep(v,.14,.48);
+    const i=4*(y*w+x);
+    rgba[i]=panel?235:12+sky*83+floor*39;
+    rgba[i+1]=panel?248:20+sky*104+floor*28;
+    rgba[i+2]=panel?255:29+sky*119+floor*16;
+    rgba[i+3]=255;
+  }
+  const map=new THREE.DataTexture(rgba,w,h);
+  map.mapping=THREE.EquirectangularReflectionMapping;
+  map.magFilter=map.minFilter=THREE.LinearFilter;
+  map.needsUpdate=true;
+  return map;
+}
+
 export function createCampusLighting(scene:THREE.Scene){
   const hemisphere=new THREE.HemisphereLight(LIGHT_RIG.sky,LIGHT_RIG.ground,LIGHT_RIG.hemisphere);
   const sun=new THREE.DirectionalLight(LIGHT_RIG.sun,LIGHT_RIG.sunIntensity);
@@ -37,13 +61,23 @@ export function createCampusLighting(scene:THREE.Scene){
   const d=42;
   Object.assign(sun.shadow.camera,{left:-d,right:d,top:d,bottom:-d,near:1,far:135});
   sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.bias=-.00018;sun.shadow.normalBias=.038;sun.shadow.radius=2.6;
+  sun.shadow.bias=-.00018;sun.shadow.normalBias=.03;sun.shadow.radius=2.6;
   const fill=new THREE.DirectionalLight(LIGHT_RIG.fill,LIGHT_RIG.fillIntensity);
-  fill.position.set(-25,18,-28);
+  fill.position.set(-29,13,-21);
   const rim=new THREE.DirectionalLight(LIGHT_RIG.rim,LIGHT_RIG.rimIntensity);
-  rim.position.set(-14,34,24);
+  rim.position.set(-10,19,32);
   scene.add(hemisphere,sun,sun.target,fill,rim);
   let tier:QualityTier|null=null,dirty=true,lastShadow=-Infinity;
+  let panorama:THREE.DataTexture|null=null;
+  let reflections=false;
+  const polished=new Set<THREE.MeshStandardMaterial>();
+  function applyFinish(mat:THREE.MeshStandardMaterial){
+    const map=reflections?(panorama??=finishPanorama()):null;
+    if(mat.envMap===map)return;
+    mat.envMap=map;
+    mat.envMapIntensity=mat.transparent ? .30 : .72;
+    mat.needsUpdate=true;
+  }
   let region:ShadowRegion|null=null;
   let currentFrame:{x:number;z:number;radius:number}|null=null;
   function updateFrame(){
@@ -55,13 +89,29 @@ export function createCampusLighting(scene:THREE.Scene){
     sun.position.set(next.x+26,42,next.z-21);
     const r=next.radius;
     Object.assign(sun.shadow.camera,{left:-r,right:r,top:r,bottom:-r,near:1,far:Math.max(135,2*r+70)});
+    // Express the penumbra in campus units. A fixed number of texels
+    // detached small casters as the occupied region grew.
+    const pitch=2*r/Math.max(1,sun.shadow.mapSize.x);
+    sun.shadow.radius=THREE.MathUtils.clamp(.104/pitch,1.15,3.8);
+    sun.shadow.normalBias=THREE.MathUtils.clamp(.62*pitch,.012,.042);
     sun.shadow.camera.updateProjectionMatrix();dirty=true;
   }
   return {
+    setEquipment(roots:readonly THREE.Object3D[]){
+      polished.clear();
+      for(const root of roots)root.traverse(o=>{
+        if(!(o instanceof THREE.Mesh))return;
+        const mat=o.material;
+        if(mat instanceof THREE.MeshStandardMaterial&&(mat.metalness>=.4||(mat.transparent&&mat.roughness<.18)))polished.add(mat);
+      });
+      polished.forEach(applyFinish);
+    },
     configure(renderer:THREE.WebGLRenderer,next:QualityTier,force=false){
       const size=SHADOW_BUDGET[next].mapSize;
       if(tier===next&&!force)return;
-      tier=next;dirty=true;
+      tier=next;dirty=true;currentFrame=null;
+      reflections=next!=="low"&&!!renderer.extensions?.has("EXT_color_buffer_float");
+      polished.forEach(applyFinish);
       if(sun.shadow.mapSize.x!==size&&size>0){
         sun.shadow.map?.dispose();sun.shadow.map=null;
         sun.shadow.mapSize.set(size,size);
@@ -84,12 +134,28 @@ export function createCampusLighting(scene:THREE.Scene){
     },
     dispose(){
       sun.shadow.map?.dispose();sun.shadow.map=null;
+      polished.clear();panorama?.dispose();panorama=null;
       scene.remove(hemisphere,sun,sun.target,fill,rim);
     },
   };
 }
 
 export type ContactFootprint={x:number;z:number;y:number;width:number;depth:number};
+/** Derive the soft fringe from actual rotated mesh bounds. Limit it
+ * to the floor slab, including small props next to a cut-away wall. */
+export function floorContact(room:ShadowRegion,box:ShadowRegion,station:boolean):ContactFootprint{
+  function axis(min:number,max:number,lo:number,hi:number){
+    const center=(min+max)/2;
+    const span=Math.max(.01,max-min);
+    const pad=station ? .47 : Math.min(.33,span*.52);
+    const margin=(hi-lo)*.01;
+    const left=Math.max(lo+margin,min-pad),right=Math.min(hi-margin,max+pad);
+    return right>left?{center:(left+right)/2,size:right-left}:{center,size:0};
+  }
+  const x=axis(box.minX,box.maxX,room.minX,room.maxX);
+  const z=axis(box.minZ,box.maxZ,room.minZ,room.maxZ);
+  return {x:x.center,z:z.center,width:x.size,depth:z.size,y:.164};
+}
 /** Small procedural opacity texture, not an external image or shader dependency. */
 export function contactShadowPixels(size=32,falloff=2){
   const data=new Uint8Array(size*size*4);
@@ -102,6 +168,26 @@ export function contactShadowPixels(size=32,falloff=2){
   }
   return data;
 }
+/** A rounded base with a diffuse fringe in the direction opposite
+ * the key light. Kept in one decal so low quality needs no extra pass. */
+export function baseShadowPixels(size=64){
+  const data=new Uint8Array(size*size*4);
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    // The rotated plane maps increasing texture V towards world -Z.
+    const u=(x+.5)*2/size-1,v=(y+.5)*2/size-1;
+    const field=(dx:number,dy:number,r:number)=>{
+      const d=Math.hypot(Math.max(0,Math.abs(dx)-.42),Math.max(0,Math.abs(dy)-.37));
+      return 1-THREE.MathUtils.smoothstep(d,.04,r);
+    };
+    const contact=field(u,v,.35);
+    const diffuse=field(u+.115,v+.112,.46);
+    const i=4*(y*size+x);
+    data[i]=data[i+1]=data[i+2]=255;
+    data[i+3]=Math.round(255*(.56*contact+.44*diffuse));
+  }
+  return data;
+}
+
 /** Single instanced translucent floor decal batch; no hit-test or new collision geometry. */
 export class ContactShadows {
   private texture:THREE.DataTexture;
@@ -114,9 +200,11 @@ export class ContactShadows {
   matrixWrites=0;
   private readonly matrix=new THREE.Matrix4();
   private parent:THREE.Object3D;
-  constructor(parent:THREE.Object3D,options:{name?:string;opacity?:number;falloff?:number;color?:string}={}){
+  constructor(parent:THREE.Object3D,options:{name?:string;opacity?:number;falloff?:number;color?:string;base?:boolean}={}){
     this.parent=parent;this.name=options.name??"aurelia-contact-shadows";
-    this.texture=new THREE.DataTexture(contactShadowPixels(32,options.falloff??2),32,32,THREE.RGBAFormat);
+    const size=options.base?64:32;
+    const data=options.base?baseShadowPixels(size):contactShadowPixels(size,options.falloff??2);
+    this.texture=new THREE.DataTexture(data,size,size,THREE.RGBAFormat);
     this.texture.minFilter=THREE.LinearFilter;this.texture.magFilter=THREE.LinearFilter;
     this.texture.needsUpdate=true;
     this.geometry.rotateX(-Math.PI/2);

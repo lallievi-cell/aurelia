@@ -29,7 +29,7 @@ import { parkIsland, WATER } from "./art/park";
 import { createLandscape, gardenLayout, perimeterLayout, type GardenPoint } from "@/tycoon/art/landscape";
 import { parcelLandscapeTint,createLandPlaque,createLandBoundary } from "@/tycoon/art/parcelLandscape";
 import { CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM, CAMERA_MOTION_MS, easeCamera, cameraOffset, fitCameraSpan, anchoredPan, decayPan, frameRoom, frameStaff, roomSafeRect, type CameraRect } from "@/tycoon/art/cameraMath";
-import { createCampusLighting, ContactShadows, type ContactFootprint } from "@/tycoon/art/campusLighting";
+import { createCampusLighting, ContactShadows, floorContact, type ContactFootprint } from "@/tycoon/art/campusLighting";
 import { RenderBudget, renderPixelRatio, terrainSignature } from "@/tycoon/art/renderBudget";
 import { createStarterAsset, hasStarterAsset, type StarterAsset, type AssetActivity } from "@/tycoon/art/starterAssets";
 import { createProductionAsset, hasProductionAsset } from "@/tycoon/art/productionAssets";
@@ -289,6 +289,7 @@ export class ThreeCampus {
   private contactShadows:ContactShadows|null=null;
   private staffContactShadows:ContactShadows|null=null;
   private contactFootprints:ContactFootprint[]=[];
+  private furnitureFootprints:ContactFootprint[]=[];
   private frameDirty=true;
   private wasContinuous=false;
   private sceneBuilds=0;
@@ -380,7 +381,7 @@ export class ThreeCampus {
     this.renderer.shadowMap.enabled = false;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+
     this.container.appendChild(this.renderer.domElement);
 
     // Context loss handlers for mobile stability
@@ -410,8 +411,8 @@ export class ThreeCampus {
     // 4. Lighting
     this.lightRig=createCampusLighting(this.scene);
     this.lightRig.configure(this.renderer,this.renderBudget.tier);
-    this.contactShadows=new ContactShadows(this.scene);
-    this.staffContactShadows=new ContactShadows(this.scene,{name:"aurelia-staff-contact-shadows",opacity:.54,falloff:1.55,color:"#263C43"});
+    this.contactShadows=new ContactShadows(this.scene,{base:true,opacity:.46,color:"#28384A"});
+    this.staffContactShadows=new ContactShadows(this.scene,{name:"aurelia-staff-contact-shadows",opacity:.62,falloff:1.3,color:"#243148"});
 
     // 5. Add Groups to Scene (Environment first as background foundation)
     this.scene.add(this.environmentGroup);
@@ -1654,9 +1655,10 @@ export class ThreeCampus {
     this.clearGroup(this.propsGroup);
     this.clearGroup(this.effectsGroup);
 
-    this.contactFootprints=[];
+    this.contactFootprints=[];this.furnitureFootprints=[];
     this.staffObstacles.clear();this.staffStationBounds.clear();
     this.buildRooms(game);
+    this.lightRig?.setEquipment(this.starterArt.map(a=>a.asset.root));
     // Inspect the same actual world-space meshes used by character stance collision.
     // Diagnostic only: do not invalidate historical fixed-slot rooms.
     for(const envelope of this.roomEnvelopes){
@@ -1665,7 +1667,7 @@ export class ThreeCampus {
       if(room&&door)envelope.root.userData.entranceClearance=entranceAudit(this.roomStaffBounds(room),door.side,door.offset,this.staffObstacles.get(room.id)??[]);
     }
     this.syncStaffAgents(game,topologyChanged);
-    this.contactShadows?.update(this.contactFootprints);
+    this.contactShadows?.update([...this.contactFootprints,...this.furnitureFootprints]);
     if(game.rooms.length){
       const minX=(Math.min(...game.rooms.map(r=>r.c))-this.cols/2)*TILE_SIZE,maxX=(Math.max(...game.rooms.map(r=>r.c+r.w))-this.cols/2)*TILE_SIZE;
       const minZ=(Math.min(...game.rooms.map(r=>r.r))-this.rows/2)*TILE_SIZE,maxZ=(Math.max(...game.rooms.map(r=>r.r+r.h))-this.rows/2)*TILE_SIZE;
@@ -1994,6 +1996,12 @@ export class ThreeCampus {
     const b={minX:bounds.min.x,maxX:bounds.max.x,minZ:bounds.min.z,maxZ:bounds.max.z};
     const obstacles=this.staffObstacles.get(room.id)??[];obstacles.push(b);this.staffObstacles.set(room.id,obstacles);
     if(stationIndex!==undefined)this.staffStationBounds.set(room.id+":"+stationIndex,b);
+    // Reuse the measured world-space box for both installed gear and fixed furniture.
+    const station=stationIndex!==undefined;
+    const shadow=floorContact(this.roomStaffBounds(room),b,station);
+    if(shadow.width>0&&shadow.depth>0){
+      (station?this.contactFootprints:this.furnitureFootprints).push(shadow);
+    }
   }
   private planStaffStances(game:Game,rows:StaffPresentation[]){
     this.staffStances.clear();this.idleRoutes.clear();this.breakVisitors.clear();
@@ -2381,8 +2389,6 @@ export class ThreeCampus {
         this.createEmptySlotMarker(roomRoot, slotWorldX, 0.16, slotWorldZ,room.id,index);
       } else {
         const isGearOff = !online || !!room.fault || room.halt > 0 || unpoweredList.some((h) => h.roomId === room.id && h.index === index);
-        const measured=slot.item.floorPose?equipmentFootprint(slot.item.defId,slot.item.level):null;
-        this.contactFootprints.push({x:posX+slotWorldX,z:posZ+slotWorldZ,y:.164,width:measured?(pose.turn%2?measured.depth:measured.width):1.75,depth:measured?(pose.turn%2?measured.width:measured.depth):1.35});
         const objectStart=roomRoot.children.length;
         const load=loads.get(slot.item);
         this.createDedicated3DProp(
@@ -3310,7 +3316,7 @@ export class ThreeCampus {
         this.renderer.domElement.dataset.manualEquipment=JSON.stringify(this.buildingsGroup.children.flatMap(r=>r.children.filter(o=>o.userData.floorPose).map(o=>({roomId:r.userData.roomId,index:o.userData.equipmentSlot,localX:o.position.x,localZ:o.position.z,yaw:o.rotation.y,floorPose:o.userData.floorPose}))))
         this.renderer.domElement.dataset.manualDecor=JSON.stringify((this.currentGame?.rooms??[]).flatMap(r=>r.decor&&r.decorPoses?Object.entries(r.decorPoses).map(([k,pose])=>({roomId:r.id,index:Number(k),decorId:r.decor![Number(k)],pose})):[]));
         const info=this.renderer.info;
-        this.renderer.domElement.dataset.renderStats=JSON.stringify({campus:{cols:this.cols,rows:this.rows},tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,selectionRoomId:this.selectionGroup.getObjectByName("aurelia-room-selection")?.userData.roomId??null,roomLabels:{total:this.roomLabels.length,visible:this.placedRoomLabels},rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactShadows?.count??0,staffContactShadows:this.staffContactShadows?.count??0,staffShadowMatrixWrites:this.staffContactShadows?.matrixWrites??0,staffBatch:this.staffBatch.stats(),staffGlb:this.staffGlb.stats(),equipmentBatch:this.starterArt.reduce((total,e)=>({sourceParts:total.sourceParts+e.batch.sourceParts,drawParts:total.drawParts+e.batch.drawParts,instances:total.instances+e.batch.instances,batches:total.batches+e.batch.batches}),{sourceParts:0,drawParts:0,instances:0,batches:0}),shadowFrame:this.lightRig?.getFrame()??null,productionEffects:{week:this.eventWeek,...this.eventCounts,active:this.activityMotions.length},shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,y:this.camTarget.y,z:this.camTarget.z,moving:!!this.cameraMotion,focusedRoomId:this.focusedRoomId,focusedStaffId:this.focusedStaffId,safeRect:this.focusRect},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,roomSigns:this.buildingsGroup.getObjectsByProperty("name","aurelia-room-plaque").map(p=>({roomId:p.parent?.parent?.parent?.parent?.userData.roomId,...p.userData,visible:p.parent?.visible})),corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null,roomEnvelopes:this.roomEnvelopes.map(e=>e.root.userData),floors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>typeof c.userData.finish==="string").map(c=>({roomId:r.userData.roomId,finish:c.userData.finish}))),interiors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>c.name.startsWith("aurelia-interior-")).map(c=>({roomId:r.userData.roomId,...c.userData})))});
+        this.renderer.domElement.dataset.renderStats=JSON.stringify({campus:{cols:this.cols,rows:this.rows},tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,selectionRoomId:this.selectionGroup.getObjectByName("aurelia-room-selection")?.userData.roomId??null,roomLabels:{total:this.roomLabels.length,visible:this.placedRoomLabels},rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactFootprints.length,furnitureShadows:this.furnitureFootprints.length,staffContactShadows:this.staffContactShadows?.count??0,staffShadowMatrixWrites:this.staffContactShadows?.matrixWrites??0,staffBatch:this.staffBatch.stats(),staffGlb:this.staffGlb.stats(),equipmentBatch:this.starterArt.reduce((total,e)=>({sourceParts:total.sourceParts+e.batch.sourceParts,drawParts:total.drawParts+e.batch.drawParts,instances:total.instances+e.batch.instances,batches:total.batches+e.batch.batches}),{sourceParts:0,drawParts:0,instances:0,batches:0}),shadowFrame:this.lightRig?.getFrame()??null,productionEffects:{week:this.eventWeek,...this.eventCounts,active:this.activityMotions.length},shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,y:this.camTarget.y,z:this.camTarget.z,moving:!!this.cameraMotion,focusedRoomId:this.focusedRoomId,focusedStaffId:this.focusedStaffId,safeRect:this.focusRect},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,roomSigns:this.buildingsGroup.getObjectsByProperty("name","aurelia-room-plaque").map(p=>({roomId:p.parent?.parent?.parent?.parent?.userData.roomId,...p.userData,visible:p.parent?.visible})),corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null,roomEnvelopes:this.roomEnvelopes.map(e=>e.root.userData),floors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>typeof c.userData.finish==="string").map(c=>({roomId:r.userData.roomId,finish:c.userData.finish}))),interiors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>c.name.startsWith("aurelia-interior-")).map(c=>({roomId:r.userData.roomId,...c.userData})))});
       }
     } catch (error) {
       // Context-loss recovery is handled by the dedicated WebGL event listener.
