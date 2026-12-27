@@ -255,11 +255,13 @@ test("G4b · all levels of the 15 opening instruments have authored inlays",()=>
   }
 });
 
-test("G4b · buy, restore, render and sell every compatible decoration independently",()=>{
+test("G4b/G5b/G6a · buy, restore, render and sell every compatible decoration independently",()=>{
   const m=load("src/tycoon/model.ts"),ids=new Set();
-  for(const [type,total] of [["hq",30],["pilot",11],["qc",12]]) {
+  for(const [type,total] of [["hq",30],["pilot",11],["qc",12],["discovery",11],["warehouse",11]]) {
     const seed=m.newGame("Atelier","sintesi",2);
-    const game=type==="hq"?seed:m.placeRoom(seed,type,4,3,{w:4,h:3});
+    const small=type==="discovery"||type==="warehouse";
+    if(type==="discovery")seed.tech.push("scoperta");
+    const game=type==="hq"?seed:small?m.placeRoom(seed,type,5,2):m.placeRoom(seed,type,4,3,{w:4,h:3});
     assert.notEqual(typeof game,"string",String(game));
     const room=game.rooms.find(r=>r.type===type);
     const items=DECOR_CATALOG.filter(d=>!decorZoneBlock(type,d));
@@ -299,7 +301,7 @@ test("G4b · buy, restore, render and sell every compatible decoration independe
       assert.deepEqual(sold.rooms.find(r=>r.id===room.id).decor??[],[]);
     }
   }
-  assert.equal(ids.size,33);
+  assert.equal(ids.size,35);
 });
 
 import { createRoomEnvelope, DOOR_WIDTH } from "../src/tycoon/art/roomEnvelope.ts";
@@ -506,4 +508,62 @@ test("G5a · each discovery model has distinct painted geometry and two matching
   }finally{asset.dispose()}
  }
  assert.equal(profiles.size,5);
+});
+
+test("G5b/G6a · purchased signs precede stock props, yield to saved poses and cut away with their walls",()=>{
+ for(const [roomType,indicator] of [["discovery","portaschede"],["warehouse","tabella-finestre"]]){
+  const o={roomType,width:7.2,depth:4.8,height:1.65,windows:true,occupied:[],door:{side:"W",offset:-1.2},
+    extraDecor:["targa-qualita","poster-intuizioni","orologio-orbite",indicator]};
+  const initial=planWallDecor(o);
+  assert.deepEqual(initial.filter(p=>p.ownedIndex!==undefined).map(p=>p.ownedIndex).sort(),[0,1,2,3]);
+  const first=initial.find(p=>p.ownedIndex===3);
+  assert.equal(first.side,"N");
+  const saved={...o,manualPoses:{1:{side:first.side,x:first.x}}};
+  const moved=planWallDecor(saved);
+  assert.equal(moved.find(p=>p.ownedIndex===1).x,first.x);
+  assert.equal(moved.find(p=>p.ownedIndex===1).side,first.side);
+  assert.equal(new Set(moved.map(p=>p.side+":"+p.x)).size,moved.length);
+  assert.equal(moved.filter(p=>p.ownedIndex!==undefined).length,4);
+  for(const status of roomType==="discovery"?["empty","pending","ready"]:["00","01","10","11"]){
+   const options={...o,ideaStatus:status,receiptSlots:status.split("").map(c=>c==="1")};
+   const shell=createRoomEnvelope({...options,online:true,accent:"#ff9933"});
+   attachWallDecor(shell.root,options);
+   const item=shell.root.getObjectByName("aurelia-wall-"+first.kind);
+   assert.equal(item.userData.signal,status);
+   checkAtelier(item,first.kind);
+   assert.equal(item.parent.visible,true);
+   const colors=[];
+   item.traverse(m=>{if(m.isMesh&&m.material.emissiveIntensity>.5)colors.push(m.material.color.getHexString())});
+   if(status==="pending")assert.ok(colors.includes("ffcb66"));
+   if(status==="ready")assert.ok(colors.includes("6ef0ce"));
+   if(roomType==="warehouse"){
+    assert.equal(colors.includes("ff786b"),status.includes("1"));
+    assert.equal(colors.includes("6ef0ce"),status.includes("0"));
+   }
+   shell.setViewAngle(5*Math.PI/4);
+   assert.equal(item.parent.visible,false);
+   shell.root.traverse(m=>{if(m.isInstancedMesh)m.dispose();if(m.isMesh){m.geometry.dispose();m.material.dispose()}});
+  }
+ }
+});
+
+test("G6a · warehouse cargo, scanner and trolleys retain paired signals and unique Blender geometry",()=>{
+ const models=Object.entries(PRODUCTION_ASSETS).filter(([,def])=>def.room==="warehouse");
+ assert.equal(models.length,5);
+ for(const [id,def] of models)for(let level=1;level<=def.maxLevel;level++){
+  for(const material of id==="scaffale"?["api","solvent","eccipient"]:[undefined]){
+   const asset=createProductionAsset(id,level,material);
+   try{
+    const painted=asset.root.children.filter(c=>c.isMesh&&c.material.vertexColors);
+    assert.ok(painted.length);
+    assert.ok(painted.every(c=>c.geometry.attributes.position.array.every(Number.isFinite)));
+    if(id==="scaffale")assert.equal(painted.length,level+1+3*level);
+    for(const state of ["idle","offline","working"]){
+      asset.pose(state,.5);
+      const mark=asset.root.getObjectByName(id+"-"+state);
+      assert.ok(mark.visible&&mark.children[0].position.z>0&&mark.children[1].position.z<0);
+    }
+   }finally{asset.dispose()}
+  }
+ }
 });

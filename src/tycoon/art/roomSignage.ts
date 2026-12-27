@@ -14,12 +14,12 @@ export function addRoomSignage(root:THREE.Group,type:string,width:number,depth:n
  if(!plans.length||!code)return 0;
  const hosts=plans.map(p=>({p,host:root.getObjectByName("envelope-"+p.side)?.getObjectByName("upper")}));
  if(hosts.some(h=>!h.host))return 0;
- const plant=type==="plant",lab=type==="discovery",dark=plant||lab;
+ const plant=type==="plant",lab=type==="discovery",depot=type==="warehouse",dark=plant||lab||depot;
  const canvas=document.createElement("canvas");canvas.width=768;canvas.height=96;
  const ctx=canvas.getContext("2d");if(!ctx)return 0;
- ctx.fillStyle=lab?"#16473E":plant?"#193453":"#F7F4EC";ctx.fillRect(0,0,768,96);
- ctx.fillStyle=lab?"#A1F0C7":plant?"#6ACACA":"#DDD6C4";ctx.fillRect(0,90,768,6);
- ctx.fillStyle=lab?"#FFCE6B":plant?"#FFB84C":"#1E3D42";ctx.fillRect(0,0,172,96);
+ ctx.fillStyle=depot?"#203953":lab?"#16473E":plant?"#193453":"#F7F4EC";ctx.fillRect(0,0,768,96);
+ ctx.fillStyle=depot?"#EB8531":lab?"#A1F0C7":plant?"#6ACACA":"#DDD6C4";ctx.fillRect(0,90,768,6);
+ ctx.fillStyle=depot?"#FFBD45":lab?"#FFCE6B":plant?"#FFB84C":"#1E3D42";ctx.fillRect(0,0,172,96);
  ctx.fillStyle=accent;ctx.fillRect(172,0,12,96);
  ctx.strokeStyle="#2B484C";ctx.lineWidth=4;ctx.strokeRect(2,2,764,92);
  ctx.textBaseline="middle";ctx.textAlign="center";ctx.font="bold 48px system-ui, sans-serif";ctx.fillStyle=dark?"#142D42":"#FFFFFF";ctx.fillText(code,86,48,150);

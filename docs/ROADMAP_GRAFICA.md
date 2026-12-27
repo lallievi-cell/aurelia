@@ -509,3 +509,45 @@ Per ripetere il confronto su b812d83, servire il suo bundle e usare lo script nu
 I conteggi riguardano il campus visibile in Chromium software. Il nuovo arredo aumenta i triangoli nella vista GMP. Il JavaScript principale cresce di circa 46 kB gzip. Restano da misurare fluidità e leggibilità su telefono fisico, soprattutto su campus affollati. La CI Pages verifica il percorso di gioco completo sul merge.
 
 **Ripresa proposta G5b.** Esaminare in partita le decorazioni acquistabili della Ricerca, a partire da quelle a parete, verificando gli stati della lavagna e il posizionamento libero sui due allestimenti. Tenere separata la parte gestionale M5b.1.
+
+## G5b e G6a · Decorazioni della Ricerca e Magazzino
+
+27 dicembre 2026, base 8102940. Prima la Ricerca, poi il Magazzino per priorità indicata da Luca. [Cinque strumenti](art/g6a/strumenti.webp) · [Scena desktop](art/g6a/magazzino.webp) · [Magazzino ampliato su telefono](art/g6a/telefono.webp) · [Catalogo](art/g6a/catalogo.webp). Prima in alto nei confronti verticali, a sinistra in quelli affiancati.
+
+### Decorazioni e segnali
+
+Le due stanze ammettono ciascuna 11 decorazioni acquistabili, di cui 10 condivise già dotate di inserti Blender in G4b. Ora anche i due indicatori esclusivi hanno una struttura modellata in Blender. In art/roomDecor.ts i simboli sono disegnati in rilievo in base allo stato reale fornito da roomDecorLayout.
+
+- Il [Portaschede della Ricerca](art/g6a/ricerca.webp) mostra una linea a lavagna libera, una clessidra ambra durante l'ideazione e una spunta verde quando la proposta è pronta.
+- La [Tabella finestre del Magazzino](art/g6a/arrivi.webp) distingue la prima e la seconda settimana con una e due tacche. Una spunta indica uno slot libero, una barra rossa indica uno scarico prenotato. Le due immagini seguono la stessa prenotazione dopo il passaggio di una settimana.
+
+Prima, in entrambe le stanze 3×2 con ingresso a ovest, gli indicatori finivano sulla parete sud nascosta nella vista iniziale. Il pianificatore in engine/decorPlan.ts ora riserva prima i posti manuali, poi assegna i segnali e le decorazioni acquistate prima di orologio e poster di serie. Nelle scene verificate i segnali passano a nord e restano solidali alla parete quando la camera ruota. In Ricerca nella stessa disposizione entrano anche quattro decorazioni da parete, contro le tre di prima. Restano validi il limite complessivo di quattro acquisti e i vincoli fisici di ciascuna stanza. La modifica può ridisporre gli oggetti automatici nei vecchi salvataggi.
+
+### Magazzino
+
+In art/roomEnvelope.ts e roomSignage.ts il Magazzino ha pannelli chiari, protezioni blu e ambra, targa LOG e montanti laterali. Il centro dei pannelli rimane libero per le bacheche. In starterInteriors.ts lo scaffale fisso a parete usa la prenotazione esistente. In productionAssets.ts i cinque modelli acquistabili sono Scaffale, Banco accettazione, Pianificatore arrivi, Transpallet e Carrello compatto. Le tre famiglie di contenitori distinguono il materiale su tutti e tre i livelli dello scaffale. Il numero di colli disegnati è illustrativo. Gli indicatori di stato si leggono da entrambi i lati.
+
+### Riproduzione
+
+Dalla radice del progetto con Blender 4.3.2, Node e Chromium disponibili, eseguire i comandi seguenti.
+
+```sh
+blender -b -t 1 --python-exit-code 1 -P tools/blender/depot.py
+node --experimental-strip-types --test scripts/aurelia-interiors.test.mjs scripts/aurelia-production-art.test.mjs
+node --experimental-strip-types scripts/aurelia-equipment-footprints.mjs
+npx vite build --config vite.pages.config.ts
+npx vite preview --config vite.pages.config.ts --host 127.0.0.1 --port 4801 --strictPort
+```
+
+Aggiungere `-- --save` al comando Blender per ottenere il file locale depot.blend. Due esportazioni hanno prodotto lo stesso src/tycoon/art/depot.generated.ts. Con la preview in esecuzione, aprire un secondo terminale ed eseguire `AURELIA_TEST_URL=http://127.0.0.1:4801/aurelia/ PAGES_DIST=dist-pages node scripts/depot-views.mjs test-results/g6a`. Impostare CHROMIUM_PATH se necessario. Per il riferimento precedente servire il bundle di 8102940, indicarne il percorso e aggiungere `--baseline` allo script nuovo.
+
+Le sei suite locali hanno superato 474 test. Superati anche TypeScript, build dev e Pages locali e confronto delle 136 varianti di ingombro. La suite interni verifica acquisto, ripristino, modello e vendita di ciascuna decorazione, il rispetto delle posizioni scelte e i diversi segnali. Il controllo Chromium usa stati costruiti con le azioni del modello e caricati nel renderer. Provate 20 viste a 1280×800 e 390×844, incluso il Magazzino ampliato in quattro rotazioni. Invariati i PNG di controllo del Banco chimico e del Banco IPC.
+
+| Scena Magazzino | Triangoli prima → dopo | Chiamate di disegno prima → dopo |
+| --- | ---: | ---: |
+| Desktop 3×2 | 262112 → 257814 | 334 → 294 |
+| Telefono simulato 3×2 | 267854 → 263556 | 370 → 330 |
+| Desktop ampliato | 281044 → 279446 | 433 → 381 |
+| Telefono simulato ampliato | 293990 → 292392 | 503 → 451 |
+
+Conteggi di scena in Chromium software, senza misura degli FPS. Il JavaScript principale cresce di circa 33 kB gzip. Restano da verificare su telefono fisico la selezione degli strumenti, il trascinamento degli arredi e la lettura delle tacche con zoom lontano. Ripresa proposta G6b sul Magazzino prima di cambiare reparto.

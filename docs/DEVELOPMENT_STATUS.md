@@ -1,3 +1,12 @@
+## 2026-12-27 — G5b e G6a · Decorazioni della Ricerca e Magazzino
+
+Base 8102940, [deploy #236 verificato](https://github.com/lallievi-cell/aurelia/actions/runs/52017263580). [PR art/g5b-g6a-magazzino](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fg5b-g6a-magazzino) · [Controllare il run Pages del merge](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml).
+
+- [Sorgenti e prove](ROADMAP_GRAFICA.md#g5b-e-g6a--decorazioni-della-ricerca-e-magazzino) · [Portaschede](art/g6a/ricerca.webp) · [Tabella arrivi](art/g6a/arrivi.webp) · [Cinque strumenti](art/g6a/strumenti.webp) · [Magazzino ampliato](art/g6a/telefono.webp). Il Magazzino ha precedenza sul preclinico per richiesta di Luca.
+- Undici decorazioni compatibili verificate per ciascuna stanza, dieci condivise. Priorità ai posti scelti a mano, poi agli indicatori e agli acquisti automatici, infine agli arredi di serie. Cambia la disposizione automatica anche nelle partite esistenti. Nessuna migrazione o modifica di prezzi e limiti.
+- 474 test superati, TypeScript, build dev e Pages locali. Stesse 136 varianti di ingombro. Catture Chromium con telefono simulato. Ancora da verificare su dispositivo fisico.
+- G6b proposto sul Magazzino. Provare spostamento e selezione dei cinque strumenti su telefono, controllare la leggibilità con scaffali al terzo livello e arrivi consecutivi. Verificare main e CI prima di intervenire. M5b.1 gestionale separato.
+
 ## 2026-12-26 — G4g e G5a · Arredi GMP e Laboratorio di ricerca
 
 Base b812d83, [run G4f ancora in test alla stesura](https://github.com/lallievi-cell/aurelia/actions/runs/52015677814). [PR unica art/g4g-g5a-ricerca](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fg4g-g5a-ricerca) · [Verificare il run Pages del nuovo merge prima di riprendere](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml).
