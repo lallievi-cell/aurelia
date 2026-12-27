@@ -551,3 +551,36 @@ Le sei suite locali hanno superato 474 test. Superati anche TypeScript, build de
 | Telefono simulato ampliato | 293990 → 292392 | 503 → 451 |
 
 Conteggi di scena in Chromium software, senza misura degli FPS. Il JavaScript principale cresce di circa 33 kB gzip. Restano da verificare su telefono fisico la selezione degli strumenti, il trascinamento degli arredi e la lettura delle tacche con zoom lontano. Ripresa proposta G6b sul Magazzino prima di cambiare reparto.
+
+## G6b · Scorte e scarico in Magazzino
+
+Il giocatore vede dove resta spazio per API, solvente ed eccipiente. La simulazione continua a tenere un totale per materiale. Nessun cambio a costi, capienza, requisiti, tempi o salvataggi.
+
+![Scaffale di livello 3 vuoto, a metà e pieno](art/g6b/scorte.webp)
+
+- `src/tycoon/model.ts` espone con `activeRacks` gli stessi contributi usati da `capOf`, inclusi i livelli e il bonus del transpallet. Le 12 unità di capienza base restano disponibili anche senza scaffali.
+- `src/tycoon/art/rackStock.ts` assegna solo per la vista le unità intere agli scaffali attivi, fino a saturazione. Ripartizione proporzionale alla capienza con maggiori resti e parità risolte in ordine di stanza e posizione. L'eccedenza resta nella riserva del campus. Se cambia la disponibilità degli scaffali cambia anche questa ripartizione.
+- `src/tycoon/art/productionAssets.ts` mostra tre posti per ripiano, partendo dal basso. Un contenitore indica una fascia di riempimento. La barra sul tetto dello scaffale rappresenta la frazione continua. Nel catalogo e durante il posizionamento rimane il modello pieno.
+
+![Ingresso con merce, deposito, uscita a vuoto](art/g6b/scarico.webp)
+
+- `tools/blender/unloading.py` produce `src/tycoon/art/unloading.generated.ts`. Due esportazioni da Blender 4.3.2 hanno dato lo stesso SHA-256. Telaio, forche e pallet totalizzano 1196 triangoli, esclusi ruote e colli. `src/tycoon/art/unloading.ts` riusa i tre tipi di contenitore di G6a. Uno o due colli rappresentano il carico, il numero esatto compare sul cartellino.
+- `src/tycoon/threeCampus.ts` anima per 2,35 secondi un arrivo prenotato riuscito al cambio settimana. Nessun viaggio su acquisto istantaneo, prenotazione, errore o semplice ricarica. Con moto ridotto o varco ostruito restano scorte e cartellino. Un nuovo arrivo allo stesso ingresso sostituisce il movimento precedente. Il mezzo occupa solo la zona di accesso, senza un tragitto simulato fino allo scaffale. La merce entra nel totale al tick di gioco.
+
+### Riproduzione delle verifiche
+
+```sh
+blender -b -t 1 --python-exit-code 1 -P tools/blender/unloading.py
+node --experimental-strip-types --test scripts/aurelia-{engine,campus-layout,starter-art,interiors,production-art,staff-glb}.test.mjs
+node --experimental-strip-types scripts/aurelia-equipment-footprints.mjs
+npm run typecheck
+npm run build:dev
+npx vite build --config vite.pages.config.ts
+npx vite preview --config vite.pages.config.ts --host 127.0.0.1 --port 4801 --strictPort
+```
+
+In un secondo terminale eseguire `AURELIA_TEST_URL=http://127.0.0.1:4801/aurelia/ node scripts/depot-stock-views.mjs test-results/g6b`. Impostare CHROMIUM_PATH se necessario. La sonda Playwright viene iniettata solo nel browser di prova. Per le immagini si ferma la posa a tre istanti del viaggio.
+
+- Le sei suite locali superano 477 test. In `scripts/aurelia-interiors.test.mjs` si controllano la ripartizione tra due magazzini, la disattivazione, gli ingombri di tutti i livelli e materiali e il passaggio del carico in 101 pose. Invariati 99 tipi e 136 varianti. Il bundle principale cresce di circa 5,5 kB gzip.
+- Chromium a 1280×800 e 390×844 con touch simulato. Verificati arrivo riuscito, fallimento per capienza, aggiornamento ripetuto, due arrivi consecutivi, moto ridotto e selezione dei cinque strumenti dopo spostamento e ricarica. Controllo separato nel modello sulle quattro rotazioni per strumento. Con due magazzini e prenotazioni consecutive la tabella passa da due finestre occupate a una e poi a zero, mentre lo stock cresce di 2 e poi di 3.
+- [Vista telefono simulato](art/g6b/telefono.webp). Restano da misurare fluidità e leggibilità su dispositivo fisico. Il movimento verifica gli ostacoli fissi all'ingresso, senza riservare il passaggio contro il traffico del personale.

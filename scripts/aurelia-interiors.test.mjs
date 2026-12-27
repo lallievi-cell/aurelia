@@ -567,3 +567,75 @@ test("G6a · warehouse cargo, scanner and trolleys retain paired signals and uni
   }
  }
 });
+
+import {rackStock} from "../src/tycoon/art/rackStock.ts";
+import {createUnloading} from "../src/tycoon/art/unloading.ts";
+
+test("G6b · active racks share one stock across rooms without duplicating units or changing capacity",()=>{
+  const m=load("src/tycoon/model.ts");
+  const ok=value=>{assert.equal(typeof value,"object",String(value));return value};
+  let g=m.newGame("Portico","sintesi",2);
+  g.cash=1e7;
+  g.tech.push("acquisti","movimentazione","ricevimento");
+  for(const [x,z] of [[5,2],[0,3]]){
+    g=ok(m.placeRoom(g,"warehouse",x,z));
+    const id=g.rooms.at(-1).id;
+    for(const [i,key] of ["api","solvent","eccipient"].entries())g=ok(m.installGear(g,id,i,"scaffale",key));
+  }
+  const last=g.rooms.at(-1).id;
+  const loads=()=>[...rackStock(g,m.activeRacks(g)).values()].map(l=>l.units);
+  g.api=5;g.solvent=0;g.eccipient=62;
+  assert.deepEqual(loads(),[3,2,0,0,25,25]);
+  g=ok(m.upgradeGear(g,last,0));
+  assert.equal(m.capOf(g,"api"),87);
+  assert.deepEqual(loads(),[2,3,0,0,25,25]);
+  g=ok(m.expandRoom(g,last));
+  g=ok(m.installGear(g,last,3,"transpallet"));
+  assert.equal(m.capOf(g,"api"),12+25+55);
+  const snapshot=structuredClone(g);
+  assert.deepEqual(loads(),[2,3,0,0,25,28]);
+  assert.deepEqual(g,snapshot);
+  g.rooms.at(-1).halt=1;
+  assert.deepEqual(loads(),[5,0,25]);
+  assert.equal(m.capOf(g,"api"),37);
+});
+
+test("G6b · changing fill preserves the catalogue envelope for every rack level and material",()=>{
+  for(const key of ["api","solvent","eccipient"])for(const level of [1,2,3]){
+    const sample=createProductionAsset("scaffale",level,key);
+    const ref=new THREE.Box3().setFromObject(sample.root);
+    sample.dispose();
+    for(const fill of [0,.001,1/3,.5,1,1.2]){
+      const asset=createProductionAsset("scaffale",level,key,fill);
+      const n=Math.ceil(Math.min(fill,1)*3*level);
+      assert.equal(asset.root.userData.filledBays,n);
+      assert.equal(asset.root.children.filter(c=>c.isMesh&&c.material.vertexColors).length,level+1+n);
+      const box=new THREE.Box3().setFromObject(asset.root);
+      assert.ok(ref.min.distanceTo(box.min)<1e-5&&ref.max.distanceTo(box.max)<1e-5);
+      asset.dispose();
+    }
+  }
+});
+
+test("G6b · carrier sets down its load inside the entrance and withdraws with empty forks",()=>{
+  for(const key of ["api","solvent","eccipient"])for(const units of [1,4]){
+    const {root,pose}=createUnloading(key,units);
+    const pallet=root.getObjectByName("loaded-pallet");
+    const carrier=root.getObjectByName("carrier");
+    assert.equal(pallet.children.length,Math.min(units,2));
+    assert.ok(pallet.children.every(c=>c.name===key));
+    for(let i=0;i<=100;i++){
+      pose(i/100);
+      // Measure vertices, not the rotated bounding cube of each wheel.
+      const b=new THREE.Box3().setFromObject(root,true);
+      assert.ok(b.min.x>-.65&&b.max.x<.65&&b.max.z<1.2+1.48&&b.min.y>=-1e-6&&b.max.y<1.44);
+      if(i>=66){
+        assert.equal(pallet.position.y,0);
+        assert.equal(pallet.position.z,1.9+.47);
+        assert.equal(carrier.getObjectByName("fork").position.y,0);
+      }
+    }
+    assert.equal(carrier.position.z,0);
+    assert.equal(pallet.material.opacity,0);
+  }
+});

@@ -1,3 +1,12 @@
+## 2026-12-27 — G6b · Scorte e scarico in Magazzino
+
+Base 4c636f5, [deploy #237 verificato](https://github.com/lallievi-cell/aurelia/actions/runs/52069517228). [PR art/g6b-magazzino](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fg6b-magazzino). Verificare il run Pages del merge G6b alla ripresa.
+
+- [Procedura e sorgenti](ROADMAP_GRAFICA.md#g6b--scorte-e-scarico-in-magazzino) · [Scaffali](art/g6b/scorte.webp) · [Transpallet](art/g6b/scarico.webp) · [Telefono simulato](art/g6b/telefono.webp)
+- Gli scaffali attivi si dividono le scorte del campus per capacità e materiale. Nessun inventario per stanza da mantenere. Il movimento si attiva allo scarico prenotato riuscito. In vista normale un unico cartellino riporta quantità e materiale.
+- 477 test superati, 136 varianti di ingombro invariate, TypeScript, build dev e Pages locali. Selezione dei cinque strumenti dopo spostamento e ripristino in Chromium desktop e mobile simulato.
+- Prossimo controllo su telefono fisico, con più magazzini e personale in transito. Verificare il trascinamento col dito, la leggibilità delle tacche a zoom di campus e gli incroci tra persone e carico sulla soglia.
+
 ## 2026-12-27 — G5b e G6a · Decorazioni della Ricerca e Magazzino
 
 Base 8102940, [deploy #236 verificato](https://github.com/lallievi-cell/aurelia/actions/runs/52017263580). [PR art/g5b-g6a-magazzino](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fg5b-g6a-magazzino) · [Controllare il run Pages del merge](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml).

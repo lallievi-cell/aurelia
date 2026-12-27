@@ -1452,13 +1452,20 @@ export function capOf(g: Game, key: MatKey | "vials") {
     return hasMastery(g, "freddo") ? Math.round(n * 1.15) : n;
   }
   let n = 12;
-  for (const room of g.rooms.filter((r) => r.type === "warehouse")) {
-    const bonus = room.slots.some((s,i) => s.item?.defId === "transpallet" && gearOn(g,room.id,i)) ? 1.1 : 1;
-    for (const [i,slot] of room.slots.entries()) {
-      if (slot.item?.defId === "scaffale" && slot.item.mat === key && gearOn(g,room.id,i)) n += Math.round(25 * slot.item.level * room.level * bonus);
+  for(const rack of activeRacks(g,key))n+=rack.capacity;
+  return n;
+}
+
+/** Same powered rack contributions for purchasing limits and campus rendering. */
+export function* activeRacks(g:Game,filter?:MatKey){
+  for(const room of g.rooms){
+    if(room.type!=="warehouse")continue;
+    const bonus=room.slots.some((s,i)=>s.item?.defId==="transpallet"&&gearOn(g,room.id,i))?1.1:1;
+    for(const [i,{item}] of room.slots.entries()){
+      if(item?.defId!=="scaffale"||!item.mat||(filter&&item.mat!==filter)||!gearOn(g,room.id,i))continue;
+      yield {item,key:item.mat,capacity:Math.round(25*item.level*room.level*bonus)};
     }
   }
-  return n;
 }
 
 function countType(g: Game, type: RoomType) {

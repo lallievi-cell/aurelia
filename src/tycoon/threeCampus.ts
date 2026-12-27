@@ -60,7 +60,10 @@ import {
   concreteTexture,
   withRepeat,
 } from "@/tycoon/textures3d";
+import {rackStock,type RackLoad} from "@/tycoon/art/rackStock";
+import {createUnloading} from "@/tycoon/art/unloading";
 import {
+  activeRacks, MAT_LABEL, type Gear,
   COLS,
   ROWS,
   campusDimensions,
@@ -294,7 +297,7 @@ export class ThreeCampus {
   private lastRebuildMs=0;
   private lastEvidenceMs=0;
   private lastEvidenceSceneBuilds=-1;
-  private activityMotions:{object:THREE.Object3D;points:THREE.Vector3[];age:number;duration:number;kind:"transfer"|"reward"}[]=[];
+  private activityMotions:{object:THREE.Object3D;points:THREE.Vector3[];age:number;duration:number;kind:"transfer"|"reward"|"unload";pose?:(fraction:number)=>void}[]=[];
   private eventKeys=new Set<string>();
   private eventWeek=-1;
   private eventCounts={transfers:0,deliveries:0,fallbacks:0};
@@ -1967,9 +1970,10 @@ export class ThreeCampus {
   // 4. CLEANROOM BUILDINGS & ADVANCED ARCHITECTURE
   // ------------------------------------------
   private buildRooms(game: Game) {
+    const loads=rackStock(game,activeRacks(game));
     const power = powerReport(game);
     for (const room of game.rooms) {
-      this.buildSingleRoom(game, room, power.off);
+      this.buildSingleRoom(game, room, power.off, loads);
     }
 
   }
@@ -2190,7 +2194,7 @@ export class ThreeCampus {
     return {wall:door.side,relX:door.side==="E"?w/2-0.08:door.side==="W"?-w/2+0.08:x,relZ:door.side==="S"?d/2-0.08:door.side==="N"?-d/2+0.08:z,rotY:({S:0,E:-Math.PI/2,W:Math.PI/2,N:Math.PI} as const)[door.side],exists:true};
   }
 
-  private buildSingleRoom(game: Game, room: Room, unpoweredList: { roomId: string; index: number }[]) {
+  private buildSingleRoom(game: Game, room: Room, unpoweredList: { roomId: string; index: number }[], loads:ReadonlyMap<Gear,RackLoad>) {
     const theme = ROOM_THEMES[room.type] || ROOM_THEMES.pilot;
     const online = roomOnline(game, room);
     const activity=roomActivity(game,room);
@@ -2379,6 +2383,7 @@ export class ThreeCampus {
         const measured=slot.item.floorPose?equipmentFootprint(slot.item.defId,slot.item.level):null;
         this.contactFootprints.push({x:posX+slotWorldX,z:posZ+slotWorldZ,y:.164,width:measured?(pose.turn%2?measured.depth:measured.width):1.75,depth:measured?(pose.turn%2?measured.width:measured.depth):1.35});
         const objectStart=roomRoot.children.length;
+        const load=loads.get(slot.item);
         this.createDedicated3DProp(
           roomRoot,
           slot.item.defId,
@@ -2388,7 +2393,8 @@ export class ThreeCampus {
           0.16,
           slotWorldZ,
           !isGearOff,
-          !isGearOff&&(activity?activity.machineIds.includes(slot.item.defId):true)
+          !isGearOff&&(activity?activity.machineIds.includes(slot.item.defId):true),
+          slot.item.defId==="scaffale"?(load?load.units/load.capacity:0):undefined
         );
         for(const object of roomRoot.children.slice(objectStart)){object.userData.equipmentSlot=index;object.rotation.y=-pose.turn*Math.PI/2; if(slot.item?.floorPose)object.userData.floorPose={...pose};}
         this.rememberStaffObstacle(room,roomRoot.children.slice(objectStart),index);
@@ -2422,12 +2428,15 @@ export class ThreeCampus {
     });
 
     if(activity&&activity.kind!=="idle"&&this.overlayMode==="normal"){
-      const badge=this.activityLabel(activity.label,activity.kind==="blocked"||activity.kind==="waiting"?"#a96516":"#146c58",fittedRoom?51:39);
+      const receipt=room.type==="warehouse"&&activity.kind==="making"&&room.receipt?.week===game.week&&!room.receipt.issue?room.receipt:null;
+      const label=receipt?"Scarico +"+receipt.units+" "+MAT_LABEL[receipt.key]:activity.label;
+      const fitBadge=!!fittedRoom||room.type==="warehouse";
+      const badge=this.activityLabel(label,activity.kind==="blocked"||activity.kind==="waiting"?"#a96516":"#146c58",fitBadge?51:39);
       badge.userData.lesson=room.type==="classroom";
       badge.position.set(0,wallHeight+.65,0);
       roomRoot.add(badge);
       let roomBox:THREE.Box3|undefined;
-      if(fittedRoom){
+      if(fitBadge){
         const {minX,maxX,minZ,maxZ}=this.roomStaffBounds(room);
         roomBox=new THREE.Box3(new THREE.Vector3(minX,0,minZ),new THREE.Vector3(maxX,wallHeight+.24,maxZ));
         // Its visual anchor may be inside the viewport while the room centre is cropped.
@@ -2493,10 +2502,11 @@ export class ThreeCampus {
     y: number,
     z: number,
     isOnline: boolean,
-    working: boolean
+    working: boolean,
+    fill?:number
   ) {
     if(hasStarterAsset(defId)||hasProductionAsset(defId)){
-      const {asset,stats:batch}=batchEquipment(hasStarterAsset(defId)?createStarterAsset(defId,level):createProductionAsset(defId,level,matKey));
+      const {asset,stats:batch}=batchEquipment(hasStarterAsset(defId)?createStarterAsset(defId,level):createProductionAsset(defId,level,matKey,fill));
       // Preserve actual slot center and legacy crew clearance; no new placement logic.
       asset.root.position.set(x,y,z);asset.root.scale.setScalar(EQUIPMENT_WORLD_SCALE);
       const activity:AssetActivity=!isOnline?"offline":working?"working":"idle";
@@ -2884,10 +2894,10 @@ export class ThreeCampus {
     if(this.eventWeek!==report.week){this.eventKeys.clear();this.eventWeek=report.week;this.eventCounts={transfers:0,deliveries:0,fallbacks:0};}
     const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const center=(r:Room)=>new THREE.Vector3((r.c+r.w/2-this.cols/2)*TILE_SIZE,0.8,(r.r+r.h/2-this.rows/2)*TILE_SIZE);
-    const add=(object:THREE.Object3D,points:THREE.Vector3[],duration:number,kind:"transfer"|"reward")=>{
+    const add=(object:THREE.Object3D,points:THREE.Vector3[],duration:number,kind:"transfer"|"reward"|"unload",pose?:(fraction:number)=>void)=>{
       while(this.activityMotions.length>=12){const old=this.activityMotions.shift()!;this.activityEffects.remove(old.object);this.disposeHierarchy(old.object);}
       object.position.copy(points[0]!);if(kind==="transfer")object.rotation.y=sampleTransfer(points,0).angle;
-      this.activityEffects.add(object);this.activityMotions.push({object,points,age:0,duration,kind});this.frameDirty=true;
+      this.activityEffects.add(object);this.activityMotions.push({object,points,age:0,duration,kind,pose});this.frameDirty=true;
     };
     for(const room of game.rooms){
       const receipt=room.receipt;
@@ -2896,12 +2906,26 @@ export class ThreeCampus {
       if(this.eventKeys.has(key))continue;
       this.eventKeys.add(key);
       const door=campusNavigation(game).doors.get(room.id);
-      if(door&&!reduced){
-        const path=[door.outside,door.inside].map(p=>new THREE.Vector3((p.c+.5-this.cols/2)*TILE_SIZE,.13,(p.r+.5-this.rows/2)*TILE_SIZE));
-        add(createSampleTrolley("supplies"),path,1.45,"transfer");
+      // A second receipt may arrive before the first animation finishes at high speed.
+      const prior=this.activityMotions.findIndex(m=>m.kind==="unload"&&m.object.userData.dock===room.id);
+      if(prior>=0){
+        const old=this.activityMotions.splice(prior,1)[0]!;
+        this.activityEffects.remove(old.object);
+        this.disposeHierarchy(old.object);
       }
-      const pos=center(room);pos.y=2.8;
-      add(this.activityLabel("Scarico +"+receipt.units,"#146c58"),[pos],2,"reward");
+      const entrance=this.roomEnvelopes.find(e=>e.root.userData.roomId===room.id)?.root.userData.entranceClearance;
+      if(door&&!reduced&&entrance?.clear){
+        const origin=new THREE.Vector3((door.outside.c+.5-this.cols/2)*TILE_SIZE,.16,(door.outside.r+.5-this.rows/2)*TILE_SIZE);
+        const unloading=createUnloading(receipt.key,receipt.units);
+        unloading.root.userData.dock=room.id;
+        unloading.root.rotation.y=Math.atan2(door.inside.c-door.outside.c,door.inside.r-door.outside.r);
+        add(unloading.root,[origin],2.35,"unload",unloading.pose);
+      }
+      // Normal view already shows the receipt in its collision-aware room label.
+      if(this.overlayMode!=="normal"){
+        const pos=center(room);pos.y=2.8;
+        add(this.activityLabel("+"+receipt.units+" "+MAT_LABEL[receipt.key],"#146c58"),[pos],2,"reward");
+      }
     }
     if(report.selfChecks){
       for(const [roomId,check] of Object.entries(report.selfChecks)){
@@ -3009,6 +3033,8 @@ export class ThreeCampus {
       if(motion.kind==="reward"){
         motion.object.position.copy(motion.points[0]!);if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches)motion.object.position.y+=f*.45;
         if((motion.object as THREE.Sprite).isSprite)(motion.object as THREE.Sprite).material.opacity=Math.min(1,(1-f)*4);
+      }else if(motion.kind==="unload"){
+        motion.pose?.(f);
       }else{
         const sample=sampleTransfer(motion.points,f);motion.object.position.copy(sample.position);motion.object.rotation.y=sample.angle;
       }
