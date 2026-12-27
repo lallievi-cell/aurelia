@@ -1,0 +1,380 @@
+/* Common controls inside the campus and personnel panels. HUD owns the palette. */
+.campus-hud.aurelia-shell {
+ --ice-panel:linear-gradient(165deg,#fbffff,#e1f3fc);
+ --ice-edge:inset 0 2px #fff,inset 0 -3px #bbdce9,0 1px #5384a0;
+ --sky-panel:radial-gradient(ellipse at 38% 12%,#faffff,#d6eff7 62%,#add9e9);
+ --ticket:0 2px #84bbcf,0 4px 8px #12436118;
+ --sea-ink:#113d59;
+}
+.campus-hud.aurelia-shell :is(.aurelia-sheet-body,.aurelia-guide,.aurelia-staff-console,.aurelia-personnel-deck,.aurelia-feedback,.aurelia-codex-shell,[data-testid=campus-event],[role=alertdialog]){
+ font-family:var(--game-type);font-weight:730;
+ & :is(h2,h3,h4,strong,summary,button,input,select,.font-display){font-family:var(--game-type)}
+ & :is(h2,h3,h4,.font-display){font-weight:1000}
+ & :is(button,summary,select){touch-action:manipulation;cursor:pointer}
+ & button:active:enabled{translate:0 1px}
+ & button:disabled{cursor:default}
+ & :focus-visible{outline:3px solid #1585bd;outline-offset:1px}
+ & :is(button,summary,input,select){scroll-margin-block:8px}
+}
+.campus-hud.aurelia-shell :is(.aurelia-staff-console,.aurelia-personnel-deck,.aurelia-sheet-body,.aurelia-guide,.aurelia-codex-shell,.aurelia-feedback){
+ & :is(.aurelia-game-btn,.atelier-command,.aurelia-staff-seats button,.aurelia-welfare-action,.crew-switch button,.aurelia-personnel-command button,.aurelia-roster-filter button,.aurelia-staff-filters button,.aurelia-welfare-station-body button,.crew-bar button,.aurelia-personnel-drawer button:not(.aurelia-welfare-person),.aurelia-codex-filters button,.aurelia-codex-back,.aurelia-vacancy-link,.aurelia-vacancy-options button,.aurelia-milestone-growth,.campus-course button,.aurelia-audio-buttons button){
+   min-height:44px;min-width:0;padding:6px 10px;border:1px solid #81b2cb;border-radius:14px;
+   background:var(--ice-panel) #effaff;box-shadow:var(--ice-edge);color:var(--sea-ink);
+   font:950 13px/1.14 var(--game-type);text-shadow:none;overflow-wrap:break-word;
+   &[aria-pressed=true],&[aria-selected=true],&[data-variant=deck]{background:var(--board);color:white;box-shadow:inset 0 -3px #092f4c,0 2px #68d7e2;border-color:#0f415e}
+   &:is(.is-upgrade,.is-gold,.is-primary,.aurelia-welfare-build,.aurelia-milestone-growth,.course-enrol,[data-variant=primary],[data-testid=enable-qc-capacity]):enabled{
+     background:var(--button);color:#58340c;border-color:#dc8d26;box-shadow:inset 0 2px #fff5b4,inset 0 -3px #ea9c2c,0 2px #b77529
+   }
+   &:is(.is-danger,[data-variant=danger]){background:linear-gradient(#fff5ed,#ffdfd2);color:#8e3023;border-color:#eaa397;box-shadow:inset 0 -3px #f3baaf}
+   &:disabled{background:#dce7eb;color:#516779;border-color:#c0d2df;box-shadow:none;opacity:1}
+ }
+}
+.campus-hud.aurelia-shell :is(.aurelia-sheet-body,.aurelia-personnel-drawer [data-testid=staff-inspector]){
+ background:var(--sky-panel);color:var(--sea-ink);
+ & :is(.text-mist,.aurelia-room-kicker){color:#42637a}
+ & :is(.aurelia-inspector-section,.aurelia-room-subcard,.aurelia-room-dossier-card,.aurelia-service-context,.aurelia-career-deck,.aurelia-inspector-disclosure,.campus-course,.aurelia-staff-location>div,.aurelia-gear-slot,.aurelia-room-status){
+  background:linear-gradient(150deg,#fff,#edf8ff);border:1px solid #a1c9da;border-radius:17px;box-shadow:var(--ticket);
+  padding:9px;color:var(--sea-ink);min-width:0
+ }
+ & .aurelia-inspector-section:has(.aurelia-gear-slot){padding:0;background:none;border:0;box-shadow:none}
+ & :is(.aurelia-section-title,.aurelia-career-heading,.aurelia-gear-title,.aurelia-crew-name){font:1000 15px/1.12 var(--game-type);color:var(--sea-ink)}
+ & .aurelia-section-title span{margin-left:auto;font-size:12px;padding:4px 8px;border-radius:12px;background:#d9f3f5;color:#165871}
+ & .aurelia-crew-name{min-height:44px}
+ & :is(.aurelia-crew-row,.aurelia-gear-thumb,.aurelia-career-rank,.aurelia-diagnostic){background:#e5f6fc;border:1px solid #bcdee9;border-radius:13px}
+ & :is(.aurelia-room-indicators>div,.aurelia-gear-facts span){border:0;border-radius:10px;background:#dbf0fa;color:#235478}
+ & .aurelia-room-indicators strong{font:1000 19px/1 var(--game-type);color:var(--deep)}
+ & .aurelia-room-meter i{background:linear-gradient(#48e9b5,#11ac91)}
+ & .aurelia-room-indicators [data-level=low] i{background:#e77650}
+ & .aurelia-staff-location[data-same=true]{grid-template-columns:1fr}
+ & .aurelia-staff-location[data-same=true]>div:first-child{display:none}
+ & .aurelia-staff-location[data-same=true]>div:last-child{display:grid;grid-template-columns:1fr minmax(100px,43%);padding:6px 8px;align-items:center;background:#def6f6;box-shadow:none}
+ & .aurelia-staff-location[data-same=true] button{grid-column:2;grid-row:1/3}
+ & .aurelia-staff-location button{white-space:normal}
+ & .aurelia-gear-slot[data-selected=true]{border:2px solid #2986ab;box-shadow:0 3px #267398}
+ & .aurelia-gear-slot.is-equipped:before{display:none}
+ & .aurelia-gear-head-btn{scroll-margin-top:68px}
+ & .aurelia-gear-state{color:#056052;background:#baf3da}
+ & .aurelia-gear-slot[data-state=waiting] .aurelia-gear-state{background:#ffdfaf;color:#7a400c}
+ & .atelier-installed-details{border:0;background:#def1fa;color:var(--sea);padding:6px 10px;border-radius:11px}
+ & .aurelia-gear-max-badge{background:#fff1b8;border:0;color:#6c4a12}
+ & .aurelia-gear-actions{display:flex;flex-wrap:wrap;gap:6px}
+ 
+ & .aurelia-tab-panel{scroll-padding-top:62px}
+ & .aurelia-tab-panel :is(button,summary,select){scroll-margin-top:65px}
+}
+.campus-hud .lab-gauge{
+ border-radius:17px;background:var(--board);padding:10px 12px 0;color:#fff;box-shadow:0 3px #082a42;
+ font:850 13px/1.2 var(--game-type);display:grid;gap:7px;
+ & header,& [data-testid=qc-capacity-balance]>div,& summary{display:flex;align-items:center;gap:9px}
+ & header svg{width:37px;height:37px}
+ & header strong{font-size:16px;font-weight:1000}
+ & header small{display:block;color:#ace4f5;font-size:12px}
+ & header b{margin-left:auto;font:1000 28px/1 var(--game-type);color:#ffe278}
+ & [data-testid=qc-capacity-balance]{display:grid;gap:6px}
+ & span{min-width:90px}
+ & i{height:10px;flex:1;background:#0b314b;border-radius:10px;overflow:hidden}
+ & i b{display:block;height:100%;background:linear-gradient(#66edc4,#18c69f);border-radius:10px}
+ & div+div>i b{background:linear-gradient(#ffe481,#f9af30)}
+ & div>strong[data-testid]{min-width:36px;text-align:right}
+ & p{font-size:13px;color:#e3fbff}
+ & details{border-top:1px solid #ffffff47}
+ & details[open]{padding-bottom:10px;display:grid;gap:6px}
+ & summary{list-style:none;justify-content:space-between;min-height:44px;color:#a6f2eb}
+ & details[open] svg{transform:rotate(180deg)}
+ & .aurelia-glossary-link{background:#d6f5ff;min-height:44px}
+}
+/* Guide, codex and timed campus events */
+.campus-hud.aurelia-shell .aurelia-guide{
+ max-width:393px;max-height:calc(100% - 16px);padding:0 10px 12px;border:2px solid #32648c;overscroll-behavior:contain;
+ background:var(--sky-panel);color:var(--sea-ink);box-shadow:0 6px 16px #11334655;border-radius:22px;scroll-padding-block:61px 8px;
+ & .aurelia-guide-head{position:sticky;top:0;z-index:2;border:0;border-bottom:3px solid #5ae1d2;border-radius:0;margin:0 -10px 9px;padding:5px 9px;gap:7px;background:var(--board)}
+ & .aurelia-guide-head h2{flex:1;font:1000 18px/1.1 var(--game-type);color:white}
+ & .aurelia-guide-head button{min-width:44px}
+ & .campus-badge{width:36px;height:36px}
+ & .aurelia-guide-resources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0}
+ & .atelier-readout{display:grid;grid-template-columns:36px auto;align-items:center;gap:0 5px;padding:6px;border:1px solid #a1c9da;border-radius:15px;background:#fcffff;box-shadow:0 2px #a2ccda}
+ & .atelier-readout svg{grid-column:1;grid-row:1/3;background:#c6f5ea;color:#126761;border-radius:50%;padding:6px;width:35px;height:35px}
+ & .atelier-readout:nth-child(2) svg{background:#d7eaff;color:#176597}
+ & .atelier-readout:nth-child(3) svg{background:#ede2ff;color:#633794}
+ & .atelier-readout:nth-child(4) svg{background:#ffedaf;color:#915500}
+ & .atelier-readout span{font:850 12px/1.15 var(--game-type);color:#395f78}
+ & .atelier-readout strong{font:1000 17px/1.1 var(--game-type);color:var(--sea-ink)}
+ & .aurelia-guide-current{padding:10px;border:0;margin-top:10px;border-radius:16px;background:var(--board);color:white}
+ & .aurelia-guide-current .font-semibold{font-size:17px;font-weight:950}
+ & .aurelia-guide-current p{margin:0;color:#e3f7ff;line-height:1.26}
+ & p.aurelia-guide-label{color:#ffde76;letter-spacing:.06em;font-size:11px;font-weight:1000}
+ & .aurelia-guide-label b{float:right;padding:3px 8px;border-radius:14px;background:#092e48;color:#90f4d8;font-size:13px}
+ & .aurelia-guide-journey{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:9px 0}
+ & .aurelia-guide-journey span{border:none;background:none;display:grid;justify-items:center;gap:3px;color:#d4edf8;font:850 11px/1.1 var(--game-type);padding:2px 0;box-shadow:none}
+ & .aurelia-guide-journey b{display:grid;place-items:center;background:#12405b;width:27px;height:27px;border-radius:50%;border:2px solid #89b3c9;color:#ceeaff;font-size:15px}
+ & .aurelia-guide-journey [data-complete=true] b{background:linear-gradient(#8dffde,#2ce1b0);border-color:#adffea;color:#065951}
+ & .aurelia-guide-journey [aria-current=step] b{background:var(--button);border-color:#fff1b1;color:#66420a}
+ & .aurelia-journey-note{font-size:11px}
+ & :is(.aurelia-audio-settings,.aurelia-campus-ticker,[data-testid=first-improvements] button,[data-testid=open-campus-glossary]){background:#f8feff;border:1px solid #a6cfe2;border-radius:14px;color:var(--sea-ink)}
+ & [data-testid=first-improvements] button:enabled{box-shadow:var(--ticket);border-left:6px solid #f9c947}
+ & [data-testid=guide-visibility]{background-color:#effaff;color:#174361}
+}
+.campus-hud.aurelia-shell .aurelia-codex-shell{
+ background:var(--sky-panel);color:var(--sea-ink);border:2px solid #32648c;box-shadow:0 7px 22px #082a4259;
+ & .aurelia-codex-head{background:var(--board);border-color:#60dac9}
+ & .aurelia-codex-head :is(strong,h2){color:white}
+ & :is(.aurelia-codex-body,.aurelia-codex-list,.aurelia-codex-detail,.aurelia-codex-filters){background:#e2f4fb}
+ & :is(.aurelia-codex-item,.aurelia-codex-tip,.aurelia-codex-example,input){background:white;border:1px solid #a1c9da;border-radius:14px;color:var(--sea-ink)}
+ & .aurelia-codex-item[aria-current=true]{background:#fff3bf;border-color:#ddac46}
+ & :is(input,button){min-height:44px}
+}
+.campus-hud.aurelia-shell [data-testid=campus-event]{
+ position:fixed;inset:0;margin:auto;padding:0;width:min(510px,94vw);max-height:calc(100dvh - 24px);
+ background:transparent;border-radius:23px;overscroll-behavior:contain;
+ &::backdrop{background:#09283cc4}
+ & .event-funds{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:900;color:var(--sea-ink);margin-top:10px}
+ & .event-funds strong{border-radius:14px;background:white;padding:5px 10px}
+ & h2:focus{outline:none}
+ &>div{border:2px solid #82c8e1;background:var(--sky-panel);border-radius:23px;overflow:hidden}
+ &>div>div:first-child{background:var(--board);padding:9px 12px;border-bottom:3px solid #46debf}
+ &>div>div:first-child>div{background:#0b314b;border:none;color:white}
+ &>div>div:last-child{padding:14px;background:var(--sky-panel)}
+ & h2{font:1000 23px/1.06 var(--game-type);color:var(--deep)}
+ & h2+p{background:none;border:0;margin-top:8px;padding:0;line-height:1.32;color:var(--sea-ink)}
+ & button{background:#fff;border:1px solid #89c0d8;border-radius:16px;padding:12px;box-shadow:var(--ticket)}
+ & button:disabled{background:#e2ebf1;box-shadow:none}
+ & button>div{align-items:center;flex-wrap:wrap}
+ & button span:first-child{font-weight:1000;color:var(--sea-ink)}
+ & button:enabled span:nth-child(2){background:var(--button);border-color:#f1bb3f;color:#5a3607}
+}
+.campus-hud.aurelia-shell :is(.aurelia-feedback,.atelier-mode-notice,.atelier-map-legend,[role=alertdialog] section){
+ border:2px solid #93d1eb;background:var(--board);border-radius:18px;color:white;box-shadow:0 4px #082c42;
+ & :is(.aurelia-feedback-label,.aurelia-feedback-detail,.aurelia-milestone-client,.aurelia-milestone-caption){font-family:var(--game-type);color:#c7f7ff}
+ & .aurelia-feedback-emblem{background:#ffe5a0;color:#6b3b0a}
+ & .aurelia-feedback-message strong{color:white}
+}
+.campus-hud [role=alertdialog] section{padding:18px;max-height:100%;overflow:auto}
+/* Crew management */
+.campus-hud.aurelia-shell .atelier-workspace-scroll[data-workspace=team]{background:var(--sky-panel);scrollbar-gutter:auto}
+.campus-hud.aurelia-shell .atelier-workspace-scroll:has(.crew-bar){padding:0 8px 18px;scroll-padding-top:56px}
+.campus-hud.aurelia-shell .aurelia-staff-console{
+ gap:7px;max-width:980px;color:var(--sea-ink);font:800 13px/1.2 var(--game-type);
+ & .crew-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0;border-radius:0 0 16px 16px;padding:4px 8px 7px;background:var(--board);color:#aff0f6;font-size:12px}
+ & .crew-bar span{display:grid;text-align:right}
+ & .crew-bar b{color:#fff;font-size:14px;font-weight:1000}
+ & .crew-bar button{display:inline-flex;align-items:center;gap:4px}
+ & .crew-switch,.crew-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-items:start}
+ & .crew-switch{position:sticky;top:0;z-index:3;background:#d7eff8;padding:4px 0}
+ & .crew-switch button{display:flex;align-items:center;justify-content:center;gap:5px;font-size:15px;padding:4px}
+ & .crew-switch svg{width:32px;height:32px}
+ & .crew-switch [aria-pressed=true]{background:var(--button);color:#623906;box-shadow:inset 0 -3px #efa332,0 1px #b47525;border-color:#de962c}
+ & .crew-tools:has([open]){grid-template-columns:1fr}
+ & .crew-tools details,& .crew-filter{margin:0;padding:0;background:#f8feff;border:1px solid #9dc9dc;border-radius:14px;box-shadow:0 2px #9dc9dc;min-width:0}
+ & :is(.crew-tools,.crew-filter) summary{list-style:none;padding:6px 9px;min-height:44px;display:flex;align-items:center;gap:4px;justify-content:space-between}
+ & .crew-tools summary span{display:grid}
+ & .crew-tools summary strong{font:950 13px/1.15 var(--game-type);color:var(--sea-ink)}
+ & .crew-tools summary small,& .crew-filter summary span{font:800 11px/1.15 var(--game-type);color:#416680}
+ & .crew-tools summary svg,& .crew-filter summary svg{flex:none}
+ & .crew-tools details>div,& .crew-filter>p{padding:9px}
+ & .crew-filter summary span{margin-left:auto;text-align:right}
+ & .crew-filter[open]{padding-bottom:6px}
+ & :is(.aurelia-staff-filters,.aurelia-roster-filter){display:flex;flex-wrap:wrap;gap:4px;margin:0;padding:0;background:none;border:none}
+ & .aurelia-staff-filters{padding:5px}
+ & :is(.aurelia-staff-filters,.aurelia-roster-filter) button{flex:1 1 auto;padding:5px;font-size:12px}
+ & .aurelia-roster-controls{padding:0;background:none;border:0;gap:6px}
+ & .aurelia-roster-search input{border:1px solid #90bdd3;border-radius:15px;background:#fff;box-shadow:inset 0 3px #dceff6;font-size:16px;min-height:44px}
+ & .atelier-workspace-lanes{grid-template-columns:1fr}
+ & [data-hiring=true]>[data-testid=staff-roster-lane],& [data-hiring=false]>[data-testid=staff-recruitment-lane]{display:none}
+ & :is([data-testid=staff-roster],[data-testid=staff-recruitment]){gap:8px;grid-template-columns:minmax(0,1fr);align-items:start}
+ & .aurelia-staff-section-head{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ & .aurelia-staff-card{background:linear-gradient(150deg,#fff,#eaf7ff);border:1px solid #90bdd3;border-left-width:5px;border-radius:20px;box-shadow:var(--ticket);padding:10px;font:750 13px/1.2 var(--game-type);white-space:normal;overflow-wrap:anywhere}
+ & .aurelia-roster-portrait{width:58px;height:58px;flex:none;border:3px solid white;box-shadow:0 2px #90bdd3;background:radial-gradient(#fff,#8cdadd)}
+ & .aurelia-roster-portrait :is(img,canvas){width:100%;height:100%;object-fit:contain}
+ & .aurelia-staff-card button[data-testid^=inspect-staff]{font:1000 17px/1.05 var(--game-type);color:var(--sea-ink)}
+ & .crew-level{white-space:nowrap;padding:5px 8px;background:var(--button);color:#623906;border-radius:12px;font-weight:1000}
+ & :is(.aurelia-staff-assignment,.aurelia-career-panel,.aurelia-recruit-summary>div,.aurelia-career-rank,.aurelia-vacancy-row,.aurelia-welfare-metrics>div){background:#e2f4fb;border:1px solid #b1d6e8;border-radius:13px;color:var(--sea)}
+ & .aurelia-career-panel{margin-top:7px;padding:9px}
+ & .crew-dismiss-start{display:block;margin:6px auto 0;color:#9a402c;font-weight:900;min-height:44px}
+
+}
+@container (min-width:720px){
+ .campus-hud.aurelia-shell .aurelia-staff-console :is([data-testid=staff-roster],[data-testid=staff-recruitment]){
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  & > :not(article){grid-column:1/-1}
+ }
+}
+/* Break rooms and portraits */
+.campus-hud.aurelia-shell .aurelia-welfare-deck{
+ background:var(--sky-panel);font:850 14px/1.2 var(--game-type);color:var(--sea-ink);
+ & .aurelia-personnel-command{background:var(--board);border-bottom:2px solid #6be4db;display:flex;align-items:center;gap:8px;padding:5px 8px}
+ & .aurelia-personnel-command>div{flex:1}
+ & .aurelia-personnel-command strong{color:white;font-weight:950}
+ & .campus-badge{width:35px;height:35px}
+ & .aurelia-welfare-readouts{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:9px;background:none;border:0}
+ & .aurelia-welfare-readouts>*{grid-column:span 2;display:grid;align-content:center;justify-items:center;gap:3px;background:#f9feff;padding:6px;box-shadow:0 2px #96bed2;border-radius:14px;border:1px solid #93c4d7}
+ & .aurelia-welfare-readouts>*:nth-child(-n+2){grid-column:span 3}
+ & .aurelia-welfare-readouts button{background:var(--board);box-shadow:0 2px #0f3758;border:0}
+ & .aurelia-welfare-readouts small{font-size:12px;display:flex;align-items:center;gap:4px;color:#305875;font-weight:850}
+ & .aurelia-welfare-readouts strong{font:1000 18px/1 var(--game-type);color:var(--sea)}
+ & .aurelia-welfare-readouts button small{color:#c4f6ff}
+ & .aurelia-welfare-readouts button strong{color:#ffdc76}
+ & .aurelia-welfare-readouts i{width:95%;height:9px;background:#cae2ee}
+ & .aurelia-welfare-readouts i b{background:linear-gradient(#70edc7,#19bd9b)}
+ & .aurelia-welfare-readouts div:nth-child(2) i b{background:linear-gradient(#ffdb74,#ff9b37)}
+ & .aurelia-welfare-track{background:none;gap:9px;padding:6px 9px 14px}
+ & .aurelia-welfare-station{background:linear-gradient(#d5f9f1,#fff 68%);border:1px solid #86bbd6;border-radius:20px;padding:7px;gap:7px;box-shadow:var(--ticket);text-align:center}
+ & .aurelia-welfare-station:nth-child(even){background:linear-gradient(#fff1bc,#fff 68%)}
+ & .aurelia-welfare-art{border:0;border-radius:14px;background:transparent;max-height:180px}
+ & .aurelia-welfare-art img{mix-blend-mode:multiply}
+ & .aurelia-welfare-station header strong{font:1000 17px/1.12 var(--game-type);color:var(--sea-ink)}
+ & .aurelia-welfare-station small,& .aurelia-welfare-station-body p{color:#3a637b;font-size:12px}
+ & .aurelia-welfare-station-body button{padding-inline:5px;flex-wrap:wrap;justify-content:center}
+ & .aurelia-welfare-footnote{font-size:12px;background:#def4fa;color:#25536b;padding:8px 12px}
+}
+.campus-hud.aurelia-shell .aurelia-personnel-drawer{
+ background:var(--sky-panel);border-color:#72adc8;color:var(--sea-ink);
+ &>header{background:var(--board);color:white;border-color:#44dac9}
+ &>header strong{color:white;font-weight:1000}
+ & :is(.aurelia-welfare-person,.aurelia-welfare-visit){background:white;border:1px solid #a2cada;border-radius:15px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .campus-hud.aurelia-shell .aurelia-welfare-deck{
+  grid-template-columns:104px minmax(0,1fr);
+  & .aurelia-personnel-command{justify-content:center;min-width:0;padding:3px}
+  & .aurelia-personnel-command :is(div,svg){display:none}
+  & .aurelia-welfare-readouts{grid-template-columns:repeat(5,minmax(0,1fr));padding:4px;gap:4px;background:var(--board)}
+  & .aurelia-welfare-readouts>*:nth-child(n){grid-column:auto;padding:3px;box-shadow:none}
+  & .aurelia-welfare-readouts small{font-size:11px;text-align:center}
+  & .aurelia-welfare-readouts :is(i,svg){display:none}
+  & .aurelia-welfare-footnote{font-size:11px;padding:4px 7px}
+  & .aurelia-welfare-track{padding:5px}
+  & .aurelia-welfare-station{gap:4px;padding:4px}
+ }
+ .campus-hud.aurelia-shell .aurelia-sheet-header .campus-sheet-title h2{font-size:15px;white-space:normal;line-height:1.04}
+ .campus-hud.aurelia-shell .aurelia-sheet-body .aurelia-room-panel-v2 .aurelia-room-shortcuts button{font-size:10px;letter-spacing:-.04em}
+ .campus-hud.aurelia-shell .aurelia-staff-console{
+   grid-template-columns:minmax(178px,33%) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;align-items:start;
+   & .crew-bar{grid-row:1;flex-wrap:wrap}
+   & .crew-bar span{flex:1}
+   & .crew-bar span:last-child{flex-basis:100%;display:flex;justify-content:space-between}
+   & .crew-switch{grid-area:1/2}
+   & .crew-tools{grid-area:2/1;grid-template-columns:1fr}
+   & .crew-filter{grid-area:3/1}
+   & .atelier-workspace-lanes{grid-area:2/2/5/3}
+ }
+}
+/* Every destructive campus action shows the quote before changing the save. */
+.campus-hud .campus-confirm{
+ position:fixed;inset:0;margin:auto;max-height:calc(100dvh - 24px);width:min(380px,94vw);padding:0 12px 14px;
+ font:800 15px/1.26 var(--game-type);color:var(--sea-ink);text-align:center;overscroll-behavior:contain;
+ background:var(--sky-panel);border:2px solid #82c8e1;border-radius:22px;box-shadow:0 5px #0e324c,0 12px 50px #082a4266;
+ &::backdrop{background:#07223ac2}
+ & header{background:var(--board);color:white;margin:0 -12px 14px;padding:12px;display:flex;align-items:center;gap:8px;text-align:left;border-bottom:3px solid #62e2cf}
+ & svg{width:42px;height:42px;flex:none}
+ & h2{font:1000 19px/1.15 var(--game-type);overflow-wrap:anywhere}
+ & strong{display:inline-block;margin:12px 0;background:white;box-shadow:0 2px #9dc9dc;padding:6px 12px;border-radius:16px;font-weight:1000}
+ & footer{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+ & button{font-weight:1000;min-height:48px;border-radius:14px;background:var(--ice-panel);box-shadow:var(--ice-edge);cursor:pointer}
+ & button:last-child{background:linear-gradient(#ff936c,#ea553c);color:#441608;box-shadow:inset 0 -3px #d94930,0 2px #8e3023}
+}
+.campus-hud.aurelia-shell .aurelia-sheet-body{
+ & :is(.aurelia-door-editor,.aurelia-equipment-layout,.aurelia-land-dossier,[data-testid=room-resize-editor],.aurelia-decor-layout,.aurelia-layout-pad,.aurelia-level-steps,.aurelia-land-requirements){
+   color:var(--sea-ink);background:#e5f5fc;border-color:#a1c9da;border-radius:16px
+ }
+ & :is(.aurelia-land-quote>div,.aurelia-door-options button,.aurelia-layout-dpad button,.aurelia-level-step,.decor-installed-row,.decor-card,.decor-filters button,.decor-buy-btn,.decor-place-btn,.aurelia-room-condition){
+   background:var(--ice-panel);color:var(--sea-ink);border-color:#9fcbdc;border-radius:14px
+ }
+ & :is(.decor-filters button,.decor-place-btn,.aurelia-door-options button,.campus-site .space-y-2 button,.campus-site>button,.aurelia-layout-dpad button){
+    min-height:44px;font:900 13px/1.16 var(--game-type);box-shadow:var(--ice-edge)
+ }
+ & :is(.decor-filters,.aurelia-door-options) button[aria-pressed=true],& .decor-comfort-hero,& .aurelia-level-step[data-state=current]{
+  background:var(--board);color:white;box-shadow:var(--lift);border-color:#2a6481
+ }
+ & .decor-comfort-hero :is(small,strong,.aurelia-room-kicker){color:white}
+ & .decor-portrait-frame{background:radial-gradient(white,#d4f5ff);border-color:#99bed4}
+ & .decor-card-head strong,& .decor-comfort-score{font:1000 16px/1.12 var(--game-type)}
+ & .decor-price{color:#653b0b;background:var(--button);border-radius:10px;padding:4px 6px}
+ & .decor-action{color:#126554}
+ & .aurelia-game-btn.is-gold:enabled,& .decor-place-btn:enabled,& .aurelia-room-primary{color:#5d300b;background:var(--button);box-shadow:inset 0 -3px #e79c34,0 2px #aa721c;border-color:#eaaf3d}
+ & .aurelia-room-condition{background:#d7f7ef;border-color:#81d9c4}
+ & [data-tone=warning] .aurelia-room-condition{background:#fff1cf;border-color:#efc674}
+ & .aurelia-danger-card{background:#fff0eb;color:#802920;border-radius:15px}
+ & [data-testid=room-status-summary] .aurelia-room-indicators>div{padding:7px}
+}
+.campus-hud.aurelia-shell .aurelia-sheet-body:has(.aurelia-room-panel) .aurelia-room-shortcuts{background:#d3edf6;box-shadow:0 -9px #d3edf6,0 2px 6px #18486126}
+.campus-hud.aurelia-shell :is(.aurelia-deck-resources,.atelier-deck-resources) [data-resource] svg{color:#87f4e3}
+.campus-hud.aurelia-shell .atelier-map-legend :is(strong,small,span){color:inherit}
+.campus-hud.aurelia-shell .aurelia-feedback[data-tone=warning]{border-color:#ffae7a;background:linear-gradient(#813f2f,#602b23)}
+.campus-hud.aurelia-shell :is(.aurelia-personnel-deck,.aurelia-sheet-body,.aurelia-staff-console) .aurelia-career-deck{
+ & .aurelia-career-rank{background:var(--board);border-color:#1681a9;border-radius:15px}
+ & .aurelia-career-rank strong{color:#fff;font:950 17px/1.1 var(--game-type)}
+ & .aurelia-career-rank small{color:#b4eff3}
+ & .aurelia-career-ladder>div[data-state=passed]>span{background:#087567}
+ & .aurelia-career-ladder>div[data-state=current]>span{background:var(--button);border-color:#c77d1d}
+ & summary{min-height:44px}
+ & button{min-height:44px;border-radius:12px;font-weight:900}
+}
+.campus-hud.aurelia-shell .aurelia-sheet-body{
+ & .aurelia-layout-pad button,& .aurelia-inspector-disclosure summary,& .campus-course :is(summary,select){min-height:44px}
+ & :is(.aurelia-service-metrics>div,.aurelia-service-context .rounded-lg,.campus-course .rounded-lg,.aurelia-layout-status){background:#e2f5fc;border-color:#aecddd;border-radius:12px;color:var(--sea-ink)}
+ & :is(.course-heading,.aurelia-service-context>strong){font:950 15px/1.16 var(--game-type)}
+ & :is(.campus-course .course-warning,.aurelia-layout-status[data-valid=false]){background:#fff0ce;color:#863f07}
+ & .aurelia-service-context button.min-h-11{border-radius:14px;background:var(--board);color:white}
+ & .aurelia-door-plan{background:#e1f3f9;border-color:#91bbcf}
+ & .aurelia-land-plan button[aria-pressed=true]{border-color:#ffa427;box-shadow:inset 0 0 0 2px #ffd04d}
+}
+.campus-hud.aurelia-shell :is(.line-routes,.aurelia-placement-hud){
+ background:var(--sky-panel);border:2px solid #639ebe;box-shadow:0 3px #124361,0 6px 12px #16394b42;
+ font-family:var(--game-type);color:var(--sea-ink);overscroll-behavior:contain;
+ & :is(.line-routes-title,.aurelia-placement-hud-head){background:var(--board);color:white;border-color:#47d4c6}
+ & :is(.line-routes-title,.aurelia-placement-hud-title) strong{font:1000 15px/1.12 var(--game-type);color:white}
+ & button{font-family:var(--game-type);font-weight:900;touch-action:manipulation}
+ & .line-routes-title button:hover{background:#1d6b8d}
+ & .line-routes-leg{background:var(--board);color:white;margin-block:6px}
+ & .aurelia-nudge-strip{grid-template-columns:repeat(4,44px);gap:3px}
+ & .aurelia-nudge-strip button{width:44px;height:44px}
+ & :is(.aurelia-nudge-strip button,.aurelia-game-btn,.aurelia-placement-plan-toggle){min-height:44px;border-radius:13px;border:1px solid #92bed1;background:var(--ice-panel);color:var(--sea-ink);box-shadow:var(--ice-edge)}
+ & .aurelia-placement-plan-toggle[aria-pressed=true]{background:#a3f2d9}
+ & .aurelia-game-btn.is-upgrade:enabled{background:var(--button);color:#623906;box-shadow:inset 0 -3px #eda137}
+ & .aurelia-placement-controls{flex-wrap:wrap;justify-content:space-between}
+ & .aurelia-placement-actions{flex-wrap:wrap}
+}
+.campus-hud.aurelia-shell .aurelia-placement-hud{overflow:auto}
+.campus-hud.aurelia-shell .atelier-mode-notice :is(strong,span){color:white}
+@media (prefers-reduced-motion:no-preference){
+ .campus-hud :is(.campus-confirm[open],.aurelia-guide,.aurelia-tab-panel,.aurelia-personnel-drawer,.crew-tools details[open]>div){animation:campus-panel-in .15s ease-out}
+ @keyframes campus-panel-in{from{opacity:.65;translate:0 4px}to{opacity:1;translate:0 0}}
+}
+/* A side sheet on short phones can be much narrower than the viewport. */
+.campus-hud.aurelia-shell .aurelia-placement-hud{
+ grid-template-columns:minmax(0,1fr);container-type:inline-size;
+ &>div,& .aurelia-placement-hud-body{min-width:0;grid-template-columns:minmax(0,1fr)}
+ & .aurelia-placement-hud-title strong{white-space:normal;overflow-wrap:anywhere;font-size:13px}
+ & .aurelia-placement-rotate{min-width:80px;padding-inline:5px}
+ & .aurelia-placement-actions button{white-space:normal;line-height:1.15}
+ & .aurelia-placement-status span{white-space:normal}
+ & .aurelia-resize-edge-pill button{min-width:44px;min-height:44px}
+ & .aurelia-resize-edge-strip{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
+ & .aurelia-wall-sides{flex-wrap:wrap}
+ & .aurelia-wall-sides button{min-height:44px}
+}
+@container(max-width:325px){
+ .campus-hud.aurelia-shell .aurelia-placement-hud{
+  & .aurelia-placement-hud-head{flex-wrap:wrap;padding:4px 7px}
+  & .aurelia-placement-pose-badge{order:3}
+  & .aurelia-placement-hud-title{min-width:118px}
+  & .aurelia-placement-hud-body{gap:5px;padding:6px}
+  & .aurelia-placement-controls{gap:4px}
+  & .aurelia-placement-rotate{display:grid;place-items:center;gap:0;min-width:48px;font-size:11px;padding:2px}
+  & .aurelia-nudge-strip{gap:1px}
+  & .aurelia-placement-actions button{padding-inline:6px}
+ }
+}
+.campus-hud.aurelia-shell .crew-career{
+ border-top:1px solid #bbd4e6;margin-top:8px;
+ &>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;font:950 14px/1.1 var(--game-type);color:var(--sea);min-height:44px}
+ &[open]>summary svg{transform:rotate(180deg)}
+}
+.campus-hud.aurelia-shell .aurelia-staff-console{
+ & .aurelia-staff-seats button{flex:1}
+ & .aurelia-staff-seats button:disabled{background:#e5edf1}
+ & .aurelia-staff-card button[data-testid^="hire-"]:enabled{background:var(--button);border-radius:16px;box-shadow:inset 0 -3px #ec9f29;color:#673e0d;font-weight:1000}
+}
+.campus-hud.aurelia-shell .aurelia-personnel-promotion{background:var(--board);border:2px solid #ffc240;color:#fff;box-shadow:0 3px #164260;pointer-events:none}
+.campus-hud.aurelia-shell .aurelia-personnel-promotion small{color:#d8ffff}
+.campus-hud.aurelia-shell [data-testid=crew-filter] summary{gap:6px}
