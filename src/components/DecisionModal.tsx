@@ -52,6 +52,13 @@ const CATEGORY_META: Record<
 };
 
 export function DecisionModal({ game, decision, onSelect }: DecisionModalProps) {
+  const ref = React.useRef<HTMLDialogElement>(null);
+  React.useLayoutEffect(() => {
+    const node = ref.current!;
+    node.showModal();
+    node.querySelector("h2")?.focus({preventScroll:true});
+    return () => node.close();
+  }, []);
   const meta = CATEGORY_META[decision.category] ?? {
     label: "Dilemma Aziendale",
     bg: "bg-teal/10 border-teal/30",
@@ -60,9 +67,9 @@ export function DecisionModal({ game, decision, onSelect }: DecisionModalProps) 
   };
 
   return (
-    <div role="dialog" aria-modal="true" data-testid="campus-event" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2422]/75 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-      <div className="relative w-full max-w-lg rounded-2xl border border-[#b4965d] bg-[#efeadd] shadow-[0_20px_50px_#08181899] overflow-hidden">
-        {/* Atelier enamel + brass event dossier header */}
+    <dialog ref={ref} aria-labelledby="decision-title" data-testid="campus-event"
+      onCancel={e=>e.preventDefault()} onKeyDown={e=>e.stopPropagation()}>
+      <div>
         <div className="flex items-center justify-between gap-2 px-5 py-3 bg-gradient-to-b from-[#31524a] to-[#1f3b37] border-b border-[#b4965d] text-[#fff6de]">
           <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full border border-[#d6b779]/60 bg-[#142a28] text-xs font-bold text-[#f4d898]">
             {meta.icon}
@@ -75,7 +82,7 @@ export function DecisionModal({ game, decision, onSelect }: DecisionModalProps) 
 
         <div className="p-5 md:p-6 bg-gradient-to-b from-[#fcfaf1] to-[#ebe7d7]">
           {/* Title */}
-          <h2 className="font-display text-2xl md:text-3xl text-[#1c3530] leading-tight">
+          <h2 id="decision-title" tabIndex={-1} className="font-display text-2xl md:text-3xl text-[#1c3530] leading-tight">
             {decision.title}
           </h2>
 
@@ -84,7 +91,7 @@ export function DecisionModal({ game, decision, onSelect }: DecisionModalProps) 
             {decision.description}
           </p>
 
-          {/* Choices */}
+          <div className="event-funds"><span>Tempo in pausa</span><strong>Cassa · {euro(game.cash)}</strong></div>
           <div className="mt-4 space-y-2.5">
             {decision.choices.map((choice) => {
               const hasCost = Boolean(choice.cost && choice.cost > 0);
@@ -124,7 +131,7 @@ export function DecisionModal({ game, decision, onSelect }: DecisionModalProps) 
                   </p>
                   {!canAfford && (
                     <p className="mt-1 text-[11px] font-bold text-[#8a332b]">
-                      Fondi insufficienti (cassa attuale: {euro(game.cash)})
+                      Fondi insufficienti
                     </p>
                   )}
                 </button>
@@ -132,11 +139,8 @@ export function DecisionModal({ game, decision, onSelect }: DecisionModalProps) 
             })}
           </div>
 
-          <p className="mt-4 text-center text-[11px] text-[#536960] italic">
-            Le tue scelte plasmano la cultura, i bilanci e il destino industriale della tua CDMO.
-          </p>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

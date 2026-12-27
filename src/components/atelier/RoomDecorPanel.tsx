@@ -1,3 +1,4 @@
+import {useCampusConfirm} from "./CampusConfirm";
 import { useEffect, useRef, useState } from "react";
 import { DecorPortrait } from "./DecorPortrait";
 import { ChevronDown, MapPin, Move, RotateCcw } from "lucide-react";
@@ -49,6 +50,7 @@ export function RoomDecorPanel({
   onDecorMoveDraft?: (draft: DecorMoveDraft | null) => void;
   embedded?: boolean;
 }) {
+  const confirm=useCampusConfirm();
   const [filter, setFilter] = useState<"all" | "floor" | "wall">("all");
   const [compatibleOnly, setCompatibleOnly] = useState(false);
   const editorWrapRef = useRef<HTMLDivElement>(null);
@@ -207,7 +209,9 @@ export function RoomDecorPanel({
                 type="button"
                 className="aurelia-game-btn is-danger aurelia-btn-compact decor-sell-btn"
                 data-testid={"sell-decor-" + i}
-                onClick={() => commit(sellRoomDecor(game, room.id, i))}
+                onClick={()=>confirm({icon:"campus",title:"Vendere "+item.name+"?",action:"Vendi",
+                  amount:Math.round(item.cost/2),detail:"L’arredo verrà rimosso dalla stanza.",
+                  commit:()=>commit(sellRoomDecor(game,room.id,i))})}
               >
                 Vendi · +{euro(Math.round(item.cost / 2))}
               </button>

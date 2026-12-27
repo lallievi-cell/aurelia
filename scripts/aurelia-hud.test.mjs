@@ -1034,6 +1034,8 @@ try{
    await staff.getByTestId("personnel-management").click();
    assert.equal(await staff.getAttribute("data-view"),"management");
    assert.equal(await staff.getByTestId("staff-metrics").locator("> div").count(),4);
+   const roleToggle=staff.getByTestId("crew-filter").locator("summary");
+   await roleToggle.click();
    const filters=staff.getByRole("group",{name:"Filtra personale per ruolo"});
    assert.equal(await filters.getByRole("button").count(),7);
    const vacancyBoard=staff.getByTestId("staff-vacancies");
@@ -1081,6 +1083,7 @@ try{
    }
    await welfarePanel.locator("summary").click();
    assert.equal(await welfarePanel.getAttribute("open"),null);
+   await operatorCard.locator(".crew-career>summary").click();
    const careerPanel=operatorCard.getByTestId("staff-career-"+operatorId);
    assert.ok(await careerPanel.count());
    if(await careerPanel.getAttribute("data-training-state")!=="max"){

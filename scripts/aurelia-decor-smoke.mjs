@@ -73,6 +73,7 @@ try {
     );
     await page.screenshot({ path: dir + "/" + name + ".png", animations: "disabled" });
     await id("sell-decor-0").click();
+    await id("confirm-campus-action").click();
     await id("sell-decor-0").waitFor({ state: "detached" });
     const sold = await read();
     assert.equal(pilot(sold).decor, undefined);

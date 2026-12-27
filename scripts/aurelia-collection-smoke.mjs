@@ -28,11 +28,12 @@ try{
     const open=async()=>{
       await p.waitForFunction(()=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"null");return s&&!s.camera.moving;});
       await id("campus-scene").locator("canvas").click();
-      await id("room-decor-toggle").locator("summary").click();
+      await id("jump-room-decor-toggle").click();
     };
     await p.addInitScript(game=>{
       if(!sessionStorage.started){
         localStorage.setItem("aurelia-cdmo-v1",JSON.stringify(game));
+        sessionStorage.setItem("pharma-campus-session-slot","slot-1");
         sessionStorage.started="yes";
       }
     },game);
@@ -57,7 +58,7 @@ try{
       await card.getByRole("button",{name:/^Sblocca ·/}).click();
       await dock("Campus").click();
       if(!(await id("room-management").isVisible()))await open();
-      else if(!(await jukebox.isVisible()))await id("room-decor-toggle").locator("summary").click();
+      else if(!(await jukebox.isVisible()))await id("jump-room-decor-toggle").click();
       const before=await read();
       assert.ok(before.tech.includes("formazione"));
       await button("Parete").click();
@@ -81,6 +82,7 @@ try{
       await p.waitForFunction(()=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas').dataset.renderStats);return s.camera.focusedRoomId&&!s.camera.moving;});
       await snap("room");
       await id("sell-decor-0").click();
+      await id("confirm-campus-action").click();
       await id("sell-decor-0").waitFor({state:"detached"});
       assert.equal((await read()).cash,before.cash-2800);
       assert.deepEqual(errors,[]);

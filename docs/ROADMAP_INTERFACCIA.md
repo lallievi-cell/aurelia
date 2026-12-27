@@ -72,7 +72,32 @@ Le immagini sono catture della build Pages locale in Chromium. Il confronto dell
 - `src/components/atelier/RoomRecruitment.tsx` ricava i posti da `staffVacancies` e i candidati da `recruitmentOverview`. Restano validi capienza della Direzione, spesa, ruolo, prenotazioni e limiti della stanza. Nessun cambio a `hire`, `assign`, alle retribuzioni o ai movimenti. La candidatura scaduta sparisce con i dati del turno. Se manca personale idoneo si può aprire la squadra. Si può scegliere un dipendente già disponibile senza assumerne un altro.
 - `src/tycoon/threeCampus.ts` usa il movimento effettivo del dipendente inquadrato per traslare la camera. Il movimento si ferma quando l'utente prende il controllo della visuale. La vista del percorso inquadra il tragitto intero. Il movimento della testa nei gesti a riposo non sposta la camera. Nessun aggiornamento dello stato economico o dei punti del percorso dipende dalla camera.
 - `staffCampus.css` adatta il confronto, le gallerie e la scheda su mappa a verticale e orizzontale. In `scripts/campus-staff.mjs` il salvataggio iniziale è costruito usando la simulazione. La prova controlla costo, assegnazione separata, corrispondenza fra celle e percorso disegnato, arrivo, schede, limiti del contenuto e ricaricamento. Conservare anche il percorso tramite Gestione in `scripts/campus-rooms.mjs` e nella prova browser estesa.
-- Restano da verificare su telefono reale scorrimento fra più di due candidati, tastiera e uso con una mano. Le schermate avanzate di Gestione, formazione e benessere conservano ancora parte della presentazione precedente.
+- Restano da verificare su telefono reale scorrimento fra più di due candidati, tastiera e uso con una mano. La revisione interna continua in UI3.1.
+
+## UI3.1 · Interni di Campus e Staff prima di UI4
+
+Priorità di Luca del 27 dicembre dopo la prova su telefono. Usare le sei schermate come percorso di verifica. Dal menu Risorse leggere obiettivo e scorte. In Gestione passare direttamente fra dipendenti e candidati, trovare una postazione e controllare il benessere. Dal ritratto distinguere destinazione e posizione solo quando differiscono. Nel QC capire cosa limita il reparto, spostare un macchinario con un solo comando e poter annullare una vendita. Nessun cambio a salvataggi, catalogo, simulazione e costi. Controllare nomi lunghi, poca altezza, pausa prima della prima consegna, percorso in corso e QC piccolo.
+
+**Cambio di priorità**. I sei esempi di Luca fanno parte di una revisione estesa a ogni sezione, modale e popup delle due aree. Non iniziare UI4 fino alla chiusura di questa revisione. Usare il lessico visivo originale del campus anche nelle viste meno frequenti. Conservare il controllo della partita e della telecamera, presentare il costo insieme alla decisione e ridurre la ripetizione del contesto.
+
+| Percorso | Implementato e provato nel browser |
+| --- | --- |
+| [Personale](art/campus-staff/staff.webp) | Gestione alterna due elenchi indipendenti, con ritratto, ricerca, filtri e stato. Il ruolo arriva dal posto da coprire. Carriera e formazione si aprono sul dipendente. Benessere separa misure e azioni e collega direttamente alle stanze. |
+| [Campus](art/campus-staff/campus.webp) | Guida con scorte e percorso, glossario, profilo sulla mappa, capacità QC a barre confrontabili, confronto degli strumenti con il personale. Un solo comando per muovere l’oggetto selezionato. |
+| [Interni delle stanze](art/campus-staff/stanze.webp) | Decoro, Sviluppo, Struttura e Info aprono direttamente le attività. La scheda operativa conserva lo stato e la prima azione. Le immagini mostrano il QC di prova. |
+| [Decisioni e conferme](art/campus-staff/scelte.webp) | Evento con cassa e pausa, conferma di vendita di un arredo e annullamento di un congedo. Escape annulla una vendita e lascia aperta la stanza. Gli eventi obbligatori attendono una scelta. |
+| [Telefono stretto](art/campus-staff/stretto.webp) · [Orizzontale](art/campus-staff/orizzontale.webp) | Prove di puntamento e ingombro. Controllare che entrambe le destinazioni di Benessere risultino raggiungibili e che rotazione, pianta e conferma della posizione rientrino nel pannello. |
+
+Le immagini sono catture delle build Pages locali, con scenari sintetici. Il test normale attiva le pause impostando un lotto consegnato. Il caso event forza una decisione reale del catalogo per verificare la finestra, senza attenderne l’estrazione in partita.
+
+## UI3.2 · Verifiche prima di UI4
+
+I percorsi seguenti ricevono i componenti condivisi. Restano da provare singolarmente nei diversi stati, con interventi dedicati dove la disposizione standard non basta.
+
+- Campus e mappa. Aprire Risorse, Strumenti, Camera e relative legende. Provare percorso della linea, lotto bloccato e acquistabile, corridoio e demolizione. Controllare rimborso, annullamento e ripresa del tempo.
+- Stanze. Provare porte, allargamento e riduzione, arredi a parete, pianta, rotazione, spostamento, reset e vendita. Visitare Direzione, spogliatoio, magazzino, servizi energetici, laboratorio di ricerca, linee avanzate e QC esteso. Controllare indicatori di guasto, blocchi, collegamenti e rifornimenti.
+- Personale. Verificare aula, qualifica, formazione in coppia, turni e prenotazioni, colloqui, promozione, recupero, locali comuni pieni e visite. Controllare le conferme con pochi fondi e il rientro a elenco filtrato con nomi lunghi.
+- Finestre condivise. Provare i diversi eventi, notizie, avanzamento, avvisi economici, insolvenza e ritorno al menu. Su telefono fisico provare tastiera e margini del sistema nelle due orientazioni. Nessun input deve raggiungere la mappa attraverso una finestra modale. Ogni azione critica richiede bersaglio raggiungibile, conseguenza esplicita, conferma e prova con saldo reale.
 
 ## Interventi successivi proposti
 
@@ -82,7 +107,7 @@ Le immagini sono catture della build Pages locale in Chromium. Il confronto dell
 | UI5 · Ricerca e tecnologie | Riprogettare i contenuti interni per schermi stretti. Mettere sulla mappa dipendenze, sblocchi e strumenti, ridurre i filtri sempre visibili. | Provare trascinamento lungo, pizzico, selezione di un nodo e ritorno al ramo. Nessun conflitto con lo scorrimento di un pannello. |
 | UI6 · Guida, decisioni, notifiche e menu | Uniformare stile e interazione delle superfici rimaste, compresi salvataggi e prima partita. | Sessione completa in verticale e orizzontale con tutorial, interruzione, ripresa, decisione e una notifica mentre è aperta una scheda. |
 
-Gli interni di Contratti, Personale, Ricerca, Tecnologie e Bilancio hanno ancora elementi della versione precedente. Il lavoro sui modelli resta in pausa. Non considerare conclusa una fase perché è stata aggiornata la barra esterna.
+Gli interni di Contratti, Ricerca, Tecnologie e Bilancio hanno ancora elementi della versione precedente. Il lavoro sui modelli resta in pausa. Non considerare conclusa una fase perché è stata aggiornata la barra esterna.
 
 ## Riproduzione e limiti
 
@@ -93,6 +118,8 @@ export AURELIA_TEST_URL=http://127.0.0.1:8080/aurelia/
 node scripts/campus-touch.mjs test-results/campus-touch
 node scripts/campus-rooms.mjs test-results/campus-rooms
 node scripts/campus-staff.mjs test-results/campus-staff
+node scripts/campus-interiors.mjs test-results/campus-interiors
+node scripts/campus-interiors.mjs test-results/campus-event 390 event
 node scripts/aurelia-browser-smoke.mjs
 AURELIA_EXPANDED=1 node scripts/aurelia-browser-smoke.mjs
 ```
