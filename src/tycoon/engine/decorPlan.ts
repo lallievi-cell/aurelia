@@ -508,6 +508,13 @@ export function planWallDecor(o: RoomDecorOptions): WallDecorPlacement[] {
     if (def && kind && !decorZoneBlock(o.roomType, def)) wanted.push({kind, ownedIndex});
   });
 
+  // Keep manually chosen slots above. In small labs and depots, automatic
+  // purchases must not be crowded out by stock posters or hidden on cut walls.
+  const prioritize=o.roomType==="discovery"||o.roomType==="warehouse";
+  if(prioritize){
+    const rank=(p:typeof wanted[number])=>p.ownedIndex===undefined?2:p.kind==="cards"||p.kind==="windows"?0:1;
+    wanted.sort((a,b)=>rank(a)-rank(b));
+  }
   for (const {kind, ownedIndex} of wanted) {
     const rawDim = wallDecorDim(kind);
     const dim = { w: rawDim.width, h: rawDim.height };
@@ -516,7 +523,7 @@ export function planWallDecor(o: RoomDecorOptions): WallDecorPlacement[] {
     const slot = slots.find((sl) => {
       const key = `${sl.side}:${sl.x.toFixed(2)}`;
       if (usedKeys.has(key)) return false;
-      if (usedSides.has(sl.side) && slots.some((alt) => !usedSides.has(alt.side) && alt.maxW >= dim.w && (kind === "clock" || !alt.pier))) return false;
+      if ((!prioritize || ownedIndex===undefined) && usedSides.has(sl.side) && slots.some((alt) => !usedSides.has(alt.side) && alt.maxW >= dim.w && (kind === "clock" || !alt.pier))) return false;
       return wallSlotFits(sl, kind, dim, o, signs);
     });
     if (!slot) continue;

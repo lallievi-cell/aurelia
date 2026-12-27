@@ -1,3 +1,4 @@
+import { cards, windows } from "./depot.generated.ts";
 import { floorInlays } from "./floorInlays.generated.ts";
 import { wallInlays } from "./wallInlays.generated.ts";
 import { atelierGeometry, type PaintedMesh } from "./atelierGeometry.ts";
@@ -33,6 +34,8 @@ const ROOM_MAT_COLOR: Partial<Record<string, { base: string; stripe: string; tac
 const CLEANROOM_TYPES = new Set([
   "pilot", "plant", "sterile", "qc", "discovery", "stability", "preclinical", "gown",
 ]);
+
+const wallParts={...wallInlays,cards,windows};
 
 // Keep the inlay in its local group for selection, wall cutaway and move ghosts.
 function addInlay(group: THREE.Group, kind: string, bank: Record<string, PaintedMesh>) {
@@ -808,15 +811,16 @@ export function attachWallDecor(envelopeRoot: THREE.Group, o: RoomDecorOptions):
       }
 
       case "windows": {
-        // Dark steel dispatch board with 2 recessed channels & glowing slot lamps.
-        frame(0.46, 0.34, 0.046, 0.022, M.iron, M.steel);
-        for (let i = 0; i < 2; i++) {
-          const y = 0.072 - i * 0.144;
-          box(0.39, 0.11, 0.018, 0, y, 0.02, M.ivory);
-          cyl(0.036, 0.04, 0.022, -0.128, y, 0.032, M.iron, Math.PI / 2, 0, 0, 16);
-          cyl(0.025, 0.025, 0.02, -0.128, y, 0.04, o.receiptSlots?.[i] ? M.ledRed : M.ledMint, Math.PI / 2, 0, 0, 16);
-          box(0.19, 0.026, 0.022, 0.048, y, 0.036, M.teal);
-          box(0.05, 0.044, 0.02, o.receiptSlots?.[i] ? 0.10 : 0.0, y, 0.044, M.brass);
+        // Top = next week, bottom = following week. A bar means reserved, a tick means free.
+        const flags=o.receiptSlots??[];
+        g.userData.signal=[0,1].map(i=>flags[i]?"1":"0").join("");
+        for(const [i,y] of [.078,-.078].entries()){
+          if(flags[i]){
+            box(.12,.042,.024,.077,y,.12,M.ledRed);
+          }else{
+            box(.054,.025,.02,.048,y-.012,.121,M.ledMint,0,0,-.78);
+            box(.092,.025,.02,.093,y+.005,.122,M.ledMint,0,0,.79);
+          }
         }
         break;
       }
@@ -978,17 +982,16 @@ export function attachWallDecor(envelopeRoot: THREE.Group, o: RoomDecorOptions):
       }
 
       case "cards": {
-        // Brushed teal two-slot lab card holder with standing cards & brass trough.
-        frame(0.42, 0.34, 0.042, 0.018, M.ink, M.steel);
-        const rightMat = o.ideaStatus === "ready" ? M.ledMint : o.ideaStatus === "pending" ? M.ledHoney : M.slate;
-        box(0.148, 0.215, 0.02, -0.09, 0.026, 0.032, M.ivory, -0.08);
-        box(0.148, 0.215, 0.02, 0.09, 0.026, 0.032, rightMat, -0.08);
-        for (const x of [-0.09, 0.09]) {
-          for (const y of [0.082, 0.034]) box(0.098, 0.013, 0.008, x, y, 0.044, M.ink, -0.08);
-        }
-        box(0.39, 0.105, 0.064, 0, -0.088, 0.044, M.teal);
-        box(0.40, 0.018, 0.07, 0, -0.034, 0.044, M.brass);
-        sph(0.022, 0, -0.088, 0.084, M.brass);
+        // Both glyph and colour change with the actual board, including after reload.
+        const state=o.ideaStatus??"empty";
+        g.userData.signal=state;
+        if(state==="ready"){
+          box(.069,.032,.022,.059,-.012,.12,M.ledMint,0,0,-.82);
+          box(.128,.032,.022,.11,.015,.122,M.ledMint,0,0,.92);
+        }else if(state==="pending"){
+          for(const y of [-.075,.075])box(.122,.023,.02,.093,y,.12,M.ledHoney);
+          for(const angle of [-.61,.61])box(.019,.161,.019,.093,0,.12,M.ledHoney,0,0,angle);
+        }else box(.103,.024,.017,.093,0,.12,M.steel);
         break;
       }
 
@@ -1249,10 +1252,10 @@ export function attachWallDecor(envelopeRoot: THREE.Group, o: RoomDecorOptions):
       }
     }
 
-    addInlay(g, p.kind, wallInlays);
+    addInlay(g, p.kind, wallParts);
     // Some original frame widths exceed the slot reserved by the wall planner.
     // Fit the whole relief, including hooks, to keep adjacent purchases apart.
-    if (Object.hasOwn(wallInlays, p.kind)) {
+    if (Object.hasOwn(wallParts, p.kind)) {
       const bounds = new THREE.Box3().setFromObject(g, true);
       const halfWidth = Math.max(bounds.max.x - g.position.x, g.position.x - bounds.min.x);
       const halfHeight = Math.max(bounds.max.y - g.position.y, g.position.y - bounds.min.y);

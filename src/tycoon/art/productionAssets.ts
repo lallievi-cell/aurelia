@@ -1,3 +1,4 @@
+import { dockTray, apiCrate, powderBin, liquidDrum, parcel, checkIn, dispatch, palletMotor, carrier } from "./depot.generated.ts";
 import { studyBase, chemCanopy, spectrometer, studyMonitor, synthesisArch, studyLibrary, ideas } from "./discovery.generated.ts";
 import {
  plantStand,plantPanel,pressFin,pressFrame,cipTwin,cipBridge,cipSpin,
@@ -317,6 +318,20 @@ class ProductionKit{
   this.lamp=this.mat("lamp");
   this.activityMarks(id,front,.017,0,rearY,rearZ-.017,true);
  }
+ dockSignals(id:"scaffale"|"accettazione"|"pianificatore"|"transpallet"|"carrello-compatto",x:number,y:number,z:number){
+  // Paired front/rear plates. Share the same instanced reflectors at each corner.
+  const cart=id==="carrello-compatto";
+  for(const sx of [-1,1])for(const sz of [-1,1]){
+   const h=cart?.32:.09;
+   this.box(.084,.035,cart?.032:.016,.69*sx,h,sz*(cart?.523:.562),"gold");
+   this.box(.044,.035,cart?.032:.016,.597*sx,h,sz*(cart?.523:.562),"ivory");
+  }
+  const front=this.box(.275,.024,.208,x,y,z,"lamp");
+  front.rotation.x=Math.PI/2;
+  this.box(.275,.024,.208,x,y,-z,"lamp").rotation.x=Math.PI/2;
+  this.lamp=this.mat("lamp");
+  this.activityMarks(id,front,.017,0,y,-z-.017,true);
+ }
  studyTrim(id:string){
   const board=id==="lavagna-idee",library=id==="archivio-ricerca";
   const y=board?.794:library?.519:.384,z=board?.147:.528;
@@ -374,7 +389,7 @@ class ProductionKit{
   this.root.name="aurelia-production-"+id;
   this.root.userData={assetId:id};
   // Upright signs receive less overhead light than the sloping consoles.
-  const upright=id==="archivio-ricerca"||id==="riempimento"||id==="hvac"||id==="ipc";
+  const upright=PRODUCTION_ASSETS[id].room==="warehouse"||id==="archivio-ricerca"||id==="riempimento"||id==="hvac"||id==="ipc";
   const pose=(activity:AssetActivity,t:number)=>{
    if(this.disposed)return;
    if(this.indicators){
@@ -583,21 +598,12 @@ function sorter(k:ProductionKit){
  k.status(0,.82,.525);
 }
 function compactCart(k:ProductionKit){
+ k.baked("carrier",carrier);
  for(const x of [-.59,.59])for(const z of [-.38,.38]){
   k.cyl(.146,.103,x,.146,z,"graphite").rotation.x=Math.PI/2;
   k.cyl(.075,.12,x,.146,z,"gold").rotation.x=Math.PI/2;
  }
- k.box(1.57,.13,1.03,0,.32,0,"graphite");
- k.box(1.52,.07,1.01,0,.41,0,"gold");
- for(const z of [-.36,.36])k.box(.075,1,.075,-.69,.87,z,"steel");
- k.box(.125,.1,.89,-.69,1.37,0,"teal");
- for(const y of [.64,1.04]){
-  k.box(1.07,.365,.81,.065,y,0,"wood");
-  k.box(1.13,.052,.85,.065,y+.18,0,"gold");
-  for(const x of [-.29,.43])k.box(.092,.405,.87,x,y+.015,0,"teal");
-  k.box(.28,.138,.027,.05,y,.416,"ivory");
- }
- k.status(.58,.32,.517);
+ k.dockSignals("carrello-compatto",.065,1.025,.451);
 }
 function modularCart(k:ProductionKit){
  for(const x of [-.61,.61])for(const z of [-.38,.38]){
@@ -695,21 +701,28 @@ function assay(k:ProductionKit,level:number){
  k.console(.47,1.40+.10*(level-1),-.15,.32);
 }
 function warehouseRack(k:ProductionKit,level:number,matKey?:MatKey){
- k.base();const h=1.28+.18*(level-1),cargo=matKey==="solvent"?"teal":matKey==="eccipient"?"ivory":"gold";
- for(const x of [-.72,.72])for(const z of [-.43,.43])k.box(.065,h,.065,x,.14+h/2,z,"graphite");
- for(let i=0;i<level+1;i++){
-  const y=.26+i*(h-.26)/level;
-  k.box(1.48,.065,.88,0,y,0,"steel");
-  for(const z of [-.44,.44])k.box(1.46,.08,.04,0,y,z,"gold");
-  if(i<level){
-   for(const x of [-.46,0,.46]){
-    if(matKey==="solvent"){k.cyl(.15,.23,x,y+.16,-.05,cargo);k.cyl(.158,.035,x,y+.29,-.05,"steel");}
-    else{k.box(.35,.25,.49,x,y+.16,-.04,cargo);k.box(.17,.067,.018,x,y+.18,.214,"ivory");}
-   }
+ k.base();
+ const h=1.28+.18*(level-1),step=(h-.26)/level;
+ for(const x of [-.727,.727])for(const z of [-.445,.445]){
+  k.box(.079,h,.084,x,.14+h/2,z,"graphite");
+  k.box(.116,.257,.122,x,.268,z,"gold");
+  k.box(.104,.062,.105,x,h+.117,z,"teal");
+ }
+ for(let i=0;i<=level;i++){
+  const y=.26+i*step;
+  k.baked("tray",dockTray).position.y=y;
+  if(i===level)continue;
+  // Lower levels have taller bays. Fill them without implying a stock count.
+  const scale=Math.min(1.7,(step-.117)/.31);
+  for(const x of [-.462,0,.462]){
+   const item=k.baked("cargo",matKey==="solvent"?liquidDrum:matKey==="eccipient"?powderBin:apiCrate);
+   item.position.set(x,y+.031,0);
+   item.scale.y=scale;
+   if(matKey==="solvent")k.cyl(.054,.034,x,y+.04+.29*scale,.041,"teal");
+   else if(matKey==="eccipient")k.box(.127,.018,.137,x,y+.036+.294*scale,0,"ivory");
   }
  }
- for(const x of [-.72,.72])k.box(.08,.30,.095,x,.29,.45,"gold");
- k.status(.59,h+.12,.44);
+ k.dockSignals("scaffale",.47,h+.017,.511);
 }
 function freezer(k:ProductionKit,level:number){
  k.base();const h=1.38+.17*(level-1);
@@ -1038,24 +1051,22 @@ function dossierArchive(k:ProductionKit,level:number){
  k.box(.30,.08,.33,.48,.30,.35,"wood");k.box(.18,.035,.19,.48,.36,.35,"ivory");k.status(.64,h+.10,.18);
 }
 function palletJack(k:ProductionKit){
- k.base();k.box(.62,.085,.48,-.41,.19,0,"wood");
- for(const z of [-.24,.24]){
-  k.box(1.03,.095,.15,-.12,.27,z,"gold");
-  k.cyl(.07,.10,-.58,.22,z,"graphite").rotation.x=Math.PI/2;
+ k.base();
+ k.baked("motor",palletMotor);
+ for(const x of [-.488,-.063])k.baked("parcel",parcel).position.set(x,.444,0);
+ for(const side of [-1,1]){
+  k.cyl(.071,.104,-.578,.212,side*.267,"graphite").rotation.x=Math.PI/2;
+  k.cyl(.13,.129,.482,.269,side*.299,"graphite").rotation.x=Math.PI/2;
+  k.cyl(.065,.14,.482,.269,side*.299,"steel").rotation.x=Math.PI/2;
  }
- k.box(.33,.31,.54,.49,.39,0,"gold");
- for(const z of [-.23,.23])k.cyl(.14,.11,.52,.24,z,"graphite").rotation.x=Math.PI/2;
- k.cyl(.04,.68,.51,.84,0,"steel").rotation.z=-.20;
- k.box(.22,.055,.34,.58,1.18,0,"graphite");k.box(.08,.14,.28,.66,1.10,0,"graphite");
- for(const x of [-.58,-.26]){k.box(.27,.30,.40,x,.47,0,"ivory");k.box(.14,.07,.02,x,.50,.21,"teal");}
- k.status(.49,.54,.29);
+ k.dockSignals("transpallet",.49,.484,.369);
 }
 function receiving(k:ProductionKit){
- labBench(k);
- for(const x of [-.58,-.18]){k.box(.31,.28,.34,x,.84,-.09,"gold");k.box(.18,.06,.02,x,.88,.09,"ivory");}
- k.box(.43,.055,.37,.31,.75,.22,"steel");k.box(.38,.09,.31,.31,.82,.22,"graphite");
- k.box(.08,.34,.08,.51,1.03,-.21,"steel");k.box(.39,.27,.12,.43,1.27,-.21,"ivory");
- k.box(.32,.20,.02,.43,1.27,-.14,"screen");k.box(.15,.06,.18,.61,.77,.32,"graphite");k.status(.56,1.13,-.14);
+ k.base();
+ k.baked("check-in",checkIn);
+ k.baked("parcel",parcel).position.set(-.35,.807,.132);
+ k.box(.422,.272,.02,.416,.976,.008,"screen");
+ k.dockSignals("accettazione",0,.367,.494);
 }
 function temperatureAlarm(k:ProductionKit){
  k.base();k.box(.88,1.18,.64,-.22,.73,-.12,"ivory");
@@ -1203,28 +1214,9 @@ function chalkboard(k:ProductionKit){
 }
 function arrivalPlanner(k:ProductionKit){
  k.base();
- k.box(1.48,.65,.79,0,.423,0,"graphite");
- k.box(1.57,.087,.89,0,.774,0,"gold");
- for(const x of [-.365,.365]){
-   for(const y of [.256,.542]){
-     k.box(.677,.238,.047,x,y,.412,"teal");
-     k.box(.19,.035,.038,x,y+.043,.449,"ivory");
-   }
-   k.box(.061,.708,.07,x,1.108,-.284,"steel");
- }
- k.box(1.386,.652,.119,0,1.272,-.27,"graphite");
- k.box(.86,.548,.027,-.179,1.272,-.194,"screen");
- for(let i=0;i<3;i++){
-   k.box(.712,.11,.029,-.19,1.45-i*.179,-.165,i===0?"gold":"ivory");
-   for(const x of [-.418,-.267,.018])k.box(.103,.038,.023,x,1.45-i*.179,-.137,"teal");
- }
- k.cyl(.17,.043,.461,1.31,-.183,"ivory").rotation.x=Math.PI/2;
- k.box(.026,.142,.03,.46,1.37,-.149,"graphite");
- k.box(.121,.024,.03,.51,1.31,-.144,"teal");
- k.box(.615,.057,.237,-.172,.846,.117,"steel");
- k.box(.272,.216,.271,.479,.926,.112,"wood");
- k.box(.07,.229,.278,.479,.926,.112,"ivory");
- k.status(.466,1.05,-.178);
+ k.baked("dispatch",dispatch);
+ k.box(.309,.019,.265,.423,.822,.196,"screen");
+ k.dockSignals("pianificatore",.366,.285,.484);
 }
 function renewalDesk(k:ProductionKit){
  k.base();
