@@ -52,11 +52,32 @@ Nei confronti verticali UI1 è a sinistra e UI2 a destra. In orizzontale e su de
 - `AtelierBuildCatalog.tsx` mantiene il confronto in memoria e legge i preventivi da `roomBuildQuote`. `AureliaCatalog.tsx` distingue vincoli generali e vincoli di posizionamento rapido. `AureliaGame.tsx` apre la stanza creata e segue la diagnosi. Stessi comandi della simulazione, nessuna migrazione o variazione di prezzi, personale o modelli.
 - `scripts/campus-rooms.mjs` prova i cinque formati sotto indicati. A 390 px verifica anche scorrimento con eventi touch, ritorno dal dettaglio attrezzature, acquisto QC, assunzione e assegnazione. Le prove leggono lo stato salvato senza modificarlo direttamente. Per la parte successiva partire da «Apri Staff» nel QC e misurare quanti passaggi separano quel comando dall'arrivo dell'analista.
 
+## UI3 · Personale e vita del campus
+
+Base 79335e6. La prova del primo QC ha mostrato una perdita di contesto. «Apri Staff» apriva l'elenco dell'intera squadra. Seguendo Gestione si doveva trovare l'analista, assumerlo, riaprire il laboratorio e assegnarlo. Ora la stanza si conserva sia dal suo pulsante sia dal suggerimento della guida. Dopo «Apri Staff» bastano due tocchi nel caso iniziale con un solo analista.
+
+| Percorso | Risultato atteso |
+| --- | --- |
+| [Dal QC al candidato](art/staff-ui/qc.webp) | A sinistra l'ingresso generico precedente. A destra l'ingresso del QC con ruolo richiesto, posto, ritratto, abilità, tratto, scadenza, spesa e stipendio settimanale. Chiudendo la selezione si torna alla stanza. |
+| [Confronto a 320 px](art/staff-ui/320.webp) · [Orizzontale](art/staff-ui/667.webp) | Se ci sono più candidati adatti si affiancano in ordine di abilità. Le informazioni scorrono dentro il profilo. Stipendio e acquisto sono nello stesso piè di scheda. Le prove aggiungono un secondo profilo QC con nome lungo solo nel salvataggio di test. Non presumere che ogni ruolo abbia due candidati nella partita vera. |
+| [Assunzione e assegnazione](art/staff-ui/azioni.webp) | «Assumi» addebita una sola volta e lascia la persona libera. «Assegna e segui» la assegna a quella stanza e la seleziona sul campus. Lasciare la schermata tra i due passaggi mantiene la persona disponibile. Gestione e Squadra restano accessibili. |
+| [Prima e dopo sulla mappa](art/staff-ui/mappa.webp) · [Spostamento e arrivo](art/staff-ui/tragitto.webp) | La posizione fisica e il reparto assegnato possono differire. Il pulsante di percorso visualizza il piano di movimento esistente. Quando il turno è già terminato mostra il percorso registrato. Avere un incarico non implica essere arrivati o avere un ordine da eseguire. |
+| [Squadra](art/staff-ui/squadra.webp) · [Profilo](art/staff-ui/profilo.webp) · [Candidature](art/staff-ui/candidati.webp) | Ritratti dei personaggi in gioco, livello, condizione, destinazione e bisogni. Dalla scheda si può inquadrare la persona, rivedere la carriera o raggiungere il reparto. Ricerca e filtri restano disponibili. |
+
+Le immagini sono catture della build Pages locale in Chromium. Il confronto delle schermate di squadra e di selezione mostra a sinistra la versione precedente prima della prima assunzione QC e a destra UI3 dopo l'arrivo dell'analista. Il numero di persone cambia con il momento della partita.
+
+### Regole e manutenzione
+
+- `src/tycoon/engine/guidance.ts` indica la stanza da coprire negli obiettivi iniziali. `AureliaGame.tsx` porta il riferimento alla sezione Personale e lo elimina uscendo. Il contesto è temporaneo. Nessun campo aggiunto al salvataggio.
+- `src/components/atelier/RoomRecruitment.tsx` ricava i posti da `staffVacancies` e i candidati da `recruitmentOverview`. Restano validi capienza della Direzione, spesa, ruolo, prenotazioni e limiti della stanza. Nessun cambio a `hire`, `assign`, alle retribuzioni o ai movimenti. La candidatura scaduta sparisce con i dati del turno. Se manca personale idoneo si può aprire la squadra. Si può scegliere un dipendente già disponibile senza assumerne un altro.
+- `src/tycoon/threeCampus.ts` usa il movimento effettivo del dipendente inquadrato per traslare la camera. Il movimento si ferma quando l'utente prende il controllo della visuale. La vista del percorso inquadra il tragitto intero. Il movimento della testa nei gesti a riposo non sposta la camera. Nessun aggiornamento dello stato economico o dei punti del percorso dipende dalla camera.
+- `staffCampus.css` adatta il confronto, le gallerie e la scheda su mappa a verticale e orizzontale. In `scripts/campus-staff.mjs` il salvataggio iniziale è costruito usando la simulazione. La prova controlla costo, assegnazione separata, corrispondenza fra celle e percorso disegnato, arrivo, schede, limiti del contenuto e ricaricamento. Conservare anche il percorso tramite Gestione in `scripts/campus-rooms.mjs` e nella prova browser estesa.
+- Restano da verificare su telefono reale scorrimento fra più di due candidati, tastiera e uso con una mano. Le schermate avanzate di Gestione, formazione e benessere conservano ancora parte della presentazione precedente.
+
 ## Interventi successivi proposti
 
 | Fase | Esperienza da completare | Prova di uscita |
 | --- | --- | --- |
-| UI3 · Personale e vita del campus | Portare ritratto, destinazione reale, incarico e problema corrente in primo piano. Riunire confronto, assunzione e assegnazione in un percorso breve. | Trovare un operatore sul campus, assegnarlo, verificare arrivo e attività. Una scheda con nome lungo deve mantenere leggibili costo e azione. |
 | UI4 · Contratti, produzione e bilancio | Evidenziare ordine, progresso, margine e primo blocco. Collegare l'avviso al reparto che può risolverlo. Rendere distinguibili consegna e incasso. | Seguire il primo ordine fino all'incasso e risolvere un blocco QC senza perdere la posizione. Verificare anche la cassa negativa. |
 | UI5 · Ricerca e tecnologie | Riprogettare i contenuti interni per schermi stretti. Mettere sulla mappa dipendenze, sblocchi e strumenti, ridurre i filtri sempre visibili. | Provare trascinamento lungo, pizzico, selezione di un nodo e ritorno al ramo. Nessun conflitto con lo scorrimento di un pannello. |
 | UI6 · Guida, decisioni, notifiche e menu | Uniformare stile e interazione delle superfici rimaste, compresi salvataggi e prima partita. | Sessione completa in verticale e orizzontale con tutorial, interruzione, ripresa, decisione e una notifica mentre è aperta una scheda. |
@@ -71,6 +92,7 @@ Compilare con `npx vite build --config vite.pages.config.ts` e avviare `npx vite
 export AURELIA_TEST_URL=http://127.0.0.1:8080/aurelia/
 node scripts/campus-touch.mjs test-results/campus-touch
 node scripts/campus-rooms.mjs test-results/campus-rooms
+node scripts/campus-staff.mjs test-results/campus-staff
 node scripts/aurelia-browser-smoke.mjs
 AURELIA_EXPANDED=1 node scripts/aurelia-browser-smoke.mjs
 ```

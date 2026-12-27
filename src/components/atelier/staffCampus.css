@@ -1,0 +1,204 @@
+/* A room request uses the height of the workspace. Keep each action attached
+   to its own profile, even when comparing long names on a short phone. */
+.campus-hud .aurelia-personnel-deck:not(.aurelia-welfare-deck){
+ --ice:linear-gradient(white,#e3f2fb);--ink:#103953;
+ font:750 14px/1.2 var(--game-type);color:var(--ink);
+ background:radial-gradient(ellipse at 50% 20%,#fcfffc 0%,#d1ebed 72%,#acd6e0)
+}
+.campus-hud .staff-call{
+ display:grid;grid-template-columns:100%;grid-template-rows:auto auto minmax(0,1fr);
+}
+.campus-hud .staff-call>header,.campus-hud .staff-stage{display:flex;align-items:center;gap:8px;padding:5px 10px}
+.campus-hud .staff-call>header{background:var(--board);color:white;box-shadow:0 3px #71cfd6}
+.campus-hud .staff-call>header>div{flex:1;min-width:0}
+.campus-hud .staff-call>header strong{display:block;font-weight:1000;font-size:18px;line-height:1.04;overflow-wrap:anywhere}
+.campus-hud .staff-call>header small{font-weight:850;font-size:12px;color:#b1f2eb}
+.campus-hud .staff-call button,.campus-hud .aurelia-personnel-dossier-actions button{
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;min-width:44px;
+ font:900 13px/1.1 var(--game-type);padding:5px 10px;cursor:pointer;border-radius:15px;
+ background:var(--ice);color:var(--ink);border:1px solid #8bb9ce;box-shadow:inset 0 -3px #bbdced,0 1px #568da4
+}
+.campus-hud .staff-stage{justify-content:center;padding:12px 8px 0;font-weight:1000;font-size:16px}
+.campus-hud .staff-joined{color:#076359;font-size:13px;font-weight:950}
+.campus-hud .staff-lineup{
+ display:flex;gap:10px;justify-content:safe center;padding:8px 10px 12px;min-height:0;
+ overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scroll-padding-inline:10px;
+ overscroll-behavior:contain;touch-action:pan-x pan-y;scrollbar-width:thin
+}
+.campus-hud .staff-lineup article{
+ display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden;min-width:0;
+ flex:0 0 min(318px,calc(50% - 5px));max-height:475px;margin-block:auto;height:100%;
+ border-radius:23px;border:2px solid #4382a0;background:#fffdf4;
+ scroll-snap-align:start;box-shadow:0 4px #316482,0 6px 12px #19486029
+}
+.campus-hud .staff-lineup[data-count="1"] article{flex-basis:min(370px,100%)}
+.campus-hud .staff-bio{
+ min-height:0;overflow:auto;scrollbar-width:thin;overscroll-behavior-y:contain;
+ display:flex;flex-direction:column;align-items:stretch;text-align:center;overflow-wrap:anywhere
+}
+.campus-hud .staff-photo{
+ position:relative;display:grid;place-items:center;flex:none;padding:9px 0 15px;
+ background:repeating-conic-gradient(from 6deg at 50% 68%,#ffffff18 0deg 12deg,transparent 12deg 24deg),linear-gradient(#48b7c3,#a2e8de);
+ border-bottom:2px solid #68b7c3
+}
+.campus-hud .staff-photo .aurelia-personnel-emblem,.campus-hud .aurelia-personnel-token .aurelia-personnel-emblem,
+.campus-hud .aurelia-recruit-compare-card .aurelia-personnel-emblem,.campus-hud .aurelia-staff-context-hero .aurelia-personnel-emblem{
+ width:clamp(74px,14dvh,132px);height:auto;min-height:0;aspect-ratio:1;border:3px solid white;
+ border-radius:50%;box-shadow:0 3px #21566d,0 5px 8px #183f5c46,inset 0 2px 6px #0002;overflow:hidden
+}
+.campus-hud .staff-photo b{
+ position:absolute;bottom:-9px;color:#543306;border-radius:12px;padding:3px 12px;
+ background:var(--button);border:1px solid #c37c1b;box-shadow:0 2px #965721;font-size:13px;font-weight:1000
+}
+.campus-hud .staff-identity{padding:16px 5px 0;display:grid;gap:2px}
+.campus-hud .staff-identity strong{font-size:19px;line-height:1.06;font-weight:1000}
+.campus-hud .staff-identity span{color:#236578;font-weight:950}
+.campus-hud .staff-skill{display:flex;justify-content:center;gap:3px;padding:7px 0 1px}
+.campus-hud .staff-skill i{background:#d1e4ea;width:14px;height:7px;border-radius:3px}
+.campus-hud .staff-skill i[data-filled=true]{background:#009c86;box-shadow:0 1px #08746e}
+.campus-hud .staff-bio p{padding:6px 10px;font-size:13px;color:#32566a}
+.campus-hud .staff-bio dl{display:grid;gap:2px;margin:6px 8px 8px}
+.campus-hud .staff-bio dl div{background:#e5f3f8;border-radius:10px;padding:6px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:3px}
+.campus-hud .staff-bio dt{font-size:12px;color:#37596c}
+.campus-hud .staff-bio dd{font-weight:1000;font-variant-numeric:tabular-nums}
+.campus-hud .staff-lineup footer{
+ display:grid;gap:4px;padding:6px 7px 9px;background:#fff3cb;border-top:1px solid #ebc770;color:#902c22;text-align:center;font-size:12px
+}
+.campus-hud .staff-lineup footer button,.campus-hud .aurelia-personnel-dossier-actions button:first-child,
+.campus-hud .aurelia-recruit-compare-card button:not(:disabled),.campus-hud .aurelia-personnel-status [data-testid=personnel-recruit]{
+ font-weight:1000;background:var(--button);border:1px solid #be7e18;box-shadow:inset 0 -3px #f4a52c,0 2px #96541e;color:#503106
+}
+.campus-hud .staff-lineup footer button{font-size:15px;padding-inline:4px;min-height:46px}
+.campus-hud .staff-lineup footer button:disabled{background:#dce7ee;box-shadow:none;border-color:#94afbe;color:#49616d;cursor:not-allowed}
+.campus-hud .staff-call button:not(:disabled):active{transform:translateY(2px);box-shadow:none}
+.campus-hud .staff-no-choice{margin:auto;display:grid;justify-items:center;gap:8px;text-align:center;max-width:380px;max-height:100%;overflow:auto}
+.campus-hud .staff-no-choice strong{font-weight:1000;font-size:19px}
+@media(max-width:600px){
+ .campus-hud .staff-lineup:not([data-count="1"]) dl div{display:grid;justify-content:center}
+ .campus-hud .staff-lineup:not([data-count="1"]) .staff-identity strong{font-size:16px}
+ .campus-hud .staff-call>header strong{font-size:15px}
+ .campus-hud .staff-call>header{gap:4px;padding-inline:7px}
+ .campus-hud .staff-call>header button{font-size:12px;padding-inline:7px}
+ .campus-hud .staff-call>header small{font-size:10px}
+ .campus-hud .staff-lineup:not([data-count="1"]):not([data-count="2"]) article{flex-basis:46%}
+}
+@media(orientation:landscape) and (max-height:600px){
+ .campus-hud .staff-call{grid-template-rows:auto minmax(0,1fr)}
+
+ .campus-hud .staff-stage,.campus-hud .staff-bio .staff-skill{display:none}
+ .campus-hud .staff-call>header{padding:3px 6px;box-shadow:none}
+ .campus-hud .staff-call .staff-lineup{grid-column:1/-1;padding:5px 6px 9px}
+ .campus-hud .staff-lineup article{flex-basis:calc(50% - 5px);border-radius:16px}
+ .campus-hud .staff-lineup[data-count="1"] article{flex-basis:min(500px,100%)}
+ .campus-hud .staff-bio{display:grid;grid-template-columns:88px minmax(0,1fr);grid-template-rows:auto auto 1fr;align-content:start}
+ .campus-hud .staff-bio .staff-photo{grid-row:1/4;align-content:start;border:0;padding:5px 0}
+ .campus-hud .staff-photo .aurelia-personnel-emblem{width:66px}
+ .campus-hud .staff-photo b{top:62px;bottom:auto;font-size:11px}
+ .campus-hud .staff-identity{padding:5px 3px 1px}
+ .campus-hud .staff-identity strong{font-size:15px}
+ .campus-hud .staff-identity span{font-size:11px}
+ .campus-hud .staff-bio dl{grid-row:2;grid-column:2;margin:2px 3px;gap:1px}
+ .campus-hud .staff-bio dl div{padding:3px;font-size:12px;gap:1px}
+ .campus-hud .staff-bio dt{font-size:11px}
+ .campus-hud .staff-bio p{font-size:12px;padding:4px}
+ .campus-hud .staff-lineup footer{padding:3px 5px 5px;display:flex;align-items:center;justify-content:space-between}
+ .campus-hud .staff-lineup footer button{flex:1;font-size:13px}
+ .campus-hud .staff-lineup footer:has([role=status]){flex-wrap:wrap}
+ .campus-hud .staff-lineup footer .staff-joined{max-width:42%;font-size:11px}
+}
+/* Staff portraits, gallery and character sheet share the map controls' palette. */
+.campus-hud .aurelia-personnel-deck:not(.aurelia-welfare-deck) .aurelia-personnel-command button,
+.campus-hud .aurelia-personnel-status button:not([aria-pressed=true]):not([data-testid=personnel-recruit]),
+.campus-hud .aurelia-personnel-filter :is(input,select),.campus-hud .aurelia-recruit-add select{
+ border:1px solid #8db4c6;border-radius:14px;color:#164561;background:linear-gradient(white,#e3f2f8);font-weight:900;box-shadow:inset 0 -3px #c5e0ed
+}
+.campus-hud .aurelia-personnel-deck:not(.aurelia-welfare-deck) .aurelia-personnel-status,
+.campus-hud .aurelia-personnel-filter{background:#e5f5fc;border-color:#accddb}
+.campus-hud .aurelia-personnel-status button[aria-pressed=true]{background:var(--board);color:white;border-color:#1d5672}
+.campus-hud .aurelia-personnel-status button[aria-pressed=true] strong{color:white}
+.campus-hud .aurelia-personnel-status button strong{color:inherit}
+.campus-hud .aurelia-personnel-filter input{font-size:16px}
+.campus-hud .aurelia-personnel-gallery{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),246px));justify-content:center;align-content:start;grid-auto-rows:max-content;align-items:stretch;
+ gap:12px;padding:14px;overflow:auto;touch-action:pan-y;
+ background:repeating-linear-gradient(45deg,#f9ffff27 0 2px,transparent 2px 15px),radial-gradient(ellipse at 50% 20%,#fafffa,#c3e1ec)
+}
+.campus-hud .aurelia-personnel-token{
+ display:flex;flex-direction:column;align-items:stretch;gap:6px;min-height:max-content;
+ padding:0 0 8px;overflow:hidden;text-align:center;border-radius:21px;border:2px solid #588aa2;
+ background:#fffef6;box-shadow:0 4px #3f728b,0 6px 11px #12354c22
+}
+.campus-hud .aurelia-personnel-token[data-pose=blocked]{border-color:#b24f38}
+.campus-hud .aurelia-personnel-token .staff-bust{
+ background:repeating-conic-gradient(from 6deg at 50% 58%,#ffffff18 0deg 12deg,transparent 12deg 24deg),linear-gradient(#69b7d8,#ace6f6);
+ padding:9px 0;display:grid;place-items:center;flex-shrink:0;border-bottom:2px solid #74abc1
+}
+.campus-hud .aurelia-recruit-token .staff-bust{background:linear-gradient(#efb954,#ffe396)}
+.campus-hud .aurelia-personnel-token .aurelia-personnel-emblem{width:clamp(74px,11dvh,108px)}
+.campus-hud .aurelia-personnel-copy{gap:4px;padding-inline:5px;justify-items:center}
+.campus-hud .aurelia-personnel-copy strong,.campus-hud .aurelia-recruit-compare-card>strong,
+.campus-hud .aurelia-personnel-drawer>header strong,.campus-hud .aurelia-staff-context-name{
+ font:1000 17px/1.06 var(--game-type);overflow-wrap:anywhere
+}
+.campus-hud .aurelia-personnel-copy small,.campus-hud .aurelia-personnel-meters small{font-size:12px;color:#32516a;font-weight:800}
+.campus-hud .aurelia-personnel-copy .aurelia-personnel-pose{justify-self:center;font-size:12px;font-weight:950}
+.campus-hud .aurelia-personnel-token .aurelia-personnel-rank{justify-self:center;margin:0;font-size:12px}
+.campus-hud .aurelia-personnel-token .aurelia-personnel-meters{margin:auto 7px 0;gap:6px}
+.campus-hud .aurelia-recruit-tag{padding-inline:6px;margin-top:auto}
+.campus-hud .aurelia-personnel-drawer:not(.aurelia-welfare-detail){background:#e6f4fb;border-left-color:#307c97}
+.campus-hud .aurelia-personnel-drawer>header{background:var(--board);color:white;border-color:#0e486a;border-radius:16px}
+.campus-hud .aurelia-personnel-drawer>header button{border-radius:14px}
+.campus-hud .aurelia-recruit-compare-card{background:#fffef7;border-radius:17px;border-color:#88adbd}
+.campus-hud .aurelia-recruit-compare-grid:has(>article:only-child){grid-template-columns:minmax(0,1fr)}
+.campus-hud .aurelia-recruit-compare-card:only-child>div{display:flex;align-items:center;justify-content:space-between}
+.campus-hud .aurelia-recruit-compare-card>div{background:#e1f3fd}
+.campus-hud .aurelia-recruit-compare-card button{min-height:46px;border-radius:14px}
+.campus-hud [data-testid=staff-inspector]{gap:8px;font-family:var(--game-type)}
+.campus-hud [data-testid=staff-inspector]>.aurelia-room-status{
+ display:grid;background:#f6fcff;border:1px solid #99bccc;gap:6px;padding:6px;border-radius:19px
+}
+.campus-hud [data-testid=staff-inspector] .aurelia-staff-context-hero{
+ display:grid;grid-template-columns:83px minmax(0,1fr);align-items:center;gap:10px;padding:7px;
+ border-radius:15px;background:linear-gradient(125deg,#b3e8ec,#ebf7ff);border-color:#95b9c9
+}
+.campus-hud .aurelia-staff-context-hero .aurelia-personnel-emblem{width:100%;align-self:center}
+.campus-hud .staff-now{font:850 13px/1.13 var(--game-type);color:#144561}
+.campus-hud .aurelia-staff-context-copy{gap:2px}
+.campus-hud [data-testid=staff-inspector] .staff-route-btn{
+ min-height:44px;background:var(--board);color:white;box-shadow:inset 0 -3px #0e3755;border-radius:14px;font-weight:900;border:1px solid #094e70
+}
+.campus-hud [data-testid=staff-inspector] .staff-route-btn[aria-pressed=true]{background:#087667}
+.campus-hud [data-testid=room-crew-section] .is-assign{border-radius:15px;display:flex;gap:10px;align-items:center}
+.campus-hud [data-testid=room-crew-section] .is-assign small{display:block}
+.campus-hud [data-testid=room-crew-section] .is-assign .aurelia-personnel-emblem{width:46px;min-height:46px;flex-shrink:0;border-radius:50%}
+@media(max-width:600px){
+ .campus-hud .aurelia-personnel-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:9px}
+ .campus-hud .aurelia-personnel-copy strong{font-size:15px}
+ .campus-hud .aurelia-personnel-token .aurelia-personnel-meters small{font-size:10px}
+ .campus-hud .aurelia-personnel-status{overflow-x:auto}
+ .campus-hud .aurelia-personnel-status button{flex:none;padding-inline:6px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ .campus-hud .aurelia-personnel-deck:not(.aurelia-welfare-deck) .aurelia-personnel-status{background:var(--board)}
+ .campus-hud .aurelia-personnel-gallery{padding:5px 7px 10px;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(234px,100%),1fr))}
+ .campus-hud .aurelia-personnel-token{display:grid;grid-template-columns:72px minmax(0,1fr);padding:0 0 4px;gap:3px;align-items:stretch}
+ .campus-hud .aurelia-personnel-token .staff-bust{border-bottom:0}
+ .campus-hud .aurelia-personnel-token .aurelia-personnel-emblem{width:62px}
+ .campus-hud .aurelia-personnel-copy{padding:4px 3px 1px;gap:2px}
+ .campus-hud .aurelia-personnel-copy strong{font-size:14px}
+ .campus-hud .aurelia-personnel-token small,.campus-hud .aurelia-personnel-copy .aurelia-personnel-pose{font-size:11px}
+ .campus-hud .aurelia-personnel-meters{grid-column:1/-1}
+}
+@media(orientation:portrait) and (max-height:730px){
+ .campus-hud .staff-stage{font-size:13px;padding-top:5px}
+ .campus-hud .staff-lineup{padding-top:4px}
+ .campus-hud .staff-photo{padding:4px 0 11px}
+ .campus-hud .staff-photo b{font-size:11px;padding:2px 7px}
+ .campus-hud .staff-photo .aurelia-personnel-emblem{width:63px}
+ .campus-hud .staff-bio .staff-skill{display:none}
+ .campus-hud .staff-bio .staff-identity strong{font-size:14px}
+ .campus-hud .staff-identity{font-size:12px;padding-top:12px}
+ .campus-hud .staff-bio p{font-size:11px;padding:3px 5px}
+ .campus-hud .staff-lineup footer{padding:4px 4px 6px}
+ .campus-hud .staff-lineup footer button{font-size:13px}
+}

@@ -1,0 +1,70 @@
+import {useLayoutEffect,useRef,type ReactNode} from "react";
+import {assign,euro,hire,ROLE_LABEL,seatsFor,TRAIT_LABEL,TRAIT_NOTE,type Game,type Staff} from "@/tycoon/model";
+import {recruitmentOverview} from "@/tycoon/engine/recruitmentOverview";
+import {staffVacancies} from "@/tycoon/engine/staffVacancies";
+
+import "./staffCampus.css";
+
+export function weeklyPay(amount:number){
+ return Math.round(amount).toLocaleString("it-IT")+" €";
+}
+
+type Vacancy=ReturnType<typeof staffVacancies>[number];
+
+/** The vacancy is derived afresh each turn. The two buttons commit separate
+ * engine actions, so leaving after a hire keeps the new employee available. */
+export function RoomRecruitment({game,job,portrait,apply,onStaff,onManage,onTeam}:{
+  game:Game;job:Vacancy;portrait:(member:Staff)=>ReactNode;apply:(value:Game|string,inlineHire?:boolean)=>void;
+  onStaff:(id:string)=>void;onManage:()=>void;onTeam:()=>void;
+}){
+ const available=job.available.filter(m=>!m.course&&!m.recovery&&!m.booking);
+ const hiring=available.length===0;
+ const options=recruitmentOverview(game,job.role,"skill").rows;
+ const members=hiring?options.map(row=>row.member):available;
+ const list=useRef<HTMLDivElement>(null);
+ useLayoutEffect(()=>{
+   if(list.current)list.current.scrollLeft=0;
+ },[hiring,job.id]);
+ function place(member:Staff){
+   const next=assign(game,member.id,job.id);
+   if(typeof next==="string"){apply(next);return;}
+   if(next.staff.some(s=>s.id===member.id&&s.roomId===job.id)){
+     apply(next);
+     onStaff(member.id);
+   }
+ }
+ return <section className="aurelia-personnel-deck staff-call" data-testid="staff-console" data-view="deck" data-room={job.id}>
+   <header>
+    <div><small>{ROLE_LABEL[job.role]} · {job.vacant===1?"1 posto libero":job.vacant+" posti liberi"}</small><strong>{job.name}</strong></div>
+    <button type="button" onClick={onTeam}>Squadra</button>
+    <button type="button" data-testid="personnel-management" onClick={onManage}>Gestione</button>
+   </header>
+   <div className="staff-stage" role="status">{hiring?(members.length>1?"Confronta i candidati":"Selezione del personale"):"In squadra · scegli chi assegnare"}</div>
+   <div ref={list} data-testid="staff-call-list" className="staff-lineup" data-count={members.length} data-hiring={hiring} aria-label={hiring?"Candidati":"Personale disponibile"} role="region" tabIndex={0}>
+    {members.map(m=>{
+      const offer=hiring?options.find(r=>r.member.id===m.id):undefined;
+      const reason=offer?.reason==="cash"?"Cassa insufficiente":offer?.reason==="capacity"?"Amplia la Direzione":
+        !seatsFor(game,m).some(s=>s.id===job.id&&s.open)?"Posto riservato":"";
+      return <article key={(hiring?"offer-":"member-")+m.id} data-testid={"staff-choice-"+m.id} data-role={m.role}>
+       <div className="staff-bio" tabIndex={0} role="region" aria-label={m.name}>
+        <div className="staff-photo">{portrait(m)}<b>Liv. {m.skill}</b></div>
+        <div className="staff-identity"><strong>{m.name}</strong><span>{TRAIT_LABEL[m.trait]}</span></div>
+        <div className="staff-skill" aria-label={"Abilità "+m.skill+" su 6"}>{Array.from({length:6},(_,i)=><i key={i} data-filled={i<m.skill}/>)}</div>
+        <p>{TRAIT_NOTE[m.trait]}</p>
+        <dl>
+         {offer?<><div><dt>Cassa dopo l’assunzione</dt><dd>{euro(offer.remainingCash)}</dd></div>
+           <div><dt>Candidatura valida per</dt><dd>{offer.weeks} sett.</dd></div></>:<div><dt>Disponibilità</dt><dd>Immediata</dd></div>}
+        </dl>
+       </div>
+       <footer>
+        <strong className="staff-joined">{offer?weeklyPay(m.salary)+"/sett.":"In squadra · "+job.name}</strong>
+        {reason&&<span role="status">{reason}</span>}
+        {offer?<button data-testid={"staff-hire-"+m.id} disabled={!!reason} onClick={()=>apply(hire(game,m.id),true)}>Assumi · {euro(offer.cost)}</button>:
+        <button data-testid={"staff-place-"+m.id} disabled={!!reason} onClick={()=>place(m)}>Assegna e segui</button>}
+       </footer>
+      </article>;
+    })}
+    {!members.length&&<div role="status" className="staff-no-choice"><strong>Nessun candidato per questo ruolo</strong><p>Controlla i prossimi arrivi o sposta un dipendente dalla squadra.</p><button onClick={onTeam}>Apri squadra</button></div>}
+   </div>
+ </section>;
+}
