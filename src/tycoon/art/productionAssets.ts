@@ -387,7 +387,7 @@ class ProductionKit{
  }
  finish(id:ProductionAssetId):StarterAsset{
   this.root.name="aurelia-production-"+id;
-  this.root.userData={assetId:id};
+  this.root.userData.assetId=id;
   // Upright signs receive less overhead light than the sloping consoles.
   const upright=PRODUCTION_ASSETS[id].room==="warehouse"||id==="archivio-ricerca"||id==="riempimento"||id==="hvac"||id==="ipc";
   const pose=(activity:AssetActivity,t:number)=>{
@@ -700,7 +700,7 @@ function assay(k:ProductionKit,level:number){
  for(const x of [.30,.42,.54])for(const z of [.21,.32])k.cyl(.034,.04,x,.81,z,"bag");
  k.console(.47,1.40+.10*(level-1),-.15,.32);
 }
-function warehouseRack(k:ProductionKit,level:number,matKey?:MatKey){
+function warehouseRack(k:ProductionKit,level:number,matKey?:MatKey,fill?:number){
  k.base();
  const h=1.28+.18*(level-1),step=(h-.26)/level;
  for(const x of [-.727,.727])for(const z of [-.445,.445]){
@@ -708,13 +708,30 @@ function warehouseRack(k:ProductionKit,level:number,matKey?:MatKey){
   k.box(.116,.257,.122,x,.268,z,"gold");
   k.box(.104,.062,.105,x,h+.117,z,"teal");
  }
+ // Catalog, footprint audit and placement ghosts keep the complete exemplar.
+ // In play use three coarse bays per level and a continuous gauge on the cap.
+ const fraction=fill===undefined?1:Math.max(0,Math.min(1,fill));
+ const occupied=fraction>0?Math.ceil(fraction*3*level-1e-9):0;
+ if(fill!==undefined){
+  const tone=matKey==="solvent"?"teal":matKey==="eccipient"?"ivory":"gold";
+  k.box(1.345,.052,.341,0,h+.062,0,"graphite");
+  k.box(1.262,.022,.205,0,h+.091,0,"steel");
+  if(fraction>0){
+   const bar=k.box(1.24,.026,.186,0,h+.115,0,tone);
+   bar.scale.x=fraction;
+   bar.position.x=(fraction-1)*.62;
+  }
+  for(const x of [-.31,0,.31])k.box(.019,.011,.219,x,h+.134,0,"graphite");
+  k.root.userData.filledBays=occupied;
+ }
  for(let i=0;i<=level;i++){
   const y=.26+i*step;
   k.baked("tray",dockTray).position.y=y;
   if(i===level)continue;
-  // Lower levels have taller bays. Fill them without implying a stock count.
+  // Fill the lower shelves first, preserving the fixed frame and hit box.
   const scale=Math.min(1.7,(step-.117)/.31);
-  for(const x of [-.462,0,.462]){
+  for(const [column,x] of [-.462,0,.462].entries()){
+   if(3*i+column>=occupied)break;
    const item=k.baked("cargo",matKey==="solvent"?liquidDrum:matKey==="eccipient"?powderBin:apiCrate);
    item.position.set(x,y+.031,0);
    item.scale.y=scale;
@@ -1741,7 +1758,7 @@ function sampleCabinet(k:ProductionKit){
  k.box(.28,.14,.22,.34,1.87,-.06,"bag");
  k.status(.50,1.74,.34);
 }
-export function createProductionAsset(id:ProductionAssetId,level=1,matKey?:MatKey):StarterAsset{
+export function createProductionAsset(id:ProductionAssetId,level=1,matKey?:MatKey,fill?:number):StarterAsset{
  const k=new ProductionKit(),n=Number.isFinite(level)?Math.max(1,Math.min(PRODUCTION_ASSETS[id].maxLevel,Math.floor(level))):1;
  switch(id){
  case "banco-riparazioni":repairBench(k);break;
@@ -1766,7 +1783,7 @@ export function createProductionAsset(id:ProductionAssetId,level=1,matKey?:MatKe
  case "candidature":recruitment(k,true);break;
  case "espresso":serviceCounter(k,true);break;
  case "banco-rapido":serviceCounter(k,false);break;
- case "tabellone-turni":shiftBoard(k);break;case "banco-qualifiche":certificateDesk(k);break;case "postazione-tutor":sharedDesk(k,true);break;case "banco-coppie":sharedDesk(k,false);break;case "docente":lectern(k);break;case "lavagna-aula":chalkboard(k);break;case "simulatore":simulator(k);break;case "poltrona":welfareArmchair(k);break;case "divano":welfareSofa(k);break;case "caffe":welfareCoffee(k);break;case "tavolo-mensa":welfareTable(k);break;case "bancone-mensa":welfareCounter(k);break;case "reattore-gmp":gmp(k,n);break;case "bioreattore":singleUse(k,n);break;case "isolatore":isolator(k);break;case "filtro":filterPress(k);break;case "cip":cipSkid(k);break;case "riempimento":plantLine(k);break;case "fill-sterile":sterileLine(k);break;case "lcms":lcms(k,n);break;case "micro":microbiology(k,n);break;case "climatica":climatic(k);break;case "saggi":assay(k,n);break;case "scaffale":warehouseRack(k,n,matKey);break;case "freezer":freezer(k,n);break;case "trasformatore":transformer(k,n);break;case "generatore":generator(k,n);break;case "pw":waterLoop(k,false);break;case "wfi":waterLoop(k,true);break;case "blister":blisterLine(k,n);break;case "astuccio":cartoner(k);break;case "serial":serialization(k);break;case "hvac":plantAir(k);break;case "hvacb":sterileAir(k);break;case "sintetizzatore":synthesizer(k);break;case "toss":toxicology(k);break;case "freezer-campioni":sampleFreezer(k);break;case "monitor-1":patientMonitor(k,n);break;case "letti":patientBed(k,false);break;case "monitor-2":centralMonitor(k,n);break;case "scrivania":k.executive();break;case "sala":meeting(k);break;case "armadietti":lockers(k);break;case "badge":accessStation(k);break;case "gabbia":quarantineCage(k);break;case "registro":lotRegistry(k);break;case "baia":loadingDock(k);break;case "gdp":logger(k);break;case "dossier":dossierArchive(k,n);break;case "brevetti-desk":desk(k,true);break;case "transpallet":palletJack(k);break;case "accettazione":receiving(k);break;case "allarme":temperatureAlarm(k);break;case "ipc":plantBench(k);break;case "vestizione":gowningBench(k);break;case "archivio-stab":sampleArchive(k,"stability");break;case "banco":analyticalBench(k);break;case "pharmacy":dispensing(k,false);break;case "unitdose":dispensing(k,true);break;case "biostat":clinicalOffice(k,true);break;case "pv":clinicalOffice(k,false);break;case "imp":sampleArchive(k,"imp");break;case "tmf":sampleArchive(k,"tmf");break;}
+ case "tabellone-turni":shiftBoard(k);break;case "banco-qualifiche":certificateDesk(k);break;case "postazione-tutor":sharedDesk(k,true);break;case "banco-coppie":sharedDesk(k,false);break;case "docente":lectern(k);break;case "lavagna-aula":chalkboard(k);break;case "simulatore":simulator(k);break;case "poltrona":welfareArmchair(k);break;case "divano":welfareSofa(k);break;case "caffe":welfareCoffee(k);break;case "tavolo-mensa":welfareTable(k);break;case "bancone-mensa":welfareCounter(k);break;case "reattore-gmp":gmp(k,n);break;case "bioreattore":singleUse(k,n);break;case "isolatore":isolator(k);break;case "filtro":filterPress(k);break;case "cip":cipSkid(k);break;case "riempimento":plantLine(k);break;case "fill-sterile":sterileLine(k);break;case "lcms":lcms(k,n);break;case "micro":microbiology(k,n);break;case "climatica":climatic(k);break;case "saggi":assay(k,n);break;case "scaffale":warehouseRack(k,n,matKey,fill);break;case "freezer":freezer(k,n);break;case "trasformatore":transformer(k,n);break;case "generatore":generator(k,n);break;case "pw":waterLoop(k,false);break;case "wfi":waterLoop(k,true);break;case "blister":blisterLine(k,n);break;case "astuccio":cartoner(k);break;case "serial":serialization(k);break;case "hvac":plantAir(k);break;case "hvacb":sterileAir(k);break;case "sintetizzatore":synthesizer(k);break;case "toss":toxicology(k);break;case "freezer-campioni":sampleFreezer(k);break;case "monitor-1":patientMonitor(k,n);break;case "letti":patientBed(k,false);break;case "monitor-2":centralMonitor(k,n);break;case "scrivania":k.executive();break;case "sala":meeting(k);break;case "armadietti":lockers(k);break;case "badge":accessStation(k);break;case "gabbia":quarantineCage(k);break;case "registro":lotRegistry(k);break;case "baia":loadingDock(k);break;case "gdp":logger(k);break;case "dossier":dossierArchive(k,n);break;case "brevetti-desk":desk(k,true);break;case "transpallet":palletJack(k);break;case "accettazione":receiving(k);break;case "allarme":temperatureAlarm(k);break;case "ipc":plantBench(k);break;case "vestizione":gowningBench(k);break;case "archivio-stab":sampleArchive(k,"stability");break;case "banco":analyticalBench(k);break;case "pharmacy":dispensing(k,false);break;case "unitdose":dispensing(k,true);break;case "biostat":clinicalOffice(k,true);break;case "pv":clinicalOffice(k,false);break;case "imp":sampleArchive(k,"imp");break;case "tmf":sampleArchive(k,"tmf");break;}
  // The executive desk receives its inlay before fitting to its floor envelope.
  const key=id==="micro" ? (["micro1","micro2","micro3"] as const)[n-1]! : id;
  if(key!=="scrivania" && Object.hasOwn(officeInlays,key)){
