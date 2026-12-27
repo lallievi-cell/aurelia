@@ -13,6 +13,14 @@ export function renderPixelRatio(width:number,height:number,deviceRatio:number,t
   // Continuous cap avoids rounding beyond the budget. The lower bound avoids an unusable image.
   return Math.max(.75,Math.floor(ratio*100)/100);
 }
+/** WebGL chooses MSAA at context creation. On mobile allow it only on
+ * compact buffers even at peak DPR, avoiding a second screen-space pass. */
+export function campusAntialias(width:number,height:number,dpr:number,mobile:boolean,memoryGB?:number){
+  if(!mobile)return true;
+  if(memoryGB!==undefined&&memoryGB<4)return false;
+  const peak=Math.min(Math.max(1,dpr),LIMITS.high.dpr);
+  return width>0&&height>0&&width*height*peak*peak<=1_600_000;
+}
 /** Hysteresis: sustained slow windows reduce resolution, sustained fast windows restore it.
  * Only active animation frames are sampled; idle/paused gaps are never performance samples.
  */

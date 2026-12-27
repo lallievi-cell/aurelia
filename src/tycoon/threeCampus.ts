@@ -30,12 +30,12 @@ import { createLandscape, gardenLayout, perimeterLayout, type GardenPoint } from
 import { parcelLandscapeTint,createLandPlaque,createLandBoundary } from "@/tycoon/art/parcelLandscape";
 import { CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM, CAMERA_MOTION_MS, easeCamera, cameraOffset, fitCameraSpan, anchoredPan, decayPan, frameRoom, frameStaff, roomSafeRect, type CameraRect } from "@/tycoon/art/cameraMath";
 import { createCampusLighting, ContactShadows, floorContact, type ContactFootprint } from "@/tycoon/art/campusLighting";
-import { RenderBudget, renderPixelRatio, terrainSignature } from "@/tycoon/art/renderBudget";
+import { RenderBudget, campusAntialias, renderPixelRatio, terrainSignature } from "@/tycoon/art/renderBudget";
 import { createStarterAsset, hasStarterAsset, type StarterAsset, type AssetActivity } from "@/tycoon/art/starterAssets";
 import { createProductionAsset, hasProductionAsset } from "@/tycoon/art/productionAssets";
 import { ROOM_ART } from "@/tycoon/art/direction";
 import { addRoomSignage } from "@/tycoon/art/roomSignage";
-import { roomFloorFinish } from "@/tycoon/art/floorCharacter";
+import { finishDetail, roomFloorFinish } from "@/tycoon/art/floorCharacter";
 import { addInteriorDaylight } from "@/tycoon/art/interiorDaylight";
 import { serviceCounter } from "@/tycoon/art/serviceCounter";
 import { createStarterInterior } from "@/tycoon/art/starterInteriors";
@@ -285,6 +285,7 @@ export class ThreeCampus {
   private selectedSlab:{mesh:THREE.Mesh;material:THREE.Material|THREE.Material[]}|null=null;
   private selectionMaterial=new THREE.MeshStandardMaterial({color:0xf59e0b,roughness:.35,emissive:0xd97706,emissiveIntensity:.45});
   private renderBudget=new RenderBudget();
+  private reliefFloors=new Set<THREE.MeshStandardMaterial>();
   private lightRig:ReturnType<typeof createCampusLighting>|null=null;
   private contactShadows:ContactShadows|null=null;
   private staffContactShadows:ContactShadows|null=null;
@@ -371,7 +372,8 @@ export class ThreeCampus {
 
     // 3. Renderer with antialiasing and shadow maps (optimized for mobile VRAM & GPU limits)
     this.renderer = new THREE.WebGLRenderer({
-      antialias: !isMobile,
+      antialias: campusAntialias(width,height,window.devicePixelRatio,isMobile,
+        (navigator as Navigator & {deviceMemory?:number}).deviceMemory),
       powerPreference: "default",
       precision: isMobile ? "mediump" : "highp",
       alpha: false,
@@ -951,6 +953,13 @@ export class ThreeCampus {
   private applyPixelRatio(width=this.container.clientWidth,height=this.container.clientHeight){
     if(!width||!height)return;
     this.lightRig?.configure(this.renderer,this.renderBudget.tier);
+    for(const material of this.reliefFloors){
+      const heightMap=this.renderBudget.tier==="low"?null:material.map;
+      if(material.bumpMap===heightMap)continue;
+      material.bumpMap=heightMap;
+      material.needsUpdate=true;
+      this.frameDirty=true;
+    }
     const ratio=renderPixelRatio(width,height,window.devicePixelRatio,this.renderBudget.tier);
     if(Math.abs(this.renderer.getPixelRatio()-ratio)>.005){this.renderer.setPixelRatio(ratio);this.frameDirty=true;}
   }
@@ -1655,7 +1664,7 @@ export class ThreeCampus {
     this.clearGroup(this.propsGroup);
     this.clearGroup(this.effectsGroup);
 
-    this.contactFootprints=[];this.furnitureFootprints=[];
+    this.contactFootprints=[];this.furnitureFootprints=[];this.reliefFloors.clear();
     this.staffObstacles.clear();this.staffStationBounds.clear();
     this.buildRooms(game);
     this.lightRig?.setEquipment(this.starterArt.map(a=>a.asset.root));
@@ -2257,6 +2266,12 @@ export class ThreeCampus {
       roughness:floorFinish.roughness,
       metalness:floorFinish.metalness,
     });
+    const relief=finishDetail(floorFinish.finish).relief;
+    if(this.overlayMode==="normal"&&relief>0){
+      floorMat.bumpScale=relief;
+      if(this.renderBudget.tier!=="low")floorMat.bumpMap=finishTex;
+      this.reliefFloors.add(floorMat);
+    }
     const floorMesh = new THREE.Mesh(floorGeo, floorMat);
     floorMesh.position.y = 0.08;
     floorMesh.receiveShadow = true;
@@ -3356,6 +3371,7 @@ export class ThreeCampus {
 
     this.contactShadows?.dispose();this.contactShadows=null;
     this.staffContactShadows?.dispose();this.staffContactShadows=null;
+    this.reliefFloors.clear();
     this.lightRig?.dispose();this.lightRig=null;
     this.renderer.dispose();
     // Explicitly relinquish the old WebGL context before a 2D/3D or workspace remount.

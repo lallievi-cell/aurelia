@@ -1,3 +1,12 @@
+## 2026-12-27 — Rendering globale · Finiture e bordi del campus
+
+Base 01f0f58. Il [run di #240](https://github.com/lallievi-cell/aurelia/actions/runs/52102518249) era ai test browser alla stesura. La nuova build comprende anche luce e ombre di #240. [PR art/finiture-campus](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Ffiniture-campus) · [Controllare il deploy di main alla ripresa](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml).
+
+- [Confronti e procedura](ROADMAP_GRAFICA.md#finiture-e-bordi-del-campus) · [Telefono simulato](art/finiture/telefono.webp) · [Direzione](art/finiture/hq-balanced.webp) · [Magazzino](art/finiture/warehouse-low.webp) · [QC](art/finiture/qc-high.webp). Prima a sinistra e dopo a destra.
+- Sei finiture riviste, rilievi leggeri su quattro superfici e antialiasing sui telefoni entro il limite di pixel e memoria. Nessuna modifica alle regole, agli ingombri, al catalogo o ai salvataggi.
+- Superati 484 test, 136 varianti di ingombro, controllo TypeScript, build dev e Pages locali. Nelle 14 viste confrontate nessun aumento delle chiamate di disegno o del numero di texture. Il costo in memoria e tempo GPU va verificato su telefono reale durante zoom e rotazione.
+- Prossima stanza proposta da verificare dopo la pubblicazione — Cella frigo. Partire da `cold`, `freezer`, `allarme` e capienza flaconi. I modelli Blender di questa stanza sono ancora da avviare.
+
 ## 2026-12-27 — Rendering globale · Luce e materiali del campus
 
 Base 910b264. [Build e pubblicazione di G6c confermate](https://github.com/lallievi-cell/aurelia/actions/runs/52082133714). [PR art/luce-campus](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fluce-campus). Verificare il run Pages del nuovo merge alla ripresa.

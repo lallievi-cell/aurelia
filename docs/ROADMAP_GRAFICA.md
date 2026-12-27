@@ -649,3 +649,37 @@ npx vite preview --config vite.pages.config.ts --host 127.0.0.1 --port 4815 --st
 In un secondo terminale, eseguire `AURELIA_TEST_URL=http://127.0.0.1:4815/aurelia/ node scripts/lighting-views.mjs test-results/lighting`. Impostare CHROMIUM_PATH se necessario. Per il confronto con la base avviare la preview della build 910b264 su un'altra porta e usare lo stesso script con `--baseline` e una cartella separata.
 
 Superati 482 test nelle sei suite, 99 tipi e 136 varianti di ingombro invariati. In `scripts/aurelia-interiors.test.mjs` le nuove prove coprono limiti della stanza, orientamento, filtri, riuso, compatibilità e rilascio del panorama. `scripts/lighting-views.mjs` controlla la scena a 1280×800 e 390×844, i tre profili, il ritorno alla vista normale dopo i filtri e la ripresa del disegno dopo perdita e ripristino del contesto WebGL.
+
+## Finiture e bordi del campus
+
+27 dicembre 2026 · Base 01f0f58, dopo la revisione delle luci. L'obiettivo è distinguere i reparti anche da vicino e ridurre le scalettature sui profili di mobili e pareti. Il secondo intervento riguarda il renderer e le superfici comuni. Regole, interazioni, posizioni, salvataggi e modelli restano invariati.
+
+### Confronti dalla build Pages locale
+
+A sinistra la base e a destra la nuova versione. Stessa partita, inquadratura e qualità per ciascuna coppia. Sul [telefono simulato](art/finiture/telefono.webp) confrontare il bracciolo della sedia, lo spigolo della scrivania e i bordi del banco di ricevimento. La differenza è più evidente a zoom ravvicinato che nella [panoramica](art/finiture/overview-balanced.webp).
+
+| Esempio | Finitura | Lato della texture | Rilievo in qualità media e alta |
+| --- | --- | --- | --- |
+| [Direzione](art/finiture/hq-balanced.webp) | Rovere con venature, nodi e giunti sfalsati | 512 px | Sì |
+| [Magazzino](art/finiture/warehouse-low.webp) | Lastre industriali con bordi e fissaggi incassati | 512 px | Sì, disattivato nel confronto in qualità bassa |
+| [Laboratorio QC](art/finiture/qc-high.webp) | Graniglia con scaglie irregolari | 512 px | No |
+| [Impianto](art/finiture/plant-balanced.webp) | Resina satinata continua | 256 px | No |
+| [Centrale](art/finiture/power-balanced.webp) | Gomma con bolli arrotondati | 256 px | Sì |
+| [Spogliatoio](art/finiture/gown-balanced.webp) | Vinile con giunzioni chiare | 256 px | Sì |
+
+### Implementazione e limiti
+
+- `floorCharacter.ts` definisce finitura, risoluzione e intensità del rilievo. `floorDetail.ts` e `textures3d.ts` generano le superfici una volta con seme fisso. Campus e anteprime del catalogo condividono le texture. Conservata la resina dedicata all'impianto pilota.
+- `threeCampus.ts` usa la stessa immagine per colore e rilievo dei pavimenti. Rimuove il rilievo sul profilo basso e nelle viste diagnostiche. I materiali vengono aggiornati quando cambia il profilo e i riferimenti vengono rilasciati quando si ricostruisce la scena.
+- `campusAntialias` in `renderBudget.ts` richiede il multisampling WebGL su desktop e sui telefoni con al massimo 1,6 milioni di pixel stimati all'avvio, considerando il DPR massimo del gioco pari a 2. Se il browser segnala meno di 4 GB di RAM viene escluso su mobile. Se la memoria è ignota si usa il limite di pixel. Il browser decide i campioni effettivi. La scelta resta fissa per la vita del contesto, anche a qualità bassa.
+- Nel test su Chromium con SwiftShader a 390×844, touch e DPR 2, i campioni misurati sono passati da 0 a 4. A 1280×800 sono rimasti 4. Nelle 14 coppie coincidono DPR, chiamate di disegno, triangoli, geometrie e numero di texture. Le tre texture più grandi richiedono circa 3 MiB aggiuntivi per un insieme completo in RGBA8 con mipmap, oltre ai buffer del multisampling e al lavoro aggiuntivo dello shader. I test software non misurano il frame rate su telefono fisico.
+
+### Riproduzione
+
+Usare la build e la preview della sezione precedente. In un secondo terminale eseguire il comando seguente con la stessa porta della preview.
+
+```sh
+AURELIA_TEST_URL=http://127.0.0.1:4815/aurelia/ node scripts/lighting-views.mjs test-results/finiture --floors
+```
+
+Per la base 01f0f58 usare lo stesso script aggiornato, puntare alla preview della base, cambiare cartella di uscita e aggiungere `--baseline`. La prova aggiornata controlla risoluzioni, rilievo e riuso delle mappe sui tre profili, selezione del banco di ricevimento con mouse e tocco, viste energia, qualità e personale, ritorno alla vista normale e ripristino del contesto WebGL. Superata anche la sequenza originale senza `--floors`. Controlli locali completati con 484 test in sei suite, 99 tipi e 136 varianti di ingombro senza sforamenti, TypeScript e build dev e Pages.

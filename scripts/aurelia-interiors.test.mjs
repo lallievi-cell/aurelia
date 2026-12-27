@@ -45,7 +45,7 @@ test("live starter footprints reserve all allocated stations and cardinal walkin
   assert.equal(planInterior({kind:"qc",width:2.4,depth:2.4,occupied:interiorReservations(1,1,[{c:0,r:0}])}),null);
 });
 
-import { floorMarks, roomFloorFinish } from "../src/tycoon/art/floorCharacter.ts";
+import { finishDetail, floorMarks, roomFloorFinish } from "../src/tycoon/art/floorCharacter.ts";
 test("functional floor finish families cover existing rooms and future lounge",()=>{
   const families={timber:["hq","regulatory","lounge","classroom"],industrial:["warehouse","shipping","pack","quarantine"],resin:["pilot","plant","sterile","cold"],terrazzo:["qc","discovery","preclinical","stability"],vinyl:["phase1","phase23","gown"],rubber:["power","water"]};
   for(const [finish,types] of Object.entries(families))for(const type of types){
@@ -787,4 +787,25 @@ test("G-Luce · changing shadow resolution preserves world-space softness within
   assert.ok(Math.abs(measure("balanced")-measure("high"))<1e-6);
   assert.ok(sun.shadow.normalBias>=.012&&sun.shadow.normalBias<=.042);
   rig.dispose();
+});
+
+import {campusAntialias} from "../src/tycoon/art/renderBudget.ts";
+test("mobile multisampling respects the peak buffer and memory budget",()=>{
+  assert.equal(campusAntialias(390,844,3,true,8),true);
+  assert.equal(campusAntialias(390,844,2,true,2),false);
+  assert.equal(campusAntialias(400,1000,2,true),true);
+  assert.equal(campusAntialias(401,1000,2,true),false);
+  assert.equal(campusAntialias(0,800,2,true),false);
+  assert.equal(campusAntialias(1920,1080,2,false),true);
+});
+test("only detailed floors use larger maps and polished finishes stay smooth",()=>{
+  const keys=["timber","industrial","terrazzo","resin","vinyl","rubber"];
+  assert.deepEqual(keys.map(k=>finishDetail(k).size),[512,512,512,256,256,256]);
+  assert.deepEqual(keys.filter(k=>finishDetail(k).relief>0),["timber","industrial","vinyl","rubber"]);
+  for(const key of keys){
+    assert.ok(finishDetail(key).relief<=.015);
+    assert.equal(finishDetail(roomFloorFinish(key,false).finish).relief,0);
+  }
+  const joints=floorMarks("timber").filter(m=>m.gray===205);
+  assert.equal(new Set(joints.map(m=>m.x)).size,8);
 });

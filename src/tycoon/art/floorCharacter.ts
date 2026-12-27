@@ -21,6 +21,13 @@ export function roomFloorFinish(room:string,normal:boolean):FinishSpec{
   const key=Object.prototype.hasOwnProperty.call(ROOM_FINISH,room)?ROOM_FINISH[room as RoomType|"lounge"]:"resin";
   return normal?FINISHES[key]:FINISHES.resin;
 }
+// Reserve extra texels for the fine grain, panel bevels and stone chips.
+// The height signal reuses the colour texture, without a second image.
+export function finishDetail(finish:FloorFinish){
+  const size=finish==="timber"||finish==="terrazzo"||finish==="industrial"?512:256;
+  const relief={timber:.008,industrial:.012,rubber:.014,vinyl:.004,terrazzo:0,resin:0};
+  return {size,relief:relief[finish]};
+}
 export type FloorMark={x:number;y:number;w:number;h:number;gray:number};
 /** Unit-square, periodic, grayscale marks. Room palette supplies the hue. */
 export function floorMarks(finish:FloorFinish):FloorMark[]{
@@ -29,20 +36,22 @@ export function floorMarks(finish:FloorFinish):FloorMark[]{
   if(finish==="timber"){
     for(let i=0;i<8;i++){
       const y=i/8;
-      rect(0,y,1,1/8,i%3===0?245:i%3===1?238:251);
-      rect(0,y,1,.005,207);
-      const x=i%2===0?.50:0;
-      rect(x,y,.005,1/8,211);
-      // A repeated edge joint on the even rows is intentional.
-      if(i%2===0)rect(0,y,.005,1/8,211);
-      rect(0,y+.045,1,.002,232);
+      const ends=[.59,.18,.81,.39,.69,.27,.87,.45];
+      const x=ends[i]!;
+      rect(0,y,1,1/8,[248,237,251,242,235,246,253,241][i]!);
+      rect(0,y,x,1/8,[236,248,241,253,243,235,240,251][i]!);
+      rect(0,y,1,.0055,200);
+      rect(0,y+.0055,1,.003,255);
+      rect(x,y,.005,1/8,205);
+      rect(x+.005,y,.003,1/8,255);
+      rect(0,y,.003,1/8,209);
     }
   }else if(finish==="industrial"){
     for(const n of [0,.5]){
-      rect(n,0,.006,1,212);rect(0,n,1,.006,212);
+      rect(n,0,.006,1,200);rect(0,n,1,.006,200);
     }
   }else if(finish==="vinyl"){
-    for(const n of [0,.5]){rect(n,0,.004,1,224);rect(0,n,1,.004,224);}
+    for(const n of [0,.5]){rect(n,0,.005,1,213);rect(0,n,1,.005,213);}
   }else if(finish==="rubber"){
     for(let i=0;i<12;i++)for(let j=0;j<12;j++){
       rect((i+.25)/12,(j+.25)/12,.038,.038,226);

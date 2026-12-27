@@ -7,6 +7,7 @@ import {load} from "./aurelia-test-loader.mjs";
 const m=load("src/tycoon/model.ts");
 const ok=x=>{assert.equal(typeof x,"object",String(x));return x};
 const out=process.argv[2]||"test-results/lighting";
+const surfaces=process.argv.includes("--floors");
 const baseline=process.argv.includes("--baseline");
 await mkdir(out,{recursive:true});
 let {g,plant}=accessCampus();
@@ -40,7 +41,11 @@ try{
   const canvas=p.getByTestId("campus-scene").locator("canvas");
   await canvas.waitFor();
   await p.waitForFunction(()=>window.probe?.renderedFrames>=3&&window.probe.staffGlb.isReady());
-  const scenes=[
+  const scenes=surfaces?[
+    ["hq","balanced",0,6.5,8],["warehouse","low",3,6.5,8],["qc","high",1,6.5,8],
+    ["plant","balanced",0,6.5,8],["power","balanced",0,6.5,8],["gown","balanced",0,6.5,8],
+    ["overview","balanced",0,19,34],
+  ]:[
     ["plant","balanced",0,10,23],["hq","balanced",0,6.6,15],
     ["warehouse","low",3,7.8,19],["overview","balanced",0,21,35],
     ["gate","balanced",0,8,18],["qc","balanced",1,6.5,14],
@@ -84,8 +89,44 @@ try{
       assert.ok(s.furnitureShadows>0);
       assert.equal(reflect.contacts,s.contactShadows+s.furnitureShadows);
     }
+    const detail=surfaces?await p.evaluate(()=>{
+      const cam=window.probe;
+      const gl=cam.renderer.getContext();
+      const floors=cam.buildingsGroup.children.flatMap(r=>r.children.filter(n=>n.userData.finish));
+      const maps=floors.map(f=>[f.userData.finish,f.material.map.image.width,f.material.map.repeat.x,f.material.map.repeat.y]);
+      const relief=floors.filter(f=>f.material.bumpMap);
+      return {aa:gl.getContextAttributes().antialias,samples:gl.getParameter(gl.SAMPLES),maps,
+        relief:relief.map(f=>f.userData.finish).sort(),reused:relief.every(f=>f.material.map===f.material.bumpMap)};
+    }):null;
+    if(detail&&!baseline){
+      assert.deepEqual(Object.fromEntries(detail.maps),{timber:512,vinyl:256,resin:256,terrazzo:512,rubber:256,industrial:512});
+      assert.deepEqual(detail.relief,tier==="low"?[]:["industrial","rubber","timber","vinyl"]);
+      assert.ok(detail.reused);
+    }
+    if(surfaces&&kind==="hq")console.log(width,JSON.stringify(detail));
     console.log(width,kind,tier,s.dpr,s.calls,s.triangles,s.textures,s.geometries);
-    await p.screenshot({path:out+"/"+width+"-"+kind+"-"+tier+".png",scale:"css"});
+    await p.screenshot({path:out+"/"+width+"-"+kind+"-"+tier+".png",scale:surfaces?"device":"css"});
+    if(surfaces&&!baseline&&kind==="warehouse"){
+      const position=await p.evaluate(()=>{
+        const cam=window.probe;
+        const root=cam.starterArt.find(a=>a.id==="accettazione").asset.root;
+        const point=root.localToWorld(cam.camTarget.clone().set(0,.46,0)).project(cam.camera);
+        const el=cam.renderer.domElement;
+        window.picked=null;
+        window.previousSelection=cam.options.onSelectSlot;
+        cam.options.onSelectSlot=(roomId,index)=>{window.picked={roomId,index}};
+        return {x:(1+point.x)*el.clientWidth/2,y:(1-point.y)*el.clientHeight/2};
+      });
+      if(mobile)await canvas.tap({position});
+      else await canvas.click({position});
+      await p.waitForFunction(()=>window.picked,null,{timeout:5000});
+      const selection=await p.evaluate(()=>{
+        window.probe.options.onSelectSlot=window.previousSelection;
+        return window.picked;
+      });
+      assert.deepEqual(selection,{roomId:g.rooms.find(r=>r.type==="warehouse").id,index:1});
+      console.log(width,"warehouse selection ok");
+    }
   }
   if(!baseline){
     for(const mode of ["power","quality","staff","normal"]){
@@ -93,7 +134,7 @@ try{
         const cam=window.probe;
         cam.setOverlayMode(mode);
         const floors=cam.buildingsGroup.children.flatMap(r=>r.children.filter(n=>n.userData.finish));
-        return {frame:cam.renderedFrames,count:floors.length,lit:floors.filter(n=>n.material.lightMap||n.material.aoMap).length};
+        return {frame:cam.renderedFrames,count:floors.length,lit:floors.filter(n=>n.material.lightMap||n.material.aoMap||n.material.bumpMap).length};
       },mode);
       assert.equal(check.count,g.rooms.length);
       assert.equal(check.lit,mode==="normal"?g.rooms.length:0);
