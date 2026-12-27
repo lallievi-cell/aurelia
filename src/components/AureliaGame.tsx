@@ -926,6 +926,10 @@ export function AureliaGame() {
             apply={apply}
             onParcelSelect={id=>{const p=campusParcels(game).find(x=>x.id===id);if(p){setCell({c:p.c0,r:p.r0});}}}
             close={() => setCell(null)}
+            built={id=>{
+              setRoomReturnTab("ops");setStaffId(null);setSlotSelection(null);
+              setCell(null);setRoomId(id);
+            }}
             bought={() => {}}
           />
         ) : null}
@@ -1139,7 +1143,7 @@ function scienceHint(game: Game) {
   return "Nessuno produce scienza. Lascia uno scienziato in panchina, oppure mettilo nel lab di scoperta con l'LC-MS acceso.";
 }
 
-function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview,furnished,onFurnished,target,onTarget,size,onSize,onParcelSelect }: { game: Game; c: number; r: number; suggestedRoom?: RoomType; onPreview:(type:RoomType|null)=>void; furnished:boolean; onFurnished:(value:boolean)=>void; size?:RoomSize; onSize:(size:RoomSize|null)=>void; onParcelSelect:(id:ParcelId)=>void; target:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void; apply: (g: Game | string) => void; close: () => void; bought: () => void }) {
+function BuildSheet({ game, c, r, apply, close, built, bought, suggestedRoom,onPreview,furnished,onFurnished,target,onTarget,size,onSize,onParcelSelect }: { game: Game; c: number; r: number; suggestedRoom?: RoomType; onPreview:(type:RoomType|null)=>void; furnished:boolean; onFurnished:(value:boolean)=>void; size?:RoomSize; onSize:(size:RoomSize|null)=>void; onParcelSelect:(id:ParcelId)=>void; target:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void; apply: (g: Game | string) => void; close: () => void; built:(id:string)=>void; bought: () => void }) {
   const parcel = parcelAt(c, r,game);
   const tile = game.tiles[r]![c]!;
   const [want, setWant] = useState<"path" | "room" | "suggestion" | null>(tile?.corridor ? "path" : null);
@@ -1165,7 +1169,7 @@ function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview,
   return (
     <Sheet
       title={tile.corridor ? "Corridoio" : "Costruisci"}
-      subtitle={`Lotto ${parcel.name} · Casella (${c}, ${r})`}
+      subtitle={`Lotto ${parcelAt(target.c,target.r,game)?.name??parcel.name} · Casella (${target.c}, ${target.r})`}
       onClose={close}
     >
       <div className="campus-site">
@@ -1187,7 +1191,7 @@ function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview,
             </svg>
             <span><strong>Corridoio</strong><small>Collega i reparti</small></span>
           </button>
-          <button type="button" aria-pressed={want==="room"||want==="suggestion"} onClick={()=>{soundClick();setWant("room");}}>
+          <button type="button" aria-pressed={want==="room"||want==="suggestion"} onClick={()=>{soundClick();setWant(want==="room"?null:"room");}}>
             <CampusBadge name="campus"/>
             <span><strong>Stanza</strong><small>Apri il catalogo</small></span>
           </button>
@@ -1227,11 +1231,16 @@ function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview,
         tile.corridor ? (
           <p className="mt-3 text-xs text-amber font-medium">Qui c'è un corridoio. Toglilo prima di piazzare una stanza.</p>
         ) : (
-          <div className="mt-3 space-y-2">
-            <div className="aurelia-catalog-header" data-testid="room-catalog-summary"><strong>Catalogo stanze</strong><small>{available}/{options.length} disponibili</small></div>
-            <p className="text-xs text-mist">La casella selezionata è l'angolo nord-ovest. Seleziona una stanza per verificarne costi e ingombro prima di costruire.</p>
+          <div className="room-shelf">
+            <div className="aurelia-catalog-header" data-testid="room-catalog-summary"><strong>Stanze</strong><small>{available}/{options.length} disponibili</small></div>
             <AtelierBuildCatalog key={want} initialRoom={want==="suggestion"?suggested?.type:undefined} entries={ordered} suggested={suggestedRoom} onPreview={onPreview} furnished={furnished} onFurnished={onFurnished} target={target} origin={{c,r}} onTarget={onTarget} onSize={onSize} getQuote={type=>roomBuildQuote(game,type,target.c,target.r,size)} onBuild={type=>{
-              const result=placeRoom(game,type,target.c,target.r,size);apply(result);if(typeof result!=="string")close();
+              const result=placeRoom(game,type,target.c,target.r,size);
+              apply(result);
+              if(typeof result!=="string"){
+                const created=result.rooms.find(r=>!game.rooms.some(old=>r.id===old.id));
+                if(created)built(created.id);
+                else close();
+              }
             }}/>
           </div>
         )
@@ -1484,6 +1493,13 @@ function RoomPanel({
   const [activeTab,setActiveTab]=useState<RoomTabId>(initialTab??"ops");
   const panelRef=useRef<HTMLDivElement>(null);
   const prevRoomId=useRef(id);
+  const installedCount=room?.slots.filter(slot=>slot.item).length??0;
+  // A completed installation changes the next need. Show the updated
+  // room state instead of leaving the inspector at a stale catalogue offset.
+  useLayoutEffect(()=>{
+    const body=panelRef.current?.closest(".aurelia-sheet-body");
+    if(body)body.scrollTop=0;
+  },[id,installedCount]);
   useEffect(()=>{
     if(prevRoomId.current!==id){prevRoomId.current=id;setActiveTab("ops");}
   },[id]);
@@ -1556,7 +1572,20 @@ function RoomPanel({
   const arrived=crew.filter(s=>game.staffMotion?.[s.id]?.state==="arrived"&&presentations.get(s.id)?.cell&&game.tiles[presentations.get(s.id)!.cell.r]?.[presentations.get(s.id)!.cell.c]?.roomId===id).length;
   const diagnostics=roomDiagnostics(game,room);
   const attention=status.tone==="warning"||diagnostics.some(d=>d.severity==="blocked"||d.severity==="warning");
-  const primary=diagnostics.find(d=>d.severity!=="advice"&&d.action)?.action;
+  const firstIssue=diagnostics.find(d=>d.severity!=="advice"&&d.action);
+  const primary=firstIssue?.action;
+  const openSlot=room.slots.findIndex(slot=>!slot.item);
+  const needsGear=firstIssue?.code==="missing-equipment"&&openSlot>=0;
+  const needsHire=firstIssue?.code==="staff"&&!free.length;
+  function followIssue(action:RoomDiagnosticAction){
+    if(needsGear){
+      setActiveTab("ops");
+      onPick(openSlot);
+      if(pick===openSlot)jumpTo("gear-catalog");
+    }else if(needsHire){
+      onDiagnosticNavigate({kind:"workspace",tab:"team",label:"Apri Staff"});
+    }else resolveDiagnostic(action);
+  }
   const resolveDiagnostic=(action:RoomDiagnosticAction)=>{if(action.kind==="section")jumpTo(action.section);else onDiagnosticNavigate(action);};
   const tabs:{id:RoomTabId;testId:string;label:string;icon:typeof Box;badge?:string;alert?:boolean}[]=[
     {id:"ops",testId:"jump-room-equipment-section",label:"Operativa",icon:Box,badge:`${installed}/${room.slots.length}`},
@@ -1569,7 +1598,7 @@ function RoomPanel({
     <div ref={panelRef} data-testid="room-management" className="aurelia-room-panel aurelia-room-panel-v2 aurelia-room-panel-compact grid gap-2">
       <section data-testid="room-status-summary" aria-label="Stato della stanza" className="aurelia-room-status aurelia-room-overview" data-tone={attention?"warning":"ready"}>
         <div className="aurelia-room-overview-top">
-          <span className="aurelia-room-kicker">Stato operativo</span>
+          <span className="aurelia-room-kicker">{attention?"Da completare":"Stato operativo"}</span>
           <span className="aurelia-room-level">Liv. {room.level} · {room.w}×{room.h}</span>
         </div>
         <div className="aurelia-room-condition aurelia-room-lead">
@@ -1581,7 +1610,7 @@ function RoomPanel({
             <p>{status.detail}</p>
           </div>
         </div>
-        {primary&&<button type="button" className="aurelia-room-primary" data-testid="room-primary-action" onClick={()=>resolveDiagnostic(primary)}>{primary.label}<span aria-hidden="true">→</span></button>}
+        {primary&&<button type="button" className="aurelia-room-primary" data-testid="room-primary-action" onClick={()=>followIssue(primary)}>{needsGear?"Scegli attrezzatura":needsHire?"Apri Staff":firstIssue?.code==="staff"?"Scegli il personale":primary.label}<span aria-hidden="true">→</span></button>}
         <div className="aurelia-room-facts">
           <span data-testid="room-connection-state" data-connected={online}><AtelierIcon name={online?"check":"blocked"}/>{online?"Rete campus collegata":"Rete campus scollegata"}</span>
           {room.halt>0&&<span><AtelierIcon name="clock"/>Fermo · {room.halt} sett.</span>}
