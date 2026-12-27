@@ -53,7 +53,10 @@ try {
       await id("board-lines").click();
       await page.locator('[data-testid="dispatch-line"][data-room-id="' + pilot + '"]').getByRole("button", { name: "Vai alla stanza" }).click();
       await id("show-line-routes").click();
+      await id("line-route-visit").waitFor();
+      await snap("route");
       await id("line-route-visit").click();
+      if(width<760&&await id("sheet-resize-handle").getAttribute("aria-expanded")==="false") await id("sheet-resize-handle").click();
       await id("room-management").waitFor();
       await id("qc-quality-controls").waitFor();
       await id("qc-quality-controls").scrollIntoViewIfNeeded();
@@ -61,6 +64,7 @@ try {
     await page.addInitScript((game) => {
       if (!sessionStorage.started) {
         localStorage.setItem("aurelia-cdmo-v1", JSON.stringify(game));
+        sessionStorage.setItem("pharma-campus-session-slot","slot-1");
         sessionStorage.started = "yes";
       }
     }, g);
@@ -70,7 +74,10 @@ try {
       assert.ok(await id("qc-quality-controls").evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
       await id("rapid-orders-shelf").waitFor();
       await id("self-check-calendar").waitFor();
+      await id("qc-rapid-panel").scrollIntoViewIfNeeded();
+      await snap("modes");
       await id("toggle-rapid-lane").click();
+      assert.equal(await id("toggle-rapid-lane").getAttribute("aria-pressed"),"true");
       await id("schedule-self-check").click();
       await id("self-check-queued").waitFor();
       await snap("queued");

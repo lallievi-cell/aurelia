@@ -15,6 +15,7 @@ import {
   type Game,
   type Room,
 } from "@/tycoon/model";
+import {ServiceTitle} from "./ServiceTitle";
 import "./classroom.css";
 
 const fmt = (v: number) => v.toLocaleString("it-IT", { maximumFractionDigits: 2 });
@@ -58,21 +59,22 @@ export function QcQualityPanel({
   return (
     <div className="grid gap-2" data-testid="qc-quality-controls">
       {showRapid && (
-        <section className="campus-course" style={{ padding: 8, gap: 5 }} data-testid="qc-rapid-panel">
-          <div className="course-heading">
-            <strong>Analisi rapida</strong>
-            <span>{rapidActive ? (room.rapidLane ? "Corsia rapida" : "Universale") : hasRapidGear ? "Ferma" : "Da installare"}</span>
-          </div>
+        <section className="campus-course" data-testid="qc-rapid-panel">
+          <ServiceTitle symbol="rapid" title="Analisi rapida" status={rapidActive ? (room.rapidLane ? "Corsia rapida" : "Universale") : hasRapidGear ? "Ferma" : "Da installare"}/>
           {!hasRapidGear && <p>Installa l’Analizzatore rapido in una postazione libera del QC.</p>}
           {hasRapidGear && !rapidActive && (
             <p className="course-warning">Verifica corrente, collegamento e analista assegnato.</p>
           )}
           {rapidActive && (
             <>
-              <p>
-                Standard {fmt(budget.capacity)} · Specialistici {fmt(budget.universalCapacity)} lotti eq./sett.
-                {hasMastery(game, "rapida") ? " · Padronanza 1,45" : ""}
-              </p>
+              <div className="qc-throughput">
+                <span>Standard <b>{fmt(budget.capacity)}</b></span>
+                <span>Specialistici <b>{fmt(budget.universalCapacity)}</b></span>
+              </div>
+              <small>Lotti equivalenti / sett.{hasMastery(game, "rapida") ? " · Padronanza 1,45" : ""}</small>
+              {hasUniversal&&<p>{room.rapidLane
+                ? "Priorità agli ordini standard e urgenti. Gli specialistici attendono Bilancia o HPLC."
+                : "Tutte le postazioni seguono le scadenze. La corsia rapida riduce del 25% l’impegno dell’analista sugli ordini standard e urgenti."}</p>}
               {hasUniversal ? (
                 <button
                   type="button"
@@ -81,12 +83,7 @@ export function QcQualityPanel({
                   aria-pressed={!!room.rapidLane}
                   onClick={() => apply(toggleRapidLane(game, room.id))}
                 >
-                  <strong>{room.rapidLane ? "Corsia standard rapida" : "Postazione universale"}</strong>
-                  <small className="block">
-                    {room.rapidLane
-                      ? "Priorità agli ordini ordinari e urgenti (−25% impegno analista). Gli specialistici attendono Bilancia o HPLC."
-                      : "Ordine di scadenza tra tutte le postazioni. Tocca per attivare la corsia rapida."}
-                  </small>
+                  {room.rapidLane ? "Torna alla modalità universale" : "Attiva corsia rapida"}
                 </button>
               ) : (
                 <p className="course-warning">
@@ -107,11 +104,8 @@ export function QcQualityPanel({
       )}
 
       {showCheck && (
-        <section className="campus-course" style={{ padding: 8, gap: 5 }} data-testid="qc-reliability-panel">
-          <div className="course-heading">
-            <strong>Autoverifica</strong>
-            <span>{checkActive ? `${checkLeft}/${maxWeeks} sett.` : checkLeft > 0 ? "Sospesa" : "Inattiva"}</span>
-          </div>
+        <section className="campus-course" data-testid="qc-reliability-panel">
+          <ServiceTitle symbol="check" title="Autoverifica" status={checkActive ? `${checkLeft}/${maxWeeks} sett.` : checkLeft > 0 ? "Sospesa" : "Inattiva"}/>
           {checkActive ? (
             <div data-testid="self-check-active" className="grid gap-1">
               <p>
@@ -149,7 +143,7 @@ export function QcQualityPanel({
           ) : (
             <button
               type="button"
-              className="course-back disabled:opacity-70"
+              className="course-enrol"
               data-testid="schedule-self-check"
               disabled={!!checkBlock}
               onClick={() => apply(scheduleSelfCheck(game, room.id))}

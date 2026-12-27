@@ -1,3 +1,12 @@
+## 2026-12-27 — UI3.2 · Aula, turni, servizi, magazzino e QC
+
+Base d7bc4c7. [UI3.1 #245 pubblicata con esito positivo](https://github.com/lallievi-cell/aurelia/actions/runs/52177832367). [PR ui/campus-specialisti](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Fcampus-specialisti). Al prossimo avvio controllare [Pages su main](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml) e le PR aperte.
+
+- [Prove e lavoro restante](ROADMAP_INTERFACCIA.md#ui32--servizi-delle-stanze-e-personale) · [Aula](art/campus-staff/formazione.webp) · [Recupero](art/campus-staff/recupero.webp) · [QC e magazzino](art/campus-staff/reparti.webp) · [Rotazione](art/campus-staff/magazzino.webp).
+- AureliaGame conserva i filtri di Squadra nel corso della partita, apre i servizi dalle scorciatoie e distingue la prenotazione del recupero da una normale assegnazione. In atelier, PersonnelPortrait ora serve anche Classroom, CampusServices e WellnessSocialPanel. ServiceTitle e classroom.css coordinano queste viste con QcQualityPanel e ArrivalPlanner. Le interruzioni senza rimborso usano CampusConfirm. Nessun cambiamento a simulazione, salvataggi o modelli 3D.
+- Superati 484 test in sei file, ingombri di 99 tipi e 136 varianti, TypeScript, build dev e Pages locali. Provati nel corso della revisione i sei script aurelia-*-smoke di joint, shifts, services, welfare-social, arrivals e qc-reliability a 390 e 1366 px. Sul pacchetto finale scripts/campus-specialists.mjs ha superato la sequenza touch di otto controlli in Chromium a 390, 320 e 667 px. Il ritiro avvia il rientro e non restituisce il denaro. I test browser generali rimangono affidati alla CI del merge.
+- **UI3.3 prima di UI4**. Prossimo percorso consigliato da Strumenti a terreni, corridoi e demolizione, verificando annullamento, importi e pausa. Restano le altre stanze e le finestre condivise nella roadmap. Da provare su dispositivo fisico tastiera, margini di sistema e fluidità. Tenere in pausa UI4 e Blender.
+
 ## 2026-12-27 — UI3.1 · Campus e Staff, interni e conferme
 
 Base 4584c4f. [UI3 #244 pubblicata, inclusi i test browser](https://github.com/lallievi-cell/aurelia/actions/runs/52143345634). [PR ui/campus-staff-interni](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Fcampus-staff-interni). Alla ripresa verificare [Pages su main](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml) e le PR aperte.

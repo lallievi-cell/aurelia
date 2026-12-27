@@ -36,6 +36,7 @@ try{
   await page.addInitScript(game=>{
    if(!sessionStorage.started){
     localStorage.setItem("aurelia-cdmo-v1",JSON.stringify(game));
+    sessionStorage.setItem("pharma-campus-session-slot","slot-1");
     sessionStorage.started="yes";
    }
   },g);
@@ -51,7 +52,14 @@ try{
      await id("arrival-planner").scrollIntoViewIfNeeded();
    };
    await open();
-   await id("arrival-units").selectOption("4");
+   await id("arrival-key-solvent").click();
+   assert.equal(await id("arrival-key-solvent").getAttribute("aria-pressed"),"true");
+   await id("arrival-key-api").click();
+   await id("arrival-minus").click();
+   assert.ok(await id("arrival-minus").isDisabled());
+   for(let i=0;i<3;i++)await id("arrival-plus").click();
+   assert.match(await id("arrival-units").innerText(),/4 unità/);
+   await id("arrival-planner").scrollIntoViewIfNeeded();
    assert.ok(await id("arrival-planner").evaluate(el=>el.scrollWidth<=el.clientWidth+1));
    await snap("windows");
    await id("arrival-week-1").click();

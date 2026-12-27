@@ -32,12 +32,19 @@ try{
   await page.addInitScript(game=>{
    if(!sessionStorage.started){
     localStorage.setItem("aurelia-cdmo-v1",JSON.stringify(game));
+    sessionStorage.setItem("pharma-campus-session-slot","slot-1");
     sessionStorage.started="yes";
    }
   },game);
   try{
    await page.goto(process.env.AURELIA_TEST_URL??"http://127.0.0.1:8080/aurelia/");
    await id("campus-command-dock").getByRole("button",{name:"Staff",exact:true}).click();
+   const search=page.getByLabel("Cerca nella squadra");
+   await search.fill(op.name);
+   await id("personnel-token-"+op.id).click();
+   await id("staff-classroom-link").click();
+   await id("campus-command-dock").getByRole("button",{name:"Staff",exact:true}).click();
+   assert.equal(await search.inputValue(),op.name);
    await id("personnel-token-"+op.id).click();
    await id("staff-classroom-link").click();
    await id("choose-student-"+op.id).click();
@@ -49,6 +56,11 @@ try{
    assert.match(await offer.innerText(),/reparto scoperto/);
    await snap("offer");
    await panel.getByTestId("enrol-joint").click();
+   await id("withdraw-"+op.id).click();
+   const dialog=id("campus-confirm");
+   assert.ok((await dialog.innerText()).includes(qa.name));
+   await dialog.getByRole("button",{name:"Annulla"}).click();
+   assert.equal((await read()).staff.filter(s=>s.course).length,2);
    await tick();
    await panel.getByTestId("course-progress").last().scrollIntoViewIfNeeded();
    assert.equal(await panel.getByTestId("course-progress").count(),2);

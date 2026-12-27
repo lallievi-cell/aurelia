@@ -40,6 +40,7 @@ try{
   await page.addInitScript(game=>{
    if(!sessionStorage.started){
     localStorage.setItem("aurelia-cdmo-v1",JSON.stringify(game));
+    sessionStorage.setItem("pharma-campus-session-slot","slot-1");
     sessionStorage.started="yes";
    }
   },g);
@@ -53,7 +54,8 @@ try{
      await id("hr-service").scrollIntoViewIfNeeded();
    };
    await openOffice();
-   await id("hr-role").selectOption("scientist");
+   await id("hr-role-scientist").click();
+   assert.equal(await id("hr-role-scientist").getAttribute("aria-pressed"),"true");
    await id("hr-search").click();
    await page.reload();
    await tick();
