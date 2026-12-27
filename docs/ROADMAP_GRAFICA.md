@@ -606,3 +606,46 @@ Usare i comandi G6b per test, ingombri e build. Con la preview locale eseguire `
 - `scripts/aurelia-interiors.test.mjs` controlla materiale, ostacoli, passaggi stretti e presenza di personale. In 201 pose verifica separatamente il pallet e il veicolo, inclusa la posizione delle forche rispetto ai pattini. Verifica la vicinanza dei personaggi nei quattro orientamenti.
 - `scripts/depot-stock-views.mjs` prova anche lo scarico alla soglia per materiale diverso, la destinazione dopo spostamento e rotazione dello scaffale di livello 3 e l'interruzione se il giocatore lo ruota durante il viaggio. Test in Chromium a 1280×800 e 390×844 con touch simulato. Lo spostamento passa dal modello, la selezione usa click e tap sul canvas.
 - 479 test superati, TypeScript e build dev e Pages locali riusciti, 99 tipi e 136 ingombri invariati. Da verificare sul telefono fisico lo scorrimento e la fluidità in presenza di personale.
+
+## Luce e materiali del campus
+
+27 dicembre 2026, su base 910b264. Priorità di Luca dopo G6c. Il giocatore deve poter distinguere meglio i volumi, le basi degli strumenti e i personaggi al cambiare dello zoom e della qualità. Intervento sul renderer del campus. Nessun aggiornamento richiesto alle partite o ai modelli Blender. La numerazione G6a–G6c identifica i lavori del Magazzino. Le verifiche generali sul personale, sulle anteprime e sull'hardware restano aperte.
+
+### Confronti in gioco
+
+Versione precedente a sinistra, revisione a destra. Stessa partita di prova, posizione della camera, angolo e profilo per ciascuna coppia. Ritagli del bundle Pages eseguito in Chromium con SwiftShader.
+
+- [Telefono simulato](art/luce/telefono.webp) con Magazzino, Direzione e Impianto GMP nei tre profili.
+- [Panoramica](art/luce/overview-balanced.webp), [ingresso](art/luce/gate-balanced.webp), [Direzione](art/luce/hq-balanced.webp) e [Laboratorio QC](art/luce/qc-balanced.webp).
+- [Magazzino in modalità leggera](art/luce/warehouse-low.webp) senza mappa delle ombre. [Impianto GMP bilanciato](art/luce/plant-balanced.webp) e [Impianto in alta qualità](art/luce/plant-high.webp) da due angoli diversi.
+
+### Implementazione
+
+- `src/tycoon/art/campusLighting.ts` mantiene le quattro luci e la direzione del sole. Il cielo illumina le superfici rivolte in alto, il rimbalzo più caldo apre le ombre sulle facce verticali. Il raggio del filtro e lo scostamento delle ombre dipendono dalla dimensione della scena coperta e dalla risoluzione. Rimangono le mappe da 1024 e 2048 e le precedenti frequenze di aggiornamento.
+- Un panorama lineare procedurale di 128×64 pixel è condiviso dai materiali metallici e dai vetri lucidi delle attrezzature. Three.js ne prepara la versione filtrata. Nessuna seconda ripresa del campus per fotogramma. Non serve un file esterno. Il profilo leggero e i contesti senza `EXT_color_buffer_float` escludono i riflessi. Su un dispositivo già passato dagli altri profili la mappa rimane in memoria per il riuso fino alla chiusura della scena.
+- `src/tycoon/threeCampus.ts` riutilizza le misure degli ostacoli a pavimento, comprese rotazioni e miglioramenti. Le ombre morbide di mobili e strumenti sono limitate alla stanza e condividono un unico gruppo di istanze. Il conteggio `contactShadows` resta dedicato alle postazioni. `furnitureShadows` distingue gli altri arredi. I personaggi conservano un gruppo mobile separato.
+- `src/tycoon/art/wallBatch.ts` sfuma i colori dei vertici dei pannelli e degli inserti verso il pavimento. La prima prova modificava anche il colore originale delle fasce alte del Locale pilota. Corretto il gradiente mantenendo il test di identità cromatica. Nessun cambiamento alle mesh selezionabili o alle regole dei filtri energia, qualità e personale.
+
+### Misure e riproduzione
+
+| Inquadratura | Profilo | Chiamate prima e dopo | Triangoli prima → dopo |
+| --- | --- | ---: | ---: |
+| Campus desktop | Bilanciato | 1023 | 446486 → 446512 |
+| Magazzino desktop | Leggero | 215 | 157724 → 157750 |
+| Direzione 390×844 | Bilanciato | 213 | 156770 → 156796 |
+| Impianto 390×844 | Alto | 686 | 388538 → 388564 |
+
+Nel campus a sei stanze di prova le tredici ombre aggiunte costano due triangoli ciascuna. In tutte le 14 viste il contatore di chiamate resta invariato. Il renderer segnala tre texture in più dopo il primo impiego dei riflessi. Questi dati non misurano il tempo GPU né gli FPS su dispositivo. La priorità della prova fisica è misurare l'avvio e la tenuta della qualità durante rotazione e zoom prolungati.
+
+```sh
+node --experimental-strip-types --test scripts/aurelia-{engine,campus-layout,starter-art,interiors,production-art,staff-glb}.test.mjs
+node --experimental-strip-types scripts/aurelia-equipment-footprints.mjs
+npm run typecheck
+npm run build:dev
+npx vite build --config vite.pages.config.ts
+npx vite preview --config vite.pages.config.ts --host 127.0.0.1 --port 4815 --strictPort
+```
+
+In un secondo terminale, eseguire `AURELIA_TEST_URL=http://127.0.0.1:4815/aurelia/ node scripts/lighting-views.mjs test-results/lighting`. Impostare CHROMIUM_PATH se necessario. Per il confronto con la base avviare la preview della build 910b264 su un'altra porta e usare lo stesso script con `--baseline` e una cartella separata.
+
+Superati 482 test nelle sei suite, 99 tipi e 136 varianti di ingombro invariati. In `scripts/aurelia-interiors.test.mjs` le nuove prove coprono limiti della stanza, orientamento, filtri, riuso, compatibilità e rilascio del panorama. `scripts/lighting-views.mjs` controlla la scena a 1280×800 e 390×844, i tre profili, il ritorno alla vista normale dopo i filtri e la ripresa del disegno dopo perdita e ripristino del contesto WebGL.

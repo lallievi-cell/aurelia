@@ -718,3 +718,73 @@ test("G6c · loaded truck detours around furniture, drops short of the rack and 
     assert.ok(!nearPerson([{x:0,z:0}]));
   }
 });
+
+import {baseShadowPixels,createCampusLighting,floorContact} from "../src/tycoon/art/campusLighting.ts";
+
+test("G-Luce · grounded fringe follows the sun, respects room edges and rotates with the footprint",()=>{
+  const data=baseShadowPixels(64);
+  const a=(x,y)=>data[4*(64*y+x)+3];
+  assert.equal(a(32,32),255);
+  assert.ok(a(10,32)>a(53,32)&&a(32,10)>a(32,53));
+  for(let i=0;i<64;i++)assert.equal(a(i,0)+a(i,63)+a(0,i)+a(63,i),0);
+  const room={minX:-3,maxX:3,minZ:-3,maxZ:3};
+  const b={minX:-1,maxX:1,minZ:-.5,maxZ:.5};
+  const normal=floorContact(room,b,true);
+  const turned=floorContact(room,{minX:-.5,maxX:.5,minZ:-1,maxZ:1},true);
+  assert.equal(normal.width,turned.depth);
+  assert.equal(normal.depth,turned.width);
+  for(const station of [true,false]){
+    const shadow=floorContact(room,{minX:-2.89,maxX:-2.51,minZ:2.61,maxZ:2.92},station);
+    assert.ok(shadow.x-shadow.width/2>=-2.94-1e-6&&shadow.z+shadow.depth/2<=2.94+1e-6);
+  }
+});
+
+test("G-Luce · single finish panorama for polished equipment, fallbacks and release",()=>{
+  const scene=new THREE.Scene(),rig=createCampusLighting(scene);
+  let floating=false;
+  const renderer={shadowMap:{},extensions:{has:name=>name==="EXT_color_buffer_float"&&floating}};
+  const root=new THREE.Group(),box=new THREE.BoxGeometry();
+  const metal=new THREE.MeshStandardMaterial({metalness:.62,roughness:.30});
+  const glass=new THREE.MeshStandardMaterial({transparent:true,roughness:.12});
+  const panel=new THREE.MeshStandardMaterial({roughness:.56});
+  for(const m of [metal,glass,panel])root.add(new THREE.Mesh(box,m));
+  rig.configure(renderer,"balanced");
+  rig.setEquipment([root]);
+  assert.equal(metal.envMap,null);
+  floating=true;
+  rig.configure(renderer,"balanced",true);
+  const shared=metal.envMap;
+  assert.ok(shared?.isDataTexture);
+  assert.equal(shared.image.data.length,128*64*4);
+  assert.equal(shared.mapping,THREE.EquirectangularReflectionMapping);
+  assert.equal(glass.envMap,shared);
+  assert.equal(panel.envMap,null);
+  let released=0;
+  shared.addEventListener("dispose",()=>released++);
+  rig.configure(renderer,"low");
+  assert.equal(metal.envMap,null);
+  assert.equal(glass.envMap,null);
+  rig.configure(renderer,"high");
+  assert.equal(metal.envMap,shared);
+  rig.setEquipment([root]);
+  assert.equal(glass.envMap,shared);
+  rig.dispose();
+  assert.equal(released,1);
+  assert.equal(scene.children.length,0);
+  box.dispose();
+  for(const m of [metal,glass,panel])m.dispose();
+});
+
+test("G-Luce · changing shadow resolution preserves world-space softness within the tier limits",()=>{
+  const scene=new THREE.Scene(),rig=createCampusLighting(scene);
+  const renderer={shadowMap:{}};
+  const sun=scene.children.find(o=>o.isDirectionalLight&&o.position.y===42);
+  rig.setRegion({minX:-17,maxX:17,minZ:-18,maxZ:18});
+  function measure(tier){
+    rig.configure(renderer,tier);
+    return sun.shadow.radius*2*rig.getFrame().radius/sun.shadow.mapSize.x;
+  }
+  assert.ok(Math.abs(measure("balanced")-measure("high"))<1e-6);
+  assert.ok(sun.shadow.normalBias>=.012&&sun.shadow.normalBias<=.042);
+  rig.dispose();
+});
