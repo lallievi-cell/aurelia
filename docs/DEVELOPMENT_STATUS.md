@@ -1,3 +1,12 @@
+## 2026-12-27 — G6c · Dal varco allo scaffale
+
+Base 284722c. Il [run di #238](https://github.com/lallievi-cell/aurelia/actions/runs/52080731617) era ancora nella prova browser alla stesura, dopo test motore, TypeScript e build. Ultimo deploy confermato [#237](https://github.com/lallievi-cell/aurelia/actions/runs/52069517228). [PR art/g6c-percorso-magazzino](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fg6c-percorso-magazzino). Verificare alla ripresa il run di main, che include G6b e G6c.
+
+- [Movimento in gioco](art/g6c/percorso.webp) · [Confronto desktop](art/g6c/confronto.webp) · [Telefono simulato](art/g6c/telefono.webp) · [Procedura e sorgenti](ROADMAP_GRAFICA.md#g6c--dal-varco-allo-scaffale)
+- Il transpallet aggira gli ostacoli, appoggia il carico accanto a uno scaffale attivo per il materiale ricevuto e rientra a vuoto. Se manca un percorso sicuro resta lo scarico alla soglia. Se un personaggio si avvicina troppo, si interrompe solo l'animazione. Nessuna modifica a salvataggi, catalogo o inventario condiviso.
+- 479 test locali, 136 ingombri invariati, TypeScript, build dev e Pages locali. Playwright su desktop e telefono simulato. Ancora da provare il traffico con più addetti e il trascinamento su telefono fisico.
+- Dopo il controllo del deploy, prossima stanza proposta per la logistica del campus — Cella frigo. Verificare `cold`, `freezer`, `allarme` e capienza flaconi prima di preparare i modelli Blender e i confronti.
+
 ## 2026-12-27 — G6b · Scorte e scarico in Magazzino
 
 Base 4c636f5, [deploy #237 verificato](https://github.com/lallievi-cell/aurelia/actions/runs/52069517228). [PR art/g6b-magazzino](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fg6b-magazzino). Verificare il run Pages del merge G6b alla ripresa.

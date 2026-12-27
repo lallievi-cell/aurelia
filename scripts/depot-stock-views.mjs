@@ -1,4 +1,4 @@
-// G6b · inspect the actual Pages bundle via Playwright. No probe shipped to players.
+// G6c · inspect the actual Pages bundle via Playwright. No probe shipped to players.
 import {load} from "./aurelia-test-loader.mjs";
 import {chromium} from "playwright";
 import {mkdir} from "node:fs/promises";
@@ -20,6 +20,9 @@ const received=model.tick(soon);
 assert.equal(received.api,soon.api+4);
 const again=model.tick(ok(model.bookReceipt(received,id,"api",2,1)));
 assert.equal(again.api,received.api+2);
+const other=ok(model.bookReceipt(dock,id,"solvent",1,1));
+const otherReceived=model.tick(other);
+assert.equal(otherReceived.solvent,other.solvent+1);
 const failed=model.tick({...soon,api:model.capOf(soon,"api")});
 assert.ok(failed.rooms.at(-1).receipt.issue);
 let expanded=ok(model.expandRoom(dock,id));
@@ -28,6 +31,9 @@ for(let i=0;i<2;i++){
   expanded=ok(model.upgradeRoom(expanded,id));
   expanded=ok(model.upgradeGear(expanded,id,0));
 }
+const movedRack=ok(model.moveEquipment(expanded,id,0,{x:3.6,z:6,turn:1}));
+const large=ok(model.bookReceipt(movedRack,id,"api",2,1));
+const largeReceived=model.tick(large);
 const cap=model.capOf(expanded,"api")-12;
 const states={empty:{...expanded,api:0},half:{...expanded,api:Math.floor(cap*.50)},full:{...expanded,api:cap}};
 const url=process.env.AURELIA_TEST_URL||"http://127.0.0.1:4689/aurelia/";
@@ -59,7 +65,7 @@ try{
     cam.update(game,null,null);
     const moves=cam.activityMotions.filter(m=>m.kind==="unload");
     for(const m of moves)m.duration=1e6;
-    return {moves:moves.length,bays:cam.starterArt.find(a=>a.id==="scaffale").asset.root.userData.filledBays,
+    return {moves:moves.length,target:moves[0]?.object.userData.rackSlot,bays:cam.starterArt.find(a=>a.id==="scaffale").asset.root.userData.filledBays,
       entry:cam.roomEnvelopes.find(e=>e.root.userData.roomId===game.rooms.at(-1).id)?.root.userData.entranceClearance};
   },game);
   async function view(name,t,index=0){
@@ -77,10 +83,22 @@ try{
         const m=cam.activityMotions.find(m=>m.kind==="unload");
         m.age=t*m.duration;
         m.pose(t);
-        m.object.localToWorld(pos.set(0,.35,1.52));
+        const vehicle=m.object.getObjectByName("carrier");
+        const load=m.object.getObjectByName("loaded-pallet");
+        const pallet=load.getWorldPosition(pos.clone());
+        const entrance=m.object.position;
+        // Hold one framing from entry through withdrawal.
+        pos.lerp(entrance,.45);
+        pos.y=.58;
+        if(t===.63){
+          const rack=cam.staffStationBounds.get(m.object.userData.dock+":0");
+          const gap=Math.hypot(Math.max(0,rack.minX-pallet.x,pallet.x-rack.maxX),Math.max(0,rack.minZ-pallet.z,pallet.z-rack.maxZ));
+          if(Math.abs(gap-.446)>.01||load.position.y!==0)throw Error("Missed rack "+gap);
+        }
+        if(t>.75&&vehicle.position.distanceTo(load.position)<1)throw Error("Forks still loaded");
       }
       cam.camTarget.copy(pos);
-      cam.setZoomSpan(mobile?11:3.45);
+      cam.setZoomSpan(t!==null?(mobile?18:7.1):mobile?11:3.45);
       cam.updateCameraPosition();
       cam.frameDirty=true;
       return cam.renderedFrames;
@@ -109,9 +127,20 @@ try{
   const event=await update(received);
   console.log(width,"receipt",event);
   assert.equal(event.moves,1);
+  assert.equal(event.target,0);
   assert.equal((await update(received)).moves,1);
-  for(const [name,t] of [["in",.18],["drop",.53],["out",.85]])await view(name,t);
+  for(const [name,t] of [["in",.073],["turn",.254],["drop",.63],["out",.86]])await view(name,t);
   assert.equal((await update(again)).moves,1);
+  await update(other);
+  const fallback=await update(otherReceived);
+  assert.equal(fallback.moves,1);
+  assert.equal(fallback.target,null);
+  await update(large);
+  assert.equal((await update(largeReceived)).target,0);
+  await view("moved",.63);
+  const shifted=ok(model.moveEquipment(largeReceived,id,0,{x:3.6,z:6,turn:0}));
+  await update(shifted);
+  await p.waitForFunction(()=>!window.probe.activityMotions.some(m=>m.kind==="unload"),null,{timeout:10000});
   await p.emulateMedia({reducedMotion:"reduce"});
   await update(soon);
   assert.equal((await update(received)).moves,0);

@@ -639,3 +639,82 @@ test("G6b · carrier sets down its load inside the entrance and withdraws with e
     assert.equal(pallet.material.opacity,0);
   }
 });
+
+test("G6c · choose a reachable local rack of the right material and allow room to turn",()=>{
+  const {planRackDelivery}=load("src/tycoon/engine/rackDelivery.ts");
+  const room={minX:0,maxX:12,minZ:0,maxZ:9};
+  const entry={x:1.2,z:4};
+  const left={minX:3,maxX:4,minZ:1,maxZ:2};
+  const right={minX:9,maxX:10,minZ:4,maxZ:5};
+  const barrier={minX:5,maxX:6,minZ:0,maxZ:9};
+  const racks=[{slot:0,key:"api",bounds:right},{slot:1,key:"solvent",bounds:left}];
+  const plan=(extra=[],people=[],key="api",active=racks)=>planRackDelivery(room,entry,[left,right,...extra],active,key,people);
+  assert.equal(plan().slot,0);
+  assert.equal(plan([barrier]),null);
+  assert.equal(plan([barrier],[],"solvent").slot,1);
+  assert.equal(plan([],[],"api",[]),null);
+  assert.equal(plan([],[],"eccipient"),null);
+  assert.equal(plan([], [entry]),null);
+  const two=[racks[0],{...racks[1],key:"api"}];
+  assert.equal(plan([],[],"api",two).slot,1);
+  const wall=gap=>[{...barrier,maxZ:4-gap/2},{...barrier,minZ:4+gap/2}];
+  assert.equal(plan(wall(1.2)),null);
+  assert.equal(plan(wall(1.6)).slot,0);
+  assert.equal(plan(wall(1.6),[{x:5.5,z:4}]),null);
+});
+
+test("G6c · loaded truck detours around furniture, drops short of the rack and reverses clear",()=>{
+  const {planRackDelivery}=load("src/tycoon/engine/rackDelivery.ts");
+  const room={minX:-2.4,maxX:2.4,minZ:1.2,maxZ:8.4};
+  const entry={x:0,z:2.4};
+  const rack={minX:-.47,maxX:.47,minZ:6.7,maxZ:7.8};
+  const counter={minX:-.51,maxX:.51,minZ:3.55,maxZ:4.7};
+  const plan=()=>planRackDelivery(room,entry,[rack,counter],[{slot:3,key:"api",bounds:rack}],"api",[]);
+  assert.equal(plan(),null,"too little room to withdraw the forks");
+  counter.maxZ=4.4;
+  const route=plan();
+  assert.equal(route.slot,3);
+  assert.ok(route.points.some(p=>Math.abs(p.x)>1));
+  const {root,pose,nearPerson}=createUnloading("api",3,route.points);
+  const pallet=root.getObjectByName("loaded-pallet");
+  const carrier=root.getObjectByName("carrier");
+  const fork=root.getObjectByName("fork");
+  let drop;
+  for(let i=0;i<=200;i++){
+    pose(i/200);
+    // The parked pallet and moving carrier occupy separate rectangles.
+    for(const part of [carrier,pallet]){
+      const b=new THREE.Box3().setFromObject(part,true);
+      for(const o of [counter,rack]){
+        assert.ok(b.max.x<o.minX||b.min.x>o.maxX||b.max.z<o.minZ||b.min.z>o.maxZ,part.name+" obstacle at "+i);
+      }
+    }
+    if(i===125){
+      drop=pallet.position.clone();
+      assert.equal(drop.y,0);
+      assert.ok(Math.abs(Math.hypot(Math.max(0,rack.minX-drop.x,drop.x-rack.maxX),Math.max(0,rack.minZ-drop.z,drop.z-rack.maxZ))-.446)<1e-5);
+    }
+    if(drop)assert.ok(drop.distanceTo(pallet.position)<1e-6);
+    if(i>=132){
+      // The upright is taller than the runners. Only the tines may
+      // overlap the pallet footprint as the truck backs out.
+      const toPallet=pallet.matrixWorld.clone().invert().multiply(fork.matrixWorld);
+      const vertices=fork.geometry.attributes.position;
+      for(let j=0;j<vertices.count;j++){
+        const point=new THREE.Vector3().fromBufferAttribute(vertices,j).applyMatrix4(toPallet);
+        if(Math.abs(point.x)<.332&&Math.abs(point.z)<.295){
+          assert.ok(point.y<.098&&Math.abs(point.x)>.031&&Math.abs(point.x)<.251);
+        }
+      }
+    }
+  }
+  assert.ok(carrier.position.length()<1e-6);
+  for(const angle of [0,Math.PI/2,Math.PI,-Math.PI/2]){
+    root.position.set(-15,.16,7);root.rotation.y=angle;
+    pose(.31);
+    assert.ok(nearPerson([carrier.getWorldPosition(new THREE.Vector3())]));
+    pose(.94);
+    assert.ok(nearPerson([pallet.getWorldPosition(new THREE.Vector3())]));
+    assert.ok(!nearPerson([{x:0,z:0}]));
+  }
+});

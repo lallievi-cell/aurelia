@@ -584,3 +584,25 @@ In un secondo terminale eseguire `AURELIA_TEST_URL=http://127.0.0.1:4801/aurelia
 - Le sei suite locali superano 477 test. In `scripts/aurelia-interiors.test.mjs` si controllano la ripartizione tra due magazzini, la disattivazione, gli ingombri di tutti i livelli e materiali e il passaggio del carico in 101 pose. Invariati 99 tipi e 136 varianti. Il bundle principale cresce di circa 5,5 kB gzip.
 - Chromium a 1280×800 e 390×844 con touch simulato. Verificati arrivo riuscito, fallimento per capienza, aggiornamento ripetuto, due arrivi consecutivi, moto ridotto e selezione dei cinque strumenti dopo spostamento e ricarica. Controllo separato nel modello sulle quattro rotazioni per strumento. Con due magazzini e prenotazioni consecutive la tabella passa da due finestre occupate a una e poi a zero, mentre lo stock cresce di 2 e poi di 3.
 - [Vista telefono simulato](art/g6b/telefono.webp). Restano da misurare fluidità e leggibilità su dispositivo fisico. Il movimento verifica gli ostacoli fissi all'ingresso, senza riservare il passaggio contro il traffico del personale.
+
+## G6c · Dal varco allo scaffale
+
+27 dicembre 2026, base 284722c. Lo scarico prenotato riuscito raggiunge uno scaffale compatibile quando lo spazio lo permette. Rimangono invariati l'accredito al tick, il totale per materiale e la ripartizione visiva tra magazzini. Il mezzo indica una destinazione locale plausibile. Non esiste un inventario salvato per scaffale.
+
+![Andata, deposito e ritorno nella scena WebGL](art/g6c/percorso.webp)
+
+Stessa partita con quattro unità di API in arrivo, stessa inquadratura e posa al 63% del tragitto. [Desktop, G6b sopra e G6c sotto](art/g6c/confronto.webp) · [Telefono simulato, G6b a sinistra e G6c a destra](art/g6c/telefono.webp). La sequenza animata usa 85 pose del modello nel bundle Pages locale, campionate a intervalli regolari e riprodotte a 12 fotogrammi al secondo. Non misura gli FPS del dispositivo.
+
+### Percorso e vincoli
+
+- `src/tycoon/threeCampus.ts` usa le coordinate della porta, gli ingombri delle mesh di attrezzature e arredi a pavimento e gli scaffali attivi dello stesso magazzino per il materiale ricevuto. Un cambio di disposizione interrompe il viaggio precedente. Il controllo di vicinanza al personale dà precedenza ai personaggi interrompendo l'effetto visivo. Nessuna prenotazione dei corridoi e nessuna modifica alle mansioni.
+- `src/tycoon/engine/rackDelivery.ts` usa il grafo di circolazione con un margine maggiore per la rotazione del mezzo carico. Prova quattro lati e privilegia percorsi brevi con poche svolte. L'ultimo tratto rettilineo lascia spazio per estrarre le forche. Se manca uno scaffale adatto o l'accesso è troppo stretto si usa G6b alla porta. Con varco ostruito o movimento ridotto resta il cartellino.
+- `src/tycoon/art/unloading.ts` riusa telaio, forche e pallet generati da `tools/blender/unloading.py`. Il mezzo ruota sul proprio ingombro, posa il pallet sul pavimento accanto allo scaffale e ripercorre la traiettoria in retromarcia. Il pallet svanisce al termine. I singoli colli non vengono sollevati sui ripiani.
+
+### Riproduzione
+
+Usare i comandi G6b per test, ingombri e build. Con la preview locale eseguire `AURELIA_TEST_URL=http://127.0.0.1:4801/aurelia/ node scripts/depot-stock-views.mjs test-results/g6c`. La sonda legge il renderer solo nel browser di prova.
+
+- `scripts/aurelia-interiors.test.mjs` controlla materiale, ostacoli, passaggi stretti e presenza di personale. In 201 pose verifica separatamente il pallet e il veicolo, inclusa la posizione delle forche rispetto ai pattini. Verifica la vicinanza dei personaggi nei quattro orientamenti.
+- `scripts/depot-stock-views.mjs` prova anche lo scarico alla soglia per materiale diverso, la destinazione dopo spostamento e rotazione dello scaffale di livello 3 e l'interruzione se il giocatore lo ruota durante il viaggio. Test in Chromium a 1280×800 e 390×844 con touch simulato. Lo spostamento passa dal modello, la selezione usa click e tap sul canvas.
+- 479 test superati, TypeScript e build dev e Pages locali riusciti, 99 tipi e 136 ingombri invariati. Da verificare sul telefono fisico lo scorrimento e la fluidità in presenza di personale.
