@@ -61,6 +61,7 @@ import {
   withRepeat,
 } from "@/tycoon/textures3d";
 import {rackStock,type RackLoad} from "@/tycoon/art/rackStock";
+import {planRackDelivery} from "@/tycoon/engine/rackDelivery";
 import {createUnloading} from "@/tycoon/art/unloading";
 import {
   activeRacks, MAT_LABEL, type Gear,
@@ -297,7 +298,7 @@ export class ThreeCampus {
   private lastRebuildMs=0;
   private lastEvidenceMs=0;
   private lastEvidenceSceneBuilds=-1;
-  private activityMotions:{object:THREE.Object3D;points:THREE.Vector3[];age:number;duration:number;kind:"transfer"|"reward"|"unload";pose?:(fraction:number)=>void}[]=[];
+  private activityMotions:{object:THREE.Object3D;points:THREE.Vector3[];age:number;duration:number;kind:"transfer"|"reward"|"unload";pose?:(fraction:number)=>void;interrupt?:()=>boolean}[]=[];
   private eventKeys=new Set<string>();
   private eventWeek=-1;
   private eventCounts={transfers:0,deliveries:0,fallbacks:0};
@@ -2889,15 +2890,19 @@ export class ThreeCampus {
     const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false}));
     sprite.scale.set(3.2,0.8,1);sprite.renderOrder=10;return sprite;
   }
+  private dockLayout(room:Room){
+    return JSON.stringify([this.staffObstacles.get(room.id),room.slots.map(s=>[s.item?.defId,s.item?.mat,s.item?.floorPose])]);
+  }
+
   private playProductionEvents(game:Game){
     const report=game.productionReport;if(!report)return;
     if(this.eventWeek!==report.week){this.eventKeys.clear();this.eventWeek=report.week;this.eventCounts={transfers:0,deliveries:0,fallbacks:0};}
     const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const center=(r:Room)=>new THREE.Vector3((r.c+r.w/2-this.cols/2)*TILE_SIZE,0.8,(r.r+r.h/2-this.rows/2)*TILE_SIZE);
-    const add=(object:THREE.Object3D,points:THREE.Vector3[],duration:number,kind:"transfer"|"reward"|"unload",pose?:(fraction:number)=>void)=>{
+    const add=(object:THREE.Object3D,points:THREE.Vector3[],duration:number,kind:"transfer"|"reward"|"unload",pose?:(fraction:number)=>void,interrupt?:()=>boolean)=>{
       while(this.activityMotions.length>=12){const old=this.activityMotions.shift()!;this.activityEffects.remove(old.object);this.disposeHierarchy(old.object);}
       object.position.copy(points[0]!);if(kind==="transfer")object.rotation.y=sampleTransfer(points,0).angle;
-      this.activityEffects.add(object);this.activityMotions.push({object,points,age:0,duration,kind,pose});this.frameDirty=true;
+      this.activityEffects.add(object);this.activityMotions.push({object,points,age:0,duration,kind,pose,interrupt});this.frameDirty=true;
     };
     for(const room of game.rooms){
       const receipt=room.receipt;
@@ -2915,11 +2920,32 @@ export class ThreeCampus {
       }
       const entrance=this.roomEnvelopes.find(e=>e.root.userData.roomId===room.id)?.root.userData.entranceClearance;
       if(door&&!reduced&&entrance?.clear){
-        const origin=new THREE.Vector3((door.outside.c+.5-this.cols/2)*TILE_SIZE,.16,(door.outside.r+.5-this.rows/2)*TILE_SIZE);
-        const unloading=createUnloading(receipt.key,receipt.units);
+        const origin=this.staffWorld(door.outside),entry=this.staffWorld(door.inside);
+        const heading=Math.atan2(entry.x-origin.x,entry.z-origin.z);
+        const active=new Set(Array.from(activeRacks(game,receipt.key),r=>r.item));
+        const racks=room.slots.flatMap(({item},slot)=>{
+          const bounds=this.staffStationBounds.get(room.id+":"+slot);
+          return item?.mat&&active.has(item)&&bounds?[{slot,key:item.mat,bounds}]:[];
+        });
+        const people=()=>this.staffAgents.map(a=>a.currentPos);
+        const run=planRackDelivery(this.roomStaffBounds(room),entry,this.staffObstacles.get(room.id)??[],racks,receipt.key,people());
+        const path=run?.points.map(p=>new THREE.Vector3(p.x-origin.x,0,p.z-origin.z).applyAxisAngle(new THREE.Vector3(0,1,0),-heading));
+        const unloading=createUnloading(receipt.key,receipt.units,path);
         unloading.root.userData.dock=room.id;
-        unloading.root.rotation.y=Math.atan2(door.inside.c-door.outside.c,door.inside.r-door.outside.r);
-        add(unloading.root,[origin],2.35,"unload",unloading.pose);
+        unloading.root.userData.rackSlot=run?.slot??null;
+        unloading.root.rotation.y=heading;
+        // A rebuild can move the destination without changing corridor topology.
+        const layout=this.dockLayout(room);
+        let last=game;
+        const interrupt=()=>{
+          if(last!==this.currentGame){
+            const next=this.currentGame?.rooms.find(r=>r.id===room.id);
+            if(!next||this.dockLayout(next)!==layout)return true;
+            last=this.currentGame!;
+          }
+          return unloading.nearPerson(people());
+        };
+        add(unloading.root,[origin],unloading.duration,"unload",unloading.pose,interrupt);
       }
       // Normal view already shows the receipt in its collision-aware room label.
       if(this.overlayMode!=="normal"){
@@ -3038,7 +3064,7 @@ export class ThreeCampus {
       }else{
         const sample=sampleTransfer(motion.points,f);motion.object.position.copy(sample.position);motion.object.rotation.y=sample.angle;
       }
-      if(f>=1){this.activityEffects.remove(motion.object);this.disposeHierarchy(motion.object);this.activityMotions.splice(i,1);}
+      if(f>=1||motion.interrupt?.()){this.activityEffects.remove(motion.object);this.disposeHierarchy(motion.object);this.activityMotions.splice(i,1);}
     }
     if(delta===0)return;
     const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
