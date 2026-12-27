@@ -1,3 +1,4 @@
+import { revealTools } from "./campus-tools.mjs";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
@@ -75,6 +76,7 @@ try{
       await p.reload();
       await p.waitForFunction(()=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"null")?.roomEnvelopes[0].placedDecor?.length===1);
       await open();
+      await revealTools(p);
       await button("Inquadra stanza 3D").click();
       await p.waitForFunction(()=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas').dataset.renderStats);return s.camera.focusedRoomId&&!s.camera.moving;});
       await snap("room");

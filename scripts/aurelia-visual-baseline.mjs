@@ -1,3 +1,4 @@
+import { revealTools } from "./campus-tools.mjs";
 // V0.1: independent visual evidence, never a hardware performance certification.
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -185,6 +186,7 @@ async function run(profile){
     await assign("qc","qa");
     await capture(page,result,"02-furnished-inspector");
     const focusBefore=await stats();
+    await revealTools(page);
     await page.getByRole("button",{name:"Inquadra stanza 3D",exact:true}).click();
     await page.waitForFunction(()=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"null");return s?.camera.focusedRoomId&&!s.camera.moving;});
     const focused=await stats();
@@ -193,12 +195,14 @@ async function run(profile){
     assert.ok(focused.camera.safeRect.right>focused.camera.safeRect.left);
     assert.ok(focused.camera.safeRect.bottom>focused.camera.safeRect.top);
     await capture(page,result,"02b-focused-room");
+    await revealTools(page);
     await page.getByRole("button",{name:"Ruota 3D a destra",exact:true}).click();
     await page.waitForFunction(angle=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"null");return s&&!s.camera.moving&&Math.abs(Math.atan2(Math.sin(s.camera.angle-angle),Math.cos(s.camera.angle-angle))+Math.PI/2)<.01;},focused.camera.angle);
     const focusedRotated=await stats();
     assert.equal(focusedRotated.camera.focusedRoomId,focused.camera.focusedRoomId);
     assert.equal(focusedRotated.sceneBuilds,focused.sceneBuilds);
     await capture(page,result,"02c-focused-rotated");
+    await revealTools(page);
     await page.getByRole("button",{name:"Ricentra vista 3D",exact:true}).click();
     await page.waitForFunction(()=>{const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"null");return s&&!s.camera.moving&&!s.camera.focusedRoomId;});
 

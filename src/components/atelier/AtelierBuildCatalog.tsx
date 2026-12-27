@@ -16,7 +16,7 @@ const families={
 type Family=keyof typeof families;
 const roomFamily:Record<RoomType,Family>={wellness:"welfare",arcade:"welfare",hr:"welfare",cafe:"welfare",lounge:"welfare",canteen:"welfare",classroom:"welfare",hq:"infrastructure",meeting:"infrastructure",gown:"infrastructure",warehouse:"logistics",quarantine:"logistics",cold:"logistics",shipping:"logistics",pilot:"production",plant:"production",pack:"production",sterile:"production",qc:"quality",stability:"quality",discovery:"science",proto:"science",devstudio:"science",preclinical:"science",phase1:"clinic",phase23:"clinic",regulatory:"science",workshop:"infrastructure",power:"infrastructure",water:"infrastructure"};
 type Entry={def:RoomDef;block:string|null};
-function RoomThumbnail({def,furnished=true}:{def:RoomDef;furnished?:boolean}){
+export function RoomThumbnail({def,furnished=true}:{def:RoomDef;furnished?:boolean}){
  const host=useRef<HTMLDivElement>(null);
  const [src,setSrc]=useState<string|undefined>();
  const [state,setState]=useState<"loading"|"ready"|"unavailable">("loading");
@@ -41,8 +41,8 @@ function RoomThumbnail({def,furnished=true}:{def:RoomDef;furnished?:boolean}){
  </div>;
 }
 
-export function AtelierBuildCatalog({entries,suggested,onBuild,onPreview,furnished,onFurnished,target,origin,onTarget,getQuote,onSize}:{entries:Entry[];suggested?:RoomType;onBuild:(type:RoomType)=>void;onPreview:(type:RoomType|null)=>void;furnished:boolean;onFurnished:(show:boolean)=>void;target:{c:number;r:number};origin:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void;getQuote:(type:RoomType)=>RoomBuildQuote;onSize:(size:RoomSize|null)=>void}){
- const [family,setFamily]=useState<Family|"all">("all"),[query,setQuery]=useState(""),[readyOnly,setReadyOnly]=useState(false),[selected,setSelected]=useState<RoomType|null>(null);
+export function AtelierBuildCatalog({entries,suggested,initialRoom,onBuild,onPreview,furnished,onFurnished,target,origin,onTarget,getQuote,onSize}:{entries:Entry[];suggested?:RoomType;initialRoom?:RoomType;onBuild:(type:RoomType)=>void;onPreview:(type:RoomType|null)=>void;furnished:boolean;onFurnished:(show:boolean)=>void;target:{c:number;r:number};origin:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void;getQuote:(type:RoomType)=>RoomBuildQuote;onSize:(size:RoomSize|null)=>void}){
+ const [family,setFamily]=useState<Family|"all">("all"),[query,setQuery]=useState(""),[readyOnly,setReadyOnly]=useState(false),[selected,setSelected]=useState<RoomType|null>(initialRoom??null);
  const host=useRef<HTMLDivElement>(null),detail=useRef<HTMLDivElement>(null);
  const entry=entries.find(e=>e.def.type===selected);
  const example=entry?ROOM_EXAMPLES[entry.def.type].map(id=>gearDef(id)):[];
@@ -50,7 +50,11 @@ export function AtelierBuildCatalog({entries,suggested,onBuild,onPreview,furnish
  const block=quote?.block??null;
  const groups=(Object.keys(families) as Family[]).filter(f=>entries.some(e=>roomFamily[e.def.type]===f));
  const filtered=entries.filter(e=>(family==="all"||roomFamily[e.def.type]===family)&&(!readyOnly||!e.block)&&(!query.trim()||[e.def.name,e.def.blurb,families[roomFamily[e.def.type]].label].join(" ").toLocaleLowerCase("it").includes(query.trim().toLocaleLowerCase("it"))));
- useEffect(()=>{if(selected)detail.current?.focus();},[selected]);
+ useEffect(()=>{
+   if(!selected||!detail.current)return;
+   detail.current.focus({preventScroll:true});
+   detail.current.scrollIntoView({block:"start"});
+ },[selected]);
  useEffect(()=>{onPreview(entry?.def.type??null);return ()=>onPreview(null);},[entry?.def.type,onPreview]);
  function back(){setSelected(null);requestAnimationFrame(()=>host.current?.querySelector<HTMLButtonElement>('[data-testid="build-room-'+selected+'"]')?.focus());}
  return <div ref={host} className="atelier-build-catalog" data-testid="room-catalog" data-view={entry?"detail":"browse"}>

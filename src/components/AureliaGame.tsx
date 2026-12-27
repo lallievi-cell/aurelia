@@ -39,7 +39,7 @@ import { RoomAccessPanel } from "./atelier/RoomAccessPanel";
 import { RoomDecorPanel } from "./atelier/RoomDecorPanel";
 import { CampusGlossaryModal, CampusGlossaryTrigger, GlossaryLink } from "./atelier/CampusGlossary";
 import type { GlossaryTermId } from "@/tycoon/engine/glossary";
-import { AtelierBuildCatalog } from "./atelier/AtelierBuildCatalog";
+import { AtelierBuildCatalog, RoomThumbnail } from "./atelier/AtelierBuildCatalog";
 import { ParcelDossier } from "./atelier/ParcelDossier";
 import { RoomDoorEditor } from "./atelier/RoomDoorEditor";
 import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Info, Minus, Move, Plus, ScrollText, Sparkles, Trash2, TrendingUp, Users, X, Zap } from "lucide-react";
@@ -220,6 +220,8 @@ import { researchOutcomes,RESEARCH_OUTCOME_LABEL,outcomeTone,type ResearchOutcom
 import { researchLabMap } from "@/tycoon/engine/researchLabMap";
 import "./researchMap.css";
 import "./contractBoard.css";
+import { CampusBadge } from "./atelier/CampusBadge";
+import "./atelier/campusHud.css";
 import { researchDossier } from "@/tycoon/engine/researchDossier";
 import { researchStrategy } from "@/tycoon/engine/researchStrategy";
 import { researchLabOverview } from "@/tycoon/engine/researchLabOverview";
@@ -641,9 +643,24 @@ export function AureliaGame() {
   const upgrades=introUpgrades(game);
   const running=playing&&!simulationBlocked&&!activeResize;
   const lastNet = game.lastWeekSummary?.net ?? 0;
+  const objective=(<div className="aurelia-objective flex shrink-0 items-center gap-2 border-b border-line bg-paper px-3 py-1.5 text-xs" data-tone={nextHint.tone}>
+        <ObjectiveProgress mask={introMask} step={nextHint.step??0} visible={!game.guideHidden&&!game.firstImprovement}/>
+        {(!game.guideHidden||nextHint.tone==="warning")?<><div className="min-w-0 flex-1">
+          <p className="aurelia-objective-title truncate font-semibold text-ink">{nextHint.step? <span className="aurelia-objective-step">{nextHint.step}/8</span>:null}{nextHint.title}</p>
+          <p className="aurelia-objective-detail truncate text-mist">{guideSite&&tab==="map"?"Terreno suggerito in oro · "+nextHint.detail:nextHint.detail}</p>
+        </div>
+        <AtelierCommand data-testid="campus-next-action" variant="primary" className="shrink-0" onClick={()=>{
+          setMovingRoomId(null);setCell(null);setRoomId(null);setTab(nextHint.tab);setShowGuide(false);
+          if(nextHint.intent==="upgrade"){setPlaying(false);setShowGuide(true);return;}
+          if(nextHint.intent==="play"){if(canAdvance(gameRef.current))setPlaying(true);return;}
+          if(nextHint.roomId)setRoomId(nextHint.roomId);
+          else if(nextHint.cell)setCell(nextHint.cell);
+        }}>{nextHint.intent==="play"&&running?"Osserva":nextHint.action}</AtelierCommand></>:<p className="flex-1 text-mist">Guida nascosta · {running?"In attività":"In pausa"}</p>}
+        <AtelierCommand glyph="info" iconOnly aria-label="Guida e risorse" aria-expanded={showGuide} className="shrink-0" onClick={()=>setShowGuide(v=>{if(v)setGlossaryTerm(null);return !v;})}/>
+      </div>);
 
   return (
-    <div data-testid="aurelia-game" data-tab={tab} className="aurelia-shell flex h-dvh flex-col bg-paper text-ink">
+    <div data-testid="aurelia-game" data-tab={tab} className="aurelia-shell campus-hud flex h-dvh flex-col bg-paper text-ink">
       <AtelierCommandDeck company={game.name} chapter={game.chapter} year={yearOf(game.week)} week={game.week}
         cash={euro(game.cash)} net={(lastNet>=0?"+":"")+euro(lastNet)} negative={lastNet<0}
         running={running} blocked={simulationBlocked} speed={speed} science={Math.floor(game.science)}
@@ -680,21 +697,7 @@ export function AureliaGame() {
           </section>
         </div>
       )}
-      <div className="aurelia-objective flex shrink-0 items-center gap-2 border-b border-line bg-paper px-3 py-1.5 text-xs" data-tone={nextHint.tone}>
-        <ObjectiveProgress mask={introMask} step={nextHint.step??0} visible={!game.guideHidden&&!game.firstImprovement}/>
-        {(!game.guideHidden||nextHint.tone==="warning")?<><div className="min-w-0 flex-1">
-          <p className="aurelia-objective-title truncate font-semibold text-ink">{nextHint.step? <span className="aurelia-objective-step">{nextHint.step}/8</span>:null}{nextHint.title}</p>
-          <p className="aurelia-objective-detail truncate text-mist">{guideSite&&tab==="map"?"Terreno suggerito in oro · "+nextHint.detail:nextHint.detail}</p>
-        </div>
-        <AtelierCommand data-testid="campus-next-action" variant="primary" className="shrink-0" onClick={()=>{
-          setMovingRoomId(null);setCell(null);setRoomId(null);setTab(nextHint.tab);setShowGuide(false);
-          if(nextHint.intent==="upgrade"){setPlaying(false);setShowGuide(true);return;}
-          if(nextHint.intent==="play"){if(canAdvance(gameRef.current))setPlaying(true);return;}
-          if(nextHint.roomId)setRoomId(nextHint.roomId);
-          else if(nextHint.cell)setCell(nextHint.cell);
-        }}>{nextHint.intent==="play"&&running?"Osserva":nextHint.action}</AtelierCommand></>:<p className="flex-1 text-mist">Guida nascosta · {running?"In attività":"In pausa"}</p>}
-        <AtelierCommand glyph="info" iconOnly aria-label="Guida e risorse" aria-expanded={showGuide} className="shrink-0" onClick={()=>setShowGuide(v=>{if(v)setGlossaryTerm(null);return !v;})}/>
-      </div>
+      {tab==="map"||nextHint.tone==="warning"?objective:null}
       {(power?.off.length??0)>0 && <button type="button" className="aurelia-warning shrink-0 bg-amber/15 px-3 py-1 text-left text-xs font-medium text-ink" onClick={()=>{setTab("map");setCell(null);setRoomId(power!.off[0]!.roomId);}}>Attrezzature senza corrente · Tocca per controllare</button>}
       <main data-testid="game-stage" className="aurelia-stage relative min-h-0 flex-1">
         {tab === "map" ? (
@@ -826,7 +829,7 @@ export function AureliaGame() {
             />
           </div>
         ) : (
-          <AtelierWorkspace key={tab} id={tab} onBack={()=>setTab("map")}>
+          <AtelierWorkspace key={tab} id={tab} objective={nextHint.tone==="warning"?null:objective} onBack={()=>setTab("map")}>
             {tab === "deals" ? <Deals game={game} apply={apply} onGlossary={openGlossary} onRoom={(id)=>{setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
             {tab === "research" ? <Research game={game} apply={apply} outcomes={outcomes} indication={indication} setIndication={setIndication} onRoom={id=>{setStaffId(null);setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
             {tab === "tech" ? <TechTree game={game} apply={apply} onGlossary={openGlossary} onRoom={id=>{setStaffId(null);setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
@@ -995,13 +998,13 @@ export function AureliaGame() {
       </main>
 
       <nav aria-label="Gestione campus" data-testid="campus-command-dock" className="aurelia-dock dock safe-bot z-20">
-        <Nav icon={<AtelierIcon name="campus" />} label="Campus" group="campus" on={tab === "map"} click={() => setTab("map")} />
-        <Nav icon={<AtelierIcon name="contracts" />} label="Contratti" group="operations" attention="Offerte di contratto disponibili" on={tab === "deals"} click={() => setTab("deals")} dot={game.offers.length > 0} />
-        <Nav icon={<AtelierIcon name="research" />} label="Ricerca" group="science" attention="Progetti di ricerca in attesa" on={tab === "research"} click={() => setTab("research")} dot={game.pipeline.some((item) => item.waiting)} />
-        <Nav icon={<AtelierIcon name="tech" />} label="Tecnologie" group="science" attention="Tecnologie sbloccabili" on={tab === "tech"} click={() => setTab("tech")} dot={TECH.some((tech) => !hasTech(game, tech.id) && !techGate(game, tech.id))} />
-        <Nav icon={<AtelierIcon name="staff" />} label="Staff" group="management" attention="Personale: situazioni da esaminare" on={tab === "team"} click={() => setTab("team")} dot={peopleWaiting(game)} />
+        <Nav icon={<CampusBadge name="campus" />} label="Campus" group="campus" on={tab === "map"} click={() => setTab("map")} />
+        <Nav icon={<CampusBadge name="contracts" />} label="Contratti" group="operations" attention="Offerte di contratto disponibili" on={tab === "deals"} click={() => setTab("deals")} dot={game.offers.length > 0} />
+        <Nav icon={<CampusBadge name="research" />} label="Ricerca" group="science" attention="Progetti di ricerca in attesa" on={tab === "research"} click={() => setTab("research")} dot={game.pipeline.some((item) => item.waiting)} />
+        <Nav icon={<CampusBadge name="tech" />} label="Tecnologie" group="science" attention="Tecnologie sbloccabili" on={tab === "tech"} click={() => setTab("tech")} dot={TECH.some((tech) => !hasTech(game, tech.id) && !techGate(game, tech.id))} />
+        <Nav icon={<CampusBadge name="staff" />} label="Staff" group="management" attention="Personale: situazioni da esaminare" on={tab === "team"} click={() => setTab("team")} dot={peopleWaiting(game)} />
         <Nav
-          icon={<AtelierIcon name="finance" />}
+          icon={<CampusBadge name="finance" />}
           label="Bilancio"
           group="management"
           attention="Decisione finanziaria o prestito attivo"
@@ -1052,32 +1055,32 @@ function Sheet({
   subtitle?: string;
 }) {
   const [size, setSize] = useState<"collapsed" | "half" | "tall">("half");
-  const dragStartY = useRef<number | null>(null);
+  const drag = useRef<{id:number;x:number;y:number} | null>(null);
   const dragged = useRef(false);
   const collapsed = size === "collapsed";
-
-  const onGripDown = (e: React.PointerEvent<HTMLButtonElement>) => {
-    dragStartY.current = e.clientY;
-    dragged.current = false;
-    try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+  const onGripDown = (e: React.PointerEvent<HTMLElement>) => {
+    if(!e.isPrimary || e.button!==0 || drag.current || !window.matchMedia("(max-width:767px) and (orientation:portrait)").matches)return;
+    drag.current={id:e.pointerId,x:e.clientX,y:e.clientY};
+    dragged.current=false;
+    e.currentTarget.setPointerCapture(e.pointerId);
   };
-  const onGripMove = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (dragStartY.current === null) return;
-    const dy = e.clientY - dragStartY.current;
-    if (Math.abs(dy) > 28) {
-      dragged.current = true;
-      dragStartY.current = e.clientY;
-      setSize((cur) => {
-        if (dy < 0) return cur === "collapsed" ? "half" : "tall";
-        return cur === "tall" ? "half" : "collapsed";
-      });
-    }
+  // Resolve once on release. Long drags must never skip the middle position.
+  const onGripEnd = (e: React.PointerEvent<HTMLElement>) => {
+    const start=drag.current;
+    if(!start||start.id!==e.pointerId)return;
+    drag.current=null;
+    const dy=e.clientY-start.y, dx=e.clientX-start.x;
+    dragged.current=Math.hypot(dx,dy)>9;
+    if(Math.abs(dy)<26 || Math.abs(dy)<Math.abs(dx)*1.25)return;
+    setSize(cur=>dy<0?(cur==="collapsed"?"half":"tall"):(cur==="tall"?"half":"collapsed"));
   };
-  const onGripEnd = () => {
-    dragStartY.current = null;
+  const gripEvents={
+    onPointerDown:onGripDown,onPointerUp:onGripEnd,
+    onPointerCancel:()=>{drag.current=null;dragged.current=false;},
+    onLostPointerCapture:()=>{drag.current=null;},
   };
-  const onGripClick = () => {
-    if (dragged.current) { dragged.current = false; return; }
+  const onGripClick = (event:React.MouseEvent) => {
+    if (event.detail && dragged.current) { dragged.current = false; return; }
     setSize((cur) => (cur === "tall" ? "half" : cur === "collapsed" ? "half" : "tall"));
   };
 
@@ -1092,16 +1095,13 @@ function Sheet({
           : "inset-x-0 bottom-0 max-h-[48vh] md:max-h-[calc(100%-8.5rem)] md:inset-x-auto md:right-4 md:top-14 md:bottom-20 md:w-[410px] rounded-t-3xl md:rounded-3xl shadow-2xl"
       }`}
     >
-      {/* Seamless AAA mobile resize handlebar */}
+      {/* The title and handle share a single vertical gesture. */}
       <button
         type="button"
         data-testid="sheet-resize-handle"
         aria-label="Ridimensiona scheda"
         aria-expanded={size === "tall"}
-        onPointerDown={onGripDown}
-        onPointerMove={onGripMove}
-        onPointerUp={onGripEnd}
-        onPointerCancel={onGripEnd}
+        {...gripEvents}
         onClick={onGripClick}
         className="aurelia-sheet-grip-bar md:hidden shrink-0"
       >
@@ -1111,7 +1111,7 @@ function Sheet({
 
       {/* Header */}
       <div className="aurelia-sheet-header flex items-center justify-between gap-2 px-4 py-2.5 shrink-0">
-        <div className="min-w-0 flex-1">
+        <div className="campus-sheet-title min-w-0 flex-1" {...gripEvents}>
           <h2 className="font-display text-xl sm:text-2xl truncate text-ink leading-tight">{title}</h2>
           {subtitle ? <p className="text-[11px] text-mist truncate mt-0.5">{subtitle}</p> : null}
         </div>
@@ -1125,11 +1125,9 @@ function Sheet({
       </div>
 
       {/* Scrollable Body */}
-      {!collapsed && (
-        <div className="aurelia-sheet-body flex-1 overflow-y-auto px-4 py-3 min-h-0 space-y-3">
-          {children}
-        </div>
-      )}
+      <div hidden={collapsed} className="aurelia-sheet-body flex-1 overflow-y-auto px-4 py-3 min-h-0 space-y-3">
+        {children}
+      </div>
     </section>
   );
 }
@@ -1144,7 +1142,7 @@ function scienceHint(game: Game) {
 function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview,furnished,onFurnished,target,onTarget,size,onSize,onParcelSelect }: { game: Game; c: number; r: number; suggestedRoom?: RoomType; onPreview:(type:RoomType|null)=>void; furnished:boolean; onFurnished:(value:boolean)=>void; size?:RoomSize; onSize:(size:RoomSize|null)=>void; onParcelSelect:(id:ParcelId)=>void; target:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void; apply: (g: Game | string) => void; close: () => void; bought: () => void }) {
   const parcel = parcelAt(c, r,game);
   const tile = game.tiles[r]![c]!;
-  const [want, setWant] = useState<"path" | "room" | null>(tile?.corridor ? "path" : null);
+  const [want, setWant] = useState<"path" | "room" | "suggestion" | null>(tile?.corridor ? "path" : null);
   if (!parcel) return null;
   const space=parcelSpace(game,parcel.id);
   if (!game.owned.includes(parcel.id)) {
@@ -1160,6 +1158,7 @@ function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview,
     );
   }
   const options = ROOMS.filter((def) => def.type !== "hq" && roomAllowedOnLand(game,def,parcel.id)).map(def=>({def,block:canPlace(game,def.type,c,r)}));
+  const suggested=options.find(o=>o.def.type===suggestedRoom&&!o.block)?.def;
   const available=options.filter(o=>!o.block).length;
   const ordered=[...options].sort((a,b)=>Number(b.def.type===suggestedRoom)-Number(a.def.type===suggestedRoom)||Number(!!a.block)-Number(!!b.block));
   const pathBlock = canCorridor(game, c, r);
@@ -1169,32 +1168,30 @@ function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview,
       subtitle={`Lotto ${parcel.name} · Casella (${c}, ${r})`}
       onClose={close}
     >
-      <div className="aurelia-catalog-header"><div><span className="aurelia-room-kicker">Progetta il campus</span><strong>{parcel.name}</strong><small data-testid="parcel-space">{space.free}/{space.total} caselle libere</small></div><div className="text-right"><span className="aurelia-room-kicker">Budget</span><strong>{euro(game.cash)}</strong></div></div>
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          className={`min-h-14 rounded-2xl px-3 py-2 text-left transition-all border cursor-pointer ${
-            want === "path"
-              ? "bg-ink text-card border-ink shadow-sm"
-              : "bg-paper hover:bg-card border-line/70 hover:border-teal text-ink"
-          }`}
-          aria-pressed={want==="path"} onClick={() => { soundClick(); setWant("path"); }}
-        >
-          <span className="block font-semibold text-sm">Corridoio</span>
-          <span className="block text-xs opacity-75">Collega e alimenta</span>
-        </button>
-        <button
-          type="button"
-          className={`min-h-14 rounded-2xl px-3 py-2 text-left transition-all border cursor-pointer ${
-            want === "room"
-              ? "bg-ink text-card border-ink shadow-sm"
-              : "bg-paper hover:bg-card border-line/70 hover:border-teal text-ink"
-          }`}
-          aria-pressed={want==="room"} onClick={() => { soundClick(); setWant("room"); }}
-        >
-          <span className="block font-semibold text-sm">Stanza</span>
-          <span className="block text-xs opacity-75">Laboratori e GMP</span>
-        </button>
+      <div className="campus-site">
+        <div className="campus-space"><span data-testid="parcel-space">{space.free}/{space.total} caselle libere</span><strong>{euro(game.cash)}</strong></div>
+        {suggested&&!want&&!tile.corridor&&(
+          <button type="button" className="campus-suggestion" data-testid="preview-suggestion"
+            onClick={()=>{soundClick();setWant("suggestion");}}>
+            <span aria-hidden="true"><RoomThumbnail def={suggested}/></span>
+            <span><small>Obiettivo · Anteprima</small><strong>{suggested.name}</strong></span>
+            <AtelierIcon name="arrow"/>
+          </button>
+        )}
+        <div className="campus-choices">
+          <button type="button" aria-pressed={want==="path"} onClick={()=>{soundClick();setWant("path");}}>
+            <svg viewBox="0 0 40 40" aria-hidden="true" stroke="#154961" strokeWidth="2" strokeLinejoin="round">
+              <path fill="#54c5c6" d="M2 25 14 18V10L26 4 38 11V17L27 23V29L14 36 2 30Z"/>
+              <path fill="#eafff6" d="M2 25 14 18V10L26 4 38 11 26 18V24L14 31Z"/>
+              <path stroke="#e59936" strokeWidth="3" strokeDasharray="4 2" fill="none" d="M10 26 20 21V14L29 10"/>
+            </svg>
+            <span><strong>Corridoio</strong><small>Collega i reparti</small></span>
+          </button>
+          <button type="button" aria-pressed={want==="room"||want==="suggestion"} onClick={()=>{soundClick();setWant("room");}}>
+            <CampusBadge name="campus"/>
+            <span><strong>Stanza</strong><small>Apri il catalogo</small></span>
+          </button>
+        </div>
       </div>
 
       {want === "path" ? (
@@ -1226,14 +1223,14 @@ function BuildSheet({ game, c, r, apply, close, bought, suggestedRoom,onPreview,
         )
       ) : null}
 
-      {want === "room" ? (
+      {(want === "room"||want==="suggestion") ? (
         tile.corridor ? (
           <p className="mt-3 text-xs text-amber font-medium">Qui c'è un corridoio. Toglilo prima di piazzare una stanza.</p>
         ) : (
           <div className="mt-3 space-y-2">
             <div className="aurelia-catalog-header" data-testid="room-catalog-summary"><strong>Catalogo stanze</strong><small>{available}/{options.length} disponibili</small></div>
             <p className="text-xs text-mist">La casella selezionata è l'angolo nord-ovest. Seleziona una stanza per verificarne costi e ingombro prima di costruire.</p>
-            <AtelierBuildCatalog entries={ordered} suggested={suggestedRoom} onPreview={onPreview} furnished={furnished} onFurnished={onFurnished} target={target} origin={{c,r}} onTarget={onTarget} onSize={onSize} getQuote={type=>roomBuildQuote(game,type,target.c,target.r,size)} onBuild={type=>{
+            <AtelierBuildCatalog key={want} initialRoom={want==="suggestion"?suggested?.type:undefined} entries={ordered} suggested={suggestedRoom} onPreview={onPreview} furnished={furnished} onFurnished={onFurnished} target={target} origin={{c,r}} onTarget={onTarget} onSize={onSize} getQuote={type=>roomBuildQuote(game,type,target.c,target.r,size)} onBuild={type=>{
               const result=placeRoom(game,type,target.c,target.r,size);apply(result);if(typeof result!=="string")close();
             }}/>
           </div>

@@ -1,5 +1,9 @@
 # Pharma Campus Tycoon · Direzione grafica e passaggio di consegne
 
+## Priorità del 27 dicembre 2026
+
+Luca ha messo in pausa la Cella frigo e i nuovi modelli 3D per rivedere lo stile, la leggibilità e le interazioni su telefono. Seguire la [roadmap dell’interfaccia](ROADMAP_INTERFACCIA.md) e il [passaggio di consegne](DEVELOPMENT_STATUS.md) prima di riprendere Blender. UI1 copre il campus e la navigazione. Il prossimo percorso è la gestione di una stanza dalla scelta all’attivazione.
+
 ## Mandato di Luca, 26 dicembre 2026
 
 Migliorare la lettura del campus con modelli originali Blender. Conservare il lavoro di gameplay v3.1. Ogni pacchetto deve mostrare un vantaggio in gioco, con inquadratura e salvataggio equivalenti su desktop e telefono. Scartare le modifiche peggiorative. Conservare generatori, procedura, risultati, problemi e prossimo passo nel repo.

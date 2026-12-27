@@ -1,3 +1,4 @@
+import { revealTools } from "./campus-tools.mjs";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
@@ -46,6 +47,7 @@ try {
         await page.getByRole("button",{name:new RegExp("^Livello stanza "+level)}).click();
         await ready(level);
         if(level===3)await page.getByText("Livello massimo raggiunto",{exact:true}).waitFor();
+        await revealTools(page);
         await button("Inquadra stanza 3D").click();
         await page.waitForFunction(id=>{
           const s=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas').dataset.renderStats);
@@ -58,6 +60,7 @@ try {
           assert.equal(state.sceneBuilds,first.sceneBuilds);
           assert.equal(state.roomEnvelopes[0].cutaways.length,2);
           await page.screenshot({path:dir+"/"+width+"-"+level+"-"+angle+".png"});
+          await revealTools(page);
           await button("Ruota 3D a destra").click();
           await ready(level,state.camera.angle);
         }
