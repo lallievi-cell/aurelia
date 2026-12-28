@@ -123,25 +123,6 @@
  & .aurelia-codex-item[aria-current=true]{background:#fff3bf;border-color:#ddac46}
  & :is(input,button){min-height:44px}
 }
-.campus-hud.aurelia-shell [data-testid=campus-event]{
- position:fixed;inset:0;margin:auto;padding:0;width:min(510px,94vw);max-height:calc(100dvh - 24px);
- background:transparent;border-radius:23px;overscroll-behavior:contain;
- &::backdrop{background:#09283cc4}
- & .event-funds{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:900;color:var(--sea-ink);margin-top:10px}
- & .event-funds strong{border-radius:14px;background:white;padding:5px 10px}
- & h2:focus{outline:none}
- &>div{border:2px solid #82c8e1;background:var(--sky-panel);border-radius:23px;overflow:hidden}
- &>div>div:first-child{background:var(--board);padding:9px 12px;border-bottom:3px solid #46debf}
- &>div>div:first-child>div{background:#0b314b;border:none;color:white}
- &>div>div:last-child{padding:14px;background:var(--sky-panel)}
- & h2{font:1000 23px/1.06 var(--game-type);color:var(--deep)}
- & h2+p{background:none;border:0;margin-top:8px;padding:0;line-height:1.32;color:var(--sea-ink)}
- & button{background:#fff;border:1px solid #89c0d8;border-radius:16px;padding:12px;box-shadow:var(--ticket)}
- & button:disabled{background:#e2ebf1;box-shadow:none}
- & button>div{align-items:center;flex-wrap:wrap}
- & button span:first-child{font-weight:1000;color:var(--sea-ink)}
- & button:enabled span:nth-child(2){background:var(--button);border-color:#f1bb3f;color:#5a3607}
-}
 .campus-hud.aurelia-shell :is(.aurelia-feedback,.atelier-mode-notice,.atelier-map-legend,[role=alertdialog] section){
  border:2px solid #93d1eb;background:var(--board);border-radius:18px;color:white;box-shadow:0 4px #082c42;
  & :is(.aurelia-feedback-label,.aurelia-feedback-detail,.aurelia-milestone-client,.aurelia-milestone-caption){font-family:var(--game-type);color:#c7f7ff}

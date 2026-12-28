@@ -1,146 +1,67 @@
-import React from "react";
-import { AlertTriangle, Award, Building, DollarSign, FileCheck, FlaskConical, Users } from "lucide-react";
-import { euro, type Game, type PendingDecisionState } from "@/tycoon/model";
-import type { DecisionEvent } from "@/tycoon/events";
+import {useLayoutEffect,useRef,useState} from "react";
+import {ArrowLeft,ChevronRight} from "lucide-react";
+import {currentDecisionChoices,decisionAffordable,type Game,type PendingDecisionState} from "@/tycoon/model";
+import {CampusBadge} from "./atelier/CampusBadge";
+import "./atelier/campusAlerts.css";
 
-interface DecisionModalProps {
-  game: Game;
-  decision: DecisionEvent | PendingDecisionState;
-  onSelect: (choiceId: string) => void;
-}
+const categories={
+ regulatory:["Qualità","contracts"],science:["Ricerca","research"],market:["Mercato","finance"],
+ staff:["Personale","staff"],production:["Impianti","campus"],opportunity:["Opportunità","tech"]
+} as const;
+const cash=(n:number)=>n.toLocaleString("it-IT")+" €";
 
-const CATEGORY_META: Record<
-  DecisionEvent["category"],
-  { label: string; bg: string; text: string; icon: React.ReactNode }
-> = {
-  regulatory: {
-    label: "Regolatorio & Qualità",
-    bg: "bg-red-500/10 border-red-500/30",
-    text: "text-red-700",
-    icon: <AlertTriangle className="h-4 w-4 text-red-600" />,
-  },
-  science: {
-    label: "Ricerca & Sviluppo",
-    bg: "bg-teal/10 border-teal/30",
-    text: "text-teal",
-    icon: <FlaskConical className="h-4 w-4 text-teal" />,
-  },
-  market: {
-    label: "Mercato & Concorrenza",
-    bg: "bg-amber/10 border-amber/30",
-    text: "text-amber",
-    icon: <DollarSign className="h-4 w-4 text-amber" />,
-  },
-  staff: {
-    label: "Personale & Talento",
-    bg: "bg-purple-500/10 border-purple-500/30",
-    text: "text-purple-700",
-    icon: <Users className="h-4 w-4 text-purple-600" />,
-  },
-  production: {
-    label: "Impianti & Operazioni",
-    bg: "bg-blue-500/10 border-blue-500/30",
-    text: "text-blue-700",
-    icon: <Building className="h-4 w-4 text-blue-600" />,
-  },
-  opportunity: {
-    label: "Opportunità Strategica",
-    bg: "bg-amber-500/10 border-amber-500/30",
-    text: "text-amber-700",
-    icon: <Award className="h-4 w-4 text-amber-600" />,
-  },
-};
-
-export function DecisionModal({ game, decision, onSelect }: DecisionModalProps) {
-  const ref = React.useRef<HTMLDialogElement>(null);
-  React.useLayoutEffect(() => {
-    const node = ref.current!;
-    node.showModal();
-    node.querySelector("h2")?.focus({preventScroll:true});
-    return () => node.close();
-  }, []);
-  const meta = CATEGORY_META[decision.category] ?? {
-    label: "Dilemma Aziendale",
-    bg: "bg-teal/10 border-teal/30",
-    text: "text-teal",
-    icon: <FileCheck className="h-4 w-4" />,
-  };
-
-  return (
-    <dialog ref={ref} aria-labelledby="decision-title" data-testid="campus-event"
-      onCancel={e=>e.preventDefault()} onKeyDown={e=>e.stopPropagation()}>
-      <div>
-        <div className="flex items-center justify-between gap-2 px-5 py-3 bg-gradient-to-b from-[#31524a] to-[#1f3b37] border-b border-[#b4965d] text-[#fff6de]">
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full border border-[#d6b779]/60 bg-[#142a28] text-xs font-bold text-[#f4d898]">
-            {meta.icon}
-            <span>{meta.label}</span>
-          </div>
-          <span className="text-[11px] font-bold text-[#cfe0d3] tracking-widest uppercase tabular-nums">
-            Settimana {game.week}
-          </span>
-        </div>
-
-        <div className="p-5 md:p-6 bg-gradient-to-b from-[#fcfaf1] to-[#ebe7d7]">
-          {/* Title */}
-          <h2 id="decision-title" tabIndex={-1} className="font-display text-2xl md:text-3xl text-[#1c3530] leading-tight">
-            {decision.title}
-          </h2>
-
-          {/* Description */}
-          <p className="mt-3 text-sm md:text-base text-[#355148] leading-relaxed bg-[#f4f1e3] p-3.5 rounded-xl border border-[#c3c9b7] border-l-4 border-l-[#34705e]">
-            {decision.description}
-          </p>
-
-          <div className="event-funds"><span>Tempo in pausa</span><strong>Cassa · {euro(game.cash)}</strong></div>
-          <div className="mt-4 space-y-2.5">
-            {decision.choices.map((choice) => {
-              const hasCost = Boolean(choice.cost && choice.cost > 0);
-              const canAfford = !hasCost || game.cash >= (choice.cost ?? 0);
-
-              return (
-                <button
-                  key={choice.id}
-                  data-testid="event-choice"
-                  type="button"
-                  disabled={!canAfford}
-                  onClick={() => onSelect(choice.id)}
-                  className={`group w-full min-h-11 text-left p-3.5 rounded-xl border transition-all ${
-                    canAfford
-                      ? "border-[#aab7a5] border-l-4 border-l-[#2f6f5c] bg-[#fffdf5] shadow-[0_3px_0_#1e3a3324] hover:border-[#2f6f5c] hover:bg-[#f1f7ef] active:translate-y-[1px] active:shadow-none cursor-pointer"
-                      : "border-[#c4c8bd] bg-[#e2e4db] text-[#4d5f57] cursor-not-allowed"
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <span className={`font-bold text-sm md:text-base ${canAfford ? "text-[#1d3630] group-hover:text-[#235e4c]" : "text-[#4c5e56]"}`}>
-                      {choice.label}
-                    </span>
-                    {hasCost && (
-                      <span
-                        className={`shrink-0 text-xs font-extrabold px-2.5 py-0.5 rounded-full tabular-nums border ${
-                          canAfford
-                            ? "bg-[#fbe9c6] text-[#6d4312] border-[#d4ab68]"
-                            : "bg-[#f6dcd5] text-[#842f28] border-[#ce9387]"
-                        }`}
-                      >
-                        Costo: {euro(choice.cost!)}
-                      </span>
-                    )}
-                  </div>
-                  <p className={`mt-1 text-xs md:text-sm leading-snug ${canAfford ? "text-[#445f55]" : "text-[#586860]"}`}>
-                    {choice.blurb}
-                  </p>
-                  {!canAfford && (
-                    <p className="mt-1 text-[11px] font-bold text-[#8a332b]">
-                      Fondi insufficienti
-                    </p>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-        </div>
+export function DecisionModal({game,decision,onSelect,onDefer}:{
+ game:Game;decision:PendingDecisionState;onSelect:(id:string)=>void;onDefer:()=>void;
+}){
+ const ref=useRef<HTMLDialogElement>(null);
+ const [selection,select]=useState<string|null>(null);
+ const trigger=useRef<HTMLButtonElement|null>(null);
+ const choices=currentDecisionChoices(game);
+ const choice=choices.find(c=>c.id===selection);
+ const [category,badge]=categories[decision.category]??["Campus","campus"];
+ useLayoutEffect(()=>{
+   const el=ref.current!;
+   el.showModal();
+   return ()=>el.close();
+ },[]);
+ useLayoutEffect(()=>{
+   const el=ref.current!;
+   if(!selection&&trigger.current?.isConnected)trigger.current.focus();
+   else{el.scrollTop=0;el.querySelector("h2")?.focus({preventScroll:true});}
+ },[selection]);
+ return <dialog ref={ref} className="campus-alert-card" aria-labelledby="decision-title" data-testid="campus-event"
+   onCancel={e=>{e.preventDefault();select(null);}}
+   onClose={e=>{const el=e.currentTarget;if(el.isConnected&&!el.open)el.showModal();}}
+   onKeyDown={e=>{e.stopPropagation();if(e.key==="Escape"){e.preventDefault();select(null);}}}>
+   <header><CampusBadge name={badge}/><div><small>{category} · Settimana {game.week}</small>
+    <h2 id="decision-title" tabIndex={-1}>{choice?choice.label:decision.title}</h2></div></header>
+   <div className="alert-content">
+     <p>{choice?choice.blurb:decision.description}</p>
+     {choice?<><div className="alert-recap">
+       <div>Cassa attuale <b>{cash(game.cash)}</b></div>
+       <div>Costo iniziale <b>{cash(choice.cost??0)}</b></div>
+       {!!choice.cost&&<div>Dopo il costo <b>{cash(game.cash-choice.cost)}</b></div>}
       </div>
-    </dialog>
-  );
+      <small>Gli effetti della scelta si applicano alla conferma.</small>
+      <div className="alert-actions">
+       <button type="button" onClick={()=>select(null)}><ArrowLeft size={17}/> Indietro</button>
+       <button type="button" className="alert-primary" data-testid="confirm-event" onClick={()=>onSelect(choice.id)}>Conferma</button>
+      </div></>:<>
+      <div className="alert-context"><span>In pausa</span><strong>Cassa · {cash(game.cash)}</strong></div>
+      {choices.map(c=>{
+        const cost=c.cost??0;
+        const blocked=cost>0&&game.cash<cost;
+        return <button type="button" className="event-option" key={c.id} data-testid="event-choice" disabled={blocked}
+          onClick={e=>{trigger.current=e.currentTarget;select(c.id);}}>
+          <strong>{c.label}</strong><span>{c.blurb}</span>
+          <b>{blocked?"Mancano "+cash(cost-game.cash):cost?"Costo · "+cash(cost):"Senza anticipo"}{!blocked&&<ChevronRight size={17}/>}</b>
+        </button>;
+      })}
+      {!decisionAffordable(choices,game.cash)&&<>
+       <p>Nessuna opzione disponibile. Puoi rinviare la decisione senza costi né ricompense.</p>
+       <button type="button" className="alert-primary" data-testid="defer-event" onClick={onDefer}>Rinvia e torna al campus</button>
+      </>}
+     </>}
+   </div>
+ </dialog>;
 }

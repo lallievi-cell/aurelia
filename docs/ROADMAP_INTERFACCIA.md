@@ -158,12 +158,22 @@ Da **Staff → dipendente** si passa fra Attività e Carriera. Il mirino inquadr
 
 Le immagini sono catture Chromium di partite predisposte durante lo sviluppo. I percorsi da stanza, confronto, Gestione e colloquio mirato usano la stessa conferma. Per i test che assumono con un pulsante, attendere la finestra e confermare con `confirm-campus-action` prima di controllare l’organico.
 
-## UI3.7 · Verifiche ancora aperte prima di UI4
+## UI3.7 · Decisioni e crisi di liquidità
+
+| Percorso e prova locale | Comportamento |
+| --- | --- |
+| [Decisioni](art/campus-staff/decisioni.webp) | Le opzioni affiancate in orizzontale si dispongono in colonna in verticale. La scelta apre un riepilogo. Indietro conserva la decisione e non addebita nulla. L’importo è il costo iniziale, eventuali esiti restano da determinare. Il rinvio è riservato ai salvataggi in cui nessuna scelta è eseguibile. |
+| [Liquidità](art/campus-staff/liquidita.webp) | Un solo avviso sostituisce l’obiettivo duplicato quando la cassa è negativa. Il piano di emergenza mostra capitale, quota residua, reputazione e debito prima della conferma. La modalità Sandbox esplicita che non c’è insolvenza. |
+| [Fine partita](art/campus-staff/fine-partita.webp) | In caso di insolvenza si può tornare al menù o configurare una nuova azienda. Uno spazio occupato richiede conferma prima della sostituzione. Uscire dalla configurazione conserva la partita. |
+
+Le immagini sono catture della build locale a 320 px. Per verificare il saldo esatto, il test paid parte con 50.000 € e conferma un intervento dello stesso importo. Il test legacy parte con 12.900 € e una vecchia decisione da almeno 15.000 €. Il test replace accetta la sostituzione solo in un contesto Chromium temporaneo. Il test closure la annulla e torna al menù.
+
+## UI3.8 · Verifiche ancora aperte prima di UI4
 
 - Campus e mappa. Provare la demolizione durante un’attività bloccante, i percorsi alternativi della linea e le porte con molti accessi.
 - Stanze. Verificare la catena del freddo senza energia, un’interruzione con più utenze spente, lo scarico prenotato con poco spazio e i rifornimenti nei reparti avanzati. Controllare nelle schede Info i casi con più linee e scorte insufficienti.
 - Personale. Provare il diario senza un rapporto recente, più stanze dello stesso tipo e il ritorno dal colloquio mirato. Verificare tastiera e nomi lunghi su telefono reale.
-- Finestre condivise. Provare i diversi eventi, notizie, avanzamento, avvisi economici, insolvenza e ritorno al menu. Su telefono fisico provare tastiera e margini del sistema nelle due orientazioni. Nessun input deve raggiungere la mappa attraverso una finestra modale. Ogni azione critica richiede bersaglio raggiungibile, conseguenza esplicita, conferma e prova con saldo reale.
+- Finestre condivise. Provare notizie, avanzamento, messaggi di prima consegna e notifiche contemporanee a una scheda aperta. Verificare anche più eventi a esito incerto e il ritorno alla partita dopo il cambio di orientamento. Su telefono fisico provare tastiera e margini del sistema nelle due orientazioni. Nessun input deve raggiungere la mappa attraverso una finestra modale. Ogni azione critica richiede bersaglio raggiungibile, conseguenza esplicita, conferma e prova con saldo reale.
 
 ## Interventi successivi proposti
 
@@ -203,6 +213,9 @@ node scripts/staff-decisions.mjs test-results/staff-full 320 full
 node scripts/staff-decisions.mjs test-results/staff-full 390 full
 node scripts/staff-decisions.mjs test-results/staff-full 1366 full
 node scripts/staff-decisions.mjs test-results/staff-rest 667 rest
+node scripts/campus-alerts.mjs test-results/alerts 320 paid,closure,rescue,legacy,sandbox
+node scripts/campus-alerts.mjs test-results/alerts 667 paid,closure
+node scripts/campus-alerts.mjs test-results/alerts 390 replace
 node scripts/aurelia-browser-smoke.mjs
 AURELIA_EXPANDED=1 node scripts/aurelia-browser-smoke.mjs
 ```

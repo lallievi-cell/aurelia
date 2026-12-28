@@ -72,6 +72,8 @@ async function check(width,height){
      await page.keyboard.press("Escape");
      assert.equal(await id("campus-event").evaluate(el=>el.open&&el.contains(document.activeElement)),true);
      await press(id("event-choice").last());
+     assert.ok((await read()).pendingDecision);
+     await press(id("confirm-event"));
      assert.equal((await read()).pendingDecision,null);
      await tap("campus-next-action");
      await tap("personnel-management");

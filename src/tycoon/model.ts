@@ -5627,7 +5627,7 @@ function worldEvent(g: Game) {
     sinceLastDecision >= BALANCE.events.decisionCooldownWeeks &&
     roll(g.week * 23 + g.seq) > 0.45
   ) {
-    const eligible = DECISION_EVENTS.filter((e) => !g.eventHistory?.includes(e.id) && e.canTrigger(g));
+    const eligible = DECISION_EVENTS.filter((e) => !g.eventHistory?.includes(e.id) && e.canTrigger(g) && decisionAffordable(e.choices,g.cash));
     if (eligible.length > 0) {
       const picked = eligible[Math.floor(roll(g.week * 13 + g.seq) * eligible.length)]!;
       g.pendingDecision = {
@@ -5994,6 +5994,26 @@ export function tick(g: Game) {
 
   next.history.push(Math.round(next.cash));
   if (next.history.length > 52) next.history.shift();
+  return next;
+}
+
+export function decisionAffordable(choices:ReadonlyArray<{cost?:number}>,cash:number){
+  return choices.some(choice=>!choice.cost||choice.cost<=cash);
+}
+
+// Saved choices can predate cost or catalogue changes. The same current
+// definition drives both presentation and resolution.
+export function currentDecisionChoices(g:Game){
+  return DECISION_EVENTS.find(event=>event.id===g.pendingDecision?.id)?.choices??[];
+}
+
+export function deferUnavailableDecision(g:Game):Game{
+  if(!g.pendingDecision||decisionAffordable(currentDecisionChoices(g),g.cash))return g;
+  const next=structuredClone(g) as Game;
+  next.eventHistory=next.eventHistory?.filter(id=>id!==g.pendingDecision!.id)??[];
+  next.pendingDecision=null;
+  next.lastEventWeek=g.week;
+  pushLog(next,"Decisione rinviata · "+g.pendingDecision.title,"info");
   return next;
 }
 
