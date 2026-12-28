@@ -5,6 +5,7 @@ import {
  researchPlan, setResearchPriority, powerReport, supplyOrder, prioritizeRoom, roomDecorState,
  SERVICE, workshopPlan, toggleMaintenance, externalService, roomOnline, type Game, type Room
 } from "@/tycoon/model";
+import {ColdStatus,gridName,PowerChanges} from "./CampusPower";
 import {ServiceTitle} from "./ServiceTitle";
 import {PowerReservePanel} from "./PartnershipReservePanel";
 import {useCampusConfirm} from "./CampusConfirm";
@@ -18,7 +19,7 @@ const qty=(n:number)=>n.toLocaleString("it-IT",{maximumFractionDigits:2});
 const stockIcons={api:FlaskConical,solvent:Droplets,eccipient:Boxes,vials:Snowflake};
 type Material=keyof typeof stockIcons;
 
-function Stock({game,room,apply}:Props){
+function Stock({game,room,apply,visit}:Props){
  const cold=room.type==="cold";
  const materials:Material[]=cold?["vials"]:["api","solvent","eccipient"];
  const [key,choose]=useState<Material>(cold?"vials":"api");
@@ -27,29 +28,40 @@ function Stock({game,room,apply}:Props){
  const space=capOf(game,key)-game[key],units=Math.max(0,Math.min(space,desired));
  const cost=matPrice(game,key)*units;
  const arrivals=game.rooms.flatMap(r=>r.inbound?.key===key?[r.inbound]:[]);
- const clash=arrivals.length>0&&arrivals.reduce((sum,a)=>sum+a.units,0)+units>space;
+ const reserved=arrivals.reduce((sum,a)=>sum+a.units,0);
+ const safe=Math.max(0,space-reserved);
+ const shortage=Math.max(0,reserved+units-space);
+ const clash=reserved>0&&shortage>0;
+ const risk=clash?"Spazio insufficiente per "+shortage+" unità. Se resta così, lo scarico salta senza addebito.":"";
  return <section className="campus-course ops-module" data-testid="campus-stock">
-  <ServiceTitle symbol="stock" title={cold?"Catena del freddo":"Scorte campus"} status="Condivise"/>
+  <ServiceTitle symbol="stock" title={cold?"Catena del freddo":"Scorte campus"} status={cold?"Campus":"Condivise"}/>
   <div className="stock-shelves" role="group" aria-label="Scorte disponibili">
    {materials.map(k=>{
     const Icon=stockIcons[k],cap=capOf(game,k);
     return <button key={k} type="button" aria-pressed={key===k} data-testid={"stock-"+k} onClick={()=>{choose(k);setDesired(1);}}>
-      <Icon aria-hidden size={21}/>{MAT_LABEL[k]}<strong>{game[k]} / {cap}</strong>
+      <Icon aria-hidden size={21}/>{MAT_LABEL[k]}<strong>{cold&&cap===0?game[k]+" in scorta · 0 posti attivi":game[k]+" / "+cap}</strong>
       <meter aria-label={MAT_LABEL[k]} value={Math.min(cap,game[k])} max={Math.max(1,cap)}/>
     </button>;
    })}
   </div>
+  {cold&&<ColdStatus game={game} room={room} visit={visit}/>}
+  {reserved>0&&<div data-testid="stock-reservations" className="stock-reservations" data-risk={clash}>
+    <strong>Spazio per gli arrivi</strong>
+    {arrivals.map(a=><small key={a.due}>Sett. {a.due} · +{a.units} {MAT_LABEL[key]} · {money(a.cost)}</small>)}
+    <p>Posti liberi dopo gli arrivi · <b>{safe}</b></p>
+    {clash&&<p role="status">{risk}</p>}
+    {clash&&safe>0&&<button type="button" data-testid="stock-safe" onClick={()=>setDesired(safe)}>Riduci a {safe} per fare spazio</button>}
+  </div>}
   {space>0?<div className="stock-order">
     <button type="button" aria-label="Riduci ordine immediato" disabled={units<=1} onClick={()=>setDesired(units-1)}><Minus size={18}/></button>
     <output>+{units}</output>
     <button type="button" aria-label="Aumenta ordine immediato" disabled={units>=space} onClick={()=>setDesired(units+1)}><Plus size={18}/></button>
     <button type="button" className="course-enrol" data-testid="stock-buy" disabled={game.cash<cost}
      onClick={()=>confirm({title:"Acquistare "+MAT_LABEL[key]+"?",amount:cost,balance:game.cash-cost,purchase:true,icon:"campus",action:"Acquista",
-      detail:"Consegna immediata · "+game[key]+" → "+(game[key]+units)+" su "+capOf(game,key)+"."+(clash?" Rischi di non avere spazio per lo scarico prenotato.":""),
+      detail:"Consegna immediata · "+game[key]+" → "+(game[key]+units)+" su "+capOf(game,key)+"."+(clash?" "+risk:""),
       commit:()=>apply(orderMat(game,key,units))})}>Subito · {money(cost)}</button>
    </div>:<p className="course-warning">{cold&&capOf(game,key)===0?"Serve un Freezer alimentato":space===0?"Capacità esaurita":"Scorte oltre la capacità"} · {MAT_LABEL[key]}</p>}
   {units>0&&game.cash<cost&&<p className="course-warning">Mancano {money(cost-game.cash)} per l’acquisto.</p>}
-  {arrivals.map(a=><small key={a.due}>Prenotati {a.units} · sett. {a.due}{clash?" · spazio a rischio":""}</small>)}
   <button type="button" role="switch" className="stock-auto" data-testid="stock-auto" aria-checked={game.autoBuy} onClick={()=>apply(setAutoBuy(game,!game.autoBuy))}>
     <span>Riordino automatico<small>Per tutto il campus</small></span><b>{game.autoBuy?"Attivo":"Spento"}</b><i aria-hidden/>
   </button>
@@ -78,11 +90,7 @@ function Discovery({game,room,navigate,apply}:Props){
 function GridSupply({game,room,apply,visit}:Props){
  const panel=game.rooms.find(r=>r.type==="power"&&!r.halt&&roomOnline(game,r)&&r.slots.some(s=>s.item?.defId==="quadro-consumi"));
  const power=powerReport(game),ids=supplyOrder(game);
- const name=(id:string)=>{
-   const r=game.rooms.find(x=>x.id===id)!;
-   const peers=game.rooms.filter(x=>x.type===r.type);
-   return roomDef(r.type).name+(peers.length>1?" "+(peers.indexOf(r)+1):"");
- };
+ const name=(id:string)=>gridName(game,game.rooms.find(x=>x.id===id)!);
  const off=(report:ReturnType<typeof powerReport>)=>report.off.map(hit=>{
    const item=game.rooms.find(r=>r.id===hit.roomId)?.slots[hit.index]?.item;
    return name(hit.roomId)+(item?" · "+gearDef(item.defId).name:"");
@@ -93,7 +101,6 @@ function GridSupply({game,room,apply,visit}:Props){
  const [selected,setSelected]=useState<string|null>(null);
  const chosen=selected&&ids.includes(selected)?selected:null;
  const preview=chosen?prioritizeRoom(game,chosen):null;
- const after=preview&&typeof preview!=="string"?off(powerReport(preview)):null;
  return <>
   <section className="campus-course ops-module" data-testid="power-grid">
    <ServiceTitle symbol="energy" title="Rete campus" status={now.length?now.length===1?"1 spenta":now.length+" spente":"In equilibrio"}/>
@@ -110,8 +117,8 @@ function GridSupply({game,room,apply,visit}:Props){
        <b>{panel.priorities?i+1:"·"}</b><span>{name(id)}</span><ArrowUp size={17} aria-hidden/>
      </button>)}
      {!ids.length&&<p>Nessun reparto con utenze elettriche.</p>}
-     {chosen&&after&&preview&&<><small role="status">Resterebbero spente · {after.join(", ")||"nessuna"}</small>
-      <button type="button" className="course-enrol" data-testid="priority-commit" onClick={()=>{apply(preview);setSelected(null);}}>Prima · {name(chosen)}</button></>}
+     {chosen&&preview&&typeof preview!=="string"&&<><PowerChanges game={game} preview={preview}/>
+      <button type="button" className="course-enrol" data-testid="priority-commit" onClick={()=>{apply(preview);setSelected(null);}}>Conferma · {name(chosen)}</button></>}
      {panel.priorities&&<button type="button" className="course-back" data-testid="priority-reset" onClick={()=>{apply(prioritizeRoom(game,null));setSelected(null);}}>Ripristina automatico</button>}
     </div>}
    </details>:<small>Installa e collega un Quadro consumi per dare la precedenza a un reparto.</small>}

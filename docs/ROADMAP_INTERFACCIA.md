@@ -180,10 +180,22 @@ La prima consegna guidata conserva la precedenza sugli avvisi brevi e aspetta ev
 
 Per ripetere sulla build Pages locale usare `AURELIA_TEST_URL` con `node scripts/campus-news.mjs test-results/news 320 staff`, poi `390 terms` e `1120 quiet` come ultimi due argomenti. La settimana 10 produce sia la consegna che la notizia. Il caso quiet verifica la consegna senza certificato con i suggerimenti disattivati.
 
-## UI3.9 · Verifiche ancora aperte prima di UI4
+## UI3.9 · Blackout, arrivi e smontaggio
 
-- Campus e mappa. Provare la demolizione durante un’attività bloccante, i percorsi alternativi della linea e le porte con molti accessi.
-- Stanze. Verificare la catena del freddo senza energia, un’interruzione con più utenze spente, lo scarico prenotato con poco spazio e i rifornimenti nei reparti avanzati. Controllare nelle schede Info i casi con più linee e scorte insufficienti.
+Un tocco sull’avviso apre l’elenco delle utenze spente con accesso alla centralina e ai reparti. Prima di assegnare una priorità mostrare cosa riparte e cosa si spegne, anche per la cella frigo. Mostrare spazio prenotato e libero prima di un ordine immediato. Usare lo stesso motivo di blocco della demolizione su mappa e scheda. Nessuna modifica alle regole di rete, alla ricezione merci, ai rimborsi o ai salvataggi. Il contatore dei flaconi distingue le scorte già presenti dai posti attivi, anche con capacità a zero. La priorità si applica solo dopo conferma. La riduzione dell’ordine è facoltativa e usa lo spazio disponibile al momento, senza garantire la capienza dei turni successivi.
+
+| Prova | Risultato osservato | Build locale |
+| --- | --- | --- |
+| 6 kW prodotti, 10 richiesti, due utenze spente | Dall’avviso si apre la cella frigo. Prima di confermare si vedono la ripartenza di freezer e allarme, il passaggio da 0 a 18 posti e il lotto che si fermerà. I 5 flaconi restano in scorta | [Rete e cella](art/campus-staff/rete-elettrica.webp) · [Orizzontale](art/campus-staff/rete-orizzontale.webp) |
+| Locale pilota con reattore e lotto in lavorazione | La sezione Struttura spiega il blocco prima dello smontaggio. Il motore dà precedenza al lotto rispetto alla rimozione dell’attrezzatura | [Blocco linea](art/campus-staff/blocco-linea.webp) |
+| 32 API su 37 e 4 prenotate | Riducendo da 2 a 1 arrivano tutte le 4 unità per 26.408 €. Comprandone subito 2 lo scarico viene saltato senza ulteriori addebiti | [Arrivi](art/campus-staff/arrivi.webp) |
+
+Ripetere sulla build Pages locale con `AURELIA_TEST_URL` e `node scripts/campus-grid.mjs test-results/grid 320 power`. Altre coppie di argomenti sono `667 power`, `320 safe` e `390 stock`. Il caso safe verifica anche il blocco dello smontaggio. Le due prove di acquisto confrontano gli addebiti dei materiali nel turno di arrivo, separati dal costo immediato.
+
+## UI3.10 · Verifiche ancora aperte prima di UI4
+
+- Campus e mappa. Provare il gesto Demolisci direttamente sulla mappa con un corso o recupero in corso, i percorsi alternativi della linea e le porte con molti accessi.
+- Stanze. Verificare i rifornimenti nei reparti avanzati e la priorità elettrica con più reparti esclusi e riserva parziale. Controllare nelle schede Info i casi con più linee e scorte insufficienti.
 - Personale. Provare il diario senza un rapporto recente, più stanze dello stesso tipo e il ritorno dal colloquio mirato. Verificare tastiera e nomi lunghi su telefono reale.
 - Finestre condivise. Provare una decisione obbligatoria contemporanea alla prima consegna, lo scorrimento automatico a 4× prima e dopo Radio campus e più eventi a esito incerto. Su telefono fisico provare tastiera e margini del sistema nelle due orientazioni. Nessun input deve raggiungere la mappa attraverso una finestra modale. Ogni azione critica richiede bersaglio raggiungibile, conseguenza esplicita, conferma e prova con saldo reale.
 

@@ -1,3 +1,13 @@
+## 2026-12-28 — UI3.9 · Blackout, arrivi e smontaggio
+
+Base 8d6d888. [UI3.8 #252, build e deploy riusciti](https://github.com/lallievi-cell/aurelia/actions/runs/52326514919). [PR ui/campus-rete-arrivi](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Fcampus-rete-arrivi). Alla ripresa verificare [Pages su main](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml) e le PR aperte.
+
+- [Roadmap e prove](ROADMAP_INTERFACCIA.md#ui39--blackout-arrivi-e-smontaggio) · [Rete](art/campus-staff/rete-elettrica.webp) · [Orizzontale](art/campus-staff/rete-orizzontale.webp) · [Scorte](art/campus-staff/arrivi.webp) · [Smontaggio](art/campus-staff/blocco-linea.webp).
+- AureliaGame.tsx e atelier/CampusPower.tsx aprono dall’avviso una finestra con le utenze escluse per reparto. Condivide la pausa dell’elenco stanze e permette di visitare la stanza o la centralina. RoomOperations.tsx confronta i risultati di powerReport, capOf e productionStatus prima di applicare la priorità e segnala lo spazio già impegnato dagli arrivi. campusPower.css adatta il pannello alle due orientazioni e lascia spazio alla ricevuta durante la consultazione delle scorte.
+- In model.ts roomRemovalBlock unifica i controlli sulla mappa, nella scheda Struttura e nel motore. Con un lotto attivo il primo avviso ora spiega di aspettare. Restano invariati vincoli, rimborsi, scorte, consumi e formato dei salvataggi.
+- Passati 489 test inclusa la regressione sullo smontaggio in scripts/aurelia-engine.test.mjs, ingombri di 99 tipi e 136 varianti, TypeScript, build dev e Pages locali. In Chromium scripts/campus-grid.mjs ha coperto il cambio di priorità e il ritorno in automatico a 320 × 680 e 667 × 375, il blocco da Struttura e gli esiti alternativi dello scarico a 320 e 390 px con controllo del registro di cassa. Passata anche la prova QC di scripts/campus-operations.mjs a 320 px. Suite browser completa affidata alla CI. Telefono fisico da provare.
+- **UI3.10 prima di UI4**. Proseguire con rifornimenti nei reparti avanzati, scheda Info per più linee e scorte insufficienti, percorsi e porte. Restano i casi Staff e finestre condivise elencati nella roadmap e il gesto Demolisci sulla mappa con un servizio occupato. Blender in pausa.
+
 ## 2026-12-28 — UI3.8 · Prima consegna e Radio campus
 
 Base 898b98c. [UI3.7 #251, build e deploy riusciti](https://github.com/lallievi-cell/aurelia/actions/runs/52319113023). [PR ui/campus-notizie-consegne](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Fcampus-notizie-consegne). Alla ripresa verificare [Pages su main](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml) e le PR aperte.

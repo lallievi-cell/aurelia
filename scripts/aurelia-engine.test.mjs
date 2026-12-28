@@ -6170,3 +6170,22 @@ test("UI3.7 · only an impossible saved event can be deferred, without rewards o
  assert.equal(paid.cash,0);assert.equal(paid.pendingDecision,null);
  assert.equal(model.resolveDecision(paid,"filter_swap"),paid);
 });
+
+test("demolition preview and execution agree while an equipped line is occupied",()=>{
+ const {game}=simulator.setupPilot(model.newGame("Portico","sintesi",2));
+ const room=game.rooms.find(r=>r.type==="pilot");
+ assert.match(model.roomRemovalBlock(game,room),/postazioni/);
+ const active=model.tick(model.acceptOffer(game,game.offers[0].id));
+ const line=active.rooms.find(r=>r.id===room.id);
+ const before=structuredClone(active);
+ assert.ok(active.jobs.some(job=>job.roomId===line.id));
+ const reason=model.roomRemovalBlock(active,line);
+ assert.match(reason,/lotto in corso/);
+ assert.equal(model.removeRoom(active,line.id),reason);
+ assert.deepEqual(active,before);
+ const empty=model.removeGear(game,room.id,0);
+ assert.equal(model.roomRemovalBlock(empty,empty.rooms.find(r=>r.id===room.id)),null);
+ const removed=model.removeRoom(empty,room.id);
+ assert.ok(removed.cash>empty.cash);
+ assert.equal(removed.rooms.some(r=>r.id===room.id),false);
+});

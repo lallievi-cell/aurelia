@@ -1640,19 +1640,26 @@ export function placeRoom(g: Game, type: RoomType, c: number, r: number,size?:Ro
   return next;
 }
 
-export function removeRoom(g: Game, id: string) {
-  const next = structuredClone(g) as Game;
-  const room = next.rooms.find((r) => r.id === id);
-  if (!room || room.type === "hq") return g;
-  if (room.type==="classroom"&&next.staff.some(s=>s.course&&s.roomId===id))return "Attendi il rientro del partecipante.";
-  if (room.type==="wellness"&&next.staff.some(s=>s.recovery&&s.roomId===id))return "Attendi il rientro del dipendente dal recupero.";
-  if (room.type==="meeting"&&next.partnership?.status==="active"&&next.partnership.roomId===id)return "Attendi la chiusura della partnership attiva.";
+export function roomRemovalBlock(g:Game,room:Room):string|null {
+  if(room.type==="hq")return "La direzione non può essere rimossa.";
+  if (room.type==="classroom"&&g.staff.some(s=>s.course&&s.roomId===room.id))return "Attendi il rientro del partecipante.";
+  if (room.type==="wellness"&&g.staff.some(s=>s.recovery&&s.roomId===room.id))return "Attendi il rientro del dipendente dal recupero.";
+  if (room.type==="meeting"&&g.partnership?.status==="active"&&g.partnership.roomId===room.id)return "Attendi la chiusura della partnership attiva.";
   if (room.type==="proto"&&room.prototypeStudy&&!room.prototypeStudy.done)return "Attendi la fine del confronto prototipi.";
   if (room.type==="devstudio"&&room.devStudy&&!room.devStudy.done)return "Attendi la fine dell’analisi prodotto.";
-  if (room.slots.some((s) => s.item)) return "Prima togli macchine e arredi.";
+  if(g.jobs.some(j=>j.roomId===room.id))return "C'è un lotto in corso. Attendi che la linea sia libera.";
+  if(room.slots.some(s=>s.item))return "Rimuovi prima le attrezzature dalle postazioni.";
+  return null;
+}
+
+export function removeRoom(g: Game, id: string) {
+  const room = g.rooms.find(r=>r.id===id);
+  if (!room || room.type === "hq") return g;
+  const blocked=roomRemovalBlock(g,room);
+  if(blocked)return blocked;
+  const next = structuredClone(g) as Game;
   if(room.inbound)pushLog(next,"Magazzino rimosso. Scarico annullato senza spese.","info");
   if(room.vacancy)pushLog(next,"Ufficio chiuso, ricerca annullata senza rimborso.","info");
-  if (next.jobs.some((j) => j.roomId === id)) return "C'è un lotto in corso.";
   releaseBookings(next,id);
   for (const r of next.rooms) if (r.reserveTarget === id) r.reserveTarget = null;
   for (const s of next.staff) if (s.roomId === id){
