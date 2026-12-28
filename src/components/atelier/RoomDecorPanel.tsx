@@ -224,7 +224,11 @@ export function RoomDecorPanel({
           type="button"
           className="aurelia-game-btn is-secondary aurelia-btn-compact justify-self-start"
           data-testid="reset-decor-layout"
-          onClick={() => commit(resetRoomDecorLayout(game, room.id))}
+          onClick={() => confirm({
+            title:"Ripristinare tutti gli arredi?",action:"Ripristina",icon:"campus",free:true,amount:0,
+            detail:"Gli arredi a parete e a pavimento torneranno alle posizioni automatiche. Manterrai tutti gli oggetti.",
+            commit:()=>commit(resetRoomDecorLayout(game,room.id))
+          })}
         >
           <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>Ripristina arredi</span>

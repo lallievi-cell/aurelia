@@ -9,6 +9,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Map,
+  Maximize2,
+  Box,
   Minus,
   Move,
   Plus,
@@ -19,7 +21,6 @@ import {
   adjustRoomResize,
   buyRoomDecor,
   decorDef,
-  euro,
   gearDef,
   installGear,
   moveEquipment,
@@ -99,6 +100,8 @@ function frontChevronPoints(
   return `${x},${cz - size} ${x},${cz + size} ${x + tip},${cz}`;
 }
 
+const price = (amount:number) => amount.toLocaleString("it-IT")+" €";
+
 export function EquipmentPlacementHud({
   game,
   room,
@@ -112,6 +115,7 @@ export function EquipmentPlacementHud({
   onDraft: (next: EquipmentMoveDraft | null) => void;
   apply: (v: Game | string) => void;
 }) {
+  const initialPose = useRef(draft.pose);
   const [showPlan, setShowPlan] = useState(false);
   const dragPointer = useRef<number | null>(null);
   const navDoor = campusNavigation(game).doors.get(room.id);
@@ -165,6 +169,7 @@ export function EquipmentPlacementHud({
       <div data-testid="equipment-layout-editor" data-valid={String(!block)}>
         <div className="aurelia-placement-hud-head">
           <div className="aurelia-placement-hud-title">
+            <Box size={21} className="shrink-0 text-cyan-200" aria-hidden/>
             <strong>
               {draft.install ? "Posiziona" : "Sposta"} ·{" "}
               {item ? gearDef(item.defId).name : "Attrezzatura"}
@@ -184,7 +189,7 @@ export function EquipmentPlacementHud({
             }}
           >
             <Map className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>Piantina</span>
+            <span>{showPlan?"Vista 3D":"Piantina"}</span>
           </button>
         </div>
 
@@ -225,8 +230,8 @@ export function EquipmentPlacementHud({
                 y="0"
                 width={width}
                 height={depth}
-                fill="#e4ece0"
-                stroke="#506f63"
+                fill="#e1f4ff"
+                stroke="#337497"
                 strokeWidth=".09"
                 rx=".08"
               />
@@ -238,7 +243,7 @@ export function EquipmentPlacementHud({
                   width={ROOM_TILE_SIZE}
                   height={ROOM_TILE_SIZE}
                   fill="none"
-                  stroke="#a6bba8"
+                  stroke="#98c9e2"
                   strokeWidth=".028"
                 />
               ))}
@@ -249,8 +254,8 @@ export function EquipmentPlacementHud({
                     y={door.minZ}
                     width={door.maxX - door.minX}
                     height={door.maxZ - door.minZ}
-                    fill="#ecd092"
-                    stroke="#b0873c"
+                    fill="#ffdb72"
+                    stroke="#b97615"
                     strokeWidth=".045"
                     rx=".06"
                   />
@@ -273,7 +278,7 @@ export function EquipmentPlacementHud({
                       key={r.id}
                       points={r.route.map((p) => `${p.x},${p.z}`).join(" ")}
                       fill="none"
-                      stroke="#228157"
+                      stroke="#077546"
                       strokeWidth=".065"
                       strokeDasharray=".14 .09"
                       strokeLinecap="round"
@@ -312,16 +317,16 @@ export function EquipmentPlacementHud({
                       width={b.maxX - b.minX}
                       height={b.maxZ - b.minZ}
                       rx=".1"
-                      fill={active ? (block ? "#c95e58" : "#2f9869") : slot.item ? "#688886" : "#f7f4ea"}
+                      fill={active ? (block ? "#f57961" : "#2fe0ba") : slot.item ? "#487ca0" : "#f7f4ea"}
                       fillOpacity={slot.item ? 0.96 : 0.65}
-                      stroke={active ? (block ? "#7d2824" : "#164f36") : "#527268"}
+                      stroke={active ? (block ? "#7d2824" : "#025b55") : "#204768"}
                       strokeWidth={active ? ".075" : ".048"}
                       strokeDasharray={slot.item ? undefined : ".14 .09"}
                     />
                     {slot.item && (
                       <polygon
                         points={frontChevronPoints(p.x, p.z, p.turn, size.width / 2, size.depth / 2)}
-                        fill={active ? (block ? "#9e3430" : "#1b6d49") : "#4f6f68"}
+                        fill={active ? (block ? "#9e3430" : "#005e58") : "#4f6f68"}
                         stroke="#fffdf6"
                         strokeWidth=".028"
                       />
@@ -341,7 +346,7 @@ export function EquipmentPlacementHud({
               })}
             </svg>
             <p className="aurelia-placement-plan-hint">
-              Trascina sulla mappa 3D o sulla piantina · 2 dita sulla mappa per zoom/pan
+              Tocca o trascina · Tratteggio verde = percorso libero
             </p>
           </div>
         )}
@@ -359,7 +364,7 @@ export function EquipmentPlacementHud({
               <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             )}
             <span>
-              {block ?? "Trascina in 3D · 2 dita zoom/pan · postazioni raggiungibili"}
+              {block ?? (showPlan?"Postazioni raggiungibili":"Trascina in 3D · Zoom con due dita")}
             </span>
           </p>
 
@@ -406,6 +411,11 @@ export function EquipmentPlacementHud({
           </div>
 
           <div className="aurelia-placement-actions">
+            <button type="button" className="aurelia-game-btn is-secondary" data-testid="restore-pose"
+              aria-label="Ripristina posizione iniziale" title="Ripristina posizione iniziale"
+              onClick={()=>onDraft({...draft,pose:initialPose.current})}>
+              <RotateCcw size={19} aria-hidden/>
+            </button>
             <button
               type="button"
               className="aurelia-game-btn is-secondary"
@@ -421,7 +431,7 @@ export function EquipmentPlacementHud({
               onClick={confirm}
             >
               {draft.install
-                ? `Acquista · ${euro(gearDef(draft.install.defId).cost)}`
+                ? `Acquista · ${price(gearDef(draft.install.defId).cost)}`
                 : "Conferma"}
             </button>
           </div>
@@ -444,6 +454,7 @@ export function DecorPlacementHud({
   onDraft: (next: DecorMoveDraft | null) => void;
   apply: (v: Game | string) => void;
 }) {
+  const initialPose = useRef(draft.pose);
   const [showPlan, setShowPlan] = useState(false);
   const dragPointer = useRef<number | null>(null);
   const def = decorDef(draft.decorId);
@@ -575,14 +586,14 @@ export function DecorPlacementHud({
             }}
           >
             <Map className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>Piantina</span>
+            <span>{showPlan?"Vista 3D":"Piantina"}</span>
           </button>
         </div>
 
         {showPlan && (
           <div className="aurelia-placement-plan-drawer">
             <svg
-              viewBox={`-.32 -.32 ${width + 0.64} ${depth + 0.64}`}
+              viewBox={isWall ? `-.58 -.58 ${width + 1.16} ${depth + 1.16}` : `-.32 -.32 ${width + 0.64} ${depth + 0.64}`}
               aria-label={isFloor ? "Pianta interattiva degli arredi" : "Pianta delle pareti disponibili"}
               data-testid="decor-layout-plan"
               className={`aurelia-equipment-plan aurelia-decor-plan ${isWall ? "is-wall-mode" : ""}`}
@@ -633,8 +644,8 @@ export function DecorPlacementHud({
                 y="0"
                 width={width}
                 height={depth}
-                fill="#e4ece0"
-                stroke="#506f63"
+                fill="#e1f4ff"
+                stroke="#337497"
                 strokeWidth=".09"
                 rx=".08"
               />
@@ -646,7 +657,7 @@ export function DecorPlacementHud({
                   width={ROOM_TILE_SIZE}
                   height={ROOM_TILE_SIZE}
                   fill="none"
-                  stroke="#a6bba8"
+                  stroke="#98c9e2"
                   strokeWidth=".028"
                 />
               ))}
@@ -657,8 +668,8 @@ export function DecorPlacementHud({
                     y={door.minZ}
                     width={door.maxX - door.minX}
                     height={door.maxZ - door.minZ}
-                    fill="#ecd092"
-                    stroke="#b0873c"
+                    fill="#ffdb72"
+                    stroke="#b97615"
                     strokeWidth=".045"
                     rx=".06"
                   />
@@ -681,7 +692,7 @@ export function DecorPlacementHud({
                       key={r.id}
                       points={r.route.map((p) => `${p.x},${p.z}`).join(" ")}
                       fill="none"
-                      stroke="#228157"
+                      stroke="#077546"
                       strokeWidth=".06"
                       strokeDasharray=".14 .09"
                       strokeLinecap="round"
@@ -718,9 +729,9 @@ export function DecorPlacementHud({
                       width={b.maxX - b.minX}
                       height={b.maxZ - b.minZ}
                       rx=".09"
-                      fill={slot.item ? "#688886" : "#f7f4ea"}
+                      fill={slot.item ? "#487ca0" : "#f7f4ea"}
                       fillOpacity={slot.item ? 0.9 : 0.6}
-                      stroke="#527268"
+                      stroke="#204768"
                       strokeWidth=".04"
                       strokeDasharray={slot.item ? undefined : ".14 .09"}
                     />
@@ -760,9 +771,9 @@ export function DecorPlacementHud({
                     width={activeBounds.maxX - activeBounds.minX}
                     height={activeBounds.maxZ - activeBounds.minZ}
                     rx=".07"
-                    fill={block ? "#c95e58" : "#2f9869"}
+                    fill={block ? "#f57961" : "#2fe0ba"}
                     fillOpacity=".95"
-                    stroke={block ? "#7d2824" : "#164f36"}
+                    stroke={block ? "#7d2824" : "#025b55"}
                     strokeWidth=".06"
                   />
                   <polygon
@@ -773,7 +784,7 @@ export function DecorPlacementHud({
                       floorSize.width / 2,
                       floorSize.depth / 2,
                     )}
-                    fill={block ? "#9e3430" : "#1b6d49"}
+                    fill={block ? "#9e3430" : "#005e58"}
                     stroke="#fffdf6"
                     strokeWidth=".025"
                   />
@@ -781,10 +792,10 @@ export function DecorPlacementHud({
               )}
               {isWall && (
                 <g>
-                  <text x={width / 2} y={-0.12} fontSize=".22" fontWeight="800" textAnchor="middle" fill="#3b5a50">N</text>
-                  <text x={width / 2} y={depth + 0.24} fontSize=".22" fontWeight="800" textAnchor="middle" fill="#3b5a50">S</text>
-                  <text x={-0.17} y={depth / 2 + 0.07} fontSize=".22" fontWeight="800" textAnchor="middle" fill="#3b5a50">O</text>
-                  <text x={width + 0.17} y={depth / 2 + 0.07} fontSize=".22" fontWeight="800" textAnchor="middle" fill="#3b5a50">E</text>
+                  <text x={width / 2} y={-0.3} fontSize=".22" fontWeight="800" textAnchor="middle" fill="#173e55">N</text>
+                  <text x={width / 2} y={depth + 0.49} fontSize=".22" fontWeight="800" textAnchor="middle" fill="#173e55">S</text>
+                  <text x={-0.39} y={depth / 2 + 0.07} fontSize=".22" fontWeight="800" textAnchor="middle" fill="#173e55">O</text>
+                  <text x={width + 0.39} y={depth / 2 + 0.07} fontSize=".22" fontWeight="800" textAnchor="middle" fill="#173e55">E</text>
                   {wallOptions.map((c) => {
                     const cx =
                       c.side === "N" || c.side === "S"
@@ -816,12 +827,12 @@ export function DecorPlacementHud({
                           cx={cx}
                           cy={cz}
                           r={selected ? ".22" : ".17"}
-                          fill={selected ? "#2f9869" : c.occupied ? "#d1a36b" : "#89c9aa"}
+                          fill={selected ? "#2fe0ba" : c.occupied ? "#d1a36b" : "#50d9ac"}
                           stroke={selected ? "#fffdf6" : c.occupied ? "#7f5524" : "#245743"}
                           strokeWidth={selected ? ".06" : ".04"}
                         />
                         {selected && (
-                          <circle cx={cx} cy={cz} r=".29" fill="none" stroke="#1b6d49" strokeWidth=".035" />
+                          <circle cx={cx} cy={cz} r=".29" fill="none" stroke="#005e58" strokeWidth=".035" />
                         )}
                       </g>
                     );
@@ -831,7 +842,7 @@ export function DecorPlacementHud({
             </svg>
             <p className="aurelia-placement-plan-hint">
               {isFloor
-                ? "Trascina col dito in 3D o sulla piantina"
+                ? "Tocca o trascina · Tratteggio verde = percorso libero"
                 : "Tocca un punto verde o usa i tasti parete qui sotto"}
             </p>
           </div>
@@ -852,8 +863,8 @@ export function DecorPlacementHud({
             <span>
               {block ??
                 (isFloor
-                  ? "Trascina in 3D · 2 dita zoom/pan · percorsi liberi"
-                  : "Tocca vicino a una parete in 3D o scegli qui sotto")}
+                  ? (showPlan?"Percorsi liberi":"Trascina in 3D · Zoom con due dita")
+                  : (showPlan?"Scegli parete e posizione":"Tocca una parete in 3D o scegli qui sotto"))}
             </span>
           </p>
 
@@ -954,6 +965,11 @@ export function DecorPlacementHud({
           )}
 
           <div className="aurelia-placement-actions">
+            <button type="button" className="aurelia-game-btn is-secondary" data-testid="restore-pose"
+              aria-label="Ripristina posizione iniziale" title="Ripristina posizione iniziale"
+              onClick={()=>onDraft({...draft,pose:initialPose.current})}>
+              <RotateCcw size={19} aria-hidden/>
+            </button>
             <button
               type="button"
               className="aurelia-game-btn is-secondary"
@@ -968,7 +984,7 @@ export function DecorPlacementHud({
               disabled={!!block}
               onClick={confirm}
             >
-              {draft.buy ? `Acquista · ${euro(def.cost)}` : "Conferma"}
+              {draft.buy ? `Acquista · ${price(def.cost)}` : "Conferma"}
             </button>
           </div>
         </div>
@@ -1010,10 +1026,11 @@ export function RoomResizeHud({
       <div data-testid="room-resize-editor">
         <div className="aurelia-placement-hud-head">
           <div className="aurelia-placement-hud-title">
-            <strong>Ridimensiona · {roomDef(room.type).name}</strong>
+            <Maximize2 size={20} aria-hidden className="shrink-0 text-cyan-200"/>
+            <strong>{roomDef(room.type).name} · {room.w}×{room.h}{changed&&<span className="inline-block"> → {target.w}×{target.h}</span>}</strong>
           </div>
           <span className="aurelia-placement-pose-badge">
-            {target.w}×{target.h} · {euro(quote.cost)}
+            {!changed?"Perimetro":quote.block?"Bloccato":quote.cost?price(quote.cost):"Nessun rimborso"}
           </span>
         </div>
 
@@ -1031,7 +1048,10 @@ export function RoomResizeHud({
             <span>
               {changed && quote.block
                 ? quote.block
-                : `${quote.stations} postazioni · trascina i bordi 3D o usa N/S/O/E`}
+                : changed
+                  ? [quote.added ? "+"+quote.added : null, quote.removed ? "−"+quote.removed : null]
+                      .filter(Boolean).join(" / ")+" caselle · "+quote.stations+" postazioni · Base "+price(quote.upkeep)+"/sett."
+                  : "Trascina i bordi in 3D o regola un lato qui sotto"}
             </span>
           </p>
 
@@ -1048,15 +1068,17 @@ export function RoomResizeHud({
                 <button
                   type="button"
                   aria-label={`Riduci ${label}`}
+                  disabled={adjustRoomResize(game,room,target,edge,-1)===target}
                   data-testid={`resize-${edge}-minus`}
                   onClick={() => adjust(edge, -1)}
                 >
                   <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
-                <span>{short}</span>
+                <span title={label}>{short}</span>
                 <button
                   type="button"
                   aria-label={`Estendi ${label}`}
+                  disabled={adjustRoomResize(game,room,target,edge,1)===target}
                   data-testid={`resize-${edge}-plus`}
                   onClick={() => adjust(edge, 1)}
                 >
@@ -1070,10 +1092,10 @@ export function RoomResizeHud({
             <button
               type="button"
               className="aurelia-game-btn is-secondary aurelia-btn-compact"
+              aria-label="Ripristina" title="Ripristina" disabled={!changed}
               onClick={() => onDraft({ roomId: room.id, target: original })}
             >
-              <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Ripristina</span>
+              <RotateCcw size={19} aria-hidden />
             </button>
             <button
               type="button"
@@ -1096,7 +1118,7 @@ export function RoomResizeHud({
                 }
               }}
             >
-              Conferma
+              {quote.cost&&!quote.block?"Paga e conferma":"Conferma"}
             </button>
           </div>
         </div>
@@ -1131,7 +1153,7 @@ export function RoomMoveHud({
         <div className="aurelia-placement-hud-body">
           <div className="aurelia-placement-actions">
             <span className="aurelia-room-move-hint">
-              Tocca una casella libera sulla mappa 3D · 2 dita per zoom/pan
+              Scegli una casella. Verifica i collegamenti prima di confermare.
             </span>
             <button
               type="button"

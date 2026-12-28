@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { setRoomDoor,type Game,type Room } from "@/tycoon/model";
 import { campusNavigation,doorCandidates,doorPreferenceOf,doorRoute,cellKey,type DoorPreference,type Door } from "@/tycoon/engine/navigation";
-import { AtelierCommand } from "./Atelier";
+import { DoorOpen, Route, RotateCcw, Check } from "lucide-react";
 import "./roomDoorEditor.css";
 
 const sideName={N:"Nord",E:"Est",S:"Sud",W:"Ovest"} as const;
@@ -10,7 +10,7 @@ export function RoomDoorEditor({game,room,apply}:{game:Game;room:Room;apply:(g:G
  const nav=campusNavigation(game),active=nav.doors.get(room.id),hq=game.rooms.find(r=>r.type==="hq");
  const options=doorCandidates(game,room).filter(d=>nav.reachable.has(cellKey(d.outside))).map(d=>({door:d,pref:doorPreferenceOf(room,d)}));
  const [selected,setSelected]=useState<string|null>(null);
- const chosen=options.find(x=>key(x.pref)===selected);
+
  const activeKey=active?key(doorPreferenceOf(room,active)):null;
  const preference=room.doorPreference;
  const fallback=!!preference&&activeKey!==key(preference);
@@ -20,28 +20,63 @@ export function RoomDoorEditor({game,room,apply}:{game:Game;room:Room;apply:(g:G
   const route=doorRoute({...nav,doors},hq.id,room.id);
   return route.length?route.length-1:null;
  };
- const unit=36,margin=26,w=room.w*unit,h=room.h*unit;
- const mark=(door:Door)=>{
-  const x=margin+(door.inside.c-room.c+.5)*unit,y=margin+(door.inside.r-room.r+.5)*unit;
-  return {x:door.side==="W"?margin:door.side==="E"?margin+w:x,y:door.side==="N"?margin:door.side==="S"?margin+h:y};
+ const chosen=options.find(x=>key(x.pref)===selected);
+ const preview=chosen?.door??active;
+ const current=active?distance(active):null;
+ const steps=preview?distance(preview):null;
+ const delta=current!==null&&steps!==null?steps-current:null;
+ const different=chosen&&key(chosen.pref)!==activeKey;
+ const canPin=chosen&&(!preference||key(preference)!==key(chosen.pref));
+ const unit=40,margin=22,w=room.w*unit,h=room.h*unit;
+ const label=(p:DoorPreference)=>sideName[p.side]+" "+(p.offset+1);
+ const select=(pref:DoorPreference)=>setSelected(key(pref));
+ const save=(value:DoorPreference|null)=>{
+  const result=setRoomDoor(game,room.id,value);
+  apply(result);
+  if(typeof result!=="string")setSelected(null);
  };
  return <section className="aurelia-door-editor" data-testid="room-door-editor" data-active={activeKey??""}>
-  <header><span>ACCESSI E COLLEGAMENTI</span><strong>Ingresso della stanza</strong><small>Seleziona un ingresso raggiungibile. Le modifiche sono gratuite.</small></header>
-  <svg className="aurelia-door-plan" viewBox={`0 0 ${w+margin*2} ${h+margin*2}`} role="img" aria-label="Pianta della stanza, porte numerate e corridoi accessibili">
-   <rect x={margin} y={margin} width={w} height={h} fill="#e2e8d9" stroke="#688374" strokeWidth="2"/>
-   {Array.from({length:room.w*room.h},(_,i)=><rect key={i} x={margin+(i%room.w)*unit} y={margin+Math.floor(i/room.w)*unit} width={unit} height={unit} fill="none" stroke="#9aafa0" strokeWidth=".7"/>)}
-   {options.map(({door,pref},i)=>{
-    const p=mark(door),active=activeKey===key(pref),preview=selected===key(pref);
-    return <g key={key(pref)} style={{cursor:"pointer"}} onClick={()=>setSelected(key(pref))}><circle cx={p.x} cy={p.y} r="16" fill="transparent"/><circle cx={p.x} cy={p.y} r="11" fill={preview?"#e6c17b":active?"#34795b":"#c5d5c3"} stroke={preview?"#89632f":"#496b56"} strokeWidth={preview?2:1.5}/><text x={p.x} y={p.y+4} textAnchor="middle" fontSize="11" fontWeight="bold" fill={active&&!preview?"#fff":"#203b30"} pointerEvents="none">{i+1}</text></g>;
-   })}
-   <text x="8" y="13" fill="#62766a" fontSize="10" fontWeight="bold">N ↑</text>
-  </svg>
-  <div className="aurelia-door-options" role="group" aria-label="Ingressi collegati">
-   {options.map(({door,pref},i)=><button type="button" key={key(pref)} data-testid={"door-option-"+pref.side+"-"+pref.offset} data-active={String(activeKey===key(pref))} aria-pressed={selected===key(pref)} onClick={()=>setSelected(key(pref))}><b>{i+1}</b><span>{sideName[pref.side]} · {pref.offset+1}<small>{distance(door)??"—"} tratti dalla direzione{activeKey===key(pref)?" · Attuale":""}</small></span></button>)}
+  <header><DoorOpen aria-hidden size={24}/><strong>Ingresso</strong>
+    <span>{fallback?"Alternativo":preference?"Manuale":"Automatico"}</span>
+  </header>
+  {options.length>0?<><div className="door-chart">
+   <svg className="aurelia-door-plan" viewBox={`0 0 ${w+margin*2} ${h+margin*2}`} role="img" aria-label="Pianta con porte numerate, nord in alto">
+    <rect x={margin} y={margin+4} width={w} height={h} rx="5" fill="#0b334f"/>
+    <rect x={margin} y={margin} width={w} height={h} rx="4" fill="#e9faff" stroke="#96d5ef" strokeWidth="4"/>
+    {Array.from({length:room.w*room.h},(_,i)=><rect key={i} x={margin+(i%room.w)*unit+1} y={margin+Math.floor(i/room.w)*unit+1} width={unit-2} height={unit-2} rx="3" fill="#badff0" />)}
+    <text x="7" y="13" fill="#dcfaff" fontSize="10" fontWeight="bold">N ↑</text>
+    {options.map(({door,pref},i)=>{
+      const x=margin+(door.inside.c-room.c+.5)*unit,y=margin+(door.inside.r-room.r+.5)*unit;
+      const isActive=activeKey===key(pref),picked=selected===key(pref);
+      const cx=pref.side==="W"?margin-4:pref.side==="E"?margin+w+4:x;
+      const cy=pref.side==="N"?margin-4:pref.side==="S"?margin+h+4:y;
+      const color=picked?"#ffcd48":isActive?"#44ecc3":"#f5fcff";
+      return <g key={key(pref)} style={{cursor:"pointer"}} onClick={()=>select(pref)}>
+       <path d={`M${x} ${y} L${cx} ${cy}`} stroke="#4588af" strokeWidth="14" strokeLinecap="round"/>
+       <path d={`M${x} ${y} L${cx} ${cy}`} stroke={color} strokeWidth="9" strokeLinecap="round"/>
+       <circle cx={cx} cy={cy} r="19" fill="transparent"/>
+       <circle cx={cx} cy={cy} r="13" fill={color} stroke="#0a3854" strokeWidth="2"/>
+       <text x={cx} y={cy+5} textAnchor="middle" fontSize="14" fontWeight="1000" fill="#123d56" pointerEvents="none">{i+1}</text>
+      </g>;
+    })}
+   </svg>
+   <div role="status" data-testid="door-distance"><Route size={22} aria-hidden/>Dalla Direzione
+    <strong>{steps===null?"—":steps+" "+(steps===1?"tratto":"tratti")}</strong>
+    {different&&delta!==null?<b>{delta===0?"Stessa distanza":(delta>0?"+":"")+delta+" "+(Math.abs(delta)===1?"tratto":"tratti")}</b>
+      :<small>{active?"In uso · "+label(doorPreferenceOf(room,active)):"Scegli una porta"}</small>}
+   </div>
   </div>
-  {!options.length&&<p role="status">Nessun ingresso collegato. Costruisci prima un corridoio.</p>}
-  {fallback&&<p role="status">L'ingresso preferito non è raggiungibile. Il campus usa un accesso alternativo, se disponibile.</p>}
-  <AtelierCommand variant="primary" data-testid="confirm-room-door" disabled={!chosen||key(chosen.pref)===key(preference??{side:"N",offset:-1})} onClick={()=>{if(chosen){apply(setRoomDoor(game,room.id,chosen.pref));setSelected(null);}}}>Conferma ingresso</AtelierCommand>
-  {preference&&<AtelierCommand data-testid="reset-room-door" onClick={()=>{apply(setRoomDoor(game,room.id,null));setSelected(null);}}>Ingresso automatico</AtelierCommand>}
+  <div className="aurelia-door-options" role="group" aria-label="Ingressi collegati">
+   {options.map(({pref},i)=><button type="button" key={key(pref)} data-testid={"door-option-"+pref.side+"-"+pref.offset} data-active={String(activeKey===key(pref))} aria-pressed={selected===key(pref)} onClick={()=>select(pref)}>
+    <b>{i+1}</b>{label(pref)}{activeKey===key(pref)&&<Check size={16} aria-label="In uso"/>}
+   </button>)}
+  </div></>:<p role="status">Nessun ingresso collegato. Costruisci prima un corridoio.</p>}
+  {fallback&&<p role="status">La porta scelta non è raggiungibile. Il campus cerca un accesso alternativo.</p>}
+  <div className="door-save">
+   {preference&&<button type="button" data-testid="reset-room-door" onClick={()=>save(null)}><RotateCcw size={16} aria-hidden/>Automatico</button>}
+   {options.length>0&&<button type="button" data-testid="confirm-room-door" disabled={!canPin} onClick={()=>chosen&&save(chosen.pref)}>
+    {canPin?"Conferma · "+label(chosen.pref):chosen?"Ingresso scelto":"Scegli una porta"}
+   </button>}
+  </div>
  </section>;
 }

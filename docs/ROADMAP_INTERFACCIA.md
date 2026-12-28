@@ -116,10 +116,24 @@ Le immagini vengono dalla build Pages locale. Con anteprima Vite in esecuzione i
 
 La prova usa un salvataggio sintetico con il primo lotto consegnato e traguardi ancora da incassare. I premi mostrati nelle immagini dipendono dalla partita. Il lotto Logistica costa 120.000 €. La posa costa 8.000 € per casella. Demolire un tratto pagato restituisce 4.000 €, un tratto gratuito non produce rimborso. La prova isola il QC, lo riconnette, posa due caselle in una volta, ricarica e verifica che la pausa temporanea della conferma rispetti lo stato del tempo di gioco. Usare `node scripts/campus-construction.mjs` con AURELIA_TEST_URL e CHROMIUM_PATH sul bundle Pages.
 
-## UI3.4 · Verifiche ancora aperte prima di UI4
+## UI3.4 · Struttura e pianta degli interni
 
-- Campus e mappa. Verificare anche la demolizione di una stanza confermata con personale e arredi, i percorsi alternativi della linea e la gestione delle risorse in condizioni di guasto.
-- Stanze. Provare porte, allargamento e riduzione, arredi a parete, pianta, rotazione, spostamento, reset e vendita. Visitare Direzione, spogliatoio, scorte automatiche del magazzino, servizi energetici, laboratorio di ricerca, linee avanzate e layout esteso QC. Controllare indicatori di guasto, blocchi, collegamenti e rifornimenti.
+28 dicembre 2026. Si entra da Campus → stanza → Struttura. Anche Staff → dipendente → stanza assegnata porta allo stesso pannello. Scelta e conferma rimangono separate. Si conservano i vincoli del simulatore e i salvataggi esistenti.
+
+| Percorso | Cosa controllare |
+| --- | --- |
+| [Ingresso e perimetro](art/campus-staff/struttura.webp) | Il verde indica la porta in uso, l'oro quella in prova. Toccare il numero o il pulsante corrispondente e confrontare il percorso dalla Direzione, misurato in tratti fra gli accessi esterni. Confermare, poi ripristinare Automatico. Il cambio è gratuito. In Direzione l'ingresso rimane fisso. |
+| Ridimensiona | Pilota e QC nel campus esteso. Trascinare un bordo o usare i pulsanti dei quattro lati. Il preventivo mostra le dimensioni, la spesa esatta, la manutenzione base e le postazioni. Il QC arredato della prova parte da 2×2. A ovest c'è un corridoio che blocca i lavori. A est si passa a 3×2 per 22.500 €. Ritornare a 2×2 non dà rimborsi. |
+| [Sposta e smonta](art/campus-staff/trasloco.webp) | Toccare una destinazione, verificare gli effetti sui collegamenti e annullare il preventivo. Il secondo tocco deve aprire un nuovo preventivo. Confermare conserva gli arredi. Annulla sul pannello di spostamento riapre Struttura. Prima di smontare vendere le macchine. La conferma riepiloga personale coinvolto, rimborso comprensivo di decori e saldo. |
+| [Piantina](art/campus-staff/piantina.webp) | Da Decoro e Operativa aprire Sposta, poi Piantina. Provare le pareti e i punti disponibili oppure le frecce e la rotazione per il pavimento. La freccia curva ripristina la posizione iniziale della sola bozza. Ripristina arredi richiede conferma e riporta tutti i decori alla disposizione automatica. |
+| [Touch e orientamento](art/campus-staff/pianta-mobile.webp) | La larghezza del pannello determina il numero di comandi per riga. In orizzontale sui telefoni bassi la pianta si affianca ai comandi. Sui telefoni piccoli i controlli della mappa coperti dalla pianta ricompaiono con Vista 3D. |
+
+I test usano partite sintetiche del laboratorio QC. Le immagini documentano la build locale durante lo sviluppo. Nelle conferme la dicitura sui collegamenti e sul personale è stata poi abbreviata. Restano da verificare su telefono reale la precisione del trascinamento, le pareti con molti punti, i casi con porte alternative e le aree riservate ai gesti di sistema. Non dedurre prestazioni su Android dall'emulazione.
+
+## UI3.5 · Verifiche ancora aperte prima di UI4
+
+- Campus e mappa. Verificare anche la demolizione durante un'attività bloccante, i percorsi alternativi della linea e la gestione delle risorse in condizioni di guasto.
+- Stanze. Estendere le prove agli interni più grandi. Visitare Direzione, spogliatoio, scorte automatiche del magazzino, servizi energetici, laboratorio di ricerca, linee avanzate e layout esteso QC. Controllare indicatori di guasto, blocchi, collegamenti e rifornimenti.
 - Personale. Verificare promozione, locali comuni pieni e visite. Controllare le conferme con pochi fondi, la mancanza di posti in Direzione e la posizione di scorrimento su una squadra numerosa.
 - Finestre condivise. Provare i diversi eventi, notizie, avanzamento, avvisi economici, insolvenza e ritorno al menu. Su telefono fisico provare tastiera e margini del sistema nelle due orientazioni. Nessun input deve raggiungere la mappa attraverso una finestra modale. Ogni azione critica richiede bersaglio raggiungibile, conseguenza esplicita, conferma e prova con saldo reale.
 
@@ -144,6 +158,9 @@ node scripts/campus-rooms.mjs test-results/campus-rooms
 node scripts/campus-staff.mjs test-results/campus-staff
 node scripts/campus-interiors.mjs test-results/campus-interiors
 node scripts/campus-interiors.mjs test-results/campus-event 390 event
+node scripts/campus-layout-tools.mjs test-results/campus-layout
+node scripts/campus-layout-tools.mjs test-results/campus-move 390 move
+node scripts/campus-layout-tools.mjs test-results/campus-rotation 320 plan
 node scripts/aurelia-browser-smoke.mjs
 AURELIA_EXPANDED=1 node scripts/aurelia-browser-smoke.mjs
 ```

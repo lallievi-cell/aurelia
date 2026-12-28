@@ -1,3 +1,12 @@
+## 2026-12-28 — UI3.4 · Struttura e pianta degli interni
+
+Base 55aa06c. [UI3.3 #247 pubblicata, build e deploy riusciti](https://github.com/lallievi-cell/aurelia/actions/runs/52225062167). [PR ui/campus-interni-pianta](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Fcampus-interni-pianta). Alla ripresa verificare [Pages su main](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml) e le PR aperte.
+
+- [Roadmap e prove](ROADMAP_INTERFACCIA.md#ui34--struttura-e-pianta-degli-interni) · [Porte e costi](art/campus-staff/struttura.webp) · [Spostamento e demolizione](art/campus-staff/trasloco.webp) · [Pianta](art/campus-staff/piantina.webp) · [Rotazione del telefono](art/campus-staff/pianta-mobile.webp).
+- In AureliaGame la scheda Struttura apre direttamente il ridimensionamento in MapPlacementHud. RoomDoorEditor confronta i tratti di corridoio dalla Direzione. CampusConfirm mostra gli effetti dello spostamento e RoomDecorPanel richiede conferma per il ripristino collettivo. In threeCampus la mappa mantiene la modalità spostamento mentre si valuta la destinazione. Azzerare movingRoomId al primo tocco impedirebbe il secondo tentativo dopo Annulla. Stili in roomDoorEditor.css e mapPlacementHud.css. Nessuna modifica a salvataggi, costi e regole di simulazione.
+- Passati 486 test, controllo ingombri di 99 tipi e 136 varianti, TypeScript, build dev e Pages locali. scripts/campus-layout-tools.mjs usa Chromium con touch emulato a 320×680, 390×844, 667×375 e mouse a 1366×768. Modalità move provata a 390 px con due tocchi sul canvas separati da Annulla. Modalità plan provata a 320 px con cambio di orientamento a 667 px dopo l'ultima correzione della camera. Il percorso browser completo di regressione resta affidato alla CI. Telefono fisico da provare.
+- **UI3.5 prima di UI4**. Visitare Direzione, spogliatoio, scorte automatiche, energia, ricerca, linee avanzate e QC esteso, inclusi i blocchi. Seguire poi le prove residue su Staff, finestre condivise ed eventi indicate nella roadmap. UI4 e Blender restano in pausa.
+
 ## 2026-12-28 — UI3.3 · Strumenti, terreni e corridoi
 
 Base 696b26e. [UI3.2 #246 pubblicata, build e deploy riusciti](https://github.com/lallievi-cell/aurelia/actions/runs/52179913161). [PR ui/campus-terreni-corridoi](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Fcampus-terreni-corridoi). Alla ripresa verificare [Pages su main](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml) e le PR aperte.
