@@ -85,6 +85,7 @@ try{
      await id("installed-gear-"+index).waitFor();
    }
    await dossier();
+   await id("profile-career").click();
    const offer=id("personnel-dossier").getByTestId("course-offer");
    await offer.scrollIntoViewIfNeeded();
    assert.match(await offer.innerText(),/senza personale/);

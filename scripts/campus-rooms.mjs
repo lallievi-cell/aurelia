@@ -145,6 +145,7 @@ async function check(width,height){
       await staff.waitFor();
       if(await staff.getAttribute("data-view")==="deck")await tap("personnel-management");
       await press(item("hire-qa").first());
+      await page.getByTestId("confirm-campus-action").click();
       await tap("campus-next-action");
       await press(item("assign-qa").first());
       const game=await read();

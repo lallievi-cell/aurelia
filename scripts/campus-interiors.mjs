@@ -78,6 +78,7 @@ async function check(width,height){
      assert.match(await id("crew-filter").locator("summary").innerText(),/Qualità/);
      await snap("hiring");
      await press(id("hire-qa").first());
+     await page.getByTestId("confirm-campus-action").click();
      assert.ok(person(await read()));
      await tap("campus-next-action");
      await press(id("assign-qa").first());

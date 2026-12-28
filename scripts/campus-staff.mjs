@@ -81,6 +81,7 @@ async function check(width,height){
      assert.equal(await id("staff-console").getAttribute("data-room"),qc.id);
    }
    await tap("staff-hire-"+qa.id);
+   await page.getByTestId("confirm-campus-action").click();
    const hired=await read();
    assert.equal(person(hired).roomId,null);
    assert.equal(hired.cash,seed.cash-model.hireCost(qa.skill));

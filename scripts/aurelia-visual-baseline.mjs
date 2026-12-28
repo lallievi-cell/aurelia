@@ -183,6 +183,7 @@ async function run(profile){
     await next();
     await staffManagement();
     await page.getByTestId("hire-qa").first().click();
+    await page.getByTestId("confirm-campus-action").click();
     await assign("qc","qa");
     await capture(page,result,"02-furnished-inspector");
     const focusBefore=await stats();

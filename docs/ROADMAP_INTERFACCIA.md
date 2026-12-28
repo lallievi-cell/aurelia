@@ -145,11 +145,24 @@ Aprire **Campus → Strumenti → Stanze**. Il tempo si ferma mentre si consulta
 
 Le immagini sono catture Chromium di partite di prova durante lo sviluppo a 320 e 390 px. Lo script controlla anche lo stato salvato, gli ingombri orizzontali e la destinazione della camera. Il pannello servizi riusa le funzioni del simulatore e non aggiunge passaggi obbligatori.
 
-## UI3.6 · Verifiche ancora aperte prima di UI4
+## UI3.6 · Squadra, carriera e spazi comuni
+
+Da **Staff → dipendente** si passa fra Attività e Carriera. Il mirino inquadra il personaggio. Le conferme sospendono la simulazione e mostrano il costo esatto e il saldo previsto. Assumere e assegnare rimangono due azioni separate. Nessuna modifica alle regole o ai salvataggi.
+
+| Percorso e prova locale | Controllo in partita |
+| --- | --- |
+| [Carriera](art/campus-staff/carriera-staff.webp) | Scorrere fino all’ultima persona della squadra, aprire Carriera e tornare alla stessa posizione. Nello scenario career annullare, poi confermare la formazione immediata al livello 5. Confrontare con xp, dove una settimana di lavoro sblocca la specializzazione e ne mostra l’effetto. |
+| [Assunzioni](art/campus-staff/assunzioni-staff.webp) | Selezionare due profili, confrontare stipendio e cassa dopo l’ingresso. Chiudere la conferma con Esc e controllare il saldo. Confermare una sola assunzione e verificare il blocco del secondo candidato a 13/13. |
+| [Fondi e Direzione](art/campus-staff/limiti-staff.webp) | Con 1.200 € in cassa leggere quanti euro mancano per assumere e formare. Con sette dipendenti e Direzione al livello 1 aprire l’ufficio dal confronto e raggiungere Sviluppo. |
+| [Diario pause](art/campus-staff/diario-pause.webp) | In Benessere, confrontare posti attuali e visite registrate nella settimana. Nella partita di prova due persone cercano una poltrona. Aprire il rapporto, verificare una visita e una richiesta senza posto, poi entrare nella Sala relax. Le percentuali indicano quote di turno, non energia recuperata. |
+
+Le immagini sono catture Chromium di partite predisposte durante lo sviluppo. I percorsi da stanza, confronto, Gestione e colloquio mirato usano la stessa conferma. Per i test che assumono con un pulsante, attendere la finestra e confermare con `confirm-campus-action` prima di controllare l’organico.
+
+## UI3.7 · Verifiche ancora aperte prima di UI4
 
 - Campus e mappa. Provare la demolizione durante un’attività bloccante, i percorsi alternativi della linea e le porte con molti accessi.
 - Stanze. Verificare la catena del freddo senza energia, un’interruzione con più utenze spente, lo scarico prenotato con poco spazio e i rifornimenti nei reparti avanzati. Controllare nelle schede Info i casi con più linee e scorte insufficienti.
-- Personale. Verificare promozione, locali comuni pieni e visite. Controllare le conferme con pochi fondi, la mancanza di posti in Direzione e la posizione di scorrimento su una squadra numerosa.
+- Personale. Provare il diario senza un rapporto recente, più stanze dello stesso tipo e il ritorno dal colloquio mirato. Verificare tastiera e nomi lunghi su telefono reale.
 - Finestre condivise. Provare i diversi eventi, notizie, avanzamento, avvisi economici, insolvenza e ritorno al menu. Su telefono fisico provare tastiera e margini del sistema nelle due orientazioni. Nessun input deve raggiungere la mappa attraverso una finestra modale. Ogni azione critica richiede bersaglio raggiungibile, conseguenza esplicita, conferma e prova con saldo reale.
 
 ## Interventi successivi proposti
@@ -182,6 +195,14 @@ node scripts/campus-operations.mjs test-results/ops 320 access
 node scripts/campus-operations.mjs test-results/ops 667 access
 node scripts/campus-operations.mjs test-results/ops 390 qc
 node scripts/campus-operations.mjs test-results/ops 1366 directory
+node scripts/staff-decisions.mjs test-results/staff-career 390 career
+node scripts/staff-decisions.mjs test-results/staff-career 320 career
+node scripts/staff-decisions.mjs test-results/staff-xp 390 xp
+node scripts/staff-decisions.mjs test-results/staff-poor 320 poor
+node scripts/staff-decisions.mjs test-results/staff-full 320 full
+node scripts/staff-decisions.mjs test-results/staff-full 390 full
+node scripts/staff-decisions.mjs test-results/staff-full 1366 full
+node scripts/staff-decisions.mjs test-results/staff-rest 667 rest
 node scripts/aurelia-browser-smoke.mjs
 AURELIA_EXPANDED=1 node scripts/aurelia-browser-smoke.mjs
 ```
