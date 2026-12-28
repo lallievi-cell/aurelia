@@ -1,0 +1,90 @@
+/* UI4.2 · Shared by the board drawer and the management lanes. */
+.campus-hud.aurelia-shell {
+ & .dispatch-desk,& .dispatch-management{font:750 14px/1.26 var(--game-type);color:var(--sea);overflow-wrap:anywhere;min-width:0}
+ & .dispatch-pair{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:7px;min-width:0}
+ & .dispatch-ticket{
+    background:linear-gradient(#e0f6ff,white 55%);border:2px solid #97c1d5;border-radius:17px;
+    display:grid;grid-template-rows:auto auto auto auto 1fr;min-width:0;text-align:center;padding:6px;gap:3px;
+    box-shadow:inset 0 2px white,0 3px #12436121;
+    &:first-child{border-color:#eaa333;background:linear-gradient(#ffeaab,white 55%)}
+    & label{font-size:12px;font-weight:1000;min-width:0}
+    & select,& label strong{width:100%;display:block;min-width:0;font:1000 16px var(--game-type);border-radius:11px;padding:3px;margin-top:3px;text-overflow:ellipsis;text-align:center;border-color:#94bad0}
+    & small{display:block;font:800 12px/1.18 var(--game-type)}
+    & strong{font:1000 16px/1.2 var(--game-type)}
+    & [data-late=true]{color:#a9351a}
+    &>div{margin-top:3px;background:#fff0d9;color:#864116;border-radius:11px;display:grid;gap:3px;padding:6px 3px;align-content:start}
+    &[data-start=true]>div{background:#d6f7ec;color:#0b5b54}
+    &>div strong,& b{font:1000 13px/1.15 var(--game-type)}
+ }
+ & .dispatch-choice{display:grid;gap:6px}
+ & .dispatch-preview{background:#e2f2ff;color:#14486a;border-left:4px solid #3697cd;border-radius:9px;padding:7px 9px;font:900 13px/1.25 var(--game-type)}
+ & .dispatch-desk{
+   & .aurelia-dispatch-intro{padding:5px 9px}
+   & .aurelia-dispatch-secondary{border-radius:14px;background:linear-gradient(white,#e3f6ff);color:var(--sea);border-color:#92bbd0}
+   & .aurelia-dispatch-actions{display:grid;grid-template-columns:1.3fr 1fr;gap:6px}
+   & .aurelia-dispatch-actions button{display:block;font:950 14px/1.15 var(--game-type);padding:5px}
+   & .aurelia-dispatch-actions button:only-child{grid-column:1/-1}
+   & button small{color:inherit;font-size:13px}
+   & .aurelia-dispatch-tiers{align-items:center;color:var(--sea)}
+   & .aurelia-dispatch-tiers strong{margin-left:auto}
+   & header .atelier-icon{background:var(--board);border-radius:12px;padding:6px;color:#ffdd7a;width:38px;height:38px}
+   & [data-state=offline] header small{color:#a53519;font-weight:950}
+ }
+ & .dispatch-management{
+   display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;height:100%;width:100%;padding:0;
+   & .atelier-workspace-lanes{min-height:0;align-items:stretch}
+   & .atelier-lane{overflow-y:auto;overscroll-behavior:contain;min-height:0;gap:10px;scrollbar-width:thin;padding:0 2px}
+   & .atelier-lane>section:last-child{padding-bottom:10px}
+   & .dispatch-toolbar,& .dispatch-tabs{display:grid;min-width:0;gap:4px;grid-template-columns:repeat(4,minmax(0,1fr))}
+   & .dispatch-toolbar{
+      grid-template-columns:auto minmax(0,1fr);padding:5px;border-radius:18px;background:var(--board);box-shadow:0 3px #0f3957;
+      & button{min-width:0;min-height:46px;color:white;display:flex;align-items:center;justify-content:center;gap:4px;border-radius:13px;font:950 15px/1.1 var(--game-type);touch-action:manipulation}
+      & b{background:#0d354f;color:white;font-size:12px;padding:2px 6px;border-radius:12px}
+      & button[aria-pressed=true]{background:var(--button);color:#553107;box-shadow:0 2px #ad6918,inset 0 2px #fff9}
+      & .dispatch-back{background:#33769b;min-width:44px;font-size:26px;padding-inline:8px}
+      & .dispatch-back span{font-size:14px}
+      & button:active{transform:translateY(2px)}
+   }
+   & h3,& h4{font:1000 20px/1.1 var(--game-type)}
+   & .aurelia-flow-overview{padding:9px}
+   & .aurelia-flow-metrics{
+     grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+     &>div{display:grid;grid-template-rows:1fr auto;text-align:center;align-items:center;padding:4px 2px;border-radius:12px;border:0;background:#def1fa}
+     &>div:nth-child(n+3){background:#d8f6ec}
+     & p{font:850 11px/1.1 var(--game-type);color:var(--sea)}
+     & strong{color:var(--sea);font-weight:1000}
+   }
+   & .dispatch-clients{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(136px,100%),1fr))}
+   & .dispatch-process,& .dispatch-client,& details,& .dispatch-delivery{border-radius:16px;background:linear-gradient(white,#edf9ff);border:1px solid #97bece;box-shadow:0 3px #11476326;padding:10px}
+   & details{padding:0 7px 4px}
+   & summary{min-height:44px;cursor:pointer;padding:12px 4px;font-weight:1000}
+   & .dispatch-client{display:grid;justify-items:center;gap:3px;text-align:center}
+   & .dispatch-client .seal{box-shadow:0 3px #0a405425;border:2px solid white}
+   & .dispatch-client span[aria-label] span{width:16px;height:6px}
+   & .dispatch-process button{background:var(--button);color:#563109;font-weight:950}
+   &:not([data-section=contract-clients]) :is([data-testid=contract-clients],.dispatch-processes),
+   &:not([data-section=contract-stock]) [data-testid=contract-stock],
+   &:is([data-section=contract-clients],[data-section=contract-stock]) [data-testid=contract-offers]{display:none}
+ }
+ @container (width < 800px){
+   & .dispatch-management{
+     & .atelier-workspace-lanes{grid-template-rows:0 minmax(0,1fr);gap:0}
+     &[data-section=production-overview] .atelier-workspace-lanes{grid-template-rows:minmax(0,1fr) 0}
+     &[data-section=production-overview] [data-testid=contracts-commercial-lane]>section,
+     &:not([data-section=production-overview]) [data-testid=contracts-operations-lane]>*{display:none}
+   }
+ }
+ @container (width < 580px){
+    & .dispatch-management .dispatch-toolbar{
+      & .dispatch-back span,& b{display:none}
+      & .dispatch-tabs button{flex-direction:column;font-size:clamp(11px,3.55cqw,14px)}
+    }
+ }
+}
+.campus-hud.aurelia-shell .dispatch-desk{
+ & .dispatch-select{display:block;position:relative}
+ & .dispatch-select strong{min-height:44px;background:white;border:1px solid #94bad0;display:grid;align-items:center}
+ & .dispatch-select select{position:absolute;inset:0;opacity:0;height:100%;margin:0;cursor:pointer}
+ & .dispatch-select:focus-within strong{outline:3px solid #1583be}
+ & .dispatch-preview b{display:block;font:1000 13px var(--game-type);color:#07527d;margin-bottom:2px}
+}

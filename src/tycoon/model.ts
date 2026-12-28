@@ -3975,6 +3975,22 @@ function selectLine(g:Game,job:Offer,lines:ProductionLine[],loads:Map<string,num
     .map(line=>({line,finish:(loads.get(line.room.id)??0)+orderWeeks(g,job,line,loads.get(line.room.id)??0,true)}))
     .sort((a,b)=>a.finish-b.finish||a.line.room.id.localeCompare(b.line.room.id))[0]?.line;
 }
+/** Single dispatch round at current availability. Unlike the multi-week
+ * forecast, this can allocate a line before materials and QC are ready. */
+export function dispatchQueue(g:Game){
+  const lines=g.rooms.map(r=>lineOf(g,r)).filter((l):l is ProductionLine=>l!==null);
+  const occupied=new Set(g.jobs.filter(j=>j.status==="active").map(j=>j.roomId));
+  const queue=orderedQueue(g);
+  const starts=new Map<string,string>();
+  for(const job of queue){
+    const free=lines.filter(l=>!occupied.has(l.room.id));
+    const line=selectLine(g,job,free,new Map(),job.prefer);
+    if(!line)continue;
+    starts.set(job.id,line.room.id);occupied.add(line.room.id);
+  }
+  return {queue,starts};
+}
+
 export function productionQueuePlan(g:Game){
   const lines=g.rooms.map(r=>lineOf(g,r)).filter((l):l is ProductionLine=>l!==null);
   const loads=new Map(lines.map(l=>[l.room.id,0]));
@@ -4376,13 +4392,10 @@ function produce(g: Game) {
       pushLog(g, `${job.client}: penale di ritardo ${euro(hit)}.`, "bad");
     } else if (g.week === job.due + 1) pushLog(g, `${job.client} è oltre la data.`, "bad");
   }
-  const lines=g.rooms.map(r=>lineOf(g,r)).filter((l):l is ProductionLine=>l!==null);
-  const occupied=new Set(g.jobs.filter(j=>j.status==="active").map(j=>j.roomId));
-  for(const job of orderedQueue(g)){
-    const free=lines.filter(l=>!occupied.has(l.room.id));
-    const line=selectLine(g,job,free,new Map(),job.prefer);
-    if(!line)continue;
-    job.roomId=line.room.id;job.status="active";occupied.add(line.room.id);
+  const dispatch=dispatchQueue(g);
+  for(const job of dispatch.queue){
+    const roomId=dispatch.starts.get(job.id);
+    if(roomId){job.roomId=roomId;job.status="active";}
   }
   const blister = operationalLevel(g, "blister");
   const commercial = sellerOn(g);
