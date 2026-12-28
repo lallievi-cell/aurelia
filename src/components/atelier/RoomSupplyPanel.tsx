@@ -1,12 +1,15 @@
+import {Boxes,ChevronRight,Droplets,FlaskConical,Route,Snowflake,Truck} from "lucide-react";
+import {lotRequirements,stockDestination,type StockRequest} from "@/tycoon/engine/lineSupplies";
+import "./lineLogistics.css";
 import { ServiceTitle } from "./ServiceTitle";
 import { MAT_LABEL, roomDef, roomOnline, type Game, type Room } from "@/tycoon/model";
 import { supplyPlan } from "@/tycoon/engine/supplyRoutes";
 import { BALANCE } from "@/tycoon/balance";
 
-type Props = { game: Game; room: Room; visit: (id: string) => void };
+type Props = { game: Game; room: Room; openRoutes?:()=>void; visit: (id: string, stock?:StockRequest) => void };
 const percent = (n: number) => (n * 100).toLocaleString("it-IT", { maximumFractionDigits: 2 }) + "%";
 
-export function RoomSupplyPanel({ game, room, visit }: Props) {
+export function RoomSupplyPanel({ game, room, visit, openRoutes }: Props) {
   if (game.layoutVersion !== 2 || !["plant","pilot","sterile","warehouse"].includes(room.type)) return null;
   const depot = room.type === "warehouse";
   const lines = depot ? game.rooms.filter(r => ["plant","pilot","sterile"].includes(r.type)) : [room];
@@ -15,16 +18,24 @@ export function RoomSupplyPanel({ game, room, visit }: Props) {
     const plan = supplyPlan(game, line, job);
     return { line, job, plan };
   });
+  const job=depot?undefined:service[0]?.job;
+  const needs=job?lotRequirements(game,job):null;
+  const icons={api:FlaskConical,solvent:Droplets,eccipient:Boxes,vials:Snowflake};
   const links = service.flatMap(({line,job,plan}) => plan.routes.flatMap(route => {
     if (depot && route.sourceId !== room.id) return [];
     const destination = depot ? line : game.rooms.find(r => r.id === route.sourceId)!;
     const siblings = game.rooms.filter(r => r.type === destination.type);
     const number = siblings.length > 1 ? " " + (siblings.indexOf(destination) + 1) : "";
-    return <button key={destination.id} type="button" className="course-back" data-testid={"supply-link-"+destination.id}
+    const next=depot&&job?lotRequirements(game,job):null;
+    const missing=next?.materials.filter(m=>m.need>0)??[];
+    return <button key={destination.id} type="button" className="supply-leg" data-testid={"supply-link-"+destination.id}
       onClick={() => visit(destination.id)}>
-      <strong>{roomDef(destination.type).name}{number} · {route.steps} passi →</strong>
-      <span className="block">{route.materials.map(k => MAT_LABEL[k]).join(", ")}{route.trolley && " · Transpallet"}{route.compact && " · Carrello compatto"}</span>
-      <small>{job ? "Ordine di " + job.client : "Percorso disponibile"} · {route.saving ? "Tempo sulla tratta −" + percent(route.saving) : "Tempi standard"}</small>
+      <Truck aria-hidden/>
+      <span><strong>{roomDef(destination.type).name}{number} · {route.steps} passi</strong>
+       <small>{route.materials.map(k => MAT_LABEL[k]).join(", ")}{route.trolley && " · Transpallet"}{route.compact && " · Carrello compatto"}</small>
+       <small>{job ? job.client : "Percorso disponibile"} · {route.saving ? "Tempo −" + percent(route.saving) : "Tempi standard"}</small>
+       {missing.length>0&&<b data-testid={"supply-gap-"+line.id}>Lotto {next!.lot} · {missing.map(m=>MAT_LABEL[m.key]+" −"+m.need).join(" · ")}</b>}
+      </span><ChevronRight aria-hidden/>
     </button>;
   }));
   function advice() {
@@ -48,10 +59,28 @@ export function RoomSupplyPanel({ game, room, visit }: Props) {
   }
   const current = !depot && service[0]?.job ? service[0].plan : null;
   return <section className="campus-course ops-module" data-testid="room-supply">
-    <ServiceTitle symbol="truck" title={depot ? "Linee servite" : "Rifornimento materiali"} status={links.length+" tratte"}/>
+    <ServiceTitle symbol="truck" title={depot ? "Linee servite" : "Rifornimento materiali"} status={links.length===1?"1 tratta":links.length+" tratte"}/>
+    {job&&<div className="lot-supply" data-testid="lot-supply">
+      <strong>{job.client} · {needs?(needs.upcoming?"Prossimo lotto ":"Lotto ")+needs.lot:"Lotto "+(job.done+1)}</strong>
+      {job.materialsReserved&&<small>Materiali del lotto in corso già prelevati.</small>}
+      {needs&&<>
+       <small>Scorte del campus / quantità richiesta</small>
+       {[...needs.materials].sort((a,b)=>Number(b.need>0)-Number(a.need>0)).map(m=>{
+        const Icon=icons[m.key];
+        const target=m.need>0?stockDestination(game,room,job,{key:m.key,units:m.need}):null;
+        const text=m.need===0?"Disponibile":m.capacity<m.required?"Capacità insufficiente":needs.plan.ready?"Riordino automatico":"Mancano "+m.need;
+        const row=<><Icon size={20} aria-hidden/><span>{MAT_LABEL[m.key]}<small>{text}</small></span><b>{m.stock} / {m.required}</b></>;
+        return target?<button key={m.key} type="button" data-testid={"supply-order-"+m.key} className="supply-material" data-state={needs.plan.ready?"auto":"low"}
+          onClick={()=>visit(target.roomId,target.stock)}>{row}<ChevronRight size={17} aria-hidden/></button>:
+          <div className="supply-material" key={m.key} data-state={m.need?"low":"ok"}>{row}</div>;
+       })}
+       {needs.plan.cost>0&&<small>{needs.plan.ready?"Riordino previsto":"Valore materiali mancanti"} · {needs.plan.cost.toLocaleString("it-IT")} €</small>}
+      </>}
+    </div>}
     {current && current.saving > 0 && <strong>Prima fase · {percent(current.saving)} di tempo in meno</strong>}
     {depot&&room.slots.some(s=>s.item?.defId==="carrello-compatto")&&<p data-testid="compact-range">Carrello compatto · entro {game.mastered.includes("movimentazione")?BALANCE.production.supply.compactMasterySteps:BALANCE.production.supply.compactSteps} passi · altri 3 punti percentuali di risparmio sulla tratta.</p>}
     {links}
+    {openRoutes&&<button type="button" className="course-enrol supply-map" data-testid="info-routes" onClick={openRoutes}><Route size={19}/>Percorsi sulla mappa</button>}
     <p>{advice()}</p>
   </section>;
 }

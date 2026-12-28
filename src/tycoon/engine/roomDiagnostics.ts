@@ -1,5 +1,6 @@
+import {stockDestination,type StockRequest} from "@/tycoon/engine/lineSupplies";
 import { lessonDesk, gearDef,gearOn,roomOnline,roomDef,staffIn,powerReport,productionStatus,materialReadiness,qcServiceBudget,rapidEligible,loungeSeats,roomProductionCapacity,roomTransferPerformance,type Game,type Room } from "@/tycoon/model";
-export type RoomDiagnosticAction={kind:"section";section:"room-connection"|"room-equipment-section"|"room-crew-section";label:string}|{kind:"room";roomId:string;label:string}|{kind:"workspace";tab:"team"|"deals"|"world"|"tech";label:string};
+export type RoomDiagnosticAction={kind:"section";section:"room-connection"|"room-equipment-section"|"room-crew-section";label:string}|{kind:"room";roomId:string;label:string;stock?:StockRequest}|{kind:"workspace";tab:"team"|"deals"|"world"|"tech";label:string};
 export type RoomDiagnostic={code:string;severity:"blocked"|"warning"|"advice";title:string;detail:string;action?:RoomDiagnosticAction};
 const equipment=(label="Controlla le attrezzature"):RoomDiagnosticAction=>({kind:"section",section:"room-equipment-section",label});
 const crewAction:RoomDiagnosticAction={kind:"section",section:"room-crew-section",label:"Controlla il personale"};
@@ -58,8 +59,12 @@ export function roomDiagnostics(g:Game,room:Room):RoomDiagnostic[]{
    const status=productionStatus(g,job);
    if(status.issue==="storage"||status.issue==="manual"||status.issue==="cash"){
     const missing=materialReadiness(g,job).missing;
-    const target=status.issue==="storage"&&status.roomId?{kind:"room" as const,roomId:status.roomId,label:"Apri deposito"}:{kind:"workspace" as const,tab:"world" as const,label:"Apri bilancio e scorte"};
-    add("material-"+status.issue,"blocked",status.label,status.detail,target);
+    const stock=missing&&status.issue!=="cash"?stockDestination(g,room,job,{key:missing.key,units:missing.need}):null;
+    const target=stock??{kind:"workspace" as const,tab:"world" as const,label:"Apri bilancio e scorte"};
+    const detail=status.issue==="storage"&&missing?.key==="vials"
+     ? "Flaconi · "+missing.required+" richiesti, "+missing.capacity+" posti attivi. Controlla i freezer e la corrente."
+     :status.detail;
+    add("material-"+status.issue,"blocked",status.label,detail,target);
    }else if(status.issue==="qc"||(status.issue==="queue"&&job.step==="rilascio")){
     add("qc-flow",status.blocked?"blocked":"warning",status.label,status.detail,status.roomId&&status.roomId!==room.id?{kind:"room",roomId:status.roomId,label:"Apri laboratorio QC"}:{kind:"workspace",tab:"deals",label:"Controlla commesse"});
    }else if(status.blocked&&!issues.some(i=>i.severity==="blocked"))add("line","blocked",status.label,status.detail,equipment());

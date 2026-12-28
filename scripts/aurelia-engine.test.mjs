@@ -6189,3 +6189,27 @@ test("demolition preview and execution agree while an equipped line is occupied"
  assert.ok(removed.cash>empty.cash);
  assert.equal(removed.rooms.some(r=>r.id===room.id),false);
 });
+
+test("line review counts only the next unreserved batch and opens its matching stock",()=>{
+ const {lotRequirements,stockDestination}=load("src/tycoon/engine/lineSupplies.ts");
+ const g=model.tick(simulator.setupPilot(model.newGame("Portico","sintesi",2)).game); // staff arrives first
+ const line=g.rooms.find(r=>r.type==="pilot"),warehouse=g.rooms.find(r=>r.type==="warehouse");
+ g.tech.push("acquisti");
+ g.autoBuy=false;g.solvent=1;
+ const job={...g.offers.find(o=>!o.intro),status:"active",step:"reazione",roomId:line.id,done:0,batches:2,
+  supplyRouting:1,api:2,solvent:4,eccipient:0,vials:0,materialsReserved:false};
+ g.jobs=[job];
+ const before=structuredClone(g);
+ const first=lotRequirements(g,job);
+ assert.equal(first.lot,1);
+ assert.deepEqual(first.materials.map(m=>[m.key,m.need]),[["api",0],["solvent",3]]);
+ const destination=stockDestination(g,line,job,{key:"solvent",units:3});
+ assert.equal(destination.roomId,warehouse.id);
+ assert.deepEqual(diagnostics.roomDiagnostics(g,line).find(d=>d.code==="material-manual")?.action,destination);
+ assert.equal(stockDestination(g,line,job,{key:"vials",units:2}),null);
+ const reserved={...job,materialsReserved:true};
+ assert.equal(lotRequirements(g,reserved).lot,2);
+ assert.equal(lotRequirements(g,reserved).upcoming,true);
+ assert.equal(lotRequirements(g,{...reserved,done:1}),null);
+ assert.deepEqual(g,before);
+});

@@ -1,3 +1,4 @@
+import type {StockRequest} from "@/tycoon/engine/lineSupplies";
 import {useState} from "react";
 import {Boxes, Droplets, FlaskConical, Snowflake, ChevronRight, Minus, Plus, ArrowUp, Users, ScrollText} from "lucide-react";
 import {
@@ -11,6 +12,7 @@ import {PowerReservePanel} from "./PartnershipReservePanel";
 import {useCampusConfirm} from "./CampusConfirm";
 
 type Props={
+ initialStock?:StockRequest;
  game:Game;room:Room;apply:(v:Game|string)=>void;
  visit:(roomId:string)=>void;navigate:(tab:"team"|"deals"|"research")=>void;develop:()=>void;
 };
@@ -19,11 +21,11 @@ const qty=(n:number)=>n.toLocaleString("it-IT",{maximumFractionDigits:2});
 const stockIcons={api:FlaskConical,solvent:Droplets,eccipient:Boxes,vials:Snowflake};
 type Material=keyof typeof stockIcons;
 
-function Stock({game,room,apply,visit}:Props){
+function Stock({game,room,apply,visit,initialStock}:Props){
  const cold=room.type==="cold";
  const materials:Material[]=cold?["vials"]:["api","solvent","eccipient"];
- const [key,choose]=useState<Material>(cold?"vials":"api");
- const [desired,setDesired]=useState(1);
+ const [key,choose]=useState<Material>(initialStock&&materials.includes(initialStock.key)?initialStock.key:materials[0]!);
+ const [desired,setDesired]=useState(initialStock?.units??1);
  const confirm=useCampusConfirm();
  const space=capOf(game,key)-game[key],units=Math.max(0,Math.min(space,desired));
  const cost=matPrice(game,key)*units;
