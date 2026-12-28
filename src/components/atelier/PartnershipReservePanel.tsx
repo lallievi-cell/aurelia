@@ -1,3 +1,4 @@
+import {ServiceTitle} from "./ServiceTitle";
 import { useMemo, useState } from "react";
 import {
   PARTNERSHIP_CLAUSE_LABEL,
@@ -294,16 +295,10 @@ export function PowerReservePanel({
 
   return (
     <section
-      className="grid gap-2.5 rounded-xl border border-line bg-card/80 p-3 text-sm"
+      className="campus-course ops-module"
       data-testid="power-reserve-panel"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <strong>Accumulatore di riserva</strong>
-        <span className="rounded-full bg-[#e3f2ec] px-2.5 py-0.5 text-xs font-bold text-[#155a47]">
-          {stateLabel}
-        </span>
-      </div>
-
+      <ServiceTitle symbol="reserve" title="Accumulatore" status={stateLabel}/>
       <div className="grid grid-cols-6 gap-1" aria-label={`Carica ${status.charge} su ${status.maxCharge} kW·settimana`}>
         {Array.from({ length: 6 }, (_, i) => {
           const filled = i < litCells;
@@ -318,26 +313,14 @@ export function PowerReservePanel({
         })}
       </div>
 
-      <div className="grid grid-cols-3 gap-2 text-xs">
-        <div>
-          <span className="block text-mist">Carica</span>
-          <strong>
-            {status.charge}/{status.maxCharge} kW·s
-          </strong>
-        </div>
-        <div>
-          <span className="block text-mist">Ricarica max</span>
-          <strong>+{status.chargeRate} kW/s</strong>
-        </div>
-        <div>
-          <span className="block text-mist">Erogazione max</span>
-          <strong>{status.drawCap} kW</strong>
-        </div>
+      <div className="ops-values reserve-values">
+        <span>Carica<b>{status.charge}/{status.maxCharge}</b>kW·sett.</span>
+        <span>Ricarica max<b>+{status.chargeRate}</b>kW / sett.</span>
+        <span>Potenza max<b>{status.drawCap}</b>kW</span>
       </div>
-
       {status.weeksAutonomy !== null && (
         <p className="text-xs text-mist">
-          Autonomia stimata al picco attuale: <strong>{status.weeksAutonomy} sett.</strong>
+          Autonomia stimata al picco attuale · <strong>{status.weeksAutonomy} sett.</strong>
         </p>
       )}
       {status.hasIndicator && (
@@ -349,8 +332,10 @@ export function PowerReservePanel({
 
       <div className="grid gap-1.5">
         <span className="text-xs font-semibold">Reparto protetto durante i picchi</span>
+        {!status.active && <small className="course-warning">Ricollega o riattiva la Centralina per scegliere il reparto.</small>}
         <button
           type="button"
+          disabled={!status.active}
           data-testid="reserve-target-none"
           aria-pressed={!status.targetId}
           onClick={() => apply(setReserveTarget(game, null))}
@@ -369,6 +354,7 @@ export function PowerReservePanel({
             <button
               key={target.id}
               type="button"
+              disabled={!status.active}
               data-testid={"reserve-target-" + target.id}
               aria-pressed={selected}
               onClick={() => apply(setReserveTarget(game, target.id))}

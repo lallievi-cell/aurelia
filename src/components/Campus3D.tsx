@@ -40,8 +40,10 @@ export interface Campus3DProps {
   showExample?:boolean;
   guideSite?:{c:number;r:number;type:"pilot"|"qc"}|null;
   inspectorOpen?: boolean;
+  focusFromService?:boolean;
   playing:boolean;
   speed:1|2|4;
+  onRooms:()=>void;
   onSelectRoom: (roomId: string) => void;
   onSelectSlot?:(roomId:string,index:number)=>void;
   onSelectStaff?:(staffId:string)=>void;
@@ -70,8 +72,10 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   buildSize,showExample,
   guideSite,
   inspectorOpen,
+  focusFromService,
   playing,
   speed,
+  onRooms,
   onSelectRoom,
   onSelectSlot,
   onSelectStaff,
@@ -226,6 +230,11 @@ export const Campus3D: React.FC<Campus3DProps> = ({
     return ()=>ro.disconnect();
   },[inspectorOpen,selectedRoomId,selectedStaffId,placementMode]);
 
+  // Directory and service links select rooms outside the current view.
+  useEffect(()=>{
+    if(active&&focusFromService&&selectedRoomId)campusRef.current?.focusSelectedRoom();
+  },[active,focusFromService,selectedRoomId]);
+
   // Automatically frame the active room dead-center when entering move/place/resize mode.
   const prevPlacementMode=useRef(false);
   useEffect(()=>{
@@ -344,7 +353,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
       )}
 
       {plan?<LineRoutesCard plan={plan} route={route} close={()=>onCloseRoutes?.()} select={setDestination} visit={onSelectRoom}/>:
-      <AtelierMapTools placing={isPlacing} movingTool={!!movingRoomId} overlay={overlay} onOverlay={setOverlay} bulldozer={bulldozer}
+      <AtelierMapTools onRooms={()=>{setBulldozer(false);onRooms();}} placing={isPlacing} movingTool={!!movingRoomId} overlay={overlay} onOverlay={setOverlay} bulldozer={bulldozer}
         onLand={availableLand.length?openLand:undefined} onRoad={game.tiles.some(row=>row.some(t=>t.corridor))?openRoad:undefined}
         onDemolish={()=>{if(isPlacing)return;if(movingRoomId)onCancelMove?.();if(!bulldozer)onClearSelection();setBulldozer(v=>!v);}}
         onEndDemolish={()=>setBulldozer(false)}

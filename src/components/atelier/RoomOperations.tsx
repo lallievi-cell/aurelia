@@ -1,0 +1,176 @@
+import {useState} from "react";
+import {Boxes, Droplets, FlaskConical, Snowflake, ChevronRight, Minus, Plus, ArrowUp, Users, ScrollText} from "lucide-react";
+import {
+ capOf, MAT_LABEL, matPrice, orderMat, setAutoBuy, headroom, payroll, roomDef, gearDef,
+ researchPlan, setResearchPriority, powerReport, supplyOrder, prioritizeRoom, roomDecorState,
+ SERVICE, workshopPlan, toggleMaintenance, externalService, roomOnline, type Game, type Room
+} from "@/tycoon/model";
+import {ServiceTitle} from "./ServiceTitle";
+import {PowerReservePanel} from "./PartnershipReservePanel";
+import {useCampusConfirm} from "./CampusConfirm";
+
+type Props={
+ game:Game;room:Room;apply:(v:Game|string)=>void;
+ visit:(roomId:string)=>void;navigate:(tab:"team"|"deals"|"research")=>void;develop:()=>void;
+};
+const money=(n:number)=>n.toLocaleString("it-IT")+" €";
+const qty=(n:number)=>n.toLocaleString("it-IT",{maximumFractionDigits:2});
+const stockIcons={api:FlaskConical,solvent:Droplets,eccipient:Boxes,vials:Snowflake};
+type Material=keyof typeof stockIcons;
+
+function Stock({game,room,apply}:Props){
+ const cold=room.type==="cold";
+ const materials:Material[]=cold?["vials"]:["api","solvent","eccipient"];
+ const [key,choose]=useState<Material>(cold?"vials":"api");
+ const [desired,setDesired]=useState(1);
+ const confirm=useCampusConfirm();
+ const space=capOf(game,key)-game[key],units=Math.max(0,Math.min(space,desired));
+ const cost=matPrice(game,key)*units;
+ const arrivals=game.rooms.flatMap(r=>r.inbound?.key===key?[r.inbound]:[]);
+ const clash=arrivals.length>0&&arrivals.reduce((sum,a)=>sum+a.units,0)+units>space;
+ return <section className="campus-course ops-module" data-testid="campus-stock">
+  <ServiceTitle symbol="stock" title={cold?"Catena del freddo":"Scorte campus"} status="Condivise"/>
+  <div className="stock-shelves" role="group" aria-label="Scorte disponibili">
+   {materials.map(k=>{
+    const Icon=stockIcons[k],cap=capOf(game,k);
+    return <button key={k} type="button" aria-pressed={key===k} data-testid={"stock-"+k} onClick={()=>{choose(k);setDesired(1);}}>
+      <Icon aria-hidden size={21}/>{MAT_LABEL[k]}<strong>{game[k]} / {cap}</strong>
+      <meter aria-label={MAT_LABEL[k]} value={Math.min(cap,game[k])} max={Math.max(1,cap)}/>
+    </button>;
+   })}
+  </div>
+  {space>0?<div className="stock-order">
+    <button type="button" aria-label="Riduci ordine immediato" disabled={units<=1} onClick={()=>setDesired(units-1)}><Minus size={18}/></button>
+    <output>+{units}</output>
+    <button type="button" aria-label="Aumenta ordine immediato" disabled={units>=space} onClick={()=>setDesired(units+1)}><Plus size={18}/></button>
+    <button type="button" className="course-enrol" data-testid="stock-buy" disabled={game.cash<cost}
+     onClick={()=>confirm({title:"Acquistare "+MAT_LABEL[key]+"?",amount:cost,balance:game.cash-cost,purchase:true,icon:"campus",action:"Acquista",
+      detail:"Consegna immediata · "+game[key]+" → "+(game[key]+units)+" su "+capOf(game,key)+"."+(clash?" Rischi di non avere spazio per lo scarico prenotato.":""),
+      commit:()=>apply(orderMat(game,key,units))})}>Subito · {money(cost)}</button>
+   </div>:<p className="course-warning">{cold&&capOf(game,key)===0?"Serve un Freezer alimentato":space===0?"Capacità esaurita":"Scorte oltre la capacità"} · {MAT_LABEL[key]}</p>}
+  {units>0&&game.cash<cost&&<p className="course-warning">Mancano {money(cost-game.cash)} per l’acquisto.</p>}
+  {arrivals.map(a=><small key={a.due}>Prenotati {a.units} · sett. {a.due}{clash?" · spazio a rischio":""}</small>)}
+  <button type="button" role="switch" className="stock-auto" data-testid="stock-auto" aria-checked={game.autoBuy} onClick={()=>apply(setAutoBuy(game,!game.autoBuy))}>
+    <span>Riordino automatico<small>Per tutto il campus</small></span><b>{game.autoBuy?"Attivo":"Spento"}</b><i aria-hidden/>
+  </button>
+ </section>;
+}
+
+function Discovery({game,room,navigate,apply}:Props){
+ const priority=game.researchPriority??"projects";
+ const plan=researchPlan(game);
+ const lab=plan.labs.find(l=>l.roomId===room.id);
+ const project=game.pipeline.find(p=>p.id===lab?.projectId);
+ const worker=game.staff.find(s=>s.id===lab?.scientistId);
+ const projects=Object.keys(plan.projects).length;
+ return <section className="campus-course ops-module" data-testid="lab-operations">
+  <ServiceTitle symbol="rapid" title="Ricerca" status={lab?.ideating?"Ideazione":project?.code??(lab?"Conoscenza":"In attesa")}/>
+  {lab?<div className="ops-values"><span>Scienziato<b>{worker?.name}</b></span><span>{lab.ideating?"Proposta":project?"Lavoro / sett.":"Punti / sett."}<b>{lab.ideating?"1 turno":qty(project?lab.projectWork:lab.science)}</b></span></div>
+    :<p className="course-warning">Verifica il banco di ricerca e lo scienziato assegnato.</p>}
+  <strong>Priorità di tutti i laboratori</strong>
+  <div className="service-picks">{(["projects","knowledge"] as const).map(k=>
+   <button type="button" key={k} data-testid={"lab-mode-"+k} aria-pressed={priority===k} onClick={()=>apply(setResearchPriority(game,k))}>{k==="projects"?"Progetti":"Conoscenza"}</button>)}</div>
+  <small role="status">{priority==="knowledge"?"Lavoro sui progetti sospeso.":projects===1?"1 progetto servito.":projects+" progetti serviti."} Conoscenza del campus · +{qty(plan.science)} / sett.</small>
+  <button type="button" className="course-enrol" onClick={()=>navigate("research")}>Apri Ricerca</button>
+ </section>;
+}
+
+function GridSupply({game,room,apply,visit}:Props){
+ const panel=game.rooms.find(r=>r.type==="power"&&!r.halt&&roomOnline(game,r)&&r.slots.some(s=>s.item?.defId==="quadro-consumi"));
+ const power=powerReport(game),ids=supplyOrder(game);
+ const name=(id:string)=>{
+   const r=game.rooms.find(x=>x.id===id)!;
+   const peers=game.rooms.filter(x=>x.type===r.type);
+   return roomDef(r.type).name+(peers.length>1?" "+(peers.indexOf(r)+1):"");
+ };
+ const off=(report:ReturnType<typeof powerReport>)=>report.off.map(hit=>{
+   const item=game.rooms.find(r=>r.id===hit.roomId)?.slots[hit.index]?.item;
+   return name(hit.roomId)+(item?" · "+gearDef(item.defId).name:"");
+ });
+ const now=off(power);
+ const scheme=roomDecorState(game,room).decor.includes("schema-utenze");
+ const [expanded,setExpanded]=useState(false);
+ const [selected,setSelected]=useState<string|null>(null);
+ const chosen=selected&&ids.includes(selected)?selected:null;
+ const preview=chosen?prioritizeRoom(game,chosen):null;
+ const after=preview&&typeof preview!=="string"?off(powerReport(preview)):null;
+ return <>
+  <section className="campus-course ops-module" data-testid="power-grid">
+   <ServiceTitle symbol="energy" title="Rete campus" status={now.length?now.length===1?"1 spenta":now.length+" spente":"In equilibrio"}/>
+   <div className="ops-values"><span>Domanda<b>{power.demand} kW</b></span><span>Produzione<b>{power.supply} kW</b></span></div>
+   <meter value={Math.min(power.supply,power.demand)} max={Math.max(1,power.demand,power.supply)} aria-label="Domanda coperta dalla rete"/>
+   {power.reserveUsed?<small>Riserva in uso · {power.reserveUsed} kW</small>:null}
+   {now.length>0&&<p className="course-warning">Spente ora · {now.join(", ")}</p>}
+   {scheme&&<small>Schema utenze · prima esclusa {now[0]??"nessuna"}</small>}
+   {panel?<details data-testid="power-priorities" onToggle={e=>setExpanded(e.currentTarget.open)}>
+    <summary>Quadro consumi · {panel.priorities?"Manuale":"Automatico"}</summary>
+    {expanded&&<div className="ops-stack">
+     <small>{panel.priorities?"Scegli quale reparto mettere al primo posto.":"Prima i carichi maggiori."} Il simulatore resta ultimo.</small>
+     {ids.map((id,i)=><button type="button" key={id} className="ops-rail" aria-pressed={chosen===id} data-testid={"protect-"+id} onClick={()=>setSelected(id)}>
+       <b>{panel.priorities?i+1:"·"}</b><span>{name(id)}</span><ArrowUp size={17} aria-hidden/>
+     </button>)}
+     {!ids.length&&<p>Nessun reparto con utenze elettriche.</p>}
+     {chosen&&after&&preview&&<><small role="status">Resterebbero spente · {after.join(", ")||"nessuna"}</small>
+      <button type="button" className="course-enrol" data-testid="priority-commit" onClick={()=>{apply(preview);setSelected(null);}}>Prima · {name(chosen)}</button></>}
+     {panel.priorities&&<button type="button" className="course-back" data-testid="priority-reset" onClick={()=>{apply(prioritizeRoom(game,null));setSelected(null);}}>Ripristina automatico</button>}
+    </div>}
+   </details>:<small>Installa e collega un Quadro consumi per dare la precedenza a un reparto.</small>}
+   {Array.from(new Set(power.off.map(hit=>hit.roomId)),id=><button type="button" className="ops-rail" key={id} onClick={()=>visit(id)}><span>Apri {name(id)}</span><ChevronRight size={17}/></button>)}
+  </section>
+  <PowerReservePanel game={game} room={room} apply={apply}/>
+ </>;
+}
+
+function LineCare({game,room,apply,visit}:Props){
+ const confirm=useCampusConfirm();
+ const shop=game.rooms.find(r=>r.type==="workshop");
+ const wear=room.wear??0,online=roomOnline(game,room);
+ if(!wear&&!room.fault&&game.stats.batches<SERVICE.start)return null;
+ return <section className="campus-course ops-module" data-testid="line-service">
+  <ServiceTitle symbol="repair" title={room.fault?"Guasto":"Usura linea"} status={wear+"/"+SERVICE.limit+" turni"}/>
+  <meter aria-label="Usura linea" max={SERVICE.limit} value={wear} high={SERVICE.prevent} optimum={0}/>
+  {room.fault?<><p className="course-warning">Ripristino gratuito fra {room.fault} sett. Le ispezioni restano in vigore.</p>
+   <button type="button" className="course-enrol" data-testid="external-repair" disabled={game.cash<SERVICE.external||!online}
+    onClick={()=>confirm({title:"Riparare subito?",detail:roomDef(room.type).name+" · L’intervento esterno azzera usura e guasto.",purchase:true,icon:"campus",amount:SERVICE.external,balance:game.cash-SERVICE.external,action:"Ripara",commit:()=>apply(externalService(game,room.id))})}>Ripara subito · {money(SERVICE.external)}</button>
+   {!online?<small>Ricollega la linea per ricevere assistenza.</small>:game.cash<SERVICE.external&&<small>Mancano {money(SERVICE.external-game.cash)}.</small>}</>
+   :wear>=SERVICE.prevent&&<p className="course-warning">Guasto vicino. Assegna un operatore in Officina.</p>}
+  {shop&&<button type="button" className="course-back" onClick={()=>visit(shop.id)}>Apri Officina →</button>}
+ </section>;
+}
+
+export function RoomOperations(props:Props){
+ const {game,room,apply,navigate,develop}=props;
+ switch(room.type){
+ case "hq":{
+  const limit=headroom(game),free=limit-game.staff.length;
+  return <section className="campus-course ops-module" data-testid="office-operations">
+    <ServiceTitle symbol="office" title="Direzione" status={free>0?free===1?"1 posto libero":free+" posti liberi":"Al completo"}/>
+    <div className="ops-values"><span>Squadra<b>{game.staff.length} / {limit}</b></span><span>Stipendi / sett.<b>{money(payroll(game))}</b></span></div>
+    <meter value={game.staff.length} max={limit} aria-label="Posti occupati"/>
+    <div className="service-picks">
+     <button type="button" data-testid="office-team" onClick={()=>navigate("team")}><Users size={20} aria-hidden/>Staff</button>
+     <button type="button" data-testid="office-deals" onClick={()=>navigate("deals")}><ScrollText size={20} aria-hidden/>Offerte · {game.offers.length}</button>
+    </div>
+    {room.level<3&&<button type="button" className="course-enrol" data-testid="office-grow" onClick={develop}>Aumenta capienza · +3 posti</button>}
+  </section>;
+ }
+ case "warehouse":case "cold":return <Stock {...props}/>;
+ case "power":return <GridSupply {...props}/>;
+ case "discovery":return <Discovery {...props}/>;
+ case "pilot":case "plant":case "sterile":return <LineCare {...props}/>;
+ case "workshop":{
+  const plan=workshopPlan(game,room),last=room.serviceLog;
+  return <section data-testid="workshop-plan" className="campus-course ops-module">
+    <ServiceTitle symbol="repair" title="Officina" status="Priorità"/>
+    <div className="service-picks">{[false,true].map(value=><button type="button" key={String(value)} aria-pressed={!!room.preventiveFirst===value}
+      data-testid={!!room.preventiveFirst!==value?"service-priority":undefined}
+      onClick={()=>{if(!!room.preventiveFirst!==value)apply(toggleMaintenance(game,room.id));}}>{value?"Prevenzione":"Guasti"}</button>)}</div>
+    <p role="status">{plan.status}</p>
+    <div className="ops-values"><span>Ricambi / uscita<b>{money(plan.cost)}</b></span><span>Prevenzione da<b>{plan.threshold}/{SERVICE.limit} turni</b></span></div>
+    {last&&<small>Sett. {last.week} · {last.preventive?"Prevenzione":"Riparazione"} · {last.target} · {money(last.cost)}</small>}
+    {roomDecorState(game,room).decor.includes("pannello-attrezzi")&&<small>Attrezzi · {last?.week===game.week?(last.cart?"Carrello e kit":"Kit manuale")+" in uso nel turno":"Tutti disponibili"}</small>}
+  </section>;
+ }
+ default:return null;
+ }
+}

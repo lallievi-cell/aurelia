@@ -40,7 +40,7 @@ const views:{id:CampusOverlay;label:string;glyph?:AtelierGlyph;legend?:[string,s
  {id:"quality",label:"Qualità",glyph:"quality",legend:[["#10b981","Sterile / impianto GMP"],["#f59e0b","Altre stanze"]]},
  {id:"staff",label:"Personale",glyph:"staff",legend:[["#10b981","Assegnato / non richiesto"],["#f59e0b","Ruolo non assegnato"]]},
 ];
-type ToolsProps={onLand?:()=>void;onRoad?:()=>void;movingTool:boolean;placing?:boolean;overlay:CampusOverlay;onOverlay:(mode:CampusOverlay)=>void;bulldozer:boolean;onDemolish:()=>void;rooms:number;installed:number;slots:number;moving:boolean;onCancelMove?:()=>void;onEndDemolish:()=>void};
+type ToolsProps={onRooms:()=>void;onLand?:()=>void;onRoad?:()=>void;movingTool:boolean;placing?:boolean;overlay:CampusOverlay;onOverlay:(mode:CampusOverlay)=>void;bulldozer:boolean;onDemolish:()=>void;rooms:number;installed:number;slots:number;moving:boolean;onCancelMove?:()=>void;onEndDemolish:()=>void};
 export function AtelierMapTools(p:ToolsProps){
  const {open,root,trigger,setOpen}=useTray();
  const current=views.find(v=>v.id===p.overlay)!;
@@ -54,6 +54,7 @@ export function AtelierMapTools(p:ToolsProps){
     {views.map(v=><AtelierCommand key={v.id} variant="deck" glyph={v.glyph} aria-label={v.label} title={v.label} aria-pressed={p.overlay===v.id} onClick={()=>{p.onOverlay(v.id);setOpen(false);if(open)trigger.current?.focus();}}>{!v.glyph&&<Eye className="atelier-icon"/>}<span className="atelier-map-tool-label">{v.label}</span></AtelierCommand>)}
    </div>
    <div className="atelier-tool-tray atelier-actions-tray" role="group" aria-label="Strumenti campus">
+    <AtelierCommand variant="deck" aria-label="Stanze" data-testid="tools-rooms" glyph="campus" disabled={p.placing||p.movingTool} onClick={()=>{setOpen(false);p.onRooms();}}><span className="atelier-map-tool-label">Stanze</span></AtelierCommand>
     <AtelierCommand variant="deck" aria-label="Terreni" data-testid="tools-land" disabled={p.placing||p.movingTool||!p.onLand} onClick={()=>{setOpen(false);p.onLand?.();}}><MapPinned className="atelier-icon"/><span className="atelier-map-tool-label">Terreni</span></AtelierCommand>
     <AtelierCommand variant="deck" aria-label="Corridoi" data-testid="tools-roads" disabled={p.placing||p.movingTool||!p.onRoad} onClick={()=>{setOpen(false);p.onRoad?.();}}><Route className="atelier-icon"/><span className="atelier-map-tool-label">Corridoi</span></AtelierCommand>
     <AtelierCommand variant={p.bulldozer?"danger":"deck"} aria-pressed={p.bulldozer} aria-label={p.bulldozer?"Demolizione Attiva":"Demolisci"} title="Modalità demolizione" disabled={p.placing} onClick={()=>{setOpen(false);p.onDemolish();}}><Trash2 className="atelier-icon"/><span className="atelier-map-tool-label">{p.bulldozer?"Demolizione":"Demolisci"}</span></AtelierCommand>

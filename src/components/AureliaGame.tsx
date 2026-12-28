@@ -1,3 +1,7 @@
+import { ServiceTitle } from "./atelier/ServiceTitle";
+import {CampusDirectory} from "./atelier/CampusDirectory";
+import {RoomOperations} from "./atelier/RoomOperations";
+import "./atelier/roomOperations.css";
 import {CampusConfirmation,CampusConfirm,useCampusConfirm,type CampusChoice} from "./atelier/CampusConfirm";
 import "./atelier/campusInteriors.css";
 import { RoomRecruitment,weeklyPay } from "./atelier/RoomRecruitment";
@@ -8,7 +12,7 @@ import { RenewalCalendar, RenewalPanel } from "./atelier/Renewals";
 import { reservedRenewal } from "@/tycoon/model";
 import { CampusServices } from "./atelier/CampusServices";
 import { WellnessSocialPanel } from "./atelier/WellnessSocialPanel";
-import { PartnershipPanel, PowerReservePanel } from "./atelier/PartnershipReservePanel";
+import { PartnershipPanel } from "./atelier/PartnershipReservePanel";
 import { PrototypeLabPanel, ProductDevStudioPanel } from "./atelier/ResearchStudioPanel";
 import { ProductSupplyCard } from "./atelier/ProductSupplyCard";
 import { ShiftPanel, Classroom, CourseOffer, CourseProgress } from "./atelier/Classroom";
@@ -139,7 +143,7 @@ import {
   pinJob,
   parcelAt,
   placeRoom,
-  powerReport, supplyOrder, prioritizeRoom, roomDecorState, SERVICE, workshopPlan, toggleMaintenance, externalService,
+  powerReport, roomDecorState,
   pushScience,
   removeCorridor,
   connectionPlan,
@@ -329,6 +333,7 @@ export function AureliaGame() {
   const [speed, setSpeed] = useState<1 | 2 | 4>(1);
   const [indication, setIndication] = useState(INDICATIONS[0]!);
   const [armReset, setArmReset] = useState(false);
+  const [directory,setDirectory]=useState(false);
   const [showGuide,setShowGuide]=useState(false);
   const [glossaryTerm,setGlossaryTerm]=useState<GlossaryTermId|null>(null);
   const [glossaryOpen,setGlossaryOpen]=useState(false);
@@ -505,7 +510,7 @@ export function AureliaGame() {
     if(simulationBlocked&&playing)setPlaying(false);
   },[simulationBlocked,playing]);
   useEffect(() => {
-    if (choice || !booted || screen!=="play" || !playing || simulationBlocked || activeResize || !game || document.hidden) return;
+    if (choice || directory || !booted || screen!=="play" || !playing || simulationBlocked || activeResize || !game || document.hidden) return;
     const timer=window.setTimeout(()=>{
       const previous=gameRef.current;
       if(document.hidden||!canAdvance(previous)){setPlaying(false);return;}
@@ -518,7 +523,7 @@ export function AureliaGame() {
       blip(460);
     },weekDurationMs(speed));
     return ()=>window.clearTimeout(timer);
-  },[choice,booted,screen,playing,speed,game?.week,simulationBlocked,!!activeResize]);
+  },[choice,directory,booted,screen,playing,speed,game?.week,simulationBlocked,!!activeResize]);
 
   function resetUiSelection() {
     squad.current=freshSquad();
@@ -689,7 +694,7 @@ export function AureliaGame() {
   const introMask=introObjectiveMask(game);
   const guideSite=!game.guideHidden&&nextHint.cell&&nextHint.suggestedRoom?{...nextHint.cell,type:nextHint.suggestedRoom}:null;
   const upgrades=introUpgrades(game);
-  const running=playing&&!simulationBlocked&&!activeResize&&!choice;
+  const running=playing&&!simulationBlocked&&!activeResize&&!choice&&!directory;
   const lastNet = game.lastWeekSummary?.net ?? 0;
   const objective=(<div className="aurelia-objective flex shrink-0 items-center gap-2 border-b border-line bg-paper px-3 py-1.5 text-xs" data-tone={nextHint.tone}>
         <ObjectiveProgress mask={introMask} step={nextHint.step??0} visible={!game.guideHidden&&!game.firstImprovement}/>
@@ -710,6 +715,10 @@ export function AureliaGame() {
   return (
     <div data-testid="aurelia-game" data-tab={tab} className="aurelia-shell campus-hud flex h-dvh flex-col bg-paper text-ink">
       <CampusConfirmation.Provider value={requestChoice}>
+      {directory&&<CampusDirectory game={game} close={()=>setDirectory(false)} visit={id=>{
+        setDirectory(false);setStaffId(null);setCell(null);setRouteLine(null);setSlotSelection(null);
+        setRoomReturnTab(null);setEquipmentPreview(null);setRoomId(id);setServiceEntry(id);
+      }}/>}
       {choice&&<CampusConfirm choice={choice} close={()=>requestChoice(null)}/>}
       <AtelierCommandDeck company={game.name} chapter={game.chapter} year={yearOf(game.week)} week={game.week}
         cash={euro(game.cash)} net={(lastNet>=0?"+":"")+euro(lastNet)} negative={lastNet<0}
@@ -753,6 +762,8 @@ export function AureliaGame() {
         {tab === "map" ? (
           <div className="absolute inset-0">
             <Campus3D
+              onRooms={()=>setDirectory(true)}
+              focusFromService={!!serviceEntry&&serviceEntry===roomId}
               active={true}
               game={game}
               selectedRoomId={roomId}
@@ -1011,6 +1022,7 @@ export function AureliaGame() {
             />
           ) : (
             <Sheet
+              key={room.id}
               expanded={serviceEntry===room.id}
               title={roomDef(room.type).name}
               subtitle={`${room.w}×${room.h} · Livello ${room.level} · ${roomOnline(game, room) ? "Collegata" : "Scollegata"}`}
@@ -1027,7 +1039,7 @@ export function AureliaGame() {
                   setSlotSelection(null);setEquipmentPreview(null);setRouteLine(room.id);
                 }:undefined}
                 onStaff={inspectStaff}
-                onDiagnosticNavigate={action=>{setSlotSelection(null);setEquipmentPreview(null);setStaffId(null);setCell(null);if(action.kind==="room"){setRoomId(action.roomId);setTab("map");}else{const target=action.tab==="team"?room.id:null;setStaffRoomId(target);setRoomId(target);setTab(action.tab);}}}
+                onDiagnosticNavigate={action=>{setSlotSelection(null);setEquipmentPreview(null);setStaffId(null);setCell(null);if(action.kind==="room"){setRoomReturnTab(null);setServiceEntry(action.roomId);setRoomId(action.roomId);setTab("map");}else{const target=action.tab==="team"&&room.type!=="hq"?room.id:null;setStaffRoomId(target);setRoomId(target);setTab(action.tab);}}}
                 pick={activeSlot}
                 onEquipmentPreview={setEquipmentPreview}
                 equipmentMoveDraft={activeEquipmentMove}
@@ -1115,6 +1127,7 @@ function Sheet({
   const drag = useRef<{id:number;x:number;y:number} | null>(null);
   const dragged = useRef(false);
   const collapsed = size === "collapsed";
+  useLayoutEffect(()=>{if(expanded)setSize("tall");},[expanded]);
   const onGripDown = (e: React.PointerEvent<HTMLElement>) => {
     if(!e.isPrimary || e.button!==0 || drag.current || !window.matchMedia("(max-width:767px) and (orientation:portrait)").matches)return;
     drag.current={id:e.pointerId,x:e.clientX,y:e.clientY};
@@ -1328,20 +1341,20 @@ function RoomServiceContext({game,room,apply}:{apply:(next:Game|string)=>void;ga
   const sorter=sorterStatus(game,room);
   const chosen=sorter?.item.priority?.jobId;
   return service("Capacità di controllo",<>
-    {sorter&&<div data-testid="qc-sorter" className="grid gap-2 rounded-xl border border-mist/30 p-3 text-sm">
-      <strong>Smistatore · precedenza QC</strong>
+    {sorter&&<div data-testid="qc-sorter" className="campus-course ops-module">
+      <ServiceTitle symbol="check" title="Precedenza QC" status={chosen?"Manuale":"Scadenza"}/>
       {!sorter.active?<p>Verifica alimentazione, strumento e analista.</p>:!sorter.jobs.length?<p>Nessuna commessa diretta a questo laboratorio.</p>:
        <p>{hasMastery(game,"campioni")?"La precedenza segue tutta la commessa.":"La precedenza vale per un lotto."} Le altre commesse potrebbero attendere.</p>}
-      {sorter.jobs.map(j=><button type="button" className="min-h-11 rounded-xl border border-line p-2 text-left aria-pressed:bg-teal aria-pressed:text-card" key={j.id}
+      {sorter.jobs.map(j=><button type="button" className="course-back" key={j.id}
         data-testid={"qc-first-"+j.id} aria-pressed={chosen===j.id} onClick={()=>apply(setQcPriority(game,room.id,j.id))}>
         <strong>{chosen===j.id?"✓ Prima · ":""}{j.client} · Lotto {j.done+j.scrap+1}</strong>
         <span className="block">{j.title} · Scade sett. {j.due} · {j.step==="rilascio"?"In rilascio":"In produzione"}</span>
       </button>)}
       {chosen&&!sorter.jobs.some(j=>j.id===chosen)&&<p>Precedenza sospesa finché la commessa non torna a questo QC.</p>}
-      {chosen?<button type="button" className="min-h-11 rounded-xl border border-line" onClick={()=>apply(setQcPriority(game,room.id,null))}>Ripristina ordine di scadenza</button>:<small>Ordine di scadenza attivo</small>}
+      {chosen?<button type="button" data-testid="qc-reset-order" className="course-enrol" onClick={()=>apply(setQcPriority(game,room.id,null))}>Ripristina ordine di scadenza</button>:<small>Ordine di scadenza attivo</small>}
     </div>}
-    {rack&&<div data-testid="qc-rack" className="grid gap-1 rounded-xl border border-mist/30 p-3 text-sm">
-      <strong>Portacampioni · {ready?prep?"1/1":"0/1":"fermo"}</strong>
+    {rack&&<div data-testid="qc-rack" className="campus-course ops-module">
+      <ServiceTitle symbol="rapid" title="Portacampioni" status={ready?prep?"1/1":"0/1":"Fermo"}/>
       {!ready?<p>Collega il QC e verifica strumento e analista.</p>:prep?
         <p>{waiting?waiting.client+" · Lotto "+(waiting.done+1):"Campione pronto"}. Se il QC lo controlla qui la prossima settimana, la linea recupera fino al {fmt(100*prep.weeks)}% della settimana.</p>:
         <p>Quando tutti i QC sono occupati, la linea prepara qui un lotto in attesa.</p>}
@@ -1382,65 +1395,6 @@ function RoomPerformance({game,room}:{game:Game;room:Game["rooms"][number]}){
   {metrics([{label:"Stanza e strumenti",value:euro(m.facility)},{label:"Personale assegnato",value:euro(m.payroll)},{label:"Totale diretto",value:euro(m.fixed)}])}
   <p className="text-xs text-mist">Esclusi materiali, costi comuni, interessi e penali. Non rappresenta il margine della stanza.</p>
  </section>;
-}
-
-function InfrastructurePanel({game,room,apply}:{game:Game;room:Game["rooms"][number];apply:(g:Game|string)=>void}){
- const button="min-h-10 rounded-lg border px-3 py-2 text-sm font-bold";
- if(room.type==="power"){
-   const hasBoard=room.slots.some((s,i)=>s.item?.defId==="quadro-consumi"&&gearOn(game,room.id,i));
-   const hasReserve=room.slots.some(s=>s.item?.defId==="accumulatore");
-   if(!hasBoard&&!hasReserve)return null;
-   const ids=supplyOrder(game);
-   const name=(id:string)=>{
-     const r=game.rooms.find(x=>x.id===id)!;
-     const peers=game.rooms.filter(x=>x.type===r.type);
-     return roomDef(r.type).name+(peers.length>1?" "+(peers.indexOf(r)+1):"");
-   };
-   const off=(state:Game)=>powerReport(state).off.map(hit=>{
-     const item=state.rooms.find(r=>r.id===hit.roomId)?.slots[hit.index]?.item;
-     return name(hit.roomId)+(item?" · "+gearDef(item.defId).name:"");
-   });
-   const now=off(game),power=powerReport(game);
-   const scheme=roomDecorState(game,room).decor.includes("schema-utenze");
-   return <div className="grid gap-2">
-     {hasBoard&&<details data-testid="power-priorities" className="text-sm">
-       <summary className="py-2 font-bold">Quadro consumi · {power.demand}/{power.supply} kW · {now.length} spente</summary>
-       <p>{room.priorities?"Ordine manuale":"Automatico · prima i carichi maggiori"}. Il simulatore resta ultimo.</p>
-       {now.length>0&&<p>Spente ora · {now.join(", ")}</p>}
-       {scheme&&<p>Schema utenze · prima esclusa {now[0]??"nessuna"}</p>}
-       <div className="grid gap-1 py-2">{ids.map((id,i)=>{
-         const preview=prioritizeRoom(game,id);
-         if(typeof preview==="string")return null;
-         const excluded=off(preview);
-         return <button type="button" className={button+" text-left"} key={id} data-testid={"protect-"+id} onClick={()=>apply(preview)}>
-           {room.priorities?(i+1)+". ":""}{name(id)} · Porta in cima
-           <small className="block font-normal">Resterebbero spente · {excluded.join(", ")||"nessuna"}</small>
-         </button>;
-       })}</div>
-       {room.priorities&&<button type="button" className={button} onClick={()=>apply(prioritizeRoom(game,null))}>Ripristina automatico</button>}
-     </details>}
-     {hasReserve&&<PowerReservePanel game={game} room={room} apply={apply}/>}
-   </div>;
- }
- if(room.type==="workshop"){
-   const plan=workshopPlan(game,room),last=room.serviceLog;
-   return <div data-testid="workshop-plan" className="grid gap-1 text-sm">
-     <strong>{plan.status}</strong>
-     <span>Ricambi · {euro(plan.cost)} per uscita. Prevenzione da {plan.threshold}/24 turni.</span>
-     <button type="button" className={button} data-testid="service-priority" onClick={()=>apply(toggleMaintenance(game,room.id))}>
-       {room.preventiveFirst?"Prima la prevenzione":"Prima i guasti"} · Cambia
-     </button>
-     {last&&<span>Sett. {last.week} · {last.preventive?"Prevenzione":"Riparazione"} · {last.target} · {euro(last.cost)}</span>}
-     {roomDecorState(game,room).decor.includes("pannello-attrezzi")&&<span>Attrezzi · {last?.week===game.week?(last.cart?"Carrello e kit":"Kit manuale")+" in uso nel turno":"Tutti disponibili"}</span>}
-   </div>;
- }
- if(["pilot","plant","sterile"].includes(room.type)&&(room.wear||room.fault||game.stats.batches>=SERVICE.start))return <div data-testid="line-service" className="grid gap-1 text-sm">
-   <strong>Usura · {room.wear??0}/{SERVICE.limit} turni di lavoro</strong>
-   {room.fault?<><span>Ripristino gratuito fra {room.fault} sett. Le ispezioni restano in vigore.</span>
-     <button type="button" className={button} data-testid="external-repair" disabled={game.cash<SERVICE.external||!roomOnline(game,room)} onClick={()=>apply(externalService(game,room.id))}>Ripara subito · {euro(SERVICE.external)}</button></>:
-     (room.wear??0)>=SERVICE.prevent&&<span>Guasto vicino. Assegna un operatore in Officina.</span>}
- </div>;
- return null;
 }
 
 function WelfareService({game,room,apply}:{apply:(g:Game|string)=>void;game:Game;room:Game["rooms"][number]}){
@@ -1529,12 +1483,13 @@ function RoomPanel({
   onDecorMoveDraft:(draft:DecorMoveDraft|null)=>void;
   onResizeDraft:(draft:RoomResizeDraft|null)=>void;
   onStaff:(id:string)=>void;
-  onDiagnosticNavigate:(action:Exclude<RoomDiagnosticAction,{kind:"section"}>)=>void;
+  onDiagnosticNavigate:(action:Exclude<RoomDiagnosticAction,{kind:"section"}>|{kind:"workspace";tab:"research";label:string})=>void;
   onGlossary?:(term:GlossaryTermId)=>void;
 }) {
   const room = game.rooms.find((item) => item.id === id);
   const confirm=useCampusConfirm();
   const [activeTab,setActiveTab]=useState<RoomTabId>(initialTab??"ops");
+  useLayoutEffect(()=>{if(openService)setActiveTab("ops");},[openService]);
   const panelRef=useRef<HTMLDivElement>(null);
 
   const prevRoomId=useRef(id);
@@ -1604,7 +1559,7 @@ function RoomPanel({
     if(section==="room-decor-toggle"||section==="room-decor-section")return "decor";
     if(section==="room-development-section"||section==="room-development-toggle")return "dev";
     if(section==="room-layout-section"||section==="room-layout-toggle")return "layout";
-    if(section==="room-info-section"||section==="room-diagnostics"||section==="room-analysis-toggle"||section==="room-diagnostics-toggle")return "info";
+    if(section==="qc-service"||section==="room-info-section"||section==="room-diagnostics"||section==="room-analysis-toggle"||section==="room-diagnostics-toggle")return "info";
     return "ops";
   };
   const jumpTo=(section:string)=>{
@@ -1734,6 +1689,10 @@ function RoomPanel({
           {onShowRoutes&&<AtelierCommand data-testid="show-line-routes" glyph="campus" className="min-h-11" onClick={onShowRoutes}>Percorsi sulla mappa</AtelierCommand>}
           {room.type==="classroom"&&<Classroom key={id} game={game} room={room} apply={apply}/>}
           <RoomAccessPanel key={id+"-access"} game={game} room={room} apply={apply} visit={roomId=>onDiagnosticNavigate({kind:"room",roomId,label:"Apri stanza"})}/>
+          <RoomOperations game={game} room={room} apply={apply}
+            visit={roomId=>onDiagnosticNavigate({kind:"room",roomId,label:"Apri stanza"})}
+            navigate={tab=>onDiagnosticNavigate({kind:"workspace",tab,label:"Apri sezione"})}
+            develop={()=>jumpTo("room-development-section")}/>
           <ArrivalPlanner game={game} room={room} apply={apply}/>
           <QcQualityPanel game={game} room={room} apply={apply}/>
           <RenewalCalendar game={game} room={room}/>
@@ -1743,7 +1702,6 @@ function RoomPanel({
           <PrototypeLabPanel game={game} room={room} apply={apply}/>
           <ProductDevStudioPanel game={game} room={room} apply={apply}/>
           <ShiftPanel game={game} room={room} apply={apply}/>
-          <InfrastructurePanel game={game} room={room} apply={apply}/>
           {(room.type==="lounge"||room.type==="canteen"||room.type==="cafe")&&<WelfareService apply={apply} game={game} room={room}/>}
 
           {def.role ? (
@@ -1781,7 +1739,15 @@ function RoomPanel({
                   <div key={key}><span>{label} · {count}</span><i aria-hidden="true"><b style={{width:100*n/Math.max(.001,stationCapacity,analystCapacity)+"%"}}/></i><strong data-testid={"qc-"+key+"-capacity"}>{capacityLabel(n)}</strong></div>)}
               </div>
               <p data-testid="qc-capacity-bottleneck">{!online?"Collega il laboratorio.":room.halt>0?"Laboratorio fermo.":stationCapacity===0?"Attiva uno strumento di controllo.":analystCapacity===0?"Assegna un analista.":stationCapacity<analystCapacity-.001?"Gli strumenti limitano la capacità.":analystCapacity<stationCapacity-.001?"Gli analisti limitano la capacità.":"Capacità bilanciate."}</p>
-              {!room.qcFlexibleStations&&!qcCapacity.block&&<AtelierCommand data-testid="enable-qc-capacity" onClick={()=>apply(enableQcCapacity(game,id))}>Attiva capacità estesa</AtelierCommand>}
+              <div className="qc-stations" data-testid="qc-stations">
+                {Array.from({length:Math.max(qcCapacity.current,qcCapacity.target)},(_,i)=>
+                  <span key={i} data-state={i>=qcCapacity.current?"future":room.slots[i]?.item?"filled":"vacant"}>
+                    {i>=qcCapacity.current?"＋":room.slots[i]?.item?"✓":"○"} {i+1}
+                  </span>)}
+              </div>
+              {!room.qcFlexibleStations&&!qcCapacity.block&&<AtelierCommand variant="primary" data-testid="enable-qc-capacity" onClick={()=>apply(enableQcCapacity(game,id))}>Attiva capacità estesa · {qcCapacity.current} → {qcCapacity.target}</AtelierCommand>}
+              {room.qcFlexibleStations&&<p>Layout esteso · {installed} di {qcCapacity.current} posti occupati</p>}
+              {room.slots.some(s=>s.item?.defId==="smistatore"||s.item?.defId==="portacampioni")&&<AtelierCommand data-testid="qc-open-queue" onClick={()=>jumpTo("qc-service")}>Coda e smistamento →</AtelierCommand>}
               <details><summary>{room.w*room.h} caselle · {qcCapacity.current} postazioni · {room.qcFlexibleStations?"Esteso":"Espansione"}<ChevronDown size={16}/></summary>
                {qcCapacity.block&&!room.qcFlexibleStations&&<strong>{qcCapacity.block}</strong>}
                <p>Il QC esteso consente due bilance o due HPLC{!room.qcFlexibleStations&&qcCapacity.target>qcCapacity.current?" e fino a "+qcCapacity.target+" postazioni":""}. La resa effettiva dipende da arrivi, pause e ordini.</p>

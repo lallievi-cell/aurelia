@@ -130,10 +130,25 @@ La prova usa un salvataggio sintetico con il primo lotto consegnato e traguardi 
 
 I test usano partite sintetiche del laboratorio QC. Le immagini documentano la build locale durante lo sviluppo. Nelle conferme la dicitura sui collegamenti e sul personale è stata poi abbreviata. Restano da verificare su telefono reale la precisione del trascinamento, le pareti con molti punti, i casi con porte alternative e le aree riservate ai gesti di sistema. Non dedurre prestazioni su Android dall'emulazione.
 
-## UI3.5 · Verifiche ancora aperte prima di UI4
+## UI3.5 · Stanze e servizi del campus
 
-- Campus e mappa. Verificare anche la demolizione durante un'attività bloccante, i percorsi alternativi della linea e la gestione delle risorse in condizioni di guasto.
-- Stanze. Estendere le prove agli interni più grandi. Visitare Direzione, spogliatoio, scorte automatiche del magazzino, servizi energetici, laboratorio di ricerca, linee avanzate e layout esteso QC. Controllare indicatori di guasto, blocchi, collegamenti e rifornimenti.
+Aprire **Campus → Strumenti → Stanze**. Il tempo si ferma mentre si consulta l’elenco. Scegliere una stanza per inquadrarla e aprire la scheda operativa. Gli arredi delle miniature illustrano la tipologia. Dimensioni, livello, occupazione delle postazioni e avvisi vengono dalla partita.
+
+| Percorso e prova locale | Cosa verificare in partita |
+| --- | --- |
+| [Stanze e avvisi](art/campus-staff/elenco-stanze.webp) | Passare da Tutte a Da controllare. I blocchi hanno la precedenza sugli avvisi. Le stanze dello stesso tipo hanno un numero progressivo. Con un guasto aprire la linea interessata. |
+| [Direzione e scorte](art/campus-staff/direzione-scorte.webp) | Controllare capienza e monte stipendi. In Magazzino cambiare il riordino per l’intero campus. Scegliere due unità, annullare, poi confermare e confrontare scorte e saldo. Lo spazio per gli arrivi prenotati può diminuire. |
+| [Energia e laboratorio](art/campus-staff/energia-ricerca.webp) | Simulare la precedenza di un reparto prima di applicarla e ripristinare l’ordine automatico. Selezionare chi proteggere con l’accumulatore. Nel laboratorio alternare Progetti e Conoscenza per tutti i laboratori. |
+| [Manutenzione e guasti](art/campus-staff/guasti.webp) | In Officina scegliere la priorità degli interventi. Confrontare il tempo di fermo con il costo dell’assistenza esterna. Riparare e ricaricare per verificare la persistenza. |
+| [Ingressi ai reparti](art/campus-staff/accessi.webp) | Attivare l’accesso controllato in un impianto GMP. Avanzare di una settimana, seguire la coda nello spogliatoio e rientrare in reparto per tornare all’accesso diretto. |
+| [Capacità e precedenza QC](art/campus-staff/qc-esteso.webp) | Su un QC da 12 caselle passare da due a quattro postazioni. Aprire Coda e smistamento, dare precedenza a una delle due commesse e ripristinare l’ordine di scadenza. |
+
+Le immagini sono catture Chromium di partite di prova durante lo sviluppo a 320 e 390 px. Lo script controlla anche lo stato salvato, gli ingombri orizzontali e la destinazione della camera. Il pannello servizi riusa le funzioni del simulatore e non aggiunge passaggi obbligatori.
+
+## UI3.6 · Verifiche ancora aperte prima di UI4
+
+- Campus e mappa. Provare la demolizione durante un’attività bloccante, i percorsi alternativi della linea e le porte con molti accessi.
+- Stanze. Verificare la catena del freddo senza energia, un’interruzione con più utenze spente, lo scarico prenotato con poco spazio e i rifornimenti nei reparti avanzati. Controllare nelle schede Info i casi con più linee e scorte insufficienti.
 - Personale. Verificare promozione, locali comuni pieni e visite. Controllare le conferme con pochi fondi, la mancanza di posti in Direzione e la posizione di scorrimento su una squadra numerosa.
 - Finestre condivise. Provare i diversi eventi, notizie, avanzamento, avvisi economici, insolvenza e ritorno al menu. Su telefono fisico provare tastiera e margini del sistema nelle due orientazioni. Nessun input deve raggiungere la mappa attraverso una finestra modale. Ogni azione critica richiede bersaglio raggiungibile, conseguenza esplicita, conferma e prova con saldo reale.
 
@@ -161,6 +176,12 @@ node scripts/campus-interiors.mjs test-results/campus-event 390 event
 node scripts/campus-layout-tools.mjs test-results/campus-layout
 node scripts/campus-layout-tools.mjs test-results/campus-move 390 move
 node scripts/campus-layout-tools.mjs test-results/campus-rotation 320 plan
+node scripts/campus-operations.mjs test-results/ops 390
+node scripts/campus-operations.mjs test-results/ops 320
+node scripts/campus-operations.mjs test-results/ops 320 access
+node scripts/campus-operations.mjs test-results/ops 667 access
+node scripts/campus-operations.mjs test-results/ops 390 qc
+node scripts/campus-operations.mjs test-results/ops 1366 directory
 node scripts/aurelia-browser-smoke.mjs
 AURELIA_EXPANDED=1 node scripts/aurelia-browser-smoke.mjs
 ```

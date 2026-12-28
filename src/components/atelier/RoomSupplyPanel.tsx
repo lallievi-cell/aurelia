@@ -1,3 +1,4 @@
+import { ServiceTitle } from "./ServiceTitle";
 import { MAT_LABEL, roomDef, roomOnline, type Game, type Room } from "@/tycoon/model";
 import { supplyPlan } from "@/tycoon/engine/supplyRoutes";
 import { BALANCE } from "@/tycoon/balance";
@@ -19,7 +20,7 @@ export function RoomSupplyPanel({ game, room, visit }: Props) {
     const destination = depot ? line : game.rooms.find(r => r.id === route.sourceId)!;
     const siblings = game.rooms.filter(r => r.type === destination.type);
     const number = siblings.length > 1 ? " " + (siblings.indexOf(destination) + 1) : "";
-    return <button key={destination.id} type="button" className="min-h-11 rounded-xl border border-line bg-paper p-2 text-left"
+    return <button key={destination.id} type="button" className="course-back" data-testid={"supply-link-"+destination.id}
       onClick={() => visit(destination.id)}>
       <strong>{roomDef(destination.type).name}{number} · {route.steps} passi →</strong>
       <span className="block">{route.materials.map(k => MAT_LABEL[k]).join(", ")}{route.trolley && " · Transpallet"}{route.compact && " · Carrello compatto"}</span>
@@ -46,8 +47,8 @@ export function RoomSupplyPanel({ game, room, visit }: Props) {
     return "Percorso ottimale per i materiali indicati.";
   }
   const current = !depot && service[0]?.job ? service[0].plan : null;
-  return <section className="aurelia-service-context text-sm" data-testid="room-supply">
-    <h3>{depot ? "Linee servite" : "Rifornimento materiali"}</h3>
+  return <section className="campus-course ops-module" data-testid="room-supply">
+    <ServiceTitle symbol="truck" title={depot ? "Linee servite" : "Rifornimento materiali"} status={links.length+" tratte"}/>
     {current && current.saving > 0 && <strong>Prima fase · {percent(current.saving)} di tempo in meno</strong>}
     {depot&&room.slots.some(s=>s.item?.defId==="carrello-compatto")&&<p data-testid="compact-range">Carrello compatto · entro {game.mastered.includes("movimentazione")?BALANCE.production.supply.compactMasterySteps:BALANCE.production.supply.compactSteps} passi · altri 3 punti percentuali di risparmio sulla tratta.</p>}
     {links}
