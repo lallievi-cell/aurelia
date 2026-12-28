@@ -2,6 +2,7 @@ import {CampusDistress} from "./atelier/CampusDistress";
 import {exactPay,OfficeLimit,useHireOffer} from "./atelier/StaffDecisions";
 import { ServiceTitle } from "./atelier/ServiceTitle";
 import {CampusDirectory} from "./atelier/CampusDirectory";
+import {CampusPower} from "./atelier/CampusPower";
 import {RoomOperations} from "./atelier/RoomOperations";
 import "./atelier/roomOperations.css";
 import {CampusConfirmation,CampusConfirm,useCampusConfirm,type CampusChoice} from "./atelier/CampusConfirm";
@@ -148,7 +149,7 @@ import {
   removeCorridor,
   connectionPlan,
   removeGear,
-  removeRoom,
+  removeRoom, roomRemovalBlock,
   researchCost,
   researchGate,
   roomDef,
@@ -333,7 +334,7 @@ export function AureliaGame() {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<1 | 2 | 4>(1);
   const [indication, setIndication] = useState(INDICATIONS[0]!);
-  const [directory,setDirectory]=useState(false);
+  const [directory,setDirectory]=useState<"rooms"|"power"|null>(null);
   const [showGuide,setShowGuide]=useState(false);
   const [glossaryTerm,setGlossaryTerm]=useState<GlossaryTermId|null>(null);
   const [glossaryOpen,setGlossaryOpen]=useState(false);
@@ -707,6 +708,10 @@ export function AureliaGame() {
     setRoomReturnTab(null);setStaffId(null);setSlotSelection(null);
     setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");
   }
+  function visitRoom(id:string){
+    setDirectory(null);setShowGuide(false);setStaffId(null);setCell(null);setRouteLine(null);setSlotSelection(null);
+    setMovingRoomId(null);setRoomReturnTab(null);setEquipmentPreview(null);setRoomId(id);setServiceEntry(id);setTab("map");
+  }
   const inspectStaff=(id:string)=>{if(!game.staff.some(s=>s.id===id))return;soundClick();setRoomId(null);setCell(null);setSlotSelection(null);setBuildPreviewType(null);setBuildTarget(null);setEquipmentPreview(null);setMovingRoomId(null);setStaffId(id);setTab("map");};
   const nextHint = campusHint(game);
   const introMask=introObjectiveMask(game);
@@ -741,10 +746,8 @@ export function AureliaGame() {
   return (
     <div data-testid="aurelia-game" data-tab={tab} className="aurelia-shell campus-hud flex h-dvh flex-col bg-paper text-ink">
       <CampusConfirmation.Provider value={requestChoice}>
-      {directory&&<CampusDirectory game={game} close={()=>setDirectory(false)} visit={id=>{
-        setDirectory(false);setStaffId(null);setCell(null);setRouteLine(null);setSlotSelection(null);
-        setRoomReturnTab(null);setEquipmentPreview(null);setRoomId(id);setServiceEntry(id);
-      }}/>}
+      {directory==="rooms"&&<CampusDirectory game={game} close={()=>setDirectory(null)} visit={visitRoom}/>}
+      {directory==="power"&&power&&<CampusPower game={game} report={power} close={()=>setDirectory(null)} visit={visitRoom}/>}
       {choice&&<CampusConfirm choice={choice} close={()=>requestChoice(null)}/>}
       {feed.open&&<CampusNews items={feed.items} log={game.log} close={feed.close} onGrowth={openGrowth}/>}
       <AtelierCommandDeck onNews={feed.show} unread={feed.unread} company={game.name} chapter={game.chapter} year={yearOf(game.week)} week={game.week}
@@ -761,12 +764,16 @@ export function AureliaGame() {
         finance={()=>{setPlaying(false);setTab("world");}}
         onNew={()=>{setSessionSlot(null);resetUiSelection();openNewGameSetup();}}/>
       {game.cash>=0&&!game.distress?.bankrupt&&(tab==="map"||nextHint.tone==="warning")?objective:null}
-      {(power?.off.length??0)>0 && <button type="button" className="aurelia-warning shrink-0 bg-amber/15 px-3 py-1 text-left text-xs font-medium text-ink" onClick={()=>{setTab("map");setCell(null);setRoomId(power!.off[0]!.roomId);}}>Attrezzature senza corrente · Tocca per controllare</button>}
+      {power&&power.off.length>0&&<button type="button" className="aurelia-warning network-alert" data-testid="outage-alert"
+        aria-haspopup="dialog" onClick={()=>setDirectory("power")}>
+        <AtelierIcon name="utilities"/><strong>{power.off.length} {power.off.length===1?"utenza spenta":"utenze spente"}</strong>
+        <span>{power.supply}/{power.demand} kW</span><AtelierIcon name="arrow"/>
+      </button>}
       <main data-testid="game-stage" className="aurelia-stage relative min-h-0 flex-1">
         {tab === "map" ? (
           <div className="absolute inset-0">
             <Campus3D
-              onRooms={()=>setDirectory(true)}
+              onRooms={()=>setDirectory("rooms")}
               focusFromService={!!serviceEntry&&serviceEntry===roomId}
               active={true}
               game={game}
@@ -872,18 +879,8 @@ export function AureliaGame() {
                 if (tile.roomId) {
                   const r = game.rooms.find((item) => item.id === tile.roomId);
                   if (!r) return;
-                  if (r.type === "hq") {
-                    notify("La direzione non può essere rimossa.","warning");
-                    return;
-                  }
-                  if (r.slots.some((s) => s.item)) {
-                    notify("Prima togli macchine e arredi dalla stanza.","warning");
-                    return;
-                  }
-                  if (game.jobs.some((j) => j.roomId === r.id)) {
-                    notify("C'è un lotto attivo in lavorazione.","warning");
-                    return;
-                  }
+                  const blocked=roomRemovalBlock(game,r);
+                  if(blocked){notify(blocked,"warning");return;}
                   removal(game,removeRoom(game,r.id),roomDef(r.type).name,requestChoice,apply,()=>{
                     if(roomId===r.id)setRoomId(null);
                     notify(roomDef(r.type).name+" rimossa.","success");
@@ -1522,6 +1519,7 @@ function RoomPanel({
   const free = game.staff.filter((s) => !s.roomId && !s.course && !s.recovery && !s.booking && def.role && s.role === def.role);
   const online = roomOnline(game, room);
   const status=roomIssue(game,room);
+  const removalBlock=activeTab==="layout"?roomRemovalBlock(game,room):null;
   const connection=online?null:connectionPlan(game,room);
   const installed=room.slots.filter(s=>s.item).length;
   const expansionBlock=def.expand&&!room.expanded?canExpand(game,id):null;
@@ -1899,7 +1897,8 @@ function RoomPanel({
           </div>
           {room.type!=="hq"&&<>
             <RoomDoorEditor key={room.id} game={game} room={room} apply={apply}/>
-            <button type="button" data-testid="remove-room" className="structure-remove" onClick={()=>removal(game,removeRoom(game,id),def.name,confirm,apply,close)}>
+            {removalBlock&&<div data-testid="removal-block" role="status" className="removal-block"><AtelierIcon name="blocked"/><span><strong>Smontaggio bloccato</strong>{removalBlock}</span></div>}
+            <button type="button" data-testid="remove-room" disabled={!!removalBlock} className="structure-remove" onClick={()=>removal(game,removeRoom(game,id),def.name,confirm,apply,close)}>
               <Trash2 size={18} aria-hidden/>Smonta stanza
             </button>
           </>}
