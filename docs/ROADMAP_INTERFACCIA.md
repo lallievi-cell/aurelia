@@ -387,9 +387,35 @@ node scripts/finance-records.mjs test-results/primo-bilancio 320 empty
 node scripts/contract-journey.mjs test-results/cassa 320 cash
 ```
 
-## UI5.1 · Prossimo intervento proposto
+## UI5.1 · Ricerca, requisiti e ritorno al programma
 
 Partire da Ricerca. Su telefono rendere immediatamente visibili progetto in corso, prossima decisione, risorse richieste e ostacolo principale. Collegare un prerequisito mancante al relativo nodo di Tecnologie e prevedere il ritorno al progetto selezionato. Verificare anche la navigazione a una mano, il trascinamento sull’albero e il cambio di orientamento prima di estendere il lavoro agli altri rami.
+
+Usare i requisiti già nel catalogo e i vincoli del motore. Distinguere il blocco corrente dalla preparazione della prossima fase e dalle scelte facoltative. Mostrare costo della fase, flaconi e costo tecnologico separatamente. La navigazione non spende risorse e non altera il salvataggio. Provare sblocco, ritorno senza acquisto, tecnologia già posseduta, scarsa liquidità, due programmi, cambio di orientamento, filtri di Gestione, dossier chiuso o archiviato. Verificare che l’albero continui a scorrere e che una nuova partita non erediti la selezione.
+
+### UI5.1 · Percorsi riproducibili
+
+| Percorso | Risultato atteso |
+| --- | --- |
+| [Programma in preclinica](art/campus-staff/ricerca-programma.webp) | Dalla scheda in basso entrare nel dossier. Aprire Preclinica e tornare con il codice del progetto senza acquistare. Verificare che cassa e tecnologie restino intatte. Ripetere confermando lo sblocco da 140.000 € e 16 punti. Al ritorno servono ancora il laboratorio e la piattaforma saggi. |
+| [Telefono compatto e rotazione](art/campus-staff/ricerca-mobile.webp) | Selezionare Biologico e Oncologia. Aprire la tecnologia del primo laboratorio e tornare alla stessa scelta. Con due progetti scorrere le schede in basso per accedere al secondo. A fine lead la preclinica è un consiglio per prepararsi, distinto dal costo del passaggio. |
+| Gestione | Selezionare Da verificare, aprire la tecnologia dal programma bloccato e tornare. Mantenere il filtro finché il progetto è visibile. Se cambia stato e il filtro lo esclude, riaprire tutti i progetti. |
+
+Eseguire sul bundle Pages con AURELIA_TEST_URL impostato sull'indirizzo di anteprima. I casi partono da salvataggi sintetici in contesti separati e usano i pulsanti del gioco per acquisto, uscita e ritorno.
+
+```sh
+node scripts/study-journey.mjs test-results/study/start 320 empty
+node scripts/study-journey.mjs test-results/study/two 320 pair
+node scripts/study-journey.mjs test-results/study/turn 390 blocked
+node scripts/study-journey.mjs test-results/study/lead 667 lead
+node scripts/study-journey.mjs test-results/study/filter 1366 planning
+```
+
+La prova di rotazione cambia la finestra da 390×844 a 667×375 e ritorno. Controlla che il centro del nodo sia toccabile. Durante il trascinamento sull'albero verifica uno spostamento di almeno 55 px, senza aprire l'ispettore. Lascia terminare l'inerzia prima di tornare. Sul telefono reale riprovare il tocco immediato durante l'inerzia, il pizzico e la ripresa dopo interruzione.
+
+### UI5.2 · Prossimo intervento
+
+Rivedere l’albero anche quando si entra direttamente da Tecnologie. Dare più spazio ai rami, riunire i comandi secondari e mettere in evidenza le anteprime delle stanze e degli strumenti sbloccati. Mantenere il percorso di ritorno introdotto in UI5.1. Restano da rifinire i pannelli interni di Gestione, laboratori, archivio ed esiti.
 
 ## Interventi successivi proposti
 
@@ -399,7 +425,7 @@ Partire da Ricerca. Su telefono rendere immediatamente visibili progetto in cors
 | UI5 · Ricerca e tecnologie | Riprogettare i contenuti interni per schermi stretti. Mettere sulla mappa dipendenze, sblocchi e strumenti, ridurre i filtri sempre visibili. | Provare trascinamento lungo, pizzico, selezione di un nodo e ritorno al ramo. Nessun conflitto con lo scorrimento di un pannello. |
 | UI6 · Guida, decisioni, notifiche e menu | Uniformare stile e interazione delle superfici rimaste, compresi salvataggi e prima partita. | Sessione completa in verticale e orizzontale con tutorial, interruzione, ripresa, decisione e una notifica mentre è aperta una scheda. |
 
-Dopo UI4.3 restano da verificare su telefono fisico la leggibilità dei grafici e le sezioni finanziarie avanzate. Ricerca e Tecnologie sono le prossime aree da aggiornare. Il lavoro sui modelli resta in pausa. Non considerare conclusa una fase perché è stata aggiornata la barra esterna.
+Dopo UI4.3 restano da verificare su telefono fisico la leggibilità dei grafici e le sezioni finanziarie avanzate. UI5.1 copre il passaggio da Ricerca a Tecnologie e ritorno. Il lavoro sui modelli resta in pausa. Non considerare conclusa una fase perché è stata aggiornata la barra esterna.
 
 ## Riproduzione e limiti
 

@@ -1,3 +1,14 @@
+## 2026-12-29 — UI5.1 · Dal programma alla tecnologia e ritorno
+
+Base 9bb2071. [UI4.3 #262, build e deploy riusciti](https://github.com/lallievi-cell/aurelia/actions/runs/52410480282). [PR ui/ricerca-percorso](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Fricerca-percorso). Verificare Pages sul commit di merge prima del pacchetto successivo.
+
+- [Dossier e albero](art/campus-staff/ricerca-programma.webp) · [Telefono compatto](art/campus-staff/ricerca-mobile.webp) · [Roadmap e comandi di prova](ROADMAP_INTERFACCIA.md#ui51--percorsi-riproducibili).
+- src/tycoon/engine/researchPath.ts legge il dossier e i cataloghi. Se cambiano researchGate o labPace, verificare anche la corrispondenza delle stanze e degli oggetti per fase. Il requisito per entrare e quello per lavorare possono essere diversi. Costi e azioni restano nel motore.
+- src/components/AureliaGame.tsx e atelier/studyJourney.css introducono schede dei programmi attivi, prossima decisione, requisiti, collegamenti facoltativi per licenze e FDA e ritorno al dossier o al nuovo progetto. StudyTrip conserva in memoria vista, filtri, modalità e id di origine durante la visita all'albero. Nessun campo nuovo nei salvataggi.
+- 514 test in sei suite, inclusi quattro nuovi casi in scripts/aurelia-engine.test.mjs. Ingombri verificati per 99 tipi e 136 varianti. TypeScript, build dev e bundle Pages. scripts/study-journey.mjs copre 320×680, 390×844, 667×375 e 1366×768 in Chromium con tocco emulato sui formati mobili. Verificati due programmi, cambio orientamento, acquisto esplicito, ritorno gratuito, filtro e selezione del nuovo progetto.
+- Limiti della prova. Un tocco inviato subito dopo il trascinamento è stato assorbito in una prova Chromium. Il test di rientro attende 500 ms dopo il rilascio. Riprovare su Android fisico, inclusi pizzico, gesti rapidi e cambio di stato a tempo attivo. I casi di archivio sono verificati a livello logico, resta da provare il passaggio ad archivio durante la visita all'albero.
+- Prossimo intervento UI5.2 su navigazione e sblocchi in Tecnologie. Le altre superfici interne di Ricerca rimangono in roadmap. Modelli 3D in pausa.
+
 ## 2026-12-29 — UI4.3 · Bilancio e dettaglio delle settimane
 
 Base 3f36460. [UI4.2 #261, build e deploy riusciti](https://github.com/lallievi-cell/aurelia/actions/runs/52408331235), include UI4.1. [PR ui/bilancio-settimanale](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Fbilancio-settimanale). Al prossimo passaggio verificare il run Pages del merge di UI4.3 prima di procedere. Il sito pubblico segue il deploy riuscito.

@@ -6541,3 +6541,58 @@ test("UI4.3 missing history is distinct from a recorded zero",()=>{
  assert.equal(legacy.opening,null);
  assert.equal(legacy.closing,300);
 });
+
+const studyPath=load("src/tycoon/engine/researchPath.ts");
+function studyFixture(stage,waiting=false){
+ const game=setupResearch().g;
+ game.science=60;
+ game.pipeline=[{id:"program-1",code:"AUR-140",indication:model.INDICATIONS[0],stage,waiting,progress:0,reviewLeft:0,authority:null,patented:false,modality:"chimica",heat:0,rivalId:null}];
+ return game;
+}
+
+test("UI5.1 preparation does not block the lead, buying a technology does not build the facility",()=>{
+ const g=studyFixture("lead",true),p=g.pipeline[0],before=structuredClone(g);
+ const path=studyPath.researchPath(g,p);
+ assert.equal(model.researchGate(g,p),null);
+ assert.equal(path.preparation,true);
+ assert.equal(path.facility.tech,"preclinica");
+ const quote=studyPath.researchTechPreview(g,path.facility.tech);
+ assert.equal(quote.reason,null);
+ assert.deepEqual(g,before);
+ const bought=model.buyTech(g,quote.id);
+ assert.equal(bought.pendingCash.slice(g.pendingCash.length).filter(t=>t.kind==="research").reduce((n,t)=>n+t.amount,0),-quote.cash);
+ const bonus=load("src/tycoon/achievements.ts").ACHIEVEMENTS_LIST.filter(a=>bought.achievements.includes(a.id)&&!g.achievements.includes(a.id)).reduce((n,a)=>n+(a.rewardSci??0),0);
+ assert.equal(bought.science,g.science-quote.science+bonus);
+ assert.equal(studyPath.researchPath(bought,p).facility.tech,null);
+ assert.equal(studyPath.researchPath(bought,p).facility.roomName,model.roomDef("preclinical").name);
+});
+
+test("UI5.1 blocked phases use the room and item catalogue, including the phase III archive",()=>{
+ for(const [stage,waiting,id] of [["preclinical",false,"preclinica"],["patent",true,"clinica1"],["phase1",true,"clinica2"],["phase3",true,"affari"],["dossier",false,"affari"]]){
+   const g=studyFixture(stage,waiting),r=studyPath.researchPath(g,g.pipeline[0]);
+   assert.equal(r.facility.tech,id);
+   assert.equal(r.preparation,stage==="phase3");
+ }
+ const g=studyFixture("phase2",true);
+ g.tech.push("clinica2");
+ assert.equal(studyPath.researchPath(g,g.pipeline[0]).facility.tech,"clinica3");
+ assert.equal(studyPath.researchTechPreview(g,"clinica3").reason,model.techGate(g,"clinica3"));
+});
+
+test("UI5.1 voluntary licensing and FDA paths are separate, closed studies have no facility action",()=>{
+ const g=studyFixture("dossier",true),p=g.pipeline[0];
+ p.patented=true;
+ const r=studyPath.researchPath(g,p);
+ assert.equal(r.license,"licenze");assert.equal(r.fda,"lancio");
+ assert.equal(r.facility.tech,"affari");
+ for(const stage of ["approved","failed","launched","licensed","review"])
+   assert.equal(studyPath.researchPath(g,{...p,waiting:false,stage}).facility,null);
+});
+
+test("UI5.1 a cash shortfall is not a new technology requirement",()=>{
+ const g=studyFixture("discovery",true),p=g.pipeline[0];
+ g.cash=35000;
+ const r=studyPath.researchPath(g,p);
+ assert.equal(r.shortfall,model.researchCost(g,p)-35000);
+ assert.equal(r.facility,null);
+});
