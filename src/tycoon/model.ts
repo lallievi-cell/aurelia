@@ -32,7 +32,7 @@ import { nextRandom, seedFromString, spendPhaseTime, validMoney } from "@/tycoon
 import { type WeekLedger } from "@/tycoon/ledger";
 import { postCash, summarizeCash, operationalRevenue, type CashEntry } from "@/tycoon/engine/cash";
 import { DECOR_CATALOG, MAX_ROOM_DECOR, decorDef, decorQualityBonus, decorZoneBlock, roomComfort, roomDecorRefund, type RoomDecorId } from "@/tycoon/engine/roomComfort";
-import { addFloating } from "@/tycoon/floating";
+import { addFloating, withoutFloating } from "@/tycoon/floating";
 import { type FinanceState, type InvestmentRound, initialFinanceState, calculateCreditRating, roundEquityPercent, dilutedFounderOwnership } from "@/tycoon/finance";
 import { type DecisionEvent, DECISION_EVENTS } from "@/tycoon/events";
 import { pickCampusAnnouncement } from "@/tycoon/engine/campusAnnouncements";
@@ -1476,6 +1476,7 @@ function maxRooms(g: Game, type: RoomType) {
   return roomDef(type).max;
 }
 
+export const corridorCost = 8_000;
 export function canCorridor(g: Game, c: number, r: number) {
   const tile = g.tiles[r]?.[c];
   const parcel = parcelAt(c, r,g);
@@ -1484,19 +1485,37 @@ export function canCorridor(g: Game, c: number, r: number) {
   if (tile.ground === "garden") return "Il cortile resta verde.";
   if (tile.roomId) return "C'è già una stanza.";
   if (tile.corridor) return "Corridoio già posato.";
-  if (g.cash < 8_000) return "Cassa insufficiente.";
+  if (g.cash < corridorCost) return "Cassa insufficiente.";
   if(g.rooms.some(checkedEquipmentLayout)){const next=structuredClone(g);next.tiles[r]![c]!.corridor=true;const block=manualTopologyBlock(g,next);if(block)return block;}
   return null;
 }
+/** Validate the entire stroke without posting cash, triggering goals or moving staff. */
+function corridorPlan(g:Game, cells:readonly Cell[]){
+  if(!cells.length)return "Scegli una casella libera.";
+  const cost=cells.length*corridorCost;
+  if(cost>g.cash)return "Cassa insufficiente.";
+  const draft=structuredClone(g);
+  for(const [index,cell] of cells.entries()){
+    const {c,r}=cell,prev=cells[index-1];
+    if(!Number.isInteger(c)||!Number.isInteger(r))return "Casella non valida.";
+    if(prev&&Math.abs(prev.c-c)+Math.abs(prev.r-r)!==1)return "Le caselle devono essere consecutive.";
+    const block=canCorridor(draft,c,r);
+    if(block)return block;
+    draft.tiles[r]![c]!.corridor=true;
+  }
+  return {draft,cost};
+}
+export function placeCorridors(g:Game,cells:readonly Cell[]){
+  const plan=corridorPlan(g,cells);
+  if(typeof plan==="string")return plan;
+  const {draft,cost}=plan;
+  postCash(draft,"capex",-cost);
+  markGoals(draft);
+  refreshStaffMotion(draft);
+  return draft;
+}
 export function placeCorridor(g: Game, c: number, r: number) {
-  const err = canCorridor(g, c, r);
-  if (err) return err;
-  const next = structuredClone(g) as Game;
-  postCash(next, "capex", -(8_000));
-  next.tiles[r]![c]!.corridor = true;
-  markGoals(next);
-  refreshStaffMotion(next);
-  return next;
+  return placeCorridors(g,[{c,r}]);
 }
 export function removeCorridor(g: Game, c: number, r: number) {
   const tile = g.tiles[r]?.[c];
@@ -2201,6 +2220,22 @@ export function buyParcel(g: Game, id: ParcelId) {
   pushLog(next, `Lotto ${parcel.name} acquistato.`, "good");
   markGoals(next);
   return next;
+}
+
+/** Show the real amount after goals. Simulations must never emit awards on the map. */
+export function previewParcel(g:Game,id:ParcelId){
+  const quote=parcelPurchaseQuote(g,id);
+  if(!quote||quote.block)return null;
+  const next=withoutFloating(()=>buyParcel(g,id));
+  if(typeof next==="string"||next===g)return null;
+  return {balance:next.cash,reward:next.cash-quote.cashAfter,cost:quote.cost,space:quote.space};
+}
+export function previewCorridors(g:Game,cells:readonly Cell[]){
+  const plan=corridorPlan(g,cells);
+  if(typeof plan==="string")return plan;
+  postCash(plan.draft,"capex",-plan.cost);
+  withoutFloating(()=>markGoals(plan.draft));
+  return {...plan,balance:plan.draft.cash,reward:plan.draft.cash-g.cash+plan.cost};
 }
 
 export function buyTech(g: Game, id: TechId) {

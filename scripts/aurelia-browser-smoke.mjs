@@ -502,6 +502,10 @@ async function run(profile){
       assert.ok(await land.getByTestId("buy-parcel").isEnabled());
       await snap("expanded-land-ready");
       await land.getByTestId("buy-parcel").click();
+      await page.getByTestId("campus-confirm").waitFor();
+      assert.equal((await read(page)).cash,restored.cash);
+      assert.ok(!(await read(page)).owned.includes("logistica"));
+      await page.getByTestId("confirm-campus-action").click();
       const purchased=await read(page);
       assert.ok(purchased.owned.includes("logistica"));
       assert.equal(purchased.pendingCash.filter(e=>e.kind==="capex").at(-1).amount,-120000);
