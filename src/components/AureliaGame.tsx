@@ -928,6 +928,7 @@ export function AureliaGame() {
             {tab === "team" ? <Team entry={recruitEntry} squad={squad.current} key={staffRoomId??"team"} staffRoomId={staffRoomId} game={game} apply={apply} onStaff={inspectStaff} onBuildSite={site=>{setMovingRoomId(null);setRoomId(null);setCell(site);setTab("map");}} onRoom={openFromWorkspace} /> : null}
             {tab === "world" ? (
               <FinanceView
+                onOffer={id=>{setOrderEntry({kind:"offer",id});setTab("deals");}}
                 onOrders={()=>setTab("deals")}
                 onDeliveries={()=>{setOrderEntry({kind:"deliveries"});setTab("deals");}}
                 game={game}
@@ -2162,13 +2163,13 @@ function ContractDeliveries({game,onRoom,onFinance,jobId}:{game:Game;onRoom:(id:
 }
 
 type JourneyLinks={
- entry:{kind:"job";id:string}|{kind:"deliveries"}|null;
+ entry:{kind:"job"|"offer";id:string}|{kind:"deliveries"}|null;
  onResolve:(job:Job,roomId:string)=>void;
  onFinance:()=>void;
 };
 function ContractsBoard({game,apply,onRoom,onManage,offers,jobs,quotes,onGlossary,entry,onResolve,onFinance}:JourneyLinks&{game:Game;apply:(g:Game|string)=>void;onRoom:(id:string)=>void;onManage:()=>void;offers:Offer[];jobs:Job[];quotes:Map<string,ReturnType<typeof contractForecast>>;onGlossary?:(term:GlossaryTermId)=>void}){
-  const [selection,setSelection]=useState<{kind:"offer"|"job";id:string}|null>(entry?.kind==="job"?entry:null);
-  const [following,follow]=useState(()=>entry?.kind==="job"?entry.id:jobs.find(j=>productionStatus(game,j).blocked)?.id??null);
+  const [selection,setSelection]=useState<{kind:"offer"|"job";id:string}|null>(entry?.kind==="deliveries"?null:entry);
+  const [following,follow]=useState(()=>entry?.kind==="offer"?null:entry?.kind==="job"?entry.id:jobs.find(j=>productionStatus(game,j).blocked)?.id??null);
   const [lane,setLane]=useState("offers");
   const [details,setDetails]=useState(false);
   const [operations,setOperations]=useState<"lines"|"materials"|"deliveries"|null>(entry?.kind==="deliveries"?"deliveries":null);

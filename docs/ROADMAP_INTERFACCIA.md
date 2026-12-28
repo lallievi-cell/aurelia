@@ -363,9 +363,33 @@ done
 node scripts/aurelia-renewals-smoke.mjs
 ```
 
-## UI4.3 · Proposta per il prossimo intervento
+## UI4.3 · Bilancio e dettaglio delle settimane
 
 Bilancio interno. Collegare l’andamento della cassa al dettaglio settimanale, separare fatture aperte e incassi, rendere leggibili il margine previsto e i costi contabilizzati. Riutilizzare i dati economici già esistenti senza attribuire a una singola commessa costi che il gioco registra solo a livello di campus. Verificare una settimana con vendite a termine, una con incasso e una in rosso. Conservare il ritorno alle consegne e provare il grafico al tocco.
+
+Lettura dei registri esistenti, senza migrazioni. Confrontare ricavi lotti, pagamenti diretti, anticipi e saldo di fatture precedenti. Se mancano le transazioni conservare il saldo noto e indicare le voci non disponibili. Mostrare separatamente i movimenti ancora aperti. Il grafico deve rispondere a dito, mouse e tastiera e restare utilizzabile con una sola settimana o cambiando intervallo. Il dettaglio storico non deve mostrare le fatture di oggi come se fossero di allora.
+
+| Percorso | Verifica |
+| --- | --- |
+| [Consegna, fattura e incasso](art/campus-staff/bilancio-incassi.webp) | Quill ha anticipato 15.000 €. In S4 il lotto vale 133.383 € e rimangono 118.383 € da incassare. In S7 la fattura scompare. I 118.383 € entrano in cassa senza generare un secondo ricavo. Il risultato del campus include anche costi e premi. |
+| [Storico, margine e offerte](art/campus-staff/bilancio-storico.webp) | Da S7 toccare o trascinare fino a S4. Confrontare i dati col riepilogo alla consegna. Provare le frecce e il cambio periodo. In Margine selezionare un preventivo e controllare che in Contratti si apra la stessa offerta ancora da firmare. |
+| [Altre sezioni](art/campus-staff/bilancio-avanzato.webp) | Altro mostra il valore aziendale, Investitori e Mercato. Provare il filtro Finanza nei traguardi, poi Registro e Riduci. Non accettare finanziamenti o acquisizioni durante questa prova. |
+
+Il caso a termine serve a proteggere i vecchi salvataggi. I nuovi contratti standard pagano al rilascio. Il totale dei ricavi lotti comprende eventuali anticipi già ricevuti. Gli incassi clienti sommano pagamenti diretti, anticipi e saldo di fatture nella settimana, senza conteggiare vendite di prodotti, premi o prestiti. Le stime delle offerte usano il preventivo esistente e non entrano nei risultati del campus.
+
+Come in UI4.2, eseguire sul bundle Pages con contesti isolati.
+
+```sh
+for width in 320 390 667 1366; do
+  node scripts/finance-records.mjs test-results/bilancio "$width" terms
+done
+node scripts/finance-records.mjs test-results/primo-bilancio 320 empty
+node scripts/contract-journey.mjs test-results/cassa 320 cash
+```
+
+## UI5.1 · Prossimo intervento proposto
+
+Partire da Ricerca. Su telefono rendere immediatamente visibili progetto in corso, prossima decisione, risorse richieste e ostacolo principale. Collegare un prerequisito mancante al relativo nodo di Tecnologie e prevedere il ritorno al progetto selezionato. Verificare anche la navigazione a una mano, il trascinamento sull’albero e il cambio di orientamento prima di estendere il lavoro agli altri rami.
 
 ## Interventi successivi proposti
 
@@ -375,7 +399,7 @@ Bilancio interno. Collegare l’andamento della cassa al dettaglio settimanale, 
 | UI5 · Ricerca e tecnologie | Riprogettare i contenuti interni per schermi stretti. Mettere sulla mappa dipendenze, sblocchi e strumenti, ridurre i filtri sempre visibili. | Provare trascinamento lungo, pizzico, selezione di un nodo e ritorno al ramo. Nessun conflitto con lo scorrimento di un pannello. |
 | UI6 · Guida, decisioni, notifiche e menu | Uniformare stile e interazione delle superfici rimaste, compresi salvataggi e prima partita. | Sessione completa in verticale e orizzontale con tutorial, interruzione, ripresa, decisione e una notifica mentre è aperta una scheda. |
 
-Gli interni di Contratti, Ricerca, Tecnologie e Bilancio hanno ancora elementi della versione precedente. Il lavoro sui modelli resta in pausa. Non considerare conclusa una fase perché è stata aggiornata la barra esterna.
+Dopo UI4.3 restano da verificare su telefono fisico la leggibilità dei grafici e le sezioni finanziarie avanzate. Ricerca e Tecnologie sono le prossime aree da aggiornare. Il lavoro sui modelli resta in pausa. Non considerare conclusa una fase perché è stata aggiornata la barra esterna.
 
 ## Riproduzione e limiti
 

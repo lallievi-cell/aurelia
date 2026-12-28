@@ -2,16 +2,7 @@ import {CampusBadge} from "./atelier/CampusBadge";
 import {deliverySummary} from "@/tycoon/engine/contractJourney";
 import {RescueButton} from "./atelier/CampusDistress";
 import { useState, useMemo, useRef } from "react";
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  CartesianGrid,
-  ReferenceLine,
-} from "recharts";
+import {FinancialHistory,ProfitabilityPanel,WeekReport} from "./atelier/FinanceRecords";
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -51,15 +42,13 @@ import {
   RANKS,
 } from "@/tycoon/valuation";
 import { ACHIEVEMENTS_LIST, type Achievement } from "@/tycoon/achievements";
-import { createEmptyLedger } from "@/tycoon/ledger";
 import { financeOverview,financeDashboard } from "@/tycoon/engine/financeOverview";
-import { financeHistory,type FinanceHistoryPeriod } from "@/tycoon/engine/financeHistory";
-import { financeProfitability } from "@/tycoon/engine/financeProfitability";
 import { debtPreview,equityPreview } from "@/tycoon/engine/financeCapital";
 
 interface FinanceViewProps {
   onDeliveries:()=>void;
   onOrders:()=>void;
+  onOffer:(id:string)=>void;
   game: Game;
   apply: (g: Game | string) => void;
   reset: () => void;
@@ -70,9 +59,9 @@ type SubTab = "pnl" | "bank" | "equity" | "mna" | "achievements" | "log";
 function FinancialDashboard({game,overview,onBank}:{game:Game;overview:ReturnType<typeof financeOverview>;onBank:()=>void}){
  const d=financeDashboard(game,overview);
  const labels={critical:"Liquidità negativa",early:"Avvio del campus",tight:"Riserva da monitorare",watch:"Consumo operativo di cassa",positive:"Nessun consumo medio rilevato"};
- const detail=d.status==="critical"?"Valuta le opzioni di salvataggio e finanziamento disponibili.":d.status==="early"?"Il primo periodo registrato consentirà di valutare la sostenibilità.":d.status==="tight"||d.status==="watch"?"Confronta le entrate operative con gli impegni ricorrenti.":"Il dato storico non garantisce la sostenibilità degli investimenti futuri.";
- return <section className="aurelia-finance-dashboard" data-testid="finance-dashboard">
-  <header><div><span className="aurelia-finance-section-kicker">CONTROLLO DI GESTIONE</span><h3>Situazione operativa</h3></div><span className="aurelia-finance-status" data-status={d.status}>{labels[d.status]}</span></header>
+ const detail=d.status==="critical"?"Valuta le opzioni di salvataggio e finanziamento disponibili.":d.status==="early"?"Avanza di una settimana per stimare la durata della riserva.":d.status==="tight"||d.status==="watch"?"Confronta le entrate operative con gli impegni ricorrenti.":"Il dato storico non garantisce la sostenibilità degli investimenti futuri.";
+ return <section className="aurelia-finance-dashboard book-panel" data-testid="finance-dashboard">
+  <header><div><h3>Costi e riserva</h3></div><span className="aurelia-finance-status" data-status={d.status}>{labels[d.status]}</span></header>
   <p className="text-sm text-mist">{detail}</p>
   <div className="aurelia-finance-dashboard-grid" data-testid="finance-operating-metrics">
    <div><small>Cassa al netto del debito</small><strong>{euro(d.netCash)}</strong><span>Liquidità meno capitale da rimborsare</span></div>
@@ -86,48 +75,13 @@ function FinancialDashboard({game,overview,onBank}:{game:Game;overview:ReturnTyp
   <button type="button" className="aurelia-strategy-link" onClick={onBank}>Gestisci debito e credito</button>
  </section>;
 }
-type HistoryMode="cash"|"results"|"flows";
-function FinancialHistory({history}:{history:ReturnType<typeof financeOverview>["history"]}){
- const [period,setPeriod]=useState<FinanceHistoryPeriod>(24);
- const [mode,setMode]=useState<HistoryMode>("cash");
- const [selectedWeek,setSelectedWeek]=useState<number|null>(null);
- const view=useMemo(()=>financeHistory(history,period),[history,period]);
- const selected=view.rows.find(r=>r.week===selectedWeek)??view.rows[view.rows.length-1];
- const config={cash:[{key:"cash",label:"Liquidità",color:"#315b50"}],results:[{key:"revenue",label:"Ricavi",color:"#1b7a64"},{key:"expenses",label:"Spese",color:"#c88812"},{key:"net",label:"Risultato",color:"#526c94"}],flows:[{key:"operating",label:"Operativo",color:"#1b7a64"},{key:"investing",label:"Investimenti",color:"#c88812"},{key:"financing",label:"Finanziamenti",color:"#526c94"}]} as const;
- const series=config[mode];
- return <section data-testid="finance-history" className="aurelia-finance-history-panel">
-  <header><div><span className="aurelia-finance-section-kicker">STORICO ECONOMICO</span><h3>Andamento finanziario</h3></div><small>{view.recorded?view.recorded+" settimane registrate":"Storico assente"}</small></header>
-  <div className="aurelia-finance-chart-switch" role="group" aria-label="Tipo di grafico">{([{id:"cash",label:"Liquidità"},{id:"results",label:"Ricavi e costi"},{id:"flows",label:"Flussi di cassa"}] as const).map(item=><button type="button" key={item.id} aria-pressed={mode===item.id} onClick={()=>setMode(item.id)}>{item.label}</button>)}</div>
-  <div className="aurelia-finance-chart-period" role="group" aria-label="Periodo storico">{([4,12,24,52] as const).map(p=><button type="button" key={p} aria-pressed={period===p} onClick={()=>{setPeriod(p);setSelectedWeek(null);}}>{p} sett.</button>)}</div>
-  <div className="aurelia-finance-chart-legend">{series.map(s=><span key={s.key}><i style={{background:s.color}}/>{s.label}</span>)}</div>
-  {!view.recorded?<p className="aurelia-finance-empty" data-testid="finance-history-empty">Nessun dato storico. Avanza di una settimana per registrare i primi movimenti.</p>:mode==="flows"&&!view.flowWeeks?<p className="aurelia-finance-empty">Flussi dettagliati non disponibili per questo storico.</p>:<div className="aurelia-finance-chart" data-testid="finance-chart">
-   <ResponsiveContainer width="100%" height="100%"><AreaChart data={view.rows} margin={{top:10,right:8,left:0,bottom:0}}>
-    <CartesianGrid strokeDasharray="3 3" stroke="#d3e0da"/><XAxis dataKey="name" tick={{fontSize:10,fill:"#5d726c"}} minTickGap={18}/><YAxis width={48} tick={{fontSize:10,fill:"#5d726c"}} tickFormatter={v=>Math.round(Number(v)/1000)+"k"}/><ReferenceLine y={0} stroke="#879b91"/>
-    <Tooltip formatter={(value:number)=>euro(value)} contentStyle={{backgroundColor:"#f7fbf9",borderColor:"#d3e0da",borderRadius:8,fontSize:12}}/>
-    {series.map(s=><Area key={s.key} type="linear" dataKey={s.key} name={s.label} stroke={s.color} fill={s.color} fillOpacity={.09} strokeWidth={2} dot={view.recorded<=4} connectNulls={false} isAnimationActive={false}/>)}
-   </AreaChart></ResponsiveContainer>
-  </div>}
-  {mode==="flows"&&view.recorded>0&&<div className="aurelia-finance-flow-totals" data-testid="finance-flow-totals">{[{name:"Operativo",value:view.operating},{name:"Investimenti",value:view.investing},{name:"Finanziamenti",value:view.financing}].map(s=><div key={s.name}><small>{s.name}</small><strong>{s.value===null?"—":euro(s.value)}</strong></div>)}<p>Totali delle {view.flowWeeks} settimane con dati disponibili, su {view.recorded} registrate.</p></div>}
-  {selected&&<div className="aurelia-finance-chart-detail" data-testid="finance-chart-detail"><label htmlFor="finance-history-week">Esamina una settimana registrata</label><select id="finance-history-week" value={selected.week} onChange={e=>setSelectedWeek(Number(e.target.value))}>{view.rows.map(r=><option key={r.week} value={r.week}>Settimana {r.week}</option>)}</select><dl>{series.map(s=><div key={s.key}><dt>{s.label}</dt><dd>{selected[s.key]===null?"Non disponibile":euro(selected[s.key]!)}</dd></div>)}</dl></div>}
- </section>;
-}
-function ProfitabilityPanel({history}:{history:ReturnType<typeof financeOverview>["history"]}){
- const [period,setPeriod]=useState<1|4|12>(1);
- const v=financeProfitability(history,period);
- return <section className="aurelia-finance-history-panel" data-testid="finance-profitability"><header><div><span className="aurelia-finance-section-kicker">REDDITIVITÀ</span><h3>Ricavi e spese</h3></div><small>{v.weeks} settimane registrate</small></header>
- <div className="aurelia-finance-chart-switch" role="group" aria-label="Periodo redditività">{([1,4,12] as const).map(p=><button type="button" key={p} aria-pressed={p===period} onClick={()=>setPeriod(p)}>{p} sett.</button>)}</div>
- {!v.weeks?<p className="aurelia-finance-empty">Nessun periodo registrato.</p>:<><div className="aurelia-finance-dashboard-grid"><div><small>Risultato registrato</small><strong>{euro(v.net)}</strong></div><div><small>Margine registrato</small><strong>{v.margin===null?"—":v.margin.toFixed(1)+"%"}</strong></div><div><small>Risultato senza premi e contributi</small><strong>{euro(v.commercialResult)}</strong></div></div>
- {([{label:"Fonti di ricavo",rows:v.revenue,total:v.income,delta:v.revenueDifference},{label:"Categorie di spesa",rows:v.expenses,total:v.cost,delta:v.expenseDifference}]).map(group=><div key={group.label} className="aurelia-finance-fixed"><div><strong>{group.label} · {euro(group.total)}</strong></div>{group.rows.map(r=><div className="aurelia-finance-fixed-row" key={r.label}><span>{r.label}</span><strong>{euro(r.value)}</strong><div className="aurelia-finance-fixed-track"><i style={{width:Math.max(0,Math.min(100,group.total>0?r.value/group.total*100:0))+"%"}}/></div></div>)}{group.delta!==0&&<small>Scostamento storico: {euro(group.delta)}</small>}</div>)}
- <p className="text-xs text-mist">Risultato del registro, non variazione di liquidità. Finanziamenti esclusi dai ricavi; investimenti mostrati nei flussi di cassa.</p></>}
- </section>;
-}
 function DebtPlanner({game,apply}:{game:Game;apply:(g:Game|string)=>void}){
  const [mode,setMode]=useState<"borrow"|"repay">("borrow");
  const [amount,setAmount]=useState("10000");
  const p=debtPreview(game,mode,Number(amount));
  return <section className="aurelia-finance-history-panel" data-testid="finance-debt-planner"><h3>Simula un movimento</h3><div className="aurelia-finance-chart-switch" role="group" aria-label="Tipo di movimento">{(["borrow","repay"] as const).map(m=><button type="button" key={m} aria-pressed={mode===m} onClick={()=>setMode(m)}>{m==="borrow"?"Prestito":"Rimborso"}</button>)}</div><div className="aurelia-finance-chart-detail"><label htmlFor="debt-amount">Importo in euro</label><input id="debt-amount" type="number" min="1" step="1" value={amount} onChange={e=>setAmount(e.target.value)} className="min-h-11 rounded-lg border border-line bg-card p-2"/><dl><div><dt>Importo effettivo</dt><dd>{euro(p.actual)}</dd></div><div><dt>Cassa dopo il movimento</dt><dd>{euro(p.cashAfter)}</dd></div><div><dt>Debito residuo</dt><dd>{euro(p.debtAfter)}</dd></div><div><dt>Interessi stimati / sett.</dt><dd>{euro(p.interestBefore)} → {euro(p.interestAfter)}</dd></div></dl><small>Stima al tasso attuale, soggetto a variazioni del rating.</small>{p.gate&&<p className="text-amber">{p.gate}</p>}<button type="button" disabled={!!p.gate} className="min-h-11 rounded-full bg-ink text-card disabled:opacity-40" onClick={()=>{soundCash();apply(mode==="borrow"?borrowMoney(game,p.actual):repayMoney(game,p.actual));}}>Conferma {mode==="borrow"?"prestito":"rimborso"}</button></div></section>;
 }
-export function FinanceView({ game, apply, reset, onDeliveries, onOrders }: FinanceViewProps) {
+export function FinanceView({ game, apply, reset, onDeliveries, onOrders, onOffer }: FinanceViewProps) {
   const receipt=deliverySummary(game);
   const [subTab, setSubTab] = useState<SubTab>("pnl");
   const [advanced,setAdvanced]=useState(false);
@@ -141,12 +95,9 @@ export function FinanceView({ game, apply, reset, onDeliveries, onOrders }: Fina
   const nRank = useMemo(() => nextRank(valInfo.total), [valInfo.total]);
 
   const overview=useMemo(()=>financeOverview(game),[game]);
-  const {debt:loan,working,credit:ratingInfo,creditAvailable:availableCredit,health,history:ledgerHistory}=overview;
+  const {debt:loan,credit:ratingInfo,creditAvailable:availableCredit,health,history:ledgerHistory}=overview;
   const equityPct=game.finance?.equityOwned??100;
   const weeklyRatePct=(ratingInfo.interestRate*100).toFixed(2);
-  // A fallback is used only for legacy display bindings; never present it as recorded history.
-  const lastWeek=overview.last??createEmptyLedger(game.week,game.cash);
-
   // Achievements
   const unlockedAchievements = game.achievements ?? [];
   const unlockedCount = unlockedAchievements.length;
@@ -155,11 +106,11 @@ export function FinanceView({ game, apply, reset, onDeliveries, onOrders }: Fina
   const rounds = game.finance?.rounds ?? [];
 
   return (
-    <div ref={workspace} data-testid="finance-console" className="aurelia-finance-console atelier-console atelier-finance mx-auto grid gap-4">
+    <div ref={workspace} data-testid="finance-console" className="aurelia-finance-console campus-books atelier-console atelier-finance mx-auto grid gap-4">
       <header className="cash-desk" data-red={game.cash<0}>
         <CampusBadge name="finance"/>
         <div><small>Cassa disponibile · S{game.week}</small><strong data-testid="finance-cash">{game.cash.toLocaleString("it-IT")} €</strong></div>
-        {overview.flow&&<span><small>Variazione S{overview.last?.week}</small><b>{overview.flow.total>0?"+":""}{euro(overview.flow.total)}</b></span>}
+        {overview.flow&&<span><small>Variazione S{overview.last?.week}</small><b>{overview.flow.total>0?"+":""}{overview.flow.total.toLocaleString("it-IT")} €</b></span>}
         {game.cash<0&&(canRestructure(game)?<RescueButton game={game} apply={apply}/>:
           <button type="button" className="journey-action" data-testid="cash-warning" onClick={()=>{
             if(!availableCredit){onOrders();return;}
@@ -169,67 +120,11 @@ export function FinanceView({ game, apply, reset, onDeliveries, onOrders }: Fina
       {receipt.lots.length>0&&<button className="cash-receipt" type="button" data-testid="finance-receipt" data-amount={receipt.paid} onClick={onDeliveries}>
         <CampusBadge name="contracts"/>
         <span><strong>Consegne · S{receipt.week}</strong>
-          <small>{receipt.lots.length===1?receipt.lots[0].client:receipt.lots.length+" lotti"}{receipt.terms>0?" · "+euro(receipt.terms)+" a termini":""}{receipt.stock?" · "+receipt.stock+" a magazzino":""}</small>
+          <small>{receipt.lots.length===1?receipt.lots[0].client:receipt.lots.length+" lotti"}{receipt.terms>0?" · "+receipt.terms.toLocaleString("it-IT")+" € a termini":""}{receipt.stock?" · "+receipt.stock+" a magazzino":""}</small>
         </span>
         <span><small>Incasso diretto</small><strong>{receipt.paid?"+":""}{receipt.paid.toLocaleString("it-IT")} € ›</strong></span>
       </button>}
       <div data-testid="finance-capital-summary" className="aurelia-finance-metrics"><div><span>Debito residuo</span><strong>{euro(loan)}</strong></div><div><span>Credito disponibile</span><strong>{euro(availableCredit)}</strong></div><div><span>Riserva stimata</span><strong>{game.cash<0?"Esaurita":health.burnRate>0?health.runwayWeeks+" sett.":"—"}</strong></div></div>
-      {/* Top Corporate Rank Banner */}
-      {advanced && <div className="rounded-3xl border border-line bg-card p-4 md:p-5 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full bg-teal/15 px-2.5 py-0.5 text-xs font-bold text-teal">
-                <Building2 className="h-3.5 w-3.5" />
-                {cRank.title}
-              </span>
-              <span className="text-xs font-medium text-mist">
-                Quota Fondatore: {equityPct}%
-              </span>
-            </div>
-            <h2 className="mt-1 font-display text-2xl md:text-3xl text-ink">
-              Valutazione: {euro(valInfo.total)}
-            </h2>
-            <p className="text-xs text-mist mt-0.5">
-              Impianti: {euro(valInfo.facilitiesVal)} · Pipeline: {euro(valInfo.pipelineVal)} · Prodotti: {euro(valInfo.commercialVal)}
-            </p>
-          </div>
-          <div className="text-right">
-            <p className="text-xs text-mist">Cassa disponibile</p>
-            <p className="font-display text-xl text-ink">{euro(game.cash)}</p>
-            <p
-              className={`text-xs font-semibold ${
-                lastWeek.net >= 0 ? "text-teal" : "text-amber"
-              }`}
-            >
-              {overview.last?(lastWeek.net>=0?"+":"")+euro(lastWeek.net)+" /sett":"Storico assente"}
-            </p>
-          </div>
-        </div>
-
-        {/* Corporate Rank Progress */}
-        <div className="mt-3">
-          <div className="flex justify-between text-[11px] text-mist mb-1">
-            <span>Grado d'Impresa: {cRank.title}</span>
-            <span>
-              {nRank
-                ? `Prossimo: ${nRank.title} (${euro(nRank.minValuation)})`
-                : "Vertice dell'Industria: Big Pharma Globale!"}
-            </span>
-          </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-line">
-            <div
-              className="h-full rounded-full bg-teal transition-all duration-500"
-              style={{
-                width: nRank
-                  ? `${Math.min(100, Math.max(5, (valInfo.total / nRank.minValuation) * 100))}%`
-                  : "100%",
-              }}
-            />
-          </div>
-        </div>
-      </div>}
-
       {/* Navigation Sub-Tabs */}
       <div className="aurelia-finance-tabs" role="group" aria-label="Sezioni bilancio">
         <SubTabBtn
@@ -260,7 +155,7 @@ export function FinanceView({ game, apply, reset, onDeliveries, onOrders }: Fina
           active={subTab === "achievements"}
           onClick={() => setSubTab("achievements")}
           icon={<Trophy className="h-4 w-4" />}
-          label={`Traguardi (${unlockedCount}/${ACHIEVEMENTS_LIST.length})`}
+          label="Traguardi"
         />
         <SubTabBtn
           active={subTab === "log"}
@@ -268,63 +163,33 @@ export function FinanceView({ game, apply, reset, onDeliveries, onOrders }: Fina
           icon={<FileText className="h-4 w-4" />}
           label="Registro"
         />
+      <button type="button" aria-expanded={advanced} aria-label={advanced?"Nascondi finanza avanzata":"Mostra finanza avanzata"} className="aurelia-finance-advanced self-start text-xs text-mist" onClick={()=>{if(advanced && (subTab==="equity"||(subTab==="mna"&&!game.products.length)))setSubTab("pnl");setAdvanced(!advanced);}}><span aria-hidden="true">{advanced?"−":"+"}</span>{advanced?"Riduci":"Altro"}</button>
       </div>
-
-      <button type="button" aria-expanded={advanced} className="aurelia-finance-advanced self-start text-xs text-mist" onClick={()=>{if(advanced && (subTab==="equity"||(subTab==="mna"&&!game.products.length)))setSubTab("pnl");setAdvanced(!advanced);}}>{advanced?"Nascondi finanza avanzata":"Mostra finanza avanzata"}</button>
+      {advanced&&<details className="book-rank">
+        <summary><CampusBadge name="campus"/><span>{cRank.title}<small>Quota fondatore · {equityPct}%</small></span><strong>{euro(valInfo.total)} ▾</strong></summary>
+        <div className="book-totals">
+          <div>Impianti<strong>{euro(valInfo.facilitiesVal)}</strong></div>
+          <div>Pipeline<strong>{euro(valInfo.pipelineVal)}</strong></div>
+          <div>Prodotti<strong>{euro(valInfo.commercialVal)}</strong></div>
+        </div>
+        <p>{nRank?"Prossimo grado · "+nRank.title+" · "+euro(nRank.minValuation):"Grado massimo raggiunto"}</p>
+        <div className="aurelia-finance-fixed-track"><i style={{width:(nRank?Math.max(0,Math.min(100,valInfo.total/nRank.minValuation*100)):100)+"%"}}/></div>
+      </details>}
       {/* SUBTAB 1: BILANCIO P&L */}
       {subTab === "pnl" && (
-        <div className="grid gap-4">
-          <section className="aurelia-finance-period" data-testid="finance-period-context">
-            <div><strong>{overview.last?"Ultima settimana registrata · "+overview.last.week:"Nessuna settimana registrata"}</strong><small>La liquidità in alto è quella attuale, non il saldo storico.</small></div>
-            <div><small>Movimenti non ancora chiusi</small><strong>{euro(overview.pending)}</strong></div>
-            {overview.legacy&&<p>Storico precedente: dettaglio dei flussi di cassa non disponibile.</p>}
-            {overview.reconciliation!==null&&overview.reconciliation!==0&&<p>Scostamento da riconciliare: {euro(overview.reconciliation)}</p>}
-          </section>
-          <nav className="aurelia-finance-quicknav" aria-label="Vai alla sezione finanziaria">{[{id:"finance-week-summary",label:"Ultima settimana"},{id:"finance-dashboard",label:"Situazione operativa"},{id:"finance-history",label:"Storico"},{id:"finance-profitability",label:"Redditività"}].map(item=><button type="button" key={item.id} onClick={()=>jump(item.id)}>{item.label}</button>)}</nav>
-          {/* KPI Summary Cards */}
-          <div data-testid="finance-week-summary" className="aurelia-finance-week grid grid-cols-2 gap-2.5">
-            <div className="rounded-2xl border border-line bg-card p-3">
-              <span className="text-[11px] font-medium text-mist uppercase">Entrate registrate</span>
-              <p className="mt-1 font-display text-lg text-teal">{overview.last?"+"+euro(lastWeek.revenue.total):"—"}</p>
-              <span className="text-[11px] text-mist">ordini, prodotti e premi · esclusi finanziamenti</span>
-            </div>
-            <div className="rounded-2xl border border-line bg-card p-3">
-              <span className="text-[11px] font-medium text-mist uppercase">Spese registrate</span>
-              <p className="mt-1 font-display text-lg text-amber">{overview.last?"−"+euro(lastWeek.expenses.total):"—"}</p>
-              <span className="text-[11px] text-mist">personale, materiali, ricerca e altre spese</span>
-            </div>
-            <div className="aurelia-finance-net rounded-2xl border border-line bg-card p-3 col-span-2" data-negative={lastWeek.net<0}>
-              <span className="text-xs font-medium text-mist">Risultato registrato</span>
-              <p className={`mt-1 font-display text-2xl ${lastWeek.net>=0?"text-teal":"text-amber"}`}>{overview.last?(lastWeek.net>=0?"+":"")+euro(lastWeek.net):"—"}</p>
-              <p className="text-xs text-mist">{game.cash<0?"Cassa in rosso":!overview.hasHistory?"Storico non ancora disponibile":health.burnRate>0?`Riserva stimata: ${health.runwayWeeks} settimane`:"Nessun consumo netto medio di cassa"}</p>
-            </div>
+        <div className="book-section">
+          <nav className="book-nav" aria-label="Vai alla sezione finanziaria">{[
+            {id:"finance-period-context",label:"Ultima settimana",short:"Riepilogo",Icon:FileText},
+            {id:"finance-history",label:"Storico",short:"Storico",Icon:TrendingUp},
+            {id:"finance-profitability",label:"Redditività",short:"Margine",Icon:CircleDollarSign},
+            {id:"finance-dashboard",label:"Situazione operativa",short:"Riserva",Icon:Building2}
+          ].map(({id,label,short,Icon})=><button type="button" key={id} aria-label={label} onClick={()=>jump(id)}><Icon size={18}/>{short}</button>)}</nav>
+          <div className="book-pages">
+            <WeekReport game={game} overview={overview} onOrders={onOrders}/>
+            <FinancialHistory history={ledgerHistory}/>
+            <ProfitabilityPanel history={ledgerHistory} game={game} onOffer={onOffer}/>
+            <FinancialDashboard game={game} overview={overview} onBank={()=>{setSubTab("bank");requestAnimationFrame(()=>jump("finance-credit"))}}/>
           </div>
-
-          {advanced && lastWeek.cashFlow && (
-            <div className="rounded-2xl border border-line bg-card p-3 grid gap-2">
-              <h3 className="font-semibold text-sm text-ink">Movimenti di cassa</h3>
-              <div className="grid grid-cols-2 gap-2 text-sm">
-                <span>Attività operative</span><strong className="text-right">{euro(lastWeek.cashFlow.operating)}</strong>
-                <span>Investimenti e dismissioni</span><strong className="text-right">{euro(lastWeek.cashFlow.investing)}</strong>
-                <span>Finanziamenti</span><strong className="text-right">{euro(lastWeek.cashFlow.financing)}</strong>
-                <span>Variazione di cassa</span><strong className="text-right">{euro(lastWeek.cashFlow.total)}</strong>
-                <span>Scostamento contabile</span><strong className="text-right">{euro(lastWeek.cashFlow.reconciliation)}</strong>
-              </div>
-            </div>
-          )}
-          {(advanced || working.receivables>0 || working.advances>0) && <div className="rounded-2xl border border-line bg-card p-3 grid gap-2">
-            <h3 className="font-semibold text-sm text-ink">Pagamenti in sospeso</h3>
-            <div className="grid grid-cols-2 gap-2 text-sm">
-              <span>Fatture da incassare</span><strong className="text-right">{euro(working.receivables)}</strong>
-              <span>Incassi entro 1 settimana</span><strong className="text-right">{euro(working.dueNextWeek)}</strong>
-              <span>Anticipi da maturare</span><strong className="text-right">{euro(working.advances)}</strong>
-            </div>
-            <p className="text-xs text-mist">Le vecchie commesse conservano le condizioni concordate. Le nuove pagano al rilascio.</p>
-          </div>}
-          <FinancialDashboard game={game} overview={overview} onBank={()=>setSubTab("bank")}/>
-          <FinancialHistory history={ledgerHistory}/>
-
-          <ProfitabilityPanel history={ledgerHistory}/>
         </div>
       )}
 
@@ -460,24 +325,22 @@ export function FinanceView({ game, apply, reset, onDeliveries, onOrders }: Fina
 
       {/* SUBTAB 3: ROUND AZIONARI & IPO */}
       {subTab === "equity" && (
-        <div className="grid gap-3">
+        <div className="book-extra grid gap-3" data-testid="finance-equity">
           <div className="rounded-3xl border border-line bg-card p-5">
             <div className="flex items-center justify-between">
               <div>
                 <span className="text-xs font-semibold text-mist uppercase tracking-wider">
-                  Cap Table & Investitori
+                  Investitori
                 </span>
-                <h3 className="font-display text-2xl text-ink">Finanziamenti Equity</h3>
+                <h3 className="font-display text-2xl text-ink">Raccolta di capitale</h3>
               </div>
               <div className="text-right">
-                <span className="text-xs text-mist block">Quota Fondatore</span>
+                <span className="text-xs text-mist block">Quota fondatore</span>
                 <span className="font-display text-2xl text-teal">{equityPct}%</span>
               </div>
             </div>
             <p className="mt-2 text-sm text-mist leading-relaxed">
-              Cedere quote societarie porta liquidità immediata senza debito né interessi,
-              ma diluisce il tuo controllo sul capitale dell'azienda.
-              L'IPO sui mercati pubblici consacra {game.name} tra le grandi Big Pharma mondiali.
+              Ogni investimento aumenta la cassa e riduce la tua quota. Controlla quanto ti resterà prima di accettare.
             </p>
           </div>
 
@@ -492,7 +355,7 @@ export function FinanceView({ game, apply, reset, onDeliveries, onOrders }: Fina
               return (
                 <div
                   key={round.id}
-                  className={`rounded-2xl border p-4 transition-all ${
+                  className={`book-round rounded-2xl border p-4 transition-all ${
                     alreadyTaken
                       ? "border-teal/30 bg-teal/5 opacity-75"
                       : canTake
@@ -549,7 +412,7 @@ export function FinanceView({ game, apply, reset, onDeliveries, onOrders }: Fina
                             : "bg-line text-mist cursor-not-allowed"
                         }`}
                       >
-                        {round.id === "ipo" ? "Avvia quotazione" : "Accetta Round"}
+                        {round.id === "ipo" ? "Avvia quotazione" : "Accetta investimento"}
                       </button>
                     )}
                   </div>
@@ -562,10 +425,10 @@ export function FinanceView({ game, apply, reset, onDeliveries, onOrders }: Fina
 
       {/* SUBTAB 4: RIVALI & MERCATO (M&A) */}
       {subTab === "mna" && (
-        <div className="grid gap-3">
+        <div className="book-extra grid gap-3" data-testid="finance-mna">
           {/* Products & Pricing */}
           <div className="rounded-2xl border border-line bg-card p-4">
-            <h3 className="font-display text-lg text-ink mb-1">Listino Farmaci Propri</h3>
+            <h3 className="font-display text-lg text-ink mb-1">I tuoi farmaci</h3>
             <p className="text-xs text-mist mb-3">
               Modifica il prezzo dei tuoi farmaci per bilanciare margine e volume di mercato.
               I brevetti proteggono i tuoi ricavi: alla scadenza entrano i generici concorrenti.
@@ -592,7 +455,7 @@ export function FinanceView({ game, apply, reset, onDeliveries, onOrders }: Fina
           {/* Competitors & M&A */}
           <div className="rounded-2xl border border-line bg-card p-4">
             <div className="flex items-center justify-between mb-2">
-              <h3 className="font-display text-lg text-ink">Concorrenti & Acquisizioni (M&A)</h3>
+              <h3 className="font-display text-lg text-ink">Acquisizioni</h3>
               <span className="text-xs font-semibold text-teal">
                 La tua quota: {Math.round(game.playerShare)}%
               </span>
@@ -610,7 +473,7 @@ export function FinanceView({ game, apply, reset, onDeliveries, onOrders }: Fina
                 const canAcquire = !isAcquired && valInfo.total >= estVal * 1.5 && game.cash >= cost;
 
                 return (
-                  <div key={rival.id} className="rounded-xl border border-line bg-paper/50 p-3">
+                  <div key={rival.id} className="book-round rounded-xl border border-line bg-paper/50 p-3">
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="flex items-center gap-2">
@@ -675,12 +538,12 @@ export function FinanceView({ game, apply, reset, onDeliveries, onOrders }: Fina
 
       {/* SUBTAB 5: TRAGUARDI (ACHIEVEMENTS) */}
       {subTab === "achievements" && (
-        <div className="grid gap-3">
+        <div className="book-extra grid gap-3" data-testid="finance-achievements">
           <div className="rounded-3xl border border-line bg-card p-4 md:p-5">
             <div className="flex items-center justify-between">
               <div>
                 <span className="text-xs font-semibold text-mist uppercase tracking-wider">
-                  Sala dei Trofei Aziendali
+                  Sala dei trofei
                 </span>
                 <h3 className="font-display text-2xl text-ink">
                   Traguardi ({unlockedCount} / {ACHIEVEMENTS_LIST.length})
@@ -689,17 +552,17 @@ export function FinanceView({ game, apply, reset, onDeliveries, onOrders }: Fina
               <Trophy className="h-8 w-8 text-amber" />
             </div>
             <p className="mt-1 text-xs text-mist">
-              Ogni traguardo raggiunto testimonia l'eccellenza industriale, scientifica e finanziaria della tua CDMO.
+              Scegli una categoria per vedere gli obiettivi e i premi.
             </p>
 
             {/* Category filter pills */}
-            <div className="mt-3 flex gap-1.5 overflow-x-auto no-scrollbar">
+            <div role="group" aria-label="Categorie traguardi" className="book-choices mt-3">
               {(["tutti", "produzione", "scienza", "finanza", "qualita", "impero"] as const).map(
                 (cat) => (
                   <button
                     key={cat}
                     type="button"
-                    onClick={() => setAchFilter(cat)}
+                    aria-pressed={achFilter===cat} onClick={() => setAchFilter(cat)}
                     className={`min-h-8 shrink-0 rounded-full px-3 text-xs font-medium transition-all ${
                       achFilter === cat
                         ? "bg-ink text-card"
@@ -732,18 +595,18 @@ export function FinanceView({ game, apply, reset, onDeliveries, onOrders }: Fina
 
               return (
                 <div
-                  key={ach.id}
-                  className={`rounded-2xl border p-3.5 transition-all ${
+                  key={ach.id} data-unlocked={unlocked}
+                  className={`book-trophy rounded-2xl border p-3.5 transition-all ${
                     unlocked
                       ? "border-amber/40 bg-card shadow-sm"
                       : "border-line/60 bg-paper/50 opacity-60"
                   }`}
                 >
                   <div className="flex items-start gap-2.5">
-                    <span className="text-2xl shrink-0 mt-0.5">{ach.icon}</span>
+                    <CampusBadge name={ach.category==="produzione"?"contracts":ach.category==="finanza"?"finance":ach.category==="scienza"?"research":ach.category==="qualita"?"tech":"campus"}/>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-1">
-                        <span className="font-semibold text-sm text-ink truncate">
+                        <span className="font-semibold text-sm text-ink">
                           {ach.title}
                         </span>
                         {unlocked ? (
@@ -775,13 +638,13 @@ export function FinanceView({ game, apply, reset, onDeliveries, onOrders }: Fina
 
       {/* SUBTAB 6: REGISTRO NOTIZIE & RESET */}
       {subTab === "log" && (
-        <div className="grid gap-3">
+        <div className="book-extra grid gap-3" data-testid="finance-log">
           <div className="rounded-2xl border border-line bg-card p-4">
-            <h3 className="font-display text-lg text-ink mb-2">Registro Storico delle Notizie</h3>
+            <h3 className="font-display text-lg text-ink mb-2">Diario del campus</h3>
             <ul className="grid gap-2">
               {game.log.slice(0, 24).map((item, index) => (
                 <li key={index} className="text-xs md:text-sm leading-snug py-1 border-b border-line/30 last:border-0">
-                  <span className="font-semibold text-mist">s.{item.week} · </span>
+                  <span className="font-semibold text-mist">S{item.week}</span>
                   <span className="text-ink">{item.text}</span>
                 </li>
               ))}

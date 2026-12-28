@@ -1,0 +1,162 @@
+/* Weekly records share the same controls on the small and wide campus. */
+.campus-hud.aurelia-shell .campus-books.aurelia-finance-console {
+ gap:9px;
+ & .cash-desk{padding:9px 10px}
+ & .aurelia-finance-metrics>div{display:grid;align-content:space-between;padding:7px;gap:2px;border-radius:13px}
+ & .aurelia-finance-metrics span{font:850 12px/1.1 var(--game-type);color:var(--sea)}
+ & .aurelia-finance-tabs{
+   display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:4px;
+   background:var(--board);border-radius:17px;box-shadow:0 3px #0e3750;
+   &:has(>button:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr))}
+   &:has(>button:nth-child(7)){grid-template-columns:repeat(4,minmax(0,1fr))}
+   & button{display:flex;align-items:center;justify-content:center;flex-direction:column;flex-wrap:nowrap;gap:3px;margin:0;
+     min-height:46px;padding:2px 0;align-self:stretch;border:0;border-radius:13px;background:transparent;box-shadow:none;
+     color:white;font:900 clamp(11px,3.2cqw,14px)/1.1 var(--game-type);overflow-wrap:anywhere}
+   & button[aria-pressed=true]{background:var(--button);color:#4a2d07;box-shadow:0 2px #a96319,inset 0 2px #fff9}
+   & button.aurelia-finance-advanced{background:#356e90}
+   & .aurelia-finance-advanced span{font-size:20px;line-height:16px}
+ }
+ & .book-section{min-width:0}
+ & .book-pages{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+ & .book-nav{
+   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:sticky;top:0;z-index:5;gap:4px;padding:4px;
+   background:#cae7f2;border:1px solid #8ab8d2;border-radius:17px;box-shadow:0 3px 4px #0c406333;margin-bottom:9px;
+   & button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 1px;
+     min-height:44px;background:linear-gradient(white,#edfcff);border-radius:12px;box-shadow:0 2px #8db2c5;
+     font:950 clamp(11px,3.6cqw,14px)/1.15 var(--game-type)}
+   & button:focus-visible{outline:3px solid #f6a82a}
+ }
+ & .book-panel{
+   display:grid;gap:10px;grid-template-columns:minmax(0,1fr);padding:10px;scroll-margin-block-start:64px;
+   background:linear-gradient(165deg,#fff,#edf8ff);border:1px solid #8fbcd1;border-radius:19px;
+   box-shadow:0 3px #1a4f6b30,inset 0 2px white;font:750 14px/1.28 var(--game-type);color:var(--sea);min-width:0;overflow-wrap:anywhere;
+   & header{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+   & h3{color:var(--sea);font:1000 21px/1.12 var(--game-type)}
+   & header>span{font-size:12px;font-weight:950;padding:4px 9px;border-radius:12px;background:#d9edf9;color:#184d6b}
+   & h4{display:flex;align-items:center;gap:6px;font-size:16px;line-height:1.15}
+   & h4 .campus-badge{width:32px;height:32px}
+   & p:has(>b),& h4:has(>b){display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:13px}
+   & p b,& h4 b{text-align:right;font-size:14px;min-width:32%;font-weight:1000;font-variant-numeric:tabular-nums}
+   & h4:has(>b){font-size:16px}
+   & small{font-size:12px;color:#375975}
+   & summary{cursor:pointer;min-height:44px;padding-block:12px;font-weight:950}
+   & .journey-action{margin:0 0 3px}
+ }
+ & .book-totals,& .book-values,& .book-pair{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}
+ & :is(.book-totals,.book-values,.book-pair)>div{
+   display:grid;grid-template-rows:1fr auto;align-items:center;border-radius:12px;background:#e1f3fc;
+   padding:7px 4px;text-align:center;gap:4px;font:850 12px/1.12 var(--game-type);min-width:0;
+   & strong{font:1000 clamp(14px,4cqw,18px)/1.12 var(--game-type);font-variant-numeric:tabular-nums}
+ }
+ & .book-totals>div:last-child{background:#c9f8e3;color:#07584a}
+ & .book-totals>div[data-loss=true],& .book-alert{background:#ffe5d4;color:#893718}
+ & :is(.book-contracts,.book-bills,.book-movements,.book-categories,.book-open){
+   display:grid;gap:6px;padding:10px;border:1px solid #b1d1e4;border-radius:15px;background:white
+ }
+ & .book-contracts{background:#e5fff7;border-color:#94d4c3}
+ & .book-pair>div{background:white;color:#165674}
+ & .book-pair>div:last-child{color:#006357}
+ & .book-bills,& .book-open{background:#fff6d8;border-color:#e9c371;color:#674414}
+ & .book-total{padding-top:6px;border-top:1px dashed #92b8d2;color:#144e72}
+ & .book-plot{
+   position:relative;height:clamp(140px,23dvh,240px);min-width:0;background:#f6fcff;border-radius:14px;
+   & [role=slider]{position:absolute;inset:0 12px 0 56px;touch-action:pan-y;cursor:ew-resize;user-select:none}
+   & [role=slider]:focus-visible{outline:3px solid #167eba;border-radius:10px}
+   & .recharts-wrapper{pointer-events:none}
+ }
+ & .book-week{
+   display:flex;align-items:center;justify-content:space-between;background:var(--board);color:white;
+   padding:3px;border-radius:16px;font-size:17px;
+   & button{display:grid;place-items:center;min-height:44px;width:48px;border-radius:13px;background:var(--button);color:#553411;box-shadow:0 2px #a76215}
+   & button:disabled{background:#396682;color:#cee5f2;box-shadow:none}
+ }
+ & .book-values>div{border-top:4px solid;background:#e9f4fb;font-size:12px;padding-inline:1px}
+ & .book-values>div strong{font-size:14px}
+ & .book-margin{
+   display:flex;align-items:center;justify-content:space-between;background:var(--board);color:white;font-size:13px;border-radius:15px;padding:10px;gap:6px;
+   & .campus-badge{width:38px;flex:none}
+   & div:last-child{text-align:right}
+   & strong{display:block;color:#a1ffdb;font-size:19px;line-height:1.14;font-weight:1000}
+   &[data-loss=true] strong{color:#ffcca3}
+ }
+ & .book-categories{gap:10px}
+ & .aurelia-finance-fixed-track{border-radius:7px;background:#d8eaf3;height:9px;margin-top:3px}
+ & .aurelia-finance-fixed-track i{border-radius:7px;background:linear-gradient(#66ebc9,#0ca487)}
+ & .book-categories:last-of-type i,& .aurelia-finance-fixed-row i{background:linear-gradient(#ffd970,#efa532)}
+ & .aurelia-finance-dashboard-grid{
+   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;
+   &>div{background:#e0f3ff;border:0;border-radius:14px;padding:8px;align-content:start}
+   & strong{color:var(--sea);font-size:17px}
+   & span{color:#375975;font-size:12px}
+ }
+ & .aurelia-finance-dashboard .aurelia-strategy-link{
+   border-radius:14px;min-height:46px;background:var(--button);color:#50300c;border:1px solid #d3922b;box-shadow:0 2px #ad651b;font-weight:1000
+ }
+ @container (min-width:760px){
+   & .book-pages{grid-template-columns:repeat(2,minmax(0,1fr))}
+   & .book-panel{padding:15px}
+   & .aurelia-finance-tabs:has(>button:nth-child(7)){grid-template-columns:repeat(7,minmax(0,1fr))}
+   & .aurelia-finance-tabs button,& .book-nav button{flex-direction:row;gap:6px}
+ }
+}
+.campus-hud.aurelia-shell .campus-books.aurelia-finance-console{
+ & .book-marker{display:none}
+ & .book-gap{border-top:1px dashed #88c5bb;padding-top:5px}
+ & .book-estimates{
+   display:grid;gap:7px;background:#dcedfd;border-radius:14px;padding:8px;
+   & h4 .campus-badge{width:30px}
+   & button{display:grid;grid-template-columns:1fr auto 18px;gap:5px;padding:8px;background:linear-gradient(white,#f2fbff);align-items:center;text-align:left;
+     min-height:46px;color:var(--sea);font-weight:1000;border:1px solid #99bcd6;border-radius:11px;box-shadow:0 2px #b1cee3}
+   & button span+span{text-align:right}
+   & small{display:block;font-weight:800}
+ }
+ & .book-totals strong{font-size:clamp(13px,3.8cqw,17px)}
+ & .book-panel header>span[data-status=critical]{background:#ffe5d4;color:#893718}
+ @container (min-width:760px){
+   &:has(>.cash-receipt){grid-template-columns:repeat(2,minmax(0,1fr))}
+   &>*,&>.cash-receipt{grid-column:1/-1}
+   &:has(>.cash-receipt)>.cash-desk,&>.cash-receipt{grid-column:auto}
+ }
+}
+@media (orientation:landscape) and (max-height:520px){
+ .campus-hud.aurelia-shell .campus-books.aurelia-finance-console{
+    & .book-marker{display:block;position:absolute;top:3px;left:62px;background:#0f4466;color:white;font:1000 13px var(--game-type);padding:2px 6px;border-radius:8px;z-index:1;pointer-events:none}
+    & .book-nav button,& .aurelia-finance-tabs button{flex-direction:row;gap:4px}
+    & .book-plot{height:135px}
+ }
+}
+.campus-hud.aurelia-shell .campus-books{
+ & .book-rank,& .book-extra>div.border,& .book-trophy,& .book-round{
+   padding:12px;min-width:0;background:linear-gradient(160deg,white,#ebf7ff);border:1px solid #90b8cc;
+   border-radius:17px;box-shadow:0 3px #12436120;overflow-wrap:anywhere;opacity:1
+ }
+ & .book-rank{
+    padding:5px 10px;
+    & summary{display:flex;align-items:center;gap:8px;font:950 15px var(--game-type);min-height:44px;cursor:pointer}
+    & summary strong{margin-left:auto;color:#106453;flex:none}
+    & summary small{display:block;color:#385976}
+    & .campus-badge{width:38px;flex:none}
+    & p{margin-block:8px;font-size:13px;font-weight:850}
+ }
+ & .book-extra{
+   grid-template-columns:minmax(0,1fr);
+   & .text-mist{color:#375872}
+   & .text-ink{color:var(--sea)}
+   & h3{line-height:1.12;font-size:21px}
+   & .text-amber{color:#905016}
+   & .text-teal{color:#0b6d59}
+   & .book-round>div.flex{flex-wrap:wrap;gap:6px}
+   & .book-round>div.flex>div:first-child{flex:1 1 155px;min-width:0}
+   & .book-round>div.flex>div:first-child>div{flex-wrap:wrap}
+   & .book-round .aurelia-finance-period{background:#ddeffc;border-radius:13px;border-color:#a8bed2}
+   & :is(.book-round,.book-choices) button,&[data-testid=finance-log] button{min-height:44px;border-radius:13px;box-shadow:0 2px #1f4a6d44;padding:5px;font-weight:950}
+   & .book-round button:not(:disabled),& .book-choices button[aria-pressed=true]{background:var(--button);color:#542e07;border-color:#e3a23b}
+   & .book-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+   & .book-choices button:not([aria-pressed=true]){background:var(--board);color:white}
+   & .book-trophy .campus-badge{width:43px;flex:none}
+   & .book-trophy[data-unlocked=false] .campus-badge{filter:saturate(.6)}
+   & .book-trophy[data-unlocked=true]{background:linear-gradient(140deg,#fff1bc,#fffefa);border-color:#e4b451}
+   & li{display:flex;gap:8px;align-items:baseline;font-size:14px}
+   & li span:first-child{background:var(--board);color:white;min-width:44px;padding:4px 6px;border-radius:10px;text-align:center;flex:none;font-weight:950}
+ }
+}
