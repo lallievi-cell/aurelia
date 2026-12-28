@@ -1,0 +1,53 @@
+/* Replace the catalog with a non-modal map tool. No surface intercepts gestures outside the dock. */
+.campus-hud.aurelia-shell .aurelia-stage .build-dock[data-testid=campus-inspector]{
+ position:absolute;z-index:32;inset:auto 0 4px;margin:auto;width:min(99%,420px);height:auto;max-height:92%;overflow:auto;overscroll-behavior:contain;
+ background:var(--board);border:2px solid #78c8e6;border-radius:20px;box-shadow:0 3px #0f3753,0 6px 12px #06234455;color:white;
+ &>.aurelia-sheet-header,&>.aurelia-sheet-grip-bar,& .campus-site,& .aurelia-catalog-header{display:none}
+ & :is(.room-shelf,.atelier-build-catalog){display:contents}
+ & .build-board{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:6px;font:850 13px/1.12 var(--game-type)}
+ & header,& footer,& .build-mode,& .build-arrows,& .build-steps,& .build-steps>div{display:flex;align-items:center;gap:5px}
+ & header>div,& footer>span{flex:1;min-width:0}
+ & header strong,& footer b{display:block;font-size:16px;font-weight:1000}
+ & header small,& footer>span{font-size:12px;color:#c5efff}
+ & button{display:flex;align-items:center;justify-content:center;gap:3px;min-width:44px;min-height:44px;border-radius:13px;border:1px solid #93c6df;background:var(--ice-panel) white;color:var(--sea-ink);box-shadow:var(--ice-edge);font:950 13px/1.05 var(--game-type);touch-action:manipulation;cursor:pointer}
+ & button svg{width:20px;height:20px}
+ & button:active:enabled{transform:translateY(2px);box-shadow:none}
+ & button:disabled{background:#a4bfcd;color:#3d5667;box-shadow:none;cursor:not-allowed}
+ & .mode-toggle{display:grid;flex:1;align-content:center}
+ & .mode-toggle small{font-size:12px;color:#176285}
+ & button[aria-pressed=true]:not([data-testid=toggle-room-example]){background:#adf8e5}
+ & [data-testid=toggle-room-example]{width:49px;overflow:hidden}
+ & .atelier-room-thumbnail{margin:0;width:46px;height:39px;border:none;display:grid;place-items:center}
+ & .atelier-room-thumbnail img{width:100%;height:100%;object-fit:contain}
+ & .atelier-room-thumbnail-fallback small{display:none}
+ & .build-tools{display:grid;gap:6px}
+ & .build-steps>div{flex:1;justify-content:space-between;gap:1px}
+ & .build-steps b{order:1;font-size:12px;text-align:center}
+ & .build-steps>div button:last-of-type{order:2}
+ & .build-arrows button{flex:1}
+ & [role=status]{background:#aff3db;color:#074940;border-radius:10px;text-align:center;font-size:12px;padding:5px;margin-top:6px}
+ & [data-state=blocked]{background:#ffdecd;color:#8f2b0a}
+ & [data-state=warning]{background:#fff0bd;color:#704311}
+ & footer{padding-left:6px}
+ & footer>button{width:54%;min-height:48px}
+ & footer>button:enabled{background:var(--button);color:#58340a;border-color:#ffce5c;box-shadow:inset 0 -3px #dd9026,0 2px #8d5215}
+ & footer>span b{color:#fff}
+ & .build-notes{background:#effbff;color:var(--sea-ink);max-height:105px;overflow:auto;padding:8px;display:grid;gap:5px;border-radius:12px}
+}
+@media (orientation:landscape),(min-width:900px){
+ .campus-hud.aurelia-shell .aurelia-stage .build-dock[data-testid=campus-inspector]{
+  inset:0 6px 0 auto;width:clamp(300px,33vw,370px);max-height:calc(100% - 6px);height:fit-content
+ }
+}
+@media(max-height:460px){
+ .campus-hud.aurelia-shell .aurelia-stage .build-dock[data-testid=campus-inspector]{
+  & .build-board{gap:4px;padding:4px}
+  & [role=status]{padding:3px}
+  & footer>button{min-height:44px}
+ }
+}
+.campus-hud .build-tip{text-align:center;background:#ffefb7;color:#603909;font:900 13px/1.1 var(--game-type);padding:6px 3px}
+@media(orientation:portrait) and (max-width:899px){
+ .campus-hud.aurelia-shell .aurelia-stage:has(.build-dock) .atelier-camera-tray[data-inspector=true]{bottom:255px;left:5px;right:auto}
+ .campus-hud.aurelia-shell .aurelia-stage:has(.build-board[data-mini=true]) .atelier-camera-tray[data-inspector=true]{bottom:71px}
+}

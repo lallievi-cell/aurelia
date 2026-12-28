@@ -6340,3 +6340,19 @@ test("every event's displayed cash covers actual settlement without applying a p
   }
  }
 });
+
+test("the construction catalog lets a movable draft leave an occupied origin while enforcing the actual purchase gate",()=>{
+ const g=model.newGame("Borgo","sintesi",2);
+ const hq=g.rooms.find(r=>r.type==="hq"),copy=structuredClone(g);
+ assert.equal(model.roomBuildGate(g,"pilot"),null);
+ assert.equal(model.roomBuildGate(g,"lounge"),model.canPlace(g,"lounge",hq.c,hq.r));
+ assert.equal(typeof model.placeRoom(g,"pilot",hq.c,hq.r),"string");
+ assert.deepEqual(g,copy);
+ const cells=g.tiles.flatMap((row,r)=>row.map((_,c)=>({c,r})));
+ const {c,r}=cells.find(t=>!model.canPlace(g,"pilot",t.c,t.r));
+ const built=model.placeRoom(g,"pilot",c,r);
+ assert.notEqual(typeof built,"string");
+ assert.ok(model.roomBuildGate(built,"pilot"));
+ assert.ok(model.roomBuildGate({...g,cash:0},"pilot"));
+ assert.deepEqual(g,copy);
+});

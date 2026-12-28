@@ -92,7 +92,7 @@ import {
   canExpand,
   canInstall, canAcquireGear, qcCapacityQuote, enableQcCapacity,
   canMoveRoom,
-  canPlace,
+  roomBuildGate,
   roomBuildQuote, roomResizeAvailable, type RoomResizeDraft, type Room,
 
   type RoomSize,
@@ -310,7 +310,7 @@ export function AureliaGame() {
   const [buildPreviewType,setBuildPreviewType]=useState<RoomType|null>(null);
   const [buildTarget,setBuildTarget]=useState<{c:number;r:number}|null>(null);
   const [buildSize,setBuildSize]=useState<RoomSize|null>(null);
-  const onBuildPreview=useCallback((type:RoomType|null)=>{setShowExample(true);setBuildPreviewType(type);setBuildTarget(null);setBuildSize(null);},[]);
+  const onBuildPreview=useCallback((type:RoomType|null)=>{if(type)setPlaying(false);setShowExample(true);setBuildPreviewType(type);setBuildTarget(null);setBuildSize(null);},[]);
   const placement=buildPreviewType&&cell?buildTarget??cell:null;
   function retarget(hit:{c:number;r:number}){if(!game)return;const {cols,rows}=campusDimensions(game);setBuildTarget({c:Math.max(0,Math.min(cols-1,hit.c)),r:Math.max(0,Math.min(rows-1,hit.r))});}
   const [movingRoomId, setMovingRoomId] = useState<string | null>(null);
@@ -480,7 +480,7 @@ export function AureliaGame() {
       if (e.code === "Space") {
         e.preventDefault();
         unlockAudio();
-        if(!activeResize&&canAdvance(gameRef.current))setPlaying((p) => !p);
+        if(!activeResize&&!placement&&canAdvance(gameRef.current))setPlaying((p) => !p);
       } else if (e.key === "1") {
         setSpeed(1);
       } else if (e.key === "2") {
@@ -491,7 +491,7 @@ export function AureliaGame() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [screen,glossaryOpen,showGuide,tab,movingRoomId,roomId,cell,staffId,activeResize,activeEquipmentMove,activeDecorMove,showingRoutes]);
+  }, [screen,glossaryOpen,showGuide,tab,movingRoomId,roomId,cell,staffId,placement,activeResize,activeEquipmentMove,activeDecorMove,showingRoutes]);
 
   // Unlock WebAudio on the first user gesture so lounge music can start right away without requiring Play.
   useEffect(()=>{
@@ -765,18 +765,18 @@ export function AureliaGame() {
       {feed.open&&<CampusNews resumeSpeed={playing&&!simulationBlocked&&!activeResize&&!choice&&!directory?speed:null} items={feed.items} log={game.log} close={feed.close} onGrowth={openGrowth}/>}
       <AtelierCommandDeck onNews={feed.show} unread={feed.unread} company={game.name} chapter={game.chapter} year={yearOf(game.week)} week={game.week}
         cash={euro(game.cash)} net={(lastNet>=0?"+":"")+euro(lastNet)} negative={lastNet<0}
-        running={running} blocked={simulationBlocked} speed={speed} science={Math.floor(game.science)}
+        running={running} building={!!placement} blocked={simulationBlocked||!!placement} speed={speed} science={Math.floor(game.science)}
         api={`${game.api}/${capOf(game,"api")}`} energy={`${power?.demand??0}/${power?.supply??0}`} energyWarning={(power?.off.length??0)>0}
         onFinance={()=>{soundClick();setTab("world");}}
-        onStep={()=>{if(activeResize||!canAdvance(gameRef.current)||running)return;soundClick();apply(tick(gameRef.current));}}
-        onPlay={()=>{if(activeResize)return;soundClick();unlockAudio();if(canAdvance(gameRef.current))setPlaying(v=>!v);}}
+        onStep={()=>{if(activeResize||placement||!canAdvance(gameRef.current)||running)return;soundClick();apply(tick(gameRef.current));}}
+        onPlay={()=>{if(activeResize||placement)return;soundClick();unlockAudio();if(canAdvance(gameRef.current))setPlaying(v=>!v);}}
         onSpeed={()=>{soundClick();unlockAudio();setSpeed(v=>v===1?2:v===2?4:1);}}/>
 
 
       <CampusDistress game={game} guide={guideControl} apply={apply} onMenu={returnToMenu}
         finance={()=>{setPlaying(false);setTab("world");}}
         onNew={()=>{setSessionSlot(null);resetUiSelection();openNewGameSetup();}}/>
-      {game.cash>=0&&!game.distress?.bankrupt&&(tab==="map"||nextHint.tone==="warning")?objective:null}
+      {placement&&tab==="map"?<div className="build-tip">{showExample?"Esempio · Arredi esclusi":"Solo struttura"} · Tocca per posizionare</div>:game.cash>=0&&!game.distress?.bankrupt&&(tab==="map"||nextHint.tone==="warning")?objective:null}
       {power&&power.off.length>0&&<button type="button" className="aurelia-warning network-alert" data-testid="outage-alert"
         aria-haspopup="dialog" onClick={()=>setDirectory("power")}>
         <AtelierIcon name="utilities"/><strong>{power.off.length} {power.off.length===1?"utenza spenta":"utenze spente"}</strong>
@@ -815,6 +815,7 @@ export function AureliaGame() {
               })}
               onCancelDecorMove={()=>setDecorMoveDraft(null)}
               resizeDraft={activeResize}
+              onBuildTarget={next=>{retarget(next);setBuildSize({w:next.w,h:next.h});}}
               onResizeTarget={target=>setResizeDraft(prev=>prev?{...prev,target}:prev)}
               onCancelResize={()=>setResizeDraft(null)}
               placementMode={placementMode}
@@ -991,7 +992,7 @@ export function AureliaGame() {
             game={game}
             c={cell.c}
             r={cell.r}
-            onPreview={onBuildPreview} furnished={showExample} onFurnished={setShowExample}
+            projecting={!!placement} onPreview={onBuildPreview} furnished={showExample} onFurnished={setShowExample}
             size={buildSize??undefined}
             onSize={setBuildSize}
             target={placement??cell}
@@ -1125,6 +1126,7 @@ function Nav({ icon, label, group, attention, on, click, dot }: { icon: ReactNod
   );
 }
 function Sheet({
+  projecting=false,
   expanded=false,
   title,
   onClose,
@@ -1132,6 +1134,7 @@ function Sheet({
   back,
   subtitle,
 }: {
+  projecting?:boolean;
   expanded?:boolean;
   title: string;
   onClose: () => void;
@@ -1174,8 +1177,8 @@ function Sheet({
     <section
       data-testid="campus-inspector"
       data-collapsed={collapsed ? "true" : "false"}
-      data-sheet-size={size}
-      className={`sheet absolute z-30 transition-all duration-300 ease-out flex flex-col ${
+      data-sheet-size={projecting?"map":size}
+      className={projecting?"build-dock":`sheet absolute z-30 transition-all duration-300 ease-out flex flex-col ${
         collapsed
           ? "inset-x-0 bottom-0 md:inset-x-auto md:right-4 md:bottom-20 md:top-auto md:w-[410px] rounded-t-3xl md:rounded-3xl shadow-xl"
           : "inset-x-0 bottom-0 max-h-[48vh] md:max-h-[calc(100%-8.5rem)] md:inset-x-auto md:right-4 md:top-14 md:bottom-20 md:w-[410px] rounded-t-3xl md:rounded-3xl shadow-2xl"
@@ -1211,7 +1214,7 @@ function Sheet({
       </div>
 
       {/* Scrollable Body */}
-      <div hidden={collapsed} className="aurelia-sheet-body flex-1 overflow-y-auto px-4 py-3 min-h-0 space-y-3">
+      <div hidden={collapsed&&!projecting} className={projecting?"build-dock-inner":"aurelia-sheet-body flex-1 overflow-y-auto px-4 py-3 min-h-0 space-y-3"}>
         {children}
       </div>
     </section>
@@ -1225,7 +1228,7 @@ function scienceHint(game: Game) {
   return "Nessuno produce scienza. Lascia uno scienziato in panchina, oppure mettilo nel lab di scoperta con l'LC-MS acceso.";
 }
 
-function BuildSheet({ game, c, r, apply, close, built, bought, suggestedRoom,onPreview,furnished,onFurnished,target,onTarget,size,onSize,onParcelSelect }: { game: Game; c: number; r: number; suggestedRoom?: RoomType; onPreview:(type:RoomType|null)=>void; furnished:boolean; onFurnished:(value:boolean)=>void; size?:RoomSize; onSize:(size:RoomSize|null)=>void; onParcelSelect:(id:ParcelId)=>void; target:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void; apply: (g: Game | string) => void; close: () => void; built:(id:string)=>void; bought: () => void }) {
+function BuildSheet({ projecting,game, c, r, apply, close, built, bought, suggestedRoom,onPreview,furnished,onFurnished,target,onTarget,size,onSize,onParcelSelect }: { projecting:boolean;game: Game; c: number; r: number; suggestedRoom?: RoomType; onPreview:(type:RoomType|null)=>void; furnished:boolean; onFurnished:(value:boolean)=>void; size?:RoomSize; onSize:(size:RoomSize|null)=>void; onParcelSelect:(id:ParcelId)=>void; target:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void; apply: (g: Game | string) => void; close: () => void; built:(id:string)=>void; bought: () => void }) {
   const confirm=useCampusConfirm();
   const parcel = parcelAt(c, r,game);
   const tile = game.tiles[r]![c]!;
@@ -1254,12 +1257,13 @@ function BuildSheet({ game, c, r, apply, close, built, bought, suggestedRoom,onP
     <CorridorPlanner game={game} start={{c,r}} apply={apply} close={close} back={tile.corridor?undefined:()=>setWant(null)}
       remove={at=>removal(game,removeCorridor(game,at.c,at.r),"il corridoio",confirm,apply,close)}/>
   </Sheet>;
-  const options = ROOMS.filter((def) => def.type !== "hq" && roomAllowedOnLand(game,def,parcel.id)).map(def=>({def,block:canPlace(game,def.type,c,r)}));
+  const options = ROOMS.filter((def) => def.type !== "hq" && roomAllowedOnLand(game,def,parcel.id)).map(def=>({def,block:roomBuildGate(game,def.type)}));
   const suggested=options.find(o=>o.def.type===suggestedRoom&&!o.block)?.def;
   const available=options.filter(o=>!o.block).length;
   const ordered=[...options].sort((a,b)=>Number(b.def.type===suggestedRoom)-Number(a.def.type===suggestedRoom)||Number(!!a.block)-Number(!!b.block));
   return (
     <Sheet
+      projecting={projecting}
       title={tile.corridor ? "Corridoio" : "Costruisci"}
       subtitle={`Lotto ${parcelAt(target.c,target.r,game)?.name??parcel.name} · Casella (${target.c}, ${target.r})`}
       onClose={close}
@@ -1296,7 +1300,7 @@ function BuildSheet({ game, c, r, apply, close, built, bought, suggestedRoom,onP
         ) : (
           <div className="room-shelf">
             <div className="aurelia-catalog-header" data-testid="room-catalog-summary"><strong>Stanze</strong><small>{available}/{options.length} disponibili</small></div>
-            <AtelierBuildCatalog key={want} initialRoom={want==="suggestion"?suggested?.type:undefined} entries={ordered} suggested={suggestedRoom} onPreview={onPreview} furnished={furnished} onFurnished={onFurnished} target={target} origin={{c,r}} onTarget={onTarget} onSize={onSize} getQuote={type=>roomBuildQuote(game,type,target.c,target.r,size)} onBuild={type=>{
+            <AtelierBuildCatalog key={want} onExit={close} initialRoom={want==="suggestion"?suggested?.type:undefined} entries={ordered} suggested={suggestedRoom} onPreview={onPreview} furnished={furnished} onFurnished={onFurnished} target={target} origin={{c,r}} onTarget={onTarget} onSize={onSize} getQuote={type=>roomBuildQuote(game,type,target.c,target.r,size)} onBuild={type=>{
               const result=placeRoom(game,type,target.c,target.r,size);
               apply(result);
               if(typeof result!=="string"){

@@ -88,6 +88,21 @@ async function check(width,height){
   await item("room-build-detail").waitFor();
   await page.waitForFunction(()=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.buildPreview||"{}").type==="pilot");
   await snap("preview");
+  assert.equal(await sheet.getAttribute("data-sheet-size"),"map");
+  const dock=await sheet.boundingBox(),playArea=await item("game-stage").boundingBox();
+  assert.ok(width<height?dock.height<playArea.height*.55:dock.width<playArea.width*.51,"Keep the map playable while building");
+  if(width===320){
+    const pose=await canvas.getAttribute("data-build-preview");
+    const box=await canvas.boundingBox();
+    const handles=JSON.parse(await canvas.getAttribute("data-build-handles"));
+    const x=box.x+handles.reduce((sum,h)=>sum+h.x,0)/4,y=box.y+handles.reduce((sum,h)=>sum+h.y,0)/4;
+    const zoom=await canvas.evaluate(el=>JSON.parse(el.dataset.renderStats).camera.zoom);
+    for(let i=0;i<6;i++)await cdp.send("Input.dispatchTouchEvent",{type:i?"touchMove":"touchStart",
+      touchPoints:[{x:x-24-i*4,y,id:1},{x:x+24+i*4,y,id:2}]});
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    await page.waitForFunction(old=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas').dataset.renderStats).camera.zoom!==old,zoom);
+    assert.equal(await canvas.getAttribute("data-build-preview"),pose);
+  }
   await press(button("Riduci scheda"));
   await press(button("Espandi scheda"));
   assert.equal(await item("room-build-detail").isVisible(),true);

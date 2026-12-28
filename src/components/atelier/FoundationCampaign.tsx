@@ -1,27 +1,27 @@
-import { ArrowLeft, Dices } from "lucide-react";
+import { ArrowLeft, Dices, Flag, Trophy, Infinity as Sandbox } from "lucide-react";
 import { DEFAULT_COMPANY_NAME, pickRandomCompanyName } from "@/tycoon/brand";
 import { DIFFICULTY_PROFILES, euro, type Difficulty, type Focus } from "@/tycoon/model";
 import type { SaveSlotEntry, SaveSlotId } from "@/tycoon/save";
 import { AtelierIcon } from "./Atelier";
-import { brandAsset, BrandLogo } from "./BrandLogo";
+import { brandAsset } from "./BrandLogo";
 import "./foundationCampaign.css";
 
 const routes = [
   {
     id: "sintesi",
     title: "Sintesi",
-    asset: "focus-sintesi.webp",
+    art: "top",
     kicker: "Percorso classico",
     badge: "Chimica",
-    description: "Parti dal laboratorio pilota di sintesi e sblocca le tecnologie in ordine.",
+    description: "Parti dal laboratorio pilota e sblocca le tecnologie di base.",
   },
   {
     id: "biologici",
     title: "Biologici",
-    asset: "focus-biologici.webp",
+    art: "bottom",
     kicker: "GMP sbloccata",
     badge: "Biotech",
-    description: "Inizi già con GMP di base per arrivare prima alla Suite sterile.",
+    description: "Con GMP di base arrivi prima alla Suite sterile.",
   },
 ] as const;
 
@@ -65,6 +65,7 @@ export function FoundationCampaign({
 
   return (
     <main className="aurelia-foundation" data-testid="foundation-campaign">
+      <img className="found-sky" src={brandAsset("campus-sunrise.webp")} alt=""/>
       <form
         className="aurelia-foundation-frame"
         onSubmit={(e) => {
@@ -83,14 +84,9 @@ export function FoundationCampaign({
               <ArrowLeft size={16} aria-hidden="true" />
               <span>Menù</span>
             </button>
-            <BrandLogo size="compact" />
+            <h2>Nuova partita</h2>
+            <img src={brandAsset("campus-title.webp")} width={84} height={56} alt="Pharma Campus Tycoon"/>
           </div>
-
-          <div className="aurelia-foundation-heading">
-            <span className="aurelia-foundation-eyebrow">NUOVA PARTITA · FONDAZIONE</span>
-            <h2>Fonda il tuo campus</h2>
-          </div>
-
           <label className="aurelia-foundation-name">
             <span>Nome dell&apos;azienda</span>
             <div className="aurelia-foundation-name-row">
@@ -98,6 +94,8 @@ export function FoundationCampaign({
                 data-testid="foundation-company-input"
                 value={company}
                 maxLength={22}
+                enterKeyHint="done"
+                onKeyDown={e=>{if(e.key==="Enter"&&!e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.blur();}}}
                 onChange={(e) => onCompany(e.target.value)}
                 placeholder={DEFAULT_COMPANY_NAME}
                 autoComplete="off"
@@ -115,7 +113,7 @@ export function FoundationCampaign({
           </label>
 
           <fieldset className="aurelia-foundation-difficulty">
-            <legend>Condizioni iniziali</legend>
+            <legend>Difficoltà</legend>
             <div className="aurelia-foundation-diff-grid">
               {DIFFICULTIES.map((id) => {
                 const item = DIFFICULTY_PROFILES[id];
@@ -128,6 +126,7 @@ export function FoundationCampaign({
                     onClick={() => onDifficulty(id)}
                     className="aurelia-foundation-diff"
                   >
+                    {id==="sfida"?<Trophy/>:id==="sandbox"?<Sandbox/>:<Flag/>}
                     <strong>{item.label}</strong>
                     <span>{euro(item.cash)}</span>
                   </button>
@@ -138,15 +137,15 @@ export function FoundationCampaign({
           </fieldset>
 
           <div className="aurelia-foundation-summary" aria-label="Riepilogo condizioni iniziali">
-            <div><span>Capitale</span><strong>{euro(profile.cash)}</strong></div>
+
             <div><span>Reputazione</span><strong>{profile.reputation}</strong></div>
-            <div><span>Tech</span><strong>{focus === "biologici" ? "GMP" : "Base"}</strong></div>
+
             <div><span>Insolvenza</span><strong>{profile.allowBankruptcy ? `${profile.bankruptcyWeeks} sett.` : "Disattivata"}</strong></div>
           </div>
 
           <div className="aurelia-foundation-slots" role="group" aria-label="Slot di salvataggio">
             <span className="aurelia-foundation-slots-label">
-              Salva in: <strong>{SLOT_SHORT[targetSlot]}</strong>
+              Salva in <strong>{SLOT_SHORT[targetSlot]}</strong>
               {targetEntry?.summary ? ` · sostituisce ${targetEntry.summary.company}` : " · libero"}
             </span>
             <div className="aurelia-foundation-slot-pills">
@@ -167,7 +166,7 @@ export function FoundationCampaign({
 
         <section className="aurelia-foundation-right" aria-label="Scelta vocazione e avvio">
           <fieldset className="aurelia-foundation-routes">
-            <legend>Scegli la tua vocazione</legend>
+            <legend>Specializzazione</legend>
             <div className="aurelia-foundation-route-grid">
               {routes.map((route) => (
                 <button
@@ -180,7 +179,7 @@ export function FoundationCampaign({
                   className="aurelia-foundation-route"
                 >
                   <div className="aurelia-foundation-route-art">
-                    <img src={brandAsset(route.asset)} alt="" />
+                    <img src={brandAsset("campus-paths.webp")} data-part={route.art} alt="" />
                     <span className="aurelia-foundation-badge">{route.badge}</span>
                     <span className="aurelia-foundation-selection" aria-hidden="true">
                       {focus === route.id ? <AtelierIcon name="check" /> : null}
@@ -199,7 +198,7 @@ export function FoundationCampaign({
           <div className="aurelia-foundation-launch">
             <p className="aurelia-foundation-goal">
               <AtelierIcon name="info" />
-              <span>Obiettivo: consegna il primo lotto. La partita inizia in pausa.</span>
+              <span>Consegna il primo lotto. Inizi in pausa.</span>
             </p>
             <button type="submit" className="aurelia-foundation-start" aria-label="Apri il lotto">
               <span>Apri il lotto</span>
