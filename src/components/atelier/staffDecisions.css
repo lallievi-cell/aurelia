@@ -136,3 +136,70 @@
  }
  .campus-hud.aurelia-shell .aurelia-personnel-filter:has(input){grid-template-columns: minmax(0,0.87fr) minmax(0,1.13fr)}
 }
+
+/* Keep both offer columns in place across a weekly tick. */
+.campus-hud.aurelia-shell {
+ & .aurelia-recruit-compare-card {
+   & .offer-deadline{justify-self:center;align-self:center;background:#d9f7f0;color:#15544b;border-radius:12px;padding:4px 7px;font:950 12px/1.1 var(--game-type)}
+   & .offer-deadline[data-last=true]{color:#76380d;background:#ffe395;box-shadow:0 1px #bd7420}
+   & .aurelia-personnel-emblem,& .offer-clock{width:clamp(68px,11dvh,108px);align-self:center}
+   &.closed-offer{
+     background:linear-gradient(#bfd8e7,#f3f9fc 66%);border-color:#97b9ce;
+     & .offer-clock{display:grid;place-items:center;justify-self:center;aspect-ratio:1;border:3px solid white;border-radius:50%;box-shadow:0 3px #476f8c;background:var(--board);color:#ffdc79}
+     & small{font-weight:900;color:#713808;align-self:center}
+     @supports(grid-template-rows:subgrid){
+       &:not(:only-child)>:last-child{grid-row:5/7;align-self:center}
+     }
+     & .aurelia-recruit-add,& button{align-self:start;min-width:0}
+     & select{min-width:0;min-height:44px;padding-inline:3px;font-size:13px}
+   }
+ }
+ & .aurelia-recruit-tag b[data-last=true]{color:#84370b}
+ & .search-done{display:none}
+}
+@media(orientation:landscape) and (max-height:520px){
+ .campus-hud.aurelia-shell .aurelia-recruit-comparison{
+   padding:4px;gap:6px;scroll-padding-top:62px;
+   &>header{padding-block:2px}
+   & .aurelia-recruit-compare-card{
+     grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:5px;
+     &>*{grid-column:1/-1}
+     &>div{grid-column:auto;padding:3px;display:grid;justify-content:center}
+     & .aurelia-personnel-emblem,& .offer-clock{width:46px;grid-area:1/1/3/2;justify-self:start}
+     &>strong,&>small{padding-left:50px}
+     &>strong{grid-row:1}
+     &>small{grid-row:2}
+     &>p{margin:2px}
+     &.closed-offer:not(:only-child)>:last-child{grid-row:4/6}
+   }
+   @supports(grid-template-rows:subgrid){
+     & .aurelia-recruit-compare-card:not(:only-child){grid-row:span 7}
+   }
+ }
+}
+/* When a phone keyboard reduces the viewport, keep the query and matches together. */
+@media(max-height:520px){
+ .campus-hud.aurelia-shell:has(.aurelia-personnel-filter .search-done:focus,.aurelia-personnel-filter input:focus){
+   & .aurelia-personnel-command,& .aurelia-personnel-status,& .atelier-workspace-bar{display:none}
+   & .atelier-workspace{grid-template-rows:minmax(0,1fr)}
+   & .aurelia-personnel-filter{
+     display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr) 44px;
+     & select{padding-inline:4px}
+     & .search-done{display:grid;place-items:center;min-height:44px;border-radius:13px;background:var(--button);box-shadow:var(--lift);color:#563710;font:950 14px var(--game-type)}
+   }
+   & .aurelia-personnel-gallery>.aurelia-personnel-token{
+     display:grid;grid-template-columns:68px minmax(0,1fr);gap:4px;width:100%;padding:0 0 4px;
+     & .staff-bust{border-bottom:0}
+     & .aurelia-personnel-emblem{width:60px}
+     & .aurelia-personnel-copy{padding:5px;gap:2px}
+     & .aurelia-personnel-copy strong{font-size:14px}
+     & .aurelia-personnel-meters{grid-column:1/-1}
+   }
+ }
+}
+@media(max-height:350px){
+ .campus-hud.aurelia-shell:has(.aurelia-personnel-filter input:focus,.aurelia-personnel-filter .search-done:focus){
+   grid-template-columns:minmax(0,1fr);padding-top:env(safe-area-inset-top);
+   & .aurelia-header,& .aurelia-dock{display:none}
+ }
+}

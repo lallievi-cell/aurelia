@@ -6356,3 +6356,31 @@ test("the construction catalog lets a movable draft leave an occupied origin whi
  assert.ok(model.roomBuildGate({...g,cash:0},"pilot"));
  assert.deepEqual(g,copy);
 });
+
+test("comparison keeps each place when offers expire and uses current hiring limits",()=>{
+ const g=model.newGame("Sede","sintesi",2);
+ g.candidates[0].leave=g.week;
+ g.candidates[1].leave=g.week+1;
+ const picks=g.candidates.slice(0,2).map(recruitment.candidatePick);
+ const initial=JSON.stringify(g);
+ assert.ok(recruitment.compareCandidates(g,picks).every(slot=>slot.row&&!slot.expired));
+ assert.equal(recruitment.candidateDeadline(picks[0].leave,g.week),"Ultima settimana");
+ const next=model.tick(g);
+ const [left,right]=recruitment.compareCandidates({...next,cash:0},picks);
+ assert.ok(!left.row&&left.expired);
+ assert.equal(left.pick.name,g.candidates[0].name);
+ assert.equal(right.row.member.id,picks[1].id);
+ assert.equal(right.row.reason,"cash");
+ assert.equal(right.row.weeks,0);
+ assert.ok(recruitment.compareCandidates(model.tick(next),picks).every(slot=>slot.expired&&!slot.row));
+ assert.equal(JSON.stringify(g),initial);
+});
+test("no deadline sorts last and early withdrawal is distinct from expiry",()=>{
+ const g=model.newGame("Sede","sintesi",2);
+ g.candidates[0].leave=0;
+ const picks=g.candidates.slice(0,2).map(recruitment.candidatePick);
+ assert.equal(recruitment.candidateDeadline(0,g.week),"Senza scadenza");
+ assert.equal(recruitment.recruitmentOverview(g,"tutti","expiry").rows.at(-1).member.id,picks[0].id);
+ const missing=recruitment.compareCandidates({...g,candidates:[]},picks);
+ assert.ok(missing.every(slot=>!slot.expired&&!slot.row));
+});

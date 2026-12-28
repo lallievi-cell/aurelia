@@ -298,9 +298,26 @@ node scripts/campus-touch.mjs test-results/build-wide 667
 node scripts/campus-alerts.mjs test-results/slots 390 replace
 ```
 
-## Revisione finale di Campus e Staff prima di UI4
+## UI3.15 · Revisione finale di Campus e Staff
 
-Rivedere gerarchia visiva, tipografia, gesti, animazioni, sovrapposizioni e aree sicure in entrambe le orientazioni. Provare le candidature in scadenza con confronto aperto e, su telefono reale, la tastiera Android e la rotazione con campo attivo. Registrare eventuali limiti delle prove e passare a UI4 dopo questa revisione.
+Per valutare una candidatura deve bastare un colpo d’occhio su identità, livello, scadenza, stipendio, saldo e prezzo. Il confronto segue la settimana in corso. L’ultima settimana è valida fino al cambio turno. Una candidatura scaduta mantiene il suo posto, senza più un comando di acquisto. È possibile sostituirla o tornare alla lista. La selezione è locale alla schermata, senza nuovi dati nel salvataggio.
+
+| Prova | Risultato atteso |
+| --- | --- |
+| [Cambio settimana](art/campus-staff/scadenze.webp) | Ordinare per scadenza, affiancare due candidati, avanzare due volte. Il secondo resta nella sua colonna. Sostituire il primo, chiudere e riaprire dalla lista senza perdere l’ordinamento. |
+| [Ricerca della squadra](art/campus-staff/ricerca-staff.webp) | Digitare parte di un nome lungo e ruotare con il campo attivo. Con tastiera aperta servono il nome, il ruolo, il risultato e un modo per chiudere la tastiera. Verificare anche la selezione del dipendente. |
+| [Progetto sulla mappa](art/campus-staff/rotazione-mappa.webp) | Ruotare il dispositivo con un progetto aperto. La sagoma mantiene posizione e dimensioni. Il comando Ruota modifica invece l’orientamento della stanza. Nessun addebito fino alla conferma. |
+
+Riproduzione sul bundle Pages con Chromium, oltre alle prove di UI3.14. Lo script usa salvataggi di prova in contesti isolati, input touch, movimento ridotto e, per la rotazione, margini di sicurezza emulati. La riduzione della finestra simula lo spazio occupato dalla tastiera. Restano da verificare su Android fisico la tastiera nativa, i gesti di sistema ai bordi e la fluidità durante la rotazione.
+
+```sh
+node scripts/campus-review.mjs test-results/review 320 expiry
+node scripts/campus-review.mjs test-results/review 667 expiry
+node scripts/campus-review.mjs test-results/review 390 rotation
+node scripts/campus-review.mjs test-results/review 320 build
+```
+
+Il prossimo pacchetto è UI4. Partire da una commessa reale e seguire il passaggio da ordine a lotto, controllo qualità, consegna e accredito.
 
 ## Interventi successivi proposti
 

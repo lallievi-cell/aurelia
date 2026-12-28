@@ -55,13 +55,13 @@ import { AtelierBuildCatalog, RoomThumbnail } from "./atelier/AtelierBuildCatalo
 import { CorridorPlanner,connectionChanges } from "./atelier/CorridorPlanner";
 import { ParcelDossier } from "./atelier/ParcelDossier";
 import { RoomDoorEditor } from "./atelier/RoomDoorEditor";
-import { ArrowLeft, LocateFixed, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Info, Maximize2, Minus, Move, Plus, ScrollText, Sparkles, Trash2, TrendingUp, Users, X, Zap } from "lucide-react";
+import { ArrowLeft, LocateFixed, Hourglass, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Info, Maximize2, Minus, Move, Plus, ScrollText, Sparkles, Trash2, TrendingUp, Users, X, Zap } from "lucide-react";
 import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, soundWarning, soundBuild, soundInstall, soundTransfer, soundPartnership, soundPrototype, soundLaunch, soundDecision, soundMilestone, readAudioSettings, setAudioSettings, setCampusAmbience, setCampusMusicActive, releaseCampusAudio, type AudioSettings } from "@/tycoon/audio";
 import { roomActivity } from "@/tycoon/engine/activity";
 import { roomMetrics } from "@/tycoon/engine/roomMetrics";
 import { staffOverview,type RosterFilter } from "@/tycoon/engine/staffOverview";
 import { staffVacancies } from "@/tycoon/engine/staffVacancies";
-import { recruitmentOverview,type RecruitmentSort } from "@/tycoon/engine/recruitmentOverview";
+import { candidatePick,candidateDeadline,compareCandidates,recruitmentOverview,type CandidatePick,type RecruitmentSort } from "@/tycoon/engine/recruitmentOverview";
 import { roomDiagnostics,type RoomDiagnosticAction } from "@/tycoon/engine/roomDiagnostics";
 import { Campus3D } from "@/components/Campus3D";
 import { DEFAULT_COMPANY_NAME, GAME_TITLE } from "@/tycoon/brand";
@@ -3220,7 +3220,9 @@ function StaffWelfarePanel({game,onRoom,onBuildSite,onStaff}:{game:Game;onRoom:(
 function RecruitmentDeck({cursor,initial,game,apply,onBack,onRoom}:{cursor:RecruitCursor;initial:string[]|null;onRoom:(id:string)=>void;game:Game;apply:(g:Game|string)=>void;onBack:()=>void}){
  const [role,setRole]=useState(cursor.role);
  const [sort,setSort]=useState(cursor.sort);
- const [selected,setSelected]=useState<string[]>(initial??[]);
+ const [selected,setSelected]=useState<CandidatePick[]>(()=>(
+   (initial??[]).flatMap(id=>game.candidates.filter(c=>c.id===id).map(candidatePick))
+ ));
  const gallery=useRef<HTMLDivElement>(null);
  useLayoutEffect(()=>{
    const el=gallery.current!;
@@ -3236,43 +3238,60 @@ function RecruitmentDeck({cursor,initial,game,apply,onBack,onRoom}:{cursor:Recru
  const makeOffer=useHireOffer(game,apply);
  const origin=useRef<HTMLButtonElement|null>(null);
  const exit=useRef<HTMLButtonElement>(null);
- const close=()=>{setSelected([]);(origin.current??gallery.current)?.focus({preventScroll:true});};
+ const close=()=>{
+   setSelected([]);
+   (origin.current?.isConnected?origin.current:gallery.current)?.focus({preventScroll:true});
+ };
  const recruitment=recruitmentOverview(game,role,sort);
- const all=recruitmentOverview(game);
- const chosen=selected.map(id=>all.rows.find(r=>r.member.id===id)).filter((r):r is typeof all.rows[number]=>!!r);
- const toggle=(id:string)=>setSelected(chosen.some(x=>x.member.id===id)?chosen.filter(x=>x.member.id!==id).map(x=>x.member.id):[...chosen.slice(-1).map(x=>x.member.id),id]);
+ const chosen=compareCandidates(game,selected);
+ const included=(id:string)=>selected.some(p=>p.id===id);
+ const options=recruitment.rows.filter(r=>!included(r.member.id));
  const showing=chosen.length>0;
- const canCompare=chosen.length<2&&recruitment.rows.some(x=>!selected.includes(x.member.id));
+ const canCompare=chosen.length===1&&!!chosen[0].row&&options.length>0;
+ const remove=(id:string)=>setSelected(v=>v.filter(p=>p.id!==id));
+ function picker(replace?:CandidatePick){
+   return <select aria-label={replace?"Sostituisci "+replace.name:"Aggiungi candidato al confronto"} value="" onChange={e=>{
+     const next=options.find(r=>r.member.id===e.target.value);
+     if(!next)return;
+     const pick=candidatePick(next.member);
+     setSelected(old=>replace?old.map(p=>p.id===replace.id?pick:p):[...old,pick]);
+   }}>
+     <option value="">{replace?"Sostituisci…":"＋ Confronta con…"}</option>
+     {options.map(({member})=><option key={member.id} value={member.id}>{member.name} · {ROLE_LABEL[member.role]}</option>)}
+   </select>;
+ }
  useLayoutEffect(()=>{if(showing)exit.current?.focus({preventScroll:true});},[showing]);
  return <section className="aurelia-personnel-deck aurelia-recruit-deck" data-testid="staff-console" data-view="recruitment" onKeyDown={e=>{if(e.key==="Escape"&&chosen.length){e.stopPropagation();close();}}}>
   <header className="aurelia-personnel-command"><div><strong>Selezione del personale</strong><small>{recruitment.capacity===1?"1 posto libero":recruitment.capacity+" posti liberi"} · {euro(game.cash)} disponibili</small></div><button type="button" onClick={onBack}>Squadra</button></header>
   <div className="aurelia-personnel-status"><span><strong>{recruitment.rows.length}</strong> candidati</span>{game.rooms.filter(r=>r.type==="hr").map(r=><button key={r.id} type="button" data-testid="recruit-office" onClick={()=>onRoom(r.id)}>Ufficio personale</button>)}<button type="button" disabled={!chosen.length} onClick={()=>setSelected([])}><strong>{chosen.length}/2</strong> confronto · azzera</button></div>
   <div className="aurelia-personnel-filter"><select aria-label="Ruolo candidato" value={role} onChange={e=>setRole(e.target.value as Role|"tutti")}><option value="tutti">Tutti i ruoli</option>{ROLE_ORDER.map(r=><option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select><select aria-label="Ordina candidati" value={sort} onChange={e=>setSort(e.target.value as RecruitmentSort)}>{([["need","Necessità"],["skill","Abilità"],["salary","Stipendio"],["expiry","Scadenza"]] as const).map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></div>
   <div ref={gallery} tabIndex={-1} className="aurelia-personnel-gallery" data-testid="recruit-gallery" role="region" aria-label="Candidati">
-   {recruitment.rows.map(row=>{const m=row.member;return <button key={m.id} type="button" className="aurelia-personnel-token aurelia-recruit-token" data-testid={"recruit-token-"+m.id} aria-pressed={selected.includes(m.id)} onClick={e=>{origin.current=e.currentTarget;toggle(m.id);}}>
-     <span className="staff-bust"><PersonnelPortrait game={game} member={m}/></span><span className="aurelia-personnel-copy"><strong>{m.name}</strong><small>{ROLE_LABEL[m.role]} · {TRAIT_LABEL[m.trait]}</small><span className="aurelia-personnel-pose">Abilità {m.skill}/6</span><small>{weeklyPay(m.salary)}/sett.</small></span><span className="aurelia-recruit-tag">{m.shortlist?"Selezione mirata":row.need?(row.need===1?"1 posto da coprire":row.need+" posti da coprire"):"Nessun posto scoperto"} · {row.weeks} sett.</span></button>;})}
+   {recruitment.rows.map(row=>{const m=row.member;return <button key={m.id} type="button" className="aurelia-personnel-token aurelia-recruit-token" data-testid={"recruit-token-"+m.id} aria-pressed={included(m.id)} onClick={e=>{origin.current=e.currentTarget;setSelected([candidatePick(m)]);}}>
+     <span className="staff-bust"><PersonnelPortrait game={game} member={m}/></span><span className="aurelia-personnel-copy"><strong>{m.name}</strong><small>{ROLE_LABEL[m.role]} · {TRAIT_LABEL[m.trait]}</small><span className="aurelia-personnel-pose">Abilità {m.skill}/6</span><small>{weeklyPay(m.salary)}/sett.</small></span><span className="aurelia-recruit-tag">{m.shortlist?"Selezione mirata":row.need?(row.need===1?"1 posto da coprire":row.need+" posti da coprire"):"Nessun posto scoperto"} · <b data-last={row.weeks===0}>{candidateDeadline(m.leave,game.week)}</b></span></button>;})}
    {!recruitment.rows.length&&<p className="aurelia-personnel-empty">Nessun candidato per questo ruolo.</p>}
   </div>
-  {chosen.length>0&&<aside className="aurelia-personnel-drawer aurelia-recruit-comparison" data-testid="recruit-comparison" aria-label="Confronto candidati"><header><div><strong>{chosen.length===2?"Confronto candidati":"Profilo candidato"}</strong><small>{chosen.length===2?"Valuta prima di assumere":canCompare?"Aggiungi un secondo candidato":"Ultima candidatura in elenco"}</small></div><button type="button" ref={exit} aria-label="Chiudi confronto" onClick={close}><X size={20}/></button></header><OfficeLimit game={game} open={onRoom}/>
-    {canCompare&&<label className="aurelia-recruit-add">
-     <select aria-label="Aggiungi candidato al confronto" value="" onChange={e=>{if(e.target.value)toggle(e.target.value);}}><option value="">＋ Confronta con…</option>
-       {recruitment.rows.filter(r=>!selected.includes(r.member.id)).map(r=><option key={r.member.id} value={r.member.id}>{r.member.name} · {ROLE_LABEL[r.member.role]}</option>)}
-     </select>
-    </label>}
-    <div className="aurelia-recruit-compare-grid">{chosen.map(row=>{
+  {chosen.length>0&&<aside className="aurelia-personnel-drawer aurelia-recruit-comparison" data-testid="recruit-comparison" aria-label="Confronto candidati"><header><div><strong>{chosen.length===2?"Confronto candidati":"Profilo candidato"}</strong><small aria-live="polite">{chosen.some(c=>!c.row)?chosen.every(c=>!c.row)?"Nessun profilo disponibile":"Resta un profilo disponibile":chosen.length===2?"Valuta prima di assumere":canCompare?"Aggiungi un secondo candidato":"Ultima candidatura in elenco"}</small></div><button type="button" ref={exit} aria-label="Chiudi confronto" onClick={close}><X size={20}/></button></header><OfficeLimit game={game} open={onRoom}/>
+    {canCompare&&<label className="aurelia-recruit-add">{picker()}</label>}
+    <div className="aurelia-recruit-compare-grid">{chosen.map(({pick,row,expired})=>{
+      if(!row)return <article key={pick.id} className="aurelia-recruit-compare-card closed-offer" data-testid={"unavailable-"+pick.id}>
+        <span className="offer-clock"><Hourglass aria-hidden="true" size={32}/></span>
+        <strong>{pick.name}</strong>
+        <small role="status">{expired?"Scaduta · S"+pick.leave:"Non più disponibile"}</small>
+        {options.length>0?<label className="aurelia-recruit-add">{picker(pick)}</label>:<button type="button" className="remove-profile" onClick={close}>Torna alla lista</button>}
+      </article>;
       const m=row.member;
       return <article key={m.id} className="aurelia-recruit-compare-card" data-testid={"recruit-profile-"+m.id}>
         <PersonnelPortrait game={game} member={m}/>
         <strong>{m.name}</strong>
         <small>{ROLE_LABEL[m.role]} · Liv. {m.skill}/6</small>
+        <span className="offer-deadline" data-last={row.weeks===0}>{candidateDeadline(m.leave,game.week)}</span>
         <div><small>Stipendio / sett.</small><strong>{exactPay(m.salary)}</strong></div>
         <div data-short={row.remainingCash<0}><small>{row.remainingCash<0?"Mancano":"Cassa dopo"}</small><strong>{exactPay(Math.abs(row.remainingCash))}</strong></div>
-        <button type="button" data-testid={"recruit-hire-"+m.id} className="aurelia-dispatch-action is-gold" disabled={!!row.reason} onClick={()=>makeOffer(m,()=>setSelected(v=>v.filter(id=>id!==m.id)))}>
+        <button type="button" data-testid={"recruit-hire-"+m.id} className="aurelia-dispatch-action is-gold" disabled={!!row.reason} onClick={()=>makeOffer(m,()=>remove(m.id))}>
           {row.reason==="capacity"?"Al completo":row.reason?"Fondi insufficienti":"Assumi"} <span className="offer-amount">{exactPay(row.cost)}</span>
         </button>
-        <small>{row.need===1?"1 posto scoperto":row.need+" posti scoperti"} · {row.weeks===0?"Ultima settimana":row.weeks+" sett."}</small>
-        <p><b>{TRAIT_LABEL[m.trait]}</b> · {TRAIT_NOTE[m.trait]}</p>
-        {chosen.length===2&&<button type="button" className="remove-profile" aria-label={"Rimuovi "+m.name+" dal confronto"} onClick={()=>toggle(m.id)}>Rimuovi</button>}
+        <p><b>{row.need===1?"1 posto scoperto":row.need+" posti scoperti"}</b><br/><b>{TRAIT_LABEL[m.trait]}</b> · {TRAIT_NOTE[m.trait]}</p>
+        {chosen.length===2&&<button type="button" className="remove-profile" aria-label={"Rimuovi "+m.name+" dal confronto"} onClick={()=>remove(m.id)}>Rimuovi</button>}
       </article>;
     })}</div></aside>}
  </section>;
@@ -3403,7 +3422,9 @@ function PersonnelDeck({squad,game,apply,onRoom,onStaff,onManage,onRecruit,onWel
  return <section className="aurelia-personnel-deck" data-testid="staff-console" data-view="deck" onKeyDown={e=>{if(e.key==="Escape"&&member){e.stopPropagation();e.preventDefault();close();}}}>
   <header className="aurelia-personnel-command"><div><strong>Squadra {game.name}</strong><small>{game.staff.length}/{headroom(game)} dipendenti · {euro(payroll(game))}/sett.</small></div><div className="aurelia-personnel-tools"><button type="button" data-testid="personnel-welfare" onClick={onWelfare}>Benessere</button><button type="button" data-testid="personnel-management" onClick={onManage}>Gestione</button></div></header>
   <div className="aurelia-personnel-status"><span><strong>{overview.assigned}</strong> assegnati</span><button type="button" aria-pressed={filter==="unassigned"} onClick={()=>setFilter(filter==="unassigned"?"all":"unassigned")}><strong>{overview.unassigned}</strong> liberi</button><button type="button" aria-pressed={filter==="attention"} onClick={()=>setFilter(filter==="attention"?"all":"attention")}><strong>{overview.attention}</strong> da verificare</button><button type="button" data-testid="personnel-recruit" onClick={onRecruit}><strong>{game.candidates.length}</strong> candidati</button></div>
-  <div className="aurelia-personnel-filter"><select aria-label="Ruolo del dipendente" value={role} onChange={e=>setRole(e.target.value as Role|"tutti")}><option value="tutti">Tutti i ruoli</option>{ROLE_ORDER.map(r=><option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select><input type="search" aria-label="Cerca nella squadra" placeholder="Nome o sala" enterKeyHint="search" onKeyDown={e=>{if(e.key==="Enter"&&!e.nativeEvent.isComposing)e.currentTarget.blur();}} value={query} onChange={e=>setQuery(e.target.value)}/></div>
+  <div className="aurelia-personnel-filter"><select aria-label="Ruolo del dipendente" value={role} onChange={e=>setRole(e.target.value as Role|"tutti")}><option value="tutti">Tutti i ruoli</option>{ROLE_ORDER.map(r=><option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select><input type="search" aria-label="Cerca nella squadra" placeholder="Nome o sala" enterKeyHint="search" onKeyDown={e=>{if((e.key==="Enter"||e.key==="Escape")&&!e.nativeEvent.isComposing){e.preventDefault();e.stopPropagation();e.currentTarget.blur();}}} value={query} onChange={e=>setQuery(e.target.value)}/>
+    <button className="search-done" type="button" aria-label="Termina ricerca" onClick={()=>gallery.current?.focus({preventScroll:true})}>OK</button>
+  </div>
   <div ref={gallery} className="aurelia-personnel-gallery" data-testid="personnel-gallery" role="region" aria-label="Personaggi del campus" tabIndex={0}>
    {overview.visible.map(s=>{
     const pose=overview.snapshots.get(s.id)?.pose??"idle";
@@ -3574,10 +3595,10 @@ function Team({ entry,squad,game, apply,onRoom,onBuildSite,onStaff,staffRoomId }
       
       <div className="aurelia-roster-filter" role="group" aria-label="Ordina candidati">{([{id:"need",label:"Necessità"},{id:"skill",label:"Abilità"},{id:"salary",label:"Stipendio"},{id:"expiry",label:"Scadenza"}] as const).map(s=><button key={s.id} type="button" aria-pressed={recruitSort===s.id} onClick={()=>setRecruitSort(s.id)}>{s.label}</button>)}</div>
       {waiting.length===0&&<p className="text-sm text-mist">Nessun candidato per questo ruolo.</p>}
-      {waiting.map(({member,cost,remainingCash,need,weeks,reason})=>(
+      {waiting.map(({member,cost,remainingCash,need,reason})=>(
         <article key={member.id} data-testid={"candidate-"+member.id} data-candidate-skill={member.skill} data-candidate-salary={member.salary} data-hire-reason={reason??"available"} className="aurelia-staff-card aurelia-candidate-card badge px-3 py-3" style={{borderLeftColor:ROLE_INK[member.role]}}>
           <div className="flex items-center gap-2"><span className="aurelia-roster-portrait"><PersonnelPortrait game={game} member={member}/></span><div className="min-w-0 flex-1"><strong className="block">{member.name}</strong><span className="text-sm text-mist">{ROLE_LABEL[member.role]} · {TRAIT_LABEL[member.trait]}</span></div></div>
-          <div className="aurelia-recruit-context"><span>{need===1?"1 posto da coprire":need>0?need+" posti da coprire":"Nessun posto scoperto attrezzato"}</span><small>{weeks===0?"Ultima settimana":weeks+" sett. disponibili"}</small></div>
+          <div className="aurelia-recruit-context"><span>{need===1?"1 posto da coprire":need>0?need+" posti da coprire":"Nessun posto scoperto attrezzato"}</span><small>{candidateDeadline(member.leave,game.week)}</small></div>
           <div className="aurelia-recruit-summary"><div><small>Abilità · {member.skill}/6</small><Pips n={member.skill}/></div><div><small>Stipendio settimanale</small><strong>{weeklyPay(member.salary)}</strong></div><div><small>Costo assunzione</small><strong>{euro(cost)}</strong></div><div><small>Cassa dopo assunzione</small><strong>{reason==="cash"?"Insufficiente":euro(remainingCash)}</strong></div></div>
           <p className="text-sm text-mist">{TRAIT_NOTE[member.trait]}</p>
           {reason&&<p className="text-sm text-amber" role="status">{reason==="capacity"?"Direzione piena.":"Mancano "+exactPay(-remainingCash)+" per assumere."}</p>}

@@ -1,5 +1,5 @@
 import {useHireOffer,exactPay} from "./StaffDecisions";
-import {recruitmentOverview} from "@/tycoon/engine/recruitmentOverview";
+import {candidateDeadline,recruitmentOverview} from "@/tycoon/engine/recruitmentOverview";
 import {useState} from "react";
 import {ROLE_LABEL,TRAIT_LABEL,serviceBlock,requestCandidates,searchFee,euro,roomDecorState,type Role,type Room,type Game} from "@/tycoon/model";
 import {PersonnelPortrait} from "./PersonnelPortrait";
@@ -32,7 +32,7 @@ export function CampusServices({game,room,apply,onRecruitment}:{onRecruitment:(i
     {block&&<p className="course-warning">{block}</p>}
     {room.vacancy?<p>{block?"Ricerca sospesa. Riprende senza altri costi.":"Due candidati al prossimo cambio turno."}</p>:list.length?
       list.map(({member:c,cost,reason})=><button type="button" disabled={!!reason} className="course-candidate" key={c.id} data-testid={"interview-"+c.id} onClick={()=>makeOffer(c)}>
-        <PersonnelPortrait game={game} member={c}/><span><strong>{c.name} · Liv. {c.skill}</strong><small>{ROLE_LABEL[c.role]} · {TRAIT_LABEL[c.trait]}</small><small>{exactPay(c.salary)}/sett. · fino alla sett. {c.leave}</small></span>
+        <PersonnelPortrait game={game} member={c}/><span><strong>{c.name} · Liv. {c.skill}</strong><small>{ROLE_LABEL[c.role]} · {TRAIT_LABEL[c.trait]}</small><small>{exactPay(c.salary)}/sett. · {candidateDeadline(c.leave,game.week)}</small></span>
         <b>{reason==="cash"?"Fondi insufficienti":reason?"Direzione piena":"Assumi"}<br/>{exactPay(cost)}</b>
       </button>):
       <><p>Ricevi due profili in un turno. Le candidature spontanee in Staff restano gratuite.</p>
