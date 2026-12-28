@@ -1,0 +1,172 @@
+/* UI5.1 – Scientific programme and its route back from the atlas. */
+.campus-hud.aurelia-shell {
+ & .aurelia-research-workbench,& .aurelia-atlas-command[data-trip=true]{
+  --ice:linear-gradient(white,#e3f5ff);
+  color:var(--sea);font:750 14px/1.26 var(--game-type);
+  & button{font-family:var(--game-type);touch-action:manipulation}
+  & .aurelia-research-command,&.aurelia-atlas-command,& .aurelia-research-map-footer,& .aurelia-lab-deck-command{
+    color:white;background:var(--board);border-color:#5ed2df
+  }
+  & .aurelia-research-command-title strong{font:1000 17px/1.06 var(--game-type);color:white}
+  & .aurelia-atlas-switch{background:#082f50;border:1px solid #347ba2;padding:2px;border-radius:17px}
+  & .aurelia-atlas-switch button,& .study-return{font:950 13px/1.12 var(--game-type);min-height:44px;color:white;border-radius:14px;padding:4px 9px}
+  & .aurelia-atlas-switch button[aria-pressed=true],& .study-return,& .aurelia-research-map-toolbar button:first-child,
+  & .aurelia-research-map-footer button.study-start,& .aurelia-research-map-footer button[data-status=decision]{
+    background:var(--button);border:1px solid #df922d;color:#543109;box-shadow:inset 0 2px #fff9,0 3px #ad5c1f
+  }
+  & .study-return{flex:none}
+  & .aurelia-research-navigation,& .aurelia-research-map-toolbar,& .aurelia-research-route-nav{background:#c3e6f4;border-color:#94bed5}
+  & .aurelia-research-map-toolbar button,& .aurelia-research-route-nav button{
+    font:950 13px/1.06 var(--game-type);color:#144969;border:1px solid #8cb4c7;border-radius:14px;
+    background:var(--ice);box-shadow:inset 0 2px white,0 2px #94b5c5;min-height:44px
+  }
+  & .aurelia-research-map-toolbar .atelier-icon{color:#1972a1}
+  & .aurelia-research-route-nav{background:#e8f7fd}
+  & .aurelia-research-route-nav button{background:var(--board);color:white;border-color:#125274;box-shadow:inset 0 2px #ffffff38,0 2px #0e3750}
+  & .aurelia-research-map-stage{background:radial-gradient(ellipse at top,#f9ffff,#b9dfef)}
+  & .aurelia-research-station{
+   border-radius:21px;border:2px solid var(--stage-border);border-top:6px solid var(--stage-accent);
+   background:linear-gradient(white,var(--stage-top) 63%,var(--stage-bottom));
+   box-shadow:inset 0 2px white,0 4px var(--stage-border),0 7px 10px #1c557929
+  }
+  & .aurelia-research-station:has(.aurelia-research-station-tokens button){border-color:#f8af30;background:linear-gradient(#fff0b0,white 62%);box-shadow:0 4px #d88823,0 8px 14px #2b618038}
+  & .aurelia-research-station-heading strong{font:1000 16px/1.08 var(--game-type);color:#0f3955}
+  & .aurelia-research-station-art{border-radius:24%;box-shadow:0 3px var(--stage-accent),0 6px 8px #00355838}
+  & .aurelia-research-station-tokens{touch-action:pan-x pan-y;overscroll-behavior-x:auto;padding:3px}
+  & .aurelia-research-station-tokens button{font-weight:1000;border-radius:14px;min-height:44px}
+  & .aurelia-research-map-footer{justify-content:center;padding:5px 8px 8px}
+  & .study-focus{width:100%;max-width:900px;scroll-snap-type:x proximity;padding-bottom:3px}
+  & .aurelia-research-map-footer button,& .study-unlock{
+   display:flex;align-items:center;text-align:left;gap:8px;white-space:normal;
+   color:#113956;min-width:0;min-height:44px;border-radius:17px;
+   background:var(--ice);border:1px solid #82c4e3;box-shadow:inset 0 2px #fff9,0 3px #6699b6;
+   padding:6px 10px;font:1000 15px/1.15 var(--game-type);overflow-wrap:anywhere;
+   & span:not(.aurelia-research-program-art){flex:1;min-width:0}
+   & .campus-badge{width:43px;height:43px;flex:none}
+   & small{display:block;font:800 12px/1.16 var(--game-type);margin-top:2px;color:inherit}
+   & strong{font:1000 15px/1.12 var(--game-type);color:inherit}
+   & b{font-size:23px}
+  }
+  & .aurelia-research-map-footer button{width:100%;max-width:600px;flex:1 0 min(82%,340px);scroll-snap-align:start}
+  & .aurelia-research-map-footer button[data-status=blocked]{border-left:7px solid #ff8861}
+  & .aurelia-research-drawer{background:linear-gradient(#c0e8fa,#ecf9ff);border-color:#73bace;gap:8px;padding:0 8px 12px}
+  & .aurelia-research-drawer>header{
+   background:var(--board);border:0;border-bottom:3px solid #65d8e6;border-radius:0 0 17px 17px;
+   & strong{font:1000 18px/1.1 var(--game-type);color:white}
+   & button{background:linear-gradient(#4086b1,#17476c);box-shadow:0 2px #042c46;border:1px solid #72b9d8;border-radius:14px;color:white;min-width:44px;min-height:44px}
+  }
+  & .aurelia-program,& .aurelia-new-study{
+   color:#143f5d;background:#f9fdff;border:2px solid #8ebfd6;border-radius:20px;box-shadow:0 3px #80aec3;
+   padding:10px;overflow-wrap:anywhere;
+   &::before,&::after{display:none}
+   & .font-display{font:1000 24px/1.08 var(--game-type)}
+   & .text-teal{color:#12638a}
+   & p{line-height:1.28}
+   & .text-mist{color:#415e73}
+   & button:not(.study-unlock){border:1px solid #93b8ce;border-radius:14px;min-height:44px;box-shadow:0 2px #82a6bc;background:var(--ice);color:#133f60;font-weight:950}
+   & button:is([aria-pressed=true],.bg-teal,.bg-ink):not(:disabled){background:var(--board);color:white;border-color:#144360;box-shadow:0 3px #082a41}
+   & button:disabled{background:#dfebf0;color:#49687d;opacity:1;box-shadow:none}
+  }
+  & .aurelia-program>.flex{border-radius:15px;background:linear-gradient(110deg,#caf3fd,#e1eaff);padding:9px;align-items:center}
+  & .aurelia-dossier-section{background:white;border:1px solid #b1cfde;border-radius:16px;padding:9px;margin-top:8px;min-width:0}
+  & .aurelia-dossier-section h5{font:1000 16px/1.08 var(--game-type);letter-spacing:normal;color:#114967;text-transform:none}
+  & .aurelia-program-track span{font-family:var(--game-type);font-weight:950}
+  & .aurelia-program-track span[data-state=current]{background:var(--button);color:#59350d}
+  & .aurelia-science-metrics>div,& .aurelia-recruit-summary>div{background:#e5f5ff;color:#113e5d;border-color:#b7d9e9;border-radius:12px}
+  & .study-need,& .study-warning,& .aurelia-science-gate{
+   display:grid;gap:4px;background:#ffeddb;color:#783611;border:1px solid #edbb8f;border-radius:13px;
+   font:800 13px/1.24 var(--game-type);padding:8px;margin:6px 0;min-width:0;
+   &[data-preparation=true]{background:#e9f4ff;color:#194870;border-color:#8fbbd8}
+   &>strong{font-weight:1000}
+   &>small{font-size:12px}
+  }
+  & button.study-unlock{background:linear-gradient(#2379a7,#144d76);border:1px solid #0e425f;box-shadow:inset 0 2px #ffffff42,0 3px #092f4b;color:white;width:100%;margin:4px 0;
+   & strong{color:#ffeb88;font-size:17px}
+  }
+  & button:active:not(:disabled){transform:translateY(2px);box-shadow:none}
+ }
+}
+@media(min-height:600px){
+ .campus-hud.aurelia-shell .aurelia-research-workbench{
+  & .aurelia-research-track{align-items:center}
+  & .aurelia-research-station{height:min(98%,340px)}
+  & .aurelia-research-station-art{width:clamp(82px,14vh,130px);height:auto;aspect-ratio:1}
+ }
+}
+@media(max-width:650px){
+ .campus-hud.aurelia-shell .aurelia-research-workbench{
+  & .aurelia-research-map-toolbar{display:grid;grid-template-columns:1.28fr 1.1fr 1fr .8fr;gap:4px;padding:5px 4px 7px}
+  & .aurelia-research-map-toolbar button{min-width:0;padding:3px 1px;flex-direction:column;white-space:normal;font-size:clamp(11px,3.2vw,14px);gap:1px}
+  & .aurelia-research-map-toolbar button:not(:first-child) .atelier-icon{display:none}
+  & .aurelia-research-map-toolbar button small{color:#15436a;background:#c9ebfa;border-radius:8px;min-width:22px}
+  & .aurelia-research-command-title strong{font-size:14px}
+  & .aurelia-research-route-nav button{font-size:12px}
+  & .aurelia-program,& .aurelia-new-study{padding:7px}
+ }
+}
+@media(max-height:520px) and (orientation:landscape){
+ .campus-hud.aurelia-shell .aurelia-research-workbench{
+  & .aurelia-research-station{border-top-width:2px;border-radius:13px}
+  & .aurelia-research-station-heading strong,& .aurelia-research-map-toolbar button,& .aurelia-research-route-nav button{font-size:12px}
+  & .aurelia-research-map-footer{padding:1px 6px 3px}
+  & .aurelia-research-map-footer button{padding:2px 6px}
+  & .aurelia-research-map-footer :is(.campus-badge,.aurelia-research-program-art){width:34px;height:34px}
+ }
+}
+.campus-hud.aurelia-shell .aurelia-research-workbench{
+ & .study-events{position:relative;flex:none}
+ & .study-events>:is(.aurelia-research-milestone,.aurelia-research-outcome-alert){bottom:5px;background:var(--board);border-radius:16px}
+ & .aurelia-program :is(.aurelia-program-stage-caption,.aurelia-program-percent){font-size:12px;margin:0;color:#315670}
+ & .aurelia-program [role=progressbar]{background:#d4e4ee;height:10px;margin:0;box-shadow:inset 0 1px 3px #12466948}
+ & .aurelia-new-study>.study-unlock{margin:8px 0 12px}
+ & .aurelia-research-masthead{background:var(--board);border-radius:18px}
+ & .aurelia-research-masthead h2,& .aurelia-science-section-head h3{font:1000 20px/1.1 var(--game-type)}
+ & .aurelia-research-status{background:#d8f3ff;border-radius:14px;color:#183954}
+}
+.campus-hud.aurelia-shell .aurelia-technology-workbench:has(.study-return){
+ & .aurelia-atlas-tools{background:#c9ebfa}
+ & .aurelia-atlas-tools button{border:1px solid #83afc8;border-radius:13px;font:900 12px var(--game-type);background:linear-gradient(white,#e3f5ff);color:#144969}
+ & .aurelia-atlas-selection{background:var(--board);border-color:#6ed4df;border-radius:15px}
+ & .aurelia-atlas-selection strong{font:1000 15px/1.1 var(--game-type)}
+ & .aurelia-atlas-tools button[aria-pressed=true],& .aurelia-atlas-selection button[data-testid=tech-map-open-detail]{background:var(--button);border-radius:13px;font:950 13px var(--game-type);color:#513009}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .campus-hud.aurelia-shell .aurelia-research-workbench{
+  & .aurelia-research-station:has(.aurelia-research-station-tokens button){
+    & .aurelia-research-station-art,& .aurelia-research-station-heading small{display:none}
+    & .aurelia-research-station-heading{grid-column:1/-1}
+    & .aurelia-research-station-tokens button{font-size:11px;padding:2px 4px;line-height:1.04}
+    & .aurelia-research-station-tokens button>div{grid-template-columns:1fr;gap:0}
+    & .aurelia-research-station-tokens small:first-of-type{display:none}
+  }
+ }
+}
+/* Adapt to the free space below the HUD, also with two programmes and a wrapped action. */
+.campus-hud.aurelia-shell .aurelia-research-map-scroll{container:research-track / size}
+@container research-track (max-height:265px) {
+ .campus-hud.aurelia-shell .aurelia-research-workbench{
+  & .aurelia-research-track{padding-block:3px 7px}
+  & .aurelia-research-station:has(.aurelia-research-station-tokens button){
+    gap:4px;padding-block:4px;
+    & .aurelia-research-station-art{width:clamp(35px,100cqh - 146px,100px);height:auto;aspect-ratio:1}
+    & .aurelia-research-station-tokens button{padding:4px}
+  }
+ }
+}
+@container research-track (max-height:165px) {
+ .campus-hud.aurelia-shell .aurelia-research-workbench .aurelia-research-station{
+   & .aurelia-research-station-art{width:36px;height:36px}
+   &:has(.aurelia-research-station-tokens button){
+     padding-block:1px;gap:1px;
+     & .aurelia-research-station-art{display:none}
+     & .aurelia-research-station-tokens{padding:1px 3px}
+   }
+ }
+}
+.campus-hud.aurelia-shell .aurelia-research-workbench[data-view=planning]{
+ & .aurelia-science-shortcuts button,& .aurelia-roster-filter button,& .aurelia-research-summary>div{
+   color:#174467;background:linear-gradient(white,#e3f5ff);border-radius:14px;border:1px solid #91bcd5;box-shadow:0 2px #8eb3c9;font:900 13px/1.14 var(--game-type)
+ }
+ & .aurelia-roster-filter button[aria-pressed=true]{background:var(--board);color:white}
+ & .aurelia-science-card :is(h2,h3).font-display{font:1000 20px/1.1 var(--game-type)}
+}
