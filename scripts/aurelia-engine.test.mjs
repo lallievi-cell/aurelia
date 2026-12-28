@@ -6284,3 +6284,59 @@ test("partial reserve counts complete loads and shows capacity after changing pr
  assert.equal(model.capOf(next,"vials"),18);
  assert.deepEqual(g,before);
 });
+
+test("decision previews preserve the draw and each exposed risk matches both seeded outcomes",()=>{
+ const cases=[
+  ["poach_attempt","let_go",55,g=>g.staff.length],
+  ["cleanroom_contamination","filter_swap",50,g=>g.quality],
+  ["clinical_adverse_event","protocol_update",60,g=>g.reputation],
+  ["tax_rd_credit","self_certification",60,g=>g.cash]
+ ];
+ for(const [event,id,percent,metric] of cases){
+  for(const rngState of [1,7]){
+   const g=model.newGame("Portico","sintesi",2);
+   Object.assign(g,{pendingDecision:{id:event},rngState,cash:25000,quality:75,reputation:80});
+   g.staff.push({role:"scientist",name:"Anna",skill:4});
+   const copy=structuredClone(g);
+   const choice=model.currentDecisionChoices(g).find(c=>c.id===id);
+   assert.equal(Math.round((1-choice.risk.threshold)*100),percent);
+   assert.deepEqual(g,copy);
+   const after=model.resolveDecision(g,id);
+   const loss=({let_go:1,filter_swap:5,protocol_update:5,self_certification:40000})[id];
+   assert.equal(metric(g)-metric(after),rngState===1?loss:0);
+   assert.equal(after.cash,25000-(choice.cost??0)-(rngState===1?(choice.risk.loss??0):0));
+   foundation.nextRandom(copy,0);
+   assert.equal(after.rngState,copy.rngState);
+   assert.equal(model.resolveDecision(after,id),after);
+  }
+ }
+});
+
+test("decision receipt uses net grant, clamped stats and the real outcome",()=>{
+ const {decisionReceipt}=load("src/tycoon/engine/decisionReceipt.ts");
+ const g=model.newGame("Portico","sintesi",2);
+ Object.assign(g,{pendingDecision:{id:"tax_rd_credit"},cash:35000});
+ const paid=model.resolveDecision(g,"hire_expert_certifier");
+ const receipt=decisionReceipt(g,paid);
+ assert.equal(receipt.detail,"Cassa +55.000 €");
+ assert.equal(receipt.message,paid.log[0].text);
+ Object.assign(g,{pendingDecision:{id:"cleanroom_contamination"},quality:2,rngState:1});
+ const failed=decisionReceipt(g,model.resolveDecision(g,"filter_swap"));
+ assert.equal(failed.tone,"warning");
+ assert.equal(failed.detail,"Cassa -15.000 € · Qualità -2");
+});
+
+test("every event's displayed cash covers actual settlement without applying a preview",()=>{
+ const {DECISION_EVENTS,decisionCash}=load("src/tycoon/events.ts");
+ for(const event of DECISION_EVENTS)for(const choice of event.choices){
+  for(const rngState of [1,7]){
+   const g=model.newGame("Portico","sintesi",2);
+   Object.assign(g,{pendingDecision:{id:event.id},rngState,cash:500000,quality:rngState===1?30:70});
+   const copy=structuredClone(g);
+   const preview=decisionCash(g,choice);
+   assert.deepEqual(g,copy);
+   const after=model.resolveDecision(g,choice.id);
+   assert.equal(after.cash,rngState===1?preview.minimum:preview.balance,choice.id);
+  }
+ }
+});

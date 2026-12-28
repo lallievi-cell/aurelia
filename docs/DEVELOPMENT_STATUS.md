@@ -1,3 +1,13 @@
+## 2026-12-28 — UI3.13 · Decisioni e Radio campus
+
+Base 2e88b1f. [UI3.12 #256, Pages](https://github.com/lallievi-cell/aurelia/actions/runs/52393487645) in verifica browser al momento della PR. Ultimo deploy confermato [UI3.11 #255](https://github.com/lallievi-cell/aurelia/actions/runs/52377098891). [PR ui/decisioni-radio-campus](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Fdecisioni-radio-campus). Alla ripresa controllare il run [Pages su main](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml) relativo al merge e le PR aperte.
+
+- [Roadmap e comandi di verifica](ROADMAP_INTERFACCIA.md#ui313--finestre-condivise-e-avvisi) · [Decisione e consegna](art/campus-staff/decisione-consegna.webp) · [Rischio e saldo](art/campus-staff/decisione-rischio.webp).
+- DecisionModal.tsx e campusAlerts.css mostrano costi, incassi, addebiti, rischio e saldo. Indietro riporta il focus all’opzione scelta. Le soglie in events.ts alimentano sia l’anteprima sia il confronto con l’estrazione. Nessuna modifica alle probabilità, ai requisiti di cassa e al formato dei salvataggi.
+- AureliaGame.tsx calcola l’esito una sola volta. decisionReceipt.ts confronta i valori prima e dopo la scelta. CampusFeedback.tsx e campusNews.css gestiscono l’ordine decisione → prima consegna → esito, il ritorno alla scheda attiva e lo scorrimento laterale fra Avvisi e Diario con posizioni di lettura separate. Il riepilogo numerico rimane negli Avvisi della sessione. Il salvataggio contiene la cronaca del motore.
+- Passati 498 test, inclusi tre casi nuovi in scripts/aurelia-engine.test.mjs per le quattro scelte aleatorie, gli effetti netti e il saldo delle 58 scelte in 29 eventi. Verificati ingombri di 99 tipi e 136 varianti, TypeScript, build dev e Pages locali. Le prove Chromium in scripts/campus-interruptions.mjs coprono la coincidenza a 320 × 680, il conguaglio a 390 × 844 e 1366 × 768, il caso senza addebito a 667 × 375, il ritorno dal Diario e la ripresa a 4×. Suite browser completa affidata alla CI. Telefono fisico da provare.
+- **UI3.14**. Revisione finale di Campus e Staff con orientazioni, aree sicure, gesti, tastiera e candidature in scadenza. Poi UI4 su contratti, produzione e bilancio. Blender in pausa.
+
 ## 2026-12-28 — UI3.12 · Servizi occupati, forniture e riserva
 
 Base d309780. [UI3.11 #255, build e deploy riusciti](https://github.com/lallievi-cell/aurelia/actions/runs/52377098891). [PR ui/campus-servizi-riserva](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Fcampus-servizi-riserva). Alla ripresa controllare il run [Pages su main](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml) relativo al merge e le PR aperte.

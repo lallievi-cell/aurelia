@@ -256,7 +256,23 @@ node scripts/campus-pressure.mjs test-results/pressure 667 door
 
 ## UI3.13 · Finestre condivise e avvisi
 
-Verificare precedenze e ritorno al contesto di gioco tra decisioni obbligatorie, prima consegna, Radio campus e notifiche. Provare gli eventi a esito incerto e la ripresa a 4×. Correggere eventuali tocchi che attraversano le finestre. Ogni azione critica deve avere conseguenze esplicite, conferma e prova con saldo reale.
+| Percorso | Risultato da verificare |
+| --- | --- |
+| [Decisione e prima consegna](art/campus-staff/decisione-consegna.webp) | Nella scheda di Marco Vitale avanzare alla settimana 12. Il bando precede la consegna. L’incasso di 380.000 € meno la spesa di 30.000 € dà 350.000 € netti. L’importo del lotto resta distinto. Tornando alla partita la scheda è ancora aperta. Ricaricando il salvataggio nessuna delle due finestre si riapre. |
+| [Esito incerto](art/campus-staff/decisione-rischio.webp) | Con 25.000 € in cassa la perizia è bloccata. La documentazione interna richiede zero anticipo, con il 60% di rischio di un conguaglio di 40.000 €. Indietro conserva la scelta, la cassa e la sequenza casuale. Dopo la conferma il saldo è −15.000 € oppure 25.000 €. |
+| Radio campus | Durante la lettura il tempo si ferma. Se la partita era in marcia riparte alla velocità indicata quando chiudi la radio. Scorri lateralmente fra Avvisi e Diario, poi torna indietro e verifica la posizione di lettura. Avvisi mostra gli esiti di questa sessione, il Diario conserva la cronaca del salvataggio. |
+
+Le quattro probabilità corrispondono alle soglie del motore per l’offerta al ricercatore, il cambio filtri, la scheda posologica e i crediti R&S. Il controllo degli ispettori dipende invece da qualità e personale QA. Mostrare l’eventuale multa già nel riepilogo. La consultazione non esegue la decisione.
+
+Con l’anteprima Pages di UI3.10 e un contesto pulito per ogni prova, eseguire i comandi seguenti.
+
+```sh
+node scripts/campus-interruptions.mjs test-results/events 320 collision
+node scripts/campus-interruptions.mjs test-results/events 390 risk
+node scripts/campus-interruptions.mjs test-results/events 667 safe
+node scripts/campus-interruptions.mjs test-results/events 390 speed
+node scripts/campus-alerts.mjs test-results/alerts 320 paid,legacy
+```
 
 ## UI3.14 · Revisione finale di Campus e Staff
 

@@ -1,3 +1,4 @@
+import {decisionReceipt} from "@/tycoon/engine/decisionReceipt";
 import type { StockRequest } from "@/tycoon/engine/lineSupplies";
 import {CampusDistress} from "./atelier/CampusDistress";
 import {exactPay,OfficeLimit,useHireOffer} from "./atelier/StaffDecisions";
@@ -761,7 +762,7 @@ export function AureliaGame() {
       {directory==="rooms"&&<CampusDirectory game={game} close={()=>setDirectory(null)} visit={visitRoom}/>}
       {directory==="power"&&power&&<CampusPower game={game} report={power} close={()=>setDirectory(null)} visit={visitRoom}/>}
       {choice&&<CampusConfirm choice={choice} close={()=>requestChoice(null)}/>}
-      {feed.open&&<CampusNews items={feed.items} log={game.log} close={feed.close} onGrowth={openGrowth}/>}
+      {feed.open&&<CampusNews resumeSpeed={playing&&!simulationBlocked&&!activeResize&&!choice&&!directory?speed:null} items={feed.items} log={game.log} close={feed.close} onGrowth={openGrowth}/>}
       <AtelierCommandDeck onNews={feed.show} unread={feed.unread} company={game.name} chapter={game.chapter} year={yearOf(game.week)} week={game.week}
         cash={euro(game.cash)} net={(lastNet>=0?"+":"")+euro(lastNet)} negative={lastNet<0}
         running={running} blocked={simulationBlocked} speed={speed} science={Math.floor(game.science)}
@@ -931,8 +932,14 @@ export function AureliaGame() {
             key={game.pendingDecision.id}
             onDefer={()=>apply(deferUnavailableDecision(game))}
             decision={game.pendingDecision}
+            deliveryWaiting={!!toast?.milestone}
             onSelect={(choiceId) => {
-              apply(resolveDecision(game, choiceId));
+              if(gameRef.current!==game)return;
+              const next=resolveDecision(game,choiceId);
+              if(next===game)return;
+              const receipt=decisionReceipt(game,next);
+              apply(next);
+              notify(receipt.message,receipt.tone,"decision",receipt.detail);
             }}
           />
         )}

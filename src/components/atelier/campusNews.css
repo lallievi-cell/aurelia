@@ -113,3 +113,11 @@
   right:calc(min(310px,43%) + 12px);max-width:calc(100% - min(310px,43%) - 88px)
  }
 }
+.campus-hud.aurelia-shell dialog.campus-news{
+ & .news-scroll{touch-action:pan-y pinch-zoom;align-content:start}
+ & article[data-kind=decision]{
+  background:linear-gradient(#fff,#e6f4ff);border-color:#6eaccf;
+  & p{margin-top:7px;padding:6px 9px;border-radius:10px;background:var(--board);color:white;font-size:13px;font-weight:950}
+  &[data-tone=warning] p{background:#893719;color:#fff4d0}
+ }
+}
