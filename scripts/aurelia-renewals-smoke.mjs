@@ -38,6 +38,7 @@ try{
   await page.addInitScript(game=>{
    if(!sessionStorage.started){
     localStorage.setItem("aurelia-cdmo-v1",JSON.stringify(game));
+    sessionStorage.setItem("pharma-campus-session-slot","slot-1");
     sessionStorage.started="yes";
    }
   },g);

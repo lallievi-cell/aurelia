@@ -807,6 +807,10 @@ test("C1.3 flexible queue is distributed once and actual dispatch respects pinne
   assert.equal(plan.assignments[a.id],source.id);
   assert.equal(plan.assignments[b.id],second.id);
   assert.equal(Object.keys(plan.assignments).length,2);
+  const current=desk.dispatchDesk(g);
+  assert.equal(current.starts.get(a.id),source.id);
+  assert.equal(current.starts.get(b.id),second.id);
+  assert.equal(desk.previewDispatch(g,current,b.id,source.id)?.assigned,undefined);
   assert.equal(model.productionStatus(g,g.jobs[0]).blocked,false);
   g=model.tick(g);
   assert.equal(g.jobs.find(j=>j.id===a.id).roomId,source.id);
@@ -6418,4 +6422,72 @@ test("partial releases keep the next lot visible and never mix legacy terms, cas
  assert.deepEqual(journey.orderFocus(g,id).receipt.lots,[lot]);
  assert.equal(journey.orderFocus(g,"other").station,null);
  assert.equal(JSON.stringify(g),before);
+});
+
+const desk=load("src/tycoon/engine/dispatchDesk.ts");
+function dispatchPair(){
+ let {game:g}=simulator.setupPilot(model.newGame("Aurora","sintesi",2));
+ for(let n=0;n<2;n++)g=model.acceptOffer(g,g.offers[0].id);
+ return {g,line:g.rooms.find(r=>r.type==="pilot").id,a:g.jobs[0].id,b:g.jobs[1].id};
+}
+
+test("UI4.2 a pinned order displaces the earlier deadline, automatic restores it and preview costs nothing",()=>{
+ const {g,line,a,b}=dispatchPair(), original=structuredClone(g);
+ const current=desk.dispatchDesk(g);
+ assert.deepEqual([...current.starts],[[a,line]]);
+ assert.equal(current.cards[1].ahead.id,a);
+ const preview=desk.previewDispatch(g,current,b,line);
+ assert.deepEqual(preview.effects.map(x=>[x.job.id,x.from,x.to]),[[a,line,undefined],[b,undefined,line]]);
+ assert.deepEqual(g,original);
+ const pinned=model.pinJob(g,b,line),next=desk.dispatchDesk(pinned);
+ assert.equal(next.cards[0].job.id,b);
+ assert.equal(next.cards[1].ahead.id,b);
+ assert.equal(next.starts.get(b),preview.assigned);
+ assert.equal(desk.previewDispatch(pinned,next,b,null).assigned,undefined);
+ assert.deepEqual([...desk.dispatchDesk(model.pinJob(pinned,b,null)).starts],[[a,line]]);
+ const advanced=model.tick(pinned);
+ assert.equal(advanced.jobs.find(j=>j.id===b).roomId,line);
+ assert.equal(advanced.jobs.find(j=>j.id===a).status,"queued");
+ assert.equal(desk.dispatchDesk(advanced).cards[0].ahead.id,b);
+ assert.equal(desk.previewDispatch(advanced,desk.dispatchDesk(advanced),b,null),null);
+});
+
+test("UI4.2 assignment is distinct from materials, QC readiness and offline lines",()=>{
+ let {g,line,a}=dispatchPair();
+ g=model.assign(g,g.staff.find(s=>s.role==="qa").id,null);
+ g.api=0;g.autoBuy=false;
+ const current=desk.dispatchDesk(g);
+ assert.equal(current.starts.get(a),line);
+ assert.equal(current.lines[0].load,null);
+ assert.equal(current.cards[0].material.reason,"manual");
+ assert.notEqual(current.cards[0].reason,"Linea libera");
+ assert.equal(desk.previewDispatch(g,current,a,"missing"),null);
+ const noOp=model.assign(g,g.staff.find(s=>s.role==="operator").id,null);
+ const off=desk.dispatchDesk(noOp);
+ assert.equal(off.starts.size,0);
+ assert.equal(off.cards[0].reason,"Senza operatore");
+ assert.equal(desk.previewDispatch(noOp,off,a,line).assigned,undefined);
+});
+
+test("UI4.2 reserved renewals stay first and cannot be changed in the comparison",()=>{
+ const {g,source,spot}=renewalCampus();
+ const next=model.signRenewal(g,source);
+ const view=desk.dispatchDesk(next),first=view.cards[0].job;
+ assert.equal(first.renewalOf,source);
+ assert.equal(view.cards[1].job.id,spot);
+ assert.equal(desk.previewDispatch(next,view,first.id,null),null);
+ assert.equal(view.cards[0].ahead.id,source);
+ assert.deepEqual(view.lines.find(l=>l.id===first.prefer).planned.map(j=>j.id),[first.id,spot]);
+});
+
+test("UI4.2 deadline ties use stable IDs and an incompatible preference has no preview",()=>{
+ const {g,line,a,b}=dispatchPair();
+ g.jobs[1].due=g.jobs[0].due;
+ g.jobs.reverse();
+ const first=desk.dispatchDesk(g);
+ assert.equal(first.cards[0].job.id,[a,b].sort()[0]);
+ g.jobs[0].tier="sterile";
+ const second=desk.dispatchDesk(g);
+ assert.equal(desk.previewDispatch(g,second,g.jobs[0].id,line),null);
+ assert.equal(second.starts.get(g.jobs[1].id),line);
 });

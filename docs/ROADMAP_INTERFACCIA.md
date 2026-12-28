@@ -341,7 +341,31 @@ node scripts/contract-journey.mjs test-results/ui4 390 qc
 node scripts/contract-journey.mjs test-results/ui4 320 cash
 ```
 
-**UI4.2 da fare** · Riorganizzare Gestione e gli strumenti di pianificazione. Rendere confrontabili due ordini in concorrenza per una linea e chiarire perché uno aspetta. Conservare scorte, priorità, rinnovi, ricette e limiti del motore. Passare poi alle viste interne del bilancio, allo storico e alla redditività.
+## UI4.2 · Gestione e assegnazione delle linee
+
+Scegliere una commessa in coda, affiancarle una seconda e capire quale riceve una linea al prossimo turno. Mostrare prima del tocco se una preferenza fa aspettare un altro cliente. Conservare il ritorno alla scelta automatica. Distinguere l’assegnazione della linea dalla lavorazione effettiva, soggetta a scorte, personale, guasti e disponibilità del QC. L’ordine delle precedenze rimane rinnovo riservato, preferenza, scadenza e ID stabile. Nessun cambiamento a regole di produzione o salvataggi.
+
+Gestione deve lasciare accessibili produzione, offerte, clienti con processi e scorte. Provare due ordini con una e due linee, ripristino automatico, rinnovo prioritario, linea non operativa, materiali insufficienti, assenza di QC e cambio settimana con confronto aperto. Controllare telefono verticale e orizzontale, desktop e ritorno alla bacheca.
+
+| Percorso | Verifica |
+| --- | --- |
+| [Linee, confronto e cambio settimana](art/campus-staff/contratti-linee.webp) | In Contratti aprire Linee oppure scegliere una commessa in coda e toccare Confronta. Nel campus di prova Quill scade in S9 e Lumen in S10. Selezionare Lumen a sinistra. Prima di toccare Preferisci linea, controllare che l’anteprima mostri Quill in attesa. Tornare in automatico, ripetere la preferenza e avanzare. Lumen deve occupare la linea. La selezione scaduta deve richiedere un nuovo ordine prima di poter modificare Quill. |
+| [Gestione](art/campus-staff/contratti-gestione.webp) | Linee mantiene il confronto, Offerte apre il preventivo, Clienti include i processi e Scorte riprende il magazzino operativo con costo e capienza. Su desktop il pannello produttivo resta a sinistra. Su telefono i quattro pulsanti cambiano pannello senza dover scorrere tutta la pagina. |
+
+La previsione usa la disponibilità attuale. Se al cambio settimana cambia il personale, si verifica un guasto o si libera una linea, il risultato può cambiare. Il piano di carico su più settimane serve a leggere la coda. Non usare il suo ordine per decidere chi parte al turno successivo. Senza QC nascondere la stima di carico in settimane. I rinnovi riservati restano consultabili e non modificabili.
+
+Per ripetere sul bundle Pages impostare AURELIA_TEST_URL all’URL della preview con base /aurelia/ e, se necessario, CHROMIUM_PATH. I contesti Playwright sono isolati dai salvataggi del giocatore.
+
+```sh
+for width in 320 390 667 1366; do
+  node scripts/dispatch-desk.mjs test-results/dispatch "$width"
+done
+node scripts/aurelia-renewals-smoke.mjs
+```
+
+## UI4.3 · Proposta per il prossimo intervento
+
+Bilancio interno. Collegare l’andamento della cassa al dettaglio settimanale, separare fatture aperte e incassi, rendere leggibili il margine previsto e i costi contabilizzati. Riutilizzare i dati economici già esistenti senza attribuire a una singola commessa costi che il gioco registra solo a livello di campus. Verificare una settimana con vendite a termine, una con incasso e una in rosso. Conservare il ritorno alle consegne e provare il grafico al tocco.
 
 ## Interventi successivi proposti
 
