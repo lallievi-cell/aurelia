@@ -1580,7 +1580,8 @@ function pricedRoomArea(room:Pick<Room,"type"|"w"|"h"|"customArea">){
 }
 export function roomShellCost(room:Pick<Room,"type"|"w"|"h"|"customArea">){return sizedRoomCost(room.type,pricedRoomArea(room),"shell");}
 export function roomBaseUpkeep(room:Pick<Room,"type"|"w"|"h"|"customArea">){return sizedRoomCost(room.type,pricedRoomArea(room),"upkeep");}
-export function canPlace(g: Game, type: RoomType, c: number, r: number,size?:RoomSize) {
+/** The catalog checks ownership limits, budget and unlocks. A blocked origin can still be moved. */
+export function roomBuildGate(g:Game,type:RoomType,size?:RoomSize){
   const def = roomDef(type);
   if (type === "hq") return "La direzione c'è già.";
   if((type==="lounge"||type==="canteen"||type==="classroom")&&g.stats.batches===0)return "Disponibile dopo il primo lotto consegnato.";
@@ -1589,6 +1590,12 @@ export function canPlace(g: Game, type: RoomType, c: number, r: number,size?:Roo
   if(size&&(flexibleRoomShell(g,type)?!roomSizeAllowed(type,size):size.w!==def.w||size.h!==def.h))return "Dimensioni non consentite.";
   const dims=buildSize(g,type,size);
   if (g.cash < sizedRoomCost(type,dims.w*dims.h,"shell")) return "Cassa insufficiente.";
+  return null;
+}
+export function canPlace(g: Game, type: RoomType, c: number, r: number,size?:RoomSize) {
+  const gate=roomBuildGate(g,type,size);
+  if(gate)return gate;
+  const def=roomDef(type),dims=buildSize(g,type,size);
   const {cols,rows}=campusDimensions(g);
   const cells=rectangleFootprint(c,r,dims.w,dims.h,cols,rows);
   if(!cells)return "Esce dalla mappa. Tocca l'angolo nord-ovest.";

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, ChevronRight, Download, FolderOpen, Play, Plus, Trash2, Upload, Volume2, VolumeX, X } from "lucide-react";
-import { GAME_TAGLINE } from "@/tycoon/brand";
+import { GAME_TITLE } from "@/tycoon/brand";
 import { DIFFICULTY_PROFILES, euro } from "@/tycoon/model";
 import {
   deleteSlot,
@@ -11,7 +11,7 @@ import {
   type SaveSlotSummary,
 } from "@/tycoon/save";
 import type { AudioSettings } from "@/tycoon/audio";
-import { brandAsset, BrandLogo } from "./BrandLogo";
+import { brandAsset } from "./BrandLogo";
 import "./mainMenu.css";
 
 type MainMenuProps = {
@@ -73,21 +73,13 @@ export function MainMenu({
   // Keep lint happy if slotsVersion changes externally
   void slotsVersion;
 
-  useEffect(() => {
-    if (!slotsOpen && !audioOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (slotsOpen) {
-        setSlotsOpen(false);
-        setArmedDelete(null);
-      } else if (audioOpen) {
-        setAudioOpen(false);
-      }
-      e.preventDefault();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [slotsOpen, audioOpen]);
+  const dialog=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{
+    const el=dialog.current;
+    if(!el)return;
+    el.showModal();
+    return ()=>el.close();
+  },[slotsOpen,audioOpen]);
 
   function triggerExport(slotId: SaveSlotId, company: string) {
     const json = exportSlotJson(slotId);
@@ -148,7 +140,7 @@ export function MainMenu({
   return (
     <main className="pct-menu" data-testid="main-menu">
       <img
-        src={brandAsset("menu-hero.webp")}
+        src={brandAsset("campus-sunrise.webp")}
         alt=""
         className="pct-menu-backdrop"
         aria-hidden="true"
@@ -156,7 +148,7 @@ export function MainMenu({
       <div className="pct-menu-scrim" aria-hidden="true" />
 
       <div className="pct-menu-topbar">
-        <span className="pct-menu-edition">Edizione Campus 3D</span>
+
         <div className="pct-menu-quick">
           <button
             type="button"
@@ -181,7 +173,7 @@ export function MainMenu({
       </div>
 
       {audioOpen && (
-        <section className="pct-menu-audio" role="region" aria-label="Audio del gioco">
+        <dialog ref={dialog} onCancel={()=>setAudioOpen(false)} className="pct-menu-audio" aria-label="Audio del gioco">
           <div className="pct-menu-audio-head">
             <strong>Audio</strong>
             <button type="button" aria-label="Chiudi audio" onClick={() => setAudioOpen(false)}>
@@ -223,14 +215,13 @@ export function MainMenu({
               onChange={(e) => onChangeAudio({ ...audio, volume: Number(e.target.value) / 100 })}
             />
           </label>
-        </section>
+        </dialog>
       )}
 
       <div className="pct-menu-body">
         <section className="pct-menu-panel" aria-label="Menù principale">
           <div className="pct-menu-brand">
-            <BrandLogo size="hero" subtitle="Gestionale Farmaceutico 3D" />
-            <p className="pct-menu-tagline">{GAME_TAGLINE}</p>
+            <h1><img src={brandAsset("campus-title.webp")} width={960} height={640} alt={GAME_TITLE}/></h1>
           </div>
 
           <div className="pct-menu-actions" data-has-save={!!latest}>
@@ -247,7 +238,7 @@ export function MainMenu({
                 <span className="pct-menu-continue-copy">
                   <strong>Continua · {latest.company}</strong>
                   <small>
-                    Anno {latest.year} · S{latest.week} · {euro(latest.cash)} · {latest.rooms} stanze
+                    Anno {latest.year} · S{latest.week} · {euro(latest.cash)} · {latest.rooms} {latest.rooms===1?"stanza":"stanze"}
                     {latest.difficulty !== "standard" ? ` · ${DIFFICULTY_PROFILES[latest.difficulty].label}` : ""}
                   </small>
                 </span>
@@ -281,21 +272,8 @@ export function MainMenu({
                 <span className="pct-menu-count">{filledCount}/4</span>
               </button>
 
-              <button
-                type="button"
-                className="pct-menu-btn pct-menu-btn-ghost"
-                data-testid="menu-open-glossary"
-                onClick={onOpenGlossary}
-              >
-                <BookOpen size={18} aria-hidden="true" />
-                <span>Atlante e glossario</span>
-              </button>
             </div>
           </div>
-
-          <p className="pct-menu-footnote">
-            Salvataggi locali automatici multi-slot · Compatibile con i campus precedenti
-          </p>
         </section>
       </div>
 
@@ -310,7 +288,7 @@ export function MainMenu({
       />
 
       {slotsOpen && (
-        <div
+        <dialog ref={dialog} onCancel={()=>{setSlotsOpen(false);setArmedDelete(null);}}
           className="pct-slots-overlay"
           role="dialog"
           aria-modal="true"
@@ -376,7 +354,7 @@ export function MainMenu({
                       <>
                         <h3>{summary.company}</h3>
                         <p>
-                          {summary.chapter} · Anno {summary.year} · S{summary.week} · {euro(summary.cash)} · {summary.rooms} stanze · {summary.batches} lotti
+                          {summary.chapter} · Anno {summary.year} · S{summary.week} · {euro(summary.cash)} · {summary.rooms} {summary.rooms===1?"stanza":"stanze"} · {summary.batches} {summary.batches===1?"lotto":"lotti"}
                         </p>
                         <small>Salvato il {formatDate(summary.savedAt)}</small>
                       </>
@@ -446,7 +424,7 @@ export function MainMenu({
               ))}
             </div>
           </div>
-        </div>
+        </dialog>
       )}
     </main>
   );

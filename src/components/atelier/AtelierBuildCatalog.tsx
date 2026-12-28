@@ -1,4 +1,5 @@
-import { OrderPanel } from "./OrderPanel";
+import {ArrowDown,ArrowLeft,ArrowRight,ArrowUp,RotateCw,Undo2,Info,X,Check,Minus,Plus,ChevronDown,ChevronUp} from "lucide-react";
+import "./buildDock.css";
 import { ROOM_EXAMPLES } from "@/tycoon/art/roomExamples";
 import { useState,useRef,useEffect,useLayoutEffect } from "react";
 import { euro,gearDef,techDef,roomSizeAllowed,roomSizeLimits,type RoomDef,type RoomType,type RoomBuildQuote,type RoomSize } from "@/tycoon/model";
@@ -42,8 +43,9 @@ export function RoomThumbnail({def,furnished=true}:{def:RoomDef;furnished?:boole
  </div>;
 }
 
-export function AtelierBuildCatalog({entries,suggested,initialRoom,onBuild,onPreview,furnished,onFurnished,target,origin,onTarget,getQuote,onSize}:{entries:Entry[];suggested?:RoomType;initialRoom?:RoomType;onBuild:(type:RoomType)=>void;onPreview:(type:RoomType|null)=>void;furnished:boolean;onFurnished:(show:boolean)=>void;target:{c:number;r:number};origin:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void;getQuote:(type:RoomType)=>RoomBuildQuote;onSize:(size:RoomSize|null)=>void}){
+export function AtelierBuildCatalog({onExit,entries,suggested,initialRoom,onBuild,onPreview,furnished,onFurnished,target,origin,onTarget,getQuote,onSize}:{onExit:()=>void;entries:Entry[];suggested?:RoomType;initialRoom?:RoomType;onBuild:(type:RoomType)=>void;onPreview:(type:RoomType|null)=>void;furnished:boolean;onFurnished:(show:boolean)=>void;target:{c:number;r:number};origin:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void;getQuote:(type:RoomType)=>RoomBuildQuote;onSize:(size:RoomSize|null)=>void}){
  const [family,setFamily]=useState<Family|"all">("all"),[query,setQuery]=useState(""),[readyOnly,setReadyOnly]=useState(false),[selected,setSelected]=useState<RoomType|null>(initialRoom??null);
+ const [info,setInfo]=useState(false),[mini,setMini]=useState(false),[nudge,setNudge]=useState(false);
  const host=useRef<HTMLDivElement>(null);
  const [pinned,setPinned]=useState<RoomType[]>([]);
  const compare=pinned.flatMap(type=>entries.filter(e=>e.def.type===type));
@@ -76,56 +78,61 @@ export function AtelierBuildCatalog({entries,suggested,initialRoom,onBuild,onPre
    const start=body.scrollTop+host.current.getBoundingClientRect().top-body.getBoundingClientRect().top-6;
    body.scrollTop=pair?start:(browseTop.current??start);
  },[selected,pair]);
- useEffect(()=>{onPreview(entry?.def.type??null);return ()=>onPreview(null);},[entry?.def.type,onPreview]);
+ useLayoutEffect(()=>{onPreview(entry?.def.type??null);return ()=>onPreview(null);},[entry?.def.type,onPreview]);
  function back(){
-   setSelected(null);
+   setInfo(false);setMini(false);setNudge(false);setSelected(null);
    requestAnimationFrame(()=>host.current?.querySelector<HTMLButtonElement>('[data-testid="'+(pair?"choose-":"build-room-")+selected+'"]')?.focus({preventScroll:true}));
  }
  return <div ref={host} className="atelier-build-catalog" data-testid="room-catalog" data-view={entry?"detail":"browse"}>
-  {entry&&quote?<OrderPanel kind="room" title={entry.def.name} price={quote.cost} balance={quote.cashAfter}
-    upkeep={quote.upkeep} backLabel={pair?"Torna al confronto":"Torna al catalogo"} back={back} reason={block} warning={!quote.connected}
-    notice={quote.connected?"Accesso collegato · Solo struttura":"Senza accesso · Servirà un corridoio"}
-    confirm={()=>onBuild(entry.def.type)}>
-   <div className="order-blueprint">
-     <button type="button" className="order-sample" data-testid="toggle-room-example" aria-pressed={furnished}
-       aria-label={furnished?"Vedi vuota":"Vedi allestita"} onClick={()=>onFurnished(!furnished)}>
-       <RoomThumbnail def={entry.def} furnished={furnished}/>
-       <span>{furnished?"Vedi vuota":"Vedi allestita"}</span>
-     </button>
-     <div className="order-footprint">
-       <span>{families[roomFamily[entry.def.type]].label}</span>
-       <strong>{quote.w} × {quote.h} · {quote.w*quote.h} caselle</strong>
-       <small>{entry.def.anchors} postazioni</small>
-       <small>{entry.def.roleLabel||"Nessun addetto"}</small>
-     </div>
-   </div>
-   <div className="order-parts" data-testid="room-example-legend">
-     <strong>{furnished?"Esempio · dotazioni escluse":"Acquisti solo la struttura"}</strong>
-     {furnished&&example.length>0&&<span>+ {euro(example.reduce((sum,d)=>sum+d.cost,0))}</span>}
-   </div>
-   {quote.flexible&&<section data-testid={entry.def.type==="pilot"?"pilot-size-editor":"room-size-editor"} className="atelier-build-placement">
-    <div className="order-size-actions">
-     <AtelierCommand onClick={()=>onSize({w:quote.h,h:quote.w})} disabled={quote.w===quote.h||!roomSizeAllowed(entry.def.type,{w:quote.h,h:quote.w})}><span aria-hidden="true">↻</span> Ruota stanza</AtelierCommand>
-     <AtelierCommand onClick={()=>onSize(null)}>Dimensioni iniziali</AtelierCommand>
-    </div>
-    <div className="atelier-build-position"><strong>Dimensioni</strong><span data-testid="pilot-size-value">{quote.w} × {quote.h} · {quote.w*quote.h} caselle</span></div>
-    <div className="atelier-build-nudge" role="group" aria-label="Dimensioni stanza">
-      {([{dw:-1,dh:0,label:"Riduci larghezza",symbol:"Larg. −"},{dw:1,dh:0,label:"Aumenta larghezza",symbol:"Larg. +"},{dw:0,dh:-1,label:"Riduci profondità",symbol:"Prof. −"},{dw:0,dh:1,label:"Aumenta profondità",symbol:"Prof. +"}]).map(d=>{const next={w:quote.w+d.dw,h:quote.h+d.dh};return <AtelierCommand key={d.label} aria-label={d.label} disabled={!roomSizeAllowed(entry.def.type,next)} onClick={()=>onSize(next)}>{d.symbol}</AtelierCommand>})}
-    </div>
-    <p>Da {roomSizeLimits(entry.def.type).minArea} a {roomSizeLimits(entry.def.type).maxArea} caselle. {entry.def.role?"Più spazio può consentire un secondo dipendente. ":""}Le {entry.def.anchors} postazioni restano fisse in questa fase.</p>
-   </section>}
-   <div className="atelier-build-placement" data-testid="build-placement" data-valid={String(!block)}>
-    <strong>Posizione</strong><p>Tocca la mappa o usa le frecce per spostare la sagoma.</p>
-    <div className="atelier-build-position"><span data-testid="build-position">Casella {target.c}, {target.r}</span><AtelierCommand onClick={()=>onTarget(origin)} disabled={target.c===origin.c&&target.r===origin.r}>Ripristina</AtelierCommand></div>
-    <div className="atelier-build-nudge" role="group" aria-label="Sposta anteprima sulla griglia">{([{dc:-1,dr:0,label:"Colonna precedente",symbol:"←"},{dc:0,dr:-1,label:"Riga precedente",symbol:"↑"},{dc:0,dr:1,label:"Riga successiva",symbol:"↓"},{dc:1,dr:0,label:"Colonna successiva",symbol:"→"}]).map(d=><AtelierCommand key={d.label} aria-label={d.label} onClick={()=>onTarget({c:target.c+d.dc,r:target.r+d.dr})}>{d.symbol}</AtelierCommand>)}</div>
-   </div>
-   <section className="order-info">
+  {entry&&quote?<section className="build-board" data-testid="room-build-detail" data-mini={mini}>
+   <header>
+    <button aria-label={pair?"Torna al confronto":"Torna al catalogo"} onClick={back}><ArrowLeft/></button>
+    <div><strong>{entry.def.name}</strong><small data-testid="build-position">Casella {target.c}, {target.r} · {euro(quote.upkeep)}/sett.</small></div>
+    <button aria-label={mini?"Espandi scheda":"Riduci scheda"} onClick={()=>setMini(!mini)}>{mini?<ChevronUp/>:<ChevronDown/>}</button>
+    <button aria-label="Annulla costruzione" onClick={onExit}><X/></button>
+   </header>
+   {!mini&&<>
+    {info&&<div className="build-notes">
      <strong>{entry.def.blurb}</strong>
-     <p>Tecnologia richiesta · {entry.def.tech?techDef(entry.def.tech).name:"Nessuna"}</p>
-     {furnished&&example.length>0&&<p>Nell’esempio · {example.map(d=>d.name).join(", ")}. Acquisto separato dopo eventuali sblocchi.</p>}
-     <p>La cassa prevista esclude premi, attrezzature e personale.</p>
-   </section>
-  </OrderPanel>:pair?<div className="room-pair" data-testid="compare-rooms" role="region" aria-label="Confronto stanze">
+     <p>{entry.def.anchors} postazioni · {entry.def.roleLabel||"Nessun addetto"} · {entry.def.tech?techDef(entry.def.tech).name:"Nessuna tecnologia richiesta"}</p>
+     {quote.flexible&&<p>Da {roomSizeLimits(entry.def.type).minArea} a {roomSizeLimits(entry.def.type).maxArea} caselle. Trascina i bordi gialli per ridimensionare. Ruota scambia larghezza e profondità. Il numero di postazioni resta fisso.</p>}
+     <p data-testid="room-example-legend">Acquisti solo la struttura. {furnished&&example.length>0&&"Esempio escluso · "+example.map(d=>d.name).join(", ")+" ("+euro(example.reduce((sum,d)=>sum+d.cost,0))+")"}</p>
+    </div>}
+    <div className="build-adjust" data-testid="build-placement" data-valid={String(!block)}>
+     <div className="build-tools" data-testid={entry.def.type==="pilot"?"pilot-size-editor":"room-size-editor"}>
+      <div className="build-mode">
+       <button aria-label="Dettagli stanza" aria-pressed={info} onClick={()=>setInfo(!info)}><Info/></button>
+       <button aria-label={furnished?"Vedi vuota":"Vedi allestita"} data-testid="toggle-room-example" aria-pressed={furnished} onClick={()=>onFurnished(!furnished)}>
+        <RoomThumbnail def={entry.def} furnished={furnished}/>
+       </button>
+       <button className="mode-toggle" aria-pressed={nudge} disabled={!quote.flexible} onClick={()=>setNudge(!nudge)}>
+        <span data-testid="pilot-size-value">{quote.w} × {quote.h} · {quote.w*quote.h} caselle</span>
+        <small>{!quote.flexible?"Misura fissa":nudge?"Modifica misure":"Sposta a passi"}</small>
+       </button>
+       {quote.flexible&&<button aria-label="Ruota stanza" disabled={quote.w===quote.h||!roomSizeAllowed(entry.def.type,{w:quote.h,h:quote.w})} onClick={()=>onSize({w:quote.h,h:quote.w})}><RotateCw/></button>}
+      </div>
+      {quote.flexible&&!nudge?<div className="build-steps" role="group" aria-label="Dimensioni stanza">
+       {(["w","h"] as const).map(axis=><div key={axis}>
+        {[-1,1].map(delta=>{
+          const next={w:quote.w,h:quote.h,[axis]:quote[axis]+delta};
+          return <button key={delta} disabled={!roomSizeAllowed(entry.def.type,next)} aria-label={(delta<0?"Riduci ":"Aumenta ")+(axis==="w"?"larghezza":"profondità")} onClick={()=>onSize(next)}>{delta<0?<Minus/>:<Plus/>}</button>;
+        })}
+        <b>{axis==="w"?"Larg.":"Prof."}<br/>{quote[axis]}</b>
+       </div>)}
+       <button aria-label="Dimensioni iniziali" onClick={()=>onSize(null)}><Undo2/></button>
+      </div>:<div className="build-arrows" role="group" aria-label="Sposta anteprima sulla griglia">
+       {([[-1,0,"Colonna precedente",ArrowLeft],[0,-1,"Riga precedente",ArrowUp],[0,1,"Riga successiva",ArrowDown],[1,0,"Colonna successiva",ArrowRight]] as const).map(([dc,dr,label,Icon])=>
+        <button key={label} aria-label={label} onClick={()=>onTarget({c:target.c+dc,r:target.r+dr})}><Icon/></button>)}
+       <button disabled={target.c===origin.c&&target.r===origin.r} aria-label="Ripristina" onClick={()=>onTarget(origin)}><Undo2/></button>
+      </div>}
+     </div>
+     <div role="status" data-testid="build-connection" data-state={block?"blocked":quote.connected?"ready":"warning"}>{block||(quote.connected?"Collegata · Trascina la sagoma":"Senza accesso · Servirà un corridoio")}</div>
+    </div>
+    <footer><span>Cassa senza premi <b>{euro(quote.cashAfter)}</b></span>
+     <button data-testid="confirm-room-build" disabled={!!block} onClick={()=>onBuild(entry.def.type)}><Check/> <span>Costruisci <b>{euro(quote.cost)}</b></span></button>
+    </footer>
+   </>}
+  </section>:pair?<div className="room-pair" data-testid="compare-rooms" role="region" aria-label="Confronto stanze">
     <AtelierCommand glyph="arrow" onClick={()=>{setComparing(false);setPinned([]);}}>Torna al catalogo</AtelierCommand>
     <div>{compare.map(({def,block})=>{
       const q=getQuote(def.type);
@@ -153,7 +160,7 @@ export function AtelierBuildCatalog({entries,suggested,initialRoom,onBuild,onPre
    <div className="atelier-build-list">
     {filtered.map(({def,block})=><article key={def.type} className="room-choice"><button type="button" className="aurelia-catalog-card atelier-build-card" data-testid={"build-room-"+def.type} data-availability={block?"blocked":"available"} data-recommended={String(def.type===suggested)} disabled={!!block} onClick={()=>choose(def.type)}>
       <div className="atelier-build-card-art"><RoomThumbnail def={def}/></div>
-      <div className="atelier-build-card-info"><strong>{def.name}</strong>{def.type===suggested&&<span className="atelier-build-recommended">Obiettivo attuale</span>}<small>{def.anchors} postazioni · {families[roomFamily[def.type]].label}</small><div className="atelier-card-price"><b>{euro(def.shell)}<small>Struttura</small></b><div className="atelier-room-size"><RoomFootprint def={def}/></div></div>{block?<span className="aurelia-catalog-block">{block}</span>:<span className="aurelia-catalog-ready">Dettagli e costruzione</span>}</div>
+      <div className="atelier-build-card-info"><strong>{def.name}</strong>{def.type===suggested&&<span className="atelier-build-recommended">Obiettivo attuale</span>}<small>{def.anchors} postazioni · {families[roomFamily[def.type]].label}</small><div className="atelier-card-price"><b>{euro(def.shell)}<small>Struttura</small></b><div className="atelier-room-size"><RoomFootprint def={def}/></div></div>{block?<span className="aurelia-catalog-block">{block}</span>:<span className="aurelia-catalog-ready">Posiziona in mappa</span>}</div>
     </button>
     <button type="button" className="compare-room" data-testid={"compare-"+def.type} aria-pressed={pinned.includes(def.type)} aria-label={"Confronta "+def.name} onClick={()=>pin(def.type)}>
       {pinned.includes(def.type)?"Selezionata":"Confronta"}

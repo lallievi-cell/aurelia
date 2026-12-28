@@ -6,11 +6,11 @@ import { brandAsset } from "./BrandLogo";
 
 type Props={
  company:string;chapter:string;year:number;week:number;cash:string;net:string;negative:boolean;
- running:boolean;blocked:boolean;speed:1|2|4;science:number;api:string;energy:string;energyWarning:boolean;
+ running:boolean;building?:boolean;blocked:boolean;speed:1|2|4;science:number;api:string;energy:string;energyWarning:boolean;
  unread:number;onNews:()=>void;onFinance:()=>void;onStep:()=>void;onPlay:()=>void;onSpeed:()=>void;
 };
 export function AtelierCommandDeck(p:Props){
- const status=p.blocked?"BLOCCATA":p.running?"IN CORSO":"IN PAUSA";
+ const status=p.building?"IN PAUSA":p.blocked?"BLOCCATA":p.running?"IN CORSO":"IN PAUSA";
  const [resourcesOpen,setResourcesOpen]=useState(false);
  const toggle=useRef<HTMLButtonElement>(null),panel=useRef<HTMLDivElement>(null);
  useEffect(()=>{

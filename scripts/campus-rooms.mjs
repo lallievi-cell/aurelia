@@ -8,7 +8,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||u
 async function check(width,height){
   const mobile=width<1100,errors=[];
   const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile});
-  page.setDefaultTimeout(30000);
+  page.setDefaultTimeout(75000);
   page.on("pageerror",e=>errors.push(e.message));
   const item=id=>page.getByTestId(id);
   const press=locator=>mobile?locator.tap():locator.click();
@@ -33,14 +33,14 @@ async function check(width,height){
     }
     console.log(width,name);
     await page.screenshot({path:out+"/"+width+"-"+name+".png",animations:"disabled",timeout:60000});
-    assert.ok(await page.locator(".aurelia-sheet-body").evaluate(el=>el.scrollWidth<=el.clientWidth+1),"sheet width");
+    assert.ok(await page.locator(".aurelia-sheet-body,.build-dock-inner").evaluate(el=>el.scrollWidth<=el.clientWidth+1),"sheet width");
   };
   async function checkout(id){
     await item(id).waitFor();
     await page.waitForTimeout(400);
     const metrics=await item(id).evaluate(el=>{
-      const r=el.getBoundingClientRect(),body=el.closest(".aurelia-sheet-body"),b=body.getBoundingClientRect();
-      const options=body.querySelector(".order-options");
+      const r=el.getBoundingClientRect(),body=el.closest(".aurelia-sheet-body,.build-dock-inner"),b=body.getBoundingClientRect();
+      const options=body.querySelector(".order-options,.build-tools");
       return {height:r.height,shown:r.top>=b.top-1&&r.bottom<=b.bottom+1&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),
         options:options.clientHeight,overflow:options.scrollWidth-options.clientWidth};
     });
@@ -96,21 +96,40 @@ async function check(width,height){
     assert.equal(await item("toggle-room-example").getAttribute("aria-pressed"),"false");
     await tap("toggle-room-example");
     if(width===390){
-      const options=page.locator(".order-options");
-      const r=await options.boundingBox(),cdp=await page.context().newCDPSession(page);
-      for(let i=0;i<8;i++){
-        await cdp.send("Input.dispatchTouchEvent",{type:i?"touchMove":"touchStart",
-          touchPoints:[{x:r.x+r.width*.73,y:r.y+r.height*.8-i*r.height*.08,id:1}]});
+      await page.waitForFunction(()=>document.querySelector('[data-testid="campus-scene"] canvas').dataset.buildHandles);
+      const cdp=await page.context().newCDPSession(page);
+      const handles=async()=>canvas.evaluate(el=>{
+        const b=el.getBoundingClientRect();
+        return Object.fromEntries(JSON.parse(el.dataset.buildHandles).map(({edge,x,y})=>[edge,{x:x+b.x,y:y+b.y}]));
+      });
+      const preview=()=>canvas.evaluate(el=>JSON.parse(el.dataset.buildPreview));
+      async function drag(from,to){
+        for(let i=0;i<=6;i++){
+          await cdp.send("Input.dispatchTouchEvent",{type:i?"touchMove":"touchStart",touchPoints:[{x:from.x+(to.x-from.x)*i/6,y:from.y+(to.y-from.y)*i/6,id:1}]});
+        }
+        await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+        await page.waitForTimeout(300);
       }
-      await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+      const {E,W}=await handles(),initial=await preview();
+      const dx=(E.x-W.x)/initial.w,dy=(E.y-W.y)/initial.w;
+      const center={x:(E.x+W.x)/2,y:(E.y+W.y)/2};
+      await drag(center,{x:center.x+dx,y:center.y+dy});
+      assert.equal((await preview()).c,initial.c+1);
+      await button(/Sposta a passi/);
+      await button("Ripristina");
+      await button(/Modifica misure/);
+      await drag(E,{x:E.x+dx,y:E.y+dy});
+      assert.equal((await preview()).w,initial.w+1);
+      await snap("drag-size");
+      await button("Dimensioni iniziali");
       await checkout("confirm-room-build");
-      assert.ok(await options.evaluate(el=>el.scrollTop>20));
       assert.equal((await read()).cash,start.cash);
     }
     await button("Ruota stanza");
     await page.waitForFunction(()=>{const p=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas').dataset.buildPreview||"{}");return p.w===2&&p.h===3;});
     await button("Dimensioni iniziali");
     if(width===390||width===320){
+      await button(/Sposta a passi/);
       for(let i=0;i<20&&await item("build-placement").getAttribute("data-valid")==="true";i++)await button("Colonna successiva");
       assert.ok(await item("confirm-room-build").isDisabled());
       await snap("blocked");

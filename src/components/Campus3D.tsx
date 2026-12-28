@@ -29,6 +29,7 @@ export interface Campus3DProps {
   onDecorMovePoint?:(x:number,z:number)=>void;
   onCancelDecorMove?:()=>void;
   resizeDraft?:RoomResizeDraft|null;
+  onBuildTarget?:(target:RoomResizeTarget)=>void;
   onResizeTarget?:(target:RoomResizeTarget)=>void;
   onCancelResize?:()=>void;
   placementMode?:boolean;
@@ -64,7 +65,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   selectedStaffId,
   selectedSlot,
   equipmentPreview,
-  equipmentMoveDraft,onEquipmentMovePoint,onCancelEquipmentMove,decorMoveDraft,onDecorMovePoint,onCancelDecorMove,resizeDraft,onResizeTarget,onCancelResize,placementMode=false,
+  equipmentMoveDraft,onEquipmentMovePoint,onCancelEquipmentMove,decorMoveDraft,onDecorMovePoint,onCancelDecorMove,resizeDraft,onBuildTarget,onResizeTarget,onCancelResize,placementMode=false,
   selectedCell,
   movingRoomId,
   buildPreviewType,
@@ -112,6 +113,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
         onSelectSlot:(roomId,index)=>onSelectSlot?.(roomId,index),
         onEquipmentMovePoint:(x,z)=>onEquipmentMovePoint?.(x,z),
         onDecorMovePoint:(x,z)=>onDecorMovePoint?.(x,z),
+        onBuildTarget:target=>onBuildTarget?.(target),
         onResizeTarget:target=>onResizeTarget?.(target),
         onSelectStaff:id=>onSelectStaff?.(id),
         onSelectedAttire,
@@ -183,7 +185,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
         onSelectSlot,
         onEquipmentMovePoint,
         onDecorMovePoint,
-        onResizeTarget,
+        onBuildTarget,onResizeTarget,
         onSelectStaff,
         onSelectedAttire,
         onSelectTile,
@@ -192,7 +194,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
         onDemolishTile,
       });
     }
-  }, [onSelectRoom, onSelectSlot,onEquipmentMovePoint,onDecorMovePoint,onResizeTarget, onSelectStaff,onSelectedAttire,onSelectTile, onSelectParcel, onMoveRoom, onDemolishTile]);
+  }, [onSelectRoom, onSelectSlot,onEquipmentMovePoint,onDecorMovePoint,onBuildTarget,onResizeTarget, onSelectStaff,onSelectedAttire,onSelectTile, onSelectParcel, onMoveRoom, onDemolishTile]);
 
   useEffect(()=>{campusRef.current?.setPlayback(playing,speed);},[playing,speed]);
 

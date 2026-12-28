@@ -274,7 +274,31 @@ node scripts/campus-interruptions.mjs test-results/events 390 speed
 node scripts/campus-alerts.mjs test-results/alerts 320 paid,legacy
 ```
 
-## UI3.14 · Revisione finale di Campus e Staff
+## UI3.14 · Ingresso e costruzione in mappa
+
+Decisione del 28 dicembre 2026. Prima di UI4 allineare titolo, menù, nuova partita e costruzione. Conservare i quattro salvataggi e la conferma prima della sostituzione. Presentare entrambe le vocazioni, le tre difficoltà e il primo obiettivo. Nessuna migrazione.
+
+Dal catalogo, dal confronto e dal suggerimento si passa alla mappa libera. Il progetto deve seguire tocchi e trascinamento, senza addebitare la bozza. Consentire passi singoli, rotazione e dimensioni dove il motore lo permette. Controllare prezzo, accesso, area occupata, modifica e annullamento, conferma unica, ricaricamento e pinch. Verificare anche la vecchia mappa.
+
+| Percorso | Verifica |
+| --- | --- |
+| [Menù, nuova partita e salvataggi](art/campus-staff/ingresso.webp) | La schermata iniziale dà priorità alla partita più recente. Senza salvataggi propone Nuova partita. Il glossario ha un solo accesso. Scegliere Biologici e Sfida, confermare il nome con Invio senza avviare, aprire il lotto, verificare GMP e capitale, tornare al menù e riprendere. |
+| [Costruzione diretta](art/campus-staff/cantiere.webp) | Trascinare il centro per spostare la sagoma e il bordo giallo per ridimensionarla. Un tocco esterno seleziona la casella iniziale. Sulla planimetria del Locale pilota 3 × 2 → 4 × 2 il costo passa da 90.000 a 120.000 €. Solo Costruisci addebita la struttura. Gli arredi di esempio si possono nascondere. |
+| [Comandi orizzontali](art/campus-staff/cantiere-orizzontale.webp) | L’area di comando si sposta a destra, resta riducibile e lascia spazio alla mappa. Su entrambe le orientazioni il pulsante centrale alterna misure e spostamento di una casella. Le due frecce di ripristino agiscono, rispettivamente, su dimensioni e posizione. La X annulla tutto. |
+
+La rotazione scambia larghezza e profondità. Una sagoma quadrata non cambia. Per i salvataggi 20 × 16 restano le regole originali sulle misure, estensibili solo per il Locale pilota. La porta si gestisce da Struttura dopo la costruzione. Una casella occupata non impedisce di scegliere la stanza nel catalogo. Il preventivo sulla mappa continua a controllare lo spazio effettivo, i lotti e gli accessi.
+
+Con l’anteprima Pages di UI3.10, eseguire le prove in contesti separati.
+
+```sh
+node scripts/campus-entry.mjs test-results/entry
+node scripts/campus-rooms.mjs test-results/build 390
+node scripts/campus-touch.mjs test-results/build-small 320
+node scripts/campus-touch.mjs test-results/build-wide 667
+node scripts/campus-alerts.mjs test-results/slots 390 replace
+```
+
+## Revisione finale di Campus e Staff prima di UI4
 
 Rivedere gerarchia visiva, tipografia, gesti, animazioni, sovrapposizioni e aree sicure in entrambe le orientazioni. Provare le candidature in scadenza con confronto aperto e, su telefono reale, la tastiera Android e la rotazione con campo attivo. Registrare eventuali limiti delle prove e passare a UI4 dopo questa revisione.
 

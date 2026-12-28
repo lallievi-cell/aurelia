@@ -408,6 +408,7 @@ try{
    assert.equal(visualDisabled.shadow,"none");
    await disabledDemolition.hover();
    assert.equal(await disabledDemolition.evaluate(el=>getComputedStyle(el).backgroundColor),visualDisabled.background,"disabled tool must not light up on hover");
+   await placement.getByRole("button",{name:/Sposta a passi/}).click();
    const advance=placement.getByRole("button",{name:"Colonna successiva",exact:true});
    await advance.click();
    await page.waitForFunction(c=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.buildPreview||"{}").c===c,ghost.c+1);
