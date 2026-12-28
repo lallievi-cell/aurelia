@@ -1,0 +1,238 @@
+/* UI4.1 · Controls shared by the order desk, the room and the cash desk. */
+.campus-hud.aurelia-shell {
+ & .journey-action,& .aurelia-offer-accept:not(:disabled),& .aurelia-contract-tools .aurelia-contract-manage-btn{
+   background:var(--button);border:1px solid #d09129;box-shadow:inset 0 2px #fff8,0 3px #ab5b16;color:#563109;
+ }
+ & .journey-action{
+   display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-block:7px;min-height:46px;padding:5px 10px;
+   border-radius:15px;font:1000 15px/1.1 var(--game-type);touch-action:manipulation;
+   & span{margin-left:auto}
+   & .campus-badge{width:32px;height:32px;flex:none}
+ }
+ & :is(.aurelia-contract-board,.aurelia-deals,.aurelia-finance-console){
+   font-family:var(--game-type);color:var(--sea);
+   & button{font-family:inherit;touch-action:manipulation}
+   & button:active:not(:disabled){transform:translateY(2px)}
+   & :is(h2,h3,h4,.font-display,.aurelia-contract-token strong,.aurelia-contract-station header strong,.aurelia-contract-drawer header strong){
+     font-family:var(--game-type);font-weight:1000;letter-spacing:-.02em;
+   }
+ }
+ & :is(.aurelia-contract-board,.aurelia-contract-drawer,.atelier-workspace[data-department=world],.atelier-workspace[data-department=deals]){
+   background:repeating-linear-gradient(45deg,#f9ffff26 0 2px,transparent 2px 15px),radial-gradient(ellipse at 50% 20%,#fafffa,#bbdeee);
+ }
+ & :is(.aurelia-contract-command,.aurelia-contract-drawer>header,.aurelia-deals-hero){
+   background:var(--board);border-color:#6ad7df;color:white;
+ }
+ & .aurelia-contract-heading small{color:#d9faff}
+ & :is(.aurelia-contract-tools button:not(.aurelia-contract-manage-btn),.aurelia-delivery-shortcut,.aurelia-contract-nav button,.aurelia-contract-drawer>header button,.aurelia-offer-secondary,.aurelia-dispatch-secondary,.aurelia-contract-management-return,.aurelia-finance-quicknav button,.aurelia-finance-tabs button,.aurelia-finance-advanced,.aurelia-deals-shortcuts button){
+   min-height:44px;background:linear-gradient(white,#e3f6ff);color:#144669;border:1px solid #83b3cf;border-radius:14px;box-shadow:inset 0 -3px #c5e0ed,0 2px #27679045;font-weight:950;
+ }
+ & :is(.aurelia-contract-tools button,.aurelia-delivery-shortcut,.aurelia-contract-nav button){padding:4px 10px;font-size:13px;border-radius:14px;min-height:44px}
+ & .aurelia-contract-tools button .atelier-icon{color:inherit}
+ & .aurelia-contract-summary{gap:6px;padding:5px 9px;background:#d6eef8;border:0}
+ & .line-count,& .priority-order{display:flex;align-items:center;gap:7px;color:var(--sea);font-weight:900;font-size:13px;min-width:0}
+ & .priority-order{
+   flex:1;text-align:left;background:#e8fffb;border-radius:13px;padding:4px 8px;min-height:44px;border:1px solid #75c4bb;
+   &[data-blocked=true]{background:#ffead2;color:#8f340f;border-color:#eaa653}
+   & span{display:grid;min-width:0;line-height:1.2}
+   & strong,& small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+   & small{font-size:12px}
+ }
+ & .aurelia-contract-summary .atelier-icon{width:22px;height:22px;flex:none}
+ & .aurelia-contract-nav{
+   background:#d6eef8;border:0;gap:5px;padding:1px 9px 7px;
+   & button{justify-content:center;gap:5px}
+   & button strong{background:#d8edf8;color:#184268;border:0;box-shadow:none}
+   & button[aria-pressed=true]{background:var(--board);border-color:#144766;color:white;box-shadow:inset 0 2px #5296be,0 2px #092f4a}
+   & button[aria-pressed=true] strong{background:#ffdd78;color:#603909}
+   & .aurelia-station-dot,& em{display:none}
+ }
+ & .aurelia-contract-track{background:none;align-items:stretch}
+ & .aurelia-contract-station{
+   border-radius:18px;border:1px solid var(--station-border);background:linear-gradient(var(--station-top),#ffffff99);padding:7px;gap:6px;
+   &>header{gap:9px;color:#123e60;border-color:#36809a47}
+   &>header strong{font-size:18px}
+   &>header small{font:800 12px var(--game-type);color:#375d73}
+ }
+ & .aurelia-contract-station-art{background:#fffaf0;border-radius:16px;box-shadow:0 2px #245a7744}
+ & .aurelia-contract-tokens{position:relative;flex:1}
+ & .aurelia-contract-token{
+   border-color:#8ebcd1;border-left:5px solid var(--station-accent);background:linear-gradient(white,#f5fcff);border-radius:16px;box-shadow:0 3px #85afc65c;
+   color:var(--sea);font-weight:850;gap:5px;line-height:1.16;
+   &[data-following=true]{border-color:#138e80;background:linear-gradient(#fff,#e3fcf4)}
+   &[data-tone=blocked]{border-left-color:#e46549}
+   & .aurelia-token-client{font-size:18px;color:#123f60}
+   & .aurelia-token-value{font-size:14px;border:1px solid #e6a233;color:#633500;background:var(--button)}
+   & .aurelia-token-meta,& .aurelia-token-due{font-size:13px;color:#466479}
+   & .aurelia-token-tag{font-size:12px;color:#fff;background:#18628a}
+   & .aurelia-token-status{font:900 12px var(--game-type)}
+   & .quote-gain{font-size:13px;color:#166652}
+   & .quote-gain[data-loss=true]{color:#a63619}
+ }
+ & .aurelia-contract-arrival{pointer-events:none;background:var(--board);color:white;border-color:#7fdbe3;font:900 13px var(--game-type)}
+ & .aurelia-contract-delivery{
+   min-height:44px;background:var(--board);border-top-color:#6fdbe0;font:900 13px/1.1 var(--game-type);
+   & strong{margin-left:auto;color:#ffdd7d}
+   & .campus-badge{width:30px;height:30px}
+ }
+ & .aurelia-contract-drawer{scroll-padding-top:72px;border-color:#72c6e1;gap:8px;padding:8px}
+ & .aurelia-contract-drawer>header{border-radius:16px;top:-6px}
+ & .aurelia-contract-drawer>header strong{font-size:18px}
+ & :is(.aurelia-offer,.aurelia-job-queued,.aurelia-dispatch-line,.aurelia-delivery-ticket,.aurelia-material-card,.aurelia-flow-overview){
+   color:var(--sea);background:linear-gradient(white,#f5fcff);border:1px solid #8ebcd1;border-radius:18px;box-shadow:0 3px #85afc65c;
+ }
+ & .aurelia-offer{
+   padding:12px;line-height:1.25;
+   & .aurelia-offer-value{font-size:22px;color:#116e5d}
+   & .aurelia-offer-kpi{background:#e5f4fd;border-color:#b3d5e7;padding:6px 9px}
+   & .aurelia-offer-readiness.is-ready{background:#dcfaf1;color:#154e48;border-color:#59b7a5}
+   & .aurelia-offer-accept{border-radius:14px;font-weight:1000}
+   & .aurelia-offer-actions{position:sticky;bottom:0;background:#f5fcff;padding-block:4px;box-shadow:0 -6px 8px #f5fcffb0}
+ }
+ & .offer-forecast,& .receipt-head,& .cash-receipt,& .cash-desk{
+   display:flex;align-items:center;gap:10px;grid-column:1/-1;background:var(--board);border-radius:16px;padding:8px 11px;color:white;
+   & .campus-badge{width:44px;height:44px;flex:none}
+   & strong,& b{display:block;color:#ffde7a;font:1000 17px/1.16 var(--game-type)}
+   & small{display:block;font:800 12px/1.3 var(--game-type)}
+ }
+ & .offer-forecast{font:850 13px/1.1 var(--game-type);gap:7px;
+   & b{margin-left:auto;text-align:right}
+   &[data-loss=true] :is(strong,b){color:#ffc1a8}
+ }
+ & .aurelia-job-active{
+   background:linear-gradient(150deg,#216d92,#103c62);border:1px solid #266489;border-radius:18px;color:white;
+   & .aurelia-lot-stage{font-weight:950;overflow-wrap:anywhere}
+   & .aurelia-lot-stage[aria-current]{background:var(--button);color:#53350a}
+   & .job-signal{display:flex;gap:10px;align-items:center;font:1000 17px/1.15 var(--game-type);margin:12px 0 6px}
+   & .job-signal .aurelia-contract-station-art{width:56px;height:56px;background:#f0fbff}
+   &[data-blocked=true] .job-signal{color:#ffe28c}
+ }
+ & .order-path{display:flex;gap:4px;
+   & span{flex:1;padding:7px 2px;background:#cff6e7;border-radius:10px;color:#125a49;text-align:center;font:950 12px/1.1 var(--game-type)}
+ }
+ & .receipt-totals{display:grid;gap:5px;
+   & div:not([hidden]){display:flex;align-items:center;gap:5px;justify-content:space-between;padding:10px;border-radius:13px;background:#fff;font-weight:900}
+   & div:first-child{background:#dffbf0;color:#115547}
+   & strong{font-size:17px;text-align:right}
+ }
+ & .aurelia-delivery-ticket{padding:10px;gap:6px}
+ & .aurelia-delivery-ticket-copy{overflow-wrap:anywhere}
+ & .aurelia-delivery-seal{width:32px}
+ & .aurelia-dispatch-line header strong,& .aurelia-delivery-ticket-copy strong,& .aurelia-dispatch-intro strong{font-family:var(--game-type);font-weight:1000}
+ & .aurelia-dispatch select{min-height:44px;font:850 15px var(--game-type);background:white;color:var(--sea);border-radius:14px}
+ & .aurelia-dispatch-action{border-radius:14px;font-weight:950}
+ & .aurelia-dispatch-action:not(:disabled){background:var(--board);color:white;border-color:#1b577d}
+ & .aurelia-finance-console{
+   gap:10px;
+   & .cash-desk{flex-wrap:wrap;gap:8px;border:1px solid #17496f;box-shadow:0 3px #8db4c6;padding:12px}
+   & .cash-desk strong{font-size:clamp(20px,5vw,29px)}
+   & .cash-desk>span{margin-left:auto}
+   & .cash-desk[data-red=true] strong{color:#ffbca1}
+   & .cash-receipt{background:linear-gradient(#f4fffc,#d7fff1);color:#145344;border:1px solid #78c8ae;text-align:left;overflow-wrap:anywhere}
+   & .cash-receipt strong{color:#145344;font-size:15px}
+   & .cash-receipt span:last-child{text-align:right;margin-left:auto}
+   & .aurelia-finance-tabs button[aria-pressed=true]{background:var(--board);color:white;box-shadow:0 2px #082a42}
+   & :is(.aurelia-finance-metrics>div,.aurelia-finance-period,.aurelia-finance-week>div,.aurelia-finance-dashboard,.aurelia-finance-history-panel){
+     background:linear-gradient(white,#f0f9ff);color:var(--sea);border-radius:16px;border:1px solid #8ebcd1;box-shadow:0 3px #85afc65c;
+   }
+   & .aurelia-finance-metrics strong{color:var(--sea);font:950 15px var(--game-type)}
+ }
+}
+@media(max-width:767px){
+ .campus-hud.aurelia-shell{
+   & .aurelia-contract-heading{display:none}
+   & .aurelia-contract-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:6px}
+   & .aurelia-contract-tools button{padding:4px;justify-content:center}
+   & .aurelia-contract-tools button .atelier-icon{display:block;width:17px;height:17px}
+   & .aurelia-contract-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-inline:6px;gap:4px}
+   & .aurelia-contract-nav button{flex-direction:column;gap:0;min-width:0;padding:2px 0;font:950 clamp(11px,3.2vw,14px)/1.1 var(--game-type)}
+   & .aurelia-contract-nav button strong{font-size:12px;height:18px;min-width:20px;margin-top:3px}
+ }
+}
+@media(orientation:portrait) and (max-width:767px){
+ .campus-hud.aurelia-shell{
+   & .aurelia-contract-track{scroll-snap-type:x mandatory;scroll-padding-inline:8px;padding:7px 8px 10px;gap:10px}
+   & .aurelia-contract-station{flex:0 0 100%;scroll-snap-align:start}
+   & .aurelia-contract-tools button,& .aurelia-delivery-shortcut{font-size:12px}
+ }
+}
+@media(orientation:landscape) and (max-height:520px){
+ .campus-hud.aurelia-shell{
+   & .aurelia-contract-command{padding:3px 4px;max-width:44vw}
+   & .aurelia-contract-summary{background:var(--board);padding:3px 4px;gap:4px}
+   & .line-count{color:#fff;font-size:12px}
+   & .aurelia-contract-tools button,& .aurelia-delivery-shortcut{font-size:12px;gap:3px;padding:3px 6px}
+   & .aurelia-contract-nav{padding:2px 5px 4px}
+   & .aurelia-contract-nav button{flex-direction:row;gap:5px;font-size:12px}
+   & .aurelia-contract-station{flex:1 0 246px;gap:3px;padding:4px 6px;border-radius:13px}
+   & .aurelia-contract-station>header strong{font-size:14px}
+   & .aurelia-contract-token{grid-template-columns:1fr 1fr;gap:4px;padding:6px 8px}
+   & .aurelia-token-top,& .aurelia-token-foot{grid-column:1/-1}
+   & .aurelia-contract-token :is(.quote-gain,.aurelia-token-meta,.aurelia-token-due){font-size:12px}
+   & .aurelia-contract-token .aurelia-token-client{font-size:15px}
+   & .aurelia-contract-delivery{display:none}
+   & .aurelia-contract-drawer{width:min(510px,100%);padding:5px}
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ .campus-hud.aurelia-shell .aurelia-contract-delivery[data-fresh=true]{animation:none}
+}
+.campus-hud.aurelia-shell {
+ & .job-kicker{color:#ffdc7f;font:950 13px/1.2 var(--game-type)}
+ & .job-response p{color:#f2fbff;font-size:14px;line-height:1.28}
+ & .aurelia-contract-token .aurelia-token-due{white-space:normal;text-align:right}
+ & .aurelia-contract-token .aurelia-token-status{flex-shrink:0}
+ & .aurelia-dispatch-intro{
+   grid-template-columns:52px minmax(0,1fr);align-items:center;background:#e2f5fc;border:1px solid #90bfd8;border-radius:16px;gap:2px 8px;
+   & .aurelia-contract-station-art{width:50px;height:50px;grid-row:1/3;background:white}
+   & small,& strong{color:var(--sea)}
+ }
+ & .aurelia-dispatch-action[aria-pressed=true]:not(:disabled){background:var(--button);border-color:#d9942a;box-shadow:0 2px #a95f15;color:#5a3508}
+ & .aurelia-material-count strong{font-family:var(--game-type);color:var(--sea)}
+ & .aurelia-material-gauge i{background:linear-gradient(#41e9be,#18ae91)}
+ & .aurelia-material-card[data-warning=true]{border:2px solid #e69340}
+ & .aurelia-contract-arrival{max-width:95%}
+ & .aurelia-contract-station[data-station] .aurelia-contract-bottleneck{background:#ffdfca;color:#852d14;border-color:#d98e60;box-shadow:none}
+}
+@media(orientation:landscape) and (max-height:520px){
+ .campus-hud.aurelia-shell{
+   & .aurelia-contract-drawer{width:100%;padding:4px;gap:5px}
+   & .aurelia-contract-drawer>header{padding-block:1px;top:-3px}
+   & .aurelia-job-active{
+     display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:7px;
+     &>*{min-width:0;grid-column:1/-1}
+     & .job-progress,& .job-response{grid-column:auto}
+     & .job-progress>div{margin-top:4px}
+     & .aurelia-lot-stage{padding:5px 0}
+     & .job-signal{margin:0 0 3px;font-size:15px;gap:6px}
+     & .job-signal .aurelia-contract-station-art{width:39px;height:39px;border-radius:10px}
+     & .job-response p{font-size:13px}
+     & .journey-action{margin:5px 0 0;font-size:14px}
+   }
+   & .aurelia-delivery-deck{grid-template-columns:1fr 1fr;gap:5px 8px;
+     &>*{grid-column:1/-1}
+     & .receipt-head,& .order-path,& .receipt-totals,& .journey-action{grid-column:auto;align-self:center}
+     & .journey-action{margin:0}
+   }
+   & .aurelia-contract-station .aurelia-contract-bottleneck{display:none}
+ }
+}
+.campus-hud.aurelia-shell .aurelia-finance-console{
+ grid-template-columns:minmax(0,1fr);
+ & .bank-desk{grid-template-columns:minmax(0,1fr)}
+ & .bank-terms{
+   background:linear-gradient(white,#e5f5ff);border:1px solid #8ebcd1;border-radius:17px;padding:12px;min-width:0;
+   & h3{font-size:20px;line-height:1.12}
+   &>p{margin-top:7px;line-height:1.25}
+   & [data-testid=finance-credit] button{padding-inline:3px;overflow-wrap:anywhere;min-width:0}
+ }
+ & .aurelia-finance-chart-detail{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+ & :is(.aurelia-finance-chart-switch,.aurelia-finance-chart-period,[data-testid=finance-credit]) button{
+   min-height:44px;background:linear-gradient(white,#e3f6ff);color:#144669;border:1px solid #83b3cf;border-radius:12px;box-shadow:inset 0 -3px #c5e0ed;
+   font:900 13px/1.1 var(--game-type);
+   &[aria-pressed=true]{background:var(--board);color:white;box-shadow:0 2px #092f4a}
+   &:disabled{opacity:1;color:#586e77;background:#e6edf2;box-shadow:none}
+ }
+ & [data-testid=finance-debt-planner] .aurelia-finance-chart-switch{grid-template-columns:repeat(2,minmax(0,1fr))}
+ & .cash-desk .cash-rescue{width:100%;min-height:44px}
+}
