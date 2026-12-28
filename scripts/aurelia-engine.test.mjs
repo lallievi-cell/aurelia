@@ -6491,3 +6491,53 @@ test("UI4.2 deadline ties use stable IDs and an incompatible preference has no p
  assert.equal(desk.previewDispatch(g,second,g.jobs[0].id,line),null);
  assert.equal(second.starts.get(g.jobs[1].id),line);
 });
+
+const {financeWeek}=load("src/tycoon/engine/financeWeek.ts");
+
+test("UI4.3 advances, milestone revenue and deferred collections are distinct",()=>{
+ const g={cash:1000,week:1};
+ const payment=workingCapitalEngine.openContract(g,150,2);
+ const advance=financeWeek(cash.summarizeCash(g,1000));
+ assert.equal(advance.received,150);
+ assert.equal(advance.billed,0);
+ g.week++;g.pendingCash=[];
+ workingCapitalEngine.deliverMilestone(g,payment,"first","Quill",500,1);
+ const sale=financeWeek(cash.summarizeCash(g,1150));
+ assert.equal(sale.onTerms,500);
+ assert.equal(sale.received,0);
+ assert.equal(g.receivables[0].amount,350);
+ g.pendingBatchRevenue=0;g.week+=2;
+ workingCapitalEngine.collectReceivables(g);
+ const collection=financeWeek(cash.summarizeCash(g,1150));
+ assert.equal(collection.collected,350);
+ assert.equal(collection.billed,0);
+ assert.equal(collection.difference,350);
+ assert.equal(collection.received+advance.received,sale.billed);
+});
+
+test("UI4.3 only contract proceeds contribute to customer receipts",()=>{
+ const g={cash:1000,week:3};
+ for(const [kind,value] of [["batches",600],["invoiceCollection",200],["customerAdvance",50],["commerce",80],["goals",100],["loanDraw",1000],["capex",-900],["payroll",-200]])
+   cash.postCash(g,kind,value);
+ const ledger=cash.summarizeCash(g,1000),before=structuredClone(ledger);
+ const w=financeWeek(ledger);
+ assert.equal(w.direct,600);
+ assert.equal(w.onTerms,0);
+ assert.equal(w.received,850);
+ assert.equal(w.change,930);
+ assert.equal(w.discrepancy,0);
+ assert.deepEqual(ledger,before);
+});
+
+test("UI4.3 missing history is distinct from a recorded zero",()=>{
+ const ledger=cash.summarizeCash({cash:300,week:5},300);
+ assert.equal(financeWeek(ledger).received,0);
+ assert.equal(financeWeek({...ledger,cashEnd:301}).discrepancy,1);
+ const legacy=financeWeek({...ledger,cashStart:undefined,transactions:undefined,cashFlow:undefined});
+ assert.equal(legacy.collected,null);
+ assert.equal(legacy.onTerms,null);
+ assert.equal(legacy.received,null);
+ assert.equal(legacy.change,null);
+ assert.equal(legacy.opening,null);
+ assert.equal(legacy.closing,300);
+});
