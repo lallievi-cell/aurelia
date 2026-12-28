@@ -42,3 +42,19 @@
  & .route-dots i[data-selected=true]{width:20px;background:#164a6d}
  & p{font-weight:800;font-size:12px;line-height:1.26;padding:6px 11px 9px}
 }
+.campus-hud.aurelia-shell {
+ & .aurelia-door-editor .door-switch{display:grid;gap:3px;padding:8px 10px;background:var(--board);border-radius:13px;color:white}
+ & .door-impact .door-switch strong{color:#ffdc81}
+ & .door-switch small{color:#b7f4ff;font-size:12px}
+ & .aurelia-sheet-body .campus-course button.stock-return{
+   display:flex;align-items:center;justify-content:space-between;text-align:left;gap:6px;padding:9px;min-height:50px;
+   background:#ffebbe;color:#763801;border-color:#dfa33f;
+   &[data-ready=true]{background:#c2f4e3;color:#075b49;border-color:#52b89b}
+   & small{display:block;font-size:12px;margin-top:3px}
+   & b{flex:none}
+ }
+}
+.campus-hud.aurelia-shell .ops-module .stock-shelves button:only-child{
+ display:grid;grid-template-columns:24px 1fr auto;gap:4px;padding:7px 12px;text-align:left;
+ & meter{grid-column:1/-1}
+}

@@ -10,7 +10,7 @@ import {
   powerReport,
   quotePartnership,
   reserveStatus,
-  roomDef,
+  campusRoomName,
   setReserveTarget,
   signPartnership,
   type Game,
@@ -275,10 +275,6 @@ export function PowerReservePanel({
   const poweredRooms = game.rooms.filter(
     (r) => r.id !== room.id && r.slots.some((s) => s.item && gearDef(s.item.defId).kw > 0),
   );
-  const labelOf = (r: Room) => {
-    const peers = game.rooms.filter((x) => x.type === r.type);
-    return roomDef(r.type).name + (peers.length > 1 ? ` ${peers.indexOf(r) + 1}` : "");
-  };
   const litCells = Math.max(0, Math.min(6, Math.round(status.levelRatio * 6)));
   const power = powerReport(game);
   const stateLabel = !status.active
@@ -318,6 +314,10 @@ export function PowerReservePanel({
         <span>Ricarica max<b>+{status.chargeRate}</b>kW / sett.</span>
         <span>Potenza max<b>{status.drawCap}</b>kW</span>
       </div>
+      {status.active&&status.targetId&&status.targetDeficitKw>0&&<div className="reserve-alert" data-testid="reserve-short">
+        <strong>{status.coveringKw?"Copertura parziale":"Potenza insufficiente"} · {status.targetName}</strong>
+        <span>Restano senza corrente {status.targetDeficitKw} kW. Ogni strumento richiede la sua potenza completa.</span>
+      </div>}
       {status.weeksAutonomy !== null && (
         <p className="text-xs text-mist">
           Autonomia stimata al picco attuale · <strong>{status.weeksAutonomy} sett.</strong>
@@ -350,6 +350,10 @@ export function PowerReservePanel({
         </button>
         {poweredRooms.map((target) => {
           const selected = status.targetId === target.id;
+          const plan=selected?game:setReserveTarget(game,target.id);
+          const outcome=typeof plan==="string"?null:powerReport(plan);
+          const used=outcome?.reserveUsed??0;
+          const off=outcome?.off.filter(hit=>hit.roomId===target.id).length??0;
           return (
             <button
               key={target.id}
@@ -358,14 +362,11 @@ export function PowerReservePanel({
               data-testid={"reserve-target-" + target.id}
               aria-pressed={selected}
               onClick={() => apply(setReserveTarget(game, target.id))}
-              className={
-                "min-h-11 rounded-lg border px-3 py-2 text-left text-xs font-semibold " +
-                (selected
-                  ? "border-[#1f7d65] bg-[#e5f4ee] text-[#114a3b]"
-                  : "border-line bg-white text-ink")
-              }
+              className="reserve-option"
             >
-              {labelOf(target)}
+              <span>{campusRoomName(game,target)}
+                <small>{!outcome?"Inattivo":off===1?"1 utenza resta spenta":off?off+" utenze restano spente":used?"Copertura completa":"Nessun intervento"}</small>
+              </span><b>{used} kW</b>
             </button>
           );
         })}

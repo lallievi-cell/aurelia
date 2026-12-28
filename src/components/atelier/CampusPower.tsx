@@ -1,12 +1,11 @@
 import {useLayoutEffect,useRef} from "react";
 import {BellRing,ChevronRight,PlugZap,PowerOff,Snowflake,X,Zap} from "lucide-react";
-import {capOf,gearDef,gearOn,powerReport,productionStatus,roomDef,roomOnline,type Game,type Room,type PowerReport} from "@/tycoon/model";
+import {gridCoverage,campusRoomName,capOf,gearDef,gearOn,powerReport,productionStatus,roomDef,roomOnline,type Game,type Room,type PowerReport} from "@/tycoon/model";
 import {RoomThumbnail} from "./AtelierBuildCatalog";
 import "./campusPower.css";
 
 export function gridName(game:Game,room:Room){
- const peers=game.rooms.filter(r=>r.type===room.type);
- return roomDef(room.type).name+(peers.length>1?" "+(peers.indexOf(room)+1):"");
+ return campusRoomName(game,room);
 }
 
 function loads(game:Game,report:PowerReport){
@@ -18,7 +17,9 @@ function loads(game:Game,report:PowerReport){
 }
 
 export function PowerChanges({game,preview}:{game:Game;preview:Game}){
- const before=loads(game,powerReport(game)),after=loads(preview,powerReport(preview));
+ const now=powerReport(game),nextReport=powerReport(preview);
+ const before=loads(game,now),after=loads(preview,nextReport);
+ const from=gridCoverage(game,now),to=gridCoverage(preview,nextReport);
  const restored=before.filter(a=>!after.some(b=>a.key===b.key));
  const cut=after.filter(a=>!before.some(b=>a.key===b.key));
  const still=after.filter(a=>before.some(b=>a.key===b.key));
@@ -28,6 +29,10 @@ export function PowerChanges({game,preview}:{game:Game;preview:Game}){
  const vials=capOf(game,"vials"),next=capOf(preview,"vials");
  return <div role="status" data-testid="power-preview" className="network-change">
   <strong>Se confermi la priorità</strong>
+  <div className="network-delta" data-testid="power-delta">
+    <span>Riserva in uso<b>{from.reserve} → {to.reserve} kW</b></span>
+    <span>Senza corrente<b>{from.missing} → {to.missing} kW</b></span>
+  </div>
   {restored.length>0&&<p data-change="on"><PlugZap/>{restored.length===1?"Riparte":"Ripartono"} · {describe(restored)}</p>}
   {cut.length>0&&<p data-change="off"><PowerOff/>{cut.length===1?"Si spegne":"Si spengono"} · {describe(cut)}
    {stalled.map(job=><b key={job.id}>Si ferma il lotto di {job.client}.</b>)}</p>}
@@ -68,16 +73,16 @@ export function CampusPower({game,report,visit,close}:{game:Game;report:PowerRep
  const off=loads(game,report);
  const rooms=Array.from(new Set(off.map(o=>o.room)));
  const panel=game.rooms.find(r=>r.type==="power");
- const gap=Math.max(0,report.demand-report.supply);
+ const {served,grid,reserve,missing}=gridCoverage(game,report);
  return <dialog ref={ref} data-testid="power-outage" className="network-dialog" aria-labelledby="outage-title"
   onCancel={e=>{e.preventDefault();close();}} onKeyDown={e=>e.stopPropagation()}>
   <header><span><Zap/></span><h2 id="outage-title">Rete elettrica</h2><button aria-label="Chiudi rete elettrica" onClick={close}><X/></button></header>
   <div className="network-body">
    <div className="network-gauge">
-    <strong>{report.supply} kW <small>su {report.demand} richiesti</small></strong>
-    <div><i style={{width:100*report.supply/Math.max(1,report.demand)+"%"}}/></div>
-    <p>Per alimentare tutto senza riserva servono altri {gap} kW.</p>
-    {!!report.reserveUsed&&<p>Riserva in uso · {report.reserveUsed} kW</p>}
+    <strong>{served} kW <small>su {report.demand} richiesti</small></strong>
+    <div aria-hidden><i style={{width:100*grid/report.demand+"%"}}/><i style={{width:100*reserve/report.demand+"%"}}/></div>
+    <p data-testid="power-split">Rete {grid} kW · Riserva {reserve} kW · Mancano {missing} kW</p>
+    {report.supply>grid&&<p>{report.supply-grid} kW liberi, insufficienti per le utenze spente.</p>}
    </div>
    <h3>Senza corrente · {off.length}</h3>
    {rooms.map(room=><button type="button" key={room.id} data-testid={"outage-"+room.id} onClick={()=>visit(room.id)}>

@@ -1,3 +1,14 @@
+## 2026-12-28 — UI3.12 · Servizi occupati, forniture e riserva
+
+Base d309780. [UI3.11 #255, build e deploy riusciti](https://github.com/lallievi-cell/aurelia/actions/runs/52377098891). [PR ui/campus-servizi-riserva](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Fcampus-servizi-riserva). Alla ripresa controllare il run [Pages su main](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml) relativo al merge e le PR aperte.
+
+- [Roadmap e comandi di verifica](ROADMAP_INTERFACCIA.md#ui312--servizi-occupati-forniture-e-riserva) · [Servizi occupati](art/campus-staff/servizi-occupati.webp) · [Cambio di magazzino](art/campus-staff/cambio-magazzino.webp) · [Flaconi](art/campus-staff/scorte-sterili.webp) · [Riserva parziale](art/campus-staff/riserva-parziale.webp).
+- AureliaGame.tsx e Campus3D.tsx gestiscono il tocco di Demolisci su un servizio in uso. Si può annullare oppure aprire il corso o la seduta senza ritirare il dipendente. Aprire il servizio disattiva la demolizione.
+- lineSupplies.ts e RoomDoorEditor.tsx confrontano il fornitore per materiale sulle due configurazioni della porta. RoomSupplyPanel.tsx mostra solo le carenze relative ai materiali forniti. RoomOperations.tsx conserva la provenienza della richiesta durante la consultazione delle scorte, ricalcola il fabbisogno del lotto e permette il rientro sulla linea.
+- In model.ts la carenza di spazio per flaconi indica la Cella frigo. gridCoverage distingue energia erogata, riserva e utenze escluse. CampusPower.tsx e PartnershipReservePanel.tsx usano gli stessi risultati per gli avvisi e le anteprime. Stili in campusPower.css e lineLogistics.css. Regole di simulazione, prezzi e salvataggi invariati.
+- Passati 495 test, inclusi i quattro casi nuovi in scripts/aurelia-engine.test.mjs, ingombri di 99 tipi e 136 varianti, TypeScript, build dev e Pages locali. Le prove Chromium usano scripts/campus-pressure.mjs e campus-pressure-fixture.mjs. A 390 px verificati i tocchi sulla mappa, a 320 px il cambio fornitore, l’acquisto dei flaconi e la priorità elettrica. A 667 × 375 ripetute con successo le prove sulla priorità e sul cambio di magazzino. Suite browser completa affidata alla CI. Telefono fisico da provare.
+- **UI3.13**. Verificare insieme finestre, avvisi, decisioni, prima consegna e Radio campus a 4×. Segue UI3.14 per la revisione finale di Campus e Staff, poi UI4 su contratti, produzione e bilancio. Blender in pausa.
+
 ## 2026-12-28 — UI3.11 · Incarichi, colloqui e diario pause
 
 Base 384623d. [UI3.10 #254, build e deploy riusciti](https://github.com/lallievi-cell/aurelia/actions/runs/52374683650). [PR ui/staff-incarichi-colloqui](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Fstaff-incarichi-colloqui). Alla ripresa controllare prima il run [Pages su main](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml) relativo al merge e le PR aperte.

@@ -1,5 +1,6 @@
 import { useMemo,useState } from "react";
-import { setRoomDoor,type Game,type Room } from "@/tycoon/model";
+import {changedSuppliers} from "@/tycoon/engine/lineSupplies";
+import { MAT_LABEL,setRoomDoor,type Game,type Room } from "@/tycoon/model";
 import { campusNavigation,doorCandidates,doorPreferenceOf,doorRoute,cellKey,type DoorPreference,type Door } from "@/tycoon/engine/navigation";
 import { DoorOpen, Route, RotateCcw, Check } from "lucide-react";
 import {hasLineRoutes,lineRoutes} from "@/tycoon/engine/lineRoutes";
@@ -36,10 +37,11 @@ export function RoomDoorEditor({game,room,apply}:{game:Game;room:Room;apply:(g:G
   if(typeof next==="string")return next;
   const before=lineRoutes(game,room)?.routes??[];
   const after=lineRoutes(next,next.rooms.find(r=>r.id===room.id)!)?.routes??[];
-  return Array.from(new Set([...before,...after].map(r=>r.otherId))).map(id=>{
+  const distances=Array.from(new Set([...before,...after].map(r=>r.otherId))).map(id=>{
    const from=before.find(r=>r.otherId===id),to=after.find(r=>r.otherId===id);
    return {id,name:(from??to)!.name,from:from?from.cells.length-1:null,to:to?to.cells.length-1:null};
   });
+  return {distances,changes:changedSuppliers(game,next,room)};
  },[game,room,selected]);
  const unit=40,margin=22,w=room.w*unit,h=room.h*unit;
  const label=(p:DoorPreference)=>sideName[p.side]+" "+(p.offset+1);
@@ -87,11 +89,16 @@ export function RoomDoorEditor({game,room,apply}:{game:Game;room:Room;apply:(g:G
   </div></>:<p role="status">Nessun ingresso collegato. Costruisci prima un corridoio.</p>}
   {fallback&&<p role="status">La porta scelta non è raggiungibile. Il campus cerca un accesso alternativo.</p>}
   {typeof routing==="string"?<p className="course-warning" role="status">{routing}</p>:
-   different&&routing&&routing.length>0&&<div className="door-impact" role="status" data-testid="door-impact">
+   different&&routing&&routing.distances.length>0&&<div className="door-impact" role="status" data-testid="door-impact">
     <strong>{label(chosen.pref)} · passi sulla mappa</strong>
-    {routing.map(({id,name,from,to})=><div key={id} data-testid={"door-impact-"+id}
+    {routing.changes.map(c=><section className="door-switch" key={c.key} data-testid={"supplier-change-"+c.key}>
+      <strong>{MAT_LABEL[c.key]} · cambio fornitore</strong>
+      <span>{c.from} → {c.to}</span>
+      <small>{c.stepsBefore} → {c.stepsAfter} passi</small>
+    </section>)}
+    {routing.distances.map(({id,name,from,to})=><div key={id} data-testid={"door-impact-"+id}
       data-delta={from===null||to===null?"swap":to===from?"same":to<from?"shorter":"longer"}>
-      <span>{name}</span><b>{from??"—"} → {to??"—"}</b>
+      <span>{name}</span><b>{from===null?"Nuova · "+to:to===null?"Non più usata":from+" → "+to}</b>
     </div>)}
    </div>}
   <div className="door-save">

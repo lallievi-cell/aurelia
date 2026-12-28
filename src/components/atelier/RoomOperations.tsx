@@ -1,8 +1,8 @@
-import type {StockRequest} from "@/tycoon/engine/lineSupplies";
+import {lotRequirements,type StockRequest} from "@/tycoon/engine/lineSupplies";
 import {useState} from "react";
 import {Boxes, Droplets, FlaskConical, Snowflake, ChevronRight, Minus, Plus, ArrowUp, Users, ScrollText} from "lucide-react";
 import {
- capOf, MAT_LABEL, matPrice, orderMat, setAutoBuy, headroom, payroll, roomDef, gearDef,
+ gridCoverage,campusRoomName,capOf, MAT_LABEL, matPrice, orderMat, setAutoBuy, headroom, payroll, roomDef, gearDef,
  researchPlan, setResearchPriority, powerReport, supplyOrder, prioritizeRoom, roomDecorState,
  SERVICE, workshopPlan, toggleMaintenance, externalService, roomOnline, type Game, type Room
 } from "@/tycoon/model";
@@ -25,9 +25,14 @@ function Stock({game,room,apply,visit,initialStock}:Props){
  const cold=room.type==="cold";
  const materials:Material[]=cold?["vials"]:["api","solvent","eccipient"];
  const [key,choose]=useState<Material>(initialStock&&materials.includes(initialStock.key)?initialStock.key:materials[0]!);
- const [desired,setDesired]=useState(initialStock?.units??1);
+ const [source]=useState(initialStock);
+ const line=game.rooms.find(r=>r.id===source?.lineId);
+ const job=game.jobs.find(j=>j.id===source?.jobId&&j.roomId===line?.id&&j.status==="active");
+ const lot=job?lotRequirements(game,job):null;
+ const requested=lot?.materials.find(m=>m.key===key&&key===source?.key);
+ const [desired,setDesired]=useState<number|null>(null);
  const confirm=useCampusConfirm();
- const space=capOf(game,key)-game[key],units=Math.max(0,Math.min(space,desired));
+ const space=capOf(game,key)-game[key],units=Math.max(0,Math.min(space,desired??(requested?.need||1)));
  const cost=matPrice(game,key)*units;
  const arrivals=game.rooms.flatMap(r=>r.inbound?.key===key?[r.inbound]:[]);
  const reserved=arrivals.reduce((sum,a)=>sum+a.units,0);
@@ -40,13 +45,17 @@ function Stock({game,room,apply,visit,initialStock}:Props){
   <div className="stock-shelves" role="group" aria-label="Scorte disponibili">
    {materials.map(k=>{
     const Icon=stockIcons[k],cap=capOf(game,k);
-    return <button key={k} type="button" aria-pressed={key===k} data-testid={"stock-"+k} onClick={()=>{choose(k);setDesired(1);}}>
+    return <button key={k} type="button" aria-pressed={key===k} data-testid={"stock-"+k} onClick={()=>{choose(k);setDesired(null);}}>
       <Icon aria-hidden size={21}/>{MAT_LABEL[k]}<strong>{cold&&cap===0?game[k]+" in scorta · 0 posti attivi":game[k]+" / "+cap}</strong>
       <meter aria-label={MAT_LABEL[k]} value={Math.min(cap,game[k])} max={Math.max(1,cap)}/>
     </button>;
    })}
   </div>
-  {cold&&<ColdStatus game={game} room={room} visit={visit}/>}
+  {line&&requested&&<button type="button" className="stock-return" data-testid="stock-return" data-ready={!requested.need} onClick={()=>visit(line.id)}>
+    <span><strong>{campusRoomName(game,line)} · Lotto {lot?.lot}</strong>
+    <small>{MAT_LABEL[key]} · {requested.stock}/{requested.required} {requested.need?"· Mancano "+requested.need:"· Disponibili"}</small></span>
+    <b>Apri ›</b>
+  </button>}
   {reserved>0&&<div data-testid="stock-reservations" className="stock-reservations" data-risk={clash}>
     <strong>Spazio per gli arrivi</strong>
     {arrivals.map(a=><small key={a.due}>Sett. {a.due} · +{a.units} {MAT_LABEL[key]} · {money(a.cost)}</small>)}
@@ -61,9 +70,10 @@ function Stock({game,room,apply,visit,initialStock}:Props){
     <button type="button" className="course-enrol" data-testid="stock-buy" disabled={game.cash<cost}
      onClick={()=>confirm({title:"Acquistare "+MAT_LABEL[key]+"?",amount:cost,balance:game.cash-cost,purchase:true,icon:"campus",action:"Acquista",
       detail:"Consegna immediata · "+game[key]+" → "+(game[key]+units)+" su "+capOf(game,key)+"."+(clash?" "+risk:""),
-      commit:()=>apply(orderMat(game,key,units))})}>Subito · {money(cost)}</button>
+      commit:()=>{const next=orderMat(game,key,units);if(typeof next!=="string")setDesired(null);apply(next);}})}>Subito · {money(cost)}</button>
    </div>:<p className="course-warning">{cold&&capOf(game,key)===0?"Serve un Freezer alimentato":space===0?"Capacità esaurita":"Scorte oltre la capacità"} · {MAT_LABEL[key]}</p>}
   {units>0&&game.cash<cost&&<p className="course-warning">Mancano {money(cost-game.cash)} per l’acquisto.</p>}
+  {cold&&<ColdStatus game={game} room={room} visit={visit}/>}
   <button type="button" role="switch" className="stock-auto" data-testid="stock-auto" aria-checked={game.autoBuy} onClick={()=>apply(setAutoBuy(game,!game.autoBuy))}>
     <span>Riordino automatico<small>Per tutto il campus</small></span><b>{game.autoBuy?"Attivo":"Spento"}</b><i aria-hidden/>
   </button>
@@ -97,7 +107,7 @@ function GridSupply({game,room,apply,visit}:Props){
    const item=game.rooms.find(r=>r.id===hit.roomId)?.slots[hit.index]?.item;
    return name(hit.roomId)+(item?" · "+gearDef(item.defId).name:"");
  });
- const now=off(power);
+ const now=off(power),coverage=gridCoverage(game,power);
  const scheme=roomDecorState(game,room).decor.includes("schema-utenze");
  const [expanded,setExpanded]=useState(false);
  const [selected,setSelected]=useState<string|null>(null);
@@ -107,8 +117,8 @@ function GridSupply({game,room,apply,visit}:Props){
   <section className="campus-course ops-module" data-testid="power-grid">
    <ServiceTitle symbol="energy" title="Rete campus" status={now.length?now.length===1?"1 spenta":now.length+" spente":"In equilibrio"}/>
    <div className="ops-values"><span>Domanda<b>{power.demand} kW</b></span><span>Produzione<b>{power.supply} kW</b></span></div>
-   <meter value={Math.min(power.supply,power.demand)} max={Math.max(1,power.demand,power.supply)} aria-label="Domanda coperta dalla rete"/>
-   {power.reserveUsed?<small>Riserva in uso · {power.reserveUsed} kW</small>:null}
+   <meter value={coverage.served} max={Math.max(1,power.demand)} aria-label="Domanda coperta da rete e riserva"/>
+   {coverage.reserve>0&&<small>Riserva in uso · {coverage.reserve} kW</small>}
    {now.length>0&&<p className="course-warning">Spente ora · {now.join(", ")}</p>}
    {scheme&&<small>Schema utenze · prima esclusa {now[0]??"nessuna"}</small>}
    {panel?<details data-testid="power-priorities" onToggle={e=>setExpanded(e.currentTarget.open)}>
