@@ -37,7 +37,7 @@ import "./atelier/roomDossier.css";
 import {PersonnelPortrait,ROLE_INK} from "./atelier/PersonnelPortrait";
 import { type StaffAttire } from "@/tycoon/art/staffAttire";
 import { AtelierCommand, AtelierIcon, AtelierReadout } from "./atelier/Atelier";
-import { CampusFeedback, type CampusEvent, type CampusEventKind } from "./atelier/CampusFeedback";
+import { CampusFeedback, CampusNews, useCampusFeed, type CampusEvent, type CampusEventKind } from "./atelier/CampusFeedback";
 import { AtelierWorkspace } from "./atelier/AtelierWorkspace";
 import { AtelierCommandDeck } from "./atelier/AtelierCommandDeck";
 import { GearBrowser } from "./AureliaCatalog";
@@ -323,11 +323,13 @@ export function AureliaGame() {
   },[roomId,tab,serviceEntry]);
   const placementMode=tab==="map"&&Boolean(slotRoom&&(activeEquipmentMove||activeDecorMove||activeResize));
   const movingRoom=movingRoomId?game?.rooms.find(r=>r.id===movingRoomId)??null:null;
-  const [toast, setToast] = useState<CampusEvent | null>(null);
-  const feedbackSequence=useRef(0);
+  const feed=useCampusFeed();
+  const toast=feed.notice;
+  const growthTarget=useRef<HTMLElement>(null);
+  const focusGrowth=useRef(false);
   const [audio,setAudio]=useState<AudioSettings>(readAudioSettings);
   function changeAudio(next:AudioSettings){unlockAudio();setAudio(next);setAudioSettings(next);}
-  function notify(message:string,tone:CampusEvent["tone"]="info",kind:CampusEventKind=tone==="warning"?"warning":"general",detail?:string,milestone?:CampusEvent["milestone"]){setToast({id:++feedbackSequence.current,message,tone,kind,detail,milestone});if(tone==="warning")soundWarning();}
+  function notify(message:string,tone:CampusEvent["tone"]="info",kind:CampusEventKind=tone==="warning"?"warning":"general",detail?:string,milestone?:CampusEvent["milestone"]){feed.post({week:gameRef.current?.week??0,message,tone,kind,detail,milestone});if(tone==="warning")soundWarning();}
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<1 | 2 | 4>(1);
   const [indication, setIndication] = useState(INDICATIONS[0]!);
@@ -385,7 +387,13 @@ export function AureliaGame() {
     setBooted(true);
   }, []);
 
-  useEffect(()=>{if(!game)setToast(null);},[!!game]);
+  useLayoutEffect(()=>{
+    if(showGuide&&focusGrowth.current){
+      focusGrowth.current=false;
+      growthTarget.current?.focus({preventScroll:true});
+      growthTarget.current?.scrollIntoView({block:"start"});
+    }
+  });
 
   useEffect(()=>{
     if(!game){deliveryCursor.current=null;return;}
@@ -404,7 +412,7 @@ export function AureliaGame() {
     const milestone=firstDeliveryMilestone(previous,game);
     if(milestone)soundMilestone();
     notify(deliveries.length===1?"Lotto consegnato":deliveries.length+" lotti consegnati","success","delivery",receipt||undefined,milestone??undefined);
-  },[game?.week,game?.stats.batches]);
+  },[screen,game?.week,game?.stats.batches]);
 
   const decisionCursor=useRef<string|null|undefined>(undefined);
   useEffect(()=>{
@@ -413,7 +421,7 @@ export function AureliaGame() {
     if(decisionCursor.current===undefined){decisionCursor.current=id;return;}
     if(id&&id!==decisionCursor.current)soundDecision();
     decisionCursor.current=id;
-  },[!!game,game?.pendingDecision?.id]);
+  },[screen,!!game,game?.pendingDecision?.id]);
 
   const partnershipCursor=useRef<string|null|undefined>(undefined);
   useEffect(()=>{
@@ -425,19 +433,19 @@ export function AureliaGame() {
       notify("Partnership completata!","success","general",game.partnership?.clientName);
     }
     partnershipCursor.current=status;
-  },[!!game,game?.partnership?.status]);
+  },[screen,!!game,game?.partnership?.status]);
 
   const tickerCursor=useRef<string|null|undefined>(undefined);
   useEffect(()=>{
     if(!game){tickerCursor.current=undefined;return;}
     const key=game.campusTicker?`${game.campusTicker.week}:${game.campusTicker.text}`:null;
     if(tickerCursor.current===undefined){tickerCursor.current=key;return;}
-    if(key&&key!==tickerCursor.current&&game.campusTicker&&!game.pendingDecision&&!toast){
+    if(key&&key!==tickerCursor.current&&game.campusTicker){
       const tone=game.campusTicker.tone==="bad"?"warning":game.campusTicker.tone==="good"?"success":"info";
-      notify(game.campusTicker.text,tone,"general");
+      feed.post({week:game.campusTicker.week,message:game.campusTicker.text,tone,kind:"radio"});
     }
     tickerCursor.current=key;
-  },[!!game,game?.campusTicker?.week,game?.campusTicker?.text]);
+  },[screen,!!game,game?.campusTicker?.week,game?.campusTicker?.text]);
 
   // Keyboard shortcuts (Space = play/pause, 1/2/4 = speed)
   useEffect(() => {
@@ -486,7 +494,7 @@ export function AureliaGame() {
   const simulationBlocked=!canAdvance(game);
   useEffect(()=>{
     const musicActive=screen==="play"&&!!game;
-    const ambientActive=musicActive&&playing&&!simulationBlocked&&tab==="map";
+    const ambientActive=musicActive&&!feed.open&&playing&&!simulationBlocked&&tab==="map";
     const working=ambientActive&&game?game.rooms.filter(r=>roomActivity(game,r)?.crewWorking).length:0;
     const workload=working?Math.min(1,.22+working*.16):.1;
     const sync=()=>{
@@ -497,7 +505,7 @@ export function AureliaGame() {
     sync();
     document.addEventListener("visibilitychange",sync);
     return ()=>{document.removeEventListener("visibilitychange",sync);setCampusAmbience(false,0);setCampusMusicActive(false);};
-  },[screen,game,playing,simulationBlocked,tab]);
+  },[screen,game,playing,simulationBlocked,tab,feed.open]);
   useEffect(()=>()=>releaseCampusAudio(),[]);
   useEffect(()=>{
     const onVisibility=()=>{if(document.hidden)setPlaying(false);};
@@ -508,7 +516,7 @@ export function AureliaGame() {
     if(simulationBlocked&&playing)setPlaying(false);
   },[simulationBlocked,playing]);
   useEffect(() => {
-    if (choice || directory || !booted || screen!=="play" || !playing || simulationBlocked || activeResize || !game || document.hidden) return;
+    if (choice || directory || feed.open || !booted || screen!=="play" || !playing || simulationBlocked || activeResize || !game || document.hidden) return;
     const timer=window.setTimeout(()=>{
       const previous=gameRef.current;
       if(document.hidden||!canAdvance(previous)){setPlaying(false);return;}
@@ -521,9 +529,14 @@ export function AureliaGame() {
       blip(460);
     },weekDurationMs(speed));
     return ()=>window.clearTimeout(timer);
-  },[choice,directory,booted,screen,playing,speed,game?.week,simulationBlocked,!!activeResize]);
+  },[choice,directory,feed.open,booted,screen,playing,speed,game?.week,simulationBlocked,!!activeResize]);
 
   function resetUiSelection() {
+    feed.reset();
+    deliveryCursor.current=null;
+    tickerCursor.current=partnershipCursor.current=decisionCursor.current=undefined;
+    outcomeCursor.current=null;
+    setOutcomes([]);
     squad.current=freshSquad();
     setPlaying(false);
     setSpeed(1);
@@ -699,7 +712,14 @@ export function AureliaGame() {
   const introMask=introObjectiveMask(game);
   const guideSite=!game.guideHidden&&nextHint.cell&&nextHint.suggestedRoom?{...nextHint.cell,type:nextHint.suggestedRoom}:null;
   const upgrades=introUpgrades(game);
-  const running=playing&&!simulationBlocked&&!activeResize&&!choice&&!directory;
+  const running=playing&&!simulationBlocked&&!activeResize&&!choice&&!directory&&!feed.open;
+  const openGrowth=!game.guideHidden&&upgrades.length>0?()=>{
+    if(toast?.milestone)feed.dismiss(toast.id);
+    feed.close();
+    setPlaying(false);
+    setMovingRoomId(null);setCell(null);setRoomId(null);setStaffId(null);
+    setTab("map");focusGrowth.current=true;setShowGuide(true);
+  }:undefined;
   const lastNet = game.lastWeekSummary?.net ?? 0;
   const guideControl=<AtelierCommand glyph="info" iconOnly aria-label="Guida e risorse" aria-expanded={showGuide} className="shrink-0" onClick={()=>setShowGuide(v=>{if(v)setGlossaryTerm(null);return !v;})}/>;
   const objective=(<div className="aurelia-objective flex shrink-0 items-center gap-2 border-b border-line bg-paper px-3 py-1.5 text-xs" data-tone={nextHint.tone}>
@@ -710,7 +730,7 @@ export function AureliaGame() {
         </div>
         <AtelierCommand data-testid="campus-next-action" variant="primary" className="shrink-0" onClick={()=>{
           setMovingRoomId(null);setCell(null);setRoomId(nextHint.staffRoomId??null);setStaffRoomId(nextHint.staffRoomId??null);setTab(nextHint.tab);setShowGuide(false);
-          if(nextHint.intent==="upgrade"){setPlaying(false);setShowGuide(true);return;}
+          if(nextHint.intent==="upgrade"){setPlaying(false);focusGrowth.current=true;setShowGuide(true);return;}
           if(nextHint.intent==="play"){if(canAdvance(gameRef.current))setPlaying(true);return;}
           if(nextHint.roomId)setRoomId(nextHint.roomId);
           else if(nextHint.cell)setCell(nextHint.cell);
@@ -726,7 +746,8 @@ export function AureliaGame() {
         setRoomReturnTab(null);setEquipmentPreview(null);setRoomId(id);setServiceEntry(id);
       }}/>}
       {choice&&<CampusConfirm choice={choice} close={()=>requestChoice(null)}/>}
-      <AtelierCommandDeck company={game.name} chapter={game.chapter} year={yearOf(game.week)} week={game.week}
+      {feed.open&&<CampusNews items={feed.items} log={game.log} close={feed.close} onGrowth={openGrowth}/>}
+      <AtelierCommandDeck onNews={feed.show} unread={feed.unread} company={game.name} chapter={game.chapter} year={yearOf(game.week)} week={game.week}
         cash={euro(game.cash)} net={(lastNet>=0?"+":"")+euro(lastNet)} negative={lastNet<0}
         running={running} blocked={simulationBlocked} speed={speed} science={Math.floor(game.science)}
         api={`${game.api}/${capOf(game,"api")}`} energy={`${power?.demand??0}/${power?.supply??0}`} energyWarning={(power?.off.length??0)>0}
@@ -903,6 +924,7 @@ export function AureliaGame() {
         {showGuide && (
           <section data-testid="campus-guide" aria-label="Guida e risorse" className="aurelia-guide absolute top-2 right-3 left-3 z-30 ml-auto max-w-xs max-h-[85%] overflow-y-auto rounded-2xl bg-card p-3 text-ink shadow-lg border border-line">
             <div className="aurelia-guide-head flex justify-between items-center"><CampusBadge name="campus"/><h2>Guida e risorse</h2><AtelierCommand variant="deck" iconOnly glyph="close" aria-label="Chiudi guida" onClick={()=>{setShowGuide(false);setGlossaryTerm(null);}}/></div>
+            <AtelierCommand glyph="clock" className="mb-2 w-full" data-testid="guide-news" onClick={feed.show}>Radio campus{feed.unread>0?" · "+feed.unread:""}</AtelierCommand>
             <div className="aurelia-guide-resources" data-testid="guide-resources">
               <AtelierReadout label="API" value={`${game.api}/${capOf(game,"api")}`}><AtelierIcon name="reactor"/></AtelierReadout><AtelierReadout label="Solvente" value={`${game.solvent}/${capOf(game,"solvent")}`}><AtelierIcon name="research"/></AtelierReadout>
               <AtelierReadout label="Conoscenza" value={Math.floor(game.science)}><AtelierIcon name="tech"/></AtelierReadout><AtelierReadout label="Energia" value={`${power?.demand??0}/${power?.supply??0} kW`}><AtelierIcon name="utilities"/></AtelierReadout>
@@ -915,30 +937,29 @@ export function AureliaGame() {
               <AtelierCommand data-testid="guide-visibility" className="mt-2 w-full" onClick={()=>{apply(setGuideHidden(game,!game.guideHidden));setShowGuide(false);}}>{game.guideHidden?"Mostra suggerimenti":"Gioca senza suggerimenti"}</AtelierCommand>
               <p className="mt-1 text-xs text-mist">Gli avvisi importanti restano visibili.</p>
             </div>
-            {upgrades.length>0&&<div data-testid="first-improvements" className="mt-3 grid gap-2 border-t border-line pt-3">
+            {upgrades.length>0&&<section tabIndex={-1} ref={growthTarget} aria-label="Investi nella crescita" data-testid="first-improvements" className="news-invest">
               <h3 className="font-display text-lg">Investi nella crescita</h3>
-              <p className="text-xs text-mist">Due miglioramenti facoltativi. Scegli quello più utile per il prossimo ordine.</p>
+              <p className="text-xs text-mist">Scegli un potenziamento per il prossimo ordine.</p>
               {upgrades.map(choice=><button key={choice.id} data-testid={`first-upgrade-${choice.id}`} type="button" disabled={!!choice.blocked} className="rounded-xl border border-line bg-paper p-3 text-left disabled:opacity-60 hover:border-teal" onClick={()=>{
                 const next=buyIntroUpgrade(game,choice.id);apply(next);
                 if(typeof next!=="string"){soundLevelUp();setShowGuide(false);setCell(null);setRoomId(choice.roomId);setTab("map");notify("Miglioramento installato: "+choice.title,"success","equipment");}
               }}>
-                <span className="flex items-center justify-between gap-2 font-semibold"><span>{choice.title}</span><span>{euro(choice.cost)}</span></span>
+                <span className="news-invest-title"><AtelierIcon name={choice.id==="speed"?"filter":"quality"}/><span>{choice.title}</span><b>{euro(choice.cost)}</b></span>
                 <span className="mt-1 block text-sm text-mist">{choice.description}</span>
                 {choice.blocked&&<span className="block text-xs text-amber">{choice.blocked}</span>}
               </button>)}
-            </div>}
+            </section>}
             <CampusGlossaryTrigger onOpen={() => openGlossary()} />
             {game.campusTicker&&<aside data-testid="campus-ticker" data-tone={game.campusTicker.tone} className="aurelia-campus-ticker"><small>Radio campus · Sett. {game.campusTicker.week}</small><p>{game.campusTicker.text}</p></aside>}
             <section data-testid="audio-settings" className="aurelia-audio-settings"><h3>Audio del campus</h3><div className="aurelia-audio-buttons"><AtelierCommand aria-pressed={audio.muted} onClick={()=>changeAudio({...audio,muted:!audio.muted})}>{audio.muted?"Audio disattivato":"Audio attivo"}</AtelierCommand><AtelierCommand aria-pressed={audio.ambient} onClick={()=>changeAudio({...audio,ambient:!audio.ambient})}>Ambiente {audio.ambient?"attivo":"disattivato"}</AtelierCommand><AtelierCommand aria-pressed={audio.music} onClick={()=>changeAudio({...audio,music:!audio.music})}>Musica {audio.music?"attiva":"disattivata"}</AtelierCommand></div><label>Volume <strong>{Math.round(audio.volume*100)}%</strong><input type="range" min="0" max="100" step="5" aria-label="Volume audio" value={Math.round(audio.volume*100)} onChange={e=>changeAudio({...audio,volume:Number(e.target.value)/100})}/></label></section>
             <AtelierCommand data-testid="return-to-menu" className="mt-2 w-full" onClick={returnToMenu}>Torna al menù principale</AtelierCommand>
-            {game.log.length>0&&<p className="mt-2 text-xs text-mist">Ultima notizia: {game.log[0]?.text}</p>}
           </section>
         )}
 
         {glossaryNode}
 
-        {toast ? <CampusFeedback key={toast.id} event={toast} onDismiss={()=>setToast(current=>current?.id===toast.id?null:current)}
-          onGrowth={toast.milestone&&!game.guideHidden&&upgrades.some(c=>!c.blocked)?()=>{setToast(current=>current?.id===toast.id?null:current);setMovingRoomId(null);setCell(null);setRoomId(null);setStaffId(null);setTab("map");setShowGuide(true);}:undefined}/> : null}
+        {toast&&!choice&&!directory&&!feed.open&&!glossaryOpen&&!game.pendingDecision&&!game.distress?.bankrupt&&(!showGuide||toast.milestone)&&
+          <CampusFeedback key={toast.id} event={toast} onDismiss={()=>feed.dismiss(toast.id)} onGrowth={openGrowth}/>}
         {waiting && playing ? <p className="absolute top-16 right-16 left-3 rounded-xl bg-amber px-3 py-2 text-sm text-ink">{waiting.code} aspetta una decisione. Pausa.</p> : null}
 
         {tab === "map" && cell ? (

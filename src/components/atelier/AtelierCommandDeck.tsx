@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Pause, Play, SkipForward } from "lucide-react";
+import { Radio, ChevronDown, Pause, Play, SkipForward } from "lucide-react";
 import { AtelierCommand, AtelierIcon } from "./Atelier";
 import { GAME_TITLE } from "@/tycoon/brand";
 import { brandAsset } from "./BrandLogo";
@@ -7,7 +7,7 @@ import { brandAsset } from "./BrandLogo";
 type Props={
  company:string;chapter:string;year:number;week:number;cash:string;net:string;negative:boolean;
  running:boolean;blocked:boolean;speed:1|2|4;science:number;api:string;energy:string;energyWarning:boolean;
- onFinance:()=>void;onStep:()=>void;onPlay:()=>void;onSpeed:()=>void;
+ unread:number;onNews:()=>void;onFinance:()=>void;onStep:()=>void;onPlay:()=>void;onSpeed:()=>void;
 };
 export function AtelierCommandDeck(p:Props){
  const status=p.blocked?"BLOCCATA":p.running?"IN CORSO":"IN PAUSA";
@@ -25,13 +25,17 @@ export function AtelierCommandDeck(p:Props){
  return <header data-resources-open={resourcesOpen} className="aurelia-header atelier-deck hud safe-top z-20" data-running={p.running} data-testid="atelier-command-deck" data-simulation={p.blocked?"blocked":p.running?"running":"paused"}>
   <div className="aurelia-identity atelier-deck-identity">
    <div className="aurelia-crest"><img src={brandAsset("emblem.svg")} alt={GAME_TITLE} width={44} height={44}/></div>
-   <div className="atelier-company"><p className="aurelia-chapter">{p.chapter}</p><strong title={p.company}>{p.company}</strong><p className="aurelia-year">Anno {p.year}</p><span className="atelier-resource-hint" data-warning={p.energyWarning}>Risorse <ChevronDown size={11}/></span></div>
+   <div className="atelier-company"><p className="aurelia-chapter">{p.chapter}</p><strong title={p.company}>{p.company}</strong><p className="aurelia-year">Anno {p.year}</p><span className="atelier-resource-hint" data-warning={p.energyWarning} data-news={p.unread>0}>Risorse <ChevronDown size={11}/></span></div>
    <button ref={toggle} type="button" className="atelier-resource-toggle" data-testid="deck-resource-toggle" aria-label="Risorse operative del campus" aria-expanded={resourcesOpen} aria-controls="aurelia-deck-resources" onClick={()=>setResourcesOpen(v=>!v)}/>
   </div>
   <div ref={panel} id="aurelia-deck-resources" data-testid="deck-resources" className="atelier-deck-resources" role="region" aria-label="Risorse operative">
    <div data-resource="api"><AtelierIcon name="warehouse"/><div><span>API</span><strong>{p.api}</strong></div></div>
    <div data-resource="science"><AtelierIcon name="research"/><div><span>Conoscenza</span><strong>{p.science}</strong></div></div>
    <div data-resource="power" data-warning={p.energyWarning}><AtelierIcon name="utilities"/><div><span>Energia · kW</span><strong>{p.energy}</strong></div></div>
+   <button className="news-open" type="button" aria-label="Radio campus" data-testid="deck-news" title="Radio campus" aria-haspopup="dialog"
+    onClick={()=>{if(resourcesOpen)toggle.current?.focus();setResourcesOpen(false);p.onNews();}}>
+     <Radio/><span>Radio campus</span>{p.unread>0&&<b>{p.unread}</b>}
+   </button>
   </div>
   <div className="aurelia-command atelier-deck-controls">
    <button type="button" className="cash aurelia-cash atelier-cash" aria-label="Apri bilancio" onClick={p.onFinance} title="Apri Bilancio & Finanza Industriale">

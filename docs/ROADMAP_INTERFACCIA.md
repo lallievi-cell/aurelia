@@ -168,12 +168,24 @@ Le immagini sono catture Chromium di partite predisposte durante lo sviluppo. I 
 
 Le immagini sono catture della build locale a 320 px. Per verificare il saldo esatto, il test paid parte con 50.000 € e conferma un intervento dello stesso importo. Il test legacy parte con 12.900 € e una vecchia decisione da almeno 15.000 €. Il test replace accetta la sostituzione solo in un contesto Chromium temporaneo. Il test closure la annulla e torna al menù.
 
-## UI3.8 · Verifiche ancora aperte prima di UI4
+## UI3.8 · Prima consegna e Radio campus
+
+La prima consegna guidata conserva la precedenza sugli avvisi brevi e aspetta eventuali decisioni obbligatorie. Chiudendo si torna alla scheda sottostante. La scorciatoia per la crescita apre le opzioni senza comprare. Radio campus raccoglie gli ultimi 20 avvisi della sessione e il diario già salvato. Nessuna migrazione o modifica alle condizioni di pagamento. Il diario conserva fino alle 40 voci prodotte dal motore. Aprire Radio campus mette in pausa lo scorrimento delle settimane e azzera il contatore degli avvisi. Uscendo si riprende il ritmo precedente. La scelta di esaminare i potenziamenti mantiene la pausa.
+
+| Prova | Risultato atteso | Cattura locale |
+| --- | --- | --- |
+| Staff a 320 px, consegna insieme a una notizia, rotazione a 667 × 375 e ritorno | Il traguardo resta leggibile. Esc torna al profilo. La ricevuta si ritrova da Risorse e apre i potenziamenti senza addebiti | [Prima consegna e crescita](art/campus-staff/prima-consegna.webp) |
+| Notizie dalla barra Risorse e da Guida e risorse dopo la ricarica | Si distinguono gli avvisi di sessione e il diario dell’azienda. Nessun traguardo ripetuto | [Radio campus e diario](art/campus-staff/radio-campus.webp) |
+| Vecchio contratto con saldo differito a 390 px | Il saldo ancora da ricevere viene distinto dal denaro incassato. La scorciatoia apre le opzioni e lascia invariata la cassa | [Saldo differito](art/campus-staff/saldo-differito.webp) |
+
+Per ripetere sulla build Pages locale usare `AURELIA_TEST_URL` con `node scripts/campus-news.mjs test-results/news 320 staff`, poi `390 terms` e `1120 quiet` come ultimi due argomenti. La settimana 10 produce sia la consegna che la notizia. Il caso quiet verifica la consegna senza certificato con i suggerimenti disattivati.
+
+## UI3.9 · Verifiche ancora aperte prima di UI4
 
 - Campus e mappa. Provare la demolizione durante un’attività bloccante, i percorsi alternativi della linea e le porte con molti accessi.
 - Stanze. Verificare la catena del freddo senza energia, un’interruzione con più utenze spente, lo scarico prenotato con poco spazio e i rifornimenti nei reparti avanzati. Controllare nelle schede Info i casi con più linee e scorte insufficienti.
 - Personale. Provare il diario senza un rapporto recente, più stanze dello stesso tipo e il ritorno dal colloquio mirato. Verificare tastiera e nomi lunghi su telefono reale.
-- Finestre condivise. Provare notizie, avanzamento, messaggi di prima consegna e notifiche contemporanee a una scheda aperta. Verificare anche più eventi a esito incerto e il ritorno alla partita dopo il cambio di orientamento. Su telefono fisico provare tastiera e margini del sistema nelle due orientazioni. Nessun input deve raggiungere la mappa attraverso una finestra modale. Ogni azione critica richiede bersaglio raggiungibile, conseguenza esplicita, conferma e prova con saldo reale.
+- Finestre condivise. Provare una decisione obbligatoria contemporanea alla prima consegna, lo scorrimento automatico a 4× prima e dopo Radio campus e più eventi a esito incerto. Su telefono fisico provare tastiera e margini del sistema nelle due orientazioni. Nessun input deve raggiungere la mappa attraverso una finestra modale. Ogni azione critica richiede bersaglio raggiungibile, conseguenza esplicita, conferma e prova con saldo reale.
 
 ## Interventi successivi proposti
 
