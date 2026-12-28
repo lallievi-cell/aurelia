@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useMemo,useState } from "react";
 import { setRoomDoor,type Game,type Room } from "@/tycoon/model";
 import { campusNavigation,doorCandidates,doorPreferenceOf,doorRoute,cellKey,type DoorPreference,type Door } from "@/tycoon/engine/navigation";
 import { DoorOpen, Route, RotateCcw, Check } from "lucide-react";
+import {hasLineRoutes,lineRoutes} from "@/tycoon/engine/lineRoutes";
 import "./roomDoorEditor.css";
 
 const sideName={N:"Nord",E:"Est",S:"Sud",W:"Ovest"} as const;
@@ -27,6 +28,19 @@ export function RoomDoorEditor({game,room,apply}:{game:Game;room:Room;apply:(g:G
  const delta=current!==null&&steps!==null?steps-current:null;
  const different=chosen&&key(chosen.pref)!==activeKey;
  const canPin=chosen&&(!preference||key(preference)!==key(chosen.pref));
+ const routing=useMemo(()=>{
+  if(!selected||!hasLineRoutes(game,room))return null;
+  const pref=options.find(o=>key(o.pref)===selected)?.pref;
+  if(!pref)return null;
+  const next=setRoomDoor(game,room.id,pref);
+  if(typeof next==="string")return next;
+  const before=lineRoutes(game,room)?.routes??[];
+  const after=lineRoutes(next,next.rooms.find(r=>r.id===room.id)!)?.routes??[];
+  return Array.from(new Set([...before,...after].map(r=>r.otherId))).map(id=>{
+   const from=before.find(r=>r.otherId===id),to=after.find(r=>r.otherId===id);
+   return {id,name:(from??to)!.name,from:from?from.cells.length-1:null,to:to?to.cells.length-1:null};
+  });
+ },[game,room,selected]);
  const unit=40,margin=22,w=room.w*unit,h=room.h*unit;
  const label=(p:DoorPreference)=>sideName[p.side]+" "+(p.offset+1);
  const select=(pref:DoorPreference)=>setSelected(key(pref));
@@ -72,9 +86,17 @@ export function RoomDoorEditor({game,room,apply}:{game:Game;room:Room;apply:(g:G
    </button>)}
   </div></>:<p role="status">Nessun ingresso collegato. Costruisci prima un corridoio.</p>}
   {fallback&&<p role="status">La porta scelta non è raggiungibile. Il campus cerca un accesso alternativo.</p>}
+  {typeof routing==="string"?<p className="course-warning" role="status">{routing}</p>:
+   different&&routing&&routing.length>0&&<div className="door-impact" role="status" data-testid="door-impact">
+    <strong>{label(chosen.pref)} · passi sulla mappa</strong>
+    {routing.map(({id,name,from,to})=><div key={id} data-testid={"door-impact-"+id}
+      data-delta={from===null||to===null?"swap":to===from?"same":to<from?"shorter":"longer"}>
+      <span>{name}</span><b>{from??"—"} → {to??"—"}</b>
+    </div>)}
+   </div>}
   <div className="door-save">
    {preference&&<button type="button" data-testid="reset-room-door" onClick={()=>save(null)}><RotateCcw size={16} aria-hidden/>Automatico</button>}
-   {options.length>0&&<button type="button" data-testid="confirm-room-door" disabled={!canPin} onClick={()=>chosen&&save(chosen.pref)}>
+   {options.length>0&&<button type="button" data-testid="confirm-room-door" disabled={!canPin||typeof routing==="string"} onClick={()=>chosen&&save(chosen.pref)}>
     {canPin?"Conferma · "+label(chosen.pref):chosen?"Ingresso scelto":"Scegli una porta"}
    </button>}
   </div>

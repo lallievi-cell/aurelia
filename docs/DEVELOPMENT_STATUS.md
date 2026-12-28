@@ -1,3 +1,13 @@
+## 2026-12-28 — UI3.10 · Rifornimenti e percorsi delle linee
+
+Base 39b4d4f. [UI3.9 #253, build e deploy riusciti](https://github.com/lallievi-cell/aurelia/actions/runs/52371356906). [PR ui/campus-rifornimenti-percorsi](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Fcampus-rifornimenti-percorsi). Alla ripresa controllare prima il run [Pages su main](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml) relativo al merge e le PR aperte.
+
+- [Roadmap e comandi di prova](ROADMAP_INTERFACCIA.md#ui310--rifornimenti-e-percorsi-delle-linee) · [Scorte](art/campus-staff/rifornimenti-gmp.webp) · [Ingresso](art/campus-staff/ingressi-gmp.webp) · [Mappa](art/campus-staff/tratte-gmp.webp).
+- In src/tycoon/engine, lineSupplies.ts e roomDiagnostics.ts ricavano il lotto da rifornire, saltano i materiali già prelevati e indirizzano al deposito per quel materiale. In src/components, AureliaGame.tsx e atelier/RoomSupplyPanel.tsx mostrano in Info fabbisogno, carenze e linee servite. RoomOperations.tsx riceve una preselezione singola. Restano le conferme esistenti, i prezzi del motore e lo stesso formato dei salvataggi.
+- RoomDoorEditor.tsx simula la porta su una copia prima di confermare. LineRoutesCard.tsx consente lo scorrimento tra tratte con gesto o pulsanti e il ritorno a Info. Stili in lineLogistics.css.
+- Passati 490 test in scripts/aurelia-engine.test.mjs, ingombri di 99 tipi e 136 varianti, TypeScript, build dev e Pages locali. In Chromium scripts/campus-flow.mjs ha verificato il rifornimento GMP con due linee, annullamento, addebito e sblocco a 320 × 680 e 667 × 375. Ingressi, tratte e ricarica del salvataggio provati a 320 px. Suite browser completa affidata alla CI. Resta la prova su telefono fisico.
+- **UI3.11 prima di UI4**. Ripartire da Staff con diario senza rapporto recente, destinazioni omonime e rientro dal colloquio mirato. Verificare nomi lunghi e tastiera. Restano anche i casi Campus e finestre condivise in roadmap. Blender in pausa.
+
 ## 2026-12-28 — UI3.9 · Blackout, arrivi e smontaggio
 
 Base 8d6d888. [UI3.8 #252, build e deploy riusciti](https://github.com/lallievi-cell/aurelia/actions/runs/52326514919). [PR ui/campus-rete-arrivi](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Fcampus-rete-arrivi). Alla ripresa verificare [Pages su main](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml) e le PR aperte.

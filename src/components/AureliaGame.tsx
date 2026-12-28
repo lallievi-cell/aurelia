@@ -1,3 +1,4 @@
+import type { StockRequest } from "@/tycoon/engine/lineSupplies";
 import {CampusDistress} from "./atelier/CampusDistress";
 import {exactPay,OfficeLimit,useHireOffer} from "./atelier/StaffDecisions";
 import { ServiceTitle } from "./atelier/ServiceTitle";
@@ -317,10 +318,11 @@ export function AureliaGame() {
     setRoomReturnTab("layout");
     setRoomId(id);
   };
+  const [stockEntry,setStockEntry]=useState<StockRequest>();
   const [serviceEntry,setServiceEntry]=useState<string|null>(null);
   useEffect(()=>{
     if(tab!=="map"||!roomId)setRoomReturnTab(null);
-    if(serviceEntry)setServiceEntry(null);
+    if(serviceEntry){setServiceEntry(null);setStockEntry(undefined);}
   },[roomId,tab,serviceEntry]);
   const placementMode=tab==="map"&&Boolean(slotRoom&&(activeEquipmentMove||activeDecorMove||activeResize));
   const movingRoom=movingRoomId?game?.rooms.find(r=>r.id===movingRoomId)??null:null;
@@ -344,6 +346,9 @@ export function AureliaGame() {
   const staffTrace=journey?.trace?.id===journeyId?journey.trace:null;
   useEffect(()=>{if(journeyId&&!staffTrace)setJourneyId(null);},[journeyId,staffTrace]);
   const [routeLine,setRouteLine]=useState<string|null>(null);
+  const routeOrigin=useRef<"ops"|"info">("ops");
+  const returnFromRoutes=()=>{setRoomReturnTab(routeOrigin.current);setRouteLine(null);};
+  useEffect(()=>{if(roomReturnTab==="info")setRoomReturnTab(null);},[roomReturnTab]);
   const showingRoutes=!!routeLine&&routeLine===roomId&&tab==="map"&&!!slotRoom&&!cell;
   useEffect(()=>{if(routeLine&&!showingRoutes)setRouteLine(null);},[routeLine,showingRoutes]);
   const gameRef = useRef<Game | null>(null);
@@ -459,7 +464,7 @@ export function AureliaGame() {
         if(e.target instanceof HTMLElement&&(e.target.matches("input,textarea,select")||e.target.isContentEditable))return;
         if(showGuide){setShowGuide(false);setGlossaryTerm(null);e.preventDefault();return;}
         if(tab!=="map"){setTab("map");e.preventDefault();return;}
-        if(showingRoutes){setRouteLine(null);e.preventDefault();return;}
+        if(showingRoutes){returnFromRoutes();e.preventDefault();return;}
         if(activeEquipmentMove){setEquipmentMoveDraft(null);e.preventDefault();return;}
         if(activeDecorMove){setDecorMoveDraft(null);e.preventDefault();return;}
         if(activeResize){setResizeDraft(null);e.preventDefault();return;}
@@ -780,7 +785,7 @@ export function AureliaGame() {
               selectedRoomId={roomId}
               staffTrace={staffTrace}
               routeLine={showingRoutes?slotRoom:undefined}
-              onCloseRoutes={()=>setRouteLine(null)}
+              onCloseRoutes={returnFromRoutes}
               selectedStaffId={selectedMember?.id??null}
               onSelectedAttire={setSelectedAttire}
               onSelectStaff={id=>{if(!movingRoomId&&!placement)inspectStaff(id);}}
@@ -1010,7 +1015,7 @@ export function AureliaGame() {
           ) : (
             <Sheet
               key={room.id}
-              expanded={serviceEntry===room.id}
+              expanded={serviceEntry===room.id||roomReturnTab==="info"}
               title={roomDef(room.type).name}
               subtitle={`${room.w}×${room.h} · Livello ${room.level} · ${roomOnline(game, room) ? "Collegata" : "Scollegata"}`}
               onClose={() => setRoomId(null)}
@@ -1020,13 +1025,15 @@ export function AureliaGame() {
                 game={game}
                 id={room.id}
                 openService={serviceEntry===room.id}
+                initialStock={serviceEntry===room.id?stockEntry:undefined}
                 initialTab={roomReturnTab ?? undefined}
                 onGlossary={openGlossary}
-                onShowRoutes={hasLineRoutes(game,room)?()=>{
+                onShowRoutes={hasLineRoutes(game,room)?origin=>{
+                  routeOrigin.current=origin;
                   setSlotSelection(null);setEquipmentPreview(null);setRouteLine(room.id);
                 }:undefined}
                 onStaff={inspectStaff}
-                onDiagnosticNavigate={action=>{setSlotSelection(null);setEquipmentPreview(null);setStaffId(null);setCell(null);if(action.kind==="room"){setRoomReturnTab(null);setServiceEntry(action.roomId);setRoomId(action.roomId);setTab("map");}else{const target=action.tab==="team"&&room.type!=="hq"?room.id:null;setStaffRoomId(target);setRoomId(target);setTab(action.tab);}}}
+                onDiagnosticNavigate={action=>{setSlotSelection(null);setEquipmentPreview(null);setStaffId(null);setCell(null);if(action.kind==="room"){setRoomReturnTab(null);setStockEntry(action.stock);setServiceEntry(action.roomId);setRoomId(action.roomId);setTab("map");}else{const target=action.tab==="team"&&room.type!=="hq"?room.id:null;setStaffRoomId(target);setRoomId(target);setTab(action.tab);}}}
                 pick={activeSlot}
                 onEquipmentPreview={setEquipmentPreview}
                 equipmentMoveDraft={activeEquipmentMove}
@@ -1446,7 +1453,7 @@ function scrollToRoomSection(panel:HTMLElement,target:Element){
 }
 
 function RoomPanel({
-  openService,
+  openService,initialStock,
   game,
   id,
   apply,
@@ -1457,11 +1464,12 @@ function RoomPanel({
   game: Game;
   id: string;
   openService?:boolean;
+  initialStock?:StockRequest;
   initialTab?: RoomTabId;
   apply: (g: Game | string) => void;
   close: () => void;
   onStartMove?: (id: string) => void;
-  onShowRoutes?:()=>void;
+  onShowRoutes?:(origin:"ops"|"info")=>void;
   pick:number|null;onPick:(index:number|null)=>void;sceneFocus:{roomId:string;index:number}|null;
   onEquipmentPreview:(preview:EquipmentPreview|null)=>void;
   equipmentMoveDraft:EquipmentMoveDraft|null;
@@ -1488,7 +1496,10 @@ function RoomPanel({
     const body=panel?.closest(".aurelia-sheet-body");
     if(!body||!panel)return;
     body.scrollTop=0;
-    if(openService){
+    if(initialTab==="info"){
+      const supply=panel.querySelector('[data-testid="room-supply"]');
+      if(supply)scrollToRoomSection(panel,supply);
+    }else if(openService){
       const target=panel.querySelector(".aurelia-tab-panel > .campus-course, [data-testid=welfare-service], [data-testid=course-progress]");
       if(target)scrollToRoomSection(panel,target);
     }
@@ -1674,10 +1685,10 @@ function RoomPanel({
       {activeTab==="ops" && (
         <div className="aurelia-tab-panel grid gap-2.5" role="tabpanel" aria-label="Operativa">
           {!online&&<div data-testid="room-connection" className="aurelia-room-subcard text-sm">{connection?.length?<><p>Servono {connection.length} tratti di corridoio per raggiungere la direzione.</p><button data-testid="connect-room" type="button" disabled={game.cash<8000} className="aurelia-game-btn is-upgrade mt-2 w-full" onClick={()=>{const p=connection[0]!;apply(placeCorridor(game,p.c,p.r));}}>Costruisci prossimo tratto · 8.000 €</button></>:<p>Non c’è un percorso libero nel lotto. Ricolloca la stanza oppure libera spazio.</p>}</div>}
-          {onShowRoutes&&<AtelierCommand data-testid="show-line-routes" glyph="campus" className="min-h-11" onClick={onShowRoutes}>Percorsi sulla mappa</AtelierCommand>}
+          {onShowRoutes&&<AtelierCommand data-testid="show-line-routes" glyph="campus" className="min-h-11" onClick={()=>onShowRoutes("ops")}>Percorsi sulla mappa</AtelierCommand>}
           {room.type==="classroom"&&<Classroom key={id} game={game} room={room} apply={apply}/>}
           <RoomAccessPanel key={id+"-access"} game={game} room={room} apply={apply} visit={roomId=>onDiagnosticNavigate({kind:"room",roomId,label:"Apri stanza"})}/>
-          <RoomOperations game={game} room={room} apply={apply}
+          <RoomOperations game={game} room={room} apply={apply} initialStock={initialStock}
             visit={roomId=>onDiagnosticNavigate({kind:"room",roomId,label:"Apri stanza"})}
             navigate={tab=>onDiagnosticNavigate({kind:"workspace",tab,label:"Apri sezione"})}
             develop={()=>jumpTo("room-development-section")}/>
@@ -1928,11 +1939,12 @@ function RoomPanel({
               </div>
             </div>
           )}
+          <RoomSupplyPanel game={game} room={room} openRoutes={onShowRoutes?()=>onShowRoutes("info"):undefined}
+            visit={(roomId,stock)=>onDiagnosticNavigate({kind:"room",roomId,stock,label:"Apri stanza"})}/>
           <div className="aurelia-room-subcard grid gap-2">
             <h3 className="aurelia-section-title">Attività e rendimento</h3>
             <div className="aurelia-analysis-body">
               <RoomServiceContext game={game} room={room} apply={apply}/>
-              <RoomSupplyPanel game={game} room={room} visit={roomId=>onDiagnosticNavigate({kind:"room",roomId,label:"Apri stanza"})}/>
               <RoomPerformance game={game} room={room}/>
             </div>
           </div>

@@ -192,10 +192,28 @@ Un tocco sull’avviso apre l’elenco delle utenze spente con accesso alla cent
 
 Ripetere sulla build Pages locale con `AURELIA_TEST_URL` e `node scripts/campus-grid.mjs test-results/grid 320 power`. Altre coppie di argomenti sono `667 power`, `320 safe` e `390 stock`. Il caso safe verifica anche il blocco dello smontaggio. Le due prove di acquisto confrontano gli addebiti dei materiali nel turno di arrivo, separati dal costo immediato.
 
-## UI3.10 · Verifiche ancora aperte prima di UI4
+## UI3.10 · Rifornimenti e percorsi delle linee
 
-- Campus e mappa. Provare il gesto Demolisci direttamente sulla mappa con un corso o recupero in corso, i percorsi alternativi della linea e le porte con molti accessi.
-- Stanze. Verificare i rifornimenti nei reparti avanzati e la priorità elettrica con più reparti esclusi e riserva parziale. Controllare nelle schede Info i casi con più linee e scorte insufficienti.
+La scheda Info mostra il primo lotto che deve ancora prelevare i materiali. Le scorte sono comuni a tutto il campus. Due linee possono quindi contare sulle stesse unità finché una delle due le preleva. Nessuna prenotazione aggiuntiva e nessun acquisto al tocco della riga.
+
+| Percorso | Esito osservato in Chromium con input touch |
+| --- | --- |
+| [Impianto GMP → Magazzino → Impianto GMP](art/campus-staff/rifornimenti-gmp.webp) | Il solvente in difetto compare per primo. Con 1 su 4 la scheda apre il magazzino su +3. Annullare lascia la cassa invariata. Le due linee servite sono distinte. Confermare dalla linea interessata costa 6.600 € nella prova e rimuove il blocco nella stessa settimana. |
+| [Struttura → Ingresso](art/campus-staff/ingressi-gmp.webp) | Tra 11 accessi, passare da Sud 1 a Ovest 1 mostra i passi verso QC da 10 a 6 e verso il magazzino da 13 a 9. L’anteprima lascia invariata la stanza. La preferenza confermata resta dopo la ricarica. |
+| [Info → Mappa → Info](art/campus-staff/tratte-gmp.webp) | Scorrere tra le due tratte o usare i pulsanti. Verificati i percorsi sulla mappa e il rientro nella scheda Info, con cassa, ordini e settimana invariati. |
+
+Per ripetere le prove con Playwright, impostare `AURELIA_TEST_URL` sull’anteprima Pages locale (predefinita `http://127.0.0.1:8080/aurelia/`). Lo script crea partite di prova in contesti separati.
+
+```sh
+node scripts/campus-flow.mjs test-results/flow 320 lines
+node scripts/campus-flow.mjs test-results/flow 667 lines
+node scripts/campus-flow.mjs test-results/flow 320 door
+```
+
+## UI3.11 · Verifiche ancora aperte prima di UI4
+
+- Campus e mappa. Provare il gesto Demolisci direttamente sulla mappa durante un corso o un recupero. Controllare il cambio di fornitore quando lo spostamento della porta rende più vicino un altro magazzino.
+- Stanze. Provare la suite sterile con flaconi insufficienti e la priorità elettrica con più reparti esclusi e riserva parziale.
 - Personale. Provare il diario senza un rapporto recente, più stanze dello stesso tipo e il ritorno dal colloquio mirato. Verificare tastiera e nomi lunghi su telefono reale.
 - Finestre condivise. Provare una decisione obbligatoria contemporanea alla prima consegna, lo scorrimento automatico a 4× prima e dopo Radio campus e più eventi a esito incerto. Su telefono fisico provare tastiera e margini del sistema nelle due orientazioni. Nessun input deve raggiungere la mappa attraverso una finestra modale. Ogni azione critica richiede bersaglio raggiungibile, conseguenza esplicita, conferma e prova con saldo reale.
 
