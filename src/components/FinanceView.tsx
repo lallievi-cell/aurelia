@@ -1,3 +1,5 @@
+import {CampusBadge} from "./atelier/CampusBadge";
+import {deliverySummary} from "@/tycoon/engine/contractJourney";
 import {RescueButton} from "./atelier/CampusDistress";
 import { useState, useMemo, useRef } from "react";
 import {
@@ -56,6 +58,8 @@ import { financeProfitability } from "@/tycoon/engine/financeProfitability";
 import { debtPreview,equityPreview } from "@/tycoon/engine/financeCapital";
 
 interface FinanceViewProps {
+  onDeliveries:()=>void;
+  onOrders:()=>void;
   game: Game;
   apply: (g: Game | string) => void;
   reset: () => void;
@@ -123,7 +127,8 @@ function DebtPlanner({game,apply}:{game:Game;apply:(g:Game|string)=>void}){
  const p=debtPreview(game,mode,Number(amount));
  return <section className="aurelia-finance-history-panel" data-testid="finance-debt-planner"><h3>Simula un movimento</h3><div className="aurelia-finance-chart-switch" role="group" aria-label="Tipo di movimento">{(["borrow","repay"] as const).map(m=><button type="button" key={m} aria-pressed={mode===m} onClick={()=>setMode(m)}>{m==="borrow"?"Prestito":"Rimborso"}</button>)}</div><div className="aurelia-finance-chart-detail"><label htmlFor="debt-amount">Importo in euro</label><input id="debt-amount" type="number" min="1" step="1" value={amount} onChange={e=>setAmount(e.target.value)} className="min-h-11 rounded-lg border border-line bg-card p-2"/><dl><div><dt>Importo effettivo</dt><dd>{euro(p.actual)}</dd></div><div><dt>Cassa dopo il movimento</dt><dd>{euro(p.cashAfter)}</dd></div><div><dt>Debito residuo</dt><dd>{euro(p.debtAfter)}</dd></div><div><dt>Interessi stimati / sett.</dt><dd>{euro(p.interestBefore)} → {euro(p.interestAfter)}</dd></div></dl><small>Stima al tasso attuale, soggetto a variazioni del rating.</small>{p.gate&&<p className="text-amber">{p.gate}</p>}<button type="button" disabled={!!p.gate} className="min-h-11 rounded-full bg-ink text-card disabled:opacity-40" onClick={()=>{soundCash();apply(mode==="borrow"?borrowMoney(game,p.actual):repayMoney(game,p.actual));}}>Conferma {mode==="borrow"?"prestito":"rimborso"}</button></div></section>;
 }
-export function FinanceView({ game, apply, reset }: FinanceViewProps) {
+export function FinanceView({ game, apply, reset, onDeliveries, onOrders }: FinanceViewProps) {
+  const receipt=deliverySummary(game);
   const [subTab, setSubTab] = useState<SubTab>("pnl");
   const [advanced,setAdvanced]=useState(false);
   const workspace=useRef<HTMLDivElement>(null);
@@ -151,9 +156,24 @@ export function FinanceView({ game, apply, reset }: FinanceViewProps) {
 
   return (
     <div ref={workspace} data-testid="finance-console" className="aurelia-finance-console atelier-console atelier-finance mx-auto grid gap-4">
-      <header className="aurelia-finance-hero aurelia-finance-masthead"><p className="aurelia-finance-kicker">DIREZIONE FINANZIARIA</p><h2>Bilancio e capitale</h2><p>Settimana {game.week} · Gestione economica del campus</p><div className="aurelia-finance-cash"><span>Liquidità disponibile</span><strong data-testid="finance-cash">{euro(game.cash)}</strong><small>{game.cash<0?"Cassa in rosso":!overview.hasHistory?"Storico non ancora disponibile":health.burnRate>0?"Consumo medio di cassa":"Nessun consumo netto medio di cassa"}</small></div></header>
+      <header className="cash-desk" data-red={game.cash<0}>
+        <CampusBadge name="finance"/>
+        <div><small>Cassa disponibile · S{game.week}</small><strong data-testid="finance-cash">{game.cash.toLocaleString("it-IT")} €</strong></div>
+        {overview.flow&&<span><small>Variazione S{overview.last?.week}</small><b>{overview.flow.total>0?"+":""}{euro(overview.flow.total)}</b></span>}
+        {game.cash<0&&(canRestructure(game)?<RescueButton game={game} apply={apply}/>:
+          <button type="button" className="journey-action" data-testid="cash-warning" onClick={()=>{
+            if(!availableCredit){onOrders();return;}
+            setSubTab("bank");requestAnimationFrame(()=>jump("finance-credit"));
+          }}>{availableCredit?"Cassa in rosso · Valuta i prestiti":"Nessun fido · Controlla gli ordini"} ›</button>)}
+      </header>
+      {receipt.lots.length>0&&<button className="cash-receipt" type="button" data-testid="finance-receipt" data-amount={receipt.paid} onClick={onDeliveries}>
+        <CampusBadge name="contracts"/>
+        <span><strong>Consegne · S{receipt.week}</strong>
+          <small>{receipt.lots.length===1?receipt.lots[0].client:receipt.lots.length+" lotti"}{receipt.terms>0?" · "+euro(receipt.terms)+" a termini":""}{receipt.stock?" · "+receipt.stock+" a magazzino":""}</small>
+        </span>
+        <span><small>Incasso diretto</small><strong>{receipt.paid?"+":""}{receipt.paid.toLocaleString("it-IT")} € ›</strong></span>
+      </button>}
       <div data-testid="finance-capital-summary" className="aurelia-finance-metrics"><div><span>Debito residuo</span><strong>{euro(loan)}</strong></div><div><span>Credito disponibile</span><strong>{euro(availableCredit)}</strong></div><div><span>Riserva stimata</span><strong>{game.cash<0?"Esaurita":health.burnRate>0?health.runwayWeeks+" sett.":"—"}</strong></div></div>
-      {!advanced && <p className="aurelia-finance-advice" data-warning={game.cash<0||health.burnRate>0}>{game.cash<0?"Recupera liquidità prima che il sito chiuda.":health.burnRate>0?"Stai spendendo più di quanto incassi: cerca nuovi ordini.":game.stats.batches===0?"Prepara il primo ordine per iniziare a guadagnare.":"Controlla il bilancio e investi nel campus."}</p>}
       {/* Top Corporate Rank Banner */}
       {advanced && <div className="rounded-3xl border border-line bg-card p-4 md:p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -301,11 +321,6 @@ export function FinanceView({ game, apply, reset }: FinanceViewProps) {
             </div>
             <p className="text-xs text-mist">Le vecchie commesse conservano le condizioni concordate. Le nuove pagano al rilascio.</p>
           </div>}
-          {canRestructure(game) && <div className="rounded-2xl border border-amber/50 bg-amber/10 p-3 grid gap-2">
-            <h3 className="font-semibold text-ink">Salvataggio del campus</h3>
-            <p className="text-xs">Una sola volta: cassa ripristinata a 280.000 €, cessione del 25% post-money e perdita di 10 punti reputazione. Il debito rimane.</p>
-            <RescueButton game={game} apply={apply}/>
-          </div>}
           <FinancialDashboard game={game} overview={overview} onBank={()=>setSubTab("bank")}/>
           <FinancialHistory history={ledgerHistory}/>
 
@@ -315,14 +330,14 @@ export function FinanceView({ game, apply, reset }: FinanceViewProps) {
 
       {/* SUBTAB 2: BANCA & FIDO */}
       {subTab === "bank" && (
-        <div className="grid gap-4">
-          <div className="rounded-3xl border border-line bg-card p-5">
+        <div className="bank-desk grid gap-4">
+          <div className="bank-terms">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <span className="text-xs font-semibold text-mist uppercase tracking-wider">
                   Banca
                 </span>
-                <h3 className="font-display text-2xl text-ink">Prendi un prestito</h3>
+                <h3 className="font-display text-2xl text-ink">{availableCredit?"Prendi un prestito":"Fido non disponibile"}</h3>
               </div>
               <div className="text-right">
                 <span className="text-xs text-mist block">Affidabilità</span>
@@ -333,7 +348,7 @@ export function FinanceView({ game, apply, reset }: FinanceViewProps) {
             </div>
 
             <p className="mt-2 text-sm text-mist leading-relaxed">
-              Prendi in prestito denaro per espandere il campus. Ogni settimana paghi interessi finché non restituisci il prestito.
+              {availableCredit?"Paghi interessi ogni settimana sul debito residuo.":"La banca non concede altri prestiti. Il limite dipende da ricavi, cassa, debito e reputazione."}
             </p>
 
             <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2.5 bg-paper/60 p-3 rounded-2xl border border-line/60">
@@ -355,7 +370,7 @@ export function FinanceView({ game, apply, reset }: FinanceViewProps) {
 
             {/* Borrow Actions */}
             <div className="mt-4" data-testid="finance-credit">
-              <h4 className="text-xs font-semibold text-mist uppercase mb-2">Disponibile: {euro(availableCredit)}</h4>
+              <h4 className="text-xs font-semibold text-mist uppercase mb-2">Credito disponibile · {euro(availableCredit)}</h4>
               <div className="aurelia-credit-meter" role="progressbar" aria-label="Credito utilizzato" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(100,100*loan/Math.max(1,ratingInfo.maxLoan)))}><i style={{width:Math.min(100,100*loan/Math.max(1,ratingInfo.maxLoan))+"%"}}/></div>
               <p className="mb-2 text-xs text-mist">Interessi sul debito attuale: {euro(loan*ratingInfo.interestRate)} / sett.</p>
               <div className="grid grid-cols-3 gap-2">
@@ -812,7 +827,7 @@ function SubTabBtn({
       aria-pressed={active}
       className={`min-h-11 flex items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-all cursor-pointer ${
         active
-          ? "bg-ink text-card shadow-sm scale-[1.02]"
+          ? "bg-ink text-card shadow-sm"
           : "bg-card border border-line text-mist hover:text-ink hover:border-teal/40"
       }`}
     >

@@ -6384,3 +6384,38 @@ test("no deadline sorts last and early withdrawal is distinct from expiry",()=>{
  const missing=recruitment.compareCandidates({...g,candidates:[]},picks);
  assert.ok(missing.every(slot=>!slot.expired&&!slot.row));
 });
+
+const journey=load("src/tycoon/engine/contractJourney.ts");
+test("follow one order through the queue, production, QC and the actual delivery",()=>{
+ const sim=load("src/tycoon/engine/simulator.ts");
+ let {game:g}=sim.setupPilot(model.newGame("Aurora","sintesi",2));
+ const offer=g.offers.find(o=>o.intro);
+ g=model.acceptOffer(g,offer.id);
+ const seen=[];
+ for(let i=0;i<8;i++){
+   const focus=journey.orderFocus(g,offer.id);
+   seen.push(focus.station);
+   if(focus.station==="delivered"){
+     assert.equal(focus.receipt.paid,offer.pay);
+     assert.equal(focus.receipt.terms,0);
+     assert.equal(focus.receipt.week,g.week);
+     break;
+   }
+   g=model.tick(g);
+ }
+ assert.deepEqual([...new Set(seen)],["queue","production","release","delivered"]);
+ assert.equal(journey.orderFocus(model.tick(g),offer.id).station,null);
+});
+test("partial releases keep the next lot visible and never mix legacy terms, cash and stock",()=>{
+ let g=model.newGame("Aurora","sintesi",2);
+ const id=g.offers[0].id;
+ const lot={jobId:id,lotId:"1",paidNow:true,amount:1100};
+ g.jobs=[{...g.offers[0],status:"active",done:1,batches:2,step:"reazione"}];
+ g.productionReport={week:g.week,deliveries:[lot,{...lot,lotId:"2",jobId:"legacy",paidNow:false,amount:2400},{...lot,lotId:"3",jobId:"internal",paidNow:false,amount:0}]};
+ const before=JSON.stringify(g),summary=journey.deliverySummary(g);
+ assert.deepEqual([summary.paid,summary.terms,summary.stock],[1100,2400,1]);
+ assert.equal(journey.orderFocus(g,id).station,"production");
+ assert.deepEqual(journey.orderFocus(g,id).receipt.lots,[lot]);
+ assert.equal(journey.orderFocus(g,"other").station,null);
+ assert.equal(JSON.stringify(g),before);
+});

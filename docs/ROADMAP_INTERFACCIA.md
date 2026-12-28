@@ -319,6 +319,30 @@ node scripts/campus-review.mjs test-results/review 320 build
 
 Il prossimo pacchetto è UI4. Partire da una commessa reale e seguire il passaggio da ordine a lotto, controllo qualità, consegna e accredito.
 
+## UI4.1 · Dall’offerta all’incasso
+
+Primo intervento UI4. Il giocatore deve poter confrontare valore, margine e tempo prima di accettare, seguire il lotto senza cercarlo a ogni cambio di fase e raggiungere il reparto che lo blocca. Dopo un intervento in QC deve poter riaprire lo stesso ordine. Alla consegna distinguere valore del lotto, denaro incassato direttamente, contratti con termini precedenti e lotti destinati a scorta. In Bilancio collegare l’ultimo rapporto alla cassa vera e offrire un accesso ai prestiti quando è negativa.
+
+Usare preventivo, stato di produzione e rapporto già calcolati dal gioco. Nessuna modifica alle regole, alle priorità di produzione, ai prezzi o ai salvataggi. Se il rapporto cambia, rimuovere i dati superati. Verificare anche più lotti, una selezione non più valida, ritorno dalla stanza, cassa negativa, tocco e scorrimento in entrambe le orientazioni.
+
+| Percorso | Verifica |
+| --- | --- |
+| [Offerte e firma](art/campus-staff/contratti-ordini.webp) | Confrontare compenso, margine e durata. Il margine include le stime del preventivo esistente. Accettare, vedere la stessa commessa in coda, cambiare fase con un tocco o scorrendo su telefono verticale. |
+| [Blocco QC e rientro](art/campus-staff/contratti-qc.webp) | Con un lotto in controllo e senza analista, aprire la commessa evidenziata, entrare nel laboratorio e assegnare la persona. Il tasto di ritorno in cima alla stanza riapre lo stesso ordine. |
+| [Consegna e Bilancio](art/campus-staff/contratti-incasso.webp) | Tenere aperta la scheda fino al rilascio, leggere l’incasso del cliente e confrontarlo con la variazione della cassa settimanale. Toccare Consegne in Bilancio per tornare al rapporto completo. |
+
+Prova sul bundle Pages con Chromium. Gli scenari partono da un campus di prova già attrezzato. Usare contesti isolati.
+
+```sh
+node scripts/contract-journey.mjs test-results/ui4 390 happy
+node scripts/contract-journey.mjs test-results/ui4 1366 happy
+node scripts/contract-journey.mjs test-results/ui4 667 qc
+node scripts/contract-journey.mjs test-results/ui4 390 qc
+node scripts/contract-journey.mjs test-results/ui4 320 cash
+```
+
+**UI4.2 da fare** · Riorganizzare Gestione e gli strumenti di pianificazione. Rendere confrontabili due ordini in concorrenza per una linea e chiarire perché uno aspetta. Conservare scorte, priorità, rinnovi, ricette e limiti del motore. Passare poi alle viste interne del bilancio, allo storico e alla redditività.
+
 ## Interventi successivi proposti
 
 | Fase | Esperienza da completare | Prova di uscita |
