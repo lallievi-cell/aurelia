@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import { ServiceTitle } from "./ServiceTitle";
 import { soundClick } from "@/tycoon/audio";
 import {
   accessPlan, canControlAccess, changingStation, roomDef, setControlledAccess,
@@ -28,46 +28,43 @@ export function RoomAccessPanel({ game, room, apply, visit }: {
     apply(result);
   };
   return (
-    <details className="aurelia-inspector-disclosure" data-testid="room-access">
+    <details className="campus-course ops-module" data-testid="room-access">
       <summary>
-        <span>
-          <strong>{overview ? "Ingressi ai reparti" : "Accesso controllato"}</strong>
-          <small aria-live="polite">
-            {overview ? "Reparti serviti · " + lines.length : !active ? "Facoltativo" : plan?.block ? "Fermo" : "Attivo"}
+        <ServiceTitle symbol="access" title={overview ? "Ingressi ai reparti" : "Accesso controllato"} status={
+          <span aria-live="polite">
+            {overview ? lines.length+(lines.length===1?" reparto":" reparti") : !active ? "Facoltativo" : plan?.block ? "Fermo" : "Attivo"}
             {waiting > 0 ? " · In coda " + waiting : plan?.steps ? " · " + plan.steps + " passi" : ""}
-          </small>
-        </span>
-        <ChevronDown aria-hidden="true" className="h-4 w-4"/>
+          </span>}/>
       </summary>
-      <section className="aurelia-service-context text-sm">
-        {plan && <p>Fino a 2 punti percentuali in meno di rischio di scarto. A ogni nuova assegnazione gli operatori passano dallo spogliatoio prima di lavorare.</p>}
-        <div className="aurelia-service-metrics">
-          <div><span>Ingressi totali</span><strong>{capacity} / sett.</strong></div>
-          <div><span>In coda nel campus</span><strong>{queue.length}</strong></div>
+      <section className="ops-stack">
+        <div className="ops-values">
+          <span>Ingressi / sett.<b>{capacity}</b></span>
+          <span>In coda nel campus<b>{queue.length}</b></span>
         </div>
+        {plan?.block && <p role="status" className="course-warning">{plan.block}</p>}
+        {plan && <button type="button" className="course-enrol"
+          data-testid="toggle-access" onClick={toggle} disabled={!active && !!plan.block}>
+          {active ? "Torna all’accesso diretto" : "Attiva accesso controllato"}
+        </button>}
+        {plan&&<small>Al primo ingresso gli operatori passano dallo spogliatoio. Rischio di scarto ridotto fino a 2 punti percentuali.</small>}
         {capacity === 1 && <p>{gown?.slots.some(s => s.item?.defId === "badge")
           ? "Ripristina la corrente per il secondo ingresso."
           : "Installa Monitoraggio accessi per arrivare a due ingressi a settimana."}</p>}
         {overview && !station && <p>Servono armadietti in uno spogliatoio operativo e collegato.</p>}
         {overview && !lines.length && <p>Attiva l’accesso controllato in un impianto GMP o in una suite sterile.</p>}
-        {overview && lines.map(line => {
-          const { steps } = accessPlan(game, line);
-          return <button type="button" className="min-h-11 rounded-xl border border-line" key={line.id} onClick={() => visit(line.id)}>
-            {roomDef(line.type).name} · {steps ? steps + " passi" : "Percorso interrotto"} →
+        {overview && game.rooms.filter(r=>canControlAccess(game,r)).map(line => {
+          const { steps, block } = accessPlan(game, line);
+          return <button type="button" className="course-back" data-testid={"access-line-"+line.id} key={line.id} onClick={() => visit(line.id)}>
+            <strong>{roomDef(line.type).name} →</strong><small>{line.controlledAccess?"Controllato":"Diretto"} · {block || (steps ? steps + " passi" : "Percorso interrotto")}</small>
           </button>;
         })}
         {(active || overview) && game.staff.filter(s => overview ? queue.includes(s) : s.roomId === room.id).map(s => {
           const m = game.staffMotion?.[s.id];
-          return <p key={s.id}><b>{s.name}</b> · {m?.access?.phase === "queue" ? "In coda"
+          return <p className="access-person" key={s.id}><b>{s.name}</b> · {m?.access?.phase === "queue" ? "In coda"
             : m?.access?.phase === "approach" ? "Verso lo spogliatoio"
             : m?.state === "arrived" ? "In reparto" : m?.state === "walking" ? "Verso il reparto" : "Percorso interrotto"}</p>;
         })}
-        {plan?.block && <p role="status">{plan.block}</p>}
-        {plan && <button type="button" className="min-h-11 rounded-xl bg-teal text-card font-semibold disabled:opacity-50"
-          data-testid="toggle-access" onClick={toggle} disabled={!active && !!plan.block}>
-          {active ? "Torna all’accesso diretto" : "Attiva accesso controllato"}
-        </button>}
-        {plan && gown && <button type="button" className="min-h-11 rounded-xl border border-line" onClick={() => visit(gown.id)}>
+        {plan && gown && <button type="button" className="course-back" data-testid="visit-gown" onClick={() => visit(gown.id)}>
           Apri spogliatoio{plan.steps ? " · " + plan.steps + " passi" : ""} →
         </button>}
       </section>
