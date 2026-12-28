@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from "react";
-import { Layers, Camera, X, Eye, RotateCcw, RotateCw, ZoomIn, ZoomOut, Trash2, Move, Map } from "lucide-react";
+import { Layers, Camera, X, Eye, RotateCcw, RotateCw, ZoomIn, ZoomOut, Trash2, Move, Map, Route, MapPinned } from "lucide-react";
 import { AtelierCommand, AtelierIcon, type AtelierGlyph } from "./Atelier";
 
 // Both trays stay open on desktop. On narrow screens the next pointer
@@ -40,7 +40,7 @@ const views:{id:CampusOverlay;label:string;glyph?:AtelierGlyph;legend?:[string,s
  {id:"quality",label:"Qualità",glyph:"quality",legend:[["#10b981","Sterile / impianto GMP"],["#f59e0b","Altre stanze"]]},
  {id:"staff",label:"Personale",glyph:"staff",legend:[["#10b981","Assegnato / non richiesto"],["#f59e0b","Ruolo non assegnato"]]},
 ];
-type ToolsProps={placing?:boolean;overlay:CampusOverlay;onOverlay:(mode:CampusOverlay)=>void;bulldozer:boolean;onDemolish:()=>void;rooms:number;installed:number;slots:number;moving:boolean;onCancelMove?:()=>void;onEndDemolish:()=>void};
+type ToolsProps={onLand?:()=>void;onRoad?:()=>void;movingTool:boolean;placing?:boolean;overlay:CampusOverlay;onOverlay:(mode:CampusOverlay)=>void;bulldozer:boolean;onDemolish:()=>void;rooms:number;installed:number;slots:number;moving:boolean;onCancelMove?:()=>void;onEndDemolish:()=>void};
 export function AtelierMapTools(p:ToolsProps){
  const {open,root,trigger,setOpen}=useTray();
  const current=views.find(v=>v.id===p.overlay)!;
@@ -54,14 +54,16 @@ export function AtelierMapTools(p:ToolsProps){
     {views.map(v=><AtelierCommand key={v.id} variant="deck" glyph={v.glyph} aria-label={v.label} title={v.label} aria-pressed={p.overlay===v.id} onClick={()=>{p.onOverlay(v.id);setOpen(false);if(open)trigger.current?.focus();}}>{!v.glyph&&<Eye className="atelier-icon"/>}<span className="atelier-map-tool-label">{v.label}</span></AtelierCommand>)}
    </div>
    <div className="atelier-tool-tray atelier-actions-tray" role="group" aria-label="Strumenti campus">
+    <AtelierCommand variant="deck" aria-label="Terreni" data-testid="tools-land" disabled={p.placing||p.movingTool||!p.onLand} onClick={()=>{setOpen(false);p.onLand?.();}}><MapPinned className="atelier-icon"/><span className="atelier-map-tool-label">Terreni</span></AtelierCommand>
+    <AtelierCommand variant="deck" aria-label="Corridoi" data-testid="tools-roads" disabled={p.placing||p.movingTool||!p.onRoad} onClick={()=>{setOpen(false);p.onRoad?.();}}><Route className="atelier-icon"/><span className="atelier-map-tool-label">Corridoi</span></AtelierCommand>
     <AtelierCommand variant={p.bulldozer?"danger":"deck"} aria-pressed={p.bulldozer} aria-label={p.bulldozer?"Demolizione Attiva":"Demolisci"} title="Modalità demolizione" disabled={p.placing} onClick={()=>{setOpen(false);p.onDemolish();}}><Trash2 className="atelier-icon"/><span className="atelier-map-tool-label">{p.bulldozer?"Demolizione":"Demolisci"}</span></AtelierCommand>
    </div>
   </div>
-  {current.legend&&<div data-testid="campus-overlay-legend" className="atelier-map-legend" aria-label={"Legenda "+current.label}>
+  {!p.bulldozer&&current.legend&&<div data-testid="campus-overlay-legend" className="atelier-map-legend" aria-label={"Legenda "+current.label}>
     <strong>{current.label}</strong>{current.legend.map(([color,label])=><span key={label}><i style={{background:color}}/>{label}</span>)}
   </div>}
   {p.moving&&<div data-testid="campus-mode-notice" className="atelier-mode-notice" data-mode="move"><Move className="atelier-icon"/><div><strong>Sposta stanza</strong><span>Tocca una casella libera per spostare la stanza e i suoi strumenti.</span></div><AtelierCommand onClick={p.onCancelMove}>Annulla</AtelierCommand></div>}
-  {p.bulldozer&&<div data-testid="campus-mode-notice" className="atelier-mode-notice" data-mode="demolish"><Trash2 className="atelier-icon"/><div><strong>Demolizione attiva</strong><span>Tocca un corridoio o una stanza vuota per rimuoverli con rimborso.</span></div><AtelierCommand onClick={p.onEndDemolish}>Fine</AtelierCommand></div>}
+  {p.bulldozer&&<div data-testid="campus-mode-notice" className="atelier-mode-notice" data-mode="demolish"><Trash2 className="atelier-icon"/><div><strong>Demolizione attiva</strong><span>Tocca un corridoio o una stanza vuota per verificare il rimborso.</span></div><AtelierCommand onClick={p.onEndDemolish}>Fine</AtelierCommand></div>}
  </div>;
 }
 type CameraProps={inspector:boolean;selected:boolean;staffSelected?:boolean;onRotate:(direction:-1|1)=>void;onZoom:(factor:number)=>void;onFocus:()=>void;onReset:()=>void;onOverview?:()=>void};

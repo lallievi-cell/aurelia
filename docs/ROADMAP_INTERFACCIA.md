@@ -103,9 +103,22 @@ Le scorciatoie da Staff aprono la scheda estesa sul servizio della stanza. Lo st
 
 Le immagini vengono dalla build Pages locale. Con anteprima Vite in esecuzione impostare AURELIA_TEST_URL e CHROMIUM_PATH e lanciare `node scripts/campus-specialists.mjs`. Il percorso usa una partita sintetica con tecnologie disponibili, Direzione di livello 2, nomi lunghi, sette persone idonee per ruolo e impianti alimentati. I test di ogni reparto sono separati per verificare le conseguenze nella simulazione. La verifica dei bersagli da 44 px riguarda i comandi dei pannelli visitati in questo percorso.
 
-## UI3.3 · Verifiche ancora aperte prima di UI4
+## UI3.3 · Strumenti, terreni e corridoi
 
-- Campus e mappa. Aprire Risorse, Strumenti, Camera e relative legende. Provare percorsi alternativi della linea, lotto bloccato e acquistabile, corridoio e demolizione. Controllare rimborso, annullamento e ripresa del tempo.
+28 dicembre 2026. La prima riga di Strumenti cambia la visualizzazione del campus. La seconda apre direttamente terreni, corridoi e demolizione. La camera conserva la panoramica da cui toccare i lotti in 3D.
+
+| Percorso | Decisione e prova |
+| --- | --- |
+| [Strumenti](art/campus-staff/strumenti.webp) | Rete, qualità, personale e vista normale hanno selezione e legende. Verificati anche rotazione, zoom e ricentraggio. Demolisci mostra l’avviso e si chiude con Fine. Il tocco su una stanza vuota in 3D a 390 px apre la conferma e permette di annullare. |
+| [Terreni](art/campus-staff/terreni.webp) | La pianta distingue proprietà, disponibilità e blocchi. Scegliere Scienza mostra i requisiti mancanti. Per Logistica confrontare costo, premi e saldo, annullare con Esc, riaprire e confermare. Controllare il saldo previsto, la spesa in conto capitale e la proprietà dopo il caricamento. |
+| [Tracciato e collegamenti](art/campus-staff/corridoi.webp) | Dalla rete esistente scegliere in blu il punto di partenza. Ogni + aggiunge una casella ortogonale. L'oro indica l'ordine di posa, la freccia annulla un passo, la chiusura abbandona la bozza. Si può anche partire da una casella vuota con Costruisci → Corridoio. La pianta è orientata secondo la griglia, indipendentemente dalla rotazione della telecamera. Un solo addebito per l'intero percorso. |
+| [Telefono stretto](art/campus-staff/costruzione-stretta.webp) · [Orizzontale](art/campus-staff/costruzione-orizzontale.webp) | Il tracciato si sposta con l'ultimo tocco. Su schermi bassi si vedono tre righe della griglia e si mantengono le quattro direzioni di posa. In orizzontale le azioni sono a lato della pianta. |
+
+La prova usa un salvataggio sintetico con il primo lotto consegnato e traguardi ancora da incassare. I premi mostrati nelle immagini dipendono dalla partita. Il lotto Logistica costa 120.000 €. La posa costa 8.000 € per casella. Demolire un tratto pagato restituisce 4.000 €, un tratto gratuito non produce rimborso. La prova isola il QC, lo riconnette, posa due caselle in una volta, ricarica e verifica che la pausa temporanea della conferma rispetti lo stato del tempo di gioco. Usare `node scripts/campus-construction.mjs` con AURELIA_TEST_URL e CHROMIUM_PATH sul bundle Pages.
+
+## UI3.4 · Verifiche ancora aperte prima di UI4
+
+- Campus e mappa. Verificare anche la demolizione di una stanza confermata con personale e arredi, i percorsi alternativi della linea e la gestione delle risorse in condizioni di guasto.
 - Stanze. Provare porte, allargamento e riduzione, arredi a parete, pianta, rotazione, spostamento, reset e vendita. Visitare Direzione, spogliatoio, scorte automatiche del magazzino, servizi energetici, laboratorio di ricerca, linee avanzate e layout esteso QC. Controllare indicatori di guasto, blocchi, collegamenti e rifornimenti.
 - Personale. Verificare promozione, locali comuni pieni e visite. Controllare le conferme con pochi fondi, la mancanza di posti in Direzione e la posizione di scorrimento su una squadra numerosa.
 - Finestre condivise. Provare i diversi eventi, notizie, avanzamento, avvisi economici, insolvenza e ritorno al menu. Su telefono fisico provare tastiera e margini del sistema nelle due orientazioni. Nessun input deve raggiungere la mappa attraverso una finestra modale. Ogni azione critica richiede bersaglio raggiungibile, conseguenza esplicita, conferma e prova con saldo reale.

@@ -6097,3 +6097,43 @@ test("M5.4 · Eventi contestuali (29), cooldown, annunci radio campus e calibraz
     }
   }
 });
+
+test("corridor strokes charge once, preview real rewards and reject the entire invalid path",()=>{
+ const g=model.newGame("Tracciato","sintesi",2);
+ const before=structuredClone(g);
+ const path=[{c:3,r:0},{c:2,r:0},{c:1,r:0}];
+ const preview=model.previewCorridors(g,path);
+ assert.equal(preview.cost,24000);
+ assert.deepEqual(g,before);
+ for(const invalid of [[],[path[0],path[2]],[path[0],{c:2,r:1}],[path[0],path[1],path[0]],[path[0],{c:3,r:1}],[{c:12,r:0}],[{c:-1,r:0}],[{c:.5,r:0}]]){
+   assert.equal(typeof model.placeCorridors(g,invalid),"string");
+   assert.deepEqual(g,before);
+ }
+ const poor={...g,cash:23999};
+ assert.equal(typeof model.placeCorridors(poor,path),"string");
+ assert.equal(poor.cash,23999);
+ const done=model.placeCorridors(g,path);
+ assert.equal(done.cash,preview.balance);
+ assert.equal(done.cash,g.cash-24000+preview.reward);
+ assert.equal(done.pendingCash.filter(e=>e.kind==="capex").length,1);
+ assert.equal(done.pendingCash.find(e=>e.kind==="capex").amount,-24000);
+ assert.ok(path.every(({r,c})=>done.tiles[r][c].corridor));
+ assert.deepEqual(g,before);
+});
+
+test("buying land previews the actual cash including goals and cannot apply a stale quote",()=>{
+ const g=model.newGame("Portico","sintesi",2);
+ assert.equal(model.previewParcel(g,"logistica"),null);
+ g.stats.batches=1;
+ const before=structuredClone(g);
+ const q=model.previewParcel(g,"logistica");
+ assert.ok(q.reward>0);
+ assert.equal(q.cost,120000);
+ assert.equal(q.balance,g.cash-q.cost+q.reward);
+ assert.deepEqual(g,before);
+ assert.equal(model.buyParcel(g,"logistica").cash,q.balance);
+ g.cash=119999;
+ assert.equal(model.previewParcel(g,"logistica"),null);
+ assert.equal(typeof model.buyParcel(g,"logistica"),"string");
+ assert.deepEqual(g.owned,["fondazione"]);
+});

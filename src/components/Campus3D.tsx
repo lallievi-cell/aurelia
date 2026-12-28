@@ -7,7 +7,8 @@ import type { StaffAttire } from "@/tycoon/art/staffAttire";
 import type { EquipmentPreview } from "@/tycoon/art/equipmentPreview";
 import type { EquipmentMoveDraft } from "@/tycoon/engine/equipmentPlacement";
 import type { DecorMoveDraft } from "@/tycoon/engine/decorPlacement";
-import { type Game, type RoomType, type RoomSize, type RoomResizeDraft, type RoomResizeTarget } from "@/tycoon/model";
+import {campusNavigation} from "@/tycoon/engine/navigation";
+import { campusParcels,parcelPurchaseQuote,type Game, type RoomType, type RoomSize, type RoomResizeDraft, type RoomResizeTarget } from "@/tycoon/model";
 import { Box } from "lucide-react";
 import { AtelierMapTools, AtelierCameraTools, type CampusOverlay } from "./atelier/AtelierMapTools";
 
@@ -49,6 +50,7 @@ export interface Campus3DProps {
   onSelectParcel: (parcelId: string) => void;
   onMoveRoom?: (roomId: string, targetCell: { c: number; r: number }) => void;
   onCancelMove?: () => void;
+  onClearSelection:()=>void;
   onDemolishTile?: (cell: { c: number; r: number }) => void;
   onReturnToMenu?: () => void;
 }
@@ -78,7 +80,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   onSelectParcel,
   onMoveRoom,
   onCancelMove,
-  onDemolishTile,
+  onDemolishTile,onClearSelection,
   onReturnToMenu,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -282,6 +284,19 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   );
   const activeRooms = game.rooms.length;
   const movingRoom = game.rooms.find((r) => r.id === movingRoomId);
+  const availableLand=campusParcels(game).filter(p=>!game.owned.includes(p.id));
+  const openLand=()=>{
+    const plot=availableLand.find(p=>!parcelPurchaseQuote(game,p.id)?.block)??availableLand[0];
+    if(plot){setBulldozer(false);onSelectParcel(plot.id);}
+  };
+  const openRoad=()=>{
+    const nav=campusNavigation(game);
+    const first=nav.reachable.values().next().value??nav.corridors.values().next().value;
+    if(!first)return;
+    const [c,r]=first.split(",").map(Number);
+    setBulldozer(false);
+    onSelectTile({c:c!,r:r!});
+  };
   const isPlacing=!!buildPreviewType||!!equipmentPreview||!!equipmentMoveDraft||!!decorMoveDraft||!!resizeDraft;
 
   return (
@@ -329,8 +344,9 @@ export const Campus3D: React.FC<Campus3DProps> = ({
       )}
 
       {plan?<LineRoutesCard plan={plan} route={route} close={()=>onCloseRoutes?.()} select={setDestination} visit={onSelectRoom}/>:
-      <AtelierMapTools placing={isPlacing} overlay={overlay} onOverlay={setOverlay} bulldozer={bulldozer}
-        onDemolish={()=>{if(isPlacing)return;if(movingRoomId)onCancelMove?.();setBulldozer(v=>!v);}}
+      <AtelierMapTools placing={isPlacing} movingTool={!!movingRoomId} overlay={overlay} onOverlay={setOverlay} bulldozer={bulldozer}
+        onLand={availableLand.length?openLand:undefined} onRoad={game.tiles.some(row=>row.some(t=>t.corridor))?openRoad:undefined}
+        onDemolish={()=>{if(isPlacing)return;if(movingRoomId)onCancelMove?.();if(!bulldozer)onClearSelection();setBulldozer(v=>!v);}}
         onEndDemolish={()=>setBulldozer(false)}
         rooms={activeRooms} installed={totalProps} slots={totalSlots}
         moving={false} onCancelMove={onCancelMove}/>}

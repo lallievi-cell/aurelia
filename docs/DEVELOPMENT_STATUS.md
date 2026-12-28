@@ -1,3 +1,12 @@
+## 2026-12-28 — UI3.3 · Strumenti, terreni e corridoi
+
+Base 696b26e. [UI3.2 #246 pubblicata, build e deploy riusciti](https://github.com/lallievi-cell/aurelia/actions/runs/52179913161). [PR ui/campus-terreni-corridoi](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Fcampus-terreni-corridoi). Alla ripresa verificare [Pages su main](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml) e le PR aperte.
+
+- [Roadmap e percorsi](ROADMAP_INTERFACCIA.md#ui33--strumenti-terreni-e-corridoi) · [Strumenti](art/campus-staff/strumenti.webp) · [Terreni](art/campus-staff/terreni.webp) · [Corridoi e rimborsi](art/campus-staff/corridoi.webp) · [320 px](art/campus-staff/costruzione-stretta.webp) · [667 px](art/campus-staff/costruzione-orizzontale.webp).
+- Campus3D e AtelierMapTools aprono direttamente terreni e rete. AureliaGame, ParcelDossier, CorridorPlanner e CampusConfirm mostrano rispettivamente disponibilità, preventivo, tracciato e conseguenze della rimozione. In model.ts placeCorridors applica l'intera sequenza con un solo addebito e preserva placeCorridor. Le anteprime includono i premi senza emettere notifiche in mappa. Prezzi e formato di salvataggio invariati.
+- Superati 486 test, TypeScript, ingombri di 99 tipi e 136 varianti, build dev e Pages locali. scripts/campus-construction.mjs completato su Chromium con input touch emulato a 320, 390 e 667 px e desktop a 1366 px. Ultima correzione CSS riservata al desktop, verificata a 1366 px. Il percorso browser generale aggiornato per la conferma d'acquisto verrà eseguito dalla CI sul merge.
+- **UI3.4 prima di UI4**. Proseguire con porte, ridimensionamento, pianta, rotazione e spostamento di arredi e strumenti. Restano da provare le altre stanze e le finestre comuni indicate nella roadmap. Convalidare il tocco su dispositivo fisico. UI4 e Blender restano in pausa.
+
 ## 2026-12-27 — UI3.2 · Aula, turni, servizi, magazzino e QC
 
 Base d7bc4c7. [UI3.1 #245 pubblicata con esito positivo](https://github.com/lallievi-cell/aurelia/actions/runs/52177832367). [PR ui/campus-specialisti](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Fcampus-specialisti). Al prossimo avvio controllare [Pages su main](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml) e le PR aperte.

@@ -43,6 +43,7 @@ import { RoomDecorPanel } from "./atelier/RoomDecorPanel";
 import { CampusGlossaryModal, CampusGlossaryTrigger, GlossaryLink } from "./atelier/CampusGlossary";
 import type { GlossaryTermId } from "@/tycoon/engine/glossary";
 import { AtelierBuildCatalog, RoomThumbnail } from "./atelier/AtelierBuildCatalog";
+import { CorridorPlanner,connectionChanges } from "./atelier/CorridorPlanner";
 import { ParcelDossier } from "./atelier/ParcelDossier";
 import { RoomDoorEditor } from "./atelier/RoomDoorEditor";
 import { ArrowLeft, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Info, Minus, Move, Plus, ScrollText, Sparkles, Trash2, TrendingUp, Users, X, Zap } from "lucide-react";
@@ -77,7 +78,8 @@ import {
   audit,
   buyParcel,
   buyTech,
-  canCorridor,
+  placeCorridor,
+  previewParcel,
   canExpand,
   canInstall, canAcquireGear, qcCapacityQuote, enableQcCapacity,
   canMoveRoom,
@@ -136,12 +138,10 @@ import {
   peopleWaiting,
   pinJob,
   parcelAt,
-  placeCorridor,
   placeRoom,
   powerReport, supplyOrder, prioritizeRoom, roomDecorState, SERVICE, workshopPlan, toggleMaintenance, externalService,
   pushScience,
   removeCorridor,
-  corridorRefund,
   connectionPlan,
   removeGear,
   removeRoom,
@@ -251,8 +251,16 @@ function commit(game: Game, slotId: SaveSlotId, setGame: (g: Game) => void) {
 function removal(game:Game,result:Game|string,name:string,ask:(c:CampusChoice)=>void,apply:(g:Game|string)=>void,done:()=>void){
   if(typeof result==="string"){apply(result);return;}
   if(result===game)return;
-  ask({title:"Rimuovere "+name+"?",action:"Rimuovi",amount:result.cash-game.cash,icon:"campus",
-   detail:"Controlla i collegamenti. I reparti isolati possono fermarsi.",
+  const removed=game.rooms.find(r=>!result.rooms.some(next=>next.id===r.id));
+  const affected=removed?game.staff.filter(s=>s.roomId===removed.id):[];
+  const lost=connectionChanges(game,result).lost;
+  const detail=[
+    lost.length?"Perdono il collegamento · "+lost.join(", ")+".":"Gli altri reparti restano collegati come prima.",
+    affected.length?"Lasciano la stanza · "+affected.map(s=>s.name).join(", ")+".":"",
+    removed?.inbound?"Lo scarico sarà annullato senza spese.":"",
+    removed?.vacancy?"La ricerca di personale termina senza rimborso.":""
+  ].filter(Boolean).join(" ");
+  ask({title:"Rimuovere "+name+"?",action:"Rimuovi",amount:result.cash-game.cash,icon:"campus",balance:result.cash,detail,
    commit:()=>{apply(result);soundCash();done();}});
 }
 export function AureliaGame() {
@@ -801,7 +809,7 @@ export function AureliaGame() {
                   return;
                 }
                 setRoomId(null);
-                setCell(hit);
+                setStaffId(null);setCell(hit);
               }}
               onSelectParcel={(parcelId) => {
                 if (movingRoomId) return;
@@ -809,7 +817,7 @@ export function AureliaGame() {
                 if (!parcel) return;
                 if(placement){retarget({c:parcel.c0,r:parcel.r0});return;}
                 setRoomId(null);
-                setCell({ c: parcel.c0, r: parcel.r0 });
+                setStaffId(null);setCell({ c: parcel.c0, r: parcel.r0 });
               }}
               onMoveRoom={(idToMove, targetCell) => {
                 const res = moveRoom(game, idToMove, targetCell.c, targetCell.r);
@@ -826,6 +834,7 @@ export function AureliaGame() {
                 setMovingRoomId(null);
                 notify("Spostamento stanza annullato.","info");
               }}
+              onClearSelection={()=>{setCell(null);setSlotSelection(null);setStaffId(null);setRoomId(null);}}
               onDemolishTile={(hit) => {
                 const tile = game.tiles[hit.r]?.[hit.c];
                 if (!tile) return;
@@ -1186,21 +1195,30 @@ function BuildSheet({ game, c, r, apply, close, built, bought, suggestedRoom,onP
   const space=parcelSpace(game,parcel.id);
   if (!game.owned.includes(parcel.id)) {
     return (
-      <Sheet title={parcel.name} subtitle="Lotto di espansione" onClose={close}>
+      <Sheet expanded title={parcel.name} subtitle="Terreni del campus" onClose={close}>
         <ParcelDossier game={game} id={parcel.id} onSelect={onParcelSelect} onBuy={()=>{
-          const result=buyParcel(game,parcel.id);
-          if(typeof result==="string"){apply(result);return;}
-          if(result===game)return;
-          soundCash();bought();apply(result);close();
+          const quote=previewParcel(game,parcel.id);
+          if(!quote)return;
+          confirm({title:"Comprare "+parcel.name+"?",icon:"campus",purchase:true,action:"Acquista",
+            detail:quote.space.free+" caselle edificabili."+(quote.reward?" Premi +"+quote.reward.toLocaleString("it-IT")+" €":""),
+            amount:-quote.cost,balance:quote.balance,commit:()=>{
+              const result=buyParcel(game,parcel.id);
+              if(typeof result==="string"){apply(result);return;}
+              if(result===game)return;
+              soundCash();bought();apply(result);close();
+            }});
         }}/>
       </Sheet>
     );
   }
+  if(want==="path")return <Sheet key="path" expanded title="Corridoi" subtitle={parcel.name+" · Pianta del campus"} onClose={close}>
+    <CorridorPlanner game={game} start={{c,r}} apply={apply} close={close} back={tile.corridor?undefined:()=>setWant(null)}
+      remove={at=>removal(game,removeCorridor(game,at.c,at.r),"il corridoio",confirm,apply,close)}/>
+  </Sheet>;
   const options = ROOMS.filter((def) => def.type !== "hq" && roomAllowedOnLand(game,def,parcel.id)).map(def=>({def,block:canPlace(game,def.type,c,r)}));
   const suggested=options.find(o=>o.def.type===suggestedRoom&&!o.block)?.def;
   const available=options.filter(o=>!o.block).length;
   const ordered=[...options].sort((a,b)=>Number(b.def.type===suggestedRoom)-Number(a.def.type===suggestedRoom)||Number(!!a.block)-Number(!!b.block));
-  const pathBlock = canCorridor(game, c, r);
   return (
     <Sheet
       title={tile.corridor ? "Corridoio" : "Costruisci"}
@@ -1218,7 +1236,7 @@ function BuildSheet({ game, c, r, apply, close, built, bought, suggestedRoom,onP
           </button>
         )}
         <div className="campus-choices">
-          <button type="button" aria-pressed={want==="path"} onClick={()=>{soundClick();setWant("path");}}>
+          <button type="button" data-testid="build-corridor" onClick={()=>{soundClick();setWant("path");}}>
             <svg viewBox="0 0 40 40" aria-hidden="true" stroke="#154961" strokeWidth="2" strokeLinejoin="round">
               <path fill="#54c5c6" d="M2 25 14 18V10L26 4 38 11V17L27 23V29L14 36 2 30Z"/>
               <path fill="#eafff6" d="M2 25 14 18V10L26 4 38 11 26 18V24L14 31Z"/>
@@ -1232,35 +1250,6 @@ function BuildSheet({ game, c, r, apply, close, built, bought, suggestedRoom,onP
           </button>
         </div>
       </div>
-
-      {want === "path" ? (
-        tile.corridor ? (
-          <button
-            type="button"
-            className="mt-3 min-h-11 w-full rounded-full bg-paper hover:bg-line/40 text-sm font-medium border border-line text-mist hover:text-red-500 transition-colors cursor-pointer"
-            onClick={()=>removal(game,removeCorridor(game,c,r),"il corridoio",confirm,apply,close)}
-          >
-            Togli il corridoio · {corridorRefund(game,c,r)?"tornano 4 mila €":"nessun rimborso"}
-          </button>
-        ) : (
-          <div className="mt-3 space-y-2">
-            {pathBlock ? <p id="aurelia-path-block" className="text-xs text-amber font-medium">{pathBlock}</p> : <p className="text-xs text-mist">Collega le cleanroom alla direzione per portare corrente.</p>}
-            <button
-              type="button"
-              className="min-h-11 w-full rounded-full bg-teal font-semibold text-card hover:opacity-95 active:scale-95 transition-all shadow-xs cursor-pointer"
-              disabled={!!pathBlock} aria-describedby={pathBlock?"aurelia-path-block":undefined}
-              onClick={() => {
-                soundClick();
-                const result = placeCorridor(game, c, r);
-                apply(result);
-                if (typeof result !== "string") close();
-              }}
-            >
-              Posa il corridoio · 8 mila €
-            </button>
-          </div>
-        )
-      ) : null}
 
       {(want === "room"||want==="suggestion") ? (
         tile.corridor ? (

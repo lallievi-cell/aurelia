@@ -1,28 +1,128 @@
-.aurelia-land-dossier{display:grid;gap:12px;color:var(--ink,#183831);padding:2px 0 8px}
-.aurelia-land-dossier header{display:grid;gap:3px;border-left:3px solid #b08a55;padding-left:10px}
-.aurelia-land-dossier header span{font-size:10px;font-weight:800;letter-spacing:.13em;color:#876b43}
-.aurelia-land-dossier header strong{font-size:17px}
-.aurelia-land-dossier header small,.aurelia-land-note{font-size:11px;line-height:1.45;color:var(--mist,#61716b)}
-.aurelia-land-plan{position:relative;width:100%;isolation:isolate;border:1px solid #8e9f91;background:#e7e9de;border-radius:10px;overflow:hidden}
-.aurelia-land-plan button{position:absolute;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:3px;border:2px solid #f1f0e4;font:inherit;color:#2e4840;gap:1px;cursor:pointer;line-height:1.05;overflow:hidden}
-.aurelia-land-plan button span{font-size:clamp(9px,2.4vw,12px);font-weight:750;overflow-wrap:anywhere}
-.aurelia-land-plan button small{font-size:9px;font-weight:600}
-.aurelia-land-plan button[data-state=owned]{background:#86aa8a;color:#173b2c;cursor:default}
-.aurelia-land-plan button[data-state=available]{background:#e2c78c}
-.aurelia-land-plan button[data-state=locked]{background:#d0d5c9}
-.aurelia-land-plan button[aria-pressed=true]{border:3px solid #b6782d;box-shadow:inset 0 0 0 1px #fff3d4;z-index:1}
-.aurelia-land-plan button:focus-visible{outline:2px solid #274d41;outline-offset:-5px;z-index:2}
-.aurelia-land-legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:10px;font-weight:600}
-.aurelia-land-legend span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;background:#d0d5c9;margin-right:4px}
-.aurelia-land-legend span[data-state=owned]:before{background:#86aa8a}
-.aurelia-land-legend span[data-state=available]:before{background:#e2c78c}
-.aurelia-land-quote{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;border:1px solid #c6d0c3;border-radius:9px;background:#c6d0c3;overflow:hidden}
-.aurelia-land-quote div{padding:10px;background:var(--paper,#f5f6ef);display:grid;gap:3px}
-.aurelia-land-quote small{font-size:10px;color:var(--mist,#61716b)}
-.aurelia-land-quote strong{font-size:14px;font-variant-numeric:tabular-nums}
-.aurelia-land-requirements{display:grid;gap:5px;font-size:12px}
-.aurelia-land-requirements>strong{font-size:12px}
-.aurelia-land-requirements>div{display:flex;align-items:center;gap:8px}
-.aurelia-land-requirements>div>span:first-child{width:18px;height:18px;display:grid;place-items:center;border:1px solid #bfc9be;border-radius:50%;font-weight:800}
-.aurelia-land-requirements>div[data-ready=true]>span:first-child{background:#d3e6d5;color:#2b6546;border-color:#95b39a}
-.aurelia-land-block{color:#8e5c27;font-size:12px;font-weight:650}
+/* Construction desk. Keep plot proportions and show the actual parcel names. */
+.campus-hud.aurelia-shell {
+ & :is(.aurelia-land-dossier,.campus-path){
+  display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;color:var(--sea-ink);font:800 13px/1.2 var(--game-type);container-type:inline-size;
+  & >header{display:flex;align-items:center;gap:8px;min-height:44px;background:var(--board);border-radius:15px;box-shadow:0 2px #72cedd;padding:5px 9px;color:white}
+  & >header>svg{color:#ffdc76;width:22px;flex-shrink:0}
+  & >header>strong{font:1000 15px/1.1 var(--game-type);flex:1}
+  & >header>span{font-size:12px;color:#c5f9ff}
+  & >header button{min-width:44px;width:44px;padding:4px}
+  & button{touch-action:manipulation;cursor:pointer}
+  & button:disabled{cursor:default}
+  & button:enabled:active{translate:0 1px}
+  & :is(.path-summary,.land-order) .atelier-command{min-height:46px;font:1000 15px/1.13 var(--game-type);width:100%;border-radius:15px}
+  & button svg{flex-shrink:0}
+ }
+ & .aurelia-sheet-body .aurelia-land-dossier{background:transparent}
+ & .aurelia-land-plan{
+  position:relative;isolation:isolate;width:100%;height:clamp(207px,27dvh,260px);background:#27618a;border:3px solid #27618a;border-radius:17px;box-shadow:0 3px #113954;
+  & button{position:absolute;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;line-height:1.04;padding:2px;border-radius:13px;border:2px solid #27618a;font-size:12px;box-shadow:inset 0 2px #ffffffaa,inset 0 -4px #1228491c;opacity:1}
+  & button span{font-weight:1000;overflow-wrap:anywhere;letter-spacing:-.02em}
+  & button small{font-weight:800;font-size:11px}
+  & [data-state=owned]{background:linear-gradient(#83efbe,#37c9ac);color:#063c42}
+  & [data-state=locked]{background:repeating-linear-gradient(135deg,#dcecf2 0 6px,#d2e6ef 6px 12px);color:#2e516a}
+  & [data-state=available]{background:linear-gradient(#fff0a5,#ffc457);color:#573706}
+  & button[aria-pressed=true]{background:var(--board);color:white;outline:3px solid #ffca47;outline-offset:-4px;z-index:2}
+  & button[aria-pressed=true] svg{color:#ffdf75}
+  & button:focus-visible{outline:3px solid #ff9949;outline-offset:-3px}
+ }
+ & .land-order,& .path-summary{display:grid;min-width:0;gap:7px;align-content:center}
+ & .land-yield,& .land-balance{display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap}
+ & .land-yield{font-size:15px;padding:3px 4px 0}
+ & .land-balance{padding-inline:4px;font-size:12px}
+ & .land-balance strong{font-weight:1000;font-size:15px}
+ & .land-checks{display:flex;gap:4px;flex-wrap:wrap}
+ & .land-checks span{display:inline-flex;align-items:center;gap:4px;padding:4px 7px;border-radius:11px;background:#d3f7e7;color:#12584a;font-size:12px}
+ & .land-checks svg{width:14px;height:14px;stroke-width:3}
+ & .land-checks [data-ready=false],& .land-stop{color:#7b370e;background:#fff0cd}
+ & .land-stop{padding:7px;border-radius:12px}
+ & .path-layout{display:grid;gap:8px}
+ & .path-grid{
+  display:grid;grid-template-columns:repeat(5,minmax(44px,1fr));gap:2px;width:min(100%,276px);justify-self:center;align-self:center;background:#739eae;padding:4px;border-radius:16px;box-shadow:0 3px #315b70;
+  & button{display:flex;align-items:center;justify-content:center;flex-direction:column;padding:0;min-width:0;min-height:44px;border-radius:9px;color:#386279;background:#cbe4e9;border:1px solid #b1d5df;opacity:1;font-weight:1000;position:relative}
+  & [data-kind=outside]{background:#8aa7bb;border:0}
+  & [data-kind=room]{color:#fff;background:var(--board);font-size:12px}
+  & [data-kind=room] small{font-size:11px;line-height:1}
+  & [data-kind=garden]{background:#b3dfab;color:#276946}
+  & [data-kind=road]{background:#4f9bd1;border-color:#487e9e;box-shadow:inset 0 -3px #2979b7}
+  & [data-kind=road] i{width:13px;height:13px;background:#c5f6ff;border-radius:50%;border:2px solid #2d749e}
+  & [data-kind=planned]{color:#573306;background:var(--button);font-size:17px;border-color:#c77a19;box-shadow:inset 0 -3px #f4a235}
+  & [data-kind=add]{background:linear-gradient(#a0ffdb,#38d7ac);color:#074942;border-color:#207969;box-shadow:inset 0 -3px #22ad93}
+  & [aria-current=location]{outline:3px solid white;outline-offset:-4px}
+ }
+ & .path-summary>p{text-align:center}
+ & .path-summary>strong{color:#0a594b;background:#bef4e4;border-radius:12px;text-align:center;padding:6px}
+ & .path-summary>strong[data-warning=true]{color:#77380a;background:#ffeac4}
+ & .campus-confirm .choice-balance{font-size:14px;margin:-2px 0 12px}
+ & .campus-confirm[data-purchase=true] button:last-child{background:var(--button);color:#553300;box-shadow:inset 0 -3px #e19328,0 2px #b66411}
+ & .atelier-actions-tray .atelier-command:is([data-testid=tools-land],[data-testid=tools-roads]){color:white;background:linear-gradient(#227e96,#185672);border-color:#57b9ce}
+ & .atelier-actions-tray .atelier-command:disabled{opacity:.62}
+ & .atelier-map-tool-row{flex-wrap:wrap}
+ & .atelier-map-legend{font-weight:850;gap:4px 10px;border-radius:14px}
+ & .atelier-map-legend i{border-radius:50%;border:1px solid white;width:12px;height:12px}
+ & .atelier-mode-notice[data-mode=demolish]{background:linear-gradient(#a84134,#813329);color:white;border:2px solid #ffba83;border-radius:16px;padding:6px 8px;gap:7px}
+ & .atelier-mode-notice[data-mode=demolish] button{min-height:44px;min-width:52px;flex-shrink:0}
+}
+@media(max-width:1119px),(max-height:600px){
+ .campus-hud.aurelia-shell .atelier-map-tools[data-expanded=true] .atelier-map-tool-row{
+  display:grid;grid-template-columns:49px minmax(0,1fr);gap:4px;align-items:start;
+  & .campus-tray-toggle{grid-row:1/3}
+  & .atelier-tool-tray{justify-self:start;gap:3px;padding:4px}
+  & .atelier-tool-tray .atelier-command{width:clamp(54px,14vw,61px);height:52px;min-height:44px}
+  & .atelier-tool-tray.atelier-actions-tray .atelier-command{width:clamp(63px,19vw,82px);height:48px}
+  & .atelier-map-tool-label{font-size:11px;display:block}
+ }
+}
+@media(orientation:landscape) and (max-height:600px){
+ .campus-hud.aurelia-shell .aurelia-stage [data-testid=campus-inspector][data-collapsed=false]:has(.campus-path,.aurelia-land-dossier){
+  width:min(340px,70%);max-width:calc(100% - 12px)
+ }
+ .campus-hud.aurelia-shell .aurelia-stage:has(.campus-path,.aurelia-land-dossier) .atelier-map-tools{right:calc(min(340px,56%) + 9px)}
+ .campus-hud.aurelia-shell .aurelia-land-plan{height:200px}
+}
+.campus-hud.aurelia-shell .site-award{display:block;color:#126346;font:950 12px/1.1 var(--game-type)}
+.campus-hud.aurelia-shell .path-balance{font-weight:950;text-align:center}
+/* Keep the neighbouring four cells and the commit action in the same view. */
+@media(max-height:780px) and (orientation:portrait),(max-height:520px) and (orientation:landscape){
+ .campus-hud.aurelia-shell{
+  & .path-grid>button:nth-child(-n+5),& .path-grid>button:nth-child(n+21){display:none}
+  & .aurelia-land-dossier>header{display:none}
+  & .aurelia-land-plan{height:184px}
+  & .land-order,& .path-summary,& .path-layout{gap:5px}
+  & .land-checks span{padding-block:3px}
+  & .path-summary{font-size:12px}
+ }
+}
+@media(min-width:568px) and (max-height:520px) and (orientation:landscape){
+ .campus-hud.aurelia-shell .aurelia-stage{
+  & [data-testid=campus-inspector][data-collapsed=false]:has(.campus-path,.aurelia-land-dossier){
+   width:min(660px,calc(100% - 10px));top:3px;bottom:3px;
+   & .aurelia-sheet-body{padding:5px 8px 8px}
+   & .aurelia-sheet-header{padding:3px 8px}
+  }
+  &:has([data-collapsed=false] :is(.campus-path,.aurelia-land-dossier)) :is(.atelier-map-tools,.atelier-camera-tray){display:none}
+  & .aurelia-land-dossier{grid-template-columns:52% 1fr;align-items:center}
+  & .aurelia-land-plan button{font-size:11px;gap:0}
+  & .aurelia-land-plan button small{font-size:10px}
+  & .campus-path{grid-template-columns:46% minmax(0,1fr);align-content:center;gap:4px 10px}
+  & .campus-path>header{grid-column:2;padding:1px 5px}
+  & .path-layout{display:contents}
+  & .path-grid{grid-area:1/1/3/2}
+  & .path-summary{grid-column:2}
+ }
+}
+/* The camera moves to the opposite edge when an inspector opens on desktop. */
+@media(min-width:768px) and (min-height:601px){
+ .campus-hud.aurelia-shell .aurelia-stage [data-testid=campus-inspector][data-collapsed=false]:has(.campus-path,.aurelia-land-dossier){
+  bottom:8px;max-height:none;top:66px;
+  & .aurelia-sheet-body{padding-block:7px}
+  & .aurelia-land-plan{height:clamp(182px,calc(100dvh - 586px),236px)}
+  & .path-grid>button{height:44px}
+ }
+}
+@media(min-width:768px) and (min-height:601px) and (max-height:800px){
+ .campus-hud.aurelia-shell{
+  & .path-grid>button:nth-child(-n+5),& .path-grid>button:nth-child(n+21){display:none}
+  & .aurelia-land-dossier>header{display:none}
+ }
+}
