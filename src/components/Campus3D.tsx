@@ -272,6 +272,9 @@ export const Campus3D: React.FC<Campus3DProps> = ({
     }
   }, [movingRoomId]);
 
+  // Opening a blocked service from the map leaves the demolition tool.
+  useEffect(()=>{if(selectedRoomId)setBulldozer(false);},[selectedRoomId]);
+
   // Sync bulldozer state
   useEffect(() => {
     if (campusRef.current) {

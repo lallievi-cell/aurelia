@@ -1,7 +1,7 @@
-import { MAT_LABEL,materialReadiness,roomOnline,type Game,type Job,type Room } from "@/tycoon/model";
+import { campusRoomName,MAT_LABEL,materialReadiness,roomOnline,type Game,type Job,type Room } from "@/tycoon/model";
 import { supplyPlan } from "@/tycoon/engine/supplyRoutes";
 
-export type StockRequest={key:keyof typeof MAT_LABEL;units:number};
+export type StockRequest={key:keyof typeof MAT_LABEL;units:number;lineId?:string;jobId?:string};
 
 // A batch has already consumed its inputs at the start of reaction. Its stock
 // must never be subtracted a second time when reviewing an active order.
@@ -17,5 +17,19 @@ export function stockDestination(game:Game,line:Room,job:Job,request:StockReques
  const route=cold?undefined:supplyPlan(game,line,job).routes.find(r=>r.materials.some(k=>k===request.key));
  const stores=game.rooms.filter(r=>r.type===(cold?"cold":"warehouse"));
  const target=stores.find(r=>r.id===route?.sourceId)??stores.find(r=>roomOnline(game,r)&&!r.halt&&!r.fault)??stores[0];
- return target?{kind:"room" as const,roomId:target.id,stock:request,label:"Controlla "+MAT_LABEL[request.key]}:null;
+ return target?{kind:"room" as const,roomId:target.id,stock:{...request,lineId:line.id,jobId:job.id},label:"Controlla "+MAT_LABEL[request.key]}:null;
+}
+
+// Compare each material independently. A depot may keep serving the line
+// even when just one of its shelves loses the route to a closer supplier.
+export function changedSuppliers(game:Game,preview:Game,line:Room){
+ const job=game.jobs.find(j=>j.status==="active"&&j.roomId===line.id);
+ const routes=(g:Game)=>supplyPlan(g,g.rooms.find(r=>r.id===line.id)!,job).routes;
+ const before=routes(game),after=routes(preview);
+ return before.flatMap(from=>from.materials.flatMap(key=>{
+   const to=after.find(r=>r.materials.includes(key));
+   if(!to||to.sourceId===from.sourceId)return [];
+   const label=(id:string)=>campusRoomName(game,game.rooms.find(r=>r.id===id)!);
+   return [{key,from:label(from.sourceId),to:label(to.sourceId),stepsBefore:from.steps,stepsAfter:to.steps}];
+ }));
 }

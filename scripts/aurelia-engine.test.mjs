@@ -6227,3 +6227,60 @@ test("line review counts only the next unreserved batch and opens its matching s
  assert.equal(lotRequirements(g,{...reserved,done:1}),null);
  assert.deepEqual(g,before);
 });
+
+import {scenario as campusPressure} from "./campus-pressure-fixture.mjs";
+
+test("occupied training and recovery cannot be removed before participants return",()=>{
+ for(const mode of ["course","rest"]){
+   const g=campusPressure(mode),original=structuredClone(g);
+   const person=g.staff.find(s=>s.course||s.recovery);
+   const service=g.rooms.find(r=>r.id===person.roomId);
+   const reason=model.roomRemovalBlock(g,service);
+   assert.match(reason,/rientro/);
+   assert.equal(model.removeRoom(g,service.id),reason);
+   assert.deepEqual(g,original);
+ }
+});
+
+test("supplier preview follows individual shelves without moving campus stock",()=>{
+ const {changedSuppliers}=load("src/tycoon/engine/lineSupplies.ts");
+ let g=campusPressure("door");
+ const first=g.rooms.find(r=>r.type==="warehouse");
+ g=model.installGear(g,first.id,1,"scaffale","solvent");
+ const line=g.rooms.find(r=>r.type==="plant"),before=structuredClone(g);
+ const next=model.setRoomDoor(g,line.id,{side:"N",offset:3});
+ assert.deepEqual(changedSuppliers(g,next,line),[
+   {key:"api",from:"Magazzino 1",to:"Magazzino 2",stepsBefore:9,stepsAfter:5},
+ ]);
+ assert.equal(next.api,g.api);
+ assert.equal(next.solvent,g.solvent);
+ assert.deepEqual(g,before);
+});
+
+test("sterile lot points to cold storage and distinguishes missing space from stock",()=>{
+ const g=campusPressure("cold"),job=g.jobs[0];
+ const line=g.rooms.find(r=>r.id===job.roomId),cold=g.rooms.find(r=>r.type==="cold");
+ const target=diagnostics.roomDiagnostics(g,line).find(d=>d.code==="material-manual").action;
+ assert.equal(target.roomId,cold.id);
+ assert.deepEqual(target.stock,{key:"vials",units:3,jobId:job.id,lineId:line.id});
+ const full=model.orderMat(g,"vials",3);
+ assert.equal(model.productionStatus(full,job).blocked,false);
+ const limit=model.productionStatus(g,{...job,vials:model.capOf(g,"vials")+1});
+ assert.equal(limit.issue,"storage");
+ assert.equal(limit.roomId,cold.id);
+ assert.match(limit.label,/Cella frigo/);
+ assert.doesNotMatch(limit.detail,/magazzino/i);
+});
+
+test("partial reserve counts complete loads and shows capacity after changing priority",()=>{
+ const g=campusPressure("grid"),before=structuredClone(g);
+ const report=model.powerReport(g);
+ assert.equal(new Set(report.off.map(h=>h.roomId)).size,2);
+ assert.deepEqual(model.gridCoverage(g,report),{served:7,grid:6,reserve:1,missing:5});
+ assert.equal(model.reserveStatus(g).targetDeficitKw,3);
+ const next=model.prioritizeRoom(g,g.rooms.find(r=>r.type==="cold").id);
+ assert.deepEqual(model.gridCoverage(next,model.powerReport(next)),{served:6,grid:6,reserve:0,missing:6});
+ assert.equal(model.capOf(g,"vials"),0);
+ assert.equal(model.capOf(next,"vials"),18);
+ assert.deepEqual(g,before);
+});

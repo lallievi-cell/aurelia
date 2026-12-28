@@ -145,7 +145,7 @@ import {
   pinJob,
   parcelAt,
   placeRoom,
-  powerReport, roomDecorState,
+  powerReport, gridCoverage, roomDecorState,
   pushScience,
   removeCorridor,
   connectionPlan,
@@ -779,7 +779,7 @@ export function AureliaGame() {
       {power&&power.off.length>0&&<button type="button" className="aurelia-warning network-alert" data-testid="outage-alert"
         aria-haspopup="dialog" onClick={()=>setDirectory("power")}>
         <AtelierIcon name="utilities"/><strong>{power.off.length} {power.off.length===1?"utenza spenta":"utenze spente"}</strong>
-        <span>{power.supply}/{power.demand} kW</span><AtelierIcon name="arrow"/>
+        <span>{gridCoverage(game,power).served}/{power.demand} kW</span><AtelierIcon name="arrow"/>
       </button>}
       <main data-testid="game-stage" className="aurelia-stage relative min-h-0 flex-1">
         {tab === "map" ? (
@@ -892,8 +892,15 @@ export function AureliaGame() {
                   const r = game.rooms.find((item) => item.id === tile.roomId);
                   if (!r) return;
                   const blocked=roomRemovalBlock(game,r);
-                  if(blocked){notify(blocked,"warning");return;}
-                  removal(game,removeRoom(game,r.id),roomDef(r.type).name,requestChoice,apply,()=>{
+                  if(blocked){
+                    const participant=game.staff.find(s=>s.roomId===r.id&&((r.type==="classroom"&&s.course)||(r.type==="wellness"&&s.recovery)));
+                    if(participant){
+                      requestChoice({icon:"staff",title:"Stanza occupata",detail:campusRoomName(game,r)+" · "+participant.name+". "+blocked,
+                        amount:0,free:true,notice:"La stanza resta al suo posto",action:r.type==="classroom"?"Apri corso":"Apri seduta",commit:()=>visitRoom(r.id)});
+                    }else notify(blocked,"warning");
+                    return;
+                  }
+                  removal(game,removeRoom(game,r.id),campusRoomName(game,r),requestChoice,apply,()=>{
                     if(roomId===r.id)setRoomId(null);
                     notify(roomDef(r.type).name+" rimossa.","success");
                   });

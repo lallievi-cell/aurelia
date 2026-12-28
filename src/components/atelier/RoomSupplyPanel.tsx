@@ -27,7 +27,7 @@ export function RoomSupplyPanel({ game, room, visit, openRoutes }: Props) {
     const siblings = game.rooms.filter(r => r.type === destination.type);
     const number = siblings.length > 1 ? " " + (siblings.indexOf(destination) + 1) : "";
     const next=depot&&job?lotRequirements(game,job):null;
-    const missing=next?.materials.filter(m=>m.need>0)??[];
+    const missing=next?.materials.filter(m=>m.need>0&&route.materials.some(key=>key===m.key))??[];
     return <button key={destination.id} type="button" className="supply-leg" data-testid={"supply-link-"+destination.id}
       onClick={() => visit(destination.id)}>
       <Truck aria-hidden/>
@@ -68,7 +68,7 @@ export function RoomSupplyPanel({ game, room, visit, openRoutes }: Props) {
        {[...needs.materials].sort((a,b)=>Number(b.need>0)-Number(a.need>0)).map(m=>{
         const Icon=icons[m.key];
         const target=m.need>0?stockDestination(game,room,job,{key:m.key,units:m.need}):null;
-        const text=m.need===0?"Disponibile":m.capacity<m.required?"Capacità insufficiente":needs.plan.ready?"Riordino automatico":"Mancano "+m.need;
+        const text=m.need===0?"Disponibile":m.key==="vials"&&!target?"Serve la Cella frigo":m.capacity<m.required?"Capacità insufficiente":needs.plan.ready?"Riordino automatico":"Mancano "+m.need;
         const row=<><Icon size={20} aria-hidden/><span>{MAT_LABEL[m.key]}<small>{text}</small></span><b>{m.stock} / {m.required}</b></>;
         return target?<button key={m.key} type="button" data-testid={"supply-order-"+m.key} className="supply-material" data-state={needs.plan.ready?"auto":"low"}
           onClick={()=>visit(target.roomId,target.stock)}>{row}<ChevronRight size={17} aria-hidden/></button>:

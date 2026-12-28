@@ -1305,6 +1305,20 @@ export function prioritizeRoom(g:Game,id:string|null):Game|string{
   const priorities=id===null?undefined:[id,...ids.filter(i=>i!==id)];
   return {...g,rooms:g.rooms.map(r=>r===panel?{...r,priorities}:r)};
 }
+function loadKw(item:{defId:string;level:number}){
+  return item.defId==="reattore"?2+item.level:gearDef(item.defId).kw;
+}
+
+// Unused grid power cannot run a machine which requires a larger whole load.
+export function gridCoverage(g:Game,report:PowerReport){
+  const missing=report.off.reduce((sum,hit)=>{
+    const item=g.rooms.find(r=>r.id===hit.roomId)?.slots[hit.index]?.item;
+    return sum+(item?loadKw(item):0);
+  },0);
+  const reserve=report.reserveUsed??0;
+  const served=report.demand-missing;
+  return {missing,reserve,served,grid:served-reserve};
+}
 export function powerReport(g: Game): PowerReport {
   const panel=activeSwitchboard(g);
   let supply = BALANCE.foundation.power + (hasMastery(g, "utilities") && g.rooms.some((r) => r.type === "power" && r.halt === 0 && roomOnline(g, r)) ? 2 : 0);
@@ -1317,7 +1331,7 @@ export function powerReport(g: Game): PowerReport {
       const def = gearDef(slot.item.defId);
       if (def.supply > 0) supply += def.supply * slot.item.level * (def.id === "trasformatore" ? room.level : 1);
       else if (def.kw > 0) {
-        const kw = def.id === "reattore" ? 2 + slot.item.level : def.kw;
+        const kw = loadKw(slot.item);
         loads.push({ roomId: room.id, index, kw, supply: 0, optional:def.id==="simulatore" });
       }
     });
@@ -1366,12 +1380,12 @@ export function reserveStatus(g:Game){
   const targetDeficitKw=targetId?report.off.filter(h=>h.roomId===targetId).reduce((sum,h)=>{
     const item=targetRoom?.slots[h.index]?.item;
     if(!item)return sum;
-    return sum+(item.defId==="reattore"?2+item.level:gearDef(item.defId).kw);
+    return sum+loadKw(item);
   },0):0;
   const weeksAutonomy=coveringKw>0?Math.floor((charge/coveringKw)*10)/10:null;
   return {
     room, active, charge, maxCharge: limits.maxCharge, chargeRate: limits.chargeRate, drawCap: limits.drawCap,
-    targetId, targetName: targetRoom?roomDef(targetRoom.type).name:null,
+    targetId, targetName: targetRoom?campusRoomName(g,targetRoom):null,
     coveringKw, surplusKw, targetDeficitKw,
     levelRatio: limits.maxCharge>0?charge/limits.maxCharge:0,
     weeksAutonomy,
@@ -4046,7 +4060,9 @@ export function materialReadiness(g:Game,job:Offer){
   const reason:MaterialBlock|null=storage?"storage":manual?"manual":cost>0&&g.cash<cost?"cash":null;
   const missing=storage??manual??(reason==="cash"?shortages.find(s=>s.need>0):undefined);
   const label={api:"Materiali base",solvent:"Solvente",eccipient:"Eccipiente",vials:"Flaconi"} as const;
-  const detail=reason==="storage"&&missing?`${label[missing.key]}: servono ${missing.required}, spazio disponibile ${missing.capacity}. Amplia il magazzino.`:reason==="manual"&&missing?`${label[missing.key]}: ${missing.stock}/${missing.required}. Riattiva il riordino o acquista le scorte.`:reason==="cash"?`Servono ${euro(cost)} per il prossimo lotto. Controlla la cassa.`:cost>0?`Riordino automatico per il prossimo lotto: ${euro(cost)}.`:"Materiali disponibili.";
+  const detail=reason==="storage"&&missing?.key==="vials"?
+    `Flaconi · ${missing.required} richiesti, ${missing.capacity} posti attivi. Controlla il freezer e la corrente nella Cella frigo.`:
+    reason==="storage"&&missing?`${label[missing.key]}: servono ${missing.required}, spazio disponibile ${missing.capacity}. Amplia il magazzino.`:reason==="manual"&&missing?`${label[missing.key]}: ${missing.stock}/${missing.required}. Riattiva il riordino o acquista le scorte.`:reason==="cash"?`Servono ${euro(cost)} per il prossimo lotto. Controlla la cassa.`:cost>0?`Riordino automatico per il prossimo lotto: ${euro(cost)}.`:"Materiali disponibili.";
   return {shortages,cost,missing,reason,detail,ready:reason===null};
 }
 const materialPlan=materialReadiness;
@@ -4228,7 +4244,7 @@ export function productionStatus(g:Game,job:Job):{label:string;detail:string;blo
   const progress=lotProgress(job);
   const room=g.rooms.find(r=>r.id===job.roomId);
   const result=(label:string,detail:string,blocked=false,roomId:string|null=room?.id??null,issue:ProductionIssue=null)=>({label,detail,blocked,roomId,progress,issue});
-  const material=()=>{const p=materialReadiness(g,job);if(p.ready)return null;const target=p.reason==="storage"?g.rooms.find(r=>r.type===(p.missing?.key==="vials"?"cold":"warehouse"))?.id:null;return result(p.reason==="cash"?"Cassa insufficiente":p.reason==="storage"?"Magazzino insufficiente":"Mancano materiali",p.detail,true,target??null,p.reason);};
+  const material=()=>{const p=materialReadiness(g,job);if(p.ready)return null;const target=p.reason==="storage"?g.rooms.find(r=>r.type===(p.missing?.key==="vials"?"cold":"warehouse"))?.id:null;return result(p.reason==="cash"?"Cassa insufficiente":p.reason==="storage"?(p.missing?.key==="vials"?"Cella frigo insufficiente":"Magazzino insufficiente"):"Mancano materiali",p.detail,true,target??null,p.reason);};
   if(job.status!=="active"){
     const lines=deskLines(g,job.tier).filter(l=>!job.prefer||l.id===job.prefer);
     const live=lines.filter(l=>l.operational);

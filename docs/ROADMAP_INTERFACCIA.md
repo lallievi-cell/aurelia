@@ -231,12 +231,36 @@ node scripts/staff-returns.mjs test-results/staff-returns 320 missing
 node scripts/staff-returns.mjs test-results/staff-returns 667 zero
 ```
 
-## UI3.12 · Verifiche ancora aperte prima di UI4
+## UI3.12 · Servizi occupati, forniture e riserva
 
-- Campus e mappa. Provare il gesto Demolisci direttamente sulla mappa durante un corso o un recupero. Controllare il cambio di fornitore quando lo spostamento della porta rende più vicino un altro magazzino.
-- Stanze. Provare la suite sterile con flaconi insufficienti e la priorità elettrica con più reparti esclusi e riserva parziale.
-- Personale. Verificare tastiera Android, rotazione con campo attivo e nomi lunghi sul telefono reale. Provare anche un cambio di settimana con il confronto mirato aperto e candidature in scadenza.
-- Finestre condivise. Provare una decisione obbligatoria contemporanea alla prima consegna, lo scorrimento automatico a 4× prima e dopo Radio campus e più eventi a esito incerto. Su telefono fisico provare tastiera e margini del sistema nelle due orientazioni. Nessun input deve raggiungere la mappa attraverso una finestra modale. Ogni azione critica richiede bersaglio raggiungibile, conseguenza esplicita, conferma e prova con saldo reale.
+| Percorso | Risultato da verificare |
+| --- | --- |
+| [Demolisci sulla mappa](art/campus-staff/servizi-occupati.webp) | Toccare un’aula durante un corso e un Centro benessere durante una seduta. La scheda identifica il dipendente. Annulla lascia attivo lo strumento. Apri corso o Apri seduta esce dalla demolizione e apre il servizio. Nessun ritiro, addebito o rimborso. |
+| [Ingresso e fornitore](art/campus-staff/cambio-magazzino.webp) | Sull’impianto GMP selezionare Nord 4. L’anteprima separa il cambio di fornitore per materiale dal tragitto QC. Per le API si passa dal Magazzino 1 al 2, da 9 a 5 passi. Il QC passa da 6 a 9. Controllare la tratta in Info dopo la conferma. Le scorte restano condivise. |
+| [Flaconi per un lotto sterile](art/campus-staff/scorte-sterili.webp) | Partendo da 1 flacone su 4, aprire la Cella frigo con +3. Annullare senza spese, poi confermare e verificare costo, scorte e rientro sulla stessa linea. Le richieste di flaconi non vanno agli scaffali del magazzino. |
+| [Più utenze senza corrente](art/campus-staff/riserva-parziale.webp) | Con domanda 12 kW la rete ne eroga 6 e la riserva 1. Il freezer e uno strumento QC restano spenti. Dare precedenza alla Cella frigo riattiva il freezer e spegne il reattore. Controllare la capacità dei flaconi e i kW scoperti prima di confermare. Ripristina automatico riapplica l’ordine del motore. |
+
+La barra indica quanti kW arrivano alle utenze. La Centralina mostra anche la produzione disponibile. Una macchina richiede l’intero carico, quindi parte della potenza può rimanere inutilizzata. Le anteprime non consumano la riserva.
+
+Con la stessa anteprima Pages locale indicata in UI3.10, eseguire le prove in contesti separati. Il tocco delle stanze sulla mappa è calibrato a 390 × 844.
+
+```sh
+node scripts/campus-pressure.mjs test-results/pressure 390 course
+node scripts/campus-pressure.mjs test-results/pressure 390 rest
+node scripts/campus-pressure.mjs test-results/pressure 320 door
+node scripts/campus-pressure.mjs test-results/pressure 320 cold
+node scripts/campus-pressure.mjs test-results/pressure 320 grid
+node scripts/campus-pressure.mjs test-results/pressure 667 grid
+node scripts/campus-pressure.mjs test-results/pressure 667 door
+```
+
+## UI3.13 · Finestre condivise e avvisi
+
+Verificare precedenze e ritorno al contesto di gioco tra decisioni obbligatorie, prima consegna, Radio campus e notifiche. Provare gli eventi a esito incerto e la ripresa a 4×. Correggere eventuali tocchi che attraversano le finestre. Ogni azione critica deve avere conseguenze esplicite, conferma e prova con saldo reale.
+
+## UI3.14 · Revisione finale di Campus e Staff
+
+Rivedere gerarchia visiva, tipografia, gesti, animazioni, sovrapposizioni e aree sicure in entrambe le orientazioni. Provare le candidature in scadenza con confronto aperto e, su telefono reale, la tastiera Android e la rotazione con campo attivo. Registrare eventuali limiti delle prove e passare a UI4 dopo questa revisione.
 
 ## Interventi successivi proposti
 

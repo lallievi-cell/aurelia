@@ -82,3 +82,17 @@
   & .network-action{margin-bottom:10px}
  }
 }
+.campus-hud.aurelia-shell {
+ & dialog.network-dialog .network-gauge div{overflow:hidden;display:flex}
+ & dialog.network-dialog .network-gauge i{border-radius:0}
+ & dialog.network-dialog .network-gauge i+i{background:#ffdb70}
+ & .network-delta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ & .network-delta span{background:var(--board);border-radius:12px;color:white;font-size:12px;padding:8px}
+ & .network-delta b{color:#ffde83;display:block;font-size:15px}
+ & .reserve-alert{display:grid;border-radius:12px;background:#ffe8b7;color:#73381e;gap:3px;padding:9px;font:800 13px/1.2 var(--game-type)}
+ & .aurelia-sheet-body .campus-course button.reserve-option{
+   display:flex;justify-content:space-between;align-items:center;text-align:left;gap:5px;min-height:50px;
+   & small{display:block;margin-top:2px;font:800 12px/1.15 var(--game-type)}
+   & b{border-radius:12px;background:#ffe398;color:#6b3a08;padding:6px;flex:none}
+ }
+}
