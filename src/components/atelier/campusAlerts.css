@@ -14,6 +14,8 @@
  & .alert-context strong{background:#fff;border-radius:20px;padding:5px 9px}
  & .alert-recap{display:grid;gap:8px;padding:12px;border:1px solid #94bdd2;background:#f8feff;border-radius:14px}
  & .alert-recap b{font-size:16px}
+ & .alert-total{background:var(--board);border-radius:11px;color:white;padding:7px 9px}
+ & .alert-total b{color:#ffea97}
  & .alert-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
  & button{min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;background:var(--ice-panel) #fff;color:#103d5a;font:950 14px/1.16 var(--game-type);border:1px solid #81b2cb;border-radius:15px;box-shadow:var(--ice-edge);min-height:46px;padding:9px;touch-action:manipulation}
  & button.alert-primary{color:#543204;background:var(--button);border-color:#d89230;box-shadow:inset 0 -3px #efa53c,0 2px #ad651d}
@@ -56,3 +58,22 @@
 }
 .campus-hud.aurelia-shell dialog.campus-alert-card h2[tabindex="-1"]:focus{outline:none}
 .campus-hud.aurelia-shell.setup-confirm-host{display:contents}
+
+.campus-hud.aurelia-shell dialog.campus-alert-card {
+ & .alert-next,& .event-option small,& .alert-risk strong{display:flex;align-items:center;gap:6px;font-weight:1000}
+ & .alert-next{background:var(--board);color:#ffe49e;border-radius:12px;padding:7px 10px;font-size:13px}
+ & .event-option small{color:#953d12;font-size:13px}
+ & .event-option small svg{flex:none}
+ & .alert-risk{display:grid;gap:6px;background:linear-gradient(#fff9e4,#ffe5a7);border:1px solid #d99539;color:#783606;padding:10px 12px;border-radius:15px}
+ & .alert-risk>div{height:10px;background:#fff9e6;box-shadow:inset 0 2px 3px #64391540;border-radius:8px;overflow:hidden}
+ & .alert-risk i{display:block;height:100%;background:repeating-linear-gradient(120deg,#ea6c27 0 7px,#cd481c 7px 13px)}
+ & .alert-risk b{color:#942813}
+}
+@media (orientation:landscape) and (max-height:520px){
+ .campus-hud.aurelia-shell dialog.campus-alert-card .alert-content:has(.alert-risk){
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  & :is(.alert-recap,.alert-risk){grid-column:auto}
+  & .alert-recap{display:flex;flex-direction:column;justify-content:center}
+  & .alert-recap>div{display:flex}
+ }
+}

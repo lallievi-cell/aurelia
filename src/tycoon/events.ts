@@ -4,7 +4,33 @@ import { clamp, type Game } from "@/tycoon/model";
 import { BALANCE } from "@/tycoon/balance";
 import { addFloating } from "@/tycoon/floating";
 
+// Shared by the preview and the original strict comparison in each choice.
+const risks = {
+  let_go: { threshold: 0.45, effect: "Perdi uno scienziato esperto" },
+  filter_swap: { threshold: 0.5, effect: "Qualità −5" },
+  protocol_update: { threshold: 0.4, effect: "Reputazione −5" },
+  self_certification: { threshold: 0.4, effect: "Conguaglio", loss: 40_000 },
+};
+
+// Transfers on resolution are distinct from the cash required to pick an option.
+const auditPassed=(g:Game)=>g.quality>=55||g.staff.some(s=>s.role==="qa"&&s.skill>=4);
+const auditFine=40_000;
+const transfers={
+  accept_humanitarian:220_000,
+  write_grant:380_000,
+  hire_expert_certifier:90_000,
+  absorb_bills:-25_000,
+};
+
+export function decisionCash(g:Game,choice:EventChoice){
+  const transfer=choice.id==="trust_team"&&!auditPassed(g)?-auditFine:(choice.transfer??0);
+  const balance=g.cash-(choice.cost??0)+transfer;
+  return {transfer,balance,minimum:balance-(choice.risk?.loss??0)};
+}
+
 export type EventChoice = {
+  transfer?:number;
+  risk?: { threshold:number; effect:string; loss?:number };
   id: string;
   label: string;
   cost?: number;
@@ -49,14 +75,13 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Si va in campo con la nostra squadra",
         blurb: "Con un QA esperto (liv. 4+) o qualità alta (55+) fai bella figura gratis. Altrimenti rischi una multa da 40.000 €.",
         apply: (g) => {
-          const qaSkill = g.staff.filter((s) => s.role === "qa").reduce((max, s) => Math.max(max, s.skill), 0);
-          if (qaSkill >= 4 || g.quality >= 55) {
+          if (auditPassed(g)) {
             g.reputation = clamp(g.reputation + 6, 0, 100);
             return { log: "Il team QA ha risposto a memoria perfino sui numeri di lotto: zero rilievi critici!", tone: "good" };
           } else {
             g.quality = clamp(g.quality - 4, 0, 100);
             g.reputation = clamp(g.reputation - 5, 0, 100);
-            postCash(g, "event", -40_000);
+            postCash(g, "event", -auditFine);
             return { log: "Qualche firma mancava davvero: prescrizioni da sanare e multa da 40.000 €.", tone: "bad" };
           }
         },
@@ -88,9 +113,10 @@ export const DECISION_EVENTS: DecisionEvent[] = [
       {
         id: "let_go",
         label: "Tieni il punto sul bilancio",
-        blurb: "Nessuna spesa immediata, ma c'è un buon rischio che il rivale riesca a portarselo via.",
+        risk: risks.let_go,
+        blurb: "Lascia che sia il ricercatore a decidere se restare.",
         apply: (g) => {
-          if (nextRandom(g, g.seq) > 0.45) {
+          if (nextRandom(g, g.seq) > risks.let_go.threshold) {
             const sciIdx = g.staff.findIndex((s) => s.role === "scientist" && s.skill >= 4);
             if (sciIdx >= 0) {
               const gone = g.staff.splice(sciIdx, 1)[0]!;
@@ -111,10 +137,11 @@ export const DECISION_EVENTS: DecisionEvent[] = [
     choices: [
       {
         id: "accept_humanitarian",
+        transfer: transfers.accept_humanitarian,
         label: "Prendi il turno straordinario",
         blurb: "Incasso immediato di 220.000 €, +1 lotto registrato e grande spinta alla reputazione.",
         apply: (g) => {
-          postCash(g, "batches", 220_000);
+          postCash(g, "batches", transfers.accept_humanitarian);
           g.reputation = clamp(g.reputation + 8, 0, 100);
           g.stats.batches += 1;
           g.stats.revenue += 220_000;
@@ -202,12 +229,13 @@ export const DECISION_EVENTS: DecisionEvent[] = [
     choices: [
       {
         id: "write_grant",
+        transfer: transfers.write_grant,
         label: "Affida il fascicolo agli esperti",
         cost: 30_000,
         blurb: "Incasso a fondo perduto di 380.000 € (+350.000 € netti) e +8 conoscenza.",
         apply: (g) => {
           postCash(g, "event", -30_000);
-          postCash(g, "grants", 380_000);
+          postCash(g, "grants", transfers.write_grant);
           g.science += 8;
           addFloating("+350k €", "gold", 1, 1);
           return { log: "Bando vinto! 380.000 € sul conto e +8 conoscenza senza nemmeno un timbro storto.", tone: "good" };
@@ -368,10 +396,11 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         id: "filter_swap",
         label: "Cambio filtri rapido",
         cost: 15_000,
-        blurb: "Soluzione leggera: costa meno, ma ha circa metà probabilità di perdere 5 qualità.",
+        risk: risks.filter_swap,
+        blurb: "Sostituisci solo i filtri e riavvia subito la linea.",
         apply: (g) => {
           postCash(g, "event", -15_000);
-          if (nextRandom(g, g.seq) > 0.5) {
+          if (nextRandom(g, g.seq) > risks.filter_swap.threshold) {
             g.quality = clamp(g.quality - 5, 0, 100);
             return { log: "Il ritocco rapido non è bastato: qualche fiala finisce negli scarti.", tone: "bad" };
           }
@@ -430,10 +459,11 @@ export const DECISION_EVENTS: DecisionEvent[] = [
       },
       {
         id: "absorb_bills",
+        transfer: transfers.absorb_bills,
         label: "Ingoia il conguaglio",
         blurb: "Paga la maggiorazione secca di 25.000 € senza aprire cantieri.",
         apply: (g) => {
-          postCash(g, "event", -25_000);
+          postCash(g, "event", transfers.absorb_bills);
           return { log: "Conguaglio pagato con un sospirone (-25.000 €).", tone: "bad" };
         },
       },
@@ -461,9 +491,10 @@ export const DECISION_EVENTS: DecisionEvent[] = [
       {
         id: "protocol_update",
         label: "Aggiorna solo la scheda posologica",
-        blurb: "Nessuna spesa, ma il comitato potrebbe storcere il naso (-5 reputazione).",
+        risk: risks.protocol_update,
+        blurb: "Invia la scheda aggiornata al comitato per la revisione.",
         apply: (g) => {
-          if (nextRandom(g, g.seq) > 0.4) {
+          if (nextRandom(g, g.seq) > risks.protocol_update.threshold) {
             g.reputation = clamp(g.reputation - 5, 0, 100);
             return { log: "Richiamo formale del comitato etico: reputazione un po' ammaccata.", tone: "bad" };
           }
@@ -601,22 +632,24 @@ export const DECISION_EVENTS: DecisionEvent[] = [
     choices: [
       {
         id: "hire_expert_certifier",
+        transfer: transfers.hire_expert_certifier,
         label: "Chiama un perito certificatore",
         cost: 35_000,
         blurb: "Blinda i fascicoli e sblocca subito 90.000 € di rimborso (+55.000 € netti).",
         apply: (g) => {
           postCash(g, "event", -35_000);
-          postCash(g, "grants", 90_000);
+          postCash(g, "grants", transfers.hire_expert_certifier);
           return { log: "Perizia blindata: 90.000 € di crediti R&S incassati senza nemmeno un'obiezione.", tone: "good" };
         },
       },
       {
         id: "self_certification",
         label: "Presenta la documentazione interna",
-        blurb: "Gratis, ma con il rischio di dover pagare 40.000 € di conguaglio formale.",
+        risk: risks.self_certification,
+        blurb: "Usa i registri aziendali. Se il controllo fallisce, paghi un conguaglio.",
         apply: (g) => {
-          if (nextRandom(g, g.seq) > 0.4) {
-            postCash(g, "event", -40_000);
+          if (nextRandom(g, g.seq) > risks.self_certification.threshold) {
+            postCash(g, "event", -risks.self_certification.loss);
             return { log: "Qualche timbro fuori riga: concordato chiuso pagando 40.000 €.", tone: "bad" };
           }
           return { log: "Cartelle ordinate al millimetro: pratica chiusa senza un centesimo di extra.", tone: "good" };

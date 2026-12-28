@@ -5,9 +5,10 @@ import type { FirstDeliveryMilestone } from "@/tycoon/engine/session";
 import type { LogItem } from "@/tycoon/model";
 import "./campusNews.css";
 
-export type CampusEventKind="general"|"warning"|"construction"|"personnel"|"equipment"|"delivery"|"research"|"radio";
+export type CampusEventKind="decision"|"general"|"warning"|"construction"|"personnel"|"equipment"|"delivery"|"research"|"radio";
 export type CampusEvent={id:number;week:number;message:string;tone:"success"|"warning"|"info";kind:CampusEventKind;detail?:string;milestone?:FirstDeliveryMilestone};
 const channels:Record<CampusEventKind,{label:string;glyph:AtelierGlyph}>={
+ decision:{label:"Esito decisione",glyph:"quality"},
  general:{label:"Campus",glyph:"info"},warning:{label:"Attenzione",glyph:"warning"},
  construction:{label:"Costruzione",glyph:"build"},personnel:{label:"Personale",glyph:"staff"},
  equipment:{label:"Attrezzature",glyph:"reactor"},delivery:{label:"Consegna",glyph:"quality"},
@@ -27,6 +28,8 @@ export function useCampusFeed(){
   set(prev=>{
    const items=[item,...prev.items].slice(0,20);
    if(item.milestone)return {...prev,items,certificate:item,notice:undefined};
+   // Keep the award in front. Show the decision result once on return to play.
+   if(item.kind==="decision")return {...prev,items,notice:item};
    if(prev.certificate||(prev.notice&&(item.kind==="radio"||prev.notice.kind==="delivery"&&item.tone!=="warning")))return {...prev,items};
    return {...prev,items,notice:item};
   });
@@ -65,18 +68,41 @@ function Receipt({data}:{data:FirstDeliveryMilestone}){
  </div>;
 }
 
-export function CampusNews({items,log,close,onGrowth}:{items:CampusEvent[];log:LogItem[];close:()=>void;onGrowth?:()=>void}){
+export function CampusNews({items,log,close,onGrowth,resumeSpeed}:{resumeSpeed:number|null;items:CampusEvent[];log:LogItem[];close:()=>void;onGrowth?:()=>void}){
  const [journal,setJournal]=useState(!items.length);
+ const scroll=useRef<HTMLDivElement>(null);
+ const offsets=useRef([0,0]);
+ const swipe=useRef<{x:number;y:number}|null>(null);
+ useLayoutEffect(()=>{
+   scroll.current!.scrollTop=offsets.current[Number(journal)]??0;
+ },[journal]);
+ function switchPage(next:boolean){
+   if(next===journal)return;
+   offsets.current[Number(journal)]=scroll.current!.scrollTop;
+   setJournal(next);
+ }
  const messages:CampusEvent[]=journal?log.map((entry,i)=>({id:i,week:entry.week,message:entry.text,kind:"general",
   tone:entry.tone==="bad"?"warning":entry.tone==="good"?"success":"info"})):items;
  return <NewsDialog testId="campus-news" title="Radio campus" close={close}>
   <header><Radio/><h2>Radio campus</h2><button aria-label="Chiudi notizie" onClick={close}><X/></button></header>
   <div className="news-switch" role="group" aria-label="Notizie da mostrare">
-   <button aria-pressed={!journal} onClick={()=>setJournal(false)}>Avvisi · {items.length}</button>
-   <button aria-pressed={journal} onClick={()=>setJournal(true)}>Diario · {log.length}</button>
+   <button aria-pressed={!journal} onClick={()=>switchPage(false)}>Avvisi · {items.length}</button>
+   <button aria-pressed={journal} onClick={()=>switchPage(true)}>Diario · {log.length}</button>
   </div>
-  <p>{journal?"Dal salvataggio della tua azienda":"Ultimi avvisi di questa sessione"}</p>
-  <div className="news-scroll" key={String(journal)} tabIndex={0}>
+  <p>{resumeSpeed?`In pausa · Alla chiusura riprendi a ${resumeSpeed}×`:journal?"Dal salvataggio della tua azienda":"Ultimi avvisi di questa sessione"}</p>
+  <div className="news-scroll" ref={scroll} key={String(journal)} tabIndex={0}
+   onTouchStart={e=>{
+    const point=e.touches[0];
+    swipe.current=point&&e.touches.length===1&&!(e.target as Element).closest("button")?{x:point.clientX,y:point.clientY}:null;
+   }}
+   onTouchCancel={()=>{swipe.current=null;}}
+   onTouchEnd={e=>{
+    const origin=swipe.current,point=e.changedTouches[0];
+    swipe.current=null;
+    if(!origin||!point||e.touches.length)return;
+    const dx=point.clientX-origin.x;
+    if(Math.abs(dx)>=48&&Math.abs(dx)>Math.abs(point.clientY-origin.y)*1.6)switchPage(dx<0);
+   }}>
    {!messages.length&&<p>Ancora tutto tranquillo nel campus.</p>}
    {messages.map(item=><article key={item.id} data-tone={item.tone} data-kind={item.kind}>
     <i>{item.milestone?<Trophy/>:item.kind==="radio"?<Radio/>:<AtelierIcon name={item.tone==="warning"?"warning":channels[item.kind].glyph}/>}</i>
@@ -93,7 +119,7 @@ export function CampusNews({items,log,close,onGrowth}:{items:CampusEvent[];log:L
 export function CampusFeedback({event,onDismiss,onGrowth}:{event:CampusEvent;onDismiss:()=>void;onGrowth?:()=>void}){
  const [focused,setFocused]=useState(false);
  const close=useRef(onDismiss);close.current=onDismiss;
- const duration=event.tone==="warning"?7000:event.kind==="delivery"?5600:3600;
+ const duration=event.tone==="warning"?7000:event.kind==="decision"?7500:event.kind==="delivery"?5600:3600;
  const channel=channels[event.kind];
  useEffect(()=>{
   if(focused||event.milestone)return;
