@@ -272,3 +272,73 @@
   .aurelia-shell .aurelia-nudge-strip{grid-template-columns:repeat(4,34px)}
   .aurelia-shell .aurelia-nudge-strip button{width:34px;height:34px}
 }
+
+/* Shared placement controls on the live map and the interactive plan. */
+.campus-hud.aurelia-shell .aurelia-stage .aurelia-placement-hud{
+ border-radius:19px;
+ & .aurelia-placement-hud-head{border-bottom:2px solid #65dcc9;padding:5px 8px;gap:5px}
+ & .aurelia-placement-hud-title strong{font-size:14px}
+ & .aurelia-placement-hud-title svg{color:#88f5df}
+ & .aurelia-placement-pose-badge{font:900 12px/1.2 var(--game-type);background:#103952;color:#ffeb99;padding:5px 7px;border-color:#6292ad}
+ & .aurelia-placement-status{padding:5px 7px;border-radius:12px;background:#d3fbed;border-color:#78cdbd;color:#13514b;font-size:12px;font-weight:850}
+ & .aurelia-placement-status[data-valid=false]{background:#fff1dc;color:#873522;border-color:#f7b077}
+ & .aurelia-placement-plan-toggle{font-size:12px}
+ & .aurelia-placement-plan-toggle[aria-expanded=true],& .aurelia-wall-sides button[aria-pressed=true]{background:var(--button);color:#553205;box-shadow:inset 0 -3px #eca33e;border-color:#f5b345}
+ & .aurelia-placement-plan-drawer{background:#b6def2;border-color:#86b7d1}
+ & .aurelia-placement-plan-drawer .aurelia-equipment-plan{display:block;max-height:clamp(115px,26dvh,230px);background:#d6eefa;border:2px solid #75acc6}
+ & .aurelia-placement-plan-hint{font:800 12px/1.24 var(--game-type);color:#164561}
+ & .aurelia-placement-actions{gap:6px;flex-wrap:nowrap}
+ & .aurelia-placement-actions button{min-width:44px;font-size:13px;padding:5px 9px}
+ & .aurelia-placement-actions button[aria-label]{width:44px;padding:0;flex:none}
+ & .aurelia-placement-rotate{background:var(--board);color:white;box-shadow:inset 0 -3px #143753}
+ & .aurelia-wall-sides button{border:1px solid #8bbad0;box-shadow:var(--ice-edge);background:var(--ice-panel);border-radius:13px;color:var(--sea-ink);min-width:44px;flex:auto;padding:2px}
+ & .aurelia-placement-wall-row button{min-width:44px;min-height:44px}
+ & .aurelia-wall-count{font:1000 13px var(--game-type);color:var(--sea-ink)}
+ & .aurelia-resize-edge-strip{gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ & .aurelia-resize-edge-pill{grid-template-columns:1fr 22px 1fr;border:1px solid #82b6d1;border-radius:15px;background:#cbe9f5;box-shadow:0 2px #76a3b8}
+ & .aurelia-resize-edge-pill span{color:#184464;font:1000 14px var(--game-type)}
+ & .aurelia-resize-edge-pill button{background:var(--ice-panel);color:var(--sea-ink)}
+ & .aurelia-resize-edge-pill button:last-child{background:var(--board);color:white}
+ & .aurelia-resize-edge-pill button:disabled{background:#deedf3;color:#819ba7}
+ & .aurelia-resize-edge-pill svg{width:20px;height:20px;stroke-width:3}
+ & button:active:enabled{transform:translateY(2px);box-shadow:none}
+ & .aurelia-room-move-hint{color:#174461;font:850 13px/1.2 var(--game-type)}
+}
+@container (min-width:510px){
+ .campus-hud.aurelia-shell .aurelia-stage .aurelia-placement-hud .aurelia-resize-edge-strip{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(orientation:landscape) and (max-height:520px) and (min-width:620px){
+ .campus-hud.aurelia-shell .aurelia-stage .aurelia-placement-hud:has(.aurelia-placement-plan-drawer){
+   width:min(540px,calc(100% - 12px));left:50%;right:auto;transform:translateX(-50%);top:auto;max-height:calc(100% - 8px);bottom:4px;
+   &>div{display:grid;grid-template-columns:37% minmax(0,1fr)}
+   & .aurelia-placement-hud-head{grid-column:1/-1}
+   & .aurelia-placement-plan-drawer{display:flex;align-items:center;padding:4px}
+   & .aurelia-placement-plan-drawer .aurelia-equipment-plan{height:142px;max-height:42dvh}
+   & .aurelia-placement-plan-hint{display:none}
+   & .aurelia-placement-hud-body{align-content:center;gap:6px;padding:5px}
+   & .aurelia-placement-rotate{min-width:52px;font-size:12px}
+   & .aurelia-placement-controls{gap:4px}
+ }
+}
+@media(orientation:portrait) and (max-height:740px){
+ .campus-hud.aurelia-shell .aurelia-stage .aurelia-placement-hud:has(.aurelia-placement-plan-drawer){
+  max-height:calc(100% - 24px);
+  & .aurelia-placement-plan-drawer .aurelia-equipment-plan{max-height:clamp(98px,calc(100dvh - 535px),177px)}
+ }
+}
+@container (max-width:260px){
+ .campus-hud.aurelia-shell .aurelia-stage .aurelia-placement-hud{
+  & .aurelia-resize-edge-strip{gap:4px}
+  & .aurelia-resize-edge-pill{grid-template-columns:1fr 16px 1fr}
+  & .aurelia-resize-edge-pill span{font-size:12px;padding:0}
+  & .aurelia-placement-actions button{padding-inline:4px}
+  & .aurelia-placement-actions{gap:4px}
+ }
+}
+@container (max-width:226px){
+ .campus-hud.aurelia-shell .aurelia-stage .aurelia-placement-hud .aurelia-resize-edge-strip{grid-template-columns:1fr}
+}
+/* A wide plan covers the corner controls on low phones. Return via Vista 3D. */
+@media(max-height:520px), (max-width:359px) and (max-height:740px){
+ .campus-hud.aurelia-shell .aurelia-stage:has(.aurelia-placement-plan-drawer) :is(.atelier-camera-tray,.atelier-map-tools){display:none}
+}

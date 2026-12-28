@@ -1008,16 +1008,13 @@ export class ThreeCampus {
         }
       }
 
-      // Handle Moving Room Drop
+      // React owns the move until confirmation. A dismissed quote must allow
+      // another tap with the same room ID, and invalid tiles need UI feedback.
       if (this.movingRoomId && this.currentGame) {
         if (data.type === "tile") {
-          const err = canMoveRoom(this.currentGame, this.movingRoomId, data.c, data.r);
-          if (!err) {
-            this.options.onMoveRoom?.(this.movingRoomId, { c: data.c, r: data.r });
-            this.setMovingRoom(null);
-            return;
-          }
+          this.options.onMoveRoom?.(this.movingRoomId, { c: data.c, r: data.r });
         }
+        return;
       }
 
       // Handle Bulldozer Mode
