@@ -1,3 +1,4 @@
+import {RescueButton} from "./atelier/CampusDistress";
 import { useState, useMemo, useRef } from "react";
 import {
   AreaChart,
@@ -31,7 +32,6 @@ import {
   creditOffer,
   workingCapital,
   canRestructure,
-  restructureCompany,
   acquireRival,
 } from "@/tycoon/model";
 import { ProductSupplyCard } from "@/components/atelier/ProductSupplyCard";
@@ -58,7 +58,6 @@ import { debtPreview,equityPreview } from "@/tycoon/engine/financeCapital";
 interface FinanceViewProps {
   game: Game;
   apply: (g: Game | string) => void;
-  armReset: boolean;
   reset: () => void;
 }
 
@@ -124,7 +123,7 @@ function DebtPlanner({game,apply}:{game:Game;apply:(g:Game|string)=>void}){
  const p=debtPreview(game,mode,Number(amount));
  return <section className="aurelia-finance-history-panel" data-testid="finance-debt-planner"><h3>Simula un movimento</h3><div className="aurelia-finance-chart-switch" role="group" aria-label="Tipo di movimento">{(["borrow","repay"] as const).map(m=><button type="button" key={m} aria-pressed={mode===m} onClick={()=>setMode(m)}>{m==="borrow"?"Prestito":"Rimborso"}</button>)}</div><div className="aurelia-finance-chart-detail"><label htmlFor="debt-amount">Importo in euro</label><input id="debt-amount" type="number" min="1" step="1" value={amount} onChange={e=>setAmount(e.target.value)} className="min-h-11 rounded-lg border border-line bg-card p-2"/><dl><div><dt>Importo effettivo</dt><dd>{euro(p.actual)}</dd></div><div><dt>Cassa dopo il movimento</dt><dd>{euro(p.cashAfter)}</dd></div><div><dt>Debito residuo</dt><dd>{euro(p.debtAfter)}</dd></div><div><dt>Interessi stimati / sett.</dt><dd>{euro(p.interestBefore)} → {euro(p.interestAfter)}</dd></div></dl><small>Stima al tasso attuale, soggetto a variazioni del rating.</small>{p.gate&&<p className="text-amber">{p.gate}</p>}<button type="button" disabled={!!p.gate} className="min-h-11 rounded-full bg-ink text-card disabled:opacity-40" onClick={()=>{soundCash();apply(mode==="borrow"?borrowMoney(game,p.actual):repayMoney(game,p.actual));}}>Conferma {mode==="borrow"?"prestito":"rimborso"}</button></div></section>;
 }
-export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) {
+export function FinanceView({ game, apply, reset }: FinanceViewProps) {
   const [subTab, setSubTab] = useState<SubTab>("pnl");
   const [advanced,setAdvanced]=useState(false);
   const workspace=useRef<HTMLDivElement>(null);
@@ -305,7 +304,7 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
           {canRestructure(game) && <div className="rounded-2xl border border-amber/50 bg-amber/10 p-3 grid gap-2">
             <h3 className="font-semibold text-ink">Salvataggio del campus</h3>
             <p className="text-xs">Una sola volta: cassa ripristinata a 280.000 €, cessione del 25% post-money e perdita di 10 punti reputazione. Il debito rimane.</p>
-            <button className="rounded-full bg-ink text-card min-h-10" onClick={()=>apply(restructureCompany(game))}>Salva il campus</button>
+            <RescueButton game={game} apply={apply}/>
           </div>}
           <FinancialDashboard game={game} overview={overview} onBank={()=>setSubTab("bank")}/>
           <FinancialHistory history={ledgerHistory}/>
@@ -776,14 +775,14 @@ export function FinanceView({ game, apply, armReset, reset }: FinanceViewProps) 
 
           <div className="rounded-2xl border border-line bg-card p-4 text-center">
             <p className="text-xs text-mist mb-2">
-              Vuoi fondare una nuova azienda da zero? Cancellerà tutti i dati di questa sessione.
+              Puoi scegliere uno spazio libero per la prossima azienda e conservare questa partita.
             </p>
             <button
               type="button"
               className="min-h-11 px-5 rounded-full border border-line text-xs font-semibold text-mist hover:text-red-600 hover:border-red-400"
               onClick={reset}
             >
-              {armReset ? "Conferma: azzera e fonda una nuova azienda" : "Ricomincia da capo"}
+              Configura una nuova azienda
             </button>
           </div>
         </div>

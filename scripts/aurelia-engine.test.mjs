@@ -6137,3 +6137,36 @@ test("buying land previews the actual cash including goals and cannot apply a st
  assert.equal(typeof model.buyParcel(g,"logistica"),"string");
  assert.deepEqual(g.owned,["fondazione"]);
 });
+
+test("UI3.7 · decision gates use upfront cost, even for saves in deficit",()=>{
+ const g=model.newGame("Soglia","sintesi",2);
+ const events=load("src/tycoon/events.ts").DECISION_EVENTS;
+ const lab=events.find(e=>e.id==="cleanroom_contamination");
+ for(const event of events){
+   for(const cash of [-1,0,14999,15000,1000000]){
+     assert.equal(model.decisionAffordable(event.choices,cash),event.choices.some(c=>!c.cost||c.cost<=cash));
+   }
+ }
+ assert.equal(model.decisionAffordable(lab.choices,14999),false);
+ assert.equal(model.decisionAffordable(lab.choices,15000),true);
+ assert.equal(model.decisionAffordable(events.find(e=>e.id==="aifa_audit").choices,-10),true);
+ assert.equal(model.deferUnavailableDecision(g),g);
+});
+
+test("UI3.7 · only an impossible saved event can be deferred, without rewards or lost history",()=>{
+ const g=model.newGame("Archivio","sintesi",2);
+ const lab=load("src/tycoon/events.ts").DECISION_EVENTS.find(e=>e.id==="cleanroom_contamination");
+ g.pendingDecision={id:lab.id,choices:lab.choices.map(({id,cost,label,blurb})=>({id,cost,label,blurb})),category:lab.category,title:lab.title,description:lab.description};
+ g.eventHistory=["aifa_audit",lab.id];g.week=38;g.cash=14999;
+ const original=structuredClone(g);
+ assert.equal(model.resolveDecision(g,"filter_swap"),g);
+ const next=model.deferUnavailableDecision(g);
+ assert.deepEqual(g,original);assert.equal(next.pendingDecision,null);
+ assert.equal(next.cash,g.cash);assert.equal(next.quality,g.quality);
+ assert.deepEqual(next.eventHistory,["aifa_audit"]);assert.equal(next.lastEventWeek,38);
+ g.cash=15000;
+ assert.equal(model.deferUnavailableDecision(g),g);
+ const paid=model.resolveDecision(g,"filter_swap");
+ assert.equal(paid.cash,0);assert.equal(paid.pendingDecision,null);
+ assert.equal(model.resolveDecision(paid,"filter_swap"),paid);
+});

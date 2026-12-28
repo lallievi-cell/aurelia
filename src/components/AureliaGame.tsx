@@ -1,3 +1,4 @@
+import {CampusDistress} from "./atelier/CampusDistress";
 import {exactPay,OfficeLimit,useHireOffer} from "./atelier/StaffDecisions";
 import { ServiceTitle } from "./atelier/ServiceTitle";
 import {CampusDirectory} from "./atelier/CampusDirectory";
@@ -98,11 +99,10 @@ import {
   contractForecast,
   contractKind,
   latePenaltyFor,
-  canRestructure,
+  deferUnavailableDecision,
   declineOffer,
   demandOf,
   deskLines,
-  difficultyProfile,
   dismiss,
   dutyOf,
   euro,
@@ -201,7 +201,6 @@ import {
 } from "@/tycoon/model";
 import {
   activateSlot,
-  deleteSlot,
   findFirstEmptySlot,
   getSessionSlot,
   listSaveSlots,
@@ -332,7 +331,6 @@ export function AureliaGame() {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<1 | 2 | 4>(1);
   const [indication, setIndication] = useState(INDICATIONS[0]!);
-  const [armReset, setArmReset] = useState(false);
   const [directory,setDirectory]=useState(false);
   const [showGuide,setShowGuide]=useState(false);
   const [glossaryTerm,setGlossaryTerm]=useState<GlossaryTermId|null>(null);
@@ -543,7 +541,6 @@ export function AureliaGame() {
     setEquipmentMoveDraft(null);
     setResizeDraft(null);
     setRouteLine(null);
-    setArmReset(false);
   }
 
   function openNewGameSetup(slot?: SaveSlotId) {
@@ -577,7 +574,6 @@ export function AureliaGame() {
     unlockAudio();
     setPlaying(false);
     setShowGuide(false);
-    setArmReset(false);
     setSessionSlot(null);
     setSlotsVersion((v) => v + 1);
     setScreen("menu");
@@ -661,6 +657,9 @@ export function AureliaGame() {
   if (screen === "setup" || !game) {
     return (
       <>
+        {choice&&<div className="campus-hud aurelia-shell setup-confirm-host">
+          <CampusConfirm choice={choice} close={()=>requestChoice(null)}/>
+        </div>}
         <FoundationCampaign
           company={company}
           focus={focus}
@@ -672,14 +671,20 @@ export function AureliaGame() {
           onDifficulty={setDifficulty}
           onTargetSlot={setTargetSlot}
           onBack={returnToMenu}
-          onFound={found}
+          onFound={()=>{
+            const occupied=listSaveSlots().find(entry=>entry.slotId===targetSlot)?.summary;
+            if(!occupied){found();return;}
+            requestChoice({icon:"campus",title:"Sostituire "+occupied.company+"?",action:"Sostituisci",
+              amount:0,notice:"La partita precedente andrà persa.",
+              detail:"Stai per fondare "+company+" nello spazio "+targetSlot.split("-")[1]+". Puoi annullare e sceglierne un altro.",
+              commit:found});
+          }}
         />
         {glossaryNode}
       </>
     );
   }
 
-  const profile = difficultyProfile(game);
 
   const room = game.rooms.find((item) => item.id === roomId) ?? null;
   // From a management shortcut, take the player straight to the activity.
@@ -696,6 +701,7 @@ export function AureliaGame() {
   const upgrades=introUpgrades(game);
   const running=playing&&!simulationBlocked&&!activeResize&&!choice&&!directory;
   const lastNet = game.lastWeekSummary?.net ?? 0;
+  const guideControl=<AtelierCommand glyph="info" iconOnly aria-label="Guida e risorse" aria-expanded={showGuide} className="shrink-0" onClick={()=>setShowGuide(v=>{if(v)setGlossaryTerm(null);return !v;})}/>;
   const objective=(<div className="aurelia-objective flex shrink-0 items-center gap-2 border-b border-line bg-paper px-3 py-1.5 text-xs" data-tone={nextHint.tone}>
         <ObjectiveProgress mask={introMask} step={nextHint.step??0} visible={!game.guideHidden&&!game.firstImprovement}/>
         {(!game.guideHidden||nextHint.tone==="warning")?<><div className="min-w-0 flex-1">
@@ -709,7 +715,7 @@ export function AureliaGame() {
           if(nextHint.roomId)setRoomId(nextHint.roomId);
           else if(nextHint.cell)setCell(nextHint.cell);
         }}>{nextHint.intent==="play"&&running?"Osserva":nextHint.action}</AtelierCommand></>:<p className="flex-1 text-mist">Guida nascosta · {running?"In attività":"In pausa"}</p>}
-        <AtelierCommand glyph="info" iconOnly aria-label="Guida e risorse" aria-expanded={showGuide} className="shrink-0" onClick={()=>setShowGuide(v=>{if(v)setGlossaryTerm(null);return !v;})}/>
+        {guideControl}
       </div>);
 
   return (
@@ -730,33 +736,10 @@ export function AureliaGame() {
         onSpeed={()=>{soundClick();unlockAudio();setSpeed(v=>v===1?2:v===2?4:1);}}/>
 
 
-      {(game.distress?.negativeWeeks??0)>0 && !game.distress?.bankrupt && (
-        <div role="alert" className="aurelia-warning bg-amber/15 border-y border-amber/30 px-3 py-2 flex items-center justify-between gap-2 text-xs">
-          <span>
-            {profile.allowBankruptcy
-              ? `Liquidità negativa · ${game.distress?.negativeWeeks}/${profile.bankruptcyWeeks} settimane. Recupera la cassa prima dell'insolvenza.`
-              : `Modalità Sandbox · ${game.distress?.negativeWeeks} settimane in rosso (nessuna insolvenza).`}
-          </span>
-          {canRestructure(game) && <button className="shrink-0 rounded-full bg-ink px-3 py-2 text-card" onClick={()=>{setPlaying(false);setTab("world");}}>Piano di salvataggio</button>}
-        </div>
-      )}
-      {game.distress?.bankrupt && (
-        <div role="alertdialog" aria-modal="true" className="fixed inset-0 z-[100] grid place-items-center bg-ink/90 p-5 text-card">
-          <section className="max-w-sm text-center grid gap-4">
-            <p className="text-xs tracking-widest uppercase text-amber">Fine partita · settimana {game.week}</p>
-            <h2 className="font-display text-4xl">Insolvenza</h2>
-            <p>La cassa è rimasta negativa per {profile.bankruptcyWeeks} settimane consecutive. L&apos;attività è cessata.</p>
-            <p>Lotti consegnati: {game.stats.batches} · Cassa: {euro(game.cash)}</p>
-            <button className="min-h-11 rounded-full bg-teal py-3 font-semibold" onClick={()=>{if(!armReset){setArmReset(true);return;} deleteSlot(activeSlotRef.current);setSessionSlot(null);setGame(null);resetUiSelection();setTargetSlot(activeSlotRef.current);setCompany(DEFAULT_COMPANY_NAME);setDifficulty("standard");setSlotsVersion(v=>v+1);setScreen("setup");}}>
-              {armReset?"Conferma nuova partita":"Avvia una nuova azienda"}
-            </button>
-            <button type="button" className="min-h-11 rounded-full border border-line/50 py-2.5 text-sm font-semibold text-card/90" onClick={returnToMenu}>
-              Torna al menù
-            </button>
-          </section>
-        </div>
-      )}
-      {tab==="map"||nextHint.tone==="warning"?objective:null}
+      <CampusDistress game={game} guide={guideControl} apply={apply} onMenu={returnToMenu}
+        finance={()=>{setPlaying(false);setTab("world");}}
+        onNew={()=>{setSessionSlot(null);resetUiSelection();openNewGameSetup();}}/>
+      {game.cash>=0&&!game.distress?.bankrupt&&(tab==="map"||nextHint.tone==="warning")?objective:null}
       {(power?.off.length??0)>0 && <button type="button" className="aurelia-warning shrink-0 bg-amber/15 px-3 py-1 text-left text-xs font-medium text-ink" onClick={()=>{setTab("map");setCell(null);setRoomId(power!.off[0]!.roomId);}}>Attrezzature senza corrente · Tocca per controllare</button>}
       <main data-testid="game-stage" className="aurelia-stage relative min-h-0 flex-1">
         {tab === "map" ? (
@@ -899,31 +882,17 @@ export function AureliaGame() {
               <FinanceView
                 game={game}
                 apply={apply}
-                armReset={armReset}
-                reset={() => {
-                  if (!armReset) {
-                    setArmReset(true);
-                    return;
-                  }
-                  const slot = activeSlotRef.current;
-                  deleteSlot(slot);
-                  setSessionSlot(null);
-                  setGame(null);
-                  resetUiSelection();
-                  setTargetSlot(slot);
-                  setCompany(DEFAULT_COMPANY_NAME);
-                  setDifficulty("standard");
-                  setSlotsVersion((v) => v + 1);
-                  setScreen("setup");
-                }}
+                reset={()=>{setSessionSlot(null);resetUiSelection();openNewGameSetup();}}
               />
             ) : null}
           </AtelierWorkspace>
         )}
 
-        {game.pendingDecision && (
+        {game.pendingDecision && !game.distress?.bankrupt && (
           <DecisionModal
             game={game}
+            key={game.pendingDecision.id}
+            onDefer={()=>apply(deferUnavailableDecision(game))}
             decision={game.pendingDecision}
             onSelect={(choiceId) => {
               apply(resolveDecision(game, choiceId));

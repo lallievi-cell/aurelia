@@ -198,3 +198,9 @@ Per i nuovi ordini del campus esteso, escluso quello introduttivo, il trasferime
 Avvicinare un magazzino alla linea, orientarne le porte e scegliere gli scaffali giusti fa partire più rapidamente i lotti. Per ogni materiale base la linea usa il tragitto operativo più rapido. Rispetto a dodici passi, ogni passo risparmiato riduce dell'1% la preparazione relativa a quel materiale, fino all'8%. Un transpallet nel magazzino di partenza vale tre passi di vantaggio. Il tempo risparmiato viene ponderato per le quantità, includendo a vantaggio zero i materiali privi di percorso. I flaconi sono esclusi. Le scorte restano condivise, il magazzino facoltativo e il rifornimento automatico disponibile. Si applica agli ordini ordinari del campus esteso firmati dopo la ricerca Ufficio acquisti.
 
 La linea e il magazzino mostrano i collegamenti in Attività e rendimento. Il carrello parte alla prenotazione delle scorte. Il trasporto visivo non addebita materiali e non ritarda l'ordine. Durante i potenziamenti la visuale dall'alto deve restare libera in ogni orientamento. Il bordo della parete distingue i livelli 2 e 3. [Regole ed esempi](implementation/M3.3b.2.md).
+
+### UI3.7 · Decisioni sostenibili e fine partita
+
+Un evento obbligatorio può essere estratto solo se almeno una scelta non richiede un anticipo o se la cassa ne copre il costo. Le opzioni senza anticipo rimangono valide anche in rosso. Il costo iniziale può differire dall’esito economico finale. Il risultato si calcola una volta, alla conferma.
+
+Su un salvataggio con una decisione ormai impossibile, il giocatore può rinviarla soltanto se nessuna opzione corrente è praticabile. L’evento torna tra quelli estraibili dopo il normale intervallo. Il rinvio non accredita denaro, premi o vantaggi. L’insolvenza ha precedenza su una scelta simultanea. L’apertura della configurazione di una nuova azienda conserva la partita terminata.
