@@ -1,4 +1,4 @@
-import {useHireOffer} from "./StaffDecisions";
+import {useHireOffer,exactPay} from "./StaffDecisions";
 import {recruitmentOverview} from "@/tycoon/engine/recruitmentOverview";
 import {useState} from "react";
 import {ROLE_LABEL,TRAIT_LABEL,serviceBlock,requestCandidates,searchFee,euro,roomDecorState,type Role,type Room,type Game} from "@/tycoon/model";
@@ -6,7 +6,7 @@ import {PersonnelPortrait} from "./PersonnelPortrait";
 import {ServiceTitle} from "./ServiceTitle";
 import "./classroom.css";
 
-export function CampusServices({game,room,apply}:{game:Game;room:Room;apply:(value:Game|string)=>void}){
+export function CampusServices({game,room,apply,onRecruitment}:{onRecruitment:(ids:string[])=>void;game:Game;room:Room;apply:(value:Game|string)=>void}){
   const makeOffer=useHireOffer(game,apply);
   const [role,setRole]=useState<Role>("operator");
   if(room.type!=="hr"&&room.type!=="cafe")return null;
@@ -25,11 +25,15 @@ export function CampusServices({game,room,apply}:{game:Game;room:Room;apply:(val
   const fee=searchFee(game),list=recruitmentOverview(game).rows.filter(row=>row.member.shortlist);
   return <section className="campus-course" data-testid="hr-service">
     <ServiceTitle symbol="team" title={decor.includes("bacheca-posizioni")?"Bacheca posizioni":"Selezione mirata"} status={room.vacancy?ROLE_LABEL[room.vacancy]:list.length?"Colloqui":"Nuova ricerca"}/>
+    <div className="hr-links">
+      <button type="button" data-testid="hr-candidates" onClick={()=>onRecruitment([])}>‹ Candidati</button>
+      {list.length>0&&<button type="button" className="is-gold" data-testid="hr-compare" onClick={()=>onRecruitment(list.slice(0,2).map(row=>row.member.id))}>{list.length>1?"Confronta":"Vedi profilo"} ›</button>}
+    </div>
     {block&&<p className="course-warning">{block}</p>}
     {room.vacancy?<p>{block?"Ricerca sospesa. Riprende senza altri costi.":"Due candidati al prossimo cambio turno."}</p>:list.length?
       list.map(({member:c,cost,reason})=><button type="button" disabled={!!reason} className="course-candidate" key={c.id} data-testid={"interview-"+c.id} onClick={()=>makeOffer(c)}>
-        <PersonnelPortrait game={game} member={c}/><span><strong>{c.name} · Liv. {c.skill}</strong><small>{ROLE_LABEL[c.role]} · {TRAIT_LABEL[c.trait]}</small><small>{euro(c.salary)}/sett. · fino alla sett. {c.leave}</small></span>
-        <b>{reason==="cash"?"Fondi insufficienti":reason?"Direzione piena":"Assumi"}<br/>{euro(cost)}</b>
+        <PersonnelPortrait game={game} member={c}/><span><strong>{c.name} · Liv. {c.skill}</strong><small>{ROLE_LABEL[c.role]} · {TRAIT_LABEL[c.trait]}</small><small>{exactPay(c.salary)}/sett. · fino alla sett. {c.leave}</small></span>
+        <b>{reason==="cash"?"Fondi insufficienti":reason?"Direzione piena":"Assumi"}<br/>{exactPay(cost)}</b>
       </button>):
       <><p>Ricevi due profili in un turno. Le candidature spontanee in Staff restano gratuite.</p>
         <div className="service-picks" role="group" aria-label="Ruolo cercato">

@@ -153,7 +153,7 @@ import {
   removeRoom, roomRemovalBlock,
   researchCost,
   researchGate,
-  roomDef,
+  roomDef,campusRoomName,
   roomLevelNote,
   roomOnline,
   seatsFor,
@@ -242,8 +242,9 @@ import { DecisionModal } from "@/components/DecisionModal";
 import { FinanceView } from "@/components/FinanceView";
 
 // Keep filters and position only for the current play session, never in the save.
-type SquadCursor={role:Role|"tutti";filter:RosterFilter;query:string;top:number};
-const freshSquad=():SquadCursor=>({role:"tutti",filter:"all",query:"",top:0});
+type RecruitCursor={role:Role|"tutti";sort:RecruitmentSort;top:number};
+type SquadCursor={recruit:RecruitCursor;role:Role|"tutti";filter:RosterFilter;query:string;top:number};
+const freshSquad=():SquadCursor=>({recruit:{role:"tutti",sort:"need",top:0},role:"tutti",filter:"all",query:"",top:0});
 
 type Tab = "map" | "deals" | "research" | "tech" | "team" | "world";
 
@@ -284,6 +285,8 @@ export function AureliaGame() {
   const [difficulty, setDifficulty] = useState<Difficulty>("standard");
   const [cell, setCell] = useState<{ c: number; r: number } | null>(null);
   const [roomId, setRoomId] = useState<string | null>(null);
+  const [recruitEntry,setRecruitEntry]=useState<string[]|null>(null);
+  useEffect(()=>{if(recruitEntry)setRecruitEntry(null);},[recruitEntry]);
   const [staffRoomId,setStaffRoomId]=useState<string|null>(null);
   useEffect(()=>{if(tab!=="team")setStaffRoomId(null);},[tab]);
   const [staffId,setStaffId]=useState<string|null>(null);
@@ -713,6 +716,10 @@ export function AureliaGame() {
     setRoomReturnTab(null);setStaffId(null);setSlotSelection(null);
     setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");
   }
+  function returnToRecruitment(ids:string[]){
+    setStaffRoomId(null);setRoomId(null);setSlotSelection(null);setStaffId(null);setCell(null);
+    setRecruitEntry(ids);setTab("team");
+  }
   function visitRoom(id:string){
     setDirectory(null);setShowGuide(false);setStaffId(null);setCell(null);setRouteLine(null);setSlotSelection(null);
     setMovingRoomId(null);setRoomReturnTab(null);setEquipmentPreview(null);setRoomId(id);setServiceEntry(id);setTab("map");
@@ -900,7 +907,7 @@ export function AureliaGame() {
             {tab === "deals" ? <Deals game={game} apply={apply} onGlossary={openGlossary} onRoom={openFromWorkspace} /> : null}
             {tab === "research" ? <Research game={game} apply={apply} outcomes={outcomes} indication={indication} setIndication={setIndication} onRoom={id=>{setStaffId(null);setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
             {tab === "tech" ? <TechTree game={game} apply={apply} onGlossary={openGlossary} onRoom={id=>{setStaffId(null);setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
-            {tab === "team" ? <Team squad={squad.current} key={staffRoomId??"team"} staffRoomId={staffRoomId} game={game} apply={apply} onStaff={inspectStaff} onBuildSite={site=>{setMovingRoomId(null);setRoomId(null);setCell(site);setTab("map");}} onRoom={openFromWorkspace} /> : null}
+            {tab === "team" ? <Team entry={recruitEntry} squad={squad.current} key={staffRoomId??"team"} staffRoomId={staffRoomId} game={game} apply={apply} onStaff={inspectStaff} onBuildSite={site=>{setMovingRoomId(null);setRoomId(null);setCell(site);setTab("map");}} onRoom={openFromWorkspace} /> : null}
             {tab === "world" ? (
               <FinanceView
                 game={game}
@@ -1016,7 +1023,7 @@ export function AureliaGame() {
             <Sheet
               key={room.id}
               expanded={serviceEntry===room.id||roomReturnTab==="info"}
-              title={roomDef(room.type).name}
+              title={campusRoomName(game,room)}
               subtitle={`${room.w}×${room.h} · Livello ${room.level} · ${roomOnline(game, room) ? "Collegata" : "Scollegata"}`}
               onClose={() => setRoomId(null)}
               back
@@ -1024,6 +1031,7 @@ export function AureliaGame() {
               <RoomPanel
                 game={game}
                 id={room.id}
+                onRecruitment={returnToRecruitment}
                 openService={serviceEntry===room.id}
                 initialStock={serviceEntry===room.id?stockEntry:undefined}
                 initialTab={roomReturnTab ?? undefined}
@@ -1062,7 +1070,7 @@ export function AureliaGame() {
         <Nav icon={<CampusBadge name="contracts" />} label="Contratti" group="operations" attention="Offerte di contratto disponibili" on={tab === "deals"} click={() => setTab("deals")} dot={game.offers.length > 0} />
         <Nav icon={<CampusBadge name="research" />} label="Ricerca" group="science" attention="Progetti di ricerca in attesa" on={tab === "research"} click={() => setTab("research")} dot={game.pipeline.some((item) => item.waiting)} />
         <Nav icon={<CampusBadge name="tech" />} label="Tecnologie" group="science" attention="Tecnologie sbloccabili" on={tab === "tech"} click={() => setTab("tech")} dot={TECH.some((tech) => !hasTech(game, tech.id) && !techGate(game, tech.id))} />
-        <Nav icon={<CampusBadge name="staff" />} label="Staff" group="management" attention="Personale: situazioni da esaminare" on={tab === "team"} click={() => setTab("team")} dot={peopleWaiting(game)} />
+        <Nav icon={<CampusBadge name="staff" />} label="Staff" group="management" attention="Personale: situazioni da esaminare" on={tab === "team"} click={() => tab==="map"&&room?.type==="hr"?returnToRecruitment([]):setTab("team")} dot={peopleWaiting(game)} />
         <Nav
           icon={<CampusBadge name="finance" />}
           label="Bilancio"
@@ -1453,7 +1461,7 @@ function scrollToRoomSection(panel:HTMLElement,target:Element){
 }
 
 function RoomPanel({
-  openService,initialStock,
+  openService,initialStock,onRecruitment,
   game,
   id,
   apply,
@@ -1464,6 +1472,7 @@ function RoomPanel({
   game: Game;
   id: string;
   openService?:boolean;
+  onRecruitment:(ids:string[])=>void;
   initialStock?:StockRequest;
   initialTab?: RoomTabId;
   apply: (g: Game | string) => void;
@@ -1695,7 +1704,7 @@ function RoomPanel({
           <ArrivalPlanner game={game} room={room} apply={apply}/>
           <QcQualityPanel game={game} room={room} apply={apply}/>
           <RenewalCalendar game={game} room={room}/>
-          <CampusServices game={game} room={room} apply={apply}/>
+          <CampusServices onRecruitment={onRecruitment} game={game} room={room} apply={apply}/>
           <WellnessSocialPanel game={game} room={room} apply={apply}/>
           <PartnershipPanel game={game} room={room} apply={apply}/>
           <PrototypeLabPanel game={game} room={room} apply={apply}/>
@@ -3140,12 +3149,24 @@ function StaffInspector({game,member,apply,onRoom,onTeam,showCareer=true,attireO
   </section>}
   <section className="aurelia-inspector-section grid gap-2"><h3 className="aurelia-section-title"><AtelierIcon name="campus"/> Posizione</h3>
    {journey?.upcoming&&<p className="text-sm">{dutyOf(game,member)}</p>}
-   <div className="aurelia-staff-location" data-same={!!assigned&&physical?.id===assigned.id} data-testid="staff-context-location"><div data-testid="staff-physical-room" data-room-id={physical?.id??""}><small>Si trova qui</small><strong>{physical?roomDef(physical.type).name:row?"Corridoio / campus":"Non disponibile"}</strong>{physical&&physical.id!==assigned?.id&&<AtelierCommand data-testid="staff-inspector-physical-room" onClick={()=>onRoom(physical.id)}>Apri posizione attuale</AtelierCommand>}</div><div data-testid="staff-assigned-room" data-room-id={assigned?.id??""}><small>{assigned&&assigned.id===physical?.id?"Posizione attuale":"Assegnazione"}</small><strong>{assigned?roomDef(assigned.type).name:"Non assegnato"}</strong>{assigned&&<AtelierCommand data-testid="staff-inspector-room" onClick={()=>onRoom(assigned.id)}>{physical?.id===assigned.id?"Apri stanza attuale":"Apri stanza assegnata"}</AtelierCommand>}</div></div>
+   <div className="aurelia-staff-location" data-same={!!assigned&&physical?.id===assigned.id} data-testid="staff-context-location"><div data-testid="staff-physical-room" data-room-id={physical?.id??""}><small>Si trova qui</small><strong>{physical?campusRoomName(game,physical):row?"Corridoio / campus":"Non disponibile"}</strong>{physical&&physical.id!==assigned?.id&&<AtelierCommand data-testid="staff-inspector-physical-room" onClick={()=>onRoom(physical.id)}>Apri posizione attuale</AtelierCommand>}</div><div data-testid="staff-assigned-room" data-room-id={assigned?.id??""}><small>{assigned&&assigned.id===physical?.id?"Posizione attuale":"Assegnazione"}</small><strong>{assigned?campusRoomName(game,assigned):"Non assegnato"}</strong>{assigned&&<AtelierCommand data-testid="staff-inspector-room" onClick={()=>onRoom(assigned.id)}>{physical?.id===assigned.id?"Apri stanza attuale":"Apri stanza assegnata"}</AtelierCommand>}</div></div>
    {gear&&<p className="text-sm">Strumento · {gearDef(gear.defId).name}</p>}{job&&<p className="text-sm">Ordine · {job.title}</p>}
-   {restRoom&&<p className="text-sm text-mist">Pausa registrata questa settimana · {roomDef(restRoom.type).name}</p>}
+   {restRoom&&<p className="text-sm text-mist">Pausa registrata questa settimana · {campusRoomName(game,restRoom)}</p>}
   </section>
   <section className="aurelia-inspector-section grid gap-2"><h3 className="aurelia-section-title"><AtelierIcon name="staff"/> Incarico <span>{weeklyPay(member.salary)}/sett.</span></h3><p className="text-sm">{TRAIT_NOTE[member.trait]}</p>
-   {!member.course&&!member.recovery&&<div className="grid gap-1">{member.roomId&&<AtelierCommand onClick={()=>apply(assign(game,member.id,null))}>Libera assegnazione</AtelierCommand>}{seats.filter(s=>!s.here).map(s=><AtelierCommand key={s.id} disabled={!s.open||s.here} onClick={()=>apply(assign(game,member.id,s.id))}>{s.name} · {s.used}/{s.cap}{s.here?" · Attuale":""}</AtelierCommand>)}</div>}
+   {!member.course&&!member.recovery&&<div className="post-list" data-testid="staff-posts">
+    {seats.map(seat=>{
+     const target=game.rooms.find(r=>r.id===seat.id)!;
+     const status=seat.here?"Attuale":member.booking?"Prenotato":!seat.open?"Completo":member.roomId?"Sposta":"Assegna";
+     const online=roomOnline(game,target);
+     return <button type="button" key={seat.id} data-testid={"staff-post-"+seat.id} data-current={seat.here} disabled={seat.here||!seat.open} onClick={()=>apply(assign(game,member.id,seat.id))}>
+       <CampusBadge name="campus"/><span><strong>{seat.name}</strong>
+       <small>{!online?"Scollegata":target.halt?"In pausa":"Liv. "+target.level} · Posti {seat.used}/{seat.cap}</small></span><b>{status}</b>
+     </button>;
+    })}
+    {member.booking?<small>Annulla la prenotazione sul Tabellone turni per cambiare incarico.</small>:member.roomId&&<AtelierCommand onClick={()=>apply(assign(game,member.id,null))}>Libera assegnazione</AtelierCommand>}
+    {!seats.length&&<small>Nessuna stanza per questo ruolo.</small>}
+   </div>}
    <AtelierCommand data-testid="staff-inspector-roster" onClick={onTeam}>Gestisci tutto il personale</AtelierCommand>
   </section>
   {showCareer&&<StaffCareerPanel game={game} member={member} apply={apply}/>}
@@ -3178,14 +3199,26 @@ function StaffWelfarePanel({game,onRoom,onBuildSite,onStaff}:{game:Game;onRoom:(
   </div>
  </details>;
 }
-function RecruitmentDeck({game,apply,onBack,onRoom}:{onRoom:(id:string)=>void;game:Game;apply:(g:Game|string)=>void;onBack:()=>void}){
- const [role,setRole]=useState<Role|"tutti">("tutti");
- const [sort,setSort]=useState<RecruitmentSort>("need");
- const [selected,setSelected]=useState<string[]>([]);
+function RecruitmentDeck({cursor,initial,game,apply,onBack,onRoom}:{cursor:RecruitCursor;initial:string[]|null;onRoom:(id:string)=>void;game:Game;apply:(g:Game|string)=>void;onBack:()=>void}){
+ const [role,setRole]=useState(cursor.role);
+ const [sort,setSort]=useState(cursor.sort);
+ const [selected,setSelected]=useState<string[]>(initial??[]);
+ const gallery=useRef<HTMLDivElement>(null);
+ useLayoutEffect(()=>{
+   const el=gallery.current!;
+   el.scrollTop=cursor.top;
+   return ()=>{cursor.top=el.scrollTop;};
+ },[cursor]);
+ useLayoutEffect(()=>{
+   if(role!==cursor.role||sort!==cursor.sort){
+     gallery.current!.scrollTop=0;
+     Object.assign(cursor,{role,sort,top:0});
+   }
+ },[cursor,role,sort]);
  const makeOffer=useHireOffer(game,apply);
  const origin=useRef<HTMLButtonElement|null>(null);
  const exit=useRef<HTMLButtonElement>(null);
- const close=()=>{setSelected([]);origin.current?.focus({preventScroll:true});};
+ const close=()=>{setSelected([]);(origin.current??gallery.current)?.focus({preventScroll:true});};
  const recruitment=recruitmentOverview(game,role,sort);
  const all=recruitmentOverview(game);
  const chosen=selected.map(id=>all.rows.find(r=>r.member.id===id)).filter((r):r is typeof all.rows[number]=>!!r);
@@ -3197,7 +3230,7 @@ function RecruitmentDeck({game,apply,onBack,onRoom}:{onRoom:(id:string)=>void;ga
   <header className="aurelia-personnel-command"><div><strong>Selezione del personale</strong><small>{recruitment.capacity===1?"1 posto libero":recruitment.capacity+" posti liberi"} · {euro(game.cash)} disponibili</small></div><button type="button" onClick={onBack}>Squadra</button></header>
   <div className="aurelia-personnel-status"><span><strong>{recruitment.rows.length}</strong> candidati</span>{game.rooms.filter(r=>r.type==="hr").map(r=><button key={r.id} type="button" data-testid="recruit-office" onClick={()=>onRoom(r.id)}>Ufficio personale</button>)}<button type="button" disabled={!chosen.length} onClick={()=>setSelected([])}><strong>{chosen.length}/2</strong> confronto · azzera</button></div>
   <div className="aurelia-personnel-filter"><select aria-label="Ruolo candidato" value={role} onChange={e=>setRole(e.target.value as Role|"tutti")}><option value="tutti">Tutti i ruoli</option>{ROLE_ORDER.map(r=><option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select><select aria-label="Ordina candidati" value={sort} onChange={e=>setSort(e.target.value as RecruitmentSort)}>{([["need","Necessità"],["skill","Abilità"],["salary","Stipendio"],["expiry","Scadenza"]] as const).map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></div>
-  <div className="aurelia-personnel-gallery" data-testid="recruit-gallery" role="region" aria-label="Candidati">
+  <div ref={gallery} tabIndex={-1} className="aurelia-personnel-gallery" data-testid="recruit-gallery" role="region" aria-label="Candidati">
    {recruitment.rows.map(row=>{const m=row.member;return <button key={m.id} type="button" className="aurelia-personnel-token aurelia-recruit-token" data-testid={"recruit-token-"+m.id} aria-pressed={selected.includes(m.id)} onClick={e=>{origin.current=e.currentTarget;toggle(m.id);}}>
      <span className="staff-bust"><PersonnelPortrait game={game} member={m}/></span><span className="aurelia-personnel-copy"><strong>{m.name}</strong><small>{ROLE_LABEL[m.role]} · {TRAIT_LABEL[m.trait]}</small><span className="aurelia-personnel-pose">Abilità {m.skill}/6</span><small>{weeklyPay(m.salary)}/sett.</small></span><span className="aurelia-recruit-tag">{m.shortlist?"Selezione mirata":row.need?(row.need===1?"1 posto da coprire":row.need+" posti da coprire"):"Nessun posto scoperto"} · {row.weeks} sett.</span></button>;})}
    {!recruitment.rows.length&&<p className="aurelia-personnel-empty">Nessun candidato per questo ruolo.</p>}
@@ -3244,7 +3277,7 @@ function WelfareDeck({game,onRoom,onBuildSite,onStaff,onBack}:{game:Game;onRoom:
  const guestCount=visits?Object.keys(visits).length:0;
  const tracked=game.staff.filter(s=>s.role==="operator"||s.role==="qa");
  const dismissDetail=()=>{setDetail(null);requestAnimationFrame(()=>origin.current?.focus({preventScroll:true}));};
- useEffect(()=>{if(detail)close.current?.focus();},[detail]);
+ useEffect(()=>{if(detail)close.current?.focus({preventScroll:true});},[detail]);
  const labels={disconnected:"Da collegare",paused:"In pausa",unequipped:"Da attrezzare",ready:"Operativa"} as const;
  return <section className="aurelia-personnel-deck aurelia-welfare-deck" data-testid="staff-console" data-view="welfare" onKeyDown={e=>{if(e.key==="Escape"&&detail){e.preventDefault();e.stopPropagation();dismissDetail();}}}>
   <header className="aurelia-personnel-command"><CampusBadge name="campus"/><div><strong>Vita nel campus</strong><small>{welfare.active?"Recupero e spazi comuni":"Si attiva dopo la prima consegna"}</small></div><button type="button" onClick={onBack}>Squadra</button></header>
@@ -3278,22 +3311,27 @@ function WelfareDeck({game,onRoom,onBuildSite,onStaff,onBack}:{game:Game;onRoom:
   <footer className="aurelia-welfare-footnote">{welfare.active?<button type="button" className="rest-log" data-testid="staff-rest-log" data-alert={!!totalMissed} onClick={e=>{origin.current=e.currentTarget;setDetail("visits");}}>
     <span>Diario pause · S{game.week}</span><b>{totalMissed?totalMissed+" senza posto":visits?guestCount+(guestCount===1?" visita":" visite"):"In attesa"} ›</b>
    </button>:"Le pause si attivano dopo la prima consegna."}</footer>
-  {detail&&<aside className="aurelia-personnel-drawer" data-testid="welfare-deck-detail" aria-label={detail==="people"?"Energia del personale":"Visite registrate"}><header><div><strong>{detail==="people"?"Energia del personale":"Visite registrate"}</strong><small>{detail==="people"?tracked.length+" addetti produzione e QC":"Settimana "+game.week}</small></div><button ref={close} type="button" aria-label="Chiudi dettaglio benessere" onClick={dismissDetail}><X size={20}/></button></header>
+  {detail&&<aside key={detail} className="aurelia-personnel-drawer" data-testid="welfare-deck-detail" aria-label={detail==="people"?"Energia del personale":"Visite registrate"}><header><div><strong>{detail==="people"?"Energia del personale":"Visite registrate"}</strong><small>{detail==="people"?tracked.length+" addetti produzione e QC":"Settimana "+game.week}</small></div><button ref={close} type="button" aria-label="Chiudi dettaglio benessere" onClick={dismissDetail}><X size={20}/></button></header>
    {detail==="people"?(!welfare.active?<p>Il sistema non è ancora attivo.</p>:tracked.length===0?<p>Nessun operatore o analista.</p>:[...tracked].sort((a,b)=>energyOf(a)-energyOf(b)).map(s=><button type="button" key={s.id} className="aurelia-welfare-person" onClick={()=>onStaff(s.id)}><PersonnelPortrait game={game} member={s}/><span><strong>{s.name}</strong><small>{ROLE_LABEL[s.role]} · {energyOf(s)<=35?"Energia bassa":s.resting?"In recupero":"Energia disponibile"}</small><small>Energia {Math.round(energyOf(s))}% · Morale {Math.round(moraleOf(s))}%</small></span></button>)):<>
       {missed.map(r=><button type="button" className="rest-log is-gold" data-alert="true" key={r.id} data-testid={"missed-"+r.id} onClick={()=>onRoom(r.id)}>
         <span>{r.name} · {r.missed} senza posto</span><b>Apri ›</b>
       </button>)}
-      {!visits?<p>Nessun rapporto per questa settimana.</p>:!guestCount?<p>Nessuna visita registrata questa settimana.</p>:Object.entries(visits).map(([id,v])=>{
+      {!visits||!guestCount?<section className="pause-summary" role="status" data-testid="pause-summary" data-state={!welfare.active?"locked":visits?"empty":"pending"}>
+        <CampusBadge name="staff"/>
+        <div><strong>{!welfare.active?"Pause da sbloccare":visits?"Nessuna visita":"Rapporto in attesa"}</strong>
+        <p>{!welfare.active?"Completa la prima consegna per attivare le pause.":!visits?"Il prossimo cambio di settimana aggiornerà il diario.":totalMissed?"Controlla le richieste senza posto.":welfare.seats?"Nessuna pausa registrata per produzione e QC in questo turno.":"Controlla i posti disponibili negli spazi comuni."}</p></div>
+        {welfare.active&&<button type="button" className="is-gold" data-testid="pause-energy" onClick={()=>setDetail("people")}>Energia bassa · {welfare.tired.length} ›</button>}
+      </section>:Object.entries(visits).map(([id,v])=>{
        const member=game.staff.find(s=>s.id===id),room=game.rooms.find(r=>r.id===v.roomId);
        return <article key={id} className="aurelia-welfare-visit" data-testid="welfare-visit">
         {member&&<PersonnelPortrait game={game} member={member}/>}
         <div><strong>{member?.name??"Dipendente non presente"}</strong>
-         <small>{room?roomDef(room.type).name:"Stanza non presente"}{v.partnerName?" · con "+v.partnerName:""}</small></div>
+         <small>{room?campusRoomName(game,room):"Stanza non presente"}{v.partnerName?" · con "+v.partnerName:""}</small></div>
         <div className="break-share"><span>In pausa <b>{Math.round(v.rest*100)}%</b></span><span>In viaggio <b>{Math.round(v.travel*100)}%</b></span></div>
         {member&&<button type="button" onClick={()=>onStaff(id)}>Inquadra nel campus</button>}
        </article>;
       })}
-      <small>Quote del turno di produzione e QC. Le visite sono quelle registrate nella settimana indicata.</small>
+      {guestCount>0&&<small>Quote del turno di produzione e QC. Le visite sono quelle registrate nella settimana indicata.</small>}
     </>}
   </aside>}
  </section>;
@@ -3347,7 +3385,7 @@ function PersonnelDeck({squad,game,apply,onRoom,onStaff,onManage,onRecruit,onWel
  return <section className="aurelia-personnel-deck" data-testid="staff-console" data-view="deck" onKeyDown={e=>{if(e.key==="Escape"&&member){e.stopPropagation();e.preventDefault();close();}}}>
   <header className="aurelia-personnel-command"><div><strong>Squadra {game.name}</strong><small>{game.staff.length}/{headroom(game)} dipendenti · {euro(payroll(game))}/sett.</small></div><div className="aurelia-personnel-tools"><button type="button" data-testid="personnel-welfare" onClick={onWelfare}>Benessere</button><button type="button" data-testid="personnel-management" onClick={onManage}>Gestione</button></div></header>
   <div className="aurelia-personnel-status"><span><strong>{overview.assigned}</strong> assegnati</span><button type="button" aria-pressed={filter==="unassigned"} onClick={()=>setFilter(filter==="unassigned"?"all":"unassigned")}><strong>{overview.unassigned}</strong> liberi</button><button type="button" aria-pressed={filter==="attention"} onClick={()=>setFilter(filter==="attention"?"all":"attention")}><strong>{overview.attention}</strong> da verificare</button><button type="button" data-testid="personnel-recruit" onClick={onRecruit}><strong>{game.candidates.length}</strong> candidati</button></div>
-  <div className="aurelia-personnel-filter"><select aria-label="Ruolo del dipendente" value={role} onChange={e=>setRole(e.target.value as Role|"tutti")}><option value="tutti">Tutti i ruoli</option>{ROLE_ORDER.map(r=><option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select><input type="search" aria-label="Cerca nella squadra" placeholder="Cerca persona…" value={query} onChange={e=>setQuery(e.target.value)}/></div>
+  <div className="aurelia-personnel-filter"><select aria-label="Ruolo del dipendente" value={role} onChange={e=>setRole(e.target.value as Role|"tutti")}><option value="tutti">Tutti i ruoli</option>{ROLE_ORDER.map(r=><option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select><input type="search" aria-label="Cerca nella squadra" placeholder="Nome o sala" enterKeyHint="search" onKeyDown={e=>{if(e.key==="Enter"&&!e.nativeEvent.isComposing)e.currentTarget.blur();}} value={query} onChange={e=>setQuery(e.target.value)}/></div>
   <div ref={gallery} className="aurelia-personnel-gallery" data-testid="personnel-gallery" role="region" aria-label="Personaggi del campus" tabIndex={0}>
    {overview.visible.map(s=>{
     const pose=overview.snapshots.get(s.id)?.pose??"idle";
@@ -3355,7 +3393,7 @@ function PersonnelDeck({squad,game,apply,onRoom,onStaff,onManage,onRecruit,onWel
     const career=staffCareer(game,s);
     return <button key={s.id} type="button" className="aurelia-personnel-token" data-testid={"personnel-token-"+s.id} data-pose={pose} aria-pressed={s.id===selected} onClick={e=>{origin.current=e.currentTarget;setSelected(s.id);}}>
      <span className="staff-bust"><PersonnelPortrait game={game} member={s}/></span>
-     <span className="aurelia-personnel-copy"><strong>{s.name}</strong><small>{ROLE_LABEL[s.role]} · {TRAIT_LABEL[s.trait]}</small><span className="aurelia-personnel-pose" data-pose={pose}>{s.course?"Formazione":s.recovery?"Recupero":staffPoseLabel[pose]}</span><small>{room?roomDef(room.type).name:"Non assegnato"}</small><span className="aurelia-personnel-rank" data-testid={"personnel-rank-"+s.id}><AtelierIcon name={s.veteran?"quality":"staff"}/><b>Liv. {s.skill}</b><small>{s.veteran?"Veterano":career.max?"Max":Math.round(career.progress)+"% XP"}</small></span></span>
+     <span className="aurelia-personnel-copy"><strong>{s.name}</strong><small>{ROLE_LABEL[s.role]} · {TRAIT_LABEL[s.trait]}</small><span className="aurelia-personnel-pose" data-pose={pose}>{s.course?"Formazione":s.recovery?"Recupero":staffPoseLabel[pose]}</span><small>{room?campusRoomName(game,room):"Non assegnato"}</small><span className="aurelia-personnel-rank" data-testid={"personnel-rank-"+s.id}><AtelierIcon name={s.veteran?"quality":"staff"}/><b>Liv. {s.skill}</b><small>{s.veteran?"Veterano":career.max?"Max":Math.round(career.progress)+"% XP"}</small></span></span>
      <span className="aurelia-personnel-meters"><span title="Energia"><small>Energia {Math.round(energyOf(s))}%</small><i><b style={{width:energyOf(s)+"%"}}/></i></span><span title="Morale"><small>Morale {Math.round(moraleOf(s))}%</small><i><b style={{width:moraleOf(s)+"%"}}/></i></span></span>
     </button>;
    })}
@@ -3375,8 +3413,9 @@ function PersonnelDeck({squad,game,apply,onRoom,onStaff,onManage,onRecruit,onWel
 </aside>}
  </section>;
 }
-function Team({ squad,game, apply,onRoom,onBuildSite,onStaff,staffRoomId }: { squad:SquadCursor; staffRoomId:string|null;game: Game; apply: (g: Game | string,inlineHire?:boolean) => void;onRoom:(id:string)=>void;onBuildSite:(site:{c:number;r:number})=>void;onStaff:(id:string)=>void }) {
-  const [view,setView]=useState<"call"|"deck"|"management"|"recruitment"|"welfare">(staffRoomId?"call":"deck");
+function Team({ entry,squad,game, apply,onRoom,onBuildSite,onStaff,staffRoomId }: { entry:string[]|null;squad:SquadCursor; staffRoomId:string|null;game: Game; apply: (g: Game | string,inlineHire?:boolean) => void;onRoom:(id:string)=>void;onBuildSite:(site:{c:number;r:number})=>void;onStaff:(id:string)=>void }) {
+  const [initialCandidates,setInitialCandidates]=useState(entry);
+  const [view,setView]=useState<"call"|"deck"|"management"|"recruitment"|"welfare">(staffRoomId?"call":entry?"recruitment":"deck");
   const [role, setRole] = useState<Role | "tutti">("tutti");
   const [filter,setFilter]=useState<RosterFilter>("all");
   const [query,setQuery]=useState("");
@@ -3411,8 +3450,8 @@ function Team({ squad,game, apply,onRoom,onBuildSite,onStaff,staffRoomId }: { sq
       setView("management");
     }} onTeam={()=>setView("deck")}/>;
   if(view==="welfare")return <WelfareDeck game={game} onRoom={onRoom} onBuildSite={onBuildSite} onStaff={onStaff} onBack={()=>setView("deck")}/>;
-  if(view==="recruitment")return <RecruitmentDeck onRoom={onRoom} game={game} apply={apply} onBack={()=>setView("deck")}/>;
-  if(view==="deck"||view==="call")return <PersonnelDeck squad={squad} onBuildSite={onBuildSite} game={game} apply={apply} onRoom={onRoom} onStaff={onStaff} onManage={()=>setView("management")} onRecruit={()=>setView("recruitment")} onWelfare={()=>setView("welfare")}/>;
+  if(view==="recruitment")return <RecruitmentDeck cursor={squad.recruit} initial={initialCandidates} onRoom={onRoom} game={game} apply={apply} onBack={()=>setView("deck")}/>;
+  if(view==="deck"||view==="call")return <PersonnelDeck squad={squad} onBuildSite={onBuildSite} game={game} apply={apply} onRoom={onRoom} onStaff={onStaff} onManage={()=>setView("management")} onRecruit={()=>{setInitialCandidates(null);setView("recruitment");}} onWelfare={()=>setView("welfare")}/>;
   return (
     <div ref={management} data-testid="staff-console" data-view="management" className="aurelia-staff-console atelier-console atelier-personnel mx-auto grid gap-3">
       <header className="crew-bar">
@@ -3444,7 +3483,7 @@ function Team({ squad,game, apply,onRoom,onBuildSite,onStaff,staffRoomId }: { sq
       </details>
       <div className="atelier-workspace-lanes" data-hiring={hiring}><div data-testid="staff-roster-lane" className="atelier-lane"><section data-testid="staff-roster" className="grid gap-3"><h3 className="aurelia-staff-section-head">Dipendenti <span>{visible.length}/{game.staff.length}</span></h3>
       <div className="aurelia-roster-controls" data-testid="staff-roster-controls">
-       <label className="aurelia-roster-search"><span className="sr-only">Cerca dipendente</span><input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cerca per nome, ruolo o stanza…" /></label>
+       <label className="aurelia-roster-search"><span className="sr-only">Cerca dipendente</span><input type="search" value={query} onChange={e=>setQuery(e.target.value)} enterKeyHint="search" onKeyDown={e=>{if(e.key==="Enter"&&!e.nativeEvent.isComposing)e.currentTarget.blur();}} placeholder="Cerca per nome, ruolo o stanza…" /></label>
        <div className="aurelia-roster-filter" role="group" aria-label="Filtra stato dipendente">{([{id:"all",label:"Tutti"},{id:"unassigned",label:"Da assegnare"},{id:"attention",label:"Da verificare"}] as const).map(f=><button type="button" key={f.id} aria-pressed={filter===f.id} onClick={()=>setFilter(f.id)}>{f.label}</button>)}</div>
       </div>
       {visible.length===0&&<div className="aurelia-roster-empty"><p>Nessun dipendente corrisponde ai filtri.</p><button type="button" onClick={()=>{setRole("tutti");setFilter("all");setQuery("");}}>Azzera filtri</button></div>}
@@ -3465,7 +3504,7 @@ function Team({ squad,game, apply,onRoom,onBuildSite,onStaff,staffRoomId }: { sq
               <b className="crew-level">Lv. {member.skill}</b>
             </div>
             <div className="mt-2 grid grid-cols-2 gap-2 text-xs" data-testid="staff-needs"><div><span>Energia · {Math.round(energyOf(member))}%</span><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:energyOf(member)+"%"}}/></span></div><div><span>Morale · {Math.round(moraleOf(member))}%</span><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:moraleOf(member)+"%"}}/></span></div></div>
-            <div className="aurelia-staff-assignment" data-testid={"staff-assignment-"+member.id}><span>{destination?roomDef(destination.type).name:"Non assegnato"}</span><strong data-pose={pose}>{stateLabel[pose]}</strong></div>
+            <div className="aurelia-staff-assignment" data-testid={"staff-assignment-"+member.id}><span>{destination?campusRoomName(game,destination):"Non assegnato"}</span><strong data-pose={pose}>{stateLabel[pose]}</strong></div>
             <p className="mt-2 text-sm">{dutyOf(game, member)}</p>
             <p className="text-sm text-mist">{TRAIT_NOTE[member.trait]}</p>
             <div className="aurelia-staff-seats mt-2 flex flex-wrap gap-1">
@@ -3503,7 +3542,7 @@ function Team({ squad,game, apply,onRoom,onBuildSite,onStaff,staffRoomId }: { sq
              <StaffCareerPanel game={game} member={member} apply={apply} compact/>
             <button className="crew-dismiss-start" type="button" onClick={()=>confirm({
               title:"Congedare "+member.name+"?",balance:game.cash-member.salary*2,amount:-member.salary*2,icon:"staff",action:"Congeda",
-              detail:destination?"Lascerà la squadra e il posto in "+roomDef(destination.type).name+".":"Lascerà la squadra.",
+              detail:destination?"Lascerà la squadra e il posto in "+campusRoomName(game,destination)+".":"Lascerà la squadra.",
               commit:()=>{soundClick();apply(dismiss(game,member.id));}
             })}>Congeda · {weeklyPay(member.salary*2)}</button>
             </details>

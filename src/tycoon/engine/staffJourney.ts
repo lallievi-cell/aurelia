@@ -1,4 +1,4 @@
-import { roomDef, type Game, type Staff } from "@/tycoon/model";
+import { campusRoomName, type Game, type Staff } from "@/tycoon/model";
 import { STEPS_PER_WEEK } from "@/tycoon/engine/staffMotion";
 import type { Cell } from "@/tycoon/engine/navigation";
 
@@ -15,7 +15,7 @@ export function staffJourney(g:Game,s:Staff){
   const home=homeId?g.rooms.find(r=>r.id===homeId):undefined;
   const uncovered=!!home&&!g.staff.some(other=>other.id!==s.id&&other.roomId===home.id&&other.role===s.role&&
     !other.course&&!other.recovery&&g.staffMotion?.[other.id]?.state==="arrived");
-  const cover=home?roomDef(home.type).name+(uncovered?" · turno scoperto":" · sostituto presente"):"";
+  const cover=home?campusRoomName(g,home)+(uncovered?" · turno scoperto":" · sostituto presente"):"";
   const blocked=m.state==="blocked";
   const upcoming=!blocked&&m.remaining.length>0;
   const cells=blocked?[]:upcoming?[m.cell,...m.remaining]:m.traversed;
@@ -33,8 +33,8 @@ export function staffJourney(g:Game,s:Staff){
   });
   const trace:StaffTrace|null=valid?{id:s.id,kind,cells}:null;
   const work=report?.staffWorkTime?.[s.id]??0,rest=report?.staffRestTime?.[s.id]??0;
-  const destination=to?roomDef(to.type).name:"Corridoio";
-  const title=blocked?"Percorso interrotto":pause?"Pausa · "+roomDef(pause.type).name+" e ritorno":
+  const destination=to?campusRoomName(g,to):"Corridoio";
+  const title=blocked?"Percorso interrotto":pause?"Pausa · "+campusRoomName(g,pause)+" e ritorno":
     returning?"Rientro · "+destination:s.recovery?"Recupero · "+destination:upcoming?"Verso "+destination:trace?"Arrivo · "+destination:"Ultimo turno";
   const times:string[]=[];
   if(trace){

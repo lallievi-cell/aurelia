@@ -210,11 +210,32 @@ node scripts/campus-flow.mjs test-results/flow 667 lines
 node scripts/campus-flow.mjs test-results/flow 320 door
 ```
 
-## UI3.11 · Verifiche ancora aperte prima di UI4
+## UI3.11 · Incarichi, colloqui e diario pause
+
+| Percorso | Verifica |
+| --- | --- |
+| [Squadra → Profilo → Laboratorio QC 2](art/campus-staff/incarichi-qc.webp) | Cercare “QC 1” e scegliere l’analista. Nel profilo si vedono l’incarico attuale, i posti e il comando Sposta. Dopo lo spostamento la persona esce dai risultati per QC 1. Cercare “QC 2”, aprire la stanza assegnata e ricaricare. Stesso incarico e stessa cassa. |
+| [Ufficio personale → Confronta → Candidati](art/campus-staff/colloqui-mirati.webp) | Confrontare i due colloqui mirati, chiudere il confronto e controllare ruolo e ordinamento. Annullare la proposta conserva saldo e organico. Confermare addebita una sola volta e lascia la persona libera. Rientrando si ritrova il profilo ancora disponibile. |
+| [Benessere → Diario pause → Energia](art/campus-staff/diario-attesa.webp) | Se manca il rapporto della settimana, il diario attende il prossimo aggiornamento e ignora le vecchie richieste senza posto. Un rapporto corrente vuoto mostra zero visite. Aprire Energia e chiudere con Esc restituisce il focus al diario. |
+
+Per distinguere le stanze, la numerazione segue l’ordine del campus prima dei filtri. Se si smonta una stanza i numeri possono cambiare. L’assegnazione usa sempre l’ID salvato. I filtri della galleria candidati restano nella sessione e il confronto mirato apre solo i profili richiesti, anche se il filtro di partenza è diverso.
+
+Con `AURELIA_TEST_URL` impostato come in UI3.10, eseguire le prove in contesti separati. A 390 px la prova riduce anche l’altezza a 495 px mentre si digita. La tastiera nativa richiede un controllo sul dispositivo.
+
+```sh
+node scripts/staff-returns.mjs test-results/staff-returns 320 rooms
+node scripts/staff-returns.mjs test-results/staff-returns 390 rooms
+node scripts/staff-returns.mjs test-results/staff-returns 320 hr
+node scripts/staff-returns.mjs test-results/staff-returns 667 hr
+node scripts/staff-returns.mjs test-results/staff-returns 320 missing
+node scripts/staff-returns.mjs test-results/staff-returns 667 zero
+```
+
+## UI3.12 · Verifiche ancora aperte prima di UI4
 
 - Campus e mappa. Provare il gesto Demolisci direttamente sulla mappa durante un corso o un recupero. Controllare il cambio di fornitore quando lo spostamento della porta rende più vicino un altro magazzino.
 - Stanze. Provare la suite sterile con flaconi insufficienti e la priorità elettrica con più reparti esclusi e riserva parziale.
-- Personale. Provare il diario senza un rapporto recente, più stanze dello stesso tipo e il ritorno dal colloquio mirato. Verificare tastiera e nomi lunghi su telefono reale.
+- Personale. Verificare tastiera Android, rotazione con campo attivo e nomi lunghi sul telefono reale. Provare anche un cambio di settimana con il confronto mirato aperto e candidature in scadenza.
 - Finestre condivise. Provare una decisione obbligatoria contemporanea alla prima consegna, lo scorrimento automatico a 4× prima e dopo Radio campus e più eventi a esito incerto. Su telefono fisico provare tastiera e margini del sistema nelle due orientazioni. Nessun input deve raggiungere la mappa attraverso una finestra modale. Ogni azione critica richiede bersaglio raggiungibile, conseguenza esplicita, conferma e prova con saldo reale.
 
 ## Interventi successivi proposti
