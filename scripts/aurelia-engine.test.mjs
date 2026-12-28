@@ -1753,6 +1753,20 @@ test("vacancy board uses actual room capacity and only offers compatible unassig
  assert.ok(!vacancies.staffVacancies(g).some(r=>r.available.some(s=>s.id===operator.id)));
 });
 
+test("staff search, vacancies and seats keep the same room numbers after filtering",()=>{
+ const {game}=simulator.setupPilot(model.newGame("Twin rooms","sintesi",2));
+ let g=model.placeRoom(game,"qc",4,5);
+ const one=g.rooms.find(r=>r.type==="qc"),two=g.rooms.at(-1),op=g.staff.find(s=>s.role==="qa");
+ const names=model.seatsFor(g,op).map(s=>s.name);
+ assert.deepEqual(names,["Laboratorio QC 1","Laboratorio QC 2"]);
+ assert.equal(vacancies.staffVacancies(g,"qa").find(r=>r.id===two.id).name,names[1]);
+ assert.equal(workforce.staffOverview(g,"qa","all",names[1]).visible.length,0);
+ g=model.assign(g,op.id,two.id);
+ assert.deepEqual(workforce.staffOverview(g,"qa","all",names[1]).visible.map(s=>s.id),[op.id]);
+ assert.equal(model.campusRoomName(game,one),"Laboratorio QC");
+ assert.equal(g.staff.find(s=>s.id===op.id).roomId,two.id);
+});
+
 const recruitment=load("src/tycoon/engine/recruitmentOverview.ts");
 test("recruitment comparison uses real costs, command limits and stable sorting without mutation",()=>{
  const g=model.newGame("Recruitment comparison","sintesi");

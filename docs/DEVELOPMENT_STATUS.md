@@ -1,3 +1,13 @@
+## 2026-12-28 — UI3.11 · Incarichi, colloqui e diario pause
+
+Base 384623d. [UI3.10 #254, build e deploy riusciti](https://github.com/lallievi-cell/aurelia/actions/runs/52374683650). [PR ui/staff-incarichi-colloqui](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Fstaff-incarichi-colloqui). Alla ripresa controllare prima il run [Pages su main](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml) relativo al merge e le PR aperte.
+
+- [Roadmap e prove riproducibili](ROADMAP_INTERFACCIA.md#ui311--incarichi-colloqui-e-diario-pause) · [Due laboratori QC](art/campus-staff/incarichi-qc.webp) · [Colloqui](art/campus-staff/colloqui-mirati.webp) · [Rapporto mancante](art/campus-staff/diario-attesa.webp).
+- In src/tycoon/model.ts, campusRoomName centralizza la numerazione usata da seatsFor, dutyOf e dai moduli staffOverview, staffVacancies, staffJourney e staffWelfare. La ricerca distingue stanze dello stesso tipo. Nessuna modifica alle regole di assegnazione o ai dati salvati.
+- In src/components/AureliaGame.tsx e atelier/CampusServices.tsx il profilo distingue il posto attuale, la disponibilità e le destinazioni. Dall’Ufficio personale si può confrontare la selezione mirata e rientrare nella galleria. Ruolo, ordine e posizione sono di sessione. Il diario distingue rapporto assente, settimana vuota e pause registrate. Stili in atelier/staffDecisions.css.
+- Passati 257 test in scripts/aurelia-engine.test.mjs e 234 di layout e grafica, controllo ingombri di 99 tipi e 136 varianti, TypeScript e build locali dev e Pages. In Chromium con touch emulato, scripts/staff-returns.mjs copre assegnazione e ricarica a 320 e 390 px, nome lungo e Invio, schermo ridotto a 390 × 495, annullamento e assunzione durante i colloqui a 320 e 667 px, diario con rapporto vecchio a 320 e vuoto a 667 px. Suite browser completa affidata alla CI. Tastiera Android e rotazione su telefono fisico ancora da verificare.
+- **UI3.12 prima di UI4**. Ripartire da Campus, in particolare dal gesto Demolisci con personale in formazione o in recupero, dal cambio di magazzino dopo lo spostamento della porta e dai flaconi per la suite sterile. Restano i casi Staff e finestre condivise della roadmap. Blender in pausa.
+
 ## 2026-12-28 — UI3.10 · Rifornimenti e percorsi delle linee
 
 Base 39b4d4f. [UI3.9 #253, build e deploy riusciti](https://github.com/lallievi-cell/aurelia/actions/runs/52371356906). [PR ui/campus-rifornimenti-percorsi](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Fcampus-rifornimenti-percorsi). Alla ripresa controllare prima il run [Pages su main](https://github.com/lallievi-cell/aurelia/actions/workflows/pages.yml) relativo al merge e le PR aperte.

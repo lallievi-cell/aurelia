@@ -2945,13 +2945,18 @@ function runRecoverySessions(g:Game){
   }
 }
 
+/** Number identical rooms in campus order, before filtering by vacancies or role.
+ * The label can change after demolition. Navigation always uses the room id. */
+export function campusRoomName(g: Game, room: Room) {
+  const siblings = g.rooms.filter(other => other.type === room.type);
+  const index = siblings.findIndex(other => other.id === room.id);
+  const base = roomDef(room.type).name;
+  return siblings.length > 1 && index >= 0 ? base + " " + (index + 1) : base;
+}
 export function seatsFor(g: Game, member: Staff) {
   const rooms = g.rooms.filter((room) => roomDef(room.type).role === member.role);
   return rooms.map((room) => {
-    const siblings = rooms.filter((other) => other.type === room.type);
-    const index = siblings.findIndex((other) => other.id === room.id);
-    const base = roomDef(room.type).name;
-    const name = siblings.length > 1 ? `${base} ${index + 1}` : base;
+    const name = campusRoomName(g, room);
     const used = Math.max(staffIn(g, room.id).length, room.type==="pilot"?shiftOccupancy(g,room):0);
     const cap = slotsFor(room);
     const here = member.roomId === room.id;
@@ -2976,7 +2981,7 @@ export function dutyOf(g: Game, member: Staff) {
   }
   const room = g.rooms.find((item) => item.id === member.roomId);
   if (!room) return "In panchina.";
-  const name = roomDef(room.type).name;
+  const name = campusRoomName(g, room);
   if((member.role==="operator"||member.role==="qa")&&(!roomOnline(g,room)||room.halt>0))return "Fermo: ripristina il collegamento o il funzionamento della stanza.";
   const motion=g.staffMotion?.[member.id];
   if(motion?.access?.phase==="queue")return "In coda allo spogliatoio. Entrerà al prossimo posto libero.";

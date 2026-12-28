@@ -7,7 +7,7 @@
    & .atelier-icon{width:17px;height:17px}
  }
  & .aurelia-personnel-drawer{font:800 14px/1.23 var(--game-type);scroll-padding-top:82px}
- & .aurelia-personnel-drawer>header{top:-1px}
+ & .aurelia-personnel-drawer>header{top:-10px;box-shadow:0 -10px 0 8px #e6f4fb,0 3px 8px #0d1f2128}
  & :is(.aurelia-personnel-deck,.aurelia-sheet-body,.aurelia-staff-console) .aurelia-career-deck{
    display:grid;grid-template-columns:minmax(0,1fr);background:linear-gradient(160deg,#fff,#e3f4ff);border:1px solid #81b9d1;border-radius:19px;color:#153f5a;gap:8px;box-shadow:var(--ticket);padding:9px;font:800 13px/1.2 var(--game-type);
    & .aurelia-career-rank{padding:7px;overflow-wrap:anywhere;display:flex;align-items:center}
@@ -88,3 +88,51 @@
  & .aurelia-career-deck .aurelia-career-training>summary{background:#e2f5ff;border-radius:10px;padding:6px;gap:5px}
 }
 @media(prefers-reduced-motion:no-preference){.staff-level-up{animation:staff-level .35s ease-out both}}
+
+.campus-hud.aurelia-shell {
+ & [data-testid=staff-inspector] .post-list[data-testid=staff-posts] {
+   display:grid;gap:8px;grid-template-columns:minmax(0,1fr);
+   & button[data-current]{
+     display:grid;align-items:center;text-align:left;gap:7px;grid-template-columns:26px minmax(0,1fr) auto;
+     width:100%;min-height:56px;padding:8px;border-radius:16px;border:1px solid #78aecb;box-shadow:0 3px #8ab3c9;
+     background:linear-gradient(white,#e4f6ff);color:#144465;font:950 14px/1.12 var(--game-type);
+     & .atelier-icon{width:24px;height:24px;color:#226889}
+     & strong,& small{display:block;overflow-wrap:anywhere;white-space:normal}
+     & small{margin-top:3px;font:800 12px/1.2 var(--game-type)}
+     & b{background:var(--button);padding:7px;border-radius:12px;box-shadow:0 2px #ce862c;font-size:12px;color:#603606}
+     &:disabled{opacity:1;box-shadow:none;background:#eaf1f5;color:#465f70}
+     &:disabled b{background:#d0e0e9;color:#335972;box-shadow:none}
+     &[data-current=true]{background:linear-gradient(120deg,#0d5472,#133d60);color:white;border-color:#0e3952}
+     &[data-current=true] .atelier-icon{color:#7df2da}
+     &[data-current=true] b{color:#085742;background:#99f2d5}
+   }
+ }
+ & .hr-links{
+   display:flex;gap:7px;
+   & button{flex:1;min-width:0;padding:6px;min-height:44px;font:950 14px/1.1 var(--game-type);white-space:normal}
+   & button+button{flex:1.45}
+ }
+ & .pause-summary{
+   display:grid;grid-template-columns:54px minmax(0,1fr);align-items:center;gap:10px;padding:12px;
+   background:radial-gradient(circle at 8% 0%,#29799f,#103652);color:white;border:2px solid #5194b4;border-radius:20px;box-shadow:var(--ticket);
+   &> :first-child{width:54px;height:54px}
+   & strong{color:#ffdc80;font:1000 17px/1.12 var(--game-type)}
+   & p{color:#e6f8ff;font:800 14px/1.25 var(--game-type);margin:4px 0 0}
+   & button{grid-column:1/-1;min-height:44px;font:950 14px/1.1 var(--game-type)}
+ }
+ & .aurelia-personnel-drawer>header>div{min-width:0}
+ & .aurelia-personnel-drawer>header>button{flex:none}
+ & :is(.aurelia-welfare-person,.aurelia-welfare-visit,.aurelia-personnel-copy,.aurelia-staff-location) strong{white-space:normal;overflow-wrap:anywhere}
+ & .aurelia-personnel-copy small{white-space:normal;overflow-wrap:anywhere}
+ & .aurelia-personnel-filter input[type=search],& .aurelia-roster-search input[type=search]{font-size:16px}
+}
+
+@media(max-width:600px) and (orientation:portrait){
+ .campus-hud.aurelia-shell .aurelia-personnel-gallery>.aurelia-personnel-token:only-child{
+   grid-column:1/-1;justify-self:center;width:min(100%,260px);
+   & .aurelia-personnel-copy strong{font-size:17px}
+   & .aurelia-personnel-copy small,& .aurelia-personnel-meters small{font-size:12px}
+   & .aurelia-personnel-emblem{width:clamp(72px,13dvh,110px)}
+ }
+ .campus-hud.aurelia-shell .aurelia-personnel-filter:has(input){grid-template-columns: minmax(0,0.87fr) minmax(0,1.13fr)}
+}
