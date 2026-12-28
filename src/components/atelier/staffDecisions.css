@@ -1,0 +1,90 @@
+/* Common controls in the roster, room inspection and personnel drawers. */
+.campus-hud.aurelia-shell {
+ & .staff-pages{
+   display:grid;grid-template-columns:1fr 1.15fr 46px;gap:6px;min-width:0;
+   & button{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;border-radius:14px;border:1px solid #80afc8;box-shadow:0 2px #8fb8cf;background:linear-gradient(white,#e3f6ff);color:#144669;font:950 14px/1 var(--game-type)}
+   & button[aria-pressed=true]{background:var(--button);border-color:#e2a440;color:#55330b;box-shadow:0 2px #bf7324}
+   & .atelier-icon{width:17px;height:17px}
+ }
+ & .aurelia-personnel-drawer{font:800 14px/1.23 var(--game-type);scroll-padding-top:82px}
+ & .aurelia-personnel-drawer>header{top:-1px}
+ & :is(.aurelia-personnel-deck,.aurelia-sheet-body,.aurelia-staff-console) .aurelia-career-deck{
+   display:grid;grid-template-columns:minmax(0,1fr);background:linear-gradient(160deg,#fff,#e3f4ff);border:1px solid #81b9d1;border-radius:19px;color:#153f5a;gap:8px;box-shadow:var(--ticket);padding:9px;font:800 13px/1.2 var(--game-type);
+   & .aurelia-career-rank{padding:7px;overflow-wrap:anywhere;display:flex;align-items:center}
+   & .aurelia-career-rank .aurelia-personnel-emblem{width:64px;min-height:64px;aspect-ratio:1;flex:none;border-radius:50%;border:2px solid #ffd36d;background:#ade9ee}
+   & .aurelia-career-ladder{gap:4px}
+   & .aurelia-career-ladder>div>span{border-radius:50%;width:100%;max-width:39px;height:auto;aspect-ratio:1;background:#cbe1ef;color:#41617a;border:1px solid #90b5d1;box-shadow:0 2px #81a5c1;font:1000 15px/1 var(--game-type)}
+   & .aurelia-career-ladder>div[data-state=passed]>span{background:linear-gradient(#1baf98,#08726e);color:white;border-color:#06766b;box-shadow:0 2px #05615c}
+   & .aurelia-career-ladder>div[data-state=current]>span{box-shadow:0 2px #ac681e;color:#543306}
+   & .aurelia-career-ladder small{color:#284c65;font:900 10px/1.2 var(--game-type)}
+   & .aurelia-career-progress{background:#c9e2f0;border:1px solid #9ac1d7;height:12px}
+   & .aurelia-career-progress i{background:linear-gradient(#70f2d8,#12bf94)}
+   & .career-tip,& .aurelia-career-heading small{font-size:12px;color:#315b77}
+   & .aurelia-career-veteran{background:#ffefb8;border:1px solid #e8ad40;border-radius:14px;padding:8px;color:#71450a}
+   & .aurelia-career-training{background:#fff;border:1px solid #a6cadd;border-radius:14px;padding:7px;margin:0}
+   & summary strong{font:950 15px/1.1 var(--game-type);color:#143f5a}
+   & summary small{display:block;color:#2a6385;font:800 12px/1.3 var(--game-type)}
+   &[data-training-state]:not([data-training-state=available]) summary small{color:#983f10}
+   & .training-price{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+   & .training-price>div{background:#e2f4ff;display:grid;align-content:start;padding:7px;border-radius:11px;font-size:15px;gap:3px}
+   & .training-price small{font-size:11px;color:#2e5672}
+   & .training-commit{background:var(--button);border:1px solid #eab147;box-shadow:0 2px #b96c22;color:#55330b;font-size:14px}
+   & .training-commit:disabled{background:#dce7ef;color:#50677b;border-color:#b1ccdc;box-shadow:none}
+ }
+ & .aurelia-personnel-promotion{z-index:10;min-width:min(290px,94%);border-radius:18px;padding:10px 12px;animation:staff-level .35s ease-out both}
+ & .aurelia-personnel-promotion>span{font:900 15px/1.12 var(--game-type);overflow-wrap:anywhere}
+ & .aurelia-personnel-promotion small{font-size:12px}
+ & .office-limit,& .rest-log{
+   display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-height:44px;padding:6px 10px;border:1px solid #83b7d5;border-radius:14px;font:900 13px/1.2 var(--game-type);text-align:left;background:#e4f7ff;color:#154767;
+   & b{flex:none}
+ }
+ & .office-limit,& .rest-log[data-alert=true]{background:linear-gradient(#fff5ca,#ffde93);border-color:#da9736;color:#713d0c;box-shadow:0 2px #cc8533}
+ & .aurelia-recruit-add select{width:100%;background:#fff;border-radius:13px;border:1px solid #83b3cf;font:900 14px/1.1 var(--game-type);color:#144662}
+ & .aurelia-recruit-compare-grid{align-items:stretch}
+ & .aurelia-recruit-compare-card{
+   padding:7px;gap:6px;grid-template-columns:minmax(0,1fr);background:linear-gradient(#b8eff4,#fff 40%);border:1px solid #84bcda;border-radius:18px;text-align:center;box-shadow:var(--ticket);font:850 14px/1.16 var(--game-type);
+   &:nth-child(2){background:linear-gradient(#fff0ba,#fff 40%)}
+   &>strong{color:#0e4264;align-self:center}
+   & small,& p{font-size:12px;color:#305973}
+   &>div{border-radius:11px;background:#e4f5ff}
+   &>div strong{font-size:15px}
+   &>div[data-short=true]{background:#ffead2;color:#8f340f}
+   & button{padding:6px;font:950 14px/1.1 var(--game-type);white-space:normal}
+   & button:disabled{background:#e6edf2;color:#496078;opacity:1;border:1px solid #b0cadb;box-shadow:none}
+   & button.remove-profile{background:#e3f3ff;border:1px solid #82b8d5;color:#164767}
+ }
+ @supports (grid-template-rows:subgrid){
+   & .aurelia-recruit-compare-card:not(:only-child){grid-template-rows:subgrid;grid-row:span 9}
+ }
+ & .aurelia-welfare-deck .aurelia-welfare-footnote{padding:5px 9px 7px;background:#cae7f5}
+ & .aurelia-welfare-deck .aurelia-welfare-station-body .lounge-use{
+    display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:4px;color:#155749;padding:8px 4px;line-height:1.15;
+    &[data-alert=true]{color:#76380b;background:#ffedc8;border-color:#e3a244}
+    & b{color:#913404;font-size:12px}
+    & .lounge-seats{width:88%;display:flex;gap:3px}
+    & i{height:8px;flex:1;background:#c7dce4;border-radius:8px}
+    & i[data-used=true]{background:#1baa93}
+    &[data-alert=true] i[data-used=true]{background:#e4801c}
+ }
+ & .aurelia-personnel-drawer .aurelia-welfare-visit{
+    grid-template-columns:auto 1fr;gap:8px;align-items:center;padding:10px;box-shadow:var(--ticket);
+    & .aurelia-personnel-emblem{width:62px;min-height:62px;border-radius:50%}
+    & small{display:block;color:#365f7d;font-size:12px}
+    & .break-share{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:7px}
+    & .break-share span{background:#d9f6ec;border-radius:10px;padding:7px;font-size:12px}
+    & .break-share span+span{background:#e1f3ff}
+    & b{display:block;font:950 18px/1.2 var(--game-type)}
+    & button{grid-column:1/-1;background:var(--board);border-radius:13px;color:white;font:900 14px/1 var(--game-type)}
+ }
+}
+@keyframes staff-level{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:reduce){.campus-hud.aurelia-shell .aurelia-personnel-promotion{animation:none}}
+.campus-hud.aurelia-shell .aurelia-personnel-drawer {
+ & .offer-amount{display:block;white-space:nowrap;font-size:13px}
+ & .aurelia-recruit-compare-card .aurelia-dispatch-action{display:block}
+ & .staff-level-up{display:flex;align-items:center;gap:9px;padding:8px 12px;color:#653500;font:1000 17px/1.1 var(--game-type);background:var(--button);border:1px solid #d7831e;border-radius:16px;box-shadow:0 2px #b26a09}
+ & .staff-level-up small{display:block;font:800 12px/1.25 var(--game-type)}
+ & .staff-level-up .atelier-icon{width:26px;height:26px}
+ & .aurelia-career-deck .aurelia-career-training>summary{background:#e2f5ff;border-radius:10px;padding:6px;gap:5px}
+}
+@media(prefers-reduced-motion:no-preference){.staff-level-up{animation:staff-level .35s ease-out both}}

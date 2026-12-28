@@ -1,11 +1,13 @@
+import {useHireOffer} from "./StaffDecisions";
 import {recruitmentOverview} from "@/tycoon/engine/recruitmentOverview";
 import {useState} from "react";
-import {ROLE_LABEL,TRAIT_LABEL,serviceBlock,requestCandidates,searchFee,hire,euro,roomDecorState,type Role,type Room,type Game} from "@/tycoon/model";
+import {ROLE_LABEL,TRAIT_LABEL,serviceBlock,requestCandidates,searchFee,euro,roomDecorState,type Role,type Room,type Game} from "@/tycoon/model";
 import {PersonnelPortrait} from "./PersonnelPortrait";
 import {ServiceTitle} from "./ServiceTitle";
 import "./classroom.css";
 
 export function CampusServices({game,room,apply}:{game:Game;room:Room;apply:(value:Game|string)=>void}){
+  const makeOffer=useHireOffer(game,apply);
   const [role,setRole]=useState<Role>("operator");
   if(room.type!=="hr"&&room.type!=="cafe")return null;
   const block=serviceBlock(game,room);
@@ -25,7 +27,7 @@ export function CampusServices({game,room,apply}:{game:Game;room:Room;apply:(val
     <ServiceTitle symbol="team" title={decor.includes("bacheca-posizioni")?"Bacheca posizioni":"Selezione mirata"} status={room.vacancy?ROLE_LABEL[room.vacancy]:list.length?"Colloqui":"Nuova ricerca"}/>
     {block&&<p className="course-warning">{block}</p>}
     {room.vacancy?<p>{block?"Ricerca sospesa. Riprende senza altri costi.":"Due candidati al prossimo cambio turno."}</p>:list.length?
-      list.map(({member:c,cost,reason})=><button type="button" disabled={!!reason} className="course-candidate" key={c.id} data-testid={"interview-"+c.id} onClick={()=>apply(hire(game,c.id))}>
+      list.map(({member:c,cost,reason})=><button type="button" disabled={!!reason} className="course-candidate" key={c.id} data-testid={"interview-"+c.id} onClick={()=>makeOffer(c)}>
         <PersonnelPortrait game={game} member={c}/><span><strong>{c.name} · Liv. {c.skill}</strong><small>{ROLE_LABEL[c.role]} · {TRAIT_LABEL[c.trait]}</small><small>{euro(c.salary)}/sett. · fino alla sett. {c.leave}</small></span>
         <b>{reason==="cash"?"Fondi insufficienti":reason?"Direzione piena":"Assumi"}<br/>{euro(cost)}</b>
       </button>):

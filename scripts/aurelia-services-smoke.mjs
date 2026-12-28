@@ -69,6 +69,7 @@ try{
    assert.ok(await id("hr-service").evaluate(el=>el.scrollWidth<=el.clientWidth+1));
    await snap("interviews");
    await id("interview-"+list[0].id).click();
+   await page.getByTestId("confirm-campus-action").click();
    assert.ok((await read()).staff.some(s=>s.id===list[0].id));
    await page.reload();
    await staff();

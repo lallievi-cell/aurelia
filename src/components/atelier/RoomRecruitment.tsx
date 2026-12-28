@@ -1,5 +1,6 @@
+import {useHireOffer} from "./StaffDecisions";
 import {useLayoutEffect,useRef,type ReactNode} from "react";
-import {assign,euro,hire,ROLE_LABEL,seatsFor,TRAIT_LABEL,TRAIT_NOTE,type Game,type Staff} from "@/tycoon/model";
+import {assign,euro,ROLE_LABEL,seatsFor,TRAIT_LABEL,TRAIT_NOTE,type Game,type Staff} from "@/tycoon/model";
 import {recruitmentOverview} from "@/tycoon/engine/recruitmentOverview";
 import {staffVacancies} from "@/tycoon/engine/staffVacancies";
 
@@ -13,10 +14,12 @@ type Vacancy=ReturnType<typeof staffVacancies>[number];
 
 /** The vacancy is derived afresh each turn. The two buttons commit separate
  * engine actions, so leaving after a hire keeps the new employee available. */
-export function RoomRecruitment({game,job,portrait,apply,onStaff,onManage,onTeam}:{
+export function RoomRecruitment({game,job,portrait,apply,onStaff,onManage,onTeam,onRoom}:{
   game:Game;job:Vacancy;portrait:(member:Staff)=>ReactNode;apply:(value:Game|string,inlineHire?:boolean)=>void;
-  onStaff:(id:string)=>void;onManage:()=>void;onTeam:()=>void;
+  onRoom:(id:string)=>void;onStaff:(id:string)=>void;onManage:()=>void;onTeam:()=>void;
 }){
+ const makeOffer=useHireOffer(game,next=>apply(next,true));
+ const office=game.rooms.find(r=>r.type==="hq");
  const available=job.available.filter(m=>!m.course&&!m.recovery&&!m.booking);
  const hiring=available.length===0;
  const options=recruitmentOverview(game,job.role,"skill").rows;
@@ -43,7 +46,7 @@ export function RoomRecruitment({game,job,portrait,apply,onStaff,onManage,onTeam
    <div ref={list} data-testid="staff-call-list" className="staff-lineup" data-count={members.length} data-hiring={hiring} aria-label={hiring?"Candidati":"Personale disponibile"} role="region" tabIndex={0}>
     {members.map(m=>{
       const offer=hiring?options.find(r=>r.member.id===m.id):undefined;
-      const reason=offer?.reason==="cash"?"Cassa insufficiente":offer?.reason==="capacity"?"Amplia la Direzione":
+      const reason=offer?.reason==="cash"?"Mancano "+weeklyPay(-offer.remainingCash):offer?.reason==="capacity"?"Direzione piena":
         !seatsFor(game,m).some(s=>s.id===job.id&&s.open)?"Posto riservato":"";
       return <article key={(hiring?"offer-":"member-")+m.id} data-testid={"staff-choice-"+m.id} data-role={m.role}>
        <div className="staff-bio" tabIndex={0} role="region" aria-label={m.name}>
@@ -59,7 +62,7 @@ export function RoomRecruitment({game,job,portrait,apply,onStaff,onManage,onTeam
        <footer>
         <strong className="staff-joined">{offer?weeklyPay(m.salary)+"/sett.":"In squadra · "+job.name}</strong>
         {reason&&<span role="status">{reason}</span>}
-        {offer?<button data-testid={"staff-hire-"+m.id} disabled={!!reason} onClick={()=>apply(hire(game,m.id),true)}>Assumi · {euro(offer.cost)}</button>:
+        {offer?.reason==="capacity"&&office?<button type="button" onClick={()=>onRoom(office.id)}>Apri Direzione</button>:offer?<button data-testid={"staff-hire-"+m.id} disabled={!!reason} onClick={()=>makeOffer(m)}>Assumi · {euro(offer.cost)}</button>:
         <button data-testid={"staff-place-"+m.id} disabled={!!reason} onClick={()=>place(m)}>Assegna e segui</button>}
        </footer>
       </article>;

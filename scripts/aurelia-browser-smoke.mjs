@@ -349,6 +349,7 @@ async function run(profile){
     await next();
     await staffManagement();
     await page.getByTestId("hire-qa").first().click();
+    await page.getByTestId("confirm-campus-action").click();
     assert.ok((await read(page)).staff.some(s=>s.role==="qa"));
     result.steps.push("hire-qa");
     await assign("qa","qc");
