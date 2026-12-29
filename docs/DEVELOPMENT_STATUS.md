@@ -1,3 +1,20 @@
+## 2026-12-29 — UI7.3 · Dal primo lotto al diario
+
+Base c11116f della [PR UI7.2 e UI7.3 #272](https://github.com/lallievi-cell/aurelia/pull/272). Prima di proseguire, controllare il commit integrato e il suo deploy Pages. [Procedura e schermate](ROADMAP_INTERFACCIA.md#ui73--partita-notifiche-e-movimento-ridotto).
+
+- Riaperto il primo ordine dopo il salvataggio, completati gli otto passaggi della guida, verificati cassa e settimana alla ripresa dal menu. Confermata una decisione tornando dal formato orizzontale al verticale. Dopo la ricarica è presente un solo esito. Prova svolta con Chromium touch emulato e preferenza di movimento ridotto.
+- Due interventi successivi alla sessione. In celebrate.ts i coriandoli seguono le preferenze di movimento. In AureliaGame.tsx e contractJourney.css la miniatura della commessa cambia con la fase e il simbolo di attesa resta leggibile. Verifiche dedicate con ui7-motion.mjs e contract-journey.mjs. Aggiunta a campus-guide.mjs la variante di sessione con movimento ridotto.
+- Controllati anche i sette rami a 1280×800 e la pausa a 4× nel selettore durante la rotazione. 538 test passati, TypeScript, build dev, bundle Pages locale, ingombri di 99 tipi e 136 varianti. Nessuna modifica alle regole economiche o ai salvataggi.
+- Per chiudere UI7 resta la prova fisica su telefono. La prossima tappa grafica è la Cella frigo. Per la progettazione di gioco seguire il piano v3.1.
+
+## 2026-12-29 — UI7.2 · Rami, fasi e ritorno al profilo
+
+Base 472eba8, [UI7.1 integrata con #271](https://github.com/lallievi-cell/aurelia/pull/271). [HUD](https://github.com/lallievi-cell/aurelia/actions/runs/52502248268) e [motore](https://github.com/lallievi-cell/aurelia/actions/runs/52502248257) superati. Controllare [Pages di UI7.1](https://github.com/lallievi-cell/aurelia/actions/runs/52503998326) prima di integrare [UI7.2](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Freparti-compatti).
+
+- [Comandi e immagini](ROADMAP_INTERFACCIA.md#ui72--scegliere-una-fase-o-un-ramo). MapChoices.tsx e mapChoices.css danno accesso a tutti i rami e capitoli quando non entrano nella barra. AureliaGame.tsx segue la fase inquadrata, sospende l'avanzamento mentre si sceglie e riporta il focus sul profilo dopo la chiusura dell'avviso elettrico. staffDecisions.css conserva lo spazio per il ruolo con la tastiera aperta. Nessuna modifica al formato dei salvataggi.
+- Chromium touch emulato, scripts/ui7-departments.mjs. Cinque reparti, 11 tecnologie sbloccate, rete da 6 kW con 9 richiesti. Ritorno da Rete elettrica al profilo, poi Esc alla squadra nello stesso ruolo. Verificati 667×375 e 320×640, con tastiera simulata a 180 e 350 px di altezza. Passati 538 test, TypeScript e bundle Pages locale.
+- UI7.3. Verificare primo incasso, salvataggio, ripresa in orizzontale, decisioni e registro con movimento ridotto. Verificare separatamente il telefono fisico prima di chiudere UI7 e riprendere i modelli.
+
 ## 2026-12-29 — UI7.1 · Prima stanza, aiuti e rotazione
 
 Base 55ca81c, [UI6.4 #270](https://github.com/lallievi-cell/aurelia/pull/270). [Pages UI6.4 pubblicata dopo il rilancio](https://github.com/lallievi-cell/aurelia/actions/runs/52487010341). [PR UI7.1 #271](https://github.com/lallievi-cell/aurelia/pull/271). Verificare sempre Pages sul merge più recente prima di procedere.

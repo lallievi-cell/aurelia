@@ -1,6 +1,8 @@
 import confetti from "canvas-confetti";
 
 export function fireConfetti(big = false) {
+  // Players can change this preference while a saved session is open.
+  if (typeof window === "undefined" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
   try {
     if (big) {
       // Big milestone celebration (e.g. IPO, Big Pharma, Drug approval)

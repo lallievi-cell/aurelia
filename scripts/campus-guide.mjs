@@ -3,17 +3,34 @@ import {mkdir} from "node:fs/promises";
 import assert from "node:assert/strict";
 const errors=[],out=process.argv[2]||"test-results/guide",width=Number(process.argv[3]||390);
 const mode=process.argv[4]||"fresh",mobile=width<1100;
+const reduced=process.argv.includes("--reduced-motion");
 const height=({320:680,390:844,667:375,1120:700,1366:768})[width];
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
 try{
  const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile});
- page.setDefaultTimeout(25000);
+ if(reduced)await page.emulateMedia({reducedMotion:"reduce"});
+ page.setDefaultTimeout(reduced?65000:25000);
  page.on("pageerror",err=>errors.push(err.message));
  await page.route("https://fonts.**/*",route=>route.abort());
  const id=x=>page.getByTestId(x);
  const press=el=>mobile?el.tap():el.click();
  const tap=x=>press(id(x));
+ // Catch the first render even when software rendering delays the next
+ // Playwright command beyond the lifetime of a transient notification.
+ const confirmAndFocus=async testId=>{
+   await page.evaluate(()=>{
+     const observer=new MutationObserver(()=>{
+       const el=document.querySelector('[data-testid="notice-news"]');
+       if(!el)return;
+       observer.disconnect();
+       el.focus({preventScroll:true});
+     });
+     observer.observe(document.body,{childList:true,subtree:true});
+   });
+   await tap(testId);
+   await page.waitForFunction(()=>document.activeElement?.dataset.testid==="notice-news");
+ };
  const button=name=>press(page.getByRole("button",{name,exact:true}));
  const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")));
  const snap=async name=>{
@@ -57,14 +74,14 @@ try{
       await press(inspector.getByRole("button",{name:/^Stanza/}));
       await tap("build-room-"+type);
       // Hold the short-lived notification on slow software-rendered frames.
-      if(type==="pilot")await Promise.all([tap("confirm-room-build"),id("notice-news").focus()]);
+      if(type==="pilot")await confirmAndFocus("confirm-room-build");
       else await tap("confirm-room-build");
     };
     const equip=async gear=>{
       await next();
       await tap("gear-slot-0");
       await tap("install-gear-"+gear);
-      if(mobile&&gear==="reattore")await Promise.all([tap("confirm-gear-install"),id("notice-news").focus()]);
+      if(mobile&&gear==="reattore")await confirmAndFocus("confirm-gear-install");
       else await tap("confirm-gear-install");
     };
     await build("pilot");
@@ -113,9 +130,24 @@ try{
     assert.equal((await read()).jobs[0].id,signed.jobs[0].id);
     await tap("simulation-speed");
     await tap("simulation-speed");
-    await next();
-    await page.waitForFunction(week=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).week>week,signed.week);
-    await guide();
+    if(reduced){
+      // Avoid the automation roundtrip between the first tick and opening the guide.
+      // At 4x a slow WebGL frame can let the entire order complete before Playwright taps.
+      const openDuringLot=page.waitForFunction(week=>{
+        if(JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).week<=week)return false;
+        const button=document.querySelector('button[aria-label="Guida e risorse"]');
+        if(!button||!button.offsetWidth||button.disabled||document.querySelector("dialog[open]"))return false;
+        button.click();
+        return true;
+      },signed.week);
+      await next();
+      await openDuringLot;
+      await id("campus-guide").waitFor();
+    }else{
+      await next();
+      await page.waitForFunction(week=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).week>week,signed.week);
+      await guide();
+    }
     const paused=await read();
     await id("guide-lot").waitFor();
     assert.ok(Number(await id("guide-lot").locator("progress").getAttribute("value"))>0);

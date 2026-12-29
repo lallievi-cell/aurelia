@@ -104,7 +104,7 @@
    & .aurelia-lot-stage{font-weight:950;overflow-wrap:anywhere}
    & .aurelia-lot-stage[aria-current]{background:var(--button);color:#53350a}
    & .job-signal{display:flex;gap:10px;align-items:center;font:1000 17px/1.15 var(--game-type);margin:12px 0 6px}
-   & .job-signal .aurelia-contract-station-art{width:56px;height:56px;background:#f0fbff}
+   & .job-signal .aurelia-contract-station-art{width:56px;height:56px;background:#f0fbff;color:#115577}
    &[data-blocked=true] .job-signal{color:#ffe28c}
  }
  & .order-path{display:flex;gap:4px;

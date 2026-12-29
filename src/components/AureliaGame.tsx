@@ -1,3 +1,4 @@
+import { MapChoices, MapChoiceVisibility } from "./atelier/MapChoices";
 import type { StockRequest } from "@/tycoon/engine/lineSupplies";
 import {CampusDistress} from "./atelier/CampusDistress";
 import {exactPay,OfficeLimit,useHireOffer} from "./atelier/StaffDecisions";
@@ -361,6 +362,7 @@ export function AureliaGame() {
   const [boardVisit,setBoardVisit]=useState(0);
   const guideAudio=useRef<HTMLElement>(null);
   const [glossaryTerm,setGlossaryTerm]=useState<{id:GlossaryTermId;note?:string}|null>(null);
+  const [mapChoicesOpen,setMapChoicesOpen]=useState(false);
   const [glossaryOpen,setGlossaryOpen]=useState(false);
   const openGlossary=(term?:GlossaryTermId,note?:string)=>{setGlossaryTerm(term?{id:term,note}:null);setGlossaryOpen(true);};
   const [journeyId,setJourneyId]=useState<string|null>(null);
@@ -477,7 +479,7 @@ export function AureliaGame() {
   // Keyboard shortcuts (Space = play/pause, 1/2/4 = speed)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if(glossaryOpen||e.repeat||document.querySelector("dialog.campus-confirm[open]"))return;
+      if(glossaryOpen||mapChoicesOpen||e.repeat||document.querySelector("dialog.campus-confirm[open]"))return;
       if(e.key==="Escape"){
         if(gameRef.current?.pendingDecision)return;
         if(screen!=="play")return;
@@ -507,7 +509,7 @@ export function AureliaGame() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [screen,glossaryOpen,showGuide,tab,movingRoomId,roomId,cell,staffId,placement,activeResize,activeEquipmentMove,activeDecorMove,showingRoutes]);
+  }, [screen,glossaryOpen,mapChoicesOpen,showGuide,tab,movingRoomId,roomId,cell,staffId,placement,activeResize,activeEquipmentMove,activeDecorMove,showingRoutes]);
 
   // Unlock WebAudio on the first user gesture so lounge music can start right away without requiring Play.
   useEffect(()=>{
@@ -542,7 +544,7 @@ export function AureliaGame() {
     if(simulationBlocked&&playing)setPlaying(false);
   },[simulationBlocked,playing]);
   useEffect(() => {
-    if (choice || directory || showGuide || glossaryOpen || feed.open || !booted || screen!=="play" || !playing || simulationBlocked || activeResize || !game || document.hidden) return;
+    if (choice || directory || showGuide || glossaryOpen || mapChoicesOpen || feed.open || !booted || screen!=="play" || !playing || simulationBlocked || activeResize || !game || document.hidden) return;
     const timer=window.setTimeout(()=>{
       const previous=gameRef.current;
       if(document.hidden||!canAdvance(previous)){setPlaying(false);return;}
@@ -555,7 +557,7 @@ export function AureliaGame() {
       blip(460);
     },weekDurationMs(speed));
     return ()=>window.clearTimeout(timer);
-  },[choice,directory,showGuide,glossaryOpen,feed.open,booted,screen,playing,speed,game?.week,simulationBlocked,!!activeResize]);
+  },[choice,directory,showGuide,glossaryOpen,mapChoicesOpen,feed.open,booted,screen,playing,speed,game?.week,simulationBlocked,!!activeResize]);
 
   function persist(next:Game) {
     const saved=saveSlot(activeSlotRef.current,next);
@@ -772,7 +774,7 @@ export function AureliaGame() {
     setMovingRoomId(null);setRoomReturnTab(null);setEquipmentPreview(null);setRoomId(id);setServiceEntry(id);setTab("map");
   }
   const inspectStaff=(id:string)=>{if(!game.staff.some(s=>s.id===id))return;soundClick();setRoomId(null);setCell(null);setSlotSelection(null);setBuildPreviewType(null);setBuildTarget(null);setEquipmentPreview(null);setMovingRoomId(null);setStaffId(id);setTab("map");};
-  const advancing=playing&&!simulationBlocked&&!activeResize&&!choice&&!directory;
+  const advancing=playing&&!simulationBlocked&&!activeResize&&!choice&&!directory&&!mapChoicesOpen;
   const running=advancing&&!feed.open&&!showGuide&&!glossaryOpen;
   const nextHint=campusHint(game,advancing);
   const introMask=introObjectiveMask(game);
@@ -821,7 +823,13 @@ export function AureliaGame() {
       <GlossaryContext.Provider value={openGlossary}>
       <CampusConfirmation.Provider value={requestChoice}>
       {directory==="rooms"&&<CampusDirectory game={game} close={()=>setDirectory(null)} visit={visitRoom}/>}
-      {directory==="power"&&power&&<CampusPower game={game} report={power} close={()=>setDirectory(null)} visit={visitRoom}/>}
+      {directory==="power"&&power&&<CampusPower game={game} report={power} close={()=>{
+        setDirectory(null);
+        // After the alert, Escape belongs to the open profile before the workspace.
+        if(tab==="team")requestAnimationFrame(()=>{
+          document.querySelector<HTMLButtonElement>(".aurelia-personnel-drawer>header button")?.focus({preventScroll:true});
+        });
+      }} visit={visitRoom}/>}
       {choice&&<CampusConfirm choice={choice} close={()=>requestChoice(null)}/>}
       {feed.open&&<CampusNews resumeSpeed={advancing&&!showGuide?speed:null} items={feed.items} log={game.log} close={feed.close} onGrowth={openGrowth}/>}
       <AtelierCommandDeck onNews={feed.show} unread={feed.unread} company={game.name} chapter={game.chapter} year={yearOf(game.week)} week={game.week}
@@ -973,6 +981,7 @@ export function AureliaGame() {
             />
           </div>
         ) : (
+          <MapChoiceVisibility.Provider value={setMapChoicesOpen}>
           <AtelierWorkspace key={tab} id={tab} objective={nextHint.tone==="warning"?null:objective} onBack={()=>setTab("map")}>
             {tab === "deals" ? <Deals key={boardVisit} entry={orderEntry} onFinance={()=>setTab("world")} onResolve={(job,id)=>{
               setReturnOrder({roomId:id,id:job.id,client:job.client});
@@ -994,6 +1003,7 @@ export function AureliaGame() {
               />
             ) : null}
           </AtelierWorkspace>
+          </MapChoiceVisibility.Provider>
         )}
 
         {game.pendingDecision && !game.distress?.bankrupt && (
@@ -2566,7 +2576,7 @@ function JobCard({ game, job, apply, onRoom,onFinance,onDispatch }: {onDispatch:
         <p className="mt-1 text-xs text-white/70">{room?roomDef(room.type).name:"Linea"} · {dueLabel(game,job)}{job.scrap?` · ${job.scrap} scarti`:""}</p>
         </div>
         <div className="job-response">
-        <div className="job-signal"><ContractStationArt detail station={job.step==="rilascio"?"release":"production"} icon={job.step==="rilascio"?"quality":"reactor"}/><strong>{status.label}</strong></div>
+        <div className="job-signal"><ContractStationArt detail key={job.step==="rilascio"?"release":"production"} station={job.step==="rilascio"?"release":"production"} icon={job.step==="rilascio"?"quality":"reactor"}/><strong>{status.label}</strong></div>
         <p className="text-sm text-white/80">{status.detail}</p>
         {action}
         </div>
@@ -2695,6 +2705,27 @@ function Research({ game, apply, market,returnStudy,seenOutcome,markSeen,outcome
   const [selectedProgram,setSelectedProgram]=useState<string|null>(resumed?.id??null);
   const [researchDrawer,setResearchDrawer]=useState<"project"|"new"|"labs"|"archive"|"outcomes"|null>(fromMarket&&resumed?"project":origin&&origin.view==="map"?(origin.programId?"project":"new"):null);
   const mapRef=useRef<HTMLDivElement>(null);
+  const chapters=pipelineBoard(game);
+  const [chapter,setChapter]=useState("discovery");
+  // Follow native drags and keyboard navigation. At either edge show the
+  // endpoint, even if a wide viewport puts an adjacent group at its centre.
+  useLayoutEffect(()=>{
+    const el=mapRef.current;
+    if(!el)return;
+    const sync=()=>{
+      const stages=el.querySelectorAll<HTMLElement>("[data-stage-node]");
+      const center=el.scrollLeft+el.clientWidth/2;
+      const node=el.scrollLeft<=1?stages[0]:
+        el.scrollLeft+el.clientWidth>=el.scrollWidth-1?stages[stages.length-1]:
+        Array.from(stages).find(n=>n.offsetLeft+n.offsetWidth>=center);
+      if(node?.dataset.group)setChapter(node.dataset.group);
+    };
+    const observer=new ResizeObserver(sync);
+    observer.observe(el);
+    el.addEventListener("scroll",sync,{passive:true});
+    sync();
+    return ()=>{observer.disconnect();el.removeEventListener("scroll",sync)};
+  },[researchView]);
   const drawerRef=useRef<HTMLElement>(null);
   const lastControl=useRef<HTMLElement|null>(null);
   const routeDrag=useRef<{x:number;left:number;active:boolean}|null>(null);
@@ -2740,6 +2771,11 @@ function Research({ game, apply, market,returnStudy,seenOutcome,markSeen,outcome
   const closed=overview.rows.filter(row=>row.status==="archived"&&(stageFilter===null||row.program.stage===stageFilter)).map(row=>row.program);
   const statusLabel:Record<ResearchStatus,string>={decision:"Decisione richiesta",blocked:"Bloccato",queued:"In attesa di laboratorio",working:"In sviluppo",review:"In valutazione",approved:"Pronto al lancio",archived:"Archiviato"};
   const map=researchMap(game,overview);
+  const chapterChoices=chapters.map(group=>{
+    const start=map.stages.findIndex(stage=>stage.group===group.id)+1;
+    return {id:group.id,label:group.label,detail:"Fasi "+start+"–"+(start+group.stages.length-1)};
+  });
+
   const selected=map.rows.find(r=>r.program.id===selectedProgram);
   const archivedSelected=map.archived.find(r=>r.program.id===selectedProgram);
   const latestOutcome=outcomes[0];
@@ -2854,7 +2890,9 @@ function Research({ game, apply, market,returnStudy,seenOutcome,markSeen,outcome
       <div className="aurelia-research-command"><div className="aurelia-research-command-title"><AtelierIcon name="research"/><div><strong>Direzione scientifica</strong><small>{active}/{slots} programmi · {Math.floor(game.science)} conoscenza</small></div></div><div role="group" aria-label="Vista ricerca" className="aurelia-atlas-switch"><button type="button" aria-pressed={researchView==="map"} onClick={()=>{setResearchView("map");setResearchDrawer(null);}}>Pipeline</button><button type="button" aria-pressed={researchView==="planning"} onClick={()=>{setResearchView("planning");setResearchDrawer(null);}}>Gestione</button></div></div>
       {researchView==="map"?<>
        <div className="aurelia-research-navigation"><div className="aurelia-research-map-toolbar" role="group" aria-label="Azioni ricerca"><button type="button" onClick={()=>setResearchDrawer("new")}><AtelierIcon name="research"/>Nuovo progetto</button><button type="button" onClick={()=>setResearchDrawer("labs")}><AtelierIcon name="build"/>Laboratori <small>{overview.plan.labs.length}</small></button><button type="button" onClick={()=>setResearchDrawer("archive")}><AtelierIcon name="contracts"/>Archivio <small>{map.archived.length}</small></button><button type="button" className="aurelia-research-outcomes-button" data-unread={!!latestOutcome&&seenOutcome!==latestOutcome} onClick={showOutcomes}><AtelierIcon name="quality"/>Esiti <small>{outcomes.length}</small></button></div>
-       <div className="aurelia-research-route-nav" role="group" aria-label="Capitoli della pipeline">{pipelineBoard(game).map(g=><button type="button" key={g.id} onClick={()=>focusStage(g.stages[0].stage)}>{g.label}</button>)}</div></div>
+       <MapChoices kind="science" label="Capitoli della pipeline" title="Fasi della ricerca" current={chapter}
+         items={chapterChoices}
+         choose={id=>{const target=chapters.find(g=>g.id===id);if(target)focusStage(target.stages[0].stage);}}/></div>
        <div className="aurelia-research-map-stage" data-testid="research-map">
         <div ref={mapRef} className="aurelia-research-map-scroll" data-testid="research-map-scroll" tabIndex={0} role="region" aria-label="Mappa dello sviluppo farmaceutico" onKeyDown={e=>{if(e.target!==e.currentTarget)return;const el=e.currentTarget;if(e.key==="ArrowLeft"||e.key==="ArrowRight"||e.key==="Home"||e.key==="End"){e.preventDefault();el.scrollTo({left:e.key==="Home"?0:e.key==="End"?el.scrollWidth:el.scrollLeft+(e.key==="ArrowLeft"?-1:1)*170,behavior:"instant"});}}} onPointerDown={e=>{routeMoved.current=false;if(e.pointerType==="mouse"&&e.button===0&&!((e.target as Element).closest("button"))){routeDrag.current={x:e.clientX,left:e.currentTarget.scrollLeft,active:false};}}} onPointerMove={e=>{const d=routeDrag.current;if(!d||e.buttons!==1)return;const dx=e.clientX-d.x;if(!d.active&&Math.abs(dx)<6)return;d.active=true;routeMoved.current=true;e.currentTarget.setPointerCapture(e.pointerId);e.currentTarget.scrollLeft=d.left-dx;}} onPointerUp={()=>{routeDrag.current=null;}} onPointerCancel={()=>{routeDrag.current=null;}} onLostPointerCapture={()=>{routeDrag.current=null;}} onPointerLeave={e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId))routeDrag.current=null;}} onClickCapture={e=>{if(routeMoved.current&&e.detail!==0){e.preventDefault();e.stopPropagation();routeMoved.current=false;}}}>
          <div className="aurelia-research-track">
@@ -3119,15 +3157,19 @@ function TechnologyMap({overview,selected,onSelect,onClear,route,celebration}:{o
        const next=available.length?available[(available.findIndex(r=>r.tech.id===selected)+1)%available.length]:overview.rows.find(r=>r.state==="blocked"&&!r.missing.length);
        if(next){setMapBranch("all");onSelect(next.tech.id);focusNode(next.tech.id);}
      }} disabled={!available.length&&!overview.blocked}><Zap size={16} fill="currentColor"/>{available.length?"Pronte "+available.length:overview.blocked?"Requisiti":"Fatto"}</button>
-     <div className="aurelia-tech-map-branches" role="group" aria-label="Evidenzia ramo nell’albero">
-      {(["all",...TECHNOLOGY_AREAS] as const).map(id=><button type="button" key={id} aria-pressed={mapBranch===id} data-area={id} onClick={e=>{
-        setMapBranch(id);onClear();
-        const lane=layout.nodes.filter(n=>n.area===id);
-        const first=lane.find(n=>rowById.get(n.id)?.state==="ready")??lane[0];
-        if(first)focusNode(first.id);
-        e.currentTarget.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"});
-      }}>{id==="all"?"Tutti":id}</button>)}
-     </div>
+     <MapChoices<TechnologyArea|"all"> kind="tech" label="Evidenzia ramo nell’albero" title="Rami dell’albero" current={mapBranch}
+       items={(["all",...TECHNOLOGY_AREAS] as const).map(id=>{
+         const entries=layout.nodes.filter(n=>id==="all"||n.area===id);
+         const ready=entries.filter(n=>rowById.get(n.id)?.state==="ready").length;
+         const owned=entries.filter(n=>["owned","mastered"].includes(rowById.get(n.id)?.state??"")).length;
+         return {id,label:id==="all"?"Tutti":id,detail:owned+"/"+entries.length+" · "+(ready===1?"1 pronta":ready+" pronte")};
+       })}
+       choose={id=>{
+         setMapBranch(id);onClear();
+         const lane=layout.nodes.filter(n=>n.area===id);
+         const first=lane.find(n=>rowById.get(n.id)?.state==="ready")??lane[0];
+         if(first)focusNode(first.id);
+       }}/>
     </div>
     <div ref={scroll} className="aurelia-tech-map-scroll" onScroll={syncViewport} onPointerDown={e=>{if(e.pointerType==="touch"){if(e.isPrimary)moved.current=false;return;}if(e.pointerType==="mouse"&&e.button!==0||pointers.current.size>=2)return;const p=localPoint(e);if(!pointers.current.size){moved.current=false;drag.current={...p,left:e.currentTarget.scrollLeft,top:e.currentTarget.scrollTop,active:false};}pointers.current.set(e.pointerId,p);if(pointers.current.size===2){beginPinch();for(const id of pointers.current.keys())e.currentTarget.setPointerCapture(id);}}} onPointerMove={e=>{if(!pointers.current.has(e.pointerId))return;if(e.pointerType==="mouse"&&e.buttons===0){endPointer(e.pointerId);return;}const p=localPoint(e);pointers.current.set(e.pointerId,p);if(pinch.current&&pointers.current.size===2){const [a,b]=[...pointers.current.values()],g=pinch.current;changeZoom(g.zoom*Math.hypot(a.x-b.x,a.y-b.y)/g.distance,{x:(a.x+b.x)/2,y:(a.y+b.y)/2},g.anchor);return;}const d=drag.current;if(!d)return;const dx=p.x-d.x,dy=p.y-d.y;if(!d.active&&Math.hypot(dx,dy)<6)return;d.active=true;moved.current=true;if(!e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.setPointerCapture(e.pointerId);e.currentTarget.scrollTo({left:d.left-dx,top:d.top-dy,behavior:"instant"});}} onPointerUp={e=>endPointer(e.pointerId)} onPointerCancel={e=>endPointer(e.pointerId)} onLostPointerCapture={e=>{if(e.target===e.currentTarget)endPointer(e.pointerId);}} onPointerLeave={e=>{if(e.pointerType==="mouse"&&!e.currentTarget.hasPointerCapture(e.pointerId))endPointer(e.pointerId);}} onClickCapture={e=>{if(moved.current&&e.detail!==0){e.preventDefault();e.stopPropagation();moved.current=false;}}} tabIndex={0} role="region" aria-label="Mappa delle dipendenze tecnologiche" data-testid="technology-map-scroll">
       <div className="aurelia-tech-map-extent" style={{width:layout.width*zoom,height:layout.height*zoom}}><div className="aurelia-tech-map-canvas" style={{width:layout.width,height:layout.height,transform:"scale("+zoom+")",transformOrigin:"top left"}}>

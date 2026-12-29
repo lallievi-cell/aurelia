@@ -183,7 +183,7 @@
    & .aurelia-personnel-command,& .aurelia-personnel-status,& .atelier-workspace-bar{display:none}
    & .atelier-workspace{grid-template-rows:minmax(0,1fr)}
    & .aurelia-personnel-filter{
-     display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr) 44px;
+     display:grid;grid-template-columns:minmax(116px,.8fr) minmax(0,1.2fr) 44px;
      & select{padding-inline:4px}
      & .search-done{display:grid;place-items:center;min-height:44px;border-radius:13px;background:var(--button);box-shadow:var(--lift);color:#563710;font:950 14px var(--game-type)}
    }
