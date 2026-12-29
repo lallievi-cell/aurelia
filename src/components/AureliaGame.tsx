@@ -55,7 +55,7 @@ import { AtelierBuildCatalog, RoomThumbnail } from "./atelier/AtelierBuildCatalo
 import { CorridorPlanner,connectionChanges } from "./atelier/CorridorPlanner";
 import { ParcelDossier } from "./atelier/ParcelDossier";
 import { RoomDoorEditor } from "./atelier/RoomDoorEditor";
-import { ArrowLeft, LocateFixed, Hourglass, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Info, Maximize2, Minus, Move, Plus, ScrollText, Sparkles, Trash2, TrendingUp, Users, X, Zap } from "lucide-react";
+import { Radio, Settings, ArrowLeft, LocateFixed, Hourglass, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Info, Maximize2, Minus, Move, Plus, ScrollText, Sparkles, Trash2, TrendingUp, Users, X, Zap } from "lucide-react";
 import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, soundWarning, soundBuild, soundInstall, soundTransfer, soundPartnership, soundPrototype, soundLaunch, soundDecision, soundMilestone, readAudioSettings, setAudioSettings, setCampusAmbience, setCampusMusicActive, releaseCampusAudio, type AudioSettings } from "@/tycoon/audio";
 import { roomActivity } from "@/tycoon/engine/activity";
 import { roomMetrics } from "@/tycoon/engine/roomMetrics";
@@ -211,7 +211,7 @@ import {
   type SaveSlotId,
 } from "@/tycoon/save";
 import { energyOf,moraleOf } from "@/tycoon/engine/staffNeeds";
-import { campusHint, roomIssue,loungeBuildCell, introObjectiveMask, INTRO_OBJECTIVES } from "@/tycoon/engine/guidance";
+import { campusHint, roomIssue,loungeBuildCell, introObjectiveMask } from "@/tycoon/engine/guidance";
 import { ObjectiveProgress } from "./atelier/ObjectiveProgress";
 import { FoundationCampaign } from "./atelier/FoundationCampaign";
 import { staffPresentation } from "@/tycoon/engine/staffPresentation";
@@ -229,6 +229,8 @@ import "./atelier/technologyJourney.css";
 import "./atelier/researchLabs.css";
 import {DecisionQueue, StudyDecision, StudyRoute} from "./atelier/ResearchDecisions";
 import "./atelier/researchDecisions.css";
+import {FirstJourney} from "./atelier/FirstJourney";
+import "./atelier/firstJourney.css";
 import {researchPath,researchTechPreview} from "@/tycoon/engine/researchPath";
 import "./contractBoard.css";
 import { CampusBadge } from "./atelier/CampusBadge";
@@ -358,7 +360,12 @@ export function AureliaGame() {
   const [speed, setSpeed] = useState<1 | 2 | 4>(1);
   const [indication, setIndication] = useState(INDICATIONS[0]!);
   const [directory,setDirectory]=useState<"rooms"|"power"|null>(null);
-  const [showGuide,setShowGuide]=useState(false);
+  const [guideTab,setGuideTab]=useState<Tab|null>(null);
+  const showGuide=guideTab===tab;
+  const setShowGuide=(visible:boolean)=>setGuideTab(visible?tab:null);
+  useEffect(()=>{if(!showGuide)setGuideTab(null);},[showGuide]);
+  const [boardVisit,setBoardVisit]=useState(0);
+  const guideAudio=useRef<HTMLElement>(null);
   const [glossaryTerm,setGlossaryTerm]=useState<GlossaryTermId|null>(null);
   const [glossaryOpen,setGlossaryOpen]=useState(false);
   const openGlossary=(term?:GlossaryTermId)=>{setGlossaryTerm(term??null);setGlossaryOpen(true);setShowGuide(false);};
@@ -491,7 +498,7 @@ export function AureliaGame() {
         if(movingRoomId){endRelocation(movingRoomId);e.preventDefault();return;}
         if(roomId||cell||staffId){setRoomId(null);setCell(null);setStaffId(null);e.preventDefault();return;}
       }
-      if(screen!=="play")return;
+      if(screen!=="play"||showGuide)return;
       if(e.target instanceof HTMLElement&&(e.target.matches("input,textarea,select,button")||e.target.isContentEditable))return;
       if (e.code === "Space") {
         e.preventDefault();
@@ -520,7 +527,7 @@ export function AureliaGame() {
   const simulationBlocked=!canAdvance(game);
   useEffect(()=>{
     const musicActive=screen==="play"&&!!game;
-    const ambientActive=musicActive&&!feed.open&&playing&&!simulationBlocked&&tab==="map";
+    const ambientActive=musicActive&&!showGuide&&!feed.open&&playing&&!simulationBlocked&&tab==="map";
     const working=ambientActive&&game?game.rooms.filter(r=>roomActivity(game,r)?.crewWorking).length:0;
     const workload=working?Math.min(1,.22+working*.16):.1;
     const sync=()=>{
@@ -531,7 +538,7 @@ export function AureliaGame() {
     sync();
     document.addEventListener("visibilitychange",sync);
     return ()=>{document.removeEventListener("visibilitychange",sync);setCampusAmbience(false,0);setCampusMusicActive(false);};
-  },[screen,game,playing,simulationBlocked,tab,feed.open]);
+  },[screen,game,playing,simulationBlocked,tab,feed.open,showGuide]);
   useEffect(()=>()=>releaseCampusAudio(),[]);
   useEffect(()=>{
     const onVisibility=()=>{if(document.hidden)setPlaying(false);};
@@ -542,7 +549,7 @@ export function AureliaGame() {
     if(simulationBlocked&&playing)setPlaying(false);
   },[simulationBlocked,playing]);
   useEffect(() => {
-    if (choice || directory || feed.open || !booted || screen!=="play" || !playing || simulationBlocked || activeResize || !game || document.hidden) return;
+    if (choice || directory || showGuide || feed.open || !booted || screen!=="play" || !playing || simulationBlocked || activeResize || !game || document.hidden) return;
     const timer=window.setTimeout(()=>{
       const previous=gameRef.current;
       if(document.hidden||!canAdvance(previous)){setPlaying(false);return;}
@@ -555,7 +562,7 @@ export function AureliaGame() {
       blip(460);
     },weekDurationMs(speed));
     return ()=>window.clearTimeout(timer);
-  },[choice,directory,feed.open,booted,screen,playing,speed,game?.week,simulationBlocked,!!activeResize]);
+  },[choice,directory,showGuide,feed.open,booted,screen,playing,speed,game?.week,simulationBlocked,!!activeResize]);
 
   function resetUiSelection() {
     feed.reset();
@@ -648,7 +655,7 @@ export function AureliaGame() {
       const built=next.rooms.find(r=>!previous.rooms.some(p=>p.id===r.id));
       const hired=next.staff.find(p=>!previous.staff.some(s=>s.id===p.id));
       const assigned=next.staff.find(p=>p.roomId&&previous.staff.some(s=>s.id===p.id&&s.roomId!==p.roomId));
-      if(built){soundBuild();notify(roomDef(built.type).name+" costruita","success","construction");}
+      if(built){soundBuild();notify("Stanza costruita · "+roomDef(built.type).name,"success","construction");}
       else if(hired){if(!inlineHire)notify(hired.name+" · assunzione completata","success","personnel");}
       else if(assigned?.recovery&&!assigned.recovery.returning)notify(assigned.name+" · recupero prenotato per "+assigned.recovery.total+(assigned.recovery.total===1?" settimana":" settimane"),"success","personnel");
       else if(assigned?.course?.target)notify(assigned.name+" · qualifica in corso","success","personnel");
@@ -743,33 +750,47 @@ export function AureliaGame() {
     setMovingRoomId(null);setRoomReturnTab(null);setEquipmentPreview(null);setRoomId(id);setServiceEntry(id);setTab("map");
   }
   const inspectStaff=(id:string)=>{if(!game.staff.some(s=>s.id===id))return;soundClick();setRoomId(null);setCell(null);setSlotSelection(null);setBuildPreviewType(null);setBuildTarget(null);setEquipmentPreview(null);setMovingRoomId(null);setStaffId(id);setTab("map");};
-  const nextHint = campusHint(game);
+  const advancing=playing&&!simulationBlocked&&!activeResize&&!choice&&!directory;
+  const running=advancing&&!feed.open&&!showGuide;
+  const nextHint=campusHint(game,advancing);
   const introMask=introObjectiveMask(game);
   const guideSite=!game.guideHidden&&nextHint.cell&&nextHint.suggestedRoom?{...nextHint.cell,type:nextHint.suggestedRoom}:null;
   const upgrades=introUpgrades(game);
-  const running=playing&&!simulationBlocked&&!activeResize&&!choice&&!directory&&!feed.open;
   const openGrowth=!game.guideHidden&&upgrades.length>0?()=>{
     if(toast?.milestone)feed.dismiss(toast.id);
     feed.close();
     setPlaying(false);
     setMovingRoomId(null);setCell(null);setRoomId(null);setStaffId(null);
-    setTab("map");focusGrowth.current=true;setShowGuide(true);
+    setTab("map");focusGrowth.current=true;setGuideTab("map");
   }:undefined;
   const lastNet = game.lastWeekSummary?.net ?? 0;
-  const guideControl=<AtelierCommand glyph="info" iconOnly aria-label="Guida e risorse" aria-expanded={showGuide} className="shrink-0" onClick={()=>setShowGuide(v=>{if(v)setGlossaryTerm(null);return !v;})}/>;
+  const draft=!!(placement||placementMode||movingRoomId||showingRoutes);
+  const followHint=()=>{
+    setShowGuide(false);
+    if(draft)return;
+    if(nextHint.intent==="power"){setDirectory("power");return;}
+    setStaffId(null);setSlotSelection(null);setRoomReturnTab(null);setRouteLine(null);setEquipmentPreview(null);
+    setCell(nextHint.cell??null);setRoomId(nextHint.roomId??nextHint.staffRoomId??null);
+    setStaffRoomId(nextHint.staffRoomId??null);
+    if(nextHint.intent==="upgrade"){
+      setPlaying(false);focusGrowth.current=true;setTab("map");setGuideTab("map");return;
+    }
+    if(nextHint.intent==="play"&&advancing&&nextHint.jobId){
+      setOrderEntry({kind:"job",id:nextHint.jobId});
+      if(tab==="deals")setBoardVisit(v=>v+1);
+      setTab("deals");return;
+    }
+    setTab(nextHint.tab);
+    if(nextHint.intent==="play"&&canAdvance(gameRef.current)){unlockAudio();setPlaying(true);}
+  };
+  const guideControl=<AtelierCommand glyph="info" iconOnly aria-label="Guida e risorse" aria-expanded={showGuide} className="shrink-0" onClick={()=>{setGlossaryTerm(null);setShowGuide(!showGuide);}}/>;
   const objective=(<div className="aurelia-objective flex shrink-0 items-center gap-2 border-b border-line bg-paper px-3 py-1.5 text-xs" data-tone={nextHint.tone}>
         <ObjectiveProgress mask={introMask} step={nextHint.step??0} visible={!game.guideHidden&&!game.firstImprovement}/>
         {(!game.guideHidden||nextHint.tone==="warning")?<><div className="min-w-0 flex-1">
           <p className="aurelia-objective-title truncate font-semibold text-ink">{nextHint.step? <span className="aurelia-objective-step">{nextHint.step}/8</span>:null}{nextHint.title}</p>
           <p className="aurelia-objective-detail truncate text-mist">{guideSite&&tab==="map"?"Terreno suggerito in oro · "+nextHint.detail:nextHint.detail}</p>
         </div>
-        <AtelierCommand data-testid="campus-next-action" variant="primary" className="shrink-0" onClick={()=>{
-          setMovingRoomId(null);setCell(null);setRoomId(nextHint.staffRoomId??null);setStaffRoomId(nextHint.staffRoomId??null);setTab(nextHint.tab);setShowGuide(false);
-          if(nextHint.intent==="upgrade"){setPlaying(false);focusGrowth.current=true;setShowGuide(true);return;}
-          if(nextHint.intent==="play"){if(canAdvance(gameRef.current))setPlaying(true);return;}
-          if(nextHint.roomId)setRoomId(nextHint.roomId);
-          else if(nextHint.cell)setCell(nextHint.cell);
-        }}>{nextHint.intent==="play"&&running?"Osserva":nextHint.action}</AtelierCommand></>:<p className="flex-1 text-mist">Guida nascosta · {running?"In attività":"In pausa"}</p>}
+        <AtelierCommand data-testid="campus-next-action" variant="primary" className="shrink-0" onClick={followHint} disabled={draft}>{nextHint.action}</AtelierCommand></>:<p className="flex-1 text-mist">Guida nascosta · {running?"In attività":"In pausa"}</p>}
         {guideControl}
       </div>);
 
@@ -779,10 +800,10 @@ export function AureliaGame() {
       {directory==="rooms"&&<CampusDirectory game={game} close={()=>setDirectory(null)} visit={visitRoom}/>}
       {directory==="power"&&power&&<CampusPower game={game} report={power} close={()=>setDirectory(null)} visit={visitRoom}/>}
       {choice&&<CampusConfirm choice={choice} close={()=>requestChoice(null)}/>}
-      {feed.open&&<CampusNews resumeSpeed={playing&&!simulationBlocked&&!activeResize&&!choice&&!directory?speed:null} items={feed.items} log={game.log} close={feed.close} onGrowth={openGrowth}/>}
+      {feed.open&&<CampusNews resumeSpeed={advancing&&!showGuide?speed:null} items={feed.items} log={game.log} close={feed.close} onGrowth={openGrowth}/>}
       <AtelierCommandDeck onNews={feed.show} unread={feed.unread} company={game.name} chapter={game.chapter} year={yearOf(game.week)} week={game.week}
         cash={euro(game.cash)} net={(lastNet>=0?"+":"")+euro(lastNet)} negative={lastNet<0}
-        running={running} building={!!placement} blocked={simulationBlocked||!!placement} speed={speed} science={Math.floor(game.science)}
+        running={running} building={!!placement||showGuide} blocked={simulationBlocked||!!placement||showGuide} speed={speed} science={Math.floor(game.science)}
         api={`${game.api}/${capOf(game,"api")}`} energy={`${power?.demand??0}/${power?.supply??0}`} energyWarning={(power?.off.length??0)>0}
         onFinance={()=>{soundClick();setTab("world");}}
         onStep={()=>{if(activeResize||placement||!canAdvance(gameRef.current)||running)return;soundClick();apply(tick(gameRef.current));}}
@@ -930,7 +951,7 @@ export function AureliaGame() {
           </div>
         ) : (
           <AtelierWorkspace key={tab} id={tab} objective={nextHint.tone==="warning"?null:objective} onBack={()=>setTab("map")}>
-            {tab === "deals" ? <Deals entry={orderEntry} onFinance={()=>setTab("world")} onResolve={(job,id)=>{
+            {tab === "deals" ? <Deals key={boardVisit} entry={orderEntry} onFinance={()=>setTab("world")} onResolve={(job,id)=>{
               setReturnOrder({roomId:id,id:job.id,client:job.client});
               openFromWorkspace(id);
             }} game={game} apply={apply} onGlossary={openGlossary} onRoom={openFromWorkspace} /> : null}
@@ -971,18 +992,20 @@ export function AureliaGame() {
         )}
 
         {showGuide && (
-          <section data-testid="campus-guide" aria-label="Guida e risorse" className="aurelia-guide absolute top-2 right-3 left-3 z-30 ml-auto max-w-xs max-h-[85%] overflow-y-auto rounded-2xl bg-card p-3 text-ink shadow-lg border border-line">
-            <div className="aurelia-guide-head flex justify-between items-center"><CampusBadge name="campus"/><h2>Guida e risorse</h2><AtelierCommand variant="deck" iconOnly glyph="close" aria-label="Chiudi guida" onClick={()=>{setShowGuide(false);setGlossaryTerm(null);}}/></div>
-            <AtelierCommand glyph="clock" className="mb-2 w-full" data-testid="guide-news" onClick={feed.show}>Radio campus{feed.unread>0?" · "+feed.unread:""}</AtelierCommand>
+          <div className="guide-layer" onClick={e=>{if(e.target===e.currentTarget)setShowGuide(false);}}>
+          <section data-testid="campus-guide" aria-label="Guida e risorse" className="aurelia-guide">
+            <div className="aurelia-guide-head flex justify-between items-center">
+              <CampusBadge name="campus"/><h2>Guida e risorse</h2>
+              <AtelierCommand variant="deck" iconOnly aria-label={"Radio campus"+(feed.unread?", "+feed.unread+" da leggere":"")} data-testid="guide-news" data-unread={feed.unread>0} onClick={feed.show}><Radio size={21} aria-hidden="true"/></AtelierCommand>
+              <AtelierCommand variant="deck" iconOnly aria-label="Audio e menù" onClick={()=>{guideAudio.current?.scrollIntoView({block:"start"});guideAudio.current?.querySelector("button")?.focus({preventScroll:true});}}><Settings size={20} aria-hidden="true"/></AtelierCommand>
+              <AtelierCommand variant="deck" iconOnly glyph="close" aria-label="Chiudi guida" onClick={()=>{setShowGuide(false);setGlossaryTerm(null);}}/>
+            </div>
+            <FirstJourney game={game} hint={nextHint} mask={introMask} resume={advancing?speed:null} onAction={followHint} draft={draft}/>
             <div className="aurelia-guide-resources" data-testid="guide-resources">
               <AtelierReadout label="API" value={`${game.api}/${capOf(game,"api")}`}><AtelierIcon name="reactor"/></AtelierReadout><AtelierReadout label="Solvente" value={`${game.solvent}/${capOf(game,"solvent")}`}><AtelierIcon name="research"/></AtelierReadout>
               <AtelierReadout label="Conoscenza" value={Math.floor(game.science)}><AtelierIcon name="tech"/></AtelierReadout><AtelierReadout label="Energia" value={`${power?.demand??0}/${power?.supply??0} kW`}><AtelierIcon name="utilities"/></AtelierReadout>
             </div>
             <div className="mission-log">
-              <div className="aurelia-guide-current" data-tone={nextHint.tone}>
-                <p className="aurelia-guide-label"><b>{INTRO_OBJECTIVES.filter((_,i)=>introMask&(1<<i)).length}/{INTRO_OBJECTIVES.length}</b>{nextHint.tone==="warning"?"ATTENZIONE":"PROSSIMO OBIETTIVO"}</p><p className="font-semibold">{nextHint.title}</p><p className="text-sm text-mist">{nextHint.detail}</p>
-                <div data-testid="guide-journey" className="aurelia-guide-journey" aria-label="Primo ciclo: requisiti attuali e traguardi registrati">{INTRO_OBJECTIVES.map((objective,i)=>{const done=!!(introMask&(1<<i));return <span key={objective.label} data-current={i+1===nextHint.step} data-complete={done} aria-current={i+1===nextHint.step?"step":undefined} aria-label={objective.description+(done?": soddisfatto":": non soddisfatto")}><b>{done?"✓":i+1}</b>{objective.label}</span>;})}</div><p className="aurelia-journey-note">Personale, rete ed energia possono cambiare i requisiti.</p>
-              </div>
               <AtelierCommand data-testid="guide-visibility" className="mt-2 w-full" onClick={()=>{apply(setGuideHidden(game,!game.guideHidden));setShowGuide(false);}}>{game.guideHidden?"Mostra suggerimenti":"Gioca senza suggerimenti"}</AtelierCommand>
               <p className="mt-1 text-xs text-mist">Gli avvisi importanti restano visibili.</p>
             </div>
@@ -1000,15 +1023,16 @@ export function AureliaGame() {
             </section>}
             <CampusGlossaryTrigger onOpen={() => openGlossary()} />
             {game.campusTicker&&<aside data-testid="campus-ticker" data-tone={game.campusTicker.tone} className="aurelia-campus-ticker"><small>Radio campus · Sett. {game.campusTicker.week}</small><p>{game.campusTicker.text}</p></aside>}
-            <section data-testid="audio-settings" className="aurelia-audio-settings"><h3>Audio del campus</h3><div className="aurelia-audio-buttons"><AtelierCommand aria-pressed={audio.muted} onClick={()=>changeAudio({...audio,muted:!audio.muted})}>{audio.muted?"Audio disattivato":"Audio attivo"}</AtelierCommand><AtelierCommand aria-pressed={audio.ambient} onClick={()=>changeAudio({...audio,ambient:!audio.ambient})}>Ambiente {audio.ambient?"attivo":"disattivato"}</AtelierCommand><AtelierCommand aria-pressed={audio.music} onClick={()=>changeAudio({...audio,music:!audio.music})}>Musica {audio.music?"attiva":"disattivata"}</AtelierCommand></div><label>Volume <strong>{Math.round(audio.volume*100)}%</strong><input type="range" min="0" max="100" step="5" aria-label="Volume audio" value={Math.round(audio.volume*100)} onChange={e=>changeAudio({...audio,volume:Number(e.target.value)/100})}/></label></section>
+            <section ref={guideAudio} data-testid="audio-settings" className="aurelia-audio-settings"><h3>Audio del campus</h3><div className="aurelia-audio-buttons"><AtelierCommand aria-pressed={audio.muted} onClick={()=>changeAudio({...audio,muted:!audio.muted})}>{audio.muted?"Audio disattivato":"Audio attivo"}</AtelierCommand><AtelierCommand aria-pressed={audio.ambient} onClick={()=>changeAudio({...audio,ambient:!audio.ambient})}>Ambiente {audio.ambient?"attivo":"disattivato"}</AtelierCommand><AtelierCommand aria-pressed={audio.music} onClick={()=>changeAudio({...audio,music:!audio.music})}>Musica {audio.music?"attiva":"disattivata"}</AtelierCommand></div><label>Volume <strong>{Math.round(audio.volume*100)}%</strong><input type="range" min="0" max="100" step="5" aria-label="Volume audio" value={Math.round(audio.volume*100)} onChange={e=>changeAudio({...audio,volume:Number(e.target.value)/100})}/></label></section>
             <AtelierCommand data-testid="return-to-menu" className="mt-2 w-full" onClick={returnToMenu}>Torna al menù principale</AtelierCommand>
           </section>
+          </div>
         )}
 
         {glossaryNode}
 
         {toast&&!choice&&!directory&&!feed.open&&!glossaryOpen&&!game.pendingDecision&&!game.distress?.bankrupt&&(!showGuide||toast.milestone)&&
-          <CampusFeedback key={toast.id} event={toast} onDismiss={()=>feed.dismiss(toast.id)} onGrowth={openGrowth}/>}
+          <CampusFeedback key={toast.id} event={toast} onNews={feed.show} onDismiss={()=>feed.dismiss(toast.id)} onGrowth={openGrowth}/>}
         {waiting && playing ? <p className="absolute top-16 right-16 left-3 rounded-xl bg-amber px-3 py-2 text-sm text-ink">{waiting.code} aspetta una decisione. Pausa.</p> : null}
 
         {tab === "map" && cell ? (
@@ -2702,7 +2726,7 @@ function Research({ game, apply, market,returnStudy,seenOutcome,markSeen,outcome
     drawer.scrollTop=returnTop.current;
     returnTop.current=0;
     drawer.querySelector<HTMLButtonElement>("header button")?.focus({preventScroll:true});
-    const close=(e:KeyboardEvent)=>{if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();returnPanel();}};
+    const close=(e:KeyboardEvent)=>{if(e.key==="Escape"&&!document.querySelector('[data-testid="campus-guide"],dialog[open]')){e.preventDefault();e.stopImmediatePropagation();returnPanel();}};
     window.addEventListener("keydown",close,true);
     return()=>window.removeEventListener("keydown",close,true);
   },[researchDrawer]);
@@ -3192,7 +3216,7 @@ function TechTree({ game, apply,onRoom,onGlossary,trip,resume }: {trip:StudyTrip
   const showDetail=()=>{if(selectedTech){setCelebration(null);setInspect(true);setTechTarget(selectedTech);}};
   const closeDetail=()=>{setInspect(false);requestAnimationFrame(()=>{workspaceNodeFocus(selectedTech);});};
   const workspaceNodeFocus=(id:TechId|null)=>{if(id)document.querySelector<HTMLElement>(`[data-testid="tech-node-${id}"]`)?.focus({preventScroll:true});};
-  useEffect(()=>{if(!inspect)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();closeDetail();}};window.addEventListener("keydown",close,true);return()=>window.removeEventListener("keydown",close,true);},[inspect,selectedTech]);
+  useEffect(()=>{if(!inspect)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape"&&!document.querySelector('[data-testid="campus-guide"],dialog[open]')){e.preventDefault();e.stopImmediatePropagation();closeDetail();}};window.addEventListener("keydown",close,true);return()=>window.removeEventListener("keydown",close,true);},[inspect,selectedTech]);
   const shown=view==="atlas"?(inspect&&selectedRow?[selectedRow]:[]):list;
   return (
     <div data-view={view} data-testid="technology-console" className="aurelia-science-console atelier-console atelier-technologies aurelia-technology-workbench mx-auto grid gap-3">

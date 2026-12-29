@@ -1,0 +1,65 @@
+.campus-hud.aurelia-shell .guide-layer {
+ position:absolute;inset:0;z-index:46;display:flex;align-items:flex-start;justify-content:flex-end;
+ background:#03223c44;font-family:var(--game-type);
+ & .aurelia-guide{margin:7px;width:calc(100% - 14px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#5799b4 transparent}
+ & .aurelia-guide-head{gap:5px}
+ & .aurelia-guide-head h2{font-size:clamp(15px,4.4vw,18px)}
+ & [data-unread=true]{position:relative}
+ & [data-unread=true]::after{content:"";position:absolute;top:0;right:0;width:12px;height:12px;border:2px solid white;border-radius:50%;background:#ff6247}
+ & .first-journey{margin-bottom:10px}
+ & .journey-card{
+  display:grid;grid-template-columns:1fr 31%;align-items:center;gap:6px;padding:12px 11px 13px;
+  color:white;border:2px solid #124663;border-radius:18px;background:radial-gradient(ellipse at 87% 30%,#48d7cc70,transparent 54%),var(--board);
+  box-shadow:inset 0 2px #80ced844,0 3px #98cadd;
+  &[data-preview=true]{background:linear-gradient(125deg,#473f86,#255889)}
+  &[data-warning=true]{border-color:#f59d42}
+  & h3{margin:3px 0 5px;color:white;font:1000 19px/1.05 var(--game-type)}
+  & small{display:block;color:#ffdd73;text-transform:uppercase;letter-spacing:.07em;font:1000 11px/1.2 var(--game-type)}
+  & p{margin:0;color:#e3f7ff;font:750 13px/1.22 var(--game-type)}
+  & .journey-art{display:grid;place-items:center;aspect-ratio:1;border-radius:50%;box-shadow:0 3px 0 #092f4c;overflow:hidden;border:2px solid #7df6e3;background:#e6eee7}
+  & .journey-art img{width:120%;max-width:none;mix-blend-mode:multiply}
+  & .campus-badge{width:76%;height:auto}
+  & .journey-fact{grid-column:1/-1;color:#92ffdf;font:900 13px/1.25 var(--game-type)}
+  & .journey-lot{display:flex;gap:8px;align-items:center;grid-column:1/-1;font:900 13px var(--game-type)}
+  & progress{appearance:none;flex:1;min-width:0;height:10px;border:0;border-radius:9px;overflow:hidden;background:#082f4e;accent-color:#58f6ce}
+  & progress::-webkit-progress-bar{background:#082f4e}
+  & progress::-webkit-progress-value{background:#58f6ce;border-radius:9px}
+  & button[data-testid=guide-action]{grid-column:1/-1;min-height:44px;font:1000 15px/1.1 var(--game-type);background:var(--button);color:#542f0c;border-radius:14px;box-shadow:inset 0 2px #fff3ac,0 3px #be7529;margin-top:3px}
+ }
+ & .journey-path{
+  padding:11px 0 0;
+  & h3{display:flex;justify-content:space-between;align-items:center;margin:0 1px 5px;font:1000 17px/1.1 var(--game-type);color:var(--sea-ink)}
+  & b{background:#145374;color:white;border-radius:12px;padding:3px 9px;font-size:12px}
+  & [role=group]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 4px}
+  & button{
+   min-height:48px;display:grid;justify-items:center;align-content:center;gap:3px;border-radius:13px;
+   background:var(--ice-panel);color:#24516c;border:1px solid #8cb8cc;box-shadow:0 2px #8cb8cc;
+   font:900 clamp(10px,2.95vw,12px)/1 var(--game-type);touch-action:manipulation;
+   & span{background:#d1e9f4;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;font-size:14px}
+   & svg{width:16px;height:16px;stroke-width:3}
+   &[data-complete=true]{color:#056052;background:#dcfff1;border-color:#45b296}
+   &[data-complete=true] span{background:#087868;color:white}
+   &[aria-current]{background:var(--button);color:#533009;border-color:#b56e1d;box-shadow:0 2px #b56e1d}
+   &[aria-current] span{background:#fff7d1;color:#693f0b}
+   &[aria-pressed=true]{background:#473f86;color:white}
+   &[aria-pressed=true] span{background:white;color:#473f86}
+   &:active{transform:translateY(2px);box-shadow:none}
+  }
+  & p{display:flex;gap:4px;justify-content:center;align-items:center;color:#24516c;margin:10px 0 0;font:800 12px/1.15 var(--game-type)}
+  & p svg{width:16px;height:16px;flex:none}
+ }
+}
+@media(max-width:365px){
+ .campus-hud.aurelia-shell .guide-layer .aurelia-guide-head .campus-badge{display:none}
+}
+@media(max-height:540px) and (min-width:560px){
+ .campus-hud.aurelia-shell .guide-layer{
+  position:fixed;justify-content:center;padding-inline:env(safe-area-inset-left) env(safe-area-inset-right);
+  & .aurelia-guide{max-width:740px}
+  & .first-journey{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:10px}
+  & .journey-path{padding-top:2px}
+  & .journey-card h3{font-size:17px}
+  & .journey-card p{font-size:12px}
+  & .aurelia-guide-resources{grid-template-columns:repeat(4,minmax(0,1fr))}
+ }
+}

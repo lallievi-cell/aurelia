@@ -116,16 +116,18 @@ export function CampusNews({items,log,close,onGrowth,resumeSpeed}:{resumeSpeed:n
  </NewsDialog>;
 }
 
-export function CampusFeedback({event,onDismiss,onGrowth}:{event:CampusEvent;onDismiss:()=>void;onGrowth?:()=>void}){
+export function CampusFeedback({event,onDismiss,onGrowth,onNews}:{event:CampusEvent;onNews:()=>void;onDismiss:()=>void;onGrowth?:()=>void}){
  const [focused,setFocused]=useState(false);
+ const [reading,setReading]=useState(false);
+ const start=useRef<{x:number;y:number}|null>(null);
  const close=useRef(onDismiss);close.current=onDismiss;
  const duration=event.tone==="warning"?7000:event.kind==="decision"?7500:event.kind==="delivery"?5600:3600;
  const channel=channels[event.kind];
  useEffect(()=>{
-  if(focused||event.milestone)return;
+  if(focused||reading||event.milestone)return;
   const timer=window.setTimeout(()=>close.current(),duration);
   return ()=>window.clearTimeout(timer);
- },[focused,duration,event.milestone]);
+ },[focused,reading,duration,event.milestone]);
  if(event.milestone)return <NewsDialog title="Prima consegna" testId="campus-award" close={onDismiss}>
   <section className="news-award" data-testid="campus-feedback" data-tone={event.tone} data-kind="delivery" data-milestone="first-delivery">
    <header><span>Prima consegna</span><button aria-label="Chiudi notifica" onClick={onDismiss}><X/></button></header>
@@ -137,9 +139,22 @@ export function CampusFeedback({event,onDismiss,onGrowth}:{event:CampusEvent;onD
   </section>
  </NewsDialog>;
  return <aside data-testid="campus-feedback" data-tone={event.tone} data-kind={event.kind}
-  data-paused={focused} className="aurelia-feedback absolute z-40"
+  data-paused={focused||reading} className="aurelia-feedback absolute z-40"
+  onTouchStart={e=>{
+    const point=e.touches[0];
+    start.current=point&&e.touches.length===1?{x:point.clientX,y:point.clientY}:null;
+    setReading(!!start.current);
+  }}
+  onTouchCancel={()=>{start.current=null;setReading(false);}}
+  onTouchEnd={e=>{
+    const origin=start.current,point=e.changedTouches[0];
+    start.current=null;setReading(false);
+    if(!origin||!point||e.touches.length)return;
+    const dx=Math.abs(point.clientX-origin.x);
+    if(dx>=48&&dx>Math.abs(point.clientY-origin.y)*1.6)onDismiss();
+  }}
   onFocusCapture={()=>setFocused(true)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocused(false);}}>
-  <span className="aurelia-feedback-emblem" aria-hidden="true">{event.kind==="radio"?<BellRing/>:<AtelierIcon name={event.tone==="warning"?"warning":channel.glyph}/>}</span>
+  <button type="button" className="aurelia-feedback-emblem" aria-label="Apri Radio campus" data-testid="notice-news" onClick={onNews}>{event.kind==="radio"?<BellRing/>:<AtelierIcon name={event.tone==="warning"?"warning":channel.glyph}/>}</button>
   <div role="status" aria-atomic="true" className="aurelia-feedback-message">
    <span className="aurelia-feedback-label">{channel.label}{event.tone==="warning"&&event.kind!=="warning"?" · Attenzione":""}</span>
    <p>{event.message}</p>

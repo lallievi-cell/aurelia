@@ -1,3 +1,14 @@
+## 2026-12-29 — UI6.1 · Guida e primo lotto
+
+Base a804add. [UI5.4 #266 pubblicata con successo](https://github.com/lallievi-cell/aurelia/actions/runs/52463301862). [PR ui/guida-primo-lotto](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Fguida-primo-lotto). Alla prossima ripresa controllare la pubblicazione Pages del merge di UI6.1 prima di proseguire.
+
+- [Primo lotto](art/campus-staff/guida-primo-lotto.webp) · [Orizzontale](art/campus-staff/guida-orizzontale.webp) · [Interruzioni](art/campus-staff/guida-interruzioni.webp) · [Percorso e prove](ROADMAP_INTERFACCIA.md#ui61--guida-e-primo-lotto)
+- src/tycoon/engine/guidance.ts distingue preparazione, carenze e blocchi. La tappa del primo ordine usa productionStatus, privilegia il contratto introduttivo e apre la commessa corretta anche se il giocatore è già in Contratti. Nessun campo nuovo nel salvataggio o cambiamento del bilanciamento.
+- src/components/atelier/FirstJourney.tsx e firstJourney.css usano le anteprime del catalogo, i prezzi correnti e gli otto requisiti già osservati dal gioco. In src/components/AureliaGame.tsx la barra obiettivo e la guida condividono il comando. La lettura sospende il timer senza cambiare la velocità. Radio campus sopra la guida conserva la pausa. La guida non scarta una modifica in corso sulla mappa.
+- CampusFeedback.tsx e campusNews.css aggiungono accesso a Radio campus dall'icona e scorrimento laterale per gli avvisi brevi. Il certificato resta separato. A 667×375 la notifica riserva lo spazio della scheda stanze larga fino a 320 px. In buildDock.css i controlli delle dimensioni mantengono i pulsanti da 44 px senza uscire dal pannello.
+- In scripts/aurelia-engine.test.mjs quattro casi nuovi. Superati 529 test in sei file, ingombri di 99 tipi e 136 varianti, TypeScript, build dev e bundle Pages locale. In Chromium scripts/campus-guide.mjs copre una partita senza stato preparato a 390×844, ricarica dopo la firma, pausa a 4×, passaggio al contratto, prima consegna, acquisto qualità e ricarica senza ripetere il premio. Controlli brevi a 320×680, 667×375 e 1366×768. Altre prove con scripts/campus-rooms.mjs, campus-news.mjs e campus-interruptions.mjs.
+- Restano da verificare su telefono fisico la sensibilità dei gesti, la rotazione e il ritorno dal background. La prova del primo lotto copre il percorso iniziale standard. Per UI6.2 proposto il lavoro su decisioni, esiti e recupero dopo eventi consecutivi. I modelli 3D restano in pausa.
+
 ## 2026-12-29 — UI5.4 · Gestione, trial e mercato
 
 Base 923ac4d. [UI5.3 #265 pubblicata con successo](https://github.com/lallievi-cell/aurelia/actions/runs/52418842193). [PR ui/decisioni-mercato](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Fdecisioni-mercato). Prima del prossimo intervento verificare Pages sul commit di merge.
