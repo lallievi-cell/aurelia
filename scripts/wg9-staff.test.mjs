@@ -7,6 +7,8 @@ import {
   createStaffGlbPortraitAsset,
   loadStaffGlbTemplate,
 } from "../src/tycoon/art/staffGlb.ts";
+import { walkPerformance } from "../src/tycoon/art/staffPerformance.ts";
+import { staffWalkStyle } from "../src/tycoon/art/staffIdentity.ts";
 import { staffGlbProportions, staffGlbVisibility } from "../src/tycoon/art/staffGlbConfig.ts";
 
 // Route the game's request to the actual local file. Keep the loader, clip
@@ -348,7 +350,8 @@ test("B1-P · cuts change torso proportions without moving the hips or duplicati
   const ratios = new Set();
   for (const mesh of meshes) {
     const skeleton = mesh.skeleton;
-    assert.equal(skeleton.bones.length,24);
+    assert.equal(skeleton.bones.length,27);
+    for(const name of ["Gaze","HemL","HemR"])assert.ok(skeleton.getBoneByName(name),name);
     const chest = skeleton.getBoneByName("Chest");
     const spine = skeleton.getBoneByName("Spine");
     const neck = skeleton.getBoneByName("Neck");
@@ -390,4 +393,83 @@ test("B1-P · free fingers open gradually in a wave, grips stay fixed across int
   frame(workers,1/24);
   assert.ok(free.rotation.z>stop);
   assert.deepEqual(grip(),closed);
+});
+
+test("B1-P2 · three upper-body performances share the same looping foot contacts", async (t) => {
+  const { frame, skins } = await stage(t);
+  const crew = ["cast16", "cast3", "cast29"].map(id => operator(id));
+  assert.deepEqual(crew.map(a => staffWalkStyle(a.id)), ["brisk", "steady", "easy"]);
+  for (const a of crew) a.rig.root.userData.pose = "walking";
+  frame(crew);
+  const rigs = skins().map(mesh => mesh.skeleton);
+  const walk = template.clips.get("Walk");
+  const track = (clip, name) => clip.tracks.find(t => t.name === name + ".quaternion");
+  for (const style of ["brisk", "steady", "easy"]) {
+    const free = walkPerformance(walk, rigs[0], style, null);
+    for (const carry of [null, "L", "R"]) {
+      const clip = walkPerformance(walk, rigs[0], style, carry);
+      assert.equal(clip, walkPerformance(walk, rigs[1], style, carry), "shared clip");
+      assert.equal(clip.duration, walk.duration);
+      for (const source of walk.tracks) {
+        const result = clip.tracks.find(t => t.name === source.name);
+        if (/^(Hips|Thigh|Shin|Foot)/.test(source.name)) assert.equal(result, source);
+        if (result === source) continue;
+        const q = new Quaternion();
+        for (let i = 0; i < result.values.length; i += 4) {
+          assert.ok(Math.abs(q.fromArray(result.values, i).length() - 1) < 1e-5);
+        }
+        assert.ok(q.angleTo(new Quaternion().fromArray(result.values)) < .002, "no seam");
+      }
+      if (carry) {
+        const other = carry === "L" ? "R" : "L";
+        assert.notDeepEqual(track(clip, "UpperArm"+carry).values, track(free, "UpperArm"+carry).values);
+        assert.deepEqual(track(clip, "UpperArm"+other).values, track(free, "UpperArm"+other).values);
+      }
+    }
+  }
+  for (let i = 0; i < 24; i++) {
+    for (const a of crew) a.group.position.z += .48 * staffGlbProportions(a.id).bodyScaleZ / 24;
+    frame(crew, 1/30);
+    for (const rig of [rigs[0], rigs[2]]) {
+      const difference = name => rig.getBoneByName(name).quaternion.angleTo(rigs[1].getBoneByName(name).quaternion);
+      assert.ok(difference("Spine") > .04);
+      for (const bone of ["ThighL", "ShinR", "FootL", "FootR"]) assert.ok(difference(bone) < .002);
+    }
+  }
+});
+
+test("B1-P2 · coat follows the stride, reading lowers the gaze and pause freezes both", async (t) => {
+  const { frame, skins } = await stage(t);
+  const a = operator("cast16", "lab");
+  const data = a.rig.root.userData;
+  data.pose = "walking";
+  frame([a]);
+  const rig = skins()[0].skeleton;
+  const left = rig.getBoneByName("HemL"), right = rig.getBoneByName("HemR");
+  const eyes = rig.getBoneByName("Gaze");
+  assert.equal(eyes.parent.name, "Eyes");
+  assert.ok(Math.abs(left.rotation.x) > .08);
+  const start = left.rotation.x;
+  for (let i = 0; i < 12; i++) {
+    a.group.position.z += .48 * staffGlbProportions(a.id).bodyScaleZ / 24;
+    frame([a], 1/30);
+  }
+  assert.ok(Math.abs(left.rotation.x + start) < .001);
+  assert.equal(left.rotation.x, -right.rotation.x);
+  const pose = () => [...eyes.position.toArray(), ...left.quaternion.toArray(), ...right.quaternion.toArray()];
+  const walking = pose();
+  frame([a], 0);
+  assert.deepEqual(pose(), walking);
+  data.pose = "working";
+  data.workMotion = "inspect";
+  for (let i = 0; i < 20; i++) frame([a]);
+  assert.ok(eyes.position.y < -.003);
+  assert.ok(left.quaternion.angleTo(new Quaternion()) < .001);
+  const reading = pose();
+  frame([a], 0);
+  assert.deepEqual(pose(), reading);
+  data.pose = "walking";
+  frame([a], 0, true);
+  assert.equal(eyes.position.length(), 0);
+  assert.equal(right.quaternion.angleTo(new Quaternion()), 0);
 });

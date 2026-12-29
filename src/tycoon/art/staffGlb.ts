@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { walkPerformance } from "./staffPerformance.ts";
+import { staffWalkStyle, type WalkStyle } from "./staffIdentity.ts";
 import { assembleStaffSkin, staffMotion } from "./staffSkin.ts";
 import type { Role } from "../model.ts";
 import type { StaffAttire } from "./staffAttire.ts";
@@ -33,7 +35,11 @@ type Instance = {
   clone: THREE.Group;
   marker: THREE.Mesh;
   eyesBone: THREE.Object3D | null;
+  gaze?: THREE.Bone;
+  tails?: [THREE.Bone, THREE.Bone];
   mouth: THREE.Bone | undefined;
+  skeleton: THREE.Skeleton;
+  walkStyle: WalkStyle;
   stepLength: number;
   walkPhase: number;
   carry: "L" | "R" | null;
@@ -100,7 +106,7 @@ export function loadStaffGlbTemplate(): Promise<LoadedTemplate | null> {
   if (sharedLoading) return sharedLoading;
   if (typeof window === "undefined") return Promise.resolve(null);
   const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? "/";
-  const url = `${base}models/staff_character.glb?v=b1p`;
+  const url = `${base}models/staff_character.glb?v=b1p2`;
   const loader = new GLTFLoader();
   sharedLoading = loader
     .loadAsync(url)
@@ -257,9 +263,15 @@ export class StaffGlbLayer {
       clone,
       marker,
       eyesBone,
+      gaze: vis.Staff_Head_Exposed ? body.skeleton.getBoneByName("Gaze") : undefined,
+      tails: vis.Outfit_LabCoat
+        ? [body.skeleton.getBoneByName("HemL")!, body.skeleton.getBoneByName("HemR")!]
+        : undefined,
       mouth: body.skeleton.getBoneByName("Mouth"),
       poseHands: skin.poseHands,
       releaseSkin: skin.dispose,
+      skeleton: body.skeleton,
+      walkStyle: staffWalkStyle(agent.id),
       stepLength: WALK_CYCLE * props.bodyScaleZ,
       walkPhase: agent.rig.seed % 1,
       carry: vis.Prop_Briefcase ? "L" : vis.Prop_RepairKit ? "R" : null,
@@ -333,7 +345,10 @@ export class StaffGlbLayer {
       if (!next) {
         const clip = this.template.clips.get(choice.clip) ?? this.template.clips.get("Idle");
         if (!clip) continue;
-        next = inst.mixer.clipAction(staffMotion(clip, inst.carry));
+        const performance = choice.clip === "Walk"
+          ? walkPerformance(clip, inst.skeleton, inst.walkStyle, inst.carry)
+          : staffMotion(clip, inst.carry);
+        next = inst.mixer.clipAction(performance);
         inst.actions.set(choice.clip, next);
       }
       const changed = inst.currentClip !== choice.clip;
@@ -379,6 +394,28 @@ export class StaffGlbLayer {
       inst.mixer.update(dt);
       inst.poseHands(curl + next.weight * FINGER_CURL[choice.clip]);
 
+      if (inst.tails) {
+        // The loose panel under each pocket lags its supporting thigh.
+        // Use the walk blend, including a stop midway through a step.
+        const walk = inst.actions.get("Walk");
+        const weight = !reduced && walk?.isScheduled() ? walk.weight : 0;
+        const lag = weight * Math.cos(inst.walkPhase * Math.PI*2 - .72);
+        inst.tails[0].rotation.set(-.19*lag, -.05*lag, .09*weight);
+        inst.tails[1].rotation.set(.19*lag, -.05*lag, -.09*weight);
+      }
+      if (inst.gaze && (dt > 0 || changed || reduced)) {
+        // Eye darts lead the head at rest. Look down at the clipboard and
+        // back towards the speaker during a conversation. Local to the blink.
+        const reading = choice.clip === "Work_Inspect" || choice.clip === "Sit_Work";
+        const looking = choice.clip === "Idle" || choice.clip === "Listen";
+        const turn = Math.sin(inst.blinkTime * 1.65 + agent.rig.seed * 5);
+        const x = reading ? .003 : looking ? .004 * Math.tanh(3*turn) : 0;
+        const y = reading ? -.004 : choice.clip === "Work" ? -.0025 : 0;
+        const k = dt ? 1 - Math.exp(-dt*18) : 1;
+        const p = inst.gaze.position;
+        p.x += ((reduced ? 0 : x) - p.x)*k;
+        p.y += ((reduced ? 0 : y) - p.y)*k;
+      }
       if (inst.mouth && (dt > 0 || reduced || changed)) {
         const speech = !reduced && choice.clip === "Talk"
           ? data.socialSpeech ?? Math.abs(Math.sin(next.time * 12)) : 0;

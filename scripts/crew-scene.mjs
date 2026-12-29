@@ -20,13 +20,19 @@ async function setup(){
  scene.add(batch);
  const layer=new StaffGlbLayer(batch);
  if(!await layer.load())throw Error("GLB did not load");
- const people=[
+ const people=(window.wardrobeCheck?[
+   [13,"operator","campus",-.05],
+   [16,"commercial","campus",.46],
+   [27,"scientist","campus",-.35],
+   [5,"regulatory","campus",.16],
+   [8,"qa","lab",-.42],
+ ]:[
    [13,"operator","campus",-0.05],
    [16,"commercial","campus",.46],
    [19,"scientist","lab",-.35],
    [8,"qa","lab",.16],
    [4,"operator","gmp",-.42],
- ].map(([n,role,attire,yaw],i)=>{
+ ]).map(([n,role,attire,yaw],i)=>{
     const group=new THREE.Group(),root=new THREE.Group();
     root.userData={attire,pose:"idle"};
     group.position.x=(i-2)*.73; group.rotation.y=yaw;

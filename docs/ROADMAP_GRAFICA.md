@@ -2,7 +2,7 @@
 
 ## Piano Blender B1–B14 · 29 dicembre 2026
 
-**Decisione di Luca.** Riprendere la Cella frigo dopo WG9. Subito dopo la cella viene la revisione del personale **B1-P**, prima di Quarantena e Spedizioni. Le due foto del 29 dicembre sono il riferimento per i difetti da correggere. Per il lavoro sugli esterni vedere anche la [roadmap del mondo](ROADMAP_MONDO.md). Le attività [UI](ROADMAP_INTERFACCIA.md) e i test su telefono rimangono tracciati separatamente. Per versione giocabile, prove e prossimo intervento consultare lo [stato di sviluppo](DEVELOPMENT_STATUS.md).
+**Decisione di Luca.** Riprendere la Cella frigo dopo WG9. Subito dopo la cella viene la revisione del personale **B1-P**, prima di Quarantena e Spedizioni. Dopo la prima revisione, Luca ha approvato **B1-P2** per distinguere meglio i dipendenti a colpo d’occhio, prima di B2. Le due foto del 29 dicembre restano il riferimento per i difetti da correggere. Per il lavoro sugli esterni vedere anche la [roadmap del mondo](ROADMAP_MONDO.md). Le attività [UI](ROADMAP_INTERFACCIA.md) e i test su telefono rimangono tracciati separatamente. Per versione giocabile, prove e prossimo intervento consultare lo [stato di sviluppo](DEVELOPMENT_STATUS.md).
 
 ### Inventario di partenza
 
@@ -24,6 +24,7 @@ A parte vanno contati gli arredi fissi personalizzati delle sei stanze già trat
 | --- | --- | --- |
 | B1 | Cella frigo · 2 strumenti | Freezer e allarme, pareti isolanti e pavimento. Distinguere il livello della macchina, le scorte di campus, la capacità disponibile e la protezione anche quando manca corrente. |
 | **B1-P** | **Corpi e animazioni del personale** | Spalle raccordate alle maniche, busti e bacini diversi, mani che afferrano gli oggetti, ginocchia e scarpe leggibili. Verificare appoggi, peso, conversazione, lavoro e attese nelle stesse pose di WG9, poi nel campus. |
+| **B1-P2** | **Silhouette, abiti, gesti e andature** | Rendere riconoscibili le quattro tenute da campus e tre modi di camminare, verificare gli appoggi e la presa sugli oggetti. Confrontare anche tre persone in polo e alla stessa velocità. |
 | B2 | Quarantena e Spedizioni · 4 strumenti | Distinguere a colpo d’occhio merce in attesa, controllo e uscita. Verificare raccordi con il Magazzino e le baie a stanza piena. |
 | B3 | Suite sterile e Spogliatoio · 6 mancanti | Completare le quattro macchine intorno al bioreattore e le due postazioni dello spogliatoio. Curare soglie, cambio divisa e percorsi. |
 | B4 | Confezionamento e Stabilità · 5 | Rendere riconoscibili linea e armadi, attività e arresto. Lasciare visibili operatori e prodotti anche nei locali piccoli. |
@@ -763,3 +764,42 @@ Dopo la Cella frigo, Luca ha chiesto di ripartire dalle spalle, dal busto e dai 
 - **Costo.** In studio, da 482.280 a 647.848 byte per il GLB. Sul campione Blender si passa da 3.854 a 5.302 triangoli su 5.500 previsti per quel campione. Sui cinque personaggi del filmato da 17.880 a 24.802 triangoli, con 12 chiamate di disegno. Su 36 persone in ingresso e al cambio di divisa rimangono 109 chiamate, comprese ombre e indicatori. Nessun aumento delle chiamate nel test, ma più geometria da elaborare. Misurare i tempi dei fotogrammi sul dispositivo reale.
 - **Riproduzione.** Eseguire `blender -b --factory-startup --python-exit-code 1 --python tools/blender/generate_staff_glb.py` con Blender 4.3.2, poi `node --experimental-strip-types --test scripts/aurelia-staff-glb.test.mjs scripts/wg9-staff.test.mjs`. La prova verifica cambi d’abito, riuso, prese, appoggi, ritratti e interruzioni. `FRAMES=180 node scripts/crew-studio.mjs test-results/b1p` genera fotogrammi e misure. Usare `node scripts/crew.mjs` per selezione e inquadratura nella preview Pages.
 - **Da valutare con Luca.** Confrontare posizioni di collo e mani, varietà dei corpi e lettura dei gesti nei primi piani. Riprendere B2 dopo la revisione del personale e tenere B13 per l'interazione specifica con ciascuna macchina.
+
+## B1-P2 · Abiti, postura e tre andature
+
+Base di confronto [B1-P, f9c70ab](https://github.com/lallievi-cell/aurelia/commit/f9c70aba90ee0610fcaf1a3626a1ecee415aa607). I cinque dipendenti hanno gli stessi identificativi, ruoli e gesti nelle due riprese. La prima e la terza persona prima indossavano una giacca, anche se il loro guardaroba indicava camicia e maglione.
+
+![Prima e dopo B1-P2, da sinistra camicia, polo, maglione, giacca e camice](art/campus-staff/confronto-b1p2.webp)
+
+[Filmato di prova con tre persone nella stessa polo](art/campus-staff/personale-b1p2.mp4). Da sinistra, passo deciso con busto in avanti, regolare, rilassato con una spalla più bassa. La prova sincronizza le falcate per isolare il movimento di busto e braccia. In partita ciascun dipendente ha una fase di partenza propria.
+
+- **Modelli.** Camicia con collo ripiegato, cravatta e cintura, polo a manica corta, maglione con bordo a coste e fascia bicolore, giacca con revers. Restano camice e tuta integrale. I quattro profili di busto modulano profondità, spalle, punto vita e lunghezza. Due ossa muovono il fondo del camice in ritardo rispetto alle cosce e lo lasciano assestare alla fermata.
+- **Movimento.** Il generatore bilancia il bacino sugli appoggi e articola il polso nel saluto. Cambiano anche la pausa e l'ascolto. La variante di andatura deriva dall'identificativo, indipendentemente dal fisico, e conserva le tracce di bacino, gambe e piedi della stessa animazione. Chi porta una valigetta o una cassetta riduce l'arco del braccio impegnato. Gli occhi seguono la lettura e si spostano leggermente nelle pause. Il movimento ridotto neutralizza lo sguardo e le falde.
+- **Dimensioni.** Il GLB passa da 647.848 a 632.616 byte. L'esportatore riusa intervalli binari uguali verificando ogni blocco byte per byte. Restano un materiale e 12 animazioni. Lo scheletro passa da 24 a 27 ossa. Il campione del generatore ha 5.334 triangoli.
+- **Verifiche.** Su tre operatori con la stessa polo il test confronta 24 istanti del passo e controlla che i piedi restino coerenti anche quando busti e braccia differiscono. La prova WebGL controlla le sagome in sei pose e alla scala della mappa. A quella scala le tre figure misurano 73–76 pixel in altezza nella scena di prova. Restano da giudicare a occhio sul dispositivo.
+
+### Prova isolata con 120 dipendenti
+
+Stesse identità nella stessa inquadratura, con ombre e indicatori. I triangoli sono quelli dei soli corpi attivi. Le chiamate di disegno includono pavimento, corpi, ombre e indicatori.
+
+| Misura | B1-P | B1-P2 |
+| --- | ---: | ---: |
+| Triangoli in abiti da campus | 599.226 | 575.094 |
+| Triangoli in camice o tuta | 581.436 | 583.996 |
+| Geometrie in memoria nel campus | 68 | 87 |
+| Geometrie in memoria in turno | 36 | 36 |
+| Chiamate di disegno in entrambi i casi | 361 | 361 |
+
+Dieci alternanze ulteriori tornano agli stessi conteggi per tenuta. Rimosse le 120 persone, il renderer torna da 243 a 3 texture e a 2 geometrie, come all'avvio. Il costo in geometrie distinte sul campus cresce con la varietà degli abiti. Questi conteggi non misurano la fluidità su un telefono fisico.
+
+### Riprodurre il controllo
+
+Usare Blender 4.3.2 e il comando di esportazione di B1-P. Per confrontare due revisioni, usare gli stessi script di ripresa su entrambi i codici con il relativo modello. Le immagini del confronto usano la vista `action`.
+
+```sh
+node --experimental-strip-types --test scripts/aurelia-staff-glb.test.mjs scripts/wg9-staff.test.mjs
+WARDROBE=1 node scripts/crew-studio.mjs test-results/guardaroba
+FRAMES=180 node scripts/crew-personality.mjs test-results/andature
+```
+
+Senza `FRAMES` il secondo studio produce le viste di controllo e la prova dei cambi d'abito. B2 riprende Quarantena e Spedizioni. Per B13 restano i contatti precisi con gli strumenti e il passaggio della tavoletta accanto agli arredi sui busti più larghi.

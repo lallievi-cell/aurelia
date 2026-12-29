@@ -3,9 +3,9 @@ Generate public/models/staff_character.glb in Blender 4.3.2 headless.
 
 Features:
 - Single shared 16x1 UV palette atlas material (`mat_staff_atlas`) for ultra-low mobile draw calls.
-- 24-bone armature (`StaffArmature`) with normalized analytical smooth skinning weights.
+- 27-bone armature (`StaffArmature`) with normalized analytical smooth skinning weights.
 - Complete wardrobe & identity coverage:
-    * 4 outfits: `Outfit_Polo`, `Outfit_LabCoat`, `Outfit_Campus`, `Outfit_GMP` (full cleanroom hood/visor/respirator)
+    * 6 outfits: `Outfit_Shirt`, `Outfit_Knit`, `Outfit_Polo`, `Outfit_LabCoat`, `Outfit_Campus`, `Outfit_GMP` (full cleanroom hood/visor/respirator)
     * 7 sculpted hairstyles: `Hair_quiff`, `Hair_bob`, `Hair_crop`, `Hair_sweep`, `Hair_curls`, `Hair_bun`, `Hair_ponytail`
     * Accessories & props: `Acc_LabMask`, `Acc_Glasses`, `Acc_Beard`, `Acc_Badge`,
       `Prop_Clipboard`, `Prop_Briefcase`, `Prop_RepairKit`
@@ -587,9 +587,9 @@ def build_head_exposed(mat):
 
         x = side*.048
         oval("Sclera", x, 1.032, .029, .027, .006, .006, "eye_white", "Eyes")
-        oval("Iris", x-side*.001, 1.034, .0198, .0225, .012, .004, "eye_iris", "Eyes")
-        attach(make_ellipsoid("Catchlight", surface(x-side*.001-.006, 1.043, .016),
-                              (.0058, .0034, .0058), mat, "eye_glint", segs=6, rings=4), "Eyes")
+        oval("Iris", x-side*.001, 1.034, .0198, .0225, .014, .004, "eye_iris", "Gaze")
+        attach(make_ellipsoid("Catchlight", surface(x-side*.001-.006, 1.043, .018),
+                              (.0058, .0034, .0058), mat, "eye_glint", segs=6, rings=4), "Gaze")
         stroke("Lid", [(x+side*u, z, .009, r) for u, z, r in [
             (-.022,1.050,.0013), (-.009,1.057,.0035), (.007,1.058,.004),
             (.021,1.051,.0035), (.030,1.039,.001)]], "eye_iris", "Eyes")
@@ -637,7 +637,7 @@ def _add_chest_details(coat, mat, parts, with_buttons=True):
         fold("Lapel", [(.604,.002,.004),(.705,.031,.072),(.722,.034,.079),
                       (.748,.041,.092),(.763,.046,.069),(.774,.048,.090),
                       (.819,.050,.073),(.836,.033,.049)],
-             "paper_prop" if with_buttons else "trousers", .009, side)
+             "shirt" if with_buttons else "trousers", .009, side)
         fold("CollarPoint", [(.753,.037,.039),(.785,.015,.048),(.818,.007,.054),
                              (.835,.028,.041)], "paper_prop", .014, side)
     fold("Tie", [(.640,-.001,.001),(.665,-.018,.018),(.722,-.014,.014),
@@ -645,13 +645,17 @@ def _add_chest_details(coat, mat, parts, with_buttons=True):
     fold("Knot", [(.768,-.009,.009),(.792,-.023,.023),(.800,-.015,.015)], "accent", .019)
 
     if with_buttons:
-        fold("Placket", [(.427,-.006,.006),(.486,-.006,.006),(.562,-.006,.006),
+        for side in (-1,1):
+            fold("Hip pocket", [(.454,.086,.093),(.469,.053,.131),
+                (.493,.050,.127),(.530,.047,.119)],"shirt",.007,side)
+            fold("Piping", [(.518,.046,.121),(.529,.047,.120)],"paper_prop",.012,side)
+        fold("Placket", [(.448,-.006,.006),(.486,-.006,.006),(.562,-.006,.006),
                          (.620,-.006,.006)], "shirt", .003)
         for bz in (0.482, 0.542, 0.602):
             bp, _ = chest_pt(0.0, bz, proud=0.008)
             parts.append(make_ellipsoid(f"Btn_{bz:.2f}", bp, (0.010, 0.006, 0.010), mat, "dark_metal", segs=6, rings=4))
 
-    fold("Pocket", [(.619,.084,.085),(.633,.055,.114),(.682,.055,.114)], "paper_prop", .007)
+    fold("Pocket", [(.619,.084,.085),(.633,.055,.114),(.682,.055,.114)], "shirt" if with_buttons else "paper_prop", .007)
     for x, color, height in ((.077,"dark_metal",.045), (.095,"accent",.036)):
         pt, rot = chest_pt(x, .683, proud=.006)
         parts.append(make_box("Pen", pt, (.010,.008,height), mat, color, rot=rot))
@@ -661,6 +665,81 @@ def _add_chest_details(coat, mat, parts, with_buttons=True):
     parts.append(make_box("BadgeBg", bgp, (0.048, 0.010, 0.038), mat, "accent", rot=bgrot))
     cdp, cdrot = chest_pt(-0.088, 0.712, proud=0.010)
     parts.append(make_box("BadgeCd", cdp, (0.032, 0.006, 0.020), mat, "paper_prop", rot=cdrot))
+
+
+def _campus_layers(mat, yoke):
+    """Two distinct civilian cuts. Folded cotton and a roomy striped knit."""
+    def applique(shell, parts, name, shade, coords, lift=.006):
+        # Trace the curved fabric so the placket, collar and trim deform with
+        # the same skin weights as the garment. Coordinates run CCW in X/Z.
+        points = []
+        for x,z in coords:
+            hit,_ = project_onto_mesh(shell, Vector((x,-.4,z)), Vector((0,1,0)))
+            assert hit.y > -.25, (name,x,z)
+            points.append(tuple(hit+Vector((0,-lift,0))))
+        mesh=bpy.data.meshes.new(name)
+        mesh.from_pydata(points,[],[(0,j,j+1) for j in range(1,len(points)-1)])
+        parts.append(finalize_part(link_obj(bpy.data.objects.new(name,mesh)),mat,shade))
+
+    def patch(shell, parts, name, shade, x, z, w, h, lift=.006):
+        applique(shell,parts,name,shade,[(x-w,z-h),(x+w,z-h),(x+w,z+h),(x-w,z+h)], lift)
+
+    shirt=loft_rings("Cotton",[
+        (0,.003,.473,.149,.113),(0,.003,.488,.150,.114),
+        (0,.002,.502,.145,.111),(0,.002,.521,.153,.116),
+        (0,0,.544,.148,.115),(0,-.004,.588,.136,.105,1.08,1.02),
+        (0,-.007,.643,.143,.111,1.08,1.0),
+    ]+yoke,12,mat,"coat")
+    # Cloth blouses over a narrow woven belt.
+    for face in shirt.data.polygons:
+        if face.center.z < .502:
+            for index in face.loop_indices:
+                shirt.data.uv_layers["UVMap"].data[index].uv=((SWATCH["trousers"]+.5)/16,.5)
+    parts=[shirt]
+    patch(shirt,parts,"Buckle","accent",0,.489,.026,.011)
+    patch(shirt,parts,"Inset","dark_metal",0,.489,.019,.006,.010)
+    for z in (.543,.589,.635):
+        patch(shirt,parts,"Snap","shirt",0,z,.006,.007,.008)
+    for side in (-1,1):
+        collar=[(.006,.818),(.052,.758),(.092,.797),(.056,.832)]
+        if side<0:
+            collar.reverse()
+        applique(shirt,parts,"Collar","shirt",[(x*side,z) for x,z in collar],.012)
+    # Follow the shirt over the sternum. A flat tie cuts through the
+    # convex chest as soon as the wearer leans back.
+    bands=[(.673,.021),(.690,.019),(.725,.015),(.759,.011),(.773,.009)]
+    applique(shirt,parts,"Point","trousers",[(0,.650),(.021,.673),(-.021,.673)],.013)
+    for (z,w),(top,t) in zip(bands,bands[1:]):
+        applique(shirt,parts,"Tie","trousers",[(-w,z),(w,z),(t,top),(-t,top)],.013)
+    applique(shirt,parts,"Silk","trousers",[(-.011,.766),(.011,.766),(.023,.800),(-.023,.800)],.019)
+    patch(shirt,parts,"Tie pin","accent",0,.708,.019,.005,.021)
+    applique(shirt,parts,"Pocket","accent",[(.091,.627),(.119,.640),(.119,.694),(.061,.694),(.061,.640)])
+    patch(shirt,parts,"Hem","shirt",.090,.686,.028,.005,.012)
+    patch(shirt,parts,"Pass","shirt",-.097,.712,.023,.016,.009)
+    patch(shirt,parts,"Pass band","accent",-.097,.717,.022,.005,.015)
+    shirt=join_objects("Outfit_Shirt",parts)
+
+    # Roll the knit in over the waistband and follow its volume around the
+    # back with a continuous two-colour stripe. No overlapping trim meshes.
+    knit=loft_rings("Pullover",[
+        (0,.003,.459,.149,.112),(0,.003,.468,.155,.118),
+        (0,.003,.493,.155,.118),(0,.006,.505,.162,.126),
+        (0,.005,.533,.165,.131),(0,-.001,.593,.160,.130),
+        (0,-.008,.650,.154,.124),(0,-.009,.670,.155,.123),
+        (0,-.008,.681,.156,.122),(0,-.008,.706,.158,.121),
+    ]+yoke[1:],12,mat,"coat")
+    for face in knit.data.polygons:
+        z=face.center.z
+        trim="trousers" if z<.493 or .67<z<.681 else "paper_prop" if .681<z<.706 else None
+        if trim:
+            for index in face.loop_indices:
+                knit.data.uv_layers["UVMap"].data[index].uv=((SWATCH[trim]+.5)/16,.5)
+    parts=[knit,loft_rings("Rib",[(0,.003,.816,.125,.095),
+           (0,.003,.828,.115,.091),(0,.004,.849,.076,.073),
+           (0,.004,.855,.060,.060)],12,mat,"trousers",cap_bottom=False)]
+    patch(knit,parts,"Woven label","trousers",-.090,.728,.025,.019,.010)
+    patch(knit,parts,"Thread","paper_prop",-.090,.728,.015,.007,.014)
+    return shirt,join_objects("Outfit_Knit",parts)
 
 
 def build_outfits(mat):
@@ -687,6 +766,17 @@ def build_outfits(mat):
         (0,-.008,.653,.145,.111,1.08,.98),
     ] + yoke
     lc_coat = loft_rings("LC_Shell", lc_rings, segs=16, mat=mat, swatch="coat")
+    # The centre of the hem opens over the knees. Flare the side seams
+    # slightly and gather the back instead of ending in a straight cylinder.
+    for v in lc_coat.data.vertices:
+        x,y,z = v.co
+        hem=1-smoothstep(.417,.530,z)
+        if y < -.07:
+            v.co.z += .029*hem*(1-smoothstep(0,.068,abs(x)))
+        if y > .045:
+            v.co.y += .011*hem*math.cos(x*61)
+        v.co.x += hem*.038*x
+    lc_coat.data.update()
     lc_parts = [lc_coat]
     collar_pts = [
         ((-0.052, -0.062, 0.820), 0.015),
@@ -826,7 +916,9 @@ def build_outfits(mat):
     pl_parts.append(make_box("PL_BadgeCd", cd_p, (0.032, 0.006, 0.020), mat, "paper_prop", rot=cd_r))
     outfit_polo = join_objects("Outfit_Polo", pl_parts)
 
-    return {"lab": outfit_lab, "campus": outfit_campus, "polo": outfit_polo, "gmp": outfit_gmp}
+    shirt,knit = _campus_layers(mat,yoke)
+    return {"lab":outfit_lab,"campus":outfit_campus,"polo":outfit_polo,
+            "gmp":outfit_gmp,"shirt":shirt,"knit":knit}
 
 
 def build_hairstyles(mat):
@@ -1167,8 +1259,10 @@ def build_armature():
     add_bone("Mouth", (0, -.139, .955), (0, -.139, .973), "Head", False)
     add_bone("Eyes", (0, -0.126, 1.032), (0, -0.126, 1.062), "Head", False)
 
+    add_bone("Gaze", (0,-.126,1.032), (0,-.126,1.053), "Eyes")
     for side in (-1, 1):
         lbl = "L" if side > 0 else "R"
+        add_bone(f"Hem.{lbl}", (side*.074,0,.520), (side*.074,0,.555), "Hips")
         add_bone(f"Shoulder.{lbl}", (side * 0.045, 0, 0.785), (side * 0.164, 0.002, 0.740), "Chest")
         add_bone(f"UpperArm.{lbl}", (side * 0.164, 0.002, 0.740), (side * 0.216, 0.006, 0.598), f"Shoulder.{lbl}", True)
         add_bone(f"Forearm.{lbl}", (side * 0.216, 0.006, 0.598), (side * 0.246, -0.002, 0.456), f"UpperArm.{lbl}", True)
@@ -1258,8 +1352,18 @@ def skin_all(arm_obj, body, sleeves_long, forearms_bare, head_exposed, outfits, 
         side_r = 0.5 if abs(p.x) < 0.03 else (1.0 if p.x < 0 else 0.0)
         return {"Hips": 1.0 - thigh_w, "Thigh.L": thigh_w * (1.0 - side_r), "Thigh.R": thigh_w * side_r}
 
-    for o in outfits.values():
-        add_weights_by_fn(o, arm_obj, w_torso)
+    def w_coat(p):
+        weights = w_torso(p)
+        if p.z < .52:
+            # Follow the normal thigh lift when seated, with a second
+            # control on the loose edge. Keep at most four influences.
+            amount = weights["Hips"] * (1-smoothstep(.43,.52,p.z))
+            weights["Hips"] -= amount
+            weights["Hem.L" if p.x>0 else "Hem.R"] = amount
+        return weights
+
+    for key,o in outfits.items():
+        add_weights_by_fn(o, arm_obj, w_coat if key=="lab" else w_torso)
 
     # Preserve pre-tagged "Mouth" / "Eyes" / "Head" groups on Staff_Head_Exposed!
     hmod = head_exposed.modifiers.new("Armature", "ARMATURE")
@@ -1401,92 +1505,120 @@ def build_and_verify_animations(arm_obj, body_obj, outfit_lab, prop_clipboard):
 
     # 1. Idle (gentle breathing & cheerful look)
     def anim_idle(rot, loc, end):
-        # Rest on one leg. A curious look leads the shoulders; the weight
-        # follows a few frames later, then the left wrist unwinds.
-        stance(rot, loc, [(1,-16,3), (11,-13,2), (23,12,5), (31,11,5),
-                          (42,-8,7), (51,-16,3), (end,-16,3)])
-        for f, breath, turn, gaze, roll, nod, bend in [
-            (1,  0.0, -2,  1,  3,  -1, 22),
-            (10, 0.8, -1,  1,  2,  -3, 21),
-            (16, 1.0,  1, 15,  0,  -5, 23),
-            (23, 0.7,  5, 10, -3,  -1, 28),
-            (31, 0.3,  4,  8, -3,   2, 32),
-            (38, 0.1,  1, -6,  0,  -1, 30),
-            (45, 0.0, -2, -2,  2,  .5, 21),
-            (end,0.0, -2,  1,  3,  -1, 22),
+        # Rest on the right hip. A glance catches the body changing support,
+        # then the elbows settle separately and the head turns back first.
+        # Small pauses at each end give the looping gesture a quiet beat.
+        stance(rot, loc, [(1,-24,6), (6,-24,6), (13,-21,6), (19,-2,10),
+                          (27,29,6), (34,30,6), (43,2,8), (52,-24,6),
+                          (end,-24,6)], rock=True)
+        for f, breath, turn, gaze, lean, nod, bend, swing in [
+            (1,   0, -4,  4, -1, -1, 21,  0),
+            (7,   0, -4,  4, -1, -1, 21,  0),
+            (12, .5, -4, -2, -1,  1, 19, -2),
+            (17, .9, -1, 17,  0, -5, 23, -5),
+            (23,  1,  7, 11,  2, -3, 29,  2),
+            (29, .8,  8,  9,  2,  3, 34,  7),
+            (35, .4,  7, 10,  2,  4, 33,  5),
+            (39, .2,  5, -7,  1,  3, 27,  4),
+            (44, .1, -2, -5,  0, -2, 21, -2),
+            (50,  0, -5,  4, -1, -1, 18, -1),
+            (end, 0, -4,  4, -1, -1, 21,  0),
         ]:
-            rot("Spine", f, 1 - breath, roll, turn * .35)
-            rot("Chest", f, -.4 - 1.5 * breath, .4 * roll, turn * .65)
-            rot("Head", f, nod + breath, .45 * gaze - roll, gaze)
-            rot("Shoulder.L", f, 0, 1 - 2 * breath)
-            rot("Shoulder.R", f, 0, 1 + 3 * breath)
-            rot("UpperArm.L", f, 4 + .4 * turn, -.5 * roll, -10)
-            rot("UpperArm.R", f, 9 - .8 * turn, 1 - roll, 16)
-            rot("Forearm.L", f, -bend, 4)
-            rot("Forearm.R", f, -31 - 5 * breath, -3, 8)
-            rot("Hand.L", f, .72 * bend - 3, -4, 5)
-            rot("Hand.R", f, 12 + 6 * breath, 3, -8)
+            rot("Spine", f, 1 - breath, lean, turn * .35)
+            rot("Chest", f, .3 - 2 * breath, lean, turn * .65)
+            rot("Head", f, nod + breath, .22 * gaze + lean, gaze)
+            rot("Shoulder.R", f, 0, 1 + 4 * breath, -.3 * swing)
+            rot("UpperArm.L", f, 5 + swing, -.5 - .3 * swing, -9)
+            rot("UpperArm.R", f, 8 - swing, 1 + .35 * swing, 14)
+            rot("Forearm.L", f, -bend, 3)
+            rot("Forearm.R", f, -31 - 7 * breath - .5 * swing, -3, 7)
+            rot("Hand.L", f, bend - 9 - .8 * swing, -4, 6)
+            rot("Hand.R", f, 16 + 6 * breath + 1.2 * swing, 4, -8)
 
     # Work in armature space, +Z up and -Y forward. The same two-link
     # solve serves both the walk and the supporting legs in standing clips.
-    def ankle(rot, f, label, dx, dy, drop, yaw=0, pitch=0):
+    def ankle(rot, f, label, dx, dy, drop, yaw=0, pitch=0, pelvis=None):
         thigh, shin = .177, .201
+        if pelvis is not None:
+            # Roll/yaw rotates each hip socket away from its bind position.
+            # Solve to the same world target and undo the parent's rotation.
+            socket = Vector((.080 if label == "L" else -.080, 0, .002))
+            move = pelvis @ socket - socket
+            dx, dy, drop = dx + move.x, dy - move.y, drop + move.z
         vertical = math.hypot(drop, dx)
         reach = math.hypot(dy, vertical)
         bend = math.acos((reach * reach - thigh * thigh - shin * shin) / (2 * thigh * shin))
         hip = math.atan2(dy, vertical) - math.atan2(shin * math.sin(bend), thigh + shin * math.cos(bend))
         roll = math.atan2(dx, drop)
-        rot("Thigh." + label, f, math.degrees(hip), math.degrees(roll))
+        leg = Euler((hip, roll, 0), "XYZ").to_matrix()
+        if pelvis is not None:
+            leg = pelvis.transposed() @ leg
+        rot("Thigh." + label, f, *map(math.degrees, leg.to_euler("XYZ")))
         rot("Shin." + label, f, math.degrees(bend))
         calf = Euler((hip + bend, roll, 0), "XYZ").to_matrix()
         sole = Euler((math.radians(pitch), 0, math.radians(yaw)), "XYZ").to_matrix()
         rot("Foot." + label, f, *map(math.degrees, (calf.transposed() @ sole).to_euler("XYZ")))
 
-    def stance(rot, loc, keys):
+    def pelvis_pose(rot, f, roll, yaw):
+        rot("Hips", f, 0, roll, yaw)
+        return Euler((0, math.radians(roll), math.radians(yaw)), "XYZ").to_matrix()
+
+    def stance(rot, loc, keys, rock=False):
         # Hip shift and compression in millimetres. Hold both shoes in one
         # staggered stance, including during follow-through and recovery.
+        # Earlier NLA strips are still evaluated by the grounding pass.
+        # Key the neutral pelvis for each non-rocking action.
+        if not rock:
+            rot("Hips", 1)
         for (start, x0, d0), (stop, x1, d1) in zip(keys, keys[1:]):
             for f in range(start, stop + 1):
                 u = smoothstep(start, stop, f)
                 shift = .001 * (x0 + (x1 - x0) * u)
                 sink = .001 * (d0 + (d1 - d0) * u)
                 loc("Hips", f, shift, 0, -sink)
-                ankle(rot, f, "L", shift - .012, -.022, .376 - sink, 10)
-                ankle(rot, f, "R", shift + .009,  .016, .376 - sink, -6)
+                pelvis = pelvis_pose(rot, f, -125 * shift, -100 * shift) if rock else None
+                ankle(rot, f, "L", shift - .012, -.022, .376 - sink, 10, pelvis=pelvis)
+                ankle(rot, f, "R", shift + .009,  .016, .376 - sink, -6, pelvis=pelvis)
 
     def anim_walk(rot, loc, end):
-        # Each step moves .24 scene units. The planted sole travels back
-        # at a constant speed. Roll the opposite foot from heel to toe.
+        # Half of a .48 stride is planted and travels back at constant speed.
+        # After impact the pelvis compresses, then rolls over the stance leg.
         for f in range(1, end + 1):
             t = (f - 1) / (end - 1)
             phase = math.tau * t
-            shift = .018 * math.sin(phase)
-            bounce = -.015 - .009 * math.cos(2 * phase - .24)
+            shift = .020 * math.sin(phase - .10)
+            bounce = -.016 - .009 * math.cos(2 * phase - .54)
             loc("Hips", f, shift, 0, bounce)
-            rot("Spine", f, 2.8, -2.8 * math.sin(phase), 2.9 * math.cos(phase))
-            rot("Chest", f, 1.7 + 1.4 * math.sin(2 * phase), 0, 4.8 * math.cos(phase - .2))
-            rot("Head", f, -4.4 + 1.9 * math.sin(2 * phase - .7), 2 * math.sin(phase), -6.8 * math.cos(phase - .37))
+            pelvis = pelvis_pose(rot, f, -3.1 * math.sin(phase), -6 * math.cos(phase + .16))
+            rot("Spine", f, 3.6, 2.4 * math.sin(phase), 7.3 * math.cos(phase))
+            rot("Chest", f, 1.2 + 1.5 * math.sin(2 * phase - .4), 1.2 * math.sin(phase + .25), 6.8 * math.cos(phase - .34))
+            rot("Head", f, -4.8 + 1.6 * math.sin(2 * phase - 1.1), -1.9 * math.sin(phase - .3), -7.4 * math.cos(phase - .32))
             for label, side in (("L", 1), ("R", -1)):
                 u = 2 * ((t + (.5 if side < 0 else 0)) % 1)
                 if u <= 1:
                     y = .120 * (2 * u - 1)
-                    lift, pitch = 0, 0
+                    lift, pitch, arc = 0, 0, 0
                 else:
+                    # Peel the heel off first, swing round the supporting
+                    # ankle, then present the heel with the toes lifted.
                     u -= 1
-                    arch = math.sin(math.pi * u)
-                    y = .120 * (1 - 2 * smoothstep(0, 1, u))
-                    lift = .062 * arch * (1 + .26 * math.cos(math.pi * u))
-                    pitch = arch * (6 + 25 * math.cos(math.pi * u))
-                ankle(rot, f, label, shift, y, .376 + bounce - lift, side * 4, pitch)
+                    arch, lead = math.sin(math.pi * u), math.cos(math.pi * u)
+                    arc = arch * arch
+                    y = .120 * (1 - 2 * smoothstep(0, 1, u)) + .019 * arc * lead
+                    lift = .068 * arch * (1 + .31 * lead)
+                    pitch = arch * (7 + 29 * lead)
+                ankle(rot, f, label, shift - side * .013 * arc, y, .376 + bounce - lift,
+                      side * (4 + 5 * arc), pitch, pelvis)
 
-                # Opposite arms swing in shallow arcs; forearms trail and
-                # wrists counter-rotate under the weight of the carried prop.
-                swing = side * math.cos(phase - .16)
-                lag = side * math.cos(phase - .53)
-                rot("Shoulder." + label, f, 0, side * swing * 2.3, side * 2 * swing)
-                rot("UpperArm." + label, f, 6 + 22 * swing, side, -side * (6 - 7 * swing))
-                rot("Forearm." + label, f, -23 + 8 * lag, side * 2)
-                rot("Hand." + label, f, 12 - 24 * lag, -side * 3, side * (5 - 8 * swing))
+                # Opposite arms lift through an arc. Delay the elbow and
+                # counter-rotate the wrist so the case doesn't flip forward.
+                swing = side * math.cos(phase - .22)
+                lag = side * math.cos(phase - .66)
+                passing = 1 - swing * swing
+                rot("Shoulder." + label, f, 0, side * (3 * swing - passing), side * 2 * swing)
+                rot("UpperArm." + label, f, 10.5 + 20.5 * swing, -side * (1.4 + passing), -side * (9 - 7 * swing))
+                rot("Forearm." + label, f, -24.5 + 10 * lag, side * 3, -side * 3 * passing)
+                rot("Hand." + label, f, 11 - 23 * lag, -side * 4, side * (8 - 7 * swing))
 
     def anim_work(rot, loc, end):
         # Find the control, press, check, press again and look back up. The
@@ -1553,6 +1685,7 @@ def build_and_verify_animations(arm_obj, body_obj, outfit_lab, prop_clipboard):
     def seated(rot, loc):
         # Both seated clips use the same seat anchor and foot targets, so
         # switching between reading and resting doesn't slide the shoes.
+        rot("Hips", 1)
         loc("Hips", 1, 0, .036, -.184)
         ankle(rot, 1, "L", -.012, -.207, .192, 8)
         ankle(rot, 1, "R",  .009, -.143, .192, -6)
@@ -1575,8 +1708,8 @@ def build_and_verify_animations(arm_obj, body_obj, outfit_lab, prop_clipboard):
             rot("UpperArm.L", f, -12, 12, -16)
             rot("Forearm.L", f, -61, 4, -9)
             rot("Hand.L", f, 8, 2)
-            rot("UpperArm.R", f, -8 + breath, -8, 18)
-            rot("Forearm.R", f, -59 - 2 * breath, -5, 6)
+            rot("UpperArm.R", f, -7, -8, 18)
+            rot("Forearm.R", f, -60 - breath, -5, 6)
             rot("Hand.R", f, 4, -8)
 
     def anim_sit_work(rot, loc, end):
@@ -1595,7 +1728,6 @@ def build_and_verify_animations(arm_obj, body_obj, outfit_lab, prop_clipboard):
             rot("Spine", f, 2 + .75 * lean, -.4 * lean, gaze * .3)
             rot("Chest", f, 2 + .4 * lean, 0, gaze * .2)
             rot("Head", f, nod, .3 * gaze, gaze)
-            rot("Shoulder.L", f, 0, -2 + .5 * lean)
             rot("UpperArm.L", f, -2, 7, -18)
             rot("Forearm.L", f, left, 0, -8)
             rot("Hand.L", f, -4, -2)
@@ -1648,8 +1780,8 @@ def build_and_verify_animations(arm_obj, body_obj, outfit_lab, prop_clipboard):
             rot("Head", f, nod, roll, .7 * roll)
             for label, side in (("L", 1), ("R", -1)):
                 rot("Shoulder." + label, f, 0, side * (slump - 5), side * -4)
-                rot("UpperArm." + label, f, -slump, side * (3 - .7 * slump) + 3, -side * 5)
-                rot("Forearm." + label, f, -21 + .9 * slump + side * 4)
+                rot("UpperArm." + label, f, -.5 * slump - 3.5, side * (3 - .7 * slump) + 3, -side * 5)
+                rot("Forearm." + label, f, -15 + side * 4)
                 rot("Hand." + label, f, 8, -side * 5)
 
     def anim_stretch(rot, loc, end):
@@ -1673,7 +1805,7 @@ def build_and_verify_animations(arm_obj, body_obj, outfit_lab, prop_clipboard):
             rot("Head", f, nod, tilt, -tilt)
             for label, side, up in (("L", 1, left), ("R", -1, right)):
                 rot("Shoulder." + label, f, 0, -side * .7 * up)
-                rot("UpperArm." + label, f, 16 - 1.6 * up - .26 * up * up, side * (2 - 1.4 * up), side * (up - 8))
+                rot("UpperArm." + label, f, 16 - 1.6 * up - .26 * up * up, side * (1 - 1.3 * up), side * (up - 8))
                 rot("Forearm." + label, f, -27 - 11 * up, side * .85 * up)
                 rot("Hand." + label, f, 12 - 2 * up, -side * up)
 
@@ -1704,40 +1836,60 @@ def build_and_verify_animations(arm_obj, body_obj, outfit_lab, prop_clipboard):
                 rot("Hand." + label, f, -up, side * up)
 
     def anim_wave(rot, loc, end):
-        # Lead with the elbow, then let the wrist swing past it twice.
-        stance(rot, loc, [(1,-16,3), (5,-19,10), (10,1,3), (18,11,4),
-                          (24,7,5), (28,-11,8), (end,-16,3)])
-        for f, up, wrist, nod in [
-            (1, 0, 0, 0), (4, .18, -5, 4), (7, .67, -11, 1),
-            (11, 1, -16, -4), (15, 1, 16, -3), (19, .98, -14, -2),
-            (23, .95, 12, 1), (27, .57, 6, 5), (end, 0, 0, 0),
+        # Dip before lifting. The open palm turns to face the recipient,
+        # holds high through two unequal arcs, then trails the elbow home.
+        stance(rot, loc, [(1,-15,6), (4,-19,14), (11,10,3), (16,15,4),
+                          (23,10,6), (29,-13,10), (end,-15,6)])
+        for f, up, wrist, nod, turn in [
+            (1,    0,   0,  0,  0),
+            (4,  .08,   0,  6, -4),
+            (7,  .62,   1,  2,  0),
+            (10, .97, -14, -5,  4),
+            (12,   1, -10, -6,  5),
+            (16,   1,  18, -3,  4),
+            (20, .97, -11,  1,  2),
+            (23, .88,   8,  4,  1),
+            (27, .49,   3,  3, -1),
+            (30, .12,   0, -1,  0),
+            (end,  0,   0,  0,  0),
         ]:
-            rot("Spine", f, .25 * nod, 2 - up * 3)
-            rot("Chest", f, .6 - .3 * nod, up * 2, up * 3)
-            rot("Head", f, nod, up * 5, -up * 3)
-            rot("UpperArm.L", f, 4 + 5 * up, 0, -11)
-            rot("Forearm.L", f, -22 - 8 * up, 5)
+            rot("Spine", f, .3 * nod, 2 - up * 2, turn * .4)
+            rot("Chest", f, .6 - .35 * nod, up * 2, turn * .6)
+            rot("Head", f, nod, up * 5, -turn)
+            rot("UpperArm.L", f, 5 + 6 * up, -1, -11)
+            rot("Forearm.L", f, -23 - 9 * up, 4)
             rot("Hand.L", f, 15, -3)
-            rot("Shoulder.R", f, 0, up * 8)
-            rot("UpperArm.R", f, 13 - up * 8 - up * up * 28, -4 + up * 24, 15 - up * 16)
-            rot("Forearm.R", f, -29 - up * 109, -wrist * .99 - 14 * up, 4)
-            rot("Hand.R", f, 11 - up * 24, wrist, up * 23)
+            rot("Shoulder.R", f, 0, up * 10, -turn * .7)
+            rot("UpperArm.R", f, 12 - up * 4 - up * up * 70, -1.5 + up * 40, 14 - up * 34)
+            rot("Forearm.R", f, -29 - up * 81, -wrist * 1.15 - 33 * up, 2)
+            rot("Hand.R", f, 11 - up * 20, wrist * 1.2, up * 72)
 
     def anim_listen(rot, loc, end):
-        # Incline the body first and follow with two diminishing nods.
-        stance(rot, loc, [(1,-16,3), (11,6,7), (18,11,9), (24,8,7), (end,-16,3)])
-        for f, nod, tilt in [(1,0,0), (8,-4,4), (14,10,4), (19,-1,3),
-                            (23,5,2), (28,-2,0), (end,0,0)]:
-            rot("Spine", f, 1 + .24 * nod, 2 - .8 * tilt)
-            rot("Chest", f, .6 + .5 * tilt, 0, tilt * .6)
-            rot("Head", f, nod, tilt, -tilt * .8)
-            rot("Shoulder.L", f, 0, .5 * tilt)
-            rot("UpperArm.L", f, 4 + tilt, 0, -10)
-            rot("UpperArm.R", f, 9 - tilt, 1, 16)
-            rot("Forearm.L", f, -22 - tilt, 4)
-            rot("Forearm.R", f, -31 - 1.5 * tilt, -3, 8)
+        # Catch a phrase, lean in on the supporting foot and acknowledge
+        # it with one hand. Hold the reaction before easing out of the nod.
+        stance(rot, loc, [(1,-18,5), (7,-16,5), (14,10,10),
+                          (21,18,8), (28,15,6), (end,-18,5)])
+        for f, nod, tilt, turn, arm in [
+            (1,   0,  0,  0,  0),
+            (5,  -3, -2,  0,  0),
+            (9,  -5, -3, -3,  2),
+            (14, 11,  1, -5,  8),
+            (17,  8,  3, -5, 10),
+            (21, -3,  5, -4,  9),
+            (26,  0,  4, -3,  7),
+            (31,  1,  2, -1,  2),
+            (end, 0,  0,  0,  0),
+        ]:
+            rot("Spine", f, 1 + .3 * nod + .23 * arm, 2 - .8 * tilt, turn * .3)
+            rot("Chest", f, .6 + .24 * arm, 0, turn * .7)
+            rot("Head", f, nod, tilt, -.85 * turn)
+            rot("Shoulder.L", f, 0, .4 * tilt)
+            rot("UpperArm.L", f, 4 + .55 * arm, -1, -10)
+            rot("UpperArm.R", f, 9 + .2 * arm, 1, 13 + 1.9 * arm)
+            rot("Forearm.L", f, -22 - .65 * arm, 4)
+            rot("Forearm.R", f, -30 - 7.2 * arm, -3, 5 + .8 * arm)
             rot("Hand.L", f, 14, -3)
-            rot("Hand.R", f, 11, 3)
+            rot("Hand.R", f, 9, -6)
 
     make_clip("Idle", 57, anim_idle)
     make_clip("Walk", 21, anim_walk)
@@ -1780,6 +1932,40 @@ def print_stats(arm_obj):
     assert active_sample <= 5500, f"Active triangle budget exceeded: {active_sample}"
 
 
+def compact_staff_glb(path):
+    """Reuse identical binary prefixes without changing a single accessor value."""
+    import json
+    from pathlib import Path
+    packet = Path(path).read_bytes()
+    magic, version, size, length, kind = struct.unpack_from("<4sIII4s", packet)
+    assert (magic, version, size, kind) == (b"glTF", 2, len(packet), b"JSON")
+    model = json.loads(packet[20:20+length])
+    source = packet[28+length:]
+    assert struct.unpack_from("<I4s", packet, 20+length) == (len(source), b"BIN\0")
+    assert len(model["buffers"]) == 1
+    packed = bytearray()
+    starts = []
+    for view in sorted(model["bufferViews"], key=lambda v: -v["byteLength"]):
+        start, n = view.get("byteOffset", 0), view["byteLength"]
+        block = source[start:start+n]
+        assert len(block) == n and view["buffer"] == 0
+        # A separate view keeps its original size, target and stride. A short
+        # rigid garment often uses the first N weights of a longer one.
+        offset = next((p for p in starts if packed.startswith(block, p)), None)
+        if offset is None:
+            offset = len(packed)
+            starts.append(offset)
+            packed.extend(block)
+            packed.extend(b"\0" * (-n % 4))
+        view["byteOffset"] = offset
+        assert packed[offset:offset+n] == block
+    model["buffers"][0]["byteLength"] = len(packed)
+    meta = json.dumps(model, separators=(",", ":")).encode()
+    meta += b" " * (-len(meta) % 4)
+    header = struct.pack("<4sIII4s", magic, version, len(meta)+len(packed)+28, len(meta), kind)
+    Path(path).write_bytes(header + meta + struct.pack("<I4s", len(packed), b"BIN\0") + packed)
+
+
 def main():
     clear_scene()
     mat = create_atlas_material()
@@ -1809,6 +1995,7 @@ def main():
         export_def_bones=True,
         export_materials="EXPORT",
     )
+    compact_staff_glb(OUT_GLB)
     # Clean temporary PNG after packing inside GLB
     if os.path.exists(ATLAS_PNG):
         os.remove(ATLAS_PNG)

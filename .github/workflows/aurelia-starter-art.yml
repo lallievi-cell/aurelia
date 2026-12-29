@@ -46,6 +46,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Check staff wardrobe swaps and WebGL resources
         run: node scripts/crew-studio.mjs test-results/aurelia-model-gallery/staff
+      - name: Check walking styles and 120 staff changing uniforms
+        run: node scripts/crew-personality.mjs test-results/aurelia-model-gallery/personality
       - name: Render model gallery and capture state evidence
         run: |
           mkdir -p test-results/aurelia-model-gallery

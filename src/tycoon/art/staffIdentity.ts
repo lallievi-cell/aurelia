@@ -17,13 +17,19 @@ function pick(id:string,key:string,count:number){
 // A second independent dimension of build. The same cut survives changes of
 // clothes, job, name and session, without a new field in existing saves.
 const TORSOS = [
- { waist:.89, depth:.93, shoulders:.94, chest:.98, length:1.04 },
- { waist:1.13, depth:1.19, shoulders:1.02, chest:1.08, length:.91 },
- { waist:1.01, depth:1.04, shoulders:.91, chest:.97, length:.97 },
- { waist:.94, depth:.98, shoulders:1.09, chest:1.06, length:1.08 },
+ { waist:.86, depth:.90, shoulders:.93, chest:.95, length:1.07 },
+ { waist:1.21, depth:1.22, shoulders:1.04, chest:1.10, length:.85 },
+ { waist:1.01, depth:1.04, shoulders:.91, chest:.97, length:.92 },
+ { waist:.93, depth:.98, shoulders:1.12, chest:1.07, length:1.13 },
 ] as const;
 export function staffTorso(id:string) {
  return TORSOS[pick(id,"build",TORSOS.length)]!;
+}
+
+const WALK_STYLES = ["brisk", "easy", "steady"] as const;
+export type WalkStyle = typeof WALK_STYLES[number];
+export function staffWalkStyle(id:string):WalkStyle {
+ return WALK_STYLES[pick(id,"stride",WALK_STYLES.length)]!;
 }
 
 export function staffIdentity(id:string,name=""){
