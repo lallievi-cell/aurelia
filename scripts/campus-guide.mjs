@@ -52,7 +52,7 @@ try{
  await action();
  const inspector=id("campus-inspector");
  await inspector.waitFor();
- if(mode==="fresh"){
+ if(mode==="fresh"||mode==="session"){
     const build=async type=>{
       await press(inspector.getByRole("button",{name:/^Stanza/}));
       await tap("build-room-"+type);
@@ -144,6 +144,42 @@ try{
     await guide();
     assert.equal(await journey.locator('[data-complete=true]').count(),8);
     await snap("completa");
+    if(mode==="session"){
+      const checkpoint=await read();
+      await button("Audio e menù");
+      await tap("return-to-menu");
+      await page.setViewportSize({width:667,height:375});
+      await tap("menu-load-game");
+      await tap("load-slot-slot-1");
+      await id("campus-scene").waitFor();
+      assert.equal((await read()).cash,checkpoint.cash);
+      assert.equal((await read()).week,checkpoint.week);
+      await button("Staff");
+      if(await staff.getAttribute("data-view")==="deck")await tap("personnel-management");
+      await tap("inspect-staff-"+checkpoint.staff.find(member=>member.role==="qa").id);
+      await id("staff-inspector").waitFor();
+      for(let i=0;i<20&&!(await read()).pendingDecision;i++)await button("Avanza di una settimana");
+      await id("campus-event").waitFor();
+      const pending=await read();
+      await snap("evento-orizzontale");
+      await page.setViewportSize({width:390,height:844});
+      await press(page.locator('[data-testid="event-choice"]:enabled').first());
+      await tap("confirm-event");
+      await id("campus-event").waitFor({state:"detached"});
+      assert.ok(await id("staff-inspector").isVisible());
+      const settled=await read();
+      assert.equal(settled.log[0].decision.title,pending.pendingDecision.title);
+      await page.reload({waitUntil:"domcontentloaded"});
+      await id("atelier-command-deck").waitFor();
+      await tap("deck-resource-toggle");
+      await tap("deck-news");
+      await tap("journal-decisions");
+      const receipts=id("campus-news").locator("article");
+      assert.equal(await receipts.count(),1);
+      assert.ok((await receipts.first().innerText()).includes(pending.pendingDecision.title));
+      assert.equal((await read()).cash,settled.cash);
+      await snap("diario");
+    }
  }
  assert.deepEqual(errors,[]);
  console.log(width,mode,"ok");

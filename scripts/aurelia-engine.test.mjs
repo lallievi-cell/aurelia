@@ -6911,3 +6911,71 @@ test("UI6.2 · team averages and pay changes use actual employee deltas",()=>{
  const after=model.resolveDecision(g,"counter_offer");
  assert.match(after.log[0].decision.detail,/Stipendio Eva \+1\.200 €\/sett\./);
 });
+
+function withCampusStorage(run){
+  const before=[globalThis.localStorage,globalThis.sessionStorage];
+  function storage(){
+    const mem=new Map();
+    return {getItem:key=>mem.get(key)??null,setItem:(key,value)=>mem.set(key,String(value)),removeItem:key=>mem.delete(key)};
+  }
+  globalThis.localStorage=storage();
+  globalThis.sessionStorage=storage();
+  try{run(load("src/tycoon/save.ts"));}
+  finally{[globalThis.localStorage,globalThis.sessionStorage]=before;}
+}
+
+test("UI6.3 activating another campus preserves external legacy edits and the original timestamp",()=>withCampusStorage(save=>{
+  const first=model.newGame("Riviera","sintesi",2);
+  save.saveSlot("slot-1",first);
+  const original=save.listSaveSlots()[0].summary.savedAt;
+  localStorage.setItem(save.LEGACY_SAVE_KEY,JSON.stringify({...first,week:8}));
+  save.saveSlot("slot-2",model.newGame("Aurora","biologici",2));
+  assert.equal(save.activateSlot("slot-1").week,8);
+  assert.equal(save.listSaveSlots()[0].summary.savedAt,original);
+  assert.equal(save.getActiveSlot(),"slot-1");
+  localStorage.setItem(save.LEGACY_SAVE_KEY,JSON.stringify({...first,week:11}));
+  assert.equal(save.activateSlot("slot-1").week,11);
+  save.activateSlot("slot-2");
+  assert.equal(save.loadSlot("slot-1").week,11);
+}));
+
+test("UI6.3 deleting the current campus skips its mirror and clears the final session",()=>withCampusStorage(save=>{
+  save.saveSlot("slot-4",model.newGame("Menta","sintesi",2));
+  save.saveSlot("slot-1",model.newGame("Riviera","biologici",2));
+  save.setSessionSlot("slot-1");
+  save.deleteSlot("slot-1");
+  assert.equal(save.getSessionSlot(),null);
+  assert.equal(save.getActiveSlot(),"slot-4");
+  assert.equal(save.loadGame().name,"Menta");
+  assert.equal(save.exportSlotJson("slot-1"),null);
+  assert.equal(JSON.parse(localStorage.getItem(save.LEGACY_SAVE_KEY)).name,"Menta");
+  save.deleteSlot("slot-4");
+  assert.equal(save.getActiveSlot(),null);
+  assert.equal(save.migrateLegacySave(),null);
+  assert.equal(localStorage.getItem(save.LEGACY_SAVE_KEY),null);
+}));
+
+test("UI6.3 a backup cannot replace a campus saved while the file picker was open",()=>withCampusStorage(save=>{
+  save.saveSlot("slot-3",model.newGame("Aurora","sintesi",2));
+  const previous=localStorage.getItem(save.SLOTS_STORAGE_KEY);
+  assert.match(save.importSlotJson("slot-3",JSON.stringify(model.newGame("Alba","biologici",2))),/occupato/);
+  assert.equal(localStorage.getItem(save.SLOTS_STORAGE_KEY),previous);
+  assert.equal(save.loadSlot("slot-3").name,"Aurora");
+}));
+
+test("UI6.3 quota failure on either write leaves the previous campus and backup intact",()=>withCampusStorage(save=>{
+  const backup=JSON.stringify(model.newGame("Menta","sintesi",2));
+  assert.equal(save.saveSlot("slot-1",model.newGame("Aurora","biologici",2)),true);
+  const old=localStorage.getItem(save.SLOTS_STORAGE_KEY);
+  const mirror=localStorage.getItem(save.LEGACY_SAVE_KEY);
+  const write=localStorage.setItem;
+  for(const key of [save.SLOTS_STORAGE_KEY,save.LEGACY_SAVE_KEY]){
+    localStorage.setItem=(k,v)=>{if(k===key)throw new Error("QuotaExceededError");write(k,v);};
+    assert.match(save.importSlotJson("slot-2",backup),/non salvato/);
+    assert.equal(localStorage.getItem(save.SLOTS_STORAGE_KEY),old);
+    assert.equal(localStorage.getItem(save.LEGACY_SAVE_KEY),mirror);
+    assert.equal(save.loadGame().name,"Aurora");
+  }
+  localStorage.setItem=write;
+  assert.equal(save.importSlotJson("slot-2",backup).name,"Menta");
+}));

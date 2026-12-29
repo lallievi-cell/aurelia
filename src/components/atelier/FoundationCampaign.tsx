@@ -153,6 +153,9 @@ export function FoundationCampaign({
                 <button
                   key={entry.slotId}
                   type="button"
+                  data-occupied={!!entry.summary}
+                  data-testid={"foundation-"+entry.slotId}
+                  aria-label={SLOT_SHORT[entry.slotId]+", "+(entry.summary?.company ?? "libero")}
                   aria-pressed={targetSlot === entry.slotId}
                   onClick={() => onTargetSlot(entry.slotId)}
                   title={entry.summary ? `${SLOT_SHORT[entry.slotId]}: ${entry.summary.company}` : `${SLOT_SHORT[entry.slotId]}: libero`}

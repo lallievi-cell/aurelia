@@ -71,11 +71,22 @@ function readStore(): SlotStore {
   }
 }
 
-function writeStore(store: SlotStore) {
+// Keep the index and legacy mirror paired even if the second write exceeds quota.
+function writeStore(store: SlotStore, mirror?: string | null): boolean {
   try {
+    const previous = localStorage.getItem(SLOTS_STORAGE_KEY);
     localStorage.setItem(SLOTS_STORAGE_KEY, JSON.stringify(store));
-  } catch (e) {
-    console.warn("Slot storage write failed:", e);
+    try {
+      if (mirror === null) localStorage.removeItem(LEGACY_SAVE_KEY);
+      else if (mirror !== undefined) localStorage.setItem(LEGACY_SAVE_KEY, mirror);
+    } catch (error) {
+      if (previous === null) localStorage.removeItem(SLOTS_STORAGE_KEY);
+      else localStorage.setItem(SLOTS_STORAGE_KEY, previous);
+      throw error;
+    }
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -126,8 +137,7 @@ export function migrateLegacySave(): SaveSlotId | null {
         "slot-1": { savedAt: Date.now(), raw: legacyRaw },
       },
     };
-    writeStore(nextStore);
-    return "slot-1";
+    return writeStore(nextStore) ? "slot-1" : null;
   } catch {
     return null;
   }
@@ -163,52 +173,46 @@ export function loadSlot(slotId: SaveSlotId): Game | null {
 export function saveSlot(slotId: SaveSlotId, game: Game) {
   const serialized = JSON.stringify(game);
   const store = readStore();
+  if (store.activeSlot !== slotId) preserveActive(store);
   store.activeSlot = slotId;
   store.slots[slotId] = { savedAt: Date.now(), raw: serialized };
-  writeStore(store);
+  return writeStore(store, serialized);
+}
+
+/** Preserve a valid legacy update before switching the shared mirror to another campus. */
+function preserveActive(store: SlotStore) {
+  const id = store.activeSlot;
+  if (!id) return;
+  const record = store.slots[id];
   try {
-    localStorage.setItem(LEGACY_SAVE_KEY, serialized);
-  } catch (e) {
-    console.warn("Storage write failed:", e);
-  }
+    const raw = localStorage.getItem(LEGACY_SAVE_KEY);
+    if (record && raw && raw !== record.raw && parseGame(raw)) record.raw = raw;
+  } catch { /* Keep the indexed version if storage is unavailable. */ }
 }
 
 export function activateSlot(slotId: SaveSlotId): Game | null {
   const store = readStore();
+  preserveActive(store);
   const record = store.slots[slotId];
   if (!record) return null;
   const game = parseGame(record.raw);
   if (!game) return null;
   store.activeSlot = slotId;
-  writeStore(store);
-  try {
-    localStorage.setItem(LEGACY_SAVE_KEY, record.raw);
-  } catch (e) {
-    console.warn("Legacy sync failed:", e);
-  }
-  return game;
+  return writeStore(store, record.raw) ? game : null;
 }
 
 export function deleteSlot(slotId: SaveSlotId) {
   const store = readStore();
   delete store.slots[slotId];
   if (store.activeSlot === slotId) {
-    const remaining = listSaveSlotsFromStore(store)
-      .filter((entry): entry is { slotId: SaveSlotId; summary: SaveSlotSummary } => !!entry.summary)
-      .sort((a, b) => b.summary.savedAt - a.summary.savedAt);
-    const fallback = remaining[0]?.slotId ?? null;
+    // The legacy mirror still contains the deleted game. Only inspect surviving records.
+    const fallback = SAVE_SLOT_IDS.filter(id => parseGame(store.slots[id]?.raw))
+      .sort((a,b) => store.slots[b]!.savedAt - store.slots[a]!.savedAt)[0] ?? null;
     store.activeSlot = fallback;
-    try {
-      if (fallback && store.slots[fallback]) {
-        localStorage.setItem(LEGACY_SAVE_KEY, store.slots[fallback]!.raw);
-      } else {
-        localStorage.removeItem(LEGACY_SAVE_KEY);
-      }
-    } catch (e) {
-      console.warn("Storage sync failed:", e);
-    }
-  }
-  writeStore(store);
+    if (!writeStore(store, fallback ? store.slots[fallback]!.raw : null)) return false;
+  } else if (!writeStore(store)) return false;
+  if (getSessionSlot() === slotId) setSessionSlot(null);
+  return true;
 }
 
 function listSaveSlotsFromStore(store: SlotStore): SaveSlotEntry[] {
@@ -265,7 +269,7 @@ export function findFirstEmptySlot(): SaveSlotId {
 
 export function getActiveSlot(): SaveSlotId | null {
   const store = readStore();
-  if (store.activeSlot) return store.activeSlot;
+  if (store.activeSlot && store.slots[store.activeSlot]) return store.activeSlot;
   return getMostRecentSlot()?.slotId ?? null;
 }
 
@@ -295,7 +299,7 @@ export function exportSlotJson(slotId: SaveSlotId): string | null {
     const legacyRaw = localStorage.getItem(LEGACY_SAVE_KEY);
     if (store.activeSlot === slotId && legacyRaw && parseGame(legacyRaw)) {
       raw = legacyRaw;
-    } else if (!raw && slotId === "slot-1" && legacyRaw && parseGame(legacyRaw)) {
+    } else if (!SAVE_SLOT_IDS.some(id => store.slots[id]) && slotId === "slot-1" && legacyRaw && parseGame(legacyRaw)) {
       raw = legacyRaw;
     }
   } catch {
@@ -306,6 +310,9 @@ export function exportSlotJson(slotId: SaveSlotId): string | null {
 }
 
 export function importSlotJson(slotId: SaveSlotId, raw: string): Game | string {
+  if (listSaveSlots().some(entry => entry.slotId === slotId && entry.summary)) {
+    return "Questo slot è già occupato. Scegli uno spazio libero.";
+  }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
@@ -316,7 +323,7 @@ export function importSlotJson(slotId: SaveSlotId, raw: string): Game | string {
   if (!game) {
     return "Il file non contiene un salvataggio compatibile di Pharma Campus Tycoon.";
   }
-  saveSlot(slotId, game);
+  if (!saveSlot(slotId, game)) return "Backup non salvato. Verifica lo spazio libero e i permessi del browser.";
   return game;
 }
 

@@ -255,12 +255,6 @@ const freshSquad=():SquadCursor=>({recruit:{role:"tutti",sort:"need",top:0},role
 
 type Tab = "map" | "deals" | "research" | "tech" | "team" | "world";
 
-function commit(game: Game, slotId: SaveSlotId, setGame: (g: Game) => void) {
-  saveSlot(slotId, game);
-  setGame(game);
-  blip();
-}
-
 function removal(game:Game,result:Game|string,name:string,ask:(c:CampusChoice)=>void,apply:(g:Game|string)=>void,done:()=>void){
   if(typeof result==="string"){apply(result);return;}
   if(result===game)return;
@@ -284,6 +278,7 @@ export function AureliaGame() {
   const [screen, setScreen] = useState<"menu" | "setup" | "play">("menu");
   const [currentSlot, setCurrentSlot] = useState<SaveSlotId>("slot-1");
   const [targetSlot, setTargetSlot] = useState<SaveSlotId>("slot-1");
+  const [unsaved,setUnsaved]=useState(false);
   const [slotsVersion, setSlotsVersion] = useState(0);
   const squad=useRef(freshSquad());
   const [tab, setTab] = useState<Tab>("map");
@@ -556,12 +551,23 @@ export function AureliaGame() {
       if(!canAdvance(stepped)||shouldPauseForDelivery(previous,stepped))setPlaying(false);
       if(stepped.chapter!==previous.chapter||(stepped.achievements?.length??0)>(previous.achievements?.length??0))fireConfetti(true);
       gameRef.current=stepped;
-      saveSlot(activeSlotRef.current, stepped);
+      persist(stepped);
       setGame(stepped);
       blip(460);
     },weekDurationMs(speed));
     return ()=>window.clearTimeout(timer);
   },[choice,directory,showGuide,feed.open,booted,screen,playing,speed,game?.week,simulationBlocked,!!activeResize]);
+
+  function persist(next:Game) {
+    const saved=saveSlot(activeSlotRef.current,next);
+    setUnsaved(!saved);
+    if(saved && getSessionSlot()!==activeSlotRef.current) setSessionSlot(activeSlotRef.current);
+    if(!saved){
+      setPlaying(false);
+      notify("Partita non salvata. Verifica lo spazio libero e i permessi del browser.","warning");
+    }
+    return saved;
+  }
 
   function resetUiSelection() {
     feed.reset();
@@ -604,9 +610,10 @@ export function AureliaGame() {
     const loaded = activateSlot(slotId);
     if (!loaded) {
       setSlotsVersion((v) => v + 1);
-      return;
+      return false;
     }
     resetUiSelection();
+    setUnsaved(false);
     setCurrentSlot(slotId);
     activeSlotRef.current = slotId;
     setSessionSlot(slotId);
@@ -614,9 +621,20 @@ export function AureliaGame() {
     setGame(loaded);
     setScreen("play");
     setSlotsVersion((v) => v + 1);
+    return true;
   }
 
   function returnToMenu() {
+    if(screen==="play" && unsaved && game && !persist(game)){
+      requestChoice({icon:"campus",title:"Uscire senza salvare?",action:"Esci comunque",amount:0,
+        detail:"Il browser non riesce a salvare la partita. Libera spazio e riprova.",
+        notice:"Uscendo perderai le modifiche non salvate.",commit:leaveCampus});
+      return;
+    }
+    leaveCampus();
+  }
+
+  function leaveCampus() {
     unlockAudio();
     setPlaying(false);
     setShowGuide(false);
@@ -636,7 +654,9 @@ export function AureliaGame() {
     activeSlotRef.current = targetSlot;
     setSessionSlot(targetSlot);
     gameRef.current=founded;
-    commit(founded,targetSlot,setGame);
+    if (!persist(founded)) setSessionSlot(null);
+    setGame(founded);
+    blip();
     setSlotsVersion((v) => v + 1);
     setScreen("play");
   }
@@ -649,7 +669,10 @@ export function AureliaGame() {
     }
     const previous=gameRef.current;
     gameRef.current=next;
-    commit(next, activeSlotRef.current, setGame);
+    const saved=persist(next);
+    setGame(next);
+    blip();
+    if(!saved)return;
     if(previous&&next.week===previous.week){
       const built=next.rooms.find(r=>!previous.rooms.some(p=>p.id===r.id));
       const hired=next.staff.find(p=>!previous.staff.some(s=>s.id===p.id));
@@ -721,7 +744,7 @@ export function AureliaGame() {
             const occupied=listSaveSlots().find(entry=>entry.slotId===targetSlot)?.summary;
             if(!occupied){found();return;}
             requestChoice({icon:"campus",title:"Sostituire "+occupied.company+"?",action:"Sostituisci",
-              amount:0,notice:"La partita precedente andrà persa.",
+              amount:0,notice:"Perderai "+occupied.company+" · S"+occupied.week+" · "+euro(occupied.cash)+".",
               detail:"Stai per fondare "+company+" nello spazio "+targetSlot.split("-")[1]+". Puoi annullare e sceglierne un altro.",
               commit:found});
           }}
@@ -1025,7 +1048,8 @@ export function AureliaGame() {
             <CampusGlossaryTrigger onOpen={() => openGlossary()} />
             {game.campusTicker&&<aside data-testid="campus-ticker" data-tone={game.campusTicker.tone} className="aurelia-campus-ticker"><small>Radio campus · Sett. {game.campusTicker.week}</small><p>{game.campusTicker.text}</p></aside>}
             <section ref={guideAudio} data-testid="audio-settings" className="aurelia-audio-settings"><h3>Audio del campus</h3><div className="aurelia-audio-buttons"><AtelierCommand aria-pressed={audio.muted} onClick={()=>changeAudio({...audio,muted:!audio.muted})}>{audio.muted?"Audio disattivato":"Audio attivo"}</AtelierCommand><AtelierCommand aria-pressed={audio.ambient} onClick={()=>changeAudio({...audio,ambient:!audio.ambient})}>Ambiente {audio.ambient?"attivo":"disattivato"}</AtelierCommand><AtelierCommand aria-pressed={audio.music} onClick={()=>changeAudio({...audio,music:!audio.music})}>Musica {audio.music?"attiva":"disattivata"}</AtelierCommand></div><label>Volume <strong>{Math.round(audio.volume*100)}%</strong><input type="range" min="0" max="100" step="5" aria-label="Volume audio" value={Math.round(audio.volume*100)} onChange={e=>changeAudio({...audio,volume:Number(e.target.value)/100})}/></label></section>
-            <AtelierCommand data-testid="return-to-menu" className="mt-2 w-full" onClick={returnToMenu}>Torna al menù principale</AtelierCommand>
+            {unsaved&&<p role="alert">Modifiche non salvate. Libera spazio prima di uscire.</p>}
+            <AtelierCommand data-testid="return-to-menu" className="mt-2 w-full" onClick={returnToMenu}>Torna al menù · Slot {currentSlot.slice(-1)} · S{game.week}</AtelierCommand>
           </section>
           </div>
         )}
