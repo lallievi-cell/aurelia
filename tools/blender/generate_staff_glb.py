@@ -3,7 +3,7 @@ Generate public/models/staff_character.glb in Blender 4.3.2 headless.
 
 Features:
 - Single shared 16x1 UV palette atlas material (`mat_staff_atlas`) for ultra-low mobile draw calls.
-- 27-bone armature (`StaffArmature`) with normalized analytical smooth skinning weights.
+- 35-bone armature (`StaffArmature`) with normalized analytical smooth skinning weights.
 - Complete wardrobe & identity coverage:
     * 6 outfits: `Outfit_Shirt`, `Outfit_Knit`, `Outfit_Polo`, `Outfit_LabCoat`, `Outfit_Campus`, `Outfit_GMP` (full cleanroom hood/visor/respirator)
     * 7 sculpted hairstyles: `Hair_quiff`, `Hair_bob`, `Hair_crop`, `Hair_sweep`, `Hair_curls`, `Hair_bun`, `Hair_ponytail`
@@ -60,7 +60,7 @@ DEFAULT_HEX = [
     "#F1EDE2",  # 7 shoe_sole
     "#26A88D",  # 8 accent
     "#FCFBF8",  # 9 eye_white
-    "#1D303C",  # 10 eye_iris
+    "#4B888C",  # 10 eye_iris
     "#FFFFFF",  # 11 eye_glint
     "#382218",  # 12 brow
     "#9F4840",  # 13 mouth
@@ -395,14 +395,15 @@ def build_body(mat):
         # Set-in shoulder, starting inside the yoke. The long version is ONE
         # tube past the elbow. Keeping a loop either side of the joint lets
         # the elbow bend without revealing an end-cap between two sleeves.
+        # Follow a broad arc from the yoke around the deltoid. The
+        # inner radius stays positive even where it turns into the armpit.
         cap = [
-            (.080,.002,.762,.066,.080),
-            (.113,.002,.757,.067,.079),
-            (.135,.001,.748,.068,.078),
-            (.155,.001,.738,.064,.071),
-            (.170,.002,.724,.061,.064),
-            (.181,.003,.701,.056,.059),
-            (.193,.005,.666,.050,.054),
+            (.080,.002,.758,.061,.084),
+            (.116,.002,.754,.063,.083),
+            (.148,.001,.739,.064,.076),
+            (.173,.001,.715,.061,.067),
+            (.185,.003,.689,.056,.060),
+            (.195,.005,.662,.051,.056),
         ]
         def with_trim(name, rows, cuff):
             # One continuous sleeve, including its welt. Tint the loops at
@@ -442,32 +443,62 @@ def build_body(mat):
             ],"dark_metal"))
             parts_bare.append(make_box("WatchFace",(.260,-.033,.477),(.025,.010,.023),mat,"paper_prop",bevel=.003))
 
-        # Give the palm a thumb saddle and three knuckle pads curling in
-        # towards the case handle. The thumb overlaps the heel, not the wrist.
-        parts.append(loft_rings("Palm_"+lbl,[
-            (side*.255,-.004,.378,.021,.036),
-            (side*.257,-.004,.390,.032,.047),
-            (side*.256,-.004,.412,.035,.046),
-            (side*.251,-.002,.437,.031,.036),
-            (side*.247,-.002,.453,.027,.028),
-            (side*.244,-.001,.470,.025,.027),
-        ],8,mat,"skin",cap_top=False))
-        for i in range(3):
-            y=(i-1)*.025-.006
-            # Relaxed phalanges. An independent finger joint closes around
-            # the handle or straightens during a greeting.
-            tip=(.347,.344,.351)[i]
-            parts.append(loft_rings("Grip_"+lbl+str(i),[
-                (side*.245,y,tip,.010,.010),
-                (side*.249,y,tip+.007,.018,.014),
-                (side*.258,y,.375,.022,.016),
-                (side*.260,y,.399,.025,.018),
-            ],6,mat,"skin",cap_top=False))
-        parts.append(sleeve("Thumb",[
-            (.248,-.024,.428,.016,.018),(.235,-.037,.417,.021,.022),
-            (.222,-.044,.403,.020,.019),(.215,-.044,.391,.015,.013),
-            (.212,-.042,.385,.007,.007),
-        ],"skin",7))
+        # One continuous palm and three digits. Adjacent loops share
+        # their edge at the web, so a wave never exposes a knuckle seam.
+        verts, faces = [], []
+
+        def pad(x, y, z):
+            verts.append((side*x,y,z))
+            return len(verts)-1
+
+        def bridge(lower,upper):
+            for i in range(len(lower)):
+                faces.append((lower[i-1],lower[i],upper[i],upper[i-1]))
+
+        web=[]
+        for i in range(7):
+            xx=(.010,.018,.019,.020,.019,.018,.010)[i]
+            z=(.399,.397,.398,.397,.400,.401,.404)[i]
+            y=(i-3)*.014-.004
+            web.append((pad(.257+xx,y,z),pad(.257-xx,y,z)))
+        ring=[u for u,v in web]+[v for u,v in reversed(web)]
+        for x,y,z,rx,ry in [(.256,-.004,.410,.030,.047),
+                            (.254,-.003,.425,.031,.042),
+                            (.249,-.002,.444,.026,.032),
+                            (.244,-.001,.469,.023,.024)]:
+            angles=[(i-3)*math.tau/14 for i in range(14)]
+            upper=[pad(x+rx*math.cos(a),y+ry*math.sin(a),z) for a in angles]
+            bridge(ring,upper)
+            ring=upper
+
+        # Stagger the tips and turn them in under the handle when gripping.
+        for i,tip in enumerate((.350,.348,.354)):
+            spread=i-1
+            y=spread*.028-.004
+            row=web[2*i:2*i+3]
+            ring=[u for u,v in row]+[v for u,v in reversed(row)]
+            for x,cy,z,rx,ry in [(.261,y,.379,.017,.015),
+                                  (.254,y+.002*spread,tip+.007,.016,.014),
+                                  (.252,y+.002*spread,tip,.010,.009)]:
+                angles=[(j-1)*math.tau/6 for j in range(6)]
+                lower=[pad(x+rx*math.cos(a),cy+ry*math.sin(a),z) for a in angles]
+                bridge(lower,ring)
+                ring=lower
+            end=pad(.251,y+.002*spread,tip-.002)
+            for k in range(6):
+                faces.append((ring[k],ring[k-1],end))
+
+        mesh=bpy.data.meshes.new("Hand_"+lbl)
+        mesh.from_pydata(verts,[],faces if side>0 else [f[::-1] for f in faces])
+        parts.append(finalize_part(link_obj(bpy.data.objects.new("Hand_"+lbl,mesh)),mat,"skin"))
+        # Tag before joining so the thumb saddle can overlap the palm.
+        thumb=sleeve("Thumb",[
+            (.251,-.018,.431,.011,.012),(.235,-.030,.420,.021,.022),
+            (.221,-.040,.406,.018,.018),(.214,-.045,.391,.016,.015),
+            (.213,-.045,.382,.008,.008),
+        ],"skin",7,cap_start=False)
+        _tag_rigid_group(thumb, "ThumbPad")
+        parts.append(thumb)
 
         # A soft, tapered trouser with a bent knee and a high calf. A short
         # fold at the ankle meets the tongue of the shoe instead of a pipe.
@@ -532,6 +563,12 @@ def _tag_rigid_group(obj, group_name: str):
     return obj
 
 
+def jaw_weights(p):
+    # The beard follows the chin. Exclude the temples and nose bridge.
+    weight = 1 - smoothstep(.912,.992,p.z)
+    return {"Jaw":weight, "Head":1-weight}
+
+
 def build_head_exposed(mat):
     """Sculpted cheeks, tapered brows and an eye rig anchored on the blink line."""
     head_rings = [
@@ -544,7 +581,13 @@ def build_head_exposed(mat):
         (0.0, 0.009, 1.122, 0.102, 0.100, 0.92, 1.02),
         (0.0, 0.012, 1.148, 0.056, 0.056, 0.94, 0.98),
     ]
-    skull = _tag_rigid_group(loft_rings("Head_Skull", head_rings, segs=16, mat=mat, swatch="skin"), "Head")
+    skull = loft_rings("Head_Skull", head_rings, segs=20, mat=mat, swatch="skin")
+    for bone in ("Jaw","Head"):
+        group=skull.vertex_groups.new(name=bone)
+        for v in skull.data.vertices:
+            w=jaw_weights(v.co)[bone]
+            if w > 0:
+                group.add([v.index],w,"REPLACE")
     parts = [skull]
 
     def surface(x, z, depth):
@@ -558,12 +601,11 @@ def build_head_exposed(mat):
         spine = [(surface(x, z, d), r, r) for x, z, d, r in points]
         attach(loft_along_points(name, spine, 5, mat, swatch), bone)
 
-    def oval(name, x, z, rx, rz, depth, dome, swatch, bone):
+    def oval(name, x, z, rx, rz, depth, dome, swatch, bone, n=18):
         # Contour the whites, irises and rouge to the cheek instead of
         # floating spheres. A second ring rounds off the highlight.
         verts = [surface(x, z, depth+dome)]
         faces = []
-        n = 12
         for radius in (.64, 1.0):
             for i in range(n):
                 a = i * math.tau/n
@@ -576,9 +618,16 @@ def build_head_exposed(mat):
         mesh = bpy.data.meshes.new(name)
         mesh.from_pydata(verts, [], faces)
         piece = link_obj(bpy.data.objects.new(name, mesh))
-        attach(finalize_part(piece, mat, swatch), bone)
+        finalize_part(piece, mat, swatch)
+        # Reuse the inside ring to make the pupil a distinct colour.
+        if name == "Iris":
+            for face in mesh.polygons:
+                if len(face.vertices) == 3:
+                    for idx in face.loop_indices:
+                        mesh.uv_layers["UVMap"].data[idx].uv=((SWATCH["dark_metal"]+.5)/16,.5)
+        attach(piece, bone)
 
-    attach(make_ellipsoid("Nose", surface(0, 0.997, .006), (.018, .020, .016), mat, "skin", segs=9, rings=5))
+    attach(make_ellipsoid("Nose", surface(0, 0.997, .006), (.020, .021, .016), mat, "skin", segs=12, rings=5))
     for side in (-1, 1):
         attach(make_ellipsoid("Ear", (side*.135, .001, 1.010), (.024, .021, .034),
                               mat, "skin", segs=8, rings=5, rot=(0, math.radians(-side*10), 0)))
@@ -586,24 +635,49 @@ def build_head_exposed(mat):
                               mat, "blush", segs=6, rings=4, rot=(0, 0, side*.52)))
 
         x = side*.048
-        oval("Sclera", x, 1.032, .029, .027, .006, .006, "eye_white", "Eyes")
-        oval("Iris", x-side*.001, 1.034, .0198, .0225, .014, .004, "eye_iris", "Gaze")
-        attach(make_ellipsoid("Catchlight", surface(x-side*.001-.006, 1.043, .018),
-                              (.0058, .0034, .0058), mat, "eye_glint", segs=6, rings=4), "Gaze")
+        oval("Sclera", x, 1.032, .030, .028, .006, .006, "eye_white", "Eyes")
+        oval("Iris", x-side*.0025, 1.033, .022, .023, .014, .004, "eye_iris", "Gaze")
+        oval("Catchlight", x-side*.0025-.006, 1.042, .0057,.0058,.0185,.001,"eye_glint","Gaze",6)
+        oval("Spark", x-side*.0025+.007, 1.027, .0024,.0025,.0185,.0008,"eye_glint","Gaze",5)
         stroke("Lid", [(x+side*u, z, .009, r) for u, z, r in [
-            (-.022,1.050,.0013), (-.009,1.057,.0035), (.007,1.058,.004),
-            (.021,1.051,.0035), (.030,1.039,.001)]], "eye_iris", "Eyes")
-        lift = .003*side
-        stroke("Brow", [(x+side*u, z+lift, .005, r) for u, z, r in [
-            (-.023,1.074,.004), (-.009,1.080,.007), (.008,1.081,.0065),
-            (.023,1.076,.0045), (.032,1.070,.0015)]], "brow")
-        oval("Rouge", side*.080, .987, .018, .007, .0014, 0, "blush", "Head")
+            (-.023,1.049,.0015), (-.009,1.058,.0036), (.007,1.059,.004),
+            (.021,1.053,.004), (.031,1.041,.0015)]], "dark_metal", "Eyes")
+        label="L" if side > 0 else "R"
+        stroke("Brow", [(x+side*u, z, .007, r) for u, z, r in [
+            (-.025,1.075,.0035),(-.012,1.079,.0065),(.005,1.080,.006),
+            (.019,1.076,.0045),(.030,1.070,.0015)]], "brow", "Brow."+label)
+        oval("Rouge", side*.082, .988, .017, .008, .0017, 0, "blush", "Head",8)
 
-    stroke("Smile", [(-.030,.965,.004,.002), (-.021,.957,.004,.0045),
-                     (-.006,.953,.004,.0048), (.009,.954,.004,.0048),
-                     (.023,.960,.004,.004), (.031,.969,.004,.002)], "mouth")
-    # Inside of the smile opens independently during the speaker's turn.
-    oval("Lips", .001, .955, .021, .010, .006, .002, "mouth", "Mouth")
+    # A single curved aperture with independently weighted corners. Its
+    # vertical axis is tangent to the chin so the smile stays on the face.
+    def mouth_surface(name, width, shade, detail=False):
+        verts, faces, weights = [],[],[]
+        for col in range(11):
+            u=(col-5)/5
+            edge=u*u
+            # A rounded lip line and a sliver of enamel just under the upper lip.
+            h=math.sqrt(max(.009,1-edge))
+            rim=.0114-.002*edge
+            heights=(rim-.007*h,rim) if detail else (-.015*h,.013*h)
+            for v in heights:
+                offset=.0045 + (.002 if detail else 0)
+                verts.append(surface(width*u,.955,offset)+Vector((0,-.35*v,v)))
+                weights.append({"Teeth":1} if detail else
+                               {"Mouth":1-edge, "Corner."+("L" if u>0 else "R"):edge})
+            if col:
+                i=2*col
+                faces.append((i-2,i,i+1,i-1))
+        mesh=bpy.data.meshes.new(name)
+        mesh.from_pydata(verts,[],faces)
+        obj=finalize_part(link_obj(bpy.data.objects.new(name,mesh)),mat,shade)
+        for i,groups in enumerate(weights):
+            for bone,w in groups.items():
+                group=obj.vertex_groups.get(bone) or obj.vertex_groups.new(name=bone)
+                if w>0:
+                    group.add([i], w, "REPLACE")
+        parts.append(obj)
+    mouth_surface("Smile",.033,"mouth")
+    mouth_surface("Incisors",.022,"paper_prop",True)
     return skull, join_objects("Staff_Head_Exposed", parts)
 
 
@@ -964,11 +1038,18 @@ def build_hairstyles(mat):
                 inset = 1-.22*front*max(0, min(1, (level-1.042)/.061))
                 if bob and level < .94:
                     inset *= .93
+                # Keep the rolled back edge behind the nape even from below.
+                if bob and f<0 and level<.94:
+                    level += .018*f
                 verts.append((u*xrad, y-f*yrad*inset, level))
         for i in range(n):
             a, b = 6*i, 6*((i+1)%n)
             for k in range(5):
                 faces.append((a+k, b+k, b+k+1, a+k+1))
+            # A bob needs an inner surface behind the ears. Without it
+            # the background shows through when the chin lifts.
+            if bob:
+                faces.append((a, a+3, b+3, b))
         faces.append(tuple(6*i+5 for i in range(n)))
         mesh = bpy.data.meshes.new(name)
         mesh.from_pydata(verts, [], faces)
@@ -996,8 +1077,8 @@ def build_hairstyles(mat):
                                      (s*.137,-.047,1.033,.037,.045),(s*.147,-.028,.963,.036,.049),
                                      (s*.138,-.018,.932,.029,.042),(s*.111,-.020,.924,.006,.007)]))
     bob.append(lock("HB_Part", [(-.070,-.004,1.162,.014,.006),(-.062,-.067,1.146,.036,.037),
-                                 (-.026,-.093,1.128,.033,.049),(.052,-.094,1.110,.030,.049),
-                                 (.114,-.065,1.070,.023,.032),(.133,-.066,1.014,.007,.006)]))
+                                 (-.026,-.093,1.148,.033,.048),(.052,-.094,1.135,.031,.040),
+                                 (.114,-.065,1.085,.024,.027),(.133,-.066,1.014,.007,.006)]))
     bob.append(lock("HB_Pin", [(-.154,-.081,1.084,.005,.003),(-.149,-.089,1.066,.007,.006),
                                 (-.141,-.092,1.040,.004,.004)], "accent"))
     styles["bob"] = join_objects("Hair_bob", bob)
@@ -1201,12 +1282,12 @@ def build_accessories_and_props(skull, mat):
     ])
 
     # Compact clipboard held neatly against Hand.L (minimal protrusion!)
-    hx, hy, hz = 0.258, -0.032, 0.402
+    hx, hy, hz = 0.299, -0.058, 0.408
     cb = join_objects("Prop_Clipboard", [
-        make_box("CB_Board", (hx, hy, hz), (0.106, 0.012, 0.140), mat, "shoes"),
-        make_box("CB_Paper", (hx, hy - 0.007, hz - 0.003), (0.088, 0.004, 0.114), mat, "paper_prop"),
-        make_box("CB_Clip", (hx, hy - 0.010, hz + 0.056), (0.038, 0.008, 0.018), mat, "dark_metal"),
-        make_box("CB_ClipBack", (hx, hy + .008, hz + .057), (.049, .008, .025), mat, "accent"),
+        make_box("CB_Board", (hx, hy, hz), (0.102, 0.012, 0.126), mat, "shoes"),
+        make_box("CB_Paper", (hx, hy - 0.007, hz - 0.003), (0.086, 0.004, 0.104), mat, "paper_prop"),
+        make_box("CB_Clip", (hx, hy - 0.010, hz + 0.050), (0.038, 0.008, 0.018), mat, "dark_metal"),
+        make_box("CB_ClipBack", (hx, hy + .008, hz + .049), (.049, .008, .025), mat, "accent"),
         make_box("CB_Tag", (hx+.028, hy+.007, hz-.044), (.033,.005,.014), mat, "paper_prop"),
         make_box("CB_Bar", (hx - 0.008, hy - 0.010, hz + 0.022), (0.058, 0.002, 0.008), mat, "accent"),
     ])
@@ -1217,18 +1298,28 @@ def build_accessories_and_props(skull, mat):
     bpy.context.view_layer.objects.active = cb
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 
+    # The handles sit below the knuckles. Leave room for fingers between
+    # the grip and the lid, with short uprights outside the fingers.
+    def handle(side, material):
+        x=side*.241
+        return [
+            make_box("Grip", (x,-.004,.379), (.016,.118,.016), mat, material),
+            *(make_box("Bracket", (x,y,.354), (.016,.014,.035), mat, material)
+              for y in (-.055,.047))
+        ]
+
     # Compact briefcase in Hand.L
     prop_briefcase = join_objects("Prop_Briefcase", [
-        make_box("BC_Body", (0.260, -0.006, 0.312), (0.074, 0.193, 0.129), mat, "dark_metal", bevel=.012),
-        make_box("BC_Band", (0.260, -0.006, 0.340), (0.078, 0.197, 0.016), mat, "accent", bevel=.005),
-        make_box("BC_Handle", (0.260, -0.006, 0.376), (0.016, 0.064, 0.018), mat, "shoes"),
+        make_box("BC_Body", (0.247, -0.004, 0.274), (0.074, 0.193, 0.129), mat, "dark_metal", bevel=.012),
+        make_box("BC_Band", (0.247, -0.004, 0.304), (0.078, 0.197, 0.016), mat, "accent", bevel=.005),
+        *handle(1,"shoes"),
     ])
 
     # Compact technician repair kit in Hand.R
     prop_repair = join_objects("Prop_RepairKit", [
-        make_box("RK_Body", (-0.260, -0.006, 0.312), (0.078, 0.170, 0.104), mat, "dark_metal", bevel=.008),
-        make_box("RK_Lid", (-0.260, -0.006, 0.346), (0.082, 0.175, 0.042), mat, "accent", bevel=.007),
-        make_box("RK_Handle", (-0.260, -0.006, 0.374), (0.018, 0.070, 0.018), mat, "dark_metal"),
+        make_box("RK_Body", (-0.247, -0.004, 0.284), (0.078, 0.170, 0.104), mat, "dark_metal", bevel=.008),
+        make_box("RK_Lid", (-0.247, -0.004, 0.317), (0.082, 0.175, 0.042), mat, "accent", bevel=.007),
+        *handle(-1,"dark_metal"),
     ])
 
     return {
@@ -1270,12 +1361,16 @@ def build_armature():
     add_bone("Neck", (0, 0, 0.84), (0, 0, 0.90), "Chest", True)
     add_bone("Head", (0, 0, 0.90), (0, 0, 1.15), "Neck", True)
     # Eyes bone anchored at eye midline so runtime scale.y drives crisp eye blinking
-    add_bone("Mouth", (0, -.139, .955), (0, -.139, .973), "Head", False)
+    add_bone("Jaw",(0,0,.982),(0,0,1.008),"Head")
+    add_bone("Mouth",(0,-.125,.955),(0,-.132,.975),"Head")
+    add_bone("Teeth",(0,-.127,.959),(0,-.134,.979),"Mouth")
     add_bone("Eyes", (0, -0.126, 1.032), (0, -0.126, 1.062), "Head", False)
 
     add_bone("Gaze", (0,-.126,1.032), (0,-.126,1.053), "Eyes")
     for side in (-1, 1):
         lbl = "L" if side > 0 else "R"
+        add_bone(f"Brow.{lbl}",(side*.048,-.122,1.076),(side*.048,-.122,1.10),"Head")
+        add_bone(f"Corner.{lbl}",(side*.034,-.121,.955),(side*.034,-.128,.975),"Head")
         add_bone(f"Hem.{lbl}", (side*.074,0,.520), (side*.074,0,.555), "Hips")
         add_bone(f"Shoulder.{lbl}", (side * 0.045, 0, 0.785), (side * 0.164, 0.002, 0.740), "Chest")
         add_bone(f"UpperArm.{lbl}", (side * 0.164, 0.002, 0.740), (side * 0.216, 0.006, 0.598), f"Shoulder.{lbl}", True)
@@ -1286,20 +1381,30 @@ def build_armature():
         add_bone(f"Shin.{lbl}", (side * 0.080, 0, 0.285), (side * 0.080, 0, 0.084), f"Thigh.{lbl}", True)
         add_bone(f"Foot.{lbl}", (side * 0.080, 0, 0.084), (side * 0.080, -0.090, 0.020), f"Shin.{lbl}", True)
 
-        add_bone(f"Fingers.{lbl}", (side*.258,-.005,.391), (side*.258,-.005,.430), f"Hand.{lbl}")
+        add_bone(f"Fingers.{lbl}", (side*.258,-.004,.398), (side*.258,-.004,.437), f"Hand.{lbl}")
+        add_bone(f"Thumb.{lbl}", (side*.238,-.024,.421), (side*.238,-.024,.454), f"Hand.{lbl}")
 
     bpy.ops.object.mode_set(mode="OBJECT")
     return arm_obj
 
 
 def skin_all(arm_obj, body, sleeves_long, forearms_bare, head_exposed, outfits, styles, acc):
+    pad = body.vertex_groups["ThumbPad"]
+    thumb_vertices = {tuple(body.matrix_world @ v.co) for v in body.data.vertices
+                      if any(group.group == pad.index for group in v.groups)}
+    body.vertex_groups.remove(pad)
+
     def w_arm(p):
         l = "L" if p.x > 0 else "R"
-        if p.z > .690:
-            t = smoothstep(.690,.790,p.z) * (1.0-smoothstep(.138,.223,abs(p.x)))
-            return {f"UpperArm.{l}": 1.0 - t, f"Shoulder.{l}": t}
         if p.z > .646:
-            return {f"UpperArm.{l}": 1.0}
+            # Keep the inside edge sewn to the yoke. Let the outer cap roll
+            # over the deltoid while the underarm follows the lifted elbow.
+            x = abs(p.x)
+            crown = smoothstep(.646,.796,p.z)
+            cuff = smoothstep(.108,.199,x)
+            arm = 1.0-crown*(1.0-.52*smoothstep(.143,.248,x))
+            chest = (1-arm)*(1-cuff)*.56
+            return {f"UpperArm.{l}":arm, f"Shoulder.{l}":1-arm-chest, "Chest":chest}
         if p.z > .553:
             t = smoothstep(.553,.646,p.z)
             return {f"Forearm.{l}": 1.0 - t, f"UpperArm.{l}": t}
@@ -1308,8 +1413,11 @@ def skin_all(arm_obj, body, sleeves_long, forearms_bare, head_exposed, outfits, 
         if p.z > 0.440:
             t = smoothstep(0.440, 0.470, p.z)
             return {f"Hand.{l}": 1.0 - t, f"Forearm.{l}": t}
+        if tuple(p) in thumb_vertices:
+            t = 1.0-smoothstep(.398,.432,p.z)
+            return {f"Hand.{l}":1.0-t, f"Thumb.{l}":t}
         if p.z < .407 and abs(p.x) > .230:
-            t = 1.0-smoothstep(.376,.407,p.z)
+            t = 1.0-smoothstep(.381,.407,p.z)
             return {f"Hand.{l}":1.0-t, f"Fingers.{l}":t}
         return {f"Hand.{l}": 1.0}
 
@@ -1357,6 +1465,12 @@ def skin_all(arm_obj, body, sleeves_long, forearms_bare, head_exposed, outfits, 
             return {"Chest": 1.0 - t, "Head": t}
         if p.z >= 0.66:
             t = smoothstep(0.66, 0.74, p.z)
+            # The outer yoke rises with the collarbone, independently
+            # of the front panel, lapels and pockets.
+            shift = .68 * smoothstep(.092,.161,abs(p.x)) * t * (1-smoothstep(.805,.835,p.z))
+            if shift > .001:
+                label = "L" if p.x > 0 else "R"
+                return {"Spine":1-t,"Chest":t-shift,"Shoulder."+label:shift}
             return {"Spine": 1.0 - t, "Chest": t}
         if p.z >= 0.52:
             t = smoothstep(0.52, 0.62, p.z)
@@ -1379,13 +1493,14 @@ def skin_all(arm_obj, body, sleeves_long, forearms_bare, head_exposed, outfits, 
     for key,o in outfits.items():
         add_weights_by_fn(o, arm_obj, w_coat if key=="lab" else w_torso)
 
-    # Preserve pre-tagged "Mouth" / "Eyes" / "Head" groups on Staff_Head_Exposed!
+    # Keep the independent facial controls assigned on the original pieces.
     hmod = head_exposed.modifiers.new("Armature", "ARMATURE")
     hmod.object = arm_obj
     head_exposed.parent = arm_obj
 
     # Rigid Head attachments
-    for o in [*styles.values(), acc["lab_mask"], acc["glasses"], acc["beard"]]:
+    add_weights_by_fn(acc["beard"],arm_obj,jaw_weights)
+    for o in [*styles.values(), acc["lab_mask"], acc["glasses"]]:
         add_weights_by_fn(o, arm_obj, lambda p: {"Head": 1.0})
 
     add_weights_by_fn(acc["badge"], arm_obj, lambda p: {"Chest": 1.0})
@@ -1543,7 +1658,7 @@ def build_and_verify_animations(arm_obj, body_obj, outfit_lab, prop_clipboard):
             rot("Head", f, nod + breath, .22 * gaze + lean, gaze)
             rot("Shoulder.R", f, 0, 1 + 4 * breath, -.3 * swing)
             rot("UpperArm.L", f, 5 + swing, -.5 - .3 * swing, -9)
-            rot("UpperArm.R", f, 8 - swing, 1 + .35 * swing, 14)
+            rot("UpperArm.R", f, 8 - swing, 2.2 + .35 * swing, 14)
             rot("Forearm.L", f, -bend, 3)
             rot("Forearm.R", f, -31 - 7 * breath - .5 * swing, -3, 7)
             rot("Hand.L", f, bend - 9 - .8 * swing, -4, 6)
@@ -1682,7 +1797,7 @@ def build_and_verify_animations(arm_obj, body_obj, outfit_lab, prop_clipboard):
         ]:
             rot("Spine", f, 1 + .25 * turn, -.25 * turn, turn * .3)
             rot("Chest", f, 1.5, 1, turn * .7)
-            rot("Head", f, nod, .32 * gaze, gaze)
+            rot("Head", f, nod + 1.4 * turn, .32 * gaze, gaze)
             # Reach from the shoulder sockets to clear the coat. Counter
             # the clavicle yaw at the upper arm to keep both wrists on target.
             page = 18 * smoothstep(0, 6, turn)
@@ -1769,13 +1884,16 @@ def build_and_verify_animations(arm_obj, body_obj, outfit_lab, prop_clipboard):
             rot("Spine", f, 1 + .3 * nod, tilt - reach * .25, .4 * turn)
             rot("Chest", f, .5, 0, .6 * turn)
             rot("Head", f, nod, tilt, -1.35 * turn)
-            rot("Shoulder.R", f, 0, .6 * reach)
+            # Roll the forearm with the wrist to turn the palm up on
+            # the open beat. The hand settles edge-on as the arm returns.
+            offer = reach * .1
+            rot("Shoulder.R", f, 0, 6 * offer, turn * .35)
             rot("UpperArm.L", f, .7 * turn, 2, -15)
             rot("Forearm.L", f, left, 3)
             rot("Hand.L", f, 16, -3)
-            rot("UpperArm.R", f, 7 - .8 * reach, 0, 15 - 2.3 * reach)
-            rot("Forearm.R", f, right, 1, 10 - 1.2 * reach)
-            rot("Hand.R", f, 7 - .6 * reach, 1.7 * reach, 1.3 * reach)
+            rot("UpperArm.R", f, 7 + 1.5*offer, 3.2 - 6.2*offer, 15 - 21*offer)
+            rot("Forearm.R", f, right - 22*offer*offer, 1 - 27*offer*offer, 10 - 10*offer)
+            rot("Hand.R", f, 7 - 5*offer, 36*offer - 16*offer*offer, -34*offer)
 
     def anim_tired(rot, loc, end):
         # A long exhale drops the shoulders. The head catches up late.
@@ -1794,7 +1912,7 @@ def build_and_verify_animations(arm_obj, body_obj, outfit_lab, prop_clipboard):
             rot("Head", f, nod, roll, .7 * roll)
             for label, side in (("L", 1), ("R", -1)):
                 rot("Shoulder." + label, f, 0, side * (slump - 5), side * -4)
-                rot("UpperArm." + label, f, -.5 * slump - 3.5, side * (3 - .7 * slump) + 3, -side * 5)
+                rot("UpperArm." + label, f, -.5 * slump - 3.5, side * (.5 - .7 * slump) + 3, -side * 5)
                 rot("Forearm." + label, f, -15 + side * 4)
                 rot("Hand." + label, f, 8, -side * 5)
 
@@ -1819,7 +1937,7 @@ def build_and_verify_animations(arm_obj, body_obj, outfit_lab, prop_clipboard):
             rot("Head", f, nod, tilt, -tilt)
             for label, side, up in (("L", 1, left), ("R", -1, right)):
                 rot("Shoulder." + label, f, 0, -side * .7 * up)
-                rot("UpperArm." + label, f, 16 - 1.6 * up - .26 * up * up, side * (1 - 1.3 * up), side * (up - 8))
+                rot("UpperArm." + label, f, 16 - 1.6 * up - .26 * up * up, side * (-3.5 - .85 * up), side * (up - 8))
                 rot("Forearm." + label, f, -27 - 11 * up, side * .85 * up)
                 rot("Hand." + label, f, 12 - 2 * up, -side * up)
 
@@ -1854,18 +1972,22 @@ def build_and_verify_animations(arm_obj, body_obj, outfit_lab, prop_clipboard):
         # holds high through two unequal arcs, then trails the elbow home.
         stance(rot, loc, [(1,-15,6), (4,-19,14), (11,10,3), (16,15,4),
                           (23,10,6), (29,-13,10), (end,-15,6)])
-        for f, up, wrist, nod, turn in [
-            (1,    0,   0,  0,  0),
-            (4,  .08,   0,  6, -4),
-            (7,  .62,   1,  2,  0),
-            (10, .97, -14, -5,  4),
-            (12,   1, -10, -6,  5),
-            (16,   1,  18, -3,  4),
-            (20, .97, -11,  1,  2),
-            (23, .88,   8,  4,  1),
-            (27, .49,   3,  3, -1),
-            (30, .12,   0, -1,  0),
-            (end,  0,   0,  0,  0),
+        # The collarbone prepares the lift. The elbow leads the fan,
+        # the hand lags on each reversal and the fingers keep facing out.
+        # Allow extra room at the hip for the extended thumb as it comes up.
+        for f, lift, up, bend, fan, flick, nod, turn in [
+            (1,    0,    0,   0,   0,   0,  0,  0),
+            (4, -.12, -.05, .14,   0,   0,  6, -4),
+            (7,  .87,  .63, .93, .22,-.16,  2,  0),
+            (10,   1,  .98,   1, .95,1.34, -5,  4),
+            (12, .98,    1,   1, .49, .96, -6,  5),
+            (15, .95,  .98,   1,-.91,-1.2, -4,  4),
+            (17, .95,  .99,   1,-.42,-.98, -3,  4),
+            (20,   1,    1,   1, .85,1.24,  1,  2),
+            (23, .79,  .93,   1,-.49,-.41,  4,  1),
+            (26, .26,  .52, .87,-.06,-.11,  3, -1),
+            (30, .02,  .06, .25,   0,   0, -1,  0),
+            (end,  0,    0,   0,   0,   0,  0,  0),
         ]:
             rot("Spine", f, .3 * nod, 2 - up * 2, turn * .4)
             rot("Chest", f, .6 - .35 * nod, up * 2, turn * .6)
@@ -1873,10 +1995,13 @@ def build_and_verify_animations(arm_obj, body_obj, outfit_lab, prop_clipboard):
             rot("UpperArm.L", f, 5 + 6 * up, -1, -11)
             rot("Forearm.L", f, -23 - 9 * up, 4)
             rot("Hand.L", f, 15, -3)
-            rot("Shoulder.R", f, 0, up * 10, -turn * .7)
-            rot("UpperArm.R", f, 12 - up * 4 - up * up * 70, -1.5 + up * 40, 14 - up * 34)
-            rot("Forearm.R", f, -29 - up * 81, -wrist * 1.15 - 33 * up, 2)
-            rot("Hand.R", f, 11 - up * 20, wrist * 1.2, up * 72)
+            # Tuck the hand through the rising and falling arcs. This
+            # keeps the fingertips inside the sweep at the top of the wave.
+            tuck = 4 * max(0, up) * (1-up)
+            rot("Shoulder.R", f, -2*lift, 15*lift, -4*lift)
+            rot("UpperArm.R", f, 12 - 83*up*up - 2*fan, 3 + 25.5*up - 4*fan - 13*tuck, 14 - 38*up - fan)
+            rot("Forearm.R", f, -29 - 55*bend + 9*fan - 20*tuck, -28*up + 3*fan + 14*tuck, 2 - 17*up - 10*fan + 9*tuck)
+            rot("Hand.R", f, 11 + 9*flick, 23*up - 4*tuck, 74*up - 9*flick)
 
     def anim_listen(rot, loc, end):
         # Catch a phrase, lean in on the supporting foot and acknowledge
@@ -1899,7 +2024,7 @@ def build_and_verify_animations(arm_obj, body_obj, outfit_lab, prop_clipboard):
             rot("Head", f, nod, tilt, -.85 * turn)
             rot("Shoulder.L", f, 0, .4 * tilt)
             rot("UpperArm.L", f, 4 + .55 * arm, -1, -10)
-            rot("UpperArm.R", f, 9 + .2 * arm, 1, 13 + 1.9 * arm)
+            rot("UpperArm.R", f, 9 + .2 * arm, 2, 13 + 1.9 * arm)
             rot("Forearm.L", f, -22 - .65 * arm, 4)
             rot("Forearm.R", f, -30 - 7.2 * arm, -3, 5 + .8 * arm)
             rot("Hand.L", f, 14, -3)

@@ -1,3 +1,12 @@
+## 2026-12-29 — B1-P3 · Volti, spalle e mani
+
+Base [PR #279, B1-P2](https://github.com/lallievi-cell/aurelia/pull/279), [Pages verificato per 147c4b1](https://github.com/lallievi-cell/aurelia/actions/runs/52617827453). [Prima e dopo](art/campus-staff/confronto-b1p3.webp) · [Filmato in studio](art/campus-staff/personale-b1p3.mp4) · [Misure e riproduzione](ROADMAP_GRAFICA.md#b1-p3--volti-spalle-e-mani).
+
+- **Da provare in partita.** Selezionare un dipendente e usare «Inquadra dipendente 3D». Osservare prima un incontro tra colleghi, poi un controllo con taccuino. Nel saluto la clavicola anticipa il gesto e il polso guida il palmo. Chi ha la destra impegnata dalla cassetta usa la sinistra. La mascherina lascia leggibili occhi e sopracciglia.
+- **File.** Generatore in `tools/blender/generate_staff_glb.py`, modello in `public/models/staff_character.glb`, controlli di espressione in `src/tycoon/art/staffFace.ts`, integrazione in `staffGlb`, `staffGlbConfig`, `staffSkin`, `staffIdentity` e `catalogPreviews`. Le riprese `scripts/crew-acting*.mjs` accompagnano i test del modello e il controllo Aurelia Starter Art. Nessun cambiamento a regole, percorsi, durata delle attività o salvataggi.
+- **Prove locali.** Superati 597 test. Le verifiche specifiche coprono anche i pollici, il saluto con la mano libera, le espressioni in pausa, la mascherina, i cambi di abito e il movimento ridotto. Il GLB di 649.480 byte rispetta il limite di 700.000. Con 120 persone, 361 chiamate di disegno nelle due configurazioni provate. Dopo il rilascio, due geometrie e tre texture come prima del carico.
+- **Seguito.** Passare a B2, Quarantena e Spedizioni. Sul telefono fisico restano da giudicare fluidità e leggibilità delle espressioni alla distanza di gioco. In B13 verificare mano, polsino e taccuino rispetto agli arredi, in particolare sui busti più larghi.
+
 ## 2026-12-29 — B1-P2 · Abiti, postura e tre andature
 
 Base [B1 e B1-P, PR #278](https://github.com/lallievi-cell/aurelia/pull/278), [Pages verificato per f9c70ab](https://github.com/lallievi-cell/aurelia/actions/runs/52608141381). [Confronto delle tenute](art/campus-staff/confronto-b1p2.webp) · [Tre persone con la stessa polo](art/campus-staff/personale-b1p2.mp4) · [Misure e riproduzione](ROADMAP_GRAFICA.md#b1-p2--abiti-postura-e-tre-andature).

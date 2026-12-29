@@ -26,6 +26,11 @@ export function staffTorso(id:string) {
  return TORSOS[pick(id,"build",TORSOS.length)]!;
 }
 
+const IRISES = ["#4B888C", "#956038", "#5784AA", "#917448", "#738F65"] as const;
+export function staffIris(id:string) {
+ return IRISES[pick(id,"iris",IRISES.length)]!;
+}
+
 const WALK_STYLES = ["brisk", "easy", "steady"] as const;
 export type WalkStyle = typeof WALK_STYLES[number];
 export function staffWalkStyle(id:string):WalkStyle {

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { staffFace } from "./staffFace.ts";
 import { walkPerformance } from "./staffPerformance.ts";
 import { staffWalkStyle, type WalkStyle } from "./staffIdentity.ts";
 import { assembleStaffSkin, staffMotion } from "./staffSkin.ts";
@@ -37,7 +38,7 @@ type Instance = {
   eyesBone: THREE.Object3D | null;
   gaze?: THREE.Bone;
   tails?: [THREE.Bone, THREE.Bone];
-  mouth: THREE.Bone | undefined;
+  face?: ReturnType<typeof staffFace>;
   skeleton: THREE.Skeleton;
   walkStyle: WalkStyle;
   stepLength: number;
@@ -106,7 +107,7 @@ export function loadStaffGlbTemplate(): Promise<LoadedTemplate | null> {
   if (sharedLoading) return sharedLoading;
   if (typeof window === "undefined") return Promise.resolve(null);
   const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? "/";
-  const url = `${base}models/staff_character.glb?v=b1p2`;
+  const url = `${base}models/staff_character.glb?v=b1p3`;
   const loader = new GLTFLoader();
   sharedLoading = loader
     .loadAsync(url)
@@ -155,6 +156,7 @@ export async function createStaffGlbPortraitAsset(spec: {
   });
 
   const skin = assembleStaffSkin(tpl.scene, vis, props, material);
+  if (vis.Staff_Head_Exposed) staffFace(skin.body.skeleton, props.face, !!vis.Acc_LabMask);
   const { clone } = skin;
   clone.name = `staff-glb-portrait-${spec.id}`;
   const mixer = new THREE.AnimationMixer(clone);
@@ -280,7 +282,7 @@ export class StaffGlbLayer {
       tails: vis.Outfit_LabCoat
         ? [body.skeleton.getBoneByName("HemL")!, body.skeleton.getBoneByName("HemR")!]
         : undefined,
-      mouth: body.skeleton.getBoneByName("Mouth"),
+      face: vis.Staff_Head_Exposed ? staffFace(body.skeleton, props.face, !!vis.Acc_LabMask) : undefined,
       poseHands: skin.poseHands,
       releaseSkin: skin.dispose,
       skeleton: body.skeleton,
@@ -305,7 +307,9 @@ export class StaffGlbLayer {
       inst.blinkTime = previous.blinkTime;
       inst.currentClip = previous.currentClip;
       if (previous.gaze) inst.gaze?.position.copy(previous.gaze.position);
-      if (previous.mouth) inst.mouth?.scale.copy(previous.mouth.scale);
+      if (inst.face && previous.face && inst.face.masked === previous.face.masked) {
+        inst.face.restore(previous.face);
+      }
       for (const [name, old] of previous.actions) {
         if (!old.isScheduled()) continue;
         const action = this.actionFor(inst, name);
@@ -435,10 +439,10 @@ export class StaffGlbLayer {
         p.x += ((reduced ? 0 : x) - p.x)*k;
         p.y += ((reduced ? 0 : y) - p.y)*k;
       }
-      if (inst.mouth && (dt > 0 || reduced || changed)) {
+      if (inst.face && (dt > 0 || reduced || changed)) {
         const speech = !reduced && choice.clip === "Talk"
           ? data.socialSpeech ?? Math.abs(Math.sin(next.time * 12)) : 0;
-        inst.mouth.scale.y = .2 + .8 * speech;
+        inst.face.pose(reduced ? "Idle" : choice.clip, next.time, speech, dt);
       }
       if (inst.eyesBone) {
         if (reduced) {
@@ -447,7 +451,8 @@ export class StaffGlbLayer {
           inst.blinkTime += dt;
           const period = 3.4 + agent.rig.seed * 1.8;
           const phase = inst.blinkTime % period;
-          const tiredSquint = data.expression === "tired" ? 0.68 : 1.0;
+          const tiredSquint = data.expression === "tired" || choice.clip === "Tired" ? .68 :
+            choice.clip === "Celebrate" ? .78 : 1;
           let blinkScale = tiredSquint;
           if (phase < 0.14) {
             const u = phase / 0.14;

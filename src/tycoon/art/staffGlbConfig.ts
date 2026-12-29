@@ -1,6 +1,6 @@
 import type { Role } from "../model.ts";
 import { defaultStaffAttire, type StaffAttire } from "./staffAttire.ts";
-import { staffIdentity, staffTorso, SKIN_PALETTE } from "./staffIdentity.ts";
+import { staffIdentity, staffIris, staffTorso, SKIN_PALETTE } from "./staffIdentity.ts";
 import { staffOutfit } from "./staffWardrobe.ts";
 
 export type StaffGlbClipName =
@@ -74,7 +74,7 @@ const ROLE_PALETTE: Record<
   },
 };
 
-const CHEEK_TONES = ["#DC9180","#D77E6B","#C56F59","#B15F47","#9D513F","#834333","#6A352B","#502925"] as const;
+const CHEEK_TONES = ["#E59D8D","#D98977","#CF846E","#B96A55","#9D5748","#874638","#703C31","#512C25"] as const;
 const CAMPUS_COATS = ["#2F7D9C", "#449474", "#C4783A", "#865CA6"] as const;
 const CAMPUS_TROUSERS = ["#35434D", "#3F514B", "#42445C", "#57483F"] as const;
 const CAMPUS_SHOES = ["#4A3E36", "#33474B", "#5E483A", "#293A42"] as const;
@@ -135,10 +135,10 @@ export function staffGlbPalette(
     "#EFECE1", // 7 shoe_sole
     accent, // 8 accent (tie/cuff/badge)
     "#FCFBF8", // 9 eye_white
-    "#1D303C", // 10 eye_iris
+    staffIris(id), // 10 eye_iris
     "#FFFFFF", // 11 eye_glint
     identity.hairColor, // 12 brow
-    "#9F4840", // 13 mouth
+    "#803442", // 13 mouth
     gmp ? "#122F49" : "#263742", // 14 dark_metal (glasses/buttons/visor/briefcase/watch)
     "#F6F2E8", // 15 paper_prop (mask loops/pleats/clipboard/badge card)
   ];
@@ -167,7 +167,7 @@ export function staffGlbProportions(id: string, name = "") {
           ? 1.04
           : 0.98;
   const headScaleZ = identity.face === "oval" ? 1.03 : 1.0;
-  return { bodyScaleX, bodyScaleZ, headScaleX, headScaleZ, torso: staffTorso(id) };
+  return { bodyScaleX, bodyScaleZ, headScaleX, headScaleZ, torso: staffTorso(id), face: identity.face };
 }
 
 export function staffGlbVisibility(

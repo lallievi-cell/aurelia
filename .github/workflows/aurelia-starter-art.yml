@@ -48,6 +48,8 @@ jobs:
         run: node scripts/crew-studio.mjs test-results/aurelia-model-gallery/staff
       - name: Check walking styles and 120 staff changing uniforms
         run: node scripts/crew-personality.mjs test-results/aurelia-model-gallery/personality
+      - name: Check facial cues, greetings and hand-held props in close-up
+        run: node scripts/crew-acting.mjs test-results/aurelia-model-gallery/acting
       - name: Render model gallery and capture state evidence
         run: |
           mkdir -p test-results/aurelia-model-gallery
