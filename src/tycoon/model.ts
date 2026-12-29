@@ -5304,6 +5304,12 @@ export function startProgram(g: Game, indication: string, modality: Modality = "
   return next;
 }
 
+export function reviewDuration(g:Game,baseWeeks:number){
+    const staffed = g.staff.some((s) => s.role === "regulatory" && !s.course && s.roomId);
+    const cut = (staffed ? 2 : 0) + (itemLevel(g, "dossier") >= 2 ? 2 : 0) + (hasMastery(g, "affari") ? 1 : 0);
+    return Math.max(3, baseWeeks - cut);
+}
+
 export function advanceProgram(g: Game, id: string, authorityId?: string) {
   const next = structuredClone(g) as Game;
   heal(next);
@@ -5323,9 +5329,7 @@ export function advanceProgram(g: Game, id: string, authorityId?: string) {
     program.waiting = false;
     program.progress = 0;
     program.authority = authority.name;
-    const staffed = next.staff.some((s) => s.role === "regulatory" && !s.course && s.roomId);
-    const cut = (staffed ? 2 : 0) + (itemLevel(next, "dossier") >= 2 ? 2 : 0) + (hasMastery(next, "affari") ? 1 : 0);
-    program.reviewLeft = Math.max(3, authority.weeks - cut);
+    program.reviewLeft = reviewDuration(next,authority.weeks);
     pushLog(next, `${program.code} è da ${authority.name}.`, "info");
     return next;
   }
@@ -5423,11 +5427,18 @@ function shareCap(g: Game) {
   if (!hasTech(g, "lancio")) return 34;
   return hasMastery(g, "lancio") ? 54 : 48;
 }
+export function productDemandAt(g:Game,product:Product,price:number){
+  return estimateWeeklyDemand({
+    playerShare:g.playerShare, marketDemand:demandOf(g), price, profile:product.profile,
+    pandemicBoost:!!g.mod?.label.includes("Pandemia")&&product.indication==="Respiratorio",
+  });
+}
+export function listPrice(price:number){return clamp(Math.round(price),70,160);}
 export function setPrice(g: Game, id: string, price: number) {
   const next = structuredClone(g) as Game;
   const product = next.products.find((p) => p.id === id);
   if (!product) return g;
-  product.price = clamp(Math.round(price), 70, 160);
+  product.price = listPrice(price);
   return next;
 }
 export function setProductProductionMode(g: Game, productId: string, mode: ProductProductionMode): Game {
@@ -5580,13 +5591,7 @@ function commerce(g: Game) {
         ? BALANCE.productDev.nicheRevenueMul
         : 1;
     const grossRevenue = Math.round(g.playerShare * demandOf(g) * (product.price / 100) * 1100 * ship * serialOk * pandemic * profileRevMul);
-    const weeklyDemand = estimateWeeklyDemand({
-      playerShare: g.playerShare,
-      marketDemand: demandOf(g),
-      price: product.price,
-      profile: product.profile,
-      pandemicBoost: isPandemic,
-    });
+    const weeklyDemand = productDemandAt(g,product,product.price);
     product.weeklyDemand = weeklyDemand;
     const mode: ProductProductionMode = product.productionMode === "outsource" ? "outsource" : "inhouse";
     const sale = calculateProductSale({
@@ -6209,23 +6214,24 @@ export function acquireRival(g: Game, rivalId: string): Game | string {
   return next;
 }
 
+export const FORMULATION={cash:75_000,science:3,weeks:120,increase:10,maxPrice:180} as const;
+export function formulationPrice(price:number){return clamp(price+FORMULATION.increase,70,FORMULATION.maxPrice);}
 export function extendPatent(g: Game, productId: string): Game | string {
   const next = structuredClone(g) as Game;
   heal(next);
   const product = next.products.find((p) => p.id === productId);
   if (!product) return "Farmaco non trovato.";
-  const cost = 75_000;
-  const sciCost = 3;
+  const {cash:cost,science:sciCost}=FORMULATION;
 
   if (next.cash < cost) return `Servono ${euro(cost)} per i trial della nuova formulazione.`;
   if (next.science < sciCost) return `Servono almeno ${sciCost} punti scienza per la nuova formulazione.`;
 
   postCash(next, "research", -(cost));
   next.science -= sciCost;
-  product.patentLeft = (product.patentLeft ?? 0) + 120;
-  product.price = clamp(product.price + 10, 70, 180);
+  product.patentLeft = (product.patentLeft ?? 0) + FORMULATION.weeks;
+  product.price = formulationPrice(product.price);
 
-  pushLog(next, `Nuova formulazione registrata per ${product.code}: brevetto esteso di 120 settimane (+10 € al pezzo)!`, "good");
+  pushLog(next, `Nuova formulazione registrata per ${product.code}: brevetto esteso di ${FORMULATION.weeks} settimane, prezzo ${euro(product.price)}.`, "good");
   addFloating(`Brevetto +120 sett.`, "gold", 1, 1);
   return next;
 }

@@ -516,11 +516,12 @@ export function ResearchOutcomeDeck({
   );
 }
 export function ArchivedResearchProgram({
+  market,
   game,
   program,
   outcome,
   apply,
-}: Action & { program: Program; outcome?: ResearchOutcome }) {
+}: Action & { market:(id:string)=>void;program: Program; outcome?: ResearchOutcome }) {
   const product = game.products.find((p) => p.code === program.code);
   return (
     <section className="lab-command" data-testid="research-archived-dossier" data-stage={program.stage}>
@@ -540,19 +541,23 @@ export function ArchivedResearchProgram({
           <p>Diritti di sviluppo ceduti.</p>
         ) : null}
       </div>
+      {product&&<button className="lab-gold" data-testid={"visit-market-"+product.id} type="button" onClick={()=>market(product.id)}>
+        <CampusBadge name="finance"/> Mercato · Regola prezzo <ChevronRight size={17}/>
+      </button>}
       {product && <ProductSupplyCard game={game} product={product} apply={apply} />}
     </section>
   );
 }
 
 export function ResearchArchive({
+  market,
   game,
   apply,
   programs,
   onProject,
   filter,
   setFilter,
-}: Action & { programs: Program[]; onProject?: (id: string) => void; filter?: Stage; setFilter?: (stage?: Stage) => void }) {
+}: Action & { market:(id:string)=>void;programs: Program[]; onProject?: (id: string) => void; filter?: Stage; setFilter?: (stage?: Stage) => void }) {
   const stages = Array.from(new Set(programs.map((p) => p.stage)));
   const selected = filter && stages.includes(filter) ? filter : undefined;
   return (
@@ -585,7 +590,7 @@ export function ResearchArchive({
           if (!onProject)
             return (
               <div key={p.id} data-program-id={p.id} tabIndex={-1}>
-                <ArchivedResearchProgram game={game} program={p} apply={apply} />
+                <ArchivedResearchProgram market={market} game={game} program={p} apply={apply} />
               </div>
             );
           const product = game.products.find((d) => d.code === p.code);

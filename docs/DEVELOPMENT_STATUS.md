@@ -1,3 +1,13 @@
+## 2026-12-29 — UI5.4 · Gestione, trial e mercato
+
+Base 923ac4d. [UI5.3 #265 pubblicata con successo](https://github.com/lallievi-cell/aurelia/actions/runs/52418842193). [PR ui/decisioni-mercato](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Fdecisioni-mercato). Prima del prossimo intervento verificare Pages sul commit di merge.
+
+- [Gestione e trial](art/campus-staff/ricerca-decisioni.webp) · [Percorso commerciale](art/campus-staff/ricerca-mercato.webp) · [Roadmap e prove](ROADMAP_INTERFACCIA.md#ui54--gestione-trial-e-mercato).
+- In src/components/atelier/ResearchDecisions.tsx e researchDecisions.css la scelta clinica confronta le conseguenze prima dei premi. Il dossier distingue selezione e invio dell'autorità. In src/components/AureliaGame.tsx le azioni esplicite riposizionano la vista sul programma. Il percorso Mercato usa un ID del prodotto in apertura e un ID programma al ritorno. In ResearchLabs.tsx, ProductSupplyCard.tsx e FinanceView.tsx i due accessi restano disponibili anche a chi rientra da una partita salvata.
+- src/tycoon/model.ts condivide durata, domanda, limiti di prezzo e valori della formulazione con la UI. In src/tycoon/engine/researchDossier.ts e researchStrategy.ts il totale include il riordino. Nessuna nuova regola di simulazione, dipendenza o migrazione. Un premio a obiettivo raggiunto può cambiare il saldo effettivo dopo la scelta.
+- 525 test in sei file, tre casi nuovi in scripts/aurelia-engine.test.mjs. Verificati 99 tipi e 136 varianti di ingombri, TypeScript, build dev e bundle Pages. In Chromium provati 320×680, 390×844, 667×375 e 1366×768. scripts/lab-journey.mjs copre anche due laboratori in simulazione, trial, confronto autorità con FDA bloccata, invio EMA, lancio, terzista, modifica del prezzo, ritorno e ricaricamento. Verificato il ritorno in Gestione dall'albero con scripts/study-journey.mjs. Corrette le etichette sovrapposte dei programmi nella stessa fase. Le prove locali aggiuntive non modificano i controlli CI.
+- Restano da provare su dispositivo fisico tastiera, rotazione e gesti. Le prove partono da stati preparati e non sostituiscono una campagna completa. Prossimo sviluppo proposto UI6.1, guida e primo lotto con notifiche e ripresa. Modelli 3D ancora in pausa.
+
 ## 2026-12-29 — UI5.3 · Laboratori, coda e risultati della ricerca
 
 Base 3ea683a. [UI5.2 #264, Pages](https://github.com/lallievi-cell/aurelia/actions/runs/52416329105). [PR ui/laboratori-coda](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Flaboratori-coda). Verificare il deploy del nuovo merge prima di proseguire.

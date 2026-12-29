@@ -1,7 +1,7 @@
 import {CampusBadge} from "./atelier/CampusBadge";
 import {deliverySummary} from "@/tycoon/engine/contractJourney";
 import {RescueButton} from "./atelier/CampusDistress";
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo, useRef, useLayoutEffect } from "react";
 import {FinancialHistory,ProfitabilityPanel,WeekReport} from "./atelier/FinanceRecords";
 import {
   ArrowDownRight,
@@ -46,6 +46,8 @@ import { financeOverview,financeDashboard } from "@/tycoon/engine/financeOvervie
 import { debtPreview,equityPreview } from "@/tycoon/engine/financeCapital";
 
 interface FinanceViewProps {
+  productId:string|null;
+  onStudy:(id:string)=>void;
   onDeliveries:()=>void;
   onOrders:()=>void;
   onOffer:(id:string)=>void;
@@ -81,12 +83,18 @@ function DebtPlanner({game,apply}:{game:Game;apply:(g:Game|string)=>void}){
  const p=debtPreview(game,mode,Number(amount));
  return <section className="aurelia-finance-history-panel" data-testid="finance-debt-planner"><h3>Simula un movimento</h3><div className="aurelia-finance-chart-switch" role="group" aria-label="Tipo di movimento">{(["borrow","repay"] as const).map(m=><button type="button" key={m} aria-pressed={mode===m} onClick={()=>setMode(m)}>{m==="borrow"?"Prestito":"Rimborso"}</button>)}</div><div className="aurelia-finance-chart-detail"><label htmlFor="debt-amount">Importo in euro</label><input id="debt-amount" type="number" min="1" step="1" value={amount} onChange={e=>setAmount(e.target.value)} className="min-h-11 rounded-lg border border-line bg-card p-2"/><dl><div><dt>Importo effettivo</dt><dd>{euro(p.actual)}</dd></div><div><dt>Cassa dopo il movimento</dt><dd>{euro(p.cashAfter)}</dd></div><div><dt>Debito residuo</dt><dd>{euro(p.debtAfter)}</dd></div><div><dt>Interessi stimati / sett.</dt><dd>{euro(p.interestBefore)} → {euro(p.interestAfter)}</dd></div></dl><small>Stima al tasso attuale, soggetto a variazioni del rating.</small>{p.gate&&<p className="text-amber">{p.gate}</p>}<button type="button" disabled={!!p.gate} className="min-h-11 rounded-full bg-ink text-card disabled:opacity-40" onClick={()=>{soundCash();apply(mode==="borrow"?borrowMoney(game,p.actual):repayMoney(game,p.actual));}}>Conferma {mode==="borrow"?"prestito":"rimborso"}</button></div></section>;
 }
-export function FinanceView({ game, apply, reset, onDeliveries, onOrders, onOffer }: FinanceViewProps) {
+export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries, onOrders, onOffer }: FinanceViewProps) {
   const receipt=deliverySummary(game);
-  const [subTab, setSubTab] = useState<SubTab>("pnl");
+  const [subTab, setSubTab] = useState<SubTab>(productId?"mna":"pnl");
   const [advanced,setAdvanced]=useState(false);
   const workspace=useRef<HTMLDivElement>(null);
   const jump=(id:string)=>{const target=workspace.current?.querySelector<HTMLElement>(`[data-testid="${id}"]`);target?.scrollIntoView({block:"start",behavior:"instant"});};
+  useLayoutEffect(()=>{
+    if(!productId||subTab!=="mna")return;
+    const target=Array.from(workspace.current?.querySelectorAll<HTMLElement>("[data-market-id]")??[]).find(e=>e.dataset.marketId===productId);
+    target?.scrollIntoView({block:"start",behavior:"instant"});
+    target?.focus({preventScroll:true});
+  },[productId,subTab]);
   const [achFilter, setAchFilter] = useState<Achievement["category"] | "tutti">("tutti");
 
   // Valuation & Corporate Rank
@@ -427,8 +435,8 @@ export function FinanceView({ game, apply, reset, onDeliveries, onOrders, onOffe
       {subTab === "mna" && (
         <div className="book-extra grid gap-3" data-testid="finance-mna">
           {/* Products & Pricing */}
-          <div className="rounded-2xl border border-line bg-card p-4">
-            <h3 className="font-display text-lg text-ink mb-1">I tuoi farmaci</h3>
+          <div className="rd-market">
+            <h3>I tuoi farmaci</h3>
             <p className="text-xs text-mist mb-3">
               Modifica il prezzo dei tuoi farmaci per bilanciare margine e volume di mercato.
               I brevetti proteggono i tuoi ricavi: alla scadenza entrano i generici concorrenti.
@@ -445,6 +453,7 @@ export function FinanceView({ game, apply, reset, onDeliveries, onOrders, onOffe
                     game={game}
                     product={product}
                     apply={apply}
+                    onStudy={onStudy}
                     showPricing
                   />
                 ))}

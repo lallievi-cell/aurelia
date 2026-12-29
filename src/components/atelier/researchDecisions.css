@@ -1,0 +1,452 @@
+/* UI5.4 • Decisions shared by the pipeline, planning and market views. */
+.campus-hud.aurelia-shell {
+  & .lab-gold .campus-badge {
+    width: 28px;
+    height: 28px;
+  }
+  & :is(.rd-orders, .rd-route, .rd-decision, .rd-market, .rd-license) {
+    color: #113d60;
+    font: 780 14px/1.23 var(--game-type);
+    min-width: 0;
+    overflow-wrap: anywhere;
+    & :is(small, p) {
+      font: 730 13px/1.25 var(--game-type);
+      margin: 0;
+      color: #365a73;
+    }
+    & small {
+      display: block;
+      font-size: 12px;
+    }
+    & :is(button, summary) {
+      font: 950 14px/1.16 var(--game-type);
+      min-height: 44px;
+      min-width: 0;
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+    & :is(button, summary):focus-visible {
+      outline: 3px solid #f39a31;
+      outline-offset: 1px;
+    }
+    & button:active:not(:disabled) {
+      transform: translateY(2px);
+    }
+    & button:disabled {
+      cursor: default;
+    }
+  }
+  & .rd-orders {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+    gap: 7px;
+  }
+  & .rd-orders button,
+  & .rd-authorities button,
+  & .rd-market button,
+  & .rd-license summary {
+    border: 1px solid #83b6cf;
+    border-radius: 15px;
+    box-shadow:
+      0 3px #79a8c1,
+      inset 0 2px #fff9;
+    display: flex;
+    align-items: center;
+    text-align: left;
+    gap: 7px;
+    background: linear-gradient(white, #dbf1ff);
+    padding: 7px;
+    color: #143f5d;
+  }
+  & .rd-orders button > span:nth-child(2) {
+    flex: 1;
+  }
+  & .rd-orders button .aurelia-research-program-art {
+    border-radius: 11px;
+    width: 46px;
+    height: 46px;
+  }
+  & .rd-orders button[data-action="true"],
+  & .rd-market button[aria-pressed="true"],
+  & .rd-market .rd-license button:not(:disabled),
+  & .aurelia-program .rd-decision button.rd-go:not(:disabled) {
+    background: var(--button);
+    border: 1px solid #d99027;
+    color: #532d07;
+    box-shadow:
+      0 3px #b66818,
+      inset 0 2px #fff9;
+    & small {
+      color: #623709;
+    }
+  }
+  & .rd-route {
+    display: grid;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  & .rd-route ol {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  & .rd-route li {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    font-size: 11px;
+    font-weight: 950;
+    letter-spacing: -0.25px;
+    border-radius: 6px;
+    background: #d9ecf7;
+    padding: 5px 0;
+  }
+  & .rd-route li[data-done="true"] {
+    background: #c2f1e2;
+    color: #035848;
+  }
+  & .rd-route li[aria-current] {
+    background: var(--board);
+    color: white;
+  }
+  & .rd-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+  }
+  & .rd-bar progress {
+    accent-color: #09a689;
+    flex: 1;
+    min-width: 0;
+    height: 12px;
+  }
+  & .rd-bar progress {
+    appearance: none;
+    overflow: hidden;
+    border-radius: 10px;
+    height: 9px;
+  }
+  & .rd-bar progress::-webkit-progress-bar {
+    background: #bddeed;
+  }
+  & .rd-bar progress::-webkit-progress-value {
+    background: linear-gradient(#49d5aa, #078770);
+    border-radius: 8px;
+  }
+  & .rd-route li svg {
+    width: 11px;
+  }
+  & .rd-decision p.rd-prepare {
+    border-radius: 11px;
+    background: #fff0ce;
+    color: #764010;
+    padding: 6px;
+  }
+  & .rd-decision,
+  & .rd-authorities {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  & .rd-next {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  & .rd-next .aurelia-research-station-art {
+    width: 58px;
+    height: 58px;
+    border-radius: 14px;
+    flex: none;
+    border-color: #579cbd;
+  }
+  & .rd-next strong {
+    display: block;
+    font: 1000 17px/1.12 var(--game-type);
+  }
+  & .rd-risk {
+    margin-left: auto;
+    background: #ffe8cf;
+    color: #8e3915;
+    border-radius: 12px;
+    padding: 7px;
+    text-align: center;
+  }
+  & .rd-risk small {
+    color: #8e3915;
+  }
+  & .rd-outlay {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  & .rd-outlay span {
+    flex: 1 1 105px;
+    background: #dff7f2;
+    border-radius: 11px;
+    padding: 7px;
+    font-size: 12px;
+    color: #165348;
+  }
+  & .rd-outlay span + span {
+    background: #ffefd9;
+    color: #794313;
+  }
+  & .rd-outlay b {
+    display: block;
+    font-size: 14px;
+  }
+  & .rd-authorities button {
+    justify-content: space-between;
+    margin: 0;
+  }
+  & .rd-authorities button > span + span {
+    flex: none;
+    text-align: right;
+  }
+  & .rd-authorities button svg {
+    display: inline;
+  }
+  & .rd-authorities button[aria-pressed="true"] {
+    background: var(--board);
+    color: #fff;
+    border-color: #328fbc;
+    box-shadow: 0 3px #092742;
+  }
+  & .rd-authorities button[aria-pressed="true"] small {
+    color: #d1f6ff;
+  }
+  & .rd-authorities button:disabled,
+  & .rd-market button:disabled {
+    background: #edf1f1;
+    opacity: 1;
+    color: #596c7a;
+    box-shadow: none;
+  }
+  & .rd-license {
+    margin: 8px 0 2px;
+  }
+  & .rd-license summary {
+    justify-content: space-between;
+    list-style: none;
+  }
+  & .rd-license summary::-webkit-details-marker {
+    display: none;
+  }
+  & .rd-license[open] summary {
+    margin-bottom: 8px;
+  }
+  & .rd-license button,
+  & .rd-go {
+    width: 100%;
+    margin: 4px 0;
+    justify-content: center;
+    text-align: center;
+  }
+  & .aurelia-research-workbench[data-view="planning"] {
+    & .aurelia-science-shortcuts {
+      display: flex;
+      flex-wrap: wrap;
+    }
+    & .aurelia-science-shortcuts button {
+      flex: 1 1 62px;
+      padding: 4px;
+      font-size: 12px;
+    }
+    & .aurelia-research-summary {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    & .aurelia-research-summary > div {
+      text-align: center;
+      padding: 6px 1px;
+    }
+    & .aurelia-research-summary small {
+      font-size: 11px;
+    }
+    & :is(.aurelia-research-status, .aurelia-pipeline-board, .aurelia-strategy-panel, .aurelia-strategy-project) {
+      border-radius: 17px;
+      border: 1px solid #8abbd6;
+      background: linear-gradient(135deg, #fff, #e2f5ff);
+      padding: 9px;
+      box-shadow: 0 2px #779dbc;
+      color: #164569;
+    }
+    & .aurelia-research-status {
+      background: var(--board);
+      color: white;
+    }
+    & .aurelia-research-status strong {
+      color: #fff1b7;
+    }
+    & .aurelia-research-status :is(span, small) {
+      color: #e0f6ff;
+    }
+    & :is(.aurelia-strategy-panel, .aurelia-pipeline-board) summary {
+      min-height: 44px;
+      color: #144766;
+      font: 950 15px var(--game-type);
+    }
+    & :is(.aurelia-strategy-panel, .aurelia-pipeline-board) button {
+      font: 950 13px/1.1 var(--game-type);
+      min-height: 44px;
+      border-radius: 12px;
+      background: #fff;
+      border: 1px solid #89bad4;
+      box-shadow: 0 2px #96bad0;
+      color: #163f62;
+    }
+    & .aurelia-pipeline-groups {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+    & .aurelia-pipeline-group {
+      background: #d2edfb;
+      border: 0;
+      border-radius: 14px;
+      min-width: 0;
+    }
+    & .aurelia-pipeline-group header {
+      color: #134766;
+    }
+    & .aurelia-pipeline-stages {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 92px), 1fr));
+    }
+    & .aurelia-pipeline-stages button {
+      padding: 5px 3px;
+      grid-template-columns: 1fr;
+      text-align: center;
+      gap: 2px;
+    }
+    & .aurelia-pipeline-stages button:has(small) {
+      background: #caf8ea;
+      border-color: #4bc3a1;
+    }
+    & .aurelia-pipeline-board button[aria-pressed="true"] {
+      background: var(--board);
+      color: white;
+    }
+    & .aurelia-strategy-options > section {
+      border-radius: 12px;
+      background: #daf7ef;
+      border-color: #95d3c8;
+    }
+    & .aurelia-strategy-options > section[data-blocked="true"] {
+      background: #fff1d7;
+      border-color: #e8bc69;
+    }
+  }
+  & .rd-market {
+    padding: 0 2px 6px;
+  }
+  & .rd-market h3 {
+    font: 1000 21px var(--game-type);
+  }
+  & .rd-market article {
+    scroll-margin-top: 4px;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    border-radius: 19px;
+    border: 2px solid #8ebed3;
+    box-shadow: 0 3px #74a8c4;
+    background: linear-gradient(145deg, #fff, #effaff);
+    padding: 9px;
+  }
+  & .rd-market article:focus {
+    outline: none;
+    border-color: #23937b;
+  }
+  & .rd-retail {
+    display: grid;
+    gap: 8px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & .rd-retail-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    justify-content: space-between;
+  }
+  & .rd-retail-title strong {
+    font: 1000 16px/1.15 var(--game-type);
+  }
+  & .rd-retail-title button {
+    flex: none;
+  }
+  & .rd-prices {
+    display: grid;
+    gap: 5px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  & .rd-prices :is(button, div) {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 3px;
+    text-align: center;
+    padding: 6px 2px;
+  }
+  & .rd-prices div {
+    background: var(--board);
+    color: #fff;
+    border-radius: 14px;
+  }
+  & .rd-prices div small {
+    color: #e2ffff;
+  }
+  & .rd-prices strong {
+    font: 1000 19px/1.14 var(--game-type);
+  }
+  & .rd-market .rd-license {
+    margin-top: 0;
+  }
+  & .rd-market .rd-license summary:after {
+    content: "＋";
+  }
+  & .rd-market .rd-license[open] summary:after {
+    content: "−";
+  }
+  & .rd-market :is(.grid-cols-2, .grid-cols-3) > * {
+    min-width: 0;
+    text-align: center;
+    justify-content: center;
+    padding: 5px 2px;
+  }
+  & .rd-market .grid-cols-3 small {
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 12px;
+  }
+  & .rd-market .grid-cols-3 strong {
+    white-space: normal;
+  }
+}
+
+/* Two studies in the same column must keep their whole tap area, even with a long queue label. */
+.campus-hud.aurelia-shell .aurelia-research-workbench .aurelia-research-station-tokens {
+  grid-auto-rows: max-content;
+  & button {
+    min-height: 44px;
+    padding: 4px;
+    gap: 4px;
+  }
+  & .aurelia-research-program-art {
+    width: 32px;
+    height: 32px;
+  }
+}
+@media(min-height: 521px) {
+  .campus-hud.aurelia-shell .aurelia-research-workbench .aurelia-research-station:has(.aurelia-research-station-tokens button + button) .aurelia-research-station-art {
+    width: clamp(42px, 100cqh - 232px, 78px);
+    height: auto;
+    aspect-ratio: 1;
+  }
+}
+.campus-hud.aurelia-shell .aurelia-research-station-tokens:has(button + button) button > div {
+  gap: 1px;
+  line-height: 1.1;
+}

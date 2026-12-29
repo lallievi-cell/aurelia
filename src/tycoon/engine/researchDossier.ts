@@ -1,4 +1,4 @@
-import {AUTHORITIES,NEXT_STAGE,capOf,hasGear,hasTech,labPace,licenseValue,matPrice,researchCost,researchGate,trialRisk,type Game,type Program} from "@/tycoon/model";
+import {reviewDuration,AUTHORITIES,NEXT_STAGE,capOf,hasGear,hasTech,labPace,licenseValue,matPrice,researchCost,researchGate,trialRisk,type Game,type Program} from "@/tycoon/model";
 /** Preview command constraints without executing a command or consuming RNG. */
 export function projectAdvanceGate(g:Game,p:Program){
  const gate=researchGate(g,p);
@@ -18,6 +18,9 @@ export function researchDossier(g:Game,p:Program){
  const pushBlock=canPush?(pace.speed<=0?pace.text:g.science<4?"Servono 4 punti conoscenza.":null):null;
  const canLicense=p.patented&&!["failed","launched","licensed","approved"].includes(p.stage);
  const licenseBlock=canLicense&&!hasTech(g,"licenze")?"Sblocca la tecnologia Licensing.":null;
- const authorities=AUTHORITIES.map(a=>({...a,block:gate??(a.id==="fda"&&!hasGear(g,"serial")?"La FDA chiede la serializzazione.":null)}));
- return {pace,step,cost,risk,gate,requiresVials,missing,vialCost,canPush,pushBlock,canLicense,licenseBlock,licensePayment:canLicense?licenseValue(p,g):null,authorities};
+ const authorities=AUTHORITIES.map(a=>({...a,duration:reviewDuration(g,a.weeks),block:gate??(a.id==="fda"&&!hasGear(g,"serial")?"La FDA chiede la serializzazione.":null)}));
+ const total=cost+vialCost;
+ const cashAfterSuccess=g.cash-total;
+ const cashAfterFailure=risk>0?g.cash-Math.round(cost*.35)-vialCost:null;
+ return {pace,step,cost,risk,gate,total,cashAfterSuccess,cashAfterFailure,requiresVials,missing,vialCost,canPush,pushBlock,canLicense,licenseBlock,licensePayment:canLicense?licenseValue(p,g):null,authorities};
 }

@@ -456,9 +456,28 @@ node scripts/lab-journey.mjs test-results/labs/empty 1366 empty
 node scripts/lab-journey.mjs test-results/labs/tech 390 tech
 ```
 
-### UI5.4 · Prossima verifica proposta
+### UI5.4 · Gestione, trial e mercato
 
-Completare il percorso da Gestione alle fasi cliniche e alla commercializzazione. Estendere la prova di lancio al cambio di prezzo da Mercato e al ritorno nel dossier dopo il caricamento della partita. Provare due laboratori con velocità diverse e un cambio di priorità durante una simulazione attiva. Su telefono fisico restano da verificare inerzia, pizzico, tastiera e rotazione prima di chiudere UI5. Poi UI6 su guida, decisioni e notifiche.
+[Gestione, decisione e autorità](art/campus-staff/ricerca-decisioni.webp) · [Lancio, prezzo e ricaricamento](art/campus-staff/ricerca-mercato.webp)
+
+- Gestione apre direttamente il dossier selezionato, anche quando il programma era fuori filtro. Nel percorso completo le 11 fasi restano selezionabili. Dentro il dossier la striscia compatta raggruppa le fasi in cinque tappe. Dopo una decisione esplicita si torna allo stato del programma. Un esito arrivato da solo non deve spostare la lettura.
+- La decisione mostra importo complessivo, eventuale riordino automatico, rischio e saldi alternativi prima dei premi. Se necessario, distingue il reparto da preparare dopo il pagamento dai requisiti che impediscono il passaggio. Per la cessione si apre prima il riepilogo. Scegliere l'autorità mostra la durata effettiva. Solo l'invio addebita il costo.
+- Dal dossier in commercio si passa al prodotto corrispondente in Bilancio → Mercato. Confrontare la domanda a prezzo diverso, cambiare prezzo, tornare con Dossier e verificare la persistenza del prezzo ricaricando la partita e riaprendo l'archivio. Le alternative mantengono costanti quota e mercato. La domanda registrata è l'ultimo dato del gioco, distinto dalle stime. La nuova formulazione mostra costo ed effetto sul brevetto prima della conferma.
+- Nessun nuovo dato persistente o variazione al bilanciamento. Il passaggio tra viste usa ID temporanei, la corrispondenza prodotto-programma usa il codice salvato. Il normale listino è limitato a 70–160 €. Un prezzo sopra 160 € ottenuto con la formulazione mantiene il suo valore finché non viene modificato. Il pulsante di riduzione mostra il prezzo risultante.
+
+Sul bundle locale con AURELIA_TEST_URL impostato come in UI5.3, eseguire le prove seguenti. I casi usano stati di gioco preparati. Il caso parallel cambia priorità a simulazione attiva e verifica la ripresa a due velocità diverse.
+
+```sh
+node scripts/lab-journey.mjs test-results/decisioni/trial 320 trial
+node scripts/lab-journey.mjs test-results/decisioni/filtri 390 filters
+node scripts/lab-journey.mjs test-results/decisioni/autorita 390 agency
+node scripts/lab-journey.mjs test-results/decisioni/orizzontale 667 agency
+node scripts/lab-journey.mjs test-results/decisioni/mercato 320 dossier
+node scripts/lab-journey.mjs test-results/decisioni/due-lab 1366 parallel
+node scripts/study-journey.mjs test-results/decisioni/rientro 390 planning
+```
+
+Per la verifica finale di UI5 restano gesti, tastiera, rotazione e scorrimento su telefono fisico. Prossimo lavoro di sviluppo proposto UI6.1 sulla prima partita e sulla guida contestuale. Partire da un nuovo salvataggio, seguire il primo lotto e verificare le interruzioni con una scheda aperta.
 
 ## Interventi successivi proposti
 

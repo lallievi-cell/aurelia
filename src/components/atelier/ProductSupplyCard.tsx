@@ -1,5 +1,9 @@
 import {
   TARGET_STOCK_PRESETS,
+  FORMULATION,
+  formulationPrice,
+  listPrice,
+  productDemandAt,
   euro,
   productSupplyOverview,
   setPrice,
@@ -16,12 +20,15 @@ export function ProductSupplyCard({
   product,
   apply,
   showPricing = false,
+  onStudy,
 }: {
   game: Game;
   product: Product;
   apply: (next: Game | string) => void;
   showPricing?: boolean;
+  onStudy?: (id: string) => void;
 }) {
+  const program = showPricing ? game.pipeline.find((p) => p.code === product.code && p.stage === "launched") : null;
   const info = productSupplyOverview(game, product.id);
   const pct = info.targetStock > 0 ? Math.min(100, Math.round((info.stock / info.targetStock) * 100)) : 0;
   const statusTone =
@@ -53,7 +60,88 @@ export function ProductSupplyCard({
     <article
       className="grid gap-2.5 rounded-xl border border-line/80 bg-paper/70 p-3 text-sm"
       data-testid={"product-supply-card-" + product.id}
+      data-market-id={showPricing ? product.id : undefined}
+      tabIndex={showPricing ? -1 : undefined}
     >
+      {showPricing && (
+        <section className="rd-retail" aria-label={"Prezzo " + product.code}>
+          <div className="rd-retail-title">
+            <div>
+              <small>Mercato</small>
+              <strong>
+                {product.code} · {product.indication}
+              </strong>
+            </div>
+            {program && onStudy && (
+              <button type="button" data-testid={"back-to-study-" + product.id} onClick={() => onStudy(program.id)}>
+                ‹ Dossier
+              </button>
+            )}
+          </div>
+          <div className="rd-prices">
+            {([-5, 0, 5] as const).map((delta) => {
+              const price = delta ? listPrice(product.price + delta) : product.price;
+              const demand = productDemandAt(game, product, price);
+              if (!delta)
+                return (
+                  <div key={delta} aria-live="polite">
+                    <small>Prezzo</small>
+                    <strong>{euro(price)}</strong>
+                    <small>{demand} u/sett.</small>
+                  </div>
+                );
+              const possible = delta > 0 ? price > product.price : price < product.price;
+              return (
+                <button
+                  type="button"
+                  key={delta}
+                  data-testid={(delta > 0 ? "raise-" : "lower-") + product.id}
+                  disabled={!possible}
+                  onClick={() => {
+                    soundClick();
+                    apply(setPrice(game, product.id, price));
+                  }}
+                >
+                  {possible ? (
+                    <>
+                      <small>{delta > 0 ? "Alza a" : "Riduci a"}</small>
+                      <strong>{euro(price)}</strong>
+                      <small>{demand} u/sett.</small>
+                    </>
+                  ) : delta > 0 ? (
+                    "Massimo"
+                  ) : (
+                    "Minimo"
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          <p>Domanda stimata a parità di mercato. Le vendite dipendono anche dalle scorte e dalla modalità di fornitura.</p>
+          <details key={product.patentLeft + "-" + product.price} className="rd-license">
+            <summary>Nuova formulazione · +{FORMULATION.weeks} sett.</summary>
+            <p>
+              Brevetto residuo da {product.patentLeft ?? 0} a {(product.patentLeft ?? 0) + FORMULATION.weeks} sett. Il prezzo
+              passa a {euro(formulationPrice(product.price))}.
+            </p>
+            <button
+              type="button"
+              data-testid={"extend-" + product.id}
+              disabled={game.cash < FORMULATION.cash || game.science < FORMULATION.science}
+              onClick={() => {
+                const updated = extendPatent(game, product.id);
+                if (typeof updated !== "string") soundCash();
+                apply(updated);
+              }}
+            >
+              Conferma · {euro(FORMULATION.cash)} e {FORMULATION.science} conoscenza
+            </button>
+            {(game.cash < FORMULATION.cash || game.science < FORMULATION.science) && (
+              <p>{game.cash < FORMULATION.cash ? "Cassa insufficiente." : "Conoscenza insufficiente."}</p>
+            )}
+          </details>
+        </section>
+      )}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -64,9 +152,7 @@ export function ProductSupplyCard({
               <span
                 className={
                   "whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold " +
-                  (product.profile === "niche"
-                    ? "bg-[#fbf0d7] text-[#7a4d11]"
-                    : "bg-[#e3f2ec] text-[#145946]")
+                  (product.profile === "niche" ? "bg-[#fbf0d7] text-[#7a4d11]" : "bg-[#e3f2ec] text-[#145946]")
                 }
               >
                 {product.profile === "niche" ? "Nicchia" : "Mercato ampio"}
@@ -76,9 +162,7 @@ export function ProductSupplyCard({
           <p className="text-xs text-mist">
             {(product.modality ?? "chimica") === "biologico" ? "Biologico" : "Chimica"} · Prezzo{" "}
             <strong className="whitespace-nowrap">{euro(product.price)}</strong>
-            {product.patentLeft
-              ? ` · Brevetto ${product.patentLeft} sett.`
-              : " · Generici"}
+            {product.patentLeft ? ` · Brevetto ${product.patentLeft} sett.` : " · Generici"}
           </p>
         </div>
         <span className={"whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-bold " + statusTone}>
@@ -116,7 +200,7 @@ export function ProductSupplyCard({
         </div>
         <div className="grid grid-cols-3 gap-1.5 pt-0.5 text-center text-xs">
           <div className="rounded-lg bg-white/80 px-2 py-1">
-            <small className="block text-[10px] uppercase tracking-wide text-mist">Domanda</small>
+            <small className="block text-[10px] uppercase tracking-wide text-mist">Domanda registrata</small>
             <strong className="whitespace-nowrap">{info.weeklyDemand} u/sett.</strong>
           </div>
           <div className="rounded-lg bg-white/80 px-2 py-1">
@@ -125,9 +209,7 @@ export function ProductSupplyCard({
           </div>
           <div className="rounded-lg bg-white/80 px-2 py-1">
             <small className="block text-[10px] uppercase tracking-wide text-mist">Copertura</small>
-            <strong className="whitespace-nowrap">
-              {info.mode === "outsource" ? "Auto" : `${info.weeksCover} sett.`}
-            </strong>
+            <strong className="whitespace-nowrap">{info.mode === "outsource" ? "Auto" : `${info.weeksCover} sett.`}</strong>
           </div>
         </div>
       </div>
@@ -195,42 +277,6 @@ export function ProductSupplyCard({
               </button>
             ))}
           </div>
-        </div>
-      )}
-
-      {showPricing && (
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-line/60 pt-2">
-          <button
-            type="button"
-            onClick={() => {
-              soundClick();
-              apply(setPrice(game, product.id, product.price - 5));
-            }}
-            className="min-h-11 whitespace-nowrap rounded-lg border border-line bg-card px-3 text-xs font-semibold hover:border-teal active:scale-95 transition-all"
-          >
-            −5 €
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              soundClick();
-              apply(setPrice(game, product.id, product.price + 5));
-            }}
-            className="min-h-11 whitespace-nowrap rounded-lg border border-line bg-card px-3 text-xs font-semibold hover:border-teal active:scale-95 transition-all"
-          >
-            +5 €
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              soundCash();
-              apply(extendPatent(game, product.id));
-            }}
-            className="min-h-11 flex-1 whitespace-nowrap rounded-lg border border-teal/30 bg-teal/10 px-3 text-xs font-semibold text-teal hover:bg-teal hover:text-card transition-colors active:scale-95"
-            title="Deposita nuova formulazione: estende il brevetto di 120 settimane (+10 € prezzo, costo: 75.000 € e 3 scienza)"
-          >
-            Nuova Formulazione
-          </button>
         </div>
       )}
     </article>
