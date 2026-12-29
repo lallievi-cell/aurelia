@@ -19,7 +19,8 @@
  & .aurelia-foundation-summary{font-size:12px;justify-content:space-between;color:white;background:var(--blue);border-radius:11px;padding:7px}
  & .aurelia-foundation-summary strong{margin-left:4px;color:#ffe993}
  & .aurelia-foundation-slots{justify-content:space-between;font-size:13px;overflow-wrap:anywhere}
- & .aurelia-foundation-slot-pills button{border-radius:50%}
+ & .aurelia-foundation-slot-pills button{border-radius:50%;position:relative}
+ & .aurelia-foundation-slot-pills [data-occupied=true]::after{content:"";position:absolute;bottom:4px;width:13px;height:4px;background:#15678c;border-radius:4px}
  & button[aria-pressed=true]:not(.aurelia-foundation-route){background:var(--gold);color:#4d3408}
  & .aurelia-foundation-route-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
  & .aurelia-foundation-route{display:block;text-align:left;padding:0;background:#f9feff;overflow:hidden;border-color:#78a7c0;align-content:start}

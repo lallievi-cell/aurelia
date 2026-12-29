@@ -528,7 +528,37 @@ node scripts/campus-interruptions.mjs test-results/decisioni/conguaglio 667 risk
 node scripts/campus-alerts.mjs test-results/decisioni/rinvio 320 legacy,paid
 ```
 
-Per UI6.3 verificare il percorso menù, salvataggi e rientro. Provare sia una partita nuova sia gli slot già occupati su telefono. Resta aperto il riscontro fisico sui gesti di UI6.1 e UI6.2.
+## UI6.3 · I miei campus
+
+Obiettivo. Riconoscere il campus, scegliere tra quattro partite e riprendere in pausa. Continua usa lo slot attivo valido e ripiega sul più recente disponibile. La data resta quella della scrittura della partita. Nessun cambio al formato v1, al numero degli slot o alle regole di gioco.
+
+Criteri. Verificare su telefono verticale e orizzontale un archivio vuoto e quattro slot occupati, il caricamento di un campus meno recente, una ricarica in pausa e il ritorno al menù. Annullare la sostituzione di un campus e la cancellazione senza modificare i salvataggi. Controllare anche la cancellazione dello slot attivo e il ripristino da un backup.
+
+[Menù, selezione e importazione](art/campus-staff/salvataggi.webp) · [Gestione in orizzontale](art/campus-staff/ripresa.webp)
+
+- Carica partita apre una griglia di quattro slot. Toccare uno spazio mostra l'azienda, il percorso illustrato, la difficoltà, il capitolo, la settimana, la cassa, le stanze e le consegne. L'illustrazione rappresenta la specializzazione e non la geometria del salvataggio. Uno spazio libero offre Nuova partita e Importa backup JSON.
+- In Nuova partita i posti occupati hanno una tacca. Selezionando uno di questi e proseguendo si vedono l'azienda da sostituire, la settimana e la cassa. Annulla conserva il nome e le scelte della nuova partita. In Carica partita, Elimina apre una conferma dedicata. Esc torna al dettaglio. L'importazione ricontrolla lo spazio prima di scrivere.
+- Caricare un campus non cambia l'ora di salvataggio. Se si elimina la partita attiva, Continua sceglie la più recente tra quelle rimaste. L'ultima eliminazione rimuove anche la copia di compatibilità. Dopo una ricarica nella stessa scheda, il gioco riparte dal campus attivo, in pausa.
+- Se la scrittura fallisce, la simulazione si ferma e il gioco avvisa. Al ritorno al menù ritenta il salvataggio e in caso di errore chiede se uscire comunque. Chiudendo la scheda prima di un salvataggio riuscito si perdono le modifiche rimaste solo in memoria.
+
+Prove sul bundle Pages. campus-entry parte senza dati. campus-saves prepara quattro campus con date differenti, apre il secondo, ricarica durante la simulazione, annulla la sostituzione, esporta un file, elimina lo slot attivo e importa il file con il selettore del browser. A 390 px simula anche l'esaurimento dello spazio sulla seconda scrittura, annulla l'uscita e controlla che il nuovo tentativo salvi la settimana successiva.
+
+```sh
+node scripts/campus-entry.mjs test-results/ingresso
+for width in 320 390 667 1366
+do
+  node scripts/campus-saves.mjs "test-results/salvataggi/$width" "$width"
+done
+node scripts/campus-guide.mjs test-results/guida/partita 390 fresh
+```
+
+La [prova di sessione](art/campus-staff/sessione.webp) estende il primo ordine fino a una decisione del motore. Dopo il reinvestimento si esce dal campus, si ruota a 667×375 e si riprende dallo slot 1. Con la scheda dell’analista aperta si avanza alla prima decisione. Si ruota a 390×844, si conferma e si ritrova la scheda. Dopo un'altra ricarica il Diario deve mostrare una sola ricevuta coerente con la decisione e la cassa deve essere invariata rispetto al momento successivo alla conferma.
+
+```sh
+node scripts/campus-guide.mjs test-results/guida/sessione 390 session
+```
+
+Restano da verificare su telefono reale la tastiera, il selettore di file, la sospensione del browser e i gesti rapidi. Prossimo controllo software consigliato per UI6 sul Glossario e sugli aiuti contestuali, con ritorno alla scheda di provenienza.
 
 ## Interventi successivi proposti
 

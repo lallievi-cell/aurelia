@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, ChevronRight, Download, FolderOpen, Play, Plus, Trash2, Upload, Volume2, VolumeX, X } from "lucide-react";
+import { BookOpen, Check, ChevronRight, Coins, Building2, PackageCheck, Clock3, FolderHeart, Download, FolderOpen, Play, Plus, Trash2, Upload, Volume2, VolumeX, X } from "lucide-react";
 import { GAME_TITLE } from "@/tycoon/brand";
 import { DIFFICULTY_PROFILES, euro } from "@/tycoon/model";
 import {
   deleteSlot,
+  getActiveSlot,
   exportSlotJson,
   importSlotJson,
   listSaveSlots,
@@ -18,9 +19,9 @@ type MainMenuProps = {
   slotsVersion: number;
   audio: AudioSettings;
   onChangeAudio: (next: AudioSettings) => void;
-  onContinue: (slotId: SaveSlotId) => void;
+  onContinue: (slotId: SaveSlotId) => boolean;
   onNewGame: (slotId?: SaveSlotId) => void;
-  onLoadSlot: (slotId: SaveSlotId) => void;
+  onLoadSlot: (slotId: SaveSlotId) => boolean;
   onSlotsChanged: () => void;
   onOpenGlossary: () => void;
 };
@@ -64,11 +65,22 @@ export function MainMenu({
 
   const entries = listSaveSlots();
   const filledCount = entries.filter((e) => !!e.summary).length;
-  const latest: SaveSlotSummary | null =
-    entries
-      .map((e) => e.summary)
-      .filter((s): s is SaveSlotSummary => !!s)
-      .sort((a, b) => b.savedAt - a.savedAt)[0] ?? null;
+  const active = getActiveSlot();
+  const recent = entries.map(e => e.summary)
+    .filter((s): s is SaveSlotSummary => !!s)
+    .sort((a, b) => b.savedAt - a.savedAt);
+  const latest = recent.find(s => s.slotId === active) ?? recent[0];
+  const [selected, setSelected] = useState<SaveSlotId>("slot-1");
+  const campus = entries.find(e => e.slotId === selected)?.summary;
+  const cancelDelete = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (armedDelete) cancelDelete.current?.focus();
+  }, [armedDelete]);
+
+  function closeSlots() {
+    setArmedDelete(null);
+    setSlotsOpen(false);
+  }
 
   // Keep lint happy if slotsVersion changes externally
   void slotsVersion;
@@ -80,6 +92,13 @@ export function MainMenu({
     el.showModal();
     return ()=>el.close();
   },[slotsOpen,audioOpen]);
+
+  function resume(id: SaveSlotId, open: MainMenuProps["onLoadSlot"]) {
+    if (open(id)) return;
+    setSelected(id);
+    setSlotsOpen(true);
+    setFeedback({tone:"error",text:"Impossibile aprire il campus. Controlla lo spazio libero e i permessi del browser."});
+  }
 
   function triggerExport(slotId: SaveSlotId, company: string) {
     const json = exportSlotJson(slotId);
@@ -127,11 +146,12 @@ export function MainMenu({
   }
 
   function handleDelete(slotId: SaveSlotId) {
-    if (armedDelete !== slotId) {
-      setArmedDelete(slotId);
+    if (armedDelete !== slotId) return;
+    if (!deleteSlot(slotId)) {
+      setArmedDelete(null);
+      setFeedback({tone:"error",text:"Eliminazione non riuscita. Controlla i permessi del browser."});
       return;
     }
-    deleteSlot(slotId);
     setArmedDelete(null);
     setFeedback({ tone: "ok", text: `${SLOT_LABEL[slotId]} eliminato.` });
     onSlotsChanged();
@@ -230,7 +250,7 @@ export function MainMenu({
                 type="button"
                 className="pct-menu-btn pct-menu-btn-primary pct-menu-continue"
                 data-testid="menu-continue"
-                onClick={() => onContinue(latest.slotId)}
+                onClick={() => resume(latest.slotId,onContinue)}
               >
                 <span className="pct-menu-continue-icon" aria-hidden="true">
                   <Play size={20} fill="currentColor" />
@@ -238,7 +258,7 @@ export function MainMenu({
                 <span className="pct-menu-continue-copy">
                   <strong>Continua · {latest.company}</strong>
                   <small>
-                    Anno {latest.year} · S{latest.week} · {euro(latest.cash)} · {latest.rooms} {latest.rooms===1?"stanza":"stanze"}
+                    Slot {latest.slotId.slice(-1)} · S{latest.week} · {euro(latest.cash)}
                     {latest.difficulty !== "standard" ? ` · ${DIFFICULTY_PROFILES[latest.difficulty].label}` : ""}
                   </small>
                 </span>
@@ -264,6 +284,7 @@ export function MainMenu({
                 onClick={() => {
                   setFeedback(null);
                   setArmedDelete(null);
+                  setSelected(latest?.slotId ?? "slot-1");
                   setSlotsOpen(true);
                 }}
               >
@@ -288,141 +309,76 @@ export function MainMenu({
       />
 
       {slotsOpen && (
-        <dialog ref={dialog} onCancel={()=>{setSlotsOpen(false);setArmedDelete(null);}}
-          className="pct-slots-overlay"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Gestione salvataggi"
+        <dialog ref={dialog} className="pct-slots-overlay" aria-label="Gestione salvataggi"
           data-testid="save-slots-modal"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              setSlotsOpen(false);
-              setArmedDelete(null);
-            }
-          }}
-        >
-          <div className="pct-slots-dialog">
-            <header className="pct-slots-head">
-              <div>
-                <span>SALVATAGGI DEL CAMPUS</span>
-                <h2>Carica o gestisci partita</h2>
-              </div>
-              <button
-                type="button"
-                className="pct-slots-close"
-                aria-label="Chiudi salvataggi"
-                onClick={() => {
-                  setSlotsOpen(false);
-                  setArmedDelete(null);
-                }}
-              >
-                <X size={18} />
-                <span>Chiudi</span>
-              </button>
-            </header>
-
-            {feedback && (
-              <div className="pct-slots-feedback" data-tone={feedback.tone} role="status">
-                {feedback.text}
-              </div>
-            )}
-
-            <div className="pct-slots-list">
-              {entries.map(({ slotId, summary }) => (
-                <article
-                  key={slotId}
-                  className="pct-slot-card"
-                  data-empty={!summary}
-                  data-testid={`save-slot-${slotId}`}
-                >
-                  <div className="pct-slot-meta">
-                    <div className="pct-slot-topline">
-                      <span className="pct-slot-tag">{SLOT_LABEL[slotId]}</span>
-                      {summary && (
-                        <span className="pct-slot-pill">
-                          {summary.focus === "biologici" ? "Biologici" : "Sintesi"}
-                        </span>
-                      )}
-                      {summary && (
-                        <span className="pct-slot-pill" data-difficulty={summary.difficulty}>
-                          {DIFFICULTY_PROFILES[summary.difficulty].label}
-                        </span>
-                      )}
-                      {summary?.bankrupt && <span className="pct-slot-pill pct-slot-pill-warn">Insolvente</span>}
-                    </div>
-                    {summary ? (
-                      <>
-                        <h3>{summary.company}</h3>
-                        <p>
-                          {summary.chapter} · Anno {summary.year} · S{summary.week} · {euro(summary.cash)} · {summary.rooms} {summary.rooms===1?"stanza":"stanze"} · {summary.batches} {summary.batches===1?"lotto":"lotti"}
-                        </p>
-                        <small>Salvato il {formatDate(summary.savedAt)}</small>
-                      </>
-                    ) : (
-                      <>
-                        <h3>Slot libero</h3>
-                        <p>Pronto per una nuova azienda farmaceutica o un backup JSON.</p>
-                      </>
-                    )}
-                  </div>
-
-                  <div className="pct-slot-actions">
-                    {summary ? (
-                      <>
-                        <button
-                          type="button"
-                          className="pct-slot-btn pct-slot-btn-primary"
-                          data-testid={`load-slot-${slotId}`}
-                          onClick={() => onLoadSlot(slotId)}
-                        >
-                          <Play size={15} />
-                          <span>Carica</span>
-                        </button>
-                        <button
-                          type="button"
-                          className="pct-slot-btn"
-                          title="Esporta backup JSON"
-                          onClick={() => triggerExport(slotId, summary.company)}
-                        >
-                          <Download size={15} />
-                          <span>Esporta</span>
-                        </button>
-                        <button
-                          type="button"
-                          className={`pct-slot-btn ${armedDelete === slotId ? "pct-slot-btn-danger" : ""}`}
-                          onClick={() => handleDelete(slotId)}
-                        >
-                          <Trash2 size={15} />
-                          <span>{armedDelete === slotId ? "Conferma" : "Elimina"}</span>
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          className="pct-slot-btn pct-slot-btn-primary"
-                          onClick={() => {
-                            setSlotsOpen(false);
-                            onNewGame(slotId);
-                          }}
-                        >
-                          <Plus size={15} />
-                          <span>Nuova qui</span>
-                        </button>
-                        <button
-                          type="button"
-                          className="pct-slot-btn"
-                          onClick={() => triggerImport(slotId)}
-                        >
-                          <Upload size={15} />
-                          <span>Importa JSON</span>
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </article>
+          onCancel={e => {
+            e.preventDefault();
+            if (armedDelete) setArmedDelete(null);
+            else closeSlots();
+          }}>
+          <header className="pct-slots-head">
+            <FolderHeart size={30} aria-hidden="true"/>
+            <div><h2>I miei campus</h2><span>{filledCount} di 4 · Su questo dispositivo</span></div>
+            <button type="button" aria-label="Chiudi salvataggi" onClick={closeSlots}><X/></button>
+          </header>
+          <div className="pct-save-board">
+            <div className="pct-slot-grid" role="group" aria-label="Scegli un campus">
+              {entries.map(({slotId,summary}) => (
+                <button key={slotId} type="button" data-testid={"save-slot-"+slotId}
+                  className="pct-slot-tile" data-empty={!summary} aria-pressed={selected === slotId}
+                  onClick={() => {setSelected(slotId);setArmedDelete(null);setFeedback(null);}}>
+                  <span><b>{SLOT_LABEL[slotId]}</b>
+                    {latest?.slotId === slotId ? "Continua" : summary ? "S"+summary.week : "Libero"}
+                    {selected === slotId && <Check size={16} strokeWidth={4}/>}
+                  </span>
+                  <strong>{summary?.company ?? "Nuova partita"}</strong>
+                </button>
               ))}
             </div>
+            <section className="pct-save-detail" aria-live="polite" aria-atomic="true">
+              {campus ? <>
+                <div className="pct-save-scene" data-focus={campus.focus}>
+                  <img src={brandAsset("campus-paths.webp")} alt=""/>
+                  <span>{SLOT_LABEL[selected]} · {campus.focus==="biologici"?"Biologici":"Sintesi"} · {DIFFICULTY_PROFILES[campus.difficulty].label}</span>
+                  <h3>{campus.company}</h3>
+                  <p>{campus.bankrupt ? "Insolvente" : campus.chapter} · Anno {campus.year} · S{campus.week}</p>
+                </div>
+                {armedDelete === selected ? <>
+                  <div className="pct-delete-warning">
+                    <strong>Eliminare {SLOT_LABEL[selected]}?</strong>
+                    <p>Perderai questa partita. Puoi prima esportarne una copia.</p>
+                  </div>
+                  <div className="pct-save-actions">
+                    <button type="button" ref={cancelDelete} onClick={() => setArmedDelete(null)}>Annulla</button>
+                    <button type="button" className="pct-save-danger" data-testid="delete-confirm" onClick={() => handleDelete(selected)}>Elimina partita</button>
+                  </div>
+                </> : <>
+                  <div className="pct-save-stats">
+                    <span><Coins/>{euro(campus.cash)}</span>
+                    <span><Building2/>{campus.rooms} {campus.rooms===1?"stanza":"stanze"}</span>
+                    <span><PackageCheck/>{campus.batches} {campus.batches===1?"lotto":"lotti"}</span>
+                  </div>
+                  <small><Clock3 size={15}/>Salvato il {formatDate(campus.savedAt)}</small>
+                  <button type="button" className="pct-save-play" data-testid={"load-slot-"+selected}
+                    onClick={() => resume(selected,onLoadSlot)}><Play size={18} fill="currentColor"/>Riprendi in pausa</button>
+                  <div className="pct-save-actions">
+                    <button type="button" onClick={() => triggerExport(selected,campus.company)}><Download size={17}/>Esporta</button>
+                    <button type="button" className="pct-save-remove" onClick={() => {setFeedback(null);setArmedDelete(selected);}}><Trash2 size={17}/>Elimina</button>
+                  </div>
+                </>}
+              </> : <>
+                <div className="pct-save-scene">
+                  <img src={brandAsset("campus-sunrise.webp")} alt=""/>
+                  <span>{SLOT_LABEL[selected]} · Libero</span>
+                  <h3>Un nuovo campus</h3>
+                  <p>Fonda un’azienda o recupera una partita da un backup.</p>
+                </div>
+                <button type="button" className="pct-save-play" data-testid="slot-new"
+                  onClick={() => {closeSlots();onNewGame(selected);}}><Plus size={19}/>Nuova partita</button>
+                <button type="button" onClick={() => triggerImport(selected)}><Upload size={18}/>Importa backup JSON</button>
+              </>}
+              {feedback && <p className="pct-save-feedback" data-tone={feedback.tone}>{feedback.text}</p>}
+            </section>
           </div>
         </dialog>
       )}
