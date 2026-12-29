@@ -472,6 +472,40 @@ test("character batch follows cutaway, stays outside doorway, and costs at most 
   }
 });
 
+test("fitted production and discovery windows have real inlays on the inside of each sill",()=>{
+  for (const roomType of ["plant","discovery"]) {
+    const shell=createRoomEnvelope({roomType,width:9.6,depth:7.2,height:1.65,
+      door:{side:"N",offset:1.2},accent:"#527D76",online:false,windows:true});
+    const marks=roomType==="plant"?[-.341,.341]:[-.16,0,.16];
+    const geometry=new Set(),materials=new Set();
+    try {
+      shell.root.updateMatrixWorld(true);
+      assert.ok(shell.glazing.length>0);
+      for (const pane of shell.glazing) {
+        const wall=shell.root.getObjectByName("envelope-"+pane.side);
+        const upper=wall.getObjectByName("upper");
+        const inside=["N","E"].includes(pane.side)?1:-1;
+        const direction=new THREE.Vector3(0,0,-inside).transformDirection(wall.matrixWorld);
+        const surface=offset=>{
+          const start=wall.localToWorld(new THREE.Vector3(pane.center+offset*pane.width/.92,.502,inside*.25));
+          const hit=new THREE.Raycaster(start,direction,0,.3).intersectObject(upper,true)[0];
+          assert.ok(hit,roomType+" "+pane.side+" missing sill");
+          return .25-hit.distance;
+        };
+        const rail=surface(.08);
+        for (const mark of marks) {
+          const depth=surface(mark);
+          assert.ok(depth>rail+.005&&depth<.128,"inlay rises slightly above the rail");
+        }
+      }
+      assert.equal(shell.root.userData.detailCount,shell.glazing.length*marks.length);
+    } finally {
+      shell.root.traverse(m=>{if(m.isMesh){geometry.add(m.geometry);materials.add(m.material);}});
+      geometry.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
+    }
+  }
+});
+
 test("focused room projection fits the uncovered viewport in four quadrants",()=>{
  const view={left:.04,right:.96,top:.14,bottom:.96};
  for(const [aspect,inspector] of [[.65,{left:0,right:1,top:.61,bottom:1}],[1.8,{left:.69,right:1,top:0,bottom:1}],[2.5,{left:.58,right:1,top:0,bottom:1}]]){
