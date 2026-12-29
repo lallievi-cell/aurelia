@@ -6979,3 +6979,14 @@ test("UI6.3 quota failure on either write leaves the previous campus and backup 
   localStorage.setItem=write;
   assert.equal(save.importSlotJson("slot-2",backup).name,"Menta");
 }));
+
+test("UI6.4 · la ricerca privilegia sigle e titoli, anche senza accenti e con parole invertite",()=>{
+  const {filterGlossary,GLOSSARY}=load("src/tycoon/engine/glossary.ts");
+  for(const [text,expected] of [["qc","sigla-qc"],["API","sigla-api"],["HPLC","sigla-hplc"],["  qc  capacita ","capacita-qc"],["affidabilita","copertura"],["energia elettrica","energia-kw"]]){
+    assert.equal(filterGlossary(text,"all")[0]?.id,expected,text);
+  }
+  assert.deepEqual(filterGlossary("","all"),GLOSSARY);
+  assert.deepEqual(filterGlossary("zzzxxy","all"),[]);
+  assert.ok(filterGlossary("energia","personale").every(e=>e.category==="personale"));
+  for (const e of GLOSSARY) assert.equal(filterGlossary(e.term,"all")[0]?.id,e.id);
+});

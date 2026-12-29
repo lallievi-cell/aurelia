@@ -590,27 +590,34 @@ export function glossaryEntry(id: GlossaryTermId): GlossaryEntry | undefined {
   return GLOSSARY.find((item) => item.id === id);
 }
 
+// Rank the actual name and acronym before an incidental mention in a tip.
+// Keep catalog order for ties, including the curated beginner sequence.
+const searchIndex = GLOSSARY.map(entry => ({
+  entry,
+  title: normalizeText(entry.term),
+  aliases: (entry.aliases ?? []).map(normalizeText),
+  text: normalizeText([entry.term, ...(entry.aliases ?? []), entry.summary, entry.example, entry.tip, entry.numbers].join(" ")),
+}));
+
 export function filterGlossary(
   query: string,
   filter: GlossaryFilter,
 ): readonly GlossaryEntry[] {
-  const term = normalizeText(query);
-  return GLOSSARY.filter((entry) => {
+  const term = normalizeText(query).replace(/\s+/g, " ");
+  const words = term.split(" ");
+  const matches = searchIndex.filter(({entry, text}) => {
     if (filter === "starter" && !entry.starter) return false;
-    if (filter !== "all" && filter !== "starter" && entry.category !== filter) {
-      return false;
-    }
-    if (!term) return true;
-    const haystack = [
-      entry.term,
-      ...(entry.aliases ?? []),
-      entry.summary,
-      entry.example ?? "",
-      entry.tip,
-      entry.numbers ?? "",
-    ]
-      .map(normalizeText)
-      .join(" ");
-    return haystack.includes(term);
+    if (filter !== "all" && filter !== "starter" && entry.category !== filter) return false;
+    return words.every(word => text.includes(word));
   });
+  const rank = ({title, aliases}: typeof searchIndex[number]) => {
+    if (title === term || title.startsWith(term + " ·")) return 0;
+    if (aliases.includes(term)) return 1;
+    if (title.startsWith(term)) return 2;
+    if (words.every(word => title.includes(word))) return 3;
+    if (aliases.some(alias => alias.includes(term))) return 4;
+    return 5;
+  };
+  if (term) matches.sort((a,b) => rank(a) - rank(b));
+  return matches.map(item => item.entry);
 }

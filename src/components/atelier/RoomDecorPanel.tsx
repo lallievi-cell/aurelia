@@ -242,7 +242,7 @@ export function RoomDecorPanel({
       </p>
       {onGlossary && (
         <div>
-          <GlossaryLink term="comfort" label="Cos'è il comfort?" onOpen={onGlossary} />
+          <GlossaryLink term="comfort" note={"Comfort della stanza "+comfort.score+"/100"} label="Cos'è il comfort?" onOpen={onGlossary} />
         </div>
       )}
       <p className="text-sm font-bold text-ink">Scegli un arredo da acquistare</p>

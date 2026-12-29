@@ -48,7 +48,7 @@ import { equipmentEvents } from "@/tycoon/art/equipmentEvents";
 import { RoomSupplyPanel } from "./atelier/RoomSupplyPanel";
 import { RoomAccessPanel } from "./atelier/RoomAccessPanel";
 import { RoomDecorPanel } from "./atelier/RoomDecorPanel";
-import { CampusGlossaryModal, CampusGlossaryTrigger, GlossaryLink } from "./atelier/CampusGlossary";
+import { CampusGlossaryModal, CampusGlossaryTrigger, GlossaryLink, GlossaryContext } from "./atelier/CampusGlossary";
 import type { GlossaryTermId } from "@/tycoon/engine/glossary";
 import { AtelierBuildCatalog, RoomThumbnail } from "./atelier/AtelierBuildCatalog";
 import { CorridorPlanner,connectionChanges } from "./atelier/CorridorPlanner";
@@ -360,9 +360,9 @@ export function AureliaGame() {
   useEffect(()=>{if(!showGuide)setGuideTab(null);},[showGuide]);
   const [boardVisit,setBoardVisit]=useState(0);
   const guideAudio=useRef<HTMLElement>(null);
-  const [glossaryTerm,setGlossaryTerm]=useState<GlossaryTermId|null>(null);
+  const [glossaryTerm,setGlossaryTerm]=useState<{id:GlossaryTermId;note?:string}|null>(null);
   const [glossaryOpen,setGlossaryOpen]=useState(false);
-  const openGlossary=(term?:GlossaryTermId)=>{setGlossaryTerm(term??null);setGlossaryOpen(true);setShowGuide(false);};
+  const openGlossary=(term?:GlossaryTermId,note?:string)=>{setGlossaryTerm(term?{id:term,note}:null);setGlossaryOpen(true);};
   const [journeyId,setJourneyId]=useState<string|null>(null);
   const journey=game&&selectedMember&&tab==="map"&&!cell&&!roomId?staffJourney(game,selectedMember):null;
   const staffTrace=journey?.trace?.id===journeyId?journey.trace:null;
@@ -477,10 +477,9 @@ export function AureliaGame() {
   // Keyboard shortcuts (Space = play/pause, 1/2/4 = speed)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if(e.repeat||document.querySelector("dialog.campus-confirm[open]"))return;
+      if(glossaryOpen||e.repeat||document.querySelector("dialog.campus-confirm[open]"))return;
       if(e.key==="Escape"){
         if(gameRef.current?.pendingDecision)return;
-        if(glossaryOpen){setGlossaryOpen(false);setGlossaryTerm(null);e.preventDefault();return;}
         if(screen!=="play")return;
         if(e.target instanceof HTMLElement&&(e.target.matches("input,textarea,select")||e.target.isContentEditable))return;
         if(showGuide){setShowGuide(false);setGlossaryTerm(null);e.preventDefault();return;}
@@ -521,7 +520,7 @@ export function AureliaGame() {
   const simulationBlocked=!canAdvance(game);
   useEffect(()=>{
     const musicActive=screen==="play"&&!!game;
-    const ambientActive=musicActive&&!showGuide&&!feed.open&&playing&&!simulationBlocked&&tab==="map";
+    const ambientActive=musicActive&&!glossaryOpen&&!showGuide&&!feed.open&&playing&&!simulationBlocked&&tab==="map";
     const working=ambientActive&&game?game.rooms.filter(r=>roomActivity(game,r)?.crewWorking).length:0;
     const workload=working?Math.min(1,.22+working*.16):.1;
     const sync=()=>{
@@ -532,7 +531,7 @@ export function AureliaGame() {
     sync();
     document.addEventListener("visibilitychange",sync);
     return ()=>{document.removeEventListener("visibilitychange",sync);setCampusAmbience(false,0);setCampusMusicActive(false);};
-  },[screen,game,playing,simulationBlocked,tab,feed.open,showGuide]);
+  },[screen,game,playing,simulationBlocked,tab,feed.open,showGuide,glossaryOpen]);
   useEffect(()=>()=>releaseCampusAudio(),[]);
   useEffect(()=>{
     const onVisibility=()=>{if(document.hidden)setPlaying(false);};
@@ -543,7 +542,7 @@ export function AureliaGame() {
     if(simulationBlocked&&playing)setPlaying(false);
   },[simulationBlocked,playing]);
   useEffect(() => {
-    if (choice || directory || showGuide || feed.open || !booted || screen!=="play" || !playing || simulationBlocked || activeResize || !game || document.hidden) return;
+    if (choice || directory || showGuide || glossaryOpen || feed.open || !booted || screen!=="play" || !playing || simulationBlocked || activeResize || !game || document.hidden) return;
     const timer=window.setTimeout(()=>{
       const previous=gameRef.current;
       if(document.hidden||!canAdvance(previous)){setPlaying(false);return;}
@@ -556,7 +555,7 @@ export function AureliaGame() {
       blip(460);
     },weekDurationMs(speed));
     return ()=>window.clearTimeout(timer);
-  },[choice,directory,showGuide,feed.open,booted,screen,playing,speed,game?.week,simulationBlocked,!!activeResize]);
+  },[choice,directory,showGuide,glossaryOpen,feed.open,booted,screen,playing,speed,game?.week,simulationBlocked,!!activeResize]);
 
   function persist(next:Game) {
     const saved=saveSlot(activeSlotRef.current,next);
@@ -699,8 +698,9 @@ export function AureliaGame() {
   const glossaryNode = (
     <CampusGlossaryModal
       open={glossaryOpen}
-      activeTerm={glossaryTerm}
-      onSelectTerm={setGlossaryTerm}
+      activeTerm={glossaryTerm?.id??null}
+      note={glossaryTerm?.note}
+      origin={screen==="menu"?"menù":showGuide?"guida":"gioco"}
       onClose={() => { setGlossaryOpen(false); setGlossaryTerm(null); }}
     />
   );
@@ -773,7 +773,7 @@ export function AureliaGame() {
   }
   const inspectStaff=(id:string)=>{if(!game.staff.some(s=>s.id===id))return;soundClick();setRoomId(null);setCell(null);setSlotSelection(null);setBuildPreviewType(null);setBuildTarget(null);setEquipmentPreview(null);setMovingRoomId(null);setStaffId(id);setTab("map");};
   const advancing=playing&&!simulationBlocked&&!activeResize&&!choice&&!directory;
-  const running=advancing&&!feed.open&&!showGuide;
+  const running=advancing&&!feed.open&&!showGuide&&!glossaryOpen;
   const nextHint=campusHint(game,advancing);
   const introMask=introObjectiveMask(game);
   const guideSite=!game.guideHidden&&nextHint.cell&&nextHint.suggestedRoom?{...nextHint.cell,type:nextHint.suggestedRoom}:null;
@@ -818,6 +818,7 @@ export function AureliaGame() {
 
   return (
     <div data-testid="aurelia-game" data-tab={tab} className="aurelia-shell campus-hud flex h-dvh flex-col bg-paper text-ink">
+      <GlossaryContext.Provider value={openGlossary}>
       <CampusConfirmation.Provider value={requestChoice}>
       {directory==="rooms"&&<CampusDirectory game={game} close={()=>setDirectory(null)} visit={visitRoom}/>}
       {directory==="power"&&power&&<CampusPower game={game} report={power} close={()=>setDirectory(null)} visit={visitRoom}/>}
@@ -1174,6 +1175,7 @@ export function AureliaGame() {
         />
       </nav>
       </CampusConfirmation.Provider>
+      </GlossaryContext.Provider>
     </div>
   );
 }
@@ -1854,7 +1856,7 @@ function RoomPanel({
               <details><summary>{room.w*room.h} caselle · {qcCapacity.current} postazioni · {room.qcFlexibleStations?"Esteso":"Espansione"}<ChevronDown size={16}/></summary>
                {qcCapacity.block&&!room.qcFlexibleStations&&<strong>{qcCapacity.block}</strong>}
                <p>Il QC esteso consente due bilance o due HPLC{!room.qcFlexibleStations&&qcCapacity.target>qcCapacity.current?" e fino a "+qcCapacity.target+" postazioni":""}. La resa effettiva dipende da arrivi, pause e ordini.</p>
-               {onGlossary&&<GlossaryLink term="capacita-qc" label="Come funziona la capacità QC?" onOpen={onGlossary}/>}
+               {onGlossary&&<GlossaryLink term="capacita-qc" note={"Strumenti "+capacityLabel(stationCapacity)+" · Analisti "+capacityLabel(analystCapacity)+" · Capacità utile "+capacityLabel(qcBudget?.capacity??0)+" lotti/sett."} label="Come funziona la capacità QC?" onOpen={onGlossary}/>}
               </details>
             </div>}
             {room.slots.length>0&&<p className="atelier-slot-hint">Tocca una postazione con + o un macchinario nel campus 3D.</p>}
@@ -2770,6 +2772,7 @@ function Research({ game, apply, market,returnStudy,seenOutcome,markSeen,outcome
   };
   const newProjectForm=(<section tabIndex={-1} data-testid="research-new" className="aurelia-science-card aurelia-new-study min-w-0 px-4 py-3">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal">Nuovo progetto</p>
+        <GlossaryLink term="pipeline" note={"Programmi attivi "+active+"/"+slots+" · Conoscenza "+Math.floor(game.science)} label="Come si sviluppa un farmaco?"/>
         {!hasTech(game,"scoperta")&&<ResearchUnlock game={game} id="scoperta" open={visitTech} label="Apri la tecnologia"/>}
         {active>=slots&&!hasTech(game,"piattaforma")&&<ResearchUnlock game={game} id="piattaforma" open={visitTech} label="Secondo progetto"/>}
         <div className="mt-2 grid grid-cols-2 gap-2">
@@ -3410,6 +3413,7 @@ function StaffInspector({game,member,apply,onRoom,onTeam,showCareer=true,attireO
    <div className="aurelia-staff-context-hero" data-testid="staff-context-hero" data-pose={row?.pose??"idle"}><PersonnelPortrait game={game} member={member} attireOverride={attireOverride}/><div className="aurelia-staff-context-copy"><p className="aurelia-room-kicker">{ROLE_LABEL[member.role]} · Livello {member.skill}</p><strong className="aurelia-staff-context-name">{member.name}</strong><p data-testid="staff-inspector-pose" className="aurelia-staff-context-pose" data-pose={row?.pose??"idle"}>{member.course?courseStatus(game,member):staffPoseLabel[row?.pose??"idle"]}</p><p className="staff-now">{journey?.access||(journey?.upcoming?journey.title:dutyOf(game,member))}</p></div></div>
    {journey?.trace&&toggleTrace&&<AtelierCommand data-testid="show-staff-route" aria-pressed={traceVisible} glyph="campus" className="staff-route-btn" onClick={toggleTrace}>{traceVisible?"Torna al dipendente":journey.upcoming?"Mostra percorso":"Mostra tragitto del turno"}</AtelierCommand>}
    <div className="aurelia-room-indicators"><div data-level={energy>=60?"good":energy>=30?"mid":"low"}><span>Energia</span><strong>{energy}%</strong><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:energy+"%"}}/></span></div><div data-level={morale>=60?"good":morale>=30?"mid":"low"}><span>Morale</span><strong>{morale}%</strong><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:morale+"%"}}/></span></div><div><span>Abilità</span><strong>{member.skill}/6</strong></div></div>
+   <GlossaryLink term="energia" note={member.name+" · Energia "+energy+"% · Morale "+morale+"%"} label="Come funzionano le pause?"/>
   </section>
   {journey&&<section data-testid="staff-journey" className="aurelia-inspector-section grid gap-2">
    <h3 className="aurelia-section-title"><AtelierIcon name="campus"/>{journey.title}</h3>
