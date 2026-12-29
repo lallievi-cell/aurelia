@@ -272,3 +272,22 @@
    bottom:auto;height:auto;max-height:calc(100% - 68px)
  }
 }
+
+/* Animate the incoming department badge, keeping all touch targets still. */
+@media (prefers-reduced-motion:no-preference) {
+ .campus-hud .atelier-workspace-identity .campus-badge {
+   animation:department-arrival 260ms ease-out;
+ }
+ .campus-hud .atelier-workspace-identity strong {
+   animation:department-name 180ms ease-out;
+ }
+}
+@keyframes department-arrival {
+ from {transform:scale(.75) rotate(-12deg)}
+ 65% {transform:scale(1.09) rotate(3deg)}
+ to {transform:none}
+}
+@keyframes department-name {
+ from {opacity:.55;transform:translateX(-4px)}
+ to {opacity:1;transform:none}
+}

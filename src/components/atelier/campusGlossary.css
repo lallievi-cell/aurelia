@@ -548,3 +548,45 @@ dialog.campus-atlas {
     }
   }
 }
+
+/* When a landscape keyboard resizes the viewport, give the list the entire
+   area below one toolbar. The same search input keeps focus and composition. */
+@media (min-width: 440px) and (max-height: 300px) {
+  dialog.campus-atlas {
+    --pad: 6px;
+    height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 10px);
+    border-radius: 17px;
+    & .atlas-head {
+      justify-content: space-between;
+      padding: 5px 7px 7px;
+    }
+    & .atlas-head:has(+ .atlas-index:not([hidden])) h2 {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+    & .atlas-search {
+      position: absolute;
+      inset: 3px 60px auto;
+      margin: 0;
+    }
+    & .atlas-search:focus-within {
+      border-color: #ffce50;
+    }
+    & .atlas-results {
+      margin-bottom: 4px;
+      font-size: 13px;
+    }
+    & .atlas-entry {
+      min-height: 52px;
+      padding: 4px 8px;
+      font-size: 14px;
+    }
+    & .atlas-entry .atlas-medal {
+      width: 34px;
+      height: 34px;
+    }
+    & .atlas-entries {
+      gap: 7px;
+    }
+  }
+}

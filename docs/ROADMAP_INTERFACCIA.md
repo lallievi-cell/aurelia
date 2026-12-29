@@ -630,3 +630,28 @@ AURELIA_EXPANDED=1 node scripts/aurelia-browser-smoke.mjs
 ```
 
 La prova campus-touch genera dieci immagini per profilo. Si può aggiungere la larghezza in coda per isolare 320×640, 390×844, 667×375, 844×390 o 1366×768. Verifica gli ingombri delle barre, apertura e chiusura degli strumenti, l'anteprima e l'acquisto del Locale pilota, la persistenza al ricaricamento e il ritorno dai reparti. I gesti usano eventi touch di Chromium. Restano da verificare su hardware reale le aree sicure, la tastiera virtuale, la facilità di raggiungere i comandi con una mano e la fluidità durante le transizioni. Confrontare in particolare il vantaggio della mappa libera con il tocco in più per accedere ai comandi della camera.
+
+## UI7.1 · Lettura e ritorno dopo la rotazione
+
+Partire da una partita standard e usare lo stesso salvataggio per entrambi gli orientamenti. In Nuova partita, Invio sul nome deve lasciare la scelta del percorso al giocatore. Nell'Atlante, simulare lo spazio lasciato dalla tastiera orizzontale a 667×180. Mantenere la ricerca, i due comandi e almeno il primo risultato utilizzabili insieme. Da una stanza verificare Decoro → Comfort → rotazione → ritorno. Conservare il punto di lettura quando la geometria resta uguale e ritrovare il comando se cambia. Provare anche il cambio di reparto e il ritorno al campus. Nessun cambiamento a economia, progressione o formato dei salvataggi.
+
+### Risultati su 55ca81c e correzioni
+
+- [Ricerca QC](art/ui7/keyboard.webp). Prima in alto. Con 180 px di altezza rimanevano 40 px per l'elenco, occupati dal conteggio e dal bordo della prima voce. Con ricerca e navigazione su una sola barra lo spazio passa a 107 px. La ricerca resta montata e i primi due risultati sono leggibili e selezionabili.
+- [Prima stanza](art/ui7/room.webp). Prima a sinistra. A 320×640, dopo la conferma, il corpo della scheda lasciava 118 px e il testo dell'azione era fuori vista. Ora ne lascia 154. La scheda intermedia evita di ripetere livello e misure già presenti nel titolo e sposta il comando Camera con il bordo della scheda. Il catalogo resta indipendente.
+- [Ritorno da Comfort](art/ui7/return.webp). Prima in alto. Con l'aiuto aperto, passando da 320×640 a 667×375 il pulsante di origine finiva sotto la scheda (y 407). Il rientro lo riporta nella porzione visibile (y 317). A orientamento invariato si conserva lo scorrimento. Rivisti anche i numeri 56 e 64 sulla scala blu e i premi di morale.
+- Contratti, Ricerca, Tecnologie, Staff e Bilancio condividono un breve movimento di ingresso del distintivo e del titolo. I pulsanti restano fermi. La preferenza di sistema per il movimento ridotto esclude entrambi gli effetti.
+
+Ripetere con la preview Pages e `node scripts/ui7-check.mjs test-results/ui7`. Il controllo verifica i bersagli di almeno 44×44 px nei punti critici con una prova di tocco sui bordi interni, la selezione di Decoro, la navigazione fra reparti e il ritorno alla mappa. Il cambio di altezza simula solo lo spazio della tastiera. Non sostituisce le prove su dispositivo.
+
+### Prosecuzione UI7
+
+1. **UI7.2**. Provare gli stessi cinque reparti in orizzontale e con dati avanzati. Controllare i filtri che scorrono di lato, la leggibilità delle fasi di Ricerca, il selettore dei ruoli in Staff e gli avvisi aperti sopra una scheda.
+2. **UI7.3**. Seguire una sessione standard completa fino al primo incasso, con salvataggio, ripresa e ritorno dalle notifiche. Verificare anche la preferenza di movimento ridotto. Registrare separatamente i limiti riscontrati con tastiera, gesti e aree sicure su hardware reale.
+3. Chiudere la revisione con confronti visivi e limiti residui prima di riprendere la Cella frigo in Blender.
+
+### Primo tocco sull'anteprima
+
+Su Chromium touch a 320 px la sequenza di `scripts/campus-touch.mjs` (alza la scheda, abbassala, tocca la proposta) si fermava prima di aprire il progetto. La traccia riportava la coppia di eventi touchstart e touchend sulla stessa proposta, senza il successivo click. Anche togliendo il movimento del pulsante il difetto rimaneva.
+
+In `BuildSheet` soltanto il pulsante di anteprima riconosce direttamente il rilascio del dito. Un gesto con più dita, annullato, spostato di oltre 9 px o terminato fuori bersaglio non viene convertito in un tocco dal gestore. La conferma di acquisto resta distinta. La prova UI7 controlla anche che una trascinata non apra l'anteprima, che la proposta non costruisca da sola e che la conferma aggiunga una sola stanza.

@@ -1,3 +1,12 @@
+## 2026-12-29 — UI7.1 · Prima stanza, aiuti e rotazione
+
+Base 55ca81c, [UI6.4 #270](https://github.com/lallievi-cell/aurelia/pull/270). [Pages UI6.4 rilanciata dopo annullamento](https://github.com/lallievi-cell/aurelia/actions/runs/52487010341). [PR UI7.1](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Frevisione-touch). Verificare sempre Pages sul merge più recente prima di procedere.
+
+- [Confronti e procedura](ROADMAP_INTERFACCIA.md#ui71--lettura-e-ritorno-dopo-la-rotazione) · [Ricerca QC](art/ui7/keyboard.webp) · [Locale pilota](art/ui7/room.webp) · [Decoro](art/ui7/return.webp).
+- In AureliaGame.tsx il tocco sulla proposta dopo il ridimensionamento apre solo l'anteprima. In roomOrders.css la scheda intermedia lascia visibile Scegli attrezzatura a 320×640 e mantiene Camera sopra il bordo. In CampusGlossary.tsx e campusGlossary.css il ritorno tiene conto della rotazione e la ricerca con tastiera orizzontale usa una barra unica. In campusInteriors.css e campusHud.css rivisti contrasto della scala comfort e ingresso dei distintivi di reparto. Nessuna modifica alle regole o ai salvataggi.
+- Verifiche locali su Chromium con input touch emulato, scripts/ui7-check.mjs e scripts/campus-touch.mjs. 538 test in sei file, ingombri di 99 tipi e 136 varianti, TypeScript, build dev e bundle Pages. I risultati simulati non attestano la resa su telefono fisico.
+- Prossimo pacchetto proposto UI7.2. Ripetere i passaggi tra reparti con una partita avanzata in orizzontale e su schermo stretto. Controllare i filtri di Ricerca e Tecnologie, i ruoli di Staff e l'arrivo di avvisi con schede aperte. Lasciare in pausa Blender fino alla conclusione di UI7.
+
 ## 2026-12-29 — UI6.4 · Atlante del campus
 
 Base cc7986a. [UI6.3 #269 pubblicata](https://github.com/lallievi-cell/aurelia/actions/runs/52471621319). [PR ui/atlante-campus](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Fatlante-campus). Verificare Pages sul commit di merge di UI6.4 prima di proseguire.

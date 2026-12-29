@@ -227,3 +227,16 @@
    left:76px;right:var(--inspector-edge);max-width:calc(100% - 76px - var(--inspector-edge))
  }
 }
+
+/* The half sheet should show the reason AND the next action. Keep the
+   camera immediately above it, without changing the construction tray. */
+@media (orientation:portrait) and (max-width:767px) and (max-height:780px) {
+ .campus-hud .aurelia-stage:has([data-sheet-size=half] .aurelia-room-primary):not(:has(.atelier-gear-browser,.campus-order)){
+   --room-peek:clamp(42%,228px,55%);
+   & [data-testid=campus-inspector][data-sheet-size=half]{max-height:var(--room-peek)}
+   & .atelier-camera-tray[data-inspector=true]{bottom:calc(var(--room-peek) + 8px)}
+   /* The header already carries the room level and footprint. */
+   & .aurelia-room-overview-top{display:none}
+   & .aurelia-sheet-body .aurelia-room-panel-compact .aurelia-room-overview{padding:5px}
+ }
+}
