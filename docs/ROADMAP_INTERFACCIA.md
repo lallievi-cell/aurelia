@@ -662,3 +662,13 @@ In `BuildSheet` soltanto il pulsante di anteprima riconosce direttamente il rila
 - In pausa la vista 3D cambiava con il pizzico ma le coordinate pubblicate per i controlli potevano restare al valore precedente. In threeCampus.ts il primo fotogramma dopo il movimento aggiorna le misure finali anche quando la simulazione è ferma. Non cambiano limiti di zoom e sensibilità.
 - La prova HUD passa da Bilancio a Staff per verificare il ritorno in cima dopo uno scorrimento anche quando l'elenco del personale sta in un'unica schermata. Prima di scegliere l'attrezzatura torna a Operativa come fa il giocatore.
 - Provati anche `node scripts/campus-interruptions.mjs test-results/interruption 667 collision` e `node scripts/campus-saves.mjs test-results/saves 390` per la decisione simultanea alla consegna e la gestione degli archivi.
+
+## UI7.2 · Scegliere una fase o un ramo
+
+Su telefono i pulsanti di zoom nascondevano una parte dei rami. In Ricerca le ultime tappe erano fuori schermo. Quando le scelte superano la larghezza della barra, il pulsante a griglia le mostra insieme. Lo scorrimento orizzontale rimane disponibile. Il tempo di gioco si ferma durante la scelta e torna allo stato precedente alla chiusura.
+
+- [Tecnologie in orizzontale](art/ui7/667-branches.webp). La frazione indica quante tecnologie del ramo sono già sbloccate. Il secondo valore conta quelle acquistabili ora. Il tocco centra la prima disponibile nel ramo o la prima del ramo se sono tutte bloccate o già possedute. L'acquisto resta separato.
+- [Ricerca sul telefono stretto](art/ui7/320-chapters.webp). I cinque capitoli riportano i numeri delle undici fasi. La selezione segue la posizione sulla mappa, anche trascinando. Toccare Mercato porta alle due fasi finali.
+- [Staff con tastiera simulata](art/ui7/320-keyboard.webp). Il filtro per ruolo mantiene almeno 116 px con la ricerca attiva. Dopo l'avviso sulla rete elettrica il profilo resta aperto. Esc chiude il profilo senza tornare al campus.
+
+Con il bundle Pages in anteprima eseguire `node scripts/ui7-departments.mjs`. La prova usa un campus con due linee e un carico superiore alla disponibilità della rete. Attraversa Contratti, Ricerca, Tecnologie, Staff e Bilancio a 667×375 e 320×640. Verifica scelte, dimensioni dei comandi, ritorno da un avviso e ricerca con altezza ridotta. Per la verifica fisica restano tastiera Android, gesto Indietro di sistema e aree sicure.

@@ -1,3 +1,11 @@
+## 2026-12-29 — UI7.2 · Rami, fasi e ritorno al profilo
+
+Base 472eba8, [UI7.1 integrata con #271](https://github.com/lallievi-cell/aurelia/pull/271). [HUD](https://github.com/lallievi-cell/aurelia/actions/runs/52502248268) e [motore](https://github.com/lallievi-cell/aurelia/actions/runs/52502248257) superati. Controllare [Pages di UI7.1](https://github.com/lallievi-cell/aurelia/actions/runs/52503998326) prima di integrare [UI7.2](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Freparti-compatti).
+
+- [Comandi e immagini](ROADMAP_INTERFACCIA.md#ui72--scegliere-una-fase-o-un-ramo). MapChoices.tsx e mapChoices.css danno accesso a tutti i rami e capitoli quando non entrano nella barra. AureliaGame.tsx segue la fase inquadrata, sospende l'avanzamento mentre si sceglie e riporta il focus sul profilo dopo la chiusura dell'avviso elettrico. staffDecisions.css conserva lo spazio per il ruolo con la tastiera aperta. Nessuna modifica al formato dei salvataggi.
+- Chromium touch emulato, scripts/ui7-departments.mjs. Cinque reparti, 11 tecnologie sbloccate, rete da 6 kW con 9 richiesti. Ritorno da Rete elettrica al profilo, poi Esc alla squadra nello stesso ruolo. Verificati 667×375 e 320×640, con tastiera simulata a 180 e 350 px di altezza. Passati 538 test, TypeScript e bundle Pages locale.
+- UI7.3. Verificare primo incasso, salvataggio, ripresa in orizzontale, decisioni e registro con movimento ridotto. Verificare separatamente il telefono fisico prima di chiudere UI7 e riprendere i modelli.
+
 ## 2026-12-29 — UI7.1 · Prima stanza, aiuti e rotazione
 
 Base 55ca81c, [UI6.4 #270](https://github.com/lallievi-cell/aurelia/pull/270). [Pages UI6.4 pubblicata dopo il rilancio](https://github.com/lallievi-cell/aurelia/actions/runs/52487010341). [PR UI7.1 #271](https://github.com/lallievi-cell/aurelia/pull/271). Verificare sempre Pages sul merge più recente prima di procedere.
