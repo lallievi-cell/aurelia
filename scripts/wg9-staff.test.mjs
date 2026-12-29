@@ -350,8 +350,8 @@ test("B1-P · cuts change torso proportions without moving the hips or duplicati
   const ratios = new Set();
   for (const mesh of meshes) {
     const skeleton = mesh.skeleton;
-    assert.equal(skeleton.bones.length,27);
-    for(const name of ["Gaze","HemL","HemR"])assert.ok(skeleton.getBoneByName(name),name);
+    assert.equal(skeleton.bones.length,35);
+    for(const name of ["Gaze","HemL","HemR","Jaw","BrowL","BrowR","CornerL","CornerR","Teeth","ThumbL","ThumbR"])assert.ok(skeleton.getBoneByName(name),name);
     const chest = skeleton.getBoneByName("Chest");
     const spine = skeleton.getBoneByName("Spine");
     const neck = skeleton.getBoneByName("Neck");
@@ -508,4 +508,112 @@ test("B1-P2 · crossing a doorway preserves the planted foot, blink, stride and 
   assert.deepEqual(pose(), blending, "interrupted step must not snap to the idle pose");
   frame([a], 1/24);
   assert.notDeepEqual(pose(), blending);
+});
+
+test("B1-P3 · greeting turns the open palm outward and keeps the loaded thumb against the handle", async t => {
+  const { frame, skins } = await stage(t);
+  const crew = [operator("case"), operator("tools"), operator("page", "lab")];
+  crew[0].role = "commercial";
+  crew[1].rig.root.userData.repairKit = true;
+  crew[2].role = "qa";
+  frame(crew, 0);
+  const rigs = skins().map(m => m.skeleton);
+  const thumbs = rigs.map((r, i) => r.getBoneByName(i === 1 ? "ThumbR" : "ThumbL"));
+  const loads = thumbs.map(pad => pad.quaternion.toArray());
+  const right = rigs[0].getBoneByName("ThumbR");
+  const rest = right.quaternion.clone();
+  const hand = rigs[0].getBoneByName("HandR");
+  const x = [];
+  crew.forEach(a => a.rig.root.userData.socialGesture = "greet");
+  for (let tick = 1; tick <= 32; tick++) {
+    frame(crew, 1/24);
+    if (tick >= 9 && tick <= 19) {
+      const normal = new Vector3(1,0,0).applyQuaternion(hand.getWorldQuaternion(new Quaternion()));
+      assert.ok(normal.z > .9, "open palm faces the other person");
+      assert.ok(right.quaternion.angleTo(rest) > .3, "thumb opens away from the curled fingers");
+      const free = rigs[1].getBoneByName("HandL");
+      const loaded = rigs[1].getBoneByName("HandR");
+      assert.ok(free.getWorldPosition(new Vector3()).y > .74, "greet left-handed when carrying the repair kit");
+      assert.ok(loaded.getWorldPosition(new Vector3()).y < .53, "tool bag stays at the hip");
+      assert.ok(new Vector3(-1,0,0).applyQuaternion(free.getWorldQuaternion(new Quaternion())).z > .9);
+      x.push(hand.getWorldPosition(new Vector3()).x);
+    }
+    assert.deepEqual(thumbs.map(pad => pad.quaternion.toArray()), loads);
+  }
+  assert.ok(Math.max(...x) - Math.min(...x) > .03, "wrist arcs across the greeting");
+  for (const gesture of ["speak", "listen", null]) {
+    crew.forEach(a => a.rig.root.userData.socialGesture = gesture);
+    frame(crew, 1/24);
+    assert.deepEqual(thumbs.map(pad => pad.quaternion.toArray()), loads);
+  }
+});
+
+test("B1-P3 · the eyebrows, jaw and two corners respond independently and freeze with the game", async t => {
+  const { frame, skins } = await stage(t);
+  const a = operator("cast9");
+  const data = a.rig.root.userData;
+  frame([a], 0);
+  const bone = name => skins()[0].skeleton.getBoneByName(name);
+  const face = () => ["BrowL","BrowR","Jaw","Mouth","CornerL","CornerR","Teeth"].map(n => bone(n).matrix.toArray());
+  const base = bone("Jaw").position.y;
+  data.socialGesture = "speak";
+  data.socialSpeech = .86;
+  frame([a], 1/24);
+  assert.ok(bone("Jaw").position.y < base - .002);
+  assert.ok(bone("Teeth").scale.x > .8);
+  const phrase = face();
+  data.socialSpeech = 0;
+  frame([a], .04, false, 0);
+  assert.deepEqual(face(), phrase);
+  data.qualification = "qc";
+  frame([a], 0);
+  assert.deepEqual(face(), phrase, "changing a badge mid-syllable must not reset the speaker");
+  data.socialGesture = "listen";
+  for (let i=0; i<10; i++) frame([a], 1/24);
+  assert.ok(bone("BrowL").position.y > bone("BrowR").position.y + .004);
+  assert.equal(bone("Jaw").position.y, base);
+  data.socialGesture = null;
+  data.expression = "tired";
+  for (let i=0; i<14; i++) frame([a], 1/24);
+  assert.ok(bone("CornerL").position.y < bone("Mouth").position.y);
+  assert.ok(bone("CornerR").position.y < bone("Mouth").position.y);
+  data.expression = null;
+  data.reaction = "satisfaction";
+  for (let i=0; i<14; i++) frame([a], 1/24);
+  assert.ok(bone("CornerL").position.y > bone("Mouth").position.y + .01);
+  assert.ok(bone("CornerR").position.y > bone("Mouth").position.y + .01);
+  frame([a], 1/24, true);
+  const quiet = face();
+  assert.equal(bone("Mouth").scale.y, .2);
+  assert.equal(bone("Eyes").scale.y, 1);
+  data.reaction = null;
+  data.socialGesture = "speak";
+  data.socialSpeech = 1;
+  frame([a], 1/24, true);
+  assert.deepEqual(face(), quiet);
+});
+
+test("B1-P3 · a mask covers the mouth while the brows still react and facial shapes share one skin", async t => {
+  const { frame, skins } = await stage(t);
+  const people = [3,5,13,16].map(n => operator("cast"+n));
+  frame(people,0);
+  const jawWidths = () => skins().map(m=>m.skeleton.getBoneByName("Jaw").scale.x);
+  const widths = jawWidths();
+  assert.equal(new Set(widths).size,4);
+  people.forEach(a=>a.rig.root.userData.attire="lab");
+  frame(people,0);
+  const rig = skins()[0].skeleton;
+  const brow = rig.getBoneByName("BrowR").position.y;
+  for (const a of people) Object.assign(a.rig.root.userData, {socialGesture:"speak",socialSpeech:1});
+  for (let i=0; i<6; i++) frame(people,1/24);
+  assert.notEqual(rig.getBoneByName("BrowR").position.y,brow);
+  assert.equal(rig.getBoneByName("Mouth").scale.y,.2);
+  assert.equal(rig.getBoneByName("Teeth").scale.x,0);
+  people.forEach(a=>a.rig.root.userData.attire="campus");
+  frame(people,1/24);
+  assert.deepEqual(jawWidths(), widths);
+  frame([operator("cast0"), operator("cast7")],0);
+  const [round, oval] = skins();
+  assert.equal(round.geometry, oval.geometry, "same hair and outfit share their mesh");
+  assert.notEqual(round.skeleton.getBoneByName("Jaw").scale.x, oval.skeleton.getBoneByName("Jaw").scale.x);
 });

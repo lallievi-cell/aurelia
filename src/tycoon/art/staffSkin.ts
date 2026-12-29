@@ -67,9 +67,23 @@ export function assembleStaffSkin(
   const right = skeleton.getBoneByName("FingersR")!;
   const leftGrip = visible.Prop_Briefcase ? .91 : visible.Prop_Clipboard ? .55 : 0;
   const rightGrip = visible.Prop_RepairKit ? .91 : 0;
+  // Opposition is independent of finger curl. The thumb swings out to
+  // wave, wraps across a case grip or pins the far side of the clipboard.
+  const padL = skeleton.getBoneByName("ThumbL")!;
+  const padR = skeleton.getBoneByName("ThumbR")!;
+  const bindL = padL.quaternion.clone(), bindR = padR.quaternion.clone();
+  const turn = new THREE.Euler();
   function poseHands(curl:number) {
     left.rotation.z = -(leftGrip || curl);
     right.rotation.z = rightGrip || curl;
+    const spread = THREE.MathUtils.clamp((curl - .23) * 1.4, -.47, .85);
+    if (visible.Prop_Clipboard) turn.set(-.78,0,.625);
+    else if (leftGrip) turn.set(.24,0,.105);
+    else turn.set(spread*.51,0,spread*.68);
+    padL.quaternion.setFromEuler(turn).premultiply(bindL);
+    if (rightGrip) turn.set(.24,0,-.105);
+    else turn.set(spread*.51,0,-spread*.68);
+    padR.quaternion.setFromEuler(turn).premultiply(bindR);
   }
   poseHands(.23);
   let disposed = false;
@@ -95,8 +109,29 @@ export function staffMotion(clip: THREE.AnimationClip, hand: "L" | "R" | null) {
   let variant = carryClips[hand].get(clip);
   if (!variant) {
     // GLTFLoader sanitizes names such as Forearm.L to ForearmL.
-    const arm = new RegExp("^(Shoulder|UpperArm|Forearm|Hand)" + hand + "\\.");
-    variant = new THREE.AnimationClip(clip.name, clip.duration, clip.tracks.filter(t => !arm.test(t.name)));
+    // The authored wave and speaking gestures lead with the right arm.
+    // With a toolbox there, reflect just that chain onto the free left arm.
+    const swap = hand === "R" && (clip.name === "Wave" || clip.name === "Talk");
+    const arm = /^(Shoulder|UpperArm|Forearm|Hand)([LR])\./;
+    const tracks: THREE.KeyframeTrack[] = [];
+    for (const track of clip.tracks) {
+      const match = arm.exec(track.name);
+      if (!match) tracks.push(track);
+      else if (!swap) {
+        if (match[2] !== hand) tracks.push(track);
+      } else if (match[2] === "R" && track.name.endsWith(".quaternion")) {
+        // The bind frames are mirrored across X. Conjugate each rotation
+        // by that reflection without changing the source animation.
+        const mirror = track.clone();
+        mirror.name = match[1] + "L.quaternion";
+        for (let i=0; i<mirror.values.length; i+=4) {
+          mirror.values[i+1] = -mirror.values[i+1]!;
+          mirror.values[i+2] = -mirror.values[i+2]!;
+        }
+        tracks.push(mirror);
+      }
+    }
+    variant = new THREE.AnimationClip(clip.name, clip.duration, tracks);
     carryClips[hand].set(clip, variant);
   }
   return variant;

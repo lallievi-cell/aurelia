@@ -2,7 +2,7 @@
 
 ## Piano Blender B1–B14 · 29 dicembre 2026
 
-**Decisione di Luca.** Riprendere la Cella frigo dopo WG9. Subito dopo la cella viene la revisione del personale **B1-P**, prima di Quarantena e Spedizioni. Dopo la prima revisione, Luca ha approvato **B1-P2** per distinguere meglio i dipendenti a colpo d’occhio, prima di B2. Le due foto del 29 dicembre restano il riferimento per i difetti da correggere. Per il lavoro sugli esterni vedere anche la [roadmap del mondo](ROADMAP_MONDO.md). Le attività [UI](ROADMAP_INTERFACCIA.md) e i test su telefono rimangono tracciati separatamente. Per versione giocabile, prove e prossimo intervento consultare lo [stato di sviluppo](DEVELOPMENT_STATUS.md).
+**Decisione di Luca.** Riprendere la Cella frigo dopo WG9. Subito dopo la cella viene la revisione del personale **B1-P**, prima di Quarantena e Spedizioni. Dopo la prima revisione, Luca ha approvato **B1-P2** per distinguere meglio i dipendenti a colpo d’occhio, prima di B2. La revisione **B1-P3** approfondisce espressività e contatto delle mani. Le due foto del 29 dicembre restano il riferimento per i difetti da correggere. Per il lavoro sugli esterni vedere anche la [roadmap del mondo](ROADMAP_MONDO.md). Le attività [UI](ROADMAP_INTERFACCIA.md) e i test su telefono rimangono tracciati separatamente. Per versione giocabile, prove e prossimo intervento consultare lo [stato di sviluppo](DEVELOPMENT_STATUS.md).
 
 ### Inventario di partenza
 
@@ -25,6 +25,7 @@ A parte vanno contati gli arredi fissi personalizzati delle sei stanze già trat
 | B1 | Cella frigo · 2 strumenti | Freezer e allarme, pareti isolanti e pavimento. Distinguere il livello della macchina, le scorte di campus, la capacità disponibile e la protezione anche quando manca corrente. |
 | **B1-P** | **Corpi e animazioni del personale** | Spalle raccordate alle maniche, busti e bacini diversi, mani che afferrano gli oggetti, ginocchia e scarpe leggibili. Verificare appoggi, peso, conversazione, lavoro e attese nelle stesse pose di WG9, poi nel campus. |
 | **B1-P2** | **Silhouette, abiti, gesti e andature** | Rendere riconoscibili le quattro tenute da campus e tre modi di camminare, verificare gli appoggi e la presa sugli oggetti. Confrontare anche tre persone in polo e alla stessa velocità. |
+| **B1-P3** | **Volti, spalle e mani** | Distinguere il turno di parola, l'ascolto e la fatica senza indicatori. Vedere una spalla che accompagna il saluto e il pollice che si oppone alle dita quando regge un oggetto. |
 | B2 | Quarantena e Spedizioni · 4 strumenti | Distinguere a colpo d’occhio merce in attesa, controllo e uscita. Verificare raccordi con il Magazzino e le baie a stanza piena. |
 | B3 | Suite sterile e Spogliatoio · 6 mancanti | Completare le quattro macchine intorno al bioreattore e le due postazioni dello spogliatoio. Curare soglie, cambio divisa e percorsi. |
 | B4 | Confezionamento e Stabilità · 5 | Rendere riconoscibili linea e armadi, attività e arresto. Lasciare visibili operatori e prodotti anche nei locali piccoli. |
@@ -804,3 +805,47 @@ FRAMES=180 node scripts/crew-personality.mjs test-results/andature
 ```
 
 Senza `FRAMES` il secondo studio produce le viste di controllo e la prova dei cambi d'abito. B2 riprende Quarantena e Spedizioni. Per B13 restano i contatti precisi con gli strumenti e il passaggio della tavoletta accanto agli arredi sui busti più larghi.
+
+
+## B1-P3 · Volti, spalle e mani
+
+**Ambito.** In partita e nei ritratti usare la stessa identità. Conservare percorsi, attrezzature, stati e formato dei salvataggi. La revisione riguarda la recitazione dei personaggi e non richiede comandi nuovi o migrazioni.
+
+**Criteri di verifica.** A parità di inquadratura confrontare saluto, dialogo e presa con B1-P2. Verificare anche la mascherina, la tuta chiusa, il cambio di divisa sulla soglia, la pausa durante una frase, una mano occupata e il movimento ridotto. Controllare le risorse con 120 persone e ripetere selezione e inquadratura con mouse e touch.
+
+[Filmato B1-P3 in studio](art/campus-staff/personale-b1p3.mp4) · [Confronto con B1-P2](art/campus-staff/confronto-b1p3.webp) · [Versione di partenza](https://github.com/lallievi-cell/aurelia/commit/147c4b185c8570bc90b8d8dce0837d92ffad1bab)
+
+![Stessi personaggi e fotogrammi. Saluto e soddisfazione prima e dopo B1-P3](art/campus-staff/confronto-b1p3.webp)
+
+- **Volto.** I quattro profili ora differiscono anche per mandibola e mento. Le iridi hanno cinque tonalità stabili, pupille e riflessi. Le sopracciglia e gli angoli della bocca sono indipendenti. Il parlato muove la mandibola e cambia la larghezza della bocca. Un sopracciglio sollevato segnala ascolto, la stanchezza abbassa gli angoli della bocca e la soddisfazione apre il sorriso. La mascherina lascia visibili le espressioni della parte alta del viso. La tuta chiusa conserva il visore.
+- **Spalle.** Parte del peso della manica passa al petto e alla clavicola. Il saluto inizia dalla spalla, il gomito guida il gesto e il polso completa due archi. Nel dialogo il palmo si apre verso l'alto. Il personale con la cassetta nella destra saluta con la sinistra. Il movimento si inverte sul solo braccio interessato, conservando passo e appoggi.
+- **Mani.** Il palmo si raccorda alle tre dita stilizzate. Il pollice si apre nel saluto e si oppone alle altre dita sul manico o sul bordo del taccuino. Rifatti i manici delle borse e la posizione del taccuino. Corrette le traiettorie vicino al camice nelle pause, nel saluto, durante gli stiramenti e nel parlato.
+- **Continuità.** La pausa congela i controlli facciali. Il cambio di distintivo a metà frase conserva l'espressione. Con movimento ridotto il volto rimane in posa neutra. Il ritratto usa lo stesso modello della mappa, con la propria posa e senza ereditare l'espressione temporanea del personaggio.
+- **Copertura e limiti.** Il controllo locale ha campionato mani, impugnature e taccuino e tutte le dodici animazioni su quattro profili del busto. Nella verifica del taccuino rimangono contatti sotto il polsino, nella giuntura con la manica. Nessuna intersezione rilevata nei campioni delle dita con il camice. Restano da verificare i punti di contatto sulle macchine reali della mappa in B13 e la leggibilità dei gesti su telefono fisico.
+
+### Confronto tecnico
+
+| Misura | B1-P2 | B1-P3 |
+| --- | ---: | ---: |
+| Modello GLB in byte | 633.656 | 649.480 |
+| Ossa dello scheletro | 27 | 35 |
+| Animazioni esportate | 12 | 12 |
+| Triangoli del campione Blender | 5.334 | 5.402 |
+| Triangoli dei corpi di 120 persone sul campus | 575.848 | 584.712 |
+| Triangoli delle stesse persone in turno | 583.996 | 589.868 |
+| Chiamate di disegno con ombre e indicatori | 361 | 361 |
+
+La prova isolata mantiene una sola mesh attiva per persona e un materiale per il modello. Dopo altre dieci alternanze di abito, le geometrie in memoria restano 87 sul campus e 36 in turno. Dopo il rilascio si torna a due geometrie e tre texture. Queste misure non sono una prova di fluidità sull'hardware del giocatore.
+
+### Riprodurre il confronto
+
+Usare la stessa versione di `crew-acting.mjs` e `crew-acting-scene.mjs` nelle due copie del gioco e il rispettivo GLB. Il saluto e la risposta occupano i primi quattro secondi. Dal secondo 4 al secondo 8 si vedono parlato, ascolto, fatica ed esultanza. Gli ultimi quattro secondi mostrano taccuino e valigetta. In primo piano gli indicatori di ruolo sono nascosti e una luce di riempimento rende visibile il profilo dei visi.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 --python tools/blender/generate_staff_glb.py
+node --experimental-strip-types --test scripts/aurelia-staff-glb.test.mjs scripts/wg9-staff.test.mjs
+FRAMES=288 node scripts/crew-acting.mjs test-results/recitazione
+node scripts/crew-personality.mjs test-results/andature
+```
+
+Senza `FRAMES` lo studio produce tredici viste di controllo. La sequenza completa verifica i limiti dell'inquadratura in tutti i 288 fotogrammi. Per la prova in partita usare `scripts/crew.mjs` sulla build Pages. La prossima tappa della roadmap è **B2 · Quarantena e Spedizioni**.
