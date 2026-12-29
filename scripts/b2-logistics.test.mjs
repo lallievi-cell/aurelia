@@ -6,6 +6,8 @@ import {batchEquipment} from "../src/tycoon/art/equipmentBatch.ts";
 import {createRoomEnvelope, SHELL_SIDES, WALL_THICKNESS} from "../src/tycoon/art/roomEnvelope.ts";
 import {logisticsActive, logisticsBorder} from "../src/tycoon/art/logistics.ts";
 import {wallDecorCandidates} from "../src/tycoon/engine/decorPlan.ts";
+import {benchConsole} from "../src/tycoon/art/benchConsole.ts";
+import {EQUIPMENT_FOOTPRINTS} from "../src/tycoon/engine/equipmentFootprints.generated.ts";
 import {logisticsCampus, checkLogisticsLayout} from "./b2-campus.mjs";
 
 const ids=["gabbia","registro","baia","gdp"];
@@ -129,5 +131,31 @@ test("B2 · no doorway or wall art collisions on rotated and upgraded shells",()
       for(const m of materials)m.dispose();
       border.geometry.dispose();border.material.dispose();
     }
+  }
+});
+
+test("B2 · the optional wall bench yields to a rotated base and never floats over a moved station",()=>{
+  for(const [id,roomType] of [["gabbia","quarantine"],["baia","shipping"],["armadietti","gown"],["hvacb","sterile"]]){
+    const width=roomType==="sterile"?9.6:4.8, depth=roomType==="sterile"?7.2:4.8;
+    const plan={roomType,width,depth,door:{side:"S",offset:1.2}};
+    const bench={width:1.4,depth:.38,x:-width*.22,z:-depth/2+.37};
+    const size=EQUIPMENT_FOOTPRINTS[id][0];
+    const x=width/2+bench.x;
+    for(const turn of [0,1,2,3]){
+      const pose={x,z:1.2,turn};
+      const furniture=benchConsole(plan,bench,true,[{size,pose}]);
+      assert.ok(furniture);
+      try{
+        const bounds=new THREE.Box3().setFromObject(furniture,true);
+        const limit=pose.z-(turn%2?size.width:size.depth)/2-depth/2;
+        assert.ok(bounds.max.z<limit,id+" turn "+turn);
+        assert.ok(Math.abs(bounds.min.z-(-depth/2+.18))<1e-6);
+        if(turn%2===0)assert.ok(Math.abs(bounds.max.z-(-depth/2+.56))<1e-6);
+      }finally{
+        furniture.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});
+      }
+    }
+    const moved={x,z:.19+size.depth/2,turn:0};
+    assert.equal(benchConsole(plan,bench,true,[{size,pose:moved}]),null);
   }
 });

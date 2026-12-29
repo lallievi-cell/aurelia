@@ -2402,11 +2402,12 @@ export class ThreeCampus {
       windows:decorOpts.windows,
     });
     const anchors=anchorTiles(room),roomDoor=campusNavigation(game).doors.get(room.id);
+    const poses=room.slots.map((_,i)=>equipmentPose(room,i,roomDoor));
     const fittedRoom=room.type==="plant"||room.type==="discovery"?room.type:null;
     // The automatic station nearest the door may be reassigned to a spare tile.
     // Hand-placed stations are already reserved by roomDecorLayout.
     const counter=fittedRoom?serviceCounter(fittedRoom,decorOpts,online,room.slots.flatMap((slot,i)=>{
-      const pose=!slot.item?.floorPose&&equipmentPose(room,i,roomDoor);
+      const pose=!slot.item?.floorPose&&poses[i];
       return pose?[pose]:[];
     })):null;
     if(online&&this.overlayMode==="normal"&&fittedRoom){
@@ -2427,7 +2428,10 @@ export class ThreeCampus {
     }else if(fittedRoom){
       if(counter)roomRoot.add(counter.mesh);
     }else{
-      const terminal=benchConsole(decorOpts,bench,online);
+      const terminal=benchConsole(decorOpts,bench,online,room.slots.flatMap(({item},i)=>{
+        const pose=poses[i],size=item&&equipmentFootprint(item.defId,item.level);
+        return pose&&size?[{pose,size}]:[];
+      }));
       if(terminal)roomRoot.add(terminal);
     }
     this.rememberStaffObstacle(room,roomRoot.children.slice(furnitureStart));
@@ -2450,7 +2454,7 @@ export class ThreeCampus {
     // Upgrades belong to the cutaway walls. Keep the whole floor visible
     // and reserve obstacles only for objects that are actually on the floor.
     room.slots.forEach((slot, index) => {
-      const tilePos = anchors[index],pose=equipmentPose(room,index,roomDoor);
+      const tilePos = anchors[index],pose=poses[index];
       if (!tilePos||!pose) return;
 
       const slotWorldX = pose.x-roomW/2;
