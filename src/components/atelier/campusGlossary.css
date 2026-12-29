@@ -1,774 +1,550 @@
-/* Trigger card inside Guida e risorse popover */
-.aurelia-glossary-trigger {
+.aurelia-glossary-trigger,
+.campus-hud .aurelia-glossary-link {
   display: flex;
   align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 56px;
-  margin-top: 12px;
-  padding: 9px 10px;
-  border-radius: 12px;
-  border: 1px solid #b4965d;
-  background: linear-gradient(180deg, #2b544b, #1a3a35);
-  color: #fff6de;
-  text-align: left;
-  box-shadow: 0 3px 8px #10242429, inset 0 1px #ffffff24;
+  gap: 8px;
   cursor: pointer;
+  min-height: 44px;
+  background: linear-gradient(white, #dbf5ff);
+  color: #14486a;
+  border: 1px solid #78aec8;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 -3px #a5d6e5,
+    0 2px #5986a3;
+  padding: 8px 11px;
+  font:
+    900 14px/1.2 NunitoCampus,
+    system-ui,
+    sans-serif;
+  text-align: left;
+  touch-action: manipulation;
+  & svg {
+    flex: none;
+  }
 }
-
-.aurelia-glossary-trigger:hover,
-.aurelia-glossary-trigger:focus-visible {
-  background: linear-gradient(180deg, #326258, #1e443e);
-  outline: 2px solid #d4af64;
-  outline-offset: 2px;
+.aurelia-glossary-trigger {
+  width: 100%;
+  margin-top: 10px;
 }
-
 .aurelia-glossary-trigger-emblem {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  flex-shrink: 0;
-  border-radius: 10px;
-  background: #d4af6429;
-  border: 1px solid #d4af6488;
-  color: #f4d898;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
 }
-
 .aurelia-glossary-trigger-copy {
   display: grid;
-  min-width: 0;
   flex: 1;
-}
-
-.aurelia-glossary-trigger-copy strong {
-  font-family: Fraunces, Georgia, serif;
-  font-size: 14px;
-  font-weight: 650;
-  color: #fff6de;
-  line-height: 1.2;
-}
-
-.aurelia-glossary-trigger-copy small {
-  font-size: 11px;
-  color: #d6e4dc;
-}
-
-.aurelia-glossary-trigger-go {
-  display: inline-flex;
-  align-items: center;
   gap: 3px;
-  flex-shrink: 0;
-  font-size: 12px;
-  font-weight: 750;
-  color: #f4d898;
+}
+.aurelia-glossary-trigger-go {
+  display: flex;
+  align-items: center;
 }
 
-/* Full-screen Atlas / Codex Modal */
-.aurelia-codex-backdrop {
+dialog.campus-atlas {
+  --ice: linear-gradient(#fff, #e3f7ff);
+  --edge: inset 0 2px #fff, inset 0 -3px #b5dcea, 0 2px #5689a5;
+  --sea: linear-gradient(#2c82a9, #114567);
+  --ink: #113d59;
+  --pad: clamp(10px, 2.7vw, 18px);
+  --sun: linear-gradient(#fff59f, #ffcf52 50%, #ffb631);
   position: fixed;
   inset: 0;
-  z-index: 40;
-  display: flex;
+  margin: auto;
   padding: 0;
-  background: #0d201ecc;
-  backdrop-filter: blur(5px);
-  animation: aurelia-codex-in 180ms ease-out;
-}
-
-@media (min-width: 860px) {
-  .aurelia-codex-backdrop {
-    padding: 20px;
+  max-width: none;
+  max-height: none;
+  width: min(820px, 100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 12px);
+  height: min(730px, 100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 22px);
+  border: 2px solid #103e60;
+  border-radius: 24px;
+  color: var(--ink);
+  background: linear-gradient(#f4feff, #c5e7f6);
+  box-shadow:
+    0 5px #0f3753,
+    0 15px 40px #06293977;
+  font:
+    750 16px/1.32 NunitoCampus,
+    system-ui,
+    sans-serif;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  &::backdrop {
+    background: #072847b8;
+  }
+  & :is(h2, h3, h4, p) {
+    margin: 0;
+    font: inherit;
+    color: inherit;
+  }
+  & button,
+  & summary {
+    min-width: 44px;
+    min-height: 44px;
+    cursor: pointer;
+    touch-action: manipulation;
+    color: inherit;
+    display: flex;
     align-items: center;
+    gap: 7px;
     justify-content: center;
+    padding: 6px;
+    border-radius: 15px;
+    border: 1px solid #83b3cd;
+    box-shadow: var(--edge);
+    background: var(--ice);
+    font:
+      950 15px/1.12 NunitoCampus,
+      system-ui,
+      sans-serif;
   }
-}
-
-@keyframes aurelia-codex-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .aurelia-codex-backdrop { animation: none; }
-}
-
-.aurelia-codex-shell {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-  max-width: 1160px;
-  max-height: 100%;
-  background: linear-gradient(180deg, #fcf9ef 0%, #f1ede0 100%);
-  color: #1a332e;
-  overflow: hidden;
-  box-shadow: 0 24px 60px #06141280;
-}
-
-@media (min-width: 860px) {
-  .aurelia-codex-shell {
-    height: min(860px, 100%);
-    border-radius: 20px;
-    border: 1px solid #b4965d;
+  & button:active,
+  & summary:active {
+    transform: translateY(2px);
+    box-shadow: inset 0 2px 3px #113d5933;
   }
-}
-
-/* Editorial Header */
-.aurelia-codex-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: max(12px, env(safe-area-inset-top)) 16px 12px;
-  background: linear-gradient(180deg, #224f47 0%, #163a35 100%);
-  border-bottom: 2px solid #d4af64;
-  color: #fff6de;
-  flex-shrink: 0;
-}
-
-.aurelia-codex-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.aurelia-codex-emblem {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  border-radius: 12px;
-  background: linear-gradient(180deg, #d4af6438, #d4af6414);
-  border: 1px solid #d4af64aa;
-  color: #f6dc9c;
-}
-
-.aurelia-codex-brand p {
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  color: #e8cd90;
-  line-height: 1.2;
-}
-
-.aurelia-codex-brand h2 {
-  font-family: Fraunces, Georgia, serif;
-  font-size: clamp(20px, 3vw, 26px);
-  font-weight: 650;
-  color: #fff8e6;
-  line-height: 1.1;
-}
-
-.aurelia-codex-head-back,
-.aurelia-codex-close {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 14px;
-  border-radius: 12px;
-  border: 1px solid #86a394;
-  background: #2b544b;
-  color: #fff6de;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.aurelia-codex-head-back {
-  border-color: #d4af64;
-  background: #2f5e53;
-  color: #fff6de;
-}
-
-.aurelia-codex-head-back:hover,
-.aurelia-codex-head-back:focus-visible,
-.aurelia-codex-close:hover,
-.aurelia-codex-close:focus-visible {
-  background: #36675c;
-  outline: 2px solid #d4af64;
-  outline-offset: 2px;
-}
-
-/* Search & Category Toolbar */
-.aurelia-codex-toolbar {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  padding: 12px 14px 10px;
-  background: #f4efe0;
-  border-bottom: 1px solid #cfc9b2;
-  flex-shrink: 0;
-}
-
-.aurelia-codex-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 46px;
-  padding: 0 10px 0 12px;
-  border-radius: 12px;
-  border: 1px solid #b4bfa9;
-  background: #fffdf8;
-  color: #466157;
-}
-
-.aurelia-codex-search:focus-within {
-  border-color: #184e46;
-  box-shadow: 0 0 0 2px #184e4626;
-}
-
-.aurelia-codex-search input {
-  min-width: 0;
-  flex: 1;
-  min-height: 44px;
-  background: transparent;
-  color: #1a332e;
-  font-size: 14px;
-  border: 0;
-  outline: 0;
-}
-
-.aurelia-codex-clear {
-  min-height: 36px;
-  padding: 0 10px;
-  border-radius: 8px;
-  background: #e9e4d3;
-  color: #1e3d36;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.aurelia-codex-count {
-  font-size: 11px;
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
-  color: #4a6359;
-  padding: 0 2px;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.aurelia-codex-filters {
-  display: flex;
-  gap: 7px;
-  overflow-x: auto;
-  padding-bottom: 2px;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.aurelia-codex-filters::-webkit-scrollbar {
-  display: none;
-}
-
-.aurelia-codex-filters button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 1px solid #b9c1ad;
-  background: #fffdf6;
-  color: #214239;
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-  flex-shrink: 0;
-  cursor: pointer;
-}
-
-.aurelia-codex-filters button b {
-  display: inline-grid;
-  place-items: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: #e8ece2;
-  color: #2c4e43;
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-}
-
-.aurelia-codex-filters button[data-kind="starter"] {
-  border-color: #c8a258;
-  background: #fdf6e3;
-  color: #6a4c18;
-}
-
-.aurelia-codex-filters button[aria-pressed="true"] {
-  background: #184e46;
-  color: #fff6de;
-  border-color: #184e46;
-  box-shadow: inset 0 -2px #d4af64;
-}
-
-.aurelia-codex-filters button[aria-pressed="true"] b {
-  background: #d4af6433;
-  color: #fff2cf;
-}
-
-/* Category color tokens */
-[data-category="qualita"] { --codex-accent: #1b6b5c; --codex-tint: #e3f1ed; }
-[data-category="produzione"] { --codex-accent: #2c5f78; --codex-tint: #e4eff5; }
-[data-category="personale"] { --codex-accent: #9a5f1f; --codex-tint: #f8eedf; }
-[data-category="contratti"] { --codex-accent: #6e4f28; --codex-tint: #f4ece0; }
-[data-category="ricerca"] { --codex-accent: #554882; --codex-tint: #edeaf7; }
-[data-category="campus"] { --codex-accent: #356343; --codex-tint: #e7f1e8; }
-[data-category="sigle"] { --codex-accent: #823f49; --codex-tint: #f7e9eb; }
-
-/* Master-Detail Body */
-.aurelia-codex-body {
-  display: grid;
-  flex: 1;
-  min-height: 0;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-@media (min-width: 860px) {
-  .aurelia-codex-body {
-    grid-template-columns: 350px minmax(0, 1fr);
+  & :is(button, input, summary):focus-visible {
+    outline: 3px solid #1576bd;
+    outline-offset: 1px;
   }
-}
-
-.aurelia-codex-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px 12px calc(18px + env(safe-area-inset-bottom));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: #f2ede0;
-}
-
-@media (min-width: 860px) {
-  .aurelia-codex-list {
-    border-right: 1px solid #d5ceb7;
+  & svg {
+    flex: none;
   }
-}
-
-.aurelia-codex-detail {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 18px 18px calc(28px + env(safe-area-inset-bottom));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: #fffdf7;
-  outline: 0;
-}
-
-@media (min-width: 860px) {
-  .aurelia-codex-detail {
-    padding: 26px 34px 36px;
+  & .atlas-head,
+  & footer {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--sea);
+    padding: 9px 12px;
   }
-}
-
-/* Mobile switching: full reading view hides toolbar & brand and shows sticky ← Elenco */
-@media (max-width: 859px) {
-  .aurelia-codex-shell[data-mobile-reading="false"] .aurelia-codex-detail,
-  .aurelia-codex-shell[data-mobile-reading="false"] .aurelia-codex-head-back {
+  & .atlas-head {
+    border-bottom: 3px solid #55dfce;
+    color: white;
+  }
+  & .atlas-head h2 {
+    flex: 1;
+    font-size: clamp(18px, 5.5vw, 25px);
+    font-weight: 1000;
+    line-height: 1.04;
+  }
+  & .atlas-round {
+    color: var(--ink);
+    box-shadow:
+      inset 0 -3px #a9d8e9,
+      0 3px #062b49;
+    border-color: #0a3655;
+  }
+  & .atlas-round:focus-visible {
+    outline-color: #ffdb58;
+  }
+  & .atlas-medal {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    color: #0f4460;
+    background: linear-gradient(140deg, #c8f7ff, #69cce7);
+    border: 2px solid #fff;
+    box-shadow:
+      0 2px #5384a0,
+      0 0 0 1px #4583a6;
+    border-radius: 50%;
+  }
+  & .atlas-medal svg {
+    width: 78%;
+    height: 78%;
+    filter: drop-shadow(0 1px 0 #12364a45);
+  }
+  & [data-topic="personale"],
+  & [data-topic="all"] {
+    background: var(--sun);
+  }
+  & [data-topic="produzione"],
+  & [data-topic="sigle"] {
+    background: linear-gradient(#e1d8ff, #aa98f2);
+  }
+  & [data-topic="contratti"],
+  & [data-topic="campus"] {
+    background: linear-gradient(#c3ffe4, #5ceac4);
+  }
+  & [data-topic="ricerca"] {
+    background: linear-gradient(#a7ecff, #63b5ed);
+  }
+  & .atlas-index:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  & .atlas-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+    padding: var(--pad);
+    outline: none;
+    scrollbar-width: thin;
+  }
+  & .atlas-search {
+    margin: var(--pad) var(--pad) 0;
+    padding-left: 12px;
+    background: white;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    border-radius: 17px;
+    border: 2px solid #77adc8;
+    box-shadow: inset 0 3px 4px #10406519;
+  }
+  & .atlas-search input {
+    font:
+      800 16px NunitoCampus,
+      system-ui,
+      sans-serif;
+    color: var(--ink);
+    min-width: 0;
+    flex: 1;
+    height: 44px;
+    outline: none;
+    border: none;
+    background: none;
+    appearance: none;
+  }
+  & .atlas-search input::placeholder {
+    color: #496881;
+  }
+  & .atlas-search input::-webkit-search-cancel-button {
+    appearance: none;
+  }
+  & .atlas-search:focus-within {
+    border-color: #146294;
+  }
+  & .atlas-search button {
+    box-shadow: none;
+    background: none;
+    border: none;
+  }
+  & .atlas-grid,
+  & .atlas-entries {
+    display: grid;
+    gap: 11px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  & .atlas-grid {
+    min-height: 100%;
+    grid-template-rows: 1.3fr repeat(4, 1fr);
+  }
+  & .atlas-start {
+    grid-column: 1/-1;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: 14px;
+    text-align: left;
+    justify-content: space-between;
+    color: white;
+    border: 2px solid #164c70;
+    box-shadow: 0 3px #174160;
+    text-shadow: 0 1px 2px #14324f;
+    min-height: 78px;
+    background: #104560;
+  }
+  & .atlas-start img,
+  & .atlas-start:after {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 54%;
+    z-index: -1;
+  }
+  & .atlas-start:after {
+    content: "";
+    background: linear-gradient(95deg, #093751 0%, #124977e6 34%, #13558422 78%);
+  }
+  & .atlas-start strong {
+    display: block;
+    color: #ffeb86;
+    font-size: clamp(20px, 5vw, 25px);
+    font-weight: 1000;
+  }
+  & .atlas-start small {
+    font-size: 14px;
+    display: block;
+    margin-top: 4px;
+  }
+  & .atlas-start svg {
+    background: var(--sun);
+    color: #643306;
+    border-radius: 50%;
+    width: 35px;
+    height: 35px;
+    padding: 4px;
+    box-shadow: 0 3px #81441a;
+  }
+  & .atlas-topic {
+    position: relative;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 16px;
+    min-height: 83px;
+    padding: 8px 4px;
+  }
+  & .atlas-topic strong {
+    font-weight: 1000;
+  }
+  & .atlas-topic b {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    font-size: 12px;
+    border-radius: 15px;
+    min-width: 22px;
+    padding: 4px 5px;
+    color: #175277;
+    background: #d2edfb;
+  }
+  & .atlas-results {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 14px;
+  }
+  & .atlas-entry {
+    justify-content: flex-start;
+    text-align: left;
+    min-height: 68px;
+    padding: 9px;
+    font-size: 16px;
+  }
+  & .atlas-entry span:nth-child(2) {
+    flex: 1;
+    display: grid;
+    gap: 3px;
+  }
+  & .atlas-entry small {
+    color: #336584;
+    font-weight: 850;
+    font-size: 12px;
+  }
+  & .atlas-empty {
+    display: grid;
+    gap: 12px;
+    text-align: center;
+    justify-items: center;
+    align-content: center;
+    min-height: 75%;
+  }
+  & .atlas-empty button {
+    padding-inline: 15px;
+  }
+  & .atlas-title {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    border-radius: 17px;
+    padding: 13px;
+    background: var(--sea);
+    color: white;
+    box-shadow: 0 3px #0d3653;
+  }
+  & .atlas-title small {
+    color: #ffeb8b;
+    font-weight: 950;
+  }
+  & .atlas-title h3 {
+    font-weight: 1000;
+    line-height: 1.08;
+    font-size: clamp(21px, 5vw, 27px);
+  }
+  & .atlas-detail {
+    background: linear-gradient(140deg, #fff, #e1f4ff);
+  }
+  & .atlas-body {
+    margin-top: 16px;
+    padding: 0 3px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  & .atlas-body > div {
+    display: grid;
+    gap: 14px;
+    align-content: start;
+  }
+  & .atlas-body h4 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 1000;
+    margin-bottom: 4px;
+  }
+  & .atlas-body aside {
+    background: #d7f8ee;
+    border-left: 5px solid #00997f;
+    border-radius: 12px;
+    padding: 9px 12px;
+    color: #0b594e;
+    font-size: 15px;
+    font-weight: 850;
+  }
+  & .atlas-tip {
+    background: #fff3c9;
+    color: #64420b;
+    border: 1px solid #e8ba57;
+    box-shadow: 0 2px #ddb254;
+    padding: 12px;
+    border-radius: 16px;
+  }
+  & .atlas-example {
+    border-left: 4px solid #12a692;
+    padding: 0 10px;
+  }
+  & summary {
+    list-style: none;
+    padding-inline: 12px;
+    justify-content: space-between;
+  }
+  & summary::-webkit-details-marker {
     display: none;
   }
-  .aurelia-codex-shell[data-mobile-reading="true"] .aurelia-codex-list,
-  .aurelia-codex-shell[data-mobile-reading="true"] .aurelia-codex-toolbar,
-  .aurelia-codex-shell[data-mobile-reading="true"] .aurelia-codex-brand {
-    display: none;
+  & details[open] svg {
+    transform: rotate(180deg);
+  }
+  & details p {
+    padding: 10px 6px 0;
+    font-size: 15px;
+  }
+  & .atlas-aliases {
+    color: #396281;
+    font-size: 14px;
+  }
+  & .atlas-related {
+    display: grid;
+    gap: 9px;
+    padding-bottom: 5px;
+  }
+  & .atlas-related button {
+    justify-content: space-between;
+    text-align: left;
+    padding-inline: 10px;
+  }
+  & footer {
+    border-top: 3px solid #48dfca;
+    color: var(--ink);
+  }
+  & footer button {
+    padding-inline: 10px;
+    border-color: #164662;
+    box-shadow:
+      inset 0 -3px #98cadc,
+      0 2px #082c42;
+  }
+  & .atlas-return {
+    flex: 1;
+    background: var(--sun);
+    color: #5d3406;
+    box-shadow:
+      inset 0 -3px #ed9221,
+      0 2px #6b391c;
+    border-color: #855111;
   }
 }
-
-@media (min-width: 860px) {
-  .aurelia-codex-head-back,
-  .aurelia-codex-back,
-  .aurelia-codex-item-chevron {
-    display: none;
+@media (max-width: 639px) {
+  dialog.campus-atlas {
+    & .atlas-entries,
+    & .atlas-body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .atlas-grid {
+      gap: 9px;
+    }
+    & .atlas-topic {
+      font-size: 14px;
+    }
   }
 }
-
-.aurelia-codex-back {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 100%;
-  min-height: 46px;
-  margin-top: 6px;
-  padding: 0 14px;
-  border-radius: 12px;
-  border: 1px solid #b9c1ad;
-  background: #f4efe0;
-  color: #184e46;
-  font-size: 13.5px;
-  font-weight: 750;
-  cursor: pointer;
-}
-
-/* List Items — flex-column with clean single-line ellipsis (no broken -webkit-line-clamp) */
-.aurelia-codex-item {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  width: 100%;
-  height: auto;
-  min-height: 68px;
-  flex-shrink: 0;
-  padding: 11px 12px;
-  border-radius: 12px;
-  border: 1px solid #cbc6b0;
-  background: #fffdf7;
-  color: #1a332e;
-  text-align: left;
-  overflow: hidden;
-  cursor: pointer;
-  transition: border-color 140ms, background-color 140ms, box-shadow 140ms;
-}
-
-.aurelia-codex-item:hover {
-  border-color: var(--codex-accent, #184e46);
-  background: #fffef9;
-}
-
-.aurelia-codex-item:active {
-  background: var(--codex-tint, #e7f1ed);
-}
-
-@media (min-width: 860px) {
-  .aurelia-codex-item[data-selected="true"] {
-    border-color: var(--codex-accent, #184e46);
-    border-left: 4px solid var(--codex-accent, #184e46);
-    background: var(--codex-tint, #e7f1ed);
-    box-shadow: 0 2px 6px #18343714;
+@media (min-width: 640px) and (max-height: 520px) {
+  dialog.campus-atlas {
+    --pad: 8px;
+    & .atlas-grid {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-rows: repeat(2, 1fr);
+      gap: 8px;
+    }
+    & .atlas-start {
+      grid-column: auto;
+      grid-row: span 2;
+    }
+    & .atlas-start strong {
+      font-size: 17px;
+    }
+    & .atlas-start small {
+      font-size: 13px;
+    }
+    & .atlas-start {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 9px;
+    }
+    & .atlas-start:after {
+      background: linear-gradient(100deg, #123d61, #0d456586);
+    }
+    & .atlas-topic {
+      min-height: 71px;
+      font-size: 13px;
+      gap: 3px;
+    }
+    & .atlas-topic b {
+      font-size: 11px;
+      right: 3px;
+      top: 4px;
+    }
+    & .atlas-medal {
+      width: 36px;
+      height: 36px;
+    }
+    & .atlas-title {
+      padding: 7px 10px;
+    }
+    & .atlas-title h3 {
+      font-size: 19px;
+    }
   }
 }
-
-.aurelia-codex-item-dot {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-  border-radius: 10px;
-  background: var(--codex-tint, #e7f1ed);
-  color: var(--codex-accent, #184e46);
-}
-
-.aurelia-codex-item-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-  flex: 1;
-}
-
-.aurelia-codex-item-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.aurelia-codex-item-meta small {
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--codex-accent, #4f665d);
-}
-
-.aurelia-codex-item-meta em {
-  font-style: normal;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: #f3e4bd;
-  color: #6a4c18;
-}
-
-.aurelia-codex-item-copy strong {
-  display: block;
-  font-family: Fraunces, Georgia, serif;
-  font-size: 15.5px;
-  font-weight: 650;
-  color: #16332d;
-  line-height: 1.25;
-}
-
-.aurelia-codex-item-preview {
-  display: block;
-  width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 12.5px;
-  line-height: 1.35;
-  color: #4f665d;
-}
-
-.aurelia-codex-item-chevron {
-  flex-shrink: 0;
-  color: #7a8d85;
-}
-
-/* Detail Reading Card */
-.aurelia-codex-detail-head {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid #d9d3bd;
-}
-
-.aurelia-codex-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.aurelia-codex-cat-badge,
-.aurelia-codex-starter-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.03em;
-}
-
-.aurelia-codex-cat-badge {
-  background: var(--codex-tint, #e7f1ed);
-  color: var(--codex-accent, #184e46);
-  border: 1px solid color-mix(in srgb, var(--codex-accent, #184e46) 30%, transparent);
-}
-
-.aurelia-codex-starter-badge {
-  background: #fdf1cf;
-  color: #6e4e14;
-  border: 1px solid #d9b56a;
-}
-
-.aurelia-codex-detail-head h3 {
-  font-family: Fraunces, Georgia, serif;
-  font-size: clamp(24px, 4vw, 34px);
-  font-weight: 650;
-  line-height: 1.15;
-  color: #15312c;
-}
-
-.aurelia-codex-aliases {
-  font-size: 13px;
-  color: #5b6d66;
-}
-
-.aurelia-codex-aliases strong {
-  color: #1c3a33;
-}
-
-.aurelia-codex-block {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.aurelia-codex-block h4,
-.aurelia-codex-tip h4,
-.aurelia-codex-related h4 {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: #4f665d;
-}
-
-.aurelia-codex-summary {
-  font-size: 16px;
-  line-height: 1.6;
-  color: #1d3530;
-  max-width: 68ch;
-}
-
-.aurelia-codex-example {
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid #e1cfa1;
-  border-left: 4px solid #c99d49;
-  background: #fcf6e5;
-  color: #4a3a19;
-  max-width: 68ch;
-}
-
-.aurelia-codex-example strong {
-  display: block;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  margin-bottom: 3px;
-  color: #795619;
-}
-
-.aurelia-codex-example p {
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.aurelia-codex-tip {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  padding: 14px 16px;
-  border-radius: 14px;
-  border: 1px solid #9dc0a8;
-  border-left: 4px solid #1b6b5c;
-  background: linear-gradient(180deg, #edf5ec, #e2eee2);
-  color: #193b33;
-  max-width: 68ch;
-}
-
-.aurelia-codex-tip-icon {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-  border-radius: 10px;
-  background: #1b6b5c1f;
-  color: #16594c;
-}
-
-.aurelia-codex-tip p {
-  margin-top: 3px;
-  font-size: 14.5px;
-  line-height: 1.52;
-}
-
-.aurelia-codex-numbers {
-  border-radius: 12px;
-  border: 1px dashed #8da398;
-  background: #f3f6f2;
-  max-width: 68ch;
-}
-
-.aurelia-codex-numbers summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 44px;
-  padding: 8px 14px;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #34544b;
-  cursor: pointer;
-  list-style: none;
-}
-
-.aurelia-codex-numbers summary::-webkit-details-marker {
-  display: none;
-}
-
-.aurelia-codex-numbers[open] summary svg {
-  transform: rotate(180deg);
-}
-
-.aurelia-codex-numbers p {
-  padding: 0 14px 12px;
-  font-size: 13px;
-  line-height: 1.55;
-  color: #214039;
-  font-variant-numeric: tabular-nums;
-}
-
-.aurelia-codex-related {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.aurelia-codex-related > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-
-.aurelia-codex-related button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 6px 12px;
-  border-radius: 10px;
-  border: 1px solid #b9c1ad;
-  background: #f6f3e8;
-  color: #184e46;
-  font-size: 12.5px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.aurelia-codex-related button:hover,
-.aurelia-codex-related button:focus-visible {
-  background: #e6efe6;
-  border-color: #184e46;
-  outline: 2px solid #397f70;
-  outline-offset: 1px;
-}
-
-.aurelia-codex-empty {
-  display: grid;
-  gap: 10px;
-  justify-items: center;
-  padding: 28px 16px;
-  text-align: center;
-  color: #4f665d;
-  font-size: 14px;
-}
-
-.aurelia-codex-empty button {
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: 999px;
-  background: #184e46;
-  color: #fff6de;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-/* Contextual inline trigger inside panels */
-.aurelia-glossary-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 44px;
-  margin-top: 4px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1px dashed #6b8779;
-  background: #f6f3e8;
-  color: #184e46;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.2;
-  cursor: pointer;
-}
-
-.aurelia-glossary-link:hover,
-.aurelia-glossary-link:focus-visible {
-  background: #e8efe6;
-  border-style: solid;
-  border-color: #184e46;
-  outline: 2px solid #397f70;
-  outline-offset: 1px;
+@media (max-height: 700px) {
+  dialog.campus-atlas {
+    --pad: 9px;
+    & .atlas-head,
+    & footer {
+      padding: 5px 9px;
+    }
+    & .atlas-topic {
+      min-height: 70px;
+      padding: 6px 3px;
+    }
+    & .atlas-grid {
+      gap: 8px;
+    }
+    & .atlas-body {
+      font-size: 15px;
+      gap: 13px;
+      margin-top: 12px;
+    }
+  }
 }

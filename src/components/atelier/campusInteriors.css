@@ -6,7 +6,7 @@
  --ticket:0 2px #84bbcf,0 4px 8px #12436118;
  --sea-ink:#113d59;
 }
-.campus-hud.aurelia-shell :is(.aurelia-sheet-body,.aurelia-guide,.aurelia-staff-console,.aurelia-personnel-deck,.aurelia-feedback,.aurelia-codex-shell,[data-testid=campus-event],[role=alertdialog]){
+.campus-hud.aurelia-shell :is(.aurelia-sheet-body,.aurelia-guide,.aurelia-staff-console,.aurelia-personnel-deck,.aurelia-feedback,[data-testid=campus-event],[role=alertdialog]){
  font-family:var(--game-type);font-weight:730;
  & :is(h2,h3,h4,strong,summary,button,input,select,.font-display){font-family:var(--game-type)}
  & :is(h2,h3,h4,.font-display){font-weight:1000}
@@ -16,8 +16,8 @@
  & :focus-visible{outline:3px solid #1585bd;outline-offset:1px}
  & :is(button,summary,input,select){scroll-margin-block:8px}
 }
-.campus-hud.aurelia-shell :is(.aurelia-staff-console,.aurelia-personnel-deck,.aurelia-sheet-body,.aurelia-guide,.aurelia-codex-shell,.aurelia-feedback){
- & :is(.aurelia-game-btn,.atelier-command,.aurelia-staff-seats button,.aurelia-welfare-action,.crew-switch button,.aurelia-personnel-command button,.aurelia-roster-filter button,.aurelia-staff-filters button,.aurelia-welfare-station-body button,.crew-bar button,.aurelia-personnel-drawer button:not(.aurelia-welfare-person),.aurelia-codex-filters button,.aurelia-codex-back,.aurelia-vacancy-link,.aurelia-vacancy-options button,.aurelia-milestone-growth,.campus-course button,.aurelia-audio-buttons button){
+.campus-hud.aurelia-shell :is(.aurelia-staff-console,.aurelia-personnel-deck,.aurelia-sheet-body,.aurelia-guide,.aurelia-feedback){
+ & :is(.aurelia-game-btn,.atelier-command,.aurelia-staff-seats button,.aurelia-welfare-action,.crew-switch button,.aurelia-personnel-command button,.aurelia-roster-filter button,.aurelia-staff-filters button,.aurelia-welfare-station-body button,.crew-bar button,.aurelia-personnel-drawer button:not(.aurelia-welfare-person),.aurelia-vacancy-link,.aurelia-vacancy-options button,.aurelia-milestone-growth,.campus-course button,.aurelia-audio-buttons button){
    min-height:44px;min-width:0;padding:6px 10px;border:1px solid #81b2cb;border-radius:14px;
    background:var(--ice-panel) #effaff;box-shadow:var(--ice-edge);color:var(--sea-ink);
    font:950 13px/1.14 var(--game-type);text-shadow:none;overflow-wrap:break-word;
@@ -113,15 +113,6 @@
  & :is(.aurelia-audio-settings,.aurelia-campus-ticker,[data-testid=first-improvements] button,[data-testid=open-campus-glossary]){background:#f8feff;border:1px solid #a6cfe2;border-radius:14px;color:var(--sea-ink)}
  & [data-testid=first-improvements] button:enabled{box-shadow:var(--ticket);border-left:6px solid #f9c947}
  & [data-testid=guide-visibility]{background-color:#effaff;color:#174361}
-}
-.campus-hud.aurelia-shell .aurelia-codex-shell{
- background:var(--sky-panel);color:var(--sea-ink);border:2px solid #32648c;box-shadow:0 7px 22px #082a4259;
- & .aurelia-codex-head{background:var(--board);border-color:#60dac9}
- & .aurelia-codex-head :is(strong,h2){color:white}
- & :is(.aurelia-codex-body,.aurelia-codex-list,.aurelia-codex-detail,.aurelia-codex-filters){background:#e2f4fb}
- & :is(.aurelia-codex-item,.aurelia-codex-tip,.aurelia-codex-example,input){background:white;border:1px solid #a1c9da;border-radius:14px;color:var(--sea-ink)}
- & .aurelia-codex-item[aria-current=true]{background:#fff3bf;border-color:#ddac46}
- & :is(input,button){min-height:44px}
 }
 .campus-hud.aurelia-shell :is(.aurelia-feedback,.atelier-mode-notice,.atelier-map-legend,[role=alertdialog] section){
  border:2px solid #93d1eb;background:var(--board);border-radius:18px;color:white;box-shadow:0 4px #082c42;

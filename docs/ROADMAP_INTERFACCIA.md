@@ -560,6 +560,30 @@ node scripts/campus-guide.mjs test-results/guida/sessione 390 session
 
 Restano da verificare su telefono reale la tastiera, il selettore di file, la sospensione del browser e i gesti rapidi. Prossimo controllo software consigliato per UI6 sul Glossario e sugli aiuti contestuali, con ritorno alla scheda di provenienza.
 
+## UI6.4 · Atlante del campus
+
+Aprire un aiuto, capire cosa fare e tornare alla stessa scheda. L'indice raccoglie i sette temi, Per iniziare e tutte le voci. Una ricerca deve dare priorità al termine e alle sigle dirette. I collegamenti interni mantengono filtro, ricerca e posizione. La X chiude l'intero Atlante, Indietro risale di una scheda. Il gioco resta fermo durante la lettura. Non avviare una partita già in pausa. Nessuna modifica al formato dei salvataggi o all'economia.
+
+Criteri di uscita. Verificare su telefono verticale e orizzontale, oltre che su desktop, ricerca con e senza risultati, navigazione tra temi diversi, rientro dalla Guida e da un aiuto di reparto, pressione di Esc e scorrimento. Controllare che la settimana non avanzi durante la lettura.
+
+[Indice, ricerca e voce](art/campus-staff/atlante.webp) · [Dati della partita](art/campus-staff/atlante-aiuti.webp)
+
+- Dal menù aprire Glossario. Nel campus scegliere Guida e risorse, poi Atlante del campus. L'indice offre 9 voci iniziali e 7 argomenti, con accesso all'intero catalogo di 47 voci. I conteggi derivano dal catalogo.
+- Dall'indice la ricerca copre tutte le voci. In una sezione si può estendere la stessa ricerca con «Cerca ovunque». Accenti e ordine delle parole non sono vincolanti. Invio apre il primo risultato. I nomi e le sigle precedono le citazioni nel testo.
+- La scheda mostra subito il consiglio e separa l'esempio dai valori di dettaglio. Aprendo dai collegamenti nel personale, in Nuovo progetto, nella capacità QC e nell'arredo si leggono anche i dati del contesto di provenienza. Il menù non usa dati di una partita precedente.
+- Indietro o Esc risale un passaggio. La X e il pulsante di ritorno chiudono tutta la consultazione. La Guida o la scheda sottostante resta montata e conserva lo scorrimento. Il tempo resta fermo finché un pannello lo blocca. Se l'app viene nascosta resta valida la pausa di sicurezza.
+- Prove Chromium sul bundle Pages locale con le variabili indicate in «Riproduzione e limiti». Il test apre una voce dopo aver scorso tutte le voci, segue due rimandi, espande i valori e verifica la posizione al ritorno. Il percorso a 390 px verifica anche Guida, Staff, pausa a 4× e rientro nel nuovo progetto di ricerca.
+
+```sh
+node scripts/campus-atlas.mjs test-results/atlante/stretto 320 menu
+node scripts/campus-atlas.mjs test-results/atlante/telefono 390
+node scripts/campus-atlas.mjs test-results/atlante/locale 390 room
+node scripts/campus-atlas.mjs test-results/atlante/orizzontale 667 menu
+node scripts/campus-atlas.mjs test-results/atlante/desktop 1366 menu
+```
+
+Per UI7 iniziare la revisione trasversale. Ripetere la stessa sessione su schermo stretto e in orizzontale. Controllare nomi lunghi, tastiera, dimensioni dei comandi, ritorno dai pannelli e differenze di stile tra reparti. Registrare i problemi con schermate riproducibili prima di riprendere i modelli 3D.
+
 ## Interventi successivi proposti
 
 | Fase | Esperienza da completare | Prova di uscita |
