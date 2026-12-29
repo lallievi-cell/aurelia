@@ -117,7 +117,7 @@ export const EQUIPMENT_FOOTPRINTS = {
       "width": 1.45,
       "depth": 1.04,
       "height": 1.24,
-      "rotors": 0
+      "rotors": 1
     }
   ],
   "banco": [

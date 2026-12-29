@@ -1,16 +1,17 @@
 import * as THREE from "three";
-import { entranceClearance, overlaps } from "../engine/interiorGeometry.ts";
+import { entranceClearance, overlaps, rotatedFloorBounds, type FloorSize, type FloorPose } from "../engine/interiorGeometry.ts";
 import type { ShellDoor } from "../engine/wallPlan.ts";
 import { roomCharacter } from "./roomProfile.ts";
 import { wallBuilder, wallFinish } from "./wallBatch.ts";
 
 type Bench={x:number;z:number;width:number;depth:number};
+type Station={size:FloorSize;pose:FloorPose};
 type Plan={width:number;depth:number;roomType:string;door?:ShellDoor};
 
 /** Keep the optional counter inside its original reservation. If a changed
  * corridor now leads into the reservation, retain only the usable section.
  * The terminal is supported by the counter, never by a cut-away wall. */
-export function benchConsole(plan:Plan,b:Bench,online:boolean){
+export function benchConsole(plan:Plan,b:Bench,online:boolean,stations:readonly Station[]=[]){
   const halfX=plan.width/2,halfZ=plan.depth/2;
   const room={minX:-halfX,maxX:halfX,minZ:-halfZ,maxZ:halfZ};
   const clearance=plan.door&&entranceClearance(room,plan.door.side,plan.door.offset);
@@ -20,11 +21,18 @@ export function benchConsole(plan:Plan,b:Bench,online:boolean){
     if(left>right)bounds.maxX=clearance.minX-.04;
     else bounds.minX=clearance.maxX+.04;
   }
-  const w=bounds.maxX-bounds.minX,d=b.depth;
-  if(w<.48)return null;
+  // Room furnishings are optional. A station can rotate or move up to
+  // the north wall. Shorten the counter from the front within its reserved
+  // area, and omit it when there is no longer room to support the display.
+  for(const {size,pose} of stations){
+    const footprint=rotatedFloorBounds(size,{x:pose.x-halfX,z:pose.z-halfZ,turn:pose.turn});
+    if(footprint&&overlaps(footprint,bounds))bounds.maxZ=Math.min(bounds.maxZ,footprint.minZ-.025);
+  }
+  const w=bounds.maxX-bounds.minX,d=bounds.maxZ-bounds.minZ;
+  if(w<.48||d<.23)return null;
   const group=new THREE.Group();
   group.name="aurelia-bench-console";
-  group.position.set((bounds.minX+bounds.maxX)/2,.16,b.z);
+  group.position.set((bounds.minX+bounds.maxX)/2,.16,(bounds.minZ+bounds.maxZ)/2);
   const {box,flush}=wallBuilder();
   const family=roomCharacter(plan.roomType)?.family;
   const warm=family==="office",industrial=family==="utility"||family==="logistics";
@@ -47,7 +55,7 @@ export function benchConsole(plan:Plan,b:Bench,online:boolean){
   box(group,.38,.237,.061,x,.74,0,ink,.012);
   box(group,.309,.163,.012,x,.74,.032,screen,0);
   for(const k of [-1,0,1])box(group,.05,.043+(k+1)*.025,.008,x+k*.075,.705+(k+1)*.0125,.04,top,0);
-  if(w>.8)box(group,.32,.021,.081,x,.536,.129,body,0);
+  if(w>.8&&d>=.34)box(group,.32,.021,.081,x,.536,Math.min(.129,d/2-.05),body,0);
   flush();
   return group;
 }

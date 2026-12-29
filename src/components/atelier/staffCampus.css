@@ -114,10 +114,24 @@
 }
 .campus-hud .aurelia-personnel-deck:not(.aurelia-welfare-deck) .aurelia-personnel-status,
 .campus-hud .aurelia-personnel-filter{background:#e5f5fc;border-color:#accddb}
-.campus-hud .aurelia-personnel-status button[aria-pressed=true]{background:var(--board);color:white;border-color:#1d5672}
-.campus-hud .aurelia-personnel-status button[aria-pressed=true] strong{color:white}
-.campus-hud .aurelia-personnel-status button strong{color:inherit}
-.campus-hud .aurelia-personnel-filter input{font-size:16px}
+.campus-hud [data-view=deck] .aurelia-personnel-status{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:6px;padding-block:6px 8px;
+ & :is(button,span){
+  min-width:0;min-height:44px;padding:3px 1px;display:flex;align-items:center;justify-content:center;
+  border-radius:14px;gap:6px;font:900 13px/1.1 var(--game-type)
+ }
+ & strong{font:1000 17px/1.05 var(--game-type);font-variant-numeric:tabular-nums;color:inherit}
+ & >span{background:#d7eef8;color:#175375;border-color:#9fc6dc;box-shadow:inset 0 2px #c2e0ef}
+ & button[aria-pressed=true]{background:var(--board);color:white;border-color:#1d5672;box-shadow:inset 0 -3px #092f4c,0 2px #68d7e2}
+}
+.campus-hud [data-view=deck] .aurelia-personnel-filter :is(select,input){font-size:16px;padding-inline:10px}
+.campus-hud .aurelia-personnel-filter input::placeholder{font-weight:750;color:#496a82;opacity:1}
+@media (max-width:600px),(orientation:landscape) and (max-height:520px) and (max-width:780px){
+ .campus-hud [data-view=deck] .aurelia-personnel-status{
+  grid-template-columns:1fr .82fr 1.14fr 1fr;gap:4px;
+  & :is(button,span){flex-direction:column;gap:1px;font-size:clamp(11px,2.95vw,13px)}
+ }
+}
 .campus-hud .aurelia-personnel-gallery{
  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),246px));justify-content:center;align-content:start;grid-auto-rows:max-content;align-items:stretch;
  gap:12px;padding:14px;overflow:auto;touch-action:pan-y;
@@ -173,13 +187,14 @@
 .campus-hud [data-testid=room-crew-section] .is-assign .aurelia-personnel-emblem{width:46px;min-height:46px;flex-shrink:0;border-radius:50%}
 @media(max-width:600px){
  .campus-hud .aurelia-personnel-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:9px}
+ .campus-hud .aurelia-recruit-deck .aurelia-personnel-status{overflow-x:auto}
+ .campus-hud .aurelia-recruit-deck .aurelia-personnel-status button{flex:none;padding-inline:6px}
  .campus-hud .aurelia-personnel-copy strong{font-size:15px}
  .campus-hud .aurelia-personnel-token .aurelia-personnel-meters small{font-size:10px}
- .campus-hud .aurelia-personnel-status{overflow-x:auto}
- .campus-hud .aurelia-personnel-status button{flex:none;padding-inline:6px}
 }
 @media(orientation:landscape) and (max-height:520px){
  .campus-hud .aurelia-personnel-deck:not(.aurelia-welfare-deck) .aurelia-personnel-status{background:var(--board)}
+ .campus-hud [data-view=deck] .aurelia-personnel-status{padding-block:2px 4px}
  .campus-hud .aurelia-personnel-gallery{padding:5px 7px 10px;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(234px,100%),1fr))}
  .campus-hud .aurelia-personnel-token{display:grid;grid-template-columns:72px minmax(0,1fr);padding:0 0 4px;gap:3px;align-items:stretch}
  .campus-hud .aurelia-personnel-token .staff-bust{border-bottom:0}

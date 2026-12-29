@@ -21,6 +21,7 @@ import { StaffGlbLayer } from "@/tycoon/art/staffGlb";
 import { staffDetail } from "@/tycoon/art/staffDetail";
 import { createStaffRig,poseStaffRig,poseSeatedStaff,applyStaffExpression,applyStaffReaction,captureStaffPose,blendStaffPose,staffSeed,type StaffRig,type StaffPoseSnapshot } from "@/tycoon/art/staffRig";
 import { createRoomSelection, doorwayLabelBounds, placeRoomLabels, roomLabelAnchors, type LabelRect, visibleRoomHit } from "@/tycoon/art/roomReadability";
+import { logisticsActive, logisticsBorder } from "./art/logistics";
 import { pilotStripe, qualityBorder } from "./art/pilotStripe";
 import { benchConsole } from "./art/benchConsole";
 import { createRoomEnvelope, WALL_THICKNESS, type RoomEnvelope } from "@/tycoon/art/roomEnvelope";
@@ -2312,6 +2313,8 @@ export class ThreeCampus {
     const theme = ROOM_THEMES[room.type] || ROOM_THEMES.pilot;
     const online = roomOnline(game, room);
     const activity=roomActivity(game,room);
+    const flow=room.type==="quarantine"||room.type==="shipping"
+      ? logisticsActive(game,room.type) : undefined;
 
     const roomW = room.w * TILE_SIZE;
     const roomD = room.h * TILE_SIZE;
@@ -2379,7 +2382,9 @@ export class ThreeCampus {
 
     if(this.overlayMode==="normal"){
       if(room.type==="qc")roomRoot.add(qualityBorder(roomW,roomD,doorSide));
-      if(room.type==="pilot"||theme.motif==="hazard"||theme.motif==="dock"){
+      if(room.type==="quarantine"||room.type==="shipping"){
+        roomRoot.add(logisticsBorder(room.type,roomW,roomD,doorSide));
+      }else if(room.type==="pilot"||theme.motif==="hazard"||theme.motif==="dock"){
         const border=pilotStripe(roomW,roomD,doorSide);
         if(room.type!=="pilot"){
           border.name="dispatch-floor-inlay";
@@ -2397,11 +2402,12 @@ export class ThreeCampus {
       windows:decorOpts.windows,
     });
     const anchors=anchorTiles(room),roomDoor=campusNavigation(game).doors.get(room.id);
+    const poses=room.slots.map((_,i)=>equipmentPose(room,i,roomDoor));
     const fittedRoom=room.type==="plant"||room.type==="discovery"?room.type:null;
     // The automatic station nearest the door may be reassigned to a spare tile.
     // Hand-placed stations are already reserved by roomDecorLayout.
     const counter=fittedRoom?serviceCounter(fittedRoom,decorOpts,online,room.slots.flatMap((slot,i)=>{
-      const pose=!slot.item?.floorPose&&equipmentPose(room,i,roomDoor);
+      const pose=!slot.item?.floorPose&&poses[i];
       return pose?[pose]:[];
     })):null;
     if(online&&this.overlayMode==="normal"&&fittedRoom){
@@ -2422,7 +2428,10 @@ export class ThreeCampus {
     }else if(fittedRoom){
       if(counter)roomRoot.add(counter.mesh);
     }else{
-      const terminal=benchConsole(decorOpts,bench,online);
+      const terminal=benchConsole(decorOpts,bench,online,room.slots.flatMap(({item},i)=>{
+        const pose=poses[i],size=item&&equipmentFootprint(item.defId,item.level);
+        return pose&&size?[{pose,size}]:[];
+      }));
       if(terminal)roomRoot.add(terminal);
     }
     this.rememberStaffObstacle(room,roomRoot.children.slice(furnitureStart));
@@ -2445,7 +2454,7 @@ export class ThreeCampus {
     // Upgrades belong to the cutaway walls. Keep the whole floor visible
     // and reserve obstacles only for objects that are actually on the floor.
     room.slots.forEach((slot, index) => {
-      const tilePos = anchors[index],pose=equipmentPose(room,index,roomDoor);
+      const tilePos = anchors[index],pose=poses[index];
       if (!tilePos||!pose) return;
 
       const slotWorldX = pose.x-roomW/2;
@@ -2466,7 +2475,7 @@ export class ThreeCampus {
           0.16,
           slotWorldZ,
           !isGearOff,
-          !isGearOff&&(activity?activity.machineIds.includes(slot.item.defId):true),
+          !isGearOff&&(activity?activity.machineIds.includes(slot.item.defId):flow??true),
           slot.item.defId==="scaffale"?(load?load.units/load.capacity:0):undefined,
           slot.item.defId==="freezer"?coldStorageStatus(game,room):undefined
         );
