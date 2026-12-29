@@ -6596,3 +6596,54 @@ test("UI5.1 a cash shortfall is not a new technology requirement",()=>{
  assert.equal(r.shortfall,model.researchCost(g,p)-35000);
  assert.equal(r.facility,null);
 });
+
+test("UI5.2 highlighted research steps stay on the unowned prerequisite frontier",()=>{
+ const g=model.newGame("Percorso","sintesi",2);
+ const before=structuredClone(g);
+ for(const tech of model.TECH){
+   const route=technologyRouteModule.technologyRoute(g,tech.id);
+   const step=technologyRouteModule.routeFocus(route);
+   if(!route.steps.length){assert.equal(step,null);continue}
+   assert.ok(route.steps.includes(step));
+   assert.deepEqual(step.missing,[]);
+   if(route.ready)assert.equal(step.gate,null);
+   assert.equal(step.gate,model.techGate(g,step.id));
+ }
+ assert.deepEqual(g,before);
+});
+
+test("UI5.2 following a goal prefers a ready sibling and accounts for acquired steps once",()=>{
+ const g=model.newGame("Percorso","sintesi",2);
+ g.tech=["gmp"];
+ const route=technologyRouteModule.technologyRoute(g,"scaleup");
+ assert.deepEqual(route.steps.map(s=>s.id),["reattore50","analitica","scaleup"]);
+ const branches=structuredClone(route);
+ branches.steps[0].gate="Blocco operativo";
+ branches.steps[1].gate=null;
+ assert.equal(technologyRouteModule.routeFocus(branches).id,"analitica");
+ g.tech.push("analitica");
+ const remaining=technologyRouteModule.technologyRoute(g,"scaleup");
+ assert.equal(remaining.cash,route.cash-model.techDef("analitica").cash);
+ assert.equal(remaining.science,route.science-model.techDef("analitica").sci);
+ g.tech.push("reattore50","scaleup");
+ assert.equal(technologyRouteModule.routeFocus(technologyRouteModule.technologyRoute(g,"scaleup")),null);
+});
+
+test("UI5.2 upgrade illustrations use the actual target level without pricing a new machine",()=>{
+ const g=model.newGame("Illustrazioni","sintesi",2);
+ for(const [id,level] of [["reattore50",2],["scaleup",3]]){
+  const u=technologyDossierModule.technologyDossier(g,id).unlocks.find(x=>x.kind==="upgrade");
+  assert.equal(u.assetId,"reattore");assert.equal(u.level,level);assert.equal(u.cost,null);
+ }
+});
+
+test("UI5.2 portrait geometry fits two complete columns and preserves every edge",()=>{
+ const graph=technologyModule.technologyGraph(),layout=technologyModule.technologyAtlasLayout(graph,true);
+ assert.equal(layout.nodes.length,graph.nodes.length);
+ assert.deepEqual(layout.edges.map(e=>[e.from,e.to]),graph.edges.map(e=>[e.from,e.to]));
+ for(const n of layout.nodes){
+   if(n.depth<2)assert.ok(n.x+n.width<=320);
+   for(const other of layout.nodes)if(n!==other)
+    assert.ok(n.x+n.width<=other.x||other.x+other.width<=n.x||n.y+n.height<=other.y||other.y+other.height<=n.y);
+ }
+});

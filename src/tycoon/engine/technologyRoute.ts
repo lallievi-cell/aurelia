@@ -17,3 +17,10 @@ export function technologyRoute(g:Game,target:TechId){
  const cash=steps.reduce((n,s)=>n+s.cash,0),science=steps.reduce((n,s)=>n+s.science,0);
  return {target,steps,cash,science,cashMissing:Math.max(0,cash-Math.max(0,g.cash)),scienceMissing:Math.max(0,science-g.science),ready:steps.filter(s=>!s.gate).length};
 }
+
+/** One actionable prerequisite, even when a sibling branch still needs a milestone.
+ * The order in the dossier stays topological and the totals include the target. */
+export function routeFocus(route:ReturnType<typeof technologyRoute>){
+ const frontier=route.steps.filter(step=>!step.missing.length);
+ return frontier.find(step=>!step.gate)??frontier.find(step=>!step.milestone)??frontier[0]??null;
+}

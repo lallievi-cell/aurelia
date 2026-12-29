@@ -1,0 +1,189 @@
+/* UI5.2. The viewport excludes both the selected card and the controls.
+   The map uses native scrolling; never put a touch layer over the nodes. */
+.campus-hud.aurelia-shell .aurelia-technology-workbench{
+ --sky:linear-gradient(white,#e3f4ff);
+ --ledge:inset 0 2px #ffffffbf,0 3px #8ab3c9;
+ --navy:#113c5b;
+ font:750 14px/1.26 var(--game-type);color:var(--navy);
+ & button,& input,& summary{font-family:var(--game-type)}
+ & button:not(.aurelia-tech-map-node),& summary{touch-action:manipulation;min-height:44px}
+ & .aurelia-atlas-command,& .aurelia-atlas-selection,& .aurelia-atlas-inspector>header,& .aurelia-atlas-celebration{
+   background:var(--board);border-color:#50c4d5;color:white
+ }
+ & .aurelia-atlas-title .campus-badge{width:37px;height:37px}
+ & .aurelia-atlas-title strong,& .aurelia-atlas-balance strong{font:1000 17px/1 var(--game-type);color:#fff2ad}
+ & .aurelia-atlas-title small,& .aurelia-atlas-balance small{font:850 12px/1 var(--game-type);color:#d2f3ff}
+ & .aurelia-atlas-switch{background:#082f50;border:1px solid #347ba2;padding:2px;border-radius:17px}
+ & .aurelia-atlas-switch button,& .study-return{font:950 13px/1.12 var(--game-type);color:white;border-radius:14px;padding:4px 9px}
+ & .aurelia-atlas-stage{flex-direction:column;background:#cae9f4}
+ & .aurelia-atlas-tools,& .atlas-compass{
+   display:flex;flex-flow:row nowrap;align-items:center;justify-content:center;flex:none;gap:6px;padding:4px 6px 6px;
+   background:linear-gradient(#e9faff,#bddff2);border:0;box-shadow:0 2px 6px #16496b23;z-index:1;min-width:0;visibility:visible
+ }
+ & .aurelia-tech-map-branches{flex:1;gap:5px;padding:0 1px 3px;scrollbar-width:none;overscroll-behavior-x:contain}
+ & .aurelia-tech-map-branches button,& .aurelia-tech-map-controls button,& .aurelia-tech-search button,& .aurelia-technology-filters button,& .aurelia-tech-branches button,& .atlas-locate,& .aurelia-tech-link{
+   border:1px solid #93b9cf;border-radius:14px;padding:5px 10px;background:var(--sky);
+   font:950 13px/1.12 var(--game-type);color:var(--navy);box-shadow:var(--ledge)
+ }
+ & .aurelia-tech-map-branches button[data-area]::before{
+   content:"";width:9px;height:9px;border-radius:50%;background:var(--area,#3cc7d2);box-shadow:inset 0 -2px #053c542f;margin-right:5px
+ }
+ & [data-area="all"]::before{display:none}
+ & [data-area="Qualità"]{--area:#ed9d2b}
+ & [data-area="Ricerca e sviluppo"]{--area:#a178e5}
+ & [data-area="Logistica"]{--area:#e07b4d}
+ & [data-area="Personale"]{--area:#4dba69}
+ & [data-area="Infrastrutture"]{--area:#7896ac}
+ & [data-area="Commerciale"]{--area:#e45d95}
+ & .aurelia-tech-map-branches button[aria-pressed=true],& .aurelia-technology-filters button[aria-pressed=true],& .aurelia-tech-branches button[aria-pressed=true],& .aurelia-atlas-inspector>header button{
+   background:linear-gradient(#3282ae,#17466b);border:1px solid #15567f;color:white;box-shadow:inset 0 2px #ffffff55,0 3px #092e49
+ }
+ & .atlas-ready,& .aurelia-atlas-switch button[aria-pressed=true],& button.study-return,& .aurelia-atlas-selection button[data-testid=tech-map-open-detail],& .atlas-buy{
+   color:#503009;background:var(--button);border-radius:15px;border:1px solid #de9329;box-shadow:inset 0 2px #fffa,0 3px #b4681d;flex:none;font-weight:1000
+ }
+ & .atlas-ready{display:flex;gap:4px;align-items:center;padding:5px 9px;font-size:13px;margin-bottom:3px}
+ & .aurelia-tech-map-scroll{background-color:#d6ecf7;background-image:radial-gradient(#599db34a 1.15px,transparent 1.2px);background-size:16px 16px}
+ & .aurelia-atlas-lane{border-radius:23px;border:2px solid color-mix(in srgb,var(--area,#189397) 42%,white);background-color:color-mix(in srgb,var(--area,#189397) 12%,#f7fdffca)}
+ & .aurelia-atlas-lane strong{font:1000 14px/1.1 var(--game-type);letter-spacing:.01em;text-transform:none}
+ & .aurelia-tech-map-edges>path{stroke:#568eac;stroke-width:3px}
+ & .aurelia-tech-map-edges>path[data-highlight=true]{stroke:#e08a12;stroke-width:5px}
+ & .aurelia-tech-map-node{
+   --edge:#91adc6;--tint:#e1edf6;--text:#355776;
+   grid-template-columns:68px minmax(0,1fr);padding:6px;gap:7px;overflow:visible;
+   border-radius:18px;border:2px solid var(--edge);background:linear-gradient(135deg,white,var(--tint));box-shadow:inset 0 2px white,0 4px var(--edge),0 7px 10px #183a5721;
+   &[data-state=ready]{--edge:#e7a127;--tint:#ffe38a;--text:#764104}
+   &[data-state=owned]{--edge:#26a88a;--tint:#acfae5;--text:#105349}
+   &[data-state=mastered]{--edge:#9561cb;--tint:#e1c4ff;--text:#512784}
+   &[aria-pressed=true]{outline:3px solid #09649b;outline-offset:3px;box-shadow:0 4px var(--edge),0 7px 16px #10456652;opacity:1}
+   &[data-related=false]{opacity:.56}
+   & .aurelia-atlas-node-copy{gap:3px;align-content:center}
+   & .aurelia-atlas-node-copy strong{font:1000 14px/1.04 var(--game-type);color:#0e3551}
+   & .aurelia-atlas-node-copy small{font:850 10px/1.05 var(--game-type);color:var(--text)}
+   & .aurelia-atlas-node-copy span{background:#ffffffbd;padding:2px 6px;border-radius:10px;font:1000 11px/1.06 var(--game-type);color:var(--text);justify-self:start}
+   & .atlas-order{position:absolute;left:-9px;top:-9px;border:2px solid white;border-radius:50%;background:#105984;color:white;width:26px;height:26px;display:grid;place-items:center;box-shadow:0 2px 4px #08314348;font:1000 14px var(--game-type)}
+ }
+ & .aurelia-atlas-portrait{width:68px;height:68px;border:2px solid white;border-radius:15px;box-shadow:0 2px 4px #09385636;filter:none}
+ & .atlas-compass{border-top:1px solid #79b4ce;gap:6px}
+ & .aurelia-tech-map-controls{display:flex;gap:4px;flex-wrap:nowrap}
+ & .aurelia-tech-map-controls button{padding:3px;min-width:44px}
+ & .atlas-compass button.aurelia-atlas-minimap{
+   display:block;position:static;width:clamp(54px,18vw,108px);height:46px;min-width:44px;padding:3px;flex-shrink:1;
+   background:#0e3c5a;border:1px solid #31739a;box-shadow:0 2px #062d48;border-radius:11px
+ }
+ & .aurelia-atlas-key{display:none}
+ & .aurelia-atlas-selection{position:static;display:flex;flex:none;max-width:none;width:100%;margin:0;border:0;border-top:2px solid #51cadd;border-radius:0;padding:7px 8px 9px;gap:5px}
+ & .aurelia-atlas-selection .atlas-choice{display:grid;gap:3px;overflow-wrap:anywhere}
+ & .aurelia-atlas-selection strong{font:1000 16px/1.06 var(--game-type);color:white}
+ & .aurelia-atlas-selection small{font:800 12px/1.18 var(--game-type);color:#dbf8ff}
+ & .aurelia-atlas-selection button{font:950 13px/1.08 var(--game-type);padding:4px 8px}
+ & .aurelia-atlas-selection .aurelia-route-start{display:flex;align-items:center;text-align:left;gap:4px;white-space:normal;background:#082f50;color:#ffed93;border:1px solid #337597;border-radius:12px;padding:5px 7px;overflow-wrap:anywhere}
+ & .aurelia-atlas-selection button:last-child:not(.aurelia-route-start),& .aurelia-atlas-inspector>header button{min-width:44px;border-radius:13px;background:linear-gradient(#3679a3,#164265);border:1px solid #5390b3;box-shadow:0 2px #07314c}
+ & .aurelia-atlas-inspector{background:linear-gradient(#c9e8fa,#ecf9ff);border-color:#73bace;padding:0 8px 10px;gap:8px;scroll-padding-top:62px}
+ & .aurelia-atlas-inspector>header{border:0;border-bottom:3px solid #65d8e6;border-radius:0 0 16px 16px}
+ & .aurelia-atlas-inspector>header strong{font:1000 18px/1.1 var(--game-type)}
+ & .aurelia-tech-card{
+   background:#fcfeff;border:2px solid #91bed6;border-radius:19px;box-shadow:0 3px #83afc7;padding:9px;color:#143e5f;overflow-wrap:anywhere;
+   &::before,&::after{display:none}
+   & p{line-height:1.26}
+   & .aurelia-tech-dossier-title{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 9px;border-radius:14px;background:linear-gradient(110deg,#caf3fd,#e1eaff);padding:8px}
+   & .aurelia-tech-dossier-title .aurelia-atlas-portrait{grid-row:span 2;width:76px;height:76px}
+   & h3{font:1000 21px/1.06 var(--game-type);color:var(--navy)}
+   & .aurelia-tech-state{justify-self:start;background:white;color:#1b5375;border-radius:12px;padding:3px 8px;font:1000 12px/1.06 var(--game-type)}
+   &[data-tech-state=ready] .aurelia-tech-state{background:#ffde72;color:#543200}
+   & .aurelia-tech-price>div{background:#e5f5ff;border:1px solid #b0d7ea;border-radius:13px;padding:7px}
+   & .aurelia-tech-price strong{font:1000 17px/1.14 var(--game-type)}
+   & .atlas-buy{margin:8px 0 4px;font-size:15px;padding:6px 12px}
+   & .atlas-locate{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:8px 0}
+   & .atlas-gate{background:#fff0d6;color:#733600;border-radius:12px;border:1px solid #e8b465;margin:7px 0;padding:7px;font:900 14px/1.22 var(--game-type)}
+ }
+ & .aurelia-inspector-disclosure{background:white;border:1px solid #abcfe1;border-radius:15px;min-width:0;margin-top:10px}
+ & .aurelia-inspector-disclosure>summary{border-radius:14px;background:var(--sky);color:#104565;padding:9px}
+ & .aurelia-inspector-disclosure>summary strong{font:1000 15px/1.12 var(--game-type)}
+ & .aurelia-inspector-disclosure>summary small,& .aurelia-tech-price small,& .atlas-note{font:800 12px/1.14 var(--game-type);color:#40637d}
+ & .aurelia-tech-unlocks>summary{display:grid;grid-template-columns:1fr auto}
+ & .aurelia-tech-unlocks[open] .atlas-samples{display:none}
+ & .aurelia-tech-unlocks>summary .atlas-samples{grid-column:1/-1;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:6px}
+ & .atlas-samples>span,& .aurelia-tech-unlock-item{background:white;padding:6px;border:1px solid #b6d2e6;border-radius:13px;display:grid;align-content:start;gap:4px;min-width:0}
+ & .aurelia-tech-unlocks .atlas-samples strong{font-size:13px}
+ & .aurelia-tech-unlock-preview{width:100%;height:auto;max-height:120px;border-radius:9px;background:#dcecf6}
+ & .aurelia-tech-unlock-preview img{max-height:120px}
+ & .aurelia-tech-unlocks .campus-badge,& .aurelia-tech-unlocks .decor-portrait{width:65px;height:65px;justify-self:center}
+ & .aurelia-tech-unlock-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,119px),1fr))}
+ & .aurelia-tech-unlock-item>strong{font:1000 14px/1.1 var(--game-type)}
+ & .aurelia-tech-search{background:var(--sky);border-radius:15px;border:1px solid #9dbed2;padding:8px}
+ & .aurelia-tech-search input{font-size:16px;border:1px solid #82aec9;border-radius:12px}
+ & .aurelia-tech-branches button[aria-pressed=true] small{color:white}
+ & .aurelia-tech-card button:active:not(:disabled),& .atlas-compass button:active:not(:disabled){transform:translateY(2px);box-shadow:none}
+}
+@media(max-width:650px){
+ .campus-hud.aurelia-shell .aurelia-technology-workbench{
+  & .aurelia-atlas-title .campus-badge{display:none}
+  & .aurelia-atlas-title small{display:block;font-size:11px}
+  & .aurelia-technology-filters button,& .aurelia-tech-branches button{font-size:12px;padding:5px 3px}
+  & .aurelia-atlas-selection button[data-testid=tech-map-open-detail]{max-width:76px}
+ }
+}
+@media(max-height:520px) and (orientation:landscape){
+ .campus-hud.aurelia-shell .aurelia-technology-workbench{
+  & .aurelia-technology-map-body{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}
+  & .aurelia-atlas-tools{grid-area:1/1;padding:2px 4px}
+  & .atlas-compass{grid-area:1/2;padding:2px 4px}
+  & .aurelia-tech-map-scroll{grid-area:2/1/3/3;height:auto}
+  & .aurelia-atlas-selection{padding:3px 6px 5px}
+  & .aurelia-atlas-selection .atlas-choice{display:flex;align-items:center;gap:6px}
+  & .aurelia-atlas-selection .atlas-choice strong{font-size:14px}
+  & .aurelia-atlas-selection .aurelia-route-start{flex:2}
+ }
+}
+.campus-hud.aurelia-shell .aurelia-technology-workbench{
+ & .aurelia-tech-branches[hidden]{display:none}
+ & .aurelia-atlas-map[data-compact=true] .aurelia-tech-map-node{
+   display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
+   padding:4px;gap:4px;
+   & .aurelia-atlas-portrait{height:65px;width:65px;border-radius:17px}
+   & .aurelia-atlas-node-copy{max-width:100%;justify-items:center;gap:3px}
+   & .aurelia-atlas-node-copy strong{font-size:13px}
+   & .aurelia-atlas-node-copy span{justify-self:center}
+   & .aurelia-atlas-node-copy small{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ }
+ & .aurelia-atlas-map[data-compact=true] .aurelia-atlas-lane>span{gap:7px;left:8px}
+ & .aurelia-atlas-map[data-compact=true] .aurelia-atlas-lane strong{font-size:13px}
+}
+.campus-hud.aurelia-shell .aurelia-technology-workbench{
+ & .aurelia-atlas-selection .atlas-budget{color:#c6efff;font-size:12px}
+ & .aurelia-tech-branches button{min-width:0;overflow-wrap:anywhere}
+ & .aurelia-tech-branches button small{display:block;font:800 11px/1.1 var(--game-type)}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .campus-hud.aurelia-shell .aurelia-technology-workbench .aurelia-atlas-selection .atlas-budget{max-width:145px}
+}
+.campus-hud.aurelia-shell .aurelia-technology-workbench[data-view=catalogue]{
+ gap:9px;
+ & .aurelia-atlas-command{border-radius:16px;position:sticky;top:0;z-index:4}
+ & .aurelia-technology-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ & .aurelia-technology-filters button{display:grid;align-content:center;justify-items:center;gap:3px;width:100%;padding:5px 1px;font-size:clamp(11px,3.2vw,14px)}
+ & .aurelia-technology-filters strong{font:1000 17px/1.1 var(--game-type);color:inherit}
+ & .aurelia-tech-branches:not([hidden]){display:flex;flex-flow:row nowrap;overflow:auto;overscroll-behavior-x:contain;gap:5px;padding:2px 0 5px;scrollbar-width:none;min-width:0}
+ & .aurelia-tech-branches button{flex:none;padding:5px 10px;display:grid;gap:3px;text-align:left}
+ & .atlas-shortcuts{display:grid;grid-template-columns:1fr 1.22fr;gap:6px}
+ & .atlas-shortcuts button{display:flex;align-items:center;justify-content:center;gap:4px;padding:4px;font-size:13px}
+ & .atlas-shortcuts .campus-badge{width:28px;height:28px}
+ & .aurelia-lab-capacity,& .aurelia-tech-card,& .aurelia-mastery-overview,& input{scroll-margin-top:74px}
+ & .aurelia-lab-capacity{border-radius:17px;border-color:#96bdd3;background:#f6fcff}
+ & .aurelia-lab-capacity .font-display{font:1000 19px/1.1 var(--game-type)}
+}
+.campus-hud.aurelia-shell .aurelia-technology-workbench .atlas-lab-tools{
+ display:grid;gap:8px;align-content:start;min-width:0;
+}
+@container (min-width:800px){
+ .campus-hud.aurelia-shell .aurelia-technology-workbench[data-view=catalogue]{
+  grid-template-columns:minmax(0,1.3fr) minmax(330px,1fr);
+  & .aurelia-technology-filters{grid-column:1}
+  & .aurelia-tech-branches[hidden]+.aurelia-technology-filters,& [data-testid=technology-filter-empty]{grid-column:1/-1}
+  & .aurelia-tech-catalogue-list{grid-column:1}
+  & .atlas-lab-tools{grid-column:2}
+  & .atlas-lab-tools>.atlas-locate{display:none}
+  & .aurelia-tech-branches:not([hidden]) button{flex:1 0 auto}
+  & .aurelia-tech-card .aurelia-tech-unlock-preview{justify-self:center;max-width:180px}
+ }
+}

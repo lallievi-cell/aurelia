@@ -1,3 +1,14 @@
+## 2026-12-29 — UI5.2 · Albero tecnologico, percorso e catalogo
+
+Base a3220e6. [UI5.1 #263, build e deploy riusciti](https://github.com/lallievi-cell/aurelia/actions/runs/52412977550). [PR ui/albero-percorsi](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Falbero-percorsi). Prima del prossimo intervento verificare Pages sul merge.
+
+- [Percorso per il reattore da 200 L](art/campus-staff/tecnologie-percorso.webp) · [Anteprime e prezzi](art/campus-staff/tecnologie-sblocchi.webp) · [Roadmap e prove](ROADMAP_INTERFACCIA.md#ui52--albero-e-catalogo).
+- In src/components/AureliaGame.tsx TechnologyMap usa una geometria compatta in verticale sotto 600 px e riposiziona il nodo al cambio di formato. TechTree distingue la selezione corrente, l’obiettivo temporaneo e il ritorno al programma di UI5.1. Un passaggio esplicito al catalogo chiude l’obiettivo. Toccare Pronte o seguire i collegamenti non acquista nulla.
+- src/components/atelier/technologyJourney.css gestisce albero, scheda e catalogo. Rimossi gli stili provvisori per l’albero da studyJourney.css. Ricerca per contenuto in tutti i rami, filtri con conteggi locali, accesso rapido a laboratori e padronanze.
+- src/tycoon/engine/technologyOverview.ts dispone gli stessi 49 nodi e 56 collegamenti in sette rami. technologyRoute.ts sceglie un requisito immediato privilegiando quelli già acquistabili. technologyDossier.ts passa il livello del potenziamento a src/tycoon/art/catalogPreviews.ts. I prezzi dei modelli restano distinti dal totale del percorso. Nessun campo aggiunto al salvataggio, nessuna modifica alle regole economiche.
+- 518 test in sei suite, quattro nuovi casi in scripts/aurelia-engine.test.mjs. Verificati 99 tipi e 136 varianti di ingombri, TypeScript, build dev e bundle Pages. scripts/technology-journey.mjs in Chromium a 320×680, 390×844, 667×375 e 1366×768. Eseguiti anche il percorso preclinico di scripts/study-journey.mjs e il segmento Tecnologie del test HUD in verticale. Il nuovo test di percorso è eseguibile localmente, non è un gate aggiuntivo della CI.
+- Restano da verificare su telefono fisico la reattività dopo un trascinamento, le rotazioni con tastiera aperta e lo zoom prolungato. Prossimo pacchetto UI5.3 sulle priorità e sulla coda dei laboratori di Ricerca, poi archivio ed esiti. Modelli 3D in pausa.
+
 ## 2026-12-29 — UI5.1 · Dal programma alla tecnologia e ritorno
 
 Base 9bb2071. [UI4.3 #262, build e deploy riusciti](https://github.com/lallievi-cell/aurelia/actions/runs/52410480282). [PR ui/ricerca-percorso](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Fricerca-percorso). Verificare Pages sul commit di merge prima del pacchetto successivo.

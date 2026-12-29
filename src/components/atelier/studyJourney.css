@@ -1,20 +1,19 @@
 /* UI5.1 – Scientific programme and its route back from the atlas. */
 .campus-hud.aurelia-shell {
- & .aurelia-research-workbench,& .aurelia-atlas-command[data-trip=true]{
+ & .aurelia-research-workbench{
   --ice:linear-gradient(white,#e3f5ff);
   color:var(--sea);font:750 14px/1.26 var(--game-type);
   & button{font-family:var(--game-type);touch-action:manipulation}
-  & .aurelia-research-command,&.aurelia-atlas-command,& .aurelia-research-map-footer,& .aurelia-lab-deck-command{
+  & .aurelia-research-command,& .aurelia-research-map-footer,& .aurelia-lab-deck-command{
     color:white;background:var(--board);border-color:#5ed2df
   }
   & .aurelia-research-command-title strong{font:1000 17px/1.06 var(--game-type);color:white}
   & .aurelia-atlas-switch{background:#082f50;border:1px solid #347ba2;padding:2px;border-radius:17px}
-  & .aurelia-atlas-switch button,& .study-return{font:950 13px/1.12 var(--game-type);min-height:44px;color:white;border-radius:14px;padding:4px 9px}
-  & .aurelia-atlas-switch button[aria-pressed=true],& .study-return,& .aurelia-research-map-toolbar button:first-child,
+  & .aurelia-atlas-switch button{font:950 13px/1.12 var(--game-type);min-height:44px;color:white;border-radius:14px;padding:4px 9px}
+  & .aurelia-atlas-switch button[aria-pressed=true],& .aurelia-research-map-toolbar button:first-child,
   & .aurelia-research-map-footer button.study-start,& .aurelia-research-map-footer button[data-status=decision]{
     background:var(--button);border:1px solid #df922d;color:#543109;box-shadow:inset 0 2px #fff9,0 3px #ad5c1f
   }
-  & .study-return{flex:none}
   & .aurelia-research-navigation,& .aurelia-research-map-toolbar,& .aurelia-research-route-nav{background:#c3e6f4;border-color:#94bed5}
   & .aurelia-research-map-toolbar button,& .aurelia-research-route-nav button{
     font:950 13px/1.06 var(--game-type);color:#144969;border:1px solid #8cb4c7;border-radius:14px;
@@ -122,13 +121,6 @@
  & .aurelia-research-masthead{background:var(--board);border-radius:18px}
  & .aurelia-research-masthead h2,& .aurelia-science-section-head h3{font:1000 20px/1.1 var(--game-type)}
  & .aurelia-research-status{background:#d8f3ff;border-radius:14px;color:#183954}
-}
-.campus-hud.aurelia-shell .aurelia-technology-workbench:has(.study-return){
- & .aurelia-atlas-tools{background:#c9ebfa}
- & .aurelia-atlas-tools button{border:1px solid #83afc8;border-radius:13px;font:900 12px var(--game-type);background:linear-gradient(white,#e3f5ff);color:#144969}
- & .aurelia-atlas-selection{background:var(--board);border-color:#6ed4df;border-radius:15px}
- & .aurelia-atlas-selection strong{font:1000 15px/1.1 var(--game-type)}
- & .aurelia-atlas-tools button[aria-pressed=true],& .aurelia-atlas-selection button[data-testid=tech-map-open-detail]{background:var(--button);border-radius:13px;font:950 13px var(--game-type);color:#513009}
 }
 @media(max-height:520px) and (orientation:landscape){
  .campus-hud.aurelia-shell .aurelia-research-workbench{
