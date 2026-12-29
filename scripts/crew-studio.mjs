@@ -16,6 +16,7 @@ const code=bundle[0].output.find(a=>a.isEntry).code;
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
 try{
  const page=await browser.newPage({viewport:{width:1440,height:640}});
+ if(process.env.WARDROBE==="1")await page.addInitScript(()=>{window.wardrobeCheck=true});
  const errors=[];
  page.on("pageerror",err=>errors.push(err.message));
  page.on("console",msg=>{if(msg.type()==="error")errors.push(msg.text().slice(0,320))});

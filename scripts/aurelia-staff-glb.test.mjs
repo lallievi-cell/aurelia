@@ -35,7 +35,7 @@ test("public/models/staff_character.glb is a valid lean GLB v2 asset with embedd
   assert.equal(buf.readUInt32LE(4), 2, "glTF version 2");
   assert.equal(buf.readUInt32LE(8), buf.length, "GLB length header matches file size");
 
-  // Parse JSON chunk to verify single shared material, 10 clips, Eyes bone, and all modular nodes
+  // Parse JSON chunk to verify single shared material, 12 clips, Eyes bone, and all modular nodes
   const jsonLen = buf.readUInt32LE(12);
   const jsonType = buf.toString("ascii", 16, 20);
   assert.equal(jsonType, "JSON", "first GLB chunk must be JSON");
@@ -52,6 +52,11 @@ test("public/models/staff_character.glb is a valid lean GLB v2 asset with embedd
     "Forearms_Bare",
     "Staff_Head_Exposed",
     "Eyes",
+    "Gaze",
+    "Hem.L",
+    "Hem.R",
+    "Outfit_Knit",
+    "Outfit_Shirt",
     "Outfit_LabCoat",
     "Outfit_Campus",
     "Outfit_Polo",
@@ -130,6 +135,21 @@ test("staffGlbVisibility guarantees zero exposed parts in GMP and mutually exclu
     if (cut === "shaved") continue;
     assert.ok(seenHair.has(cut), `hairstyle ${cut} should appear across campus cast`);
   }
+});
+
+test("B1-P2 · single active outfit in every role and all four campus cuts", () => {
+  const campus = new Set();
+  for (const role of ROLES) for (let i = 0; i < 80; i++) {
+    for (const attire of ATTIRES) {
+      const vis = staffGlbVisibility(role, `uniform-${role}-${i}`, attire, "Noor Sala");
+      const active = Object.keys(vis).filter(key => key.startsWith("Outfit_") && vis[key]);
+      assert.equal(active.length, 1);
+      assert.equal(vis.Sleeves_Long, !vis.Outfit_Polo);
+      if (attire === "campus") campus.add(active[0]);
+      else assert.equal(active[0], attire === "gmp" ? "Outfit_GMP" : "Outfit_LabCoat");
+    }
+  }
+  assert.deepEqual(campus, new Set(["Outfit_Shirt", "Outfit_Polo", "Outfit_Knit", "Outfit_Campus"]));
 });
 
 test("staffGlbProportions yields bounded distinct body/face scales across cast", () => {

@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { walkPerformance } from "./staffPerformance.ts";
+import { staffWalkStyle, type WalkStyle } from "./staffIdentity.ts";
 import { assembleStaffSkin, staffMotion } from "./staffSkin.ts";
 import type { Role } from "../model.ts";
 import type { StaffAttire } from "./staffAttire.ts";
@@ -33,7 +35,11 @@ type Instance = {
   clone: THREE.Group;
   marker: THREE.Mesh;
   eyesBone: THREE.Object3D | null;
+  gaze?: THREE.Bone;
+  tails?: [THREE.Bone, THREE.Bone];
   mouth: THREE.Bone | undefined;
+  skeleton: THREE.Skeleton;
+  walkStyle: WalkStyle;
   stepLength: number;
   walkPhase: number;
   carry: "L" | "R" | null;
@@ -100,7 +106,7 @@ export function loadStaffGlbTemplate(): Promise<LoadedTemplate | null> {
   if (sharedLoading) return sharedLoading;
   if (typeof window === "undefined") return Promise.resolve(null);
   const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? "/";
-  const url = `${base}models/staff_character.glb?v=b1p`;
+  const url = `${base}models/staff_character.glb?v=b1p2`;
   const loader = new GLTFLoader();
   sharedLoading = loader
     .loadAsync(url)
@@ -209,7 +215,20 @@ export class StaffGlbLayer {
     return this.loading;
   }
 
-  private buildInstance(agent: StaffGlbAgentView, key: string): Instance {
+  private actionFor(inst: Instance, name: StaffGlbClipName) {
+    const cached = inst.actions.get(name);
+    if (cached) return cached;
+    const clip = this.template!.clips.get(name) ?? this.template!.clips.get("Idle");
+    if (!clip) return;
+    const performance = name === "Walk"
+      ? walkPerformance(clip, inst.skeleton, inst.walkStyle, inst.carry)
+      : staffMotion(clip, inst.carry);
+    const action = inst.mixer.clipAction(performance);
+    inst.actions.set(name, action);
+    return action;
+  }
+
+  private buildInstance(agent: StaffGlbAgentView, key: string, previous?: Instance): Instance {
     const tpl = this.template!;
     const attire = (agent.rig.root.userData.attire ?? "campus") as StaffAttire;
     const repairKit = Boolean(agent.rig.root.userData.repairKit);
@@ -257,9 +276,15 @@ export class StaffGlbLayer {
       clone,
       marker,
       eyesBone,
+      gaze: vis.Staff_Head_Exposed ? body.skeleton.getBoneByName("Gaze") : undefined,
+      tails: vis.Outfit_LabCoat
+        ? [body.skeleton.getBoneByName("HemL")!, body.skeleton.getBoneByName("HemR")!]
+        : undefined,
       mouth: body.skeleton.getBoneByName("Mouth"),
       poseHands: skin.poseHands,
       releaseSkin: skin.dispose,
+      skeleton: body.skeleton,
+      walkStyle: staffWalkStyle(agent.id),
       stepLength: WALK_CYCLE * props.bodyScaleZ,
       walkPhase: agent.rig.seed % 1,
       carry: vis.Prop_Briefcase ? "L" : vis.Prop_RepairKit ? "R" : null,
@@ -272,6 +297,24 @@ export class StaffGlbLayer {
       pickMeshes,
       triangles,
     };
+    if (previous) {
+      // Changing into a coat at a doorway must not restart a step, a blink
+      // or a partly blended gesture. Rebind the new props to their own clips.
+      inst.root.position.copy(previous.root.position);
+      inst.walkPhase = previous.walkPhase;
+      inst.blinkTime = previous.blinkTime;
+      inst.currentClip = previous.currentClip;
+      if (previous.gaze) inst.gaze?.position.copy(previous.gaze.position);
+      if (previous.mouth) inst.mouth?.scale.copy(previous.mouth.scale);
+      for (const [name, old] of previous.actions) {
+        if (!old.isScheduled()) continue;
+        const action = this.actionFor(inst, name);
+        if (!action) continue;
+        action.time = old.time;
+        action.setEffectiveTimeScale(old.timeScale).setEffectiveWeight(old.weight).play();
+      }
+      this.removeInstance(previous.id);
+    }
     this.instances.set(agent.id, inst);
     return inst;
   }
@@ -297,11 +340,7 @@ export class StaffGlbLayer {
       const data = agent.rig.root.userData;
       const key = `${agent.role}|${data.attire ?? "campus"}|${data.repairKit ? 1 : 0}|${data.qualification ?? ""}|${agent.name ?? ""}`;
       let inst = this.instances.get(agent.id);
-      if (inst && inst.key !== key) {
-        this.removeInstance(agent.id);
-        inst = undefined;
-      }
-      if (!inst) inst = this.buildInstance(agent, key);
+      if (!inst || inst.key !== key) inst = this.buildInstance(agent, key, inst);
 
       const distance = inst.currentClip === null ? 0 : Math.hypot(
         agent.group.position.x - inst.root.position.x, agent.group.position.z - inst.root.position.z,
@@ -329,13 +368,8 @@ export class StaffGlbLayer {
       });
 
       const dt = reduced || playbackRate <= 0 ? 0 : Math.min(Math.max(0, deltaSec), .08);
-      let next = inst.actions.get(choice.clip);
-      if (!next) {
-        const clip = this.template.clips.get(choice.clip) ?? this.template.clips.get("Idle");
-        if (!clip) continue;
-        next = inst.mixer.clipAction(staffMotion(clip, inst.carry));
-        inst.actions.set(choice.clip, next);
-      }
+      const next = this.actionFor(inst, choice.clip);
+      if (!next) continue;
       const changed = inst.currentClip !== choice.clip;
       if (changed && !next.isScheduled()) {
         next.reset().setEffectiveWeight(0).play();
@@ -379,6 +413,28 @@ export class StaffGlbLayer {
       inst.mixer.update(dt);
       inst.poseHands(curl + next.weight * FINGER_CURL[choice.clip]);
 
+      if (inst.tails) {
+        // The loose panel under each pocket lags its supporting thigh.
+        // Use the walk blend, including a stop midway through a step.
+        const walk = inst.actions.get("Walk");
+        const weight = !reduced && walk?.isScheduled() ? walk.weight : 0;
+        const lag = weight * Math.cos(inst.walkPhase * Math.PI*2 - .72);
+        inst.tails[0].rotation.set(-.19*lag, -.05*lag, .09*weight);
+        inst.tails[1].rotation.set(.19*lag, -.05*lag, -.09*weight);
+      }
+      if (inst.gaze && (dt > 0 || changed || reduced)) {
+        // Eye darts lead the head at rest. Look down at the clipboard and
+        // back towards the speaker during a conversation. Local to the blink.
+        const reading = choice.clip === "Work_Inspect" || choice.clip === "Sit_Work";
+        const looking = choice.clip === "Idle" || choice.clip === "Listen";
+        const turn = Math.sin(inst.blinkTime * 1.65 + agent.rig.seed * 5);
+        const x = reading ? .003 : looking ? .004 * Math.tanh(3*turn) : 0;
+        const y = reading ? -.004 : choice.clip === "Work" ? -.0025 : 0;
+        const k = dt ? 1 - Math.exp(-dt*18) : 1;
+        const p = inst.gaze.position;
+        p.x += ((reduced ? 0 : x) - p.x)*k;
+        p.y += ((reduced ? 0 : y) - p.y)*k;
+      }
       if (inst.mouth && (dt > 0 || reduced || changed)) {
         const speech = !reduced && choice.clip === "Talk"
           ? data.socialSpeech ?? Math.abs(Math.sin(next.time * 12)) : 0;

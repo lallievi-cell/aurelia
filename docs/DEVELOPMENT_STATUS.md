@@ -1,3 +1,12 @@
+## 2026-12-29 — B1-P2 · Abiti, postura e tre andature
+
+Base [B1 e B1-P, PR #278](https://github.com/lallievi-cell/aurelia/pull/278), [Pages verificato per f9c70ab](https://github.com/lallievi-cell/aurelia/actions/runs/52608141381). [Confronto delle tenute](art/campus-staff/confronto-b1p2.webp) · [Tre persone con la stessa polo](art/campus-staff/personale-b1p2.mp4) · [Misure e riproduzione](ROADMAP_GRAFICA.md#b1-p2--abiti-postura-e-tre-andature).
+
+- **Da provare in partita.** Selezionare un dipendente, usare «Inquadra dipendente 3D» e osservarlo in corridoio e al lavoro. Confrontare la postura, il braccio che regge una valigetta, il movimento delle tasche del camice e il saluto. Gli abiti da campus cambiano taglio in base alla persona. La stessa persona mantiene andatura e appoggio dei piedi al cambio di tenuta sulla soglia.
+- **File.** Generatore Blender e modello in `tools/blender/generate_staff_glb.py` e `public/models/staff_character.glb`. In `src/tycoon/art` cambiano `staffIdentity`, `staffPerformance`, `staffGlbConfig`, `staffGlb` e la versione dei ritratti in `catalogPreviews`. Nessun cambio a salvataggi, assegnazioni, orari o velocità. Le prove sul modello e le scene riproducibili in `scripts` fanno parte di Aurelia Starter Art.
+- **Prove locali.** Superati 594 test, TypeScript, build dev, produzione e Pages, ESLint sui file modificati. La prova isolata con 120 persone mantiene 361 chiamate di disegno nelle due configurazioni. Il numero di geometrie distintamente caricate sul campus sale da 68 a 87. Verificare fluidità e resa sul telefono fisico, in particolare al cambio turno.
+- **Seguito.** B2 riguarda Quarantena e Spedizioni. In B13 verificare la profondità della tavoletta sui busti larghi mentre il personale si avvicina al mobilio e i punti di contatto delle mani con ogni macchina.
+
 ## 2026-12-29 — B1-P · Nuove proporzioni e dodici animazioni
 
 Dopo la [Cella frigo 4a89509](https://github.com/lallievi-cell/aurelia/commit/4a89509b11538f9278391acc6b33a5dd5053f05d). [Confronto con WG9](art/campus-staff/confronto-b1p.webp) · [Filmato](art/campus-staff/personale-b1p.mp4) · [Percorso B1–B14, prove e limiti](ROADMAP_GRAFICA.md) · [Integrazione con B1](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fcella-frigo). L'ultima pubblicazione prima di questa integrazione è [WG9 su Pages](https://github.com/lallievi-cell/aurelia/actions/runs/52593931636).
