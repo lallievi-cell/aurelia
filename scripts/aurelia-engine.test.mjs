@@ -6647,3 +6647,70 @@ test("UI5.2 portrait geometry fits two complete columns and preserves every edge
     assert.ok(n.x+n.width<=other.x||other.x+other.width<=n.x||n.y+n.height<=other.y||other.y+other.height<=n.y);
  }
 });
+
+function discoveryPair(){
+ let {g,labId,scientistId}=setupResearch();
+ g=model.startProgram(g,"Infezioni","chimica");
+ g.tech.push("piattaforma");
+ g=model.startProgram(g,"Oncologia","biologico");
+ assert.equal(typeof g,"object",String(g));
+ return {g,labId,scientistId,a:g.pipeline[0],b:g.pipeline[1]};
+}
+test("Lab queue · preview, actual tick and return to pipeline order agree",()=>{
+ const {g,a,b}=discoveryPair(),before=JSON.stringify(g);
+ const view=researchLabMapModule.researchLabMap(g);
+ assert.deepEqual(view.studies[1].displaced,[a.code]);
+ assert.ok(view.studies[1].reason.includes(a.code));
+ const changed=model.setStudyPreference(g,b.id);
+ assert.deepEqual({...changed,preferredStudyId:undefined},{...g,preferredStudyId:undefined});
+ assert.deepEqual(researchLabMapModule.researchLabMap(changed).resetDisplaces,[b.code]);
+ const next=model.tick(changed);
+ assert.equal(next.pipeline[0].progress,a.progress);
+ assert.ok(next.pipeline[1].progress>b.progress);
+ assert.equal(model.researchPlan(model.setStudyPreference(next,null)).labs[0].projectId,a.id);
+ assert.equal(JSON.stringify(g),before);
+});
+test("Lab queue · knowledge suspends work and restores the saved selection",()=>{
+ const {g,b}=discoveryPair();
+ const off=model.setResearchPriority(model.setStudyPreference(g,b.id),"knowledge");
+ const v=researchLabMapModule.researchLabMap(off);
+ assert.deepEqual(v.affected,[b.code]);
+ assert.equal(v.queued[0].id,b.id);
+ assert.ok(v.science>0);
+ const save=model.normalize(JSON.parse(JSON.stringify(model.tick(off))));
+ assert.equal(save.pipeline[1].progress,b.progress);
+ assert.equal(model.researchPlan(model.setResearchPriority(save,"projects")).labs[0].projectId,b.id);
+ assert.equal(model.normalize({...g,preferredStudyId:"missing"}).preferredStudyId,undefined);
+ assert.ok(!("preferredStudyId" in model.normalize(g)));
+});
+test("Lab queue · a pending decision frees the bench and preclinical releases the preference",()=>{
+ const {g,a,b}=discoveryPair();
+ const selected=model.setStudyPreference(g,b.id);
+ b.waiting=true;
+ assert.equal(model.researchPlan(selected).labs[0].projectId,a.id);
+ assert.equal(typeof model.setStudyPreference(g,b.id),"string");
+ const lead=model.advanceProgram(selected,b.id);
+ assert.equal(model.researchPlan(lead).labs[0].projectId,b.id);
+ lead.pipeline[1].waiting=true;
+ const pre=model.advanceProgram(lead,b.id);
+ assert.equal(pre.pipeline[1].stage,"preclinical");
+ assert.equal(pre.preferredStudyId,undefined);
+ assert.equal(typeof model.setStudyPreference(pre,b.id),"string");
+ assert.equal(typeof model.setStudyPreference(pre,"bad"),"string");
+});
+test("Lab queue · separate a fault, an absent scientist and a reserved idea turn",()=>{
+ const {g,labId,scientistId}=discoveryPair();
+ g.rooms.find(r=>r.id===labId).fault=1;
+ const blocked=researchLabMapModule.researchLabMap(g);
+ assert.equal(blocked.rooms[0].state,"fault");
+ assert.deepEqual(blocked.studies[1].displaced,[]);
+ const free=model.assign(g,scientistId,null);
+ free.staff.find(s=>s.id===scientistId).course={};
+ assert.ok(!researchLabMapModule.researchLabMap(free).freeCrew.some(s=>s.id===scientistId));
+ const fixture=ideaFixture();
+ const idea=model.prepareIdea(model.startProgram(fixture.g,"Infezioni"),fixture.labId,"Oncologia","chimica");
+ const view=researchLabMapModule.researchLabMap(idea);
+ assert.match(view.studies[0].reason,/Lavagna/);
+ assert.equal(view.projects,0);
+ assert.deepEqual(view.affected,[]);
+});

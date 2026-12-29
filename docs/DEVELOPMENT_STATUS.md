@@ -1,3 +1,15 @@
+## 2026-12-29 — UI5.3 · Laboratori, coda e risultati della ricerca
+
+Base 3ea683a. [UI5.2 #264, Pages](https://github.com/lallievi-cell/aurelia/actions/runs/52416329105). [PR ui/laboratori-coda](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Flaboratori-coda). Verificare il deploy del nuovo merge prima di proseguire.
+
+- [Laboratori e squadra](art/campus-staff/ricerca-laboratori.webp) · [Esiti](art/campus-staff/ricerca-esiti.webp) · [Prove riproducibili](ROADMAP_INTERFACCIA.md#ui53--laboratori-precedenza-ed-esiti).
+- src/tycoon/model.ts conserva solo preferredStudyId opzionale. studyDemand ordina una copia dei programmi eleggibili. Il salvataggio senza preferenza mantiene l'ordine della pipeline. Il caricamento elimina riferimenti scaduti. Una decisione sospende la precedenza, la preclinica la cancella. Nessuna riserva di capacità per studi clinici, nessuna modifica a costi o tassi.
+- src/tycoon/engine/researchLabMap.ts simula i cambi con researchPlan. researchLabOverview.ts distingue i guasti dalla mancanza di corrente ed esclude il personale indisponibile dall'assegnazione rapida. Controllare queste funzioni se cambiano gli stati del personale o i turni della Lavagna idee.
+- src/components/atelier/ResearchLabs.tsx e researchLabs.css riuniscono controlli e viste utilizzati da Pipeline, Gestione e Catalogo. In src/components/AureliaGame.tsx la cronologia locale del pannello conserva posizione, laboratorio e filtro. La lettura degli esiti resta valida quando si cambia sezione. Il registro delle ultime 20 transizioni viene azzerato al cambio di partita. I programmi conclusi restano nel salvataggio.
+- 522 test in sei file, quattro casi nuovi sulla coda in scripts/aurelia-engine.test.mjs. Verificati 99 tipi e 136 varianti di ingombri, TypeScript, build dev e bundle Pages. scripts/lab-journey.mjs usa Chromium locale a 320×680, 390×844, 667×375 e 1366×768. I formati mobili usano tocco emulato. Lo script è una prova locale aggiuntiva, la CI resta invariata.
+- In Chromium provati due programmi con un solo laboratorio, salvataggio, ripresa, turno, ritorno dal dossier e ordine automatico. Provati anche assegnazione rapida, apertura della stanza, sblocco dal catalogo, esito con laboratorio e dossier aperti, lancio, archivio filtrato e passaggio al terzista. Gli stati iniziali sono preparati dal test. Non è una campagna completa.
+- Passo proposto UI5.4 su Gestione, percorso clinico e commerciale. Dopo l'acquisto del primo laboratorio verificare anche la leggibilità dei comandi con due laboratori, cambi di orientamento, zoom e tastiera su telefono fisico. I modelli 3D restano in pausa.
+
 ## 2026-12-29 — UI5.2 · Albero tecnologico, percorso e catalogo
 
 Base a3220e6. [UI5.1 #263, build e deploy riusciti](https://github.com/lallievi-cell/aurelia/actions/runs/52412977550). [PR ui/albero-percorsi](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Falbero-percorsi). Prima del prossimo intervento verificare Pages sul merge.

@@ -1,8 +1,8 @@
-import {gearOn,researchPlan,setResearchPriority,staffIn,type Game} from "@/tycoon/model";
-import {researchLabOverview} from "@/tycoon/engine/researchLabOverview";
+import {studyDemand,setStudyPreference,labPace,gearOn,researchPlan,setResearchPriority,staffIn,type Game} from "@/tycoon/model";
+import {availableScientist,researchLabOverview} from "@/tycoon/engine/researchLabOverview";
 /** Discovery-only allocation map. Later research stages use shared capacity in the engine, not reserved labs. */
 export function researchLabMap(game:Game){
- const overview=researchLabOverview(game),plan=researchPlan(game);
+ const plan=researchPlan(game),overview=researchLabOverview(game,plan);
  const rooms=overview.labs.map(lab=>{
   const room=game.rooms.find(r=>r.id===lab.id)!;
   const allocation=plan.labs.find(l=>l.roomId===lab.id);
@@ -12,5 +12,29 @@ export function researchLabMap(game:Game){
  });
  const priority=game.researchPriority??"projects",alternative=priority==="projects"?"knowledge":"projects";
  const preview=researchLabOverview(setResearchPriority(game,alternative));
- return {...overview,rooms,priority,alternative,preview:{projects:preview.projects,knowledge:preview.knowledge,science:preview.science,queued:preview.queued.length},freeCrew:game.staff.filter(s=>s.role==="scientist"&&!s.roomId).map(s=>({id:s.id,name:s.name,skill:s.skill}))};
+ const codes=(labs:typeof overview.labs)=>labs.flatMap(l=>l.project?[l.project.code]:[]);
+ const affected=codes(priority==="projects"?overview.labs:preview.labs);
+ const demand=studyDemand(game);
+ const preferred=game.pipeline.find(p=>p.id===game.preferredStudyId);
+ // Simulate the command, so even a board using this turn cannot displace a project.
+ const displacedBy=(id:string|null)=>{
+  if(!overview.projects||!id&&!preferred)return [];
+  const change=setStudyPreference(game,id);
+  if(typeof change==="string")return [];
+  const after=researchPlan(change);
+  return demand.filter(p=>plan.projects[p.id]&&!after.projects[p.id]).map(p=>p.code);
+ };
+ const studies=demand.map(program=>{
+  const pace=labPace(game,program,plan);
+  const index=rooms.findIndex(r=>r.project?.id===program.id);
+  const reason=index>=0?null:!rooms.length?"Costruisci il primo laboratorio.":!overview.operational?
+    "Nessun laboratorio operativo. Controlla le stanze qui sotto.":priority==="knowledge"?
+    "Seleziona Progetti per riprendere.":!overview.projects?"Turno dedicato alla Lavagna idee.":
+    "Posti occupati da "+affected.join(", ")+".";
+  return {program,index,reason,pace,displaced:index>=0?[]:displacedBy(program.id)};
+ });
+ return {...overview,rooms,priority,alternative,affected,studies,preferred,
+  resetDisplaces:preferred?displacedBy(null):[],
+  preview:{projects:preview.projects,knowledge:preview.knowledge,science:preview.science,queued:preview.queued.length},
+  freeCrew:game.staff.filter(availableScientist).map(s=>({id:s.id,name:s.name,skill:s.skill}))};
 }

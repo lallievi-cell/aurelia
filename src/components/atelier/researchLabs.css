@@ -1,0 +1,387 @@
+/* One lab control surface for the research drawer, planning and technology catalogue. */
+.campus-hud.aurelia-shell {
+  & .aurelia-research-drawer > header {
+    gap: 5px;
+  }
+  & .aurelia-research-drawer > header strong {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  & .aurelia-research-drawer > header button.lab-result {
+    background: var(--button);
+    color: #58340c;
+    font: 1000 13px var(--game-type);
+    padding: 4px 8px;
+    white-space: nowrap;
+  }
+  & .aurelia-technology-workbench .lab-command {
+    scroll-margin-top: 74px;
+  }
+  & .lab-command {
+    font: 750 14px/1.23 var(--game-type);
+    color: #163f5e;
+    overflow-wrap: anywhere;
+    min-width: 0;
+    &,
+    & :is(.lab-shell, .lab-queue, .lab-strategy, .lab-rooms) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+      align-content: start;
+    }
+    & :is(.lab-shell, .lab-strategy) {
+      padding: 10px;
+      border: 2px solid #93bfd6;
+      border-radius: 20px;
+      box-shadow:
+        0 3px #79aac5,
+        inset 0 2px white;
+      background: linear-gradient(155deg, #fff, #edf9ff);
+      gap: 7px;
+    }
+    & .lab-strategy {
+      background: radial-gradient(ellipse at 60% -30%, #4397be, transparent 70%), var(--board);
+      border-color: #28628c;
+      box-shadow:
+        0 3px #113854,
+        inset 0 1px #b1f5ff77;
+      color: white;
+    }
+    & :is(button, summary) {
+      touch-action: manipulation;
+      min-width: 0;
+      min-height: 44px;
+      font: 950 14px/1.14 var(--game-type);
+      cursor: pointer;
+    }
+    & :is(button, summary):focus-visible {
+      outline: 3px solid #ef8d28;
+      outline-offset: 2px;
+    }
+    & button:active:not(:disabled) {
+      transform: translateY(2px);
+    }
+    & button:disabled {
+      filter: grayscale(0.85);
+      cursor: default;
+    }
+    & :is(p, small) {
+      color: #365977;
+      font: 750 13px/1.24 var(--game-type);
+      margin: 0;
+    }
+    & small {
+      display: block;
+      font-size: 12px;
+    }
+    & strong {
+      display: block;
+      color: inherit;
+      font: 1000 16px/1.16 var(--game-type);
+    }
+    & .lab-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      justify-content: space-between;
+    }
+    & .lab-title span {
+      border-radius: 14px;
+      background: #d1edf9;
+      color: #144766;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 950;
+    }
+    & .lab-strategy .lab-title span {
+      background: #082c4ec4;
+      color: #9ffbdf;
+    }
+    & .lab-strategy p {
+      font-size: 13px;
+      color: #eefaff;
+    }
+    & .lab-choice {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      padding-bottom: 3px;
+    }
+    & :is(.lab-light, .lab-gold, summary, .lab-choice button, .lab-filters button) {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: linear-gradient(white, #d9f1fc);
+      border: 1px solid #85b4cd;
+      border-radius: 14px;
+      box-shadow:
+        0 3px #7aaac2,
+        inset 0 2px #fff9;
+      padding: 5px;
+      color: #133e5f;
+      text-align: center;
+    }
+    & .lab-choice button {
+      display: grid;
+      position: relative;
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+      gap: 1px;
+      padding: 5px 2px 7px;
+      font-size: 15px;
+    }
+    & .lab-choice button .campus-badge {
+      width: 37px;
+      height: 37px;
+      filter: drop-shadow(0 2px #154c6c30);
+    }
+    & .lab-choice button .lucide {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      color: #116145;
+    }
+    & :is(.lab-choice button[aria-pressed="true"], .lab-gold, .lab-filters button[aria-pressed="true"]) {
+      background: var(--button);
+      box-shadow:
+        inset 0 2px #fff9,
+        0 3px #b36013;
+      border-color: #e48c23;
+      color: #502d0d;
+    }
+    & :is(button[aria-pressed="true"], .lab-gold) small {
+      color: #603912;
+    }
+    & .lab-shell[data-active="true"],
+    & .lab-shell[data-tone="success"] {
+      border-color: #4ac3a1;
+      background: linear-gradient(130deg, #fff, #e3fff1);
+      box-shadow: 0 3px #32987f;
+    }
+    & .lab-shell[data-active="false"],
+    & .lab-shell[data-tone="warning"] {
+      border-color: #ebbb64;
+      background: linear-gradient(140deg, #fff, #fff5d8);
+      box-shadow: 0 3px #c38b43;
+    }
+    & .lab-identity {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      text-align: left;
+      color: inherit;
+      padding: 0;
+    }
+    & .lab-identity > :nth-child(2) {
+      min-width: 0;
+      flex: 1;
+      display: grid;
+      gap: 3px;
+    }
+    & .lab-identity .aurelia-research-program-art {
+      width: 54px;
+      height: 54px;
+      border: 2px solid #7bbad2;
+      border-radius: 16px;
+      background: #caf2ff;
+      flex: none;
+    }
+    & .lab-identity .lucide {
+      flex: none;
+    }
+    & .lab-progress {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+    }
+    & progress {
+      appearance: none;
+      flex: 1;
+      min-width: 0;
+      height: 10px;
+      overflow: hidden;
+      border-radius: 9px;
+      background: #bddce6;
+      color: #17ab8a;
+    }
+    & progress::-webkit-progress-bar {
+      background: #bddce6;
+      box-shadow: inset 0 1px 3px #17527545;
+    }
+    & progress::-webkit-progress-value {
+      background: linear-gradient(#49e3b4, #079875);
+      border-radius: 8px;
+    }
+    & .lab-filters,
+    & .lab-gear {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    & .lab-filters button {
+      flex: 1 1 74px;
+      display: grid;
+      gap: 1px;
+    }
+    & .lab-gear span {
+      padding: 5px 8px;
+      background: #d4f4e9;
+      color: #185446;
+      border-radius: 10px;
+      font-size: 12px;
+    }
+    & .lab-gear span[data-powered="false"] {
+      color: #8e3829;
+      background: #ffded1;
+    }
+    & .lab-team {
+      display: grid;
+      grid-template-columns: 39% minmax(0, 1fr);
+      gap: 7px;
+      align-items: center;
+    }
+    & .lab-team > div:first-child {
+      text-align: center;
+    }
+    & .lab-model {
+      width: min(100%, 150px);
+      aspect-ratio: 4/3;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      margin: auto;
+    }
+    & .lab-model img {
+      width: 100%;
+      height: auto;
+    }
+    & .lab-identity .lab-model {
+      width: 35%;
+    }
+    & .lab-member {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding: 3px 0;
+    }
+    & .lab-member > span:last-child {
+      flex: 1 1 95px;
+    }
+    & .lab-member .aurelia-personnel-emblem {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      overflow: hidden;
+    }
+    & .lab-light .campus-badge {
+      width: 29px;
+      height: 29px;
+      flex: none;
+    }
+    & .lab-count {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+      text-align: center;
+      font-size: 12px;
+    }
+    & .lab-count > div {
+      border-radius: 12px;
+      background: #dcf4ff;
+      padding: 6px 3px;
+    }
+    & .lab-count b {
+      display: block;
+      font-size: 19px;
+    }
+    & .lab-empty {
+      justify-items: center;
+      text-align: center;
+    }
+    & details[open] summary {
+      margin-bottom: 10px;
+    }
+    & details[open] summary svg {
+      transform: rotate(180deg);
+    }
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .campus-hud.aurelia-shell .aurelia-research-workbench .aurelia-research-drawer > header {
+    padding: 2px 6px;
+  }
+  .campus-hud.aurelia-shell .lab-command .lab-choice button {
+    grid-template-columns: 34px minmax(0, 1fr);
+    padding: 4px;
+    font-size: 13px;
+  }
+  .campus-hud.aurelia-shell .lab-command .lab-choice button .campus-badge {
+    grid-row: 1/4;
+    width: 32px;
+  }
+  .campus-hud.aurelia-shell .lab-command .lab-choice button .lucide {
+    top: 3px;
+    right: 3px;
+    width: 13px;
+  }
+}
+
+/* Supply controls are shared with Finance. Keep their game styling local to the archived dossier. */
+.campus-hud.aurelia-shell .lab-command[data-stage="launched"] > article {
+  color: #173d5c;
+  background: linear-gradient(#fff, #edf9ff);
+  border: 2px solid #8dbcd4;
+  border-radius: 20px;
+  padding: 10px;
+  box-shadow: 0 3px #79aac5;
+  & strong {
+    display: inline;
+    font-size: 14px;
+    color: #153f5d;
+    white-space: normal;
+  }
+  & > div:first-child {
+    gap: 6px;
+  }
+  & .grid-cols-3 > div {
+    padding: 6px 2px;
+    border-radius: 11px;
+    background: #d7effa;
+  }
+  & .grid-cols-3 small {
+    font-size: 12px;
+    text-transform: none;
+    letter-spacing: 0;
+    margin-bottom: 3px;
+  }
+  & .grid-cols-3 strong {
+    font-size: 13px;
+  }
+  & button[aria-pressed] {
+    background: linear-gradient(white, #e1f3fc);
+    color: #15405f;
+    border: 1px solid #8cbad1;
+    border-radius: 13px;
+    box-shadow: 0 2px #76a3b8;
+    font-size: 13px;
+    padding: 5px;
+  }
+  & button[aria-pressed="true"] {
+    background: var(--button);
+    color: #532f12;
+    box-shadow: 0 2px #bb6b19;
+    border-color: #e59226;
+  }
+  & div:has(> button[data-testid^="product-target-"]) {
+    width: 100%;
+    gap: 6px;
+    & button { flex: 1; }
+  }
+}

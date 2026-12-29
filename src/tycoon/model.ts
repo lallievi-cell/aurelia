@@ -443,6 +443,7 @@ export type Game = {
   navigationVersion?:1;
   freeConnectionTiles?:string[];
   researchPriority?:"knowledge"|"projects";
+  preferredStudyId?:string;
   introState?:"available"|"accepted"|"completed"|"declined"|"legacy";
   firstImprovement?: "speed"|"quality"|"legacy";
   ledger?: WeekLedger[];
@@ -3324,6 +3325,7 @@ function heal(g: Game) {
   g.lesson ??= 0;
   g.guideHidden ??= false;
   g.researchPriority ??= "projects";
+  if(g.preferredStudyId!==undefined&&!g.pipeline.some(p=>p.id===g.preferredStudyId&&usesDiscoveryLab(p)))delete g.preferredStudyId;
   if(!g.firstImprovement&&g.stats.batches>0){
     if(g.rooms.some(r=>r.slots.some(s=>s.item?.defId==="filtro-pilota")))g.firstImprovement="speed";
     else if(g.rooms.some(r=>r.slots.some(s=>s.item?.defId==="bilancia"&&s.item.level>=2)))g.firstImprovement="quality";
@@ -4708,11 +4710,29 @@ function staffSkill(g: Game, role: Role, type: RoomType) {
 }
 export type ResearchLab={roomId:string;ideating?:boolean;scientistId:string;science:number;archiveBonus:number;projectId:string|null;projectWork:number};
 export type ResearchPlan={labs:ResearchLab[];science:number;projects:Record<string,{roomId:string;speed:number}>};
+function usesDiscoveryLab(p:Program){return p.stage==="discovery"||p.stage==="lead";}
+
+// Only sort the allocation copy. Pipeline order also determines the default after a reset.
+export function studyDemand(g:Game){
+  const demand=g.pipeline.filter(p=>usesDiscoveryLab(p)&&!p.waiting);
+  const index=demand.findIndex(p=>p.id===g.preferredStudyId);
+  if(index>0)demand.unshift(...demand.splice(index,1));
+  return demand;
+}
+
+export function setStudyPreference(g:Game,id:string|null):Game|string{
+  if(id!==null&&!studyDemand(g).some(p=>p.id===id))return "Scegli un progetto di scoperta o lead pronto a lavorare.";
+  const next={...g};
+  if(id===null)delete next.preferredStudyId;
+  else next.preferredStudyId=id;
+  return next;
+}
+
 export function researchPlan(g:Game):ResearchPlan{
   const b=BALANCE.research;
   const labs:ResearchLab[]=[];
   const projects:ResearchPlan["projects"]={};
-  const queued=g.researchPriority==="knowledge"?[]:g.pipeline.filter(p=>!p.waiting&&(p.stage==="discovery"||p.stage==="lead"));
+  const queued=g.researchPriority==="knowledge"?[]:studyDemand(g);
   for(const room of g.rooms.filter(r=>r.type==="discovery")){
     if(!operationalLevel(g,"banco",room.id))continue;
     const score=(s:Staff)=>s.skill*(1+qualificationBonus(g,s,room));
@@ -4828,7 +4848,7 @@ export function labPace(g: Game, program: Program, plan=researchPlan(g)): { spee
     speed=plan.projects[program.id]?.speed??0;
     if(!plan.labs.length)block="Serve un laboratorio operativo con banco e scienziato.";
     else if(g.researchPriority==="knowledge")block="Il laboratorio è dedicato alla conoscenza. Cambia priorità per riprendere.";
-    else if(!speed)block="In coda: gli altri progetti occupano i laboratori.";
+    else if(!speed)block=plan.labs.every(l=>l.ideating)?"In coda per questo turno. I laboratori preparano idee.":"In coda. I laboratori disponibili lavorano su altri progetti.";
   } else if (program.stage === "preclinical") {
     const s = staffSkill(g, "scientist", "preclinical");
     if (!g.rooms.some((r) => r.type === "preclinical")) block = "Manca la preclinica.";
@@ -5327,6 +5347,7 @@ export function advanceProgram(g: Game, id: string, authorityId?: string) {
   postCash(next, "research", -(cost));
   if (program.stage === "patent") program.patented = true;
   program.stage = step.stage;
+  if(next.preferredStudyId===id&&!usesDiscoveryLab(program))delete next.preferredStudyId;
   program.waiting = step.stage === "patent";
   program.progress = 0;
   pushLog(next, `${program.code}: ${STAGE_LABEL[program.stage]}.`, "good");
@@ -5342,6 +5363,7 @@ export function licenseOut(g: Game, id: string) {
   if (!program?.patented || ["failed", "launched", "licensed", "approved"].includes(program.stage)) return "Si cede solo una molecola brevettata ancora in sviluppo.";
   const pay = licenseValue(program, next);
   program.stage = "licensed";
+  if(next.preferredStudyId===id&&!usesDiscoveryLab(program))delete next.preferredStudyId;
   program.waiting = false;
   postCash(next, "licenses", pay);
   next.stats.licenses += 1;
