@@ -1,8 +1,52 @@
 # Pharma Campus Tycoon · Direzione grafica e passaggio di consegne
 
-## Priorità del 27 dicembre 2026
+## Piano Blender B1–B14 · 29 dicembre 2026
 
-Luca ha messo in pausa la Cella frigo e i nuovi modelli 3D per rivedere lo stile, la leggibilità e le interazioni su telefono. Seguire la [roadmap dell’interfaccia](ROADMAP_INTERFACCIA.md) e il [passaggio di consegne](DEVELOPMENT_STATUS.md) prima di riprendere Blender. UI1 copre il campus e la navigazione. Il prossimo percorso è la gestione di una stanza dalla scelta all’attivazione.
+**Decisione di Luca.** Riprendere la Cella frigo dopo WG9. Subito dopo la cella viene la revisione del personale **B1-P**, prima di Quarantena e Spedizioni. Le due foto del 29 dicembre sono il riferimento per i difetti da correggere. Per il lavoro sugli esterni vedere anche la [roadmap del mondo](ROADMAP_MONDO.md). Le attività [UI](ROADMAP_INTERFACCIA.md) e i test su telefono rimangono tracciati separatamente. Per versione giocabile, prove e prossimo intervento consultare lo [stato di sviluppo](DEVELOPMENT_STATUS.md).
+
+### Inventario di partenza
+
+Con WG9 (413800f) la mappa e le anteprime arredate coprono tutti e 30 i tipi di stanza. Si contano **99 tipi di attrezzatura**, con **136** combinazioni di ingombro misurate, livelli e varianti inclusi. In **32** tipi c'è lavoro Blender (18 moduli principali e 14 interventi di dettaglio). Gli altri 67 hanno già una rappresentazione Three.js. Questo conteggio indica solo se c'è un contributo Blender, senza valutare la qualità del modello completo.
+
+| Stanza | Attrezzature con parti Blender al termine di B1 |
+| --- | --- |
+| Direzione, Locale pilota, Laboratorio QC | 3/3, 5/5, 7/7 |
+| Impianto GMP, Laboratorio di ricerca, Magazzino | 6/6, 5/5, 5/5 |
+| Suite sterile | 1/5, il bioreattore |
+| Cella frigo | 2/2, freezer e allarme |
+| **Totale** | **34/99**, restano **65** tipi su cui intervenire da B2 a B10 |
+
+A parte vanno contati gli arredi fissi personalizzati delle sei stanze già trattate prima di B1 e le **54 decorazioni acquistabili**. Hanno già componenti Blender le 11 a pavimento e 24 delle 43 a parete. Restano 19 decorazioni a parete. Evitare doppi conteggi quando un arredo compare anche in anteprima. I numeri sono una fotografia del catalogo del 29 dicembre, da ricontrollare se il gameplay cambia.
+
+### Ordine di lavoro
+
+| Tappa | Ambito | Cosa deve risultare evidente giocando |
+| --- | --- | --- |
+| B1 | Cella frigo · 2 strumenti | Freezer e allarme, pareti isolanti e pavimento. Distinguere il livello della macchina, le scorte di campus, la capacità disponibile e la protezione anche quando manca corrente. |
+| **B1-P** | **Corpi e animazioni del personale** | Spalle raccordate alle maniche, busti e bacini diversi, mani che afferrano gli oggetti, ginocchia e scarpe leggibili. Verificare appoggi, peso, conversazione, lavoro e attese nelle stesse pose di WG9, poi nel campus. |
+| B2 | Quarantena e Spedizioni · 4 strumenti | Distinguere a colpo d’occhio merce in attesa, controllo e uscita. Verificare raccordi con il Magazzino e le baie a stanza piena. |
+| B3 | Suite sterile e Spogliatoio · 6 mancanti | Completare le quattro macchine intorno al bioreattore e le due postazioni dello spogliatoio. Curare soglie, cambio divisa e percorsi. |
+| B4 | Confezionamento e Stabilità · 5 | Rendere riconoscibili linea e armadi, attività e arresto. Lasciare visibili operatori e prodotti anche nei locali piccoli. |
+| B5 | Prototipazione, Sviluppo prodotti, Preclinico · 8 | Dare ai tre locali sagome e materiali diversi. Distinguere banchi, attrezzature di prova e freezer campioni. |
+| B6 | Unità cliniche fase I e fase II/III · 9 | Dare identità distinta ai due reparti e mantenere accessibili posti, monitor e passaggi. |
+| B7 | Centralina, Acque, Officina · 9 | Rendere leggibili alimentazione, interruzione e manutenzione da più lati senza coprire i comandi. |
+| B8 | Affari regolatori, Ufficio personale, Sala incontri · 6 | Postazioni e sedute specifiche per pratiche, colloqui e riunioni. Coordinare oggetti e pose. |
+| B9 | Mensa, Aula di formazione, Sala relax · 12 | Rendere riconoscibili servizio, lezione e pausa. Verificare tavoli, file, sedute e affollamento. |
+| B10 | Caffetteria, Centro benessere, Sala giochi · 6 | Dare ai tre spazi una gestualità e arredi distinti dagli ambienti di B9. |
+| B11 | Decorazioni e arredi ambientali | Completare le 19 decorazioni a parete rimaste e controllare tutte le 54 con muri abbassati, porte, finestre, rotazioni e anteprime. Rivedere gli arredi fissi. |
+| B12 | Secondo passaggio sulle prime stanze | Partire da Direzione, Pilota e QC. Rivedere i modelli solo parzialmente rifiniti e confrontare anche GMP, Ricerca e Magazzino con gli ultimi ambienti. |
+| B13 | Animazioni specifiche persona–strumento | Collegare mani, sguardo, appoggi e oggetti ai singoli punti di lavoro. Controllare arrivo, utilizzo, interruzione e uscita nelle quattro rotazioni. |
+| B14 | Rifinitura artistica globale e prestazioni | Confrontare inquadrature vicine e lontane, luce, materiali, ombre, esterni e varietà del personale. Misurare fluidità, memoria e costo di rendering di un campus popolato su desktop e telefono. |
+
+### Criteri comuni a ogni tappa
+
+- Partire dal catalogo e dai salvataggi esistenti. Conservare generatori Blender, materiali, modelli per livello e accessori, segnali di attività e animazioni. Registrare eventuali cambiamenti di regole o migrazioni separatamente.
+- Controllare anteprima di acquisto e stanza in partita, vuota e arredata. Verificare tutte le rotazioni, spostamento e selezione, ingressi liberi, ingombri, decorazioni e leggibilità degli indicatori anche da spenti. Provare gli ampliamenti senza tetto che copre gli interni.
+- Ripetere confronto prima/dopo con stessa camera e partita, desktop e touch. Registrare prove automatiche e limiti delle misure, distinguendo emulazione e dispositivo reale. Pubblicare con controlli attivi, lavorando sulla tappa successiva mentre girano le verifiche. Confermare la messa online solo dopo il deploy.
+
+## Storico · priorità del 27 dicembre 2026
+
+Il 27 dicembre Luca aveva messo in pausa la Cella frigo e i nuovi modelli 3D per rivedere lo stile, la leggibilità e le interazioni su telefono. Seguire la [roadmap dell’interfaccia](ROADMAP_INTERFACCIA.md) e il [passaggio di consegne](DEVELOPMENT_STATUS.md) prima di riprendere Blender. UI1 copre il campus e la navigazione. Il prossimo percorso è la gestione di una stanza dalla scelta all’attivazione.
 
 ## Mandato di Luca, 26 dicembre 2026
 
