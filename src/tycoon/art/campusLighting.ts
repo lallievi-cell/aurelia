@@ -2,14 +2,14 @@ import * as THREE from "three";
 import type { QualityTier } from "./renderBudget";
 import {writeChangedInstance} from "./instanceUpdates.ts";
 
-/** Stable daylight in world space. Neutral sky and reflected warm floor
- * separate the blue steel from the ivory shell, even without shadow maps. */
+/** Keep the paved ground close to neutral. On vertical surfaces the lower
+ * fill lets the warm sun and the cooler lake side read as distinct planes. */
 export const LIGHT_RIG = {
-  sky:"#D0E8FF", ground:"#FFD9B7", hemisphere:1.13,
-  sun:"#FFF0D5", sunIntensity:2.48,
-  fill:"#99C7FF", fillIntensity:.55,
-  rim:"#B8E9FF", rimIntensity:.85,
-  exposure:1.02,
+  sky:"#C3E6FF", ground:"#FFE1BF", hemisphere:.985,
+  sun:"#FFEBCB", sunIntensity:2.74,shadowIntensity:.875,
+  fill:"#ABCEFF", fillIntensity:.50,
+  rim:"#A6E5FF", rimIntensity:.84,
+  exposure:1.035,
 } as const;
 
 export const SHADOW_BUDGET = {
@@ -19,6 +19,23 @@ export const SHADOW_BUDGET = {
 } as const satisfies Record<QualityTier,{mapSize:number;intervalMs:number}>;
 
 export type ShadowRegion={minX:number;maxX:number;minZ:number;maxZ:number};
+
+/** The lawn spans both sides of the directional shadow camera. Fade its
+ * outer strip into the baked tree contacts instead of slicing foliage shadows
+ * along a straight line. The sun is orthographic (shadow W = 1). The Three
+ * shadow guard excludes this code entirely when shadow maps are disabled. */
+export function softenShadowBorder(lawn:THREE.MeshStandardMaterial){
+  lawn.onBeforeCompile=shader=>{
+    const lighting=THREE.ShaderChunk.lights_fragment_begin.replace(
+      "directionalLightShadow = directionalLightShadows[ i ];",
+      `$&
+      directionalLightShadow.shadowIntensity *= 1.0 - smoothstep(0.42, 0.5,
+        max(abs(vDirectionalShadowCoord[ i ].x - 0.5), abs(vDirectionalShadowCoord[ i ].y - 0.5)));`
+    );
+    shader.fragmentShader=shader.fragmentShader.replace("#include <lights_fragment_begin>",lighting);
+  };
+}
+
 /** Stable campus-space frustum; the sun direction is constant and does not follow the camera.
  * Include the whole occupied footprint, elevated geometry and a caster/receiver margin.
  */
@@ -31,20 +48,24 @@ export function campusShadowFrame(region:ShadowRegion,mapSize:number){
   const texel=2*radius/Math.max(1,mapSize);
   return {x:Math.round(centerX/texel)*texel,z:Math.round(centerZ/texel)*texel,radius};
 }
-/** Small linear panorama for the reflective surfaces of working equipment.
- * Warm floor, dark horizon and two cool strips like the high lab windows.
- * Three filters this once per context. No capture of the scene per frame. */
+/** Small linear panorama for polished equipment. A bright west window,
+ * cooler divided glazing and amber light bouncing off the floor. Three
+ * prefilters this once per context, without capturing the scene. */
 export function finishPanorama(){
   const w=128,h=64,rgba=new Uint8Array(w*h*4);
+  const ramp=THREE.MathUtils.smoothstep;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const v=(y+.5)/h,u=(x+.5)/w;
-    const panel=v>.55&&v<.73&&((u>.08&&u<.21)||(u>.62&&u<.80));
-    const sky=THREE.MathUtils.smoothstep(v,.52,.9);
-    const floor=1-THREE.MathUtils.smoothstep(v,.14,.48);
+    const warm=1-ramp(Math.abs(u-.145),.055,.084);
+    const cool=(1-ramp(Math.abs(u-.71),.079,.106))*ramp(Math.abs(u-.71),.009,.019);
+    const window=ramp(v,.54,.58)*(1-ramp(v,.72,.76));
+    const sky=ramp(v,.52,.92);
+    const floor=1-ramp(v,.16,.49);
+    const bounce=warm*(1-ramp(Math.abs(v-.36),0,.12));
     const i=4*(y*w+x);
-    rgba[i]=panel?235:12+sky*83+floor*39;
-    rgba[i+1]=panel?248:20+sky*104+floor*28;
-    rgba[i+2]=panel?255:29+sky*119+floor*16;
+    rgba[i]=Math.min(255,10+sky*74+floor*46+bounce*88+window*(221*warm+139*cool));
+    rgba[i+1]=Math.min(255,19+sky*105+floor*29+bounce*52+window*(189*warm+188*cool));
+    rgba[i+2]=Math.min(255,29+sky*134+floor*14+bounce*23+window*(142*warm+221*cool));
     rgba[i+3]=255;
   }
   const map=new THREE.DataTexture(rgba,w,h);
@@ -61,6 +82,7 @@ export function createCampusLighting(scene:THREE.Scene){
   const d=42;
   Object.assign(sun.shadow.camera,{left:-d,right:d,top:d,bottom:-d,near:1,far:135});
   sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.intensity=LIGHT_RIG.shadowIntensity;
   sun.shadow.bias=-.00018;sun.shadow.normalBias=.03;sun.shadow.radius=2.6;
   const fill=new THREE.DirectionalLight(LIGHT_RIG.fill,LIGHT_RIG.fillIntensity);
   fill.position.set(-29,13,-21);
@@ -92,7 +114,7 @@ export function createCampusLighting(scene:THREE.Scene){
     // Express the penumbra in campus units. A fixed number of texels
     // detached small casters as the occupied region grew.
     const pitch=2*r/Math.max(1,sun.shadow.mapSize.x);
-    sun.shadow.radius=THREE.MathUtils.clamp(.104/pitch,1.15,3.8);
+    sun.shadow.radius=THREE.MathUtils.clamp(.085/pitch,1.0,3.4);
     sun.shadow.normalBias=THREE.MathUtils.clamp(.62*pitch,.012,.042);
     sun.shadow.camera.updateProjectionMatrix();dirty=true;
   }
@@ -156,15 +178,21 @@ export function floorContact(room:ShadowRegion,box:ShadowRegion,station:boolean)
   const z=axis(box.minZ,box.maxZ,room.minZ,room.maxZ);
   return {x:x.center,z:z.center,width:x.size,depth:z.size,y:.164};
 }
-/** Small procedural opacity texture, not an external image or shader dependency. */
+// Plane V points towards -Z after rotation. Shift a small fraction of each
+// decal opposite the key so even the low tier retains a sense of direction.
+const SUN_RATIO=21/26;
+
+/** Feet need a compact contact and a short soft tail in the same quad. */
 export function contactShadowPixels(size=32,falloff=2){
   const data=new Uint8Array(size*size*4);
+  const power=THREE.MathUtils.clamp(falloff,1,4);
   for(let y=0;y<size;y++)for(let x=0;x<size;x++){
     const dx=((x+.5)/size)*2-1,dy=((y+.5)/size)*2-1;
-    const r=Math.sqrt(dx*dx+dy*dy);
-    const alpha=Math.max(0,1-r);
+    const contact=1-THREE.MathUtils.smoothstep(Math.hypot(dx,dy),.04,.87);
+    const tail=1-THREE.MathUtils.smoothstep(Math.hypot(dx+.23,dy+.23*SUN_RATIO),.04,.72);
+    const alpha=.76*contact**power+.24*tail**(.78*power);
     const i=(y*size+x)*4;
-    data[i]=255;data[i+1]=255;data[i+2]=255;data[i+3]=Math.round(255*Math.pow(alpha,Math.max(1,Math.min(4,falloff))));
+    data[i]=255;data[i+1]=255;data[i+2]=255;data[i+3]=Math.round(255*alpha);
   }
   return data;
 }
@@ -172,20 +200,25 @@ export function contactShadowPixels(size=32,falloff=2){
  * the key light. Kept in one decal so low quality needs no extra pass. */
 export function baseShadowPixels(size=64){
   const data=new Uint8Array(size*size*4);
+  function field(dx:number,dy:number,base:number,edge:number){
+    const d=Math.hypot(Math.max(0,Math.abs(dx)-base),Math.max(0,Math.abs(dy)-base));
+    return 1-THREE.MathUtils.smoothstep(d,.06,edge);
+  }
   for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-    // The rotated plane maps increasing texture V towards world -Z.
     const u=(x+.5)*2/size-1,v=(y+.5)*2/size-1;
-    const field=(dx:number,dy:number,r:number)=>{
-      const d=Math.hypot(Math.max(0,Math.abs(dx)-.42),Math.max(0,Math.abs(dy)-.37));
-      return 1-THREE.MathUtils.smoothstep(d,.04,r);
-    };
-    const contact=field(u,v,.35);
-    const diffuse=field(u+.115,v+.112,.46);
+    const contact=field(u,v,.435,.285);
+    const diffuse=field(u+.19,v+.19*SUN_RATIO,.30,.48);
+    const fringe=field(u,v,.30,.63);
     const i=4*(y*size+x);
     data[i]=data[i+1]=data[i+2]=255;
-    data[i+3]=Math.round(255*(.56*contact+.44*diffuse));
+    data[i+3]=Math.round(255*(.51*contact+.34*diffuse+.15*fringe));
   }
   return data;
+}
+
+function validFootprint(p:ContactFootprint){
+  return p.width>0&&p.depth>0&&Number.isFinite(p.width)&&Number.isFinite(p.depth)
+    &&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z);
 }
 
 /** Single instanced translucent floor decal batch; no hit-test or new collision geometry. */
@@ -211,24 +244,30 @@ export class ContactShadows {
     this.material=new THREE.MeshBasicMaterial({color:options.color??"#304640",map:this.texture,transparent:true,opacity:options.opacity??.38,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
   }
   update(points:readonly ContactFootprint[]){
-    const valid=points.filter(p=>[p.x,p.y,p.z,p.width,p.depth].every(Number.isFinite)&&p.width>0&&p.depth>0);
-    this.count=valid.length;
-    if(!this.mesh||this.capacity<valid.length){
+    // Staff footprints change every frame. Compact directly into the instance
+    // buffer, counting in advance only when we may need to grow the batch.
+    let required=0;
+    if(points.length>this.capacity){
+      for(let i=0;i<points.length;i++)if(validFootprint(points[i]))required++;
+    }
+    if(!this.mesh||this.capacity<required){
       if(this.mesh){this.mesh.removeFromParent();this.mesh.dispose();}
-      this.capacity=Math.max(16,2**Math.ceil(Math.log2(Math.max(1,valid.length))));
+      this.capacity=Math.max(16,2**Math.ceil(Math.log2(Math.max(1,required))));
       this.mesh=new THREE.InstancedMesh(this.geometry,this.material,this.capacity);
       this.mesh.name=this.name;this.mesh.frustumCulled=false;
       this.mesh.castShadow=false;this.mesh.receiveShadow=false;this.mesh.renderOrder=1;
       this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       this.parent.add(this.mesh);
     }
-    const matrix=this.matrix;this.matrixWrites=0;
-    valid.forEach((p,i)=>{
+    const matrix=this.matrix;this.matrixWrites=0;this.count=0;
+    for(let i=0;i<points.length;i++){
+      const p=points[i];
+      if(!validFootprint(p))continue;
       matrix.makeScale(p.width,1,p.depth);
       matrix.setPosition(p.x,p.y,p.z);
-      if(writeChangedInstance(this.mesh!,i,matrix))this.matrixWrites++;
-    });
-    this.mesh.count=valid.length;this.mesh.visible=valid.length>0;
+      if(writeChangedInstance(this.mesh,this.count++,matrix))this.matrixWrites++;
+    }
+    this.mesh.count=this.count;this.mesh.visible=this.count>0;
     if(this.matrixWrites>0)this.mesh.instanceMatrix.needsUpdate=true;
   }
   dispose(){

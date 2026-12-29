@@ -57,3 +57,29 @@ export function frameRoom(width:number,depth:number,height:number,aspect:number,
 export function frameStaff(aspect:number,angle:number,rect:CameraRect,center:{x:number;y:number;z:number}){
  return frameRoom(1.65,1.65,1.5,aspect,angle,rect,center,1.16);
 }
+
+/** Enough forward/back depth for the lake, including tall portrait panoramas.
+ * Moving an orthographic eye along its own axis leaves screen coordinates intact. */
+export function lakeCameraDepth(span:number){
+  const reach=span*.5*CAMERA_RADIUS/32;
+  return {dolly:Math.max(3,(reach+20)/Math.hypot(CAMERA_RADIUS,32)),far:Math.max(500,2*reach+50)};
+}
+
+/** Ground-plane taps in the overview only. Keep both landing zones offshore.
+ * Camera footprints also include the reflected part of each landmark. */
+export function shoreView(w:number,d:number,x:number,z:number,aspect:number,angle:number){
+  const west=-w/2-23, south=d/2+30;
+  if(x>=west-14&&x<=west+2&&Math.abs(z)<=7){
+    // The outer boat follows the length of the promenade. Leave headroom
+    // above its sail for the desktop tool strip.
+    return {x:west-4,y:.65,z:-(d/2-1.65)*.24,span:fitCameraSpan(16,26,4,aspect,angle,1.15)};
+  }
+  const u=x-(west-2),v=z-south;
+  // The lens is above the island. Its projection onto ground shifts with the eye.
+  const offset=cameraOffset(angle);
+  const height=Math.max(0,Math.min(10,-32*(u*offset.x+v*offset.z)/(CAMERA_RADIUS**2)));
+  if(Math.hypot(u+offset.x*height/32,v+offset.z*height/32)<(height>5?3.5:7)){
+    return {x:west-2,y:-.35,z:south,span:fitCameraSpan(19,18,14,aspect,angle,1.1)};
+  }
+  return null;
+}

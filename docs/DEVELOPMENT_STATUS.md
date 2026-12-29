@@ -1,3 +1,12 @@
+## 2026-12-29 — WG8 · Luce e acqua della Riviera
+
+Base [PR #275](https://github.com/lallievi-cell/aurelia/pull/275) con [Pages b46834a](https://github.com/lallievi-cell/aurelia/actions/runs/52568673922). [Ramo di lavoro](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fluce-riviera) · [Confronti WG8](ROADMAP_MONDO.md#wg8--luce-e-acqua-della-riviera).
+
+- **Da provare**. Aprire Panoramica terreni. Toccare il [pontile](art/riviera/pontile-wg8.webp) o il [faro](art/riviera/faro-wg8.webp). Riprendere il tempo per vedere le onde e la scia del battello. Usare Ricentra vista 3D per tornare ai reparti. Nessuna modifica alle regole o ai salvataggi.
+- **Rendering**. In `src/tycoon/art`, sole, vetro e contatti in `campusLighting.ts`, prato e arenile in `park.ts`, onde e sagome riflesse in `lakeWater.ts` e `lakeReflections.ts`, scia e scogli in `riviera.ts`. In `landscape.ts` il passaggio da ombre a inquadratura ravvicinata non lascia le chiome nella posizione precedente. Distanza della camera, tocchi e integrazione in `cameraMath.ts` e `src/tycoon/threeCampus.ts`.
+- **Prove**. 572 test locali, inclusi i 13 nuovi in `scripts/wg8-*.test.mjs`, aggiunti anche al flusso `aurelia-starter-art.yml`. TypeScript, build di sviluppo, produzione e Pages. In Chromium, `scripts/lake.mjs` e `scripts/facades.mjs` a 1280×800, 390×844 e 844×390. In panoramica desktop si passa da 408 a 410 chiamate. Sui quattro reparti dopo due zoom restano 426 chiamate, con 3.152 triangoli in meno. [Immagini e metodo](ROADMAP_MONDO.md#costo-misurato).
+- **Prossima tappa WG9**. Misurare fluidità, consumi e input su telefono fisico, compresi i controlli ancora aperti di UI7. L'emulazione touch con rendering software non permette di stimarli. Poi riprendere la Cella frigo.
+
 ## 2026-12-29 — WG7 · Facciate, porte e passeggiata
 
 Base [PR #274](https://github.com/lallievi-cell/aurelia/pull/274) con [Pages 9f93b55](https://github.com/lallievi-cell/aurelia/actions/runs/52557085236). [Ramo di lavoro](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Ffacciate-e-ingressi) · [Confronti e procedura](ROADMAP_MONDO.md). Verificare sempre l'esito di Pages sul commit integrato.

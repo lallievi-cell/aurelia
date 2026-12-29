@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { softenShadowBorder } from "./campusLighting.ts";
 import { grove } from "./grove.generated.ts";
 
 /** Shared template, fresh GPU resources per batch (owned by the campus). */
@@ -39,7 +40,7 @@ export function treeShade(){
 
 export const WATER=0x377f9b;
 
-/** Rounded model landscape. A grass top, bevelled bank, sand and ripples.
+/** Rounded model landscape. A grass top, bevelled bank and sand.
  * Keep the whole playable site on flat ground, including the exterior roads. */
 export function parkIsland(w:number,d:number,grass:THREE.Texture){
   const group=new THREE.Group();
@@ -69,15 +70,16 @@ export function parkIsland(w:number,d:number,grass:THREE.Texture){
   lawn.rotation.x=-Math.PI/2;
   lawn.position.y=-.32;
   lawn.receiveShadow=true;
+  softenShadowBorder(lawn.material);
   group.add(lawn);
 
   const pos:number[]=[],colors:number[]=[],idx:number[]=[];
   const rings=[
     [0,-.32,0x93bd60],[.32,-.54,0x719643],[.52,-1.05,0x486642],
     [.65,-1.12,0xcfac7e],[.92,-2,0xa88064],[1,-2.14,0x846650],
-    [1.25,-2.15,0xe9c999],[2.65,-2.25,0xf6e3bc],[2.89,-2.26,0xf2fff3],
-    [3.25,-2.27,0xacedd9],[5.3,-2.28,0x60cfc4],[7.8,-2.285,0x41b4bc],
-    [13,-2.29,0x3394ab],[22,-2.30,WATER]
+    [1.25,-2.15,0xe9c999],[2.19,-2.22,0xffe6bc],[2.52,-2.27,0xe3c08e],
+    // Wet sand disappears below the moving foam near offset 2.65.
+    [2.78,-2.33,0xe8c98f]
   ] as const;
   const n=outline.length;
   rings.forEach(([offset,y,color],k)=>{
@@ -86,7 +88,7 @@ export function parkIsland(w:number,d:number,grass:THREE.Texture){
       const swell=Math.sin(.23*x+.19*z)+.58*Math.cos(.47*z-.31*x)+.21*Math.sin(x+z);
       // Keep the walk and the earthen bank fixed, vary sand and water only.
       const distance=offset+Math.min(4,Math.max(0,offset-1.25))*.25*swell;
-      const shade=k<6?1+swell*.055:1+(.95-Math.abs(swell))*.09*Math.min(1,(22-offset)/6);
+      const shade=k<6?1+swell*.055:1+(.95-Math.abs(swell))*.09;
       pos.push(x+distance*normals[i].x,y,-z-distance*normals[i].y);
       colors.push(tint.r*shade,tint.g*shade,tint.b*shade);
       if(k){
@@ -95,18 +97,6 @@ export function parkIsland(w:number,d:number,grass:THREE.Texture){
       }
     });
   });
-  // Short glints outside the sandbar, in the same static draw as the shore.
-  for(let i=1;i<=850;i++){
-    const a=2.4*i;
-    const r=1.04+((i*37)%109)/62;
-    const x=(w/2+26)*Math.cos(a)*r,z=(d/2+26)*Math.sin(a)*r;
-    if(Math.hypot(Math.max(0,Math.abs(x)-w/2-3),Math.max(0,Math.abs(z)-d/2-3))<25)continue;
-    const v=pos.length/3, l=.38+(i%7)*.18;
-    pos.push(x-l,-2.27,z,x,-2.27,z+.132,x+l,-2.27,z,x,-2.27,z-.132);
-    for(let j=0;j<4;j++)colors.push(...new THREE.Color(j%2?(i%4?0x67bcc6:0xb8eee0):WATER).toArray());
-    idx.push(v,v+1,v+2,v,v+2,v+3);
-  }
-
   // Rounded turning aprons close the old square asphalt cut ends.
   for(const sign of [-1,1]){
     for(const east of [false,true]){
