@@ -1,11 +1,13 @@
 import type { Game } from "@/tycoon/model";
 
-// Compare committed states only. In particular, never replay a choice to obtain its outcome.
-export function decisionReceipt(before:Game,after:Game){
- const result=after.log[0]!;
- const amounts:string[]=[];
- function change(label:string,value:number,suffix=""){
-  if(value)amounts.push(label+" "+value.toLocaleString("it-IT",{signDisplay:"always"})+suffix);
+export type DecisionDelta={label:string;value:string;good:boolean};
+export const signed=(n:number)=>n.toLocaleString("it-IT",{signDisplay:"always",useGrouping:true,maximumFractionDigits:2});
+
+// Both the comparison and the receipt measure effective changes, including caps.
+export function decisionDeltas(before:Game,after:Game){
+ const changes:DecisionDelta[]=[];
+ function change(label:string,value:number,suffix="",expense=false){
+  if(Math.abs(value)>=.005)changes.push({label,value:signed(value)+suffix,good:expense?value<0:value>0});
  }
  change("Cassa",after.cash-before.cash," €");
  change("Qualità",after.quality-before.quality);
@@ -17,9 +19,44 @@ export function decisionReceipt(before:Game,after:Game){
  change("API",after.api-before.api);
  change("Solvente",after.solvent-before.solvent);
  change("Eccipiente",after.eccipient-before.eccipient);
+ for(const rival of after.rivals){
+   const old=before.rivals.find(r=>r.id===rival.id);
+   if(old)change("Quota "+rival.name,rival.share-old.share," pp",true);
+ }
+ if(after.partnership&&before.partnership)change("Accordo",after.partnership.dueWeek-before.partnership.dueWeek," sett.");
+ for(const room of after.rooms){
+   if(room.type!=="power")continue;
+   const old=before.rooms.find(r=>r.id===room.id);
+   change("Riserva",(room.reserveCharge??0)-(old?.reserveCharge??0)," kW·sett.");
+ }
+ for(const product of after.products){
+   const old=before.products.find(p=>p.id===product.id);
+   if(old)change("Scorte "+product.code,(product.stock??0)-(old.stock??0)," u.");
+ }
+ // Compare the same people. A departure must not be reported as a change of morale.
+ const staff=new Map(before.staff.map(s=>[s.id,s]));
+ let morale=0,energy=0,count=0;
+ for(const member of after.staff){
+   const old=staff.get(member.id);
+   if(!old)continue;
+   count++;
+   morale+=(member.morale??75)-(old.morale??75);
+   energy+=(member.energy??80)-(old.energy??80);
+   change("Stipendio "+member.name,member.salary-old.salary," €/sett.",true);
+ }
+ if(count){
+   change("Morale medio",morale/count);
+   change("Energia media",energy/count);
+ }
+ return changes;
+}
+
+// A saved receipt refers only to the committed states. Never reroll for the diary.
+export function decisionReceipt(before:Game,after:Game){
+ const result=after.log[0]!;
  return {
   message:result.text,
-  detail:amounts.join(" · ")||"Cassa invariata",
+  detail:decisionDeltas(before,after).map(c=>c.label+" "+c.value).join(" · ")||"Cassa invariata",
   tone:result.tone==="bad"?"warning" as const:result.tone==="good"?"success" as const:"info" as const
  };
 }

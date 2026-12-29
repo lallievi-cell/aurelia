@@ -504,7 +504,31 @@ node scripts/campus-rooms.mjs test-results/guida/stanze 667
 node scripts/campus-rooms.mjs test-results/guida/costruzione 390
 ```
 
-Per UI6.2 proposto un passaggio sulle decisioni e sui relativi esiti. Rendere esplicite le conseguenze prima della conferma e verificare ritorno, cronologia e più eventi consecutivi. Restano da verificare su hardware reale rotazione, gesti ed eventuali tocchi involontari.
+## UI6.2 · Decisioni ed esiti
+
+Obiettivo del ciclo. Confrontare prima della conferma il costo richiesto, il saldo, i cambiamenti effettivi nei limiti del campus e gli eventuali rischi. Mantenere in pausa il gioco e conservare la scheda aperta. Al ritorno leggere scelta ed esito nel Diario anche dopo il caricamento. Nessuna modifica a costi, frequenze, probabilità o premi. I vecchi registri privi dei dettagli restano leggibili. Verificare valori al limite, cassa insufficiente, conferma e annullamento, esiti casuali opposti, decisioni consecutive e prima consegna nella stessa settimana.
+
+[Due decisioni nella stessa partita](art/campus-staff/decisioni-diario.webp) · [Confronto finanziario in orizzontale](art/campus-staff/decisioni-rischio.webp)
+
+- Ogni opzione mostra il netto e i cambiamenti effettivi. Con qualità 98 il ciclo completo in camera bianca aggiunge 2 punti. Gli effetti sul personale sono medie calcolate sulle stesse persone. Per il mercato le variazioni di quota sono in punti percentuali.
+- L'anticipo determina se si può confermare. Un contributo futuro non copre il costo di accesso. La previsione distingue il saldo dopo la scelta dal saldo nello scenario sfavorevole. Un controllo con esito già determinato dalla squadra mostra l'esito applicabile. Il sorteggio avviene solo alla conferma.
+- Toccare A o B apre il dettaglio. Confrontare con uno scorrimento laterale, le frecce visibili o quelle della tastiera. Indietro o Esc torna al confronto senza spendere. La conferma riporta la lettera della scelta. Se un salvataggio non ha più opzioni praticabili resta il rinvio senza ricompense.
+- Radio campus mostra l'esito negli Avvisi della sessione. In Diario, «Solo decisioni» filtra le scelte ancora presenti nelle ultime 40 voci. Il filtro conserva la posizione e funziona dopo la ricarica. Le voci storiche senza dettagli restano nel Diario completo.
+
+Prove sul bundle Pages. Il nuovo scenario parte da una decisione preparata alla settimana 23, confronta le opzioni, conferma il miglioramento di qualità, apre Staff e avanza fino alla decisione successiva del motore. Dopo il caricamento controlla entrambe le ricevute e la cassa.
+
+```sh
+node scripts/campus-decisions.mjs test-results/decisioni/stretto 320
+node scripts/campus-decisions.mjs test-results/decisioni/telefono 390
+node scripts/campus-decisions.mjs test-results/decisioni/landscape 667
+node scripts/campus-decisions.mjs test-results/decisioni/desktop 1366
+node scripts/campus-interruptions.mjs test-results/decisioni/consegna 320 collision
+node scripts/campus-interruptions.mjs test-results/decisioni/credito 390 safe
+node scripts/campus-interruptions.mjs test-results/decisioni/conguaglio 667 risk
+node scripts/campus-alerts.mjs test-results/decisioni/rinvio 320 legacy,paid
+```
+
+Per UI6.3 verificare il percorso menù, salvataggi e rientro. Provare sia una partita nuova sia gli slot già occupati su telefono. Resta aperto il riscontro fisico sui gesti di UI6.1 e UI6.2.
 
 ## Interventi successivi proposti
 

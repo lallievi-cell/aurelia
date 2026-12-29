@@ -77,3 +77,81 @@
   & .alert-recap>div{display:flex}
  }
 }
+
+/* Decisions share the alert shell with insolvency, but use a separate comparison. */
+.campus-hud.aurelia-shell dialog.campus-alert-card[data-testid=campus-event]{
+ touch-action:pan-y pinch-zoom;scroll-padding-bottom:72px;
+ & header{padding:10px 12px}
+ & header small{display:flex;align-items:center;gap:4px;color:#c5f8ff}
+ & header small svg{margin-left:5px;color:#ffde72}
+ & .alert-content{padding:11px;gap:9px}
+ & .decision-story,& .decision-review p{font:760 14px/1.26 var(--game-type);color:#254d67}
+ & .alert-context{font:950 13px/1.15 var(--game-type)}
+ & .alert-context strong{display:flex;align-items:center;gap:4px;color:#674409;background:#ffedaf;box-shadow:0 2px #dfa94c}
+ & button.event-option{
+  background:linear-gradient(150deg,#fff,#effaff);padding:10px 11px;box-shadow:inset 0 -3px #d5edf8,0 3px #85b6ce;
+  gap:7px;align-content:start;border-radius:17px;border-color:#94bed5;
+  & .decision-option-title{display:grid;grid-template-columns:30px 1fr 20px;align-items:center;gap:7px;color:var(--sea-ink);width:100%}
+  & i{font:1000 17px/1 var(--game-type);background:var(--board);border-radius:11px;color:white;text-align:center;padding:6px 0;box-shadow:inset 0 2px #66accc,0 2px #113956}
+  & .decision-option-title svg{color:#106485}
+  & small{font-size:12px;padding:5px 7px;background:#ffe6c1;border-radius:10px;color:#802c0f;text-align:left}
+  &:disabled{background:#e5edf1;box-shadow:inset 0 -2px #cbdce5;border-color:#acc8d4;opacity:1}
+  &:disabled i{background:#47657c;box-shadow:none}
+  &:active:enabled{box-shadow:inset 0 2px #90b8cc}
+ }
+ & .decision-money{
+  display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;width:100%;color:#335069;
+  & strong{font:1000 15px/1.16 var(--game-type)}
+  & strong[data-net="1"]{color:#007354}
+  & strong[data-net="-1"]{color:#9e3b1a}
+  & span{font:900 12px/1.14 var(--game-type)}
+ }
+ & .decision-short{display:flex;align-items:center;gap:4px;background:#ffddd0;color:#8e3013!important;font-size:13px;border-radius:10px;padding:5px 7px}
+ & .decision-effects{
+  display:flex;align-items:center;flex-wrap:wrap;gap:4px;
+  &:empty{display:none}
+  & span{display:inline-block;color:#35546b;padding:4px 7px;background:#e3eff7;border-radius:9px;font:850 12px/1.14 var(--game-type)}
+  & span[data-good=true]{color:#005a48;background:#c9f8e7}
+  & span[data-good=false]{color:#912d13;background:#ffe1ce}
+  & span b{display:inline;color:inherit;background:none;padding:0;font:1000 13px/1.15 var(--game-type);white-space:nowrap}
+ }
+ & .decision-review{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+ & .decision-turn{
+  display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:center;text-align:center;
+  & small{color:#276687;font-weight:950}
+  & h3{margin:2px 0;font:1000 17px/1.1 var(--game-type)}
+  & button{min-height:44px;touch-action:manipulation}
+  & button:active:enabled{translate:none;transform:none;background:#b9ecf6}
+  & button svg{pointer-events:none}
+ }
+ & .decision-outlook{display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+ & .decision-impact{display:grid;align-content:center;gap:7px}
+ & .decision-impact:empty{display:none}
+ & .alert-recap{font-size:13px;padding:9px;gap:6px}
+ & .alert-total[data-red=true]{background:#8c3115}
+ & .alert-total b{white-space:nowrap}
+ & .alert-actions{position:sticky;bottom:0;background:#d6eff7;border-top:1px solid #b1dbeb;padding:9px 10px 12px}
+ & .alert-primary:disabled{background:#e2ebef;box-shadow:none;color:#536d7d;border-color:#94b1bd}
+ & button:focus-visible{outline:3px solid #ed9920;outline-offset:1px}
+}
+@media(min-width:580px){
+ .campus-hud.aurelia-shell dialog.campus-alert-card[data-testid=campus-event]{
+  width:min(676px,94vw);
+  & .alert-content:has(.event-option){grid-template-columns:repeat(2,minmax(0,1fr))}
+  & .alert-content>:not(.event-option){grid-column:1/-1}
+  & .decision-outlook:has(.decision-impact:not(:empty)){grid-template-columns:repeat(2,minmax(0,1fr))}
+  & .alert-recap{grid-template-columns:minmax(0,1fr)}
+  & .alert-recap>div{display:flex}
+ }
+}
+@media(max-height:520px) and (orientation:landscape){
+ .campus-hud.aurelia-shell dialog.campus-alert-card[data-testid=campus-event]{
+  & header{padding:6px 10px}
+  & .alert-content,& .decision-review{gap:6px}
+  & .alert-content{padding:8px}
+  & .decision-story{font-size:13px}
+  & .alert-actions{padding:5px 9px 8px}
+  & .alert-risk{gap:3px;padding:6px 9px;font-size:13px}
+  & .event-option{padding:7px;gap:5px}
+ }
+}

@@ -140,3 +140,18 @@
   @media(max-width:639px){left:6px;top:58px;max-width:calc(100% - var(--inspector-edge) - 6px)}
  }
 }
+.campus-hud.aurelia-shell dialog.campus-news{
+ & button.news-choices{margin:8px 10px 0;min-height:44px;font-size:13px;border:1px solid #82b8cd;flex:none}
+ & button.news-choices[aria-pressed=true]{background:var(--button);color:#58340a;box-shadow:0 2px #bc721c}
+ & button.news-choices svg{width:20px;height:20px}
+ & .news-choice{display:block;color:#126957;margin:4px 0;font:950 14px/1.16 var(--game-type)}
+ & .news-outcome{font-size:13px;line-height:1.24;color:#294e66}
+}
+@media(max-height:480px) and (orientation:landscape){
+ .campus-hud.aurelia-shell dialog.campus-news:has(.news-choices){
+  width:min(660px,94vw);
+  & .news-scroll{grid-template-columns:repeat(2,minmax(0,1fr))}
+  & .news-scroll>article:only-child{grid-column:1/-1}
+  &>p{display:none}
+ }
+}
