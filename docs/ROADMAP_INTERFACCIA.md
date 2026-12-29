@@ -434,9 +434,31 @@ node scripts/technology-journey.mjs test-results/technology 1366
 node scripts/study-journey.mjs test-results/study/turn 390 blocked
 ```
 
-### UI5.3 · Prossimo intervento
+### UI5.3 · Laboratori, precedenza ed esiti
 
-Rifinire la gestione interna dei laboratori di Ricerca, le priorità, la coda dei progetti, l’archivio e gli esiti. Mostrare perché un progetto è fermo, dove intervenire e quale attività cede il posto quando cambia la priorità. Verificare due progetti, un solo laboratorio, un esito mentre è aperta una scheda e un ritorno al campus. Riprovare su dispositivo fisico l’inerzia, la tastiera a schermo, il pizzico e i cambi di orientamento prima di chiudere UI5.
+[Prossimo turno, scambio e squadra](art/campus-staff/ricerca-laboratori.webp) · [Avviso, esiti e archivio](art/campus-staff/ricerca-esiti.webp)
+
+- Pipeline → Laboratori, Gestione e Catalogo tecnologie condividono la stessa scelta. I due pulsanti mostrano il prossimo turno a risorse invariate. Cambiare priorità agisce sulla distribuzione dei laboratori di scoperta, senza anticipare il tempo o acquistare qualcosa.
+- Con due programmi e un solo banco, **Dai precedenza** indica il codice che finirà in coda. La scelta vale per scoperta e lead. Rimane in memoria mentre si accumula conoscenza. Se la molecola richiede una decisione, il banco resta disponibile per gli altri progetti. La Lavagna idee conserva il proprio turno. **Ripristina ordine automatico** rimuove la preferenza.
+- Un laboratorio privo di scienziati permette di assegnare una persona disponibile. Verificare che un guasto, un problema di alimentazione e l'assenza del banco abbiano messaggi distinti. La scheda riporta lo strumento e la squadra presenti. L'illustrazione della stanza senza banco è indicativa.
+- Esiti mostra fino a 20 transizioni osservate nella sessione. Archivio legge i programmi conclusi del salvataggio, con filtri e accesso al prodotto lanciato. L'avviso in testata lascia aperta la scheda. Freccia ed Esc tornano al pannello precedente, X chiude l'intero pannello di ricerca.
+
+La prova dossier segue una revisione a un turno dal verdetto fino al lancio. Riapre il farmaco dall’archivio e verifica il cambio di fornitura. La partita di prova usa uno stato preparato per raggiungere la revisione.
+
+Avviare il bundle Pages in locale e impostare AURELIA_TEST_URL sul suo indirizzo completo, con il percorso /aurelia/. CHROMIUM_PATH è facoltativo quando Playwright ha già il browser.
+
+```sh
+node scripts/lab-journey.mjs test-results/labs/queue 390 queue
+node scripts/lab-journey.mjs test-results/labs/events 320 events
+node scripts/lab-journey.mjs test-results/labs/dossier 320 dossier
+node scripts/lab-journey.mjs test-results/labs/staff 667 staff
+node scripts/lab-journey.mjs test-results/labs/empty 1366 empty
+node scripts/lab-journey.mjs test-results/labs/tech 390 tech
+```
+
+### UI5.4 · Prossima verifica proposta
+
+Completare il percorso da Gestione alle fasi cliniche e alla commercializzazione. Estendere la prova di lancio al cambio di prezzo da Mercato e al ritorno nel dossier dopo il caricamento della partita. Provare due laboratori con velocità diverse e un cambio di priorità durante una simulazione attiva. Su telefono fisico restano da verificare inerzia, pizzico, tastiera e rotazione prima di chiudere UI5. Poi UI6 su guida, decisioni e notifiche.
 
 ## Interventi successivi proposti
 
