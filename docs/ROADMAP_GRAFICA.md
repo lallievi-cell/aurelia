@@ -775,7 +775,8 @@ Base di confronto [B1-P, f9c70ab](https://github.com/lallievi-cell/aurelia/commi
 
 - **Modelli.** Camicia con collo ripiegato, cravatta e cintura, polo a manica corta, maglione con bordo a coste e fascia bicolore, giacca con revers. Restano camice e tuta integrale. I quattro profili di busto modulano profondità, spalle, punto vita e lunghezza. Due ossa muovono il fondo del camice in ritardo rispetto alle cosce e lo lasciano assestare alla fermata.
 - **Movimento.** Il generatore bilancia il bacino sugli appoggi e articola il polso nel saluto. Cambiano anche la pausa e l'ascolto. La variante di andatura deriva dall'identificativo, indipendentemente dal fisico, e conserva le tracce di bacino, gambe e piedi della stessa animazione. Chi porta una valigetta o una cassetta riduce l'arco del braccio impegnato. Gli occhi seguono la lettura e si spostano leggermente nelle pause. Il movimento ridotto neutralizza lo sguardo e le falde.
-- **Dimensioni.** Il GLB passa da 647.848 a 632.616 byte. L'esportatore riusa intervalli binari uguali verificando ogni blocco byte per byte. Restano un materiale e 12 animazioni. Lo scheletro passa da 24 a 27 ossa. Il campione del generatore ha 5.334 triangoli.
+- **Soglie.** Il cambio di modello conserva la posizione precedente, il punto del passo, le animazioni in corso con i rispettivi pesi e la fase del battito delle palpebre. A metà falcata, nel passaggio dalla polo al camice a posizione invariata, la caviglia destra si spostava di 0,228–0,257 unità sui tre operatori. Dopo la correzione lo spostamento misurato è zero. Verificato anche il cambio di divisa a passo in corso e durante la transizione alla pausa.
+- **Dimensioni.** Il GLB passa da 647.848 a 633.656 byte. L'esportatore riusa intervalli binari uguali verificando ogni blocco byte per byte. Sulle 12 animazioni la prova prima e dopo la compattazione confronta 8.387.652 posizioni dei vertici senza rilevare spostamenti. Restano un materiale e 12 animazioni. Lo scheletro passa da 24 a 27 ossa. Il campione del generatore ha 5.334 triangoli.
 - **Verifiche.** Su tre operatori con la stessa polo il test confronta 24 istanti del passo e controlla che i piedi restino coerenti anche quando busti e braccia differiscono. La prova WebGL controlla le sagome in sei pose e alla scala della mappa. A quella scala le tre figure misurano 73–76 pixel in altezza nella scena di prova. Restano da giudicare a occhio sul dispositivo.
 
 ### Prova isolata con 120 dipendenti
@@ -784,7 +785,7 @@ Stesse identità nella stessa inquadratura, con ombre e indicatori. I triangoli 
 
 | Misura | B1-P | B1-P2 |
 | --- | ---: | ---: |
-| Triangoli in abiti da campus | 599.226 | 575.094 |
+| Triangoli in abiti da campus | 599.226 | 575.848 |
 | Triangoli in camice o tuta | 581.436 | 583.996 |
 | Geometrie in memoria nel campus | 68 | 87 |
 | Geometrie in memoria in turno | 36 | 36 |

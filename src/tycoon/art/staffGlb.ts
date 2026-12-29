@@ -215,7 +215,20 @@ export class StaffGlbLayer {
     return this.loading;
   }
 
-  private buildInstance(agent: StaffGlbAgentView, key: string): Instance {
+  private actionFor(inst: Instance, name: StaffGlbClipName) {
+    const cached = inst.actions.get(name);
+    if (cached) return cached;
+    const clip = this.template!.clips.get(name) ?? this.template!.clips.get("Idle");
+    if (!clip) return;
+    const performance = name === "Walk"
+      ? walkPerformance(clip, inst.skeleton, inst.walkStyle, inst.carry)
+      : staffMotion(clip, inst.carry);
+    const action = inst.mixer.clipAction(performance);
+    inst.actions.set(name, action);
+    return action;
+  }
+
+  private buildInstance(agent: StaffGlbAgentView, key: string, previous?: Instance): Instance {
     const tpl = this.template!;
     const attire = (agent.rig.root.userData.attire ?? "campus") as StaffAttire;
     const repairKit = Boolean(agent.rig.root.userData.repairKit);
@@ -284,6 +297,24 @@ export class StaffGlbLayer {
       pickMeshes,
       triangles,
     };
+    if (previous) {
+      // Changing into a coat at a doorway must not restart a step, a blink
+      // or a partly blended gesture. Rebind the new props to their own clips.
+      inst.root.position.copy(previous.root.position);
+      inst.walkPhase = previous.walkPhase;
+      inst.blinkTime = previous.blinkTime;
+      inst.currentClip = previous.currentClip;
+      if (previous.gaze) inst.gaze?.position.copy(previous.gaze.position);
+      if (previous.mouth) inst.mouth?.scale.copy(previous.mouth.scale);
+      for (const [name, old] of previous.actions) {
+        if (!old.isScheduled()) continue;
+        const action = this.actionFor(inst, name);
+        if (!action) continue;
+        action.time = old.time;
+        action.setEffectiveTimeScale(old.timeScale).setEffectiveWeight(old.weight).play();
+      }
+      this.removeInstance(previous.id);
+    }
     this.instances.set(agent.id, inst);
     return inst;
   }
@@ -309,11 +340,7 @@ export class StaffGlbLayer {
       const data = agent.rig.root.userData;
       const key = `${agent.role}|${data.attire ?? "campus"}|${data.repairKit ? 1 : 0}|${data.qualification ?? ""}|${agent.name ?? ""}`;
       let inst = this.instances.get(agent.id);
-      if (inst && inst.key !== key) {
-        this.removeInstance(agent.id);
-        inst = undefined;
-      }
-      if (!inst) inst = this.buildInstance(agent, key);
+      if (!inst || inst.key !== key) inst = this.buildInstance(agent, key, inst);
 
       const distance = inst.currentClip === null ? 0 : Math.hypot(
         agent.group.position.x - inst.root.position.x, agent.group.position.z - inst.root.position.z,
@@ -341,16 +368,8 @@ export class StaffGlbLayer {
       });
 
       const dt = reduced || playbackRate <= 0 ? 0 : Math.min(Math.max(0, deltaSec), .08);
-      let next = inst.actions.get(choice.clip);
-      if (!next) {
-        const clip = this.template.clips.get(choice.clip) ?? this.template.clips.get("Idle");
-        if (!clip) continue;
-        const performance = choice.clip === "Walk"
-          ? walkPerformance(clip, inst.skeleton, inst.walkStyle, inst.carry)
-          : staffMotion(clip, inst.carry);
-        next = inst.mixer.clipAction(performance);
-        inst.actions.set(choice.clip, next);
-      }
+      const next = this.actionFor(inst, choice.clip);
+      if (!next) continue;
       const changed = inst.currentClip !== choice.clip;
       if (changed && !next.isScheduled()) {
         next.reset().setEffectiveWeight(0).play();

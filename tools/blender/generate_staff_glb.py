@@ -905,10 +905,24 @@ def build_outfits(mat):
         hit, nrm = project_onto_mesh(pl_shell, Vector((x, -0.40, z)), Vector((0.0, 1.0, 0.0)))
         rot = Vector((0, -1, 0)).rotation_difference(nrm).to_euler()
         return hit + nrm * proud, rot
-    pl_p, pl_r = _pl_pt(0.0, 0.770, proud=0.006)
-    pl_parts.append(make_box("PL_Placket", pl_p, (0.026, 0.010, 0.092), mat, "paper_prop", rot=pl_r))
+    # Sew the placket into the front instead of balancing a rigid bar on
+    # a curved chest. Each row wraps around the centre seam, with both
+    # edges tucked into the shirt so no gap opens up in profile.
+    placket, faces = [], []
+    for z in (.724,.759,.784,.803,.817):
+        row=len(placket)
+        for x,lift in ((-.014,-.002),(-.014,.004),(0,.004),(.014,.004),(.014,-.002)):
+            hit,_=project_onto_mesh(pl_shell,Vector((x,-.4,z)),Vector((0,1,0)))
+            placket.append(tuple(hit+Vector((0,-lift,0))))
+        if row:
+            for j in range(row,row+4):
+                faces.append((j-5,j-4,j+1,j))
+    faces.extend([(4,3,2,1,0),(20,21,22,23,24)])
+    mesh=bpy.data.meshes.new("PL_Placket")
+    mesh.from_pydata(placket,[],faces)
+    pl_parts.append(finalize_part(link_obj(bpy.data.objects.new("PL_Placket",mesh)),mat,"paper_prop"))
     for bz in (0.752, 0.788):
-        bp, _ = _pl_pt(0.0, bz, proud=0.012)
+        bp, _ = _pl_pt(0.0, bz, proud=0.005)
         pl_parts.append(make_ellipsoid(f"PL_Btn_{bz:.2f}", bp, (0.008, 0.005, 0.008), mat, "dark_metal", segs=6, rings=4))
     bg_p, bg_r = _pl_pt(-0.088, 0.712, proud=0.006)
     pl_parts.append(make_box("PL_BadgeBg", bg_p, (0.048, 0.010, 0.038), mat, "accent", rot=bg_r))

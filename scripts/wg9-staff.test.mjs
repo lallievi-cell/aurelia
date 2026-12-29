@@ -473,3 +473,39 @@ test("B1-P2 · coat follows the stride, reading lowers the gaze and pause freeze
   assert.equal(eyes.position.length(), 0);
   assert.equal(right.quaternion.angleTo(new Quaternion()), 0);
 });
+
+test("B1-P2 · crossing a doorway preserves the planted foot, blink, stride and active fades", async t => {
+  const { frame, skins } = await stage(t);
+  const a = operator("cast16");
+  const data = a.rig.root.userData;
+  data.pose = "walking";
+  const step = .48 * staffGlbProportions(a.id).bodyScaleZ / 24;
+  const bone = name => skins()[0].skeleton.getBoneByName(name);
+  const foot = side => bone(side).getWorldPosition(new Vector3());
+  frame([a], 0);
+  for (let i = 0; i < 12; i++) {
+    a.group.position.z += step;
+    frame([a], 1/30);
+  }
+  const left = foot("FootL"), right = foot("FootR"), blink = bone("Eyes").scale.y;
+  data.attire = "lab";
+  frame([a], 0);
+  assert.ok(left.distanceTo(foot("FootL")) < .001, "left foot jumped at the threshold");
+  assert.ok(right.distanceTo(foot("FootR")) < .001, "right foot jumped at the threshold");
+  assert.equal(bone("Eyes").scale.y, blink);
+  for (const attire of ["gmp", "lab", "campus"]) {
+    a.group.position.z += step;
+    data.attire = attire;
+    frame([a], 1/30);
+    assert.ok(right.distanceTo(foot("FootR")) < .002, "retain the distance travelled during a swap");
+  }
+  data.pose = "idle";
+  frame([a], 1/24);
+  const pose = () => ["ThighL", "FootR", "Spine", "Head", "Gaze"].map(n => bone(n).matrix.toArray());
+  const blending = pose();
+  data.attire = "lab";
+  frame([a], 0);
+  assert.deepEqual(pose(), blending, "interrupted step must not snap to the idle pose");
+  frame([a], 1/24);
+  assert.notDeepEqual(pose(), blending);
+});
