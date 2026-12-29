@@ -1,3 +1,10 @@
+## 2026-12-29 — Cella frigo · modelli in lavorazione
+
+Base [WG9, #277](https://github.com/lallievi-cell/aurelia/pull/277), commit 413800f. [Controllo pubblicazione WG9](https://github.com/lallievi-cell/aurelia/actions/runs/52593931636) · [Ramo dei modelli](https://github.com/lallievi-cell/aurelia/tree/art/cella-frigo) · [Anteprima, verifiche e passi successivi](ROADMAP_GRAFICA.md#cella-frigo--prima-prova-dei-modelli).
+
+- **Bozza separata da WG9**. I tre livelli del freezer e la console di allarme sono stati modellati in Blender e collegati alle anteprime Three.js. File in `tools/blender/cold*.py`, `src/tycoon/art/cold.generated.ts`, `src/tycoon/art/productionAssets.ts`, `scripts/cold-preview.mjs` e `scripts/aurelia-production-art.test.mjs`. Resta da lavorare sui segnali della stanza completa prima della richiesta di integrazione.
+- **Lavoro in parallelo**. Durante le verifiche di una versione proseguire con il prossimo intervento su un ramo separato. Controllare l'esito prima di integrare o confermare la pubblicazione. Mantenere visibile la distinzione tra versione giocabile e anteprima.
+
 ## 2026-12-29 — WG9 · Personale in movimento e costo della scena
 
 Base [PR #276](https://github.com/lallievi-cell/aurelia/pull/276) con [Pages ea4c40e](https://github.com/lallievi-cell/aurelia/actions/runs/52582466835). [Ramo di lavoro](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fpersonale-in-movimento) · [Confronti e metodo](ROADMAP_MONDO.md#confronto-wg8-e-wg9).

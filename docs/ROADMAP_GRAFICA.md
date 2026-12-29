@@ -687,3 +687,13 @@ AURELIA_TEST_URL=http://127.0.0.1:4815/aurelia/ node scripts/lighting-views.mjs 
 ```
 
 Per la base 01f0f58 usare lo stesso script aggiornato, puntare alla preview della base, cambiare cartella di uscita e aggiungere `--baseline`. La prova aggiornata controlla risoluzioni, rilievo e riuso delle mappe sui tre profili, selezione del banco di ricevimento con mouse e tocco, viste energia, qualità e personale, ritorno alla vista normale e ripristino del contesto WebGL. Superata anche la sequenza originale senza `--floors`. Controlli locali completati con 484 test in sei suite, 99 tipi e 136 varianti di ingombro senza sforamenti, TypeScript e build dev e Pages.
+
+## Cella frigo · prima prova dei modelli
+
+29 dicembre 2026, lavoro separato durante la pubblicazione WG9. [Prima](art/cella/prima.webp) · [Nuovi modelli](art/cella/modelli.webp). Le immagini di studio mostrano da sinistra il freezer al primo livello spento, al secondo in attesa, al terzo in funzione e la console di allarme in funzione.
+
+- Il doppio portello coibentato e il fiocco di neve indicano la destinazione della macchina. I moduli aggiuntivi corrispondono ai potenziamenti del freezer. Tenerli indipendenti dalle giacenze. La torretta, le spie su entrambi i lati e i display seguono gli stati del gioco.
+- Nessun cambiamento a regole o ingombri. In `model.ts` la capienza dei flaconi dipende dai freezer attivi, dai livelli di stanza e apparecchiatura e dalla padronanza del freddo. Il controllo della protezione da perdite è globale. Evitare di dedurre la capienza o lo stato di protezione di tutto il campus dalla sola stanza inquadrata.
+- Ripetere l'esportazione da radice con `blender -b --factory-startup --python-exit-code 1 --python tools/blender/cold.py`. Un secondo export con Blender 4.3.2 ha dato il medesimo file. `node scripts/cold-preview.mjs` produce sei viste, comprese fronte e retro. Con Chromium e SwiftShader il gruppo di quattro apparecchiature con ombre passa da 266 a 188 chiamate e da 28.594 a 25.410 triangoli. Sono misure della galleria.
+- Prove locali superate con `node --experimental-strip-types --test scripts/aurelia-production-art.test.mjs` e `node --experimental-strip-types scripts/aurelia-equipment-footprints.mjs`. Tutti i 104 test e 136 ingombri, senza rigenerare il registro delle dimensioni. Verificati TypeScript, build Pages ed ESLint sui due file del modello e dell'anteprima.
+- **Prossima fase**. Integrare nella stanza i segnali di capienza e protezione basati sullo stato vero della partita. Controllare vista di acquisto, rotazioni e selezione sia su desktop sia su touch. Verificare che il cambio di livello del locale non copra gli strumenti e confrontare il costo della scena popolata. Il ramo non è ancora una versione pubblicata.

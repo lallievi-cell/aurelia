@@ -1,3 +1,4 @@
+import { coldBody, coldShelf, coldCrown, coldAlarm } from "./cold.generated.ts";
 import { dockTray, apiCrate, powderBin, liquidDrum, parcel, checkIn, dispatch, palletMotor, carrier } from "./depot.generated.ts";
 import { studyBase, chemCanopy, spectrometer, studyMonitor, synthesisArch, studyLibrary, ideas } from "./discovery.generated.ts";
 import {
@@ -154,6 +155,12 @@ class ProductionKit{
  box(w:number,h:number,d:number,x:number,y:number,z:number,f:Finish,parent:THREE.Object3D=this.root){
   const bevel=Math.min(.025,w*.15,h*.15,d*.15);
   return this.mesh(parent,"b"+[w,h,d].join(":"),()=>new RoundedBoxGeometry(w,h,d,1,bevel),f,x,y,z);
+ }
+ // Flat inserts are too small for the 108 triangles of a rounded box.
+ inset(w:number,h:number,d:number,x:number,y:number,z:number,f:Finish){
+  const face=this.mesh(this.root,"inset",()=>new THREE.BoxGeometry(1,1,1),f,x,y,z);
+  face.scale.set(w,h,d);
+  return face;
  }
  cyl(r:number,h:number,x:number,y:number,z:number,f:Finish,parent:THREE.Object3D=this.root){
   return this.mesh(parent,"c"+[r,h].join(":"),()=>new THREE.CylinderGeometry(r,r,h,18),f,x,y,z);
@@ -742,15 +749,28 @@ function warehouseRack(k:ProductionKit,level:number,matKey?:MatKey,fill?:number)
  k.dockSignals("scaffale",.47,h+.017,.511);
 }
 function freezer(k:ProductionKit,level:number){
- k.base();const h=1.38+.17*(level-1);
- for(const x of [-.40,.40]){
-  k.box(.74,h,.89,x,.14+h/2,0,"ivory");
-  k.box(.67,h-.20,.062,x,.14+h/2-.025,.46,"teal");
-  k.box(.052,.29,.06,x+.24,.14+h*.57,.51,"steel");
-  k.box(.53,.13,.032,x,.14+h-.12,.46,"graphite");
-  k.box(.26,.061,.022,x-.07,.14+h-.12,.488,"screen");
-  for(const dx of [-.18,0,.18])for(const y of [.27,.32,.37])k.box(.10,.024,.024,x+dx,y,.46,"graphite");
-  k.status(x+.21,.14+h-.12,.49);
+ k.base();
+ k.baked("cold-body",coldBody).name="cold-insulated-cabinet";
+ // The drawers identify equipment upgrades, not the current stock of vials.
+ const top=1.202+.17*(level-1);
+ for(let i=1;i<level;i++){
+  const drawer=k.baked("cold-shelf",coldShelf);
+  drawer.name="cold-upgrade-"+i;drawer.position.y=1.202+.17*(i-1);
+ }
+ const crown=k.baked("cold-crown",coldCrown);
+ crown.name="cold-crown";crown.position.y=top;
+ for(const side of [-1,1]){
+  const x=.368*side;
+  k.inset(.333,.090,.018,x-.044,top+.128,.526,"screen");
+  k.status(x+.189,top+.128,.526);
+  for(const height of [.468,1.036]){
+   k.inset(.078,.135,.040,.713*side,height,.542,"steel");
+  }
+  for(const height of [.595,.919]){
+   k.inset(.066,.056,.055,.130*side,height,.540,"steel");
+  }
+  k.box(.057,.357,.042,.130*side,.757,.549,"gold");
+  k.inset(.187,.039,.020,x,top+.137,-.500,"lamp");
  }
 }
 function switchboard(k:ProductionKit){
@@ -1086,13 +1106,16 @@ function receiving(k:ProductionKit){
  k.dockSignals("accettazione",0,.367,.494);
 }
 function temperatureAlarm(k:ProductionKit){
- k.base();k.box(.88,1.18,.64,-.22,.73,-.12,"ivory");
- k.box(.75,.49,.05,-.22,.99,.22,"graphite");k.box(.59,.32,.022,-.22,1.02,.26,"screen");
- for(let i=0;i<7;i++)k.box(.06,.018+(i%3)*.016,.025,-.46+i*.08,.96+(i%2)*.08,.28,"teal");
- for(const x of [-.45,-.22,.01])k.box(.08,.06,.04,x,.67,.23,"steel");
- k.cyl(.055,.90,.60,.59,-.13,"steel");k.box(.22,.30,.22,.60,1.18,-.13,"graphite");
- for(const y of [1.13,1.23,1.33])k.cyl(.087,.075,.60,y,-.13,"gold");
- k.pipe([[.60,.55,-.13],[.60,.27,-.13],[.10,.27,-.13]],.018,"teal");k.status(.06,.83,.26);
+ k.base();
+ k.baked("cold-alarm",coldAlarm).name="cold-monitor";
+ k.inset(.858,.418,.012,-.205,1.015,-.032,"screen");
+ k.cyl(.112,.168,.535,1.252,-.242,"lamp");
+ k.status(.147,.748,.016);
+ for(let row=0;row<2;row++)for(let col=0;col<6;col++){
+  const highlight=col===5;
+  k.inset(.108,.047,.096,-.565+.144*col,.734,.162+row*.138,
+   highlight?(row===0?"teal":"gold"):"graphite");
+ }
 }
 function analyticalBench(k:ProductionKit){
  k.baked("study-base",studyBase);
@@ -1778,8 +1801,8 @@ export function createProductionAsset(id:ProductionAssetId,level=1,matKey?:MatKe
  case "cabinato":arcadeCabinet(k);break;
  case "tavolo-negoziale":negotiationTable(k);break;
  case "terminale-accordi":agreementsTerminal(k);break;
- case "agenda":case "agenda":renewalDesk(k);break;
- case "colloqui":case "colloqui":recruitment(k,false);break;
+ case "agenda":renewalDesk(k);break;
+ case "colloqui":recruitment(k,false);break;
  case "candidature":recruitment(k,true);break;
  case "espresso":serviceCounter(k,true);break;
  case "banco-rapido":serviceCounter(k,false);break;
