@@ -786,7 +786,8 @@ try{
    await lifecycleSummary.click();
    assert.equal(await lifecycle.getAttribute("open"),"");
    assert.equal(await clinicalStage.isVisible(),true);
-   assert.ok(await research.getByRole("heading",{name:"Ricerca e sviluppo",exact:true}).isVisible());
+   assert.equal(await research.getByRole("group",{name:"Vista ricerca"}).getByRole("button",{name:"Gestione",exact:true}).getAttribute("aria-pressed"),"true");
+   assert.ok(await research.getByTestId("research-pipeline").getByRole("heading",{name:"Pipeline di sviluppo",exact:true}).isVisible());
    const researchOverflow=await research.evaluate(el=>el.scrollWidth>el.clientWidth+2);
    assert.equal(researchOverflow,false,"research workspace must not overflow horizontally");
    await capture(page,p,"research-overview");
