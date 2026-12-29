@@ -1,3 +1,14 @@
+## 2026-12-29 — UI6.2 · Decisioni ed esiti
+
+Base 5450988. [UI6.1 #267 pubblicata con successo](https://github.com/lallievi-cell/aurelia/actions/runs/52466655841). [PR ui/decisioni-diario](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Fdecisioni-diario). Prima di proseguire verificare Pages sul commit di merge di UI6.2.
+
+- [Confronto e Diario](art/campus-staff/decisioni-diario.webp) · [Rischio e cassa](art/campus-staff/decisioni-rischio.webp) · [Roadmap e prove](ROADMAP_INTERFACCIA.md#ui62--decisioni-ed-esiti)
+- In src/tycoon/events.ts gli aggiornamenti deterministici dei valori sono separati dagli incassi, dagli effetti visivi e dai sorteggi. src/tycoon/engine/decisionPreview.ts calcola una previsione su copia senza invocare apply. decisionReceipt.ts misura i valori effettivi nei due stati. Le opzioni restano 58 per 29 eventi. Il confronto locale con il catalogo precedente su 580 casi ha restituito gli stessi stati di gioco e gli stessi toni di esito, a parità di seme. Alcuni testi sono stati corretti.
+- src/tycoon/model.ts registra titolo, scelta ed effetto nella nuova proprietà facoltativa decision di LogItem. Restano le ultime 40 voci complessive del Diario. I salvataggi precedenti si aprono come prima. Nessuna deduzione retroattiva dai messaggi. In src/components/AureliaGame.tsx lo stesso esito alimenta gli avvisi della sessione.
+- src/components/DecisionModal.tsx e atelier/campusAlerts.css gestiscono confronto, scorrimento laterale, frecce e conferma esplicita. In atelier/CampusFeedback.tsx e campusNews.css il filtro del Diario isola le decisioni e conserva la posizione di lettura. La ricevuta del primo lotto rimane separata dall'esito.
+- Superati 533 test in sei file, ingombri di 99 tipi e 136 varianti, TypeScript, build dev e bundle Pages locale. Nuove prove in scripts/aurelia-engine.test.mjs e scripts/campus-decisions.mjs. Verifiche Chromium con stati iniziali preparati, due decisioni nello stesso campus, Staff aperto, ricarica, rischio favorevole e sfavorevole, consegna concomitante e rinvio da vecchio salvataggio.
+- Resta da controllare il gesto rapido scorrimento e tocco su Android e iOS reali. Per UI6.3 proposto il controllo del ritorno al menù, della selezione dei salvataggi e della ripresa dopo interruzioni su schermo stretto. Conservare i quattro slot e il percorso di conferma della sostituzione. I modelli 3D restano in pausa.
+
 ## 2026-12-29 — UI6.1 · Guida e primo lotto
 
 Base a804add. [UI5.4 #266 pubblicata con successo](https://github.com/lallievi-cell/aurelia/actions/runs/52463301862). [PR ui/guida-primo-lotto](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Fguida-primo-lotto). Alla prossima ripresa controllare la pubblicazione Pages del merge di UI6.1 prima di proseguire.

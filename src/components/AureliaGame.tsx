@@ -1,4 +1,3 @@
-import {decisionReceipt} from "@/tycoon/engine/decisionReceipt";
 import type { StockRequest } from "@/tycoon/engine/lineSupplies";
 import {CampusDistress} from "./atelier/CampusDistress";
 import {exactPay,OfficeLimit,useHireOffer} from "./atelier/StaffDecisions";
@@ -984,9 +983,11 @@ export function AureliaGame() {
               if(gameRef.current!==game)return;
               const next=resolveDecision(game,choiceId);
               if(next===game)return;
-              const receipt=decisionReceipt(game,next);
+              const receipt=next.log[0]!;
               apply(next);
-              notify(receipt.message,receipt.tone,"decision",receipt.detail);
+              const tone=receipt.tone==="bad"?"warning":receipt.tone==="good"?"success":"info";
+              feed.post({kind:"decision",week:receipt.week,message:receipt.text,tone,detail:receipt.decision?.detail,decision:receipt.decision});
+              if(tone==="warning")soundWarning();
             }}
           />
         )}

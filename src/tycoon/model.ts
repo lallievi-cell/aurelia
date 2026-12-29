@@ -34,6 +34,7 @@ import { postCash, summarizeCash, operationalRevenue, type CashEntry } from "@/t
 import { DECOR_CATALOG, MAX_ROOM_DECOR, decorDef, decorQualityBonus, decorZoneBlock, roomComfort, roomDecorRefund, type RoomDecorId } from "@/tycoon/engine/roomComfort";
 import { addFloating, withoutFloating } from "@/tycoon/floating";
 import { type FinanceState, type InvestmentRound, initialFinanceState, calculateCreditRating, roundEquityPercent, dilutedFounderOwnership } from "@/tycoon/finance";
+import { decisionReceipt } from "@/tycoon/engine/decisionReceipt";
 import { type DecisionEvent, DECISION_EVENTS } from "@/tycoon/events";
 import { pickCampusAnnouncement } from "@/tycoon/engine/campusAnnouncements";
 import { energyOf, moraleOf, NEEDS, ESPRESSO_RECOVERY, welfareCapacity, normalizeNeeds, updateStaffNeeds, arrivedWorkTime, planStaffRest, planIdleLoungeVisits, serviceTime, serviceEfficiency, type RestPlan, type LoungeSeat, type LoungeVisit } from "@/tycoon/engine/staffNeeds";
@@ -365,7 +366,10 @@ export type Product = {
   stockoutWeeks?: number;
 };
 export type Rival = { id: string; name: string; share: number; note: string };
-export type LogItem = { week: number; text: string; tone: Tone };
+export type LogItem = {
+  week: number; text: string; tone: Tone;
+  decision?: { title:string; choice:string; detail:string };
+};
 export type MarketMod = { label: string; apiMul: number; demandAdd: number; until: number } | null;
 
 export type Game = {
@@ -6105,6 +6109,7 @@ export function resolveDecision(g: Game, choiceId: string): Game {
 
   const res = choice.apply(next);
   pushLog(next, res.log, res.tone);
+  next.log[0]!.decision={title:eventDef!.title,choice:choice.label,detail:decisionReceipt(g,next).detail};
   next.pendingDecision = null;
   next.lastEventWeek = next.week;
   return next;

@@ -7,8 +7,8 @@ import { addFloating } from "@/tycoon/floating";
 // Shared by the preview and the original strict comparison in each choice.
 const risks = {
   let_go: { threshold: 0.45, effect: "Perdi uno scienziato esperto" },
-  filter_swap: { threshold: 0.5, effect: "Qualità −5" },
-  protocol_update: { threshold: 0.4, effect: "Reputazione −5" },
+  filter_swap: { threshold: 0.5, effect: "Qualità −5", changes:(g:Game)=>{ g.quality = clamp(g.quality - 5, 0, 100); } },
+  protocol_update: { threshold: 0.4, effect: "Reputazione −5", changes:(g:Game)=>{ g.reputation = clamp(g.reputation - 5, 0, 100); } },
   self_certification: { threshold: 0.4, effect: "Conguaglio", loss: 40_000 },
 };
 
@@ -29,8 +29,10 @@ export function decisionCash(g:Game,choice:EventChoice){
 }
 
 export type EventChoice = {
+  // Only edits gameplay counters on the supplied draft. No payments, rolls or UI.
+  changes?: (draft:Game)=>void;
   transfer?:number;
-  risk?: { threshold:number; effect:string; loss?:number };
+  risk?: { threshold:number; effect:string; loss?:number; changes?:(g:Game)=>void };
   id: string;
   label: string;
   cost?: number;
@@ -49,7 +51,7 @@ export type DecisionEvent = {
 
 /* MG7.3 — copy pass in original Italian Atelier tone: warm, sharp, mildly satirical and
    strictly honest about real game effects. IDs, triggers, costs and apply math unchanged. */
-export const DECISION_EVENTS: DecisionEvent[] = [
+const definitions: DecisionEvent[] = [
   {
     id: "aifa_audit",
     title: "Bussano gli ispettori",
@@ -62,10 +64,12 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Chiama gli ex-ispettori",
         cost: 65_000,
         blurb: "Squadra di consulenti lampo: mette in riga i faldoni e fa salire qualità e reputazione.",
-        apply: (g) => {
-          postCash(g, "event", -65_000);
+        changes: (g) => {
           g.quality = clamp(g.quality + 5, 0, 100);
           g.reputation = clamp(g.reputation + 4, 0, 100);
+        },
+        apply: (g) => {
+          postCash(g, "event", -65_000);
           addFloating("-65k €", "bad", 1, 1);
           return { log: "Registri tirati a lucido: gli ispettori sono usciti sorridendo e quasi commossi.", tone: "good" };
         },
@@ -74,13 +78,17 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         id: "trust_team",
         label: "Si va in campo con la nostra squadra",
         blurb: "Con un QA esperto (liv. 4+) o qualità alta (55+) fai bella figura gratis. Altrimenti rischi una multa da 40.000 €.",
-        apply: (g) => {
-          if (auditPassed(g)) {
-            g.reputation = clamp(g.reputation + 6, 0, 100);
-            return { log: "Il team QA ha risposto a memoria perfino sui numeri di lotto: zero rilievi critici!", tone: "good" };
-          } else {
+        changes: (g) => {
+          if (auditPassed(g)) g.reputation = clamp(g.reputation + 6, 0, 100);
+          else {
             g.quality = clamp(g.quality - 4, 0, 100);
             g.reputation = clamp(g.reputation - 5, 0, 100);
+          }
+        },
+        apply: (g) => {
+          if (auditPassed(g)) {
+            return { log: "Il team QA ha risposto a memoria perfino sui numeri di lotto: zero rilievi critici!", tone: "good" };
+          } else {
             postCash(g, "event", -auditFine);
             return { log: "Qualche firma mancava davvero: prescrizioni da sanare e multa da 40.000 €.", tone: "bad" };
           }
@@ -100,13 +108,15 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Rilancia con un bonus fedeltà",
         cost: 40_000,
         blurb: "Alza lo stipendio del 15%, aggiunge +2 conoscenza e blinda lo scienziato al bancone.",
-        apply: (g) => {
-          postCash(g, "event", -40_000);
+        changes: (g) => {
           const sci = g.staff.find((s) => s.role === "scientist" && s.skill >= 4);
           if (sci) {
             sci.salary = Math.round(sci.salary * 1.15);
             g.science += 2;
           }
+        },
+        apply: (g) => {
+          postCash(g, "event", -40_000);
           return { log: "Controfferta accettata: resta con noi, con camice stirato e morale altissimo.", tone: "good" };
         },
       },
@@ -140,11 +150,13 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         transfer: transfers.accept_humanitarian,
         label: "Prendi il turno straordinario",
         blurb: "Incasso immediato di 220.000 €, +1 lotto registrato e grande spinta alla reputazione.",
-        apply: (g) => {
-          postCash(g, "batches", transfers.accept_humanitarian);
+        changes: (g) => {
           g.reputation = clamp(g.reputation + 8, 0, 100);
           g.stats.batches += 1;
           g.stats.revenue += 220_000;
+        },
+        apply: (g) => {
+          postCash(g, "batches", transfers.accept_humanitarian);
           addFloating("+220k €", "gold", 1, 1);
           return { log: "Casse caricate all'alba e consegna perfetta: i reparti ringraziano e la reputazione vola!", tone: "good" };
         },
@@ -171,10 +183,12 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Deposita il brevetto di processo",
         cost: 50_000,
         blurb: "Tutela industriale della ricetta: +4 conoscenza e +5 reputazione.",
-        apply: (g) => {
-          postCash(g, "event", -50_000);
+        changes: (g) => {
           g.science += 4;
           g.reputation = clamp(g.reputation + 5, 0, 100);
+        },
+        apply: (g) => {
+          postCash(g, "event", -50_000);
           return { log: "Brevetto di sintesi verde registrato: timbro lucido e prestigio garantito.", tone: "good" };
         },
       },
@@ -182,9 +196,11 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         id: "open_science",
         label: "Pubblica tutto in Open-Access",
         blurb: "Nessun costo: grande eco scientifica con +6 conoscenza e +9 reputazione.",
-        apply: (g) => {
+        changes: (g) => {
           g.reputation = clamp(g.reputation + 9, 0, 100);
           g.science += 6;
+        },
+        apply: (g) => {
           return { log: `La rivista scientifica mette ${g.name} in copertina: mail di complimenti da mezzo continente!`, tone: "good" };
         },
       },
@@ -202,10 +218,12 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Riempi il magazzino subito",
         cost: 120_000,
         blurb: "Scorta immediata di +15 solventi e +10 API prima che il listino decolli.",
-        apply: (g) => {
-          postCash(g, "event", -120_000);
+        changes: (g) => {
           g.solvent += 15;
           g.api += 10;
+        },
+        apply: (g) => {
+          postCash(g, "event", -120_000);
           return { log: "Scaffali pieni fino al soffitto: per mesi non dovremo neppure guardare i listini.", tone: "good" };
         },
       },
@@ -213,8 +231,10 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         id: "risk_fluctuation",
         label: "Compra solo al bisogno",
         blurb: "Conserva liquidità adesso, ma rischi una lieve flessione di qualità (-2).",
-        apply: (g) => {
+        changes: (g) => {
           g.quality = clamp(g.quality - 2, 0, 100);
+        },
+        apply: () => {
           return { log: "Qualche fusto è arrivato tardi: lieve scossone sulla qualità del mese.", tone: "bad" };
         },
       },
@@ -233,10 +253,12 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Affida il fascicolo agli esperti",
         cost: 30_000,
         blurb: "Incasso a fondo perduto di 380.000 € (+350.000 € netti) e +8 conoscenza.",
+        changes: (g) => {
+          g.science += 8;
+        },
         apply: (g) => {
           postCash(g, "event", -30_000);
           postCash(g, "grants", transfers.write_grant);
-          g.science += 8;
           addFloating("+350k €", "gold", 1, 1);
           return { log: "Bando vinto! 380.000 € sul conto e +8 conoscenza senza nemmeno un timbro storto.", tone: "good" };
         },
@@ -263,9 +285,11 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Tecnici volanti express",
         cost: 75_000,
         blurb: "Ricambi originali consegnati al volo: linea salvata e +2 qualità.",
+        changes: (g) => {
+          g.quality = clamp(g.quality + 2, 0, 100);
+        },
         apply: (g) => {
           postCash(g, "event", -75_000);
-          g.quality = clamp(g.quality + 2, 0, 100);
           addFloating("-75k €", "bad", 1, 1);
           return { log: "Sostituzione chirurgica in poche ore: il reattore ronza di nuovo come un gatto.", tone: "good" };
         },
@@ -274,8 +298,10 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         id: "patch_internally",
         label: "Metti mano con la squadra interna",
         blurb: "Nessun costo extra, ma la riparazione arrangiata lascia -4 qualità.",
-        apply: (g) => {
+        changes: (g) => {
           g.quality = clamp(g.quality - 4, 0, 100);
+        },
+        apply: () => {
           return { log: "Tenuta sistemata con pazienza e chiavi inglesi: qualche ritocco alla qualità da recuperare.", tone: "bad" };
         },
       },
@@ -293,9 +319,11 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Rileva il lotto all'asta",
         cost: 90_000,
         blurb: "Porta in magazzino +25 unità di API puro a tariffa stracciata.",
+        changes: (g) => {
+          g.api += 25;
+        },
         apply: (g) => {
           postCash(g, "event", -90_000);
-          g.api += 25;
           addFloating("+25 API", "gold", 1, 1);
           return { log: "Martelletto battuto al momento giusto: +25 unità di API al sicuro in deposito!", tone: "good" };
         },
@@ -322,10 +350,12 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Apri le porte con perizia indipendente",
         cost: 45_000,
         blurb: "Visita guidata a filtri e impianti WFI: +7 reputazione e +3 qualità.",
-        apply: (g) => {
-          postCash(g, "event", -45_000);
+        changes: (g) => {
           g.reputation = clamp(g.reputation + 7, 0, 100);
           g.quality = clamp(g.quality + 3, 0, 100);
+        },
+        apply: (g) => {
+          postCash(g, "event", -45_000);
           return { log: "Il servizio TV elogia trasparenza e filtri impeccabili: pubblicità d'oro!", tone: "good" };
         },
       },
@@ -333,8 +363,10 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         id: "no_comment",
         label: "Tieni le tapparelle abbassate",
         blurb: "Nessuna spesa, ma il «no comment» costa -4 reputazione.",
-        apply: (g) => {
+        changes: (g) => {
           g.reputation = clamp(g.reputation - 4, 0, 100);
+        },
+        apply: () => {
           return { log: "Il silenzio stampa alimenta chiacchiere di paese: reputazione in lieve calo.", tone: "bad" };
         },
       },
@@ -352,12 +384,14 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Firma accordo welfare e mensa",
         cost: 35_000,
         blurb: "Regala +25 morale a tutta la squadra e +4 qualità.",
-        apply: (g) => {
-          postCash(g, "event", -35_000);
+        changes: (g) => {
           for (const s of g.staff) {
             s.morale = Math.min(100, (s.morale ?? 75) + 25);
           }
           g.quality = clamp(g.quality + 4, 0, 100);
+        },
+        apply: (g) => {
+          postCash(g, "event", -35_000);
           return { log: "Stretta di mano, brioche calde in sala relax e morale dei reparti schizzato in alto.", tone: "good" };
         },
       },
@@ -365,10 +399,12 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         id: "hard_line",
         label: "Applica il contratto base",
         blurb: "Risparmia la spesa, ma ogni dipendente perde 20 punti di morale.",
-        apply: (g) => {
+        changes: (g) => {
           for (const s of g.staff) {
             s.morale = Math.max(20, (s.morale ?? 75) - 20);
           }
+        },
+        apply: () => {
           return { log: "Lo striscione è sceso, i musi lunghi no: il morale scende di brutto.", tone: "bad" };
         },
       },
@@ -386,9 +422,11 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Ciclo completo al perossido",
         cost: 50_000,
         blurb: "Decontaminazione certificata e taratura HEPA: +6 qualità.",
+        changes: (g) => {
+          g.quality = clamp(g.quality + 6, 0, 100);
+        },
         apply: (g) => {
           postCash(g, "event", -50_000);
-          g.quality = clamp(g.quality + 6, 0, 100);
           return { log: "Camera bianca lucida come uno specchio: zero particelle e qualità su!", tone: "good" };
         },
       },
@@ -401,7 +439,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         apply: (g) => {
           postCash(g, "event", -15_000);
           if (nextRandom(g, g.seq) > risks.filter_swap.threshold) {
-            g.quality = clamp(g.quality - 5, 0, 100);
+            risks.filter_swap.changes(g);
             return { log: "Il ritocco rapido non è bastato: qualche fiala finisce negli scarti.", tone: "bad" };
           }
           return { log: "I nuovi filtri hanno riportato i sensori in riga senza drammi.", tone: "info" };
@@ -421,9 +459,11 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Licenza software e server GPU",
         cost: 80_000,
         blurb: "Accelera il lavoro del laboratorio e aggiunge subito +10 conoscenza.",
+        changes: (g) => {
+          g.science += 10;
+        },
         apply: (g) => {
           postCash(g, "event", -80_000);
-          g.science += 10;
           addFloating("+10 Sci", "gold", 1, 1);
           return { log: "Server accesi, ventole allegre: la libreria molecolare guadagna subito +10 conoscenza!", tone: "good" };
         },
@@ -450,9 +490,11 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Pannelli solari sul tetto",
         cost: 95_000,
         blurb: "Investimento green d'immagine che porta subito +4 reputazione.",
+        changes: (g) => {
+          g.reputation = clamp(g.reputation + 4, 0, 100);
+        },
         apply: (g) => {
           postCash(g, "event", -95_000);
-          g.reputation = clamp(g.reputation + 4, 0, 100);
           addFloating("-95k €", "bad", 1, 1);
           return { log: "Tetto blu scintillante: i visitatori fotografano il campus e la reputazione sale!", tone: "good" };
         },
@@ -481,10 +523,12 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Rifai i test di tossicità",
         cost: 60_000,
         blurb: "Controllo esemplare e trasparente: +5 qualità e +3 reputazione.",
-        apply: (g) => {
-          postCash(g, "event", -60_000);
+        changes: (g) => {
           g.quality = clamp(g.quality + 5, 0, 100);
           g.reputation = clamp(g.reputation + 3, 0, 100);
+        },
+        apply: (g) => {
+          postCash(g, "event", -60_000);
           return { log: `Tutto chiarito su dosaggio e dati: il comitato applaude il rigore di ${g.name}.`, tone: "good" };
         },
       },
@@ -495,7 +539,7 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         blurb: "Invia la scheda aggiornata al comitato per la revisione.",
         apply: (g) => {
           if (nextRandom(g, g.seq) > risks.protocol_update.threshold) {
-            g.reputation = clamp(g.reputation - 5, 0, 100);
+            risks.protocol_update.changes(g);
             return { log: "Richiamo formale del comitato etico: reputazione un po' ammaccata.", tone: "bad" };
           }
           return { log: "Scheda approvata senza intoppi: sospiro di sollievo generale.", tone: "info" };
@@ -515,10 +559,12 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Rileva i diritti del brevetto",
         cost: 130_000,
         blurb: "Porta subito +12 conoscenza e +6 reputazione nel portfolio scientifico.",
-        apply: (g) => {
-          postCash(g, "event", -130_000);
+        changes: (g) => {
           g.science += 12;
           g.reputation = clamp(g.reputation + 6, 0, 100);
+        },
+        apply: (g) => {
+          postCash(g, "event", -130_000);
           addFloating("+12 Sci", "gold", 1, 1);
           return { log: `Firma messa in aula magna: +12 conoscenza e nuovo brevetto di casa ${g.name}!`, tone: "good" };
         },
@@ -545,11 +591,13 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Acquista il voucher",
         cost: 180_000,
         blurb: "Visibilità internazionale immediata: +4% quota di mercato e +8 reputazione.",
-        apply: (g) => {
-          postCash(g, "event", -180_000);
+        changes: (g) => {
           g.playerShare = clamp(g.playerShare + 4, 0, 50);
           g.reputation = clamp(g.reputation + 8, 0, 100);
-          addFloating("+4% Quota", "gold", 1, 1);
+        },
+        apply: (g) => {
+          postCash(g, "event", -180_000);
+          addFloating("Accesso prioritario", "gold", 1, 1);
           return { log: "Voucher in cassaforte: i buyer d'oltreoceano chiedono subito la brochure!", tone: "good" };
         },
       },
@@ -575,21 +623,26 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Lancia la campagna affidabilità",
         cost: 40_000,
         blurb: "Strappa +3% di quota di mercato al rivale principale.",
-        apply: (g) => {
-          postCash(g, "event", -40_000);
+        changes: (g) => {
           g.playerShare = clamp(g.playerShare + 3, 0, 50);
+          if(!g.rivals.length)return;
           const topRival = g.rivals.reduce((prev, curr) => (curr.share > prev.share ? curr : prev), g.rivals[0]!);
           topRival.share = clamp(topRival.share - 3, 5, 50);
-          return { log: "Centralino bollente: +3% di quota conquistata a spese del concorrente distratto!", tone: "good" };
+        },
+        apply: (g) => {
+          postCash(g, "event", -40_000);
+          return { log: "Centralino bollente! I clienti del concorrente distratto hanno trovato il nostro numero.", tone: "good" };
         },
       },
       {
         id: "low_profile",
         label: "Resta elegante e in silenzio",
         blurb: "Nessuna spesa: il fair play ti porta comunque +2 reputazione.",
-        apply: (g) => {
+        changes: (g) => {
           g.reputation = clamp(g.reputation + 2, 0, 100);
-          return { log: `${g.name} non infierisce e il settore apprezza lo stile: +2 reputazione.`, tone: "good" };
+        },
+        apply: (g) => {
+          return { log: `${g.name} non infierisce e il settore apprezza lo stile.`, tone: "good" };
         },
       },
     ],
@@ -606,10 +659,12 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Finanzia 3 borse cliniche",
         cost: 55_000,
         blurb: "Rafforza la partnership medica: +6 conoscenza e +5 reputazione.",
-        apply: (g) => {
-          postCash(g, "event", -55_000);
+        changes: (g) => {
           g.science += 6;
           g.reputation = clamp(g.reputation + 5, 0, 100);
+        },
+        apply: (g) => {
+          postCash(g, "event", -55_000);
           return { log: "Tre borse di ricerca firmate: +6 conoscenza e ottime relazioni con i primari!", tone: "good" };
         },
       },
@@ -670,11 +725,13 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Organizza la serata in campus",
         cost: 28_000,
         blurb: "Investimento relazionale: +5 reputazione, +3 qualità e +1 sett. extra alla scadenza dell’accordo.",
-        apply: (g) => {
-          postCash(g, "event", -28_000);
+        changes: (g) => {
           g.reputation = clamp(g.reputation + 5, 0, 100);
           g.quality = clamp(g.quality + 3, 0, 100);
           if (g.partnership && g.partnership.status === "active") g.partnership.dueWeek += 1;
+        },
+        apply: (g) => {
+          postCash(g, "event", -28_000);
           addFloating("+1 sett. accordo", "gold", 1, 1);
           return { log: "Cena impeccabile: il partner concede una settimana in più di margine sull’accordo!", tone: "good" };
         },
@@ -683,8 +740,10 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         id: "send_slide_deck",
         label: "Invia solo il report settimanale",
         blurb: "Nessun costo: il partner apprezza comunque la trasparenza (+2 reputazione).",
-        apply: (g) => {
+        changes: (g) => {
           g.reputation = clamp(g.reputation + 2, 0, 100);
+        },
+        apply: () => {
           return { log: "Slide pulite e numeri chiari: accordo confermato senza spese extra.", tone: "info" };
         },
       },
@@ -702,11 +761,13 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Ricarica rapida della riserva",
         cost: 22_000,
         blurb: "Allinea gli inverter e porta l’Accumulatore a +4 kW·sett. di carica (entro il limite) e +2 qualità.",
-        apply: (g) => {
-          postCash(g, "event", -22_000);
+        changes: (g) => {
           const pwr = g.rooms.find((r) => r.type === "power" && r.slots.some((s) => s.item?.defId === "accumulatore"));
           if (pwr) pwr.reserveCharge = Math.min(BALANCE.reserve.masteryMaxCharge, (pwr.reserveCharge ?? 0) + 4);
           g.quality = clamp(g.quality + 2, 0, 100);
+        },
+        apply: (g) => {
+          postCash(g, "event", -22_000);
           return { log: "Accumulatori tirati a lucido: campus blindato anche contro i picchi serali.", tone: "good" };
         },
       },
@@ -714,12 +775,15 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         id: "ride_with_existing_charge",
         label: "Affidati alla carica già accumulata",
         blurb: "Nessun esborso: se hai accumulatore carico non succede nulla, altrimenti lieve calo di reputazione (-1).",
+        changes: (g) => {
+          const pwr = g.rooms.find((r) => r.type === "power" && r.slots.some((s) => s.item?.defId === "accumulatore"));
+          if ((pwr?.reserveCharge ?? 0) < 3) g.reputation = clamp(g.reputation - 1, 0, 100);
+        },
         apply: (g) => {
           const pwr = g.rooms.find((r) => r.type === "power" && r.slots.some((s) => s.item?.defId === "accumulatore"));
           if ((pwr?.reserveCharge ?? 0) >= 3) {
             return { log: "La riserva interna ha assorbito lo sbalzo senza far battere ciglio a una sola bilancia.", tone: "good" };
           }
-          g.reputation = clamp(g.reputation - 1, 0, 100);
           return { log: "Piccolo sfarfallio nei corridoi: niente danni, ma qualche telefonata di troppo.", tone: "bad" };
         },
       },
@@ -737,10 +801,12 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Ritira il kit di ricambi",
         cost: 25_000,
         blurb: "Scorta strategica di guarnizioni e sensori: +3 qualità e +2 reputazione operativa.",
-        apply: (g) => {
-          postCash(g, "event", -25_000);
+        changes: (g) => {
           g.quality = clamp(g.quality + 3, 0, 100);
           g.reputation = clamp(g.reputation + 2, 0, 100);
+        },
+        apply: (g) => {
+          postCash(g, "event", -25_000);
           return { log: "Armadio ricambi pieno: le linee girano con la dolcezza di un orologio svizzero.", tone: "good" };
         },
       },
@@ -764,10 +830,12 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Co-produci il caso studio tecnico",
         cost: 30_000,
         blurb: "Ottima vetrina per talenti e partner: +5 conoscenza e +4 reputazione.",
-        apply: (g) => {
-          postCash(g, "event", -30_000);
+        changes: (g) => {
           g.science += 5;
           g.reputation = clamp(g.reputation + 4, 0, 100);
+        },
+        apply: (g) => {
+          postCash(g, "event", -30_000);
           addFloating("+5 Scienza", "gold", 1, 1);
           return { log: "Articolo uscito in prima pagina: domande di collaborazione già in arrivo!", tone: "good" };
         },
@@ -776,8 +844,10 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         id: "short_quote_only",
         label: "Concedi solo una breve intervista",
         blurb: "Nessun costo: visibilità discreta con +2 conoscenza.",
-        apply: (g) => {
+        changes: (g) => {
           g.science += 2;
+        },
+        apply: () => {
           return { log: "Due colonne pulite e zero distrazioni per il Laboratorio di prototipazione.", tone: "info" };
         },
       },
@@ -795,11 +865,13 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Prenota la sessione completa",
         cost: 35_000,
         blurb: "Dati freschi dal campo: +4 conoscenza, +2% quota di mercato e +3 reputazione.",
-        apply: (g) => {
-          postCash(g, "event", -35_000);
+        changes: (g) => {
           g.science += 4;
           g.playerShare = clamp(g.playerShare + 2, 0, 50);
           g.reputation = clamp(g.reputation + 3, 0, 100);
+        },
+        apply: (g) => {
+          postCash(g, "event", -35_000);
           return { log: "Osservazioni preziosissime: il piano commerciale dei prossimi lanci è ora cristallino.", tone: "good" };
         },
       },
@@ -807,8 +879,10 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         id: "email_survey",
         label: "Manda un questionario rapido",
         blurb: "Gratis: raccogli spunti essenziali con +2 conoscenza.",
-        apply: (g) => {
+        changes: (g) => {
           g.science += 2;
+        },
+        apply: () => {
           return { log: "Qualche risposta sintetica ma utile: il simulatore di mercato ringrazia.", tone: "info" };
         },
       },
@@ -831,11 +905,13 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Partecipa con campioni certificati",
         cost: 18_000,
         blurb: "Ottima prova esterna: +4 qualità, +3 reputazione e +1 conoscenza.",
-        apply: (g) => {
-          postCash(g, "event", -18_000);
+        changes: (g) => {
           g.quality = clamp(g.quality + 4, 0, 100);
           g.reputation = clamp(g.reputation + 3, 0, 100);
           g.science += 1;
+        },
+        apply: (g) => {
+          postCash(g, "event", -18_000);
           return { log: "Analisi allineate allo 0,1% con lo standard regionale: il QC esulta!", tone: "good" };
         },
       },
@@ -859,13 +935,15 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Finanzia la giornata completa",
         cost: 20_000,
         blurb: "Tutto lo staff recupera +25 energia e +8 morale, più +3 reputazione.",
-        apply: (g) => {
-          postCash(g, "event", -20_000);
+        changes: (g) => {
           for (const member of g.staff) {
             member.energy = clamp((member.energy ?? 80) + 25, 0, 100);
             member.morale = clamp((member.morale ?? 75) + 8, 0, 100);
           }
           g.reputation = clamp(g.reputation + 3, 0, 100);
+        },
+        apply: (g) => {
+          postCash(g, "event", -20_000);
           return { log: "Sorrisi in ogni corridoio: clima splendido e personale ricaricato al massimo!", tone: "good" };
         },
       },
@@ -873,8 +951,10 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         id: "keep_regular_breaks",
         label: "Resta sulle pause ordinarie",
         blurb: "Nessuna spesa: lieve recupero naturale (+3 morale al team).",
-        apply: (g) => {
+        changes: (g) => {
           for (const member of g.staff) member.morale = clamp((member.morale ?? 75) + 3, 0, 100);
+        },
+        apply: () => {
           return { log: "Un brindisi con espresso e biscotti durante il cambio turno: semplice ed efficace.", tone: "info" };
         },
       },
@@ -892,12 +972,14 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Prepara un lotto extra immediato",
         cost: 42_000,
         blurb: "Aggiunge +24 unità alle scorte del primo prodotto proprio (entro il tetto) e +2% quota di mercato.",
-        apply: (g) => {
-          postCash(g, "event", -42_000);
+        changes: (g) => {
           const prod = g.products[0];
           if (prod) prod.stock = Math.min(BALANCE.ownProduct.maxStock, (prod.stock ?? 0) + 24);
           g.playerShare = clamp(g.playerShare + 2, 0, 50);
-          addFloating("+24 u scorte", "gold", 1, 1);
+        },
+        apply: (g) => {
+          postCash(g, "event", -42_000);
+          addFloating("Rifornimento", "gold", 1, 1);
           return { log: "Vetrine piene in decine di farmacie: scorte rafforzate e marchio più riconosciuto!", tone: "good" };
         },
       },
@@ -921,11 +1003,13 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Acquista un ponte dal terzista",
         cost: 38_000,
         blurb: "Riempie subito +20 unità sul prodotto più scarso (entro il tetto) e recupera +3 reputazione.",
-        apply: (g) => {
-          postCash(g, "event", -38_000);
+        changes: (g) => {
           const low = g.products.slice().sort((a, b) => (a.stock ?? 0) - (b.stock ?? 0))[0];
           if (low) low.stock = Math.min(BALANCE.ownProduct.maxStock, (low.stock ?? 0) + 20);
           g.reputation = clamp(g.reputation + 3, 0, 100);
+        },
+        apply: (g) => {
+          postCash(g, "event", -38_000);
           return { log: "Fornitura ponte arrivata in tempo record: scaffali ripristinati e clienti sollevati!", tone: "good" };
         },
       },
@@ -933,8 +1017,10 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         id: "transparent_apology",
         label: "Comunica la data del prossimo lotto",
         blurb: "Nessuna spesa: eviti costi extra ma perdi leggermente reputazione (-2).",
-        apply: (g) => {
+        changes: (g) => {
           g.reputation = clamp(g.reputation - 2, 0, 100);
+        },
+        apply: () => {
           return { log: "Avviso onesto inviato alle farmacie: qualcuno aspetta, qualcun altro prova un rivale.", tone: "bad" };
         },
       },
@@ -953,11 +1039,13 @@ export const DECISION_EVENTS: DecisionEvent[] = [
         label: "Blocca lo scarico agevolato",
         cost: 55_000,
         blurb: "Rifornimento immediato: +12 API, +12 solventi e +10 eccipienti pronti in magazzino.",
-        apply: (g) => {
-          postCash(g, "event", -55_000);
+        changes: (g) => {
           g.api += 12;
           g.solvent += 12;
           g.eccipient += 10;
+        },
+        apply: (g) => {
+          postCash(g, "event", -55_000);
           addFloating("+34 materie", "gold", 1, 1);
           return { log: "Scarico lampo perfetto: magazzino rimpinguato con un bel risparmio sul listino!", tone: "good" };
         },
@@ -971,3 +1059,18 @@ export const DECISION_EVENTS: DecisionEvent[] = [
     ],
   },
 ];
+
+// Settlement retains the public choice.apply contract for simulation and saves.
+// Evaluate the story first so conditional events see the original campus.
+export const DECISION_EVENTS: DecisionEvent[] = definitions.map(event=>({
+  ...event,
+  choices:event.choices.map(choice=>{
+    const change=choice.changes;
+    if(!change)return choice;
+    return {...choice,apply:(g:Game)=>{
+      const result=choice.apply(g);
+      change(g);
+      return result;
+    }};
+  })
+}));

@@ -6825,3 +6825,89 @@ test("first order material and cash failures do not invite the player to start a
  signed.cash=game.cash;
  assert.equal(guidance.campusHint(signed).intent,"play");
 });
+
+test("UI6.2 · all 58 decision previews are side-effect free and show the actual net movement",()=>{
+ const {DECISION_EVENTS}=load("src/tycoon/events.ts");
+ const {decisionPreview}=load("src/tycoon/engine/decisionPreview.ts");
+ const {decisionDeltas}=load("src/tycoon/engine/decisionReceipt.ts");
+ const floating=load("src/tycoon/floating.ts");
+ const seen=new Set();
+ for(const event of DECISION_EVENTS)for(const choice of event.choices){
+   seen.add(choice.id);
+   for(const rngState of [1,7]){
+     const g=model.newGame("Milano","sintesi",2);
+     Object.assign(g,{pendingDecision:{id:event.id},quality:rngState===1?2:99,reputation:98,
+       products:[{id:"p",code:"Beta",stock:5}],partnership:{dueWeek:15,status:"active"},cash:500000,rngState});
+     g.staff.push({id:"sc",role:"scientist",name:"Rina",skill:5,salary:7000,morale:96,energy:61});
+     g.rooms.push({type:"power",id:"pw",slots:[{item:{defId:"accumulatore"}}],reserveCharge:rngState===1?1:4});
+     const before=structuredClone(g);
+     floating.clearFloating();
+     const plan=decisionPreview(g,choice);
+     assert.deepEqual(g,before);
+     assert.deepEqual(floating.getActiveFloating(),[]);
+     assert.deepEqual(decisionPreview(g,choice),plan);
+     const paid=model.resolveDecision(g,choice.id);
+     const bad=choice.risk&&paid.log[0].tone==="bad";
+     assert.equal(paid.cash,bad?plan.minimum:plan.balance,choice.id);
+     assert.equal(plan.net,plan.balance-g.cash);
+     const actual=decisionDeltas(g,paid).filter(c=>c.label!=="Cassa");
+     if(!bad)assert.deepEqual(actual,plan.changes,choice.id);
+     else if(choice.id==="let_go")assert.match(plan.risk.downside,/Rina/);
+     else if(actual.length)assert.equal(plan.risk.downside,actual[0].label+" "+actual[0].value);
+     assert.equal(paid.log[0].decision.choice,choice.label);
+     assert.equal(paid.log[0].decision.title,event.title);
+   }
+ }
+ assert.equal(seen.size,58);
+});
+
+test("UI6.2 · cash in hand gates grants and effective gains respect the campus limits",()=>{
+ const g=model.newGame("Ponte","sintesi",2);
+ const {decisionPreview}=load("src/tycoon/engine/decisionPreview.ts");
+ const plan=(id,option)=>{
+   g.pendingDecision={id};
+   return decisionPreview(g,model.currentDecisionChoices(g).find(c=>c.id===option));
+ };
+ g.cash=29999;g.quality=98;
+ const grant=plan("eu_innovation_grant","write_grant");
+ assert.equal(grant.missing,1);
+ assert.equal(grant.net,350000);
+ assert.equal(model.resolveDecision(g,"write_grant"),g);
+ assert.deepEqual(plan("cleanroom_contamination","h2o2_fumigation").changes,[{label:"Qualità",value:"+2",good:true}]);
+ g.quality=100;
+ assert.equal(plan("cleanroom_contamination","h2o2_fumigation").changes.length,0);
+ g.quality=54;g.staff=[];
+ assert.equal(plan("aifa_audit","trust_team").balance,-10001);
+ g.staff=[{id:"s",role:"qa",skill:4,salary:8000}];
+ assert.equal(plan("aifa_audit","trust_team").balance,29999);
+});
+
+test("UI6.2 · diary preserves two decisions through reload and ignores duplicate confirmation",()=>{
+ let g=model.newGame("Porta","sintesi",2);
+ g.log=[{tone:"info",week:1,text:"Vecchio salvataggio"}];
+ g.pendingDecision={id:"eu_innovation_grant"};
+ g=model.resolveDecision(g,"write_grant");
+ assert.equal(model.resolveDecision(g,"write_grant"),g);
+ g.week+=8;
+ g.pendingDecision={id:"tax_rd_credit"};g.rngState=1;
+ g=model.resolveDecision(g,"self_certification");
+ const loaded=model.normalize(JSON.parse(JSON.stringify(g)));
+ assert.deepEqual(loaded.log,g.log);
+ assert.match(loaded.log[1].decision.detail,/\+350\.000 €.*Conoscenza \+8/);
+ assert.equal(loaded.log[0].decision.detail,"Cassa -40.000 €");
+ assert.equal(loaded.log[2].decision,undefined);
+ assert.equal(loaded.pendingDecision,null);
+});
+
+test("UI6.2 · team averages and pay changes use actual employee deltas",()=>{
+ const {decisionPreview}=load("src/tycoon/engine/decisionPreview.ts");
+ const g=model.newGame("Girasole","sintesi",2);
+ g.staff=[{id:"x",name:"Eva",role:"scientist",skill:5,morale:100,energy:100,salary:8000},
+  {id:"y",name:"Matteo",role:"operator",skill:2,morale:90,energy:60,salary:5000}];
+ g.pendingDecision={id:"wellness_ergonomics_day"};
+ const wellness=decisionPreview(g,model.currentDecisionChoices(g)[0]);
+ assert.deepEqual(wellness.changes.slice(-2).map(c=>c.value),["+4","+12,5"]);
+ g.pendingDecision={id:"poach_attempt"};
+ const after=model.resolveDecision(g,"counter_offer");
+ assert.match(after.log[0].decision.detail,/Stipendio Eva \+1\.200 €\/sett\./);
+});

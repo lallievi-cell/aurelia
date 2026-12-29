@@ -6,7 +6,7 @@ import type { LogItem } from "@/tycoon/model";
 import "./campusNews.css";
 
 export type CampusEventKind="decision"|"general"|"warning"|"construction"|"personnel"|"equipment"|"delivery"|"research"|"radio";
-export type CampusEvent={id:number;week:number;message:string;tone:"success"|"warning"|"info";kind:CampusEventKind;detail?:string;milestone?:FirstDeliveryMilestone};
+export type CampusEvent={id:number;week:number;message:string;tone:"success"|"warning"|"info";kind:CampusEventKind;detail?:string;decision?:LogItem["decision"];milestone?:FirstDeliveryMilestone};
 const channels:Record<CampusEventKind,{label:string;glyph:AtelierGlyph}>={
  decision:{label:"Esito decisione",glyph:"quality"},
  general:{label:"Campus",glyph:"info"},warning:{label:"Attenzione",glyph:"warning"},
@@ -71,18 +71,23 @@ function Receipt({data}:{data:FirstDeliveryMilestone}){
 export function CampusNews({items,log,close,onGrowth,resumeSpeed}:{resumeSpeed:number|null;items:CampusEvent[];log:LogItem[];close:()=>void;onGrowth?:()=>void}){
  const [journal,setJournal]=useState(!items.length);
  const scroll=useRef<HTMLDivElement>(null);
- const offsets=useRef([0,0]);
+ const [onlyDecisions,filterDecisions]=useState(false);
+ const offsets=useRef([0,0,0]);
  const swipe=useRef<{x:number;y:number}|null>(null);
+ const view=journal?(onlyDecisions?2:1):0;
  useLayoutEffect(()=>{
-   scroll.current!.scrollTop=offsets.current[Number(journal)]??0;
- },[journal]);
+   scroll.current!.scrollTop=offsets.current[view]??0;
+ },[view]);
  function switchPage(next:boolean){
    if(next===journal)return;
-   offsets.current[Number(journal)]=scroll.current!.scrollTop;
+   offsets.current[view]=scroll.current!.scrollTop;
    setJournal(next);
  }
- const messages:CampusEvent[]=journal?log.map((entry,i)=>({id:i,week:entry.week,message:entry.text,kind:"general",
-  tone:entry.tone==="bad"?"warning":entry.tone==="good"?"success":"info"})):items;
+ const decisions=log.filter(entry=>entry.decision);
+ const messages:CampusEvent[]=journal?(onlyDecisions?decisions:log).map((entry,i)=>({
+   id:i,week:entry.week,message:entry.text,kind:entry.decision?"decision":"general",
+   decision:entry.decision,detail:entry.decision?.detail,
+   tone:entry.tone==="bad"?"warning":entry.tone==="good"?"success":"info"})):items;
  return <NewsDialog testId="campus-news" title="Radio campus" close={close}>
   <header><Radio/><h2>Radio campus</h2><button aria-label="Chiudi notizie" onClick={close}><X/></button></header>
   <div className="news-switch" role="group" aria-label="Notizie da mostrare">
@@ -90,7 +95,14 @@ export function CampusNews({items,log,close,onGrowth,resumeSpeed}:{resumeSpeed:n
    <button aria-pressed={journal} onClick={()=>switchPage(true)}>Diario · {log.length}</button>
   </div>
   <p>{resumeSpeed?`In pausa · Alla chiusura riprendi a ${resumeSpeed}×`:journal?"Dal salvataggio della tua azienda":"Ultimi avvisi di questa sessione"}</p>
-  <div className="news-scroll" ref={scroll} key={String(journal)} tabIndex={0}
+  {journal&&decisions.length>0&&<button type="button" className="news-choices" data-testid="journal-decisions"
+    aria-pressed={onlyDecisions} onClick={()=>{
+      offsets.current[view]=scroll.current!.scrollTop;
+      filterDecisions(!onlyDecisions);
+    }}>
+    <AtelierIcon name="quality"/>{onlyDecisions?"Mostra tutto il diario":"Solo decisioni · "+decisions.length}
+  </button>}
+  <div className="news-scroll" ref={scroll} key={view} tabIndex={0}
    onTouchStart={e=>{
     const point=e.touches[0];
     swipe.current=point&&e.touches.length===1&&!(e.target as Element).closest("button")?{x:point.clientX,y:point.clientY}:null;
@@ -107,7 +119,8 @@ export function CampusNews({items,log,close,onGrowth,resumeSpeed}:{resumeSpeed:n
    {messages.map(item=><article key={item.id} data-tone={item.tone} data-kind={item.kind}>
     <i>{item.milestone?<Trophy/>:item.kind==="radio"?<Radio/>:<AtelierIcon name={item.tone==="warning"?"warning":channels[item.kind].glyph}/>}</i>
     <div><small>{item.milestone?"Prima consegna":channels[item.kind].label} · S{item.week}</small>
-     <h3>{item.message}</h3>
+     {item.decision?<><h3>{item.decision.title}</h3><b className="news-choice">{item.decision.choice}</b>
+       <div className="news-outcome">{item.message}</div></>:<h3>{item.message}</h3>}
      {item.milestone?<Receipt data={item.milestone}/>:item.detail&&<p>{item.detail}</p>}
     </div>
     {item.milestone&&onGrowth&&<button className="news-growth" onClick={onGrowth}>Valuta i miglioramenti <ArrowRight/></button>}
