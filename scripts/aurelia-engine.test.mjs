@@ -6714,3 +6714,54 @@ test("Lab queue · separate a fault, an absent scientist and a reserved idea tur
  assert.equal(view.projects,0);
  assert.deepEqual(view.affected,[]);
 });
+
+test("UI5.4 · effective authority duration and locked FDA match submission",()=>{
+ const g=studyFixture("dossier",true),p=g.pipeline[0];
+ const lab=g.rooms.find(r=>r.type==="discovery");
+ lab.slots[1].item={defId:"dossier",level:2};
+ g.staff.push({...g.staff[0],id:"advisor",role:"regulatory",roomId:lab.id});
+ g.tech.push("affari");g.mastered=["affari"];
+ const before=JSON.stringify(g),d=researchDossierModule.researchDossier(g,p);
+ assert.deepEqual(d.authorities.map(a=>a.duration),[3,5,7]);
+ assert.equal(JSON.stringify(g),before);
+ for(const a of d.authorities){
+  const next=model.advanceProgram(g,p.id,a.id);
+  if(a.id==="fda"){assert.equal(next,a.block);continue;}
+  assert.equal(next.pipeline[0].reviewLeft,a.duration);
+  assert.equal(next.cash,d.cashAfterSuccess);
+ }
+});
+test("UI5.4 · trial decision covers actual vial purchase and both cash outcomes",()=>{
+ const g=studyFixture("phase2",true),p=g.pipeline[0];
+ p.modality="biologico";g.vials=1;g.autoBuy=true;
+ const lab=g.rooms.find(r=>r.type==="discovery");
+ lab.slots[1].item={defId:"freezer",level:1};
+ lab.slots[2].item={defId:"tmf",level:1};
+ const d=researchDossierModule.researchDossier(g,p);
+ assert.equal(d.gate,null);
+ assert.equal(d.total,model.researchCost(g,p)+3*model.matPrice(g,"vials"));
+ assert.equal(d.cashAfterFailure,g.cash-d.vialCost-Math.round(d.cost*.35));
+ const next=model.advanceProgram(g,p.id);
+ assert.equal(next.vials,0);
+ const entries=next.pendingCash.slice(g.pendingCash.length);
+ const rewards=entries.filter(e=>e.kind==="goals").reduce((n,e)=>n+e.amount,0);
+ assert.equal(entries.find(e=>e.kind==="materials").amount,-d.vialCost);
+ assert.equal(next.cash-rewards,next.pipeline[0].stage==="failed"?d.cashAfterFailure:d.cashAfterSuccess);
+ assert.ok(researchDossierModule.researchDossier({...g,cash:d.total-1},p).gate);
+ assert.ok(researchDossierModule.researchDossier({...g,autoBuy:false},p).gate);
+});
+test("UI5.4 · price controls agree with billing limits and formulation cap",()=>{
+ let g=studyFixture("approved");g=model.launchProduct(g,g.pipeline[0].id);
+ const p=g.products[0],before=JSON.stringify(g);
+ for(const price of [65,75,105,160,165,180]){
+  assert.equal(model.setPrice(g,p.id,price).products[0].price,model.listPrice(price));
+ }
+ assert.ok(model.productDemandAt(g,p,75)>=model.productDemandAt(g,p,155));
+ assert.equal(before,JSON.stringify(g));
+ p.price=175;
+ const f=model.extendPatent(g,p.id);
+ assert.equal(f.products[0].price,180);
+ assert.equal(f.cash,g.cash-model.FORMULATION.cash);
+ assert.equal(f.products[0].patentLeft,p.patentLeft+model.FORMULATION.weeks);
+ assert.equal(model.normalize(JSON.parse(JSON.stringify(f))).products[0].price,180);
+});

@@ -33,6 +33,38 @@ if (scenario !== "empty") {
       g.pipeline[1].stage = "failed";
       g.pipeline.push({ ...g.pipeline[1], id: "third", code: "AUR-142", stage: "licensed" });
     }
+    if (scenario === "trial" || scenario === "agency") {
+      Object.assign(g.pipeline[0], { stage: scenario === "trial" ? "phase3" : "dossier", waiting: true, patented: true });
+      g.tech.push("licenze", "affari");
+      g.mastered = ["affari"];
+      if (scenario === "agency") {
+        g = m.placeCorridors(g, [
+          { c: 3, r: 6 },
+          { c: 3, r: 7 },
+        ]);
+        g = m.placeRoom(g, "regulatory", 1, 7);
+        g = m.installGear(g, g.rooms.at(-1).id, 0, "dossier");
+        g.rooms.at(-1).slots[0].item.level = 2;
+        assert.equal(m.reviewDuration(g, 10), 7);
+      }
+    }
+    if (scenario === "parallel") {
+      g = m.placeCorridors(g, [
+        { c: 3, r: 6 },
+        { c: 3, r: 7 },
+      ]);
+      g = m.placeRoom(g, "discovery", 0, 7);
+      const second = g.rooms.at(-1);
+      g = m.installGear(g, second.id, 0, "banco");
+      g.staff.push({
+        ...g.staff.find((s) => s.role === "scientist"),
+        id: "extra",
+        name: "Mia Sole",
+        skill: 6,
+        roomId: second.id,
+      });
+      assert.equal(m.researchPlan(g).labs.length, 2);
+    }
     if (scenario === "staff") g = m.assign(g, g.staff.find((s) => s.role === "scientist").id, null);
   }
 }
@@ -60,7 +92,7 @@ const snap = async (name) => {
   const issues = await page.evaluate(() =>
     [
       ...document.querySelectorAll(
-        "body,.aurelia-research-workbench,.aurelia-research-drawer,.lab-command,.lab-shell,.lab-choice button,.lab-meta,.aurelia-program,.aurelia-atlas-command,.aurelia-atlas-selection,.aurelia-atlas-inspector",
+        "body,.aurelia-research-workbench,.aurelia-research-drawer,.rd-retail,.rd-prices,.rd-outlay,.rd-next,.rd-authorities,.rd-orders,.rd-route,.rd-market,.lab-command,.lab-shell,.lab-choice button,.lab-meta,.aurelia-program,.aurelia-atlas-command,.aurelia-atlas-selection,.aurelia-atlas-inspector",
       ),
     ]
       .filter((e) => e.scrollWidth > e.clientWidth + 1)
@@ -93,7 +125,89 @@ try {
   const drawer = id("research-map-drawer");
   const selected = async (p) => assert.equal(await id("study-order-" + p.id).getAttribute("data-active"), "true");
   const step = () => button("Avanza di una settimana");
-  if (scenario === "tech") {
+  if (scenario === "filters") {
+    await tab("Ricerca");
+    await button("Gestione");
+    await button("Fasi");
+    const lifecycle = id("research-lifecycle"),
+      stage = id("pipeline-stage-phase1");
+    assert.equal(await lifecycle.locator("[data-testid^=pipeline-stage-]").count(), 11);
+    await tap("pipeline-stage-phase1");
+    assert.equal(await stage.getAttribute("aria-pressed"), "true");
+    assert.ok((await stage.boundingBox()).height >= 44);
+    await snap("stages");
+    await button("Tutte le fasi");
+    await press(lifecycle.locator("summary"));
+    assert.equal(await stage.isVisible(), false);
+    await press(id("research-strategy").locator("summary"));
+    await snap("strategy");
+  } else if (scenario === "trial") {
+    await tab("Ricerca");
+    await button("Gestione");
+    await id("rd-jump-" + a.id).waitFor();
+    await snap("planning");
+    await tap("rd-jump-" + a.id);
+    const report = id("research-status-" + a.id);
+    await report.getByTestId("rd-advance").waitFor();
+    await snap("trial");
+    await report.locator(".rd-license summary").click();
+    assert.equal((await read()).cash, g.cash);
+    await report.getByTestId("rd-advance").click();
+    const after = await read();
+    assert.ok(["dossier", "failed"].includes(after.pipeline[0].stage));
+    assert.equal(after.pipeline[1].stage, "discovery");
+  } else if (scenario === "agency") {
+    await tab("Ricerca");
+    await tap("research-token-" + a.id);
+    assert.ok(await id("rd-agency-fda").isDisabled());
+    await tap("rd-agency-ema");
+    assert.equal((await read()).cash, g.cash);
+    await snap("agency");
+    const duration = m.reviewDuration(g, 10);
+    assert.ok((await id("rd-agency-ema").innerText()).includes(duration + " sett."));
+    await tap("rd-advance");
+    const after = await read();
+    assert.equal(after.pipeline[0].authority, "EMA");
+    assert.equal(after.pipeline[0].reviewLeft, duration);
+    assert.equal(await drawer.evaluate((el) => el.scrollTop), 0);
+    await snap("review");
+  } else if (scenario === "parallel") {
+    await toLabs();
+    await selected(a);
+    await selected(b);
+    await button("Fai scorrere le settimane");
+    await tap("research-priority-knowledge");
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).science > 60);
+    await button("Metti in pausa");
+    const paused = await read();
+    assert.equal(paused.researchPriority, "knowledge");
+    await snap("parallel");
+    await close();
+    await snap("pair");
+    for (const p of [a, b]) {
+      const token = id("research-token-" + p.id);
+      if (width === 1366)
+        assert.ok(
+          await token.evaluate((el) => el.parentElement.scrollHeight <= el.parentElement.clientHeight + 1),
+          "second study requires a nested scroll",
+        );
+      assert.ok(
+        await token.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          const label = el.querySelector("strong").getBoundingClientRect();
+          return label.top >= box.top && label.bottom <= box.bottom && box.height >= 44;
+        }),
+        "project label escaped its button",
+      );
+    }
+    await tool("Laboratori");
+    await tap("research-priority-projects");
+    await step();
+    await page.waitForFunction((old) => JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).week > old, paused.week);
+    const next = await read();
+    const deltas = next.pipeline.map((p, i) => p.progress - paused.pipeline[i].progress);
+    assert.ok(deltas[0] > 0 && deltas[1] > deltas[0]);
+  } else if (scenario === "tech") {
     await tab("Tecnologie");
     await press(
       id("technology-console")
@@ -132,6 +246,21 @@ try {
     assert.equal((await read()).products.find((p) => p.id === product.id).productionMode, "outsource");
     await button("Torna a Archivio");
     assert.equal(await page.getByRole("button", { name: "In commercio", exact: true }).getAttribute("aria-pressed"), "true");
+    await button("Dossier " + a.code);
+    await tap("visit-market-" + product.id);
+    await id("raise-" + product.id).waitFor();
+    await snap("market");
+    await tap("raise-" + product.id);
+    assert.equal((await read()).products.find((p) => p.id === product.id).price, 105);
+    await tap("back-to-study-" + product.id);
+    await id("research-archived-dossier").waitFor();
+    assert.match(await supply.innerText(), /105/);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await tab("Ricerca");
+    await tool("Archivio");
+    await button("Dossier " + a.code);
+    assert.match(await supply.innerText(), /105/);
+    await snap("restored");
   } else {
     await toLabs();
     if (scenario === "queue") {
