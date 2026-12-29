@@ -16,6 +16,25 @@ assert.ok(room);
 g=ok(model.installGear(g,room.id,0,"freezer"));
 g=ok(model.installGear(g,room.id,1,"allarme"));
 console.log("placed",room.id,room.c,room.r,g.rooms.at(-1).slots.map(x=>x.item?.defId));
+// Distinguish the level of a cabinet from the capacity of the whole room.
+// Simulate upgrades on copies. Keep the two screenshots at level one.
+let upgraded=g;
+for(let level=1;level<=3;level++){
+ let probe=upgraded;
+ for(let gear=1;gear<=3;gear++){
+  const capacity=model.capOf(probe,"vials");
+  assert.ok(model.gearOn(probe,room.id,0));
+  assert.equal(capacity,18*level*gear);
+  assert.equal(model.capOf({...probe,mastered:["freddo"]},"vials"),Math.round(capacity*1.15));
+  if(gear<3)probe=ok(model.upgradeGear(probe,room.id,0));
+ }
+ if(level<3)upgraded=ok(model.upgradeRoom(upgraded,room.id));
+}
+const halted=structuredClone(g);
+halted.rooms.at(-1).halt=1;
+assert.equal(model.capOf(halted,"vials"),0);
+assert.equal(model.gearOn(halted,room.id,1),false);
+assert.ok(model.hasGear(halted,"allarme"),"installed and powered are separate checks");
 const out=process.argv[2]||"test-results/cold-room";
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
