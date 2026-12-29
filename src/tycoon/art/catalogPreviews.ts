@@ -27,6 +27,10 @@ export function catalogPreview(id:string):Promise<string|undefined>{
  if(!hasCatalogPreview(id))return Promise.resolve(undefined);
  return enqueue(id);
 }
+export function upgradePreview(id:string,level:number){
+ if(!hasCatalogPreview(id))return Promise.resolve(undefined);
+ return enqueue("upgrade:"+id+":"+level,undefined,{props:[{id,level}],accent:"#8bd7ff",motif:"Potenziamento"});
+}
 export function roomCatalogPreview(def:RoomDef,furnished=true):Promise<string|undefined>{
  return enqueue(`${furnished?"room":"shell"}:${def.type}:${def.w}x${def.h}`,def);
 }

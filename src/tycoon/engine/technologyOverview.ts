@@ -47,8 +47,9 @@ export function technologyLayout(graph=technologyGraph()){
 }
 
 /** Atlas and catalogue share a classification independent of legacy save branches. */
-export function technologyAtlasLayout(graph=technologyGraph()){
- const nodeWidth=210,nodeHeight=90,gapX=58,gapY=18,pad=26,header=38;
+export function technologyAtlasLayout(graph=technologyGraph(),compact=false){
+ // Two full columns including their link must fit a 320 px portrait screen.
+ const nodeWidth=compact?128:210,nodeHeight=compact?132:90,gapX=compact?32:58,gapY=18,pad=compact?16:26,header=38;
  const depthCount=Math.max(0,...graph.nodes.map(n=>n.depth))+1;
  const width=pad*2+depthCount*nodeWidth+(depthCount-1)*gapX;
 

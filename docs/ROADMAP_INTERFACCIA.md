@@ -413,9 +413,30 @@ node scripts/study-journey.mjs test-results/study/filter 1366 planning
 
 La prova di rotazione cambia la finestra da 390×844 a 667×375 e ritorno. Controlla che il centro del nodo sia toccabile. Durante il trascinamento sull'albero verifica uno spostamento di almeno 55 px, senza aprire l'ispettore. Lascia terminare l'inerzia prima di tornare. Sul telefono reale riprovare il tocco immediato durante l'inerzia, il pizzico e la ripresa dopo interruzione.
 
-### UI5.2 · Prossimo intervento
+### UI5.2 · Albero e catalogo
 
-Rivedere l’albero anche quando si entra direttamente da Tecnologie. Dare più spazio ai rami, riunire i comandi secondari e mettere in evidenza le anteprime delle stanze e degli strumenti sbloccati. Mantenere il percorso di ritorno introdotto in UI5.1. Restano da rifinire i pannelli interni di Gestione, laboratori, archivio ed esiti.
+| In gioco | Verifica |
+| --- | --- |
+| [Obiettivo e dipendenze](art/campus-staff/tecnologie-percorso.webp) | In Catalogo cercare Reattore 200 L, poi Mostra nell’albero. Con il salvataggio di prova Scale-up è il quarto nodo. Il costo del percorso include GMP di base una sola volta. Aprire il primo passo e tornare a Scale-up. Ripetere confermando solo GMP. Devono restare tre passaggi e un costo inferiore. |
+| [Anteprime e costi](art/campus-staff/tecnologie-sblocchi.webp) | Controllare il livello del reattore e il modello del sintetizzatore. Dal programma di ricerca aprire Preclinica e controllare il costo della tecnologia, quello del laboratorio e quello della piattaforma. Nessun acquisto di oggetti al momento dello sblocco. |
+| Navigazione | Toccare Pronte per scorrere le tecnologie acquistabili. Se mancano le risorse o un traguardo, Requisiti porta a una tecnologia senza altri prerequisiti tecnologici. I numeri indicano un ordine valido per la ricerca. Un ramo indipendente già disponibile può essere suggerito prima di un altro ancora bloccato. |
+| Catalogo | Ricerca globale per nome di tecnologia o contenuto. A campo vuoto i quattro filtri contano le tecnologie nel ramo attivo. Con testo inserito si riferiscono ai risultati di tutti i rami. Laboratori e Padronanze portano ai rispettivi comandi. |
+
+Due colonne complete nei primi 320 px in verticale. I collegamenti e i dati sono gli stessi della versione orizzontale. Zoom, selezione e obiettivo rimangono locali alla vista. Il totale del percorso esclude modelli da installare, stanze, padronanze, stipendi e studi. I requisiti operativi vengono rivalutati dopo ogni acquisto.
+
+Sul bundle Pages avviato in locale eseguire le prove seguenti. Il caso da 390 px esegue il pizzico con due punti di contatto. Il test di Ricerca verifica anche il trascinamento su un nodo, la rotazione e il ritorno al programma.
+
+```sh
+node scripts/technology-journey.mjs test-results/technology 320
+node scripts/technology-journey.mjs test-results/technology 390
+node scripts/technology-journey.mjs test-results/technology 667
+node scripts/technology-journey.mjs test-results/technology 1366
+node scripts/study-journey.mjs test-results/study/turn 390 blocked
+```
+
+### UI5.3 · Prossimo intervento
+
+Rifinire la gestione interna dei laboratori di Ricerca, le priorità, la coda dei progetti, l’archivio e gli esiti. Mostrare perché un progetto è fermo, dove intervenire e quale attività cede il posto quando cambia la priorità. Verificare due progetti, un solo laboratorio, un esito mentre è aperta una scheda e un ritorno al campus. Riprovare su dispositivo fisico l’inerzia, la tastiera a schermo, il pizzico e i cambi di orientamento prima di chiudere UI5.
 
 ## Interventi successivi proposti
 
