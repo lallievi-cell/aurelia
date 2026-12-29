@@ -561,7 +561,9 @@ export class ThreeCampus {
     if(!this.currentGame)return;
     this.focusedRoomId=null;this.focusedStaffId=null;this.focusRect=null;
     const aspect=(this.container.clientWidth||800)/(this.container.clientHeight||600);
-    const span=fitCameraSpan(this.cols*TILE_SIZE+40,this.rows*TILE_SIZE+40,5,aspect,this.cameraAngle,1.09,this.maxZoom());
+    // Include the lighthouse and the outer reef on narrow displays.
+    const extra=aspect<1.38?56:40;
+    const span=fitCameraSpan(this.cols*TILE_SIZE+extra,this.rows*TILE_SIZE+extra,5,aspect,this.cameraAngle,1.09,this.maxZoom());
     this.beginCameraMotion(this.cameraAngle,new THREE.Vector3(0,0,0),span);
   }
   public setMapRoute(route:LineRoute|StaffTrace|null){

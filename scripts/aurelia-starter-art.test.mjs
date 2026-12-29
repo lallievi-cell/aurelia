@@ -1723,14 +1723,23 @@ import { landscapeVisibility } from "../src/tycoon/art/landscape.ts";
 
 test("Riviera · moving the camera restores the original instances and their matching colors",()=>{
   const root=createLandscape(perimeterLayout(76.8,57.6),"close-up");
+  const full=root.children.slice();
+  const original=full.map(m=>[m.count,m.instanceMatrix.array.slice(),m.instanceColor.array.slice()]);
   const cull=landscapeVisibility(root);
-  const original=root.children.map(m=>[m.count,m.instanceMatrix.array.slice(),m.instanceColor.array.slice()]);
+  const close=root.children.slice(full.length);
+  assert.equal(close.length,full.length);
+  for(const [i,m] of close.entries()){
+    assert.equal(m.geometry,full[i].geometry);
+    assert.equal(m.material,full[i].material);
+    assert.notEqual(m.instanceMatrix,full[i].instanceMatrix);
+    assert.notEqual(m.instanceColor,full[i].instanceColor);
+  }
   const camera=new THREE.OrthographicCamera(-6,6,6,-6,.1,500);
   function frame(x,z,zoom){
     camera.position.set(x+78,96,z+78);camera.lookAt(x,0,z);camera.zoom=zoom;
     camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
     cull(camera);
-    return root.children.reduce((sum,m)=>sum+m.count,0);
+    return root.children.reduce((sum,m)=>sum+(m.visible?m.count:0),0);
   }
   assert.equal(frame(0,0,1),0);
   assert.ok(frame(-38,-31,1)>0);
@@ -1738,8 +1747,11 @@ test("Riviera · moving the camera restores the original instances and their mat
   const versions=root.children.map(m=>m.instanceMatrix.version);
   frame(48,20,1);
   assert.deepEqual(root.children.map(m=>m.instanceMatrix.version),versions);
-  frame(0,0,.045);
-  root.children.forEach((m,i)=>{
+  assert.ok(full.every(m=>!m.visible));
+  assert.equal(frame(0,0,.045),original.reduce((sum,[n])=>sum+n,0));
+  assert.ok(close.every(m=>!m.visible));
+  for(const m of close)m.dispose();
+  full.forEach((m,i)=>{
     assert.ok(m.visible);
     assert.deepEqual([m.count,m.instanceMatrix.array,m.instanceColor.array],original[i]);
     m.dispose();m.geometry.dispose();m.material.dispose();

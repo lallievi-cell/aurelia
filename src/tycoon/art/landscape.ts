@@ -355,13 +355,17 @@ export function createLandscape(pieces:readonly Piece[],name:string){
   return root;
 }
 
-/** One shared batch per material is cheap in overview but straddles the whole
- * campus. Pack only the visible instances on a view change. The original arrays
- * are immutable copies, so restoring the overview is lossless. */
+/** The overview always uses the untouched static buffers. A second set of
+ * instance attributes shares the same geometry and materials for close-ups.
+ * Only one of the two sets is ever submitted. Neither allocates on zoom. */
 export function landscapeVisibility(root:THREE.Group){
-  const batches=root.children.filter((m):m is THREE.InstancedMesh=>m instanceof THREE.InstancedMesh).map(mesh=>{
-    const matrices=mesh.instanceMatrix.array.slice();
-    const colors=mesh.instanceColor!.array.slice();
+  const batches=root.children.filter((m):m is THREE.InstancedMesh=>m instanceof THREE.InstancedMesh).map(full=>{
+    const mesh=full.clone();
+    mesh.name=full.name+":near";
+    mesh.visible=false;
+    root.add(mesh);
+    const matrices=full.instanceMatrix.array;
+    const colors=full.instanceColor!.array;
     const matrix=new THREE.Matrix4();
     if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
     const bounds=Array.from({length:mesh.count},(_,i)=>{
@@ -374,12 +378,15 @@ export function landscapeVisibility(root:THREE.Group){
     const order=Int32Array.from(bounds,(_,i)=>i);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.instanceColor!.setUsage(THREE.DynamicDrawUsage);
-    return {mesh,matrices,colors,bounds,order};
+    return {full,mesh,matrices,colors,bounds,order};
   });
   const view=new ScenicView();
-  return (camera:THREE.Camera)=>{
+  return (camera:THREE.OrthographicCamera)=>{
     if(!view.changed(camera))return;
-    for(const {mesh,matrices,colors,bounds,order} of batches){
+    const wide=(camera.top-camera.bottom)/camera.zoom>=65;
+    for(const {full,mesh,matrices,colors,bounds,order} of batches){
+      full.visible=wide;
+      if(wide){mesh.visible=false;continue;}
       let count=0,dirty=false;
       for(let i=0;i<bounds.length;i++){
         if(!view.intersects(bounds[i]))continue;
