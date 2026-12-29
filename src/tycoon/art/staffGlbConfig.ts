@@ -1,6 +1,6 @@
 import type { Role } from "../model.ts";
 import { defaultStaffAttire, type StaffAttire } from "./staffAttire.ts";
-import { staffIdentity } from "./staffIdentity.ts";
+import { staffIdentity, SKIN_PALETTE } from "./staffIdentity.ts";
 import { staffOutfit } from "./staffWardrobe.ts";
 
 export type StaffGlbClipName =
@@ -10,6 +10,8 @@ export type StaffGlbClipName =
   | "Work_Inspect"
   | "Sit"
   | "Sit_Work"
+  | "Wave"
+  | "Listen"
   | "Talk"
   | "Tired"
   | "Stretch"
@@ -22,6 +24,8 @@ export const STAFF_GLB_CLIPS: readonly StaffGlbClipName[] = [
   "Work_Inspect",
   "Sit",
   "Sit_Work",
+  "Wave",
+  "Listen",
   "Talk",
   "Tired",
   "Stretch",
@@ -70,6 +74,7 @@ const ROLE_PALETTE: Record<
   },
 };
 
+const CHEEK_TONES = ["#DC9180","#D77E6B","#C56F59","#B15F47","#9D513F","#834333","#6A352B","#502925"] as const;
 const CAMPUS_COATS = ["#2F7D9C", "#449474", "#C4783A", "#865CA6"] as const;
 const CAMPUS_TROUSERS = ["#35434D", "#3F514B", "#42445C", "#57483F"] as const;
 const CAMPUS_SHOES = ["#4A3E36", "#33474B", "#5E483A", "#293A42"] as const;
@@ -120,8 +125,8 @@ export function staffGlbPalette(
   const accent = badge ? (BADGE_COLOR[badge] ?? base.accent) : base.accent;
 
   return [
-    identity.skin, // 0 skin
-    "#E58A7D", // 1 blush
+    gmp ? "#78C7DB" : identity.skin, // 0 seal the hood and glove the hands in GMP
+    CHEEK_TONES[SKIN_PALETTE.indexOf(identity.skin)]!, // 1 blush
     identity.hairColor, // 2 hair
     coat, // 3 coat
     shirt, // 4 shirt / surgical mask / GMP respirator
@@ -134,7 +139,7 @@ export function staffGlbPalette(
     "#FFFFFF", // 11 eye_glint
     identity.hairColor, // 12 brow
     "#9F4840", // 13 mouth
-    "#263742", // 14 dark_metal (glasses/buttons/visor/briefcase/watch)
+    gmp ? "#122F49" : "#263742", // 14 dark_metal (glasses/buttons/visor/briefcase/watch)
     "#F6F2E8", // 15 paper_prop (mask loops/pleats/clipboard/badge card)
   ];
 }
@@ -250,7 +255,9 @@ export function staffGlbClipForState(state: {
       state.role === "qa" ||
       state.role === "regulatory" ||
       state.workMotion === "inspect" ||
-      state.workMotion === "review";
+      state.workMotion === "review" ||
+      state.workMotion === "analysis" ||
+      state.workMotion === "weighing";
     return { clip: inspect ? "Work_Inspect" : "Work", speed: 1, fadeSec: 0.2 };
   }
 
@@ -258,8 +265,20 @@ export function staffGlbClipForState(state: {
     return { clip: "Celebrate", speed: 1, fadeSec: 0.18 };
   }
 
-  if (state.socialGesture === "speak" || state.socialGesture === "greet" || state.socialGesture === "farewell") {
+  if (state.socialGesture === "greet" || state.socialGesture === "farewell") {
+    return { clip: "Wave", speed: state.socialGesture === "greet" ? 1 : 1.65, fadeSec: .14 };
+  }
+
+  if (state.socialGesture === "speak") {
     return { clip: "Talk", speed: 1, fadeSec: 0.22 };
+  }
+
+  if (state.socialGesture === "listen") {
+    return { clip: "Listen", speed: 1, fadeSec: .18 };
+  }
+
+  if (state.ambientActivity === "organize" || state.ambientActivity === "gloves") {
+    return { clip: "Work", speed: .8, fadeSec: .2 };
   }
 
   if (state.ambientGesture === "stretch") {
@@ -267,6 +286,8 @@ export function staffGlbClipForState(state: {
   }
 
   if (
+    state.ambientGesture === "check" ||
+    state.ambientActivity === "phone" ||
     state.ambientActivity === "notes" ||
     state.ambientActivity === "record" ||
     state.ambientActivity === "review" ||

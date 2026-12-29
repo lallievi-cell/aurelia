@@ -1,15 +1,15 @@
 """
-Generate public/models/staff_character.glb in Blender 4.0.2 headless.
+Generate public/models/staff_character.glb in Blender 4.3.2 headless.
 
 Features:
 - Single shared 16x1 UV palette atlas material (`mat_staff_atlas`) for ultra-low mobile draw calls.
-- 20-bone armature (`StaffArmature`) with normalized analytical smooth skinning weights.
+- 22-bone armature (`StaffArmature`) with normalized analytical smooth skinning weights.
 - Complete wardrobe & identity coverage:
-    * 3 outfits: `Outfit_LabCoat`, `Outfit_Campus`, `Outfit_GMP` (full cleanroom hood/visor/respirator)
+    * 4 outfits: `Outfit_Polo`, `Outfit_LabCoat`, `Outfit_Campus`, `Outfit_GMP` (full cleanroom hood/visor/respirator)
     * 7 sculpted hairstyles: `Hair_quiff`, `Hair_bob`, `Hair_crop`, `Hair_sweep`, `Hair_curls`, `Hair_bun`, `Hair_ponytail`
     * Accessories & props: `Acc_LabMask`, `Acc_Glasses`, `Acc_Beard`, `Acc_Badge`,
       `Prop_Clipboard`, `Prop_Briefcase`, `Prop_RepairKit`
-- 8 closed-loop NLA animations (24 fps): `Idle`, `Walk`, `Work`, `Work_Inspect`, `Sit`, `Sit_Work`, `Talk`, `Tired`.
+- 12 closed-loop NLA animations (24 fps): `Idle`, `Walk`, `Work`, `Work_Inspect`, `Sit`, `Sit_Work`, `Talk`, `Wave`, `Listen`, `Tired`, `Stretch`, `Celebrate`.
 - Automated per-frame floor-grounding post-pass + collision envelope assertions:
     * Zero shoe soles below Z = 0.0 on any frame of any clip.
     * Forward reach below Z = 0.64m strictly bounded inside PERSON_CLEARANCE (0.28m).
@@ -392,7 +392,7 @@ def build_body(mat):
     parts.append(loft_rings(
         "Pelvis",
         [
-            (0.0, 0.004, 0.422, 0.136, 0.096),
+            (0.0, 0.004, 0.422, 0.126, 0.079),
             (0.0, 0.002, 0.495, 0.144, 0.102),
         ],
         segs=10, mat=mat, swatch="trousers",
@@ -405,20 +405,22 @@ def build_body(mat):
         lbl = "L" if side > 0 else "R"
         # Upper-arm sleeve stays on Staff_Body for both long-sleeve & short-sleeve polo
         upper_pts = [
-            (Vector((side * 0.128, 0.000, 0.758)), 0.045, 0.047),
-            (Vector((side * 0.164, 0.002, 0.740)), 0.049, 0.051),
-            (Vector((side * 0.194, 0.004, 0.672)), 0.045, 0.047),
-            (Vector((side * 0.216, 0.006, 0.598)), 0.043, 0.045),
+            (Vector((side * 0.099, 0.000, 0.762)), 0.045, 0.047),
+            (Vector((side * 0.140, 0.000, 0.758)), 0.057, 0.057),
+            (Vector((side * 0.167, 0.002, 0.743)), 0.058, 0.058),
+            (Vector((side * 0.186, 0.003, 0.706)), 0.055, 0.055),
+            (Vector((side * 0.204, 0.005, 0.652)), 0.048, 0.049),
+            (Vector((side * 0.218, 0.006, 0.588)), 0.041, 0.043),
         ]
-        parts.append(loft_along_points(f"SleeveUp_{lbl}", upper_pts, segs=8, mat=mat, swatch="coat"))
+        parts.append(loft_along_points(f"SleeveUp_{lbl}", upper_pts, segs=10, mat=mat, swatch="coat", cap_start=False))
 
         # Long forearm sleeve + accent cuff (default outfits)
         fore_pts = [
-            (Vector((side * 0.214, 0.006, 0.606)), 0.043, 0.045),
-            (Vector((side * 0.234, 0.002, 0.520)), 0.042, 0.044),
-            (Vector((side * 0.246, -0.002, 0.456)), 0.041, 0.043),
+            (Vector((side * 0.212, 0.006, 0.618)), 0.045, 0.047),
+            (Vector((side * 0.222, 0.006, 0.572)), 0.047, 0.049),
+            (Vector((side * 0.246, -0.002, 0.448)), 0.039, 0.041),
         ]
-        parts_long.append(loft_along_points(f"SleeveLo_{lbl}", fore_pts, segs=8, mat=mat, swatch="coat"))
+        parts_long.append(loft_along_points(f"SleeveLo_{lbl}", fore_pts, segs=8, mat=mat, swatch="coat", cap_end=False))
         parts_long.append(loft_along_points(
             f"Cuff_{lbl}",
             [
@@ -432,8 +434,8 @@ def build_body(mat):
         parts_bare.append(loft_along_points(
             f"ShortCuff_{lbl}",
             [
-                (Vector((side * 0.208, 0.005, 0.624)), 0.049, 0.051),
-                (Vector((side * 0.218, 0.006, 0.594)), 0.048, 0.050),
+                (Vector((side * 0.208, 0.005, 0.624)), 0.052, 0.054),
+                (Vector((side * 0.218, 0.006, 0.586)), 0.051, 0.052),
             ],
             segs=8, mat=mat, swatch="accent",
         ))
@@ -458,10 +460,19 @@ def build_body(mat):
             ))
             parts_bare.append(make_box("WatchFace", (0.258, -0.034, 0.473), (0.024, 0.010, 0.022), mat, "paper_prop"))
 
-        wrist = Vector((side * 0.248, -0.002, 0.448))
-        parts.append(make_ellipsoid(f"Palm_{lbl}", wrist + Vector((side * 0.006, -0.002, -0.036)), (0.028, 0.035, 0.038), mat, "skin", segs=8, rings=5, rot=(0, math.radians(-side * 10), 0)))
-        parts.append(make_ellipsoid(f"Fingers_{lbl}", wrist + Vector((side * 0.008, -0.004, -0.064)), (0.022, 0.027, 0.029), mat, "skin", segs=7, rings=5))
-        parts.append(make_ellipsoid(f"Thumb_{lbl}", wrist + Vector((side * 0.002, -0.030, -0.028)), (0.014, 0.018, 0.022), mat, "skin", segs=6, rings=5, rot=(math.radians(26), 0, math.radians(side * 12))))
+        # Continuous contour from inside the cuff to curled fingertips. A
+        # shared wrist ring keeps the hand closed even at full elbow flexion.
+        parts.append(loft_rings(f"Hand_{lbl}", [
+            (side * .250, -.011, .356, .013, .021),
+            (side * .255, -.009, .370, .029, .035),
+            (side * .257, -.006, .401, .035, .043),
+            (side * .252, -.004, .425, .034, .040),
+            (side * .248, -.002, .448, .027, .029),
+            (side * .245, -.002, .473, .026, .028),
+        ], segs=8, mat=mat, swatch="skin", cap_top=False))
+        parts.append(make_ellipsoid(f"Thumb_{lbl}", (side * .240, -.038, .412),
+                                    (.019, .021, .028), mat, "skin", segs=7, rings=5,
+                                    rot=(math.radians(-24), math.radians(side*15), 0)))
 
         x = side * 0.080
         parts.append(loft_rings(
@@ -469,12 +480,12 @@ def build_body(mat):
             [
                 (x, 0.002, 0.072, 0.045, 0.047),
                 (x, 0.000, 0.120, 0.050, 0.052),
-                (x, 0.002, 0.210, 0.056, 0.058),
-                (x, 0.000, 0.285, 0.059, 0.061),
-                (x, 0.000, 0.375, 0.066, 0.070),
+                (x, 0.009, 0.210, 0.060, 0.062),
+                (x, -0.007, 0.285, 0.057, 0.060),
+                (x, 0.004, 0.375, 0.071, 0.076),
                 (x, 0.000, 0.468, 0.072, 0.074),
             ],
-            segs=8, mat=mat, swatch="trousers",
+            segs=8, mat=mat, swatch="trousers", cap_bottom=False, cap_top=False,
         ))
         parts.append(loft_rings(
             f"Hem_{lbl}",
@@ -491,9 +502,13 @@ def build_body(mat):
             [(x, -0.034, 0.022, 0.057, 0.098, 1.02, 0.90), (x, -0.026, 0.054, 0.054, 0.088, 0.94, 0.88), (x, -0.006, 0.086, 0.050, 0.060, 0.86, 0.92)],
             segs=10, mat=mat, swatch="shoes",
         )
-        laces = make_box(f"Laces_{lbl}", (x, -0.054, 0.066), (0.042, 0.036, 0.011), mat, "shoe_sole", rot=(math.radians(24), 0, 0))
-        toecap = make_ellipsoid(f"Toe_{lbl}", (x, -0.108, 0.034), (0.049, 0.032, 0.022), mat, "shoe_sole", segs=8, rings=5)
-        parts.extend([sole, upper, laces, toecap])
+        parts.extend([sole, upper])
+        for i in range(2):
+            parts.append(make_box(f"Lace_{lbl}_{i}", (x, -.092 + .020*i, .066 + .010*i),
+                                  (.064, .010, .009), mat, "shoe_sole", rot=(.48, 0, 0)))
+        parts.append(make_box(f"Tab_{lbl}", (x, .051, .071), (.036, .015, .040), mat, "accent"))
+        parts.append(make_ellipsoid(f"Toe_{lbl}", (x, -.112, .033), (.050, .032, .019),
+                                    mat, "shoe_sole", segs=8, rings=5))
 
     body = join_objects("Staff_Body", parts)
     sleeves_long = join_objects("Sleeves_Long", parts_long)
@@ -515,54 +530,77 @@ def _tag_rigid_group(obj, group_name: str):
 
 
 def build_head_exposed(mat):
-    """Smooth sculpted Two Point head + ears + nose + eyes (Eyes bone) + brows + blush + smile."""
+    """Sculpted cheeks, tapered brows and an eye rig anchored on the blink line."""
     head_rings = [
-        (0.0, -0.004, 0.892, 0.060, 0.056, 1.02, 0.96),
-        (0.0, -0.012, 0.916, 0.094, 0.084, 1.06, 0.90),
-        (0.0, -0.008, 0.948, 0.126, 0.114, 1.12, 0.94),
-        (0.0, -0.003, 0.990, 0.138, 0.126, 1.10, 0.98),
-        (0.0, 0.000, 1.036, 0.135, 0.125, 1.04, 1.02),
-        (0.0, 0.006, 1.084, 0.126, 0.120, 0.96, 1.05),
-        (0.0, 0.012, 1.122, 0.102, 0.100, 0.92, 1.02),
-        (0.0, 0.014, 1.148, 0.056, 0.056, 0.94, 0.98),
+        (0.0, -0.009, 0.892, 0.056, 0.062, 1.03, 0.96),
+        (0.0, -0.017, 0.916, 0.094, 0.087, 1.08, 0.90),
+        (0.0, -0.011, 0.948, 0.126, 0.113, 1.12, 0.94),
+        (0.0, -0.004, 0.990, 0.139, 0.126, 1.10, 0.98),
+        (0.0, -0.002, 1.036, 0.135, 0.125, 1.04, 1.02),
+        (0.0, 0.003, 1.084, 0.126, 0.120, 0.96, 1.05),
+        (0.0, 0.009, 1.122, 0.102, 0.100, 0.92, 1.02),
+        (0.0, 0.012, 1.148, 0.056, 0.056, 0.94, 0.98),
     ]
-    skull = _tag_rigid_group(loft_rings("Head_Skull", head_rings, segs=14, mat=mat, swatch="skin"), "Head")
+    skull = _tag_rigid_group(loft_rings("Head_Skull", head_rings, segs=16, mat=mat, swatch="skin"), "Head")
     parts = [skull]
 
+    def surface(x, z, depth):
+        hit, _ = project_onto_mesh(skull, Vector((x, -0.40, z)), Vector((0, 1, 0)))
+        return hit + Vector((0, -depth, 0))
+
+    def attach(obj, bone="Head"):
+        parts.append(_tag_rigid_group(obj, bone))
+
+    def stroke(name, points, swatch, bone="Head"):
+        spine = [(surface(x, z, d), r, r) for x, z, d, r in points]
+        attach(loft_along_points(name, spine, 5, mat, swatch), bone)
+
+    def oval(name, x, z, rx, rz, depth, dome, swatch, bone):
+        # Contour the whites, irises and rouge to the cheek instead of
+        # floating spheres. A second ring rounds off the highlight.
+        verts = [surface(x, z, depth+dome)]
+        faces = []
+        n = 12
+        for radius in (.64, 1.0):
+            for i in range(n):
+                a = i * math.tau/n
+                dx = rx * math.cos(a) * radius
+                dz = rz * math.sin(a) * radius
+                verts.append(surface(x+dx, z+dz, depth + dome*(1-radius**2)))
+        for i in range(n):
+            a, b = 1+i, 1+(i+1)%n
+            faces += [(0, a, b), (a, a+n, b+n, b)]
+        mesh = bpy.data.meshes.new(name)
+        mesh.from_pydata(verts, [], faces)
+        piece = link_obj(bpy.data.objects.new(name, mesh))
+        attach(finalize_part(piece, mat, swatch), bone)
+
+    attach(make_ellipsoid("Nose", surface(0, 0.997, .006), (.018, .020, .016), mat, "skin", segs=9, rings=5))
     for side in (-1, 1):
-        parts.append(_tag_rigid_group(make_ellipsoid(
-            f"Ear_{side}", (side * 0.135, 0.004, 1.012), (0.023, 0.020, 0.034),
-            mat, "skin", segs=7, rings=5, rot=(0, math.radians(-side * 10), math.radians(side * 12)),
-        ), "Head"))
+        attach(make_ellipsoid("Ear", (side*.135, .001, 1.010), (.024, .021, .034),
+                              mat, "skin", segs=8, rings=5, rot=(0, math.radians(-side*10), 0)))
+        attach(make_ellipsoid("Ear_inset", (side*.147, -.012, 1.010), (.009, .005, .017),
+                              mat, "blush", segs=6, rings=4, rot=(0, 0, side*.52)))
 
-    n_hit, n_nrm = project_onto_mesh(skull, Vector((0.0, -0.40, 1.000)), Vector((0.0, 1.0, 0.0)))
-    parts.append(_tag_rigid_group(make_ellipsoid("Nose", n_hit + n_nrm * 0.010, (0.020, 0.022, 0.019), mat, "skin", segs=8, rings=5), "Head"))
+        x = side*.048
+        oval("Sclera", x, 1.032, .029, .027, .006, .006, "eye_white", "Eyes")
+        oval("Iris", x-side*.001, 1.034, .0198, .0225, .012, .004, "eye_iris", "Eyes")
+        attach(make_ellipsoid("Catchlight", surface(x-side*.001-.006, 1.043, .016),
+                              (.0058, .0034, .0058), mat, "eye_glint", segs=6, rings=4), "Eyes")
+        stroke("Lid", [(x+side*u, z, .009, r) for u, z, r in [
+            (-.022,1.050,.0013), (-.009,1.057,.0035), (.007,1.058,.004),
+            (.021,1.051,.0035), (.030,1.039,.001)]], "eye_iris", "Eyes")
+        lift = .003*side
+        stroke("Brow", [(x+side*u, z+lift, .005, r) for u, z, r in [
+            (-.023,1.074,.004), (-.009,1.080,.007), (.008,1.081,.0065),
+            (.023,1.076,.0045), (.032,1.070,.0015)]], "brow")
+        oval("Rouge", side*.080, .987, .018, .007, .0014, 0, "blush", "Head")
 
-    for side in (-1, 1):
-        ex, ez = side * 0.048, 1.032
-        ehit, enorm = project_onto_mesh(skull, Vector((ex, -0.40, ez)), Vector((0.0, 1.0, 0.0)))
-        e_rot = Vector((0, -1, 0)).rotation_difference(enorm).to_euler()
-        parts.append(_tag_rigid_group(make_ellipsoid(f"EyeW_{side}", ehit + enorm * 0.004, (0.027, 0.011, 0.032), mat, "eye_white", segs=8, rings=5, rot=e_rot), "Eyes"))
-        iris_p = ehit + enorm * 0.012 + Vector((-side * 0.002, 0, -0.002))
-        parts.append(_tag_rigid_group(make_ellipsoid(f"EyeI_{side}", iris_p, (0.018, 0.008, 0.021), mat, "eye_iris", segs=8, rings=5, rot=e_rot), "Eyes"))
-        parts.append(_tag_rigid_group(make_ellipsoid(f"EyeG_{side}", iris_p + enorm * 0.006 + Vector((-0.006, 0, 0.007)), (0.0065, 0.0045, 0.007), mat, "eye_glint", segs=6, rings=4, rot=e_rot), "Eyes"))
-
-        brow_pts = []
-        for dx, dz, rad in [(-0.020, 0.001, 0.0055), (0.0, 0.009, 0.0072), (0.020, 0.0, 0.0048)]:
-            bhit, bnorm = project_onto_mesh(skull, Vector((ex + dx * side, -0.40, 1.078 + dz)), Vector((0.0, 1.0, 0.0)))
-            brow_pts.append((bhit + bnorm * 0.008, rad))
-        parts.append(_tag_rigid_group(make_curve_mesh(f"Brow_{side}", brow_pts, mat, "brow", res_u=3, bevel_res=1), "Head"))
-
-        chit, cnorm = project_onto_mesh(skull, Vector((side * 0.078, -0.40, 0.985)), Vector((0.0, 1.0, 0.0)))
-        c_rot = Vector((0, -1, 0)).rotation_difference(cnorm).to_euler()
-        parts.append(_tag_rigid_group(make_ellipsoid(f"Blush_{side}", chit + cnorm * 0.002, (0.022, 0.005, 0.012), mat, "blush", segs=7, rings=4, rot=c_rot), "Head"))
-
-    smile_pts = []
-    for sx, sz, rad in [(-0.028, 0.963, 0.004), (-0.011, 0.953, 0.0054), (0.011, 0.953, 0.0054), (0.028, 0.963, 0.004)]:
-        shit, snorm = project_onto_mesh(skull, Vector((sx, -0.40, sz)), Vector((0.0, 1.0, 0.0)))
-        smile_pts.append((shit + snorm * 0.007, rad))
-    parts.append(_tag_rigid_group(make_curve_mesh("Smile", smile_pts, mat, "mouth", res_u=4, bevel_res=1), "Head"))
-
+    stroke("Smile", [(-.030,.965,.004,.002), (-.021,.957,.004,.0045),
+                     (-.006,.953,.004,.0048), (.009,.954,.004,.0048),
+                     (.023,.960,.004,.004), (.031,.969,.004,.002)], "mouth")
+    # Inside of the smile opens independently during the speaker's turn.
+    oval("Lips", .001, .955, .021, .010, .006, .002, "mouth", "Mouth")
     return skull, join_objects("Staff_Head_Exposed", parts)
 
 
@@ -572,43 +610,49 @@ def _add_chest_details(coat, mat, parts, with_buttons=True):
         rot = Vector((0, -1, 0)).rotation_difference(nrm).to_euler()
         return hit + nrm * proud, rot
 
-    # Inner shirt V-inset flush on front chest
-    shirt_rings = []
-    for z, rx in [(0.628, 0.032), (0.700, 0.048), (0.768, 0.054), (0.816, 0.046)]:
-        sp, _ = chest_pt(0.0, z, proud=-0.004)
-        shirt_rings.append((0.0, sp.y, z, rx, 0.018, 1.0, 0.4))
-    parts.append(loft_rings("ShirtV", shirt_rings, segs=8, mat=mat, swatch="shirt"))
+    # Tailor each strip directly to the bent chest. Each row has two
+    # edge vertices and a slightly raised fold down the centre.
+    def fold(name, rows, swatch, offset, side=1):
+        vertices, faces = [], []
+        for i, (z, left, right) in enumerate(rows):
+            for x, lift in ((left, 0), ((left + right) / 2, .003), (right, 0)):
+                hit, _ = project_onto_mesh(coat, Vector((side*x, -.4, z)), Vector((0, 1, 0)))
+                vertices.append(hit + Vector((0, -offset-lift, 0)))
+            if i:
+                for j in (0, 1):
+                    a = 3*(i-1)+j
+                    poly = (a, a+1, a+4, a+3)
+                    faces.append(poly if side == 1 else poly[::-1])
+        mesh = bpy.data.meshes.new(name)
+        mesh.from_pydata(vertices, [], faces)
+        piece = link_obj(bpy.data.objects.new(name, mesh))
+        parts.append(finalize_part(piece, mat, swatch))
 
-    # Slim tapered V-collar lapel flaps hugging the shirt V cleanly (never blocky suspenders!)
+    fold("Shirt", [(.615,-.003,.003),(.700,-.035,.035),(.722,-.041,.041),
+                   (.780,-.055,.055),(.820,-.054,.054),(.838,-.038,.038)], "shirt", .006)
     for side in (-1, 1):
-        lp_pts = []
-        for x, z, rad in [
-            (side * 0.052, 0.816, 0.012),
-            (side * 0.058, 0.760, 0.014),
-            (side * 0.032, 0.668, 0.011),
-        ]:
-            hit, nrm = project_onto_mesh(coat, Vector((x, -0.40, z)), Vector((0.0, 1.0, 0.0)))
-            lp_pts.append((hit + nrm * 0.004, rad))
-        parts.append(make_curve_mesh(f"Lapel_{side}", lp_pts, mat, "coat", res_u=3, bevel_res=1))
-
-    # Crisp flat accent tie & knot
-    tp, trot = chest_pt(0.0, 0.714, proud=0.015)
-    parts.append(make_box("TieB", tp, (0.022, 0.008, 0.118), mat, "accent", rot=trot))
-    kp, krot = chest_pt(0.0, 0.780, proud=0.016)
-    parts.append(make_box("TieK", kp, (0.024, 0.010, 0.024), mat, "accent", rot=(krot.x, math.radians(45), krot.z)))
+        fold("Lapel", [(.604,.002,.004),(.705,.031,.072),(.722,.034,.079),
+                      (.748,.041,.092),(.763,.046,.069),(.774,.048,.090),
+                      (.819,.050,.073),(.836,.033,.049)],
+             "paper_prop" if with_buttons else "trousers", .009, side)
+        fold("CollarPoint", [(.753,.037,.039),(.785,.015,.048),(.818,.007,.054),
+                             (.835,.028,.041)], "paper_prop", .014, side)
+    fold("Tie", [(.640,-.001,.001),(.665,-.018,.018),(.722,-.014,.014),
+                 (.780,-.009,.009)], "accent", .015)
+    fold("Knot", [(.768,-.009,.009),(.792,-.023,.023),(.800,-.015,.015)], "accent", .019)
 
     if with_buttons:
-        sp, srot = chest_pt(0.0, 0.530, proud=0.004)
-        parts.append(make_box("Placket", sp, (0.014, 0.008, 0.185), mat, "paper_prop", rot=srot))
+        fold("Placket", [(.427,-.006,.006),(.486,-.006,.006),(.562,-.006,.006),
+                         (.620,-.006,.006)], "shirt", .003)
         for bz in (0.482, 0.542, 0.602):
             bp, _ = chest_pt(0.0, bz, proud=0.008)
             parts.append(make_ellipsoid(f"Btn_{bz:.2f}", bp, (0.010, 0.006, 0.010), mat, "dark_metal", segs=6, rings=4))
 
-    # Left pocket + pen cap
-    pkp, pkrot = chest_pt(0.088, 0.684, proud=0.005)
-    parts.append(make_box("Pocket", pkp, (0.050, 0.011, 0.048), mat, "paper_prop", rot=pkrot))
-    trp, trrot = chest_pt(0.088, 0.708, proud=0.007)
-    parts.append(make_box("PocketTrim", trp, (0.052, 0.012, 0.010), mat, "accent", rot=trrot))
+    fold("Pocket", [(.619,.084,.085),(.633,.055,.114),(.682,.055,.114)], "paper_prop", .007)
+    for x, color, height in ((.077,"dark_metal",.045), (.095,"accent",.036)):
+        pt, rot = chest_pt(x, .683, proud=.006)
+        parts.append(make_box("Pen", pt, (.010,.008,height), mat, color, rot=rot))
+    fold("Trim", [(.670,.054,.115),(.682,.054,.115)], "accent", .014)
     # Right role ID badge
     bgp, bgrot = chest_pt(-0.088, 0.712, proud=0.006)
     parts.append(make_box("BadgeBg", bgp, (0.048, 0.010, 0.038), mat, "accent", rot=bgrot))
@@ -637,13 +681,13 @@ def build_outfits(mat):
         ((0.068, -0.012, 0.838), 0.016),
         ((0.052, -0.062, 0.820), 0.015),
     ]
-    lc_parts.append(make_curve_mesh("LC_Collar", collar_pts, mat, "coat", res_u=4, bevel_res=1))
+    lc_parts.append(make_curve_mesh("LC_Collar", collar_pts, mat, "coat", res_u=2, bevel_res=1))
     _add_chest_details(lc_coat, mat, lc_parts, with_buttons=True)
     outfit_lab = join_objects("Outfit_LabCoat", lc_parts)
 
     # 2. Campus jacket / casual sweater (trim hip length)
     cp_rings = [
-        (0.0, 0.002, 0.482, 0.156, 0.118, 1.00, 1.02),
+        (0.0, 0.002, 0.468, 0.156, 0.118, 1.00, 1.02),
         (0.0, 0.000, 0.562, 0.152, 0.114, 0.98, 1.02),
         (0.0, -0.004, 0.642, 0.158, 0.118, 1.04, 1.00),
         (0.0, -0.006, 0.722, 0.166, 0.120, 1.06, 0.98),
@@ -654,7 +698,7 @@ def build_outfits(mat):
     cp_shell = loft_rings("CP_Shell", cp_rings, segs=12, mat=mat, swatch="coat")
     cp_hem = loft_rings("CP_Hem", [(0.0, 0.002, 0.474, 0.160, 0.122), (0.0, 0.002, 0.506, 0.159, 0.121)], segs=12, mat=mat, swatch="accent")
     cp_parts = [cp_shell, cp_hem]
-    cp_parts.append(make_curve_mesh("CP_Collar", collar_pts, mat, "coat", res_u=4, bevel_res=1))
+    cp_parts.append(make_curve_mesh("CP_Collar", collar_pts, mat, "coat", res_u=2, bevel_res=1))
     _add_chest_details(cp_shell, mat, cp_parts, with_buttons=False)
     outfit_campus = join_objects("Outfit_Campus", cp_parts)
 
@@ -671,8 +715,11 @@ def build_outfits(mat):
         ],
         segs=12, mat=mat, swatch="coat",
     )
-    gmp_zip = make_box("GMP_Zip", (0.0, -0.125, 0.640), (0.015, 0.012, 0.340), mat, "dark_metal")
-    gmp_pull = make_box("GMP_Pull", (0.0, -0.132, 0.790), (0.024, 0.014, 0.030), mat, "accent")
+    gmp_zip = loft_along_points("GMP_Zip", [
+        (Vector((0,y,z)), .007,.007) for z,y in [
+            (.457,-.125),(.562,-.121),(.642,-.130),(.722,-.135),(.784,-.109),(.823,-.098)]
+    ], 6, mat, "trousers")
+    gmp_pull = make_box("GMP_Pull", (0.0, -0.121, 0.780), (0.024, 0.014, 0.035), mat, "accent", rot=(-.37,0,0))
     gmp_badge = make_box("GMP_Badge", (-0.088, -0.118, 0.715), (0.048, 0.012, 0.038), mat, "accent", rot=(0, 0, math.radians(22)))
     gmp_badge_c = make_box("GMP_BadgeC", (-0.090, -0.124, 0.715), (0.030, 0.007, 0.020), mat, "paper_prop", rot=(0, 0, math.radians(22)))
     # Sealed hood covering entire head & neck
@@ -688,22 +735,48 @@ def build_outfits(mat):
         ],
         segs=14, mat=mat, swatch="coat",
     )
-    gmp_visor = make_ellipsoid("GMP_Visor", (0.0, -0.126, 1.036), (0.112, 0.038, 0.046), mat, "dark_metal", segs=12, rings=6)
-    gmp_tint = make_ellipsoid("GMP_VisorTint", (0.0, -0.154, 1.038), (0.096, 0.014, 0.032), mat, "accent", segs=10, rings=5)
-    gmp_glint = make_box("GMP_Glint", (-0.046, -0.165, 1.048), (0.034, 0.006, 0.010), mat, "paper_prop", rot=(0, 0, math.radians(-10)))
-    gmp_resp = make_ellipsoid("GMP_Resp", (0.0, -0.126, 0.956), (0.094, 0.036, 0.042), mat, "shirt", segs=10, rings=6)
-    gmp_filter = make_box("GMP_Filter", (0.0, -0.160, 0.954), (0.068, 0.012, 0.018), mat, "paper_prop")
+    # Continuous convex visor with a raised seal and a narrow highlight.
+    def lens(name, color, width, height, offset):
+        verts, faces = [], []
+        for i in range(14):
+            a = i / 13 * math.pi
+            x = -width * math.cos(a)
+            extent = height * max(.08, math.sin(a)**.75)
+            for j in range(7):
+                z = extent * (j / 3 - 1)
+                verts.append((x, -.181 + 3.75*x*x + 5.2*z*z - offset, 1.034+z))
+                if i and j:
+                    k = len(verts)-1
+                    faces.append((k-8,k-1,k,k-7))
+        mesh = bpy.data.meshes.new(name)
+        mesh.from_pydata(verts, [], faces)
+        return finalize_part(link_obj(bpy.data.objects.new(name, mesh)), mat, color)
+    gmp_visor = lens("GMP_Visor", "dark_metal", .156, .068, 0)
+    gmp_tint = lens("GMP_Tint", "shirt", .138, .053, .003)
+    gmp_glint = loft_along_points("GMP_Glint", [
+        (Vector((x, -.188 + 3.75*x*x + 5.2*z*z, 1.034+z)), r,r)
+        for x,z,r in [(-.107,.018,.002),(-.084,.030,.005),(-.055,.035,.005),(-.034,.036,.001)]
+    ], 6, mat, "eye_glint")
+    gmp_resp = make_ellipsoid("GMP_Resp", (0, -.123, .944), (.094, .046, .050), mat, "shirt", segs=12, rings=6)
+    gmp_filter = make_box("GMP_Filter", (0, -.167, .941), (.082,.014,.028), mat, "paper_prop", bevel=.006)
+    seals = []
+    for side in (-1, 1):
+        seals.append(make_ellipsoid("GMP_Seal", (.142*side,-.067,1.034), (.021,.045,.046), mat, "accent", segs=8, rings=5))
+    seals.append(make_ellipsoid("GMP_Gasket", (0,-.092,1.034), (.149,.061,.071),
+                                mat, "dark_metal", segs=16, rings=8))
+    for z in (.936,.946):
+        seals.append(make_box("FilterSlot", (0,-.175,z), (.059,.003,.004), mat, "dark_metal"))
 
     outfit_gmp = join_objects("Outfit_GMP", [
         gmp_torso, gmp_zip, gmp_pull, gmp_badge, gmp_badge_c,
-        gmp_hood, gmp_visor, gmp_tint, gmp_glint, gmp_resp, gmp_filter,
+        gmp_hood, gmp_visor, gmp_tint, gmp_glint, gmp_resp, gmp_filter, *seals,
     ])
 
     # 4. Short-sleeve Campus Polo shirt (pairs with Forearms_Bare!)
     pl_shell = loft_rings("PL_Shell", cp_rings, segs=12, mat=mat, swatch="coat")
     pl_parts = [
         pl_shell,
-        make_curve_mesh("PL_Collar", collar_pts, mat, "shirt", res_u=4, bevel_res=1),
+        make_curve_mesh("PL_Collar", collar_pts, mat, "shirt", res_u=2, bevel_res=1),
     ]
     def _pl_pt(x, z, proud=0.005):
         hit, nrm = project_onto_mesh(pl_shell, Vector((x, -0.40, z)), Vector((0.0, 1.0, 0.0)))
@@ -724,67 +797,122 @@ def build_outfits(mat):
 
 
 def build_hairstyles(mat):
+    """Distinct crowns from above, with a curved hairline clear of the brows."""
     styles = {}
 
-    def base_cap(name, low_z=0.960, flared=False):
-        r = [
-            (0.0, 0.026, low_z, 0.162 if flared else 0.128, 0.138 if flared else 0.114, 0.62 if flared else 0.42, 1.16 if flared else 1.12),
-            (0.0, 0.020, 1.012, 0.168 if flared else 0.145, 0.150 if flared else 0.132, 0.68 if flared else 0.50, 1.16 if flared else 1.14),
-            (0.0, 0.012, 1.068, 0.162 if flared else 0.145, 0.148 if flared else 0.136, 0.78 if flared else 0.86, 1.14),
-            (0.0, 0.006, 1.116, 0.148 if flared else 0.135, 0.140 if flared else 0.128, 1.04, 1.10),
-            (0.0, 0.010, 1.156, 0.108 if flared else 0.098, 0.106 if flared else 0.096, 1.04, 1.04),
-            (0.0, 0.012, 1.170, 0.056 if flared else 0.044, 0.056 if flared else 0.044, 1.00, 1.00),
-        ]
-        return loft_rings(name, r, segs=12, mat=mat, swatch="hair")
+    def cap(name, height=1.170, width=.145, bob=False, part=0):
+        # Front-to-back angular samples keep the temples behind the frames.
+        # Sink the inner edge under the scalp, then roll out over the ear.
+        verts, faces = [], []
+        n = 16
+        for i in range(n):
+            angle = i*math.tau/n
+            u, f = math.sin(angle), math.cos(angle)
+            front = max(0, f)
+            z = 1.033 + .067*smoothstep(0, .85, front) - .067*max(0,-f)**.5
+            z += .012*front*u*u + part*.014*u*front
+            if bob:
+                z = .919 + .19*smoothstep(.22, .89, f)
+            for xrad, yrad, y, level in [
+                (.108, .092, .001, z+.007),
+                (width if bob else width-.004, .142 if bob else .127, .001, z),
+                (width*1.03, .15, .004, max(1.028, min(1.112, z+.018))),
+                (width*.943, .134, .007, 1.129),
+                (width*.67, .104, .011, height-.014),
+                (width*.29, .046, .010, height),
+            ]:
+                # The fringe follows the receding forehead.
+                inset = 1-.22*front*max(0, min(1, (level-1.042)/.061))
+                if bob and level < .94:
+                    inset *= .93
+                verts.append((u*xrad, y-f*yrad*inset, level))
+        for i in range(n):
+            a, b = 6*i, 6*((i+1)%n)
+            for k in range(5):
+                faces.append((a+k, b+k, b+k+1, a+k+1))
+        faces.append(tuple(6*i+5 for i in range(n)))
+        mesh = bpy.data.meshes.new(name)
+        mesh.from_pydata(verts, [], faces)
+        return finalize_part(link_obj(bpy.data.objects.new(name, mesh)), mat, "hair")
 
-    # 1. Quiff
+    def lock(name, pts, swatch="hair"):
+        # Tapered cross-sections give each lock a flowing crown and a tip.
+        return loft_along_points(name, [(Vector((x,y,z)), a, b) for x,y,z,a,b in pts], 7, mat, swatch)
+
     styles["quiff"] = join_objects("Hair_quiff", [
-        base_cap("HQ_Base"),
-        make_curve_mesh("HQ_Wave", [((-0.072, -0.088, 1.106), 0.036), ((-0.026, -0.114, 1.152), 0.052), ((0.034, -0.100, 1.168), 0.052), ((0.092, -0.044, 1.142), 0.038)], mat, "hair", res_u=4, bevel_res=2),
-        make_curve_mesh("HQ_Top", [((-0.052, -0.026, 1.146), 0.044), ((0.005, -0.038, 1.180), 0.050), ((0.070, -0.002, 1.162), 0.042)], mat, "hair", res_u=4, bevel_res=2),
+        cap("HQ_Base"),
+        lock("HQ_Wave", [(-.103,-.041,1.096,.013,.012),(-.082,-.079,1.118,.035,.034),
+                          (-.037,-.086,1.152,.048,.054),(.023,-.082,1.168,.052,.056),
+                          (.074,-.047,1.168,.043,.045),(.095,-.011,1.155,.027,.026),(.103,.018,1.132,.005,.006)]),
+        lock("HQ_Crest", [(-.121,-.018,1.095,.008,.012),(-.078,-.007,1.151,.032,.030),
+                           (.002,.010,1.173,.042,.044),(.057,.035,1.171,.035,.032),
+                           (.091,.086,1.115,.008,.007)]),
+        lock("HQ_Ridge", [(-.101,.045,1.113,.010,.008),(-.049,.082,1.149,.028,.032),
+                           (.021,.089,1.148,.029,.036),(.074,.118,1.076,.007,.010)]),
     ])
 
-    # 2. Bob
-    styles["bob"] = join_objects("Hair_bob", [
-        base_cap("HB_Base", low_z=0.922, flared=True),
-        make_curve_mesh("HB_Bang", [((-0.094, -0.056, 1.112), 0.036), ((-0.044, -0.106, 1.108), 0.044), ((0.024, -0.116, 1.092), 0.038), ((0.082, -0.090, 1.080), 0.026)], mat, "hair", res_u=4, bevel_res=2),
-        make_curve_mesh("HB_L", [((0.112, -0.048, 1.094), 0.034), ((0.140, -0.032, 1.028), 0.042), ((0.140, -0.026, 0.960), 0.040), ((0.120, -0.032, 0.926), 0.030)], mat, "hair", res_u=4, bevel_res=2),
-        make_curve_mesh("HB_R", [((-0.112, -0.048, 1.094), 0.034), ((-0.140, -0.032, 1.028), 0.042), ((-0.140, -0.026, 0.960), 0.040), ((-0.120, -0.032, 0.926), 0.030)], mat, "hair", res_u=4, bevel_res=2),
-    ])
+    bob = [cap("HB_Base", 1.184, .163, True)]
+    for s in (-1, 1):
+        bob.append(lock("HB_Fall", [(s*.064,-.021,1.146,.035,.023),(s*.117,-.049,1.111,.036,.038),
+                                     (s*.137,-.047,1.033,.037,.045),(s*.147,-.028,.963,.036,.049),
+                                     (s*.138,-.018,.932,.029,.042),(s*.111,-.020,.924,.006,.007)]))
+    bob.append(lock("HB_Part", [(-.070,-.004,1.162,.014,.006),(-.062,-.067,1.146,.036,.037),
+                                 (-.026,-.093,1.128,.033,.049),(.052,-.094,1.110,.030,.049),
+                                 (.114,-.065,1.070,.023,.032),(.133,-.066,1.014,.007,.006)]))
+    bob.append(lock("HB_Pin", [(-.154,-.081,1.084,.005,.003),(-.149,-.089,1.066,.007,.006),
+                                (-.141,-.092,1.040,.004,.004)], "accent"))
+    styles["bob"] = join_objects("Hair_bob", bob)
 
-    # 3. Crop
     styles["crop"] = join_objects("Hair_crop", [
-        base_cap("HC_Base", low_z=0.972),
-        make_curve_mesh("HC_Fringe", [((-0.082, -0.072, 1.108), 0.028), ((0.0, -0.112, 1.104), 0.034), ((0.082, -0.072, 1.108), 0.028)], mat, "hair", res_u=4, bevel_res=1),
+        cap("HC_Base", 1.159, .143),
+        lock("HC_Fringe", [(-.103,-.055,1.084,.008,.006),(-.063,-.093,1.108,.019,.027),
+                            (-.014,-.102,1.112,.022,.031),(.058,-.084,1.109,.021,.029),
+                            (.093,-.061,1.083,.005,.004)]),
+        lock("HC_Tuft", [(-.075,-.028,1.133,.008,.009),(-.023,-.057,1.148,.019,.023),
+                          (.018,-.083,1.138,.018,.026),(.050,-.109,1.114,.002,.003)]),
     ])
 
-    # 4. Sweep
     styles["sweep"] = join_objects("Hair_sweep", [
-        base_cap("HS_Base", low_z=0.962),
-        make_curve_mesh("HS_Side", [((-0.092, -0.056, 1.116), 0.034), ((-0.020, -0.112, 1.132), 0.046), ((0.076, -0.082, 1.102), 0.038), ((0.122, -0.024, 1.058), 0.028)], mat, "hair", res_u=4, bevel_res=2),
+        cap("HS_Base", 1.171, .148, part=-1),
+        lock("HS_Part", [(-.092,.056,1.126,.013,.010),(-.081,-.006,1.153,.029,.040),
+                         (-.033,-.071,1.139,.045,.045),(.035,-.099,1.128,.042,.046),
+                         (.090,-.093,1.101,.036,.041),(.120,-.067,1.058,.026,.030),
+                         (.140,-.028,1.020,.005,.004)]),
+        lock("HS_Back", [(-.075,.062,1.131,.010,.010),(-.042,.022,1.164,.030,.031),
+                         (.043,-.004,1.157,.041,.046),(.111,-.034,1.107,.023,.022),
+                         (.129,-.018,1.061,.006,.005)]),
+        lock("HS_Short", [(-.064,-.052,1.154,.006,.005),(-.090,-.074,1.120,.031,.038),
+                          (-.130,-.029,1.081,.018,.022),(-.130,.008,1.036,.003,.004)]),
     ])
 
-    # 5. Curls
-    curl_parts = [base_cap("HCU_Base", low_z=0.962)]
-    for cx, cy, cz, rad in [
-        (-0.082, -0.068, 1.124, 0.052), (-0.012, -0.090, 1.150, 0.058), (0.064, -0.072, 1.136, 0.054),
-        (-0.118, 0.010, 1.110, 0.052), (0.118, 0.010, 1.110, 0.052), (0.0, 0.060, 1.156, 0.062),
+    curls = [cap("HCU_Base", 1.178, .154)]
+    for x, y, z, r in [
+        (-.099,-.064,1.114,.054),(-.038,-.092,1.144,.058),(.039,-.094,1.134,.057),
+        (.110,-.063,1.106,.054),(-.122,.023,1.102,.058),(.123,.025,1.113,.056),
+        (-.072,.093,1.133,.067),(.072,.093,1.130,.066),(-.013,.002,1.161,.067),
+        (0,.122,1.105,.056),(.109,.095,1.064,.051),(-.117,.085,1.066,.052),
     ]:
-        curl_parts.append(make_ellipsoid("HCU_Puff", (cx, cy, cz), (rad, rad * 0.92, rad * 0.86), mat, "hair", segs=8, rings=5))
-    styles["curls"] = join_objects("Hair_curls", curl_parts)
+        curls.append(make_ellipsoid("HCU_Curl", (x,y,z), (r,r*.94,r*.85), mat, "hair", segs=6 if r < .055 else 7, rings=5))
+    styles["curls"] = join_objects("Hair_curls", curls)
 
-    # 6. Bun
     styles["bun"] = join_objects("Hair_bun", [
-        base_cap("HBU_Base", low_z=0.966),
-        make_ellipsoid("HBU_Knot", (0.0, 0.146, 1.092), (0.062, 0.058, 0.058), mat, "hair", segs=9, rings=6),
+        cap("HBU_Base"),
+        make_ellipsoid("HBU_Band", (0,.103,1.140), (.078,.051,.042), mat, "accent", segs=8, rings=4, rot=(.72,0,0)),
+        make_ellipsoid("HBU_Knot", (0,.131,1.178), (.080,.074,.061), mat, "hair", segs=10, rings=6),
+        lock("HBU_Wrap", [(-.050,.145,1.130,.014,.008),(-.071,.124,1.182,.016,.028),
+                          (-.038,.108,1.214,.025,.032),(.016,.099,1.215,.024,.030),
+                          (.051,.086,1.174,.010,.012)]),
     ])
 
-    # 7. Ponytail
     styles["ponytail"] = join_objects("Hair_ponytail", [
-        base_cap("HP_Base", low_z=0.966),
-        make_curve_mesh("HP_Tail", [((0.0, 0.132, 1.078), 0.042), ((0.0, 0.172, 1.008), 0.048), ((0.0, 0.168, 0.916), 0.036), ((0.0, 0.152, 0.870), 0.018)], mat, "hair", res_u=4, bevel_res=2),
+        cap("HP_Base", 1.176),
+        lock("HP_Band", [(0,.113,1.117,.039,.037),(0,.148,1.121,.056,.049),
+                         (0,.162,1.125,.050,.041)], "accent"),
+        lock("HP_Tail", [(0,.157,1.124,.043,.044),(-.011,.189,1.132,.056,.062),
+                         (-.026,.218,1.088,.062,.060),(-.025,.226,1.027,.058,.046),
+                         (-.010,.211,.957,.043,.039),(.015,.212,.903,.029,.024),
+                         (.045,.232,.879,.006,.006)]),
     ])
-
     return styles
 
 
@@ -864,7 +992,7 @@ def build_surgical_mask(skull, mat):
         for x in (-0.082, -0.052, -0.022, 0.0, 0.022, 0.052, 0.082):
             p, _ = mask_point(x, z_norm, extra=extra)
             pts.append((p, rad))
-        parts.append(make_curve_mesh(name, pts, mat, "paper_prop", res_u=3, bevel_res=1))
+        parts.append(make_curve_mesh(name, pts, mat, "paper_prop", res_u=2, bevel_res=0))
 
     # Left & right thin elastic ear loops tucked around ears!
     for side in (-1, 1):
@@ -882,7 +1010,7 @@ def build_surgical_mask(skull, mat):
             ((side * 0.118, -0.052, 0.960), 0.0028),
             (bot_p, 0.0028),
         ]
-        parts.append(make_curve_mesh(f"Mask_Loop_{side}", loop_pts, mat, "paper_prop", res_u=2, bevel_res=1))
+        parts.append(make_curve_mesh(f"Mask_Loop_{side}", loop_pts, mat, "paper_prop", res_u=2, bevel_res=0))
 
     return join_objects("Acc_LabMask", parts)
 
@@ -890,25 +1018,42 @@ def build_surgical_mask(skull, mat):
 def build_accessories_and_props(skull, mat):
     acc_lab_mask = build_surgical_mask(skull, mat)
 
-    # Sleek rounded-square glasses (ultra-lean bevel_res=1)
+    # Sleek rounded-square glasses (rounded path with four-sided wire)
     g_parts = []
     ehit, _ = project_onto_mesh(skull, Vector((0.048, -0.40, 1.032)), Vector((0.0, 1.0, 0.0)))
-    fy = ehit.y - 0.018
+    fy = ehit.y - 0.024
     for side in (-1, 1):
         cx, cz = side * 0.049, 1.032
         ring_pts = []
-        rx, rz = 0.038, 0.032
+        rx, rz = 0.042, 0.036
         for i in range(6):
             a = (i / 6.0) * math.tau
             ca, sa = math.cos(a), math.sin(a)
             ring_pts.append(((cx + math.copysign(abs(ca) ** 0.78, ca) * rx, fy, cz + math.copysign(abs(sa) ** 0.78, sa) * rz), 0.005))
-        g_parts.append(make_curve_mesh(f"GRim_{side}", ring_pts, mat, "dark_metal", res_u=3, bevel_res=1, cyclic=True))
-        g_parts.append(make_curve_mesh(f"GArm_{side}", [((cx + side * rx, fy, cz + 0.007), 0.004), ((side * 0.132, 0.008, cz - 0.002), 0.004)], mat, "dark_metal", res_u=2, bevel_res=1))
-    g_parts.append(make_curve_mesh("GBridge", [((-0.013, fy, 1.036), 0.0045), ((0.013, fy, 1.036), 0.0045)], mat, "dark_metal", res_u=2, bevel_res=1))
+        g_parts.append(make_curve_mesh(f"GRim_{side}", ring_pts, mat, "dark_metal", res_u=3, bevel_res=0, cyclic=True))
+        g_parts.append(make_curve_mesh(f"GArm_{side}", [((cx + side * rx, fy, cz + 0.015), 0.004), ((side * 0.141, 0.008, cz - 0.004), 0.004)], mat, "dark_metal", res_u=2, bevel_res=0))
+    g_parts.append(make_curve_mesh("GBridge", [((-0.013, fy, 1.036), 0.0045), ((0.013, fy, 1.036), 0.0045)], mat, "dark_metal", res_u=2, bevel_res=0))
     acc_glasses = join_objects("Acc_Glasses", g_parts)
 
-    # Stylized cartoon beard
-    acc_beard = make_ellipsoid("Acc_Beard", (0.0, -0.072, 0.928), (0.088, 0.056, 0.038), mat, "hair", segs=9, rings=5)
+    # Shape follows the cheek and jaw, receding below the smile.
+    beard_vertices, beard_faces = [], []
+    for i in range(17):
+        angle = (i - 8) * .181
+        side = abs(math.sin(angle))
+        ray = Vector((math.sin(angle), -math.cos(angle), 0))
+        bottom = .878 + .024*side**2
+        top = .933 + .075*side**4
+        for j, (u, depth) in enumerate(((0,-.009),(.25,.008),(.58,.011),(.90,.008),(1,.003))):
+            z = bottom + u * (top-bottom)
+            pt, _ = project_onto_mesh(skull, ray*.4 + Vector((0,0,max(.893,z))), -ray)
+            pt.z = z
+            beard_vertices.append(pt + ray * depth)
+            if i and j:
+                k = len(beard_vertices)-1
+                beard_faces.append((k-6,k-1,k,k-5))
+    mesh = bpy.data.meshes.new("Beard")
+    mesh.from_pydata(beard_vertices, [], beard_faces)
+    acc_beard = finalize_part(link_obj(bpy.data.objects.new("Acc_Beard", mesh)), mat, "hair")
 
     # Qualification enamel diamond badge on left chest
     acc_badge = join_objects("Acc_Badge", [
@@ -933,15 +1078,15 @@ def build_accessories_and_props(skull, mat):
 
     # Compact briefcase in Hand.L
     prop_briefcase = join_objects("Prop_Briefcase", [
-        make_box("BC_Body", (0.260, -0.006, 0.312), (0.064, 0.148, 0.114), mat, "dark_metal"),
-        make_box("BC_Band", (0.260, -0.006, 0.340), (0.068, 0.152, 0.022), mat, "accent"),
+        make_box("BC_Body", (0.260, -0.006, 0.312), (0.074, 0.193, 0.129), mat, "dark_metal", bevel=.012),
+        make_box("BC_Band", (0.260, -0.006, 0.340), (0.078, 0.197, 0.016), mat, "accent", bevel=.005),
         make_box("BC_Handle", (0.260, -0.006, 0.376), (0.016, 0.064, 0.018), mat, "shoes"),
     ])
 
     # Compact technician repair kit in Hand.R
     prop_repair = join_objects("Prop_RepairKit", [
-        make_box("RK_Body", (-0.260, -0.006, 0.312), (0.078, 0.158, 0.104), mat, "dark_metal"),
-        make_box("RK_Lid", (-0.260, -0.006, 0.346), (0.082, 0.164, 0.042), mat, "accent"),
+        make_box("RK_Body", (-0.260, -0.006, 0.312), (0.078, 0.170, 0.104), mat, "dark_metal", bevel=.008),
+        make_box("RK_Lid", (-0.260, -0.006, 0.346), (0.082, 0.175, 0.042), mat, "accent", bevel=.007),
         make_box("RK_Handle", (-0.260, -0.006, 0.374), (0.018, 0.070, 0.018), mat, "dark_metal"),
     ])
 
@@ -957,7 +1102,7 @@ def build_accessories_and_props(skull, mat):
 
 
 # ---------------------------------------------------------------------------
-# Armature (20 bones) & Analytical Skinning
+# Armature (22 bones) & Analytical Skinning
 # ---------------------------------------------------------------------------
 
 def build_armature():
@@ -984,6 +1129,7 @@ def build_armature():
     add_bone("Neck", (0, 0, 0.84), (0, 0, 0.90), "Chest", True)
     add_bone("Head", (0, 0, 0.90), (0, 0, 1.15), "Neck", True)
     # Eyes bone anchored at eye midline so runtime scale.y drives crisp eye blinking
+    add_bone("Mouth", (0, -.139, .955), (0, -.139, .973), "Head", False)
     add_bone("Eyes", (0, -0.126, 1.032), (0, -0.126, 1.062), "Head", False)
 
     for side in (-1, 1):
@@ -1028,7 +1174,7 @@ def skin_all(arm_obj, body, sleeves_long, forearms_bare, head_exposed, outfits, 
                 return {"Chest": 1.0}
             t = smoothstep(0.830, 0.885, p.z)
             return {"Chest": 1.0 - t, "Neck": t}
-        arm_x_min = 0.122 if p.z >= 0.70 else 0.172
+        arm_x_min = 0.06 if p.z >= 0.54 else 0.172
         if abs(p.x) >= arm_x_min and p.z >= 0.34:
             return w_arm(p)
         if p.z > 0.448:
@@ -1074,7 +1220,7 @@ def skin_all(arm_obj, body, sleeves_long, forearms_bare, head_exposed, outfits, 
     for o in outfits.values():
         add_weights_by_fn(o, arm_obj, w_torso)
 
-    # Preserve pre-tagged "Eyes" / "Head" groups on Staff_Head_Exposed!
+    # Preserve pre-tagged "Mouth" / "Eyes" / "Head" groups on Staff_Head_Exposed!
     hmod = head_exposed.modifiers.new("Armature", "ARMATURE")
     hmod.object = arm_obj
     head_exposed.parent = arm_obj
@@ -1214,99 +1360,140 @@ def build_and_verify_animations(arm_obj, body_obj, outfit_lab, prop_clipboard):
 
     # 1. Idle (gentle breathing & cheerful look)
     def anim_idle(rot, loc, end):
-        for f, zb, sw, hy, cp, asw in [
-            (1,  0.000,  0.000,  0.0, 0.0,  0.0),
-            (15, 0.006,  0.006,  6.0, 2.0,  2.5),
-            (29, 0.000,  0.000,  0.0, 0.0,  0.0),
-            (43, 0.006, -0.006, -6.0, 2.0, -2.5),
-            (57, 0.000,  0.000,  0.0, 0.0,  0.0),
+        # One unhurried breath and an asynchronous glance. The head leads,
+        # the jacket follows, then the gaze settles back before the next loop.
+        for f, breath, turn, gaze, roll, nod in [
+            (1,  0.0, 0.0,   0.0,  0.0, -2.0),
+            (10, 0.8, 0.8,   2.0, -0.5, -3.0),
+            (16, 1.0, 1.2,  13.0, -2.0, -4.5),
+            (24, 0.7, 4.0,  11.0, -2.5, -1.5),
+            (30, 0.4, 3.2,   9.0, -1.8,  1.0),
+            (38, 0.1, 1.0,  -3.5,  1.8,  0.0),
+            (47, 0.0, 0.0,  -2.0,  0.5, -1.0),
+            (end,0.0, 0.0,   0.0,  0.0, -2.0),
         ]:
-            loc("Hips", f, sw, 0.0, zb)
-            rot("Hips", f, 0.0, sw * 140.0, 0.0)
-            rot("Spine", f, cp * 0.5, -sw * 110.0, 0.0)
-            rot("Chest", f, cp, 0.0, hy * 0.25)
-            rot("Head", f, -cp * 0.4, 0.0, hy)
-            rot("UpperArm.L", f, -4.0 + asw, 12.0, 0.0)
-            rot("Forearm.L", f, -16.0, 2.0, 0.0)
-            rot("UpperArm.R", f, -4.0 - asw, -12.0, 0.0)
-            rot("Forearm.R", f, -16.0, -2.0, 0.0)
-            rot("Thigh.L", f, -1.0, 0.0, 2.0)
-            rot("Shin.L", f, 2.0, 0.0, 0.0)
-            rot("Thigh.R", f, -1.0, 0.0, -2.0)
-            rot("Shin.R", f, 2.0, 0.0, 0.0)
+            loc("Hips", f)
+            rot("Hips", f)
+            rot("Spine", f, 1.5 - breath, roll * .6, turn * .35)
+            rot("Chest", f, -.5 - 1.5 * breath, roll * .2, turn * .65)
+            rot("Head", f, nod + breath, roll, gaze)
+            for label, side in (("L", 1), ("R", -1)):
+                rot("UpperArm." + label, f, -2 + side * turn, side * (8 - breath), 0)
+                rot("Forearm." + label, f, -17 - 4 * side - 3 * breath)
+                rot("Thigh." + label, f, -2)
+                rot("Shin." + label, f, 4)
+                rot("Foot." + label, f, -2)
 
-    # 2. Walk (jaunty compact stride strictly inside clearance envelope)
+    # 2. In-place walk. A cycle travels 0.48 scene units before body scaling.
     def anim_walk(rot, loc, end):
-        frames = [
-            (1,  -0.014,  6.0, -22.0,  8.0, 10.0,  16.0, 20.0,  8.0,  18.0, -24.0, -20.0, -20.0, 4.0),
-            (6,   0.014,  0.0,  -3.0, 12.0,  0.0,  -6.0, 38.0, 14.0,   0.0, -26.0,   0.0, -26.0, 2.5),
-            (11, -0.014, -6.0,  16.0, 20.0,  8.0, -22.0,  8.0, 10.0, -20.0, -20.0,  18.0, -24.0, 4.0),
-            (16,  0.014,  0.0,  -6.0, 38.0, 14.0,  -3.0, 12.0,  0.0,   0.0, -26.0,   0.0, -26.0, 2.5),
-            (21, -0.014,  6.0, -22.0,  8.0, 10.0,  16.0, 20.0,  8.0,  18.0, -24.0, -20.0, -20.0, 4.0),
-        ]
-        for (f, hz, hyaw, tl, sl, fl, tr, sr, fr, al, f_l, ar, f_r, cp) in frames:
-            loc("Hips", f, 0.0, 0.0, hz)
-            rot("Hips", f, 1.5, hyaw * 0.3, hyaw)
-            rot("Spine", f, cp * 0.4, -hyaw * 0.2, -hyaw * 0.5)
-            rot("Chest", f, cp * 0.6, 0.0, -hyaw * 0.5)
-            rot("Head", f, -cp * 0.5, 0.0, hyaw * 0.2)
-            rot("Thigh.L", f, tl, 0.0, 0.0)
-            rot("Shin.L", f, sl, 0.0, 0.0)
-            rot("Foot.L", f, fl, 0.0, 0.0)
-            rot("Thigh.R", f, tr, 0.0, 0.0)
-            rot("Shin.R", f, sr, 0.0, 0.0)
-            rot("Foot.R", f, fr, 0.0, 0.0)
-            rot("UpperArm.L", f, al, 12.0, 0.0)
-            rot("Forearm.L", f, f_l, 0.0, 0.0)
-            rot("UpperArm.R", f, ar, -12.0, 0.0)
-            rot("Forearm.R", f, f_r, 0.0, 0.0)
+        # Solve the thigh and shin against an ankle target every baked frame.
+        # The stance shoe travels back at constant speed and stays level even
+        # while the hips rise and shift over the supporting leg.
+        thigh, shin = .177, .201
+        half_step = .120
+        for f in range(1, end + 1):
+            t = (f - 1) / (end - 1)
+            phase = math.tau * t
+            shift = .012 * math.sin(phase)
+            bounce = -.015 - .008 * math.cos(2 * phase)
+            loc("Hips", f, shift, 0, bounce)
+            rot("Hips", f)
+            rot("Spine", f, 2.2, -1.6 * math.sin(phase), 2.1 * math.cos(phase))
+            rot("Chest", f, 1.6 + .8 * math.sin(2 * phase), 0, 3.8 * math.cos(phase))
+            rot("Head", f, -3.2 + 1.3 * math.sin(2 * phase - .4), math.sin(phase), -4.6 * math.cos(phase))
+            for label, side in (("L", 1), ("R", -1)):
+                step = (t + (.5 if side < 0 else 0)) % 1
+                u = 2 * step
+                if u <= 1:
+                    y = half_step * (2 * u - 1)
+                    lift, pitch = 0, 0
+                else:
+                    # Lift the heel first, then bring the toes up for landing.
+                    u -= 1
+                    arch = math.sin(math.pi * u)
+                    y = half_step * (1 - 2 * smoothstep(0, 1, u))
+                    lift = .054 * arch * (1 + .21 * math.cos(math.pi * u))
+                    pitch = math.radians(arch * (4 + 19 * math.cos(math.pi * u)))
+                # Hip and ankle rest heights, plus .002 ground clearance.
+                drop = .462 + bounce - (.086 + lift)
+                vertical = math.hypot(drop, shift)
+                reach = math.hypot(y, vertical)
+                bend = math.acos((reach * reach - thigh * thigh - shin * shin) / (2 * thigh * shin))
+                hip = math.atan2(y, vertical) - math.atan2(shin * math.sin(bend), thigh + shin * math.cos(bend))
+                roll = math.atan2(shift, drop)
+                rot("Thigh." + label, f, math.degrees(hip), math.degrees(roll))
+                rot("Shin." + label, f, math.degrees(bend))
+                calf = Euler((hip + bend, roll, 0), "XYZ").to_matrix()
+                foot = calf.transposed() @ Matrix.Rotation(pitch, 3, "X")
+                rot("Foot." + label, f, *map(math.degrees, foot.to_euler("XYZ")))
 
-    # 3. Work (elevated compact bench interaction — hands stay inside clearance envelope!)
+                # Opposite arm leads the contacting shoe. Forearm follows
+                # slightly later and flexes more on the forward swing.
+                swing = side * math.cos(phase - .18)
+                rot("UpperArm." + label, f, 4 + 19 * swing, side * 6)
+                rot("Forearm." + label, f, -20 + 6 * side * math.cos(phase - .52))
+                # Let the wrist settle under the weight of carried props.
+                rot("Hand." + label, f, 10 - 16 * swing)
+
+    # 3. Work. Steady the instrument with the left, tap twice with the
+    # right, then check the display. Pauses separate the contact beats.
     def anim_work(rot, loc, end):
-        for f, al, fl, ar, fr, hyaw, hp in [
-            (1,   0.0, -106.0,  2.0, -110.0,  0.0, 6.0),
-            (13, -4.0, -112.0, -2.0, -100.0,  4.0, 8.0),
-            (25,  2.0, -100.0, -6.0, -114.0, -4.0, 6.0),
-            (37, -3.0, -110.0,  0.0, -104.0,  3.0, 7.0),
-            (49,  0.0, -106.0,  2.0, -110.0,  0.0, 6.0),
+        for f, left, right, lean, gaze, nod in [
+            (1,  -108, -120, 0,    1,  5),
+            (7,  -110, -124, 1,   -5, 10),
+            (12, -112, -107, 3,   -7, 12),
+            (16, -113, -115, 3,   -7, 11),
+            (20, -113, -107, 3,   -7, 12),
+            (28, -119, -119, 1,    2,  5),
+            (35, -112, -122, 0,    7, -1),
+            (41, -108, -120, 0,    6,  0),
+            (end,-108, -120, 0,    1,  5),
         ]:
-            loc("Hips", f, 0.0, 0.0, 0.0)
-            rot("Spine", f, 1.0, 0.0, hyaw * 0.2)
-            rot("Chest", f, 1.5, 0.0, hyaw * 0.2)
-            rot("Head", f, hp, 0.0, hyaw)
-            rot("UpperArm.L", f, al, 14.0, -6.0)
-            rot("Forearm.L", f, fl, 0.0, 0.0)
-            rot("UpperArm.R", f, ar, -14.0, 6.0)
-            rot("Forearm.R", f, fr, 0.0, 0.0)
-            rot("Thigh.L", f, -2.0, 0.0, 2.0)
-            rot("Shin.L", f, 3.0, 0.0, 0.0)
-            rot("Thigh.R", f, -2.0, 0.0, -2.0)
-            rot("Shin.R", f, 3.0, 0.0, 0.0)
+            loc("Hips", f)
+            rot("Hips", f)
+            rot("Spine", f, 1 + .5 * lean, -.3 * lean)
+            rot("Chest", f, 1.5 + .4 * lean, 0, .35 * gaze)
+            rot("Head", f, nod, -.5 * lean, gaze)
+            rot("UpperArm.L", f, 4, 12, -8)
+            rot("Forearm.L", f, left)
+            rot("UpperArm.R", f, 3 - 1.6 * lean, -12, 12)
+            rot("Forearm.R", f, right)
+            rot("Hand.L", f)
+            rot("Hand.R", f, lean * 1.8)
+            for label in ("L", "R"):
+                rot("Thigh." + label, f, -2)
+                rot("Shin." + label, f, 4)
+                rot("Foot." + label, f, -2)
 
-    # 4. Work_Inspect (clipboard raised near chest, right hand gesturing/checking!)
+    # 4. Inspect. The eye follows the raised clipboard, a gesture with
+    # the free hand, then a look up and an acknowledging nod.
     def anim_inspect(rot, loc, end):
-        for f, r_arm, r_fore, hyaw, hp in [
-            (1,   0.0, -108.0,  5.0, 8.0),
-            (13, -5.0, -116.0,  8.0, 10.0),
-            (25,  2.0, -100.0,  3.0, 6.0),
-            (37, -4.0, -114.0,  7.0, 9.0),
-            (49,  0.0, -108.0,  5.0, 8.0),
+        for f, left, right, gesture, turn, gaze, nod in [
+            (1,   -94, -105,  0, 2,  4,  4),
+            (9,   -99, -110,  2, 5, 12, 11),
+            (16,  -96, -109,  8, 6, 11, 12),
+            (21,  -95,  -90, 13, 6, 10, 13),
+            (26,  -96, -105,  9, 6,  9, 12),
+            (33,  -95, -110,  2, 3, -6, -3),
+            (39,  -94, -104,  0, 1, -6,  5),
+            (44,  -94, -104,  0, 1, -4, -1),
+            (end, -94, -105,  0, 2,  4,  4),
         ]:
-            loc("Hips", f, 0.0, 0.0, 0.0)
-            rot("Spine", f, 1.0, 0.0, 0.0)
-            rot("Chest", f, 1.5, 0.0, 4.0)
-            rot("Head", f, hp, 0.0, hyaw)
-            rot("UpperArm.L", f, 2.0, 14.0, -10.0)
-            rot("Forearm.L", f, -108.0, 0.0, 0.0)
-            rot("UpperArm.R", f, r_arm, -14.0, 8.0)
-            rot("Forearm.R", f, r_fore, 0.0, 0.0)
-            rot("Hips", f, 0.0, 0.0, 0.0)
-            rot("Thigh.L", f, -1.0, 0.0, 2.0)
-            rot("Shin.L", f, 2.0, 0.0, 0.0)
-            rot("Foot.L", f, 0.0, 0.0, 0.0)
-            rot("Thigh.R", f, -1.0, 0.0, -2.0)
-            rot("Shin.R", f, 2.0, 0.0, 0.0)
-            rot("Foot.R", f, 0.0, 0.0, 0.0)
+            loc("Hips", f)
+            rot("Hips", f)
+            rot("Spine", f, 1, 1, turn * .3)
+            rot("Chest", f, 1.5, .5, turn * .7)
+            rot("Head", f, nod, .27 * gaze, gaze)
+            rot("UpperArm.L", f, -13 - 2 * turn, 7, -25 - turn)
+            rot("Forearm.L", f, left, 0, -21)
+            rot("Hand.L", f, 2, -5, -6)
+            rot("Hand.R", f)
+            rot("UpperArm.R", f, 6 - gesture * 2.2, -11 + .3 * gesture, 9 + gesture * 2.35)
+            rot("Forearm.R", f, right, 0, gesture * 1.7)
+            for label in ("L", "R"):
+                rot("Thigh." + label, f, -2)
+                rot("Shin." + label, f, 4)
+                rot("Foot." + label, f, -2)
 
     # 5. Sit (matches WELFARE_SEAT_TOP * SCALE = 0.262m with soles flat at Z=+0.002m!)
     def anim_sit(rot, loc, end):
@@ -1358,30 +1545,34 @@ def build_and_verify_animations(arm_obj, body_obj, outfit_lab, prop_clipboard):
             rot("UpperArm.R", f, 2.0, -14.0, 6.0)
             rot("Forearm.R", f, r_f, 0.0, 0.0)
 
-    # 7. Talk (warm conversational gestures)
+    # 7. Talk. One open gesture, a shorter beat and a listening nod.
     def anim_talk(rot, loc, end):
-        for f, al, fl, ar, fr, hyaw, tilt in [
-            (1,   2.0,  -98.0,  2.0,  -94.0,  0.0,  0.0),
-            (13, -2.0, -110.0,  2.0,  -98.0,  6.0,  3.0),
-            (25,  2.0,  -92.0, -2.0, -108.0, -5.0, -2.0),
-            (37,  0.0, -104.0,  2.0,  -96.0,  5.0,  2.0),
-            (49,  2.0,  -98.0,  2.0,  -94.0,  0.0,  0.0),
+        for f, left, right, reach, turn, tilt, nod in [
+            (1,  -25,  -40,  1,  0,  1,  0),
+            (7,  -24,  -57,  2, -3,  3, -5),
+            (13, -31, -108,  5,  3,  1, -3),
+            (18, -36,  -92,  7,  5,  0,  3),
+            (23, -40, -110,  5,  3, -2, -3),
+            (29, -46,  -76,  3, -2, -3, -1),
+            (34, -42,  -52,  1, -3, -2, -3),
+            (39, -33,  -42,  0, -1, -1,  6),
+            (44, -26,  -40,  0,  0,  1, -1),
+            (end,-25,  -40,  1,  0,  1,  0),
         ]:
-            loc("Hips", f, 0.0, 0.0, 0.0)
-            rot("Hips", f, 0.0, 0.0, 0.0)
-            rot("Spine", f, 1.0, 0.0, 0.0)
-            rot("Chest", f, 1.5, 0.0, hyaw * 0.35)
-            rot("Head", f, 0.0, tilt, hyaw)
-            rot("UpperArm.L", f, al, 14.0, -6.0)
-            rot("Forearm.L", f, fl, 0.0, 0.0)
-            rot("UpperArm.R", f, ar, -14.0, 6.0)
-            rot("Forearm.R", f, fr, 0.0, 0.0)
-            rot("Thigh.L", f, -1.0, 0.0, 2.0)
-            rot("Shin.L", f, 2.0, 0.0, 0.0)
-            rot("Foot.L", f, 0.0, 0.0, 0.0)
-            rot("Thigh.R", f, -1.0, 0.0, -2.0)
-            rot("Shin.R", f, 2.0, 0.0, 0.0)
-            rot("Foot.R", f, 0.0, 0.0, 0.0)
+            loc("Hips", f)
+            rot("Hips", f)
+            rot("Spine", f, 1 + .25 * nod, .5 * tilt, .4 * turn)
+            rot("Chest", f, .5, 0, .6 * turn)
+            rot("Head", f, nod, tilt, -1.4 * turn)
+            rot("UpperArm.L", f, -3 + .6 * turn, 10, -5)
+            rot("Forearm.L", f, left)
+            rot("UpperArm.R", f, 2 - reach, -10 - .3 * reach, 8 + turn)
+            rot("Forearm.R", f, right, 0, reach)
+            rot("Hand.R", f, .5 * reach, reach, -reach)
+            for label in ("L", "R"):
+                rot("Thigh." + label, f, -2)
+                rot("Shin." + label, f, 4)
+                rot("Foot." + label, f, -2)
 
     # 8. Tired (gentle low-energy slump & slow breath)
     def anim_tired(rot, loc, end):
@@ -1455,6 +1646,42 @@ def build_and_verify_animations(arm_obj, body_obj, outfit_lab, prop_clipboard):
             rot("Shin.R", f, 6.0 if zb > 0.01 else 2.0, 0.0, 0.0)
             rot("Foot.R", f, 0.0, 0.0, 0.0)
 
+    def anim_wave(rot, loc, end):
+        # A compact greeting: lift at the elbow, turn at the wrist, return.
+        # Forearm reaches the vertical once the hand has cleared the waist.
+        for f, up, wrist, nod in [
+            (1, 0, 0, 0), (6, .61, -4, 5), (10, 1, -14, -3),
+            (14, 1, 12, -4), (19, .98, -10, -2), (23, .95, 10, 1),
+            (28, .52, 4, 4), (end, 0, 0, 0),
+        ]:
+            loc("Hips", f)
+            rot("Chest", f, 1-nod*.22, -up*2, up*3)
+            rot("Head", f, nod, up*4, -up*3)
+            rot("UpperArm.L", f, -2, 8)
+            rot("Forearm.L", f, -21)
+            rot("UpperArm.R", f, -2 - up*15, -8 + up*41, up*9)
+            rot("Forearm.R", f, -16 - up*124, wrist*.65, up*8)
+            rot("Hand.R", f, -up*10, wrist, up*19)
+            for label in ("L", "R"):
+                rot("Thigh." + label, f, -2)
+                rot("Shin." + label, f, 4)
+                rot("Foot." + label, f, -2)
+
+    def anim_listen(rot, loc, end):
+        # Avoid mirroring the speaker. One attentive nod and a smaller echo.
+        for f, nod, tilt in [(1,0,0), (8,-3,3), (14,9,3), (19,0,2),
+                            (23,4,1), (28,-2,0), (end,0,0)]:
+            loc("Hips", f)
+            rot("Spine", f, 1+nod*.16, tilt*.25)
+            rot("Chest", f, .6, 0, tilt*.5)
+            rot("Head", f, nod, tilt, -tilt*.6)
+            for label, side in (("L", 1), ("R", -1)):
+                rot("UpperArm."+label, f, -2, side*8)
+                rot("Forearm."+label, f, -18 - 2*side - .4*nod)
+                rot("Thigh."+label, f, -2)
+                rot("Shin."+label, f, 4)
+                rot("Foot."+label, f, -2)
+
     make_clip("Idle", 57, anim_idle)
     make_clip("Walk", 21, anim_walk)
     make_clip("Work", 49, anim_work, is_work=True)
@@ -1462,6 +1689,8 @@ def build_and_verify_animations(arm_obj, body_obj, outfit_lab, prop_clipboard):
     make_clip("Sit", 57, anim_sit, is_sit=True)
     make_clip("Sit_Work", 49, anim_sit_work, is_sit=True, is_work=True)
     make_clip("Talk", 49, anim_talk)
+    make_clip("Wave", 33, anim_wave)
+    make_clip("Listen", 37, anim_listen)
     make_clip("Tired", 57, anim_tired)
     make_clip("Stretch", 57, anim_stretch)
     make_clip("Celebrate", 37, anim_celebrate)
@@ -1517,6 +1746,8 @@ def main():
         export_apply=False,
         export_skins=True,
         export_animations=True,
+        export_optimize_animation_keep_anim_armature=False,
+        export_anim_slide_to_zero=True,  # no held frame at the start of looping actions
         export_nla_strips=True,
         export_def_bones=True,
         export_materials="EXPORT",

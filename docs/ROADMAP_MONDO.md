@@ -149,7 +149,56 @@ La panoramica costa due chiamate in più per superficie e riflessi. Nella vista 
 
 In `scripts/wg8-*.test.mjs` le prove coprono le due mappe, il percorso del battello con la sua scia, l'arresto durante le curve, il cambio di profilo, il rilascio della trama e l'inquadratura fino alle panoramiche verticali più ampie. Il controllo nel browser richiede la build Pages in anteprima e Chromium. Impostare `SHORTCUTS=1` per provare direttamente i due tocchi saltando il confronto con le viste manuali.
 
+## WG9 · Personale in movimento e costo della scena
+
+### Obiettivo e vincoli
+
+Luca ha chiesto di riprendere anche i modelli e le animazioni del personale. Migliorare i personaggi Blender visibili in partita e nei ritratti. Rendere distinguibili i gesti di lavoro, la camminata e le pause. Misurare il costo della scena con il personale, ridurre il lavoro grafico superfluo e conservare la selezione con un tocco.
+
+Intervento visivo sui dati esistenti, senza aggiungere regole, controlli o dati di salvataggio. Conservare il cambio di abito, le protezioni, la compatibilità dei ritratti, la modalità a movimento ridotto e il modello di riserva. Verificare anche la pausa, le rotazioni, le persone sedute e i cambi improvvisi di attività.
+
+### Resa e animazione
+
+[Video in studio, 7,5 secondi](art/campus-staff/personale-wg9.mp4) · [Prima](art/campus-staff/action-wg8.webp) · [Dopo](art/campus-staff/action-wg9.webp) · [Passo](art/campus-staff/walk-wg9.webp) · [In partita](art/campus-staff/desktop-wg9.webp) · [Touch](art/campus-staff/touch-wg9.webp)
+
+Il video usa i personaggi del gioco in una scena di ispezione con cinque identità fisse. La camera segue il gruppo per mostrare il cambio di appoggio. I due scatti in partita usano invece i comandi normali per selezionare e inquadrare Sara Conti.
+
+- **Modelli**. Volti più leggibili, sette tagli rimodellati, occhi e sopracciglia aderenti al viso, bocca mobile, occhiali e barba. Nuovi profili per spalle, polsi e mani. Risvolti e cravatta seguono il busto. La tuta chiusa ha visiera curva, filtro e guanti. Il ritratto usa lo stesso modello con posa indipendente.
+- **Movimento**. Rifatti riposo, passo, lavoro, ispezione e conversazione. Aggiunti il saluto e l'ascolto, per un totale di dodici animazioni. La mano con valigetta o cassetta resta bassa durante il dialogo. Le transizioni ripartono dai pesi correnti anche in caso di interruzione. La pausa congela anche occhi e bocca.
+- **Passo**. Venti fotogrammi a 24 fotogrammi al secondo, con ciclo da 0,48 unità prima della scala individuale. Nei movimenti locali conta la distanza reale. Nel test a due corporature, con svolta a 90°, il piede di appoggio resta entro 0,002 unità. Sui trasferimenti compressi, 24 caselle da 2,4 unità in dieci secondi a 1× equivarrebbero a dodici cicli al secondo. Qui la cadenza ha un limite visivo che permette un po' di scorrimento. Il percorso e il tempo di arrivo restano quelli della simulazione.
+- **Risorse**. Le parti attive di ogni abito vengono unite nel sistema di coordinate comune dell'armatura. Chi ha la stessa combinazione condivide la geometria. Lo scheletro, la tavolozza e la posa restano individuali. L'ultimo utilizzatore libera la geometria. Ogni scheletro rilascia la propria texture quando il personaggio cambia divisa, esce o viene chiuso il ritratto.
+
+### Confronto WG8 e WG9
+
+Il file GLB passa da 576.020 a 482.280 byte. In studio, sui cinque personaggi senza indicatori, 29 parti visibili diventano 5. Con pavimento, contatti e ombre le chiamate WebGL passano da 60 a 12. I triangoli dei corpi passano da 17.800 a 17.880.
+
+La seconda prova isola 36 persone, tutte in campo con indicatori e ombre. Prima entrano in abito da campus, poi passano a camice o tuta, infine escono. Il conteggio delle texture di Three.js comprende la scena di prova. Dopo il cambio e l'uscita deve tornare al valore iniziale.
+
+| Scena isolata | Chiamate WG8 | Chiamate WG9 | Texture WG8 | Texture WG9 |
+| --- | ---: | ---: | ---: | ---: |
+| Vuota dopo le cinque pose | 1 | 1 | 33 | 4 |
+| 36 persone in ingresso | 491 | 109 | 296 | 76 |
+| Cambio di divisa | 431 | 109 | 493 | 76 |
+| Dopo l'uscita | 1 | 1 | 457 | 4 |
+
+In partita la differenza è più contenuta perché si disegnano anche gli edifici, gli arredi e la Riviera. Stessa partita pilota con tre persone, profilo bilanciato, Chromium con SwiftShader. Le misure di ogni riga sono chiamate dell'intera scena nello stesso stato della simulazione.
+
+| Vista | 1280 × 800 | 390 × 844 | 844 × 390 |
+| --- | ---: | ---: | ---: |
+| Campus iniziale | 466 → 450 | 391 → 375 | 467 → 451 |
+| Arrivo nei reparti | 701 → 669 | 626 → 594 | 702 → 670 |
+| Inquadra dipendente 3D | 201 → 185 | 145 → 127 | 223 → 207 |
+
+I conteggi della scena dipendono anche dall’esclusione dei corpi fuori dall’inquadratura e dal passaggio delle ombre. Non consentono di stimare fluidità, consumi o memoria in byte sul telefono.
+
+### Come ripetere le verifiche
+
+- Con Blender 4.3.2 eseguire `blender -b --factory-startup --python-exit-code 1 --python tools/blender/generate_staff_glb.py`. Verificare appoggi, ingombri, mani, materiale unico e limiti di peso e triangoli. L'export non richiede Draco.
+- `node --experimental-strip-types --test scripts/aurelia-staff-glb.test.mjs scripts/wg9-*.test.mjs` controlla il file reale, i cambi d'abito, i due scheletri indipendenti, i ritratti, la selezione con ostacoli, gli appoggi, le transizioni, la pausa, il movimento ridotto e il dialogo.
+- `node scripts/crew-studio.mjs` esegue il confronto in studio e le verifiche sulle 36 persone. Con `FRAMES=180` salva anche i fotogrammi del video a 24 fps. Le immagini non sono scaricate dal gioco. Il flusso Starter Art esegue anche la prova WebGL. I controlli di rilascio sono stati aggiunti dopo aver riprodotto il problema su WG8.
+- `node scripts/crew.mjs` usa l'anteprima Pages indicata da `AURELIA_TEST_URL`. Controlla mouse, touch, arrivo, selezione, inquadratura e ritratto, poi fa ripartire il tempo e verifica l'arresto. Entrambi gli script accettano la cartella di destinazione come primo argomento e l'eseguibile Chromium tramite `CHROMIUM_PATH`.
+
 ## Lavori successivi
 
-1. **WG9**. Misurare su dispositivo fisico la fluidità a regime, i consumi e la risposta ai gesti durante la costruzione, passando dalla panoramica ai reparti popolati. Confrontare i profili con attenzione al costo per pixel dell'acqua. Chiudere anche le prove fisiche UI7.
+1. **WG9, prova fisica aperta**. Misurare su dispositivo fisico la fluidità a regime, i consumi e la risposta ai gesti durante la costruzione, passando dalla panoramica ai reparti popolati. Confrontare i profili con attenzione al costo per pixel dell'acqua. Chiudere anche le prove fisiche UI7.
 2. **Cella frigo**. Riprendere i modelli dopo la revisione del mondo. Il [piano v3.1](PIANO_INTEGRAZIONE_V31.md) resta il riferimento per le modifiche di gioco.

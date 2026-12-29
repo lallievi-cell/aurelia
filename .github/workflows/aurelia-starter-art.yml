@@ -7,6 +7,11 @@ on:
       - 'scripts/aurelia-starter-art.test.mjs'
       - 'scripts/wg7-*.test.mjs'
       - 'scripts/wg8-*.test.mjs'
+      - 'scripts/wg9-*.test.mjs'
+      - 'scripts/crew-*.mjs'
+      - 'scripts/aurelia-staff-glb.test.mjs'
+      - 'public/models/staff_character.glb'
+      - 'tools/blender/generate_staff_glb.py'
       - 'scripts/aurelia-interiors.test.mjs'
       - 'scripts/aurelia-production-art.test.mjs'
       - 'scripts/aurelia-equipment-footprints.mjs'
@@ -31,13 +36,15 @@ jobs:
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - run: npm ci --no-audit --no-fund
       - name: Validate geometry, states and disposal
-        run: node --experimental-strip-types --test scripts/aurelia-starter-art.test.mjs scripts/aurelia-interiors.test.mjs scripts/aurelia-production-art.test.mjs scripts/wg7-*.test.mjs scripts/wg8-*.test.mjs
+        run: node --experimental-strip-types --test scripts/aurelia-starter-art.test.mjs scripts/aurelia-interiors.test.mjs scripts/aurelia-production-art.test.mjs scripts/wg7-*.test.mjs scripts/wg8-*.test.mjs scripts/aurelia-staff-glb.test.mjs scripts/wg9-*.test.mjs
       - name: Measure every equipment footprint and animation envelope
         run: node --experimental-strip-types scripts/aurelia-equipment-footprints.mjs
       - run: npm run typecheck
       - name: Build standalone model gallery
         run: npx vite build scripts/visual-gallery --base ./
       - run: npx playwright install --with-deps chromium
+      - name: Check staff wardrobe swaps and WebGL resources
+        run: node scripts/crew-studio.mjs test-results/aurelia-model-gallery/staff
       - name: Render model gallery and capture state evidence
         run: |
           mkdir -p test-results/aurelia-model-gallery
