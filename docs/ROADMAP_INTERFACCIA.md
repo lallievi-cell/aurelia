@@ -655,3 +655,10 @@ Ripetere con la preview Pages e `node scripts/ui7-check.mjs test-results/ui7`. I
 Su Chromium touch a 320 px la sequenza di `scripts/campus-touch.mjs` (alza la scheda, abbassala, tocca la proposta) si fermava prima di aprire il progetto. La traccia riportava la coppia di eventi touchstart e touchend sulla stessa proposta, senza il successivo click. Anche togliendo il movimento del pulsante il difetto rimaneva.
 
 In `BuildSheet` soltanto il pulsante di anteprima riconosce direttamente il rilascio del dito. Un gesto con più dita, annullato, spostato di oltre 9 px o terminato fuori bersaglio non viene convertito in un tocco dal gestore. La conferma di acquisto resta distinta. La prova UI7 controlla anche che una trascinata non apra l'anteprima, che la proposta non costruisca da sola e che la conferma aggiunga una sola stanza.
+
+### Controlli incrociati di UI7.1
+
+- [Strumenti a 667×375](art/ui7/tools.webp). Durante la costruzione l'ultimo comando finiva sotto il pannello del progetto. In orizzontale, fino a 720 px, le due file di strumenti usano tasti da 48 px con etichette compatte. Verificare che Demolisci sia raggiungibile ma disattivato, poi confermare l'acquisto e tornare da Struttura a Operativa.
+- In pausa la vista 3D cambiava con il pizzico ma le coordinate pubblicate per i controlli potevano restare al valore precedente. In threeCampus.ts il primo fotogramma dopo il movimento aggiorna le misure finali anche quando la simulazione è ferma. Non cambiano limiti di zoom e sensibilità.
+- La prova HUD passa da Bilancio a Staff per verificare il ritorno in cima dopo uno scorrimento anche quando l'elenco del personale sta in un'unica schermata. Prima di scegliere l'attrezzatura torna a Operativa come fa il giocatore.
+- Provati anche `node scripts/campus-interruptions.mjs test-results/interruption 667 collision` e `node scripts/campus-saves.mjs test-results/saves 390` per la decisione simultanea alla consegna e la gestione degli archivi.
