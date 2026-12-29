@@ -102,7 +102,54 @@ Misure WebGL nella stessa inquadratura su Chromium a 1280×800, rapporto pixel 1
 
 I test in `scripts/wg7-*.test.mjs` controllano le aperture delle pareti, le luci dei montanti, i banchi, gli avvisi, le combinazioni dei corridoi e i raccordi della passeggiata. Le prove del percorso iniziale nel browser si svolgono anche con il salvataggio normale su entrambe le mappe.
 
+## WG8 · Luce e acqua della Riviera
+
+### Obiettivo e vincoli
+
+A parità di orientamento, distinguere meglio i volumi del campus e dare profondità alla superficie del lago. Conservare una sola luce con mappa delle ombre. Mantenere il contatto fra oggetti e pavimento anche sul profilo economico. Il lago deve seguire la linea della riva e gli elementi già presenti. Evitare una seconda ripresa della scena e qualsiasi aggiornamento continuo quando il gioco è in pausa o il movimento è ridotto.
+
+La modifica riguarda solo la rappresentazione del mondo. Nessuna nuova regola, finestra, valuta o migrazione. Non interferire con i tocchi sulla mappa, le sagome dei reparti o la lettura delle porte.
+
+### Verifiche previste
+
+Confrontare le stesse viste di insieme e di dettaglio su desktop e touch. Provare le rotazioni con il campus popolato. Controllare le due taglie della mappa, il cambio di qualità e la stabilità durante la pausa. Misurare il costo delle nuove superfici prima della pubblicazione.
+
+### Dal campus al lago
+
+Apri **Panoramica terreni** e tocca il molo di legno o l'isola del faro. La camera si avvicina al punto scelto e rimane libera di ruotare. Con **Ricentra vista 3D** si torna ai reparti. Le scorciatoie sono disponibili da lontano e lasciano la precedenza alla selezione delle persone, dei terreni e agli strumenti di modifica.
+
+La luce del sole arriva sempre dallo stesso lato del mondo. Il prato sfuma il bordo esterno delle ombre dinamiche. Piedi e arredi conservano una piccola ombra orientata anche senza la mappa delle ombre. Vetro e metallo raccolgono il colore del pavimento, una finestra calda e due aperture fredde.
+
+Una trama periodica da 128×128 pixel filtra le increspature in base allo zoom. Il colore segue la sabbia e gli scogli. Le vele, il pontile, gli isolotti e il battello si riflettono in acqua tramite copie semplificate e capovolte delle loro sagome, raccolte in una sola geometria. La scia piega gradualmente in curva. Due scogli sono stati allontanati dalla rotta per lasciare libera anche la parte più larga della scia.
+
+Durante i cambi di vista in pausa, le chiome e i tronchi devono coincidere con le ombre già nella prima immagine. Dopo il calcolo delle ombre, se cambia il gruppo di alberi visibile, la nuova vista riutilizza le stesse matrici e gli stessi colori con un secondo oggetto Three.js. Uno solo dei due viene disegnato. Si evita così che la memoria temporanea del fotogramma precedente mostri solo le basi degli alberi.
+
+Il profilo economico mantiene i bassi fondali e le onde, omettendo le sagome riflesse e i disegni di luce sul fondo. Se tutta l'inquadratura è sulla terraferma, il lago viene escluso. L'animazione rispetta la pausa e il movimento ridotto. La profondità della camera segue l'altezza dell'inquadratura per evitare tagli sul bordo degli schermi verticali.
+
+[Panoramica WG7](art/riviera/lago-wg7.webp) · [Panoramica WG8](art/riviera/lago-wg8.webp) · [Pontile](art/riviera/pontile-wg8.webp) · [Faro](art/riviera/faro-wg8.webp) · [Vista touch](art/riviera/pontile-touch-wg8.webp)
+
+![Riva, vele, riflessi e passeggiata dal gioco](art/riviera/pontile-wg8.webp)
+
+### Costo misurato
+
+Chromium a 1280×800, rapporto pixel 1, profilo bilanciato. I primi tre confronti seguono gli stessi trascinamenti e livelli di zoom in `node scripts/lake.mjs`, prima di usare le nuove scorciatoie. Gli altri provengono dal campus pilota di `node scripts/facades.mjs`. Le immagini dei reparti permettono di confrontare [WG7](art/riviera/reparti-wg7.webp) e [WG8](art/riviera/reparti-wg8.webp).
+
+| Vista | Chiamate WG7 | Chiamate WG8 | Triangoli WG7 | Triangoli WG8 |
+| --- | ---: | ---: | ---: | ---: |
+| Panoramica | 408 | 410 | 206.121 | 208.647 |
+| Molo | 263 | 265 | 94.470 | 96.006 |
+| Faro | 45 | 47 | 45.945 | 48.091 |
+| Quattro reparti, vista iniziale | 464 | 466 | 150.394 | 151.930 |
+| Due tocchi su Zoom avanti | 426 | 426 | 132.108 | 128.956 |
+| Prima rotazione | 635 | 635 | 229.713 | 226.561 |
+| Seconda rotazione | 597 | 597 | 224.428 | 221.276 |
+| Terza rotazione | 619 | 619 | 226.633 | 223.481 |
+
+La panoramica costa due chiamate in più per superficie e riflessi. Nella vista ravvicinata dei reparti si risparmiano 3.152 triangoli grazie alla sostituzione delle vecchie fasce d'acqua e delle scaglie di luce. Questi dati non misurano il costo per pixel delle onde né la fluidità sul telefono.
+
+In `scripts/wg8-*.test.mjs` le prove coprono le due mappe, il percorso del battello con la sua scia, l'arresto durante le curve, il cambio di profilo, il rilascio della trama e l'inquadratura fino alle panoramiche verticali più ampie. Il controllo nel browser richiede la build Pages in anteprima e Chromium. Impostare `SHORTCUTS=1` per provare direttamente i due tocchi saltando il confronto con le viste manuali.
+
 ## Lavori successivi
 
-1. **WG8–9**. Rifinire eventuali stacchi di luce, verificare la qualità a distanza con il campus popolato e misurare fluidità, consumi e input su dispositivo reale. Valutare l'effetto sul costo prima di aggiungere riflessi dell'acqua, più traffico o nuovi effetti. Chiudere anche le prove fisiche UI7.
+1. **WG9**. Misurare su dispositivo fisico la fluidità a regime, i consumi e la risposta ai gesti durante la costruzione, passando dalla panoramica ai reparti popolati. Confrontare i profili con attenzione al costo per pixel dell'acqua. Chiudere anche le prove fisiche UI7.
 2. **Cella frigo**. Riprendere i modelli dopo la revisione del mondo. Il [piano v3.1](PIANO_INTEGRAZIONE_V31.md) resta il riferimento per le modifiche di gioco.

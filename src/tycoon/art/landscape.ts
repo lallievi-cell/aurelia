@@ -378,15 +378,46 @@ export function landscapeVisibility(root:THREE.Group){
     const order=Int32Array.from(bounds,(_,i)=>i);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.instanceColor!.setUsage(THREE.DynamicDrawUsage);
-    return {full,mesh,matrices,colors,bounds,order};
+    // Three checks instance uploads once per object per frame, and advances
+    // its frame number *between* scene traversal and shadow rendering. A
+    // shadow caster reused on the next traversal can therefore draw the
+    // previous camera's matrices until the next render (indefinitely in pause).
+    // Alternate object identities only after a shadow draw and a re-pack.
+    // Share both GPU buffers. No second batch is submitted or copied.
+    let active=mesh,shadowed=false;
+    const alternate=mesh.castShadow ? new THREE.InstancedMesh(mesh.geometry,mesh.material,0) : null;
+    if(alternate){
+      alternate.name=mesh.name+":alternate";
+      alternate.instanceMatrix=mesh.instanceMatrix;
+      alternate.instanceColor=mesh.instanceColor;
+      alternate.boundingSphere=mesh.boundingSphere;
+      alternate.castShadow=alternate.receiveShadow=true;
+      alternate.visible=false;
+      alternate.onAfterShadow=mesh.onAfterShadow=()=>{shadowed=true;};
+    }
+    function show(count:number,dirty:boolean){
+      if(dirty){
+        if(shadowed&&alternate){
+          active.visible=false;
+          active=active===mesh?alternate:mesh;
+          if(!active.parent)root.add(active);
+        }
+        mesh.instanceMatrix.needsUpdate=true;
+        mesh.instanceColor!.needsUpdate=true;
+      }
+      active.count=count;
+      active.visible=count>0;
+      shadowed=false;
+    }
+    return {full,mesh,matrices,colors,bounds,order,show};
   });
   const view=new ScenicView();
   return (camera:THREE.OrthographicCamera)=>{
     if(!view.changed(camera))return;
     const wide=(camera.top-camera.bottom)/camera.zoom>=65;
-    for(const {full,mesh,matrices,colors,bounds,order} of batches){
+    for(const {full,mesh,matrices,colors,bounds,order,show} of batches){
       full.visible=wide;
-      if(wide){mesh.visible=false;continue;}
+      if(wide){show(0,false);continue;}
       let count=0,dirty=false;
       for(let i=0;i<bounds.length;i++){
         if(!view.intersects(bounds[i]))continue;
@@ -398,12 +429,7 @@ export function landscapeVisibility(root:THREE.Group){
         }
         count++;
       }
-      mesh.count=count;
-      mesh.visible=count>0;
-      if(dirty){
-        mesh.instanceMatrix.needsUpdate=true;
-        mesh.instanceColor!.needsUpdate=true;
-      }
+      show(count,dirty);
     }
   };
 }
