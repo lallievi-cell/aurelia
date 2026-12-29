@@ -21,6 +21,7 @@
  & .atelier-room-thumbnail img{width:100%;height:100%;object-fit:contain}
  & .atelier-room-thumbnail-fallback small{display:none}
  & .build-tools{display:grid;gap:6px}
+ & .build-steps{gap:3px}
  & .build-steps>div{flex:1;justify-content:space-between;gap:1px}
  & .build-steps b{order:1;font-size:12px;text-align:center}
  & .build-steps>div button:last-of-type{order:2}
@@ -36,7 +37,7 @@
 }
 @media (orientation:landscape),(min-width:900px){
  .campus-hud.aurelia-shell .aurelia-stage .build-dock[data-testid=campus-inspector]{
-  inset:0 6px 0 auto;width:clamp(300px,33vw,370px);max-height:calc(100% - 6px);height:fit-content
+  inset:0 6px 0 auto;width:clamp(312px,33vw,370px);max-height:calc(100% - 6px);height:fit-content
  }
 }
 @media(max-height:460px){

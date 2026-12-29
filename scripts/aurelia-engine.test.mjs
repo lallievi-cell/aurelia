@@ -6765,3 +6765,63 @@ test("UI5.4 · price controls agree with billing limits and formulation cap",()=
  assert.equal(f.products[0].patentLeft,p.patentLeft+model.FORMULATION.weeks);
  assert.equal(model.normalize(JSON.parse(JSON.stringify(f))).products[0].price,180);
 });
+
+test("first guide names the missing machine before recruiting for the QC lab",()=>{
+ const {game}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+ const qc=game.rooms.find(r=>r.type==="qc");
+ const bare=model.removeGear(game,qc.id,0);
+ const gear=guidance.campusHint(bare);
+ assert.equal(gear.gearId,"bilancia");
+ assert.equal(gear.roomId,qc.id);
+ assert.equal(gear.step,5);
+ const qa=game.staff.find(s=>s.role==="qa");
+ const bench=model.assign(game,qa.id,null);
+ assert.equal(guidance.campusHint(bench).roomId,qc.id);
+ bench.staff=bench.staff.filter(s=>s.id!==qa.id);
+ assert.equal(guidance.campusHint(bench).staffRoomId,qc.id);
+ assert.equal(guidance.campusHint(bench).tab,"team");
+});
+
+test("first guide follows the same order from queue through QC without advancing the simulation",()=>{
+ const {game}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+ let g=model.acceptOffer(game,game.offers[0].id);
+ const id=g.jobs[0].id,phases=[];
+ while(g.week<9&&!g.stats.batches){
+   const snapshot=structuredClone(g);
+   const live=guidance.campusHint(g,true);
+   assert.equal(live.jobId,id);
+   assert.equal(live.action,"Segui");
+   assert.equal(guidance.campusHint(g,false).action,"Avvia");
+   assert.deepEqual(g,snapshot);
+   phases.push(live.title);
+   g=model.tick(g);
+ }
+ assert.ok(phases.includes("In coda")&&phases.includes("Controllo"));
+ assert.equal(guidance.campusHint(g).intent,"upgrade");
+});
+
+test("a missing analyst takes priority over following a running order, then recovers",()=>{
+ const {game}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+ const g=model.tick(model.acceptOffer(game,game.offers[0].id));
+ const qa=g.staff.find(s=>s.role==="qa");
+ const held=model.assign(g,qa.id,null);
+ const hint=guidance.campusHint(held,true);
+ assert.equal(hint.step,5);
+ assert.equal(hint.roomId,qa.roomId);
+ assert.equal(hint.intent,undefined);
+ assert.equal(guidance.campusHint(model.assign(held,qa.id,qa.roomId),true).jobId,g.jobs[0].id);
+});
+
+test("first order material and cash failures do not invite the player to start a stalled lot",()=>{
+ const {game}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
+ const signed=model.acceptOffer(game,game.offers.find(o=>o.intro).id);
+ signed.autoBuy=false;signed.api=0;
+ const purchase=guidance.campusHint(signed,true);
+ assert.equal(purchase.tone,"warning");
+ assert.equal(purchase.tab,"deals");
+ assert.equal(purchase.intent,undefined);
+ signed.autoBuy=true;signed.cash=0;
+ assert.equal(guidance.campusHint(signed).tab,"world");
+ signed.cash=game.cash;
+ assert.equal(guidance.campusHint(signed).intent,"play");
+});

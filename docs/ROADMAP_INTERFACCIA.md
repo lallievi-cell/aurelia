@@ -477,7 +477,34 @@ node scripts/lab-journey.mjs test-results/decisioni/due-lab 1366 parallel
 node scripts/study-journey.mjs test-results/decisioni/rientro 390 planning
 ```
 
-Per la verifica finale di UI5 restano gesti, tastiera, rotazione e scorrimento su telefono fisico. Prossimo lavoro di sviluppo proposto UI6.1 sulla prima partita e sulla guida contestuale. Partire da un nuovo salvataggio, seguire il primo lotto e verificare le interruzioni con una scheda aperta.
+Per la verifica finale di UI5 restano gesti, tastiera, rotazione e scorrimento su telefono fisico.
+
+## UI6.1 · Guida e primo lotto
+
+Obiettivo del ciclo. Rendere ogni tappa consultabile sul telefono e dare accesso diretto all'azione attuale. Durante la lettura fermare la simulazione, conservare velocità e scheda sottostante, distinguere produzione, attesa e consegna. Usare solo dati già presenti nella partita. Verificare su un nuovo campus dalla fondazione al primo investimento, con interruzione, ripresa e Radio campus.
+
+[Prima partita in verticale](art/campus-staff/guida-primo-lotto.webp) · [Guida e costruzione in orizzontale](art/campus-staff/guida-orizzontale.webp) · [Decisione e consegna, casi separati](art/campus-staff/guida-interruzioni.webp)
+
+- Il comando con la «i» apre il percorso. In oro l'obiettivo attuale, in verde i requisiti soddisfatti, in viola la tappa che si sta consultando. Toccare una tappa mostra un consiglio, anche per i passi futuri. Per tornare al comando corrente toccare di nuovo la stessa tappa o «Torna all’obiettivo». Il preventivo del terreno suggerito riguarda la struttura. Gli arredi nell'immagine sono esempi.
+- Le prime cinque tappe riflettono la disponibilità attuale. Le ultime tre si basano su ordini, lotti consegnati e investimento registrato. Cambiare l'assegnazione del personale può rendere di nuovo necessario un passaggio. Alla riapertura contano gli stessi dati del salvataggio, senza avanzamenti o premi ricostruiti dalla UI.
+- «Avvia» fa partire il tempo. «Segui» porta alla scheda dell'ordine introduttivo o del primo ordine in elenco, con avanzamento del singolo lotto calcolato dal motore. In caso di impedimento hanno precedenza il reparto e la causa su cui intervenire. Per la consegna fanno fede la ricevuta e il registro.
+- Durante la lettura il tempo si ferma. Chiudendo Radio campus sopra la guida si torna alla guida, ancora in pausa. Uscendo dalla guida riparte solo una partita già in corso. Il passaggio in background continua a interrompere l'avanzamento. La velocità è quella della sessione corrente. I pulsanti della guida rispettano le modifiche in corso sulla mappa.
+- Tenere premuto un avviso breve ne sospende la scadenza. Scorrere orizzontalmente per archiviarlo o toccare l'icona per aprire Radio campus. La ricevuta del primo lotto richiede una scelta esplicita. In orizzontale controllare la separazione fra notifica e scheda stanza, oltre ai comandi di dimensionamento a 667 px.
+
+Prove da eseguire sul bundle Pages con AURELIA_TEST_URL e CHROMIUM_PATH configurati come in «Riproduzione e limiti». Il caso fresh parte dalla schermata iniziale senza introdurre dati nella partita. I due casi con eventi concomitanti usano salvataggi preparati.
+
+```sh
+node scripts/campus-guide.mjs test-results/guida/partita 390 fresh
+node scripts/campus-guide.mjs test-results/guida/stretto 320 quick
+node scripts/campus-guide.mjs test-results/guida/orizzontale 667 quick
+node scripts/campus-guide.mjs test-results/guida/desktop 1366 quick
+node scripts/campus-news.mjs test-results/guida/staff 390 staff
+node scripts/campus-interruptions.mjs test-results/guida/evento 320 collision
+node scripts/campus-rooms.mjs test-results/guida/stanze 667
+node scripts/campus-rooms.mjs test-results/guida/costruzione 390
+```
+
+Per UI6.2 proposto un passaggio sulle decisioni e sui relativi esiti. Rendere esplicite le conseguenze prima della conferma e verificare ritorno, cronologia e più eventi consecutivi. Restano da verificare su hardware reale rotazione, gesti ed eventuali tocchi involontari.
 
 ## Interventi successivi proposti
 
