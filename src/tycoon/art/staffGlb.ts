@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
+import { assembleStaffSkin, staffMotion } from "./staffSkin.ts";
 import type { Role } from "../model.ts";
 import type { StaffAttire } from "./staffAttire.ts";
 import {
@@ -33,9 +33,11 @@ type Instance = {
   clone: THREE.Group;
   marker: THREE.Mesh;
   eyesBone: THREE.Object3D | null;
-  headBone: THREE.Object3D | null;
-  headScaleX: number;
-  headScaleZ: number;
+  mouth: THREE.Bone | undefined;
+  stepLength: number;
+  walkPhase: number;
+  carry: "L" | "R" | null;
+  releaseSkin: () => void;
   blinkTime: number;
   mixer: THREE.AnimationMixer;
   actions: Map<StaffGlbClipName, THREE.AnimationAction>;
@@ -45,6 +47,11 @@ type Instance = {
   pickMeshes: THREE.Mesh[];
   triangles: number;
 };
+
+// See anim_walk in tools/blender/generate_staff_glb.py. The support
+// ankle travels 0.024 model units per frame for ten frames on each foot.
+const WALK_CYCLE = 0.48;
+const MARKER_HEIGHT = 1.39;
 
 const HEX_RE = /^#([0-9a-f]{6})$/i;
 
@@ -85,14 +92,17 @@ export function loadStaffGlbTemplate(): Promise<LoadedTemplate | null> {
   if (sharedLoading) return sharedLoading;
   if (typeof window === "undefined") return Promise.resolve(null);
   const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? "/";
-  const url = `${base}models/staff_character.glb`;
+  const url = `${base}models/staff_character.glb?v=wg9`;
   const loader = new GLTFLoader();
   sharedLoading = loader
     .loadAsync(url)
     .then((gltf) => {
       const clips = new Map<StaffGlbClipName, THREE.AnimationClip>();
       for (const clip of gltf.animations) {
-        clips.set(clip.name as StaffGlbClipName, clip);
+        // The rig is animated by rotations and hips translation. Keep scale
+        // under the control of facial proportions and the eyelid driver.
+        clip.tracks = clip.tracks.filter(t => !t.name.endsWith(".scale"));
+        clips.set(clip.name as StaffGlbClipName, clip.optimize());
       }
       sharedTemplate = { scene: gltf.scene, clips };
       return sharedTemplate;
@@ -130,24 +140,9 @@ export async function createStaffGlbPortraitAsset(spec: {
     metalness: 0.04,
   });
 
-  const clone = SkeletonUtils.clone(tpl.scene) as THREE.Group;
+  const skin = assembleStaffSkin(tpl.scene, vis, props, material);
+  const { clone } = skin;
   clone.name = `staff-glb-portrait-${spec.id}`;
-  clone.scale.set(props.bodyScaleX, 1, props.bodyScaleZ);
-  clone.frustumCulled = false;
-
-  clone.traverse((obj) => {
-    const matchedKey = Object.keys(vis).find((k) => obj.name === k || obj.name.startsWith(k + "."));
-    if (matchedKey !== undefined) {
-      obj.visible = vis[matchedKey]!;
-    }
-    if (obj instanceof THREE.Mesh) {
-      obj.material = material;
-      obj.castShadow = true;
-      obj.receiveShadow = false;
-      obj.frustumCulled = false;
-    }
-  });
-
   const mixer = new THREE.AnimationMixer(clone);
   const idle = tpl.clips.get("Idle");
   if (idle) {
@@ -157,10 +152,6 @@ export async function createStaffGlbPortraitAsset(spec: {
     mixer.update(0);
   }
 
-  const headBone = clone.getObjectByName("Head");
-  if (headBone) headBone.scale.set(props.headScaleX, 1, props.headScaleZ);
-  const eyesBone = clone.getObjectByName("Eyes");
-  if (eyesBone) eyesBone.scale.set(1, 1, 1);
   clone.updateMatrixWorld(true);
 
   return {
@@ -168,6 +159,7 @@ export async function createStaffGlbPortraitAsset(spec: {
     pose: () => {},
     dispose: () => {
       mixer.stopAllAction();
+      skin.dispose();
       material.dispose();
       texture.dispose();
     },
@@ -176,8 +168,7 @@ export async function createStaffGlbPortraitAsset(spec: {
 
 /**
  * Skinned GLB character renderer layered cleanly beside StaffBatch (instant fallback).
- * Uses a single 16x1 UV palette atlas material per character instance so each person
- * renders in ~5-6 draw calls instead of 28+ multi-material primitives.
+ * One skinned draw per person and pass, plus the separate role marker.
  */
 export class StaffGlbLayer {
   private parent: THREE.Object3D;
@@ -226,38 +217,13 @@ export class StaffGlbLayer {
       metalness: 0.04,
     });
 
-    const clone = SkeletonUtils.clone(tpl.scene) as THREE.Group;
+    const skin = assembleStaffSkin(tpl.scene, vis, props, material);
+    const { clone, body } = skin;
     clone.name = `staff-glb-${agent.id}`;
-    // Horizontal body silhouette variety without touching vertical Y grounding!
-    clone.scale.set(props.bodyScaleX, 1, props.bodyScaleZ);
-    clone.frustumCulled = false;
-
-    const pickMeshes: THREE.Mesh[] = [];
-    let triangles = 0;
-
-    clone.traverse((obj) => {
-      // Match Blender node name (handle sanitized suffixes like .001 if any)
-      const matchedKey = Object.keys(vis).find((k) => obj.name === k || obj.name.startsWith(k + "."));
-      if (matchedKey !== undefined) {
-        obj.visible = vis[matchedKey]!;
-      }
-      if (obj instanceof THREE.Mesh) {
-        obj.material = material;
-        obj.castShadow = true;
-        obj.receiveShadow = false;
-        obj.frustumCulled = false;
-        obj.userData.staffPickId = agent.id;
-        if (obj.visible) {
-          pickMeshes.push(obj);
-          const count = obj.geometry.index?.count ?? obj.geometry.attributes.position.count;
-          triangles += count / 3;
-        }
-      }
-    });
-
-    const eyesBone = clone.getObjectByName("Eyes") ?? null;
-    const headBone = clone.getObjectByName("Head") ?? null;
-    if (headBone) headBone.scale.set(props.headScaleX, 1, props.headScaleZ);
+    body.userData.staffPickId = agent.id;
+    const pickMeshes = [body];
+    const triangles = (body.geometry.index?.count ?? body.geometry.attributes.position.count) / 3;
+    const eyesBone = body.skeleton.getBoneByName("Eyes") ?? null;
 
     // Floating role diamond marker matching StaffRig.marker
     const markerMat = new THREE.MeshBasicMaterial({
@@ -265,7 +231,7 @@ export class StaffGlbLayer {
       toneMapped: false,
     });
     const marker = new THREE.Mesh(MARKER_GEO, markerMat);
-    marker.position.y = 1.28;
+    marker.position.y = MARKER_HEIGHT;
     marker.scale.setScalar(0.78);
     marker.userData.staffPickId = agent.id;
 
@@ -276,10 +242,6 @@ export class StaffGlbLayer {
 
     const mixer = new THREE.AnimationMixer(clone);
     const actions = new Map<StaffGlbClipName, THREE.AnimationAction>();
-    for (const [clipName, clip] of tpl.clips) {
-      actions.set(clipName, mixer.clipAction(clip));
-    }
-
     const inst: Instance = {
       id: agent.id,
       key,
@@ -287,9 +249,11 @@ export class StaffGlbLayer {
       clone,
       marker,
       eyesBone,
-      headBone,
-      headScaleX: props.headScaleX,
-      headScaleZ: props.headScaleZ,
+      mouth: body.skeleton.getBoneByName("Mouth"),
+      releaseSkin: skin.dispose,
+      stepLength: WALK_CYCLE * props.bodyScaleZ,
+      walkPhase: agent.rig.seed % 1,
+      carry: vis.Prop_Briefcase ? "L" : vis.Prop_RepairKit ? "R" : null,
       blinkTime: agent.rig.seed * 4.5,
       mixer,
       actions,
@@ -308,6 +272,7 @@ export class StaffGlbLayer {
     if (!inst) return;
     inst.mixer.stopAllAction();
     inst.root.removeFromParent();
+    inst.releaseSkin();
     inst.material.dispose();
     inst.texture.dispose();
     (inst.marker.material as THREE.Material).dispose();
@@ -329,13 +294,15 @@ export class StaffGlbLayer {
       }
       if (!inst) inst = this.buildInstance(agent, key);
 
-      // Sync exact floor position & yaw from authoritative agent group
+      const distance = inst.currentClip === null ? 0 : Math.hypot(
+        agent.group.position.x - inst.root.position.x, agent.group.position.z - inst.root.position.z,
+      );
       inst.root.position.copy(agent.group.position);
       inst.root.rotation.copy(agent.group.rotation);
 
       // Lower floating role diamond gently when seated
       const seatBlend = Number(data.seatBlend ?? 0);
-      inst.marker.position.y = 1.28 - 0.184 * Math.max(0, Math.min(1, seatBlend));
+      inst.marker.position.y = MARKER_HEIGHT - 0.184 * Math.max(0, Math.min(1, seatBlend));
 
       const choice = staffGlbClipForState({
         pose: String(data.pose ?? "idle"),
@@ -352,35 +319,65 @@ export class StaffGlbLayer {
         cadence: agent.rig.motionStyle?.cadence ?? 1,
       });
 
-      const nextAction = inst.actions.get(choice.clip) ?? inst.actions.get("Idle");
-      if (nextAction) {
-        if (inst.currentClip !== choice.clip) {
-          const prevAction = inst.currentClip ? inst.actions.get(inst.currentClip) : undefined;
-          nextAction.reset().setEffectiveWeight(1).setEffectiveTimeScale(choice.speed).play();
-          if (prevAction && !reduced) {
-            prevAction.crossFadeTo(nextAction, choice.fadeSec, true);
-          } else if (prevAction) {
-            prevAction.stop();
-          } else {
-            // Deterministic phase desync so staff never bob in lockstep
-            nextAction.time = (agent.rig.seed * nextAction.getClip().duration) % Math.max(0.05, nextAction.getClip().duration);
-          }
-          inst.currentClip = choice.clip;
-        } else {
-          nextAction.setEffectiveTimeScale(choice.speed);
+      const dt = reduced || playbackRate <= 0 ? 0 : Math.min(Math.max(0, deltaSec), .08);
+      let next = inst.actions.get(choice.clip);
+      if (!next) {
+        const clip = this.template.clips.get(choice.clip) ?? this.template.clips.get("Idle");
+        if (!clip) continue;
+        next = inst.mixer.clipAction(staffMotion(clip, inst.carry));
+        inst.actions.set(choice.clip, next);
+      }
+      const changed = inst.currentClip !== choice.clip;
+      if (changed && !next.isScheduled()) {
+        next.reset().setEffectiveWeight(0).play();
+        // Keep repeated gestures in sync with their cues. Desynchronise the
+        // sustained poses so adjacent staff don't all glance up together.
+        if (!reduced && ["Idle", "Work", "Work_Inspect", "Sit", "Sit_Work"].includes(choice.clip)) {
+          next.time = agent.rig.seed % 1 * next.getClip().duration;
         }
       }
 
-      const step = reduced ? 0 : Math.min(deltaSec, 0.08) * Math.max(0, playbackRate);
-      inst.mixer.update(step);
+      if (choice.clip === "Walk") {
+        // Use exact distance for local steps. A compressed week moves a
+        // commuter 24 tiles in 10 seconds (12 cycles/s even at 1x). Limit
+        // those long transfers to a readable cadence without retiming routes.
+        const cadence = THREE.MathUtils.clamp(agent.rig.motionStyle?.cadence ?? 1, .82, 1.12);
+        const limit = Math.min(.23, dt * 2.15 * cadence * Math.min(2, Math.max(0, playbackRate)));
+        inst.walkPhase = (inst.walkPhase + Math.min(distance / inst.stepLength, limit)) % 1;
+        next.time = (reduced ? .25 : inst.walkPhase) * next.getClip().duration;
+        next.setEffectiveTimeScale(0);
+      } else {
+        next.setEffectiveTimeScale(choice.speed * Math.max(0, playbackRate));
+      }
 
-      // Preserve face shape proportions & drive periodic eye blinking on the unkeyed Eyes bone.
-      if (inst.headBone) inst.headBone.scale.set(inst.headScaleX, 1, inst.headScaleZ);
+      // Fade from the *current* weights so an interrupted turn or short
+      // stop never exposes a frame of the rest pose. Preserve weights on
+      // paused camera redraws, snap on an explicit paused state change.
+      const fade = reduced || !inst.currentClip || (changed && !dt) ? 1 : dt / choice.fadeSec;
+      let outgoing = 0;
+      for (const action of inst.actions.values()) {
+        if (action === next || !action.isScheduled()) continue;
+        const weight = Math.max(0, action.weight - fade);
+        if (!weight) action.stop();
+        else {
+          action.setEffectiveWeight(weight);
+          outgoing += weight;
+        }
+      }
+      next.setEffectiveWeight(Math.max(0, 1 - outgoing));
+      inst.currentClip = choice.clip;
+      inst.mixer.update(dt);
+
+      if (inst.mouth && (dt > 0 || reduced || changed)) {
+        const speech = !reduced && choice.clip === "Talk"
+          ? data.socialSpeech ?? Math.abs(Math.sin(next.time * 12)) : 0;
+        inst.mouth.scale.y = .2 + .8 * speech;
+      }
       if (inst.eyesBone) {
         if (reduced) {
           inst.eyesBone.scale.set(1, 1, 1);
         } else {
-          inst.blinkTime += Math.min(deltaSec, 0.08);
+          inst.blinkTime += dt;
           const period = 3.4 + agent.rig.seed * 1.8;
           const phase = inst.blinkTime % period;
           const tiredSquint = data.expression === "tired" ? 0.68 : 1.0;
@@ -394,7 +391,7 @@ export class StaffGlbLayer {
       }
     }
 
-    for (const id of [...this.instances.keys()]) {
+    for (const id of this.instances.keys()) {
       if (!alive.has(id)) this.removeInstance(id);
     }
   }
@@ -429,7 +426,7 @@ export class StaffGlbLayer {
 
   dispose() {
     this.disposed = true;
-    for (const id of [...this.instances.keys()]) this.removeInstance(id);
+    for (const id of this.instances.keys()) this.removeInstance(id);
     this.instances.clear();
     this.template = null;
     this.parent.visible = false;

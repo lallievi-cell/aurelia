@@ -1,0 +1,340 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import { Group, Quaternion, Raycaster, Vector3 } from "three";
+import {
+  StaffGlbLayer,
+  createStaffGlbPortraitAsset,
+  loadStaffGlbTemplate,
+} from "../src/tycoon/art/staffGlb.ts";
+import { staffGlbProportions, staffGlbVisibility } from "../src/tycoon/art/staffGlbConfig.ts";
+
+// Route the game's request to the actual local file. Keep the loader, clip
+// processing and shared portrait cache intact. Node skips decoding atlas pixels
+// which the staff layer replaces with a palette texture anyway.
+async function loadAsset() {
+  const bytes = await readFile(new URL("../public/models/staff_character.glb", import.meta.url));
+  const asset = URL.createObjectURL(new Blob([bytes], { type: "model/gltf-binary" }));
+  const web = {
+    window: {},
+    self: globalThis,
+    ProgressEvent: Event,
+    createImageBitmap: async () => ({ width: 16, height: 1 }),
+    Request: class extends Request {
+      constructor(url, init) {
+        super(String(url).split("?")[0] === "/models/staff_character.glb" ? asset : url, init);
+      }
+    },
+  };
+  const previous = Object.getOwnPropertyDescriptors(globalThis);
+  try {
+    Object.assign(globalThis, web);
+    const template = await loadStaffGlbTemplate();
+    assert.ok(template, "the deployed GLB must load");
+    return template;
+  } finally {
+    URL.revokeObjectURL(asset);
+    for (const key of Object.keys(web)) {
+      if (previous[key]) Object.defineProperty(globalThis, key, previous[key]);
+      else delete globalThis[key];
+    }
+  }
+}
+
+const template = await loadAsset();
+
+function operator(id, attire = "campus") {
+  const root = new Group();
+  root.userData = { attire, pose: "idle" };
+  return { id, role: "operator", group: new Group(), rig: { root, seed: 0 } };
+}
+
+async function stage(t) {
+  const parent = new Group();
+  const layer = new StaffGlbLayer(parent);
+  t.after(() => layer.dispose());
+  assert.ok(await layer.load());
+  function frame(agents, dt = 1 / 60, reduced = false, rate = 1) {
+    layer.update(agents, dt, reduced, rate);
+    parent.updateMatrixWorld(true);
+  }
+  function skins() {
+    const meshes = [];
+    parent.traverseVisible((obj) => {
+      if (obj.isSkinnedMesh) meshes.push(obj);
+    });
+    return meshes;
+  }
+  return { layer, frame, skins };
+}
+
+function triangles(agent) {
+  const visible = staffGlbVisibility(agent.role, agent.id, agent.rig.root.userData.attire);
+  let count = 0;
+  template.scene.traverse((obj) => {
+    if (obj.isSkinnedMesh && visible[obj.name]) {
+      count += (obj.geometry.index?.count ?? obj.geometry.attributes.position.count) / 3;
+    }
+  });
+  return count;
+}
+
+test("WG9 · GMP operators share one skin, pose independently and release it on last use", async (t) => {
+  const { layer, frame, skins } = await stage(t);
+  const a = operator("op-0", "gmp");
+  const b = operator("op-1", "gmp");
+  b.rig.root.userData.seatBlend = 1;
+  frame([a, b]);
+  const meshes = skins();
+  assert.equal(meshes.length, 2);
+  assert.equal(layer.stats().activeMeshes, 2);
+  const [first, second] = meshes;
+  assert.ok(first.geometry === second.geometry);
+  assert.ok(first.material !== second.material && !Array.isArray(first.material));
+  assert.equal(layer.stats().triangles, 2 * triangles(a));
+  const leg = (mesh) => mesh.skeleton.getBoneByName("ThighL").quaternion;
+  assert.ok(leg(first).angleTo(leg(second)) > 0.6, "only one operator is sitting");
+
+  let releases = 0;
+  first.geometry.addEventListener("dispose", () => releases++);
+  a.rig.root.userData.attire = "lab";
+  frame([a, b]);
+  assert.equal(releases, 0, "second operator still uses GMP");
+  assert.equal(skins().length, 2);
+  assert.equal(layer.stats().triangles, triangles(a) + triangles(b));
+  assert.equal(skins().filter((mesh) => mesh.geometry === first.geometry).length, 1);
+  frame([a]);
+  assert.equal(releases, 1);
+  assert.equal(layer.stats().triangles, triangles(a));
+  frame([]);
+  assert.equal(releases, 1);
+  assert.equal(skins().length, 0);
+  assert.equal(layer.stats().instances, 0);
+});
+
+test("WG9 · portraits keep the live outfit and enlarged head without inheriting the work pose", async (t) => {
+  const { frame, skins } = await stage(t);
+  const agent = operator("portrait", "lab");
+  agent.rig.root.userData.pose = "working";
+  frame([agent]);
+  const [live] = skins();
+  const portrait = await createStaffGlbPortraitAsset({
+    id: agent.id,
+    role: agent.role,
+    attire: "lab",
+  });
+  assert.ok(portrait);
+  t.after(() => portrait.dispose());
+  const preview = portrait.root.getObjectByProperty("isSkinnedMesh", true);
+  assert.ok(preview.geometry === live.geometry);
+  const head = preview.skeleton.getBoneByName("Head");
+  assert.ok(head.scale.y > 1);
+  assert.ok(head.scale.equals(live.skeleton.getBoneByName("Head").scale));
+  const still = preview.skeleton.bones.map((bone) => bone.matrix.toArray());
+  for (let i = 0; i < 16; i++) frame([agent]);
+  portrait.root.updateMatrixWorld(true);
+  assert.deepEqual(
+    preview.skeleton.bones.map((bone) => bone.matrix.toArray()),
+    still,
+  );
+  assert.notDeepEqual(
+    live.skeleton.bones.map((bone) => bone.matrix.toArray()),
+    still,
+  );
+});
+
+test("WG9 · picking respects the nearest visible torso, occluder distance and staff movement", async (t) => {
+  const { layer, frame } = await stage(t);
+  const front = operator("front");
+  const back = operator("back", "gmp");
+  back.group.position.z = -3;
+  const ray = new Raycaster(new Vector3(0, 0.64, 3), new Vector3(0, 0, -1));
+  frame([back, front]);
+  assert.equal(layer.pick(ray), front.id);
+  assert.equal(layer.pick(ray, 2), null);
+  front.group.position.x = 2;
+  front.group.rotation.y = Math.PI / 2;
+  front.rig.root.userData.attire = "lab";
+  frame([back, front]);
+  assert.equal(layer.pick(ray, 4), null);
+  assert.equal(layer.pick(ray), back.id);
+  ray.ray.origin.x = 2;
+  assert.equal(layer.pick(ray), front.id);
+  frame([back]);
+  assert.equal(layer.pick(ray), null);
+});
+
+test("WG9 · Walk follows distance around a corner with each planted foot fixed in world space", async (t) => {
+  const { frame, skins } = await stage(t);
+  const cast = [operator("op-0"), operator("op-1")];
+  const stride = cast.map(({ id }) => 0.48 * staffGlbProportions(id).bodyScaleZ);
+  assert.notEqual(stride[0], stride[1]);
+  for (const agent of cast) agent.rig.root.userData.pose = "walking";
+  frame(cast, 0);
+  const rigs = skins().map((mesh) => mesh.skeleton);
+  assert.equal(rigs.length, cast.length);
+  const contact = (side) =>
+    rigs.map((rig) => rig.getBoneByName(side).getWorldPosition(new Vector3()));
+  const walk = template.clips.get("Walk");
+  const track = walk.tracks.find((track) => track.name === "ThighL.quaternion").createInterpolant();
+  function checkPhase(fraction) {
+    const target = new Quaternion().fromArray(track.evaluate(walk.duration * fraction)).normalize();
+    for (const rig of rigs) {
+      const leg = rig.getBoneByName("ThighL");
+      assert.ok(leg.quaternion.angleTo(target) < 0.002, `expected Walk cycle at ${fraction}`);
+    }
+  }
+  checkPhase(0);
+  let planted = contact("FootL");
+  for (let i = 0; i < 16; i++) {
+    cast.forEach(({ group }, j) => {
+      if (i < 8) group.position.z += stride[j] / 16;
+      else group.position.x += stride[j] / 16;
+    });
+    frame(cast, i < 8 ? 0.03 : 0.015, false, i < 8 ? 1 : 2);
+    checkPhase(((i + 1) % 16) / 16);
+    const stance = i < 8 ? "FootL" : "FootR";
+    contact(stance).forEach((foot, j) => {
+      const drift = foot.distanceTo(planted[j]);
+      assert.ok(drift < 0.002, `${stance} slid ${drift} on step ${i + 1}`);
+    });
+    if (i === 7) {
+      for (const { group } of cast) group.rotation.y += Math.PI / 2;
+      frame(cast, 0.06);
+      checkPhase(0.5);
+      planted = contact("FootR");
+    }
+  }
+});
+
+test("WG9 · pausing preserves a blink and work pose, reduced motion keeps eyes open and limbs still", async (t) => {
+  const { frame, skins } = await stage(t);
+  const agent = operator("work", "lab");
+  agent.rig.root.userData.pose = "working";
+  frame([agent]);
+  const { skeleton } = skins()[0];
+  const eyes = skeleton.getBoneByName("Eyes");
+  const pose = () => skeleton.bones.map((bone) => bone.matrix.toArray());
+  for (let i = 0; i < 330 && eyes.scale.y > 0.8; i++) frame([agent]);
+  assert.ok(eyes.scale.y <= 0.8, "visible blink");
+  const paused = pose();
+  for (let i = 0; i < 20; i++) frame([agent], 0.05, false, 0);
+  assert.deepEqual(pose(), paused);
+  frame([agent], 0.05, true);
+  assert.equal(eyes.scale.y, 1);
+  const reduced = pose();
+  for (let i = 0; i < 20; i++) frame([agent], 0.05, true);
+  assert.deepEqual(pose(), reduced);
+  for (let i = 0; i < 10; i++) frame([agent]);
+  assert.notDeepEqual(pose(), reduced);
+});
+
+test("WG9 · interrupted gestures settle into seated work, then stand immediately in reduced motion", async (t) => {
+  const { frame, skins } = await stage(t);
+  const agent = operator("seat");
+  frame([agent]);
+  const leg = skins()[0].skeleton.getBoneByName("ThighL");
+  const standing = leg.quaternion.clone();
+  const data = agent.rig.root.userData;
+  for (const pose of ["working", "walking", "idle", "working"]) {
+    data.pose = pose;
+    frame([agent], 0.04);
+  }
+  data.seatBlend = 1;
+  data.seatedActivity = "study";
+  frame([agent], 0.04);
+  const midway = leg.quaternion.clone();
+  assert.ok(midway.angleTo(standing) > 0.02);
+  frame([agent], 0.06, false, 0);
+  assert.ok(leg.quaternion.angleTo(midway) < 0.002);
+  for (let i = 0; i < 16; i++) frame([agent], 0.04);
+  assert.ok(leg.quaternion.angleTo(standing) > 1.1);
+  assert.ok(leg.quaternion.angleTo(midway) > 0.2, "seat transition was blended");
+  data.seatBlend = 0;
+  data.pose = "idle";
+  frame([agent], 0.04, true);
+  assert.ok(leg.quaternion.angleTo(standing) < 0.002);
+});
+
+test("WG9 · a conversation has an open greeting, a speaking mouth and an independent listener", async (t) => {
+  const { frame, skins } = await stage(t);
+  const a = operator("office");
+  a.role = "commercial";
+  const data = a.rig.root.userData;
+  data.socialGesture = "greet";
+  frame([a], 0);
+  const rig = skins()[0].skeleton;
+  const hand = (side) => rig.getBoneByName("Hand" + side).getWorldPosition(new Vector3());
+  const mouth = rig.getBoneByName("Mouth");
+  const heights = [];
+  for (let i = 0; i < 32; i++) {
+    frame([a], 1/24);
+    heights.push(hand("R").y);
+    assert.ok(hand("L").y < .53, "briefcase stays at hip height");
+  }
+  assert.ok(Math.max(...heights) > .72 && Math.min(...heights) < .55);
+  const closed = mouth.scale.y;
+  data.socialGesture = "speak";
+  data.socialSpeech = .88;
+  for (let i = 0; i < 24; i++) {
+    frame([a], 1/24);
+    assert.ok(hand("L").y < .53, "speaking with free hand");
+  }
+  assert.ok(mouth.scale.y > closed);
+  const talking = mouth.scale.y;
+  data.socialSpeech = 0;
+  frame([a], .07, false, 0);
+  assert.equal(mouth.scale.y, talking, "paused during speech");
+  data.socialGesture = "listen";
+  for (let i = 0; i < 8; i++) frame([a], 1/24);
+  const head = rig.getBoneByName("Head");
+  const start = head.quaternion.clone();
+  for (let i = 0; i < 6; i++) frame([a], 1/24);
+  assert.ok(head.quaternion.angleTo(start) > .1, "listener nods");
+  assert.equal(mouth.scale.y, closed);
+  data.socialGesture = "speak";
+  data.socialSpeech = .9;
+  frame([a], 1/24, true);
+  assert.equal(mouth.scale.y, closed);
+});
+
+test("WG9 · all exported clips start at zero and return to the same pose", () => {
+  for (const clip of template.clips.values()) {
+    for (const track of clip.tracks) {
+      const label = clip.name + " " + track.name;
+      assert.equal(track.times[0], 0, label);
+      const n = track.getValueSize();
+      const last = track.values.length - n;
+      if (track.name.endsWith(".quaternion")) {
+        const firstPose = new Quaternion().fromArray(track.values).normalize();
+        const finalPose = new Quaternion().fromArray(track.values, last).normalize();
+        assert.ok(firstPose.angleTo(finalPose) < .001, label);
+      } else {
+        for (let i = 0; i < n; i++) {
+          assert.ok(Math.abs(track.values[i] - track.values[i + last]) < .001, label);
+        }
+      }
+    }
+  }
+});
+
+test("WG9 · accelerated transfers cannot alias into a frozen or backward stride", async (t) => {
+  const { frame, skins } = await stage(t);
+  const a = operator("express");
+  a.rig.root.userData.pose = "walking";
+  frame([a], 0);
+  const mesh = skins()[0];
+  const leg = mesh.skeleton.getBoneByName("ThighL");
+  const walk = template.clips.get("Walk");
+  const track = walk.tracks.find((track) => track.name === "ThighL.quaternion").createInterpolant();
+  let time = 0;
+  for (const speed of [1, 2, 4]) {
+    const dt = 1 / 24;
+    a.group.position.z += 5.76 * speed * dt;
+    frame([a], dt, false, Math.min(2, speed));
+    time += 2.15 * dt * Math.min(2, speed);
+    const target = new Quaternion().fromArray(track.evaluate(walk.duration * time)).normalize();
+    assert.ok(leg.quaternion.angleTo(target) < .002);
+    assert.ok(Math.abs(mesh.getWorldPosition(new Vector3()).z - a.group.position.z) < .001);
+  }
+});

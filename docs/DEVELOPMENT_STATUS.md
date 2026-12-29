@@ -1,3 +1,12 @@
+## 2026-12-29 — WG9 · Personale in movimento e costo della scena
+
+Base [PR #276](https://github.com/lallievi-cell/aurelia/pull/276) con [Pages ea4c40e](https://github.com/lallievi-cell/aurelia/actions/runs/52582466835). [Ramo di lavoro](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fpersonale-in-movimento) · [Confronti e metodo](ROADMAP_MONDO.md#confronto-wg8-e-wg9).
+
+- **Da provare**. Toccare un dipendente e usare «Inquadra dipendente 3D». Osservare mani, capelli, divisa e ritratto, poi riavviare il tempo. Nelle pause tra colleghi ci sono un saluto, il turno di parola e la risposta di chi ascolta. [Video in studio](art/campus-staff/personale-wg9.mp4) · [Partita su touch](art/campus-staff/touch-wg9.webp). Nessuna modifica alle regole, alle durate o ai salvataggi.
+- **Modelli e animazioni**. In `tools/blender/generate_staff_glb.py` e `public/models/staff_character.glb`, quattro abiti, sette acconciature, dodici animazioni e 22 ossa. Il file scende da 576.020 a 482.280 byte. In `src/tycoon/art`, `staffSkin.ts` condivide le geometrie, `staffGlb.ts` controlla appoggi, transizioni e battito delle palpebre, `staffGlbConfig.ts` sceglie gesti e colori e `catalogPreviews.ts` aggiorna i ritratti.
+- **Prove**. 581 test locali, inclusi i nove nuovi di `scripts/wg9-staff.test.mjs`, TypeScript, ESLint sui file modificati e build di sviluppo, produzione e Pages. `scripts/crew.mjs` controlla tre formati in Chromium. In `scripts/crew-studio.mjs` e `scripts/crew-scene.mjs`, su 36 persone con ombre e indicatori si passa da 491 a 109 chiamate in abito da campus. Aggiunti test e prova delle risorse WebGL al flusso `aurelia-starter-art.yml`.
+- **Resta aperto**. Verificare su telefono fisico consumi, fluidità, acqua e gesti di costruzione di UI7. Sui tragitti molto accelerati la cadenza è limitata e le suole possono scorrere. La prossima tappa di modellazione è la Cella frigo, secondo il [piano v3.1](PIANO_INTEGRAZIONE_V31.md).
+
 ## 2026-12-29 — WG8 · Luce e acqua della Riviera
 
 Base [PR #275](https://github.com/lallievi-cell/aurelia/pull/275) con [Pages b46834a](https://github.com/lallievi-cell/aurelia/actions/runs/52568673922). [Ramo di lavoro](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fluce-riviera) · [Confronti WG8](ROADMAP_MONDO.md#wg8--luce-e-acqua-della-riviera).
