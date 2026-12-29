@@ -1,3 +1,12 @@
+## 2026-12-29 — WG7 · Facciate, porte e passeggiata
+
+Base [PR #274](https://github.com/lallievi-cell/aurelia/pull/274) con [Pages 9f93b55](https://github.com/lallievi-cell/aurelia/actions/runs/52557085236). [Ramo di lavoro](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Ffacciate-e-ingressi) · [Confronti e procedura](ROADMAP_MONDO.md). Verificare sempre l'esito di Pages sul commit integrato.
+
+- Ruotare attorno a quattro stanze collegate per seguire le soglie. I sopraluce, le targhe e le finiture dei livelli superiori seguono le pareti che si abbassano. Le spie restano ai lati del passaggio. La console sul banco non rimane più sospesa quando scompare la parete nord. Il percorso esterno raccorda il borgo e la portineria con la piazzetta accanto alla Direzione.
+- In `src/tycoon/art`, facciate e porte in `facade.ts`, `wallBatch.ts`, `roomEnvelope.ts` e `roomSignage.ts`. Percorsi in `campusPromenade.ts`, `corridorArchitecture.ts` e `roomDecor.ts`. Accessibilità della porta e degli avvisi in `benchConsole.ts`, `roomReadability.ts` e `threeCampus.ts`. Nessun cambiamento a simulazione, inventario, salvataggi o grafo di navigazione.
+- Le pareti del pilota di riferimento scendono da 5.436 a 4.936 triangoli. In `scripts/aurelia-starter-art.test.mjs` è aggiornato il valore esatto, con i limiti di memoria, materiali e mesh invariati. Undici prove aggiunte in `scripts/wg7-*.test.mjs`. La scena di `scripts/facades.mjs` riproduce quattro reparti con tre livelli diversi. Le misure sono riferite a Chromium con rendering software.
+- **Prossima tappa WG8**. Lavorare sulla continuità fra luce degli interni, ombre del campus e acqua della Riviera. Verificare da vicino e in panoramica. Seguono WG9 e le verifiche di UI7 su telefono fisico, poi la Cella frigo.
+
 ## 2026-12-29 — WG6 · La portineria e il viale
 
 Base [PR #273](https://github.com/lallievi-cell/aurelia/pull/273), pubblicata da [Pages 6dffdf5](https://github.com/lallievi-cell/aurelia/actions/runs/52521843292). [Ramo di lavoro](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fviale-portineria) · [Roadmap e fotografia del gioco](ROADMAP_MONDO.md). Verificare sempre il deploy dell'ultimo merge prima di dare per pubblicata una modifica.

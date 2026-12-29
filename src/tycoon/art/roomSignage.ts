@@ -14,16 +14,18 @@ export function addRoomSignage(root:THREE.Group,type:string,width:number,depth:n
  if(!plans.length||!code)return 0;
  const hosts=plans.map(p=>({p,host:root.getObjectByName("envelope-"+p.side)?.getObjectByName("upper")}));
  if(hosts.some(h=>!h.host))return 0;
- const plant=type==="plant",lab=type==="discovery",depot=type==="warehouse",dark=plant||lab||depot;
  const canvas=document.createElement("canvas");canvas.width=768;canvas.height=96;
  const ctx=canvas.getContext("2d");if(!ctx)return 0;
- ctx.fillStyle=depot?"#203953":lab?"#16473E":plant?"#193453":"#F7F4EC";ctx.fillRect(0,0,768,96);
- ctx.fillStyle=depot?"#EB8531":lab?"#A1F0C7":plant?"#6ACACA":"#DDD6C4";ctx.fillRect(0,90,768,6);
- ctx.fillStyle=depot?"#FFBD45":lab?"#FFCE6B":plant?"#FFB84C":"#1E3D42";ctx.fillRect(0,0,172,96);
- ctx.fillStyle=accent;ctx.fillRect(172,0,12,96);
- ctx.strokeStyle="#2B484C";ctx.lineWidth=4;ctx.strokeRect(2,2,764,92);
- ctx.textBaseline="middle";ctx.textAlign="center";ctx.font="bold 48px system-ui, sans-serif";ctx.fillStyle=dark?"#142D42":"#FFFFFF";ctx.fillText(code,86,48,150);
- ctx.font="bold 47px system-ui, sans-serif";ctx.textAlign="center";ctx.fillStyle=dark?"#FFF9E6":"#1E3A3E";ctx.fillText(label,476,48,536);
+ // A dark enamel face gives the room name the same contrast on pale and
+ // coloured walls. Reserve a larger field for the short department code.
+ const ink=type==="hq"?"#4E3027":type==="qc"?"#153364":"#123C43";
+ ctx.fillStyle=ink;ctx.fillRect(0,0,768,96);
+ ctx.fillStyle="#FED279";ctx.fillRect(5,5,170,86);
+ ctx.fillStyle=accent;ctx.fillRect(179,5,15,86);
+ ctx.fillStyle=ink;ctx.font="900 62px system-ui, sans-serif";
+ ctx.textBaseline="middle";ctx.textAlign="center";ctx.fillText(code,90,48,151);
+ ctx.font="800 57px system-ui, sans-serif";ctx.fillStyle="#FFFBEB";ctx.fillText(label,475,48,526);
+ for(const y of [14,82]){ctx.beginPath();ctx.arc(754,y,6,0,2*Math.PI);ctx.fill();}
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;texture.userData.aureliaOwnedTexture=true;
  const material=new THREE.MeshBasicMaterial({map:texture,side:THREE.FrontSide});
  const fitted=type==="hq"||type==="qc";

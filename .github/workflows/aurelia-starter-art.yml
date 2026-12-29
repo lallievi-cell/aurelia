@@ -5,6 +5,7 @@ on:
     paths:
       - 'src/tycoon/art/**'
       - 'scripts/aurelia-starter-art.test.mjs'
+      - 'scripts/wg7-*.test.mjs'
       - 'scripts/aurelia-interiors.test.mjs'
       - 'scripts/aurelia-production-art.test.mjs'
       - 'scripts/aurelia-equipment-footprints.mjs'
@@ -29,7 +30,7 @@ jobs:
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - run: npm ci --no-audit --no-fund
       - name: Validate geometry, states and disposal
-        run: node --experimental-strip-types --test scripts/aurelia-starter-art.test.mjs scripts/aurelia-interiors.test.mjs scripts/aurelia-production-art.test.mjs
+        run: node --experimental-strip-types --test scripts/aurelia-starter-art.test.mjs scripts/aurelia-interiors.test.mjs scripts/aurelia-production-art.test.mjs scripts/wg7-*.test.mjs
       - name: Measure every equipment footprint and animation envelope
         run: node --experimental-strip-types scripts/aurelia-equipment-footprints.mjs
       - run: npm run typecheck
