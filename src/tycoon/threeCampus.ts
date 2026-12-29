@@ -67,6 +67,7 @@ import {
   concreteTexture,
   withRepeat,
 } from "@/tycoon/textures3d";
+import {coldStorageStatus,type ColdStorageStatus} from "@/tycoon/art/coldStorage";
 import {rackStock,type RackLoad} from "@/tycoon/art/rackStock";
 import {planRackDelivery} from "@/tycoon/engine/rackDelivery";
 import {createUnloading} from "@/tycoon/art/unloading";
@@ -704,7 +705,7 @@ export class ThreeCampus {
     el.addEventListener("pointerdown", (e) => {
       try {
         el.setPointerCapture(e.pointerId);
-      } catch {}
+      } catch { /* A cancelled touch may already have lost its pointer. */ }
 
       if (this.activePointers.size === 0) this.gestureWasPinch = false;
       this.stopCameraMotion();
@@ -854,7 +855,7 @@ export class ThreeCampus {
       if (!this.activePointers.has(e.pointerId)) return;
       try {
         el.releasePointerCapture(e.pointerId);
-      } catch {}
+      } catch { /* The browser releases cancelled pointers automatically. */ }
 
       this.activePointers.delete(e.pointerId);
 
@@ -1424,7 +1425,7 @@ export class ThreeCampus {
   public setRoomResizePreview(draft:RoomResizeDraft|null){
     const game=this.currentGame,room=game?.rooms.find(r=>r.id===draft?.roomId);
     if(!draft||!game||!room){
-      if(this.resizeDrag){try{this.renderer.domElement.releasePointerCapture(this.resizeDrag.pointer);}catch{}}
+      if(this.resizeDrag){try{this.renderer.domElement.releasePointerCapture(this.resizeDrag.pointer);}catch{ /* Capture may already have ended. */ }}
       this.resizeDrag=null;this.resizeDraft=null;this.resizeKey="";this.clearGroup(this.resizeGroup);
       delete this.renderer.domElement.dataset.roomResizePreview;delete this.renderer.domElement.dataset.roomResizeHandles;return;
     }
@@ -2351,7 +2352,7 @@ export class ThreeCampus {
 
     // Functional matte finish; diagnostic overlays retain a neutral resin base.
     const floorFinish=roomFloorFinish(room.type,this.overlayMode==="normal");
-    const surface=room.type==="pilot"&&this.overlayMode==="normal"?pilotResinTexture():roomFinishTexture(floorFinish.finish);
+    const surface=room.type==="pilot"&&this.overlayMode==="normal"?pilotResinTexture():roomFinishTexture(floorFinish.surface ?? floorFinish.finish);
     const finishTex=withRepeat(surface,Math.max(1,room.w),Math.max(1,room.h));
     const floorGeo = new THREE.BoxGeometry(roomW * 0.98, 0.16, roomD * 0.98);
     const floorMat = new THREE.MeshStandardMaterial({
@@ -2466,7 +2467,8 @@ export class ThreeCampus {
           slotWorldZ,
           !isGearOff,
           !isGearOff&&(activity?activity.machineIds.includes(slot.item.defId):true),
-          slot.item.defId==="scaffale"?(load?load.units/load.capacity:0):undefined
+          slot.item.defId==="scaffale"?(load?load.units/load.capacity:0):undefined,
+          slot.item.defId==="freezer"?coldStorageStatus(game,room):undefined
         );
         for(const object of roomRoot.children.slice(objectStart)){object.userData.equipmentSlot=index;object.rotation.y=-pose.turn*Math.PI/2; if(slot.item?.floorPose)object.userData.floorPose={...pose};}
         this.rememberStaffObstacle(room,roomRoot.children.slice(objectStart),index);
@@ -2571,10 +2573,11 @@ export class ThreeCampus {
     z: number,
     isOnline: boolean,
     working: boolean,
-    fill?:number
+    fill?:number,
+    cold?:ColdStorageStatus
   ) {
     if(hasStarterAsset(defId)||hasProductionAsset(defId)){
-      const {asset,stats:batch}=batchEquipment(hasStarterAsset(defId)?createStarterAsset(defId,level):createProductionAsset(defId,level,matKey,fill));
+      const {asset,stats:batch}=batchEquipment(hasStarterAsset(defId)?createStarterAsset(defId,level):createProductionAsset(defId,level,matKey,fill,cold));
       // Preserve actual slot center and legacy crew clearance; no new placement logic.
       asset.root.position.set(x,y,z);asset.root.scale.setScalar(EQUIPMENT_WORLD_SCALE);
       const activity:AssetActivity=!isOnline?"offline":working?"working":"idle";

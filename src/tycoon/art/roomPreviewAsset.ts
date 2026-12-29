@@ -12,7 +12,7 @@ export function createRoomPreviewAsset(def:RoomDef,furnished=true){
   const root=new THREE.Group(),art=ROOM_ART[def.type],w=def.w*ART_SCALE.tileReference,d=def.h*ART_SCALE.tileReference;
   const finish=roomFloorFinish(def.type,true);
   // Clone cached textures so preview disposal cannot invalidate the live campus.
-  const tex=(def.type==="pilot"?pilotResinTexture():roomFinishTexture(finish.finish)).clone();tex.repeat.set(def.w,def.h);tex.needsUpdate=true;
+  const tex=(def.type==="pilot"?pilotResinTexture():roomFinishTexture(finish.surface??finish.finish)).clone();tex.repeat.set(def.w,def.h);tex.needsUpdate=true;
   const ao=roomPerimeterAoTexture().clone();ao.needsUpdate=true;
   const floor=new THREE.Mesh(new THREE.BoxGeometry(w*.98,.16,d*.98),new THREE.MeshStandardMaterial({map:tex,aoMap:ao,aoMapIntensity:.85,color:art.floor,roughness:finish.roughness,metalness:finish.metalness}));
   floor.position.y=.08;floor.receiveShadow=true;root.add(floor);

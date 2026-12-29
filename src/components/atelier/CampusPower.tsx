@@ -1,6 +1,7 @@
 import {useLayoutEffect,useRef} from "react";
-import {BellRing,ChevronRight,PlugZap,PowerOff,Snowflake,X,Zap} from "lucide-react";
-import {gridCoverage,campusRoomName,capOf,gearDef,gearOn,powerReport,productionStatus,roomDef,roomOnline,type Game,type Room,type PowerReport} from "@/tycoon/model";
+import {ShieldAlert,ShieldCheck,ChevronRight,PlugZap,PowerOff,Snowflake,X,Zap} from "lucide-react";
+import {gridCoverage,campusRoomName,capOf,gearDef,powerReport,productionStatus,roomDef,roomOnline,type Game,type Room,type PowerReport} from "@/tycoon/model";
+import {coldStorageStatus} from "@/tycoon/art/coldStorage";
 import {RoomThumbnail} from "./AtelierBuildCatalog";
 import "./campusPower.css";
 
@@ -44,20 +45,23 @@ export function PowerChanges({game,preview}:{game:Game;preview:Game}){
 
 export function ColdStatus({game,room,visit}:{game:Game;room:Room;visit:(id:string)=>void}){
  const power=game.rooms.find(r=>r.type==="power");
- const status=(id:string)=>{
-  const index=room.slots.findIndex(s=>s.item?.defId===id);
-  if(index<0)return "Da installare";
-  if(!roomOnline(game,room))return "Scollegato";
-  if(room.fault||room.halt)return "Fermo";
-  return gearOn(game,room.id,index)?"Acceso":"Senza corrente";
- };
+ const {freezer,alarm,localCapacity,capacity}=coldStorageStatus(game,room);
+ const offline=!roomOnline(game,room)?"Scollegato":room.fault||room.halt?"Fermo":"Senza corrente";
+ const status={missing:"Da installare",offline,online:"Acceso"};
+ const Shield=alarm==="missing"?ShieldAlert:ShieldCheck;
  const outage=powerReport(game).off.some(hit=>hit.roomId===room.id);
  return <>
   <div className="cold-state" data-testid="cold-state">
-   {["freezer","allarme"].map(id=>{
-    const state=status(id);
-    return <span key={id} data-on={state==="Acceso"}>{id==="freezer"?<Snowflake/>:<BellRing/>}{gearDef(id).name}<b>{state}</b></span>;
-   })}
+   <span data-on={freezer==="online"} data-testid="cold-freezer">
+    <b><Snowflake aria-hidden size={18}/>Freezer</b>
+    <strong>{localCapacity} {localCapacity>0&&localCapacity!==capacity?"posti base":"posti attivi"}</strong>
+    <small>{status[freezer]}</small>
+   </span>
+   <span data-on={alarm==="online"} data-testid="cold-alarm">
+    <b><Shield aria-hidden size={18}/>Allarme</b>
+    <strong>{alarm==="missing"?"Senza protezione":"Scorte protette"}</strong>
+    <small>{status[alarm]}</small>
+   </span>
   </div>
   {outage&&power&&<button type="button" className="ops-rail" onClick={()=>visit(power.id)}><Zap/><span>Apri la centralina</span><ChevronRight/></button>}
  </>;

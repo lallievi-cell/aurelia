@@ -15,6 +15,7 @@ for(let r=0;r<g.tiles.length&&!room;r++)for(let c=0;c<g.tiles[r].length;c++){
 assert.ok(room);
 g=ok(model.installGear(g,room.id,0,"freezer"));
 g=ok(model.installGear(g,room.id,1,"allarme"));
+g.vials=12;
 console.log("placed",room.id,room.c,room.r,g.rooms.at(-1).slots.map(x=>x.item?.defId));
 // Distinguish the level of a cabinet from the capacity of the whole room.
 // Simulate upgrades on copies. Keep the two screenshots at level one.
@@ -74,7 +75,34 @@ try{
   await p.waitForFunction(f=>window.probe.renderedFrames>f,frame.frame);
   await p.screenshot({path:out+"/"+width+".png",animations:"disabled"});
   assert.deepEqual(frame.equipment,[["freezer","working",1],["allarme","working",1]]);
-  console.log(width,frame.equipment,errors);
+  const fans=await p.evaluate(()=>window.probe.starterArt.find(a=>a.id==="freezer").asset.root.children.filter(o=>o.name==="cold-fan").length);
+  assert.equal(fans,2);
+  const gauge=await p.evaluate(()=>window.probe.starterArt.find(a=>a.id==="freezer").asset.root.userData.coldStorage);
+  assert.deepEqual(gauge,{stock:12,capacity:18,localCapacity:18,freezer:"online",alarm:"online",segments:4});
+  for(let turn=1;turn<=4;turn++){
+   const before=await p.evaluate(()=>{
+    const cam=window.probe;
+    cam.rotateView(1);
+    return cam.renderedFrames;
+   });
+   await p.waitForFunction(f=>!window.probe.cameraMotion && window.probe.renderedFrames>f,before);
+   if(turn===2)await p.screenshot({path:out+"/"+width+"-rear.png",animations:"disabled"});
+  }
+  const pos=await p.evaluate(()=>{
+   const cam=window.probe;
+   const obj=cam.starterArt.find(a=>a.id==="freezer").asset.root;
+   const point=obj.getWorldPosition(cam.camTarget.clone());
+   point.y+=.87;
+   point.project(cam.camera);
+   const r=cam.renderer.domElement.getBoundingClientRect();
+   return [r.left+(1+point.x)*.5*r.width,r.top+(1-point.y)*.5*r.height];
+  });
+  if(mobile)await p.touchscreen.tap(...pos);
+  else await p.mouse.click(...pos);
+  await p.waitForFunction(id=>window.probe.selectedRoomId===id,room.id,{timeout:15000});
+  await p.screenshot({path:out+"/"+width+"-selected.png",animations:"disabled"});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  console.log(width,frame.equipment,gauge,errors);
   assert.deepEqual(errors,[]);
   await p.close();
  }

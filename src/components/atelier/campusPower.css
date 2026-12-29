@@ -49,10 +49,11 @@
  & .network-change [data-change=on]{background:#c2f4e3;color:#075b49}
  & .network-change [data-change=off], & .stock-reservations[data-risk=true]{background:#ffecd0;color:#7a3119;border-color:#da9856}
  & .stock-reservations button{background:var(--board);color:white;box-shadow:0 2px #134460}
- & .cold-state{display:grid;grid-template-columns:1fr 1fr;gap:6px}
- & .cold-state span{display:grid;align-content:space-between;justify-items:center;gap:5px;text-align:center;padding:8px;border-radius:12px;background:#ffe4ce;color:#7c2d16}
- & .cold-state b{font-weight:1000}
- & .cold-state [data-on=true]{color:#085945;background:#c4f6e5}
+ & .cold-state{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ & .cold-state span{display:grid;align-content:space-between;justify-items:center;gap:3px;text-align:center;padding:6px 3px;border-radius:12px;background:linear-gradient(#fff5d5,#ffe1c1);color:#773013;border:1px solid #e6b07f}
+ & .cold-state b{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:900}
+ & .cold-state strong{font:1000 14px/1.12 var(--game-type);font-variant-numeric:tabular-nums}
+ & .cold-state [data-on=true]{color:#075748;background:linear-gradient(#e3fcff,#c4f6e5);border-color:#92d8cc}
 }
 .campus-hud.aurelia-shell .removal-block{
  display:flex;gap:9px;align-items:center;padding:10px;background:#ffecd0;color:#793018;

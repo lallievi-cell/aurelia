@@ -1,3 +1,12 @@
+## 2026-12-29 — B1 · Cella frigo
+
+Dalla versione [WG9, #277](https://github.com/lallievi-cell/aurelia/pull/277), commit 413800f, [Pages riuscito](https://github.com/lallievi-cell/aurelia/actions/runs/52593931636). [Piano Blender B1–B14](ROADMAP_GRAFICA.md#piano-blender-b1b14--29-dicembre-2026) · [Lavoro di integrazione](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fcella-frigo).
+
+- **Da provare**. Costruire la Cella frigo nel lotto Logistica e installare il freezer. Comprare flaconi, controllare i segmenti sulla macchina, aggiungere l’allarme e vedere come cambia la scheda Operativa. In caso di interruzione la capacità si azzera e le scorte rimangono. L’allarme protegge anche da spento, come già previsto. Regole, prezzi e salvataggi invariati.
+- **File**. Modelli e ventole in `tools/blender/cold*.py` e `src/tycoon/art/cold*.ts`. Scena e anteprima in `threeCampus.ts`, `productionAssets.ts`, `roomEnvelope.ts`, `roomPreviewAsset.ts` e `floorCharacter.ts`. Unica formula della capacità in `model.ts`. Schede esistenti in `AureliaGame.tsx`, `RoomOperations.tsx` e `CampusPower.tsx`. Nuove prove in `scripts/b1-*.test.mjs`, anche su CI, e `scripts/cold-*.mjs`.
+- **Prove locali**. 241 test di modelli, interni, pareti e cella. Invariati tutti i 136 ingombri, cambiano soltanto i contatori delle due ventole ai tre livelli. Chromium su desktop e touch emulato, acquisto, rotazioni, selezione, allarme, interruzione e ripristino. [Vista 3D](art/cella/stanza.webp) · [Scorte](art/cella/scorte.webp). Resta il telefono fisico.
+- **Priorità di Luca**. Prima di B2, intervenire su corpi e animazioni del personale (B1-P). Proseguire con le prove su telefono di UI7 e WG9 quando è disponibile un dispositivo fisico.
+
 ## 2026-12-29 — Cella frigo · modelli in lavorazione
 
 Base [WG9, #277](https://github.com/lallievi-cell/aurelia/pull/277), commit 413800f. [Controllo pubblicazione WG9](https://github.com/lallievi-cell/aurelia/actions/runs/52593931636) · [Ramo dei modelli](https://github.com/lallievi-cell/aurelia/tree/art/cella-frigo) · [Anteprima, verifiche e passi successivi](ROADMAP_GRAFICA.md#cella-frigo--prima-prova-dei-modelli).

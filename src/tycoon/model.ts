@@ -1464,10 +1464,15 @@ export function demandOf(g: Game) {
   return g.market.demand + (g.mod ? g.mod.demandAdd : 0);
 }
 
+/** Local contribution before the campus-wide mastery bonus. */
+export function freezerCapacity(room:Room,item:Gear) {
+  return 18 * item.level * room.level;
+}
+
 export function capOf(g: Game, key: MatKey | "vials") {
   if (key === "vials") {
     let n = 0;
-    for (const hit of gearList(g, "freezer")) if(gearOn(g,hit.room.id,hit.index))n += 18 * hit.item.level * hit.room.level;
+    for (const hit of gearList(g, "freezer")) if(gearOn(g,hit.room.id,hit.index))n += freezerCapacity(hit.room,hit.item);
     return hasMastery(g, "freddo") ? Math.round(n * 1.15) : n;
   }
   let n = 12;
@@ -2385,7 +2390,7 @@ export function techGate(g: Game, id: TechId) {
   if (g.cash < tech.cash) return "Cassa insufficiente.";
   return null;
 }
-function useOf(g: Game, id: TechId) {
+function technologyUseGate(g: Game, id: TechId) {
   switch (id) {
     case "gmp":
       return g.rooms.some((r) => r.type === "gown" && r.slots.some((s) => s.item?.defId === "armadietti")) ? null : "Metti gli armadietti nello spogliatoio.";
@@ -2492,7 +2497,7 @@ function useOf(g: Game, id: TechId) {
 export function masteryGate(g: Game, id: TechId) {
   if (!hasTech(g, id)) return "Prima firma la tecnica.";
   if (hasMastery(g, id)) return null;
-  const use = useOf(g, id);
+  const use = technologyUseGate(g, id);
   if (use) return use;
   const cost = masteryCost(id);
   if (g.science < cost.sci) return `Mancano ${Math.ceil(cost.sci - g.science)} scienza.`;

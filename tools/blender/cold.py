@@ -73,15 +73,18 @@ def crown():
                                (.290,.292,"petrol"),(.264,.297,"sea"),
                                (.240,.296,"ink")],16)
         fan.location.x=x
-        for j in range(6):
-            a=math.tau*j/6
-            vane=box("Paletta","shadow",.099,.010,.161,
-                     x+.148*math.sin(a),.300,.148*math.cos(a))
-            vane.rotation_euler.z=a+.39
         hub=bands("Rotore",[(.088,.296,"teal"),(.088,.311,"aqua"),(.069,.318,"frost")],12)
         hub.location.x=x
     # Keep the original overall height (1.52 plus 0.17 per upgrade).
     bake("coldCrown",(0,0,2))
+
+    # A single shared six-blade impeller. Each fan spins around its own hub.
+    for j in range(6):
+        a=math.tau*j/6
+        vane=box("Paletta","shadow",.099,.010,.161,
+                 .148*math.sin(a),.300,.148*math.cos(a))
+        vane.rotation_euler.z=a+.39
+    bake("coldImpeller",(3,0,2))
 
 
 if __name__=="__main__":
