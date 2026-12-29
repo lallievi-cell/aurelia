@@ -849,3 +849,36 @@ node scripts/crew-personality.mjs test-results/andature
 ```
 
 Senza `FRAMES` lo studio produce tredici viste di controllo. La sequenza completa verifica i limiti dell'inquadratura in tutti i 288 fotogrammi. Per la prova in partita usare `scripts/crew.mjs` sulla build Pages. La prossima tappa della roadmap è **B2 · Quarantena e Spedizioni**.
+
+## B2 · Quarantena e Spedizioni
+
+**Scopo.** Nelle due sale logistiche il giocatore deve poter distinguere ingresso, controllo e uscita dalla forma degli strumenti e dai segni a pavimento. La Gabbia e il Registro servono la Quarantena. La Baia e il Logger GDP servono Spedizioni. Usare gli stessi quattro modelli nel negozio e nella mappa. Conservare regole, bilanciamento, inventario, impronte, ingressi, salvataggi e posizione delle decorazioni.
+
+**Criteri.** Confrontare sale vuote e attrezzate, impianti pronti, attivi e spenti, le quattro rotazioni e gli ampliamenti. Provare gli accostamenti al Magazzino e l'accesso a stanza piena. Verificare anche la leggibilità dei quattro pannelli segnalati da Luca, con tocco e mouse. Usare i dati di gioco già disponibili per le animazioni, senza introdurre nuove operazioni manuali.
+
+[Prima e dopo, le due sale](art/b2/furnished.webp) · [Prima e dopo, i quattro strumenti](art/b2/working.webp) · [Base B1-P3](https://github.com/lallievi-cell/aurelia/commit/f70a3a395e89d1769b08e17ca3504aef65825ab1)
+
+![Quarantena a sinistra e Spedizioni a destra. In alto la versione precedente, in basso B2](art/b2/furnished.webp)
+
+- **Quarantena.** Il lucchetto smaltato e le barre gialle distinguono la zona di attesa. La Gabbia riutilizza i colli del Magazzino. Il Registro ha raccoglitori, lettore e una pagina su cui passa la luce dello scanner. Un ricevimento riuscito nella settimana corrente mette in attività gli strumenti accesi. Prenotazioni, scarichi falliti e ricevute vecchie non avviano la scansione.
+- **Spedizioni.** Corsie verde petrolio, doppie frecce e protezioni arancioni. La Baia orienta il collo di un quarto di giro con una breve sosta sotto il lettore. Il Logger GDP usa un monitor inclinato e due terminali. Le ultime vendite registrate dei prodotti propri animano il reparto. I colli illustrano la funzione degli strumenti. Non rappresentano un conteggio delle scorte o una nuova simulazione di trasporto.
+- **Segnali.** Spunta su entrambi i lati quando la postazione è pronta, triangolo durante l'attività e croce quando è fuori servizio. Lo spegnimento ha precedenza sul segnale del reparto. La segnaletica a pavimento si nasconde nelle viste diagnostiche e lascia libero il lato dell'ingresso. Gli inserti a parete si abbassano insieme al muro e non occupano gli spazi delle decorazioni acquistate.
+- **Inventario.** 38 attrezzature con contributi Blender su 99. Rimangono 61 tipi dal B3 al B10. Le 54 decorazioni acquistabili sono invariate. Nelle 136 varianti misurate il solo cambiamento del manifesto è il perno rotante della Baia. Le dimensioni occupate restano uguali.
+- **Confronto.** Con la stessa camera e le stesse luci nello studio, le chiamate di disegno dei quattro strumenti attivi scendono da 120 a 75, comprese le ombre. Le due anteprime arredate insieme passano da 151 a 103 chiamate e da 33.246 a 35.534 triangoli. Sono misure della scena di prova. Restano da verificare prestazioni e leggibilità su dispositivo fisico.
+
+### Riprodurre B2
+
+Dalla radice del progetto con Blender 4.3.2, Node e Chromium di Playwright. I due ultimi comandi richiedono la build Pages in anteprima su `http://127.0.0.1:8080/aurelia/` oppure `AURELIA_TEST_URL`. Per il confronto con B1-P3 copiare i soli script di cattura e impostare `B2_BASELINE=1` per il vecchio comportamento dei segnali.
+
+```sh
+for part in quarantine shipping logistics_signs; do
+  blender -b --factory-startup --python-exit-code 1 --python "tools/blender/$part.py"
+done
+node --experimental-strip-types scripts/aurelia-equipment-footprints.mjs
+node --experimental-strip-types --test scripts/b2-logistics.test.mjs
+node scripts/b2-studio.mjs
+node scripts/b2-browser.mjs
+node scripts/b2-mobile.mjs
+```
+
+**Prossimo passaggio.** B3, Suite sterile e Spogliatoio. Riprendere la stessa prova su ingressi e passaggi, soprattutto al cambio di divisa.

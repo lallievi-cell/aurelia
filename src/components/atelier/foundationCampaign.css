@@ -23,7 +23,11 @@
  & .aurelia-foundation-slot-pills [data-occupied=true]::after{content:"";position:absolute;bottom:4px;width:13px;height:4px;background:#15678c;border-radius:4px}
  & button[aria-pressed=true]:not(.aurelia-foundation-route){background:var(--gold);color:#4d3408}
  & .aurelia-foundation-route-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
- & .aurelia-foundation-route{display:block;text-align:left;padding:0;background:#f9feff;overflow:hidden;border-color:#78a7c0;align-content:start}
+ /* Start both cards at the top even if the descriptions wrap differently. */
+ & .aurelia-foundation-route{
+  display:grid;grid-template-rows:auto 1fr;grid-template-columns:minmax(0,1fr);
+  align-items:start;gap:0;text-align:left;padding:0;background:#f9feff;overflow:hidden;border-color:#78a7c0
+ }
  & .aurelia-foundation-route[aria-pressed=true]{border-color:#008e79;background:#e6fff6;box-shadow:0 3px #07685f,0 0 0 2px #5fe4c3}
  & .aurelia-foundation-route-art{position:relative;height:clamp(88px,19vh,166px)}
  & .aurelia-foundation-route-art img{height:100%;width:100%;object-fit:cover}

@@ -91,14 +91,22 @@
  & .aurelia-guide-head h2{flex:1;font:1000 18px/1.1 var(--game-type);color:white}
  & .aurelia-guide-head button{min-width:44px}
  & .campus-badge{width:36px;height:36px}
- & .aurelia-guide-resources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0}
- & .atelier-readout{display:grid;grid-template-columns:36px auto;align-items:center;gap:0 5px;padding:6px;border:1px solid #a1c9da;border-radius:15px;background:#fcffff;box-shadow:0 2px #a2ccda}
- & .atelier-readout svg{grid-column:1;grid-row:1/3;background:#c6f5ea;color:#126761;border-radius:50%;padding:6px;width:35px;height:35px}
- & .atelier-readout:nth-child(2) svg{background:#d7eaff;color:#176597}
- & .atelier-readout:nth-child(3) svg{background:#ede2ff;color:#633794}
- & .atelier-readout:nth-child(4) svg{background:#ffedaf;color:#915500}
+ & .aurelia-guide-resources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:9px 8px;margin:2px 0 4px}
+ & .atelier-readout{
+  --disk:#c6f5ea;--glyph:#126761;
+  display:grid;grid-template-columns:34px minmax(0,1fr);align-content:center;align-items:center;
+  gap:2px 7px;padding:8px;border:1px solid #9cc6da;border-radius:15px;
+  background:linear-gradient(white,#f3fbff);box-shadow:inset 0 -2px #e1f3fa,0 2px #8dbcca
+ }
+ /* The disc must not clip the SVG viewport, especially the tree's bottom nodes. */
+ & .atelier-readout::before,& .atelier-readout svg{grid-area:1/1/3/2;place-self:center}
+ & .atelier-readout::before{content:"";width:34px;height:34px;border-radius:50%;background:var(--disk)}
+ & .atelier-readout svg{width:23px;height:23px;color:var(--glyph)}
+ & .atelier-readout:nth-child(2){--disk:#d7eaff;--glyph:#176597}
+ & .atelier-readout:nth-child(3){--disk:#ede2ff;--glyph:#633794}
+ & .atelier-readout:nth-child(4){--disk:#ffedaf;--glyph:#915500}
  & .atelier-readout span{font:850 12px/1.15 var(--game-type);color:#395f78}
- & .atelier-readout strong{font:1000 17px/1.1 var(--game-type);color:var(--sea-ink)}
+ & .atelier-readout strong{font:1000 17px/1.1 var(--game-type);color:var(--sea-ink);font-variant-numeric:tabular-nums}
  & .aurelia-guide-current{padding:10px;border:0;margin-top:10px;border-radius:16px;background:var(--board);color:white}
  & .aurelia-guide-current .font-semibold{font-size:17px;font-weight:950}
  & .aurelia-guide-current p{margin:0;color:#e3f7ff;line-height:1.26}
@@ -111,8 +119,42 @@
  & .aurelia-guide-journey [aria-current=step] b{background:var(--button);border-color:#fff1b1;color:#66420a}
  & .aurelia-journey-note{font-size:11px}
  & :is(.aurelia-audio-settings,.aurelia-campus-ticker,[data-testid=first-improvements] button,[data-testid=open-campus-glossary]){background:#f8feff;border:1px solid #a6cfe2;border-radius:14px;color:var(--sea-ink)}
+ & .aurelia-audio-settings{
+   padding:12px 12px 4px;gap:10px;box-shadow:0 2px #8dbcca;
+   & h3{font:1000 16px/1.15 var(--game-type)}
+   & .aurelia-audio-buttons{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+   & .aurelia-audio-buttons button{
+     grid-column:auto;display:flex;flex-direction:column;gap:2px;padding:7px 2px 9px;
+     & svg{width:20px;height:20px;margin-bottom:1px;color:#42728e}
+     &[aria-pressed=true] svg{color:#7ef4dc}
+     & span{font-size:12px;font-weight:780}
+   }
+   & label{font:900 14px/1.15 var(--game-type)}
+   & strong{padding:3px 8px;border-radius:9px;background:#d9f6f3;color:#075b56;font-variant-numeric:tabular-nums}
+   & input{cursor:pointer;min-width:0;accent-color:#008779}
+ }
  & [data-testid=first-improvements] button:enabled{box-shadow:var(--ticket);border-left:6px solid #f9c947}
  & [data-testid=guide-visibility]{background-color:#effaff;color:#174361}
+}
+@media (max-width:365px),(orientation:landscape) and (max-width:620px){
+ .campus-hud.aurelia-shell .aurelia-guide{
+  & .atelier-readout{grid-template-columns:28px minmax(0,1fr);padding:7px 5px;column-gap:5px}
+  & .atelier-readout::before{width:28px;height:28px}
+  & .atelier-readout svg{width:20px;height:20px}
+  & .atelier-readout strong{font-size:15px}
+  & .aurelia-audio-settings{padding-inline:8px}
+ }
+}
+@media (forced-colors:none){
+ .campus-hud .aurelia-guide .aurelia-audio-settings input[type=range]{
+   appearance:none;margin:0;padding:0;border:0;background:transparent;
+   --track:linear-gradient(90deg,#008779 var(--volume),#c0dfef var(--volume));
+   &::-webkit-slider-runnable-track{height:8px;border-radius:8px;background:var(--track)}
+   &::-moz-range-track{height:8px;border-radius:8px;background:var(--track)}
+   --knob-shadow:inset 0 -3px #8be2d3,0 2px #09516d;
+   &::-webkit-slider-thumb{appearance:none;margin-top:-8px;box-sizing:border-box;width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid #007f77;box-shadow:var(--knob-shadow)}
+   &::-moz-range-thumb{box-sizing:border-box;width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid #007f77;box-shadow:var(--knob-shadow)}
+ }
 }
 .campus-hud.aurelia-shell :is(.aurelia-feedback,.atelier-mode-notice,.atelier-map-legend,[role=alertdialog] section){
  border:2px solid #93d1eb;background:var(--board);border-radius:18px;color:white;box-shadow:0 4px #082c42;

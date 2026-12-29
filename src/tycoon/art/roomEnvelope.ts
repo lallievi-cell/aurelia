@@ -10,6 +10,7 @@ import { plantWindow } from "./plantWindow.generated.ts";
 import { pilotWindow } from "./pilotWindow.generated.ts";
 import { emblem } from "./direzione.generated.ts";
 import { qcGlass } from "./qc.generated.ts";
+import { holdingPlate, dispatchPlate } from "./logisticsSigns.generated.ts";
 import { coldVent } from "./coldVent.generated.ts";
 // Keep the entire HQ relief below the sign band, even on a level-one wall.
 const relief=prepareInsert({...emblem,xyz:emblem.xyz.map((v,i)=>i%3===1?v*.76:v)});
@@ -22,10 +23,17 @@ const readingPanel=prepareInsert({
   ...studyGlass,xyz:studyGlass.index.flatMap(i=>studyGlass.xyz.slice(3*i,3*i+3)),
   index:studyGlass.index.map((_,i)=>i)
 });
-const fanCassette=prepareInsert({
-  ...coldVent,xyz:coldVent.index.flatMap(i=>coldVent.xyz.slice(3*i,3*i+3)),
-  index:coldVent.index.map((_,i)=>i)
-});
+function splitInsert(data:typeof coldVent){
+  return prepareInsert({...data,xyz:data.index.flatMap(i=>data.xyz.slice(3*i,3*i+3)),
+    index:data.index.map((_,i)=>i)});
+}
+const fanCassette=splitInsert(coldVent);
+const logisticsFinishes={
+  quarantine:{badge:splitInsert(holdingPlate),panel:wallFinish("#FFF0CF"),guard:wallFinish("#293C56"),
+    kick:wallFinish("#5D6A75"),stud:wallFinish("#FFBA39")},
+  shipping:{badge:splitInsert(dispatchPlate),panel:wallFinish("#E2F3ED"),guard:wallFinish("#124658"),
+    kick:wallFinish("#46838B"),stud:wallFinish("#FA8731")}
+};
 const ice={panel:wallFinish("#E2F4F7"),seal:wallFinish("#739EBB"),
   guard:wallFinish("#194866"),edge:wallFinish("#A0E4EB")};
 const productionPanel=prepareInsert(plantWindow);
@@ -50,12 +58,13 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
   const {box,insert,flush}=kit;
   const pilot=o.roomType==="pilot",plant=o.roomType==="plant";
   const lab=o.roomType==="discovery",depot=o.roomType==="warehouse",cold=o.roomType==="cold";
+  const dock=o.roomType==="quarantine"||o.roomType==="shipping"?logisticsFinishes[o.roomType]:undefined;
   const office=o.roomType==="hq",qc=o.roomType==="qc";
   const walnut=wallFinish("#81442D"),aqua=wallFinish("#8EDAD2"),reflection=wallFinish("#C4E9DE");
-  const petrol=cold?ice.guard:wallFinish(depot?"#203953":lab?"#114E48":plant?"#1D3653":office?"#183E40":qc?"#1D385E":"#164851"),brass=wallFinish("#FFC161"),light=wallFinish("#E2FFF8");
+  const petrol=dock?.guard??(cold?ice.guard:wallFinish(depot?"#203953":lab?"#114E48":plant?"#1D3653":office?"#183E40":qc?"#1D385E":"#164851")),brass=wallFinish("#FFC161"),light=wallFinish("#E2FFF8");
   const profile=roomCharacter(o.roomType??"");
-  const panel=cold?ice.panel:wallFinish(depot?"#F2EADC":plant?"#E8F0E9":qc?"#E2EDF5":profile?.panel??"#EAE7DA");
-  const base=cold?ice.seal:wallFinish(depot?"#506A81":plant?"#426985":qc?"#527CAE":profile?.base??"#9DAEA5");
+  const panel=dock?.panel??(cold?ice.panel:wallFinish(depot?"#F2EADC":plant?"#E8F0E9":qc?"#E2EDF5":profile?.panel??"#EAE7DA"));
+  const base=dock?.kick??(cold?ice.seal:wallFinish(depot?"#506A81":plant?"#426985":qc?"#527CAE":profile?.base??"#9DAEA5"));
   const trim=wallFinish(depot?"#E77A2D":lab?"#288876":plant?"#32748D":o.accent),frame=wallFinish(profile?.frame??"#526966",.48),glass=wallFinish(profile?.glass??"#84C5CE",.14),inner=wallFinish("#C3D7CD"),status=wallFinish(o.online?"#399278":"#B34B43");
   const level=o.level??1;
   const front=facade(kit,{ink:petrol,trim,stone:panel,gold:brass,light,status,family:profile?.family});
@@ -89,7 +98,24 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
         const window=o.windows&&(profile?.windows??true)&&bw>=1.15&&H>=1.45;
         // One shield per uninterrupted north wall, well clear of doorway and clock.
         const shield=office&&side==="N"&&j===0&&offset===undefined&&bays>=2&&bw>=1.55&&H>=1.52;
-        if(cold){
+        if(dock){
+          // Recessed bumper rail and stops. Stay under the picture mounts,
+          // keeping the centre of every bay and the entire doorway free.
+          if(bw>=1.15){
+            box(high,bw-.37,.172,.028,bx,.53,inside*.092,petrol,0);
+            box(high,bw-.45,.045,.02,bx,.546,inside*.111,base,0);
+            for(const sign of [-1,1]){
+              const x=bx+sign*(bw/2-.224);
+              box(high,.101,.213,.024,x,.527,inside*.127,dock.stud,0);
+              box(high,.055,.057,.014,x,.55,inside*.144,light,0);
+            }
+            detailCount+=6;
+          }
+          if(offset===undefined&&j===0&&bays>1&&bw>=2.19&&H>=1.45){
+            insert(high,panel.roughness,dock.badge,bx+bw/2-.385,1.008,1,inside*T/2,inside);
+            detailCount++;
+          }
+        }else if(cold){
           // On solid bays the centre is reserved for purchased wall art.
           // Keep the gasket and guards below it and the fan on the inner pier.
           if(bw>=1.15){

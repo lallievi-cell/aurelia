@@ -691,3 +691,11 @@ node scripts/ui7-motion.mjs
 ```
 
 La prova con movimento ridotto attiva Guida al primo avanzamento tramite il pulsante nel browser, per evitare che la consegna preceda il comando su macchine lente. La sessione completa ha preceduto le due correzioni grafiche, verificate con le prove dedicate. Restano da verificare su telefono reale tastiera, bordi sicuri, fluidità della mappa e gesto di sistema Indietro. Prossimo modello previsto dopo la revisione UI7, Cella frigo.
+
+## 30 dicembre 2026 · Quattro correzioni mobile insieme a B2
+
+- **Guida e risorse.** Le icone riposano su dischi separati. L'albero Conoscenza conserva i nodi inferiori. Valori e titoli hanno la stessa posizione nelle quattro tessere.
+- **Audio del campus.** Audio, Ambiente e Musica hanno pulsanti allineati e la stessa convenzione visiva. Il pulsante principale risulta premuto quando l'audio è attivo. I due canali conservano le proprie preferenze anche se l'audio generale è spento. Il cursore mostra il livello e mantiene l'uso da tastiera.
+- **Personale.** I quattro contatori occupano una riga di altezza uniforme. Gli assegnati sono un dato riepilogativo. Restano attivi i filtri, l'accesso ai candidati e la ricerca con campi coerenti.
+- **Nuova partita.** Le illustrazioni di Sintesi e Biologici e la prima riga del testo iniziano alla stessa altezza anche con descrizioni di lunghezza diversa.
+- **Controlli.** `node scripts/b2-mobile.mjs` usa il sito in anteprima e copre sei profili da 320 a 1440 pixel. Per una verifica mirata usare ad esempio `WIDTH=412`. Il test HUD continua a verificare anche la persistenza delle preferenze audio.

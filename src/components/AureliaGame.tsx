@@ -34,7 +34,7 @@ import { nearestWallCandidate,snapDecorPose,type DecorMoveDraft } from "@/tycoon
 import { roomDecorLayout } from "@/tycoon/model";
 import { campusNavigation } from "@/tycoon/engine/navigation";
 import type { FloorPose } from "@/tycoon/engine/interiorGeometry";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import "./aureliaHud.css";
 import "./technologyAtlas.css";
 import "./personnelDeck.css";
@@ -57,7 +57,7 @@ import { AtelierBuildCatalog, RoomThumbnail } from "./atelier/AtelierBuildCatalo
 import { CorridorPlanner,connectionChanges } from "./atelier/CorridorPlanner";
 import { ParcelDossier } from "./atelier/ParcelDossier";
 import { RoomDoorEditor } from "./atelier/RoomDoorEditor";
-import { Radio, Settings, ArrowLeft, LocateFixed, Hourglass, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Info, Maximize2, Minus, Move, Plus, ScrollText, Sparkles, Trash2, TrendingUp, Users, X, Zap } from "lucide-react";
+import { Music2, Volume2, Waves, Radio, Settings, ArrowLeft, LocateFixed, Hourglass, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Info, Maximize2, Minus, Move, Plus, ScrollText, Sparkles, Trash2, TrendingUp, Users, X, Zap } from "lucide-react";
 import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, soundWarning, soundBuild, soundInstall, soundTransfer, soundPartnership, soundPrototype, soundLaunch, soundDecision, soundMilestone, readAudioSettings, setAudioSettings, setCampusAmbience, setCampusMusicActive, releaseCampusAudio, type AudioSettings } from "@/tycoon/audio";
 import { roomActivity } from "@/tycoon/engine/activity";
 import { roomMetrics } from "@/tycoon/engine/roomMetrics";
@@ -1065,7 +1065,26 @@ export function AureliaGame() {
             </section>}
             <CampusGlossaryTrigger onOpen={() => openGlossary()} />
             {game.campusTicker&&<aside data-testid="campus-ticker" data-tone={game.campusTicker.tone} className="aurelia-campus-ticker"><small>Radio campus · Sett. {game.campusTicker.week}</small><p>{game.campusTicker.text}</p></aside>}
-            <section ref={guideAudio} data-testid="audio-settings" className="aurelia-audio-settings"><h3>Audio del campus</h3><div className="aurelia-audio-buttons"><AtelierCommand aria-pressed={audio.muted} onClick={()=>changeAudio({...audio,muted:!audio.muted})}>{audio.muted?"Audio disattivato":"Audio attivo"}</AtelierCommand><AtelierCommand aria-pressed={audio.ambient} onClick={()=>changeAudio({...audio,ambient:!audio.ambient})}>Ambiente {audio.ambient?"attivo":"disattivato"}</AtelierCommand><AtelierCommand aria-pressed={audio.music} onClick={()=>changeAudio({...audio,music:!audio.music})}>Musica {audio.music?"attiva":"disattivata"}</AtelierCommand></div><label>Volume <strong>{Math.round(audio.volume*100)}%</strong><input type="range" min="0" max="100" step="5" aria-label="Volume audio" value={Math.round(audio.volume*100)} onChange={e=>changeAudio({...audio,volume:Number(e.target.value)/100})}/></label></section>
+            <section ref={guideAudio} data-testid="audio-settings" className="aurelia-audio-settings">
+              <h3>Audio del campus</h3>
+              <div className="aurelia-audio-buttons">
+                <AtelierCommand aria-pressed={!audio.muted} onClick={()=>changeAudio({...audio,muted:!audio.muted})}>
+                  <Volume2 aria-hidden="true"/>Audio <span>{audio.muted?"disattivato":"attivo"}</span>
+                </AtelierCommand>
+                <AtelierCommand aria-pressed={audio.ambient} onClick={()=>changeAudio({...audio,ambient:!audio.ambient})}>
+                  <Waves aria-hidden="true"/>Ambiente <span>{audio.ambient?"attivo":"disattivato"}</span>
+                </AtelierCommand>
+                <AtelierCommand aria-pressed={audio.music} onClick={()=>changeAudio({...audio,music:!audio.music})}>
+                  <Music2 aria-hidden="true"/>Musica <span>{audio.music?"attiva":"disattivata"}</span>
+                </AtelierCommand>
+              </div>
+              <label>
+                Volume <strong>{Math.round(audio.volume*100)}%</strong>
+                <input type="range" min="0" max="100" step="5" aria-label="Volume audio"
+                  style={{"--volume":Math.round(audio.volume*100)+"%"} as CSSProperties}
+                  value={Math.round(audio.volume*100)} onChange={e=>changeAudio({...audio,volume:Number(e.target.value)/100})}/>
+              </label>
+            </section>
             {unsaved&&<p role="alert">Modifiche non salvate. Libera spazio prima di uscire.</p>}
             <AtelierCommand data-testid="return-to-menu" className="mt-2 w-full" onClick={returnToMenu}>Torna al menù · Slot {currentSlot.slice(-1)} · S{game.week}</AtelierCommand>
           </section>

@@ -219,8 +219,9 @@ try{
    assert.equal(await journey.locator('[data-complete="true"]').count(),0);
    await capture(page,p,"guidance");
    const audio=guide.getByTestId("audio-settings");
+   assert.equal(await audio.getByRole("button",{name:"Audio attivo",exact:true}).getAttribute("aria-pressed"),"true");
    await audio.getByRole("button",{name:"Audio attivo",exact:true}).click();
-   assert.equal(await audio.getByRole("button",{name:"Audio disattivato",exact:true}).getAttribute("aria-pressed"),"true");
+   assert.equal(await audio.getByRole("button",{name:"Audio disattivato",exact:true}).getAttribute("aria-pressed"),"false");
    await audio.getByRole("button",{name:"Ambiente attivo",exact:true}).click();
    assert.equal(await audio.getByRole("button",{name:"Ambiente disattivato",exact:true}).getAttribute("aria-pressed"),"false");
    await audio.getByRole("button",{name:"Musica attiva",exact:true}).click();

@@ -1,3 +1,12 @@
+## 2026-12-30 — B2 · Quarantena, Spedizioni e quattro correzioni mobile
+
+Base [PR #280, B1-P3](https://github.com/lallievi-cell/aurelia/pull/280), [Pages verificato per f70a3a3](https://github.com/lallievi-cell/aurelia/actions/runs/52629758653). [Sale a confronto](art/b2/furnished.webp) · [Attrezzature](art/b2/working.webp) · [Prove e generatori](ROADMAP_GRAFICA.md#b2--quarantena-e-spedizioni) · [Interfaccia](ROADMAP_INTERFACCIA.md#30-dicembre-2026--quattro-correzioni-mobile-insieme-a-b2).
+
+- **Mappa.** Due ambienti, quattro modelli Blender, segnaletica e stati fronte/retro. Le stesse geometrie sono disponibili in anteprima. I movimenti rispondono agli arrivi riusciti e alle vendite già registrate. Nessun cambiamento a economia, connessioni, salvataggi o dimensioni occupate.
+- **File.** Generatori in `tools/blender`, moduli di Quarantena e Spedizioni in `src/tycoon/art`, integrazione in `productionAssets`, `roomEnvelope`, `roomPreviewAsset` e `threeCampus`. Ritocchi in `AureliaGame` e nei fogli di stile di Guida, Personale e Nuova partita. Nuove prove in `scripts/b2-*.mjs`.
+- **Verifica.** Magazzino, Quarantena e Spedizioni con tutte le postazioni installate e collegate. Verificare anche sul telefono fisico la leggibilità delle icone di stato e il cursore del volume. I test touch usano Chromium emulato.
+- **Seguito.** B3 riguarda Suite sterile e Spogliatoio. Tenere separati i lavori sul personale e i punti di contatto previsti in B13. Luca chiede di sfruttare il tempo di esecuzione delle Actions per sviluppare. Se la pubblicazione è ancora in corso, annotare il link e controllare il risultato alla ripresa.
+
 ## 2026-12-29 — B1-P3 · Volti, spalle e mani
 
 Base [PR #279, B1-P2](https://github.com/lallievi-cell/aurelia/pull/279), [Pages verificato per 147c4b1](https://github.com/lallievi-cell/aurelia/actions/runs/52617827453). [Prima e dopo](art/campus-staff/confronto-b1p3.webp) · [Filmato in studio](art/campus-staff/personale-b1p3.mp4) · [Misure e riproduzione](ROADMAP_GRAFICA.md#b1-p3--volti-spalle-e-mani).

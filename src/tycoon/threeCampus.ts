@@ -21,6 +21,7 @@ import { StaffGlbLayer } from "@/tycoon/art/staffGlb";
 import { staffDetail } from "@/tycoon/art/staffDetail";
 import { createStaffRig,poseStaffRig,poseSeatedStaff,applyStaffExpression,applyStaffReaction,captureStaffPose,blendStaffPose,staffSeed,type StaffRig,type StaffPoseSnapshot } from "@/tycoon/art/staffRig";
 import { createRoomSelection, doorwayLabelBounds, placeRoomLabels, roomLabelAnchors, type LabelRect, visibleRoomHit } from "@/tycoon/art/roomReadability";
+import { logisticsActive, logisticsBorder } from "./art/logistics";
 import { pilotStripe, qualityBorder } from "./art/pilotStripe";
 import { benchConsole } from "./art/benchConsole";
 import { createRoomEnvelope, WALL_THICKNESS, type RoomEnvelope } from "@/tycoon/art/roomEnvelope";
@@ -2312,6 +2313,8 @@ export class ThreeCampus {
     const theme = ROOM_THEMES[room.type] || ROOM_THEMES.pilot;
     const online = roomOnline(game, room);
     const activity=roomActivity(game,room);
+    const flow=room.type==="quarantine"||room.type==="shipping"
+      ? logisticsActive(game,room.type) : undefined;
 
     const roomW = room.w * TILE_SIZE;
     const roomD = room.h * TILE_SIZE;
@@ -2379,7 +2382,9 @@ export class ThreeCampus {
 
     if(this.overlayMode==="normal"){
       if(room.type==="qc")roomRoot.add(qualityBorder(roomW,roomD,doorSide));
-      if(room.type==="pilot"||theme.motif==="hazard"||theme.motif==="dock"){
+      if(room.type==="quarantine"||room.type==="shipping"){
+        roomRoot.add(logisticsBorder(room.type,roomW,roomD,doorSide));
+      }else if(room.type==="pilot"||theme.motif==="hazard"||theme.motif==="dock"){
         const border=pilotStripe(roomW,roomD,doorSide);
         if(room.type!=="pilot"){
           border.name="dispatch-floor-inlay";
@@ -2466,7 +2471,7 @@ export class ThreeCampus {
           0.16,
           slotWorldZ,
           !isGearOff,
-          !isGearOff&&(activity?activity.machineIds.includes(slot.item.defId):true),
+          !isGearOff&&(activity?activity.machineIds.includes(slot.item.defId):flow??true),
           slot.item.defId==="scaffale"?(load?load.units/load.capacity:0):undefined,
           slot.item.defId==="freezer"?coldStorageStatus(game,room):undefined
         );
