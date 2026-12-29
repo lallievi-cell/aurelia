@@ -1,3 +1,4 @@
+import type { AvenueSession } from "@/tycoon/art/avenueMotion";
 import type { StaffTrace } from "@/tycoon/engine/staffJourney";
 import { lineRoutes } from "@/tycoon/engine/lineRoutes";
 import { LineRoutesCard } from "./atelier/LineRoutesCard";
@@ -13,6 +14,7 @@ import { Box } from "lucide-react";
 import { AtelierMapTools, AtelierCameraTools, type CampusOverlay } from "./atelier/AtelierMapTools";
 
 export interface Campus3DProps {
+  avenueSession:AvenueSession;
   active?:boolean;
   game: Game;
   selectedRoomId: string | null;
@@ -60,7 +62,7 @@ export interface Campus3DProps {
 
 export const Campus3D: React.FC<Campus3DProps> = ({
   active=true,
-  game,
+  game,avenueSession,
   selectedRoomId,routeLine,onCloseRoutes,staffTrace,
   selectedStaffId,
   selectedSlot,
@@ -107,6 +109,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
     let campus: ThreeCampus | null = null;
     try {
       campus = new ThreeCampus(el, {
+        avenueSession,
         onSelectRoom: (roomId) => {
           onSelectRoom(roomId);
         },

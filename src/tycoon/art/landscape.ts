@@ -252,14 +252,14 @@ export function perimeterLayout(w:number,d:number){
       l.tree(tx,-.32,tz,pick(colX,z),1.0+seed(z+2,colX)*.35);
       if(seed(z,colX+5)>.55){
         const sx=tx+1.2,sz=tz+1.4;
-        if(!(sx>-w/2-13.2&&sz>roadInner-1.8&&sz<roadOuter+1.8))l.shrub(sx,-.32,sz,.85,true);
+        if(Math.hypot(sx+w/2+12,sz-(d/2+4.2))>3.5&&!(sx>-w/2-13.2&&sz>roadInner-1.8&&sz<roadOuter+1.8))l.shrub(sx,-.32,sz,.85,true);
       }
     }
   }
 
-  // 4. South outer promenade (split cleanly around driveway x in [4.2, 7.4] and eastRoad x in [eRoadInner, eRoadOuter])
+  // 4. South outer promenade (split cleanly around driveway x in [4.6, 7.0] and eastRoad x in [eRoadInner, eRoadOuter])
   const hitsEastRoad=(x:number,pad=1.6)=>x>eRoadInner-pad&&x<eRoadOuter+pad;
-  for(const [x0,x1] of [[-w/2-8.0,3.9],[7.7,eRoadInner-.2],[eRoadOuter+.3,w/2+8.8]] as const){
+  for(const [x0,x1] of [[-w/2-8.0,4.6],[7,eRoadInner-.2],[eRoadOuter+.3,w/2+8.8]] as const){
     if(x1-x0<1.0)continue;
     const len=x1-x0,cx=(x0+x1)/2;
     l.promenade(cx,south,len,1.5,true);
@@ -267,7 +267,7 @@ export function perimeterLayout(w:number,d:number){
   }
   for(let x=-w/2-4.0;x<=w/2+5.5;x+=6.0){
     const inDriveway=x>3.2&&x<8.4;
-    if(!inDriveway&&!hitsEastRoad(x,1.4)){
+    if(Math.abs(x)>2.95&&!inDriveway&&!hitsEastRoad(x,1.4)){
       if(Math.round(Math.abs(x)/6)%2===0)l.lamp(x,-.13,south,Math.PI);
       else{
         l.bench(x,-.13,south+.25,0,.94);

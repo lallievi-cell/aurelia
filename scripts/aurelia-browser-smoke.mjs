@@ -452,6 +452,13 @@ async function run(profile){
     result.steps.push("actual-delivery-report");
     await page.getByRole("button",{name:"Campus",exact:true}).click();
     await checkScene(page);
+    // The map unmounts while the contracts board is open. The dispatch
+    // must still belong to the paid week once the canvas is recreated.
+    await page.waitForFunction(week=>{
+      const c=document.querySelector('[data-testid="campus-scene"] canvas');
+      return JSON.parse(c?.dataset.renderStats||"{}").avenue?.lastWeek===week;
+    },firstReport.week,{timeout:30000});
+    result.steps.push("gate-dispatch-after-contracts");
     await snap("03-first-payout");
     await next();
     await page.getByTestId("first-improvements").waitFor({state:"visible"});

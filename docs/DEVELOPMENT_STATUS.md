@@ -1,3 +1,13 @@
+## 2026-12-29 — WG6 · La portineria e il viale
+
+Base [PR #273](https://github.com/lallievi-cell/aurelia/pull/273), pubblicata da [Pages 6dffdf5](https://github.com/lallievi-cell/aurelia/actions/runs/52521843292). [Ramo di lavoro](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fviale-portineria) · [Roadmap e fotografia del gioco](ROADMAP_MONDO.md). Verificare sempre il deploy dell'ultimo merge prima di dare per pubblicata una modifica.
+
+- Da Camera → Panoramica terreni toccare il cancello o le strisce. Avviare il tempo per vedere la precedenza al pedone. Dopo un rifornimento o una consegna riuscita la portineria si illumina. Al primo passaggio utile il furgone si ferma nella piazzola e la sbarra si apre. Le soste ravvicinate vengono accorpate. Nessun costo o ritardo aggiunto. Salvataggi invariati.
+- Traffico, veicoli, attraversamento e segnaletica in `src/tycoon/art/{avenue,avenueMotion,campusVan,roadDetails}.ts`. Portineria e verde in `exteriorArchitecture.ts` e `landscape.ts`. Collegamenti alla sessione e alla camera in `AureliaGame.tsx`, `Campus3D.tsx` e `threeCampus.ts`. I veicoli conservano la posizione al cambio di scheda. Un caricamento o una nuova partita azzerano il movimento e le richieste.
+- Prove in `scripts/aurelia-starter-art.test.mjs`, `scripts/avenue.mjs` e `scripts/aurelia-browser-smoke.mjs`. Un arrotondamento a fine frenata spegneva gli stop del furgone in attesa. Il controllo della velocità effettiva ora tiene accese le luci fino alla ripartenza.
+- Verifiche locali su Chromium con rendering software. Panoramica a 1280×800 con 417 chiamate di disegno e 209.685 triangoli. Ingresso con 116 chiamate e 49.700 triangoli. Suite di 548 test superata e cinque casi WG6 rieseguiti dopo la correzione degli stop. Verifiche TypeScript, build di sviluppo, produzione e Pages eseguite localmente.
+- **Prossima tappa WG7**. Rifinire facciate, raccordi pedonali e accessi mantenendo visibili gli interni. Seguono luce, acqua e verifiche su telefono reale di prestazioni, gesti e aree sicure, comprese le prove UI7. La Cella frigo resta successiva al ciclo sul mondo.
+
 ## 2026-12-29 — WG · Il borgo della Riviera
 
 Base [be0ae1e, UI7.3 pubblicata](https://github.com/lallievi-cell/aurelia/actions/runs/52509165621). [Ramo di lavoro](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fborgo-lacustre) · [Roadmap e confronto visivo](ROADMAP_MONDO.md). Per decisione di Luca il mondo 3D e lo scenario hanno la precedenza sulla Cella frigo. Verificare sempre la pubblicazione Pages del merge più recente.

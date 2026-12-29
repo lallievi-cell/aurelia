@@ -1791,3 +1791,133 @@ test("Riviera · moving the camera restores the original instances and their mat
     m.dispose();m.geometry.dispose();m.material.dispose();
   });
 });
+
+import { avenuePath, createAvenueMotion, createAvenueSession, gateActivity } from "../src/tycoon/art/avenueMotion.ts";
+import { createAvenue } from "../src/tycoon/art/avenue.ts";
+import { createRoadDetails } from "../src/tycoon/art/roadDetails.ts";
+
+test("WG6 · van footprint stays on the road through both bends and both hairpins",()=>{
+  for(const [w,d] of [[48,38.4],[76.8,57.6]]){
+    const road=avenuePath(w,d);
+    for(let t=0;t<=road.length;t+=.03){
+      const {x,z,yaw}=road.sample(t);
+      const next=road.sample(t+.01);
+      assert.ok(Math.hypot(next.x-x,next.z-z)<=.01001);
+      assert.ok((next.x-x)*Math.sin(yaw)+(next.z-z)*Math.cos(yaw)>.0099);
+      for(const u of [-.66,.66])for(const v of [-1.36,1.36]){
+        const px=x+Math.sin(yaw)*v+Math.cos(yaw)*u,pz=z+Math.cos(yaw)*v-Math.sin(yaw)*u;
+        assert.ok(Math.abs(px)<w/2+12&&Math.abs(pz)<d/2+12);
+        assert.ok(Math.min(Math.abs(pz-road.roadZ),Math.abs(px-(w/2+4.2)))<2.7);
+      }
+    }
+    const paint=createRoadDetails(w,d);
+    assert.equal(paint.children.length,2);
+    for(const mesh of paint.children){
+      const g=mesh.geometry;
+      g.computeVertexNormals();
+      const p=g.attributes.position;
+      for(let i=0;i<p.count;i++){
+        const x=p.getX(i),z=p.getZ(i);
+        assert.ok(p.getY(i)>-.158&&p.getY(i)<-.14);
+        assert.ok(g.attributes.normal.getY(i)>.999);
+        assert.ok(Math.abs(x)>=2.9||Math.abs(z-road.roadZ)>=2.49);
+        const a=Math.hypot(x-(w/2+4.2),Math.max(0,Math.abs(z)-d/2-12));
+        const b=Math.hypot(z-road.roadZ,Math.max(0,Math.abs(x)-w/2-12));
+        assert.ok(Math.min(a,b)<2.7);
+      }
+      g.dispose();mesh.material.dispose();
+    }
+  }
+});
+
+test("WG6 · right of way, braking, lane separation and throughput with frequent deliveries",()=>{
+  for(const [w,d] of [[48,38.4],[76.8,57.6]]){
+    const traffic=createAvenueMotion(w,d);
+    let stops=0,waiting=0,prior=traffic.snapshot(),crossings=0;
+    for(let i=0;i<60*300;i++){
+      if(i%120===0)traffic.request(i/120);
+      traffic.advance(1/60);
+      const s=traffic.snapshot(),{car,van,pedestrian:p}=s;
+      if(p.walking&&!prior.pedestrian.walking)crossings++;
+      if(s.service&&!prior.service)stops++;
+      if(s.service){
+        assert.ok(Math.abs(van.x+7.5)<.001);assert.equal(van.speed,0);
+      }
+      assert.ok(Math.hypot(car.x-van.x,car.z-van.z)>2.58);
+      for(const v of [car,van]){
+        if(v.speed===0)assert.equal(v.brake,true,"brake lights must stay on throughout a stop");
+        assert.ok(Math.hypot(p.x-v.x,p.z-v.z)>2);
+        if(p.walking&&Math.abs(v.z-traffic.road.roadZ)<2)assert.ok(Math.abs(v.x)>4.79);
+      }
+      if(!car.speed||!van.speed)waiting++;else waiting=0;
+      assert.ok(waiting<60*8,"vehicles must move again");
+      assert.ok(prior.van.speed-van.speed<.09,"no hard stop at the dock");
+      prior=s;
+    }
+    assert.ok(crossings>20&&stops>=4);
+    assert.ok(prior.van.distance>traffic.road.length*4&&prior.car.distance>traffic.road.length*4);
+  }
+});
+
+test("WG6 · service is tied to successful receipts and shipments, never a timer",()=>{
+  assert.equal(gateActivity(3,0,[{receipt:{week:2,issue:null,units:1}},{receipt:{week:3,issue:"full",units:2}}]),false);
+  assert.equal(gateActivity(3,0,[{receipt:{week:3,issue:null,units:1}}]),true);
+  assert.equal(gateActivity(3,1,[]),true);
+  const a=createAvenueMotion(48,38.4),b=createAvenueMotion(48,38.4);
+  for(let i=0;i<600;i++)a.advance(1/60);
+  for(let i=0;i<100;i++)b.advance(.1);
+  assert.deepEqual(a.snapshot(),b.snapshot());
+  assert.equal(a.snapshot().lastWeek,-1);assert.equal(a.snapshot().service,false);
+  const still=a.snapshot();
+  a.advance(0);a.advance(-1);assert.deepEqual(a.snapshot(),still);
+});
+
+test("WG6 · service signal, lifting arm, wheel and brake meshes survive a complete dispatch",()=>{
+  const entrance=createEntrance(exteriorSitePlan(76.8,57.6).entrance);
+  const session=createAvenueSession();
+  const view=createAvenue(76.8,57.6,entrance,session);
+  const arm=entrance.getObjectByName("aurelia-gate-arm");
+  const gs=new Set(),ms=new Set();
+  try{
+    let calls=0,triangles=0;
+    view.root.traverse(m=>{
+      if(!m.isMesh)return;
+      calls++;
+      triangles+=(m.geometry.index?.count??m.geometry.attributes.position.count)/3;
+      assert.ok(m.geometry.attributes.position.array.every(Number.isFinite));
+    });
+    assert.ok(calls<=26&&triangles<8600);
+    assert.equal(arm.rotation.z,0);
+    session.report(3);session.report(4);view.advance(0);
+    assert.equal(entrance.userData.service,true);
+    view.advance(11);
+    assert.equal(view.evidence().service,true);
+    assert.ok(arm.rotation.z>1.4);
+    view.advance(4);session.report(4);view.advance(0);
+    assert.equal(view.evidence().pending,false);
+    assert.equal(entrance.userData.service,false);
+    assert.equal(arm.rotation.z,0);
+    assert.ok(view.evidence().van.x<-7.5);
+  }finally{
+    for(const group of [view.root,entrance])group.traverse(m=>{
+      if(m.isInstancedMesh)m.dispose();
+      if(m.isMesh){gs.add(m.geometry);ms.add(m.material);}
+    });
+    gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());
+  }
+});
+
+test("WG6 · a tab change keeps the trip, loading a game discards it",()=>{
+  const session=createAvenueSession();
+  const first=session.site(76.8,57.6);
+  first.advance(1.3);
+  const x=first.snapshot().van.x;
+  session.report(5);
+  const resumed=session.site(76.8,57.6).snapshot();
+  assert.equal(resumed.van.x,x);
+  assert.equal(resumed.pending,true);
+  session.reset();
+  const loaded=session.site(76.8,57.6).snapshot();
+  assert.equal(loaded.lastWeek,-1);assert.equal(loaded.pending,false);
+  assert.notEqual(loaded.van.x,x);
+});
