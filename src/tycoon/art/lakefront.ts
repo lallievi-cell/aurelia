@@ -1,0 +1,256 @@
+import * as THREE from "three";
+
+type Point = [number, number, number];
+const { sin, cos, PI } = Math;
+const ivory = 0xfff1d4, stone = 0xd8bc94, wood = 0xaf6340, iron = 0x254556;
+const teal = 0x167e86, coral = 0xef5442, gold = 0xffb52c;
+
+/**
+ * The western shore is an orientation landmark, outside the playable grid.
+ * Coordinates are relative to the lip of the bank. Positive x points inland.
+ * The walk and the jetty meet via ten stone steps. Neither is a staff route.
+ * Keep models and contact washes in separate static draws, also on low tier.
+ */
+export function createLakefront(w: number, d: number): THREE.Group {
+  const root = new THREE.Group();
+  root.name = "aurelia-lungolago";
+  root.position.set(-w / 2 - 23, -.32, 0);
+  const end = d / 2 - 1.65;
+  const walk = .105, pier = -1.49, water = -1.97;
+  const vertices: number[] = [], paint: number[] = [], shade: number[] = [], rgba: number[] = [];
+  const tint = new THREE.Color();
+
+  function tri(a: Point, b: Point, c: Point, color: number) {
+    vertices.push(...a, ...b, ...c);
+    tint.setHex(color);
+    for (let i = 0; i < 3; i++) paint.push(tint.r, tint.g, tint.b);
+  }
+  function quad(a: Point, b: Point, c: Point, d: Point, color: number) {
+    tri(a, b, c, color);
+    tri(c, d, a, color);
+  }
+  function wall(low: Point[], high: Point[], color: number, stripe?: number) {
+    for (let i = 0; i < low.length; i++) {
+      const j = (i + 1) % low.length;
+      quad(low[i], low[j], high[j], high[i], stripe && i % 2 ? stripe : color);
+    }
+  }
+  function cap(ring: Point[], color: number) {
+    for (let i = 1; i < ring.length - 1; i++) tri(ring[0], ring[i], ring[i+1], color);
+  }
+  function rect(x: number, y: number, z: number, w: number, l: number): Point[] {
+    return [[x-w/2,y,z+l/2], [x+w/2,y,z+l/2], [x+w/2,y,z-l/2], [x-w/2,y,z-l/2]];
+  }
+  function block(x: number, y: number, z: number, w: number, h: number, l: number, color: number) {
+    const bottom = rect(x, y, z, w, l);
+    const top = rect(x, y + h, z, w, l);
+    wall(bottom, top, color);
+    cap(top, color);
+    cap(bottom.reverse(), color);
+  }
+  function ring(x: number, y: number, z: number, rx: number, rz: number, n = 8): Point[] {
+    return Array.from({length: n}, (_, i) => [x + rx*sin(2*PI*i/n), y, z + rz*cos(2*PI*i/n)]);
+  }
+  function post(x: number, y: number, z: number, r: number, h: number, color: number, top = r) {
+    const rim = ring(x, y + h, z, top, top);
+    wall(ring(x, y, z, r, r), rim, color);
+    cap(rim, color);
+  }
+  function wash(x: number, y: number, z: number, rx: number, rz: number, opacity: number) {
+    const rim = ring(x, y, z, rx, rz, 12);
+    for (let i = 0; i < rim.length; i++) {
+      shade.push(x,y,z, ...rim[i], ...rim[(i+1) % rim.length]);
+      for (const alpha of [opacity,0,0]) rgba.push(.012,.049,.048,alpha);
+    }
+  }
+
+  // Travertine path with a narrow glazed tile border and stone parapet.
+  block(1.86, -.055, 0, 3.72, walk+.055, 2*end, 0xe7d4b0);
+  for (const x of [.48, 3.49]) cap(rect(x, walk+.008, 0, .13, 2*end), teal);
+  for (let z = 1.5; z < end; z += 1.5) {
+    for (const side of [-1,1]) cap(rect(1.98,walk+.007,z*side,2.88,.026), 0xb5987b);
+  }
+  for (const sign of [-1,1]) {
+    const len = end - 1.36, mid = sign*(1.36 + len/2);
+    block(.04,-.48,mid,.40,.96,len,stone);
+    block(.04,.48,mid,.51,.10,len,ivory);
+    for (let z = 1.6; z < end; z += 3) {
+      block(.04,.09,z*sign,.56,.58,.42,0xcdb494);
+      block(.04,.67,z*sign,.64,.10,.53,ivory);
+    }
+    for (const z of [sign*1.6, sign*(end-1)]) {
+      const y = Math.abs(z) < 2 ? .77 : .58;
+      post(.04,y,z,.082,1.43,iron,.055);
+      post(.04,y+1.38,z,.18,.08,gold);
+      post(.04,y+1.46,z,.13,.35,0xffe6a1,.21);
+      post(.04,y+1.81,z,.28,.16,iron,.04);
+    }
+  }
+
+  // Descend from the embankment onto the timber landing.
+  for (let i = 0; i < 10; i++) {
+    const y = walk - (i+1)*(walk-pier)/10;
+    const x = -.19 - i*.38;
+    block(x,-1.92,0,.38,y+1.86,2.68,stone);
+    block(x,y-.06,0,.38,.06,2.77,ivory);
+    cap(rect(x-.164,y+.006,0,.044,2.23),0xc19d74);
+    for (const z of [-1.24,1.24]) block(x,y,z,.38,.24,.25,0xc09d76);
+  }
+  function deck(x: number, z: number, width: number, length: number, across: boolean) {
+    block(x,pier-.27,z,width,.18,length,0x754338);
+    const n = Math.round((across ? length : width)/.37);
+    for (let i = 0; i < n; i++) {
+      const shift = (i+.5)/n-.5;
+      block(x+(across ? 0 : width*shift),pier-.09,z+(across ? length*shift : 0),
+        across ? width : width/n-.019,.09,across ? length/n-.019 : length,
+        [0xe19a59,0xd18c52,0xe1a46c,0xd68d55][i%4]);
+    }
+  }
+  deck(-6.25,0,4.90,2.20,false);
+  deck(-9.45,0,1.50,9.20,true);
+  for (const sign of [-1,1]) {
+    for (const [x,off] of [[-4.1,1.05],[-6.3,1.05],[-8.75,4.44],[-10.15,4.44],[-10.15,.85]]) {
+      const z = off*sign;
+      post(x,water-.11,z,.13,1.04,0x824331);
+      post(x,pier+.10,z,.135,.17,ivory);
+      post(x,pier+.45,z,.15,.08,coral);
+      wash(x,water+.034,z,.44,.49,.52);
+    }
+    wash(-6.25,water+.03,sign*.67,3.54,1.04,.55);
+    wash(-9.43,water+.03,sign*2,1.48,3.69,.55);
+  }
+
+  // Moor two open sailboats alongside the landing. The third is offshore.
+  function sailboat(x: number, z: number, heading: number, size: number, livery: number) {
+    const point = (u: number, h: number, v: number): Point => [
+      x + size*(u*cos(heading)+v*sin(heading)), water + size*h,
+      z + size*(v*cos(heading)-u*sin(heading))
+    ];
+    const hull = (h: number, s: number) =>
+      [[0,2.08],[.52,1.27],[.73,.34],[.71,-.61],[.51,-1.60],[-.51,-1.60],
+       [-.71,-.61],[-.73,.34],[-.52,1.27]].map(([u,v]) => point(u*s,h,v*s));
+    const bilge = hull(-.09,.79), rail = hull(.32,1), lip = hull(.43,1.02);
+    wall(bilge,rail,livery);
+    wall(rail,lip,ivory);
+    cap(lip,0xf6c385);
+    cap(hull(.44,.80),0x6d4332);
+    for (const v of [-1,-.38,.35,.95]) {
+      const r = Math.abs(v) > .9 ? .46 : .60;
+      quad(point(-r,.46,v+.11),point(r,.46,v+.11),point(r,.46,v-.11),point(-r,.46,v-.11),ivory);
+    }
+    post(x,water+.40*size,z,.043*size,3.65*size,wood,.03*size);
+    // Camber and a diagonal boom keep a silhouette when seen end-on.
+    for (const side of [-1,1]) {
+      const sail = (t: number, u: number) => point(
+        (.30*side*u + .24*sin(PI*u))*(1-t), .78+t*(side>0?2.54:3.01),
+        side*(.067 + 1.52*u*(1-t)));
+      let lower = 0;
+      for (const upper of [.10,.37,.58,.995]) {
+        const color = upper===.10 || (side<0 ? upper===.995 : upper===.58) ? livery : ivory;
+        for (let j = 0; j < 3; j++) {
+          const a = sail(lower,j/3), b = sail(lower,(j+1)/3);
+          const c = sail(upper,(j+1)/3), e = sail(upper,j/3);
+          quad(a,b,c,e,color);
+          quad(e,c,b,a,color);
+        }
+        lower = upper;
+      }
+    }
+    const a=point(0,4,0), b=point(.17,3.87,-.68), c=point(0,3.74,0);
+    tri(a,b,c,coral);
+    tri(c,b,a,coral);
+    for (const v of [-.7,.67]) {
+      const [u,,t] = point(-.15,0,v);
+      wash(u-.13,water+.04,t+.13,1.24*size,1.27*size,.71);
+    }
+    for (const s of [-1,1]) {
+      for (const v of [-.93,.74]) {
+        const p = (u:number, dz:number) => point(s*u,.042/size,v+dz);
+        const a=p(.88,-.54),b=p(.98,0),c=p(.88,.54),e=p(.90,0);
+        if(s>0) quad(a,e,c,b,0xb6ebe0);
+        else quad(a,b,c,e,0xb6ebe0);
+      }
+    }
+  }
+  sailboat(-6.46, 2.67, -1.42, 1, coral);
+  sailboat(-6.38, -2.55, 1.67, .91, 0x1571b5);
+  sailboat(-9.97, -.62*end, -.55, 1.06, gold);
+
+  function bench(z: number) {
+    for (const t of [-.53,.53]) {
+      block(3.13,walk,z+t,.41,.42,.085,iron);
+      block(3.31,walk,z+t,.08,.90,.085,iron);
+    }
+    for (let i=0; i<3; i++) block(2.94+.16*i,walk+.42,z,.14,.08,1.55,wood);
+    for (let i=0; i<2; i++) block(3.26,walk+.61+.17*i,z,.085,.14,1.55,wood);
+    wash(3.04,walk+.015,z,.69,1.25,.67);
+  }
+
+  // Clipped cypresses, flowering borders and a pair of striped parasols.
+  function cypress(x: number, z: number, height: number) {
+    post(x,-.02,z,.14,.94,0x774838,.10);
+    let rim = ring(x,.52,z,.29,.29);
+    for (const [t,r,color] of [[.33,.58,0x176457],[.65,.45,0x358355],[.88,.24,0x4a9c62],[1,.035,0x70ae64]]) {
+      const next = ring(x,t*height,z,r,r);
+      wall(rim,next,color);
+      rim = next;
+    }
+    cap(rim,0x70ae64);
+    wash(x,.016,z,.56,.63,.58);
+    wash(x-.43,.016,z+.41,1.23,1.61,.64);
+  }
+  function flowers(z: number, color: number) {
+    const x = 4.46;
+    block(x,0,z,1.16,.23,2.16,stone);
+    block(x,.23,z,1.23,.08,2.22,ivory);
+    const foliage = ring(x,.53,z,.57,1.02);
+    wall(ring(x,.31,z,.57,.99), foliage, 0x347756);
+    cap(foliage,0x75aa48);
+    for (let i=0; i<9; i++) {
+      const u=x+.26*sin(2.39*i), v=z-.78+.19*i;
+      const petals = ring(u,.65+.042*sin(3.75*i),v,.16,.17,5);
+      wall(ring(u,.49,v,.085,.085,5), petals, i%4 ? color : ivory);
+      cap(petals,i%4 ? color : ivory);
+    }
+    wash(x,.018,z,1,1.82,.54);
+  }
+  for (const sign of [-1,1]) {
+    const n = Math.max(2,Math.floor((end-1)/5.5));
+    for (let i=0; i<n; i++) {
+      const z=sign*(i+.58)*(end-2)/n;
+      bench(z);
+      cypress(4.79,z,3.2+.49*((i+1)%3));
+      flowers(sign*Math.max(1.33,Math.abs(z)-2), i%2 ? coral : gold);
+    }
+    const z=sign*(end-1.7), x=4.09;
+    post(x,0,z,.17,2.23,wood,.063);
+    post(x,.77,z,.68,.11,ivory);
+    const rim=ring(x,2.04,z,1.43,1.43,12);
+    const color=sign>0 ? coral : teal;
+    wall(ring(x,1.89,z,1.42,1.42,12),rim,color,ivory);
+    wall(rim,ring(x,2.54,z,.14,.14,12),color,ivory);
+    post(x,2.49,z,.14,.16,gold);
+    for (const t of [-1,1]) {
+      post(x,.01,z+t*.91,.15,.42,iron,.10);
+      post(x,.43,z+t*.91,.32,.11,color);
+    }
+    wash(x,.016,z,1.52,1.57,.54);
+    wash(3.08,walk+.016,z,.64,1.32,.37);
+  }
+
+  const model = new THREE.BufferGeometry();
+  model.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+  model.setAttribute("color",new THREE.Float32BufferAttribute(paint,3));
+  model.computeVertexNormals();
+  const objects = new THREE.Mesh(model,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.84}));
+  objects.name = "aurelia-imbarcadero";
+  const contacts = new THREE.BufferGeometry();
+  contacts.setAttribute("position",new THREE.Float32BufferAttribute(shade,3));
+  contacts.setAttribute("color",new THREE.Float32BufferAttribute(rgba,4));
+  const shadows = new THREE.Mesh(contacts,new THREE.MeshBasicMaterial({
+    vertexColors:true,transparent:true,depthWrite:false,toneMapped:false
+  }));
+  shadows.name = "aurelia-lungolago-ombre";
+  root.add(objects,shadows);
+  return root;
+}

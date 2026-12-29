@@ -115,7 +115,13 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
           glazing.push({side,center:bx,width:pane*.92,sill:.656,head:1.216,mullion:0});
           insert(high,frame.roughness,lab?readingPanel:productionPanel,bx,.936,pane);
           box(high,pane,.088,.036,bx,.502,inside*.092,petrol,0);
-          for(const k of [-1,1])box(high,pane*.21,.028,.012,bx+k*pane*.341,.502,inside*.115,brass,0);
+          // These sill inlays share the wall geometry. Count the marks here
+          // because they don't go through the separate character batch.
+          const pitch = pane * (lab ? .16 : .341);
+          for (const k of lab ? [-1,0,1] : [-1,1]) {
+            box(high, pane * (lab ? .09 : .21), lab ? .046 : .028, .012, bx+k*pitch, .502, inside*.115, brass, 0);
+            detailCount++;
+          }
           if(level>=2)box(high,pane*.79,.056,.021,bx,1.365,inside*.09,light,0);
           if(level>=3)box(high,pane*.58,.039,.024,bx,1.455,inside*.091,brass,0);
         }else if(window&&qc){

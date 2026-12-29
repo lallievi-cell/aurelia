@@ -1,3 +1,4 @@
+import { ScenicView } from "./scenicView.ts";
 import { treeGeometry, treeShade } from "./park.ts";
 import * as THREE from "three";
 
@@ -147,14 +148,43 @@ export function gardenLayout(points:readonly GardenPoint[]){
   return l.pieces;
 }
 
+export interface Field extends GardenPoint { width:number; depth:number; }
+
+/** Sparse copses only on unsold land. Keep the centre sign and survey line clear.
+ * Instances are rebuilt with the terrain on purchase, never on a camera change. */
+export function fieldLayout(fields:readonly Field[]){
+  const l=new Layout();
+  for(const {x,z,width,depth} of fields){
+    if(Math.min(width,depth)<8)continue;
+    const side=seed(x+31,z-67)>.5?1:-1;
+    for(const dir of [-1,1]){
+      const u=x+dir*(width/2-3.1),v=z+dir*side*(depth/2-3);
+      const n=seed(u,v);
+      l.tree(u,.001,v,n<.42?"olive":n<.78?"cypress":"flower",.74+n*.24);
+      if(n>.4)l.tree(u-2*dir,.001,v-.6*side*dir,"olive",.67);
+      l.shrub(u+.53,.001,v+.65,1.25,true);
+      l.shrub(u-1,.001,v+.52,.98,true);
+      for(let j=0;j<7;j++){
+        const px=u-dir*(j*.62+.4),pz=v-dir*side*(1.24+seed(j,u)*.86);
+        l.add("bloom",j%3===0?P.marigold:P.cream,px,.085,pz,.21,.17,.22,0,false);
+      }
+    }
+  }
+  return l.pieces;
+}
+
 /** Outside the playable grid; strictly clear of south/east vehicle lanes, driveway, parking and west utility yard. */
 export function perimeterLayout(w:number,d:number){
   const l=new Layout();
   const north=-d/2-2.3,south=d/2+8.05,east=w/2+8.05,west=-w/2-2.3;
   const roadInner=d/2+1.5,roadOuter=d/2+6.9;
   const eRoadInner=w/2+1.5,eRoadOuter=w/2+6.9;
-  const kinds:TreeKind[]=["olive","cypress","flower","amber"];
-  const pick=(x:number,z:number)=>kinds[Math.floor(seed(x*1.3,z*1.7)*4)]!;
+  // Mostly evergreen with occasional blossom and citrus in small stands.
+  const pick=(x:number,z:number)=>{
+    const grove=seed(Math.floor(x/9),Math.floor(z/9));
+    const tree=seed(x*1.3,z*1.7);
+    return tree<.45?"olive":tree<.71?"cypress":grove<.58?"flower":"amber";
+  };
 
   // 1. North boulevard (stops west of the East road lane)
   const nLen=w+3.2,nCx=-.4;
@@ -163,6 +193,7 @@ export function perimeterLayout(w:number,d:number){
   l.add("box",P.curb,nCx,-.14,north+.88,nLen,.14,.12,0,false);
   for(let x=-w/2+1.2;x<=w/2-.8;x+=6){
     const idx=Math.round((x+w/2)/6);
+    if(x>-4.7&&x<2.1)continue;
     if(idx%2===0){
       l.bench(x,-.13,north+.28,Math.PI,.96);
       l.flowerbed(x+2.0,-.13,north-.08,.90);
@@ -179,6 +210,8 @@ export function perimeterLayout(w:number,d:number){
       if(x>eRoadInner-1.8&&x<eRoadOuter+1.8)continue;
       const ox=(seed(x,rowZ)-.5)*1.5,oz=(seed(rowZ,x)-.5)*1.1;
       const tx=x+ox,tz=rowZ+oz;
+      if(rowZ < -d/2-9 && Math.abs(tx)<w/2+1)continue;
+      if(Math.abs(tx)<3.3)continue;
       if(tx>eRoadInner-1.6&&tx<eRoadOuter+1.6)continue;
       l.tree(tx,-.32,tz,pick(tx,tz),.95+seed(tz,tx)*.38);
       const sx=tx+1.7,sz=tz+1.1;
@@ -187,7 +220,15 @@ export function perimeterLayout(w:number,d:number){
   }
   for(let x=-w/2-14.0;x<=w/2+14.0;x+=6.2){
     const ox=(seed(x+3,-d/2-14.8)-.5)*1.6,oz=(seed(-d/2-14.8,x)-.5)*1.0;
+    if(Math.abs(x+ox)<w/2+1 || (x+ox>eRoadInner-1.8 && x+ox<eRoadOuter+1.8))continue;
     l.tree(x+ox,-.32,-d/2-14.8+oz,pick(x,-d/2-14.8),1.05+seed(x,d)*.42);
+  }
+
+  // Garden steps link the village square to the northern walk.
+  for(let i=0;i<6;i++)l.add("box",i%2?"#dfc8a9":"#f5dcbc",0,-.255,-d/2-3.68-i,3,.14,.98,0,false);
+  for(const sign of [-1,1]){
+    l.hedge(sign*1.92,-.32,-d/2-6.32,4.95,false,.94,true);
+    l.lamp(sign*1.93,-.32,-d/2-3.65,sign>0?Math.PI:0);
   }
 
   // 3. West border segments (strictly clear of utility yard z in [-8.4, 4.4])
@@ -261,6 +302,17 @@ export function perimeterLayout(w:number,d:number){
     if(idx%2===1&&!hitsSouthRoad(z-1.5,1.4))l.shrub(east+1.6,-.32,z-1.5,.82,true);
   }
 
+  // A staggered low understorey softens the regular roadside rows.
+  for(const tree of l.pieces.filter(p=>p.part==="canopy"||p.part==="cypress")){
+    const {x,z}=tree;
+    const northBand=z<-d/2-4.8&&z>-d/2-7&&Math.abs(x)>4&&Math.abs(x)<w/2-1;
+    const westBand=x<-w/2-9.5&&x>-w/2-14&&Math.abs(z)<d/2-2;
+    const eastBand=x>w/2+10&&Math.abs(z)<d/2-2;
+    if(northBand||westBand||eastBand){
+      l.shrub(x-.73,-.32,z+.64,1.35,true);
+      if(seed(x,z)>.3)l.shrub(x+.6,-.32,z+.78,.94,true);
+    }
+  }
   return l.pieces;
 }
 
@@ -268,10 +320,10 @@ function geometry(part:Part):THREE.BufferGeometry{
   switch(part){
     case "box":return new THREE.BoxGeometry(1,1,1);
     case "trunk":return new THREE.CylinderGeometry(.38,.52,1,8);
-    case "crown":return new THREE.SphereGeometry(.5,9,6);
+    case "crown":return new THREE.SphereGeometry(.5,8,5);
     case "canopy":case "cypress":return treeGeometry(part);
     case "shade":return treeShade();
-    case "bloom":return new THREE.SphereGeometry(.5,7,4);
+    case "bloom":return new THREE.SphereGeometry(.5,6,3);
     case "disc":return new THREE.CylinderGeometry(.5,.5,1,12);
   }
 }
@@ -301,4 +353,57 @@ export function createLandscape(pieces:readonly Piece[],name:string){
   }
   root.userData={pieces:pieces.length,batches:buckets.size};
   return root;
+}
+
+/** The overview always uses the untouched static buffers. A second set of
+ * instance attributes shares the same geometry and materials for close-ups.
+ * Only one of the two sets is ever submitted. Neither allocates on zoom. */
+export function landscapeVisibility(root:THREE.Group){
+  const batches=root.children.filter((m):m is THREE.InstancedMesh=>m instanceof THREE.InstancedMesh).map(full=>{
+    const mesh=full.clone();
+    mesh.name=full.name+":near";
+    mesh.visible=false;
+    root.add(mesh);
+    const matrices=full.instanceMatrix.array;
+    const colors=full.instanceColor!.array;
+    const matrix=new THREE.Matrix4();
+    if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
+    const bounds=Array.from({length:mesh.count},(_,i)=>{
+      mesh.getMatrixAt(i,matrix);
+      const b=mesh.geometry.boundingBox!.clone().applyMatrix4(matrix);
+      // Retain potential shadow casters just outside the image.
+      if(mesh.castShadow)b.expandByScalar(3.6);
+      return b;
+    });
+    const order=Int32Array.from(bounds,(_,i)=>i);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.instanceColor!.setUsage(THREE.DynamicDrawUsage);
+    return {full,mesh,matrices,colors,bounds,order};
+  });
+  const view=new ScenicView();
+  return (camera:THREE.OrthographicCamera)=>{
+    if(!view.changed(camera))return;
+    const wide=(camera.top-camera.bottom)/camera.zoom>=65;
+    for(const {full,mesh,matrices,colors,bounds,order} of batches){
+      full.visible=wide;
+      if(wide){mesh.visible=false;continue;}
+      let count=0,dirty=false;
+      for(let i=0;i<bounds.length;i++){
+        if(!view.intersects(bounds[i]))continue;
+        if(order[count]!==i){
+          order[count]=i;
+          for(let k=0;k<16;k++)mesh.instanceMatrix.array[count*16+k]=matrices[i*16+k];
+          for(let k=0;k<3;k++)mesh.instanceColor!.array[count*3+k]=colors[i*3+k];
+          dirty=true;
+        }
+        count++;
+      }
+      mesh.count=count;
+      mesh.visible=count>0;
+      if(dirty){
+        mesh.instanceMatrix.needsUpdate=true;
+        mesh.instanceColor!.needsUpdate=true;
+      }
+    }
+  };
 }

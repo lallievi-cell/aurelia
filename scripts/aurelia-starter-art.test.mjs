@@ -472,6 +472,40 @@ test("character batch follows cutaway, stays outside doorway, and costs at most 
   }
 });
 
+test("fitted production and discovery windows have real inlays on the inside of each sill",()=>{
+  for (const roomType of ["plant","discovery"]) {
+    const shell=createRoomEnvelope({roomType,width:9.6,depth:7.2,height:1.65,
+      door:{side:"N",offset:1.2},accent:"#527D76",online:false,windows:true});
+    const marks=roomType==="plant"?[-.341,.341]:[-.16,0,.16];
+    const geometry=new Set(),materials=new Set();
+    try {
+      shell.root.updateMatrixWorld(true);
+      assert.ok(shell.glazing.length>0);
+      for (const pane of shell.glazing) {
+        const wall=shell.root.getObjectByName("envelope-"+pane.side);
+        const upper=wall.getObjectByName("upper");
+        const inside=["N","E"].includes(pane.side)?1:-1;
+        const direction=new THREE.Vector3(0,0,-inside).transformDirection(wall.matrixWorld);
+        const surface=offset=>{
+          const start=wall.localToWorld(new THREE.Vector3(pane.center+offset*pane.width/.92,.502,inside*.25));
+          const hit=new THREE.Raycaster(start,direction,0,.3).intersectObject(upper,true)[0];
+          assert.ok(hit,roomType+" "+pane.side+" missing sill");
+          return .25-hit.distance;
+        };
+        const rail=surface(.08);
+        for (const mark of marks) {
+          const depth=surface(mark);
+          assert.ok(depth>rail+.005&&depth<.128,"inlay rises slightly above the rail");
+        }
+      }
+      assert.equal(shell.root.userData.detailCount,shell.glazing.length*marks.length);
+    } finally {
+      shell.root.traverse(m=>{if(m.isMesh){geometry.add(m.geometry);materials.add(m.material);}});
+      geometry.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
+    }
+  }
+});
+
 test("focused room projection fits the uncovered viewport in four quadrants",()=>{
  const view={left:.04,right:.96,top:.14,bottom:.96};
  for(const [aspect,inspector] of [[.65,{left:0,right:1,top:.61,bottom:1}],[1.8,{left:.69,right:1,top:0,bottom:1}],[2.5,{left:.58,right:1,top:0,bottom:1}]]){
@@ -1645,4 +1679,115 @@ test("G3d · QC benches keep active displays and calibrated bounds at every leve
     assert.ok(gap[side]>.50);
     border.geometry.dispose();border.material.dispose();
   }
+});
+
+import { createRiviera, ferryPose } from "../src/tycoon/art/riviera.ts";
+import { fieldLayout } from "../src/tycoon/art/landscape.ts";
+
+test("Riviera · shore landmarks stay outside the playable footprint and fit a static draw budget",()=>{
+  for(const [w,d] of [[48,38.4],[76.8,57.6]]){
+    const {root,ship,cull,advance}=createRiviera(w,d);
+    root.updateMatrixWorld(true);
+    let draws=0,triangles=0;
+    for(const name of ["aurelia-borgo","aurelia-lungolago","aurelia-belvedere","aurelia-faro","aurelia-battello"]){
+      assert.ok(root.getObjectByName(name),name);
+    }
+    root.traverse(m=>{
+      assert.ok(!m.userData.type,"scenery cannot be a tile, parcel, or room");
+      if(!m.isMesh)return;
+      const {attributes:a,index}=m.geometry;
+      assert.ok(a.position.count>0);
+      assert.equal(a.position.count,a.color.count);
+      for(const attr of Object.values(a))assert.ok(attr.array.every(Number.isFinite),m.name);
+      if(index)assert.ok(index.array.every(i=>i<a.position.count));
+      const b=new THREE.Box3().setFromObject(m);
+      assert.ok(b.max.z < -d/2 || b.min.z > d/2 || b.max.x < -w/2 || b.min.x > w/2,m.name);
+      draws++;
+      triangles+=(index?.count??a.position.count)/3;
+    });
+    assert.ok(draws<=13 && triangles<37000,JSON.stringify({draws,triangles}));
+    const camera=new THREE.OrthographicCamera(-4,4,4,-4,.1,500);
+    camera.position.set(78,96,78);camera.lookAt(0,0,0);camera.updateMatrixWorld(true);
+    cull(camera);
+    assert.ok(root.children.every(o=>o===ship || !o.visible),"central room close-up culls static districts");
+    camera.zoom=.025;camera.updateProjectionMatrix();cull(camera);
+    assert.ok(root.children.every(o=>o.visible),"restore the districts after zooming out");
+    const start=ship.position.clone();
+    advance(0,false);advance(1,true);
+    assert.ok(start.equals(ship.position),"pause and reduced motion stop the ferry");
+    advance(1,false);
+    assert.ok(Math.abs(start.distanceTo(ship.position)-1.72)<.01);
+    root.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
+  }
+});
+
+test("Riviera · the entire ferry circuit is continuous and clears pier, coast and rocky islets",()=>{
+  for(const [w,d] of [[48,38.4],[76.8,57.6]]){
+    const {root}=createRiviera(w,d);
+    const rocks=root.children.filter(o=>["aurelia-scoglio","aurelia-faro"].includes(o.name));
+    for(let i=0;i<2000;i++){
+      const {length}=ferryPose(w,d,0);
+      const t=length*i/2000;
+      const {x,z,yaw}=ferryPose(w,d,t),next=ferryPose(w,d,t+.01);
+      assert.ok(Math.hypot(next.x-x-Math.sin(yaw)*.01,next.z-z-Math.cos(yaw)*.01)<.00001);
+      assert.ok(Math.hypot(Math.max(0,Math.abs(x)-w/2-3),Math.max(0,Math.abs(z)-d/2-3))>40.99);
+      for(const rock of rocks){
+        assert.ok(Math.hypot(rock.position.x-x,rock.position.z-z)>10);
+      }
+    }
+    root.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
+  }
+});
+
+test("Riviera · meadow patches follow unsold land and keep signs and survey lines clear",()=>{
+  const a={x:-14.4,z:0,width:14.4,depth:19.2},b={...a,x:14.4};
+  const fields=fieldLayout([a,b]);
+  assert.deepEqual(fields,[...fieldLayout([a]),...fieldLayout([b])]);
+  assert.deepEqual(fieldLayout([]),[]);
+  assert.ok(fields.length>0);
+  for(const p of fields){
+    const field=p.x<0?a:b;
+    assert.ok(Math.abs(p.x-field.x)+p.sx/2<field.width/2-.24);
+    assert.ok(Math.abs(p.z-field.z)+p.sz/2<field.depth/2-.24);
+    assert.ok(Math.hypot(p.x-field.x,p.z-field.z)>2);
+  }
+});
+
+import { landscapeVisibility } from "../src/tycoon/art/landscape.ts";
+
+test("Riviera · moving the camera restores the original instances and their matching colors",()=>{
+  const root=createLandscape(perimeterLayout(76.8,57.6),"close-up");
+  const full=root.children.slice();
+  const original=full.map(m=>[m.count,m.instanceMatrix.array.slice(),m.instanceColor.array.slice()]);
+  const cull=landscapeVisibility(root);
+  const close=root.children.slice(full.length);
+  assert.equal(close.length,full.length);
+  for(const [i,m] of close.entries()){
+    assert.equal(m.geometry,full[i].geometry);
+    assert.equal(m.material,full[i].material);
+    assert.notEqual(m.instanceMatrix,full[i].instanceMatrix);
+    assert.notEqual(m.instanceColor,full[i].instanceColor);
+  }
+  const camera=new THREE.OrthographicCamera(-6,6,6,-6,.1,500);
+  function frame(x,z,zoom){
+    camera.position.set(x+78,96,z+78);camera.lookAt(x,0,z);camera.zoom=zoom;
+    camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+    cull(camera);
+    return root.children.reduce((sum,m)=>sum+(m.visible?m.count:0),0);
+  }
+  assert.equal(frame(0,0,1),0);
+  assert.ok(frame(-38,-31,1)>0);
+  assert.ok(frame(48,20,1)>0);
+  const versions=root.children.map(m=>m.instanceMatrix.version);
+  frame(48,20,1);
+  assert.deepEqual(root.children.map(m=>m.instanceMatrix.version),versions);
+  assert.ok(full.every(m=>!m.visible));
+  assert.equal(frame(0,0,.045),original.reduce((sum,[n])=>sum+n,0));
+  assert.ok(close.every(m=>!m.visible));
+  for(const m of close)m.dispose();
+  full.forEach((m,i)=>{
+    assert.ok(m.visible);
+    assert.deepEqual([m.count,m.instanceMatrix.array,m.instanceColor.array],original[i]);
+    m.dispose();m.geometry.dispose();m.material.dispose();
+  });
 });
