@@ -3347,7 +3347,12 @@ export class ThreeCampus {
 
     const continuous=!!this.cameraMotion||this.playbackRate>0||this.isDragging||this.activePointers.size>0||!!this.movingRoomId||this.activityMotions.length>0||!!this.construction||!!this.equipmentMotion||Math.abs(this.panVelocity.x)>.02||Math.abs(this.panVelocity.z)>.02;
     if(continuous&&this.wasContinuous&&this.renderBudget.observe(elapsedMs))this.applyPixelRatio();
-    if(!continuous&&this.wasContinuous)this.renderBudget.resetSamples();
+    if(!continuous&&this.wasContinuous){
+      this.renderBudget.resetSamples();
+      // Flush the final camera pose and projected handles. While paused there
+      // may be no later frame after the last throttled pointer move.
+      this.frameDirty=true;
+    }
     this.wasContinuous=continuous;
     if(!continuous&&!this.frameDirty)return;
     this.updateAnimations(delta, time);

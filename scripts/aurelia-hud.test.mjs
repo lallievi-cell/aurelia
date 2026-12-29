@@ -247,7 +247,9 @@ try{
    await inspector.getByRole("button",{name:"Espandi scheda",exact:true}).click();
    await inspector.getByRole("button",{name:/^Chiudi/}).click();
    p.workspaceTransitions=[];
-   for(const [tab,id] of [["Contratti","deals"],["Ricerca","research"],["Tecnologie","tech"],["Staff","team"],["Bilancio","world"],["Campus","map"]]){
+   // Leave the scrollable budget for another department before returning to
+   // the map. The desktop staff roster may fit without scrolling.
+   for(const [tab,id] of [["Contratti","deals"],["Ricerca","research"],["Tecnologie","tech"],["Bilancio","world"],["Staff","team"],["Campus","map"]]){
     const workspace=page.getByTestId("management-workspace");
     const previous=await workspace.count()?await workspace.evaluate(el=>{el.scrollTop=el.scrollHeight;return {id:el.getAttribute("data-workspace"),scrollTop:el.scrollTop};}):null;
     const button=page.getByRole("navigation",{name:"Gestione campus"}).getByRole("button",{name:tab,exact:true});
@@ -494,6 +496,9 @@ try{
    assert.equal(await panel.getByTestId("room-development-section").isVisible(),true);
    await shortcuts.getByTestId("jump-room-layout-section").click();
    assert.equal(await panel.getByTestId("room-layout-section").isVisible(),true);
+   // The operating summary is only mounted in Operativa.
+   await shortcuts.getByTestId("jump-room-equipment-section").click();
+   await overview.waitFor({state:"visible"});
    const action=overview.getByTestId("room-primary-action");
    assert.equal((await action.innerText()).includes("Scegli attrezzatura"),true);
    assert.ok((await action.boundingBox()).height>=44);
@@ -781,7 +786,8 @@ try{
    await lifecycleSummary.click();
    assert.equal(await lifecycle.getAttribute("open"),"");
    assert.equal(await clinicalStage.isVisible(),true);
-   assert.ok(await research.getByRole("heading",{name:"Ricerca e sviluppo",exact:true}).isVisible());
+   assert.equal(await research.getByRole("group",{name:"Vista ricerca"}).getByRole("button",{name:"Gestione",exact:true}).getAttribute("aria-pressed"),"true");
+   assert.ok(await research.getByTestId("research-pipeline").getByRole("heading",{name:"Pipeline di sviluppo",exact:true}).isVisible());
    const researchOverflow=await research.evaluate(el=>el.scrollWidth>el.clientWidth+2);
    assert.equal(researchOverflow,false,"research workspace must not overflow horizontally");
    await capture(page,p,"research-overview");

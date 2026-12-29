@@ -1307,6 +1307,40 @@ function scienceHint(game: Game) {
   return "Nessuno produce scienza. Lascia uno scienziato in panchina, oppure mettilo nel lab di scoperta con l'LC-MS acceso.";
 }
 
+// A quick tap after dragging the drawer can end without a compatibility
+// click in mobile Chromium. Handle a stationary finger on Preview only.
+// Purchases, mouse, keyboard and assistive activation keep native clicks.
+function bindPreviewTap(button: HTMLButtonElement | null) {
+  if (!button) return;
+  let start: Touch | undefined;
+  const cancel = () => { start = undefined; };
+  const begin = (e: TouchEvent) => {
+    start = e.touches.length === 1 ? e.touches[0] : undefined;
+  };
+  const moved = (point: Touch) =>
+    !start || point.identifier !== start.identifier ||
+    Math.hypot(point.clientX - start.clientX, point.clientY - start.clientY) > 9;
+  const move = (e: TouchEvent) => {
+    if (e.touches.length !== 1 || moved(e.touches[0])) cancel();
+  };
+  const end = (e: TouchEvent) => {
+    const point = e.changedTouches[0];
+    const tap = start && !e.touches.length && !moved(point);
+    cancel();
+    if (!tap || !e.cancelable || e.defaultPrevented ||
+        !button.contains(document.elementFromPoint(point.clientX, point.clientY))) return;
+    e.preventDefault();
+    button.click();
+  };
+  const controller = new AbortController();
+  const { signal } = controller;
+  button.addEventListener("touchstart", begin, { passive: true, signal });
+  button.addEventListener("touchmove", move, { passive: true, signal });
+  button.addEventListener("touchcancel", cancel, { passive: true, signal });
+  button.addEventListener("touchend", end, { passive: false, signal });
+  return () => controller.abort();
+}
+
 function BuildSheet({ projecting,game, c, r, apply, close, built, bought, suggestedRoom,onPreview,furnished,onFurnished,target,onTarget,size,onSize,onParcelSelect }: { projecting:boolean;game: Game; c: number; r: number; suggestedRoom?: RoomType; onPreview:(type:RoomType|null)=>void; furnished:boolean; onFurnished:(value:boolean)=>void; size?:RoomSize; onSize:(size:RoomSize|null)=>void; onParcelSelect:(id:ParcelId)=>void; target:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void; apply: (g: Game | string) => void; close: () => void; built:(id:string)=>void; bought: () => void }) {
   const confirm=useCampusConfirm();
   const parcel = parcelAt(c, r,game);
@@ -1350,7 +1384,7 @@ function BuildSheet({ projecting,game, c, r, apply, close, built, bought, sugges
       <div className="campus-site">
         <div className="campus-space"><span data-testid="parcel-space">{space.free}/{space.total} caselle libere</span><strong>{euro(game.cash)}</strong></div>
         {suggested&&!want&&!tile.corridor&&(
-          <button type="button" className="campus-suggestion" data-testid="preview-suggestion"
+          <button ref={bindPreviewTap} type="button" className="campus-suggestion" data-testid="preview-suggestion"
             onClick={()=>{soundClick();setWant("suggestion");}}>
             <span aria-hidden="true"><RoomThumbnail def={suggested}/></span>
             <span><small>Obiettivo · Anteprima</small><strong>{suggested.name}</strong></span>

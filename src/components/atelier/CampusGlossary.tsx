@@ -70,7 +70,11 @@ export function GlossaryLink({
       className="aurelia-glossary-link"
       data-testid={"glossary-link-" + term}
       aria-haspopup="dialog"
-      onClick={() => show(term, note)}
+      onClick={(event) => {
+        // Touch browsers do not all focus the button before showing a dialog.
+        event.currentTarget.focus({ preventScroll: true });
+        show(term, note);
+      }}
     >
       <HelpCircle size={18} />
       <span>{label}</span>
@@ -158,8 +162,23 @@ function Atlas({ origin, activeTerm, note, onClose }: Props) {
 
   useLayoutEffect(() => {
     const el = dialog.current!;
+    const trigger = document.activeElement;
+    const width = window.innerWidth;
+    const height = window.innerHeight;
     el.showModal();
-    return () => el.close();
+    return () => {
+      el.close();
+      // A pixel offset in portrait can leave the help link outside the
+      // landscape inspector. Leave ordinary back navigation untouched.
+      if (
+        trigger instanceof HTMLElement &&
+        trigger.isConnected &&
+        trigger.matches(".aurelia-glossary-link, .aurelia-glossary-trigger") &&
+        (width !== window.innerWidth || height !== window.innerHeight)
+      ) {
+        trigger.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+      }
+    };
   }, []);
 
   // The list remains mounted while reading. Restore only on an actual page turn.

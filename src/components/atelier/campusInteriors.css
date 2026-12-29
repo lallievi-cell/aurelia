@@ -350,3 +350,15 @@
 .campus-hud.aurelia-shell .aurelia-personnel-promotion{background:var(--board);border:2px solid #ffc240;color:#fff;box-shadow:0 3px #164260;pointer-events:none}
 .campus-hud.aurelia-shell .aurelia-personnel-promotion small{color:#d8ffff}
 .campus-hud.aurelia-shell [data-testid=crew-filter] summary{gap:6px}
+
+/* The scale sits on the dark panel. Match the reward chips to the HUD. */
+.campus-hud .decor-comfort-hero {
+ & .decor-comfort-track {background:#d6eaf2;border-color:#accbda;margin-bottom:15px}
+ & .decor-comfort-fill {background:linear-gradient(90deg,#14bba3,#51e7b6)}
+ & .decor-comfort-tick {background:#123a56}
+ & .decor-comfort-tick b {font:950 11px/1.1 var(--game-type);color:#fff}
+ & .decor-comfort-badges span, & .decor-slot-pill {
+   font:900 12px/1.2 var(--game-type);background:#def4ff;color:#113d59;border-color:#a7d6e7
+ }
+ & .decor-comfort-badges span[data-active=true] {background:#ffdf78;color:#533506;border-color:#f6bf42}
+}
