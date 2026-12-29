@@ -338,3 +338,56 @@ test("WG9 · accelerated transfers cannot alias into a frozen or backward stride
     assert.ok(Math.abs(mesh.getWorldPosition(new Vector3()).z - a.group.position.z) < .001);
   }
 });
+
+test("B1-P · cuts change torso proportions without moving the hips or duplicating a uniform", async (t) => {
+  const { frame, skins } = await stage(t);
+  const actors = [13,16,19,8].map(n => operator("cast" + n,"gmp"));
+  frame(actors,0);
+  const meshes = skins();
+  assert.equal(new Set(meshes.map(m=>m.geometry)).size,1);
+  const ratios = new Set();
+  for (const mesh of meshes) {
+    const skeleton = mesh.skeleton;
+    assert.equal(skeleton.bones.length,24);
+    const chest = skeleton.getBoneByName("Chest");
+    const spine = skeleton.getBoneByName("Spine");
+    const neck = skeleton.getBoneByName("Neck");
+    const cut = staffGlbProportions(mesh.userData.staffPickId).torso;
+    assert.equal(chest.scale.x, cut.shoulders / cut.waist);
+    assert.equal(chest.scale.z, cut.chest / cut.depth);
+    assert.equal(spine.scale.y, cut.length);
+    ratios.add([chest.scale.x, chest.scale.z, spine.scale.y].map(n => n.toFixed(2)).join("/"));
+    for (const axis of ["x","y","z"]) {
+      assert.ok(Math.abs(spine.scale[axis]*chest.scale[axis]*neck.scale[axis]-1)<1e-6);
+      assert.equal(skeleton.getBoneByName("Hips").scale[axis],1);
+    }
+  }
+  assert.equal(ratios.size,4);
+});
+
+test("B1-P · free fingers open gradually in a wave, grips stay fixed across interruptions", async (t) => {
+  const { frame, skins } = await stage(t);
+  const workers = [operator("case"),operator("repairs"),operator("notes")];
+  workers[0].role = "commercial";
+  workers[1].rig.root.userData.repairKit = true;
+  workers[2].role = "qa";
+  frame(workers,0);
+  const hands = skins().map(m=>["L","R"].map(side=>m.skeleton.getBoneByName("Fingers"+side)));
+  const grip = () => [hands[0][0], hands[1][1], hands[2][0]].map(b=>b.rotation.z);
+  const closed = grip();
+  assert.ok(closed.every(r=>Math.abs(r)>.5));
+  const free = hands[0][1];
+  const rest = free.rotation.z;
+  workers.forEach(a=>a.rig.root.userData.socialGesture="greet");
+  frame(workers,1/24);
+  const first = free.rotation.z;
+  for(let i=0;i<12;i++) frame(workers,1/24);
+  assert.ok(rest>first && first>free.rotation.z && free.rotation.z<0);
+  const stop = free.rotation.z;
+  frame(workers,0);
+  assert.equal(stop,free.rotation.z);
+  workers.forEach(a=>a.rig.root.userData.socialGesture="listen");
+  frame(workers,1/24);
+  assert.ok(free.rotation.z>stop);
+  assert.deepEqual(grip(),closed);
+});

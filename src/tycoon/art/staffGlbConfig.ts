@@ -1,6 +1,6 @@
 import type { Role } from "../model.ts";
 import { defaultStaffAttire, type StaffAttire } from "./staffAttire.ts";
-import { staffIdentity, SKIN_PALETTE } from "./staffIdentity.ts";
+import { staffIdentity, staffTorso, SKIN_PALETTE } from "./staffIdentity.ts";
 import { staffOutfit } from "./staffWardrobe.ts";
 
 export type StaffGlbClipName =
@@ -167,7 +167,7 @@ export function staffGlbProportions(id: string, name = "") {
           ? 1.04
           : 0.98;
   const headScaleZ = identity.face === "oval" ? 1.03 : 1.0;
-  return { bodyScaleX, bodyScaleZ, headScaleX, headScaleZ };
+  return { bodyScaleX, bodyScaleZ, headScaleX, headScaleZ, torso: staffTorso(id) };
 }
 
 export function staffGlbVisibility(

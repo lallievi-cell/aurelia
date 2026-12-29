@@ -46,10 +46,32 @@ export function assembleStaffSkin(
   // Never reuse a bounding sphere computed from one frame of a moving limb.
   body.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .66, 0), .96);
   clone.add(rootBone, body);
+  // The GLB spine chain is Y-up. Set absolute widths at waist and chest,
+  // cancelling each parent's scale. Changes stop before the face and the
+  // shoulder socket moves with the jacket. Never stretch a planted foot.
+  const shape = proportions.torso;
+  skeleton.getBoneByName("Spine")!.scale.set(shape.waist, shape.length, shape.depth);
+  skeleton.getBoneByName("Chest")!.scale.set(
+    shape.shoulders / shape.waist, 1, shape.chest / shape.depth,
+  );
+  skeleton.getBoneByName("Neck")!.scale.set(
+    1 / shape.shoulders, 1 / shape.length, 1 / shape.chest,
+  );
   skeleton.getBoneByName("Head")!.scale.set(
     1.16 * proportions.headScaleX, 1.15, 1.16 * proportions.headScaleZ,
   );
   skeleton.getBoneByName("Mouth")?.scale.set(1, .2, 1);
+  // The bind pose is a relaxed hand. Positive curl closes the outer three
+  // digits around the handle. Props pin only the carrying hand.
+  const left = skeleton.getBoneByName("FingersL")!;
+  const right = skeleton.getBoneByName("FingersR")!;
+  const leftGrip = visible.Prop_Briefcase ? .91 : visible.Prop_Clipboard ? .55 : 0;
+  const rightGrip = visible.Prop_RepairKit ? .91 : 0;
+  function poseHands(curl:number) {
+    left.rotation.z = -(leftGrip || curl);
+    right.rotation.z = rightGrip || curl;
+  }
+  poseHands(.23);
   let disposed = false;
   function dispose() {
     if (disposed) return;
@@ -60,7 +82,7 @@ export function assembleStaffSkin(
       entry!.geometry.dispose();
     }
   }
-  return { clone, body, dispose };
+  return { clone, body, poseHands, dispose };
 }
 
 // A case or tool bag follows the wrist during a walk. For stationary gestures
