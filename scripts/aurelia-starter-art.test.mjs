@@ -1646,3 +1646,102 @@ test("G3d · QC benches keep active displays and calibrated bounds at every leve
     border.geometry.dispose();border.material.dispose();
   }
 });
+
+import { createRiviera, ferryPose } from "../src/tycoon/art/riviera.ts";
+import { fieldLayout } from "../src/tycoon/art/landscape.ts";
+
+test("Riviera · shore landmarks stay outside the playable footprint and fit a static draw budget",()=>{
+  for(const [w,d] of [[48,38.4],[76.8,57.6]]){
+    const {root,ship,cull,advance}=createRiviera(w,d);
+    root.updateMatrixWorld(true);
+    let draws=0,triangles=0;
+    for(const name of ["aurelia-borgo","aurelia-lungolago","aurelia-belvedere","aurelia-faro","aurelia-battello"]){
+      assert.ok(root.getObjectByName(name),name);
+    }
+    root.traverse(m=>{
+      assert.ok(!m.userData.type,"scenery cannot be a tile, parcel, or room");
+      if(!m.isMesh)return;
+      const {attributes:a,index}=m.geometry;
+      assert.ok(a.position.count>0);
+      assert.equal(a.position.count,a.color.count);
+      for(const attr of Object.values(a))assert.ok(attr.array.every(Number.isFinite),m.name);
+      if(index)assert.ok(index.array.every(i=>i<a.position.count));
+      const b=new THREE.Box3().setFromObject(m);
+      assert.ok(b.max.z < -d/2 || b.min.z > d/2 || b.max.x < -w/2 || b.min.x > w/2,m.name);
+      draws++;
+      triangles+=(index?.count??a.position.count)/3;
+    });
+    assert.ok(draws<=13 && triangles<37000,JSON.stringify({draws,triangles}));
+    const camera=new THREE.OrthographicCamera(-4,4,4,-4,.1,500);
+    camera.position.set(78,96,78);camera.lookAt(0,0,0);camera.updateMatrixWorld(true);
+    cull(camera);
+    assert.ok(root.children.every(o=>o===ship || !o.visible),"central room close-up culls static districts");
+    camera.zoom=.025;camera.updateProjectionMatrix();cull(camera);
+    assert.ok(root.children.every(o=>o.visible),"restore the districts after zooming out");
+    const start=ship.position.clone();
+    advance(0,false);advance(1,true);
+    assert.ok(start.equals(ship.position),"pause and reduced motion stop the ferry");
+    advance(1,false);
+    assert.ok(Math.abs(start.distanceTo(ship.position)-1.72)<.01);
+    root.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
+  }
+});
+
+test("Riviera · the entire ferry circuit is continuous and clears pier, coast and rocky islets",()=>{
+  for(const [w,d] of [[48,38.4],[76.8,57.6]]){
+    const {root}=createRiviera(w,d);
+    const rocks=root.children.filter(o=>["aurelia-scoglio","aurelia-faro"].includes(o.name));
+    for(let i=0;i<2000;i++){
+      const {length}=ferryPose(w,d,0);
+      const t=length*i/2000;
+      const {x,z,yaw}=ferryPose(w,d,t),next=ferryPose(w,d,t+.01);
+      assert.ok(Math.hypot(next.x-x-Math.sin(yaw)*.01,next.z-z-Math.cos(yaw)*.01)<.00001);
+      assert.ok(Math.hypot(Math.max(0,Math.abs(x)-w/2-3),Math.max(0,Math.abs(z)-d/2-3))>40.99);
+      for(const rock of rocks){
+        assert.ok(Math.hypot(rock.position.x-x,rock.position.z-z)>10);
+      }
+    }
+    root.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
+  }
+});
+
+test("Riviera · meadow patches follow unsold land and keep signs and survey lines clear",()=>{
+  const a={x:-14.4,z:0,width:14.4,depth:19.2},b={...a,x:14.4};
+  const fields=fieldLayout([a,b]);
+  assert.deepEqual(fields,[...fieldLayout([a]),...fieldLayout([b])]);
+  assert.deepEqual(fieldLayout([]),[]);
+  assert.ok(fields.length>0);
+  for(const p of fields){
+    const field=p.x<0?a:b;
+    assert.ok(Math.abs(p.x-field.x)+p.sx/2<field.width/2-.24);
+    assert.ok(Math.abs(p.z-field.z)+p.sz/2<field.depth/2-.24);
+    assert.ok(Math.hypot(p.x-field.x,p.z-field.z)>2);
+  }
+});
+
+import { landscapeVisibility } from "../src/tycoon/art/landscape.ts";
+
+test("Riviera · moving the camera restores the original instances and their matching colors",()=>{
+  const root=createLandscape(perimeterLayout(76.8,57.6),"close-up");
+  const cull=landscapeVisibility(root);
+  const original=root.children.map(m=>[m.count,m.instanceMatrix.array.slice(),m.instanceColor.array.slice()]);
+  const camera=new THREE.OrthographicCamera(-6,6,6,-6,.1,500);
+  function frame(x,z,zoom){
+    camera.position.set(x+78,96,z+78);camera.lookAt(x,0,z);camera.zoom=zoom;
+    camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+    cull(camera);
+    return root.children.reduce((sum,m)=>sum+m.count,0);
+  }
+  assert.equal(frame(0,0,1),0);
+  assert.ok(frame(-38,-31,1)>0);
+  assert.ok(frame(48,20,1)>0);
+  const versions=root.children.map(m=>m.instanceMatrix.version);
+  frame(48,20,1);
+  assert.deepEqual(root.children.map(m=>m.instanceMatrix.version),versions);
+  frame(0,0,.045);
+  root.children.forEach((m,i)=>{
+    assert.ok(m.visible);
+    assert.deepEqual([m.count,m.instanceMatrix.array,m.instanceColor.array],original[i]);
+    m.dispose();m.geometry.dispose();m.material.dispose();
+  });
+});

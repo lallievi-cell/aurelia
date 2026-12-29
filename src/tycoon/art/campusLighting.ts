@@ -5,10 +5,10 @@ import {writeChangedInstance} from "./instanceUpdates.ts";
 /** Stable daylight in world space. Neutral sky and reflected warm floor
  * separate the blue steel from the ivory shell, even without shadow maps. */
 export const LIGHT_RIG = {
-  sky:"#E2F2FF", ground:"#E8C8AB", hemisphere:1.04,
-  sun:"#FFF0D7", sunIntensity:2.22,
-  fill:"#AFD3FF", fillIntensity:.68,
-  rim:"#C9F0FF", rimIntensity:.93,
+  sky:"#D0E8FF", ground:"#FFD9B7", hemisphere:1.13,
+  sun:"#FFF0D5", sunIntensity:2.48,
+  fill:"#99C7FF", fillIntensity:.55,
+  rim:"#B8E9FF", rimIntensity:.85,
   exposure:1.02,
 } as const;
 

@@ -19,7 +19,7 @@ export function treeGeometry(kind: keyof typeof grove){
 /** Soft contact plus a directional lobe, also present outside the shadow camera. */
 export function treeShade(){
   const pos:number[]=[],rgba:number[]=[],indices:number[]=[];
-  for(const [x,z,r,alpha] of [[.13,.10,.27,.54],[-.07,-.06,.42,.39]] as const){
+  for(const [x,z,r,alpha] of [[0,0,.24,.63],[-.19,.15,.53,.58]] as const){
     const base=pos.length/3;
     pos.push(x,0,z);
     rgba.push(1,1,1,alpha);
@@ -37,20 +37,29 @@ export function treeShade(){
   return geo;
 }
 
-export const WATER=0x519ca6;
+export const WATER=0x377f9b;
 
 /** Rounded model landscape. A grass top, bevelled bank, sand and ripples.
  * Keep the whole playable site on flat ground, including the exterior roads. */
 export function parkIsland(w:number,d:number,grass:THREE.Texture){
   const group=new THREE.Group();
   group.name="campus-island";
-  const outline:THREE.Vector2[]=[];
+  // The straight edges carry the pier and promenades. Subdivide them too:
+  // a shoreline built from just four long edges looks like a picture frame.
+  const outline:THREE.Vector2[]=[],normals:THREE.Vector2[]=[];
   for(let corner=0;corner<4;corner++){
     const cx=(corner===0||corner===3?1:-1)*(w/2+3);
     const cz=(corner<2?1:-1)*(d/2+3);
     for(let i=0;i<=12;i++){
       const a=(corner+i/12)*Math.PI/2;
-      outline.push(new THREE.Vector2(cx+20*Math.cos(a),cz+20*Math.sin(a)));
+      const normal=new THREE.Vector2(Math.cos(a),Math.sin(a));
+      const start=new THREE.Vector2(cx,cz).addScaledVector(normal,20);
+      const straight=corner%2===0?w+6:d+6;
+      const samples=i===12?Math.ceil(straight/2):1;
+      for(let j=0;j<samples;j++){
+        outline.push(start.clone().addScaledVector(new THREE.Vector2(-normal.y,normal.x),straight*j/samples));
+        normals.push(normal);
+      }
     }
   }
   const top=new THREE.ShapeGeometry(new THREE.Shape(outline));
@@ -66,17 +75,20 @@ export function parkIsland(w:number,d:number,grass:THREE.Texture){
   const rings=[
     [0,-.32,0x93bd60],[.32,-.54,0x719643],[.52,-1.05,0x486642],
     [.65,-1.12,0xcfac7e],[.92,-2,0xa88064],[1,-2.14,0x846650],
-    [1.25,-2.15,0xe9c999],[2.65,-2.25,0xf6e3bc],[2.84,-2.26,0xe8fff2],
-    [3.15,-2.27,0x9fe0c8],[5.4,-2.28,0x6ac5bd],[5.52,-2.28,0xc0ebe0],
-    [5.68,-2.28,0x6ac5bd],[11,-2.29,WATER]
+    [1.25,-2.15,0xe9c999],[2.65,-2.25,0xf6e3bc],[2.89,-2.26,0xf2fff3],
+    [3.25,-2.27,0xacedd9],[5.3,-2.28,0x60cfc4],[7.8,-2.285,0x41b4bc],
+    [13,-2.29,0x3394ab],[22,-2.30,WATER]
   ] as const;
   const n=outline.length;
   rings.forEach(([offset,y,color],k)=>{
     const tint=new THREE.Color(color);
     outline.forEach(({x,y:z},i)=>{
-      const a=(Math.floor(i/13)+(i%13)/12)*Math.PI/2;
-      pos.push(x+offset*Math.cos(a),y,-z-offset*Math.sin(a));
-      colors.push(tint.r,tint.g,tint.b);
+      const swell=Math.sin(.23*x+.19*z)+.58*Math.cos(.47*z-.31*x)+.21*Math.sin(x+z);
+      // Keep the walk and the earthen bank fixed, vary sand and water only.
+      const distance=offset+Math.min(4,Math.max(0,offset-1.25))*.25*swell;
+      const shade=k<6?1+swell*.055:1+(.95-Math.abs(swell))*.09*Math.min(1,(22-offset)/6);
+      pos.push(x+distance*normals[i].x,y,-z-distance*normals[i].y);
+      colors.push(tint.r*shade,tint.g*shade,tint.b*shade);
       if(k){
         const p=k*n+i,q=k*n+(i+1)%n;
         idx.push(p-n,p,q,p-n,q,q-n);
@@ -84,14 +96,14 @@ export function parkIsland(w:number,d:number,grass:THREE.Texture){
     });
   });
   // Short glints outside the sandbar, in the same static draw as the shore.
-  for(let i=1;i<=360;i++){
+  for(let i=1;i<=850;i++){
     const a=2.4*i;
-    const r=1.12+((i*37)%109)/120;
+    const r=1.04+((i*37)%109)/62;
     const x=(w/2+26)*Math.cos(a)*r,z=(d/2+26)*Math.sin(a)*r;
-    if(Math.hypot(Math.max(0,Math.abs(x)-w/2-3),Math.max(0,Math.abs(z)-d/2-3))<29)continue;
-    const v=pos.length/3, l=.32+(i%7)*.14;
-    pos.push(x-l,-2.27,z,x,-2.27,z+.11,x+l,-2.27,z,x,-2.27,z-.11);
-    for(let j=0;j<4;j++)colors.push(...new THREE.Color(j%2?0x9bd5ce:WATER).toArray());
+    if(Math.hypot(Math.max(0,Math.abs(x)-w/2-3),Math.max(0,Math.abs(z)-d/2-3))<25)continue;
+    const v=pos.length/3, l=.38+(i%7)*.18;
+    pos.push(x-l,-2.27,z,x,-2.27,z+.132,x+l,-2.27,z,x,-2.27,z-.132);
+    for(let j=0;j<4;j++)colors.push(...new THREE.Color(j%2?(i%4?0x67bcc6:0xb8eee0):WATER).toArray());
     idx.push(v,v+1,v+2,v,v+2,v+3);
   }
 

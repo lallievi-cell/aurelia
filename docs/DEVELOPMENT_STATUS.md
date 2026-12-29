@@ -1,3 +1,11 @@
+## 2026-12-29 — WG · Il borgo della Riviera
+
+Base [be0ae1e, UI7.3 pubblicata](https://github.com/lallievi-cell/aurelia/actions/runs/52509165621). [Ramo di lavoro](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fborgo-lacustre) · [Roadmap e confronto visivo](ROADMAP_MONDO.md). Per decisione di Luca il mondo 3D e lo scenario hanno la precedenza sulla Cella frigo. Verificare sempre la pubblicazione Pages del merge più recente.
+
+- Usare Camera → Panoramica terreni. Borgo, molo, belvedere, faro, scogli e battello in `src/tycoon/art`. Nuova inquadratura e gestione delle istanze in `threeCampus.ts`. Verde, spiaggia, materiali e luce in `landscape.ts`, `park.ts`, `textures3d.ts` e `campusLighting.ts`. Nessuna modifica alla simulazione, agli oggetti disponibili o ai salvataggi.
+- Vista iniziale a 1280×800, primo lotto e zoom 26. Da 145.744 a 108.926 triangoli con 271 chiamate in entrambe le versioni. Panoramica estesa a 388 chiamate contro 430, 202.405 triangoli contro 161.992. Verifica Chromium con rendering software. I quattro test Riviera in `scripts/aurelia-starter-art.test.mjs` controllano ingombri, circuito, terreno e ripristino delle istanze. Prova di navigazione in `scripts/riviera.mjs`.
+- **Prossima tappa WG6**. Animare l'arrivo dei mezzi alla portineria in accordo con gli eventi di gioco. Restano WG7, rifiniture e misura su telefono reale di prestazioni, gesti e aree sicure. La revisione grafica non chiude UI7 fisica.
+
 ## 2026-12-29 — UI7.3 · Dal primo lotto al diario
 
 Base c11116f della [PR UI7.2 e UI7.3 #272](https://github.com/lallievi-cell/aurelia/pull/272). Prima di proseguire, controllare il commit integrato e il suo deploy Pages. [Procedura e schermate](ROADMAP_INTERFACCIA.md#ui73--partita-notifiche-e-movimento-ridotto).
