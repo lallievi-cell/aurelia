@@ -399,7 +399,7 @@ export const EQUIPMENT_FOOTPRINTS = {
       "width": 1.45,
       "depth": 0.97,
       "height": 1.43,
-      "rotors": 0
+      "rotors": 1
     }
   ],
   "filtro": [
@@ -515,7 +515,7 @@ export const EQUIPMENT_FOOTPRINTS = {
       "width": 1.41,
       "depth": 0.99,
       "height": 1.49,
-      "rotors": 0
+      "rotors": 1
     }
   ],
   "imp": [

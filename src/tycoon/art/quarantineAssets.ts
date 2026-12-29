@@ -35,7 +35,7 @@ export function materialLog(k: ProductionKit) {
     beam.castShadow = false;
     scan.add(beam);
   }
-  k.setLogisticsPose((activity, time) => {
+  k.setMotion((activity, time) => {
     const line = activity === "working" ? Math.round(3 - 3 * Math.cos(time * 3)) : -1;
     for (let i = 0; i < scan.children.length; i++) scan.children[i]!.visible = i === line;
   });

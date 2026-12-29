@@ -26,10 +26,10 @@ const ROOM_MAT_COLOR: Partial<Record<string, { base: string; stripe: string; tac
   regulatory: { base: "#5f7d6e", stripe: "#c8a363" },
   pilot: { base: "#6fa6ba", stripe: "#dceef4", tacky: true },
   plant: { base: "#629bb0", stripe: "#d7ebf2", tacky: true },
-  sterile: { base: "#5c9cb5", stripe: "#eef7fa", tacky: true },
+  sterile: { base: "#254975", stripe: "#88e7f2", tacky: true },
   qc: { base: "#7098ad", stripe: "#e1edf2", tacky: true },
   discovery: { base: "#6f9f9c", stripe: "#e2f0ef", tacky: true },
-  gown: { base: "#5b98af", stripe: "#e6f3f7", tacky: true },
+  gown: { base: "#146863", stripe: "#ffce62", tacky: true },
 };
 
 const CLEANROOM_TYPES = new Set([
@@ -363,6 +363,14 @@ export function createRoomDecor(o: RoomDecorOptions): {
       box(mat,1.10,.009,.46,0,0,0,trim,0);
       box(mat,1.01,.003,.37,0,.006,0,base,0);
       for(const k of [-1,1])box(mat,.068,.002,.164,k*.41,.008,0,trim,0);
+      if(o.roomType==="sterile"||o.roomType==="gown"){
+        // Sole and heel stamps turn with the entrance. No additional hit target.
+        const inward=o.door.side==="N"||o.door.side==="W"?1:-1;
+        for(const k of [-1,1]){
+          box(mat,.107,.002,.137,k*.104,.008,inward*.062,trim,0);
+          box(mat,.087,.002,.068,k*.104,.008,-inward*.087,trim,0);
+        }
+      }
     }else{
       box(mat,1.08,.011,.448,0,0,0,base,0);
       for(const k of [-1,1]){

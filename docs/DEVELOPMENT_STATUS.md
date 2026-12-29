@@ -1,3 +1,13 @@
+## 2026-12-30 — B3 · Suite sterile, Spogliatoio e divisa in corridoio
+
+Base [PR #281, B2](https://github.com/lallievi-cell/aurelia/pull/281), integrata su `main` al commit [76fc50d](https://github.com/lallievi-cell/aurelia/commit/76fc50dda1ea44725b34a0c2cfc7185c307ce6a0). Tutti e quattro i controlli sulla PR superati. [Pubblicazione di B2](https://github.com/lallievi-cell/aurelia/actions/runs/52639160057) avviata, da verificare a fine esecuzione. [Sale](art/b3/furnished.webp) · [Modelli](art/b3/working.webp) · [Divisa](art/b3/attire.webp) · [Riproduzione e criteri](ROADMAP_GRAFICA.md#b3--suite-sterile-e-spogliatoio).
+
+- **Mappa e negozio.** Sei strumenti Blender, casacca smaltata, vetri, soglie e segni a pavimento. Le animazioni usano i passaggi degli addetti e gli stati di gioco esistenti. Nessuna modifica alle regole, alle dimensioni occupate o ai salvataggi.
+- **Personale.** L'operatore ammesso conserva la divisa lungo il tragitto dallo Spogliatoio al reparto. Il ritratto e il modello usano la stessa logica. Una coda o una normale pausa non bastano per indossare la tuta.
+- **File.** Generatori in `tools/blender`, geometrie e attività in `src/tycoon/art`, integrazione in `threeCampus.ts` e `PersonnelPortrait.tsx`. Nuove prove in `scripts/b3-*.mjs`. Il controllo delle dimensioni include le parti scorrevoli da un fine corsa all'altro.
+- **Verifica.** Provate 136 varianti di ingombro, quattro orientamenti dei sette strumenti e il percorso di un dipendente in 3D su Chromium mobile emulato. Riprovare su telefono fisico la leggibilità del varco e l'andatura a velocità alta.
+- **Seguito.** B4, Confezionamento e Stabilità. Verificare lo stato della pubblicazione precedente all'avvio, poi proseguire durante le Actions. Non sovrapporre modifiche ai pannelli di gioco portate avanti in parallelo.
+
 ## 2026-12-30 — B2 · Quarantena, Spedizioni e quattro correzioni mobile
 
 Base [PR #280, B1-P3](https://github.com/lallievi-cell/aurelia/pull/280), [Pages verificato per f70a3a3](https://github.com/lallievi-cell/aurelia/actions/runs/52629758653). [Sale a confronto](art/b2/furnished.webp) · [Attrezzature](art/b2/working.webp) · [Prove e generatori](ROADMAP_GRAFICA.md#b2--quarantena-e-spedizioni) · [Interfaccia](ROADMAP_INTERFACCIA.md#30-dicembre-2026--quattro-correzioni-mobile-insieme-a-b2).
