@@ -2576,7 +2576,7 @@ function JobCard({ game, job, apply, onRoom,onFinance,onDispatch }: {onDispatch:
         <p className="mt-1 text-xs text-white/70">{room?roomDef(room.type).name:"Linea"} · {dueLabel(game,job)}{job.scrap?` · ${job.scrap} scarti`:""}</p>
         </div>
         <div className="job-response">
-        <div className="job-signal"><ContractStationArt detail station={job.step==="rilascio"?"release":"production"} icon={job.step==="rilascio"?"quality":"reactor"}/><strong>{status.label}</strong></div>
+        <div className="job-signal"><ContractStationArt detail key={job.step==="rilascio"?"release":"production"} station={job.step==="rilascio"?"release":"production"} icon={job.step==="rilascio"?"quality":"reactor"}/><strong>{status.label}</strong></div>
         <p className="text-sm text-white/80">{status.detail}</p>
         {action}
         </div>

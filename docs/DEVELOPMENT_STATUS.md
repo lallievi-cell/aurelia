@@ -1,3 +1,12 @@
+## 2026-12-29 — UI7.3 · Dal primo lotto al diario
+
+Base c11116f della [PR UI7.2 e UI7.3 #272](https://github.com/lallievi-cell/aurelia/pull/272). Prima di proseguire, controllare il commit integrato e il suo deploy Pages. [Procedura e schermate](ROADMAP_INTERFACCIA.md#ui73--partita-notifiche-e-movimento-ridotto).
+
+- Riaperto il primo ordine dopo il salvataggio, completati gli otto passaggi della guida, verificati cassa e settimana alla ripresa dal menu. Confermata una decisione tornando dal formato orizzontale al verticale. Dopo la ricarica è presente un solo esito. Prova svolta con Chromium touch emulato e preferenza di movimento ridotto.
+- Due interventi successivi alla sessione. In celebrate.ts i coriandoli seguono le preferenze di movimento. In AureliaGame.tsx e contractJourney.css la miniatura della commessa cambia con la fase e il simbolo di attesa resta leggibile. Verifiche dedicate con ui7-motion.mjs e contract-journey.mjs. Aggiunta a campus-guide.mjs la variante di sessione con movimento ridotto.
+- Controllati anche i sette rami a 1280×800 e la pausa a 4× nel selettore durante la rotazione. 538 test passati, TypeScript, build dev, bundle Pages locale, ingombri di 99 tipi e 136 varianti. Nessuna modifica alle regole economiche o ai salvataggi.
+- Per chiudere UI7 resta la prova fisica su telefono. La prossima tappa grafica è la Cella frigo. Per la progettazione di gioco seguire il piano v3.1.
+
 ## 2026-12-29 — UI7.2 · Rami, fasi e ritorno al profilo
 
 Base 472eba8, [UI7.1 integrata con #271](https://github.com/lallievi-cell/aurelia/pull/271). [HUD](https://github.com/lallievi-cell/aurelia/actions/runs/52502248268) e [motore](https://github.com/lallievi-cell/aurelia/actions/runs/52502248257) superati. Controllare [Pages di UI7.1](https://github.com/lallievi-cell/aurelia/actions/runs/52503998326) prima di integrare [UI7.2](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aui%2Freparti-compatti).

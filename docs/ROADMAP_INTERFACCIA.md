@@ -672,3 +672,22 @@ Su telefono i pulsanti di zoom nascondevano una parte dei rami. In Ricerca le ul
 - [Staff con tastiera simulata](art/ui7/320-keyboard.webp). Il filtro per ruolo mantiene almeno 116 px con la ricerca attiva. Dopo l'avviso sulla rete elettrica il profilo resta aperto. Esc chiude il profilo senza tornare al campus.
 
 Con il bundle Pages in anteprima eseguire `node scripts/ui7-departments.mjs`. La prova usa un campus con due linee e un carico superiore alla disponibilità della rete. Attraversa Contratti, Ricerca, Tecnologie, Staff e Bilancio a 667×375 e 320×640. Verifica scelte, dimensioni dei comandi, ritorno da un avviso e ricerca con altezza ridotta. Per la verifica fisica restano tastiera Android, gesto Indietro di sistema e aree sicure.
+
+## UI7.3 · Partita, notifiche e movimento ridotto
+
+Partita standard con input touch emulato su Chromium. In verticale a 390×844, aprire la guida, creare la prima linea e firmare il primo contratto. Ricaricare e avanzare a 4×. Durante il lotto, aprire la guida e Radio campus e verificare che la settimana rimanga ferma. Tornare all'ordine, incassare e scegliere un miglioramento. Alla riapertura il premio non deve ricomparire e la guida deve avere otto passaggi completati.
+
+- [Produzione e controllo](art/ui7/ordine.webp). Nel dettaglio della commessa l'icona d'attesa bianca si perdeva sul fondo chiaro. Ora è blu e il cambio di fase sostituisce la miniatura prima di caricare la successiva. Nella prova separata del contratto la ricevuta e il bilancio coincidono con l'importo pattuito.
+- [Evento a 667×375](art/ui7/evento-orizzontale.webp). Riaperta la partita dal primo slot senza cambiare cassa e settimana. Con un profilo Staff aperto è comparsa la decisione della settimana 13.
+- [Diario a 390×844](art/ui7/diario.webp). Dopo la rotazione, confermata la prima opzione e ritrovata la scheda del dipendente. Dopo la ricarica una sola registrazione, con cassa invariata rispetto al momento successivo alla scelta.
+- Con movimento ridotto le due intensità di coriandoli seguono la preferenza attuale anche se cambia durante la sessione. Il test indipendente carica il codice reale e controlla la creazione del canvas con la preferenza attiva, disattivata e poi riattivata.
+
+Prove da ripetere sul bundle Pages in anteprima, a parte la verifica dei coriandoli che costruisce il proprio modulo.
+
+```sh
+node scripts/campus-guide.mjs test-results/guide 390 session --reduced-motion
+node scripts/contract-journey.mjs test-results/order 390 happy
+node scripts/ui7-motion.mjs
+```
+
+La prova con movimento ridotto attiva Guida al primo avanzamento tramite il pulsante nel browser, per evitare che la consegna preceda il comando su macchine lente. La sessione completa ha preceduto le due correzioni grafiche, verificate con le prove dedicate. Restano da verificare su telefono reale tastiera, bordi sicuri, fluidità della mappa e gesto di sistema Indietro. Prossimo modello previsto dopo la revisione UI7, Cella frigo.
