@@ -5,6 +5,7 @@ import { atelierGeometry, type PaintedMesh } from "./atelierGeometry.ts";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { batchStaticTree } from "./staticBatch.ts";
+import { wallBuilder, wallFinish } from "./wallBatch.ts";
 import { WALL_THICKNESS } from "../engine/wallPlan.ts";
 import { planRoomDecor, planWallDecor, type RoomDecorOptions } from "../engine/decorPlan.ts";
 import type { RoomDecorId } from "../engine/roomComfort.ts";
@@ -354,26 +355,24 @@ export function createRoomDecor(o: RoomDecorOptions): {
     const mz = h ? (o.door.side === "N" ? -1 : 1) * (o.depth / 2 - inset) : o.door.offset;
     mat.position.set(mx, FLOOR + 0.006, mz);
     mat.rotation.y = h ? 0 : Math.PI / 2;
-    if (matStyle.tacky) {
-      const frame = new THREE.Mesh(c.rbox(1.06, 0.01, 0.44, 0.004), c.mat(matStyle.stripe, 0.52));
-      frame.receiveShadow = true;
-      mat.add(frame);
-      const pad = new THREE.Mesh(c.rbox(0.96, 0.013, 0.36, 0.003), c.mat(matStyle.base, 0.38));
-      pad.position.y = 0.001;
-      pad.receiveShadow = true;
-      mat.add(pad);
-    } else {
-      const body = new THREE.Mesh(c.rbox(1.04, 0.014, 0.42, 0.006), c.mat(matStyle.base, 0.94));
-      body.receiveShadow = true;
-      mat.add(body);
-      const stripe = new THREE.Mesh(c.rbox(0.92, 0.016, 0.052, 0.004), c.mat(matStyle.stripe, 0.9));
-      stripe.position.set(0, 0.001, 0.13);
-      stripe.receiveShadow = true;
-      mat.add(stripe);
-      const stripe2 = stripe.clone();
-      stripe2.position.z = -0.13;
-      mat.add(stripe2);
+    // Keep the landing flush, with a different edge for woven and resin
+    // mats. All of the inlay shares one draw and stays below shoe height.
+    const {box,flush}=wallBuilder();
+    const base=wallFinish(matStyle.base),trim=wallFinish(matStyle.stripe);
+    if(matStyle.tacky){
+      box(mat,1.10,.009,.46,0,0,0,trim,0);
+      box(mat,1.01,.003,.37,0,.006,0,base,0);
+      for(const k of [-1,1])box(mat,.068,.002,.164,k*.41,.008,0,trim,0);
+    }else{
+      box(mat,1.08,.011,.448,0,0,0,base,0);
+      for(const k of [-1,1]){
+        box(mat,.963,.002,.038,0,.006,k*.151,trim,0);
+        box(mat,.039,.002,.27,k*.461,.006,0,trim,0);
+        box(mat,.096,.002,.096,k*.321,.006,0,trim,0);
+      }
     }
+    flush();
+    for(const child of mat.children)child.castShadow=false;
   }
 
   return { floorProps, mat };

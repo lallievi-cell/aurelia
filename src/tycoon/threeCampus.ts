@@ -20,13 +20,15 @@ import { StaffBatch } from "@/tycoon/art/staffBatch";
 import { StaffGlbLayer } from "@/tycoon/art/staffGlb";
 import { staffDetail } from "@/tycoon/art/staffDetail";
 import { createStaffRig,poseStaffRig,poseSeatedStaff,applyStaffExpression,applyStaffReaction,captureStaffPose,blendStaffPose,staffSeed,type StaffRig,type StaffPoseSnapshot } from "@/tycoon/art/staffRig";
-import { createRoomSelection, placeRoomLabels, roomLabelAnchors, type LabelRect, visibleRoomHit } from "@/tycoon/art/roomReadability";
+import { createRoomSelection, doorwayLabelBounds, placeRoomLabels, roomLabelAnchors, type LabelRect, visibleRoomHit } from "@/tycoon/art/roomReadability";
 import { pilotStripe, qualityBorder } from "./art/pilotStripe";
+import { benchConsole } from "./art/benchConsole";
 import { createRoomEnvelope, WALL_THICKNESS, type RoomEnvelope } from "@/tycoon/art/roomEnvelope";
 import { corridorModules, createCorridorArchitecture } from "@/tycoon/art/corridorArchitecture";
 import { exteriorSitePlan, createEntrance, createParking, createUtilityYard } from "@/tycoon/art/exteriorArchitecture";
 import { parkIsland, WATER } from "./art/park";
 import type { AvenueSession } from "./art/avenueMotion";
+import { createCampusPromenade } from "./art/campusPromenade";
 import { createAvenue } from "./art/avenue";
 import { createRoadDetails } from "./art/roadDetails";
 import { createRiviera } from "./art/riviera";
@@ -347,7 +349,7 @@ export class ThreeCampus {
   // Interactive meshes map
   private interactiveMeshes: THREE.Object3D[] = [];
   private labelObstacles:THREE.Box3[]=[];
-  private roomLabels:{id:string;sprite:THREE.Sprite;priority:number;roomBox?:THREE.Box3}[]=[];
+  private roomLabels:{id:string;sprite:THREE.Sprite;priority:number;roomBox:THREE.Box3}[]=[];
   private placedRoomLabels:string[]=[];
 
   private environmentBuilt = false;
@@ -1814,18 +1816,7 @@ export class ThreeCampus {
 
     // Architectural travertine perimeter curb & coping around North and West foundation edges
     const curbMat = new THREE.MeshStandardMaterial({ color: 0xC6BFA9, roughness: 0.76 });
-    const copingMat = new THREE.MeshStandardMaterial({ color: 0xF2ECDF, roughness: 0.68 });
-    const curbNorth = new THREE.Mesh(new THREE.BoxGeometry(campusWidth + 3.4, 0.16, 0.44), curbMat);
-    curbNorth.position.set(0, -0.12, -campusDepth / 2 - 1.4);
-    const copingNorth = new THREE.Mesh(new THREE.BoxGeometry(campusWidth + 3.5, 0.05, 0.50), copingMat);
-    copingNorth.position.set(0, -0.025, -campusDepth / 2 - 1.4);
-    this.environmentGroup.add(curbNorth, copingNorth);
-
-    const curbWest = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.16, campusDepth + 3.4), curbMat);
-    curbWest.position.set(-campusWidth / 2 - 1.4, -0.12, 0);
-    const copingWest = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.05, campusDepth + 3.5), copingMat);
-    copingWest.position.set(-campusWidth / 2 - 1.4, -0.025, 0);
-    this.environmentGroup.add(curbWest, copingWest);
+    this.environmentGroup.add(createCampusPromenade(campusWidth,campusDepth));
 
     // 3. Perimeter Asphalt Two-Lane Roadway (South & East Borders)
     const lineMat = new THREE.MeshBasicMaterial({ color: 0xF5F2E8 });
@@ -2298,15 +2289,6 @@ export class ThreeCampus {
     this.frameDirty=true;
   }
 
-  private findSmartRoomDoor(room:Room,game:Game):{wall:"S"|"E"|"W"|"N";relX:number;relZ:number;rotY:number;exists:boolean}{
-    const door=campusNavigation(game).doors.get(room.id);
-    const w=room.w*TILE_SIZE,d=room.h*TILE_SIZE;
-    if(!door)return {wall:"S",relX:0,relZ:d/2-0.08,rotY:0,exists:false};
-    const x=(door.inside.c+0.5-room.c-room.w/2)*TILE_SIZE;
-    const z=(door.inside.r+0.5-room.r-room.h/2)*TILE_SIZE;
-    return {wall:door.side,relX:door.side==="E"?w/2-0.08:door.side==="W"?-w/2+0.08:x,relZ:door.side==="S"?d/2-0.08:door.side==="N"?-d/2+0.08:z,rotY:({S:0,E:-Math.PI/2,W:Math.PI/2,N:Math.PI} as const)[door.side],exists:true};
-  }
-
   private buildSingleRoom(game: Game, room: Room, unpoweredList: { roomId: string; index: number }[], loads:ReadonlyMap<Gear,RackLoad>) {
     const theme = ROOM_THEMES[room.type] || ROOM_THEMES.pilot;
     const online = roomOnline(game, room);
@@ -2321,8 +2303,10 @@ export class ThreeCampus {
     roomRoot.position.set(posX, 0, posZ);
     roomRoot.userData = { type: "room", roomId: room.id };
 
-    // Find the single smart doorway location connecting to corridors
-    const smartDoor = this.findSmartRoomDoor(room, game);
+    // Signs, floor inlays, furniture and the wall opening share one plan.
+    const {options:decorOpts, starter, furniture, bench}=roomDecorLayout(game,room);
+    const doorSide=decorOpts.door?.side;
+    if(decorOpts.door)this.labelObstacles.push(doorwayLabelBounds(posX,posZ,roomW,roomD,decorOpts.door));
 
     // 1. FLOOR COLOR BASED ON OVERLAY MODE
     const starterTheme = ROOM_ART[room.type]??null;
@@ -2374,25 +2358,19 @@ export class ThreeCampus {
     roomRoot.add(floorMesh);
     // The full room is registered once below: equipment and visible walls can select it.
 
-    if(room.type==="qc"&&this.overlayMode==="normal")roomRoot.add(qualityBorder(roomW,roomD,smartDoor.exists?smartDoor.wall:undefined));
-    // Hazard / Dock Perimeter Warning Strip
-    if(room.type==="pilot"){
-      if(this.overlayMode==="normal")roomRoot.add(pilotStripe(roomW,roomD,smartDoor.exists?smartDoor.wall:undefined));
-    }else if (theme.motif === "hazard" || theme.motif === "dock") {
-      const borderMat = new THREE.MeshBasicMaterial({ color: theme.trim });
-      const border1 = new THREE.Mesh(new THREE.BoxGeometry(roomW * 0.96, 0.02, 0.08), borderMat);
-      border1.position.set(0, 0.165, roomD * 0.44);
-      roomRoot.add(border1);
-      const border2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.02, roomD * 0.96), borderMat);
-      border2.position.set(roomW * 0.44, 0.165, 0);
-      roomRoot.add(border2);
+    if(this.overlayMode==="normal"){
+      if(room.type==="qc")roomRoot.add(qualityBorder(roomW,roomD,doorSide));
+      if(room.type==="pilot"||theme.motif==="hazard"||theme.motif==="dock"){
+        const border=pilotStripe(roomW,roomD,doorSide);
+        if(room.type!=="pilot"){
+          border.name="dispatch-floor-inlay";
+          border.material.color.setHex(theme.trim);
+        }
+        roomRoot.add(border);
+      }
     }
 
-    // 2. Graph-aligned four-sided architectural kit. The camera only changes
-    // presentation, never the navigation graph or collision footprint.
-    const {options:decorOpts, starter, furniture, bench}=roomDecorLayout(game,room);
-    const wallHeight = decorOpts.height;
-    const wallThick = WALL_THICKNESS;
+    const wallHeight=decorOpts.height;
     const envelope=createRoomEnvelope({
       width:roomW,depth:roomD,height:wallHeight,level:room.level,
       door:decorOpts.door,
@@ -2412,7 +2390,7 @@ export class ThreeCampus {
     }else if(online && this.overlayMode==="normal" && starter && starter.kind!=="warehouse"){
       addInteriorDaylight(floorMat,floorGeo,starter.kind,roomW,roomD,envelope.glazing,furniture);
     }
-    addRoomSignage(envelope.root,room.type,roomW,roomD,wallHeight,smartDoor.exists?smartDoor.wall:undefined,ROOM_ART[room.type]?.trim??"#64928C");
+    addRoomSignage(envelope.root,room.type,roomW,roomD,wallHeight,doorSide,ROOM_ART[room.type]?.trim??"#64928C");
     envelope.setViewAngle(this.cameraAngle);
     envelope.root.userData.roomId=room.id;
     this.roomEnvelopes.push(envelope);
@@ -2425,49 +2403,8 @@ export class ThreeCampus {
     }else if(fittedRoom){
       if(counter)roomRoot.add(counter.mesh);
     }else{
-    const {width:benchW,depth:benchD,x:benchX,z:benchZ}=bench;
-    const benchH = 0.48;
-    const familyWarm = room.type === "meeting" || room.type === "lounge" || room.type === "wellness" || room.type === "arcade" || room.type === "classroom" || room.type === "hr" || room.type === "cafe" || room.type === "canteen" || room.type === "regulatory";
-    const bodyCol = familyWarm ? 0xb78c62 : room.type === "power" || room.type === "water" ? 0x6f8486 : 0xc8d4d2;
-    const bodyMetal = familyWarm ? 0 : room.type === "power" || room.type === "water" ? 0.25 : 0.32;
-    const bodyRough = familyWarm ? 0.78 : 0.56;
-
-    const benchBody = new THREE.Mesh(
-      new THREE.BoxGeometry(benchW, benchH, benchD),
-      new THREE.MeshStandardMaterial({ color: bodyCol, roughness: bodyRough, metalness: bodyMetal })
-    );
-    benchBody.position.set(benchX, 0.16 + benchH / 2, benchZ);
-    benchBody.castShadow = true;
-    benchBody.receiveShadow = true;
-    roomRoot.add(benchBody);
-
-    const benchTop = new THREE.Mesh(
-      new THREE.BoxGeometry(benchW + 0.04, 0.045, benchD + 0.04),
-      new THREE.MeshStandardMaterial({ color: 0xeae5d7, roughness: 0.68, metalness: 0 })
-    );
-    benchTop.position.set(benchX, 0.16 + benchH + 0.0225, benchZ);
-    benchTop.receiveShadow = true;
-    roomRoot.add(benchTop);
-
-    // Subtle Atelier framed telemetry readout (never glowing electric neon behind sofas).
-    const emsFrame = new THREE.Mesh(
-      new THREE.BoxGeometry(0.36, 0.24, 0.028),
-      new THREE.MeshStandardMaterial({ color: 0x35514b, roughness: 0.62, metalness: 0.1 })
-    );
-    emsFrame.position.set(benchX, 0.16 + benchH + 0.32, -roomD / 2 + wallThick + 0.02);
-    roomRoot.add(emsFrame);
-    const emsDisplay = new THREE.Mesh(
-      new THREE.BoxGeometry(0.28, 0.16, 0.014),
-      new THREE.MeshStandardMaterial({
-        color: online ? 0x6ea894 : 0xb35d4e,
-        emissive: online ? 0x2f6b58 : 0x6e2c22,
-        emissiveIntensity: online ? 0.22 : 0.08,
-        roughness: 0.5,
-      })
-    );
-    emsDisplay.position.set(benchX, 0.16 + benchH + 0.32, -roomD / 2 + wallThick + 0.036);
-    roomRoot.add(emsDisplay);
-
+      const terminal=benchConsole(decorOpts,bench,online);
+      if(terminal)roomRoot.add(terminal);
     }
     this.rememberStaffObstacle(room,roomRoot.children.slice(furnitureStart));
     // M3.2c.1: Lived-in Atelier room decor (plants, water coolers, bins, mats, clocks, corkboards, posters).
@@ -2547,18 +2484,14 @@ export class ThreeCampus {
     if(activity&&activity.kind!=="idle"&&this.overlayMode==="normal"){
       const receipt=room.type==="warehouse"&&activity.kind==="making"&&room.receipt?.week===game.week&&!room.receipt.issue?room.receipt:null;
       const label=receipt?"Scarico +"+receipt.units+" "+MAT_LABEL[receipt.key]:activity.label;
-      const fitBadge=!!fittedRoom||room.type==="warehouse";
-      const badge=this.activityLabel(label,activity.kind==="blocked"||activity.kind==="waiting"?"#a96516":"#146c58",fitBadge?51:39);
+      const badge=this.activityLabel(label,activity.kind==="blocked"||activity.kind==="waiting"?"#a96516":"#146c58",51);
       badge.userData.lesson=room.type==="classroom";
       badge.position.set(0,wallHeight+.65,0);
       roomRoot.add(badge);
-      let roomBox:THREE.Box3|undefined;
-      if(fitBadge){
-        const {minX,maxX,minZ,maxZ}=this.roomStaffBounds(room);
-        roomBox=new THREE.Box3(new THREE.Vector3(minX,0,minZ),new THREE.Vector3(maxX,wallHeight+.24,maxZ));
-        // Its visual anchor may be inside the viewport while the room centre is cropped.
-        badge.frustumCulled=false;
-      }
+      const {minX,maxX,minZ,maxZ}=this.roomStaffBounds(room);
+      const roomBox=new THREE.Box3(new THREE.Vector3(minX,0,minZ),new THREE.Vector3(maxX,wallHeight+.24,maxZ));
+      // A room may be partly cropped while a clear wall or aisle remains on screen.
+      badge.frustumCulled=false;
       this.roomLabels.push({id:room.id,sprite:badge,roomBox,priority:activity.kind==="blocked"?3:activity.kind==="waiting"?2:1});
     }
 
@@ -2950,7 +2883,7 @@ export class ThreeCampus {
     const blocked:LabelRect[]=[];
     let safe:LabelRect|undefined;
     let rect:((bounds:THREE.Box3)=>LabelRect)|undefined;
-    if(!this.staffTrace&&this.roomLabels.some(l=>l.roomBox)){
+    if(!this.staffTrace){
       const project=new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix,this.camera.matrixWorldInverse);
       const scratch=new THREE.Box3();
       rect=(bounds:THREE.Box3):LabelRect=>{
@@ -2977,18 +2910,18 @@ export class ThreeCampus {
     }
     const candidates=this.roomLabels.filter(({sprite,id})=>!this.staffTrace&&(id!==this.selectedRoomId||!sprite.userData.lesson)).map(({id,sprite,priority,roomBox})=>{
       sprite.getWorldPosition(point);point.project(this.camera);
-      const w=roomBox?Math.min(labelWidth,124):labelWidth,h=w/4;
+      const w=Math.min(labelWidth,124),h=w/4;
       sprite.scale.set(w/pixelsPerUnit,h/pixelsPerUnit,1);
       const label={id,x:(point.x+1)*width/2,y:(1-point.y)*height/2,width:w,height:h,priority:priority+(id===this.selectedRoomId?10:0)};
-      return {...label,anchors:roomBox&&safe&&rect?roomLabelAnchors(label,rect(roomBox),safe,blocked):undefined};
+      return {...label,anchors:safe&&rect?roomLabelAnchors(label,rect(roomBox),safe,blocked):undefined};
     });
     const placed=placeRoomLabels(candidates,width,height);
     this.placedRoomLabels=placed.map(p=>p.id);
     const visible=new Map(placed.map(p=>[p.id,p]));
-    for(const {sprite,id,roomBox} of this.roomLabels){
+    for(const {sprite,id} of this.roomLabels){
       const p=visible.get(id);
       sprite.visible=!!p;
-      if(roomBox&&p){
+      if(p){
         // Use the sprite pivot so the logical room anchor never drifts.
         sprite.getWorldPosition(point).project(this.camera);
         sprite.center.set(.5+((1+point.x)*width/2-p.x)/p.width,.5+(p.y-(1-point.y)*height/2)/p.height);

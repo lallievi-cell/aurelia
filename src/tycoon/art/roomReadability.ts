@@ -1,4 +1,16 @@
 import * as THREE from "three";
+import { DOOR_WIDTH,type ShellDoor } from "../engine/wallPlan.ts";
+
+/** Project the threshold, its two status lights and the approach as a
+ * single label obstacle. It doesn't participate in navigation or picking. */
+export function doorwayLabelBounds(x:number,z:number,width:number,depth:number,door:ShellDoor){
+ const ns=door.side==="N"||door.side==="S";
+ const sign=door.side==="N"||door.side==="W"?-1:1;
+ const cx=x+(ns?door.offset:sign*width/2),cz=z+(ns?sign*depth/2:door.offset);
+ const half=DOOR_WIDTH/2+.24,dx=ns?half:.6,dz=ns?.6:half;
+ return new THREE.Box3(new THREE.Vector3(cx-dx,.16,cz-dz),new THREE.Vector3(cx+dx,1.66,cz+dz));
+}
+
 
 /** Physical brackets hug the outside of the slab, never cover equipment or use x-ray. */
 export function createRoomSelection(width:number,depth:number,roomId:string){
@@ -32,7 +44,8 @@ export function roomLabelAnchors(label:LabelRect,room:LabelRect,safe:LabelRect,b
  const left=Math.max(room.x-room.width/2,safe.x-safe.width/2+dx);
  const right=Math.min(room.x+room.width/2,safe.x+safe.width/2-dx);
  const min=Math.max(top-dy,safe.y-safe.height/2+dy);
- const max=Math.min(room.y+room.height/2,safe.y+safe.height/2-dy);
+ const bottom=room.y+room.height/2,lowerLimit=safe.y+safe.height/2-dy;
+ const max=Math.min(bottom,lowerLimit);
  const result:Point[]=[];
  if(left>right||min>max||top>max)return result;
  function offer(x:number,y:number){
@@ -44,6 +57,12 @@ export function roomLabelAnchors(label:LabelRect,room:LabelRect,safe:LabelRect,b
  // At close zoom a clear strip can remain immediately below the toolbar.
  // Try it as well, even when it lies between the regular search rows.
  if(top>=min-2*dy)offer(x,min);
+ // A foreground doorway can be directly below the only far-wall anchor.
+ // Keep the label centred just below the room when that edge is free.
+ if(bottom+dy<=lowerLimit){
+  const below={x,y:bottom+dy,width:label.width,height:label.height};
+  if(!blocked.some(b=>overlaps(below,b,gap)))result.push({x,y:below.y});
+ }
  // Prefer a stable position over following a moving staff member.
  for(const shift of [0,-1,1,-2,2,-3,3]){
   const y=label.y+shift*(label.height+gap);

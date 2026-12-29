@@ -65,21 +65,25 @@ export function wallBuilder() {
   }
 
   // Baked faces join the same independently hidden material bucket as trim.
-  function insert(parent:THREE.Group,roughness:number,model:WallInsert,x:number,y:number,width:number){
+  function insert(parent:THREE.Group,roughness:number,model:WallInsert,x:number,y:number,width:number,z=0,face=1){
     const bucket=bucketFor(parent,roughness);
     const start=bucket.positions.length/3,normal=new THREE.Vector3();
     for(let i=0;i<model.xyz.length;i+=3){
       const tint=model.colors[i/3]!;
-      bucket.positions.push(x+model.xyz[i]!*width/1000,y+model.xyz[i+1]!/1000,model.xyz[i+2]!/1000);
+      bucket.positions.push(x+model.xyz[i]!*width/1000,y+model.xyz[i+1]!/1000,z+face*model.xyz[i+2]!/1000);
       // Inverse transpose of the local X-only stretch.
       normal.copy(model.normals[i/3]!);
       normal.x/=width;
+      normal.z*=face;
       normal.normalize();
       bucket.normals.push(normal.x,normal.y,normal.z);
       const value=panelLight(y+model.xyz[i+1]!/1000);
       bucket.colors.push(tint.r*value,tint.g*value,tint.b*value);
     }
-    for(const i of model.index)bucket.indices.push(start+i);
+    for(let i=0;i<model.index.length;i+=3){
+      const a=model.index[i]!,b=model.index[i+1]!,c=model.index[i+2]!;
+      bucket.indices.push(start+a,start+(face>0?b:c),start+(face>0?c:b));
+    }
   }
 
   function box(parent: THREE.Group, w: number, h: number, d: number,
@@ -106,6 +110,49 @@ export function wallBuilder() {
     for (const index of shape.indices) bucket.indices.push(start + index);
   }
 
+  // Flush enamel strips on the exposed X end of a pilaster. The four
+  // hidden sides and rear face of a box would always be inside the wall.
+  function endInlay(parent:THREE.Group,x:number,y:number,d:number,h:number,side:number,finish:Finish){
+    const b=bucketFor(parent,finish.roughness),start=b.positions.length/3;
+    const {r,g,b:blue}=finish.color;
+    for(const dy of [-h/2,h/2])for(const dz of [-d/2,d/2]){
+      b.positions.push(x,y+dy,dz*side);
+      b.normals.push(side,0,0);
+      const ao=panelLight(y+dy);
+      b.colors.push(ao*r,ao*g,ao*blue);
+    }
+    b.indices.push(start,start+2,start+1,start+2,start+3,start+1);
+  }
+
+  // A continuous bevel along the run, with solid end returns. A round
+  // box would tessellate the concealed underside and all eight corners.
+  function rail(parent:THREE.Group,w:number,c:number,bottom:number,top:number,r:number,finish:Finish){
+    const bucket=bucketFor(parent,finish.roughness),left=c-w/2,right=c+w/2;
+    const lip=top-(top-bottom)*.37;
+    const ring=[[bottom,-r],[bottom,r],[lip,r],[top,r*.72],[top,-r*.72],[lip,-r]] as const;
+    function put(x:number,i:number,nx:number,ny:number,nz:number){
+      const [y,z]=ring[i]!,ao=panelLight(y),{r,g,b}=finish.color;
+      bucket.positions.push(x,y,z);
+      bucket.normals.push(nx,ny,nz);
+      bucket.colors.push(ao*r,ao*g,ao*b);
+    }
+    for(let i=0;i<ring.length;i++){
+      const end=(i+1)%ring.length,base=bucket.positions.length/3;
+      const dy=ring[end]![0]-ring[i]![0],dz=ring[end]![1]-ring[i]![1];
+      const len=Math.hypot(dy,dz);
+      for(const k of [i,end]){
+        put(left,k,0,-dz/len,dy/len);
+        put(right,k,0,-dz/len,dy/len);
+      }
+      bucket.indices.push(base,base+1,base+2,base+1,base+3,base+2);
+    }
+    for(const side of [-1,1]){
+      const base=bucket.positions.length/3;
+      for(let i=0;i<ring.length;i++)put(side===1?right:left,i,side,0,0);
+      for(let i=1;i<ring.length-1;i++)bucket.indices.push(base,base+i+(side>0?1:0),base+i+(side<0?1:0));
+    }
+  }
+
   function flush() {
     for (const [parent, groups] of pending) {
       for (const [roughness, data] of groups) {
@@ -118,7 +165,10 @@ export function wallBuilder() {
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute("position", new THREE.Float32BufferAttribute(data.positions, 3));
         geometry.setAttribute("normal", new THREE.Float32BufferAttribute(data.normals, 3));
-        geometry.setAttribute("color", new THREE.Float32BufferAttribute(data.colors, 3));
+        // All finishes are opaque linear RGB in [0,1]. Normalised 16-bit
+        // samples preserve dark paints while halving colour attribute storage.
+        const colors=Uint16Array.from(data.colors,component=>Math.round(THREE.MathUtils.clamp(component,0,1)*65535));
+        geometry.setAttribute("color",new THREE.BufferAttribute(colors,3,true));
         geometry.setIndex(data.indices);
         geometry.computeBoundingBox();
         geometry.computeBoundingSphere();
@@ -130,5 +180,5 @@ export function wallBuilder() {
     }
     pending.clear();
   }
-  return { box, insert, flush };
+  return { box, insert, rail, endInlay, flush };
 }

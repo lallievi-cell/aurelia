@@ -60,8 +60,49 @@ Chromium a 1280×800, primo lotto, profilo bilanciato e rapporto pixel 1. Stessa
 | Panoramica con il viale | 417 | 209.685 |
 | Portineria durante l'attraversamento | 116 | 49.700 |
 
+## WG7 · Facciate, soglie e passeggiata
+
+### Obiettivo di gioco
+
+Riconoscere il reparto, il lato della porta e il corridoio da seguire dopo ogni rotazione. Vedere persone e macchinari anche ai livelli superiori. La passeggiata esterna appartiene al paesaggio. Restano invariati i percorsi effettivi, i costi, gli strumenti, le superfici selezionabili e il formato dei salvataggi.
+
+### Vincoli
+
+L'apertura proviene da `campusNavigation`. Nessun finto accesso, tetto, pannello sospeso o chiusura del vano porta. Le finiture seguono il taglio della parete e rispettano arredi e stanze confinanti. Mantenere libere le strisce e le traiettorie del viale. Usare geometrie raggruppate e materiali già in scena.
+
+### Verifiche
+
+Quattro orientamenti, porte a filo del modulo, stanze adiacenti, cambio di livello, accessi scollegati, avvio e campus popolato. Provare gli stessi gesti su desktop e touch, controllare le geometrie nei due formati della mappa e confrontare il costo della scena con WG6.
+
+### Orientarsi nel campus
+
+I bordi in travertino seguono i lotti. Nell'angolo vicino alla Direzione una rosa dei venti distingue la piazzetta dalle corsie interne. All'interno, un intarsio indica le diramazioni dei corridoi. Davanti a ogni porta una freccia colorata conduce nel reparto. I due montanti bassi conservano le spie quando la camera nasconde l'architrave.
+
+Gli uffici hanno finiture in legno e sopraluce a ventaglio. Ai livelli superiori si distinguono i vetri a fasce dei laboratori e le griglie dei locali tecnici. I monitor di servizio poggiano su un banco. Se l'apertura ricade sul banco, la parte decorativa si accorcia o viene omessa entro lo spazio già riservato. Nessun macchinario né arredo acquistato viene spostato.
+
+Gli avvisi di attività tengono conto di porte, banchi, attrezzature e persone. Quando il lato di fondo è occupato possono allinearsi al bordo vicino. Come per gli altri avvisi della mappa, se nessuna posizione è libera, la scheda del reparto resta disponibile.
+
+### Confronto in partita
+
+La scena di prova riproducibile con `node scripts/facades.mjs` parte dalla configurazione pilota con quattro reparti e guida nascosta. Per mostrare le finiture dei tre livelli insieme, questa prova imposta la Direzione al livello 3 e il Controllo qualità al livello 2. Le nuove partite normali non ricevono questi potenziamenti.
+
+[Prima del lavoro sulle facciate](art/riviera/reparti-wg6.webp) · [Dopo WG7](art/riviera/reparti-wg7.webp) · [Vista verticale](art/riviera/reparti-touch.webp)
+
+![Direzione, Magazzino, Laboratorio pilota e Controllo qualità](art/riviera/reparti-wg7.webp)
+
+Misure WebGL nella stessa inquadratura su Chromium a 1280×800, rapporto pixel 1 e qualità bilanciata. Ogni coppia riporta il conteggio prima e dopo WG7. La variazione dipende anche dagli oggetti visibili a ogni angolo. Il tempo di esecuzione del rendering software non permette di stimare gli FPS del telefono.
+
+| Vista dei quattro reparti | Chiamate WG6 | Chiamate WG7 | Triangoli WG6 | Triangoli WG7 |
+| --- | ---: | ---: | ---: | ---: |
+| Inizio | 488 | 464 | 155.266 | 150.394 |
+| Due tocchi su Zoom avanti | 450 | 426 | 136.980 | 132.108 |
+| Prima rotazione | 677 | 635 | 240.457 | 229.713 |
+| Seconda rotazione | 639 | 597 | 236.796 | 224.428 |
+| Terza rotazione | 659 | 619 | 237.953 | 226.633 |
+
+I test in `scripts/wg7-*.test.mjs` controllano le aperture delle pareti, le luci dei montanti, i banchi, gli avvisi, le combinazioni dei corridoi e i raccordi della passeggiata. Le prove del percorso iniziale nel browser si svolgono anche con il salvataggio normale su entrambe le mappe.
+
 ## Lavori successivi
 
-1. **WG7**. Migliorare ingresso, facciate, raccordi e marciapiedi. Conservare spaccati e lettura delle stanze ai quattro angoli e a ogni livello.
-2. **WG8–9**. Rifinire eventuali stacchi di luce, verificare la qualità a distanza con il campus popolato e misurare fluidità, consumi e input su dispositivo reale. Valutare l'effetto sul costo prima di aggiungere riflessi dell'acqua, più traffico o nuovi effetti. Chiudere anche le prove fisiche UI7.
-3. **Cella frigo**. Riprendere i modelli dopo la revisione del mondo. Il [piano v3.1](PIANO_INTEGRAZIONE_V31.md) resta il riferimento per le modifiche di gioco.
+1. **WG8–9**. Rifinire eventuali stacchi di luce, verificare la qualità a distanza con il campus popolato e misurare fluidità, consumi e input su dispositivo reale. Valutare l'effetto sul costo prima di aggiungere riflessi dell'acqua, più traffico o nuovi effetti. Chiudere anche le prove fisiche UI7.
+2. **Cella frigo**. Riprendere i modelli dopo la revisione del mondo. Il [piano v3.1](PIANO_INTEGRAZIONE_V31.md) resta il riferimento per le modifiche di gioco.

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { ROOM_DOOR_WIDTH } from "../engine/interiorGeometry.ts";
 
 export type CorridorCell={c:number;r:number};
 type DoorEdge={inside:CorridorCell;outside:CorridorCell};
@@ -32,8 +32,12 @@ export function corridorKind(mask:number){
 }
 type PieceKind="foundation"|"paving"|"inlay"|"curb"|"coping"|"marker"|"threshold";
 type Piece={kind:PieceKind;x:number;y:number;z:number;w:number;h:number;d:number;color:string;yaw?:number};
-const PALETTE={foundation:"#526E70",paving:"#EDE0C6",isolated:"#CEC4AB",center:"#ACCEC4",edge:"#176065",coping:"#E0DBC2",curb:"#275360",brass:"#F2B84A",threshold:"#468B84",light:"#E4FFFC"};
-/** Geometry pieces in world units. Walkable surface tops at .164, threshold at .167.
+const PALETTE={
+  foundation:"#7D988D",paving:"#F4E4C6",coping:"#FFF0D0",curb:"#437D79",
+  center:"#ACD2C7",edge:"#408D87",petrol:"#266366",light:"#F2FFEE",
+  brass:"#F7B446",threshold:"#468B84",isolated:"#DACCB4",quiet:"#A38D73",
+};
+/** Geometry pieces in world units. Walkable surface tops at .164, door inlays at .169.
  * Raised curbs remain along CLOSED edges, beyond the 1.48-wide walking band.
  * No rail, sign or other object obstructs a graph aperture. */
 export function corridorPieces(module:CorridorModule,tile=2.4):Piece[]{
@@ -44,10 +48,10 @@ export function corridorPieces(module:CorridorModule,tile=2.4):Piece[]{
   const mask=module.open&15;
   add("foundation",0,.06,0,2.4,.12,2.4,PALETTE.foundation);
   add("paving",0,.14,0,2.4,.04,2.4,mask?PALETTE.paving:PALETTE.isolated);
-  // A continuous muted floor inlay, not an imaginary AGV route.
-  add("inlay",0,.162,0,1.48,.004,1.48,module.reachable?PALETTE.center:PALETTE.isolated);
   const lane=module.reachable?PALETTE.center:PALETTE.isolated;
-  const edge=module.reachable?PALETTE.edge:"#897C67";
+  const edge=module.reachable?PALETTE.edge:PALETTE.quiet;
+  const accent=module.reachable?PALETTE.petrol:PALETTE.quiet;
+  add("inlay",0,.162,0,1.48,.004,1.48,lane);
   function stripe(x:number,z:number,length:number,width:number,yaw:number,tint:string,y=.166){
     add("marker",x,y,z,length,.002,width,tint);
     out[out.length-1]!.yaw=yaw;
@@ -62,20 +66,23 @@ export function corridorPieces(module:CorridorModule,tile=2.4):Piece[]{
       rect("inlay",.97,0,.162,.46,1.48,.004,lane);
       if(module.doors&s.bit){
         const tint=module.doorTints?.[s.bit]??PALETTE.threshold;
-        rect("threshold",1.08,0,.164,.24,1.30,.006,tint);
-        rect("marker",.992,0,.168,.034,1.22,.002,PALETTE.brass);
-        // Paired inlaid tabs point into the actual room.
-        for(const k of [-1,1])rect("marker",.815,k*.50,.166,.22,.115,.002,tint);
-      }
-      // Only one of the two perpendicular openings owns the inner mitre.
-      if(mask&neighbor(1).bit){
-        for(const t of [.86,1.06]){
-          const half=t===.86?.12:.035;
-          rect("marker",t,1.2-half,.166,.073,half*2,.002,t===.86?edge:PALETTE.brass);
-          rect("marker",1.2-half,t,.166,half*2,.073,.002,t===.86?edge:PALETTE.brass);
-          const mid=(t+1.2-2*half)/2,dx=s.dc+s.dr,dz=s.dr-s.dc;
-          stripe(dx*mid,dz*mid,(1.2-2*half-t)*Math.SQRT2,.073,dx*dz*Math.PI/4,t===.86?edge:PALETTE.brass,.168);
+        // A full-width enamel sill meets the room at the tile boundary.
+        // The chamfered ivory chevron points through the actual aperture.
+        rect("threshold",.94,0,.164,.52,ROOM_DOOR_WIDTH,.006,tint);
+        for(const k of [-1,1]){
+          rect("marker",.94,k*.565,.168,.52,.085,.002,PALETTE.brass);
+          const x=s.dc*.943+s.dr*k*.114,z=s.dr*.943-s.dc*k*.114;
+          stripe(x,z,.333,.113,Math.atan2(-s.dr-s.dc*k,s.dc-s.dr*k),PALETTE.light,.168);
         }
+      }
+      // One of the two perpendicular openings owns the inside of a turn.
+      // Both short bands match the continuous rails on the neighbouring tiles.
+      if(mask&neighbor(1).bit){
+        rect("marker",.86,1.10,.166,.16,.20,.002,edge);
+        rect("marker",1.10,.86,.166,.20,.16,.002,edge);
+        const dx=s.dc+s.dr,dz=s.dr-s.dc;
+        stripe(dx*.966,dz*.966,.34,.16,dx*dz*Math.PI/4,edge,.168);
+        rect("marker",1.103,1.103,.166,.122,.122,.002,PALETTE.brass);
       }
     }else{
       // Continue each rail to its neighbour or butt it into a closed corner.
@@ -84,30 +91,54 @@ export function corridorPieces(module:CorridorModule,tile=2.4):Piece[]{
         const lo=extent(-1),hi=extent(1);
         rect(kind,at,(hi-lo)/2,y,depth,lo+hi,h,tint);
       };
-      rail("marker",.86,.166,.073,.002,edge);
-      rail("curb",1.098,.208,.18,.096,PALETTE.curb);
-      rail("coping",1.098,.263,.165,.029,PALETTE.coping);
-      rect("marker",1.098,0,.278,.087,.76,.001,edge);
-      rect("marker",1.098,0,.2795,.052,.57,.001,PALETTE.light);
-      for(const k of [-1,1])rect("marker",.96,k*.58,.166,.063,.20,.002,PALETTE.brass);
+      rail("marker",.86,.166,.16,.002,edge);
+      rail("curb",1.086,.199,.204,.078,PALETTE.curb);
+      rail("coping",1.086,.257,.206,.038,PALETTE.coping);
+      // Recessed enamel on the long cap, with a pair of brass end stops.
+      rect("marker",1.086,0,.278,.107,.82,.002,accent);
+      for(const k of [-1,1])rect("marker",1.086,k*.476,.278,.107,.132,.002,PALETTE.brass);
     }
   }
   const junction=corridorKind(mask);
-  if(junction==="tee"||junction==="cross"||junction==="end"){
-    const r=junction==="end"?.16:.315;
-    for(let i=0;i<8;i++){
-      const a=i*Math.PI/4;
-      stripe(r*Math.sin(a),r*Math.cos(a),r*.81,.057,a,edge);
-    }
-    if(junction==="end")stripe(0,0,.135,.135,Math.PI/4,PALETTE.brass);
-    else{
-      // Compass arms show actual exits, including room doors.
-      for(const {dc,dr,bit} of CORRIDOR_SIDES)if(mask&bit)
-        stripe(.145*dc,.145*dr,.135,.078,dc?0:Math.PI/2,edge);
-      stripe(0,0,.141,.141,Math.PI/4,PALETTE.brass,.168);
-    }
+  if(junction==="tee"||junction==="cross"){
+    // The enamel rosette carries one ivory arm per branch. No decorative
+    // arrows on plain paving, where traffic could travel either way.
+    for(let i=0;i<4;i++)stripe(0,0,.845,.35,i*Math.PI/4,accent);
+    for(const {dc,dr,bit} of CORRIDOR_SIDES)if(mask&bit)
+      stripe(.254*dc,.254*dr,.205,.157,dc?0:Math.PI/2,PALETTE.light,.168);
+    stripe(0,0,.246,.246,0,PALETTE.brass,.168);
+  }else if(junction==="end"){
+    stripe(0,0,.415,.415,Math.PI/4,edge);
+    stripe(0,0,.213,.213,Math.PI/4,PALETTE.brass,.168);
+  }else if(junction==="isolated"){
+    for(const k of [-1,1])stripe(0,k*.171,.64,.123,0,accent);
   }
   return out;
+}
+/** A single top face for enamel and tile pieces. Give the glazed slabs a
+ * shallow colour gradient at their seams, without standing edges in the lane. */
+function floorFace(glazed:boolean){
+  const segments=glazed?4:1;
+  const geo=new THREE.PlaneGeometry(1,1,segments,segments).rotateX(-Math.PI/2).translate(0,.5,0);
+  if(glazed){
+    const position=geo.getAttribute("position"),colors=[];
+    for(let i=0;i<position.count;i++){
+      const r=Math.max(Math.abs(position.getX(i)),Math.abs(position.getZ(i)));
+      const tone=r>.45?.95:r>.2?1:1.015;
+      colors.push(tone,tone,tone);
+    }
+    geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
+  }
+  return geo;
+}
+// Chamfer only the two long edges. Square end faces butt against each
+// other cleanly, so the travertine cornice reads as a single moulding.
+function copingProfile(){
+  const geo=new THREE.BoxGeometry(1,1,1,1,2,1).toNonIndexed();
+  const pos=geo.getAttribute("position");
+  for(let i=0;i<pos.count;i++)if(pos.getY(i)>.1)pos.setZ(i,pos.getZ(i)*.78);
+  geo.computeVertexNormals();
+  return geo;
 }
 /** Seven shared instance batches at most, independent of the number of corridor cells. */
 export function createCorridorArchitecture(modules:readonly CorridorModule[],cols:number,rows:number,tile=2.4){
@@ -126,16 +157,16 @@ export function createCorridorArchitecture(modules:readonly CorridorModule[],col
   }
   const dummy=new THREE.Object3D();
   for(const [kind,list] of batches){
-    // Fine flat inlays remain crisp; low raised edges get crafted bevels.
-    const geometry=kind==="curb"||kind==="coping"?new RoundedBoxGeometry(1,1,1,1,.10):new THREE.BoxGeometry(1,1,1);
-    const roughness=kind==="threshold"?.38:kind==="marker"?.42:kind==="paving"||kind==="inlay"?.64:.74;
-    const metalness=kind==="threshold"?.28:kind==="marker"?.22:0;
-    const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness,metalness});
+    const flat=kind==="inlay"||kind==="marker"||kind==="threshold";
+    const geometry=flat?floorFace(kind==="inlay"):kind==="coping"?copingProfile():new THREE.BoxGeometry(1,1,1);
+    const roughness=kind==="threshold"?.36:kind==="marker"?.48:kind==="inlay"?.53:.74;
+    const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness,vertexColors:kind==="inlay"});
     const mesh=new THREE.InstancedMesh(geometry,material,list.length);
     mesh.name="corridor-"+kind;
     list.forEach(({piece:p,x,z},i)=>{
-      dummy.rotation.y=p.yaw??0;
-      dummy.position.set(x,p.y,z);dummy.scale.set(p.w,p.h,p.d);dummy.updateMatrix();
+      const turn=kind==="coping"&&p.d>p.w;
+      dummy.rotation.y=turn?Math.PI/2:p.yaw??0;
+      dummy.position.set(x,p.y,z);dummy.scale.set(turn?p.d:p.w,p.h,turn?p.w:p.d);dummy.updateMatrix();
       mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,new THREE.Color(p.color));
     });
     mesh.instanceMatrix.needsUpdate=true;

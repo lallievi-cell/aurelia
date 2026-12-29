@@ -413,7 +413,8 @@ test("M7.4b pilot preserves rounded wall detail and room identity through camera
         colors.add(new THREE.Color().fromBufferAttribute(color,i).getHexString());
       }
     });
-    assert.equal(triangles,5436);
+    // WG7 replaces the old 5,436-triangle wall with a profiled cap and pilasters.
+    assert.equal(triangles,4936);
     assert.ok(meshes.length<=25&&materials.size<=5&&bytes<310000);
     assert.ok(colors.has("527d76")&&colors.has("399278")&&colors.has("e4ede9"));
     for(let i=0;i<8;i++){
