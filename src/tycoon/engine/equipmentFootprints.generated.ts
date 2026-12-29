@@ -423,19 +423,19 @@ export const EQUIPMENT_FOOTPRINTS = {
       "width": 1.41,
       "depth": 0.99,
       "height": 1.28,
-      "rotors": 0
+      "rotors": 2
     },
     {
       "width": 1.41,
       "depth": 0.99,
       "height": 1.42,
-      "rotors": 0
+      "rotors": 2
     },
     {
       "width": 1.41,
       "depth": 0.99,
       "height": 1.56,
-      "rotors": 0
+      "rotors": 2
     }
   ],
   "freezer-campioni": [

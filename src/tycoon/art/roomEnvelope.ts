@@ -3,13 +3,14 @@ import { facade } from "./facade.ts";
 import { prepareInsert, wallBuilder, wallFinish } from "./wallBatch.ts";
 
 import { roomCharacter, characterDetails, createCharacterBatch } from "./roomCharacter.ts";
-import { glazedWidth, SHELL_SIDES, DOOR_WIDTH, WALL_THICKNESS, wallSpans, type RoomSide, type ShellDoor } from "../engine/wallPlan.ts";
+import { glazedWidth, SHELL_SIDES, WALL_THICKNESS, wallSpans, type RoomSide, type ShellDoor } from "../engine/wallPlan.ts";
 export { SHELL_SIDES, DOOR_WIDTH, WALL_THICKNESS, wallSpans, type RoomSide, type ShellDoor } from "../engine/wallPlan.ts";
 import { studyGlass } from "./discovery.generated.ts";
 import { plantWindow } from "./plantWindow.generated.ts";
 import { pilotWindow } from "./pilotWindow.generated.ts";
 import { emblem } from "./direzione.generated.ts";
 import { qcGlass } from "./qc.generated.ts";
+import { coldVent } from "./coldVent.generated.ts";
 // Keep the entire HQ relief below the sign band, even on a level-one wall.
 const relief=prepareInsert({...emblem,xyz:emblem.xyz.map((v,i)=>i%3===1?v*.76:v)});
 const assayPanel=prepareInsert({
@@ -21,6 +22,12 @@ const readingPanel=prepareInsert({
   ...studyGlass,xyz:studyGlass.index.flatMap(i=>studyGlass.xyz.slice(3*i,3*i+3)),
   index:studyGlass.index.map((_,i)=>i)
 });
+const fanCassette=prepareInsert({
+  ...coldVent,xyz:coldVent.index.flatMap(i=>coldVent.xyz.slice(3*i,3*i+3)),
+  index:coldVent.index.map((_,i)=>i)
+});
+const ice={panel:wallFinish("#E2F4F7"),seal:wallFinish("#739EBB"),
+  guard:wallFinish("#194866"),edge:wallFinish("#A0E4EB")};
 const productionPanel=prepareInsert(plantWindow);
 const observationPanel=prepareInsert(pilotWindow);
 const FLOOR=.16;
@@ -42,12 +49,14 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
   const kit=wallBuilder();
   const {box,insert,flush}=kit;
   const pilot=o.roomType==="pilot",plant=o.roomType==="plant";
-  const lab=o.roomType==="discovery",depot=o.roomType==="warehouse";
+  const lab=o.roomType==="discovery",depot=o.roomType==="warehouse",cold=o.roomType==="cold";
   const office=o.roomType==="hq",qc=o.roomType==="qc";
   const walnut=wallFinish("#81442D"),aqua=wallFinish("#8EDAD2"),reflection=wallFinish("#C4E9DE");
-  const petrol=wallFinish(depot?"#203953":lab?"#114E48":plant?"#1D3653":office?"#183E40":qc?"#1D385E":"#164851"),brass=wallFinish("#FFC161"),light=wallFinish("#E2FFF8");
+  const petrol=cold?ice.guard:wallFinish(depot?"#203953":lab?"#114E48":plant?"#1D3653":office?"#183E40":qc?"#1D385E":"#164851"),brass=wallFinish("#FFC161"),light=wallFinish("#E2FFF8");
   const profile=roomCharacter(o.roomType??"");
-  const panel=wallFinish(depot?"#F2EADC":plant?"#E8F0E9":qc?"#E2EDF5":profile?.panel??"#EAE7DA"),base=wallFinish(depot?"#506A81":plant?"#426985":qc?"#527CAE":profile?.base??"#9DAEA5"),trim=wallFinish(depot?"#E77A2D":lab?"#288876":plant?"#32748D":o.accent),frame=wallFinish(profile?.frame??"#526966",.48),glass=wallFinish(profile?.glass??"#84C5CE",.14),inner=wallFinish("#C3D7CD"),status=wallFinish(o.online?"#399278":"#B34B43");
+  const panel=cold?ice.panel:wallFinish(depot?"#F2EADC":plant?"#E8F0E9":qc?"#E2EDF5":profile?.panel??"#EAE7DA");
+  const base=cold?ice.seal:wallFinish(depot?"#506A81":plant?"#426985":qc?"#527CAE":profile?.base??"#9DAEA5");
+  const trim=wallFinish(depot?"#E77A2D":lab?"#288876":plant?"#32748D":o.accent),frame=wallFinish(profile?.frame??"#526966",.48),glass=wallFinish(profile?.glass??"#84C5CE",.14),inner=wallFinish("#C3D7CD"),status=wallFinish(o.online?"#399278":"#B34B43");
   const level=o.level??1;
   const front=facade(kit,{ink:petrol,trim,stone:panel,gold:brass,light,status,family:profile?.family});
   let detailGeo:THREE.BoxGeometry|undefined,detailMat:THREE.MeshStandardMaterial|undefined;
@@ -80,7 +89,32 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
         const window=o.windows&&(profile?.windows??true)&&bw>=1.15&&H>=1.45;
         // One shield per uninterrupted north wall, well clear of doorway and clock.
         const shield=office&&side==="N"&&j===0&&offset===undefined&&bays>=2&&bw>=1.55&&H>=1.52;
-        if(depot&&bw>=.7){
+        if(cold){
+          // On solid bays the centre is reserved for purchased wall art.
+          // Keep the gasket and guards below it and the fan on the inner pier.
+          if(bw>=1.15){
+            box(high,bw-.37,.163,.027,bx,.535,inside*.091,petrol,0);
+            box(high,bw-.42,.058,.013,bx,.557,inside*.109,ice.edge,0);
+            for(const k of [-1,1]){
+              const x=bx+k*(bw/2-.20);
+              box(high,.073,.282,.043,x,.524,inside*.098,base,0);
+              box(high,.08,.063,.016,x,.55,inside*.123,brass,0);
+            }
+            detailCount+=6;
+          }
+          if(offset===undefined&&bw>=1.8&&bays>1&&H>=1.45){
+            if(j===0){
+              insert(high,panel.roughness,fanCassette,bx+.61,.965,1,inside*T/2,inside);
+              detailCount++;
+            }else if(j===bays-1){
+              const x=bx-.61;
+              box(high,.436,.372,.026,x,.964,inside*.09,base,0);
+              box(high,.384,.296,.018,x,.964,inside*.106,petrol,0);
+              for(const y of [.873,.964,1.055])box(high,.364,.044,.014,x,y,inside*.122,ice.edge,0);
+              detailCount+=5;
+            }
+          }
+        }else if(depot&&bw>=.7){
           // Keep the middle of each bay clear for the receiving display and notices.
           details.push({center:bx,inside,x:0,y:.535,w:bw-.15,h:.153,d:.028,color:"#254764"});
           for(const k of [-1,1]){

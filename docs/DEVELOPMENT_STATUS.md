@@ -1,3 +1,28 @@
+## 2026-12-29 — B1-P · Nuove proporzioni e dodici animazioni
+
+Dopo la [Cella frigo 4a89509](https://github.com/lallievi-cell/aurelia/commit/4a89509b11538f9278391acc6b33a5dd5053f05d). [Confronto con WG9](art/campus-staff/confronto-b1p.webp) · [Filmato](art/campus-staff/personale-b1p.mp4) · [Percorso B1–B14, prove e limiti](ROADMAP_GRAFICA.md) · [Integrazione con B1](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fcella-frigo). L'ultima pubblicazione prima di questa integrazione è [WG9 su Pages](https://github.com/lallievi-cell/aurelia/actions/runs/52593931636).
+
+- **Da provare**. Toccare un dipendente e usare «Inquadra dipendente 3D». Confrontare il profilo dei camici in movimento, le mani al lavoro, le pause fra colleghi e la presa della valigetta. Volti e identità esistenti sono mantenuti.
+- **File**. In `tools/blender/generate_staff_glb.py` e `public/models/staff_character.glb` cambiano busti, maniche, mani, pantaloni, scarpe e dodici animazioni. In `src/tycoon/art`, proporzioni stabili tramite `staffIdentity.ts`, `staffGlbConfig.ts` e `staffSkin.ts`. In `staffGlb.ts` prese e gesti delle dita si combinano con le pose del corpo. Aggiornata la versione dei ritratti in `catalogPreviews.ts`.
+- **Prove locali B1 e B1-P**. Superati 590 test, inclusi appoggi e dita in `scripts/wg9-staff.test.mjs`, TypeScript e build dev, produzione e Pages. Nessun errore ESLint sui file controllati, rimangono avvisi. Verificato il riuso della geometria con 36 dipendenti. Il modello richiede più triangoli di WG9. Manca una misura della fluidità su telefono fisico.
+- **Seguito**. Rivedere col giocatore corpi, lettura e movimento al normale zoom. La prossima coppia di stanze è B2, Quarantena e Spedizioni. Riservare B13 ai contatti specifici con le singole macchine. Nessuna modifica alle meccaniche o al formato dei salvataggi.
+
+## 2026-12-29 — B1 · Cella frigo
+
+Dalla versione [WG9, #277](https://github.com/lallievi-cell/aurelia/pull/277), commit 413800f, [Pages riuscito](https://github.com/lallievi-cell/aurelia/actions/runs/52593931636). [Piano Blender B1–B14](ROADMAP_GRAFICA.md#piano-blender-b1b14--29-dicembre-2026) · [Lavoro di integrazione](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fcella-frigo).
+
+- **Da provare**. Costruire la Cella frigo nel lotto Logistica e installare il freezer. Comprare flaconi, controllare i segmenti sulla macchina, aggiungere l’allarme e vedere come cambia la scheda Operativa. In caso di interruzione la capacità si azzera e le scorte rimangono. L’allarme protegge anche da spento, come già previsto. Regole, prezzi e salvataggi invariati.
+- **File**. Modelli e ventole in `tools/blender/cold*.py` e `src/tycoon/art/cold*.ts`. Scena e anteprima in `threeCampus.ts`, `productionAssets.ts`, `roomEnvelope.ts`, `roomPreviewAsset.ts` e `floorCharacter.ts`. Unica formula della capacità in `model.ts`. Schede esistenti in `AureliaGame.tsx`, `RoomOperations.tsx` e `CampusPower.tsx`. Nuove prove in `scripts/b1-*.test.mjs`, anche su CI, e `scripts/cold-*.mjs`.
+- **Prove locali**. 241 test di modelli, interni, pareti e cella. Invariati tutti i 136 ingombri, cambiano soltanto i contatori delle due ventole ai tre livelli. Chromium su desktop e touch emulato, acquisto, rotazioni, selezione, allarme, interruzione e ripristino. [Vista 3D](art/cella/stanza.webp) · [Scorte](art/cella/scorte.webp). Resta il telefono fisico.
+- **Priorità di Luca**. Prima di B2, intervenire su corpi e animazioni del personale (B1-P). Proseguire con le prove su telefono di UI7 e WG9 quando è disponibile un dispositivo fisico.
+
+## 2026-12-29 — Cella frigo · modelli in lavorazione
+
+Base [WG9, #277](https://github.com/lallievi-cell/aurelia/pull/277), commit 413800f. [Controllo pubblicazione WG9](https://github.com/lallievi-cell/aurelia/actions/runs/52593931636) · [Ramo dei modelli](https://github.com/lallievi-cell/aurelia/tree/art/cella-frigo) · [Anteprima, verifiche e passi successivi](ROADMAP_GRAFICA.md#cella-frigo--prima-prova-dei-modelli).
+
+- **Bozza separata da WG9**. I tre livelli del freezer e la console di allarme sono stati modellati in Blender e collegati alle anteprime Three.js. File in `tools/blender/cold*.py`, `src/tycoon/art/cold.generated.ts`, `src/tycoon/art/productionAssets.ts`, `scripts/cold-preview.mjs` e `scripts/aurelia-production-art.test.mjs`. Resta da lavorare sui segnali della stanza completa prima della richiesta di integrazione.
+- **Lavoro in parallelo**. Durante le verifiche di una versione proseguire con il prossimo intervento su un ramo separato. Controllare l'esito prima di integrare o confermare la pubblicazione. Mantenere visibile la distinzione tra versione giocabile e anteprima.
+
 ## 2026-12-29 — WG9 · Personale in movimento e costo della scena
 
 Base [PR #276](https://github.com/lallievi-cell/aurelia/pull/276) con [Pages ea4c40e](https://github.com/lallievi-cell/aurelia/actions/runs/52582466835). [Ramo di lavoro](https://github.com/lallievi-cell/aurelia/pulls?q=is%3Apr+head%3Aart%2Fpersonale-in-movimento) · [Confronti e metodo](ROADMAP_MONDO.md#confronto-wg8-e-wg9).

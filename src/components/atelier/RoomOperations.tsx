@@ -46,11 +46,13 @@ function Stock({game,room,apply,visit,initialStock}:Props){
    {materials.map(k=>{
     const Icon=stockIcons[k],cap=capOf(game,k);
     return <button key={k} type="button" aria-pressed={key===k} data-testid={"stock-"+k} onClick={()=>{choose(k);setDesired(null);}}>
-      <Icon aria-hidden size={21}/>{MAT_LABEL[k]}<strong>{cold&&cap===0?game[k]+" in scorta · 0 posti attivi":game[k]+" / "+cap}</strong>
-      <meter aria-label={MAT_LABEL[k]} value={Math.min(cap,game[k])} max={Math.max(1,cap)}/>
+      <Icon aria-hidden size={21}/>{MAT_LABEL[k]}
+      <strong>{cold&&cap===0?<>{game[k]} in scorta<small>0 posti attivi</small></>:game[k]+" / "+cap}</strong>
+      {cap>0&&<meter aria-label={MAT_LABEL[k]} value={Math.min(cap,game[k])} max={cap}/>}
     </button>;
    })}
   </div>
+  {cold&&<ColdStatus game={game} room={room} visit={visit}/>}
   {line&&requested&&<button type="button" className="stock-return" data-testid="stock-return" data-ready={!requested.need} onClick={()=>visit(line.id)}>
     <span><strong>{campusRoomName(game,line)} · Lotto {lot?.lot}</strong>
     <small>{MAT_LABEL[key]} · {requested.stock}/{requested.required} {requested.need?"· Mancano "+requested.need:"· Disponibili"}</small></span>
@@ -73,7 +75,6 @@ function Stock({game,room,apply,visit,initialStock}:Props){
       commit:()=>{const next=orderMat(game,key,units);if(typeof next!=="string")setDesired(null);apply(next);}})}>Subito · {money(cost)}</button>
    </div>:<p className="course-warning">{cold&&capOf(game,key)===0?"Serve un Freezer alimentato":space===0?"Capacità esaurita":"Scorte oltre la capacità"} · {MAT_LABEL[key]}</p>}
   {units>0&&game.cash<cost&&<p className="course-warning">Mancano {money(cost-game.cash)} per l’acquisto.</p>}
-  {cold&&<ColdStatus game={game} room={room} visit={visit}/>}
   <button type="button" role="switch" className="stock-auto" data-testid="stock-auto" aria-checked={game.autoBuy} onClick={()=>apply(setAutoBuy(game,!game.autoBuy))}>
     <span>Riordino automatico<small>Per tutto il campus</small></span><b>{game.autoBuy?"Attivo":"Spento"}</b><i aria-hidden/>
   </button>

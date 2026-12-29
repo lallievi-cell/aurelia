@@ -37,6 +37,7 @@ type Instance = {
   stepLength: number;
   walkPhase: number;
   carry: "L" | "R" | null;
+  poseHands: (curl: number) => void;
   releaseSkin: () => void;
   blinkTime: number;
   mixer: THREE.AnimationMixer;
@@ -51,6 +52,13 @@ type Instance = {
 // See anim_walk in tools/blender/generate_staff_glb.py. The support
 // ankle travels 0.024 model units per frame for ten frames on each foot.
 const WALK_CYCLE = 0.48;
+// Radians, relative to a relaxed palm. Blend using the exact same weights
+// as the arms so quick interruptions never snap the fingers open.
+const FINGER_CURL: Record<StaffGlbClipName, number> = {
+  Wave: -.28, Talk: -.09, Work: -.12, Work_Inspect: .04,
+  Celebrate: .85, Stretch: -.21, Walk: .36, Listen: .19,
+  Idle: .23, Sit: .17, Sit_Work: -.08, Tired: .30,
+};
 const MARKER_HEIGHT = 1.39;
 
 const HEX_RE = /^#([0-9a-f]{6})$/i;
@@ -92,7 +100,7 @@ export function loadStaffGlbTemplate(): Promise<LoadedTemplate | null> {
   if (sharedLoading) return sharedLoading;
   if (typeof window === "undefined") return Promise.resolve(null);
   const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? "/";
-  const url = `${base}models/staff_character.glb?v=wg9`;
+  const url = `${base}models/staff_character.glb?v=b1p`;
   const loader = new GLTFLoader();
   sharedLoading = loader
     .loadAsync(url)
@@ -250,6 +258,7 @@ export class StaffGlbLayer {
       marker,
       eyesBone,
       mouth: body.skeleton.getBoneByName("Mouth"),
+      poseHands: skin.poseHands,
       releaseSkin: skin.dispose,
       stepLength: WALK_CYCLE * props.bodyScaleZ,
       walkPhase: agent.rig.seed % 1,
@@ -354,7 +363,7 @@ export class StaffGlbLayer {
       // stop never exposes a frame of the rest pose. Preserve weights on
       // paused camera redraws, snap on an explicit paused state change.
       const fade = reduced || !inst.currentClip || (changed && !dt) ? 1 : dt / choice.fadeSec;
-      let outgoing = 0;
+      let outgoing = 0, curl = 0;
       for (const action of inst.actions.values()) {
         if (action === next || !action.isScheduled()) continue;
         const weight = Math.max(0, action.weight - fade);
@@ -362,11 +371,13 @@ export class StaffGlbLayer {
         else {
           action.setEffectiveWeight(weight);
           outgoing += weight;
+          curl += weight * FINGER_CURL[action.getClip().name as StaffGlbClipName];
         }
       }
       next.setEffectiveWeight(Math.max(0, 1 - outgoing));
       inst.currentClip = choice.clip;
       inst.mixer.update(dt);
+      inst.poseHands(curl + next.weight * FINGER_CURL[choice.clip]);
 
       if (inst.mouth && (dt > 0 || reduced || changed)) {
         const speech = !reduced && choice.clip === "Talk"

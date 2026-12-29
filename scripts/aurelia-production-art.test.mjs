@@ -267,3 +267,37 @@ test("G4e · all three additions retain their envelopes and use the powered supp
   assert.deepEqual(inspectPlantProp(...args),ready,args[0]+" availability signal");
  }
 });
+
+test("Cella frigo · cabinet upgrades add storage modules, keeping the same footprint and live signals",()=>{
+ for(const level of [1,2,3]){
+  const asset=createProductionAsset("freezer",level);
+  try{
+   const drawers=asset.root.children.filter(o=>o.name.startsWith("cold-upgrade-"));
+   assert.equal(drawers.length,level-1);
+   const bounds=new THREE.Box3().setFromObject(asset.root),size=bounds.getSize(new THREE.Vector3());
+   assert.ok(Math.abs(size.x-1.65)<.001 && Math.abs(size.z-1.14)<.001);
+   assert.ok(Math.abs(bounds.max.y-(1.52+.17*(level-1)))<.001);
+   for(const [state,tint] of [["working","3be8a8"],["offline","b34b43"],["idle","8da49b"]]){
+    asset.pose(state,.35);
+    const lights=asset.root.children.filter(o=>o.material?.color.getHexString()===tint);
+    assert.equal(lights.length,4,"two forward and two rear signals");
+    assert.ok(lights.some(o=>o.position.z<0)&&lights.some(o=>o.position.z>0));
+   }
+  }finally{asset.dispose();}
+ }
+});
+test("Cella frigo · the alarm beacon follows power on both sides without moving the console",()=>{
+ const asset=createProductionAsset("allarme",1);
+ try{
+  const consoleBody=asset.root.getObjectByName("cold-monitor");
+  assert.ok(consoleBody.geometry.hasAttribute("color"));
+  const beacon=asset.root.children.find(o=>o.geometry?.type==="CylinderGeometry"&&o.position.y>1.2);
+  assert.ok(beacon);
+  const position=beacon.position.clone();
+  for(const [state,color] of [["offline","b34b43"],["working","3be8a8"],["idle","8da49b"]]){
+   asset.pose(state,2);
+   assert.equal(beacon.material.color.getHexString(),color);
+   assert.deepEqual(beacon.position,position);
+  }
+ }finally{asset.dispose();}
+});

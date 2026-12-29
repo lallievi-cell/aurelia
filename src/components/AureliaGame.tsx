@@ -6,6 +6,7 @@ import {exactPay,OfficeLimit,useHireOffer} from "./atelier/StaffDecisions";
 import { ServiceTitle } from "./atelier/ServiceTitle";
 import {CampusDirectory} from "./atelier/CampusDirectory";
 import {CampusPower} from "./atelier/CampusPower";
+import {coldStorageStatus} from "@/tycoon/art/coldStorage";
 import {RoomOperations} from "./atelier/RoomOperations";
 import "./atelier/roomOperations.css";
 import {CampusConfirmation,CampusConfirm,useCampusConfirm,type CampusChoice} from "./atelier/CampusConfirm";
@@ -1607,6 +1608,18 @@ function scrollToRoomSection(panel:HTMLElement,target:Element){
   body.scrollTop+=target.getBoundingClientRect().top-body.getBoundingClientRect().top-offset;
 }
 
+/** The campus keeps its stock during outages. Only powered freezers add space. */
+function coldRoomOverview(game:Game,room:Room):ReturnType<typeof roomIssue>{
+ const {stock,capacity,freezer,alarm}=coldStorageStatus(game,room);
+ const title=capacity?`Flaconi nel campus · ${stock}/${capacity}`:`${stock} ${stock===1?"flacone":"flaconi"} · 0 posti attivi`;
+ const detail=freezer==="missing"?"Installa un freezer per fare scorta.":
+  freezer==="offline"?"Freezer senza corrente. Le scorte restano nel campus.":
+  alarm==="missing"?"Installa l’allarme per evitare perdite in caso di sbalzi.":
+  alarm==="offline"?"Allarme spento. La protezione dagli sbalzi resta attiva.":
+  "L’allarme protegge i flaconi dagli sbalzi di temperatura.";
+ return {title,detail,tone:freezer!=="online"||alarm==="offline"||(alarm==="missing"&&stock>0)?"warning":"good"};
+}
+
 function RoomPanel({
   openService,initialStock,onRecruitment,
   game,
@@ -1685,7 +1698,8 @@ function RoomPanel({
   const crew = staffIn(game, id);
   const free = game.staff.filter((s) => !s.roomId && !s.course && !s.recovery && !s.booking && def.role && s.role === def.role);
   const online = roomOnline(game, room);
-  const status=roomIssue(game,room);
+  const issue=roomIssue(game,room);
+  const status=room.type==="cold"&&issue.tone==="good"?coldRoomOverview(game,room):issue;
   const removalBlock=activeTab==="layout"?roomRemovalBlock(game,room):null;
   const connection=online?null:connectionPlan(game,room);
   const installed=room.slots.filter(s=>s.item).length;

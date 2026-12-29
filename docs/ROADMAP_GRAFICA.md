@@ -1,8 +1,52 @@
 # Pharma Campus Tycoon · Direzione grafica e passaggio di consegne
 
-## Priorità del 27 dicembre 2026
+## Piano Blender B1–B14 · 29 dicembre 2026
 
-Luca ha messo in pausa la Cella frigo e i nuovi modelli 3D per rivedere lo stile, la leggibilità e le interazioni su telefono. Seguire la [roadmap dell’interfaccia](ROADMAP_INTERFACCIA.md) e il [passaggio di consegne](DEVELOPMENT_STATUS.md) prima di riprendere Blender. UI1 copre il campus e la navigazione. Il prossimo percorso è la gestione di una stanza dalla scelta all’attivazione.
+**Decisione di Luca.** Riprendere la Cella frigo dopo WG9. Subito dopo la cella viene la revisione del personale **B1-P**, prima di Quarantena e Spedizioni. Le due foto del 29 dicembre sono il riferimento per i difetti da correggere. Per il lavoro sugli esterni vedere anche la [roadmap del mondo](ROADMAP_MONDO.md). Le attività [UI](ROADMAP_INTERFACCIA.md) e i test su telefono rimangono tracciati separatamente. Per versione giocabile, prove e prossimo intervento consultare lo [stato di sviluppo](DEVELOPMENT_STATUS.md).
+
+### Inventario di partenza
+
+Con WG9 (413800f) la mappa e le anteprime arredate coprono tutti e 30 i tipi di stanza. Si contano **99 tipi di attrezzatura**, con **136** combinazioni di ingombro misurate, livelli e varianti inclusi. In **32** tipi c'è lavoro Blender (18 moduli principali e 14 interventi di dettaglio). Gli altri 67 hanno già una rappresentazione Three.js. Questo conteggio indica solo se c'è un contributo Blender, senza valutare la qualità del modello completo.
+
+| Stanza | Attrezzature con parti Blender al termine di B1 |
+| --- | --- |
+| Direzione, Locale pilota, Laboratorio QC | 3/3, 5/5, 7/7 |
+| Impianto GMP, Laboratorio di ricerca, Magazzino | 6/6, 5/5, 5/5 |
+| Suite sterile | 1/5, il bioreattore |
+| Cella frigo | 2/2, freezer e allarme |
+| **Totale** | **34/99**, restano **65** tipi su cui intervenire da B2 a B10 |
+
+A parte vanno contati gli arredi fissi personalizzati delle sei stanze già trattate prima di B1 e le **54 decorazioni acquistabili**. Hanno già componenti Blender le 11 a pavimento e 24 delle 43 a parete. Restano 19 decorazioni a parete. Evitare doppi conteggi quando un arredo compare anche in anteprima. I numeri sono una fotografia del catalogo del 29 dicembre, da ricontrollare se il gameplay cambia.
+
+### Ordine di lavoro
+
+| Tappa | Ambito | Cosa deve risultare evidente giocando |
+| --- | --- | --- |
+| B1 | Cella frigo · 2 strumenti | Freezer e allarme, pareti isolanti e pavimento. Distinguere il livello della macchina, le scorte di campus, la capacità disponibile e la protezione anche quando manca corrente. |
+| **B1-P** | **Corpi e animazioni del personale** | Spalle raccordate alle maniche, busti e bacini diversi, mani che afferrano gli oggetti, ginocchia e scarpe leggibili. Verificare appoggi, peso, conversazione, lavoro e attese nelle stesse pose di WG9, poi nel campus. |
+| B2 | Quarantena e Spedizioni · 4 strumenti | Distinguere a colpo d’occhio merce in attesa, controllo e uscita. Verificare raccordi con il Magazzino e le baie a stanza piena. |
+| B3 | Suite sterile e Spogliatoio · 6 mancanti | Completare le quattro macchine intorno al bioreattore e le due postazioni dello spogliatoio. Curare soglie, cambio divisa e percorsi. |
+| B4 | Confezionamento e Stabilità · 5 | Rendere riconoscibili linea e armadi, attività e arresto. Lasciare visibili operatori e prodotti anche nei locali piccoli. |
+| B5 | Prototipazione, Sviluppo prodotti, Preclinico · 8 | Dare ai tre locali sagome e materiali diversi. Distinguere banchi, attrezzature di prova e freezer campioni. |
+| B6 | Unità cliniche fase I e fase II/III · 9 | Dare identità distinta ai due reparti e mantenere accessibili posti, monitor e passaggi. |
+| B7 | Centralina, Acque, Officina · 9 | Rendere leggibili alimentazione, interruzione e manutenzione da più lati senza coprire i comandi. |
+| B8 | Affari regolatori, Ufficio personale, Sala incontri · 6 | Postazioni e sedute specifiche per pratiche, colloqui e riunioni. Coordinare oggetti e pose. |
+| B9 | Mensa, Aula di formazione, Sala relax · 12 | Rendere riconoscibili servizio, lezione e pausa. Verificare tavoli, file, sedute e affollamento. |
+| B10 | Caffetteria, Centro benessere, Sala giochi · 6 | Dare ai tre spazi una gestualità e arredi distinti dagli ambienti di B9. |
+| B11 | Decorazioni e arredi ambientali | Completare le 19 decorazioni a parete rimaste e controllare tutte le 54 con muri abbassati, porte, finestre, rotazioni e anteprime. Rivedere gli arredi fissi. |
+| B12 | Secondo passaggio sulle prime stanze | Partire da Direzione, Pilota e QC. Rivedere i modelli solo parzialmente rifiniti e confrontare anche GMP, Ricerca e Magazzino con gli ultimi ambienti. |
+| B13 | Animazioni specifiche persona–strumento | Collegare mani, sguardo, appoggi e oggetti ai singoli punti di lavoro. Controllare arrivo, utilizzo, interruzione e uscita nelle quattro rotazioni. |
+| B14 | Rifinitura artistica globale e prestazioni | Confrontare inquadrature vicine e lontane, luce, materiali, ombre, esterni e varietà del personale. Misurare fluidità, memoria e costo di rendering di un campus popolato su desktop e telefono. |
+
+### Criteri comuni a ogni tappa
+
+- Partire dal catalogo e dai salvataggi esistenti. Conservare generatori Blender, materiali, modelli per livello e accessori, segnali di attività e animazioni. Registrare eventuali cambiamenti di regole o migrazioni separatamente.
+- Controllare anteprima di acquisto e stanza in partita, vuota e arredata. Verificare tutte le rotazioni, spostamento e selezione, ingressi liberi, ingombri, decorazioni e leggibilità degli indicatori anche da spenti. Provare gli ampliamenti senza tetto che copre gli interni.
+- Ripetere confronto prima/dopo con stessa camera e partita, desktop e touch. Registrare prove automatiche e limiti delle misure, distinguendo emulazione e dispositivo reale. Pubblicare con controlli attivi, lavorando sulla tappa successiva mentre girano le verifiche. Confermare la messa online solo dopo il deploy.
+
+## Storico · priorità del 27 dicembre 2026
+
+Il 27 dicembre Luca aveva messo in pausa la Cella frigo e i nuovi modelli 3D per rivedere lo stile, la leggibilità e le interazioni su telefono. Seguire la [roadmap dell’interfaccia](ROADMAP_INTERFACCIA.md) e il [passaggio di consegne](DEVELOPMENT_STATUS.md) prima di riprendere Blender. UI1 copre il campus e la navigazione. Il prossimo percorso è la gestione di una stanza dalla scelta all’attivazione.
 
 ## Mandato di Luca, 26 dicembre 2026
 
@@ -687,3 +731,35 @@ AURELIA_TEST_URL=http://127.0.0.1:4815/aurelia/ node scripts/lighting-views.mjs 
 ```
 
 Per la base 01f0f58 usare lo stesso script aggiornato, puntare alla preview della base, cambiare cartella di uscita e aggiungere `--baseline`. La prova aggiornata controlla risoluzioni, rilievo e riuso delle mappe sui tre profili, selezione del banco di ricevimento con mouse e tocco, viste energia, qualità e personale, ritorno alla vista normale e ripristino del contesto WebGL. Superata anche la sequenza originale senza `--floors`. Controlli locali completati con 484 test in sei suite, 99 tipi e 136 varianti di ingombro senza sforamenti, TypeScript e build dev e Pages.
+
+## Cella frigo · prima prova dei modelli
+
+29 dicembre 2026, lavoro separato durante la pubblicazione WG9. [Prima](art/cella/prima.webp) · [Nuovi modelli](art/cella/modelli.webp). Le immagini di studio mostrano da sinistra il freezer al primo livello spento, al secondo in attesa, al terzo in funzione e la console di allarme in funzione.
+
+- Il doppio portello coibentato e il fiocco di neve indicano la destinazione della macchina. I moduli aggiuntivi corrispondono ai potenziamenti del freezer. Tenerli indipendenti dalle giacenze. La torretta, le spie su entrambi i lati e i display seguono gli stati del gioco.
+- Nessun cambiamento a regole o ingombri. In `model.ts` la capienza dei flaconi dipende dai freezer attivi, dai livelli di stanza e apparecchiatura e dalla padronanza del freddo. Il controllo della protezione da perdite è globale. Evitare di dedurre la capienza o lo stato di protezione di tutto il campus dalla sola stanza inquadrata.
+- Ripetere l'esportazione da radice con `blender -b --factory-startup --python-exit-code 1 --python tools/blender/cold.py`. Un secondo export con Blender 4.3.2 ha dato il medesimo file. `node scripts/cold-preview.mjs` produce sei viste, comprese fronte e retro. Con Chromium e SwiftShader il gruppo di quattro apparecchiature con ombre passa da 266 a 200 chiamate con le ventole mobili e da 28.594 a 25.410 triangoli. Sono misure della galleria.
+- Prove locali superate con `node --experimental-strip-types --test scripts/aurelia-production-art.test.mjs` e `node --experimental-strip-types scripts/aurelia-equipment-footprints.mjs`. Tutti i 104 test e 136 ingombri, senza rigenerare il registro delle dimensioni. Verificati TypeScript, build Pages ed ESLint sui due file del modello e dell'anteprima.
+- [In stanza su desktop](art/cella/stanza.webp) e [in verticale](art/cella/stanza-touch.webp). La prova locale con `scripts/cold-room-check.mjs` usa una partita di controllo, costruisce il locale, installa le due apparecchiature al primo livello e centra la telecamera per il confronto. In entrambe le immagini sono attive. Impostare `AURELIA_TEST_URL` con l'indirizzo dell'anteprima Pages. Rimangono da provare interazione manuale e telefono fisico.
+- **Capienza e allarme**. Nello scenario con un solo freezer la prova controlla nove coppie di livelli, con e senza padronanza, e una sospensione. La capienza per la stanza al livello 1 è 18, 36 o 54 flaconi. Al livello 3 arriva a 162, oppure 186 con padronanza. Durante una sospensione la capienza passa a zero e la spia segnala lo stato spento. In `model.ts` l'evento di perdita verifica `hasGear` sul campus, che controlla solo la presenza. L'allarme installato conta anche se spento. Prima di mostrare una protezione attiva, distinguere stato elettrico, possesso e regola dell'evento. Nessun cambio al bilanciamento in questo intervento.
+
+### B1 · Integrazione della Cella frigo
+
+[Anteprima di acquisto](art/cella/anteprima.webp) · [In partita](art/cella/stanza.webp) · [Vista touch](art/cella/stanza-touch.webp) · [Scheda delle scorte](art/cella/scorte.webp).
+
+- La resina con giunti isolanti, i paracolpi, i pannelli ghiaccio e le bocchette seguono le pareti ribassabili. Per rigenerare il modulo fisso eseguire anche `blender -b --factory-startup --python-exit-code 1 --python tools/blender/cold_vent.py`. I supporti per le decorazioni restano liberi.
+- Le due ventole del freezer girano soltanto in funzione. La barra sul coperchio indica l'occupazione del campus a passi di un sesto. Il primo segmento si accende con la prima unità, l'ultimo solo a piena capacità. Il segno di spunta identifica l’allarme installato, il punto esclamativo indica che manca. A macchina spenta si spengono i segmenti. La scheda Operativa conserva quantità e motivi anche senza corrente.
+- Verificati acquisto da 5 a 6 su 18, bonus da 18 a 21 posti, stanza vuota, assenza di allarme, spegnimento e ripristino. In Chromium, simulazione touch a 320×680, 390×844, 667×375 e desktop a 1280×800. In `scripts/cold-room-check.mjs` il salvataggio contiene 12 flaconi, con controllo di 4 segmenti su 6 e selezione diretta dopo quattro rotazioni. La galleria di studio misura il costo dei modelli, non gli FPS del telefono.
+
+## B1-P · Corpi e movimento del personale
+
+Dopo la Cella frigo, Luca ha chiesto di ripartire dalle spalle, dal busto e dai gesti visibili nel filmato WG9. Confronto con gli stessi cinque dipendenti, divise, luce, fotocamera e cronologia. [Video WG9](art/campus-staff/personale-wg9.mp4) · [Video B1-P](art/campus-staff/personale-b1p.mp4) · [Fermi](art/campus-staff/cast-b1p.webp) · [In azione](art/campus-staff/action-b1p.webp) · [In cammino](art/campus-staff/walk-b1p.webp).
+
+![In alto i personaggi WG9, in basso gli stessi dopo B1-P](art/campus-staff/confronto-b1p.webp)
+
+- **Corpo e abiti.** Spalla raccordata al collo, manica continua al gomito con bordo integrato, camice svasato, colletto della polo e giacca più aderente. Bacino, ginocchio e polpaccio ridisegnati insieme alla suola e alla punta della scarpa. Quattro profili di busto variano spalle, vita, profondità e lunghezza sulle tre larghezze esistenti. Si ricavano dall'identificativo stabile del dipendente. Nessun nuovo dato nel salvataggio.
+- **Mani.** Due articolazioni in più, una per mano, per aprire o raccogliere le dita durante il gesto. La valigia, la tavoletta e la cassetta degli attrezzi bloccano solo la presa della mano occupata. Le dita di ciascuna mano si muovono insieme. Per i contatti precisi sui singoli strumenti resta B13.
+- **Movimento.** Rifatte 12 animazioni a 24 fotogrammi al secondo, con attesa, passo, lavoro e ispezione, seduta e lavoro da seduti, conversazione, ascolto, saluto, stanchezza, stretching ed esultanza. I piedi seguono la distanza percorsa e il peso si sposta anche quando la persona si ferma. Il limite di cadenza già presente per il tempo accelerato può ancora produrre slittamenti. Non cambia la velocità di simulazione.
+- **Costo.** In studio, da 482.280 a 647.848 byte per il GLB. Sul campione Blender si passa da 3.854 a 5.302 triangoli su 5.500 previsti per quel campione. Sui cinque personaggi del filmato da 17.880 a 24.802 triangoli, con 12 chiamate di disegno. Su 36 persone in ingresso e al cambio di divisa rimangono 109 chiamate, comprese ombre e indicatori. Nessun aumento delle chiamate nel test, ma più geometria da elaborare. Misurare i tempi dei fotogrammi sul dispositivo reale.
+- **Riproduzione.** Eseguire `blender -b --factory-startup --python-exit-code 1 --python tools/blender/generate_staff_glb.py` con Blender 4.3.2, poi `node --experimental-strip-types --test scripts/aurelia-staff-glb.test.mjs scripts/wg9-staff.test.mjs`. La prova verifica cambi d’abito, riuso, prese, appoggi, ritratti e interruzioni. `FRAMES=180 node scripts/crew-studio.mjs test-results/b1p` genera fotogrammi e misure. Usare `node scripts/crew.mjs` per selezione e inquadratura nella preview Pages.
+- **Da valutare con Luca.** Confrontare posizioni di collo e mani, varietà dei corpi e lettura dei gesti nei primi piani. Riprendere B2 dopo la revisione del personale e tenere B13 per l'interazione specifica con ciascuna macchina.
