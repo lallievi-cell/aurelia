@@ -26,6 +26,9 @@ import { createRoomEnvelope, WALL_THICKNESS, type RoomEnvelope } from "@/tycoon/
 import { corridorModules, createCorridorArchitecture } from "@/tycoon/art/corridorArchitecture";
 import { exteriorSitePlan, createEntrance, createParking, createUtilityYard } from "@/tycoon/art/exteriorArchitecture";
 import { parkIsland, WATER } from "./art/park";
+import type { AvenueSession } from "./art/avenueMotion";
+import { createAvenue } from "./art/avenue";
+import { createRoadDetails } from "./art/roadDetails";
 import { createRiviera } from "./art/riviera";
 import { createLandscape, gardenLayout, fieldLayout, landscapeVisibility, perimeterLayout, type Field, type GardenPoint } from "@/tycoon/art/landscape";
 import { parcelLandscapeTint,createLandPlaque,createLandBoundary } from "@/tycoon/art/parcelLandscape";
@@ -93,6 +96,7 @@ import {
 export const TILE_SIZE = ROOM_TILE_SIZE;
 
 export interface ThreeCampusOptions {
+  avenueSession:AvenueSession;
   onSelectTile: (cell: { c: number; r: number }) => void;
   onSelectRoom: (roomId: string) => void;
   onSelectSlot?: (roomId:string,index:number)=>void;
@@ -234,6 +238,7 @@ export class ThreeCampus {
   private mouse = new THREE.Vector2();
 
   // Scene object groups
+  private avenue?:ReturnType<typeof createAvenue>;
   private riviera?:ReturnType<typeof createRiviera>;
   private cullPerimeter?:ReturnType<typeof landscapeVisibility>;
   private cullMeadows?:ReturnType<typeof landscapeVisibility>;
@@ -1026,6 +1031,19 @@ export class ThreeCampus {
         if(hitId===p.id){this.renderer.domElement.dataset.lastStaffPick=JSON.stringify({tolerance:p.id});this.options.onSelectStaff(p.id);return;}
       }
     }
+    // A landmark shortcut on the wide view. Never compete with a lot, a
+    // person, or an active editing tool. No decorative mesh is a pick target.
+    if(!topHit && this.avenue && this.currentZoom>35 && !this.movingRoomId &&
+       !this.bulldozerMode && !this.equipmentMoveDraft && !this.decorMoveDraft && !this.resizeDraft){
+      const point=this.getGroundIntersection(e.clientX,e.clientY);
+      const z=this.avenue.roadZ;
+      if(point && point.x>=-11 && point.x<=3.5 && point.z>=z-4.2 && point.z<=z+4.4){
+        this.stopCameraMotion();
+        const span=fitCameraSpan(19,9,2.4,rect.width/rect.height,this.cameraAngle,1.05);
+        this.beginCameraMotion(this.cameraAngle,new THREE.Vector3(-1.85,.6,z-.45),span);
+        return;
+      }
+    }
     if(topHit){
 
       const data = topHit.userData;
@@ -1086,7 +1104,9 @@ export class ThreeCampus {
     const sameCompany=!layoutChanged&&!!previous&&game.week>=previous.week&&game.name===previous.name&&game.focus===previous.focus;
     const constructed=sameCompany&&previous&&game.week===previous.week&&this.selectedCell?game.rooms.find(r=>!previous.rooms.some(p=>p.id===r.id)):undefined;
     if(previous===game&&this.selectedRoomId===selectedRoomId&&this.selectedCell?.c===selectedCell?.c&&this.selectedCell?.r===selectedCell?.r)return;
-    if(previous&&(layoutChanged||game.week<previous.week||game.name!==previous.name||game.focus!==previous.focus)){
+    if(previous&&!sameCompany){
+      this.options.avenueSession.reset();
+      this.environmentBuilt=false;
       this.finishEquipmentMotion();delete this.renderer.domElement.dataset.equipmentEvent;
       this.finishConstruction();this.setEquipmentPreview(null);delete this.renderer.domElement.dataset.constructionEvent;
       this.staffBatch.setRigs([]);this.clearGroup(this.staffGroup);this.staffAgents=[];this.idleRoutines.clear();this.idleRoutes.clear();this.breakVisitors.clear();this.socialPairs.clear();this.socialAges.clear();
@@ -1105,7 +1125,7 @@ export class ThreeCampus {
     this.rebuildScene();
     if(constructed)this.startConstruction(constructed);
     if(gearEvent)this.startEquipmentMotion(gearEvent);
-    if(previous&&game.week>previous.week&&game.productionReport?.week===game.week)this.playProductionEvents(game);
+    if(sameCompany&&previous&&game.week>previous.week&&game.productionReport?.week===game.week)this.playProductionEvents(game);
   }
 
   private publishEquipmentMotion(active:boolean){
@@ -1720,8 +1740,7 @@ export class ThreeCampus {
     this.animatedSpinners = [];
     this.animatedEmissives = [];
 
-    // The outdoor environment (roads, trees, parking, perimeter, chillers) is static
-    // Building it once prevents generating hundreds of meshes every single second
+    // Keep the avenue and its animation state across normal simulation updates.
     if (!this.environmentBuilt) {
       this.clearGroup(this.environmentGroup);
       this.buildEnvironment(game);
@@ -1810,7 +1829,7 @@ export class ThreeCampus {
 
     // 3. Perimeter Asphalt Two-Lane Roadway (South & East Borders)
     const lineMat = new THREE.MeshBasicMaterial({ color: 0xF5F2E8 });
-    const dashMat = new THREE.MeshBasicMaterial({ color: 0xF6E6B4 });
+
 
     // Art-only site architecture plan (computed first so roadside curbs break cleanly at crosswalk and driveway)
     const site=exteriorSitePlan(campusWidth,campusDepth);
@@ -1866,7 +1885,7 @@ export class ThreeCampus {
     const eastRoadCut: [number, number] = [roadX - roadWidth / 2 - 0.24, roadX + roadWidth / 2 + 0.24];
     const southRoadCut: [number, number] = [roadZ - roadWidth / 2 - 0.24, roadZ + roadWidth / 2 + 0.24];
     curbX(roadZ - roadWidth / 2 - 0.12, [[-2.9, 2.9], eastRoadCut]);
-    curbX(roadZ + roadWidth / 2 + 0.12, [driveCut, eastRoadCut]);
+    curbX(roadZ + roadWidth / 2 + 0.12, [[-2.9,2.9], driveCut, eastRoadCut]);
 
     // East Road + broken stone curbs
     const eastRoadTex = withRepeat(asphaltTexture(), 2, 16);
@@ -1879,32 +1898,17 @@ export class ThreeCampus {
     curbZ(roadX - roadWidth / 2 - 0.12, [southRoadCut]);
     curbZ(roadX + roadWidth / 2 + 0.12, [southRoadCut]);
 
-    // Single InstancedMesh of crisp dashed ivory-gold lane markings for both avenues
-    const dashTransforms: THREE.Matrix4[] = [];
+    this.environmentGroup.add(createRoadDetails(campusWidth,campusDepth));
     const dm = new THREE.Matrix4();
-    for (let x = -roadLength / 2 + 2.5; x <= roadLength / 2 - 2.5; x += 3.8) {
-      if (x > -3.4 && x < 3.4) continue; // keep pedestrian crosswalk clean
-      if (x > roadX - 2.8 && x < roadX + 2.8) continue; // keep intersection clean
-      dashTransforms.push(dm.clone().makeScale(1.8, 0.02, 0.16).setPosition(x, -0.15, roadZ));
-    }
-    for (let z = -eastRoadLength / 2 + 2.5; z <= eastRoadLength / 2 - 2.5; z += 3.8) {
-      if (z > roadZ - 2.8 && z < roadZ + 2.8) continue;
-      dashTransforms.push(dm.clone().makeScale(0.16, 0.02, 1.8).setPosition(roadX, -0.15, z));
-    }
-    if (dashTransforms.length) {
-      const dashes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), dashMat, dashTransforms.length);
-      dashTransforms.forEach((mat, i) => dashes.setMatrixAt(i, mat));
-      dashes.instanceMatrix.needsUpdate = true;
-      dashes.computeBoundingSphere();
-      this.environmentGroup.add(dashes);
-    }
 
     // Painted Pedestrian Crosswalk (Zebra Stripes) leading into the campus gate
     const stripes=new THREE.InstancedMesh(new THREE.BoxGeometry(.5,.02,4.7),lineMat,7);
     for(let i=0;i<7;i++)stripes.setMatrixAt(i,dm.makeTranslation(-2.4+i*.8,-.15,roadZ));
     this.environmentGroup.add(stripes);
 
-    this.environmentGroup.add(createEntrance(site.entrance),createParking(site.parking,site.driveway),createUtilityYard(site.utilities));
+    const entrance=createEntrance(site.entrance);
+    this.avenue=createAvenue(campusWidth,campusDepth,entrance,this.options.avenueSession);
+    this.environmentGroup.add(entrance,this.avenue.root,createParking(site.parking,site.driveway),createUtilityYard(site.utilities));
     this.buildPerimeterLandscaping(campusWidth,campusDepth,roadZ,roadX);
   }
 
@@ -3178,8 +3182,9 @@ export class ThreeCampus {
       }
       if(f>=1||motion.interrupt?.()){this.activityEffects.remove(motion.object);this.disposeHierarchy(motion.object);this.activityMotions.splice(i,1);}
     }
-    if(delta===0)return;
     const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.avenue?.advance(delta>0&&!reduced ? realDelta : 0);
+    if(delta===0)return;
     this.riviera?.advance(realDelta,reduced);
     const socialReady=new Set<string>(),checkedPairs=new Set<string>();
     if(!reduced){
@@ -3451,7 +3456,7 @@ export class ThreeCampus {
         this.renderer.domElement.dataset.manualEquipment=JSON.stringify(this.buildingsGroup.children.flatMap(r=>r.children.filter(o=>o.userData.floorPose).map(o=>({roomId:r.userData.roomId,index:o.userData.equipmentSlot,localX:o.position.x,localZ:o.position.z,yaw:o.rotation.y,floorPose:o.userData.floorPose}))))
         this.renderer.domElement.dataset.manualDecor=JSON.stringify((this.currentGame?.rooms??[]).flatMap(r=>r.decor&&r.decorPoses?Object.entries(r.decorPoses).map(([k,pose])=>({roomId:r.id,index:Number(k),decorId:r.decor![Number(k)],pose})):[]));
         const info=this.renderer.info;
-        this.renderer.domElement.dataset.renderStats=JSON.stringify({world:this.riviera?.root.children.map(o=>o.name),campus:{cols:this.cols,rows:this.rows},tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,selectionRoomId:this.selectionGroup.getObjectByName("aurelia-room-selection")?.userData.roomId??null,roomLabels:{total:this.roomLabels.length,visible:this.placedRoomLabels},rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactFootprints.length,furnitureShadows:this.furnitureFootprints.length,staffContactShadows:this.staffContactShadows?.count??0,staffShadowMatrixWrites:this.staffContactShadows?.matrixWrites??0,staffBatch:this.staffBatch.stats(),staffGlb:this.staffGlb.stats(),equipmentBatch:this.starterArt.reduce((total,e)=>({sourceParts:total.sourceParts+e.batch.sourceParts,drawParts:total.drawParts+e.batch.drawParts,instances:total.instances+e.batch.instances,batches:total.batches+e.batch.batches}),{sourceParts:0,drawParts:0,instances:0,batches:0}),shadowFrame:this.lightRig?.getFrame()??null,productionEffects:{week:this.eventWeek,...this.eventCounts,active:this.activityMotions.length},shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,y:this.camTarget.y,z:this.camTarget.z,moving:!!this.cameraMotion,focusedRoomId:this.focusedRoomId,focusedStaffId:this.focusedStaffId,safeRect:this.focusRect},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,roomSigns:this.buildingsGroup.getObjectsByProperty("name","aurelia-room-plaque").map(p=>({roomId:p.parent?.parent?.parent?.parent?.userData.roomId,...p.userData,visible:p.parent?.visible})),corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null,roomEnvelopes:this.roomEnvelopes.map(e=>e.root.userData),floors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>typeof c.userData.finish==="string").map(c=>({roomId:r.userData.roomId,finish:c.userData.finish}))),interiors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>c.name.startsWith("aurelia-interior-")).map(c=>({roomId:r.userData.roomId,...c.userData})))});
+        this.renderer.domElement.dataset.renderStats=JSON.stringify({avenue:this.avenue?.evidence(),world:this.riviera?.root.children.map(o=>o.name),campus:{cols:this.cols,rows:this.rows},tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,selectionRoomId:this.selectionGroup.getObjectByName("aurelia-room-selection")?.userData.roomId??null,roomLabels:{total:this.roomLabels.length,visible:this.placedRoomLabels},rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactFootprints.length,furnitureShadows:this.furnitureFootprints.length,staffContactShadows:this.staffContactShadows?.count??0,staffShadowMatrixWrites:this.staffContactShadows?.matrixWrites??0,staffBatch:this.staffBatch.stats(),staffGlb:this.staffGlb.stats(),equipmentBatch:this.starterArt.reduce((total,e)=>({sourceParts:total.sourceParts+e.batch.sourceParts,drawParts:total.drawParts+e.batch.drawParts,instances:total.instances+e.batch.instances,batches:total.batches+e.batch.batches}),{sourceParts:0,drawParts:0,instances:0,batches:0}),shadowFrame:this.lightRig?.getFrame()??null,productionEffects:{week:this.eventWeek,...this.eventCounts,active:this.activityMotions.length},shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,y:this.camTarget.y,z:this.camTarget.z,moving:!!this.cameraMotion,focusedRoomId:this.focusedRoomId,focusedStaffId:this.focusedStaffId,safeRect:this.focusRect},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,roomSigns:this.buildingsGroup.getObjectsByProperty("name","aurelia-room-plaque").map(p=>({roomId:p.parent?.parent?.parent?.parent?.userData.roomId,...p.userData,visible:p.parent?.visible})),corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null,roomEnvelopes:this.roomEnvelopes.map(e=>e.root.userData),floors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>typeof c.userData.finish==="string").map(c=>({roomId:r.userData.roomId,finish:c.userData.finish}))),interiors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>c.name.startsWith("aurelia-interior-")).map(c=>({roomId:r.userData.roomId,...c.userData})))});
       }
     } catch (error) {
       // Context-loss recovery is handled by the dedicated WebGL event listener.
@@ -3474,7 +3479,7 @@ export class ThreeCampus {
     this.restoreSlab();this.clearGroup(this.selectionGroup);this.clearGroup(this.buildPreviewGroup);this.setRoomResizePreview(null);this.clearGroup(this.guideSiteGroup);this.selectionMaterial.dispose();
     this.disposeStarterArt();
     this.clearGroup(this.lineRouteGroup);
-    this.clearGroup(this.environmentGroup);this.riviera=undefined;this.cullMeadows=undefined;this.cullPerimeter=undefined;
+    this.clearGroup(this.environmentGroup);this.avenue=undefined;this.riviera=undefined;this.cullMeadows=undefined;this.cullPerimeter=undefined;
     this.clearGroup(this.groundGroup);
     this.clearGroup(this.corridorsGroup);
     this.clearGroup(this.buildingsGroup);

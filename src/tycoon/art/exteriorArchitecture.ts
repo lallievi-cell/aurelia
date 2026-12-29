@@ -52,40 +52,119 @@ class Kit{
     if(typeof document==="undefined")return;
     const canvas=document.createElement("canvas");canvas.width=768;canvas.height=192;
     const ctx=canvas.getContext("2d");if(!ctx)return;
-    ctx.fillStyle=P.teal;ctx.fillRect(0,0,768,192);
+    const entrance=heading==="PHARMA CAMPUS";
+    ctx.fillStyle=entrance?"#105156":P.teal;ctx.fillRect(0,0,768,192);
     ctx.strokeStyle=P.amber;ctx.lineWidth=4;ctx.strokeRect(12,12,744,168);
+    if(entrance){
+      for(const x of [49,561]){
+        ctx.fillStyle=P.amber;ctx.fillRect(x,137,158,5);
+      }
+    }
     ctx.fillStyle=P.ivory;ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.font="700 74px Georgia, serif";ctx.fillText(heading,384,heading==="PHARMA CAMPUS"?84:76,690);
-    ctx.font=heading==="PHARMA CAMPUS"?"700 40px system-ui, sans-serif":"600 23px system-ui, sans-serif";ctx.fillText(sub,384,140,680);
+    ctx.font=entrance?"900 89px system-ui, sans-serif":"700 74px Georgia, serif";ctx.fillText(heading,384,entrance?74:76,690);
+    ctx.font=entrance?"700 42px system-ui, sans-serif":"600 23px system-ui, sans-serif";ctx.fillText(sub,384,140,entrance?315:680);
     const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
+    map.anisotropy=4;
     map.userData.aureliaOwnedTexture=true;
     const material=new THREE.MeshBasicMaterial({map});
     const label=new THREE.Mesh(new THREE.PlaneGeometry(w*.96,h*.90),material);label.name="aurelia-site-sign";label.position.set(x,y,z+.055);parent.add(label);
+    return label;
   }
   finish(name:string){batchStaticTree(this.root,name+"-batch");this.root.name=name;this.root.userData={model:name};return this.root;}
 }
 
+// Map the top of the existing sill in local metres. The beige edge wraps
+// around its bevel, leaving the full pedestrian opening free of geometry.
+function tileEntrance(base:THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>){
+  if(typeof document==="undefined")return;
+  const canvas=document.createElement("canvas");canvas.width=1024;canvas.height=160;
+  const ctx=canvas.getContext("2d");if(!ctx)return;
+  ctx.fillStyle="#b69d7c";ctx.fillRect(0,0,1024,160);
+  for(let i=0;i<16;i++)for(let j=0;j<2;j++){
+    ctx.fillStyle=(i+j)%2?"#f7e3c3":"#ecd6af";
+    ctx.fillRect(64*i+1,80*j+1,62,78);
+  }
+  for(const z of [8,144]){
+    ctx.fillStyle="#247571";ctx.fillRect(10,z,1004,8);
+    ctx.fillStyle="#f1ba55";ctx.fillRect(16,z+3,992,2);
+  }
+  // Jade floor runner with inlaid arrows, aligned with the barrier.
+  ctx.fillStyle="#248680";ctx.fillRect(484,5,80,150);
+  ctx.fillStyle="#ffefcc";
+  for(const x of [490,554])ctx.fillRect(x,5,4,150);
+  for(const z of [22,62,102]){
+    ctx.beginPath();ctx.moveTo(506,z+14);ctx.lineTo(524,z);ctx.lineTo(542,z+14);
+    ctx.lineTo(542,z+25);ctx.lineTo(524,z+11);ctx.lineTo(506,z+25);ctx.fill();
+  }
+  const {position,uv}=base.geometry.attributes;
+  for(let i=0;i<position.count;i++)uv.setXY(i,.5+position.getX(i)/8.05,.5-position.getZ(i)/1.30);
+  const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
+  map.userData.aureliaOwnedTexture=true;
+  base.material.map=map;base.material.color.set(0xffffff);
+}
+
+type GateParts={
+  arm:THREE.InstancedMesh;
+  colors:THREE.BufferAttribute;
+  lamps:number[];
+  windows:number[];
+};
+const gates=new WeakMap<THREE.Group,GateParts>();
+const standby=new THREE.Color("#ffb83d"),active=new THREE.Color("#4cffaf");
+const daylight=new THREE.Color("#66adb7"),warmth=new THREE.Color("#fff3c9");
+
+/** Lift the pedestrian arm about the card reader. Lights change only at handoff. */
+export function setEntranceService(root:THREE.Group,lift:number,service:boolean){
+  const parts=gates.get(root);if(!parts)return;
+  const angle=THREE.MathUtils.clamp(lift,0,1);
+  if(root.userData.lift!==angle){
+    root.userData.lift=angle;
+    parts.arm.rotation.z=angle*1.43;
+  }
+  if(root.userData.service===service)return;
+  root.userData.service=service;
+  const light=service?active:standby,glass=service?warmth:daylight;
+  for(const i of parts.lamps)parts.colors.setXYZ(i,light.r,light.g,light.b);
+  for(const i of parts.windows)parts.colors.setXYZ(i,glass.r,glass.g,glass.b);
+  parts.colors.needsUpdate=true;
+}
+
 export function createEntrance(site:SiteBox){
   const k=new Kit(),p=k.root;p.position.set(site.x,-.12,site.z);
-  k.box(p,8.05,.14,1.30,0,.07,0,P.stone,.045,false);
+  tileEntrance(k.box(p,8.05,.14,1.30,0,.07,0,P.stone,.045,false));
   // One flat-shaded draw for the baked booth, canopy, card reader and plinth.
   const geometry=new THREE.BufferGeometry();
   const palette=gate.palette.map(hex=>new THREE.Color("#"+hex));
   const coords=new Float32Array(gate.index.length*3);
   const colors=new Float32Array(coords.length);
+  const lamps:number[]=[],windows:number[]=[];
   gate.index.forEach((v,i)=>{
     for(let j=0;j<3;j++)coords[i*3+j]=gate.xyz[3*v+j]!/1000;
-    palette[gate.paint[Math.floor(i/3)]!]!.toArray(colors,i*3);
+    const pigment=gate.paint[Math.floor(i/3)]!;
+    palette[pigment]!.toArray(colors,i*3);
+    // Keep the roof crest ivory. Only the canopy, plaque lamps, card
+    // reader and inset glass change color in the single baked kiosk draw.
+    const tone=gate.palette[pigment],y=coords[i*3+1];
+    // The original oak slats sat flush against the front fascia. Extend
+    // their back edges to support the plaque when seen from the campus.
+    if(tone==="dd9052"&&coords[i*3]>0&&coords[i*3+2]<.24)coords[i*3+2]=-.20;
+    if((tone==="f9fcdf"&&y<1.8)||(tone==="85dada"&&y<.7))lamps.push(i);
+    if(tone==="66adb7")windows.push(i);
   });
   geometry.setAttribute("position",new THREE.BufferAttribute(coords,3));
-  geometry.setAttribute("color",new THREE.BufferAttribute(colors,3));
+  const tint=new THREE.BufferAttribute(colors,3);
+  geometry.setAttribute("color",tint);
   geometry.computeVertexNormals();
   const kiosk=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.65}));
   kiosk.name="portineria";
   kiosk.castShadow=kiosk.receiveShadow=true;
   p.add(kiosk);
-  k.sign(p,1.94,1.085,.254,2.72,.88,"PHARMA CAMPUS","INGRESSO");
-  for(let i=0;i<6;i++)k.box(p,.116,.085,.085,-.14+i*.116,.84,.12,i%2?P.ivory:P.red,0);
+  const label=k.sign(p,1.94,1.085,.254,2.72,.88,"PHARMA CAMPUS","PORTINERIA");
+  if(label){
+    const reverse=label.clone();
+    reverse.name="aurelia-entrance-reverse";
+    reverse.position.z=-.215;reverse.rotation.y=Math.PI;p.add(reverse);
+  }
   for(const x of [-3.47,3.72]){
     k.box(p,.61,.38,.96,x,.33,0,P.ivory,.055);
     k.box(p,.51,.025,.86,x,.52,0,"#664839",0);
@@ -120,6 +199,17 @@ export function createEntrance(site:SiteBox){
   // These batches differ only by instance tint and geometry. Reuse the same
   // neutral opaque surface across the barrier, planters and foliage.
   const neutral=k.mat("#ffffff");
+  const arm=new THREE.InstancedMesh(new THREE.BoxGeometry(.11,.11,.105),neutral,6);
+  arm.name="aurelia-gate-arm";arm.position.set(-.22,.865,.12);
+  arm.castShadow=arm.receiveShadow=true;
+  const stripe=new THREE.Matrix4();
+  for(let i=0;i<arm.count;i++){
+    arm.setMatrixAt(i,stripe.makeTranslation((i+.5)*.11,0,0));
+    arm.setColorAt(i,new THREE.Color(i%2?P.ivory:P.red));
+  }
+  arm.computeBoundingBox();arm.computeBoundingSphere();root.add(arm);
+  gates.set(root,{arm,colors:tint,lamps,windows});
+  setEntranceService(root,0,false);
   for(const node of root.children){
     if(node instanceof THREE.InstancedMesh && node.material instanceof THREE.MeshStandardMaterial
       && node.material.roughness===neutral.roughness && node.material.metalness===neutral.metalness
@@ -164,7 +254,7 @@ export function createParking(site:SiteBox,driveway:SiteBox){
   k.box(p,site.width,.14,site.depth,0,.07,0,P.road,.065,false);
   // Access strip crosses the exterior promenade, not the playable tile grid.
   k.box(p,driveway.width,.16,driveway.depth,driveway.x-site.x,.10,driveway.z-site.z,P.road,.01,false);
-  for(let i=0;i<5;i++)k.box(p,.30,.012,.78,driveway.x-site.x-.84+i*.42,.188,driveway.z-site.z,P.white,.002,false);
+  for(let i=0;i<5;i++)k.box(p,.30,.012,.78,driveway.x-site.x-.84+i*.42,.188,driveway.z-site.z-1.10,P.white,.002,false);
   for(let i=0;i<=6;i++)k.box(p,.055,.018,2.85,-5.4+i*1.8,.15,1.5,P.white,.002,false);
   k.box(p,10.8,.018,.06,0,.15,.04,P.white,.002,false);
   for(const x of [-5.7,5.7])k.box(p,.25,.19,7.05,x,.17,0,P.stone,.035);

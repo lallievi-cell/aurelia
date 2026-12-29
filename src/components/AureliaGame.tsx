@@ -1,3 +1,4 @@
+import { createAvenueSession, gateActivity } from "@/tycoon/art/avenueMotion";
 import { MapChoices, MapChoiceVisibility } from "./atelier/MapChoices";
 import type { StockRequest } from "@/tycoon/engine/lineSupplies";
 import {CampusDistress} from "./atelier/CampusDistress";
@@ -377,6 +378,7 @@ export function AureliaGame() {
   useEffect(()=>{if(routeLine&&!showingRoutes)setRouteLine(null);},[routeLine,showingRoutes]);
   const gameRef = useRef<Game | null>(null);
   const activeSlotRef = useRef<SaveSlotId>("slot-1");
+  const [avenueSession]=useState(createAvenueSession);
   const deliveryCursor=useRef<{week:number;batches:number}|null>(null);
   const outcomeCursor=useRef<Program[]|null>(null);
   const [seenOutcome,setSeenOutcome]=useState<ResearchOutcome|undefined>();
@@ -432,7 +434,9 @@ export function AureliaGame() {
     deliveryCursor.current={week:game.week,batches:game.stats.batches};
     // Do not celebrate a saved delivery again on initial load or when opening a room.
     if(!previous||game.week<=previous.week)return;
-    if(game.productionReport?.week===game.week&&game.productionReport.handoffs?.length)soundTransfer();
+    const report=game.productionReport;
+    if(report?.week===game.week&&gateActivity(game.week,report.deliveries.length,game.rooms))avenueSession.report(game.week);
+    if(report?.week===game.week&&report.handoffs?.length)soundTransfer();
     if(game.stats.batches<=previous.batches)return;
     const {lots:deliveries,paid,terms:deferred}=deliverySummary(game);
     if(!deliveries.length)return;
@@ -573,6 +577,7 @@ export function AureliaGame() {
   function resetUiSelection() {
     feed.reset();
     deliveryCursor.current=null;
+    avenueSession.reset();
     tickerCursor.current=partnershipCursor.current=decisionCursor.current=undefined;
     outcomeCursor.current=null;
     setOutcomes([]);setSeenOutcome(undefined);
@@ -855,6 +860,7 @@ export function AureliaGame() {
         {tab === "map" ? (
           <div className="absolute inset-0">
             <Campus3D
+              avenueSession={avenueSession}
               onRooms={()=>setDirectory("rooms")}
               focusFromService={!!serviceEntry&&serviceEntry===roomId}
               active={true}

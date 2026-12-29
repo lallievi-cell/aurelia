@@ -30,9 +30,38 @@ Eseguire il test geometrico in `scripts/aurelia-starter-art.test.mjs` e, sull'an
 
 I numeri misurano il lavoro inviato a WebGL. I tempi di SwiftShader non indicano la fluidità di uno smartphone. La panoramica viene confrontata usando lo stesso comando, ora con un campo più ampio. La vista iniziale conserva angolo, centro e zoom.
 
+## WG6 · La portineria e il viale
+
+### Regole
+
+Il traffico è solo una rappresentazione del campus. Il rapporto settimanale di una consegna o di un rifornimento riuscito accende la luce di servizio. Il furgone si ferma al primo passaggio utile. Più eventi ravvicinati condividono la stessa sosta. Nessuna attesa si ripercuote su merci, personale, cassa o contratti. Cambi di azienda e caricamenti non devono riprodurre le vecchie consegne.
+
+### Interazione
+
+Dalla panoramica un tocco sull'ingresso o sulle strisce inquadra la strada. Rimangono prioritari la selezione di persone, stanze e lotti e gli strumenti di costruzione. Per tornare si usa Ricentra. La pausa congela i movimenti e il movimento ridotto li evita. Nessun nuovo pannello, comando obbligatorio o modifica dei salvataggi.
+
+### Criteri di prova
+
+Su 20×16 e 32×24 verificare aderenza alla carreggiata nelle curve, precedenza al passaggio pedonale, distanze tra i mezzi, sosta, riapertura e ripartenza. Misurare i fotogrammi a gioco in pausa e il carico della panoramica. Provare il tocco in verticale e in orizzontale, la rotazione della telecamera, il primo pagamento e il ripristino della partita.
+
+![Il furgone attende il passaggio del pedone davanti alla portineria](art/riviera/portineria.webp)
+
+Il furgone bicolore e l'utilitaria seguono due corsie, girano le ruote, frenano all'attraversamento e danno la precedenza all'incrocio. Quando si passa a Contratti o Staff, le posizioni restano in memoria per la partita in corso. La portineria si illumina in attesa del furgone e la sbarra si alza durante la sosta.
+
+I cinque casi WG6 in `scripts/aurelia-starter-art.test.mjs` controllano percorsi, distanze, precedenze e ripartenza su entrambi i formati di mappa, oltre al ripristino della scena. In `scripts/aurelia-browser-smoke.mjs` il primo pagamento deve corrispondere alla settimana del segnale anche dopo una visita alla bacheca. Eseguire `node scripts/avenue.mjs` sull'anteprima Pages per il passaggio dalla panoramica al cancello, la pausa durante l'attraversamento, il movimento ridotto e il ritorno alla mappa.
+
+### Costo misurato
+
+Chromium a 1280×800, primo lotto, profilo bilanciato e rapporto pixel 1. Stessa panoramica estesa usata per il borgo. I conteggi indicano il lavoro di disegno, non gli FPS del telefono.
+
+| Vista | Chiamate di disegno | Triangoli |
+| --- | ---: | ---: |
+| Panoramica del borgo prima del traffico | 388 | 202.405 |
+| Panoramica con il viale | 417 | 209.685 |
+| Portineria durante l'attraversamento | 116 | 49.700 |
+
 ## Lavori successivi
 
-1. **WG6**. Collegare l'arrivo di un mezzo all'ingresso e il lavoro della portineria. Definire soste, precedenze all'incrocio e attraversamento pedonale. Nessuna coda fittizia che il giocatore possa scambiare per un blocco della simulazione.
-2. **WG7**. Migliorare ingresso, facciate, raccordi e marciapiedi. Conservare spaccati e lettura delle stanze ai quattro angoli e a ogni livello.
-3. **WG8–9**. Rifinire eventuali stacchi di luce, verificare la qualità a distanza con il campus popolato e misurare fluidità, consumi e input su dispositivo reale. Valutare l'effetto sul costo prima di aggiungere riflessi dell'acqua, più traffico o nuovi effetti. Chiudere anche le prove fisiche UI7.
-4. **Cella frigo**. Riprendere i modelli dopo la revisione del mondo. Il [piano v3.1](PIANO_INTEGRAZIONE_V31.md) resta il riferimento per le modifiche di gioco.
+1. **WG7**. Migliorare ingresso, facciate, raccordi e marciapiedi. Conservare spaccati e lettura delle stanze ai quattro angoli e a ogni livello.
+2. **WG8–9**. Rifinire eventuali stacchi di luce, verificare la qualità a distanza con il campus popolato e misurare fluidità, consumi e input su dispositivo reale. Valutare l'effetto sul costo prima di aggiungere riflessi dell'acqua, più traffico o nuovi effetti. Chiudere anche le prove fisiche UI7.
+3. **Cella frigo**. Riprendere i modelli dopo la revisione del mondo. Il [piano v3.1](PIANO_INTEGRAZIONE_V31.md) resta il riferimento per le modifiche di gioco.
