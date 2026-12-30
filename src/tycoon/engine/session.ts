@@ -1,4 +1,6 @@
 import { BALANCE } from "@/tycoon/balance";
+import type { CampusGame } from "@/tycoon/engine/scenarioProgress";
+import { observedUpgrade } from "@/tycoon/engine/scenarios";
 import { canInstall, canUpgradeGear, gearDef, gearOperational, installGear, powerReport, roomOnline, upgradeGear, upgradeGearCost, waitingProgram, type Game } from "@/tycoon/model";
 export type Speed=1|2|4;
 export const weekDurationMs=(speed:Speed)=>BALANCE.session.weekMs/speed;
@@ -10,8 +12,12 @@ export function shouldPauseForDelivery(previous:Game,next:Game){
 }
 export function setGuideHidden(g:Game,hidden:boolean):Game{return {...g,guideHidden:hidden};}
 export type IntroUpgrade={id:"speed"|"quality"; title:string;description:string;cost:number;roomId:string;index:number;blocked:string|null};
-export function introUpgrades(g:Game):IntroUpgrade[]{
-  if(g.stats.batches===0||g.firstImprovement)return [];
+export function introUpgrades(g:CampusGame):IntroUpgrade[]{
+  // Loading a save after delivery four can mark the tutorial as over. The
+  // first campus still needs a real upgrade, even if the player waited.
+  const delayed=g.firstImprovement==="legacy"&&g.scenario?.id==="officina"&&
+    !g.scenario.upgraded&&!observedUpgrade(g);
+  if(g.stats.batches===0||(g.firstImprovement&&!delayed))return [];
   const choices:IntroUpgrade[]=[];
   const pilot=g.rooms.find(r=>r.type==="pilot");
   if(pilot&&!pilot.slots.some(s=>s.item?.defId==="filtro-pilota")){

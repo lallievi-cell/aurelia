@@ -1,9 +1,12 @@
+import { useState } from "react";
 import { ArrowLeft, Dices, Flag, Trophy, Infinity as Sandbox } from "lucide-react";
 import { DEFAULT_COMPANY_NAME, pickRandomCompanyName } from "@/tycoon/brand";
 import { DIFFICULTY_PROFILES, euro, type Difficulty, type Focus } from "@/tycoon/model";
 import type { SaveSlotEntry, SaveSlotId } from "@/tycoon/save";
+import type { CampusId, Career, ScenarioId } from "@/tycoon/engine/scenarios";
 import { AtelierIcon } from "./Atelier";
 import { brandAsset } from "./BrandLogo";
+import { ScenarioPicker } from "./ScenarioPicker";
 import "./foundationCampaign.css";
 
 const routes = [
@@ -37,6 +40,8 @@ type Props = {
   company: string;
   focus: Focus;
   difficulty: Difficulty;
+  career: Career;
+  initialCampus?: CampusId;
   targetSlot: SaveSlotId;
   slots: SaveSlotEntry[];
   onCompany: (value: string) => void;
@@ -44,13 +49,15 @@ type Props = {
   onDifficulty: (value: Difficulty) => void;
   onTargetSlot: (slotId: SaveSlotId) => void;
   onBack: () => void;
-  onFound: () => void;
+  onFound: (scenario?: ScenarioId) => void;
 };
 
 export function FoundationCampaign({
   company,
   focus,
   difficulty,
+  career,
+  initialCampus,
   targetSlot,
   slots,
   onCompany,
@@ -62,6 +69,17 @@ export function FoundationCampaign({
 }: Props) {
   const profile = DIFFICULTY_PROFILES[difficulty];
   const targetEntry = slots.find((s) => s.slotId === targetSlot);
+  const [campus, setCampus] = useState<CampusId | undefined>(initialCampus);
+  const scenario = difficulty === "sandbox" ? "sandbox" : campus;
+
+  function chooseScenario(id?: ScenarioId) {
+    if (id === "sandbox") {
+      onDifficulty("sandbox");
+      return;
+    }
+    if (difficulty === "sandbox") onDifficulty("standard");
+    setCampus(id);
+  }
 
   return (
     <main className="aurelia-foundation" data-testid="foundation-campaign">
@@ -70,7 +88,7 @@ export function FoundationCampaign({
         className="aurelia-foundation-frame"
         onSubmit={(e) => {
           e.preventDefault();
-          onFound();
+          onFound(scenario);
         }}
       >
         <section className="aurelia-foundation-left" aria-label="Configurazione azienda e difficoltà">
@@ -87,6 +105,7 @@ export function FoundationCampaign({
             <h2>Nuova partita</h2>
             <img src={brandAsset("campus-title.webp")} width={84} height={56} alt="Pharma Campus Tycoon"/>
           </div>
+          <ScenarioPicker selected={scenario} career={career} onChoose={chooseScenario} />
           <label className="aurelia-foundation-name">
             <span>Nome dell&apos;azienda</span>
             <div className="aurelia-foundation-name-row">
@@ -145,8 +164,9 @@ export function FoundationCampaign({
 
           <div className="aurelia-foundation-slots" role="group" aria-label="Slot di salvataggio">
             <span className="aurelia-foundation-slots-label">
-              Salva in <strong>{SLOT_SHORT[targetSlot]}</strong>
-              {targetEntry?.summary ? ` · sostituisce ${targetEntry.summary.company}` : " · libero"}
+              {targetEntry?.summary
+                ? <><strong>{SLOT_SHORT[targetSlot]}</strong> occupato<span>{targetEntry.summary.company}</span></>
+                : <>Salva in <strong>{SLOT_SHORT[targetSlot]}</strong> · libero</>}
             </span>
             <div className="aurelia-foundation-slot-pills">
               {slots.map((entry) => (
@@ -201,7 +221,10 @@ export function FoundationCampaign({
           <div className="aurelia-foundation-launch">
             <p className="aurelia-foundation-goal">
               <AtelierIcon name="info" />
-              <span>Consegna il primo lotto. Inizi in pausa.</span>
+              <span>{scenario === "fabbrica"
+                ? focus === "biologici" ? "GMP sbloccata. Finanzia la seconda linea." : "Prevedi fondi per GMP e seconda linea."
+                : scenario === "sandbox" ? "Niente stelle o rischi di insolvenza."
+                : "Consegna il primo lotto. Inizi in pausa."}</span>
             </p>
             <button type="submit" className="aurelia-foundation-start" aria-label="Apri il lotto">
               <span>Apri il lotto</span>

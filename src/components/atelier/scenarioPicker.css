@@ -1,0 +1,106 @@
+.aurelia-foundation {
+ & .scenario-chooser {
+  display:flex; text-align:left; gap:9px; padding:5px 9px;
+  background:linear-gradient(130deg,#106878,#074d71); color:white;
+  & > svg:first-child {color:#81ffdd}
+  & > svg:last-child {width:17px}
+  & > span:first-of-type {flex:1; min-width:0}
+  & small {display:block; text-transform:uppercase; font-size:10px; letter-spacing:.08em; color:#9ff4f0}
+  & strong {font-weight:1000; font-size:16px}
+  & b {display:flex; align-items:center; gap:4px; padding:5px 7px; color:#583705; background:var(--gold); border-radius:12px; font-size:13px}
+  & b svg {width:16px; height:16px; fill:currentColor}
+ }
+ & .scenario-stars {
+  display:inline-flex; align-items:center; gap:2px; padding:3px 6px; border-radius:18px; background:#103f5e;
+  & svg {width:17px; height:17px; stroke:#a0d4df; fill:#176080; stroke-width:2}
+  & [data-earned=true] {fill:#ffc038; stroke:#fff5a2; filter:drop-shadow(0 1px #8c4c08)}
+ }
+ & .scenario-picker {
+  position:fixed; inset:0; margin:auto; padding:0;
+  width:min(920px,95vw); max-width:calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow:auto; overscroll-behavior:contain;
+  color:var(--ink); background:linear-gradient(#f2feff,#b9e5f7); border:2px solid #134666;
+  border-radius:24px; box-shadow:0 6px #0e3452,0 12px 30px #00294f66;
+  &::backdrop {background:#052945bc}
+  & header {display:flex; align-items:center; gap:12px; padding:9px 14px; background:var(--blue); color:white; border-bottom:3px solid #42e7cb}
+  & h2 {flex:1; font-weight:1000; font-size:clamp(21px,4vw,27px)}
+  & header span {display:flex; align-items:center; gap:6px; padding:5px 12px; background:#0a3b5f; border-radius:20px; font-weight:950}
+  & header span svg {height:19px; width:19px; fill:#ffbf31; stroke:#fff79a}
+  & header button {border-radius:50%}
+  & > p {text-align:center; font-size:15px; padding:14px 10px 0}
+  & .scenario-path {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; padding:15px}
+  & .scenario-card {display:grid; position:relative; align-content:start; text-align:left; padding:0; overflow:hidden; gap:0; grid-template-columns:1fr}
+  & .scenario-card[aria-pressed=true] {background:#eafff8; color:var(--ink); box-shadow:0 3px #07685f,0 0 0 2px #5fe4c3; border-color:#008e79}
+  & .scenario-card:disabled {background:#deedf5; border-color:#769ab3; box-shadow:0 3px #799bb0; transform:none; cursor:default}
+  & .scenario-scene {position:relative; display:grid; place-items:center; height:clamp(110px,21dvh,180px); background:radial-gradient(ellipse at 50% 80%,#befff6,#37c9bb)}
+  & [data-campus=crescita] .scenario-scene {background:radial-gradient(ellipse at 50% 80%,#fff5ce,#ffab57)}
+  & [data-campus=fabbrica] .scenario-scene {background:radial-gradient(ellipse at 50% 80%,#d1ebff,#73adf4)}
+  & .scenario-scene b {
+   position:absolute; left:8px; top:8px; display:grid; place-items:center; width:30px; height:30px; color:white; background:#075373;
+   border-radius:50%; font-size:18px; border:2px solid white; box-shadow:0 2px 3px #05294568;
+   & svg {width:19px; color:#9dffbf; stroke-width:4}
+  }
+  & .scenario-room {
+   height:92%; aspect-ratio:4/3; background:url("./scenarios.webp") 0 50%/300% 100% no-repeat;
+   filter:drop-shadow(0 4px 3px #0f375655);
+  }
+  & [data-campus=crescita] .scenario-room {background-position-x:50%}
+  & [data-campus=fabbrica] .scenario-room {background-position-x:100%}
+  & .scenario-copy {display:grid; justify-items:start; gap:9px; padding:12px; font-size:14px; font-weight:750; line-height:1.2}
+  & .scenario-copy strong {font-size:clamp(16px,2.1vw,20px); font-weight:1000}
+  & .scenario-lock {display:flex; align-items:center; gap:4px; min-height:23px; color:#3e6074; font-weight:950; font-size:13px}
+  & .scenario-lock svg {width:16px; height:16px}
+  & .scenario-next {position:absolute; top:8px; right:8px; width:30px; height:30px; background:white; border-radius:50%; color:#086856; padding:3px}
+  & .scenario-extras {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:6px 15px 18px}
+  & .scenario-extras button {font-size:16px; gap:10px}
+  & .scenario-extras small {display:block; font-size:12px; font-weight:800; margin-top:3px}
+ }
+}
+@media (orientation:portrait) and (max-width:760px), (max-width:619px) {
+ .aurelia-foundation .scenario-picker {
+  width:min(95vw,480px);
+  & .scenario-path {grid-template-columns:1fr; gap:12px; padding:12px}
+  & .scenario-card {grid-template-columns:clamp(80px,28vw,130px) 1fr}
+  & .scenario-scene {align-self:stretch; height:auto; min-height:clamp(96px,15dvh,134px)}
+  & .scenario-room {width:100%; height:auto}
+  & .scenario-scene b {width:24px; height:24px; font-size:14px; left:4px; top:4px}
+  & .scenario-copy {align-self:center; font-size:13px; padding:10px; gap:5px}
+  & .scenario-lock {font-size:12px}
+  & .scenario-copy strong {font-size:17px}
+  & .scenario-next {top:auto; bottom:5px; right:auto; left:5px; height:22px; width:22px}
+  & .scenario-extras {gap:8px; padding:5px 12px 14px}
+  & .scenario-extras button {font-size:14px; gap:4px; padding-inline:3px}
+  & .scenario-extras svg {width:19px}
+ }
+}
+@media (orientation:landscape) and (max-height:480px) {
+ .aurelia-foundation .scenario-picker {
+  & header {padding:2px 12px}
+  & > p {padding:6px 0 0; font-size:13px}
+  & .scenario-path {gap:9px; padding:7px 10px}
+  & .scenario-scene {height:clamp(52px,calc(100dvh - 290px),96px)}
+  & .scenario-copy {font-size:12px; padding:6px 8px; gap:4px}
+  & .scenario-copy strong {font-size:15px}
+  & .scenario-lock {font-size:11px}
+  & .scenario-extras {padding:4px 10px 10px}
+  & .scenario-extras button {font-size:14px; padding-block:4px}
+ }
+}
+@media (max-width:360px), (orientation:landscape) and (max-width:800px) {
+ .aurelia-foundation {
+  & .scenario-chooser {gap:4px; padding:4px 6px}
+  & .scenario-chooser > svg:first-child {width:18px}
+  & .scenario-chooser strong {font-size:14px}
+  & .scenario-chooser b {font-size:12px}
+ }
+}
+@media (max-width:360px) {
+ .aurelia-foundation {
+  & .scenario-chooser > svg:first-child {display:none}
+  & .scenario-picker > p {font-size:13px}
+  & .scenario-picker .scenario-extras svg {display:none}
+  & .scenario-picker .scenario-copy {font-size:12px; padding:7px; gap:4px}
+  & .scenario-picker .scenario-copy strong {font-size:16px}
+ }
+}

@@ -136,7 +136,7 @@ export type Objective = {
   met: boolean;
 };
 
-/** Shared by the future HUD and the award check. Each level keeps its own stable objective IDs. */
+/** Shared by the HUD and the award check. Each level keeps its own stable objective IDs. */
 export function scenarioObjectives(run: ScenarioRun, game: Game): Objective[][] {
   const { id, recent, deliveries, onTime } = run;
   if (id === "sandbox") return [];
@@ -232,7 +232,7 @@ export function scenarioObjectives(run: ScenarioRun, game: Game): Objective[][] 
   ];
 }
 
-function observedUpgrade(g: Game) {
+export function observedUpgrade(g: Game) {
   // A delayed purchase may leave the old firstImprovement flag set to "legacy".
   return (
     g.firstImprovement === "speed" ||

@@ -6,7 +6,7 @@ const model = load("src/tycoon/model.ts");
 const save = load("src/tycoon/save.ts");
 const { startCampus, stepCampus } = load("src/tycoon/engine/scenarioProgress.ts");
 const { setupPilot } = load("src/tycoon/engine/simulator.ts");
-const { buyIntroUpgrade, canAdvance } = load("src/tycoon/engine/session.ts");
+const { buyIntroUpgrade, canAdvance, introUpgrades } = load("src/tycoon/engine/session.ts");
 
 function storage() {
   const values = new Map();
@@ -204,4 +204,34 @@ test("M6.0 · sandbox stays outside the career as game weeks advance", (t) => {
   assert.deepEqual(save.loadSlot("slot-4").scenario, free.scenario);
   assert.equal(JSON.parse(save.exportSlotJson("slot-4")).scenarioCareer, undefined);
   assert.deepEqual(save.getCareer(), {});
+});
+
+test("M6.0 · Officina can still invest after deferring the tutorial past delivery four", (t) => {
+  withStorage(t);
+  let g = setupPilot(newCampus()).game;
+  for (let turn = 0; turn < 30 && g.scenario.deliveries < 4; turn++) {
+    if (g.pendingDecision) g = model.resolveDecision(g, g.pendingDecision.choices.find(c => !c.cost).id);
+    if (!g.jobs.length) {
+      const offer = g.offers.find(o => o.intro) ??
+        g.offers.find(o => o.tier === "pilota" && model.contractForecast(g, o).feasible);
+      if (offer) g = model.acceptOffer(g, offer.id);
+    }
+    assert.ok(canAdvance(g));
+    g = stepCampus(g, {});
+  }
+  assert.equal(g.scenario.deliveries, 4);
+  assert.deepEqual(save.saveCampaignSlot("slot-1", g), noPrize);
+  g = save.loadSlot("slot-1");
+  assert.equal(g.firstImprovement, "legacy");
+  assert.equal(g.scenario.stars, 0);
+  const { scenario, ...free } = g;
+  assert.equal(scenario.id, "officina");
+  assert.deepEqual(introUpgrades(free), []);
+  assert.deepEqual(introUpgrades(g).map(c => c.id), ["speed", "quality"]);
+  for (const id of ["speed","quality"]) {
+    const upgraded = buyIntroUpgrade(g,id);
+    assert.notEqual(typeof upgraded,"string");
+    assert.deepEqual(introUpgrades(upgraded), []);
+    assert.equal(stepCampus(upgraded, {}).scenario.stars, 1);
+  }
 });

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { BookOpen, Check, ChevronRight, Coins, Building2, PackageCheck, Clock3, FolderHeart, Download, FolderOpen, Play, Plus, Trash2, Upload, Volume2, VolumeX, X } from "lucide-react";
 import { GAME_TITLE } from "@/tycoon/brand";
 import { DIFFICULTY_PROFILES, euro } from "@/tycoon/model";
+import { SCENARIOS } from "@/tycoon/engine/scenarios";
 import {
   deleteSlot,
   getActiveSlot,
@@ -258,8 +259,10 @@ export function MainMenu({
                 <span className="pct-menu-continue-copy">
                   <strong>Continua · {latest.company}</strong>
                   <small>
-                    Slot {latest.slotId.slice(-1)} · S{latest.week} · {euro(latest.cash)}
-                    {latest.difficulty !== "standard" ? ` · ${DIFFICULTY_PROFILES[latest.difficulty].label}` : ""}
+                    {latest.scenario && latest.scenario.id !== "sandbox"
+                      ? <>{SCENARIOS[latest.scenario.id].name} · {latest.scenario.stars}/3 ★ · S{latest.week}</>
+                      : <>Slot {latest.slotId.slice(-1)} · S{latest.week} · {euro(latest.cash)}
+                          {latest.difficulty !== "standard" ? ` · ${DIFFICULTY_PROFILES[latest.difficulty].label}` : ""}</>}
                   </small>
                 </span>
                 <ChevronRight size={18} aria-hidden="true" />
@@ -341,12 +344,14 @@ export function MainMenu({
                   <img src={brandAsset("campus-paths.webp")} alt=""/>
                   <span>{SLOT_LABEL[selected]} · {campus.focus==="biologici"?"Biologici":"Sintesi"} · {DIFFICULTY_PROFILES[campus.difficulty].label}</span>
                   <h3>{campus.company}</h3>
-                  <p>{campus.bankrupt ? "Insolvente" : campus.chapter} · Anno {campus.year} · S{campus.week}</p>
+                  <p>{campus.bankrupt ? "Insolvente" : campus.scenario && campus.scenario.id !== "sandbox"
+                    ? <>{SCENARIOS[campus.scenario.id].name} · {campus.scenario.stars}/3 ★</>
+                    : campus.chapter} · Anno {campus.year} · S{campus.week}</p>
                 </div>
                 {armedDelete === selected ? <>
                   <div className="pct-delete-warning">
                     <strong>Eliminare {SLOT_LABEL[selected]}?</strong>
-                    <p>Perderai questa partita. Puoi prima esportarne una copia.</p>
+                    <p>Perderai questa partita. {campus.scenario?.stars ? "I record restano in carriera." : "Puoi prima esportarne una copia."}</p>
                   </div>
                   <div className="pct-save-actions">
                     <button type="button" ref={cancelDelete} onClick={() => setArmedDelete(null)}>Annulla</button>

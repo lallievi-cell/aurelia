@@ -4,7 +4,9 @@
 
 [Audit fino a M9](AUDIT_GAMEPLAY.md) · [M5b.1, rete e interventi coordinati](implementation/M5b.1.md) · [M6.0, scenari](implementation/M6.0.md). Il catalogo di M5b.1 raggiunge 31 stanze su 38 e 51 tecnologie su 75. L'integrazione dei due servizi segue B19. Stato di pubblicazione e consegne fra chat nel [registro](DEVELOPMENT_STATUS.md).
 
-Dopo il merge di M5b.1, collegare i tre campus e Sandbox al menu, ai turni manuali e automatici e ai quattro slot. Verificare la prima stella dal gioco e la ripresa senza duplicare i premi. Segue M5b.2 con Automazione e Linee flessibili. Alternare le modifiche ai file esclusivi con G2 a partire da main aggiornato.
+**[M6.0 · Primi tre campus e Sandbox](implementation/M6.0.md)** entra nella [PR #304](https://github.com/lallievi-cell/aurelia/pull/304) dopo M5b.1 e [lo stemma](implementation/Logo.md). Da Nuova partita, aprire Campagna e scegliere L’officina. Nove stelle, record condivisi e quattro slot. Partita classica resta la scelta iniziale. I primi tre percorsi condividono la mappa di fondazione. Le mappe dedicate e i campus 4–6 restano da realizzare.
+
+**Segue M5b.2** con Centro di automazione, Selettore di linea e politiche P3 e P4. Verificare due linee in Fabbrica in fermento con e senza automazione, includendo i costi e i tempi di cambio lotto. Alternare le modifiche ai file esclusivi con G2 a partire da main aggiornato.
 
 ## Priorità storiche del 25 dicembre 2026 (v3.1)
 
