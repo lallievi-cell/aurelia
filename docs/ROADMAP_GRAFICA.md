@@ -1,10 +1,41 @@
 # Pharma Campus Tycoon · Direzione grafica e passaggio di consegne
 
+## Secondo ciclo grafico G2 · 30 dicembre 2026
+
+**Decisione di Luca.** Chiudere con B19 il ciclo dedicato ai comportamenti e ripartire da una valutazione visiva del gioco. G2.0–G2.12 è il piano approvato. Le tappe sono da eseguire. Le sigle storiche G2a e G2b più sotto descrivono invece i primi interventi sul parco del 26 dicembre.
+
+**Punto di partenza.** 30 tipi di stanza, 99 tipi di attrezzatura, 136 combinazioni di ingombro misurate e 54 decorazioni. La presenza di componenti Blender indica la copertura del catalogo. Il giudizio sulla qualità richiede di guardare i modelli in partita. Aggiornare le quantità quando il [piano gameplay](PIANO_INTEGRAZIONE_V31.md) introduce nuove voci, conservando il riferimento iniziale per i confronti.
+
+### Ordine di lavoro e prove di accettazione
+
+| Tappa | Ambito | Cosa fare e come giudicare il risultato |
+| --- | --- | --- |
+| G2.0 | Audit visivo | Preparare partite di riferimento all'ingresso, a metà partita e con campus affollato. Riprendere lo stesso salvataggio a tre distanze, nelle quattro rotazioni e in verticale. Confrontare con riferimenti commerciali per proporzioni, lettura e movimento. Per ogni difetto registrare immagine, come riprodurlo, frequenza, impatto e priorità. Definire il primo gruppo di interventi e le misure di partenza. |
+| G2.1 | Personaggi di seconda generazione | Rivedere anatomia stilizzata, proporzioni, raccordo spalla e braccio, mani, capelli, lineamenti, abiti e varietà fisica. Confrontare più persone nella stessa divisa, frontali, di profilo e nella visuale normale. Allineare i ritratti. Prima di accorciare o allungare arti provare presa, seduta, saluto e camminata anche con gli accessori. |
+| G2.2 | Movimento | Curare anticipazione, peso, appoggi dei piedi, sguardo ed espressioni. Raccordare cammino, curva, arresto, attesa, attività e ripartenza. Misurare scivolamenti e salti durante interruzioni, cambio di velocità, pausa e ripresa. Confrontare modello principale e semplificato, anche con movimento ridotto. |
+| G2.3 | Architettura delle stanze | Rivedere le 30 tipologie di partenza per famiglie. Distinguere le stanze già da vuote tramite pavimenti, pareti, porte, finestre, raccordi e dettagli fissi. Provare dimensioni minime e massime, ingressi sui quattro lati, pareti abbassate e stanze confinanti. Lasciare visibili persone e comandi. |
+| G2.4 | Strumenti | Ripassare i 99 tipi per priorità emersa in G2.0. Migliorare sagoma, geometrie, materiali, accessori e parti mobili. Per ciascuno confrontare spento, pronto, attivo e bloccato. Ricontrollare ingombri, collocamento, animazioni estreme e costi di disegno. |
+| G2.5 | Persone e strumenti | Per ogni famiglia di postazioni registrare accessi, punti per mani e sguardo, oggetti impugnati e gesti di lavoro. Provare arrivo, uso, assistenza, interruzione e uscita in quattro orientamenti, con corporature diverse. Documentare le postazioni che usano ancora la posa generica. |
+| G2.6 | Corridoi, spazi comuni e decorazioni | Rivedere pavimentazione, snodi, porte, segnaletica, sedute e 54 decorazioni. Verificare che arredi fissi e acquistati rispettino passaggi, capienza, visibilità e selezione anche negli incroci affollati. |
+| G2.7 | Progressione visiva | Dare a ciascun livello esistente di stanze e strumenti differenze leggibili nelle strutture, finiture e parti funzionali. Confrontare prima e dopo dalla stessa camera, incluse espansione, rotazione e ricarica. Evitare tetti sopra gli interni. Mostrare soltanto miglioramenti effettivamente ottenuti. |
+| G2.8 | Scenario esterno | Riprendere la [Riviera](ROADMAP_MONDO.md) con vegetazione, edifici, costa, traffico, percorsi e vita ambientale. Controllare bordi, continuità del paesaggio e orientamento sulle due mappe. Provare acquisto di un lotto e vista lontana senza interferenze con i tocchi. |
+| G2.9 | Luce, materiali ed effetti | Calibrare colore, ombre di contatto, riflessi e segnali di attività. Confrontare primi piani e panoramiche con e senza ombre, vetri e metalli adiacenti, locali pieni e vuoti. Scartare effetti che coprono persone, peggiorano la lettura o sforano il costo stabilito. |
+| G2.10 | Telecamera e regia | Rifinire zoom, rotazione, inseguimento, costruzione, ampliamenti e momenti importanti. Verificare ancoraggio del pizzico, interruzione manuale, cambio di orientamento e movimento ridotto. Un evento non deve sottrarre il controllo durante una costruzione. |
+| G2.11 | Anteprime in tutta l'app | Verifica trasversale di negozio, collocamento, mappa, schede, livelli, ricerca e albero tecnologie, nodo e singolo sblocco inclusi. Allineare modelli, varianti, icone, inquadratura e luce. Rigenerare le immagini statiche obsolete, compresi i sette PNG QC se cambiano i relativi modelli. |
+| G2.12 | Ottimizzazione e collaudo | Ripetere G2.0 su desktop e telefoni fisici, includendo il Pixel 10 Pro se disponibile. Misurare tempi mediani e 95° percentile dei fotogrammi, memoria, chiamate di disegno, triangoli, caricamento e stabilità nelle sessioni lunghe. Distinguere sempre emulazione e GPU reale. Documentare regressioni e limiti rimasti prima di chiudere. |
+
+### Metodo comune e lavoro in parallelo
+
+- Ogni tappa ampia si divide per ambiente o famiglia. Tenere un elenco di elementi verificati e ancora da rivedere. Allegare prima e dopo a camera e salvataggio equivalenti, uno spezzone in movimento se cambia il gesto e almeno una vista alla distanza di gioco.
+- Correggere insieme ai modelli stanze, anteprime e interazioni interessate. Misurare il costo delle modifiche fin dal primo confronto. G2.11 e G2.12 completano i controlli trasversali. Conservare generatori Blender, prove riproducibili, compatibilità dei salvataggi e la qualità su schermi piccoli.
+- **Due chat.** La grafica segue questa pagina. Il gameplay segue la [roadmap principale](ROADMAP.md) e il [protocollo per i file condivisi](PIANO_INTEGRAZIONE_V31.md#4-protocollo-multi-ai-e-matrice-di-proprietà-file). Per iniziare in parallelo a B19 è adatto il modulo scenari M6.0 con i suoi test. Concordare in sequenza le modifiche a catalogo, modello, scena, componenti comuni, file generati e stato di sviluppo.
+- Usare rami distinti, leggere le PR aperte e confrontare con main prima di integrare. Per ogni stanza o strumento aggiunto dal gameplay, registrare ID, stati, ingombri e anteprime da verificare. Ricontrollare il risultato combinato. Continuare sulle parti indipendenti durante le Actions e indicare come pubblicato solo un deploy riuscito.
+
 ## Piano Blender B1–B14 · 29 dicembre 2026
 
 **Decisione di Luca.** Riprendere la Cella frigo dopo WG9. Subito dopo la cella viene la revisione del personale **B1-P**, prima di Quarantena e Spedizioni. Dopo la prima revisione, Luca ha approvato **B1-P2** per distinguere meglio i dipendenti a colpo d’occhio, prima di B2. La revisione **B1-P3** approfondisce espressività e contatto delle mani. Le due foto del 29 dicembre restano il riferimento per i difetti da correggere. Per il lavoro sugli esterni vedere anche la [roadmap del mondo](ROADMAP_MONDO.md). Le attività [UI](ROADMAP_INTERFACCIA.md) e i test su telefono rimangono tracciati separatamente. Per versione giocabile, prove e prossimo intervento consultare lo [stato di sviluppo](DEVELOPMENT_STATUS.md).
 
-**Avanzamento B18 · 30 dicembre 2026.** [B18](#b18--il-turno-di-colloquio) alterna i due candidati della rosa e aggiunge l'attesa in Ufficio personale. [B17](#b17--accoglienza-e-consegne) segue l’arrivo di candidati, clienti e corrieri in tre reparti. [B16](#b16--incroci-e-precedenze) migliora l'incrocio tra colleghi, i tempi di passaggio alle porte e gli arrivi in gruppo. [B15](#b15--personalità-e-vita-di-reparto) aggiunge scelte legate a energia e compagnia, uso degli arredi nelle visite libere, conversazioni a tre e scambi al banco. Il catalogo conta 99 tipi di attrezzatura e 54 decorazioni con componenti Blender. B14 migliora illuminazione, visibilità degli oggetti e costo di rendering sulla mappa. Resta da verificare la fluidità su telefono fisico. [Confronti B14](#b14--luce-e-leggibilità-del-campus) · [Interazioni B13.2](#b132--colleghi-attese-e-comandi-di-reparto) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
+**Avanzamento B19 · 30 dicembre 2026.** [B19](#b19--pausa-in-caffetteria) segue la pausa dalla richiesta al banco fino al rientro. [B18](#b18--il-turno-di-colloquio) alterna i due candidati della rosa e aggiunge l'attesa in Ufficio personale. [B17](#b17--accoglienza-e-consegne) segue l’arrivo di candidati, clienti e corrieri in tre reparti. [B16](#b16--incroci-e-precedenze) migliora l'incrocio tra colleghi, i tempi di passaggio alle porte e gli arrivi in gruppo. [B15](#b15--personalità-e-vita-di-reparto) aggiunge scelte legate a energia e compagnia, uso degli arredi nelle visite libere, conversazioni a tre e scambi al banco. Il catalogo conta 99 tipi di attrezzatura e 54 decorazioni con componenti Blender. B14 migliora illuminazione, visibilità degli oggetti e costo di rendering sulla mappa. Resta da verificare la fluidità su telefono fisico. [Confronti B14](#b14--luce-e-leggibilità-del-campus) · [Interazioni B13.2](#b132--colleghi-attese-e-comandi-di-reparto) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
 
 **Verifica a ogni tappa.** Oltre ai modelli, rivedere la stanza vuota e arredata. Confrontare mappa, negozio, collocamento, scheda dello strumento installato a ogni livello, ricerca, nodo e scheda dell’albero con i singoli sblocchi. Verificare anche la variante selezionata e i cambi di livello senza chiudere la scheda. Per il QC confrontare i sette PNG del negozio con i modelli correnti e rigenerarli con `scripts/qc-catalog.mjs` quando cambia la resa.
 
@@ -47,6 +78,7 @@ A parte vanno contati gli arredi fissi personalizzati delle sei stanze già trat
 | B16 | Incroci e precedenze | Tenere la destra nei corridoi, dare spazio a chi esce, lasciare libero l'ingresso e salutarsi di passaggio. |
 | B17 | Accoglienza e consegne | Seguire le visite dal corridoio al banco, vedere l’invito a sedersi e riconoscere il candidato dopo l’assunzione. |
 | B18 | Il turno di colloquio | Accogliere la rosa al completo e vedere chi aspetta, chi viene chiamato e quando la scrivania torna libera. |
+| B19 | Pausa in Caffetteria | Seguire la richiesta, la preparazione, la tazzina che passa di mano e la scelta di un posto libero. Lasciare la precedenza alle pause programmate. |
 
 ### Criteri comuni a ogni tappa
 
@@ -1554,4 +1586,6 @@ node scripts/b8-browser.mjs test-results/b18-uffici
 
 **Limiti.** La partita di prova aggiunge punti ricerca prima degli acquisti e avanza direttamente la scena 3D. Le immagini verticali mostrano il campus ritagliato. La sequenza ravvicinata usa la seconda build, prima dei ritocchi alle interruzioni e alla rotazione del tavolo. Ruotando i mobili, le persone ancora nella stanza possono riposizionarsi di colpo sul nuovo tragitto. Le durate simulate non misurano la fluidità su un telefono fisico. Da verificare anche gli uffici molto affollati.
 
-**Proposta B19 · Pausa in caffetteria.** Seguire un dipendente in pausa dal banco a un posto libero. Mostrare l'ordine, la preparazione, la consegna della tazza e la scelta del tavolo. Rispettare disponibilità dei posti, turni, tempo di rientro e precedenze in corridoio. Verificare anche la pausa interrotta e il banco già occupato.
+## B19 · Pausa in caffetteria
+
+**Obiettivo.** Seguire un dipendente in pausa dal banco a un posto libero. Mostrare l'ordine, la preparazione, la consegna della tazza e la scelta del tavolo. Rispettare disponibilità dei posti, turni, tempo di rientro e precedenze in corridoio. Verificare anche la pausa interrotta e il banco già occupato.
