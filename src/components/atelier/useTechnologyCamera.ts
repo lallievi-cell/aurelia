@@ -6,12 +6,14 @@ type Board = ReturnType<typeof technologyAtlasLayout>;
 type Point = { x: number; y: number };
 type View = { zoom: number; fit: boolean; nearest: TechId };
 const maximum = 1.75;
+const routeScale = .60, detailScale = 1.15;
+const levelLabel = { overview: "Panoramica", route: "Percorso", detail: "Dettaglio" };
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const centre = (n: Point & { width: number; height: number }) => ({ x: n.x + n.width / 2, y: n.y + n.height / 2 });
 
 /** Scroll offsets remain native (keyboard, scrollIntoView, focus, minimap).
  * Pointer input has a single owner from first contact through last release.
- * Only crossing the detail threshold needs a new React tree. */
+ * Only entering or leaving the thumbnail view changes portrait requests. */
 export function useTechnologyCamera(layout: Board, origin: TechId, selected: TechId | null) {
   const scroll = useRef<HTMLDivElement>(null);
   const extent = useRef<HTMLDivElement>(null);
@@ -24,11 +26,11 @@ export function useTechnologyCamera(layout: Board, origin: TechId, selected: Tec
   const saved = useRef<View | null>(null);
   const initial = useRef(origin);
   const current = useRef(selected);
-  const [detail, setDetail] = useState(true);
+  const [fullArt, setFullArt] = useState(true);
 
   useLayoutEffect(() => {
     const camera = attach(layout, scroll.current!, extent.current!, canvas.current!, minimapViewport.current!,
-      reset.current!, minus.current!, plus.current!, setDetail, () => current.current);
+      reset.current!, minus.current!, plus.current!, setFullArt, () => current.current);
     controller.current = camera;
     camera.start(saved.current, initial.current);
     return () => {
@@ -43,7 +45,7 @@ export function useTechnologyCamera(layout: Board, origin: TechId, selected: Tec
   }, [selected]);
 
   return {
-    scroll, extent, canvas, minimapViewport, minus, reset, plus, detail,
+    scroll, extent, canvas, minimapViewport, minus, reset, plus, fullArt,
     fit: () => controller.current?.fit(),
     step: (delta: number) => controller.current?.step(delta),
     navigate: (id: TechId) => controller.current?.navigate(id),
@@ -53,7 +55,7 @@ export function useTechnologyCamera(layout: Board, origin: TechId, selected: Tec
 
 function attach(layout: Board, el: HTMLDivElement, frame: HTMLDivElement, canvas: HTMLDivElement,
   mini: SVGRectElement, reset: HTMLButtonElement, minus: HTMLButtonElement, plus: HTMLButtonElement,
-  setDetail: (value: boolean) => void, selected: () => TechId | null) {
+  setFullArt: (value: boolean) => void, selected: () => TechId | null) {
   let width = el.clientWidth, height = el.clientHeight;
   let zoom = 1, fitted = false;
   const midpoint = () => ({ x: width / 2, y: height / 2 });
@@ -77,13 +79,16 @@ function attach(layout: Board, el: HTMLDivElement, frame: HTMLDivElement, canvas
     frame.style.width = layout.width * zoom + "px";
     frame.style.height = layout.height * zoom + "px";
     canvas.style.transform = "scale(" + zoom + ")";
-    const title = Math.min(43, Math.max(14, Math.round(11 / zoom))) + "px";
-    if (canvas.style.getPropertyValue("--atlas-title-size") !== title) canvas.style.setProperty("--atlas-title-size", title);
-    const detail = zoom >= .65;
-    if (el.dataset.detail !== String(detail)) {
-      el.dataset.detail = String(detail);
-      setDetail(detail);
+    // Never change card geometry between levels. CSS switches the labels
+    // and the selected node facts in place while the gesture is active.
+    const level = fitted || zoom < routeScale ? "overview" : zoom < detailScale ? "route" : "detail";
+    if (el.dataset.zoomLevel !== level) {
+      el.dataset.zoomLevel = level;
+      reset.title = levelLabel[level] + " · Torna al 100%";
+      setFullArt(level !== "overview");
     }
+    const title = Math.min(56, Math.max(15, Math.round(11 / zoom))) + "px";
+    if (canvas.style.getPropertyValue("--atlas-title-size") !== title) canvas.style.setProperty("--atlas-title-size", title);
     const label = Math.round(zoom * 100) + "%";
     if (reset.textContent !== label) reset.textContent = label;
     minus.disabled = fitted;
@@ -240,7 +245,7 @@ function attach(layout: Board, el: HTMLDivElement, frame: HTMLDivElement, canvas
       else focus(selected() ?? saved?.nearest ?? origin, saved?.zoom ?? 1);
     },
     fit, reveal,
-    navigate(id: TechId) { focus(id, zoom < .65 ? 1 : zoom); },
+    navigate(id: TechId) { focus(id, el.dataset.zoomLevel === "overview" ? 1 : zoom); },
     locate(x: number, y: number) { stop(); paint(zoom, midpoint(), { x: layout.width * x, y: layout.height * y }); },
     step(delta: number) {
       stop();

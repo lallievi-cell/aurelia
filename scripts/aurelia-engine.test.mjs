@@ -6664,12 +6664,13 @@ test("UI5.2 portrait geometry fits two complete columns and preserves every edge
 });
 
 test("TECH.2 · the complete tree fits each orientation and keeps links clear of cards",()=>{
- for(const [compact,short] of [[false,false],[true,false],[false,true]]){
+ for(const [compact,landscape] of [[false,false],[true,false],[false,true],[false,"wide"]]){
    const graph=technologyModule.technologyGraph();
-   const layout=technologyModule.technologyAtlasLayout(graph,compact,short);
-   assert.deepEqual(layout,technologyModule.technologyAtlasLayout(graph,compact,short));
-   assert.equal(new Set(layout.lanes.map(l=>l.x)).size,short?4:2);
-   if(short)assert.ok(layout.width/layout.height>=5&&layout.width/layout.height<=8);
+   const layout=technologyModule.technologyAtlasLayout(graph,compact,landscape);
+   assert.deepEqual(layout,technologyModule.technologyAtlasLayout(graph,compact,landscape));
+   assert.equal(new Set(layout.lanes.map(l=>l.x)).size,landscape==="wide"?3:landscape?4:2);
+   if(landscape==="wide")assert.ok(layout.width/layout.height>=3&&layout.width/layout.height<=4.2);
+   else if(landscape)assert.ok(layout.width/layout.height>=5&&layout.width/layout.height<=8);
    assert.equal(new Set(layout.nodes.map(n=>n.id)).size,graph.nodes.length);
    if(compact){
     const fit=Math.min(382/layout.width,468/layout.height);

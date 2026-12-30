@@ -59,7 +59,7 @@ import { AtelierBuildCatalog, RoomThumbnail } from "./atelier/AtelierBuildCatalo
 import { CorridorPlanner,connectionChanges } from "./atelier/CorridorPlanner";
 import { ParcelDossier } from "./atelier/ParcelDossier";
 import { RoomDoorEditor } from "./atelier/RoomDoorEditor";
-import { Music2, Volume2, Waves, Radio, Settings, ArrowLeft, LocateFixed, Hourglass, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Info, Maximize2, Minus, Move, Plus, ScrollText, Sparkles, Trash2, TrendingUp, Users, X, Zap } from "lucide-react";
+import { Flag, LockKeyhole, Check, Award, Gift, FlaskConical, Wallet, Music2, Volume2, Waves, Radio, Settings, ArrowLeft, LocateFixed, Hourglass, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Info, Maximize2, Minus, Move, Plus, ScrollText, Sparkles, Trash2, TrendingUp, Users, X, Zap } from "lucide-react";
 import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, soundWarning, soundBuild, soundInstall, soundTransfer, soundPartnership, soundPrototype, soundLaunch, soundDecision, soundMilestone, readAudioSettings, setAudioSettings, setCampusAmbience, setCampusMusicActive, releaseCampusAudio, type AudioSettings } from "@/tycoon/audio";
 import { roomActivity } from "@/tycoon/engine/activity";
 import { roomMetrics } from "@/tycoon/engine/roomMetrics";
@@ -238,6 +238,7 @@ import { researchOutcomes,RESEARCH_OUTCOME_LABEL,outcomeTone,type ResearchOutcom
 import "./researchMap.css";
 import "./atelier/studyJourney.css";
 import "./atelier/technologyJourney.css";
+import "./atelier/technologyZoom.css";
 import "./atelier/researchLabs.css";
 import {DecisionQueue, StudyDecision, StudyRoute} from "./atelier/ResearchDecisions";
 import "./atelier/researchDecisions.css";
@@ -256,7 +257,8 @@ import {dispatchDesk,previewDispatch} from "@/tycoon/engine/dispatchDesk";
 import {deliverySummary,deliveryKind,jobStation,orderFocus} from "@/tycoon/engine/contractJourney";
 import { researchDossier } from "@/tycoon/engine/researchDossier";
 import { researchStrategy } from "@/tycoon/engine/researchStrategy";
-import { technologyOverview, technologyAtlasLayout} from "@/tycoon/engine/technologyOverview";
+import { technologyAtlasFacts } from "@/tycoon/engine/technologyAtlasFacts";
+import { technologyOverview, technologyAtlasLayout } from "@/tycoon/engine/technologyOverview";
 import { technologyCelebration,type TechnologyCelebration } from "@/tycoon/engine/technologyCelebration";
 import { TECHNOLOGY_PORTRAITS, technologySamples } from "@/tycoon/art/technologyPortraits";
 import { technologyThumbnail } from "./atelier/technologyThumbs";
@@ -3306,8 +3308,30 @@ function bindAtlasControls(group: HTMLDivElement | null) {
 function technologyMapFormat(){
  if(typeof window==="undefined")return "regular";
  if(window.matchMedia("(max-width:599px) and (orientation:portrait)").matches)return "portrait";
- return window.matchMedia("(max-height:520px) and (orientation:landscape)").matches?"short":"regular";
+ if(window.matchMedia("(max-height:520px) and (orientation:landscape)").matches)return window.innerWidth<780?"wide":"short";
+ return window.matchMedia("(min-width:1024px) and (min-aspect-ratio:3/2)").matches?"wide":"regular";
 }
+function AtlasLaneLabel({area,owned,total}:{area:TechnologyArea;owned:number;total:number}){
+ return <span>
+   <strong>{area}</strong>
+   <span className="atlas-lane-progress" role="progressbar" aria-label={area+" · tecnologie acquisite"}
+     aria-valuenow={owned} aria-valuemin={0} aria-valuemax={total}>
+     <i aria-hidden="true"><i style={{width:100*owned/Math.max(1,total)+"%"}}/></i>
+     <b>{owned}/{total}</b>
+   </span>
+ </span>;
+}
+
+function AtlasFocusFacts({game,id}:{game:Game;id:TechId}){
+ const {price,requirement,reward}=technologyAtlasFacts(game,id);
+ const GateIcon=hasTech(game,id)?Check:techGate(game,id)?LockKeyhole:Zap;
+ return <div className="atlas-focus-facts">
+   {price&&<div><Wallet aria-hidden="true"/><span data-testid="atlas-focus-price">{price}</span></div>}
+   <div><GateIcon aria-hidden="true"/><span data-testid="atlas-focus-requirement">{requirement}</span></div>
+   <div><Gift aria-hidden="true"/><span data-testid="atlas-focus-reward">{reward}</span></div>
+ </div>;
+}
+
 function TechnologyMap({overview,selected,onSelect,onClear,route,celebration}:{onClear:()=>void;route:ReturnType<typeof technologyRoute>|null;overview:ReturnType<typeof technologyOverview>;selected:TechId|null;onSelect:(id:TechId)=>void;celebration:TechnologyCelebration|null}){
  const [format,setFormat]=useState(technologyMapFormat);
  useEffect(()=>{
@@ -3316,7 +3340,7 @@ function TechnologyMap({overview,selected,onSelect,onClear,route,celebration}:{o
    return()=>window.removeEventListener("resize",update);
  },[]);
  const compact=format==="portrait";
- const layout=useMemo(()=>technologyAtlasLayout(undefined,format==="portrait",format==="short"),[format]);
+ const layout=useMemo(()=>technologyAtlasLayout(undefined,format==="portrait",format==="wide"?"wide":format==="short"),[format]);
  const available=overview.rows.filter(r=>r.state==="ready");
  const origin=available.find(r=>r.tech.id==="gmp")?.tech.id??available[0]?.tech.id??overview.rows.find(r=>!r.missing.length&&r.state==="blocked")?.tech.id??"gmp";
  const [mapBranch,setMapBranch]=useState<TechnologyArea|"all">("all");
@@ -3354,11 +3378,38 @@ function TechnologyMap({overview,selected,onSelect,onClear,route,celebration}:{o
     </div>
     <div ref={camera.scroll} className="aurelia-tech-map-scroll" tabIndex={0} role="region" aria-label="Mappa delle dipendenze tecnologiche" data-testid="technology-map-scroll">
       <div ref={camera.extent} className="aurelia-tech-map-extent"><div ref={camera.canvas} className="aurelia-tech-map-canvas" style={{width:layout.width,height:layout.height,transformOrigin:"top left"}}>
-        {layout.lanes.map(lane=><div key={lane.area} className="aurelia-atlas-lane" data-area={lane.area} style={{left:lane.x,top:lane.y,width:lane.width,height:lane.height}}><span><strong>{lane.area}</strong><small>{lane.nodes.filter(n=>["owned","mastered"].includes(rowById.get(n.id)!.state)).length} / {lane.nodes.length} acquisite</small></span></div>)}
+        {layout.lanes.map(lane=>{
+          const owned=lane.nodes.filter(n=>["owned","mastered"].includes(rowById.get(n.id)!.state)).length;
+          return <div key={lane.area} className="aurelia-atlas-lane" data-area={lane.area} style={{left:lane.x,top:lane.y,width:lane.width,height:lane.height}}>
+            <AtlasLaneLabel area={lane.area} owned={owned} total={lane.nodes.length}/>
+          </div>;
+        })}
         <svg width={layout.width} height={layout.height} className="aurelia-tech-map-edges" aria-hidden="true"><defs><marker id="aurelia-tech-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L6 3 L0 6 Z" fill="context-stroke"/></marker></defs>{layout.edges.map(edge=><path key={edge.from+"-"+edge.to} data-edge={edge.from+"-"+edge.to} data-cross={edge.crossBranch} data-reveal={!!celebration&&edge.from===celebration.id&&revealed.has(edge.to)} data-highlight={highlighted(edge.from,edge.to)} data-dim={selected!==null&&!highlighted(edge.from,edge.to)} d={edge.path} markerEnd="url(#aurelia-tech-arrow)"/>)}</svg>
-        {layout.nodes.map(node=>{const row=rowById.get(node.id)!;return <button type="button" className="aurelia-tech-map-node" key={node.id} style={{left:node.x,top:node.y,width:node.width,height:node.height}} data-testid={"tech-node-"+node.id} data-state={row.state} data-celebration={node.id===celebration?.id?celebration.kind:revealed.has(node.id)?"revealed":undefined} data-related={(selected===null||related.has(node.id))&&(mapBranch==="all"||node.area===mapBranch||node.id===selected)} aria-pressed={selected===node.id} onClick={()=>{setMapBranch("all");onSelect(node.id);}}><TechnologyPortrait id={node.id} branch={node.branch} enabled={camera.detail}/><div className="aurelia-atlas-node-copy"><small>{node.area}</small><strong>{row.tech.name}</strong><span>{row.state==="ready"?"✓ ":row.state==="mastered"?"★ ":row.state==="owned"?"✓ ":""}{labels[row.state]}</span></div>
-        {positions.has(node.id)&&<b className="atlas-order" aria-label={"Passaggio "+positions.get(node.id)}>{positions.get(node.id)}</b>}
-        {node.id===celebration?.id&&<span className="aurelia-atlas-sparks" aria-hidden="true">{Array.from({length:8},(_,i)=><i key={i} style={{transform:"rotate("+(i*45)+"deg)"}}/>)}</span>}</button>;})}
+        {layout.nodes.map(node=>{
+          const row=rowById.get(node.id)!, tech=row.tech;
+          const acquired=row.state==="owned"||row.state==="mastered";
+          const Status=row.state==="ready"?Zap:row.state==="blocked"?LockKeyhole:row.state==="mastered"?Award:Check;
+          const goal=route?.target===node.id;
+          return <button type="button" className="aurelia-tech-map-node" key={node.id}
+            style={{left:node.x,top:node.y,width:node.width,height:node.height}}
+            data-testid={"tech-node-"+node.id} data-state={row.state} data-goal={goal}
+            data-celebration={node.id===celebration?.id?celebration.kind:revealed.has(node.id)?"revealed":undefined}
+            data-related={(selected===null||related.has(node.id))&&(mapBranch==="all"||node.area===mapBranch||node.id===selected)}
+            aria-pressed={selected===node.id} onClick={()=>{setMapBranch("all");onSelect(node.id);}}>
+            <TechnologyPortrait id={node.id} branch={node.branch} enabled={camera.fullArt}/>
+            <div className="aurelia-atlas-node-copy">
+              <small>{node.area}</small><strong>{tech.name}</strong>
+              <span className="atlas-state"><Status aria-hidden="true" size={12}/>{labels[row.state]}</span>
+              {!acquired&&<span className="atlas-node-price">
+                <Status size={12} aria-hidden="true"/>{euro(tech.cash)}
+                {!!tech.sci&&<><FlaskConical aria-label="Conoscenza" size={12}/>{tech.sci}</>}
+              </span>}
+            </div>
+            {goal&&<b className="atlas-target" aria-label="Obiettivo"><Flag aria-hidden="true" fill="currentColor"/></b>}
+            {positions.has(node.id)&&<b className="atlas-order" aria-label={"Passaggio "+positions.get(node.id)}>{positions.get(node.id)}</b>}
+            {node.id===celebration?.id&&<span className="aurelia-atlas-sparks" aria-hidden="true">{Array.from({length:8},(_,i)=><i key={i} style={{transform:"rotate("+(i*45)+"deg)"}}/>)}</span>}
+          </button>;
+        })}
       </div></div>
     </div>
     <div className="atlas-compass">
@@ -3521,15 +3572,20 @@ function TechTree({ game, apply,onRoom,onGlossary,trip,resume }: {trip:StudyTrip
        <TechnologyMap route={atlasRoute} onClear={()=>{setSelectedTech(null);setGoal(null)}} overview={overview} selected={selectedTech} onSelect={chooseNode} celebration={celebration}/>
        {selectedRow&&<div className="aurelia-atlas-selection" data-testid="technology-atlas-selection">
          <div className="atlas-choice">
-          <strong>{selectedRow.tech.name}</strong>
-          {atlasRoute&&atlasRoute.steps.length>1&&<small className="atlas-budget" data-testid="atlas-budget">Percorso · {euro(atlasRoute.cash)} · {atlasRoute.science} conoscenza</small>}
+          <strong className="atlas-choice-name">{selectedRow.tech.id===target&&<Flag size={14} fill="currentColor" aria-label="Obiettivo"/>}{selectedRow.tech.name}</strong>
+          <div className="atlas-selection-notes">
+            <div className="atlas-path-facts">
+              {atlasRoute&&atlasRoute.steps.length>1&&<small className="atlas-budget" data-testid="atlas-budget">Percorso · {euro(atlasRoute.cash)} · {atlasRoute.science} conoscenza</small>}
+              <small>{selectedRow.gate??(selectedRow.state==="ready"?euro(selectedRow.tech.cash)+" · "+selectedRow.tech.sci+" conoscenza":selectedRow.state==="mastered"?"Approfondita":"Sbloccata")}</small>
+            </div>
+            <AtlasFocusFacts game={game} id={selectedRow.tech.id}/>
+          </div>
           {goal&&goal!==selectedTech?
            <button type="button" className="aurelia-route-start" data-testid="atlas-goal" onClick={returnToGoal}><ArrowLeft size={16}/>{techDef(goal).name} · {atlasRoute?.steps.length} da fare</button>
            :firstStep&&firstStep.id!==selectedTech?
            <button type="button" className="aurelia-route-start" data-testid="atlas-first-step" onClick={()=>follow(firstStep.id)}>
              {firstStep.gate?"Requisito":"Pronta"} · {firstStep.name} ›
-           </button>:
-           <small>{selectedRow.gate??(selectedRow.state==="ready"?euro(selectedRow.tech.cash)+" · "+selectedRow.tech.sci+" conoscenza":selectedRow.state==="mastered"?"Approfondita":"Sbloccata")}</small>}
+           </button>:null}
          </div>
          <button type="button" data-testid="tech-map-open-detail" onClick={showDetail}>Apri scheda</button>
          <button type="button" aria-label="Deseleziona tecnologia" onClick={()=>{setSelectedTech(null);setGoal(null);setInspect(false);}}><X size={19}/></button>
