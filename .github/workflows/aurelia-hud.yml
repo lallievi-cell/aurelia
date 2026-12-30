@@ -5,6 +5,11 @@ on:
     paths:
       - 'src/components/AureliaGame.tsx'
       - 'src/components/aureliaHud.css'
+      - 'src/components/technologyAtlas.css'
+      - 'src/tycoon/engine/technologyOverview.ts'
+      - 'src/tycoon/art/technologyPortraits.ts'
+      - 'scripts/tech-atlas.mjs'
+      - 'scripts/tech-thumbs.mjs'
       - 'src/components/atelier/**'
       - 'src/components/AureliaCatalog.tsx'
       - 'src/components/FinanceView.tsx'
@@ -50,6 +55,8 @@ jobs:
             sleep 2
           done
           curl -fsS http://127.0.0.1:8080/aurelia/ >/dev/null
+          node scripts/tech-atlas.mjs test-results/aurelia-hud/tech
+          node scripts/tech-thumbs.mjs
           node scripts/aurelia-hud.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()

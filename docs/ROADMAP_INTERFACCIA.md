@@ -1,5 +1,9 @@
 # Aurelia · Interfaccia e comandi di gioco
 
+## Albero tecnologico · priorità prima di G3
+
+[Roadmap TECH completa e prove di accettazione](ROADMAP_TECH.md) · [TECH.1 e TECH.2](implementation/TECH.1-2.md) insieme. Dopo controlli, miniature e disposizione dei rami, seguono TECH.3 zoom a tre livelli, TECH.4 nodi, TECH.5 percorsi e minimappa, TECH.6 schede e sblocchi, TECH.7 effetti e audio, TECH.8 collaudo. Il percorso gestionale UX8 resta separato.
+
 ## UX8 · Decisioni leggibili dall'avvio al campus avanzato
 
 **30 dicembre 2026. Priorità attiva prima di M5b.2.** [Audit UX8.0](implementation/UX8.0.md) · [Misure](implementation/ux8/misure.csv) · [Stanze](implementation/UX8.0-campus.md) · [Ordini e bilancio](implementation/UX8.0-economia.md) · [Personale](implementation/UX8.0-persone.md) · [Ricerca](implementation/UX8.0-ricerca.md).

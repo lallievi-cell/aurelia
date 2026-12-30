@@ -877,8 +877,8 @@ try{
 
    await zoomControls.getByRole("button",{name:"Aumenta zoom"}).click();
    assert.equal(await zoomControls.getByRole("button",{name:"Ripristina zoom"}).innerText(),"125%");
-   // Native Chromium touch scrolling from a technology node. A native gesture
-   // has touch slop and inertia, so check meaningful progress before release.
+   // Drag from a technology node. Measure before release to distinguish
+   // a moving viewport from an inertial animation after the gesture.
    if(profile.hasTouch){
     const touch=await ctx.newCDPSession(page);
     const gesture=await technologyViewport.evaluate(el=>{
