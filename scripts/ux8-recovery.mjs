@@ -107,6 +107,7 @@ try {
         await snap("hold");
         await tap("campus-next-action");
         await id("rd-defer").waitFor();
+        assert.equal(await id("workspace-bar").getByTestId("campus-next-action").count(), 1);
         assert.match(await id("research-program").innerText(), /5,2/);
         assert.equal(await id("research-program").getAttribute("data-program-id"), study);
         await snap("decision");

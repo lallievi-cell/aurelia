@@ -31,3 +31,9 @@ Prima dell'ultima spesa restano 18,8 punti. Postazioni modulari costa 6. La [pre
 - [Test del motore](../../scripts/ux8-research.test.mjs) e [previsione della spesa](../../scripts/ux8-reserve.test.mjs) inclusi nel comando ordinario `node --test scripts/aurelia-engine.test.mjs`.
 - Dopo la [build e il preview Pages](UX8.0.md), con Chromium installato, eseguire `node scripts/ux8-recovery.mjs`. Accetta `CHROMIUM_PATH` e `AURELIA_TEST_URL`. Produce schermate in `test-results/ux8-recovery`. Contesti locali temporanei. L'orologio Playwright consente di ripetere l'avanzamento 4× senza dipendere dal tempo necessario a renderizzare la scena.
 - Punti di controllo per il collaudo umano su telefono fisico, ancora da svolgere. Individuare il comando a guida nascosta, capire quali costi ripartono e ritrovare il progetto da Ricerca senza aiuto. Ripetere con cassa in rosso. Il rinvio non garantisce di coprire i costi se mancano contratti o il campus è già vicino al fallimento.
+
+### Telefono in orizzontale
+
+A 667 × 375 con due progetti, un avviso su una riga separata lasciava visibili solo 20 dei 44 pixel richiesti per toccare ciascun progetto. Nel campus l'avviso mantiene nome, motivo della pausa e accesso al dossier. Nei reparti il comando passa nella barra di navigazione già presente. Gli altri avvisi mantengono lo spazio dedicato.
+
+Con lo stesso preview eseguire `node scripts/study-journey.mjs test-results/ux8-landscape 667 pair`. Verificare che entrambi i progetti siano raggiungibili, aprire il primo, passare all'albero, tornare, sbloccare la tecnologia e aprire il secondo. La soglia di 44 pixel vale per la parte visibile, anche se il pulsante si estende oltre il bordo.

@@ -875,6 +875,10 @@ export function AureliaGame() {
   const guideControl=<AtelierCommand glyph="info" iconOnly aria-label="Guida e risorse" aria-expanded={showGuide} className="shrink-0" onClick={()=>{setGlossaryTerm(null);setShowGuide(!showGuide);}}/>;
   const campaignControl=<CampaignButton game={game} disabled={draft||!!game.pendingDecision}
     onOpen={()=>{setPlaying(false);setShowGuide(false);setCampaignPanel([]);}}/>;
+  // Keep the dossier in the workspace bar so a waiting project never takes a
+  // second row away from the research map or technology tree in landscape.
+  const studyAlert=!!waiting&&nextHint.tab==="research"&&nextHint.tone==="warning";
+  const separateWarning=nextHint.tone==="warning"&&!studyAlert;
   const objective=(<div className="aurelia-objective flex shrink-0 items-center gap-2 border-b border-line bg-paper px-3 py-1.5 text-xs" data-tone={nextHint.tone}>
         {tab==="map"&&campaignControl}
         <ObjectiveProgress mask={introMask} step={nextHint.step??0} visible={!waiting&&!game.guideHidden&&!game.firstImprovement}/>
@@ -927,7 +931,7 @@ export function AureliaGame() {
       <CampusDistress game={game} guide={guideControl} apply={apply} onMenu={returnToMenu}
         finance={()=>{setPlaying(false);setTab("world");}}
         onNew={()=>{setSessionSlot(null);resetUiSelection();openNewGameSetup();}}/>
-      {placement&&tab==="map"?<div className="build-tip">{showExample?"Esempio · Arredi esclusi":"Solo struttura"} · Tocca per posizionare</div>:(game.cash>=0||!!waiting&&nextHint.tab==="research")&&!game.distress?.bankrupt&&(tab==="map"||nextHint.tone==="warning")?objective:null}
+      {placement&&tab==="map"?<div className="build-tip">{showExample?"Esempio · Arredi esclusi":"Solo struttura"} · Tocca per posizionare</div>:(game.cash>=0||studyAlert)&&!game.distress?.bankrupt&&(tab==="map"||separateWarning)?objective:null}
       {power&&power.off.length>0&&<button type="button" className="aurelia-warning network-alert" data-testid="outage-alert"
         aria-haspopup="dialog" onClick={()=>setDirectory("power")}>
         <AtelierIcon name="utilities"/><strong>{power.off.length} {power.off.length===1?"utenza spenta":"utenze spente"}</strong>
@@ -1065,7 +1069,7 @@ export function AureliaGame() {
           </div>
         ) : (
           <MapChoiceVisibility.Provider value={setMapChoicesOpen}>
-          <AtelierWorkspace key={tab} id={tab} objective={nextHint.tone==="warning"?null:objective} onBack={()=>setTab("map")}>
+          <AtelierWorkspace key={tab} id={tab} objective={separateWarning?null:objective} onBack={()=>setTab("map")}>
             {tab === "deals" ? <Deals key={boardVisit} entry={orderEntry} onFinance={()=>setTab("world")} onResolve={(job,id)=>{
               setReturnOrder({roomId:id,id:job.id,client:job.client});
               openFromWorkspace(id);
