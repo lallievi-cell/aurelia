@@ -18,13 +18,13 @@ const lessons=[
 function Illustration({step,hint}:{step:number;hint:CampusHint}){
  const [image,setImage]=useState<string>();
  useEffect(()=>{
-   let active=true;
+   const request=new AbortController();
    const room=step===1?"pilot":step===4?"qc":null;
    const gear=step===2?"reattore":step===5?"bilancia":step===8?"filtro-pilota":null;
    if(room||gear)void import("@/tycoon/art/catalogPreviews")
-     .then(art=>room?art.roomCatalogPreview(roomDef(room)):art.catalogPreview(gear!))
-     .then(url=>{if(active)setImage(url);}).catch(()=>{/* Keep the illustrated badge. */});
-   return ()=>{active=false;};
+     .then(art=>room?art.roomCatalogPreview(roomDef(room),true,{},request.signal):art.catalogPreview(gear!,1,undefined,request.signal))
+     .then(url=>{if(!request.signal.aborted)setImage(url);}).catch(()=>{/* Keep the illustrated badge. */});
+   return ()=>{request.abort();};
  },[step]);
  const badge=step===3||step===5?"staff":step===6||step===7?"contracts":step===8?"tech":
    hint.tab==="world"?"finance":hint.tab==="tech"?"tech":hint.tab==="deals"?"contracts":"campus";

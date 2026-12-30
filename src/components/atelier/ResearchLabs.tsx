@@ -53,8 +53,8 @@ export function ResearchArtwork({
   modality?: Modality;
   glyph: Parameters<typeof AtelierIcon>[0]["name"];
 }) {
-  const load = useCallback((art: StudyArt) =>
-    stage ? art.researchStationPortrait(stage) : art.researchProgramPortrait(code ?? "", modality ?? "chimica"),
+  const load = useCallback((art: StudyArt, signal: AbortSignal) =>
+    stage ? art.researchStationPortrait(stage, signal) : art.researchProgramPortrait(code ?? "", modality ?? "chimica", signal),
     [stage, code, modality]);
   const { host, src, state, fail } = useStudyPortrait(load);
   return (
@@ -78,15 +78,15 @@ function DiscoveryLabScene({ game, roomId, benchLevel }: { game: Game; roomId?: 
   const door = room && !benchLevel ? roomDecorLayout(game, room).options.door : undefined;
   const side = door?.side, offset = door?.offset;
   const width = room?.w, depth = room?.h, level = room?.level;
-  const load = useCallback((art: StudyArt) => {
-    if (benchLevel) return art.catalogPreview("banco", benchLevel);
+  const load = useCallback((art: StudyArt, signal: AbortSignal) => {
+    if (benchLevel) return art.catalogPreview("banco", benchLevel, undefined, signal);
     const def = roomDef("discovery");
-    if (!width || !depth) return art.roomCatalogPreview(def);
+    if (!width || !depth) return art.roomCatalogPreview(def, true, {}, signal);
     // An existing lab without a bench must not borrow the shop's furnished sample.
     return art.roomCatalogPreview({ ...def, w: width, h: depth }, false, {
       level,
       door: side && offset !== undefined ? { side, offset } : null,
-    });
+    }, signal);
   }, [benchLevel, width, depth, level, side, offset]);
   const { host, src, state, fail } = useStudyPortrait(load);
   return (

@@ -25,11 +25,11 @@ export function PersonnelPortrait({member,game,attireOverride}:{member:Pick<Game
  const identity=staffIdentity(member.id,member.name);
  const key=JSON.stringify([member.id,member.role,attire,identity,badge]);
  useEffect(()=>{
-  let alive=true,started=false;
-  const load=()=>{if(started||!alive)return;started=true;import("@/tycoon/art/catalogPreviews").then(m=>m.staffPortrait(member.id,member.role,attire,member.name,badge)).then(src=>{if(alive&&src)setImage({key,src});}).catch(()=>{});};
+  const request=new AbortController();let started=false;
+  const load=()=>{if(started||request.signal.aborted)return;started=true;import("@/tycoon/art/catalogPreviews").then(m=>m.staffPortrait(member.id,member.role,attire,member.name,badge,request.signal)).then(src=>{if(!request.signal.aborted&&src)setImage({key,src});}).catch(()=>{});};
   const observer=typeof IntersectionObserver!=="undefined"&&host.current?new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer?.disconnect();load();}},{root:host.current.closest(".aurelia-personnel-gallery"),rootMargin:"24px"}):null;
   if(observer&&host.current)observer.observe(host.current);else load();
-  return()=>{alive=false;observer?.disconnect();};
+  return()=>{request.abort();observer?.disconnect();};
  },[key]);
  const ready=image?.key===key;
  return <span ref={host} className="aurelia-personnel-emblem" style={{background:ROLE_INK[member.role]}} data-testid={"personnel-portrait-"+member.id} data-art-state={ready?"ready":"fallback"} data-attire={attire} data-staff-identity={JSON.stringify(identity)} aria-hidden="true">{ready?<img src={image.src} alt="" width={192} height={192} draggable={false}/>:<><AtelierIcon name="staff"/><b>{mono(member.name)}</b></>}</span>;

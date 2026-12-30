@@ -40,23 +40,23 @@ function RoomImage({def,furnished=true,size,initialView}:ThumbnailProps & {initi
  const [src,setSrc]=useState<string|undefined>();
  const [state,setState]=useState<"loading"|"ready"|"unavailable">("loading");
  useEffect(()=>{
-  let active=true,started=false;
+  const request=new AbortController();let started=false;
   setSrc(undefined);setState("loading");
   const load=()=>{
-   if(!active||started)return;started=true;
+   if(request.signal.aborted||started)return;started=true;
    const resized=def.w!==w||def.h!==h;
    const preview=resized?{...def,w,h}:def;
    const exampleSize=resized&&furnished?{w:def.w,h:def.h}:undefined;
-   import("@/tycoon/art/catalogPreviews").then(m=>m.roomCatalogPreview(preview,furnished,owned??{exampleSize})).then(image=>{
-    if(active){setSrc(image);setState(image?"ready":"unavailable");}
-   }).catch(()=>{if(active)setState("unavailable");});
+   import("@/tycoon/art/catalogPreviews").then(m=>m.roomCatalogPreview(preview,furnished,owned??{exampleSize},request.signal)).then(image=>{
+    if(!request.signal.aborted){setSrc(image);setState(image?"ready":"unavailable");}
+   }).catch(()=>{if(!request.signal.aborted)setState("unavailable");});
   };
   let observer:IntersectionObserver|undefined;
   if(host.current&&typeof IntersectionObserver!=="undefined"){
    observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer?.disconnect();load();}},{rootMargin:"48px"});
    observer.observe(host.current);
   }else load();
-  return()=>{active=false;observer?.disconnect();};
+  return()=>{request.abort();observer?.disconnect();};
  },[def,furnished,w,h,owned]);
  const description=owned?"livello "+level+" · "+(count===1?"1 strumento":count+" strumenti"):
    furnished?"esempio con "+ROOM_EXAMPLES[def.type].map(id=>gearDef(id).name).join(", "):"struttura vuota";

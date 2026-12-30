@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { indexScenicFaces } from "./scenicFaces.ts";
 
 type Point = [number, number, number];
 const { PI, sin, cos } = Math;
@@ -225,6 +226,7 @@ export function createBelvedere(w: number, d: number): THREE.Group {
     geo.setAttribute("position",new THREE.Float32BufferAttribute(xyz,3));
     geo.setAttribute("color",new THREE.Float32BufferAttribute(rgb,contacts?4:3));
     if (!contacts) geo.computeVertexNormals();
+    indexScenicFaces(geo);
     const material = contacts
       ? new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,toneMapped:false})
       : new THREE.MeshStandardMaterial({vertexColors:true,roughness:.78});

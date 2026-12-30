@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { StaffMarkers } from "./staffMarkers.ts";
 import { trackShoes } from "./shoeContacts.ts";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { gesturePerformance,glance,checkCuff } from "./staffGestures.ts";
@@ -57,7 +58,7 @@ type Instance = {
   key: string;
   root: THREE.Group;
   clone: THREE.Group;
-  marker: THREE.Mesh;
+  marker: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   eyesBone: THREE.Object3D | null;
   gaze?: THREE.Bone;
   tails?: [THREE.Bone, THREE.Bone];
@@ -238,6 +239,7 @@ export class StaffGlbLayer {
   private template: LoadedTemplate | null = null;
   private loading: Promise<boolean> | null = null;
   private disposed = false;
+  private readonly markers?: StaffMarkers;
   private readonly seatItems = new SeatItems();
   private instances = new Map<string, Instance>();
   private readonly clip = new THREE.Matrix4();
@@ -248,7 +250,8 @@ export class StaffGlbLayer {
   private posed = 0;
   private posedTriangles = 0;
 
-  constructor(parent: THREE.Object3D) {
+  constructor(parent: THREE.Object3D, markerParent?: THREE.Object3D) {
+    if (markerParent) this.markers = new StaffMarkers(markerParent, MARKER_GEO);
     this.parent = parent;
     this.parent.visible = false;
   }
@@ -320,6 +323,8 @@ export class StaffGlbLayer {
       color: palette[8]!,
       toneMapped: false,
     });
+    // Three raycasts the individual proxy even with its material hidden.
+    markerMat.visible = !this.markers;
     const marker = new THREE.Mesh(MARKER_GEO, markerMat);
     marker.position.y = MARKER_HEIGHT;
     marker.scale.setScalar(0.78);
@@ -641,6 +646,7 @@ export class StaffGlbLayer {
     for (const id of this.instances.keys()) {
       if (!alive.has(id)) this.removeInstance(id);
     }
+    this.markers?.update(this.instances, this.parent);
     return restored;
   }
 
@@ -655,6 +661,13 @@ export class StaffGlbLayer {
    * stats() still reports all allocated meshes, independent of the camera. */
   frameStats() {
     return { posed: this.posed, culled: this.instances.size - this.posed, posedTriangles: this.posedTriangles };
+  }
+
+  /** Tap tolerance must be centred on the rendered diamond, including seated poses. */
+  markerPosition(id: string) {
+    const inst = this.instances.get(id);
+    return inst?.root.parent && inst.marker.visible
+      ? inst.marker.getWorldPosition(new THREE.Vector3()) : undefined;
   }
 
   pick(raycaster: THREE.Raycaster, maxDistance = Infinity): string | null {
@@ -686,7 +699,9 @@ export class StaffGlbLayer {
   }
 
   dispose() {
+    if (this.disposed) return;
     this.disposed = true;
+    this.markers?.dispose();
     this.seatItems.dispose();
     for (const id of this.instances.keys()) this.removeInstance(id);
     this.instances.clear();

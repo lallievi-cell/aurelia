@@ -205,4 +205,4 @@ Il [confronto in partita e le prove](implementation/G2.8.md) coprono la classica
 ## Lavori successivi
 
 1. **WG9, prova fisica aperta**. Misurare su dispositivo fisico la fluidità a regime, i consumi e la risposta ai gesti durante la costruzione, passando dalla panoramica ai reparti popolati. Confrontare i profili con attenzione al costo per pixel dell'acqua. Chiudere anche le prove fisiche UI7.
-2. **G2.12**. Dopo [G2.11](implementation/G2.11.md) misurare anche il costo di apertura dell’elenco delle stanze e dei cataloghi, al primo accesso e con anteprime già generate. Verificare memoria, riuso delle miniature, rilascio del contesto WebGL e ripresa del campus dopo passaggi ripetuti fra mappa, negozio e ricerca.
+2. **[G2.12](implementation/G2.12.md), collaudo fisico da completare.** Il confronto sulle [106 viste](art/g212/G2.12-misure.csv) include la panoramica a −45°. In Chromium verificati primo accesso, riapertura, rilascio del contesto delle anteprime e ripresa del campus. Ripetere su desktop e telefono fisici a parità di partita, zoom e profilo, con sessione estesa e confronto fra avvio e regime. Il misuratore si attiva con ?prestazioni=1.

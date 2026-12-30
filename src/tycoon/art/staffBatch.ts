@@ -51,6 +51,11 @@ export class StaffBatch {
   return true;
  }
  setRigs(rigs:readonly StaffRig[]){
+  // When the GLB is live a new tick can still pass the same procedural rigs.
+  // Only a changed roster or wardrobe requires regrouping the hidden meshes.
+  if(!this.parent.visible&&this.sources.length===rigs.length&&this.sources.every((root,i)=>root===rigs[i]!.root)){
+   this.dirty=true;return;
+  }
   const grouped=new Map<string,THREE.Mesh[]>();
   this.sourceParts=0;this.sources=rigs.map(r=>r.root);
   for(const rig of rigs)rig.root.traverse(o=>{
@@ -83,6 +88,7 @@ export class StaffBatch {
  }
  update(animated=false){
   this.matrixWrites=0;this.matrixChecks=0;this.uploadedBuckets=0;
+  if(!this.parent.visible){this.dirty=true;return;}
   if(!animated&&!this.dirty)return;
   // Source transforms stay authoritative, including the hidden mesh's joint chain.
   for(const source of this.sources)source.updateWorldMatrix(true,true);
@@ -101,6 +107,8 @@ export class StaffBatch {
  }
  /** Resolve actual rendered instance hits back to the authoritative employee ID. */
  pick(raycaster:THREE.Raycaster,maxDistance=Infinity){
+  // Once the skin is active, fallback instances are stale and must not intercept taps.
+  if(!this.parent.visible)return null;
   const active=[...this.buckets.values()].filter(b=>b.mesh.count>0);
   for(const b of active)b.mesh.computeBoundingSphere();
   const hits=raycaster.intersectObjects(active.map(b=>b.mesh),false);
