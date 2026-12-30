@@ -55,8 +55,24 @@ function wallNormals(source:number[]){
   const packed=new Int16Array(source.length);
   for(let i=0;i<source.length;i+=3){
     const x=Math.round(source[i]!*32767),y=Math.round(source[i+1]!*32767),z=Math.round(source[i+2]!*32767);
-    if(Math.abs(x*x+y*y+z*z-32767**2)>1.95e-5*32767**2)return new THREE.Float32BufferAttribute(source,3);
+    const residual=x*x+y*y+z*z-32767**2;
+    const tolerance=1.95e-5*32767**2;
     packed[i]=x;packed[i+1]=y;packed[i+2]=z;
+    if(Math.abs(residual)>tolerance){
+      // A compressed bevel can land halfway between two quantisation steps.
+      // Try its next closest unit vector before promoting the entire panel.
+      let best=Math.abs(residual),axis=-1,adjustment=0;
+      for(let j=i;j<i+3;j++){
+        const component=packed[j]!;
+        if(!component)continue;
+        const delta=-Math.sign(residual)*Math.sign(component);
+        if(Math.abs(component+delta)>32767)continue;
+        const error=Math.abs(residual+2*delta*component+1);
+        if(error<best){best=error;axis=j;adjustment=delta;}
+      }
+      if(axis===-1||best>tolerance)return new THREE.Float32BufferAttribute(source,3);
+      packed[axis]+=adjustment;
+    }
   }
   return new THREE.BufferAttribute(packed,3,true);
 }
@@ -178,7 +194,20 @@ export function wallBuilder() {
     }
   }
 
-  function flush() {
+  // Flat enamel on the top of a sill or cornice. Offsetting the two edges
+  // along X gives a slanted tab with no back faces inside the moulding.
+  function topInlay(parent:THREE.Group,x:number,y:number,z:number,w:number,d:number,skew:number,finish:Finish){
+    const b=bucketFor(parent,finish.roughness),start=b.positions.length/3;
+    const {r,g,b:blue}=finish.color,ao=panelLight(y);
+    for(const side of [-1,1])for(const end of [-1,1]){
+      b.positions.push(x+(end*w+side*skew)/2,y,z+side*d/2);
+      b.normals.push(0,1,0);
+      b.colors.push(ao*r,ao*g,ao*blue);
+    }
+    b.indices.push(start,start+2,start+1,start+2,start+3,start+1);
+  }
+
+  function flush(shell?:{inside:number;halfDepth:number}) {
     for (const [parent, groups] of pending) {
       for (const [roughness, data] of groups) {
         let mat = materials.get(roughness);
@@ -186,6 +215,25 @@ export function wallBuilder() {
           const metalness = roughness <= .25 ? .08 : roughness <= .62 ? .10 : 0;
           mat = new THREE.MeshStandardMaterial({ roughness, metalness, vertexColors: true });
           materials.set(roughness, mat);
+        }
+        // Neighbours share a property line. The outer halves of the ribs,
+        // jambs and reliefs reached up to .198 past the centre of a .16 wall.
+        // Map depth smoothly into its own half, retaining the order of every
+        // glass and enamel layer. Flat clipping would cause flickering faces.
+        // Interior faces stay exactly where the decor planner expects them.
+        if(shell){
+          const limit=shell.halfDepth-.001;
+          const p=data.positions,n=data.normals;
+          for(let i=2;i<p.length;i+=3)if(shell.inside*p[i]!<0){
+            const scale=1/Math.sqrt(1+(p[i]!/limit)**2);
+            p[i]*=scale;
+            if(n[i]!==0&&Math.abs(n[i]!)!==1){
+              // Inverse derivative of the depth mapping on bevel normals.
+              n[i]/=scale**3;
+              const len=Math.hypot(n[i-2]!,n[i-1]!,n[i]!);
+              n[i-2]/=len;n[i-1]/=len;n[i]/=len;
+            }
+          }
         }
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute("position", new THREE.Float32BufferAttribute(data.positions, 3));
@@ -205,5 +253,5 @@ export function wallBuilder() {
     }
     pending.clear();
   }
-  return { box, insert, rail, endInlay, inlay, flush };
+  return { box, insert, rail, endInlay, inlay, topInlay, flush };
 }

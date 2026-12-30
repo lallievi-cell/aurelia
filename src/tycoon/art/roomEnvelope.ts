@@ -169,7 +169,8 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
   const base=signature?.kick??(cold?ice.seal:wallFinish(depot?"#506A81":plant?"#426985":qc?"#527CAE":profile?.base??"#9DAEA5"));
   const trim=wallFinish(depot?"#E77A2D":lab?"#288876":plant?"#32748D":o.accent),frame=wallFinish(profile?.frame??"#526966",.48),glass=wallFinish(profile?.glass??"#84C5CE",.14),inner=wallFinish("#C3D7CD"),status=wallFinish(o.online?"#399278":"#B34B43");
   const level=o.level??1;
-  const front=facade(kit,{ink:petrol,trim,stone:panel,gold:brass,light,status,family:profile?.family});
+  const edge=wing?.edge??(cold?ice.edge:base);
+  const front=facade(kit,{ink:petrol,trim,stone:panel,gold:brass,light,status,edge,family:profile?.family});
   let detailGeo:THREE.BoxGeometry|undefined,detailMat:THREE.MeshStandardMaterial|undefined;
   let detailCount=0;
   const walls:{side:RoomSide;low:THREE.Group;high:THREE.Group;cut?:boolean;near?:boolean;blocked?:boolean}[]=[];
@@ -355,6 +356,18 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
           if(bw>=1.15){
             for(const k of [-1,0,1])box(high,.14,.037,.023,bx+k*.216,.534,inside*.111,brass,0);
           }
+        }else if((pilot||qc||office)&&window&&!shield){
+          // Use the existing instanced pieces as real sill brackets, instead
+          // of hiding generic details behind the enamel rail. Stay within the
+          // glazing footprint, clear of the picture and clock piers.
+          const w=glazedWidth(bw);
+          const shelf=office?.6:pilot?.628:.619;
+          details.push({center:bx,inside,x:0,y:H-.105,w:bw-.15,h:.045,d:.018,color:frame.color});
+          details.push({center:bx,inside,x:0,y:shelf,w,h:.04,d:.044,color:office?walnut.color:edge.color});
+          for(const k of [-1,1]){
+            details.push({center:bx,inside,x:k*(w/2-.064),y:shelf-.015,w:.104,h:.064,d:.046,color:office?brass.color:petrol.color});
+          }
+          if(qc)details.push({center:bx,inside,x:0,y:.646,w:w*.43,h:.016,d:.044,color:light.color});
         }else if(profile&&!shield&&!plant&&!lab&&!depot)details.push(...characterDetails(profile,bw,H,window,o.accent).map(p=>({...p,center:bx,inside})));
         if(shield){
           const shieldWidth=glazedWidth(bw);
@@ -421,7 +434,7 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
           for(const k of [-1,0,1])box(high,.065,.044,.014,bx+k*.105,.596,inside*.137,brass,0);
         }else if(window&&pilot){
           // The aperture fits inside the bevel. Leave both glass faces exposed.
-          const pane=bw*.76,flank=(bw-pane*.914)/2;
+          const pane=glazedWidth(bw)/.914,flank=(bw-pane*.914)/2;
           box(high,bw,.68-baseH,T,bx,(.68+baseH)/2,0,panel,0);
           box(high,bw,H-1.292,T,bx,(H+1.292)/2,0,panel,0);
           for(const k of [-1,1])box(high,flank,.612,T,bx+k*(bw-flank)/2,.986,0,panel,0);
@@ -508,7 +521,7 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
       const batch=createCharacterBatch(details,detailGeo,detailMat);
       if(batch){high.add(batch);detailCount+=details.length;}
     }
-    flush();
+    flush({inside,halfDepth:T/2});
     walls.push({side,low,high});
   }
   function setViewAngle(angle:number,people:readonly THREE.Vector3[]=[],floor?:FloorSight){
