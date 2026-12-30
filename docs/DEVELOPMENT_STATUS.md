@@ -1,3 +1,14 @@
+## 2026-12-30 — G2.2 · Movimento e stato dei due rami
+
+Base [ffc8125](https://github.com/lallievi-cell/aurelia/commit/ffc8125c5697c63ab0278f9e34de226665f076ca). Storico e passaggi fra chat in ordine di integrazione.
+
+- **M6.0** · [#304](https://github.com/lallievi-cell/aurelia/pull/304) integrata e [pubblicata](https://github.com/lallievi-cell/aurelia/actions/runs/52786199746). [Tre scenari, record e Sandbox](implementation/M6.0.md).
+- **G2.1** · [#307](https://github.com/lallievi-cell/aurelia/pull/307) integrata in [731128c](https://github.com/lallievi-cell/aurelia/commit/731128c520d64f158217ad3f4e695c4b1eb57bbe) dopo il superamento dei quattro controlli. [Pages G2.1](https://github.com/lallievi-cell/aurelia/actions/runs/52792608397).
+- **UX8.0** · [#308](https://github.com/lallievi-cell/aurelia/pull/308) integrata. [Audit](implementation/UX8.0.md) e [Pages cumulativo](https://github.com/lallievi-cell/aurelia/actions/runs/52794186566). Prima di UX8.1 la [PR gameplay R1 #309](https://github.com/lallievi-cell/aurelia/pull/309) affronta il blocco della ricerca. Verificarne integrazione e pubblicazione sul commit corrispondente.
+- **G2.2** · Ramo art/g2-2-movimento. [Risultati e riproduzione](implementation/G2.2.md) · [Confronto](art/g22/passo.webp) · [Curva](art/g22/curva.webp) · [Campus](art/g22/campus.webp). Movimento del GLB e del modello semplificato, sguardo ed espressione. Cambiano staffGlb, staffFace e staffRig, si aggiungono staffStride e staffTravel. Prove WG9 e G2.2 nel controllo Starter Art. Nessun nuovo asset in gioco o cambio di salvataggio.
+- **Verifiche locali** · Sonda G2.0 su 12 corporature, transizioni, movimento ridotto, ripresa, prove del modello semplificato, contatti G2.1, ingombri, TypeScript, lint e build Pages. Sul rettilineo a 1× e 2× deriva inferiore al 5% negli intervalli misurati. A 4× rimane fra il 43 e il 53%. Da verificare su telefono fisico.
+- **Passaggio** · Dei sette file condivisi la grafica usa solo questo registro. Nessun file in comune con #309 al controllo. Verificare nuovamente rami, controlli e deploy prima del merge successivo. [G2.3](ROADMAP_GRAFICA.md) riparte dall'architettura delle stanze e dalle anteprime della prima consegna. Aggiornare le quantità dopo le modifiche di catalogo.
+
 ## 2026-12-30 — G2.1 · Personaggi, abiti e ritratti
 
 Base [a26b67a](https://github.com/lallievi-cell/aurelia/commit/a26b67a973d41e09fc95e67e0501569ea8d273be) dopo il merge di [G2.0 #306](https://github.com/lallievi-cell/aurelia/pull/306) con [Engine superato](https://github.com/lallievi-cell/aurelia/actions/runs/52769353235). [Pages di G2.0](https://github.com/lallievi-cell/aurelia/actions/runs/52780799460) in esecuzione alla preparazione della PR. Ultimo deploy verificato [739fcab, stemma #305](https://github.com/lallievi-cell/aurelia/actions/runs/52774923702).

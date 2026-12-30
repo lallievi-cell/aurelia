@@ -327,8 +327,12 @@ test("WG9 · accelerated transfers cannot alias into a frozen or backward stride
   frame([a], 0);
   const mesh = skins()[0];
   const leg = mesh.skeleton.getBoneByName("ThighL");
+  const hips = mesh.skeleton.getBoneByName("Hips");
   const walk = template.clips.get("Walk");
-  const track = walk.tracks.find((track) => track.name === "ThighL.quaternion").createInterpolant();
+  // G2.2 solves the thigh for a shorter ground contact. Verify the exact
+  // authored phase on the pelvis, then check the rendered leg also advances.
+  const track = walk.tracks.find((track) => track.name === "Hips.quaternion").createInterpolant();
+  const previous = leg.quaternion.clone();
   let time = 0;
   for (const speed of [1, 2, 4]) {
     const dt = 1 / 24;
@@ -336,7 +340,9 @@ test("WG9 · accelerated transfers cannot alias into a frozen or backward stride
     frame([a], dt, false, Math.min(2, speed));
     time += 2.15 * dt * Math.min(2, speed);
     const target = new Quaternion().fromArray(track.evaluate(walk.duration * time)).normalize();
-    assert.ok(leg.quaternion.angleTo(target) < .002);
+    assert.ok(hips.quaternion.angleTo(target) < .002);
+    assert.ok(leg.quaternion.angleTo(previous) > .02, "frozen thigh");
+    previous.copy(leg.quaternion);
     assert.ok(Math.abs(mesh.getWorldPosition(new Vector3()).z - a.group.position.z) < .001);
   }
 });
