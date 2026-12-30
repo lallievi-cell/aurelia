@@ -24,6 +24,8 @@ import { batchEquipment, type EquipmentBatchStats } from "@/tycoon/art/equipment
 import { StaffBatch } from "@/tycoon/art/staffBatch";
 import { StaffGlbLayer } from "@/tycoon/art/staffGlb";
 import { staffDetail } from "@/tycoon/art/staffDetail";
+import { planInterviewRoute } from "@/tycoon/art/interviewRoute";
+import { createInterviewSeat } from "@/tycoon/art/interviewSeat";
 import { planGuestRoute } from "@/tycoon/art/guestRoute";
 import { GuestVisit } from "@/tycoon/art/guestVisit";
 import { poseServiceGesture } from "@/tycoon/art/staffServiceGesture";
@@ -2593,11 +2595,13 @@ export class ThreeCampus {
     const nav=campusNavigation(game),reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     for(const room of game.rooms){
       const delivery=room.type==="warehouse"&&room.receipt?.week===game.week;
-      const candidate=room.type==="hr"&&room.interviewWeek===game.week?game.candidates.find(c=>c.shortlist):undefined;
+      const candidates=room.type==="hr"&&room.interviewWeek===game.week?game.candidates.filter(c=>c.shortlist).slice(0,2):[];
+      const first=previous.find(v=>v.roomId===room.id&&v.place==="first");
+      if(first&&candidates[1]?.id===first.rig.root.userData.interview)candidates.reverse();
       const client=room.type==="meeting"&&game.partnership?.status==="active"&&game.partnership.roomId===room.id?game.partnership:null;
-      if(!delivery&&!candidate&&!client)continue;
+      if(!delivery&&!candidates.length&&!client)continue;
       if(!delivery&&!roomActivity(game,room)?.crewWorking)continue;
-      const station=delivery?"accettazione":candidate?"colloqui":"tavolo-negoziale";
+      const station=delivery?"accettazione":candidates.length?"colloqui":"tavolo-negoziale";
       const slot=room.slots.findIndex(s=>s.item?.defId===station);
       const desk=this.stationModels.get(room.id+":"+slot),door=nav.doors.get(room.id);
       if(!desk||desk.userData.unavailable||!door)continue;
@@ -2609,18 +2613,43 @@ export class ThreeCampus {
       const floor=planGuestRoute(station,desk,this.staffWorld(door.inside),this.roomStaffBounds(room),
         this.staffObstacles.get(room.id)??[],occupied,door.side);
       if(!floor)continue;
-      const actor=candidate?createOfficeGuest(desk,"interview",candidate.role,candidate.id,candidate.name,candidate.id+"/"+game.week)
-        :client?createOfficeGuest(desk,"meeting","commercial",client.clientId,client.clientName,client.id)
-        :receiptVisitor(room,game.week,desk);
-      if(!actor)continue;
-      const old=previous.find(g=>g.roomId===room.id&&g.key===actor.key);
-      const guest=new GuestVisit(room.id,slot,actor,desk,floor,street,this.occupiedCrossings(),reduced||!this.playbackRate,old);
-      if(candidate)guest.rig.root.userData.interview=candidate.id;
-      if(client)guest.rig.root.userData.partner=client.id;
-      guest.update(0,1000*STEPS_PER_WEEK/weekDurationMs(1),reduced,this.guestHost(guest),()=>this.occupiedCrossings());
-      (delivery?this.couriers:this.visitors).push(guest);
-      this.propsGroup.add(guest.group);
+      // Build both reservations before sampling either actor. The shortlist
+      // is authoritative, so hiring either person immediately frees their place.
+      const visits:GuestVisit[]=[];
+      for(const [index,candidate] of (candidates.length?candidates:[undefined]).entries()){
+        const actor=candidate?createOfficeGuest(desk,"interview",candidate.role,candidate.id,candidate.name,candidate.id+"/"+game.week)
+          :client?createOfficeGuest(desk,"meeting","commercial",client.clientId,client.clientName,client.id)
+          :receiptVisitor(room,game.week,desk);
+        if(!actor)continue;
+        const old=previous.find(g=>g.roomId===room.id&&g.key===actor.key);
+        // Keep a surviving person's turn, including a sit or rise in
+        // progress when the player hires the other candidate.
+        const place=candidates.length===2?(index?"second":"first"):old?.place;
+        const waiting=place==="second"?planInterviewRoute(floor,desk,this.roomStaffBounds(room),
+          this.staffObstacles.get(room.id)??[],occupied,door.side)??undefined:undefined;
+        if(waiting?.chair){
+          const seat=createInterviewSeat(waiting.chair,waiting.angle);
+          this.propsGroup.add(seat);
+          this.rememberStaffObstacle(room,[seat]);
+        }
+        // In a packed office the next guest joins at the door once
+        // the first has left. Never put a waiting seat in the aisle.
+        const entry=place==="second"&&!waiting?street.slice(-1):street;
+        const guest=new GuestVisit(room.id,slot,actor,desk,waiting??floor,entry,this.occupiedCrossings(),
+          reduced||!this.playbackRate,old,place,waiting);
+        if(candidate)guest.rig.root.userData.interview=candidate.id;
+        if(client)guest.rig.root.userData.partner=client.id;
+        visits.push(guest);
+        (delivery?this.couriers:this.visitors).push(guest);
+        this.propsGroup.add(guest.group);
+      }
+      for(const guest of visits)this.advanceGuest(guest,0,reduced);
     }
+  }
+
+  private advanceGuest(guest:GuestVisit,seconds:number,reduced:boolean){
+    const peer=guest.place?this.visitors.find(v=>v!==guest&&v.roomId===guest.roomId):undefined;
+    guest.update(seconds,1000*STEPS_PER_WEEK/weekDurationMs(1),reduced,this.guestHost(guest),()=>this.occupiedCrossings(),peer);
   }
 
   private syncStaffAgents(game:Game,topologyChanged:boolean){
@@ -3708,9 +3737,9 @@ export class ThreeCampus {
         walk(movement.length(),time);
       }else{
         const station=this.staffStances.get(agent.id)?.station;
-        const visitor=!reduced&&station&&this.visitors.length?this.visitors.find(v=>v.roomId===row.roomId&&v.slot===row.stationIndex):undefined;
+        const visitor=!reduced&&station&&this.visitors.length?this.visitors.find(v=>v.roomId===row.roomId&&v.slot===row.stationIndex&&v.atDesk):undefined;
         if(station&&Math.hypot(agent.currentPos.x-this.staffStation(row).x,agent.currentPos.z-this.staffStation(row).z)<.04){
-          const face=visitor&&(visitor.phase==="wait"||visitor.phase==="approach")?visitor.group.position:null;
+          const face=visitor?.turning?visitor.group.position:null;
           const x=face?.x??(station.minX+station.maxX)/2,z=face?.z??(station.minZ+station.maxZ)/2;
           agent.group.rotation.y=turnStaff(agent.group.rotation.y,Math.atan2(x-agent.currentPos.x,z-agent.currentPos.z),realDelta,reduced);
         }
@@ -3848,10 +3877,8 @@ export class ThreeCampus {
       }
     }
     if(this.visitors.length||this.couriers.length){
-      const steps=1000*STEPS_PER_WEEK/weekDurationMs(1);
-      const traffic=()=>this.occupiedCrossings();
       for(const list of [this.visitors,this.couriers])for(const guest of list){
-        guest.update(realDelta*this.staffSpeed,steps,reduced,this.guestHost(guest),traffic);
+        this.advanceGuest(guest,realDelta*this.staffSpeed,reduced);
       }
     }
     if(wardrobeChanged)this.staffBatch.setRigs(this.staffAgents.map(a=>a.rig));

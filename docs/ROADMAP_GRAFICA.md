@@ -4,7 +4,7 @@
 
 **Decisione di Luca.** Riprendere la Cella frigo dopo WG9. Subito dopo la cella viene la revisione del personale **B1-P**, prima di Quarantena e Spedizioni. Dopo la prima revisione, Luca ha approvato **B1-P2** per distinguere meglio i dipendenti a colpo d’occhio, prima di B2. La revisione **B1-P3** approfondisce espressività e contatto delle mani. Le due foto del 29 dicembre restano il riferimento per i difetti da correggere. Per il lavoro sugli esterni vedere anche la [roadmap del mondo](ROADMAP_MONDO.md). Le attività [UI](ROADMAP_INTERFACCIA.md) e i test su telefono rimangono tracciati separatamente. Per versione giocabile, prove e prossimo intervento consultare lo [stato di sviluppo](DEVELOPMENT_STATUS.md).
 
-**Avanzamento B17 · 30 dicembre 2026.** [B17](#b17--accoglienza-e-consegne) segue l’arrivo di candidati, clienti e corrieri in tre reparti. [B16](#b16--incroci-e-precedenze) migliora l'incrocio tra colleghi, i tempi di passaggio alle porte e gli arrivi in gruppo. [B15](#b15--personalità-e-vita-di-reparto) aggiunge scelte legate a energia e compagnia, uso degli arredi nelle visite libere, conversazioni a tre e scambi al banco. Il catalogo conta 99 tipi di attrezzatura e 54 decorazioni con componenti Blender. B14 migliora illuminazione, visibilità degli oggetti e costo di rendering sulla mappa. Resta da verificare la fluidità su telefono fisico. [Confronti B14](#b14--luce-e-leggibilità-del-campus) · [Interazioni B13.2](#b132--colleghi-attese-e-comandi-di-reparto) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
+**Avanzamento B18 · 30 dicembre 2026.** [B18](#b18--il-turno-di-colloquio) alterna i due candidati della rosa e aggiunge l'attesa in Ufficio personale. [B17](#b17--accoglienza-e-consegne) segue l’arrivo di candidati, clienti e corrieri in tre reparti. [B16](#b16--incroci-e-precedenze) migliora l'incrocio tra colleghi, i tempi di passaggio alle porte e gli arrivi in gruppo. [B15](#b15--personalità-e-vita-di-reparto) aggiunge scelte legate a energia e compagnia, uso degli arredi nelle visite libere, conversazioni a tre e scambi al banco. Il catalogo conta 99 tipi di attrezzatura e 54 decorazioni con componenti Blender. B14 migliora illuminazione, visibilità degli oggetti e costo di rendering sulla mappa. Resta da verificare la fluidità su telefono fisico. [Confronti B14](#b14--luce-e-leggibilità-del-campus) · [Interazioni B13.2](#b132--colleghi-attese-e-comandi-di-reparto) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
 
 **Verifica a ogni tappa.** Oltre ai modelli, rivedere la stanza vuota e arredata. Confrontare mappa, negozio, collocamento, scheda dello strumento installato a ogni livello, ricerca, nodo e scheda dell’albero con i singoli sblocchi. Verificare anche la variante selezionata e i cambi di livello senza chiudere la scheda. Per il QC confrontare i sette PNG del negozio con i modelli correnti e rigenerarli con `scripts/qc-catalog.mjs` quando cambia la resa.
 
@@ -46,6 +46,7 @@ A parte vanno contati gli arredi fissi personalizzati delle sei stanze già trat
 | B15 | Personalità e vita di reparto | Usare sedute e finestre reali, reagire ai colleghi e distinguere i tempi di attesa da quelli di lavoro. |
 | B16 | Incroci e precedenze | Tenere la destra nei corridoi, dare spazio a chi esce, lasciare libero l'ingresso e salutarsi di passaggio. |
 | B17 | Accoglienza e consegne | Seguire le visite dal corridoio al banco, vedere l’invito a sedersi e riconoscere il candidato dopo l’assunzione. |
+| B18 | Il turno di colloquio | Accogliere la rosa al completo e vedere chi aspetta, chi viene chiamato e quando la scrivania torna libera. |
 
 ### Criteri comuni a ogni tappa
 
@@ -1521,3 +1522,36 @@ node scripts/b13-campus.mjs test-results/b17-vita --life --audit
 ```
 
 **Limiti e B18 proposta.** Il test fornisce i punti ricerca necessari prima degli acquisti e avanza direttamente la scena 3D con stati validi. L'interfaccia generale resta alla settimana iniziale. Le immagini verticali mostrano il solo campus. La sequenza ravvicinata usa la seconda build, prima dei ritocchi all'orientamento degli addetti e alle sedute vicino alla parete. Restano da verificare prestazioni su telefono fisico, campus affollati e percorsi particolarmente lunghi. Si vede un solo candidato per colloquio. Per B18 seguire l'alternanza dei due candidati della rosa e mostrare chi aspetta e chi viene chiamato, con un posto libero per ciascuno e precedenza al passaggio alla porta.
+
+## B18 · Il turno di colloquio
+
+**Obiettivo.** Nel turno di selezione mostrare entrambi i candidati, con una sola persona alla scrivania. Dare al secondo un posto in cui aspettare senza intralciare la porta, poi farlo chiamare quando il primo è uscito. Mantenere identità, assunzione e decisioni del giocatore indipendenti dalla durata dei gesti. Nessun campo salvato o costo aggiuntivo. Verificare su partite reali le stanze strette, la pausa, le velocità di gioco, la preferenza di movimento ridotto, le interruzioni e l'assunzione di ciascun candidato durante lo scambio.
+
+[Sequenza del colloquio](art/b18/turni.webp) · [Tre momenti in verticale](art/b18/mobile.webp)
+
+**In ufficio.** Chiara saluta e si accomoda al tavolo. Pietro entra quando il percorso è libero. Se c'è spazio si siede su una poltroncina a parete, altrimenti attende in piedi fuori dal passaggio. In un ufficio troppo stretto entra dalla porta solo a uscita conclusa. Quando Chiara supera la soglia, il selezionatore invita Pietro al tavolo. Pietro alza lo sguardo, risponde, si alza e si avvicina. In modalità a movimento ridotto gli ospiti mantengono pose stabili su posti separati.
+
+**Implementazione.** interviewRoute cerca spazio fra arredi, persone e percorso di uscita. interviewSeat costruisce una seduta temporanea con una sola mesh e allinea le pose GLB e procedurali al cuscino. interviewTurn e guestVisit coordinano attesa, invito e ingresso rispetto alla soglia e alla disponibilità dell'addetto. threeCampus distingue le persone con l'identità della rosa. Assumere l'una o l'altra conserva la posizione e la posa di chi rimane. Spostando il tavolo durante l'uscita si ricalcola il tragitto nella stanza. Una volta in corridoio si conserva il percorso in corso se il corridoio è lo stesso.
+
+**Misure.** Chromium a 390 × 844 con passi simulati di 1/30 s. Tempi dall'inizio della settimana di selezione, sullo stesso allestimento. Ogni seduta è misurata a posa completa.
+
+| Velocità | Primo al tavolo | Chiamata del secondo | Secondo al tavolo |
+| --- | ---: | ---: | ---: |
+| 1× | 3,43 s | 6,83 s | 8,77 s |
+| 2× | 1,73 s | 3,43 s | 4,40 s |
+| 4× | 0,87 s | 1,73 s | 2,20 s |
+
+Negli altri tre orientamenti a 1×, la seconda persona si è seduta entro 9,30 s su 10. Distanza minima lungo i segmenti delle sei prove di base, 1,146 unità fra candidati e 0,761 rispetto al personale, con soglia 0,55. Verificati 14 casi di assunzione in sette momenti, pausa, interruzioni del servizio, cambio di settimana, ricostruzione della scena e rotazione della scrivania durante il turno. Un caso dedicato controlla la continuità in corridoio e uno l'uscita ancora dentro la stanza.
+
+**Riproduzione** con una build Pages su AURELIA_TEST_URL e Playwright disponibile.
+
+```sh
+node --experimental-strip-types --test scripts/b18-*.test.mjs
+node --experimental-strip-types scripts/b18-campus.mjs test-results/b18-mobile --mobile
+node --experimental-strip-types scripts/b17-campus.mjs test-results/b18-ospite --audit
+node scripts/b8-browser.mjs test-results/b18-uffici
+```
+
+**Limiti.** La partita di prova aggiunge punti ricerca prima degli acquisti e avanza direttamente la scena 3D. Le immagini verticali mostrano il campus ritagliato. La sequenza ravvicinata usa la seconda build, prima dei ritocchi alle interruzioni e alla rotazione del tavolo. Ruotando i mobili, le persone ancora nella stanza possono riposizionarsi di colpo sul nuovo tragitto. Le durate simulate non misurano la fluidità su un telefono fisico. Da verificare anche gli uffici molto affollati.
+
+**Proposta B19 · Pausa in caffetteria.** Seguire un dipendente in pausa dal banco a un posto libero. Mostrare l'ordine, la preparazione, la consegna della tazza e la scelta del tavolo. Rispettare disponibilità dei posti, turni, tempo di rientro e precedenze in corridoio. Verificare anche la pausa interrotta e il banco già occupato.

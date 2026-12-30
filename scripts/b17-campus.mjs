@@ -2,9 +2,20 @@ import {chromium} from "playwright";
 import {mkdir,writeFile} from "node:fs/promises";
 import assert from "node:assert/strict";
 import {guests} from "./b17-guest-fixture.mjs";
+import {load} from "./aurelia-test-loader.mjs";
+import {office,ok} from "./b13-free-fixture.mjs";
 import {STAFF_SEPARATION} from "../src/tycoon/art/staffStance.ts";
 
-const audit=process.argv.includes("--audit"),mobile=process.argv.includes("--mobile"),games=guests();
+const audit=process.argv.includes("--audit"),mobile=process.argv.includes("--mobile");
+// Preserve the single-candidate regression using a real hiring decision.
+// B18 exercises the original two-person shortlist in b18-campus.mjs.
+const model=load("src/tycoon/model.ts"),story=guests();
+const [first,second]=story.interview.candidates.filter(c=>c.shortlist);
+const interview=ok(model.hire(story.interview,second.id));
+assert.deepEqual(interview.candidates.filter(c=>c.shortlist),[first]);
+const games={...story,interview,
+  interviewBlocked:ok(model.removeGear(interview,office(interview,"hr").id,1)),
+  hired:ok(model.hire(interview,first.id))};
 const out=process.argv.slice(2).find(arg=>!arg.startsWith("--"))??"test-results/b17-campus";
 const cases=[["booked","receiving"],["requested","interview"],["meetingReady","signed"]];
 const errors=[];

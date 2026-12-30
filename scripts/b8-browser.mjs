@@ -7,7 +7,11 @@ import {load} from "./aurelia-test-loader.mjs";
 const model=load("src/tycoon/model.ts");
 const placement=load("src/tycoon/engine/equipmentPlacement.ts");
 const {campusNavigation}=load("src/tycoon/engine/navigation.ts");
-const ready=campus(),active=workingCampus(ready);
+// Check a full-length, uninterrupted conversation at every desk angle.
+// The two-person changeover has its own travel and handover checks in B18.
+const ready=campus(),pair=workingCampus(ready);
+const active=ok(model.hire(pair,pair.candidates.filter(c=>c.shortlist)[1].id));
+assert.equal(active.candidates.filter(c=>c.shortlist).length,1);
 const stopped=structuredClone(active);
 for(const type of offices)office(stopped,type).fault=1;
 const out=process.argv[2]||"test-results/b8-campus";

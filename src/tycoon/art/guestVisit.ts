@@ -3,13 +3,15 @@ import { gaitEnvelope, staffWalkPhase, turnStaff } from "./staffLocomotion.ts";
 import { poseStaffRig, type StaffRig } from "./staffRig.ts";
 import { poseServiceGesture, type ServiceGesture } from "./staffServiceGesture.ts";
 import { joinTraffic, sampleTraffic, type LiveCrossing, type TrafficTrip } from "./staffTraffic.ts";
+import { admission, timeToCall, poseInterviewWait, CALL, ANSWER, RISE, type InterviewPlace } from "./interviewTurn.ts";
+import type { InterviewRoute } from "./interviewRoute.ts";
 import type { createOfficeGuest } from "./officeGuest.ts";
 import type { receiptVisitor } from "./receiptVisitor.ts";
 import type { planGuestRoute } from "./guestRoute.ts";
 
 type Actor=ReturnType<typeof createOfficeGuest>|NonNullable<ReturnType<typeof receiptVisitor>>;
 type Floor=NonNullable<ReturnType<typeof planGuestRoute>>;
-type Phase="arrive"|"wait"|"approach"|"service"|"leave"|"done";
+type Phase="arrive"|"wait"|"queue"|"called"|"approach"|"service"|"leave"|"done";
 type Host={rig:StaffRig;group:Group};
 const smooth=MathUtils.smoothstep;
 const side=(a:Group,b:Group)=>MathUtils.clamp(((b.position.x-a.position.x)*Math.cos(a.rotation.y)
@@ -26,6 +28,10 @@ export class GuestVisit {
   readonly key:string;
   private readonly facing:number;
   private hold=3.95;
+  private readonly entry:TrafficTrip;
+  private pending=false;
+  readonly place?:InterviewPlace;
+  readonly waiting?:InterviewRoute;
   private readonly approach:TrafficTrip;
   private readonly exit:TrafficTrip;
   private readonly signature:string;
@@ -40,7 +46,10 @@ export class GuestVisit {
   readonly actor:Actor;
   readonly floor:Floor;
   constructor(roomId:string,slot:number,actor:Actor,desk:Object3D,
-    floor:Floor,street:Vector3[],live:LiveCrossing[],settled:boolean,previous?:GuestVisit){
+    floor:Floor,street:Vector3[],live:LiveCrossing[],settled:boolean,previous?:GuestVisit,
+    place?:InterviewPlace,waiting?:InterviewRoute){
+    this.place=place;this.waiting=waiting;
+    this.pending=place==="second";
     this.roomId=roomId;this.slot=slot;this.actor=actor;this.floor=floor;
     this.rig=actor.rig;
     this.id=actor.id;
@@ -52,37 +61,78 @@ export class GuestVisit {
     this.group.name=actor.kind==="delivery"?"aurelia-receipt-courier":"aurelia-office-guest";
     this.group.add(this.rig.root);
     this.facing=Math.atan2(desk.matrixWorld.elements[8]!,desk.matrixWorld.elements[10]!)+Math.PI;
-    this.seatTime=actor.kind==="delivery"?.46:.82;
+    this.seatTime=actor.kind==="delivery" ? .46 : place ? .63 : .82;
     const {path,stand,wait,waitIndex,mount}=floor;
     const lane=[...street.map(({x,z})=>({x,z})),{x:path[0]!.x,z:path[0]!.z,room:roomId}];
     const end=wait??stand;
-    const entry={id:this.id,start:street[0]!,path:lane,end,departure:path.slice(1,wait?waitIndex:-1)};
+    this.entry={id:this.id,start:street[0]!,path:lane,end,departure:path.slice(1,wait?waitIndex:-1)};
     const local=wait?path.slice(waitIndex):[stand];
     this.approach={id:this.id,start:end,path:[{x:end.x,z:end.z,room:roomId}],departure:local.slice(1).concat(mount?[mount]:[]),end:mount??stand};
-    this.exit={id:this.id,start:stand,approach:path.slice(1,-1).reverse(),path:lane.slice().reverse(),end:street[0]!};
-    this.signature=JSON.stringify([lane,path,mount,this.facing]);
+    // Reverse the lateral mount before returning to the aisle. Walking
+    // directly from the chair to the door would cross the desk corner.
+    const back=path.slice(1,-1).reverse();
+    if(mount)back.unshift(stand);
+    this.exit={id:this.id,start:mount??stand,approach:back,path:lane.slice().reverse(),end:street[0]!};
+    this.signature=JSON.stringify([lane,path,mount,this.facing,waiting?.chair,waiting?.angle]);
     const resume=previous?.key===this.key&&previous.signature===this.signature;
     if(resume){
-      this.phase=previous.phase;this.elapsed=previous.elapsed;this.gait=previous.gait;
+      this.phase=previous.phase;this.elapsed=previous.elapsed;this.gait=previous.gait;this.pending=previous.pending;
       this.cycle=previous.cycle;this.crossing=previous.crossing;this.hold=previous.hold;
       this.group.position.copy(previous.group.position);this.group.rotation.copy(previous.group.rotation);
     }else{
       const start=lane[0]!,next=lane[1]!;
       this.group.position.copy(street[0]!);
       this.group.rotation.y=Math.atan2(next.x-start.x,next.z-start.z);
-      this.crossing={plan:joinTraffic(entry,live),clock:0};
+      this.crossing={plan:joinTraffic(this.entry,this.pending?[]:live),clock:0};
       if(settled||previous?.key===this.key){
-        this.phase=previous?.phase==="done"?"done":"service";
-        this.hold=4.9;this.elapsed=this.seatTime;
+        // Moving the table invalidates floor coordinates but not the
+        // appointment. Re-anchor the current pose without replaying it.
+        const old=previous?.key===this.key?previous:undefined;
+        if(old?.phase==="leave"&&place==="first")this.resumeExit(old,live);
+        else if(old?.phase==="done"||old?.phase==="leave")this.phase="done";
+        else if(place==="second"&&old?.phase!=="service"&&old?.phase!=="approach"){
+          if(waiting){
+            this.phase=old?.phase==="called"?"called":"queue";
+            this.elapsed=old?.phase===this.phase?old.elapsed:1;
+            this.group.rotation.y=waiting.angle;
+            this.pending=false;
+          }
+        }else{
+          this.phase="service";this.pending=false;
+          this.group.rotation.y=this.facing;
+          this.hold=old?.hold??4.9;
+          this.elapsed=old?.phase==="service"?old.elapsed:this.seatTime;
+        }
       }
     }
   }
 
+  /** A moved desk changes only the indoor leg. Keep a guest already
+   * outside on the same lane. Indoors, trim the newly checked route
+   * to the distance still to walk, then reserve from that point. */
+  private resumeExit(old:GuestVisit,live:LiveCrossing[]){
+    this.phase="leave";
+    this.group.rotation.copy(old.group.rotation);
+    this.gait=old.gait;this.cycle=old.cycle;
+    const {plan,clock}=old.crossing;
+    if(clock>=plan.departure&&JSON.stringify(this.exit.path)===JSON.stringify(old.exit.path)){
+      this.crossing=old.crossing;this.elapsed=old.elapsed;
+      return;
+    }
+    const route=joinTraffic(this.exit,[]);
+    const skip=Math.max(0,route.departure-Math.max(0,plan.departure-clock));
+    const start=sampleTraffic(route,skip);
+    const approach=route.knots.filter(k=>k.t>skip&&k.t<route.departure);
+    this.crossing={plan:joinTraffic({...this.exit,start,approach},live),clock:0};
+  }
+
   get inConversation(){
-    return this.phase==="wait"||this.phase==="approach"||
+    return this.phase==="wait"||this.phase==="called"||this.phase==="approach"||
       (this.phase==="service"&&(this.elapsed-this.seatTime)%5.2<3.48);
   }
-  get inTransit(){return this.phase==="arrive"||this.phase==="leave";}
+  get inTransit(){return !this.pending&&(this.phase==="arrive"||this.phase==="leave");}
+  get atDesk(){return this.phase==="service"||this.phase==="wait"||this.phase==="called"||this.phase==="approach";}
+  get turning(){return this.phase==="wait"||this.phase==="called"||this.phase==="approach";}
   private next(phase:Phase,live:LiveCrossing[],remaining:number){
     this.phase=phase;this.elapsed=Math.max(0,remaining);
     if(phase==="approach"||phase==="leave"){
@@ -92,15 +142,30 @@ export class GuestVisit {
 
   /** Travel uses the same tile clock as the staff. Hold a place clear
    * of the threshold until the real host is ready to respond. */
-  update(dt:number,stepsPerSecond:number,reduced:boolean,host:Host|undefined,traffic:()=>LiveCrossing[]){
+  update(dt:number,stepsPerSecond:number,reduced:boolean,host:Host|undefined,traffic:()=>LiveCrossing[],peer?:GuestVisit){
     const {rig,group,actor,floor}=this;
     const delivery=actor.kind==="delivery";
     poseServiceGesture(rig,null);
+    const first=this.place==="first",next=this.place==="second";
+    const span=this.place ? .94 : 1.28;
+    const until=first?this.seatTime+ANSWER+RISE:this.seatTime+this.hold;
     if(reduced&&this.phase!=="done"){
-      this.phase="service";this.elapsed=this.seatTime;
+      if(first&&this.phase==="leave")this.phase="done";
+      else if(next&&peer&&peer.phase!=="done"){
+        if(!this.waiting){group.visible=false;return;}
+        this.phase="queue";this.elapsed=1;this.pending=false;
+      }else{
+        this.phase="service";this.elapsed=this.seatTime;this.pending=false;
+      }
+    }
+    if(this.pending){
+      const available=admission(peer,!!this.waiting);
+      if(available<0){group.visible=false;return;}
+      this.pending=false;
+      this.crossing={plan:joinTraffic(this.entry,traffic()),clock:0};
+      dt=Math.min(dt,available);
     }
     const before=group.position.clone();
-    const span=1.28;
     // Carry sub-frame time across boundaries, including a fast 4×
     // frame that can finish both the walk to the chair and the turn.
     this.elapsed+=reduced?0:dt;
@@ -109,9 +174,18 @@ export class GuestVisit {
         if(!host&&!delivery){this.elapsed=0;break;}
         if(this.elapsed<span)break;
         this.next("approach",[],this.elapsed-span);
+      }else if(this.phase==="queue"){
+        const free=timeToCall(peer,stepsPerSecond);
+        // Keep the seat until the path out is clear and the recruiter
+        // is actually in place. Never call two people to the same desk.
+        if(reduced||!host||free<0||this.elapsed<1)break;
+        this.next("called",[],Math.min(this.elapsed-1,dt,free));
+      }else if(this.phase==="called"){
+        if(this.elapsed<CALL)break;
+        this.next("approach",[],this.elapsed-CALL);
       }else if(this.phase==="service"){
-        const until=this.seatTime+this.hold;
-        if(!delivery||this.elapsed<until)break;
+        if(first&&peer?.waiting&&peer.phase==="arrive")this.elapsed=Math.min(this.elapsed,until-RISE);
+        if((!delivery&&!first)||this.elapsed<until)break;
         this.next("leave",traffic(),this.elapsed-until);
       }else if(this.phase==="done")break;
       else{
@@ -120,7 +194,12 @@ export class GuestVisit {
         if(flow.clock<flow.plan.duration)break;
         const remaining=this.elapsed-flow.plan.duration/stepsPerSecond;
         if(this.phase==="leave")this.next("done",[],remaining);
-        else if(this.phase==="arrive")this.next(floor.wait?"wait":"approach",[],remaining);
+        else if(this.phase==="arrive"){
+          // A guest held outside a full room has already waited. Keep
+          // their checked waypoints, but do not stop at a second place.
+          const phase=this.waiting?"queue":floor.wait&&!next?"wait":"approach";
+          this.next(phase,[],remaining);
+        }
         else this.next("service",[],remaining);
       }
     }
@@ -128,9 +207,15 @@ export class GuestVisit {
     if(!group.visible)return;
     const t=this.elapsed;
     let guestCue:ServiceGesture|null=null,staffCue:ServiceGesture|null=null;
+    if(this.phase==="queue"||this.phase==="called"){
+      this.gait=0;
+      poseInterviewWait(this,this.waiting!,host,this.phase==="called",t,dt,reduced);
+      return;
+    }
     if(this.phase==="service"){
       this.gait=0;
-      const weight=smooth(t,0,this.seatTime)*(delivery?1-smooth(t,this.seatTime+this.hold-.44,this.seatTime+this.hold):1);
+      const withdraw=delivery||first?smooth(t,until-(first?RISE:.44),until):0;
+      const weight=smooth(t,0,this.seatTime)*(1-withdraw);
       const stand=floor.mount??floor.stand;
       group.position.copy(stand);
       group.rotation.y=t>=this.seatTime?this.facing:turnStaff(group.rotation.y,this.facing,dt);
@@ -138,9 +223,15 @@ export class GuestVisit {
       else poseStaffRig(rig,"idle",t,0);
       if(!reduced&&host){
         const beat=(t-this.seatTime)%5.2;
-        if(beat>=.18&&beat<1.38)staffCue={kind:"invite",progress:(beat-.18)/1.2};
-        if(beat>=1.26&&beat<2.36)guestCue={kind:"confirm",progress:(beat-1.26)/1.1};
-        if(beat>=2.55&&beat<3.45)staffCue={kind:"confirm",progress:(beat-2.55)/.9};
+        if(this.place){
+          if(beat>=0&&beat<.85)staffCue={kind:"invite",progress:beat/.85};
+          if(beat>=.58&&beat<1.40)guestCue={kind:"confirm",progress:(beat-.58)/.82};
+          if(beat>=1.25&&beat<ANSWER)staffCue={kind:"confirm",progress:(beat-1.25)/(ANSWER-1.25)};
+        }else{
+          if(beat>=.18&&beat<1.38)staffCue={kind:"invite",progress:(beat-.18)/1.2};
+          if(beat>=1.26&&beat<2.36)guestCue={kind:"confirm",progress:(beat-1.26)/1.1};
+          if(beat>=2.55&&beat<3.45)staffCue={kind:"confirm",progress:(beat-2.55)/.9};
+        }
       }
     }else if(this.phase==="wait"){
       this.gait=0;
