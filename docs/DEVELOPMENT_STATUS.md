@@ -1,3 +1,15 @@
+## 2026-12-30 — B11 · Decorazioni e visibilità degli interni
+
+Base [0977b7b](https://github.com/lallievi-cell/aurelia/commit/0977b7b25bf5eb56edfb2aaf715ba8ebe7af9ce3) su main. La [PR #289](https://github.com/lallievi-cell/aurelia/pull/289) integra B10 dopo quattro controlli positivi, compreso [Engine](https://github.com/lallievi-cell/aurelia/actions/runs/52716374647). La [pubblicazione di B9](https://github.com/lallievi-cell/aurelia/actions/runs/52715541616) è stata annullata. B10 include anche B9. [Stato della pubblicazione cumulativa](https://github.com/lallievi-cell/aurelia/actions/runs/52718600787).
+
+[Prima e dopo in mappa](art/b11/walls.webp) · [Rilievi](art/b11/reliefs.webp) · [54 miniature](art/b11/decor.webp) · [Spostamento e tecnologie](art/b11/mobile.webp) · [Criteri e comandi](ROADMAP_GRAFICA.md#b11--decorazioni-e-visibilità-degli-interni)
+
+- **Risultato visibile.** Ultime 19 decorazioni rifinite in Blender. Le pareti vicine si abbassano quando coprono le persone. L’anteprima in mappa usa il modello reale e libera temporaneamente il posto occupato dalla decorazione automatica. Aumentato il contrasto dei bonus comfort.
+- **Sorgenti.** Generatori hospitality_inlays e operations_inlays in tools/blender. In src/tycoon/art, roomDecor gestisce anche lo spazio dietro i mobili fissi e roomEnvelope verifica la visuale. Nessuna modifica alle regole, ai prezzi, agli effetti e al formato dei salvataggi.
+- **Verifiche locali.** Superati 748 test, TypeScript, build di sviluppo, produzione e Pages. ESLint sui file modificati senza errori, con quattro avvisi preesistenti. Controllati 136 ingombri, 216 configurazioni di decoro e sei arredi fissi. Rilevate zero occlusioni residue nei 63 casi riprodotti in mappa. Controllati spostamento, conferma e salvataggio, 54 miniature e i sei sblocchi di decoro di Socialità. Rigenerate anche 292 anteprime generali.
+- **Limiti.** Desktop e telefono emulato in Chromium. Il retro del cabinato può ancora coprire i giocatori. Verificare PR e Pages prima di dichiarare B11 online.
+- **Seguito.** B12 riprende Direzione, Locale pilota e QC, poi GMP, Ricerca e Magazzino. B13 riguarda i gesti e gli appoggi alle singole attrezzature. B14 include la verifica delle prestazioni su telefono fisico.
+
 ## 2026-12-30 — B10 · Caffetteria, Centro benessere e Sala giochi
 
 Base [67ec5be](https://github.com/lallievi-cell/aurelia/commit/67ec5be4b985c81ca2afaf16c5c61c659c230f51) su main. La [PR #288](https://github.com/lallievi-cell/aurelia/pull/288) integra B9 dopo i quattro controlli positivi, compreso [Engine](https://github.com/lallievi-cell/aurelia/actions/runs/52713228797). [Pubblicazione B8 riuscita](https://github.com/lallievi-cell/aurelia/actions/runs/52711540673). [Stato di Pages per B9](https://github.com/lallievi-cell/aurelia/actions/runs/52715541616).

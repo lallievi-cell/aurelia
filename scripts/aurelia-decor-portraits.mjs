@@ -2,7 +2,7 @@
 // Set REVIEW=sheet.webp for a labelled sheet of pilot, QC and HQ objects.
 import { build } from "vite";
 import { chromium } from "playwright";
-import { writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 const {output}=await build({
@@ -23,7 +23,11 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,
 try{
   const page=await browser.newPage();
   await page.addScriptTag({content:output[0].code});
-  const data=await page.evaluate((review)=>{
+  const gallery=process.env.DECOR_GALLERY, review=!!process.env.REVIEW;
+  const path=resolve(process.env.REVIEW||"src/components/atelier/decor.webp");
+  const check=gallery&&!review?"data:image/webp;base64,"+(await readFile(path)).toString("base64"):null;
+  const {data,tiles}=await page.evaluate(async ({review,check})=>{
+    const tiles=[];
     const {THREE:T,createStarterAsset,STARTER_ASSETS,createProductionAsset,PRODUCTION_ASSETS,decorZoneBlock,createRoomDecor,attachWallDecor,DECOR_CATALOG}=window.gallery;
     const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
     const size=192;
@@ -83,13 +87,41 @@ try{
       renderer.render(scene,camera);
       const x=(i%cols)*size,y=Math.floor(i/cols)*size;
       ctx.drawImage(renderer.domElement,x,y,size,size);
+      if(check)tiles.push({id:item.id,image:renderer.domElement.toDataURL("image/png")});
       if(review){
         ctx.fillStyle="#163849";ctx.textAlign="center";ctx.font="bold 13px sans-serif";
         ctx.fillText(item.id,x+size/2,y+size-3);
       }
     }
     renderer.dispose();
-    return sheet.toDataURL("image/webp",.96);
-  },Boolean(process.env.REVIEW));
-  await writeFile(resolve(process.env.REVIEW||"src/components/atelier/decor.webp"),Buffer.from(data.split(",")[1],"base64"));
+    if(check){
+      const image=new Image();
+      image.src=check;
+      await image.decode();
+      if(sheet.width!==image.width||sheet.height!==image.height)throw Error("Stale decoration sheet size");
+      const baked=document.createElement("canvas");
+      baked.width=sheet.width;baked.height=sheet.height;
+      const snapshot=baked.getContext("2d",{willReadFrequently:true});
+      snapshot.drawImage(image,0,0);
+      // Compare all tiles, allowing WebP compression and minor renderer differences.
+      for(const [i,item] of items.entries()){
+        const x=i%cols*size,y=Math.floor(i/cols)*size;
+        const live=ctx.getImageData(x,y,size,size).data;
+        const previous=snapshot.getImageData(x,y,size,size).data;
+        let opaque=0,changed=0;
+        for(let p=0;p<live.length;p+=4){
+          if(live[p+3]>128)opaque++;
+          if(Math.abs(live[p+3]-previous[p+3])>80||
+            (live[p+3]>128&&Math.max(...[0,1,2].map(c=>Math.abs(live[p+c]-previous[p+c])))>60))changed++;
+        }
+        if(opaque<500||changed>opaque*.06)throw Error(item.id+" missing or stale portrait: "+changed+"/"+opaque);
+      }
+    }
+    return {data:sheet.toDataURL("image/webp",.96),tiles};
+  },{review,check});
+  if(check){
+    await mkdir(gallery,{recursive:true});
+    for(const {id,image} of tiles)await writeFile(resolve(gallery,id+".png"),Buffer.from(image.split(",")[1],"base64"));
+    console.log("Verified",tiles.length,"catalogue portraits");
+  }else await writeFile(path,Buffer.from(data.split(",")[1],"base64"));
 }finally{await browser.close();}

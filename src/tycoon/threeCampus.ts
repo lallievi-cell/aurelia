@@ -51,7 +51,7 @@ import { finishDetail, roomFloorFinish } from "@/tycoon/art/floorCharacter";
 import { addInteriorDaylight } from "@/tycoon/art/interiorDaylight";
 import { serviceCounter } from "@/tycoon/art/serviceCounter";
 import { createStarterInterior } from "@/tycoon/art/starterInteriors";
-import { createRoomDecor, attachWallDecor, createFloorDecorPreview, decorWallKind, floorDecorSize, isFloorDecorPose, isWallDecorPose, wallDecorCandidates, wallDecorDim } from "@/tycoon/art/roomDecor";
+import { createRoomDecor, attachWallDecor, fitCabinetBehindDecor, createFloorDecorPreview, createWallDecorPreview, decorWallKind, floorDecorSize, isFloorDecorPose, isWallDecorPose, wallDecorCandidates, wallDecorDim } from "@/tycoon/art/roomDecor";
 import { campusNavigation } from "@/tycoon/engine/navigation";
 import { equipmentPose,checkedEquipmentLayout,equipmentDraftBlock,type EquipmentMoveDraft } from "@/tycoon/engine/equipmentPlacement";
 import { decorDraftBlock, type DecorMoveDraft } from "@/tycoon/engine/decorPlacement";
@@ -224,6 +224,7 @@ export class ThreeCampus {
   private camOffset = new THREE.Vector3(26, 32, 26);
   private cameraAngle=Math.PI/4;
   private roomEnvelopes:RoomEnvelope[]=[];
+  private sightTargets:THREE.Vector3[]=[];
   private cameraMotion:{start:number;fromAngle:number;toAngle:number;fromTarget:THREE.Vector3;toTarget:THREE.Vector3;fromZoom:number;toZoom:number}|null=null;
   private currentZoom = 26;
   private lineRouteGroup=new THREE.Group();
@@ -296,6 +297,7 @@ export class ThreeCampus {
   private decorMoveGhost:{root:THREE.Group;dispose():void}|null=null;
   private decorMoveGhostKey="";
   private decorMoveGroup=new THREE.Group();
+  private maskedDecor:THREE.Object3D[]=[];
   private equipmentMotionGroup=new THREE.Group();
   private equipmentMotion:{event:EquipmentEvent;age:number;duration:number;reduced:boolean;ring:THREE.Mesh<THREE.RingGeometry,THREE.MeshBasicMaterial>;sparks:THREE.Mesh[];parts:{object:THREE.Object3D;y:number}[]}|null=null;
   private constructionGroup = new THREE.Group();
@@ -476,9 +478,6 @@ export class ThreeCampus {
     this.camera.position.copy(this.camTarget).addScaledVector(this.camOffset,this.cameraDolly);
     this.camera.lookAt(this.camTarget);
     this.camera.updateMatrixWorld(true);
-    let wallsChanged=false;
-    for(const envelope of this.roomEnvelopes)if(envelope.setViewAngle(this.cameraAngle))wallsChanged=true;
-    if(wallsChanged)this.lightRig?.invalidate();
     this.frameDirty=true;
   }
 
@@ -1511,6 +1510,30 @@ export class ThreeCampus {
     const floor=this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-.16),new THREE.Vector3());
     if(floor)this.options.onDecorMovePoint?.(floor.x-(room.c-this.cols/2)*TILE_SIZE,floor.z-(room.r-this.rows/2)*TILE_SIZE);
   }
+  private restoreDecor(){
+    for(const prop of this.maskedDecor)prop.visible=true;
+    if(this.maskedDecor.length)this.lightRig?.invalidate();
+    this.maskedDecor.length=0;
+  }
+  // An automatic sign can occupy the same bay until a valid move is confirmed.
+  // Hide only the temporary duplicates. Never hide another player's purchase.
+  private maskDecor(draft:DecorMoveDraft,valid:boolean){
+    const room=this.buildingsGroup.children.find(r=>r.userData.roomId===draft.roomId);
+    if(!room)return;
+    const pose=draft.pose;
+    const bay=valid&&isWallDecorPose(pose)
+      ?room.getObjectByName("envelope-"+pose.side)?.getObjectByName("upper"):null;
+    room.traverse(node=>{
+      if(!node.visible||!(node instanceof THREE.Group))return;
+      const owner=node.userData.ownedIndex;
+      if((!draft.buy&&owner===draft.index)||
+         (bay&&node.parent===bay&&owner===undefined&&node.name.startsWith("aurelia-wall-")&&Math.abs(node.position.x-pose.x)<.02)){
+        node.visible=false;
+        this.maskedDecor.push(node);
+      }
+    });
+    if(this.maskedDecor.length)this.lightRig?.invalidate();
+  }
   private clearDecorMoveGroup(){
     this.decorMoveGhost?.dispose();this.decorMoveGhost=null;
     this.decorMoveGroup.traverse(node=>{
@@ -1524,6 +1547,7 @@ export class ThreeCampus {
     this.decorMoveGhostKey="";
   }
   public setDecorMovePreview(draft:DecorMoveDraft|null){
+    this.restoreDecor();
     const game=this.currentGame,room=game?.rooms.find(r=>r.id===draft?.roomId),def=draft?decorDef(draft.decorId):undefined;
     if(!draft||!game||!room||!def){
       this.decorMoveDraft=null;this.decorMovePointer=null;
@@ -1568,11 +1592,16 @@ export class ThreeCampus {
       const key=JSON.stringify(["wall",room.id,draft.index,draft.decorId,slotY.toFixed(2),!!block]);
       if(this.decorMoveGhostKey!==key){
         this.clearDecorMoveGroup();
+        if(kind){
+          this.decorMoveGhost=createWallDecorPreview(kind,opts,!block);
+          this.decorMoveGroup.add(this.decorMoveGhost.root);
+        }
         const color=block?0xce554e:0x35b478;
         const frame=new THREE.Mesh(
           new THREE.PlaneGeometry(dim.width+.1,dim.height+.1),
-          new THREE.MeshBasicMaterial({color,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false,toneMapped:false}),
+          new THREE.MeshBasicMaterial({color,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false,toneMapped:false}),
         );
+        frame.position.z=-.012;
         this.decorMoveGroup.add(frame);
         const drop=new THREE.Mesh(
           new THREE.PlaneGeometry(.04,slotY),
@@ -1587,12 +1616,13 @@ export class ThreeCampus {
         this.decorMoveGhostKey=key;
       }
       const roomW=room.w*TILE_SIZE,roomD=room.h*TILE_SIZE;
-      const cx=baseX+roomW/2,cz=baseZ+roomD/2,inset=WALL_THICKNESS+.04;
+      const cx=baseX+roomW/2,cz=baseZ+roomD/2,inset=WALL_THICKNESS+.014;
       if(wallPose.side==="N"){this.decorMoveGroup.position.set(cx+wallPose.x,.16+slotY,cz-roomD/2+inset);this.decorMoveGroup.rotation.set(0,0,0);}
       else if(wallPose.side==="S"){this.decorMoveGroup.position.set(cx+wallPose.x,.16+slotY,cz+roomD/2-inset);this.decorMoveGroup.rotation.set(0,Math.PI,0);}
       else if(wallPose.side==="E"){this.decorMoveGroup.position.set(cx+roomW/2-inset,.16+slotY,cz+wallPose.x);this.decorMoveGroup.rotation.set(0,-Math.PI/2,0);}
       else{this.decorMoveGroup.position.set(cx-roomW/2+inset,.16+slotY,cz+wallPose.x);this.decorMoveGroup.rotation.set(0,Math.PI/2,0);}
     }
+    if(this.decorMoveGhost)this.maskDecor(draft,!block);
     this.renderer.domElement.dataset.decorMovePreview=JSON.stringify({...draft,valid:!block,block});
     this.frameDirty=true;
   }
@@ -1782,6 +1812,7 @@ export class ThreeCampus {
       this.buildTerrain(game);this.buildCorridors(game);
       this.terrainPickables=this.interactiveMeshes.slice();this.terrainKey=nextTerrainKey;this.terrainBuilds++;
     }else{this.interactiveMeshes=this.terrainPickables.slice();}
+    this.restoreDecor();
     this.clearGroup(this.buildingsGroup);
     this.roomEnvelopes=[];this.labelObstacles=[];this.roomLabels=[];this.placedRoomLabels=[];
     this.clearGroup(this.propsGroup);
@@ -1790,6 +1821,7 @@ export class ThreeCampus {
     this.contactFootprints=[];this.furnitureFootprints=[];this.reliefFloors.clear();
     this.staffObstacles.clear();this.staffStationBounds.clear();
     this.buildRooms(game);
+    if(this.decorMoveDraft)this.setDecorMovePreview(this.decorMoveDraft);
     this.lightRig?.setEquipment(this.starterArt.map(a=>a.asset.root));
     // Inspect the same actual world-space meshes used by character stance collision.
     // Diagnostic only: do not invalidate historical fixed-slot rooms.
@@ -2479,17 +2511,26 @@ export class ThreeCampus {
 
     const furnitureStart=roomRoot.children.length;
     // 4. Starter interiors: optional decorative furniture, never an equipment slot.
+    attachWallDecor(envelope.root, decorOpts);
     if(starter){
-      roomRoot.add(createStarterInterior(starter,furniture));
+      const builtIn=createStarterInterior(starter,furniture);
+      roomRoot.add(builtIn);
+      if(furniture&&builtIn.children[0])fitCabinetBehindDecor(envelope.root,furniture.side,builtIn.children[0]);
     }else if(fittedRoom){
-      if(counter)roomRoot.add(counter.mesh);
+      if(counter){
+        roomRoot.add(counter.mesh);
+        fitCabinetBehindDecor(envelope.root,counter.placement.side,counter.mesh);
+      }
     }else if(room.type!=="cafe"&&room.type!=="wellness"&&room.type!=="arcade"&&room.type!=="canteen"&&room.type!=="lounge"&&room.type!=="classroom"){
       // A decorative terminal can occupy the side approach to a chair.
       const terminal=benchConsole(decorOpts,bench,online,room.slots.flatMap(({item},i)=>{
         const pose=poses[i],size=item&&equipmentFootprint(item.defId,item.level);
         return pose&&size?[{pose,size}]:[];
       }));
-      if(terminal)roomRoot.add(terminal);
+      if(terminal){
+        roomRoot.add(terminal);
+        fitCabinetBehindDecor(envelope.root,"N",terminal);
+      }
     }
     this.rememberStaffObstacle(room,roomRoot.children.slice(furnitureStart));
     // M3.2c.1: Lived-in Atelier room decor (plants, water coolers, bins, mats, clocks, corkboards, posters).
@@ -2500,7 +2541,6 @@ export class ThreeCampus {
       this.rememberStaffObstacle(room, [prop]);
     }
     if (decor.mat) roomRoot.add(decor.mat);
-    attachWallDecor(envelope.root, decorOpts);
     if(room.decor?.length){
       const placed:number[]=[];
       roomRoot.traverse(node=>{
@@ -3394,6 +3434,15 @@ export class ThreeCampus {
     this.wasContinuous=continuous;
     if(!continuous&&!this.frameDirty)return;
     this.updateAnimations(delta, time);
+    // Seats and guests in transit can differ from their nominal station.
+    // Re-evaluate only on frames that actually render, after the pose settles.
+    const targets=this.sightTargets;
+    targets.length=0;
+    for(const agent of this.staffAgents)targets.push(agent.group.position);
+    if(this.decorMoveGhost)targets.push(this.decorMoveGroup.position);
+    let wallsChanged=false;
+    for(const envelope of this.roomEnvelopes)if(envelope.setViewAngle(this.cameraAngle,targets))wallsChanged=true;
+    if(wallsChanged)this.lightRig?.invalidate();
     try {
       const detail=staffDetail(this.container.clientHeight/Math.max(1,this.currentZoom),this.staffBatch.getDetail(),this.renderBudget.tier);
       this.staffBatch.setDetail(detail);
