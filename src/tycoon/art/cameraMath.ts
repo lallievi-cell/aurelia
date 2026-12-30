@@ -66,7 +66,7 @@ export function lakeCameraDepth(span:number){
   return {dolly:Math.max(3,(reach+20)/Math.hypot(CAMERA_RADIUS,32)),far:Math.max(500,2*reach+50)};
 }
 
-/** Ground-plane taps in the overview only. Keep both landing zones offshore.
+/** Ground-plane taps in the overview only. All framing zones stay outside the grid.
  * Camera footprints also include the reflected part of each landmark. */
 export function shoreView(w:number,d:number,x:number,z:number,aspect:number,angle:number){
   const west=-w/2-23, south=d/2+30;
@@ -75,9 +75,20 @@ export function shoreView(w:number,d:number,x:number,z:number,aspect:number,angl
     // above its sail for the desktop tool strip.
     return {x:west-4,y:.65,z:-(d/2-1.65)*.24,span:fitCameraSpan(16,26,4,aspect,angle,1.15)};
   }
+  // Don't steal taps on plots, even when a tower projects towards the campus.
+  if(Math.abs(x)<=w/2&&Math.abs(z)<=d/2)return null;
+  const millX=w/2+28,millZ=-d/2-25;
   const u=x-(west-2),v=z-south;
   // The lens is above the island. Its projection onto ground shifts with the eye.
   const offset=cameraOffset(angle);
+  const mx=x-millX,mz=z-millZ;
+  const hub=Math.max(0,Math.min(10,-32*(mx*offset.x+mz*offset.z)/(CAMERA_RADIUS**2)));
+  if(Math.hypot(mx+offset.x*hub/32,mz+offset.z*hub/32)<6){
+    return {x:millX,y:1.75,z:millZ,span:fitCameraSpan(17,17,12,aspect,angle,1.08)};
+  }
+  if(Math.abs(x)<w/2-2&&Math.abs(z+d/2+15)<5.4){
+    return {x:x*.72,y:1.45,z:-d/2-15,span:fitCameraSpan(23,13,11,aspect,angle,1.08)};
+  }
   const height=Math.max(0,Math.min(10,-32*(u*offset.x+v*offset.z)/(CAMERA_RADIUS**2)));
   if(Math.hypot(u+offset.x*height/32,v+offset.z*height/32)<(height>5?3.5:7)){
     return {x:west-2,y:-.35,z:south,span:fitCameraSpan(19,18,14,aspect,angle,1.1)};

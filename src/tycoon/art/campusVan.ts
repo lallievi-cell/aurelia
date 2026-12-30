@@ -101,22 +101,19 @@ function wheelArch(body:Paint,side:number,z:number,scale=1,tint=teal){
 
 function wheelGeometry(){
   const paint=new Paint();
-  // Wheel axis is local X. The front axle steers around the vertical axis
-  // before the wheel spins. Both hub faces use the same geometry.
+  // The detailed rim is on +X. Rotate the left pair half a turn around Y
+  // so all four wheels share one GPU surface and the inner disc stays dark.
   const point=(x:number,r:number,a:number):Point=>[x,r*Math.sin(a),r*Math.cos(a)];
-  for(let i=0;i<16;i++){
-    const a=i*Math.PI/8,b=(i+1)*Math.PI/8;
-    paint.face(tyre,point(-.064,radius,a),point(.064,radius,a),point(.064,radius,b),point(-.064,radius,b));
-    for(const side of [-1,1]){
-      const rim=(x:number,r:number,u:number)=>point(x*side,r,u*side);
-      const band=(x:number,r:number,x2:number,r2:number,color:number)=>
-        paint.face(color,rim(x,r,a),rim(x2,r2,a),rim(x2,r2,b),rim(x,r,b));
-      band(.064,radius,.089,.19,tyre);
-      band(.089,.19,.089,.143,tyre);
-      band(.089,.143,.094,.12,steel);
-      band(.094,.12,.094,.06,i%4===0?cream:navy);
-      paint.face(amber,rim(.094,.06,a),[.094*side,0,0],rim(.094,.06,b));
-    }
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6,b=(i+1)*Math.PI/6;
+    const band=(x:number,r:number,x2:number,r2:number,color:number)=>
+      paint.face(color,point(x,r,a),point(x2,r2,a),point(x2,r2,b),point(x,r,b));
+    band(-.064,radius,.064,radius,tyre);
+    band(.064,radius,.089,.147,tyre);
+    band(.089,.147,.094,.12,steel);
+    band(.094,.12,.094,.06,i%3===0?cream:navy);
+    paint.face(amber,point(.094,.06,a),[.094,0,0],point(.094,.06,b));
+    paint.face(tyre,point(-.064,radius,b),[-.064,0,0],point(-.064,radius,a));
   }
   return paint.geometry();
 }
@@ -153,15 +150,26 @@ function vehicle(name:string,scale:number,body:Paint,brakes:Paint,signal?:Paint)
     new THREE.Mesh(brakes.geometry(),stopLamp));
   const roofLamp=signal?new THREE.MeshBasicMaterial({toneMapped:false}):null;
   if(signal&&roofLamp)root.add(new THREE.Mesh(signal.geometry(),roofLamp));
-  const rim=wheelGeometry(),wheels:THREE.Mesh[]=[];
-  for(const x of [-.421,.421])for(const z of axles){
-    const wheel=new THREE.Mesh(rim,enamel);
-    wheel.position.set(x,radius*scale,z*scale);
-    wheel.scale.setScalar(scale);
-    wheels.push(wheel);root.add(wheel);
-  }
+  const wheels=new THREE.InstancedMesh(wheelGeometry(),enamel,4);
+  wheels.name="aurelia-wheels";
+  wheels.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  wheels.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,radius*scale,0),1.2);
+  root.add(wheels);
+  const pivot=new THREE.Object3D();
+  pivot.scale.setScalar(scale);
+  let previousDistance=-1,previousSteering=0;
   function pose(distance:number,steering:number,brake:boolean,service=false){
-    for(const wheel of wheels)wheel.rotation.set(distance/(radius*scale),wheel.position.z>0?steering:0,0,"YXZ");
+    if(previousDistance!==distance||previousSteering!==steering){
+      previousDistance=distance;previousSteering=steering;
+      let i=0;
+      for(const side of [-1,1])for(const z of axles){
+        pivot.position.set(.421*side,radius*scale,z*scale);
+        pivot.rotation.set(side*distance/(radius*scale),(z>0?steering:0)+(side<0?Math.PI:0),0,"YXZ");
+        pivot.updateMatrix();
+        wheels.setMatrixAt(i++,pivot.matrix);
+      }
+      wheels.instanceMatrix.needsUpdate=true;
+    }
     stopLamp.color.setHex(brake?0xff5843:0x9d2933);
     roofLamp?.color.setHex(service?0xffd24f:0x247676);
   }
@@ -272,4 +280,59 @@ export function createRivieraCar(){
   for(const y of [.419,.46,.501])body.box(0,y,1.103,.409,.013,.012,chrome);
   body.box(0,.555,1.059,.088,.089,.085,amber);
   return vehicle("aurelia-riviera-car",scale,body,brakes);
+}
+
+/** A weekend minibus with a split windscreen, two longboards and a
+ * contrasting luggage rack. The surfboards read even from above. */
+export function createBeachShuttle(){
+  const body=new Paint(),brakes=new Paint(),scale=.95;
+  const mango=0xffac20,copper=0xc25a24,mint=0x13d5c1,coral=0xf05046;
+  body.box(0,.29,0,.62,.27,2.32,tyre);
+  for(const [z,d] of [[-.974,.36],[0,.97],[.974,.36]]){
+    body.loft([.17,.476,z-d/2+.03,z+d/2-.03,.079,copper],
+      [.25,.524,z-d/2,z+d/2,.081,copper],[.463,.528,z-d/2,z+d/2,.089,mango]);
+  }
+  body.loft([.435,.523,-1.15,1.15,.095,mango],[.617,.537,-1.16,1.166,.134,mango],
+    [.647,.539,-1.16,1.163,.135,copper],[.721,.529,-1.154,1.15,.142,cream]);
+  body.loft([.706,.514,-1.142,1.125,.145,navy],[.752,.514,-1.142,1.125,.145,navy],
+    [1.102,.467,-1.083,1.002,.145,glass],[1.145,.46,-1.076,.986,.114,0x68b4c6]);
+  body.loft([1.13,.478,-1.102,1.019,.10,cream],[1.166,.492,-1.119,1.022,.11,cream],
+    [1.245,.386,-1.039,.952,.15,cream]);
+  // The chevron is enamel over the nose. Keep it proud of the curved edge.
+  body.face(cream,[-.39,.651,1.169],[0,.426,1.169],[.39,.651,1.169]);
+  body.box(0,.499,1.175,.105,.093,.017,teal);
+  body.box(0,.294,1.155,.963,.086,.057,cream);
+  body.box(0,.291,-1.156,.955,.089,.059,cream);
+  body.box(0,.416,-1.159,.27,.078,.023,navy);
+  body.face(cream,[-.021,.705,1.15],[.021,.705,1.15],[.021,1.15,.999],[-.021,1.15,.999]);
+  for(const side of [-1,1]){
+    for(const z of axles)wheelArch(body,side,z,scale,mango);
+    for(const z of [-.897,-.414,.056,.575,.892]){
+      const pillar=(x:number,y:number,dz:number):Point=>[x*side,y,z+side*dz];
+      body.face(cream,pillar(.525,.71,.023),pillar(.525,.71,-.023),pillar(.47,1.149,-.023),pillar(.47,1.149,.023));
+    }
+    body.box(side*.557,.858,.829,.155,.05,.064,copper);
+    body.box(side*.606,.896,.85,.063,.149,.078,cream);
+    body.box(side*.337,.487,1.164,.147,.142,.043,navy);
+    body.box(side*.337,.487,1.187,.111,.109,.029,0xfff3c3);
+    body.box(side*.386,.52,-1.157,.101,.207,.04,cream);
+    brakes.box(side*.386,.54,-1.182,.074,.13,.024,0xffffff);
+    body.box(0,1.256,.58*side,.924,.073,.064,navy);
+    // Cambered decks taper at the tail and rise towards the nose.
+    const sections=[[-.944,.102,.018],[-.68,.161,0],[.22,.188,0],[.72,.133,.024],[.945,.042,.087]];
+    const at=(i:number,u:number,h:number):Point=>[side*.203+sections[i][1]*u,1.304+sections[i][2]+h,sections[i][0]];
+    for(let i=0;i<sections.length-1;i++){
+      const j=i+1;
+      body.face(side>0?mint:coral,at(i,-1,.038),at(j,-1,.038),at(j,1,.038),at(i,1,.038));
+      body.face(cream,at(i,-.079,.042),at(j,-.079,.042),at(j,.079,.042),at(i,.079,.042));
+      for(const s of [-1,1]){
+        const a=s<0?i:j,b=s<0?j:i;
+        body.face(copper,at(a,s,0),at(b,s,0),at(b,s,.038),at(a,s,.038));
+      }
+    }
+    body.face(copper,at(0,1,0),at(0,-1,0),at(0,-1,.038),at(0,1,.038));
+    body.face(cream,at(4,-1,0),at(4,1,0),at(4,1,.038),at(4,-1,.038));
+  }
+  for(const z of [-.58,.58])body.box(0,1.33,z,.8,.064,.043,navy);
+  return vehicle("aurelia-beach-shuttle",scale,body,brakes);
 }

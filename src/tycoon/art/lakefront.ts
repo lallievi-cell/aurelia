@@ -46,7 +46,7 @@ export function createLakefront(w: number, d: number): THREE.Group {
     const top = rect(x, y + h, z, w, l);
     wall(bottom, top, color);
     cap(top, color);
-    cap(bottom.reverse(), color);
+
   }
   function ring(x: number, y: number, z: number, rx: number, rz: number, n = 8): Point[] {
     return Array.from({length: n}, (_, i) => [x + rx*sin(2*PI*i/n), y, z + rz*cos(2*PI*i/n)]);
@@ -87,6 +87,49 @@ export function createLakefront(w: number, d: number): THREE.Group {
     }
   }
 
+  // Splayed masonry revetment. The face follows the bank but sits clear of
+  // its grass bevel. Every other landing retains an open strip of sand.
+  for(const side of [-1,1]){
+    const lanes=Math.floor((end-1.42)/2.8);
+    const width=(end-1.42)/lanes;
+    const profile=[[-1.27,-1.93],[-1.13,-1.44],[-1.11,-1.36],[-.44,-.13],[-.32,-.05],[-.15,.03]];
+    const vertex=(offset:number,n:number):Point=>[profile[n][0],profile[n][1],side*offset];
+    for(let lane=0;lane<lanes;lane++){
+      const left=1.42+lane*width,right=left+width;
+      for(let j=1;j<profile.length;j++){
+        const a=side>0?left:right,b=side>0?right:left;
+        const tint=[0,0x806455,stone,lane%2?0xdcbf9f:0xd9b492,ivory,stone][j];
+        quad(vertex(a,j-1),vertex(b,j-1),vertex(b,j),vertex(a,j),tint);
+      }
+      // Inlaid glazed diamonds follow the rake of the retaining wall.
+      const tile=(r:number,h:number,lift:number):Point=>[
+        -1.11+.67*h-lift,-1.36+1.23*h,side*(left+right)*.5+r];
+      const lozenge=(r:number,h:number,t:number,color:number)=>
+        quad(tile(-r,.5,t),tile(0,.5-h,t),tile(r,.5,t),tile(0,.5+h,t),color);
+      lozenge(.79,.37,.012,ivory);
+      lozenge(.6,.27,.024,lane%2?teal:0x52667c);
+      lozenge(.21,.105,.038,0xffcf70);
+      if(lane===0||lane===lanes-1||lane%4===2){
+        for(let i=0;i<4;i++){
+          const a=cos(lane*13.4+i*3.48+side),b=sin(4.24*i+lane*6.79+side);
+          const x=-1.87-.34*b, z=side*(left+width*(.145+.235*i));
+          const h=-1.48+.23*a-.27*b;
+          const base=ring(x,-2.14,z,.76+.19*a,.75+.17*b,6);
+          const rim=ring(x+.12,h,z+.1*a,.46+.1*a,.45+.12*b,6);
+          rim.forEach((v,j)=>v[1]+=.14*cos(j+lane*1.2));
+          wall(base,rim,0xa5856a,0xb49278);
+          cap(rim,i===1?0xe2c9a8:0xc2aa92);
+        }
+      }
+    }
+    const cut=(z:number,flip:boolean)=>{
+      const inside:Point=[0,-1.92,side*z];
+      for(let j=1;j<profile.length;j++)tri(inside,vertex(z,flip?j:j-1),vertex(z,flip?j-1:j),0xba8867);
+    };
+    cut(1.42,side>0);
+    cut(end,side<0);
+  }
+
   // Descend from the embankment onto the timber landing.
   for (let i = 0; i < 10; i++) {
     const y = walk - (i+1)*(walk-pier)/10;
@@ -98,7 +141,7 @@ export function createLakefront(w: number, d: number): THREE.Group {
   }
   function deck(x: number, z: number, width: number, length: number, across: boolean) {
     block(x,pier-.27,z,width,.18,length,0x754338);
-    const n = Math.round((across ? length : width)/.37);
+    const n = Math.round((across ? length : width)/.45);
     for (let i = 0; i < n; i++) {
       const shift = (i+.5)/n-.5;
       block(x+(across ? 0 : width*shift),pier-.09,z+(across ? length*shift : 0),
@@ -176,6 +219,57 @@ export function createLakefront(w: number, d: number): THREE.Group {
   sailboat(-6.38, -2.55, 1.67, .91, 0x1571b5);
   sailboat(-9.97, -.62*end, -.55, 1.06, gold);
 
+  // A low boathouse behind the promenade, with a glazed ticket window and
+  // a lifebuoy on the board gable. The west awning stops before the walk.
+  const booth = 4.68;
+  block(booth,0,0,2.38,.26,3.54,stone);
+  block(booth,.26,0,2.29,1.98,3.42,teal);
+  for(const x of [booth-1.11,booth+1.11]){
+    const out=Math.sign(x-booth);
+    block(x,.88,0,.16,1.13,2.74,ivory);
+    block(x+.068*out,.95,0,.095,.99,2.55,iron);
+    block(x+.093*out,1.025,0,.074,.79,2.44,0x68afbe);
+    for(const z of [-.42,.42])block(x+.13*out,1,z,.05,.86,.06,iron);
+    block(x+.17*out,.86,0,.41,.13,2.98,wood);
+    for(const z of [-1.64,1.64])block(x,.24,z,.19,2.04,.15,ivory);
+    const eave=booth+out*1.52;
+    const roof=(s:number,z:number,dy=0):Point=>[booth+(eave-booth)*s,3.04-.76*s+dy,z];
+    for(let i=0;i<4;i++){
+      const lo=i/4,hi=lo+.25;
+      quad(roof(lo,out*1.95),roof(hi,out*1.95),roof(hi,-out*1.95),roof(lo,-out*1.95),i%2?0xc74e35:0xda6242);
+    }
+    block(eave,2.18,0,.105,.1,3.92,ivory);
+    tri([booth-1.28*out,2.23,1.71*out],[booth+1.28*out,2.23,1.71*out],[booth,3.02,1.71*out],0x27727b);
+    const lip=[roof(0,out*1.96,-.13),roof(1,out*1.96,-.13),roof(1,out*1.96),roof(0,out*1.96)] as const;
+    quad(...lip,ivory);
+    const other=lip.map(([x,y,z]):Point=>[2*booth-x,y,z]);
+    quad(other[1],other[0],other[3],other[2],ivory);
+    const hoop=(i:number,r:number):Point=>[booth+out*r*sin(PI*i/8),1.31+r*cos(PI*i/8),out*1.74];
+    for(let i=0;i<16;i++){
+      quad(hoop(i,.35),hoop(i+1,.35),hoop(i+1,.59),hoop(i,.59),i%4<2?coral:ivory);
+    }
+    for(let n=0;n<9;n++){
+      const z=out*((n/9-.5)*3.2);
+      const canopy=(v:number,dx:number):Point=>[x+out*dx,2.14-dx*.29,z+out*v];
+      const paint=n%2?ivory:0x137ba5;
+      quad(canopy(3.2/9,.1),canopy(3.2/9,.87),canopy(0,.87),canopy(0,.1),paint);
+    }
+  }
+  block(booth,3,0,.16,.13,4.03,0xffa064);
+  wash(booth-.42,walk+.017,.35,2.2,2.71,.71);
+  wash(booth+.32,.028,.33,2.54,2.84,.46);
+
+  // Local compass rose marks the boarding point even when the ferry is away.
+  const rose=(i:number,r:number,y:number):Point=>[1.9+r*sin(i*PI/8),walk+y,r*cos(i*PI/8)];
+  cap(ring(1.9,walk+.012,0,1.16,1.16,16),teal);
+  cap(ring(1.9,walk+.017,0,1.055,1.055,16),ivory);
+  for(let i=0;i<16;i+=2){
+    const c:Point=[1.9,walk+.023,0],tip=rose(i,i%4?.63:.99,.023);
+    tri(c,tip,rose(i+1,.31,.023),teal);
+    tri(c,rose(i-1,.31,.023),tip,i%4?0x368593:coral);
+  }
+  cap(ring(1.9,walk+.026,0,.16,.16,8),gold);
+
   function bench(z: number) {
     for (const t of [-.53,.53]) {
       block(3.13,walk,z+t,.41,.42,.085,iron);
@@ -183,7 +277,7 @@ export function createLakefront(w: number, d: number): THREE.Group {
     }
     for (let i=0; i<3; i++) block(2.94+.16*i,walk+.42,z,.14,.08,1.55,wood);
     for (let i=0; i<2; i++) block(3.26,walk+.61+.17*i,z,.085,.14,1.55,wood);
-    wash(3.04,walk+.015,z,.69,1.25,.67);
+    wash(3.04,walk+.015,z,.79,1.25,.69);
   }
 
   // Clipped cypresses, flowering borders and a pair of striped parasols.
@@ -206,8 +300,8 @@ export function createLakefront(w: number, d: number): THREE.Group {
     const foliage = ring(x,.53,z,.57,1.02);
     wall(ring(x,.31,z,.57,.99), foliage, 0x347756);
     cap(foliage,0x75aa48);
-    for (let i=0; i<9; i++) {
-      const u=x+.26*sin(2.39*i), v=z-.78+.19*i;
+    for (let i=0; i<7; i++) {
+      const u=x+.26*sin(2.39*i), v=z-.78+.26*i;
       const petals = ring(u,.65+.042*sin(3.75*i),v,.16,.17,5);
       wall(ring(u,.49,v,.085,.085,5), petals, i%4 ? color : ivory);
       cap(petals,i%4 ? color : ivory);
@@ -217,12 +311,12 @@ export function createLakefront(w: number, d: number): THREE.Group {
   for (const sign of [-1,1]) {
     const n = Math.max(2,Math.floor((end-1)/5.5));
     for (let i=0; i<n; i++) {
-      const z=sign*(i+.58)*(end-2)/n;
+      const z=sign*(3.46+i*(end-7.5)/(n-1));
       bench(z);
       cypress(4.79,z,3.2+.49*((i+1)%3));
-      flowers(sign*Math.max(1.33,Math.abs(z)-2), i%2 ? coral : gold);
+      if(i>0)flowers(sign*(Math.abs(z)-2.36), i%2 ? coral : gold);
     }
-    const z=sign*(end-1.7), x=4.09;
+    const z=sign*(end-1.36), x=4.24;
     post(x,0,z,.17,2.23,wood,.063);
     post(x,.77,z,.68,.11,ivory);
     const rim=ring(x,2.04,z,1.43,1.43,12);

@@ -95,6 +95,11 @@ const fragmentShader=`
     float tide=edge+.19*sin(1.7*clock+.53*swell+chop.r*4.)+.24*(chop.g-.5);
     float line=1.-smoothstep(.06,.38,abs(tide-.98-depth.a*.6));
     float surf=max(1.-smoothstep(.05,.65,tide),line*smoothstep(.35,.68,chop.a));
+    // A second, slower breaker curls around the rocky coves. Reuse the
+    // existing filtered depth and wind channels even in the low tier.
+    float curl=shoal-2.9-.94*depth.g-.31*sin(1.11*clock+swell*1.6);
+    float foamEdge=(1.-smoothstep(.04,.44,abs(curl)))*smoothstep(.44,.8,ripple.a);
+    surf=max(surf,foamEdge*.64);
     water=mix(water,vec3(.89,1.,.91),.81*surf);
     float footprint=fwidth(wind.y);
     float distant=smoothstep(.1,.6,footprint);
@@ -113,9 +118,9 @@ const fragmentShader=`
 
 /** The visible footprint of an orthographic camera is a convex quadrilateral.
  * If all four corners lie inland, neither water nor its reflections are drawn. */
-export function createLake(w:number,d:number,riviera:THREE.Group,ship:THREE.Mesh){
+export function createLake(w:number,d:number,riviera:THREE.Group,ship:THREE.Mesh,sails:readonly THREE.Mesh[]=[]){
   const clock={value:0}, detail={value:true};
-  const reflection=lakeReflections(riviera,ship,clock);
+  const reflection=lakeReflections(riviera,ship,clock,sails);
   const map=lakeTile();
   const surface=new THREE.Mesh(new THREE.PlaneGeometry(4096,4096).rotateX(-Math.PI/2),new THREE.ShaderMaterial({
     uniforms:{clock,detail,waves:{value:map},coast:{value:new THREE.Vector2(w/2+3,d/2+3)},reefs:{value:reflection.reefs}},
