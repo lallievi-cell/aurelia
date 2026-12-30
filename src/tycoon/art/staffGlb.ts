@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { gesturePerformance } from "./staffGestures.ts";
+import { workContactPerformance } from "./staffWorkContact.ts";
 import { SeatItems,seatPerformance,needsFreeHands } from "./seatPerformance.ts";
 import { staffFace } from "./staffFace.ts";
 import { walkPerformance } from "./staffPerformance.ts";
@@ -30,6 +32,17 @@ type LoadedTemplate = {
   clips: Map<StaffGlbClipName, THREE.AnimationClip>;
 };
 
+function freeHands(agent:StaffGlbAgentView){
+  const data=agent.rig.root.userData;
+  if(data.workContact||needsFreeHands(data))return true;
+  const cue=data.gestureCue;
+  if(!cue||cue.activity==="nod")return false;
+  // The repair kit uses R (-X), the briefcase and clipboard use L (+X).
+  // Keep the loaded hand and its grip when the other one points.
+  if(agent.role==="operator"?!data.repairKit:data.attire==="gmp")return false;
+  return cue.activity!=="point"||cue.side===(data.repairKit?-1:1);
+}
+
 type Instance = {
   id: string;
   key: string;
@@ -45,6 +58,8 @@ type Instance = {
   stepLength: number;
   walkPhase: number;
   carry: "L" | "R" | null;
+  gesture?: ReturnType<typeof gesturePerformance>;
+  work?: ReturnType<typeof workContactPerformance>;
   seat?: ReturnType<typeof seatPerformance>;
   poseHands: (curl: number) => void;
   releaseSkin: () => void;
@@ -241,7 +256,7 @@ export class StaffGlbLayer {
 
     const palette = staffGlbPalette(agent.role, agent.id, attire, agent.name ?? "", badge);
     const vis = staffGlbVisibility(agent.role, agent.id, attire, agent.name ?? "", repairKit, badge);
-    if(needsFreeHands(agent.rig.root.userData)){
+    if(freeHands(agent)){
       vis.Prop_Briefcase=vis.Prop_Clipboard=vis.Prop_RepairKit=false;
     }
     const props = staffGlbProportions(agent.id, agent.name ?? "");
@@ -348,7 +363,8 @@ export class StaffGlbLayer {
     for (const agent of agents) {
       alive.add(agent.id);
       const data = agent.rig.root.userData;
-      const key = `${agent.role}|${data.attire ?? "campus"}|${data.repairKit ? 1 : 0}|${data.qualification ?? ""}|${agent.name ?? ""}|${needsFreeHands(data)?"free":"carry"}`;
+      const cue=!data.workContact&&!data.seatKind&&!data.counterKind?data.gestureCue:null;
+      const key = `${agent.role}|${data.attire ?? "campus"}|${data.repairKit ? 1 : 0}|${data.qualification ?? ""}|${agent.name ?? ""}|${freeHands(agent)?"free":"carry"}`;
       let inst = this.instances.get(agent.id);
       if (!inst || inst.key !== key) inst = this.buildInstance(agent, key, inst);
 
@@ -360,7 +376,7 @@ export class StaffGlbLayer {
 
       // Lower floating role diamond gently when seated
       const seatBlend = Number(data.seatBlend ?? 0);
-      inst.marker.position.y = MARKER_HEIGHT - 0.184 * Math.max(0, Math.min(1, seatBlend));
+      inst.marker.position.y = MARKER_HEIGHT - (data.workContact ? .07 : .184) * Math.max(0, Math.min(1, seatBlend));
 
       const choice = staffGlbClipForState({
         pose: String(data.pose ?? "idle"),
@@ -378,6 +394,8 @@ export class StaffGlbLayer {
       });
 
       const dt = reduced || playbackRate <= 0 ? 0 : Math.min(Math.max(0, deltaSec), .08);
+      inst.work?.reset();
+      inst.gesture?.reset();
       inst.seat?.reset();
       const next = this.actionFor(inst, choice.clip);
       if (!next) continue;
@@ -424,10 +442,12 @@ export class StaffGlbLayer {
       inst.mixer.update(dt);
       inst.poseHands(curl + next.weight * FINGER_CURL[choice.clip]);
 
-      if(needsFreeHands(data)){
+      if(!data.workContact&&needsFreeHands(data)){
         inst.seat??=seatPerformance(inst.clone,inst.skeleton,this.seatItems);
         inst.seat.pose(data,data.counterKind?data.counterBlend:Math.min(seatBlend,(inst.actions.get("Sit")?.weight??0)+(inst.actions.get("Sit_Work")?.weight??0)),reduced);
-      }
+      }else if(inst.seat)inst.seat.pose({},0,reduced);
+      if(cue)inst.gesture??=gesturePerformance(inst.clone,inst.skeleton,this.seatItems);
+      inst.gesture?.pose(cue&&reduced?{...cue,phase:0}:cue);
       if (inst.tails) {
         // The loose panel under each pocket lags its supporting thigh.
         // Use the walk blend, including a stop midway through a step.
@@ -443,17 +463,23 @@ export class StaffGlbLayer {
         const reading = choice.clip === "Work_Inspect" || choice.clip === "Sit_Work";
         const looking = choice.clip === "Idle" || choice.clip === "Listen";
         const turn = Math.sin(inst.blinkTime * 1.65 + agent.rig.seed * 5);
-        const x = reading ? .003 : looking ? .004 * Math.tanh(3*turn) : 0;
-        const y = reading ? -.004 : choice.clip === "Work" ? -.0025 : 0;
+        const x = cue?.activity==="point"?cue.side*.004*cue.strength:reading ? .003 : looking ? .004 * Math.tanh(3*turn) : 0;
+        const y = cue?.activity==="jot"||cue?.activity==="sleeves"?-.005*cue.strength:reading ? -.004 : choice.clip === "Work" ? -.0025 : 0;
         const k = dt ? 1 - Math.exp(-dt*18) : 1;
         const p = inst.gaze.position;
         p.x += ((reduced ? 0 : x) - p.x)*k;
         p.y += ((reduced ? 0 : y) - p.y)*k;
       }
+      if(data.workContact){
+        inst.work??=workContactPerformance(inst.clone,inst.skeleton);
+        inst.work.pose(data.workContact);
+      }
       if (inst.face && (dt > 0 || reduced || changed)) {
-        const speech = !reduced && choice.clip === "Talk"
+        const mood=cue?.activity==="nod"?"Listen":cue?.activity==="point"&&data.socialSpeech?"Talk":
+          cue?.activity==="jot"||cue?.activity==="sleeves"?"Work_Inspect":choice.clip;
+        const speech = !reduced && mood === "Talk"
           ? data.socialSpeech ?? Math.abs(Math.sin(next.time * 12)) : 0;
-        inst.face.pose(reduced ? "Idle" : choice.clip, next.time, speech, dt);
+        inst.face.pose(reduced ? "Idle" : mood, next.time, speech, dt);
       }
       if (inst.eyesBone) {
         if (reduced) {

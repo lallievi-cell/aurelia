@@ -81,7 +81,7 @@ export class SeatItems{
 // body scales are removed before using segment lengths. Bend toward the pole.
 const base=new V(),offset=new V(),axis=new V(),side=new V(),joint=new V(),tmp=new V();
 const delta=new Q(),blendQ=new Q(),rotation=new Q(),inverse=new T.Matrix4();
-function bend(a:T.Bone,b:T.Bone,c:T.Bone,goal:T.Vector3,pole:T.Vector3,weight:number){
+export function bend(a:T.Object3D,b:T.Object3D,c:T.Object3D,goal:T.Vector3,pole:T.Vector3,weight:number){
  const l=b.position.length(),m=c.position.length();
  inverse.copy(a.parent!.matrixWorld).invert();
  base.copy(a.position);

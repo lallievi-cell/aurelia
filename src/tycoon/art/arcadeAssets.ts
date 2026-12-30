@@ -1,8 +1,10 @@
+import { arcadeGeometrySource, bindArcadeView } from "./arcadeView.ts";
+export { updateArcadeView } from "./arcadeView.ts";
 import { Group } from "three";
 import type { ProductionKit } from "./productionAssets.ts";
 import { arcadePass, arcadePress, arcadeSteer, boardMove } from "./arcadeMotion.ts";
 import {
-  gameBoard, boardLeg, pawnCyan, pawnCoral, arcadeBody, arcadeParcel,
+  gameBoard, boardLeg, pawnCyan, pawnCoral, arcadeParcel,
   stickCyan, stickCoral, buttonCyan, buttonCoral, pilotCyan, pilotCoral,
 } from "./arcade.generated.ts";
 
@@ -31,17 +33,20 @@ export function gameTable(k:ProductionKit){
 }
 
 export function arcadeCabinet(k:ProductionKit){
-  k.baked("arcade-body",arcadeBody).name="arcade-body";
+  const body=k.baked("arcade-body",arcadeGeometrySource());
+  body.name="arcade-body";
   k.dockSignals("cabinato",0,.516,.297,-.497);
   const players=["cyan","coral"].map((color,i)=>{
     const x=i===0?-.34:.34;
     const stick=carriage(k,"stick-"+color,i===0?stickCyan:stickCoral,x-.202,1.037,.395);
     const button=carriage(k,"button-"+color,i===0?buttonCyan:buttonCoral,x+.162,1.028,.395);
     const pilot=carriage(k,"pilot-"+color,i===0?pilotCyan:pilotCoral,i===0?-.468:.342,1.391,.217);
-    return {steer:k.slide(stick,.068,0,0),press:k.slide(button,0,-.021,0),fly:k.slide(pilot,.126,0,0)};
+    return {pilot,steer:k.slide(stick,.068,0,0),press:k.slide(button,0,-.021,0),fly:k.slide(pilot,.126,0,0)};
   });
   // Each pilot passes a parcel to the other. The endpoints follow both sticks.
-  const pass=k.slide(carriage(k,"arcade-parcel",arcadeParcel,-.313,1.391,.228),.626,0,0);
+  const parcel=carriage(k,"arcade-parcel",arcadeParcel,-.313,1.391,.228);
+  bindArcadeView(k.root,body.geometry,[...players.map(p=>p.pilot),parcel]);
+  const pass=k.slide(parcel,.626,0,0);
   const relay=(t:number)=>{
     const left=arcadeSteer(t,0),right=arcadeSteer(t,1),flight=arcadePass(t);
     players.forEach(({steer,press,fly},i)=>{

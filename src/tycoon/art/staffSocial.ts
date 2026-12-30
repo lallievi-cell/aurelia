@@ -1,6 +1,6 @@
 import { idleSegmentClear,type IdleRoute } from "./staffIdleRoutes.ts";
 import type { PointXZ,BoundsXZ } from "./staffStance.ts";
-export type SocialCandidate={id:string;roomId:string;point:PointXZ;eligible?:boolean;idleRoute?:IdleRoute};
+export type SocialCandidate={id:string;roomId:string;point:PointXZ;eligible?:boolean;idleRoute?:IdleRoute;outings?:readonly IdleRoute[]};
 export type SocialPair={key:string;a:string;b:string;roomId:string;homeA:PointXZ;homeB:PointXZ;meetA:PointXZ;meetB:PointXZ;travel:number};
 export type SocialGesture={kind:"greet"|"speak"|"listen"|"farewell";strength:number;phase:number;partnerId:string};
 const distance=(a:PointXZ,b:PointXZ)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -14,7 +14,7 @@ export function planSocialPairs(people:readonly SocialCandidate[],rooms:Readonly
   const room=rooms.get(a.roomId);if(!room)continue;
   const choices=ordered.filter(b=>b.id!==a.id&&b.eligible!==false&&!used.has(b.id)&&b.roomId===a.roomId).map(b=>({b,d:distance(a.point,b.point)})).filter(({d})=>d>=.76&&d<=3.8).sort((a,b)=>a.d-b.d||a.b.id.localeCompare(b.b.id));
   for(const {b,d} of choices){
-   const reserved:IdleRoute[]=ordered.filter(p=>p.roomId===a.roomId&&p.id!==a.id&&p.id!==b.id).flatMap(p=>[[p.point],...(p.idleRoute?[p.idleRoute]:[])]);
+   const reserved:IdleRoute[]=ordered.filter(p=>p.roomId===a.roomId&&p.id!==a.id&&p.id!==b.id).flatMap(p=>[[p.point],...(p.outings??(p.idleRoute?[p.idleRoute]:[]))]);
    for(const pair of pairs)if(pair.roomId===a.roomId)reserved.push([pair.homeA,pair.meetA],[pair.homeB,pair.meetB]);
    if(!idleSegmentClear(a.point,b.point,room.bounds,room.obstacles,reserved))continue;
    const shift=d<=1.85?0:(d-1.15)/2;
@@ -43,7 +43,8 @@ export function socialBeat(age:number,pair:SocialPair,id:string,varied=false):{g
  if(t<speakEnd){
   const u=t-speakStart,turn=Math.min(3,Math.floor(u/rhythm.turn)),p=u%rhythm.turn;
   const strength=Math.max(0,Math.min(1,p/.25,(rhythm.turn-p)/.25));
-  const first=(id===pair.a)!==rhythm.reverse;
+  const round=varied?Math.floor((elapsed-rhythm.delay)/(rhythm.period+pair.travel*2)):0;
+  const first=(id===pair.a)!==(rhythm.reverse!==(round%2===1));
   return {gesture:{kind:(turn%2===0)===first?"speak":"listen",strength,phase:u*5,partnerId},soloAge:0,hold:true,position:meet,face:other,walking:false};
  }
  if(t<leave){const u=t-speakEnd;return {gesture:{kind:"farewell",strength:Math.max(0,Math.min(1,u/.16,(leave-t)/.20)),phase:u*6,partnerId},soloAge:0,hold:true,position:meet,face:other,walking:false};}
@@ -57,4 +58,10 @@ export function socialRhythm(key:string){
  let h=2166136261;for(let i=0;i<key.length;i++)h=Math.imul(h^key.charCodeAt(i),16777619);
  const n=h>>>0;
  return {delay:1+(n%7)*.55,turn:1.25+((n>>>5)%5)*.15,period:25+((n>>>10)%9),reverse:((n>>>15)&1)===1};
+}
+
+/** Both people finish their individual visits before their next meeting. */
+export function soloWindow(age:number,pair:SocialPair){
+ const {delay,period,turn}=socialRhythm(pair.key);
+ return {round:Math.max(0,Math.floor((age-delay)/(period+pair.travel*2))),duration:period-3-4*turn};
 }

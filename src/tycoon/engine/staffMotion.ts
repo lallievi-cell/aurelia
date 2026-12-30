@@ -1,3 +1,4 @@
+import { freeTimeDestinations } from "@/tycoon/engine/staffFreeTime";
 import { campusNavigation, cellKey, type Cell } from "@/tycoon/engine/navigation";
 import type { Game, Room } from "@/tycoon/model";
 
@@ -75,11 +76,12 @@ export function refreshStaffMotion(g:Game,advance=false,station?:{room:Room;capa
   // One step inside the changing room beyond the threshold, then back out.
   const change=door&&adjacent(door.inside).find(p=>roomAt(g,p)?.id===station?.room.id);
   const arrivals:{id:string;distance:number;waiting:boolean}[]=[];
+  const free=freeTimeDestinations(g,nav,hq,advance);
   const plans=g.staff.map(s=>{
     const old=existing[s.id];
     const start=validCell(g,old?.cell)?{...old.cell}:entrance(hq,nav);
     const destination=s.course?.returning?s.course.home:s.recovery?.returning?s.recovery.home:s.roomId;
-    const assigned=destination?g.rooms.find(r=>r.id===destination):hq;
+    const assigned=destination?g.rooms.find(r=>r.id===destination):free.get(s.id)??hq;
     const target=assigned&&nav.rooms.has(assigned.id)?entrance(assigned,nav):null;
     let access:StaffMotion["access"];
     let path:Cell[]|null=null;

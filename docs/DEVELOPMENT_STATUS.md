@@ -1,3 +1,15 @@
+## 2026-12-30 — B13 · Il personale sceglie dove andare e come interagire
+
+Base [acf16e4](https://github.com/lallievi-cell/aurelia/commit/acf16e4c32cd0c2eb6da611ed187852fa726ee0f) su main. La [PR #291](https://github.com/lallievi-cell/aurelia/pull/291) ha integrato B12 dopo i tre controlli, compreso [Engine](https://github.com/lallievi-cell/aurelia/actions/runs/52724233032). Ultima pubblicazione verificata alla stesura [B11](https://github.com/lallievi-cell/aurelia/actions/runs/52722199185). Verificare [Pages B12](https://github.com/lallievi-cell/aurelia/actions/runs/52726323937) e la PR B13 prima di indicare la versione online.
+
+[Routine in mappa](art/b13/campus.webp) · [Contatti e gesti](art/b13/gestures.webp) · [Schermo verticale](art/b13/mobile.webp) · [Roadmap e prove](ROADMAP_GRAFICA.md#b13--comportamento-del-personale-e-contatti-con-gli-arredi)
+
+- **Senza incarico.** Le visite in mensa, area relax, sala giochi e caffetteria usano percorsi del campus. La persona resta disponibile. Il prossimo ordine parte dalla sua posizione effettiva, quindi può cambiare il tempo per arrivare al reparto. Nessuna nuova risorsa o prenotazione. Salvataggi compatibili.
+- **In reparto.** In attesa si alternano osservazioni, conversazioni e giri brevi. Durante il lavoro l’assistente si affianca al collega sullo stesso incarico, che indica una postazione e riceve un cenno di risposta. Le attività locali non fanno avanzare le commesse.
+- **Grafica.** Scrivania, bilancia e cappa hanno contatti specifici per mani e sguardo. Il rientro dalla seduta precede il cammino. Il cabinato occupato lascia visibili le teste dei giocatori da dietro.
+- **Verifiche locali.** Superati 777 test, di cui 23 B13, TypeScript, build di sviluppo, produzione e Pages. Nessun errore ESLint sui file modificati e nove avvisi in model e threeCampus. Tutti i 136 ingombri entro il limite. Prova Playwright sulla build Pages a 1280 × 800 e 390 × 844 con quattro angoli della camera, cappa ruotata e fuori servizio, cambio di incarico alla scrivania, fine del lavoro in coppia e movimento ridotto. Nessun errore di pagina.
+- **Limiti e seguito.** Rimangono il test su telefono fisico, la suite completa dell’interfaccia e l’avviso Vite sulle dimensioni del pacchetto principale. B13.2 estenderà i contatti a reattore, HPLC e accettazione, con rotazione dei partner nei gruppi e reazioni alle attese. B14 copre prestazioni e leggibilità del campus popolato.
+
 ## 2026-12-30 — B12 · Seconda revisione delle sei stanze iniziali
 
 Base [7e88692](https://github.com/lallievi-cell/aurelia/commit/7e886924cc6b40f23433dabb2944d5a35a9e11af) su main. La [PR #290](https://github.com/lallievi-cell/aurelia/pull/290) integra B11 dopo quattro controlli positivi, compreso [Engine](https://github.com/lallievi-cell/aurelia/actions/runs/52720115131). La [pubblicazione di B10](https://github.com/lallievi-cell/aurelia/actions/runs/52718600787) è stata annullata all’avvio di [Pages B11](https://github.com/lallievi-cell/aurelia/actions/runs/52722199185), che include anche B9 e B10. Verificare sempre il deploy prima di indicare una versione come pubblicata.
