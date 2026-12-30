@@ -1,5 +1,5 @@
 import { campusNavigation, doorRoute, type Cell } from "@/tycoon/engine/navigation";
-import { wellnessService, meetingService, prototypeService, devStudioService, serviceBlock, lessonDesk, classroomService, gearOn, gearOperational, qcRack, productionStatus, qcRoomCapacity, roomOnline, researchPlan, staffIn, labPace, type Game, type Room, type Staff } from "@/tycoon/model";
+import { networkStatus, wellnessService, meetingService, prototypeService, devStudioService, serviceBlock, lessonDesk, classroomService, gearOn, gearOperational, qcRack, productionStatus, qcRoomCapacity, roomOnline, researchPlan, staffIn, labPace, type Game, type Room, type Staff } from "@/tycoon/model";
 import { welfareCapacity, type LoungeVisit } from "@/tycoon/engine/staffNeeds";
 import { roomIssue } from "@/tycoon/engine/guidance";
 export type Activity = {kind:"idle"|"making"|"checking"|"waiting"|"blocked";label:string;machineIds:string[];crewWorking:boolean};
@@ -144,9 +144,16 @@ export function roomActivity(g:Game,room:Room):Activity|null{
     const active=room.type==="hr"?room.vacancy||room.interviewWeek===g.week:Object.entries(g.productionReport?.staffLoungeVisits??{}).some(([id,v])=>presentVisit(g,room,id,v));
     return active?{kind:"making",label:room.type==="hr"?"Colloqui":"Espresso",machineIds:room.type==="hr"?["colloqui","candidature"]:["espresso","banco-rapido"],crewWorking:true}:idle;
   }
+  if(room.type==="energycenter"){
+    const state=networkStatus(g);
+    if(!state.sharing)return {...idle,kind:state.enabled?"blocked":"idle",label:state.status};
+    const flow=state.lastAllocations.length?state.lastAllocations:state.allocations;
+    if(!flow.length)return {...idle,label:state.status};
+    return {kind:"making",label:"Riserva · "+flow.reduce((sum,a)=>sum+a.kw,0)+" kW",machineIds:["console-rete","ripartitore"],crewWorking:true};
+  }
   if(room.type==="workshop"){
     if(!room.slots.some((s,i)=>s.item?.defId==="banco-riparazioni"&&gearOperational(g,room.id,i)))return {...idle,kind:"blocked",label:"Servono banco e tecnico"};
-    if(room.serviceLog?.week===g.week)return {kind:"making",label:"Intervento · "+room.serviceLog.target,machineIds:["banco-riparazioni",...(room.serviceLog.spares?["armadio-ricambi"]:[]),...(room.serviceLog.cart?["carrello-diagnostico"]:[])],crewWorking:true};
+    if(room.serviceLog?.week===g.week)return {kind:"making",label:room.serviceLog.secondTarget?"Due riparazioni":"Intervento · "+room.serviceLog.target,machineIds:["banco-riparazioni",...(room.serviceLog.secondTarget?["terminale-manutenzioni"]:[]),...(room.serviceLog.spares?["armadio-ricambi"]:[]),...(room.serviceLog.cart?["carrello-diagnostico"]:[])],crewWorking:true};
     return {...idle,label:"Tecnico disponibile"};
   }
   if(room.type==="classroom"){

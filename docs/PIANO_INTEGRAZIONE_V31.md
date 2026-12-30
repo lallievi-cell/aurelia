@@ -1,5 +1,11 @@
 # Pharma Campus Tycoon · Roadmap v3.1 e Piano di Integrazione Multi-AI
 
+## Consegna tra gameplay e grafica · 30 dicembre 2026
+
+B19 è confluito in main con [#302](https://github.com/lallievi-cell/aurelia/pull/302), `476e0a3`. La grafica è in pausa durante l'integrazione [M5b.1](implementation/M5b.1.md), ramo `feat/m5b1-campus-policies`. Il ramo gameplay ha in carico i sette file esclusivi del §4 fino al merge. Il modulo scenari [#299](https://github.com/lallievi-cell/aurelia/pull/299) è già in main. I passi del 25 dicembre sotto sono il piano di partenza.
+
+**Alternanza concordata.** Verificare main, PR e controlli prima del passaggio. Allineare il ramo successivo a main dopo il merge e conservare entrambe le voci di sviluppo. Durante una verifica CI si può lavorare sull'audit G2.0 o su logica e prove indipendenti. Riservare una finestra separata a menu, turni e salvataggi M6.0, poi a M5b.2. Per G2 mantenere geometrie, ingombri, percorsi e segnali di I4/I5. Per il gameplay mantenere gli ordini e le pause B19. Chi riprende controlla anche il deploy del commit cumulativo prima di dichiarare la versione online.
+
 Data: **25 dicembre 2026** · Base precedente: `main` [`c605d31`](https://github.com/lallievi-cell/aurelia/commit/c605d31) ([PR #219](https://github.com/lallievi-cell/aurelia/pull/219) M5.3 + [PR #220](https://github.com/lallievi-cell/aurelia/pull/220) fix camera settle smoke CI, Pages `51833718795`). Pacchetto completato su branch `feat/m54-living-game`: **[M5.4](implementation/M5.4.md)**.  
 Complementa [AGENTS.project.md](../AGENTS.project.md), [GDD](GDD.md), [ROADMAP](ROADMAP.md), [CAMPAGNA_75](CAMPAGNA_75.md), [CONTENT_INVENTORY](CONTENT_INVENTORY.md) e [DEVELOPMENT_STATUS](DEVELOPMENT_STATUS.md).
 

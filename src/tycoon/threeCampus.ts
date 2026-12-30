@@ -1,5 +1,6 @@
 import type { StaffTrace } from "@/tycoon/engine/staffJourney";
 import { roomExampleAsset } from "@/tycoon/art/roomExampleAsset";
+import { networkSignals } from "@/tycoon/art/networkSignals";
 import { lineRouteMarkers } from "@/tycoon/art/lineRouteMarkers";
 import type { LineRoute } from "@/tycoon/engine/lineRoutes";
 import * as THREE from "three";
@@ -114,7 +115,7 @@ import {
   euro,
   hasTech,
   parcelAt,
-  powerReport,
+  powerReport, workshopPlan,
   roomDef,
   roomOnline, roomDecorLayout, decorDef,
   roomTiles,
@@ -183,6 +184,7 @@ const ROOM_THEMES: Record<
   wellness: {floor:0xe5efea,wall:0x4f8b7e,accent:0x7cc4b5,trim:0x2a5e58,name:"Centro benessere",grade:"AREA PERSONALE",motif:"office"},
   meeting: {floor:0xebe1cf,wall:0x2d5b54,accent:0xc89a3b,trim:0x6d4a2f,name:"Sala incontri",grade:"PARTNERSHIP",motif:"office"},
   arcade: {floor:0xf2e4ce,wall:0x3b7a8c,accent:0xe69c5d,trim:0x2d4b5e,name:"Sala giochi",grade:"AREA PERSONALE",motif:"office"},
+  energycenter: { floor: 0xb1d7df, wall: 0x203d64, accent: 0xffc14a, trim: 0x147c94, name: "Centro gestione energetica", grade: "RETE CAMPUS", motif: "power" },
   workshop: { floor: 0x909795, wall: 0x245359, accent: 0xe7a446, trim: 0xe57938, name: "Officina manutenzione", grade: "SERVIZI", motif: "hazard" },
   power: { floor: 0x334155, wall: 0x1f3035, accent: 0xf59e0b, trim: 0xef4444, name: "Centrale Elettrica & UPS", grade: "UTILITIES 400V", motif: "power" },
   water: { floor: 0xe0f2fe, wall: 0x164c58, accent: 0x0284c7, trim: 0x38bdf8, name: "Impianto Acqua PW / WFI", grade: "USP / EP WATER", motif: "water" },
@@ -267,6 +269,8 @@ export class ThreeCampus {
   private cameraMotion:{start:number;fromAngle:number;toAngle:number;fromTarget:THREE.Vector3;toTarget:THREE.Vector3;fromZoom:number;toZoom:number}|null=null;
   private currentZoom = 26;
   private lineRouteGroup=new THREE.Group();
+  private networkGroup=new THREE.Group();
+  private signalRooms=new Set<string>();
   private lineRoute:LineRoute|null=null;
   private staffTrace:StaffTrace|null=null;
   private focusedRoomId:string|null=null;
@@ -491,7 +495,7 @@ export class ThreeCampus {
     this.scene.add(this.staffGroup,this.staffBatchGroup,this.staffGlbGroup);
     this.scene.add(this.effectsGroup);
     this.scene.add(this.phantomGroup);
-    this.scene.add(this.activityEffects,this.lineRouteGroup);
+    this.scene.add(this.activityEffects,this.lineRouteGroup,this.networkGroup);
     this.scene.add(this.selectionGroup,this.buildPreviewGroup,this.resizeGroup,this.constructionGroup,this.equipmentPreviewGroup,this.equipmentMoveGroup,this.decorMoveGroup,this.equipmentMotionGroup,this.guideSiteGroup);
 
     // 6. Listeners (with touch pinch support)
@@ -651,6 +655,7 @@ export class ThreeCampus {
       if(trace)canvas.dataset.staffRoute=key;
       else canvas.dataset.lineRoute=key;
     }
+    if(this.currentGame)this.updateNetworkSignals(this.currentGame);
     if(trace||(!line&&wasStaff&&this.selectedStaffId))this.focusSelectedStaff();
     else this.focusSelectedRoom();
     this.frameDirty=true;
@@ -1188,9 +1193,14 @@ export class ThreeCampus {
     }
     this.currentGame = game;
     if(this.focusedRoomId&&this.focusedRoomId!==selectedRoomId){this.focusedRoomId=null;this.focusRect=null;}
+    const changedRoom=this.selectedRoomId!==selectedRoomId;
     this.selectedRoomId = selectedRoomId;
     this.selectedCell = selectedCell;
-    if(previous===game){this.updateSelection();return;}
+    if(previous===game){
+      if(changedRoom && this.overlayMode==="normal")this.updateNetworkSignals(game);
+      this.updateSelection();
+      return;
+    }
 
     if (isFirstLoad||layoutChanged) {
       this.centerOnCampus(game);
@@ -2181,10 +2191,32 @@ export class ThreeCampus {
   private buildRooms(game: Game) {
     const loads=rackStock(game,activeRacks(game));
     const power = powerReport(game);
+    this.updateNetworkSignals(game,power);
     for (const room of game.rooms) {
       this.buildSingleRoom(game, room, power, loads);
     }
 
+  }
+
+  private updateNetworkSignals(game:Game,power=powerReport(game)){
+    if(this.signalRooms.size)this.roomLabels=this.roomLabels.filter(({sprite})=>!sprite.userData.signal);
+    this.clearGroup(this.networkGroup);
+    this.signalRooms.clear();
+    if(this.lineRoute)return;
+    const {paths,badges}=networkSignals(game,power,this.overlayMode,this.selectedRoomId,this.staffTrace,shop=>workshopPlan(game,shop).trip);
+    for(const path of paths)this.networkGroup.add(lineRouteMarkers(path,this.cols,this.rows));
+    for(const {room,label,color} of badges){
+      const sprite=this.activityLabel(label,color,51);
+      const {minX,maxX,minZ,maxZ}=this.roomStaffBounds(room);
+      const roomBox=new THREE.Box3(new THREE.Vector3(minX,0,minZ),new THREE.Vector3(maxX,2.4,maxZ));
+      sprite.position.set((minX+maxX)/2,2.8,(minZ+maxZ)/2);
+      sprite.userData.signal=true;
+      sprite.frustumCulled=false;
+      sprite.renderOrder=991;
+      this.networkGroup.add(sprite);
+      this.signalRooms.add(room.id);
+      this.roomLabels.push({id:room.id,sprite,roomBox,priority:5});
+    }
   }
 
   private staffWorld(cell:{c:number;r:number}){
@@ -2453,7 +2485,7 @@ export class ThreeCampus {
     const room=this.currentGame?.rooms.find(r=>r.id===row.roomId);
     if(!room)return null;
     // Studies and service calls use stations without a production job.
-    if(!row.jobId&&room.type!=="classroom"&&room.type!=="workshop"&&room.type!=="regulatory"&&room.type!=="hr"&&room.type!=="meeting"&&room.type!=="proto"&&room.type!=="devstudio"&&room.type!=="preclinical"&&room.type!=="phase1"&&room.type!=="phase23")return null;
+    if(!row.jobId&&room.type!=="classroom"&&room.type!=="energycenter"&&room.type!=="workshop"&&room.type!=="regulatory"&&room.type!=="hr"&&room.type!=="meeting"&&room.type!=="proto"&&room.type!=="devstudio"&&room.type!=="preclinical"&&room.type!=="phase1"&&room.type!=="phase23")return null;
     return staffWorkMotion(pose,room.slots[row.stationIndex]?.item?.defId);
   }
   private seatAtLesson(agent:StaffAgent,row:StaffPresentation,time:number,reduced:boolean){
@@ -3397,7 +3429,7 @@ export class ThreeCampus {
     const blocked:LabelRect[]=[];
     let safe:LabelRect|undefined;
     let rect:((bounds:THREE.Box3)=>LabelRect)|undefined;
-    if(!this.staffTrace){
+    if(!this.staffTrace||this.signalRooms.size){
       const project=new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix,this.camera.matrixWorldInverse);
       const scratch=new THREE.Box3();
       rect=(bounds:THREE.Box3):LabelRect=>{
@@ -3423,20 +3455,30 @@ export class ThreeCampus {
           width:1.04*pixelsPerUnit,height:1.86*pixelsPerUnit});
       }
     }
-    const candidates=this.roomLabels.filter(({sprite,id})=>!this.staffTrace&&(id!==this.selectedRoomId||!sprite.userData.lesson)).map(({id,sprite,priority,roomBox})=>{
+    // A selected network or technician replaces the ordinary status at each
+    // destination. Restore it immediately when the player closes the map.
+    const candidates=this.roomLabels.filter(({sprite,id})=>sprite.userData.signal ||
+      (!this.staffTrace&&!this.signalRooms.has(id)&&(id!==this.selectedRoomId||!sprite.userData.lesson))).map(({id,sprite,priority,roomBox})=>{
       sprite.getWorldPosition(point);point.project(this.camera);
       const w=Math.min(labelWidth,124),h=w/4;
       sprite.scale.set(w/pixelsPerUnit,h/pixelsPerUnit,1);
       const label={id,x:(point.x+1)*width/2,y:(1-point.y)*height/2,width:w,height:h,priority:priority+(id===this.selectedRoomId?10:0)};
-      return {...label,anchors:safe&&rect?roomLabelAnchors(label,rect(roomBox),safe,blocked):undefined};
+      if(!safe||!rect)return label;
+      const bounds=rect(roomBox);
+      const anchors=roomLabelAnchors(label,bounds,safe,blocked);
+      // A dense room can leave no unobstructed spot. For an explicit route
+      // retain the destination above its room, still clear of the HUD and
+      // other labels. Ordinary activity always yields to scenery.
+      if(sprite.userData.signal)anchors.push(...roomLabelAnchors(label,bounds,safe,[]));
+      return {...label,anchors};
     });
     const placed=placeRoomLabels(candidates,width,height);
     this.placedRoomLabels=placed.map(p=>p.id);
     const visible=new Map(placed.map(p=>[p.id,p]));
     for(const {sprite,id} of this.roomLabels){
       const p=visible.get(id);
-      sprite.visible=!!p;
-      if(p){
+      sprite.visible=!!p && (!!sprite.userData.signal===this.signalRooms.has(id));
+      if(sprite.visible && p){
         // Use the sprite pivot so the logical room anchor never drifts.
         sprite.getWorldPosition(point).project(this.camera);
         sprite.center.set(.5+((1+point.x)*width/2-p.x)/p.width,.5+(p.y-(1-point.y)*height/2)/p.height);
@@ -4104,7 +4146,7 @@ export class ThreeCampus {
         this.renderer.domElement.dataset.manualEquipment=JSON.stringify(this.buildingsGroup.children.flatMap(r=>r.children.filter(o=>o.userData.floorPose).map(o=>({roomId:r.userData.roomId,index:o.userData.equipmentSlot,localX:o.position.x,localZ:o.position.z,yaw:o.rotation.y,floorPose:o.userData.floorPose}))))
         this.renderer.domElement.dataset.manualDecor=JSON.stringify((this.currentGame?.rooms??[]).flatMap(r=>r.decor&&r.decorPoses?Object.entries(r.decorPoses).map(([k,pose])=>({roomId:r.id,index:Number(k),decorId:r.decor![Number(k)],pose})):[]));
         const info=this.renderer.info;
-        this.renderer.domElement.dataset.renderStats=JSON.stringify({lake:this.lake?.evidence(),avenue:this.avenue?.evidence(),world:this.riviera?.root.children.map(o=>o.name),campus:{cols:this.cols,rows:this.rows},tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,selectionRoomId:this.selectionGroup.getObjectByName("aurelia-room-selection")?.userData.roomId??null,roomLabels:{total:this.roomLabels.length,visible:this.placedRoomLabels},rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactFootprints.length,furnitureShadows:this.furnitureFootprints.length,staffContactShadows:this.staffContactShadows?.count??0,staffShadowMatrixWrites:this.staffContactShadows?.matrixWrites??0,staffBatch:this.staffBatch.stats(),staffGlb:this.staffGlb.stats(),staffFrame:this.staffGlb.frameStats(),equipmentBatch:this.starterArt.reduce((total,e)=>({sourceParts:total.sourceParts+e.batch.sourceParts,drawParts:total.drawParts+e.batch.drawParts,instances:total.instances+e.batch.instances,batches:total.batches+e.batch.batches}),{sourceParts:0,drawParts:0,instances:0,batches:0}),shadowFrame:this.lightRig?.getFrame()??null,productionEffects:{week:this.eventWeek,...this.eventCounts,active:this.activityMotions.length},shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,y:this.camTarget.y,z:this.camTarget.z,moving:!!this.cameraMotion,focusedRoomId:this.focusedRoomId,focusedStaffId:this.focusedStaffId,safeRect:this.focusRect},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,roomSigns:this.buildingsGroup.getObjectsByProperty("name","aurelia-room-plaque").map(p=>({roomId:p.parent?.parent?.parent?.parent?.userData.roomId,...p.userData,visible:p.parent?.visible})),corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null,roomEnvelopes:this.roomEnvelopes.map(e=>e.root.userData),floors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>typeof c.userData.finish==="string").map(c=>({roomId:r.userData.roomId,finish:c.userData.finish}))),interiors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>c.name.startsWith("aurelia-interior-")).map(c=>({roomId:r.userData.roomId,...c.userData})))});
+        this.renderer.domElement.dataset.renderStats=JSON.stringify({lake:this.lake?.evidence(),avenue:this.avenue?.evidence(),world:this.riviera?.root.children.map(o=>o.name),campus:{cols:this.cols,rows:this.rows},tier:this.renderBudget.tier,dpr:this.renderer.getPixelRatio(),frames:this.renderedFrames,sceneBuilds:this.sceneBuilds,terrainBuilds:this.terrainBuilds,selectionUpdates:this.selectionUpdates,selectionRoomId:this.selectionGroup.getObjectByName("aurelia-room-selection")?.userData.roomId??null,roomLabels:{total:this.roomLabels.length,visible:this.placedRoomLabels},network:{rooms:[...this.signalRooms],paths:this.networkGroup.children.filter(o=>o instanceof THREE.Mesh).length},rebuildMs:Number(this.lastRebuildMs.toFixed(2)),calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,contactShadows:this.contactFootprints.length,furnitureShadows:this.furnitureFootprints.length,staffContactShadows:this.staffContactShadows?.count??0,staffShadowMatrixWrites:this.staffContactShadows?.matrixWrites??0,staffBatch:this.staffBatch.stats(),staffGlb:this.staffGlb.stats(),staffFrame:this.staffGlb.frameStats(),equipmentBatch:this.starterArt.reduce((total,e)=>({sourceParts:total.sourceParts+e.batch.sourceParts,drawParts:total.drawParts+e.batch.drawParts,instances:total.instances+e.batch.instances,batches:total.batches+e.batch.batches}),{sourceParts:0,drawParts:0,instances:0,batches:0}),shadowFrame:this.lightRig?.getFrame()??null,productionEffects:{week:this.eventWeek,...this.eventCounts,active:this.activityMotions.length},shadowMap:this.renderer.shadowMap.enabled,camera:{angle:this.cameraAngle,zoom:this.currentZoom,x:this.camTarget.x,y:this.camTarget.y,z:this.camTarget.z,moving:!!this.cameraMotion,focusedRoomId:this.focusedRoomId,focusedStaffId:this.focusedStaffId,safeRect:this.focusRect},landscape:{perimeter:this.environmentGroup.getObjectByName("aurelia-perimeter")?.userData??null,gardens:this.groundGroup.getObjectByName("aurelia-gardens")?.userData??null},architecture:["aurelia-entrance","aurelia-parking","aurelia-utilities"].filter(name=>!!this.environmentGroup.getObjectByName(name)),siteSigns:this.environmentGroup.getObjectsByProperty("name","aurelia-site-sign").length,roomSigns:this.buildingsGroup.getObjectsByProperty("name","aurelia-room-plaque").map(p=>({roomId:p.parent?.parent?.parent?.parent?.userData.roomId,...p.userData,visible:p.parent?.visible})),corridors:this.corridorsGroup.getObjectByName("aurelia-corridor-architecture")?.userData??null,roomEnvelopes:this.roomEnvelopes.map(e=>e.root.userData),floors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>typeof c.userData.finish==="string").map(c=>({roomId:r.userData.roomId,finish:c.userData.finish}))),interiors:this.buildingsGroup.children.flatMap(r=>r.children.filter(c=>c.name.startsWith("aurelia-interior-")).map(c=>({roomId:r.userData.roomId,...c.userData})))});
       }
     } catch (error) {
       // Context-loss recovery is handled by the dedicated WebGL event listener.
@@ -4127,6 +4169,7 @@ export class ThreeCampus {
     this.restoreSlab();this.clearGroup(this.selectionGroup);this.clearGroup(this.buildPreviewGroup);this.setRoomResizePreview(null);this.clearGroup(this.guideSiteGroup);this.selectionMaterial.dispose();
     this.disposeStarterArt();
     this.clearGroup(this.lineRouteGroup);
+    this.clearGroup(this.networkGroup);
     this.clearGroup(this.environmentGroup);this.avenue=undefined;this.riviera=undefined;this.lake=undefined;this.cullMeadows=undefined;this.cullPerimeter=undefined;
     this.clearGroup(this.groundGroup);
     this.clearGroup(this.corridorsGroup);

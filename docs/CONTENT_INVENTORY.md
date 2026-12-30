@@ -1,5 +1,14 @@
 # Content inventory — source audit, 2026-12-15
 
+## M5b.1 · 30 dicembre 2026
+
+**31 stanze**, **102 attrezzature**, **51 tecnologie**, **34 decorazioni**, **22 supporti**, **47 voci di glossario** e **29 eventi decisionali**. I 139 ingombri includono le varianti di livello. [Costi, dipendenze e verifiche](implementation/M5b.1.md).
+
+| Ricerca | Stanza | Dotazioni | Supporto a parete |
+|---|---|---|---|
+| `rete-campus` | `energycenter` | `console-rete`, `ripartitore` | `planimetria-elettrica` |
+| `interventi-coordinati` | `workshop` esistente | `terminale-manutenzioni` | `portachiavi-interventi` |
+
 ## M5.4 · 25 dicembre 2026
 
 **30 stanze**, **99 attrezzature**, **49 tecnologie**, **34 decorazioni**, **20 supporti**, **47 voci di glossario** e **29 eventi decisionali** (+10 contestuali M4–M5.3). [Gioco Vivo](implementation/M5.4.md) aggiunge inoltre **22 annunci radio campus** non modali (`campusAnnouncements.ts`), **5 nuovi cue WebAudio** + musica lounge procedurale con toggle dedicato (`audio.ts`) e calibrazione automatica su **3 strategie legali** (`strategyCalibration.ts`, 52/104/260 settimane). Restano 26 tecnologie per il traguardo di 75.

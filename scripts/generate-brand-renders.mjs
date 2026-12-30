@@ -7,8 +7,6 @@ import { resolve, dirname } from "node:path";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 await mkdir(resolve(root, "public/brand"), { recursive: true });
 
-const emblemSvg = await readFile(resolve(root, "public/brand/emblem.svg"), "utf8");
-
 const { output } = await build({
   configFile: false,
   logLevel: "error",
@@ -395,7 +393,7 @@ try {
 
   // 3) Compose og.jpg (1200x630) and x-banner.jpg (1200x264)
   const heroB64 = (await readFile(resolve(root, "public/brand/menu-hero.webp"))).toString("base64");
-  const emblemB64 = Buffer.from(emblemSvg, "utf8").toString("base64");
+  const emblemB64 = (await readFile(resolve(root, "public/brand/emblem.webp"))).toString("base64");
 
   const makeCard = async (w, h, mode) => {
     const data = await page.evaluate(
@@ -404,13 +402,14 @@ try {
         hero.src = "data:image/webp;base64," + heroB64;
         await hero.decode();
         const emb = new Image();
-        emb.src = "data:image/svg+xml;base64," + emblemB64;
+        emb.src = "data:image/webp;base64," + emblemB64;
         await emb.decode();
 
         const cv = document.createElement("canvas");
         cv.width = w;
         cv.height = h;
         const ctx = cv.getContext("2d");
+        ctx.imageSmoothingQuality = "high";
 
         const scale = Math.max(w / hero.width, h / hero.height);
         const dw = hero.width * scale;

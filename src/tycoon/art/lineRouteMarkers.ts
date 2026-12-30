@@ -1,21 +1,22 @@
 import * as THREE from "three";
+import type { NetworkPath } from "./networkSignals.ts";
 import type { StaffTrace } from "@/tycoon/engine/staffJourney";
 import type { LineRoute } from "@/tycoon/engine/lineRoutes";
 import { ROOM_TILE_SIZE as size } from "@/tycoon/engine/interiorGeometry";
 
 // One draw call for the whole route, including its outline and direction marks.
 // Draw on top of scenery so a cutaway wall cannot hide the last step.
-export function lineRouteMarkers(route: LineRoute|StaffTrace, cols: number, rows: number) {
+export function lineRouteMarkers(route: LineRoute|StaffTrace|NetworkPath, cols: number, rows: number) {
   const vertices: number[] = [], colors: number[] = [];
   const border = new THREE.Color("#153746");
-  const accent = new THREE.Color(({qc:"#4cf3df",supply:"#ffbc48",course:"#ffad59",break:"#9cef88",trip:"#60dfed"})[route.kind]);
+  const accent = new THREE.Color(({qc:"#4cf3df",supply:"#ffbc48",course:"#ffad59",break:"#9cef88",trip:"#60dfed",power:"#ffbf33",service:"#62f4d0"})[route.kind]);
   const white = new THREE.Color("#fffef1");
   const points = route.cells.map(p => ({x: p.c + .5 - cols/2, z: p.r + .5 - rows/2}));
   function point(x: number, z: number, color: THREE.Color) {
     vertices.push(x * size, .19, z * size);
     colors.push(color.r, color.g, color.b);
   }
-  const personal="id" in route;
+  const personal="id" in route || route.kind==="service";
   for (const [radius, color] of [[personal ? .17 : .135,border],[personal ? .115 : .091,accent]] as const) {
     points.forEach(({x,z}, i) => {
       const next = points[i+1];

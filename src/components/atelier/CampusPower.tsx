@@ -77,6 +77,7 @@ export function CampusPower({game,report,visit,close}:{game:Game;report:PowerRep
  const off=loads(game,report);
  const rooms=Array.from(new Set(off.map(o=>o.room)));
  const panel=game.rooms.find(r=>r.type==="power");
+ const center=game.rooms.find(r=>r.type==="energycenter");
  const {served,grid,reserve,missing}=gridCoverage(game,report);
  return <dialog ref={ref} data-testid="power-outage" className="network-dialog" aria-labelledby="outage-title"
   onCancel={e=>{e.preventDefault();close();}} onKeyDown={e=>e.stopPropagation()}>
@@ -88,6 +89,12 @@ export function CampusPower({game,report,visit,close}:{game:Game;report:PowerRep
     <p data-testid="power-split">Rete {grid} kW · Riserva {reserve} kW · Mancano {missing} kW</p>
     {report.supply>grid&&<p>{report.supply-grid} kW liberi, insufficienti per le utenze spente.</p>}
    </div>
+   {center&&!rooms.includes(center)&&<button type="button" data-testid="outage-network" onClick={()=>visit(center.id)}>
+    <RoomThumbnail def={roomDef(center.type)}/>
+    <span><strong>Gestione energetica</strong>
+     <b>{report.sharing?"Riserva condivisa":center.networkEnabled?"Condivisione sospesa":"Riserva locale"}</b>
+    </span><ChevronRight aria-hidden/>
+   </button>}
    <h3>Senza corrente · {off.length}</h3>
    {rooms.map(room=><button type="button" key={room.id} data-testid={"outage-"+room.id} onClick={()=>visit(room.id)}>
     <RoomThumbnail def={roomDef(room.type)}/>

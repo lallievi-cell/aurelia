@@ -107,6 +107,14 @@ export function staffPresentation(g:Game):StaffPresentation[]{
       }
       return row;
     }
+    if(room?.type==="energycenter"){
+      const station=room.slots.findIndex(slot=>slot.item?.defId==="console-rete");
+      if(station>=0&&roomActivity(g,room)?.crewWorking){
+        row.pose="working";
+        row.stationIndex=station;
+      }
+      return row;
+    }
     if(room?.type==="cafe"){
       const busy=roomActivity(g,room)?.crewWorking;
       const station=room.slots.findIndex(slot=>slot.item?.defId==="espresso");

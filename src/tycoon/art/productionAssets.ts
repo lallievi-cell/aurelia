@@ -3,6 +3,7 @@ import { welfareTable, welfareCounter, welfareArmchair, welfareSofa, welfareCoff
 import { certificateDesk, sharedDesk, lectern, chalkboard, simulator } from "./classroomAssets.ts";
 import { interviewDesk, candidateTerminal, negotiationTable, agreementsTerminal } from "./conversationAssets.ts";
 import { dossierArchive, patentDesk } from "./regulatoryAssets.ts";
+import { campusInstrument, type NetworkEquipment } from "./campusNetwork.ts";
 import { transformer, generator, switchboard, batteryReserve, type ReserveDisplay } from "./powerAssets.ts";
 import { waterLoop } from "./waterAssets.ts";
 import { repairBench, spares, diagnosticCart } from "./workshopAssets.ts";
@@ -94,6 +95,9 @@ export const PRODUCTION_ASSETS={
  saggi:{room:"preclinical",name:"Piattaforma saggi",maxLevel:3},
  scaffale:{room:"warehouse",name:"Scaffale",maxLevel:3},
  freezer:{room:"cold",name:"Freezer",maxLevel:3},
+ "console-rete":{room:"energycenter",name:"Console di rete",maxLevel:1},
+ ripartitore:{room:"energycenter",name:"Ripartitore",maxLevel:1},
+ "terminale-manutenzioni":{room:"workshop",name:"Terminale manutenzioni",maxLevel:1},
  "quadro-consumi":{room:"power",name:"Quadro consumi",maxLevel:1},
  accumulatore:{room:"power",name:"Accumulatore",maxLevel:1},
  "banco-riparazioni":{room:"workshop",name:"Banco riparazioni",maxLevel:1},
@@ -156,7 +160,7 @@ const finishes:Record<Finish,THREE.MeshStandardMaterialParameters>={
 };
 type SocialId="espresso"|"banco-rapido"|"postazione-recupero"|"console-appuntamenti"|"cabinato"|"caffe"|"bancone-mensa"|"banco-qualifiche"|"postazione-tutor"|"banco-coppie"|"docente"|"lavagna-aula"|"simulatore";
 type OfficeId="colloqui"|"candidature"|"tavolo-negoziale"|"terminale-accordi"|"dossier"|"brevetti-desk";
-type UtilityId="trasformatore"|"generatore"|"quadro-consumi"|"accumulatore"|"pw"|"wfi"|"banco-riparazioni"|"armadio-ricambi"|"carrello-diagnostico";
+type UtilityId=NetworkEquipment|"trasformatore"|"generatore"|"quadro-consumi"|"accumulatore"|"pw"|"wfi"|"banco-riparazioni"|"armadio-ricambi"|"carrello-diagnostico";
 type ClinicalId="monitor-1"|"letti"|"pharmacy"|"monitor-2"|"unitdose"|"biostat"|"pv"|"imp"|"tmf";
 type DesignId="banco-prototipi"|"comparatore"|"banco-prove"|"simulatore-mercato"|"armadio-campioni"|"saggi"|"toss"|"freezer-campioni";
 type PackingId="blister"|"astuccio"|"serial"|"climatica"|"archivio-stab";
@@ -442,7 +446,7 @@ class ProductionKit{
   this.root.userData.assetId=id;
   // Upright signs receive less overhead light than the sloping consoles.
   const room=PRODUCTION_ASSETS[id].room;
-  const upright=room==="hq"||room==="pilot"||room==="qc"||room==="cafe"||room==="arcade"||room==="wellness"||room==="lounge"||room==="classroom"||room==="canteen"||room==="regulatory"||room==="hr"||room==="meeting"||room==="power"||room==="water"||room==="workshop"||room==="phase1"||room==="phase23"||room==="proto"||room==="devstudio"||room==="preclinical"||room==="pack"||room==="stability"||room==="gown"||room==="sterile"||room==="warehouse"||room==="shipping"||room==="quarantine"||id==="archivio-ricerca"||id==="riempimento"||id==="hvac"||id==="ipc";
+  const upright=room==="hq"||room==="pilot"||room==="qc"||room==="cafe"||room==="arcade"||room==="wellness"||room==="lounge"||room==="classroom"||room==="canteen"||room==="regulatory"||room==="hr"||room==="meeting"||room==="energycenter"||room==="power"||room==="water"||room==="workshop"||room==="phase1"||room==="phase23"||room==="proto"||room==="devstudio"||room==="preclinical"||room==="pack"||room==="stability"||room==="gown"||room==="sterile"||room==="warehouse"||room==="shipping"||room==="quarantine"||id==="archivio-ricerca"||id==="riempimento"||id==="hvac"||id==="ipc";
   const pose=(activity:AssetActivity,t:number)=>{
    if(this.disposed)return;
    this.motion?.(activity,Number.isFinite(t)?t:0);
@@ -752,6 +756,9 @@ export function createProductionAsset(id:ProductionAssetId,level=1,matKey?:MatKe
  case "unitdose":unitDose(k);break;
  case "imp":impStore(k);break;
  case "tmf":tmfArchive(k);break;
+ case "console-rete":
+ case "ripartitore":
+ case "terminale-manutenzioni":campusInstrument(k,id);break;
  case "banco-riparazioni":repairBench(k);break;
  case "armadio-ricambi":spares(k);break;
  case "carrello-diagnostico":diagnosticCart(k);break;
