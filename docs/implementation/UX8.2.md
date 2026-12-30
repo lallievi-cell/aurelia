@@ -24,3 +24,24 @@
 - La sequenza progettata richiede 3 tocchi per entrare in Classica o 2 in L’officina. In seguito 5 per il pilota, 6 per il controllo e 3 per leggere, accettare e avviare l’ordine. Il confronto storico è [Classica a 390 × 844](ux8/misure.csv), con 28 tocchi. Il conteggio non dice se un nuovo giocatore riconosce le azioni senza aiuto. Conservare il confronto umano per UX8.7.
 - Percorso alternativo con la prima consegna di `scripts/aurelia-browser-smoke.mjs` su entrambe le mappe. Verifica anche il catalogo, il confronto e l’assunzione libera. Per la ricevuta usare `node scripts/campus-news.mjs test-results/ux82/news 390 orders`. Ripetere con `quiet` e `terms` per modalità discreta e pagamenti differiti.
 - **Segue UX8.3**. Ripartire da due stanze simili e un ordine bloccato. Raggiungere l’azione dal problema, conservare contesto e selezione al ritorno. Controllare ancora la guida riaperta durante una partita avanzata e confrontare la penale nelle altre viste economiche in UX8.4.
+
+## Risultati del 30 dicembre
+
+Prova in Chromium sul pacchetto Pages di [744a3e7](https://github.com/lallievi-cell/aurelia/commit/744a3e7a17d0330d1c4f6494c8e7452c0c6c6bec), con G2.3. [Misure dei tre percorsi](ux8/misure-ux82.csv) e [riferimento precedente](ux8/misure.csv). Nel riferimento UX8.0 il profilo `avvio` indicava la Classica. Oggi `avvio` indica L’officina. Le colonne riportano le azioni cumulate dalla schermata iniziale.
+
+| Percorso | Terreno in anteprima | Proposta di assunzione | Offerta | Firma | Incasso |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Classica UX8.0 · 390 × 844 | 4 | 19 | 26 | 27 | 28 |
+| Classica UX8.2 · 390 × 844 | 4 | 12 | 15 | 16 | 17 |
+| L’officina · 390 × 844 | 3 | 11 | 14 | 15 | 16 |
+| L’officina · 1280 × 800 | 3 | 11 | 14 | 15 | 16 |
+
+In Classica il percorso si accorcia di 11 tocchi (39%). A parità di schermo i comandi visibili nell’anteprima scendono da 26 a 18. La scheda del locale passa da 4,1 altezze di pannello a una. Nella stessa scheda le parole e i numeri visibili scendono da 57 a 41, mentre i comandi visibili sull’intero schermo salgono da 19 a 20. Restano 21 elementi di testo sotto i 12 px e una maniglia piccola. Tenere questi dati per U11.
+
+In tutte le prove la ricevuta di Quill indica 133.383 € incassati alla settimana 4. Dal riepilogo, in tre azioni si raggiunge la seconda firma. Riaprendo la partita la commessa è presente e la ricevuta precedente è chiusa. Nessuno sforamento orizzontale nelle 39 catture. La prova automatizzata misura il percorso conosciuto. Restano da misurare comprensione spontanea, esitazioni e leggibilità su telefono fisico.
+
+### Coordinamento e prossima prova
+
+La combinazione locale con [G2.4 a 0bfc310](https://github.com/lallievi-cell/aurelia/pull/314) supera TypeScript e i 25 test mirati UX8.2 e G2.4. Il confronto non modifica il ramo grafico. Verificare nuovamente la pubblicazione dopo l'integrazione.
+
+Per UX8.3 riprodotti E03 ed E05. Con due linee e un ordine riservato alla linea in pausa, la commessa libera parte sulla seconda e quella vincolata resta in attesa. Con riordino spento, 37 posti, zero materiali base e 7.800 € in cassa, il lotto bloccato richiede una sola unità. Acquistarla manualmente azzera la cassa e rimuove il blocco materiali sulle due mappe. Contratti propone ancora otto unità per 62.400 €. Calcolare il preventivo manuale con il prezzo dell’acquisto effettivo, perché il prezzo di riordino può variare con il mercato. Non promettere la solvibilità del turno successivo.
