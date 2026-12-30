@@ -54,10 +54,10 @@ try{
         people.push(person.group.uuid);
         const tag=type==="hr"?"interview":"partner";
         const desk=shell.children.find(o=>o.userData.equipmentSlot===0);
-        const visitors=shell.children.filter(o=>o.userData.interview||o.userData.partner);
-        for(const guest of visitors){
+        const visitors=cam.visitors.filter(o=>o.roomId===room.id);
+        for(const {group:guest,rig} of visitors){
           const expectedId=type==="hr"?cam.currentGame.candidates.find(c=>c.shortlist)?.id:cam.currentGame.partnership?.id;
-          if(!expectedId||guest.userData[tag]!==expectedId||guest.userData.seatBlend!==1)throw Error("Guest identity or pose mismatch "+type);
+          if(!expectedId||rig.root.userData[tag]!==expectedId||rig.root.userData.seatBlend!==1)throw Error("Guest identity or pose mismatch "+type);
           const stance=cam.staffStances.get(person.id);
           if(person.presentation.stationIndex!==0||!stance?.clear)throw Error("Staff cannot reach desk in "+type);
           const agent=desk.worldToLocal(stance.point.clone());
@@ -77,8 +77,8 @@ try{
             if(Math.abs(point.y-.14)>.01)throw Error("Shoe at "+point.y+" above floor of "+type);
           }
           const head=guest.getObjectByName("visitor-head");
-          if(!head||guest.userData.seatedActivity!==(type==="hr"?"interview":"meeting"))throw Error("Missing conversation pose "+type);
-          if(guest.children.some(o=>o.geometry?.type==="OctahedronGeometry"&&o.visible))throw Error("Floating visitor marker in "+type);
+          if(!head||rig.root.userData.seatedActivity!==(type==="hr"?"interview":"meeting"))throw Error("Missing conversation pose "+type);
+          if(rig.marker.visible)throw Error("Floating visitor marker in "+type);
           const palms=guest.getObjectsByProperty("name","staff-hand-palm");
           if(palms.length!==2)throw Error("Missing visitor hands in "+type);
           guests.push({type,head,start:head.rotation.x,palms,desk});
@@ -153,8 +153,7 @@ try{
         const large=type!=="regulatory";
         cam.setZoomSpan(mobile?(large?19:16):(large?8.7:7.4));
         cam.updateCameraPosition();
-        const shell=cam.buildingsGroup.children.find(o=>o.userData.roomId===room.id);
-        for(const guest of shell.children.filter(o=>o.userData.interview||o.userData.partner)){
+        for(const {group:guest} of cam.visitors.filter(o=>o.roomId===room.id)){
           const head=guest.getObjectByName("visitor-head").getWorldPosition(center.clone()).project(cam.camera);
           if(Math.abs(head.x)>.95||Math.abs(head.y)>.75)throw Error("Visitor outside view in "+type);
         }

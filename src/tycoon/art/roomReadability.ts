@@ -1,6 +1,21 @@
 import * as THREE from "three";
 import { DOOR_WIDTH,type ShellDoor } from "../engine/wallPlan.ts";
 
+/** Keep the detailed action in the room panel. A 94–124 px map badge
+ * should convey the missing role or object in a single short line. */
+export function serviceBadge(label:string){
+  if(label.startsWith("Assegna un commerciale"))return "Serve commerciale";
+  if(label==="Assegna un operatore.")return "Serve operatore";
+  if(label==="In attesa dell’addetto."||label.startsWith("Attendi l’arrivo del commerciale"))return "In arrivo";
+  if(label==="Collega la Sala incontri alla Direzione."||label==="Collega la stanza e verifica il servizio.")return "Verifica sala";
+  if(label==="Installa Tavolo negoziale e Terminale accordi.")return "Sala da arredare";
+  if(label==="Installa il Tavolo negoziale.")return "Manca tavolo";
+  if(label.startsWith("Installa o alimenta il Terminale accordi"))return "Verifica terminale";
+  if(label.startsWith("Attiva Banco colloqui"))return "Attiva banco";
+  if(label.startsWith("Attiva Terminale candidature"))return "Attiva terminale";
+  return label;
+}
+
 /** Project the threshold, its two status lights and the approach as a
  * single label obstacle. It doesn't participate in navigation or picking. */
 export function doorwayLabelBounds(x:number,z:number,width:number,depth:number,door:ShellDoor){

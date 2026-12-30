@@ -10,6 +10,14 @@ L'obiettivo di 41 stanze è subordinato alla verifica di attività distinte. Nes
 
 ## Cronologia delle regole
 
+### B17 · Accoglienza e consegne, 30 dicembre 2026
+
+**Ufficio del personale e Sala incontri.** Quando si svolge il colloquio, si vede arrivare il primo candidato della rosa. Chi lo riceve si gira verso di lui e gli fa cenno di accomodarsi. Se lo assumi, lo riconosci dal viso, dai capelli e dalla corporatura. Il cliente segue lo stesso percorso verso il tavolo durante un accordo attivo. Gli incontri restano visibili finché dura il servizio.
+
+**Magazzino.** Una prenotazione da sola non porta nessuno al banco. Quando lo scarico riesce, il corriere arriva, si ferma prima del lettore, lo usa e riparte. Può completare la consegna anche da solo. L'eventuale cenno di risposta richiede una persona presente e libera. Un servizio interrotto o non disponibile toglie subito l'ospite.
+
+**Regole invariate.** Il passaggio allo sportello rappresenta un evento già deciso dalla simulazione. La visita non occupa un posto in organico, non modifica il contratto e non accredita una seconda volta la merce. Il personale è selezionabile come prima. Una scena caricata in pausa mostra il momento del servizio, mentre mettere in pausa una visita in corso ne ferma il movimento. Con movimento ridotto la visita si legge direttamente al tavolo o al banco.
+
 ### B16 · Incroci e precedenze, 30 dicembre 2026
 
 Quando si assegnano più persone insieme, ciascuna usa un lato del corridoio. Chi deve uscire ha la precedenza su chi sta per entrare nella stessa porta. Chi arriva in gruppo lascia spazio anche agli ultimi della fila. A un incrocio si può vedere un collega fermarsi un momento, guardare l'altro e ripartire. Due persone che si incrociano possono salutarsi o rispondere con un cenno, tenendo libera la mano che porta una cartellina, una valigetta o una cassetta.

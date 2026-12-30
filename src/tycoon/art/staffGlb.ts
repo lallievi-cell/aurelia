@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { gesturePerformance,glance,checkCuff } from "./staffGestures.ts";
+import { servicePerformance } from "./staffServiceGesture.ts";
 import { passingPerformance } from "./staffPassing.ts";
 import { workContactPerformance } from "./staffWorkContact.ts";
 import { SeatItems,seatPerformance,needsFreeHands } from "./seatPerformance.ts";
@@ -35,7 +36,7 @@ type LoadedTemplate = {
 
 function freeHands(agent:StaffGlbAgentView){
   const data=agent.rig.root.userData;
-  if(data.workContact||needsFreeHands(data))return true;
+  if(data.visitor||data.workContact||needsFreeHands(data))return true;
   const cue=data.gestureCue;
   if(!cue||cue.activity==="nod"||cue.activity==="wave")return false;
   // The repair kit uses R (-X), the briefcase and clipboard use L (+X).
@@ -63,6 +64,7 @@ type Instance = {
   occupiedHand: "L" | "R" | null;
   gesture?: ReturnType<typeof gesturePerformance>;
   passing?: ReturnType<typeof passingPerformance>;
+  service?: ReturnType<typeof servicePerformance>;
   work?: ReturnType<typeof workContactPerformance>;
   seat?: ReturnType<typeof seatPerformance>;
   poseHands: (curl: number) => void;
@@ -265,12 +267,15 @@ export class StaffGlbLayer {
     const repairKit = Boolean(agent.rig.root.userData.repairKit);
     const badge = String(agent.rig.root.userData.qualification ?? "");
 
-    const palette = staffGlbPalette(agent.role, agent.id, attire, agent.name ?? "", badge);
-    const vis = staffGlbVisibility(agent.role, agent.id, attire, agent.name ?? "", repairKit, badge);
+    // A candidate and their later employee instance share a face, even
+    // though the visit has its own lifecycle, instance ID and picking rules.
+    const person = agent.rig.root.userData.visitorIdentity ?? agent.id;
+    const palette = staffGlbPalette(agent.role, person, attire, agent.name ?? "", badge);
+    const vis = staffGlbVisibility(agent.role, person, attire, agent.name ?? "", repairKit, badge);
     if(freeHands(agent)){
       vis.Prop_Briefcase=vis.Prop_Clipboard=vis.Prop_RepairKit=false;
     }
-    const props = staffGlbProportions(agent.id, agent.name ?? "");
+    const props = staffGlbProportions(person, agent.name ?? "");
     const texture = makePaletteTexture(palette);
     const material = new THREE.MeshStandardMaterial({
       map: texture,
@@ -318,7 +323,7 @@ export class StaffGlbLayer {
       poseHands: skin.poseHands,
       releaseSkin: skin.dispose,
       skeleton: body.skeleton,
-      walkStyle: staffWalkStyle(agent.id),
+      walkStyle: staffWalkStyle(person),
       stepLength: WALK_CYCLE * props.bodyScaleZ,
       walkPhase: agent.rig.seed % 1,
       carry: vis.Prop_Briefcase ? "L" : vis.Prop_RepairKit ? "R" : null,
@@ -386,10 +391,11 @@ export class StaffGlbLayer {
       alive.add(agent.id);
       const data = agent.rig.root.userData;
       const cue=!data.workContact&&!data.seatKind&&!data.counterKind?data.gestureCue:null;
-      const key = `${agent.role}|${data.attire ?? "campus"}|${data.repairKit ? 1 : 0}|${data.qualification ?? ""}|${agent.name ?? ""}|${freeHands(agent)?"free":"carry"}`;
+      const key = `${data.visitorIdentity ?? ""}|${agent.role}|${data.attire ?? "campus"}|${data.repairKit ? 1 : 0}|${data.qualification ?? ""}|${agent.name ?? ""}|${freeHands(agent)?"free":"carry"}`;
       let inst = this.instances.get(agent.id);
       // Remove the previous glance before sampling, even offscreen or when
       // copying the gaze across a wardrobe change at the doorway.
+      inst?.service?.reset();
       inst?.passing?.reset();
       this.bounds.center.copy(agent.group.position).y += .66;
       const visible = !camera || this.frustum.intersectsSphere(this.bounds);
@@ -493,7 +499,9 @@ export class StaffGlbLayer {
 
         if(!data.workContact&&needsFreeHands(data)){
           inst.seat??=seatPerformance(inst.clone,inst.skeleton,this.seatItems);
-          inst.seat.pose(data,data.counterKind?data.counterBlend:Math.min(seatBlend,(inst.actions.get("Sit")?.weight??0)+(inst.actions.get("Sit_Work")?.weight??0)),reduced);
+          // The interview uses the desk stance, without a classroom pencil.
+          const seatData=visitor&&data.seatKind==="lesson"?{...data,seatedActivity:undefined}:data;
+          inst.seat.pose(seatData,data.counterKind?data.counterBlend:Math.min(seatBlend,(inst.actions.get("Sit")?.weight??0)+(inst.actions.get("Sit_Work")?.weight??0)),reduced);
         }else if(inst.seat)inst.seat.pose({},0,reduced);
         if(cue)inst.gesture??=gesturePerformance(inst.clone,inst.skeleton,this.seatItems);
         inst.gesture?.pose(cue&&reduced?{...cue,phase:0,delivery:undefined}:cue);
@@ -533,6 +541,11 @@ export class StaffGlbLayer {
           (data.pose === "walking" || data.pose === "idle" || data.pose === "waiting" || data.pose === "blocked")) {
         inst.passing ??= passingPerformance(inst.skeleton, inst.gaze);
         inst.passing.pose(data.passing,inst.occupiedHand);
+      }
+      const service=!reduced&&!data.passing&&!cue?data.serviceGesture:null;
+      if (visible && (service || (visitor && data.seatKind==="lesson" && seatBlend>.25))) {
+        inst.service ??= servicePerformance(inst.clone,inst.skeleton,inst.gaze);
+        inst.service.pose(service,data,inst.occupiedHand);
       }
       if (inst.face && (dt > 0 || reduced || changed)) {
         let mood=choice.clip;

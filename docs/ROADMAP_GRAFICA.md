@@ -4,7 +4,7 @@
 
 **Decisione di Luca.** Riprendere la Cella frigo dopo WG9. Subito dopo la cella viene la revisione del personale **B1-P**, prima di Quarantena e Spedizioni. Dopo la prima revisione, Luca ha approvato **B1-P2** per distinguere meglio i dipendenti a colpo d’occhio, prima di B2. La revisione **B1-P3** approfondisce espressività e contatto delle mani. Le due foto del 29 dicembre restano il riferimento per i difetti da correggere. Per il lavoro sugli esterni vedere anche la [roadmap del mondo](ROADMAP_MONDO.md). Le attività [UI](ROADMAP_INTERFACCIA.md) e i test su telefono rimangono tracciati separatamente. Per versione giocabile, prove e prossimo intervento consultare lo [stato di sviluppo](DEVELOPMENT_STATUS.md).
 
-**Avanzamento B16 · 30 dicembre 2026.** [B16](#b16--incroci-e-precedenze) migliora l'incrocio tra colleghi, i tempi di passaggio alle porte e gli arrivi in gruppo. [B15](#b15--personalità-e-vita-di-reparto) aggiunge scelte legate a energia e compagnia, uso degli arredi nelle visite libere, conversazioni a tre e scambi al banco. Il catalogo conta 99 tipi di attrezzatura e 54 decorazioni con componenti Blender. B14 migliora illuminazione, visibilità degli oggetti e costo di rendering sulla mappa. Resta da verificare la fluidità su telefono fisico. [Confronti B14](#b14--luce-e-leggibilità-del-campus) · [Interazioni B13.2](#b132--colleghi-attese-e-comandi-di-reparto) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
+**Avanzamento B17 · 30 dicembre 2026.** [B17](#b17--accoglienza-e-consegne) segue l’arrivo di candidati, clienti e corrieri in tre reparti. [B16](#b16--incroci-e-precedenze) migliora l'incrocio tra colleghi, i tempi di passaggio alle porte e gli arrivi in gruppo. [B15](#b15--personalità-e-vita-di-reparto) aggiunge scelte legate a energia e compagnia, uso degli arredi nelle visite libere, conversazioni a tre e scambi al banco. Il catalogo conta 99 tipi di attrezzatura e 54 decorazioni con componenti Blender. B14 migliora illuminazione, visibilità degli oggetti e costo di rendering sulla mappa. Resta da verificare la fluidità su telefono fisico. [Confronti B14](#b14--luce-e-leggibilità-del-campus) · [Interazioni B13.2](#b132--colleghi-attese-e-comandi-di-reparto) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
 
 **Verifica a ogni tappa.** Oltre ai modelli, rivedere la stanza vuota e arredata. Confrontare mappa, negozio, collocamento, scheda dello strumento installato a ogni livello, ricerca, nodo e scheda dell’albero con i singoli sblocchi. Verificare anche la variante selezionata e i cambi di livello senza chiudere la scheda. Per il QC confrontare i sette PNG del negozio con i modelli correnti e rigenerarli con `scripts/qc-catalog.mjs` quando cambia la resa.
 
@@ -45,6 +45,7 @@ A parte vanno contati gli arredi fissi personalizzati delle sei stanze già trat
 | B14 | Rifinitura artistica globale e prestazioni | Luce, appoggi, pareti, prati e raggruppamento della griglia verificati in Chromium. [Dati e prove](#b14--luce-e-leggibilità-del-campus). Resta il collaudo su dispositivo fisico. |
 | B15 | Personalità e vita di reparto | Usare sedute e finestre reali, reagire ai colleghi e distinguere i tempi di attesa da quelli di lavoro. |
 | B16 | Incroci e precedenze | Tenere la destra nei corridoi, dare spazio a chi esce, lasciare libero l'ingresso e salutarsi di passaggio. |
+| B17 | Accoglienza e consegne | Seguire le visite dal corridoio al banco, vedere l’invito a sedersi e riconoscere il candidato dopo l’assunzione. |
 
 ### Criteri comuni a ogni tappa
 
@@ -1490,3 +1491,33 @@ node scripts/b14-campus.mjs test-results/b16-map
 ```
 
 **Limiti e prossimo intervento.** Le verifiche coprono i tragitti del personale nelle scene indicate. La ricerca di attese è limitata per evitare blocchi, quindi non garantisce spazio sufficiente in ogni configurazione. Ospiti e corrieri seguono ancora i propri percorsi. Estendere la prova all'accoglienza e alle consegne, con persone in attesa davanti a uno sportello e un operatore al lavoro. Resta aperto il controllo della fluidità su telefono fisico.
+
+## B17 · Accoglienza e consegne
+
+**Obiettivo.** Quando si attiva un colloquio, un incontro con un cliente o una consegna riuscita, vedere chi arriva, dove aspetta e come viene accolto. Conservare il significato della prenotazione e dei blocchi del gioco. Percorsi e gesti devono rispettare porte, ingombri, pausa, velocità e movimento ridotto. Verificare su scene di gioco le tre situazioni, anche quando si cambia selezione, si interrompe il servizio o manca un interlocutore.
+
+**Cosa osservare.** [Sequenza a distanza ravvicinata](art/b17/visite.webp) · [Tre scene in verticale](art/b17/mobile.webp). Nella partita di prova, Chiara Costa arriva per un colloquio. Saluta il selezionatore, aspetta l'invito e accede alla sedia dal fianco. Dopo l'assunzione è lei a ricevere Lumen nella Sala incontri. Lo scarico in Magazzino mostra una situazione diversa. Il corriere si ferma prima del lettore, effettua il controllo e lascia il banco senza richiedere un addetto dedicato.
+
+**Movimento.** La visita mostra l'ultimo tratto del corridoio collegato alla Direzione, fino a tre celle esterne. Gli attraversamenti già in corso mantengono la precedenza. Dentro la stanza il percorso considera l'arredo, la posizione riservata al personale e l'orientamento del tavolo. L'attesa richiede un punto libero fuori dalla soglia. Se lo spazio è troppo corto, l'ospite prosegue direttamente. Senza accesso, alimentazione o servizio valido la scena non viene creata. L'apertura di una partita in pausa e il movimento ridotto mostrano il servizio già in corso. Cambiare selezione o continuare lo stesso accordo conserva la fase del gesto.
+
+**Risultati nella partita di prova.** Le posizioni sono state campionate nel renderer della build Pages a intervalli simulati di 1/30 s. La distanza è la minima sul piano del pavimento fra l'ospite visibile e il personale nelle tre velocità. La soglia usata nei test è 0,55 unità. L'inizio del servizio comprende il movimento per sedersi o avvicinarsi al lettore.
+
+| Scena | Inizio del servizio a 1× | A 2× | A 4× | Distanza minima |
+| --- | ---: | ---: | ---: | ---: |
+| Colloquio | 3,17 s | 1,60 s | 0,80 s | 1,280 |
+| Accordo | 3,13 s | 1,57 s | 0,80 s | 1,114 |
+| Consegna | 2,97 s | 1,50 s | 0,77 s | 1,820 |
+
+Nella consegna osservata il corriere è uscito al fotogramma simulato 272, 136 e 68 rispettivamente. A 1× impiega 9,07 secondi sui 10 della settimana. Verificati anche la prenotazione annullata, il guasto, l'assenza del personale necessario, la pausa durante il tragitto, il movimento ridotto, la continuità del cliente al cambio settimana e la selezione della sala con un tocco. Nei due uffici del campus B8 sono state controllate tutte le quattro rotazioni del tavolo. Le etichette del personale mancante ora usano una dicitura breve sulla mappa. La descrizione completa resta nella scheda della stanza.
+
+**Riproduzione** con una build locale servita su AURELIA_TEST_URL e il browser Playwright disponibile.
+
+```sh
+node --experimental-strip-types --test scripts/b17-*.test.mjs
+node --experimental-strip-types scripts/b17-campus.mjs test-results/b17-mobile --mobile
+node scripts/b8-browser.mjs test-results/b17-uffici
+node --experimental-strip-types scripts/b16-campus.mjs test-results/b17-incroci --audit
+node scripts/b13-campus.mjs test-results/b17-vita --life --audit
+```
+
+**Limiti e B18 proposta.** Il test fornisce i punti ricerca necessari prima degli acquisti e avanza direttamente la scena 3D con stati validi. L'interfaccia generale resta alla settimana iniziale. Le immagini verticali mostrano il solo campus. La sequenza ravvicinata usa la seconda build, prima dei ritocchi all'orientamento degli addetti e alle sedute vicino alla parete. Restano da verificare prestazioni su telefono fisico, campus affollati e percorsi particolarmente lunghi. Si vede un solo candidato per colloquio. Per B18 seguire l'alternanza dei due candidati della rosa e mostrare chi aspetta e chi viene chiamato, con un posto libero per ciascuno e precedenza al passaggio alla porta.
