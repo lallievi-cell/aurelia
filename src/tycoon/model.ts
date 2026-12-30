@@ -241,6 +241,8 @@ export type Room = {
   /** Optional player-purchased GMP-validated decorative items (M3.2c.2). */
   vacancy?:Role;
   interviewWeek?:number;
+  /** Visual receipt of a successful filing at this office. Never gates research. */
+  patentWeek?:number;
   coffeeWeek?:number;
   wear?:number;
   fault?:number;
@@ -5358,7 +5360,11 @@ export function advanceProgram(g: Game, id: string, authorityId?: string) {
     return next;
   }
   postCash(next, "research", -(cost));
-  if (program.stage === "patent") program.patented = true;
+  if (program.stage === "patent") {
+    program.patented = true;
+    const office = next.rooms.find(r => r.type === "regulatory" && r.slots.some(s => s.item?.defId === "brevetti-desk"));
+    if (office) office.patentWeek = next.week;
+  }
   program.stage = step.stage;
   if(next.preferredStudyId===id&&!usesDiscoveryLab(program))delete next.preferredStudyId;
   program.waiting = step.stage === "patent";

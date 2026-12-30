@@ -6,12 +6,12 @@ import {finishingBorder} from "../src/tycoon/art/finishingBorder.ts";
 import {glazedWidth} from "../src/tycoon/engine/wallPlan.ts";
 import {wallDecorCandidates} from "../src/tycoon/engine/decorPlan.ts";
 
-for(const [name,rooms] of [["B5",["proto","devstudio","preclinical"]],["B6",["phase1","phase23"]],["B7",["power","water","workshop"]]]){
+for(const [name,rooms] of [["B5",["proto","devstudio","preclinical"]],["B6",["phase1","phase23"]],["B7",["power","water","workshop"]],["B8",["regulatory","hr","meeting"]]]){
   test(name+" · doors, wall mounts, glazing and floor inlays stay clear at every level and angle",()=>{
     const ray=new THREE.Raycaster();
     for(const roomType of rooms)for(const level of [1,2,3])for(const side of SHELL_SIDES){
       const square=roomType==="preclinical",solid=["water","power","workshop"].includes(roomType);
-      const plan={roomType,level,width:solid&&roomType!=="workshop"?4.8:roomType==="phase23"?9.6:7.2,depth:square||roomType==="phase23"?7.2:4.8,height:1.65+.32*(level-1),
+      const plan={roomType,level,width:["power","water","regulatory"].includes(roomType)?4.8:roomType==="phase23"?9.6:7.2,depth:square||roomType==="phase23"?7.2:4.8,height:1.65+.32*(level-1),
         door:{side,offset:level===1?1.2:0},accent:"#15858A",windows:true,online:true,occupied:[]};
       const border=finishingBorder(roomType,plan.width,plan.depth,side);
       const shell=createRoomEnvelope(plan);
@@ -53,6 +53,9 @@ for(const [name,rooms] of [["B5",["proto","devstudio","preclinical"]],["B6",["ph
           const pitch=length/Math.ceil(length/2.4);
           const first=-length/2+pitch*.5,paneWidth=glazedWidth(pitch);
           if(solid)assert.ok(depth(first+pitch/2-.394,.924)>WALL_THICKNESS/2+.05);
+          else if(roomType==="regulatory")assert.ok(depth(first,1.008)>.15);
+          else if(roomType==="hr")assert.ok(depth(first,.96)>.145);
+          else if(roomType==="meeting")assert.ok(depth(first+.055*paneWidth,.898)>.19);
           else if(roomType==="phase1")assert.ok(depth(first-.03*paneWidth,1.12)>.12);
           else if(roomType==="phase23")assert.ok(depth(first+.125*paneWidth,.96)>.13);
           else if(square)assert.ok(depth(first,.96)>WALL_THICKNESS/2+.065);

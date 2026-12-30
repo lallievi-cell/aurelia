@@ -10,6 +10,26 @@ export function roomActivity(g:Game,room:Room):Activity|null{
     if(room.receipt?.week===g.week&&!room.receipt.issue)return {kind:"making",label:"Scarico completato",machineIds:["pianificatore","accettazione"],crewWorking:false};
     if(room.inbound)return {...idle,label:"Scarico · sett. "+room.inbound.due,kind:"waiting"};
   }
+  if(room.type==="regulatory"){
+    if(room.halt>0||!roomOnline(g,room))return {...idle,kind:"blocked",label:room.halt>0?"In pausa":"Stanza scollegata"};
+    const filed=room.patentWeek===g.week;
+    const dossier=g.pipeline.find(p=>p.stage==="dossier"&&!p.waiting);
+    if(!filed&&!dossier)return g.pipeline.some(p=>p.stage==="dossier")
+      ?{...idle,kind:"waiting",label:"Scegli l’autorità"}:idle;
+    const crew=staffIn(g,room.id,"regulatory").filter(s=>!s.course&&!s.recovery);
+    if(!crew.length)return {...idle,kind:"blocked",label:"Assegna un regolatorio"};
+    if(!crew.some(s=>g.staffMotion?.[s.id]?.state==="arrived"))return {...idle,kind:"waiting",label:"In attesa del personale"};
+    // A filing can coincide with a different programme's dossier. Check each desk independently.
+    const active=(id:string)=>room.slots.some((s,i)=>s.item?.defId===id&&gearOn(g,room.id,i));
+    const patent=filed&&active("brevetti-desk");
+    const writing=dossier&&active("dossier")&&labPace(g,dossier).speed>0;
+    const machineIds=[];
+    if(patent)machineIds.push("brevetti-desk");
+    if(writing)machineIds.push("dossier");
+    if(!machineIds.length)return {...idle,kind:"blocked",label:dossier?"Serve l’archivio dossier attivo":"Banco brevetti non attivo"};
+    const label=patent?(writing?"Brevetto e dossier":"Brevetto depositato"):"Dossier · "+dossier?.code;
+    return {kind:"making",label,machineIds,crewWorking:true};
+  }
   if(room.type==="meeting"){
     const svc=meetingService(g,room);
     if(!svc.ready)return {...idle,kind:"blocked",label:svc.reason??"Sala non pronta"};

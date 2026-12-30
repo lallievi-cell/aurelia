@@ -2,7 +2,7 @@ import { roomActivity, type Activity } from "@/tycoon/engine/activity";
 import { welfareCapacity, type LoungeVisit } from "@/tycoon/engine/staffNeeds";
 import { staffTaskPlan, type StaffTask } from "@/tycoon/engine/staffTasks";
 import { campusNavigation, type Cell } from "@/tycoon/engine/navigation";
-import { wellnessService, lessonDesk, classroomService, gearOn, lotId, type Game, type Staff, type ProductionWork } from "@/tycoon/model";
+import { wellnessService, lessonDesk, classroomService, gearOn, lotId, roomDef, type RoomType, type Game, type Staff, type ProductionWork } from "@/tycoon/model";
 
 export type StaffPresentation = {
   staffId:string; role:Staff["role"]; roomId:string|null;
@@ -13,6 +13,17 @@ export type StaffPresentation = {
   stationIndex:number|null; jobId:string|null;
   /** Historical work for a bounded playback, never a current station reservation. */
   lastWork:Pick<ProductionWork,"roomId"|"stationIndex"|"jobId"|"lotId"|"phase"|"amount">|null;
+};
+// In order of preference. Beds and storage-only equipment never reserve staff.
+const workstations:Partial<Record<RoomType,string[]>>={
+  proto:["banco-prototipi","comparatore"],
+  devstudio:["banco-prove","simulatore-mercato"],
+  phase1:["monitor-1","pharmacy"],
+  phase23:["monitor-2","biostat","pv","unitdose"],
+  preclinical:["saggi","toss"],
+  regulatory:["brevetti-desk","dossier"],
+  hr:["colloqui","candidature"],
+  meeting:["tavolo-negoziale","terminale-accordi"],
 };
 const copy=(p:Cell):Cell=>({c:p.c,r:p.r});
 const arrived=(g:Game,s:Staff)=> {
@@ -27,7 +38,7 @@ export function staffPresentation(g:Game):StaffPresentation[]{
   const tasks=new Map(staffTaskPlan(g).map(t=>[t.staffId,t]));
   const work=g.productionReport?.week===g.week?g.productionReport.work??[]:[];
   const occupied=new Set<string>();
-  const studies=new Map<string,Activity>();
+  const activities=new Map<string,Activity>();
   const people=[...g.staff].sort((a,b)=>a.id.localeCompare(b.id));
   const live=(s:Staff,t:StaffTask|undefined)=>{
     if(!arrived(g,s)||!t||t.stationIndex===null||!t.roomId||!t.jobId||!gearOn(g,t.roomId,t.stationIndex))return false;
@@ -65,37 +76,31 @@ export function staffPresentation(g:Game):StaffPresentation[]{
       row.pose="resting";
       return row;
     }
-    const lab=g.rooms.find(r=>r.id===s.roomId&&(r.type==="proto"||r.type==="devstudio"||r.type==="preclinical"||r.type==="phase1"||r.type==="phase23"));
-    if(lab){
-      const clinical=lab.type==="phase1"||lab.type==="phase23";
-      if(s.role!==(clinical?"clinical":"scientist"))return row;
-      const activity=studies.get(lab.id)??roomActivity(g,lab);
+    const room=g.rooms.find(r=>r.id===s.roomId);
+    const places=room&&workstations[room.type];
+    if(room&&places){
+      if(s.role!==roomDef(room.type).role)return row;
+      const activity=activities.get(room.id)??roomActivity(g,room);
       if(!activity)return row;
-      studies.set(lab.id,activity);
+      activities.set(room.id,activity);
       if(activity.kind==="waiting")row.pose="waiting";
       if(activity.kind==="blocked")row.pose="blocked";
       if(!activity.crewWorking)return row;
-      // Reserve an active workstation once. Cabinets and beds do not need an operator.
-      const places=lab.type==="proto"?["banco-prototipi","comparatore"]
-        :lab.type==="devstudio"?["banco-prove","simulatore-mercato"]
-        :lab.type==="phase1"?["monitor-1","pharmacy"]
-        :lab.type==="phase23"?["monitor-2","biostat","pv","unitdose"]:["saggi","toss"];
       for(const id of places){
         if(!activity.machineIds.includes(id))continue;
-        const index=lab.slots.findIndex(slot=>slot.item?.defId===id);
-        const key=lab.id+":"+index;
-        if(index<0||occupied.has(key)||!gearOn(g,lab.id,index))continue;
+        const index=room.slots.findIndex(slot=>slot.item?.defId===id);
+        const key=room.id+":"+index;
+        if(index<0||occupied.has(key)||!gearOn(g,room.id,index))continue;
         occupied.add(key);
         row.pose="working";row.stationIndex=index;
         break;
       }
       return row;
     }
-    const serviceRoom=g.rooms.find(r=>r.id===s.roomId&&(r.type==="cafe"||r.type==="hr"||r.type==="meeting"));
-    if(serviceRoom){
-      const busy=serviceRoom.type==="meeting"?g.partnership?.status==="active"&&g.partnership.roomId===serviceRoom.id:serviceRoom.type==="hr"?serviceRoom.vacancy||serviceRoom.interviewWeek===g.week:Object.values(g.productionReport?.staffLoungeVisits??{}).some(v=>v.roomId===serviceRoom.id);
-      const station=serviceRoom.slots.findIndex(slot=>slot.item?.defId===(serviceRoom.type==="meeting"?"tavolo-negoziale":serviceRoom.type==="hr"?"candidature":"espresso"));
-      if(busy&&station>=0&&gearOn(g,serviceRoom.id,station)){row.pose="working";row.stationIndex=station;}
+    if(room?.type==="cafe"){
+      const busy=Object.values(g.productionReport?.staffLoungeVisits??{}).some(v=>v.roomId===room.id);
+      const station=room.slots.findIndex(slot=>slot.item?.defId==="espresso");
+      if(busy&&station>=0&&gearOn(g,room.id,station)){row.pose="working";row.stationIndex=station;}
       return row;
     }
     const shop=g.rooms.find(r=>r.type==="workshop"&&r.id===s.roomId);

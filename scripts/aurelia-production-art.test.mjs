@@ -21,7 +21,15 @@ for(const [id,meta] of Object.entries(PRODUCTION_ASSETS)){
     assert.ok(b.min.x>=-.94&&b.max.x<=.94&&b.min.z>=-(id==="tavolo-mensa"||id==="tavolo-gioco"?.86:.8)&&b.max.z<=(id==="tavolo-mensa"||id==="tavolo-gioco"?.86:.8));
     const gs=new Set(),ms=new Set();let meshes=0,tris=0;
     a.root.traverse(m=>{if(m.isMesh){gs.add(m.geometry);ms.add(m.material);meshes++;tris+=(m.geometry.index?.count??m.geometry.attributes.position.count)/3;}});
-    assert.ok(meshes>=(furniture?8:20)&&meshes<=(id==="dossier"?130:95));assert.ok(tris<=85000);assert.ok(ms.size<=9&&gs.size<meshes);
+    // The archive and the patent press each bake their stationary detail
+    // into one coloured mesh. Check its actual content instead of adding parts.
+    if(id==="dossier"||id==="brevetti-desk"){
+      const body=a.root.getObjectByName(id==="dossier"?"dossier-body":"patent-body");
+      assert.ok(body.geometry.getAttribute("color").count>=2000);
+      assert.equal(meshes,19+(id==="dossier"?level-1:0));
+      assert.ok(tris>=4000&&tris<6000);
+    }else assert.ok(meshes>=(furniture?8:20)&&meshes<=95);
+    assert.ok(tris<=85000);assert.ok(ms.size<=9&&gs.size<meshes);
     a.pose("working",1.25);assert.equal([...ms].some(m=>m.emissiveIntensity>=.5),!passive);
     const rotor=a.root.children.find(x=>x.isGroup),angle=rotor?.rotation.y;
     a.pose("idle",3);assert.equal(rotor?.rotation.y,angle);

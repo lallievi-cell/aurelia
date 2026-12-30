@@ -20,10 +20,11 @@ const ROOM_MAT_COLOR: Partial<Record<string, { base: string; stripe: string; tac
   lounge: { base: "#b47353", stripe: "#f0e3c7" },
   wellness: { base: "#4f8b7e", stripe: "#e5efea" },
   arcade: { base: "#3b7a8c", stripe: "#f2c16b" },
-  meeting: { base: "#4f6f68", stripe: "#d4a85d" },
+  meeting: { base: "#602547", stripe: "#F5C77C" },
   classroom: { base: "#466a83", stripe: "#f0bc63" },
   canteen: { base: "#4d827a", stripe: "#e7bf77" },
-  regulatory: { base: "#5f7d6e", stripe: "#c8a363" },
+  regulatory: { base: "#173D5D", stripe: "#FBC156" },
+  hr: { base: "#14525A", stripe: "#FF967A" },
   pilot: { base: "#6fa6ba", stripe: "#dceef4", tacky: true },
   plant: { base: "#629bb0", stripe: "#d7ebf2", tacky: true },
   sterile: { base: "#254975", stripe: "#88e7f2", tacky: true },
@@ -401,6 +402,13 @@ export function createRoomDecor(o: RoomDecorOptions): {
       }
     }else{
       box(mat,1.08,.011,.448,0,0,0,base,0);
+      if(o.roomType==="regulatory"||o.roomType==="hr"||o.roomType==="meeting"){
+        // A woven arch, in the same colour as the room's carpet binding.
+        for(let i=-2;i<=2;i++){
+          const h=.163-Math.abs(i)*.041;
+          box(mat,.043,.002,h,i*.061,.006,0,trim,0);
+        }
+      }
       for(const k of [-1,1]){
         box(mat,.963,.002,.038,0,.006,k*.151,trim,0);
         box(mat,.039,.002,.27,k*.461,.006,0,trim,0);

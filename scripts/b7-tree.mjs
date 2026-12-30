@@ -3,6 +3,7 @@ import {mkdir,readFile,writeFile} from "node:fs/promises";
 import assert from "node:assert/strict";
 import {load} from "./aurelia-test-loader.mjs";
 // Run after b6-catalog against the same Pages build and Chromium binary.
+const offices=process.argv.includes("--offices");
 const catalog=process.argv[2]||"test-results/b6-catalog";
 const out=process.argv[3]||"test-results/b7-tree";
 await mkdir(out,{recursive:true});
@@ -87,7 +88,7 @@ try{
    }
    seen.add(file);
  };
- for(const key of ["utilities","acque","manutenzione","monitoraggio","riserva"]){
+ for(const key of offices?["affari","brevetti","partnership","selezione","licenze"]:["utilities","acque","manutenzione","monitoraggio","riserva"]){
    console.log("Selecting", key);
    const node=id("tech-node-"+key);
    await node.scrollIntoViewIfNeeded();
@@ -107,6 +108,13 @@ try{
    const dossier=id("tech-"+key);
    assert.ok(await rendered(dossier)===art,key+" unexpected art change");
    await capture(key+"-detail");
+   if(key==="licenze"){
+     // This node illustrates both cabinets but unlocks no rooms or equipment.
+     assert.equal(await dossier.getByTestId("tech-unlocks").count(),0);
+     await page.getByRole("button",{name:"Chiudi scheda tecnologia",exact:true}).tap();
+     await dossier.waitFor({state:"detached"});
+     continue;
+   }
    const samples=dossier.locator(".atlas-samples");
    await samples.scrollIntoViewIfNeeded();
    await samples.locator("img").first().waitFor();
@@ -128,12 +136,12 @@ try{
    await dossier.waitFor({state:"detached"});
  }
  assert.equal(arts.size,5);
- assert.equal(seen.size,17);
+ assert.equal(seen.size,offices?14:17);
  assert.deepEqual(errors,[]);
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")));
  assert.equal(saved.cash,game.cash);
  assert.deepEqual(saved.tech,game.tech);
- console.log("B7 mobile tree 390 x 844 passed");
+ console.log(offices?"B8":"B7","mobile tree 390 x 844 passed");
 }catch(err){
  console.error(errors,(await page?.locator("body").innerText())?.slice(-650));
  await page?.screenshot({path:out+"/failure.png"});

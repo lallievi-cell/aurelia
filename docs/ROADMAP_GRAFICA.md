@@ -4,7 +4,7 @@
 
 **Decisione di Luca.** Riprendere la Cella frigo dopo WG9. Subito dopo la cella viene la revisione del personale **B1-P**, prima di Quarantena e Spedizioni. Dopo la prima revisione, Luca ha approvato **B1-P2** per distinguere meglio i dipendenti a colpo d’occhio, prima di B2. La revisione **B1-P3** approfondisce espressività e contatto delle mani. Le due foto del 29 dicembre restano il riferimento per i difetti da correggere. Per il lavoro sugli esterni vedere anche la [roadmap del mondo](ROADMAP_MONDO.md). Le attività [UI](ROADMAP_INTERFACCIA.md) e i test su telefono rimangono tracciati separatamente. Per versione giocabile, prove e prossimo intervento consultare lo [stato di sviluppo](DEVELOPMENT_STATUS.md).
 
-**Avanzamento B7 · 30 dicembre 2026.** Centralina, Acque e Officina portano il totale a **75 attrezzature su 99** con parti Blender. Restano 24 strumenti tra B8 e B10 e 19 decorazioni a parete in B11. [Confronti B7](#b7--centralina-acque-e-officina) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
+**Avanzamento B8 · 30 dicembre 2026.** Affari regolatori, Ufficio personale e Sala incontri portano il totale a **81 attrezzature su 99** con parti Blender. Restano 18 strumenti tra B9 e B10 e 19 decorazioni a parete in B11. [Confronti B8](#b8--uffici-sedute-e-proporzioni-del-personale) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
 
 **Verifica a ogni tappa.** Oltre ai modelli, rivedere la stanza vuota e arredata. Confrontare mappa, negozio, collocamento, scheda dello strumento installato a ogni livello, ricerca, nodo e scheda dell’albero con i singoli sblocchi. Verificare anche la variante selezionata e i cambi di livello senza chiudere la scheda. Per il QC confrontare i sette PNG del negozio con i modelli correnti e rigenerarli con `scripts/qc-catalog.mjs` quando cambia la resa.
 
@@ -1063,3 +1063,64 @@ node scripts/b7-tree.mjs test-results/b7-catalog
 ```
 
 **Prossimo passaggio.** B8, Affari regolatori, Ufficio personale e Sala incontri. Sei strumenti. Coordinare sedute e pose nei colloqui e nelle riunioni, poi verificare le tre stanze anche vuote e controllare anteprime e sblocchi.
+
+## B8 · Uffici, sedute e proporzioni del personale
+
+[Locali vuoti](art/b8/empty.webp) · [Arredati](art/b8/furnished.webp) · [Strumenti](art/b8/working.webp) · [Livelli](art/b8/levels.webp) · [Mappa mobile](art/b8/mobile.webp) · [Tecnologie e schede](art/b8/technology.webp) · [Braccia e sedute](art/b8/arms.webp)
+
+![Le tre sale con gli arredi. B7 sopra e B8 sotto](art/b8/furnished.webp)
+
+### Sale e attrezzature
+
+| Locale | Dettagli visibili anche a stanza vuota | Arredi e attività |
+| --- | --- | --- |
+| Affari regolatori | Sigillo, blu e oro | Archivio dossier con cassetto scorrevole e tre livelli. Banco brevetti con doppio colpo del timbro nella settimana del deposito riuscito. |
+| Ufficio personale | Cuore, turchese e corallo | Banco colloqui con scheda mobile e Terminale candidature con scansione. Il candidato compare al tavolo nella settimana del colloquio. |
+| Sala incontri | Fumetti accoppiati e vetri prugna | Tavolo negoziale con penna e Terminale accordi con pressa. Il cliente partecipa quando l’accordo è attivo nella sala. |
+
+Il commerciale cerca il lato opposto alla seduta, poi i fianchi accessibili. Il visitatore segue posizione e rotazione del mobile. I piedi poggiano sulla pedana, le mani restano sopra il piano e i movimenti si fermano in pausa. Nessuna valigetta, cartellina o indicatore di ruolo sugli ospiti seduti. Il campo facoltativo `patentWeek` conserva la settimana del deposito per la sola rappresentazione nel locale. Costi e regole di avanzamento invariati.
+
+### Braccia e contatti
+
+![Personale prima e dopo la revisione delle braccia, con dettaglio dei visitatori](art/b8/arms.webp)
+
+Nel GLB la somma dei segmenti spalla–gomito e gomito–polso passa da 0,29663 a 0,26605 unità, circa il 10,3% in meno. La correzione coinvolge maniche, avambracci e accessori. Mani e gambe conservano le dimensioni originali. Blender ricalcola la piega dei gomiti e l’orientamento dei polsi prima di esportare le animazioni. I dodici nomi delle clip restano invariati. Il modello procedurale di riserva ha proporzioni proprie, con braccia da 0,362 a 0,302 unità e avanzamento della spalla per mantenere la profondità di lavoro.
+
+| Clip nel GLB | Confronti B7–B8 | Scarto massimo del polso in unità del modello |
+| --- | ---: | ---: |
+| Work | 98 | 0,000106 |
+| Work_Inspect | 98 | 0,000346 |
+| Sit_Work | 98 | 0,00000022 |
+
+Misura in Three.js a 24 fotogrammi al secondo, da 0 a 2 secondi inclusi, su entrambe le mani. Il confronto verifica la traiettoria precedente nello spazio del personaggio. Non certifica la posizione delle dita su ogni comando di ciascuna delle 99 attrezzature, né le transizioni fra clip. In B9 verificare anche la presa di tazze, i pasti e l’appoggio sul banco durante la lezione.
+
+### Verifiche e riproduzione
+
+- Provate 72 configurazioni di collocamento in Node e gli scenari in partita in Chromium a 390×844 e 1280×800. Verificati quattro orientamenti dei tavoli, piedi e mani, fine colloquio, fermo, ripristino e selezione al tocco. Nessun ingombro da aggiornare su 136 varianti.
+- 292 immagini del catalogo, poi confronto con Affari regolatori, Brevetti, Partnership, Selezione mirata e Licensing nell’albero e nelle rispettive schede. Controllati anche i nove sblocchi di stanze e attrezzature. L’Archivio dossier installato cambia anteprima a entrambi i potenziamenti.
+- Inquadratura di studio delle tre sale arredate, da 299 a 134 chiamate di disegno e da 59.876 a 75.102 triangoli. Sei strumenti in attività, da 228 a 90 chiamate e da 49.910 a 50.442 triangoli. Non sono misure di fluidità sul dispositivo.
+
+Per rigenerare gli asset usare Blender 4.3.2. I tre comandi finali di verifica in partita richiedono un’anteprima Pages già avviata, con `AURELIA_TEST_URL` e `PAGES_DIST` riferiti alla stessa build.
+
+```sh
+for source in conversations regulatory office_windows generate_staff_glb
+do
+  blender -b --factory-startup -t 2 --python-exit-code 1 --python "tools/blender/$source.py"
+done
+node --experimental-strip-types --test scripts/b5-walls.test.mjs scripts/b8-*.test.mjs
+node --experimental-strip-types scripts/aurelia-equipment-footprints.mjs
+node scripts/b5-studio.mjs test-results/b8 --offices
+node scripts/b8-browser.mjs
+node scripts/b6-catalog.mjs test-results/b8-catalog
+node scripts/b7-tree.mjs test-results/b8-catalog test-results/b8-tree --offices
+```
+
+Il test dei polsi include cinque istanti per clip. Per ripetere il confronto su tutti i fotogrammi, fornire il modello della revisione B7 tramite `B8_REFERENCE_GLB`.
+
+```sh
+mkdir -p test-results
+git show eb83c49306979142204df6631df136864231239b:public/models/staff_character.glb > test-results/b7-staff.glb
+B8_REFERENCE_GLB=test-results/b7-staff.glb node --experimental-strip-types --test scripts/b8-arm.test.mjs
+```
+
+**Prossimo passaggio.** B9, Mensa, Aula di formazione e Sala relax. Dodici arredi da rivedere con le sale e le anteprime, comprese le azioni di sedersi e rialzarsi, gli spazi di passaggio e la visibilità delle mani.

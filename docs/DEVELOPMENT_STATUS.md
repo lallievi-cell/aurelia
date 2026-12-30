@@ -1,3 +1,15 @@
+## 2026-12-30 — B8 · Uffici, sedute e proporzioni del personale
+
+Base [f6db6a9](https://github.com/lallievi-cell/aurelia/commit/f6db6a971e0c1b2b8cebb57986b695094c4cc6ed) su main. La [PR #286](https://github.com/lallievi-cell/aurelia/pull/286) integra B7 dopo i controlli positivi di Starter Art, Visual Evidence ed Engine. [Pubblicazione di B7](https://github.com/lallievi-cell/aurelia/actions/runs/52707317401).
+
+[Locali vuoti](art/b8/empty.webp) · [Arredati](art/b8/furnished.webp) · [Strumenti](art/b8/working.webp) · [Livelli](art/b8/levels.webp) · [Mappa mobile](art/b8/mobile.webp) · [Tecnologie e schede](art/b8/technology.webp) · [Braccia e sedute](art/b8/arms.webp) · [Comandi e criteri](ROADMAP_GRAFICA.md#b8--uffici-sedute-e-proporzioni-del-personale)
+
+- **Risultato visibile.** Tre uffici rivisti, sei strumenti animati e tre livelli di Archivio dossier. Gli ospiti seguono i tavoli ruotati e appoggiano le scarpe sulla pedana. Il commerciale dà priorità alla postazione di conversazione.
+- **Personale.** Braccia più corte del 10,3% nel GLB. Correzione in Blender per Work, Work_Inspect e Sit_Work. Scarto massimo di 0,000346 unità sui 294 campioni confrontati con B7. Invalidate la cache del modello e quella dei ritratti.
+- **Prove.** 695 test locali superati. TypeScript e build di sviluppo, produzione e Pages riuscite. ESLint senza errori, con nove avvisi preesistenti. Controllati 136 ingombri, 72 configurazioni, 292 anteprime, cinque nodi con relative schede, nove sblocchi e due potenziamenti consecutivi nell’interfaccia.
+- **Limiti.** Prove in Chromium con emulazione mobile. Da confermare la resa su telefono fisico, l’esito dei controlli remoti B8 e la pubblicazione.
+- **Seguito.** 81 strumenti su 99 hanno componenti Blender. B9 comprende Mensa, Aula di formazione e Sala relax con 12 strumenti. Restano poi 6 strumenti in B10 e 19 decorazioni a parete in B11.
+
 ## 2026-12-30 — B7 · Centralina, Acque e Officina
 
 Base [5851a6a](https://github.com/lallievi-cell/aurelia/commit/5851a6a5492daf2232854ea906c3040a32e63c80) su main. La [PR #285](https://github.com/lallievi-cell/aurelia/pull/285) integra B6 dopo i quattro controlli positivi, compreso [HUD](https://github.com/lallievi-cell/aurelia/actions/runs/52700731142). Al momento della stesura [Pages 52702942995](https://github.com/lallievi-cell/aurelia/actions/runs/52702942995) sta verificando la build B6. Ultima pubblicazione confermata [B5](https://github.com/lallievi-cell/aurelia/actions/runs/52698046296). Verificare l'esito prima di dichiarare B6 online. Per B7 controllare i risultati sul commit della PR e pubblicare appena i controlli lo consentono.

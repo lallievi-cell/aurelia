@@ -2,6 +2,9 @@ import * as THREE from "three";
 import { SHELL_SIDES, type RoomSide } from "../engine/wallPlan.ts";
 
 const stripes={
+  regulatory:["#193C5C","#C94231","#FFEFAB"],
+  hr:["#144B50","#EF5A44","#FFF4DE"],
+  meeting:["#572545","#A8537D","#FFDF9F"],
   power:["#233550","#FFB826","#FFF1BB"],
   water:["#155375","#118CA3","#FFFFFF"],
   workshop:["#173E46","#F16D21","#FFF7DA"],
@@ -36,7 +39,43 @@ export function finishingBorder(room:PrintedRoom,width:number,depth:number,door?
       point(right,near,tint);point(right+skew,far,tint);point(left+skew,far,tint);
     };
     stripe(-end,end,.284,.334,ink);
-    if(room==="water"){
+    if(room==="regulatory"||room==="hr"||room==="meeting"){
+      const count=Math.max(2,Math.round(2*end/.894)),pitch=end*2/count;
+      const triangle=(x:number,y:number,u:number,v:number,a:number,b:number,color:THREE.Color)=>{
+        point(x,y,color);point(u,v,color);point(a,b,color);
+      };
+      for(let j=0;j<count;j++){
+        const x=-end+pitch*(j+.5);
+        if(room==="regulatory"){
+          // Gold clasps and oxblood ribbons.
+          stripe(x-.304,x-.143,.397,.458,ink);
+          stripe(x+.143,x+.304,.397,.458,ink);
+          stripe(x-.117,x-.022,.502,.592,accent,-.038);
+          stripe(x+.022,x+.117,.502,.592,accent,.038);
+          triangle(x-.138,.43,x,.348,x+.138,.43,edge);
+          triangle(x-.138,.43,x,.512,x+.138,.43,edge);
+        }else if(room==="hr"){
+          stripe(x-pitch*.46,x-.174,.433,.478,edge);
+          stripe(x+.174,x+pitch*.46,.433,.478,edge);
+          triangle(x-.145,.457,x+.145,.457,x,.603,accent);
+          for(const d of [-1,1]){
+            // Two rounded lobes over the point of the heart.
+            const lobe=[[0,.414],[.046,.358],[.106,.358],[.153,.402],[.145,.457]];
+            for(let i=1;i<lobe.length;i++){
+              const [a,b]=lobe[i-1],[u,v]=lobe[i];
+              triangle(x,.457,x+d*a,b,x+d*u,v,accent);
+            }
+          }
+        }else{
+          for(const d of [-1,1]){
+            const u=x+d*.123,y=d<0?.36:.458,c=d<0?accent:ink;
+            stripe(u-.103,u+.103,y,y+.098,c);
+            triangle(u,y+.098,u+.068*d,y+.098,u+.068*d,y+.145,c);
+            stripe(u-.061,u+.061,y+.038,y+.064,edge);
+          }
+        }
+      }
+    }else if(room==="water"){
       const n=Math.max(1,Math.round(2*end/.71))*8;
       for(let j=0;j<n;j++){
         const a=end*(2*j/n-1),b=end*(2*(j+1)/n-1);

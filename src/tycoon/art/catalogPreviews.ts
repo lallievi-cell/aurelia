@@ -13,7 +13,7 @@ import type { StaffAttire } from "./staffAttire";
 import {staffIdentity} from "./staffIdentity";
 type GearPreviewSpec={id:string;level:number;mat?:MatKey};
 type StaffPortraitSpec={id:string;name:string;role:Role;attire:StaffAttire;badge?:string};
-export const STAFF_PORTRAIT_VERSION=7;
+export const STAFF_PORTRAIT_VERSION=8;
 
 export const PREVIEW_WIDTH=240,PREVIEW_HEIGHT=180;
 const cache=new Map<string,string>();

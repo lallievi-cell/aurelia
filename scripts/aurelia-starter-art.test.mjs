@@ -1138,7 +1138,7 @@ test("R6 eye pupils follow animated eyelids, glasses leave eyes visible and hand
    assert.equal(rig.face.eyes.length,2);
    for(const eye of rig.face.eyes){const pupil=eye.getObjectByName("staff-eye-pupil");assert.ok(pupil?.isMesh);assert.equal(pupil.parent,eye);assert.ok(pupil.position.z>0);}
    if(rig.root.userData.identity.glasses){glassesCount++;const frames=rig.head.children.filter(o=>o.name==="staff-glasses-frame");assert.equal(frames.length,2);assert.ok(rig.face.eyes.every(e=>e.position.z>frames[0].position.z));}
-   for(const arm of rig.arms){assert.ok(arm.end.getObjectByName("staff-hand-palm"));assert.ok(arm.end.getObjectByName("staff-hand-thumb"));assert.equal(arm.end.position.y,-.172);}
+   for(const arm of rig.arms){assert.ok(arm.end.getObjectByName("staff-hand-palm"));assert.ok(arm.end.getObjectByName("staff-hand-thumb"));assert.equal(arm.end.position.y,-.144);}
    const profile=staffPersonality(undefined);applyStaffExpression(rig,"neutral",0,profile,true);assert.ok(rig.face.eyes.every(e=>e.scale.y===.016));
    applyStaffExpression(rig,"tired",0,profile,true);assert.ok(rig.face.eyes.every(e=>Math.abs(e.scale.y-.016*.68)<1e-8));
    assert.ok(gs.size<=6&&ms.size<=12);let triangles=0;rig.root.traverse(o=>{if(o.isMesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});assert.ok(triangles<=16000,"R6 face budget "+triangles);
@@ -1309,7 +1309,7 @@ test("R11.3 horizontal silhouette exaggeration preserves rig contacts and improv
  for(let i=0;i<24;i++)for(const attire of ["campus","gmp"]){
   const r=createStaffRig("scientist","r11-silhouette-"+i,attire,i%2?"Giulia Riva":"Marco Riva"),gs=new Set(),ms=new Set();r.root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});
   try{const id=r.root.userData.identity,shape=staffSilhouette(id,attire);bodies.add(id.body);assert.deepEqual(r.root.userData.silhouetteProfile,shape);assert.equal(r.head.scale.y,1);assert.ok(r.head.scale.x>1&&r.head.scale.z>1);assert.equal(r.head.position.y,.99);
-   for(const a of r.arms){assert.equal(a.joint.position.y,-.19);assert.equal(a.end.position.y,-.172);}
+   for(const a of r.arms){assert.equal(a.joint.position.y,-.158);assert.equal(a.end.position.y,-.144);}
    for(const l of r.legs){assert.equal(l.joint.position.y,-.19);assert.equal(l.end.position.y,-.20);}
    for(const pose of ["idle","walking","working"]){poseStaffRig(r,pose,.4,1.3);r.root.updateMatrixWorld(true);assert.ok(Math.abs(Math.min(...r.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y)))<.006);}
    assert.ok(gs.size<=6&&ms.size<=12);
@@ -1357,7 +1357,7 @@ test("R12b overlapping articulated volumes preserve hinge continuity and existin
    assert.equal(r.root.userData.limbFinish,"continuous-r12b");
    const check=()=>{r.root.updateMatrixWorld(true);
     for(const a of r.arms){const up=a.pivot.getObjectByName("staff-upper-sleeve"),elbow=a.joint.getObjectByName("staff-elbow-volume"),low=a.joint.getObjectByName("staff-forearm-volume");
-     assert.equal(a.joint.position.y,-.19);assert.equal(a.end.position.y,-.172);
+     assert.equal(a.joint.position.y,-.158);assert.equal(a.end.position.y,-.144);
      assert.ok(new THREE.Box3().setFromObject(up).intersectsBox(new THREE.Box3().setFromObject(elbow)),"upper sleeve meets elbow");
      assert.ok(new THREE.Box3().setFromObject(low).intersectsBox(new THREE.Box3().setFromObject(elbow)),"forearm meets elbow");
      if(r.root.userData.outfit==="polo")assert.equal(elbow.material,low.material);
@@ -1383,7 +1383,7 @@ test("R12c seven wardrobe cuts remain distinct and preserve the rig and shared g
   try{const o=r.root.userData.outfit,p=staffGarmentProfile(o),m=r.body.getObjectByName("staff-garment-"+o);outfits.add(o);signatures.add(JSON.stringify(p));assert.equal(r.root.userData.garmentFinish,"tailored-r12c");assert.equal(m.scale.y,p.height);assert.ok(Math.abs(m.position.y+m.scale.y/2-.856)<1e-8);assert.ok(triangles<=16000&&gs.size<=6&&ms.size<=12);assert.ok(r.body.getObjectByName("staff-role-badge"));
    if(o==="lab-coat")assert.equal(r.body.children.filter(x=>x.name==="staff-lab-coat-hem").length,2);
    if(o==="gmp-suit")assert.equal(r.head.getObjectByName("staff-exposed-face"),undefined);
-   for(const a of r.arms){assert.equal(a.joint.position.y,-.19);assert.equal(a.end.position.y,-.172);}
+   for(const a of r.arms){assert.equal(a.joint.position.y,-.158);assert.equal(a.end.position.y,-.144);}
    for(const pose of ["idle","walking","working"]){poseStaffRig(r,pose,1,1.3);r.root.updateMatrixWorld(true);assert.ok(Math.abs(Math.min(...r.legs.map(l=>new THREE.Box3().setFromObject(l.end).min.y)))<.006);}
   }finally{gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
  }

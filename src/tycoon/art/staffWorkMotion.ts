@@ -8,6 +8,7 @@ const profiles:Record<string,WorkMotion>={
  bilancia:"weighing",hplc:"analysis",lcms:"analysis",saggi:"analysis",climatica:"analysis",
  "banco-prototipi":"bench",comparatore:"console","banco-prove":"analysis","simulatore-mercato":"console",
  "banco-riparazioni":"bench",banco:"bench",ipc:"bench",sintetizzatore:"bench",toss:"bench",pharmacy:"bench",
+ colloqui:"bench","tavolo-negoziale":"bench",candidature:"console","terminale-accordi":"console",
  scrivania:"console",sala:"console",registro:"console",dossier:"console","brevetti-desk":"console",
  "monitor-1":"console","monitor-2":"console",biostat:"console",pv:"console",tmf:"console",
 };
