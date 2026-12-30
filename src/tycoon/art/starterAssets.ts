@@ -1,3 +1,4 @@
+import { clearFinish, glaze, steelFinish } from "./equipmentSurfaces.ts";
 import * as benches from "./firstBenches.generated.ts";
 import { pilotInlays } from "./pilotInlays.generated.ts";
 import { atelierGeometry, type PaintedMesh } from "./atelierGeometry.ts";
@@ -64,10 +65,10 @@ class Kit {
       qcBench:{vertexColors:true,roughness:.41,metalness:.09},
       ivory:{color:"#F4F0E5",roughness:.56,metalness:0},
       teal:{color:"#228E85",roughness:.38,metalness:.16},
-      steel:{color:"#C2D3D6",roughness:.30,metalness:.62},
+      steel:steelFinish,
       dark:{color:"#284044",roughness:.52,metalness:.16},
       rubber:ART_MATERIALS.rubber,
-      glass:{color:"#C6EEF0",roughness:.12,metalness:.14,transparent:true,opacity:.48,depthWrite:false},
+      glass:clearFinish,
       ochre:{color:"#E2B24C",roughness:.40,metalness:.24},
       qc:{color:"#5E84C2",roughness:.42,metalness:.16},
       screen:{color:"#1C3A40",roughness:.30,metalness:.08},
@@ -76,6 +77,7 @@ class Kit {
       sample:{color:"#F2B644",roughness:.22,metalness:.08,emissive:"#7A4C0E",emissiveIntensity:.14},
     };
     const mat=new THREE.MeshStandardMaterial({emissiveIntensity:0,...props[k]});
+    if(k==="glass")glaze(mat);
     this.materials.set(k,mat);return mat;
   }
   geom(key:string,create:()=>THREE.BufferGeometry) {

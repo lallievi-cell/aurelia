@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { trackShoes } from "./shoeContacts.ts";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { gesturePerformance,glance,checkCuff } from "./staffGestures.ts";
 import { cafePerformance } from "./cafeGesture.ts";
@@ -50,6 +51,7 @@ function freeHands(agent:StaffGlbAgentView){
 }
 
 type Instance = {
+  soles: ReturnType<typeof trackShoes>;
   id: string;
   visitor?: boolean;
   key: string;
@@ -345,6 +347,7 @@ export class StaffGlbLayer {
       poseHands: skin.poseHands,
       releaseSkin: skin.dispose,
       skeleton: body.skeleton,
+      soles: trackShoes(body.skeleton),
       walkStyle: staffWalkStyle(person),
       stepLength: WALK_CYCLE * props.bodyScaleZ,
       walkPhase: agent.rig.seed % 1,
@@ -639,6 +642,13 @@ export class StaffGlbLayer {
       if (!alive.has(id)) this.removeInstance(id);
     }
     return restored;
+  }
+
+  // A parked skeleton keeps its pose for re-entry, but has no live world
+  // transform. Skip its bone chains until it is attached again.
+  soleContact(id: string, floor: number) {
+    const inst = this.instances.get(id);
+    return inst?.root.parent ? inst.soles?.(inst.root.position, floor) : undefined;
   }
 
   /** Skin work for the last frame, including the overscan for nearby shadows.

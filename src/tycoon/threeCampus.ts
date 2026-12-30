@@ -61,6 +61,7 @@ import { createRiviera } from "./art/riviera";
 import { createLandscape, gardenLayout, fieldLayout, landscapeVisibility, perimeterLayout, type Field, type GardenPoint } from "@/tycoon/art/landscape";
 import { parcelLandscapeTint,createLandPlaque,createLandBoundary } from "@/tycoon/art/parcelLandscape";
 import { CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM, CAMERA_MOTION_MS, easeCamera, cameraOffset, lakeCameraDepth, shoreView, fitCameraSpan, anchoredPan, decayPan, frameRoom, frameStaff, roomSafeRect, type CameraRect } from "@/tycoon/art/cameraMath";
+import { SHOE_SPAN } from "./art/shoeContacts";
 import { createCampusLighting, ContactShadows, floorContact, type ContactFootprint } from "@/tycoon/art/campusLighting";
 import { CampusTiles, campusTiles, tileAt } from "./art/campusTiles.ts";
 import { RenderBudget, campusAntialias, renderPixelRatio, terrainSignature } from "@/tycoon/art/renderBudget";
@@ -489,8 +490,8 @@ export class ThreeCampus {
     // 4. Lighting
     this.lightRig=createCampusLighting(this.scene);
     this.lightRig.configure(this.renderer,this.renderBudget.tier);
-    this.contactShadows=new ContactShadows(this.scene,{base:true,opacity:.46,color:"#28384A"});
-    this.staffContactShadows=new ContactShadows(this.scene,{name:"aurelia-staff-contact-shadows",opacity:.62,falloff:1.3,color:"#243148"});
+    this.contactShadows=new ContactShadows(this.scene,{base:true,opacity:.55,color:"#25374B"});
+    this.staffContactShadows=new ContactShadows(this.scene,{name:"aurelia-staff-contact-shadows",shoes:true,opacity:.72,falloff:1.3,color:"#243148"});
 
     // 5. Add Groups to Scene (Environment first as background foundation)
     this.scene.add(this.environmentGroup);
@@ -3692,6 +3693,7 @@ export class ThreeCampus {
     }
     this.avenue?.advance(delta>0&&!reduced ? realDelta : 0);
     if(delta===0)return;
+    this.lightRig?.poseChanged();
     this.riviera?.advance(realDelta,reduced);
     this.shoreLife?.advance(realDelta,reduced);
     this.lake?.advance(realDelta,reduced);
@@ -4112,8 +4114,14 @@ export class ThreeCampus {
       this.lightRig?.beforeRender(this.renderer,now,continuous);
       this.layoutStaffStatusBadges();
       this.layoutRoomLabels();
-      const feet=this.staffAgents.map(a=>({x:a.group.position.x,z:a.group.position.z,y:a.currentPos.y+.004,width:.60,depth:.49}));
-      for(const {group} of guests)feet.push({x:group.position.x,z:group.position.z,y:group.position.y+.004,width:.60,depth:.49});
+      // Below ~18 pixels per person the compact body contact is sufficient.
+      const close=this.container.clientHeight/this.currentZoom>14;
+      const foot=(id:string,group:THREE.Group,floor:number):ContactFootprint=>({
+        x:group.position.x,z:group.position.z,y:floor+.004,width:SHOE_SPAN,depth:SHOE_SPAN,
+        soles:close?this.staffGlb.soleContact(id,floor):undefined,
+      });
+      const feet=this.staffAgents.map(a=>foot(a.id,a.group,a.currentPos.y));
+      for(const {id,group} of guests)feet.push(foot(id,group,group.position.y));
       this.staffContactShadows?.update(feet);
       this.cullPerimeter?.(this.camera);
       this.cullMeadows?.(this.camera);
