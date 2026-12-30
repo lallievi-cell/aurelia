@@ -1,3 +1,4 @@
+import { networkMap, serviceKeys } from "./campusNetwork.generated.ts";
 import { cards, windows } from "./depot.generated.ts";
 import { floorInlays } from "./floorInlays.generated.ts";
 import { hospitalityInlays } from "./hospitalityInlays.generated.ts";
@@ -36,6 +37,7 @@ const ROOM_MAT_COLOR: Partial<Record<string, { base: string; stripe: string; tac
   gown: { base: "#146863", stripe: "#ffce62", tacky: true },
   proto: { base: "#164A55", stripe: "#FFCA55", tacky: true },
   devstudio: { base: "#213B64", stripe: "#FFD4A0", tacky: true },
+  energycenter: { base: "#164461", stripe: "#73F0D8", tacky: true },
   power: { base: "#20314E", stripe: "#FFBD3C", tacky: true },
   water: { base: "#155768", stripe: "#76F3DB", tacky: true },
   workshop: { base: "#163D42", stripe: "#FF8634", tacky: true },
@@ -50,7 +52,7 @@ const CLEANROOM_TYPES = new Set([
   "pilot", "plant", "sterile", "qc", "discovery", "stability", "preclinical", "gown",
 ]);
 
-const wallParts={...wallInlays,...hospitalityInlays,...operationsInlays,cards,windows};
+const wallParts={...wallInlays,...hospitalityInlays,...operationsInlays,networkMap,serviceKeys,cards,windows};
 
 // Keep the inlay in its local group for selection, wall cutaway and move ghosts.
 function addInlay(group: THREE.Group, kind: string, bank: Record<string, PaintedMesh>) {
@@ -1033,6 +1035,33 @@ function wallModelFactory(o: RoomDecorOptions) {
         break;
       }
 
+      case "networkMap": {
+        // The busbar is static. A segmented meter shows actual reserve power.
+        const kw = Math.max(0, Math.min(9, Math.round(o.networkKw ?? 0)));
+        g.userData.signal = kw;
+        for (let i = 0; i < 9; i++) {
+          const x = (i < 5 ? -.169 : .104) + (i < 5 ? i : i - 5) * .022;
+          box(.015, .034, .024, x, -.095, .077, i < kw ? M.ledMint : M.slate);
+        }
+        break;
+      }
+      case "serviceKeys": {
+        // One brass key leaves the rack for every actual call on this trip.
+        const stops = o.serviceStops ?? (o.toolsOut ? 1 : 0);
+        g.userData.signal = stops;
+        for (const [i,x] of [-.093, .093].entries()) {
+          const onTrip = i < stops;
+          const material = onTrip ? M.slate : M.brass;
+          const z = onTrip ? .069 : .11;
+          cyl(.036, .036, .014, x, .01, z, material, Math.PI / 2, 0, 0, 12);
+          cyl(.013, .013, .018, x, .016, z, M.ink, Math.PI / 2, 0, 0, 10);
+          box(.022, .095, .015, x, -.058, z, material);
+          box(.042, .018, .016, x+.011, -.09, z, material);
+          box(.03, .014, .016, x+.007, -.064, z, material);
+          sph(.009, x, .095, .083, onTrip ? M.ledMint : M.ivory);
+        }
+        break;
+      }
       case "gridPanel": {
         // Industrial electrical mimic cabinet with raised busbars and glowing breaker LEDs.
         frame(0.46, 0.34, 0.052, 0.024, M.iron, M.steel);

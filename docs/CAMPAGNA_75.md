@@ -1,5 +1,7 @@
 # Aurelia · Espansione della campagna
 
+**Aggiornamento del 30 dicembre.** Per I4 e I5 fanno fede i [prezzi e vincoli integrati](implementation/M5b.1.md#prezzi-e-vincoli-della-versione-integrata). La campagna v3.1 consolida le stanze a 38 mantenendo le 75 tecnologie. Con M5b.1 il catalogo arriva rispettivamente a 31 e 51. Le cifre nelle schede iniziali restano proposte storiche.
+
 21 dicembre 2026 · Revisione prima della M3.4j · [GDD](GDD.md) · [Inventario giocabile](CONTENT_INVENTORY.md) · [Piano storico](PIANO_ESPANSIONE.md)
 
 **Decisione di design.** La campagna parte dalla base M3.4i. Alle 31 tecnologie mancanti per arrivare a 60 si aggiungono 15 percorsi facoltativi. Le schede con † indicano queste aggiunte. Il traguardo di 75 è un riferimento per il bilanciamento. I primi scenari presentano solo una parte del catalogo. Non occorre comprare tutto per vincere.

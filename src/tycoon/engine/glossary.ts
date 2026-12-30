@@ -211,10 +211,11 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
   {
     id: "manutenzione-guasti",
     term: "Guasti e manutenzione",
+    aliases: ["Interventi coordinati", "Terminale manutenzioni", "Officina"],
     category: "produzione",
     summary: "Più una linea lavora, più rischia di guastarsi e fermarsi. L’Officina manutenzione manda un tecnico a prevenire i guasti in anticipo o a riparare le macchine bloccate.",
     tip: "Apri l’Officina appena inizi a fare lotti di valore: prevenire un fermo costa molto meno dei ritardi su una grossa commessa.",
-    numbers: "1 intervento/sett., ricambi 4.000 € (2.000 € con Armadio ricambi). Prevenzione automatica dopo 20 turni di lavoro (16 con padronanza). Il Carrello diagnostico dimezza i passi dedicati al lavoro (da 8 a 4).",
+    numbers: "Con il Terminale puoi unire due guasti entro 6 passi (7 con padronanza). Ricambi per linea 4.000 € (2.000 € con Armadio ricambi). Prevenzione automatica dopo 20 turni di lavoro (16 con padronanza). Il Carrello diagnostico dimezza i passi dedicati al lavoro (da 8 a 4).",
     related: ["tratte", "lotto"],
   },
 
@@ -535,11 +536,11 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
   {
     id: "riserva-elettrica",
     term: "Riserva elettrica (Accumulatore)",
-    aliases: ["Accumulatore", "Picco di consumo"],
+    aliases: ["Accumulatore", "Picco di consumo", "Rete campus", "Centro gestione energetica", "Ripartitore"],
     category: "campus",
     summary: "Dopo Monitoraggio, l’Accumulatore occupa il terzo posto in Centralina: accumula la potenza elettrica libera nei turni tranquilli e la rilascia su un reparto scelto durante un picco di consumo.",
     example: "Se accendi un nuovo reattore e la richiesta supera la rete, l’Accumulatore protegge il Laboratorio QC finché ha carica, evitando di bloccare i rilasci.",
-    tip: "Scegli un reparto critico da proteggere e ricorda di aumentare la capacità in Centralina prima che la riserva si scarichi.",
+    tip: "Proteggi un reparto o attiva Rete campus per dividere la carica secondo le priorità della Centralina. Se la console perde corrente torna la protezione locale. Per consumi elevati ogni settimana potenzia il trasformatore.",
     numbers: "Capacità 12 kW·sett. (18 con padronanza), ricarica 3 kW/sett. (4), erogazione massima 6 kW (9).",
     related: ["energia-kw", "collegamento"],
   },

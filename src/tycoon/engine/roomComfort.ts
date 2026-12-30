@@ -8,6 +8,8 @@ export type RoomDecorId =
   | "fascia-mosaico"
   | "portafascicoli-clienti"
   | "indicatore-riserva"
+  | "planimetria-elettrica"
+  | "portachiavi-interventi"
   | "paravento-acustico"
   | "segnapunti"
   | "neon-dadi"
@@ -54,9 +56,9 @@ export type RoomDecorId =
   | "carrello-ordine";
 
 export type DecorCategory = "flora" | "arte" | "luce" | "relax" | "ordine" | "igiene";
-export type DecorZone = "proto" | "devstudio" | "meeting" | "wellness" | "arcade" | "qc" | "warehouse" | "hq" | "hr" | "cafe" | "pilot" | "classroom" | "power" | "workshop" | "utility" | "lounge" | "discovery" | "office" | "all";
+export type DecorZone = "energycenter" | "proto" | "devstudio" | "meeting" | "wellness" | "arcade" | "qc" | "warehouse" | "hq" | "hr" | "cafe" | "pilot" | "classroom" | "power" | "workshop" | "utility" | "lounge" | "discovery" | "office" | "all";
 export type DecorPlacement = "floor" | "wall";
-export type DecorTechId = "prototipi" | "sviluppo-prodotto" | "partnership" | "riserva" | "recupero" | "socialita" | "rapida" | "affidabilita" | "ricevimento" | "rinnovi" | "selezione" | "pause" | "turni" | "specializzazione" | "tutoraggio" | "didattica" | "monitoraggio" | "manutenzione" | "benessere" | "ideazione" | "gmp" | "commerciale" | "formazione" | "acquisti" | "scoperta";
+export type DecorTechId = "rete-campus" | "interventi-coordinati" | "prototipi" | "sviluppo-prodotto" | "partnership" | "riserva" | "recupero" | "socialita" | "rapida" | "affidabilita" | "ricevimento" | "rinnovi" | "selezione" | "pause" | "turni" | "specializzazione" | "tutoraggio" | "didattica" | "monitoraggio" | "manutenzione" | "benessere" | "ideazione" | "gmp" | "commerciale" | "formazione" | "acquisti" | "scoperta";
 
 export type RoomDecorDef = {
   id: RoomDecorId;
@@ -112,6 +114,7 @@ const BASE_COMFORT: Partial<Record<string, number>> = {
   shipping: 42,
   cold: 42,
   quarantine: 42,
+  energycenter: 38,
   workshop: 38,
   power: 38,
   water: 38,
@@ -250,6 +253,8 @@ export const DECOR_CATALOG: readonly RoomDecorDef[] = [
   { id: "bandierine", name: "Bandierine", category: "arte", zone: "office", placement: "wall", tech: "socialita", cost: 750, weight: 0, blurb: "Solo estetico · Festone colorato per celebrare un lotto riuscito." },
   { id: "quadro-pixel", name: "Quadro pixel", category: "arte", zone: "office", placement: "wall", tech: "socialita", cost: 750, weight: 0, blurb: "Solo estetico · Mosaico astratto a tasselli vivaci." },
   { id: "lampada-scacchi", name: "Lampada a scacchi", category: "luce", zone: "office", placement: "floor", tech: "socialita", cost: 750, weight: 0, blurb: "Solo estetico · Luce da terra con paralume a scacchiera bicolore." },
+  { id: "planimetria-elettrica", name: "Planimetria elettrica", category: "ordine", zone: "energycenter", placement: "wall", tech: "rete-campus", cost: 1_500, weight: 0, blurb: "Indicatore · Segnala la carica distribuita dal Centro nell’ultimo turno." },
+  { id: "portachiavi-interventi", name: "Portachiavi interventi", category: "ordine", zone: "workshop", placement: "wall", tech: "interventi-coordinati", cost: 1_500, weight: 0, blurb: "Indicatore · Mostra quante linee ha servito il tecnico in questo turno." },
 ];
 
 export function decorDef(id: string): RoomDecorDef | undefined {
@@ -273,8 +278,9 @@ export function decorZoneBlock(roomType: string, def: RoomDecorDef): string | nu
   if(def.zone==="arcade")return roomType==="arcade"?null:"Solo in Sala giochi";
   if(def.zone==="meeting")return roomType==="meeting"?null:"Solo in Sala incontri";
   if(def.zone==="power")return roomType==="power"?null:"Solo in Centralina";
+  if(def.zone==="energycenter")return roomType==="energycenter"?null:"Solo nel Centro gestione energetica";
   if(def.zone==="workshop")return roomType==="workshop"?null:"Solo in Officina";
-  if(def.zone==="utility")return ["power","workshop","water"].includes(roomType)?null:"Solo nelle sale tecniche";
+  if(def.zone==="utility")return ["power","workshop","water","energycenter"].includes(roomType)?null:"Solo nelle sale tecniche";
   if(def.zone==="classroom")return roomType==="classroom"?null:"Solo in Aula di formazione";
   if(def.zone==="qc")return roomType==="qc"?null:"Solo in Laboratorio QC";
   if(def.zone==="warehouse")return roomType==="warehouse"?null:"Solo in Magazzino";

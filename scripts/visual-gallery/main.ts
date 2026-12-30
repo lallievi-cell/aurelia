@@ -26,7 +26,7 @@ const officeIds=new Set(["agenda","tavolo-negoziale","terminale-accordi","colloq
 const supportIds=new Set(["armadietti","badge","gabbia","baia","gdp"]);
 const accessoryIds=new Set(["transpallet","accettazione","allarme","ipc","vestizione","archivio-stab","banco"]);
 const clinicalAccessoryIds=new Set(["pharmacy","unitdose","biostat","pv","imp","tmf"]);
-const logisticsRooms=new Set(["warehouse","cold","power","water","workshop"]);
+const logisticsRooms=new Set(["warehouse","cold","power","water","workshop","energycenter"]);
 const staffLabels:Record<Role,string>={operator:"Operatore GMP",scientist:"Scienziato",qa:"Analista qualità",clinical:"Clinico",regulatory:"Regolatorio",commercial:"Commerciale"};
 const castNames=["Marco Riva","Elena Conti","Davide Greco","Noor Sala","Giulia Costa","Marta Marini","Sara Gallo","Pietro Leone"];
 const cast=HAIR_STYLES.map((hair,i)=>{
@@ -50,7 +50,7 @@ for(const meta of entries){
   const card=document.createElement("article");
   card.className=meta.kind?"asset room-sample":meta.interior?"asset interior-sample":"asset";card.dataset.asset=id;
   const host=document.createElement("div");host.className="viewer";
-  const tag=document.createElement("span");tag.className="tag";tag.textContent=staffRole?"PERSONALE":({wellness:"CENTRO BENESSERE",arcade:"SALA GIOCHI",meeting:"SALA INCONTRI",lounge:"SALA RELAX",canteen:"MENSA",hq:"DIREZIONE",warehouse:"MAGAZZINO",pilot:"PILOTA",qc:"CONTROLLO QUALITÀ",plant:"PRODUZIONE GMP",sterile:"ASETTICO",discovery:"RICERCA",stability:"STABILITÀ",preclinical:"PRECLINICA",proto:"PROTOTIPI",devstudio:"SVILUPPO",cold:"CATENA DEL FREDDO",power:"ENERGIA",water:"ACQUA",pack:"CONFEZIONAMENTO",phase1:"CLINICA I",phase23:"CLINICA II–III",gown:"SPOGLIATOIO",quarantine:"QUARANTENA",shipping:"SPEDIZIONI",regulatory:"REGOLATORIO"} as const)[meta.room];host.append(tag);
+  const tag=document.createElement("span");tag.className="tag";tag.textContent=staffRole?"PERSONALE":({wellness:"CENTRO BENESSERE",arcade:"SALA GIOCHI",meeting:"SALA INCONTRI",lounge:"SALA RELAX",canteen:"MENSA",hq:"DIREZIONE",warehouse:"MAGAZZINO",pilot:"PILOTA",qc:"CONTROLLO QUALITÀ",plant:"PRODUZIONE GMP",sterile:"ASETTICO",discovery:"RICERCA",stability:"STABILITÀ",preclinical:"PRECLINICA",proto:"PROTOTIPI",devstudio:"SVILUPPO",cold:"CATENA DEL FREDDO",workshop:"OFFICINA",energycenter:"RETE CAMPUS",power:"ENERGIA",water:"ACQUA",pack:"CONFEZIONAMENTO",phase1:"CLINICA I",phase23:"CLINICA II–III",gown:"SPOGLIATOIO",quarantine:"QUARANTENA",shipping:"SPEDIZIONI",regulatory:"REGOLATORIO"} as const)[meta.room];host.append(tag);
   const label=document.createElement("div");label.className="label";
   const title=document.createElement("div");const h=document.createElement("h2");h.textContent=meta.name;
   const desc=document.createElement("p");desc.textContent=meta.motif;title.append(h,desc);

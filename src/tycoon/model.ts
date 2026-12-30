@@ -11,7 +11,9 @@ import { campusLayout, adjacentLand, matchesLayoutDimensions, type CampusLayoutV
 import { rectangleFootprint, rectanglePerimeter } from "@/tycoon/engine/construction";
 import { deliverMilestone, collectReceivables, type Receivable, type ContractPayment } from "@/tycoon/engine/workingCapital";
 import { campusNavigation, doorRoute, missingConnection, cellKey, type Cell, type DoorPreference, doorCandidates, doorPreferenceOf } from "@/tycoon/engine/navigation";
-import { staffRestRoundTrip, recordStaffRestTrip, STEPS_PER_WEEK, refreshStaffMotion as planStaffMotion, staffWorkFraction, type StaffMotion } from "@/tycoon/engine/staffMotion";
+import { planCampusPower } from "@/tycoon/engine/campusPower";
+import { planMaintenanceTrip } from "@/tycoon/engine/coordinatedMaintenance";
+import { recordStaffRestTrip, STEPS_PER_WEEK, refreshStaffMotion as planStaffMotion, staffWorkFraction, type StaffMotion } from "@/tycoon/engine/staffMotion";
 import { BALANCE, DIFFICULTY_PROFILES, baseLineSpeed, productionRisk, type Difficulty } from "@/tycoon/balance";
 import { DEFAULT_COMPANY_NAME } from "@/tycoon/brand";
 import {
@@ -73,6 +75,7 @@ export type RoomType =
   | "regulatory"
   | "hr"
   | "cafe"
+  | "energycenter"
   | "workshop"
   | "power"
   | "water"
@@ -90,6 +93,8 @@ export type TechId =
   | "monitoraggio"
   | "riserva"
   | "manutenzione"
+  | "rete-campus"
+  | "interventi-coordinati"
   | "benessere"
   | "recupero"
   | "socialita"
@@ -222,6 +227,9 @@ export type Room = {
   receipt?:(ReceiptSlot&{week:number;issue:string|null});
   reserveCharge?:number;
   reserveTarget?:string|null;
+  networkEnabled?:boolean;
+  networkLog?:{week:number; allocations:{roomId:string;kw:number}[]};
+  coordinated?:boolean;
   id: string;
   type: RoomType;
   level: number;
@@ -248,7 +256,7 @@ export type Room = {
   fault?:number;
   priorities?:string[];
   preventiveFirst?:boolean;
-  serviceLog?:{week:number;target:string;worker:string;cost:number;preventive:boolean;cart:boolean;spares?:boolean};
+  serviceLog?:{week:number;target:string;targetId?:string;secondTargetId?:string;secondTarget?:string;savedSteps?:number;worker:string;cost:number;preventive:boolean;cart:boolean;spares?:boolean};
   readingIndex?: number;
   decor?: RoomDecorId[];
   decorPoses?: Record<number, DecorPose>;
@@ -382,6 +390,8 @@ export type Game = {
   partnership?:PartnershipAgreement|null;
   partnershipsCompleted?:number;
   reserveSustained?:boolean;
+  networkShared?:boolean;
+  pairedRepairs?:boolean;
   rapidAnalyzed?:boolean;
   selfChecked?:boolean;
   receivedOrder?:boolean;
@@ -608,6 +618,8 @@ export const TECH: TechDef[] = [
   { id: "monitoraggio", era: "mid", branch: "impianto", name: "Monitoraggio", blurb: "Sblocca il Quadro consumi in Centralina: ordina la priorità delle stanze in caso di sovraccarico elettrico.", deep: "Con il Quadro consumi attivo recuperi 1 kW di capacità.", cash: 40_000, sci: 5, need: ["utilities"] },
   { id: "riserva", era: "mid", branch: "impianto", name: "Riserva", blurb: "Apre il terzo posto in Centralina e l’Accumulatore: accumula kW liberi e sostiene un reparto scelto durante i picchi di consumo.", deep: "La capacità dell’Accumulatore sale da 12 a 18 kW·sett., la ricarica da 3 a 4 kW/sett. e l’erogazione da 6 a 9 kW.", cash: 100_000, sci: 11, need: ["monitoraggio"] },
   { id: "manutenzione", era: "mid", branch: "impianto", name: "Manutenzione", blurb: "Apre l’Officina manutenzione (Banco riparazioni, Armadio ricambi, Carrello diagnostico): previene i guasti dopo 20 turni o ripara le linee.", deep: "La prevenzione scatta già dopo 16 turni di lavoro anziché 20.", cash: 70_000, sci: 8, need: ["monitoraggio"] },
+  { id: "rete-campus", era: "late", branch: "impianto", name: "Rete campus", blurb: "Distribuisci la carica della Centralina fra più reparti durante i picchi. Il Centro richiede un tecnico, una console e un ripartitore.", deep: "Con la rete attiva ricarichi fino a 1 kW in più a settimana, solo dalla potenza libera.", cash: 185_000, sci: 20, need: ["manutenzione", "riserva"] },
+  { id: "interventi-coordinati", era: "late", branch: "impianto", name: "Interventi coordinati", blurb: "Manda il tecnico a riparare due guasti vicini nello stesso giro. Le linee lontane possono aspettare di più.", deep: "Il tecnico abbina guasti fino a 7 passi di distanza invece di 6, se il turno basta.", cash: 95_000, sci: 10, need: ["manutenzione", "movimentazione"] },
   { id: "utilities", era: "early", branch: "impianto", name: "Energia del campus", blurb: "Apre la Centralina (Trasformatore e Gruppo elettrogeno) per espandere i kW disponibili del campus.", deep: "Con la Centralina collegata ottieni +2 kW extra senza costi di gestione.", cash: 70_000, sci: 0, need: [] },
   { id: "ideazione", era: "mid", branch: "molecole", name: "Ideazione", blurb: "Sblocca la Lavagna idee in Laboratorio: prepara una proposta in un turno partendo già dal 25% della scoperta.", deep: "Le nuove proposte conservano il 37,5% della scoperta.", cash: 55_000, sci: 7, need: ["scoperta"] },
   { id: "prototipi", era: "mid", branch: "molecole", name: "Prototipi", blurb: "Apre il Laboratorio di prototipazione (Banco prototipi e Comparatore di progetto): uno scienziato confronta due preventivi costo/tempo prima delle fasi successive.", deep: "L’opzione Economico riduce i costi di fase al 76% (invece di 82%) e Rapido porta la velocità al 130% (invece di 125%).", cash: 85_000, sci: 10, need: ["ideazione"] },
@@ -657,7 +669,8 @@ export const ROOMS: RoomDef[] = [
   { type: "wellness", name: "Centro benessere", blurb: "Prenota sedute di recupero lungo per chi è affaticato. Richiede Postazione recupero e Console appuntamenti.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 55_000, upkeep: 1_000, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "recupero", max: 2, role: null, roleLabel: "", need: {} },
   { type: "arcade", name: "Sala giochi", blurb: "Angolo retrò di Officine Riviera: due colleghi in pausa simultanea condividono tavolo o cabinato per rialzare il morale.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 50_000, upkeep: 900, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "socialita", max: 2, role: null, roleLabel: "", need: {} },
   { type: "meeting", name: "Sala incontri", blurb: "Incontri commerciali con clienti partner: installa Tavolo negoziale e Terminale accordi per negoziare accordi a obiettivi.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 55_000, upkeep: 1_000, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "partnership", max: 1, role: "commercial", roleLabel: "Commerciale", need: {} },
-  { type: "workshop", name: "Officina manutenzione", blurb: "Assegna un operatore tecnico al Banco riparazioni per prevenire guasti e riparare le linee (un intervento per turno).", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 55_000, upkeep: 1_200, parcels: ["fondazione","logistica","produzione"], tech: "manutenzione", max: 1, role: "operator", roleLabel: "Operatore tecnico", need: {} },
+  { type: "energycenter", name: "Centro gestione energetica", blurb: "Un tecnico distribuisce la riserva tra più reparti. Per i picchi brevi, con la Centralina collegata.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 45_000, upkeep: 750, parcels: ["fondazione","logistica","produzione"], tech: "rete-campus", max: 1, role: "operator", roleLabel: "Operatore tecnico", need: {} },
+  { type: "workshop", name: "Officina manutenzione", blurb: "Assegna un operatore tecnico al Banco riparazioni per prevenire guasti e riparare le linee (due guasti con il Terminale manutenzioni).", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 55_000, upkeep: 1_200, parcels: ["fondazione","logistica","produzione"], tech: "manutenzione", max: 1, role: "operator", roleLabel: "Operatore tecnico", need: {} },
   { type: "power", name: "Centralina", blurb: "Centrale elettrica del campus: ospita Trasformatore, Gruppo elettrogeno, Quadro consumi e Accumulatore per reggere le linee.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 70_000, upkeep: 3_000, parcels: ["fondazione","logistica","produzione"], tech: "utilities", max: 1, role: null, roleLabel: "", need: {} },
   { type: "water", name: "Acque", blurb: "Impianto acque purificate: il Loop PW è obbligatorio per la Suite sterile, il Loop WFI ne accelera il ciclo del 10%.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 85_000, upkeep: 4_000, parcels: ["produzione"], tech: "acque", max: 1, role: null, roleLabel: "", need: {} },
 ];
@@ -755,6 +768,9 @@ export const GEAR: GearDef[] = [
   { id: "brevetti-desk", name: "Banco brevetti", kind: "furn", room: "regulatory", tech: "brevetti", cost: 40_000, upkeep: 1_000, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "quadro-consumi", name: "Quadro consumi", kind: "util", room: "power", tech: "monitoraggio", cost: 18_000, upkeep: 300, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "accumulatore", name: "Accumulatore", kind: "util", room: "power", tech: "riserva", cost: 28_000, upkeep: 450, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "console-rete", name: "Console di rete", kind: "machine", room: "energycenter", tech: "rete-campus", cost: 22_000, upkeep: 400, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "ripartitore", name: "Ripartitore", kind: "util", room: "energycenter", tech: "rete-campus", cost: 12_000, upkeep: 150, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "terminale-manutenzioni", name: "Terminale manutenzioni", kind: "util", room: "workshop", tech: "interventi-coordinati", cost: 18_000, upkeep: 350, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "banco-riparazioni", name: "Banco riparazioni", kind: "machine", room: "workshop", tech: "manutenzione", cost: 22_000, upkeep: 400, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "armadio-ricambi", name: "Armadio ricambi", kind: "furn", room: "workshop", tech: "manutenzione", cost: 14_000, upkeep: 150, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "carrello-diagnostico", name: "Carrello diagnostico", kind: "util", room: "workshop", tech: "manutenzione", cost: 16_000, upkeep: 200, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
@@ -1046,6 +1062,14 @@ export function normalize(input: unknown): Game | null {
       else delete room.decorPoses;
       sanitizeDecorPoses(room);
     }
+    if (room.type !== "energycenter" || room.networkEnabled !== true || !hasTech(g,"rete-campus")) delete room.networkEnabled;
+    if (room.type !== "workshop" || room.coordinated !== true || !hasTech(g,"interventi-coordinati")) delete room.coordinated;
+    const networkLog = room.networkLog;
+    if (networkLog && (room.type !== "energycenter" || networkLog.week !== g.week ||
+        !Array.isArray(networkLog.allocations) || networkLog.allocations.length > g.rooms.length ||
+        networkLog.allocations.some(a => !a || typeof a.roomId !== "string" || !Number.isFinite(a.kw) || a.kw <= 0))) {
+      delete room.networkLog;
+    }
     if(room.reserveCharge!==undefined){
       const maxC=hasMastery(g,"riserva")?BALANCE.reserve.masteryMaxCharge:BALANCE.reserve.baseMaxCharge;
       room.reserveCharge=Number.isFinite(room.reserveCharge)?clamp(room.reserveCharge,0,maxC):0;
@@ -1188,7 +1212,7 @@ export function staffIn(g: Game, roomId: string, role?: Role) {
   return g.staff.filter((s) => s.roomId === roomId && (!role || s.role === role));
 }
 export function slotsFor(room: Room) {
-  if(["workshop","hr","cafe"].includes(room.type))return 1;
+  if(["workshop","hr","cafe","energycenter"].includes(room.type))return 1;
   const tiles = roomTiles(room).length;
   let n = tiles >= 8 ? 2 : 1;
   if (room.type === "hq") n = Math.max(n, 2);
@@ -1274,19 +1298,19 @@ function migrateNavigation(g:Game){
   if(blocked.length)pushLog(g,`${blocked.length} stanze richiedono un corridoio o una ricollocazione. Nessuna scorta o attrezzatura è stata rimossa.`,"bad");
 }
 
-export type PowerReport = { supply: number; demand: number; off: { roomId: string; index: number }[]; reserveUsed?: number; reserveRoomId?: string | null };
+export type PowerReport = { supply: number; demand: number; off: { roomId: string; index: number }[]; reserveUsed?: number; reserveRoomId?:string|null; sharing?:boolean; allocations?:{roomId:string;kw:number}[] };
 
 function activeSwitchboard(g:Game){
-  return g.rooms.find(r=>r.type==="power"&&!r.halt&&r.slots.some(s=>s.item?.defId==="quadro-consumi")&&roomOnline(g,r));
+  return g.rooms.find(r=>r.type==="power"&&!r.halt&&!r.fault&&r.slots.some(s=>s.item?.defId==="quadro-consumi")&&roomOnline(g,r));
 }
 function activeReserve(g:Game){
-  return g.rooms.find(r=>r.type==="power"&&!r.halt&&r.slots.some(s=>s.item?.defId==="accumulatore")&&roomOnline(g,r));
+  return g.rooms.find(r=>r.type==="power"&&!r.halt&&!r.fault&&r.slots.some(s=>s.item?.defId==="accumulatore")&&roomOnline(g,r));
 }
-export function reserveLimits(g:Game){
+export function reserveLimits(g:Game,sharing=false){
   const m=hasMastery(g,"riserva");
   return {
     maxCharge:m?BALANCE.reserve.masteryMaxCharge:BALANCE.reserve.baseMaxCharge,
-    chargeRate:m?BALANCE.reserve.masteryChargeRate:BALANCE.reserve.baseChargeRate,
+    chargeRate:(m?BALANCE.reserve.masteryChargeRate:BALANCE.reserve.baseChargeRate) + (sharing&&hasMastery(g,"rete-campus")?BALANCE.reserve.networkMasteryChargeBonus:0),
     drawCap:m?BALANCE.reserve.masteryDrawCap:BALANCE.reserve.baseDrawCap,
   };
 }
@@ -1326,7 +1350,33 @@ export function gridCoverage(g:Game,report:PowerReport){
   const served=report.demand-missing;
   return {missing,reserve,served,grid:served-reserve};
 }
+// These policies survive a temporary loss of staff, equipment or power.
+// The actual allocation and route are always recomputed from the campus.
+export function toggleNetwork(g:Game, id:string):Game|string {
+  if(!hasTech(g,"rete-campus"))return "Sblocca Rete campus.";
+  const center=g.rooms.find(r=>r.id===id&&r.type==="energycenter");
+  if(!center)return "Centro gestione energetica assente.";
+  return {...g,rooms:g.rooms.map(r=>r===center?{...r,networkEnabled:!r.networkEnabled}:r)};
+}
+export function toggleCoordination(g:Game, id:string):Game|string {
+  if(!hasTech(g,"interventi-coordinati"))return "Sblocca Interventi coordinati.";
+  const shop=g.rooms.find(r=>r.id===id&&r.type==="workshop");
+  if(!shop)return "Officina assente.";
+  return {...g,rooms:g.rooms.map(r=>r===shop?{...r,coordinated:!r.coordinated}:r)};
+}
+function networkTechnician(g:Game,center:Room){
+  return g.staff.find(s=>{
+    if(s.roomId!==center.id||s.role!=="operator"||s.course||s.recovery)return false;
+    const motion=g.staffMotion?.[s.id];
+    return motion?.state==="arrived"&&staffWorkFraction(g,s.id)>0&&g.tiles[motion.cell.r]?.[motion.cell.c]?.roomId===center.id;
+  });
+}
+// Settle a shared discharge against one allocation for the whole turn. A repair
+// must not spend that charge again or make another service lose its last kW.
+const turnSupply = new WeakMap<Game,PowerReport>();
 export function powerReport(g: Game): PowerReport {
+  const running=turnSupply.get(g);
+  if(running)return running;
   const panel=activeSwitchboard(g);
   let supply = BALANCE.foundation.power + (hasMastery(g, "utilities") && g.rooms.some((r) => r.type === "power" && r.halt === 0 && roomOnline(g, r)) ? 2 : 0);
   if(panel&&hasMastery(g,"monitoraggio"))supply++;
@@ -1343,43 +1393,51 @@ export function powerReport(g: Game): PowerReport {
       }
     });
   }
-  // The optional simulator must never starve the core classroom or a running line.
-  const priorities=panel?.priorities;
-  const rank=(id:string)=>{const i=priorities?.indexOf(id)??-1;return i<0?Infinity:i;};
-  loads.sort((a,b)=>Number(a.optional)-Number(b.optional)||(priorities?rank(a.roomId)-rank(b.roomId):0)||b.kw-a.kw);
-  const off: { roomId: string; index: number }[] = [];
-  let left = supply;
-  let demand = 0;
-  for (const load of loads) {
-    demand += load.kw;
-    if (load.kw <= left) left -= load.kw;
-    else off.push({ roomId: load.roomId, index: load.index });
-  }
-  // I3 Riserva: protect loads in the selected target room up to min(charge, drawCap).
   const bank=activeReserve(g);
-  const targetId=bank?.reserveTarget??null;
-  const charge=bank?Math.max(0,bank.reserveCharge??0):0;
-  if(bank&&targetId&&charge>0&&off.length>0){
-    const budget=Math.min(charge,reserveLimits(g).drawCap);
-    let used=0;
-    const kept: { roomId: string; index: number }[] = [];
-    for(const hit of off){
-      if(hit.roomId===targetId){
-        const kw=loads.find(l=>l.roomId===hit.roomId&&l.index===hit.index)?.kw??0;
-        if(kw>0&&used+kw<=budget+1e-9){used+=kw;continue;}
-      }
-      kept.push(hit);
-    }
-    if(used>0)return { supply, demand, off: kept, reserveUsed: used, reserveRoomId: targetId };
-  }
-  return { supply, demand, off };
+  const center=g.rooms.find(r=>r.type==="energycenter");
+  const plan=planCampusPower({
+    supply, loads, priorities:panel?.priorities,
+    reserve:bank ? {charge:bank.reserveCharge??0,drawCap:reserveLimits(g).drawCap,targetId:bank.reserveTarget} : undefined,
+    network:center?.networkEnabled && hasTech(g,"rete-campus") ? {
+      enabled:true,
+      roomId:center.id,
+      consoleIndex:center.slots.findIndex(s=>s.item?.defId==="console-rete"),
+      splitterInstalled:center.slots.some(s=>s.item?.defId==="ripartitore"),
+      technicianPresent:!!networkTechnician(g,center),
+    }:undefined,
+  });
+  return plan.sharing ? {...plan.report,sharing:true,allocations:plan.allocations} : plan.report;
 }
+
+export function networkStatus(g:Game){
+  const room=g.rooms.find(r=>r.type==="energycenter")??null;
+  const enabled=!!room?.networkEnabled && hasTech(g,"rete-campus");
+  const report=powerReport(g);
+  const sharing=!!report.sharing;
+  const allocations=report.allocations??[];
+  const last=room?.networkLog?.week===g.week?room.networkLog:undefined;
+  const status=!room?"Costruisci il Centro gestione energetica."
+    :!roomOnline(g,room)?"Collega il Centro ai corridoi."
+    :room.halt||room.fault?"Centro fermo. Riattiva il reparto."
+    :!room.slots.some(s=>s.item?.defId==="console-rete")?"Installa la Console di rete."
+    :!room.slots.some(s=>s.item?.defId==="ripartitore")?"Installa il Ripartitore."
+    :!activeReserve(g)?"Collega una Centralina con Accumulatore."
+    :!staffIn(g,room.id,"operator").length?"Assegna un operatore tecnico."
+    :!networkTechnician(g,room)?"Attendi il tecnico alla console."
+    :!enabled?"Riserva locale. Scegli il reparto in Centralina."
+    :!sharing?"Serve 1 kW dalla rete ordinaria. Dai priorità al Centro."
+    :allocations.length?"La riserva copre "+(allocations.length===1?"un reparto.":allocations.length+" reparti.")
+    :report.off.length?"Carica o potenza insufficiente. Libera potenza in Centralina."
+    :"Rete pronta. Nessun picco da coprire.";
+  return {room,enabled,sharing,status,allocations,lastAllocations:last?.allocations??[],lastWeek:last?.week};
+}
+
 export function reserveStatus(g:Game){
   const room=activeReserve(g)??g.rooms.find(r=>r.type==="power"&&r.slots.some(s=>s.item?.defId==="accumulatore"))??null;
-  const limits=reserveLimits(g);
+  const report=powerReport(g);
+  const limits=reserveLimits(g,report.sharing);
   const active=!!activeReserve(g);
   const charge=room?Math.round(Math.max(0,Math.min(limits.maxCharge,room.reserveCharge??0))*10)/10:0;
-  const report=powerReport(g);
   const targetId=room?.reserveTarget??null;
   const targetRoom=targetId?g.rooms.find(r=>r.id===targetId)??null:null;
   const coveringKw=report.reserveUsed??0;
@@ -1391,7 +1449,7 @@ export function reserveStatus(g:Game){
   },0):0;
   const weeksAutonomy=coveringKw>0?Math.floor((charge/coveringKw)*10)/10:null;
   return {
-    room, active, charge, maxCharge: limits.maxCharge, chargeRate: limits.chargeRate, drawCap: limits.drawCap,
+    room, active, charge, sharing:!!report.sharing, allocations:report.allocations??[], maxCharge: limits.maxCharge, chargeRate: limits.chargeRate, drawCap: limits.drawCap,
     targetId, targetName: targetRoom?campusRoomName(g,targetRoom):null,
     coveringKw, surplusKw, targetDeficitKw,
     levelRatio: limits.maxCharge>0?charge/limits.maxCharge:0,
@@ -1402,15 +1460,23 @@ export function reserveStatus(g:Game){
 function updatePowerReserve(g:Game){
   const bank=activeReserve(g);
   if(!bank)return;
-  const {maxCharge,chargeRate}=reserveLimits(g);
-  const charge=Math.max(0,Math.min(maxCharge,bank.reserveCharge??0));
   const report=powerReport(g);
+  const {maxCharge,chargeRate}=reserveLimits(g,report.sharing);
+  const charge=Math.max(0,Math.min(maxCharge,bank.reserveCharge??0));
+  const center=report.sharing && g.rooms.find(r=>r.type==="energycenter");
+  if(center && report.allocations?.length){
+    center.networkLog={week:g.week,allocations:report.allocations};
+    if(report.allocations.length>=2)g.networkShared=true;
+    const operator=networkTechnician(g,center);
+    if(operator && g.productionReport?.staffWorkTime)
+      g.productionReport.staffWorkTime[operator.id]=Math.min(0.25,staffWorkFraction(g,operator.id));
+  }
   if((report.reserveUsed??0)>0){
     const nextCharge=Math.max(0,Math.round((charge-(report.reserveUsed??0))*10)/10);
     bank.reserveCharge=nextCharge;
     g.reserveSustained=true;
     const target=g.rooms.find(r=>r.id===report.reserveRoomId);
-    const label=target?roomDef(target.type).name:"reparto";
+    const label=target?campusRoomName(g,target):(report.allocations?.length??0)+" reparti";
     if(nextCharge<=0){
       addFloating("Riserva esaurita","bad",bank.c,bank.r);
       pushLog(g,`Accumulatore scarico dopo aver sostenuto ${label}. Libera potenza per ricaricarlo.`,"bad");
@@ -1435,6 +1501,8 @@ export function gearOperational(g:Game,roomId:string,index:number){
   if(!room||!gearOn(g,roomId,index))return false;
   const item=room.slots[index]?.item;
   if(!item)return false;
+  if(room.type==="energycenter")return !!networkTechnician(g,room);
+  if(item.defId==="terminale-manutenzioni")return staffIn(g,room.id,"operator").some(s=>!s.course&&!s.recovery&&g.staffMotion?.[s.id]?.state==="arrived");
   if(item.defId==="scrivania"||item.defId==="tabellone-turni")return true;
   if(item.defId==="portacampioni"||item.defId==="smistatore"||item.defId==="autoverifica")return qcRoomCapacity(g,room)>0;
   const role=roomDef(room.type).role;
@@ -1764,6 +1832,8 @@ export function roomDecorLayout(g: Game, room: Room) {
     renewalDue:room.type==="hq"?g.jobs.filter(j=>j.renewalOf).sort((a,b)=>a.due-b.due)[0]?.due:undefined,
     recruiting:!!room.vacancy, missedCoffee:room.type==="cafe"?g.productionReport?.loungeMisses?.[room.id]??0:0,
     booked:room.type==="pilot"&&g.staff.some(s=>s.booking===room.id),
+    networkKw:room.networkLog?.week===g.week?room.networkLog.allocations.reduce((sum,a)=>sum+a.kw,0):0,
+    serviceStops:room.serviceLog?.week===g.week?room.serviceLog.secondTargetId?2:1:0,
     toolsOut:room.type==="workshop"&&room.serviceLog?.week===g.week,
     shedding:room.type==="power"&&powerReport(g).off.length>0,
     windows:true, readingIndex:readingIndex(room), extraDecor:room.decor, manualPoses:room.decorPoses, ideaStatus:ideaBoard(room)?.idea?.credit?"ready":ideaBoard(room)?.idea?"pending":"empty",
@@ -1791,7 +1861,7 @@ export function canBuyRoomDecor(g: Game, roomId: string, decorId: RoomDecorId, p
   const zoneIssue = decorZoneBlock(room.type, def);
   if (zoneIssue) return zoneIssue;
   if (def.tech && !hasTech(g, def.tech)) return `Richiede: ${techDef(def.tech).name}`;
-  if((decorId==="cassettiera-modelli"||decorId==="pannello-profili"||def.tech==="partnership"||def.tech==="riserva"||def.tech==="ideazione"||def.tech==="benessere"||def.tech==="recupero"||def.tech==="socialita"||def.tech==="monitoraggio"||def.tech==="manutenzione"||def.tech==="tutoraggio"||def.tech==="didattica"||def.tech==="turni"||def.tech==="specializzazione"||def.tech==="ricevimento"||def.tech==="rapida"||def.tech==="affidabilita"||def.tech==="rinnovi"||def.tech==="selezione"||def.tech==="pause")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
+  if((def.tech==="rete-campus"||def.tech==="interventi-coordinati"||decorId==="cassettiera-modelli"||decorId==="pannello-profili"||def.tech==="partnership"||def.tech==="riserva"||def.tech==="ideazione"||def.tech==="benessere"||def.tech==="recupero"||def.tech==="socialita"||def.tech==="monitoraggio"||def.tech==="manutenzione"||def.tech==="tutoraggio"||def.tech==="didattica"||def.tech==="turni"||def.tech==="specializzazione"||def.tech==="ricevimento"||def.tech==="rapida"||def.tech==="affidabilita"||def.tech==="rinnovi"||def.tech==="selezione"||def.tech==="pause")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
   if ((room.decor?.length ?? 0) >= MAX_ROOM_DECOR) return `Spazio decori pieno (${MAX_ROOM_DECOR}/${MAX_ROOM_DECOR}).`;
   if (g.cash < def.cost) return `Liquidità insufficiente (serve ${euro(def.cost)}).`;
   if (pose !== undefined) {
@@ -2086,6 +2156,7 @@ export function upgradeRoom(g: Game, id: string) {
   const next = structuredClone(g) as Game;
   const room = next.rooms.find((r) => r.id === id);
   if (!room || room.level >= 3) return g;
+  if (room.type === "energycenter") return roomLevelNote(room.type);
   const need = roomDef(room.type).need[room.level + 1];
   if (need === "wfi-ready") {
     if (!itemOn(next, "wfi")) return "Prima il loop WFI nelle acque.";
@@ -2416,6 +2487,10 @@ function technologyUseGate(g: Game, id: TechId) {
       return g.renewalDelivered?null:"Consegna tutti i lotti di un rinnovo.";
     case "partnership":
       return (g.partnershipsCompleted??0)>0?null:"Completa un accordo a obiettivi in Sala incontri.";
+    case "rete-campus":
+      return g.networkShared?null:"Sostieni due reparti nello stesso turno con la riserva condivisa.";
+    case "interventi-coordinati":
+      return g.pairedRepairs?null:"Ripara due linee in una sola uscita.";
     case "riserva":
       return g.reserveSustained?null:"Sostieni un reparto durante un picco con l’Accumulatore.";
     case "commerciale":
@@ -3030,7 +3105,8 @@ export function dutyOf(g: Game, member: Staff) {
   const visit=g.productionReport?.week===g.week?g.productionReport.staffLoungeVisits?.[member.id]:undefined;
   if(room.type==="hr")return room.vacancy?"Selezione · "+ROLE_LABEL[room.vacancy]:"Ufficio personale · colloqui";
   if(room.type==="cafe")return "Caffetteria · servizio rapido";
-  if(room.type==="workshop")return room.serviceLog?.week===g.week&&room.serviceLog.worker===member.id?"Intervento completato · "+room.serviceLog.target:"Tecnico in Officina · "+workshopPlan(g,room).status;
+  if(room.type==="energycenter")return "Rete campus · "+networkStatus(g).status;
+  if(room.type==="workshop")return room.serviceLog?.week===g.week&&room.serviceLog.worker===member.id?"Intervento completato · "+[room.serviceLog.target,room.serviceLog.secondTarget].filter(Boolean).join(" e "):"Tecnico in Officina · "+workshopPlan(g,room).status;
   if(visit?.reading)return `Lettura · ${visit.reading} · ${Math.round(rest*100)}% del turno. Recupero lordo ${Math.round(visit.recovery*rest)} energia e +${visit.readingBonus} morale (massimo 100).`;
   if(visit)return `Ultima settimana: pausa in ${visit.quick?"caffetteria":g.rooms.find(r=>r.id===visit.roomId)?.type==="canteen"?"mensa":"sala relax"}. Recupero ${Math.round(visit.recovery*rest)} energia prima degli altri effetti.`;
   if(rest>0)return `Ultima settimana: pausa di recupero (${Math.round(rest*100)}% del tempo). ${member.resting?"Sta recuperando energia.":"Pronto a riprendere."}`;
@@ -5963,8 +6039,9 @@ export function workshopPlan(g:Game,shop:Room,dispatch=false){
   const installed=(id:string)=>shop.slots.some((s,i)=>s.item?.defId===id&&gearOn(g,shop.id,i));
   const spares=installed("armadio-ricambi"),cost=spares?2000:4000,cart=installed("carrello-diagnostico");
   const steps=cart?4:8,threshold=hasMastery(g,"manutenzione")?16:SERVICE.prevent;
-  const worker=staffIn(g,shop.id,"operator").find(s=>!s.course);
-  const base={cost,cart,spares,threshold,steps};
+  const worker=staffIn(g,shop.id,"operator").find(s=>!s.course&&!s.recovery);
+  const coordinationReady=hasTech(g,"interventi-coordinati")&&installed("terminale-manutenzioni")&&installed("banco-riparazioni")&&!!worker&&g.staffMotion?.[worker.id]?.state==="arrived";
+  const base={cost,cart,spares,threshold,steps,coordinationReady};
   const idle=(status:string)=>({...base,status,trip:null});
   if(shop.type!=="workshop"||!installed("banco-riparazioni"))return idle("Collega e alimenta il Banco riparazioni.");
   if(!worker)return idle("Assegna un operatore come tecnico.");
@@ -5973,14 +6050,17 @@ export function workshopPlan(g:Game,shop:Room,dispatch=false){
     .sort((a,b)=>(shop.preventiveFirst?1:-1)*(Number(!!a.fault)-Number(!!b.fault))||(b.wear??0)-(a.wear??0));
   if(!queue.length)return idle("Nessuna linea da servire.");
   if(g.cash<cost)return idle("Fondi insufficienti per i ricambi.");
-  // UI shows the next full shift. Dispatch accounts for time spent arriving this week.
-  const available=dispatch?staffWorkFraction(g,worker.id):1;
-  for(const target of queue){
-    const path=staffRestRoundTrip(g,worker.id,target.id);
-    if(!path||path.length+steps>STEPS_PER_WEEK*available+1e-8)continue;
-    return {...base,status:(target.fault?"Riparazione":"Prevenzione")+" · "+roomDef(target.type).name+" · "+path.length+" passi A/R",trip:{target,worker,path}};
-  }
-  return idle("Percorso interrotto o troppo lungo per il turno.");
+  const limits=BALANCE.coordinatedMaintenance;
+  const trip=planMaintenanceTrip(g,{
+    shop, worker, queue, cost, steps, dispatch,
+    coordination:{
+      enabled:!!shop.coordinated, terminalPowered:coordinationReady,
+      maxTransferSteps:hasMastery(g,"interventi-coordinati")?limits.masteryTransferSteps:limits.transferSteps,
+    },
+  });
+  if(!trip)return idle("Percorso interrotto o troppo lungo per il turno.");
+  const route=trip.secondTarget?"Due riparazioni":(trip.target.fault?"Riparazione":"Prevenzione")+" · "+campusRoomName(g,trip.target);
+  return {...base,status:route+" · "+trip.path.length+" passi A/R",trip,cost:trip.cost,steps:trip.steps};
 }
 function maintainLines(g:Game){
   const report=g.productionReport!;
@@ -5988,13 +6068,20 @@ function maintainLines(g:Game){
   if(shop){
     const {trip,cost,cart,spares,steps}=workshopPlan(g,shop,true);
     if(trip&&recordStaffRestTrip(g,trip.worker.id,trip.path)){
-      const {worker,target}=trip;
-      shop.serviceLog={week:g.week,worker:worker.id,target:roomDef(target.type).name,cost,cart,spares,preventive:!target.fault};
+      const {worker,target,secondTarget,savedSteps}=trip;
+      const first=campusRoomName(g,target);
+      const second=secondTarget?campusRoomName(g,secondTarget):undefined;
+      shop.serviceLog={week:g.week,worker:worker.id,target:first,targetId:target.id,cost,cart,spares,preventive:!target.fault,
+        ...(secondTarget?{secondTarget:second,secondTargetId:secondTarget.id,savedSteps}:{})};
+      if(secondTarget)g.pairedRepairs=true;
       postCash(g,"upkeep",-cost);
       report.staffWorkTime![worker.id]=steps/STEPS_PER_WEEK;
-      delete target.fault;delete target.wear;
-      pushLog(g,worker.name+" · intervento in "+shop.serviceLog.target+" · "+euro(cost),"good");
-      addFloating(shop.serviceLog.preventive?"Revisionata":"Riparata","gold",target.c,target.r);
+      for(const line of secondTarget?[target,secondTarget]:[target]){
+        addFloating(line.fault?"Riparata":"Revisionata","gold",line.c,line.r);
+        delete line.fault;
+        delete line.wear;
+      }
+      pushLog(g,worker.name+" · intervento in "+[first,second].filter(Boolean).join(" e ")+" · "+euro(cost),"good");
     }
   }
   const busy=new Set(report.work?.filter(w=>w.amount>0).map(w=>w.roomId));
@@ -6032,6 +6119,10 @@ export function tick(g: Game) {
   finishCourseReturns(next);
   finishRecoveryReturns(next);
   enqueueOwnProductLots(next);
+  if(next.rooms.some(r=>r.type==="energycenter"&&r.networkEnabled)){
+    const allocation=powerReport(next);
+    if(allocation.sharing)turnSupply.set(next,allocation);
+  }
   produce(next);
   settlePartnershipDeadline(next);
   updatePowerReserve(next);
@@ -6041,6 +6132,7 @@ export function tick(g: Game) {
   updateStaffNeeds(next);
   research(next);
   commerce(next);
+  turnSupply.delete(next);
   worldEvent(next);
   rivalPress(next);
   candidates(next);
@@ -6296,6 +6388,9 @@ export function gearNote(id: string) {
     cabinato:"Postazione cooperativa di Officine Riviera (1 kW) per due colleghi in pausa simultanea: +8 morale (+12 con padronanza), 100 energia (115 con padronanza).",
     "tavolo-negoziale":"Postazione per gli incontri con clienti partner in Sala incontri (0 kW). Richiede il Terminale accordi alimentato e un commerciale.",
     "terminale-accordi":"Attiva la negoziazione di accordi a obiettivi con clausole selezionabili in Sala incontri (1 kW). Richiede il Tavolo negoziale.",
+    "console-rete":"Con un tecnico al lavoro e il Ripartitore, abilita la condivisione. Richiede 1 kW dalla rete ordinaria.",
+    "ripartitore":"Ripartisce la carica dell’Accumulatore secondo le priorità della Centralina. Non genera corrente.",
+    "terminale-manutenzioni":"Un giro per due guasti vicini. Richiede tempo e ricambi per entrambi. Il Carrello accorcia l’intervento.",
     "quadro-consumi":"Ordina le priorità elettriche delle stanze in sovraccarico (0 kW; +1 kW recuperato con padronanza). Il Simulatore resta sempre ultimo.",
     accumulatore:"Riserva fino a 12 kW·sett. (18 con padronanza) ricaricandosi con potenza libera (3/4 kW·sett.) e protegge un reparto scelto fino a 6 kW (9 con padronanza) nei picchi.",
     "banco-riparazioni":"Richiede un operatore in Officina (1 kW): 1 intervento per settimana, 4.000 € di ricambi (prevenzione dopo 20 turni, 16 con padronanza).",
@@ -6441,6 +6536,9 @@ export function roomLevelNote(type: RoomType, currentLevel?: number) {
   }
   if (type === "cold") {
     return `Moltiplica la capienza di tutti i Freezer (×2 al liv. 2, ×3 al liv. 3).${reqText}${upkeep}`;
+  }
+  if (type === "energycenter") {
+    return "Il Centro richiede un solo tecnico. Per aumentare la potenza intervieni sulla Centralina.";
   }
   if (type === "power") {
     return `Moltiplica la potenza del Trasformatore (×2 al liv. 2, ×3 al liv. 3; il Gruppo elettrogeno non cambia).${reqText}${upkeep}`;

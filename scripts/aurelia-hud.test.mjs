@@ -2,6 +2,8 @@ import { revealTools } from "./campus-tools.mjs";
 import assert from "node:assert/strict";
 import { mkdir,writeFile } from "node:fs/promises";
 import { chromium } from "playwright";
+import { load } from "./aurelia-test-loader.mjs";
+const { TECH }=load("src/tycoon/model.ts");
 const url=process.env.AURELIA_TEST_URL||"http://127.0.0.1:8080/aurelia/";
 const dir="test-results/aurelia-hud";
 await mkdir(dir,{recursive:true});
@@ -810,12 +812,18 @@ try{
    await capture(page,p,"technology-atlas-default");
 
    const technologyMap=technologies.getByTestId("technology-map");
-   assert.equal(await technologyMap.locator('[data-testid^="tech-node-"]').count(),49);
-   assert.equal(await technologyMap.locator("[data-portrait]").count(),49);
+   assert.equal(await technologyMap.locator('[data-testid^="tech-node-"]').count(),TECH.length);
+   assert.equal(await technologyMap.locator("[data-portrait]").count(),TECH.length);
    assert.equal(await technologyMap.locator("[data-portrait=reattore50]").count(),1);
    assert.equal(await technologyMap.locator("[data-portrait=scaleup]").count(),1);
 
-   assert.equal(await technologyMap.locator("path[data-edge]").count(),56);
+   assert.equal(await technologyMap.locator("path[data-edge]").count(),TECH.reduce((n,t)=>n+t.need.length,0));
+   for(const id of ["rete-campus","interventi-coordinati"]){
+    assert.equal(await technologyMap.getByTestId("tech-node-"+id).count(),1);
+    assert.equal(await technologyMap.locator(`[data-portrait="${id}"]`).count(),1);
+    for(const need of TECH.find(t=>t.id===id).need)
+      assert.equal(await technologyMap.locator(`path[data-edge="${need}-${id}"]`).count(),1);
+   }
    const zoomControls=technologyMap.getByRole("group",{name:"Navigazione albero"});
    assert.equal(await technologyMap.locator(".aurelia-atlas-lane").count(),7);
    const mini=technologyMap.getByTestId("technology-minimap");
@@ -945,6 +953,16 @@ try{
    const unlock=technologies.getByTestId("tech-unlock-decor-jukebox-riviera");
    assert.ok(await unlock.isVisible());
    assert.ok(await unlock.locator(".decor-portrait").isVisible());
+   for(const [term,id,items] of [
+     ["Ripartitore","rete-campus",["room-energycenter","gear-console-rete","gear-ripartitore","decor-planimetria-elettrica"]],
+     ["Terminale manutenzioni","interventi-coordinati",["gear-terminale-manutenzioni","decor-portachiavi-interventi"]]
+   ]){
+    await technologySearch.fill(term);
+    const card=technologies.getByTestId("tech-"+id);
+    assert.ok(await card.isVisible());
+    for(const item of items)assert.ok(await card.getByTestId("tech-unlock-"+item).isVisible(),item);
+    assert.ok(await card.evaluate(el=>el.scrollWidth<=el.clientWidth+2),term+" overflow");
+   }
    await technologySearch.fill("Scale-up");
    assert.equal(await technologies.getByTestId("tech-scaleup").count(),1);
    await technologies.getByRole("button",{name:"Azzera",exact:true}).click();

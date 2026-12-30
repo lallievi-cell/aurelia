@@ -23,7 +23,7 @@ export function createRoomPreviewAsset(def:RoomDef,furnished=true){
   if(def.type==="sterile"||def.type==="gown")root.add(wardBorder(def.type,w,d));
   if(def.type==="shipping"||def.type==="quarantine")root.add(logisticsBorder(def.type,w,d));
   if(isFoundingRoom(def.type))root.add(foundingFloor(def.type,w,d));
-  const envelope=createRoomEnvelope({width:w,depth:d,height:1.65,roomType:def.type,accent:art.trim,online:true,windows:!["power","water","warehouse","shipping","quarantine","pack"].includes(def.type)});
+  const envelope=createRoomEnvelope({width:w,depth:d,height:1.65,roomType:def.type,accent:art.trim,online:true,windows:!["energycenter","power","water","warehouse","shipping","quarantine","pack"].includes(def.type)});
   addRoomSignage(envelope.root,def.type,w,d,1.65,undefined,art.trim);
   envelope.setViewAngle(Math.atan2(4.2,5.0));root.add(envelope.root);
   const example=furnished?roomExampleAsset(def):null;

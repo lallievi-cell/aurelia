@@ -12,6 +12,7 @@ import {
   reserveStatus,
   campusRoomName,
   setReserveTarget,
+  toggleNetwork,
   signPartnership,
   type Game,
   type PartnershipClause,
@@ -277,10 +278,15 @@ export function PowerReservePanel({
   );
   const litCells = Math.max(0, Math.min(6, Math.round(status.levelRatio * 6)));
   const power = powerReport(game);
+  // A local target is a fallback. Preview what it would receive with sharing suspended.
+  const center = power.sharing && game.rooms.find(r => r.type === "energycenter");
+  const local = center ? toggleNetwork(game, center.id) : game;
   const stateLabel = !status.active
     ? "Inattivo"
     : status.coveringKw > 0
-      ? `In supporto su ${status.targetName ?? "reparto"} (−${status.coveringKw} kW)`
+      ? power.sharing
+        ? `Condivisa · ${status.coveringKw} kW`
+        : `In supporto su ${status.targetName ?? "reparto"} (−${status.coveringKw} kW)`
       : status.surplusKw > 0 && status.charge < status.maxCharge
         ? `In carica (+${Math.min(status.chargeRate, status.surplusKw, status.maxCharge - status.charge)} kW/sett.)`
         : status.charge >= status.maxCharge
@@ -314,7 +320,7 @@ export function PowerReservePanel({
         <span>Ricarica max<b>+{status.chargeRate}</b>kW / sett.</span>
         <span>Potenza max<b>{status.drawCap}</b>kW</span>
       </div>
-      {status.active&&status.targetId&&status.targetDeficitKw>0&&<div className="reserve-alert" data-testid="reserve-short">
+      {!power.sharing&&status.active&&status.targetId&&status.targetDeficitKw>0&&<div className="reserve-alert" data-testid="reserve-short">
         <strong>{status.coveringKw?"Copertura parziale":"Potenza insufficiente"} · {status.targetName}</strong>
         <span>Restano senza corrente {status.targetDeficitKw} kW. Ogni strumento richiede la sua potenza completa.</span>
       </div>}
@@ -331,7 +337,8 @@ export function PowerReservePanel({
       )}
 
       <div className="grid gap-1.5">
-        <span className="text-xs font-semibold">Reparto protetto durante i picchi</span>
+        <span className="text-xs font-semibold">{power.sharing ? "Protezione locale di emergenza" : "Reparto protetto durante i picchi"}</span>
+        {power.sharing && <small data-testid="reserve-fallback">La carica è condivisa. La scelta qui sotto vale solo quando la rete si ferma o disattivi la condivisione.</small>}
         {!status.active && <small className="course-warning">Ricollega o riattiva la Centralina per scegliere il reparto.</small>}
         <button
           type="button"
@@ -350,7 +357,7 @@ export function PowerReservePanel({
         </button>
         {poweredRooms.map((target) => {
           const selected = status.targetId === target.id;
-          const plan=selected?game:setReserveTarget(game,target.id);
+          const plan=selected||typeof local==="string"?local:setReserveTarget(local,target.id);
           const outcome=typeof plan==="string"?null:powerReport(plan);
           const used=outcome?.reserveUsed??0;
           const off=outcome?.off.filter(hit=>hit.roomId===target.id).length??0;

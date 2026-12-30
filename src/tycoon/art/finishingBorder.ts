@@ -11,6 +11,7 @@ const stripes={
   regulatory:["#193C5C","#C94231","#FFEFAB"],
   hr:["#144B50","#EF5A44","#FFF4DE"],
   meeting:["#572545","#A8537D","#FFDF9F"],
+  energycenter:["#183D67","#179785","#FFC14A"],
   power:["#233550","#FFB826","#FFF1BB"],
   water:["#155375","#118CA3","#FFFFFF"],
   workshop:["#173E46","#F16D21","#FFF7DA"],
@@ -136,6 +137,19 @@ export function finishingBorder(room:PrintedRoom,width:number,depth:number,door?
             stripe(u-.061,u+.061,y+.038,y+.064,edge);
           }
         }
+      }
+    }else if(room==="energycenter"){
+      // A branching trace echoes the bus of the distribution desk.
+      const n=Math.max(1,Math.floor(2*end/.89)),pitch=2*end/n;
+      for(let j=0;j<n;j++){
+        const mid=-end+(j+.5)*pitch;
+        stripe(mid-pitch/2,mid+pitch/2,.397,.443,ink);
+        for(const s of [-1,1]){
+          const x=mid+.23*s;
+          stripe(x-.023,x+.023,.443,.525,accent);
+          stripe(x-.071,x+.071,.525,.581,ink);
+        }
+        stripe(mid-.059,mid+.059,.362,.473,edge);
       }
     }else if(room==="water"){
       const n=Math.max(1,Math.round(2*end/.71))*8;

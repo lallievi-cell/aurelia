@@ -146,7 +146,7 @@ import {
   pinJob,
   parcelAt,
   placeRoom,
-  powerReport, gridCoverage, roomDecorState,
+  powerReport, gridCoverage, roomDecorState, networkStatus, workshopPlan,
   pushScience,
   removeCorridor,
   connectionPlan,
@@ -1532,6 +1532,22 @@ function RoomServiceContext({game,room,apply}:{apply:(next:Game|string)=>void;ga
  case "discovery":{const lab=researchPlan(game).labs.find(l=>l.roomId===room.id),p=game.pipeline.find(p=>p.id===lab?.projectId);const idea=ideaBoard(room)?.idea;return service("Attività di ricerca",<>{idea&&<p className="text-sm"><strong>Lavagna · {idea.indication}</strong> · {idea.credit?"Pronta in Ricerca → Nuovo progetto":lab?"Ideazione in corso":"In attesa del laboratorio"}</p>}{lab?.ideating?<p>Un turno dedicato alla proposta.</p>:lab?<>{metrics([{label:p?"Progetto":"Conoscenza",value:p?p.code:fmt(lab.science),note:p?"programma in corso":"punti / sett."},...(p?[{label:"Lavoro di ricerca",value:fmt(lab.projectWork),note:"unità / sett."}]:[])])}</>:<p className="text-sm text-mist">Prepara il banco e assegna uno scienziato.</p>}</>,"research-room-service");}
  case "warehouse":case "cold":return service(room.type==="cold"?"Catena del freddo":"Scorte e logistica",<><p className="text-xs text-mist">Scorte complessive del campus</p>{metrics((room.type==="cold"?["vials"] as const:["api","solvent","eccipient"] as const).map(key=>({label:MAT_LABEL[key],value:game[key]+"/"+capOf(game,key),note:game[key]>capOf(game,key)?"Oltre capacità · riordino limitato":"Disponibili / capacità"})))}{metrics(room.type==="cold"?[asset("freezer"),asset("allarme")]:[asset("transpallet"),asset("accettazione")])}</>);
  case "power":{const power=powerReport(game);return service("Energia del campus",<>{metrics([{label:"Disponibile",value:power.supply+" kW"},{label:"Richiesta",value:power.demand+" kW"},{label:"Carichi spenti",value:power.off.length},...(power.reserveUsed?[{label:"Da riserva",value:power.reserveUsed+" kW"}]:[])])}{metrics([asset("trasformatore"),asset("generatore"),...(room.slots.some(s=>s.item?.defId==="accumulatore")?[asset("accumulatore")]:[])])}</>);}
+ case "energycenter":{
+  const network=networkStatus(game);
+  return service("Gestione della riserva",<>
+    {metrics([asset("console-rete"),asset("ripartitore")])}
+    <p>{network.status}</p>
+    <p className="text-sm text-mist">Il Quadro consumi in Centralina decide la precedenza. Se il Centro si ferma, torna la protezione locale.</p>
+  </>);
+ }
+ case "workshop":{
+  const plan=workshopPlan(game,room);
+  return service("Interventi",<>
+    {metrics([asset("banco-riparazioni"),...(hasTech(game,"interventi-coordinati")?[asset("terminale-manutenzioni")]:[])])}
+    <p>{plan.status}</p>
+    {plan.trip&&<p className="text-sm text-mist">Viaggio · {plan.trip.path.length} passi · Ricambi · {euro(plan.cost)}</p>}
+  </>);
+ }
  case "meeting":return service("Sala incontri",<>{metrics([asset("tavolo-negoziale"),asset("terminale-accordi")])}<p className="text-sm text-mist">{roomDef(room.type).blurb}</p></>);
  case "proto":return service("Laboratorio di prototipazione",<>{metrics([asset("banco-prototipi"),asset("comparatore")])}<p className="text-sm text-mist">{roomDef(room.type).blurb}</p></>);
  case "devstudio":return service("Studio sviluppo prodotti",<>{metrics([asset("banco-prove"),asset("simulatore-mercato"),asset("armadio-campioni")])}<p className="text-sm text-mist">{roomDef(room.type).blurb}</p></>);
@@ -2038,6 +2054,9 @@ function RoomPanel({
 
       {activeTab==="dev" && (
         <section data-testid="room-development-section" aria-label="Sviluppo stanza" role="tabpanel" className="aurelia-tab-panel aurelia-inspector-section grid gap-3">
+          {room.type === "energycenter" ? (
+            <p className="aurelia-room-subcard text-sm">{roomLevelNote(room.type)}</p>
+          ) : (
           <div className="aurelia-room-subcard grid gap-2.5">
             <div className="flex items-center justify-between gap-2">
               <strong className="text-sm text-ink">Livello stanza</strong>
@@ -2061,6 +2080,7 @@ function RoomPanel({
               <span className="aurelia-gear-max-badge">Livello massimo raggiunto</span>
             )}
           </div>
+          )}
           {def.expand && !room.expanded ? (
             <div className="aurelia-room-subcard grid gap-2">
               <strong className="text-sm text-ink">Ampliamento rapido</strong>

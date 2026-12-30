@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { load } from "./aurelia-test-loader.mjs";
+import { maintenanceCampus, networkCampus } from "./aurelia-network-fixture.mjs";
 
 const model = load("src/tycoon/model.ts");
 const { planCampusPower } = load("src/tycoon/engine/campusPower.ts");
@@ -277,4 +278,271 @@ test("I5 never overrides a feasible preventive visit chosen first by the player"
   assert.equal(plan.target.id, first.id);
   assert.equal(plan.secondTarget, undefined);
   assert.deepEqual(plan.path, model.workshopPlan(game, config.shop, true).trip.path);
+});
+
+const restore = (g) => {
+  const saved = model.normalize(JSON.parse(JSON.stringify(g)));
+  assert.ok(saved, "the policy campus must load through the normal save reader");
+  return saved;
+};
+
+test("M5b.1 · research, real purchases and support walls preserve the ordinary defaults", () => {
+  const { legacy, game, center, shop } = networkCampus();
+  assert.deepEqual(model.techDef("rete-campus").need, ["manutenzione", "riserva"]);
+  assert.deepEqual(model.techDef("interventi-coordinati").need, ["manutenzione", "movimentazione"]);
+  const old = restore(legacy);
+  assert.equal(model.networkStatus(old).sharing, false);
+  assert.equal(!!room(old, "workshop").coordinated, false);
+  assert.equal(model.networkStatus(game).enabled, false);
+  assert.equal(!!room(game, "workshop").coordinated, false);
+  const built = room(game, "energycenter");
+  assert.equal(model.slotsFor(built), 1);
+  assert.match(model.upgradeRoom(game, center), /Centralina/);
+  assert.deepEqual([built.w, built.h, built.slots.length], [3, 2, 3]);
+  const draws = ["console-rete", "ripartitore", "terminale-manutenzioni"]
+    .map((id) => model.GEAR.find((item) => item.id === id).kw);
+  assert.deepEqual(draws, [1, 0, 0]);
+  assert.equal(typeof model.toggleNetwork(game, shop), "string");
+  assert.equal(typeof model.toggleCoordination(game, center), "string");
+  const withoutTech = structuredClone(game);
+  withoutTech.tech = withoutTech.tech.filter((id) => !["rete-campus", "interventi-coordinati"].includes(id));
+  assert.equal(typeof model.toggleNetwork(withoutTech, center), "string");
+  assert.equal(typeof model.toggleCoordination(withoutTech, shop), "string");
+  for (const [type, id] of [
+    ["energycenter", "planimetria-elettrica"],
+    ["workshop", "portachiavi-interventi"],
+  ]) {
+    const target = room(game, type);
+    assert.ok(model.canBuyRoomDecor(withoutTech, target.id, id));
+    const bought = command(model.buyRoomDecor(game, target.id, id));
+    assert.equal(game.cash - bought.cash, 1500);
+    const state = model.roomDecorState(bought, room(bought, type));
+    assert.deepEqual(state.decor, [id]);
+    assert.deepEqual(state.comfort, model.roomComfort(target));
+    assert.deepEqual(model.powerReport(bought), model.powerReport(game));
+    assert.match(model.canBuyRoomDecor(bought, target.id, id), /già presente/i);
+    assert.deepEqual(room(restore(bought), type).decor, [id]);
+  }
+});
+
+test("M5b.1 · invalid policy flags and damaged or stale power receipts are dropped on load", () => {
+  const { game, shop } = networkCampus();
+  const center = room(game, "energycenter");
+  const workshop = room(game, "workshop");
+  center.networkEnabled = "true";
+  center.coordinated = true;
+  workshop.networkEnabled = true;
+  workshop.coordinated = 1;
+  for (const [week, kw] of [[game.week, -1], [game.week - 1, 1]]) {
+    center.networkLog = { week, allocations: [{ roomId: shop, kw }] };
+    const saved = restore(game);
+    for (const r of saved.rooms) {
+      assert.equal(r.coordinated, undefined);
+      assert.equal(r.networkEnabled, undefined);
+      assert.equal(r.networkLog, undefined);
+    }
+  }
+  game.tech = game.tech.filter((id) => !["rete-campus", "interventi-coordinati"].includes(id));
+  center.networkEnabled = workshop.coordinated = true;
+  const unresearched = restore(game);
+  assert.equal(room(unresearched, "energycenter").networkEnabled, undefined);
+  assert.equal(room(unresearched, "workshop").coordinated, undefined);
+});
+
+test("I4 · shared reserve powers two real loads, settles once, restores and recharges only from surplus", () => {
+  const { game, bank, center, shop, qc } = networkCampus();
+  const local = model.removeGear(game, bank, 0);
+  assert.equal(model.powerReport(local).reserveRoomId, shop);
+  assert.equal(model.gearOn(local, qc, 1), false);
+  const shared = command(model.toggleNetwork(local, center));
+  assert.equal(shared.cash, local.cash);
+  assert.equal(model.networkStatus(local).enabled, false);
+  const before = structuredClone(shared);
+  const expected = [{ roomId: qc, kw: 2 }, { roomId: shop, kw: 1 }];
+  for (let preview = 0; preview < 3; preview++) {
+    const status = model.networkStatus(shared);
+    assert.ok(status.enabled && status.sharing);
+    assert.deepEqual(status.allocations, expected);
+    const report = model.powerReport(shared);
+    assert.deepEqual(model.gridCoverage(shared, report), { grid: 6, reserve: 3, served: 9, missing: 0 });
+    assert.equal(report.reserveRoomId, null);
+    assert.equal(model.gearOn(shared, qc, 1), true);
+    assert.equal(model.gearOn(shared, shop, 0), true);
+    assert.equal(model.reserveStatus(shared).charge, 12);
+    assert.equal(model.reserveStatus(shared).targetId, shop);
+  }
+  assert.deepEqual(shared, before);
+  assert.ok(model.masteryGate(shared, "rete-campus"));
+  const settled = restore(model.tick(restore(shared)));
+  const status = model.networkStatus(settled);
+  assert.ok(status.enabled && status.sharing);
+  assert.equal(status.lastWeek, settled.week);
+  assert.deepEqual(status.lastAllocations, expected);
+  assert.equal(model.reserveStatus(settled).charge, 9);
+  assert.equal(settled.lastWeekSummary.cashFlow.reconciliation, 0);
+  assert.equal(model.masteryGate(settled, "rete-campus"), null);
+  const second = model.tick(settled);
+  assert.equal(model.reserveStatus(second).charge, 6);
+  const grid = command(model.installGear(second, bank, 0, "trasformatore"));
+  assert.equal(model.reserveStatus(model.tick(grid)).charge, 9);
+  const mastered = command(model.masterTech(grid, "rete-campus"));
+  assert.equal(model.reserveStatus(model.tick(mastered)).charge, 10);
+  const disabled = command(model.toggleNetwork(mastered, center));
+  assert.equal(model.reserveStatus(model.tick(disabled)).charge, 9);
+});
+
+test("I4 · the last 3 kW serve QC and a preventive repair for the whole turn", () => {
+  const { game, bank, center, shop, technician, qc } = networkCampus();
+  const analyst = game.candidates.find((s) => s.role === "qa").id;
+  const staffed = command(model.assign(command(model.hire(game, analyst)), analyst, qc));
+  let shared = command(model.toggleNetwork(model.removeGear(staffed, bank, 0), center));
+  for (let turn = 0; turn < 3; turn++) shared = model.tick(shared);
+  room(shared, "pilot").wear = 22;
+  const ready = restore(shared);
+  const capacity = model.qcCapacity(ready);
+  assert.equal(model.reserveStatus(ready).charge, 3);
+  const served = model.tick(ready);
+  assert.equal(model.reserveStatus(served).charge, 0);
+  assert.deepEqual(model.networkStatus(served).lastAllocations, [{ roomId: qc, kw: 2 }, { roomId: shop, kw: 1 }]);
+  assert.equal(served.productionReport.qcCapacity, capacity);
+  assert.equal(served.productionReport.staffWorkTime[technician], 0.25);
+  const repair = room(served, "workshop").serviceLog;
+  assert.equal(repair.week, served.week);
+  assert.equal(repair.cost, 4000);
+  assert.equal(repair.preventive, true);
+  assert.equal(room(served, "pilot").wear, undefined);
+  // The new preview already sees an empty battery. Neither load gets a free turn.
+  assert.equal(model.gearOn(served, qc, 1), false);
+  assert.equal(model.gearOn(served, shop, 0), false);
+  const empty = model.tick(restore(served));
+  assert.ok(empty.productionReport.qcCapacity < capacity);
+  assert.deepEqual(model.networkStatus(empty).lastAllocations, []);
+  assert.equal(model.reserveStatus(empty).charge, 0);
+});
+
+test("I4 · staffing, wiring and removal suspend the policy without losing the local target", () => {
+  const { game, bank, center, shop, pilot, qc, technician } = networkCampus();
+  const shared = command(model.toggleNetwork(model.removeGear(game, bank, 0), center));
+  const disconnected = command(model.removeCorridor(shared, 4, 2));
+  for (const blocked of [
+    model.removeGear(shared, center, 1),
+    command(model.assign(shared, technician, null)),
+    disconnected,
+  ]) {
+    const status = model.networkStatus(restore(blocked));
+    assert.equal(status.enabled, true);
+    assert.equal(status.sharing, false);
+    assert.ok(status.status);
+    assert.equal(model.reserveStatus(blocked).targetId, shop);
+    assert.equal(model.reserveStatus(blocked).charge, 12);
+    assert.equal(model.gearOn(blocked, qc, 1), false);
+  }
+  const split = model.removeGear(shared, center, 1);
+  assert.equal(model.powerReport(split).reserveRoomId, shop);
+  assert.equal(model.reserveStatus(model.tick(split)).charge, 11);
+  const fixed = command(model.installGear(restore(split), center, 1, "ripartitore"));
+  assert.ok(model.networkStatus(fixed).sharing);
+  assert.ok(model.networkStatus(command(model.placeCorridor(disconnected, 4, 2))).sharing);
+  const noBank = model.removeGear(shared, bank, 2);
+  assert.equal(model.networkStatus(noBank).sharing, false);
+  assert.equal(model.powerReport(noBank).reserveUsed, undefined);
+  // A local I3 target may supply the console itself. That cannot enable I4 recursively.
+  const deprioritized = command(model.prioritizeRoom(command(model.prioritizeRoom(shared, shop)), pilot));
+  const self = command(model.setReserveTarget(deprioritized, center));
+  assert.equal(model.networkStatus(self).sharing, false);
+  assert.equal(model.powerReport(self).reserveRoomId, center);
+  assert.equal(model.gearOn(self, qc, 1), false);
+});
+
+test("I5 · a paired visit charges both repairs, traverses the actual route once and survives reload", () => {
+  const fixture = networkCampus();
+  const { mechanic, shop, pilot, plant } = fixture;
+  const game = restore(maintenanceCampus(fixture));
+  const before = structuredClone(game);
+  assert.equal(room(game, "workshop").coordinated, true);
+  assert.ok(model.masteryGate(game, "interventi-coordinati"));
+  const plan = model.workshopPlan(game, room(game, "workshop"));
+  assert.equal(plan.coordinationReady, true);
+  assert.equal(plan.trip.target.id, pilot);
+  assert.equal(plan.trip.secondTarget.id, plant);
+  assert.equal(plan.trip.savedSteps, 4);
+  assert.equal(plan.trip.cost, 8000);
+  assert.equal(plan.trip.path.length + plan.trip.steps, STEPS_PER_WEEK);
+  assert.deepEqual(game, before);
+  const done = model.tick(game);
+  const receipt = room(done, "workshop").serviceLog;
+  assert.equal(receipt.week, done.week);
+  assert.equal(receipt.worker, mechanic);
+  assert.equal(receipt.targetId, pilot);
+  assert.equal(receipt.secondTargetId, plant);
+  assert.equal(receipt.savedSteps, 4);
+  assert.equal(receipt.cost, 8000);
+  assert.equal(done.lastWeekSummary.expenses.upkeep, model.weeklyFixedCost(game).facility + 8000);
+  assert.equal(done.lastWeekSummary.cashFlow.reconciliation, 0);
+  assert.equal(done.productionReport.staffWorkTime[mechanic], 8 / STEPS_PER_WEEK);
+  assert.deepEqual(done.staffMotion[mechanic].traversed.slice(1), plan.trip.path);
+  for (const line of lines(done)) {
+    assert.equal(line.fault, undefined);
+    assert.equal(line.wear, undefined);
+  }
+  const reopened = restore(done);
+  assert.deepEqual(room(reopened, "workshop").serviceLog, receipt);
+  assert.equal(model.masteryGate(reopened, "interventi-coordinati"), null);
+  const later = model.tick(reopened);
+  assert.equal(later.lastWeekSummary.expenses.upkeep, model.weeklyFixedCost(reopened).facility);
+  assert.equal(room(later, "workshop").serviceLog.week, done.week);
+  assert.equal(room(later, "workshop").id, shop);
+  assert.equal(room(later, "workshop").coordinated, true);
+});
+
+test("I5 · mastery makes a seven-step transfer feasible within one shift", () => {
+  const { BALANCE } = load("src/tycoon/balance.ts");
+  assert.equal(BALANCE.coordinatedMaintenance.transferSteps, 6);
+  assert.equal(BALANCE.coordinatedMaintenance.masteryTransferSteps, 7);
+  const fixture = networkCampus();
+  const { shop, pilot, plant } = fixture;
+  let game = model.tick(maintenanceCampus(fixture));
+  game = command(model.placeCorridor(game, 3, 9));
+  game = command(model.moveRoom(game, plant, 4, 9));
+  game = command(model.setRoomDoor(game, shop, { side: "E", offset: 1 }));
+  game = model.tick(game); // Let the mechanic reach the new door.
+  for (const line of lines(game)) {
+    line.fault = 3;
+    line.wear = 24;
+  }
+  assert.equal(model.workshopPlan(game, room(game, "workshop")).trip.secondTarget, undefined);
+  const mastered = command(model.masterTech(game, "interventi-coordinati"));
+  const trip = model.workshopPlan(mastered, room(mastered, "workshop")).trip;
+  const route = trip.path.map(({ c, r }) => mastered.tiles[r][c].roomId);
+  assert.deepEqual([trip.target.id, trip.secondTarget.id], [pilot, plant]);
+  assert.equal(route.indexOf(plant) - route.indexOf(pilot), 7);
+  assert.equal(trip.path.length + trip.steps, STEPS_PER_WEEK);
+  assert.equal(trip.savedSteps, 2);
+  const served = model.tick(mastered);
+  assert.equal(room(served, "workshop").serviceLog.cost, 8000);
+  for (const line of lines(served)) assert.equal(line.fault, undefined);
+});
+
+test("I5 · unavailable terminal, policy off and insufficient funds fall back to one repair", () => {
+  const fixture = networkCampus();
+  const { shop } = fixture;
+  const game = maintenanceCampus(fixture);
+  const sold = model.removeGear(game, shop, 2);
+  for (const fallback of [
+    sold,
+    command(model.toggleCoordination(game, shop)),
+    { ...game, cash: 7999 },
+  ]) {
+    const trip = model.workshopPlan(fallback, room(fallback, "workshop")).trip;
+    assert.ok(trip && !trip.secondTarget);
+    assert.equal(trip.cost, 4000);
+  }
+  const partial = model.tick(sold);
+  assert.equal(room(partial, "pilot").fault, undefined);
+  assert.equal(room(partial, "plant").fault, 2);
+  assert.equal(room(partial, "workshop").serviceLog.cost, 4000);
+  assert.equal(partial.lastWeekSummary.expenses.upkeep, model.weeklyFixedCost(sold).facility + 4000);
+  assert.ok(model.masteryGate(partial, "interventi-coordinati"));
+  const restored = command(model.installGear(restore(sold), shop, 2, "terminale-manutenzioni"));
+  assert.ok(model.workshopPlan(restored, room(restored, "workshop")).trip.secondTarget);
 });

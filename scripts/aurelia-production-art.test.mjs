@@ -319,3 +319,120 @@ test("Cella frigo · the alarm beacon follows power on both sides without moving
   }
  }finally{asset.dispose();}
 });
+
+import { networkSignals } from "../src/tycoon/art/networkSignals.ts";
+import { maintenanceCampus, networkCampus } from "./aurelia-network-fixture.mjs";
+import { load } from "./aurelia-test-loader.mjs";
+import { EQUIPMENT_FOOTPRINTS } from "../src/tycoon/engine/equipmentFootprints.generated.ts";
+import { EQUIPMENT_WORLD_SCALE } from "../src/tycoon/engine/interiorGeometry.ts";
+const networkModel=load("src/tycoon/model.ts");
+const signals=(game,layer,selected=null,trace=null)=>networkSignals(game,networkModel.powerReport(game),layer,selected,trace,
+  shop=>networkModel.workshopPlan(game,shop).trip);
+
+test("M5b.1 · paired state marks stay legible and every moving part stays in the measured envelope",()=>{
+  for(const [id,pivot] of [["console-rete","network-slider"],["ripartitore","splitter-collars"],["terminale-manutenzioni","dispatch-ticket"]]){
+    const {asset}=batchEquipment(createProductionAsset(id,1));
+    try{
+      const moving=asset.root.getObjectByName(pivot);
+      assert.ok(moving?.isGroup && moving.userData.slide);
+      const body=asset.root.getObjectByName(id+"-body");
+      assert.ok(body.geometry.getAttribute("color").count>1000);
+      asset.root.scale.setScalar(EQUIPMENT_WORLD_SCALE);
+      const seen=new Set(),bounds=new THREE.Box3();
+      for(let f=0;f<=120;f++){
+        asset.pose("working",f/24);
+        seen.add(moving.position.toArray().join(","));
+        asset.root.updateMatrixWorld(true);
+        bounds.expandByObject(asset.root);
+      }
+      assert.ok(seen.size>12,id);
+      const [foot]=EQUIPMENT_FOOTPRINTS[id];
+      assert.ok(Math.max(-bounds.min.x,bounds.max.x)*2<=foot.width);
+      assert.ok(Math.max(-bounds.min.z,bounds.max.z)*2<=foot.depth);
+      assert.ok(bounds.max.y<=foot.height);
+      const states=["working","idle","offline"];
+      for(const state of states){
+        asset.pose(state,.44);
+        const fixed=moving.position.clone();
+        asset.pose(state,1.52);
+        assert.equal(moving.position.equals(fixed),state!=="working",id);
+        for(const candidate of states){
+          const marks=asset.root.getObjectByName(id+"-"+candidate);
+          assert.equal(marks.visible,candidate===state);
+          assert.ok(marks.children[0].position.z>0 && marks.children[1].position.z<0);
+        }
+      }
+    }finally{asset.dispose()}
+  }
+});
+
+test("I4 · energy layer follows the bank's real connected doors and distinguishes forecast from settlement",()=>{
+  const {game,bank,center,shop,qc}=networkCampus();
+  const local=networkModel.removeGear(game,bank,0);
+  assert.deepEqual(signals(local,"power"),{paths:[],badges:[]});
+  const shared=networkModel.toggleNetwork(local,center);
+  const initial=structuredClone(shared);
+  const preview=signals(shared,"power");
+  assert.deepEqual(preview.badges.map(b=>[b.room.id,b.label]),[[qc,"+2 kW previsti"],[shop,"+1 kW previsto"]]);
+  assert.equal(preview.paths.length,2);
+  for(const [i,{kind,cells}] of preview.paths.entries()){
+    assert.equal(kind,"power");
+    assert.equal(shared.tiles[cells[0].r][cells[0].c].roomId,bank);
+    assert.equal(shared.tiles[cells.at(-1).r][cells.at(-1).c].roomId,preview.badges[i].room.id);
+    assert.ok(cells.slice(1,-1).every(p=>shared.tiles[p.r][p.c].corridor));
+  }
+  assert.deepEqual(shared,initial);
+  const after=networkModel.tick(shared);
+  assert.deepEqual(signals(after,"normal",center).badges.map(s=>s.label),["+2 kW erogati","+1 kW erogato"]);
+  assert.deepEqual(signals(after,"normal"),{paths:[],badges:[]});
+});
+
+test("I5 · only feasible double stops are numbered and the technician's trace never gets a second line",()=>{
+  const fixture=networkCampus(),{shop,pilot,plant,mechanic}=fixture;
+  const game=maintenanceCampus(fixture);
+  assert.deepEqual(signals(networkModel.toggleCoordination(game,shop),"staff"),{paths:[],badges:[]});
+  const before=structuredClone(game);
+  const plan=signals(game,"normal",shop);
+  assert.deepEqual(plan.badges.map(b=>[b.room.id,b.label]),[[pilot,"1 · In programma"],[plant,"2 · In programma"]]);
+  assert.equal(plan.paths.length,1);
+  assert.deepEqual(game,before);
+  const done=networkModel.tick(game);
+  const completed=signals(done,"staff");
+  assert.deepEqual(completed.paths,plan.paths);
+  assert.deepEqual(completed.badges.map(b=>b.label),["1 · Riparata","2 · Riparata"]);
+  const trace={kind:"trip",id:mechanic,cells:done.staffMotion[mechanic].traversed};
+  assert.deepEqual(signals(done,"normal",null,trace),{badges:completed.badges,paths:[]});
+  for(const other of [{...trace,id:"other"},{...trace,cells:trace.cells.slice(0,2)}]){
+    assert.deepEqual(signals(done,"normal",null,other),{badges:[],paths:[]});
+  }
+  assert.deepEqual(signals({...done,week:done.week+1},"staff"),{badges:[],paths:[]});
+});
+
+test("M5b.1 · each purchased station keeps the aisle open in four orientations at every purchasable room level",()=>{
+  const {game,shop,center}=networkCampus();
+  const placement=load("src/tycoon/engine/equipmentPlacement.ts");
+  const {campusNavigation}=load("src/tycoon/engine/navigation.ts");
+  let moves=0;
+  for(const id of [shop,center]){
+    let current=game;
+    for(const level of id===center ? [1] : [1,2,3]){
+      if(level>1)current=networkModel.upgradeRoom(current,id);
+      assert.equal(typeof current,"object",String(current));
+      const room=current.rooms.find(r=>r.id===id);
+      const door=campusNavigation(current).doors.get(id);
+      assert.ok(door);
+      for(const [index,slot] of room.slots.entries()){
+        if(!slot.item)continue;
+        const pose=placement.equipmentPose(room,index,door);
+        for(let turn=0;turn<4;turn++){
+          const moved=networkModel.moveEquipment(current,id,index,{...pose,turn});
+          assert.equal(typeof moved,"object",slot.item.defId+" "+turn+" · "+String(moved));
+          assert.equal(placement.manualLayoutBlock(moved,id),null);
+          assert.equal(placement.equipmentCirculationQuote(moved,id)?.clear,true);
+          moves++;
+        }
+      }
+    }
+  }
+  assert.equal(moves,44); // 3 workshop stations × 3 levels × 4 turns, plus 2 control stations × 4 turns.
+});

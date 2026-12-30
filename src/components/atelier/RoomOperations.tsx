@@ -4,9 +4,10 @@ import {Boxes, Droplets, FlaskConical, Snowflake, ChevronRight, Minus, Plus, Arr
 import {
  gridCoverage,campusRoomName,capOf, MAT_LABEL, matPrice, orderMat, setAutoBuy, headroom, payroll, roomDef, gearDef,
  researchPlan, setResearchPriority, powerReport, supplyOrder, prioritizeRoom, roomDecorState,
- SERVICE, workshopPlan, toggleMaintenance, externalService, roomOnline, type Game, type Room
+ SERVICE, workshopPlan, externalService, roomOnline, type Game, type Room
 } from "@/tycoon/model";
 import {ColdStatus,gridName,PowerChanges} from "./CampusPower";
+import {EnergyCenterPanel, WorkshopPanel} from "./CampusPolicies";
 import {ServiceTitle} from "./ServiceTitle";
 import {PowerReservePanel} from "./PartnershipReservePanel";
 import {useCampusConfirm} from "./CampusConfirm";
@@ -103,6 +104,7 @@ function Discovery({game,room,navigate,apply}:Props){
 function GridSupply({game,room,apply,visit}:Props){
  const panel=game.rooms.find(r=>r.type==="power"&&!r.halt&&roomOnline(game,r)&&r.slots.some(s=>s.item?.defId==="quadro-consumi"));
  const power=powerReport(game),ids=supplyOrder(game);
+ const center=game.rooms.find(r=>r.type==="energycenter");
  const name=(id:string)=>gridName(game,game.rooms.find(x=>x.id===id)!);
  const off=(report:ReturnType<typeof powerReport>)=>report.off.map(hit=>{
    const item=game.rooms.find(r=>r.id===hit.roomId)?.slots[hit.index]?.item;
@@ -116,10 +118,13 @@ function GridSupply({game,room,apply,visit}:Props){
  const preview=chosen?prioritizeRoom(game,chosen):null;
  return <>
   <section className="campus-course ops-module" data-testid="power-grid">
-   <ServiceTitle symbol="energy" title="Rete campus" status={now.length?now.length===1?"1 spenta":now.length+" spente":"In equilibrio"}/>
+   <ServiceTitle symbol="energy" title="Rete elettrica" status={now.length?now.length===1?"1 spenta":now.length+" spente":"In equilibrio"}/>
    <div className="ops-values"><span>Domanda<b>{power.demand} kW</b></span><span>Produzione<b>{power.supply} kW</b></span></div>
    <meter value={coverage.served} max={Math.max(1,power.demand)} aria-label="Domanda coperta da rete e riserva"/>
    {coverage.reserve>0&&<small>Riserva in uso · {coverage.reserve} kW</small>}
+   {center&&<button type="button" className="ops-rail min-h-11" data-testid="power-network" onClick={()=>visit(center.id)}>
+     <span>Apri Centro gestione energetica<small>{power.sharing?"Riserva condivisa":center.networkEnabled?"Condivisione sospesa":"Riserva locale"}</small></span><ChevronRight size={17} aria-hidden/>
+   </button>}
    {now.length>0&&<p className="course-warning">Spente ora · {now.join(", ")}</p>}
    {scheme&&<small>Schema utenze · prima esclusa {now[0]??"nessuna"}</small>}
    {panel?<details data-testid="power-priorities" onToggle={e=>setExpanded(e.currentTarget.open)}>
@@ -146,10 +151,13 @@ function LineCare({game,room,apply,visit}:Props){
  const shop=game.rooms.find(r=>r.type==="workshop");
  const wear=room.wear??0,online=roomOnline(game,room);
  if(!wear&&!room.fault&&game.stats.batches<SERVICE.start)return null;
+ const trip=shop?.coordinated&&room.fault?workshopPlan(game,shop).trip:null;
+ const stop=trip?.secondTarget&&(room.id===trip.target.id?1:room.id===trip.secondTarget.id?2:0);
  return <section className="campus-course ops-module" data-testid="line-service">
   <ServiceTitle symbol="repair" title={room.fault?"Guasto":"Usura linea"} status={wear+"/"+SERVICE.limit+" turni"}/>
   <meter aria-label="Usura linea" max={SERVICE.limit} value={wear} high={SERVICE.prevent} optimum={0}/>
   {room.fault?<><p className="course-warning">Ripristino gratuito fra {room.fault} sett. Le ispezioni restano in vigore.</p>
+   {!!stop&&<small data-testid="service-planned-stop">Prossimo giro dell’Officina · tappa {stop} di 2</small>}
    <button type="button" className="course-enrol" data-testid="external-repair" disabled={game.cash<SERVICE.external||!online}
     onClick={()=>confirm({title:"Riparare subito?",detail:roomDef(room.type).name+" · L’intervento esterno azzera usura e guasto.",purchase:true,icon:"campus",amount:SERVICE.external,balance:game.cash-SERVICE.external,action:"Ripara",commit:()=>apply(externalService(game,room.id))})}>Ripara subito · {money(SERVICE.external)}</button>
    {!online?<small>Ricollega la linea per ricevere assistenza.</small>:game.cash<SERVICE.external&&<small>Mancano {money(SERVICE.external-game.cash)}.</small>}</>
@@ -159,7 +167,7 @@ function LineCare({game,room,apply,visit}:Props){
 }
 
 export function RoomOperations(props:Props){
- const {game,room,apply,navigate,develop}=props;
+ const {game,room,navigate,develop}=props;
  switch(room.type){
  case "hq":{
   const limit=headroom(game),free=limit-game.staff.length;
@@ -178,19 +186,8 @@ export function RoomOperations(props:Props){
  case "power":return <GridSupply {...props}/>;
  case "discovery":return <Discovery {...props}/>;
  case "pilot":case "plant":case "sterile":return <LineCare {...props}/>;
- case "workshop":{
-  const plan=workshopPlan(game,room),last=room.serviceLog;
-  return <section data-testid="workshop-plan" className="campus-course ops-module">
-    <ServiceTitle symbol="repair" title="Officina" status="Priorità"/>
-    <div className="service-picks">{[false,true].map(value=><button type="button" key={String(value)} aria-pressed={!!room.preventiveFirst===value}
-      data-testid={!!room.preventiveFirst!==value?"service-priority":undefined}
-      onClick={()=>{if(!!room.preventiveFirst!==value)apply(toggleMaintenance(game,room.id));}}>{value?"Prevenzione":"Guasti"}</button>)}</div>
-    <p role="status">{plan.status}</p>
-    <div className="ops-values"><span>Ricambi / uscita<b>{money(plan.cost)}</b></span><span>Prevenzione da<b>{plan.threshold}/{SERVICE.limit} turni</b></span></div>
-    {last&&<small>Sett. {last.week} · {last.preventive?"Prevenzione":"Riparazione"} · {last.target} · {money(last.cost)}</small>}
-    {roomDecorState(game,room).decor.includes("pannello-attrezzi")&&<small>Attrezzi · {last?.week===game.week?(last.cart?"Carrello e kit":"Kit manuale")+" in uso nel turno":"Tutti disponibili"}</small>}
-  </section>;
- }
+ case "energycenter":return <EnergyCenterPanel {...props}/>;
+ case "workshop":return <WorkshopPanel {...props}/>;
  default:return null;
  }
 }

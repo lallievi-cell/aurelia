@@ -1,5 +1,7 @@
 # Aurelia · Piano di espansione del campus e della ricerca
 
+**Avanzamento del 30 dicembre 2026.** Seguire [ordine e consolidamenti v3.1](PIANO_INTEGRAZIONE_V31.md). [M5b.1](implementation/M5b.1.md) integra la gestione della riserva e le riparazioni abbinate. Per la parte giocabile degli scenari restano da collegare selettore, progressione di carriera e quattro salvataggi.
+
 **Revisione del 21 dicembre 2026.** La [matrice di campagna](CAMPAGNA_75.md) è il riferimento aggiornato per quantità, ordine dei rilasci, costi proposti e dipendenze. Le sezioni sotto conservano la motivazione e la cronologia delle scelte. In caso di differenze sul numero di stanze o sulle fasi, seguire la matrice. Il catalogo in gioco è riportato nell'[inventario](CONTENT_INVENTORY.md).
 
 **Decisioni del 20 dicembre 2026 · riferimento per M3–M8 · base verificata [550c0b1](https://github.com/lallievi-cell/aurelia/commit/550c0b1424a3ad8bc494ea04521f6ef69f803b0d).**
