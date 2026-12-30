@@ -42,7 +42,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import type { ColdStorageStatus } from "./coldStorage";
 import type { MatKey } from "../model";
 import type { StarterAsset, AssetActivity } from "./starterAssets";
-import { equipmentScreenTexture } from "./screenTexture.ts";
+import { finishInstrument } from "./equipmentFinish.ts";
 
 export const PRODUCTION_ASSETS={
  "pianificatore":{room:"warehouse",name:"Pianificatore arrivi",maxLevel:1},
@@ -201,11 +201,7 @@ class ProductionKit{
   let m=this.mats.get(key);
   if(!m){
    m=new THREE.MeshStandardMaterial({emissiveIntensity:0,...finishes[key]});
-   if(key==="screen"){
-    const tex=equipmentScreenTexture();
-    if(tex){m.map=tex;m.emissiveMap=tex;}
-    this.screen=m;
-   }
+   if(key==="screen")this.screen=m;
    this.mats.set(key,m);
   }
   return m;
@@ -472,11 +468,11 @@ class ProductionKit{
     if(this.fans)for(const fan of this.fans)fan.rotation.y=t*2.35;
    }
   };
-  return {root:this.root,pose,dispose:()=>{
+  return finishInstrument({root:this.root,pose,dispose:()=>{
    if(this.disposed)return;this.disposed=true;this.root.removeFromParent();this.root.clear();
    this.geos.forEach(g=>g.dispose());this.mats.forEach(m=>m.dispose());
    this.geos.clear();this.mats.clear();this.motion=undefined;
-  }};
+  }},id,this.mats.get("studio"),this.lamp,this.screen);
  }
 }
 function gmp(k:ProductionKit,level:number){

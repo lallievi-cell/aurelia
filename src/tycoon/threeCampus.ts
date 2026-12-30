@@ -16,6 +16,7 @@ import { leisureSpots,poseLeisure,type LeisureSpot } from "./art/staffLeisure.ts
 import { planSocialGroups,socialTurn,type SocialGroup } from "@/tycoon/art/staffSocial";
 import { isCommonIdle,mayVisitRefreshment } from "@/tycoon/art/staffBreak";
 import { planRoutine,roomInterests,sampleRoutine,pairedCue,workCue,waitCue,WAIT_INTRO,type Interest,type Visit } from "@/tycoon/art/staffRoutine";
+import { acceptsContact, stationFront, stationTravelSeconds, reachWeight, releaseWeight, REACH_SECONDS, RELEASE_SECONDS } from "@/tycoon/art/staffStationAccess";
 import { poseWorkContact,workContactApproach } from "@/tycoon/art/staffWorkContact";
 import { updateArcadeView } from "./art/arcadeAssets.ts";
 import { equipmentEvents,type EquipmentEvent } from "@/tycoon/art/equipmentEvents";
@@ -62,6 +63,7 @@ import { CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM, CAMERA_MOTION_MS, easeCamera, cameraO
 import { createCampusLighting, ContactShadows, floorContact, type ContactFootprint } from "@/tycoon/art/campusLighting";
 import { CampusTiles, campusTiles, tileAt } from "./art/campusTiles.ts";
 import { RenderBudget, campusAntialias, renderPixelRatio, terrainSignature } from "@/tycoon/art/renderBudget";
+import { equipmentStop, type StopReason } from "./art/equipmentFinish";
 import { createStarterAsset, hasStarterAsset, type StarterAsset, type AssetActivity } from "@/tycoon/art/starterAssets";
 import { createProductionAsset, hasProductionAsset } from "@/tycoon/art/productionAssets";
 import { ROOM_ART } from "@/tycoon/art/direction";
@@ -215,8 +217,9 @@ interface StaffAgent {
   presentation?:StaffPresentation;
   lastIdleStop?:THREE.Vector3;
   contactKey?:string;
+  reachAge?:number;
   leisure?:{key:string;seat:LeisureSpot;weight:number};
-  withdraw?:{key:string;id:string;weight:number;seat?:LeisureSpot};
+  withdraw?:{key:string;id:string;weight:number;seat?:LeisureSpot;elapsed?:number;sampleTime?:number};
   leavingRoutine?:boolean;
   workingTime?:number;
   waitAge?:number;
@@ -2250,7 +2253,10 @@ export class ThreeCampus {
     if(stationIndex!==undefined){
       const key=room.id+":"+stationIndex;
       this.staffStationBounds.set(key,b);
-      if(objects[0])this.stationModels.set(key,objects[0]);
+      if(objects[0]){
+        objects[0].userData.stationDefId=room.slots[stationIndex]?.item?.defId;
+        this.stationModels.set(key,objects[0]);
+      }
     }
     if(shadow.width>0&&shadow.depth>0){
       (station?this.contactFootprints:this.furnitureFootprints).push(shadow);
@@ -2309,7 +2315,8 @@ export class ThreeCampus {
       const front=machine&&stationId?workContactApproach(stationId,machine):null;
       const lead=row.pose==="support"&&row.jobId?leads.find(r=>r.roomId===room.id&&r.jobId===row.jobId):null;
       const coworker=lead&&this.staffStances.get(lead.staffId);
-      if(manual||visitorTable||bar||front||coworker){
+      const workingFace=machine&&stationId&&staffWorkMotion("working",stationId)&&!visitorTable&&!bar;
+      if(manual||visitorTable||bar||front||workingFace||coworker){
         const door=nav.doors.get(room.id),entrance=door&&this.staffWorld(door.inside);
         const physical=obstacles.map((b,i)=>({id:String(i),bounds:b}));
         const approaches=station?stationApproaches(station):[];
@@ -2319,6 +2326,9 @@ export class ThreeCampus {
         const preferred:PointXZ[]=turn===undefined?[]:[2,1,3].map(side=>approaches[(side-turn+4)%4]!);
         if(bar&&machine)preferred.push(machine.localToWorld(new THREE.Vector3(0,0,.83)));
         if(front&&machine)preferred.push(front,front.clone().addScaledVector(machine.getWorldDirection(new THREE.Vector3()),.068));
+        // When an exact socket is obstructed the operator may still observe
+        // the panel from the closest reachable point on its working face.
+        if(workingFace&&machine&&station)preferred.push(stationFront(machine,approaches));
         if(coworker?.station){
           // A second operator stands beside the worker, never on the same socket.
           const p=coworker.point,b=coworker.station;
@@ -2384,7 +2394,7 @@ export class ThreeCampus {
         });
         for(const [index,{item}] of room.slots.entries()){
           const key=room.id+":"+index,b=this.staffStationBounds.get(key),machine=this.stationModels.get(key);
-          if(!item||!b||!machine||busy.has(key)||machine.userData.unavailable)continue;
+          if(!item||!b||!machine||busy.has(key)||!acceptsContact(machine))continue;
           const id=item.defId;
           // The café owns its counter. A generic leisure animation would
           // produce another cup even when the barista has been reassigned.
@@ -2485,8 +2495,10 @@ export class ThreeCampus {
     if(!stance?.station||stance.roomId!==row.roomId||row.stationIndex===null)return null;
     const room=this.currentGame?.rooms.find(r=>r.id===row.roomId);
     if(!room)return null;
-    // Studies and service calls use stations without a production job.
-    if(!row.jobId&&room.type!=="classroom"&&room.type!=="energycenter"&&room.type!=="workshop"&&room.type!=="regulatory"&&room.type!=="hr"&&room.type!=="meeting"&&room.type!=="proto"&&room.type!=="devstudio"&&room.type!=="preclinical"&&room.type!=="phase1"&&room.type!=="phase23")return null;
+    // staffPresentation already verifies the assignment, including lessons,
+    // a QC self-check, and service calls that do not carry a production job.
+    const machine=this.stationModels.get(room.id+":"+row.stationIndex);
+    if(!machine||!acceptsContact(machine)||!stance.clear)return null;
     return staffWorkMotion(pose,room.slots[row.stationIndex]?.item?.defId);
   }
   private seatAtLesson(agent:StaffAgent,row:StaffPresentation,time:number,reduced:boolean){
@@ -2532,7 +2544,8 @@ export class ThreeCampus {
     if(row.stationIndex===null||row.pose!=="working"||!row.roomId)return false;
     const machine=this.stationModels.get(row.roomId+":"+row.stationIndex);
     const id=this.currentGame?.rooms.find(r=>r.id===row.roomId)?.slots[row.stationIndex]?.item?.defId;
-    if(!id||!machine||machine.userData.unavailable)return false;
+    const stance=this.staffStances.get(row.staffId);
+    if(!id||!machine||!acceptsContact(machine)||!stance?.clear||!stance.station||stance.roomId!==row.roomId)return false;
     const cue=peer&&signal>0?(machine.worldToLocal(peer.clone()).x<0?signal:-signal):0;
     if(!poseWorkContact(agent.rig,agent.group,agent.currentPos,machine,id,time,reduced,reduced?1:strength,cue))return false;
     agent.contactKey=row.roomId+":"+row.stationIndex;
@@ -2581,7 +2594,7 @@ export class ThreeCampus {
       // Leave blocked and manually rearranged layouts to the existing
       // interior walker. Never introduce a straight-line shortcut.
       if(!approach){a.traffic=undefined;continue;}
-      const release=a.withdraw?a.withdraw.weight*(a.withdraw.seat?.72:.34)*STEPS_PER_WEEK*1000/weekDurationMs(this.staffSpeed):0;
+      const release=a.withdraw?Math.max(0,a.withdraw.weight*(a.withdraw.seat?.72:RELEASE_SECONDS)-(a.withdraw.elapsed??0))*STEPS_PER_WEEK*1000/weekDurationMs(this.staffSpeed):0;
       const stops=p.stops?.map(s=>({after:s.after,duration:s.remaining}));
       const departure=floorPath(a.id,last.room,last,end,true)??[];
       trips.push({id:a.id,start,path,end,stops,approach,departure,offset,release,priority:moving?1:0});
@@ -2606,6 +2619,7 @@ export class ThreeCampus {
     const member=this.currentGame?.staff.find(s=>s.id===agent.id),profile=staffPersonality(member?.trait);
     agent.rig.motionStyle=staffMotionStyle(member?.trait,member?.energy,member?.morale,window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     if(!this.seatAtLesson(agent,row,this.workTime,true)&&!this.seatAtRecovery(agent,row,this.workTime,true)&&!this.serveEspresso(agent,row,this.workTime,true)&&!this.contactAtStation(agent,row,this.workTime,true,1))poseStaffRig(agent.rig,pose,this.workTime*profile.tempo,agent.walkCycle,{gesture:"rest",strength:0,work:this.stationWorkMotion(row,pose)});
+    agent.reachAge=agent.contactKey?REACH_SECONDS:0;
     applyStaffExpression(agent.rig,staffExpression(pose,member?.energy,member?.morale),this.workTime,profile,true);
     // A manually advanced week settles the model without playing its walk.
     if(reframe)this.frameFocusedStaff(this.cameraMotion?.toAngle??this.cameraAngle);
@@ -2620,9 +2634,10 @@ export class ThreeCampus {
       const stance=this.staffStances.get(a.id),p=a.group.position,stop=a.routePlayback?activeRestStop(a.routePlayback):undefined;
       return {id:a.id,qualification:a.rig.root.userData.qualification,meshId:a.group.uuid,roomId:a.roomId,pose:a.presentation?.pose,rigPose:a.rig.root.userData.pose,rigVersion:a.rig.root.userData.rigVersion,identity:a.rig.root.userData.identity,motionStyle:a.rig.motionStyle,attire:a.rig.root.userData.attire,expression:a.rig.root.userData.expression??"neutral",stationIndex:a.presentation?.stationIndex,
         position:{x:p.x,y:p.y,z:p.z},ambientGesture:a.rig.root.userData.ambientGesture??null,ambientActivity:a.rig.root.userData.ambientActivity??null,workMotion:a.rig.root.userData.workMotion??null,socialGesture:a.rig.root.userData.socialGesture??null,reaction:a.rig.root.userData.reaction??null,socialPartner:a.rig.root.userData.socialPartner??null,breakVisit:this.breakVisitors.has(a.id),idleDestination:this.idleRoutes.get(a.id)?.at(-1)??null,idleRoute:this.idleRoutes.get(a.id)??null,physicalRoomId:stop?.visit.roomId??stance?.roomId??null,restVisit:stop?.visit??null,seatedActivity:a.rig.root.userData.seatedActivity??null,seatBlend:a.rig.root.userData.seatBlend??0,stance:stance?{x:stance.point.x,z:stance.point.z,clear:stance.clear}:null,
-        passing:a.rig.root.userData.passing?.kind??null,leisure:a.leisure?.seat.kind??null,intention:a.rig.root.userData.intention??null,subject:a.rig.root.userData.subject??null,contact:a.rig.root.userData.workContact?.id??null,
+        passing:a.rig.root.userData.passing?.kind??null,leisure:a.leisure?.seat.kind??null,intention:a.rig.root.userData.intention??null,subject:a.rig.root.userData.subject??null,contact:a.rig.root.userData.workContact?.id??null,contactWeight:a.rig.root.userData.workContact?.weight??0,coordination:a.rig.root.userData.coordination??null,
         localWalk:a.localWalk?{route:a.localWalk.route,index:a.localWalk.index}:null,
-        settled:!a.routePlayback?.pending.length&&Math.hypot(p.x-(stance?.point.x??p.x),p.z-(stance?.point.z??p.z))<.04};
+        settled:!a.routePlayback?.pending.length&&!a.withdraw&&(!a.contactKey||a.rig.root.userData.workContact?.weight>=.999)&&
+          (a.contactKey&&a.presentation?.pose==="working"?a.currentPos:p).distanceTo(stance?.point??a.currentPos)<.04};
     }));
   }
 
@@ -2800,24 +2815,31 @@ export class ThreeCampus {
         // The seated pose is inside the desk footprint. Reverse the last
         // contact before starting the walk from its verified floor approach.
         const contact=agent.rig.root.userData.workContact;
-        if(agent.contactKey&&contact?.weight>0)agent.withdraw={key:agent.contactKey,id:contact.id,weight:contact.weight};
+        if(agent.contactKey&&contact?.weight>0)agent.withdraw={key:agent.contactKey,id:contact.id,weight:contact.weight,
+          sampleTime:agent.lastIdleStop?routine?.age:this.workTime};
         const rest=agent.leisure;
         if(rest&&rest.weight>0)agent.withdraw={...rest,id:rest.seat.kind};
       }
       if(!preserveIdle){
         agent.lastIdleStop=undefined;
         if(!sameWork||newPhase)agent.workingTime=0;
+        if(!sameWork)agent.reachAge=0;
         const pair=this.socialGroups.get(row.staffId);if(pair)this.socialAges.set(pair.key,0);
         if(key)this.idleRoutines.set(row.staffId,{key,age:0,energy:energyById.get(row.staffId)??100});else this.idleRoutines.delete(row.staffId);
       }
       if(!agent.routePlayback.pending.length&&!preserveIdle){
-        // While running, keep an existing safe position in a manual room and
-        // animate the approach to its new stance rather than snapping each tick.
+        // Keep the last clear position while entering a station in an automatic
+        // layout too. Otherwise the first work tick can snap straight to the
+        // controls and each following tick can restart a seated/reaching pose.
         const physicalId=game.tiles[row.cell.r]?.[row.cell.c]?.roomId;
         const room=game.rooms.find(r=>r.id===physicalId);
         const point={x:agent.currentPos.x,z:agent.currentPos.z};
-        const keep=!!previous&&this.playbackRate>0&&!advancedWhilePaused&&!!room&&(checkedEquipmentLayout(room)||agent.leavingRoutine||row.pose==="walking")&&walkSegmentClear(this.roomStaffBounds(room),(this.staffObstacles.get(room.id)??[]).map((bounds,i)=>({id:String(i),bounds})),point,point);
+        const atStation=!!this.staffStances.get(row.staffId)?.station||row.pose==="support";
+        const keep=!!previous&&this.playbackRate>0&&!advancedWhilePaused&&!!room&&
+          (checkedEquipmentLayout(room)||agent.leavingRoutine||row.pose==="walking"||atStation)&&
+          walkSegmentClear(this.roomStaffBounds(room),(this.staffObstacles.get(room.id)??[]).map((bounds,i)=>({id:String(i),bounds})),point,point);
         if(!keep)this.settleStaffAgent(agent,row);
+        else if(atStation&&agent.currentPos.distanceToSquared(this.staffStation(row))>.0001)agent.leavingRoutine=true;
       }
     }
     this.syncCafe(game,orders);
@@ -3001,9 +3023,15 @@ export class ThreeCampus {
       if (!slot.item) {
         this.createEmptySlotMarker(roomRoot, slotWorldX, 0.16, slotWorldZ,room.id,index);
       } else {
-        const isGearOff = !online || !!room.fault || room.halt > 0 || unpoweredList.some((h) => h.roomId === room.id && h.index === index);
+        const shed = unpoweredList.some((h) => h.roomId === room.id && h.index === index);
+        const isGearOff = !online || !!room.fault || room.halt > 0 || shed;
         const objectStart=roomRoot.children.length;
         const load=loads.get(slot.item);
+        const working=!isGearOff&&(slot.item.defId==="accumulatore"?reserve.flow!==0
+          :line!==undefined?line.includes(slot.item.defId)
+          :entry!==undefined?wardWorking(slot.item.defId,activity,entry)
+          :activity?activity.machineIds.includes(slot.item.defId):flow??true);
+        const stop=equipmentStop(online,shed,!!room.fault,room.halt>0,activity?.kind==="blocked",working);
         this.createDedicated3DProp(
           roomRoot,
           slot.item.defId,
@@ -3013,13 +3041,11 @@ export class ThreeCampus {
           0.16,
           slotWorldZ,
           !isGearOff,
-          !isGearOff&&(slot.item.defId==="accumulatore"?reserve.flow!==0
-            :line!==undefined?line.includes(slot.item.defId)
-            :entry!==undefined?wardWorking(slot.item.defId,activity,entry)
-            :activity?activity.machineIds.includes(slot.item.defId):flow??true),
+          working,
           slot.item.defId==="scaffale"?(load?load.units/load.capacity:0):undefined,
           slot.item.defId==="freezer"?coldStorageStatus(game,room):undefined,
-          slot.item.defId==="accumulatore"?reserve:undefined
+          slot.item.defId==="accumulatore"?reserve:undefined,
+          stop
         );
         for(const object of roomRoot.children.slice(objectStart)){object.userData.equipmentSlot=index;object.userData.unavailable=isGearOff;object.rotation.y=-pose.turn*Math.PI/2; if(slot.item?.floorPose)object.userData.floorPose={...pose};}
         this.rememberStaffObstacle(room,roomRoot.children.slice(objectStart),index);
@@ -3101,14 +3127,15 @@ export class ThreeCampus {
     working: boolean,
     fill?:number,
     cold?:ColdStorageStatus,
-    reserve?:ReserveDisplay
+    reserve?:ReserveDisplay,
+    stop?:StopReason
   ) {
     if(hasStarterAsset(defId)||hasProductionAsset(defId)){
       const {asset,stats:batch}=batchEquipment(hasStarterAsset(defId)?createStarterAsset(defId,level):createProductionAsset(defId,level,matKey,fill,cold,reserve));
       // Preserve actual slot center and legacy crew clearance; no new placement logic.
       asset.root.position.set(x,y,z);asset.root.scale.setScalar(EQUIPMENT_WORLD_SCALE);
-      const activity:AssetActivity=!isOnline?"offline":working?"working":"idle";
-      asset.pose(activity,window.matchMedia("(prefers-reduced-motion: reduce)").matches?0:this.workTime);parent.add(asset.root);
+      const activity:AssetActivity=stop||!isOnline?"offline":working?"working":"idle";
+      asset.pose(activity,window.matchMedia("(prefers-reduced-motion: reduce)").matches?0:this.workTime,stop);parent.add(asset.root);
       this.starterArt.push({asset,id:defId,level,activity,batch});
       return;
     }
@@ -3646,7 +3673,7 @@ export class ThreeCampus {
   // ------------------------------------------
   // RENDER LOOP & REAL-TIME ANIMATIONS
   // ------------------------------------------
-  private updateAnimations(realDelta: number, _time: number) {
+  private updateAnimations(realDelta: number, _time: number, elapsed=realDelta) {
     const delta=realDelta*this.playbackRate;
     this.advanceConstruction(realDelta);this.advanceEquipmentMotion(realDelta);
     this.workTime+=delta;
@@ -3679,6 +3706,10 @@ export class ThreeCampus {
     if(delta===0)return;
     this.riviera?.advance(realDelta,reduced);
     this.lake?.advance(realDelta,reduced);
+    // Keep a single clock for corridor reservations. A costly frame must
+    // not make the entire walk trail behind a running production shift.
+    const travelSeconds=elapsed>realDelta&&!this.staffAgents.some(a=>a.withdraw||a.routePlayback&&activeRestStop(a.routePlayback))
+      ?stationTravelSeconds(realDelta,elapsed,weekDurationMs(this.staffSpeed)/1000/STEPS_PER_WEEK):realDelta;
     const socialReady=new Set<string>(),checkedPairs=new Set<string>();
     const sharedWork=new Map<string,number>();
     if(!reduced){
@@ -3721,20 +3752,22 @@ export class ThreeCampus {
       if(!previous.pending.length)agent.traffic=undefined;
       const traffic=agent.traffic;
       if(traffic){
-        const dt=realDelta*1000*STEPS_PER_WEEK/weekDurationMs(this.staffSpeed);
+        const dt=travelSeconds*1000*STEPS_PER_WEEK/weekDurationMs(this.staffSpeed);
         traffic.clock+=dt;
       }
       agent.rig.root.userData.coordination=null;
       agent.contactKey=undefined;agent.leisure=undefined;
       if(agent.withdraw){
         const w=agent.withdraw,model=this.stationModels.get(w.key);
-        w.weight-=realDelta/(w.seat?.72:.34);
+        if(w.seat)w.weight-=realDelta/.72;
+        else w.elapsed=(w.elapsed??0)+realDelta;
+        const grip=releaseWeight(w.weight,w.elapsed??0);
         if(!reduced&&model&&w.weight>0&&w.seat){
           poseLeisure(agent.rig,agent.group,w.seat,w.weight,time,1);
           agent.rig.root.userData.intention="withdraw";
           continue;
         }
-        if(!reduced&&model&&w.weight>0&&poseWorkContact(agent.rig,agent.group,agent.currentPos,model,w.id,time,false,w.weight)){
+        if(!reduced&&model&&!w.seat&&model.userData.stationDefId===w.id&&grip>0&&poseWorkContact(agent.rig,agent.group,agent.currentPos,model,w.id,w.sampleTime??time,false,grip)){
           const data=agent.rig.root.userData;
           data.pose="idle";data.intention="withdraw";data.subject=w.id;data.workMotion=null;
           continue;
@@ -3782,7 +3815,7 @@ export class ThreeCampus {
       }else if(previous.pending.length){
         if(agent.currentPos.distanceTo(centre)>0.01)approach(centre,localBudget);
         else{
-          agent.routePlayback=advanceStaffPlayback(previous,realDelta*1000,true,this.staffSpeed);
+          agent.routePlayback=advanceStaffPlayback(previous,travelSeconds*1000,true,this.staffSpeed);
           agent.currentPos.copy(this.staffWorld(agent.routePlayback.cell));
         }
       }else approach(this.staffStation(row),localBudget);
@@ -3861,7 +3894,7 @@ export class ThreeCampus {
       agent.seatApproach=undefined;
       if(!moving&&!blockedLocal&&!previous.pending.length&&(this.seatAtLesson(agent,row,time,reduced)||this.seatAtRecovery(agent,row,time,reduced)||this.serveEspresso(agent,row,time,reduced)))continue;
       if(moving){
-        agent.workingTime=0;
+        agent.workingTime=0;agent.reachAge=0;
         agent.group.rotation.y=turnStaff(agent.group.rotation.y,Math.atan2(movement.x,movement.z),traffic?realDelta*this.staffSpeed:realDelta,reduced);
         walk(movement.length(),time);
       }else{
@@ -3950,7 +3983,7 @@ export class ThreeCampus {
               }
               face(visit.look);
               const model=visit.contact?this.stationModels.get(visit.key):null;
-              if(model&&visit.gear&&poseWorkContact(agent.rig,agent.group,agent.lastIdleStop,model,visit.gear,routine.age,false,weight)){
+              if(model&&acceptsContact(model)&&visit.gear&&poseWorkContact(agent.rig,agent.group,agent.lastIdleStop,model,visit.gear,routine.age,false,weight)){
                 // An inspection has hand targets but no production reservation.
                 agent.contactKey=visit.key;
                 data.pose=settled;data.intention="inspection";data.workMotion=null;
@@ -3987,8 +4020,15 @@ export class ThreeCampus {
             const dx=face.x-agent.currentPos.x,dz=face.z-agent.currentPos.z;
             agent.group.rotation.y=turnStaff(agent.group.rotation.y,Math.atan2(dx,dz),realDelta,reduced);
           }
-          if(settled==="working"&&this.contactAtStation(agent,row,time,reduced,Math.min(1,agent.workingTime/.48),
-              together?peer?.currentPos:undefined,task?.exchange?task.strength:0))continue;
+          if(settled==="working"&&row.stationIndex!==null){
+            const machine=this.stationModels.get(row.roomId+":"+row.stationIndex);
+            if(machine&&acceptsContact(machine)){
+              agent.reachAge=Math.min(REACH_SECONDS,(agent.reachAge??0)+realDelta);
+              const strength=reachWeight(agent.reachAge,agent.group.rotation.y,machine);
+              if(this.contactAtStation(agent,row,time,reduced,strength,
+                  together?peer?.currentPos:undefined,task?.exchange?task.strength:0))continue;
+            }else agent.reachAge=0;
+          }else agent.reachAge=0;
           poseStaffRig(agent.rig,settled,reduced?0:time*profile.tempo,agent.walkCycle,{gesture:"rest",strength:0,work:this.stationWorkMotion(row,settled),task});
         }
       }
@@ -4048,7 +4088,7 @@ export class ThreeCampus {
     }
     this.wasContinuous=continuous;
     if(!continuous&&!this.frameDirty)return;
-    this.updateAnimations(delta, time);
+    this.updateAnimations(delta, time, elapsedMs/1000);
     // Seats and guests in transit can differ from their nominal station.
     // Re-evaluate only on frames that actually render, after the pose settles.
     const targets=this.sightTargets;

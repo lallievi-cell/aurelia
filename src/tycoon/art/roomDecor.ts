@@ -1036,18 +1036,21 @@ function wallModelFactory(o: RoomDecorOptions) {
       }
 
       case "networkMap": {
-        // The busbar is static. A segmented meter shows actual reserve power.
+        // A bank either side of the brass hub. Each delivered kW raises
+        // one vane from its dark stop, preserving the count without colour.
         const kw = Math.max(0, Math.min(9, Math.round(o.networkKw ?? 0)));
         g.userData.signal = kw;
         for (let i = 0; i < 9; i++) {
-          const x = (i < 5 ? -.169 : .104) + (i < 5 ? i : i - 5) * .022;
-          box(.015, .034, .024, x, -.095, .077, i < kw ? M.ledMint : M.slate);
+          const x = i < 5 ? -.178 + i * .03 : .061 + (i - 5) * .039;
+          const live = i < kw;
+          const h = live ? .099 : .035;
+          box(.026, h, .033, x, -.139 + h / 2, .077, live ? M.ledMint : M.slate);
         }
         break;
       }
       case "serviceKeys": {
         // One brass key leaves the rack for every actual call on this trip.
-        const stops = o.serviceStops ?? (o.toolsOut ? 1 : 0);
+        const stops = Math.max(0, Math.min(2, Math.round(o.serviceStops ?? (o.toolsOut ? 1 : 0))));
         g.userData.signal = stops;
         for (const [i,x] of [-.093, .093].entries()) {
           const onTrip = i < stops;
@@ -1058,7 +1061,10 @@ function wallModelFactory(o: RoomDecorOptions) {
           box(.022, .095, .015, x, -.058, z, material);
           box(.042, .018, .016, x+.011, -.09, z, material);
           box(.03, .014, .016, x+.007, -.064, z, material);
-          sph(.009, x, .095, .083, onTrip ? M.ledMint : M.ivory);
+          // A broad illuminated tab above an empty hook remains visible
+          // from above. Parked keys keep a small ivory label.
+          if (onTrip) box(.135, .055, .052, x, .094, .092, M.ledMint);
+          else box(.066, .018, .014, x, .095, .082, M.ivory);
         }
         break;
       }

@@ -1,11 +1,12 @@
 import * as benches from "./firstBenches.generated.ts";
 import { pilotInlays } from "./pilotInlays.generated.ts";
-import { atelierGeometry } from "./atelierGeometry.ts";
+import { atelierGeometry, type PaintedMesh } from "./atelierGeometry.ts";
+import * as fittings from "./starterFittings.generated.ts";
 import { qcBench } from "./qc.generated.ts";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { ART_PALETTE, ART_MATERIALS } from "./direction.ts";
-import { equipmentScreenTexture } from "./screenTexture.ts";
+import { finishInstrument, type StopReason } from "./equipmentFinish.ts";
 
 /** Presentation-only contract. +Y up, +Z front, floor-center pivot; units match campus tile 2.4.
  * Every returned instance owns its own geometry/materials; sharing is local to that instance.
@@ -25,7 +26,7 @@ export type AssetActivity = "idle" | "working" | "offline";
 export type StarterAsset = {
   root: THREE.Group;
   /** Call with authoritative activity and presentation-only elapsed work seconds. */
-  pose(activity: AssetActivity, elapsedWorkSeconds: number): void;
+  pose(activity: AssetActivity, elapsedWorkSeconds: number, stop?: StopReason): void;
   dispose(): void;
 };
 export function hasStarterAsset(id:string): id is StarterAssetId {
@@ -34,6 +35,29 @@ export function hasStarterAsset(id:string): id is StarterAssetId {
 
 type MaterialKey = "qcBench"|"ivory"|"teal"|"steel"|"dark"|"rubber"|"glass"|"ochre"|"qc"|"screen"|"display"|"lamp"|"sample";
 const M = ART_PALETTE;
+
+// The fixed accessories ride in the existing inlay draw. The rest are baked
+// into the moving enamel, so a stopped carriage never leaves a handle behind.
+const fixed: Record<StarterAssetId,PaintedMesh> = {
+  reattore:fittings.reactorDial, "filtro-pilota":fittings.filterValves,
+  cappa:fittings.canopy, bilancia:fittings.scaleDial,
+  portacampioni:fittings.dispatchPocket, hplc:fittings.bottles,
+};
+const moving: Partial<Record<keyof typeof benches,PaintedMesh>> = {
+  impeller:fittings.rotorVanes, manifold:fittings.pointer, sash:fittings.sashTrim,
+  probe:fittings.probeGrip, bin:fittings.drawerGrips, sampler:fittings.rackGuides,
+};
+
+function fitted(base:PaintedMesh,detail?:PaintedMesh){
+  if(!detail)return atelierGeometry(base);
+  const offset=base.xyz.length/3, colors=base.palette.length;
+  return atelierGeometry({
+    xyz:base.xyz.concat(detail.xyz),
+    index:base.index.concat(detail.index.map(i=>i+offset)),
+    palette:base.palette.concat(detail.palette),
+    paint:base.paint.concat(detail.paint.map(i=>i+colors)),
+  });
+}
 
 class Kit {
   root = new THREE.Group();
@@ -46,7 +70,7 @@ class Kit {
   mat(k:MaterialKey):THREE.MeshStandardMaterial {
     const cached=this.materials.get(k); if(cached)return cached;
     const props: Record<MaterialKey,THREE.MeshStandardMaterialParameters> = {
-      qcBench:{vertexColors:true,roughness:.52},
+      qcBench:{vertexColors:true,roughness:.41,metalness:.09},
       ivory:{color:"#F4F0E5",roughness:.56,metalness:0},
       teal:{color:"#228E85",roughness:.38,metalness:.16},
       steel:{color:"#C2D3D6",roughness:.30,metalness:.62},
@@ -61,10 +85,6 @@ class Kit {
       sample:{color:"#F2B644",roughness:.22,metalness:.08,emissive:"#7A4C0E",emissiveIntensity:.14},
     };
     const mat=new THREE.MeshStandardMaterial({emissiveIntensity:0,...props[k]});
-    if(k==="display"){
-      const tex=equipmentScreenTexture();
-      if(tex){mat.map=tex;mat.emissiveMap=tex;}
-    }
     this.materials.set(k,mat);return mat;
   }
   geom(key:string,create:()=>THREE.BufferGeometry) {
@@ -76,10 +96,13 @@ class Kit {
   }
   box(parent:THREE.Object3D,w:number,h:number,d:number,x:number,y:number,z:number,k:MaterialKey,bevel=.025){
     const r=Math.min(bevel,w*.22,h*.22,d*.22);
-    return this.mesh(parent,this.geom("b:"+[w,h,d,r].join(","),()=>new RoundedBoxGeometry(w,h,d,2,r)),k,x,y,z);
+    // Keep the full bevel on large housings. On small keys, lamp bezels
+    // and feet one chamfer catches the light at a fraction of the cost.
+    const steps=Math.min(w,h,d)<=.07?1:2;
+    return this.mesh(parent,this.geom("b:"+[w,h,d,r].join(","),()=>new RoundedBoxGeometry(w,h,d,steps,r)),k,x,y,z);
   }
   cyl(parent:THREE.Object3D,r:number,h:number,x:number,y:number,z:number,k:MaterialKey,r2=r){
-    return this.mesh(parent,this.geom("c:"+[r,r2,h].join(","),()=>new THREE.CylinderGeometry(r2,r,h,16,1)),k,x,y,z);
+    return this.mesh(parent,this.geom("c:"+[r,r2,h].join(","),()=>new THREE.CylinderGeometry(r2,r,h,Math.max(r,r2)<.075?12:16,1)),k,x,y,z);
   }
   ring(parent:THREE.Object3D,r:number,t:number,x:number,y:number,z:number,k:MaterialKey){
     const m=this.mesh(parent,this.geom("r:"+[r,t].join(","),()=>new THREE.TorusGeometry(r,t,6,20)),k,x,y,z);
@@ -99,7 +122,7 @@ class Kit {
     }
   }
   enamel(name:keyof typeof benches,parent:THREE.Object3D=this.root){
-    const geometry=this.geom(name,()=>atelierGeometry(benches[name]));
+    const geometry=this.geom(name,()=>fitted(benches[name],moving[name]));
     const body=this.mesh(parent,geometry,"qcBench",0,0,0);
     body.name="starter-"+name;
     return body;
@@ -173,16 +196,20 @@ class Kit {
       }
       if(activity==="working"&&Number.isFinite(t)){
         if(rotor)rotor.rotation.y=t*3.4;
-        if(slider)slider.position.fromArray(slider.userData.slide.delta).multiplyScalar(.5-.5*Math.cos(t*2.9));
+        if(slider){
+          // A short settle at either end of the guide. Keep the same period
+          // and exact stroke for work contacts and swept placement bounds.
+          const travel=.5-.5*Math.cos(t*2.9);
+          slider.position.fromArray(slider.userData.slide.delta).multiplyScalar(travel*travel*(3-2*travel));
+        }
       }
     };
-    pose("idle",0);
-    return {root,pose,dispose(){
+    return finishInstrument({root,pose,dispose(){
       if(disposed)return;disposed=true;root.removeFromParent();
       for(const g of geometries.values())g.dispose();
       for(const m of materials.values())m.dispose();
       root.clear();geometries.clear();materials.clear();
-    }};
+    }},id,materials.get("qcBench"),lamp,screen);
   }
 }
 function reactor(k:Kit,level:number){
@@ -267,7 +294,7 @@ function hplc(k:Kit,level:number){
     const y=.76+i*.24;
     k.box(p,.296,.073,.018,-.379,y+.01,.335,"display");
     for(let j=0;j<3;j++)k.box(p,.04,.013,.022,-.451+j*.07,y-.041,.335,"ivory",.005);
-    k.vial(p,-.47+i*.22,1.42,-.12,.20);
+    k.cyl(p,.054,.035,-.47+i*.22,1.634,-.12,"teal");
   }
   k.box(p,.323,.089,.024,.4,.79,.394,"glass");
   const tray=k.slide("sampler",[0,0,.144]);
@@ -292,7 +319,7 @@ export function createStarterAsset(id:StarterAssetId,level=1):StarterAsset{
     case "hplc":hplc(k,n);break;
   }
   const model=id==="reattore" ? pilotInlays[(["reattore1","reattore2","reattore3"] as const)[n-1]!] : pilotInlays[id];
-  k.mesh(k.root,k.geom("atelier",()=>atelierGeometry(model)),"qcBench",0,0,0).name="atelier-"+id;
+  k.mesh(k.root,k.geom("atelier",()=>fitted(model,fixed[id])),"qcBench",0,0,0).name="atelier-"+id;
   return k.finish(id);
 }
 
