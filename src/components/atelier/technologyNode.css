@@ -1,0 +1,139 @@
+/* TECH.4 · Transparent studio portraits on an enamel frame. The camera owns
+   the hit boxes. All relief and selection rings are paint, never layout. */
+.aurelia-atlas-portrait:has(> img[data-decoded]) > .atlas-thumbnail { visibility:hidden }
+
+.campus-hud.aurelia-shell .aurelia-technology-workbench .aurelia-atlas-map {
+  & .aurelia-tech-map-node {
+    --rim:#7394ad; --base:#486780; --sky:#b6d2e5; --foam:#e6f3fa;
+    --ink:#28506c; --seal:#466785; --mark:white;
+    &[data-state=ready] {
+      --rim:#ed9a16; --base:#aa5714; --sky:#ffc34f; --foam:#ffedab;
+      --ink:#6d3905; --seal:#ffce35; --mark:#683608;
+    }
+    &[data-state=owned] {
+      --rim:#159e88; --base:#086156; --sky:#5be3be; --foam:#caf7e9;
+      --ink:#005648; --seal:#007d6c;
+    }
+    &[data-state=mastered] {
+      --rim:#9460ce; --base:#603985; --sky:#c598fb; --foam:#efe1ff;
+      --ink:#5b2b84; --seal:#70379e; --mark:#fff0a0;
+    }
+    isolation:isolate; display:grid; grid-template-columns:80px minmax(0,1fr);
+    gap:0; align-content:stretch; align-items:stretch; padding:2px; overflow:visible;
+    background:linear-gradient(175deg,white 38%,#f4fcff);
+    border:2px solid var(--rim); border-radius:20px; color:#123753; opacity:1;
+    box-shadow:inset 0 2px white, inset 0 -3px var(--foam),0 4px var(--base),0 7px 8px #183a5728;
+    font-family:var(--game-type); text-align:left; -webkit-tap-highlight-color:transparent;
+    & > * { pointer-events:none }
+    & .atlas-stage-art {
+      display:grid; place-items:center; position:relative; border-radius:16px;
+      background:
+        linear-gradient(119deg,transparent 11%,#fff5 11% 18%,transparent 18% 21%,#fff4 21% 23%,transparent 23%),
+        radial-gradient(ellipse at 50% 90%,white 0%,var(--foam) 48%,var(--sky) 100%);
+      box-shadow:inset 0 2px 3px #153a521c,inset 0 -1px 0 #30577735;
+    }
+    & .atlas-stage-art::before {
+      content:""; position:absolute; inset:3px; border-radius:inherit;
+      background:radial-gradient(ellipse closest-side,#fff 60%,transparent 100%) 91% 13%/6px 6px no-repeat,
+        radial-gradient(ellipse closest-side,#fffb 60%,transparent 100%) 84% 23%/4px 4px no-repeat;
+    }
+    & .aurelia-atlas-portrait {
+      position:absolute; inset:auto; width:80px; height:80px;
+      background:none; border:none; border-radius:0; box-shadow:none; filter:none;
+    }
+    & .aurelia-atlas-portrait::after { display:none }
+    & .atlas-seal, & .atlas-level, & .atlas-order, & .atlas-target {
+      display:grid; place-items:center; position:absolute; z-index:1;
+      width:26px; height:26px; border-radius:50%; background:#105984; color:white;
+      border:2px solid #fff; box-shadow:0 2px 3px #0e33484d,inset 0 -2px #12355026;
+      font:1000 14px/1 var(--game-type); font-variant-numeric:tabular-nums;
+      & svg { width:73%; height:73%; stroke-width:3 }
+    }
+    & .atlas-order { top:-4px; left:0 }
+    & .atlas-target { top:-4px; right:0; background:#a12c7c }
+    & .atlas-level {
+      bottom:0; left:0; width:26px; height:19px;
+      font-size:11px; border-radius:8px; background:#133b5c;
+    }
+    & .atlas-seal { bottom:-1px; right:-1px; color:var(--mark); background:var(--seal) }
+    &[data-state=blocked] .atlas-seal { border-radius:9px }
+    &[data-state=ready] .atlas-seal svg { fill:currentColor; stroke-width:2 }
+    &[data-state=owned] .atlas-seal svg { stroke-width:4 }
+    &[data-state=mastered] .atlas-seal svg { fill:currentColor; stroke-width:2 }
+    & .aurelia-atlas-node-copy {
+      min-width:0; display:grid; align-content:center; justify-items:start; gap:4px;
+      padding:0 3px 0 7px; color:#103654;
+    }
+    & .aurelia-atlas-node-copy small {
+      font:900 11px/1.1 var(--game-type); color:var(--ink);
+    }
+    & .aurelia-atlas-node-copy strong {
+      display:block; max-width:100%; overflow-wrap:anywhere; hyphens:manual;
+      text-wrap:balance; color:inherit; font:1000 14px/1.055 var(--game-type);
+    }
+    & .aurelia-atlas-node-copy span {
+      display:inline-flex; align-items:center; white-space:nowrap; padding:3px 8px;
+      font:950 12px/1.08 var(--game-type); border-radius:9px;
+      background:var(--foam); color:var(--ink);
+    }
+    & .aurelia-atlas-node-copy .atlas-node-price {
+      display:none; padding-inline:5px; gap:2px;
+      & svg { margin-left:3px; stroke-width:2.6 }
+    }
+    /* Leave names, state symbols and prices legible outside the chosen path. */
+    &[data-related=false]:not([data-goal=true],:focus-visible,[aria-pressed=true],[data-celebration]) {
+      --rim:#a3bcca; --base:#92abba; --sky:#d7e5ef;
+      & .aurelia-atlas-portrait { opacity:.74 }
+    }
+    &[aria-pressed=true], &:focus-visible {
+      z-index:3; outline:3px solid #095b89; outline-offset:3px;
+      box-shadow:0 0 0 4px white,0 5px var(--base),0 9px 13px #13476f55;
+    }
+    &[data-goal=true]:not([aria-pressed=true]) { border-color:#a12c7c }
+    &:focus-visible { outline:4px solid #052c48 }
+  }
+  &[data-compact=true] .aurelia-tech-map-node {
+    grid-template-columns:minmax(0,1fr); grid-template-rows:66px minmax(0,1fr);
+    text-align:center;
+    & .atlas-stage-art { border-radius:16px 16px 9px 9px }
+    & .aurelia-atlas-portrait { width:70px; height:70px; top:-3px }
+    & .atlas-seal { right:3px; bottom:3px }
+    & .atlas-level { left:3px; bottom:3px }
+    & .aurelia-atlas-node-copy {
+      padding:1px 1px 2px; align-items:center; align-content:stretch;
+      justify-items:center; grid-template-rows:minmax(0,1fr) 19px; gap:0;
+    }
+    & .aurelia-atlas-node-copy small { display:none }
+    & .aurelia-atlas-node-copy strong { font-size:14.5px }
+    & .aurelia-atlas-node-copy span { padding-block:2px }
+  }
+  & .aurelia-tech-map-scroll[data-zoom-level=detail] .aurelia-tech-map-node:is([data-state=ready],[data-state=blocked]) {
+    & .atlas-state { display:none }
+    & .aurelia-atlas-node-copy .atlas-node-price { display:inline-flex }
+  }
+  & .aurelia-tech-map-scroll[data-zoom-level=overview] .aurelia-tech-map-node {
+    display:grid; grid-template-columns:1fr; grid-template-rows:1fr;
+    border-radius:24px; border-width:4px; padding:2px;
+    & .atlas-stage-art { border-radius:18px }
+    & .aurelia-atlas-node-copy, & .atlas-level { display:none }
+    & .aurelia-atlas-portrait { inset:auto; width:92px; height:92px }
+    & .atlas-order, & .atlas-target, & .atlas-seal {
+      width:46px; height:46px; border-width:4px; font-size:28px;
+    }
+    & .atlas-seal { right:-2px; bottom:-2px }
+    & .atlas-target { width:49px; height:49px }
+    &[data-goal=true] { border-color:#a12c7c; box-shadow:0 0 0 6px #ffc1e6 }
+    &[aria-pressed=true], &:focus-visible { outline-width:6px; outline-offset:2px }
+  }
+  /* Horizontal cards are only 94px high. Leave a gap between the goal
+     and state even at fractional zoom. */
+  &[data-compact=false] .aurelia-tech-map-scroll[data-zoom-level=overview] .atlas-target {
+    width:41px; height:41px;
+  }
+  &[data-compact=true] .aurelia-tech-map-scroll[data-zoom-level=overview] .aurelia-atlas-portrait {
+    width:116px; height:116px;
+  }
+}
+@media (forced-colors:active) {
+  .aurelia-atlas-map .aurelia-tech-map-node .atlas-seal svg { fill:none; stroke:ButtonText }
+}

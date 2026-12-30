@@ -59,7 +59,7 @@ import { AtelierBuildCatalog, RoomThumbnail } from "./atelier/AtelierBuildCatalo
 import { CorridorPlanner,connectionChanges } from "./atelier/CorridorPlanner";
 import { ParcelDossier } from "./atelier/ParcelDossier";
 import { RoomDoorEditor } from "./atelier/RoomDoorEditor";
-import { Flag, LockKeyhole, Check, Award, Gift, FlaskConical, Wallet, Music2, Volume2, Waves, Radio, Settings, ArrowLeft, LocateFixed, Hourglass, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Info, Maximize2, Minus, Move, Plus, ScrollText, Sparkles, Trash2, TrendingUp, Users, X, Zap } from "lucide-react";
+import { Flag, LockKeyhole, Check, Gift, Wallet, Music2, Volume2, Waves, Radio, Settings, ArrowLeft, LocateFixed, Hourglass, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Info, Maximize2, Minus, Move, Plus, ScrollText, Sparkles, Trash2, TrendingUp, Users, X, Zap } from "lucide-react";
 import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, soundWarning, soundBuild, soundInstall, soundTransfer, soundPartnership, soundPrototype, soundLaunch, soundDecision, soundMilestone, readAudioSettings, setAudioSettings, setCampusAmbience, setCampusMusicActive, releaseCampusAudio, type AudioSettings } from "@/tycoon/audio";
 import { roomActivity } from "@/tycoon/engine/activity";
 import { roomMetrics } from "@/tycoon/engine/roomMetrics";
@@ -190,7 +190,6 @@ import {
   knowledgeGap,
   waitingProgram,
   yearOf,
-  type Branch,
   type Difficulty,
   type Focus,
   type Game,
@@ -239,6 +238,7 @@ import "./researchMap.css";
 import "./atelier/studyJourney.css";
 import "./atelier/technologyJourney.css";
 import "./atelier/technologyZoom.css";
+import "./atelier/technologyNode.css";
 import "./atelier/researchLabs.css";
 import {DecisionQueue, StudyDecision, StudyRoute} from "./atelier/ResearchDecisions";
 import "./atelier/researchDecisions.css";
@@ -260,8 +260,8 @@ import { researchStrategy } from "@/tycoon/engine/researchStrategy";
 import { technologyAtlasFacts } from "@/tycoon/engine/technologyAtlasFacts";
 import { technologyOverview, technologyAtlasLayout } from "@/tycoon/engine/technologyOverview";
 import { technologyCelebration,type TechnologyCelebration } from "@/tycoon/engine/technologyCelebration";
-import { TECHNOLOGY_PORTRAITS, technologySamples } from "@/tycoon/art/technologyPortraits";
-import { technologyThumbnail } from "./atelier/technologyThumbs";
+import { technologySamples } from "@/tycoon/art/technologyPortraits";
+import { TechnologyNode, TechnologyPortrait } from "./atelier/TechnologyNode";
 import { useTechnologyCamera } from "./atelier/useTechnologyCamera";
 import { useStudyPortrait,type StudyArt } from "./atelier/useStudyPortrait";
 import { technologyDossier,type TechnologyUnlock } from "@/tycoon/engine/technologyDossier";
@@ -3289,17 +3289,6 @@ function StudyPage({ game, program, apply,postpone,openTech,onRoom }: { postpone
   );
 }
 
-function TechnologyPortrait({id,branch,enabled=true}:{id:TechId;branch:Branch;enabled?:boolean}){
- const load=useCallback((art:StudyArt,signal:AbortSignal)=>art.technologyPortrait(id,signal),[id]);
- const {host,src,state,fail}=useStudyPortrait(load,enabled);
- const {props}=TECHNOLOGY_PORTRAITS[id];
- const level=props.length===1?props[0].level??1:1;
- return <span ref={host} className="aurelia-atlas-portrait" data-portrait={id} data-portrait-state={state} data-branch={branch}
-   data-models={props.map(p=>p.id).join(" ")} data-upgrade={level>1?level:undefined} aria-hidden="true">
-   <span className="atlas-thumbnail" style={technologyThumbnail(id)}/>
-   {src&&<img src={src} alt="" width={192} height={192} draggable={false} onError={fail}/>}
- </span>;
-}
 function bindAtlasControls(group: HTMLDivElement | null) {
   if (!group) return;
   const cleanups = Array.from(group.querySelectorAll("button"), bindNavigationTap);
@@ -3353,7 +3342,7 @@ function TechnologyMap({overview,selected,onSelect,onClear,route,celebration}:{o
  for(const node of layout.nodes)if(pathIds.has(node.id))for(const id of node.need)related.add(id);
  const highlighted=(from:TechId,to:TechId)=>pathIds.has(to)||from===selected||to===selected;
  const revealed=new Set(celebration?.newReady??[]);
- const labels:Record<string,string>={ready:"Disponibile",blocked:"Bloccata",owned:"Sbloccata",mastered:"Approfondita"};
+ const choose=(id:TechId)=>{setMapBranch("all");onSelect(id);};
  useLayoutEffect(()=>{if(selected||celebration)setMapBranch("all");},[selected,celebration]);
  return <section className="aurelia-technology-map aurelia-atlas-map" data-compact={compact} data-testid="technology-map" aria-label="Albero tecnologico">
    <div className="aurelia-technology-map-body">
@@ -3361,7 +3350,7 @@ function TechnologyMap({overview,selected,onSelect,onClear,route,celebration}:{o
      <button type="button" className="atlas-ready" aria-label={available.length?"Prossima tecnologia disponibile":"Mostra primo requisito"} data-testid="atlas-ready" onClick={()=>{
        const next=available.length?available[(available.findIndex(r=>r.tech.id===selected)+1)%available.length]:overview.rows.find(r=>r.state==="blocked"&&!r.missing.length);
        if(next){setMapBranch("all");onSelect(next.tech.id);camera.navigate(next.tech.id);}
-     }} disabled={!available.length&&!overview.blocked}><Zap size={16} fill="currentColor"/>{available.length?"Pronte "+available.length:overview.blocked?"Requisiti":"Fatto"}</button>
+     }} disabled={!available.length&&!overview.blocked}><Zap size={16} fill="currentColor"/>{available.length?<><span>Pronte</span>{available.length}</>:overview.blocked?"Requisiti":"Fatto"}</button>
      <MapChoices<TechnologyArea|"all"> kind="tech" label="Evidenzia ramo nell’albero" title="Rami dell’albero" current={mapBranch}
        items={(["all",...TECHNOLOGY_AREAS] as const).map(id=>{
          const entries=layout.nodes.filter(n=>id==="all"||n.area===id);
@@ -3385,31 +3374,11 @@ function TechnologyMap({overview,selected,onSelect,onClear,route,celebration}:{o
           </div>;
         })}
         <svg width={layout.width} height={layout.height} className="aurelia-tech-map-edges" aria-hidden="true"><defs><marker id="aurelia-tech-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L6 3 L0 6 Z" fill="context-stroke"/></marker></defs>{layout.edges.map(edge=><path key={edge.from+"-"+edge.to} data-edge={edge.from+"-"+edge.to} data-cross={edge.crossBranch} data-reveal={!!celebration&&edge.from===celebration.id&&revealed.has(edge.to)} data-highlight={highlighted(edge.from,edge.to)} data-dim={selected!==null&&!highlighted(edge.from,edge.to)} d={edge.path} markerEnd="url(#aurelia-tech-arrow)"/>)}</svg>
-        {layout.nodes.map(node=>{
-          const row=rowById.get(node.id)!, tech=row.tech;
-          const acquired=row.state==="owned"||row.state==="mastered";
-          const Status=row.state==="ready"?Zap:row.state==="blocked"?LockKeyhole:row.state==="mastered"?Award:Check;
-          const goal=route?.target===node.id;
-          return <button type="button" className="aurelia-tech-map-node" key={node.id}
-            style={{left:node.x,top:node.y,width:node.width,height:node.height}}
-            data-testid={"tech-node-"+node.id} data-state={row.state} data-goal={goal}
-            data-celebration={node.id===celebration?.id?celebration.kind:revealed.has(node.id)?"revealed":undefined}
-            data-related={(selected===null||related.has(node.id))&&(mapBranch==="all"||node.area===mapBranch||node.id===selected)}
-            aria-pressed={selected===node.id} onClick={()=>{setMapBranch("all");onSelect(node.id);}}>
-            <TechnologyPortrait id={node.id} branch={node.branch} enabled={camera.fullArt}/>
-            <div className="aurelia-atlas-node-copy">
-              <small>{node.area}</small><strong>{tech.name}</strong>
-              <span className="atlas-state"><Status aria-hidden="true" size={12}/>{labels[row.state]}</span>
-              {!acquired&&<span className="atlas-node-price">
-                <Status size={12} aria-hidden="true"/>{euro(tech.cash)}
-                {!!tech.sci&&<><FlaskConical aria-label="Conoscenza" size={12}/>{tech.sci}</>}
-              </span>}
-            </div>
-            {goal&&<b className="atlas-target" aria-label="Obiettivo"><Flag aria-hidden="true" fill="currentColor"/></b>}
-            {positions.has(node.id)&&<b className="atlas-order" aria-label={"Passaggio "+positions.get(node.id)}>{positions.get(node.id)}</b>}
-            {node.id===celebration?.id&&<span className="aurelia-atlas-sparks" aria-hidden="true">{Array.from({length:8},(_,i)=><i key={i} style={{transform:"rotate("+(i*45)+"deg)"}}/>)}</span>}
-          </button>;
-        })}
+        {layout.nodes.map(node=><TechnologyNode key={node.id} node={node} row={rowById.get(node.id)!}
+          selected={selected===node.id} goal={route?.target===node.id} step={positions.get(node.id)}
+          celebration={node.id===celebration?.id?celebration.kind:revealed.has(node.id)?"revealed":undefined}
+          related={(selected===null||related.has(node.id))&&(mapBranch==="all"||node.area===mapBranch||node.id===selected)}
+          fullArt={camera.fullArt} onSelect={choose}/>)}
       </div></div>
     </div>
     <div className="atlas-compass">

@@ -107,7 +107,9 @@ async function renderPreview(id:string,{room,portrait,program,staff,gear}:Previe
  const illustrated=!!(portrait||program||staff);
  const scene=new THREE.Scene();
  const studio=!!(gear||portrait);
- scene.background=new THREE.Color(illustrated?"#19363A":room?"#E6EDE3":"#E3F2EF");
+ // Atlas portraits sit directly on the enamel card. Keep the same light rig,
+ // camera, pedestal and cache key as the corresponding upgrade preview.
+ if(!id.startsWith("tech-portrait:"))scene.background=new THREE.Color(illustrated?"#19363A":room?"#E6EDE3":"#E3F2EF");
  const floor=studio?previewPedestal(illustrated):new THREE.Mesh(
   new THREE.BoxGeometry(room?room.w*2.4+.46:3.3,.11,room?room.h*2.4+.46:2.45),
   new THREE.MeshStandardMaterial({color:illustrated?"#526D65":"#EDE5D2",roughness:.88}));
@@ -123,7 +125,7 @@ async function renderPreview(id:string,{room,portrait,program,staff,gear}:Previe
   if(!asset)return;
   if(!activeRenderer){
    try{
-    activeRenderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true,powerPreference:"low-power"});
+    activeRenderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true,powerPreference:"low-power"});
    }catch{retryAfter=performance.now()+5000;return;}
    activeRenderer.outputColorSpace=THREE.SRGBColorSpace;
    activeRenderer.toneMapping=THREE.ACESFilmicToneMapping;

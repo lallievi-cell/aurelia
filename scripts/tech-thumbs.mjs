@@ -63,12 +63,10 @@ try {
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(image, x, y, size, size);
       const pixels = ctx.getImageData(x, y, size, size).data;
-      // Extend the dark studio background into the gutters, outside the CSS crop.
-      ctx.fillStyle = "rgb(" + pixels.slice(0, 3).join(",") + ")";
-      ctx.fillRect(x - gutter, y - gutter, stride, gutter);
-      ctx.fillRect(x - gutter, y + size, stride, gutter);
-      ctx.fillRect(x - gutter, y, gutter, size);
-      ctx.fillRect(x + size, y, gutter, size);
+      // Leave transparent gutters so fractional zoom cannot introduce dark
+      // seams. Check live renders as well as the decoded sheet below.
+      if (pixels[3] !== 0 || !pixels.some((v, n) => n % 4 === 3 && v > 200))
+        throw Error("Missing transparent background or model for " + id);
       tiles.push({ id, x, y, pixels });
     }
     const data = existing ?? canvas.toDataURL("image/webp", .9);
@@ -80,6 +78,7 @@ try {
     let worst = 0;
     for (const { id, x, y, pixels } of tiles) {
       const baked = ctx.getImageData(x, y, size, size).data;
+      if (baked[3] !== 0) throw Error("Opaque portrait tile " + id);
       let error = 0;
       for (let n = 0; n < pixels.length; n++) error += Math.abs(pixels[n] - baked[n]);
       const mae = error / (size * size * 3);

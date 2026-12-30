@@ -1,0 +1,146 @@
+{
+  "normale": {
+    "scale": 1,
+    "x": -11,
+    "y": 217,
+    "scroll": [
+      11,
+      11
+    ],
+    "viewport": [
+      390,
+      476
+    ],
+    "size": [
+      1526,
+      1650
+    ],
+    "centerError": [
+      557,
+      576
+    ],
+    "selected": null,
+    "inFrame": false,
+    "total": 51,
+    "visible": 6,
+    "decoded": 6,
+    "distinct": 6
+  },
+  "gesture": {
+    "drag": 48,
+    "scale": 1.533333354664974,
+    "drift": 0.5206646355734215,
+    "resumed": 54,
+    "selected": null,
+    "squeeze": 0.5238095504740744,
+    "afterSqueeze": 54
+  },
+  "lontano": {
+    "scale": 0.5,
+    "x": 0,
+    "y": -53,
+    "scroll": [
+      0,
+      281
+    ],
+    "viewport": [
+      390,
+      476
+    ],
+    "size": [
+      1526,
+      1650
+    ],
+    "centerError": [
+      186.5,
+      -106.5
+    ],
+    "selected": null,
+    "inFrame": false,
+    "total": 51,
+    "visible": 16,
+    "decoded": 16,
+    "distinct": 16
+  },
+  "tutto": {
+    "scale": 0.2503276539973788,
+    "x": 4,
+    "y": 259.484375,
+    "scroll": [
+      0,
+      0
+    ],
+    "viewport": [
+      390,
+      476
+    ],
+    "size": [
+      1526,
+      1650
+    ],
+    "centerError": [
+      0,
+      0.00469970703125
+    ],
+    "selected": null,
+    "inFrame": false,
+    "total": 51,
+    "visible": 51,
+    "decoded": 51,
+    "distinct": 51
+  },
+  "selezione": {
+    "scale": 0.21696970128450607,
+    "x": 29.453125,
+    "y": 232,
+    "scroll": [
+      0,
+      0
+    ],
+    "viewport": [
+      390,
+      366
+    ],
+    "size": [
+      1526,
+      1650
+    ],
+    "centerError": [
+      0.001007080078125,
+      0
+    ],
+    "selected": "tech-node-reattore50",
+    "inFrame": true,
+    "total": 51,
+    "visible": 51,
+    "decoded": 51,
+    "distinct": 51
+  },
+  "orizzontale": {
+    "scale": 0.14034369885433715,
+    "x": 86,
+    "y": 189.328125,
+    "scroll": [
+      0,
+      0
+    ],
+    "viewport": [
+      694,
+      161.78125
+    ],
+    "size": [
+      4888,
+      738
+    ],
+    "centerError": [
+      0,
+      0.0055694580078125
+    ],
+    "selected": "tech-node-reattore50",
+    "inFrame": true,
+    "total": 51,
+    "visible": 51,
+    "decoded": 51,
+    "distinct": 51
+  }
+}

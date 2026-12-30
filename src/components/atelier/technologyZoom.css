@@ -16,23 +16,6 @@
     display:block; height:100%; border-radius:inherit;
     background:linear-gradient(#23caaa,#008a73); box-shadow:inset 0 -.13em #09685a61;
   }
-  & .atlas-target {
-    position:absolute; top:3px; right:3px;
-    display:grid; place-items:center; width:24px; height:24px;
-    background:#803685; color:#fff; border:2px solid white; border-radius:50%;
-    box-shadow:0 2px 3px #340d3c59; pointer-events:none;
-  }
-  & .atlas-target svg { width:63%; height:63%; stroke-width:2.4 }
-  & .aurelia-tech-map-node[data-goal=true] { border-color:#963b93; opacity:1 }
-  & .aurelia-tech-map-node .aurelia-atlas-node-copy {
-    & .atlas-node-price { display:none }
-    & .atlas-state {
-      display:inline-flex; align-items:center; gap:3px; white-space:nowrap; font-size:12px;
-    }
-    & .atlas-state svg, & .atlas-node-price svg { flex:none; stroke-width:2.8 }
-  }
-  & .aurelia-tech-map-node[data-state=ready] .atlas-state svg { fill:#ffcf20 }
-  & .aurelia-tech-map-node[data-state=owned] .atlas-state svg { stroke-width:3.5 }
   & .aurelia-tech-map-edges>path[data-dim=true] { opacity:.15 }
   & .aurelia-tech-map-edges>path[data-dim=true][data-cross=true] { opacity:.09 }
 
@@ -45,50 +28,10 @@
     & .aurelia-atlas-lane strong::before { height:.7em; width:.7em }
     & .atlas-lane-progress { font-size:1em }
     & .atlas-lane-progress > i { width:2.25em; height:.54em }
-    & .aurelia-tech-map-node {
-      display:grid; place-items:center; place-content:center; grid-template-columns:1fr;
-      padding:2px; gap:0; border-radius:24px; border-width:4px;
-      box-shadow:inset 0 2px white,0 5px var(--edge);
-      &[aria-pressed=true] { outline-width:6px; outline-offset:1px }
-      & .aurelia-atlas-portrait { width:112px; height:112px; border-radius:21px; border-width:2px }
-      & .aurelia-atlas-node-copy { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
-      & .aurelia-atlas-portrait::after { display:none }
-      & .atlas-order { width:40px; height:40px; font-size:24px }
-      & .atlas-target { width:51px; height:51px; top:-5px; right:0; border-width:4px }
-      &[data-goal=true] { box-shadow:0 0 0 8px #f7c5ff,0 7px 12px #78297b77 }
-    }
     & .aurelia-tech-map-edges>path { stroke-width:6px }
     & .aurelia-tech-map-edges>path[data-highlight=true] { stroke-width:9px }
   }
-  &[data-compact=false] .aurelia-tech-map-scroll[data-zoom-level=overview] {
-    & .aurelia-tech-map-node .aurelia-atlas-portrait { width:80px; height:80px; border-radius:16px }
-  }
-  & .aurelia-tech-map-scroll[data-zoom-level=route] {
-    & .aurelia-tech-map-node .aurelia-atlas-node-copy strong {
-      font-size:14px; line-height:1.04; overflow-wrap:anywhere;
-    }
-    & .aurelia-tech-map-edges>path[data-highlight=true] { stroke-width:5px }
-    & .aurelia-tech-map-node[data-related=false] { opacity:.65 }
-  }
-  &[data-compact=true] .aurelia-tech-map-scroll[data-zoom-level=route] .aurelia-tech-map-node {
-    & .aurelia-atlas-portrait { width:61px; height:61px }
-    & .aurelia-atlas-node-copy { width:100% }
-  }
-  & .aurelia-tech-map-scroll[data-zoom-level=detail] {
-    & .aurelia-tech-map-node:is([data-state=ready],[data-state=blocked]) {
-      & .atlas-state { position:absolute; clip-path:inset(50%); height:1px; width:1px; padding:0; overflow:hidden }
-      & .atlas-node-price {
-        display:inline-flex; align-items:center; justify-self:center; gap:3px; white-space:nowrap;
-        padding:3px 5px; font-size:11.5px; color:#164b66; background:#fff;
-      }
-      & .atlas-node-price svg:last-child:not(:first-child) { margin-left:3px; color:#086b8a }
-      &[data-state=ready] .atlas-node-price { color:#673d06; background:#fff8d8 }
-    }
-  }
-  &[data-compact=false] .aurelia-tech-map-scroll[data-zoom-level=detail] .aurelia-tech-map-node .atlas-node-price {
-    justify-self:start;
-  }
-  &[data-compact=false] .aurelia-tech-map-node .aurelia-atlas-node-copy strong { overflow-wrap:anywhere }
+  & .aurelia-tech-map-scroll[data-zoom-level=route] .aurelia-tech-map-edges>path[data-highlight=true] { stroke-width:5px }
 }
 
 /* Reserve the larger note in both views. The height of the camera stays
@@ -143,7 +86,6 @@
     & .aurelia-atlas-switch button { padding-inline:5px }
     & .aurelia-atlas-tools, & .atlas-compass { gap:3px }
     & .aurelia-atlas-tools .atlas-ready { padding-inline:5px }
-    & .aurelia-tech-map-branches:has(+ .map-choices-open) { mask-image:linear-gradient(to right,#000 calc(100% - 15px),transparent) }
     & .aurelia-atlas-selection .atlas-choice .atlas-choice-name { font-size:13px; flex-basis:10px }
     & .aurelia-atlas-selection .atlas-choice .aurelia-route-start { flex:.95 }
     & .aurelia-atlas-selection .atlas-choice .atlas-selection-notes { flex:2.2 }

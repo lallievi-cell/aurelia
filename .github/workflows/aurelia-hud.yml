@@ -10,6 +10,7 @@ on:
       - 'src/tycoon/art/technologyPortraits.ts'
       - 'scripts/tech-atlas.mjs'
       - 'scripts/tech-zoom.mjs'
+      - 'scripts/tech-nodes.mjs'
       - 'src/tycoon/engine/technologyAtlasFacts.ts'
       - 'scripts/tech-thumbs.mjs'
       - 'src/components/atelier/**'
@@ -64,6 +65,7 @@ jobs:
           if [ "${{ matrix.shard }}" = 0 ]; then
           node scripts/tech-atlas.mjs test-results/aurelia-hud/tech
           node scripts/tech-zoom.mjs test-results/aurelia-hud/tech-zoom 390
+          node scripts/tech-nodes.mjs test-results/aurelia-hud/tech-nodes 320
           node scripts/tech-thumbs.mjs
           fi
           node scripts/aurelia-hud.test.mjs --shard=${{ matrix.shard }}

@@ -1,0 +1,42 @@
+{
+  "width": 667,
+  "height": 375,
+  "counts": {
+    "ready": 8,
+    "blocked": 40,
+    "owned": 2,
+    "mastered": 1
+  },
+  "metrics": {
+    "route": {
+      "contrast": {
+        "symbols": 5.0602553742267915,
+        "labels": 7.42043134287572
+      },
+      "nodes": 51,
+      "icons": 4,
+      "goal": "tech-node-scaleup",
+      "issues": []
+    },
+    "detail": {
+      "contrast": {
+        "symbols": 5.0602553742267915,
+        "labels": 7.42043134287572
+      },
+      "nodes": 51,
+      "icons": 4,
+      "goal": "tech-node-scaleup",
+      "issues": []
+    },
+    "overview": {
+      "contrast": {
+        "symbols": 5.0602553742267915
+      },
+      "nodes": 51,
+      "icons": 4,
+      "goal": "tech-node-scaleup",
+      "issues": []
+    }
+  },
+  "errors": []
+}

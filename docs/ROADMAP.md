@@ -2,7 +2,7 @@
 
 ## Priorità grafica · albero delle tecnologie
 
-[TECH.1–8](ROADMAP_TECH.md) precede G3. [Prima consegna congiunta](implementation/TECH.1-2.md) per controlli, miniature e nuova disposizione dei rami. [TECH.3](implementation/TECH.3.md) distingue il costo del percorso da quello del nodo con tre distanze di lettura. Seguono i nodi di TECH.4. Gameplay in pausa dopo UX8.2, con UX8.3 come prossima tappa gestionale.
+[TECH.1–8](ROADMAP_TECH.md) precede G3. [Prima consegna congiunta](implementation/TECH.1-2.md) per controlli, miniature e nuova disposizione dei rami. [TECH.3](implementation/TECH.3.md) distingue il costo del percorso da quello del nodo con tre distanze di lettura. [TECH.4](implementation/TECH.4.md) introduce cornici e simboli di stato per le 51 tecnologie. Seguono i percorsi e la minimappa di TECH.5. Gameplay in pausa dopo UX8.2, con UX8.3 come prossima tappa gestionale.
 
 ## Percorso gestionale · UX8 prima di M5b.2 · 30 dicembre 2026
 
