@@ -1,0 +1,185 @@
+import * as T from "three";
+import {bend} from "./seatPerformance.ts";
+import {poseStaffRig,type StaffRig} from "./staffRig.ts";
+import {staffWorkMotion} from "./staffWorkMotion.ts";
+
+const V=T.Vector3,Q=T.Quaternion;
+const stations={
+  scrivania:{x:.026,z:.94,workZ:.331},
+  bilancia:{x:-.118,z:.89,workZ:.755},
+  cappa:{x:0,z:.99,workZ:.816},
+};
+type Kind=keyof typeof stations;
+type Contact={
+  id:Kind;weight:number;left:T.Vector3;right:T.Vector3;lean:number;pitch:number;yaw:number;lift:number;
+};
+const supported=(id:string):id is Kind=>Object.hasOwn(stations,id);
+
+/** Reserve an accessible standing point before sliding up to the controls. */
+export function workContactApproach(id:string,machine:T.Object3D){
+  if(!supported(id))return null;
+  const {x,z}=stations[id];
+  return machine.localToWorld(new V(x,0,z));
+}
+
+const point=new V(),aim=new V(),axis=new V(),pole=new V(),temp=new V();
+const delta=new Q(),weighted=new Q(),matrix=new T.Matrix4();
+const down=new V(0,-1,0);
+const samples=new WeakMap<StaffRig,Contact>();
+const propScales=new WeakMap<T.Object3D,T.Vector3>();
+const nod=new T.Euler();
+
+// The keyboard, two balance displays and the bar under the sash are in
+// equipment space. Transform once into the operator's forward (+Z) frame.
+// Never infer the sash position from time: the equipment clock can stop.
+function sample(rig:StaffRig,id:Kind,machine:T.Object3D,t:number,weight:number){
+  let c=samples.get(rig);
+  if(!c){
+    c={id,weight,left:new V(),right:new V(),lean:0,pitch:0,yaw:0,lift:0};
+    samples.set(rig,c);
+  }
+  c.id=id;c.weight=weight;
+  const {x,workZ}=stations[id];
+  const phase=t+rig.seed*4;
+  const breath=Math.sin(phase*2.35);
+  const target=(p:T.Vector3,u:number,h:number,v:number)=>p.set(x-u,h,workZ-v).multiply(machine.scale);
+  if(id==="scrivania"){
+    // Alternating taps, then a short look up to read the monitor.
+    const look=T.MathUtils.smoothstep(Math.sin(phase*1.76),.2,.92);
+    const tap=Math.sin(phase*12)*(1-look);
+    target(c.left,-.027+.026*Math.sin(phase*3.1),.864+.02*tap,.064+.015*breath);
+    target(c.right,.218+.024*Math.sin(phase*3.7),.864-.02*tap,.058-.013*breath);
+    c.lean=.14-.074*look;c.pitch=.39-.216*look;c.yaw=-.14+.047*breath;c.lift=0;
+  }else if(id==="bilancia"){
+    // Rest the left hand on the bezel. The other taps the second display,
+    // well clear of the vertical probe behind it, including on the upgrade.
+    const press=.5+.5*Math.sin(phase*4.12);
+    target(c.left,-.298,.768,.421);
+    target(c.right,.156+.022*breath,.812+.022*press,.445-.031*press);
+    c.lean=.228+.026*press;c.pitch=.56+.07*breath;c.yaw=.23-.52*press;c.lift=0;
+  }else{
+    const y=1.239+(machine.getObjectByName("starter-sash")?.position.y??0);
+    const raised=T.MathUtils.smoothstep(y,.98,1.239);
+    target(c.left,-.172,y-.014,.55);
+    target(c.right,.172,y-.014,.55);
+    c.lean=.12+.05*raised;c.pitch=.44-.37*raised;c.yaw=.036*breath;c.lift=raised;
+  }
+  return c;
+}
+
+function grip(frame:T.Object3D,a:T.Object3D,b:T.Object3D,h:T.Object3D,finger:T.Vector3|null,side:number,c:Contact){
+  const pitch=c.id==="cappa"?.14+.94*c.lift:c.id==="bilancia"?-.18:-.37;
+  axis.set(-side*(c.id==="scrivania"?.42:.1),pitch,1).normalize();
+  aim.copy(side>0?c.left:c.right).divide(frame.scale)
+    .addScaledVector(axis,-(finger?.length()??.048)).applyMatrix4(frame.matrixWorld);
+  if(c.id==="scrivania")pole.set(side,-.061,.012);
+  else pole.set(side*.68,-1,-.38);
+  pole.transformDirection(frame.matrixWorld);
+  bend(a,b,h,aim,pole,c.weight);
+  // Keep the palm aligned with the keys or the transverse handle, regardless
+  // of elbow flexion and jacket width. Do not scale or extend either arm bone.
+  axis.transformDirection(frame.matrixWorld).transformDirection(matrix.copy(b.matrixWorld).invert());
+  temp.copy(finger??down).normalize().applyQuaternion(h.quaternion);
+  delta.setFromUnitVectors(temp,axis);
+  h.quaternion.premultiply(weighted.identity().slerp(delta,c.weight));
+}
+
+function procedural(rig:StaffRig,c:Contact){
+  const seat=c.id==="scrivania",w=c.weight,lean=c.lean*w;
+  const hip=seat?.408:.454;
+  const fall=(.46-hip)*w;
+  // Lean around the hips; rotating the entire rig around its origin would
+  // move both soles. The seated feet stay under the desk, ahead of the chair.
+  rig.body.rotation.x=lean;
+  rig.body.position.set(0,.46*(1-Math.cos(lean))-fall,-.46*Math.sin(lean));
+  const angle=Math.acos(1-fall/.19);
+  for(const leg of rig.legs){
+    leg.pivot.rotation.x=-lean-angle;
+    leg.joint.rotation.x=angle;
+    leg.end.rotation.x=0;
+  }
+  rig.head.rotation.set((c.pitch-c.lean)*w,c.yaw*w,0);
+  for(const arm of rig.arms){
+    arm.pivot.position.z=.044*c.lift*w;
+    // StaffBatch copies transforms even when the source mesh is invisible.
+    for(const node of arm.end.children)if(!node.name.startsWith("staff-hand-")){
+      let size=propScales.get(node);
+      if(!size){size=node.scale.clone();propScales.set(node,size);}
+      node.userData.restoreAfterContact=size;
+      node.scale.setScalar(.0001);
+    }
+  }
+  rig.root.updateWorldMatrix(true,true);
+  for(const arm of rig.arms)grip(rig.root,arm.pivot,arm.joint,arm.end,null,Math.sign(arm.pivot.position.x),c);
+}
+
+/** Apply only after the presentation layer has verified occupancy and activity.
+ * Refuse a blocked working face rather than moving through a wall or bench. */
+export function poseWorkContact(rig:StaffRig,group:T.Group,currentPos:T.Vector3,machine:T.Object3D,id:string,time:number,reduced:boolean,strength=1){
+  if(!supported(id)||!(strength>0))return false;
+  const {x,z,workZ}=stations[id];
+  machine.localToWorld(point.set(x,0,z));
+  if(point.distanceTo(currentPos)>.095)return false;
+  const weight=T.MathUtils.clamp(strength,0,1);
+  const t=reduced||!Number.isFinite(time)?0:time;
+  group.position.copy(currentPos).lerp(machine.localToWorld(point.set(x,0,workZ)),weight);
+  const yaw=Math.atan2(machine.matrixWorld.elements[8]!,machine.matrixWorld.elements[10]!)+Math.PI;
+  const turn=yaw-group.rotation.y;
+  group.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*weight;
+  poseStaffRig(rig,"working",t,0);
+  const c=sample(rig,id,machine,t,weight);
+  const data=rig.root.userData;
+  data.workMotion=staffWorkMotion("working",id);
+  data.workContact=c;
+  if(id==="scrivania"){
+    data.seatBlend=weight;data.seatedActivity="study";
+    rig.marker.position.y-=.08*weight;
+  }
+  procedural(rig,c);
+  return true;
+}
+
+/** Post-mixer pose for the skinned actor. Restore each modified joint before
+ * the next mixer sample, even on a paused or reduced-motion redraw. */
+export function workContactPerformance(clone:T.Group,skeleton:T.Skeleton){
+  const bone=(name:string)=>skeleton.getBoneByName(name)!;
+  const hips=bone("Hips"),spine=bone("Spine"),head=bone("Head"),gaze=bone("Gaze");
+  const limbs=["L","R"].map(s=>({
+    sign:s==="L"?1:-1,shoulder:bone("Shoulder"+s),arm:bone("UpperArm"+s),elbow:bone("Forearm"+s),
+    hand:bone("Hand"+s),finger:bone("Fingers"+s),hip:bone("Thigh"+s),knee:bone("Shin"+s),foot:bone("Foot"+s),
+  }));
+  const restore=[hips,spine,head,...limbs.flatMap(j=>[j.shoulder,j.arm,j.elbow,j.hand,j.hip,j.knee,j.foot])]
+    .map(b=>({b,q:new Q()}));
+  const origin=new V(),look=new V();
+  let active=false;
+  function reset(){
+    if(!active)return;
+    for(const {b,q} of restore)b.quaternion.copy(q);
+    hips.position.copy(origin);gaze.position.copy(look);
+    active=false;
+  }
+  function pose(c?:Contact){
+    if(!c)return;
+    for(const {b,q} of restore)q.copy(b.quaternion);
+    origin.copy(hips.position);look.copy(gaze.position);active=true;
+    const w=c.weight,seat=c.id==="scrivania";
+    hips.position.lerp(point.set(0,seat?.404:.448,seat?0:.017).divide(clone.scale),w);
+    hips.quaternion.slerp(weighted.identity(),w);
+    spine.quaternion.slerp(weighted.setFromAxisAngle(axis.set(1,0,0),c.lean),w);
+    head.quaternion.slerp(weighted.setFromEuler(nod.set(c.pitch-c.lean,c.yaw,0,"YXZ")),w);
+    gaze.position.lerp(point.set(.012*c.yaw,-.011*c.pitch,0),w);
+    clone.updateWorldMatrix(true,true);
+    for(const j of limbs){
+      pole.set(.052*j.sign,0,1).transformDirection(clone.matrixWorld);
+      aim.set(j.sign*.085,.086,seat?.174:.014+j.sign*.018).divide(clone.scale).applyMatrix4(clone.matrixWorld);
+      bend(j.hip,j.knee,j.foot,aim,pole,w);
+      if(c.lift){
+        // Roll the clavicle up toward the raised handle before flexing the elbow.
+        j.shoulder.quaternion.premultiply(delta.setFromAxisAngle(axis.set(0,0,1),.66*j.sign*c.lift*w));
+        j.shoulder.updateMatrixWorld(true);
+      }
+      grip(clone,j.arm,j.elbow,j.hand,j.finger.position,j.sign,c);
+    }
+  }
+  return {pose,reset};
+}

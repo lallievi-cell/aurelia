@@ -2,7 +2,7 @@ import {idleSegmentClear,idleRouteLength,type IdleRoute} from "./staffIdleRoutes
 import {STAFF_CLEARANCE,type BoundsXZ,type PointXZ} from "./staffStance.ts";
 import type {RoomType,Role} from "../model";
 export function isCommonIdle(room:RoomType,assignedRoomId:string|null,physicalRoomId:string,pose:string,stationIndex:number|null){
- return stationIndex===null&&(pose==="idle"||pose==="waiting")&&(assignedRoomId===physicalRoomId||assignedRoomId===null&&room==="hq");
+ return stationIndex===null&&(pose==="idle"||pose==="waiting")&&(assignedRoomId===physicalRoomId||assignedRoomId===null&&(room==="hq"||room==="arcade"||room==="lounge"||room==="canteen"||room==="cafe"));
 }
 /** Never send cleanroom-clothed operators to food/drink, or anyone out of their physical room. */
 export function mayVisitRefreshment(room:RoomType,role:Role){

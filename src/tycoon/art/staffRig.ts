@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { gestureCue,poseGesture } from "./staffGestures.ts";
 import type { IdleGesture } from "./staffIdle";
 import type { AmbientActivity } from "./staffIdleActivities";
 import type { SocialGesture } from "./staffSocial";
@@ -17,8 +18,9 @@ import {staffHeadGeometry} from "./staffHead.ts";
 
 export type StaffRigPose="walking"|"blocked"|"idle"|"waiting"|"ready"|"working"|"support"|"resting";
 type Limb={pivot:THREE.Group;joint:THREE.Group;end:THREE.Group};
+type Notes={book:THREE.Group;pencil:THREE.Group};
 type Face={eyes:THREE.Mesh[];brows:THREE.Mesh[];mouth:THREE.Mesh[]};
-export type StaffRig={root:THREE.Group;body:THREE.Group;head:THREE.Group;arms:[Limb,Limb];legs:[Limb,Limb];marker:THREE.Mesh;role:Role;seed:number;face:Face;motionStyle:StaffMotionStyle};
+export type StaffRig={notes?:Notes;root:THREE.Group;body:THREE.Group;head:THREE.Group;arms:[Limb,Limb];legs:[Limb,Limb];marker:THREE.Mesh;role:Role;seed:number;face:Face;motionStyle:StaffMotionStyle};
 const palette:Record<Role,{coat:string;trousers:string;gloves:string;cover:string;accent:string}>={
  operator:{coat:"#CBE0E6",trousers:"#88AAB8",gloves:"#246B96",cover:"#ECEFED",accent:"#2892BD"},
  scientist:{coat:"#F5F2E8",trousers:"#3E5B66",gloves:"#3CA388",cover:"#3A2D29",accent:"#32A88A"},
@@ -173,7 +175,7 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
  const hand=arms[1]!.end;
  root.userData.repairKit=repairKit;
  if(repairKit&&role==="operator"){
-   const kit=new THREE.Group();kit.name="maintenance-kit";hand.add(kit);
+   const kit=new THREE.Group();kit.name="maintenance-kit";arms[0]!.end.add(kit);
    const amber=mat("#EA9B32");
    cube(kit,dark,.034,-.09,.015,.106,.112,.202);
    cube(kit,amber,.034,-.056,.015,.112,.058,.21);
@@ -189,17 +191,43 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
   cube(hand,dark,.016,-.105,.015,.095,.15,.17);
   cube(hand,accent,.016,-.032,.015,.052,.045,.055);
  }
+ // Batch geometry is fixed at spawn. Keep the two writing props in the
+ // same box batch as the uniform details and collapse them off duty.
+ let notes:Notes|undefined;
+ if(!gmp&&role!=="operator"){
+  const book=new THREE.Group(),pencil=new THREE.Group();
+  cube(book,accent,0,-.008,0,.32,.027,.207);
+  cube(book,paper,0,.009,0,.308,.027,.196);
+  cube(pencil,accent,0,.114,0,.022,.218,.022);
+  cube(pencil,dark,0,.007,0,.014,.025,.014);
+  book.scale.setScalar(0);pencil.scale.setScalar(0);body.add(book,pencil);
+  notes={book,pencil};
+ }
  const marker=new THREE.Mesh(new THREE.OctahedronGeometry(.065,0),new THREE.MeshBasicMaterial({color:p.accent,toneMapped:false}));
  marker.position.y=1.28;marker.scale.setScalar(.78);root.add(marker);
- const rig={root,body,head,arms:arms as [Limb,Limb],legs:legs as [Limb,Limb],marker,role,seed,face,motionStyle:DEFAULT_MOTION_STYLE};
+ const rig={notes,root,body,head,arms:arms as [Limb,Limb],legs:legs as [Limb,Limb],marker,role,seed,face,motionStyle:DEFAULT_MOTION_STYLE};
  poseStaffRig(rig,"idle",0,0);
  return rig;
 }
 export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:number,ambient?:{gesture:IdleGesture;strength:number;task?:AmbientActivity|null;social?:SocialGesture|null;work?:WorkMotion|null;gait?:number}){
+ const data=rig.root.userData;
+ if(data.workContact||data.gestureCue){
+  for(const arm of rig.arms){
+   arm.joint.rotation.set(0,0,0);arm.end.rotation.set(0,0,0);
+   for(const child of arm.end.children)if(child.userData.restoreAfterContact){child.scale.copy(child.userData.restoreAfterContact);delete child.userData.restoreAfterContact;}
+  }
+  if(rig.notes){rig.notes.book.scale.setScalar(0);rig.notes.pencil.scale.setScalar(0);}
+  rig.body.position.z=0;
+ }
+ data.workContact=undefined;
  const resting=pose==="resting";
  const walking=pose==="walking",working=pose==="working"||pose==="support",ready=pose==="ready";
  const gait=walking?Math.max(0,Math.min(1,ambient?.gait??1)):0;
  const style=rig.motionStyle;
+ const cue=walking||resting?null:gestureCue(ambient?.task,style.idle);
+ // Prefer the unoccupied arm unless the caller chose the target side.
+ if(cue?.activity==="point"&&ambient?.task?.side===undefined&&rig.role!=="operator")cue.side=-1;
+ data.gestureCue=cue;
  const s=Math.cos(phase)*gait,t=time*3+rig.seed*6.28;
  let lowest=Infinity;
  for(let i=0;i<2;i++){
@@ -220,7 +248,7 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
   const k=ambient.strength,breathe=Math.sin(time*1.9+rig.seed*6.28);
   rig.body.rotation.z=.035*breathe;
   rig.head.rotation.y+=ambient.gesture==="look"?.58*k:0;
-  rig.head.rotation.x+=ambient.gesture==="check"?.28*k:0;
+  rig.head.rotation.x+=!cue&&ambient.gesture==="check"?.28*k:0;
   if(ambient.social&&!resting){
    const {kind,strength:k,phase}=ambient.social;
    const strength=Math.min(1,k*style.idle),hand=rig.arms[0]!;
@@ -288,6 +316,7 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
   // Lean at the neck instead of rotating the grounded leg hierarchy.
   rig.head.rotation.x+=m.lean;
  }
+ if(cue)poseGesture(rig,cue);
  rig.root.userData.workMotion=motion;
  if(resting){rig.head.rotation.x=.06+Math.sin(time*1.7+rig.seed)*.035;for(const arm of rig.arms){arm.pivot.rotation.x=-.12;arm.joint.rotation.x=-.24;}}
  rig.marker.position.y=1.28;
@@ -295,10 +324,11 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
  rig.root.userData.counterKind=null;rig.root.userData.counterBlend=0;
  rig.root.userData.pose=pose;
  rig.root.userData.ambientGesture=idle?ambient?.gesture??"rest":null;
- rig.root.userData.ambientActivity=idle&&!resting?ambient?.task?.activity??null:null;
- rig.root.userData.socialGesture=idle&&!resting?ambient?.social?.kind??null:null;
- rig.root.userData.socialPartner=idle&&!resting?ambient?.social?.partnerId??null:null;
- rig.root.userData.socialSpeech=idle&&!resting&&ambient?.social?.kind==="speak"?Math.min(1,ambient.social.strength*(.35+.65*Math.abs(Math.sin(ambient.social.phase*1.7)))):0;
+ rig.root.userData.ambientActivity=cue?.activity??(idle&&!resting?ambient?.task?.activity??null:null);
+ const interacting=(idle&&!resting)||!!cue;
+ rig.root.userData.socialGesture=interacting?ambient?.social?.kind??null:null;
+ rig.root.userData.socialPartner=interacting?ambient?.social?.partnerId??null:null;
+ rig.root.userData.socialSpeech=interacting&&ambient?.social?.kind==="speak"?Math.min(1,ambient.social.strength*(.35+.65*Math.abs(Math.sin(ambient.social.phase*1.7)))):0;
  rig.root.userData.reaction=null;
 }
 
@@ -381,13 +411,17 @@ export function applyStaffExpression(rig:StaffRig,expression:Expression,time:num
 }
 
 export type StaffPoseSnapshot={rig:StaffRig;head:[number,number,number];arms:number[][];legs:number[][];seated:boolean;walking:boolean};
+function explicitPose(rig:StaffRig){
+ const data=rig.root.userData;
+ return (data.seatBlend??0)>0||!!data.workContact||!!data.gestureCue;
+}
 export function captureStaffPose(rig:StaffRig):StaffPoseSnapshot{
- return {rig,head:[rig.head.rotation.x,rig.head.rotation.y,rig.head.rotation.z],arms:rig.arms.map(a=>[a.pivot.rotation.x,a.pivot.rotation.z,a.joint.rotation.x,a.pivot.position.z]),legs:rig.legs.map(l=>[l.pivot.rotation.x,l.joint.rotation.x]),seated:(rig.root.userData.seatBlend??0)>0,walking:rig.root.userData.pose==="walking"};
+ return {rig,head:[rig.head.rotation.x,rig.head.rotation.y,rig.head.rotation.z],arms:rig.arms.map(a=>[a.pivot.rotation.x,a.pivot.rotation.z,a.joint.rotation.x,a.pivot.position.z]),legs:rig.legs.map(l=>[l.pivot.rotation.x,l.joint.rotation.x]),seated:explicitPose(rig),walking:rig.root.userData.pose==="walking"};
 }
 /** Blend actual joint angles, not positions, with grounded soles.
- * Explicit furniture poses retain their own contact choreography. */
+ * Seating, gestures and equipment grips already blend at their own targets. */
 export function blendStaffPose(rig:StaffRig,from:StaffPoseSnapshot,dt:number,reduced=false){
- if(from.rig!==rig||from.seated||(rig.root.userData.seatBlend??0)>0||reduced)return;
+ if(from.rig!==rig||from.seated||explicitPose(rig)||reduced)return;
  const w=poseBlendWeight(dt);
  rig.head.rotation.set(blendAngle(from.head[0],rig.head.rotation.x,w),blendAngle(from.head[1],rig.head.rotation.y,w),blendAngle(from.head[2],rig.head.rotation.z,w));
  let lowest=Infinity;

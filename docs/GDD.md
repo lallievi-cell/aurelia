@@ -10,6 +10,16 @@ L'obiettivo di 41 stanze è subordinato alla verifica di attività distinte. Nes
 
 ## Cronologia delle regole
 
+### B13 · Vita del personale, 30 dicembre 2026
+
+Il giocatore mantiene il controllo delle assegnazioni. Una persona libera può aspettare in Direzione o raggiungere una sala comune per una breve visita. La scheda indica dove si trova e che è disponibile. La nuova assegnazione parte dalla posizione reale, con i consueti tempi di viaggio e le regole di accesso del reparto. La distanza dalle sale comuni può quindi incidere sulla rapidità di un richiamo.
+
+- **Senza incarico.** A ogni settimana di gioco il personale valuta aree aperte, collegate, con arredi utilizzabili ed entro 12 passi dalla Direzione. Per il bar serve anche il servizio. Energia, morale, tratto personale e distanza orientano la scelta. Le partenze sono sfalsate su sei settimane, con una visita di due o tre settimane e rientro. Una sala sotto sei caselle ospita un visitatore, le altre due. Le visite non assegnano recuperi extra né occupano i posti delle pause. Assenze, corsi, recuperi, turni e prenotazioni hanno la precedenza.
+- **Assegnato in attesa.** Rimane nel reparto. Può osservare una postazione libera, controllare la bacheca, fermarsi vicino a una parete o scambiare un saluto. La scelta dipende dal ruolo e dai percorsi liberi. Un controllo in attesa non avvia la macchina e non produce avanzamento.
+- **Al lavoro.** La simulazione sceglie incarico, postazione e assistente. Due colleghi vicini sullo stesso incarico si coordinano con un gesto e una risposta. Le animazioni non modificano la produttività. Alla fine di un'attività o a un nuovo ordine si torna a camminare dal punto raggiunto.
+
+Le visite riusano il salvataggio dei movimenti. La rotazione della mappa, il caricamento e la selezione di un personaggio non avviano altri viaggi. I gesti locali restano nella rappresentazione 3D. Vedi [prove in mappa](ROADMAP_GRAFICA.md#b13--comportamento-del-personale-e-contatti-con-gli-arredi).
+
 ## M5.4 · Gioco Vivo
 
 [Gioco Vivo](implementation/M5.4.md) calibra tre percorsi strategici distinti (`cdmo_volume`, `quality_partnership`, `rd_products`) su 52/104/260 settimane senza bancarotte né errori di riconciliazione, introduce un cooldown esplicito di **7 settimane** (`minDecisionWeek: 10`) tra dilemmi strategici, aggiunge **10 nuovi eventi contestuali** legati ai sistemi M4–M5.3 (**29 totali**, ciascuno con almeno una scelta gratuita), **22 annunci PA non modali** stile *Two Point* ogni 5 settimane (`campusTicker`), **5 nuovi cue WebAudio** sintetizzati e un tappeto musicale lounge procedurale con toggle separato (`Musica attiva/disattivata`).

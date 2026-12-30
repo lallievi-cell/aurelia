@@ -4,7 +4,7 @@
 
 **Decisione di Luca.** Riprendere la Cella frigo dopo WG9. Subito dopo la cella viene la revisione del personale **B1-P**, prima di Quarantena e Spedizioni. Dopo la prima revisione, Luca ha approvato **B1-P2** per distinguere meglio i dipendenti a colpo d’occhio, prima di B2. La revisione **B1-P3** approfondisce espressività e contatto delle mani. Le due foto del 29 dicembre restano il riferimento per i difetti da correggere. Per il lavoro sugli esterni vedere anche la [roadmap del mondo](ROADMAP_MONDO.md). Le attività [UI](ROADMAP_INTERFACCIA.md) e i test su telefono rimangono tracciati separatamente. Per versione giocabile, prove e prossimo intervento consultare lo [stato di sviluppo](DEVELOPMENT_STATUS.md).
 
-**Avanzamento B12 · 30 dicembre 2026.** Il catalogo conta 99 tipi di attrezzatura e 54 decorazioni con componenti Blender. La seconda revisione copre le sei stanze iniziali e i loro 31 strumenti. Il prossimo lavoro è B13, sui contatti tra persone e arredi. [Confronti B12](#b12--seconda-revisione-delle-sei-stanze-iniziali) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
+**Avanzamento B13 · 30 dicembre 2026.** Il catalogo conta 99 tipi di attrezzatura e 54 decorazioni con componenti Blender. Dopo la revisione delle sei stanze iniziali e dei loro 31 strumenti, il personale ora sceglie dove aspettare, interagisce con gli altri e raggiunge i comandi dei primi tre arredi. [Prove B13](#b13--comportamento-del-personale-e-contatti-con-gli-arredi) · [Confronti B12](#b12--seconda-revisione-delle-sei-stanze-iniziali) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
 
 **Verifica a ogni tappa.** Oltre ai modelli, rivedere la stanza vuota e arredata. Confrontare mappa, negozio, collocamento, scheda dello strumento installato a ogni livello, ricerca, nodo e scheda dell’albero con i singoli sblocchi. Verificare anche la variante selezionata e i cambi di livello senza chiudere la scheda. Per il QC confrontare i sette PNG del negozio con i modelli correnti e rigenerarli con `scripts/qc-catalog.mjs` quando cambia la resa.
 
@@ -41,7 +41,7 @@ A parte vanno contati gli arredi fissi personalizzati delle sei stanze già trat
 | B10 | Caffetteria, Centro benessere, Sala giochi · 6 | Dare ai tre spazi una gestualità e arredi distinti dagli ambienti di B9. |
 | B11 | Decorazioni e arredi ambientali | Completare le 19 decorazioni a parete rimaste e controllare tutte le 54 con muri abbassati, porte, finestre, rotazioni e anteprime. Rivedere gli arredi fissi. |
 | B12 | Secondo passaggio sulle prime stanze | Sei ambienti rivisti da vuoti e arredati. Quindici modelli rielaborati e sedici rifiniti. Controllare le anteprime anche nelle tecnologie. |
-| B13 | Animazioni specifiche persona–strumento | Collegare mani, sguardo, appoggi e oggetti ai singoli punti di lavoro. Controllare arrivo, utilizzo, interruzione e uscita nelle quattro rotazioni. |
+| B13 | Comportamento e animazioni del personale | Distinguere personale libero, in attesa e al lavoro. Collegare mani, sguardo e appoggi ai punti di lavoro. Controllare arrivo, utilizzo, interruzione e uscita nelle quattro rotazioni. |
 | B14 | Rifinitura artistica globale e prestazioni | Confrontare inquadrature vicine e lontane, luce, materiali, ombre, esterni e varietà del personale. Misurare fluidità, memoria e costo di rendering di un campus popolato su desktop e telefono. |
 
 ### Criteri comuni a ogni tappa
@@ -1296,3 +1296,36 @@ node scripts/b7-tree.mjs test-results/b12-catalog test-results/b12-tree --foundi
 | Scrivania | console | Mani sulla tastiera e sguardo sul monitor. Verificare anche la scelta della posa in Direzione senza un ordine in corso. |
 | Bilancia e pH | weighing | Appoggio sul banco e mano libera dalla corsa della sonda, ai due livelli. |
 | Cappa | aseptic | Altezza dei polsi rispetto al bordo del vetro durante la salita e la discesa. |
+
+## B13 · Comportamento del personale e contatti con gli arredi
+
+**Estensione del 30 dicembre, richiesta da Luca.** Rivedere insieme scelta della destinazione, attività e gesti. Distinguere chi è libero, chi attende nella sala assegnata e chi è al lavoro. Le relazioni con i colleghi devono riflettere ciò che accade nella stanza. Le attività di attesa non producono lotti, bonus o avanzamenti gratuiti. Dare precedenza a ordini, assenze, lezioni, turni, accessi e pause effettive. Verificare anche la vista da dietro il cabinato.
+
+[Il personale in mappa](art/b13/campus.webp) · [Contatti, gesti e cabinato](art/b13/gestures.webp) · [Telefono](art/b13/mobile.webp) · [Regole di gioco](GDD.md#b13--vita-del-personale-30-dicembre-2026)
+
+| Situazione | Comportamento disponibile | Prova da ripetere |
+| --- | --- | --- |
+| Libero | Può raggiungere relax, mensa, sala giochi o caffetteria. I colleghi si salutano, parlano a turno, poi riprendono attività distinte. | Chiudere una destinazione, salvare, riaprire, assegnare durante una visita e verificare la partenza dalla posizione reale. |
+| In attesa nel reparto | Sceglie al massimo due mete fra postazioni disponibili, bacheche e altri punti raggiungibili. Controlla gli ostacoli e i tragitti dei colleghi. | Ruotare la cappa, fermare la stanza e verificare che lo strumento indisponibile sia escluso. |
+| Impegnato | L'operatore ha la precedenza sulla postazione. Un assistente vicino sullo stesso incarico segue il gesto e risponde con un cenno solo dopo essere arrivato. | Seguire un ordine dalla conversazione iniziale al lavoro, fino al rientro di entrambi in attesa. |
+
+**Contatti e interruzioni.** Scrivania, bilancia e cappa hanno punti per le mani, appoggio del busto e direzione dello sguardo. La postazione ruota insieme ai punti di avvicinamento. Un fronte irraggiungibile lascia spazio all'osservazione da un lato. L'uscita dalla scrivania inverte il movimento della seduta prima del cammino. Resta il braccio più corto di B8. I due modelli del personale condividono i gesti per indicare, annuire, prendere appunti e sistemarsi le maniche. In sala giochi il cabinato occupato lascia visibili le persone anche da dietro.
+
+**Verifica riproducibile.** Eseguire i comandi dalla radice con Chromium disponibile per Playwright. La prova in mappa usa la build Pages servita alla porta 8080. Per un server diverso impostare AURELIA_TEST_URL. La sonda rimane nella pagina di prova.
+
+```sh
+node --experimental-strip-types --test scripts/b13-*.test.mjs
+node scripts/b13-contact-studio.mjs test-results/b13-contact
+npx vite build --config vite.pages.config.ts
+npx vite preview --config vite.pages.config.ts --host 127.0.0.1 --port 8080 --strictPort &
+server=$!
+trap 'kill "$server"' EXIT
+for i in $(seq 1 30)
+do
+  curl -fsS http://127.0.0.1:8080/aurelia/ >/dev/null && break
+  sleep 1
+done
+node scripts/b13-campus.mjs test-results/b13-campus
+```
+
+**Prossimi interventi.** In B13.2 estendere i contatti a reattore, HPLC e banco di accettazione. Far variare il partner nei gruppi di tre o più persone e collegare le reazioni alle attese vere del reparto. Verificare anche la resa da lontano e con più operatori su una macchina. B14 resta dedicata alla revisione globale del campus e alle prestazioni su telefono fisico, con verifica delle ombre, delle viste lontane e della densità di personaggi.

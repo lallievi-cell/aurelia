@@ -3002,6 +3002,10 @@ export function dutyOf(g: Game, member: Staff) {
   if(member.course)return courseStatus(g,member);
   if(member.recovery)return recoveryStatus(g,member);
   if (!member.roomId) {
+    const trip=g.staffMotion?.[member.id];
+    const visitId=trip?.state==="idle"?g.tiles[trip.cell.r]?.[trip.cell.c]?.roomId:undefined;
+    const visit=visitId&&g.rooms.find(r=>r.id===visitId&&["lounge","arcade","cafe","canteen"].includes(r.type));
+    if(visit)return "Disponibile · "+campusRoomName(g,visit)+". Puoi assegnare un incarico.";
     const bench: Record<Role, string> = {
       operator: "In panchina. Senza un operatore la linea non parte.",
       scientist: "In panchina. Rende poca scienza, il laboratorio è fermo.",
