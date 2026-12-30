@@ -1,3 +1,4 @@
+import * as benches from "./firstBenches.generated.ts";
 import { pilotInlays } from "./pilotInlays.generated.ts";
 import { atelierGeometry } from "./atelierGeometry.ts";
 import { qcBench } from "./qc.generated.ts";
@@ -39,6 +40,7 @@ class Kit {
   materials = new Map<MaterialKey,THREE.MeshStandardMaterial>();
   geometries = new Map<string,THREE.BufferGeometry>();
   rotor: THREE.Group | null = null;
+  slider?: THREE.Group;
   lamp?: THREE.MeshStandardMaterial;
   screen?: THREE.MeshStandardMaterial;
   mat(k:MaterialKey):THREE.MeshStandardMaterial {
@@ -96,28 +98,44 @@ class Kit {
       if(i<points.length-1)this.mesh(parent,this.geom("joint:"+r,()=>new THREE.SphereGeometry(r,10,8)),k,b.x,b.y,b.z);
     }
   }
+  enamel(name:keyof typeof benches,parent:THREE.Object3D=this.root){
+    const geometry=this.geom(name,()=>atelierGeometry(benches[name]));
+    const body=this.mesh(parent,geometry,"qcBench",0,0,0);
+    body.name="starter-"+name;
+    return body;
+  }
+  slide(name:keyof typeof benches,delta:[number,number,number]){
+    const g=new THREE.Group();
+    g.name="starter-"+name;
+    g.userData.slide={origin:[0,0,0],delta};
+    this.root.add(g);
+    this.slider=g;
+    this.enamel(name,g).name=name+"-enamel";
+    return g;
+  }
   assayBench(analyzer=false){
     const geometry=this.geom("qc-bench",()=>atelierGeometry(qcBench));
     const base=this.mesh(this.root,geometry,"qcBench",0,0,0);
     // Keep the original bounds and mirror the pedestal under the analyzer.
-    if(analyzer)base.scale.set(-1.65/1.6,1,1.03/1.02);
+    const drawers=this.enamel("assayCase");
+    if(analyzer){
+      base.scale.set(-1.65/1.6,1,1.03/1.02);
+      drawers.scale.copy(base.scale);
+    }
+    this.backlight(-.12,.496,-.492);
   }
   bench(w=1.58,d=1.02){
-    const p=this.root;
-    for(const x of [-w/2+.11,w/2-.11])for(const z of [-d/2+.11,d/2-.11]){
-      this.box(p,.09,.49,.09,x,.27,z,"steel");
-      this.box(p,.14,.07,.14,x,.035,z,"rubber");
+    this.enamel("pilotCase").scale.set(w/1.58,1,d/1.02);
+    for(const side of [-1,1])for(const end of [-1,1]){
+      const x=side*(w/2-.155),z=end*(d/2-.152);
+      this.box(this.root,.153,.079,.153,x,.0395,z,"rubber");
+      this.box(this.root,.151,.032,.151,x,.065,z,"steel");
     }
-    this.box(p,w,.09,d,0,.565,0,"ivory");
-    this.box(p,w-.08,.055,d-.07,0,.495,0,"teal");
-    this.box(p,w-.19,.06,.07,0,.18,-d/2+.13,"steel");
+    this.backlight(0,.485,-d/2+.011);
   }
-  cabinet(x:number,w:number,z=0){
-    const p=this.root;
-    this.box(p,w,.43,.69,x,.265,z,"ivory");
-    this.box(p,w-.06,.18,.035,x,.35,z+.356,"teal");
-    this.box(p,w-.06,.17,.035,x,.145,z+.356,"ivory");
-    for(const y of [.35,.145])this.box(p,.17,.035,.045,x,y,z+.395,"steel");
+  backlight(x:number,y:number,z:number){
+    this.box(this.root,.313,.054,.021,x,y,z,"lamp",.009).name="starter-rear-signal";
+    this.lamp=this.mat("lamp");
   }
   console(parent:THREE.Object3D,x:number,y:number,z:number,w=.33,h=.24){
     this.box(parent,w,h,.14,x,y,z,"dark");
@@ -137,7 +155,7 @@ class Kit {
   }
   finish(id:StarterAssetId):StarterAsset {
     this.root.name="aurelia-art:"+id;
-    const root=this.root, rotor=this.rotor, lamp=this.lamp, screen=this.screen??this.materials.get("display");
+    const root=this.root, rotor=this.rotor, slider=this.slider, lamp=this.lamp, screen=this.screen??this.materials.get("display");
     const materials=this.materials, geometries=this.geometries;
     let disposed=false;
     const pose=(activity:AssetActivity,t:number)=>{
@@ -153,7 +171,10 @@ class Kit {
         screen.emissive.set(activity==="working"?"#2EDAC0":activity==="offline"?"#000000":"#209E8C");
         screen.emissiveIntensity=activity==="working"?.38:activity==="idle"?.18:0;
       }
-      if(rotor&&activity==="working"&&Number.isFinite(t))rotor.rotation.y=t*3.4;
+      if(activity==="working"&&Number.isFinite(t)){
+        if(rotor)rotor.rotation.y=t*3.4;
+        if(slider)slider.position.fromArray(slider.userData.slide.delta).multiplyScalar(.5-.5*Math.cos(t*2.9));
+      }
     };
     pose("idle",0);
     return {root,pose,dispose(){
@@ -165,135 +186,98 @@ class Kit {
   }
 }
 function reactor(k:Kit,level:number){
-  const p=k.root;k.bench();k.cabinet(.47,.48);
+  const p=k.root;k.bench();k.enamel("mixerStand");
   const x=-.23,r=.245+(level-1)*.025,y=.64,bodyH=.55+(level-1)*.11;
-  k.box(p,.75,.065,.63,x,y,0,"dark");
-  for(const a of [-1,1])k.box(p,.075,.16,.075,x+a*r,y+.10,0,"steel");
-  // The tapered vessel is part of the level-specific Blender mesh.
   k.cyl(p,r+.035,.075,x,y+.16,0,"dark");
   k.cyl(p,r+.045,.075,x,y+.16+bodyH,0,"steel");
   for(const h of [.30,.73])k.ring(p,r+.01,.018,x,y+.16+bodyH*h,0,"dark");
   for(let i=0;i<8;i++){const a=i*Math.PI/4;k.cyl(p,.028,.034,x+Math.cos(a)*r,y+.218+bodyH,Math.sin(a)*r,"steel");}
   const top=y+.22+bodyH;
-  k.cyl(p,.10,.17,x,top+.085,0,"teal");
-  k.cyl(p,.065,.045,x,top+.19,0,"steel");
+  k.cyl(p,.119,.17,x,top+.085,0,"teal");
+  k.cyl(p,.108,.045,x,top+.19,0,"steel");
   const rotor=new THREE.Group();rotor.position.set(x,top+.23,0);p.add(rotor);k.rotor=rotor;
-  k.box(rotor,.26,.042,.055,0,0,0,"teal");
-  k.cyl(rotor,.044,.055,0,0,0,"steel");
-  // Gauge on the visible front, no real-world process diagram.
+  rotor.name="starter-impeller";k.enamel("impeller",rotor).name="rotor-enamel";
+  k.cyl(rotor,.044,.055,0,0,0,"ochre");
   k.box(p,.11,bodyH*.72,.055,x+.105,y+.16+bodyH*.49,r+.018,"dark");
   k.box(p,.055,bodyH*.55,.025,x+.105,y+.16+bodyH*.49,r+.052,"sample");
-  k.pipe(p,[[x+r*.75,top,.06],[.24,top,.06],[.24,.81,.06],[.41,.81,.06]],.034,"steel");
-  k.box(p,.38,.35,.40,.48,.80,-.04,"ivory");
-  k.console(p,.48,.87,.19,.32,.23);
-  k.status(p,.60,.69,.19);
-  if(level>1)k.cyl(p,.067,.53,-.65,.91,-.22,"teal");
-  if(level>2)k.box(p,.16,.25,.24,.63,.77,-.27,"qc");
+  k.pipe(p,[[x+r*.75,top,.06],[.24,top,.06],[.24,1.05,.06]],.038,"steel");
+  k.box(p,.339,.173,.027,.449,.925,.375,"display");
+  k.status(p,.58,.712,.318);
+  if(level>1){
+    k.cyl(p,.083,.614,-.65,.917,-.19,"teal");
+    for(const h of [.724,1.15])k.cyl(p,.094,.052,-.65,h,-.19,"ochre");
+  }
+  if(level>2){
+    k.cyl(p,.096,.313,.567,1.258,-.206,"teal");
+    k.cyl(p,.103,.057,.567,1.421,-.206,"ochre");
+  }
 }
 function filter(k:Kit){
-  const p=k.root;k.bench(1.48,.96);k.cabinet(.34,.55);
-  k.box(p,1.27,.09,.76,0,.645,0,"dark");
-  for(const x of [-.38,-.04]){
-    k.cyl(p,.126,.52,x,.94,-.08,"ivory");
-    k.cyl(p,.15,.07,x,.71,-.08,"teal");
-    k.cyl(p,.15,.07,x,1.20,-.08,"teal");
-    k.box(p,.07,.30,.028,x,.94,.06,"qc");
-  }
+  const p=k.root;k.bench(1.48,.96);k.enamel("filterStand");
   k.pipe(p,[[-.38,1.24,-.08],[-.38,1.34,-.08],[-.04,1.34,-.08],[-.04,1.24,-.08]],.035,"steel");
   k.pipe(p,[[-.04,.71,-.08],[-.04,.72,.24],[.31,.72,.24]],.035,"steel");
-  k.box(p,.43,.23,.38,.36,.78,-.04,"teal");
-  k.cyl(p,.10,.17,.36,.79,.19,"steel").rotation.x=Math.PI/2;
-  k.console(p,.39,1.04,-.01,.31,.20);k.status(p,.52,.78,.17);
+  k.box(p,.359,.127,.025,.37,1.109,.232,"display");
+  k.slide("manifold",[.53,0,0]);
+  k.status(p,.533,.835,.215);
 }
 function hood(k:Kit){
-  const p=k.root;k.bench(1.64,1.08);k.cabinet(-.43,.57);k.cabinet(.43,.57);
-  k.box(p,1.60,.08,.98,0,.65,0,"dark");
-  k.box(p,1.52,1.02,.09,0,1.17,-.46,"ivory");
-  for(const x of [-.75,.75]){
-    k.box(p,.09,1.04,.94,x,1.17,0,"ivory");
-    k.box(p,.045,.89,.06,x*.93,1.12,.47,"teal");
-  }
-  k.box(p,1.63,.222,1.02,0,1.761,0,"teal");
-  k.box(p,1.31,.27,.045,0,1.48,.47,"glass");
-  k.box(p,1.36,.06,.07,0,1.34,.49,"steel");
-  k.box(p,.42,.12,.04,.43,1.77,.53,"dark");
+  const p=k.root;k.bench(1.64,1.08);k.enamel("hoodBody");
+  const sash=k.slide("sash",[0,-.31,0]);
+  k.box(sash,1.31,.392,.032,0,1.438,.452,"glass");
   k.status(p,.57,1.77,.56);
-  k.vial(p,-.37,.70,-.06,.22);k.vial(p,-.20,.70,-.16,.16);
-  k.box(p,.29,.035,.25,.30,.72,.03,"steel");
+  k.vial(p,-.37,.742,-.06,.22);k.vial(p,-.20,.742,-.16,.16);
+  k.vial(p,-.46,.742,-.17,.142);
 }
 function balance(k:Kit,level:number){
-  const p=k.root;k.assayBench();
-  k.box(p,.56,.15,.49,-.40,.69,.10,"qc");
-  k.box(p,.42,.06,.33,-.40,.795,.03,"steel");
-  k.cyl(p,.118,.026,-.40,.84,.03,"steel");
-  k.cyl(p,.079,.12,-.40,.91,.03,"glass");
-  k.cyl(p,.070,.045,-.40,.88,.03,"sample");
-  k.box(p,.24,.045,.029,-.40,.72,.36,"display");k.screen=k.mat("display");
-  k.box(p,.39,.18,.36,.19,.70,.19,"ivory");
-  k.console(p,.19,.77,.37,.31,.13);
-  k.cyl(p,.035,.56,.50,.92,-.23,"steel");
-  k.box(p,.36,.04,.045,.34,1.13,-.23,"steel");
-  k.cyl(p,.022,.28,.19,.99,-.23,"dark");
-  k.cyl(p,.074,.14,.19,.71,-.23,"glass");
-  k.box(p,.27,.06,.22,.52,.66,.28,"qc");
-  for(let i=0;i<3;i++)k.vial(p,.43+i*.09,.69,.28,.12);
-  k.status(p,.33,.70,.38);
-  if(level>=2)k.box(p,.36,.17,.30,-.46,.72,-.34,"teal");
+  const p=k.root;k.assayBench();k.enamel("balanceStand");
+  k.cyl(p,.138,.034,-.40,.823,.03,"steel");
+  k.cyl(p,.079,.123,-.40,.901,.03,"glass");
+  k.cyl(p,.070,.045,-.40,.865,.03,"sample");
+  k.box(p,.315,.063,.029,-.412,.705,.412,"display");
+  k.box(p,.246,.076,.022,.224,.802,.388,"display");
+  k.cyl(p,.088,.128,.19,.875,-.23,"glass");
+  k.cyl(p,.083,.045,.19,.834,-.23,"sample");
+  k.slide("probe",[0,-.076,0]);
+  for(let i=0;i<2;i++)k.vial(p,.48+i*.117,.91,.20,.108);
+  k.status(p,.573,.787,.366);
+  if(level>1)k.enamel("calibrator");
 }
 function sampleTrolley(k:Kit){
-  const p=k.root;
+  const p=k.root;k.enamel("trolley");
   for(const x of [-.5,.5])for(const z of [-.29,.29]){
-    k.cyl(p,.093,.075,x,.095,z,"rubber").rotation.x=Math.PI/2;
-    k.cyl(p,.04,.081,x,.095,z,"steel").rotation.x=Math.PI/2;
-    k.cyl(p,.036,.69,x,.50,z,"steel");
-  }
-  for(const y of [.24,.83]){
-    k.box(p,1.22,.095,.8,0,y,0,"teal");
-    k.box(p,1.14,.055,.73,0,y+.045,0,"ivory");
-  }
-  // Two under-shelf bins with recessed pulls, and a raised loop handle.
-  for(const x of [-.25,.25]){
-    k.box(p,.448,.275,.58,x,.46,0,"qc");
-    k.box(p,.23,.055,.61,x,.52,0,"dark");
-    k.box(p,.14,.026,.625,x,.52,0,"ivory");
+    k.cyl(p,.093,.119,x,.095,z,"rubber").rotation.x=Math.PI/2;
+    k.cyl(p,.057,.132,x,.095,z,"steel").rotation.x=Math.PI/2;
+    k.cyl(p,.027,.14,x,.095,z,"qc").rotation.x=Math.PI/2;
   }
   k.pipe(p,[[.5,.82,-.29],[.66,1.17,-.29],[.66,1.17,.29],[.5,.82,.29]],.036,"steel");
-  k.cyl(p,.048,.42,.66,1.17,0,"teal").rotation.x=Math.PI/2;
-  for(const z of [-.145,.145]){
-    k.box(p,.85,.11,.235,-.07,.965,z,z<0?"ochre":"qc");
-    for(let i=0;i<5;i++){
-      const x=-.39+i*.16;
-      k.cyl(p,.054,.21,x,1.111,z,"ivory");
-      k.cyl(p,.056,.073,x,1.113,z,"sample");
-      k.cyl(p,.065,.061,x,1.236,z,z<0?"teal":"ochre");
-    }
+  k.cyl(p,.048,.42,.66,1.17,0,"qc").rotation.x=Math.PI/2;
+  for(const z of [-.145,.145])for(let i=0;i<5;i++){
+    const x=-.39+i*.16;
+    k.cyl(p,.058,.21,x,1.111,z,"ivory");
+    k.cyl(p,.059,.073,x,1.113,z,"sample");
+    k.cyl(p,.065,.061,x,1.236,z,z<0?"qc":"ochre");
   }
-  k.box(p,.24,.155,.14,-.38,.805,.38,"dark");
+  k.slide("bin",[0,0,.151]);
   k.status(p,-.38,.805,.454);
-  // A second lamp faces the opposite aisle.
-  k.box(p,.34,.08,.026,0,.82,-.409,"lamp");
+  k.backlight(.119,.833,-.4115);
 }
 function hplc(k:Kit,level:number){
-  const p=k.root;k.assayBench(true);
-  const x=-.25;
+  const p=k.root;k.assayBench(true);k.enamel("analyzer");
   for(let i=0;i<3;i++){
     const y=.76+i*.24;
-    k.box(p,.82,.22,.66,x,y,-.09,"ivory");
-    k.box(p,.69,.15,.045,x,y,.26,"qc");
-    k.box(p,.34,.09,.025,x-.12,y,.292,"dark");
-    k.box(p,.22,.045,.025,x-.12,y,.308,"display");
-    k.box(p,.09,.11,.025,x+.26,y,.294,"steel");
-    for(let j=0;j<3;j++)k.box(p,.036,.015,.022,x-.24+j*.05,y-.05,.31,"ivory",.005);
+    k.box(p,.296,.073,.018,-.379,y+.01,.335,"display");
+    for(let j=0;j<3;j++)k.box(p,.04,.013,.022,-.451+j*.07,y-.041,.335,"ivory",.005);
+    k.vial(p,-.47+i*.22,1.42,-.12,.20);
   }
-  k.box(p,.86,.06,.71,x,1.39,-.09,"dark");
-  for(let j=0;j<3;j++)k.vial(p,x-.22+j*.22,1.42,-.12,.20);
-  k.box(p,.49,.28,.45,.43,.77,.11,"qc");
-  k.box(p,.41,.13,.025,.43,.80,.35,"glass");
-  k.box(p,.36,.055,.20,.43,.93,.12,"dark");
-  for(let i=0;i<4;i++)k.vial(p,.29+i*.09,.96,.12,.12);
-  k.status(p,.59,.70,.36);
-  if(level>1)k.console(p,.46,1.20,-.14,.36,.25);
-  if(level>2)k.box(p,.32,.30,.29,.53,.78,-.34,"teal");
+  k.box(p,.323,.089,.024,.4,.79,.394,"glass");
+  const tray=k.slide("sampler",[0,0,.144]);
+  for(let i=0;i<4;i++)k.vial(tray,.283+i*.11,1.153,.163,.12);
+  k.status(p,.619,.78,.39);
+  if(level>1){
+    k.enamel("consoleCase");
+    k.box(p,.322,.154,.027,.46,1.272,-.073,"display");
+  }
+  if(level>2)k.enamel("analyzerTower");
 }
 export function createStarterAsset(id:StarterAssetId,level=1):StarterAsset{
   const k=new Kit();

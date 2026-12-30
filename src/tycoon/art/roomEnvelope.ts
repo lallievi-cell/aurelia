@@ -20,6 +20,7 @@ import { draftPane, shopPane, safetyPane, designShield } from "./designWindows.g
 import { cartonSign, timerSign, timeWindow } from "./finishingSigns.generated.ts";
 import { tunicPlaque, wardGlass, wardGlimmer } from "./wardSigns.generated.ts";
 import { holdingPlate, dispatchPlate } from "./logisticsSigns.generated.ts";
+import { riviera, pilotFlask, qcLens, plantWheel, studyCluster, depotBox } from "./foundingBadges.generated.ts";
 import { coldVent } from "./coldVent.generated.ts";
 // Keep the entire HQ relief below the sign band, even on a level-one wall.
 const relief=prepareInsert({...emblem,xyz:emblem.xyz.map((v,i)=>i%3===1?v*.76:v)});
@@ -36,6 +37,15 @@ function splitInsert(data:typeof coldVent){
   return prepareInsert({...data,xyz:data.index.flatMap(i=>data.xyz.slice(3*i,3*i+3)),
     index:data.index.map((_,i)=>i)});
 }
+// Circular enamels have their own scale. The surrounding glass can stretch on resize.
+const originalWings={
+  hq:{mark:prepareInsert(riviera),rail:wallFinish("#103F46"),edge:wallFinish("#E7A748")},
+  pilot:{mark:prepareInsert(pilotFlask),rail:wallFinish("#075855"),edge:wallFinish("#50DECB")},
+  qc:{mark:prepareInsert(qcLens),rail:wallFinish("#223B70"),edge:wallFinish("#4BADE9")},
+  plant:{mark:prepareInsert(plantWheel),rail:wallFinish("#1A3855"),edge:wallFinish("#FA8530")},
+  discovery:{mark:prepareInsert(studyCluster),rail:wallFinish("#135747"),edge:wallFinish("#BBE96D")},
+  warehouse:{mark:prepareInsert(depotBox),rail:wallFinish("#2A415E"),edge:wallFinish("#FFAE25")}
+};
 const tunic=splitInsert(tunicPlaque),suiteGlass=splitInsert(wardGlass),spark=splitInsert(wardGlimmer);
 const fanCassette=splitInsert(coldVent);
 const carton=splitInsert(cartonSign),timer=splitInsert(timerSign),timePane=splitInsert(timeWindow);
@@ -137,6 +147,7 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
   const utility=o.roomType==="power"||o.roomType==="water"||o.roomType==="workshop"?utilityWalls[o.roomType]:undefined;
   const signature=utility??design??finishing??ward??dock;
   const office=o.roomType==="hq",qc=o.roomType==="qc";
+  const wing=o.roomType&&Object.hasOwn(originalWings,o.roomType)?originalWings[o.roomType as keyof typeof originalWings]:undefined;
   const walnut=wallFinish("#81442D"),aqua=wallFinish("#8EDAD2"),reflection=wallFinish("#C4E9DE");
   const petrol=signature?.guard??(cold?ice.guard:wallFinish(depot?"#203953":lab?"#114E48":plant?"#1D3653":office?"#183E40":qc?"#1D385E":"#164851")),brass=wallFinish("#FFC161"),light=wallFinish("#E2FFF8");
   const profile=roomCharacter(o.roomType??"");
@@ -429,6 +440,47 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
             box(high,.041,winH,.145,bx-winW*.205,(sill+head)/2,0,frame,0);
           }
         }else box(high,bw,H-baseH,T,bx,(H+baseH)/2,0,panel,0);
+        // Keep the decorative rail below the mounting band. A single emblem per
+        // uninterrupted wall leaves the rest of the glass open to the room.
+        if(wing&&bw>=1.15&&!shield){
+          if(offset===undefined&&j===Math.floor(bays/2)){
+            if(depot&&bw>=2.28){
+              insert(high,panel.roughness,wing.mark,bx+.737,.961,1,inside*.08,inside);
+            }else if(window){
+              insert(high,panel.roughness,wing.mark,bx,office?.94:pilot?.986:.94,1,inside*.099,inside);
+            }
+          }
+          if(office||qc||pilot){
+            // Inlaid timber, a laboratory sample scale and a segmented pilot rail.
+            kit.inlay(high,bw-.115,.17,bx,.492,0.129,inside,wing.rail);
+            kit.inlay(high,bw-.125,.031,bx,.568,0.1445,inside,wing.edge);
+            if(office){
+              const count=Math.floor((bw-.18)/.21);
+              for(let i=0;i<count;i++){
+                kit.inlay(high,.037,.106,bx+(i-(count-1)/2)*.21,.487,0.1405,inside,walnut);
+              }
+            }else{
+              for(const k of [-1,1]){
+                const x=bx+k*(bw/2-.224);
+                kit.inlay(high,.215,.084,x,.484,0.1435,inside,wing.edge);
+                if(qc)for(let i=0;i<3;i++)kit.inlay(high,.045,.031+i*.018,x-k*(.178+i*.074),.457+i*.009,0.141,inside,light);
+                if(pilot)kit.inlay(high,.036,.055,x,.484,0.151,inside,wing.rail);
+              }
+            }
+          }else if(depot&&bw>=1.45){
+            for(const sign of [-1,1]){
+              const x=bx+sign*(bw/2-.39);
+              kit.inlay(high,.37,.09,x,.514,0.1245,inside,wing.edge);
+              for(let i=-1;i<=1;i++)kit.inlay(high,.051,.094,x+i*.096,.514,0.138,inside,wing.rail);
+            }
+          }else if((plant||lab)&&bw>=2.16){
+            for(const k of [-1,1]){
+              const x=bx+k*bw*.302;
+              box(high,.125,.578,.023,x,.938,inside*.094,wing.rail,0);
+              box(high,.055,.443,.016,x,.94,inside*.119,wing.edge,0);
+            }
+          }
+        }
         if(window||shield||profile?.windows===false)front.clerestory(high,bx,bw,H,inside,level);
         if(j>0)box(high,.035,H-baseH,.02,s.start+j*bw,(H+baseH)/2,inside*(T/2+.006),base,0);
       }

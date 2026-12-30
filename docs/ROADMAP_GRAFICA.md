@@ -4,7 +4,7 @@
 
 **Decisione di Luca.** Riprendere la Cella frigo dopo WG9. Subito dopo la cella viene la revisione del personale **B1-P**, prima di Quarantena e Spedizioni. Dopo la prima revisione, Luca ha approvato **B1-P2** per distinguere meglio i dipendenti a colpo d’occhio, prima di B2. La revisione **B1-P3** approfondisce espressività e contatto delle mani. Le due foto del 29 dicembre restano il riferimento per i difetti da correggere. Per il lavoro sugli esterni vedere anche la [roadmap del mondo](ROADMAP_MONDO.md). Le attività [UI](ROADMAP_INTERFACCIA.md) e i test su telefono rimangono tracciati separatamente. Per versione giocabile, prove e prossimo intervento consultare lo [stato di sviluppo](DEVELOPMENT_STATUS.md).
 
-**Avanzamento B11 · 30 dicembre 2026.** Tutti i **99 tipi di attrezzatura** e tutte le **54 decorazioni acquistabili** hanno componenti Blender. B11 conclude il primo passaggio sul catalogo e corregge la visibilità degli ospiti dietro le pareti adiacenti. Segue B12, con la seconda revisione delle prime stanze. [Confronti B11](#b11--decorazioni-e-visibilità-degli-interni) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
+**Avanzamento B12 · 30 dicembre 2026.** Il catalogo conta 99 tipi di attrezzatura e 54 decorazioni con componenti Blender. La seconda revisione copre le sei stanze iniziali e i loro 31 strumenti. Il prossimo lavoro è B13, sui contatti tra persone e arredi. [Confronti B12](#b12--seconda-revisione-delle-sei-stanze-iniziali) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
 
 **Verifica a ogni tappa.** Oltre ai modelli, rivedere la stanza vuota e arredata. Confrontare mappa, negozio, collocamento, scheda dello strumento installato a ogni livello, ricerca, nodo e scheda dell’albero con i singoli sblocchi. Verificare anche la variante selezionata e i cambi di livello senza chiudere la scheda. Per il QC confrontare i sette PNG del negozio con i modelli correnti e rigenerarli con `scripts/qc-catalog.mjs` quando cambia la resa.
 
@@ -40,7 +40,7 @@ A parte vanno contati gli arredi fissi personalizzati delle sei stanze già trat
 | B9 | Mensa, Aula di formazione, Sala relax · 12 | Rendere riconoscibili servizio, lezione e pausa. Verificare tavoli, file, sedute e affollamento. |
 | B10 | Caffetteria, Centro benessere, Sala giochi · 6 | Dare ai tre spazi una gestualità e arredi distinti dagli ambienti di B9. |
 | B11 | Decorazioni e arredi ambientali | Completare le 19 decorazioni a parete rimaste e controllare tutte le 54 con muri abbassati, porte, finestre, rotazioni e anteprime. Rivedere gli arredi fissi. |
-| B12 | Secondo passaggio sulle prime stanze | Partire da Direzione, Pilota e QC. Rivedere i modelli solo parzialmente rifiniti e confrontare anche GMP, Ricerca e Magazzino con gli ultimi ambienti. |
+| B12 | Secondo passaggio sulle prime stanze | Sei ambienti rivisti da vuoti e arredati. Quindici modelli rielaborati e sedici rifiniti. Controllare le anteprime anche nelle tecnologie. |
 | B13 | Animazioni specifiche persona–strumento | Collegare mani, sguardo, appoggi e oggetti ai singoli punti di lavoro. Controllare arrivo, utilizzo, interruzione e uscita nelle quattro rotazioni. |
 | B14 | Rifinitura artistica globale e prestazioni | Confrontare inquadrature vicine e lontane, luce, materiali, ombre, esterni e varietà del personale. Misurare fluidità, memoria e costo di rendering di un campus popolato su desktop e telefono. |
 
@@ -1254,3 +1254,45 @@ node scripts/b6-catalog.mjs test-results/b11-catalog
 ```
 
 **Prossimo passaggio.** B12 parte da Direzione, Locale pilota e QC e confronta GMP, Ricerca e Magazzino con gli ultimi ambienti. Valutare i mobili fissi anche a distanza di gioco. In B13 verificare la leggibilità dei giocatori dal retro del cabinato, dove la scocca può coprirli. In B14 misurare su telefono fisico la fluidità a campus popolato e la frequenza dei cambi di parete durante gli spostamenti.
+
+## B12 · Seconda revisione delle sei stanze iniziali
+
+**Criteri prima dell’intervento.** Rendere riconoscibili Direzione, Locale pilota, QC, Impianto GMP, Ricerca e Magazzino anche senza attrezzature. Migliorare sagoma, materiali e leggibilità degli strumenti che avevano ricevuto solo dettagli. Verificare arredi integrati, spazi ridotti, livelli, pareti abbassate, porte, vetri e decorazioni. Usare gli stessi modelli in mappa, negozio, schede e tecnologie, inclusi i PNG del QC. Conservare le regole, le posizioni salvate, gli ingombri e i punti di lavoro. Nessuna migrazione. Confrontare immagini prima e dopo e provare le attività in Chromium.
+
+[Stanze vuote](art/b12/empty.webp) · [Stanze arredate](art/b12/furnished.webp) · [Strumenti al lavoro](art/b12/working.webp) · [Mappa mobile](art/b12/mobile.webp) · [Schede degli strumenti](art/b12/installed.webp) · [Nodi e schede tecnologia](art/b12/technology.webp)
+
+| Ambiente | Elementi riconoscibili a stanza vuota | Secondo passaggio sulle attrezzature |
+| --- | --- | --- |
+| Direzione | Sole, intarsi in legno, ottone e verde petrolio | 3. Scrivania con cassetto scorrevole, agenda e tavolo dei contratti. |
+| Locale pilota | Ampolla, bordo turchese e inserti ambra | 5. Girante, filtro e vetro della cappa, tabellone turni e carrello. |
+| Laboratorio QC | Lente, scala graduata e pannelli blu | 7. Bilancia, portacampioni, HPLC, smistatore, analizzatore rapido, autoverifica e microbiologia. Rigenerati i sette PNG del catalogo. |
+| Impianto GMP | Ruota, telai blu e inserti arancioni | 6. Carter, griglie, finiture dei serbatoi, lettore IPC in movimento. |
+| Laboratorio di ricerca | Motivo molecolare e bordo verde e oro | 5. Fianchi, pannelli, vani e dorsi di banchi e mobili. |
+| Magazzino | Pacco, bande da carico e frecce a terra | 5. Rinforzi distinti per tre livelli di scaffale, accettazione con lettore mobile e nuovi dettagli di logistica. |
+
+**In gioco.** La finitura del pavimento usa una sola mesh, condividendo il disegno con il negozio. In mappa il lato della porta rimane libero. Il motivo di Ricerca riserva spazio alle estremità inclinate anche quando la porta è in fondo alla parete. I simboli hanno misura indipendente dalla larghezza del vetro e seguono la parete durante le rotazioni. I mobili fissi esistenti sono stati valutati negli ambienti arredati. Rimangono invariati gli spazi previsti per arredi e passaggi. I 17 meccanismi controllati si fermano quando lo strumento è inattivo o guasto.
+
+**Costi.** Il campione Pilota 7,2 × 4,8 passa dai 4.936 triangoli di WG7 a 5.308 con rilievi e intarsi, entro il limite esistente di 310.000 byte. Le normali usano interi a 16 bit quando conservano la lunghezza entro la tolleranza del renderer. Il corpo fisso della scrivania occupa 1.992 triangoli. Cassetto e intarsi portano le superfici verniciate a 2.576 triangoli. Nessuna modifica a salvataggi, prezzi, requisiti, sagome di collocamento o lunghezza delle braccia.
+
+**Riproduzione.** Con Blender 4.3 e Node 22. Usare lo stesso Chromium e la stessa build Pages per le immagini del catalogo e la prova dell’albero. I comandi per il catalogo richiedono il server di anteprima su 8080, oppure la variabile AURELIA_TEST_URL. Per rigenerare anche i PNG QC usare scripts/qc-catalog.mjs su una prima build e ricostruire Pages prima della verifica.
+
+```sh
+for source in founding_badges first_benches front_desks campus_fittings
+do
+  blender -b --factory-startup -t 2 --python-exit-code 1 --python "tools/blender/$source.py"
+done
+node --experimental-strip-types --test scripts/b12-*.test.mjs
+node --experimental-strip-types scripts/aurelia-equipment-footprints.mjs
+node scripts/b12-studio.mjs test-results/b12-rooms
+node --experimental-strip-types scripts/b12-campus.mjs test-results/b12-campus
+node scripts/b6-catalog.mjs test-results/b12-catalog
+node scripts/b7-tree.mjs test-results/b12-catalog test-results/b12-tree --founding
+```
+
+**B13 inizia dai gesti.** Riprendere le braccia accorciate in B8 e misurare il contatto fra mani, oggetti e comandi di ciascuna postazione. Cominciare con scrivania, bilancia e cappa, che richiedono altezze diverse. Osservare in sequenza avvicinamento, presa, lavoro, interruzione e rientro. Usare appoggi dei piedi, piega del gomito, sguardo e inclinazione del busto per correggere le distanze. Verificare anche la visibilità dei giocatori dal retro del cabinato. In B14 confrontare prestazioni e leggibilità del campus popolato su telefono fisico, con priorità a ombre, esterni e inquadrature lontane.
+
+| Prima prova B13 | Profilo attuale in staffWorkMotion | Contatto da controllare |
+| --- | --- | --- |
+| Scrivania | console | Mani sulla tastiera e sguardo sul monitor. Verificare anche la scelta della posa in Direzione senza un ordine in corso. |
+| Bilancia e pH | weighing | Appoggio sul banco e mano libera dalla corsa della sonda, ai due livelli. |
+| Cappa | aseptic | Altezza dei polsi rispetto al bordo del vetro durante la salita e la discesa. |
