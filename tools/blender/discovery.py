@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
+from spectrometer import spectrometer
 from atelier_parts import block, bands, solid, badge, bake, write_parts
 
 def slab(label, color, w,h,d, x,y,z, bevel=0):
@@ -97,26 +98,7 @@ for i in [-1,1]:
         slab("Riga","shadow",.124,.009,.021,-.398+i*.098,.752,.207+j*.048)
 bake("chemCanopy")
 
-# Analytical instrument. The cockpit is fitted at three different heights.
-for i in range(3):
-    y=.796+i*.204
-    slab("Modulo","navy",.677,.198,.695,-.42,y,-.106,.02)
-    slab("Maschera","frost",.593,.142,.043,-.42,y,.249,.012)
-    for j,c in enumerate(["petrol","aqua","orange"]):
-        slab("Spia",c,.055,.059,.017,-.36+.08*j,y,.277)
-    slab("Display","ink",.196,.069,.018,-.565,y,.277)
-slab("Serbatoio","blue",.622,.114,.566,-.42,1.355,-.106,.028)
-for i in range(3):
-    slab("Tappo","mint",.106,.078,.152,-.605+.18*i,1.438,-.055,.019)
-slab("Cabina","blue",.83,.728,.775,.341,1.053,-.081,.059)
-slab("Portello","sea",.709,.605,.08,.342,1.056,.325,.035)
-for i,(c,r) in enumerate([("gold",.253),("ink",.204),("aqua",.147),("petrol",.086)]):
-    roundel("Oblò",.339,1.057,.37+.029*i,r,.039,c)
-slab("Cornice","sky",.034,.442,.508,.755,1.045,-.065,.01)
-for j in range(4):
-    slab("Fessura","sea",.015,.221,.034,.773,1.042,-.193+j*.087)
-for side in (-1,1):
-    slab("Fascia","sky",.177,.39,.015,.34+side*.18,1.051,-.471)
+spectrometer()
 bake("spectrometer",(0,0,2))
 slab("Display","ink",.756,.253,.56,.342,1.536,-.107,.026)
 slab("Bordo","sky",.647,.04,.43,.342,1.65,-.104,.013)

@@ -18,11 +18,27 @@ import { ROOM_WALL_THICKNESS } from "../engine/interiorGeometry.ts";
 import { allowsBenchConsole, benchConsole } from "./benchConsole.ts";
 import { serviceCounter } from "./serviceCounter.ts";
 
-type PreviewOptions={door?:ShellDoor|null;level?:number};
+import { roomFinishLevel } from "./floorProgression.ts";
+
+export type PreviewOptions={door?:ShellDoor|null;level?:number};
+
+// Centre every level on the same display base. Include its lower lip and
+// leave room for the highest lintel even when viewing a level-one shell.
+export function frameRoomPreview(camera:THREE.OrthographicCamera,bounds:THREE.Box3,base:THREE.Mesh){
+  const box=bounds.clone().expandByObject(base);
+  box.max.y=Math.max(2.7,box.max.y);
+  const target=box.getCenter(new THREE.Vector3());
+  camera.position.copy(target).addScaledVector(new THREE.Vector3(4.2,4.7,5),Math.max(1,(box.max.x-box.min.x)/2.4,(box.max.z-box.min.z)/2.4));
+  camera.lookAt(target);
+  camera.updateMatrixWorld();
+  const extent=box.applyMatrix4(camera.matrixWorldInverse).getSize(new THREE.Vector3());
+  camera.zoom=.94*Math.min((camera.right-camera.left)/extent.x,(camera.top-camera.bottom)/extent.y);
+  camera.updateProjectionMatrix();
+}
 
 export function createRoomPreviewAsset(def:RoomDef,furnished=true,options:PreviewOptions={}){
   const root=new THREE.Group(),art=ROOM_ART[def.type],w=def.w*ART_SCALE.tileReference,d=def.h*ART_SCALE.tileReference;
-  const level=options.level??1,height=1.65+(level-1)*.32;
+  const level=roomFinishLevel(def.type,options.level),height=1.65+(level-1)*.32;
   // Catalogue cards face south. Even-width rooms enter through a real tile,
   // never through the line between tiles. Null is a disconnected room.
   const door=options.door===undefined?{side:"S" as const,offset:def.w%2?0:ART_SCALE.tileReference/2}:options.door??undefined;
@@ -106,7 +122,7 @@ export function createRoomPreviewAsset(def:RoomDef,furnished=true,options:Previe
       fitCabinetBehindDecor(envelope.root,"N",terminal);
     }
   }
-  applyRoomInlay(floor.material,floor.geometry,def.type,w,d);
+  applyRoomInlay(floor.material,floor.geometry,def.type,w,d,level,door);
   const {mat,floorProps}=createRoomDecor(decor);
   if(mat)root.add(mat);
   for(const prop of floorProps)root.add(prop);

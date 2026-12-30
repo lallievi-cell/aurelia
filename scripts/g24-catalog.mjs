@@ -8,19 +8,30 @@ import { TECHNOLOGY_PORTRAITS } from "../src/tycoon/art/technologyPortraits.ts";
 import { ROOM_EXAMPLES } from "../src/tycoon/art/roomExamples.ts";
 import { STARTER_ASSETS } from "../src/tycoon/art/starterAssets.ts";
 
-const focus=new Set([...Object.keys(STARTER_ASSETS),"console-rete","ripartitore","terminale-manutenzioni"]);
 const {GEAR,TECH,ROOMS}=load("src/tycoon/model.ts");
+const levels=process.argv.includes("--levels");
+const focus=new Set(levels?GEAR.filter(g=>g.maxLevel>1).map(g=>g.id):
+  [...Object.keys(STARTER_ASSETS),"console-rete","ripartitore","terminale-manutenzioni"]);
 const gear=GEAR.filter(g=>focus.has(g.id));
-const tech=TECH.filter(t=>TECHNOLOGY_PORTRAITS[t.id].props.some(p=>focus.has(p.id)));
-const rooms=ROOMS.filter(r=>ROOM_EXAMPLES[r.type].some(id=>focus.has(id)));
+const tech=levels?TECH:TECH.filter(t=>TECHNOLOGY_PORTRAITS[t.id].props.some(p=>focus.has(p.id)));
+const rooms=levels?ROOMS:ROOMS.filter(r=>ROOM_EXAMPLES[r.type].some(id=>focus.has(id)));
 assert.equal(gear.length,focus.size);
+const pilot=ROOMS.find(r=>r.type==="pilot");
+const shellCount=type=>type==="energycenter"?1:3;
+const shells=levels?[
+  ...ROOMS.flatMap(r=>Array.from({length:shellCount(r.type)},(_,i)=>["shell-"+r.type+"-"+(i+1),"roomCatalogPreview",r,false,{level:i+1}])),
+  ...[null,{side:"N",offset:0},{side:"S",offset:0},{side:"E",offset:1.2},{side:"E",offset:-1.2}].map((door,i)=>
+    ["entry-"+i,"roomCatalogPreview",{...pilot,w:3,h:2},false,{level:3,door}]),
+  ["entry-wide","roomCatalogPreview",{...pilot,w:4,h:2},false,{level:3,door:null}],
+]:[];
 const jobs=[
+  ...shells,
   ...gear.flatMap(({id,maxLevel})=>Array.from({length:maxLevel},(_,n)=>["gear-"+id+"-"+(n+1),"catalogPreview",id,n+1])),
   ...gear.filter(g=>g.maxLevel>1).flatMap(({id,maxLevel})=>Array.from({length:maxLevel},(_,n)=>["upgrade-"+id+"-"+(n+1),"upgradePreview",id,n+1])),
   ...tech.map(t=>["tech-"+t.id,"technologyPortrait",t.id]),
   ...rooms.map(r=>["room-"+r.type,"roomCatalogPreview",r,true]),
 ];
-const out=process.argv[2]??"test-results/g24/catalog";
+const out=process.argv.slice(2).find(a=>!a.startsWith("--"))??"test-results/g24/catalog";
 await mkdir(out,{recursive:true});
 const chunks=(await readdir((process.env.PAGES_DIST??"dist-pages")+"/assets")).filter(n=>/^catalogPreviews-.*\.js$/.test(n));
 assert.equal(chunks.length,1);
@@ -34,12 +45,16 @@ try{
   // Load the shipped chunk in isolation. No menu, session or running campus.
   await page.route(url,r=>r.fulfill({contentType:"text/html",body:"<meta charset=utf-8>"}));
   await page.goto(url);
+  await page.exposeFunction("progress",(i,name)=>console.log(i+"/"+jobs.length,name));
   const pictures=await page.evaluate(async({jobs,chunk})=>{
     const mod=await import(new URL("assets/"+chunk,document.baseURI).href);
     const render=([,method,...args])=>mod[method](...args);
     const group=jobs.map(render);
     if(!group.every((p,i)=>p===render(jobs[i])))throw Error("Duplicate renderer request");
-    const result=await Promise.all(group);
+    const result=await Promise.all(group.map((item,i)=>item.then(png=>{
+      if((i+1)%25===0||i===jobs.length-1)void window.progress(i+1,jobs[i][0]);
+      return png;
+    })));
     const ctx=document.createElement("canvas").getContext("2d",{willReadFrequently:true});
     for(const [i,png] of result.entries()){
       if(!png)throw Error("No preview for "+jobs[i][0]);
@@ -71,8 +86,16 @@ try{
   }
   for(const g of gear)for(const kind of ["gear","upgrade"]){
     if(g.maxLevel===1&&kind==="upgrade")continue;
-    const series=jobs.flatMap(([n],i)=>n.startsWith(kind+"-"+g.id+"-")?[pictures[i]]:[]);
+    const series=jobs.flatMap(([,method,id],i)=>method===(kind==="gear"?"catalogPreview":"upgradePreview")&&id===g.id?[pictures[i]]:[]);
     assert.equal(new Set(series).size,g.maxLevel,kind+" "+g.id);
+  }
+  if(levels){
+    for(const r of ROOMS){
+      const views=jobs.flatMap(([n],i)=>n.startsWith("shell-"+r.type+"-")?[pictures[i]]:[]);
+      assert.equal(new Set(views).size,shellCount(r.type),r.type);
+    }
+    const entrances=jobs.flatMap(([n],i)=>n.startsWith("entry-")?[pictures[i]]:[]);
+    assert.equal(new Set(entrances).size,6,"different doors, offsets and footprints must not reuse a card");
   }
   console.log(jobs.length,"previews",gear.length,"models",tech.length,"technologies",rooms.length,"rooms");
 }finally{await browser.close()}

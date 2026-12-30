@@ -1,6 +1,7 @@
 import * as benches from "./firstBenches.generated.ts";
 import { pilotInlays } from "./pilotInlays.generated.ts";
 import { atelierGeometry, type PaintedMesh } from "./atelierGeometry.ts";
+import { fittedGeometry, levelRelief } from "./equipmentLevels.ts";
 import * as fittings from "./starterFittings.generated.ts";
 import { qcBench } from "./qc.generated.ts";
 import * as THREE from "three";
@@ -48,18 +49,8 @@ const moving: Partial<Record<keyof typeof benches,PaintedMesh>> = {
   probe:fittings.probeGrip, bin:fittings.drawerGrips, sampler:fittings.rackGuides,
 };
 
-function fitted(base:PaintedMesh,detail?:PaintedMesh){
-  if(!detail)return atelierGeometry(base);
-  const offset=base.xyz.length/3, colors=base.palette.length;
-  return atelierGeometry({
-    xyz:base.xyz.concat(detail.xyz),
-    index:base.index.concat(detail.index.map(i=>i+offset)),
-    palette:base.palette.concat(detail.palette),
-    paint:base.paint.concat(detail.paint.map(i=>i+colors)),
-  });
-}
-
 class Kit {
+  relief?:ReturnType<typeof levelRelief>;
   root = new THREE.Group();
   materials = new Map<MaterialKey,THREE.MeshStandardMaterial>();
   geometries = new Map<string,THREE.BufferGeometry>();
@@ -122,7 +113,7 @@ class Kit {
     }
   }
   enamel(name:keyof typeof benches,parent:THREE.Object3D=this.root){
-    const geometry=this.geom(name,()=>fitted(benches[name],moving[name]));
+    const geometry=this.geom(name,()=>fittedGeometry(benches[name],this.relief?.host===name?this.relief.mesh:moving[name]));
     const body=this.mesh(parent,geometry,"qcBench",0,0,0);
     body.name="starter-"+name;
     return body;
@@ -310,6 +301,7 @@ export function createStarterAsset(id:StarterAssetId,level=1):StarterAsset{
   const k=new Kit();
   const max=STARTER_ASSETS[id].maxLevel;
   const n=Number.isFinite(level)?Math.min(max,Math.max(1,Math.floor(level))):1;
+  k.relief=levelRelief(id,n);
   switch(id){
     case "reattore":reactor(k,n);break;
     case "filtro-pilota":filter(k);break;
@@ -319,7 +311,7 @@ export function createStarterAsset(id:StarterAssetId,level=1):StarterAsset{
     case "hplc":hplc(k,n);break;
   }
   const model=id==="reattore" ? pilotInlays[(["reattore1","reattore2","reattore3"] as const)[n-1]!] : pilotInlays[id];
-  k.mesh(k.root,k.geom("atelier",()=>fitted(model,fixed[id])),"qcBench",0,0,0).name="atelier-"+id;
+  k.mesh(k.root,k.geom("atelier",()=>fittedGeometry(model,fixed[id])),"qcBench",0,0,0).name="atelier-"+id;
   return k.finish(id);
 }
 
