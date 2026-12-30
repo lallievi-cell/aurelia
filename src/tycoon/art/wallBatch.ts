@@ -49,6 +49,18 @@ function panelLight(height:number){
   return 1-.34*(1-THREE.MathUtils.smoothstep(height,-.20,1.28));
 }
 
+// Use signed normalized shorts for panels whose normals stay unit length
+// after packing. Curved profiles can require the original float precision.
+function wallNormals(source:number[]){
+  const packed=new Int16Array(source.length);
+  for(let i=0;i<source.length;i+=3){
+    const x=Math.round(source[i]!*32767),y=Math.round(source[i+1]!*32767),z=Math.round(source[i+2]!*32767);
+    if(Math.abs(x*x+y*y+z*z-32767**2)>1.95e-5*32767**2)return new THREE.Float32BufferAttribute(source,3);
+    packed[i]=x;packed[i+1]=y;packed[i+2]=z;
+  }
+  return new THREE.BufferAttribute(packed,3,true);
+}
+
 // A wall is the smallest independently hidden unit. Upper and lower groups
 // share materials but own separate indexed geometry and raycast bounds.
 export function wallBuilder() {
@@ -110,6 +122,19 @@ export function wallBuilder() {
     for (const index of shape.indices) bucket.indices.push(start + index);
   }
 
+  // A printed motif has no rear or edge faces. Its host already supplies them.
+  function inlay(parent:THREE.Group,w:number,h:number,x:number,y:number,d:number,side:number,finish:Finish){
+    const b=bucketFor(parent,finish.roughness),start=b.positions.length/3;
+    const {r,g,b:blue}=finish.color;
+    for(const dx of [-w/2,w/2])for(const dy of [-h/2,h/2]){
+      b.positions.push(x+side*dx,y+dy,side*d);
+      b.normals.push(0,0,side);
+      const ao=panelLight(y+dy);
+      b.colors.push(ao*r,ao*g,ao*blue);
+    }
+    b.indices.push(start,start+2,start+1,start+2,start+3,start+1);
+  }
+
   // Flush enamel strips on the exposed X end of a pilaster. The four
   // hidden sides and rear face of a box would always be inside the wall.
   function endInlay(parent:THREE.Group,x:number,y:number,d:number,h:number,side:number,finish:Finish){
@@ -164,7 +189,7 @@ export function wallBuilder() {
         }
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute("position", new THREE.Float32BufferAttribute(data.positions, 3));
-        geometry.setAttribute("normal", new THREE.Float32BufferAttribute(data.normals, 3));
+        geometry.setAttribute("normal", wallNormals(data.normals));
         // All finishes are opaque linear RGB in [0,1]. Normalised 16-bit
         // samples preserve dark paints while halving colour attribute storage.
         const colors=Uint16Array.from(data.colors,component=>Math.round(THREE.MathUtils.clamp(component,0,1)*65535));
@@ -180,5 +205,5 @@ export function wallBuilder() {
     }
     pending.clear();
   }
-  return { box, insert, rail, endInlay, flush };
+  return { box, insert, rail, endInlay, inlay, flush };
 }

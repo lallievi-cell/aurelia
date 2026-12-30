@@ -26,7 +26,8 @@ import { packActivity } from "./art/packActivity";
 import { finishingBorder, hasPrintedBorder } from "./art/finishingBorder";
 import { wardBorder, wardEntry, wardWorking } from "./art/ward";
 import { logisticsActive, logisticsBorder } from "./art/logistics";
-import { pilotStripe, qualityBorder } from "./art/pilotStripe";
+import { pilotStripe } from "./art/pilotStripe";
+import { foundingFloor, isFoundingRoom } from "./art/foundingFloor";
 import { benchConsole } from "./art/benchConsole";
 import { createRoomEnvelope, WALL_THICKNESS, type RoomEnvelope } from "@/tycoon/art/roomEnvelope";
 import { corridorModules, createCorridorArchitecture } from "@/tycoon/art/corridorArchitecture";
@@ -2465,19 +2466,18 @@ export class ThreeCampus {
     // The full room is registered once below: equipment and visible walls can select it.
 
     if(this.overlayMode==="normal"){
-      if(room.type==="qc")roomRoot.add(qualityBorder(roomW,roomD,doorSide));
-      if(hasPrintedBorder(room.type)){
+      if(isFoundingRoom(room.type)){
+        roomRoot.add(foundingFloor(room.type,roomW,roomD,doorSide));
+      }else if(hasPrintedBorder(room.type)){
         roomRoot.add(finishingBorder(room.type,roomW,roomD,doorSide));
       }else if(room.type==="sterile"||room.type==="gown"){
         roomRoot.add(wardBorder(room.type,roomW,roomD,doorSide));
       }else if(room.type==="quarantine"||room.type==="shipping"){
         roomRoot.add(logisticsBorder(room.type,roomW,roomD,doorSide));
-      }else if(room.type==="pilot"||theme.motif==="hazard"||theme.motif==="dock"){
+      }else if(theme.motif==="hazard"||theme.motif==="dock"){
         const border=pilotStripe(roomW,roomD,doorSide);
-        if(room.type!=="pilot"){
-          border.name="dispatch-floor-inlay";
-          border.material.color.setHex(theme.trim);
-        }
+        border.name="dispatch-floor-inlay";
+        border.material.color.setHex(theme.trim);
         roomRoot.add(border);
       }
     }

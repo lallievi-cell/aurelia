@@ -5,7 +5,7 @@ import { ROOM_ART, ART_SCALE } from "./direction";
 import { finishingBorder, hasPrintedBorder } from "./finishingBorder";
 import { wardBorder } from "./ward";
 import { logisticsBorder } from "./logistics";
-import { pilotStripe, qualityBorder } from "./pilotStripe";
+import { foundingFloor, isFoundingRoom } from "./foundingFloor";
 import { createRoomEnvelope } from "./roomEnvelope";
 import { addRoomSignage } from "./roomSignage";
 import { roomFloorFinish } from "./floorCharacter";
@@ -22,8 +22,7 @@ export function createRoomPreviewAsset(def:RoomDef,furnished=true){
   if(hasPrintedBorder(def.type))root.add(finishingBorder(def.type,w,d));
   if(def.type==="sterile"||def.type==="gown")root.add(wardBorder(def.type,w,d));
   if(def.type==="shipping"||def.type==="quarantine")root.add(logisticsBorder(def.type,w,d));
-  if(def.type==="qc")root.add(qualityBorder(w,d));
-  if(def.type==="pilot")root.add(pilotStripe(w,d));
+  if(isFoundingRoom(def.type))root.add(foundingFloor(def.type,w,d));
   const envelope=createRoomEnvelope({width:w,depth:d,height:1.65,roomType:def.type,accent:art.trim,online:true,windows:!["power","water","warehouse","shipping","quarantine","pack"].includes(def.type)});
   addRoomSignage(envelope.root,def.type,w,d,1.65,undefined,art.trim);
   envelope.setViewAngle(Math.atan2(4.2,5.0));root.add(envelope.root);

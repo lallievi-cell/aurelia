@@ -6,7 +6,7 @@ import { chromium } from "playwright";
 import { STARTER_ASSETS } from "../src/tycoon/art/starterAssets.ts";
 import { PRODUCTION_ASSETS } from "../src/tycoon/art/productionAssets.ts";
 const ids=Object.entries({...STARTER_ASSETS,...PRODUCTION_ASSETS}).filter(([,v])=>v.room==="qc").map(([k])=>k);
-const files=(await readdir("dist-pages/assets")).filter(name=>/^catalogPreviews-.*\.js$/.test(name));
+const files=(await readdir((process.env.PAGES_DIST||"dist-pages")+"/assets")).filter(name=>/^catalogPreviews-.*\.js$/.test(name));
 assert.equal(files.length,1);
 const dir="src/tycoon/art/qc-catalog";
 await mkdir(dir,{recursive:true});
