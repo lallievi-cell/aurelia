@@ -3,7 +3,7 @@ import { treeGeometry, treeShade } from "./park.ts";
 import * as THREE from "three";
 
 /** Art-only site furniture: no tile ownership, route, collision, or utility effects. */
-type Part="box"|"trunk"|"crown"|"cypress"|"canopy"|"shade"|"bloom"|"disc";
+type Part="box"|"trunk"|"crown"|"cypress"|"canopy"|"shade"|"bloom"|"disc"|"knoll"|"spires";
 type Piece={part:Part;color:string;x:number;y:number;z:number;sx:number;sy:number;sz:number;angle:number;cast:boolean};
 export type GardenPoint={x:number;z:number};
 export type TreeKind="cypress"|"olive"|"flower"|"amber";
@@ -25,13 +25,13 @@ class Layout{
   add(part:Part,color:string,x:number,y:number,z:number,sx:number,sy:number,sz:number,angle=0,cast=true){
     this.pieces.push({part,color,x,y,z,sx,sy,sz,angle,cast});
   }
-  tree(x:number,y:number,z:number,kind:TreeKind,s=1){
+  tree(x:number,y:number,z:number,kind:TreeKind,s=1,meadow=false){
     const a=seed(x,z)*Math.PI*2;
     const field=y<0;
     const spread=field?1.32:1;
     const shadow=(field?3.15:1.75)*s;
     this.add("shade","#122f32",x-.13*shadow,y+.012,z-.10*shadow,shadow,1,shadow,0,false);
-    this.add("disc",P.bark,x,y+.055*s,z,.34*s,.11*s,.34*s,0,false);
+    if(!meadow)this.add("disc",P.bark,x,y+.055*s,z,.34*s,.11*s,.34*s,0,false);
     this.add("trunk",P.bark,x,y+.65*s,z,.23*s,1.30*s,.23*s,a);
     if(kind==="cypress"){
       this.add("cypress","#50a46e",x,y+1.98*s,z,1.10*s,3.04*s,1.10*s,a);
@@ -150,23 +150,70 @@ export function gardenLayout(points:readonly GardenPoint[]){
 
 export interface Field extends GardenPoint { width:number; depth:number; }
 
-/** Sparse copses only on unsold land. Keep the centre sign and survey line clear.
- * Instances are rebuilt with the terrain on purchase, never on a camera change. */
+/** Three flower heads per stem cluster with separate shades on the tips. */
+function wildflowerGeometry(){
+  const pos:number[]=[],colors:number[]=[],idx:number[]=[];
+  const point=(x:number,y:number,z:number,shade:number)=>{
+    pos.push(x,y,z);
+    colors.push(shade,shade,shade);
+  };
+  const bud=(x:number,z:number,r:number,h:number)=>{
+    const start=pos.length/3;
+    point(x,0,z,.47);
+    for(let i=0;i<6;i++){
+      const a=i*Math.PI/3;
+      const j=start+i+1,k=start+(i+1)%6+1;
+      point(x+r*Math.sin(a),.62*h,z+r*Math.cos(a),1);
+      idx.push(start,k,j,j,k,start+7);
+    }
+    point(x,h,z,1.42);
+  };
+  bud(-.24,-.09,.21,.76);
+  bud(.17,-.18,.21,1);
+  bud(.04,.21,.19,.64);
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** Copses follow the survey line of each unsold plot. Preserve clear ground
+ * around its sign and remove all of its plants together on purchase. */
 export function fieldLayout(fields:readonly Field[]){
   const l=new Layout();
   for(const {x,z,width,depth} of fields){
-    if(Math.min(width,depth)<8)continue;
+    if(Math.min(width,depth)<12)continue;
     const side=seed(x+31,z-67)>.5?1:-1;
+    const palette=[["#b190f5","#ecd5ff"],["#ffbe39","#ffefac"],["#ff755c","#ffc4ab"]][Math.floor(seed(x+2,z-3)*3)];
     for(const dir of [-1,1]){
       const u=x+dir*(width/2-3.1),v=z+dir*side*(depth/2-3);
       const n=seed(u,v);
-      l.tree(u,.001,v,n<.42?"olive":n<.78?"cypress":"flower",.74+n*.24);
-      if(n>.4)l.tree(u-2*dir,.001,v-.6*side*dir,"olive",.67);
-      l.shrub(u+.53,.001,v+.65,1.25,true);
-      l.shrub(u-1,.001,v+.52,.98,true);
-      for(let j=0;j<7;j++){
-        const px=u-dir*(j*.62+.4),pz=v-dir*side*(1.24+seed(j,u)*.86);
-        l.add("bloom",j%3===0?P.marigold:P.cream,px,.085,pz,.21,.17,.22,0,false);
+      const px=(i:number)=>u-dir*i,pz=(i:number)=>v-dir*side*i;
+      const bend=.26+seed(v,u)*.64;
+      l.add("shade","#48703b",px(.58),.003,pz(.56),4.16,1,3.28,-bend*side,false);
+      l.add("shade","#48703b",px(1.97),.004,pz(1.4),3.32,1,2.38,bend*side,false);
+      l.tree(u,.001,v,n<.42?"olive":n<.78?"cypress":"flower",.74+n*.24,true);
+      if(n>.4)l.tree(px(2),.001,pz(.6),"olive",.67,true);
+      const flowers=(a:number,b:number,s:number,light:boolean)=>{
+        const tx=px(a),tz=pz(b);
+        const angle=seed(tx,tz)*Math.PI*2;
+        l.add("knoll",light?"#75b949":"#489352",tx,0,tz,1.13*s,.96*s,1.03*s,angle,false);
+        l.add("spires",palette[Number(light)],tx,.19*s,tz,.84*s,.60*s,.84*s,angle,false);
+      };
+      for(let j=0;j<(n>.5?4:3);j++){
+        const a=.38+j*.91+seed(j,v)*.38;
+        flowers(a,1.17+bend*Math.sin(j)+.32*seed(j,u),1.25-.12*j,j===1);
+      }
+      flowers(-1.16,.22,.99,false);
+      flowers(-.76,1.13,.77,true);
+      if(width>=20){
+        // A small satellite patch, offset along the long edge.
+        const at=4.6+seed(v,n)*2.44;
+        l.add("shade","#315438",px(at)+.22,.003,pz(.23)-.23,2.29,1,1.76,bend,false);
+        flowers(at-.26,.38,.82,false);
+        flowers(at+.51,.05,.59,true);
       }
     }
   }
@@ -323,6 +370,8 @@ function geometry(part:Part):THREE.BufferGeometry{
     case "crown":return new THREE.SphereGeometry(.5,8,5);
     case "canopy":case "cypress":return treeGeometry(part);
     case "shade":return treeShade();
+    case "knoll":return new THREE.SphereGeometry(.5,8,2,0,Math.PI*2,0,Math.PI/2);
+    case "spires":return wildflowerGeometry();
     case "bloom":return new THREE.SphereGeometry(.5,6,3);
     case "disc":return new THREE.CylinderGeometry(.5,.5,1,12);
   }
@@ -341,7 +390,7 @@ export function createLandscape(pieces:readonly Piece[],name:string){
       ?new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,vertexColors:true,toneMapped:false})
       :glowing
       ?new THREE.MeshStandardMaterial({color:0xffffff,roughness:.45,emissive:0x261f0e,emissiveIntensity:.25})
-      :new THREE.MeshStandardMaterial({color:0xffffff,roughness:.84,vertexColors:first.part==="canopy"||first.part==="cypress"});
+      :new THREE.MeshStandardMaterial({color:0xffffff,roughness:.84,vertexColors:first.part==="canopy"||first.part==="cypress"||first.part==="spires"});
     const mesh=new THREE.InstancedMesh(geometry(first.part),mat,list.length);
     mesh.name=name+":"+first.part+":"+first.cast;
     list.forEach((p,i)=>{

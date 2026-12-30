@@ -4,7 +4,7 @@
 
 **Decisione di Luca.** Riprendere la Cella frigo dopo WG9. Subito dopo la cella viene la revisione del personale **B1-P**, prima di Quarantena e Spedizioni. Dopo la prima revisione, Luca ha approvato **B1-P2** per distinguere meglio i dipendenti a colpo d’occhio, prima di B2. La revisione **B1-P3** approfondisce espressività e contatto delle mani. Le due foto del 29 dicembre restano il riferimento per i difetti da correggere. Per il lavoro sugli esterni vedere anche la [roadmap del mondo](ROADMAP_MONDO.md). Le attività [UI](ROADMAP_INTERFACCIA.md) e i test su telefono rimangono tracciati separatamente. Per versione giocabile, prove e prossimo intervento consultare lo [stato di sviluppo](DEVELOPMENT_STATUS.md).
 
-**Avanzamento B13.2 · 30 dicembre 2026.** Il catalogo conta 99 tipi di attrezzatura e 54 decorazioni con componenti Blender. Sei strumenti e arredi hanno contatti specifici per le mani. La mappa mostra il cambio degli interlocutori, le attese di reparto e il corriere in Magazzino. [Prove B13.2](#b132--colleghi-attese-e-comandi-di-reparto) · [Prove B13](#b13--comportamento-del-personale-e-contatti-con-gli-arredi) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
+**Avanzamento B14 · 30 dicembre 2026.** Il catalogo conta 99 tipi di attrezzatura e 54 decorazioni con componenti Blender. B14 migliora illuminazione, visibilità degli oggetti e costo di rendering sulla mappa. Resta da verificare la fluidità su telefono fisico. [Confronti B14](#b14--luce-e-leggibilità-del-campus) · [Interazioni B13.2](#b132--colleghi-attese-e-comandi-di-reparto) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
 
 **Verifica a ogni tappa.** Oltre ai modelli, rivedere la stanza vuota e arredata. Confrontare mappa, negozio, collocamento, scheda dello strumento installato a ogni livello, ricerca, nodo e scheda dell’albero con i singoli sblocchi. Verificare anche la variante selezionata e i cambi di livello senza chiudere la scheda. Per il QC confrontare i sette PNG del negozio con i modelli correnti e rigenerarli con `scripts/qc-catalog.mjs` quando cambia la resa.
 
@@ -42,7 +42,7 @@ A parte vanno contati gli arredi fissi personalizzati delle sei stanze già trat
 | B11 | Decorazioni e arredi ambientali | Completare le 19 decorazioni a parete rimaste e controllare tutte le 54 con muri abbassati, porte, finestre, rotazioni e anteprime. Rivedere gli arredi fissi. |
 | B12 | Secondo passaggio sulle prime stanze | Sei ambienti rivisti da vuoti e arredati. Quindici modelli rielaborati e sedici rifiniti. Controllare le anteprime anche nelle tecnologie. |
 | B13 | Comportamento e animazioni del personale | Distinguere personale libero, in attesa e al lavoro. Collegare mani, sguardo e appoggi ai punti di lavoro. Controllare arrivo, utilizzo, interruzione e uscita nelle quattro rotazioni. |
-| B14 | Rifinitura artistica globale e prestazioni | Confrontare inquadrature vicine e lontane, luce, materiali, ombre, esterni e varietà del personale. Misurare fluidità, memoria e costo di rendering di un campus popolato su desktop e telefono. |
+| B14 | Rifinitura artistica globale e prestazioni | Luce, appoggi, pareti, prati e raggruppamento della griglia verificati in Chromium. [Dati e prove](#b14--luce-e-leggibilità-del-campus). Resta il collaudo su dispositivo fisico. |
 
 ### Criteri comuni a ogni tappa
 
@@ -1357,4 +1357,60 @@ B132=1 node scripts/b13-contact-studio.mjs test-results/b13-contact-2
 node scripts/b13-wait-studio.mjs test-results/b13-wait
 ```
 
-**B14 · Prossima verifica.** Confrontare lo stesso campus in tre inquadrature, dal singolo strumento all’intera mappa. Controllare leggibilità delle figure, pareti che nascondono gli operatori, ombre e costo di rendering con gruppi numerosi. Separare le misure di Chromium dalle prove su telefono fisico, includendo il passaggio da verticale a orizzontale, lo zoom durante gli spostamenti e la riduzione del movimento.
+## B14 · Luce e leggibilità del campus
+
+**Obiettivo di gioco.** Ruotando e avvicinando la visuale si devono distinguere chi sta lavorando, cosa sta facendo e dove si può spostare un oggetto. Allargando la vista devono rimanere riconoscibili le stanze e il paesaggio. La visuale non modifica i turni, le scelte dei personaggi, l'economia o i salvataggi. Nessun comando aggiuntivo.
+
+**Casi da verificare.** Pareti condivise, passaggi agli angoli, corrieri, anteprime di spostamento, ombre in pausa e durante la rotazione. Chi è appena fuori campo deve rientrare con il gesto corretto. Controllare anche lo spostamento con un tocco sul pavimento dopo aver inquadrato la stanza.
+
+**Prova di accettazione.** Stessa partita vista da vicino, da gioco e dall'alto. Confrontare geometrie, texture, chiamate di disegno e pose effettive prima e dopo. Provare gruppi numerosi, passaggio verticale-orizzontale, zoom durante il turno e movimento ridotto. Distinguere le prove in Chromium da quelle su telefono fisico.
+
+[Confronto](art/b14/comparison.webp) · [Tre distanze](art/b14/campus.webp) · [Rotazione e collocamento](art/b14/mobile.webp)
+
+### Decisioni sulla mappa
+
+- **Luce e interni.** Sole più caldo, ombre più fredde e appoggio più leggibile sotto le scarpe. Le chiazze di luce delle finestre rispettano l'ingombro dei mobili. Se la pausa cade fra due aggiornamenti delle ombre, un ultimo aggiornamento le allinea alle figure.
+- **Pareti e posizione.** La parete della stanza vicina si abbassa se nasconde un ospite, il corriere o anche solo il bordo della sagoma selezionata. Le misure del rettangolo seguono le rotazioni di 90°. Annullando la selezione si rialzano soltanto i lati che non nascondono più nessuno. Durante la centratura della camera il test di collocamento aspetta la proiezione aggiornata.
+- **Parco.** Le file di punti sui sette lotti liberi lasciano posto a gruppi di cespugli fioriti. Rimangono i 21 alberi, gli accessi, i cartelli e lo spazio per le stanze. L'acquisto del terreno libera il lotto. Con tutti i prati in campo si passa da 7 a 6 chiamate e da 18.128 a 17.364 triangoli.
+- **Pavimento.** Stessa geometria, materiali e giunture, con gruppi di massimo 8 × 8 celle per materiale. Il tocco identifica l'istanza dentro il gruppo. Una sola lastra evidenziata segue la selezione. Lo spostamento della visuale e lo zoom evitano di visitare gli scheletri per calcolare il punto sul suolo.
+- **Persone.** Fuori dall'inquadratura si conservano identità, arredi in uso, orologio delle animazioni e posizione. Oltre un margine di sicurezza di 2,4 unità si sospende il calcolo della posa completa. Al rientro si aggiornano postura e ombra prima del disegno. I modelli assegnati restano in memoria.
+
+### Misure e limiti
+
+Partita Riviera, 6 stanze e 7 persone. Stesso salvataggio, stesso orientamento e stessa area visibile per ciascun confronto. Chromium con SwiftShader a 1280 × 800, superficie 3D 1280 × 605, scala 1 e profilo bilanciato. I contatori di Three.js includono il passaggio delle ombre nei fotogrammi in cui la mappa viene aggiornata. Il numero di geometrie e texture indica risorse caricate, non memoria video in byte.
+
+| Inquadratura | Chiamate B13.2 | Chiamate B14 | Triangoli B13.2 | Triangoli B14 | Geometrie B14 | Texture B14 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Bar | 168 | 128 | 89.772 | 90.588 | 382 | 43 |
+| Sei stanze | 432 | 345 | 188.478 | 188.730 | 382 | 43 |
+| Sei stanze dal retro | 590 | 497 | 344.548 | 344.764 | 398 | 43 |
+| Isola | 882 | 766 | 564.045 | 559.697 | 492 | 53 |
+
+Alcune piastrelle fuori dallo schermo entrano nel gruppo visibile. Questo spiega gli 816 triangoli in più nel primo piano. Nel test a quattro orientamenti sono state controllate tutte le 768 celle di una griglia completa. Nel browser touch, selezione, spostamento e demolizione hanno inviato la stessa coordinata (9, 9) senza applicare le operazioni al salvataggio. Nella prova separata del reattore sono stati eseguiti acquisto, spostamento effettivo, rotazione e ripristino.
+
+Nel passaggio 390 × 844 → 844 × 390 → 390 × 844 il contesto 3D resta attivo. Con movimento ridotto e partita in corso, lo zoom dal bar a una zona libera, poi all'intera mappa e di nuovo al bar, ha richiesto 6, 0, 7 e 6 pose complete su 7. Nella vista desktop delle sei stanze rimangono attive tutte e 7.
+
+La prova sintetica in Node usa i modelli reali e una camera ortografica di 8 × 8 unità dall'alto. Con 60 e 120 figure, comprese quelle nel margine, 16 richiedono la posa completa. Mediana su 200 campioni alternati, dopo riscaldamento, per aggiornare solo il gruppo 3D e le sue matrici. Con 60 persone si passa da 1,483 a 0,393 ms e con 120 da 2,345 a 0,502 ms. Restano esclusi logica di gioco, resto del campus e GPU.
+
+**Cambio di orientamento.** Nel primo passaggio verticale si scende da 456 a 412 chiamate e in orizzontale da 401 a 334. Al ritorno in verticale il fotogramma campionato costa di più, da 192 a 412. La differenza fra i due fotogrammi verticali di B13.2 è di 160.140 triangoli. In B14 le due letture coincidono. Le ombre ora possono essere ricalcolate al rientro di un personaggio o all'arresto della scena. Separare il costo di questo aggiornamento da quello a visuale stabile nella prossima prova.
+
+**Fluidità.** [Dati grezzi](art/b14/metrics.json) rilevati in Chromium con rendering software su macchina condivisa. Dopo 5 fotogrammi iniziali, 24 intervalli per vista e nessuna cattura nella finestra di misura. La prova in verticale e parte di quella orizzontale hanno condiviso la macchina con il secondo controllo di B13.2. La memoria JS è una stima del browser.
+
+| Formato | Mediana | 95° percentile | Heap JS |
+| --- | ---: | ---: | ---: |
+| 1280 × 800 | 25 ms | 2.406 ms | 73 MiB |
+| 390 × 844 | 1.490 ms | 3.317 ms | 73 MiB |
+| 844 × 390 | 1.577 ms | 3.686 ms | 73 MiB |
+
+I ritardi di più secondi osservati con SwiftShader impediscono di concludere che la risposta sia fluida. Questi tempi sono specifici del banco di prova. Restano da misurare gli intervalli su GPU fisica e la memoria video. Sul telefono ripetere una panoramica a partita in corso, ruotare lo schermo e tornare sullo stesso operatore. Verificare anche la selezione dopo uno zoom rapido.
+
+### Riproduzione
+
+Usare la build Pages in locale. Per il confronto avviare anche la build del commit 73021bd su una seconda porta, passare il relativo AURELIA_TEST_URL allo stesso script e aggiungere --baseline. I tempi vengono campionati in una sessione separata, senza catture di schermate.
+
+```sh
+node --experimental-strip-types --test scripts/b14-*.test.mjs
+B14_PROFILE=1 node --experimental-strip-types --test scripts/b14-staff.test.mjs
+AURELIA_TEST_URL=http://127.0.0.1:8080/aurelia/ node scripts/b14-campus.mjs test-results/b14-campus
+AURELIA_TEST_URL=http://127.0.0.1:8080/aurelia/ node scripts/b14-campus.mjs test-results/b14-campus --timings
+```

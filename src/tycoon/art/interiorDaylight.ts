@@ -6,11 +6,16 @@ import type { Glazing } from "./roomEnvelope.ts";
 type Kind="hq"|"pilot"|"qc"|"plant"|"discovery";
 const finishes={
   hq:    {sun:[1,.79,.51],bounce:[1,.52,.21]},
-  pilot: {sun:[.93,1,.87],bounce:[.26,.94,.82]},
+  pilot: {sun:[1,.95,.76],bounce:[.26,.94,.82]},
   discovery: {sun:[1,.92,.72],bounce:[.33,.88,.69]},
   plant: {sun:[.88,.86,.69],bounce:[.30,.64,.85]},
-  qc:    {sun:[.87,.95,1],bounce:[.48,.73,1]},
+  qc:    {sun:[1,.955,.92],bounce:[.48,.73,1]},
 } as const;
+
+// Ground travel per unit of height. Use one ray for both the window
+// and the shade thrown by the solid, roughly 55 cm high cabinet beneath.
+const RAY_Z=1.19,RAY_X=RAY_Z*26/21;
+const COUNTER_TOP=.55;
 
 // 0..1, with a soft transition on either side of the projected frame.
 function feather(distance:number,radius:number) {
@@ -33,6 +38,7 @@ export function addInteriorDaylight(
   const data=new Uint8Array(w*h*4);
   const {sun,bounce}=finishes[kind];
   const footprint=furniture?.bounds;
+  const softness=Math.max(.08,geometry.parameters.width/w,geometry.parameters.depth/h);
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
     const x=((i+.5)/w-.5)*geometry.parameters.width;
     const z=(.5-(j+.5)/h)*geometry.parameters.depth;
@@ -44,10 +50,10 @@ export function addInteriorDaylight(
       const along=(north?x+d*26/21:z-d*21/26)-pane.center;
       const edge=pane.width/2-Math.abs(along);
       if(edge<-.67)continue;
-      const height=d/(north?1.19:1.474);
+      const height=d/(north?RAY_Z:RAY_X);
       const vertical=Math.min(height-pane.sill,pane.head-height);
-      const bar=pane.mullion===undefined?1:feather(Math.abs(along-pane.mullion)-.055,.084);
-      const patch=feather(edge,.105)*feather(vertical,.095)*(.18+.82*bar);
+      const bar=pane.mullion===undefined?1:feather(Math.abs(along-pane.mullion)-.06,softness);
+      const patch=feather(edge,softness)*feather(vertical,softness)*(.09+.91*bar);
       beam=Math.max(beam,patch);
       spill=Math.max(spill,feather(edge+.15,.52)*feather(vertical+.17,.52));
     }
@@ -58,10 +64,20 @@ export function addInteriorDaylight(
       const distance=Math.max(dx,dz);
       occlusion=feather(distance-.12,.17);
       under=(1-feather(distance-.15,.38))*feather(distance+.02,.08);
+      if(beam>0){
+        // The beam reaches this texel only if its path to the window misses
+        // the counter. Bounds are already rotated by the furnishing plan.
+        const u=footprint.x-x,v=z-footprint.z;
+        const enter=Math.max(0,(u-footprint.width/2)/RAY_X,(v-footprint.depth/2)/RAY_Z);
+        const leave=Math.min(COUNTER_TOP,(u+footprint.width/2)/RAY_X,(v+footprint.depth/2)/RAY_Z);
+        beam*=feather(enter-leave,softness);
+      }
     }
     const offset=(j*w+i)*4;
     for(let k=0;k<3;k++){
-      const light=(beam*.66+spill*.21)*occlusion*sun[k]!+under*.25*bounce[k]!;
+      // The window carries warm sunlight. Its broad, dimmer halo picks up
+      // the local trim colour and still reaches into the cabinet's shade.
+      const light=(beam*.78*sun[k]!+spill*.14*bounce[k]!)*occlusion+under*.14*bounce[k]!;
       data[offset+k]=Math.round(255*Math.min(1,light));
     }
     data[offset+3]=255;
@@ -76,6 +92,6 @@ export function addInteriorDaylight(
   map.magFilter=map.minFilter=THREE.LinearFilter;
   map.needsUpdate=true;
   material.lightMap=map;
-  material.lightMapIntensity=1.47;
+  material.lightMapIntensity=2.95;
   material.addEventListener("dispose",()=>map.dispose());
 }

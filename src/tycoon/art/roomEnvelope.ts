@@ -101,14 +101,20 @@ export function cutawaySide(side:RoomSide,angle:number,previous?:boolean):boolea
 }
 export type ShellOptions={level?:number;width:number;depth:number;height:number;door?:ShellDoor;accent:THREE.ColorRepresentation;online:boolean;windows:boolean;roomType?:string};
 export type Glazing={side:RoomSide;center:number;width:number;sill:number;head:number;mullion?:number};
-export type RoomEnvelope={root:THREE.Group;glazing:Glazing[];setViewAngle(angle:number,people?:readonly THREE.Vector3[]):boolean};
+/** Axis-aligned extent of the selected floor mark after a quarter turn.
+ * The centre can be clear while the near edge is still behind a wall. */
+export type FloorSight={center:THREE.Vector3;halfX:number;halfZ:number};
+export function floorSight(center:THREE.Vector3,width:number,depth:number,turn:number):FloorSight{
+  return {center,halfX:(turn%2?depth:width)/2,halfZ:(turn%2?width:depth)/2};
+}
+export type RoomEnvelope={root:THREE.Group;glazing:Glazing[];setViewAngle(angle:number,people?:readonly THREE.Vector3[],floor?:FloorSight):boolean};
 
 // A neighbour's far wall may sit between the camera and a seated guest.
 // Intersect the orthographic sight line with the full thickness of the wall,
 // including its end caps. This works at a corner even when both sides overlap.
 // All positions refer to the unrotated campus. No per-mesh raycasts.
-function blocksGuest(side:RoomSide, room:ShellOptions, origin:THREE.Vector3, people:readonly THREE.Vector3[],
-                     dx:number, dz:number, wasBlocked:boolean){
+function blocksView(side:RoomSide, room:ShellOptions, origin:THREE.Vector3, people:readonly THREE.Vector3[],
+                    dx:number, dz:number, wasBlocked:boolean,floor?:FloorSight){
   const [nx,nz]=NORMAL[side];
   const toward=-(dx*nx+dz*nz);
   if(toward<=.0001)return false;
@@ -118,16 +124,22 @@ function blocksGuest(side:RoomSide, room:ShellOptions, origin:THREE.Vector3, peo
   // A small release margin keeps a breathing guest from flickering at an edge.
   const pad=wasBlocked?.24:.16;
   const end=(horizontal?room.width:room.depth)/2+pad;
-  for(const p of people){
+  for(let i=0;i<people.length+(floor?1:0);i++){
+    const mark=i===people.length?floor:undefined;
+    const p=mark?mark.center:people[i]!;
     const x=p.x-origin.x,z=p.z-origin.z;
     const distance=x*nx+z*nz-edge;
     if(distance<0)continue; // Inside this room, never behind its own far wall.
-    const rise=origin.y+FLOOR+room.height+.10-(p.y+.34);
-    if(distance>rise*toward+pad)continue;
-    const from=Math.max(0,(distance-pad)/toward);
-    const to=Math.min(rise,(distance+WALL_THICKNESS+pad)/toward);
+    // Expand the wall in both horizontal directions by the projected
+    // half-extents. This covers the full rectangle, including its corners.
+    const across=mark?(horizontal?mark.halfZ:mark.halfX):0;
+    const limit=end+(mark?(horizontal?mark.halfX:mark.halfZ):0);
+    const rise=origin.y+FLOOR+room.height+.10-(mark?FLOOR:p.y+.34);
+    if(distance>rise*toward+pad+across)continue;
+    const from=Math.max(0,(distance-pad-across)/toward);
+    const to=Math.min(rise,(distance+WALL_THICKNESS+pad+across)/toward);
     const at=horizontal?x:z;
-    if(at+Math.min(from*along,to*along)<=end && at+Math.max(from*along,to*along)>=-end)return true;
+    if(at+Math.min(from*along,to*along)<=limit && at+Math.max(from*along,to*along)>=-limit)return true;
   }
   return false;
 }
@@ -497,13 +509,13 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
     flush();
     walls.push({side,low,high});
   }
-  function setViewAngle(angle:number,people?:readonly THREE.Vector3[]){
+  function setViewAngle(angle:number,people:readonly THREE.Vector3[]=[],floor?:FloorSight){
     const origin=root.parent?.position??root.position;
     const dx=Math.sin(angle)*CAMERA_RADIUS/CAMERA_RISE,dz=Math.cos(angle)*CAMERA_RADIUS/CAMERA_RISE;
     let changed=false;
     for(const w of walls){
       w.near=cutawaySide(w.side,angle,w.near);
-      w.blocked=!w.near && !!people?.length && blocksGuest(w.side,o,origin,people,dx,dz,!!w.blocked);
+      w.blocked=!w.near && (!!people.length||!!floor) && blocksView(w.side,o,origin,people,dx,dz,!!w.blocked,floor);
       const cut=w.near||w.blocked;
       if(cut!==w.cut){w.cut=cut;w.high.visible=!cut;changed=true;}
     }
