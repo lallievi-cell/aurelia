@@ -12,7 +12,8 @@ export async function testPeople({step,capture,page,has,free,checkTransition}){
     window.snap=()=>snap().map((row,i)=>{
       const a=window.probe.staffAgents[i],d=a.rig.root.userData;
       return [...row,a.leisure?.seat.kind??null,a.leisure?.weight??0,d.coordination??null,
-        d.seatedActivity??d.counterKind??null,a.leisure?.seat.index??null,!!a.routePlayback?.pending.length];
+        d.seatedActivity??d.counterKind??null,a.leisure?.seat.index??null,!!a.routePlayback?.pending.length,
+        d.cafeGesture?.role==="guest"?d.cafeGesture.kind:null];
     });
   });
   const start=await step(19,states.trio);
@@ -61,10 +62,16 @@ export async function testPeople({step,capture,page,has,free,checkTransition}){
   assert.ok(exit.some(r=>r[14]==="read"&&r[1]==="resting"));
   assert.ok(exit.filter(r=>!r[16]).every(r=>!r[14]));
   assert.ok(exit.some(r=>r[16])&&!exit.at(-1)[16]);
+  // A free visit only serves once. Start a fresh visit after Leo's trip.
+  await step(1,states.idle);
   const visits=await step(265,free);
   const places=new Set(visits.flatMap(rows=>rows.filter(r=>r[12]>.995).map(r=>r[11])));
   console.log("seats in use",Array.from(places));
-  assert.ok(places.has("angolo-lettura")&&places.has("tavolo-gioco")&&places.has("banco-rapido"));
+  assert.ok(places.has("angolo-lettura")&&places.has("tavolo-gioco"));
+  // The coffee break now has a handoff and a single guest holding the cup.
+  const drinkers=visits.map(rows=>rows.filter(r=>r[17]==="drink"));
+  assert.ok(drinkers.every(people=>people.length<=1));
+  assert.ok(drinkers.some(people=>people.length===1),"Expected a drink during a free visit");
   for(const rows of visits){
     const occupied=rows.filter(r=>r[12]>0).map(r=>r[11]+"-"+r[15]);
     assert.equal(occupied.length,new Set(occupied).size);

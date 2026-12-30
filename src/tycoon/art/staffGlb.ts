@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { gesturePerformance,glance,checkCuff } from "./staffGestures.ts";
+import { cafePerformance } from "./cafeGesture.ts";
 import { servicePerformance } from "./staffServiceGesture.ts";
 import { passingPerformance } from "./staffPassing.ts";
 import { workContactPerformance } from "./staffWorkContact.ts";
@@ -36,7 +37,7 @@ type LoadedTemplate = {
 
 function freeHands(agent:StaffGlbAgentView){
   const data=agent.rig.root.userData;
-  if(data.visitor||data.workContact||needsFreeHands(data))return true;
+  if(data.visitor||data.cafeGesture||data.workContact||needsFreeHands(data))return true;
   const cue=data.gestureCue;
   if(!cue||cue.activity==="nod"||cue.activity==="wave")return false;
   // The repair kit uses R (-X), the briefcase and clipboard use L (+X).
@@ -65,6 +66,7 @@ type Instance = {
   gesture?: ReturnType<typeof gesturePerformance>;
   passing?: ReturnType<typeof passingPerformance>;
   service?: ReturnType<typeof servicePerformance>;
+  cafe?: ReturnType<typeof cafePerformance>;
   work?: ReturnType<typeof workContactPerformance>;
   seat?: ReturnType<typeof seatPerformance>;
   poseHands: (curl: number) => void;
@@ -390,11 +392,12 @@ export class StaffGlbLayer {
     for (const agent of agents) {
       alive.add(agent.id);
       const data = agent.rig.root.userData;
-      const cue=!data.workContact&&!data.seatKind&&!data.counterKind?data.gestureCue:null;
+      const cue=!data.cafeGesture&&!data.workContact&&!data.seatKind&&!data.counterKind?data.gestureCue:null;
       const key = `${data.visitorIdentity ?? ""}|${agent.role}|${data.attire ?? "campus"}|${data.repairKit ? 1 : 0}|${data.qualification ?? ""}|${agent.name ?? ""}|${freeHands(agent)?"free":"carry"}`;
       let inst = this.instances.get(agent.id);
       // Remove the previous glance before sampling, even offscreen or when
       // copying the gaze across a wardrobe change at the doorway.
+      inst?.cafe?.reset();
       inst?.service?.reset();
       inst?.passing?.reset();
       this.bounds.center.copy(agent.group.position).y += .66;
@@ -497,10 +500,10 @@ export class StaffGlbLayer {
         inst.mixer.update(dt);
         inst.poseHands(curl + next.weight * FINGER_CURL[choice.clip]);
 
-        if(!data.workContact&&needsFreeHands(data)){
+        if(!data.workContact&&needsFreeHands(data)&&!(data.cafeGesture&&data.counterKind==="banco-rapido")){
           inst.seat??=seatPerformance(inst.clone,inst.skeleton,this.seatItems);
           // The interview uses the desk stance, without a classroom pencil.
-          const seatData=visitor&&data.seatKind==="lesson"?{...data,seatedActivity:undefined}:data;
+          const seatData=(visitor&&data.seatKind==="lesson")||data.cafeGesture?{...data,seatedActivity:undefined}:data;
           inst.seat.pose(seatData,data.counterKind?data.counterBlend:Math.min(seatBlend,(inst.actions.get("Sit")?.weight??0)+(inst.actions.get("Sit_Work")?.weight??0)),reduced);
         }else if(inst.seat)inst.seat.pose({},0,reduced);
         if(cue)inst.gesture??=gesturePerformance(inst.clone,inst.skeleton,this.seatItems);
@@ -536,16 +539,20 @@ export class StaffGlbLayer {
         inst.work??=workContactPerformance(inst.clone,inst.skeleton);
         inst.work.pose(data.workContact);
       }
-      if (visible && !reduced && data.passing && !cue && !data.workContact && !data.seatKind &&
+      if (visible && !reduced && data.passing && !data.cafeGesture && !cue && !data.workContact && !data.seatKind &&
           !data.counterKind && !data.socialGesture && !visitor &&
           (data.pose === "walking" || data.pose === "idle" || data.pose === "waiting" || data.pose === "blocked")) {
         inst.passing ??= passingPerformance(inst.skeleton, inst.gaze);
         inst.passing.pose(data.passing,inst.occupiedHand);
       }
-      const service=!reduced&&!data.passing&&!cue?data.serviceGesture:null;
+      const service=!reduced&&!data.passing&&!data.cafeGesture&&!cue?data.serviceGesture:null;
       if (visible && (service || (visitor && data.seatKind==="lesson" && seatBlend>.25))) {
         inst.service ??= servicePerformance(inst.clone,inst.skeleton,inst.gaze);
         inst.service.pose(service,data,inst.occupiedHand);
+      }
+      if (visible && data.cafeGesture && !reduced) {
+        inst.cafe ??= cafePerformance(inst.skeleton,inst.gaze);
+        inst.cafe.pose(agent.rig);
       }
       if (inst.face && (dt > 0 || reduced || changed)) {
         let mood=choice.clip;

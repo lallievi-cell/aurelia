@@ -7,6 +7,7 @@ import {welfareSeat} from "../src/tycoon/art/staffSeat.ts";
 const model=load("src/tycoon/model.ts");
 const ready=campus(),active=model.tick(ready);
 const out=process.argv[2]||"test-results/b10-campus";
+const audit=process.argv.includes("--audit");
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
 try{
@@ -31,16 +32,17 @@ try{
   // procedural pose and the visible GLB the same step, including paused frames.
   await page.evaluate(()=>{
     const cam=window.probe;
-    window.step=()=>{
-      cam.updateAnimations(.1,cam.workTime+.1);
+    window.step=(dt=.1)=>{
+      cam.updateAnimations(dt,cam.workTime+dt);
       const names=new Map(cam.currentGame.staff.map(s=>[s.id,s.name]));
       cam.staffGlb.update(cam.staffAgents.map(a=>({
         id:a.id,role:a.role,name:names.get(a.id),group:a.group,rig:a.rig,gait:a.gait
-      })),.1,false,cam.playbackRate);
+      })),dt,false,cam.playbackRate);
     };
   });
 
   async function capture(types){
+    if(audit)return;
     for(const [width,turn] of [[1280,0],[390,0],[390,1],[390,2],[390,3]]){
       if(turn)await page.evaluate(()=>{
         const cam=window.probe;
@@ -114,8 +116,8 @@ try{
     return targets;
   }
 
-  async function replay(frames,targets){
-    return page.evaluate(({frames,targets})=>{
+  async function replay(ticks,targets,untilSip){
+    return page.evaluate(({ticks,targets,untilSip})=>{
       const cam=window.probe;
       const seen=new Set(),walking=new Set(),pairs=new Set(),grips={};
       const tracked=targets.map(t=>{
@@ -125,17 +127,76 @@ try{
         if(!root||!agent)throw Error("Missing station or participant "+t.id);
         return {...t,agent,root};
       });
-      const snapshot=()=>JSON.stringify(tracked.map(t=>[t.agent.group.position,t.agent.rig.root.userData.seatBlend,
-        t.agent.rig.root.userData.counterBlend,t.agent.routePlayback]));
+      const coffee=cam.cafeVisits?.find(v=>v.quick);
+      const snapshot=()=>JSON.stringify([tracked.map(t=>[t.agent.group.position,t.agent.rig.root.userData.seatBlend,
+        t.agent.rig.root.userData.counterBlend,t.agent.routePlayback]),coffee&&[coffee.progress,coffee.phase,
+        coffee.cup.position,coffee.cup.visible,coffee.cup.userData.holder]]);
+      const handoff=new Set();
+      const world=object=>object.getWorldPosition(cam.camTarget.clone());
+      function contact(visit){
+        const {guest,host,cup,route,phase}=visit;
+        const t=guest.rig.root.userData.cafeGesture?.progress;
+        if(!["handoff","sip"].includes(phase)||!(t>=.41&&t<=.59))return false;
+        if(!cup.visible||cam.propsGroup.getObjectsByProperty("name","aurelia-cafe-cup").length!==1)throw Error("Expected one shared cup");
+        const centre=world(cup);
+        for(const actor of phase==="handoff"?[guest,host]:[guest]){
+          const inst=cam.staffGlb.instances.get(actor.id);
+          if(!inst?.root.parent||inst.root.position.distanceTo(actor.group.position)>.001||
+            inst.clone.getObjectByName("seat-cup")?.visible)throw Error("Wrong GLB or duplicate cup "+actor.id);
+          const bone=id=>world(inst.skeleton.getBoneByName(id));
+          const hand=Math.min(bone("FingersL").distanceTo(centre),bone("FingersR").distanceTo(centre));
+          if(phase==="handoff"){
+            const holder=t<.5?"barista":"guest";
+            if(cup.userData.holder!==holder)throw Error("Wrong cup owner "+holder);
+            handoff.add(holder);
+            const socket=actor===guest?route.order:route.hand;
+            if(actor.group.position.distanceTo(socket)>.015)throw Error("Missed handover mark "+actor.id);
+            grips.pass=Math.max(grips.pass??0,hand);
+          }else{
+            const u=guest.rig.root.userData;
+            if(cup.userData.holder!=="guest"||!route.chair||u.seatKind!=="poltrona"||u.seatBlend<.999||
+                guest.group.position.distanceTo(route.chair)>.015||Math.cos(guest.group.rotation.y-route.angle)<.99){
+              throw Error("Missed bistro seat "+actor.id);
+            }
+            const lip=cup.worldToLocal(bone("Mouth"));
+            const rim=Math.hypot(Math.hypot(lip.x,lip.z)-.072,lip.y-.067);
+            grips.rim=Math.min(grips.rim??Infinity,rim);
+            grips.drink=Math.max(grips.drink??0,hand);
+          }
+        }
+        return phase==="sip"&&t>=.47;
+      }
       cam.setPlayback(true,1);
-      let present;
-      for(let frame=0;frame<frames;frame++){
-        window.step();
+      let present,elapsed=0;
+      for(;elapsed<ticks;){
+        // Sample the cup closely on both sides of the transfer. Away from
+        // it use the normal 100 ms regression step, clipping at each cut.
+        const stride=Math.min(ticks-elapsed,coffee&&["deliver","handoff","sip"].includes(coffee.phase)?1:4);
+        window.step(stride/40);
+        elapsed+=stride;
         present=new Set();
+        const sip=coffee&&contact(coffee);
         for(const {agent,id,root,x,z,yaw,kind,seat} of tracked){
           const u=agent.rig.root.userData;
           if(u.pose==="walking")walking.add(id);
           if(agent.seatApproach&&!agent.seatApproach.route)throw Error("Blocked approach "+id+" "+kind);
+          if(kind==="banco-rapido"&&coffee){
+            if(coffee.guest!==agent||!coffee.route.exchange)throw Error("Wrong quick break occupant");
+            if(sip){present.add(id);seen.add(id);}
+            continue;
+          }
+          // By the time the guest drinks, the barista has put the cup
+          // down and returned to the espresso machine. The active brewing
+          // pose is checked independently in the normal counter branch.
+          if(kind==="espresso"&&sip){
+            const brewer=cam.staffGlb.instances.get(id);
+            if(agent!==coffee.host||!brewer?.root.parent||
+              brewer.root.position.distanceTo(coffee.route.service[0])>.015){
+              throw Error("Barista did not return to the espresso machine");
+            }
+            present.add(id);
+            continue;
+          }
           const activity=kind==="recovery"?"recover":kind==="tavolo-gioco"?"play":null;
           if(activity){
             if(!(u.seatBlend>=.999))continue;
@@ -172,18 +233,21 @@ try{
           seen.add(id);
         }
         for(const {id,partnerId,kind} of tracked)if(present.has(id)&&present.has(partnerId))pairs.add(kind);
+        if(untilSip&&(coffee?sip:elapsed===128))break;
       }
       cam.setPlayback(false,1);
       const paused=snapshot();
       window.step();
       if(snapshot()!==paused)throw Error("Visit changed while paused");
-      return {seen:[...seen],walking:[...walking],pairs:[...pairs],present:[...present],grips};
-    },{frames,targets});
+      return {seen:[...seen],walking:[...walking],pairs:[...pairs],present:[...present],grips,
+        elapsed,handoff:[...handoff],coffee:!!coffee};
+    },{ticks,targets,untilSip});
   }
 
   const maximum={};
   for(const turn of [null,1,2,3]){
     const start=turn===null?ready:rearrange(campus(turn),turn);
+    if(turn!==null)start.name+=" · rotation "+turn;
     const week=turn===null?active:model.tick(start);
     await scene(start,"idle");
     await scene(week,"working");
@@ -191,8 +255,17 @@ try{
     const seen=new Set(),walking=new Set(),pairs=new Set();
     // Display each service at the peak of its own reservation. All three
     // captures belong to the same simulated week and the same GLB instances.
-    for(const [frames,type] of [[32,"cafe"],[13,"arcade"],[30,"wellness"],[42,null]]){
-      const result=await replay(frames,targets);
+    let elapsed=0;
+    const moments=turn===null?[[185,"cafe"],[188,"arcade"],[300,"wellness"],[468,null]]
+      :[[300,"cafe"],[468,null]];
+    for(const [end,type] of moments){
+      const result=await replay(end-elapsed,targets,type==="cafe");
+      elapsed+=result.elapsed;
+      if(type==="cafe"&&result.coffee){
+        console.log("B10 coffee",turn,elapsed/40,result.handoff,result.grips);
+        assert.deepEqual(result.handoff,["barista","guest"]);
+        assert.ok(result.grips.pass<.13&&result.grips.drink<.13&&result.grips.rim<.035);
+      }
       for(const [part,d] of Object.entries(result.grips))maximum[part]=Math.max(maximum[part]??0,d);
       for(const id of result.seen)seen.add(id);
       for(const id of result.walking)walking.add(id);
@@ -204,7 +277,7 @@ try{
       }
     }
     assert.deepEqual(seen,new Set(targets.map(t=>t.id)));
-    assert.deepEqual(pairs,new Set(["cabinato","tavolo-gioco"]));
+    assert.deepEqual(pairs,new Set(["cabinato","tavolo-gioco"]),"Simultaneous players, turn "+turn);
     for(const t of targets)if(t.kind!=="espresso")assert.ok(walking.has(t.id),t.id);
     const next=model.tick(week),home=model.tick(next);
     await page.evaluate(({next,home,targets})=>{

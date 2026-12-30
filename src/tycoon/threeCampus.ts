@@ -27,6 +27,11 @@ import { staffDetail } from "@/tycoon/art/staffDetail";
 import { planInterviewRoute } from "@/tycoon/art/interviewRoute";
 import { createInterviewSeat } from "@/tycoon/art/interviewSeat";
 import { planGuestRoute } from "@/tycoon/art/guestRoute";
+import { cafeOrders, type CafeOrder } from "./art/cafeOrders.ts";
+import { planCafeRoute } from "./art/cafeRoute.ts";
+import { createCafeTable } from "./art/cafeTable.ts";
+import { CafeVisit } from "./art/cafeVisit.ts";
+import { poseCafe } from "./art/cafeGesture.ts";
 import { GuestVisit } from "@/tycoon/art/guestVisit";
 import { poseServiceGesture } from "@/tycoon/art/staffServiceGesture";
 import { receiptVisitor } from "@/tycoon/art/receiptVisitor";
@@ -374,6 +379,7 @@ export class ThreeCampus {
   private staffAgents: StaffAgent[] = [];
   private staffObstacles=new Map<string,BoundsXZ[]>();
   private staffStationBounds=new Map<string,BoundsXZ>();
+  private cafeVisits:CafeVisit[]=[];
   private staffStances=new Map<string,{roomId:string;point:THREE.Vector3;station?:BoundsXZ;clear:boolean}>();
   private animatedSpinners: AnimatedSpinner[] = [];
   private animatedEmissives: AnimatedEmissive[] = [];
@@ -2217,7 +2223,15 @@ export class ThreeCampus {
       (station?this.contactFootprints:this.furnitureFootprints).push(shadow);
     }
   }
-  private planStaffStances(game:Game,rows:StaffPresentation[]){
+  private planStaffStances(game:Game,rows:StaffPresentation[],orders:CafeOrder[]){
+    // When somebody heads out for coffee, don't shuffle a neighbour
+    // straight through their path to fill the newly vacated stance.
+    const origins=new Set(orders.flatMap(o=>{
+      const row=rows.find(p=>p.staffId===o.guestId);
+      const start=row?.path[0];
+      return !o.quick&&start&&row.path.length>1?[game.tiles[start.r]?.[start.c]?.roomId]:[];
+    }));
+    const last=origins.size?new Map(this.staffStances):undefined;
     this.staffStances.clear();this.idleRoutes.clear();this.breakVisitors.clear();
     this.visits.clear();this.workPairs.clear();this.waitTargets.clear();this.waitPartners.clear();
     const nav=campusNavigation(game);
@@ -2250,6 +2264,9 @@ export class ThreeCampus {
         home[along]+=sign*(people.length%2===0?space:-space);
         home[across]+=(doorSide==="N"||doorSide==="W"?1:-1)*(.39+.98*rowIndex);
       }
+      const old=last?.get(row.staffId);
+      if(old?.roomId===room.id&&origins.has(room.id)&&isCommonIdle(room.type,row.roomId,room.id,row.pose,row.stationIndex)&&
+        isStaffStanceClear(old.point,bounds,obstacles,people))home.copy(old.point);
       let point=planStaffStance(bounds,home,obstacles,people,station)??planStaffStance(bounds,base,obstacles,[],station);
       const stationId=row.stationIndex===null?null:room.slots[row.stationIndex]?.item?.defId;
       const bar=stationId==="espresso";
@@ -2300,7 +2317,11 @@ export class ThreeCampus {
     // A real welfare stop has priority over a free colleague's local visit.
     for(const row of rows)if(row.loungeVisit)busy.add(row.loungeVisit.roomId+":"+row.loungeVisit.stationIndex);
     for(const a of this.staffAgents)for(const {visit} of a.routePlayback?.stops??[])busy.add(visit.roomId+":"+visit.stationIndex);
+    // Reserve the barista and visitor before planning optional outings.
+    // Nobody else should claim the pass during this appointment.
+    for(const order of orders)busy.add(order.roomId+":"+order.counter);
     for(const row of ordered){
+      if(orders.some(o=>o.hostId===row.staffId||!o.quick&&o.guestId===row.staffId))continue;
       const stance=this.staffStances.get(row.staffId),room=game.rooms.find(r=>r.id===stance?.roomId);
       const person=members.get(row.staffId);
       if(!stance||!room||!person||person.course||person.recovery||person.leave>0||
@@ -2332,6 +2353,9 @@ export class ThreeCampus {
           const key=room.id+":"+index,b=this.staffStationBounds.get(key),machine=this.stationModels.get(key);
           if(!item||!b||!machine||busy.has(key)||machine.userData.unavailable)continue;
           const id=item.defId;
+          // The café owns its counter. A generic leisure animation would
+          // produce another cup even when the barista has been reassigned.
+          if(room.type==="cafe"&&id==="banco-rapido")continue;
           const common=["canteen","lounge","arcade","cafe"].includes(room.type);
           const front=workContactApproach(id,machine);
           const contact=front&&isStaffStanceClear(front,bounds,obstacles)?front:
@@ -2652,9 +2676,57 @@ export class ThreeCampus {
     guest.update(seconds,1000*STEPS_PER_WEEK/weekDurationMs(1),reduced,this.guestHost(guest),()=>this.occupiedCrossings(),peer);
   }
 
+  private syncCafe(game:Game,orders:CafeOrder[]){
+    const previous=this.cafeVisits;
+    this.cafeVisits=[];
+    for(const {guest,host} of previous){
+      for(const actor of [guest,host])poseCafe(actor.rig,actor.group,null);
+    }
+    if(!orders.length)return;
+    const nav=campusNavigation(game);
+    for(const {roomId,hostId,guestId,quick,espresso,counter} of orders){
+      const room=game.rooms.find(r=>r.id===roomId),door=nav.doors.get(roomId);
+      const host=this.staffAgents.find(a=>a.id===hostId),guest=this.staffAgents.find(a=>a.id===guestId);
+      const machine=this.stationModels.get(roomId+":"+espresso),desk=this.stationModels.get(roomId+":"+counter);
+      const brew=this.staffStances.get(hostId)?.point;
+      if(!room||!door||!host||!guest||!machine||!desk||!brew||desk.userData.unavailable||machine.userData.unavailable)continue;
+      const entrance=this.staffWorld(door.inside);
+      const start=quick?entrance:this.staffStances.get(guestId)?.point;
+      if(!start)continue;
+      const occupied=[...this.staffStances].filter(([id,s])=>id!==guestId&&id!==hostId&&s.roomId===roomId).map(([,s])=>s.point);
+      const route=planCafeRoute(start,brew,desk,this.roomStaffBounds(room),this.staffObstacles.get(roomId)??[],occupied,door.side,entrance);
+      if(!route)continue;
+      if(route.chair){
+        const table=createCafeTable(route);this.propsGroup.add(table);
+        this.rememberStaffObstacle(room,[table]);
+      }
+      const visit=new CafeVisit(roomId,guest,host,quick,route,machine.rotation.y+Math.PI,desk.rotation.y+Math.PI,
+        this.starterArt.find(e=>e.asset.root===machine)?.asset,this.starterArt.find(e=>e.asset.root===desk)?.asset,
+        previous.find(o=>o.roomId===roomId));
+      this.propsGroup.add(visit.cup);
+      this.cafeVisits.push(visit);
+    }
+    this.advanceCafe(0,window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
+  private advanceCafe(dt:number,reduced:boolean){
+    for(const visit of this.cafeVisits){
+      const path=visit.guest.routePlayback;
+      const stop=path&&activeRestStop(path);
+      visit.update(dt,stop?.visit.quick&&stop.visit.roomId===visit.roomId?1-stop.remaining/stop.total:null,reduced);
+    }
+  }
+
   private syncStaffAgents(game:Game,topologyChanged:boolean){
     const rows=staffPresentation(game);
-    this.planStaffStances(game,rows);
+    const orders=cafeOrders(game,rows);
+    // Reserve an actual espresso stance for a casual order too. This is a
+    // presentation row, never a change to the work report or assignment.
+    for(const o of orders)if(!o.quick){
+      const host=rows.find(p=>p.staffId===o.hostId)!;
+      host.stationIndex=o.espresso;host.pose="ready";
+    }
+    this.planStaffStances(game,rows,orders);
     const ids=new Set(rows.map(r=>r.staffId));
     let replan=topologyChanged||this.staffAgents.some(a=>!ids.has(a.id)&&a.traffic);
     for(const agent of this.staffAgents.filter(a=>!ids.has(a.id))){
@@ -2681,7 +2753,11 @@ export class ThreeCampus {
         agent.waitAge=this.waitPartners.has(row.staffId)?-.92:0;
       agent.presentation=row;agent.roomId=row.roomId??"corridor";
       const key=this.idleRoutineKey(row),routine=this.idleRoutines.get(row.staffId);
-      const preserveIdle=!!key&&routine?.key===key&&!topologyChanged&&!agent.routePlayback.pending.length&&!advancedWhilePaused;
+      // A café visit owns its own phase. A repaint of the same room must
+      // not move the underlying stance to the visible seat or cup handoff.
+      const continuingCafe=orders.some(o=>!o.quick&&o.guestId===row.staffId&&this.cafeVisits.some(v=>
+        !v.quick&&v.roomId===o.roomId&&v.guest.id===row.staffId&&v.host.id===o.hostId));
+      const preserveIdle=(continuingCafe||!!key&&routine?.key===key)&&!topologyChanged&&!agent.routePlayback.pending.length&&!advancedWhilePaused;
       // If an order interrupts a visit, start at the last clear floor point
       // actually reached. Walk back by the interior graph instead of snapping.
       if(topologyChanged||advancedWhilePaused)agent.withdraw=undefined;
@@ -2711,6 +2787,7 @@ export class ThreeCampus {
         if(!keep)this.settleStaffAgent(agent,row);
       }
     }
+    this.syncCafe(game,orders);
     if(replan)this.planTraffic(game);
     this.staffBatch.setRigs(this.staffAgents.map(a=>a.rig));this.staffBatch.update();
     this.publishStaffPositions();
@@ -3587,6 +3664,9 @@ export class ThreeCampus {
       }
     }
     let wardrobeChanged=false;
+    for(const {host,guest} of this.cafeVisits){
+      poseCafe(guest.rig,guest.group,null);poseCafe(host.rig,host.group,null);
+    }
     const previousPoses=new Map<string,StaffPoseSnapshot>();
     const members=new Map(this.currentGame?.staff.map(s=>[s.id,s])??[]);
     for(const agent of this.staffAgents){
@@ -3701,6 +3781,11 @@ export class ThreeCampus {
       const stop=activeRestStop(agent.routePlayback??previous);
       const restRoom=stop?this.currentGame.rooms.find(r=>r.id===stop.visit.roomId):undefined;
       const item=stop&&restRoom?.slots[stop.visit.stationIndex]?.item;
+      // A stale path can finish after a sale, power cut or reassignment.
+      // Keep the walk and its duration, never serve a nonexistent booking.
+      if(stop?.visit.quick&&!row.loungeVisit?.quick){
+        poseStaffRig(agent.rig,"resting",0,agent.walkCycle);continue;
+      }
       const seatSpec=stop&&item?welfareSeat(item.defId,stop.visit.seat):null;
       if(stop&&restRoom&&seatSpec&&item){
         const furniture=this.buildingsGroup.children.find(o=>o.userData.roomId===restRoom.id)?.children.find(o=>o.userData.equipmentSlot===stop.visit.stationIndex);
@@ -3864,15 +3949,16 @@ export class ThreeCampus {
         }
       }
     }
+    this.advanceCafe(realDelta*this.staffSpeed,reduced);
     for(const agent of this.staffAgents){
       const member=members.get(agent.id),profile=staffPersonality(member?.trait);
       if(agent.rig.root.userData.pose!=="walking")agent.gait=gaitEnvelope(agent.gait??0,0,realDelta,reduced);
       const data=agent.rig.root.userData;
-      applyStaffReaction(agent.rig,staffReaction(data.pose,member?.energy,member?.morale,_time,agent.rig.seed,reduced,!!(data.socialGesture||data.ambientActivity||data.seatBlend||data.ambientGesture==="break")));
-      const previousPose=previousPoses.get(agent.id);if(previousPose)blendStaffPose(agent.rig,previousPose,realDelta,reduced);
+      applyStaffReaction(agent.rig,staffReaction(data.pose,member?.energy,member?.morale,_time,agent.rig.seed,reduced,!!(data.cafeGesture||data.socialGesture||data.ambientActivity||data.seatBlend||data.ambientGesture==="break")));
+      const previousPose=previousPoses.get(agent.id);if(previousPose&&!data.cafeGesture)blendStaffPose(agent.rig,previousPose,realDelta,reduced);
       applyStaffExpression(agent.rig,staffExpression(agent.rig.root.userData.pose,member?.energy,member?.morale),_time,profile,reduced);
       const flow=agent.traffic;
-      if(flow&&!reduced&&!agent.withdraw&&!activeRestStop(agent.routePlayback!)){
+      if(flow&&!data.cafeGesture&&!reduced&&!agent.withdraw&&!activeRestStop(agent.routePlayback!)){
         posePassing(agent.rig,flow.cue??null);
       }
     }

@@ -108,12 +108,16 @@ type Meeting={time:number;d:number;side:number;dot:number};
 /** Continuous closest approach of two linear pieces on the same time
  * interval. A 4x frame can cross almost a whole tile. Never sample by FPS. */
 function sharedSegments(a:TrafficPlan,b:TrafficPlan,visit:(m:Meeting)=>void){
+  // During a scheduled stop the travel clock advances at the room cell,
+  // but the actor has walked to a seat or a counter. The incoming and
+  // outgoing segments still reserve the doorway. Actual queues freeze travel.
+  const inside=(a:Knot,b:Knot)=>b.travel>a.travel+eps&&distance(a,b)<eps;
   const ka=a.knots,kb=b.knots;
   let i=1,j=1;
   while(i<ka.length&&j<kb.length){
     const a0=ka[i-1]!,a1=ka[i]!,b0=kb[j-1]!,b1=kb[j]!;
     const start=Math.max(a0.t,b0.t),end=Math.min(a1.t,b1.t);
-    if(end>start+eps){
+    if(end>start+eps&&!inside(a0,a1)&&!inside(b0,b1)){
       const ax=(a1.x-a0.x)/(a1.t-a0.t),az=(a1.z-a0.z)/(a1.t-a0.t);
       const bx=(b1.x-b0.x)/(b1.t-b0.t),bz=(b1.z-b0.z)/(b1.t-b0.t);
       const x=b0.x+bx*(start-b0.t)-a0.x-ax*(start-a0.t);
