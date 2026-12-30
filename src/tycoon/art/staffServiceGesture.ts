@@ -11,7 +11,7 @@ export type ServiceGesture = {
 };
 
 type Arm = {pivot:Object3D; joint:Object3D; end:Object3D; finger?:Object3D};
-type Stance = {seatBlend?:number; workContact?:{lean:number}; counterKind?:string};
+type Stance = {seatKind?:string; seatBlend?:number; workContact?:{lean:number}; counterKind?:string};
 
 const smooth = MathUtils.smoothstep;
 function beat(t:number,a:number,b:number,c:number,d:number){
@@ -75,7 +75,7 @@ function layer(frame:Object3D,head:Object3D,eyes:Object3D[],right:Arm,left:Arm,s
   function pose(cue:ServiceGesture|null,data:Stance,loaded:"L"|"R"|null){
     const seated=data.seatBlend??0;
     for(const entry of nodes)entry.base.copy(entry.node.quaternion);
-    if(skinned&&seated&&!data.workContact){
+    if(skinned&&seated&&data.seatKind==="lesson"&&!data.workContact){
       reach(frame,left,1,0,false,seated);
       reach(frame,right,-1,0,false,seated);
     }
@@ -100,11 +100,13 @@ function layer(frame:Object3D,head:Object3D,eyes:Object3D[],right:Arm,left:Arm,s
       eye.dy=p.y=MathUtils.lerp(p.y,(skinned?.0035:.10)*(seated-(waiting?.35:0)),focus);
     }
     // A courier looks up from the reader without breaking either IK grip.
-    const facing=side*(waiting?.39:.30);
+    const called=data.seatKind==="poltrona";
+    const facing=side*(called?.56:waiting?.39:.30);
     const pitch=-(data.workContact?.lean??0)-.14*seated;
     head.rotation.y=MathUtils.lerp(head.rotation.y,facing,turn);
     head.rotation.x=MathUtils.lerp(head.rotation.x,pitch,turn)
-      +nod*(confirm?.245:greet?-.083:waiting?.072:.09);
+      +(called?.25*beat(t,.34,.55,.60,.82)-.11*beat(t,.07,.23,.26,.45)
+        :nod*(confirm?.245:greet?-.083:waiting?.072:.09));
     head.rotation.z+=turn*(waiting?-.082:greet?.056:.032)*(side||1);
     if((greet||kind==="invite")&&!seated&&!data.workContact&&!data.counterKind){
       const useLeft=loaded?loaded==="R":side>0;
@@ -125,7 +127,8 @@ export function poseServiceGesture(rig:StaffRig,cue:ServiceGesture|null){
   if(!cue||!(cue.progress>0&&cue.progress<1)||!Number.isFinite(cue.side??0))return;
   if(data.pose==="walking"||data.passing||data.socialGesture||data.gestureCue)return;
   if(data.workContact&&data.workContact.id!=="accettazione")return;
-  if(data.seatKind&&(data.seatKind!=="lesson"||!data.visitor))return;
+  if(data.seatKind&&(!data.visitor||(data.seatKind!=="lesson"&&
+      !(data.seatKind==="poltrona"&&cue.kind==="confirm"))))return;
   if(!actor){
     const eyes=rig.face.eyes.flatMap(e=>e.children.filter(n=>n.name==="staff-eye-pupil"));
     actor=layer(rig.root,rig.head,eyes,rig.arms[0],rig.arms[1],false);

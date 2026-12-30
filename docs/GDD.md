@@ -10,6 +10,14 @@ L'obiettivo di 41 stanze è subordinato alla verifica di attività distinte. Nes
 
 ## Cronologia delle regole
 
+### B18 · Il turno di colloquio, 30 dicembre 2026
+
+**Due candidati, una scrivania.** Con una selezione mirata, l'Ufficio personale riceve le due persone della rosa nello stesso turno. La prima saluta il selezionatore e si accomoda al banco. Quando il passaggio è libero, la seconda entra e aspetta il proprio turno. L'addetto la invita ad avvicinarsi quando la prima persona supera la soglia in uscita.
+
+**Dove si aspetta.** Se la stanza lo consente, il gioco dispone una poltroncina a parete per la durata dei colloqui, senza spese, livelli o requisiti aggiuntivi. Dove manca lo spazio per la seduta, il candidato resta in piedi in un punto libero. Se il passaggio è troppo stretto, entra dalla porta solo a uscita conclusa. L'assenza di spazio per aspettare non riduce la rosa.
+
+**Scelta del giocatore.** Si può assumere una delle due persone in qualsiasi momento, nell'ordine che si preferisce. Il candidato assunto esce subito dall'elenco degli ospiti, mantiene il proprio aspetto e segue le regole del personale. Chi finisce il colloquio resta disponibile in Staff fino alla normale scadenza. Nessun bonus o malus dipende dall'animazione. Il costo della selezione, i contratti, gli orari, i posti in organico e il salvataggio restano invariati.
+
 ### B17 · Accoglienza e consegne, 30 dicembre 2026
 
 **Ufficio del personale e Sala incontri.** Quando si svolge il colloquio, si vede arrivare il primo candidato della rosa. Chi lo riceve si gira verso di lui e gli fa cenno di accomodarsi. Se lo assumi, lo riconosci dal viso, dai capelli e dalla corporatura. Il cliente segue lo stesso percorso verso il tavolo durante un accordo attivo. Gli incontri restano visibili finché dura il servizio.
