@@ -10,6 +10,12 @@ L'obiettivo di 41 stanze è subordinato alla verifica di attività distinte. Nes
 
 ## Cronologia delle regole
 
+### B16 · Incroci e precedenze, 30 dicembre 2026
+
+Quando si assegnano più persone insieme, ciascuna usa un lato del corridoio. Chi deve uscire ha la precedenza su chi sta per entrare nella stessa porta. Chi arriva in gruppo lascia spazio anche agli ultimi della fila. A un incrocio si può vedere un collega fermarsi un momento, guardare l'altro e ripartire. Due persone che si incrociano possono salutarsi o rispondere con un cenno, tenendo libera la mano che porta una cartellina, una valigetta o una cassetta.
+
+Le attese sono parte dell'animazione. Il percorso della simulazione decide sempre da dove parte e dove arriva ogni dipendente, quali accessi sono autorizzati e quanto tempo resta per lavorare. Non si aggiungono penali, nuove code da gestire, prenotazioni di servizio o dati al salvataggio. In pausa la scena si ferma. Riducendo il movimento, il personale conserva la separazione e rinuncia ai gesti di passaggio.
+
 ### B15 · Personalità e vita di reparto, 30 dicembre 2026
 
 **Senza assegnazione.** La Direzione rimane il punto di partenza. Ogni settimana chi è libero e si trova nella propria finestra di uscita valuta l'Area relax, la Sala giochi, la Mensa e la Caffetteria in funzione dei servizi attivi, della capienza, del percorso e delle persone presenti. Si dà precedenza a chi ha meno energia o morale. Un collega stanco preferisce un posto vicino e tranquillo. Quando il morale è basso, la compagnia di qualcuno disposto a parlare rende una meta più invitante. Chi lavora nella sala conta per l'affollamento. Tra mete quasi equivalenti, la preferenza cambia di ciclo in ciclo in modo ripetibile. L'ordine della lista dello staff non influisce sulla scelta.

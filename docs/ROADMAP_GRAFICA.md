@@ -4,7 +4,7 @@
 
 **Decisione di Luca.** Riprendere la Cella frigo dopo WG9. Subito dopo la cella viene la revisione del personale **B1-P**, prima di Quarantena e Spedizioni. Dopo la prima revisione, Luca ha approvato **B1-P2** per distinguere meglio i dipendenti a colpo d’occhio, prima di B2. La revisione **B1-P3** approfondisce espressività e contatto delle mani. Le due foto del 29 dicembre restano il riferimento per i difetti da correggere. Per il lavoro sugli esterni vedere anche la [roadmap del mondo](ROADMAP_MONDO.md). Le attività [UI](ROADMAP_INTERFACCIA.md) e i test su telefono rimangono tracciati separatamente. Per versione giocabile, prove e prossimo intervento consultare lo [stato di sviluppo](DEVELOPMENT_STATUS.md).
 
-**Avanzamento B15 · 30 dicembre 2026.** Dopo B14 si torna al personale. [B15](#b15--personalità-e-vita-di-reparto) aggiunge scelte legate a energia e compagnia, uso degli arredi nelle visite libere, conversazioni a tre e scambi al banco. Il catalogo conta 99 tipi di attrezzatura e 54 decorazioni con componenti Blender. B14 migliora illuminazione, visibilità degli oggetti e costo di rendering sulla mappa. Resta da verificare la fluidità su telefono fisico. [Confronti B14](#b14--luce-e-leggibilità-del-campus) · [Interazioni B13.2](#b132--colleghi-attese-e-comandi-di-reparto) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
+**Avanzamento B16 · 30 dicembre 2026.** [B16](#b16--incroci-e-precedenze) migliora l'incrocio tra colleghi, i tempi di passaggio alle porte e gli arrivi in gruppo. [B15](#b15--personalità-e-vita-di-reparto) aggiunge scelte legate a energia e compagnia, uso degli arredi nelle visite libere, conversazioni a tre e scambi al banco. Il catalogo conta 99 tipi di attrezzatura e 54 decorazioni con componenti Blender. B14 migliora illuminazione, visibilità degli oggetti e costo di rendering sulla mappa. Resta da verificare la fluidità su telefono fisico. [Confronti B14](#b14--luce-e-leggibilità-del-campus) · [Interazioni B13.2](#b132--colleghi-attese-e-comandi-di-reparto) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
 
 **Verifica a ogni tappa.** Oltre ai modelli, rivedere la stanza vuota e arredata. Confrontare mappa, negozio, collocamento, scheda dello strumento installato a ogni livello, ricerca, nodo e scheda dell’albero con i singoli sblocchi. Verificare anche la variante selezionata e i cambi di livello senza chiudere la scheda. Per il QC confrontare i sette PNG del negozio con i modelli correnti e rigenerarli con `scripts/qc-catalog.mjs` quando cambia la resa.
 
@@ -44,6 +44,7 @@ A parte vanno contati gli arredi fissi personalizzati delle sei stanze già trat
 | B13 | Comportamento e animazioni del personale | Distinguere personale libero, in attesa e al lavoro. Collegare mani, sguardo e appoggi ai punti di lavoro. Controllare arrivo, utilizzo, interruzione e uscita nelle quattro rotazioni. |
 | B14 | Rifinitura artistica globale e prestazioni | Luce, appoggi, pareti, prati e raggruppamento della griglia verificati in Chromium. [Dati e prove](#b14--luce-e-leggibilità-del-campus). Resta il collaudo su dispositivo fisico. |
 | B15 | Personalità e vita di reparto | Usare sedute e finestre reali, reagire ai colleghi e distinguere i tempi di attesa da quelli di lavoro. |
+| B16 | Incroci e precedenze | Tenere la destra nei corridoi, dare spazio a chi esce, lasciare libero l'ingresso e salutarsi di passaggio. |
 
 ### Criteri comuni a ogni tappa
 
@@ -1450,3 +1451,42 @@ node scripts/b14-campus.mjs test-results/b15-map
 ```
 
 **Limiti.** Le immagini dei gesti usano una camera ravvicinata di prova. Le schermate touch sono emulazioni, la fluidità su telefono fisico resta da misurare. La capienza per posto e i percorsi locali sono verificati nella stanza. La precedenza fra persone in transito agli incroci e alle porte è la prossima area da osservare a velocità diverse.
+
+## B16 · Incroci e precedenze
+
+**Obiettivo.** Quando il giocatore sposta più persone tra reparti, rendere leggibile il percorso di ciascuna. In corsia tenere un lato, lasciare uscire chi è già nella stanza, fare spazio quando due percorsi si incrociano e riconoscere il collega con un gesto breve. Nessuna nuova gestione delle code a carico del giocatore.
+
+**Vincoli.** Rispettare il percorso deciso dalla simulazione, le porte effettive e gli arredi. La precedenza è visiva. Conservare tempi di produzione, capacità di accesso, salvataggi, assegnazioni, pause, contatti al banco e corredi del personaggio. Non far dipendere la priorità dall'ordine di disegno. Nessun movimento a gioco in pausa.
+
+**Prove previste.** Confrontare B15 e B16 sulla stessa partita con gente in uscita, andata e ritorno sullo stesso corridoio e arrivi contemporanei. Provare inversione del roster, attese, cambio di velocità, modalità con movimento ridotto e conclusione dei percorsi. Ripetere le verifiche di interazione di B15 e le prove di visibilità a più distanze.
+
+### Verifiche del 30 dicembre 2026
+
+[Confronto ravvicinato](art/b16/comparison.webp) · [Due partite alla stessa inquadratura](art/b16/campus.webp) · [Regole di gioco](GDD.md#b16--incroci-e-precedenze-30-dicembre-2026)
+
+La scena calcola gli spazi liberi quando cambiano i tragitti. Ogni personaggio segue il proprio lato del corridoio e ritorna al centro della cella in stanza. La distanza laterale dal centro scende da 0,34 a 0,305 unità sulla soglia. Se due colleghi arrivano alla stessa porta nello stesso istante, passa prima chi esce. All'incrocio si può aspettare prima di impegnare lo spazio comune. Le partenze in gruppo sono scaglionate, con un passaggio centrale anche per chi arriva in seconda fila. Il saluto, il cenno di risposta e il gesto di precedenza rispettano gli oggetti in mano. La modalità con movimento ridotto conserva i percorsi e disattiva i gesti aggiuntivi.
+
+**Confronto con B15.** Due campus costruiti tramite i comandi di gioco, cinque situazioni a tre velocità, simulazione a 30 campioni al secondo. A ogni istante si misura la distanza sul piano tra due persone in viaggio finché almeno una delle due ha ancora tappe da compiere. I campioni sotto 0,55 unità possono riferirsi allo stesso incontro per più fotogrammi. I due totali differiscono perché la durata del movimento visivo cambia con le precedenze.
+
+| Situazione | Campioni sotto soglia in B15 | B16 | Minimo in B16 a 1× | 2× | 4× |
+|---|---:|---:|---:|---:|---:|
+| Due direzioni opposte | 6 | 0 | 0,680 | 0,769 | 0,769 |
+| Tre persone in uscita dalla Direzione | 112 | 0 | 0,648 | 0,648 | 0,669 |
+| Due percorsi che confluiscono e un collega in senso opposto | 52 | 0 | 0,680 | 0,706 | 0,769 |
+| Rientro di tre colleghi | 119 | 0 | 0,611 | 0,660 | 0,681 |
+| Incrocio perpendicolare | 14 | 0 | 0,700 | 0,714 | 0,875 |
+| Totale | 303 su 1.481 | 0 su 1.730 | | | |
+
+In B16 la distanza minima interpolata linearmente tra due campioni è 0,606. Anche estendendo il controllo alle persone già in stanza fino all'arrivo dell'ultimo collega, la distanza campionata resta sopra soglia. In pausa, posizioni, avanzamento e gesti restano fermi. Un'ulteriore prova di rientro a velocità variabile da 1× a 4× e poi a 2× ha mantenuto la separazione fino all'arrivo. La ripetizione del primo percorso produce la stessa sequenza. Sono verificati anche la pausa programmata in una sala comune, le rotazioni delle porte, il cambio di divisa e la conservazione dei corredi.
+
+**Riproduzione.** Avviare la preview della build Pages, impostare AURELIA_TEST_URL e CHROMIUM_PATH ed eseguire i comandi dalla radice. Per il riferimento puntare la stessa prova alla build B15 con l'opzione --baseline. Il confronto visivo ravvicinato allinea l'istante di minimo distacco. Le viste del campus confrontano lo stesso istante dopo la partenza.
+
+```sh
+node --experimental-strip-types --test scripts/b16-*.test.mjs
+node --experimental-strip-types scripts/b16-campus.mjs test-results/b16-campus
+node scripts/b13-campus.mjs test-results/b16-people --people --audit
+node scripts/b13-campus.mjs test-results/b16-life --life --audit
+node scripts/b14-campus.mjs test-results/b16-map
+```
+
+**Limiti e prossimo intervento.** Le verifiche coprono i tragitti del personale nelle scene indicate. La ricerca di attese è limitata per evitare blocchi, quindi non garantisce spazio sufficiente in ogni configurazione. Ospiti e corrieri seguono ancora i propri percorsi. Estendere la prova all'accoglienza e alle consegne, con persone in attesa davanti a uno sportello e un operatore al lavoro. Resta aperto il controllo della fluidità su telefono fisico.
