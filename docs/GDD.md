@@ -1,5 +1,13 @@
 # AURELIA — Master Game Design Document v3.1
 
+## Ricerca · Rinviare una decisione · 30 dicembre 2026
+
+Il campus si ferma quando un progetto arriva a una decisione. Dal dossier si può proseguire se i requisiti sono soddisfatti, valutare le altre opzioni disponibili oppure rinviare la singola decisione. Chiudere la scheda lascia tutto in pausa. Un avviso nell’albero indica se un acquisto renderebbe insufficienti i punti per la tecnologia richiesta. La scelta resta al giocatore.
+
+Quando non ci sono altri impedimenti e la cassa è almeno a zero, **Rinvia e riprendi il campus** riavvia l’orologio alla velocità selezionata. Costi e scadenze proseguono. In rosso si torna alla mappa in pausa. Un secondo progetto da decidere, un dilemma o la chiusura del campus mantengono le proprie regole. Il progetto rinviato resta in Ricerca e conserva fase e avanzamento. I requisiti si aggiornano, il gioco non effettua acquisti o investimenti al posto del giocatore. La fase seguente può fermare di nuovo il tempo.
+
+[Regole di compatibilità e prove](implementation/UX8-R1.md) · [Caso alla settimana 118](implementation/UX8.0-ricerca.md).
+
 ## Campagna estesa · revisione del 21 dicembre 2026
 
 [Campagna a 75 tecnologie](CAMPAGNA_75.md) definisce i nuovi obiettivi e sostituisce le precedenti stime numeriche della campagna. Le regole della versione giocabile restano documentate nelle schede delle singole consegne. Il giocatore deve poter scegliere quali attività portare in casa, come impegnare il personale e quali mercati servire. Il valore della ricerca si vede nei nuovi gesti sul campus e nelle decisioni che diventano possibili.

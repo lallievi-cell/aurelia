@@ -21,7 +21,7 @@ export function DecisionQueue({
   return (
     <section className="rd-orders" aria-label="Vai al programma">
       {rows.map(({ program: p, reason, status }) => {
-        const next =
+        const next = p.deferred ? "Rinviato · Riapri la decisione" :
           p.stage === "approved"
             ? "Lancia sul mercato"
             : p.waiting && status !== "blocked"
@@ -72,7 +72,7 @@ export function StudyRoute({ program: p, dossier: d }: Omit<Input, "game">) {
       ) : (
         <>
           <div className="rd-bar">
-            <strong>{p.waiting ? "Decisione richiesta" : STAGE_LABEL[p.stage]}</strong>
+            <strong>{p.deferred ? "Decisione rinviata" : p.waiting ? "Decisione richiesta" : STAGE_LABEL[p.stage]}</strong>
             <progress value={percent} max={100} aria-label="Avanzamento fase" />
             <b>{percent}%</b>
           </div>

@@ -2,13 +2,13 @@
 
 ## Priorità attiva · UX8 prima di M5b.2 · 30 dicembre 2026
 
-**Prossima PR gameplay · sbloccare la ricerca in attesa.** [R1, riproduzione a S118](implementation/UX8.0-ricerca.md) e [prova browser](implementation/UX8.0.md). Il tempo resta fermo dopo una scelta tecnologica legittima anche ricaricando. Correggere prima la continuità della partita, poi l'ingresso in gioco. Nessuna espansione del catalogo in questo ciclo.
+**Recupero [R1/U01](implementation/UX8-R1.md) implementato.** Verificare l'integrazione e la pubblicazione, poi avviare UX8.1. La prova di ingresso deve coprire un profilo vuoto e il rientro nello slot alla settimana 118. Salvaguardare la partita anche se il browser non riesce a scrivere.
 
 | Stato | Percorso |
 |---|---|
 | Pubblicato | [M5b.1](implementation/M5b.1.md), [stemma](implementation/Logo.md), G2.0 e [M6.0](implementation/M6.0.md) integrati fino a [0d37f7d](https://github.com/lallievi-cell/aurelia/commit/0d37f7db3f5e6ba570038a2783d352cedbd1bb35). [Pages riuscito](https://github.com/lallievi-cell/aurelia/actions/runs/52786199746). Tre campus sulla mappa di fondazione, nove stelle, quattro slot e Sandbox. Partita classica resta predefinita. |
-| Audit UX8.0 eseguito | [Risultati, immagini e 50 schede](implementation/UX8.0.md) · [62 misure](implementation/ux8/misure.csv). Le correzioni sono ancora da sviluppare. |
-| Prossimi interventi | Recupero R1/U01 → UX8.1 avvio e ritorno → UX8.2 primi dieci minuti → UX8.3 azioni ricorrenti → UX8.4 testi ed effetti affidabili → UX8.5 progressione → UX8.6 personalità → UX8.7 collaudo. [Consegne, criteri di uscita e prove con persone](ROADMAP_INTERFACCIA.md). |
+| Audit UX8.0 eseguito | [Risultati, immagini e 50 schede](implementation/UX8.0.md) · [62 misure](implementation/ux8/misure.csv). Il rapporto conserva la versione iniziale, prima di R1. |
+| Prossimi interventi | UX8.1 avvio e ritorno → UX8.2 primi dieci minuti → UX8.3 azioni ricorrenti → UX8.4 testi ed effetti affidabili → UX8.5 progressione → UX8.6 personalità → UX8.7 collaudo. [Consegne, criteri di uscita e prove con persone](ROADMAP_INTERFACCIA.md). |
 | Dopo UX8 | M5b.2 Automazione e Linee flessibili → M5b.3–4 → M5c → M6a/M6b. Le 24 tecnologie e le 7 stanze ancora previste portano da 51 a 75 e da 31 a 38. [Dipendenze v3.1](PIANO_INTEGRAZIONE_V31.md). |
 | Fino al rilascio | Completare mappe, identità e progressione dei primi tre campus, poi i campus 4–6. M7 e G2 proseguono in parallelo su file distinti. M8 espande la campagna per singolo campus. M9 verifica bilanciamento, prestazioni e migrazione. [Audit gameplay](AUDIT_GAMEPLAY.md). |
 

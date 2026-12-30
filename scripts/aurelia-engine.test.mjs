@@ -1,5 +1,7 @@
 import "./aurelia-scenarios.test.mjs";
 import "./aurelia-career.test.mjs";
+import "./ux8-research.test.mjs";
+import "./ux8-reserve.test.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { load } from "./aurelia-test-loader.mjs";
