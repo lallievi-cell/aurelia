@@ -3,7 +3,7 @@ import { seedFromString } from "@/tycoon/engine/foundation";
 import { setupPilot } from "@/tycoon/engine/simulator";
 import { withoutFloating } from "@/tycoon/floating";
 import { operationalRevenue } from "@/tycoon/engine/cash";
-import { buyIntroUpgrade } from "@/tycoon/engine/session";
+import { buyIntroUpgrade, canAdvance } from "@/tycoon/engine/session";
 
 export const STRATEGY_PROFILES = ["cdmo_volume", "quality_partnership", "rd_products"] as const;
 export type StrategyProfile = (typeof STRATEGY_PROFILES)[number];
@@ -178,10 +178,45 @@ function upgradePilotAndQc(g: M.Game, reserveCash: number, targetBalanceLv: numb
   return g;
 }
 
+// The player cannot wait for revenue at the patent prompt. Budget for the entire
+// first licensing path before staffing the lab, plus six weeks of running costs.
+function patentBudget(g: M.Game, reserve: number) {
+  const plot = M.campusParcels(g).find((p) => p.id === "clinica")!;
+  const clinic = M.techDef("clinica1");
+  const licensing = M.techDef("licenze");
+  return {
+    cash: reserve + clinic.cash + plot.cost + M.roomDef("phase1").shell + M.gearDef("pharmacy").cost
+      + M.NEXT_STAGE.patent!.cost + licensing.cash + 200_000, // hiring and corridor allowance
+    science: clinic.sci + licensing.sci,
+  };
+}
+
+// When no study needs these rooms, protect cash by selling idle facilities
+// at the same partial resale value as the player. Keep scientists on payroll.
+function downsizeIdleLabs(g: M.Game): M.Game {
+  if (!g.stats.licenses || g.cash >= 10 * M.weeklyFixedCost(g).total) return g;
+  if (g.pipeline.some((p) => !["failed", "launched", "licensed"].includes(p.stage))) return g;
+  for (const room of g.rooms) {
+    if (room.type !== "phase1" && room.type !== "preclinical") continue;
+    for (const [index, slot] of room.slots.entries()) {
+      if (slot.item) g = M.removeGear(g, room.id, index);
+    }
+    const next = M.removeRoom(g, room.id);
+    if (typeof next !== "string") g = next;
+  }
+  return g;
+}
+
+function blockedWeek(g: M.Game): string {
+  const p = M.waitingProgram(g);
+  const reason = g.pendingDecision?.id ?? (p ? p.stage + " · " + (M.researchGate(g, p) ?? "decision pending") : "cannot advance");
+  return `Week ${g.week}: ${reason}`;
+}
+
 export function strategyTrial(strategy: StrategyProfile, seed: number): StrategyTrial {
   return withoutFloating(() => {
     let g = M.newGame("Campus Strategia", "sintesi", 2);
-    g.rngState = seedFromString(`${strategy}:${seed}`);
+    g.rngState = seedFromString(String(seed));
     const setup = setupPilot(g);
     g = setup.game;
     const errors = [...setup.errors];
@@ -287,13 +322,15 @@ export function strategyTrial(strategy: StrategyProfile, seed: number): Strategy
           }
         }
       } else if (strategy === "rd_products") {
+        g = downsizeIdleLabs(g);
         // Stabilize CDMO cashflow first (pilot 50L + strong QC) to fund the R&D division.
         g = tryBuyTech(g, "gmp", reserve);
         g = tryBuyTech(g, "reattore50", reserve);
         g = upgradePilotAndQc(g, reserve, 3);
 
         const discReserve = Math.max(950_000, 10 * M.weeklyFixedCost(g).total);
-        const preclinReserve = Math.max(1_450_000, 12 * M.weeklyFixedCost(g).total);
+        const budget = patentBudget(g, reserve);
+        const preclinReserve = Math.max(budget.cash, 12 * M.weeklyFixedCost(g).total);
         g = tryBuyTech(g, "scoperta", discReserve);
         if (M.hasTech(g, "scoperta")) {
           // Discovery bundle: shell (110k) + banco (20k) + margin.
@@ -323,7 +360,7 @@ export function strategyTrial(strategy: StrategyProfile, seed: number): Strategy
           g = tryBuyTech(g, "brevetti", discReserve);
 
           // Preclinical bundle: higher reserve so early scrap streaks cannot drain cash before the pilot line builds a cushion.
-          if (M.hasTech(g, "preclinica")) {
+          if (M.hasTech(g, "brevetti") && g.science >= budget.science && g.pipeline.some((p) => p.stage === "preclinical")) {
             const hasPreclinRoom = g.rooms.some((r) => r.type === "preclinical");
             if (!hasPreclinRoom && !g.owned.includes("scienza") && g.cash >= preclinReserve + 680_000) {
               g = tryBuyParcel(g, "logistica", preclinReserve + 540_000);
@@ -344,6 +381,18 @@ export function strategyTrial(strategy: StrategyProfile, seed: number): Strategy
                 g = ensureStaffInRoom(g, prec.id, "scientist", reserve);
               }
             }
+          }
+
+          // Completing preclinical opens the patent prompt immediately. Only now
+          // can the player unlock the clinic, without advancing the clock.
+          const waiting = M.waitingProgram(g);
+          if (waiting?.stage === "preclinical") {
+            const result = M.advanceProgram(g, waiting.id);
+            if (typeof result === "string") {
+              errors.push(blockedWeek(g));
+              break;
+            }
+            g = result;
           }
 
           // Once a molecule is patented, unlock licenze using reserve (licenseOut pays ~600k immediately) and monetize cleanly.
@@ -367,14 +416,14 @@ export function strategyTrial(strategy: StrategyProfile, seed: number): Strategy
           const needsPhase2 = progNow?.stage === "phase1" || progNow?.stage === "phase2";
 
           if (needsPhase1 && M.hasTech(g, "preclinica") && M.hasTech(g, "brevetti")) {
-            g = tryBuyTech(g, "clinica1", preclinReserve);
+            g = tryBuyTech(g, "clinica1", reserve);
             if (M.hasTech(g, "clinica1")) {
-              if (g.owned.includes("scienza") && !g.owned.includes("clinica") && g.cash >= preclinReserve + 200_000) {
-                g = tryBuyParcel(g, "clinica", discReserve);
+              if (g.owned.includes("scienza") && !g.owned.includes("clinica")) {
+                g = tryBuyParcel(g, "clinica", reserve);
               }
               if (g.owned.includes("clinica")) {
                 let p1 = g.rooms.find((r) => r.type === "phase1");
-                if (!p1 && g.cash >= preclinReserve + 150_000) {
+                if (!p1 && g.cash >= reserve + M.roomDef("phase1").shell) {
                   const built = buildAndConnectRoom(g, "phase1");
                   if (built) {
                     g = built;
@@ -439,11 +488,7 @@ export function strategyTrial(strategy: StrategyProfile, seed: number): Strategy
         if (prog?.stage === "approved") {
           const launched = M.launchProduct(g, prog.id);
           if (typeof launched !== "string") g = launched;
-        } else if (
-          prog?.waiting &&
-          !M.researchGate(g, prog) &&
-          g.cash >= reserve + M.researchCost(g, prog) + (prog.stage === "patent" && !M.hasTech(g, "licenze") ? 100_000 : 0)
-        ) {
+        } else if (prog?.waiting && !M.researchGate(g, prog)) {
           const adv = M.advanceProgram(g, prog.id, "aifa");
           if (typeof adv !== "string") g = adv;
         }
@@ -482,7 +527,11 @@ export function strategyTrial(strategy: StrategyProfile, seed: number): Strategy
         if (typeof acc !== "string") g = acc;
       }
 
-      // 6. Advance simulation tick.
+      // 6. Never simulate income through a pause that also blocks manual stepping.
+      if (!canAdvance(g)) {
+        errors.push(blockedWeek(g));
+        break;
+      }
       minCash = Math.min(minCash, g.cash);
       g = M.tick(g);
       minCash = Math.min(minCash, g.cash);
