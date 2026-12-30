@@ -285,7 +285,14 @@ async function run(profile){
   try{
     await page.goto(url.href,{waitUntil:"domcontentloaded"});
     await page.getByTestId("menu-new-game").click();
-    await page.getByRole("button",{name:"Apri il lotto",exact:true}).click();
+    if(expanded){
+      await page.getByRole("button",{name:"Inizia da L’officina",exact:true}).click();
+      assert.equal((await read(page)).scenario.id,"officina");
+    }else{
+      await page.getByTestId("foundation-customize").click();
+      await page.getByRole("button",{name:"Apri il campus",exact:true}).click();
+      assert.equal((await read(page)).scenario,undefined);
+    }
     await checkScene(page);
     if(!expanded){const legacy=await read(page);assert.equal(legacy.layoutVersion??1,1);assert.equal(legacy.tiles.length,16);assert.ok(legacy.tiles.every(r=>r.length===20));}
     if(expanded){

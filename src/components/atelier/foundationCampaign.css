@@ -5,7 +5,6 @@
  & .aurelia-foundation-left,& .aurelia-foundation-right{display:flex;flex-direction:column;justify-content:center;min-width:0;gap:12px;padding:14px}
  & .aurelia-foundation-top{display:flex;align-items:center;justify-content:space-between;color:white;background:var(--blue);padding:6px 12px;border-bottom:3px solid #42e7cb;margin:-14px -14px 0}
  & .aurelia-foundation-top h2{font-size:clamp(18px,4.7vw,23px);font-weight:1000}
- & .aurelia-foundation-top img{width:75px}
  & :is(.aurelia-foundation-name-row,.aurelia-foundation-summary,.aurelia-foundation-slot-pills,.aurelia-foundation-slots){display:flex;align-items:center;gap:6px}
  & .aurelia-foundation-name-row input{min-width:0;flex:1;background:white;border-radius:13px;border:2px solid #89b5ce;box-shadow:inset 0 2px 3px #38709222;height:46px;color:#114466;font:950 18px NunitoCampus,system-ui,sans-serif;padding-inline:12px;scroll-margin:20px}
  & .aurelia-foundation-dice{background:var(--gold)}
@@ -38,7 +37,6 @@
  & .aurelia-foundation-badge{position:absolute;bottom:4px;left:5px;background:#0f4462;color:#fff4b1;font-size:11px;letter-spacing:.04em;border-radius:10px;padding:4px 8px;text-transform:uppercase}
  & .aurelia-foundation-route-copy{display:grid;gap:3px;padding:9px}
  & .aurelia-foundation-route-copy strong{font-size:19px;font-weight:1000}
- & .aurelia-foundation-route-copy span{color:#8e4a0f;font-size:13px}
  & .aurelia-foundation-route-copy p{font-size:13px;line-height:1.23;font-weight:750}
  & .aurelia-foundation-goal{display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;margin:6px 0}
  & .aurelia-foundation-start{background:var(--gold);color:#593810;width:100%;font-size:20px;min-height:54px}
@@ -55,9 +53,8 @@
  .aurelia-foundation{
   & .aurelia-foundation-left,& .aurelia-foundation-right{gap:7px;padding:9px}
   & .aurelia-foundation-top{margin:-9px -9px 0;padding:4px 9px}
-  & .aurelia-foundation-top img{width:62px}
   & .aurelia-foundation-diff{padding:5px 0;gap:0;font-size:14px}
-  & .aurelia-foundation-diff svg,& .aurelia-foundation-route-copy span,& .aurelia-foundation-back span{display:none}
+  & .aurelia-foundation-diff svg,& .aurelia-foundation-back span{display:none}
   & .aurelia-foundation-slot-pills{gap:3px}
   & .aurelia-foundation-route-copy{padding:6px}
   & .aurelia-foundation-route-copy p,& .aurelia-foundation-goal,& .aurelia-foundation-diff-note,& .aurelia-foundation-slots{font-size:12px}
@@ -100,7 +97,7 @@
 @media (orientation:portrait) and (max-width:760px) and (max-height:805px) {
  .aurelia-foundation {
   & .aurelia-foundation-left {gap:6px}
-  & .aurelia-foundation-diff svg,& .aurelia-foundation-route-copy span {display:none}
+  & .aurelia-foundation-diff svg {display:none}
  }
 }
 @media (orientation:portrait) and (max-width:760px) and (max-height:710px) {
@@ -110,5 +107,119 @@
   & .aurelia-foundation-summary {padding:4px 7px}
   & .aurelia-foundation-diff-note {margin-top:5px}
   & .aurelia-foundation-route-art {height:60px}
+ }
+}
+
+/* The quick start is a single scene, separate from the detailed setup. */
+.aurelia-foundation {
+ & .foundation-quick-frame {
+  display:grid; width:min(100%,440px); min-width:0; border-radius:28px; overflow:clip;
+  background:linear-gradient(145deg,#fffef2,#e3f8ff 68%,#b5e3fc);
+  border:3px solid #123f61; box-shadow:0 6px #0e3452,0 16px 38px #00284266;
+ }
+ & .foundation-quick-title {
+  grid-column:1/-1; display:grid; grid-template-columns:1fr auto 1fr; align-items:center;
+  padding:7px 12px 9px; background:var(--blue); color:white; border-bottom:3px solid #5ae9cf;
+  & h2 {font-size:clamp(19px,5vw,25px); font-weight:1000}
+  & img {justify-self:end}
+  & button {justify-self:start}
+ }
+ & .foundation-quick-scene {
+  display:grid; justify-items:center; align-content:center; gap:4px;
+  background:
+    radial-gradient(#fff6 1.5px,transparent 1.5px) center / 14px 14px,
+    radial-gradient(ellipse at 50% 62%,#d1fff5 5%,#70e1d3 65%,#29b7be);
+  border-bottom:3px solid #31b5ae;
+  padding:14px 0;
+ }
+ & .foundation-quick-room {
+  width:min(90%,38dvh,370px); aspect-ratio:4/3;
+  background:url("./scenarios.webp") left center / 300% 100% no-repeat;
+  filter:drop-shadow(0 7px 4px #09465352);
+ }
+ & .foundation-quick-ribbon {
+  display:flex; align-items:center; gap:7px; color:white; background:#0b4b69; border:2px solid #fff9db;
+  padding:5px 13px; border-radius:24px; box-shadow:0 2px 0 #00506170;
+  font-size:14px; font-weight:1000;
+  & span {display:flex; align-items:center; gap:3px}
+  & svg {width:17px; height:17px; fill:#ffce41; stroke:#ffe99b}
+ }
+ & .foundation-quick-plan {
+  display:grid; min-width:0; align-content:center; gap:14px; padding:20px 20px 24px;
+  text-align:center;
+ }
+ & .foundation-quick-copy {
+  & h1 {font-size:clamp(26px,7vw,34px); font-weight:1000; letter-spacing:-.03em}
+  & p {margin:5px auto 0; max-width:29ch; font-size:16px; text-wrap:balance}
+ }
+ & .foundation-quick-defaults {
+  display:flex; align-items:center; justify-content:center; gap:9px; font-size:14px; color:#2e5872;
+  & span {background:#bbf6de; color:#075848; padding:4px 9px; border-radius:16px}
+ }
+ & .foundation-quick-play {
+  color:#552f05; background:var(--gold); border-color:#854819; min-height:60px;
+  font-size:clamp(19px,5vw,23px); font-weight:1000; border-radius:20px;
+  box-shadow:inset 0 3px #fff9cc,inset 0 -4px #ed8e29,0 4px #71371a,0 9px 16px #11304a33;
+  & svg {width:24px; height:24px; stroke-width:3}
+ }
+ & .foundation-customize {
+  font-size:18px; min-height:60px; padding-inline:13px;
+  justify-content:space-between; border-color:#225779;
+  & small {display:block; font-size:13px; margin-top:3px; font-weight:800; color:#245d78}
+  & svg {width:21px; height:21px}
+ }
+ & .foundation-reset {font-size:13px}
+ & :is(.foundation-quick-play,.aurelia-foundation-start,.aurelia-foundation-slot-pills button):disabled {
+  transform:none; color:#4d6978; background:#d1e4ec; border-color:#678a9b; box-shadow:0 3px #6b90a3;
+  cursor:default;
+ }
+}
+@media (min-width:720px),(orientation:landscape) and (min-width:555px) {
+ .aurelia-foundation {
+  & .foundation-quick-frame {width:min(100%,860px); grid-template-columns:48fr 52fr}
+  & .foundation-quick-scene {border-bottom:0; border-right:3px solid #31b5ae}
+  & .foundation-quick-room {width:min(94%,56dvh,386px)}
+  & .foundation-quick-plan {padding:clamp(16px,4.2vw,40px) clamp(14px,3vw,30px)}
+ }
+}
+@media (max-height:740px) {
+ .aurelia-foundation {
+  & .foundation-quick-title {padding:5px 8px 7px}
+  & .foundation-quick-scene {padding:8px 0}
+  & .foundation-quick-room {width:min(90%,34dvh)}
+  & .foundation-quick-plan {padding:12px 12px 17px; gap:10px}
+  & .foundation-quick-copy h1 {font-size:25px}
+  & .foundation-quick-copy p {font-size:15px}
+  & .foundation-customize,& .foundation-quick-play {min-height:52px}
+ }
+}
+@media (max-height:740px) and (orientation:portrait) {
+ .aurelia-foundation .foundation-quick-frame[data-full=true] .foundation-quick-room {width:min(87%,27dvh)}
+}
+@media (max-height:520px) and (orientation:landscape) {
+ .aurelia-foundation {
+  & .foundation-quick-frame {grid-template-columns:minmax(0,42fr) minmax(0,58fr)}
+  & .foundation-quick-room {width:min(94%,59dvh)}
+  & .foundation-quick-plan {padding:9px 11px 14px; gap:9px}
+  & .foundation-quick-copy p {margin-top:3px; font-size:14px}
+  & .foundation-quick-frame[data-full=true] .foundation-quick-copy p {display:none}
+  & .foundation-customize,& .foundation-quick-play {min-height:46px; padding-block:4px}
+ }
+}
+
+/* Short landscape phones have little room between the two action rows. */
+@media (orientation:landscape) and (max-height:360px) {
+ main.aurelia-foundation {
+  & .foundation-quick-frame[data-full=true] .foundation-quick-plan {gap:6px}
+  & .aurelia-foundation-frame {grid-template-columns:54fr 46fr}
+  & .aurelia-foundation-top {padding-block:2px 4px; margin-bottom:0}
+  & .aurelia-foundation-top h2 {font-size:17px}
+  & .aurelia-foundation-left {gap:4px; padding-block-end:6px}
+  & .aurelia-foundation-difficulty legend {position:absolute; clip-path:inset(50%)}
+  & .aurelia-foundation-summary {display:none}
+  & .aurelia-foundation-route-art {height:60px}
+  & .aurelia-foundation-route-copy {padding:5px}
+  & .aurelia-foundation-route-copy strong {font-size:16px}
+  & .aurelia-foundation-slots-label {font-size:11px}
  }
 }

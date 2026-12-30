@@ -1,16 +1,22 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, Check, ChevronRight, Coins, Building2, PackageCheck, Clock3, FolderHeart, Download, FolderOpen, Play, Plus, Trash2, Upload, Volume2, VolumeX, X } from "lucide-react";
 import { GAME_TITLE } from "@/tycoon/brand";
-import { DIFFICULTY_PROFILES, euro } from "@/tycoon/model";
-import { SCENARIOS } from "@/tycoon/engine/scenarios";
+import { DIFFICULTY_PROFILES, euro, waitingProgram, type Difficulty } from "@/tycoon/model";
+import { campusHint } from "@/tycoon/engine/guidance";
+import { SCENARIOS, type ScenarioRun } from "@/tycoon/engine/scenarios";
 import {
+  LEGACY_SAVE_KEY,
+  SLOTS_STORAGE_KEY,
   deleteSlot,
   getActiveSlot,
   exportSlotJson,
   importSlotJson,
   listSaveSlots,
+  loadSlot,
+  previewSlotJson,
   type SaveSlotId,
   type SaveSlotSummary,
+  type SlotPreview,
 } from "@/tycoon/save";
 import type { AudioSettings } from "@/tycoon/audio";
 import { brandAsset } from "./BrandLogo";
@@ -47,6 +53,39 @@ function formatDate(ts: number): string {
   }
 }
 
+type SlotReview =
+  | { kind: "delete"; slotId: SaveSlotId; token: string }
+  | { kind: "import"; slotId: SaveSlotId; raw: string; preview: SlotPreview };
+
+function modeLabel(run?: Pick<ScenarioRun, "id" | "stars">, difficulty?: Difficulty) {
+  if (difficulty === "sandbox" || run?.id === "sandbox") return SCENARIOS.sandbox.name;
+  if (!run) return "Classica";
+  return `${SCENARIOS[run.id].name} · ${run.stars}/3\u00a0★`;
+}
+
+// Match the actual pause on entry. Only inspect the highlighted save, not all four campuses.
+function resumeHint(slot?: SaveSlotSummary) {
+  if (!slot) return "";
+  try {
+    const game = loadSlot(slot.slotId);
+    if (!game) return "";
+    if (game.distress?.bankrupt) return "Il campus ha chiuso";
+    if (game.pendingDecision) return `Decidi · ${game.pendingDecision.title}`;
+    const waiting = waitingProgram(game);
+    if (waiting) return `${waiting.code} aspetta una decisione`;
+    const hint = campusHint(game);
+    if (hint.tone === "warning") return hint.title;
+    const next = game.jobs.reduce((first, job) => job.due < first.due ? job : first, game.jobs[0]);
+    if (next) return `${next.client} · consegna entro S${next.due}`;
+    const postponed = game.pipeline.find((p) => p.waiting && p.deferred);
+    if (postponed) return `${postponed.code} · decisione rinviata`;
+    return hint.title;
+  } catch {
+    // Missing details in old saves must not prevent reaching the archive.
+    return "";
+  }
+}
+
 export function MainMenu({
   slotsVersion,
   audio,
@@ -59,32 +98,67 @@ export function MainMenu({
 }: MainMenuProps) {
   const [slotsOpen, setSlotsOpen] = useState(false);
   const [audioOpen, setAudioOpen] = useState(false);
-  const [armedDelete, setArmedDelete] = useState<SaveSlotId | null>(null);
+  const [review, setReview] = useState<SlotReview | null>(null);
   const [feedback, setFeedback] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const importTargetRef = useRef<SaveSlotId>("slot-1");
-
-  const entries = listSaveSlots();
-  const filledCount = entries.filter((e) => !!e.summary).length;
-  const active = getActiveSlot();
+  const importTargetRef = useRef<{ slotId: SaveSlotId } | null>(null);
+  const [reading, setReading] = useState(false);
+  const { entries, active } = useMemo(() => ({
+    entries: listSaveSlots(), active: getActiveSlot(), slotsVersion,
+  }), [slotsVersion]);
+  const filledCount = entries.filter((e) => !!e.summary || e.blocked).length;
+  const unavailable = entries.every(e => e.blocked);
   const recent = entries.map(e => e.summary)
     .filter((s): s is SaveSlotSummary => !!s)
     .sort((a, b) => b.savedAt - a.savedAt);
   const latest = recent.find(s => s.slotId === active) ?? recent[0];
   const [selected, setSelected] = useState<SaveSlotId>("slot-1");
-  const campus = entries.find(e => e.slotId === selected)?.summary;
-  const cancelDelete = useRef<HTMLButtonElement>(null);
+  const selectedSlot = entries.find(e => e.slotId === selected)!;
+  const campus = selectedSlot.summary;
+  const preview = review?.kind === "import" && review.slotId === selected ? review.preview : null;
+  const latestHint = useMemo(() => resumeHint(latest), [latest]);
+  const selectedHint = useMemo(() => {
+    if (!slotsOpen || !campus) return "";
+    return campus === latest ? latestHint : resumeHint(campus);
+  }, [campus, latest, latestHint, slotsOpen]);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  const reviewButton = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
   useEffect(() => {
-    if (armedDelete) cancelDelete.current?.focus();
-  }, [armedDelete]);
+    if (review) cancelButton.current?.focus();
+    else if (restoreFocus.current) reviewButton.current?.focus();
+    restoreFocus.current = false;
+  }, [review]);
+
+  function clearReview() {
+    importTargetRef.current = null;
+    setReading(false);
+    setReview(null);
+    setFeedback(null);
+  }
+
+  function cancelReview() {
+    restoreFocus.current = true;
+    clearReview();
+  }
 
   function closeSlots() {
-    setArmedDelete(null);
+    clearReview();
     setSlotsOpen(false);
   }
 
-  // Keep lint happy if slotsVersion changes externally
-  void slotsVersion;
+  useEffect(() => {
+    const refresh = (event: StorageEvent) => {
+      if (event.key && event.key !== SLOTS_STORAGE_KEY && event.key !== LEGACY_SAVE_KEY) return;
+      if (review || importTargetRef.current) {
+        clearReview();
+        setFeedback({ tone: "error", text: "I salvataggi sono cambiati. Ricontrolla lo slot." });
+      }
+      onSlotsChanged();
+    };
+    window.addEventListener("storage", refresh);
+    return () => window.removeEventListener("storage", refresh);
+  }, [review, onSlotsChanged]);
 
   const dialog=useRef<HTMLDialogElement>(null);
   useEffect(()=>{
@@ -119,7 +193,8 @@ export function MainMenu({
   }
 
   function triggerImport(slotId: SaveSlotId) {
-    importTargetRef.current = slotId;
+    setFeedback(null);
+    importTargetRef.current = { slotId };
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
       fileInputRef.current.click();
@@ -128,32 +203,48 @@ export function MainMenu({
 
   async function onFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (!file) return;
+    const request = importTargetRef.current;
+    if (!file || !request) return;
+    setReading(true);
     try {
-      const text = await file.text();
-      const result = importSlotJson(importTargetRef.current, text);
+      const raw = await file.text();
+      // Changing slot, closing the dialog or choosing another file invalidates this read.
+      if (request !== importTargetRef.current) return;
+      const result = previewSlotJson(request.slotId, raw);
       if (typeof result === "string") {
         setFeedback({ tone: "error", text: result });
         return;
       }
-      setFeedback({
-        tone: "ok",
-        text: `Importato "${result.name}" in ${SLOT_LABEL[importTargetRef.current]}.`,
-      });
-      onSlotsChanged();
+      setReview({ kind: "import", slotId: request.slotId, raw, preview: result });
     } catch {
-      setFeedback({ tone: "error", text: "Lettura del file non riuscita." });
+      if (request === importTargetRef.current)
+        setFeedback({ tone: "error", text: "Lettura del file non riuscita." });
+    } finally {
+      if (request === importTargetRef.current) {
+        setReading(false);
+        importTargetRef.current = null;
+      }
     }
   }
 
+  function confirmImport() {
+    if (review?.kind !== "import" || selected !== review.slotId) return;
+    const result = importSlotJson(selected, review.raw, review.preview.token);
+    setReview(null);
+    setFeedback(typeof result === "string"
+      ? { tone: "error", text: result }
+      : { tone: "ok", text: `Importato in ${SLOT_LABEL[selected]}.` });
+    onSlotsChanged();
+  }
+
   function handleDelete(slotId: SaveSlotId) {
-    if (armedDelete !== slotId) return;
-    if (!deleteSlot(slotId)) {
-      setArmedDelete(null);
-      setFeedback({tone:"error",text:"Eliminazione non riuscita. Controlla i permessi del browser."});
+    if (review?.kind !== "delete" || review.slotId !== slotId) return;
+    setReview(null);
+    if (!deleteSlot(slotId, review.token)) {
+      setFeedback({tone:"error",text:"Partita non eliminata. Ricontrolla lo slot e i permessi del browser."});
+      onSlotsChanged();
       return;
     }
-    setArmedDelete(null);
     setFeedback({ tone: "ok", text: `${SLOT_LABEL[slotId]} eliminato.` });
     onSlotsChanged();
   }
@@ -258,12 +349,8 @@ export function MainMenu({
                 </span>
                 <span className="pct-menu-continue-copy">
                   <strong>Continua · {latest.company}</strong>
-                  <small>
-                    {latest.scenario && latest.scenario.id !== "sandbox"
-                      ? <>{SCENARIOS[latest.scenario.id].name} · {latest.scenario.stars}/3 ★ · S{latest.week}</>
-                      : <>Slot {latest.slotId.slice(-1)} · S{latest.week} · {euro(latest.cash)}
-                          {latest.difficulty !== "standard" ? ` · ${DIFFICULTY_PROFILES[latest.difficulty].label}` : ""}</>}
-                  </small>
+                  <small>{SLOT_LABEL[latest.slotId]} · S{latest.week} · {modeLabel(latest.scenario, latest.difficulty)}</small>
+                  {latestHint && <small className="pct-menu-hint" data-testid="menu-resume-hint">{latestHint}</small>}
                 </span>
                 <ChevronRight size={18} aria-hidden="true" />
               </button>
@@ -285,15 +372,14 @@ export function MainMenu({
                 className="pct-menu-btn pct-menu-btn-secondary"
                 data-testid="menu-load-game"
                 onClick={() => {
-                  setFeedback(null);
-                  setArmedDelete(null);
+                  clearReview();
                   setSelected(latest?.slotId ?? "slot-1");
                   setSlotsOpen(true);
                 }}
               >
                 <FolderOpen size={18} aria-hidden="true" />
                 <span>Carica partita</span>
-                <span className="pct-menu-count">{filledCount}/4</span>
+                <span className="pct-menu-count">{unavailable ? "!" : `${filledCount}/4`}</span>
               </button>
 
             </div>
@@ -316,48 +402,72 @@ export function MainMenu({
           data-testid="save-slots-modal"
           onCancel={e => {
             e.preventDefault();
-            if (armedDelete) setArmedDelete(null);
+            if (review || reading) cancelReview();
             else closeSlots();
           }}>
           <header className="pct-slots-head">
             <FolderHeart size={30} aria-hidden="true"/>
-            <div><h2>I miei campus</h2><span>{filledCount} di 4 · Su questo dispositivo</span></div>
+            <div><h2>I miei campus</h2><span>{unavailable ? "Archivio non leggibile" : `${filledCount} di 4 · Su questo dispositivo`}</span></div>
             <button type="button" aria-label="Chiudi salvataggi" onClick={closeSlots}><X/></button>
           </header>
           <div className="pct-save-board">
             <div className="pct-slot-grid" role="group" aria-label="Scegli un campus">
-              {entries.map(({slotId,summary}) => (
+              {entries.map(({slotId,summary,blocked}) => (
                 <button key={slotId} type="button" data-testid={"save-slot-"+slotId}
-                  className="pct-slot-tile" data-empty={!summary} aria-pressed={selected === slotId}
-                  onClick={() => {setSelected(slotId);setArmedDelete(null);setFeedback(null);}}>
+                  className="pct-slot-tile" data-empty={!summary && !blocked} aria-pressed={selected === slotId}
+                  onClick={() => {clearReview();setSelected(slotId);}}>
                   <span><b>{SLOT_LABEL[slotId]}</b>
-                    {latest?.slotId === slotId ? "Continua" : summary ? "S"+summary.week : "Libero"}
+                    {blocked ? "Errore" : latest?.slotId === slotId ? "Continua" : summary ? "S"+summary.week : "Libero"}
                     {selected === slotId && <Check size={16} strokeWidth={4}/>}
                   </span>
-                  <strong>{summary?.company ?? "Nuova partita"}</strong>
+                  <strong>{blocked ? "Da verificare" : summary?.company ?? "Nuova partita"}</strong>
                 </button>
               ))}
             </div>
             <section className="pct-save-detail" aria-live="polite" aria-atomic="true">
-              {campus ? <>
+              {selectedSlot.blocked ? <>
+                <div className="pct-delete-warning">
+                  <strong>{SLOT_LABEL[selected]} non leggibile</strong>
+                  <p>Lo slot resta protetto. Controlla i permessi del browser e riprova.</p>
+                </div>
+                <button type="button" onClick={onSlotsChanged}>Riprova</button>
+              </> : preview ? <>
+                <div className="pct-save-scene" data-focus={preview.game.focus} data-testid="import-preview">
+                  <img src={brandAsset("campus-paths.webp")} alt=""/>
+                  <span>Importa in {SLOT_LABEL[selected]}</span>
+                  <h3>{preview.game.name}</h3>
+                  <p>{modeLabel(preview.game.scenario, preview.game.difficulty)} · Settimana&nbsp;{preview.game.week}</p>
+                </div>
+                <div className="pct-save-records" data-testid="import-changes">
+                  {preview.changes.length ? <>
+                    <strong>Nuovi record di carriera</strong>
+                    {preview.changes.map(({id,before,after}) => (
+                      <p key={id}><span>{SCENARIOS[id].name}</span><b>{before} → {after} ★</b></p>
+                    ))}
+                  </> : <strong>I record di carriera restano invariati.</strong>}
+                </div>
+                <div className="pct-save-actions">
+                  <button type="button" ref={cancelButton} data-testid="import-cancel" onClick={cancelReview}>Annulla</button>
+                  <button type="button" className="pct-save-play" data-testid="import-confirm" onClick={confirmImport}>Importa</button>
+                </div>
+              </> : campus ? <>
                 <div className="pct-save-scene" data-focus={campus.focus}>
                   <img src={brandAsset("campus-paths.webp")} alt=""/>
                   <span>{SLOT_LABEL[selected]} · {campus.focus==="biologici"?"Biologici":"Sintesi"} · {DIFFICULTY_PROFILES[campus.difficulty].label}</span>
                   <h3>{campus.company}</h3>
-                  <p>{campus.bankrupt ? "Insolvente" : campus.scenario && campus.scenario.id !== "sandbox"
-                    ? <>{SCENARIOS[campus.scenario.id].name} · {campus.scenario.stars}/3 ★</>
-                    : campus.chapter} · Anno {campus.year} · S{campus.week}</p>
+                  <p>{modeLabel(campus.scenario, campus.difficulty)} · Settimana&nbsp;{campus.week}</p>
                 </div>
-                {armedDelete === selected ? <>
+                {review?.kind === "delete" && review.slotId === selected ? <>
                   <div className="pct-delete-warning">
                     <strong>Eliminare {SLOT_LABEL[selected]}?</strong>
-                    <p>Perderai questa partita. {campus.scenario?.stars ? "I record restano in carriera." : "Puoi prima esportarne una copia."}</p>
+                    <p>Perderai questa partita. I record di carriera restano.</p>
                   </div>
                   <div className="pct-save-actions">
-                    <button type="button" ref={cancelDelete} onClick={() => setArmedDelete(null)}>Annulla</button>
+                    <button type="button" ref={cancelButton} onClick={cancelReview}>Annulla</button>
                     <button type="button" className="pct-save-danger" data-testid="delete-confirm" onClick={() => handleDelete(selected)}>Elimina partita</button>
                   </div>
                 </> : <>
+                  {selectedHint && <p className="pct-slot-hint" data-testid="slot-resume-hint">{selectedHint}</p>}
                   <div className="pct-save-stats">
                     <span><Coins/>{euro(campus.cash)}</span>
                     <span><Building2/>{campus.rooms} {campus.rooms===1?"stanza":"stanze"}</span>
@@ -368,7 +478,10 @@ export function MainMenu({
                     onClick={() => resume(selected,onLoadSlot)}><Play size={18} fill="currentColor"/>Riprendi in pausa</button>
                   <div className="pct-save-actions">
                     <button type="button" onClick={() => triggerExport(selected,campus.company)}><Download size={17}/>Esporta</button>
-                    <button type="button" className="pct-save-remove" onClick={() => {setFeedback(null);setArmedDelete(selected);}}><Trash2 size={17}/>Elimina</button>
+                    <button type="button" className="pct-save-remove" ref={reviewButton} onClick={() => {
+                      setFeedback(null);
+                      setReview({kind:"delete", slotId:selected, token:selectedSlot.token});
+                    }}><Trash2 size={17}/>Elimina</button>
                   </div>
                 </>}
               </> : <>
@@ -380,7 +493,9 @@ export function MainMenu({
                 </div>
                 <button type="button" className="pct-save-play" data-testid="slot-new"
                   onClick={() => {closeSlots();onNewGame(selected);}}><Plus size={19}/>Nuova partita</button>
-                <button type="button" onClick={() => triggerImport(selected)}><Upload size={18}/>Importa backup JSON</button>
+                <button type="button" ref={reviewButton} disabled={reading} onClick={() => triggerImport(selected)}>
+                  <Upload size={18}/>{reading ? "Leggo il backup…" : "Importa backup JSON"}
+                </button>
               </>}
               {feedback && <p className="pct-save-feedback" data-tone={feedback.tone}>{feedback.text}</p>}
             </section>

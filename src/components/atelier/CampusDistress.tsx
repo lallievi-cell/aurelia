@@ -19,7 +19,7 @@ export function RescueButton({game,apply}:Props){
  return <button type="button" className="cash-rescue" data-testid="review-rescue" onClick={review}>Salva il campus</button>;
 }
 
-function ClosingReport({game,onNew,onMenu}:{game:Game;onNew:()=>void;onMenu:()=>void}){
+function ClosingReport({game,onNew,onMenu,recovery}:{recovery?:ReactNode;game:Game;onNew:()=>void;onMenu:()=>void}){
  const ref=useRef<HTMLDialogElement>(null);
  useLayoutEffect(()=>{
    const el=ref.current!;
@@ -33,22 +33,23 @@ function ClosingReport({game,onNew,onMenu}:{game:Game;onNew:()=>void;onMenu:()=>
   <header><CampusBadge name="finance"/><div><small>Fine partita · Settimana {game.week}</small>
    <h2 id="closure-title" tabIndex={-1}>Insolvenza</h2></div></header>
   <div className="alert-content">
+   {recovery}
    <p><strong>{game.name}</strong> ha chiuso dopo {game.distress?.negativeWeeks} settimane consecutive in rosso.</p>
    <div className="alert-recap">
     <div>Lotti consegnati <b>{game.stats.batches}</b></div>
     <div>Dipendenti <b>{game.staff.length}</b></div>
     <div>Cassa finale <b>{amount(game.cash)}</b></div>
    </div>
-   <small>Puoi scegliere dove salvare la prossima azienda. Aprire la configurazione conserva questa partita.</small>
+   {!recovery&&<small>Puoi scegliere dove salvare la prossima azienda. Aprire la configurazione conserva questa partita.</small>}
    <button type="button" data-testid="closure-new" className="alert-primary" onClick={onNew}>Nuova azienda</button>
    <button type="button" data-testid="closure-menu" onClick={onMenu}>Torna al menù</button>
   </div>
  </dialog>;
 }
 
-export function CampusDistress({game,apply,onNew,onMenu,finance,guide}:Props&{guide:ReactNode;onNew:()=>void;onMenu:()=>void;finance:()=>void}){
+export function CampusDistress({game,apply,onNew,onMenu,finance,guide,recovery}:Props&{recovery?:ReactNode;guide:ReactNode;onNew:()=>void;onMenu:()=>void;finance:()=>void}){
  const weeks=game.distress?.negativeWeeks??0;
- if(game.distress?.bankrupt)return <ClosingReport game={game} onMenu={onMenu} onNew={onNew}/>;
+ if(game.distress?.bankrupt)return <ClosingReport recovery={recovery} game={game} onMenu={onMenu} onNew={onNew}/>;
  if(game.cash>=0)return null;
  const profile=difficultyProfile(game);
  const left=profile.bankruptcyWeeks-weeks;

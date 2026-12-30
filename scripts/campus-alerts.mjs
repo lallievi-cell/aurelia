@@ -52,9 +52,10 @@ async function check(mode){
     assert.ok(await id("campus-closure").evaluate(d=>d.open&&d.contains(document.activeElement)));
     await snap("closure");
     await tap("closure-new");
+    await tap("foundation-customize");
     await id("foundation-campaign").waitFor();
     await press(page.locator(".aurelia-foundation-slot-pills button").first());
-    await press(page.getByRole("button",{name:"Apri il lotto",exact:true}));
+    await press(page.getByRole("button",{name:"Apri il campus",exact:true}));
     await id("campus-confirm").waitFor();
     await snap("replace");
     await press(page.getByRole("button",{name:"Annulla",exact:true}));
@@ -62,7 +63,7 @@ async function check(mode){
     if(mode==="replace"){
       // Disposable browser context only. Check both accepting the replacement and reloading.
       await id("foundation-company-input").fill("Nuovo campus");
-      await press(page.getByRole("button",{name:"Apri il lotto",exact:true}));
+      await press(page.getByRole("button",{name:"Apri il campus",exact:true}));
       await tap("confirm-campus-action");
       await id("aurelia-game").waitFor();
       assert.equal((await read()).name,"Nuovo campus");

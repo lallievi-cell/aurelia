@@ -111,8 +111,8 @@ async function play(browser, { name, ...profile }) {
     await id("campaign-objectives").getByRole("status").waitFor();
     await capture("01-unsaved");
     await press(id("campaign-close"));
-    await press(button("Guida e risorse"));
-    await press(id("retry-save"));
+    await id("save-recovery").waitFor();
+    await press(id("retry-pending"));
     await reward.waitFor();
     const saved = await read("slot-1");
     assert.equal(saved.game.week, seed.week + 1);
@@ -127,10 +127,11 @@ async function play(browser, { name, ...profile }) {
         await press(button("Guida e risorse"));
         await press(id("return-to-menu"));
         await press(id("menu-new-game"));
+        await press(id("foundation-customize"));
       }
       await press(picker);
       await press(id("foundation-scenario-" + mode));
-      await press(button("Apri il lotto"));
+      await press(button("Apri il campus"));
       await id("campus-scene").locator("canvas").waitFor();
       assert.equal(await progress.count(), 0);
       await press(button("Avanza di una settimana"));
@@ -149,6 +150,7 @@ async function play(browser, { name, ...profile }) {
   try {
     await page.goto(url, { waitUntil: "domcontentloaded" });
     await press(id("menu-new-game"));
+    await press(id("foundation-customize"));
     await press(picker);
     await id("foundation-scenario-officina").waitFor();
     assert.ok(await id("foundation-scenario-crescita").isDisabled());
@@ -169,6 +171,9 @@ async function play(browser, { name, ...profile }) {
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify({ ...seed, scenarioCareer: {} })),
     });
+    await id("import-preview").waitFor();
+    assert.equal(await page.evaluate(key=>localStorage.getItem(key),storage.SLOTS_STORAGE_KEY),null);
+    await press(id("import-confirm"));
     await press(id("load-slot-slot-1"));
     await id("campus-scene").locator("canvas").waitFor();
     await progress.waitFor();
@@ -226,6 +231,7 @@ async function play(browser, { name, ...profile }) {
     await press(button("Chiudi salvataggi"));
 
     await press(id("menu-new-game"));
+    await press(id("foundation-customize"));
     assert.equal(await id("foundation-slot-2").getAttribute("aria-pressed"), "true");
     await press(picker);
     await id("foundation-scenario-crescita").waitFor();
@@ -235,11 +241,11 @@ async function play(browser, { name, ...profile }) {
     await press(id("foundation-scenario-crescita"));
     await capture("07-setup");
     await press(id("foundation-slot-1"));
-    await press(button("Apri il lotto"));
+    await press(button("Apri il campus"));
     await id("campus-confirm").waitFor();
     await press(button("Annulla"));
     await press(id("foundation-slot-2"));
-    await press(button("Apri il lotto"));
+    await press(button("Apri il campus"));
     await progress.waitFor();
     assert.equal(await progress.getAttribute("data-stars"), "0");
     const next = await read("slot-2");

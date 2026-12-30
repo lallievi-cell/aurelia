@@ -32,7 +32,8 @@
  & .pct-menu-continue-icon{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#774c1826}
  & .pct-menu-continue-copy{display:grid;gap:5px;flex:1;min-width:0}
  & .pct-menu-continue-copy strong{overflow-wrap:anywhere;font-weight:1000;font-size:clamp(16px,4.6vw,20px)}
- & .pct-menu-continue-copy small{font-size:13px;font-weight:850}
+ & .pct-menu-continue-copy small{font-size:13px;font-weight:850;line-height:1.13;overflow-wrap:anywhere;text-wrap:balance}
+ & .pct-menu-continue-copy .pct-menu-hint{font-weight:1000;font-size:14px;color:#542b06}
  & .pct-menu-file-input{display:none}
 }
 @media (orientation:portrait){
@@ -56,6 +57,12 @@
   & .pct-menu-brand{width:min(100%,calc((100dvh - 210px)*1.5))}
   & .pct-menu-btn{min-height:46px;font-size:14px}
   & .pct-menu-btn-primary{min-height:58px}
+  & .pct-menu-panel:has(.pct-menu-continue){width:min(57vw,390px);gap:10px}
+  & .pct-menu-actions[data-has-save=true]{gap:9px}
+  & .pct-menu-continue{padding:7px 10px;gap:7px}
+  & .pct-menu-continue-copy strong{font-size:16px}
+  & .pct-menu-continue-icon{width:32px;height:32px}
+  & .pct-menu-continue>svg{display:none}
  }
 }
 .pct-menu dialog{
@@ -99,7 +106,13 @@
  & .pct-save-scene:after{content:"";background:linear-gradient(90deg,#063150 0%,#07345ad9 50%,#07345a22),linear-gradient(transparent 46%,#052448a1)}
  & .pct-save-scene span{color:#ffeb91;font-size:13px;font-weight:1000}
  & .pct-save-scene h3{font-size:clamp(18px,5vw,23px);line-height:1.04;font-weight:1000}
- & .pct-save-scene p{font-size:13px;max-width:85%}
+ & .pct-save-scene p{font-size:13px;text-wrap:balance}
+ & .pct-slot-hint{color:#145575;font-size:14px;text-align:center;font-weight:950}
+ & .pct-save-records{display:grid;gap:6px;padding:8px 9px;border-radius:12px;background:#d7f6f0;color:#11565a;font-size:14px}
+ & .pct-save-records strong{font-weight:1000}
+ & .pct-save-records p{display:flex;align-items:center;justify-content:space-between;gap:6px}
+ & .pct-save-records b{white-space:nowrap;letter-spacing:.03em;color:#774315;background:#fff2b0;border-radius:10px;padding:2px 6px}
+ & .pct-save-detail>.pct-delete-warning:first-child{margin-top:10px}
  & .pct-save-stats,& .pct-save-actions{display:flex;gap:8px;justify-content:space-evenly}
  & .pct-save-stats span,& .pct-save-detail small{display:flex;gap:4px;align-items:center;justify-content:center;font-size:13px}
  & .pct-save-stats span{flex-direction:column;font-weight:1000}
@@ -123,22 +136,38 @@
   & .pct-slots-head{font-size:18px;padding:5px 9px}
   & .pct-save-scene{min-height:78px;padding:9px}
   & .pct-save-play{min-height:44px;font-size:15px}
+  & .pct-save-detail{gap:7px;padding-bottom:10px}
+  & .pct-save-records{gap:4px;padding:6px;font-size:13px}
+  & .pct-slot-hint{font-size:13px}
  }
 }
-@media (min-width:630px){
+@media (min-width:630px),(min-width:550px) and (orientation:landscape){
  .pct-menu dialog.pct-slots-overlay{width:min(95vw,810px)}
  .pct-menu .pct-save-board{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr)}
  .pct-menu .pct-slot-grid{align-self:stretch}
 }
-@media (min-width:630px) and (max-height:470px){
+@media (min-width:550px) and (max-height:470px){
  .pct-menu dialog.pct-slots-overlay{
   max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   & .pct-save-feedback{font-size:12px;padding:4px}
-  & .pct-save-detail:has(.pct-save-feedback){gap:6px}
+  & .pct-save-detail{gap:6px}
   & .pct-save-stats span{flex-direction:row;font-size:12px}
   & .pct-save-stats svg{width:16px;height:16px}
   & .pct-save-scene{min-height:65px;gap:2px;padding:6px 9px}
   & .pct-save-scene h3{font-size:17px}
   & .pct-save-scene p,& .pct-save-detail small{font-size:12px}
+ }
+}
+@media (min-width:550px) and (max-height:360px){
+ .pct-menu dialog.pct-slots-overlay{
+  --gap:6px;
+  & .pct-slots-head{padding:1px 9px}
+  & .pct-slot-tile{padding:4px}
+  & .pct-slot-tile svg,& .pct-save-stats svg{display:none}
+  & .pct-save-detail{gap:4px;padding-bottom:7px}
+  & .pct-save-detail:has(.pct-save-feedback) .pct-save-stats{display:none}
+  & .pct-save-feedback{padding:2px 6px}
+  & .pct-save-scene{min-height:54px;padding:3px 8px;gap:0}
+  & .pct-save-scene h3{font-size:16px}
  }
 }

@@ -71,8 +71,9 @@ try{
  assert.equal((await game()).week,before.week);
  await menu();
  await tap("menu-new-game");
+ await tap("foundation-customize");
  await tap("foundation-slot-2");
- await button("Apri il lotto");
+ await button("Apri il campus");
  await item("campus-confirm").waitFor();
  await snap("sostituisci");
  await button("Annulla");
@@ -92,6 +93,9 @@ try{
  const picker=page.waitForEvent("filechooser");
  await button("Importa backup JSON");
  await (await picker).setFiles({name:"backup.json",mimeType:"application/json",buffer:backup});
+ await item("import-preview").waitFor();
+ assert.equal((await store()).slots["slot-2"],undefined);
+ await tap("import-confirm");
  await item("load-slot-slot-2").waitFor();
  assert.equal((await game()).name,names[1]);
  for(const index of [1,3,4])assert.deepEqual((await store()).slots["slot-"+index],slots["slot-"+index]);

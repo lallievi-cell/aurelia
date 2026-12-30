@@ -43,7 +43,7 @@ try{
   };
   await page.goto(process.env.AURELIA_TEST_URL||"http://127.0.0.1:8080/aurelia/",{waitUntil:"domcontentloaded"});
   await page.getByTestId("menu-new-game").click();
-  await click("Apri il lotto");
+  await click("Inizia da L’officina");
   await canvas.waitFor({state:"visible"});
   await page.waitForFunction(()=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"{}").camera?.moving===false);
   await cameraButton("Panoramica terreni");

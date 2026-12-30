@@ -1,0 +1,37 @@
+/* Replace the clock while saving is blocked. Keep all the map height. */
+.campus-hud .campus-save-recovery {
+  grid-column:1; grid-row:1; min-width:0; flex:none;
+  display:flex; align-items:center; justify-content:center; gap:7px;
+  padding:5px 8px 7px; color:#612b11;
+  background:linear-gradient(#fff4cc,#ffdc99); box-shadow:inset 0 -2px #c78441;
+  font:800 13px/1.16 var(--game-type);
+}
+.campus-hud > .campus-save-recovery {padding-top:max(5px,env(safe-area-inset-top))}
+.campus-hud .campus-save-recovery [role=alert] {display:grid; gap:2px; max-width:32rem; margin-right:auto}
+.campus-hud .campus-save-recovery [role=alert] strong {font-weight:1000;font-size:15px}
+.campus-hud .campus-save-recovery button:is(.save-copy,.save-retry) {
+  display:inline-flex; align-items:center; justify-content:center; gap:5px; flex:none;
+  border-radius:14px; min-height:44px; min-width:44px; width:auto; padding:6px 12px;
+  color:white; background:var(--board); box-shadow:var(--lift);
+  font:1000 14px/1 var(--game-type); border:1px solid #082841; touch-action:manipulation;
+}
+.campus-hud .campus-save-recovery button.save-copy {color:#153b50;background:#fffcf1;border-color:#985823}
+.campus-hud .campus-save-recovery button:active {transform:translateY(1px)}
+.campus-hud dialog .campus-save-recovery {border-radius:14px;flex-wrap:wrap}
+@media (max-width:520px) {
+  .campus-hud .campus-save-recovery {padding-inline:6px; gap:5px; font-size:12px}
+  .campus-hud .campus-save-recovery [role=alert] strong {font-size:13px}
+  .campus-hud .campus-save-recovery button:is(.save-copy,.save-retry) {padding:5px 7px}
+  .campus-hud .campus-save-recovery .save-retry svg {display:none}
+  .campus-hud .campus-save-recovery .save-copy svg {width:16px}
+}
+@media (max-width:359px) {
+  .campus-hud .campus-save-recovery .save-copy svg {display:none}
+}
+.setup-save-error {
+  position:fixed; z-index:90; left:50%; top:max(env(safe-area-inset-top),8px); transform:translateX(-50%);
+  display:flex; align-items:center; gap:9px; width:min(94vw,480px); padding:10px 12px;
+  color:#fff9e0; background:#742d1e; box-shadow:0 6px 15px #27171250;
+  border:2px solid #ffc584; border-radius:17px; font:850 14px/1.26 NunitoCampus,system-ui,sans-serif;
+}
+.setup-save-error button {background:#fff9e0;color:#60261b;border-radius:12px;padding:6px 10px;min-height:44px}

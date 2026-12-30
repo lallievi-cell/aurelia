@@ -28,7 +28,7 @@ try{
   };
   await page.goto(process.env.AURELIA_TEST_URL||"http://127.0.0.1:8080/aurelia/",{waitUntil:"domcontentloaded"});
   await page.getByTestId("menu-new-game").click();
-  await click("Apri il lotto");
+  await click("Inizia da L’officina");
   await canvas.waitFor({state:"visible"});
   await revealTools(page);
   await click("Panoramica terreni");
