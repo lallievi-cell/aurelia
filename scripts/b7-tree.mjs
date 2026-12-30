@@ -20,6 +20,17 @@ game.stats.batches=4;
 // portrait depicts a different room, such as the pilot hood under GMP.
 const foundingRooms=new Set(["hq","warehouse","pilot","qc","plant","discovery"]);
 const targets=new Map();
+// The folded dossier pairs a room and the node's featured model. Keep the
+// expected selections independent of the UI ranking, including dual upgrades.
+const featured={
+ gmp:["room-gown","gear-armadietti"],
+ acquisti:["gear-transpallet","gear-accettazione"],
+ classeC:["room-plant","gear-reattore-gmp"],
+ analitica:["room-quarantine","gear-hplc"],
+ scaleup:["upgrade-reattore-3","gear-sintetizzatore"],
+ packaging:["room-pack","gear-blister"],
+ scoperta:["room-discovery","gear-lcms"],
+};
 if(founding){
  const {TECHNOLOGY_PORTRAITS}=load("src/tycoon/art/technologyPortraits.ts");
  const {technologyDossier}=load("src/tycoon/engine/technologyDossier.ts");
@@ -70,7 +81,7 @@ try{
  console.log("Opened atlas");
  const map=id("technology-map-scroll");
  await map.locator('[data-portrait-state="ready"]').first().waitFor();
- assert.equal(await map.locator("[data-portrait]").count(),49);
+ assert.equal(await map.locator("[data-portrait]").count(),model.TECH.length);
  const arts=new Set(),seen=new Set(),exact=new Set();
  const verify=async(src,file)=>{
    const bytes=await readFile(catalog+"/"+file+".png");
@@ -140,6 +151,16 @@ try{
    const samples=dossier.locator(".atlas-samples");
    await samples.scrollIntoViewIfNeeded();
    await samples.locator("img").first().waitFor();
+   const expected=founding?(featured[key]??targets.get(key)):[];
+   if(founding){
+     assert.equal(expected.length,Math.min(targets.get(key).length,2),key);
+     const ids=await samples.locator(".aurelia-tech-unlock-preview").evaluateAll(nodes=>nodes.map(el=>el.parentElement.dataset.sample));
+     assert.deepEqual(ids,expected,key+" sample selection");
+     for(const name of expected){
+       assert.ok(targets.get(key).includes(name));
+       await samples.locator('[data-sample="'+name+'"] img').waitFor();
+     }
+   }
    await capture(key+"-samples");
    const list=dossier.getByTestId("tech-unlocks");
    await list.locator("summary strong").first().tap();
@@ -147,14 +168,14 @@ try{
    const unlocks=targets.get(key)??[...model.ROOMS.filter(r=>r.tech===key).map(r=>"room-"+r.type),
      ...model.GEAR.filter(e=>e.tech===key).map(e=>"gear-"+e.id)];
    if(founding)assert.equal(await samples.locator(".aurelia-tech-unlock-preview").count(),Math.min(unlocks.length,2));
-   for(const [i,name] of unlocks.entries()){
+   for(const name of unlocks){
      const card=list.getByTestId("tech-unlock-"+name);
      await card.evaluate(e=>e.scrollIntoView({block:"center",behavior:"instant"}));
      const img=card.locator('[data-preview-state="ready"] img');
      await img.waitFor();
      const src=await img.getAttribute("src");
-     if(founding&&i<2){
-       const sample=samples.locator(".aurelia-tech-unlock-preview").nth(i).locator("img");
+     if(expected.includes(name)){
+       const sample=samples.locator('[data-sample="'+name+'"] img');
        await sample.waitFor({state:"attached"});
        assert.ok(await sample.getAttribute("src")===src,key+" sample differs from "+name);
      }

@@ -2,8 +2,9 @@ import {FirstRoomQuote} from "./FirstRoomQuote";
 import {ArrowDown,ArrowLeft,ArrowRight,ArrowUp,RotateCw,Undo2,Info,X,Check,Minus,Plus,ChevronDown,ChevronUp} from "lucide-react";
 import "./buildDock.css";
 import { ROOM_EXAMPLES } from "@/tycoon/art/roomExamples";
-import { useState,useRef,useEffect,useLayoutEffect } from "react";
-import { type Game,euro,gearDef,techDef,roomSizeAllowed,roomSizeLimits,type RoomDef,type RoomType,type RoomBuildQuote,type RoomSize } from "@/tycoon/model";
+import { ownedRoomView } from "@/tycoon/art/ownedRoomPreview";
+import { useState,useRef,useEffect,useLayoutEffect,useMemo } from "react";
+import { type Game,type Room,roomDef,euro,gearDef,techDef,roomSizeAllowed,roomSizeLimits,type RoomDef,type RoomType,type RoomBuildQuote,type RoomSize } from "@/tycoon/model";
 import { RoomFootprint } from "../AureliaCatalog";
 import { AtelierCommand,AtelierIcon,AtelierEmpty,type AtelierGlyph } from "./Atelier";
 
@@ -19,7 +20,22 @@ const families={
 type Family=keyof typeof families;
 const roomFamily:Record<RoomType,Family>={wellness:"welfare",arcade:"welfare",hr:"welfare",cafe:"welfare",lounge:"welfare",canteen:"welfare",classroom:"welfare",hq:"infrastructure",meeting:"infrastructure",gown:"infrastructure",warehouse:"logistics",quarantine:"logistics",cold:"logistics",shipping:"logistics",pilot:"production",plant:"production",pack:"production",sterile:"production",qc:"quality",stability:"quality",discovery:"science",proto:"science",devstudio:"science",preclinical:"science",phase1:"clinic",phase23:"clinic",regulatory:"science",workshop:"infrastructure",energycenter:"infrastructure",power:"infrastructure",water:"infrastructure"};
 type Entry={def:RoomDef;block:string|null};
-export function RoomThumbnail({def,furnished=true}:{def:RoomDef;furnished?:boolean}){
+type ThumbnailProps={def:RoomDef;furnished?:boolean;size?:RoomSize};
+export function RoomThumbnail(props:ThumbnailProps){
+ return <RoomImage {...props}/>;
+}
+export function OwnedRoomThumbnail({game,room}:{game:Game;room:Room}){
+ // Remount only when the visible layout changes. Game ticks may otherwise
+ // invalidate a request still queued behind other rooms in the directory.
+ return useMemo(()=>{
+   const view=ownedRoomView(game,room);
+   return <RoomImage key={JSON.stringify(view)} def={roomDef(room.type)} size={room} furnished={false} initialView={view}/>;
+ },[game,room]);
+}
+
+function RoomImage({def,furnished=true,size,initialView}:ThumbnailProps & {initialView?:ReturnType<typeof ownedRoomView>}){
+ const [owned]=useState(initialView);
+ const {w,h}=size??def,level=owned?.level,count=owned?.installed.stations.length;
  const host=useRef<HTMLDivElement>(null);
  const [src,setSrc]=useState<string|undefined>();
  const [state,setState]=useState<"loading"|"ready"|"unavailable">("loading");
@@ -28,7 +44,10 @@ export function RoomThumbnail({def,furnished=true}:{def:RoomDef;furnished?:boole
   setSrc(undefined);setState("loading");
   const load=()=>{
    if(!active||started)return;started=true;
-   import("@/tycoon/art/catalogPreviews").then(m=>m.roomCatalogPreview(def,furnished)).then(image=>{
+   const resized=def.w!==w||def.h!==h;
+   const preview=resized?{...def,w,h}:def;
+   const exampleSize=resized&&furnished?{w:def.w,h:def.h}:undefined;
+   import("@/tycoon/art/catalogPreviews").then(m=>m.roomCatalogPreview(preview,furnished,owned??{exampleSize})).then(image=>{
     if(active){setSrc(image);setState(image?"ready":"unavailable");}
    }).catch(()=>{if(active)setState("unavailable");});
   };
@@ -38,9 +57,11 @@ export function RoomThumbnail({def,furnished=true}:{def:RoomDef;furnished?:boole
    observer.observe(host.current);
   }else load();
   return()=>{active=false;observer?.disconnect();};
- },[def,furnished]);
- return <div ref={host} className="atelier-room-thumbnail" data-testid={"room-thumbnail-"+def.type} data-preview-state={state} data-furnished={furnished}>
-   {src&&state==="ready"?<img src={src} width={240} height={180} alt={def.name+(furnished?" · esempio con "+ROOM_EXAMPLES[def.type].map(id=>gearDef(id).name).join(", "):" · struttura vuota")} onError={()=>setState("unavailable")}/>:<div className="atelier-room-thumbnail-fallback"><AtelierIcon name={families[roomFamily[def.type]].glyph}/><small>{state==="unavailable"?"Anteprima non disponibile":"Anteprima 3D"}</small></div>}
+ },[def,furnished,w,h,owned]);
+ const description=owned?"livello "+level+" · "+(count===1?"1 strumento":count+" strumenti"):
+   furnished?"esempio con "+ROOM_EXAMPLES[def.type].map(id=>gearDef(id).name).join(", "):"struttura vuota";
+ return <div ref={host} className="atelier-room-thumbnail" data-testid={"room-thumbnail-"+def.type} data-preview-state={state} data-furnished={owned?!!count:furnished} data-size={w+"x"+h} data-level={level} data-installed-count={count}>
+   {src&&state==="ready"?<img src={src} width={240} height={180} alt={def.name+" · "+w+" × "+h+" · "+description} onError={()=>setState("unavailable")}/>:<div className="atelier-room-thumbnail-fallback"><AtelierIcon name={families[roomFamily[def.type]].glyph}/><small>{state==="unavailable"?"Anteprima non disponibile":"Anteprima 3D"}</small></div>}
  </div>;
 }
 
@@ -109,7 +130,7 @@ export function AtelierBuildCatalog({game,onSite,onExit,entries,suggested,initia
       <div className="build-mode">
        <button aria-label="Dettagli stanza" aria-pressed={info} onClick={()=>setInfo(!info)}><Info/></button>
        <button aria-label={furnished?"Vedi vuota":"Vedi allestita"} data-testid="toggle-room-example" aria-pressed={furnished} onClick={()=>onFurnished(!furnished)}>
-        <RoomThumbnail def={entry.def} furnished={furnished}/>
+        <RoomThumbnail key={entry.def.type+":"+quote.w+"x"+quote.h+":"+furnished} def={entry.def} size={quote} furnished={furnished}/>
        </button>
        <button className="mode-toggle" aria-pressed={nudge} disabled={!quote.flexible} onClick={()=>setNudge(!nudge)}>
         <span data-testid="pilot-size-value">{quote.w} × {quote.h} · {quote.w*quote.h} caselle</span>

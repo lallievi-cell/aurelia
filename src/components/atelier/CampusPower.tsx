@@ -1,8 +1,8 @@
 import {useLayoutEffect,useRef} from "react";
 import {ShieldAlert,ShieldCheck,ChevronRight,PlugZap,PowerOff,Snowflake,X,Zap} from "lucide-react";
-import {gridCoverage,campusRoomName,capOf,gearDef,powerReport,productionStatus,roomDef,roomOnline,type Game,type Room,type PowerReport} from "@/tycoon/model";
+import {gridCoverage,campusRoomName,capOf,gearDef,powerReport,productionStatus,roomOnline,type Game,type Room,type PowerReport} from "@/tycoon/model";
 import {coldStorageStatus} from "@/tycoon/art/coldStorage";
-import {RoomThumbnail} from "./AtelierBuildCatalog";
+import {OwnedRoomThumbnail} from "./AtelierBuildCatalog";
 import "./campusPower.css";
 
 export function gridName(game:Game,room:Room){
@@ -90,14 +90,14 @@ export function CampusPower({game,report,visit,close}:{game:Game;report:PowerRep
     {report.supply>grid&&<p>{report.supply-grid} kW liberi, insufficienti per le utenze spente.</p>}
    </div>
    {center&&!rooms.includes(center)&&<button type="button" data-testid="outage-network" onClick={()=>visit(center.id)}>
-    <RoomThumbnail def={roomDef(center.type)}/>
+    <OwnedRoomThumbnail game={game} room={center}/>
     <span><strong>Gestione energetica</strong>
      <b>{report.sharing?"Riserva condivisa":center.networkEnabled?"Condivisione sospesa":"Riserva locale"}</b>
     </span><ChevronRight aria-hidden/>
    </button>}
    <h3>Senza corrente · {off.length}</h3>
    {rooms.map(room=><button type="button" key={room.id} data-testid={"outage-"+room.id} onClick={()=>visit(room.id)}>
-    <RoomThumbnail def={roomDef(room.type)}/>
+    <OwnedRoomThumbnail game={game} room={room}/>
     <span><strong>{gridName(game,room)}</strong>
      {off.filter(hit=>hit.room===room).map(hit=><small key={hit.key}>{hit.position} · {hit.name}</small>)}
      {room.type==="cold"&&<b>Flaconi · {game.vials} in scorta, {capOf(game,"vials")} posti attivi</b>}

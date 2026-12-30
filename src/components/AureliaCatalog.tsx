@@ -1,3 +1,5 @@
+import { gearDisplayName } from "./atelier/gearDisplayName";
+import "./atelier/gearPreview.css";
 import { OrderPanel } from "./atelier/OrderPanel";
 import { useEffect,useState,useRef } from "react";
 import type { RoomDef,GearDef,MatKey } from "@/tycoon/model";
@@ -41,34 +43,100 @@ function GearFacts({item}:{item:GearDef}){
     </span>
   </div>;
 }
-// Baked with scripts/qc-catalog.mjs from the same Three.js level-one models.
-// Load individual image URLs on demand without creating a catalog GPU context.
+// Only the shop has baked level-one QC views. Every other variant uses the
+// canonical campus model, including its material. A failed PNG can still use WebGL.
 const qcPhotos=import.meta.glob<string>("../tycoon/art/qc-catalog/*.png",{eager:true,query:"?url",import:"default"});
-function GearPreview({id,name,mat}:{id:string;name:string;mat?:MatKey}){
- const host=useRef<HTMLDivElement>(null);
- const [src,setSrc]=useState<string|undefined>();
- const [state,setState]=useState<"loading"|"ready"|"unavailable">("loading");
+
+type PreviewState={key:string;src?:string};
+function useGearImage(id:string,level:number,mat?:MatKey,baked=false){
+ const host=useRef<HTMLSpanElement>(null);
+ const [result,setResult]=useState<PreviewState>();
+ const photo=baked&&level===1&&!mat?qcPhotos["../tycoon/art/qc-catalog/"+id+".png"]:undefined;
+ const key=[id,level,mat,photo].join(":");
  useEffect(()=>{
-  const photo=qcPhotos["../tycoon/art/qc-catalog/"+id+".png"];
-  if(photo){setSrc(photo);setState("ready");return;}
   let active=true,started=false;
-  setSrc(undefined);setState("loading");
-  const load=()=>{
-   if(started||!active)return;started=true;
-   import("@/tycoon/art/catalogPreviews").then(m=>m.catalogPreview(id,1,mat)).then(image=>{
-    if(active){setSrc(image);setState(image?"ready":"unavailable");}
-   }).catch(()=>{if(active)setState("unavailable");});
-  };
+  async function load(){
+   if(started||!active)return;
+   started=true;
+   let src:string|undefined;
+   if(photo){
+    const bakedImage=new Image();
+    bakedImage.src=photo;
+    try{await bakedImage.decode();src=photo;}catch{ /* Try the live model below. */ }
+   }
+   if(!src&&active){
+    try{
+     const art=await import("@/tycoon/art/catalogPreviews");
+     if(active)src=await art.catalogPreview(id,level,mat);
+    }catch{ /* Keep the item and its price available without WebGL. */ }
+   }
+   if(active)setResult({key,src});
+  }
   let observer:IntersectionObserver|undefined;
   if(host.current&&typeof IntersectionObserver!=="undefined"){
-   observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer?.disconnect();load();}},{rootMargin:"80px"});
+   observer=new IntersectionObserver(entries=>{
+    if(entries.some(e=>e.isIntersecting)){observer?.disconnect();void load();}
+   },{rootMargin:"80px"});
    observer.observe(host.current);
-  }else load();
+  }else void load();
   return ()=>{active=false;observer?.disconnect();};
- },[id,mat]);
- return <div ref={host} className="aurelia-gear-preview" data-testid={`gear-preview-${id}`} data-preview-state={state}>
-  {src&&state==="ready"?<img src={src} width={240} height={180} alt={`Modello 3D di ${name}, livello 1`} onError={()=>setState("unavailable")}/>:<span>{state==="unavailable"?"Anteprima non disponibile":"Modello 3D"}</span>}
-  {state==="ready"&&<small>Modello di gioco · Liv. 1</small>}
+ },[id,level,mat,photo,key]);
+ // Filter on render too. Effects run after paint when a material changes.
+ const current=result?.key===key?result:undefined;
+ return {host,src:current?.src,state:!current?"loading":current.src?"ready":"unavailable"};
+}
+
+function GearPreview({id,name,mat,level=1}:{id:string;name:string;mat?:MatKey;level?:number}){
+ const {host,src,state}=useGearImage(id,level,mat,true);
+ return <span ref={host} className="aurelia-gear-preview" data-testid={level===1?"gear-preview-"+id:"gear-preview-"+id+"-"+level}
+    data-gear={id} data-level={level} data-material={mat??""} data-preview-state={state}>
+  {src?<img src={src} width={240} height={180} alt={`Modello 3D di ${name}, livello ${level}${mat?", "+MAT_LABEL[mat]:""}`} draggable={false}/>:
+   <span>{state==="unavailable"?"Anteprima non disponibile":"Modello 3D"}</span>}
+  {src&&<small>Modello di gioco · Liv. {level}</small>}
+ </span>;
+}
+
+export function GearThumb({id,name,level,mat,maxLevel,testId,placement=false}:{
+ id:string;name:string;level:number;mat?:MatKey;maxLevel:number;testId?:string;placement?:boolean;
+}){
+ const {host,src}=useGearImage(id,level,mat);
+ return <span ref={host} className={placement?"gear-placement-picture":"aurelia-gear-thumb"} data-gear={id}
+   data-level={level} data-material={mat??""} data-testid={testId} data-state={src?"ready":"fallback"}>
+   {src?<img src={src} width={96} height={72} alt={placement?"":name} draggable={false}/>:
+     <Box className="h-6 w-6 text-teal/65" aria-hidden="true"/>}
+   {!placement&&<span className="aurelia-gear-lvl-pill">Liv. {level}/{maxLevel}</span>}
+ </span>;
+}
+
+function GearBlueprint({item,index,mat}:{item:GearDef;index:number;mat?:MatKey}){
+ if(item.maxLevel===1)return <div className="order-blueprint">
+   <GearPreview id={item.id} mat={mat} name={item.name}/>
+   <div className="order-footprint">
+     <span>{KIND[item.kind]}</span>
+     <strong>Postazione {index+1}</strong>
+     <GearFacts item={item}/>
+   </div>
+ </div>;
+ // A comparison only. Future levels are not selectable and the live ghost
+ // and quote always describe the first installation.
+ return <div className="gear-blueprint">
+   <div className="gear-comparison" data-testid="gear-level-comparison" role="list"
+     aria-label="Acquisto al livello 1 e potenziamenti successivi">
+     {Array.from({length:item.maxLevel},(_,i)=>{
+       const level=i+1,name=gearDisplayName(item.id,level);
+       return <div key={level} role="listitem" title={name}>
+         <GearPreview id={item.id} mat={mat} level={level} name={name}/>
+         <span className="gear-level-caption">
+           {i===0?"Liv. 1 · Base":item.id==="reattore"?"Liv. "+level+" · "+name.replace("Reattore ",""):"Liv. "+level}
+         </span>
+       </div>;
+     })}
+   </div>
+   <div className="gear-comparison-facts">
+     <strong>{KIND[item.kind]}</strong>
+     <span>Postazione {index+1}</span>
+     <GearFacts item={item}/>
+   </div>
  </div>;
 }
 
@@ -90,7 +158,7 @@ export function GearCatalogCard({item,note,block,onBuy}:{item:GearDef;note:strin
 }
 
 type GearEntry={item:GearDef;note:string;block:string|null;quickBlock?:string|null;variants:{mat:MatKey;block:string|null;quickBlock?:string|null}[]};
-export function GearBrowser({entries,index,cash,onInstall,onPreview,onPlace}:{entries:GearEntry[];index:number;cash:number;onInstall:(id:string,mat?:MatKey)=>void;onPreview:(id:string|null,mat?:MatKey)=>void;onPlace?:(id:string,mat?:MatKey)=>void}){
+export function GearBrowser({entries,index,cash,roomLevel=1,onInstall,onPreview,onPlace}:{entries:GearEntry[];index:number;cash:number;roomLevel?:number;onInstall:(id:string,mat?:MatKey)=>void;onPreview:(id:string|null,mat?:MatKey)=>void;onPlace?:(id:string,mat?:MatKey)=>void}){
  const [query,setQuery]=useState(""),[kind,setKind]=useState<GearDef["kind"]|"all">("all"),[available,setAvailable]=useState(false);
  const [selected,setSelected]=useState<string|null>(null),[material,setMaterial]=useState<MatKey|null>(null);
  const host=useRef<HTMLDivElement>(null);
@@ -113,18 +181,11 @@ export function GearBrowser({entries,index,cash,onInstall,onPreview,onPlace}:{en
      reason={quickReason} notice={"Postazione "+(index+1)+" · Pronta per l’installazione"}
      manual={onPlace?{blocked:!!reason,place:()=>onPlace(entry.item.id,material??undefined)}:undefined}
      confirm={()=>onInstall(entry.item.id,material??undefined)}>
-     <div className="order-blueprint">
-       <GearPreview mat={material??undefined} id={entry.item.id} name={entry.item.name}/>
-       <div className="order-footprint">
-         <span>{KIND[entry.item.kind]}</span>
-         <strong>Postazione {index+1}</strong>
-         <GearFacts item={entry.item}/>
-       </div>
-     </div>
+     <GearBlueprint item={entry.item} index={index} mat={material??undefined}/>
      {entry.item.mats&&<div className="atelier-gear-variants" role="group" aria-label="Materiale da conservare"><strong>Materiale da conservare</strong>{entry.variants.map(({mat,block})=><button type="button" className="aurelia-material-choice" key={mat} data-testid={"gear-material-"+mat} disabled={!!block} aria-pressed={material===mat} onClick={()=>setMaterial(mat)}><strong>{MAT_LABEL[mat]}</strong><small>{block??(material===mat?"Selezionato":"Scegli")}</small></button>)}</div>}
      <section className="order-info">
        <strong>{entry.note}</strong>
-       {entry.item.maxLevel>1&&<p data-testid="gear-catalog-upgrade-preview">Fino al livello {entry.item.maxLevel} · {gearUpgradeNote({defId:entry.item.id,level:1})}</p>}
+       {entry.item.maxLevel>1&&<p data-testid="gear-catalog-upgrade-preview">{gearUpgradeNote({defId:entry.item.id,level:1},{level:roomLevel})}</p>}
        <p>Tecnologia richiesta · {entry.item.tech?techDef(entry.item.tech).name:"Nessuna"}</p>
        {onPlace&&<p>Posiziona per scegliere il punto sulla mappa. Installa per acquistare nella posizione proposta.</p>}
      </section>

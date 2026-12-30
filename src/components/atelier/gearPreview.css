@@ -1,0 +1,117 @@
+/* In a wide card the intrinsic 4:3 image used to stretch its grid row
+   below the fold. Size against the actual frame, including on short phones. */
+.campus-hud :is(.aurelia-gear-preview,.gear-placement-picture) {
+  position:relative;
+  grid-template: minmax(0,1fr) / minmax(0,1fr);
+}
+.campus-hud :is(.aurelia-gear-preview,.gear-placement-picture,.aurelia-gear-thumb) > img {
+  /* Match the equipment backdrop in catalogPreviews, including letterboxing. */
+  background:#e3f2ef;
+}
+.campus-hud :is(.aurelia-gear-preview,.gear-placement-picture) > img {
+  position:absolute;
+  inset:0;
+  object-fit:contain;
+}
+.campus-hud .aurelia-gear-slot.is-equipped {
+  --gear-picture-width:76px;
+}
+.campus-hud .aurelia-gear-slot.is-equipped .aurelia-gear-head-btn {
+  grid-template-columns:var(--gear-picture-width) minmax(0,1fr);
+}
+.campus-hud .aurelia-gear-slot.is-equipped .aurelia-gear-thumb {
+  width:var(--gear-picture-width);
+  height:calc(var(--gear-picture-width) * .75 + 18px);
+  grid-template:minmax(0,1fr) 16px / minmax(0,1fr);
+  border-radius:12px;
+}
+.campus-hud .aurelia-gear-slot.is-equipped .aurelia-gear-lvl-pill {
+  position:static;
+  text-align:center;
+  align-self:stretch;
+  width:100%;
+  border-radius:0;
+  background:#255373;
+  color:white;
+  font:900 11px/14px var(--game-type);
+}
+.campus-hud .aurelia-gear-slot.is-equipped .aurelia-gear-head-btn .aurelia-gear-lvl-pill {
+  background:#a1f2de;
+  color:#0a5549;
+}
+@media (max-width:359px), (max-height:520px) {
+  .campus-hud .aurelia-gear-slot.is-equipped { --gear-picture-width:64px }
+}
+
+/* Same quote, independent upgrade silhouettes. Keep level captions off the models. */
+.campus-hud .gear-blueprint {
+  color:var(--sea-ink);
+  border-radius:17px;
+  overflow:hidden;
+  border:2px solid white;
+  background:linear-gradient(155deg,#e1faff,#afd9ec);
+  box-shadow:0 2px 3px #123e5726;
+}
+.campus-hud .gear-comparison {
+  display:grid;
+  grid-auto-flow:column;
+  grid-auto-columns:minmax(0,1fr);
+  gap:2px;
+  background:#d4e5e9;
+}
+.campus-hud .gear-comparison .aurelia-gear-preview {
+  width:100%;
+  height:clamp(72px,11dvh,106px);
+  aspect-ratio:auto;
+  min-height:0;
+  border:0;
+  border-radius:0;
+  font:800 11px/1.1 var(--game-type);
+  text-align:center;
+}
+.campus-hud .gear-comparison .aurelia-gear-preview img { width:100%;height:100%;object-fit:contain;max-height:none }
+.campus-hud .gear-comparison .aurelia-gear-preview small { display:none }
+.campus-hud .gear-level-caption {
+  display:block;
+  padding:4px 1px;
+  background:#255373;
+  text-align:center;
+  color:white;
+  font:1000 12px/1.12 var(--game-type);
+}
+.campus-hud .gear-comparison [role=listitem]:first-child .gear-level-caption {
+  color:#0a5549;
+  background:#a1f2de;
+}
+.campus-hud .gear-comparison-facts {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:3px 6px;
+  padding:5px 8px;
+  font:850 11px/1.12 var(--game-type);
+}
+.campus-hud .gear-comparison-facts .aurelia-catalog-facts { margin:0 }
+.campus-hud .gear-placement-picture {
+ display:grid;
+ place-items:center;
+ flex:none;
+ width:48px;
+ aspect-ratio:4/3;
+ overflow:hidden;
+ border:1px solid #adf1e7;
+ border-radius:10px;
+ background:#e3f2ef;
+}
+.campus-hud .gear-placement-picture img { width:100%;height:100%;object-fit:contain }
+.campus-hud .gear-placement-label small {
+  display:block;
+  font:900 11px/1.1 var(--game-type);
+  color:#a0f7e8;
+}
+@media (max-width:359px), (max-height:520px) {
+  .campus-hud .gear-level-caption { font-size:11px }
+  .campus-hud .gear-placement-picture { width:36px }
+  .campus-hud .gear-comparison .aurelia-gear-preview { height:64px }
+}

@@ -1,16 +1,16 @@
 import type {Modality,Stage} from "@/tycoon/model";
-import type {PortraitSpec} from "./technologyPortraits";
-const p=(id:string,level=1)=>({id,level});
+import {pair,type PortraitSpec} from "./technologyPortraits.ts";
+const p=(id:string)=>({id,level:1});
 /** Each station depicts an actual laboratory or commercial capability, not a fictional molecular structure. */
 export const RESEARCH_STATION_ART:Partial<Record<Stage,PortraitSpec>>={
  discovery:{props:[p("banco")],accent:"#a7c7bd",motif:"Banco di scoperta"},
- lead:{props:[p("lcms",2)],accent:"#b0c9e6",motif:"Caratterizzazione analitica"},
- preclinical:{props:[p("toss")],accent:"#b9aee2",motif:"Tossicologia in vitro"},
+ lead:{props:pair("banco","lcms"),accent:"#b0c9e6",motif:"Caratterizzazione analitica"},
+ preclinical:{props:[p("saggi")],accent:"#b9aee2",motif:"Piattaforma saggi"},
  patent:{props:[p("brevetti-desk")],accent:"#dfbf87",motif:"Proprietà intellettuale"},
- phase1:{props:[p("letti")],accent:"#abc9de",motif:"Unità clinica iniziale"},
- phase2:{props:[p("monitor-2",2)],accent:"#a4b9e8",motif:"Monitoraggio dello studio"},
- phase3:{props:[p("biostat")],accent:"#b6b0df",motif:"Biostatistica clinica"},
- dossier:{props:[p("dossier",2)],accent:"#d7bb8a",motif:"Archivio dossier"},
+ phase1:{props:pair("pharmacy","letti"),accent:"#abc9de",motif:"Unità clinica iniziale"},
+ phase2:{props:[p("unitdose")],accent:"#a4b9e8",motif:"Unit dose"},
+ phase3:{props:pair("unitdose","tmf"),accent:"#b6b0df",motif:"Unit dose e archivio TMF"},
+ dossier:{props:[p("dossier")],accent:"#d7bb8a",motif:"Archivio dossier"},
  review:{props:[p("tmf")],accent:"#dec69a",motif:"Documentazione in revisione"},
  approved:{props:[p("pharmacy")],accent:"#a9d2a3",motif:"Farmaco approvato"},
  launched:{props:[p("serial")],accent:"#e2c28e",motif:"Distribuzione commerciale"},

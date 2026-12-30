@@ -6,11 +6,13 @@ import { chromium } from "playwright";
 import { load } from "./aurelia-test-loader.mjs";
 import { TECHNOLOGY_PORTRAITS } from "../src/tycoon/art/technologyPortraits.ts";
 import { ROOM_EXAMPLES } from "../src/tycoon/art/roomExamples.ts";
+import { RESEARCH_STATION_ART } from "../src/tycoon/art/researchArt.ts";
 import { STARTER_ASSETS } from "../src/tycoon/art/starterAssets.ts";
 
 const {GEAR,TECH,ROOMS}=load("src/tycoon/model.ts");
-const levels=process.argv.includes("--levels");
-const focus=new Set(levels?GEAR.filter(g=>g.maxLevel>1).map(g=>g.id):
+const all=process.argv.includes("--all");
+const levels=all||process.argv.includes("--levels");
+const focus=new Set(levels?GEAR.filter(g=>all||g.maxLevel>1).map(g=>g.id):
   [...Object.keys(STARTER_ASSETS),"console-rete","ripartitore","terminale-manutenzioni"]);
 const gear=GEAR.filter(g=>focus.has(g.id));
 const tech=levels?TECH:TECH.filter(t=>TECHNOLOGY_PORTRAITS[t.id].props.some(p=>focus.has(p.id)));
@@ -24,7 +26,14 @@ const shells=levels?[
     ["entry-"+i,"roomCatalogPreview",{...pilot,w:3,h:2},false,{level:3,door}]),
   ["entry-wide","roomCatalogPreview",{...pilot,w:4,h:2},false,{level:3,door:null}],
 ]:[];
+const extras=all?[
+  ...Object.keys(RESEARCH_STATION_ART).map(stage=>["research-"+stage,"researchStationPortrait",stage]),
+  ...["offers","queue","production","release"].map(stage=>["contracts-"+stage,"contractStationPortrait",stage]),
+  ...["api","solvent","eccipient"].flatMap(mat=>Array.from({length:GEAR.find(g=>g.id==="scaffale").maxLevel},(_,i)=>
+    ["rack-"+mat+"-"+(i+1),"catalogPreview","scaffale",i+1,mat])),
+]:[];
 const jobs=[
+  ...extras,
   ...shells,
   ...gear.flatMap(({id,maxLevel})=>Array.from({length:maxLevel},(_,n)=>["gear-"+id+"-"+(n+1),"catalogPreview",id,n+1])),
   ...gear.filter(g=>g.maxLevel>1).flatMap(({id,maxLevel})=>Array.from({length:maxLevel},(_,n)=>["upgrade-"+id+"-"+(n+1),"upgradePreview",id,n+1])),
@@ -46,7 +55,7 @@ try{
   await page.route(url,r=>r.fulfill({contentType:"text/html",body:"<meta charset=utf-8>"}));
   await page.goto(url);
   await page.exposeFunction("progress",(i,name)=>console.log(i+"/"+jobs.length,name));
-  const pictures=await page.evaluate(async({jobs,chunk})=>{
+  const pictures=await page.evaluate(async({jobs,chunk,all})=>{
     const mod=await import(new URL("assets/"+chunk,document.baseURI).href);
     const render=([,method,...args])=>mod[method](...args);
     const group=jobs.map(render);
@@ -70,12 +79,16 @@ try{
       for(let j=0;j<data.length;j+=4){
         if(!painted(j))continue;
         if(j<image.width*4*2)throw Error("Top clipped on "+jobs[i][0]);
+        if(all&&jobs[i][1]!=="roomCatalogPreview"){
+          const x=j/4%image.width,y=Math.floor(j/4/image.width);
+          if(x<2||x>=image.width-2||y>=image.height-2)throw Error("Clipped outline on "+jobs[i][0]);
+        }
         occupied++;
       }
       if(occupied<300)throw Error("Empty "+jobs[i][0]);
     }
     return result;
-  },{jobs,chunk:chunks[0]});
+  },{jobs,chunk:chunks[0],all});
   assert.deepEqual(errors,[]);
   for(const [i,[name,method]] of jobs.entries()){
     const data=Buffer.from(pictures[i].split(",")[1],"base64");
@@ -86,8 +99,16 @@ try{
   }
   for(const g of gear)for(const kind of ["gear","upgrade"]){
     if(g.maxLevel===1&&kind==="upgrade")continue;
-    const series=jobs.flatMap(([,method,id],i)=>method===(kind==="gear"?"catalogPreview":"upgradePreview")&&id===g.id?[pictures[i]]:[]);
+    const series=jobs.flatMap(([name,,id],i)=>name.startsWith(kind+"-")&&id===g.id?[pictures[i]]:[]);
     assert.equal(new Set(series).size,g.maxLevel,kind+" "+g.id);
+  }
+  if(all){
+    const cards=prefix=>jobs.flatMap(([n],i)=>n.startsWith(prefix)?[pictures[i]]:[]);
+    const racks=cards("rack-");
+    assert.equal(new Set(racks).size,racks.length,"rack levels and contents");
+    assert.equal(new Set(cards("gear-")).size,gear.reduce((n,g)=>n+g.maxLevel,0),"all equipment variants");
+    assert.equal(new Set(cards("research-")).size,Object.keys(RESEARCH_STATION_ART).length,"research stages");
+    for(const r of ROOMS)assert.notEqual(cards("shell-"+r.type+"-1")[0],cards("room-"+r.type)[0],r.type);
   }
   if(levels){
     for(const r of ROOMS){

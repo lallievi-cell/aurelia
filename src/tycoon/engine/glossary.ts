@@ -1,3 +1,9 @@
+import { DECOR_CATALOG } from "./roomComfort.ts";
+
+const comfortCount=DECOR_CATALOG.filter(item=>item.weight>0).length;
+const supportCount=DECOR_CATALOG.filter(item=>item.weight===0&&item.category==="ordine").length;
+const aestheticCount=DECOR_CATALOG.length-comfortCount-supportCount;
+
 export type GlossaryCategory =
   | "qualita"
   | "produzione"
@@ -438,9 +444,9 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     id: "arredi-supporti",
     term: "Arredi, indicatori e decori",
     category: "campus",
-    summary: "Non tutti gli oggetti decorativi fanno la stessa cosa: alcuni alzano il comfort della stanza, altri sono comodi pannelli informativi da parete e altri servono solo a rendere il campus più bello.",
-    tip: "Leggi l’etichetta in basso su ogni card: Comfort alza il morale, Indicatore/Supporto mostra dati utili nella scheda, Solo estetico personalizza lo spazio senza effetti.",
-    numbers: "9 arredi di comfort (peso > 0), 16 supporti/indicatori da 1.500 € (peso 0), 20 decori estetici da 750 € (peso 0). Solo la Lavagna SOP inox alza anche la qualità obiettivo (+1 per GMP/Lab attivo, max +2).",
+    summary: "Gli arredi possono rendere una stanza più confortevole, mostrare informazioni utili o semplicemente darle un tocco personale.",
+    tip: "Controlla l’etichetta della scheda. Comfort incide sul morale, Indicatore o Supporto mostra informazioni e Solo estetico cambia l’aspetto della stanza.",
+    numbers: `Il catalogo comprende ${DECOR_CATALOG.length} oggetti. Ci sono ${comfortCount} arredi di comfort, ${supportCount} supporti e indicatori da 1.500 € e ${aestheticCount} decori estetici da 750 €. Solo la Lavagna SOP inox alza anche la qualità obiettivo (+1 per GMP/Lab attivo, massimo +2).`,
     related: ["comfort", "qualita"],
   },
 
