@@ -1,3 +1,27 @@
+## 2026-12-30 — B5 · Prototipazione, Sviluppo prodotti e Preclinico
+
+Base [PR #283, B4](https://github.com/lallievi-cell/aurelia/pull/283), commit [87bb392](https://github.com/lallievi-cell/aurelia/commit/87bb3929f3e043df5ea49282f8b171f5be15e390). Alla ripresa, [calibrazione B4](https://github.com/lallievi-cell/aurelia/actions/runs/52644548864) e [Pages B3](https://github.com/lallievi-cell/aurelia/actions/runs/52643507789) avevano raggiunto i limiti di 15 e 25 minuti, rispettivamente. Rilanciati i due lavori interrotti. La [pubblicazione di B2](https://github.com/lallievi-cell/aurelia/actions/runs/52639160057) era l'ultima confermata all'inizio di B5. Verificare sempre lo stato per commit alla ripresa.
+
+[Sale a confronto](art/b5/furnished.webp) · [Otto strumenti](art/b5/working.webp) · [Livelli](art/b5/levels.webp) · [Mappa su telefono emulato](art/b5/mobile.webp) · [Riproduzione e criteri](ROADMAP_GRAFICA.md#b5--prototipazione-sviluppo-prodotti-e-preclinico)
+
+- **Risultato.** Tre sale con vetrate, ingressi e pavimenti distinti. Otto strumenti animati e tre livelli di piattaforma saggi. Modelli nel negozio e sulla mappa. Stesse dimensioni, regole, salvataggi e decisioni.
+- **Personale.** `engine/activity.ts` e `engine/staffPresentation.ts` condividono i segnali visivi di lavoro. I ricercatori usano postazioni libere e le rilasciano prima della scelta. `threeCampus.ts` e `art/staffWorkMotion.ts` coordinano le pose anche per attività senza ordine di produzione. Il Preclinico ha la sua etichetta di lavoro.
+- **Grafica.** Generatori in `tools/blender/{prototype,devstudio,preclinical,design_windows}.py`, geometrie e animazioni in `src/tycoon/art`. Prove in `scripts/b5-*.mjs`. Il workflow Starter Art genera anche le immagini B5. Per i prossimi avvii la calibrazione dispone di 30 minuti e la build Pages di 40. Rimangono tutti i test e i vincoli di pubblicazione.
+- **Verifica.** 639 test locali superati, di cui 17 mirati. TypeScript e build di sviluppo, produzione e Pages riuscite. Controllati 136 ingombri, 96 disposizioni, i tre ricercatori e il tocco sulla piattaforma in Chromium. I telefoni fisici e i campus molto affollati restano da provare.
+- **Seguito.** B6, Unità cliniche di fase I e fase II/III, nove strumenti. Riprendere dai controlli della PR precedente e procedere durante le Actions. La base di B5 include le modifiche di B4.
+
+## 2026-12-30 — B4 · Confezionamento e Stabilità
+
+Base [PR #282, B3](https://github.com/lallievi-cell/aurelia/pull/282) integrata in `main` al commit [fe1aa33](https://github.com/lallievi-cell/aurelia/commit/fe1aa33c5e26c0b88171b70d5ac93d4d2468e706) dopo i quattro controlli. [Pages di B2 riuscito](https://github.com/lallievi-cell/aurelia/actions/runs/52639160057). [Pubblicazione di B3](https://github.com/lallievi-cell/aurelia/actions/runs/52643507789) in corso all'avvio dei test di B4.
+
+[Confronto sale](art/b4/furnished.webp) · [Macchine](art/b4/working.webp) · [Blisteratrice](art/b4/levels.webp) · [Mappa su telefono emulato](art/b4/mobile.webp) · [Prove e generatori](ROADMAP_GRAFICA.md#b4--confezionamento-e-stabilità)
+
+- **Risultato.** Cinque strumenti con componenti Blender, inclusi i tre livelli della blisteratrice. Soglie, vetrate, targhe, pareti e disegni a terra distinguono i due locali. Il negozio e il campus usano gli stessi modelli. Nessuna modifica alle regole, alle dimensioni occupate o ai salvataggi.
+- **Attività.** Le animazioni seguono consegne, vendite, controlli qualità e avanzamento dei dossier. Si fermano quando mancano corrente, personale o lavoro e durante un guasto. La camera climatica visualizza l'attività di controllo della settimana. Il suo bonus rimane passivo.
+- **File.** Generatori in `tools/blender/{pack,stability,finishing_signs}.py`, geometrie, pareti, anteprime e stati in `src/tycoon/art`, integrazione della mappa in `threeCampus.ts`. Prove in `scripts/b4-*.mjs`. Starter Art genera anche le immagini B4.
+- **Verifica.** Controllati i 136 ingombri, 60 configurazioni di attrezzature con rotazione e ripristino, porte e pareti su tre livelli. Chromium con build Pages locale, 390 × 844 e 1280 × 800. Verificate pausa, attività, guasto, ripristino e fine turno con gli stessi due dipendenti. Rimane il controllo su telefono fisico, in particolare negli angoli delle sale confinanti.
+- **Seguito.** B5, Prototipazione, Sviluppo prodotti e Preclinico, otto strumenti. Verificare pubblicazioni e modifiche concorrenti alla ripresa e proseguire lo sviluppo durante le Actions.
+
 ## 2026-12-30 — B3 · Suite sterile, Spogliatoio e divisa in corridoio
 
 Base [PR #281, B2](https://github.com/lallievi-cell/aurelia/pull/281), integrata su `main` al commit [76fc50d](https://github.com/lallievi-cell/aurelia/commit/76fc50dda1ea44725b34a0c2cfc7185c307ce6a0). Tutti e quattro i controlli sulla PR superati. [Pubblicazione di B2](https://github.com/lallievi-cell/aurelia/actions/runs/52639160057) avviata, da verificare a fine esecuzione. [Sale](art/b3/furnished.webp) · [Modelli](art/b3/working.webp) · [Divisa](art/b3/attire.webp) · [Riproduzione e criteri](ROADMAP_GRAFICA.md#b3--suite-sterile-e-spogliatoio).
