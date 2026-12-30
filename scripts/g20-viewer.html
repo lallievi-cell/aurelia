@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurelia · Atlante visivo G2.0</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#113347;background:#f3f5ef;font-family:system-ui,sans-serif}
+header{background:#0b3145;color:white;border-bottom:4px solid #21b7a0}header div,main{max-width:1380px;margin:auto;padding:16px clamp(12px,3vw,42px)}
+header div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:clamp(19px,2.4vw,31px);margin:2px 0 0;letter-spacing:-.7px}small,.tag{font-weight:750;font-size:12px;letter-spacing:1px;color:#8ce4cf}
+.tag{color:#0a665a}b,p,h2{margin:0}p{line-height:1.55}h2{font-size:21px;letter-spacing:-.6px}
+nav,.tabs,.actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+button,a,select{display:inline-flex;align-items:center;justify-content:center;min-height:44px;background:white;color:inherit;font:inherit;font-weight:650;border:1px solid #b5c8ca;border-radius:11px;padding:8px 13px;cursor:pointer;font-size:15px;text-decoration:none}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #eda33c;outline-offset:1px}
+button[aria-pressed=true]{background:#087967;border-color:#087967;color:white}
+button:hover,a:hover{border-color:#068e7f}button:disabled{opacity:.42;cursor:default}
+header a{color:#ffdc81;background:none;border-color:#467384;font-size:14px}
+section{display:grid;grid-template-columns:minmax(0,1fr) 302px;gap:16px;margin-top:12px}
+aside,article{display:flex;flex-direction:column;gap:12px;min-width:0}
+aside{background:white;border:1px solid #d5dedb;border-radius:16px;padding:19px;align-self:start}
+figure{margin:0;background:#0d2f3e;border-radius:15px;overflow:hidden;position:relative}
+img{display:block;width:100%;height:auto;max-height:72vh;object-fit:contain;touch-action:pan-y pinch-zoom}
+figure.portrait img{height:clamp(430px,68vh,750px)}
+figcaption{padding:10px 13px;background:#113a50;color:#cfebef;display:flex;justify-content:space-between;gap:10px;font-size:14px}
+#note{font-size:15px;min-height:56px}#tools{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+select{max-width:100%}dl{display:grid;grid-template-columns:1fr auto;align-items:center;margin:0;font-size:14px;gap:9px}
+dt{color:#385967}dd{margin:0;font-weight:740;font-variant-numeric:tabular-nums;text-align:right}
+#limits,footer{font-size:13px;color:#436573}footer{margin-top:15px;border-top:1px solid #c9d8d6;padding-top:12px;line-height:1.5}
+#focus{margin-top:4px;padding-top:12px;border-top:1px solid #d0e0df}
+[hidden]{display:none!important}
+@media(max-width:870px){section{display:flex;flex-direction:column}main{padding-top:12px}aside{width:100%}#tools{gap:7px}nav button{flex:1;padding:7px 8px}article{gap:8px}button,a,select{font-size:14px;padding:8px 10px}.tabs{gap:5px}#pick{flex:1}header div{padding-block:11px}h1{line-height:1.2}figcaption{font-size:12px}figure.portrait img{height:min(61vh,610px)}.actions{flex-wrap:nowrap}}
+</style></head>
+<body>
+<header><div><div style="display:block;margin:0;padding:0"><small>PHARMA CAMPUS TYCOON</small><h1>Atlante visivo · G2.0</h1></div><a id="save" download>Salva vista ↓</a></div></header>
+<main>
+<nav id="scenes" aria-label="Campus"></nav>
+<section>
+<article>
+<div id="tools">
+<select aria-label="Inquadratura" id="pick"></select>
+<div class="tabs" id="formats" aria-label="Formato"></div>
+<div class="actions"><button id="prev" aria-label="Ruota indietro">↶</button><b id="angle"></b><button id="next" aria-label="Ruota avanti">↷</button></div>
+</div>
+<figure id="stage"><img alt="" id="photo"><figcaption><b id="caption"></b><span id="spec"></span></figcaption></figure>
+<div class="tabs" id="options"><button id="toggle">Mostra dopo la ricarica</button><button id="hud">Mostra i comandi</button></div>
+</article>
+<aside aria-live="polite">
+<span class="tag" id="phase"></span><h2 id="summary"></h2>
+<p id="note"></p>
+<dl id="numbers"></dl>
+<p id="focus"></p>
+<p id="limits"></p>
+</aside>
+</section>
+<footer>30 dicembre 2026 · Build locale e08c26f · 72 viste di base e 34 verifiche di rete e Officina. Ruota con le frecce o scorri orizzontalmente sull’immagine. Le viste con interfaccia mostrano l’intero schermo. Le altre mostrano il riquadro di gioco adattato allo schermo. Le misure si riferiscono alla cattura originale. I contatori di Three.js descrivono il lavoro di disegno di un fotogramma, senza misurare la fluidità su un dispositivo fisico.</footer>
+</main>
+<script>
+const data=/*DATA*/null;
+const el=id=>document.getElementById(id);
+const scenes={start:"Ingresso",mid:"Rete e Officina",busy:"Campus affollato"};
+if(data.images.lineup)scenes.people="Personaggi";
+const formats={wide:"PC",phone:"Telefono"};
+const labels={play:"Distanza di gioco",near:"Da vicino",far:"Panoramica",energycenter:"Centro energia",workshop:"Officina",power:"Riserva condivisa",staff:"Due riparazioni"};
+const stats={start:[4,3,4],mid:[8,5,6],busy:[15,13,7]};
+let scene="mid",format=matchMedia("(max-width: 700px)").matches?"phone":"wide",turn=0,mode="energycenter",after=false,hud=false;
+function options(id,values,selected,onchange){
+  const node=el(id);node.replaceChildren();
+  for(const [key,value] of Object.entries(values)){
+    const button=document.createElement("button");button.textContent=value;
+    button.setAttribute("aria-pressed",String(key===selected));
+    button.onclick=()=>{onchange(key);show();node.querySelector('[aria-pressed="true"]').focus({preventScroll:true})};
+    node.appendChild(button);
+  }
+}
+function show(){
+  const cast=scene==="people";
+  options("scenes",scenes,scene,s=>{
+    scene=s;after=false;hud=false;
+    if(s!=="mid"&&!["play","near","far"].includes(mode))mode="play";
+  });
+  options("formats",formats,format,f=>format=f);
+  el("tools").hidden=cast;
+  el("options").hidden=cast;
+  el("numbers").replaceChildren();
+  el("stage").classList.toggle("portrait",!cast&&format==="phone");
+  if(cast){
+    el("phase").textContent="G2.1 / G2.2";
+    el("summary").textContent="La forma e il passo";
+    el("note").textContent="Confronta l’attacco delle maniche, la larghezza delle mani e il profilo dei personaggi in posa neutra.";
+    el("caption").textContent="Modello GLB in studio";
+    el("spec").textContent="Vista di confronto";
+    el("focus").textContent="Su 12 corporature la distanza dal polso al punto più lontano della mano vale il 41–43% della lunghezza dell’arto fino al polso. Prima di accorciare le braccia va provata una presa con il nuovo volume della mano.";
+    el("limits").textContent="Il test separato di camminata rettilinea rileva scivolamento della suola in appoggio. La posa in studio serve al confronto delle forme.";
+    display("lineup");return;
+  }
+  const pick=el("pick");pick.replaceChildren();
+  for(const [k,v] of Object.entries(labels)){
+    if(scene!=="mid"&&!["play","near","far"].includes(k))continue;
+    pick.add(new Option(v,k,false,k===mode));
+  }
+  const stem=scene+"-"+format+"-";
+  const name=stem+(after?"reload":mode+"-"+turn);
+  const rec=data.report.find(row=>row.filename===name);
+  el("prev").disabled=el("next").disabled=after||hud;
+  el("angle").textContent=rec.degrees+"°";
+  el("toggle").hidden=mode!=="staff";
+  el("toggle").textContent=after?"Prima della ricarica":"Dopo la ricarica";
+  el("hud").hidden=mode!=="play";
+  el("hud").textContent=hud?"Solo mappa":"Mostra i comandi";
+  const [rooms,staff,week]=stats[scene];
+  el("phase").textContent="SETTIMANA "+week+" / "+scenes[scene].toUpperCase();
+  el("summary").textContent=rooms+" stanze · "+staff+" persone";
+  el("note").textContent=({
+    energycenter:"Il tecnico lavora alla console in un angolo della sala. Ruota la stanza e cerca la planimetria a parete e le spie del ripartitore.",
+    workshop:"Segui la posizione del banco, del carrello e del terminale. Le pareti si abbassano quando la camera gira.",
+    staff:after?"Dopo la ricarica il consuntivo rimane. Il percorso e le etichette delle due riparazioni sono scomparsi.":"Il tecnico ha concluso due interventi. Confronta la stessa settimana dopo la ricarica a 45°.",
+    power:"La riserva prevede 2 kW per il controllo qualità e 1 kW per l’Officina. Confronta le due frecce con i cartelli.",
+    near:"Valuta cosa si vede di mani, spalle e strumenti. L’inquadratura mantiene lo stesso centro per tutte le rotazioni.",
+    play:"Confronta le stanze e le figure alla distanza di gioco. Passa al telefono per vedere quanto cambia il campo orizzontale.",
+    far:"Verifica quanto spazio resta leggibile fra il campus e il paesaggio e quali attività si distinguono ancora."
+  })[mode];
+  el("caption").textContent=after?"Officina dopo la ricarica":labels[mode];
+  el("spec").textContent=(hud?"Schermo intero":"Mappa "+rec.w+" × "+rec.h);
+  for(const [key,value] of [["Ampiezza verticale",rec.zoom],["Chiamate di disegno",rec.calls],["Triangoli",rec.triangles],["Persone in quadro",rec.inside],["Cartelli visibili",rec.labels],["Percorsi evidenziati",rec.paths]]){
+    const a=document.createElement("dt"),b=document.createElement("dd");a.textContent=key;b.textContent=value.toLocaleString("it-IT");el("numbers").append(a,b);
+  }
+  el("focus").textContent=rec.inside?"Dai piedi agli occhi si misurano "+(rec.eyeMin===rec.eyeMax?rec.eyeMin:rec.eyeMin+"–"+rec.eyeMax)+" pixel sulla mappa originale.":"Nessuna persona ha insieme piedi e occhi nell’inquadratura.";
+  el("limits").textContent="Il conteggio usa la posizione proiettata di piedi e occhi. Un mobile, una parete o un comando possono ancora coprire la persona.";
+  display(name+(hud?"-hud":""));
+}
+function display(key){
+  const ext=key.endsWith("hud")?"png":"webp";
+  el("photo").alt=el("caption").textContent;
+  el("photo").src="data:image/"+ext+";base64,"+data.images[key];
+  el("save").download=key+"."+ext;el("save").href=el("photo").src;
+}
+function rotate(n){if(scene!=="people"&&!after&&!hud){turn=(turn+n+4)%4;show()}}
+el("pick").onchange=e=>{mode=e.target.value;after=false;hud=false;show()};
+el("next").onclick=()=>rotate(1);
+el("prev").onclick=()=>rotate(-1);
+el("toggle").onclick=()=>{after=!after;turn=0;show()};
+el("hud").onclick=()=>{hud=!hud;turn=0;show()};
+document.addEventListener("keydown",e=>{if(e.target.tagName==="SELECT")return;if(e.key==="ArrowLeft")rotate(-1);if(e.key==="ArrowRight")rotate(1)});
+let start;
+el("photo").addEventListener("touchstart",e=>{start=e.touches.length===1?e.touches[0].clientX:null},{passive:true});
+el("photo").addEventListener("touchend",e=>{if(start===null)return;const dx=e.changedTouches[0].clientX-start;if(Math.abs(dx)>55)rotate(dx>0?-1:1);start=null});
+show();
+</script>
+</body></html>
