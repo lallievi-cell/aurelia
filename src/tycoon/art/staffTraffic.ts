@@ -251,3 +251,28 @@ export function sampleTraffic(plan:TrafficPlan,time:number){
   const cue:PassingCue|null=encounter?{kind:encounter.kind,side:encounter.side,progress:(t-encounter.at)/encounter.duration}:null;
   return {...sample,waiting:!!hold,peer:hold?.peer??encounter?.peer,cue};
 }
+
+/** A visitor joins an already running commute. Reserve the remaining
+ * crossings in the visitor's time frame without rewinding any employee. */
+export type LiveCrossing={plan:TrafficPlan;clock:number};
+export function joinTraffic(trip:TrafficTrip,live:readonly LiveCrossing[]){
+  const others=live.filter(o=>o.plan.id!==trip.id&&o.clock<o.plan.arrival).map(({plan,clock})=>({
+    ...plan,arrival:plan.arrival-clock,departure:plan.departure-clock,duration:plan.duration-clock,
+    knots:plan.knots.map(k=>({...k,t:k.t-clock})),
+    doors:plan.doors.map(d=>({...d,t:d.t-clock})).filter(d=>d.t>-.55),
+  }));
+  // Guests may enter the visible section of the same corridor together.
+  // Keep the second one offstage until the first has cleared their origin.
+  let p=trace(trip);
+  if(p.doors.length&&!p.doors[0]!.exit){
+    let release=0,peer="";
+    for(const o of live){
+      if(o.plan.id===trip.id||o.clock>=o.plan.arrival||distance(at(o.plan,o.clock),trip.start)>.61)continue;
+      const clear=o.plan.knots.find(k=>k.t>o.clock&&distance(k,trip.start)>.61);
+      const gap=(clear?.t??o.plan.arrival)-o.clock;
+      if(gap>release){release=gap;peer=o.plan.id;}
+    }
+    if(release>eps)p=pause(p,{at:0,peer,reason:"queue",duration:release});
+  }
+  return reserve(p,others);
+}
