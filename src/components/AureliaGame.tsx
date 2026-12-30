@@ -1523,10 +1523,10 @@ function scienceHint(game: Game) {
   return "Nessuno produce scienza. Lascia uno scienziato in panchina, oppure mettilo nel lab di scoperta con l'LC-MS acceso.";
 }
 
-// A quick tap after dragging the drawer can end without a compatibility
-// click in mobile Chromium. Handle a stationary finger on Preview only.
+// A quick tap after a drag or pinch can end without a compatibility click
+// in mobile Chromium. Only bind these non-purchasing navigation controls.
 // Purchases, mouse, keyboard and assistive activation keep native clicks.
-function bindPreviewTap(button: HTMLButtonElement | null) {
+function bindNavigationTap(button: HTMLButtonElement | null) {
   if (!button) return;
   let start: Touch | undefined;
   const cancel = () => { start = undefined; };
@@ -1543,7 +1543,7 @@ function bindPreviewTap(button: HTMLButtonElement | null) {
     const point = e.changedTouches[0];
     const tap = start && !e.touches.length && !moved(point);
     cancel();
-    if (!tap || !e.cancelable || e.defaultPrevented ||
+    if (!tap || button.disabled || !e.cancelable || e.defaultPrevented ||
         !button.contains(document.elementFromPoint(point.clientX, point.clientY))) return;
     e.preventDefault();
     button.click();
@@ -1600,7 +1600,7 @@ function BuildSheet({ proposal,projecting,game, c, r, apply, close, built, bough
       <div className="campus-site">
         <div className="campus-space"><span data-testid="parcel-space">{space.free}/{space.total} caselle libere</span><strong>{euro(game.cash)}</strong></div>
         {suggested&&!want&&!tile.corridor&&(
-          <button ref={bindPreviewTap} type="button" className="campus-suggestion" data-testid="preview-suggestion"
+          <button ref={bindNavigationTap} type="button" className="campus-suggestion" data-testid="preview-suggestion"
             onClick={()=>{soundClick();setWant("suggestion");}}>
             <span aria-hidden="true"><RoomThumbnail def={suggested}/></span>
             <span><small>Obiettivo · Anteprima</small><strong>{suggested.name}</strong></span>
@@ -3298,6 +3298,11 @@ function TechnologyPortrait({id,branch,enabled=true}:{id:TechId;branch:Branch;en
    {src&&<img src={src} alt="" width={192} height={192} draggable={false} onError={fail}/>}
  </span>;
 }
+function bindAtlasControls(group: HTMLDivElement | null) {
+  if (!group) return;
+  const cleanups = Array.from(group.querySelectorAll("button"), bindNavigationTap);
+  return () => cleanups.forEach(cleanup => cleanup?.());
+}
 function technologyMapFormat(){
  if(typeof window==="undefined")return "regular";
  if(window.matchMedia("(max-width:599px) and (orientation:portrait)").matches)return "portrait";
@@ -3357,7 +3362,7 @@ function TechnologyMap({overview,selected,onSelect,onClear,route,celebration}:{o
       </div></div>
     </div>
     <div className="atlas-compass">
-     <div className="aurelia-tech-map-controls" role="group" aria-label="Navigazione albero">
+     <div ref={bindAtlasControls} className="aurelia-tech-map-controls" role="group" aria-label="Navigazione albero">
       <button type="button" aria-label="Riduci zoom" ref={camera.minus} onClick={()=>camera.step(-.25)}><Minus size={17}/></button>
       <button type="button" ref={camera.reset} onClick={()=>camera.step(0)} aria-label="Ripristina zoom">100%</button>
       <button type="button" aria-label="Aumenta zoom" ref={camera.plus} onClick={()=>camera.step(.25)}><Plus size={17}/></button>

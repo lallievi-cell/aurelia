@@ -149,9 +149,16 @@ try {
   metrics.gesture.squeeze = held.scale;
   metrics.gesture.afterSqueeze = after.scroll[1] - held.scroll[1];
   console.log("gesture", metrics.gesture);
-  await button("Ripristina zoom").tap();
-  await button("Riduci zoom").tap();
-  await button("Riduci zoom").tap();
+  // No pause after releasing the drag. Catch a swallowed or doubled tap
+  // at the control that produced it, rather than only at the last zoom.
+  for (const [control, scale] of [["Ripristina zoom", 1], ["Riduci zoom", .75], ["Riduci zoom", .5]]) {
+    await button(control).tap();
+    const actual = await tree.evaluate(el => {
+      const canvas = el.querySelector(".aurelia-tech-map-canvas");
+      return canvas.getBoundingClientRect().width / canvas.offsetWidth;
+    });
+    if (!before) assert.equal(actual, scale, control + " immediately after touch");
+  }
   const half = await capture("lontano");
   await button("Inquadra tutto").tap();
   const fit = await capture("tutto");
