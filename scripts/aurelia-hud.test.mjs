@@ -14,6 +14,10 @@ const profiles=[
  {name:"landscape",viewport:{width:844,height:390},deviceScaleFactor:2,isMobile:true,hasTouch:true,minShare:.65},
  {name:"small-landscape",viewport:{width:667,height:375},deviceScaleFactor:2,isMobile:true,hasTouch:true,minShare:.60}
 ];
+const shard=process.argv.find(arg=>arg.startsWith("--shard="))?.slice(8);
+if(shard!==undefined)assert.ok(shard==="0"||shard==="1","Expected --shard=0 or --shard=1");
+const selectedProfiles=shard===undefined?profiles:profiles.filter((_,index)=>index%2===Number(shard));
+assert.ok(selectedProfiles.length>0);
 const report=[];
 async function metrics(page){
  return page.evaluate(()=>{
@@ -38,7 +42,8 @@ async function capture(page,p,label){
  return m;
 }
 try{
- for(const profile of profiles){
+ for(const profile of selectedProfiles){
+  console.log("HUD start",profile.name);
   const {name,minShare,...options}=profile,p={name,captures:{},complete:false,errors:[]};report.push(p);
   const ctx=await browser.newContext(options),page=await ctx.newPage();page.setDefaultTimeout(30000);
   page.on("pageerror",e=>p.errors.push(e.message));
@@ -1259,9 +1264,9 @@ try{
    await page.getByTestId("campus-scene").locator("canvas").waitFor({state:"visible"});
    assert.deepEqual(p.errors,[]);p.complete=true;
   }catch(e){p.failure=e?.stack??String(e);await page.screenshot({path:dir+"/"+name+"-failure.png",timeout:15000}).catch(()=>{});}
-  finally{await ctx.close();}
+  finally{await ctx.close();console.log("HUD end",name,p.failure??"ok");}
  }
  await writeFile(dir+"/report.json",JSON.stringify(report,null,2));
  console.log("AURELIA_HUD",JSON.stringify(report));
- assert.ok(report.every(p=>p.complete),"HUD acceptance failed");
+ assert.ok(report.length===selectedProfiles.length&&report.every(p=>p.complete),"HUD acceptance failed");
 }finally{await browser.close();}
