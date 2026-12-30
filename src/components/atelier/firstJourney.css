@@ -31,6 +31,16 @@
   & h3{display:flex;justify-content:space-between;align-items:center;margin:0 1px 5px;font:1000 17px/1.1 var(--game-type);color:var(--sea-ink)}
   & b{background:#145374;color:white;border-radius:12px;padding:3px 9px;font-size:12px}
   & [role=group]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 4px}
+  & [role=group][hidden]{display:none}
+  & button.journey-recap{
+   display:flex;align-items:center;width:100%;padding:6px 12px;gap:8px;
+   font-size:15px;min-height:44px;
+   & b{margin-left:auto}
+   & svg{transform:rotate(90deg)}
+   &[aria-expanded=true]{margin-bottom:8px}
+   &[aria-expanded=true] svg{transform:rotate(-90deg)}
+  }
+  &:only-child{padding-top:0;grid-column:1/-1}
   & button{
    min-height:48px;display:grid;justify-items:center;align-content:center;gap:3px;border-radius:13px;
    background:var(--ice-panel);color:#24516c;border:1px solid #8cb8cc;box-shadow:0 2px #8cb8cc;

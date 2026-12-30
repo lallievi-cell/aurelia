@@ -77,7 +77,7 @@ async function check(width,height){
      await button("Torna al campus");
      await id("room-management").waitFor();
      assert.equal((await read()).cash,seed.cash);
-     await tap("room-primary-action");
+     await tap("room-hire-compare");
      assert.equal(await id("staff-console").getAttribute("data-room"),qc.id);
    }
    await tap("staff-hire-"+qa.id);

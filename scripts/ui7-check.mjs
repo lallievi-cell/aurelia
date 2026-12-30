@@ -84,6 +84,7 @@ try {
   await id("campus-scene").waitFor();
   await id("campus-scene").locator("canvas").waitFor();
   await tap("campus-next-action");
+  await tap("change-project");
   const suggestion = id("preview-suggestion");
   await suggestion.waitFor();
   await page.waitForTimeout(380);

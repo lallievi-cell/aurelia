@@ -49,6 +49,7 @@ async function check(width,height){
   }
   async function catalog(){
     await tap("campus-next-action");
+    await tap("change-project");
     await press(item("campus-inspector").getByRole("button",{name:/^Stanza/}));
   }
   async function equip(gear){
@@ -66,7 +67,7 @@ async function check(width,height){
     await checkout("confirm-gear-install");
     await snap(gear==="reattore"?"gear":gear);
     await purchase("confirm-gear-install","equipment");
-    await item("room-primary-action").waitFor();
+    await item(gear==="bilancia"?"room-hire-compare":"room-primary-action").waitFor();
     // Tutorial rewards can offset an entire purchase in the same turn.
     const installed=await read(),transactions=installed.pendingCash.slice(before.pendingCash.length);
     assert.deepEqual(transactions.filter(e=>e.kind==="capex").map(e=>e.amount),[gear==="reattore"?-85000:-12000]);
@@ -92,8 +93,9 @@ async function check(width,height){
     await tap("build-room-pilot");
     await checkout("confirm-room-build");
     await snap("pilot");
-    await tap("toggle-room-example");
     assert.equal(await item("toggle-room-example").getAttribute("aria-pressed"),"false");
+    await tap("toggle-room-example");
+    assert.equal(await item("toggle-room-example").getAttribute("aria-pressed"),"true");
     await tap("toggle-room-example");
     if(width===390){
       await page.waitForFunction(()=>document.querySelector('[data-testid="campus-scene"] canvas').dataset.buildHandles);
@@ -159,7 +161,7 @@ async function check(width,height){
       await snap("qc");
       await purchase("confirm-room-build","construction");
       await equip("bilancia");
-      await tap("room-primary-action");
+      await tap("room-hire-compare");
       const staff=item("staff-console");
       await staff.waitFor();
       if(await staff.getAttribute("data-view")==="deck")await tap("personnel-management");

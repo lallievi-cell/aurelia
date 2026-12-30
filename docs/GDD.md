@@ -1,5 +1,11 @@
 # AURELIA — Master Game Design Document v3.1
 
+## Prima consegna · 30 dicembre 2026
+
+[UX8.2](implementation/UX8.2.md) propone il punto di costruzione e mostra la stanza vuota. Le attrezzature sono a parte. Prima della conferma distinguere spesa immediata, eventuale premio già maturabile e paga settimanale. Per portare il primo reparto in attività privilegiare chi è già in squadra, poi proporre un candidato con il relativo costo. Assumere per la stanza è una sola decisione, revocabile prima della conferma. Nessuna assunzione parziale se il posto è diventato indisponibile.
+
+L’ordine protetto si può esaminare, confrontare con gli altri o accettare. La penale esposta in scheda usa la stessa difficoltà dell'addebito. A consegna avvenuta le due scelte sono investire o cercare un altro cliente. Il giocatore deve poter continuare anche senza investire e senza la guida.
+
 ## Ingresso e continuità · 30 dicembre 2026
 
 **Continua** mostra l'azienda attiva, lo spazio, la settimana e una frase sul lavoro in sospeso. I record di campagna sono comuni alle quattro partite. Ripristinare una copia in uno spazio libero richiede conferma dopo aver visto quali record saliranno. Una nuova partita inizia soltanto dopo una scrittura riuscita. Se un turno non viene registrato, il tempo si ferma e la partita resta in memoria con i comandi per riprovare o scaricare una copia. [Comportamento e casi di prova](implementation/UX8.1.md).

@@ -239,6 +239,9 @@ import "./atelier/technologyJourney.css";
 import "./atelier/researchLabs.css";
 import {DecisionQueue, StudyDecision, StudyRoute} from "./atelier/ResearchDecisions";
 import "./atelier/researchDecisions.css";
+import { RoomStarterHire } from "./atelier/RoomStarterHire";
+import { firstEquipment, previewFirstEquipment } from "@/tycoon/engine/firstEquipment";
+import "./atelier/firstDelivery.css";
 import {FirstJourney} from "./atelier/FirstJourney";
 import "./atelier/firstJourney.css";
 import {researchPath,researchTechPreview} from "@/tycoon/engine/researchPath";
@@ -318,7 +321,9 @@ export function AureliaGame() {
   const [company, setCompany] = useState(DEFAULT_COMPANY_NAME);
   const [focus, setFocus] = useState<Focus>("sintesi");
   const [difficulty, setDifficulty] = useState<Difficulty>("standard");
-  const [cell, setCell] = useState<{ c: number; r: number } | null>(null);
+  const [cell, setCell] = useState<{ c: number; r: number; proposal?:"pilot"|"qc" } | null>(null);
+  const [setupRoom,setSetupRoom]=useState<string|null>(null);
+  const [roomVisit, setRoomVisit] = useState(0);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [orderEntry,setOrderEntry]=useState<JourneyLinks["entry"]>(null);
   const [returnOrder,setReturnOrder]=useState<{roomId:string;id:string;client:string}|null>(null);
@@ -344,11 +349,11 @@ export function AureliaGame() {
   useEffect(()=>{if(equipmentMoveDraft&&!activeEquipmentMove)setEquipmentMoveDraft(null);},[equipmentMoveDraft,activeEquipmentMove]);
   const activeDecorMove=decorMoveDraft&&decorMoveDraft.roomId===roomId&&tab==="map"&&slotRoom&&(decorMoveDraft.buy||slotRoom.decor?.[decorMoveDraft.index]===decorMoveDraft.decorId)?decorMoveDraft:null;
   useEffect(()=>{if(decorMoveDraft&&!activeDecorMove)setDecorMoveDraft(null);},[decorMoveDraft,activeDecorMove]);
-  const [showExample,setShowExample]=useState(true);
+  const [showExample,setShowExample]=useState(false);
   const [buildPreviewType,setBuildPreviewType]=useState<RoomType|null>(null);
   const [buildTarget,setBuildTarget]=useState<{c:number;r:number}|null>(null);
   const [buildSize,setBuildSize]=useState<RoomSize|null>(null);
-  const onBuildPreview=useCallback((type:RoomType|null)=>{if(type)setPlaying(false);setShowExample(true);setBuildPreviewType(type);setBuildTarget(null);setBuildSize(null);},[]);
+  const onBuildPreview=useCallback((type:RoomType|null)=>{if(type)setPlaying(false);setShowExample(!cell?.proposal);setBuildPreviewType(type);setBuildTarget(null);setBuildSize(null);},[cell?.proposal]);
   const placement=buildPreviewType&&cell?buildTarget??cell:null;
   function retarget(hit:{c:number;r:number}){if(!game)return;const {cols,rows}=campusDimensions(game);setBuildTarget({c:Math.max(0,Math.min(cols-1,hit.c)),r:Math.max(0,Math.min(rows-1,hit.r))});}
   const [movingRoomId, setMovingRoomId] = useState<string | null>(null);
@@ -364,8 +369,9 @@ export function AureliaGame() {
   const [serviceEntry,setServiceEntry]=useState<string|null>(null);
   useEffect(()=>{
     if(tab!=="map"||!roomId)setRoomReturnTab(null);
+    if(tab!=="map"||roomId!==setupRoom)setSetupRoom(null);
     if(serviceEntry){setServiceEntry(null);setStockEntry(undefined);}
-  },[roomId,tab,serviceEntry]);
+  },[roomId,tab,serviceEntry,setupRoom]);
   const placementMode=tab==="map"&&Boolean(slotRoom&&(activeEquipmentMove||activeDecorMove||activeResize));
   const movingRoom=movingRoomId?game?.rooms.find(r=>r.id===movingRoomId)??null:null;
   const feed=useCampusFeed();
@@ -921,9 +927,17 @@ export function AureliaGame() {
     if(draft)return;
     if(nextHint.intent==="power"){setDirectory("power");return;}
     setStaffId(null);setSlotSelection(null);setRoomReturnTab(null);setRouteLine(null);setEquipmentPreview(null);
-    setCell(nextHint.cell??null);setRoomId(nextHint.roomId??nextHint.staffRoomId??null);
+    if(room&&room.id===nextHint.roomId)setRoomVisit(v=>v+1);
+    setCell(nextHint.cell?{...nextHint.cell,proposal:nextHint.suggestedRoom}:null);setRoomId(nextHint.roomId??nextHint.staffRoomId??null);
     setStaffRoomId(nextHint.staffRoomId??null);
     if(waiting&&nextHint.tab==="research"){openDecision(waiting.id);return;}
+    if(nextHint.tab==="deals"&&nextHint.step===6){
+      const first=game.offers.find(o=>o.intro&&o.expires>=game.week);
+      if(first){
+        setOrderEntry({kind:"offer",id:first.id});
+        if(tab==="deals")setBoardVisit(v=>v+1);
+      }
+    }
     if(nextHint.intent==="upgrade"){
       setPlaying(false);focusGrowth.current=true;setTab("map");setGuideTab("map");return;
     }
@@ -944,14 +958,22 @@ export function AureliaGame() {
   const separateWarning=nextHint.tone==="warning"&&!studyAlert;
   const recovery=unsaved?<SaveRecovery game={game} slot={currentSlot} career={openingCareer.current}
     conflict={conflict} retry={()=>persist(game).saved}/>:null;
+  const atObjective=room&&room.id===nextHint.roomId&&tab==="map"&&game.stats.batches===0;
+  const settingUp=!!(room&&room.id===setupRoom&&tab==="map"&&!game.guideHidden&&!draft&&
+    (atObjective||room.id===nextHint.staffRoomId)&&activeSlot===null&&
+    (nextHint.gearId||roomIssue(game,room).missing==="staff"));
+  const manageRoom=()=>{
+    setSetupRoom(null);setRoomVisit(v=>v+1);
+    setRoomReturnTab("ops");setStaffId(null);setSlotSelection(null);
+  };
   const objective=(<div className="aurelia-objective flex shrink-0 items-center gap-2 border-b border-line bg-paper px-3 py-1.5 text-xs" data-tone={nextHint.tone}>
         {tab==="map"&&campaignControl}
         <ObjectiveProgress mask={introMask} step={nextHint.step??0} visible={!waiting&&!game.guideHidden&&!game.firstImprovement}/>
         {(!game.guideHidden||nextHint.tone==="warning")?<><div className="min-w-0 flex-1">
           <p className="aurelia-objective-title truncate font-semibold text-ink">{nextHint.step? <span className="aurelia-objective-step">{nextHint.step}/8</span>:null}{nextHint.title}</p>
-          <p className="aurelia-objective-detail truncate text-mist">{guideSite&&tab==="map"?"Terreno suggerito in oro · "+nextHint.detail:nextHint.detail}</p>
+          <p className="aurelia-objective-detail truncate text-mist">{settingUp?campusRoomName(game,room!):guideSite&&tab==="map"?"Terreno suggerito in oro · "+nextHint.detail:nextHint.detail}</p>
         </div>
-        <AtelierCommand data-testid={game.cash<0?"research-pause-action":"campus-next-action"} variant="primary" className="shrink-0" onClick={followHint} disabled={draft}>{nextHint.action}</AtelierCommand></>:<p className="flex-1 text-mist">Guida nascosta · {running?"In attività":"In pausa"}</p>}
+        <AtelierCommand data-testid={game.cash<0?"research-pause-action":"campus-next-action"} variant="primary" className="shrink-0" onClick={settingUp?manageRoom:followHint} disabled={draft}>{settingUp?"Gestisci":atObjective?"Mostra":nextHint.action}</AtelierCommand></>:<p className="flex-1 text-mist">Guida nascosta · {running?"In attività":"In pausa"}</p>}
         {game.cash>=0&&guideControl}
       </div>);
 
@@ -992,7 +1014,7 @@ export function AureliaGame() {
       <CampusDistress recovery={recovery} game={game} guide={guideControl} apply={apply} onMenu={returnToMenu}
         finance={()=>{setPlaying(false);setTab("world");}}
         onNew={()=>startAnother()}/>
-      {placement&&tab==="map"?<div className="build-tip">{showExample?"Esempio · Arredi esclusi":"Solo struttura"} · Tocca per posizionare</div>:(game.cash>=0||studyAlert)&&!game.distress?.bankrupt&&(tab==="map"||separateWarning)?objective:null}
+      {placement&&tab==="map"?<div className="build-tip">{showExample?"Esempio · Arredi esclusi":"Stanza vuota"} · Trascina per spostare</div>:(game.cash>=0||studyAlert)&&!game.distress?.bankrupt&&(tab==="map"||separateWarning)?objective:null}
       {power&&power.off.length>0&&<button type="button" className="aurelia-warning network-alert" data-testid="outage-alert"
         aria-haspopup="dialog" onClick={()=>setDirectory("power")}>
         <AtelierIcon name="utilities"/><strong>{power.off.length} {power.off.length===1?"utenza spenta":"utenze spente"}</strong>
@@ -1238,11 +1260,17 @@ export function AureliaGame() {
         {glossaryNode}
 
         {toast&&!unsaved&&!choice&&!directory&&!feed.open&&!glossaryOpen&&!game.pendingDecision&&!game.distress?.bankrupt&&(!showGuide||toast.milestone)&&
-          <CampusFeedback key={toast.id} event={toast} onNews={feed.show} onDismiss={()=>feed.dismiss(toast.id)} onGrowth={openGrowth}/>}
+          <CampusFeedback key={toast.id} event={toast} onNews={feed.show} onDismiss={()=>feed.dismiss(toast.id)} onGrowth={openGrowth}
+            onOrders={game.offers.length?()=>{
+              feed.dismiss(toast.id);setPlaying(false);setShowGuide(false);
+              setRoomId(null);setCell(null);setStaffId(null);
+              setOrderEntry({kind:"offers"});setBoardVisit(v=>v+1);setTab("deals");
+            }:undefined}/>}
 
         {tab === "map" && cell ? (
           <BuildSheet
-            key={`${cell.c}-${cell.r}`}
+            key={`${cell.c}-${cell.r}-${cell.proposal??"site"}`}
+            proposal={cell.proposal}
             game={game}
             c={cell.c}
             r={cell.r}
@@ -1255,7 +1283,8 @@ export function AureliaGame() {
             apply={apply}
             onParcelSelect={id=>{const p=campusParcels(game).find(x=>x.id===id);if(p){setCell({c:p.c0,r:p.r0});}}}
             close={() => setCell(null)}
-            built={id=>{
+            built={(id,guided)=>{
+              setSetupRoom(guided?id:null);
               setRoomReturnTab("ops");setStaffId(null);setSlotSelection(null);
               setCell(null);setRoomId(id);
             }}
@@ -1290,7 +1319,7 @@ export function AureliaGame() {
             />
           ) : (
             <Sheet
-              key={room.id}
+              key={room.id+"-"+roomVisit}
               expanded={returnOrder?.roomId===room.id||serviceEntry===room.id||roomReturnTab==="info"}
               title={campusRoomName(game,room)}
               subtitle={`${room.w}×${room.h} · Livello ${room.level} · ${roomOnline(game, room) ? "Collegata" : "Scollegata"}`}
@@ -1301,6 +1330,8 @@ export function AureliaGame() {
                 setOrderEntry({kind:"job",id:returnOrder.id});setRoomId(null);setTab("deals");
               }}><CampusBadge name="contracts"/>Torna a {returnOrder.client} ‹</button>}
               <RoomPanel
+                brief={settingUp}
+                currentGame={()=>gameRef.current}
                 game={game}
                 id={room.id}
                 onRecruitment={returnToRecruitment}
@@ -1339,7 +1370,7 @@ export function AureliaGame() {
 
       <nav aria-label="Gestione campus" data-testid="campus-command-dock" className="aurelia-dock dock safe-bot z-20">
         <Nav icon={<CampusBadge name="campus" />} label="Campus" group="campus" on={tab === "map"} click={() => setTab("map")} />
-        <Nav icon={<CampusBadge name="contracts" />} label="Contratti" group="operations" attention="Offerte di contratto disponibili" on={tab === "deals"} click={() => setTab("deals")} dot={game.offers.length > 0} />
+        <Nav icon={<CampusBadge name="contracts" />} label="Contratti" group="operations" attention="Offerte di contratto disponibili" on={tab === "deals"} click={() => setTab("deals")} dot={game.stats.batches>0&&game.offers.length>0} />
         <Nav icon={<CampusBadge name="research" />} label="Ricerca" group="science" attention="Progetti di ricerca in attesa" on={tab === "research"} click={() => setTab("research")} dot={game.pipeline.some((item) => item.waiting)} />
         <Nav icon={<CampusBadge name="tech" />} label="Tecnologie" group="science" attention="Tecnologie sbloccabili" on={tab === "tech"} click={() => setTab("tech")} dot={TECH.some((tech) => !hasTech(game, tech.id) && !techGate(game, tech.id))} />
         <Nav icon={<CampusBadge name="staff" />} label="Staff" group="management" attention="Personale: situazioni da esaminare" on={tab === "team"} click={() => tab==="map"&&room?.type==="hr"?returnToRecruitment([]):setTab("team")} dot={peopleWaiting(game)} />
@@ -1520,11 +1551,11 @@ function bindPreviewTap(button: HTMLButtonElement | null) {
   return () => controller.abort();
 }
 
-function BuildSheet({ projecting,game, c, r, apply, close, built, bought, suggestedRoom,onPreview,furnished,onFurnished,target,onTarget,size,onSize,onParcelSelect }: { projecting:boolean;game: Game; c: number; r: number; suggestedRoom?: RoomType; onPreview:(type:RoomType|null)=>void; furnished:boolean; onFurnished:(value:boolean)=>void; size?:RoomSize; onSize:(size:RoomSize|null)=>void; onParcelSelect:(id:ParcelId)=>void; target:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void; apply: (g: Game | string) => void; close: () => void; built:(id:string)=>void; bought: () => void }) {
+function BuildSheet({ proposal,projecting,game, c, r, apply, close, built, bought, suggestedRoom,onPreview,furnished,onFurnished,target,onTarget,size,onSize,onParcelSelect }: { proposal?:"pilot"|"qc"; projecting:boolean;game: Game; c: number; r: number; suggestedRoom?: RoomType; onPreview:(type:RoomType|null)=>void; furnished:boolean; onFurnished:(value:boolean)=>void; size?:RoomSize; onSize:(size:RoomSize|null)=>void; onParcelSelect:(id:ParcelId)=>void; target:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void; apply: (g: Game | string) => void; close: () => void; built:(id:string,guided:boolean)=>void; bought: () => void }) {
   const confirm=useCampusConfirm();
   const parcel = parcelAt(c, r,game);
   const tile = game.tiles[r]![c]!;
-  const [want, setWant] = useState<"path" | "room" | "suggestion" | null>(tile?.corridor ? "path" : null);
+  const [want, setWant] = useState<"path" | "room" | "suggestion" | null>(tile?.corridor ? "path" : proposal?"suggestion":null);
   if (!parcel) return null;
   const space=parcelSpace(game,parcel.id);
   if (!game.owned.includes(parcel.id)) {
@@ -1592,12 +1623,12 @@ function BuildSheet({ projecting,game, c, r, apply, close, built, bought, sugges
         ) : (
           <div className="room-shelf">
             <div className="aurelia-catalog-header" data-testid="room-catalog-summary"><strong>Stanze</strong><small>{available}/{options.length} disponibili</small></div>
-            <AtelierBuildCatalog key={want} onExit={close} initialRoom={want==="suggestion"?suggested?.type:undefined} entries={ordered} suggested={suggestedRoom} onPreview={onPreview} furnished={furnished} onFurnished={onFurnished} target={target} origin={{c,r}} onTarget={onTarget} onSize={onSize} getQuote={type=>roomBuildQuote(game,type,target.c,target.r,size)} onBuild={type=>{
+            <AtelierBuildCatalog key={want} game={game} onSite={()=>setWant(null)} onExit={close} initialRoom={want==="suggestion"?proposal??suggested?.type:undefined} entries={ordered} suggested={suggestedRoom} onPreview={onPreview} furnished={furnished} onFurnished={onFurnished} target={target} origin={{c,r}} onTarget={onTarget} onSize={onSize} getQuote={type=>roomBuildQuote(game,type,target.c,target.r,size)} onBuild={type=>{
               const result=placeRoom(game,type,target.c,target.r,size);
               apply(result);
               if(typeof result!=="string"){
                 const created=result.rooms.find(r=>!game.rooms.some(old=>r.id===old.id));
-                if(created)built(created.id);
+                if(created)built(created.id,want==="suggestion"&&type===proposal);
                 else close();
               }
             }}/>
@@ -1799,7 +1830,7 @@ function coldRoomOverview(game:Game,room:Room):ReturnType<typeof roomIssue>{
 }
 
 function RoomPanel({
-  openService,initialStock,onRecruitment,
+  brief,currentGame,openService,initialStock,onRecruitment,
   game,
   id,
   apply,
@@ -1809,6 +1840,8 @@ function RoomPanel({
 }: {
   game: Game;
   id: string;
+  brief:boolean;
+  currentGame:()=>Game|null;
   openService?:boolean;
   onRecruitment:(ids:string[])=>void;
   initialStock?:StockRequest;
@@ -1830,6 +1863,7 @@ function RoomPanel({
 }) {
   const room = game.rooms.find((item) => item.id === id);
   const confirm=useCampusConfirm();
+  const [manual,setManual]=useState(false);
   const [activeTab,setActiveTab]=useState<RoomTabId>(initialTab??"ops");
   useLayoutEffect(()=>{if(openService)setActiveTab("ops");},[openService]);
   const panelRef=useRef<HTMLDivElement>(null);
@@ -1926,7 +1960,28 @@ function RoomPanel({
   const openSlot=room.slots.findIndex(slot=>!slot.item);
   const needsGear=firstIssue?.code==="missing-equipment"&&openSlot>=0;
   const needsHire=firstIssue?.code==="staff"&&!free.length;
+  const starter=game.stats.batches===0&&(room.type==="pilot"||room.type==="qc")&&online&&!room.halt&&!room.fault;
+  const suggestion=starter&&status.missing==="gear"?firstEquipment(game,room):null;
+  const placePerson=starter&&status.missing==="staff"?free[0]:undefined;
+  const recruit=starter&&status.missing==="staff"&&!placePerson;
+  function proposeEquipment(target:Room){
+    const proposal=previewFirstEquipment(game,target);
+    if(!proposal)return;
+    const {gear,index,reward,balance}=proposal;
+    let used=false;
+    confirm({icon:"campus",title:"Installare "+(gear.id==="reattore"?"il reattore":"la bilancia")+"?",purchase:true,action:"Installa",amount:gear.cost,balance,
+      detail:campusRoomName(game,target)+" · Posto "+(index+1)+" · "+gear.kw+" kW"+
+        (gear.upkeep?" · "+exactPay(gear.upkeep)+"/sett.":"")+(reward>0?" · Premio una tantum +"+exactPay(reward):""),
+      commit:()=>{
+        if(used)return;
+        used=true;
+        if(currentGame()!==game){apply("La stanza è cambiata. Controlla la postazione.");return;}
+        apply(installGear(game,target.id,index,gear.id));
+      }});
+  }
+  const quick=brief&&!manual&&activeTab==="ops"&&!!(suggestion||placePerson||recruit);
   function followIssue(action:RoomDiagnosticAction){
+    setManual(true);
     if(needsGear){
       setActiveTab("ops");
       onPick(openSlot);
@@ -1944,8 +1999,8 @@ function RoomPanel({
     {id:"info",testId:"jump-room-info-section",label:"Info",icon:Info,alert:diagnostics.length>0},
   ];
   return (
-    <div ref={panelRef} data-testid="room-management" className="aurelia-room-panel aurelia-room-panel-v2 aurelia-room-panel-compact grid gap-2">
-      {activeTab==="ops"&&<section data-testid="room-status-summary" aria-label="Stato della stanza" className="aurelia-room-status aurelia-room-overview" data-tone={attention?"warning":"ready"}>
+    <div ref={panelRef} data-testid="room-management" data-quick={quick} className="aurelia-room-panel aurelia-room-panel-v2 aurelia-room-panel-compact grid gap-2">
+      {activeTab==="ops"&&<section data-testid="room-status-summary" data-starter={!!(suggestion||placePerson||recruit)} aria-label="Stato della stanza" className="aurelia-room-status aurelia-room-overview" data-tone={attention?"warning":"ready"}>
         <div className="aurelia-room-overview-top">
           <span className="aurelia-room-kicker">{attention?"Da completare":"Stato operativo"}</span>
           <span className="aurelia-room-level">Liv. {room.level} · {room.w}×{room.h}</span>
@@ -1955,11 +2010,20 @@ function RoomPanel({
             <AtelierIcon name={attention?"warning":"check"}/>
           </span>
           <div className="aurelia-room-condition-copy">
-            <h3>{status.title}</h3>
-            <p>{status.detail}</p>
+            <h3>{suggestion? (suggestion.empty===1?"1 posto libero":suggestion.empty+" posti liberi"):placePerson?"Già in squadra":recruit?"Serve "+(room.type==="pilot"?"un operatore":"un analista"):status.title}</h3>
+            {!suggestion&&!placePerson&&!recruit&&<p>{status.detail}</p>}
           </div>
         </div>
-        {primary&&<button type="button" className="aurelia-room-primary" data-testid="room-primary-action" onClick={()=>followIssue(primary)}>{needsGear?"Scegli attrezzatura":needsHire?"Apri Staff":firstIssue?.code==="staff"?"Scegli il personale":primary.label}<span aria-hidden="true">→</span></button>}
+        {suggestion&&<button type="button" className="aurelia-room-primary first-fit" data-testid="first-install" data-slot={suggestion.index} onClick={()=>proposeEquipment(room)}>
+          <GearThumb id={suggestion.gear.id} name={suggestion.gear.name} level={1} maxLevel={suggestion.gear.maxLevel}/>
+          <span>{suggestion.gear.name}<small>Installa al posto {suggestion.index+1} · {exactPay(suggestion.gear.cost)}</small></span>
+        </button>}
+        {placePerson&&<button type="button" className="aurelia-room-primary first-fit" data-testid="first-assign" onClick={()=>{soundClick();const next=assign(game,placePerson.id,id);apply(next);if(quick&&typeof next!=="string"&&next!==game)close();}}>
+          <AtelierIcon name="staff"/><span>Assegna {placePerson.name}<small>{ROLE_LABEL[placePerson.role]} · Nessuna assunzione</small></span>
+        </button>}
+        {recruit&&<RoomStarterHire game={game} room={room} apply={apply} onPlaced={quick?close:undefined}
+          onCompare={()=>onDiagnosticNavigate({kind:"workspace",tab:"team",label:"Apri Staff"})}/>}
+        {primary&&!recruit&&<button type="button" className="aurelia-room-primary" data-testid="room-primary-action" onClick={()=>followIssue(primary)}>{needsGear?(quick?"Altre attrezzature":"Scegli attrezzatura"):needsHire?"Apri Staff":firstIssue?.code==="staff"?"Scegli il personale":primary.label}<span aria-hidden="true">→</span></button>}
         <div className="aurelia-room-facts">
           <span data-testid="room-connection-state" data-connected={online}><AtelierIcon name={online?"check":"blocked"}/>{online?"Rete campus collegata":"Rete campus scollegata"}</span>
           {room.halt>0&&<span><AtelierIcon name="clock"/>Fermo · {room.halt} sett.</span>}
@@ -2473,13 +2537,13 @@ function ContractDeliveries({game,onRoom,onFinance,jobId}:{game:Game;onRoom:(id:
 }
 
 type JourneyLinks={
- entry:{kind:"job"|"offer";id:string}|{kind:"deliveries"}|null;
+ entry:{kind:"job"|"offer";id:string}|{kind:"deliveries"|"offers"}|null;
  onResolve:(job:Job,roomId:string)=>void;
  onFinance:()=>void;
 };
 function ContractsBoard({game,apply,onRoom,onManage,offers,jobs,quotes,onGlossary,entry,onResolve,onFinance}:JourneyLinks&{game:Game;apply:(g:Game|string)=>void;onRoom:(id:string)=>void;onManage:()=>void;offers:Offer[];jobs:Job[];quotes:Map<string,ReturnType<typeof contractForecast>>;onGlossary?:(term:GlossaryTermId)=>void}){
-  const [selection,setSelection]=useState<{kind:"offer"|"job";id:string}|null>(entry?.kind==="deliveries"?null:entry);
-  const [following,follow]=useState(()=>entry?.kind==="offer"?null:entry?.kind==="job"?entry.id:jobs.find(j=>productionStatus(game,j).blocked)?.id??null);
+  const [selection,setSelection]=useState<{kind:"offer"|"job";id:string}|null>(entry?.kind==="job"||entry?.kind==="offer"?entry:null);
+  const [following,follow]=useState(()=>entry?.kind==="offer"||entry?.kind==="offers"?null:entry?.kind==="job"?entry.id:jobs.find(j=>productionStatus(game,j).blocked)?.id??null);
   const [lane,setLane]=useState("offers");
   const [details,setDetails]=useState(false);
   const [operations,setOperations]=useState<"lines"|"materials"|"deliveries"|null>(entry?.kind==="deliveries"?"deliveries":null);
@@ -2605,7 +2669,7 @@ function ContractsBoard({game,apply,onRoom,onManage,offers,jobs,quotes,onGlossar
     {deliveries.length>0&&<button type="button" className="aurelia-contract-delivery" data-testid="board-delivery" data-fresh={deliveryPulse} onClick={e=>{trigger.current=e.currentTarget;setOperations("deliveries");setSelection(null);}}>
       <CampusBadge name="finance"/><span>{deliveries.length} {deliveries.length===1?"lotto rilasciato":"lotti rilasciati"}</span><strong>{paid?"Incasso +"+euro(paid):"Vedi rapporto"} ›</strong>
     </button>}
-    {(selectedOffer||selectedJob||operations||released)&&<aside key={operations??(released?"receipt":"order")} className="aurelia-contract-drawer" data-testid="contract-board-drawer" aria-label="Scheda commessa"><header><strong>{operations==="lines"?"Linee produttive":operations==="materials"?"Scorte materiali":released?"Lotto rilasciato":operations==="deliveries"?"Rapporto consegne":selectedOffer?"Offerta commerciale":"Ordine di produzione"}</strong><button ref={closeButton} type="button" onClick={close} aria-label="Chiudi scheda commessa"><X size={20}/></button></header>{selectedOffer&&<Letter game={game} offer={selectedOffer} estimate={quotes.get(selectedOffer.id)!} open={details} apply={apply} onGlossary={onGlossary} toggle={()=>setDetails(v=>!v)} signed={accepted=>{if(accepted)follow(selectedOffer.id);close();}}/>}
+    {(selectedOffer||selectedJob||operations||released)&&<aside key={operations??(released?"receipt":"order")} className="aurelia-contract-drawer" data-testid="contract-board-drawer" aria-label="Scheda commessa"><header><strong>{operations==="lines"?"Linee produttive":operations==="materials"?"Scorte materiali":released?"Lotto rilasciato":operations==="deliveries"?"Rapporto consegne":selectedOffer?.intro?"Primo ordine":selectedOffer?"Offerta commerciale":"Ordine di produzione"}</strong>{selectedOffer?.intro&&offers.length>1&&<button type="button" className="first-compare" data-testid="compare-offers" onClick={close}>Altre offerte</button>}<button ref={closeButton} type="button" onClick={close} aria-label="Chiudi scheda commessa"><X size={20}/></button></header>{selectedOffer&&<Letter game={game} offer={selectedOffer} estimate={quotes.get(selectedOffer.id)!} open={details} apply={apply} onGlossary={onGlossary} toggle={()=>setDetails(v=>!v)} signed={accepted=>{if(accepted)follow(selectedOffer.id);close();}}/>}
       {selectedJob&&<JobCard game={game} job={selectedJob} apply={apply} onDispatch={()=>{setDispatchId(selectedJob.id);setSelection(null);setOperations("lines")}} onRoom={id=>onResolve(selectedJob,id)} onFinance={onFinance}/>}
       {selectedJob&&focus?.receipt.lots.length?<ContractDeliveries game={game} jobId={selectedJob.id} onFinance={onFinance} onRoom={onRoom}/>:null} {operations==="lines"&&<ContractDispatch initialJob={dispatchId} game={game} apply={apply} onRoom={onRoom}/>} {operations==="materials"&&<ContractMaterials game={game} apply={apply} onRoom={onRoom} jobs={jobs}/>} {(operations==="deliveries"||released)&&<ContractDeliveries game={game} jobId={released?selection?.id:undefined} onRoom={onRoom} onFinance={onFinance}/>}</aside>}
   </div>;
@@ -2818,11 +2882,11 @@ function Letter({game,offer,estimate,open,apply,toggle,signed,onGlossary}:{game:
         <p className="text-xs text-mist">{TIER_LABEL[offer.tier]}{client?.last?" · Cliente abituale":""}</p>
       </div>
       <div className="shrink-0 text-right">
-        <p className="aurelia-offer-value font-display text-2xl text-teal">{euro(offer.pay)}</p>
-        <p className="text-xs text-mist">{offer.batches} {offer.batches===1?"lotto":"lotti"}</p>
+        <p className="aurelia-offer-value font-display text-2xl text-teal">{offer.intro?exactPay(offer.pay):euro(offer.pay)}</p>
+        <p className="text-xs text-mist">{offer.intro?"Incasso · ":""}{offer.batches} {offer.batches===1?"lotto":"lotti"}</p>
       </div>
     </div>
-    <p className="mt-2 text-sm">{offer.intro?"Impara senza scarti casuali: servono comunque produzione e controllo.":kind==="rush"?"Bonus se rispetti la scadenza; se arrivi tardi lo perdi.":kind==="specialist"?"Più denaro, ma serve maggiore affidabilità.":"Un ordine regolare con tempi comodi."}</p>
+    <p className="mt-2 text-sm">{offer.intro?"Consegna un lotto senza scarti casuali.":kind==="rush"?"Il prezzo include il premio per la consegna rapida.":kind==="specialist"?"Più denaro, ma serve maggiore affidabilità.":"Un ordine regolare con tempi comodi."}</p>
     <div className="aurelia-offer-kpis mt-2 grid grid-cols-2 gap-2 text-sm">
       <div className="offer-forecast" data-loss={(estimate.profit??0)<0}><CampusBadge name="finance"/><span>Margine stimato<strong>{estimate.margin===null?"Da stimare":Math.round(estimate.margin)+"%"}</strong></span><b>{estimate.profit===null?"—":exactPay(estimate.profit)}</b></div>
       <div className="aurelia-offer-kpi rounded-xl bg-paper p-2"><p className="text-xs text-mist">Entro</p><strong>{offer.dueWeeks} sett.</strong></div>
@@ -2830,11 +2894,13 @@ function Letter({game,offer,estimate,open,apply,toggle,signed,onGlossary}:{game:
     </div>
     <div className={`aurelia-offer-readiness mt-2 rounded-xl p-2 text-sm ${ready?"is-ready":"is-attention"}`}>
       <p data-testid="contract-readiness" className="aurelia-offer-readiness-title font-semibold"><AtelierIcon name={ready?"check":!estimate.feasible?"blocked":"warning"}/><span>{status}</span></p>
-      <p className="text-xs">{estimate.blockedReason??(estimate.deadlineRisk?"Libera una linea o migliora il controllo prima di accettare.":kind==="specialist"?"Controlla l'affidabilità del campus.":"Stima basata sulla capacità e sulla coda attuali.")}</p>
-      {onGlossary&&<GlossaryLink term="rischio-scarti" label="Come funziona il rischio scarti?" onOpen={onGlossary}/>}
+      {(!offer.intro||!ready)&&<p className="text-xs">{estimate.blockedReason??(estimate.deadlineRisk?"Libera una linea o migliora il controllo prima di accettare.":kind==="specialist"?"Controlla l'affidabilità del campus.":"Stima basata sulla capacità e sulla coda attuali.")}</p>}
+      {onGlossary&&(!offer.intro||open)&&<GlossaryLink term="rischio-scarti" label="Come funziona il rischio scarti?" onOpen={onGlossary}/>}
     </div>
-    {clauses.penalty&&<p className="mt-1 text-xs text-mist">{offer.latePenaltyAmount!==undefined?"Bonus rapidità a rischio: ":"Ritardo: penale una tantum di "}{euro(latePenaltyFor(offer))}.{!offer.contractKind?" Possibile penale per scarto.":""}</p>}
-    <p className="mt-1 text-xs text-mist">{offer.intro?"Disponibile fino al primo ordine accettato.":left===0?"Ultima settimana per firmare.":`Disponibile fino a S${offer.expires}.`}</p>
+    {clauses.penalty&&<p className="mt-1 text-xs text-mist" data-testid="late-penalty">Se consegni in ritardo paghi {exactPay(latePenaltyFor(offer,game))} una sola volta.{!offer.contractKind?" Possibile penale per scarto.":""}</p>}
+    <p className="mt-1 text-xs text-mist">{offer.intro?"Se firmi un altro ordine, questo scompare.":left===0?"Ultima settimana per firmare.":`Disponibile fino a S${offer.expires}.`}</p>
+    {!offer.intro&&game.introState==="available"&&game.offers.some(o=>o.intro)&&
+      <p className="first-order-warning" data-testid="lose-first-order">Firmando rinunci al primo ordine senza scarti casuali.</p>}
     <div className="aurelia-offer-actions mt-3 grid grid-cols-2 gap-2">
       <button type="button" className="aurelia-offer-secondary min-h-11 rounded-xl border border-line text-sm" aria-expanded={open} onClick={()=>{soundClick();toggle();}}>{open?"Meno dettagli":"Dettagli"}</button>
       <button data-testid="sign-offer" type="button" disabled={!estimate.feasible||offer.expires<game.week} className="aurelia-offer-accept min-h-11 rounded-xl bg-teal font-semibold text-card disabled:opacity-50" onClick={()=>{const next=acceptOffer(game,offer.id);if(next!==game){soundClick();signed(true);apply(next);}}}>Accetta</button>

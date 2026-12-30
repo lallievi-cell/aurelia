@@ -71,6 +71,7 @@ try{
  await inspector.waitFor();
  if(mode==="fresh"||mode==="session"){
     const build=async type=>{
+      await tap("change-project");
       await press(inspector.getByRole("button",{name:/^Stanza/}));
       await tap("build-room-"+type);
       // Hold the short-lived notification on slow software-rendered frames.
@@ -121,6 +122,7 @@ try{
     await next();
     await press(id("assign-qa").first());
     await next();
+    await page.getByTestId("compare-offers").click();
     await press(id("board-offer").filter({hasText:"Primo ordine"}).first());
     await tap("sign-offer");
     await id("contract-arrival").waitFor();

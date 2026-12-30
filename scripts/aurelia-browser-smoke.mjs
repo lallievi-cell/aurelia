@@ -121,6 +121,7 @@ async function run(profile){
   async function build(type){
     await next();
     const inspector=page.getByTestId("campus-inspector");
+    await page.getByTestId("change-project").click();
     await inspector.getByRole("button",{name:/^Stanza/}).click();
     await inspector.getByTestId("build-room-"+type).click();
     if(expanded&&type==="qc"){
@@ -372,6 +373,15 @@ async function run(profile){
     const token=board.getByTestId("board-offer").filter({hasText:"Primo ordine"}).first();
     const offerId=await token.getAttribute("data-offer-id");
     assert.ok(offerId,"introductory order id missing");
+    const drawer=board.getByTestId("contract-board-drawer");
+    assert.equal(await drawer.getByTestId("offer-pilota").getAttribute("data-offer-id"),offerId);
+    await drawer.getByTestId("compare-offers").click();
+    await drawer.waitFor({state:"detached"});
+    const other=board.getByTestId("board-offer").nth(1);
+    await other.click();
+    await drawer.getByTestId("lose-first-order").waitFor();
+    await page.keyboard.press("Escape");
+    assert.ok((await read(page)).offers.some(o=>o.id===offerId));
     await token.click();
     const offer=board.getByTestId("contract-board-drawer").getByTestId("offer-pilota");
     await offer.getByTestId("contract-readiness").getByText("Pronto da accettare",{exact:true}).waitFor({state:"visible"});

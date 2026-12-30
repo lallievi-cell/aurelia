@@ -2,14 +2,15 @@
 
 ## Priorità attiva · UX8 prima di M5b.2 · 30 dicembre 2026
 
-**[UX8.1 · Avvio e ritorno](implementation/UX8.1.md) implementato.** Il percorso consigliato apre L’officina in due tocchi e Personalizza conserva tutte le scelte. Prima di procedere controllare la pubblicazione, il recupero a settimana 118 e i casi con quattro slot pieni o scritture fallite. Il prossimo intervento di gioco è **UX8.2**, dalla proposta sul terreno alla scelta dopo il primo incasso.
+**[UX8.2 · Dal terreno al primo incasso](implementation/UX8.2.md)** porta la proposta in mappa, attrezzatura e personale nella stanza e una scelta nella ricevuta. Verificare la pubblicazione e il nuovo conteggio in Classica e L’officina prima di passare a **UX8.3**, con due reparti simili e un ordine bloccato.
 
 | Stato | Percorso |
 |---|---|
 | Pubblicato | [M5b.1](implementation/M5b.1.md), [stemma](implementation/Logo.md), G2.0 e [M6.0](implementation/M6.0.md) integrati fino a [0d37f7d](https://github.com/lallievi-cell/aurelia/commit/0d37f7db3f5e6ba570038a2783d352cedbd1bb35). [Pages riuscito](https://github.com/lallievi-cell/aurelia/actions/runs/52786199746). Tre campus sulla mappa di fondazione, nove stelle, quattro slot e Sandbox. Nella versione M6.0 la prima scelta era Partita classica. |
 | Audit UX8.0 eseguito | [Risultati, immagini e 50 schede](implementation/UX8.0.md) · [62 misure](implementation/ux8/misure.csv). Il rapporto conserva la versione iniziale, prima di R1. |
 | [R1/U01](implementation/UX8-R1.md) integrato | [#309](https://github.com/lallievi-cell/aurelia/pull/309) con [G2.2](implementation/G2.2.md) in [50e9a1b](https://github.com/lallievi-cell/aurelia/commit/50e9a1b0dfe2ef78c81d2cb36588eddab9429dcc). [Pubblicazione cumulativa](https://github.com/lallievi-cell/aurelia/actions/runs/52799110752). |
-| Prossimi interventi | UX8.2 primi dieci minuti → UX8.3 azioni ricorrenti → UX8.4 testi ed effetti affidabili → UX8.5 progressione → UX8.6 personalità → UX8.7 collaudo. [Consegne, criteri di uscita e prove con persone](ROADMAP_INTERFACCIA.md). |
+| [UX8.1](implementation/UX8.1.md) e G2.3 | [#311](https://github.com/lallievi-cell/aurelia/pull/311) integrata in [030c7b2](https://github.com/lallievi-cell/aurelia/commit/030c7b22cc6b1da0cd93c39f84a5dbe6d25f4368) · [Pages UX8.1](https://github.com/lallievi-cell/aurelia/actions/runs/52803481124). [#312](https://github.com/lallievi-cell/aurelia/pull/312) porta le nuove stanze in [5c51cd3](https://github.com/lallievi-cell/aurelia/commit/5c51cd3e13c72bfeebddd0215ea557ad1b6291a1) · [Pages cumulativo](https://github.com/lallievi-cell/aurelia/actions/runs/52804406729). |
+| Prossimi interventi | UX8.3 azioni ricorrenti → UX8.4 testi ed effetti affidabili → UX8.5 progressione → UX8.6 personalità → UX8.7 collaudo. [Consegne, criteri di uscita e prove con persone](ROADMAP_INTERFACCIA.md). |
 | Dopo UX8 | M5b.2 Automazione e Linee flessibili → M5b.3–4 → M5c → M6a/M6b. Le 24 tecnologie e le 7 stanze ancora previste portano da 51 a 75 e da 31 a 38. [Dipendenze v3.1](PIANO_INTEGRAZIONE_V31.md). |
 | Fino al rilascio | Completare mappe, identità e progressione dei primi tre campus, poi i campus 4–6. M7 e G2 proseguono in parallelo su file distinti. M8 espande la campagna per singolo campus. M9 verifica bilanciamento, prestazioni e migrazione. [Audit gameplay](AUDIT_GAMEPLAY.md). |
 

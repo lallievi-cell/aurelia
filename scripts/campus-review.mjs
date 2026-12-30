@@ -115,7 +115,8 @@ async function expiry(){
 }
 async function build(){
  await tap("campus-next-action");
- await tap("preview-suggestion");
+ await id("room-build-detail").waitFor();
+ await button("Modifica");
  const canvas=id("campus-scene").locator("canvas");
  await page.waitForFunction(()=>document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.buildHandles);
  const preview=()=>canvas.evaluate(e=>JSON.parse(e.dataset.buildPreview));

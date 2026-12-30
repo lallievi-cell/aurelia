@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, BellRing, Clock3, Coins, Radio, Trophy, X } from "lucide-react";
+import { ArrowRight, BellRing, Clock3, Coins, Radio, Trophy, Wrench, X } from "lucide-react";
 import { AtelierIcon, type AtelierGlyph } from "./Atelier";
+import { CampusBadge } from "./CampusBadge";
 import type { FirstDeliveryMilestone } from "@/tycoon/engine/session";
 import type { LogItem } from "@/tycoon/model";
 import "./campusNews.css";
@@ -129,7 +130,7 @@ export function CampusNews({items,log,close,onGrowth,resumeSpeed}:{resumeSpeed:n
  </NewsDialog>;
 }
 
-export function CampusFeedback({event,onDismiss,onGrowth,onNews}:{event:CampusEvent;onNews:()=>void;onDismiss:()=>void;onGrowth?:()=>void}){
+export function CampusFeedback({event,onDismiss,onGrowth,onOrders,onNews}:{event:CampusEvent;onNews:()=>void;onDismiss:()=>void;onGrowth?:()=>void;onOrders?:()=>void}){
  const [focused,setFocused]=useState(false);
  const [reading,setReading]=useState(false);
  const start=useRef<{x:number;y:number}|null>(null);
@@ -147,8 +148,15 @@ export function CampusFeedback({event,onDismiss,onGrowth,onNews}:{event:CampusEv
    <div className="news-prize"><Trophy strokeWidth={2.5}/></div>
    <h2>{event.message}</h2>
    <Receipt data={event.milestone}/>
-   {onGrowth&&<button type="button" className="news-growth" data-testid="first-delivery-growth" onClick={onGrowth}>Valuta i miglioramenti <ArrowRight/></button>}
-   <button className="news-return" onClick={onDismiss}>Torna alla partita</button>
+   {(onGrowth||onOrders)&&<div className="news-next">
+    {onGrowth&&<button type="button" className="news-growth" data-testid="first-delivery-growth" onClick={onGrowth}>
+     <Wrench aria-hidden="true"/><span>Valuta i miglioramenti</span>
+    </button>}
+    {onOrders&&<button type="button" data-testid="first-delivery-orders" onClick={onOrders}>
+     <CampusBadge name="contracts"/><span>Vedi le offerte</span>
+    </button>}
+   </div>}
+   <button type="button" className="news-return" onClick={onDismiss}>Torna alla partita</button>
   </section>
  </NewsDialog>;
  return <aside data-testid="campus-feedback" data-tone={event.tone} data-kind={event.kind}
