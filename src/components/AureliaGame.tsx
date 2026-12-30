@@ -39,6 +39,7 @@ import "./aureliaHud.css";
 import "./technologyAtlas.css";
 import "./personnelDeck.css";
 import "./atelier/roomDossier.css";
+import { RoomLevelStrip } from "./atelier/RoomLevelStrip";
 import {PersonnelPortrait,ROLE_INK} from "./atelier/PersonnelPortrait";
 import { type StaffAttire } from "@/tycoon/art/staffAttire";
 import { AtelierCommand, AtelierIcon, AtelierReadout } from "./atelier/Atelier";
@@ -2211,7 +2212,11 @@ function RoomPanel({
                   </button>
                   {upgradeNote&&(
                     <div className="aurelia-gear-upgrade-callout" data-testid="gear-upgrade-note">
-                      <TrendingUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>
+                      {selected&&item.level<spec.maxLevel?
+                        <GearThumb key={item.defId+":"+(item.level+1)+":"+(item.mat??"")}
+                          id={item.defId} mat={item.mat} level={item.level+1} maxLevel={spec.maxLevel}
+                          name={`Anteprima di ${spec.name}, livello ${item.level+1}`} testId="gear-upgrade-preview"/>:
+                        <TrendingUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>}
                       <span>{/^Liv\./i.test(upgradeNote)?upgradeNote:<><strong>Liv. {item.level+1}:</strong> {upgradeNote}</>}</span>
                     </div>
                   )}
@@ -2269,13 +2274,7 @@ function RoomPanel({
               <strong className="text-sm text-ink">Livello stanza</strong>
               <span className="aurelia-room-level">{room.level}/3</span>
             </div>
-            <div className="aurelia-level-steps" aria-label={`Livello ${room.level} di 3`}>
-              {[1,2,3].map(lvl=>(
-                <div key={lvl} className="aurelia-level-step" data-state={lvl<room.level?"done":lvl===room.level?"current":"locked"}>
-                  <span>Liv. {lvl}</span>
-                </div>
-              ))}
-            </div>
+            <RoomLevelStrip key={room.id+":"+room.w+"x"+room.h} room={room} door={roomDecorLayout(game,room).options.door}/>
             {room.level < 3 ? (
               <>
                 <p className="text-xs text-mist">{roomLevelNote(room.type,room.level)}</p>

@@ -66,3 +66,12 @@
 @media(max-width:390px){
  .aurelia-shell .aurelia-room-meter-label{flex-wrap:wrap;gap:2px}
 }
+
+/* The three silhouettes keep the same framing while the active step changes. */
+.campus-hud .aurelia-level-steps.room-level-strip {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  & .aurelia-level-step { min-width:0; overflow:hidden; padding:0 0 3px; gap:3px; }
+  & .room-level-picture { position:relative;display:block; width:100%; aspect-ratio:4/3; background:#e6ede3; }
+  & .room-level-picture img { position:absolute;inset:0;width:100%; height:100%; display:block; object-fit:contain; }
+  & [aria-current=step] .room-level-picture::after { content:""; position:absolute; inset:auto 0 0; height:3px; background:#f4bb43; }
+}

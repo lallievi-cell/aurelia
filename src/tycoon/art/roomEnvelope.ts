@@ -170,7 +170,7 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
   const trim=wallFinish(depot?"#E77A2D":lab?"#288876":plant?"#32748D":o.accent),frame=wallFinish(profile?.frame??"#526966",.48),glass=wallFinish(profile?.glass??"#84C5CE",.14),inner=wallFinish("#C3D7CD"),status=wallFinish(o.online?"#399278":"#B34B43");
   const level=o.level??1;
   const edge=wing?.edge??(cold?ice.edge:base);
-  const front=facade(kit,{ink:petrol,trim,stone:panel,gold:brass,light,status,edge,family:profile?.family});
+  const front=facade(kit,{ink:petrol,trim,stone:panel,gold:brass,light,status,edge,family:profile?.family,level});
   let detailGeo:THREE.BoxGeometry|undefined,detailMat:THREE.MeshStandardMaterial|undefined;
   let detailCount=0;
   const walls:{side:RoomSide;low:THREE.Group;high:THREE.Group;cut?:boolean;near?:boolean;blocked?:boolean}[]=[];
@@ -193,7 +193,7 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
       const insetL=!horizontal&&s.start===-length/2?.197:0;
       const insetR=!horizontal&&s.end===length/2?.197:0;
       const run=size-insetL-insetR,mid=c+(insetL-insetR)/2;
-      if(run>.01)front.footing(low,mid,run,level);
+      if(run>.01)front.footing(low,mid,run);
       // Individual sandwich panels, with a genuine glazed aperture on wide bays.
       const bays=Math.max(1,Math.ceil(size/2.4));
       for(let j=0;j<bays;j++){
@@ -508,14 +508,14 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
             }
           }
         }
-        if(window||shield||profile?.windows===false)front.clerestory(high,bx,bw,H,inside,level);
+        if(window||shield||profile?.windows===false)front.clerestory(high,bx,bw,H,inside);
         if(j>0)box(high,.035,H-baseH,.02,s.start+j*bw,(H+baseH)/2,inside*(T/2+.006),base,0);
       }
       box(high,size,.085,.035,c,.37,inside*(T/2+.012),trim,0);
-      if(run>.01)front.crown(high,mid,run,H,inside,level);
+      if(run>.01)front.crown(high,mid,run,H,inside);
     }
     front.returns(high,length,H);
-    if(offset!==undefined)front.portal(low,high,offset,H,inside,level);
+    if(offset!==undefined)front.portal(low,high,offset,H,inside);
     if(details.length){
       detailGeo??=new THREE.BoxGeometry(1,1,1);detailMat??=new THREE.MeshStandardMaterial({roughness:.79});
       const batch=createCharacterBatch(details,detailGeo,detailMat);

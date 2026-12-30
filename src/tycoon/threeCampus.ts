@@ -2974,7 +2974,7 @@ export class ThreeCampus {
     }else if(online && this.overlayMode==="normal" && starter && starter.kind!=="warehouse"){
       addInteriorDaylight(floorMat,floorGeo,starter.kind,roomW,roomD,envelope.glazing,furniture);
     }
-    if(this.overlayMode==="normal")applyRoomInlay(floorMat,floorGeo,room.type,roomW,roomD);
+    if(this.overlayMode==="normal")applyRoomInlay(floorMat,floorGeo,room.type,roomW,roomD,room.level,decorOpts.door);
     addRoomSignage(envelope.root,room.type,roomW,roomD,wallHeight,doorSide,ROOM_ART[room.type]?.trim??"#64928C");
     envelope.setViewAngle(this.cameraAngle);
     envelope.root.userData.roomId=room.id;

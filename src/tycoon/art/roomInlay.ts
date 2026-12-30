@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import type { ShellDoor } from "../engine/wallPlan.ts";
+import { borderInk, borderUniforms, floorBorder, paintMedallion, roomFinishLevel } from "./floorProgression.ts";
 import type { RoomType } from "../model.ts";
 import { ROOM_ART } from "./direction.ts";
 import { roomCharacter, type CharacterFamily } from "./roomProfile.ts";
@@ -52,14 +54,15 @@ export function traceRoomMotif(ctx:CanvasRenderingContext2D,type:RoomType) {
   ctx.stroke(new Path2D(roomMotif[type]));
 }
 
-function paint(type:RoomType) {
+function paint(type:RoomType,level:1|2|3) {
   const tile = document.createElement("canvas");
   tile.width = tile.height = 256;
   const ctx = tile.getContext("2d")!;
   const art = ROOM_ART[type], frame = new Path2D(surround[roomCharacter(type)!.family]);
   ctx.scale(2.56, 2.56);
   ctx.lineJoin = ctx.lineCap = "round";
-  for (const glint of [true,false]) {
+  if(level>1)paintMedallion(ctx,type,level===3?3:2,new Path2D(roomMotif[type]));
+  else for (const glint of [true,false]) {
     ctx.save();
     if (glint) ctx.translate(0, .95);
     ctx.strokeStyle = glint ? "#fff6cb" : art.sign;
@@ -76,11 +79,11 @@ function paint(type:RoomType) {
   return {map, users:0};
 }
 
-const active = new Map<RoomType,ReturnType<typeof paint>>();
+const active = new Map<string,ReturnType<typeof paint>>();
 
 /** One untiled inlay in physical coordinates. No extra layer of geometry
  * over paths or floor props. Lighting and shadows apply to the entire finish. */
-export function applyRoomInlay(material:THREE.MeshStandardMaterial,geometry:THREE.BoxGeometry,type:RoomType,width:number,depth:number) {
+export function applyRoomInlay(material:THREE.MeshStandardMaterial,geometry:THREE.BoxGeometry,type:RoomType,width:number,depth:number,requested=1,door?:ShellDoor) {
   if (!Object.hasOwn(roomMotif,type) || typeof Path2D === "undefined") return;
   const size = Math.min(3.55, Math.min(width, depth) * .54);
   const position = geometry.getAttribute("position"), normal = geometry.getAttribute("normal");
@@ -89,19 +92,29 @@ export function applyRoomInlay(material:THREE.MeshStandardMaterial,geometry:THRE
     if (normal.getY(i)>.99) uv.setXY(i,.5+position.getX(i)/size,.5-position.getZ(i)/size);
   }
   geometry.setAttribute("inlayUv",uv);
-  const slot = active.get(type) ?? paint(type);
-  active.set(type,slot);
+  const level=roomFinishLevel(type,requested);
+  const key=type+":"+level;
+  const slot = active.get(key) ?? paint(type,level);
+  active.set(key,slot);
   slot.users++;
   function release(){
     material.removeEventListener("dispose", release);
     if (--slot.users === 0) {
       slot.map.dispose();
-      active.delete(type);
+      active.delete(key);
     }
   }
   material.addEventListener("dispose",release);
+  const border=level===1?undefined:floorBorder(type,level,width,depth,door);
+  material.customProgramCacheKey=()=>border?"aurelia-room-border-1":"aurelia-room-inlay-1";
   material.onBeforeCompile = shader => {
     shader.uniforms.inlayMap = {value:slot.map};
+    if(border){
+      Object.assign(shader.uniforms,border);
+      shader.vertexShader="varying vec3 vFloorPoint;\n"+shader.vertexShader.replace(
+        "#include <begin_vertex>", "$&\nvFloorPoint = vec3(position.xz,normal.y);");
+      shader.fragmentShader=borderUniforms+shader.fragmentShader.replace("#include <color_fragment>","$&"+borderInk);
+    }
     shader.vertexShader = "attribute vec2 inlayUv; varying vec2 vInlayUv;\n" +
       shader.vertexShader.replace("#include <uv_vertex>", "$&\nvInlayUv = inlayUv;");
     shader.fragmentShader = "uniform sampler2D inlayMap; varying vec2 vInlayUv;\n" +

@@ -28,7 +28,9 @@ import {
 } from "./plant.generated.ts";
 import { gmpBase, gmpDrum, gmpHead, gmpWheel, gmpFins, gmpCrown } from "./gmp.generated.ts";
 import { officeInlays } from "./officeInlays.generated.ts";
-import { atelierGeometry, type PaintedMesh } from "./atelierGeometry.ts";
+import type { PaintedMesh } from "./atelierGeometry.ts";
+import { fittedGeometry, levelRelief } from "./equipmentLevels.ts";
+import { compactSpectrometer } from "./equipmentLevels.generated.ts";
 import { skirt, vessel, deck } from "./bioreactor.generated.ts";
 import {
   executive, renewalDesk, meeting, shiftBoard, modularCart, sorter,
@@ -168,6 +170,7 @@ type WardId="armadietti"|"badge"|"isolatore"|"fill-sterile"|"hvacb"|"vestizione"
 type LogisticsId="gabbia"|"registro"|"baia"|"gdp";
 export type { ProductionKit };
 class ProductionKit{
+ relief?:ReturnType<typeof levelRelief>;
  root=new THREE.Group();
  private mats=new Map<Finish,THREE.MeshStandardMaterial>();
  private geos=new Map<string,THREE.BufferGeometry>();
@@ -245,7 +248,7 @@ class ProductionKit{
   this.status(x+w*.28,y-.08,z+.117);
  }
  baked(key:string,data:PaintedMesh,parent:THREE.Object3D=this.root){
-  return this.mesh(parent,key,()=>atelierGeometry(data),"studio",0,0,0);
+  return this.mesh(parent,key,()=>fittedGeometry(data,this.relief?.host===key?this.relief.mesh:undefined),"studio",0,0,0);
  }
  base(w=1.65,d=1.14){
   this.box(w,.10,d,0,.09,0,"graphite");
@@ -594,7 +597,8 @@ function researchArchive(k:ProductionKit){
 }
 function lcms(k:ProductionKit,level:number){
  k.baked("study-base",studyBase);
- k.baked("spectrometer",spectrometer);
+ // Reassign small cabinet bevels to the raised head at the same painted cost.
+ k.baked("spectrometer",level>1?compactSpectrometer:spectrometer);
  const rise=.081*(level-1);
  k.baked("monitor",studyMonitor).position.y=rise;
  k.box(.591,.146,.016,.342,1.545+rise,.179,"screen");
@@ -742,6 +746,7 @@ function arrivalPlanner(k:ProductionKit){
 }
 export function createProductionAsset(id:ProductionAssetId,level=1,matKey?:MatKey,fill?:number,cold?:ColdStorageStatus,reserve?:ReserveDisplay):StarterAsset{
  const k=new ProductionKit(),n=Number.isFinite(level)?Math.max(1,Math.min(PRODUCTION_ASSETS[id].maxLevel,Math.floor(level))):1;
+ k.relief=levelRelief(id,n);
  switch(id){
  case "monitor-1":patientMonitor(k,n);break;
  case "letti":patientBed(k);break;
