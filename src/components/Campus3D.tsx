@@ -178,7 +178,10 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   // Update stateRef
   const stateRef = useRef({ movingRoomId, bulldozer, onCancelMove,active,equipmentMoveDraft,onCancelEquipmentMove,decorMoveDraft,onCancelDecorMove,resizeDraft,onCancelResize });
   stateRef.current = { movingRoomId, bulldozer, onCancelMove,active,equipmentMoveDraft,onCancelEquipmentMove,decorMoveDraft,onCancelDecorMove,resizeDraft,onCancelResize };
-  useEffect(()=>{campusRef.current?.setVisible(active);},[active]);
+  useEffect(()=>{
+    campusRef.current?.setVisible(active);
+    if(!active)setBulldozer(false);
+  },[active]);
 
   // Sync options if callbacks change
   useEffect(() => {
@@ -199,14 +202,14 @@ export const Campus3D: React.FC<Campus3DProps> = ({
     }
   }, [onSelectRoom, onSelectSlot,onEquipmentMovePoint,onDecorMovePoint,onBuildTarget,onResizeTarget, onSelectStaff,onSelectedAttire,onSelectTile, onSelectParcel, onMoveRoom, onDemolishTile]);
 
-  useEffect(()=>{campusRef.current?.setPlayback(playing,speed);},[playing,speed]);
+  useEffect(()=>{campusRef.current?.setPlayback(active&&playing,speed);},[active,playing,speed]);
 
-  // Sync game & selection
+  // Apply the latest simulation snapshot once on return, even after multiple hidden ticks.
   useEffect(() => {
-    if (campusRef.current) {
+    if (active && campusRef.current) {
       campusRef.current.update(game, selectedRoomId, selectedCell);
     }
-  }, [game, selectedRoomId, selectedCell]);
+  }, [active, game, selectedRoomId, selectedCell]);
 
   useEffect(()=>{campusRef.current?.setSelectedStaff(movingRoomId||bulldozer||buildPreviewType?null:selectedStaffId??null);},[selectedStaffId,movingRoomId,bulldozer,buildPreviewType]);
   useEffect(()=>{campusRef.current?.setSelectedSlot(movingRoomId||bulldozer||buildPreviewType?null:selectedSlot??null);},[selectedRoomId,selectedSlot,movingRoomId,bulldozer,buildPreviewType]);
@@ -227,13 +230,14 @@ export const Campus3D: React.FC<Campus3DProps> = ({
 
   // An open/collapsed inspector or floating placement dock changes the usable view, not the canvas size.
   useEffect(()=>{
+    if(!active)return;
     const stage=containerRef.current?.closest('[data-testid="game-stage"]');
     if(!stage)return;
     const ro=new ResizeObserver(()=>campusRef.current?.refreshFocusLayout());
     for(const selector of ['[data-testid="line-routes"]','[data-testid="campus-inspector"]','[data-testid="campus-tools"]','[data-testid="campus-camera-controls"]']){const el=stage.querySelector(selector);if(el)ro.observe(el);}
     campusRef.current?.refreshFocusLayout();
     return ()=>ro.disconnect();
-  },[inspectorOpen,selectedRoomId,selectedStaffId,placementMode]);
+  },[active,inspectorOpen,selectedRoomId,selectedStaffId,placementMode]);
 
   // Directory and service links select rooms outside the current view.
   useEffect(()=>{
@@ -257,8 +261,8 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   // Entering the campus from a dossier should actually frame the employee.
   // Normal canvas picks happen after mount and leave the player's camera alone.
   useEffect(()=>{
-    if(selectedStaffId&&!movingRoomId&&!buildPreviewType)campusRef.current?.focusSelectedStaff();
-  },[]);
+    if(active&&selectedStaffId&&!movingRoomId&&!buildPreviewType)campusRef.current?.focusSelectedStaff();
+  },[active]);
 
   // Frame the training or break room once when opening its sheet, leaving manual pans intact on ticks.
   const serviceRoom=game.rooms.find(r=>r.id===selectedRoomId&&["classroom","lounge","canteen"].includes(r.type))?.id;
@@ -360,6 +364,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
         </div>
       )}
 
+      {active&&<>
       {plan?<LineRoutesCard plan={plan} route={route} close={()=>onCloseRoutes?.()} select={setDestination} visit={onSelectRoom}/>:
       <AtelierMapTools onRooms={()=>{setBulldozer(false);onRooms();}} placing={isPlacing} movingTool={!!movingRoomId} overlay={overlay} onOverlay={setOverlay} bulldozer={bulldozer}
         onLand={availableLand.length?openLand:undefined} onRoad={game.tiles.some(row=>row.some(t=>t.corridor))?openRoad:undefined}
@@ -371,6 +376,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
         onRotate={direction=>campusRef.current?.rotateView(direction)}
         onZoom={factor=>campusRef.current?.setZoom(factor)}
         onFocus={()=>selectedStaffId?campusRef.current?.focusSelectedStaff():campusRef.current?.focusSelectedRoom()} onReset={()=>campusRef.current?.resetView()} onOverview={game.layoutVersion===2?()=>campusRef.current?.overviewLand():undefined}/>
+      </>}
     </div>
   );
 };

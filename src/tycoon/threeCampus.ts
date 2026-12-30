@@ -572,7 +572,7 @@ export class ThreeCampus {
     if(t>=1){this.cameraMotion=null;this.cameraAngle=Math.atan2(this.camOffset.x,this.camOffset.z);}
   }
 
-  /** Keep the context and camera while the player uses the 2D plan. */
+  /** Park the same scene between workspaces. Hidden wall time must never advance a pose. */
   public setVisible(visible:boolean){
     if(this.visible===visible)return;
     this.visible=visible;
@@ -581,7 +581,16 @@ export class ThreeCampus {
     this.renderBudget.resetSamples();this.wasContinuous=false;
     this.lastTime=performance.now();
     this.renderer.domElement.dataset.suspended=String(!visible);
-    if(visible){this.resize();this.frameDirty=true;}
+    if(!visible){
+      if(this.animFrameId!==null)cancelAnimationFrame(this.animFrameId);
+      this.animFrameId=null;
+      return;
+    }
+    this.resize();
+    this.frameDirty=true;
+    if(!this.isContextLost&&!this.destroyed&&this.animFrameId===null){
+      this.animFrameId=requestAnimationFrame(this.renderLoop);
+    }
   }
   public setPlayback(playing:boolean,speed:1|2|4){
     const changed=this.staffSpeed!==speed;
@@ -4056,9 +4065,8 @@ export class ThreeCampus {
   }
 
   private renderLoop() {
-    if(this.destroyed)return;
+    if(this.destroyed||this.isContextLost||!this.visible){this.animFrameId=null;return;}
     this.animFrameId = requestAnimationFrame(this.renderLoop);
-    if (this.isContextLost||!this.visible) return;
 
     const now = performance.now();
     const elapsedMs=now-this.lastTime;

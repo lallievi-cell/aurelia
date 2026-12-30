@@ -8,6 +8,7 @@ import { atelierGeometry, type PaintedMesh } from "./atelierGeometry.ts";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { batchStaticTree } from "./staticBatch.ts";
+import { finishDecor, moulding } from "./decorFinish.ts";
 import { wallBuilder, wallFinish } from "./wallBatch.ts";
 import { WALL_THICKNESS, type RoomSide } from "../engine/wallPlan.ts";
 import { planRoomDecor, planWallDecor, wallDecorDim, type RoomDecorOptions, type WallDecorKind, type WallDecorPlacement } from "../engine/decorPlan.ts";
@@ -86,6 +87,15 @@ function makeCache() {
       if (!g) {
         g = new THREE.CylinderGeometry(rt, rb, h, seg);
         geos.set(k, g);
+      }
+      return g;
+    },
+    // Lathed handles, feet and rims preserve a continuous silhouette on turns.
+    turned(name: string, profile: [number, number][]): THREE.BufferGeometry {
+      let g = geos.get(name);
+      if (!g) {
+        g = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 16);
+        geos.set(name, g);
       }
       return g;
     },
@@ -190,8 +200,10 @@ export function createRoomDecor(o: RoomDecorOptions): {
 
     if (p.kind === "ficus") {
       // Rimmed terracotta planter with dark soil and folded leaves.
-      add(c.cyl(0.145, 0.105, 0.24, 16), c.mat("#c76b48", 0.84), 0, 0.12, 0);
-      add(c.cyl(0.16, 0.152, 0.045, 16), c.mat("#d47a57", 0.8), 0, 0.242, 0);
+      add(c.turned("ficus-pot", [[0,0],[.105,0],[.105,.035],[.11,.05],[.137,.128],[.132,.193],[.143,.24],[0,.24]]),
+        c.mat("#b95639", .73), 0, 0, 0);
+      add(c.turned("ficus-rim", [[.14,.216],[.154,.22],[.16,.232],[.16,.253],[.153,.265],[.133,.263],[.128,.25]]),
+        c.mat("#ee9767", .48), 0, 0, 0);
       add(c.cyl(0.132, 0.132, 0.016, 14), c.mat("#4e3a2d", 0.96), 0, 0.256, 0);
       add(c.cyl(0.016, 0.023, 0.72, 8), c.mat("#7e4e2e", 0.9), 0, 0.59, 0);
     } else if (p.kind === "arc") {
@@ -199,12 +211,13 @@ export function createRoomDecor(o: RoomDecorOptions): {
       const brass = c.mat("#c99649", 0.32, 0.52);
       add(c.cyl(0.105, 0.112, 0.042, 20), c.mat("#ece5d5", 0.48), -0.17, 0.021, 0);
       add(c.cyl(0.055, 0.068, 0.028, 16), brass, -0.17, 0.054, 0);
-      add(c.cyl(0.013, 0.015, 0.90, 10), brass, -0.17, 0.49, 0);
+      add(c.cyl(0.017, 0.018, 0.928, 10), brass, -0.17, 0.49, 0);
       for (let j = 0; j < 12; j++) {
         const a = ((j + 0.5) * Math.PI) / 12;
-        add(c.cyl(0.013, 0.013, 0.052, 8), brass, -0.01 - 0.16 * Math.cos(a), 0.95 + 0.155 * Math.sin(a), 0, 0, -a);
+        add(c.cyl(0.017, 0.017, 0.046, 8), brass, -0.01 - 0.16 * Math.cos(a), 0.95 + 0.155 * Math.sin(a), 0, 0, -a);
       }
-      add(c.cyl(0.062, 0.138, 0.155, 20), brass, 0.15, 0.89, 0);
+      add(c.turned("arc-hood", [[.138,.813],[.138,.836],[.126,.872],[.095,.931],[.062,.968],[0,.968]]),
+        brass, .15, 0, 0);
       add(c.sphere(0.105, 16, 10), c.emissive("#fff2c2", "#ffcf6e", 0.56, 0.36), 0.15, 0.808, 0, 0, 0, 1.05, 0.5, 1.05);
     } else if (p.kind === "waves") {
       // Matte woven sand rug with raised turquoise wave tufts and side fringes.
@@ -215,7 +228,7 @@ export function createRoomDecor(o: RoomDecorOptions): {
       for (let j = -1; j <= 1; j++) {
         for (let i = -6; i <= 6; i++) {
           const wave = add(
-            c.rbox(0.069, 0.009, 0.036, 0.004),
+            c.rbox(0.069, 0.009, 0.046, 0.004),
             c.mat(j ? "#28798c" : "#4cb8a4", 0.92),
             i * 0.056,
             0.02,
@@ -226,9 +239,11 @@ export function createRoomDecor(o: RoomDecorOptions): {
       }
     } else if (p.kind === "plant") {
       // Mediterranean terracotta pot with branching olive crown.
-      add(c.cyl(0.16, 0.115, 0.25, 12), c.mat("#bf6f4c", 0.84), 0, 0.125, 0);
-      add(c.cyl(0.175, 0.168, 0.048, 12), c.mat("#cc7e5b", 0.8), 0, 0.255, 0);
-      add(c.cyl(0.145, 0.145, 0.018, 10), c.mat("#523e31", 0.96), 0, 0.268, 0);
+      add(c.turned("plant-pot", [[0,0],[.115,0],[.115,.025],[.147,.074],[.155,.109],[.144,.151],[.146,.212],[.152,.25],[0,.25]]),
+        c.mat("#c25e40", .74), 0, 0, 0);
+      add(c.turned("plant-rim", [[.145,.221],[.164,.227],[.175,.253],[.17,.271],[.157,.279],[.14,.277],[.138,.265]]),
+        c.mat("#e8835c", .45), 0, 0, 0);
+      add(c.cyl(0.147, 0.147, 0.018, 16), c.mat("#423128", 0.96), 0, 0.261, 0);
       add(c.cyl(0.022, 0.032, 0.36, 8), c.mat("#73563e", 0.9), 0, 0.42, 0, 0.06, -0.04);
     } else if (p.kind === "cooler") {
       // Crisp ivory water dispenser with aqua glass carboy & cup stack.
@@ -248,7 +263,8 @@ export function createRoomDecor(o: RoomDecorOptions): {
       const brass = c.mat("#c7a055", 0.34, 0.50);
       add(c.rbox(0.32, 0.62, 0.32, 0.02), c.mat("#e9e4d8", 0.72), 0, 0.31, 0);
       add(c.rbox(0.36, 0.05, 0.36, 0.01), c.mat("#284c52", 0.5), 0, 0.64, 0);
-      add(c.cyl(0.018, 0.024, 0.24, 10), brass, 0, 0.78, 0);
+      add(c.turned("molecule-stem", [[.065,.665],[.049,.704],[.026,.742],[.018,.906],[0,.906]]),
+        brass, 0, 0, 0);
       add(c.sphere(0.085, 12, 10), c.mat("#2d8f83", 0.35, 0.2), -0.07, 0.94, 0.04);
       add(c.sphere(0.068, 12, 10), c.mat("#e3ad4e", 0.32, 0.3), 0.09, 1.02, -0.04);
       add(c.sphere(0.058, 12, 10), c.mat("#6cb2dc", 0.34, 0.2), 0.02, 1.12, 0.05);
@@ -257,7 +273,8 @@ export function createRoomDecor(o: RoomDecorOptions): {
     } else if (p.kind === "checkerLamp") {
       // Checkered shade floor lamp with warm glowing diffuser and brass hardware.
       const brass = c.mat("#c7a055", 0.36, 0.48);
-      add(c.cyl(0.145, 0.16, 0.04, 14), c.mat("#263f43", 0.55), 0, 0.02, 0);
+      add(c.turned("game-foot", [[0,0],[.16,0],[.16,.018],[.145,.036],[.115,.046],[0,.046]]),
+        c.mat("#174756", .4), 0, 0, 0);
       add(c.cyl(0.045, 0.055, 0.032, 12), brass, 0, 0.052, 0);
       add(c.cyl(0.02, 0.024, 0.90, 10), brass, 0, 0.49, 0);
       add(c.rbox(0.28, 0.24, 0.28, 0.02), c.emissive("#faf4e6", "#f5d78e", 0.24, 0.72), 0, 1.00, 0);
@@ -274,10 +291,11 @@ export function createRoomDecor(o: RoomDecorOptions): {
       add(c.sphere(0.022, 10, 8), c.mat("#e69c5d", 0.45, 0.15), 0, 1.158, 0);
     } else if (p.kind === "lamp") {
       // Warm brass floor lamp with cream linen drum shade.
-      add(c.cyl(0.14, 0.155, 0.04, 14), c.mat("#a88342", 0.38, 0.42), 0, 0.02, 0);
+      add(c.turned("lamp-foot", [[0,0],[.155,0],[.155,.021],[.14,.034],[.093,.049],[0,.049]]),
+        c.mat("#d1a24d", .34, .42), 0, 0, 0);
       add(c.cyl(0.018, 0.022, 0.96, 10), c.mat("#c7a055", 0.36, 0.45), 0, 0.50, 0);
       const shadeMat = new THREE.MeshStandardMaterial({ color: "#faf1d6", emissive: "#f5d78e", emissiveIntensity: 0.24, roughness: 0.78 });
-      const shade = new THREE.Mesh(c.cyl(0.135, 0.175, 0.24, 16), shadeMat);
+      const shade = new THREE.Mesh(c.turned("linen", [[0,-.12],[.175,-.12],[.166,-.077],[.149,.066],[.135,.12],[0,.12]]), shadeMat);
       shade.position.set(0, 1.02, 0);
       shade.castShadow = true;
       g.add(shade);
@@ -306,13 +324,14 @@ export function createRoomDecor(o: RoomDecorOptions): {
       }
       add(c.rbox(0.52, 0.46, 0.026, 0.012), ink, 0, 0.383, 0.226);
       for (const x of [-0.18, -0.09, 0, 0.09, 0.18])
-        add(c.rbox(0.032, 0.38, 0.023, 0.009), gold, x, 0.377, 0.249);
+        add(c.rbox(0.041, 0.38, 0.023, 0.009), gold, x, 0.377, 0.249);
       add(c.rbox(0.58, 0.095, 0.07, 0.02), enamel, 0, 0.612, 0.235);
       for (let i = -3; i <= 3; i++) add(c.rbox(0.049, 0.034, 0.024, 0.004), i === 0 ? aqua : cream, i * 0.065, 0.616, 0.266);
     } else if (p.kind === "prism") {
       const navy = c.mat("#22485c", 0.52), gilt = c.mat("#e1b45e", 0.38, 0.38);
       add(c.cyl(0.255, 0.255, 0.073, 16), navy, 0, 0.04, 0);
-      add(c.cyl(0.165, 0.214, 0.55, 8), c.mat("#ebe7d8", 0.6), 0, 0.345, 0);
+      add(c.turned("prism-plinth", [[0,.07],[.214,.07],[.214,.12],[.191,.148],[.157,.37],[.157,.55],[.191,.612],[0,.612]]),
+        c.mat("#efebdb", .46), 0, 0, 0);
       add(c.cyl(0.222, 0.189, 0.064, 16), gilt, 0, 0.634, 0);
       add(c.cyl(0.20, 0.20, 0.035, 16), navy, 0, 0.683, 0);
       for (const [x, z, r, h, color] of [[-0.105, 0.045, 0.086, 0.37, "#1cb7b1"], [0.044, -0.058, 0.132, 0.60, "#2372a5"], [0.113, 0.09, 0.07, 0.26, "#ed9551"]] as const) {
@@ -322,10 +341,16 @@ export function createRoomDecor(o: RoomDecorOptions): {
       }
     } else if (p.kind === "bookshelf") {
       // Low oak bookcase with colorful spines (offices & common rooms only).
-      add(c.rbox(0.68, 0.62, 0.26, 0.018), c.mat("#a87e52", 0.8), 0, 0.31, 0);
+      add(c.rbox(0.68, 0.62, 0.26, 0.018), c.mat("#986741", 0.8), 0, 0.31, 0);
+      for (const side of [-1, 1]) {
+        const panel = moulding(.20, .52, .009, .018, c.mat("#bc8852", .69));
+        panel.rotation.y = side * Math.PI / 2;
+        panel.position.set(side * .339, .31, 0);
+        g.add(panel);
+      }
       add(c.rbox(0.72, 0.045, 0.29, 0.012), c.mat("#eae5d7", 0.74), 0, 0.642, 0);
       for (const y of [0.18, 0.43]) {
-        add(c.rbox(0.60, 0.16, 0.02, 0.004), c.mat("#6f5236", 0.86), 0, y, 0.125);
+        add(c.rbox(0.60, 0.19, 0.02, 0.004), c.mat("#493023", 0.86), 0, y, 0.125);
         const books: readonly [number, string, number][] = [
           [-0.22, "#3c7a69", 0.14],
           [-0.14, "#c98b3f", 0.13],
@@ -335,7 +360,7 @@ export function createRoomDecor(o: RoomDecorOptions): {
           [0.21, "#4f6d63", 0.135],
         ];
         for (const [bx, col, bh] of books) {
-          add(c.rbox(0.062, bh, 0.18, 0.008), c.mat(col, 0.78), bx, y - 0.075 + bh / 2, 0.045);
+          add(c.rbox(0.065, bh, 0.18, 0.008), c.mat(col, 0.69), bx, y - 0.075 + bh / 2, 0.05);
         }
       }
     } else {
@@ -349,12 +374,13 @@ export function createRoomDecor(o: RoomDecorOptions): {
         : [[-0.135, "#4d8f6e"], [0.135, "#d4a046"]];
       for (const [bx, lid] of lids) {
         add(c.rbox(0.22, 0.36, 0.24, 0.028), c.mat(bodyCol, bodyRough, bodyMetal), bx, 0.18, 0);
-        add(c.rbox(0.235, 0.048, 0.255, 0.016), c.mat(lid, 0.56), bx, 0.382, 0);
-        add(c.rbox(0.11, 0.02, 0.045, 0.006), c.mat("#2f4a44", 0.58), bx, 0.412, 0.06);
+        add(c.rbox(0.235, 0.055, 0.255, 0.016), c.mat(lid, 0.56), bx, 0.382, 0);
+        add(c.rbox(0.122, 0.02, 0.055, 0.006), c.mat("#2f4a44", 0.58), bx, 0.412, 0.06);
       }
     }
     addInlay(g, p.kind, floorInlays);
     batchStaticTree(g, "decor-batch");
+    finishDecor(g);
     if (p.ownedIndex !== undefined) g.userData.ownedIndex = p.ownedIndex;
     floorProps.push(g);
   }
@@ -578,7 +604,7 @@ function wallModelFactory(o: RoomDecorOptions) {
     const sph = (r: number, x: number, y: number, z: number, mat: THREE.MeshStandardMaterial) =>
       add(c.sphere(r, 14, 10), mat, x, y, z);
 
-    // Real 4-rail shadow-box frame with recessed back panel.
+    // Recessed back panel with a single mitred frame.
     const frame = (
       w: number,
       h: number,
@@ -588,10 +614,7 @@ function wallModelFactory(o: RoomDecorOptions) {
       frameMat: THREE.MeshStandardMaterial,
     ) => {
       box(w - border * 1.4, h - border * 1.4, 0.012, 0, 0, 0.006, backMat);
-      box(w, border, d, 0, h / 2 - border / 2, d / 2, frameMat);
-      box(w, border, d, 0, -h / 2 + border / 2, d / 2, frameMat);
-      box(border, h - border * 2, d, -w / 2 + border / 2, 0, d / 2, frameMat);
-      box(border, h - border * 2, d, w / 2 - border / 2, 0, d / 2, frameMat);
+      g.add(moulding(w, h, d, border, frameMat));
     };
 
     switch (p.kind) {
@@ -647,9 +670,9 @@ function wallModelFactory(o: RoomDecorOptions) {
         cyl(0.175, 0.175, 0.024, 0, 0, 0.016, M.teal, Math.PI / 2, 0, 0, 20);
         cyl(0.135, 0.135, 0.028, 0.014, 0.010, 0.030, M.ivory, Math.PI / 2, 0, 0, 20);
         cyl(0.088, 0.088, 0.024, -0.018, -0.010, 0.042, M.honey, Math.PI / 2, 0, 0, 18);
-        box(0.014, 0.095, 0.014, 0.014, 0.038, 0.056, M.navy, 0, 0, 0.2);
-        box(0.012, 0.072, 0.014, 0.036, 0.004, 0.058, M.brass, 0, 0, -1.05);
-        sph(0.016, 0.014, 0.010, 0.062, M.brass);
+        box(0.018, 0.112, 0.014, 0.003, 0.062, 0.056, M.navy, 0, 0, 0.2);
+        box(0.018, 0.084, 0.014, 0.046, 0.028, 0.058, M.navy, 0, 0, -1.05);
+        sph(0.020, 0.014, 0.010, 0.067, M.brass);
         break;
       }
       case "mosaicStrip": {
@@ -1398,6 +1421,7 @@ function wallModelFactory(o: RoomDecorOptions) {
       g.scale.set(fit, fit, 1);
     }
     batchStaticTree(g, "wall-decor-batch");
+    finishDecor(g);
     if (p.ownedIndex !== undefined) g.userData.ownedIndex = p.ownedIndex;
     return g;
   };

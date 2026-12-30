@@ -1021,13 +1021,13 @@ export function AureliaGame() {
         <span>{gridCoverage(game,power).served}/{power.demand} kW</span><AtelierIcon name="arrow"/>
       </button>}
       <main data-testid="game-stage" className="aurelia-stage relative min-h-0 flex-1">
-        {tab === "map" ? (
-          <div className="absolute inset-0">
+        {/* Only the workspace changes tabs. The campus owns the live rigs and their animation phases. */}
+          <div className="absolute inset-0" hidden={tab !== "map"} inert={tab !== "map"}>
             <Campus3D
               avenueSession={avenueSession}
               onRooms={()=>setDirectory("rooms")}
               focusFromService={!!serviceEntry&&serviceEntry===roomId}
-              active={true}
+              active={tab === "map"}
               game={game}
               selectedRoomId={roomId}
               staffTrace={staffTrace}
@@ -1150,7 +1150,7 @@ export function AureliaGame() {
               onReturnToMenu={returnToMenu}
             />
           </div>
-        ) : (
+        {tab !== "map" && (
           <MapChoiceVisibility.Provider value={setMapChoicesOpen}>
           <AtelierWorkspace key={tab} id={tab} objective={separateWarning?null:objective} onBack={()=>setTab("map")}>
             {tab === "deals" ? <Deals key={boardVisit} entry={orderEntry} onFinance={()=>setTab("world")} onResolve={(job,id)=>{

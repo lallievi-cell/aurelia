@@ -4,6 +4,8 @@ on:
     branches: [main, aurelia-art/starter-models, aurelia-art/renderer-budget, aurelia-art/lighting, aurelia-art/camera, aurelia-art/landscape]
     paths:
       - 'scripts/aurelia-visual-baseline.mjs'
+      - 'scripts/g26-tabs.mjs'
+      - 'src/components/Campus3D.tsx'
       - '.github/workflows/aurelia-visual.yml'
       - 'src/tycoon/art/**'
   workflow_dispatch:
@@ -42,6 +44,7 @@ jobs:
           done
           curl -fsS "$AURELIA_TEST_URL" >/dev/null
           node scripts/aurelia-visual-baseline.mjs
+          node scripts/g26-tabs.mjs test-results/aurelia-visual/tab-return
       - name: Upload visual evidence
         if: always()
         uses: actions/upload-artifact@v4
