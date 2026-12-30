@@ -185,11 +185,14 @@ export function scenarioObjectives(run: ScenarioRun, game: Game): Objective[][] 
     ];
   }
   if (id === "crescita") {
+    const breaks = (n: number) =>
+      goal("rest-" + n, "Pause effettive in uno spazio di ristoro", run.visits, n);
     return [
-      [lots(3), goal("rest", "Pause effettive in uno spazio di ristoro", run.visits, 3)],
-      [lots(8), goal("training", "Corsi completati in aula", run.courses, 1), team(70)],
+      [lots(3), breaks(1)],
+      [lots(8), breaks(2), goal("training", "Corsi completati in aula", run.courses, 1), team(70)],
       [
         lots(15),
+        breaks(3),
         goal("training-2", "Corsi completati in aula", run.courses, 2),
         team(75),
         punctual(10),

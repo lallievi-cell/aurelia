@@ -219,17 +219,20 @@ test("M6.0 · Campus in crescita rewards actual pauses, students and morale, exc
     edit: (_, a) => (a.productionReport.staffLoungeVisits.x = { rest: 0 }),
   });
   assert.equal(s.run.stars, 0);
-  s = week(s, { visits: 3 });
+  s = week(s, { visits: 1 });
   assert.equal(s.rewards[0].unlock, "fabbrica");
   s = repeat(s, 3);
   s = week(s, { course: true });
   assert.equal(s.run.courses, 1);
+  assert.equal(s.run.stars, 1);
+  s = week(s, { visits: 1 });
   assert.equal(s.run.stars, 2);
   s = repeat(s, 7);
   assert.equal(s.run.stars, 2);
   s = week(s, { course: true, morale: 74 });
   assert.equal(s.run.stars, 2);
-  assert.equal(week(s).run.stars, 3);
+  assert.equal(week(s).run.stars, 2);
+  assert.equal(week(s, { visits: 1 }).run.stars, 3);
 });
 
 test("M6.0 · Fabbrica in fermento needs two productive lines, high throughput and four clean QC weeks", () => {
@@ -271,4 +274,132 @@ test("M6.0 · real orders, first improvement, save and reload reach the first st
   }
   assert.equal(s.run.stars, 1);
   assert.equal(s.rewards[0].unlock, "crescita");
+});
+
+function playCampus(id, career, initial, limit, manage) {
+  let state = begin(id, career);
+  const setup = setupPilot(initial);
+  assert.deepEqual(setup.errors, []);
+  let game = setup.game;
+  const apply = (result) => {
+    if (typeof result === "string") assert.fail(result);
+    game = result;
+    return result;
+  };
+  const earned = [];
+  for (let turn = 0; turn < limit && state.run.stars < 3; turn++) {
+    if (game.pendingDecision) {
+      const choice = game.pendingDecision.choices
+        .filter((c) => (c.cost ?? 0) <= Math.max(0, game.cash))
+        .sort((a, b) => (a.cost ?? 0) - (b.cost ?? 0))[0];
+      apply(model.resolveDecision(game, choice.id));
+    }
+    manage(() => game, apply, turn);
+    assert.ok(canAdvance(game));
+    const next = model.tick(game);
+    state = advanceScenario(state.run, state.career, game, next);
+    assert.equal(state.run.week, next.week);
+    for (const reward of state.rewards) earned.push({ id: reward.id, week: next.week });
+    game = next;
+  }
+  assert.equal(state.run.stars, 3);
+  assert.equal(new Set(earned.map((r) => r.id)).size, 3);
+  return earned.map((r) => r.week);
+}
+
+test("M6.0 · a real classroom and lounge spread the three awards over separate weeks", () => {
+  const base = model.newGame("Aurelia benchmark", "sintesi", 2);
+  base.rngState = load("src/tycoon/engine/foundation.ts").seedFromString("1");
+  const { buyCalibrationLounge } = load("src/tycoon/engine/starterCalibration.ts");
+  let enrolled = 0;
+  const weeks = playCampus("crescita", { officina: 1 }, base, 75, (game, apply) => {
+    if (game().stats.batches && !game().firstImprovement) apply(buyIntroUpgrade(game(), "speed"));
+    if (
+      game().stats.batches &&
+      !model.hasTech(game(), "formazione") &&
+      !model.techGate(game(), "formazione")
+    ) {
+      apply(model.buyTech(game(), "formazione"));
+      const room = apply(model.placeRoom(game(), "classroom", 0, 5)).rooms.at(-1);
+      for (const tile of model.connectionPlan(game(), room) ?? [])
+        apply(model.placeCorridor(game(), tile.c, tile.r));
+      apply(model.installGear(game(), room.id, 0, "docente"));
+      apply(model.installGear(game(), room.id, 1, "lavagna-aula"));
+      apply(buyCalibrationLounge(game(), "sofa"));
+    }
+    if (game().jobs.length) return;
+    if (
+      model.hasTech(game(), "formazione") &&
+      enrolled < 2 &&
+      !game().staff.some((s) => s.course)
+    ) {
+      const room = game().rooms.find((r) => r.type === "classroom");
+      const student = game().staff.find((s) => s.role === ["operator", "qa"][enrolled]);
+      apply(model.startCourse(game(), room.id, student.id));
+      enrolled++;
+    }
+    const best = game()
+      .offers.filter((o) => o.tier === "pilota" && model.contractKind(o) !== "rush")
+      .map((o) => ({ o, f: model.contractForecast(game(), o) }))
+      .filter(({ f }) => f.feasible && !f.deadlineRisk)
+      .sort(
+        (a, b) =>
+          Number(!!b.o.intro) - Number(!!a.o.intro) ||
+          (b.f.margin ?? -100) - (a.f.margin ?? -100) ||
+          a.o.id.localeCompare(b.o.id),
+      )[0];
+    if (best) apply(model.acceptOffer(game(), best.o.id));
+  });
+  assert.ok(weeks[0] < weeks[1] && weeks[1] < weeks[2], weeks.join(", "));
+});
+
+test("M6.0 · a prepared two-line factory can meet all targets with actual offers", () => {
+  // Capacity fixture, not a balance test. No deliveries or awards granted up front.
+  const base = model.newGame("Fabbrica", "sintesi", 2);
+  base.cash = 8_000_000;
+  base.tech.push(
+    "gmp",
+    "classeC",
+    "utilities",
+    "reattore50",
+    "scaleup",
+    "analitica",
+    "packaging",
+    "formazione",
+  );
+  base.owned.push("produzione");
+  playCampus("fabbrica", { officina: 1, crescita: 1 }, base, 80, (game, apply, turn) => {
+    if (turn === 0) {
+      const put = (type, c, r, assets) => {
+        const id = apply(model.placeRoom(game(), type, c, r)).rooms.at(-1).id;
+        assets.forEach((a, i) => apply(model.installGear(game(), id, i, a)));
+        return id;
+      };
+      for (let r = 6; r <= 9; r++) apply(model.placeCorridor(game(), 3, r));
+      const power = put("power", 1, 5, ["trasformatore"]);
+      apply(model.upgradeGear(game(), power, 0));
+      put("gown", 4, 5, ["armadietti"]);
+      const plant = put("plant", 4, 8, ["reattore-gmp", "filtro", "riempimento"]);
+      const pilot = game().rooms.find((r) => r.type === "pilot").id;
+      const qc = game().rooms.find((r) => r.type === "qc").id;
+      apply(model.installGear(game(), qc, 1, "hplc"));
+      apply(model.installGear(game(), pilot, 1, "filtro-pilota"));
+      for (let i = 0; i < 2; i++)
+        for (const room of [pilot, plant]) apply(model.upgradeGear(game(), room, 0));
+      const op = game().candidates.find((x) => x.role === "operator");
+      apply(model.hire(game(), op.id));
+      apply(model.assign(game(), op.id, plant));
+      for (const member of game().staff.filter((s) => s.role === "operator" || s.role === "qa")) {
+        for (let i = member.skill; i < 6; i++) apply(model.train(game(), member.id));
+      }
+      assert.equal(game().stats.batches, 0);
+    }
+    for (const offer of [...game().offers].sort(
+      (a, b) => Number(!!b.intro) - Number(!!a.intro) || b.batches - a.batches,
+    )) {
+      if (game().jobs.length >= 2) break;
+      if (model.deskLines(game(), offer.tier).some((l) => l.ready))
+        apply(model.acceptOffer(game(), offer.id));
+    }
+  });
 });
