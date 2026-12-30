@@ -69,7 +69,14 @@ def chair(s,c,edge):
     box(c,.456,.068,.333,0,.286,s*.57,.029)
     box("midnight",.469,.29,.052,0,.478,s*.731,.023)
     box(c,.433,.237,.051,0,.485,s*.713,.022)
-    box(edge,.462,.056,.075,0,.608,s*.728,.021)
+    # Chamfered racing seat in two team colours with a raised headrest.
+    badge("Spoiler",[(-.232,-.014),(-.193,-.043),(.193,-.043),(.232,-.014),
+                     (.224,.023),(.117,.052),(-.117,.052),(-.224,.023)],
+                     edge,.074,0,.599,s*.728)
+    for i in (-1,1):
+        box(edge,.019,.164,.015,.137*i,.476,s*.683).rotation_euler.y=-i*.35
+        box("midnight",.018,.006,.292,.177*i,.316,s*.57)
+        box(edge,.031,.006,.293,.156*i,.318,s*.57)
     for i in (-1,1):
         box(c,.066,.132,.011,.147*i,.482,s*.759,.004)
     # A diamond-shaped cut colour on each chair back.
@@ -94,6 +101,12 @@ def table():
             box(c if i%2==0 else edge,.112 if i in (1,2) else .099,.01,.085,x,.697,z)
             if i>=3:
                 dot("midnight",.022,x,.702,z,"y",.004,8)
+        # Directional pattern on the felt, outside the two pawn tracks.
+        for j in (-1,1):
+            for i in range(3):
+                mark=box(c if i!=1 else edge,.045,.006,.046,
+                         j*(.136+i*.082),.698,s*.081)
+                mark.rotation_euler.z=pi/4
         box("gold",.76,.04,.021,0,.57,s*.291,.007)
         for i in (-1,1):
             box(c,.134,.047,.028,.485*i,.57,s*.293,.01)
@@ -166,7 +179,7 @@ def hatch(x,c):
     box("violet",.446,.486,.048,x,.498,.259,.022)
     box("midnight",.376,.428,.035,x,.5,.285,.014)
     for j in (-1,1):
-        box("steel",.036,.095,.028,x-.185,.494+.118*j,.304,.008)
+        box("steel",.036,.095,.028,x-.185,.494+.118*j,.304)
     box(c,.205,.17,.047,x,.544,.318,.017)
     box("midnight",.111,.028,.024,x,.576,.341,.009)
     box("lemon",.079,.047,.034,x,.508,.343,.009)
@@ -192,13 +205,24 @@ def screen():
         for i in (0,1):
             box("white",.037,.023,.013,j*(.089+.041*i),1.521,.185)
     # Large double chevron on the crown and a three-faceted diamond.
-    box("berry",1.469,.213,.751,0,1.7935,-.106,.054)
+    # A two-player comet motif on the roof is visible from the campus view.
+    # Recess the metal cap to keep the yellow centre exactly at y=1.900.
+    box("berry",1.469,.197,.751,0,1.7855,-.106,.054)
+    box("midnight",1.38,.014,.683,0,1.888,-.106)
+    for side,c,edge in ((-1,"lagoon","bright"),(1,"coral","peach")):
+        for j in (-1,0,1):
+            w=.385-.103*abs(j)
+            box(edge if j==0 else c,w,.007,.076,
+                side*(.572-w/2),1.896,-.106+.097*j)
+        star("lemon",.066,.495*side,1.894,-.336,"y")
+        star(edge,.045,.361*side,1.894,.119,"y")
+    box("lemon",.223,.007,.223,0,1.896,-.106).rotation_euler.z=pi/4
     box("gold",1.416,.028,.72,0,1.879,-.095,.01)
     box("midnight",1.358,.18,.051,0,1.787,.262,.022)
     for s in (-1,1):
         c="lagoon" if s<0 else "coral"
         for j in range(3):
-            box(c,.063,.127,.027,s*(.199+.095*j),1.786,.291,.009).rotation_euler.y=-.37*s
+            box(c,.063,.127,.027,s*(.199+.095*j),1.786,.291).rotation_euler.y=-.37*s
         star("lemon",.059,s*.533,1.786,.294)
     badge("Diamond",[(-.106,.018),(0,-.084),(.106,.018),(.057,.071),(-.057,.071)],
           "lemon",.021,0,1.785,.291)

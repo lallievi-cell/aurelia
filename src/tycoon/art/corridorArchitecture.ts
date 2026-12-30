@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { setCorridorInlay } from "./corridorInlay.ts";
 import { ROOM_DOOR_WIDTH } from "../engine/interiorGeometry.ts";
 
 export type CorridorCell={c:number;r:number};
@@ -33,9 +34,9 @@ export function corridorKind(mask:number){
 type PieceKind="foundation"|"paving"|"inlay"|"curb"|"coping"|"marker"|"threshold";
 type Piece={kind:PieceKind;x:number;y:number;z:number;w:number;h:number;d:number;color:string;yaw?:number};
 const PALETTE={
-  foundation:"#7D988D",paving:"#F4E4C6",coping:"#FFF0D0",curb:"#437D79",
-  center:"#ACD2C7",edge:"#408D87",petrol:"#266366",light:"#F2FFEE",
-  brass:"#F7B446",threshold:"#468B84",isolated:"#DACCB4",quiet:"#A38D73",
+  foundation:"#7D988D",paving:"#EED6AE",coping:"#FFF1D8",curb:"#2B6D6F",
+  center:"#A2D8CC",edge:"#337B7F",petrol:"#134D5A",light:"#F2FFEE",
+  brass:"#FFB542",threshold:"#468B84",isolated:"#DACCB4",quiet:"#A38D73",
 };
 /** Geometry pieces in world units. Walkable surface tops at .164, door inlays at .169.
  * Raised curbs remain along CLOSED edges, beyond the 1.48-wide walking band.
@@ -69,6 +70,8 @@ export function corridorPieces(module:CorridorModule,tile=2.4):Piece[]{
         // A full-width enamel sill meets the room at the tile boundary.
         // The chamfered ivory chevron points through the actual aperture.
         rect("threshold",.94,0,.164,.52,ROOM_DOOR_WIDTH,.006,tint);
+        // Extend the department colour into the walkway, between the hub and sill.
+        rect("marker",.599,0,.166,.11,.58,.002,tint);
         for(const k of [-1,1]){
           rect("marker",.94,k*.565,.168,.52,.085,.002,PALETTE.brass);
           const x=s.dc*.943+s.dr*k*.114,z=s.dr*.943-s.dc*k*.114;
@@ -103,10 +106,10 @@ export function corridorPieces(module:CorridorModule,tile=2.4):Piece[]{
   if(junction==="tee"||junction==="cross"){
     // The enamel rosette carries one ivory arm per branch. No decorative
     // arrows on plain paving, where traffic could travel either way.
-    for(let i=0;i<4;i++)stripe(0,0,.845,.35,i*Math.PI/4,accent);
+    // The disk is painted once into the paving to avoid coplanar faces.
     for(const {dc,dr,bit} of CORRIDOR_SIDES)if(mask&bit)
-      stripe(.254*dc,.254*dr,.205,.157,dc?0:Math.PI/2,PALETTE.light,.168);
-    stripe(0,0,.246,.246,0,PALETTE.brass,.168);
+      stripe(.249*dc,.249*dr,.215,.159,dc?0:Math.PI/2,PALETTE.light,.168);
+    stripe(0,0,.186,.186,Math.PI/4,PALETTE.brass,.168);
   }else if(junction==="end"){
     stripe(0,0,.415,.415,Math.PI/4,edge);
     stripe(0,0,.213,.213,Math.PI/4,PALETTE.brass,.168);
@@ -115,22 +118,7 @@ export function corridorPieces(module:CorridorModule,tile=2.4):Piece[]{
   }
   return out;
 }
-/** A single top face for enamel and tile pieces. Give the glazed slabs a
- * shallow colour gradient at their seams, without standing edges in the lane. */
-function floorFace(glazed:boolean){
-  const segments=glazed?4:1;
-  const geo=new THREE.PlaneGeometry(1,1,segments,segments).rotateX(-Math.PI/2).translate(0,.5,0);
-  if(glazed){
-    const position=geo.getAttribute("position"),colors=[];
-    for(let i=0;i<position.count;i++){
-      const r=Math.max(Math.abs(position.getX(i)),Math.abs(position.getZ(i)));
-      const tone=r>.45?.95:r>.2?1:1.015;
-      colors.push(tone,tone,tone);
-    }
-    geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
-  }
-  return geo;
-}
+const floorFace=()=>new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2).translate(0,.5,0);
 // Chamfer only the two long edges. Square end faces butt against each
 // other cleanly, so the travertine cornice reads as a single moulding.
 function copingProfile(){
@@ -143,14 +131,14 @@ function copingProfile(){
 /** Seven shared instance batches at most, independent of the number of corridor cells. */
 export function createCorridorArchitecture(modules:readonly CorridorModule[],cols:number,rows:number,tile=2.4){
   const root=new THREE.Group();root.name="aurelia-corridor-architecture";
-  const batches=new Map<PieceKind,{piece:Piece;x:number;z:number}[]>();
+  const batches=new Map<PieceKind,{piece:Piece;x:number;z:number;cell:CorridorModule}[]>();
   const masks=Array(16).fill(0) as number[];
   let pieces=0,thresholds=0;
   for(const m of modules){
     masks[m.open&15]!++;
     for(const p of corridorPieces(m,tile)){
       const list=batches.get(p.kind)??[];
-      list.push({piece:p,x:(m.c-cols/2+.5)*tile+p.x,z:(m.r-rows/2+.5)*tile+p.z});
+      list.push({piece:p,cell:m,x:(m.c-cols/2+.5)*tile+p.x,z:(m.r-rows/2+.5)*tile+p.z});
       batches.set(p.kind,list);pieces++;
       if(p.kind==="threshold")thresholds++;
     }
@@ -158,9 +146,11 @@ export function createCorridorArchitecture(modules:readonly CorridorModule[],col
   const dummy=new THREE.Object3D();
   for(const [kind,list] of batches){
     const flat=kind==="inlay"||kind==="marker"||kind==="threshold";
-    const geometry=flat?floorFace(kind==="inlay"):kind==="coping"?copingProfile():new THREE.BoxGeometry(1,1,1);
+    const geometry=flat?floorFace():kind==="coping"?copingProfile():new THREE.BoxGeometry(1,1,1);
     const roughness=kind==="threshold"?.36:kind==="marker"?.48:kind==="inlay"?.53:.74;
-    const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness,vertexColors:kind==="inlay"});
+    const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness});
+    if(kind==="inlay"||kind==="threshold")setCorridorInlay(material,geometry,
+      list,tile,kind==="threshold");
     const mesh=new THREE.InstancedMesh(geometry,material,list.length);
     mesh.name="corridor-"+kind;
     list.forEach(({piece:p,x,z},i)=>{

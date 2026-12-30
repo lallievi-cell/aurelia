@@ -22,14 +22,22 @@ def bar():
         box("rust",.408,.318,.041,0,.457,.391*s,.018)
         box("gold",.351,.271,.024,0,.457,.409*s,.009)
         for x in (-.413,.413):
-            box("orange",.383,.38,.034,x,.456,.391*s,.013)
+            box("plum",.383,.38,.034,x,.456,.391*s,.013)
             for i in range(-2,3):
                 h=.311-.061*abs(i)
                 box("gold" if i%2==0 else "cream",.036,h,.016,
-                    x+.062*i,.454,.415*s,.006).rotation_euler.y=-i*.108
-            box("rust",.258,.032,.024,x,.293,.414*s,.008)
+                    x+.062*i,.454,.415*s).rotation_euler.y=-i*.108
+            box("rust",.258,.032,.024,x,.293,.414*s)
         for y in (.324,.581):
             box("gold",.024,.027,.441,.755*s,y,0,.009)
+        # Porcelain cup and rising steam, framed on both ends of the bar.
+        for r,pos,c in ((.126,.747,"plum"),(.111,.752,"gold"),(.098,.757,"petrol")):
+            turn(s*pos,.452,0,[(r,0,c),(r,.005,c)],12).rotation_euler.y=s*pi/2
+        cup=turn(s*.763,.409,0,[(.039,0,"cream"),(.062,.057,"white")])
+        cup.scale.x=.08
+        box("cream",.007,.009,.128,.763*s,.402,0)
+        for i in (-1,0,1):
+            box("yellow",.006,.052-.01*abs(i),.013,.763*s,.508,i*.03).rotation_euler.x=.27
     contour(0,0,0,[(.702,1.491,.827,.134,"rust"),(.731,1.596,.972,.169,"orange"),
                    (.778,1.609,.973,.163,"gold"),(.796,1.605,.968,.163,"white"),
                    (.826,1.551,.93,.153,"cream")])
@@ -69,10 +77,15 @@ def espresso():
                     (.061,.101,"rust"),(.063,.151,"plum"),(.047,.172,"red")]).rotation_euler.x=pi/2
         # Horizontal louvres on the reverse boiler casing.
         for j in range(4):
-            box("plum",.296,.027,.033,.373*s,.949+.059*j,-.396,.01)
+            box("plum",.296,.027,.033,.373*s,.949+.059*j,-.396)
     contour(0,0,-.015,[(1.187,1.205,.639,.161,"ink"),(1.225,1.36,.706,.157,"gold"),
                         (1.266,1.382,.711,.155,"cream"),(1.402,1.382,.711,.155,"red"),
                         (1.439,1.338,.676,.139,"plum"),(1.454,1.261,.592,.091,"yellow")])
+    # Porcelain racing stripes on the two outer flanks of the boiler.
+    for sign in (-1,1):
+        for j in range(3):
+            box("cream" if j==1 else "gold",.019,.022,.376-.065*j,
+                sign*.69,1.37-.036*j,-.012)
     # Boiler dial, illuminated buttons on each side and a brass crest on the back.
     turn(0,1.325,.323,[(.123,0,"orange"),(.122,.032,"gold"),(.105,.044,"cream"),
                        (.084,.047,"white")],16).rotation_euler.x=pi/2
@@ -88,7 +101,8 @@ def espresso():
     # Inverted cups on the warming shelf reach the original 1.61 m silhouette.
     for i in range(-2,3):
         x=.196*i
-        turn(x,1.454,-.033,[(.086,0,"cream"),(.088,.032,"gold"),(.064,.132,"white"),
+        turn(x,1.454,-.033,[(.086,0,"cream"),(.088,.032,"gold"),(.072,.103,"teal" if i%2 else "white"),
+                             (.069,.114,"yellow"),(.064,.132,"teal" if i%2 else "white"),
                              (.047,.135,"white"),(.046,.156,"cream")],10)
     bake("espressoBody")
 
@@ -110,6 +124,11 @@ def quick():
     for x in (-.655,.194):
         turn(x,.822,-.346,[(.057,0,"plum"),(.054,.068,"red"),(.025,.079,"yellow"),
                           (.025,.307,"gold"),(.044,.334,"yellow")])
+    # Rolled cherry-and-cream cake stand with a scalloped skirt.
+    for j in range(-4,5):
+        badge("Frangia",[(-.051,.025),(-.051,-.017),(-.028,-.043),(.028,-.043),
+                         (.051,-.017),(.051,.025)],"cream" if j%2 else "red",
+              .198,-.23+.102*j,1.087,-.34)
     box("plum",.943,.043,.194,-.23,1.114,-.34,.017)
     box("cream",.91,.039,.19,-.23,1.143,-.34,.015)
     for i,c in enumerate(["orange","red","teal","red"]):
@@ -122,6 +141,12 @@ def quick():
     box("red",.346,.291,.124,.47,1.061,-.133,.043)
     box("plum",.456,.293,.092,.47,1.168,-.113,.036)
     box("mint",.369,.202,.036,.47,1.17,-.053,.014)
+    # Raised paper slip at the till. Keep it below the display surround.
+    box("rust",.196,.024,.021,.47,1.063,.01)
+    slip=box("white",.159,.013,.141,.47,1.035,.069)
+    slip.rotation_euler.x=.37
+    for i in range(-1,2):
+        box("plum",.112 if i<1 else .056,.005,.009,.47,1.044-.011*i,.072+.028*i).rotation_euler.x=.37
     for i in range(3):
         box("petrol",.037,.04+.037*i,.011,.381+i*.091,1.125+.018*i,-.029)
     box("gold",.341,.14,.016,.47,1.172,-.164,.007)

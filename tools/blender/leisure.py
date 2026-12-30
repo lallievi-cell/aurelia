@@ -47,6 +47,10 @@ def tuft(x,y,z,w,h,d,c,edge):
         (.62,.99,c),(.85,.95,c),(1,.79,c)]])
 
 
+def lozenge(x,y,z,w,h,c,thickness=.008):
+    badge("Intarsio",[(-w,0),(0,-h),(w,0),(0,h)],c,thickness,x,y,z)
+
+
 def upholstery():
     # Keep one flat bearing surface at exactly .32 for each seat.
     tuft(0,.176,.058,.776,.144,.664,"gold","cream")
@@ -59,6 +63,14 @@ def upholstery():
     bake("loungeFoot")
     # Upright ochre cushions tuck against the back, behind the sitter.
     tuft(0,0,0,.276,.16,.264,"gold","cream").rotation_euler.x=1.28
+    # Four embroidered petals sit flush on the tilted cushion face.
+    for side in (-1,1):
+        for row in (-1,1):
+            petal=box("cream",.043,.009,.043,side*.046,.164,row*.042)
+            petal.location.y=-.164*sin(1.28)+row*.042*cos(1.28)
+            petal.location.z=.164*cos(1.28)+row*.042*sin(1.28)
+            petal.rotation_euler=(1.28,0,0)
+            petal.rotation_euler.rotate_axis("Z",pi/4)
     turn(0,0,.159,[(.022,0,"rust"),(.026,.013,"orange"),(.017,.02,"cream")],10).rotation_euler.x=pi/2
     bake("loungePillow")
 
@@ -78,13 +90,21 @@ def upholstery():
         box("aqua",w-.359,.029,.012,0,top-.24,seam,.005).rotation_euler.x=-.063
         box("orange",.148,.079,.008,0,top-.24,seam-.006,.003)
         box("gold",.072,.022,.004,0,top-.24,seam-.011,.001)
-        # Upholstered channels follow the back's rake.
+        # Fan-shaped central channels with contrasting piping. The outer
+        # channels curve down into the wings, leaving the original seat free.
+        for side in (-1,1):
+            for i in range(3):
+                lozenge(side*(.127+.068*i),top-.24,seam-.008,.027,.039-.006*i,"cream")
         for i in range(-2,3) if arm else range(-3,4):
             span=.148 if arm else .21
-            h=top-.34-.014*abs(i)
+            h=top-.27-(.031 if arm else .014)*i*i
+            panel=("blue","aqua","petrol") if arm else ("aqua","blue","aqua","petrol")
+            fabric=panel[abs(i)]
             contour(span*i,.265,depth+.127,[(0,span-.02,.13,.05,"petrol",.052),
-                    (h*.73,span,.17,.068,"aqua"),(h*.95,span-.008,.151,.062,"aqua"),
-                    (h,span-.034,.101,.047,"blue")],2)
+                    (h*.66,span,.17,.068,fabric),(h*.81,span,.168,.066,fabric),
+                    (h*.85,span-.002,.165,.066,"cream" if arm else "gold"),
+                    (h*.93,span-.007,.157,.063,fabric),
+                    (h,span-.041,.099,.042,fabric)],2)
             if abs(i)==(2 if arm else 3):
                 continue
             turn(span*i,.617 if arm else .536,depth+.221,
@@ -99,6 +119,12 @@ def upholstery():
             contour(x,0,-.004,[(.186,.144,.692,.066,"sea"),(y,.179,.8,.087,"petrol"),
                     (y+.029,.182,.808,.085,"gold"),(y+.086,.165,.798,.081,"aqua"),
                     (y+.119,.081,.701,.039,"blue")])
+            # A broad walnut inset with a brass marquetry diamond on each arm.
+            for i in (-1,0,1):
+                a=x+sign*(.086 if arm else .082)
+                obj=box("gold" if i==0 else "orange",.016,.12 if i==0 else .077,
+                        .12 if i==0 else .077,a,y-.139,.15+i*.132)
+                obj.rotation_euler.x=pi/4
             box("orange",.058,y-.202,.018,x,(y+.232)/2,.396,.008)
             for yy in (.299,y-.036):
                 turn(x,yy,.402,[(.021,0,"orange"),(.022,.012,"gold"),(.015,.021,"yellow")],8).rotation_euler.x=pi/2
@@ -111,7 +137,8 @@ def reading():
     turn(x,0,z,[(.136,0,"rust"),(.156,.026,"orange"),(.151,.046,"gold"),(.058,.073,"rust"),
               (.023,.124,"gold"),(.018,.904,"gold"),(.047,.969,"orange"),(.03,1.158,"gold")],16)
     turn(x,0,z,[(.184,1.092,"yellow"),(.184,1.115,"orange"),(.171,1.12,"yellow"),
-                (.106,1.305,"cream"),(.11,1.321,"gold"),(.032,1.324,"yellow"),(.018,1.35,"orange")],20)
+                (.158,1.16,"red"),(.153,1.176,"gold"),
+                (.125,1.252,"cream"),(.12,1.268,"gold"),(.106,1.305,"red"),(.11,1.321,"gold"),(.032,1.324,"yellow"),(.018,1.35,"orange")],20)
     for i in range(12):
         a=tau*i/12
         rib=box("yellow",.012,.195,.012,x+.14*cos(a),1.212,z-.14*sin(a))
@@ -145,6 +172,11 @@ def reading():
                 continue
             box("sea",.102 if i==4 else .135,.006,.014,x+.092*s,.716,-.078+i*.05).rotation_euler.y=.18*s
     box("blue",.13,.006,.131,x+.092,.716,-.033).rotation_euler.y=.18
+    # Folded-paper landscape on the bound pages.
+    for dx,dz,r,c in ((.127,-.07,.018,"yellow"),(.067,-.007,.036,"teal"),(.116,.005,.023,"mint")):
+        tile=box(c,r,.004,r,x+dx,.722+(dx-.092)*.18,dz)
+        tile.rotation_euler.y=.18
+        tile.rotation_euler.rotate_axis("Z",pi/4)
     box("red",.022,.013,.224,x,.702,.148)
     box("red",.023,.072,.012,x,.67,.26)
     bake("readingNook")
@@ -168,6 +200,11 @@ def dining():
         box("teal",.087,.565,.318,x,.322,0,.032)
         box("rust",.185,.08,.53,x,.043,0,.031)
         box("gold",.107,.046,.338,x,.16,0,.014)
+    # Hand-painted corner checks, opposite the places for elbows.
+    for sx in (-1,1):
+        for sz in (-1,1):
+            for i in range(3):
+                box("teal" if i%2 else "cream",.038,.004,.038,sx*.641,.699,sz*(.261-i*.072)).rotation_euler.z=pi/4
     box("teal",.166,.006,.651,0,.701,0)
     for xx in (-.069,.069):
         box("mint",.013,.003,.65,xx,.706,0)
@@ -178,18 +215,27 @@ def dining():
             (.023,.219,"rust"),(.019,.243,"gold")],10)
     bake("canteenTable")
     contour(0,0,0,[(.211,.401,.332,.091,"orange"),(.248,.463,.377,.092,"gold"),
-                   (.289,.452,.365,.096,"teal"),(.32,.411,.321,.091,"mint")])
+                   (.268,.457,.372,.093,"teal"),(.281,.456,.369,.094,"cream"),
+                   (.304,.449,.36,.096,"teal"),(.32,.411,.321,.091,"mint")])
     for sx in (-1,1):
         for sz in (-1,1):
             leg=turn(.154*sx,.002,.125*sz,[(.021,0,"rust"),(.025,.051,"gold"),(.034,.225,"teal")],8)
             leg.rotation_euler.y=-sx*.095
         box("orange",.04,.351,.044,.159*sx,.407,.157,.013)
-    contour(0,0,.171,[(.422,.382,.063,.029,"teal"),(.579,.455,.08,.039,"teal"),
+    contour(0,0,.171,[(.422,.382,.063,.029,"petrol"),(.579,.455,.069,.032,"teal"),
                       (.636,.436,.082,.039,"mint"),(.658,.347,.071,.032,"gold")])
-    box("cream",.172,.028,.084,0,.546,.17,.012)
+    # A two-sided poppy inlay on a recessed back. Keep the outside plane
+    # at .212 and the inside face behind the seated guest.
+    for side in (-1,1):
+        for sign in (-1,1):
+            lozenge(sign*.108,.526,.171+.036*side,.052,.026,"mint",.006)
+        lozenge(0,.531,.171+.036*side,.072,.062,"cream",.005)
+        lozenge(0,.531,.171+.039*side,.037,.034,"red",.004)
     bake("canteenChair")
     for salad in (False,True):
         box("teal" if salad else "red",.473,.008,.288,0,.004,.004,.004)
+        for side in (-1,1):
+            box("cream",.453,.003,.012,0,.009,.004+.13*side)
         dish(0,.009,0)
         if salad:
             for i,c in enumerate(("shadow","teal","shadow","mint","shadow","mint")):
@@ -256,7 +302,12 @@ def counter():
     box("teal",1.663,.075,.216,0,1.168,-.216,.025)
     for i in range(-6,7):
         box("red" if i%2==0 else "cream",.127,.074,.212,.127*i,1.173,-.22,.014)
-        box("red" if i%2==0 else "cream",.127,.098,.054,.127*i,1.152,-.116,.019)
+        # Scalloped edge cut into each strip of the awning. Above the tray.
+        profile=[(-.063,.043),(-.063,-.032)]
+        profile.extend((.063*cos(a*pi/6),-.032-.056*sin(a*pi/6)) for a in range(5,-1,-1))
+        profile.append((.063,.043))
+        badge("Mantovana",profile,"red" if i%2==0 else "cream",.054,.127*i,1.154,-.116)
+        lozenge(.127*i,1.128,-.086,.034,.033,"cream" if i%2==0 else "gold",.009)
     bake("canteenCounter")
 
     # A full porcelain platter, tomato garnish and a brioche bun ride together.
@@ -290,13 +341,18 @@ def coffee():
         box("teal" if s<0 else "ink",.367,.282,.043,0,.704,.259*s,.014)
         # Cup warmer flutes on each shoulder and an enamel surround for the indicators.
         box("cream",.347,.253,.023,0,.704,.267*s,.01)
-        for i in range(4):
-            box("sea",.024,.049,.281,s*.388,.286+.084*i,-.009,.014)
+        for y in (.18,.247,.607,.674):
+            box("sea",.024,.049,.281,s*.388,y,-.009,.014)
         for j,c in enumerate(["gold","red"]):
             knob=turn(.251*s,.649+.107*j,.231,[(.051,0,"rust"),(.05,.05,"gold"),(.038,.063,c)],12)
             knob.rotation_euler.x=pi/2
         # Sides of the brew channel.
         box("gold",.041,.306,.06,s*.225,.369,.295,.015)
+        # Copper sunrise stamped into the side panel of the little brewer.
+        for disk,r,c in ((.39,.14,"gold"),(.393,.119,"sea"),(.396,.073,"yellow")):
+            turn(disk*s,.427,.011,[(r,0,c),(r,.003,c)],16).rotation_euler.y=pi/2*s
+        for j in range(3):
+            box("cream",.009,.016,.196-.034*j,.395*s,.422-.033*j,.011)
     for i in range(-2,3):
         box("sea",.363,.015,.028,0,.883,-.022+i*.059,.005)
     # Back service hatch with repeated copper slats.

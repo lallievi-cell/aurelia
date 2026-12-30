@@ -1,3 +1,11 @@
+## 2026-12-30 — G2.6 · Spazi comuni e rientro al campus
+
+- **Pubblicazione verificata** · [G2.3 con UX8.1](https://github.com/lallievi-cell/aurelia/actions/runs/52804406729) su 5c51cd3. Il [tentativo di pubblicazione di G2.4](https://github.com/lallievi-cell/aurelia/actions/runs/52810458838) si è fermato sul tragitto al banco. [G2.5 #315](https://github.com/lallievi-cell/aurelia/pull/315) integrata in ee0c2f7 dopo i quattro controlli positivi, compreso [Engine](https://github.com/lallievi-cell/aurelia/actions/runs/52813070535). [Pages cumulativo G2.4 e G2.5](https://github.com/lallievi-cell/aurelia/actions/runs/52815533994) in corso alla stesura.
+- **Passaggio di consegne** · La chat gameplay è in pausa su richiesta di Luca. Recuperati tutti i 38 file di [UX8.2 #313](https://github.com/lallievi-cell/aurelia/pull/313) a aa7f02c. Riallineamento senza sovrascritture a ee0c2f7 con commit [9f2629f](https://github.com/lallievi-cell/aurelia/commit/9f2629ff628b4a102ab2cf2c6744c78edb982ef2). Nuova verifica [Engine](https://github.com/lallievi-cell/aurelia/actions/runs/52815685939). G2.6 parte da questo commit e contiene già UX8.2. Non ripetere l'importazione.
+- **Grafica** · Ramo art/g2-6-spazi-comuni. [Prove del cambio di schermata, confronti e misure](implementation/G2.6.md). Mappa sospesa fra schede, dieci arredi Blender, 56 illustrazioni di catalogo allineate alla mappa e intarsi continui. Nessuna modifica alle regole economiche o ai dati salvati di UX8.2.
+- **Verifiche locali** · 398 test di motore, disposizione e UX, 625 prove grafiche. Ingombri, TypeScript, build di sviluppo, produzione e Pages riuscite. Nessun nuovo avviso di lint sui file controllati. Chromium con WebGL software a 390×844 e 1280×800. Verificata anche la prova isolata del turno verso una macchina ruotata a 1366×768. Nessuna misura su telefono fisico.
+- **Prossima tappa** · Verificare le esecuzioni sul commit effettivo prima di dichiarare la pubblicazione. G2.7 riguarda le differenze fra i livelli di stanze e attrezzature. Continuare sulla grafica finché Luca non riapre il lavoro sul gameplay.
+
 ## 2026-12-30 — G2.5 · Persone e strumenti
 
 **Base verificata** · [d3c4e60](https://github.com/lallievi-cell/aurelia/commit/d3c4e609c0bed6370f32d4b176d0fd2f328e034e) su main. La cronologia sotto conserva lo stato osservato alle consegne precedenti.

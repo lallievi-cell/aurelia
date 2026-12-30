@@ -662,6 +662,11 @@ async function run(profile){
       walking.jobs=[{...offer,id:"fixture-running-manual-layout",tier:"pilota",intro:false,batches:5,status:"active",done:0,roomId:pilot.id,prefer:pilot.id,progress:0,due:walking.week+50,scrap:0,lateHit:false,penalScrap:false,step:"reazione",materialsReserved:true}];
       walking.staffMotion[worker.id]={cell:{c:hq.c,r:hq.r},target:null,state:"idle",remaining:[],traversed:[{c:hq.c,r:hq.r}]};
       await page.evaluate(({key,value})=>localStorage.setItem(key,JSON.stringify(value)),{key:saveKey,value:walking});
+      // Only this synthetic last trip uses a controlled browser clock. A slow
+      // software GPU must not consume several production weeks during one walk.
+      const {load}=await import("./aurelia-test-loader.mjs");
+      const weekMs=load("src/tycoon/balance.ts").BALANCE.session.weekMs;
+      await page.clock.install();
       await page.reload({waitUntil:"domcontentloaded"});await checkScene(page);
       await page.waitForFunction(id=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.staffAgents||"[]").some(a=>a.id===id&&a.pose==="walking"),worker.id,{timeout:30000});
       // The final approach can begin and end between Playwright round trips.
@@ -680,17 +685,23 @@ async function run(profile){
         observer.observe(canvas,{attributes:true,attributeFilter:["data-staff-agents"]});
         return state;
       },worker.id);
-      await page.getByRole("button",{name:"Fai scorrere le settimane",exact:true}).click();
-      // Playback caps elapsed time per frame. Software rendering can take
-      // over a minute to draw the walk from HQ even after the job starts.
-      const approach=await page.waitForFunction(state=>state.agent,sample,{timeout:120000});
-      result.runningInteriorRoute=await approach.jsonValue();
-      await approach.dispose();
+      await page.getByRole("button",{name:"Fai scorrere le settimane",exact:true}).click({timeout:60000});
+      // Let the first weekly timer fire, then advance real RAF callbacks in
+      // bounded steps. Stay inside that shift, including at desktop resolution.
+      await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now())+weekMs+50));
+      for(let elapsed=0;elapsed<weekMs-200;elapsed+=200){
+        await page.clock.fastForward(200);
+        result.runningInteriorRoute=await sample.evaluate(state=>state.agent);
+        if(result.runningInteriorRoute)break;
+      }
       await sample.dispose();
+      assert.equal((await read(page)).week,walking.week+1,"the reserved shift must still be the first");
+      assert.ok(result.runningInteriorRoute,"no non-trivial station approach during the reserved shift");
       assert.equal(result.runningInteriorRoute.roomId,pilot.id);
       const waypoints=result.runningInteriorRoute.localWalk.route;
       assert.ok(waypoints.every((p,i)=>!i||Math.abs(p.x-waypoints[i-1].x)<1e-6||Math.abs(p.z-waypoints[i-1].z)<1e-6||waypoints.length===2),"path turns remain orthogonal");
       if(await page.getByRole("button",{name:"Metti in pausa",exact:true}).count())await page.getByRole("button",{name:"Metti in pausa",exact:true}).click();
+      await page.clock.resume();
       result.steps.push("manual-room-running-station-approach");
       await snap("manual-room-running-staff");
       assert.deepEqual(errors,[],"uncaught expanded browser errors");
