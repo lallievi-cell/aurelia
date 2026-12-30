@@ -4,7 +4,7 @@
 
 **Decisione di Luca.** Riprendere la Cella frigo dopo WG9. Subito dopo la cella viene la revisione del personale **B1-P**, prima di Quarantena e Spedizioni. Dopo la prima revisione, Luca ha approvato **B1-P2** per distinguere meglio i dipendenti a colpo d’occhio, prima di B2. La revisione **B1-P3** approfondisce espressività e contatto delle mani. Le due foto del 29 dicembre restano il riferimento per i difetti da correggere. Per il lavoro sugli esterni vedere anche la [roadmap del mondo](ROADMAP_MONDO.md). Le attività [UI](ROADMAP_INTERFACCIA.md) e i test su telefono rimangono tracciati separatamente. Per versione giocabile, prove e prossimo intervento consultare lo [stato di sviluppo](DEVELOPMENT_STATUS.md).
 
-**Avanzamento B13 · 30 dicembre 2026.** Il catalogo conta 99 tipi di attrezzatura e 54 decorazioni con componenti Blender. Dopo la revisione delle sei stanze iniziali e dei loro 31 strumenti, il personale ora sceglie dove aspettare, interagisce con gli altri e raggiunge i comandi dei primi tre arredi. [Prove B13](#b13--comportamento-del-personale-e-contatti-con-gli-arredi) · [Confronti B12](#b12--seconda-revisione-delle-sei-stanze-iniziali) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
+**Avanzamento B13.2 · 30 dicembre 2026.** Il catalogo conta 99 tipi di attrezzatura e 54 decorazioni con componenti Blender. Sei strumenti e arredi hanno contatti specifici per le mani. La mappa mostra il cambio degli interlocutori, le attese di reparto e il corriere in Magazzino. [Prove B13.2](#b132--colleghi-attese-e-comandi-di-reparto) · [Prove B13](#b13--comportamento-del-personale-e-contatti-con-gli-arredi) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
 
 **Verifica a ogni tappa.** Oltre ai modelli, rivedere la stanza vuota e arredata. Confrontare mappa, negozio, collocamento, scheda dello strumento installato a ogni livello, ricerca, nodo e scheda dell’albero con i singoli sblocchi. Verificare anche la variante selezionata e i cambi di livello senza chiudere la scheda. Per il QC confrontare i sette PNG del negozio con i modelli correnti e rigenerarli con `scripts/qc-catalog.mjs` quando cambia la resa.
 
@@ -1329,3 +1329,32 @@ node scripts/b13-campus.mjs test-results/b13-campus
 ```
 
 **Prossimi interventi.** In B13.2 estendere i contatti a reattore, HPLC e banco di accettazione. Far variare il partner nei gruppi di tre o più persone e collegare le reazioni alle attese vere del reparto. Verificare anche la resa da lontano e con più operatori su una macchina. B14 resta dedicata alla revisione globale del campus e alle prestazioni su telefono fisico, con verifica delle ombre, delle viste lontane e della densità di personaggi.
+
+## B13.2 · Colleghi, attese e comandi di reparto
+
+**Obiettivo del 30 dicembre.** Dalla mappa deve essere più facile capire chi sta aspettando un lavoro, chi ha bisogno di aiuto e chi è già alla macchina. Il giocatore può intervenire assegnando un collega, risolvendo il blocco o liberando un accesso. Restano invariati incarichi, capacità, costi e salvataggi.
+
+- Far cambiare compagno nei gruppi di almeno tre persone, solo dopo il ritorno dai rispettivi giri. Rispettare ostacoli, postazioni occupate, interruzioni e modalità con movimento ridotto.
+- Collegare le reazioni al motivo effettivo dell’attesa. Distinguere il personale libero da chi aspetta un ordine o un controllo e da chi è bloccato. Tenere libera la mano durante la camminata e disattivare la reazione quando il lavoro riprende.
+- Misurare i gesti su reattore del locale pilota, HPLC e banco di accettazione. Verificare appoggi, sguardo, rotazioni e interruzioni, sia nel modello principale che in quello di riserva. Nessuna produzione aggiuntiva durante l’osservazione.
+
+[Il personale in mappa](art/b13-2/campus.webp) · [Primi piani](art/b13-2/gestures.webp) · [Viste verticali](art/b13-2/mobile.webp)
+
+| Verifica | Comportamento osservato |
+| --- | --- |
+| Direzione, tre persone libere | In 96 secondi simulati si formano tutte le tre coppie. La persona che rimane libera svolge un giro individuale. I due interlocutori si alternano nel parlare e ascoltare. |
+| Pilota, commessa da due lotti | Sara mantiene le mani al reattore e si volta verso Davide. L’assistente risponde con un cenno dopo l’arrivo di entrambi. |
+| Passaggio al controllo qualità | Marco raggiunge l’HPLC. Sara guarda il polso e Davide si volta verso di lei. In assenza di una postazione utilizzabile Marco cerca aiuto. |
+| Magazzino | Alla prenotazione il banco resta libero. Durante lo scarico riuscito il corriere segue il pacco e il lettore. Se lo scarico fallisce il corriere non compare. |
+
+**Prova.** Usare lo stesso server Pages indicato per B13. Il campus Riviera Tre in `scripts/b13-life-fixture.mjs` parte con 32 punti di conoscenza aggiunti per sbloccare le tecnologie di prova. Il resto passa dagli ordini, dalle assunzioni e dalle consegne del gioco. Le catture della mappa mostrano le persone nella scena di test. Le riprese di studio servono a controllare mani, polsi e sguardo.
+
+```sh
+node --experimental-strip-types --test scripts/b13-*.test.mjs
+node scripts/b13-campus.mjs test-results/b13-campus --audit
+node scripts/b13-campus.mjs test-results/b13-life --life
+B132=1 node scripts/b13-contact-studio.mjs test-results/b13-contact-2
+node scripts/b13-wait-studio.mjs test-results/b13-wait
+```
+
+**B14 · Prossima verifica.** Confrontare lo stesso campus in tre inquadrature, dal singolo strumento all’intera mappa. Controllare leggibilità delle figure, pareti che nascondono gli operatori, ombre e costo di rendering con gruppi numerosi. Separare le misure di Chromium dalle prove su telefono fisico, includendo il passaggio da verticale a orizzontale, lo zoom durante gli spostamenti e la riduzione del movimento.

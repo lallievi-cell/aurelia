@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {Group,Vector3} from "three";
+import {Group,Raycaster,Vector3} from "three";
 import {StaffGlbLayer} from "../src/tycoon/art/staffGlb.ts";
 import {createStaffRig,poseStaffRig,poseSeatedStaff} from "../src/tycoon/art/staffRig.ts";
 import {loadAsset} from "./b10-staff-fixture.mjs";
@@ -98,5 +98,88 @@ test("B13 · pointing defaults to the free arm so the other hand keeps its load"
   layer.update([person],.04,false,1);
   assert.equal(layer.instances.get(role).carry,hand);
   for(const child of carried)assert.ok(child.scale.length()>0);
+ }
+});
+
+test("B13.2 · two wrist taps, then eyes up, with fixed arm lengths on both rigs",async t=>{
+ const layer=new StaffGlbLayer(new Group());
+ t.after(()=>layer.dispose());assert.ok(await layer.load());
+ const p=actor(),rig=p.rig;
+ const pose=phase=>{
+  poseStaffRig(rig,"waiting",.4,0,cue("wrist",1,phase));
+  layer.update([p],1/24,false,1);
+  const a=layer.instances.get(p.id);
+  a.root.updateMatrixWorld(true);
+  const at=name=>a.clone.worldToLocal(a.clone.getObjectByName(name).getWorldPosition(new Vector3()));
+  const fallback=rig.arms.map(arm=>rig.body.worldToLocal(arm.end.getWorldPosition(new Vector3())));
+  for(const [i,s] of ["R","L"].entries()){
+   const arm=rig.arms[i];
+   const segment=arm.end.getWorldPosition(new Vector3()).distanceTo(arm.joint.getWorldPosition(new Vector3()));
+   assert.ok(Math.abs(segment-arm.end.position.length())<1e-6);
+   // Measure inside the shoulder frame, removing the wearer's non-uniform torso scale.
+   const shoulder=a.skeleton.getBoneByName("UpperArm"+s).parent;
+   const local=name=>shoulder.worldToLocal(a.skeleton.getBoneByName(name+s).getWorldPosition(new Vector3()));
+   const length=local("Hand").distanceTo(local("Forearm"));
+   assert.ok(Math.abs(length-a.skeleton.getBoneByName("Hand"+s).position.length())<1e-6);
+  }
+  return {d:at("HandL").distanceTo(at("FingersR")),fallback:fallback[0].distanceTo(fallback[1]),pitch:a.skeleton.getBoneByName("Head").rotation.x};
+ };
+ const before=pose(.6),first=pose(2),away=pose(2.6),second=pose(2+2*Math.PI/5),after=pose(5.4);
+ for(const tap of [first,second]){
+  assert.ok(tap.d<.08&&tap.d+.02<away.d);
+  assert.ok(tap.fallback<.15&&tap.fallback<away.fallback);
+  assert.ok(tap.pitch>before.pitch+.21&&tap.pitch>after.pitch+.21);
+ }
+});
+
+test("B13.2 · asks for assistance with a scan and open palms, freezes and clears on departure",async t=>{
+ const layer=new StaffGlbLayer(new Group());
+ t.after(()=>layer.dispose());assert.ok(await layer.load());
+ for(const attire of ["campus","gmp"]){
+  const rig=createStaffRig("operator","visitor-"+attire,attire),group=new Group();
+  const p={role:"operator",id:"visitor-"+attire,group,rig};
+  group.rotation.y=.83;group.add(rig.root);
+  const sample=(phase,dt=1/24)=>{
+   poseStaffRig(rig,"blocked",.7,0,cue("seek",1,phase));
+   layer.update([p],dt,false,dt?1:0);
+   const a=layer.instances.get(p.id);a.root.updateMatrixWorld(true);
+   const at=name=>a.clone.worldToLocal(a.clone.getObjectByName(name).getWorldPosition(new Vector3()));
+   if(attire==="gmp"){
+    assert.equal(rig.root.getObjectByName("staff-watch-face"),undefined);
+    assert.equal(a.carry,null);
+    assert.equal(a.clone.getObjectByName("gesture-pencil"),undefined);
+   }
+   return {x:at("HandL").x-at("HandR").x,yaw:a.skeleton.getBoneByName("Head").rotation.y,
+    fallback:rig.head.rotation.y,hand:a.skeleton.getBoneByName("HandR").quaternion.clone()};
+  };
+  const first=sample(1.42),wide=sample(Math.PI);
+  assert.ok(wide.x>.58&&rig.root.userData.socialSpeech>0);
+  for(let i=0;i<6;i++)assert.deepEqual(sample(Math.PI,0).hand.toArray(),wide.hand.toArray());
+  const last=sample(4.65);
+  assert.ok(first.yaw-last.yaw>.75&&first.fallback-last.fallback>.75);
+  poseStaffRig(rig,"walking",.8,1);
+  assert.equal(rig.root.userData.gestureCue,null);
+  assert.equal(rig.root.userData.socialSpeech,0);
+ }
+});
+
+test("B13.2 · visitors are rendered but neither body nor role diamond intercepts selection",async t=>{
+ const stage=new Group(),layer=new StaffGlbLayer(stage);
+ t.after(()=>layer.dispose());assert.ok(await layer.load());
+ const make=id=>({id,group:new Group(),role:"operator",rig:createStaffRig("operator",id,"campus")});
+ const front=make("courier"),back=make("permanent");
+ back.group.position.z=-2;
+ const ray=new Raycaster(new Vector3(0,.64,3),new Vector3(0,0,-1));
+ for(const visitor of [false,true,false]){
+  front.rig.root.userData.visitor=visitor;
+  layer.update([front,back],1/24,false,1);
+  stage.updateMatrixWorld(true);
+  const a=layer.instances.get(front.id);
+  assert.equal(a.root.visible,true);
+  assert.equal(a.marker.visible,!visitor);
+  for(const y of [.64,a.marker.position.y]){
+   ray.ray.origin.y=y;
+   assert.equal(layer.pick(ray),visitor?back.id:front.id);
+  }
  }
 });

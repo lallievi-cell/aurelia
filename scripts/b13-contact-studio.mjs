@@ -5,7 +5,9 @@ import {resolve} from "node:path";
 
 // FRAMES=96 records four seconds per station at 24 fps. Set ITEM to isolate
 // a single station, or FALLBACK=1 to compare the procedural silhouettes.
-const out=process.argv[2]||"test-results/b13-contact";
+const extended=process.env.B132==="1";
+const out=process.argv[2]||(extended?"test-results/b132-contact":"test-results/b13-contact");
+const level=Number(process.env.LEVEL??2);
 const frames=Number(process.env.FRAMES??0);
 const model=await readFile("public/models/staff_character.glb");
 const entry=resolve("scripts/b13-contact-virtual.mjs");
@@ -37,11 +39,13 @@ layer.load().then(ok=>{
    if(previous)previous.dispose();
    person?.group.removeFromParent();
    const desk=id==="scrivania",hood=id==="cappa";
-   const role=desk?"commercial":hood?"operator":"qa",key=desk?"p2":hood?"p4":"p0";
-   const group=new T.Group(),rig=createStaffRig(role,key,desk?"campus":"lab");
+   const pilot=id==="reattore",analysis=id==="hplc",receiving=id==="accettazione";
+   const role=desk?"commercial":hood||pilot||receiving?"operator":"qa";
+   const key=desk?"p2":hood?"p4":pilot?"b10-op":analysis?"p8":receiving?"b10-extra":"p0";
+   const group=new T.Group(),rig=createStaffRig(role,key,desk||receiving?"campus":"lab");
    person={id:key,role,group,rig};
    group.add(rig.root);if(fallback)scene.add(group);
-   const asset=batchEquipment(desk?createProductionAsset(id):createStarterAsset(id,2)).asset;
+   const asset=batchEquipment(desk||receiving?createProductionAsset(id):createStarterAsset(id,${level})).asset;
    previous=asset;
    const machine=asset.root;
    machine.scale.setScalar(.82);
@@ -50,9 +54,10 @@ layer.load().then(ok=>{
    light.setRegion({minX:-2,maxX:2,minZ:-2,maxZ:2});
    shadows.update([{x:0,z:0,y:.009,width:1.85,depth:1.29},{x:home.x,z:home.z-.11,y:.012,width:.58,depth:.39}]);
    window.draw=(t,view)=>{
-     const yaw=desk?1.14:.96;
-     const a=yaw+view*.46;
-     const h=hood?.77:.6,span=hood?2.16:1.86;
+     const yaw=desk?1.14:pilot?.46:analysis?.7:receiving?.53:.96;
+     const a=yaw+view*(pilot||analysis||receiving?1.06:.46);
+     const h=hood?.77:pilot?.72:analysis?.68:.6;
+     const span=hood?2.16:pilot?2.09:analysis?2.04:1.86;
      Object.assign(camera,{left:-span*540/812,right:span*540/812,top:span/2,bottom:-span/2});
      camera.position.set(10*Math.sin(a),h+(hood?3.8:5.7),10*Math.cos(a));
      camera.lookAt(0,h,desk?0:.1);camera.updateProjectionMatrix();
@@ -84,7 +89,7 @@ try{
   await page.goto("http://studio.test/");
   await page.waitForFunction(()=>window.station!=null).catch(err=>{throw new Error(JSON.stringify(errors)+" "+err)});
   let index=0;
-  for(const id of ["scrivania","bilancia","cappa"]){
+  for(const id of extended?["reattore","hplc","accettazione"]:["scrivania","bilancia","cappa"]){
     if(process.env.ITEM&&process.env.ITEM!==id)continue;
     await page.evaluate(id=>window.station(id),id);
     for(let i=0;i<(frames||3);i++){

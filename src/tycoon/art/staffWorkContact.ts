@@ -8,6 +8,9 @@ const stations={
   scrivania:{x:.026,z:.94,workZ:.331},
   bilancia:{x:-.118,z:.89,workZ:.755},
   cappa:{x:0,z:.99,workZ:.816},
+  reattore:{x:.18,z:.91,workZ:.729},
+  hplc:{x:.02,z:.927,workZ:.726},
+  accettazione:{x:.092,z:.943,workZ:.725},
 };
 type Kind=keyof typeof stations;
 type Contact={
@@ -57,6 +60,37 @@ function sample(rig:StaffRig,id:Kind,machine:T.Object3D,t:number,weight:number){
     target(c.left,-.298,.768,.421);
     target(c.right,.156+.022*breath,.812+.022*press,.445-.031*press);
     c.lean=.228+.026*press;c.pitch=.56+.07*breath;c.yaw=.23-.52*press;c.lift=0;
+  }else if(id==="reattore"){
+    // The top of the pilot drum rises with the level. Follow its short
+    // vertical stripe, never the rotating cap, while tapping the live panel.
+    const top=machine.getObjectByName("starter-impeller")?.position.y??1.64;
+    const rise=T.MathUtils.clamp((top-1.64)/.11,0,2);
+    const follow=.5+.5*Math.sin(phase*2.7);
+    const tap=T.MathUtils.smoothstep(Math.sin(phase*5.4),-.34,.89);
+    target(c.left,-.125,.985+.021*rise+.078*follow,.345+.025*rise);
+    target(c.right,.452+.042*breath,.926-.025*tap,.46-.044*tap);
+    c.lean=.267+.012*breath;c.pitch=.39-.18*follow-.038*rise;
+    c.yaw=.75*follow-.35;c.lift=.18+.115*follow+.075*rise;
+  }else if(id==="hplc"){
+    // The hand rests on the pull itself, so it stops exactly where the
+    // tray stops. The other hand moves along the centre display.
+    const travel=machine.getObjectByName("starter-sampler")?.position.z??0;
+    const open=travel/.144;
+    const key=T.MathUtils.smoothstep(Math.sin(phase*3.1),-.8,.75);
+    target(c.left,-.311-.043*key,.97+.042*key,.375+.013*breath);
+    target(c.right,.368,1.076,.348+travel);
+    c.lean=.303-.098*open;c.pitch=.343-.164*open;
+    c.yaw=.35-.82*open;c.lift=.34-.16*open;
+  }else if(id==="accettazione"){
+    // Stay on the near corner of the parcel, below the reader's full
+    // stroke. The eyes follow its light, then return to the keypad.
+    const scan=((machine.getObjectByName("receiving-reader")?.position.z??-.131)+.131)/.49;
+    const key=T.MathUtils.smoothstep(Math.sin(phase*3.9),-.58,.66);
+    const tap=.5+.5*Math.cos(phase*7.8);
+    target(c.left,-.197,.969+.014*breath,.416);
+    target(c.right,.312+.097*key,.879+.035*tap,.308+.024*tap);
+    c.lean=.326-.022*scan;c.pitch=.51-.33*scan;
+    c.yaw=.95*scan-.424;c.lift=.067;
   }else{
     const y=1.239+(machine.getObjectByName("starter-sash")?.position.y??0);
     const raised=T.MathUtils.smoothstep(y,.98,1.239);
@@ -68,8 +102,11 @@ function sample(rig:StaffRig,id:Kind,machine:T.Object3D,t:number,weight:number){
 }
 
 function grip(frame:T.Object3D,a:T.Object3D,b:T.Object3D,h:T.Object3D,finger:T.Vector3|null,side:number,c:Contact){
-  const pitch=c.id==="cappa"?.14+.94*c.lift:c.id==="bilancia"?-.18:-.37;
-  axis.set(-side*(c.id==="scrivania"?.42:.1),pitch,1).normalize();
+  const pitch=c.id==="cappa"?.14+.94*c.lift:c.id==="bilancia"?-.18:
+    c.id==="reattore"?(side>0?.585:.12):c.id==="hplc"?(side>0?.19:.45):
+    c.id==="accettazione"?(side>0?.19:-.46):-.37;
+  const outward=c.id==="reattore"||c.id==="hplc"||c.id==="accettazione";
+  axis.set(side*(outward?.23:c.id==="scrivania"?-.42:-.1),pitch,1).normalize();
   aim.copy(side>0?c.left:c.right).divide(frame.scale)
     .addScaledVector(axis,-(finger?.length()??.048)).applyMatrix4(frame.matrixWorld);
   if(c.id==="scrivania")pole.set(side,-.061,.012);
@@ -114,8 +151,10 @@ function procedural(rig:StaffRig,c:Contact){
 }
 
 /** Apply only after the presentation layer has verified occupancy and activity.
- * Refuse a blocked working face rather than moving through a wall or bench. */
-export function poseWorkContact(rig:StaffRig,group:T.Group,currentPos:T.Vector3,machine:T.Object3D,id:string,time:number,reduced:boolean,strength=1){
+ * Refuse a blocked working face rather than moving through a wall or bench.
+ * A signed cue (+ toward the worker’s left) turns the head to acknowledge
+ * a teammate, keeping the hands locked to their existing contact targets. */
+export function poseWorkContact(rig:StaffRig,group:T.Group,currentPos:T.Vector3,machine:T.Object3D,id:string,time:number,reduced:boolean,strength=1,cue=0){
   if(!supported(id)||!(strength>0))return false;
   const {x,z,workZ}=stations[id];
   machine.localToWorld(point.set(x,0,z));
@@ -128,8 +167,14 @@ export function poseWorkContact(rig:StaffRig,group:T.Group,currentPos:T.Vector3,
   group.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*weight;
   poseStaffRig(rig,"working",t,0);
   const c=sample(rig,id,machine,t,weight);
+  if(cue&&!reduced){
+    const side=T.MathUtils.clamp(cue,-1,1);
+    const glance=Math.abs(side);
+    c.yaw=c.yaw*(1-glance)+.86*side;
+    c.pitch=c.pitch*(1-glance)+glance*(.09+.13*Math.sin(8*t));
+  }
   const data=rig.root.userData;
-  data.workMotion=staffWorkMotion("working",id);
+  data.workMotion=id==="accettazione"?"console":staffWorkMotion("working",id);
   data.workContact=c;
   if(id==="scrivania"){
     data.seatBlend=weight;data.seatedActivity="study";

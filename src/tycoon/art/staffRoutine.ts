@@ -1,4 +1,5 @@
 import type {Staff,RoomType} from "../model";
+import type {StaffPresentation} from "../engine/staffPresentation";
 import type {AmbientActivity,IdleActivity} from "./staffIdleActivities.ts";
 import {idleSegmentClear,idleRouteLength,planIdleRoute,sampleIdleRoute,type IdleRoute} from "./staffIdleRoutes.ts";
 import {isStaffStanceClear,type BoundsXZ,type PointXZ} from "./staffStance.ts";
@@ -151,3 +152,16 @@ export function workCue(clock:number,seed:number,lead:boolean,partner:boolean,cl
   const activity=partner?(lead?"point":"nod"):clean?"nod":"jot";
   return {activity,strength:Math.sin(Math.PI*u)**2,phase:clock*5};
 }
+
+/** A short, one-off reaction before resuming the normal routine. A blocked
+ * route can persist, so repeat the call occasionally, never every frame. */
+export function waitCue(reason:StaffPresentation["waitingFor"],age:number,seed:number,clean:boolean,responding=false){
+  if(!reason||age<0)return null;
+  const blocked=reason==="help"||reason==="access";
+  const elapsed=blocked?age%(10+seed*6):age;
+  const u=(elapsed-.18-seed*.52)/1.92;
+  if(u<=0||u>=1)return null;
+  const activity=blocked||clean||responding||reason==="decision"?"seek":"wrist";
+  return {activity,phase:u*Math.PI*2,strength:smooth(Math.min(u,1-u)*4)} as const;
+}
+export const WAIT_INTRO=2.7;

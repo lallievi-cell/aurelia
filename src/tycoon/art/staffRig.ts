@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { gestureCue,poseGesture } from "./staffGestures.ts";
+import { gestureCue,poseGesture,callForHelp } from "./staffGestures.ts";
 import type { IdleGesture } from "./staffIdle";
 import type { AmbientActivity } from "./staffIdleActivities";
 import type { SocialGesture } from "./staffSocial";
@@ -328,7 +328,11 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
  const interacting=(idle&&!resting)||!!cue;
  rig.root.userData.socialGesture=interacting?ambient?.social?.kind??null:null;
  rig.root.userData.socialPartner=interacting?ambient?.social?.partnerId??null:null;
- rig.root.userData.socialSpeech=interacting&&ambient?.social?.kind==="speak"?Math.min(1,ambient.social.strength*(.35+.65*Math.abs(Math.sin(ambient.social.phase*1.7)))):0;
+ if(cue?.activity==="seek")data.socialSpeech=callForHelp(cue.phase)*cue.strength;
+ else if(interacting&&ambient?.social?.kind==="speak"){
+  const {strength,phase}=ambient.social;
+  data.socialSpeech=Math.min(1,strength*(.35+.65*Math.abs(Math.sin(phase*1.7))));
+ }else data.socialSpeech=0;
  rig.root.userData.reaction=null;
 }
 
@@ -399,7 +403,9 @@ export function applyStaffExpression(rig:StaffRig,expression:Expression,time:num
  for(const eye of rig.face.eyes)eye.scale.y=.016*sample.eye;
  for(let i=0;i<rig.face.brows.length;i++){
   const sign=i===0?-1:1,brow=rig.face.brows[i]!;
-  brow.rotation.z=-sign*(.12+sample.brow);
+  const cue=rig.root.userData.gestureCue;
+  const browTilt=cue?.activity==="seek"?-.21*cue.strength:cue?.activity==="wrist"?.115*cue.strength:0;
+  brow.rotation.z=-sign*(.12+sample.brow+(reduced?0:browTilt));
  }
  for(let i=0;i<rig.face.mouth.length;i++){
   const sign=i===0?-1:1,mouth=rig.face.mouth[i]!;

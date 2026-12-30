@@ -1,3 +1,14 @@
+## 2026-12-30 — B13.2 · Interazioni in gruppo, segnali d’attesa e comandi di reparto
+
+Base [9855504](https://github.com/lallievi-cell/aurelia/commit/98555041ca9ad5914ac2ce3ee9fcdef10d31946b) su main. La [PR #292](https://github.com/lallievi-cell/aurelia/pull/292) ha integrato B13 dopo i quattro controlli positivi, compreso [Engine](https://github.com/lallievi-cell/aurelia/actions/runs/52728838691). Ultima pubblicazione confermata alla stesura [B12](https://github.com/lallievi-cell/aurelia/actions/runs/52726323937). Controllare [Pages B13](https://github.com/lallievi-cell/aurelia/actions/runs/52731028031) e la PR B13.2 prima di dichiarare la versione online.
+
+[Campus](art/b13-2/campus.webp) · [Primi piani](art/b13-2/gestures.webp) · [Schermo verticale](art/b13-2/mobile.webp) · [Roadmap e prove](ROADMAP_GRAFICA.md#b132--colleghi-attese-e-comandi-di-reparto)
+
+- **Interazioni.** Il gruppo di tre in Direzione alterna le tre coppie. Chi aspetta il controllo qualità può guardare il polso, ricevere un gesto di risposta o chiedere aiuto quando manca una postazione. Un ordine interrompe le attività locali. Nessun nuovo obbligo per il giocatore.
+- **Strumenti.** Reattore pilota, HPLC e banco di accettazione portano a sei gli arredi con contatti specifici. Le mani restano sui comandi quando l’operatore guarda il collega. Il corriere compare solo allo scarico riuscito, fuori dall’organico. Nessuna modifica alle risorse o al formato dei salvataggi.
+- **Prove.** Superati 791 test locali, TypeScript, build di sviluppo, produzione e Pages. Verificati 136 ingombri. Nessun errore ESLint sui file modificati e quattro avvisi preesistenti in threeCampus. Playwright sulla build Pages a 1280 × 800 e 390 × 844 con camera ruotata, attese, passaggio di commessa, consegna prenotata, riuscita e fallita e movimento ridotto.
+- **Limiti e prossimo intervento.** Lo schermo mobile è emulato. La build Pages continua a segnalare la dimensione del pacchetto principale. B14 dovrà misurare fluidità, memoria, leggibilità delle figure e coperture delle pareti nella stessa partita, a diverse distanze, prima di scegliere gli interventi di dettaglio.
+
 ## 2026-12-30 — B13 · Il personale sceglie dove andare e come interagire
 
 Base [acf16e4](https://github.com/lallievi-cell/aurelia/commit/acf16e4c32cd0c2eb6da611ed187852fa726ee0f) su main. La [PR #291](https://github.com/lallievi-cell/aurelia/pull/291) ha integrato B12 dopo i tre controlli, compreso [Engine](https://github.com/lallievi-cell/aurelia/actions/runs/52724233032). Ultima pubblicazione verificata alla stesura [B11](https://github.com/lallievi-cell/aurelia/actions/runs/52722199185). Verificare [Pages B12](https://github.com/lallievi-cell/aurelia/actions/runs/52726323937) e la PR B13 prima di indicare la versione online.
