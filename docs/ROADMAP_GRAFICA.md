@@ -4,7 +4,7 @@
 
 **Decisione di Luca.** Riprendere la Cella frigo dopo WG9. Subito dopo la cella viene la revisione del personale **B1-P**, prima di Quarantena e Spedizioni. Dopo la prima revisione, Luca ha approvato **B1-P2** per distinguere meglio i dipendenti a colpo d’occhio, prima di B2. La revisione **B1-P3** approfondisce espressività e contatto delle mani. Le due foto del 29 dicembre restano il riferimento per i difetti da correggere. Per il lavoro sugli esterni vedere anche la [roadmap del mondo](ROADMAP_MONDO.md). Le attività [UI](ROADMAP_INTERFACCIA.md) e i test su telefono rimangono tracciati separatamente. Per versione giocabile, prove e prossimo intervento consultare lo [stato di sviluppo](DEVELOPMENT_STATUS.md).
 
-**Avanzamento B9 · 30 dicembre 2026.** Mensa, Aula di formazione e Sala relax portano il totale a **93 attrezzature su 99** con parti Blender. Restano sei strumenti in B10 e 19 decorazioni a parete in B11. [Confronti B9](#b9--mensa-aula-di-formazione-e-sala-relax) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
+**Avanzamento B10 · 30 dicembre 2026.** Tutti i **99 tipi di attrezzatura** hanno ora componenti Blender. B10 chiude il primo passaggio sugli strumenti. Restano 19 decorazioni a parete in B11, la seconda revisione delle prime stanze e le verifiche di insieme. [Confronti B10](#b10--caffetteria-centro-benessere-e-sala-giochi) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
 
 **Verifica a ogni tappa.** Oltre ai modelli, rivedere la stanza vuota e arredata. Confrontare mappa, negozio, collocamento, scheda dello strumento installato a ogni livello, ricerca, nodo e scheda dell’albero con i singoli sblocchi. Verificare anche la variante selezionata e i cambi di livello senza chiudere la scheda. Per il QC confrontare i sette PNG del negozio con i modelli correnti e rigenerarli con `scripts/qc-catalog.mjs` quando cambia la resa.
 
@@ -1172,3 +1172,48 @@ node scripts/b7-tree.mjs test-results/b9-catalog test-results/b9-tree --social
 ```
 
 **Prossimo passaggio.** B10 completa le 99 attrezzature con Macchina espresso e Banco servizio rapido in Caffetteria, Postazione recupero e Console appuntamenti nel Centro benessere, Tavolo da gioco e Cabinato cooperativo in Sala giochi. Verificare anche la variante vuota delle stanze, la coppia di giocatori, i comandi e tutte le anteprime. Seguono le 19 decorazioni a parete di B11.
+
+## B10 · Caffetteria, Centro benessere e Sala giochi
+
+**Ambito e criteri.** Completare i sei arredi esistenti, con le tre sale vuote e arredate. Legare servizio rapido, recupero e gioco di coppia alle attività reali. Confrontare modelli, catalogo, schede e tecnologie. Verificare che gli arredi ruotati rispettino sedute, comandi e passaggi, con fermo, pausa, rientro e movimento ridotto. Conservare requisiti, costi, durata e benefici delle attività, ingombri, identificativi e salvataggi.
+
+[Locali vuoti](art/b10/empty.webp) · [Arredati](art/b10/furnished.webp) · [Sei arredi](art/b10/working.webp) · [Mappa mobile](art/b10/mobile.webp) · [Tecnologie e schede](art/b10/technology.webp) · [Pose](art/b10/poses.webp)
+
+Nei confronti di studio la prima riga mostra B9 e la seconda B10. Da sinistra si vedono la Caffetteria, il Centro benessere e la Sala giochi.
+
+| Stanza | Ambiente e arredi | Interazione in partita |
+| --- | --- | --- |
+| Caffetteria | Smalto ciliegia, ottone, tazzine in rilievo, macchina espresso e banco con vassoio scorrevole | Il barista usa la macchina durante una pausa breve. Il cliente beve in piedi al banco e lascia la tazzina quando riparte. |
+| Centro benessere | Legno chiaro, giada, fiori di loto, seduta imbottita e console appuntamenti | La prenotazione mostra l’ospite in arrivo. La seduta e la console si attivano quando entra. Il busto si appoggia allo schienale, le mani si rilassano e i piedi restano a terra. |
+| Sala giochi | Vetrate con controller, percorso a pixel, tavolo con pedine e cabinato a due posti | Le due coppie possono usare le postazioni contemporaneamente. I giocatori spostano le pedine a turno oppure usano leve e pulsanti per passarsi un pacco sullo schermo. |
+
+**Modelli e movimenti.** Il tavolo e il cabinato condividono l’orologio di gioco con le mani. Il secondo giocatore usa riferimenti locali speculari sul tavolo e comandi indipendenti al cabinato. Le braccia conservano la lunghezza di B8. Il busto si inclina e la presa compensa le diverse corporature. La pausa congela la scena. Con movimento ridotto gli arredi in funzione e le prese usano lo stesso istante fisso. Un rapporto scaduto, una coppia incompleta o l’interruzione del servizio non devono tenere in funzione gli strumenti. Il calcolo del passaggio sul fronte della macchina espresso distingue lo zoccolo a pavimento dal corpo del mobile. I dati di collocamento rimangono invariati.
+
+**Anteprime e verifiche.** Le tre sale e i sei arredi usano gli stessi modelli nel campus e nel catalogo. Rigenerate 292 immagini. Le sei miniature installate corrispondono ai PNG del catalogo. Confrontati anche Pause brevi, Recupero programmato e Socialità nell’albero a 390 × 844, comprese le schede e tutti i nove sblocchi di stanze e attrezzature. I sei strumenti hanno un solo livello.
+
+- Verificati 136 ingombri, 72 spostamenti, 25 percorsi di avvicinamento e 36 combinazioni di pareti, livelli e orientamenti. Il controllo della presa usa sei personaggi su 97 fotogrammi per gesto, con 12 fotogrammi iniziali di transizione.
+- In Chromium, sette persone in quattro disposizioni. Provati i rientri delle due coppie, dell’ospite del Centro benessere e del cliente, oltre alla presenza del barista. Nei fotogrammi a regime lo scarto massimo fra le dita e i riferimenti locali era 0,00831 sulla leva, 0,00716 sul pulsante e 0,00383 sulla pedina. In una disposizione manuale con il fronte contro il muro il barista conserva una posizione laterale sicura.
+
+| Inquadratura di studio | Chiamate di disegno B9 → B10 | Triangoli B9 → B10 |
+| --- | ---: | ---: |
+| Tre sale arredate | 267 → 120 | 46.916 → 94.796 |
+| Sei arredi in attività | 196 → 76 | 36.950 → 65.200 |
+
+L’accorpamento delle geometrie riduce le chiamate di disegno. Il dettaglio aggiunto aumenta i triangoli. Restano da misurare memoria e tempi dei fotogrammi su telefono fisico, soprattutto a campus pieno.
+
+Per ripetere la prova usare Blender 4.3.2 e Node 24. Avviare l’anteprima Pages prima degli ultimi tre comandi con `AURELIA_TEST_URL` e `PAGES_DIST` riferiti alla stessa build.
+
+```sh
+for source in coffee recovery arcade break_windows
+do
+  blender -b --factory-startup -t 2 --python-exit-code 1 --python "tools/blender/$source.py"
+done
+node --experimental-strip-types --test scripts/b5-walls.test.mjs scripts/b9-seating.test.mjs scripts/b10-*.test.mjs
+node --experimental-strip-types scripts/aurelia-equipment-footprints.mjs
+node scripts/b5-studio.mjs test-results/b10 --breaks
+node --experimental-strip-types scripts/b10-browser.mjs
+node scripts/b6-catalog.mjs test-results/b10-catalog
+node scripts/b7-tree.mjs test-results/b10-catalog test-results/b10-tree --breaks
+```
+
+**Prossimo passaggio.** B11 completa le 19 decorazioni a parete rimanenti. Ricontrollare tutte le 54 decorazioni con le pareti abbassate, porte, finestre, quattro rotazioni e anteprime. Conservare il caso B9 dei muri vicini che nascondono alcune postazioni. B12 riprende le prime stanze.

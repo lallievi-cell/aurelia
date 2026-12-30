@@ -1,4 +1,4 @@
-import { roomActivity, showLesson, validVisitSeat, type Activity } from "@/tycoon/engine/activity";
+import { roomActivity, showLesson, presentVisit, type Activity } from "@/tycoon/engine/activity";
 import type { LoungeVisit } from "@/tycoon/engine/staffNeeds";
 import { staffTaskPlan, type StaffTask } from "@/tycoon/engine/staffTasks";
 import { campusNavigation, type Cell } from "@/tycoon/engine/navigation";
@@ -52,7 +52,7 @@ export function staffPresentation(g:Game):StaffPresentation[]{
     if(visit&&Number.isInteger(visit.arrivalStep)&&path.length>visit.arrivalStep&&visit.arrivalStep>0){
       const at=path[visit.arrivalStep]!;
       const destination=g.rooms.find(r=>r.id===visit.roomId);
-      if(destination&&g.tiles[at.r]?.[at.c]?.roomId===visit.roomId&&validVisitSeat(destination,visit))row.loungeVisit={...visit};
+      if(destination&&g.tiles[at.r]?.[at.c]?.roomId===visit.roomId&&presentVisit(g,destination,s.id,visit))row.loungeVisit={...visit};
     }
     if(m?.state==="blocked"||t?.intent==="blocked"){row.pose="blocked";return row;}
     if(m?.state==="walking"){row.pose="walking";return row;}
@@ -98,7 +98,7 @@ export function staffPresentation(g:Game):StaffPresentation[]{
       return row;
     }
     if(room?.type==="cafe"){
-      const busy=Object.values(g.productionReport?.staffLoungeVisits??{}).some(v=>v.roomId===room.id);
+      const busy=roomActivity(g,room)?.crewWorking;
       const station=room.slots.findIndex(slot=>slot.item?.defId==="espresso");
       if(busy&&station>=0&&gearOn(g,room.id,station)){row.pose="working";row.stationIndex=station;}
       return row;

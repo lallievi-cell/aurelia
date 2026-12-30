@@ -1,12 +1,15 @@
 import * as T from "three";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";
+import {arcadePress,arcadeSteer,boardMove} from "./arcadeMotion.ts";
+import type {CounterKind} from "./staffRig.ts";
+import {WELFARE_ASSET_SCALE} from "./staffSeat.ts";
 import type {SeatKind} from "./staffSeat.ts";
 
 type Item="cup"|"snack"|"book"|"pencil";
-type State={seatKind?:SeatKind;seatBlend?:number;seatLift?:number;seatTime?:number;seatedActivity?:string};
+type State={counterKind?:CounterKind;counterBlend?:number;player?:number;seatKind?:SeatKind;seatBlend?:number;seatLift?:number;seatTime?:number;seatedActivity?:string};
 const V=T.Vector3,Q=T.Quaternion;
-export const seatedWithFreeHands=(s:State)=>!!s.seatKind&&s.seatKind!=="tavolo-gioco"&&(s.seatBlend??0)>.25;
+export const needsFreeHands=(s:State)=>s.counterKind?(s.counterBlend??0)>.25:!!s.seatKind&&(s.seatBlend??0)>.25;
 
 // A single vertex-coloured draw per visible prop. The layer owns the geometry,
 // so changing seats or leaving the campus does not strand any GPU resources.
@@ -77,7 +80,7 @@ export class SeatItems{
 // Solve in the parent of the upper arm or thigh so nonuniform jacket and
 // body scales are removed before using segment lengths. Bend toward the pole.
 const base=new V(),offset=new V(),axis=new V(),side=new V(),joint=new V(),tmp=new V();
-const delta=new Q(),counter=new Q(),rotation=new Q(),inverse=new T.Matrix4();
+const delta=new Q(),blendQ=new Q(),rotation=new Q(),inverse=new T.Matrix4();
 function bend(a:T.Bone,b:T.Bone,c:T.Bone,goal:T.Vector3,pole:T.Vector3,weight:number){
  const l=b.position.length(),m=c.position.length();
  inverse.copy(a.parent!.matrixWorld).invert();
@@ -93,12 +96,12 @@ function bend(a:T.Bone,b:T.Bone,c:T.Bone,goal:T.Vector3,pole:T.Vector3,weight:nu
  rotation.copy(a.quaternion).multiply(b.quaternion).multiply(c.quaternion);
  tmp.copy(b.position).applyQuaternion(a.quaternion).normalize();
  delta.setFromUnitVectors(tmp,offset.copy(joint).normalize());
- counter.identity().slerp(delta,weight);
- a.quaternion.premultiply(counter);
+ blendQ.identity().slerp(delta,weight);
+ a.quaternion.premultiply(blendQ);
  tmp.copy(c.position).applyQuaternion(b.quaternion).normalize();
  offset.copy(axis).multiplyScalar(span).sub(joint).normalize().applyQuaternion(delta.copy(a.quaternion).invert());
  delta.setFromUnitVectors(tmp,offset);
- b.quaternion.premultiply(counter.identity().slerp(delta,weight));
+ b.quaternion.premultiply(blendQ.identity().slerp(delta,weight));
  c.quaternion.copy(a.quaternion).multiply(b.quaternion).invert().multiply(rotation);
  a.updateMatrixWorld(true);
 }
@@ -123,69 +126,112 @@ export function seatPerformance(clone:T.Group,skeleton:T.Skeleton,pool:SeatItems
  }
  function pose(data:State,weight:number,reduced:boolean){
   const meal=data.seatKind==="tavolo-mensa",study=data.seatKind==="lesson",read=data.seatKind==="angolo-lettura";
-  const kind=study?"pencil":read?"book":meal?(data.seatedActivity==="drink"?"cup":"snack"):null;
-  if(prop&&(!data.seatedActivity||!kind||prop.name!=="seat-"+kind)){
+  const board=data.seatKind==="tavolo-gioco",rest=data.seatKind==="recovery",counter=data.counterKind;
+  const quick=counter==="banco-rapido",player=data.player??0;
+  const kind=quick?"cup":study?"pencil":read?"book":meal?(data.seatedActivity==="drink"?"cup":"snack"):null;
+  if(prop&&(!quick&&!data.seatedActivity||!kind||prop.name!=="seat-"+kind)){
    prop.removeFromParent();prop=undefined;
   }
-  if(!seatedWithFreeHands(data)||!weight)return;
-  if(kind&&data.seatedActivity&&!prop){prop=pool.get(kind);clone.add(prop)}
+  if(!needsFreeHands(data)||!weight)return;
+  if(kind&&(quick||data.seatedActivity)&&!prop){prop=pool.get(kind);clone.add(prop)}
   for(const {b,q} of saved)q.copy(b.quaternion);
   home.copy(hips.position);posed=true;
   const t=reduced?0:data.seatTime??0,lift=reduced?0:data.seatLift??0;
-  const reach=meal||study;
+  const reach=meal||study||board;
   const w=T.MathUtils.smoothstep(weight,.25,1);
   clone.updateWorldMatrix(true,true);
   const local=inverse.copy(clone.matrixWorld).invert();
-  // Bring each shoe past the rounded lip of its chair, preserving height,
-  // stance width, the stagger of the ankles and the original foot rotation.
-  for(const j of limbs){
-   j.sole.setFromMatrixPosition(j.foot.matrixWorld).applyMatrix4(local);
-   j.sole.z+=(reach?.084:.139)*w;
-   j.sole.applyMatrix4(clone.matrixWorld);
+  const working=counter==="espresso"||counter==="cabinato";
+  if(working){
+   // Transfer weight over the deck without sliding either shoe.
+   for(const j of limbs)j.sole.setFromMatrixPosition(j.foot.matrixWorld);
+   hips.position.z+=.054*w;
   }
-  hips.position.y+=.062*w;
-  hips.position.z+=(reach?.073:.109)*w;
-  spine.rotateX((read?-.100:study?.057:meal?-.008-.086*lift:-.196)*w);
-  if(read)head.rotateX(.218*w);
-  else if(!reach)head.rotateX(.12*w);
-  if(meal)head.rotateX((.036-.103*lift)*w);
+  if(!counter){
+   // Bring each shoe past the rounded lip of its chair, preserving height,
+   // stance width, the stagger of the ankles and the original foot rotation.
+   for(const j of limbs){
+    j.sole.setFromMatrixPosition(j.foot.matrixWorld).applyMatrix4(local);
+    j.sole.z+=(reach?.084:.139)*w;
+    j.sole.applyMatrix4(clone.matrixWorld);
+   }
+   hips.position.y+=.062*w;
+   hips.position.z+=(reach?.073:.109)*w;
+   const breathe=rest&&!reduced?.019*Math.sin(2.07*t):0;
+   spine.rotateX((read?-.100:rest?-.218+breathe:board?.099:study?.057:meal?-.008-.086*lift:-.196)*w);
+   if(read)head.rotateX(.218*w);
+   else if(rest)head.rotateX((-.044-.65*breathe)*w);
+   else if(!reach)head.rotateX(.12*w);
+   if(meal)head.rotateX((.036-.103*lift)*w);
+   if(board)head.rotateX(.15*w);
+  }else if(quick){
+   spine.rotateX(.047*w);
+   head.rotateX((.099-.18*lift)*w);
+  }else{
+   spine.rotateX((counter==="espresso"?.174:.139)*w);
+   head.rotateX((counter==="espresso"?.10:.018)*w);
+  }
   clone.updateMatrixWorld(true);
   lip.setFromMatrixPosition(mouth.matrixWorld).applyMatrix4(local);
-  pole.set(0,0,1).transformDirection(clone.matrixWorld);
-  for(const j of limbs)bend(j.thigh,j.shin,j.foot,j.sole,pole,w);
-  if(!prop)return;
-  prop.scale.setScalar(T.MathUtils.smoothstep(weight,.68,.99));
-  prop.rotation.set(0,0,0);
+  if(!counter||working){
+   pole.set(0,0,1).transformDirection(clone.matrixWorld);
+   for(const j of limbs)bend(j.thigh,j.shin,j.foot,j.sole,pole,w);
+  }
+  if(!prop&&!board&&!counter&&!rest)return;
   const wave=Math.sin(t*5.2);
-  if(study){
-   prop.position.set(-.059+.037*wave,.573,.327+.011*Math.sin(t*13));
-   prop.rotation.set(-.45,0,.62+.072*wave);
-  }else if(read){
-   prop.position.set(0,.564+.008*wave,.306);
-   prop.rotation.x=-.83+.024*wave;
-  }else{
-   const cup=kind==="cup";
-   prop.position.set(cup?.11:-.104,cup?.638:.641,.274);
-   prop.position.lerp(tip.set(lip.x+(cup?.012:-.014),lip.y-(cup?.049:.006),lip.z+(cup?.069:.054)),lift);
-   prop.rotation.x=lift*(cup?-.68:.18);
+  if(prop){
+   prop.scale.setScalar(T.MathUtils.smoothstep(weight,.68,.99));
+   prop.rotation.set(0,0,0);
+   if(study){
+    prop.position.set(-.059+.037*wave,.573,.327+.011*Math.sin(t*13));
+    prop.rotation.set(-.45,0,.62+.072*wave);
+   }else if(read){
+    prop.position.set(0,.564+.008*wave,.306);
+    prop.rotation.x=-.83+.024*wave;
+   }else{
+    const cup=kind==="cup";
+    prop.position.set(cup?.11:-.104,quick?.866:cup?.638:.641,quick?.31:.274);
+    prop.position.lerp(tip.set(lip.x+(cup?.012:-.014),lip.y-(cup?.049:.006),lip.z+(cup?.069:.054)),lift);
+    prop.rotation.x=lift*(cup?-.68:.18);
+   }
   }
   for(const [i,j] of limbs.entries()){
    const sign=i===0?1:-1;
-   if(study&&i===1)grip.set(-.04,.061,-.032).add(prop.position);
+   // Work in the actor's forward frame. Each side of the table has its
+   // own origin, so the second player's turn also works after room rotation.
+   if(board){
+    if(i===1)grip.set(-.112*(1+boardMove(t,player)),.764,.4);
+    else grip.set(.17,.715,.33);
+    grip.multiplyScalar(WELFARE_ASSET_SCALE);
+   }else if(counter==="cabinato"){
+    if(i===0)grip.set(.168-.034*arcadeSteer(t,player),1.142,.345);
+    else grip.set(-.162,1.061-.021*arcadePress(t,player),.345);
+    grip.multiplyScalar(WELFARE_ASSET_SCALE);
+   }else if(counter==="espresso"){
+    if(i===0)grip.set(.23+.046*wave,1.022+.033*wave,.455);
+    else grip.set(-.215,.945+.033*wave,.451);
+    grip.multiplyScalar(WELFARE_ASSET_SCALE);
+   }else if(rest)grip.set(.147*sign,.448,.238);
+   else if(!prop)continue;
+   else if(quick&&i===1)continue;
+   else if(study&&i===1)grip.set(-.04,.061,-.032).add(prop.position);
    else if(study)grip.set(.142,.609,.305);
    else if(read)grip.set(.146*sign,-.015,-.041).add(prop.position);
    else if((kind==="cup")===(i===0))grip.set(.075*sign,0,-.015).add(prop.position);
    else grip.set(.153*sign,.621,.27);
    // Aim the palm into the handle or the outside edge of the book.
-   const dir=tip.set(-sign*(read?.25:.46),study?.22:.07,1).normalize();
-   aim.copy(grip).addScaledVector(dir,-.053).applyMatrix4(clone.matrixWorld);
+   const pitch=study?.22:board?-.26:counter==="cabinato"?(i===0?1:.64):counter==="espresso"?.29:.07;
+   const dir=tip.set(-sign*(read?.25:working||board?.15:.46),pitch,1).normalize();
+   // Grip locations on fixed equipment must not widen with the coat.
+   if(working||board)grip.divide(clone.scale);
+   aim.copy(grip).addScaledVector(dir,working||board?-j.finger.position.length():-.053).applyMatrix4(clone.matrixWorld);
    pole.set(sign*.59,-1,-.28).transformDirection(clone.matrixWorld);
    bend(j.arm,j.elbow,j.hand,aim,pole,w);
    inverse.copy(j.hand.parent!.matrixWorld).invert();
    dir.transformDirection(clone.matrixWorld).transformDirection(inverse);
    tmp.copy(j.finger.position).normalize().applyQuaternion(j.hand.quaternion);
    delta.setFromUnitVectors(tmp,dir);
-   j.hand.quaternion.premultiply(counter.identity().slerp(delta,w));
+   j.hand.quaternion.premultiply(blendQ.identity().slerp(delta,w));
   }
  }
  return {pose,reset};

@@ -30,7 +30,9 @@ import { atelierGeometry } from "./atelierGeometry.ts";
 import { skirt, vessel, deck } from "./bioreactor.generated.ts";
 import { studio } from "./direzione.generated.ts";
 import * as THREE from "three";
-import { WELFARE_SEAT_TOP } from "./staffSeat.ts";
+import { serviceCounter } from "./coffeeAssets.ts";
+import { recoveryPod, appointmentConsole } from "./recoveryAssets.ts";
+import { gameTable, arcadeCabinet } from "./arcadeAssets.ts";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { ColdStorageStatus } from "./coldStorage";
 import type { MatKey } from "../model";
@@ -148,7 +150,7 @@ const finishes:Record<Finish,THREE.MeshStandardMaterialParameters>={
  gold:{color:"#DEB656",roughness:.34,metalness:.42},screen:{color:"#68E4D0",roughness:.20,metalness:.08,emissive:"#24B59E",emissiveIntensity:.18},
  lamp:{color:"#8DA49B",roughness:.30,metalness:.10,emissive:"#000000",emissiveIntensity:0},
 };
-type SocialId="caffe"|"bancone-mensa"|"banco-qualifiche"|"postazione-tutor"|"banco-coppie"|"docente"|"lavagna-aula"|"simulatore";
+type SocialId="espresso"|"banco-rapido"|"postazione-recupero"|"console-appuntamenti"|"cabinato"|"caffe"|"bancone-mensa"|"banco-qualifiche"|"postazione-tutor"|"banco-coppie"|"docente"|"lavagna-aula"|"simulatore";
 type OfficeId="colloqui"|"candidature"|"tavolo-negoziale"|"terminale-accordi"|"dossier"|"brevetti-desk";
 type UtilityId="trasformatore"|"generatore"|"quadro-consumi"|"accumulatore"|"pw"|"wfi"|"banco-riparazioni"|"armadio-ricambi"|"carrello-diagnostico";
 type ClinicalId="monitor-1"|"letti"|"pharmacy"|"monitor-2"|"unitdose"|"biostat"|"pv"|"imp"|"tmf";
@@ -457,7 +459,7 @@ class ProductionKit{
   this.root.userData.assetId=id;
   // Upright signs receive less overhead light than the sloping consoles.
   const room=PRODUCTION_ASSETS[id].room;
-  const upright=room==="lounge"||room==="classroom"||room==="canteen"||room==="regulatory"||room==="hr"||room==="meeting"||room==="power"||room==="water"||room==="workshop"||room==="phase1"||room==="phase23"||room==="proto"||room==="devstudio"||room==="preclinical"||room==="pack"||room==="stability"||room==="gown"||room==="sterile"||room==="warehouse"||room==="shipping"||room==="quarantine"||id==="archivio-ricerca"||id==="riempimento"||id==="hvac"||id==="ipc";
+  const upright=room==="cafe"||room==="arcade"||room==="wellness"||room==="lounge"||room==="classroom"||room==="canteen"||room==="regulatory"||room==="hr"||room==="meeting"||room==="power"||room==="water"||room==="workshop"||room==="phase1"||room==="phase23"||room==="proto"||room==="devstudio"||room==="preclinical"||room==="pack"||room==="stability"||room==="gown"||room==="sterile"||room==="warehouse"||room==="shipping"||room==="quarantine"||id==="archivio-ricerca"||id==="riempimento"||id==="hvac"||id==="ipc";
   const pose=(activity:AssetActivity,t:number)=>{
    if(this.disposed)return;
    this.motion?.(activity,Number.isFinite(t)?t:0);
@@ -861,37 +863,6 @@ function renewalDesk(k:ProductionKit){
  }
  k.cyl(.104,.178,.561,.825,.171,"gold");k.status(-.59,1.54,-.185);
 }
-function serviceCounter(k:ProductionKit,espresso:boolean){
- k.base();
- k.box(1.48,.63,.77,0,.427,0,"wood");
- for(let i=0;i<9;i++)k.box(.132,.53,.035,(i-4)*.154,.426,.398,i%2?"wood":"gold");
- k.box(1.59,.094,.92,0,.784,0,"ivory");
- if(espresso){
-  k.box(1.16,.11,.68,-.08,.88,-.04,"graphite");
-  k.box(1.10,.57,.23,-.08,1.15,-.27,"steel");
-  k.box(1.24,.235,.59,-.08,1.37,-.07,"teal");
-  for(const x of [-.36,.18]){
-   k.cyl(.084,.105,x,1.212,.09,"graphite");
-   k.box(.217,.04,.05,x+.097,1.18,.1,"wood");
-   k.cyl(.082,.122,x,1,.09,"ivory");
-   k.cyl(.065,.01,x,1.061,.09,"wood");
-   for(const off of [-.085,0,.085])k.box(.048,.049,.027,x+off,1.38,.235,off?"ivory":"gold");
-   k.cyl(.10,.12,x,1.55,-.03,"ivory");
-  }
-  k.status(.44,1.37,.23);
- }else{
-  k.box(.74,.04,.44,-.28,.862,.046,"teal");
-  for(const x of [-.486,-.28,-.074]){
-   k.cyl(.096,.03,x,.903,.08,"ivory");
-   k.cyl(.07,.119,x,.977,.08,"gold");
-   k.cyl(.054,.01,x,1.038,.08,"wood");
-  }
-  k.box(.106,.29,.12,.43,.965,-.12,"steel");
-  k.box(.394,.29,.057,.43,1.17,-.1,"graphite");
-  k.box(.336,.22,.025,.43,1.17,-.06,"screen");
-  k.status(.43,1.025,-.03);
- }
-}
 function shiftBoard(k:ProductionKit){
  for(const x of [-.68,.68]){
    k.box(.14,.08,1.04,x,.055,0,"graphite");
@@ -973,102 +944,6 @@ function selfCheckUnit(k:ProductionKit){
  k.box(.44,.05,.18,.36,.84,.28,"graphite");
  for(let i=0;i<3;i++)k.box(.075,.025,.05,.24+i*.12,.875,.28,"steel");
  k.status(.36,1.64,.16);
-}
-function recoveryPod(k:ProductionKit){
- k.base(1.62,1.12);
- // Sculpted ivory lounger frame with teal padded cushions and leg rest.
- k.box(1.48,.22,.78,0,.25,-.02,"wood");
- k.box(1.36,.16,.66,0,.40,-.02,"ivory");
- // Reclined backrest & contoured headrest on the left.
- k.box(.46,.32,.66,-.46,.56,-.02,"teal");
- k.box(.18,.12,.42,-.58,.75,-.02,"ivory");
- // Leg bolster & soft blanket accent on the right.
- k.box(.44,.14,.62,.40,.52,-.02,"teal");
- k.box(.26,.06,.56,.12,.51,-.02,"gold");
- // Curved canopy arch + acoustic privacy side fin at the back.
- for(const x of [-.66,.66])k.box(.08,1.12,.08,x,.78,-.36,"steel");
- k.box(1.42,.12,.14,0,1.38,-.36,"teal");
- for(let i=0;i<5;i++)k.box(.06,.05,.52,-.50+i*.25,1.40,-.10,"wood");
- k.box(.94,.62,.04,-.12,.92,-.40,"glass");
- // Overhead relaxation ring rotor.
- k.drive(-.42,1.52,-.08);
- // Side table with towel roll and status beacon.
- k.box(.30,.46,.30,.64,.40,.30,"ivory");
- k.cyl(.055,.16,.64,.71,.30,"bag");
- k.status(.64,1.38,-.26);
-}
-function appointmentConsole(k:ProductionKit){
- k.base(1.56,1.08);
- k.box(1.46,.62,.76,0,.45,-.04,"wood");
- for(const x of [-.34,.34]){
-  k.box(.62,.46,.045,x,.44,.36,"ivory");
-  k.box(.20,.03,.035,x,.50,.40,"gold");
- }
- k.box(1.54,.08,.86,0,.78,-.04,"ivory");
- // Wide glass reception divider and twin scheduling screen.
- k.box(1.42,.48,.04,0,1.06,-.32,"glass");
- for(const x of [-.36,.36])k.box(.055,.52,.06,x,1.08,-.32,"steel");
- k.box(.74,.48,.09,-.16,1.12,-.08,"graphite");
- k.box(.64,.38,.025,-.16,1.12,-.02,"screen");
- for(let i=0;i<4;i++){
-  k.box(.11,.055+.045*i,.02,-.36+i*.13,1.02+.02*i,.005,i===2?"gold":"teal");
- }
- // Right brass check-in tray & stacked appointment cards.
- k.box(.34,.04,.24,.46,.84,.08,"gold");
- for(let i=0;i<3;i++)k.box(.24,.025,.16,.46,.875+i*.028,.08,"ivory");
- k.drive(.46,1.16,-.18);
- k.status(.46,1.34,-.24);
-}
-function gameTable(k:ProductionKit){
- // Warm wooden cooperative board-game table with two opposite grounded chairs (z = ±0.58).
- k.box(1.38,.08,.68,0,.74,0,"wood");
- for(const x of [-.52,.52])for(const z of [-.24,.24])k.box(.07,.70,.07,x,.35,z,"graphite");
- // Inlaid game board, colored quadrants, and pawns.
- k.box(.76,.025,.48,0,.795,0,"ivory");
- for(const [dx,dz,mat] of [[-.18,-.10,"teal"],[.18,-.10,"gold"],[-.18,.10,"gold"],[.18,.10,"teal"]] as const){
-  k.box(.30,.02,.18,dx,.81,dz,mat);
- }
- for(const [px,pz,mat] of [[-.22,-.08,"graphite"],[.22,.08,"graphite"],[-.06,.06,"bag"],[.06,-.06,"bag"]] as const){
-  k.cyl(.03,.08,px,.86,pz,mat);
- }
- // Side card trays.
- for(const x of [-.52,.52])k.box(.14,.03,.24,x,.795,0,"gold");
- // Two opposite chairs matching welfareSeat("tavolo-gioco", 0|1).
- for(const z of [-.58,.58]){
-  k.box(.44,.09,.36,0,WELFARE_SEAT_TOP-.045,z,"teal");
-  k.box(.44,.32,.055,0,.48,z+Math.sign(z)*.16,"teal");
-  for(const dx of [-.15,.15])for(const dz of [-.12,.12]){
-   k.box(.05,WELFARE_SEAT_TOP-.09,.05,dx,(WELFARE_SEAT_TOP-.09)/2,z+dz,"graphite");
-  }
- }
-}
-function arcadeCabinet(k:ProductionKit){
- k.base(1.56,1.08);
- // Lower cabinet base with coin doors.
- k.box(1.42,.82,.74,0,.55,-.10,"teal");
- for(const x of [-.34,.34]){
-  k.box(.48,.42,.045,x,.46,.28,"graphite");
-  k.box(.12,.06,.03,x-.10,.52,.31,"gold");
-  k.box(.12,.06,.03,x+.10,.52,.31,"gold");
- }
- // Control deck protruding forward for twin players.
- k.box(1.46,.12,.40,0,.98,.16,"ivory");
- for(const x of [-.36,.36]){
-  k.cyl(.05,.04,x-.14,1.06,.20,"graphite");
-  k.cyl(.02,.10,x-.14,1.11,.20,"steel");
-  k.cyl(.04,.06,x-.14,1.17,.20,"gold");
-  for(let b=0;b<3;b++)k.cyl(.032,.03,x+.02+b*.09,1.06,.16+(b%2)*.07,b===1?"gold":"teal");
- }
- // Upper CRT enclosure and side wings.
- k.box(1.42,.72,.60,0,1.38,-.16,"ivory");
- for(const x of [-.68,.68])k.box(.08,.76,.64,x,1.38,-.16,"teal");
- k.box(1.22,.50,.04,0,1.38,.15,"graphite");
- k.box(1.10,.40,.03,0,1.38,.18,"screen");
- for(let i=0;i<5;i++)k.box(.12,.08+(i%2)*.08,.02,-.38+i*.19,1.32+(i%3)*.05,.20,i%2?"gold":"bag");
- // Lit top marquee hood + status lamp.
- k.box(1.46,.20,.64,0,1.80,-.12,"graphite");
- k.box(1.28,.12,.04,0,1.80,.21,"gold");
- k.status(.58,1.80,.24);
 }
 export function createProductionAsset(id:ProductionAssetId,level=1,matKey?:MatKey,fill?:number,cold?:ColdStorageStatus,reserve?:ReserveDisplay):StarterAsset{
  const k=new ProductionKit(),n=Number.isFinite(level)?Math.max(1,Math.min(PRODUCTION_ASSETS[id].maxLevel,Math.floor(level))):1;

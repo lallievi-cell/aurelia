@@ -3,6 +3,7 @@ import {mkdir,readFile,writeFile} from "node:fs/promises";
 import assert from "node:assert/strict";
 import {load} from "./aurelia-test-loader.mjs";
 // Run after b6-catalog against the same Pages build and Chromium binary.
+const breaks=process.argv.includes("--breaks");
 const social=process.argv.includes("--social");
 const offices=process.argv.includes("--offices");
 const catalog=process.argv[2]||"test-results/b6-catalog";
@@ -89,7 +90,7 @@ try{
    }
    seen.add(file);
  };
- for(const key of social?["formazione","tutoraggio","didattica","specializzazione","benessere"]:offices?["affari","brevetti","partnership","selezione","licenze"]:["utilities","acque","manutenzione","monitoraggio","riserva"]){
+ for(const key of breaks?["pause","recupero","socialita"]:social?["formazione","tutoraggio","didattica","specializzazione","benessere"]:offices?["affari","brevetti","partnership","selezione","licenze"]:["utilities","acque","manutenzione","monitoraggio","riserva"]){
    console.log("Selecting", key);
    const node=id("tech-node-"+key);
    await node.scrollIntoViewIfNeeded();
@@ -136,13 +137,13 @@ try{
    await page.getByRole("button",{name:"Chiudi scheda tecnologia",exact:true}).tap();
    await dossier.waitFor({state:"detached"});
  }
- assert.equal(arts.size,5);
- assert.equal(seen.size,social?13:offices?14:17);
+ assert.equal(arts.size,breaks?3:5);
+ assert.equal(seen.size,breaks?12:social?13:offices?14:17);
  assert.deepEqual(errors,[]);
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")));
  assert.equal(saved.cash,game.cash);
  assert.deepEqual(saved.tech,game.tech);
- console.log(social?"B9":offices?"B8":"B7","mobile tree 390 x 844 passed");
+ console.log(breaks?"B10":social?"B9":offices?"B8":"B7","mobile tree 390 x 844 passed");
 }catch(err){
  console.error(errors,(await page?.locator("body").innerText())?.slice(-650));
  await page?.screenshot({path:out+"/failure.png"});

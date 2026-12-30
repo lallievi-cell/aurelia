@@ -34,8 +34,8 @@ for(const [id,meta] of Object.entries(PRODUCTION_ASSETS)){
       assert.ok(body.geometry.getAttribute("color").count>=2000);
       assert.equal(meshes,19+(id==="dossier"?level-1:0));
       assert.ok(tris>=4000&&tris<6000);
-    }else if(["classroom","canteen","lounge"].includes(meta.room)){
-      // B9 bakes upholstery, cutlery and controls into vertex-coloured geometry.
+    }else if(["classroom","canteen","lounge","cafe","wellness","arcade"].includes(meta.room)){
+      // B9 and B10 bake stationary detail into vertex-coloured geometry.
       assert.ok(painted>=2400&&tris<=7000,id+" painted triangles "+painted+" of "+tris);
       assert.ok(meshes<=16&&ms.size<=5,id+" meshes "+meshes+" materials "+ms.size);
     }else assert.ok(meshes>=(furniture?8:20)&&meshes<=95);
