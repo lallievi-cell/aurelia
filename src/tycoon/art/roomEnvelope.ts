@@ -1,3 +1,4 @@
+import { CAMERA_RADIUS, CAMERA_RISE } from "./cameraMath.ts";
 import * as THREE from "three";
 import { facade } from "./facade.ts";
 import { prepareInsert, wallBuilder, wallFinish } from "./wallBatch.ts";
@@ -90,7 +91,36 @@ export function cutawaySide(side:RoomSide,angle:number,previous?:boolean):boolea
 }
 export type ShellOptions={level?:number;width:number;depth:number;height:number;door?:ShellDoor;accent:THREE.ColorRepresentation;online:boolean;windows:boolean;roomType?:string};
 export type Glazing={side:RoomSide;center:number;width:number;sill:number;head:number;mullion?:number};
-export type RoomEnvelope={root:THREE.Group;glazing:Glazing[];setViewAngle(angle:number):boolean};
+export type RoomEnvelope={root:THREE.Group;glazing:Glazing[];setViewAngle(angle:number,people?:readonly THREE.Vector3[]):boolean};
+
+// A neighbour's far wall may sit between the camera and a seated guest.
+// Intersect the orthographic sight line with the full thickness of the wall,
+// including its end caps. This works at a corner even when both sides overlap.
+// All positions refer to the unrotated campus. No per-mesh raycasts.
+function blocksGuest(side:RoomSide, room:ShellOptions, origin:THREE.Vector3, people:readonly THREE.Vector3[],
+                     dx:number, dz:number, wasBlocked:boolean){
+  const [nx,nz]=NORMAL[side];
+  const toward=-(dx*nx+dz*nz);
+  if(toward<=.0001)return false;
+  const horizontal=nz!==0;
+  const edge=(horizontal?room.depth:room.width)/2;
+  const along=horizontal?dx:dz;
+  // A small release margin keeps a breathing guest from flickering at an edge.
+  const pad=wasBlocked?.24:.16;
+  const end=(horizontal?room.width:room.depth)/2+pad;
+  for(const p of people){
+    const x=p.x-origin.x,z=p.z-origin.z;
+    const distance=x*nx+z*nz-edge;
+    if(distance<0)continue; // Inside this room, never behind its own far wall.
+    const rise=origin.y+FLOOR+room.height+.10-(p.y+.34);
+    if(distance>rise*toward+pad)continue;
+    const from=Math.max(0,(distance-pad)/toward);
+    const to=Math.min(rise,(distance+WALL_THICKNESS+pad)/toward);
+    const at=horizontal?x:z;
+    if(at+Math.min(from*along,to*along)<=end && at+Math.max(from*along,to*along)>=-end)return true;
+  }
+  return false;
+}
 export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
   const root=new THREE.Group();root.name="aurelia-room-envelope";
   const glazing:Glazing[]=[];
@@ -117,7 +147,7 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
   const front=facade(kit,{ink:petrol,trim,stone:panel,gold:brass,light,status,family:profile?.family});
   let detailGeo:THREE.BoxGeometry|undefined,detailMat:THREE.MeshStandardMaterial|undefined;
   let detailCount=0;
-  const walls:{side:RoomSide;low:THREE.Group;high:THREE.Group;cut?:boolean}[]=[];
+  const walls:{side:RoomSide;low:THREE.Group;high:THREE.Group;cut?:boolean;near?:boolean;blocked?:boolean}[]=[];
   for(const side of SHELL_SIDES){
     const horizontal=side==="N"||side==="S",length=horizontal?o.width:o.depth;
     // Local X increases along world X for N/S and world Z for E/W.
@@ -415,10 +445,14 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
     flush();
     walls.push({side,low,high});
   }
-  function setViewAngle(angle:number){
+  function setViewAngle(angle:number,people?:readonly THREE.Vector3[]){
+    const origin=root.parent?.position??root.position;
+    const dx=Math.sin(angle)*CAMERA_RADIUS/CAMERA_RISE,dz=Math.cos(angle)*CAMERA_RADIUS/CAMERA_RISE;
     let changed=false;
     for(const w of walls){
-      const cut=cutawaySide(w.side,angle,w.cut);
+      w.near=cutawaySide(w.side,angle,w.near);
+      w.blocked=!w.near && !!people?.length && blocksGuest(w.side,o,origin,people,dx,dz,!!w.blocked);
+      const cut=w.near||w.blocked;
       if(cut!==w.cut){w.cut=cut;w.high.visible=!cut;changed=true;}
     }
     if(changed)root.userData.cutaways=walls.filter(w=>w.cut).map(w=>w.side);

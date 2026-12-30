@@ -4,7 +4,7 @@
 
 **Decisione di Luca.** Riprendere la Cella frigo dopo WG9. Subito dopo la cella viene la revisione del personale **B1-P**, prima di Quarantena e Spedizioni. Dopo la prima revisione, Luca ha approvato **B1-P2** per distinguere meglio i dipendenti a colpo d’occhio, prima di B2. La revisione **B1-P3** approfondisce espressività e contatto delle mani. Le due foto del 29 dicembre restano il riferimento per i difetti da correggere. Per il lavoro sugli esterni vedere anche la [roadmap del mondo](ROADMAP_MONDO.md). Le attività [UI](ROADMAP_INTERFACCIA.md) e i test su telefono rimangono tracciati separatamente. Per versione giocabile, prove e prossimo intervento consultare lo [stato di sviluppo](DEVELOPMENT_STATUS.md).
 
-**Avanzamento B10 · 30 dicembre 2026.** Tutti i **99 tipi di attrezzatura** hanno ora componenti Blender. B10 chiude il primo passaggio sugli strumenti. Restano 19 decorazioni a parete in B11, la seconda revisione delle prime stanze e le verifiche di insieme. [Confronti B10](#b10--caffetteria-centro-benessere-e-sala-giochi) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
+**Avanzamento B11 · 30 dicembre 2026.** Tutti i **99 tipi di attrezzatura** e tutte le **54 decorazioni acquistabili** hanno componenti Blender. B11 conclude il primo passaggio sul catalogo e corregge la visibilità degli ospiti dietro le pareti adiacenti. Segue B12, con la seconda revisione delle prime stanze. [Confronti B11](#b11--decorazioni-e-visibilità-degli-interni) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
 
 **Verifica a ogni tappa.** Oltre ai modelli, rivedere la stanza vuota e arredata. Confrontare mappa, negozio, collocamento, scheda dello strumento installato a ogni livello, ricerca, nodo e scheda dell’albero con i singoli sblocchi. Verificare anche la variante selezionata e i cambi di livello senza chiudere la scheda. Per il QC confrontare i sette PNG del negozio con i modelli correnti e rigenerarli con `scripts/qc-catalog.mjs` quando cambia la resa.
 
@@ -1217,3 +1217,40 @@ node scripts/b7-tree.mjs test-results/b10-catalog test-results/b10-tree --breaks
 ```
 
 **Prossimo passaggio.** B11 completa le 19 decorazioni a parete rimanenti. Ricontrollare tutte le 54 decorazioni con le pareti abbassate, porte, finestre, quattro rotazioni e anteprime. Conservare il caso B9 dei muri vicini che nascondono alcune postazioni. B12 riprende le prime stanze.
+
+## B11 · Decorazioni e visibilità degli interni
+
+**Criteri prima dell’intervento.** Chi arreda deve riconoscere lo stesso oggetto nella scelta, nello spostamento e una volta installato. Completare le 19 decorazioni a parete, ricontrollare le 43 a parete e le 11 a pavimento insieme ad arredi fissi, porte e finestre nelle quattro viste. Se una parete copre un ospite seduto, abbassare il tratto necessario con i suoi ornamenti e ripristinarlo al cambio di vista. Controllare anche il caso senza ospiti. Conservare limiti, associazioni alle sale, prezzi, benefici e salvataggi esistenti senza migrazione. Confrontare catture delle stesse scene e verificare la selezione su schermo stretto.
+
+[Confronto delle 19 decorazioni](art/b11/reliefs.webp) · [Catalogo completo](art/b11/decor.webp) · [Confronto in mappa](art/b11/walls.webp) · [Decoro, posizionamento e Socialità](art/b11/mobile.webp)
+
+### Cosa vede il giocatore
+
+- **Officina e utenze.** Indicatore di riserva, Schema utenze, Pannello attrezzi, Ruota dentata da parete, Placca smaltata, Poster delle invenzioni, Orologio industriale e Applique a gabbia. Restano visibili le tacche di carica e le chiavi appese o in uso.
+- **Ricerca e uffici.** Cassettiera modelli, Pannello profili, Portafascicoli clienti e Bacheca posizioni ricevono etichette, simboli e finiture metalliche.
+- **Studio e pause.** Albo competenze, Portabadge tutor, Portadispense, Leggio riviste, Paravento acustico, Mensola tazze e Segnapunti ricevono rilievi differenziati. Il segnapunti mantiene i due canali di gioco.
+- **Spostamento.** L’anteprima a parete mostra lo stesso modello con la tinta di validità anche se il muro è abbassato. La sagoma originale e l’eventuale bacheca automatica nella nuova posizione vengono nascoste durante lo spostamento. Un altro acquisto che blocca la posizione resta visibile. Il testo dei bonus comfort è leggibile sul verde.
+- **Mobili fissi.** Alcune combinazioni nelle stanze piccole facevano intersecare il retro del mobile e il pannello a parete. In questi casi viene ridotta la profondità del mobile dal lato del muro mantenendo fermo il fronte, anche con la parete abbassata. Verificati Direzione, Locale pilota, QC, Magazzino, Impianto GMP e Laboratorio di ricerca.
+- **Visibilità.** Per ogni lato alto, la proiezione verso la telecamera parte dalla posizione reale del personaggio dopo l’animazione. Il controllo include lo spessore della parete, gli angoli e un margine per stabilizzare il passaggio. Quando il lato nasconde l’ospite si abbassa insieme ai suoi ornamenti, lasciando lo zoccolo. Il lato risale quando non serve più. Il calcolo usa coordinate e dimensioni delle stanze. Le intersezioni con le singole maglie 3D sono misurate solo nei test.
+
+### Riscontri e riproduzione
+
+- I due generatori producono 19 rilievi di massimo 1.500 triangoli ciascuno. I 43 modelli a parete e gli 11 a pavimento hanno superato 216 configurazioni di montaggio o posa. Verificate le dimensioni, le porte, i vetri, la rotazione della telecamera, la presenza del rilievo nel modello in movimento e il rilascio delle risorse grafiche.
+- La prova B9/B10 segue 15 persone in sei ambienti, con quattro orientamenti e rientro. Per ogni persona si controllano testa, torace e bacino. Confrontando i due rami nelle stesse pose si passa da 63 intersezioni coperte da pareti alte a zero, sommando 390 × 844, 1280 × 800 e 390 × 844 con movimento ridotto. Le 63 intersezioni includono ripetizioni tra viste e profili. Controllati anche i muri lontani.
+- In Chromium a 390 × 844 e 1366 × 800 sono stati spostati Neon dadi e Ulivo in vaso e controllate le posizioni nel salvataggio. Verificate le 54 miniature, il contrasto dei bonus comfort (6,96 a 1) e i sei sblocchi di decoro di Socialità su mobile. Rigenerate anche le 292 immagini del catalogo generale, comprese le stanze vuote e arredate e le tecnologie.
+- Usare Blender 4.3.2 e Node 24. Per il catalogo di decoro, il primo comando di rendering aggiorna il foglio WebP, il secondo confronta ogni ritaglio con il relativo modello e salva i PNG. Gli ultimi tre comandi usano una build Pages avviata in anteprima. Impostare PAGES_DIST e AURELIA_TEST_URL sulla stessa build. Per il confronto B10 usare lo stesso script b11-browser con --baseline sulla build precedente.
+
+```sh
+for source in hospitality_inlays operations_inlays
+do
+  blender -b --factory-startup -t 2 --python-exit-code 1 --python "tools/blender/$source.py"
+done
+node --experimental-strip-types --test scripts/b11-decor.test.mjs
+node scripts/aurelia-decor-portraits.mjs
+DECOR_GALLERY=test-results/b11-decor node scripts/aurelia-decor-portraits.mjs
+node --experimental-strip-types scripts/b11-placement.mjs
+node --experimental-strip-types scripts/b11-browser.mjs
+node scripts/b6-catalog.mjs test-results/b11-catalog
+```
+
+**Prossimo passaggio.** B12 parte da Direzione, Locale pilota e QC e confronta GMP, Ricerca e Magazzino con gli ultimi ambienti. Valutare i mobili fissi anche a distanza di gioco. In B13 verificare la leggibilità dei giocatori dal retro del cabinato, dove la scocca può coprirli. In B14 misurare su telefono fisico la fluidità a campus popolato e la frequenza dei cambi di parete durante gli spostamenti.

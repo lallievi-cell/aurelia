@@ -1,13 +1,15 @@
 import { cards, windows } from "./depot.generated.ts";
 import { floorInlays } from "./floorInlays.generated.ts";
+import { hospitalityInlays } from "./hospitalityInlays.generated.ts";
+import { operationsInlays } from "./operationsInlays.generated.ts";
 import { wallInlays } from "./wallInlays.generated.ts";
 import { atelierGeometry, type PaintedMesh } from "./atelierGeometry.ts";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { batchStaticTree } from "./staticBatch.ts";
 import { wallBuilder, wallFinish } from "./wallBatch.ts";
-import { WALL_THICKNESS } from "../engine/wallPlan.ts";
-import { planRoomDecor, planWallDecor, type RoomDecorOptions } from "../engine/decorPlan.ts";
+import { WALL_THICKNESS, type RoomSide } from "../engine/wallPlan.ts";
+import { planRoomDecor, planWallDecor, wallDecorDim, type RoomDecorOptions, type WallDecorKind, type WallDecorPlacement } from "../engine/decorPlan.ts";
 import type { RoomDecorId } from "../engine/roomComfort.ts";
 export * from "../engine/decorPlan.ts";
 
@@ -48,7 +50,7 @@ const CLEANROOM_TYPES = new Set([
   "pilot", "plant", "sterile", "qc", "discovery", "stability", "preclinical", "gown",
 ]);
 
-const wallParts={...wallInlays,cards,windows};
+const wallParts={...wallInlays,...hospitalityInlays,...operationsInlays,cards,windows};
 
 // Keep the inlay in its local group for selection, wall cutaway and move ghosts.
 function addInlay(group: THREE.Group, kind: string, bank: Record<string, PaintedMesh>) {
@@ -441,8 +443,54 @@ export function createRoomDecor(o: RoomDecorOptions): {
 export function attachWallDecor(envelopeRoot: THREE.Group, o: RoomDecorOptions): number {
   const placements = planWallDecor(o);
   if (!placements.length) return 0;
-  const c = makeCache();
+  const model = wallModelFactory(o);
   let count = 0;
+  for (const p of placements) {
+    const wall = envelopeRoot.getObjectByName(`envelope-${p.side}`);
+    const upper = wall?.getObjectByName("upper");
+    if (!upper) continue;
+    upper.add(model(p));
+    count++;
+  }
+  return count;
+}
+
+// Fitted cabinets face local +Z. In compact rooms the back of a tall cabinet
+// can pass through a board or shelf. Recess only the back, preserving the front
+// edge, height, floor reservation and all hand/approach targets. Run once on
+// assembly, never when the wall is raised or lowered.
+export function fitCabinetBehindDecor(envelope: THREE.Group, side: RoomSide, cabinet: THREE.Object3D) {
+  const upper = envelope.getObjectByName(`envelope-${side}`)?.getObjectByName("upper");
+  if (!upper) return;
+  const mounts = upper.children.filter(child => child.name.startsWith("aurelia-wall-"));
+  if (!mounts.length) return;
+  const axis = side === "N" || side === "S" ? "z" : "x";
+  const sign = side === "N" || side === "W" ? 1 : -1;
+  cabinet.updateWorldMatrix(true, true);
+  upper.updateWorldMatrix(true, false);
+  const bounds = new THREE.Box3().setFromObject(cabinet, true);
+  const depth = bounds.max[axis] - bounds.min[axis];
+  if (depth <= 0) return;
+  const front = sign === 1 ? bounds.max[axis] : bounds.min[axis];
+  let trim = 0;
+  const box = new THREE.Box3();
+  for (const mount of mounts) {
+    box.setFromObject(mount, true);
+    if (!box.intersectsBox(bounds)) continue;
+    const overlap = sign === 1 ? box.max[axis] - bounds.min[axis] : bounds.max[axis] - box.min[axis];
+    trim = Math.max(trim, overlap + .012);
+  }
+  if (trim <= 0) return;
+  const fraction = Math.min(.5, trim / depth);
+  const centre = cabinet.getWorldPosition(new THREE.Vector3())[axis];
+  cabinet.position[axis] += (front - centre) * fraction;
+  cabinet.scale.z *= 1 - fraction;
+}
+
+// The move cursor must show the same mounted model and status as the live wall,
+// even if its proposed bay is blocked or the parent wall is currently lowered.
+function wallModelFactory(o: RoomDecorOptions) {
+  const c = makeCache();
 
   // Shared Atelier materials
   const M = {
@@ -473,11 +521,7 @@ export function attachWallDecor(envelopeRoot: THREE.Group, o: RoomDecorOptions):
     bulbAmber: c.emissive("#ffd373", "#ffaa2b", 0.64, 0.25),
   };
 
-  for (const p of placements) {
-    const wall = envelopeRoot.getObjectByName(`envelope-${p.side}`);
-    const upper = wall?.getObjectByName("upper");
-    if (!upper) continue;
-
+  return (p: WallDecorPlacement) => {
     const g = new THREE.Group();
     g.name = `aurelia-wall-${p.kind}`;
     g.position.set(p.x, p.y, p.inside * (WALL_THICKNESS / 2 + 0.014));
@@ -1320,10 +1364,16 @@ export function attachWallDecor(envelopeRoot: THREE.Group, o: RoomDecorOptions):
     }
     batchStaticTree(g, "wall-decor-batch");
     if (p.ownedIndex !== undefined) g.userData.ownedIndex = p.ownedIndex;
-    upper.add(g);
-    count++;
-  }
-  return count;
+    return g;
+  };
+}
+
+export function createWallDecorPreview(kind: WallDecorKind, o: RoomDecorOptions, valid: boolean) {
+  const target = wallModelFactory(o)({
+    kind, ...wallDecorDim(kind), side: "N", inside: 1, x: 0, y: 0,
+  });
+  target.position.set(0, 0, 0);
+  return decorGhost(target, valid);
 }
 
 /** Build a translucent tinted 3D ghost preview for dragging floor decor in the scene. */
@@ -1346,6 +1396,11 @@ export function createFloorDecorPreview(
   if (!target) return null;
   target.position.set(0, 0, 0);
   target.rotation.set(0, 0, 0);
+  return decorGhost(target, valid);
+}
+
+// Preview models are created with their own cache, independent of the installed props.
+function decorGhost(target: THREE.Group, valid: boolean) {
   const ownedGeos = new Set<THREE.BufferGeometry>();
   const ownedMats = new Set<THREE.Material>();
   const tint = new THREE.Color(valid ? 0x2f9869 : 0xc95e58);
@@ -1354,19 +1409,16 @@ export function createFloorDecorPreview(
       node.castShadow = false;
       node.receiveShadow = false;
       ownedGeos.add(node.geometry);
-      const cloneMat = (m: THREE.Material) => {
-        const next = m.clone();
-        if (next instanceof THREE.MeshStandardMaterial) {
-          next.transparent = true;
-          next.opacity = 0.72;
-          next.emissive.copy(tint);
-          next.emissiveIntensity = 0.35;
-          next.depthWrite = false;
+      for (const mat of Array.isArray(node.material) ? node.material : [node.material]) {
+        ownedMats.add(mat);
+        if (mat instanceof THREE.MeshStandardMaterial) {
+          mat.transparent = true;
+          mat.opacity = .82;
+          mat.emissive.copy(tint);
+          mat.emissiveIntensity = .25;
+          mat.depthWrite = false;
         }
-        ownedMats.add(next);
-        return next;
-      };
-      node.material = Array.isArray(node.material) ? node.material.map(cloneMat) : cloneMat(node.material);
+      }
     }
   });
   const root = new THREE.Group();
@@ -1375,6 +1427,8 @@ export function createFloorDecorPreview(
   return {
     root,
     dispose() {
+      root.removeFromParent();
+      root.traverse(node => { if (node instanceof THREE.InstancedMesh) node.dispose(); });
       ownedGeos.forEach((g) => g.dispose());
       ownedMats.forEach((m) => m.dispose());
       root.clear();

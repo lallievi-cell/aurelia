@@ -2,14 +2,15 @@
 export const CAMERA_MIN_ZOOM=6.5;
 export const CAMERA_MAX_ZOOM=70;
 export const CAMERA_RADIUS=Math.hypot(26,26);
-export const CAMERA_ELEVATION=Math.atan2(32,CAMERA_RADIUS);
+export const CAMERA_RISE=32;
+export const CAMERA_ELEVATION=Math.atan2(CAMERA_RISE,CAMERA_RADIUS);
 export const CAMERA_MOTION_MS=320;
 export function easeCamera(t:number){
   const u=Math.max(0,Math.min(1,t));
   return u*u*(3-2*u);
 }
 export function cameraOffset(angle:number){
-  return {x:Math.sin(angle)*CAMERA_RADIUS,y:32,z:Math.cos(angle)*CAMERA_RADIUS};
+  return {x:Math.sin(angle)*CAMERA_RADIUS,y:CAMERA_RISE,z:Math.cos(angle)*CAMERA_RADIUS};
 }
 /** Orthographic vertical span required for a world-space rectangular footprint. */
 export function fitCameraSpan(width:number,depth:number,height:number,aspect:number,angle:number,margin=1.28,maxZoom=CAMERA_MAX_ZOOM){
