@@ -1,3 +1,11 @@
+## 2026-12-30 — G2.1 · Personaggi, abiti e ritratti
+
+Base [a26b67a](https://github.com/lallievi-cell/aurelia/commit/a26b67a973d41e09fc95e67e0501569ea8d273be) dopo il merge di [G2.0 #306](https://github.com/lallievi-cell/aurelia/pull/306) con [Engine superato](https://github.com/lallievi-cell/aurelia/actions/runs/52769353235). [Pages di G2.0](https://github.com/lallievi-cell/aurelia/actions/runs/52780799460) in esecuzione alla preparazione della PR. Ultimo deploy verificato [739fcab, stemma #305](https://github.com/lallievi-cell/aurelia/actions/runs/52774923702).
+
+- **Grafica.** [Confronti e istruzioni](implementation/G2.1.md) · [Profili](art/g21/lineup.webp) · [Caffetteria su mobile](art/g21/mobile.webp). Generatore Blender e GLB aggiornati per spalle, vestiti, mani, capelli, occhiali e ombre locali. In art/ cambiano staffFace, staffGlb e catalogPreviews. Quattro profili facciali condivisi fra mappa e schede. Restano le 35 ossa e le 12 clip. Scarto zero su 4.041 posizioni articolari confrontate.
+- **Verifica locale.** 940 test superati, 139 ingombri entro i limiti, typecheck, lint delle modifiche, build di sviluppo, produzione e Pages. Migrazione database saltata senza DATABASE_URL. Chromium su 24 viste di Riviera Festival, 14 ritratti, sei postazioni e presenze al bar. Da misurare sul telefono fisico. Controllare le Actions sul commit effettivo e il deploy dopo il merge.
+- **Multi-AI.** Ramo art/g2-1-personaggi. Dei sette file condivisi cambia solo questo registro. [M6.0 #304](https://github.com/lallievi-cell/aurelia/pull/304) aperta, in gestione alla chat gameplay. Nessun file in comune alla verifica. Riallineare prima del prossimo intervento. [G2.2](ROADMAP_GRAFICA.md) riparte dagli appoggi del piede durante il trasferimento. Preservare i tempi dei turni, le prese e la compatibilità della carriera.
+
 ## 2026-12-30 — G2.0 · Audit grafico su M5b.1
 
 Verificati build e deploy Pages di [B19 #302](https://github.com/lallievi-cell/aurelia/actions/runs/52758907487) e [M5b.1 #303](https://github.com/lallievi-cell/aurelia/actions/runs/52764041678). Base pubblicata [e08c26f](https://github.com/lallievi-cell/aurelia/commit/e08c26f5029e7f7e98fca0eda5524c6eea767f06).

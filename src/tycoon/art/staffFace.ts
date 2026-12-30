@@ -2,15 +2,17 @@ import type { Bone, Skeleton } from "three";
 import type { StaffGlbClipName } from "./staffGlbConfig.ts";
 import type { staffIdentity } from "./staffIdentity.ts";
 
-// Width and length of the lower face, brow thickness and width of the smile.
-// The upper cranium and the glasses share the same rest pose in all four cuts.
-const SHAPES = {
-  round:  { jaw: 1.04, chin: .95, brow: .87, smile: .96 },
-  oval:   { jaw: .94, chin: 1.08, brow: 1.08, smile: 1 },
-  square: { jaw: 1.12, chin: 1.03, brow: 1.23, smile: 1.08 },
-  heart:  { jaw: .88, chin: .94, brow: .93, smile: .91 },
-};
 type Shape = ReturnType<typeof staffIdentity>["face"];
+
+// The same neutral expression is used for the staff card and the campus.
+// Widths are relative to the exported head. Resting arches are in radians
+// and corner heights in local model units. Neither touches the blink rig.
+const SHAPES = {
+  round:  { jaw: 1.00, chin: .91, brow: .94, span: .93, arch: -.055, smile: 1.05, rise: .012, slant: .0005 },
+  oval:   { jaw: .91, chin: 1.10, brow: .85, span: 1.04, arch: .060, smile: .95, rise: .008, slant: -.0015 },
+  square: { jaw: 1.14, chin: 1.03, brow: 1.28, span: 1.02, arch: .035, smile: 1.10, rise: .007, slant: .003 },
+  heart:  { jaw: .85, chin: .96, brow: 1.04, span: .86, arch: -.095, smile: .88, rise: .011, slant: -.0025 },
+} as const;
 
 function handle(skeleton: Skeleton, name: string) {
   const bone = skeleton.getBoneByName(name)!;
@@ -30,7 +32,7 @@ export function staffFace(skeleton: Skeleton, shape: Shape, masked: boolean) {
   const jawWidth = masked ? 1 : cut.jaw;
   const smileWidth = masked ? 1 : cut.smile;
   jaw.bone.scale.set(jawWidth, masked ? 1 : cut.chin, 1);
-  browL.bone.scale.y = browR.bone.scale.y = cut.brow;
+  for (const {bone} of [browL, browR]) bone.scale.set(cut.span, cut.brow, 1);
 
   // Snap exactly to a still pose on a paused or reduced-motion redraw.
   function ease(current: number, target: number, k: number) {
@@ -62,16 +64,19 @@ export function staffFace(skeleton: Skeleton, shape: Shape, masked: boolean) {
     const lift = happy ? .007 : wave ? .006 : tired ? -.003 : focus ? -.005 : talk ? .003 : 0;
     const angle = tired ? -.24 : focus ? .16 : happy ? -.10 : -.025;
     const accent = listen ? .007 + .002 * emphasis : talk ? .005 * emphasis : .0015;
-    brow(browL, lift + accent, angle - accent * 12, k);
-    brow(browR, lift - .55 * accent, -angle - .05, k);
+    // Give each arch its own resting slope. Tired and focused expressions
+    // take over both brows so the same task remains readable on every face.
+    const arch = tired || focus ? 0 : cut.arch;
+    brow(browL, lift + accent, angle + arch - accent * 12, k);
+    brow(browR, lift - .55 * accent, -angle - arch - .05, k);
 
     // Keep the mouth behind the mask. Vary width as well as aperture so
     // spoken syllables read differently from a sustained celebratory smile.
     const sound = talk ? Math.min(1, Math.max(0, speech)) : 0;
     const open = masked ? 0 : happy ? .86 : sound;
     const smile = masked ? .003 : tired ? -.007 : focus ? .001 : happy ? .016 :
-      wave ? .015 : listen ? .008 : talk ? .007 - .004 * sound : .009;
-    const asymmetry = masked ? 0 : listen ? .003 : wave ? -.002 : .001;
+      wave ? .015 : listen ? .008 : talk ? .007 - .004 * sound : cut.rise;
+    const asymmetry = masked ? 0 : listen ? .003 : wave ? -.002 : clip === "Idle" || clip === "Walk" || clip === "Sit" ? cut.slant : .001;
     const width = smileWidth * (happy || wave ? 1.18 : talk ? 1 - .24 * sound : focus || tired ? .80 : 1);
     lips.bone.scale.set(width, .2 + .8 * open, 1);
     lips.bone.position.y = lips.home.y - .004 * open;
