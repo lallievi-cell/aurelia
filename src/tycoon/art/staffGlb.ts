@@ -211,6 +211,13 @@ export class StaffGlbLayer {
   private disposed = false;
   private readonly seatItems = new SeatItems();
   private instances = new Map<string, Instance>();
+  private readonly clip = new THREE.Matrix4();
+  private readonly frustum = new THREE.Frustum();
+  // About a tile of overscan covers the entire animated skin, the role
+  // marker and the ground shadow thrown towards the edge of the screen.
+  private readonly bounds = new THREE.Sphere(new THREE.Vector3(), 2.4);
+  private posed = 0;
+  private posedTriangles = 0;
 
   constructor(parent: THREE.Object3D) {
     this.parent = parent;
@@ -357,8 +364,17 @@ export class StaffGlbLayer {
     this.instances.delete(id);
   }
 
-  update(agents: readonly StaffGlbAgentView[], deltaSec: number, reduced: boolean, playbackRate: number) {
-    if (!this.template || this.disposed) return;
+  /** Supply the current camera after updating its view and projection matrices.
+   * A returning caster needs a shadow refresh even during a paused camera jump. */
+  update(agents: readonly StaffGlbAgentView[], deltaSec: number, reduced: boolean, playbackRate: number, camera?: THREE.Camera) {
+    if (!this.template || this.disposed) return false;
+    this.posed = this.posedTriangles = 0;
+    let restored = false;
+    if (camera) {
+      this.parent.updateWorldMatrix(true, false);
+      this.clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(this.parent.matrixWorld);
+      this.frustum.setFromProjectionMatrix(this.clip);
+    }
 
     const alive = new Set<string>();
     for (const agent of agents) {
@@ -367,7 +383,14 @@ export class StaffGlbLayer {
       const cue=!data.workContact&&!data.seatKind&&!data.counterKind?data.gestureCue:null;
       const key = `${agent.role}|${data.attire ?? "campus"}|${data.repairKit ? 1 : 0}|${data.qualification ?? ""}|${agent.name ?? ""}|${freeHands(agent)?"free":"carry"}`;
       let inst = this.instances.get(agent.id);
+      this.bounds.center.copy(agent.group.position).y += .66;
+      const visible = !camera || this.frustum.intersectsSphere(this.bounds);
+      if (visible && inst && !inst.root.parent) restored = true;
       if (!inst || inst.key !== key) inst = this.buildInstance(agent, key, inst);
+      // Three traverses invisible children to update world matrices. Park the
+      // entire skeleton outside the scene while retaining identity and clocks.
+      if (!visible) inst.root.removeFromParent();
+      else if (!inst.root.parent) this.parent.add(inst.root);
 
       const visitor=data.visitor===true;
       if(inst.visitor!==visitor){
@@ -445,23 +468,36 @@ export class StaffGlbLayer {
       }
       next.setEffectiveWeight(Math.max(0, 1 - outgoing));
       inst.currentClip = choice.clip;
-      inst.mixer.update(dt);
-      inst.poseHands(curl + next.weight * FINGER_CURL[choice.clip]);
+      if (!visible) {
+        // All clips loop, with explicit blend weights and playback speeds.
+        // Advance the same clocks without interpolating any bone tracks.
+        // Walk already has a distance-driven clock with timeScale zero.
+        for (const action of inst.actions.values()) {
+          if (action.isScheduled() && action.timeScale && dt) {
+            action.time = (action.time + dt * action.timeScale) % action.getClip().duration;
+          }
+        }
+      } else {
+        this.posed++;
+        this.posedTriangles += inst.triangles;
+        inst.mixer.update(dt);
+        inst.poseHands(curl + next.weight * FINGER_CURL[choice.clip]);
 
-      if(!data.workContact&&needsFreeHands(data)){
-        inst.seat??=seatPerformance(inst.clone,inst.skeleton,this.seatItems);
-        inst.seat.pose(data,data.counterKind?data.counterBlend:Math.min(seatBlend,(inst.actions.get("Sit")?.weight??0)+(inst.actions.get("Sit_Work")?.weight??0)),reduced);
-      }else if(inst.seat)inst.seat.pose({},0,reduced);
-      if(cue)inst.gesture??=gesturePerformance(inst.clone,inst.skeleton,this.seatItems);
-      inst.gesture?.pose(cue&&reduced?{...cue,phase:0}:cue);
-      if (inst.tails) {
-        // The loose panel under each pocket lags its supporting thigh.
-        // Use the walk blend, including a stop midway through a step.
-        const walk = inst.actions.get("Walk");
-        const weight = !reduced && walk?.isScheduled() ? walk.weight : 0;
-        const lag = weight * Math.cos(inst.walkPhase * Math.PI*2 - .72);
-        inst.tails[0].rotation.set(-.19*lag, -.05*lag, .09*weight);
-        inst.tails[1].rotation.set(.19*lag, -.05*lag, -.09*weight);
+        if(!data.workContact&&needsFreeHands(data)){
+          inst.seat??=seatPerformance(inst.clone,inst.skeleton,this.seatItems);
+          inst.seat.pose(data,data.counterKind?data.counterBlend:Math.min(seatBlend,(inst.actions.get("Sit")?.weight??0)+(inst.actions.get("Sit_Work")?.weight??0)),reduced);
+        }else if(inst.seat)inst.seat.pose({},0,reduced);
+        if(cue)inst.gesture??=gesturePerformance(inst.clone,inst.skeleton,this.seatItems);
+        inst.gesture?.pose(cue&&reduced?{...cue,phase:0}:cue);
+        if (inst.tails) {
+          // The loose panel under each pocket lags its supporting thigh.
+          // Use the walk blend, including a stop midway through a step.
+          const walk = inst.actions.get("Walk");
+          const weight = !reduced && walk?.isScheduled() ? walk.weight : 0;
+          const lag = weight * Math.cos(inst.walkPhase * Math.PI*2 - .72);
+          inst.tails[0].rotation.set(-.19*lag, -.05*lag, .09*weight);
+          inst.tails[1].rotation.set(.19*lag, -.05*lag, -.09*weight);
+        }
       }
       if (inst.gaze && (dt > 0 || changed || reduced)) {
         // Eye darts lead the head at rest. Look down at the clipboard and
@@ -480,7 +516,7 @@ export class StaffGlbLayer {
         p.x += ((reduced ? 0 : x) - p.x)*k;
         p.y += ((reduced ? 0 : y) - p.y)*k;
       }
-      if(data.workContact){
+      if(visible && data.workContact){
         inst.work??=workContactPerformance(inst.clone,inst.skeleton);
         inst.work.pose(data.workContact);
       }
@@ -518,12 +554,19 @@ export class StaffGlbLayer {
     for (const id of this.instances.keys()) {
       if (!alive.has(id)) this.removeInstance(id);
     }
+    return restored;
+  }
+
+  /** Skin work for the last frame, including the overscan for nearby shadows.
+   * stats() still reports all allocated meshes, independent of the camera. */
+  frameStats() {
+    return { posed: this.posed, culled: this.instances.size - this.posed, posedTriangles: this.posedTriangles };
   }
 
   pick(raycaster: THREE.Raycaster, maxDistance = Infinity): string | null {
     if (!this.isReady() || !this.instances.size) return null;
     const targets: THREE.Object3D[] = [];
-    for (const inst of this.instances.values()) if(!inst.visitor)targets.push(...inst.pickMeshes, inst.marker);
+    for (const inst of this.instances.values()) if(inst.root.parent && !inst.visitor)targets.push(...inst.pickMeshes, inst.marker);
     const hits = raycaster.intersectObjects(targets, false);
     for (const hit of hits) {
       if (hit.distance > maxDistance + 0.02) break;
@@ -553,6 +596,7 @@ export class StaffGlbLayer {
     this.seatItems.dispose();
     for (const id of this.instances.keys()) this.removeInstance(id);
     this.instances.clear();
+    this.posed = this.posedTriangles = 0;
     this.template = null;
     this.parent.visible = false;
   }

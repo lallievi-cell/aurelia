@@ -2,14 +2,15 @@ import * as THREE from "three";
 import type { QualityTier } from "./renderBudget";
 import {writeChangedInstance} from "./instanceUpdates.ts";
 
-/** Keep the paved ground close to neutral. On vertical surfaces the lower
- * fill lets the warm sun and the cooler lake side read as distinct planes. */
+/** A warm, shallow bounce under faces and a cool strip on their lake side.
+ * Keep the sum on white horizontal surfaces close to neutral, so pale coats
+ * retain their colour when the four fixed lights are seen from any angle. */
 export const LIGHT_RIG = {
-  sky:"#C3E6FF", ground:"#FFE1BF", hemisphere:.985,
-  sun:"#FFEBCB", sunIntensity:2.74,shadowIntensity:.875,
-  fill:"#ABCEFF", fillIntensity:.50,
-  rim:"#A6E5FF", rimIntensity:.84,
-  exposure:1.035,
+  sky:"#9CCDFF", ground:"#FFDBB8", hemisphere:1.01,
+  sun:"#FFE7BA", sunIntensity:3.08,shadowIntensity:.885,
+  fill:"#AABEFF", fillIntensity:.66,
+  rim:"#BED4FF", rimIntensity:1.11,
+  exposure:.975,
 } as const;
 
 export const SHADOW_BUDGET = {
@@ -87,9 +88,9 @@ export function createCampusLighting(scene:THREE.Scene){
   const fill=new THREE.DirectionalLight(LIGHT_RIG.fill,LIGHT_RIG.fillIntensity);
   fill.position.set(-29,13,-21);
   const rim=new THREE.DirectionalLight(LIGHT_RIG.rim,LIGHT_RIG.rimIntensity);
-  rim.position.set(-10,19,32);
+  rim.position.set(-9,15,32);
   scene.add(hemisphere,sun,sun.target,fill,rim);
-  let tier:QualityTier|null=null,dirty=true,lastShadow=-Infinity;
+  let tier:QualityTier|null=null,dirty=true,lastShadow=-Infinity,posePending=false;
   let panorama:THREE.DataTexture|null=null;
   let reflections=false;
   const polished=new Set<THREE.MeshStandardMaterial>();
@@ -131,7 +132,7 @@ export function createCampusLighting(scene:THREE.Scene){
     configure(renderer:THREE.WebGLRenderer,next:QualityTier,force=false){
       const size=SHADOW_BUDGET[next].mapSize;
       if(tier===next&&!force)return;
-      tier=next;dirty=true;currentFrame=null;
+      tier=next;dirty=true;posePending=false;currentFrame=null;
       reflections=next!=="low"&&!!renderer.extensions?.has("EXT_color_buffer_float");
       polished.forEach(applyFinish);
       if(sun.shadow.mapSize.x!==size&&size>0){
@@ -150,8 +151,11 @@ export function createCampusLighting(scene:THREE.Scene){
     invalidate(){dirty=true;},
     beforeRender(renderer:THREE.WebGLRenderer,now:number,moving:boolean){
       if(!tier||!sun.castShadow)return;
-      if(dirty||(moving&&now-lastShadow>=SHADOW_BUDGET[tier].intervalMs)){
-        renderer.shadowMap.needsUpdate=true;dirty=false;lastShadow=now;
+      // A paused scene can sleep indefinitely. If the last moving pose fell
+      // between shadow ticks, resolve it once on the final rendered frame.
+      if(moving)posePending=true;
+      if(dirty||(posePending&&(!moving||now-lastShadow>=SHADOW_BUDGET[tier].intervalMs))){
+        renderer.shadowMap.needsUpdate=true;dirty=false;lastShadow=now;posePending=false;
       }
     },
     dispose(){
@@ -188,9 +192,9 @@ export function contactShadowPixels(size=32,falloff=2){
   const power=THREE.MathUtils.clamp(falloff,1,4);
   for(let y=0;y<size;y++)for(let x=0;x<size;x++){
     const dx=((x+.5)/size)*2-1,dy=((y+.5)/size)*2-1;
-    const contact=1-THREE.MathUtils.smoothstep(Math.hypot(dx,dy),.04,.87);
-    const tail=1-THREE.MathUtils.smoothstep(Math.hypot(dx+.23,dy+.23*SUN_RATIO),.04,.72);
-    const alpha=.76*contact**power+.24*tail**(.78*power);
+    const contact=1-THREE.MathUtils.smoothstep(Math.hypot(dx,dy),.16,.94);
+    const tail=1-THREE.MathUtils.smoothstep(Math.hypot(dx+.305,dy+.305*SUN_RATIO),.13,.66);
+    const alpha=.77*contact**power+.23*tail**(.74*power);
     const i=(y*size+x)*4;
     data[i]=255;data[i+1]=255;data[i+2]=255;data[i+3]=Math.round(255*alpha);
   }
