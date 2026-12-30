@@ -1,0 +1,321 @@
+import type { Game } from "@/tycoon/model";
+import { operationalRevenue } from "@/tycoon/engine/cash";
+
+/** Only campuses with objectives enter the unlock chain. Order is independent of translated names. */
+export const CAMPUSES = ["officina", "crescita", "fabbrica"] as const;
+export type CampusId = (typeof CAMPUSES)[number];
+export type ScenarioId = CampusId | "sandbox";
+export type Stars = 0 | 1 | 2 | 3;
+export type Career = Partial<Record<CampusId, Stars>>;
+export type ScenarioReward = { id: string; badge: string; unlock?: CampusId };
+
+export const SCENARIOS = {
+  officina: {
+    name: "L’officina",
+    focus: "Scegli fra una linea più veloce e controlli più affidabili.",
+    badges: ["Prima commessa", "Di parola", "Conti in ordine"],
+  },
+  crescita: {
+    name: "Campus in crescita",
+    focus: "Dai alla squadra il tempo di riposare e imparare senza rallentare le consegne.",
+    badges: ["Pausa meritata", "Si torna in aula", "Squadra affiatata"],
+  },
+  fabbrica: {
+    name: "Fabbrica in fermento",
+    focus: "Fai lavorare più linee senza intasare il controllo qualità.",
+    badges: ["Doppia linea", "A pieno ritmo", "Niente ingorghi"],
+  },
+  sandbox: {
+    name: "Sandbox",
+    focus: "Costruisci liberamente, senza obiettivi di carriera.",
+    badges: [],
+  },
+} as const;
+
+type Week = { net: number; lines: string[]; waiting: number };
+export type ScenarioRun = {
+  version: 1;
+  id: ScenarioId;
+  week: number;
+  stars: Stars;
+  deliveries: number;
+  onTime: boolean[];
+  upgraded: boolean;
+  visits: number;
+  courses: number;
+  recent: Week[];
+};
+
+const count = (n: unknown): n is number => Number.isSafeInteger(n) && Number(n) >= 0;
+const stars = (n: unknown): n is Stars => count(n) && n <= 3;
+const record = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === "object" && !Array.isArray(value);
+const isWeek = (value: unknown): value is Week =>
+  record(value) &&
+  Number.isSafeInteger(value.net) &&
+  count(value.waiting) &&
+  Array.isArray(value.lines) &&
+  value.lines.every((id) => typeof id === "string" && id.length > 0);
+
+export function readCareer(value: unknown): Career {
+  const best: Career = {};
+  if (record(value))
+    for (const id of CAMPUSES) {
+      const score = value[id];
+      if (stars(score) && score > 0) best[id] = score;
+    }
+  return best;
+}
+
+export function canStartScenario(id: unknown, career: Career): id is ScenarioId {
+  if (id === "sandbox") return true;
+  const index = CAMPUSES.findIndex((key) => key === id);
+  return index >= 0 && CAMPUSES.slice(0, index).every((key) => (career[key] ?? 0) >= 1);
+}
+
+/** New slots begin in week 1. Never seed a fresh run from old company totals. */
+export function startScenario(id: ScenarioId, career: Career): ScenarioRun | null {
+  if (!canStartScenario(id, readCareer(career))) return null;
+  return {
+    version: 1,
+    id,
+    week: 1,
+    stars: 0,
+    deliveries: 0,
+    onTime: [],
+    upgraded: false,
+    visits: 0,
+    courses: 0,
+    recent: [],
+  };
+}
+
+/** Unknown versions and legacy slots remain playable outside the campaign. */
+export function readScenario(value: unknown, career: Career): ScenarioRun | null {
+  if (!record(value) || value.version !== 1 || !canStartScenario(value.id, readCareer(career)))
+    return null;
+  const { id, week, stars: score, deliveries, onTime, upgraded, visits, courses, recent } = value;
+  if (
+    !count(week) ||
+    week < 1 ||
+    !stars(score) ||
+    !count(deliveries) ||
+    !count(visits) ||
+    !count(courses) ||
+    typeof upgraded !== "boolean" ||
+    !Array.isArray(onTime) ||
+    onTime.length !== Math.min(deliveries, 10) ||
+    !onTime.every((v) => typeof v === "boolean") ||
+    !Array.isArray(recent) ||
+    recent.length !== Math.min(week - 1, 4) ||
+    !recent.every(isWeek) ||
+    (id === "sandbox" &&
+      (week !== 1 || score !== 0 || deliveries || visits || courses || upgraded)) ||
+    (id !== "sandbox" && score > (career[id] ?? 0))
+  )
+    return null;
+  return {
+    version: 1,
+    id,
+    week,
+    stars: score,
+    deliveries,
+    onTime: [...onTime],
+    upgraded,
+    visits,
+    courses,
+    recent: recent.map(({ net, lines, waiting }) => ({ net, lines: [...lines], waiting })),
+  };
+}
+
+export type Objective = {
+  id: string;
+  label: string;
+  current: number;
+  target: number;
+  met: boolean;
+};
+
+/** Shared by the future HUD and the award check. Each level keeps its own stable objective IDs. */
+export function scenarioObjectives(run: ScenarioRun, game: Game): Objective[][] {
+  const { id, recent, deliveries, onTime } = run;
+  if (id === "sandbox") return [];
+  const goal = (key: string, label: string, current: number, target: number): Objective => ({
+    id: id + "." + key,
+    label,
+    current,
+    target,
+    met: current >= target,
+  });
+  const lots = (n: number) => goal("deliveries-" + n, "Consegne ai clienti", deliveries, n);
+  const punctual = (n: number) =>
+    goal(
+      "punctual-" + n,
+      "Consegne puntuali nelle ultime " + n,
+      onTime.slice(-n).filter(Boolean).length,
+      n === 5 ? 4 : 8,
+    );
+  const morale = game.staff.length
+    ? Math.floor(game.staff.reduce((sum, s) => sum + (s.morale ?? 75), 0) / game.staff.length)
+    : 0;
+  const team = (target: number) =>
+    goal("morale-" + target, "Morale medio della squadra", morale, target);
+  if (id === "officina") {
+    // Payments are intermittent. Each half of the same four-week window must cover costs.
+    const positivePairs = [recent.slice(-2), recent.slice(-4, -2)].filter(
+      (pair) => pair.length === 2 && pair[0].net + pair[1].net > 0,
+    ).length;
+    return [
+      [
+        lots(3),
+        goal("upgrade", "Installa il filtro pilota o calibra la bilancia", Number(run.upgraded), 1),
+      ],
+      [lots(10), goal("cash", "Mantieni la cassa sopra zero", game.cash, 1), punctual(5)],
+      [
+        lots(20),
+        punctual(10),
+        team(70),
+        goal(
+          "surplus",
+          "Periodi in utile nelle ultime 4 settimane, a coppie di 2",
+          positivePairs,
+          2,
+        ),
+      ],
+    ];
+  }
+  if (id === "crescita") {
+    const breaks = (n: number) =>
+      goal("rest-" + n, "Pause effettive in uno spazio di ristoro", run.visits, n);
+    return [
+      [lots(3), breaks(1)],
+      [lots(8), breaks(2), goal("training", "Corsi completati in aula", run.courses, 1), team(70)],
+      [
+        lots(15),
+        breaks(3),
+        goal("training-2", "Corsi completati in aula", run.courses, 2),
+        team(75),
+        punctual(10),
+      ],
+    ];
+  }
+  const lines = recent.flatMap((week) => week.lines);
+  const flow = (level: number) =>
+    goal(
+      "lines-" + level,
+      "Linee diverse con consegne nelle ultime 4 settimane",
+      new Set(lines).size,
+      2,
+    );
+  const pace = (n: number) =>
+    goal("pace-" + n, "Consegne nelle ultime 4 settimane", lines.length, n);
+  return [
+    [lots(4), flow(1)],
+    [lots(10), flow(2), pace(4), punctual(5)],
+    [
+      lots(20),
+      flow(3),
+      pace(5),
+      punctual(10),
+      goal(
+        "queue",
+        "Settimane consecutive con al massimo un lotto in coda al QC",
+        recent.reduce((n, w) => (w.waiting > 1 ? 0 : n + 1), 0),
+        4,
+      ),
+    ],
+  ];
+}
+
+function observedUpgrade(g: Game) {
+  // A delayed purchase may leave the old firstImprovement flag set to "legacy".
+  return (
+    g.firstImprovement === "speed" ||
+    g.firstImprovement === "quality" ||
+    g.rooms.some((r) =>
+      r.slots.some(
+        ({ item }) =>
+          (r.type === "pilot" && item?.defId === "filtro-pilota") ||
+          (r.type === "qc" && item?.defId === "bilancia" && item.level >= 2),
+      ),
+    )
+  );
+}
+
+export function advanceScenario(run: ScenarioRun, career: Career, previous: Game, next: Game) {
+  const rewards: ScenarioReward[] = [];
+  const unchanged = { run, career, rewards };
+  const { id } = run;
+  const report = next.productionReport,
+    ledger = next.lastWeekSummary;
+  if (
+    id === "sandbox" ||
+    !canStartScenario(id, career) ||
+    previous.distress?.bankrupt ||
+    next.distress?.bankrupt ||
+    run.week !== previous.week ||
+    next.week !== previous.week + 1 ||
+    report?.week !== next.week ||
+    ledger?.week !== next.week ||
+    !count(report.waitingQC) ||
+    !Number.isSafeInteger(next.cash) ||
+    !count(previous.stats.batches) ||
+    run.deliveries > previous.stats.batches ||
+    !count(next.stats.batches) ||
+    ledger.cashFlow?.reconciliation !== 0
+  )
+    return unchanged;
+
+  const net = operationalRevenue(ledger) - ledger.expenses.total;
+  if (!Number.isSafeInteger(net)) return unchanged;
+  const jobs = new Map(previous.jobs.map((j) => [j.id, j]));
+  const seen = new Set<string>();
+  const onTime = [...run.onTime];
+  const lines: string[] = [];
+  for (const delivery of report.deliveries) {
+    const job = jobs.get(delivery.jobId);
+    if (!job || job.ownProductId || seen.has(delivery.lotId)) continue;
+    if (!count(job.due) || !delivery.lotId || !delivery.roomId) return unchanged;
+    seen.add(delivery.lotId);
+    onTime.push(next.week <= job.due);
+    lines.push(delivery.roomId);
+  }
+  // Events can add an off-calendar lot between ticks, so compare only the weekly delta.
+  // Internal stock replenishment also appears in deliveries, but never in stats.batches.
+  if (previous.stats.batches + lines.length !== next.stats.batches) return unchanged;
+
+  const visits = Object.values(report.staffLoungeVisits ?? {}).filter((v) => v.rest > 0).length;
+  const courses = next.staff.filter((s) => {
+    if (s.course?.modules !== 2 || (s.course.mode === "tutor" && s.course.second)) return false;
+    const before = previous.staff.find((p) => p.id === s.id)?.course;
+    return before && before.modules < 2;
+  }).length;
+  const updated: ScenarioRun = {
+    ...run,
+    week: next.week,
+    deliveries: run.deliveries + lines.length,
+    onTime: onTime.slice(-10),
+    upgraded: run.upgraded || observedUpgrade(next),
+    visits: run.visits + visits,
+    courses: run.courses + courses,
+    recent: [...run.recent, { net, lines, waiting: report.waitingQC }].slice(-4),
+  };
+  const goals = scenarioObjectives(updated, next);
+  const best = career[id] ?? 0;
+  while (updated.stars < 3 && goals[updated.stars].every((g) => g.met)) {
+    const level = updated.stars as 0 | 1 | 2;
+    updated.stars = (level + 1) as Stars;
+    if (updated.stars <= best) continue;
+    const unlock = level === 0 ? CAMPUSES[CAMPUSES.indexOf(id) + 1] : undefined;
+    rewards.push({
+      id: id + ".star-" + updated.stars,
+      badge: SCENARIOS[id].badges[level],
+      ...(unlock ? { unlock } : {}),
+    });
+  }
+  return {
+    run: updated,
+    career: updated.stars > best ? { ...career, [id]: updated.stars } : career,
+    rewards,
+  };
+}
