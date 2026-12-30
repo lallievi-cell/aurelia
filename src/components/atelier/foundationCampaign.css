@@ -19,6 +19,8 @@
  & .aurelia-foundation-summary{font-size:12px;justify-content:space-between;color:white;background:var(--blue);border-radius:11px;padding:7px}
  & .aurelia-foundation-summary strong{margin-left:4px;color:#ffe993}
  & .aurelia-foundation-slots{justify-content:space-between;font-size:13px;overflow-wrap:anywhere}
+ & .aurelia-foundation-slots-label{min-width:0}
+ & .aurelia-foundation-slots-label span{display:block;color:#894311;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  & .aurelia-foundation-slot-pills button{border-radius:50%;position:relative}
  & .aurelia-foundation-slot-pills [data-occupied=true]::after{content:"";position:absolute;bottom:4px;width:13px;height:4px;background:#15678c;border-radius:4px}
  & button[aria-pressed=true]:not(.aurelia-foundation-route){background:var(--gold);color:#4d3408}
@@ -67,9 +69,10 @@
  .aurelia-foundation .aurelia-foundation-right{padding-top:0}
 }
 @media (orientation:landscape) and (max-height:450px){
- .aurelia-foundation{
+ main.aurelia-foundation{
   padding-block:4px 9px;
   & .aurelia-foundation-left{gap:5px}
+  & .aurelia-foundation-diff-note{margin-top:5px}
   & .aurelia-foundation-name>span{position:absolute;clip-path:inset(50%)}
   & .aurelia-foundation-route-art{height:clamp(65px,25vh,99px)}
   & .aurelia-foundation-summary{padding:5px}
@@ -85,4 +88,27 @@
 @media (max-width:360px) and (orientation:portrait){
  .aurelia-foundation .aurelia-foundation-route-art{height:65px}
  .aurelia-foundation .aurelia-foundation-left{gap:5px}
+}
+
+/* Keep the scenario choice and the launch action in view together. */
+@media (orientation:portrait) and (max-width:760px) and (max-height:900px) {
+ .aurelia-foundation {
+  & .aurelia-foundation-left {gap:9px}
+  & .aurelia-foundation-route-art {height:clamp(60px,11dvh,94px)}
+ }
+}
+@media (orientation:portrait) and (max-width:760px) and (max-height:805px) {
+ .aurelia-foundation {
+  & .aurelia-foundation-left {gap:6px}
+  & .aurelia-foundation-diff svg,& .aurelia-foundation-route-copy span {display:none}
+ }
+}
+@media (orientation:portrait) and (max-width:760px) and (max-height:710px) {
+ main.aurelia-foundation {
+  padding-block:max(5px,env(safe-area-inset-top)) max(9px,env(safe-area-inset-bottom));
+  & .aurelia-foundation-name>span {position:absolute;clip-path:inset(50%)}
+  & .aurelia-foundation-summary {padding:4px 7px}
+  & .aurelia-foundation-diff-note {margin-top:5px}
+  & .aurelia-foundation-route-art {height:60px}
+ }
 }

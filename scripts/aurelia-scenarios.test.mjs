@@ -242,12 +242,27 @@ test("M6.0 · Fabbrica in fermento needs two productive lines, high throughput a
   assert.equal(s.run.stars, 1);
   assert.equal(s.rewards[0].unlock, undefined);
   s = repeat(s, 9);
+  assert.equal(s.run.stars, 1); // pilot alone after the other line falls out of the window
+  s = repeat(s, 2, { lines: ["plant"] });
   assert.equal(s.run.stars, 2);
   const lines = ["pilot", "plant"];
   s = week(s, { lines, waiting: 2 });
   s = repeat(s, 3, { lines, waiting: 1 });
   assert.equal(s.run.stars, 2);
   assert.equal(week(s, { lines }).run.stars, 3);
+});
+
+test("M6.0 · the second factory star needs two productive lines over the same four weeks", () => {
+  const factory = () => begin("fabbrica", { officina: 1, crescita: 1 });
+  let state = week(repeat(factory(), 14), { lines: ["plant"] });
+  assert.equal(state.run.stars, 1); // 15 lots, but a 3 + 1 split
+  assert.equal(week(state, { lines: ["plant"] }).run.stars, 2); // 2 + 2
+  state = repeat(state, 3);
+  assert.equal(week(state, { lines: ["plant"] }).run.stars, 1); // first plant lot just expired
+  state = repeat(repeat(factory(), 12), 2, { lines: ["plant"] });
+  assert.equal(state.run.deliveries, 14);
+  assert.equal(state.run.stars, 1);
+  assert.equal(week(state).run.stars, 2);
 });
 
 test("M6.0 · real orders, first improvement, save and reload reach the first star", () => {
