@@ -11,8 +11,14 @@ const stations={
   reattore:{x:.18,z:.91,workZ:.729},
   hplc:{x:.02,z:.927,workZ:.726},
   accettazione:{x:.092,z:.943,workZ:.725},
+  "filtro-pilota":{x:-.016,z:.898,workZ:.675},
+  portacampioni:{x:0,z:.927,workZ:.727},
+  "console-rete":{x:0,z:.958,workZ:.762},
+  ripartitore:{x:-.24,z:.958,workZ:.652},
+  "terminale-manutenzioni":{x:.119,z:1.101,workZ:.911},
 };
 type Kind=keyof typeof stations;
+export const WORK_CONTACT_IDS:readonly Kind[]=Object.freeze(Object.keys(stations) as Kind[]);
 type Contact={
   id:Kind;weight:number;left:T.Vector3;right:T.Vector3;lean:number;pitch:number;yaw:number;lift:number;
 };
@@ -81,6 +87,51 @@ function sample(rig:StaffRig,id:Kind,machine:T.Object3D,t:number,weight:number){
     target(c.right,.368,1.076,.348+travel);
     c.lean=.303-.098*open;c.pitch=.343-.164*open;
     c.yaw=.35-.82*open;c.lift=.34-.16*open;
+  }else if(id==="filtro-pilota"){
+    // Trace the manifold index with the left hand. Keep the opposite
+    // fingers on the fixed pump dial, clear of the moving scale.
+    const slide=machine.getObjectByName("starter-manifold")?.position.x??0;
+    const u=slide/.53;
+    target(c.left,-.446+.838*slide,.855,.455);
+    target(c.right,.314+.014*breath,.826-.017*breath,.309);
+    c.lean=.312+.014*breath;c.pitch=.53-.21*u;c.yaw=.59-.75*u;c.lift=0;
+  }else if(id==="portacampioni"){
+    // The drawer runs between two decks. Reach under the top lip with
+    // both palms level and draw back from the hips as it comes out.
+    const slide=machine.getObjectByName("starter-bin")?.position.z??0;
+    const open=slide/.151;
+    target(c.left,-.267,.684,.353+slide);
+    target(c.right,.267,.684,.353+slide);
+    c.lean=.175-.086*open;c.pitch=.568+.082*open;c.yaw=.092*breath;c.lift=0;
+  }else if(id==="console-rete"){
+    // Hand the slider over at its middle detent. The free hand arcs
+    // over the moving grip and returns to a key on the near row.
+    const x=machine.getObjectByName("network-slider")?.position.x??-.325;
+    const pass=(p:T.Vector3,side:number)=>{
+      const u=T.MathUtils.smoothstep(-side*x,-.015,.145);
+      const arc=4*u*(1-u);
+      target(p,T.MathUtils.lerp(x+side*.064,side*.166,u),
+        1.067+.038*arc+u*(.011*breath-.024),.477-.126*u);
+    };
+    pass(c.left,-1);pass(c.right,1);
+    c.lean=.026+.013*breath;c.pitch=.093+.089*Math.abs(x/.325);c.yaw=-1.24*x;c.lift=.825;
+  }else if(id==="ripartitore"){
+    // The three collars share one lift. Brace the left pair with open
+    // palms and raise the shoulders only as the contacts approach the top.
+    const y=machine.getObjectByName("splitter-collars")?.position.y??.772;
+    const high=(y-.772)/.488;
+    target(c.left,-.48,y-.038,.249);
+    target(c.right,0,y-.038,.249);
+    c.lean=.221+.022*high;c.pitch=.54-.499*high;c.yaw=.121*breath;c.lift=1.48*high;
+  }else if(id==="terminale-manutenzioni"){
+    // The slip almost disappears behind the slot at rest. Follow its
+    // exposed leading edge only. The other hand confirms on the cross.
+    const z=machine.getObjectByName("dispatch-ticket")?.position.z??.405;
+    const feed=(z-.405)/.191;
+    const tap=T.MathUtils.smoothstep(feed,.18,.6);
+    target(c.left,-.123,.839,z+.136);
+    target(c.right,.455,.876,.568+.039*tap);
+    c.lean=.215-.102*feed;c.pitch=.48+.124*feed;c.yaw=-.48+.92*tap;c.lift=0;
   }else if(id==="accettazione"){
     // Stay on the near corner of the parcel, below the reader's full
     // stroke. The eyes follow its light, then return to the keypad.
@@ -104,12 +155,17 @@ function sample(rig:StaffRig,id:Kind,machine:T.Object3D,t:number,weight:number){
 function grip(frame:T.Object3D,a:T.Object3D,b:T.Object3D,h:T.Object3D,finger:T.Vector3|null,side:number,c:Contact){
   const pitch=c.id==="cappa"?.14+.94*c.lift:c.id==="bilancia"?-.18:
     c.id==="reattore"?(side>0?.585:.12):c.id==="hplc"?(side>0?.19:.45):
+    c.id==="filtro-pilota"?-.28:c.id==="portacampioni"?-.48:
+    c.id==="console-rete"?.32:c.id==="ripartitore"?.845*c.lift-.36:
+    c.id==="terminale-manutenzioni"?-.29:
     c.id==="accettazione"?(side>0?.19:-.46):-.37;
-  const outward=c.id==="reattore"||c.id==="hplc"||c.id==="accettazione";
+  const outward=c.id==="reattore"||c.id==="hplc"||c.id==="accettazione"||
+    c.id==="terminale-manutenzioni"||c.id==="portacampioni"||c.id==="ripartitore"||c.id==="console-rete";
   axis.set(side*(outward?.23:c.id==="scrivania"?-.42:-.1),pitch,1).normalize();
   aim.copy(side>0?c.left:c.right).divide(frame.scale)
     .addScaledVector(axis,-(finger?.length()??.048)).applyMatrix4(frame.matrixWorld);
-  if(c.id==="scrivania")pole.set(side,-.061,.012);
+  if(c.id==="console-rete")pole.set(side,.414,-.05);
+  else if(c.id==="scrivania")pole.set(side,-.061,.012);
   else pole.set(side*.68,-1,-.38);
   pole.transformDirection(frame.matrixWorld);
   bend(a,b,h,aim,pole,c.weight);
@@ -137,7 +193,7 @@ function procedural(rig:StaffRig,c:Contact){
   }
   rig.head.rotation.set((c.pitch-c.lean)*w,c.yaw*w,0);
   for(const arm of rig.arms){
-    arm.pivot.position.z=.044*c.lift*w;
+    arm.pivot.position.z=(.044*c.lift+(c.id==="ripartitore"?.067:c.id==="portacampioni"||c.id==="console-rete"?.046:0))*w;
     // StaffBatch copies transforms even when the source mesh is invisible.
     for(const node of arm.end.children)if(!node.name.startsWith("staff-hand-")){
       let size=propScales.get(node);
@@ -174,7 +230,7 @@ export function poseWorkContact(rig:StaffRig,group:T.Group,currentPos:T.Vector3,
     c.pitch=c.pitch*(1-glance)+glance*(.09+.13*Math.sin(8*t));
   }
   const data=rig.root.userData;
-  data.workMotion=id==="accettazione"?"console":staffWorkMotion("working",id);
+  data.workMotion=staffWorkMotion("working",id);
   data.workContact=c;
   if(id==="scrivania"){
     data.seatBlend=weight;data.seatedActivity="study";
@@ -218,7 +274,16 @@ export function workContactPerformance(clone:T.Group,skeleton:T.Skeleton){
       pole.set(.052*j.sign,0,1).transformDirection(clone.matrixWorld);
       aim.set(j.sign*.085,.086,seat?.174:.014+j.sign*.018).divide(clone.scale).applyMatrix4(clone.matrixWorld);
       bend(j.hip,j.knee,j.foot,aim,pole,w);
-      if(c.lift){
+      if(c.id==="ripartitore"||c.id==="portacampioni"||c.id==="console-rete"){
+        // Swing the clavicles forward and up instead of driving the face
+        // into the upper rail. Retain the original upper-arm pivot length.
+        temp.copy(j.arm.position).normalize().applyQuaternion(j.shoulder.quaternion);
+        if(c.id==="console-rete")axis.set(.71*j.sign,.57,.97).normalize();
+        else axis.set((.79-.098*c.lift)*j.sign,-.22+.777*c.lift,.68).normalize();
+        delta.setFromUnitVectors(temp,axis);
+        j.shoulder.quaternion.premultiply(weighted.identity().slerp(delta,w));
+        j.shoulder.updateMatrixWorld(true);
+      }else if(c.lift){
         // Roll the clavicle up toward the raised handle before flexing the elbow.
         j.shoulder.quaternion.premultiply(delta.setFromAxisAngle(axis.set(0,0,1),.66*j.sign*c.lift*w));
         j.shoulder.updateMatrixWorld(true);

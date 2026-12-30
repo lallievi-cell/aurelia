@@ -175,6 +175,7 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
    cube(body,paper,-.075,.744,.148,.029,.029,.009).name="qualification-badge";
  }
  const hand=arms[1]!.end;
+ root.userData.handProp=repairKit&&role==="operator"?"kit":carry&&!gmp&&role!=="operator"?(role==="commercial"?"case":"board"):null;
  root.userData.repairKit=repairKit;
  if(repairKit&&role==="operator"){
    const kit=new THREE.Group();kit.name="maintenance-kit";arms[0]!.end.add(kit);
@@ -302,12 +303,25 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
   }
  }else rig.body.rotation.z=0;
  const motion=working?ambient?.work??null:null;
+ data.workSample=undefined;
  if(motion){
   const m=sampleWorkMotion(motion,time,rig.seed);
+  if(!cue)data.workSample=m;
   for(let i=0;i<2;i++){
    const arm=rig.arms[i]!;
    arm.pivot.rotation.set(m.shoulder[i]!,0,m.spread[i]!);
    arm.joint.rotation.x=m.elbow[i]!;
+   // Keep the handle upright while the free hand works. The writing
+   // board has a higher reading position and remains attached to L.
+   if(!cue){
+    if((i===0&&data.handProp==="kit")||(i===1&&data.handProp==="case")){
+     arm.pivot.rotation.set(-.05,0,i===0?-.12:.12);
+     arm.joint.rotation.x=-.06;
+    }else if(i===1&&data.handProp==="board"){
+     arm.pivot.rotation.set(-.5+.055*m.gaze,0,-.08);
+     arm.joint.rotation.x=-1.05-.08*m.gaze;
+    }
+   }
    // Procedural fallback only. Roll the shoulder forward by the depth lost
    // along each shortened segment, keeping the wrist on the old control plane.
    const s=arm.pivot.rotation.x,e=arm.joint.rotation.x,d=arm.pivot.rotation.z;
@@ -406,7 +420,9 @@ export function applyStaffExpression(rig:StaffRig,expression:Expression,time:num
  for(let i=0;i<rig.face.brows.length;i++){
   const sign=i===0?-1:1,brow=rig.face.brows[i]!;
   const cue=rig.root.userData.gestureCue;
-  const browTilt=cue?.activity==="seek"?-.21*cue.strength:cue?.activity==="wrist"?.115*cue.strength:0;
+  const reading=rig.root.userData.workSample;
+  const browTilt=cue?.activity==="seek"?-.21*cue.strength:cue?.activity==="wrist"?.115*cue.strength:
+    reading ? reading.press*.045+sign*reading.gaze*.055 : 0;
   brow.rotation.z=-sign*(.12+sample.brow+(reduced?0:browTilt));
  }
  for(let i=0;i<rig.face.mouth.length;i++){

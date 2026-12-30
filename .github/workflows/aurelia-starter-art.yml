@@ -31,6 +31,7 @@ on:
       - 'scripts/g22-*.mjs'
       - 'scripts/g23-*.mjs'
       - 'scripts/g24-*.mjs'
+      - 'scripts/g25-*.mjs'
       - 'scripts/g20-cast.mjs'
       - 'scripts/qc-catalog.mjs'
       - 'scripts/aurelia-decor-portraits.mjs'
@@ -64,6 +65,10 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Validate geometry, states and disposal
         run: node --experimental-strip-types --test scripts/aurelia-starter-art.test.mjs scripts/aurelia-interiors.test.mjs scripts/aurelia-production-art.test.mjs scripts/wg7-*.test.mjs scripts/wg8-*.test.mjs scripts/aurelia-staff-glb.test.mjs scripts/wg9-*.test.mjs scripts/b1-*.test.mjs scripts/b2-*.test.mjs scripts/b3-*.test.mjs scripts/b4-*.test.mjs scripts/b5-*.test.mjs scripts/b6-*.test.mjs scripts/b7-*.test.mjs scripts/b8-*.test.mjs scripts/b9-*.test.mjs scripts/b10-*.test.mjs scripts/b11-*.test.mjs scripts/b12-*.test.mjs scripts/b13-*.test.mjs scripts/b14-*.test.mjs scripts/b15-*.test.mjs scripts/b16-*.test.mjs scripts/b17-*.test.mjs scripts/b18-*.test.mjs scripts/b19-*.test.mjs
+      - name: Check G2.5 station access, hand contacts and gestures
+        run: |
+          node --experimental-strip-types --test scripts/g25-*.test.mjs
+          node --experimental-strip-types scripts/g25-clearance.mjs
       - name: Check G2.4 equipment states, fittings and network readouts
         run: node --experimental-strip-types --test scripts/g24-*.test.mjs
       - name: Check G2.3 room architecture and previews
