@@ -28,6 +28,28 @@ export function roomActivity(g:Game,room:Room):Activity|null{
     const machineIds=proto?["banco-prototipi","comparatore"]:["banco-prove","simulatore-mercato","armadio-campioni"];
     return {kind:"making",label:(proto?"Prototipi · ":"Profilo · ")+study.programCode,machineIds,crewWorking:true};
   }
+  if(room.type==="phase1"||room.type==="phase23"){
+    const first=room.type==="phase1";
+    if(room.halt>0||!roomOnline(g,room))return {...idle,kind:"blocked",label:room.halt>0?"In pausa":"Stanza scollegata"};
+    const studies=g.pipeline.filter(p=>first?p.stage==="phase1":p.stage==="phase2"||p.stage==="phase3");
+    if(!studies.length)return idle;
+    const pending=studies.filter(p=>!p.waiting);
+    if(!pending.length)return {...idle,kind:"waiting",label:"In attesa di una scelta"};
+    const crew=staffIn(g,room.id,"clinical").filter(s=>!s.course&&!s.recovery);
+    if(!crew.length)return {...idle,kind:"blocked",label:"Assegna un clinico"};
+    if(!crew.some(s=>g.staffMotion?.[s.id]?.state==="arrived"))return {...idle,kind:"waiting",label:"In attesa del personale"};
+    const ids=room.slots.flatMap(({item},i)=>item&&gearOn(g,room.id,i)?[item.defId]:[]);
+    if(first?(!ids.includes("pharmacy")||!ids.includes("letti")):!ids.includes("unitdose")){
+      return {...idle,kind:"blocked",label:first?"Servono farmacia e letti attivi":"Serve Unit dose attiva"};
+    }
+    // A blocked phase III must not hide an independent phase II in the same unit.
+    const plan=researchPlan(g);
+    const live=pending.filter(p=>(p.stage!=="phase3"||ids.includes("tmf"))&&labPace(g,p,plan).speed>0);
+    if(!live.length)return {...idle,kind:"blocked",label:!first&&!ids.includes("tmf")?"Serve l’archivio TMF attivo":"Studio sospeso"};
+    const third=live.some(p=>p.stage==="phase3");
+    const label=first?"Fase I":third?(live.some(p=>p.stage==="phase2")?"Fasi II e III":"Fase III"):"Fase II";
+    return {kind:"making",label:label+" · "+live[0].code,machineIds:ids.filter(id=>id!=="tmf"||third),crewWorking:true};
+  }
   if(room.type==="preclinical"){
     if(!staffIn(g,room.id,"scientist").some(s=>!s.course&&!s.recovery&&g.staffMotion?.[s.id]?.state==="arrived"))return idle;
     if(!g.pipeline.some(p=>p.stage==="preclinical"&&!p.waiting&&labPace(g,p).speed>0))return idle;

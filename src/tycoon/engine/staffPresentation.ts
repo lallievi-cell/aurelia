@@ -65,18 +65,21 @@ export function staffPresentation(g:Game):StaffPresentation[]{
       row.pose="resting";
       return row;
     }
-    const lab=g.rooms.find(r=>r.id===s.roomId&&(r.type==="proto"||r.type==="devstudio"||r.type==="preclinical"));
+    const lab=g.rooms.find(r=>r.id===s.roomId&&(r.type==="proto"||r.type==="devstudio"||r.type==="preclinical"||r.type==="phase1"||r.type==="phase23"));
     if(lab){
-      if(s.role!=="scientist")return row;
+      const clinical=lab.type==="phase1"||lab.type==="phase23";
+      if(s.role!==(clinical?"clinical":"scientist"))return row;
       const activity=studies.get(lab.id)??roomActivity(g,lab);
       if(!activity)return row;
       studies.set(lab.id,activity);
       if(activity.kind==="waiting")row.pose="waiting";
       if(activity.kind==="blocked")row.pose="blocked";
       if(!activity.crewWorking)return row;
-      // Give each researcher a free station. A passive cabinet has no operator.
+      // Reserve an active workstation once. Cabinets and beds do not need an operator.
       const places=lab.type==="proto"?["banco-prototipi","comparatore"]
-        :lab.type==="devstudio"?["banco-prove","simulatore-mercato"]:["saggi","toss"];
+        :lab.type==="devstudio"?["banco-prove","simulatore-mercato"]
+        :lab.type==="phase1"?["monitor-1","pharmacy"]
+        :lab.type==="phase23"?["monitor-2","biostat","pv","unitdose"]:["saggi","toss"];
       for(const id of places){
         if(!activity.machineIds.includes(id))continue;
         const index=lab.slots.findIndex(slot=>slot.item?.defId===id);

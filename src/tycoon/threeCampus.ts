@@ -151,8 +151,8 @@ const ROOM_THEMES: Record<
   proto: { floor: 0xe6f4f1, wall: 0x1d5d5a, accent: 0x2e8f84, trim: 0x5cc4b4, name: "Laboratorio di prototipazione", grade: "R&D PROTOTYPES", motif: "sterile" },
   devstudio: { floor: 0xe9f1f7, wall: 0x244e6b, accent: 0x3b7ca6, trim: 0x6bb2dc, name: "Studio sviluppo prodotti", grade: "PRODUCT STUDIO", motif: "sterile" },
   preclinical: { floor: 0xf0fdfa, wall: 0x0d4c40, accent: 0x0d9488, trim: 0x14b8a6, name: "Lab Preclinico GLP", grade: "PRECLINICAL", motif: "sterile" },
-  phase1: { floor: 0xeff6ff, wall: 0x324763, accent: 0x2563eb, trim: 0x60a5fa, name: "Unità Clinica Fase I", grade: "GCP CLINICAL", motif: "clinical" },
-  phase23: { floor: 0xeff6ff, wall: 0x223650, accent: 0x1d4ed8, trim: 0x3b82f6, name: "Unità Clinica Fase II/III", grade: "GCP ADVANCED", motif: "clinical" },
+  phase1: { floor: 0xcbeee7, wall: 0x165468, accent: 0x16898c, trim: 0xffc45a, name: "Unità Clinica Fase I", grade: "GCP CLINICAL", motif: "clinical" },
+  phase23: { floor: 0xdddff5, wall: 0x3b387a, accent: 0x635bbc, trim: 0x52decc, name: "Unità Clinica Fase II/III", grade: "GCP ADVANCED", motif: "clinical" },
   regulatory: { floor: 0xfef9c3, wall: 0x1a2f35, accent: 0xca8a04, trim: 0x854d0e, name: "Uffici Direzione & Regolatorio", grade: "EXECUTIVE SUITE", motif: "office" },
   hr: {floor:0xe9d6bb,wall:0x406879,accent:0xb2d9d4,trim:0x935e37,name:"Ufficio personale",grade:"AREA PERSONALE",motif:"office"},
   cafe: {floor:0xf7dfb4,wall:0xa55239,accent:0xf3b754,trim:0x743c26,name:"Caffetteria",grade:"AREA PERSONALE",motif:"office"},
@@ -2214,7 +2214,7 @@ export class ThreeCampus {
     const room=this.currentGame?.rooms.find(r=>r.id===row.roomId);
     if(!room)return null;
     // A project uses a research station without creating a production job.
-    if(!row.jobId&&room.type!=="proto"&&room.type!=="devstudio"&&room.type!=="preclinical")return null;
+    if(!row.jobId&&room.type!=="proto"&&room.type!=="devstudio"&&room.type!=="preclinical"&&room.type!=="phase1"&&room.type!=="phase23")return null;
     return staffWorkMotion(pose,room.slots[row.stationIndex]?.item?.defId);
   }
   private seatAtLesson(agent:StaffAgent,row:StaffPresentation,time:number,reduced:boolean){

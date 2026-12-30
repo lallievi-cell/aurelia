@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { hasStarterAsset,createStarterAsset } from "./starterAssets";
 import { hasProductionAsset,createProductionAsset } from "./productionAssets";
 import { createRoomPreviewAsset } from "./roomPreviewAsset";
-import type { RoomDef,TechId,Stage,Modality,Role } from "@/tycoon/model";
+import type { RoomDef,TechId,Stage,Modality,Role,MatKey } from "@/tycoon/model";
 import { TECHNOLOGY_PORTRAITS,type PortraitSpec } from "./technologyPortraits";
 import type { StarterAsset } from "./starterAssets";
 import { RESEARCH_STATION_ART,programArt,type ProgramArt } from "./researchArt";
@@ -11,6 +11,7 @@ import { createStaffRig,poseStaffRig,STAFF_RIG_VERSION } from "./staffRig";
 import { createStaffGlbPortraitAsset } from "./staffGlb";
 import type { StaffAttire } from "./staffAttire";
 import {staffIdentity} from "./staffIdentity";
+type GearPreviewSpec={id:string;level:number;mat?:MatKey};
 type StaffPortraitSpec={id:string;name:string;role:Role;attire:StaffAttire;badge?:string};
 export const STAFF_PORTRAIT_VERSION=7;
 
@@ -23,9 +24,11 @@ let activeRenderer:THREE.WebGLRenderer|undefined;
 function releaseRenderer(){const r=activeRenderer;activeRenderer=undefined;if(r){r.dispose();r.forceContextLoss();}}
 const MAX_CACHE=64;
 export const hasCatalogPreview=(id:string)=>hasStarterAsset(id)||hasProductionAsset(id);
-export function catalogPreview(id:string):Promise<string|undefined>{
+export function catalogPreview(id:string,level=1,mat?:MatKey):Promise<string|undefined>{
  if(!hasCatalogPreview(id))return Promise.resolve(undefined);
- return enqueue(id);
+ // Keep the 4:3 shop framing for installed gear, including upgrades and rack contents.
+ const key="gear:"+id+":"+level+":"+(mat??"");
+ return enqueue(key,undefined,undefined,undefined,undefined,{id,level,mat});
 }
 export function upgradePreview(id:string,level:number){
  if(!hasCatalogPreview(id))return Promise.resolve(undefined);
@@ -69,12 +72,12 @@ function portraitAsset(spec:PortraitSpec):StarterAsset|undefined{
  try{for(const prop of spec.props){const child=hasStarterAsset(prop.id)?createStarterAsset(prop.id,prop.level??1):hasProductionAsset(prop.id)?createProductionAsset(prop.id,prop.level??1):undefined;if(!child){for(const a of children)a.dispose();return;}children.push(child);child.root.position.set(prop.x??0,0,prop.z??0);child.root.scale.setScalar(prop.scale??1);child.root.rotation.y=prop.rotation??0;root.add(child.root);}}catch(error){for(const a of children)a.dispose();throw error;}
  return {root,pose:(activity,time)=>children.forEach(a=>a.pose(activity,time)),dispose:()=>children.forEach(a=>a.dispose())};
 }
-function enqueue(id:string,room?:RoomDef,portrait?:PortraitSpec,program?:ProgramArt,staff?:StaffPortraitSpec):Promise<string|undefined>{
+function enqueue(id:string,room?:RoomDef,portrait?:PortraitSpec,program?:ProgramArt,staff?:StaffPortraitSpec,gear?:GearPreviewSpec):Promise<string|undefined>{
  if(typeof document==="undefined")return Promise.resolve(undefined);
  if(cache.has(id)){const value=cache.get(id)!;cache.delete(id);cache.set(id,value);return Promise.resolve(value);}
  if(unavailable)return Promise.resolve(undefined);
  const existing=pending.get(id);if(existing)return existing;
- const task=queue.then(()=>unavailable?undefined:renderPreview(id,room,portrait,program,staff)).catch(()=>undefined).then(value=>{
+ const task=queue.then(()=>unavailable?undefined:renderPreview(id,room,portrait,program,staff,gear)).catch(()=>undefined).then(value=>{
   pending.delete(id);
   if(value){cache.set(id,value);while(cache.size>MAX_CACHE){const key=cache.keys().next().value;if(key===undefined)break;cache.delete(key);}}
   if(pending.size===0)releaseRenderer();
@@ -82,7 +85,36 @@ function enqueue(id:string,room?:RoomDef,portrait?:PortraitSpec,program?:Program
  });
  pending.set(id,task);queue=task;return task;
 }
-async function renderPreview(id:string,room?:RoomDef,portrait?:PortraitSpec,program?:ProgramArt,staff?:StaffPortraitSpec):Promise<string|undefined>{
+// An isometric view can push the far edge of a tall cabinet above the frame.
+// Measure only the visible prop, never its studio floor or a staff portrait.
+// This runs once per cache miss, with no geometry copies or GPU readback.
+function fitEquipment(camera:THREE.OrthographicCamera,root:THREE.Group){
+ camera.updateMatrixWorld();
+ root.updateMatrixWorld(true);
+ const view=new THREE.Matrix4();
+ let top=-Infinity,bottom=Infinity;
+ root.traverseVisible(node=>{
+  if(!(node instanceof THREE.Mesh))return;
+  const pos=node.geometry.getAttribute("position");
+  const e=view.multiplyMatrices(camera.matrixWorldInverse,node.matrixWorld).elements;
+  for(let i=0;i<pos.count;i++){
+   const y=e[1]*pos.getX(i)+e[5]*pos.getY(i)+e[9]*pos.getZ(i)+e[13];
+   top=Math.max(top,y);
+   bottom=Math.min(bottom,y);
+  }
+ });
+ const half=camera.top;
+ const safe=.94*half;
+ if(top<=safe&&bottom>=-safe)return;
+ // Keep the original framing where possible. If the silhouette exceeds both
+ // margins, zoom out just enough to avoid clipping either end.
+ const mid=(top+bottom)/2;
+ camera.top=half+mid;
+ camera.bottom=-half+mid;
+ camera.zoom=Math.min(1,2*safe/(top-bottom));
+ camera.updateProjectionMatrix();
+}
+async function renderPreview(id:string,room?:RoomDef,portrait?:PortraitSpec,program?:ProgramArt,staff?:StaffPortraitSpec,gear?:GearPreviewSpec):Promise<string|undefined>{
  await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
  let renderer:THREE.WebGLRenderer|undefined;
  const illustrated=!!(portrait||program||staff);
@@ -99,7 +131,7 @@ async function renderPreview(id:string,room?:RoomDef,portrait?:PortraitSpec,prog
  else{const rim=new THREE.DirectionalLight("#F5FAFF",.46);rim.position.set(-3,5,3);scene.add(rim);}
  const glbStaff=staff?await createStaffGlbPortraitAsset(staff):null;
  const isGlbStaff=!!glbStaff;
- const asset=glbStaff??(staff?staffPortraitAsset(staff):program?createProgramArt(program):portrait?portraitAsset(portrait):room?createRoomPreviewAsset(room,id.startsWith("room:")):hasStarterAsset(id)?createStarterAsset(id,1):hasProductionAsset(id)?createProductionAsset(id,1):undefined);
+ const asset=glbStaff??(staff?staffPortraitAsset(staff):program?createProgramArt(program):portrait?portraitAsset(portrait):room?createRoomPreviewAsset(room,id.startsWith("room:")):gear&&hasStarterAsset(gear.id)?createStarterAsset(gear.id,gear.level):gear&&hasProductionAsset(gear.id)?createProductionAsset(gear.id,gear.level,gear.mat):undefined);
  try{
   if(!asset)return;
   try{renderer=activeRenderer??(activeRenderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true,powerPreference:"low-power"}));}catch{unavailable=true;return;}
@@ -112,7 +144,9 @@ async function renderPreview(id:string,room?:RoomDef,portrait?:PortraitSpec,prog
   const camera=new THREE.OrthographicCamera(-half*aspect,half*aspect,half,-half,.1,30);
   const target=isGlbStaff?new THREE.Vector3(0,.985,.01):staff?new THREE.Vector3(0,.93,.015):new THREE.Vector3(center.x,Math.max(.55,center.y*.85),center.z);
   camera.position.copy(target).add(isGlbStaff?new THREE.Vector3(.56,.16,2.4):staff?new THREE.Vector3(.57,.17,2.4):room?new THREE.Vector3(4.2,4.7,5.0).multiplyScalar(Math.max(room.w,room.h)):new THREE.Vector3(4.2,3.2,5.0));camera.far=room?100:30;camera.updateProjectionMatrix();camera.lookAt(target);
-  asset.pose("idle",0);scene.add(asset.root);renderer.render(scene,camera);
+  asset.pose("idle",0);
+  if(gear||portrait)fitEquipment(camera,asset.root);
+  scene.add(asset.root);renderer.render(scene,camera);
   if(renderer.getContext().isContextLost()){unavailable=true;return;}
   const image=renderer.domElement.toDataURL("image/png");
   return image.startsWith("data:image/png;base64,")&&image.length>2000?image:undefined;

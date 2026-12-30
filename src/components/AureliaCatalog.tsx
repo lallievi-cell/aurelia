@@ -44,7 +44,7 @@ function GearFacts({item}:{item:GearDef}){
 // Baked with scripts/qc-catalog.mjs from the same Three.js level-one models.
 // Load individual image URLs on demand without creating a catalog GPU context.
 const qcPhotos=import.meta.glob<string>("../tycoon/art/qc-catalog/*.png",{eager:true,query:"?url",import:"default"});
-function GearPreview({id,name}:{id:string;name:string}){
+function GearPreview({id,name,mat}:{id:string;name:string;mat?:MatKey}){
  const host=useRef<HTMLDivElement>(null);
  const [src,setSrc]=useState<string|undefined>();
  const [state,setState]=useState<"loading"|"ready"|"unavailable">("loading");
@@ -55,7 +55,7 @@ function GearPreview({id,name}:{id:string;name:string}){
   setSrc(undefined);setState("loading");
   const load=()=>{
    if(started||!active)return;started=true;
-   import("@/tycoon/art/catalogPreviews").then(m=>m.catalogPreview(id)).then(image=>{
+   import("@/tycoon/art/catalogPreviews").then(m=>m.catalogPreview(id,1,mat)).then(image=>{
     if(active){setSrc(image);setState(image?"ready":"unavailable");}
    }).catch(()=>{if(active)setState("unavailable");});
   };
@@ -65,7 +65,7 @@ function GearPreview({id,name}:{id:string;name:string}){
    observer.observe(host.current);
   }else load();
   return ()=>{active=false;observer?.disconnect();};
- },[id]);
+ },[id,mat]);
  return <div ref={host} className="aurelia-gear-preview" data-testid={`gear-preview-${id}`} data-preview-state={state}>
   {src&&state==="ready"?<img src={src} width={240} height={180} alt={`Modello 3D di ${name}, livello 1`} onError={()=>setState("unavailable")}/>:<span>{state==="unavailable"?"Anteprima non disponibile":"Modello 3D"}</span>}
   {state==="ready"&&<small>Modello di gioco · Liv. 1</small>}
@@ -114,7 +114,7 @@ export function GearBrowser({entries,index,cash,onInstall,onPreview,onPlace}:{en
      manual={onPlace?{blocked:!!reason,place:()=>onPlace(entry.item.id,material??undefined)}:undefined}
      confirm={()=>onInstall(entry.item.id,material??undefined)}>
      <div className="order-blueprint">
-       <GearPreview id={entry.item.id} name={entry.item.name}/>
+       <GearPreview mat={material??undefined} id={entry.item.id} name={entry.item.name}/>
        <div className="order-footprint">
          <span>{KIND[entry.item.kind]}</span>
          <strong>Postazione {index+1}</strong>
