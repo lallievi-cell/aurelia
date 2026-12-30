@@ -63,9 +63,16 @@ export function createBelvedere(w: number, d: number): THREE.Group {
   cap(terrace(0,0), marble);
   cap(terrace(.007,.15), lagoon);
   cap(terrace(.014,.24), 0xead1aa);
+  // A narrower apron slips under each curved curb, below its top and
+  // outside the asphalt. Bollards stand on it rather than in a grass gap.
+  const accessStart=4.2+3.17, accessEnd=9.13;
+  const join=4.2+2.76;
+  block((join+accessStart)*.5,-.195,12,accessStart-join,.197,1.66,sandstone);
+  block(12,-.195,(join+accessStart)*.5,1.66,.197,accessStart-join,sandstone);
+  const centre=(accessStart+accessEnd)/2,depth=accessEnd-accessStart;
   for (const offset of [-.54,.54]) {
-    block(8.13,-.195,12+offset,2.0,.2,1.08,marble);
-    block(12+offset,-.195,8.13,1.08,.2,2.0,marble);
+    block(centre,-.195,12+offset,depth,.2,1.08,marble);
+    block(12+offset,-.195,centre,1.08,.2,depth,marble);
   }
   for (const t of [7.6,8.15,8.7]) {
     block(t,.005,12,.045,.009,2.12,sandstone);
@@ -119,6 +126,12 @@ export function createBelvedere(w: number, d: number): THREE.Group {
   for (let i=0; i<5; i++) {
     block(x-.38+i*.19,1.08,z+.55,.16,.12,.43,[coral,marble,0x704440,0x92b851,saffron][i]);
   }
+  for(const dir of [-1,1]){
+    const v=z+dir*.997;
+    block(x,.15,v,1.73,.09,.062,marble);
+    block(x,.7,v,1.73,.072,.062,marble);
+    for(const i of [-1,0,1])block(x+.48*i,.31,v,.23,.26,.09,i?coral:saffron);
+  }
   const edge = circle(x,2.05,z,1.5,12);
   sides(circle(x,1.83,z,1.5,12),edge,coral,marble);
   sides(edge,circle(x,2.56,z,.26,12),coral,marble);
@@ -129,25 +142,74 @@ export function createBelvedere(w: number, d: number): THREE.Group {
     drum(x+dx,y+.20,z,.23,.09,tint,.075);
   }
 
-  function table(x: number, z: number, tint: number) {
+  function table(x:number,z:number,tint:number,parasol=true) {
     shadow(x,z,.44,.44,.65);
     shadow(x-.48,z+.46,1.21,1.19,.50);
     drum(x,.015,z,.13,.69,iron,.07);
     drum(x,.705,z,.46,.08,marble);
-    drum(x,.785,z,.04,1.37,iron);
+    if(parasol)drum(x,.785,z,.04,1.37,iron);
     for (const t of [-.79,.79]) {
       shadow(x+t,z,.37,.31,.64);
       drum(x+t,.015,z,.13,.36,iron,.07);
       drum(x+t,.375,z,.24,.085,tint);
     }
+    if(!parasol)return;
     const edge = circle(x,1.91,z,1.11,12);
     sides(circle(x,1.78,z,1.11,12),edge,tint,marble);
     sides(edge,circle(x,2.29,z,.08,12),tint,marble);
     drum(x,2.29,z,.085,.11,saffron);
   }
   table(10.72,14.91,coral);
-  table(14.86,14.10,lagoon);
-  for(const [x,z] of [[9.55,9.58],[9.55,13.50],[13.31,15.95],[16.03,12.62],[15.12,15.82]]) {
+  table(14.86,14.10,lagoon,false);
+  // A shaded pergola overlooking the lake. Two shallow fan arches, slats
+  // and a climbing bougainvillea keep the view to the fountain open.
+  function pergola(x:number,z:number){
+    const cypress=0x187272,shade=0x376f4d,leaf=0x73aa50;
+    shadow(x-.34,z+.23,2.1,2.17,.57);
+    shadow(x-.74,z+.63,1.97,1.72,.47);
+    for(const dir of [-1,1]){
+      const bay=z+dir*1.11;
+      for(const post of [-1,1]){
+        const u=x+post*1.18;
+        block(u,.016,bay,.33,.36,.33,sandstone);
+        block(u,.376,bay,.22,1.98,.22,marble);
+        block(u,2.31,bay,.32,.13,.32,sandstone);
+      }
+      block(x,2.44,bay,2.93,.19,.25,cypress);
+      block(x+dir*1.18,2.44,z,.22,.19,2.92,cypress);
+      for(const side of [-1,1]){
+        const edge=bay+.092*side;
+        const arc=(i:number,outer:boolean):Point=>{
+          const a=PI*i/10;
+          return [x+1.12*side*cos(a),outer?2.45:1.75+.54*sin(a),edge];
+        };
+        for(let i=0;i<10;i++){
+          face(arc(i+1,false),arc(i,false),arc(i,true),marble);
+          face(arc(i,true),arc(i+1,true),arc(i+1,false),marble);
+        }
+      }
+    }
+    for(let i=0;i<8;i++)block(x-1.19+i*.34,2.63,z,.15,.13,2.96,0xa65e36);
+    function spray(u:number,h:number,v:number,r:number,tone:number){
+      const base=circle(u,h-r*.45,v,r*.67,6),edge=circle(u,h,v,r,6);
+      sides(base,edge,tone===leaf?shade:tone);
+      for(let j=0;j<6;j++)face(edge[j],edge[(j+1)%6],[u+.04,h+r*.72,v+.08],j%3||tone===leaf?tone:0xff9aaf);
+    }
+    for(let i=0;i<8;i++){
+      const left=i<4, t=i%4;
+      const u=x+(left?-.79+.47*t:1.04),v=z+(left?1.12:1.02-.57*t);
+      const h=2.91+.12*Math.sin(i*1.7);
+      spray(u,h,v,.46+.1*Math.cos(i),leaf);
+      spray(u+.15,h+.21,v-.15,.19,0xe7416e);
+      spray(u-.1,h+.26,v+.17,.25,i%3?0xef6194:0xad345f);
+    }
+    for(let i=0;i<5;i++){
+      const h=1.1+i*.36;
+      spray(x+1.15+.09*sin(i),h,z+1.18,.34,i%2?0xef6194:leaf);
+    }
+  }
+  pergola(14.86,14.10);
+  for(const [x,z] of [[9.55,9.58],[9.55,13.50],[13.31,15.95],[12.41,16.01],[15.18,15.83]]) {
     shadow(x-.09,z+.06,.57,.54,.56);
     drum(x,.015,z,.24,.42,0xba5e43,.35);
     drum(x,.435,z,.395,.10,sandstone);

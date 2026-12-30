@@ -2,6 +2,7 @@ import { ScenicView } from "./scenicView.ts";
 import * as THREE from "three";
 import { Masonry, ring, type Point } from "./scenicMesh.ts";
 import { createLakesideVillage } from "./lakesideVillage.ts";
+import { islandMill, islandPine, keeperLanding } from "./shoreIslands.ts";
 import { createLakefront } from "./lakefront.ts";
 import { createBelvedere } from "./belvedere.ts";
 
@@ -11,7 +12,8 @@ const bendRadius=47, wakeLength=10;
 
 /** Cliff strata share an irregular outline. Each skerry has a pale tide line,
  * cooler vertical rock faces and sunlit turf above the spray line. */
-function headland(x:number,z:number,r:number,h:number,beacon=false){
+function headland(x:number,z:number,r:number,h:number,landmark?:"beacon"|"mill"){
+  const beacon=landmark==="beacon",mill=landmark==="mill";
   const m=new Masonry();
   const rock=(cx:number,cz:number,radius:number,height:number,green:boolean)=>{
     const phases=ring(cx,0,cz,1,13).map(([u,,v],i)=>{
@@ -53,7 +55,11 @@ function headland(x:number,z:number,r:number,h:number,beacon=false){
   rock(r*.79,r*.55,r*.33,h*.44,false);
   rock(-r*.96,r*.25,r*.27,h*.32,false);
   rock(r*.74,-r*.73,r*.44,h*.66,true);
-  for(const [dx,dz,size] of [[-.36,.09,1],[-.29,-.19,.79],[.23,-.27,.68],[.39,-.08,.83]]){
+  const grove=beacon?[[-.47,-.02,1],[.39,-.28,.63]]:
+    mill?[[-.40,-.22,.84],[.41,-.16,.71]]:
+    r>10?[[-.36,.09,.65],[-.29,-.19,.79],[.25,-.27,.66]]:
+    r>4?[[-.06,.21,.79],[.35,.04,.45]]:[];
+  for(const [dx,dz,size] of grove){
     const u=dx*r,v=dz*r,a=size*r*.18;
     // Small evergreen shadow lying on the turf, away from the sun.
     const shade=ring(u-a*.24,h+.009,v+a*.19,a*.67,8);
@@ -63,6 +69,8 @@ function headland(x:number,z:number,r:number,h:number,beacon=false){
     m.drum(u,h+2.03*a,v,.79*a,1.84*a,0x4f9651,.12*a,8);
   }
   if(beacon){
+    islandPine(m,2.48,h,.1,.79);
+    keeperLanding(m,h);
     // Stone landing and two steps to the keeper's front door.
     m.drum(-.21,h+.012,.14,2.14,.017,0x537543,2.14,16);
     m.drum(0,h+.029,0,1.94,.30,0xb5a180,1.94,16);
@@ -101,7 +109,17 @@ function headland(x:number,z:number,r:number,h:number,beacon=false){
       m.box(side*1.20,h+3.22,0,.33,.11,.56,0xb79267);
     }
   }
+  if(!beacon&&!mill){
+    if(r>4){
+      islandPine(m,-.12*r,h,-.26*r,r*.24);
+      islandPine(m,.23*r,h,.03*r,r*.17);
+    }else{
+      islandPine(m,.05,h,.03,r*.295);
+    }
+  }
+  const rotor=mill?islandMill(m,h):null;
   const mesh=m.mesh();
+  rotor?.(mesh);
   mesh.position.set(x,seaLevel,z);
   mesh.name=beacon?"aurelia-faro":"aurelia-scoglio";
   return mesh;
@@ -207,10 +225,11 @@ export function createRiviera(w:number,d:number){
   const root=new THREE.Group();
   root.name="aurelia-riviera";
   const ship=ferry();
+  const mill=headland(w/2+28,-d/2-25,5.8,4.7,"mill");
   const districts=[
     createLakesideVillage(w,d),createLakefront(w,d),createBelvedere(w,d),
-    headland(-w/2-25,d/2+30,5.25,2.8,true),
-    headland(w/2+28,-d/2-25,5.8,4.7),
+    headland(-w/2-25,d/2+30,5.25,2.8,"beacon"),
+    mill,
     headland(w/2+23,-d/2-31,2.8,1.55),
     headland(-w/2-43,-d/2-59,13,6.7),
     headland(w/2+58,d/2+46,14,7.6),
@@ -227,9 +246,12 @@ export function createRiviera(w:number,d:number){
     ship.position.set(p.x,seaLevel,p.z);
     ship.rotation.y=p.yaw;
     ship.morphTargetInfluences![0]=p.bend;
+    const wind=(distance-d*.36)*.38;
+    mill.morphTargetInfluences![0]=Math.cos(wind)-1;
+    mill.morphTargetInfluences![1]=Math.sin(wind);
   }
   pose();
-  return {root,ship,
+  return {root,ship,mill,
     advance(delta:number,reduced:boolean){
       if(delta<=0||reduced)return;
       distance+=delta*1.72;

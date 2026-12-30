@@ -198,7 +198,11 @@ I conteggi della scena dipendono anche dall’esclusione dei corpi fuori dall’
 - `node scripts/crew-studio.mjs` esegue il confronto in studio e le verifiche sulle 36 persone. Con `FRAMES=180` salva anche i fotogrammi del video a 24 fps. Le immagini non sono scaricate dal gioco. Il flusso Starter Art esegue anche la prova WebGL. I controlli di rilascio sono stati aggiunti dopo aver riprodotto il problema su WG8.
 - `node scripts/crew.mjs` usa l'anteprima Pages indicata da `AURELIA_TEST_URL`. Controlla mouse, touch, arrivo, selezione, inquadratura e ritratto, poi fa ripartire il tempo e verifica l'arresto. Entrambi gli script accettano la cartella di destinazione come primo argomento e l'eseguibile Chromium tramite `CHROMIUM_PATH`.
 
+## G2.8 · Riviera sulle due mappe
+
+Il [confronto in partita e le prove](implementation/G2.8.md) coprono la classica 20 × 16 e l’estesa 32 × 24. Borgo, banchina, isole e viale danno riferimenti a ogni rotazione. La panoramica include i cartelli anche sul salvataggio classico. Traffico, vele e visitatori rispettano pausa e movimento ridotto. La cella frigo è già inclusa nel lavoro sugli [strumenti del catalogo](implementation/G2.4.md).
+
 ## Lavori successivi
 
 1. **WG9, prova fisica aperta**. Misurare su dispositivo fisico la fluidità a regime, i consumi e la risposta ai gesti durante la costruzione, passando dalla panoramica ai reparti popolati. Confrontare i profili con attenzione al costo per pixel dell'acqua. Chiudere anche le prove fisiche UI7.
-2. **Cella frigo**. Riprendere i modelli dopo la revisione del mondo. Il [piano v3.1](PIANO_INTEGRAZIONE_V31.md) resta il riferimento per le modifiche di gioco.
+2. **G2.9**. Confrontare materiali, ombre di contatto, vetri e riflessi fra esterni e reparti nelle stesse inquadrature, anche con effetti ridotti. Il [piano v3.1](PIANO_INTEGRAZIONE_V31.md) resta il riferimento per le modifiche di gioco.

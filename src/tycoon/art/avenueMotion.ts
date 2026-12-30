@@ -54,6 +54,10 @@ const crossingTime=5.5;
 export function createAvenueMotion(w:number,d:number){
   const road=avenuePath(w,d), length=road.length;
   const van=driver(length-7.15),car=driver(road.eastCrossing-12.3);
+  // The beach shuttle enters the view along the lane beside the village.
+  // Vehicles never overtake, so this is also the order of the leaders.
+  const shuttle=driver(road.right-15);
+  const drivers=[van,car,shuttle];
   const crossings=[length,road.eastCrossing];
   let destination=Infinity,stationTime=0,elapsed=0,stepRemainder=0;
   let walking=0,waiting=.55,side=1,steps=0;
@@ -95,9 +99,11 @@ export function createAvenueMotion(w:number,d:number){
       if(dist<length-3)stop=Math.min(stop,dist-stopLine);
     }
     const junction=ahead(v,road.left);
-    const priority=ahead(other,road.right);
-    if(junction>=1.8&&junction<10&&(priority<10||priority>length-5))
-      stop=Math.min(stop,junction-1.8);
+    if(junction>=1.8&&junction<10)for(const approaching of drivers){
+      if(approaching===v)continue;
+      const priority=ahead(approaching,road.right);
+      if(priority<10||priority>length-5)stop=Math.min(stop,junction-1.8);
+    }
     if(delivery)stop=Math.min(stop,destination-v.distance);
     const gap=ahead(v,other.distance)-4;
     approach(gap,other.speed);
@@ -114,7 +120,7 @@ export function createAvenueMotion(w:number,d:number){
     // At a stop, rounding can leave a tiny non-zero speed limit.
     // Use the actual motion so the brake lights stay on until departure.
     v.brake=v.speed<previousSpeed-.001||v.speed===0;
-    const steering=Math.atan((delivery?1.56:1.28)*road.sample(v.distance+.25).curvature);
+    const steering=Math.atan((delivery?1.56:v===shuttle?1.48:1.28)*road.sample(v.distance+.25).curvature);
     v.steering+=Math.max(-dt*3.4,Math.min(dt*3.4,steering-v.steering));
   }
   function tick(dt:number){
@@ -127,10 +133,9 @@ export function createAvenueMotion(w:number,d:number){
       if(walking<=0){side=-side;waiting=5.2;}
     }else{
       waiting=Math.max(0,waiting-dt);
-      if(!waiting&&canCross(van)&&canCross(car))walking=crossingTime;
+      if(!waiting&&drivers.every(canCross))walking=crossingTime;
     }
-    move(van,car,dt);
-    move(car,van,dt);
+    for(let i=0;i<drivers.length;i++)move(drivers[i],drivers[(i+1)%drivers.length],dt);
   }
   function snapshot(){
     const t=walking?1-walking/crossingTime:0;
@@ -140,7 +145,7 @@ export function createAvenueMotion(w:number,d:number){
     const pedestrian={x:.15,z:road.roadZ+side*3.7*(1-2*t),yaw:heading+turn*Math.PI+look,walking:walking>0,steps};
     const lift=smooth(Math.min(stationTime,serviceDuration-stationTime)/.62);
     const pose=(v:Driver)=>({...road.sample(v.distance),...v});
-    return {van:pose(van),car:pose(car),pedestrian,lift,lastWeek,service:stationTime>0,pending:Number.isFinite(destination)};
+    return {van:pose(van),car:pose(car),shuttle:pose(shuttle),pedestrian,lift,lastWeek,service:stationTime>0,pending:Number.isFinite(destination)};
   }
   return {road,request,snapshot,
     advance(delta:number){

@@ -56,6 +56,7 @@ import { createCampusPromenade } from "./art/campusPromenade";
 import { createAvenue } from "./art/avenue";
 import { createRoadDetails } from "./art/roadDetails";
 import { createLake } from "./art/lakeWater";
+import { createShoreLife } from "./art/shoreLife";
 import { createRiviera } from "./art/riviera";
 import { createLandscape, gardenLayout, fieldLayout, landscapeVisibility, perimeterLayout, type Field, type GardenPoint } from "@/tycoon/art/landscape";
 import { parcelLandscapeTint,createLandPlaque,createLandBoundary } from "@/tycoon/art/parcelLandscape";
@@ -299,6 +300,7 @@ export class ThreeCampus {
   // Scene object groups
   private avenue?:ReturnType<typeof createAvenue>;
   private lake?:ReturnType<typeof createLake>;
+  private shoreLife?:ReturnType<typeof createShoreLife>;
   private riviera?:ReturnType<typeof createRiviera>;
   private cullPerimeter?:ReturnType<typeof landscapeVisibility>;
   private cullMeadows?:ReturnType<typeof landscapeVisibility>;
@@ -531,8 +533,8 @@ export class ThreeCampus {
 
   private cameraDolly=3;
   private maxZoom(){
-    // The full 32×24 map must fit even a narrow portrait viewport.
-    return this.cols>COLS?Math.max(CAMERA_MAX_ZOOM,fitCameraSpan(this.cols*TILE_SIZE+48,this.rows*TILE_SIZE+48,5,(this.container.clientWidth||800)/(this.container.clientHeight||600),Math.PI/4,1.3,1000)):CAMERA_MAX_ZOOM;
+    // Allow both coastlines to fit in portrait, including classic 20×16 saves.
+    return Math.max(CAMERA_MAX_ZOOM,fitCameraSpan(this.cols*TILE_SIZE+48,this.rows*TILE_SIZE+48,5,(this.container.clientWidth||800)/(this.container.clientHeight||600),Math.PI/4,1.3,1000));
   }
   private setZoomSpan(span:number){
     this.currentZoom=Math.max(CAMERA_MIN_ZOOM,Math.min(this.maxZoom(),span));
@@ -761,17 +763,22 @@ export class ThreeCampus {
   }
 
   private clampCameraTarget() {
-    const maxX=Math.max(45,this.cols*TILE_SIZE/2+12),maxZ=Math.max(45,this.rows*TILE_SIZE/2+12);
-    // The western quay and beacon are reachable, while panning on the
-    // other three sides keeps the previous bounds.
-    this.camTarget.x = Math.max(-this.cols*TILE_SIZE/2-27, Math.min(maxX, this.camTarget.x));
-    const south=Math.max(maxZ,Math.min(this.rows*TILE_SIZE/2+30,-this.camTarget.x+2));
-    this.camTarget.z = Math.max(-maxZ, Math.min(south, this.camTarget.z));
+    const hx=this.cols*TILE_SIZE/2,hz=this.rows*TILE_SIZE/2;
+    // Keep landmarks within reach without allowing a pan into empty water.
+    this.camTarget.x = Math.max(-hx-27,Math.min(hx+28,this.camTarget.x));
+    const south=Math.max(45,hz+12,Math.min(hz+30,-this.camTarget.x+2));
+    const north=Math.max(45,hz+16,Math.min(hz+25,this.camTarget.x+2));
+    this.camTarget.z = Math.max(-north,Math.min(south,this.camTarget.z));
   }
 
   private setupEventListeners() {
     const el = this.renderer.domElement;
     el.style.touchAction = "none";
+    // The map already handles the gesture on pointerup. A synthetic mouse
+    // click on touchend can otherwise land on a newly opened sheet.
+    el.addEventListener("touchend",event=>{
+      if(event.cancelable)event.preventDefault();
+    },{passive:false,signal:this.cameraEvents.signal});
     el.style.userSelect = "none";
 
     el.addEventListener("pointerdown", (e) => {
@@ -1933,8 +1940,9 @@ export class ThreeCampus {
     this.environmentGroup.add(parkIsland(campusWidth,campusDepth,withRepeat(grassTexture(),1,1)));
 
     this.riviera=createRiviera(campusWidth,campusDepth);
-    this.lake=createLake(campusWidth,campusDepth,this.riviera.root,this.riviera.ship);
-    this.environmentGroup.add(this.riviera.root,this.lake.root);
+    this.shoreLife=createShoreLife(campusWidth,campusDepth);
+    this.lake=createLake(campusWidth,campusDepth,this.riviera.root,this.riviera.ship,this.shoreLife.boats);
+    this.environmentGroup.add(this.riviera.root,this.lake.root,this.shoreLife.root);
 
     // 2. Concrete Campus Podium Under the Grid (strictly lower than tile surface to prevent z-fighting)
     const concreteTex = withRepeat(concreteTexture(), 10, 10);
@@ -1967,38 +1975,20 @@ export class ThreeCampus {
     const roadWidth = 5.4;
     const roadLength = campusWidth + 24;
     const eastRoadLength = campusDepth + 24;
-    const curbX = (z: number, cuts: readonly [number, number][]) => {
-      const sorted = [...cuts].sort((a, b) => a[0] - b[0]);
-      let cursor = -roadLength / 2;
-      for (const [c0, c1] of sorted) {
-        if (c0 - cursor > 0.2) {
-          const seg = new THREE.Mesh(new THREE.BoxGeometry(c0 - cursor, 0.10, 0.24), curbMat);
-          seg.position.set((cursor + c0) / 2, -0.17, z);
-          this.environmentGroup.add(seg);
+    // One instance per uninterrupted run. Both roads leave a full gap at
+    // the junction, driveway and crossing even on the smaller site.
+    const curbRuns:THREE.Matrix4[]=[];
+    const curb=(alongX:boolean,axis:number,cuts:readonly [number,number][])=>{
+      const end=(alongX?roadLength:eastRoadLength)/2;
+      let cursor=-end;
+      for(const [start,stop] of [...cuts,[end,end]].sort((a,b)=>a[0]-b[0])){
+        const length=Math.min(start,end)-cursor;
+        if(length>.2){
+          const mid=cursor+length*.5;
+          const segment=new THREE.Matrix4().makeScale(alongX?length:.24,.1,alongX?.24:length);
+          curbRuns.push(segment.setPosition(alongX?mid:axis,-.17,alongX?axis:mid));
         }
-        cursor = Math.max(cursor, c1);
-      }
-      if (roadLength / 2 - cursor > 0.2) {
-        const seg = new THREE.Mesh(new THREE.BoxGeometry(roadLength / 2 - cursor, 0.10, 0.24), curbMat);
-        seg.position.set((cursor + roadLength / 2) / 2, -0.17, z);
-        this.environmentGroup.add(seg);
-      }
-    };
-    const curbZ = (x: number, cuts: readonly [number, number][]) => {
-      const sorted = [...cuts].sort((a, b) => a[0] - b[0]);
-      let cursor = -eastRoadLength / 2;
-      for (const [c0, c1] of sorted) {
-        if (c0 - cursor > 0.2) {
-          const seg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, c0 - cursor), curbMat);
-          seg.position.set(x, -0.17, (cursor + c0) / 2);
-          this.environmentGroup.add(seg);
-        }
-        cursor = Math.max(cursor, c1);
-      }
-      if (eastRoadLength / 2 - cursor > 0.2) {
-        const seg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, eastRoadLength / 2 - cursor), curbMat);
-        seg.position.set(x, -0.17, (cursor + eastRoadLength / 2) / 2);
-        this.environmentGroup.add(seg);
+        cursor=Math.max(cursor,stop);
       }
     };
 
@@ -2013,8 +2003,8 @@ export class ThreeCampus {
     const driveCut: [number, number] = [site.driveway.x - site.driveway.width / 2 - 0.1, site.driveway.x + site.driveway.width / 2 + 0.1];
     const eastRoadCut: [number, number] = [roadX - roadWidth / 2 - 0.24, roadX + roadWidth / 2 + 0.24];
     const southRoadCut: [number, number] = [roadZ - roadWidth / 2 - 0.24, roadZ + roadWidth / 2 + 0.24];
-    curbX(roadZ - roadWidth / 2 - 0.12, [[-2.9, 2.9], eastRoadCut]);
-    curbX(roadZ + roadWidth / 2 + 0.12, [[-2.9,2.9], driveCut, eastRoadCut]);
+    curb(true,roadZ - roadWidth / 2 - 0.12, [[-2.9, 2.9], eastRoadCut]);
+    curb(true,roadZ + roadWidth / 2 + 0.12, [[-2.9,2.9], driveCut, eastRoadCut]);
 
     // East Road + broken stone curbs
     const eastRoadTex = withRepeat(asphaltTexture(), 2, 16);
@@ -2024,9 +2014,13 @@ export class ThreeCampus {
     eastRoad.receiveShadow = true;
     this.environmentGroup.add(eastRoad);
 
-    curbZ(roadX - roadWidth / 2 - 0.12, [southRoadCut]);
-    curbZ(roadX + roadWidth / 2 + 0.12, [southRoadCut]);
+    curb(false,roadX - roadWidth / 2 - 0.12, [southRoadCut]);
+    curb(false,roadX + roadWidth / 2 + 0.12, [southRoadCut]);
 
+    const edging=new THREE.InstancedMesh(new THREE.BoxGeometry(),curbMat,curbRuns.length);
+    edging.name="aurelia-cordoli";
+    curbRuns.forEach((transform,i)=>edging.setMatrixAt(i,transform));
+    this.environmentGroup.add(edging);
     this.environmentGroup.add(createRoadDetails(campusWidth,campusDepth));
     const dm = new THREE.Matrix4();
 
@@ -2036,7 +2030,7 @@ export class ThreeCampus {
     this.environmentGroup.add(stripes);
 
     const entrance=createEntrance(site.entrance);
-    this.avenue=createAvenue(campusWidth,campusDepth,entrance,this.options.avenueSession);
+    this.avenue=createAvenue(campusWidth,campusDepth,entrance,this.options.avenueSession,southRoadTex);
     this.environmentGroup.add(entrance,this.avenue.root,createParking(site.parking,site.driveway),createUtilityYard(site.utilities));
     this.buildPerimeterLandscaping(campusWidth,campusDepth,roadZ,roadX);
   }
@@ -2069,15 +2063,6 @@ export class ThreeCampus {
       roughness: 0.86,
       metalness: 0.02,
     });
-    const unownedTex = withRepeat(grassTexture(), 1, 1);
-    const matUnowned = new THREE.MeshStandardMaterial({
-      map: unownedTex,
-      color: 0xd3e0c3,
-      roughness: 0.88,
-      metalness: 0.02,
-    });
-
-    const expanded=game.layoutVersion===2;
     const plots=campusParcels(game);
     for (let r = 0; r < this.rows; r++) {
       for (let c = 0; c < this.cols; c++) {
@@ -2089,9 +2074,9 @@ export class ThreeCampus {
 
         const parcel = plots.find((p) => c >= p.c0 && c < p.c1 && r >= p.r0 && r < p.r1);
         const isOwned = !!parcel && game.owned.includes(parcel.id);
-        // Expanded undeveloped plots are rendered once per parcel, not per cell.
-        if(expanded&&!isOwned)continue;
-        const mat = isOwned ? (tile.ground === "garden" ? matGarden : matOwnedLot) : matUnowned;
+        // Until purchase, a lot is one selectable meadow in either layout.
+        if(!isOwned)continue;
+        const mat = tile.ground === "garden" ? matGarden : matOwnedLot;
 
         slabs.push({c,r,x:posX,z:posZ,material:mat});
 
@@ -2100,10 +2085,6 @@ export class ThreeCampus {
           gardenPoints.push({x:posX,z:posZ});
         }
 
-        // Surveyor stake markers on unowned parcels
-        if (!isOwned && ((c + r) % 3 === 0)) {
-          survey.push({x:posX,z:posZ});
-        }
       }
     }
 
@@ -2120,18 +2101,16 @@ export class ThreeCampus {
       const centerX = ((p.c0 + p.c1) / 2 - this.cols / 2) * TILE_SIZE;
       const centerZ = ((p.r0 + p.r1) / 2 - this.rows / 2) * TILE_SIZE;
 
-      if(expanded){
-        const w=(p.c1-p.c0)*TILE_SIZE,d=(p.r1-p.r0)*TILE_SIZE;
-        fields.push({x:centerX,z:centerZ,width:w,depth:d});
-        const tex=withRepeat(grassTexture(),w/12,d/12);
-        const material=new THREE.MeshStandardMaterial({map:tex,color:parcelLandscapeTint(p.id),roughness:.92});
-        const land=new THREE.Mesh(new THREE.BoxGeometry(w-.08,.22,d-.08),material);
-        land.position.set(centerX,-.11,centerZ);land.receiveShadow=true;
-        land.userData={type:"parcel",parcelId:p.id};
-        this.groundGroup.add(land,createLandBoundary(centerX,centerZ,w,d));this.interactiveMeshes.push(land);
-        // Survey markers define boundaries rather than filling every third tile.
-        for(const [x,z] of [[centerX-w/2+.24,centerZ-d/2+.24],[centerX+w/2-.65,centerZ-d/2+.24],[centerX-w/2+.24,centerZ+d/2-.65],[centerX+w/2-.65,centerZ+d/2-.65]] as const)survey.push({x,z});
-      }
+      const w=(p.c1-p.c0)*TILE_SIZE,d=(p.r1-p.r0)*TILE_SIZE;
+      fields.push({x:centerX,z:centerZ,width:w,depth:d});
+      const tex=withRepeat(grassTexture(),w/12,d/12);
+      const material=new THREE.MeshStandardMaterial({map:tex,color:parcelLandscapeTint(p.id),roughness:.92});
+      const land=new THREE.Mesh(new THREE.BoxGeometry(w-.08,.22,d-.08),material);
+      land.position.set(centerX,-.11,centerZ);land.receiveShadow=true;
+      land.userData={type:"parcel",parcelId:p.id};
+      this.groundGroup.add(land,createLandBoundary(centerX,centerZ,w,d));this.interactiveMeshes.push(land);
+      // Survey markers define boundaries rather than filling every third tile.
+      for(const [x,z] of [[centerX-w/2+.24,centerZ-d/2+.24],[centerX+w/2-.65,centerZ-d/2+.24],[centerX-w/2+.24,centerZ+d/2-.65],[centerX+w/2-.65,centerZ+d/2-.65]] as const)survey.push({x,z});
       const signGroup = new THREE.Group();
       signGroup.position.set(centerX, 0, centerZ);
       signGroup.userData = { type: "parcel", parcelId: p.id };
@@ -2162,7 +2141,7 @@ export class ThreeCampus {
       );
       signHeader.position.set(0, 1.92, 0);
       signGroup.add(signHeader);
-      if(expanded)signGroup.add(createLandPlaque(p));
+      signGroup.add(createLandPlaque(p));
 
       this.groundGroup.add(signGroup);
       this.interactiveMeshes.push(signBoard);
@@ -3714,6 +3693,7 @@ export class ThreeCampus {
     this.avenue?.advance(delta>0&&!reduced ? realDelta : 0);
     if(delta===0)return;
     this.riviera?.advance(realDelta,reduced);
+    this.shoreLife?.advance(realDelta,reduced);
     this.lake?.advance(realDelta,reduced);
     // Keep a single clock for corridor reservations. A costly frame must
     // not make the entire walk trail behind a running production shift.
@@ -4138,6 +4118,7 @@ export class ThreeCampus {
       this.cullPerimeter?.(this.camera);
       this.cullMeadows?.(this.camera);
       this.riviera?.cull(this.camera);
+      this.shoreLife?.prepare(this.camera);
       this.lake?.prepare(this.camera,this.renderBudget.tier);
       this.renderer.render(this.scene, this.camera);
       delete this.renderer.domElement.dataset.renderError;
@@ -4220,7 +4201,7 @@ export class ThreeCampus {
     this.disposeStarterArt();
     this.clearGroup(this.lineRouteGroup);
     this.clearGroup(this.networkGroup);
-    this.clearGroup(this.environmentGroup);this.avenue=undefined;this.riviera=undefined;this.lake=undefined;this.cullMeadows=undefined;this.cullPerimeter=undefined;
+    this.clearGroup(this.environmentGroup);this.avenue=undefined;this.riviera=undefined;this.shoreLife=undefined;this.lake=undefined;this.cullMeadows=undefined;this.cullPerimeter=undefined;
     this.clearGroup(this.groundGroup);
     this.clearGroup(this.corridorsGroup);
     this.clearGroup(this.buildingsGroup);

@@ -220,23 +220,41 @@ export function createEntrance(site:SiteBox){
   }
   return root;
 }
+/** Use one shared tapered cabin for the parked cars. Thin pillars lean
+ * with the side glass and the two-tone lids echo the Riviera runabout. */
+function parkedCabin(){
+  const shell=new RoundedBoxGeometry(.922,.47,1.37,1,.088);
+  const position=shell.getAttribute("position");
+  for(let i=0;i<position.count;i++){
+    const t=position.getY(i)/.47+.5;
+    const z=position.getZ(i);
+    position.setX(i,position.getX(i)*(1-t*.15));
+    position.setZ(i,z*(1-t*.375)-t*.07);
+  }
+  shell.computeVertexNormals();
+  return shell;
+}
+
 function car(k:Kit,parent:THREE.Object3D,x:number,z:number,color:string,van=false){
   const p=new THREE.Group();p.position.set(x,.16,z);p.rotation.y=Math.PI;parent.add(p);
   k.box(p,van?1.27:1.10,.44,van?2.36:2.07,0,.38,0,color,.12,true,.28,.16);
   if(van){
     k.box(p,1.23,.86,1.47,0,.88,-.36,P.ivory,.08);
     k.box(p,1.06,.54,.75,0,.75,.70,color,.10);
-    k.box(p,.95,.29,.12,0,.91,1.08,P.glass,.025,true,.16,.08);
+    k.box(p,.95,.29,.12,0,.91,1.08,"#34728a",.025,true,.16,.08);
     for(const x of [-.624,.624]){
       k.box(p,.018,.18,1.37,x,.93,-.36,P.teal,.005);
-      k.box(p,.035,.42,.31,x*.85,.83,.68,P.glass,.022,true,.16,.08);
+      k.box(p,.035,.42,.31,x*.85,.83,.68,"#34728a",.022,true,.16,.08);
     }
     k.box(p,1.04,.10,.035,0,.72,-1.11,P.teal,.008);
   }else{
-    k.box(p,.89,.49,1.22,0,.77,-.12,P.glass,.15,true,.16,.08);
-    k.box(p,.86,.10,.84,0,1.00,-.17,color,.04,true,.28,.16);
+    k.mesh(p,k.geom("parked-cabin",parkedCabin),0,.76,-.105,"#34728a",true,.25,.08);
+    k.box(p,.83,.089,.924,0,.995,-.174,color===P.ivory?P.teal:P.ivory,.04,true,.28,.16);
     k.box(p,1.03,.15,.45,0,.59,.78,color,.055,true,.28,.16);
-    for(const x of [-.459,.459])k.box(p,.025,.40,.06,x,.77,-.12,P.ink,.005);
+    for(const side of [-1,1]){
+      const pillar=k.box(p,.03,.405,.057,side*.435,.767,-.15,color,.008);
+      pillar.rotation.z=side*.145;
+    }
   }
   const front=van?1.18:1.04;
   for(const x of [-.36,.36]){
@@ -249,9 +267,60 @@ function car(k:Kit,parent:THREE.Object3D,x:number,z:number,color:string,van=fals
   }
   k.box(p,.52,.085,.035,0,.34,front+.03,P.ink,.006);
 }
+/** Paint the turning aisle and the guest bay directly into the asphalt.
+ * One local texture on the existing floor, no floating overlays. */
+function visitorParking(deck:THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>,site:SiteBox){
+  if(typeof document==="undefined")return;
+  const canvas=document.createElement("canvas");
+  canvas.width=768;canvas.height=460;
+  const ctx=canvas.getContext("2d");if(!ctx)return;
+  ctx.scale(canvas.width/site.width,canvas.height/site.depth);
+  ctx.translate(site.width*.5,site.depth*.5);
+  ctx.fillStyle="#46575f";ctx.fillRect(-6,-3.6,12,7.2);
+  // A continuous pedestrian band connects the open bay to the entrance
+  // crosswalk, and a dashed edge leaves room for the turn out of the bay.
+  for(let i=0;i<22;i++){
+    ctx.fillStyle=i%2?"#dfcdb5":"#e7d9c4";
+    ctx.fillRect(-5.5+i*.5,-3.55,.477,.686);
+  }
+  ctx.fillStyle="#dea744";ctx.fillRect(-5.52,-2.875,11.04,.069);
+  for(let i=0;i<9;i++){
+    ctx.fillStyle="#ffecc6";ctx.fillRect(-3.78+i*.26,-2.87,.16,.069);
+  }
+  for(const x of [-4.5,-2.7,-.9,.9,2.7]){
+    const shadow=ctx.createRadialGradient(x,1.51,.19,x,1.51,1.03);
+    shadow.addColorStop(0,"#11212b");shadow.addColorStop(1,"rgba(17,33,43,0)");
+    ctx.save();ctx.translate(0,-.678);ctx.scale(1,1.45);
+    ctx.fillStyle=shadow;ctx.fillRect(x-.86,.5,1.72,2.11);ctx.restore();
+    for(const s of [-1,1]){
+      ctx.fillStyle="#f2bc54";ctx.fillRect(x+.56*s-.166,2.731,.332,.093);
+    }
+  }
+  for(let x=-1.42;x<=3.84;x+=.57){
+    ctx.fillStyle="#9fabb0";ctx.fillRect(x,-1.43,.31,.043);
+  }
+  ctx.fillStyle="#0c8184";ctx.fillRect(3.66,.102,1.68,2.758);
+  ctx.lineWidth=.043;ctx.strokeStyle="#f5ecce";ctx.strokeRect(3.76,.204,1.48,2.441);
+  ctx.fillStyle="#fff7db";ctx.font="900 1.12px sans-serif";
+  ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("P",4.5,1.322);
+  for(let t=0;t<5;t++)ctx.fillRect(4.06+t*.18,2.265,.107,.094);
+  for(const dir of [-1,1]){
+    ctx.save();ctx.translate(1.09,-1.41+dir*.655);ctx.rotate(dir>0?0:Math.PI);
+    ctx.beginPath();ctx.moveTo(-.72,-.083);ctx.lineTo(.11,-.083);ctx.lineTo(.11,-.249);
+    ctx.lineTo(.61,0);ctx.lineTo(.11,.249);ctx.lineTo(.11,.083);ctx.lineTo(-.72,.083);
+    ctx.closePath();ctx.fill();ctx.restore();
+  }
+  const {position,uv}=deck.geometry.attributes;
+  for(let i=0;i<position.count;i++)uv.setXY(i,.5+position.getX(i)/site.width,.5-position.getZ(i)/site.depth);
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+  texture.anisotropy=4;texture.userData.aureliaOwnedTexture=true;
+  // The unmarked drive uses the same base paint but has a different UV scale.
+  deck.material=deck.material.clone();deck.material.map=texture;deck.material.color.setHex(0xffffff);
+}
+
 export function createParking(site:SiteBox,driveway:SiteBox){
   const k=new Kit(),p=k.root;p.position.set(site.x,-.22,site.z);
-  k.box(p,site.width,.14,site.depth,0,.07,0,P.road,.065,false);
+  visitorParking(k.box(p,site.width,.14,site.depth,0,.07,0,P.road,.065,false),site);
   // Access strip crosses the exterior promenade, not the playable tile grid.
   k.box(p,driveway.width,.16,driveway.depth,driveway.x-site.x,.10,driveway.z-site.z,P.road,.01,false);
   for(let i=0;i<5;i++)k.box(p,.30,.012,.78,driveway.x-site.x-.84+i*.42,.188,driveway.z-site.z-1.10,P.white,.002,false);

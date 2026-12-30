@@ -1,12 +1,62 @@
 import * as THREE from "three";
 import { Masonry, ring, type Point } from "./scenicMesh.ts";
 import type { AvenueSession } from "./avenueMotion.ts";
-import { createCampusVan, createRivieraCar } from "./campusVan.ts";
+import { createCampusVan, createRivieraCar, createBeachShuttle } from "./campusVan.ts";
 import { setEntranceService } from "./exteriorArchitecture.ts";
 import { treeShade } from "./park.ts";
 
 const ink=0x203c51,ivory=0xffefcb,amber=0xf5a220,lagoon=0x098685;
 const roadLevel=-.16;
+
+// Close every cul-de-sac with a raised limestone return at the same
+// height as the straight curbs. The earlier unlit cap made a dark seam.
+function turningAprons(w:number,d:number,asphalt?:THREE.Texture){
+  const sections=new Masonry(),positions:number[]=[],uv:number[]=[];
+  // The straight decks use a 16 × 2 repeat south and 2 × 16 east.
+  // Match their BoxGeometry top-face coordinates across the seam with
+  // one paint texture. Keep the existing grain scale on both island sizes.
+  for(const east of [false,true])for(const side of [-1,1]){
+    const x=east?w/2+4.2:side*(w/2+12);
+    const z=east?side*(d/2+12):d/2+4.2;
+    const at=(i:number,r:number,y:number):Point=>{
+      const a=i*Math.PI/16+(east?0:-Math.PI/2);
+      return [x+side*r*Math.cos(a),y,z+side*r*Math.sin(a)];
+    };
+    const paving=(p:Point)=>{
+      const [px,,pz]=p;
+      positions.push(...p);
+      if(east)uv.push((.5+(px-x)/5.4)/8,(.5-pz/(d+24))*8);
+      else uv.push(.5+px/(w+24),.5-(pz-z)/5.4);
+    };
+    for(let i=0;i<16;i++){
+      const lo=at(i,2.67,-.156),hi=at(i+1,2.67,-.156);
+      const a=at(i,2.67,-.12),b=at(i+1,2.67,-.12);
+      const u=at(i,2.94,-.12),v=at(i+1,2.94,-.12);
+      const cap=i%4===0||i%4===3?0xf3dbac:0xf8f2de;
+      paving([x,-.156,z]);paving(hi);paving(lo);
+      sections.face(0xa88961,hi,b,a,lo);
+      sections.face(cap,a,b,v,u);
+      sections.face(0xb39f7c,u,v,at(i+1,2.94,-.32),at(i,2.94,-.32));
+      if(i===2||i===7||i===13){
+        const [px,,pz]=at(i,3.015,0);
+        sections.box(px,-.32,pz,.16,.51,.16,ink);
+        sections.box(px,.19,pz,.165,.085,.165,amber);
+      }
+    }
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+  geo.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+  geo.computeVertexNormals();
+  const surface=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
+    map:asphalt??null,color:asphalt?0xffffff:0x424b54,roughness:.84
+  }));
+  const rims=sections.mesh();
+  surface.name="aurelia-apron-asphalt";
+  rims.name="aurelia-turning-aprons";
+  surface.receiveShadow=true;
+  return [surface,rims];
+}
 
 function landing(z:number){
   const m=new Masonry(),lights=new Masonry();
@@ -109,16 +159,16 @@ function visitor(){
   return {root,pose};
 }
 
-export function createAvenue(w:number,d:number,entrance:THREE.Group,session:AvenueSession){
+export function createAvenue(w:number,d:number,entrance:THREE.Group,session:AvenueSession,asphalt?:THREE.Texture){
   const root=new THREE.Group();
   root.name="aurelia-avenue";
   const motion=session.site(w,d),z=motion.road.roadZ;
-  const van=createCampusVan(),car=createRivieraCar(),person=visitor(),crossing=landing(z);
-  root.add(van.root,car.root,person.root,crossing.base,crossing.signal);
+  const van=createCampusVan(),car=createRivieraCar(),shuttle=createBeachShuttle(),person=visitor(),crossing=landing(z);
+  root.add(van.root,car.root,shuttle.root,person.root,crossing.base,crossing.signal,...turningAprons(w,d,asphalt));
   function pose(){
     const frame=motion.snapshot();
-    for(const vehicle of [van,car]){
-      const v=vehicle===van?frame.van:frame.car;
+    for(const vehicle of [van,car,shuttle]){
+      const v=vehicle===van?frame.van:vehicle===car?frame.car:frame.shuttle;
       vehicle.root.position.set(v.x,roadLevel,v.z);
       vehicle.root.rotation.y=v.yaw;
       vehicle.pose(v.distance,v.steering,v.brake,vehicle===van&&frame.service);

@@ -64,6 +64,20 @@ export function createRoadDetails(w:number,d:number):THREE.Group {
       m.face(ivory,point(turn,-side*(lane-.36)),point(turn,-side*(lane+.36)),tip);
     }
 
+    // Turn hints and drain grates sit on the approach, never in the
+    // loading bay, zebra crossing or levelled driveway cut.
+    for(const direction of [-1,1]){
+      const u=east?direction*7.6:direction*15;
+      const v=direction*lane;
+      const p=(a:number,b:number)=>point(u+direction*a,v+direction*b);
+      stripe(u-.17*direction,v,1.01,.147,ivory);
+      m.face(ivory,p(.31,-.42),p(.31,.42),p(1,0));
+      for(const location of [-.67,.67]){
+        const end=(half-8.5)*location;
+        for(let i=-2;i<=2;i++)stripe(end+i*.14,2.24*direction,.105,.21,0x243945);
+      }
+    }
+
     // Both minor arms yield to the continuous curved route to the village.
     giveWay(junction+3.26,1);
     if(east)centerline(-half+4.45,junction-bend);

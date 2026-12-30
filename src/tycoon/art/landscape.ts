@@ -1,9 +1,9 @@
 import { ScenicView } from "./scenicView.ts";
-import { treeGeometry, treeShade } from "./park.ts";
+import { treeGeometry, treeShade, umbrellaPine } from "./park.ts";
 import * as THREE from "three";
 
 /** Art-only site furniture: no tile ownership, route, collision, or utility effects. */
-type Part="box"|"trunk"|"crown"|"cypress"|"canopy"|"shade"|"bloom"|"disc"|"knoll"|"spires";
+type Part="box"|"bed"|"pinus"|"trunk"|"crown"|"cypress"|"canopy"|"shade"|"bloom"|"disc"|"knoll"|"spires";
 type Piece={part:Part;color:string;x:number;y:number;z:number;sx:number;sy:number;sz:number;angle:number;cast:boolean};
 export type GardenPoint={x:number;z:number};
 export type TreeKind="cypress"|"olive"|"flower"|"amber";
@@ -29,16 +29,34 @@ class Layout{
     const a=seed(x,z)*Math.PI*2;
     const field=y<0;
     const spread=field?1.32:1;
+    const umbrella=kind==="olive"&&seed(z,x)>.38;
     const shadow=(field?3.15:1.75)*s;
     this.add("shade","#122f32",x-.13*shadow,y+.012,z-.10*shadow,shadow,1,shadow,0,false);
-    if(!meadow)this.add("disc",P.bark,x,y+.055*s,z,.34*s,.11*s,.34*s,0,false);
-    this.add("trunk",P.bark,x,y+.65*s,z,.23*s,1.30*s,.23*s,a);
+    if(field)this.add("bed",seed(x*3,z)>.5?"#fff0c8":"#effff4",x,y,z,1.58*s,.42*s,1.46*s,a,false);
+    else if(!meadow)this.add("disc",P.bark,x,y+.055*s,z,.34*s,.11*s,.34*s,0,false);
+    // A flatter broadleaf crown needs a taller trunk on the mature trees.
+    const stem=field&&kind==="olive"&&!umbrella?1.54*s:1.30*s;
+    this.add("trunk",P.bark,x,y+stem/2,z,.23*s,stem,.23*s,a);
     if(kind==="cypress"){
-      this.add("cypress","#50a46e",x,y+1.98*s,z,1.10*s,3.04*s,1.10*s,a);
+      this.add("cypress","#489b7d",x,y+1.98*s,z,.96*s,3.04*s,.96*s,a);
+    }else if(umbrella){
+      const size=(field?2.36:meadow?1.97:1.75)*s;
+      this.add("pinus",seed(x*3,z)>.5?"#fff1c9":"#d4f1ef",x,y+1.86*s,z,size,1.92*s,size,a);
     }else{
-      const tint=kind==="flower"?"#ffa9ac":kind==="amber"?"#ffb746":seed(z,x)>.45?"#a0d650":"#63c977";
+      const tint=kind==="flower"?"#ff8b89":kind==="amber"?"#efb03e":seed(x+31,z)>.45?"#a1ce6b":"#7bb560";
       const size=spread*s;
-      this.add("canopy",tint,x,y+1.61*size,z,1.64*size,1.58*size,1.64*size,a);
+      const height=(kind==="olive"?1.25:1.56)*size;
+      const cy=y+1.54*size;
+      this.add("canopy",tint,x,cy,z,1.64*size,height,1.58*size,a);
+      // Small clusters of blossom at the shoulders of the six sculpted
+      // lobes. Match the tree’s local frame, never add a meadow batch.
+      if(!meadow&&kind!=="olive"){
+        for(const [u,v,w] of [[-.36,.214,.17],[.225,.288,.23],[.19,.252,-.379],[-.18,.472,.04]]){
+          const dx=1.64*u*size,dz=1.58*w*size;
+          const dot=kind==="amber"?"#fff1a0":"#ffe9d9";
+          this.add("bloom",dot,x+dx*Math.cos(a)+dz*Math.sin(a),cy+v*height,z-dx*Math.sin(a)+dz*Math.cos(a),.22*s,.175*s,.22*s,a,false);
+        }
+      }
     }
   }
   promenade(x:number,z:number,length:number,width:number,alongX:boolean){
@@ -50,7 +68,11 @@ class Layout{
     this.add("box",P.path,x,-.22,z,alongX?length:width,.17,alongX?width:length,0,false);
     const count=Math.max(1,Math.round(length/1.35));
     for(let i=1;i<count;i++)inset(length*(i/count-.5),0,.025,width-.28,"#ab9e8d");
-    for(const side of [-1,1])inset(0,side*(width/2-.095),length,.115,"#638e88");
+    for(const side of [-1,1]){
+      inset(0,side*(width/2-.095),length,.115,"#4f817a");
+      // Small brass inlays pick out stations along each stone walk.
+      for(let i=1;i<count;i+=3)inset(length*(i/count-.5),side*(width/2-.24),.32,.14,"#d4a450");
+    }
   }
   bench(x:number,y:number,z:number,a=0,s=1){
     this.add("shade","#302a23",x,y+.018,z,1.55*s,1,.85*s,a,false);
@@ -150,6 +172,86 @@ export function gardenLayout(points:readonly GardenPoint[]){
 
 export interface Field extends GardenPoint { width:number; depth:number; }
 
+/** Irregular collars of thyme and limestone around the mature trees.
+ * Replaces the old exposed cylinder in the non-shadowing perimeter batch. */
+function treeBedGeometry(){
+  const pos:number[]=[],colors:number[]=[],index:number[]=[];
+  const point=(x:number,y:number,z:number,hex:string)=>{
+    const tint=new THREE.Color(hex);
+    pos.push(x,y,z);colors.push(tint.r,tint.g,tint.b);
+    return pos.length/3-1;
+  };
+  point(0,.15,0,"#68503a");
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6,r=.43+.045*Math.cos(3*a)+.02*Math.sin(5*a);
+    point(Math.sin(a)*r,.014,Math.cos(a)*r,i%3?"#497237":"#749644");
+    index.push(0,1+i,1+(i+1)%12);
+  }
+  for(const [x,z,count] of [[-.19,.06,5],[.09,-.22,5],[.19,.18,4]]){
+    const base=point(x,.08,z,"#235546");
+    for(let i=0;i<count;i++){
+      const a=i*Math.PI*2/count+.53;
+      const dx=Math.sin(a),dz=Math.cos(a);
+      const left=point(x+.071*dx-.073*dz,.32,z+.071*dz+.073*dx,"#68a843");
+      const tip=point(x+.204*dx,.71+.26*Math.cos(i*3),z+.204*dz,i%2?"#bfd858":"#84ca6f");
+      const right=point(x+.071*dx+.073*dz,.32,z+.071*dz-.073*dx,"#638d4c");
+      index.push(base,left,tip,base,tip,right);
+    }
+  }
+  for(const [x,z,r] of [[-.013,.231,.083],[-.11,.29,.06],[.30,-.04,.073]]){
+    const tip=point(x,.39,z,"#f1ce94");
+    for(let i=0;i<4;i++){
+      const a=i*Math.PI/2+.5;
+      point(x+r*Math.sin(a),.04,z+r*Math.cos(a),"#ad8e64");
+      index.push(tip,tip+1+i,tip+1+(i+1)%4);
+    }
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** Grey-green rosettes sit at the base of each spike. The creases and
+ * warm leaf tips read even in low quality mode without cast shadows. */
+function herbGeometry(){
+  const pos:number[]=[0,.18,0],colors:number[]=[.29,.49,.5],index:number[]=[];
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4,height=i%2?.34:.24,radius=i%2?.42:.49;
+    for(const [delta,w,h] of [[-.40,.20,.071],[0,.24,height*.84],[.40,.20,.071],[.06,radius,height]]){
+      pos.push(Math.sin(a+delta)*w,h,Math.cos(a+delta)*w);
+      const shine=h/height;
+      colors.push(.23+shine*1.1,.58+shine*.62,.84+shine*.42);
+    }
+    const p=i*4+1;
+    index.push(0,p,p+1,0,p+1,p+2,p,p+3,p+1,p+1,p+3,p+2);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** Low mounds of evergreen foliage, bright at the tips. */
+function shrubGeometry(){
+  const geo=new THREE.SphereGeometry(.5,8,4);
+  const pos=geo.getAttribute("position"),colors:number[]=[];
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+    const fold=Math.sin(9*x+2*z)*Math.cos(10*z-1);
+    pos.setXYZ(i,x*(.92+.065*fold),y*(.95+.1*fold),z*(.92+.065*fold));
+    const s=y+.5+.14*fold;
+    colors.push(.09+1.36*s,.37+.87*s,.55+.54*s);
+  }
+  geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
 /** Three flower heads per stem cluster with separate shades on the tips. */
 function wildflowerGeometry(){
   const pos:number[]=[],colors:number[]=[],idx:number[]=[];
@@ -163,14 +265,14 @@ function wildflowerGeometry(){
     for(let i=0;i<6;i++){
       const a=i*Math.PI/3;
       const j=start+i+1,k=start+(i+1)%6+1;
-      point(x+r*Math.sin(a),.62*h,z+r*Math.cos(a),1);
+      point(x*1.14+r*Math.sin(a),(.44+.08*(i%2))*h,z*1.12+r*Math.cos(a),.85+.22*(i%2));
       idx.push(start,k,j,j,k,start+7);
     }
-    point(x,h,z,1.42);
+    point(x*1.34,h,z*1.30,1.75);
   };
-  bud(-.24,-.09,.21,.76);
-  bud(.17,-.18,.21,1);
-  bud(.04,.21,.19,.64);
+  bud(-.224,-.09,.166,.79);
+  bud(.15,-.17,.155,1);
+  bud(.04,.194,.154,.68);
   const geo=new THREE.BufferGeometry();
   geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
   geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
@@ -200,7 +302,7 @@ export function fieldLayout(fields:readonly Field[]){
         const tx=px(a),tz=pz(b);
         const angle=seed(tx,tz)*Math.PI*2;
         l.add("knoll",light?"#75b949":"#489352",tx,0,tz,1.13*s,.96*s,1.03*s,angle,false);
-        l.add("spires",palette[Number(light)],tx,.19*s,tz,.84*s,.60*s,.84*s,angle,false);
+        l.add("spires",palette[Number(light)],tx,.14*s,tz,.84*s,.71*s,.84*s,angle,false);
       };
       for(let j=0;j<(n>.5?4:3);j++){
         const a=.38+j*.91+seed(j,v)*.38;
@@ -294,7 +396,10 @@ export function perimeterLayout(w:number,d:number){
   for(const colX of [-w/2-10.8,-w/2-15.2]){
     for(let z=-d/2-2.0;z<=d/2+8.0;z+=6.0){
       const ox=(seed(colX,z)-.5)*1.2,oz=(seed(z,colX)-.5)*1.4;
-      const tx=colX+ox,tz=z+oz;
+      const tz=z+oz;
+      const besideApron=colX<-w/2-14&&Math.abs(tz-d/2-4.2)<5;
+      const besidePier=colX<-w/2-14&&Math.abs(tz)<3;
+      const tx=colX+ox-(besideApron?2.2:0)+(besidePier?.72:0);
       if(tx>-w/2-13.2&&tz>roadInner-1.8&&tz<roadOuter+1.8)continue;
       l.tree(tx,-.32,tz,pick(colX,z),1.0+seed(z+2,colX)*.35);
       if(seed(z,colX+5)>.55){
@@ -345,17 +450,19 @@ export function perimeterLayout(w:number,d:number){
       }
       l.tree(east+2.7,-.32,z,pick(east,z),.98+seed(east,z)*.28);
     }
-    l.tree(east+7.0,-.32,z+2.6,pick(east+7,z+2),1.06+seed(z,east+7)*.34);
+    const beyondApron=z+2.6>d/2-.6?9.2:7;
+    l.tree(east+beyondApron,-.32,z+2.6,pick(east+7,z+2),1.06+seed(z,east+7)*.34);
     if(idx%2===1&&!hitsSouthRoad(z-1.5,1.4))l.shrub(east+1.6,-.32,z-1.5,.82,true);
   }
 
   // A staggered low understorey softens the regular roadside rows.
-  for(const tree of l.pieces.filter(p=>p.part==="canopy"||p.part==="cypress")){
+  for(const tree of l.pieces.filter(p=>p.part==="pinus"||p.part==="canopy"||p.part==="cypress")){
     const {x,z}=tree;
     const northBand=z<-d/2-4.8&&z>-d/2-7&&Math.abs(x)>4&&Math.abs(x)<w/2-1;
     const westBand=x<-w/2-9.5&&x>-w/2-14&&Math.abs(z)<d/2-2;
     const eastBand=x>w/2+10&&Math.abs(z)<d/2-2;
     if(northBand||westBand||eastBand){
+      l.add("shade","#355f39",x-.06,-.31,z+.58,3.55,1,1.97,0,false);
       l.shrub(x-.73,-.32,z+.64,1.35,true);
       if(seed(x,z)>.3)l.shrub(x+.6,-.32,z+.78,.94,true);
     }
@@ -367,10 +474,12 @@ function geometry(part:Part):THREE.BufferGeometry{
   switch(part){
     case "box":return new THREE.BoxGeometry(1,1,1);
     case "trunk":return new THREE.CylinderGeometry(.38,.52,1,8);
-    case "crown":return new THREE.SphereGeometry(.5,8,5);
+    case "crown":return shrubGeometry();
+    case "bed":return treeBedGeometry();
+    case "pinus":return umbrellaPine();
     case "canopy":case "cypress":return treeGeometry(part);
     case "shade":return treeShade();
-    case "knoll":return new THREE.SphereGeometry(.5,8,2,0,Math.PI*2,0,Math.PI/2);
+    case "knoll":return herbGeometry();
     case "spires":return wildflowerGeometry();
     case "bloom":return new THREE.SphereGeometry(.5,6,3);
     case "disc":return new THREE.CylinderGeometry(.5,.5,1,12);
@@ -386,12 +495,13 @@ export function createLandscape(pieces:readonly Piece[],name:string){
   for(const list of buckets.values()){
     const first=list[0]!;
     const glowing=first.part==="bloom"&&!first.cast;
+    const geo=geometry(first.part);
     const mat=first.part==="shade"
       ?new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,vertexColors:true,toneMapped:false})
       :glowing
       ?new THREE.MeshStandardMaterial({color:0xffffff,roughness:.45,emissive:0x261f0e,emissiveIntensity:.25})
-      :new THREE.MeshStandardMaterial({color:0xffffff,roughness:.84,vertexColors:first.part==="canopy"||first.part==="cypress"||first.part==="spires"});
-    const mesh=new THREE.InstancedMesh(geometry(first.part),mat,list.length);
+      :new THREE.MeshStandardMaterial({color:0xffffff,roughness:.84,vertexColors:geo.hasAttribute("color")});
+    const mesh=new THREE.InstancedMesh(geo,mat,list.length);
     mesh.name=name+":"+first.part+":"+first.cast;
     list.forEach((p,i)=>{
       dummy.position.set(p.x,p.y,p.z);dummy.scale.set(p.sx,p.sy,p.sz);dummy.rotation.set(0,p.angle,0);dummy.updateMatrix();
