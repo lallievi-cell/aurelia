@@ -200,22 +200,27 @@ export function scenarioObjectives(run: ScenarioRun, game: Game): Objective[][] 
     ];
   }
   const lines = recent.flatMap((week) => week.lines);
+  const perLine = new Map<string, number>();
+  for (const line of lines) perLine.set(line, (perLine.get(line) ?? 0) + 1);
   const flow = (level: number) =>
     goal(
       "lines-" + level,
       "Linee diverse con consegne nelle ultime 4 settimane",
-      new Set(lines).size,
+      perLine.size,
       2,
     );
-  const pace = (n: number) =>
-    goal("pace-" + n, "Consegne nelle ultime 4 settimane", lines.length, n);
+  const regular = [...perLine.values()].filter((count) => count >= 2).length;
   return [
     [lots(4), flow(1)],
-    [lots(10), flow(2), pace(4), punctual(5)],
+    [
+      lots(15),
+      goal("lines-2", "Linee con almeno 2 consegne ciascuna nelle ultime 4 settimane", regular, 2),
+      punctual(5),
+    ],
     [
       lots(20),
       flow(3),
-      pace(5),
+      goal("pace-5", "Consegne nelle ultime 4 settimane", lines.length, 5),
       punctual(10),
       goal(
         "queue",
@@ -303,19 +308,28 @@ export function advanceScenario(run: ScenarioRun, career: Career, previous: Game
   const goals = scenarioObjectives(updated, next);
   const best = career[id] ?? 0;
   while (updated.stars < 3 && goals[updated.stars].every((g) => g.met)) {
-    const level = updated.stars as 0 | 1 | 2;
-    updated.stars = (level + 1) as Stars;
-    if (updated.stars <= best) continue;
-    const unlock = level === 0 ? CAMPUSES[CAMPUSES.indexOf(id) + 1] : undefined;
-    rewards.push({
-      id: id + ".star-" + updated.stars,
-      badge: SCENARIOS[id].badges[level],
-      ...(unlock ? { unlock } : {}),
-    });
+    updated.stars = (updated.stars + 1) as Stars;
   }
   return {
     run: updated,
     career: updated.stars > best ? { ...career, [id]: updated.stars } : career,
-    rewards,
+    rewards: newRewards(updated, career),
   };
+}
+
+/** A save retry must consult the best score written by any slot in the meantime. */
+export function newRewards(run: ScenarioRun, career: Career): ScenarioReward[] {
+  const { id } = run;
+  if (id === "sandbox") return [];
+  const rewards: ScenarioReward[] = [];
+  for (const level of [0, 1, 2] as const) {
+    if (level < (career[id] ?? 0) || level >= run.stars) continue;
+    const unlock = level === 0 ? CAMPUSES[CAMPUSES.indexOf(id) + 1] : undefined;
+    rewards.push({
+      id: id + ".star-" + (level + 1),
+      badge: SCENARIOS[id].badges[level],
+      ...(unlock ? { unlock } : {}),
+    });
+  }
+  return rewards;
 }

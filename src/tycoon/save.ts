@@ -1,4 +1,6 @@
 import { gameDifficulty, normalize, yearOf, type Difficulty, type Focus, type Game } from "@/tycoon/model";
+import { careerFrom, mergeCareer, readCampus, type CampusGame } from "@/tycoon/engine/scenarioProgress";
+import { newRewards, type Career, type ScenarioReward, type ScenarioRun } from "@/tycoon/engine/scenarios";
 
 export const LEGACY_SAVE_KEY = "aurelia-cdmo-v1";
 export const SLOTS_STORAGE_KEY = "pharma-campus-slots-v1";
@@ -14,6 +16,7 @@ type SlotRecord = {
 
 type SlotStore = {
   version: 1;
+  career: Career;
   activeSlot: SaveSlotId | null;
   slots: Partial<Record<SaveSlotId, SlotRecord>>;
 };
@@ -31,6 +34,7 @@ export type SaveSlotSummary = {
   difficulty: Difficulty;
   savedAt: number;
   bankrupt: boolean;
+  scenario?: Pick<ScenarioRun, "id" | "stars">;
 };
 
 export type SaveSlotEntry = {
@@ -43,7 +47,7 @@ function isSlotId(value: unknown): value is SaveSlotId {
 }
 
 function emptyStore(): SlotStore {
-  return { version: 1, activeSlot: null, slots: {} };
+  return { version: 1, activeSlot: null, slots: {}, career: {} };
 }
 
 function readStore(): SlotStore {
@@ -63,6 +67,7 @@ function readStore(): SlotStore {
     }
     return {
       version: 1,
+      career: careerFrom(parsed.career),
       activeSlot: isSlotId(parsed.activeSlot) ? parsed.activeSlot : null,
       slots,
     };
@@ -90,16 +95,29 @@ function writeStore(store: SlotStore, mirror?: string | null): boolean {
   }
 }
 
-function parseGame(raw: string | null | undefined): Game | null {
+export function getCareer(): Career {
+  return readStore().career;
+}
+
+function parseGame(raw: string | null | undefined, career: Career): CampusGame | null {
   if (!raw) return null;
   try {
-    return normalize(JSON.parse(raw));
+    const game: CampusGame | null = normalize(JSON.parse(raw));
+    if (!game) return null;
+    // Backup metadata is never trusted as the local record on an ordinary read.
+    if ("scenarioCareer" in game) delete game.scenarioCareer;
+    if ("scenario" in game) {
+      const run = readCampus(game, career);
+      if (run) game.scenario = run;
+      else delete game.scenario;
+    }
+    return game;
   } catch {
     return null;
   }
 }
 
-function summarize(slotId: SaveSlotId, record: SlotRecord, game: Game): SaveSlotSummary {
+function summarize(slotId: SaveSlotId, record: SlotRecord, game: CampusGame): SaveSlotSummary {
   return {
     slotId,
     company: game.name,
@@ -113,6 +131,7 @@ function summarize(slotId: SaveSlotId, record: SlotRecord, game: Game): SaveSlot
     difficulty: gameDifficulty(game),
     savedAt: record.savedAt,
     bankrupt: game.distress?.bankrupt === true,
+    ...(game.scenario ? { scenario: { id: game.scenario.id, stars: game.scenario.stars } } : {}),
   };
 }
 
@@ -129,10 +148,11 @@ export function migrateLegacySave(): SaveSlotId | null {
   try {
     const legacyRaw = localStorage.getItem(LEGACY_SAVE_KEY);
     if (!legacyRaw) return null;
-    if (!parseGame(legacyRaw)) return null;
+    if (!parseGame(legacyRaw, store.career)) return null;
     const nextStore: SlotStore = {
       version: 1,
       activeSlot: "slot-1",
+      career: store.career,
       slots: {
         "slot-1": { savedAt: Date.now(), raw: legacyRaw },
       },
@@ -148,10 +168,10 @@ export function migrateLegacySave(): SaveSlotId | null {
  * When reading the active slot, a valid external write to `aurelia-cdmo-v1`
  * (e.g. fixture injection before page reload) takes precedence.
  */
-export function loadSlot(slotId: SaveSlotId): Game | null {
+export function loadSlot(slotId: SaveSlotId): CampusGame | null {
   const store = readStore();
   const record = store.slots[slotId];
-  let raw = record?.raw ?? null;
+  const raw = record?.raw ?? null;
 
   try {
     const legacyRaw = localStorage.getItem(LEGACY_SAVE_KEY);
@@ -160,23 +180,42 @@ export function loadSlot(slotId: SaveSlotId): Game | null {
       ((store.activeSlot === slotId && legacyRaw !== raw) ||
         (!store.activeSlot && !SAVE_SLOT_IDS.some((id) => !!store.slots[id]) && slotId === "slot-1"));
     if (shouldCheckLegacy) {
-      const legacyGame = parseGame(legacyRaw);
+      const legacyGame = parseGame(legacyRaw, store.career);
       if (legacyGame) return legacyGame;
     }
   } catch {
     /* ignore storage read errors */
   }
 
-  return parseGame(raw);
+  return parseGame(raw, store.career);
 }
 
-export function saveSlot(slotId: SaveSlotId, game: Game) {
-  const serialized = JSON.stringify(game);
+export function saveSlot(slotId: SaveSlotId, game: CampusGame) {
+  return saveCampaignSlot(slotId, game).saved;
+}
+
+type SaveResult = { saved: boolean; rewards: ScenarioReward[] };
+
+/** Notify only after both writes. A failed turn can be retried from the in-memory run. */
+export function saveCampaignSlot(slotId: SaveSlotId, game: CampusGame): SaveResult {
+  return commitSlot(slotId, game);
+}
+
+function commitSlot(slotId: SaveSlotId, game: CampusGame, restored?: Career): SaveResult {
   const store = readStore();
+  if (restored) store.career = mergeCareer(store.career, restored);
+  const run = readCampus(game, store.career, !restored);
+  if (game.scenario && !run) return { saved: false, rewards: [] };
+  const rewards = run && !restored ? newRewards(run, store.career) : [];
+  if (run && run.id !== "sandbox" && run.stars > (store.career[run.id] ?? 0)) {
+    store.career[run.id] = run.stars;
+  }
+  const serialized = JSON.stringify(run ? { ...game, scenario: run } : game);
   if (store.activeSlot !== slotId) preserveActive(store);
   store.activeSlot = slotId;
   store.slots[slotId] = { savedAt: Date.now(), raw: serialized };
-  return writeStore(store, serialized);
+  const saved = writeStore(store, serialized);
+  return { saved, rewards: saved ? rewards : [] };
 }
 
 /** Preserve a valid legacy update before switching the shared mirror to another campus. */
@@ -186,16 +225,16 @@ function preserveActive(store: SlotStore) {
   const record = store.slots[id];
   try {
     const raw = localStorage.getItem(LEGACY_SAVE_KEY);
-    if (record && raw && raw !== record.raw && parseGame(raw)) record.raw = raw;
+    if (record && raw && raw !== record.raw && parseGame(raw, store.career)) record.raw = raw;
   } catch { /* Keep the indexed version if storage is unavailable. */ }
 }
 
-export function activateSlot(slotId: SaveSlotId): Game | null {
+export function activateSlot(slotId: SaveSlotId): CampusGame | null {
   const store = readStore();
   preserveActive(store);
   const record = store.slots[slotId];
   if (!record) return null;
-  const game = parseGame(record.raw);
+  const game = parseGame(record.raw, store.career);
   if (!game) return null;
   store.activeSlot = slotId;
   return writeStore(store, record.raw) ? game : null;
@@ -206,7 +245,7 @@ export function deleteSlot(slotId: SaveSlotId) {
   delete store.slots[slotId];
   if (store.activeSlot === slotId) {
     // The legacy mirror still contains the deleted game. Only inspect surviving records.
-    const fallback = SAVE_SLOT_IDS.filter(id => parseGame(store.slots[id]?.raw))
+    const fallback = SAVE_SLOT_IDS.filter(id => parseGame(store.slots[id]?.raw, store.career))
       .sort((a,b) => store.slots[b]!.savedAt - store.slots[a]!.savedAt)[0] ?? null;
     store.activeSlot = fallback;
     if (!writeStore(store, fallback ? store.slots[fallback]!.raw : null)) return false;
@@ -227,20 +266,20 @@ function listSaveSlotsFromStore(store: SlotStore): SaveSlotEntry[] {
     const record = store.slots[slotId];
     let effectiveRecord = record;
     if (store.activeSlot === slotId && legacyRaw && legacyRaw !== record?.raw) {
-      const legacyGame = parseGame(legacyRaw);
+      const legacyGame = parseGame(legacyRaw, store.career);
       if (legacyGame) {
         effectiveRecord = { raw: legacyRaw, savedAt: record?.savedAt ?? Date.now() };
         return { slotId, summary: summarize(slotId, effectiveRecord, legacyGame) };
       }
     }
     if (!hasAny && slotId === "slot-1" && legacyRaw) {
-      const legacyGame = parseGame(legacyRaw);
+      const legacyGame = parseGame(legacyRaw, store.career);
       if (legacyGame) {
         return { slotId, summary: summarize(slotId, { raw: legacyRaw, savedAt: Date.now() }, legacyGame) };
       }
     }
     if (!effectiveRecord) return { slotId, summary: null };
-    const game = parseGame(effectiveRecord.raw);
+    const game = parseGame(effectiveRecord.raw, store.career);
     return { slotId, summary: game ? summarize(slotId, effectiveRecord, game) : null };
   });
 }
@@ -297,38 +336,54 @@ export function exportSlotJson(slotId: SaveSlotId): string | null {
   let raw = record?.raw ?? null;
   try {
     const legacyRaw = localStorage.getItem(LEGACY_SAVE_KEY);
-    if (store.activeSlot === slotId && legacyRaw && parseGame(legacyRaw)) {
+    if (store.activeSlot === slotId && legacyRaw && parseGame(legacyRaw, store.career)) {
       raw = legacyRaw;
-    } else if (!SAVE_SLOT_IDS.some(id => store.slots[id]) && slotId === "slot-1" && legacyRaw && parseGame(legacyRaw)) {
+    } else if (!SAVE_SLOT_IDS.some(id => store.slots[id]) && slotId === "slot-1" && legacyRaw && parseGame(legacyRaw, store.career)) {
       raw = legacyRaw;
     }
   } catch {
     /* ignore */
   }
-  const game = parseGame(raw);
-  return game ? JSON.stringify(game, null, 2) : null;
+  const game = parseGame(raw, store.career);
+  if (!game) return null;
+  const backup = game.scenario && game.scenario.id !== "sandbox"
+    ? { ...game, scenarioCareer: store.career } : game;
+  return JSON.stringify(backup, null, 2);
 }
 
-export function importSlotJson(slotId: SaveSlotId, raw: string): Game | string {
+export function importSlotJson(slotId: SaveSlotId, raw: string): CampusGame | string {
   if (listSaveSlots().some(entry => entry.slotId === slotId && entry.summary)) {
     return "Questo slot è già occupato. Scegli uno spazio libero.";
   }
-  let parsed: unknown;
+  let game: CampusGame | null;
   try {
-    parsed = JSON.parse(raw);
+    game = normalize(JSON.parse(raw));
   } catch {
-    return "Il file selezionato non è un JSON valido.";
+    return "Il file selezionato non è un salvataggio JSON valido.";
   }
-  const game = normalize(parsed);
-  if (!game) {
-    return "Il file non contiene un salvataggio compatibile di Pharma Campus Tycoon.";
+  if (!game) return "Il file non contiene un salvataggio compatibile di Pharma Campus Tycoon.";
+  let restored: Career = {};
+  if ("scenarioCareer" in game) {
+    if (!game.scenario || game.scenario.id === "sandbox") return "La carriera richiede un campus di campagna.";
+    const source = game.scenarioCareer;
+    restored = careerFrom(source);
+    if (!source || typeof source !== "object" || Array.isArray(source) ||
+        Object.keys(source).length !== Object.keys(restored).length) {
+      return "I record della carriera sono incompleti o non validi.";
+    }
+    delete game.scenarioCareer;
   }
-  if (!saveSlot(slotId, game)) return "Backup non salvato. Verifica lo spazio libero e i permessi del browser.";
+  if ("scenario" in game) {
+    const run = readCampus(game, restored);
+    if (!run) return "I dati della campagna non corrispondono alla partita.";
+    game.scenario = run;
+  }
+  if (!commitSlot(slotId, game, restored).saved) return "Backup non salvato. Verifica lo spazio libero e i permessi del browser.";
   return game;
 }
 
 // Legacy single-slot compatibility helpers
-export function loadGame(): Game | null {
+export function loadGame(): CampusGame | null {
   const active = getActiveSlot() ?? "slot-1";
   return loadSlot(active);
 }
