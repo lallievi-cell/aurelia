@@ -48,6 +48,7 @@ export function useTechnologyCamera(layout: Board, origin: TechId, selected: Tec
     scroll, extent, canvas, minimapViewport, minus, reset, plus, fullArt,
     fit: () => controller.current?.fit(),
     step: (delta: number) => controller.current?.step(delta),
+    jump: (id: TechId) => controller.current?.jump(id),
     navigate: (id: TechId) => controller.current?.navigate(id),
     locate: (x: number, y: number) => controller.current?.locate(x, y),
   };
@@ -245,6 +246,10 @@ function attach(layout: Board, el: HTMLDivElement, frame: HTMLDivElement, canvas
       else focus(selected() ?? saved?.nearest ?? origin, saved?.zoom ?? 1);
     },
     fit, reveal,
+    jump(id: TechId) {
+      stop();
+      paint(el.dataset.zoomLevel === "overview" ? 1 : zoom, midpoint(), centre(find(id)));
+    },
     navigate(id: TechId) { focus(id, el.dataset.zoomLevel === "overview" ? 1 : zoom); },
     locate(x: number, y: number) { stop(); paint(zoom, midpoint(), { x: layout.width * x, y: layout.height * y }); },
     step(delta: number) {

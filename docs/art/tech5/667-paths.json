@@ -1,0 +1,553 @@
+{
+  "width": 667,
+  "height": 375,
+  "errors": [],
+  "scaleup": {
+    "pan": {
+      "start": [
+        20,
+        76
+      ],
+      "tapped": [
+        1640,
+        378
+      ],
+      "centre": [
+        0.500131717597471,
+        0.5005197505197505
+      ],
+      "dragged": [
+        2778,
+        378
+      ]
+    },
+    "route": {
+      "edges": [
+        [
+          "analitica-scaleup",
+          true
+        ],
+        [
+          "gmp-analitica",
+          false
+        ],
+        [
+          "gmp-reattore50",
+          true
+        ],
+        [
+          "reattore50-scaleup",
+          false
+        ]
+      ],
+      "order": [
+        "tech-node-gmp",
+        "tech-node-reattore50",
+        "tech-node-analitica",
+        "tech-node-scaleup"
+      ],
+      "budget": "Percorso · 348 mila € · 39 conoscenza"
+    },
+    "stops": [
+      {
+        "key": "gmp",
+        "state": "ready",
+        "label": "GMP di base 1",
+        "x": 78.5,
+        "y": 182.046875,
+        "width": 150,
+        "height": 65,
+        "clipped": false
+      },
+      {
+        "key": "reattore50",
+        "state": "blocked",
+        "label": "Reattore 50 L 2",
+        "x": 258.5,
+        "y": 145.046875,
+        "width": 150,
+        "height": 65,
+        "clipped": false
+      },
+      {
+        "key": "analitica",
+        "state": "blocked",
+        "label": "Analitica 3",
+        "x": 258.5,
+        "y": 219.046875,
+        "width": 150,
+        "height": 65,
+        "clipped": false
+      },
+      {
+        "key": "scaleup",
+        "state": "blocked",
+        "label": "Scale-up 4",
+        "x": 438.5,
+        "y": 182.046875,
+        "width": 150,
+        "height": 65,
+        "clipped": false
+      }
+    ],
+    "step": {
+      "selected": "tech-node-analitica",
+      "zoom": 1,
+      "reachable": true,
+      "drift": 0.7071067811865476
+    },
+    "goal": {
+      "selected": "tech-node-scaleup",
+      "zoom": 1,
+      "reachable": true,
+      "drift": 0.7071067811865476
+    },
+    "resources": {
+      "cash": 2152000,
+      "science": 80,
+      "tech": []
+    }
+  },
+  "catalogue": [
+    {
+      "key": "gmp",
+      "count": 1,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "acquisti",
+      "count": 1,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "benessere",
+      "count": 2,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "tutoraggio",
+      "count": 2,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "didattica",
+      "count": 3,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "formazione",
+      "count": 1,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "rinnovi",
+      "count": 3,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "partnership",
+      "count": 4,
+      "width": 127.75,
+      "height": 65
+    },
+    {
+      "key": "commerciale",
+      "count": 2,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "reattore50",
+      "count": 2,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "campioni",
+      "count": 3,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "rapida",
+      "count": 4,
+      "width": 127.75,
+      "height": 65
+    },
+    {
+      "key": "affidabilita",
+      "count": 8,
+      "width": 115,
+      "height": 65
+    },
+    {
+      "key": "ricevimento",
+      "count": 3,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "movimentazione",
+      "count": 2,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "selezione",
+      "count": 2,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "pause",
+      "count": 3,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "recupero",
+      "count": 4,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "socialita",
+      "count": 4,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "turni",
+      "count": 5,
+      "width": 127.75,
+      "height": 65
+    },
+    {
+      "key": "specializzazione",
+      "count": 8,
+      "width": 115,
+      "height": 65
+    },
+    {
+      "key": "modulare",
+      "count": 3,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "classeC",
+      "count": 3,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "analitica",
+      "count": 2,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "scaleup",
+      "count": 4,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "freddo",
+      "count": 2,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "packaging",
+      "count": 2,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "monitoraggio",
+      "count": 2,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "riserva",
+      "count": 3,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "manutenzione",
+      "count": 3,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "rete-campus",
+      "count": 5,
+      "width": 127.75,
+      "height": 65
+    },
+    {
+      "key": "interventi-coordinati",
+      "count": 6,
+      "width": 127.75,
+      "height": 65
+    },
+    {
+      "key": "utilities",
+      "count": 1,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "ideazione",
+      "count": 2,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "prototipi",
+      "count": 3,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "sviluppo-prodotto",
+      "count": 5,
+      "width": 127.75,
+      "height": 65
+    },
+    {
+      "key": "memoria",
+      "count": 2,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "scoperta",
+      "count": 1,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "acque",
+      "count": 2,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "asettico",
+      "count": 7,
+      "width": 127.75,
+      "height": 65
+    },
+    {
+      "key": "preclinica",
+      "count": 2,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "brevetti",
+      "count": 2,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "clinica1",
+      "count": 4,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "clinica2",
+      "count": 5,
+      "width": 127.75,
+      "height": 65
+    },
+    {
+      "key": "clinica3",
+      "count": 6,
+      "width": 115,
+      "height": 65
+    },
+    {
+      "key": "affari",
+      "count": 5,
+      "width": 127.75,
+      "height": 65
+    },
+    {
+      "key": "stabilita",
+      "count": 3,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "licenze",
+      "count": 3,
+      "width": 150,
+      "height": 65
+    },
+    {
+      "key": "lancio",
+      "count": 8,
+      "width": 115,
+      "height": 65
+    },
+    {
+      "key": "continuo",
+      "count": 6,
+      "width": 127.75,
+      "height": 65
+    },
+    {
+      "key": "piattaforma",
+      "count": 9,
+      "width": 115,
+      "height": 65
+    }
+  ],
+  "asettico": {
+    "route": {
+      "edges": [
+        [
+          "acque-asettico",
+          true
+        ],
+        [
+          "classeC-asettico",
+          false
+        ],
+        [
+          "freddo-asettico",
+          true
+        ],
+        [
+          "gmp-freddo",
+          true
+        ],
+        [
+          "gmp-reattore50",
+          true
+        ],
+        [
+          "reattore50-classeC",
+          false
+        ],
+        [
+          "utilities-acque",
+          false
+        ]
+      ],
+      "order": [
+        "tech-node-reattore50",
+        "tech-node-classeC",
+        "tech-node-freddo",
+        "tech-node-utilities",
+        "tech-node-acque",
+        "tech-node-asettico"
+      ],
+      "budget": "Percorso · 670 mila € · 60 conoscenza"
+    },
+    "stops": [
+      {
+        "key": "gmp",
+        "state": "owned",
+        "label": "GMP di base",
+        "x": 33,
+        "y": 182.046875,
+        "width": 127.75,
+        "height": 65,
+        "clipped": false
+      },
+      {
+        "key": "reattore50",
+        "state": "ready",
+        "label": "Reattore 50 L 1",
+        "x": 190.75,
+        "y": 108.046875,
+        "width": 127.75,
+        "height": 65,
+        "clipped": false
+      },
+      {
+        "key": "utilities",
+        "state": "ready",
+        "label": "Energia del campus 4",
+        "x": 190.75,
+        "y": 256.046875,
+        "width": 127.75,
+        "height": 65,
+        "clipped": false
+      },
+      {
+        "key": "classeC",
+        "state": "blocked",
+        "label": "Classe C 2",
+        "x": 348.5,
+        "y": 108.046875,
+        "width": 127.75,
+        "height": 65,
+        "clipped": false
+      },
+      {
+        "key": "freddo",
+        "state": "ready",
+        "label": "Catena del freddo 3",
+        "x": 348.5,
+        "y": 182.046875,
+        "width": 127.75,
+        "height": 65,
+        "clipped": false
+      },
+      {
+        "key": "acque",
+        "state": "blocked",
+        "label": "Acque 5",
+        "x": 348.5,
+        "y": 256.046875,
+        "width": 127.75,
+        "height": 65,
+        "clipped": false
+      },
+      {
+        "key": "asettico",
+        "state": "blocked",
+        "label": "Processo asettico 6",
+        "x": 506.25,
+        "y": 182.046875,
+        "width": 127.75,
+        "height": 65,
+        "clipped": false
+      }
+    ],
+    "step": {
+      "selected": "tech-node-gmp",
+      "zoom": 1,
+      "reachable": true,
+      "drift": 0.5
+    },
+    "goal": {
+      "selected": "tech-node-asettico",
+      "zoom": 1,
+      "reachable": true,
+      "drift": 0.7071067811865476
+    },
+    "resources": {
+      "cash": 2224000,
+      "science": 75,
+      "tech": [
+        "gmp"
+      ]
+    }
+  }
+}
