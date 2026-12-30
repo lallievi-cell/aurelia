@@ -1,3 +1,4 @@
+import "./aurelia-scenarios.test.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { load } from "./aurelia-test-loader.mjs";
