@@ -1,3 +1,5 @@
+import { blisterLine, cartoner, serialization } from "./packAssets.ts";
+import { climatic, stabilityArchive } from "./stabilityAssets.ts";
 import { lockers, accessStation } from "./gownAssets.ts";
 import { isolator, sterileLine, sterileAir, gowningBench } from "./sterileAssets.ts";
 import { quarantineCage, materialLog } from "./quarantineAssets.ts";
@@ -133,6 +135,7 @@ const finishes:Record<Finish,THREE.MeshStandardMaterialParameters>={
  gold:{color:"#DEB656",roughness:.34,metalness:.42},screen:{color:"#68E4D0",roughness:.20,metalness:.08,emissive:"#24B59E",emissiveIntensity:.18},
  lamp:{color:"#8DA49B",roughness:.30,metalness:.10,emissive:"#000000",emissiveIntensity:0},
 };
+type PackingId="blister"|"astuccio"|"serial"|"climatica"|"archivio-stab";
 type WardId="armadietti"|"badge"|"isolatore"|"fill-sterile"|"hvacb"|"vestizione";
 type LogisticsId="gabbia"|"registro"|"baia"|"gdp";
 export type { ProductionKit };
@@ -356,12 +359,12 @@ class ProductionKit{
   this.lamp=this.mat("lamp");
   this.activityMarks(id,front,.017,0,rearY,rearZ-.017,true);
  }
- dockSignals(id:WardId|LogisticsId|"scaffale"|"accettazione"|"pianificatore"|"transpallet"|"carrello-compatto",x:number,y:number,z:number){
+ dockSignals(id:PackingId|WardId|LogisticsId|"scaffale"|"accettazione"|"pianificatore"|"transpallet"|"carrello-compatto",x:number,y:number,z:number){
   // Paired front/rear plates. Share the same instanced reflectors at each corner.
   const cart=id==="carrello-compatto";
-  // Ward models already include their corner trim in the Blender mesh.
+  // Ward, packaging and stability models include their corner trim in the Blender mesh.
   const room=PRODUCTION_ASSETS[id].room;
-  if(room!=="gown"&&room!=="sterile")for(const sx of [-1,1])for(const sz of [-1,1]){
+  if(room!=="gown"&&room!=="sterile"&&room!=="pack"&&room!=="stability")for(const sx of [-1,1])for(const sz of [-1,1]){
    if(id==="gabbia"||id==="registro"||id==="baia"||id==="gdp"){
     const edge=sz*(id==="baia"?.594:.564);
     this.inset(.084,.035,.016,.69*sx,.09,edge,"gold");
@@ -436,7 +439,7 @@ class ProductionKit{
   this.root.userData.assetId=id;
   // Upright signs receive less overhead light than the sloping consoles.
   const room=PRODUCTION_ASSETS[id].room;
-  const upright=room==="gown"||room==="sterile"||room==="warehouse"||room==="shipping"||room==="quarantine"||id==="archivio-ricerca"||id==="riempimento"||id==="hvac"||id==="ipc";
+  const upright=room==="pack"||room==="stability"||room==="gown"||room==="sterile"||room==="warehouse"||room==="shipping"||room==="quarantine"||id==="archivio-ricerca"||id==="riempimento"||id==="hvac"||id==="ipc";
   const pose=(activity:AssetActivity,t:number)=>{
    if(this.disposed)return;
    this.motion?.(activity,Number.isFinite(t)?t:0);
@@ -670,20 +673,6 @@ function microbiology(k:ProductionKit,level:number){
  k.cyl(.055,.045,.36,.96,.10,"bag");
  k.console(.52,1.43+.06*(level-1),-.22,.30);
 }
-function climatic(k:ProductionKit){
- k.base();
- for(const x of [-.40,.40]){
-  k.box(.72,1.43,.88,x,.86,0,"ivory");k.box(.63,1.18,.052,x,.84,.46,"teal");
-  k.box(.49,.82,.025,x,.88,.497,"glass");
-  for(const y of [.61,.84,1.07]){
-   k.box(.44,.028,.14,x,y,.51,"steel");
-   for(const dx of [-.14,0,.14])sampleVial(k,x+dx,y+.025,.51);
-  }
-  k.box(.049,.24,.057,x+.25,.82,.52,"graphite");
-  for(const dx of [-.17,0,.17])k.box(.10,.033,.025,x+dx,.34,.50,"graphite");
-  k.box(.49,.13,.035,x,1.42,.46,"graphite");k.status(x+.18,1.42,.49);
- }
-}
 function assay(k:ProductionKit,level:number){
  labBench(k);
  const h=.55+.10*(level-1);
@@ -889,55 +878,6 @@ function waterLoop(k:ProductionKit,hot:boolean){
  if(hot){for(const x of [-.47,-.31])k.box(.055,.48,.06,x,.76,.21,"gold");k.pipe([[.26,1.36,-.05],[.53,1.36,-.05],[.53,1.26,.31],[.05,1.26,.31]],.026,"gold");}
  else{k.box(.28,.12,.055,-.39,.74,.205,"teal");}
 }
-function packConveyor(k:ProductionKit){
- k.base();for(const x of [-.59,.59])for(const z of [-.35,.35])k.box(.09,.49,.09,x,.38,z,"steel");
- k.box(1.55,.12,.87,0,.64,0,"ivory");k.box(1.50,.075,.39,0,.75,.16,"graphite");
- for(const z of [-.06,.38])k.box(1.54,.05,.05,0,.83,z,"steel");
- for(const x of [-.71,.71]){k.cyl(.065,.40,x,.76,.16,"steel").rotation.x=Math.PI/2;}
-}
-function blisterLine(k:ProductionKit,level:number){
- packConveyor(k);const h=1.30+.13*(level-1);
- k.box(.82,h-.67,.54,-.04,.67+(h-.67)/2,-.20,"ivory");
- for(const x of [-.45,.37])k.box(.055,h-.74,.055,x,.78+(h-.74)/2,.22,"steel");
- k.box(.83,.095,.64,-.04,h-.04,-.04,"teal");
- k.box(.72,h-.88,.033,-.04,(h+.78)/2,.245,"glass");
- k.box(.48,.07,.29,-.04,1.02,-.02,"steel");
- for(const x of [-.58,-.28,.04,.36,.61]){
-  k.box(.20,.025,.27,x,.81,.15,"steel");
-  for(const z of [.08,.22])for(const dx of [-.048,.048])k.cyl(.036,.035,x+dx,.844,z,"bag");
- }
- k.cyl(.14,.20,-.61,1.15,-.23,"gold").rotation.x=Math.PI/2;
- k.cyl(.05,.24,-.61,1.15,-.23,"steel").rotation.x=Math.PI/2;
- k.console(.53,h-.04,-.10,.29);
- if(level>=2)k.box(.29,.12,.28,.53,.98,-.10,"teal");
- if(level>=3){k.box(.29,.10,.26,-.04,h+.07,-.12,"graphite");k.status(-.04,h+.15,.04);}
-}
-function cartoner(k:ProductionKit){
- packConveyor(k);
- k.box(.78,.68,.59,-.10,1.08,-.12,"ivory");
- k.box(.64,.42,.035,-.10,1.10,.192,"glass");
- for(const x of [-.45,.25])k.box(.05,.55,.055,x,1.09,.22,"teal");
- for(let i=0;i<5;i++)k.box(.27,.025,.39,-.59,.88+i*.045,-.18,"gold");
- k.box(.33,.085,.44,-.59,.82,-.18,"steel");
- for(const x of [.22,.43,.65]){
-  k.box(.17,.14,.27,x,.86,.16,"ivory");k.box(.13,.035,.275,x,.90,.16,"teal");
- }
- k.box(.22,.15,.25,-.10,.93,.12,"graphite");
- k.console(.53,1.29,-.16,.31);
-}
-function serialization(k:ProductionKit){
- packConveyor(k);
- for(const x of [-.32,.32])k.box(.07,.67,.075,x,1.12,-.10,"steel");
- k.box(.73,.12,.55,0,1.47,-.02,"teal");
- for(const x of [-.23,0,.23]){k.box(.11,.12,.16,x,1.33,.16,"graphite");k.cyl(.039,.025,x,1.25,.16,"glass");}
- for(const x of [-.58,-.27,.05,.37,.62]){
-  k.box(.18,.15,.26,x,.86,.16,"ivory");
-  for(let i=0;i<5;i++)k.box(.012,.036,.018,x-.055+i*.024,.89,.299,"graphite");
- }
- k.box(.31,.43,.40,.55,.97,-.22,"ivory");
- k.console(.55,1.42,-.19,.31);
- k.box(.21,.045,.18,-.56,.84,-.23,"gold");
-}
 function synthesizer(k:ProductionKit){
  k.baked("study-base",studyBase);
  k.baked("arch",synthesisArch);
@@ -1060,14 +1000,14 @@ function analyticalBench(k:ProductionKit){
  k.box(.35,.222,.019,-.442,.881,-.037,"screen");
  k.studyTrim("banco");
 }
-function sampleArchive(k:ProductionKit,kind:"stability"|"imp"|"tmf"){
+function sampleArchive(k:ProductionKit,kind:"imp"|"tmf"){
  k.base();const paper=kind==="tmf";
  for(const x of [-.49,0,.49]){
   k.box(.45,1.36,.71,x,.82,-.10,paper?"wood":"ivory");
   for(const y of [.30,.65,1.0,1.45])k.box(.42,.045,.72,x,y,-.09,"steel");
   for(const y of [.39,.74,1.09])for(const dx of [-.11,.11]){
-   if(kind==="stability")sampleVial(k,x+dx,y-.03,.23);
-   else{k.box(.18,.22,.34,x+dx,y+.035,.18,paper?"teal":"gold");k.box(.11,.06,.018,x+dx,y+.07,.362,"ivory");}
+   k.box(.18,.22,.34,x+dx,y+.035,.18,paper?"teal":"gold");
+   k.box(.11,.06,.018,x+dx,y+.07,.362,"ivory");
   }
  }
  if(kind==="imp"){k.box(1.44,.95,.03,0,.85,.39,"glass");for(const x of [-.68,.68])k.box(.045,1.16,.045,x,.87,.41,"teal");}
@@ -1732,7 +1672,7 @@ export function createProductionAsset(id:ProductionAssetId,level=1,matKey?:MatKe
  case "candidature":recruitment(k,true);break;
  case "espresso":serviceCounter(k,true);break;
  case "banco-rapido":serviceCounter(k,false);break;
- case "tabellone-turni":shiftBoard(k);break;case "banco-qualifiche":certificateDesk(k);break;case "postazione-tutor":sharedDesk(k,true);break;case "banco-coppie":sharedDesk(k,false);break;case "docente":lectern(k);break;case "lavagna-aula":chalkboard(k);break;case "simulatore":simulator(k);break;case "poltrona":welfareArmchair(k);break;case "divano":welfareSofa(k);break;case "caffe":welfareCoffee(k);break;case "tavolo-mensa":welfareTable(k);break;case "bancone-mensa":welfareCounter(k);break;case "reattore-gmp":gmp(k,n);break;case "bioreattore":singleUse(k,n);break;case "isolatore":isolator(k);break;case "filtro":filterPress(k);break;case "cip":cipSkid(k);break;case "riempimento":plantLine(k);break;case "fill-sterile":sterileLine(k);break;case "lcms":lcms(k,n);break;case "micro":microbiology(k,n);break;case "climatica":climatic(k);break;case "saggi":assay(k,n);break;case "scaffale":warehouseRack(k,n,matKey,fill);break;case "freezer":freezer(k,n,cold);break;case "trasformatore":transformer(k,n);break;case "generatore":generator(k,n);break;case "pw":waterLoop(k,false);break;case "wfi":waterLoop(k,true);break;case "blister":blisterLine(k,n);break;case "astuccio":cartoner(k);break;case "serial":serialization(k);break;case "hvac":plantAir(k);break;case "hvacb":sterileAir(k);break;case "sintetizzatore":synthesizer(k);break;case "toss":toxicology(k);break;case "freezer-campioni":sampleFreezer(k);break;case "monitor-1":patientMonitor(k,n);break;case "letti":patientBed(k,false);break;case "monitor-2":centralMonitor(k,n);break;case "scrivania":k.executive();break;case "sala":meeting(k);break;case "armadietti":lockers(k);break;case "badge":accessStation(k);break;case "gabbia":quarantineCage(k);break;case "registro":materialLog(k);break;case "baia":loadingBay(k);break;case "gdp":gdpLogger(k);break;case "dossier":dossierArchive(k,n);break;case "brevetti-desk":desk(k,true);break;case "transpallet":palletJack(k);break;case "accettazione":receiving(k);break;case "allarme":temperatureAlarm(k);break;case "ipc":plantBench(k);break;case "vestizione":gowningBench(k);break;case "archivio-stab":sampleArchive(k,"stability");break;case "banco":analyticalBench(k);break;case "pharmacy":dispensing(k,false);break;case "unitdose":dispensing(k,true);break;case "biostat":clinicalOffice(k,true);break;case "pv":clinicalOffice(k,false);break;case "imp":sampleArchive(k,"imp");break;case "tmf":sampleArchive(k,"tmf");break;}
+ case "tabellone-turni":shiftBoard(k);break;case "banco-qualifiche":certificateDesk(k);break;case "postazione-tutor":sharedDesk(k,true);break;case "banco-coppie":sharedDesk(k,false);break;case "docente":lectern(k);break;case "lavagna-aula":chalkboard(k);break;case "simulatore":simulator(k);break;case "poltrona":welfareArmchair(k);break;case "divano":welfareSofa(k);break;case "caffe":welfareCoffee(k);break;case "tavolo-mensa":welfareTable(k);break;case "bancone-mensa":welfareCounter(k);break;case "reattore-gmp":gmp(k,n);break;case "bioreattore":singleUse(k,n);break;case "isolatore":isolator(k);break;case "filtro":filterPress(k);break;case "cip":cipSkid(k);break;case "riempimento":plantLine(k);break;case "fill-sterile":sterileLine(k);break;case "lcms":lcms(k,n);break;case "micro":microbiology(k,n);break;case "climatica":climatic(k);break;case "saggi":assay(k,n);break;case "scaffale":warehouseRack(k,n,matKey,fill);break;case "freezer":freezer(k,n,cold);break;case "trasformatore":transformer(k,n);break;case "generatore":generator(k,n);break;case "pw":waterLoop(k,false);break;case "wfi":waterLoop(k,true);break;case "blister":blisterLine(k,n);break;case "astuccio":cartoner(k);break;case "serial":serialization(k);break;case "hvac":plantAir(k);break;case "hvacb":sterileAir(k);break;case "sintetizzatore":synthesizer(k);break;case "toss":toxicology(k);break;case "freezer-campioni":sampleFreezer(k);break;case "monitor-1":patientMonitor(k,n);break;case "letti":patientBed(k,false);break;case "monitor-2":centralMonitor(k,n);break;case "scrivania":k.executive();break;case "sala":meeting(k);break;case "armadietti":lockers(k);break;case "badge":accessStation(k);break;case "gabbia":quarantineCage(k);break;case "registro":materialLog(k);break;case "baia":loadingBay(k);break;case "gdp":gdpLogger(k);break;case "dossier":dossierArchive(k,n);break;case "brevetti-desk":desk(k,true);break;case "transpallet":palletJack(k);break;case "accettazione":receiving(k);break;case "allarme":temperatureAlarm(k);break;case "ipc":plantBench(k);break;case "vestizione":gowningBench(k);break;case "archivio-stab":stabilityArchive(k);break;case "banco":analyticalBench(k);break;case "pharmacy":dispensing(k,false);break;case "unitdose":dispensing(k,true);break;case "biostat":clinicalOffice(k,true);break;case "pv":clinicalOffice(k,false);break;case "imp":sampleArchive(k,"imp");break;case "tmf":sampleArchive(k,"tmf");break;}
  // The executive desk receives its inlay before fitting to its floor envelope.
  const key=id==="micro" ? (["micro1","micro2","micro3"] as const)[n-1]! : id;
  if(key!=="scrivania" && Object.hasOwn(officeInlays,key)){

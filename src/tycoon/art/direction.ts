@@ -50,7 +50,7 @@ export const ROOM_ART = {
   shipping:   {floor:"#B9D7D6",trim:"#15858A",sign:"#154952",motif:"Pallets, loading markers"},
   pilot:      {floor:"#A9DFD1",trim:"#1D9A8B",sign:"#14665E",motif:"Bench reactor, round vessel and control screen"},
   plant:      {floor:"#9FD0DA",trim:"#2683A0",sign:"#195469",motif:"Tall process vessels, industrial frame"},
-  pack:       {floor:"#E4D1A5",trim:"#C4832E",sign:"#744A14",motif:"Conveyor, cartons and rollers"},
+  pack:       {floor:"#F5D7AC",trim:"#E77836",sign:"#853E18",motif:"Conveyor, cartons and rollers"},
   sterile:    {floor:"#B7E1EA",trim:"#2D94BE",sign:"#1A5E7D",motif:"Closed bioreactor and glass isolator"},
   qc:         {floor:"#B8CBEA",trim:"#4D73B8",sign:"#2F497D",motif:"Stacked analyzer and sample rack"},
   stability:  {floor:"#D7D3EE",trim:"#7E6BB3",sign:"#4F3F7D",motif:"Climate cabinets and sample archive"},

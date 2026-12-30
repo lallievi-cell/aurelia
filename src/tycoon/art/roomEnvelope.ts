@@ -10,6 +10,7 @@ import { plantWindow } from "./plantWindow.generated.ts";
 import { pilotWindow } from "./pilotWindow.generated.ts";
 import { emblem } from "./direzione.generated.ts";
 import { qcGlass } from "./qc.generated.ts";
+import { cartonSign, timerSign, timeWindow } from "./finishingSigns.generated.ts";
 import { tunicPlaque, wardGlass, wardGlimmer } from "./wardSigns.generated.ts";
 import { holdingPlate, dispatchPlate } from "./logisticsSigns.generated.ts";
 import { coldVent } from "./coldVent.generated.ts";
@@ -30,6 +31,11 @@ function splitInsert(data:typeof coldVent){
 }
 const tunic=splitInsert(tunicPlaque),suiteGlass=splitInsert(wardGlass),spark=splitInsert(wardGlimmer);
 const fanCassette=splitInsert(coldVent);
+const carton=splitInsert(cartonSign),timer=splitInsert(timerSign),timePane=splitInsert(timeWindow);
+const finishingWalls={
+  pack:{guard:wallFinish("#213B52"),panel:wallFinish("#FFF0D7"),kick:wallFinish("#CD682E")},
+  stability:{guard:wallFinish("#433769"),panel:wallFinish("#EEE7FF"),kick:wallFinish("#8069AD")}
+};
 const wards={
   gown:{guard:wallFinish("#113E48"),panel:wallFinish("#FFF4D9"),kick:wallFinish("#368579")},
   sterile:{guard:wallFinish("#24395A"),panel:wallFinish("#E2F3FB"),kick:wallFinish("#437FA8")}
@@ -66,12 +72,14 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
   const lab=o.roomType==="discovery",depot=o.roomType==="warehouse",cold=o.roomType==="cold";
   const ward=o.roomType==="sterile"||o.roomType==="gown"?wards[o.roomType]:undefined;
   const dock=o.roomType==="quarantine"||o.roomType==="shipping"?logisticsFinishes[o.roomType]:undefined;
+  const finishing=o.roomType==="pack"||o.roomType==="stability"?finishingWalls[o.roomType]:undefined;
+  const signature=finishing??ward??dock;
   const office=o.roomType==="hq",qc=o.roomType==="qc";
   const walnut=wallFinish("#81442D"),aqua=wallFinish("#8EDAD2"),reflection=wallFinish("#C4E9DE");
-  const petrol=ward?.guard??dock?.guard??(cold?ice.guard:wallFinish(depot?"#203953":lab?"#114E48":plant?"#1D3653":office?"#183E40":qc?"#1D385E":"#164851")),brass=wallFinish("#FFC161"),light=wallFinish("#E2FFF8");
+  const petrol=signature?.guard??(cold?ice.guard:wallFinish(depot?"#203953":lab?"#114E48":plant?"#1D3653":office?"#183E40":qc?"#1D385E":"#164851")),brass=wallFinish("#FFC161"),light=wallFinish("#E2FFF8");
   const profile=roomCharacter(o.roomType??"");
-  const panel=ward?.panel??dock?.panel??(cold?ice.panel:wallFinish(depot?"#F2EADC":plant?"#E8F0E9":qc?"#E2EDF5":profile?.panel??"#EAE7DA"));
-  const base=ward?.kick??dock?.kick??(cold?ice.seal:wallFinish(depot?"#506A81":plant?"#426985":qc?"#527CAE":profile?.base??"#9DAEA5"));
+  const panel=signature?.panel??(cold?ice.panel:wallFinish(depot?"#F2EADC":plant?"#E8F0E9":qc?"#E2EDF5":profile?.panel??"#EAE7DA"));
+  const base=signature?.kick??(cold?ice.seal:wallFinish(depot?"#506A81":plant?"#426985":qc?"#527CAE":profile?.base??"#9DAEA5"));
   const trim=wallFinish(depot?"#E77A2D":lab?"#288876":plant?"#32748D":o.accent),frame=wallFinish(profile?.frame??"#526966",.48),glass=wallFinish(profile?.glass??"#84C5CE",.14),inner=wallFinish("#C3D7CD"),status=wallFinish(o.online?"#399278":"#B34B43");
   const level=o.level??1;
   const front=facade(kit,{ink:petrol,trim,stone:panel,gold:brass,light,status,family:profile?.family});
@@ -105,7 +113,23 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
         const window=o.windows&&(profile?.windows??true)&&bw>=1.15&&H>=1.45;
         // One shield per uninterrupted north wall, well clear of doorway and clock.
         const shield=office&&side==="N"&&j===0&&offset===undefined&&bays>=2&&bw>=1.55&&H>=1.52;
-        if(ward){
+        if(finishing){
+          // The centre of a solid bay and the piers beside the glass are
+          // reserved for player decorations. Keep the low trim below both.
+          if(bw>=1.15){
+            const packing=o.roomType==="pack";
+            box(high,bw-.19,.157,.025,bx,.48,inside*.092,petrol,0);
+            box(high,bw-.26,.036,.014,bx,.515,inside*.112,packing?brass:reflection,0);
+            for(const sign of [-1,1]){
+              box(high,.092,.166,.019,bx+sign*(bw/2-.229),.481,inside*.131,base,0);
+            }
+            detailCount+=4;
+            if(packing&&j===0&&offset===undefined&&bays>1&&bw>=2.19&&H>=1.45){
+              insert(high,panel.roughness,carton,bx+bw/2-.395,1.005,1,inside*T/2,inside);
+              detailCount++;
+            }
+          }
+        }else if(ward){
           // A low rail and a single tunic on the edge of a solid bay. The
           // 82 cm wide centre stays available for posters and notice boards.
           if(bw>=1.15){
@@ -194,6 +218,15 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
           for(const k of [-1,1]){
             box(high,.042,.774,.036,bx+k*(shieldWidth/2-.021),.874,.098,brass,0);
           }
+        }else if(window&&o.roomType==="stability"){
+          const pane=glazedWidth(bw),flank=(bw-pane)/2;
+          box(high,bw,.42,T,bx,.45,0,panel,0);
+          box(high,bw,H-1.26,T,bx,(H+1.26)/2,0,panel,0);
+          for(const k of [-1,1])box(high,flank,.6,T,bx+k*(bw-flank)/2,.96,0,panel,0);
+          glazing.push({side,center:bx,width:.846*pane,sill:.733,head:1.187});
+          insert(high,panel.roughness,timePane,bx,.96,pane);
+          // One hourglass on the inside, never stretched with the window.
+          if(j===0&&pane>.94)insert(high,panel.roughness,timer,bx+.08*pane,.96,1,inside*.132,inside);
         }else if(window&&o.roomType==="sterile"){
           const pane=glazedWidth(bw),flank=(bw-pane)/2;
           box(high,bw,.42,T,bx,.45,0,panel,0);

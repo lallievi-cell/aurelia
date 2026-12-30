@@ -1,3 +1,15 @@
+## 2026-12-30 — B4 · Confezionamento e Stabilità
+
+Base [PR #282, B3](https://github.com/lallievi-cell/aurelia/pull/282) integrata in `main` al commit [fe1aa33](https://github.com/lallievi-cell/aurelia/commit/fe1aa33c5e26c0b88171b70d5ac93d4d2468e706) dopo i quattro controlli. [Pages di B2 riuscito](https://github.com/lallievi-cell/aurelia/actions/runs/52639160057). [Pubblicazione di B3](https://github.com/lallievi-cell/aurelia/actions/runs/52643507789) in corso all'avvio dei test di B4.
+
+[Confronto sale](art/b4/furnished.webp) · [Macchine](art/b4/working.webp) · [Blisteratrice](art/b4/levels.webp) · [Mappa su telefono emulato](art/b4/mobile.webp) · [Prove e generatori](ROADMAP_GRAFICA.md#b4--confezionamento-e-stabilità)
+
+- **Risultato.** Cinque strumenti con componenti Blender, inclusi i tre livelli della blisteratrice. Soglie, vetrate, targhe, pareti e disegni a terra distinguono i due locali. Il negozio e il campus usano gli stessi modelli. Nessuna modifica alle regole, alle dimensioni occupate o ai salvataggi.
+- **Attività.** Le animazioni seguono consegne, vendite, controlli qualità e avanzamento dei dossier. Si fermano quando mancano corrente, personale o lavoro e durante un guasto. La camera climatica visualizza l'attività di controllo della settimana. Il suo bonus rimane passivo.
+- **File.** Generatori in `tools/blender/{pack,stability,finishing_signs}.py`, geometrie, pareti, anteprime e stati in `src/tycoon/art`, integrazione della mappa in `threeCampus.ts`. Prove in `scripts/b4-*.mjs`. Starter Art genera anche le immagini B4.
+- **Verifica.** Controllati i 136 ingombri, 60 configurazioni di attrezzature con rotazione e ripristino, porte e pareti su tre livelli. Chromium con build Pages locale, 390 × 844 e 1280 × 800. Verificate pausa, attività, guasto, ripristino e fine turno con gli stessi due dipendenti. Rimane il controllo su telefono fisico, in particolare negli angoli delle sale confinanti.
+- **Seguito.** B5, Prototipazione, Sviluppo prodotti e Preclinico, otto strumenti. Verificare pubblicazioni e modifiche concorrenti alla ripresa e proseguire lo sviluppo durante le Actions.
+
 ## 2026-12-30 — B3 · Suite sterile, Spogliatoio e divisa in corridoio
 
 Base [PR #281, B2](https://github.com/lallievi-cell/aurelia/pull/281), integrata su `main` al commit [76fc50d](https://github.com/lallievi-cell/aurelia/commit/76fc50dda1ea44725b34a0c2cfc7185c307ce6a0). Tutti e quattro i controlli sulla PR superati. [Pubblicazione di B2](https://github.com/lallievi-cell/aurelia/actions/runs/52639160057) avviata, da verificare a fine esecuzione. [Sale](art/b3/furnished.webp) · [Modelli](art/b3/working.webp) · [Divisa](art/b3/attire.webp) · [Riproduzione e criteri](ROADMAP_GRAFICA.md#b3--suite-sterile-e-spogliatoio).

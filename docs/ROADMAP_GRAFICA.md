@@ -918,3 +918,40 @@ node --experimental-strip-types scripts/b3-attire-browser.mjs
 ```
 
 **Prossimo passaggio.** B4, Confezionamento e Stabilità. Distinguere le cinque attrezzature da lontano e provare visibilità degli addetti, arresto e riavvio anche nelle sale minime.
+
+## B4 · Confezionamento e Stabilità
+
+**Obiettivo di gioco.** Distinguere le due sale a distanza e riconoscere oggetti, ruoli e attività quando il locale è al minimo delle dimensioni. Rendere visibili i tre livelli della blisteratrice, distinguere prodotti e strumenti, mostrare l'arresto e il riavvio anche dopo una rotazione.
+
+**Ambito.** Aggiornare solo la rappresentazione delle cinque attrezzature esistenti, dal catalogo alla mappa. Usare le azioni già registrate dal gioco, senza introdurre nuove richieste al giocatore. Stesse regole economiche, stessi salvataggi, nessun cambio di ingombri o di accesso.
+
+**Criteri.** Confrontare sale vuote e piene, provare le attrezzature in ogni orientamento e a corrente interrotta. Verificare che arredi automatici e acquistati, addetti, porte, finestre e pareti abbassate restino compatibili. Controllare le corse delle parti mobili, la selezione con tocco e la lettura delle scene in formato telefono.
+
+[Prima e dopo, le due sale](art/b4/furnished.webp) · [Cinque attrezzature in funzione](art/b4/working.webp) · [Tre livelli della blisteratrice](art/b4/levels.webp) · [Sale minime in partita](art/b4/mobile.webp) · [Base B3](https://github.com/lallievi-cell/aurelia/commit/fe1aa33c5e26c0b88171b70d5ac93d4d2468e706)
+
+![Anteprima del negozio con le due sale arredate. In alto B3, in basso B4](art/b4/furnished.webp)
+
+- **Confezionamento.** Un cartone aperto identifica l'astucciatrice. La bobina della blisteratrice e il codice a barre sul portale della serializzazione si riconoscono anche dall'alto. Sulle pareti compaiono targhe a forma di pacco e sul pavimento frecce e fasce arancioni. I due potenziamenti della blisteratrice aggiungono una calotta e una spia rialzata.
+- **Stabilità.** La clessidra sulle vetrate lilla e le tacche sul pavimento riprendono il tema del tempo. Il sole, il termometro e il ripiano dietro il vetro distinguono la camera climatica dallo schedario con calendario e cartelle colorate.
+- **Attività.** La pressa si abbassa e gli astucci avanzano quando il resoconto della settimana registra una consegna, anche senza incasso. Lo scanner si sposta sulle tre confezioni in caso di vendite. La camera, che dà un bonus passivo, segnala i controlli qualità svolti in settimana. L'archivio apre il cassetto durante il lavoro su un dossier. Sono segnali visivi del campus. Nessun nuovo processo, requisito o premio. In assenza di attività le macchine restano ferme. Un guasto, la mancanza di corrente o il fermo hanno la precedenza.
+- **Ingombri.** Confermate le misure di 99 strumenti e 136 varianti. Verificate 60 combinazioni di posizione e livello con ripristino della disposizione, sette varianti animate, 24 configurazioni dei muri e 96 viste. La decorazione a pavimento lascia sgombro il lato d'ingresso e scompare nelle viste informative. Le fasce e le targhe lasciano spazio agli arredi acquistabili.
+- **Rendering.** Nello studio WebGL a inquadratura e luce fisse le cinque macchine attive passano da 155 a 85 chiamate di disegno e da 51.564 a 45.602 triangoli. Le due anteprime arredate passano da 194 a 114 chiamate e da 56.874 a 55.826 triangoli. A sale vuote i dettagli delle pareti aumentano i triangoli da 5.322 a 10.206, con 31 chiamate contro 41. Questi dati riguardano le singole scene di confronto. La fluidità su telefono fisico resta da misurare.
+- **Inventario.** 49 tipi di attrezzatura con componenti Blender su 99. Rimangono 50 tipi tra B5 e B10. Le 54 decorazioni acquistabili sono invariate.
+
+**Prova su mappa.** La prova in Chromium carica una partita di test e invia al renderer gli stati del turno successivo. Nelle immagini il gioco è in pausa e la barra superiore riporta il turno di partenza. I locali occupano 3 × 2 e 2 × 2 caselle. Gli addetti restano visibili vicino alle porte. Quando i locali sono affiancati, la parete del vicino può coprire la parte inferiore dello strumento più vicino al muro. Controllare anche la vista ruotata nella verifica complessiva B14.
+
+### Riprodurre B4
+
+Usare Blender 4.3.2, Node e il Chromium di Playwright. Per confrontare B3 e B4, eseguire lo stesso script di studio in entrambe le versioni e confrontare le viste `working`, `empty` e `furnished`. Per l'ultima prova servire l'anteprima Pages all'indirizzo `http://127.0.0.1:8080/aurelia/` oppure indicare la base in `AURELIA_TEST_URL`.
+
+```sh
+for part in pack stability finishing_signs; do
+  blender -b --factory-startup --python-exit-code 1 --python "tools/blender/$part.py"
+done
+node --experimental-strip-types scripts/aurelia-equipment-footprints.mjs
+node --experimental-strip-types --test scripts/b4-*.test.mjs
+node scripts/b4-studio.mjs
+node --experimental-strip-types scripts/b4-browser.mjs
+```
+
+**Prossimo passaggio.** B5, Prototipazione, Sviluppo prodotti e Preclinico. Distinguere gli otto strumenti, soprattutto i diversi banchi e i freezer, a zoom di gioco e nelle anteprime del negozio.

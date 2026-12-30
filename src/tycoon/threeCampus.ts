@@ -21,6 +21,8 @@ import { StaffGlbLayer } from "@/tycoon/art/staffGlb";
 import { staffDetail } from "@/tycoon/art/staffDetail";
 import { createStaffRig,poseStaffRig,poseSeatedStaff,applyStaffExpression,applyStaffReaction,captureStaffPose,blendStaffPose,staffSeed,type StaffRig,type StaffPoseSnapshot } from "@/tycoon/art/staffRig";
 import { createRoomSelection, doorwayLabelBounds, placeRoomLabels, roomLabelAnchors, type LabelRect, visibleRoomHit } from "@/tycoon/art/roomReadability";
+import { packActivity } from "./art/packActivity";
+import { finishingBorder } from "./art/finishingBorder";
 import { wardBorder, wardEntry, wardWorking } from "./art/ward";
 import { logisticsActive, logisticsBorder } from "./art/logistics";
 import { pilotStripe, qualityBorder } from "./art/pilotStripe";
@@ -2312,6 +2314,7 @@ export class ThreeCampus {
     const theme = ROOM_THEMES[room.type] || ROOM_THEMES.pilot;
     const online = roomOnline(game, room);
     const activity=roomActivity(game,room);
+    const line=room.type==="pack"||room.type==="stability"?packActivity(game,room):undefined;
     const entry=room.type==="gown"||room.type==="sterile"?wardEntry(game,room):undefined;
     const flow=room.type==="quarantine"||room.type==="shipping"
       ? logisticsActive(game,room.type) : undefined;
@@ -2382,7 +2385,9 @@ export class ThreeCampus {
 
     if(this.overlayMode==="normal"){
       if(room.type==="qc")roomRoot.add(qualityBorder(roomW,roomD,doorSide));
-      if(room.type==="sterile"||room.type==="gown"){
+      if(room.type==="pack"||room.type==="stability"){
+        roomRoot.add(finishingBorder(room.type,roomW,roomD,doorSide));
+      }else if(room.type==="sterile"||room.type==="gown"){
         roomRoot.add(wardBorder(room.type,roomW,roomD,doorSide));
       }else if(room.type==="quarantine"||room.type==="shipping"){
         roomRoot.add(logisticsBorder(room.type,roomW,roomD,doorSide));
@@ -2477,7 +2482,8 @@ export class ThreeCampus {
           0.16,
           slotWorldZ,
           !isGearOff,
-          !isGearOff&&(entry!==undefined?wardWorking(slot.item.defId,activity,entry)
+          !isGearOff&&(line!==undefined?line.includes(slot.item.defId)
+            :entry!==undefined?wardWorking(slot.item.defId,activity,entry)
             :activity?activity.machineIds.includes(slot.item.defId):flow??true),
           slot.item.defId==="scaffale"?(load?load.units/load.capacity:0):undefined,
           slot.item.defId==="freezer"?coldStorageStatus(game,room):undefined
