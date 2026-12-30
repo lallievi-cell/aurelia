@@ -1,4 +1,4 @@
-import { TECHNOLOGY_AREAS, technologyArea } from "@/tycoon/engine/technologyAreas";
+import { TECHNOLOGY_AREAS, technologyArea, type TechnologyArea } from "@/tycoon/engine/technologyAreas";
 import {TECH,hasTech,hasMastery,techGate,techOpens,type Game,type TechId} from "@/tycoon/model";
 export function technologyGraph(){
  const byId=new Map(TECH.map(t=>[t.id,t]));
@@ -46,33 +46,88 @@ export function technologyLayout(graph=technologyGraph()){
  return {nodes,edges,width:pad*2+columns.length*width+Math.max(0,columns.length-1)*gapX,height:pad*2+maxRows*height+(maxRows-1)*gapY};
 }
 
-/** Atlas and catalogue share a classification independent of legacy save branches. */
-export function technologyAtlasLayout(graph=technologyGraph(),compact=false){
- // Two full columns including their link must fit a 320 px portrait screen.
- const nodeWidth=compact?128:210,nodeHeight=compact?132:90,gapX=compact?32:58,gapY=18,pad=compact?16:26,header=38;
- const depthCount=Math.max(0,...graph.nodes.map(n=>n.depth))+1;
- const width=pad*2+depthCount*nodeWidth+(depthCount-1)*gapX;
-
- let y=pad;
- const lanes=TECHNOLOGY_AREAS.map(area=>{
-  const columns=Array.from({length:depthCount},(_,depth)=>graph.nodes.filter(n=>technologyArea[n.id]===area&&n.depth===depth));
+/** Keep the seven areas in catalogue order for navigation, but flow them in
+ * two stacks, or four on short landscape screens. Column numbers are local to the area. Graph depth,
+ * research order and IDs never depend on the layout. */
+export function technologyAtlasLayout(graph=technologyGraph(),compact=false,shortLandscape=false){
+ const width=compact?136:216, height=compact?132:94;
+ const gap=compact?26:44, pitch=width+gap, step=height+18, header=50;
+ // Adjacent areas share many prerequisites. Keep the two stacks stable even
+ // when a technology is acquired or a filter changes.
+ const stacks:TechnologyArea[][]=shortLandscape?[
+  ["Qualità","Produzione"],["Logistica","Infrastrutture"],
+  ["Personale","Commerciale"],["Ricerca e sviluppo"],
+ ]:[
+  ["Qualità","Produzione","Ricerca e sviluppo"],
+  ["Logistica","Infrastrutture","Personale","Commerciale"],
+ ];
+ type Node=typeof graph.nodes[number];
+ const panels=TECHNOLOGY_AREAS.map(area=>{
+  const members=graph.nodes.filter(n=>technologyArea[n.id]===area);
+  const columns:Node[][]=[];
+  const ranks=new Map<TechId,number>();
+  for(const node of [...members].sort((a,b)=>a.depth-b.depth)){
+   // Advance past local parents. Roots entered from another branch can
+   // start here too, without reserving all preceding global levels.
+   const parents=node.need.filter(id=>ranks.has(id));
+   let column=parents.length?1+Math.max(...parents.map(id=>ranks.get(id)!)):0;
+   const limit=area==="Ricerca e sviluppo"?4:area==="Personale"?3:2;
+   if(!parents.length&&node.depth>1)column=Math.min(node.depth,Math.max(0,columns.length-1));
+   while((columns[column]?.length??0)>=limit)column++;
+   (columns[column]??=[]).push(node);
+   ranks.set(node.id,column);
+  }
   const rows=Math.max(1,...columns.map(c=>c.length));
-  const height=header+rows*nodeHeight+(rows-1)*gapY+pad;
-  const lane={area,x:pad/2,y,width:width-pad,height,nodes:columns.flatMap((column,depth)=>column.map((node,row)=>({...node,area,x:pad+depth*(nodeWidth+gapX),y:y+header+(rows-column.length)*(nodeHeight+gapY)/2+row*(nodeHeight+gapY),width:nodeWidth,height:nodeHeight})))};
-  y+=height+12;return lane;
+  return {area,columns,rows};
  });
- const nodes=lanes.flatMap(l=>l.nodes),byId=new Map(nodes.map(n=>[n.id,n]));
- const edges=graph.edges.map(edge=>{
+ const panelsFor=(areas:TechnologyArea[])=>areas.map(a=>panels.find(p=>p.area===a)!);
+ let left=0, bottom=0;
+ const gutter=gap+8;
+ const placed=stacks.flatMap(areas=>{
+  const stack=panelsFor(areas);
+  const count=Math.max(2,...stack.map(p=>p.columns.length));
+  const span=count*pitch;
+  const x=left+gutter/2;
+  left+=span+gutter;
+  let y=gutter/2;
+  return stack.map(({area,columns,rows})=>{
+   const panelHeight=header+rows*step+6;
+   const nodes=columns.flatMap((column,col)=>column.map((node,row)=>({
+    ...node,area,col,x:x+gap/2+col*pitch,y:y+header+(row+(rows-column.length)/2)*step,width,height,
+   })));
+   const lane={area,x,y,width:span,height:panelHeight,nodes};
+   y+=panelHeight+14;
+   bottom=Math.max(bottom,y-14+gutter/2);
+   return lane;
+  });
+ });
+ const lanes=TECHNOLOGY_AREAS.map(area=>placed.find(l=>l.area===area)!);
+ const nodes=lanes.flatMap(l=>l.nodes);
+ const byId=new Map(nodes.map(n=>[n.id,n]));
+ const edges=graph.edges.map((edge,index)=>{
   const from=byId.get(edge.from)!,to=byId.get(edge.to)!;
-  const x1=from.x+from.width,y1=from.y+from.height/2,x2=to.x,y2=to.y+to.height/2,bend=(x2-x1)*.5;
-  // Long links cross intervening columns in the empty strip below the source lane.
-  const rail=lanes.find(l=>l.area===from.area)!;
-  const path=to.depth>from.depth+1
-   ? `M ${x1} ${y1} H ${x1+gapX/2} V ${rail.y+rail.height-10} H ${x2-gapX/2} V ${y2} H ${x2}`
-   : `M ${x1} ${y1} C ${x1+bend} ${y1}, ${x2-bend} ${y2}, ${x2} ${y2}`;
-  return {...edge,crossBranch:from.area!==to.area,path};
+  const x1=from.x+width,y1=from.y+height/2,x2=to.x,y2=to.y+height/2;
+  const crossBranch=from.area!==to.area;
+  const a=placed.find(l=>l.area===from.area)!,b=placed.find(l=>l.area===to.area)!;
+  const pathStart="M "+x1+" "+y1;
+  if(!crossBranch&&to.col===from.col+1){
+   const mid=(x1+x2)/2;
+   return {...edge,crossBranch,path:pathStart+" C "+mid+" "+y1+", "+mid+" "+y2+", "+x2+" "+y2};
+  }
+  // Longer links only turn in unoccupied gutters. Stagger the buses a
+  // little so two routes don't mask each other completely.
+  const offset=(index%3-1)*3;
+  const exit=x1+gap/2+offset,entry=x2-gap/2+offset;
+  const rail=a.y+a.height-8+offset;
+  const right=a.x<b.x;
+  const near=(right?a.x+a.width+gutter/2:a.x-gutter/2)+offset;
+  const far=(right?b.x-gutter/2:b.x+b.width+gutter/2)+offset;
+  const bypass=near===far?"":" V "+(bottom-gutter/4+offset)+" H "+far;
+  const bridge=a.x===b.x?"":" H "+near+bypass+" V "+(b.y+b.height-8+offset);
+  const path=pathStart+" H "+exit+" V "+rail+bridge+" H "+entry+" V "+y2+" H "+x2;
+  return {...edge,crossBranch,path};
  });
- return {nodes,edges,lanes,width,height:y+pad-12};
+ return {nodes,edges,lanes,width:left,height:bottom};
 }
 export function atlasZoomAround(anchor:{x:number;y:number},point:{x:number;y:number},zoom:number){
  return {left:Math.max(0,anchor.x*zoom-point.x),top:Math.max(0,anchor.y*zoom-point.y)};

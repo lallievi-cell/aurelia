@@ -1,5 +1,5 @@
 /* UI5.2. The viewport excludes both the selected card and the controls.
-   The map uses native scrolling; never put a touch layer over the nodes. */
+   The atlas handles pointer gestures inside its scroll area only. */
 .campus-hud.aurelia-shell .aurelia-technology-workbench{
  --sky:linear-gradient(white,#e3f4ff);
  --ledge:inset 0 2px #ffffffbf,0 3px #8ab3c9;
@@ -62,6 +62,8 @@
    & .aurelia-atlas-node-copy span{background:#ffffffbd;padding:2px 6px;border-radius:10px;font:1000 11px/1.06 var(--game-type);color:var(--text);justify-self:start}
    & .atlas-order{position:absolute;left:-9px;top:-9px;border:2px solid white;border-radius:50%;background:#105984;color:white;width:26px;height:26px;display:grid;place-items:center;box-shadow:0 2px 4px #08314348;font:1000 14px var(--game-type)}
  }
+ & .aurelia-atlas-portrait .atlas-thumbnail,
+ & .aurelia-atlas-portrait img{position:absolute;inset:0;pointer-events:none}
  & .aurelia-atlas-portrait{width:68px;height:68px;border:2px solid white;border-radius:15px;box-shadow:0 2px 4px #09385636;filter:none}
  & .atlas-compass{border-top:1px solid #79b4ce;gap:6px}
  & .aurelia-tech-map-controls{display:flex;gap:4px;flex-wrap:nowrap}
@@ -201,4 +203,44 @@
   & .atlas-lab-tools>.atlas-locate{display:none}
   & .aurelia-tech-branches:not([hidden]) button{flex:1 0 auto}
  }
+}
+
+/* TECH.1–2. The same models also identify technologies when labels would
+   be only a few pixels high. Keep the names available to assistive tech. */
+.campus-hud.aurelia-shell .aurelia-technology-workbench .aurelia-atlas-map{
+ & .aurelia-tech-map-scroll{touch-action:none;isolation:isolate}
+ & .aurelia-atlas-lane{
+   background:linear-gradient(155deg,color-mix(in srgb,var(--area,#19b1bd) 18%,#f6fcff),color-mix(in srgb,var(--area,#19b1bd) 7%,#f1faff));
+   box-shadow:inset 0 2px 0 #fff,0 3px 4px #16445d18;
+   padding:7px 12px;color:#153f5d;
+ }
+ & .aurelia-atlas-lane>span{
+   display:flex;align-items:center;gap:8px;line-height:1;height:31px;z-index:1;
+   padding:0 10px 0 7px;border-radius:16px;background:color-mix(in srgb,var(--area,#19b1bd) 13%,white);
+   box-shadow:inset 0 1px 0 white,0 1px 3px #1a597527;
+ }
+ & .aurelia-atlas-lane strong{display:flex;align-items:center;gap:7px;font-size:15px;color:#113c59}
+ & .aurelia-atlas-lane strong::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--area,#13b0be);box-shadow:inset 0 -2px #082e5533,0 0 0 2px white}
+ & .aurelia-atlas-lane small{font:850 12px/1.1 var(--game-type);color:#345670}
+ & .aurelia-tech-map-edges>path[data-cross=true]:not([data-highlight=true]){opacity:.33;stroke-width:2px;stroke-dasharray:6 6}
+ & .aurelia-tech-map-edges>path[data-highlight=true]{stroke:#d5730a}
+ & .aurelia-tech-map-node .aurelia-atlas-node-copy strong{overflow-wrap:normal;hyphens:auto;text-wrap:balance}
+ & .aurelia-tech-map-scroll[data-detail=false]{
+   & .aurelia-atlas-lane>span{height:42px;margin-top:-5px;padding:0 12px}
+   & .aurelia-atlas-lane strong{font-size:var(--atlas-title-size);letter-spacing:0;line-height:1}
+   & .aurelia-atlas-lane strong::before{height:.75em;width:.75em}
+   & .aurelia-atlas-lane small{display:none}
+   & .aurelia-tech-map-node{
+     display:grid;place-items:center;place-content:center;grid-template-columns:1fr;padding:2px;gap:0;
+     border-radius:24px;border-width:4px;box-shadow:inset 0 2px white,0 5px var(--edge);
+     &[aria-pressed=true]{outline-width:6px;outline-offset:1px}
+     & .aurelia-atlas-portrait{width:112px;height:112px;border-radius:21px;border-width:2px}
+     & .aurelia-atlas-node-copy{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+     & .aurelia-atlas-portrait::after{display:none}
+     & .atlas-order{width:40px;height:40px;font-size:24px}
+   }
+   & .aurelia-tech-map-edges>path{stroke-width:6px}
+   & .aurelia-tech-map-edges>path[data-highlight=true]{stroke-width:9px}
+ }
+ &[data-compact=false] .aurelia-tech-map-scroll[data-detail=false] .aurelia-tech-map-node .aurelia-atlas-portrait{width:80px;height:80px;border-radius:16px}
 }

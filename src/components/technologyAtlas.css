@@ -139,11 +139,11 @@
 }
 @media(max-width:360px){.aurelia-atlas-command .aurelia-atlas-balance small{display:none}.aurelia-atlas-selection small{font-size:.68rem}.aurelia-atlas-selection button{padding-inline:6px}}
 
-/* Atlas fit & bounded compositor scrolling. */
-.aurelia-atlas-map .aurelia-tech-map-scroll{position:relative;display:block;flex:1 1 0;overflow:auto;min-width:0;min-height:0;scroll-behavior:auto!important;scroll-snap-type:none;overscroll-behavior:contain;touch-action:pan-x pan-y;overflow-anchor:none;-webkit-overflow-scrolling:touch}
-.aurelia-atlas-map .aurelia-tech-map-extent{display:block;position:relative;max-width:none;min-width:0;min-height:0;overflow:hidden}
+/* Keep the scaled extent centred on either short axis. */
+.aurelia-atlas-map .aurelia-tech-map-scroll{position:relative;display:flex;flex:1 1 0;overflow:auto;min-width:0;min-height:0;scroll-behavior:auto!important;scroll-snap-type:none;overscroll-behavior:contain;touch-action:none;overflow-anchor:none;-webkit-overflow-scrolling:touch}
+.aurelia-atlas-map .aurelia-tech-map-extent{display:block;position:relative;flex:none;margin:auto;max-width:none;min-width:0;min-height:0;overflow:clip}
 .aurelia-atlas-map .aurelia-tech-map-canvas{position:absolute;left:0;top:0;max-width:none}
-.aurelia-atlas-map .aurelia-tech-map-node{touch-action:pan-x pan-y;-webkit-user-drag:none}
+.aurelia-atlas-map .aurelia-tech-map-node{touch-action:none;-webkit-user-drag:none}
 .aurelia-atlas-inspector{max-width:100%;overflow-x:hidden;box-sizing:border-box;grid-template-columns:minmax(0,1fr);contain:layout paint}
 .aurelia-atlas-inspector>*{min-width:0;max-width:100%;box-sizing:border-box}
 .aurelia-atlas-inspector article{overflow-wrap:anywhere;min-width:0;max-width:100%}

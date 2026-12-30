@@ -6653,9 +6653,56 @@ test("UI5.2 portrait geometry fits two complete columns and preserves every edge
  assert.equal(layout.nodes.length,graph.nodes.length);
  assert.deepEqual(layout.edges.map(e=>[e.from,e.to]),graph.edges.map(e=>[e.from,e.to]));
  for(const n of layout.nodes){
-   if(n.depth<2)assert.ok(n.x+n.width<=320);
+   // TECH.2 places the areas side by side. The first two columns of
+   // every area must fit a 320px phone when navigating to that branch.
+   const lane=layout.lanes.find(l=>l.area===n.area);
+   if(n.depth<2||n.col<2)assert.ok(n.x+n.width-lane.x<=320,n.id);
+   assert.ok(n.x>=lane.x&&n.x+n.width<=lane.x+lane.width,n.id);
    for(const other of layout.nodes)if(n!==other)
     assert.ok(n.x+n.width<=other.x||other.x+other.width<=n.x||n.y+n.height<=other.y||other.y+other.height<=n.y);
+ }
+});
+
+test("TECH.2 · the complete tree fits each orientation and keeps links clear of cards",()=>{
+ for(const [compact,short] of [[false,false],[true,false],[false,true]]){
+   const graph=technologyModule.technologyGraph();
+   const layout=technologyModule.technologyAtlasLayout(graph,compact,short);
+   assert.deepEqual(layout,technologyModule.technologyAtlasLayout(graph,compact,short));
+   assert.equal(new Set(layout.lanes.map(l=>l.x)).size,short?4:2);
+   if(short)assert.ok(layout.width/layout.height>=5&&layout.width/layout.height<=8);
+   assert.equal(new Set(layout.nodes.map(n=>n.id)).size,graph.nodes.length);
+   if(compact){
+    const fit=Math.min(382/layout.width,468/layout.height);
+    assert.ok(layout.width*fit>320&&layout.height*fit>340);
+    assert.ok(layout.nodes.every(n=>n.height*fit>=30&&n.width*fit>=30));
+   }
+   for(const a of layout.lanes){
+    assert.ok(a.x>=0&&a.y>=0&&a.x+a.width<=layout.width&&a.y+a.height<=layout.height);
+    for(const b of layout.lanes)if(a!==b)assert.ok(a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y);
+    for(const n of a.nodes)assert.ok(n.y>=a.y+40&&n.y+n.height<=a.y+a.height&&n.x>=a.x&&n.x+n.width<=a.x+a.width,n.id);
+   }
+   const byId=new Map(layout.nodes.map(n=>[n.id,n]));
+   for(const e of layout.edges){
+    const a=byId.get(e.from),b=byId.get(e.to);
+    assert.equal(e.crossBranch,a.area!==b.area);
+    if(!e.crossBranch)assert.ok(a.x+a.width<b.x);
+    assert.ok(e.path.startsWith("M "+(a.x+a.width)+" "+(a.y+a.height/2)+" "));
+    // Straight sections must run in a free horizontal or vertical gutter.
+    let x=a.x+a.width,y=a.y+a.height/2;
+    if(e.path.includes(" C ")){
+     assert.ok(!e.crossBranch&&b.col===a.col+1);
+     assert.ok(e.path.endsWith(", "+b.x+" "+(b.y+b.height/2)));
+     continue;
+    }
+    for(const [,axis,value] of e.path.matchAll(/([HV]) ([0-9.]+)/g)){
+     const nx=axis==="H"?Number(value):x,ny=axis==="V"?Number(value):y;
+     for(const n of layout.nodes){
+      assert.ok(Math.max(x,nx)<=n.x||Math.min(x,nx)>=n.x+n.width||Math.max(y,ny)<=n.y||Math.min(y,ny)>=n.y+n.height,e.from+" → "+e.to+" crosses "+n.id);
+     }
+     x=nx;y=ny;
+    }
+    assert.deepEqual([x,y],[b.x,b.y+b.height/2]);
+   }
  }
 });
 

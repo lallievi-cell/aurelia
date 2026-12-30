@@ -1,6 +1,10 @@
 # AURELIA — Master roadmap v3.1
 
-## Priorità attiva · UX8 prima di M5b.2 · 30 dicembre 2026
+## Priorità grafica · albero delle tecnologie
+
+[TECH.1–8](ROADMAP_TECH.md) precede G3. [Prima consegna congiunta](implementation/TECH.1-2.md) per controlli, miniature e nuova disposizione dei rami. Gameplay in pausa dopo UX8.2, con UX8.3 come prossima tappa gestionale.
+
+## Percorso gestionale · UX8 prima di M5b.2 · 30 dicembre 2026
 
 **[UX8.2 · Dal terreno al primo incasso](implementation/UX8.2.md)** porta la proposta in mappa, attrezzatura e personale nella stanza e una scelta nella ricevuta. Verificare la pubblicazione e il nuovo conteggio in Classica e L’officina prima di passare a **UX8.3**, con due reparti simili e un ordine bloccato.
 

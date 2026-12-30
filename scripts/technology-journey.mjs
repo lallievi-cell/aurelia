@@ -56,8 +56,8 @@ try{
  const search=page.getByRole("searchbox",{name:"Cerca in tutti i rami"});
  const catalogue=()=>press(atlas.getByRole("group",{name:"Vista tecnologie"}).getByRole("button",{name:"Catalogo",exact:true}));
  const details=()=>tap("tech-map-open-detail");
- assert.equal(await map.locator("[data-portrait]").count(),49);
- assert.equal(await map.locator("path[data-edge]").count(),56);
+ assert.equal(await map.locator("[data-portrait]").count(),m.TECH.length);
+ assert.equal(await map.locator("path[data-edge]").count(),m.TECH.reduce((total,t)=>total+t.need.length,0));
  assert.ok((await map.boundingBox()).height>44);
  assert.ok(await id("technology-minimap").isVisible());
  await map.locator('[data-portrait-state="ready"]').first().waitFor();
