@@ -88,7 +88,7 @@ export function roomActivity(g:Game,room:Room):Activity|null{
   }
   if(room.type==="workshop"){
     if(!room.slots.some((s,i)=>s.item?.defId==="banco-riparazioni"&&gearOperational(g,room.id,i)))return {...idle,kind:"blocked",label:"Servono banco e tecnico"};
-    if(room.serviceLog?.week===g.week)return {kind:"making",label:"Intervento · "+room.serviceLog.target,machineIds:["banco-riparazioni",...(room.serviceLog.cart?["carrello-diagnostico"]:[])],crewWorking:true};
+    if(room.serviceLog?.week===g.week)return {kind:"making",label:"Intervento · "+room.serviceLog.target,machineIds:["banco-riparazioni",...(room.serviceLog.spares?["armadio-ricambi"]:[]),...(room.serviceLog.cart?["carrello-diagnostico"]:[])],crewWorking:true};
     return {...idle,label:"Tecnico disponibile"};
   }
   if(room.type==="classroom"){

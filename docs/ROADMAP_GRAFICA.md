@@ -4,7 +4,7 @@
 
 **Decisione di Luca.** Riprendere la Cella frigo dopo WG9. Subito dopo la cella viene la revisione del personale **B1-P**, prima di Quarantena e Spedizioni. Dopo la prima revisione, Luca ha approvato **B1-P2** per distinguere meglio i dipendenti a colpo d’occhio, prima di B2. La revisione **B1-P3** approfondisce espressività e contatto delle mani. Le due foto del 29 dicembre restano il riferimento per i difetti da correggere. Per il lavoro sugli esterni vedere anche la [roadmap del mondo](ROADMAP_MONDO.md). Le attività [UI](ROADMAP_INTERFACCIA.md) e i test su telefono rimangono tracciati separatamente. Per versione giocabile, prove e prossimo intervento consultare lo [stato di sviluppo](DEVELOPMENT_STATUS.md).
 
-**Avanzamento B6 · 30 dicembre 2026.** Le due unità cliniche portano il totale a **66 attrezzature su 99** con parti Blender. Restano 33 strumenti e 19 decorazioni a parete. [Confronti B6](#b6--unità-cliniche) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
+**Avanzamento B7 · 30 dicembre 2026.** Centralina, Acque e Officina portano il totale a **75 attrezzature su 99** con parti Blender. Restano 24 strumenti tra B8 e B10 e 19 decorazioni a parete in B11. [Confronti B7](#b7--centralina-acque-e-officina) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
 
 **Verifica a ogni tappa.** Oltre ai modelli, rivedere la stanza vuota e arredata. Confrontare mappa, negozio, collocamento, scheda dello strumento installato a ogni livello, ricerca, nodo e scheda dell’albero con i singoli sblocchi. Verificare anche la variante selezionata e i cambi di livello senza chiudere la scheda. Per il QC confrontare i sette PNG del negozio con i modelli correnti e rigenerarli con `scripts/qc-catalog.mjs` quando cambia la resa.
 
@@ -1029,3 +1029,37 @@ node scripts/b6-catalog.mjs
 ```
 
 **Prossimo passaggio.** B7, Centralina, Acque e Officina. Nove strumenti da rifare con le tre stanze e le relative anteprime in tutta l’app.
+
+## B7 · Centralina, Acque e Officina
+
+**Obiettivo visivo.** Riconoscere i tre locali anche vuoti, distinguere alimentazione e interruzione da entrambi i lati, leggere gli interventi del tecnico. Verificare porta, passaggio, pareti arredabili, livelli e corrispondenza delle miniature in tutta l’app, albero incluso.
+
+[Prima e dopo a stanza vuota](art/b7/empty.webp) · [Arredi](art/b7/furnished.webp) · [Nove macchine](art/b7/working.webp) · [Livelli](art/b7/levels.webp) · [In partita](art/b7/mobile.webp) · [Albero e schede](art/b7/technology.webp)
+
+![Centralina, Acque e Officina arredate. B6 sopra e B7 sotto](art/b7/furnished.webp)
+
+- **Centralina.** Fulmini smaltati su fondo giallo, doppia canalina e bordo blu. Il gruppo elettrogeno ha un rotore e il trasformatore due bobine. Entrambi cambiano aspetto a ogni livello. Il quadro ha un cursore mobile. Le frecce dell'accumulatore seguono la carica del campus e pulsano nella direzione del trasferimento. A riserva piena senza prelievo restano ferme. La dimostrazione di studio mostra tutta la corsa. La stanza parte con due posti e arriva a tre con Riserva. Verificare i quattro modelli in configurazioni alternative.
+- **Acque.** Onde e gocce riprendono le due tubazioni della parete. Il PW ha due corpi turchesi e il WFI un arco in rame. Le bolle hanno un ritmo diverso dall'onda. I due circuiti possono perdere alimentazione separatamente.
+- **Officina.** Chiavi smaltate, griglie, pavimento caldo e bordo a bande oblique. Il tecnico rientra al banco dopo un intervento. Il registro del turno indica se ha usato il carrello e i ricambi. Si muovono la morsa e solo gli accessori coinvolti. Il campo facoltativo per i ricambi conserva la lettura delle vecchie partite. Prezzi, capacità e percorsi sono invariati.
+- **Stanze e decorazioni.** Le pareti restano piene. I rilievi occupano il lato del pannello e le canaline passano sotto l'area riservata alle decorazioni. La parete con la porta resta senza bordo stampato. Controllare i quattro orientamenti e i tre livelli. Le targhette fisse sono parte dell'architettura. Le decorazioni acquistabili restano nel conteggio B11.
+- **Anteprime.** Il catalogo delle stanze mostra un possibile arredo. La scheda installata mostra il livello della macchina. Energia del campus affianca generatore e trasformatore, Acque i due circuiti e Manutenzione banco e carrello. Il quadro e la riserva hanno nodi dedicati. Aprire gli sblocchi per le singole miniature, incluso l'armadio ricambi. Il test di catalogo confronta ora anche i livelli di tutti gli strumenti potenziabili. Copre 292 immagini, di cui 130 viste di catalogo, 47 ritratti dei livelli, 60 viste delle stanze, 49 tecnologie, tre materiali e tre fasi di ricerca. Le 136 varianti di ingombro restano una misurazione distinta.
+- **Misure.** A parità di vista nello studio le chiamate di disegno delle tre stanze arredate passano da 285 a 150 e i triangoli da 74.456 a 76.608. Per i nove strumenti in attività si passa da 302 a 128 chiamate e da 85.916 a 83.150 triangoli. Sono misure della scena in Chromium, senza stime di FPS sul telefono.
+
+### Riprodurre B7
+
+Usare Blender 4.3.2 dalla radice del progetto. Per lo studio comparativo eseguire lo stesso script su entrambe le versioni. Per le prove in partita e nell'albero avviare il server di anteprima di Pages e impostare `AURELIA_TEST_URL` sul percorso `/aurelia/`. Eseguire il test dell'albero con lo stesso Chromium e la stessa build del catalogo per confrontare i PNG.
+
+```sh
+for source in power water workshop utility_signs
+do
+  blender -b --factory-startup -t 2 --python-exit-code 1 --python "tools/blender/$source.py"
+done
+node --experimental-strip-types --test scripts/b5-walls.test.mjs scripts/b7-art.test.mjs
+node --experimental-strip-types scripts/aurelia-equipment-footprints.mjs
+node scripts/b5-studio.mjs test-results/b7 --utilities
+node scripts/b7-browser.mjs
+node scripts/b6-catalog.mjs test-results/b7-catalog
+node scripts/b7-tree.mjs test-results/b7-catalog
+```
+
+**Prossimo passaggio.** B8, Affari regolatori, Ufficio personale e Sala incontri. Sei strumenti. Coordinare sedute e pose nei colloqui e nelle riunioni, poi verificare le tre stanze anche vuote e controllare anteprime e sblocchi.

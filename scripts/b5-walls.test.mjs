@@ -6,18 +6,19 @@ import {finishingBorder} from "../src/tycoon/art/finishingBorder.ts";
 import {glazedWidth} from "../src/tycoon/engine/wallPlan.ts";
 import {wallDecorCandidates} from "../src/tycoon/engine/decorPlan.ts";
 
-for(const [name,rooms] of [["B5",["proto","devstudio","preclinical"]],["B6",["phase1","phase23"]]]){
+for(const [name,rooms] of [["B5",["proto","devstudio","preclinical"]],["B6",["phase1","phase23"]],["B7",["power","water","workshop"]]]){
   test(name+" · doors, wall mounts, glazing and floor inlays stay clear at every level and angle",()=>{
     const ray=new THREE.Raycaster();
     for(const roomType of rooms)for(const level of [1,2,3])for(const side of SHELL_SIDES){
-      const square=roomType==="preclinical";
-      const plan={roomType,level,width:roomType==="phase23"?9.6:7.2,depth:square||roomType==="phase23"?7.2:4.8,height:1.65+.32*(level-1),
+      const square=roomType==="preclinical",solid=["water","power","workshop"].includes(roomType);
+      const plan={roomType,level,width:solid&&roomType!=="workshop"?4.8:roomType==="phase23"?9.6:7.2,depth:square||roomType==="phase23"?7.2:4.8,height:1.65+.32*(level-1),
         door:{side,offset:level===1?1.2:0},accent:"#15858A",windows:true,online:true,occupied:[]};
       const border=finishingBorder(roomType,plan.width,plan.depth,side);
       const shell=createRoomEnvelope(plan);
       const materials=new Set();
       try{
-        assert.ok(shell.glazing.length>=8);
+        if(solid)assert.equal(shell.glazing.length,0);
+        else assert.ok(shell.glazing.length>=8);
         for(const pane of shell.glazing){
           assert.ok(pane.width>0&&pane.sill>.65&&pane.head<1.26);
         }
@@ -45,13 +46,14 @@ for(const [name,rooms] of [["B5",["proto","devstudio","preclinical"]],["B6",["ph
           const spots=mounts.filter(p=>p.side===s);
           for(const p of spots)for(const x of [-p.width/2,0,p.width/2])for(const y of [-p.height/2,0,p.height/2]){
             // Shared window piers have a 16 mm vertical cover at their centre.
-            const seam=x===0?.016:0;
+            const seam=!solid&&x===0?.016:0;
             assert.ok(Math.abs(depth(p.x+x,p.y+y)-WALL_THICKNESS/2-seam)<1e-5,roomType+" wall mount "+p.x+" at "+x+"/"+y);
           }
           const length=s==="N"||s==="S"?plan.width:plan.depth;
           const pitch=length/Math.ceil(length/2.4);
           const first=-length/2+pitch*.5,paneWidth=glazedWidth(pitch);
-          if(roomType==="phase1")assert.ok(depth(first-.03*paneWidth,1.12)>.12);
+          if(solid)assert.ok(depth(first+pitch/2-.394,.924)>WALL_THICKNESS/2+.05);
+          else if(roomType==="phase1")assert.ok(depth(first-.03*paneWidth,1.12)>.12);
           else if(roomType==="phase23")assert.ok(depth(first+.125*paneWidth,.96)>.13);
           else if(square)assert.ok(depth(first,.96)>WALL_THICKNESS/2+.065);
           else if(roomType==="proto")assert.ok(depth(first+.206,1.058)>.132);

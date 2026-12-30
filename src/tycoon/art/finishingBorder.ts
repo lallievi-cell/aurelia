@@ -2,6 +2,9 @@ import * as THREE from "three";
 import { SHELL_SIDES, type RoomSide } from "../engine/wallPlan.ts";
 
 const stripes={
+  power:["#233550","#FFB826","#FFF1BB"],
+  water:["#155375","#118CA3","#FFFFFF"],
+  workshop:["#173E46","#F16D21","#FFF7DA"],
   phase1:["#106070","#F8A83D","#FFF6D6"],
   phase23:["#413782","#6862BD","#47DBC1"],
   pack:["#304560","#E7641A","#FFF5C9"],
@@ -33,7 +36,31 @@ export function finishingBorder(room:PrintedRoom,width:number,depth:number,door?
       point(right,near,tint);point(right+skew,far,tint);point(left+skew,far,tint);
     };
     stripe(-end,end,.284,.334,ink);
-    if(room==="phase1"){
+    if(room==="water"){
+      const n=Math.max(1,Math.round(2*end/.71))*8;
+      for(let j=0;j<n;j++){
+        const a=end*(2*j/n-1),b=end*(2*(j+1)/n-1);
+        const y=.44+.047*Math.sin(j*Math.PI/4),z=.44+.047*Math.sin((j+1)*Math.PI/4);
+        for(const [dy,tint] of [[0,accent],[.084,edge]] as const){
+          point(a,y+dy,tint);point(b,z+dy,tint);point(a,y+dy+.042,tint);
+          point(a,y+dy+.042,tint);point(b,z+dy,tint);point(b,z+dy+.042,tint);
+        }
+      }
+    }else if(room==="power"||room==="workshop"){
+      const electric=room==="power",n=Math.max(1,Math.round(end/(electric?.52:.32)));
+      for(let j=0;j<n;j++){
+        const x=end*((2*j+1)/n-1);
+        if(electric){
+          stripe(x-.325,x+.325,.365,.592,ink);
+          stripe(x-.134,x+.016,.473,.571,accent,.122);
+          stripe(x-.026,x+.124,.485,.381,accent,-.122);
+          for(const s of [-1,1])stripe(x+s*.241-.025,x+s*.241+.025,.418,.542,edge);
+        }else{
+          stripe(x-.19,x-.055,.369,.548,accent,.119);
+          stripe(x+.018,x+.116,.369,.548,ink,.119);
+        }
+      }
+    }else if(room==="phase1"){
       const n=Math.max(1,Math.floor(end/.85)),pitch=end*2/n;
       for(let i=0;i<n;i++){
         const x=-end+pitch*(i+.5);
