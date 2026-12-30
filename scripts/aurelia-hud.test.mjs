@@ -123,13 +123,22 @@ try{
    }
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")).week),live.week,"speed selection must not advance time while paused");
 
-   const commandBounds=await header.evaluate(h=>{
+   const commandBounds=await header.evaluate(async h=>{
     const r=h.getBoundingClientRect();
     const controls=[...h.querySelectorAll(".aurelia-command button")].map(b=>{const bcr=b.getBoundingClientRect();return {w:bcr.width,h:bcr.height,left:bcr.left,right:bcr.right,top:bcr.top,bottom:bcr.bottom};});
     const crest=h.querySelector(".aurelia-crest img");
-    return {header:{left:r.left,right:r.right,top:r.top,bottom:r.bottom},controls,crestVisible:!!crest?.getClientRects().length,crestLoaded:crest?.complete&&crest.naturalWidth>0};
+    await crest.decode();
+    const style=getComputedStyle(crest);
+    return {
+      header:{left:r.left,right:r.right,top:r.top,bottom:r.bottom},controls,
+      crestVisible:!!crest.getClientRects().length,
+      crestLoaded:crest.complete&&crest.naturalWidth>0&&crest.naturalHeight>0,
+      crestStyle:{fit:style.objectFit,radius:style.borderRadius,outline:style.outlineStyle},
+    };
    });
    assert.ok(commandBounds.crestVisible,"crest retained at every viewport");
+   assert.ok(commandBounds.crestLoaded,"HUD emblem must decode");
+   assert.deepEqual(commandBounds.crestStyle,{fit:"contain",radius:"0px",outline:"none"},"preserve the flask silhouette and its single illustrated rim");
    for(const c of commandBounds.controls){assert.ok(c.w>=44&&c.h>=44,"command control target too small");assert.ok(c.left>=commandBounds.header.left-1&&c.right<=commandBounds.header.right+1,"command control clipped");}
    p.commandBounds=commandBounds;
    const starter=await capture(page,p,"starter");

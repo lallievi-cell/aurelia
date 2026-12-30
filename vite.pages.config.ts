@@ -14,7 +14,7 @@ export default defineConfig({
     apply:"build",
     generateBundle(){
       // Pages has its own publicDir. Include the shared brand emblem and 3D renders.
-      for(const file of ["emblem.svg","campus-sunrise.webp","campus-title.webp","campus-paths.webp","focus-sintesi.webp","focus-biologici.webp"]){
+      for(const file of ["emblem.webp","emblem-compact.png","campus-sunrise.webp","campus-title.webp","campus-paths.webp","focus-sintesi.webp","focus-biologici.webp"]){
         this.emitFile({type:"asset",fileName:`brand/${file}`,source:readFileSync(new URL(`./public/brand/${file}`,import.meta.url))});
       }
       this.emitFile({type:"asset",fileName:"models/staff_character.glb",source:readFileSync(new URL("./public/models/staff_character.glb",import.meta.url))});

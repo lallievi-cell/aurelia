@@ -16,7 +16,7 @@ export function BrandLogo({ size = "hero", subtitle, className = "" }: BrandLogo
   return (
     <div className={`pct-logo pct-logo-${size} ${className}`.trim()} aria-label={GAME_TITLE}>
       <img
-        src={brandAsset("emblem.svg")}
+        src={brandAsset(size === "hero" ? "emblem.webp" : "emblem-compact.png")}
         alt=""
         width={iconSize}
         height={iconSize}
