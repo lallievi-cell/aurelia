@@ -98,7 +98,10 @@ try{
   const has=(frames,predicate)=>frames.some(rows=>rows.some(predicate));
   const contact=(frames,id)=>has(frames,r=>r[2]==="inspection"&&r[4]===id&&["idle","waiting"].includes(r[1]));
   const plan=async()=>console.log("plan",JSON.stringify(await page.evaluate(()=>window.plan())));
-  if(process.argv.includes("--life")){
+  if(process.argv.includes("--people")){
+    const {testPeople}=await import("./b15-campus.mjs");
+    await testPeople({step,capture,page,has,free,checkTransition});
+  }else if(process.argv.includes("--life")){
     const {testLife}=await import("./b13-life-campus.mjs");
     await testLife({step,report,capture,page,has});
   }else{

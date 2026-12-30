@@ -4,7 +4,7 @@
 
 **Decisione di Luca.** Riprendere la Cella frigo dopo WG9. Subito dopo la cella viene la revisione del personale **B1-P**, prima di Quarantena e Spedizioni. Dopo la prima revisione, Luca ha approvato **B1-P2** per distinguere meglio i dipendenti a colpo d’occhio, prima di B2. La revisione **B1-P3** approfondisce espressività e contatto delle mani. Le due foto del 29 dicembre restano il riferimento per i difetti da correggere. Per il lavoro sugli esterni vedere anche la [roadmap del mondo](ROADMAP_MONDO.md). Le attività [UI](ROADMAP_INTERFACCIA.md) e i test su telefono rimangono tracciati separatamente. Per versione giocabile, prove e prossimo intervento consultare lo [stato di sviluppo](DEVELOPMENT_STATUS.md).
 
-**Avanzamento B14 · 30 dicembre 2026.** Il catalogo conta 99 tipi di attrezzatura e 54 decorazioni con componenti Blender. B14 migliora illuminazione, visibilità degli oggetti e costo di rendering sulla mappa. Resta da verificare la fluidità su telefono fisico. [Confronti B14](#b14--luce-e-leggibilità-del-campus) · [Interazioni B13.2](#b132--colleghi-attese-e-comandi-di-reparto) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
+**Avanzamento B15 · 30 dicembre 2026.** Dopo B14 si torna al personale. [B15](#b15--personalità-e-vita-di-reparto) aggiunge scelte legate a energia e compagnia, uso degli arredi nelle visite libere, conversazioni a tre e scambi al banco. Il catalogo conta 99 tipi di attrezzatura e 54 decorazioni con componenti Blender. B14 migliora illuminazione, visibilità degli oggetti e costo di rendering sulla mappa. Resta da verificare la fluidità su telefono fisico. [Confronti B14](#b14--luce-e-leggibilità-del-campus) · [Interazioni B13.2](#b132--colleghi-attese-e-comandi-di-reparto) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
 
 **Verifica a ogni tappa.** Oltre ai modelli, rivedere la stanza vuota e arredata. Confrontare mappa, negozio, collocamento, scheda dello strumento installato a ogni livello, ricerca, nodo e scheda dell’albero con i singoli sblocchi. Verificare anche la variante selezionata e i cambi di livello senza chiudere la scheda. Per il QC confrontare i sette PNG del negozio con i modelli correnti e rigenerarli con `scripts/qc-catalog.mjs` quando cambia la resa.
 
@@ -43,6 +43,7 @@ A parte vanno contati gli arredi fissi personalizzati delle sei stanze già trat
 | B12 | Secondo passaggio sulle prime stanze | Sei ambienti rivisti da vuoti e arredati. Quindici modelli rielaborati e sedici rifiniti. Controllare le anteprime anche nelle tecnologie. |
 | B13 | Comportamento e animazioni del personale | Distinguere personale libero, in attesa e al lavoro. Collegare mani, sguardo e appoggi ai punti di lavoro. Controllare arrivo, utilizzo, interruzione e uscita nelle quattro rotazioni. |
 | B14 | Rifinitura artistica globale e prestazioni | Luce, appoggi, pareti, prati e raggruppamento della griglia verificati in Chromium. [Dati e prove](#b14--luce-e-leggibilità-del-campus). Resta il collaudo su dispositivo fisico. |
+| B15 | Personalità e vita di reparto | Usare sedute e finestre reali, reagire ai colleghi e distinguere i tempi di attesa da quelli di lavoro. |
 
 ### Criteri comuni a ogni tappa
 
@@ -1414,3 +1415,38 @@ B14_PROFILE=1 node --experimental-strip-types --test scripts/b14-staff.test.mjs
 AURELIA_TEST_URL=http://127.0.0.1:8080/aurelia/ node scripts/b14-campus.mjs test-results/b14-campus
 AURELIA_TEST_URL=http://127.0.0.1:8080/aurelia/ node scripts/b14-campus.mjs test-results/b14-campus --timings
 ```
+
+## B15 · Personalità e vita di reparto
+
+**Obiettivo.** Distinguere dalla mappa chi è disponibile, chi sta aspettando nel proprio reparto e chi sta collaborando. Lasciare che disposizione delle sale, arredi, persone presenti e impegni orientino il comportamento. Nessun nuovo ordine obbligatorio.
+
+**Regole.** Le visite libere rispettano orari, capienza, percorsi e prenotazioni. In attesa si osservano gli oggetti effettivamente disponibili. I colleghi che lavorano insieme devono essere arrivati e potersi vedere. La produzione ha sempre priorità. Le interazioni locali non danno bonus e non sono salvate. Restano invariati salvataggi, costi e comandi di assegnazione.
+
+**Prove previste.** Controllare scelte ripetibili riordinando il personale, accessi impediti, reparto senza arredi, nuove assegnazioni durante una visita, dialogo a tre, intervento dell'assistente, interruzione e rientro. Confrontare i gesti con e senza movimento ridotto. Ripetere le verifiche di B13 e B14. La misura su GPU fisica di B14 resta aperta.
+
+### Verifiche del 30 dicembre 2026
+
+[Fotogrammi del gioco](art/b15/gestures.webp) · [Direzione e sala relax a 390 × 844](art/b15/mobile.webp) · [Campo e controcampo a 1280 × 800](art/b15/campus.webp) · [Regole di gioco](GDD.md#b15--personalità-e-vita-di-reparto-30-dicembre-2026)
+
+| Situazione | Risultato osservato |
+|---|---|
+| Due sale relax a 4 e 6 passi | In 18 settimane, con energia a 100 l'operatore alterna le due sale. Con energia a 20 sceglie tre volte quella vicina. La rotazione vale tra mete comparabili. |
+| Sei persone libere e una barista | In 21 settimane Emma incontra due compagne diverse in Sala giochi. Ricaricando e invertendo persone e stanze le scelte restano uguali. |
+| Visite e pause | In Chromium sono stati usati angolo lettura, tavolo da gioco, tavolo mensa e banco rapido. Test separati coprono 13 punti di accesso per 7 arredi nelle 4 rotazioni. Al tavolo mensa ogni persona può occupare un posto distinto e il quinto è escluso. |
+| Nuova assegnazione | Leo interrompe la lettura, si alza e lascia la sala. Nessun salto al cambio d'ordine. Il percorso del turno seguente comprende anche una vera pausa per la sua energia bassa, seguita dal ritorno in reparto. |
+| In attesa | Il motivo dell'attesa e il ruolo cambiano la scelta di tabellone, bacheca, strumento o finestra. I test coprono anche assenza di vetrate, arredi inaccessibili, passaggi occupati e rientro prima del dialogo successivo. |
+| Direzione | Tre persone prendono la parola a turno. Chi ascolta segue l'interlocutore e risponde con un ritardo diverso. Un incarico o un ostacolo escludono il gruppo a tre. |
+| Lavoro in coppia | Prima l'operatore si rivolge all'assistente, poi l'assistente indica il pannello e l'operatore risponde mantenendo il contatto. Al cambio di fase verso il controllo qualità lo scambio si ferma. |
+| Accessibilità e mappa | Il movimento ridotto sospende le visite animate, i dialoghi e i gesti di collaborazione. Verificate dieci viste di B14, selezione, spostamento, rimozione, zoom e passaggio verticale–orizzontale–verticale in Chromium. |
+
+Per ripetere le prove usare una build Pages in preview con AURELIA_TEST_URL e CHROMIUM_PATH configurati. Eseguire i comandi separatamente.
+
+```sh
+node --experimental-strip-types --test scripts/b15-*.test.mjs
+node scripts/b13-campus.mjs test-results/b15-people --people --audit
+node scripts/b13-campus.mjs test-results/b15-life --life --audit
+node scripts/b13-campus.mjs test-results/b15-shift --audit
+node scripts/b14-campus.mjs test-results/b15-map
+```
+
+**Limiti.** Le immagini dei gesti usano una camera ravvicinata di prova. Le schermate touch sono emulazioni, la fluidità su telefono fisico resta da misurare. La capienza per posto e i percorsi locali sono verificati nella stanza. La precedenza fra persone in transito agli incroci e alle porte è la prossima area da osservare a velocità diverse.

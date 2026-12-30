@@ -10,6 +10,16 @@ L'obiettivo di 41 stanze è subordinato alla verifica di attività distinte. Nes
 
 ## Cronologia delle regole
 
+### B15 · Personalità e vita di reparto, 30 dicembre 2026
+
+**Senza assegnazione.** La Direzione rimane il punto di partenza. Ogni settimana chi è libero e si trova nella propria finestra di uscita valuta l'Area relax, la Sala giochi, la Mensa e la Caffetteria in funzione dei servizi attivi, della capienza, del percorso e delle persone presenti. Si dà precedenza a chi ha meno energia o morale. Un collega stanco preferisce un posto vicino e tranquillo. Quando il morale è basso, la compagnia di qualcuno disposto a parlare rende una meta più invitante. Chi lavora nella sala conta per l'affollamento. Tra mete quasi equivalenti, la preferenza cambia di ciclo in ciclo in modo ripetibile. L'ordine della lista dello staff non influisce sulla scelta.
+
+**In sala.** I posti a sedere e quelli al banco sono individuali. Si può condividere un tavolo se ciascuno ha un posto libero e raggiungibile. Le pause programmate hanno la precedenza. Durante una visita spontanea si può leggere, mangiare o giocare senza prenotare un servizio né ottenere bonus. L'assegnazione interrompe la visita. Il personaggio si alza e riparte dal punto di accesso all'arredo. Restano valide le normali pause del turno.
+
+**In attesa nel reparto.** Ruolo, motivo dell'attesa e oggetti disponibili guidano le attività. Un operatore che aspetta l'esito del controllo può leggere il tabellone dei turni, un addetto alla qualità può controllare uno strumento libero. Per guardare fuori serve una vera finestra. Tre colleghi vicini che possono vedersi si alternano alla parola e rispondono con cenni sfalsati. Si possono formare gruppi indipendenti. Chi è esausto o ha il morale molto basso può restare per conto suo.
+
+**Durante il lavoro.** Quando operatore e assistente raggiungono lo stesso incarico, l'operatore richiama l'attenzione del collega e riceve un cenno. Poco dopo l'assistente indica il pannello e l'operatore risponde. Si interrompono al cambio di incarico. Il comportamento locale è soltanto visivo. Tempi di lavorazione, esiti, premi, priorità di assegnazione e formato dei salvataggi restano invariati.
+
 ### B13.2 · Interazioni e attese visibili, 30 dicembre 2026
 
 Quando tre o più persone sono libere nella stessa stanza, la mappa alterna le coppie che possono vedersi e raggiungersi. Prima di cambiare compagno ognuno finisce il giro individuale. Una nuova assegnazione ha la precedenza e la ripresa del lavoro interrompe la conversazione.

@@ -36,7 +36,7 @@ function freeHands(agent:StaffGlbAgentView){
   const data=agent.rig.root.userData;
   if(data.workContact||needsFreeHands(data))return true;
   const cue=data.gestureCue;
-  if(!cue||cue.activity==="nod")return false;
+  if(!cue||cue.activity==="nod"||cue.activity==="wave")return false;
   // The repair kit uses R (-X), the briefcase and clipboard use L (+X).
   // Keep the loaded hand and its grip when the other one points.
   if(agent.role==="operator"?!data.repairKit:data.attire==="gmp")return false;
@@ -488,7 +488,7 @@ export class StaffGlbLayer {
           inst.seat.pose(data,data.counterKind?data.counterBlend:Math.min(seatBlend,(inst.actions.get("Sit")?.weight??0)+(inst.actions.get("Sit_Work")?.weight??0)),reduced);
         }else if(inst.seat)inst.seat.pose({},0,reduced);
         if(cue)inst.gesture??=gesturePerformance(inst.clone,inst.skeleton,this.seatItems);
-        inst.gesture?.pose(cue&&reduced?{...cue,phase:0}:cue);
+        inst.gesture?.pose(cue&&reduced?{...cue,phase:0,delivery:undefined}:cue);
         if (inst.tails) {
           // The loose panel under each pocket lags its supporting thigh.
           // Use the walk blend, including a stop midway through a step.
