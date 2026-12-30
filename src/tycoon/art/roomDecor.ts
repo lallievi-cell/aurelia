@@ -18,8 +18,9 @@ const FLOOR = 0.16;
 const ROOM_MAT_COLOR: Partial<Record<string, { base: string; stripe: string; tacky?: true }>> = {
   hq: { base: "#5f7d6e", stripe: "#c8a363" },
   lounge: { base: "#165C68", stripe: "#FFDA77" },
-  wellness: { base: "#4f8b7e", stripe: "#e5efea" },
-  arcade: { base: "#3b7a8c", stripe: "#f2c16b" },
+  cafe: { base: "#9E2527", stripe: "#FFDD8C" },
+  wellness: { base: "#126557", stripe: "#D6F4AF" },
+  arcade: { base: "#372260", stripe: "#45F4F6" },
   meeting: { base: "#602547", stripe: "#F5C77C" },
   classroom: { base: "#204B73", stripe: "#FFBD4F" },
   canteen: { base: "#A43B2A", stripe: "#FFF1C9" },
@@ -402,6 +403,12 @@ export function createRoomDecor(o: RoomDecorOptions): {
       }
     }else{
       box(mat,1.08,.011,.448,0,0,0,base,0);
+      if(o.roomType==="arcade"||o.roomType==="cafe"||o.roomType==="wellness"){
+        for(let i=-2;i<=2;i++){
+          const h=o.roomType==="arcade"?(i%2?.155:.069):o.roomType==="cafe"?.13:.178-Math.abs(i)*.055;
+          box(mat,.043,.002,h,i*.089,.006,0,trim,0);
+        }
+      }
       if(o.roomType==="canteen"||o.roomType==="lounge"||o.roomType==="classroom"){
         for(let i=-2;i<=2;i++){
           const height=o.roomType==="classroom"?(i%2?.064:.168):o.roomType==="lounge"?.186-Math.abs(i)*.068:.078;

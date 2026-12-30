@@ -1,3 +1,15 @@
+## 2026-12-30 — B10 · Caffetteria, Centro benessere e Sala giochi
+
+Base [67ec5be](https://github.com/lallievi-cell/aurelia/commit/67ec5be4b985c81ca2afaf16c5c61c659c230f51) su main. La [PR #288](https://github.com/lallievi-cell/aurelia/pull/288) integra B9 dopo i quattro controlli positivi, compreso [Engine](https://github.com/lallievi-cell/aurelia/actions/runs/52713228797). [Pubblicazione B8 riuscita](https://github.com/lallievi-cell/aurelia/actions/runs/52711540673). [Stato di Pages per B9](https://github.com/lallievi-cell/aurelia/actions/runs/52715541616).
+
+[Locali vuoti](art/b10/empty.webp) · [Arredati](art/b10/furnished.webp) · [Sei arredi](art/b10/working.webp) · [Mappa mobile](art/b10/mobile.webp) · [Tecnologie e schede](art/b10/technology.webp) · [Pose](art/b10/poses.webp) · [Comandi e criteri](ROADMAP_GRAFICA.md#b10--caffetteria-centro-benessere-e-sala-giochi)
+
+- **Risultato visibile.** Sei strumenti animati, tre sale riviste anche da vuote. Il barista raggiunge il fronte della macchina, il cliente beve in piedi e l’ospite del Centro si appoggia alla seduta. Al tavolo si gioca a turno. Al cabinato le due persone comandano insieme il passaggio di un pacco.
+- **Sorgenti.** Generatori coffee, recovery, arcade e break_windows in tools/blender. In src/tycoon/art, arcadeMotion sincronizza i comandi e seatPerformance guida le mani. Il campus e la presentazione del personale distinguono prenotazione, presenza e rientro. Nessun cambio a salvataggi, durata, costi e benefici.
+- **Verifiche locali.** Superati 743 test, TypeScript, build di sviluppo, produzione e Pages. ESLint sui file modificati senza errori, con quattro avvisi preesistenti. Verificati 136 ingombri, 72 spostamenti, 25 percorsi di avvicinamento, sette partecipanti in quattro disposizioni e la selezione al tocco. Rigenerate 292 anteprime. Confrontati i sei arredi installati e tre nodi dell’albero con le relative schede e nove sblocchi.
+- **Limiti.** Chromium desktop e mobile emulato. Da misurare la fluidità su telefono fisico. A 180° e 270° alcune pareti vicine possono ancora coprire i posti. Controllare PR e Pages prima di dichiarare B10 online.
+- **Seguito.** Tutti i 99 tipi di attrezzatura hanno ora componenti Blender. B11 conclude le 19 decorazioni a parete rimanenti e verifica tutte le 54 nelle stanze e nelle anteprime. Includere il caso di occlusione con le pareti adiacenti. B12 riparte dalle prime stanze, B13 approfondisce le interazioni specifiche, B14 riguarda la resa complessiva e le prestazioni.
+
 ## 2026-12-30 — B9 · Mensa, Aula di formazione e Sala relax
 
 Base [700f83f](https://github.com/lallievi-cell/aurelia/commit/700f83f9e5b6df2d02387cddc6795ea4119d1129) su main. La [PR #287](https://github.com/lallievi-cell/aurelia/pull/287) integra B8 dopo quattro controlli positivi. [Pubblicazione di B8 su Pages](https://github.com/lallievi-cell/aurelia/actions/runs/52711540673).

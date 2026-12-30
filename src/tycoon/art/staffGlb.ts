@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { SeatItems,seatPerformance,seatedWithFreeHands } from "./seatPerformance.ts";
+import { SeatItems,seatPerformance,needsFreeHands } from "./seatPerformance.ts";
 import { staffFace } from "./staffFace.ts";
 import { walkPerformance } from "./staffPerformance.ts";
 import { staffWalkStyle, type WalkStyle } from "./staffIdentity.ts";
@@ -241,7 +241,7 @@ export class StaffGlbLayer {
 
     const palette = staffGlbPalette(agent.role, agent.id, attire, agent.name ?? "", badge);
     const vis = staffGlbVisibility(agent.role, agent.id, attire, agent.name ?? "", repairKit, badge);
-    if(seatedWithFreeHands(agent.rig.root.userData)){
+    if(needsFreeHands(agent.rig.root.userData)){
       vis.Prop_Briefcase=vis.Prop_Clipboard=vis.Prop_RepairKit=false;
     }
     const props = staffGlbProportions(agent.id, agent.name ?? "");
@@ -348,7 +348,7 @@ export class StaffGlbLayer {
     for (const agent of agents) {
       alive.add(agent.id);
       const data = agent.rig.root.userData;
-      const key = `${agent.role}|${data.attire ?? "campus"}|${data.repairKit ? 1 : 0}|${data.qualification ?? ""}|${agent.name ?? ""}|${seatedWithFreeHands(data)?"free":"carry"}`;
+      const key = `${agent.role}|${data.attire ?? "campus"}|${data.repairKit ? 1 : 0}|${data.qualification ?? ""}|${agent.name ?? ""}|${needsFreeHands(data)?"free":"carry"}`;
       let inst = this.instances.get(agent.id);
       if (!inst || inst.key !== key) inst = this.buildInstance(agent, key, inst);
 
@@ -378,6 +378,7 @@ export class StaffGlbLayer {
       });
 
       const dt = reduced || playbackRate <= 0 ? 0 : Math.min(Math.max(0, deltaSec), .08);
+      inst.seat?.reset();
       const next = this.actionFor(inst, choice.clip);
       if (!next) continue;
       const changed = inst.currentClip !== choice.clip;
@@ -420,13 +421,12 @@ export class StaffGlbLayer {
       }
       next.setEffectiveWeight(Math.max(0, 1 - outgoing));
       inst.currentClip = choice.clip;
-      inst.seat?.reset();
       inst.mixer.update(dt);
       inst.poseHands(curl + next.weight * FINGER_CURL[choice.clip]);
 
-      if(seatedWithFreeHands(data)){
+      if(needsFreeHands(data)){
         inst.seat??=seatPerformance(inst.clone,inst.skeleton,this.seatItems);
-        inst.seat.pose(data,Math.min(seatBlend,(inst.actions.get("Sit")?.weight??0)+(inst.actions.get("Sit_Work")?.weight??0)),reduced);
+        inst.seat.pose(data,data.counterKind?data.counterBlend:Math.min(seatBlend,(inst.actions.get("Sit")?.weight??0)+(inst.actions.get("Sit_Work")?.weight??0)),reduced);
       }
       if (inst.tails) {
         // The loose panel under each pocket lags its supporting thigh.

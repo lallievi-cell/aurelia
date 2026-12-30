@@ -11,6 +11,7 @@ import { pilotWindow } from "./pilotWindow.generated.ts";
 import { emblem } from "./direzione.generated.ts";
 import { qcGlass } from "./qc.generated.ts";
 import { boltTile, dropTile, wrenchTile } from "./utilitySigns.generated.ts";
+import { coffeePane, lotusPane, gamePane } from "./breakWindows.generated.ts";
 import { canteenPane, classPane, loungePane } from "./socialWindows.generated.ts";
 import { sealWindow, heartWindow, talkWindow } from "./officeWindows.generated.ts";
 import { pulseWindow, chartWindow } from "./clinicalWindows.generated.ts";
@@ -44,6 +45,9 @@ const utilityWalls={
   workshop:{mark:splitInsert(wrenchTile),guard:wallFinish("#173C44"),panel:wallFinish("#FBE9D3"),kick:wallFinish("#CB5123")},
 };
 const designWalls={
+  cafe:{glass:splitInsert(coffeePane),guard:wallFinish("#702630"),panel:wallFinish("#FFF4CF"),kick:wallFinish("#BE352C")},
+  wellness:{glass:splitInsert(lotusPane),guard:wallFinish("#14554D"),panel:wallFinish("#F5F5D6"),kick:wallFinish("#56A38C")},
+  arcade:{glass:splitInsert(gamePane),guard:wallFinish("#302352"),panel:wallFinish("#EAE6FB"),kick:wallFinish("#734C97")},
   canteen:{glass:splitInsert(canteenPane),guard:wallFinish("#215644"),panel:wallFinish("#FFF4CF"),kick:wallFinish("#BD452D")},
   classroom:{glass:splitInsert(classPane),guard:wallFinish("#143457"),panel:wallFinish("#E8F4FA"),kick:wallFinish("#B97722")},
   lounge:{glass:splitInsert(loungePane),guard:wallFinish("#154F58"),panel:wallFinish("#FFF0D7"),kick:wallFinish("#965234")},
@@ -169,8 +173,19 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
         }else if(design&&bw>=1.15){
           // A low shelf leaves both window piers and the notice-board band clear.
           box(high,bw-.19,.147,.024,bx,.487,inside*.093,petrol,0);
-          const warm=social||o.roomType==="proto"||o.roomType==="phase1"||o.roomType==="regulatory"||o.roomType==="meeting";
+          const warm=o.roomType==="cafe"||social||o.roomType==="proto"||o.roomType==="phase1"||o.roomType==="regulatory"||o.roomType==="meeting";
           box(high,bw-.22,.028,.022,bx,.535,inside*.117,warm?brass:reflection,0);
+          if(o.roomType==="arcade"||o.roomType==="cafe"||o.roomType==="wellness"){
+            const arcade=o.roomType==="arcade",coffee=o.roomType==="cafe";
+            const n=Math.max(2,Math.floor((bw-.22)/(coffee?.16:arcade?.21:.28)));
+            const pitch=(bw-.24)/n;
+            for(let i=0;i<n;i++){
+              const x=bx+(i-(n-1)/2)*pitch;
+              const h=coffee?.082:arcade?[.027,.058,.09,.058][i%4]:.035;
+              box(high,coffee?.041:pitch*.82,h,.016,x,.42+h/2,inside*.116,coffee?brass:arcade?(i%2?reflection:base):panel,0);
+            }
+            detailCount+=n;
+          }
           if(social){
             // The kickboard sits below every wall-mounted decoration.
             const count=o.roomType==="canteen"?10:o.roomType==="lounge"?4:6;

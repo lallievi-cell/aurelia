@@ -292,6 +292,7 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
  if(resting){rig.head.rotation.x=.06+Math.sin(time*1.7+rig.seed)*.035;for(const arm of rig.arms){arm.pivot.rotation.x=-.12;arm.joint.rotation.x=-.24;}}
  rig.marker.position.y=1.28;
  rig.root.userData.seatedActivity=null;rig.root.userData.seatBlend=0;rig.root.userData.seatKind=null;
+ rig.root.userData.counterKind=null;rig.root.userData.counterBlend=0;
  rig.root.userData.pose=pose;
  rig.root.userData.ambientGesture=idle?ambient?.gesture??"rest":null;
  rig.root.userData.ambientActivity=idle&&!resting?ambient?.task?.activity??null:null;
@@ -302,7 +303,7 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
 }
 
 /** Contact pose layered on the ordinary rest rig, without changing simulation. */
-export function poseSeatedStaff(rig:StaffRig,kind:SeatKind,height:number,blend:number,time:number,reduced=false,progress?:number,drink=false){
+export function poseSeatedStaff(rig:StaffRig,kind:SeatKind,height:number,blend:number,time:number,reduced=false,progress?:number,drink=false,player=0){
  poseStaffRig(rig,"resting",reduced?0:time,0);
  const b=Math.max(0,Math.min(1,blend)),legs=seatedLegs(height,b);
  rig.body.position.y=legs.bodyY;
@@ -318,7 +319,7 @@ export function poseSeatedStaff(rig:StaffRig,kind:SeatKind,height:number,blend:n
  rig.head.rotation.x=.07*b+.12*eat-.09*sip-.08*settle;
  rig.head.rotation.y=(rig.seed<.5?-1:1)*.34*look;
  rig.marker.position.y=1.28+legs.bodyY;
- if(kind==="lesson"){
+ if(kind==="lesson"||kind==="tavolo-gioco"){
    rig.root.userData.pose="working";
    rig.head.rotation.x=.18;
    for(const arm of rig.arms){arm.pivot.rotation.x=-.93;arm.joint.rotation.x=-.65;}
@@ -327,8 +328,27 @@ export function poseSeatedStaff(rig:StaffRig,kind:SeatKind,height:number,blend:n
  data.seatKind=kind;
  data.seatBlend=b;
  data.seatTime=reduced?0:time;
+ data.player=player;
  data.seatLift=sip+eat;
- data.seatedActivity=b>.95?(kind==="lesson"?"study":kind==="angolo-lettura"?"read":kind==="tavolo-mensa"&&progress!==undefined?drink?"drink":"eat":reduced?"relax":a.gesture):null;
+ data.seatedActivity=b>.95?(kind==="tavolo-gioco"?"play":kind==="recovery"?"recover":kind==="lesson"?"study":kind==="angolo-lettura"?"read":kind==="tavolo-mensa"&&progress!==undefined?drink?"drink":"eat":reduced?"relax":a.gesture):null;
+}
+
+export type CounterKind="espresso"|"banco-rapido"|"cabinato";
+
+/** Stay on both feet while taking a short break, serving or using a stick. */
+export function poseCounterStaff(rig:StaffRig,kind:CounterKind,blend:number,time:number,reduced=false,progress=.5,player=0){
+ const cup=kind==="banco-rapido",t=reduced?0:time;
+ poseStaffRig(rig,cup?"resting":"working",t,0);
+ const data=rig.root.userData;
+ data.counterKind=kind;
+ data.counterBlend=Math.min(1,Math.max(0,blend));
+ data.seatTime=t;
+ data.player=player;
+ data.seatLift=cup&&!reduced?seatedActivity("tavolo-mensa",t,rig.seed,progress,true).sip:0;
+ if(cup){
+   rig.arms[1].joint.rotation.x-=data.counterBlend*(.8+data.seatLift*.5);
+   rig.arms[1].pivot.rotation.x-=data.counterBlend*.4;
+ }
 }
 
 /** Small one-handed expressive beat; does not displace the body or a held prop. */

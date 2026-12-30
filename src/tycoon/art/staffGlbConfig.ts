@@ -241,7 +241,7 @@ export function staffGlbClipForState(state: {
   const seated = (state.seatBlend ?? 0) > 0.25;
   if (seated) {
     const act = state.seatedActivity ?? "";
-    if (act === "read" || act === "study" || act === "eat" || act === "drink") {
+    if (act === "read" || act === "study" || act === "play" || act === "eat" || act === "drink") {
       return { clip: "Sit_Work", speed: 1, fadeSec: 0.22 };
     }
     return { clip: "Sit", speed: 1, fadeSec: 0.25 };

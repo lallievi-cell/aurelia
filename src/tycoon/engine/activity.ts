@@ -18,6 +18,18 @@ export function validVisitSeat(room:Room,visit:LoungeVisit){
     visit.seat>=0&&visit.seat<welfareCapacity(room.slots[visit.stationIndex]?.item?.defId);
 }
 
+/** A visit requires a current seat. A match also needs its reciprocal
+ * booking in the other seat of the very same table or cabinet. */
+export function presentVisit(g:Game,room:Room,id:string,v:LoungeVisit){
+  if(!validVisitSeat(room,v))return false;
+  if(room.type!=="arcade"&&room.type!=="cafe")return true;
+  if(g.productionReport?.week!==g.week||room.fault||room.halt>0||!gearOn(g,room.id,v.stationIndex))return false;
+  if(room.type==="cafe")return !!v.quick&&!serviceBlock(g,room);
+  const partner=v.partnerId&&g.productionReport.staffLoungeVisits?.[v.partnerId];
+  return !!(v.social&&partner&&partner.social&&partner.partnerId===id&&partner.seat!==v.seat&&
+    partner.stationIndex===v.stationIndex&&validVisitSeat(room,partner));
+}
+
 export function roomActivity(g:Game,room:Room):Activity|null{
   const idle:Activity={kind:"idle",label:"Pronta",machineIds:[],crewWorking:false};
   if(room.fault)return {...idle,kind:"blocked",label:"Guasto tecnico"};
@@ -99,6 +111,9 @@ export function roomActivity(g:Game,room:Room):Activity|null{
     if(block)return {...idle,kind:"blocked",label:block};
     if(!guest)return {...idle,label:"Centro pronto"};
     if(guest.recovery?.returning)return {...idle,label:"Rientro in reparto"};
+    const trip=g.staffMotion?.[guest.id];
+    if(trip?.state!=="arrived"||g.tiles[trip.cell.r]?.[trip.cell.c]?.roomId!==room.id)
+      return {...idle,kind:"waiting",label:"Ospite in arrivo"};
     return {kind:"making",label:"Recupero · sett. "+returnWeek,machineIds:["postazione-recupero","console-appuntamenti"],crewWorking:true};
   }
   if(room.type==="canteen"||room.type==="lounge"){
@@ -112,9 +127,9 @@ export function roomActivity(g:Game,room:Room):Activity|null{
   if(room.type==="arcade"){
     if(!roomOnline(g,room)||room.halt>0)return {...idle,kind:"blocked",label:room.halt>0?"In pausa":"Stanza scollegata"};
     const activeIds=new Set<string>();
-    const visits=g.productionReport?.week===g.week?Object.values(g.productionReport.staffLoungeVisits??{}):[];
-    for(const v of visits){
-      if(v.roomId===room.id&&v.partnerId){
+    const visits=g.productionReport?.week===g.week?g.productionReport.staffLoungeVisits??{}:{};
+    for(const [id,v] of Object.entries(visits)){
+      if(presentVisit(g,room,id,v)){
         const defId=room.slots[v.stationIndex]?.item?.defId;
         if(defId)activeIds.add(defId);
       }
@@ -126,7 +141,7 @@ export function roomActivity(g:Game,room:Room):Activity|null{
   if(room.type==="hr"||room.type==="cafe"){
     const block=serviceBlock(g,room);
     if(block)return {...idle,kind:"blocked",label:block};
-    const active=room.type==="hr"?room.vacancy||room.interviewWeek===g.week:Object.values(g.productionReport?.staffLoungeVisits??{}).some(v=>v.roomId===room.id);
+    const active=room.type==="hr"?room.vacancy||room.interviewWeek===g.week:Object.entries(g.productionReport?.staffLoungeVisits??{}).some(([id,v])=>presentVisit(g,room,id,v));
     return active?{kind:"making",label:room.type==="hr"?"Colloqui":"Espresso",machineIds:room.type==="hr"?["colloqui","candidature"]:["espresso","banco-rapido"],crewWorking:true}:idle;
   }
   if(room.type==="workshop"){
