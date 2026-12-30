@@ -45,7 +45,7 @@ import { wardBorder, wardEntry, wardWorking } from "./art/ward";
 import { logisticsActive, logisticsBorder } from "./art/logistics";
 import { pilotStripe } from "./art/pilotStripe";
 import { foundingFloor, isFoundingRoom } from "./art/foundingFloor";
-import { benchConsole } from "./art/benchConsole";
+import { allowsBenchConsole, benchConsole } from "./art/benchConsole";
 import { createRoomEnvelope, floorSight, WALL_THICKNESS, type FloorSight, type RoomEnvelope } from "@/tycoon/art/roomEnvelope";
 import { corridorModules, createCorridorArchitecture } from "@/tycoon/art/corridorArchitecture";
 import { exteriorSitePlan, createEntrance, createParking, createUtilityYard } from "@/tycoon/art/exteriorArchitecture";
@@ -66,6 +66,7 @@ import { createStarterAsset, hasStarterAsset, type StarterAsset, type AssetActiv
 import { createProductionAsset, hasProductionAsset } from "@/tycoon/art/productionAssets";
 import { ROOM_ART } from "@/tycoon/art/direction";
 import { addRoomSignage } from "@/tycoon/art/roomSignage";
+import { applyRoomInlay } from "./art/roomInlay";
 import { finishDetail, roomFloorFinish } from "@/tycoon/art/floorCharacter";
 import { addInteriorDaylight } from "@/tycoon/art/interiorDaylight";
 import { serviceCounter } from "@/tycoon/art/serviceCounter";
@@ -2942,6 +2943,7 @@ export class ThreeCampus {
     }else if(online && this.overlayMode==="normal" && starter && starter.kind!=="warehouse"){
       addInteriorDaylight(floorMat,floorGeo,starter.kind,roomW,roomD,envelope.glazing,furniture);
     }
+    if(this.overlayMode==="normal")applyRoomInlay(floorMat,floorGeo,room.type,roomW,roomD);
     addRoomSignage(envelope.root,room.type,roomW,roomD,wallHeight,doorSide,ROOM_ART[room.type]?.trim??"#64928C");
     envelope.setViewAngle(this.cameraAngle);
     envelope.root.userData.roomId=room.id;
@@ -2960,7 +2962,7 @@ export class ThreeCampus {
         roomRoot.add(counter.mesh);
         fitCabinetBehindDecor(envelope.root,counter.placement.side,counter.mesh);
       }
-    }else if(room.type!=="cafe"&&room.type!=="wellness"&&room.type!=="arcade"&&room.type!=="canteen"&&room.type!=="lounge"&&room.type!=="classroom"){
+    }else if(allowsBenchConsole(room.type)){
       // A decorative terminal can occupy the side approach to a chair.
       const terminal=benchConsole(decorOpts,bench,online,room.slots.flatMap(({item},i)=>{
         const pose=poses[i],size=item&&equipmentFootprint(item.defId,item.level);

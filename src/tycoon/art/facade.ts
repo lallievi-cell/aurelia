@@ -5,7 +5,7 @@ import { DOOR_WIDTH } from "../engine/wallPlan.ts";
 
 type Paint=ReturnType<typeof wallFinish>;
 type Kit=ReturnType<typeof wallBuilder>;
-type Finish={trim:Paint;ink:Paint;stone:Paint;gold:Paint;light:Paint;status:Paint;family?:CharacterFamily};
+type Finish={trim:Paint;ink:Paint;stone:Paint;gold:Paint;light:Paint;status:Paint;edge:Paint;family?:CharacterFamily};
 
 // Baked fanlights are local to the upper wall. With a single material slot,
 // the glazing, spokes and rim rotate and disappear with the same host panel.
@@ -37,11 +37,28 @@ const arched=fanlight(470),shallow=fanlight(225);
 export function facade(kit:Kit,p:Finish){
   const {box,insert}=kit,{ink,trim,stone,gold,light,status}=p;
   const office=p.family==="office",industrial=p.family==="logistics"||p.family==="utility";
-  const cornice=office?wallFinish("#935133"):trim;
+  const cornice=office?wallFinish("#935133"):industrial?ink:trim;
   const band=office?wallFinish("#643B2E"):ink;
   const glazing=wallFinish("#346979"),sky=wallFinish("#94DBCF");
   const cream=wallFinish(office?"#FFE6B7":"#FBF3DB");
   const steel=wallFinish("#A9C6C9");
+
+  // Six painted quads replace one twelve-triangle box. At map distance the
+  // cut edge keeps the same department colour as its matching upper wall.
+  // At close range the twin end marks and fine level stripe become visible.
+  function cap(group:Group,c:number,y:number,width:number,level:number){
+    const accent=level>=3?gold:level===2?steel:office?cream:light;
+    const core=office?trim:p.edge;
+    const tab=Math.min(.162,width*.105);
+    const mid=width-5*tab;
+    const skew=industrial?tab*.44:office?0:tab*.25;
+    kit.topInlay(group,c,y,-.024,mid,.096,0,core);
+    kit.topInlay(group,c,y,.049,mid,level>1?.047:.03,0,accent);
+    for(const k of [-1,1]){
+      kit.topInlay(group,c+k*(mid/2+.63*tab),y,0,.62*tab,.127,k*skew,accent);
+      kit.topInlay(group,c+k*(mid/2+1.79*tab),y,0,.97*tab,.127,k*skew,core);
+    }
+  }
 
   function footing(low:Group,c:number,width:number,level:number){
     // Continuous bullnose with a reveal. Cap the two shorter wall ends
@@ -51,12 +68,11 @@ export function facade(kit:Kit,p:Finish){
     box(low,width,.048,.186,c,.202,0,band,0);
     kit.rail(low,width,c,.223,.306,.113,cornice);
     if(width>.46){
-      const inset=width-.30;
-      box(low,inset,.009,.085,c,.309,0,level===3?gold:level===2?steel:cream,0);
+      cap(low,c,.311,width-.30,level);
       for(const k of [-1,1]){
         const x=c+k*(width/2-.063);
         box(low,.119,.308,.228,x,.154,0,band,0);
-        box(low,.116,.017,.19,x,.312,0,gold,0);
+        box(low,.116,.017,.19,x,.312,0,industrial?trim:gold,0);
       }
     }
   }
@@ -65,11 +81,10 @@ export function facade(kit:Kit,p:Finish){
     box(high,width,.065,.185,c,H-.052,0,band,0);
     kit.rail(high,width,c,H-.022,H+.082,.119,cornice);
     if(width<.35)return;
-    const edge=level>=3?gold:level===2?steel:cream;
-    box(high,width-.17,.012,level>1?.116:.064,c,H+.084,0,edge,0);
+    cap(high,c,H+.087,width-.30,level);
     // End returns are visible at the point where a full facade meets a cut.
     for(const k of [-1,1]){
-      const x=c+k*(width/2-.06);
+      const x=c+k*(width/2-.077);
       box(high,.114,H-.32,.188,x,(H+.32)/2,0,band,0);
       box(high,.075,H-.47,.016,x,(H+.30)/2,inside*.099,cornice,0);
       box(high,.147,.124,.247,x,H+.008,0,band,0);
@@ -80,7 +95,7 @@ export function facade(kit:Kit,p:Finish){
   // Seal the cross-section left by the two disappearing corner walls.
   function returns(high:Group,length:number,height:number){
     for(const k of [-1,1]){
-      const x=k*(length/2-.021);
+      const x=k*(length/2-.037);
       box(high,.054,height-.293,.184,x,(height+.317)/2,0,band,0);
       kit.endInlay(high,x+k*.031,(height+.312)/2,.105,height-.54,k,cornice);
       for(const y of [.408,height-.097])kit.endInlay(high,x+k*.035,y,.175,.065,k,gold);

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { traceRoomMotif } from "./roomInlay.ts";
 import type { RoomType } from "../model";
 export const ROOM_SIGN_CODES:Record<RoomType|"lounge",readonly [string,string]>={
  hq:["HQ","DIREZIONE"],gown:["ACC","SPOGLIATOIO"],warehouse:["LOG","MAGAZZINO"],quarantine:["QTN","QUARANTENA"],cold:["CLD","CATENA DEL FREDDO"],shipping:["SHP","SPEDIZIONI"],pilot:["PD","LAB PILOTA"],plant:["GMP","PRODUZIONE"],pack:["PKG","CONFEZIONAMENTO"],sterile:["ASP","ASETTICO"],qc:["QC","CONTROLLO QUALITÀ"],stability:["STB","STABILITÀ"],discovery:["R&D","RICERCA"],proto:["PRO","PROTOTIPI"],devstudio:["SVP","SVILUPPO"],preclinical:["PRE","PRECLINICA"],phase1:["CL1","CLINICA I"],phase23:["CL2","CLINICA II–III"],regulatory:["REG","REGOLATORIO"],hr:["HR","PERSONALE"],cafe:["BAR","CAFFETTERIA"],wellness:["BEN","CENTRO BENESSERE"],arcade:["GIO","SALA GIOCHI"],meeting:["PRT","SALA INCONTRI"],energycenter:["RET","RETE CAMPUS"],workshop:["OFF","OFFICINA"],power:["PWR","ENERGIA"],water:["WFI","ACQUA"],lounge:["REL","SALA RELAX"],canteen:["MEN","MENSA"],classroom:["AUL","FORMAZIONE"]
@@ -20,12 +21,19 @@ export function addRoomSignage(root:THREE.Group,type:string,width:number,depth:n
  // coloured walls. Reserve a larger field for the short department code.
  const ink=type==="hq"?"#4E3027":type==="qc"?"#153364":"#123C43";
  ctx.fillStyle=ink;ctx.fillRect(0,0,768,96);
- ctx.fillStyle="#FED279";ctx.fillRect(5,5,170,86);
- ctx.fillStyle=accent;ctx.fillRect(179,5,15,86);
+ ctx.fillStyle="#FED279";ctx.fillRect(5,5,155,86);
+ ctx.fillStyle=accent;ctx.fillRect(164,5,12,86);
  ctx.fillStyle=ink;ctx.font="900 62px system-ui, sans-serif";
- ctx.textBaseline="middle";ctx.textAlign="center";ctx.fillText(code,90,48,151);
- ctx.font="800 57px system-ui, sans-serif";ctx.fillStyle="#FFFBEB";ctx.fillText(label,475,48,526);
- for(const y of [14,82]){ctx.beginPath();ctx.arc(754,y,6,0,2*Math.PI);ctx.fill();}
+ ctx.textBaseline="middle";ctx.textAlign="center";ctx.fillText(code,82,48,140);
+ ctx.font="800 57px system-ui, sans-serif";ctx.fillStyle="#FFFBEB";ctx.fillText(label,427,48,474);
+ // Repeat the department insignia on the wall for a furnished room where a
+ // station can hide most of the floor. Keep the text clear at thumbnail size.
+ if(typeof Path2D!=="undefined"){
+   ctx.save();ctx.translate(650,-16);ctx.scale(1.28,1.28);
+   ctx.strokeStyle="#FED279";ctx.lineWidth=5.5;ctx.lineCap=ctx.lineJoin="round";
+   traceRoomMotif(ctx,type as RoomType);
+   ctx.restore();
+ }
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;texture.userData.aureliaOwnedTexture=true;
  const material=new THREE.MeshBasicMaterial({map:texture,side:THREE.FrontSide});
  const fitted=type==="hq"||type==="qc";

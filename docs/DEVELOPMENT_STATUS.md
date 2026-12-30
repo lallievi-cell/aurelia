@@ -1,3 +1,14 @@
+## 2026-12-30 — G2.3 · Architettura e anteprime delle stanze
+
+**Base verificata** · [50e9a1b](https://github.com/lallievi-cell/aurelia/commit/50e9a1b0dfe2ef78c81d2cb36588eddab9429dcc) su main. Allineati i 18 file di R1 prima della PR grafica. Rimangono sotto le voci precedenti per ricostruire gli interventi.
+
+- **UX8.0** · [#308](https://github.com/lallievi-cell/aurelia/pull/308) pubblicata con G2.1 da [Pages 52794186566](https://github.com/lallievi-cell/aurelia/actions/runs/52794186566) su ffc8125.
+- **G2.2** · [#310](https://github.com/lallievi-cell/aurelia/pull/310) integrata in [ab0f0b3](https://github.com/lallievi-cell/aurelia/commit/ab0f0b31e942de9c8d69c9dcb042720c1ae10024) dopo quattro controlli superati su c33662b. [Run 52798278351](https://github.com/lallievi-cell/aurelia/actions/runs/52798278351) annullata in coda. La versione successiva include il movimento di G2.2.
+- **Gameplay UX8 R1** · [#309](https://github.com/lallievi-cell/aurelia/pull/309) integrata in 50e9a1b. [Avviso di riserva e recupero della ricerca](implementation/UX8-R1.md). Verificare insieme G2.2 e R1 sul [deploy cumulativo 52799110752](https://github.com/lallievi-cell/aurelia/actions/runs/52799110752). Al controllo la build è nella fase di prova del pacchetto Pages.
+- **Grafica G2.3** · Ramo art/g2-3-architettura. [Confronti e misure](implementation/G2.3.md) · [Locale pilota](art/g23/pilot-empty.webp) · [Laboratorio QC](art/g23/qc-room.webp) · [Campus mobile](art/g23/campus.webp). Intervento su roomInlay, roomSignage, facade, roomEnvelope, wallBatch, benchConsole e roomPreviewAsset. In threeCampus si applica il motivo solo in vista normale e si condivide il criterio di presenza del terminale. Nessuna modifica a simulazione, salvataggi, catalogo o navigazione.
+- **Controlli** · Script g23 e integrazione in Starter Art. Confronti geometrici su 527 dimensioni ammesse, 364 configurazioni di pareti e 62 anteprime. Verifica ingombri 102 tipi e 139 configurazioni senza sforamenti. Controllare tempi di prima apertura e fluidità su telefono fisico, poi verificare i controlli sulla PR e il deploy del commit integrato.
+- **Coordinamento** · Dei file condivisi la grafica usa solo threeCampus e questo registro. Nessuna sovrapposizione con i 38 file della [PR #311 UX8.1](https://github.com/lallievi-cell/aurelia/pull/311) su 3fddd27. La PR resta alla chat gameplay. **Segue [G2.4](ROADMAP_GRAFICA.md)** sugli strumenti. Ricontare catalogo e anteprime, verificare gli stati e i contatti delle mani, concordare le modifiche a productionAssets e agli ingombri dopo aver ricontrollato main e i rami aperti.
+
 ## 2026-12-30 — G2.2 · Movimento e stato dei due rami
 
 Base [ffc8125](https://github.com/lallievi-cell/aurelia/commit/ffc8125c5697c63ab0278f9e34de226665f076ca). Storico e passaggi fra chat in ordine di integrazione.

@@ -8,6 +8,12 @@ type Bench={x:number;z:number;width:number;depth:number};
 type Station={size:FloorSize;pose:FloorPose};
 type Plan={width:number;depth:number;roomType:string;door?:ShellDoor};
 
+// Starter rooms, production and discovery already use dedicated furniture.
+// The six social spaces have no automatic work terminal.
+export function allowsBenchConsole(type:string){
+  return !["cafe","wellness","arcade","canteen","lounge","classroom"].includes(type);
+}
+
 /** Keep the optional counter inside its original reservation. If a changed
  * corridor now leads into the reservation, retain only the usable section.
  * The terminal is supported by the counter, never by a cut-away wall. */
