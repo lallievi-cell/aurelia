@@ -96,17 +96,31 @@ const MARKER_HEIGHT = 1.39;
 const HEX_RE = /^#([0-9a-f]{6})$/i;
 
 function makePaletteTexture(hexColors: readonly string[]): THREE.DataTexture {
-  const data = new Uint8Array(16 * 4);
+  // Blender bakes local shading into V. Use the same lookup for the card
+  // and the live actor. The middle row also supports the previous flat atlas.
+  const steps = 33;
+  const data = new Uint8Array(16 * steps * 4);
   for (let i = 0; i < 16; i++) {
     const raw = hexColors[i] ?? "#CCCCCC";
     const m = HEX_RE.exec(raw);
     const hex = m ? m[1]! : "CCCCCC";
-    data[i * 4 + 0] = parseInt(hex.slice(0, 2), 16);
-    data[i * 4 + 1] = parseInt(hex.slice(2, 4), 16);
-    data[i * 4 + 2] = parseInt(hex.slice(4, 6), 16);
-    data[i * 4 + 3] = 255;
+    const rgb = [0, 2, 4].map(j => parseInt(hex.slice(j, j + 2), 16));
+    for (let row = 0; row < steps; row++) {
+      const t = 2 * row / (steps - 1) - 1;
+      const offset = (16 * row + i) * 4;
+      for (let channel = 0; channel < 3; channel++) {
+        const c = rgb[channel]!;
+        // Cool cloth folds and warm skin shadows. Reserve highlights for
+        // the crown, so dark hair retains colour instead of clipping.
+        const shade = i === 0 ? .29 + .06 * channel : .36 - .03 * channel;
+        data[offset + channel] = Math.round(t < 0
+          ? c * (1 + shade * t)
+          : c + (255 - c) * t * (i === 2 ? .18 : .07));
+      }
+      data[offset + 3] = 255;
+    }
   }
-  const tex = new THREE.DataTexture(data, 16, 1, THREE.RGBAFormat);
+  const tex = new THREE.DataTexture(data, 16, steps, THREE.RGBAFormat);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.magFilter = THREE.NearestFilter;
   tex.minFilter = THREE.NearestFilter;
@@ -132,7 +146,7 @@ export function loadStaffGlbTemplate(): Promise<LoadedTemplate | null> {
   if (sharedLoading) return sharedLoading;
   if (typeof window === "undefined") return Promise.resolve(null);
   const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? "/";
-  const url = `${base}models/staff_character.glb?v=b8`;
+  const url = `${base}models/staff_character.glb?v=g2-1`;
   const loader = new GLTFLoader();
   sharedLoading = loader
     .loadAsync(url)

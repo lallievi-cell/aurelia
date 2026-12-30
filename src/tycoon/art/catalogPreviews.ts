@@ -13,7 +13,7 @@ import type { StaffAttire } from "./staffAttire";
 import {staffIdentity} from "./staffIdentity";
 type GearPreviewSpec={id:string;level:number;mat?:MatKey};
 type StaffPortraitSpec={id:string;name:string;role:Role;attire:StaffAttire;badge?:string};
-export const STAFF_PORTRAIT_VERSION=8;
+export const STAFF_PORTRAIT_VERSION=9;
 
 export const PREVIEW_WIDTH=240,PREVIEW_HEIGHT=180;
 const cache=new Map<string,string>();
@@ -143,6 +143,12 @@ async function renderPreview(id:string,room?:RoomDef,portrait?:PortraitSpec,prog
   const aspect=illustrated?1:4/3;
   const camera=new THREE.OrthographicCamera(-half*aspect,half*aspect,half,-half,.1,30);
   const target=isGlbStaff?new THREE.Vector3(0,.985,.01):staff?new THREE.Vector3(0,.93,.015):new THREE.Vector3(center.x,Math.max(.55,center.y*.85),center.z);
+  if(glbStaff){
+   // Frame the actual eyes and crown, including raised hair or a hood.
+   // Shorter torsos otherwise sink in the card and tall buns lose their top.
+   const eyes=glbStaff.root.getObjectByName("Eyes")?.getWorldPosition(new THREE.Vector3());
+   target.y=Math.max((eyes?.y??1.03)-.055,box.max.y-half+.040);
+  }
   camera.position.copy(target).add(isGlbStaff?new THREE.Vector3(.56,.16,2.4):staff?new THREE.Vector3(.57,.17,2.4):room?new THREE.Vector3(4.2,4.7,5.0).multiplyScalar(Math.max(room.w,room.h)):new THREE.Vector3(4.2,3.2,5.0));camera.far=room?100:30;camera.updateProjectionMatrix();camera.lookAt(target);
   asset.pose("idle",0);
   if(gear||portrait)fitEquipment(camera,asset.root);
