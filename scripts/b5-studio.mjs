@@ -6,6 +6,8 @@ import {resolve} from "node:path";
 
 // Use the shipping game factories, bump maps, room previews, lighting and camera
 // for repeatable comparisons. No test hooks in the production renderer.
+// B6 uses the identical studio with a wider table and a second monitor family.
+const wards=process.argv.includes("--clinical");
 const out=process.argv[2]||"test-results/b5";
 const entry=resolve("scripts/b5-virtual.mjs");
 const source=`
@@ -24,18 +26,21 @@ const camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,80);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0xbadad9}));
 floor.receiveShadow=true;
 scene.add(floor);
-const assets=["banco-prototipi","comparatore","banco-prove","simulatore-mercato","armadio-campioni","saggi","freezer-campioni","toss"].map((id,i)=>{
+const clinical=${wards};
+const ids=clinical?["letti","monitor-1","pharmacy","monitor-2","biostat","pv","unitdose","imp","tmf"]:["banco-prototipi","comparatore","banco-prove","simulatore-mercato","armadio-campioni","saggi","freezer-campioni","toss"];
+const assets=ids.map((id,i)=>{
  const {asset}=batchEquipment(createProductionAsset(id));
- asset.root.position.x=(i-3.5)*2.44;
+ asset.root.position.x=(i-(ids.length-1)/2)*2.44;
  scene.add(asset.root);
  return asset;
 });
-const upgrades=[1,2,3].map(level=>{
- const {asset}=batchEquipment(createProductionAsset("saggi",level));
- asset.root.position.x=(level-2)*2.4;
+const monitors=clinical?["monitor-1","monitor-2"]:["saggi"];
+const upgrades=monitors.flatMap((id,i)=>[1,2,3].map(level=>{
+ const {asset}=batchEquipment(createProductionAsset(id,level));
+ asset.root.position.x=(level-2+3*i-1.5*(monitors.length-1))*2.4;
  scene.add(asset.root);
  return asset;
-});
+}));
 const contact=new ContactShadows(scene,{opacity:.58,falloff:1.28,color:"#243148"});
 const rooms=new Map();
 window.studio=(view,t)=>{
@@ -43,14 +48,14 @@ window.studio=(view,t)=>{
  const reverse=view==="reverse"||view==="back";
  const front=view==="front";
  const levels=view==="levels";
- const w=room?3000:levels?1200:3200,h=room?964:504;
- const span=room?10.18:levels?3.024:3.0744,angle=reverse?Math.PI+.69:.69;
+ const w=room?(clinical?2440:3000):levels?(clinical?2400:1200):400*ids.length,h=room?964:504;
+ const span=room?(clinical?11.2:10.18):levels?3.024:3.0744,angle=reverse?Math.PI+.69:.69;
  renderer.setSize(w,h);
  light.setRegion({minX:-17,maxX:17,minZ:-8,maxZ:8});
  Object.assign(camera,{left:-span*w/(2*h),right:span*w/(2*h),top:span/2,bottom:-span/2});
- if(room&&!rooms.has(view))rooms.set(view,["proto","devstudio","preclinical"].map((type,i)=>{
-   const a=createRoomPreviewAsset({type,w:3,h:i===2?3:2},view!=="empty");
-   a.root.position.x=(i-1)*10.33;
+ if(room&&!rooms.has(view))rooms.set(view,(clinical?["phase1","phase23"]:["proto","devstudio","preclinical"]).map((type,i)=>{
+   const a=createRoomPreviewAsset({type,w:type==="phase23"?4:3,h:i===2||type==="phase23"?3:2},view!=="empty");
+   a.root.position.x=clinical?(i===0?-7.16:5.86):(i-1)*10.33;
    a.root.rotation.y=-angle;
    const shell=a.root.getObjectByName("aurelia-room-envelope");
    if(reverse)for(const wall of shell.children)wall.getObjectByName("upper").visible=!wall.getObjectByName("upper").visible;
@@ -83,7 +88,7 @@ const code=bundle[0].output.find(a=>a.isEntry).code;
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
 try{
- const page=await browser.newPage({viewport:{width:3200,height:976}});
+ const page=await browser.newPage({viewport:{width:wards?3600:3200,height:976}});
  const errors=[];
  page.on("pageerror",err=>errors.push(err.message));
  page.on("console",msg=>{if(msg.type()==="error")errors.push(msg.text().slice(0,320))});
@@ -93,7 +98,7 @@ try{
  await page.goto("http://studio.test/");
  await page.waitForFunction(()=>window.studio!=null,undefined,{timeout:60000}).catch(err=>{throw new Error(JSON.stringify(errors)+" "+err)});
  for(const view of ["idle","working","offline","front","reverse","empty","furnished","back","levels"]){
-   const stats=await page.evaluate(view=>window.studio(view,1.04),view);
+   const stats=await page.evaluate(([view,t])=>window.studio(view,t),[view,wards?.7:1.04]);
    assert.ok(stats.triangles>100);
    console.log(view,JSON.stringify(stats));
    await page.locator("canvas").screenshot({path:out+"/"+view+".png"});

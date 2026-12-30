@@ -1,3 +1,16 @@
+## 2026-12-30 — B6 · Unità cliniche e anteprime in tutta l’app
+
+Base [9856f97](https://github.com/lallievi-cell/aurelia/commit/9856f977ee119253c7ff0a6b24f38a393bc85608) su main. La [PR #284](https://github.com/lallievi-cell/aurelia/pull/284) integra B4 e B5 dopo l’esito positivo di Engine, Starter Art e Visual Evidence. [Pages 52698046296](https://github.com/lallievi-cell/aurelia/actions/runs/52698046296) ha completato build e deploy. Per B6 verificare l’esito delle Actions sul commit corrente alla prossima ripresa. Continuare lo sviluppo mentre sono in corso.
+
+[Stanze](art/b6/furnished.webp) · [Nove strumenti](art/b6/working.webp) · [Livelli](art/b6/levels.webp) · [In partita](art/b6/mobile.webp) · [Anteprime e schede](art/b6/technology.webp) · [Riproduzione e criteri](ROADMAP_GRAFICA.md#b6--unità-cliniche)
+
+- **Risultato.** Fase I in acquamarina e oro, fase II/III in indaco e menta. Finestre, soglie, pavimenti e nove strumenti animati. Generatori in `tools/blender/{phase1,clinical_hub,clinical_storage,clinical_windows}.py` e modelli in `src/tycoon/art`. Totale di 66 attrezzature con parti Blender su 99.
+- **Personale.** `activity.ts`, `staffPresentation.ts` e `threeCampus.ts` usano l’attività del reparto e le postazioni libere per mostrare chi lavora. Nessuna modifica a salvataggi, costi, progressione o ingombri.
+- **Anteprime.** `AureliaGame.tsx`, `AureliaCatalog.tsx`, `catalogPreviews.ts` e `technologyPortraits.ts` distinguono gli oggetti affiancati e aggiornano le miniature al variare del livello e del materiale. Verificare anche la resa degli sblocchi ad ogni tappa. Le sette immagini QC di livello 1 erano identiche ai render dei modelli attuali.
+- **Prove.** 659 test locali superati, di cui 20 mirati a B6. TypeScript e build di sviluppo, produzione e Pages riuscite. Gli script `scripts/b6-*.mjs` affiancano lo studio e i test delle pareti condivisi con B5. Chromium ha verificato entrambe le unità in partita, inclusi il tocco sul monitor, i quattro angoli su mobile, guasti e ripristino. Nell’interfaccia sono stati aperti i nodi e le schede di Clinica I, II, III e Prototipi. Provati due potenziamenti consecutivi del monitor centrale con verifica di immagine, livello, cassa e salvataggio.
+- **Limiti.** Le prove mobili sono emulazioni. Il test generale della prima consegna ha incontrato timeout durante gli acquisti e le catture in contemporanea con altri render. Restano attivi tutti i controlli di pubblicazione.
+- **Seguito.** B7, Centralina, Acque e Officina. Nove strumenti, interni, segnali da entrambi i lati e verifica delle anteprime nelle varie schermate.
+
 ## 2026-12-30 — B5 · Prototipazione, Sviluppo prodotti e Preclinico
 
 Base [PR #283, B4](https://github.com/lallievi-cell/aurelia/pull/283), commit [87bb392](https://github.com/lallievi-cell/aurelia/commit/87bb3929f3e043df5ea49282f8b171f5be15e390). Alla ripresa, [calibrazione B4](https://github.com/lallievi-cell/aurelia/actions/runs/52644548864) e [Pages B3](https://github.com/lallievi-cell/aurelia/actions/runs/52643507789) avevano raggiunto i limiti di 15 e 25 minuti, rispettivamente. Rilanciati i due lavori interrotti. La [pubblicazione di B2](https://github.com/lallievi-cell/aurelia/actions/runs/52639160057) era l'ultima confermata all'inizio di B5. Verificare sempre lo stato per commit alla ripresa.

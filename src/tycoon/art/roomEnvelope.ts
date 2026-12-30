@@ -10,6 +10,7 @@ import { plantWindow } from "./plantWindow.generated.ts";
 import { pilotWindow } from "./pilotWindow.generated.ts";
 import { emblem } from "./direzione.generated.ts";
 import { qcGlass } from "./qc.generated.ts";
+import { pulseWindow, chartWindow } from "./clinicalWindows.generated.ts";
 import { draftPane, shopPane, safetyPane, designShield } from "./designWindows.generated.ts";
 import { cartonSign, timerSign, timeWindow } from "./finishingSigns.generated.ts";
 import { tunicPlaque, wardGlass, wardGlimmer } from "./wardSigns.generated.ts";
@@ -35,6 +36,8 @@ const fanCassette=splitInsert(coldVent);
 const carton=splitInsert(cartonSign),timer=splitInsert(timerSign),timePane=splitInsert(timeWindow);
 const shieldBadge=splitInsert(designShield);
 const designWalls={
+  phase1:{glass:splitInsert(pulseWindow),guard:wallFinish("#10586B"),panel:wallFinish("#FFFAE5"),kick:wallFinish("#169289")},
+  phase23:{glass:splitInsert(chartWindow),guard:wallFinish("#33356A"),panel:wallFinish("#F5EFFF"),kick:wallFinish("#6459AB")},
   proto:{glass:splitInsert(draftPane),guard:wallFinish("#174457"),panel:wallFinish("#E7FAF1"),kick:wallFinish("#168880")},
   devstudio:{glass:splitInsert(shopPane),guard:wallFinish("#1F3866"),panel:wallFinish("#FFF4DF"),kick:wallFinish("#3565B3")},
   preclinical:{glass:splitInsert(safetyPane),guard:wallFinish("#104C4C"),panel:wallFinish("#F0F9DF"),kick:wallFinish("#7BA442")}
@@ -80,7 +83,7 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
   const ward=o.roomType==="sterile"||o.roomType==="gown"?wards[o.roomType]:undefined;
   const dock=o.roomType==="quarantine"||o.roomType==="shipping"?logisticsFinishes[o.roomType]:undefined;
   const finishing=o.roomType==="pack"||o.roomType==="stability"?finishingWalls[o.roomType]:undefined;
-  const design=o.roomType==="proto"||o.roomType==="devstudio"||o.roomType==="preclinical"?designWalls[o.roomType]:undefined;
+  const design=o.roomType==="proto"||o.roomType==="devstudio"||o.roomType==="preclinical"||o.roomType==="phase1"||o.roomType==="phase23"?designWalls[o.roomType]:undefined;
   const signature=design??finishing??ward??dock;
   const office=o.roomType==="hq",qc=o.roomType==="qc";
   const walnut=wallFinish("#81442D"),aqua=wallFinish("#8EDAD2"),reflection=wallFinish("#C4E9DE");
@@ -124,7 +127,7 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
         if(design&&bw>=1.15){
           // A low shelf leaves both window piers and the notice-board band clear.
           box(high,bw-.19,.147,.024,bx,.487,inside*.093,petrol,0);
-          box(high,bw-.22,.028,.022,bx,.535,inside*.117,o.roomType==="proto"?brass:reflection,0);
+          box(high,bw-.22,.028,.022,bx,.535,inside*.117,o.roomType==="proto"||o.roomType==="phase1"?brass:reflection,0);
           detailCount+=2;
         }else if(finishing){
           // The centre of a solid bay and the piers beside the glass are

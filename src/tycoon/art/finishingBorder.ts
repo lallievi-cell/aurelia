@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { SHELL_SIDES, type RoomSide } from "../engine/wallPlan.ts";
 
 const stripes={
+  phase1:["#106070","#F8A83D","#FFF6D6"],
+  phase23:["#413782","#6862BD","#47DBC1"],
   pack:["#304560","#E7641A","#FFF5C9"],
   stability:["#5A408C","#EAA326","#F9FAFF"],
   proto:["#176462","#F9BC34","#FFFFE5"],
@@ -31,7 +33,30 @@ export function finishingBorder(room:PrintedRoom,width:number,depth:number,door?
       point(right,near,tint);point(right+skew,far,tint);point(left+skew,far,tint);
     };
     stripe(-end,end,.284,.334,ink);
-    if(room==="proto"){
+    if(room==="phase1"){
+      const n=Math.max(1,Math.floor(end/.85)),pitch=end*2/n;
+      for(let i=0;i<n;i++){
+        const x=-end+pitch*(i+.5);
+        // Flat pulse trace. Each pair of vertices is shared by adjacent strokes.
+        const wave=[[-pitch/2,.449],[-.291,.449],[-.181,.535],[-.092,.408],
+          [0,.595],[.109,.364],[.218,.487],[.31,.449],[pitch/2,.449]];
+        for(let j=1;j<wave.length;j++){
+          const [l,a]=wave[j-1],[r,b]=wave[j];
+          const line=j===1||j===wave.length-1?ink:accent;
+          point(x+l,a-.024,line);point(x+r,b-.024,line);point(x+l,a+.024,line);
+          point(x+r,b-.024,line);point(x+r,b+.024,line);point(x+l,a+.024,line);
+        }
+      }
+    }else if(room==="phase23"){
+      const n=Math.max(1,Math.floor(end/.48)),pitch=end*2/n;
+      for(let i=0;i<n;i++){
+        const x=-end+pitch*(i+.5);
+        [.44,.526,.47,.588,.506].forEach((h,j)=>{
+          const u=x+(j-2)*.123;
+          stripe(u-.04,u+.04,.358,h,j===3?edge:accent);
+        });
+      }
+    }else if(room==="proto"){
       // Ruler with a gold tick at each whole division.
       const count=Math.max(2,Math.round(end*2/1.1)),step=end*2/count;
       for(let i=0;i<count;i++)for(let n=0;n<6;n++){

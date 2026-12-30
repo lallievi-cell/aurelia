@@ -4,7 +4,9 @@
 
 **Decisione di Luca.** Riprendere la Cella frigo dopo WG9. Subito dopo la cella viene la revisione del personale **B1-P**, prima di Quarantena e Spedizioni. Dopo la prima revisione, Luca ha approvato **B1-P2** per distinguere meglio i dipendenti a colpo d’occhio, prima di B2. La revisione **B1-P3** approfondisce espressività e contatto delle mani. Le due foto del 29 dicembre restano il riferimento per i difetti da correggere. Per il lavoro sugli esterni vedere anche la [roadmap del mondo](ROADMAP_MONDO.md). Le attività [UI](ROADMAP_INTERFACCIA.md) e i test su telefono rimangono tracciati separatamente. Per versione giocabile, prove e prossimo intervento consultare lo [stato di sviluppo](DEVELOPMENT_STATUS.md).
 
-**Avanzamento B5 · 30 dicembre 2026.** Completati i modelli delle tre sale di ricerca. L'inventario è arrivato a **57 attrezzature su 99**. Restano 42 strumenti, a partire dai nove delle unità cliniche in B6. [Prove visive B5](#b5--prototipazione-sviluppo-prodotti-e-preclinico) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
+**Avanzamento B6 · 30 dicembre 2026.** Le due unità cliniche portano il totale a **66 attrezzature su 99** con parti Blender. Restano 33 strumenti e 19 decorazioni a parete. [Confronti B6](#b6--unità-cliniche) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
+
+**Verifica a ogni tappa.** Oltre ai modelli, rivedere la stanza vuota e arredata. Confrontare mappa, negozio, collocamento, scheda dello strumento installato a ogni livello, ricerca, nodo e scheda dell’albero con i singoli sblocchi. Verificare anche la variante selezionata e i cambi di livello senza chiudere la scheda. Per il QC confrontare i sette PNG del negozio con i modelli correnti e rigenerarli con `scripts/qc-catalog.mjs` quando cambia la resa.
 
 ### Inventario di partenza
 
@@ -993,3 +995,37 @@ node --experimental-strip-types scripts/b5-browser.mjs
 ```
 
 **Prossimo passaggio.** B6, Unità cliniche di fase I e fase II/III. Distinguere le due sale, modellare nove strumenti e controllare visibilità dei posti, monitor, ingressi e passaggi con la camera ruotata.
+
+## B6 · Unità cliniche
+
+- Due reparti riconoscibili a stanza vuota, nove strumenti animati e tre livelli per ciascun monitor. La fase I si distingue per il battito dorato e la fase II/III per gli istogrammi su indaco.
+- Il giocatore deve vedere quando il personale è al lavoro e quando aspetta una scelta. Animare solo le attrezzature disponibili nella sala interessata. Conservare regole, salvataggi e ingombri.
+- Controllare ingressi, pareti, decorazioni, accesso alle postazioni, spostamenti, fermo, ripresa e selezione. Confrontare mappa, catalogo, livelli installati, albero delle tecnologie e relative schede.
+
+[Sale vuote](art/b6/empty.webp) · [Sale arredate](art/b6/furnished.webp) · [Attrezzature](art/b6/working.webp) · [Potenziamenti](art/b6/levels.webp) · [In partita](art/b6/mobile.webp) · [Albero e schede](art/b6/technology.webp)
+
+![Le due anteprime arredate, B5 in alto e B6 in basso](art/b6/furnished.webp)
+
+- **Unità di fase I.** Il battito attraversa il vetro e ritorna sul bordo del pavimento. La coperta segue il movimento del letto. Monitor con cursore e farmacia con cassetto scorrevole hanno profili diversi. Gli accessori dei livelli 2 e 3 sono visibili anche da dietro.
+- **Unità di fase II e III.** La centrale guadagna schermi laterali e spie. Si muovono anche le colonne della biostatistica, il campanello di farmacovigilanza, il pacco sul nastro di Unit dose, il montacarichi e il cassetto dell’archivio. Archivio attivo solo in fase III.
+- **Segnali in partita.** Il clinico arrivato in sala usa una postazione libera durante uno studio attivo. Un guasto, la mancanza di corrente o una scelta in sospeso fermano le animazioni interessate. Si può lavorare con il secondo reparto mentre il primo aspetta. Le regole di avanzamento e i costi non cambiano.
+- **Anteprime.** Il livello e il materiale fanno parte della chiave della miniatura installata. Dieci coppie di oggetti hanno posizioni separate nell’albero, comprese otto che prima condividevano la stessa origine. La camera verifica i margini verticali dei modelli, compresi quelli alti. Il negozio mostra il livello iniziale. La scheda mostra il livello acquistato. I nodi tecnologici mantengono il livello rappresentativo previsto dal disegno di ciascuna tecnologia.
+- **Misure.** A parità di vista delle due sale arredate, 357 → 165 chiamate di disegno e 93.510 → 84.150 triangoli. A sale vuote i dettagli sulle finestre portano i triangoli da 7.758 a 16.854 e le chiamate da 49 a 31. Sono misure della scena di confronto in Chromium. Fluidità su telefono fisico ancora da misurare.
+- **Prove.** 13 varianti animate, 97 fotogrammi per variante, 108 disposizioni e 24 combinazioni di pareti, livelli e ingressi. Inventario degli ingombri invariato. La prova in partita esercita guasti, ripristino, scelta, pausa e tocco sul monitor, con viste desktop e quattro rotazioni su mobile.
+
+### Riprodurre B6
+
+Dalla radice del progetto con Blender 4.3.2, Node e Chromium di Playwright. Per confrontare B5 e B6 usare il medesimo script di studio su entrambe le versioni. Per le ultime due prove avviare l’anteprima della build Pages e impostare `AURELIA_TEST_URL` sul relativo indirizzo con percorso `/aurelia/`.
+
+```sh
+for part in phase1 clinical_hub clinical_storage clinical_windows; do
+  blender -b --factory-startup --python-exit-code 1 --python "tools/blender/$part.py"
+done
+node --experimental-strip-types scripts/aurelia-equipment-footprints.mjs
+node --experimental-strip-types --test scripts/b5-walls.test.mjs scripts/b6-*.test.mjs
+node scripts/b5-studio.mjs test-results/b6 --clinical
+node scripts/b6-browser.mjs
+node scripts/b6-catalog.mjs
+```
+
+**Prossimo passaggio.** B7, Centralina, Acque e Officina. Nove strumenti da rifare con le tre stanze e le relative anteprime in tutta l’app.

@@ -1590,7 +1590,7 @@ function WelfareService({game,room,apply}:{apply:(g:Game|string)=>void;game:Game
   </>;
 }
 
-function GearThumb({id,name,level,maxLevel,testId}:{id:string;name:string;level:number;maxLevel:number;testId?:string}){
+function GearThumb({id,name,level,mat,maxLevel,testId}:{id:string;name:string;level:number;mat?:MatKey;maxLevel:number;testId?:string}){
   const host=useRef<HTMLSpanElement>(null);
   const [src,setSrc]=useState<string|undefined>();
   useEffect(()=>{
@@ -1598,7 +1598,7 @@ function GearThumb({id,name,level,maxLevel,testId}:{id:string;name:string;level:
     setSrc(undefined);
     const load=()=>{
       if(started||!active)return;started=true;
-      import("@/tycoon/art/catalogPreviews").then(m=>m.catalogPreview(id)).then(image=>{
+      import("@/tycoon/art/catalogPreviews").then(m=>m.catalogPreview(id,level,mat)).then(image=>{
         if(active&&image)setSrc(image);
       }).catch(()=>{});
     };
@@ -1608,9 +1608,9 @@ function GearThumb({id,name,level,maxLevel,testId}:{id:string;name:string;level:
       observer.observe(host.current);
     }else load();
     return ()=>{active=false;observer?.disconnect();};
-  },[id]);
+  },[id,level,mat]);
   return (
-    <span ref={host} className="aurelia-gear-thumb" data-testid={testId} data-state={src?"ready":"fallback"}>
+    <span ref={host} className="aurelia-gear-thumb" data-gear={id} data-level={level} data-testid={testId} data-state={src?"ready":"fallback"}>
       {src?<img src={src} width={96} height={72} alt={name} draggable={false}/>:<Box className="h-6 w-6 text-teal/65" aria-hidden="true"/>}
       <span className="aurelia-gear-lvl-pill">LV {level}/{maxLevel}</span>
     </span>
@@ -1970,7 +1970,7 @@ function RoomPanel({
               return (
                 <div key={index} className="aurelia-gear-slot is-equipped" data-testid={`installed-gear-${index}`} data-selected={selected} data-state={gearState==="Operativa"?"ready":"waiting"}>
                   <button type="button" className="aurelia-gear-head-btn" data-testid={`gear-slot-${index}`} aria-pressed={selected} onClick={()=>{soundClick();onPick(selected?null:index);}}>
-                    <GearThumb id={item.defId} name={spec.name} level={item.level} maxLevel={spec.maxLevel} testId={`installed-gear-thumb-${index}`}/>
+                    <GearThumb key={item.defId+":"+item.level+":"+(item.mat??"")} id={item.defId} mat={item.mat} name={spec.name} level={item.level} maxLevel={spec.maxLevel} testId={`installed-gear-thumb-${index}`}/>
                     <div className="min-w-0 grid gap-1 text-left">
                       <div className="flex items-center justify-between gap-1.5 min-w-0">
                         <span className="aurelia-room-kicker truncate">Postazione {index+1}{selected?" · Attiva":""}</span>

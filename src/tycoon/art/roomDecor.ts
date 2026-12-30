@@ -32,6 +32,8 @@ const ROOM_MAT_COLOR: Partial<Record<string, { base: string; stripe: string; tac
   gown: { base: "#146863", stripe: "#ffce62", tacky: true },
   proto: { base: "#164A55", stripe: "#FFCA55", tacky: true },
   devstudio: { base: "#213B64", stripe: "#FFD4A0", tacky: true },
+  phase1: { base: "#10586B", stripe: "#FFCE69", tacky: true },
+  phase23: { base: "#413982", stripe: "#74F6D4", tacky: true },
   preclinical: { base: "#164C49", stripe: "#C9EA73", tacky: true },
   pack: { base: "#253e53", stripe: "#ff923f", tacky: true },
   stability: { base: "#59428a", stripe: "#e7d8ff", tacky: true },
@@ -368,6 +370,10 @@ export function createRoomDecor(o: RoomDecorOptions): {
       box(mat,1.10,.009,.46,0,0,0,trim,0);
       box(mat,1.01,.003,.37,0,.006,0,base,0);
       for(const k of [-1,1])box(mat,.068,.002,.164,k*.41,.008,0,trim,0);
+      if(o.roomType==="phase1"||o.roomType==="phase23"){
+        const bars=o.roomType==="phase1"?[.06,.06,.12,.27,.12,.06,.06]:[.11,.20,.14,.26,.18];
+        for(const [i,h] of bars.entries())box(mat,.054,.002,h,(i-(bars.length-1)/2)*.091,.008,0,trim,0);
+      }
       if(o.roomType==="proto"||o.roomType==="devstudio"||o.roomType==="preclinical"){
         const ruler=o.roomType==="proto",shop=o.roomType==="devstudio";
         for(let i=-2;i<=2;i++){
