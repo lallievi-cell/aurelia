@@ -35,6 +35,10 @@ jobs:
   responsive:
     runs-on: ubuntu-latest
     timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -57,13 +61,15 @@ jobs:
             sleep 2
           done
           curl -fsS http://127.0.0.1:8080/aurelia/ >/dev/null
+          if [ "${{ matrix.shard }}" = 0 ]; then
           node scripts/tech-atlas.mjs test-results/aurelia-hud/tech
           node scripts/tech-zoom.mjs test-results/aurelia-hud/tech-zoom 390
           node scripts/tech-thumbs.mjs
-          node scripts/aurelia-hud.test.mjs
+          fi
+          node scripts/aurelia-hud.test.mjs --shard=${{ matrix.shard }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: aurelia-hud-evidence
+          name: aurelia-hud-evidence-${{ matrix.shard }}
           path: test-results/aurelia-hud/
           if-no-files-found: ignore
