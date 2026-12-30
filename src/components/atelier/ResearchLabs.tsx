@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { ChevronRight, ChevronDown, CheckCircle2, ArrowUp, RotateCcw } from "lucide-react";
 import {
   assign,
@@ -7,6 +7,7 @@ import {
   gearDef,
   hasTech,
   roomDef,
+  roomDecorLayout,
   setResearchPriority,
   setStudyPreference,
   STAGE_LABEL,
@@ -19,6 +20,7 @@ import {
 } from "@/tycoon/model";
 import { researchLabMap } from "@/tycoon/engine/researchLabMap";
 import { RESEARCH_OUTCOME_LABEL, outcomeTone, type ResearchOutcome } from "@/tycoon/engine/researchOutcomes";
+import { useStudyPortrait, type StudyArt } from "./useStudyPortrait";
 import { AtelierIcon } from "./Atelier";
 import { PersonnelPortrait } from "./PersonnelPortrait";
 import { CampusBadge } from "./CampusBadge";
@@ -51,51 +53,10 @@ export function ResearchArtwork({
   modality?: Modality;
   glyph: Parameters<typeof AtelierIcon>[0]["name"];
 }) {
-  const host = useRef<HTMLSpanElement>(null);
-  const [src, setSrc] = useState<string | undefined>();
-  const [state, setState] = useState<"idle" | "loading" | "ready" | "unavailable">("idle");
-  useEffect(() => {
-    let active = true,
-      started = false;
-    setSrc(undefined);
-    setState("idle");
-    const load = () => {
-      if (started || !active) return;
-      started = true;
-      setState("loading");
-      import("@/tycoon/art/catalogPreviews")
-        .then((m) =>
-          stage ? m.researchStationPortrait(stage) : m.researchProgramPortrait(code ?? "", modality ?? "chimica"),
-        )
-        .then((image) => {
-          if (active) {
-            setSrc(image);
-            setState(image ? "ready" : "unavailable");
-          }
-        })
-        .catch(() => {
-          if (active) setState("unavailable");
-        });
-    };
-    const observer =
-      typeof IntersectionObserver !== "undefined" && host.current
-        ? new IntersectionObserver(
-            (entries) => {
-              if (entries.some((e) => e.isIntersecting)) {
-                observer?.disconnect();
-                load();
-              }
-            },
-            { root: host.current.closest(".aurelia-research-map-scroll"), rootMargin: "24px" },
-          )
-        : null;
-    if (observer && host.current) observer.observe(host.current);
-    else load();
-    return () => {
-      active = false;
-      observer?.disconnect();
-    };
-  }, [stage, code, modality]);
+  const load = useCallback((art: StudyArt) =>
+    stage ? art.researchStationPortrait(stage) : art.researchProgramPortrait(code ?? "", modality ?? "chimica"),
+    [stage, code, modality]);
+  const { host, src, state, fail } = useStudyPortrait(load);
   return (
     <span
       ref={host}
@@ -105,32 +66,33 @@ export function ResearchArtwork({
       aria-hidden="true"
     >
       {src && state === "ready" ? (
-        <img src={src} width={192} height={192} alt="" draggable={false} />
+        <img src={src} width={192} height={192} alt="" draggable={false} onError={fail} />
       ) : (
         <AtelierIcon name={glyph} />
       )}
     </span>
   );
 }
-function DiscoveryLabScene({ bench = false }: { bench?: boolean }) {
-  const [src, setSrc] = useState<string | undefined>();
-  useEffect(() => {
-    let alive = true;
-    setSrc(undefined);
-    import("@/tycoon/art/catalogPreviews")
-      .then((m) => (bench ? m.catalogPreview("banco") : m.roomCatalogPreview(roomDef("discovery"))))
-      .then((image) => {
-        if (alive) setSrc(image);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [bench]);
+function DiscoveryLabScene({ game, roomId, benchLevel }: { game: Game; roomId?: string; benchLevel?: number }) {
+  const room = roomId ? game.rooms.find(r => r.id === roomId) : undefined;
+  const door = room && !benchLevel ? roomDecorLayout(game, room).options.door : undefined;
+  const side = door?.side, offset = door?.offset;
+  const width = room?.w, depth = room?.h, level = room?.level;
+  const load = useCallback((art: StudyArt) => {
+    if (benchLevel) return art.catalogPreview("banco", benchLevel);
+    const def = roomDef("discovery");
+    if (!width || !depth) return art.roomCatalogPreview(def);
+    // An existing lab without a bench must not borrow the shop's furnished sample.
+    return art.roomCatalogPreview({ ...def, w: width, h: depth }, false, {
+      level,
+      door: side && offset !== undefined ? { side, offset } : null,
+    });
+  }, [benchLevel, width, depth, level, side, offset]);
+  const { host, src, state, fail } = useStudyPortrait(load);
   return (
-    <div className="lab-model" aria-hidden="true">
-      {src ? <img src={src} width={240} height={180} alt="" draggable={false} /> : <AtelierIcon name="research" />}
-    </div>
+    <span ref={host} className="lab-model" data-art-state={state} data-model={benchLevel ? "banco" : room ? "shell" : "sample"} data-level={benchLevel ?? level ?? 1} aria-hidden="true">
+      {src ? <img src={src} width={240} height={180} alt="" draggable={false} onError={fail} /> : <AtelierIcon name="research" />}
+    </span>
   );
 }
 
@@ -329,7 +291,7 @@ function Rooms({
       {!lab ? (
         <div className="lab-shell" data-testid="research-lab-empty">
           <div className="lab-identity">
-            <DiscoveryLabScene />
+            <DiscoveryLabScene game={game} />
             <div>
               <strong>Costruisci sul campus</strong>
               <p>Collega la stanza, installa un banco e assegna uno scienziato.</p>
@@ -357,8 +319,8 @@ function Rooms({
             </div>
             <div className="lab-team" data-testid={"research-lab-" + lab.id}>
               <div>
-                <DiscoveryLabScene bench={!!bench} />
-                <small>{bench ? (bench.powered ? "Banco alimentato" : "Banco inattivo") : "Modello indicativo"}</small>
+                <DiscoveryLabScene game={game} roomId={lab.id} benchLevel={bench?.level} />
+                <small>{bench ? (bench.powered ? "Banco alimentato" : "Banco inattivo") : "Banco da installare"}</small>
               </div>
               <div>
                 {lab.crewMembers.length ? (

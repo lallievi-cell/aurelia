@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { RoomDef } from "@/tycoon/model";
 import { pilotResinTexture, roomFinishTexture, roomPerimeterAoTexture } from "@/tycoon/textures3d";
-import { roomExampleAsset } from "./roomExampleAsset.ts";
+import { placeRoomExample, roomExampleAsset, type RoomStation } from "./roomExampleAsset.ts";
 import { ROOM_ART, ART_SCALE } from "./direction.ts";
 import { finishingBorder, hasPrintedBorder } from "./finishingBorder.ts";
 import { wardBorder } from "./ward.ts";
@@ -14,13 +14,25 @@ import { applyRoomInlay } from "./roomInlay.ts";
 import { addInteriorDaylight } from "./interiorDaylight.ts";
 import { attachWallDecor, createRoomDecor, fitCabinetBehindDecor } from "./roomDecor.ts";
 import { createStarterInterior, interiorReservations, isStarterInterior, planInterior } from "./starterInteriors.ts";
-import { ROOM_WALL_THICKNESS } from "../engine/interiorGeometry.ts";
+import type { RoomDecorOptions } from "../engine/decorPlan.ts";
+import { ROOM_WALL_THICKNESS, type FloorPose } from "../engine/interiorGeometry.ts";
 import { allowsBenchConsole, benchConsole } from "./benchConsole.ts";
 import { serviceCounter } from "./serviceCounter.ts";
 
 import { roomFinishLevel } from "./floorProgression.ts";
 
-export type PreviewOptions={door?:ShellDoor|null;level?:number};
+export type RoomPreviewContents=Pick<RoomDecorOptions,"occupied"|"extraDecor"|"manualPoses">&{
+  furniture:ReturnType<typeof planInterior>;
+  stations:readonly RoomStation[];
+  automatic:FloorPose[];
+};
+export type PreviewOptions={
+  installed?:RoomPreviewContents;
+  door?:ShellDoor|null;
+  level?:number;
+  /** Original catalogue footprint when the player resizes the purchase draft. */
+  exampleSize?:Pick<RoomDef,"w"|"h">;
+};
 
 // Centre every level on the same display base. Include its lower lip and
 // leave room for the highest lintel even when viewing a level-one shell.
@@ -64,11 +76,18 @@ export function createRoomPreviewAsset(def:RoomDef,furnished=true,options:Previe
 
   // The cutaway and architectural fittings stay in both cards. Reserve the
   // example silhouettes as well as the campus aisles before adding furniture.
-  const occupied=interiorReservations(def.w,def.h,Array.from({length:def.anchors},(_,i)=>({c:i%def.w,r:Math.floor(i/def.w)})));
+  const {installed}=options;
+  const occupied=installed?[]:interiorReservations(def.w,def.h,Array.from({length:def.anchors},(_,i)=>({c:i%def.w,r:Math.floor(i/def.w)})));
   const aisles=occupied.length;
-  const example=furnished?roomExampleAsset(def):null;
+  const base=options.exampleSize?{...def,w:options.exampleSize.w,h:options.exampleSize.h}:def;
+  const example=installed?roomExampleAsset(def,installed.stations):furnished?roomExampleAsset(base):null;
   if(example){
-    example.root.position.y=.165;root.add(example.root);
+    example.root.position.y=installed ? .16 : .165;
+    root.add(example.root);
+  }
+  if(example&&!installed){
+    placeRoomExample(example.root,base,def);
+    example.root.updateMatrixWorld(true);
     const bounds=example.root.children.map(child=>new THREE.Box3().setFromObject(child,true));
     // A lateral door can put the entrance mat under a display station. Fit
     // the whole vignette as a unit so the spacing between items stays intact.
@@ -78,12 +97,20 @@ export function createRoomPreviewAsset(def:RoomDef,furnished=true,options:Previe
       const edge=half-.72;
       if(bounds.some(({min,max})=>min[along]<door.offset+DOOR_WIDTH/2 && max[along]>door.offset-DOOR_WIDTH/2
         && (sign===1?max[axis]:-min[axis])>edge)){
-        const span=new THREE.Box3().setFromObject(example.root,true);
+        const span=bounds.reduce((all,box)=>all.union(box),new THREE.Box3());
         const scale=Math.min(1,(edge+half-.24)/(span.max[axis]-span.min[axis]));
-        example.root.scale.setScalar(scale);
-        example.root.position[axis]=sign*edge-scale*(sign===1?span.max[axis]:span.min[axis]);
-        example.root.updateMatrix();
-        for(const box of bounds)box.applyMatrix4(example.root.matrix);
+        example.root.scale.multiplyScalar(scale);
+        const shift=sign*edge-scale*(sign===1?span.max[axis]:span.min[axis]);
+        example.root.position[axis]=shift;
+        example.root.updateMatrixWorld(true);
+        // Boxes already include the draft's quarter-turn. Apply just the
+        // threshold correction when reserving space for automatic furniture.
+        for(const box of bounds){
+          for(const corner of [box.min,box.max]){
+            corner.x*=scale;corner.z*=scale;
+            corner[axis]+=shift;
+          }
+        }
       }
     }
     for(const {min,max} of bounds){
@@ -94,27 +121,27 @@ export function createRoomPreviewAsset(def:RoomDef,furnished=true,options:Previe
   // (not the empty anchor tiles) is allowed to shorten the north terminal.
   const stations=occupied.slice(aisles);
   const bench={x:-w*.22,z:-d/2+ROOM_WALL_THICKNESS+.21,width:Math.min(1.4,w*.45),depth:.38};
-  if(!isStarterInterior(def.type))occupied.push(bench);
-  const decor={...shell,occupied};
+  if(!installed&&!isStarterInterior(def.type))occupied.push(bench);
+  const decor={...shell,occupied:installed?.occupied??occupied,extraDecor:installed?.extraDecor,manualPoses:installed?.manualPoses};
   attachWallDecor(envelope.root,decor);
   if(isStarterInterior(def.type)){
-    const plan={...decor,kind:def.type},placement=planInterior(plan);
+    const plan={...decor,kind:def.type},placement=installed?installed.furniture:planInterior(plan);
     if(placement){
       const builtIn=createStarterInterior(plan,placement);
       root.add(builtIn);
       fitCabinetBehindDecor(envelope.root,placement.side,builtIn.children[0]!);
-      occupied.push(placement.bounds);
+      if(!installed)occupied.push(placement.bounds);
     }
     if(def.type!=="warehouse")addInteriorDaylight(floor.material,floor.geometry,def.type,w,d,envelope.glazing,placement);
   }else if(def.type==="plant"||def.type==="discovery"){
-    const counter=serviceCounter(def.type,decor,true,[]);
+    const counter=serviceCounter(def.type,decor,true,installed?.automatic??[]);
     if(counter){
       root.add(counter.mesh);
       fitCabinetBehindDecor(envelope.root,counter.placement.side,counter.mesh);
     }
     addInteriorDaylight(floor.material,floor.geometry,def.type,w,d,envelope.glazing,counter?.placement??null);
   }else if(allowsBenchConsole(def.type)){
-    const terminal=benchConsole(decor,bench,true,stations.map(({x,z,width,depth})=>({
+    const terminal=benchConsole(decor,bench,true,installed?.stations??stations.map(({x,z,width,depth})=>({
       size:{width,depth},pose:{x:x+w/2,z:z+d/2,turn:0},
     })));
     if(terminal){

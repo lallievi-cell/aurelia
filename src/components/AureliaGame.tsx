@@ -46,7 +46,8 @@ import { AtelierCommand, AtelierIcon, AtelierReadout } from "./atelier/Atelier";
 import { CampusFeedback, CampusNews, useCampusFeed, type CampusEvent, type CampusEventKind } from "./atelier/CampusFeedback";
 import { AtelierWorkspace } from "./atelier/AtelierWorkspace";
 import { AtelierCommandDeck } from "./atelier/AtelierCommandDeck";
-import { GearBrowser } from "./AureliaCatalog";
+import { GearBrowser, GearThumb } from "./AureliaCatalog";
+import { gearDisplayName } from "./atelier/gearDisplayName";
 import type { EquipmentPreview } from "@/tycoon/art/equipmentPreview";
 import { equipmentEvents } from "@/tycoon/art/equipmentEvents";
 import { RoomSupplyPanel } from "./atelier/RoomSupplyPanel";
@@ -257,6 +258,8 @@ import { researchDossier } from "@/tycoon/engine/researchDossier";
 import { researchStrategy } from "@/tycoon/engine/researchStrategy";
 import { technologyOverview,technologyLayout ,technologyAtlasLayout,atlasZoomAround} from "@/tycoon/engine/technologyOverview";
 import { technologyCelebration,type TechnologyCelebration } from "@/tycoon/engine/technologyCelebration";
+import { TECHNOLOGY_PORTRAITS, technologySamples } from "@/tycoon/art/technologyPortraits";
+import { useStudyPortrait,type StudyArt } from "./atelier/useStudyPortrait";
 import { technologyDossier,type TechnologyUnlock } from "@/tycoon/engine/technologyDossier";
 import { technologyRoute, routeFocus } from "@/tycoon/engine/technologyRoute";
 import { technologyMastery,masteryOverview } from "@/tycoon/engine/technologyMastery";
@@ -1781,33 +1784,6 @@ function WelfareService({game,room,apply}:{apply:(g:Game|string)=>void;game:Game
   </>;
 }
 
-function GearThumb({id,name,level,mat,maxLevel,testId}:{id:string;name:string;level:number;mat?:MatKey;maxLevel:number;testId?:string}){
-  const host=useRef<HTMLSpanElement>(null);
-  const [src,setSrc]=useState<string|undefined>();
-  useEffect(()=>{
-    let active=true,started=false;
-    setSrc(undefined);
-    const load=()=>{
-      if(started||!active)return;started=true;
-      import("@/tycoon/art/catalogPreviews").then(m=>m.catalogPreview(id,level,mat)).then(image=>{
-        if(active&&image)setSrc(image);
-      }).catch(()=>{});
-    };
-    let observer:IntersectionObserver|undefined;
-    if(host.current&&typeof IntersectionObserver!=="undefined"){
-      observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer?.disconnect();load();}},{rootMargin:"80px"});
-      observer.observe(host.current);
-    }else load();
-    return ()=>{active=false;observer?.disconnect();};
-  },[id,level,mat]);
-  return (
-    <span ref={host} className="aurelia-gear-thumb" data-gear={id} data-level={level} data-testid={testId} data-state={src?"ready":"fallback"}>
-      {src?<img src={src} width={96} height={72} alt={name} draggable={false}/>:<Box className="h-6 w-6 text-teal/65" aria-hidden="true"/>}
-      <span className="aurelia-gear-lvl-pill">LV {level}/{maxLevel}</span>
-    </span>
-  );
-}
-
 type RoomTabId="ops"|"decor"|"dev"|"layout"|"info";
 
 function scrollToRoomSection(panel:HTMLElement,target:Element){
@@ -2190,11 +2166,11 @@ function RoomPanel({
               const selected=pick===index,upgradeBlock=canUpgradeGear(game,id,index);
               const upgradeNote=item.level<spec.maxLevel?gearUpgradeNote(item,room):null;
               const kwValue=spec.supply>0?`+${spec.supply*item.level*(spec.id==="trasformatore"?room.level:1)} kW`:spec.kw>0?`${spec.id==="reattore"?2+item.level:spec.kw} kW`:"0 kW";
-              const gearTitle=item.defId === "reattore" && item.level === 2 ? "Reattore 50 L" : item.defId === "reattore" && item.level === 3 ? "Reattore 200 L" : spec.name;
+              const gearTitle=gearDisplayName(item.defId,item.level);
               return (
                 <div key={index} className="aurelia-gear-slot is-equipped" data-testid={`installed-gear-${index}`} data-selected={selected} data-state={gearState==="Operativa"?"ready":"waiting"}>
                   <button type="button" className="aurelia-gear-head-btn" data-testid={`gear-slot-${index}`} aria-pressed={selected} onClick={()=>{soundClick();onPick(selected?null:index);}}>
-                    <GearThumb key={item.defId+":"+item.level+":"+(item.mat??"")} id={item.defId} mat={item.mat} name={spec.name} level={item.level} maxLevel={spec.maxLevel} testId={`installed-gear-thumb-${index}`}/>
+                    <GearThumb key={item.defId+":"+item.level+":"+(item.mat??"")} id={item.defId} mat={item.mat} name={item.mat?gearTitle+" · "+MAT_LABEL[item.mat]:gearTitle} level={item.level} maxLevel={spec.maxLevel} testId={`installed-gear-thumb-${index}`}/>
                     <div className="min-w-0 grid gap-1 text-left">
                       <div className="flex items-center justify-between gap-1.5 min-w-0">
                         <span className="aurelia-room-kicker truncate">Postazione {index+1}{selected?" · Attiva":""}</span>
@@ -2215,7 +2191,7 @@ function RoomPanel({
                       {selected&&item.level<spec.maxLevel?
                         <GearThumb key={item.defId+":"+(item.level+1)+":"+(item.mat??"")}
                           id={item.defId} mat={item.mat} level={item.level+1} maxLevel={spec.maxLevel}
-                          name={`Anteprima di ${spec.name}, livello ${item.level+1}`} testId="gear-upgrade-preview"/>:
+                          name={`Anteprima di ${gearDisplayName(item.defId,item.level+1)}, livello ${item.level+1}`} testId="gear-upgrade-preview"/>:
                         <TrendingUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>}
                       <span>{/^Liv\./i.test(upgradeNote)?upgradeNote:<><strong>Liv. {item.level+1}:</strong> {upgradeNote}</>}</span>
                     </div>
@@ -2385,7 +2361,7 @@ function GearChoices({ game, roomType, roomId, index, apply,onPreview,onPlace }:
     const block=item.mats?(variants.every(v=>!!v.block)?variants[0]!.block:null):eligibility(game,roomId,index,item.id);
     return {item,block,variants,quickBlock:item.mats?null:canInstall(game,roomId,index,item.id),note:gearNote(item.id)};
   }).sort((a,b)=>Number(!!a.block)-Number(!!b.block));
-  return <GearBrowser entries={gear} index={index} cash={game.cash} onPreview={preview} onPlace={onPlace} onInstall={(id,mat)=>apply(installGear(game,roomId,index,id,mat))}/>;
+  return <GearBrowser entries={gear} roomLevel={game.rooms.find(r=>r.id===roomId)?.level} index={index} cash={game.cash} onPreview={preview} onPlace={onPlace} onInstall={(id,mat)=>apply(installGear(game,roomId,index,id,mat))}/>;
 }
 
 const TIER_INK: Record<Offer["tier"], string> = { pilota: "#c88812", standard: "#1b7a64", premium: "#8a4e12", sterile: "#2c5d78" };
@@ -3310,20 +3286,15 @@ function StudyPage({ game, program, apply,postpone,openTech,onRoom }: { postpone
 }
 
 function TechnologyPortrait({id,branch,enabled=true}:{id:TechId;branch:Branch;enabled?:boolean}){
- const host=useRef<HTMLSpanElement>(null);
- const [src,setSrc]=useState<string|undefined>();
- const [state,setState]=useState<"idle"|"loading"|"ready"|"unavailable">("idle");
- useEffect(()=>{
-  if(!enabled||src)return;
-  let alive=true,started=false;
-  const load=()=>{if(started||!alive)return;started=true;setState("loading");
-   import("@/tycoon/art/catalogPreviews").then(m=>m.technologyPortrait(id)).then(image=>{if(alive){setSrc(image);setState(image?"ready":"unavailable");}}).catch(()=>{if(alive)setState("unavailable");});
-  };
-  const observer=typeof IntersectionObserver!=="undefined"&&host.current?new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer?.disconnect();load();}},{root:host.current.closest(".aurelia-tech-map-scroll"),rootMargin:"24px"}):null;
-  if(observer&&host.current)observer.observe(host.current);else load();
-  return()=>{alive=false;observer?.disconnect();};
- },[id,enabled,src]);
- return <span ref={host} className="aurelia-atlas-portrait" data-portrait={id} data-portrait-state={state} data-branch={branch} aria-hidden="true">{src&&state==="ready"?<img src={src} alt="" width={192} height={192} draggable={false}/>:<AtelierIcon name={branch==="casa"?"campus":branch==="impianto"?"reactor":branch==="qualita"?"quality":"research"}/>}</span>;
+ const load=useCallback((art:StudyArt)=>art.technologyPortrait(id),[id]);
+ const {host,src,state,fail}=useStudyPortrait(load,enabled);
+ const {props}=TECHNOLOGY_PORTRAITS[id];
+ const level=props.length===1?props[0].level??1:1;
+ return <span ref={host} className="aurelia-atlas-portrait" data-portrait={id} data-portrait-state={state} data-branch={branch}
+   data-models={props.map(p=>p.id).join(" ")} data-upgrade={level>1?level:undefined} aria-hidden="true">
+   {src?<img src={src} alt="" width={192} height={192} draggable={false} onError={fail}/>:
+     <AtelierIcon name={branch==="casa"?"campus":branch==="impianto"?"reactor":branch==="qualita"?"quality":"research"}/>}
+ </span>;
 }
 function TechnologyMap({overview,selected,onSelect,onClear,route,celebration}:{onClear:()=>void;route:ReturnType<typeof technologyRoute>|null;overview:ReturnType<typeof technologyOverview>;selected:TechId|null;onSelect:(id:TechId)=>void;celebration:TechnologyCelebration|null}){
  const [compact,setCompact]=useState(()=>typeof window!=="undefined"&&window.matchMedia("(max-width:599px) and (orientation:portrait)").matches);
@@ -3455,7 +3426,7 @@ function TechnologyMap({overview,selected,onSelect,onClear,route,celebration}:{o
       <div className="aurelia-tech-map-extent" style={{width:layout.width*zoom,height:layout.height*zoom}}><div className="aurelia-tech-map-canvas" style={{width:layout.width,height:layout.height,transform:"scale("+zoom+")",transformOrigin:"top left"}}>
         {layout.lanes.map(lane=><div key={lane.area} className="aurelia-atlas-lane" data-area={lane.area} style={{left:lane.x,top:lane.y,width:lane.width,height:lane.height}}><span><strong>{lane.area}</strong><small>{lane.nodes.filter(n=>["owned","mastered"].includes(rowById.get(n.id)!.state)).length} / {lane.nodes.length} acquisite</small></span></div>)}
         <svg width={layout.width} height={layout.height} className="aurelia-tech-map-edges" aria-hidden="true"><defs><marker id="aurelia-tech-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L6 3 L0 6 Z" fill="context-stroke"/></marker></defs>{layout.edges.map(edge=><path key={edge.from+"-"+edge.to} data-edge={edge.from+"-"+edge.to} data-cross={edge.crossBranch} data-reveal={!!celebration&&edge.from===celebration.id&&revealed.has(edge.to)} data-highlight={highlighted(edge.from,edge.to)} data-dim={selected!==null&&!highlighted(edge.from,edge.to)} d={edge.path} markerEnd="url(#aurelia-tech-arrow)"/>)}</svg>
-        {layout.nodes.map(node=>{const row=rowById.get(node.id)!;return <button type="button" className="aurelia-tech-map-node" key={node.id} style={{left:node.x,top:node.y,width:node.width,height:node.height}} data-testid={"tech-node-"+node.id} data-state={row.state} data-celebration={node.id===celebration?.id?celebration.kind:revealed.has(node.id)?"revealed":undefined} data-related={(selected===null||related.has(node.id))&&(mapBranch==="all"||node.area===mapBranch||node.id===selected)} aria-pressed={selected===node.id} onClick={()=>{setMapBranch("all");focusNode(node.id);onSelect(node.id);}}><TechnologyPortrait id={node.id} branch={node.branch} enabled={zoom>=.65}/><div className="aurelia-atlas-node-copy"><small>{node.area}</small><strong>{row.tech.name}</strong><span>{row.state==="ready"?"✓ ":row.state==="mastered"?"★ ":row.state==="owned"?"✓ ":""}{labels[row.state]}</span></div>
+        {layout.nodes.map(node=>{const row=rowById.get(node.id)!;return <button type="button" className="aurelia-tech-map-node" key={node.id} style={{left:node.x,top:node.y,width:node.width,height:node.height}} data-testid={"tech-node-"+node.id} data-state={row.state} data-celebration={node.id===celebration?.id?celebration.kind:revealed.has(node.id)?"revealed":undefined} data-related={(selected===null||related.has(node.id))&&(mapBranch==="all"||node.area===mapBranch||node.id===selected)} aria-pressed={selected===node.id} onClick={()=>{setMapBranch("all");focusNode(node.id);onSelect(node.id);}}><TechnologyPortrait id={node.id} branch={node.branch} enabled={zoom>=.65||selected===node.id}/><div className="aurelia-atlas-node-copy"><small>{node.area}</small><strong>{row.tech.name}</strong><span>{row.state==="ready"?"✓ ":row.state==="mastered"?"★ ":row.state==="owned"?"✓ ":""}{labels[row.state]}</span></div>
         {positions.has(node.id)&&<b className="atlas-order" aria-label={"Passaggio "+positions.get(node.id)}>{positions.get(node.id)}</b>}
         {node.id===celebration?.id&&<span className="aurelia-atlas-sparks" aria-hidden="true">{Array.from({length:8},(_,i)=><i key={i} style={{transform:"rotate("+(i*45)+"deg)"}}/>)}</span>}</button>;})}
       </div></div>
@@ -3478,36 +3449,44 @@ function TechnologyMap({overview,selected,onSelect,onClear,route,celebration}:{o
  </section>;
 }
 function TechnologyUnlockPreview({item}:{item:TechnologyUnlock}){
- const host=useRef<HTMLSpanElement>(null);
- const [src,setSrc]=useState<string|undefined>();
- const [state,setState]=useState<"loading"|"ready"|"unavailable">("loading");
- useEffect(()=>{
-  let active=true,started=false;
-  setSrc(undefined);setState("loading");
-  const load=()=>{if(!active||started)return;started=true;
-   import("@/tycoon/art/catalogPreviews").then(m=>item.kind==="room"&&item.roomType?m.roomCatalogPreview(roomDef(item.roomType)):item.kind==="equipment"&&item.assetId?m.catalogPreview(item.assetId):item.kind==="upgrade"&&item.level&&item.assetId?m.upgradePreview(item.assetId,item.level):undefined).then(image=>{if(active){setSrc(image);setState(image?"ready":"unavailable");}}).catch(()=>{if(active)setState("unavailable");});
-  };
-  let observer:IntersectionObserver|undefined;
-  if(host.current&&typeof IntersectionObserver!=="undefined"){observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer?.disconnect();load();}},{rootMargin:"40px"});observer.observe(host.current);}else load();
-  return()=>{active=false;observer?.disconnect();};
- },[item.id,item.kind,item.roomType,item.assetId,item.level]);
- return <span ref={host} className="aurelia-tech-unlock-preview" data-preview-state={state}>{src&&state==="ready"?<img src={src} width={240} height={180} alt={item.kind==="room"?"Esempio di arredo · "+item.name:"Modello di "+item.name+" livello "+(item.level??1)} onError={()=>setState("unavailable")}/>:<span>{state==="unavailable"?"Anteprima non disponibile":"Anteprima 3D"}</span>}</span>;
+ const {kind,roomType,assetId,level}=item;
+ const load=useCallback((art:StudyArt)=>{
+   if(kind==="room"&&roomType)return art.roomCatalogPreview(roomDef(roomType));
+   if(kind==="equipment"&&assetId)return art.catalogPreview(assetId);
+   if(kind==="upgrade"&&assetId&&level)return art.upgradePreview(assetId,level);
+ },[kind,roomType,assetId,level]);
+ const {host,src,state,fail}=useStudyPortrait(load);
+ const alt=kind==="room"?"Esempio di arredo · "+item.name:"Modello di "+item.name+" livello "+(level??1);
+ return <span ref={host} className="aurelia-tech-unlock-preview" data-preview-state={state}
+    data-model={assetId??roomType} data-level={level??1} data-kind={kind}>
+    {src?<img src={src} width={kind==="upgrade"?192:240} height={kind==="upgrade"?192:180} alt={alt} draggable={false} onError={fail}/>:
+      <AtelierIcon name={kind==="room"?"build":kind==="upgrade"?"tech":"reactor"}/>}
+ </span>;
 }
-function UnlockArt({item}:{item:TechnologyUnlock}){
- if(item.kind==="decor")return <DecorPortrait id={item.id.slice(6)}/>;
- if(item.kind==="parcel")return <CampusBadge name="campus"/>;
+function UnlockArt({item,game}:{item:TechnologyUnlock;game:Game}){
+ if(item.kind==="decor")return <span className="atlas-decor-swatch"><DecorPortrait id={item.id.slice(6)}/></span>;
+ if(item.kind==="parcel"){
+   const {cols,rows}=campusDimensions(game);
+   const id=item.id.slice(7);
+   return <span role="img" aria-label={"Posizione del lotto "+item.name} data-plot={id} className="atlas-plot" style={{aspectRatio:cols+"/"+rows}}>
+     {campusParcels(game).map(p=><span key={p.id} data-plot-id={p.id} data-selected={id===p.id}
+       style={{left:p.c0/cols*100+"%",top:p.r0/rows*100+"%",width:(p.c1-p.c0)/cols*100+"%",height:(p.r1-p.r0)/rows*100+"%"}}>
+       {id===p.id&&<AtelierIcon name="focus"/>}
+     </span>)}
+   </span>;
+ }
  return <TechnologyUnlockPreview item={item}/>;
 }
-function TechnologyUnlocks({items,reveal}:{items:TechnologyUnlock[];reveal:boolean}){
+function TechnologyUnlocks({id,game,items,reveal}:{id:TechId;game:Game;items:TechnologyUnlock[];reveal:boolean}){
  const kinds=[{id:"room",label:"Stanze"},{id:"equipment",label:"Attrezzature"},{id:"upgrade",label:"Potenziamenti"},{id:"parcel",label:"Terreni"},{id:"decor",label:"Ambiente e decoro"}] as const;
  if(!items.length)return null;
  const groups=kinds.map(k=>({...k,items:items.filter(i=>i.kind===k.id)})).filter(g=>g.items.length);
- const preview=groups.flatMap(g=>g.items).slice(0,2);
+ const preview=technologySamples(id,groups.flatMap(g=>g.items));
  return <details className="aurelia-inspector-disclosure aurelia-tech-unlocks" data-testid="tech-unlocks" open={reveal||undefined}>
   <summary>
    <span><strong>Sblocchi del catalogo · {items.length}</strong><small>Acquisti separati dalla ricerca</small></span><ChevronDown size={18} aria-hidden="true"/>
-   <span className="atlas-samples">{preview.map(item=><span key={item.id}>
-    <UnlockArt item={item}/><strong>{item.name}</strong><small>{item.cost===null?"Potenziamento":euro(item.cost)}</small>
+   <span className="atlas-samples">{preview.map(item=><span key={item.id} data-sample={item.id}>
+    <UnlockArt item={item} game={game}/><strong>{item.name}</strong><small>{item.cost===null?"Potenziamento":euro(item.cost)}</small>
    </span>)}</span>
   </summary>
   <div className="grid gap-3">
@@ -3515,7 +3494,7 @@ function TechnologyUnlocks({items,reveal}:{items:TechnologyUnlock[];reveal:boole
     <h5>{group.label} · {group.items.length}</h5>
     {group.id==="room"&&<p className="atlas-note">Esempio di arredo. La stanza si acquista vuota.</p>}
     <div className="aurelia-tech-unlock-grid">{group.items.map(item=><article key={item.id} data-testid={"tech-unlock-"+item.id} className="aurelia-tech-unlock-item">
-     <UnlockArt item={item}/><strong>{item.name}</strong><small>{item.detail}</small>
+     <UnlockArt item={item} game={game}/><strong>{item.name}</strong><small>{item.detail}</small>
      <span>{item.cost===null?"Costo dipendente dal potenziamento":euro(item.cost)+" · costo base"}</span>
     </article>)}</div>
    </section>)}
@@ -3692,7 +3671,7 @@ function TechTree({ game, apply,onRoom,onGlossary,trip,resume }: {trip:StudyTrip
             ) : null}
             {view==="catalogue"&&<button type="button" className="atlas-locate" onClick={()=>locate(tech.id)}><LocateFixed size={18}/>Mostra nell’albero</button>}
             {view==="atlas"&&goal&&goal!==tech.id&&<button type="button" className="atlas-locate" onClick={returnToGoal}><ArrowLeft size={18}/>Torna a {techDef(goal).name}</button>}
-            <TechnologyUnlocks items={dossier.unlocks} reveal={view==="catalogue"&&term.length>=2&&dossier.unlocks.some(item=>item.name.toLocaleLowerCase("it").includes(term))}/>
+            <TechnologyUnlocks game={game} id={tech.id} items={dossier.unlocks} reveal={view==="catalogue"&&term.length>=2&&dossier.unlocks.some(item=>item.name.toLocaleLowerCase("it").includes(term))}/>
             {!owned&&<TechnologyRoutePanel game={game} id={tech.id} onSelect={follow}/>}
             {dossier.prerequisites.length>0&&<div className="aurelia-tech-prerequisites"><p>Prerequisiti diretti</p>{dossier.prerequisites.map(p=><button type="button" className="aurelia-tech-link" key={p.id} data-owned={p.owned} onClick={()=>follow(p.id)}>{p.owned?"✓":"○"} {p.name}</button>)}</div>}
             {dossier.successors.length>0&&<div className="aurelia-tech-prerequisites"><p>Tecnologie successive</p>{dossier.successors.map(p=><button type="button" className="aurelia-tech-link" key={p.id} onClick={()=>{setGoal(null);selectNode(p.id);setTechTarget(p.id);}}>{p.name} →</button>)}</div>}

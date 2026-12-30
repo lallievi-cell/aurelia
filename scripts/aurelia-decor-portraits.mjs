@@ -10,11 +10,13 @@ const {output}=await build({
   plugins:[{name:"decor-entry",resolveId(id){if(id==="decor-entry")return id;},
     load(id){if(id==="decor-entry")return [
       'import * as THREE from "three";',
+      'import {addPreviewLights} from "./src/tycoon/art/previewStudio.ts";',
+      'import {LIGHT_RIG} from "./src/tycoon/art/campusLighting.ts";',
       'import {createRoomDecor,attachWallDecor} from "./src/tycoon/art/roomDecor.ts";',
       'import {DECOR_CATALOG,decorZoneBlock} from "./src/tycoon/engine/roomComfort.ts";',
       'import {createStarterAsset,STARTER_ASSETS} from "./src/tycoon/art/starterAssets.ts";',
       'import {createProductionAsset,PRODUCTION_ASSETS} from "./src/tycoon/art/productionAssets.ts";',
-      'window.gallery={THREE,createStarterAsset,STARTER_ASSETS,createProductionAsset,PRODUCTION_ASSETS,decorZoneBlock,createRoomDecor,attachWallDecor,DECOR_CATALOG};'
+      'window.gallery={THREE,addPreviewLights,LIGHT_RIG,createStarterAsset,STARTER_ASSETS,createProductionAsset,PRODUCTION_ASSETS,decorZoneBlock,createRoomDecor,attachWallDecor,DECOR_CATALOG};'
     ].join("\n");}}],
   build:{write:false,rollupOptions:{input:"decor-entry",output:{format:"iife"}}}
 });
@@ -28,10 +30,12 @@ try{
   const check=gallery&&!review?"data:image/webp;base64,"+(await readFile(path)).toString("base64"):null;
   const {data,tiles}=await page.evaluate(async ({review,check})=>{
     const tiles=[];
-    const {THREE:T,createStarterAsset,STARTER_ASSETS,createProductionAsset,PRODUCTION_ASSETS,decorZoneBlock,createRoomDecor,attachWallDecor,DECOR_CATALOG}=window.gallery;
+    const {THREE:T,addPreviewLights,LIGHT_RIG,createStarterAsset,STARTER_ASSETS,createProductionAsset,PRODUCTION_ASSETS,decorZoneBlock,createRoomDecor,attachWallDecor,DECOR_CATALOG}=window.gallery;
     const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
     const size=192;
     renderer.setSize(size*2,size*2);
+    renderer.toneMapping=T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure=LIGHT_RIG.exposure;
     const sheet=document.createElement("canvas");
     const rooms=["hq","pilot","qc"];
     const equipment=rooms.flatMap(room=>Object.entries({...STARTER_ASSETS,...PRODUCTION_ASSETS})
@@ -81,9 +85,7 @@ try{
       const offset=bounds.getCenter(new T.Vector3());
       camera.translateX(offset.x);camera.translateY(offset.y);
       camera.zoom=1.73/Math.max(extent.x,extent.y);camera.updateProjectionMatrix();
-      scene.add(new T.HemisphereLight(0xfffaf3,0xe6ddcb,1.66));
-      const key=new T.DirectionalLight(0xfff2d8,2.1);key.position.set(-3,6,4);scene.add(key);
-      const rim=new T.DirectionalLight(0xdaeeff,1.4);rim.position.set(3,3,-4);scene.add(rim);
+      addPreviewLights(scene,3,false);
       renderer.render(scene,camera);
       const x=(i%cols)*size,y=Math.floor(i/cols)*size;
       ctx.drawImage(renderer.domElement,x,y,size,size);

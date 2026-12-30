@@ -1,5 +1,5 @@
 import type { StaffTrace } from "@/tycoon/engine/staffJourney";
-import { roomExampleAsset } from "@/tycoon/art/roomExampleAsset";
+import { roomExampleAsset, placeRoomExample } from "@/tycoon/art/roomExampleAsset";
 import { networkSignals } from "@/tycoon/art/networkSignals";
 import { lineRouteMarkers } from "@/tycoon/art/lineRouteMarkers";
 import type { LineRoute } from "@/tycoon/engine/lineRoutes";
@@ -1518,9 +1518,7 @@ export class ThreeCampus {
     if(showExample&&!block){
       const base=roomDef(type);
       const display=this.buildExample??={type,...roomExampleAsset(base)};
-      const rotate=(def.w<def.h)!==(base.w<base.h);
-      display.root.rotation.y=rotate?Math.PI/2:0;
-      display.root.scale.setScalar(Math.min(1,def.w/(rotate?base.h:base.w),def.h/(rotate?base.w:base.h)));
+      placeRoomExample(display.root,base,def);
       display.root.position.copy(slab.position);display.root.position.y=.47;
       this.buildPreviewGroup.add(display.root);
     }

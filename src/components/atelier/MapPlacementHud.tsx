@@ -10,7 +10,6 @@ import {
   ChevronRight,
   Map,
   Maximize2,
-  Box,
   Minus,
   Move,
   Plus,
@@ -21,6 +20,7 @@ import {
   adjustRoomResize,
   buyRoomDecor,
   decorDef,
+  MAT_LABEL,
   gearDef,
   installGear,
   moveEquipment,
@@ -67,6 +67,8 @@ import {
 } from "@/tycoon/engine/interiorGeometry";
 import { campusNavigation } from "@/tycoon/engine/navigation";
 import { soundBuild, soundClick } from "@/tycoon/audio";
+import { GearThumb } from "../AureliaCatalog";
+import { gearDisplayName } from "./gearDisplayName";
 import { DecorPortrait } from "./DecorPortrait";
 import "./equipmentLayoutEditor.css";
 import "./mapPlacementHud.css";
@@ -130,6 +132,8 @@ export function EquipmentPlacementHud({
       ? equipmentCirculationQuote(previewGame, room.id, { index: draft.index, pose: draft.pose })
       : null;
   const item = previewRoom.slots[draft.index]?.item;
+  const name = item ? gearDisplayName(item.defId,item.level) : "Attrezzatura";
+  const variant = item?.mat ? name + " · " + MAT_LABEL[item.mat] : name;
   const door = roomDoorReservation(room, navDoor);
 
   const move = (x: number, z: number) => {
@@ -169,10 +173,11 @@ export function EquipmentPlacementHud({
       <div data-testid="equipment-layout-editor" data-valid={String(!block)}>
         <div className="aurelia-placement-hud-head">
           <div className="aurelia-placement-hud-title">
-            <Box size={21} className="shrink-0 text-cyan-200" aria-hidden/>
-            <strong>
-              {draft.install ? "Posiziona" : "Sposta"} ·{" "}
-              {item ? gearDef(item.defId).name : "Attrezzatura"}
+            {item&&<GearThumb placement id={item.defId} name={name} level={item.level} mat={item.mat}
+              maxLevel={gearDef(item.defId).maxLevel} testId="gear-placement-preview"/>}
+            <strong className="gear-placement-label" title={variant}>
+              <small>{draft.install ? "Posiziona" : "Sposta"}{item&&" · Liv. "+item.level}</small>
+              {variant}
             </strong>
           </div>
           <span data-testid="equipment-pose-value" className="aurelia-placement-pose-badge">

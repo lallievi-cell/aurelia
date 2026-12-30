@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { addPreviewLights, frameModel, previewPedestal, previewReflections } from "./previewStudio.ts";
+import { LIGHT_RIG } from "./campusLighting.ts";
 import { hasStarterAsset,createStarterAsset } from "./starterAssets";
 import { hasProductionAsset,createProductionAsset } from "./productionAssets";
 import { roomFinishLevel } from "./floorProgression";
@@ -23,7 +25,8 @@ const pending=new Map<string,Promise<string|undefined>>();
 let queue:Promise<unknown>=Promise.resolve();
 let unavailable=false;
 let activeRenderer:THREE.WebGLRenderer|undefined;
-function releaseRenderer(){const r=activeRenderer;activeRenderer=undefined;if(r){r.dispose();r.forceContextLoss();}}
+const reflections=previewReflections();
+function releaseRenderer(){reflections.dispose();const r=activeRenderer;activeRenderer=undefined;if(r){r.dispose();r.forceContextLoss();}}
 const MAX_CACHE=64;
 export const hasCatalogPreview=(id:string)=>hasStarterAsset(id)||hasProductionAsset(id);
 export function catalogPreview(id:string,level=1,mat?:MatKey):Promise<string|undefined>{
@@ -34,13 +37,14 @@ export function catalogPreview(id:string,level=1,mat?:MatKey):Promise<string|und
 }
 export function upgradePreview(id:string,level:number){
  if(!hasCatalogPreview(id))return Promise.resolve(undefined);
+ if(id==="reattore"&&(level===2||level===3))return technologyPortrait(level===2?"reattore50":"scaleup");
  return enqueue("upgrade:"+id+":"+level,undefined,{props:[{id,level}],accent:"#8bd7ff",motif:"Potenziamento"});
 }
 export function roomCatalogPreview(def:RoomDef,furnished=true,options:PreviewOptions={}):Promise<string|undefined>{
- const {door}=options,level=roomFinishLevel(def.type,options.level);
+ const {door,exampleSize,installed}=options,level=roomFinishLevel(def.type,options.level);
  const entrance=door===undefined?"default":door===null?"none":door.side+":"+door.offset;
- const key=[furnished?"room":"shell",def.type,def.w+"x"+def.h,level,entrance].join(":");
- return enqueue(key,{...def,view:{level,door}});
+ const key=[furnished?"room":"shell",def.type,def.w+"x"+def.h,level,entrance,exampleSize?exampleSize.w+"x"+exampleSize.h:"",installed?JSON.stringify(installed):""].join(":");
+ return enqueue(key,{...def,view:{level,door,exampleSize,installed}});
 }
 export function technologyPortrait(id:TechId):Promise<string|undefined>{return enqueue("tech-portrait:"+id,undefined,TECHNOLOGY_PORTRAITS[id]);}
 export function researchStationPortrait(stage:Stage):Promise<string|undefined>{
@@ -90,50 +94,32 @@ function enqueue(id:string,room?:RoomPreviewSpec,portrait?:PortraitSpec,program?
  });
  pending.set(id,task);queue=task;return task;
 }
-// An isometric view can push the far edge of a tall cabinet above the frame.
-// Measure only the visible prop, never its studio floor or a staff portrait.
-// This runs once per cache miss, with no geometry copies or GPU readback.
-function fitEquipment(camera:THREE.OrthographicCamera,root:THREE.Group){
- camera.updateMatrixWorld();
- root.updateMatrixWorld(true);
- const view=new THREE.Matrix4();
- let top=-Infinity,bottom=Infinity;
- root.traverseVisible(node=>{
-  if(!(node instanceof THREE.Mesh))return;
-  const pos=node.geometry.getAttribute("position");
-  const e=view.multiplyMatrices(camera.matrixWorldInverse,node.matrixWorld).elements;
-  for(let i=0;i<pos.count;i++){
-   const y=e[1]*pos.getX(i)+e[5]*pos.getY(i)+e[9]*pos.getZ(i)+e[13];
-   top=Math.max(top,y);
-   bottom=Math.min(bottom,y);
-  }
- });
- const half=camera.top;
- const safe=.94*half;
- if(top<=safe&&bottom>=-safe)return;
- // Keep the original framing where possible. If the silhouette exceeds both
- // margins, zoom out just enough to avoid clipping either end.
- const mid=(top+bottom)/2;
- camera.top=half+mid;
- camera.bottom=-half+mid;
- camera.zoom=Math.min(1,2*safe/(top-bottom));
- camera.updateProjectionMatrix();
+function portraitLights(scene:THREE.Scene,accent?:string){
+ const sun=new THREE.DirectionalLight("#FFF0D7",2.35);sun.position.set(3.2,5,4);sun.castShadow=true;
+ sun.shadow.mapSize.set(512,512);
+ Object.assign(sun.shadow.camera,{left:-3,right:3,top:3,bottom:-3,near:.1,far:16});
+ sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.025;
+ const fill=new THREE.DirectionalLight("#C4E0DB",.65);fill.position.set(-4,2,-3);
+ const rim=new THREE.DirectionalLight(accent??"#b6d6c3",1.7);rim.position.set(-3,4,-4);
+ scene.add(sun,new THREE.HemisphereLight("#FFF8E8","#92A89A",1.65),fill,rim);
+ return sun;
 }
+
 async function renderPreview(id:string,room?:RoomPreviewSpec,portrait?:PortraitSpec,program?:ProgramArt,staff?:StaffPortraitSpec,gear?:GearPreviewSpec):Promise<string|undefined>{
  await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
  let renderer:THREE.WebGLRenderer|undefined;
  const illustrated=!!(portrait||program||staff);
- const scene=new THREE.Scene();scene.background=new THREE.Color(illustrated?"#19363A":"#E6EDE3");
- const floor=new THREE.Mesh(new THREE.BoxGeometry(room?room.w*2.4+.46:illustrated?3.3:2.16,.11,room?room.h*2.4+.46:illustrated?2.45:1.98),new THREE.MeshStandardMaterial({color:illustrated?"#526D65":"#EDE5D2",roughness:.88}));
- floor.position.y=-.057;floor.receiveShadow=true;scene.add(floor);
- scene.add(new THREE.HemisphereLight("#FFF8E8","#92A89A",1.65));
- const sun=new THREE.DirectionalLight("#FFF0D7",2.35);sun.position.set(3.2,5,4);sun.castShadow=true;sun.shadow.mapSize.set(512,512);
+ const scene=new THREE.Scene();
+ const studio=!!(gear||portrait);
+ scene.background=new THREE.Color(illustrated?"#19363A":room?"#E6EDE3":"#E3F2EF");
+ const floor=studio?previewPedestal(illustrated):new THREE.Mesh(
+  new THREE.BoxGeometry(room?room.w*2.4+.46:3.3,.11,room?room.h*2.4+.46:2.45),
+  new THREE.MeshStandardMaterial({color:illustrated?"#526D65":"#EDE5D2",roughness:.88}));
+ if(!studio)floor.position.y=-.057;
+ floor.receiveShadow=true;scene.add(floor);
  const shadowSpan=room?Math.max(room.w,room.h)*2.4+2:3;
- if(room)sun.position.set(shadowSpan*.65,shadowSpan*1.35,shadowSpan*.8);
- Object.assign(sun.shadow.camera,{left:-shadowSpan,right:shadowSpan,top:shadowSpan,bottom:-shadowSpan,near:.1,far:room?shadowSpan*5:16});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.025;scene.add(sun);
- const fill=new THREE.DirectionalLight("#C4E0DB",.65);fill.position.set(-4,2,-3);scene.add(fill);
- if(illustrated){const rim=new THREE.DirectionalLight(portrait?.accent??program?.color??"#b6d6c3",1.7);rim.position.set(-3,4,-4);scene.add(rim);}
- else{const rim=new THREE.DirectionalLight("#F5FAFF",.46);rim.position.set(-3,5,3);scene.add(rim);}
+ // Keep the existing character and project art lighting separate from the model studio.
+ const sun=staff||program?portraitLights(scene,program?.color):addPreviewLights(scene,shadowSpan,!!room,portrait?.accent);
  const glbStaff=staff?await createStaffGlbPortraitAsset(staff):null;
  const isGlbStaff=!!glbStaff;
  const asset=glbStaff??(staff?staffPortraitAsset(staff):program?createProgramArt(program):portrait?portraitAsset(portrait):room?createRoomPreviewAsset(room,id.startsWith("room:"),room.view):gear&&hasStarterAsset(gear.id)?createStarterAsset(gear.id,gear.level):gear&&hasProductionAsset(gear.id)?createProductionAsset(gear.id,gear.level,gear.mat):undefined);
@@ -141,15 +127,25 @@ async function renderPreview(id:string,room?:RoomPreviewSpec,portrait?:PortraitS
   if(!asset)return;
   try{renderer=activeRenderer??(activeRenderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true,powerPreference:"low-power"}));}catch{unavailable=true;return;}
   renderer.setPixelRatio(1);renderer.setSize(illustrated?192:PREVIEW_WIDTH,illustrated?192:PREVIEW_HEIGHT,false);
-  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=staff||program?1.08:LIGHT_RIG.exposure;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
+  asset.pose("idle",0);
+  if((room||studio)&&renderer.extensions.has("EXT_color_buffer_float"))reflections.apply(asset.root);
   const box=new THREE.Box3().setFromObject(asset.root),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
-  const half=room?1:isGlbStaff?.34:staff?.32:illustrated?Math.max(.78,size.y*.67,Math.hypot(size.x,size.z)*.57):Math.max(1.3,size.y*.67,Math.hypot(size.x,size.z)*.58);
+  const half=room||studio?1:isGlbStaff?.34:staff?.32:Math.max(.78,size.y*.67,Math.hypot(size.x,size.z)*.57);
   const aspect=illustrated?1:4/3;
   const camera=new THREE.OrthographicCamera(-half*aspect,half*aspect,half,-half,.1,30);
   if(room){
    camera.far=100;
    frameRoomPreview(camera,box,floor);
+  }else if(studio){
+   const paired=portrait&&portrait.props.length>1;
+   camera.position.copy(center).add(paired?new THREE.Vector3(4.2,3.2,5):new THREE.Vector3(3.55,3.25,5.6));
+   camera.lookAt(center);
+   const radius=Math.max(.46,Math.hypot(size.x,size.z)*.485);
+   floor.position.set(center.x,Math.min(0,box.min.y),center.z);
+   floor.scale.set(radius,1,radius);
+   frameModel(camera,asset.root,floor);
   }else{
    const target=isGlbStaff?new THREE.Vector3(0,.985,.01):staff?new THREE.Vector3(0,.93,.015):new THREE.Vector3(center.x,Math.max(.55,center.y*.85),center.z);
    if(glbStaff){
@@ -160,8 +156,6 @@ async function renderPreview(id:string,room?:RoomPreviewSpec,portrait?:PortraitS
    }
    camera.position.copy(target).add(isGlbStaff?new THREE.Vector3(.56,.16,2.4):staff?new THREE.Vector3(.57,.17,2.4):new THREE.Vector3(4.2,3.2,5.0));camera.lookAt(target);
   }
-  asset.pose("idle",0);
-  if(gear||portrait)fitEquipment(camera,asset.root);
   scene.add(asset.root);renderer.render(scene,camera);
   if(renderer.getContext().isContextLost()){unavailable=true;return;}
   const image=renderer.domElement.toDataURL("image/png");
