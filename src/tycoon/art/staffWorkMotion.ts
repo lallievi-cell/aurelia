@@ -6,6 +6,7 @@ const profiles:Record<string,WorkMotion>={
  cappa:"aseptic",isolatore:"aseptic",vestizione:"aseptic",micro:"aseptic",
  riempimento:"filling","fill-sterile":"filling",blister:"filling",astuccio:"filling",unitdose:"filling",serial:"console",
  bilancia:"weighing",hplc:"analysis",lcms:"analysis",saggi:"analysis",climatica:"analysis",
+ "banco-prototipi":"bench",comparatore:"console","banco-prove":"analysis","simulatore-mercato":"console",
  banco:"bench",ipc:"bench",sintetizzatore:"bench",toss:"bench",pharmacy:"bench",
  scrivania:"console",sala:"console",registro:"console",dossier:"console","brevetti-desk":"console",
  "monitor-1":"console","monitor-2":"console",biostat:"console",pv:"console",tmf:"console",

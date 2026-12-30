@@ -12,6 +12,7 @@ on:
       - 'scripts/b2-*.mjs'
       - 'scripts/b3-*.mjs'
       - 'scripts/b4-*.mjs'
+      - 'scripts/b5-*.mjs'
       - 'tools/blender/*.py'
       - 'scripts/crew-*.mjs'
       - 'scripts/aurelia-staff-glb.test.mjs'
@@ -40,7 +41,7 @@ jobs:
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - run: npm ci --no-audit --no-fund
       - name: Validate geometry, states and disposal
-        run: node --experimental-strip-types --test scripts/aurelia-starter-art.test.mjs scripts/aurelia-interiors.test.mjs scripts/aurelia-production-art.test.mjs scripts/wg7-*.test.mjs scripts/wg8-*.test.mjs scripts/aurelia-staff-glb.test.mjs scripts/wg9-*.test.mjs scripts/b1-*.test.mjs scripts/b2-*.test.mjs scripts/b3-*.test.mjs scripts/b4-*.test.mjs
+        run: node --experimental-strip-types --test scripts/aurelia-starter-art.test.mjs scripts/aurelia-interiors.test.mjs scripts/aurelia-production-art.test.mjs scripts/wg7-*.test.mjs scripts/wg8-*.test.mjs scripts/aurelia-staff-glb.test.mjs scripts/wg9-*.test.mjs scripts/b1-*.test.mjs scripts/b2-*.test.mjs scripts/b3-*.test.mjs scripts/b4-*.test.mjs scripts/b5-*.test.mjs
       - name: Measure every equipment footprint and animation envelope
         run: node --experimental-strip-types scripts/aurelia-equipment-footprints.mjs
       - run: npm run typecheck
@@ -59,6 +60,8 @@ jobs:
         run: node scripts/b3-studio.mjs test-results/aurelia-model-gallery/ward
       - name: Capture packing, stability and blister upgrades
         run: node scripts/b4-studio.mjs test-results/aurelia-model-gallery/finishing
+      - name: Capture the prototype lab, development studio and preclinical lab
+        run: node scripts/b5-studio.mjs test-results/aurelia-model-gallery/design
       - name: Render model gallery and capture state evidence
         run: |
           mkdir -p test-results/aurelia-model-gallery

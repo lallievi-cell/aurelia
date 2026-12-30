@@ -30,6 +30,9 @@ const ROOM_MAT_COLOR: Partial<Record<string, { base: string; stripe: string; tac
   qc: { base: "#7098ad", stripe: "#e1edf2", tacky: true },
   discovery: { base: "#6f9f9c", stripe: "#e2f0ef", tacky: true },
   gown: { base: "#146863", stripe: "#ffce62", tacky: true },
+  proto: { base: "#164A55", stripe: "#FFCA55", tacky: true },
+  devstudio: { base: "#213B64", stripe: "#FFD4A0", tacky: true },
+  preclinical: { base: "#164C49", stripe: "#C9EA73", tacky: true },
   pack: { base: "#253e53", stripe: "#ff923f", tacky: true },
   stability: { base: "#59428a", stripe: "#e7d8ff", tacky: true },
 };
@@ -365,6 +368,13 @@ export function createRoomDecor(o: RoomDecorOptions): {
       box(mat,1.10,.009,.46,0,0,0,trim,0);
       box(mat,1.01,.003,.37,0,.006,0,base,0);
       for(const k of [-1,1])box(mat,.068,.002,.164,k*.41,.008,0,trim,0);
+      if(o.roomType==="proto"||o.roomType==="devstudio"||o.roomType==="preclinical"){
+        const ruler=o.roomType==="proto",shop=o.roomType==="devstudio";
+        for(let i=-2;i<=2;i++){
+          const length=ruler?(i%2?.1:.214):shop?.198:(.24-.07*Math.abs(i));
+          box(mat,shop?.089:.043,.002,length,i*.126,.008,0,trim,0);
+        }
+      }
       if(o.roomType==="pack"||o.roomType==="stability"){
         const pack=o.roomType==="pack";
         for(let i=-2;i<=2;i++){

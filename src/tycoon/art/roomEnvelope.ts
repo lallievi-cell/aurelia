@@ -10,6 +10,7 @@ import { plantWindow } from "./plantWindow.generated.ts";
 import { pilotWindow } from "./pilotWindow.generated.ts";
 import { emblem } from "./direzione.generated.ts";
 import { qcGlass } from "./qc.generated.ts";
+import { draftPane, shopPane, safetyPane, designShield } from "./designWindows.generated.ts";
 import { cartonSign, timerSign, timeWindow } from "./finishingSigns.generated.ts";
 import { tunicPlaque, wardGlass, wardGlimmer } from "./wardSigns.generated.ts";
 import { holdingPlate, dispatchPlate } from "./logisticsSigns.generated.ts";
@@ -32,6 +33,12 @@ function splitInsert(data:typeof coldVent){
 const tunic=splitInsert(tunicPlaque),suiteGlass=splitInsert(wardGlass),spark=splitInsert(wardGlimmer);
 const fanCassette=splitInsert(coldVent);
 const carton=splitInsert(cartonSign),timer=splitInsert(timerSign),timePane=splitInsert(timeWindow);
+const shieldBadge=splitInsert(designShield);
+const designWalls={
+  proto:{glass:splitInsert(draftPane),guard:wallFinish("#174457"),panel:wallFinish("#E7FAF1"),kick:wallFinish("#168880")},
+  devstudio:{glass:splitInsert(shopPane),guard:wallFinish("#1F3866"),panel:wallFinish("#FFF4DF"),kick:wallFinish("#3565B3")},
+  preclinical:{glass:splitInsert(safetyPane),guard:wallFinish("#104C4C"),panel:wallFinish("#F0F9DF"),kick:wallFinish("#7BA442")}
+};
 const finishingWalls={
   pack:{guard:wallFinish("#213B52"),panel:wallFinish("#FFF0D7"),kick:wallFinish("#CD682E")},
   stability:{guard:wallFinish("#433769"),panel:wallFinish("#EEE7FF"),kick:wallFinish("#8069AD")}
@@ -73,7 +80,8 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
   const ward=o.roomType==="sterile"||o.roomType==="gown"?wards[o.roomType]:undefined;
   const dock=o.roomType==="quarantine"||o.roomType==="shipping"?logisticsFinishes[o.roomType]:undefined;
   const finishing=o.roomType==="pack"||o.roomType==="stability"?finishingWalls[o.roomType]:undefined;
-  const signature=finishing??ward??dock;
+  const design=o.roomType==="proto"||o.roomType==="devstudio"||o.roomType==="preclinical"?designWalls[o.roomType]:undefined;
+  const signature=design??finishing??ward??dock;
   const office=o.roomType==="hq",qc=o.roomType==="qc";
   const walnut=wallFinish("#81442D"),aqua=wallFinish("#8EDAD2"),reflection=wallFinish("#C4E9DE");
   const petrol=signature?.guard??(cold?ice.guard:wallFinish(depot?"#203953":lab?"#114E48":plant?"#1D3653":office?"#183E40":qc?"#1D385E":"#164851")),brass=wallFinish("#FFC161"),light=wallFinish("#E2FFF8");
@@ -113,7 +121,12 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
         const window=o.windows&&(profile?.windows??true)&&bw>=1.15&&H>=1.45;
         // One shield per uninterrupted north wall, well clear of doorway and clock.
         const shield=office&&side==="N"&&j===0&&offset===undefined&&bays>=2&&bw>=1.55&&H>=1.52;
-        if(finishing){
+        if(design&&bw>=1.15){
+          // A low shelf leaves both window piers and the notice-board band clear.
+          box(high,bw-.19,.147,.024,bx,.487,inside*.093,petrol,0);
+          box(high,bw-.22,.028,.022,bx,.535,inside*.117,o.roomType==="proto"?brass:reflection,0);
+          detailCount+=2;
+        }else if(finishing){
           // The centre of a solid bay and the piers beside the glass are
           // reserved for player decorations. Keep the low trim below both.
           if(bw>=1.15){
@@ -218,6 +231,15 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
           for(const k of [-1,1]){
             box(high,.042,.774,.036,bx+k*(shieldWidth/2-.021),.874,.098,brass,0);
           }
+        }else if(window&&design){
+          const pane=glazedWidth(bw),flank=(bw-pane)/2;
+          box(high,bw,.42,T,bx,.45,0,panel,0);
+          box(high,bw,H-1.26,T,bx,(H+1.26)/2,0,panel,0);
+          for(const k of [-1,1])box(high,flank,.6,T,bx+k*(bw-flank)/2,.96,0,panel,0);
+          glazing.push({side,center:bx,width:.887*pane,sill:.729,head:1.191});
+          insert(high,panel.roughness,design.glass,bx,.96,pane);
+          // Keep the crest circular in its own coordinate system on variable bays.
+          if(o.roomType==="preclinical"&&j===0&&pane>.9)insert(high,panel.roughness,shieldBadge,bx,.96,1,inside*.137,inside);
         }else if(window&&o.roomType==="stability"){
           const pane=glazedWidth(bw),flank=(bw-pane)/2;
           box(high,bw,.42,T,bx,.45,0,panel,0);

@@ -1,14 +1,22 @@
 import * as THREE from "three";
 import { SHELL_SIDES, type RoomSide } from "../engine/wallPlan.ts";
 
-/** One printed layer per room. Cartons between guide rails for packaging,
- * minute marks and hour pips for stability. Leave the entrance edge blank. */
-export function finishingBorder(room:"pack"|"stability",width:number,depth:number,door?:RoomSide){
+const stripes={
+  pack:["#304560","#E7641A","#FFF5C9"],
+  stability:["#5A408C","#EAA326","#F9FAFF"],
+  proto:["#176462","#F9BC34","#FFFFE5"],
+  devstudio:["#24436B","#E45A3C","#FFF6DD"],
+  preclinical:["#20524C","#88BC38","#FAFFF8"]
+};
+type PrintedRoom=keyof typeof stripes;
+export function hasPrintedBorder(room:string):room is PrintedRoom{
+  return Object.hasOwn(stripes,room);
+}
+
+/** One printed layer per room. Leave the entire entrance wall clear. */
+export function finishingBorder(room:PrintedRoom,width:number,depth:number,door?:RoomSide){
   const vertices:number[]=[],colors:number[]=[];
-  const cartons=room==="pack";
-  const ink=new THREE.Color(cartons?"#304560":"#5A408C");
-  const accent=new THREE.Color(cartons?"#E7641A":"#EAA326");
-  const edge=new THREE.Color(cartons?"#FFF5C9":"#F9FAFF");
+  const [ink,accent,edge]=stripes[room].map(color=>new THREE.Color(color));
   for(const side of SHELL_SIDES){
     if(side===door)continue;
     const horizontal=side==="N"||side==="S",end=(horizontal?width:depth)/2-.69;
@@ -23,7 +31,32 @@ export function finishingBorder(room:"pack"|"stability",width:number,depth:numbe
       point(right,near,tint);point(right+skew,far,tint);point(left+skew,far,tint);
     };
     stripe(-end,end,.284,.334,ink);
-    if(cartons){
+    if(room==="proto"){
+      // Ruler with a gold tick at each whole division.
+      const count=Math.max(2,Math.round(end*2/1.1)),step=end*2/count;
+      for(let i=0;i<count;i++)for(let n=0;n<6;n++){
+        const x=-end+(i+(n+.5)/6)*step;
+        const h=n===0?.565:n===3?.492:.428;
+        stripe(x-.023,x+.023,.342,h,n===0?accent:ink);
+      }
+    }else if(room==="devstudio"){
+      // Repeat the scalloped red and ivory shop awning in the floor.
+      const count=Math.max(2,Math.round(end/.28)*2),step=end*2/count;
+      for(let i=0;i<count;i++){
+        const x=-end+i*step;
+        stripe(x+.018,x+step-.036,.342,.478,i%2?edge:accent,.033);
+      }
+      stripe(-end,end,.498,.526,ink);
+    }else if(room==="preclinical"){
+      const count=Math.max(1,Math.floor(end/.58)),pitch=end*2/count;
+      for(let i=0;i<count;i++){
+        const x=-end+(i+.5)*pitch;
+        stripe(x-pitch*.49,x-.153,.404,.46,accent);
+        stripe(x+.153,x+pitch*.49,.404,.46,accent);
+        stripe(x-.116,x-.064,.41,.474,ink,.075);
+        stripe(x-.041,x+.011,.474,.358,ink,.127);
+      }
+    }else if(room==="pack"){
       stripe(-end,end,.543,.573,edge);
       const n=Math.max(1,Math.floor(end/.69)),pitch=2*end/n;
       for(let i=0;i<n;i++){

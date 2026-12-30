@@ -4,6 +4,8 @@
 
 **Decisione di Luca.** Riprendere la Cella frigo dopo WG9. Subito dopo la cella viene la revisione del personale **B1-P**, prima di Quarantena e Spedizioni. Dopo la prima revisione, Luca ha approvato **B1-P2** per distinguere meglio i dipendenti a colpo d’occhio, prima di B2. La revisione **B1-P3** approfondisce espressività e contatto delle mani. Le due foto del 29 dicembre restano il riferimento per i difetti da correggere. Per il lavoro sugli esterni vedere anche la [roadmap del mondo](ROADMAP_MONDO.md). Le attività [UI](ROADMAP_INTERFACCIA.md) e i test su telefono rimangono tracciati separatamente. Per versione giocabile, prove e prossimo intervento consultare lo [stato di sviluppo](DEVELOPMENT_STATUS.md).
 
+**Avanzamento B5 · 30 dicembre 2026.** Completati i modelli delle tre sale di ricerca. L'inventario è arrivato a **57 attrezzature su 99**. Restano 42 strumenti, a partire dai nove delle unità cliniche in B6. [Prove visive B5](#b5--prototipazione-sviluppo-prodotti-e-preclinico) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
+
 ### Inventario di partenza
 
 Con WG9 (413800f) la mappa e le anteprime arredate coprono tutti e 30 i tipi di stanza. Si contano **99 tipi di attrezzatura**, con **136** combinazioni di ingombro misurate, livelli e varianti inclusi. In **32** tipi c'è lavoro Blender (18 moduli principali e 14 interventi di dettaglio). Gli altri 67 hanno già una rappresentazione Three.js. Questo conteggio indica solo se c'è un contributo Blender, senza valutare la qualità del modello completo.
@@ -955,3 +957,39 @@ node --experimental-strip-types scripts/b4-browser.mjs
 ```
 
 **Prossimo passaggio.** B5, Prototipazione, Sviluppo prodotti e Preclinico. Distinguere gli otto strumenti, soprattutto i diversi banchi e i freezer, a zoom di gioco e nelle anteprime del negozio.
+
+## B5 · Prototipazione, Sviluppo prodotti e Preclinico
+
+**Obiettivo di gioco.** A colpo d'occhio, riconoscere il banco delle proposte, lo studio con i campioni e gli strumenti del Preclinico. Capire quali postazioni stanno lavorando e distinguere gli armadi dai freezer anche nelle sale minime.
+
+**Ambito.** Otto strumenti già presenti, inclusi i tre livelli della piattaforma saggi. Modelli, pareti, soglie, pavimenti e animazioni per mappa e negozio. Conservare scelte, regole, percorsi, ingombri, economia e salvataggi. Usare solo i dati delle attività già presenti, senza nuovi comandi.
+
+**Criteri.** Confrontare B4 e B5 nella stessa luce. Verificare anteprime vuote e piene, rotazioni e accessi, decorazioni, lavoro, inattività, pausa, guasto, ripristino, selezione al tocco e coerenza degli ingombri. Distinguere macchina attiva da una scelta che aspetta il giocatore.
+
+[Prima e dopo, le sale](art/b5/furnished.webp) · [Otto strumenti](art/b5/working.webp) · [Tre livelli](art/b5/levels.webp) · [Mappa su telefono emulato](art/b5/mobile.webp) · [Base B4](https://github.com/lallievi-cell/aurelia/commit/87bb3929f3e043df5ea49282f8b171f5be15e390)
+
+![Anteprime arredate delle tre sale, B4 sopra e B5 sotto](art/b5/furnished.webp)
+
+- **Prototipazione.** Le tacche da righello sul bordo della stanza richiamano il banco e le matite sulle vetrate. Il modello verde acqua e quello dorato si alternano in primo piano. Il cursore del comparatore percorre il quadrante. I due colori rappresentano le alternative disponibili. Il cursore non anticipa la scelta.
+- **Sviluppo prodotti.** La lente segue i tre campioni sul banco. Il simulatore ha uno schermo curvo con un indicatore scorrevole. L'armadio presenta un vassoio e riprende la tenda a righe delle finestre. Il grafico è illustrativo e non rappresenta una previsione numerica.
+- **Preclinico.** Lo scudo verde identifica il reparto. Durante un progetto attivo scende l'obiettivo della piattaforma saggi, scorre il cursore sotto lo scudo e si apre il freezer a pozzetto. La piattaforma acquista una seconda calotta e poi due oculari. L'armadio e il freezer seguono l'attività della sala e non introducono cicli o scorte.
+- **Personale.** Il segnale che muove le macchine controlla anche le postazioni dei ricercatori. I due studi da una settimana liberano i banchi quando la scelta spetta al giocatore. I ricercatori già arrivati prendono una postazione attiva disponibile, senza sovrapporsi o occupare armadi e freezer. I gesti al banco, alla console e sulla piattaforma usano le animazioni del personale. Non vengono creati ordini fittizi.
+- **Prove.** Verificati 99 strumenti e 136 varianti di ingombro. I test B5 coprono 10 varianti animate, 96 configurazioni di livello e rotazione con ripristino, 36 configurazioni di porte e pareti e 144 viste. Prova mappa su Chromium a 390 × 844 e 1280 × 800 con tre addetti, attività, fermo, guasto, ripristino e attesa della scelta. Il tocco sulla piattaforma seleziona il Preclinico. La prova inietta i turni di una partita di test nel renderer locale, con la barra superiore in pausa.
+- **Costo grafico.** A luce, vista e attrezzature uguali, le tre sale arredate passano da 346 a 162 chiamate di disegno e da 60.176 a 72.064 triangoli. Gli otto strumenti attivi passano da 275 a 118 chiamate e da 49.302 a 52.726 triangoli. La maggiore complessità delle sagome e delle vetrate aumenta i triangoli. Le superfici raggruppate e gli inserti piatti riducono le chiamate. Misurare la fluidità su telefono fisico, in particolare a campus affollato.
+- **Inventario.** 57 tipi di attrezzatura con componenti Blender su 99. Rimangono 42 tra B6 e B10 e 19 decorazioni a parete da completare in B11.
+
+### Riprodurre B5
+
+Eseguire dalla radice con Blender 4.3.2, Node e Chromium di Playwright. Per il confronto con B4 copiare solo lo script di studio nella versione precedente. L'ultima prova richiede la build Pages in anteprima su `http://127.0.0.1:8080/aurelia/` oppure `AURELIA_TEST_URL` con l'indirizzo dell'anteprima.
+
+```sh
+for part in prototype devstudio preclinical design_windows; do
+  blender -b --factory-startup --python-exit-code 1 --python "tools/blender/$part.py"
+done
+node --experimental-strip-types scripts/aurelia-equipment-footprints.mjs
+node --experimental-strip-types --test scripts/b5-*.test.mjs
+node scripts/b5-studio.mjs
+node --experimental-strip-types scripts/b5-browser.mjs
+```
+
+**Prossimo passaggio.** B6, Unità cliniche di fase I e fase II/III. Distinguere le due sale, modellare nove strumenti e controllare visibilità dei posti, monitor, ingressi e passaggi con la camera ruotata.

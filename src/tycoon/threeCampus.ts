@@ -22,7 +22,7 @@ import { staffDetail } from "@/tycoon/art/staffDetail";
 import { createStaffRig,poseStaffRig,poseSeatedStaff,applyStaffExpression,applyStaffReaction,captureStaffPose,blendStaffPose,staffSeed,type StaffRig,type StaffPoseSnapshot } from "@/tycoon/art/staffRig";
 import { createRoomSelection, doorwayLabelBounds, placeRoomLabels, roomLabelAnchors, type LabelRect, visibleRoomHit } from "@/tycoon/art/roomReadability";
 import { packActivity } from "./art/packActivity";
-import { finishingBorder } from "./art/finishingBorder";
+import { finishingBorder, hasPrintedBorder } from "./art/finishingBorder";
 import { wardBorder, wardEntry, wardWorking } from "./art/ward";
 import { logisticsActive, logisticsBorder } from "./art/logistics";
 import { pilotStripe, qualityBorder } from "./art/pilotStripe";
@@ -2210,9 +2210,12 @@ export class ThreeCampus {
   private stationWorkMotion(row:StaffPresentation,pose:StaffPresentation["pose"]){
     const stance=this.staffStances.get(row.staffId);
     if(pose==="support")return staffWorkMotion(pose);
-    if(!stance?.station||stance.roomId!==row.roomId||row.stationIndex===null||!row.jobId)return null;
-    const gear=this.currentGame?.rooms.find(r=>r.id===row.roomId)?.slots[row.stationIndex]?.item;
-    return staffWorkMotion(pose,gear?.defId);
+    if(!stance?.station||stance.roomId!==row.roomId||row.stationIndex===null)return null;
+    const room=this.currentGame?.rooms.find(r=>r.id===row.roomId);
+    if(!room)return null;
+    // A project uses a research station without creating a production job.
+    if(!row.jobId&&room.type!=="proto"&&room.type!=="devstudio"&&room.type!=="preclinical")return null;
+    return staffWorkMotion(pose,room.slots[row.stationIndex]?.item?.defId);
   }
   private seatAtLesson(agent:StaffAgent,row:StaffPresentation,time:number,reduced:boolean){
     if(row.pose!=="working"||row.stationIndex===null||!row.roomId)return false;
@@ -2385,7 +2388,7 @@ export class ThreeCampus {
 
     if(this.overlayMode==="normal"){
       if(room.type==="qc")roomRoot.add(qualityBorder(roomW,roomD,doorSide));
-      if(room.type==="pack"||room.type==="stability"){
+      if(hasPrintedBorder(room.type)){
         roomRoot.add(finishingBorder(room.type,roomW,roomD,doorSide));
       }else if(room.type==="sterile"||room.type==="gown"){
         roomRoot.add(wardBorder(room.type,roomW,roomD,doorSide));
