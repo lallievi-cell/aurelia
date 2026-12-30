@@ -68,6 +68,10 @@ import { equipmentFootprint } from "@/tycoon/engine/equipmentFootprints";
 import { entranceAudit, ROOM_TILE_SIZE, EQUIPMENT_WORLD_SCALE } from "@/tycoon/engine/interiorGeometry";
 import { staffPresentation, type StaffPresentation } from "@/tycoon/engine/staffPresentation";
 import { planStaffStance,isStaffStanceClear,type BoundsXZ,type PointXZ } from "@/tycoon/art/staffStance";
+import { planTraffic,sampleTraffic,type TrafficPlan,type TrafficTrip } from "@/tycoon/art/staffTraffic";
+import { posePassing,type PassingCue } from "@/tycoon/art/staffPassing";
+import { STEPS_PER_WEEK } from "@/tycoon/engine/staffMotion";
+import { weekDurationMs } from "@/tycoon/engine/session";
 import { syncStaffPlayback, advanceStaffPlayback, displayedStaffPose, activeRestStop, type StaffPlayback } from "@/tycoon/engine/staffPlayback";
 import type { ReserveDisplay } from "./art/powerAssets";
 import { roomActivity, corridorRoute } from "@/tycoon/engine/activity";
@@ -192,6 +196,7 @@ interface StaffAgent {
   gait?:number;
   seed: number;
   routePlayback?:StaffPlayback;
+  traffic?:{plan:TrafficPlan;clock:number;travel:number;departure:PointXZ[];cue?:PassingCue|null};
   seatApproach?:{key:string;route:IdleRoute|null};
   localWalk?:{key:string;route:WalkPoint[]|null;index:number};
   presentation?:StaffPresentation;
@@ -559,7 +564,15 @@ export class ThreeCampus {
     this.renderer.domElement.dataset.suspended=String(!visible);
     if(visible){this.resize();this.frameDirty=true;}
   }
-  public setPlayback(playing:boolean,speed:1|2|4){this.staffSpeed=speed;const rate=playing?Math.min(speed,2):0;if(rate!==this.playbackRate){this.playbackRate=rate;this.frameDirty=true;}}
+  public setPlayback(playing:boolean,speed:1|2|4){
+    const changed=this.staffSpeed!==speed;
+    this.staffSpeed=speed;
+    const rate=playing?Math.min(speed,2):0;
+    if(rate!==this.playbackRate){this.playbackRate=rate;this.frameDirty=true;}
+    // Leaving an instrument or a seat takes wall time. If speed changes
+    // mid-release, recompute its remaining cost in the new walking clock.
+    if(changed&&this.currentGame&&this.staffAgents.some(a=>a.withdraw&&a.traffic))this.planTraffic(this.currentGame);
+  }
 
   public setOptions(options: Partial<ThreeCampusOptions>) {
     this.options = { ...this.options, ...options };
@@ -2230,14 +2243,16 @@ export class ThreeCampus {
       // entrance rather than stacking them all on the same tile.
       const doorSide=nav.doors.get(room.id)?.side;
       const home=base.clone();
-      if(doorSide&&isCommonIdle(room.type,row.roomId,room.id,row.pose,row.stationIndex)){
+      const leaving=row.pose==="walking"&&row.remaining.length>0;
+      if(doorSide&&(leaving||isCommonIdle(room.type,row.roomId,room.id,row.pose,row.stationIndex))){
         const horizontal=doorSide==="N"||doorSide==="S";
         const along=horizontal?"x":"z",across=horizontal?"z":"x";
         const sign=home[along]<(horizontal?(bounds.minX+bounds.maxX)/2:(bounds.minZ+bounds.maxZ)/2)?1:-1;
-        // Stagger the next row. A third person squeezed behind one shoulder
-        // has neither room to turn nor a clear sightline to the other two.
+        // Keep a central aisle clear even when the head count changes
+        // during an order. The first row must stay out of an exit path.
         const rowIndex=Math.floor(people.length/2);
-        home[along]+=sign*((people.length%2===0?.54:-.54)-(rowIndex%2)*.54);
+        const space=.62+(rowIndex%2)*.04;
+        home[along]+=sign*(people.length%2===0?space:-space);
         home[across]+=(doorSide==="N"||doorSide==="W"?1:-1)*(.39+.98*rowIndex);
       }
       let point=planStaffStance(bounds,home,obstacles,people,station)??planStaffStance(bounds,base,obstacles,[],station);
@@ -2471,7 +2486,62 @@ export class ThreeCampus {
     agent.contactKey=row.roomId+":"+row.stationIndex;
     return true;
   }
+  /** Reserve a route once per new batch of walks, independent of render
+   * order. A selection or stationary camera must never restart the journey. */
+  private planTraffic(game:Game){
+    const trips:TrafficTrip[]=[];
+    const routes=new Map<string,{agent:StaffAgent;departure:PointXZ[]}>();
+    const floorPath=(id:string,roomId:string|undefined,start:PointXZ,end:PointXZ,arriving=false)=>{
+      const room=game.rooms.find(r=>r.id===roomId);
+      if(!room)return [];
+      const bounds=this.roomStaffBounds(room);
+      const blocks=(this.staffObstacles.get(room.id)??[]).map((bounds,i)=>({id:String(i),bounds}));
+      // Test the final walk inside the room too. A line to a rear place
+      // can pass straight through somebody already in the first row.
+      const waiting:IdleRoute[]=[];
+      for(const other of this.staffAgents){
+        if(other.id===id)continue;
+        if(arriving){
+          const place=this.staffStances.get(other.id);
+          if(place&&place.roomId===roomId)waiting.push([place.point]);
+        }else waiting.push([other.currentPos]);
+      }
+      const clear=(a:PointXZ,b:PointXZ)=>idleSegmentClear(a,b,bounds,this.staffObstacles.get(room.id)??[],waiting);
+      if(clear(start,end))return [];
+      for(const bend of [{x:end.x,z:start.z},{x:start.x,z:end.z}]){
+        if(clear(start,bend)&&clear(bend,end))return [bend];
+      }
+      if(walkSegmentClear(bounds,blocks,start,end))return [];
+      return interiorWalkGraph(bounds,blocks,start,[end])?.route(end)?.slice(1,-1)??null;
+    };
+    for(const a of this.staffAgents){
+      const p=a.routePlayback,row=a.presentation;
+      if(!p?.pending.length||!row){a.traffic=undefined;continue;}
+      const path=[p.cell,...p.pending].map(cell=>{
+        const {x,z}=this.staffWorld(cell);
+        return {x,z,room:game.tiles[Math.round(cell.r)]?.[Math.round(cell.c)]?.roomId??undefined};
+      });
+      const first=path[0]!,last=path[path.length-1]!,end=this.staffStation(row);
+      const moving=!!a.traffic&&!a.withdraw&&!activeRestStop(p)&&Math.hypot(a.currentPos.x-first.x,a.currentPos.z-first.z)<.001;
+      const offset=moving?{x:a.group.position.x-first.x,z:a.group.position.z-first.z}:undefined;
+      const start=moving?a.group.position:a.currentPos;
+      const approach=moving?[]:floorPath(a.id,first.room,start,first);
+      // Leave blocked and manually rearranged layouts to the existing
+      // interior walker. Never introduce a straight-line shortcut.
+      if(!approach){a.traffic=undefined;continue;}
+      const release=a.withdraw?a.withdraw.weight*(a.withdraw.seat?.72:.34)*STEPS_PER_WEEK*1000/weekDurationMs(this.staffSpeed):0;
+      const stops=p.stops?.map(s=>({after:s.after,duration:s.remaining}));
+      const departure=floorPath(a.id,last.room,last,end,true)??[];
+      trips.push({id:a.id,start,path,end,stops,approach,departure,offset,release,priority:moving?1:0});
+      routes.set(a.id,{agent:a,departure});
+    }
+    for(const [id,plan] of planTraffic(trips)){
+      const {agent,departure}=routes.get(id)!;
+      agent.traffic={plan,clock:0,travel:0,departure};
+    }
+  }
   private settleStaffAgent(agent:StaffAgent,row:StaffPresentation){
+    agent.traffic=undefined;posePassing(agent.rig,null);
     agent.localWalk=undefined;agent.leavingRoutine=false;agent.withdraw=undefined;agent.contactKey=undefined;agent.leisure=undefined;
     agent.rig.root.userData.intention=null;agent.rig.root.userData.subject=null;agent.rig.root.userData.coordination=null;
     const position=this.staffStation(row);
@@ -2498,7 +2568,7 @@ export class ThreeCampus {
       const stance=this.staffStances.get(a.id),p=a.group.position,stop=a.routePlayback?activeRestStop(a.routePlayback):undefined;
       return {id:a.id,qualification:a.rig.root.userData.qualification,meshId:a.group.uuid,roomId:a.roomId,pose:a.presentation?.pose,rigPose:a.rig.root.userData.pose,rigVersion:a.rig.root.userData.rigVersion,identity:a.rig.root.userData.identity,motionStyle:a.rig.motionStyle,attire:a.rig.root.userData.attire,expression:a.rig.root.userData.expression??"neutral",stationIndex:a.presentation?.stationIndex,
         position:{x:p.x,y:p.y,z:p.z},ambientGesture:a.rig.root.userData.ambientGesture??null,ambientActivity:a.rig.root.userData.ambientActivity??null,workMotion:a.rig.root.userData.workMotion??null,socialGesture:a.rig.root.userData.socialGesture??null,reaction:a.rig.root.userData.reaction??null,socialPartner:a.rig.root.userData.socialPartner??null,breakVisit:this.breakVisitors.has(a.id),idleDestination:this.idleRoutes.get(a.id)?.at(-1)??null,idleRoute:this.idleRoutes.get(a.id)??null,physicalRoomId:stop?.visit.roomId??stance?.roomId??null,restVisit:stop?.visit??null,seatedActivity:a.rig.root.userData.seatedActivity??null,seatBlend:a.rig.root.userData.seatBlend??0,stance:stance?{x:stance.point.x,z:stance.point.z,clear:stance.clear}:null,
-        leisure:a.leisure?.seat.kind??null,intention:a.rig.root.userData.intention??null,subject:a.rig.root.userData.subject??null,contact:a.rig.root.userData.workContact?.id??null,
+        passing:a.rig.root.userData.passing?.kind??null,leisure:a.leisure?.seat.kind??null,intention:a.rig.root.userData.intention??null,subject:a.rig.root.userData.subject??null,contact:a.rig.root.userData.workContact?.id??null,
         localWalk:a.localWalk?{route:a.localWalk.route,index:a.localWalk.index}:null,
         settled:!a.routePlayback?.pending.length&&Math.hypot(p.x-(stance?.point.x??p.x),p.z-(stance?.point.z??p.z))<.04};
     }));
@@ -2509,6 +2579,7 @@ export class ThreeCampus {
     const rows=staffPresentation(game);
     this.planStaffStances(game,rows);
     const ids=new Set(rows.map(r=>r.staffId));
+    let replan=topologyChanged||this.staffAgents.some(a=>!ids.has(a.id)&&a.traffic);
     for(const agent of this.staffAgents.filter(a=>!ids.has(a.id))){
       this.staffGroup.remove(agent.group);this.disposeHierarchy(agent.group);this.idleRoutines.delete(agent.id);
     }
@@ -2524,6 +2595,7 @@ export class ThreeCampus {
       const invalidated=topologyChanged&&!!previous?.pending.length;
       const advancedWhilePaused=this.playbackRate===0&&!!previous&&(previous.authoritative.c!==row.cell.c||previous.authoritative.r!==row.cell.r);
       agent.routePlayback=syncStaffPlayback(invalidated||advancedWhilePaused?undefined:previous,row);
+      if(previous!==agent.routePlayback&&(previous?.pending.length||agent.routePlayback.pending.length))replan=true;
       const sameWork=agent.presentation?.pose===row.pose&&(row.pose==="working"||row.pose==="support")&&agent.presentation.jobId===row.jobId&&
         agent.presentation.roomId===row.roomId&&agent.presentation.stationIndex===row.stationIndex;
       const newPhase=sameWork&&row.pose==="working"&&(agent.presentation?.lastWork?.lotId!==row.lastWork?.lotId||agent.presentation?.lastWork?.phase!==row.lastWork?.phase);
@@ -2558,10 +2630,11 @@ export class ThreeCampus {
         const physicalId=game.tiles[row.cell.r]?.[row.cell.c]?.roomId;
         const room=game.rooms.find(r=>r.id===physicalId);
         const point={x:agent.currentPos.x,z:agent.currentPos.z};
-        const keep=!!previous&&this.playbackRate>0&&!advancedWhilePaused&&!!room&&(checkedEquipmentLayout(room)||agent.leavingRoutine)&&walkSegmentClear(this.roomStaffBounds(room),(this.staffObstacles.get(room.id)??[]).map((bounds,i)=>({id:String(i),bounds})),point,point);
+        const keep=!!previous&&this.playbackRate>0&&!advancedWhilePaused&&!!room&&(checkedEquipmentLayout(room)||agent.leavingRoutine||row.pose==="walking")&&walkSegmentClear(this.roomStaffBounds(room),(this.staffObstacles.get(room.id)??[]).map((bounds,i)=>({id:String(i),bounds})),point,point);
         if(!keep)this.settleStaffAgent(agent,row);
       }
     }
+    if(replan)this.planTraffic(game);
     this.staffBatch.setRigs(this.staffAgents.map(a=>a.rig));this.staffBatch.update();
     this.publishStaffPositions();
     this.frameDirty=true;
@@ -3456,7 +3529,14 @@ export class ThreeCampus {
     for(const agent of this.staffAgents){
       const row=agent.presentation,previous=agent.routePlayback;
       if(!row||!previous||!this.currentGame)continue;
+      posePassing(agent.rig,null);
       previousPoses.set(agent.id,captureStaffPose(agent.rig));
+      if(!previous.pending.length)agent.traffic=undefined;
+      const traffic=agent.traffic;
+      if(traffic){
+        const dt=realDelta*1000*STEPS_PER_WEEK/weekDurationMs(this.staffSpeed);
+        traffic.clock+=dt;
+      }
       agent.rig.root.userData.coordination=null;
       agent.contactKey=undefined;agent.leisure=undefined;
       if(agent.withdraw){
@@ -3492,7 +3572,27 @@ export class ThreeCampus {
         if(distance<=budget+1e-6)agent.currentPos.copy(target);
         else agent.currentPos.addScaledVector(offset,localApproachDistance(distance,budget)/distance);
       };
-      if(previous.pending.length){
+      const sample=traffic&&sampleTraffic(traffic.plan,traffic.clock);
+      if(traffic&&sample){
+        // Consume only the moving portion of this frame. The visual lane
+        // does not change the authoritative cell, path or welfare stops.
+        const steps=sample.travel-traffic.travel;
+        if(steps>0)agent.routePlayback=advanceStaffPlayback(previous,steps*weekDurationMs(this.staffSpeed)/STEPS_PER_WEEK,true,this.staffSpeed);
+        traffic.travel=sample.travel;
+        traffic.cue=sample.cue;
+        if(sample.travel>0||traffic.clock>=traffic.plan.departure){
+          agent.currentPos.copy(this.staffWorld(agent.routePlayback!.cell));
+          agent.localWalk=undefined;agent.leavingRoutine=false;
+          if(!agent.routePlayback!.pending.length&&traffic.departure.length){
+            // Preserve a whole frame at each bend, including on fast forward.
+            const goal=this.staffStation(row);
+            const id=this.currentGame.tiles[row.cell.r]?.[row.cell.c]?.roomId;
+            const key=JSON.stringify([this.sceneBuilds,id,goal.x,goal.z]);
+            agent.localWalk={key,route:[agent.currentPos.clone(),...traffic.departure,goal],index:1};
+            agent.leavingRoutine=true;
+          }
+        }else agent.currentPos.set(sample.x,centre.y,sample.z);
+      }else if(previous.pending.length){
         if(agent.currentPos.distanceTo(centre)>0.01)approach(centre,localBudget);
         else{
           agent.routePlayback=advanceStaffPlayback(previous,realDelta*1000,true,this.staffSpeed);
@@ -3502,7 +3602,9 @@ export class ThreeCampus {
       if(this.updateStaffAttire(agent))wardrobeChanged=true;
       const member=members.get(agent.id);
       agent.rig.motionStyle=staffMotionStyle(member?.trait,member?.energy,member?.morale,reduced);
-      const movement=agent.currentPos.clone().sub(start);
+      const visual=sample&&agent.routePlayback?.pending.length&&!activeRestStop(agent.routePlayback)
+        ?new THREE.Vector3(sample.x,agent.currentPos.y,sample.z):null;
+      const movement=visual?visual.clone().sub(agent.group.position):agent.currentPos.clone().sub(start);
       const moving=movement.lengthSq()>1e-8;
       // Track the actual walk, never the projected destination or idle rig sway.
       // Manual pan/zoom clears focus. The route overview owns its own framing.
@@ -3527,7 +3629,12 @@ export class ThreeCampus {
         agent.walkCycle+=staffWalkPhase(distance,agent.rig.motionStyle,agent.gait);
         poseStaffRig(agent.rig,"walking",clock,agent.walkCycle,{gesture:"walk",strength:0,gait:agent.gait});
       };
-      agent.group.position.copy(agent.currentPos);
+      agent.group.position.copy(visual??agent.currentPos);
+      if(sample?.waiting){
+        agent.rig.root.userData.intention="yield";agent.rig.root.userData.subject=sample.peer;
+        poseStaffRig(agent.rig,"idle",time,agent.walkCycle,{gesture:"rest",strength:0});
+        continue;
+      }
       const stop=activeRestStop(agent.routePlayback??previous);
       const restRoom=stop?this.currentGame.rooms.find(r=>r.id===stop.visit.roomId):undefined;
       const item=stop&&restRoom?.slots[stop.visit.stationIndex]?.item;
@@ -3563,7 +3670,7 @@ export class ThreeCampus {
       if(!moving&&!blockedLocal&&!previous.pending.length&&(this.seatAtLesson(agent,row,time,reduced)||this.seatAtRecovery(agent,row,time,reduced)||this.serveEspresso(agent,row,time,reduced)))continue;
       if(moving){
         agent.workingTime=0;
-        agent.group.rotation.y=turnStaff(agent.group.rotation.y,Math.atan2(movement.x,movement.z),realDelta,reduced);
+        agent.group.rotation.y=turnStaff(agent.group.rotation.y,Math.atan2(movement.x,movement.z),traffic?realDelta*this.staffSpeed:realDelta,reduced);
         walk(movement.length(),time);
       }else{
         const station=this.staffStances.get(agent.id)?.station;
@@ -3696,6 +3803,10 @@ export class ThreeCampus {
       applyStaffReaction(agent.rig,staffReaction(data.pose,member?.energy,member?.morale,_time,agent.rig.seed,reduced,!!(data.socialGesture||data.ambientActivity||data.seatBlend||data.ambientGesture==="break")));
       const previousPose=previousPoses.get(agent.id);if(previousPose)blendStaffPose(agent.rig,previousPose,realDelta,reduced);
       applyStaffExpression(agent.rig,staffExpression(agent.rig.root.userData.pose,member?.energy,member?.morale),_time,profile,reduced);
+      const flow=agent.traffic;
+      if(flow&&!reduced&&!agent.withdraw&&!activeRestStop(agent.routePlayback!)){
+        posePassing(agent.rig,flow.cue??null);
+      }
     }
     if(wardrobeChanged)this.staffBatch.setRigs(this.staffAgents.map(a=>a.rig));
     this.staffEvidenceDirty=true;

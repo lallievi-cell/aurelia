@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { gesturePerformance,glance,checkCuff } from "./staffGestures.ts";
+import { passingPerformance } from "./staffPassing.ts";
 import { workContactPerformance } from "./staffWorkContact.ts";
 import { SeatItems,seatPerformance,needsFreeHands } from "./seatPerformance.ts";
 import { staffFace } from "./staffFace.ts";
@@ -59,7 +60,9 @@ type Instance = {
   stepLength: number;
   walkPhase: number;
   carry: "L" | "R" | null;
+  occupiedHand: "L" | "R" | null;
   gesture?: ReturnType<typeof gesturePerformance>;
+  passing?: ReturnType<typeof passingPerformance>;
   work?: ReturnType<typeof workContactPerformance>;
   seat?: ReturnType<typeof seatPerformance>;
   poseHands: (curl: number) => void;
@@ -319,6 +322,8 @@ export class StaffGlbLayer {
       stepLength: WALK_CYCLE * props.bodyScaleZ,
       walkPhase: agent.rig.seed % 1,
       carry: vis.Prop_Briefcase ? "L" : vis.Prop_RepairKit ? "R" : null,
+      // The light clipboard keeps the normal stride but still occupies a palm.
+      occupiedHand: vis.Prop_Briefcase || vis.Prop_Clipboard ? "L" : vis.Prop_RepairKit ? "R" : null,
       blinkTime: agent.rig.seed * 4.5,
       mixer,
       actions,
@@ -383,6 +388,9 @@ export class StaffGlbLayer {
       const cue=!data.workContact&&!data.seatKind&&!data.counterKind?data.gestureCue:null;
       const key = `${agent.role}|${data.attire ?? "campus"}|${data.repairKit ? 1 : 0}|${data.qualification ?? ""}|${agent.name ?? ""}|${freeHands(agent)?"free":"carry"}`;
       let inst = this.instances.get(agent.id);
+      // Remove the previous glance before sampling, even offscreen or when
+      // copying the gaze across a wardrobe change at the doorway.
+      inst?.passing?.reset();
       this.bounds.center.copy(agent.group.position).y += .66;
       const visible = !camera || this.frustum.intersectsSphere(this.bounds);
       if (visible && inst && !inst.root.parent) restored = true;
@@ -519,6 +527,12 @@ export class StaffGlbLayer {
       if(visible && data.workContact){
         inst.work??=workContactPerformance(inst.clone,inst.skeleton);
         inst.work.pose(data.workContact);
+      }
+      if (visible && !reduced && data.passing && !cue && !data.workContact && !data.seatKind &&
+          !data.counterKind && !data.socialGesture && !visitor &&
+          (data.pose === "walking" || data.pose === "idle" || data.pose === "waiting" || data.pose === "blocked")) {
+        inst.passing ??= passingPerformance(inst.skeleton, inst.gaze);
+        inst.passing.pose(data.passing,inst.occupiedHand);
       }
       if (inst.face && (dt > 0 || reduced || changed)) {
         let mood=choice.clip;
