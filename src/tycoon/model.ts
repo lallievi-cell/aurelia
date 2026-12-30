@@ -345,6 +345,8 @@ export type Program = {
   stage: Stage;
   progress: number;
   waiting: boolean;
+  /** This particular decision was acknowledged. The study still waits, the clock need not. */
+  deferred?: boolean;
   reviewLeft: number;
   authority: string | null;
   patented: boolean;
@@ -1089,6 +1091,7 @@ export function normalize(input: unknown): Game | null {
     }
   }
   for(const p of g.pipeline){
+    if(p.deferred!==true||p.waiting!==true||!NEXT_STAGE[p.stage])delete p.deferred;
     if(p.prototypeChoice!==undefined&&p.prototypeChoice!=="economico"&&p.prototypeChoice!=="rapido"){
       delete p.prototypeChoice;delete p.prototypeCostMul;delete p.prototypeSpeedMul;
     }
@@ -2452,6 +2455,12 @@ function proofOf(g: Game, id: TechId) {
       return null;
   }
 }
+// Match the technology tree and the dossier, including sub-point deficits.
+export function knowledgeGap(missing:number) {
+  return missing > 0 && missing < 0.1
+    ? "meno di 0,1"
+    : missing.toLocaleString("it-IT", { maximumFractionDigits: 1 });
+}
 export function techGate(g: Game, id: TechId) {
   if (hasTech(g, id)) return null;
   const tech = techDef(id);
@@ -2459,7 +2468,10 @@ export function techGate(g: Game, id: TechId) {
   if (missing) return `Prima ${techDef(missing).name}.`;
   const proof = proofOf(g, id);
   if (proof) return proof;
-  if (g.science < tech.sci) return `Mancano ${Math.ceil(tech.sci - g.science)} scienza.`;
+  if (g.science < tech.sci) {
+    const gap = knowledgeGap(tech.sci - g.science);
+    return gap === "1" ? "Manca 1 punto di conoscenza." : `Mancano ${gap} punti di conoscenza.`;
+  }
   if (g.cash < tech.cash) return "Cassa insufficiente.";
   return null;
 }
@@ -5401,6 +5413,12 @@ export function reviewDuration(g:Game,baseWeeks:number){
     return Math.max(3, baseWeeks - cut);
 }
 
+export function deferProgram(g: Game, id: string): Game {
+  const study = g.pipeline.find(p => p.id === id);
+  if (!study?.waiting || study.deferred || !NEXT_STAGE[study.stage] || g.distress?.bankrupt || g.pendingDecision) return g;
+  return { ...g, pipeline: g.pipeline.map(p => p === study ? { ...p, deferred: true } : p) };
+}
+
 export function advanceProgram(g: Game, id: string, authorityId?: string) {
   const next = structuredClone(g) as Game;
   heal(next);
@@ -5411,6 +5429,8 @@ export function advanceProgram(g: Game, id: string, authorityId?: string) {
   const cost = researchCost(next, program);
   const blocked = researchGate(next, program);
   if (blocked) return blocked;
+  // Only the clone can leave this decision. Any later error discards it.
+  delete program.deferred;
   if (program.stage === "dossier") {
     const authority = AUTHORITIES.find((a) => a.id === authorityId) ?? AUTHORITIES[0]!;
     if (authority.id === "fda" && !hasGear(next, "serial")) return "La FDA chiede la serializzazione.";
@@ -5462,6 +5482,7 @@ export function licenseOut(g: Game, id: string) {
   if (!program?.patented || ["failed", "launched", "licensed", "approved"].includes(program.stage)) return "Si cede solo una molecola brevettata ancora in sviluppo.";
   const pay = licenseValue(program, next);
   program.stage = "licensed";
+  delete program.deferred;
   if(next.preferredStudyId===id&&!usesDiscoveryLab(program))delete next.preferredStudyId;
   program.waiting = false;
   postCash(next, "licenses", pay);
@@ -6556,7 +6577,7 @@ export type BriefTab = "map" | "deals" | "research" | "tech" | "team" | "world";
 export type Brief = { text: string; tab: BriefTab };
 
 export function waitingProgram(g: Game) {
-  return g.pipeline.find((p) => p.waiting && !["failed", "launched", "licensed"].includes(p.stage)) ?? null;
+  return g.pipeline.find(p => p.waiting && p.deferred !== true && NEXT_STAGE[p.stage]) ?? null;
 }
 
 export function briefOf(g: Game): Brief[] {

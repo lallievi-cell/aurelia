@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "playwright";
-import { load } from "./aurelia-test-loader.mjs";
+import { patentCase } from "./ux8-fixture.mjs";
 import { references } from "./g20-fixture.mjs";
 
 const [folder = "test-results/ux8", profile = "campus"] = process.argv.slice(2);
@@ -191,43 +191,6 @@ async function firstOrder() {
   await snap("after");
   await dock("Contratti");
   await snap("second");
-}
-function patentCase() {
-  const model = load("src/tycoon/model.ts");
-  const { strategyTrial } = load("src/tycoon/engine/strategyCalibration.ts");
-  const advance = model.advanceProgram;
-  let study;
-  try {
-    model.advanceProgram = (game, id, ...args) => {
-      const result = advance(game, id, ...args);
-      if (result.pipeline?.some((p) => p.id === id && p.stage === "patent"))
-        study ??= structuredClone(result);
-      return result;
-    };
-    const baseline = strategyTrial("rd_products", 79);
-    assert.deepEqual(baseline.errors, []);
-    assert.ok(baseline.samples.at(-1).licensesCompleted > 0);
-  } finally {
-    model.advanceProgram = advance;
-  }
-  assert.ok(study);
-  for (const key of [
-    "classeC",
-    "analitica",
-    "scaleup",
-    "acque",
-    "freddo",
-    "packaging",
-    "ideazione",
-    "prototipi",
-    "sviluppo-prodotto",
-    "modulare",
-  ]) {
-    const value = model.buyTech(study, key);
-    if (typeof value === "string") throw new Error(key + ": " + value);
-    study = value;
-  }
-  return study;
 }
 async function inspectStudy() {
   const deck = id("atelier-command-deck");

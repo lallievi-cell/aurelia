@@ -155,6 +155,9 @@ function setupHint(g:Game,room:Room):CampusHint|null{
 }
 
 export function campusHint(g:Game,playing=false):CampusHint{
+  const study=waitingProgram(g);
+  if(study&&!g.pendingDecision&&!g.distress?.bankrupt)
+    return hint(study.code+" · In pausa","Decidi ora o rinvia.","Dossier","research",0,"warning");
   if(g.cash<0)return hint("Rischio chiusura","Ripristina la cassa o usa il piano di salvataggio.","Bilancio","world",0,"warning");
   const pilot=g.rooms.find(r=>r.type==="pilot");
   const qc=g.rooms.find(r=>r.type==="qc");
@@ -173,7 +176,6 @@ export function campusHint(g:Game,playing=false):CampusHint{
     if(!job)return hint("Accetta il primo ordine","Scegli un contratto pilota e prepara la consegna.","Contratti","deals",6);
     const status=productionStatus(g,job);
     if(status.blocked)return productionBlock(status,7);
-    if(waitingProgram(g))return hint("Ricerca in attesa","Decidi come continuare per riavviare il tempo.","Ricerca","research",7,"warning");
     const phase=!status.issue&&job.status==="active"&&job.step==="filtro"?"Filtrazione":status.label;
     return {...hint(playing?phase:"Consegna il primo lotto",playing?
       job.client+" · Scadenza S"+job.due:phase+" · Avvia il tempo per proseguire.",playing?"Segui":"Avvia","map",7,"good"),intent:"play",jobId:job.id};

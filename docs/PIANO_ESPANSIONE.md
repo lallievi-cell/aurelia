@@ -144,6 +144,8 @@ Prima di creare un nuovo ID, indicare in una scheda di implementazione la scelta
 
 ## 8. Registro delle decisioni
 
+**30 dicembre 2026 · [R1/U01](implementation/UX8-R1.md).** Il rinvio vale per una singola decisione. Confermare la ripresa del campus mantiene le conseguenze ordinarie del tempo, senza premi o avanzamenti gratuiti. Le tecnologie restano acquistabili anche se si esaurirebbe la riserva. Prossimo pacchetto dopo la verifica della pubblicazione, UX8.1.
+
 **30 dicembre 2026 · Priorità UX8.** [M6.0](implementation/M6.0.md) è pubblicata. Prima del Centro di automazione, risolvere la pausa di ricerca R1 e completare [UX8.1–7](ROADMAP_INTERFACCIA.md). L’[audit UX8.0](implementation/UX8.0.md) documenta anche il gioco avanzato. Restano 38 stanze e 75 tecnologie come obiettivi.
 
 **21 dicembre 2026 · Revisione prima della M3.4j.** [Campagna estesa](CAMPAGNA_75.md). I 31 nodi residui del primo piano sono conservati. Aggiunti 15 candidati e censiti gli acquisti. Prima consegna R2 Ideazione. I prezzi sono ipotesi e le stanze richiedono convalida attraverso il gioco.

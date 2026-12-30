@@ -162,3 +162,20 @@
  & .aurelia-roster-filter button[aria-pressed=true]{background:var(--board);color:white}
  & .aurelia-science-card :is(h2,h3).font-display{font:1000 20px/1.1 var(--game-type)}
 }
+
+/* A voluntary pause belongs to one project, even in the planning list. */
+.campus-hud .aurelia-program .study-defer {
+  display: grid;
+  gap: 7px;
+  margin: 8px 0 10px;
+  text-align: center;
+  color: #355a70;
+  font: 800 14px/1.25 var(--game-type);
+}
+.campus-hud .aurelia-program .study-defer button {
+  min-height: 46px;
+  padding: 7px 10px;
+  white-space: normal;
+  touch-action: manipulation;
+}
+.campus-hud .aurelia-program .study-defer small { font-size: 13px }

@@ -183,6 +183,8 @@ import {
   canUpgradeGear,
   upgradeRoom,
   upgradeRoomCost,
+  deferProgram,
+  knowledgeGap,
   waitingProgram,
   yearOf,
   type Branch,
@@ -225,6 +227,7 @@ import { fireConfetti } from "@/tycoon/celebrate";
 import { staffCareer } from "@/tycoon/engine/staffCareer";
 import { staffWelfare } from "@/tycoon/engine/staffWelfare";
 import { researchOverview,pipelineBoard,type ResearchStatus } from "@/tycoon/engine/researchOverview";
+import { researchRequirement, researchSpendWarning } from "@/tycoon/engine/researchReserve";
 import { researchMap } from "@/tycoon/engine/researchMap";
 import { researchMilestones,type ResearchMilestone } from "@/tycoon/engine/researchMilestones";
 import { researchOutcomes,RESEARCH_OUTCOME_LABEL,outcomeTone,type ResearchOutcome } from "@/tycoon/engine/researchOutcomes";
@@ -293,6 +296,7 @@ export function AureliaGame() {
   const squad=useRef(freshSquad());
   const [tab, setTab] = useState<Tab>("map");
   const [marketTarget,setMarketTarget]=useState<string|null>(null);
+  const [studyVisit,setStudyVisit]=useState(0);
   const [returnStudy,setReturnStudy]=useState<string|null>(null);
   useEffect(()=>{
     if(tab!=="world")setMarketTarget(null);
@@ -829,6 +833,26 @@ export function AureliaGame() {
   const openGrowth=!game.guideHidden&&upgrades.length>0?visitGrowth:undefined;
   const lastNet = game.lastWeekSummary?.net ?? 0;
   const draft=!!(placement||placementMode||movingRoomId||showingRoutes);
+  // An explicit visit can reopen a dismissed drawer without changing tabs.
+  const openDecision=(id:string)=>{
+    setStudyTrip(null);
+    setReturnStudy(id);
+    setStudyVisit(v=>v+1);
+    setTab("research");
+  };
+  const postponeStudy=(id:string)=>{
+    const current=gameRef.current;
+    if(!current||current!==game||draft||campaignPanel||choice||directory||showGuide||glossaryOpen||mapChoicesOpen||feed.open||document.hidden)return;
+    const next=deferProgram(current,id);
+    if(next===current)return;
+    // persist() can still override Play on a failed write or a campaign reward.
+    const resume=canAdvance(next)&&next.cash>=0;
+    setPlaying(resume);
+    apply(next);
+    const other=waitingProgram(next);
+    if(other)openDecision(other.id);
+    else setTab("map");
+  };
   const followHint=()=>{
     setShowGuide(false);
     if(draft)return;
@@ -836,6 +860,7 @@ export function AureliaGame() {
     setStaffId(null);setSlotSelection(null);setRoomReturnTab(null);setRouteLine(null);setEquipmentPreview(null);
     setCell(nextHint.cell??null);setRoomId(nextHint.roomId??nextHint.staffRoomId??null);
     setStaffRoomId(nextHint.staffRoomId??null);
+    if(waiting&&nextHint.tab==="research"){openDecision(waiting.id);return;}
     if(nextHint.intent==="upgrade"){
       setPlaying(false);focusGrowth.current=true;setTab("map");setGuideTab("map");return;
     }
@@ -850,15 +875,19 @@ export function AureliaGame() {
   const guideControl=<AtelierCommand glyph="info" iconOnly aria-label="Guida e risorse" aria-expanded={showGuide} className="shrink-0" onClick={()=>{setGlossaryTerm(null);setShowGuide(!showGuide);}}/>;
   const campaignControl=<CampaignButton game={game} disabled={draft||!!game.pendingDecision}
     onOpen={()=>{setPlaying(false);setShowGuide(false);setCampaignPanel([]);}}/>;
+  // Keep the dossier in the workspace bar so a waiting project never takes a
+  // second row away from the research map or technology tree in landscape.
+  const studyAlert=!!waiting&&nextHint.tab==="research"&&nextHint.tone==="warning";
+  const separateWarning=nextHint.tone==="warning"&&!studyAlert;
   const objective=(<div className="aurelia-objective flex shrink-0 items-center gap-2 border-b border-line bg-paper px-3 py-1.5 text-xs" data-tone={nextHint.tone}>
         {tab==="map"&&campaignControl}
-        <ObjectiveProgress mask={introMask} step={nextHint.step??0} visible={!game.guideHidden&&!game.firstImprovement}/>
+        <ObjectiveProgress mask={introMask} step={nextHint.step??0} visible={!waiting&&!game.guideHidden&&!game.firstImprovement}/>
         {(!game.guideHidden||nextHint.tone==="warning")?<><div className="min-w-0 flex-1">
           <p className="aurelia-objective-title truncate font-semibold text-ink">{nextHint.step? <span className="aurelia-objective-step">{nextHint.step}/8</span>:null}{nextHint.title}</p>
           <p className="aurelia-objective-detail truncate text-mist">{guideSite&&tab==="map"?"Terreno suggerito in oro · "+nextHint.detail:nextHint.detail}</p>
         </div>
-        <AtelierCommand data-testid="campus-next-action" variant="primary" className="shrink-0" onClick={followHint} disabled={draft}>{nextHint.action}</AtelierCommand></>:<p className="flex-1 text-mist">Guida nascosta · {running?"In attività":"In pausa"}</p>}
-        {guideControl}
+        <AtelierCommand data-testid={game.cash<0?"research-pause-action":"campus-next-action"} variant="primary" className="shrink-0" onClick={followHint} disabled={draft}>{nextHint.action}</AtelierCommand></>:<p className="flex-1 text-mist">Guida nascosta · {running?"In attività":"In pausa"}</p>}
+        {game.cash>=0&&guideControl}
       </div>);
 
   return (
@@ -902,7 +931,7 @@ export function AureliaGame() {
       <CampusDistress game={game} guide={guideControl} apply={apply} onMenu={returnToMenu}
         finance={()=>{setPlaying(false);setTab("world");}}
         onNew={()=>{setSessionSlot(null);resetUiSelection();openNewGameSetup();}}/>
-      {placement&&tab==="map"?<div className="build-tip">{showExample?"Esempio · Arredi esclusi":"Solo struttura"} · Tocca per posizionare</div>:game.cash>=0&&!game.distress?.bankrupt&&(tab==="map"||nextHint.tone==="warning")?objective:null}
+      {placement&&tab==="map"?<div className="build-tip">{showExample?"Esempio · Arredi esclusi":"Solo struttura"} · Tocca per posizionare</div>:(game.cash>=0||studyAlert)&&!game.distress?.bankrupt&&(tab==="map"||separateWarning)?objective:null}
       {power&&power.off.length>0&&<button type="button" className="aurelia-warning network-alert" data-testid="outage-alert"
         aria-haspopup="dialog" onClick={()=>setDirectory("power")}>
         <AtelierIcon name="utilities"/><strong>{power.off.length} {power.off.length===1?"utenza spenta":"utenze spente"}</strong>
@@ -1040,12 +1069,12 @@ export function AureliaGame() {
           </div>
         ) : (
           <MapChoiceVisibility.Provider value={setMapChoicesOpen}>
-          <AtelierWorkspace key={tab} id={tab} objective={nextHint.tone==="warning"?null:objective} onBack={()=>setTab("map")}>
+          <AtelierWorkspace key={tab} id={tab} objective={separateWarning?null:objective} onBack={()=>setTab("map")}>
             {tab === "deals" ? <Deals key={boardVisit} entry={orderEntry} onFinance={()=>setTab("world")} onResolve={(job,id)=>{
               setReturnOrder({roomId:id,id:job.id,client:job.client});
               openFromWorkspace(id);
             }} game={game} apply={apply} onGlossary={openGlossary} onRoom={openFromWorkspace} /> : null}
-            {tab === "research" ? <Research returnStudy={returnStudy} market={id=>{setMarketTarget(id);setTab("world");}} seenOutcome={seenOutcome} markSeen={setSeenOutcome} trip={studyTrip} visit={trip=>{setStudyTrip(trip);setTab("tech")}} game={game} apply={apply} outcomes={outcomes} indication={indication} setIndication={setIndication} onRoom={id=>{setStaffId(null);setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
+            {tab === "research" ? <Research key={studyVisit} postpone={postponeStudy} returnStudy={returnStudy} market={id=>{setMarketTarget(id);setTab("world");}} seenOutcome={seenOutcome} markSeen={setSeenOutcome} trip={studyTrip} visit={trip=>{setStudyTrip(trip);setTab("tech")}} game={game} apply={apply} outcomes={outcomes} indication={indication} setIndication={setIndication} onRoom={id=>{setStaffId(null);setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
             {tab === "tech" ? <TechTree trip={studyTrip} resume={()=>setTab("research")} game={game} apply={apply} onGlossary={openGlossary} onRoom={id=>{setStaffId(null);setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
             {tab === "team" ? <Team entry={recruitEntry} squad={squad.current} key={staffRoomId??"team"} staffRoomId={staffRoomId} game={game} apply={apply} onStaff={inspectStaff} onBuildSite={site=>{setMovingRoomId(null);setRoomId(null);setCell(site);setTab("map");}} onRoom={openFromWorkspace} /> : null}
             {tab === "world" ? (
@@ -1148,7 +1177,6 @@ export function AureliaGame() {
 
         {toast&&!choice&&!directory&&!feed.open&&!glossaryOpen&&!game.pendingDecision&&!game.distress?.bankrupt&&(!showGuide||toast.milestone)&&
           <CampusFeedback key={toast.id} event={toast} onNews={feed.show} onDismiss={()=>feed.dismiss(toast.id)} onGrowth={openGrowth}/>}
-        {waiting && playing ? <p className="absolute top-16 right-16 left-3 rounded-xl bg-amber px-3 py-2 text-sm text-ink">{waiting.code} aspetta una decisione. Pausa.</p> : null}
 
         {tab === "map" && cell ? (
           <BuildSheet
@@ -2782,13 +2810,13 @@ function ResearchStrategyPanel({game,onDossier}:{game:Game;onDossier:(id:string)
 type StudyTrip={id:TechId;programId:string|null;label:string;view:"map"|"planning";modality:Modality;filter:"all"|"action"|"working";stage:Stage|null};
 type StudyNavigation={trip:StudyTrip|null;visit:(trip:StudyTrip)=>void};
 
-function ResearchUnlock({game,id,open,label}:{game:Game;id:TechId;open:(id:TechId)=>void;label:string}){
+function ResearchUnlock({game,id,open,label,explained=false}:{explained?:boolean;game:Game;id:TechId;open:(id:TechId)=>void;label:string}){
  const entry=researchTechPreview(game,id);
  return <button className="study-unlock" type="button" data-testid={"study-tech-"+id} onClick={()=>open(id)}>
    <CampusBadge name="tech"/>
    <span><small>{label}</small><strong>{entry.name} ›</strong>
     <small>{euro(entry.cash)} · {entry.science} conoscenza</small>
-    {entry.reason&&<small>{entry.reason}</small>}
+    {entry.reason&&!explained&&<small>{entry.reason}</small>}
    </span>
  </button>;
 }
@@ -2799,8 +2827,8 @@ function StudyFocus({rows,game,open,onNew}:{rows:ReturnType<typeof researchMap>[
  </button>;
  return <div className="study-focus" role="group" aria-label="Programmi attivi">{rows.map(row=>{
    const p=row.program,d=researchDossier(game,p);
-   const detail=p.stage==="approved"?"Pronto per il lancio":p.stage==="review"?p.reviewLeft+" sett. di attesa":
-      p.waiting&&d.step?(d.gate??d.step.label+" · "+euro(d.cost+d.vialCost)):row.reason;
+   const detail=p.deferred?"Rinviato · Riapri la decisione":p.stage==="approved"?"Pronto per il lancio":p.stage==="review"?p.reviewLeft+" sett. di attesa":
+      p.waiting&&d.step?(researchRequirement(game,p)?.text??d.gate??d.step.label+" · "+euro(d.cost+d.vialCost)):row.reason;
    return <button key={p.id} type="button" data-testid={"study-focus-"+p.id} data-status={row.status} onClick={()=>open(p.id)}>
     <ResearchArtwork code={p.code} modality={p.modality??"chimica"} glyph="research"/>
     <span><strong>{p.code} · {STAGE_LABEL[p.stage]}{row.progress!==null?" · "+Math.round(row.progress)+"%":""}</strong>
@@ -2809,7 +2837,7 @@ function StudyFocus({rows,game,open,onNew}:{rows:ReturnType<typeof researchMap>[
  })}</div>;
 }
 
-function Research({ game, apply, market,returnStudy,seenOutcome,markSeen,outcomes, indication, setIndication,onRoom,trip,visit }: StudyNavigation & { game: Game; apply: (g: Game | string) => void; returnStudy:string|null;market:(id:string)=>void;seenOutcome?:ResearchOutcome;markSeen:(o:ResearchOutcome)=>void;outcomes:ResearchOutcome[]; indication: string; setIndication: (v: string) => void;onRoom:(id:string)=>void }) {
+function Research({ game, apply, postpone, market,returnStudy,seenOutcome,markSeen,outcomes, indication, setIndication,onRoom,trip,visit }: StudyNavigation & { game: Game; postpone:(id:string)=>void; apply: (g: Game | string) => void; returnStudy:string|null;market:(id:string)=>void;seenOutcome?:ResearchOutcome;markSeen:(o:ResearchOutcome)=>void;outcomes:ResearchOutcome[]; indication: string; setIndication: (v: string) => void;onRoom:(id:string)=>void }) {
   const [origin]=useState(trip);
   const [fromMarket]=useState(returnStudy);
   const resumed=game.pipeline.find(p=>p.id===(fromMarket??origin?.programId));
@@ -3030,7 +3058,7 @@ function Research({ game, apply, market,returnStudy,seenOutcome,markSeen,outcome
           researchDrawer==="labs"?<ResearchCapacity compact={false} selected={labId} select={setLabId} game={game} apply={apply} onRoom={onRoom} onProject={openProject}/>:
           researchDrawer==="outcomes"?<ResearchOutcomeDeck outcomes={outcomes} onProject={openProject} archive={()=>navigate("archive")}/>:
           researchDrawer==="archive"?<ResearchArchive market={market} game={game} apply={apply} programs={map.archived.map(row=>row.program)} onProject={openProject} filter={archiveFilter} setFilter={setArchiveFilter}/>:
-          selected?<StudyPage onRoom={onRoom} openTech={id=>visitTech(id,selected.program)} game={game} program={selected.program} apply={decide(selected.program)}/>:
+          selected?<StudyPage postpone={postpone} onRoom={onRoom} openTech={id=>visitTech(id,selected.program)} game={game} program={selected.program} apply={decide(selected.program)}/>:
           archivedSelected?<ArchivedResearchProgram market={market} game={game} program={archivedSelected.program} outcome={outcomes.find(o=>o.id===archivedSelected.program.id)} apply={apply}/>:
           <p>Il programma non è più disponibile.</p>}
         </aside>}
@@ -3053,7 +3081,7 @@ function Research({ game, apply, market,returnStudy,seenOutcome,markSeen,outcome
           {stageFilter!==null&&<p className="text-sm text-mist" aria-live="polite">Fase selezionata: {STAGE_LABEL[stageFilter]}</p>}
         </div></details>
         <div className="aurelia-roster-filter" role="group" aria-label="Filtra progetti">{([{id:"all",label:"Tutti"},{id:"action",label:"Da verificare"},{id:"working",label:"In corso"}] as const).map(f=><button type="button" key={f.id} aria-pressed={pipelineFilter===f.id} onClick={()=>{setPipelineFilter(f.id);setStageFilter(null);}}>{f.label}</button>)}</div>
-        {visible.length?visible.map(row=><div key={row.program.id} className="aurelia-research-entry" data-testid={"research-status-"+row.program.id} data-status={row.status}><div className="aurelia-research-status"><strong>{statusLabel[row.status]}</strong><span>{row.reason}</span>{row.roomName&&<small>Laboratorio assegnato: {row.roomName}{row.scientistName?" · "+row.scientistName:""}</small>}</div><StudyPage onRoom={onRoom} openTech={id=>visitTech(id,row.program)} game={game} program={row.program} apply={decide(row.program)}/></div>):<p className="rounded-2xl border border-dashed border-line px-3 py-4 text-sm text-mist">{stageFilter==="launched"?"I programmi commercializzati sono riportati nell’archivio qui sotto.":stageFilter!==null||open.length?"Nessun progetto attivo corrisponde al filtro.":"Non hai ancora progetti di sviluppo. Avviane uno quando il laboratorio è operativo."}</p>}
+        {visible.length?visible.map(row=><div key={row.program.id} className="aurelia-research-entry" data-testid={"research-status-"+row.program.id} data-status={row.status}><div className="aurelia-research-status"><strong>{row.program.deferred?"Decisione rinviata":statusLabel[row.status]}</strong><span>{row.reason}</span>{row.roomName&&<small>Laboratorio assegnato: {row.roomName}{row.scientistName?" · "+row.scientistName:""}</small>}</div><StudyPage postpone={postpone} onRoom={onRoom} openTech={id=>visitTech(id,row.program)} game={game} program={row.program} apply={decide(row.program)}/></div>):<p className="rounded-2xl border border-dashed border-line px-3 py-4 text-sm text-mist">{stageFilter==="launched"?"I programmi commercializzati sono riportati nell’archivio qui sotto.":stageFilter!==null||open.length?"Nessun progetto attivo corrisponde al filtro.":"Non hai ancora progetti di sviluppo. Avviane uno quando il laboratorio è operativo."}</p>}
       </section>
 
       {!!closed.length&&<ResearchArchive market={market} game={game} apply={apply} programs={closed}/>}
@@ -3063,10 +3091,13 @@ function Research({ game, apply, market,returnStudy,seenOutcome,markSeen,outcome
   );
 }
 
-function StudyPage({ game, program, apply,openTech,onRoom }: { openTech:(id:TechId)=>void;onRoom:(id:string)=>void; game: Game; program: Program; apply: (g: Game | string) => void }) {
+function StudyPage({ game, program, apply,postpone,openTech,onRoom }: { postpone:(id:string)=>void;openTech:(id:TechId)=>void;onRoom:(id:string)=>void; game: Game; program: Program; apply: (g: Game | string) => void }) {
   const dossier=researchDossier(game,program);
   const {pace,gate,canPush}=dossier;
   const path=researchPath(game,program,dossier),facility=path.facility;
+  const requirement=researchRequirement(game,program);
+  const another=game.pipeline.some(p=>p.id!==program.id&&p.waiting&&!p.deferred);
+  const resume=!another&&game.cash>=0;
   const rival = game.rivals.find((item) => item.id === program.rivalId);
   const book = INDICATION_BOOK.find((item) => item.name === program.indication);
   return (
@@ -3082,11 +3113,21 @@ function StudyPage({ game, program, apply,openTech,onRoom }: { openTech:(id:Tech
       <StudyRoute program={program} dossier={dossier}/>
       <section className="aurelia-dossier-section aurelia-dossier-decisions" data-testid={"research-decisions-"+program.id} aria-label="Decisioni del programma">
         <StudyDecision key={program.id+program.stage} program={program} game={game} dossier={dossier} apply={apply} prepare={path.preparation?facility?.roomName:undefined}/>
-        {gate&&<p className="study-warning">{gate}{path.shortfall>0?" Mancano "+euro(path.shortfall)+".":""}</p>}
+        {gate&&<p className="study-warning">{requirement?.text??gate}{requirement?.missing?" Completa altri contratti per guadagnarli.":""}{path.shortfall>0?" Mancano "+euro(path.shortfall)+".":""}</p>}
+        {program.waiting&&dossier.step&&!program.deferred&&(
+          <div className="study-defer">
+            <button type="button" className={gate?"bg-teal":""} data-testid="rd-defer"
+              disabled={!!game.pendingDecision||!!game.distress?.bankrupt} onClick={()=>postpone(program.id)}>
+              {another?"Rinvia e vai all’altro progetto":resume?"Rinvia e riprendi il campus":"Rinvia e torna al campus"}
+            </button>
+            <small>{another?"Il tempo resta fermo fino alla prossima scelta.":resume?
+              "Il progetto aspetta. Costi e scadenze ripartono.":"Cassa in rosso. Riavvia il tempo quando vuoi."}</small>
+          </div>
+        )}
         {facility&&<div className="study-need" data-testid="study-requirement" data-preparation={path.preparation}>
           <strong>{path.preparation?"Prepara il reparto":"Reparto richiesto"}</strong>
           <p>{facility.roomName}{facility.items.length?" · "+facility.items.join(" e "):""}</p>
-          {facility.tech?<ResearchUnlock id={facility.tech} game={game} open={openTech} label="Vedi nell’albero"/>:
+          {facility.tech?<ResearchUnlock explained={!!requirement?.missing} id={facility.tech} game={game} open={openTech} label="Vedi nell’albero"/>:
            facility.roomId?<button type="button" className="journey-action" onClick={()=>onRoom(facility.roomId!)}>Apri reparto ›</button>:
            <small>Costruisci la stanza nel campus e assegna il personale.</small>}
         </div>}
@@ -3360,9 +3401,9 @@ function TechnologyRoutePanel({game,id,onSelect}:{game:Game;id:TechId;onSelect:(
  return <details className="aurelia-inspector-disclosure aurelia-tech-route" data-testid="tech-route">
   <summary><span><strong>Percorso di ricerca</strong><small>{route.steps.length} {route.steps.length===1?"tecnologia":"tecnologie"} · {euro(route.cash)} · {route.science} conoscenza</small></span><ChevronDown className="h-4 w-4" aria-hidden="true"/></summary>
   <div className="grid gap-2">
-   <div className="aurelia-tech-price" data-testid="tech-route-total"><div><small>Investimento ricerca residuo</small><strong>{euro(route.cash)}</strong><small>{route.cashMissing?euro(route.cashMissing)+" oltre la cassa attuale":"Coperto dalla cassa attuale"}</small></div><div><small>Conoscenza residua</small><strong>{route.science}</strong><small>{route.scienceMissing?Math.ceil(route.scienceMissing)+" punti da ottenere":"Coperta dalla conoscenza attuale"}</small></div></div>
+   <div className="aurelia-tech-price" data-testid="tech-route-total"><div><small>Investimento ricerca residuo</small><strong>{euro(route.cash)}</strong><small>{route.cashMissing?euro(route.cashMissing)+" oltre la cassa attuale":"Coperto dalla cassa attuale"}</small></div><div><small>Conoscenza residua</small><strong>{route.science}</strong><small>{route.scienceMissing?knowledgeGap(route.scienceMissing)+" punti da ottenere":"Coperta dalla conoscenza attuale"}</small></div></div>
    <p className="text-sm text-mist">Il totale include solo le tecnologie mancanti, una volta ciascuna. Esclude costruzioni, attrezzature, personale e costi dei programmi clinici. Le condizioni operative vanno soddisfatte durante il percorso.</p>
-   <ol className="aurelia-tech-route-steps">{route.steps.map((step,i)=><li key={step.id} data-testid={"tech-route-step-"+step.id} data-ready={!step.gate}><span className="aurelia-tech-route-number">{i+1}</span><div><button type="button" className="aurelia-tech-link" onClick={()=>onSelect(step.id)}>{step.name}</button><small>{BRANCH_LABEL[step.branch]} · {euro(step.cash)} · {step.science} conoscenza</small>{step.missing.length>0&&<small>Prima: {step.missing.map(n=>TECH.find(t=>t.id===n)?.name??n).join(" · ")}</small>}{step.milestoneDeferred?<small>Obiettivi operativi da verificare dopo i prerequisiti.</small>:step.milestone?<small className="text-amber">{step.milestone}</small>:<small>Obiettivi operativi soddisfatti.</small>}{step.cashMissing>0&&<small>Liquidità mancante: {euro(step.cashMissing)}</small>}{step.scienceMissing>0&&<small>Conoscenza mancante: {Math.ceil(step.scienceMissing)}</small>}{!step.gate&&<strong className="text-teal">Disponibile ora</strong>}</div></li>)}</ol>
+   <ol className="aurelia-tech-route-steps">{route.steps.map((step,i)=><li key={step.id} data-testid={"tech-route-step-"+step.id} data-ready={!step.gate}><span className="aurelia-tech-route-number">{i+1}</span><div><button type="button" className="aurelia-tech-link" onClick={()=>onSelect(step.id)}>{step.name}</button><small>{BRANCH_LABEL[step.branch]} · {euro(step.cash)} · {step.science} conoscenza</small>{step.missing.length>0&&<small>Prima: {step.missing.map(n=>TECH.find(t=>t.id===n)?.name??n).join(" · ")}</small>}{step.milestoneDeferred?<small>Obiettivi operativi da verificare dopo i prerequisiti.</small>:step.milestone?<small className="text-amber">{step.milestone}</small>:<small>Obiettivi operativi soddisfatti.</small>}{step.cashMissing>0&&<small>Liquidità mancante: {euro(step.cashMissing)}</small>}{step.scienceMissing>0&&<small>Conoscenza mancante: {knowledgeGap(step.scienceMissing)}</small>}{!step.gate&&<strong className="text-teal">Disponibile ora</strong>}</div></li>)}</ol>
   </div>
  </details>;
 }
@@ -3491,6 +3532,7 @@ function TechTree({ game, apply,onRoom,onGlossary,trip,resume }: {trip:StudyTrip
         const deep = row.state==="mastered";
         const gate = row.gate;
         const dossier=technologyDossier(game,tech.id);
+        const warning=!owned&&!gate?researchSpendWarning(game,tech.id):null;
         const stamp = deep ? "Approfondita" : owned ? "Sbloccata" : gate ? "Bloccata" : "Disponibile";
         return (
           <article key={tech.id} tabIndex={-1} data-testid={"tech-"+tech.id} data-tech-state={deep?"mastered":owned?"owned":gate?"blocked":"ready"} className={`aurelia-science-card aurelia-tech-card blueprint px-3 py-3 ${deep ? "deep" : owned ? "in" : ""}`}>
@@ -3505,6 +3547,11 @@ function TechTree({ game, apply,onRoom,onGlossary,trip,resume }: {trip:StudyTrip
             <p className="mt-2 text-sm">{tech.blurb}</p>
             <div className="aurelia-tech-price" data-testid="tech-base-cost"><div><small>Costo ricerca</small><strong>{euro(dossier.cash)}</strong></div><div><small>Conoscenza richiesta</small><strong>{dossier.science}</strong></div></div>
             {!owned && gate ? <p className="atlas-gate">{gate}</p> : null}
+            {warning&&<div className="atlas-gate" data-testid="research-spend-warning">
+              <p>{warning.text}</p>
+              <button type="button" className="atlas-locate min-h-11" data-testid="research-spend-alternative"
+                onClick={()=>follow(warning.id)}>Vedi {warning.name} ›</button>
+            </div>}
             {!owned && !gate ? (
               <button
                 type="button"
@@ -3513,7 +3560,7 @@ function TechTree({ game, apply,onRoom,onGlossary,trip,resume }: {trip:StudyTrip
                   applyTech(tech.id,buyTech(game, tech.id));
                 }}
               >
-                Sblocca · {euro(tech.cash)}{tech.sci>0?` · ${tech.sci} conoscenza`:""}
+                {warning?"Sblocca comunque":"Sblocca"} · {euro(tech.cash)}{tech.sci>0?` · ${tech.sci} conoscenza`:""}
               </button>
             ) : null}
             {view==="catalogue"&&<button type="button" className="atlas-locate" onClick={()=>locate(tech.id)}><LocateFixed size={18}/>Mostra nell’albero</button>}
