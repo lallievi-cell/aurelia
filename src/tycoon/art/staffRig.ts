@@ -7,7 +7,8 @@ import { sampleWorkMotion,type WorkMotion } from "./staffWorkMotion.ts";
 import { defaultStaffAttire,type StaffAttire } from "./staffAttire.ts";
 import { seatedLegs,seatedActivity,type SeatKind } from "./staffSeat.ts";
 import { expressionSample,type Expression,type Personality,type StaffReaction } from "./staffPersonality.ts";
-import { blendAngle,poseBlendWeight,DEFAULT_MOTION_STYLE,staffLegSample,type StaffMotionStyle } from "./staffLocomotion.ts";
+import { blendAngle,poseBlendWeight,DEFAULT_MOTION_STYLE,staffHalfStride,staffLegSample,type StaffMotionStyle } from "./staffLocomotion.ts";
+import { travelDuty,travelLeg } from "./staffTravel.ts";
 import type { Role } from "../model";
 import { staffIdentity } from "./staffIdentity.ts";
 import { staffTailoredGeometry } from "./staffShape.ts";
@@ -20,7 +21,8 @@ export type StaffRigPose="walking"|"blocked"|"idle"|"waiting"|"ready"|"working"|
 type Limb={pivot:THREE.Group;joint:THREE.Group;end:THREE.Group};
 type Notes={book:THREE.Group;pencil:THREE.Group};
 type Face={eyes:THREE.Mesh[];brows:THREE.Mesh[];mouth:THREE.Mesh[]};
-export type StaffRig={notes?:Notes;root:THREE.Group;body:THREE.Group;head:THREE.Group;arms:[Limb,Limb];legs:[Limb,Limb];marker:THREE.Mesh;role:Role;seed:number;face:Face;motionStyle:StaffMotionStyle};
+type Travel={phase:number;gait:number;reach:number;duty:number};
+export type StaffRig={notes?:Notes;root:THREE.Group;body:THREE.Group;head:THREE.Group;arms:[Limb,Limb];legs:[Limb,Limb];marker:THREE.Mesh;role:Role;seed:number;face:Face;motionStyle:StaffMotionStyle;travel?:Travel};
 const palette:Record<Role,{coat:string;trousers:string;gloves:string;cover:string;accent:string}>={
  operator:{coat:"#CBE0E6",trousers:"#88AAB8",gloves:"#246B96",cover:"#ECEFED",accent:"#2892BD"},
  scientist:{coat:"#F5F2E8",trousers:"#3E5B66",gloves:"#3CA388",cover:"#3A2D29",accent:"#32A88A"},
@@ -416,18 +418,72 @@ export function applyStaffExpression(rig:StaffRig,expression:Expression,time:num
  rig.root.userData.expression=expression;
 }
 
-export type StaffPoseSnapshot={rig:StaffRig;head:[number,number,number];arms:number[][];legs:number[][];seated:boolean;walking:boolean};
+export type StaffPoseSnapshot={rig:StaffRig;head:[number,number,number];arms:number[][];legs:number[][];seated:boolean;walking:boolean;x?:number;z?:number;height:number};
 function explicitPose(rig:StaffRig){
  const data=rig.root.userData;
  return (data.seatBlend??0)>0||!!data.workContact||!!data.gestureCue;
 }
 export function captureStaffPose(rig:StaffRig):StaffPoseSnapshot{
- return {rig,head:[rig.head.rotation.x,rig.head.rotation.y,rig.head.rotation.z],arms:rig.arms.map(a=>[a.pivot.rotation.x,a.pivot.rotation.z,a.joint.rotation.x,a.pivot.position.z]),legs:rig.legs.map(l=>[l.pivot.rotation.x,l.joint.rotation.x]),seated:explicitPose(rig),walking:rig.root.userData.pose==="walking"};
+ const origin=rig.root.parent?.position;
+ return {rig,x:origin?.x,z:origin?.z,height:rig.body.position.y,
+  head:[rig.head.rotation.x,rig.head.rotation.y,rig.head.rotation.z],
+  arms:rig.arms.map(a=>[a.pivot.rotation.x,a.pivot.rotation.z,a.joint.rotation.x,a.pivot.position.z]),
+  legs:rig.legs.map(l=>[l.pivot.rotation.x,l.joint.rotation.x,l.end.rotation.x]),
+  seated:explicitPose(rig),walking:rig.root.userData.pose==="walking"};
+}
+
+// Only attached campus rigs have a world-space displacement and a frame clock.
+// The batch shares the skin's contact curve while solving its own leg lengths.
+function poseTravel(rig:StaffRig,from:StaffPoseSnapshot,dt:number,reduced:boolean){
+ const group=rig.root.parent;
+ if(!group||!rig.root.visible||from.x===undefined||from.z===undefined||(!dt&&!reduced))return;
+ const dx=group.position.x-from.x,dz=group.position.z-from.z;
+ const speed=dt>0&&!reduced?Math.hypot(dx,dz)/dt:0;
+ const style=rig.motionStyle;
+ // Match the skin's 2× cadence ceiling even at 4×. The batch sees physical
+ // displacement, not the playback multiplier (one corridor at 1× is 5.76/s).
+ const target=Math.min(1,speed/.9),rate=THREE.MathUtils.clamp(speed/5.76,1,2);
+ const frequency=Math.min(speed/(4*staffHalfStride(style,target)),2.15*style.cadence*rate,.23/Math.max(.001,dt));
+ const length=frequency>0?Math.min(.17,speed/(4*frequency)):.04;
+ const state=rig.travel??={phase:0,gait:0,reach:0,duty:.5};
+ if(!from.walking||reduced){
+  state.phase=reduced?0:rig.seed<.5?.25:.75;
+  state.gait=0;state.reach=.04;state.duty=.5;
+ }
+ const phase=state.phase=(state.phase+frequency*dt)%1;
+ const gait=state.gait=THREE.MathUtils.damp(state.gait,target,24,dt);
+ const reach=state.reach=THREE.MathUtils.damp(state.reach,length,24,dt);
+ const duty=state.duty=THREE.MathUtils.damp(state.duty,travelDuty(speed,frequency,length),24,dt);
+ const start=(.5-duty)/2;
+ const support=(phase+1-start)%.5;
+ const flight=duty<.49?Math.max(0,(support-duty)/(.5-duty)):0;
+ const turn=Math.atan2(dx,dz)-group.rotation.y;
+ const lead=THREE.MathUtils.clamp(Math.atan2(Math.sin(turn),Math.cos(turn)),-.42,.42)*gait;
+ const swing=Math.cos(phase*2*Math.PI)*gait;
+ rig.head.rotation.set(.04*gait,lead+swing*style.head,-.12*lead);
+ rig.body.position.y=-.01-.035*gait+.04*gait*Math.sin(Math.PI*flight)**2;
+ for(let i=0;i<2;i++){
+  const leg=rig.legs[i]!,arm=rig.arms[i]!;
+  const step=travelLeg((phase+1+i*.5-start)%1,duty,reach);
+  const down=.39+rig.body.position.y-step.lift*gait*style.knee;
+  const knee=Math.acos(THREE.MathUtils.clamp((step.z**2+down**2-.19**2-.20**2)/(2*.19*.20),-1,1));
+  const hip=Math.atan2(-step.z,down)-Math.atan2(.20*Math.sin(knee),.19+.20*Math.cos(knee));
+  leg.pivot.rotation.x=hip;leg.joint.rotation.x=knee;leg.end.rotation.x=step.pitch*gait-hip-knee;
+  // Counter-swing only a free arm. Keep a toolbox, briefcase or tablet steady.
+  const loaded=i===0?rig.root.userData.repairKit:rig.role!=="operator"&&rig.root.userData.attire!=="gmp";
+  if(loaded&&i===1&&rig.role!=="commercial")continue;
+  const stride=i===0?swing:-swing;
+  arm.pivot.rotation.x=loaded?-.05:stride*.45*style.arm;
+  arm.joint.rotation.x=loaded?-.10:-.17-.15*gait+.1*stride;
+ }
 }
 /** Blend actual joint angles, not positions, with grounded soles.
  * Seating, gestures and equipment grips already blend at their own targets. */
 export function blendStaffPose(rig:StaffRig,from:StaffPoseSnapshot,dt:number,reduced=false){
- if(from.rig!==rig||from.seated||explicitPose(rig)||reduced)return;
+ if(from.rig!==rig||explicitPose(rig))return;
+ const walking=rig.root.userData.pose==="walking";
+ if(walking)poseTravel(rig,from,dt,reduced);
+ if(from.seated||reduced)return;
  const w=poseBlendWeight(dt);
  rig.head.rotation.set(blendAngle(from.head[0],rig.head.rotation.x,w),blendAngle(from.head[1],rig.head.rotation.y,w),blendAngle(from.head[2],rig.head.rotation.z,w));
  let lowest=Infinity;
@@ -438,10 +494,17 @@ export function blendStaffPose(rig:StaffRig,from:StaffPoseSnapshot,dt:number,red
   arm.pivot.rotation.z=blendAngle(a[1]!,arm.pivot.rotation.z,w);
   arm.joint.rotation.x=blendAngle(a[2]!,arm.joint.rotation.x,w);
   // Avoid phase lag on the planted leg during sustained walking. Blend only transitions.
-  const legWeight=from.walking&&rig.root.userData.pose==="walking"?1:w;
+  const legWeight=from.walking&&walking&&dt>0?1:w;
   const hip=blendAngle(l[0]!,leg.pivot.rotation.x,legWeight),knee=blendAngle(l[1]!,leg.joint.rotation.x,legWeight);
-  leg.pivot.rotation.x=hip;leg.joint.rotation.x=knee;leg.end.rotation.x=-hip-knee;
-  lowest=Math.min(lowest,.46-.19*Math.cos(hip)-.20*Math.cos(hip+knee)-.07);
+  const ankle=THREE.MathUtils.lerp(l[2]!,leg.end.rotation.x,legWeight),pitch=hip+knee+ankle;
+  leg.pivot.rotation.x=hip;leg.joint.rotation.x=knee;leg.end.rotation.x=ankle;
+  // Lowest corner of the .194-deep shoe sole, centered .035 ahead of the ankle.
+  const drop=Math.abs(pitch)<1e-6?.07:.07*Math.cos(pitch)+(pitch>0?.132:-.062)*Math.sin(pitch);
+  lowest=Math.min(lowest,.46-.19*Math.cos(hip)-.20*Math.cos(hip+knee)-drop);
  }
- rig.body.position.y=-lowest;
+ // Idle is a small roll around the body origin. Allow for the outside edge
+ // of the shoe (.078 from the centre plus half the sole width).
+ const floor=-lowest+.143*Math.abs(rig.body.rotation.z);
+ if(!walking&&!from.walking)rig.body.position.y=floor;
+ else rig.body.position.y=Math.max(floor,from.walking&&walking&&dt>0?rig.body.position.y:THREE.MathUtils.lerp(from.height,rig.body.position.y,w));
 }

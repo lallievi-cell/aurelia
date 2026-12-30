@@ -7,6 +7,7 @@ import { passingPerformance } from "./staffPassing.ts";
 import { workContactPerformance } from "./staffWorkContact.ts";
 import { SeatItems,seatPerformance,needsFreeHands } from "./seatPerformance.ts";
 import { staffFace } from "./staffFace.ts";
+import { strideState, stridePerformance, updateStride } from "./staffStride.ts";
 import { walkPerformance } from "./staffPerformance.ts";
 import { staffWalkStyle, type WalkStyle } from "./staffIdentity.ts";
 import { assembleStaffSkin, staffMotion } from "./staffSkin.ts";
@@ -61,6 +62,8 @@ type Instance = {
   walkStyle: WalkStyle;
   stepLength: number;
   walkPhase: number;
+  stride: ReturnType<typeof strideState>;
+  travel?: ReturnType<typeof stridePerformance>;
   carry: "L" | "R" | null;
   occupiedHand: "L" | "R" | null;
   gesture?: ReturnType<typeof gesturePerformance>;
@@ -342,6 +345,7 @@ export class StaffGlbLayer {
       walkStyle: staffWalkStyle(person),
       stepLength: WALK_CYCLE * props.bodyScaleZ,
       walkPhase: agent.rig.seed % 1,
+      stride: previous?.stride ?? strideState(),
       carry: vis.Prop_Briefcase ? "L" : vis.Prop_RepairKit ? "R" : null,
       // The light clipboard keeps the normal stride but still occupies a palm.
       occupiedHand: vis.Prop_Briefcase || vis.Prop_Clipboard ? "L" : vis.Prop_RepairKit ? "R" : null,
@@ -428,9 +432,9 @@ export class StaffGlbLayer {
         inst.visitor=visitor;
         inst.marker.visible=!visitor;
       }
-      const distance = inst.currentClip === null ? 0 : Math.hypot(
-        agent.group.position.x - inst.root.position.x, agent.group.position.z - inst.root.position.z,
-      );
+      const dx = inst.currentClip ? agent.group.position.x - inst.root.position.x : 0;
+      const dz = inst.currentClip ? agent.group.position.z - inst.root.position.z : 0;
+      const distance = Math.hypot(dx, dz);
       inst.root.position.copy(agent.group.position);
       inst.root.rotation.copy(agent.group.rotation);
 
@@ -457,6 +461,7 @@ export class StaffGlbLayer {
       inst.work?.reset();
       inst.gesture?.reset();
       inst.seat?.reset();
+      inst.travel?.reset();
       const next = this.actionFor(inst, choice.clip);
       if (!next) continue;
       const changed = inst.currentClip !== choice.clip;
@@ -469,18 +474,23 @@ export class StaffGlbLayer {
         }
       }
 
+      let advance = 0;
       if (choice.clip === "Walk") {
         // Use exact distance for local steps. A compressed week moves a
         // commuter 24 tiles in 10 seconds (12 cycles/s even at 1x). Limit
         // those long transfers to a readable cadence without retiming routes.
         const cadence = THREE.MathUtils.clamp(agent.rig.motionStyle?.cadence ?? 1, .82, 1.12);
         const limit = Math.min(.23, dt * 2.15 * cadence * Math.min(2, Math.max(0, playbackRate)));
-        inst.walkPhase = (inst.walkPhase + Math.min(distance / inst.stepLength, limit)) % 1;
+        advance = Math.min(distance / inst.stepLength, limit);
+        inst.walkPhase = (inst.walkPhase + advance) % 1;
         next.time = (reduced ? .25 : inst.walkPhase) * next.getClip().duration;
         next.setEffectiveTimeScale(0);
       } else {
         next.setEffectiveTimeScale(choice.speed * Math.max(0, playbackRate));
       }
+
+      updateStride(inst.stride, dt, dx, dz, agent.group.rotation.y, advance, inst.stepLength,
+        choice.clip === "Walk", reduced || (changed && !dt));
 
       // Fade from the *current* weights so an interrupted turn or short
       // stop never exposes a frame of the rest pose. Preserve weights on
@@ -499,6 +509,9 @@ export class StaffGlbLayer {
       }
       next.setEffectiveWeight(Math.max(0, 1 - outgoing));
       inst.currentClip = choice.clip;
+      const walk = inst.actions.get("Walk");
+      const walkWeight = !reduced && walk?.isScheduled() ? walk.weight : 0;
+      if (!walkWeight) inst.stride.drive = 0;
       if (!visible) {
         // All clips loop, with explicit blend weights and playback speeds.
         // Advance the same clocks without interpolating any bone tracks.
@@ -512,6 +525,10 @@ export class StaffGlbLayer {
         this.posed++;
         this.posedTriangles += inst.triangles;
         inst.mixer.update(dt);
+        if (walkWeight) {
+          inst.travel ??= stridePerformance(inst.skeleton);
+          inst.travel.pose(inst.stride, inst.walkPhase, walkWeight);
+        }
         inst.poseHands(curl + next.weight * FINGER_CURL[choice.clip]);
 
         if(!data.workContact&&needsFreeHands(data)&&!(data.cafeGesture&&data.counterKind==="banco-rapido")){
@@ -525,8 +542,7 @@ export class StaffGlbLayer {
         if (inst.tails) {
           // The loose panel under each pocket lags its supporting thigh.
           // Use the walk blend, including a stop midway through a step.
-          const walk = inst.actions.get("Walk");
-          const weight = !reduced && walk?.isScheduled() ? walk.weight : 0;
+          const weight = walkWeight;
           const lag = weight * Math.cos(inst.walkPhase * Math.PI*2 - .72);
           inst.tails[0].rotation.set(-.19*lag, -.05*lag, .09*weight);
           inst.tails[1].rotation.set(.19*lag, -.05*lag, -.09*weight);
@@ -540,6 +556,7 @@ export class StaffGlbLayer {
         const turn = Math.sin(inst.blinkTime * 1.65 + agent.rig.seed * 5);
         let x=reading ? .003 : looking ? .004*Math.tanh(3*turn) : 0;
         let y=reading ? -.004 : choice.clip==="Work" ? -.0025 : 0;
+        if (choice.clip === "Walk") x = .006 * inst.stride.look;
         if(cue?.activity==="seek")x=cue.side*.005*glance(cue.phase+.24)*cue.strength;
         if(cue?.activity==="point")x=cue.side*.004*cue.strength;
         if(cue?.activity==="wrist")y=-.005*cue.strength*checkCuff(cue.phase);
@@ -578,7 +595,7 @@ export class StaffGlbLayer {
         }
         const speech = !reduced && mood === "Talk"
           ? data.socialSpeech ?? Math.abs(Math.sin(next.time * 12)) : 0;
-        inst.face.pose(reduced ? "Idle" : mood, next.time, speech, dt);
+        inst.face.pose(reduced ? "Idle" : mood, next.time, speech, dt, inst.stride.look * walkWeight);
       }
       if (inst.eyesBone) {
         if (reduced) {

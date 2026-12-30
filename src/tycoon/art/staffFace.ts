@@ -55,7 +55,7 @@ export function staffFace(skeleton: Skeleton, shape: Shape, masked: boolean) {
     bone.scale.y = lips.bone.scale.y;
   }
 
-  function pose(clip: StaffGlbClipName, time: number, speech: number, dt: number) {
+  function pose(clip: StaffGlbClipName, time: number, speech: number, dt: number, look = 0) {
     const k = dt ? 1 - Math.exp(-dt * 16) : 1;
     const listen = clip === "Listen", talk = clip === "Talk";
     const happy = clip === "Celebrate", wave = clip === "Wave";
@@ -63,7 +63,8 @@ export function staffFace(skeleton: Skeleton, shape: Shape, masked: boolean) {
     const emphasis = talk ? Math.sin(time * 6) : listen ? Math.cos(time * 4) : 0;
     const lift = happy ? .007 : wave ? .006 : tired ? -.003 : focus ? -.005 : talk ? .003 : 0;
     const angle = tired ? -.24 : focus ? .16 : happy ? -.10 : -.025;
-    const accent = listen ? .007 + .002 * emphasis : talk ? .005 * emphasis : .0015;
+    const accent = listen ? .007 + .002 * emphasis : talk ? .005 * emphasis :
+      clip === "Walk" ? .0015 + look * .005 : .0015;
     // Give each arch its own resting slope. Tired and focused expressions
     // take over both brows so the same task remains readable on every face.
     const arch = tired || focus ? 0 : cut.arch;
