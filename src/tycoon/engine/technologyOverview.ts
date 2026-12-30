@@ -47,14 +47,17 @@ export function technologyLayout(graph=technologyGraph()){
 }
 
 /** Keep the seven areas in catalogue order for navigation, but flow them in
- * two stacks, or four on short landscape screens. Column numbers are local to the area. Graph depth,
+ * two stacks, three on wide screens, four on the widest maps. Column numbers are local to the area. Graph depth,
  * research order and IDs never depend on the layout. */
-export function technologyAtlasLayout(graph=technologyGraph(),compact=false,shortLandscape=false){
+export function technologyAtlasLayout(graph=technologyGraph(),compact=false,landscape:boolean|"wide"=false){
  const width=compact?136:216, height=compact?132:94;
  const gap=compact?26:44, pitch=width+gap, step=height+18, header=50;
- // Adjacent areas share many prerequisites. Keep the two stacks stable even
+ // Adjacent areas share many prerequisites. Keep the stacks stable even
  // when a technology is acquired or a filter changes.
- const stacks:TechnologyArea[][]=shortLandscape?[
+ const stacks:TechnologyArea[][]=landscape==="wide"?[
+  ["Qualità","Produzione"],["Logistica","Infrastrutture","Commerciale"],
+  ["Ricerca e sviluppo","Personale"],
+ ]:landscape?[
   ["Qualità","Produzione"],["Logistica","Infrastrutture"],
   ["Personale","Commerciale"],["Ricerca e sviluppo"],
  ]:[

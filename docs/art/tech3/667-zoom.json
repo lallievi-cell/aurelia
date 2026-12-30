@@ -1,0 +1,204 @@
+{
+  "width": 667,
+  "height": 375,
+  "light": true,
+  "metrics": {
+    "route": {
+      "level": "route",
+      "zoom": 1,
+      "viewport": [
+        517,
+        138.359375
+      ],
+      "selected": "tech-node-scaleup",
+      "reachable": true,
+      "goals": [
+        "tech-node-scaleup"
+      ],
+      "names": 51,
+      "portraits": 51,
+      "prices": 0,
+      "facts": false,
+      "clipped": [],
+      "overflow": []
+    },
+    "route75": {
+      "level": "route",
+      "zoom": 0.75,
+      "viewport": [
+        517,
+        138.359375
+      ],
+      "selected": "tech-node-scaleup",
+      "reachable": true,
+      "goals": [
+        "tech-node-scaleup"
+      ],
+      "names": 51,
+      "portraits": 51,
+      "prices": 0,
+      "facts": false,
+      "clipped": [],
+      "overflow": []
+    },
+    "overview": {
+      "level": "overview",
+      "zoom": 0.13408851422550053,
+      "viewport": [
+        517,
+        138.359375
+      ],
+      "selected": "tech-node-scaleup",
+      "reachable": true,
+      "goals": [
+        "tech-node-scaleup"
+      ],
+      "names": 51,
+      "portraits": 51,
+      "prices": 0,
+      "facts": false,
+      "clipped": [],
+      "overflow": [],
+      "progress": [
+        [
+          "Produzione",
+          "0",
+          "7",
+          true
+        ],
+        [
+          "Qualità",
+          "0",
+          "6",
+          true
+        ],
+        [
+          "Ricerca e sviluppo",
+          "0",
+          "12",
+          true
+        ],
+        [
+          "Logistica",
+          "1",
+          "5",
+          true
+        ],
+        [
+          "Personale",
+          "0",
+          "9",
+          true
+        ],
+        [
+          "Infrastrutture",
+          "1",
+          "7",
+          true
+        ],
+        [
+          "Commerciale",
+          "0",
+          "5",
+          true
+        ]
+      ]
+    },
+    "detail": {
+      "level": "detail",
+      "zoom": 1.25,
+      "viewport": [
+        517,
+        138.359375
+      ],
+      "selected": "tech-node-scaleup",
+      "reachable": true,
+      "goals": [
+        "tech-node-scaleup"
+      ],
+      "names": 51,
+      "portraits": 51,
+      "prices": 49,
+      "facts": true,
+      "clipped": [],
+      "overflow": []
+    },
+    "detail175": {
+      "level": "detail",
+      "zoom": 1.75,
+      "viewport": [
+        517,
+        138.359375
+      ],
+      "selected": "tech-node-scaleup",
+      "reachable": true,
+      "goals": [
+        "tech-node-scaleup"
+      ],
+      "names": 51,
+      "portraits": 51,
+      "prices": 49,
+      "facts": true,
+      "clipped": [],
+      "overflow": []
+    },
+    "route100": {
+      "level": "route",
+      "zoom": 1,
+      "viewport": [
+        517,
+        138.359375
+      ],
+      "selected": "tech-node-scaleup",
+      "reachable": true,
+      "goals": [
+        "tech-node-scaleup"
+      ],
+      "names": 51,
+      "portraits": 51,
+      "prices": 0,
+      "facts": false,
+      "clipped": [],
+      "overflow": []
+    },
+    "goal": {
+      "level": "overview",
+      "zoom": 0.13408851422550053,
+      "viewport": [
+        517,
+        146.453125
+      ],
+      "selected": "tech-node-gmp",
+      "reachable": true,
+      "goals": [
+        "tech-node-scaleup"
+      ],
+      "names": 51,
+      "portraits": 51,
+      "prices": 0,
+      "facts": false,
+      "clipped": [],
+      "overflow": []
+    },
+    "return": {
+      "level": "route",
+      "zoom": 1,
+      "viewport": [
+        517,
+        138.359375
+      ],
+      "selected": "tech-node-scaleup",
+      "reachable": true,
+      "goals": [
+        "tech-node-scaleup"
+      ],
+      "names": 51,
+      "portraits": 51,
+      "prices": 0,
+      "facts": false,
+      "clipped": [],
+      "overflow": []
+    }
+  },
+  "errors": []
+}

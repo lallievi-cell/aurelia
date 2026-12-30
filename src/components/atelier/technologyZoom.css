@@ -1,0 +1,168 @@
+/* TECH.3. All three views share one board. Switch the content inside
+   its cards without changing their bounds or the camera transform. */
+.campus-hud.aurelia-shell .aurelia-technology-workbench .aurelia-atlas-map {
+  & .aurelia-atlas-lane > span {
+    display:inline-flex; align-items:center; gap:11px; max-width:100%;
+  }
+  & .atlas-lane-progress {
+    display:inline-flex; align-items:center; gap:.45em; flex:none;
+    color:#154365; font:1000 13px/1 var(--game-type); font-variant-numeric:tabular-nums;
+  }
+  & .atlas-lane-progress > i {
+    width:3.1em; height:.66em; border-radius:1em; background:#b9d1df;
+    box-shadow:inset 0 .11em .13em #17405d33,0 .08em white; overflow:hidden;
+  }
+  & .atlas-lane-progress > i > i {
+    display:block; height:100%; border-radius:inherit;
+    background:linear-gradient(#23caaa,#008a73); box-shadow:inset 0 -.13em #09685a61;
+  }
+  & .atlas-target {
+    position:absolute; top:3px; right:3px;
+    display:grid; place-items:center; width:24px; height:24px;
+    background:#803685; color:#fff; border:2px solid white; border-radius:50%;
+    box-shadow:0 2px 3px #340d3c59; pointer-events:none;
+  }
+  & .atlas-target svg { width:63%; height:63%; stroke-width:2.4 }
+  & .aurelia-tech-map-node[data-goal=true] { border-color:#963b93; opacity:1 }
+  & .aurelia-tech-map-node .aurelia-atlas-node-copy {
+    & .atlas-node-price { display:none }
+    & .atlas-state {
+      display:inline-flex; align-items:center; gap:3px; white-space:nowrap; font-size:12px;
+    }
+    & .atlas-state svg, & .atlas-node-price svg { flex:none; stroke-width:2.8 }
+  }
+  & .aurelia-tech-map-node[data-state=ready] .atlas-state svg { fill:#ffcf20 }
+  & .aurelia-tech-map-node[data-state=owned] .atlas-state svg { stroke-width:3.5 }
+  & .aurelia-tech-map-edges>path[data-dim=true] { opacity:.15 }
+  & .aurelia-tech-map-edges>path[data-dim=true][data-cross=true] { opacity:.09 }
+
+  & .aurelia-tech-map-scroll[data-zoom-level=overview] {
+    & .aurelia-atlas-lane > span {
+      font-size:min(48px,var(--atlas-title-size)); height:42px; margin-top:-5px;
+      padding:0 .4em; gap:.5em; border-radius:1em;
+    }
+    & .aurelia-atlas-lane strong { font-size:inherit; letter-spacing:0; line-height:1 }
+    & .aurelia-atlas-lane strong::before { height:.7em; width:.7em }
+    & .atlas-lane-progress { font-size:1em }
+    & .atlas-lane-progress > i { width:2.25em; height:.54em }
+    & .aurelia-tech-map-node {
+      display:grid; place-items:center; place-content:center; grid-template-columns:1fr;
+      padding:2px; gap:0; border-radius:24px; border-width:4px;
+      box-shadow:inset 0 2px white,0 5px var(--edge);
+      &[aria-pressed=true] { outline-width:6px; outline-offset:1px }
+      & .aurelia-atlas-portrait { width:112px; height:112px; border-radius:21px; border-width:2px }
+      & .aurelia-atlas-node-copy { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+      & .aurelia-atlas-portrait::after { display:none }
+      & .atlas-order { width:40px; height:40px; font-size:24px }
+      & .atlas-target { width:51px; height:51px; top:-5px; right:0; border-width:4px }
+      &[data-goal=true] { box-shadow:0 0 0 8px #f7c5ff,0 7px 12px #78297b77 }
+    }
+    & .aurelia-tech-map-edges>path { stroke-width:6px }
+    & .aurelia-tech-map-edges>path[data-highlight=true] { stroke-width:9px }
+  }
+  &[data-compact=false] .aurelia-tech-map-scroll[data-zoom-level=overview] {
+    & .aurelia-tech-map-node .aurelia-atlas-portrait { width:80px; height:80px; border-radius:16px }
+  }
+  & .aurelia-tech-map-scroll[data-zoom-level=route] {
+    & .aurelia-tech-map-node .aurelia-atlas-node-copy strong {
+      font-size:14px; line-height:1.04; overflow-wrap:anywhere;
+    }
+    & .aurelia-tech-map-edges>path[data-highlight=true] { stroke-width:5px }
+    & .aurelia-tech-map-node[data-related=false] { opacity:.65 }
+  }
+  &[data-compact=true] .aurelia-tech-map-scroll[data-zoom-level=route] .aurelia-tech-map-node {
+    & .aurelia-atlas-portrait { width:61px; height:61px }
+    & .aurelia-atlas-node-copy { width:100% }
+  }
+  & .aurelia-tech-map-scroll[data-zoom-level=detail] {
+    & .aurelia-tech-map-node:is([data-state=ready],[data-state=blocked]) {
+      & .atlas-state { position:absolute; clip-path:inset(50%); height:1px; width:1px; padding:0; overflow:hidden }
+      & .atlas-node-price {
+        display:inline-flex; align-items:center; justify-self:center; gap:3px; white-space:nowrap;
+        padding:3px 5px; font-size:11.5px; color:#164b66; background:#fff;
+      }
+      & .atlas-node-price svg:last-child:not(:first-child) { margin-left:3px; color:#086b8a }
+      &[data-state=ready] .atlas-node-price { color:#673d06; background:#fff8d8 }
+    }
+  }
+  &[data-compact=false] .aurelia-tech-map-scroll[data-zoom-level=detail] .aurelia-tech-map-node .atlas-node-price {
+    justify-self:start;
+  }
+  &[data-compact=false] .aurelia-tech-map-node .aurelia-atlas-node-copy strong { overflow-wrap:anywhere }
+}
+
+/* Reserve the larger note in both views. The height of the camera stays
+   constant while a finger crosses the route/detail threshold. */
+.campus-hud.aurelia-shell .aurelia-technology-workbench .aurelia-atlas-stage {
+  & .atlas-choice-name { display:flex; align-items:center; gap:5px; min-width:0 }
+  & .atlas-choice-name svg { flex:none; color:#ffc7ff }
+  & .atlas-selection-notes { display:grid; min-width:0; text-align:left }
+  & .atlas-path-facts, & .atlas-focus-facts {
+    grid-area:1/1; display:grid; align-content:center; gap:2px; min-width:0;
+    font:850 12px/1.12 var(--game-type); color:#e4f6ff;
+  }
+  & .atlas-path-facts small { display:block; overflow:visible; max-width:none }
+  & .atlas-focus-facts { visibility:hidden }
+  & .atlas-focus-facts > div {
+    display:flex; align-items:center; gap:5px; min-width:0;
+  }
+  & .atlas-focus-facts svg { width:14px; height:14px; flex:none; stroke-width:2.5 }
+  & .atlas-focus-facts > div:last-child { color:#ffe78d }
+  &:has(.aurelia-tech-map-scroll[data-zoom-level=detail]) {
+    & .atlas-path-facts { visibility:hidden }
+    & .atlas-focus-facts { visibility:visible }
+  }
+}
+@media(min-width:850px), (max-height:520px) and (orientation:landscape) {
+  .campus-hud.aurelia-shell .aurelia-technology-workbench .aurelia-atlas-stage {
+    & .aurelia-atlas-selection .atlas-choice { display:flex; align-items:center; gap:10px }
+    & .atlas-selection-notes { flex:2 }
+    & .aurelia-atlas-selection .atlas-choice-name { flex:1 }
+    & .aurelia-atlas-selection .aurelia-route-start { flex:1.25; max-width:300px }
+    & .aurelia-atlas-selection { gap:8px }
+  }
+}
+@media(max-height:520px) and (orientation:landscape) {
+  .campus-hud.aurelia-shell .aurelia-technology-workbench .aurelia-atlas-map .aurelia-tech-map-scroll[data-zoom-level=overview] {
+    & .aurelia-atlas-lane > span { font-size:var(--atlas-title-size); gap:.4em }
+    & .atlas-lane-progress > i { width:1.5em }
+  }
+}
+
+/* Let the switch and counters use the short edge on phones. */
+@media(max-height:520px) and (orientation:landscape) {
+  .campus-hud.aurelia-shell .aurelia-technology-workbench[data-view=atlas] {
+    flex-direction:row;
+    & .aurelia-atlas-command {
+      width:82px; padding:6px 2px; flex-direction:column; justify-content:space-evenly;
+      gap:5px; border-bottom:none; border-right:2px solid #50c4d5; overflow-y:auto;
+    }
+    & .aurelia-atlas-title .campus-badge { display:none }
+    & .aurelia-atlas-command .study-return { width:100%; padding-inline:2px; overflow-wrap:anywhere }
+    & .aurelia-atlas-switch { flex-direction:column }
+    & .aurelia-atlas-switch button { padding-inline:5px }
+    & .aurelia-atlas-tools, & .atlas-compass { gap:3px }
+    & .aurelia-atlas-tools .atlas-ready { padding-inline:5px }
+    & .aurelia-tech-map-branches:has(+ .map-choices-open) { mask-image:linear-gradient(to right,#000 calc(100% - 15px),transparent) }
+    & .aurelia-atlas-selection .atlas-choice .atlas-choice-name { font-size:13px; flex-basis:10px }
+    & .aurelia-atlas-selection .atlas-choice .aurelia-route-start { flex:.95 }
+    & .aurelia-atlas-selection .atlas-choice .atlas-selection-notes { flex:2.2 }
+    & .aurelia-atlas-selection button[data-testid=tech-map-open-detail] { max-width:76px }
+    & .aurelia-atlas-selection .atlas-choice { gap:4px }
+  }
+}
+
+/* Keep both actions in one column beside the node and its three facts.
+   The price and the first step should never compete for the same line. */
+@media(max-width:599px) and (orientation:portrait) {
+  .campus-hud.aurelia-shell .aurelia-technology-workbench .aurelia-atlas-selection:has(.aurelia-route-start) {
+    display:grid; grid-template-columns:minmax(0,1fr) 76px 44px;
+    grid-template-rows:auto auto; gap:5px 6px; padding:5px 7px 8px;
+    & .atlas-choice { display:contents }
+    & .atlas-choice-name { grid-area:1/1; align-self:center }
+    & .atlas-selection-notes { grid-area:2/1; align-self:start }
+    & .aurelia-route-start { grid-area:2/2/3/4; width:100%; min-width:0 }
+    & button[data-testid=tech-map-open-detail] { grid-area:1/2; width:100% }
+    & >button:last-child { grid-area:1/3 }
+  }
+}

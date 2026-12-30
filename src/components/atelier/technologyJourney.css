@@ -225,22 +225,4 @@
  & .aurelia-tech-map-edges>path[data-cross=true]:not([data-highlight=true]){opacity:.33;stroke-width:2px;stroke-dasharray:6 6}
  & .aurelia-tech-map-edges>path[data-highlight=true]{stroke:#d5730a}
  & .aurelia-tech-map-node .aurelia-atlas-node-copy strong{overflow-wrap:normal;hyphens:auto;text-wrap:balance}
- & .aurelia-tech-map-scroll[data-detail=false]{
-   & .aurelia-atlas-lane>span{height:42px;margin-top:-5px;padding:0 12px}
-   & .aurelia-atlas-lane strong{font-size:var(--atlas-title-size);letter-spacing:0;line-height:1}
-   & .aurelia-atlas-lane strong::before{height:.75em;width:.75em}
-   & .aurelia-atlas-lane small{display:none}
-   & .aurelia-tech-map-node{
-     display:grid;place-items:center;place-content:center;grid-template-columns:1fr;padding:2px;gap:0;
-     border-radius:24px;border-width:4px;box-shadow:inset 0 2px white,0 5px var(--edge);
-     &[aria-pressed=true]{outline-width:6px;outline-offset:1px}
-     & .aurelia-atlas-portrait{width:112px;height:112px;border-radius:21px;border-width:2px}
-     & .aurelia-atlas-node-copy{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-     & .aurelia-atlas-portrait::after{display:none}
-     & .atlas-order{width:40px;height:40px;font-size:24px}
-   }
-   & .aurelia-tech-map-edges>path{stroke-width:6px}
-   & .aurelia-tech-map-edges>path[data-highlight=true]{stroke-width:9px}
- }
- &[data-compact=false] .aurelia-tech-map-scroll[data-detail=false] .aurelia-tech-map-node .aurelia-atlas-portrait{width:80px;height:80px;border-radius:16px}
 }

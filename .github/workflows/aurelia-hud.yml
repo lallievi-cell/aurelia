@@ -9,6 +9,8 @@ on:
       - 'src/tycoon/engine/technologyOverview.ts'
       - 'src/tycoon/art/technologyPortraits.ts'
       - 'scripts/tech-atlas.mjs'
+      - 'scripts/tech-zoom.mjs'
+      - 'src/tycoon/engine/technologyAtlasFacts.ts'
       - 'scripts/tech-thumbs.mjs'
       - 'src/components/atelier/**'
       - 'src/components/AureliaCatalog.tsx'
@@ -56,6 +58,7 @@ jobs:
           done
           curl -fsS http://127.0.0.1:8080/aurelia/ >/dev/null
           node scripts/tech-atlas.mjs test-results/aurelia-hud/tech
+          node scripts/tech-zoom.mjs test-results/aurelia-hud/tech-zoom 390
           node scripts/tech-thumbs.mjs
           node scripts/aurelia-hud.test.mjs
       - uses: actions/upload-artifact@v4

@@ -2,7 +2,7 @@
 
 ## Albero tecnologico · priorità prima di G3
 
-[Roadmap TECH completa e prove di accettazione](ROADMAP_TECH.md) · [TECH.1 e TECH.2](implementation/TECH.1-2.md) insieme. Dopo controlli, miniature e disposizione dei rami, seguono TECH.3 zoom a tre livelli, TECH.4 nodi, TECH.5 percorsi e minimappa, TECH.6 schede e sblocchi, TECH.7 effetti e audio, TECH.8 collaudo. Il percorso gestionale UX8 resta separato.
+[Roadmap TECH completa e prove di accettazione](ROADMAP_TECH.md) · [TECH.1 e TECH.2](implementation/TECH.1-2.md) insieme. [TECH.3](implementation/TECH.3.md) distingue panoramica, percorso e dettaglio. Seguono TECH.4 nodi, TECH.5 percorsi e minimappa, TECH.6 schede e sblocchi, TECH.7 effetti e audio, TECH.8 collaudo. Il percorso gestionale UX8 resta separato.
 
 ## UX8 · Decisioni leggibili dall'avvio al campus avanzato
 
