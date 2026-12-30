@@ -60,7 +60,8 @@ import { createShoreLife } from "./art/shoreLife";
 import { createRiviera } from "./art/riviera";
 import { createLandscape, gardenLayout, fieldLayout, landscapeVisibility, perimeterLayout, type Field, type GardenPoint } from "@/tycoon/art/landscape";
 import { parcelLandscapeTint,createLandPlaque,createLandBoundary } from "@/tycoon/art/parcelLandscape";
-import { CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM, CAMERA_MOTION_MS, easeCamera, cameraOffset, lakeCameraDepth, shoreView, fitCameraSpan, anchoredPan, decayPan, frameRoom, frameStaff, roomSafeRect, type CameraRect } from "@/tycoon/art/cameraMath";
+import { CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM, CAMERA_MOTION_MS, easeCamera, cameraOffset, lakeCameraDepth, shoreView, fitCameraSpan, anchoredPan, decayPan, panTravel, frameRoom, composeView, orbitFrame, roomSafeRect, type CameraSubject, type CameraRect } from "@/tycoon/art/cameraMath";
+import { pinchPair, pinchSpan, wheelFactor, releaseVelocity, trackingStep } from "@/tycoon/art/cameraDirection";
 import { SHOE_SPAN } from "./art/shoeContacts";
 import { createCampusLighting, ContactShadows, floorContact, type ContactFootprint } from "@/tycoon/art/campusLighting";
 import { CampusTiles, campusTiles, tileAt } from "./art/campusTiles.ts";
@@ -135,6 +136,7 @@ export const TILE_SIZE = ROOM_TILE_SIZE;
 
 export interface ThreeCampusOptions {
   avenueSession:AvenueSession;
+  onCameraFocusChange?:(target:'staff'|'room'|null)=>void;
   onSelectTile: (cell: { c: number; r: number }) => void;
   onSelectRoom: (roomId: string) => void;
   onSelectSlot?: (roomId:string,index:number)=>void;
@@ -272,7 +274,7 @@ export class ThreeCampus {
   private moveSight?:FloorSight;
   private previewSight?:FloorSight;
   private slotSight?:FloorSight;
-  private cameraMotion:{start:number;fromAngle:number;toAngle:number;fromTarget:THREE.Vector3;toTarget:THREE.Vector3;fromZoom:number;toZoom:number}|null=null;
+  private cameraMotion:{start:number;fromAngle:number;toAngle:number;fromTarget:THREE.Vector3;toTarget:THREE.Vector3;fromZoom:number;toZoom:number;subject?:CameraSubject}|null=null;
   private currentZoom = 26;
   private lineRouteGroup=new THREE.Group();
   private networkGroup=new THREE.Group();
@@ -290,8 +292,13 @@ export class ThreeCampus {
   private pointerDownPos = { x: 0, y: 0 };
   private activePointers = new Map<number, { x: number; y: number }>();
   private lastGroundPos: THREE.Vector3 | null = null;
-  private prevPinchDist = 0;
-  private prevPinchMid: { x: number; y: number } | null = null;
+  private pinch:{span:number;distance:number;anchor:THREE.Vector3}|null=null;
+  private panStarted=false;
+  private trackedPosition:THREE.Vector3|null=null;
+  private draftFramed=false;
+  private panorama:"campus"|"land"|null=null;
+  private viewport={width:0,height:0};
+  private readonly reduceCamera=window.matchMedia("(prefers-reduced-motion: reduce)");
   private panVelocity = { x: 0, z: 0 };
   private lastMoveTime = performance.now();
   private groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -547,31 +554,69 @@ export class ThreeCampus {
     this.camera.top=this.currentZoom/2;this.camera.bottom=-this.camera.top;
     this.camera.updateProjectionMatrix();this.frameDirty=true;
   }
-  private stopCameraMotion(){this.cameraMotion=null;this.panVelocity={x:0,z:0};this.focusedRoomId=null;this.focusedStaffId=null;this.focusRect=null;}
+  private setFocus(room:string|null,staff:string|null){
+    const changed=this.focusedRoomId!==room||this.focusedStaffId!==staff;
+    this.focusedRoomId=room;this.focusedStaffId=staff;
+    this.focusRect=null;this.trackedPosition=null;
+    this.panorama=null;this.draftFramed=false;
+    if(changed)this.options.onCameraFocusChange?.(staff?"staff":room?"room":null);
+  }
+  private stopCameraMotion(){
+    this.cameraMotion=null;this.panVelocity={x:0,z:0};
+    this.setFocus(null,null);
+  }
+  private editingMap(){
+    return !!(this.buildDraft||this.resizeDraft||this.movingRoomId||this.bulldozerMode||
+      this.equipmentMoveDraft||this.decorMoveDraft||this.equipmentPreviewKey);
+  }
+  private frameSubject(angle:number,subject:CameraSubject){
+    const {target,span}=composeView(subject,angle);
+    this.focusRect=subject.rect;
+    this.beginCameraMotion(angle,new THREE.Vector3(target.x,target.y,target.z),span,subject);
+  }
   public setZoom(factor:number,screenX?:number,screenY?:number){
+    if(this.activePointers.size||!Number.isFinite(factor)||factor<=0||factor===1)return;
+    // Centre free zoom on the map. With an editor or inspector, anchor inside the visible part.
+    if(screenX===undefined||screenY===undefined){
+      if(!this.editingMap()&&!this.selectedStaffId&&!this.selectedRoomId){
+        this.stopCameraMotion();
+        this.setZoomSpan(this.currentZoom*factor);
+        return;
+      }
+      const view=this.visibleRoomRect(),box=this.renderer.domElement.getBoundingClientRect();
+      screenX=box.left+box.width*(view.left+view.right)/2;
+      screenY=box.top+box.height*(view.top+view.bottom)/2;
+    }
     this.stopCameraMotion();
-    const before=screenX!==undefined&&screenY!==undefined?this.getGroundIntersection(screenX,screenY):null;
+    const before=this.getGroundIntersection(screenX,screenY);
     this.setZoomSpan(this.currentZoom*factor);
-    if(before&&screenX!==undefined&&screenY!==undefined){
+    if(before){
       const after=this.getGroundIntersection(screenX,screenY);
       if(after){const shift=anchoredPan(before,after);this.camTarget.x+=shift.x;this.camTarget.z+=shift.z;this.clampCameraTarget();this.updateCameraPosition();}
     }
   }
-  private beginCameraMotion(angle:number,target:THREE.Vector3,span:number){
+  private beginCameraMotion(angle:number,target:THREE.Vector3,span:number,subject?:CameraSubject){
     this.panVelocity={x:0,z:0};
     // The last frozen set of screen targets no longer represents this view.
     if(this.equipmentMoveDraft)delete this.renderer.domElement.dataset.equipmentMoveTargets;
-    this.cameraMotion={start:performance.now(),fromAngle:this.cameraAngle,toAngle:angle,fromTarget:this.camTarget.clone(),toTarget:target.clone(),fromZoom:this.currentZoom,toZoom:span};
+    this.cameraMotion={start:performance.now(),fromAngle:this.cameraAngle,toAngle:angle,fromTarget:this.camTarget.clone(),toTarget:target.clone(),fromZoom:this.currentZoom,toZoom:span,subject};
     this.frameDirty=true;
-    if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)this.advanceCameraMotion(performance.now()+CAMERA_MOTION_MS);
+    if(this.reduceCamera.matches)this.advanceCameraMotion(performance.now()+CAMERA_MOTION_MS);
   }
   private advanceCameraMotion(now:number){
     const m=this.cameraMotion;if(!m)return;
     const t=Math.min(1,(now-m.start)/CAMERA_MOTION_MS),u=easeCamera(t);
     this.cameraAngle=THREE.MathUtils.lerp(m.fromAngle,m.toAngle,u);
     const offset=cameraOffset(this.cameraAngle);this.camOffset.set(offset.x,offset.y,offset.z);
-    this.camTarget.copy(m.fromTarget).lerp(m.toTarget,u);this.clampCameraTarget();
-    this.setZoomSpan(THREE.MathUtils.lerp(m.fromZoom,m.toZoom,u));this.updateCameraPosition();
+    if(m.subject&&m.fromAngle!==m.toAngle){
+      const {target,span}=orbitFrame(m.subject,m.fromAngle,this.cameraAngle,m.fromTarget,m.fromZoom,u);
+      this.camTarget.set(target.x,target.y,target.z);
+      this.setZoomSpan(span);
+    }else{
+      this.camTarget.copy(m.fromTarget).lerp(m.toTarget,u);
+      this.setZoomSpan(THREE.MathUtils.lerp(m.fromZoom,m.toZoom,u));
+    }
+    this.clampCameraTarget();this.updateCameraPosition();
     if(t>=1){this.cameraMotion=null;this.cameraAngle=Math.atan2(this.camOffset.x,this.camOffset.z);}
   }
 
@@ -580,7 +625,7 @@ export class ThreeCampus {
     if(this.visible===visible)return;
     this.visible=visible;
     this.stopCameraMotion();
-    this.activePointers.clear();this.isDragging=false;this.equipmentMovePointer=null;this.decorMovePointer=null;this.resizeDrag=null;this.buildDrag=null;
+    this.clearGesture();
     this.renderBudget.resetSamples();this.wasContinuous=false;
     this.lastTime=performance.now();
     this.renderer.domElement.dataset.suspended=String(!visible);
@@ -610,13 +655,17 @@ export class ThreeCampus {
   }
 
   public rotateView(direction:1|-1){
+    if(this.activePointers.size)return;
     const m=this.cameraMotion,angle=(m?.toAngle??this.cameraAngle)-direction*Math.PI/2;
+    if(this.buildDraft||this.resizeDraft){this.frameDraft(angle);return;}
+    if(this.panorama){this.framePanorama(this.panorama,angle);return;}
     if(this.focusedRoomId&&this.frameFocusedRoom(angle))return;
     if(this.focusedStaffId&&this.frameFocusedStaff(angle))return;
     this.beginCameraMotion(angle,m?.toTarget??this.camTarget,m?.toZoom??this.currentZoom);
   }
 
   public setMovingRoom(roomId: string | null) {
+    if(roomId&&roomId!==this.movingRoomId)this.stopCameraMotion();
     this.movingRoomId = roomId;
     if (!roomId) {
       this.clearGroup(this.phantomGroup);
@@ -624,6 +673,7 @@ export class ThreeCampus {
   }
 
   public setBulldozerMode(enabled: boolean) {
+    if(enabled&&!this.bulldozerMode)this.stopCameraMotion();
     this.bulldozerMode = enabled;
     if (!enabled) {
       this.clearGroup(this.phantomGroup);
@@ -637,30 +687,36 @@ export class ThreeCampus {
   }
 
   public resetView(){
-    this.focusedRoomId=null;this.focusedStaffId=null;this.focusRect=null;
-    const game=this.currentGame;if(!game)return;
-    const rooms=game.rooms;
-    if(!rooms.length){this.beginCameraMotion(this.cameraAngle,new THREE.Vector3(),26);return;}
-    const minC=Math.min(...rooms.map(r=>r.c)),maxC=Math.max(...rooms.map(r=>r.c+r.w));
-    const minR=Math.min(...rooms.map(r=>r.r)),maxR=Math.max(...rooms.map(r=>r.r+r.h));
-    const aspect=(this.container.clientWidth||800)/(this.container.clientHeight||600);
-    const span=fitCameraSpan((maxC-minC)*TILE_SIZE+5,(maxR-minR)*TILE_SIZE+5,3,aspect,this.cameraAngle);
-    this.beginCameraMotion(this.cameraAngle,new THREE.Vector3(((minC+maxC)/2-this.cols/2)*TILE_SIZE,.5,((minR+maxR)/2-this.rows/2)*TILE_SIZE),Math.max(20,span));
+    if(this.activePointers.size)return;
+    this.framePanorama("campus",this.cameraAngle);
   }
   public overviewLand(){
-    if(!this.currentGame)return;
-    this.focusedRoomId=null;this.focusedStaffId=null;this.focusRect=null;
+    if(this.activePointers.size)return;
+    this.framePanorama("land",this.cameraAngle);
+  }
+  private framePanorama(mode:"campus"|"land",angle:number){
+    const game=this.currentGame;if(!game)return;
+    this.setFocus(null,null);
+    this.panorama=mode;
     const aspect=(this.container.clientWidth||800)/(this.container.clientHeight||600);
-    // Include the lighthouse and the outer reef on narrow displays.
-    const extra=aspect<1.38?56:40;
-    const span=fitCameraSpan(this.cols*TILE_SIZE+extra,this.rows*TILE_SIZE+extra,5,aspect,this.cameraAngle,1.09,this.maxZoom());
-    this.beginCameraMotion(this.cameraAngle,new THREE.Vector3(0,0,0),span);
+    if(mode==="land"){
+      const extra=aspect<1.38?56:40;
+      const span=fitCameraSpan(this.cols*TILE_SIZE+extra,this.rows*TILE_SIZE+extra,5,aspect,angle,1.09,this.maxZoom());
+      this.beginCameraMotion(angle,new THREE.Vector3(),span);return;
+    }
+    const rooms=game.rooms;
+    if(!rooms.length){this.beginCameraMotion(angle,new THREE.Vector3(),26);return;}
+    const minC=Math.min(...rooms.map(r=>r.c)),maxC=Math.max(...rooms.map(r=>r.c+r.w));
+    const minR=Math.min(...rooms.map(r=>r.r)),maxR=Math.max(...rooms.map(r=>r.r+r.h));
+    const span=fitCameraSpan((maxC-minC)*TILE_SIZE+5,(maxR-minR)*TILE_SIZE+5,3,aspect,angle,1.28,this.maxZoom());
+    this.beginCameraMotion(angle,new THREE.Vector3(((minC+maxC)/2-this.cols/2)*TILE_SIZE,.5,((minR+maxR)/2-this.rows/2)*TILE_SIZE),Math.max(20,span));
   }
   public setMapRoute(route:LineRoute|StaffTrace|null){
     if(!this.lineRoute&&!this.staffTrace&&!route)return;
     const canvas=this.renderer.domElement,wasStaff=!!this.staffTrace;
     const trace=route&&"id" in route?route:null;
     const line=route&&"otherId" in route?route:null;
+    const sameRoute=!!(trace&&trace.id===this.staffTrace?.id||line&&line.otherId===this.lineRoute?.otherId&&line.kind===this.lineRoute.kind);
     const key=route?JSON.stringify([route.kind,trace?.id??line?.otherId,route.cells]):"";
     if(key===(canvas.dataset.lineRoute??canvas.dataset.staffRoute))return;
     this.clearGroup(this.lineRouteGroup);
@@ -672,19 +728,24 @@ export class ThreeCampus {
       else canvas.dataset.lineRoute=key;
     }
     if(this.currentGame)this.updateNetworkSignals(this.currentGame);
-    if(trace||(!line&&wasStaff&&this.selectedStaffId))this.focusSelectedStaff();
-    else this.focusSelectedRoom();
+    // A route refresh or its completion cannot reclaim a manually interrupted view.
+    if(!this.editingMap()&&!this.activePointers.size&&this.visible){
+      if(route&&!sameRoute||this.focusedStaffId||this.focusedRoomId){
+        if(trace||(!line&&wasStaff&&this.selectedStaffId))this.focusSelectedStaff();
+        else this.focusSelectedRoom();
+      }
+    }
     this.frameDirty=true;
   }
 
   private framePath(cells:StaffTrace["cells"],angle:number,rect:CameraRect,aspect:number){
+    if(!cells.length)return false;
     const cols=cells.map(p=>p.c),rows=cells.map(p=>p.r);
     const padding=this.staffTrace?.id ? .05 : .45;
     const c=Math.min(...cols)-padding,r=Math.min(...rows)-padding;
     const w=Math.max(...cols)+1+padding-c,h=Math.max(...rows)+1+padding-r;
     const center={x:(c+w/2-this.cols/2)*TILE_SIZE,y:.35,z:(r+h/2-this.rows/2)*TILE_SIZE};
-    const frame=frameRoom(w*TILE_SIZE,h*TILE_SIZE,1,aspect,angle,rect,center,1.16,this.maxZoom());
-    this.beginCameraMotion(angle,new THREE.Vector3(frame.target.x,frame.target.y,frame.target.z),frame.span);
+    this.frameSubject(angle,{width:w*TILE_SIZE,depth:h*TILE_SIZE,height:1,aspect,rect,center,margin:1.16,limit:this.maxZoom()});
     return true;
   }
 
@@ -695,7 +756,9 @@ export class ThreeCampus {
     const toolbar=stage?.querySelector('[data-testid="campus-tools"]')?.getBoundingClientRect();
     const routeCard=stage?.querySelector('[data-testid="line-routes"]')?.getBoundingClientRect();
     const inspector=stage?.querySelector('[data-testid="campus-inspector"]')?.getBoundingClientRect();
-    const controls=stage?.querySelector('[data-testid="campus-camera-controls"]')?.getBoundingClientRect();
+    // Opening the transient phone controls must not move the subject underneath them.
+    const toggle=stage?.querySelector('[data-testid="camera-toggle"]')?.getBoundingClientRect();
+    const controls=toggle?.width?toggle:stage?.querySelector('[data-testid="campus-camera-controls"]')?.getBoundingClientRect();
     let view:CameraRect={left:.035,right:.965,top:Math.min(.32,Math.max(.05,toolbar?normalized(toolbar).bottom+.025:.05)),bottom:.965};
     if(routeCard)view=roomSafeRect(view,normalized(routeCard));
     if(inspector&&inspector.width>0&&inspector.height>0)view=roomSafeRect(view,normalized(inspector));
@@ -708,25 +771,25 @@ export class ThreeCampus {
     const aspect=(this.container.clientWidth||800)/(this.container.clientHeight||600);
     const rect=this.visibleRoomRect();this.focusRect=rect;
     const height=3.1;
-    if(this.lineRoute)return this.framePath(this.lineRoute.cells,angle,rect,aspect);
+    if(this.lineRoute&&!this.editingMap())return this.framePath(this.lineRoute.cells,angle,rect,aspect);
     const {c,r,w,h}=room;
     const center={x:(c+w/2-this.cols/2)*TILE_SIZE,y:height/2,z:(r+h/2-this.rows/2)*TILE_SIZE};
-    const frame=frameRoom(w*TILE_SIZE,h*TILE_SIZE,height,aspect,angle,rect,center,1.16,CAMERA_MAX_ZOOM);
-    this.beginCameraMotion(angle,new THREE.Vector3(frame.target.x,frame.target.y,frame.target.z),frame.span);
+    this.frameSubject(angle,{width:w*TILE_SIZE,depth:h*TILE_SIZE,height,aspect,rect,center,margin:1.16,limit:this.maxZoom()});
     return true;
   }
   public focusSelectedRoom(){
+    if(this.activePointers.size)return;
+    if(this.buildDraft||this.resizeDraft){this.frameDraft();return;}
     if(!this.selectedRoomId)return;
-    this.focusedStaffId=null;
-    this.focusedRoomId=this.selectedRoomId;
-    this.frameFocusedRoom(this.cameraMotion?.toAngle??this.cameraAngle);
+    this.setFocus(this.selectedRoomId,null);
+    if(!this.frameFocusedRoom(this.cameraMotion?.toAngle??this.cameraAngle))this.stopCameraMotion();
   }
   public refreshFocusLayout(){
-    if(!this.focusedRoomId&&!this.focusedStaffId&&!this.buildDraft)return;
+    if(this.activePointers.size||(!this.focusedRoomId&&!this.focusedStaffId&&!this.draftFramed))return;
     const rect=this.visibleRoomRect(),old=this.focusRect;
     if(!old||Math.max(Math.abs(rect.left-old.left),Math.abs(rect.right-old.right),Math.abs(rect.top-old.top),Math.abs(rect.bottom-old.bottom))>.012){
       const angle=this.cameraMotion?.toAngle??this.cameraAngle;
-      if(this.buildDraft)this.frameNewRoom();
+      if(this.draftFramed)this.frameDraft(angle);
       else if(this.focusedRoomId)this.frameFocusedRoom(angle);
       else this.frameFocusedStaff(angle);
     }
@@ -772,6 +835,25 @@ export class ThreeCampus {
     this.camTarget.z = Math.max(-north,Math.min(south,this.camTarget.z));
   }
 
+  private clearGesture(){
+    const el=this.renderer.domElement;
+    const ids=[...this.activePointers.keys()];
+    this.activePointers.clear();this.isDragging=false;this.panStarted=false;
+    this.equipmentMovePointer=null;this.decorMovePointer=null;this.resizeDrag=null;this.buildDrag=null;
+    this.gestureWasPinch=false;this.pinch=null;this.lastGroundPos=null;
+    this.panVelocity={x:0,z:0};
+    for(const id of ids)if(el.hasPointerCapture(id))el.releasePointerCapture(id);
+  }
+
+  private rebasePinch(){
+    const [a,b]=this.activePointers.values();
+    this.pinch=null;
+    if(!a||!b)return;
+    const pair=pinchPair(a,b);
+    const anchor=this.getGroundIntersection(pair.x,pair.y);
+    if(anchor)this.pinch={anchor,span:this.currentZoom,distance:pair.distance};
+  }
+
   private setupEventListeners() {
     const el = this.renderer.domElement;
     el.style.touchAction = "none";
@@ -782,12 +864,21 @@ export class ThreeCampus {
     },{passive:false,signal:this.cameraEvents.signal});
     el.style.userSelect = "none";
 
+    const signal=this.cameraEvents.signal;
+    this.reduceCamera.addEventListener("change",()=>{
+      if(!this.reduceCamera.matches)return;
+      this.panVelocity={x:0,z:0};
+      this.advanceCameraMotion(performance.now()+CAMERA_MOTION_MS);
+    },{signal});
+    window.addEventListener("blur",()=>this.clearGesture(),{signal});
     el.addEventListener("pointerdown", (e) => {
+      if(e.button!==0||this.activePointers.has(e.pointerId))return;
       try {
         el.setPointerCapture(e.pointerId);
       } catch { /* A cancelled touch may already have lost its pointer. */ }
 
-      if (this.activePointers.size === 0) this.gestureWasPinch = false;
+      if (!this.activePointers.size){this.gestureWasPinch=false;this.panStarted=false;}
+      this.pointerDownPos={x:e.clientX,y:e.clientY};
       this.stopCameraMotion();
       this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
@@ -800,9 +891,7 @@ export class ThreeCampus {
         this.decorMovePointer = null;
         this.resizeDrag = null;
         this.buildDrag = null;
-        const pts = Array.from(this.activePointers.values());
-        this.prevPinchDist = Math.hypot(pts[0]!.x - pts[1]!.x, pts[0]!.y - pts[1]!.y);
-        this.prevPinchMid = { x: (pts[0]!.x + pts[1]!.x) / 2, y: (pts[0]!.y + pts[1]!.y) / 2 };
+        if(this.activePointers.size===2)this.rebasePinch();
         return;
       }
 
@@ -811,12 +900,10 @@ export class ThreeCampus {
         if (this.resizeDraft && this.startResizeDrag(e)) return;
         if (this.equipmentMoveDraft) {
           this.equipmentMovePointer = e.pointerId;
-          this.updateEquipmentMovePoint(e);
           return;
         }
         if (this.decorMoveDraft) {
           this.decorMovePointer = e.pointerId;
-          this.updateDecorMovePoint(e);
           return;
         }
       }
@@ -830,29 +917,33 @@ export class ThreeCampus {
     },{signal:this.cameraEvents.signal});
 
     window.addEventListener("pointermove", (e) => {
-      if (this.activePointers.has(e.pointerId)) {
-        this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if(!this.activePointers.has(e.pointerId)){
+        if(!this.activePointers.size&&e.pointerType==="mouse"&&this.movingRoomId&&this.currentGame)this.updatePhantomRoomPreview(e);
+        return;
       }
-
-      // 1. Multi-touch: 2-finger smooth pinch-to-zoom and midpoint pan
-      if (this.activePointers.size >= 2) {
-        const pts = Array.from(this.activePointers.values());
-        const currentDist = Math.hypot(pts[0]!.x - pts[1]!.x, pts[0]!.y - pts[1]!.y);
-        const midX = (pts[0]!.x + pts[1]!.x) / 2;
-        const midY = (pts[0]!.y + pts[1]!.y) / 2;
-
-        const previous=this.prevPinchMid??{x:midX,y:midY};
-        const before=this.getGroundIntersection(previous.x,previous.y);
-        if(this.prevPinchDist>0&&currentDist>5){
-          this.setZoomSpan(this.currentZoom*Math.max(.65,Math.min(1.55,this.prevPinchDist/currentDist)));
-        }
-        this.prevPinchDist=currentDist;
-        const after=this.getGroundIntersection(midX,midY);
-        if(before&&after){const shift=anchoredPan(before,after);this.camTarget.x+=shift.x;this.camTarget.z+=shift.z;this.clampCameraTarget();this.updateCameraPosition();}
-        this.prevPinchMid = { x: midX, y: midY };
+      this.activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(this.activePointers.size>=2){
+        const [a,b]=this.activePointers.values(),start=this.pinch;
+        if(!a||!b||!start){this.rebasePinch();return;}
+        const pair=pinchPair(a,b);
+        const span=pinchSpan(start.span,start.distance,pair.distance);
+        if(start.distance>5&&pair.distance>5)this.setZoomSpan(span);
+        const ground=this.getGroundIntersection(pair.x,pair.y);
+        if(!ground)return;
+        const shift=anchoredPan(start.anchor,ground);
+        const x=this.camTarget.x+shift.x,z=this.camTarget.z+shift.z;
+        this.camTarget.x=x;this.camTarget.z=z;
+        this.clampCameraTarget();this.updateCameraPosition();
+        // Reversing direction at a map edge or zoom limit must respond immediately.
+        if(this.camTarget.x!==x||this.camTarget.z!==z||this.currentZoom!==span||start.distance<=5||pair.distance<=5)this.rebasePinch();
         return;
       }
 
+      if(!this.panStarted){
+        const travel=Math.hypot(e.clientX-this.pointerDownPos.x,e.clientY-this.pointerDownPos.y);
+        if(travel<(e.pointerType==="touch"?8:4))return;
+        this.panStarted=true;
+      }
       if(this.buildDrag){
         if(this.buildDrag.pointer===e.pointerId&&!this.gestureWasPinch)this.updateBuildDrag(e);
         return;
@@ -887,14 +978,15 @@ export class ThreeCampus {
         const deltaX = this.lastGroundPos.x - currentGround.x;
         const deltaZ = this.lastGroundPos.z - currentGround.z;
 
+        const {x,z}=this.camTarget;
         this.camTarget.x += deltaX;
         this.camTarget.z += deltaZ;
         this.clampCameraTarget();
         this.updateCameraPosition();
 
         // Calculate velocity for smooth fling momentum
-        const vx = deltaX / dt;
-        const vz = deltaZ / dt;
+        const vx = (this.camTarget.x-x)/dt;
+        const vz = (this.camTarget.z-z)/dt;
         this.panVelocity = {
           x: this.panVelocity.x * 0.35 + vx * 0.65,
           z: this.panVelocity.z * 0.35 + vz * 0.65,
@@ -911,9 +1003,10 @@ export class ThreeCampus {
     },{signal:this.cameraEvents.signal});
 
     const onPointerEnd = (e: PointerEvent) => {
-      const cancelled = e.type === "pointercancel";
+      if(!this.activePointers.has(e.pointerId))return;
+      const cancelled=e.type!=="pointerup";
       if (cancelled) this.gestureWasPinch = true;
-      const inPlacement = Boolean(this.equipmentMoveDraft || this.decorMoveDraft || this.resizeDraft);
+      const inPlacement=this.editingMap();
 
       if(this.buildDrag?.pointer===e.pointerId){
         if(cancelled)this.options.onBuildTarget?.(this.buildDrag.origin);
@@ -932,16 +1025,11 @@ export class ThreeCampus {
         this.decorMovePointer = null;
       }
 
-      if (!this.activePointers.has(e.pointerId)) return;
-      try {
-        el.releasePointerCapture(e.pointerId);
-      } catch { /* The browser releases cancelled pointers automatically. */ }
-
       this.activePointers.delete(e.pointerId);
-
+      if(el.hasPointerCapture(e.pointerId))el.releasePointerCapture(e.pointerId);
+      if(this.activePointers.size>=2){this.rebasePinch();return;}
+      this.pinch=null;
       if (this.activePointers.size === 1) {
-        this.prevPinchDist = 0;
-        this.prevPinchMid = null;
         if (inPlacement) {
           // Wait until all fingers lift after a pinch before resuming item placement.
           this.isDragging = false;
@@ -952,14 +1040,12 @@ export class ThreeCampus {
         this.lastGroundPos = this.getGroundIntersection(remaining.x, remaining.y);
         this.pointerDownPos = { x: remaining.x, y: remaining.y };
         this.isDragging = true;
+        this.panStarted=true;
         this.lastMoveTime = performance.now();
         return;
       }
 
       if (this.activePointers.size === 0) {
-        this.prevPinchDist = 0;
-        this.prevPinchMid = null;
-
         if (this.isDragging) {
           this.isDragging = false;
           const dist = Math.hypot(e.clientX - this.pointerDownPos.x, e.clientY - this.pointerDownPos.y);
@@ -969,20 +1055,19 @@ export class ThreeCampus {
 
           if (cancelled || this.gestureWasPinch) {
             this.panVelocity = { x: 0, z: 0 };
-          } else if (dist < tapThreshold) {
+          } else if (!this.panStarted&&dist < tapThreshold) {
             this.panVelocity = { x: 0, z: 0 };
             if (!this.resizeDraft) this.handleClick(e);
           } else {
-            // Cap fling speed so map stays within comfortable viewing range
-            const maxSpeed = 30;
-            this.panVelocity.x = Math.max(-maxSpeed, Math.min(maxSpeed, this.panVelocity.x));
-            this.panVelocity.z = Math.max(-maxSpeed, Math.min(maxSpeed, this.panVelocity.z));
+            this.panVelocity=releaseVelocity(this.panVelocity.x,this.panVelocity.z,performance.now()-this.lastMoveTime,
+              this.currentZoom,this.reduceCamera.matches||inPlacement);
           }
         }
         this.gestureWasPinch = false;
       }
     };
 
+    el.addEventListener("lostpointercapture",onPointerEnd,{signal});
     el.addEventListener("pointerup", onPointerEnd,{signal:this.cameraEvents.signal});
     el.addEventListener("pointercancel", onPointerEnd,{signal:this.cameraEvents.signal});
     window.addEventListener("pointerup", onPointerEnd,{signal:this.cameraEvents.signal});
@@ -992,7 +1077,7 @@ export class ThreeCampus {
       "wheel",
       (e) => {
         e.preventDefault();
-        const factor = e.deltaY > 0 ? 1.12 : 0.89;
+        const factor=wheelFactor(e.deltaY,e.deltaMode,el.clientHeight);
         this.setZoom(factor,e.clientX,e.clientY);
       },
       { passive: false,signal:this.cameraEvents.signal }
@@ -1051,18 +1136,22 @@ export class ThreeCampus {
     const width = this.container.clientWidth;
     const height = this.container.clientHeight;
     if (!width || !height) return;
-    const aspect = width / height;
-    const frustumSize = this.currentZoom;
-    this.camera.left = (-frustumSize * aspect) / 2;
-    this.camera.right = (frustumSize * aspect) / 2;
-    this.camera.top = frustumSize / 2;
-    this.camera.bottom = -frustumSize / 2;
-    this.camera.updateProjectionMatrix();
+    const previous=this.viewport;
+    const changed=previous.width!==width||previous.height!==height;
+    const flipped=previous.width>0&&(previous.width<previous.height)!==(width<height);
+    this.viewport={width,height};
+    if(changed)this.clearGesture();
+    this.setZoomSpan(this.currentZoom);
     this.applyPixelRatio(width,height);
     this.renderer.setSize(width, height);
     this.frameDirty=true;
-    if(this.focusedRoomId)this.frameFocusedRoom(this.cameraMotion?.toAngle??this.cameraAngle);
-    else if(this.focusedStaffId)this.frameFocusedStaff(this.cameraMotion?.toAngle??this.cameraAngle);
+    if(!changed)return;
+    const angle=this.cameraMotion?.toAngle??this.cameraAngle;
+    if((this.buildDraft||this.resizeDraft)&&(flipped||this.draftFramed))this.frameDraft(angle);
+    else if(flipped&&(this.equipmentMoveDraft||this.decorMoveDraft))this.focusSelectedRoom();
+    else if(this.focusedRoomId)this.frameFocusedRoom(angle);
+    else if(this.focusedStaffId)this.frameFocusedStaff(angle);
+    else if(this.panorama)this.framePanorama(this.panorama,angle);
   }
 
   private applyPixelRatio(width=this.container.clientWidth,height=this.container.clientHeight){
@@ -1205,6 +1294,7 @@ export class ThreeCampus {
     const constructed=sameCompany&&previous&&game.week===previous.week&&this.selectedCell?game.rooms.find(r=>!previous.rooms.some(p=>p.id===r.id)):undefined;
     if(previous===game&&this.selectedRoomId===selectedRoomId&&this.selectedCell?.c===selectedCell?.c&&this.selectedCell?.r===selectedCell?.r)return;
     if(previous&&!sameCompany){
+      this.clearGesture();this.stopCameraMotion();
       this.options.avenueSession.reset();
       this.environmentBuilt=false;
       this.finishEquipmentMotion();delete this.renderer.domElement.dataset.equipmentEvent;
@@ -1213,7 +1303,7 @@ export class ThreeCampus {
       this.clearGroup(this.activityEffects);this.activityMotions=[];this.eventKeys.clear();this.eventWeek=-1;this.eventCounts={transfers:0,deliveries:0,fallbacks:0};
     }
     this.currentGame = game;
-    if(this.focusedRoomId&&this.focusedRoomId!==selectedRoomId){this.focusedRoomId=null;this.focusRect=null;}
+    if(this.focusedRoomId&&this.focusedRoomId!==selectedRoomId)this.stopCameraMotion();
     const changedRoom=this.selectedRoomId!==selectedRoomId;
     this.selectedRoomId = selectedRoomId;
     this.selectedCell = selectedCell;
@@ -1313,12 +1403,13 @@ export class ThreeCampus {
     this.publishConstruction(this.construction.phase,true);this.lightRig?.invalidate();this.frameDirty=true;
     // Keep the player's existing camera if the building is already visible.
     // Reframe only off-screen construction, never rotate or hijack an active gesture.
-    if(!reduced&&!this.isDragging&&this.activePointers.size===0){
+    if(!reduced&&!this.editingMap()&&!this.focusedStaffId&&!this.focusedRoomId&&!this.cameraMotion&&!this.panorama&&
+      !this.activePointers.size&&Math.hypot(this.panVelocity.x,this.panVelocity.z)<.03){
       const rect=this.visibleRoomRect(),height=2.1;
       const center=new THREE.Vector3(x,height/2,z),projected=center.clone().project(this.camera);
       const u=(projected.x+1)/2,v=(1-projected.y)/2;
       if(u<rect.left||u>rect.right||v<rect.top||v>rect.bottom){
-        const angle=this.cameraMotion?.toAngle??this.cameraAngle;
+        const angle=this.cameraAngle;
         const frame=frameRoom(w,d,height,(this.container.clientWidth||800)/(this.container.clientHeight||600),angle,rect,center);
         this.beginCameraMotion(angle,new THREE.Vector3(frame.target.x,frame.target.y,frame.target.z),frame.span);
       }
@@ -1384,19 +1475,16 @@ export class ThreeCampus {
   }
 
   /** Purchase preview is presentation only; never edits Game or adds pickable meshes. */
-  private buildOutsideView(center:THREE.Vector3){
-    const rect=this.visibleRoomRect(),p=center.clone().project(this.camera);
-    const x=(p.x+1)/2,y=(1-p.y)/2;
-    return x<rect.left||x>rect.right||y<rect.top||y>rect.bottom;
-  }
-  private frameNewRoom(){
-    if(!this.buildDraft)return;
-    const {c,r,w,h}=this.buildDraft.target;
-    const angle=this.cameraMotion?.toAngle??this.cameraAngle;
+  private frameDraft(angle=this.cameraMotion?.toAngle??this.cameraAngle){
+    const target=this.buildDraft?.target??this.resizeDraft?.target;
+    if(!target||this.activePointers.size)return;
+    this.setFocus(this.resizeDraft?.roomId??null,null);
+    this.draftFramed=true;
+    const {c,r,w,h}=target;
     const center={x:(c+w/2-this.cols/2)*TILE_SIZE,y:1,z:(r+h/2-this.rows/2)*TILE_SIZE};
-    const rect=this.visibleRoomRect();this.focusRect=rect;
-    const frame=frameRoom(w*TILE_SIZE,h*TILE_SIZE,2.7,(this.container.clientWidth||800)/(this.container.clientHeight||600),angle,rect,center,1.35,this.maxZoom());
-    this.beginCameraMotion(angle,new THREE.Vector3(frame.target.x,frame.target.y,frame.target.z),frame.span);
+    const aspect=(this.container.clientWidth||800)/(this.container.clientHeight||600);
+    this.frameSubject(angle,{width:w*TILE_SIZE,depth:h*TILE_SIZE,height:2.7,aspect,
+      rect:this.visibleRoomRect(),center,margin:1.35,limit:this.maxZoom()});
   }
 
   public setBuildPreview(type:RoomType|null,cell:{c:number;r:number}|null,size?:RoomSize,showExample=true){
@@ -1408,7 +1496,10 @@ export class ThreeCampus {
     const entering=!this.buildPreviewKey;
     this.buildPreviewKey=key;
     this.buildDraft=quote?{type:quote.type,flexible:quote.flexible,target:{c:quote.c,r:quote.r,w:quote.w,h:quote.h}}:null;
-    if(!this.buildDraft)this.buildDrag=null;
+    if(!this.buildDraft){
+      this.buildDrag=null;
+      if(this.draftFramed&&!this.resizeDraft)this.stopCameraMotion();
+    }
     // Keep the batched props while nudging. They never join interactive meshes.
     this.buildExample?.root.removeFromParent();
     if(!showExample||!quote||this.buildExample?.type!==type){
@@ -1422,7 +1513,8 @@ export class ThreeCampus {
     const slab=new THREE.Mesh(new THREE.BoxGeometry(w*.98,.28,d*.98),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.32,depthWrite:false}));
     slab.position.set((cell.c+def.w/2-this.cols/2)*TILE_SIZE,.32,(cell.r+def.h/2-this.rows/2)*TILE_SIZE);
     this.buildPreviewGroup.add(slab,new THREE.BoxHelper(slab,color));
-    if(entering||!this.buildDrag&&this.buildOutsideView(slab.position))this.frameNewRoom();
+    if(entering){this.clearGesture();this.stopCameraMotion();}
+    if(entering||this.draftFramed&&!this.buildDrag)this.frameDraft();
     if(showExample&&!block){
       const base=roomDef(type);
       const display=this.buildExample??={type,...roomExampleAsset(base)};
@@ -1511,17 +1603,19 @@ export class ThreeCampus {
     const game=this.currentGame,room=game?.rooms.find(r=>r.id===draft?.roomId);
     if(!draft||!game||!room){
       if(this.resizeDrag){try{this.renderer.domElement.releasePointerCapture(this.resizeDrag.pointer);}catch{ /* Capture may already have ended. */ }}
+      if(this.resizeDraft&&this.draftFramed&&!this.buildDraft)this.stopCameraMotion();
       this.resizeDrag=null;this.resizeDraft=null;this.resizeKey="";this.clearGroup(this.resizeGroup);
       delete this.renderer.domElement.dataset.roomResizePreview;delete this.renderer.domElement.dataset.roomResizeHandles;return;
     }
     const entering=this.resizeDraft?.roomId!==draft.roomId;
     this.resizeDraft=draft;
-    if(entering){this.stopCameraMotion();this.activePointers.clear();this.isDragging=false;this.panVelocity={x:0,z:0};}
+    if(entering){this.clearGesture();this.stopCameraMotion();}
     const t=draft.target,unchanged=t.c===room.c&&t.r===room.r&&t.w===room.w&&t.h===room.h;
     const q=roomResizeQuote(game,room.id,t),valid=unchanged||!q.block;
     const key=JSON.stringify([room.id,room.c,room.r,room.w,room.h,t,valid,q.block,q.cost]);
     if(key===this.resizeKey)return;
     this.resizeKey=key;this.clearGroup(this.resizeGroup);
+    if(entering||this.draftFramed&&!this.resizeDrag)this.frameDraft();
     const color=valid?0x28c6a0:0xe65a55;
     const x=(t.c-this.cols/2)*TILE_SIZE,z=(t.r-this.rows/2)*TILE_SIZE,w=t.w*TILE_SIZE,h=t.h*TILE_SIZE;
     const outline=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,.53,z),new THREE.Vector3(x+w,.53,z),new THREE.Vector3(x+w,.53,z+h),new THREE.Vector3(x,.53,z+h)]),new THREE.LineBasicMaterial({color,depthTest:false,depthWrite:false,toneMapped:false}));
@@ -1560,7 +1654,7 @@ export class ThreeCampus {
     }
     const entering=!this.equipmentMoveDraft;
     this.equipmentMoveDraft=draft;
-    if(entering){this.stopCameraMotion();this.activePointers.clear();this.isDragging=false;this.panVelocity={x:0,z:0};}
+    if(entering){this.clearGesture();this.stopCameraMotion();}
     const block=equipmentDraftBlock(game,draft),key=JSON.stringify([room.id,draft.index,item.defId,item.level,item.mat,!!block]);
     if(this.equipmentMoveGhostKey!==key){
       this.equipmentMoveGhost?.dispose();
@@ -1636,7 +1730,7 @@ export class ThreeCampus {
     }
     const entering=!this.decorMoveDraft;
     this.decorMoveDraft=draft;
-    if(entering){this.stopCameraMotion();this.activePointers.clear();this.isDragging=false;this.panVelocity={x:0,z:0};}
+    if(entering){this.clearGesture();this.stopCameraMotion();}
     const block=decorDraftBlock(game,draft);
     const baseX=(room.c-this.cols/2)*TILE_SIZE,baseZ=(room.r-this.rows/2)*TILE_SIZE;
     if(isFloorDecorPose(draft.pose)){
@@ -1790,21 +1884,39 @@ export class ThreeCampus {
     this.renderer.domElement.dataset.staffStatusBadges=JSON.stringify(candidates.map(c=>({id:c.id,pose:c.pose,visible:c.sprite.visible,x:c.x,y:c.y})));
   }
   public focusSelectedStaff(){
-    if(!this.selectedStaffId)return;
-    this.focusedRoomId=null;this.focusedStaffId=this.selectedStaffId;this.focusRect=null;
-    if(!this.frameFocusedStaff(this.cameraMotion?.toAngle??this.cameraAngle))this.focusedStaffId=null;
+    if(this.activePointers.size||this.editingMap()||!this.selectedStaffId)return;
+    this.setFocus(null,this.selectedStaffId);
+    if(!this.frameFocusedStaff(this.cameraMotion?.toAngle??this.cameraAngle))this.stopCameraMotion();
   }
   private frameFocusedStaff(angle:number){
     const agent=this.staffAgents.find(a=>a.id===this.focusedStaffId);if(!agent)return false;
     const aspect=(this.container.clientWidth||800)/(this.container.clientHeight||600);
-    const marker=agent.rig.marker.getWorldPosition(new THREE.Vector3());
-    // Use current rendered position and current unobstructed screen rectangle.
-    // Reframe on rotation or layout changes, not on every simulation tick.
     const rect=this.visibleRoomRect();this.focusRect=rect;
+    this.trackedPosition=null;
     if(this.staffTrace?.id===agent.id)return this.framePath(this.staffTrace.cells,angle,rect,aspect);
-    const frame=frameStaff(aspect,angle,rect,{x:marker.x,y:marker.y-.55,z:marker.z});
-    this.beginCameraMotion(angle,new THREE.Vector3(frame.target.x,frame.target.y,frame.target.z),frame.span);
+    const p=agent.group.position;
+    this.trackedPosition=p.clone();
+    this.frameSubject(angle,{width:1.65,depth:1.65,height:1.5,aspect,rect,
+      center:{x:p.x,y:agent.rig.marker.getWorldPosition(new THREE.Vector3()).y-.55,z:p.z},margin:1.16,limit:CAMERA_MAX_ZOOM});
     return true;
+  }
+  // Sample the final visual root once, after detours, local routines, seating and café poses.
+  private followStaff(delta:number,reduced:boolean){
+    const last=this.trackedPosition;
+    if(!last||!this.focusedStaffId||this.staffTrace||this.lineRoute)return;
+    const p=this.staffAgents.find(a=>a.id===this.focusedStaffId)?.group.position;
+    if(!p){this.stopCameraMotion();return;}
+    const {x,z}=trackingStep(p.x-last.x,p.z-last.z,delta,Math.min(this.currentZoom,this.cameraMotion?.toZoom??this.currentZoom),reduced);
+    if(!x&&!z)return;
+    last.x+=x;last.z+=z;
+    this.camTarget.x+=x;this.camTarget.z+=z;
+    const m=this.cameraMotion;
+    if(m){
+      m.fromTarget.x+=x;m.fromTarget.z+=z;
+      m.toTarget.x+=x;m.toTarget.z+=z;
+      if(m.subject){m.subject.center.x+=x;m.subject.center.z+=z;}
+    }
+    this.clampCameraTarget();this.updateCameraPosition();
   }
   public setSelectedSlot(index:number|null){
     if(this.selectedSlotIndex===index)return;
@@ -3817,20 +3929,6 @@ export class ThreeCampus {
         ?new THREE.Vector3(sample.x,agent.currentPos.y,sample.z):null;
       const movement=visual?visual.clone().sub(agent.group.position):agent.currentPos.clone().sub(start);
       const moving=movement.lengthSq()>1e-8;
-      // Track the actual walk, never the projected destination or idle rig sway.
-      // Manual pan/zoom clears focus. The route overview owns its own framing.
-      if(moving&&this.focusedStaffId===agent.id&&!this.staffTrace&&!this.lineRoute){
-        this.camTarget.x+=movement.x;
-        this.camTarget.z+=movement.z;
-        if(this.cameraMotion){
-          for(const target of [this.cameraMotion.fromTarget,this.cameraMotion.toTarget]){
-            target.x+=movement.x;
-            target.z+=movement.z;
-          }
-        }
-        this.clampCameraTarget();
-        this.updateCameraPosition();
-      }
       const pose=blockedLocal?"blocked":displayedStaffPose(agent.routePlayback??previous,row);
       const priorVisual=agent.group.position.clone();
       agent.rig.root.userData.intention=null;agent.rig.root.userData.subject=null;
@@ -4025,6 +4123,7 @@ export class ThreeCampus {
       }
     }
     this.advanceCafe(realDelta*this.staffSpeed,reduced);
+    this.followStaff(realDelta,reduced);
     for(const agent of this.staffAgents){
       const member=members.get(agent.id),profile=staffPersonality(member?.trait);
       if(agent.rig.root.userData.pose!=="walking")agent.gait=gaitEnvelope(agent.gait??0,0,realDelta,reduced);
@@ -4059,8 +4158,9 @@ export class ThreeCampus {
     this.advanceCameraMotion(now);
     // Smooth fling inertia momentum when releasing finger
     if (!this.cameraMotion&&!this.isDragging && (Math.abs(this.panVelocity.x) > 0.02 || Math.abs(this.panVelocity.z) > 0.02)) {
-      this.camTarget.x += this.panVelocity.x * delta;
-      this.camTarget.z += this.panVelocity.z * delta;
+      const travel=panTravel(delta);
+      this.camTarget.x += this.panVelocity.x * travel;
+      this.camTarget.z += this.panVelocity.z * travel;
       this.clampCameraTarget();
       this.updateCameraPosition();
       const decay=decayPan(delta);

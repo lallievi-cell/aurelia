@@ -67,21 +67,37 @@ export function AtelierMapTools(p:ToolsProps){
   {p.bulldozer&&<div data-testid="campus-mode-notice" className="atelier-mode-notice" data-mode="demolish"><Trash2 className="atelier-icon"/><div><strong>Demolizione attiva</strong><span>Tocca un corridoio o una stanza vuota per verificare il rimborso.</span></div><AtelierCommand onClick={p.onEndDemolish}>Fine</AtelierCommand></div>}
  </div>;
 }
-type CameraProps={inspector:boolean;selected:boolean;staffSelected?:boolean;onRotate:(direction:-1|1)=>void;onZoom:(factor:number)=>void;onFocus:()=>void;onReset:()=>void;onOverview?:()=>void};
+export const CAMERA_ZOOM_IN=.85;
+type CameraTarget="staff"|"room"|null;
+type CameraProps={inspector:boolean;target:CameraTarget;focus:CameraTarget;route:boolean;onRotate:(direction:-1|1)=>void;onZoom:(factor:number)=>void;onFocus:()=>void;onReset:()=>void;onOverview?:()=>void};
 export function AtelierCameraTools(p:CameraProps){
  const {open,root,trigger,setOpen}=useTray();
+ const focused=!!p.target&&p.focus===p.target;
+ const staff=p.target==="staff";
+ const status=focused?(p.route?"Percorso inquadrato":staff?"La telecamera segue il dipendente":"Stanza inquadrata"):undefined;
+ const frame=(action?:()=>void)=>{
+   if(!action)return;
+   if(open){
+     setOpen(false);
+     trigger.current?.focus({preventScroll:true});
+   }
+   action();
+ };
  return <div ref={root} data-expanded={open} data-testid="campus-camera-controls" data-inspector={p.inspector} className="atelier-camera-tray aurelia-camera-controls absolute z-10 pointer-events-auto" role="group" aria-label="Telecamera 3D">
-  <button ref={trigger} type="button" className="campus-tray-toggle" data-testid="camera-toggle" aria-expanded={open} aria-label="Comandi telecamera" onClick={()=>setOpen(!open)}>
-    {open?<X/>:<Camera/>}<span>{open?"Chiudi":"Camera"}</span>
+  <button ref={trigger} type="button" className="campus-tray-toggle" data-testid="camera-toggle" aria-expanded={open} aria-label="Comandi telecamera" aria-description={status} data-focused={focused} onClick={()=>setOpen(!open)}>
+    {open?<X/>:focused?<AtelierIcon name="focus"/>:<Camera/>}<span>{open?"Chiudi":"Camera"}</span>
   </button>
   <div className="campus-lens">
   <AtelierCommand variant="deck" iconOnly aria-label="Ruota 3D a sinistra" title="Ruota a sinistra (Q)" onClick={()=>p.onRotate(-1)}><RotateCcw/></AtelierCommand>
   <AtelierCommand variant="deck" iconOnly aria-label="Ruota 3D a destra" title="Ruota a destra (E)" onClick={()=>p.onRotate(1)}><RotateCw/></AtelierCommand>
-  <AtelierCommand variant="deck" iconOnly aria-label="Zoom avanti 3D" title="Zoom avanti" onClick={()=>p.onZoom(.85)}><ZoomIn/></AtelierCommand>
-  <AtelierCommand variant="deck" iconOnly aria-label="Zoom indietro 3D" title="Zoom indietro" onClick={()=>p.onZoom(1.15)}><ZoomOut/></AtelierCommand>
-  {p.selected&&<AtelierCommand variant="deck" iconOnly glyph="focus" aria-label={p.staffSelected?"Inquadra dipendente 3D":"Inquadra stanza 3D"} title={p.staffSelected?"Inquadra il dipendente":"Inquadra la stanza"} onClick={()=>{setOpen(false);p.onFocus();}}/>}
-  {p.onOverview&&<AtelierCommand variant="deck" iconOnly aria-label="Panoramica terreni" title="Inquadra tutti i lotti" onClick={()=>{setOpen(false);p.onOverview?.();}}><Map/></AtelierCommand>}
-  <AtelierCommand variant="deck" iconOnly glyph="campus" aria-label="Ricentra vista 3D" title="Ricentra il campus" onClick={()=>{setOpen(false);p.onReset();}}/>
+  <AtelierCommand variant="deck" iconOnly aria-label="Zoom avanti 3D" title="Zoom avanti (+)" onClick={()=>p.onZoom(CAMERA_ZOOM_IN)}><ZoomIn/></AtelierCommand>
+  <AtelierCommand variant="deck" iconOnly aria-label="Zoom indietro 3D" title="Zoom indietro (−)" onClick={()=>p.onZoom(1/CAMERA_ZOOM_IN)}><ZoomOut/></AtelierCommand>
+  {p.target&&<AtelierCommand variant="deck" iconOnly glyph="focus" aria-label={staff?"Inquadra dipendente 3D":"Inquadra stanza 3D"}
+    aria-current={focused||undefined} aria-description={status}
+    title={status?status+". Trascina la mappa per muoverti liberamente.":p.route?"Inquadra il percorso":staff?"Segui il dipendente":"Inquadra la stanza"}
+    onClick={()=>frame(p.onFocus)}/>}
+  {p.onOverview&&<AtelierCommand variant="deck" iconOnly aria-label="Panoramica terreni" title="Inquadra tutti i lotti" onClick={()=>frame(p.onOverview)}><Map/></AtelierCommand>}
+  <AtelierCommand variant="deck" iconOnly glyph="campus" aria-label="Ricentra vista 3D" title="Ricentra il campus" onClick={()=>frame(p.onReset)}/>
   </div>
  </div>;
 }
