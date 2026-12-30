@@ -72,6 +72,7 @@ async function check(width,height){
     await press(item("views-toggle"));
   }
   await press(item("campus-next-action"));
+  await press(item("change-project"));
   await item("preview-suggestion").waitFor();
   await page.waitForFunction(()=>document.querySelector('[data-testid=preview-suggestion] img')?.naturalWidth>0);
   await snap("build");

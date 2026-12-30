@@ -1,8 +1,9 @@
+import {FirstRoomQuote} from "./FirstRoomQuote";
 import {ArrowDown,ArrowLeft,ArrowRight,ArrowUp,RotateCw,Undo2,Info,X,Check,Minus,Plus,ChevronDown,ChevronUp} from "lucide-react";
 import "./buildDock.css";
 import { ROOM_EXAMPLES } from "@/tycoon/art/roomExamples";
 import { useState,useRef,useEffect,useLayoutEffect } from "react";
-import { euro,gearDef,techDef,roomSizeAllowed,roomSizeLimits,type RoomDef,type RoomType,type RoomBuildQuote,type RoomSize } from "@/tycoon/model";
+import { type Game,euro,gearDef,techDef,roomSizeAllowed,roomSizeLimits,type RoomDef,type RoomType,type RoomBuildQuote,type RoomSize } from "@/tycoon/model";
 import { RoomFootprint } from "../AureliaCatalog";
 import { AtelierCommand,AtelierIcon,AtelierEmpty,type AtelierGlyph } from "./Atelier";
 
@@ -43,7 +44,7 @@ export function RoomThumbnail({def,furnished=true}:{def:RoomDef;furnished?:boole
  </div>;
 }
 
-export function AtelierBuildCatalog({onExit,entries,suggested,initialRoom,onBuild,onPreview,furnished,onFurnished,target,origin,onTarget,getQuote,onSize}:{onExit:()=>void;entries:Entry[];suggested?:RoomType;initialRoom?:RoomType;onBuild:(type:RoomType)=>void;onPreview:(type:RoomType|null)=>void;furnished:boolean;onFurnished:(show:boolean)=>void;target:{c:number;r:number};origin:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void;getQuote:(type:RoomType)=>RoomBuildQuote;onSize:(size:RoomSize|null)=>void}){
+export function AtelierBuildCatalog({game,onSite,onExit,entries,suggested,initialRoom,onBuild,onPreview,furnished,onFurnished,target,origin,onTarget,getQuote,onSize}:{game:Game;onSite:()=>void;onExit:()=>void;entries:Entry[];suggested?:RoomType;initialRoom?:RoomType;onBuild:(type:RoomType)=>void;onPreview:(type:RoomType|null)=>void;furnished:boolean;onFurnished:(show:boolean)=>void;target:{c:number;r:number};origin:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void;getQuote:(type:RoomType)=>RoomBuildQuote;onSize:(size:RoomSize|null)=>void}){
  const [family,setFamily]=useState<Family|"all">("all"),[query,setQuery]=useState(""),[readyOnly,setReadyOnly]=useState(false),[selected,setSelected]=useState<RoomType|null>(initialRoom??null);
  const [info,setInfo]=useState(false),[mini,setMini]=useState(false),[nudge,setNudge]=useState(false);
  const host=useRef<HTMLDivElement>(null);
@@ -69,6 +70,10 @@ export function AtelierBuildCatalog({onExit,entries,suggested,initialRoom,onBuil
  const example=entry?ROOM_EXAMPLES[entry.def.type].map(id=>gearDef(id)):[];
  const quote=entry?getQuote(entry.def.type):null;
  const block=quote?.block??null;
+ const [adjust,setAdjust]=useState(false);
+ const guided=!!initialRoom&&initialRoom===selected;
+ const first=game.stats.batches===0&&(selected==="pilot"||selected==="qc");
+ const compact=guided&&!adjust;
  const groups=(Object.keys(families) as Family[]).filter(f=>entries.some(e=>roomFamily[e.def.type]===f));
  const filtered=entries.filter(e=>(family==="all"||roomFamily[e.def.type]===family)&&(!readyOnly||!e.block)&&(!query.trim()||[e.def.name,e.def.blurb,families[roomFamily[e.def.type]].label].join(" ").toLocaleLowerCase("it").includes(query.trim().toLocaleLowerCase("it"))));
  useLayoutEffect(()=>{
@@ -84,10 +89,11 @@ export function AtelierBuildCatalog({onExit,entries,suggested,initialRoom,onBuil
    requestAnimationFrame(()=>host.current?.querySelector<HTMLButtonElement>('[data-testid="'+(pair?"choose-":"build-room-")+selected+'"]')?.focus({preventScroll:true}));
  }
  return <div ref={host} className="atelier-build-catalog" data-testid="room-catalog" data-view={entry?"detail":"browse"}>
-  {entry&&quote?<section className="build-board" data-testid="room-build-detail" data-mini={mini}>
+  {entry&&quote?<section className="build-board" data-testid="room-build-detail" data-mini={mini} data-compact={compact}>
    <header>
-    <button aria-label={pair?"Torna al confronto":"Torna al catalogo"} onClick={back}><ArrowLeft/></button>
-    <div><strong>{entry.def.name}</strong><small data-testid="build-position">Casella {target.c}, {target.r} · {euro(quote.upkeep)}/sett.</small></div>
+    <button data-testid={guided?"change-project":undefined} aria-label={guided?"Altre costruzioni":pair?"Torna al confronto":"Torna al catalogo"} onClick={guided?onSite:back}><ArrowLeft/></button>
+    <div><strong>{entry.def.name}</strong><small data-testid="build-position">{guided?quote.w+" × "+quote.h:"Casella "+target.c+", "+target.r} · {quote.upkeep.toLocaleString("it-IT")} €/sett.</small></div>
+    {guided&&!mini&&<button className="first-adjust" aria-expanded={adjust} onClick={()=>{setAdjust(!adjust);setInfo(false);}}>{adjust?"Fine":"Modifica"}</button>}
     <button aria-label={mini?"Espandi scheda":"Riduci scheda"} onClick={()=>setMini(!mini)}>{mini?<ChevronUp/>:<ChevronDown/>}</button>
     <button aria-label="Annulla costruzione" onClick={onExit}><X/></button>
    </header>
@@ -99,7 +105,7 @@ export function AtelierBuildCatalog({onExit,entries,suggested,initialRoom,onBuil
      <p data-testid="room-example-legend">Acquisti solo la struttura. {furnished&&example.length>0&&"Esempio escluso · "+example.map(d=>d.name).join(", ")+" ("+euro(example.reduce((sum,d)=>sum+d.cost,0))+")"}</p>
     </div>}
     <div className="build-adjust" data-testid="build-placement" data-valid={String(!block)}>
-     <div className="build-tools" data-testid={entry.def.type==="pilot"?"pilot-size-editor":"room-size-editor"}>
+     {!compact&&<div className="build-tools" data-testid={entry.def.type==="pilot"?"pilot-size-editor":"room-size-editor"}>
       <div className="build-mode">
        <button aria-label="Dettagli stanza" aria-pressed={info} onClick={()=>setInfo(!info)}><Info/></button>
        <button aria-label={furnished?"Vedi vuota":"Vedi allestita"} data-testid="toggle-room-example" aria-pressed={furnished} onClick={()=>onFurnished(!furnished)}>
@@ -125,11 +131,13 @@ export function AtelierBuildCatalog({onExit,entries,suggested,initialRoom,onBuil
         <button key={label} aria-label={label} onClick={()=>onTarget({c:target.c+dc,r:target.r+dr})}><Icon/></button>)}
        <button disabled={target.c===origin.c&&target.r===origin.r} aria-label="Ripristina" onClick={()=>onTarget(origin)}><Undo2/></button>
       </div>}
-     </div>
-     <div role="status" data-testid="build-connection" data-state={block?"blocked":quote.connected?"ready":"warning"}>{block||(quote.connected?"Collegata · Trascina la sagoma":"Senza accesso · Servirà un corridoio")}</div>
+     </div>}
+     <div role="status" data-testid="build-connection" data-state={block?"blocked":quote.connected?"ready":"warning"}>{block||(quote.connected?"Collegata al corridoio":"Senza accesso · Servirà un corridoio")}</div>
     </div>
-    <footer><span>Cassa senza premi <b>{euro(quote.cashAfter)}</b></span>
-     <button data-testid="confirm-room-build" disabled={!!block} onClick={()=>onBuild(entry.def.type)}><Check/> <span>Costruisci <b>{euro(quote.cost)}</b></span></button>
+    {guided&&(block||!quote.connected)&&<button data-testid="reset-site" onClick={()=>{onSize(null);onTarget(origin);}}>Ripristina proposta</button>}
+    {first&&<FirstRoomQuote game={game} quote={quote} furnished={furnished}/>}
+    <footer><span>{first?(furnished?"Arredi esclusi":"Strumenti a parte"):<>Cassa senza premi <b>{euro(quote.cashAfter)}</b></>}</span>
+     <button data-testid="confirm-room-build" disabled={!!block} onClick={()=>onBuild(entry.def.type)}><Check/> <span>{first?"Stanza vuota":"Costruisci"} <b>{quote.cost.toLocaleString("it-IT")} €</b></span></button>
     </footer>
    </>}
   </section>:pair?<div className="room-pair" data-testid="compare-rooms" role="region" aria-label="Confronto stanze">

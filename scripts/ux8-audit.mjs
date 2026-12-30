@@ -9,6 +9,8 @@ const [folder = "test-results/ux8", profile = "campus"] = process.argv.slice(2);
 const sizes = {
   brevetto: [390, 844],
   avvio: [390, 844],
+  classica: [390, 844],
+  desktopAvvio: [1280, 800],
   campus: [390, 844],
   orizzontale: [844, 390],
   desktop: [1440, 900],
@@ -19,7 +21,7 @@ assert.ok(Object.hasOwn(sizes, profile), "Unknown profile");
 const [width, height] = sizes[profile];
 const url = process.env.AURELIA_TEST_URL || "http://127.0.0.1:8080/aurelia/";
 const mobile = !profile.startsWith("desktop");
-const opening = profile === "avvio";
+const opening = ["avvio", "classica", "desktopAvvio"].includes(profile);
 const deep = profile === "campus";
 const fixture = opening
   ? null
@@ -99,7 +101,7 @@ const page = await browser.newPage({
   hasTouch: mobile,
   deviceScaleFactor: 1,
 });
-page.setDefaultTimeout(75000);
+page.setDefaultTimeout(120000);
 page.on("pageerror", (err) => errors.push(err.message));
 const id = (name) => page.getByTestId(name);
 const button = (name, root = page) => root.getByRole("button", { name, exact: true });
@@ -107,6 +109,7 @@ async function press(el, label) {
   if (mobile) await el.tap();
   else await el.click();
   actions.push(label);
+  if (opening) console.log(actions.length, label);
 }
 const tap = (name) => press(id(name).first(), name);
 const dock = (name) => press(button(name, id("campus-command-dock")), name);
@@ -141,56 +144,99 @@ async function firstOrder() {
   await snap("menu");
   await tap("menu-new-game");
   await snap("setup");
-  await press(button("Inizia da L’officina"), "Inizia da L’officina");
+  const read = () => page.evaluate(() => JSON.parse(localStorage.getItem("aurelia-cdmo-v1")));
+  if (profile === "classica") {
+    await tap("foundation-customize");
+    await press(button("Apri il campus"), "Apri il campus");
+  } else await tap("foundation-quick");
   await id("campus-next-action").waitFor();
   await id("campus-scene").locator("canvas").waitFor();
+  assert.equal((await read()).scenario?.id, profile === "classica" ? undefined : "officina");
+  assert.equal(
+    await button("Contratti", id("campus-command-dock")).getAttribute("data-attention"),
+    "false",
+  );
   await snap("map");
   for (const [type, gear, role] of [
     ["pilot", "reattore", "operator"],
     ["qc", "bilancia", "qa"],
   ]) {
+    const before = await read();
     await next();
-    await id("preview-suggestion").waitFor();
-    if (type === "pilot") await snap("site");
-    await tap("preview-suggestion");
     await id("room-build-detail").waitFor();
-    if (type === "pilot") await snap("preview");
+    await id("first-room-quote").waitFor();
+    assert.equal(await id("room-build-detail").getAttribute("data-compact"), "true");
+    const balance = Number(await id("first-room-quote").getAttribute("data-balance"));
+    assert.deepEqual(await read(), before);
+    await snap(type === "pilot" ? "preview" : "qc");
     await tap("confirm-room-build");
     await id("room-management").waitFor();
+    const built = await read();
+    assert.equal(built.cash, balance);
+    const room = built.rooms.find((r) => r.type === type);
+    assert.ok(room.slots.every((s) => !s.item));
+    await id("first-install").waitFor();
     if (type === "pilot") await snap("room");
-    await next();
-    await tap("gear-slot-0");
-    await tap("install-gear-" + gear);
-    await tap("confirm-gear-install");
-    await next();
+    await tap("first-install");
+    await id("campus-confirm").waitFor();
+    assert.deepEqual(await read(), built);
+    if (type === "pilot") await snap("install");
+    await tap("confirm-campus-action");
+    const equipped = await read();
+    assert.ok(
+      equipped.rooms.find((r) => r.id === room.id).slots.some((s) => s.item?.defId === gear),
+    );
     if (role === "qa") {
-      await id("staff-console").waitFor();
+      await id("room-hire-offer").waitFor();
       await snap("hire");
-      if ((await id("staff-console").getAttribute("data-view")) === "deck")
-        await tap("personnel-management");
-      await tap("hire-qa");
+      await tap("room-hire-offer");
+      await id("campus-confirm").waitFor();
+      assert.deepEqual(await read(), equipped);
+      await snap("terms");
       await tap("confirm-campus-action");
-      await next();
-    }
-    await tap("assign-" + role);
+    } else await tap("first-assign");
+    assert.ok((await read()).staff.some((s) => s.role === role && s.roomId === room.id));
   }
   await next();
-  const offer = id("board-offer").filter({ hasText: "Primo ordine" }).first();
-  await offer.waitFor();
-  await snap("board");
-  await press(offer, "Primo ordine");
+  const first = id("contract-board-drawer").getByTestId("offer-pilota");
+  await first.waitFor();
+  assert.equal(await first.getAttribute("data-intro"), "true");
+  assert.ok(await id("compare-offers").isVisible());
   await snap("offer");
   await tap("sign-offer");
   await id("contract-arrival").waitFor();
   await snap("signed");
   await next();
-  await id("campus-feedback").filter({ hasText: "Lotto consegnato" }).waitFor({ timeout: 120000 });
+  await id("campus-feedback").filter({ hasText: "Lotto consegnato" }).waitFor({ timeout: 240000 });
   await snap("paid");
   assert.match(await id("campus-feedback").innerText(), /Incassati/);
-  await press(button("Torna alla partita"), "Torna alla partita");
-  await snap("after");
-  await dock("Contratti");
+  assert.ok(actions.length <= 20, "budget exceeded");
+  const paid = await read();
+  assert.equal(paid.stats.batches, 1);
+  await tap("first-delivery-orders");
+  await id("board-offer").first().waitFor();
+  assert.deepEqual(await read(), paid);
   await snap("second");
+  const second = id("board-offer")
+    .and(page.locator('[data-tone="ready"],[data-tone="risk"]'))
+    .first();
+  const orderId = await second.getAttribute("data-offer-id");
+  await press(second, "Secondo ordine");
+  await tap("sign-offer");
+  assert.ok((await read()).jobs.some((j) => j.id === orderId));
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await id("atelier-command-deck").waitFor();
+  assert.ok((await read()).jobs.some((j) => j.id === orderId));
+  assert.equal(await id("first-delivery-orders").count(), 0);
+  assert.ok(rows.every((r) => !r.overflow));
+  for (const key of ["room", "hire"]) {
+    assert.equal(
+      rows.find((r) => r.key === key).scroll,
+      1,
+      "starter step should fit in the inspector",
+    );
+  }
+  console.log("OK", profile, rows.find((r) => r.key === "paid").actions);
 }
 async function inspectStudy() {
   const deck = id("atelier-command-deck");
@@ -316,6 +362,15 @@ try {
       .join("\n") + "\n",
   );
 } catch (error) {
+  console.error(
+    errors,
+    (
+      await page
+        .locator("body")
+        .innerText({ timeout: 3000 })
+        .catch(() => "")
+    ).slice(0, 480),
+  );
   await page.screenshot({ path: folder + "/failure.png", animations: "disabled" }).catch(() => {});
   throw error;
 } finally {

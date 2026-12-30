@@ -44,6 +44,7 @@ try {
     await page.getByRole("button", { name: "Inizia da L’officina", exact: true }).click();
     await id("campus-scene").locator("canvas").waitFor();
     await id("campus-next-action").click();
+    await page.getByTestId("change-project").click();
     await id("campus-inspector")
       .getByRole("button", { name: /^Stanza/ })
       .click();

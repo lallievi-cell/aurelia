@@ -121,6 +121,7 @@ async function run(profile){
   async function build(type){
     await next();
     const inspector=page.getByTestId("campus-inspector");
+    await page.getByTestId("change-project").click();
     await inspector.getByRole("button",{name:/^Stanza/}).click();
     await inspector.getByTestId("build-room-"+type).click();
     if(expanded&&type==="qc"){
@@ -372,6 +373,15 @@ async function run(profile){
     const token=board.getByTestId("board-offer").filter({hasText:"Primo ordine"}).first();
     const offerId=await token.getAttribute("data-offer-id");
     assert.ok(offerId,"introductory order id missing");
+    const drawer=board.getByTestId("contract-board-drawer");
+    assert.equal(await drawer.getByTestId("offer-pilota").getAttribute("data-offer-id"),offerId);
+    await drawer.getByTestId("compare-offers").click();
+    await drawer.waitFor({state:"detached"});
+    const other=board.getByTestId("board-offer").nth(1);
+    await other.click();
+    await drawer.getByTestId("lose-first-order").waitFor();
+    await page.keyboard.press("Escape");
+    assert.ok((await read(page)).offers.some(o=>o.id===offerId));
     await token.click();
     const offer=board.getByTestId("contract-board-drawer").getByTestId("offer-pilota");
     await offer.getByTestId("contract-readiness").getByText("Pronto da accettare",{exact:true}).waitFor({state:"visible"});
@@ -654,13 +664,30 @@ async function run(profile){
       await page.evaluate(({key,value})=>localStorage.setItem(key,JSON.stringify(value)),{key:saveKey,value:walking});
       await page.reload({waitUntil:"domcontentloaded"});await checkScene(page);
       await page.waitForFunction(id=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.staffAgents||"[]").some(a=>a.id===id&&a.pose==="walking"),worker.id,{timeout:30000});
+      // The final approach can begin and end between Playwright round trips.
+      // Observe before Play and validate the same sample that satisfied the wait.
+      const sample=await page.getByTestId("campus-scene").locator("canvas").evaluateHandle((canvas,id)=>{
+        const state={agent:null};
+        const observer=new MutationObserver(()=>{
+          const a=JSON.parse(canvas.dataset.staffAgents||"[]").find(row=>row.id===id);
+          const route=a?.localWalk?.route;
+          if(a?.stationIndex==null||!route||route.length<2)return;
+          const distance=Math.hypot(route[0].x-route.at(-1).x,route[0].z-route.at(-1).z);
+          if(!Number.isFinite(distance)||distance<=.1)return;
+          state.agent=a;
+          observer.disconnect();
+        });
+        observer.observe(canvas,{attributes:true,attributeFilter:["data-staff-agents"]});
+        return state;
+      },worker.id);
       await page.getByRole("button",{name:"Fai scorrere le settimane",exact:true}).click();
-      await page.waitForFunction(id=>{
-       const a=JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.staffAgents||"[]").find(a=>a.id===id);
-       const r=a?.localWalk?.route;
-       return a?.stationIndex!==null&&r?.length>=2&&Math.hypot(r[0].x-r.at(-1).x,r[0].z-r.at(-1).z)>.1;
-      },worker.id,{timeout:60000});
-      result.runningInteriorRoute=await page.getByTestId("campus-scene").locator("canvas").evaluate((el,id)=>JSON.parse(el.dataset.staffAgents||"[]").find(a=>a.id===id),worker.id);
+      // Playback caps elapsed time per frame. Software rendering can take
+      // over a minute to draw the walk from HQ even after the job starts.
+      const approach=await page.waitForFunction(state=>state.agent,sample,{timeout:120000});
+      result.runningInteriorRoute=await approach.jsonValue();
+      await approach.dispose();
+      await sample.dispose();
+      assert.equal(result.runningInteriorRoute.roomId,pilot.id);
       const waypoints=result.runningInteriorRoute.localWalk.route;
       assert.ok(waypoints.every((p,i)=>!i||Math.abs(p.x-waypoints[i-1].x)<1e-6||Math.abs(p.z-waypoints[i-1].z)<1e-6||waypoints.length===2),"path turns remain orthogonal");
       if(await page.getByRole("button",{name:"Metti in pausa",exact:true}).count())await page.getByRole("button",{name:"Metti in pausa",exact:true}).click();

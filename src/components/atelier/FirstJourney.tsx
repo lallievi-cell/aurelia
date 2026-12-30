@@ -5,14 +5,14 @@ import {AtelierCommand,AtelierIcon} from "./Atelier";
 import {CampusBadge} from "./CampusBadge";
 
 const lessons=[
- "Scegli Stanza, poi Locale pilota. Lascia un lato sul corridoio e verifica che la porta sia collegata alla Direzione.",
- "Apri una postazione con il + e scegli Reattore da banco. Se manca corrente, controlla il quadro Energia.",
- "Apri il pilota e assegna un operatore dalla panchina. Per raggiungere il posto di lavoro servirà un percorso libero.",
- "Affianca il laboratorio QC a un corridoio. Tienilo vicino al pilota per accorciare il tragitto dei lotti.",
- "Installa Bilancia e pH nel QC. Assumi un analista da Staff se serve, poi assegnalo al laboratorio.",
- "Confronta scadenza e costi in Contratti. Tocca l’offerta pilota e controlla la disponibilità della linea prima di firmare.",
- "Avvia il tempo. Dopo la produzione e la filtrazione, il lotto passa al controllo qualità. La ricevuta distingue incassi e crediti.",
- "Il filtro accelera la linea. La calibrazione migliora il controllo qualità. Verifica costi ed energia prima di investire."
+ "Collega la porta del locale pilota alla Direzione con un corridoio.",
+ "Nel pilota, scegli il reattore da banco e conferma il prezzo.",
+ "Assegna al pilota un operatore libero.",
+ "Tieni il laboratorio di controllo vicino al pilota per accorciare il tragitto dei lotti.",
+ "Installa la bilancia. Se manca un analista, puoi assumerlo dal laboratorio.",
+ "Apri Contratti. Controlla quanto paga il cliente e quando vuole la consegna.",
+ "Avvia il tempo. Il lotto passa dal pilota al controllo qualità prima della consegna.",
+ "Per produrre più in fretta installa il filtro. Per ridurre gli scarti calibra la bilancia."
 ] as const;
 
 function Illustration({step,hint}:{step:number;hint:CampusHint}){
@@ -50,24 +50,29 @@ function fact(game:Game,hint:CampusHint){
 type Props={game:Game;hint:CampusHint;mask:number;resume:number|null;onAction:()=>void;draft:boolean};
 export function FirstJourney({game,hint,mask,resume,onAction,draft}:Props){
  const [preview,setPreview]=useState<number|null>(null);
+ const [expanded,setExpanded]=useState(false);
+ // Readiness can fall again after a move. Keep the recap folded after a delivery.
+ const recap=game.guideHidden||game.stats.batches>0;
+ const folded=recap&&!expanded;
+ const showCard=!game.guideHidden||!folded||hint.tone==="warning";
  const panel=useRef<HTMLElement>(null);
  const active=hint.step??0,step=preview??active;
  const complete=(n:number)=>!!(mask&(1<<(n-1)));
  const done=INTRO_OBJECTIVES.filter((_,i)=>complete(i+1)).length;
  const job=!preview&&hint.jobId?game.jobs.find(j=>j.id===hint.jobId):null;
  const status=job&&productionStatus(game,job);
- const detail=preview?lessons[preview-1]:hint.cell?"Tocca Stanza sul terreno in oro. Lascia un lato sul corridoio.":status?.detail??hint.detail;
+ const detail=preview?lessons[preview-1]:hint.cell?"Controlla la posizione e il prezzo prima di costruire.":status?.detail??hint.detail;
  const title=preview?INTRO_OBJECTIVES[preview-1]!.description:hint.title;
  const label=preview?(complete(preview)?"Completato":"Anteprima"):hint.tone==="warning"?"Attenzione":active?"Obiettivo":"Campus";
  const info=preview?null:job?job.client+" · Scadenza S"+job.due:fact(game,hint);
  const action=draft?"Torna alla modifica":hint.intent==="play"?resume?"Segui l’ordine":"Avvia il tempo":
-   hint.intent==="upgrade"?"Confronta i miglioramenti":hint.cell?"Vai al terreno":hint.action;
+   hint.intent==="upgrade"?"Confronta i miglioramenti":hint.cell?"Vedi la proposta":hint.action;
  function inspect(n:number|null){
    setPreview(n);
    panel.current?.scrollIntoView({block:"start"});
  }
  return <section ref={panel} className="first-journey" data-testid="first-journey" aria-label="Guida al primo lotto">
-   <div className="journey-card" data-preview={!!preview} data-warning={!preview&&hint.tone==="warning"}>
+   {showCard&&<div className="journey-card" data-preview={!!preview} data-warning={!preview&&hint.tone==="warning"}>
      <div className="journey-copy" aria-live="polite">
        <small>{label}{step?" · "+step+"/8":""}</small>
        <h3>{title}</h3>
@@ -82,10 +87,13 @@ export function FirstJourney({game,hint,mask,resume,onAction,draft}:Props){
      <AtelierCommand variant="primary" data-testid="guide-action" glyph={preview?"focus":"arrow"} onClick={()=>preview?inspect(null):onAction()}>
        {preview?"Torna all’obiettivo":action}
      </AtelierCommand>
-   </div>
+   </div>}
    <div className="journey-path">
-     <h3>Il primo lotto <b>{done}/8</b></h3>
-     <div role="group" data-testid="guide-journey" aria-label="Esplora le tappe">
+     {recap?<button type="button" className="journey-recap" data-testid="guide-recap" aria-expanded={!folded} aria-controls="guide-journey"
+       onClick={()=>{setPreview(null);setExpanded(folded);}}>
+       Il primo lotto <b>{done}/8</b><AtelierIcon name="arrow"/>
+     </button>:<h3>Il primo lotto <b>{done}/8</b></h3>}
+     <div role="group" id="guide-journey" data-testid="guide-journey" aria-label="Esplora le tappe" hidden={folded}>
        {INTRO_OBJECTIVES.map(({label,description},i)=>{
          const n=i+1,ready=complete(n);
          return <button type="button" key={label} aria-current={active===n?"step":undefined}
@@ -95,7 +103,7 @@ export function FirstJourney({game,hint,mask,resume,onAction,draft}:Props){
          </button>;
        })}
      </div>
-     <p><AtelierIcon name="clock"/>{resume?"In pausa · Alla chiusura riprendi a "+resume+"×":"In pausa · Tocca una tappa per i consigli"}</p>
+     {(resume||!folded)&&<p><AtelierIcon name="clock"/>{resume?"In pausa · Alla chiusura riprendi a "+resume+"×":"In pausa · Tocca una tappa per i consigli"}</p>}
    </div>
  </section>;
 }

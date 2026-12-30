@@ -146,6 +146,7 @@ async function run(profile){
   const inspector=()=>page.getByTestId("campus-inspector");
   async function build(type){
     await next();
+    await page.getByTestId("change-project").click();
     await inspector().getByRole("button",{name:/^Stanza/}).click();
     await inspector().getByTestId("build-room-"+type).click();
     await inspector().getByTestId("confirm-room-build").click();
@@ -209,6 +210,7 @@ async function run(profile){
 
     await next();
     const board=page.getByTestId("contracts-console");
+    await page.getByTestId("compare-offers").click();
     await board.getByTestId("board-offer").filter({hasText:"Primo ordine"}).first().click();
     const offer=board.getByTestId("contract-board-drawer").getByTestId("offer-pilota");
     await offer.getByTestId("contract-readiness").getByText("Pronto da accettare",{exact:true}).waitFor({state:"visible"});

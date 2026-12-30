@@ -66,7 +66,19 @@ try{
    if(mode==="terms")assert.equal(await award.locator("[data-paid]").count(),0);
    else assert.ok((await award.locator(".aurelia-feedback-detail").innerText()).includes("Incassati +"));
    await snap(mode==="terms"?"terms":"award");
-   if(mode==="staff"){
+   if(mode==="orders"){
+     assert.ok(state.offers.length);
+     await tap("first-delivery-orders");
+     await award.waitFor({state:"detached"});
+     await id("board-offer").first().waitFor();
+     assert.equal(await page.locator('[data-station-tab="offers"]').getAttribute("aria-pressed"),"true");
+     assert.equal(await id("contract-board-drawer").count(),0);
+     assert.equal(await id("campus-guide").count(),0);
+     assert.equal(await id("atelier-command-deck").getAttribute("data-running"),"false");
+     assert.deepEqual(await read(),state,"opening offers should not sign an order or spend cash");
+     await snap("offers");
+     await press(id("campus-command-dock").getByRole("button",{name:"Campus",exact:true}));
+   }else if(mode==="staff"){
      await page.setViewportSize({width:667,height:375});
      await snap("rotated");
      await page.setViewportSize({width,height});
@@ -114,6 +126,15 @@ try{
  assert.equal(await award.count(),0);
  await page.keyboard.press("Escape");
  assert.ok(await id("campus-guide").isVisible());
+ assert.equal(await id("guide-recap").getAttribute("aria-expanded"),"false");
+ assert.ok(await id("guide-journey").isHidden());
+ assert.ok(await id("guide-resources").isVisible());
+ if(mode==="quiet")assert.equal(await id("guide-action").count(),0);
+ await tap("guide-recap");
+ assert.equal(await id("guide-journey").getByRole("button").count(),8);
+ await tap("guide-recap");
+ assert.ok(await id("guide-journey").isHidden());
+ assert.equal(!!(await read()).guideHidden,mode==="quiet");
  assert.deepEqual(errors,[]);
  console.log(width,mode,"ok");
 }finally{await browser.close();}

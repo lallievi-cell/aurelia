@@ -45,7 +45,7 @@ function hint(title:string,detail:string,action:string,tab:BriefTab,step:number,
 function buildHint(g:Game,type:"pilot"|"qc",step:number):CampusHint{
   const cell=buildCell(g,type);
   const name=type==="pilot"?"il locale pilota":"il laboratorio QC";
-  return {...hint("Costruisci "+name,cell?"Posizionalo vicino a un corridoio collegato.":"Libera spazio o estendi un corridoio collegato.","Costruisci","map",step),cell,suggestedRoom:type};
+  return {...hint("Costruisci "+name,cell?"Controlla il prezzo prima di confermare.":"Libera spazio o estendi un corridoio collegato.","Costruisci","map",step),cell,suggestedRoom:type};
 }
 export function roomIssue(g:Game,room:Room):{title:string;detail:string;tone:CampusHint["tone"];missing?:"gear"|"power"|"staff"}{
   if(!roomOnline(g,room))return {title:"Stanza scollegata",detail:"Collegala alla direzione con un corridoio.",tone:"warning"};
@@ -142,14 +142,14 @@ function setupHint(g:Game,room:Room):CampusHint|null{
   if(room.fault||room.halt>0)return hint(issue.title,issue.detail,open,"map",step,"warning",room.id);
   if(issue.missing==="gear"){
     const gearId=pilot?"reattore":"bilancia";
-    return {...hint(pilot?"Installa il reattore":"Prepara il controllo","Tocca una postazione libera e scegli "+(pilot?"Reattore da banco.":"Bilancia e pH."),open,"map",step,tone,room.id),gearId};
+    return {...hint(pilot?"Installa il reattore":"Prepara il controllo","Nella stanza scegli "+(pilot?"il reattore da banco.":"la bilancia."),open,"map",step,tone,room.id),gearId};
   }
   if(issue.missing==="power")return {...hint(issue.title,issue.detail,"Energia","map",step,"warning"),intent:"power"};
   if(issue.missing==="staff"){
     const free=g.staff.find(s=>s.role===role&&!s.roomId&&!s.booking&&!s.course&&!s.recovery);
     const who=pilot?"un operatore":"un analista";
-    if(!free)return {...hint("Assumi "+who,pilot?"Cerca un candidato per il pilota.":"Cerca un candidato per il controllo qualità.","Assumi","team",pilot?3:5,tone),staffRoomId:room.id};
-    return hint("Assegna "+who,free.name+" è disponibile in panchina.",open,"map",pilot?3:5,tone,room.id);
+    if(!free)return {...hint("Assumi "+who,pilot?"Assumi dal pilota o confronta i profili.":"Assumi dal laboratorio o confronta i profili.","Staff","team",pilot?3:5,tone),staffRoomId:room.id};
+    return hint("Assegna "+who,free.name+" è già in squadra.",open,"map",pilot?3:5,tone,room.id);
   }
   return null;
 }
@@ -173,7 +173,9 @@ export function campusHint(g:Game,playing=false):CampusHint{
       return hint(issue.title,issue.detail,"Apri QC","map",5,"warning",qc.id);
     }
     const job=g.jobs.find(j=>j.intro)??g.jobs[0];
-    if(!job)return hint("Accetta il primo ordine","Scegli un contratto pilota e prepara la consegna.","Contratti","deals",6);
+    if(!job)return g.offers.some(o=>o.intro&&o.expires>=g.week)
+      ?hint("Il primo cliente","Controlla il compenso e la scadenza.","Vedi ordine","deals",6)
+      :hint("Scegli un ordine","Confronta le offerte disponibili.","Contratti","deals",6);
     const status=productionStatus(g,job);
     if(status.blocked)return productionBlock(status,7);
     const phase=!status.issue&&job.status==="active"&&job.step==="filtro"?"Filtrazione":status.label;

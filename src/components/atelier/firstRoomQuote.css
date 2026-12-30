@@ -1,0 +1,21 @@
+.build-board .first-room-quote {
+  display: grid;
+  gap: 2px;
+  padding: 5px;
+  background: #07314f;
+  border-radius: 10px;
+  font: 800 12px/1.15 var(--game-type);
+  color: #e6f8ff;
+}
+.build-board .first-room-quote > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+}
+.build-board .first-room-quote > div:first-child {
+  color: #a4ffda;
+}
+.build-board .first-room-quote strong {
+  font-weight: 1000;
+}
