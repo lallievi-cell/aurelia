@@ -120,9 +120,12 @@
 .campus-hud :is(.atelier-map-tool-row,.campus-lens) .atelier-command[data-variant=deck]{
  border-radius:15px;background:#225575;color:white;border:1px solid #4086a9;box-shadow:inset 0 1px #7cb4d663;font-size:12px;font-weight:850
 }
-.campus-hud :is(.atelier-map-tool-row,.campus-lens) .atelier-command[data-variant=deck]:is([aria-pressed=true],:hover){
+.campus-hud :is(.atelier-map-tool-row,.campus-lens) .atelier-command[data-variant=deck]:is([aria-pressed=true],:hover),
+.campus-hud .campus-lens .atelier-command[data-variant=deck][aria-current=true]{
  background:var(--button);border-color:#ffce68;color:var(--deep)
 }
+/* The same filled reticle stays visible when the phone tray is folded. */
+.campus-hud .atelier-camera-tray :is([aria-current=true],[data-focused=true]) svg circle{fill:currentColor}
 .campus-hud .atelier-map-tool-row .atelier-actions-tray .atelier-command{border-radius:16px;background:#913f49;color:white;border-color:#ffc8af}
 .campus-hud .campus-tray-toggle{
  display:none;pointer-events:auto;flex:none;border-radius:19px;width:57px;height:53px;align-content:center;justify-items:center;gap:1px;
@@ -131,6 +134,7 @@
 }
 .campus-hud .campus-tray-toggle svg{width:24px;height:24px;stroke-width:2.5}
 .campus-hud .campus-tray-toggle[aria-expanded=true],
+.campus-hud .atelier-camera-tray .campus-tray-toggle[data-focused=true],
 .campus-hud .atelier-map-tools:not([data-overlay=normal]) .campus-tray-toggle{background:var(--button);box-shadow:var(--lift)}
 @media(max-width:1119px),(max-height:600px){
  .campus-hud .campus-tray-toggle{display:grid}

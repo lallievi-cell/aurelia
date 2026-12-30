@@ -246,15 +246,20 @@
     bottom:auto;
     right:6px;
     left:auto;
-    grid-template-columns:repeat(3,40px);
+    align-items:flex-start;
     gap:2px;
   }
-  .aurelia-shell .aurelia-stage:has([data-placement-hud="true"]) .atelier-camera-tray .atelier-command,
-  .aurelia-shell .aurelia-stage:has([data-testid="room-move-hud"]) .atelier-camera-tray .atelier-command{
-    width:40px;
-    height:40px;
-    min-width:40px;
-    min-height:40px;
+  /* The toggle stays at the same top-right anchor when the lens opens.
+     Otherwise its new position changes the camera crop just before a zoom. */
+  .aurelia-shell .aurelia-stage:has([data-placement-hud="true"],[data-testid="room-move-hud"]) .atelier-camera-tray .campus-lens{
+    order:-1;
+    grid-template-columns:repeat(3,44px);
+  }
+  .aurelia-shell .aurelia-stage:has([data-placement-hud="true"],[data-testid="room-move-hud"]) .atelier-camera-tray .atelier-command{
+    width:44px;
+    height:44px;
+    min-width:44px;
+    min-height:44px;
   }
 }
 

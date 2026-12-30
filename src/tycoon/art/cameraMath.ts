@@ -95,3 +95,31 @@ export function shoreView(w:number,d:number,x:number,z:number,aspect:number,angl
   }
   return null;
 }
+
+/** Integrate the same exponential used for velocity over the whole frame. */
+export function panTravel(dt:number){
+  return (1-decayPan(dt))/(-60*Math.log(.88));
+}
+
+export type CameraSubject={
+  width:number;depth:number;height:number;aspect:number;rect:CameraRect;
+  center:{x:number;y:number;z:number};margin:number;limit:number;
+};
+
+export function composeView(s:CameraSubject,angle:number){
+  return frameRoom(s.width,s.depth,s.height,s.aspect,angle,s.rect,s.center,s.margin,s.limit);
+}
+
+/** Rotate around the subject in the free part of the screen. A straight chord
+ * between world targets drifts beneath a side or bottom sheet at mid-turn.
+ * Fade out only the initial discrepancy if another command interrupted a turn. */
+export function orbitFrame(s:CameraSubject,fromAngle:number,angle:number,fromTarget:CameraSubject["center"],fromZoom:number,progress:number){
+  const start=composeView(s,fromAngle);
+  const frame=composeView(s,angle);
+  const k=1-progress;
+  frame.span+=(fromZoom-start.span)*k;
+  frame.target.x+=(fromTarget.x-start.target.x)*k;
+  frame.target.y+=(fromTarget.y-start.target.y)*k;
+  frame.target.z+=(fromTarget.z-start.target.z)*k;
+  return frame;
+}

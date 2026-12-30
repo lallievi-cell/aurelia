@@ -11,7 +11,7 @@ import type { DecorMoveDraft } from "@/tycoon/engine/decorPlacement";
 import {campusNavigation} from "@/tycoon/engine/navigation";
 import { campusParcels,parcelPurchaseQuote,type Game, type RoomType, type RoomSize, type RoomResizeDraft, type RoomResizeTarget } from "@/tycoon/model";
 import { Box } from "lucide-react";
-import { AtelierMapTools, AtelierCameraTools, type CampusOverlay } from "./atelier/AtelierMapTools";
+import { AtelierMapTools, AtelierCameraTools, CAMERA_ZOOM_IN, type CampusOverlay } from "./atelier/AtelierMapTools";
 
 export interface Campus3DProps {
   avenueSession:AvenueSession;
@@ -94,6 +94,8 @@ export const Campus3D: React.FC<Campus3DProps> = ({
   const campusRef = useRef<ThreeCampus | null>(null);
   const [bulldozer, setBulldozer] = useState(false);
   const [overlay, setOverlay] = useState<CampusOverlay>("normal");
+  // A manual gesture can release the camera without closing the inspector.
+  const [cameraFocus,setCameraFocus]=useState<"staff"|"room"|null>(null);
   const [webglError, setWebglError] = useState<string | null>(null);
 
   const [destination,setDestination]=useState<string|null>(null);
@@ -110,6 +112,7 @@ export const Campus3D: React.FC<Campus3DProps> = ({
     try {
       campus = new ThreeCampus(el, {
         avenueSession,
+        onCameraFocusChange:setCameraFocus,
         onSelectRoom: (roomId) => {
           onSelectRoom(roomId);
         },
@@ -145,12 +148,14 @@ export const Campus3D: React.FC<Campus3DProps> = ({
 
     // Store state in ref for keyboard handler
     const handleKeyDown = (e: KeyboardEvent) => {
-      if(!stateRef.current.active)return;
+      if(!stateRef.current.active||e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey)return;
       if (e.target instanceof HTMLElement&&(e.target.matches("input,textarea,select")||e.target.isContentEditable)) return;
       if (e.key === "q" || e.key === "Q") {
         campus?.rotateView(-1);
       } else if (e.key === "e" || e.key === "E") {
         campus?.rotateView(1);
+      } else if (e.key === "+" || e.key === "-") {
+        campus?.setZoom(e.key==="+"?CAMERA_ZOOM_IN:1/CAMERA_ZOOM_IN);
       } else if (e.key === "Escape") {
         if(stateRef.current.resizeDraft)stateRef.current.onCancelResize?.();
         if(stateRef.current.equipmentMoveDraft)stateRef.current.onCancelEquipmentMove?.();
@@ -226,7 +231,8 @@ export const Campus3D: React.FC<Campus3DProps> = ({
     campusRef.current?.setGuideSite(unobstructed?guideSite??null:null);
   },[game,guideSite?.c,guideSite?.r,guideSite?.type,selectedRoomId,selectedCell,selectedStaffId,movingRoomId,inspectorOpen,bulldozer,buildPreviewType,equipmentPreview,overlay]);
 
-  useEffect(()=>{campusRef.current?.setMapRoute(route??(active&&!bulldozer&&selectedStaffId===staffTrace?.id?staffTrace??null:null));},[route,staffTrace,active,bulldozer,selectedStaffId]);
+  const mapRoute=route??(active&&!bulldozer&&selectedStaffId===staffTrace?.id?staffTrace??null:null);
+  useEffect(()=>{campusRef.current?.setMapRoute(mapRoute);},[mapRoute]);
 
   // An open/collapsed inspector or floating placement dock changes the usable view, not the canvas size.
   useEffect(()=>{
@@ -372,7 +378,8 @@ export const Campus3D: React.FC<Campus3DProps> = ({
         onEndDemolish={()=>setBulldozer(false)}
         rooms={activeRooms} installed={totalProps} slots={totalSlots}
         moving={false} onCancelMove={onCancelMove}/>}
-      <AtelierCameraTools inspector={!!inspectorOpen} selected={!!selectedRoomId||!!selectedStaffId} staffSelected={!!selectedStaffId}
+      <AtelierCameraTools inspector={!!inspectorOpen} target={selectedStaffId?"staff":selectedRoomId?"room":null}
+        focus={cameraFocus} route={!!mapRoute}
         onRotate={direction=>campusRef.current?.rotateView(direction)}
         onZoom={factor=>campusRef.current?.setZoom(factor)}
         onFocus={()=>selectedStaffId?campusRef.current?.focusSelectedStaff():campusRef.current?.focusSelectedRoom()} onReset={()=>campusRef.current?.resetView()} onOverview={()=>campusRef.current?.overviewLand()}/>
