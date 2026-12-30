@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 export type StudyArt = typeof import("@/tycoon/art/catalogPreviews");
-type Load = (art: StudyArt) => Promise<string | undefined> | undefined;
+type Load = (art: StudyArt, signal: AbortSignal) => Promise<string | undefined> | undefined;
 type Result = { load: Load; src?: string };
 
 /** A stable callback describes one portrait. Only a visible host can request
@@ -13,18 +13,19 @@ export function useStudyPortrait(load: Load, enabled = true) {
   useEffect(() => {
     const element = host.current;
     if (!enabled || current || !element) return;
-    let active = true;
+    const request = new AbortController();
+    const { signal } = request;
     const start = () => {
       import("@/tycoon/art/catalogPreviews")
-        .then((art) => active ? load(art) : undefined)
-        .then((src) => { if (active) setResult({ load, src }); })
-        .catch(() => { if (active) setResult({ load }); });
+        .then((art) => !signal.aborted ? load(art, signal) : undefined)
+        .then((src) => { if (!signal.aborted) setResult({ load, src }); })
+        .catch(() => { if (!signal.aborted) setResult({ load }); });
     };
     let observer: IntersectionObserver | undefined;
     if (typeof IntersectionObserver !== "undefined") {
       const root = element.closest(".aurelia-tech-map-scroll, .aurelia-research-map-scroll, .aurelia-atlas-inspector");
       observer = new IntersectionObserver((entries) => {
-        if (active && entries.some((entry) => entry.isIntersecting)) {
+        if (!signal.aborted && entries.some((entry) => entry.isIntersecting)) {
           observer?.disconnect();
           start();
         }
@@ -32,7 +33,7 @@ export function useStudyPortrait(load: Load, enabled = true) {
       observer.observe(element);
     } else start();
     return () => {
-      active = false;
+      request.abort();
       observer?.disconnect();
     };
   }, [enabled, current, load]);

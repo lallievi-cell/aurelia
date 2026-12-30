@@ -54,9 +54,9 @@ function useGearImage(id:string,level:number,mat?:MatKey,baked=false){
  const photo=baked&&level===1&&!mat?qcPhotos["../tycoon/art/qc-catalog/"+id+".png"]:undefined;
  const key=[id,level,mat,photo].join(":");
  useEffect(()=>{
-  let active=true,started=false;
+  const request=new AbortController();let started=false;
   async function load(){
-   if(started||!active)return;
+   if(started||request.signal.aborted)return;
    started=true;
    let src:string|undefined;
    if(photo){
@@ -64,13 +64,13 @@ function useGearImage(id:string,level:number,mat?:MatKey,baked=false){
     bakedImage.src=photo;
     try{await bakedImage.decode();src=photo;}catch{ /* Try the live model below. */ }
    }
-   if(!src&&active){
+   if(!src&&!request.signal.aborted){
     try{
      const art=await import("@/tycoon/art/catalogPreviews");
-     if(active)src=await art.catalogPreview(id,level,mat);
+     if(!request.signal.aborted)src=await art.catalogPreview(id,level,mat,request.signal);
     }catch{ /* Keep the item and its price available without WebGL. */ }
    }
-   if(active)setResult({key,src});
+   if(!request.signal.aborted)setResult({key,src});
   }
   let observer:IntersectionObserver|undefined;
   if(host.current&&typeof IntersectionObserver!=="undefined"){
@@ -79,7 +79,7 @@ function useGearImage(id:string,level:number,mat?:MatKey,baked=false){
    },{rootMargin:"80px"});
    observer.observe(host.current);
   }else void load();
-  return ()=>{active=false;observer?.disconnect();};
+  return ()=>{request.abort();observer?.disconnect();};
  },[id,level,mat,photo,key]);
  // Filter on render too. Effects run after paint when a material changes.
  const current=result?.key===key?result:undefined;

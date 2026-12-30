@@ -13,14 +13,14 @@ export function RoomLevelStrip({room,door}:{room:Room;door?:ShellDoor}){
   const [result,setResult]=useState<{identity:string;images:(string|undefined)[]}>();
   const images=result?.identity===identity?result.images:undefined;
   useEffect(()=>{
-    let active=true;
+    const request=new AbortController();
     const def={...roomDef(type),w,h};
     const entrance=side&&offset!==undefined?{side,offset}:null;
     import("@/tycoon/art/catalogPreviews")
-      .then(art=>Promise.all(levels.map(l=>art.roomCatalogPreview(def,false,{level:l,door:entrance}))))
-      .then(views=>{if(active)setResult({identity,images:views});})
-      .catch(()=>{if(active)setResult({identity,images:[]});});
-    return ()=>{active=false;};
+      .then(art=>Promise.all(levels.map(l=>art.roomCatalogPreview(def,false,{level:l,door:entrance},request.signal))))
+      .then(views=>{if(!request.signal.aborted)setResult({identity,images:views});})
+      .catch(()=>{if(!request.signal.aborted)setResult({identity,images:[]});});
+    return ()=>{request.abort();};
   },[type,w,h,side,offset,identity]);
   const showArt=!images||(images.length===levels.length&&images.every(Boolean));
   return <div className="aurelia-level-steps room-level-strip" data-testid="room-level-strip" role="list"

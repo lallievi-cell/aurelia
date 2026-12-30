@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createPreviewQueue } from "./previewQueue.ts";
 import { addPreviewLights, frameModel, previewPedestal, previewReflections } from "./previewStudio.ts";
 import { LIGHT_RIG } from "./campusLighting.ts";
 import { hasStarterAsset,createStarterAsset } from "./starterAssets";
@@ -20,38 +21,46 @@ type StaffPortraitSpec={id:string;name:string;role:Role;attire:StaffAttire;badge
 export const STAFF_PORTRAIT_VERSION=9;
 
 export const PREVIEW_WIDTH=240,PREVIEW_HEIGHT=180;
-const cache=new Map<string,string>();
-const pending=new Map<string,Promise<string|undefined>>();
-let queue:Promise<unknown>=Promise.resolve();
-let unavailable=false;
+let retryAfter=0;
 let activeRenderer:THREE.WebGLRenderer|undefined;
 const reflections=previewReflections();
 function releaseRenderer(){reflections.dispose();const r=activeRenderer;activeRenderer=undefined;if(r){r.dispose();r.forceContextLoss();}}
-const MAX_CACHE=64;
+const requestPreview=createPreviewQueue(releaseRenderer);
+type Preview = {
+ room?:RoomPreviewSpec;
+ portrait?:PortraitSpec;
+ program?:ProgramArt;
+ staff?:StaffPortraitSpec;
+ gear?:GearPreviewSpec;
+};
+function enqueue(id:string,signal:AbortSignal|undefined,view:Preview){
+ if(typeof document==="undefined")return Promise.resolve(undefined);
+ return requestPreview(id,async wanted=>performance.now()<retryAfter?undefined:renderPreview(id,view,wanted),signal);
+}
 export const hasCatalogPreview=(id:string)=>hasStarterAsset(id)||hasProductionAsset(id);
-export function catalogPreview(id:string,level=1,mat?:MatKey):Promise<string|undefined>{
+export function catalogPreview(id:string,level=1,mat?:MatKey,signal?:AbortSignal):Promise<string|undefined>{
  if(!hasCatalogPreview(id))return Promise.resolve(undefined);
  // Keep the 4:3 shop framing for installed gear, including upgrades and rack contents.
  const key="gear:"+id+":"+level+":"+(mat??"");
- return enqueue(key,undefined,undefined,undefined,undefined,{id,level,mat});
+ return enqueue(key,signal,{gear:{id,level,mat}});
 }
-export function upgradePreview(id:string,level:number){
+export function upgradePreview(id:string,level:number,signal?:AbortSignal){
  if(!hasCatalogPreview(id))return Promise.resolve(undefined);
- if(id==="reattore"&&(level===2||level===3))return technologyPortrait(level===2?"reattore50":"scaleup");
- return enqueue("upgrade:"+id+":"+level,undefined,{props:[{id,level}],accent:"#8bd7ff",motif:"Potenziamento"});
+ if(id==="reattore"&&(level===2||level===3))return technologyPortrait(level===2?"reattore50":"scaleup",signal);
+ return enqueue("upgrade:"+id+":"+level,signal,{portrait:{props:[{id,level}],accent:"#8bd7ff",motif:"Potenziamento"}});
 }
-export function roomCatalogPreview(def:RoomDef,furnished=true,options:PreviewOptions={}):Promise<string|undefined>{
+export function roomCatalogPreview(def:RoomDef,furnished=true,options:PreviewOptions={},signal?:AbortSignal):Promise<string|undefined>{
  const {door,exampleSize,installed}=options,level=roomFinishLevel(def.type,options.level);
  const entrance=door===undefined?"default":door===null?"none":door.side+":"+door.offset;
  const key=[furnished?"room":"shell",def.type,def.w+"x"+def.h,level,entrance,exampleSize?exampleSize.w+"x"+exampleSize.h:"",installed?JSON.stringify(installed):""].join(":");
- return enqueue(key,{...def,view:{level,door,exampleSize,installed}});
+ return enqueue(key,signal,{room:{...def,view:{level,door,exampleSize,installed}}});
 }
-export function technologyPortrait(id:TechId):Promise<string|undefined>{return enqueue("tech-portrait:"+id,undefined,TECHNOLOGY_PORTRAITS[id]);}
-export function researchStationPortrait(stage:Stage):Promise<string|undefined>{
- const spec=RESEARCH_STATION_ART[stage];return spec?enqueue("research-station:"+stage,undefined,spec):Promise.resolve(undefined);
+export function technologyPortrait(id:TechId,signal?:AbortSignal):Promise<string|undefined>{return enqueue("tech-portrait:"+id,signal,{portrait:TECHNOLOGY_PORTRAITS[id]});}
+export function researchStationPortrait(stage:Stage,signal?:AbortSignal):Promise<string|undefined>{
+ const spec=RESEARCH_STATION_ART[stage];return spec?enqueue("research-station:"+stage,signal,{portrait:spec}):Promise.resolve(undefined);
 }
-export function researchProgramPortrait(code:string,modality:Modality):Promise<string|undefined>{
- const spec=programArt(code,modality);return enqueue("research-program:"+modality+":"+spec.variant,undefined,undefined,spec);
+export function researchProgramPortrait(code:string,modality:Modality,signal?:AbortSignal):Promise<string|undefined>{
+ const spec=programArt(code,modality);return enqueue("research-program:"+modality+":"+spec.variant,signal,{program:spec});
 }
 export type ContractStation="offers"|"queue"|"production"|"release";
 export const CONTRACT_STATION_ART:Record<ContractStation,PortraitSpec>={
@@ -60,11 +69,11 @@ export const CONTRACT_STATION_ART:Record<ContractStation,PortraitSpec>={
  production:{props:[{id:"reattore",level:2,scale:.84,x:-.55},{id:"filtro",scale:.72,x:.6,z:.1}],accent:"#87c7ca",motif:"Produzione e filtrazione"},
  release:{props:[{id:"hplc",level:2,scale:.84,x:-.5},{id:"bilancia",scale:.7,x:.63,z:.1}],accent:"#b9aee2",motif:"Analisi e rilascio qualità"}
 };
-export function contractStationPortrait(station:ContractStation):Promise<string|undefined>{
- return enqueue("contract-station:"+station,undefined,CONTRACT_STATION_ART[station]);
+export function contractStationPortrait(station:ContractStation,signal?:AbortSignal):Promise<string|undefined>{
+ return enqueue("contract-station:"+station,signal,{portrait:CONTRACT_STATION_ART[station]});
 }
-export function staffPortrait(id:string,role:Role,attire:StaffAttire,name="",badge=""):Promise<string|undefined>{
- return enqueue("staff:"+STAFF_PORTRAIT_VERSION+":"+STAFF_RIG_VERSION+":"+JSON.stringify([id,role,attire,staffIdentity(id,name),badge]),undefined,undefined,undefined,{id,name,role,attire,badge});
+export function staffPortrait(id:string,role:Role,attire:StaffAttire,name="",badge="",signal?:AbortSignal):Promise<string|undefined>{
+ return enqueue("staff:"+STAFF_PORTRAIT_VERSION+":"+STAFF_RIG_VERSION+":"+JSON.stringify([id,role,attire,staffIdentity(id,name),badge]),signal,{staff:{id,name,role,attire,badge}});
 }
 function staffPortraitAsset(spec:StaffPortraitSpec):StarterAsset{
  const rig=createStaffRig(spec.role,spec.id,spec.attire,spec.name);
@@ -81,19 +90,6 @@ function portraitAsset(spec:PortraitSpec):StarterAsset|undefined{
  try{for(const prop of spec.props){const child=hasStarterAsset(prop.id)?createStarterAsset(prop.id,prop.level??1):hasProductionAsset(prop.id)?createProductionAsset(prop.id,prop.level??1):undefined;if(!child){for(const a of children)a.dispose();return;}children.push(child);child.root.position.set(prop.x??0,0,prop.z??0);child.root.scale.setScalar(prop.scale??1);child.root.rotation.y=prop.rotation??0;root.add(child.root);}}catch(error){for(const a of children)a.dispose();throw error;}
  return {root,pose:(activity,time)=>children.forEach(a=>a.pose(activity,time)),dispose:()=>children.forEach(a=>a.dispose())};
 }
-function enqueue(id:string,room?:RoomPreviewSpec,portrait?:PortraitSpec,program?:ProgramArt,staff?:StaffPortraitSpec,gear?:GearPreviewSpec):Promise<string|undefined>{
- if(typeof document==="undefined")return Promise.resolve(undefined);
- if(cache.has(id)){const value=cache.get(id)!;cache.delete(id);cache.set(id,value);return Promise.resolve(value);}
- if(unavailable)return Promise.resolve(undefined);
- const existing=pending.get(id);if(existing)return existing;
- const task=queue.then(()=>unavailable?undefined:renderPreview(id,room,portrait,program,staff,gear)).catch(()=>undefined).then(value=>{
-  pending.delete(id);
-  if(value){cache.set(id,value);while(cache.size>MAX_CACHE){const key=cache.keys().next().value;if(key===undefined)break;cache.delete(key);}}
-  if(pending.size===0)releaseRenderer();
-  return value;
- });
- pending.set(id,task);queue=task;return task;
-}
 function portraitLights(scene:THREE.Scene,accent?:string){
  const sun=new THREE.DirectionalLight("#FFF0D7",2.35);sun.position.set(3.2,5,4);sun.castShadow=true;
  sun.shadow.mapSize.set(512,512);
@@ -105,9 +101,9 @@ function portraitLights(scene:THREE.Scene,accent?:string){
  return sun;
 }
 
-async function renderPreview(id:string,room?:RoomPreviewSpec,portrait?:PortraitSpec,program?:ProgramArt,staff?:StaffPortraitSpec,gear?:GearPreviewSpec):Promise<string|undefined>{
- await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
- let renderer:THREE.WebGLRenderer|undefined;
+async function renderPreview(id:string,{room,portrait,program,staff,gear}:Preview,wanted:()=>boolean):Promise<string|undefined>{
+ const glbStaff=staff?await createStaffGlbPortraitAsset(staff):null;
+ if(!wanted()){glbStaff?.dispose();return;}
  const illustrated=!!(portrait||program||staff);
  const scene=new THREE.Scene();
  const studio=!!(gear||portrait);
@@ -120,15 +116,26 @@ async function renderPreview(id:string,room?:RoomPreviewSpec,portrait?:PortraitS
  const shadowSpan=room?Math.max(room.w,room.h)*2.4+2:3;
  // Keep the existing character and project art lighting separate from the model studio.
  const sun=staff||program?portraitLights(scene,program?.color):addPreviewLights(scene,shadowSpan,!!room,portrait?.accent);
- const glbStaff=staff?await createStaffGlbPortraitAsset(staff):null;
  const isGlbStaff=!!glbStaff;
- const asset=glbStaff??(staff?staffPortraitAsset(staff):program?createProgramArt(program):portrait?portraitAsset(portrait):room?createRoomPreviewAsset(room,id.startsWith("room:"),room.view):gear&&hasStarterAsset(gear.id)?createStarterAsset(gear.id,gear.level):gear&&hasProductionAsset(gear.id)?createProductionAsset(gear.id,gear.level,gear.mat):undefined);
+ let asset:StarterAsset|undefined;
  try{
+  asset=glbStaff??(staff?staffPortraitAsset(staff):program?createProgramArt(program):portrait?portraitAsset(portrait):room?createRoomPreviewAsset(room,id.startsWith("room:"),room.view):gear&&hasStarterAsset(gear.id)?createStarterAsset(gear.id,gear.level):gear&&hasProductionAsset(gear.id)?createProductionAsset(gear.id,gear.level,gear.mat):undefined);
   if(!asset)return;
-  try{renderer=activeRenderer??(activeRenderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true,powerPreference:"low-power"}));}catch{unavailable=true;return;}
-  renderer.setPixelRatio(1);renderer.setSize(illustrated?192:PREVIEW_WIDTH,illustrated?192:PREVIEW_HEIGHT,false);
-  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=staff||program?1.08:LIGHT_RIG.exposure;
-  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
+  if(!activeRenderer){
+   try{
+    activeRenderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true,powerPreference:"low-power"});
+   }catch{retryAfter=performance.now()+5000;return;}
+   activeRenderer.outputColorSpace=THREE.SRGBColorSpace;
+   activeRenderer.toneMapping=THREE.ACESFilmicToneMapping;
+   activeRenderer.shadowMap.enabled=true;
+   activeRenderer.shadowMap.type=THREE.PCFShadowMap;
+  }
+  const renderer=activeRenderer;
+  // WebGLRenderer starts at pixel ratio 1. Both setPixelRatio and setSize
+  // reallocate the drawing buffer, even if the new dimensions are identical.
+  const width=illustrated?192:PREVIEW_WIDTH,height=illustrated?192:PREVIEW_HEIGHT;
+  if(renderer.domElement.width!==width||renderer.domElement.height!==height)renderer.setSize(width,height,false);
+  renderer.toneMappingExposure=staff||program?1.08:LIGHT_RIG.exposure;
   asset.pose("idle",0);
   if((room||studio)&&renderer.extensions.has("EXT_color_buffer_float"))reflections.apply(asset.root);
   const box=new THREE.Box3().setFromObject(asset.root),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
@@ -157,7 +164,7 @@ async function renderPreview(id:string,room?:RoomPreviewSpec,portrait?:PortraitS
    camera.position.copy(target).add(isGlbStaff?new THREE.Vector3(.56,.16,2.4):staff?new THREE.Vector3(.57,.17,2.4):new THREE.Vector3(4.2,3.2,5.0));camera.lookAt(target);
   }
   scene.add(asset.root);renderer.render(scene,camera);
-  if(renderer.getContext().isContextLost()){unavailable=true;return;}
+  if(renderer.getContext().isContextLost()){retryAfter=performance.now()+5000;releaseRenderer();return;}
   const image=renderer.domElement.toDataURL("image/png");
   return image.startsWith("data:image/png;base64,")&&image.length>2000?image:undefined;
  }finally{

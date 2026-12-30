@@ -28,6 +28,16 @@ export class ScenicView {
     }
     return true;
   }
+  /** A batch is fully covered if its least favourable corner for each
+   * clipping plane is still inside. Reuse the scratch vector on every pan. */
+  contains(box:THREE.Box3){
+    for(const plane of this.frustum.planes){
+      const n=plane.normal;
+      this.point.set(n.x<0?box.max.x:box.min.x,n.y<0?box.max.y:box.min.y,n.z<0?box.max.z:box.min.z);
+      if(plane.distanceToPoint(this.point)<0)return false;
+    }
+    return true;
+  }
   intersects(box:THREE.Box3){
     return this.ground.intersectsBox(box)&&this.frustum.intersectsBox(box);
   }

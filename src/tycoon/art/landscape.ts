@@ -514,10 +514,11 @@ export function createLandscape(pieces:readonly Piece[],name:string){
   return root;
 }
 
-/** The overview always uses the untouched static buffers. A second set of
+/** A complete overview uses the untouched static buffers. A second set of
  * instance attributes shares the same geometry and materials for close-ups.
  * Only one of the two sets is ever submitted. Neither allocates on zoom. */
 export function landscapeVisibility(root:THREE.Group){
+  const overview=new THREE.Box3();
   const batches=root.children.filter((m):m is THREE.InstancedMesh=>m instanceof THREE.InstancedMesh).map(full=>{
     const mesh=full.clone();
     mesh.name=full.name+":near";
@@ -530,7 +531,9 @@ export function landscapeVisibility(root:THREE.Group){
     const bounds=Array.from({length:mesh.count},(_,i)=>{
       mesh.getMatrixAt(i,matrix);
       const b=mesh.geometry.boundingBox!.clone().applyMatrix4(matrix);
-      // Retain potential shadow casters just outside the image.
+      // All casters are already present when the actual geometry fits.
+      overview.union(b);
+      // Retain potential shadow casters just outside a partial view.
       if(mesh.castShadow)b.expandByScalar(3.6);
       return b;
     });
@@ -573,7 +576,10 @@ export function landscapeVisibility(root:THREE.Group){
   const view=new ScenicView();
   return (camera:THREE.OrthographicCamera)=>{
     if(!view.changed(camera))return;
-    const wide=(camera.top-camera.bottom)/camera.zoom>=65;
+    // A tall viewport may span the whole island vertically and still miss
+    // both sides. A partial overview follows the same shadow-safe path as a
+    // close-up, including on the first frame after a quarter turn.
+    const wide=(camera.top-camera.bottom)/camera.zoom>=65&&view.contains(overview);
     for(const {full,mesh,matrices,colors,bounds,order,show} of batches){
       full.visible=wide;
       if(wide){show(0,false);continue;}

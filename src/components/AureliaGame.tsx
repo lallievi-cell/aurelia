@@ -2376,11 +2376,11 @@ function ContractStationArt({station,icon,detail}:{detail?:boolean;station:"offe
  const host=useRef<HTMLSpanElement>(null);
  const [src,setSrc]=useState<string>();
  useEffect(()=>{
-  let alive=true,started=false;
-  const load=()=>{if(started||!alive)return;started=true;import("@/tycoon/art/catalogPreviews").then(m=>m.contractStationPortrait(station)).then(image=>{if(alive&&image)setSrc(image);}).catch(()=>{});};
+  const request=new AbortController();let started=false;
+  const load=()=>{if(started||request.signal.aborted)return;started=true;import("@/tycoon/art/catalogPreviews").then(m=>m.contractStationPortrait(station,request.signal)).then(image=>{if(!request.signal.aborted&&image)setSrc(image);}).catch(()=>{});};
   const observer=typeof IntersectionObserver!=="undefined"&&host.current?new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer?.disconnect();load();}},{root:host.current.closest(".aurelia-contract-track"),rootMargin:"12px"}):null;
   if(observer&&host.current)observer.observe(host.current);else load();
-  return()=>{alive=false;observer?.disconnect();};
+  return()=>{request.abort();observer?.disconnect();};
  },[station]);
  return <span ref={host} className="aurelia-contract-station-art" data-testid={detail?undefined:"contract-station-art-"+station} data-art-state={src?"ready":"fallback"} aria-hidden="true">{src?<img src={src} width={192} height={192} alt="" draggable={false}/>:<AtelierIcon name={icon}/>}</span>;
 }
@@ -3286,7 +3286,7 @@ function StudyPage({ game, program, apply,postpone,openTech,onRoom }: { postpone
 }
 
 function TechnologyPortrait({id,branch,enabled=true}:{id:TechId;branch:Branch;enabled?:boolean}){
- const load=useCallback((art:StudyArt)=>art.technologyPortrait(id),[id]);
+ const load=useCallback((art:StudyArt,signal:AbortSignal)=>art.technologyPortrait(id,signal),[id]);
  const {host,src,state,fail}=useStudyPortrait(load,enabled);
  const {props}=TECHNOLOGY_PORTRAITS[id];
  const level=props.length===1?props[0].level??1:1;
@@ -3450,10 +3450,10 @@ function TechnologyMap({overview,selected,onSelect,onClear,route,celebration}:{o
 }
 function TechnologyUnlockPreview({item}:{item:TechnologyUnlock}){
  const {kind,roomType,assetId,level}=item;
- const load=useCallback((art:StudyArt)=>{
-   if(kind==="room"&&roomType)return art.roomCatalogPreview(roomDef(roomType));
-   if(kind==="equipment"&&assetId)return art.catalogPreview(assetId);
-   if(kind==="upgrade"&&assetId&&level)return art.upgradePreview(assetId,level);
+ const load=useCallback((art:StudyArt,signal:AbortSignal)=>{
+   if(kind==="room"&&roomType)return art.roomCatalogPreview(roomDef(roomType),true,{},signal);
+   if(kind==="equipment"&&assetId)return art.catalogPreview(assetId,1,undefined,signal);
+   if(kind==="upgrade"&&assetId&&level)return art.upgradePreview(assetId,level,signal);
  },[kind,roomType,assetId,level]);
  const {host,src,state,fail}=useStudyPortrait(load);
  const alt=kind==="room"?"Esempio di arredo · "+item.name:"Modello di "+item.name+" livello "+(level??1);
@@ -3897,7 +3897,7 @@ function RecruitmentDeck({cursor,initial,game,apply,onBack,onRoom}:{cursor:Recru
 function WelfareRoomArt({type}:{type:"lounge"|"canteen"|"cafe"|"wellness"|"arcade"}){
  const host=useRef<HTMLSpanElement>(null);
  const [src,setSrc]=useState<string>();
- useEffect(()=>{let alive=true,started=false;const load=()=>{if(started||!alive)return;started=true;import("@/tycoon/art/catalogPreviews").then(m=>m.roomCatalogPreview(roomDef(type))).then(image=>{if(alive&&image)setSrc(image);}).catch(()=>{});};const observer=host.current&&typeof IntersectionObserver!=="undefined"?new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer?.disconnect();load();}},{root:host.current.closest(".aurelia-welfare-track"),rootMargin:"24px"}):null;if(observer&&host.current)observer.observe(host.current);else load();return()=>{alive=false;observer?.disconnect();};},[type]);
+ useEffect(()=>{const request=new AbortController();let started=false;const load=()=>{if(started||request.signal.aborted)return;started=true;import("@/tycoon/art/catalogPreviews").then(m=>m.roomCatalogPreview(roomDef(type),true,{},request.signal)).then(image=>{if(!request.signal.aborted&&image)setSrc(image);}).catch(()=>{});};const observer=host.current&&typeof IntersectionObserver!=="undefined"?new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer?.disconnect();load();}},{root:host.current.closest(".aurelia-welfare-track"),rootMargin:"24px"}):null;if(observer&&host.current)observer.observe(host.current);else load();return()=>{request.abort();observer?.disconnect();};},[type]);
  return <span ref={host} className="aurelia-welfare-art" data-testid={"welfare-art-"+type} data-art-state={src?"ready":"fallback"} aria-hidden="true">{src?<img src={src} alt="" width={240} height={180} draggable={false}/>:<AtelierIcon name="campus"/>}</span>;
 }
 function WelfareDeck({game,onRoom,onBuildSite,onStaff,onBack}:{game:Game;onRoom:(id:string)=>void;onBuildSite:(site:{c:number;r:number})=>void;onStaff:(id:string)=>void;onBack:()=>void}){

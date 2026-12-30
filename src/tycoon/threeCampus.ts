@@ -24,6 +24,7 @@ import { createEquipmentPreview,type EquipmentPreview } from "@/tycoon/art/equip
 import { createSampleTrolley,sampleTransfer,productionEffectKey } from "@/tycoon/art/productionEffects";
 import { batchEquipment, type EquipmentBatchStats } from "@/tycoon/art/equipmentBatch";
 import { StaffBatch } from "@/tycoon/art/staffBatch";
+import { exteriorVisibility } from "@/tycoon/art/exteriorVisibility";
 import { StaffGlbLayer } from "@/tycoon/art/staffGlb";
 import { staffDetail } from "@/tycoon/art/staffDetail";
 import { planInterviewRoute } from "@/tycoon/art/interviewRoute";
@@ -47,7 +48,7 @@ import { logisticsActive, logisticsBorder } from "./art/logistics";
 import { pilotStripe } from "./art/pilotStripe";
 import { foundingFloor, isFoundingRoom } from "./art/foundingFloor";
 import { allowsBenchConsole, benchConsole } from "./art/benchConsole";
-import { createRoomEnvelope, floorSight, WALL_THICKNESS, type FloorSight, type RoomEnvelope } from "@/tycoon/art/roomEnvelope";
+import { floorSight, WALL_THICKNESS, type FloorSight, type RoomEnvelope } from "@/tycoon/art/roomEnvelope";
 import { corridorModules, createCorridorArchitecture } from "@/tycoon/art/corridorArchitecture";
 import { exteriorSitePlan, createEntrance, createParking, createUtilityYard } from "@/tycoon/art/exteriorArchitecture";
 import { parkIsland, WATER } from "./art/park";
@@ -70,13 +71,13 @@ import { equipmentStop, type StopReason } from "./art/equipmentFinish";
 import { createStarterAsset, hasStarterAsset, type StarterAsset, type AssetActivity } from "@/tycoon/art/starterAssets";
 import { createProductionAsset, hasProductionAsset } from "@/tycoon/art/productionAssets";
 import { ROOM_ART } from "@/tycoon/art/direction";
-import { addRoomSignage } from "@/tycoon/art/roomSignage";
+import { CampusWalls } from "@/tycoon/art/campusWalls";
 import { applyRoomInlay } from "./art/roomInlay";
 import { finishDetail, roomFloorFinish } from "@/tycoon/art/floorCharacter";
 import { addInteriorDaylight } from "@/tycoon/art/interiorDaylight";
 import { serviceCounter } from "@/tycoon/art/serviceCounter";
 import { createStarterInterior } from "@/tycoon/art/starterInteriors";
-import { createRoomDecor, attachWallDecor, fitCabinetBehindDecor, createFloorDecorPreview, createWallDecorPreview, decorWallKind, floorDecorSize, isFloorDecorPose, isWallDecorPose, wallDecorCandidates, wallDecorDim } from "@/tycoon/art/roomDecor";
+import { createRoomDecor, fitCabinetBehindDecor, createFloorDecorPreview, createWallDecorPreview, decorWallKind, floorDecorSize, isFloorDecorPose, isWallDecorPose, wallDecorCandidates, wallDecorDim } from "@/tycoon/art/roomDecor";
 import { campusNavigation, doorRoute } from "@/tycoon/engine/navigation";
 import { equipmentPose,checkedEquipmentLayout,equipmentDraftBlock,type EquipmentMoveDraft } from "@/tycoon/engine/equipmentPlacement";
 import { decorDraftBlock, type DecorMoveDraft } from "@/tycoon/engine/decorPlacement";
@@ -270,6 +271,7 @@ export class ThreeCampus {
   private camOffset = new THREE.Vector3(26, 32, 26);
   private cameraAngle=Math.PI/4;
   private roomEnvelopes:RoomEnvelope[]=[];
+  private readonly walls=new CampusWalls(root=>this.disposeHierarchy(root));
   private sightTargets:THREE.Vector3[]=[];
   private moveSight?:FloorSight;
   private previewSight?:FloorSight;
@@ -310,6 +312,7 @@ export class ThreeCampus {
   private lake?:ReturnType<typeof createLake>;
   private shoreLife?:ReturnType<typeof createShoreLife>;
   private riviera?:ReturnType<typeof createRiviera>;
+  private cullExterior?:ReturnType<typeof exteriorVisibility>;
   private cullPerimeter?:ReturnType<typeof landscapeVisibility>;
   private cullMeadows?:ReturnType<typeof landscapeVisibility>;
   private environmentGroup = new THREE.Group();
@@ -321,7 +324,8 @@ export class ThreeCampus {
   private staffBatchGroup=new THREE.Group();
   private staffBatch=new StaffBatch(this.staffBatchGroup);
   private staffGlbGroup=new THREE.Group();
-  private staffGlb=new StaffGlbLayer(this.staffGlbGroup);
+  private staffMarkerGroup=new THREE.Group();
+  private staffGlb=new StaffGlbLayer(this.staffGlbGroup,this.staffMarkerGroup);
   private selectedStaffId:string|null=null;
   private reportedSelectedAttire="";
   private staffSelectionRing:THREE.Mesh|null=null;
@@ -374,7 +378,19 @@ export class ThreeCampus {
   private staffContactShadows:ContactShadows|null=null;
   private contactFootprints:ContactFootprint[]=[];
   private furnitureFootprints:ContactFootprint[]=[];
+  private meter?:ReturnType<typeof import("./art/campusMeter").campusMeter>;
   private frameDirty=true;
+  private sleeping=false;
+
+  /** Coalesce wakeups. The renderer is parked only after the last dirty frame.
+   * Keep the elapsed animation clock independent of an idle or hidden interval. */
+  private invalidate(){
+    this.frameDirty=true;
+    if(!this.sleeping||!this.visible||this.destroyed||this.isContextLost)return;
+    this.sleeping=false;
+    this.lastTime=performance.now();
+    this.animFrameId=requestAnimationFrame(this.renderLoop);
+  }
   private wasContinuous=false;
   private sceneBuilds=0;
   private terrainBuilds=0;
@@ -469,14 +485,19 @@ export class ThreeCampus {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
     this.container.appendChild(this.renderer.domElement);
+    if(new URLSearchParams(location.search).get("prestazioni")==="1"){
+      void import("./art/campusMeter").then(({campusMeter})=>{
+        if(!this.destroyed)this.meter=campusMeter(container,this.renderer);
+      }).catch(()=>{ /* The optional panel must never prevent play. */ });
+    }
 
     // Context loss handlers for mobile stability
     const dom = this.renderer.domElement;
     dom.addEventListener("webglcontextlost", (e) => {
       if(this.destroyed)return;
       e.preventDefault();
-      this.isContextLost = true;
-      if (this.animFrameId) {
+      this.isContextLost = true;this.meter?.pause();
+      if (this.animFrameId!==null) {
         cancelAnimationFrame(this.animFrameId);
         this.animFrameId = null;
       }
@@ -485,7 +506,7 @@ export class ThreeCampus {
       if(this.destroyed)return;
       this.isContextLost = false;
       this.environmentBuilt = false;
-      this.terrainKey=null;this.frameDirty=true;this.renderBudget.resetSamples();
+      this.terrainKey=null;this.invalidate();this.renderBudget.resetSamples();
       this.lightRig?.configure(this.renderer,this.renderBudget.tier,true);
       this.lightRig?.invalidate();
       if (this.currentGame) {
@@ -506,7 +527,8 @@ export class ThreeCampus {
     this.scene.add(this.corridorsGroup);
     this.scene.add(this.buildingsGroup);
     this.scene.add(this.propsGroup);
-    this.scene.add(this.staffGroup,this.staffBatchGroup,this.staffGlbGroup);
+    // The logical rigs drive both renderers. They are never a third visible cast.
+    this.scene.add(this.staffBatchGroup,this.staffGlbGroup,this.staffMarkerGroup);
     this.scene.add(this.effectsGroup);
     this.scene.add(this.phantomGroup);
     this.scene.add(this.activityEffects,this.lineRouteGroup,this.networkGroup);
@@ -521,7 +543,7 @@ export class ThreeCampus {
         this.staffBatchGroup.visible=false;
         this.staffGlbGroup.visible=true;
         this.staffEvidenceDirty=true;
-        this.frameDirty=true;
+        this.invalidate();
       }
     });
 
@@ -536,7 +558,7 @@ export class ThreeCampus {
     this.camera.position.copy(this.camTarget).addScaledVector(this.camOffset,this.cameraDolly);
     this.camera.lookAt(this.camTarget);
     this.camera.updateMatrixWorld(true);
-    this.frameDirty=true;
+    this.invalidate();
   }
 
   private cameraDolly=3;
@@ -552,7 +574,7 @@ export class ThreeCampus {
     const aspect=(this.container.clientWidth||800)/(this.container.clientHeight||600);
     this.camera.left=-this.currentZoom*aspect/2;this.camera.right=-this.camera.left;
     this.camera.top=this.currentZoom/2;this.camera.bottom=-this.camera.top;
-    this.camera.updateProjectionMatrix();this.frameDirty=true;
+    this.camera.updateProjectionMatrix();this.invalidate();
   }
   private setFocus(room:string|null,staff:string|null){
     const changed=this.focusedRoomId!==room||this.focusedStaffId!==staff;
@@ -600,7 +622,7 @@ export class ThreeCampus {
     // The last frozen set of screen targets no longer represents this view.
     if(this.equipmentMoveDraft)delete this.renderer.domElement.dataset.equipmentMoveTargets;
     this.cameraMotion={start:performance.now(),fromAngle:this.cameraAngle,toAngle:angle,fromTarget:this.camTarget.clone(),toTarget:target.clone(),fromZoom:this.currentZoom,toZoom:span,subject};
-    this.frameDirty=true;
+    this.invalidate();
     if(this.reduceCamera.matches)this.advanceCameraMotion(performance.now()+CAMERA_MOTION_MS);
   }
   private advanceCameraMotion(now:number){
@@ -623,7 +645,7 @@ export class ThreeCampus {
   /** Park the same scene between workspaces. Hidden wall time must never advance a pose. */
   public setVisible(visible:boolean){
     if(this.visible===visible)return;
-    this.visible=visible;
+    this.visible=visible;this.meter?.pause();
     this.stopCameraMotion();
     this.clearGesture();
     this.renderBudget.resetSamples();this.wasContinuous=false;
@@ -635,7 +657,7 @@ export class ThreeCampus {
       return;
     }
     this.resize();
-    this.frameDirty=true;
+    this.invalidate();
     if(!this.isContextLost&&!this.destroyed&&this.animFrameId===null){
       this.animFrameId=requestAnimationFrame(this.renderLoop);
     }
@@ -644,7 +666,7 @@ export class ThreeCampus {
     const changed=this.staffSpeed!==speed;
     this.staffSpeed=speed;
     const rate=playing?Math.min(speed,2):0;
-    if(rate!==this.playbackRate){this.playbackRate=rate;this.frameDirty=true;}
+    if(rate!==this.playbackRate){this.playbackRate=rate;this.invalidate();}
     // Leaving an instrument or a seat takes wall time. If speed changes
     // mid-release, recompute its remaining cost in the new walking clock.
     if(changed&&this.currentGame&&this.staffAgents.some(a=>a.withdraw&&a.traffic))this.planTraffic(this.currentGame);
@@ -666,6 +688,7 @@ export class ThreeCampus {
 
   public setMovingRoom(roomId: string | null) {
     if(roomId&&roomId!==this.movingRoomId)this.stopCameraMotion();
+    if(roomId!==this.movingRoomId)this.invalidate();
     this.movingRoomId = roomId;
     if (!roomId) {
       this.clearGroup(this.phantomGroup);
@@ -735,7 +758,7 @@ export class ThreeCampus {
         else this.focusSelectedRoom();
       }
     }
-    this.frameDirty=true;
+    this.invalidate();
   }
 
   private framePath(cells:StaffTrace["cells"],angle:number,rect:CameraRect,aspect:number){
@@ -881,6 +904,7 @@ export class ThreeCampus {
       this.pointerDownPos={x:e.clientX,y:e.clientY};
       this.stopCameraMotion();
       this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      this.invalidate();
 
       if (this.activePointers.size >= 2) {
         // Two-finger pinch-to-zoom & pan always wins, even during move/place/resize.
@@ -1144,7 +1168,7 @@ export class ThreeCampus {
     this.setZoomSpan(this.currentZoom);
     this.applyPixelRatio(width,height);
     this.renderer.setSize(width, height);
-    this.frameDirty=true;
+    this.invalidate();
     if(!changed)return;
     const angle=this.cameraMotion?.toAngle??this.cameraAngle;
     if((this.buildDraft||this.resizeDraft)&&(flipped||this.draftFramed))this.frameDraft(angle);
@@ -1162,10 +1186,10 @@ export class ThreeCampus {
       if(material.bumpMap===heightMap)continue;
       material.bumpMap=heightMap;
       material.needsUpdate=true;
-      this.frameDirty=true;
+      this.invalidate();
     }
     const ratio=renderPixelRatio(width,height,window.devicePixelRatio,this.renderBudget.tier);
-    if(Math.abs(this.renderer.getPixelRatio()-ratio)>.005){this.renderer.setPixelRatio(ratio);this.frameDirty=true;}
+    if(Math.abs(this.renderer.getPixelRatio()-ratio)>.005){this.renderer.setPixelRatio(ratio);this.invalidate();}
   }
 
   private handleClick(e: MouseEvent) {
@@ -1200,7 +1224,7 @@ export class ThreeCampus {
       // Probe actual articulated marker/head/chest positions, including seated
       // characters; a fixed standing-height point can be hidden by equipment.
       const probe=new THREE.Raycaster(),ndc=new THREE.Vector3();
-      const near=this.staffAgents.flatMap(a=>[a.rig.marker.getWorldPosition(new THREE.Vector3()),a.rig.head.getWorldPosition(new THREE.Vector3()),a.rig.body.localToWorld(new THREE.Vector3(0,.68,0))].map(point=>{
+      const near=this.staffAgents.flatMap(a=>[this.staffGlb.markerPosition(a.id)??a.rig.marker.getWorldPosition(new THREE.Vector3()),a.rig.head.getWorldPosition(new THREE.Vector3()),a.rig.body.localToWorld(new THREE.Vector3(0,.68,0))].map(point=>{
         ndc.copy(point).project(this.camera);
         return {id:a.id,x:ndc.x,y:ndc.y,z:ndc.z,d:Math.hypot((ndc.x-this.mouse.x)*rect.width/2,(ndc.y-this.mouse.y)*rect.height/2)};
       })).filter(p=>p.d<=12&&Math.abs(p.z)<=1).sort((a,b)=>a.d-b.d||a.id.localeCompare(b.id));
@@ -1330,7 +1354,7 @@ export class ThreeCampus {
     const m=this.equipmentMotion;if(!m)return;
     for(const part of m.parts)part.object.position.y=part.y;
     this.publishEquipmentMotion(false);this.equipmentMotion=null;
-    this.clearGroup(this.equipmentMotionGroup);this.lightRig?.invalidate();this.frameDirty=true;
+    this.clearGroup(this.equipmentMotionGroup);this.lightRig?.invalidate();this.invalidate();
   }
   private startEquipmentMotion(event:EquipmentEvent){
     this.finishEquipmentMotion();
@@ -1350,7 +1374,7 @@ export class ThreeCampus {
     const parts=event.kind==="install"&&!reduced?(root?.children.filter(o=>o.userData.equipmentSlot===event.index).map(object=>({object,y:object.position.y}))??[]):[];
     for(const part of parts)part.object.position.y+=.36;
     this.equipmentMotion={event,age:0,duration:reduced?.4:event.kind==="install"?.9:.7,reduced,ring,sparks,parts};
-    this.publishEquipmentMotion(true);this.lightRig?.invalidate();this.frameDirty=true;
+    this.publishEquipmentMotion(true);this.lightRig?.invalidate();this.invalidate();
   }
   private advanceEquipmentMotion(delta:number){
     const m=this.equipmentMotion;if(!m)return;
@@ -1377,7 +1401,7 @@ export class ThreeCampus {
     const e=this.construction;if(!e)return;
     const envelope=this.constructionEnvelope(e.roomId);if(envelope)envelope.scale.y=1;
     this.publishConstruction("complete",false);this.construction=null;
-    this.clearGroup(this.constructionGroup);this.lightRig?.invalidate();this.frameDirty=true;
+    this.clearGroup(this.constructionGroup);this.lightRig?.invalidate();this.invalidate();
   }
   private startConstruction(room:Room){
     this.finishConstruction();
@@ -1400,7 +1424,7 @@ export class ThreeCampus {
     }
     this.construction={roomId:room.id,age:0,duration:reduced?.5:1.15,reduced,trace,particles,phase:reduced?"complete-marker":"foundation"};
     const envelope=this.constructionEnvelope(room.id);if(envelope&&!reduced)envelope.scale.y=.035;
-    this.publishConstruction(this.construction.phase,true);this.lightRig?.invalidate();this.frameDirty=true;
+    this.publishConstruction(this.construction.phase,true);this.lightRig?.invalidate();this.invalidate();
     // Keep the player's existing camera if the building is already visible.
     // Reframe only off-screen construction, never rotate or hijack an active gesture.
     if(!reduced&&!this.editingMap()&&!this.focusedStaffId&&!this.focusedRoomId&&!this.cameraMotion&&!this.panorama&&
@@ -1443,7 +1467,7 @@ export class ThreeCampus {
     if(key===this.guideSiteKey)return;
     this.guideSiteKey=key;this.clearGroup(this.guideSiteGroup);
     delete this.renderer.domElement.dataset.guideSite;
-    this.frameDirty=true;
+    this.invalidate();
     if(!valid||!site||!game)return;
     const def=roomDef(site.type),w=def.w*TILE_SIZE,d=def.h*TILE_SIZE;
     const x=(site.c+def.w/2-this.cols/2)*TILE_SIZE,z=(site.r+def.h/2-this.rows/2)*TILE_SIZE;
@@ -1524,7 +1548,7 @@ export class ThreeCampus {
     }
     if(quote.flexible)this.addResizeHandles(this.buildPreviewGroup,quote,0xffbb27);
     this.renderer.domElement.dataset.buildPreview=JSON.stringify({type,c:cell.c,r:cell.r,w:def.w,h:def.h,valid:!block,example:showExample&&!block});
-    this.frameDirty=true;
+    this.invalidate();
   }
 
   private resizeHandlePositions(target:RoomResizeTarget):{edge:RoomResizeEdge;point:THREE.Vector3}[]{
@@ -1628,7 +1652,7 @@ export class ThreeCampus {
     }
     this.addResizeHandles(this.resizeGroup,t,color);
     this.renderer.domElement.dataset.roomResizePreview=JSON.stringify({roomId:room.id,...t,valid,block:unchanged?null:q.block,cost:q.cost,added:q.added,removed:q.removed});
-    this.frameDirty=true;
+    this.invalidate();
   }
   private updateEquipmentMovePoint(e:PointerEvent){
     const room=this.currentGame?.rooms.find(r=>r.id===this.equipmentMoveDraft?.roomId);
@@ -1648,7 +1672,7 @@ export class ThreeCampus {
       if(this.equipmentMoveFootprint){this.equipmentMoveFootprint.geometry.dispose();this.equipmentMoveFootprint.material.dispose();this.equipmentMoveFootprint=null;}
       if(this.equipmentMoveArrow){this.equipmentMoveArrow.geometry.dispose();this.equipmentMoveArrow.material.dispose();this.equipmentMoveArrow=null;}
       this.equipmentMoveGroup.clear();this.equipmentMoveGhostKey="";
-      delete this.renderer.domElement.dataset.equipmentMovePreview;delete this.renderer.domElement.dataset.equipmentMoveTargets;this.frameDirty=true;return;
+      delete this.renderer.domElement.dataset.equipmentMovePreview;delete this.renderer.domElement.dataset.equipmentMoveTargets;this.invalidate();return;
     }
     const entering=!this.equipmentMoveDraft;
     this.equipmentMoveDraft=draft;
@@ -1672,7 +1696,7 @@ export class ThreeCampus {
     this.equipmentMoveGroup.rotation.y=-draft.pose.turn*Math.PI/2;
     this.moveSight=floorSight(this.equipmentMoveGroup.position,size.width,size.depth,draft.pose.turn);
     this.renderer.domElement.dataset.equipmentMovePreview=JSON.stringify({...draft,valid:!block,block,level:item.level,world:{x:this.equipmentMoveGroup.position.x,z:this.equipmentMoveGroup.position.z,yaw:this.equipmentMoveGroup.rotation.y}});
-    this.frameDirty=true;
+    this.invalidate();
   }
   private updateDecorMovePoint(e:PointerEvent){
     const room=this.currentGame?.rooms.find(r=>r.id===this.decorMoveDraft?.roomId);
@@ -1724,7 +1748,7 @@ export class ThreeCampus {
     if(!draft||!game||!room||!def){
       this.decorMoveDraft=null;this.decorMovePointer=null;
       this.clearDecorMoveGroup();
-      delete this.renderer.domElement.dataset.decorMovePreview;this.frameDirty=true;return;
+      delete this.renderer.domElement.dataset.decorMovePreview;this.invalidate();return;
     }
     const entering=!this.decorMoveDraft;
     this.decorMoveDraft=draft;
@@ -1733,7 +1757,7 @@ export class ThreeCampus {
     const baseX=(room.c-this.cols/2)*TILE_SIZE,baseZ=(room.r-this.rows/2)*TILE_SIZE;
     if(isFloorDecorPose(draft.pose)){
       const size=floorDecorSize(draft.decorId);
-      if(!size){this.clearDecorMoveGroup();delete this.renderer.domElement.dataset.decorMovePreview;this.frameDirty=true;return;}
+      if(!size){this.clearDecorMoveGroup();delete this.renderer.domElement.dataset.decorMovePreview;this.invalidate();return;}
       const key=JSON.stringify(["floor",room.id,draft.index,draft.decorId,!!block]);
       if(this.decorMoveGhostKey!==key){
         this.clearDecorMoveGroup();
@@ -1796,7 +1820,7 @@ export class ThreeCampus {
     }
     if(this.decorMoveGhost)this.maskDecor(draft,!block);
     this.renderer.domElement.dataset.decorMovePreview=JSON.stringify({...draft,valid:!block,block});
-    this.frameDirty=true;
+    this.invalidate();
   }
   public setEquipmentPreview(preview:EquipmentPreview|null){
     const game=this.currentGame,room=game?.rooms.find(r=>r.id===preview?.roomId);
@@ -1810,7 +1834,7 @@ export class ThreeCampus {
     this.equipmentPreviewKey=key;
     this.equipmentPreviewAsset?.root.removeFromParent();this.equipmentPreviewAsset?.dispose();this.equipmentPreviewAsset=null;this.previewSight=undefined;
     delete this.renderer.domElement.dataset.equipmentPreview;
-    this.frameDirty=true;
+    this.invalidate();
     if(!visible||!preview||!anchor||!room||!pose)return;
     const asset=createEquipmentPreview(preview.defId,preview.mat,!block);
     asset.root.position.set((room.c-this.cols/2)*TILE_SIZE+pose.x,.16,(room.r-this.rows/2)*TILE_SIZE+pose.z);
@@ -1827,7 +1851,7 @@ export class ThreeCampus {
       const ring=new THREE.Mesh(new THREE.RingGeometry(.32,.44,48),new THREE.MeshBasicMaterial({color:0xf0c66f,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
       ring.name="aurelia-staff-selection";ring.rotation.x=-Math.PI/2;this.scene.add(ring);this.staffSelectionRing=ring;
     }
-    this.updateStaffSelection();this.staffEvidenceDirty=true;this.frameDirty=true;
+    this.updateStaffSelection();this.staffEvidenceDirty=true;this.invalidate();
   }
   private updateStaffSelection(){
     const ring=this.staffSelectionRing;
@@ -1951,7 +1975,7 @@ export class ThreeCampus {
         this.renderer.domElement.dataset.selectedSlot=JSON.stringify({roomId:room.id,index:this.selectedSlotIndex,c:anchor.c,r:anchor.r,occupied:!!slot.item,...(slot.item?.floorPose?{floorPose:pose}:{})});
       }
     }
-    this.selectionUpdates++;this.frameDirty=true;
+    this.selectionUpdates++;this.invalidate();
   }
 
   private disposeHierarchy(obj: THREE.Object3D) {
@@ -1978,7 +2002,7 @@ export class ThreeCampus {
 
   private clearGroup(group: THREE.Group) {
     if(group.children.length){
-      this.disposeHierarchy(group);group.clear();this.frameDirty=true;
+      this.disposeHierarchy(group);group.clear();this.invalidate();
     }
   }
 
@@ -1996,6 +2020,7 @@ export class ThreeCampus {
 
     // Keep the avenue and its animation state across normal simulation updates.
     if (!this.environmentBuilt) {
+      this.walls.clear();
       this.clearGroup(this.environmentGroup);
       this.buildEnvironment(game);
       this.environmentBuilt = true;
@@ -2010,6 +2035,7 @@ export class ThreeCampus {
       this.terrainPickables=this.interactiveMeshes.slice();this.terrainKey=nextTerrainKey;this.terrainBuilds++;
     }else{this.interactiveMeshes=this.terrainPickables.slice();}
     this.restoreDecor();
+    this.walls.detach();
     this.clearGroup(this.buildingsGroup);
     this.roomEnvelopes=[];this.labelObstacles=[];this.roomLabels=[];this.placedRoomLabels=[];
     this.clearGroup(this.propsGroup);
@@ -2018,6 +2044,7 @@ export class ThreeCampus {
     this.contactFootprints=[];this.furnitureFootprints=[];this.reliefFloors.clear();
     this.staffObstacles.clear();this.staffStationBounds.clear();this.stationModels.clear();
     this.buildRooms(game);
+    this.walls.prune();
     if(this.decorMoveDraft)this.setDecorMovePreview(this.decorMoveDraft);
     this.lightRig?.setEquipment(this.starterArt.map(a=>a.asset.root));
     // Inspect the same actual world-space meshes used by character stance collision.
@@ -2037,7 +2064,7 @@ export class ThreeCampus {
     }
     this.lightRig?.invalidate();
     this.updateSelection();
-    this.sceneBuilds++;this.lastRebuildMs=performance.now()-rebuildStart;this.frameDirty=true;
+    this.sceneBuilds++;this.lastRebuildMs=performance.now()-rebuildStart;this.invalidate();
     this.publishStarterArtEvidence();
   }
 
@@ -2048,7 +2075,8 @@ export class ThreeCampus {
     const campusWidth = this.cols * TILE_SIZE;
     const campusDepth = this.rows * TILE_SIZE;
 
-    this.environmentGroup.add(parkIsland(campusWidth,campusDepth,withRepeat(grassTexture(),1,1)));
+    const island=parkIsland(campusWidth,campusDepth,withRepeat(grassTexture(),1,1));
+    this.environmentGroup.add(island);
 
     this.riviera=createRiviera(campusWidth,campusDepth);
     this.shoreLife=createShoreLife(campusWidth,campusDepth);
@@ -2073,7 +2101,8 @@ export class ThreeCampus {
 
     // Architectural travertine perimeter curb & coping around North and West foundation edges
     const curbMat = new THREE.MeshStandardMaterial({ color: 0xC6BFA9, roughness: 0.76 });
-    this.environmentGroup.add(createCampusPromenade(campusWidth,campusDepth));
+    const promenade=createCampusPromenade(campusWidth,campusDepth);
+    this.environmentGroup.add(promenade);
 
     // 3. Perimeter Asphalt Two-Lane Roadway (South & East Borders)
     const lineMat = new THREE.MeshBasicMaterial({ color: 0xF5F2E8 });
@@ -2132,13 +2161,15 @@ export class ThreeCampus {
     edging.name="aurelia-cordoli";
     curbRuns.forEach((transform,i)=>edging.setMatrixAt(i,transform));
     this.environmentGroup.add(edging);
-    this.environmentGroup.add(createRoadDetails(campusWidth,campusDepth));
+    const paint=createRoadDetails(campusWidth,campusDepth);
+    this.environmentGroup.add(paint);
     const dm = new THREE.Matrix4();
 
     // Painted Pedestrian Crosswalk (Zebra Stripes) leading into the campus gate
     const stripes=new THREE.InstancedMesh(new THREE.BoxGeometry(.5,.02,4.7),lineMat,7);
     for(let i=0;i<7;i++)stripes.setMatrixAt(i,dm.makeTranslation(-2.4+i*.8,-.15,roadZ));
     this.environmentGroup.add(stripes);
+    this.cullExterior=exteriorVisibility(island,promenade,paint,southRoad,eastRoad,edging,stripes);
 
     const entrance=createEntrance(site.entrance);
     this.avenue=createAvenue(campusWidth,campusDepth,entrance,this.options.avenueSession,southRoadTex);
@@ -2945,7 +2976,7 @@ export class ThreeCampus {
     if(replan)this.planTraffic(game);
     this.staffBatch.setRigs(this.staffAgents.map(a=>a.rig));this.staffBatch.update();
     this.publishStaffPositions();
-    this.frameDirty=true;
+    this.invalidate();
   }
 
   private buildSingleRoom(game: Game, room: Room, power: ReturnType<typeof powerReport>, loads:ReadonlyMap<Gear,RackLoad>) {
@@ -3044,12 +3075,7 @@ export class ThreeCampus {
     }
 
     const wallHeight=decorOpts.height;
-    const envelope=createRoomEnvelope({
-      width:roomW,depth:roomD,height:wallHeight,level:room.level,
-      door:decorOpts.door,
-      accent:starterTheme?.trim??theme.accent,online,roomType:room.type,
-      windows:decorOpts.windows,
-    });
+    const envelope=this.walls.mount(roomRoot,room.id,room.type,room.level,online,starterTheme?.trim??theme.accent,decorOpts);
     const anchors=anchorTiles(room),roomDoor=campusNavigation(game).doors.get(room.id);
     const poses=room.slots.map((_,i)=>equipmentPose(room,i,roomDoor));
     const fittedRoom=room.type==="plant"||room.type==="discovery"?room.type:null;
@@ -3065,15 +3091,11 @@ export class ThreeCampus {
       addInteriorDaylight(floorMat,floorGeo,starter.kind,roomW,roomD,envelope.glazing,furniture);
     }
     if(this.overlayMode==="normal")applyRoomInlay(floorMat,floorGeo,room.type,roomW,roomD,room.level,decorOpts.door);
-    addRoomSignage(envelope.root,room.type,roomW,roomD,wallHeight,doorSide,ROOM_ART[room.type]?.trim??"#64928C");
     envelope.setViewAngle(this.cameraAngle);
-    envelope.root.userData.roomId=room.id;
     this.roomEnvelopes.push(envelope);
-    roomRoot.add(envelope.root);
 
     const furnitureStart=roomRoot.children.length;
     // 4. Starter interiors: optional decorative furniture, never an equipment slot.
-    attachWallDecor(envelope.root, decorOpts);
     if(starter){
       const builtIn=createStarterInterior(starter,furniture);
       roomRoot.add(builtIn);
@@ -3636,7 +3658,7 @@ export class ThreeCampus {
     const add=(object:THREE.Object3D,points:THREE.Vector3[],duration:number,kind:"transfer"|"reward"|"unload",pose?:(fraction:number)=>void,interrupt?:()=>boolean)=>{
       while(this.activityMotions.length>=12){const old=this.activityMotions.shift()!;this.activityEffects.remove(old.object);this.disposeHierarchy(old.object);}
       object.position.copy(points[0]!);if(kind==="transfer")object.rotation.y=sampleTransfer(points,0).angle;
-      this.activityEffects.add(object);this.activityMotions.push({object,points,age:0,duration,kind,pose,interrupt});this.frameDirty=true;
+      this.activityEffects.add(object);this.activityMotions.push({object,points,age:0,duration,kind,pose,interrupt});this.invalidate();
     };
     for(const room of game.rooms){
       const receipt=room.receipt;
@@ -4145,7 +4167,7 @@ export class ThreeCampus {
 
   private renderLoop() {
     if(this.destroyed||this.isContextLost||!this.visible){this.animFrameId=null;return;}
-    this.animFrameId = requestAnimationFrame(this.renderLoop);
+    this.sleeping=false;
 
     const now = performance.now();
     const elapsedMs=now-this.lastTime;
@@ -4172,10 +4194,15 @@ export class ThreeCampus {
       this.renderBudget.resetSamples();
       // Flush the final camera pose and projected handles. While paused there
       // may be no later frame after the last throttled pointer move.
-      this.frameDirty=true;
+      this.invalidate();
     }
     this.wasContinuous=continuous;
-    if(!continuous&&!this.frameDirty)return;
+    if(!continuous&&!this.frameDirty){
+      this.animFrameId=null;
+      this.sleeping=true;
+      return;
+    }
+    this.animFrameId=requestAnimationFrame(this.renderLoop);
     this.updateAnimations(delta, time, elapsedMs/1000);
     // Seats and guests in transit can differ from their nominal station.
     // Re-evaluate only on frames that actually render, after the pose settles.
@@ -4221,6 +4248,7 @@ export class ThreeCampus {
       const feet=this.staffAgents.map(a=>foot(a.id,a.group,a.currentPos.y));
       for(const {id,group} of guests)feet.push(foot(id,group,group.position.y));
       this.staffContactShadows?.update(feet);
+      this.cullExterior?.(this.camera);
       this.cullPerimeter?.(this.camera);
       this.cullMeadows?.(this.camera);
       this.riviera?.cull(this.camera);
@@ -4229,6 +4257,7 @@ export class ThreeCampus {
       this.renderer.render(this.scene, this.camera);
       delete this.renderer.domElement.dataset.renderError;
       this.renderedFrames++;this.frameDirty=false;
+      this.meter?.record(now,continuous,this.renderBudget.tier);
       // Publish every rebuilt scene on its first successfully rendered frame.
       // A short continuous animation followed by an idle frame must not hide a topology change.
       if(this.lastEvidenceSceneBuilds!==this.sceneBuilds||now-this.lastEvidenceMs>=500||!continuous){
@@ -4249,7 +4278,7 @@ export class ThreeCampus {
           return {id:p.id,x:(v.x+1)*this.container.clientWidth/2,y:(1-v.y)*this.container.clientHeight/2};
         }):[]);
         this.renderer.domElement.dataset.staffTargets=JSON.stringify(this.staffAgents.flatMap(a=>[
-          {kind:"marker",world:a.rig.marker.getWorldPosition(new THREE.Vector3())},
+          {kind:"marker",world:this.staffGlb.markerPosition(a.id)??a.rig.marker.getWorldPosition(new THREE.Vector3())},
           {kind:"head",world:a.rig.head.getWorldPosition(new THREE.Vector3())},
           {kind:"chest",world:a.rig.body.localToWorld(new THREE.Vector3(0,.68,0))}
         ].map(({kind,world})=>{const p=world.project(this.camera);return {id:a.id,kind,x:(p.x+1)*this.container.clientWidth/2,y:(1-p.y)*this.container.clientHeight/2};})));
@@ -4289,15 +4318,15 @@ export class ThreeCampus {
       // Context-loss recovery is handled by the dedicated WebGL event listener.
       // Keep diagnostic information and retry a dirty frame rather than silently freezing.
       this.renderer.domElement.dataset.renderError=String(error);
-      this.frameDirty=true;
+      this.invalidate();
     }
   }
 
   public destroy() {
     if(this.destroyed)return;
-    this.destroyed=true;
+    this.destroyed=true;this.meter?.dispose();this.meter=undefined;
     this.cameraEvents.abort();this.cameraMotion=null;
-    if (this.animFrameId) {
+    if (this.animFrameId!==null) {
       cancelAnimationFrame(this.animFrameId);
       this.animFrameId = null;
     }
@@ -4307,13 +4336,14 @@ export class ThreeCampus {
     this.disposeStarterArt();
     this.clearGroup(this.lineRouteGroup);
     this.clearGroup(this.networkGroup);
-    this.clearGroup(this.environmentGroup);this.avenue=undefined;this.riviera=undefined;this.shoreLife=undefined;this.lake=undefined;this.cullMeadows=undefined;this.cullPerimeter=undefined;
+    this.clearGroup(this.environmentGroup);this.avenue=undefined;this.riviera=undefined;this.shoreLife=undefined;this.lake=undefined;this.cullMeadows=undefined;this.cullPerimeter=undefined;this.cullExterior=undefined;
     this.clearGroup(this.groundGroup);
     this.clearGroup(this.corridorsGroup);
+    this.walls.clear();this.roomEnvelopes=[];
     this.clearGroup(this.buildingsGroup);
     this.clearGroup(this.propsGroup);
     this.staffBatch.dispose();this.staffBatchGroup.removeFromParent();
-    this.staffGlb.dispose();this.staffGlbGroup.removeFromParent();
+    this.staffGlb.dispose();this.staffGlbGroup.removeFromParent();this.staffMarkerGroup.removeFromParent();
     if(this.staffSelectionRing){this.staffSelectionRing.removeFromParent();this.disposeHierarchy(this.staffSelectionRing);this.staffSelectionRing=null;}
     for(const entry of this.staffStatusBadges){entry.sprite.removeFromParent();this.disposeHierarchy(entry.sprite);}
     this.staffStatusBadges=[];

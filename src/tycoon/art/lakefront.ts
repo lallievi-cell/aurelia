@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { indexScenicFaces } from "./scenicFaces.ts";
 
 type Point = [number, number, number];
 const { sin, cos, PI } = Math;
@@ -336,11 +337,13 @@ export function createLakefront(w: number, d: number): THREE.Group {
   model.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
   model.setAttribute("color",new THREE.Float32BufferAttribute(paint,3));
   model.computeVertexNormals();
+  indexScenicFaces(model);
   const objects = new THREE.Mesh(model,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.84}));
   objects.name = "aurelia-imbarcadero";
   const contacts = new THREE.BufferGeometry();
   contacts.setAttribute("position",new THREE.Float32BufferAttribute(shade,3));
   contacts.setAttribute("color",new THREE.Float32BufferAttribute(rgba,4));
+  indexScenicFaces(contacts);
   const shadows = new THREE.Mesh(contacts,new THREE.MeshBasicMaterial({
     vertexColors:true,transparent:true,depthWrite:false,toneMapped:false
   }));
