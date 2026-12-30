@@ -34,7 +34,7 @@ import { nearestWallCandidate,snapDecorPose,type DecorMoveDraft } from "@/tycoon
 import { roomDecorLayout } from "@/tycoon/model";
 import { campusNavigation } from "@/tycoon/engine/navigation";
 import type { FloorPose } from "@/tycoon/engine/interiorGeometry";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref, type CSSProperties, type ReactNode } from "react";
 import "./aureliaHud.css";
 import "./technologyAtlas.css";
 import "./personnelDeck.css";
@@ -238,6 +238,7 @@ import "./researchMap.css";
 import "./atelier/studyJourney.css";
 import "./atelier/technologyJourney.css";
 import "./atelier/technologyZoom.css";
+import "./atelier/technologyPaths.css";
 import "./atelier/technologyNode.css";
 import "./atelier/researchLabs.css";
 import {DecisionQueue, StudyDecision, StudyRoute} from "./atelier/ResearchDecisions";
@@ -262,6 +263,9 @@ import { technologyOverview, technologyAtlasLayout } from "@/tycoon/engine/techn
 import { technologyCelebration,type TechnologyCelebration } from "@/tycoon/engine/technologyCelebration";
 import { technologySamples } from "@/tycoon/art/technologyPortraits";
 import { TechnologyNode, TechnologyPortrait } from "./atelier/TechnologyNode";
+import { technologyTrail, type TechnologyTrail } from "@/tycoon/engine/technologyTrail";
+import { technologyLinks } from "@/tycoon/engine/technologyLinks";
+import { TechnologyMinimap, TechnologyEdges } from "./atelier/TechnologyMinimap";
 import { useTechnologyCamera } from "./atelier/useTechnologyCamera";
 import { useStudyPortrait,type StudyArt } from "./atelier/useStudyPortrait";
 import { technologyDossier,type TechnologyUnlock } from "@/tycoon/engine/technologyDossier";
@@ -3321,7 +3325,7 @@ function AtlasFocusFacts({game,id}:{game:Game;id:TechId}){
  </div>;
 }
 
-function TechnologyMap({overview,selected,onSelect,onClear,route,celebration}:{onClear:()=>void;route:ReturnType<typeof technologyRoute>|null;overview:ReturnType<typeof technologyOverview>;selected:TechId|null;onSelect:(id:TechId)=>void;celebration:TechnologyCelebration|null}){
+function TechnologyMap({overview,selected,onSelect,onClear,route,celebration,trail,jumpRef}:{trail:TechnologyTrail|null;jumpRef:Ref<(id:TechId)=>void>;onClear:()=>void;route:ReturnType<typeof technologyRoute>|null;overview:ReturnType<typeof technologyOverview>;selected:TechId|null;onSelect:(id:TechId)=>void;celebration:TechnologyCelebration|null}){
  const [format,setFormat]=useState(technologyMapFormat);
  useEffect(()=>{
    const update=()=>setFormat(technologyMapFormat());
@@ -3335,12 +3339,13 @@ function TechnologyMap({overview,selected,onSelect,onClear,route,celebration}:{o
  const [mapBranch,setMapBranch]=useState<TechnologyArea|"all">("all");
  const camera=useTechnologyCamera(layout,origin,selected);
  const rowById=new Map(overview.rows.map(r=>[r.tech.id,r]));
- const selectedNode=layout.nodes.find(n=>n.id===selected);
  const positions=new Map(route?.steps.map((step,index)=>[step.id,index+1]));
- const pathIds=new Set(positions.keys());
- const related=new Set<TechId>(selectedNode?[selectedNode.id,...pathIds,...selectedNode.need,...selectedNode.unlocks]:[]);
- for(const node of layout.nodes)if(pathIds.has(node.id))for(const id of node.need)related.add(id);
- const highlighted=(from:TechId,to:TechId)=>pathIds.has(to)||from===selected||to===selected;
+ const links=useMemo(()=>technologyLinks(layout),[layout]);
+ const jump=(id:TechId)=>{
+   camera.jump(id);
+   camera.canvas.current?.querySelector<HTMLElement>('[data-testid="tech-node-'+id+'"]')?.focus({preventScroll:true});
+ };
+ useImperativeHandle(jumpRef,()=>jump);
  const revealed=new Set(celebration?.newReady??[]);
  const choose=(id:TechId)=>{setMapBranch("all");onSelect(id);};
  useLayoutEffect(()=>{if(selected||celebration)setMapBranch("all");},[selected,celebration]);
@@ -3373,11 +3378,11 @@ function TechnologyMap({overview,selected,onSelect,onClear,route,celebration}:{o
             <AtlasLaneLabel area={lane.area} owned={owned} total={lane.nodes.length}/>
           </div>;
         })}
-        <svg width={layout.width} height={layout.height} className="aurelia-tech-map-edges" aria-hidden="true"><defs><marker id="aurelia-tech-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L6 3 L0 6 Z" fill="context-stroke"/></marker></defs>{layout.edges.map(edge=><path key={edge.from+"-"+edge.to} data-edge={edge.from+"-"+edge.to} data-cross={edge.crossBranch} data-reveal={!!celebration&&edge.from===celebration.id&&revealed.has(edge.to)} data-highlight={highlighted(edge.from,edge.to)} data-dim={selected!==null&&!highlighted(edge.from,edge.to)} d={edge.path} markerEnd="url(#aurelia-tech-arrow)"/>)}</svg>
+        <TechnologyEdges layout={layout} links={links} trail={trail} rows={rowById} revealFrom={celebration?.id} revealed={revealed}/>
         {layout.nodes.map(node=><TechnologyNode key={node.id} node={node} row={rowById.get(node.id)!}
           selected={selected===node.id} goal={route?.target===node.id} step={positions.get(node.id)}
           celebration={node.id===celebration?.id?celebration.kind:revealed.has(node.id)?"revealed":undefined}
-          related={(selected===null||related.has(node.id))&&(mapBranch==="all"||node.area===mapBranch||node.id===selected)}
+          related={(selected===null||!!trail?.ids.has(node.id))&&(mapBranch==="all"||node.area===mapBranch||node.id===selected)}
           fullArt={camera.fullArt} onSelect={choose}/>)}
       </div></div>
     </div>
@@ -3392,10 +3397,9 @@ function TechnologyMap({overview,selected,onSelect,onClear,route,celebration}:{o
         if(target)camera.navigate(target);setMapBranch("all");
       }}><LocateFixed size={19}/></button>
      </div>
-    <button type="button" className="aurelia-atlas-minimap" aria-label="Minimappa: centra mappa" data-testid="technology-minimap" onClick={e=>{
-      const r=e.currentTarget.querySelector("svg")!.getBoundingClientRect();
-      camera.locate(e.detail?(e.clientX-r.left)/r.width:.5,e.detail?(e.clientY-r.top)/r.height:.5);
-    }}><svg viewBox={"0 0 "+layout.width+" "+layout.height} preserveAspectRatio="none" aria-hidden="true">{layout.lanes.map(l=><rect key={l.area} x={l.x} y={l.y} width={l.width} height={l.height} rx="10" fill="#46675f" opacity=".45"/>)}{layout.nodes.map(n=><rect key={n.id} x={n.x} y={n.y} width={n.width} height={n.height} rx="8" fill={n.id===selected?"#f4d184":pathIds.has(n.id)?"#fff1c1":selected?"#597971":"#a8c9bc"}/>)}<rect ref={camera.minimapViewport} fill="#f4d18420" stroke="#f4d184" strokeWidth="2" vectorEffect="non-scaling-stroke"/></svg></button>
+     <TechnologyMinimap layout={layout} links={links} trail={trail} selected={selected} rows={rowById}
+       route={route} positions={positions} viewport={camera.minimapViewport} locate={camera.locate}
+       visit={id=>{choose(id);jump(id);}}/>
     </div>
 
    </div>
@@ -3512,13 +3516,15 @@ function TechTree({ game, apply,onRoom,onGlossary,trip,resume }: {trip:StudyTrip
   };
   const selectedRow=overview.rows.find(r=>r.tech.id===selectedTech);
   const [goal,setGoal]=useState<TechId|null>(null);
+  const jumpRef=useRef<((id:TechId)=>void)|null>(null);
   const target=goal??selectedTech;
+  const trail=useMemo(()=>view==="atlas"&&target?technologyTrail(target):null,[target,view]);
   const atlasRoute=useMemo(()=>view==="atlas"&&target?technologyRoute(game,target):null,[game,target,view]);
   const firstStep=atlasRoute&&routeFocus(atlasRoute);
   const selectNode=(id:TechId)=>{const row=overview.rows.find(r=>r.tech.id===id);if(!row)return;setSelectedTech(id);setArea(technologyArea[row.tech.id]);setTechFilter("all");setQuery("");};
   // Keep the intended destination when inspecting or buying one of its prerequisites.
   const chooseNode=(id:TechId)=>{
-    setGoal(target!==id&&atlasRoute?.steps.some(step=>step.id===id)?target:null);
+    setGoal(target!==id&&trail?.ids.has(id)?target:null);
     selectNode(id);
   };
   const follow=(id:TechId)=>{
@@ -3526,7 +3532,7 @@ function TechTree({ game, apply,onRoom,onGlossary,trip,resume }: {trip:StudyTrip
     selectNode(id);
     if(inspect||view==="catalogue")setTechTarget(id);
   };
-  const returnToGoal=()=>{if(goal)follow(goal);};
+  const returnToGoal=()=>{if(goal){follow(goal);jumpRef.current?.(goal);}};
   const locate=(id:TechId)=>{setGoal(null);selectNode(id);setView("atlas");setInspect(false);};
   const applyTech=(id:TechId,next:Game|string)=>{const event=technologyCelebration(game,next,id);apply(next);if(!event)return;selectNode(id);setCelebration(event);if(event.kind==="mastery")soundLevelUp();else soundSuccess();if(view==="atlas")setInspect(false);};
   const showDetail=()=>{if(selectedTech){setCelebration(null);setInspect(true);setTechTarget(selectedTech);}};
@@ -3538,7 +3544,7 @@ function TechTree({ game, apply,onRoom,onGlossary,trip,resume }: {trip:StudyTrip
     <div data-view={view} data-testid="technology-console" className="aurelia-science-console atelier-console atelier-technologies aurelia-technology-workbench mx-auto grid gap-3">
       <div className="aurelia-atlas-command" data-trip={!!trip}>{trip?<button type="button" className="study-return" data-testid="study-return" onClick={resume}>‹ {trip.label}</button>:<div className="aurelia-atlas-title"><CampusBadge name="tech"/><div><strong>{overview.owned} / {overview.rows.length}</strong><small>Sbloccate</small></div></div>}<div className="aurelia-atlas-balance"><strong>{Math.floor(game.science)} <AtelierIcon name="research"/></strong><small>+{rate.toFixed(1)}/sett.</small></div><div role="group" aria-label="Vista tecnologie" className="aurelia-atlas-switch"><button type="button" aria-pressed={view==="atlas"} onClick={()=>{setView("atlas");setInspect(false);}}>Albero</button><button type="button" aria-pressed={view==="catalogue"} onClick={()=>{setView("catalogue");setGoal(null);setInspect(false);}}>Catalogo</button></div></div>
       {view==="atlas"&&<div className="aurelia-atlas-stage">
-       <TechnologyMap route={atlasRoute} onClear={()=>{setSelectedTech(null);setGoal(null)}} overview={overview} selected={selectedTech} onSelect={chooseNode} celebration={celebration}/>
+       <TechnologyMap jumpRef={jumpRef} trail={trail} route={atlasRoute} onClear={()=>{setSelectedTech(null);setGoal(null)}} overview={overview} selected={selectedTech} onSelect={chooseNode} celebration={celebration}/>
        {selectedRow&&<div className="aurelia-atlas-selection" data-testid="technology-atlas-selection">
          <div className="atlas-choice">
           <strong className="atlas-choice-name">{selectedRow.tech.id===target&&<Flag size={14} fill="currentColor" aria-label="Obiettivo"/>}{selectedRow.tech.name}</strong>

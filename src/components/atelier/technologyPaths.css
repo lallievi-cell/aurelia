@@ -1,0 +1,139 @@
+/* TECH.5. Keep route cues consistent at full scale and in the map of stops. */
+.campus-hud.aurelia-shell .aurelia-technology-workbench .aurelia-atlas-map {
+  & .aurelia-tech-map-edges {
+    & > path { stroke-linejoin:round }
+    & > path[data-cross=true] { stroke:#7663a7; stroke-dasharray:6 5 }
+    & > path[data-cross=true][data-highlight=false][data-dim=false] { opacity:.53; stroke-width:2px }
+    & > path[data-highlight=true] { stroke:#ce6900; stroke-width:4.5px }
+    & > path[data-highlight=true][data-cross=true] { stroke:#7944bf; stroke-dasharray:9 5 }
+    & > path[data-highlight=true][data-met=true] { stroke:#008574 }
+    & > path.trail-underlay { stroke:#fff; stroke-width:8px }
+    & > path[data-reveal=true] { opacity:1; stroke:#d67804 }
+  }
+  & [data-zoom-level=overview] .aurelia-tech-map-edges {
+    & > path.trail-underlay { stroke-width:15px }
+    & > path[data-highlight=true][data-cross=true] { stroke-dasharray:21 9 }
+  }
+  & .atlas-compass button.aurelia-atlas-minimap {
+    touch-action:none; user-select:none; position:relative; right:auto; bottom:auto;
+    cursor:grab; overflow:hidden;
+    &:active:not(:disabled) { cursor:grabbing; transform:none }
+    &[aria-haspopup] { border-color:#ffd571; cursor:pointer }
+    &[aria-haspopup] > svg { height:calc(100% - 13px) }
+    & > span {
+      display:block; pointer-events:none; color:#ffe496; font:1000 11px/14px var(--game-type);
+      white-space:nowrap; letter-spacing:-.28px; margin:0 -3px;
+    }
+  }
+}
+
+dialog.atlas-route-map {
+  --ink:#113d60; --sun:#ffd467; --direct:#bf6600; --cross:#7542b5;
+  margin:auto; padding:0; max-height:calc(100dvh - 16px); max-width:calc(100vw - 16px);
+  width:480px; border:3px solid #134666; border-radius:24px;
+  color:var(--ink); background:#e4f6fd; font:850 14px/1.1 NunitoCampus,system-ui,sans-serif;
+  box-shadow:0 6px #082e4e,0 16px 54px #00264780; overflow:hidden; user-select:none;
+  &[open] { display:flex; flex-direction:column }
+  &::backdrop { background:#062749aa }
+  & button { background:none; padding:0; cursor:pointer; font:inherit; border:0; color:inherit; touch-action:manipulation }
+  & button:focus-visible { outline:3px solid #0799d1; outline-offset:3px }
+  & header {
+    display:flex; align-items:center; gap:11px; flex:none; padding:10px 12px;
+    background:linear-gradient(165deg,#216d93,#0a375a); color:white;
+    box-shadow:inset 0 2px #64b1c9; border-bottom:3px solid #2fc8d0;
+    & > span, & button {
+      display:grid; place-items:center; width:44px; height:44px; flex:none; border-radius:15px;
+      color:#ffe692; background:#0b3656; box-shadow:inset 0 2px 3px #012948,0 1px #65aecc;
+    }
+    & button { color:white; background:linear-gradient(#4384a8,#155078); border:1px solid #65afc6; box-shadow:0 2px #032b4d }
+    & button:focus-visible { outline-color:var(--sun) }
+    & div { flex:1 }
+    & small { display:block; color:#adf6ff; font-weight:900; font-size:12px }
+    & strong { display:block; color:#ffea98; font-size:21px; font-weight:1000; text-wrap:balance }
+  }
+  & .trail-cost, & footer {
+    display:flex; align-items:center; justify-content:center; flex-wrap:wrap; flex:none;
+    padding:8px 4px; background:#f6fcff; gap:7px; font-size:13px;
+  }
+  & .trail-cost { border-bottom:1px solid #9cc9d9 }
+  & .trail-cost b { padding:4px 8px; border-radius:12px; color:#114e68; background:#c7f1f5; font-weight:1000 }
+  & .trail-view {
+    min-height:0; overflow:auto; overscroll-behavior:contain;
+    background:radial-gradient(circle,#3886ae26 1.15px,transparent 1.3px) center/14px 14px,linear-gradient(#e9f9ff,#c2e8fa);
+  }
+  & .trail-graph {
+    --gap:10px; position:relative; display:flex; flex-direction:column; gap:30px;
+    padding:18px 12px 21px;
+    & > svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+    & path[data-segment] { fill:none; stroke:var(--direct); stroke-width:3.5px }
+    & path[data-cross=true] { stroke:var(--cross); stroke-dasharray:7 4 }
+  }
+  & .trail-level {
+    display:flex; justify-content:center; gap:var(--gap);
+    & > [data-place] { width:min(145px,calc((100% + var(--gap)) / var(--columns) - var(--gap))); min-height:85px }
+    & button {
+      position:relative; display:grid; justify-items:center; align-items:center; grid-template-rows:43px 1fr; row-gap:1px;
+      background:linear-gradient(#fff,#f0f9ff); border:2px solid #79a8c1; border-radius:17px;
+      box-shadow:inset 0 -3px #cce3ef,0 3px #2b6389,0 5px 5px #1f536f36;
+      padding:1px 3px 4px;
+    }
+    & button[data-state=ready] { border-color:#db8c20; background:linear-gradient(#fffdf0,#ffefbb); box-shadow:inset 0 -3px #ffda84,0 3px #ae6405 }
+    & button:is([data-state=owned],[data-state=mastered]) { background:linear-gradient(#f5fffb,#cffdec); border-color:#138775; box-shadow:inset 0 -3px #85e1c4,0 3px #076c61 }
+    & button[data-target=true] { background:linear-gradient(#2c739e,#123e65); color:white; border-color:#ffca53; box-shadow:inset 0 -3px #092946,0 3px #8f540a }
+    & button[aria-current=step] { outline:3px solid #009baf; outline-offset:3px }
+    & button[aria-current=step]:focus-visible { outline-color:#384ba7 }
+    & button:active { transform:translateY(2px) }
+    & button strong { font:1000 13px/1.22 NunitoCampus,system-ui,sans-serif; text-wrap:balance; overflow-wrap:anywhere; min-width:0 }
+    & button .trail-art {
+      display:block; height:43px; width:43px; border-radius:13px; background-color:#d6ebfb;
+      box-shadow:0 0 0 2px white,0 2px 6px #1847633b;
+    }
+    & button b, & .trail-state {
+      position:absolute; top:-5px; width:24px; height:24px; display:grid; place-items:center;
+      border-radius:50%; border:2px solid white; box-shadow:0 2px 2px #0f375333; font-size:13px;
+    }
+    & button b { left:0; color:#152f4c; background:var(--sun); font-weight:1000 }
+    & .trail-state { right:0; color:white; background:#44617f }
+    & :is([data-state=owned],[data-state=mastered]) .trail-state { background:#007566 }
+    & [data-state=ready] .trail-state { color:#703600; background:#ffcf50 }
+  }
+  & footer { border-top:1px solid #96c4d9; gap:18px; padding:11px 5px }
+  & footer span { display:flex; align-items:center; gap:5px }
+  & footer span::before { content:""; width:21px; border-top:3px solid var(--direct) }
+  & footer span + span::before { border-top:3px dashed var(--cross) }
+}
+
+@media (max-width:365px) {
+  dialog.atlas-route-map {
+    & header { gap:8px; padding:8px }
+    & header strong { font-size:18px }
+    & .trail-cost { font-size:12px; gap:4px }
+    & .trail-graph { padding-inline:10px; --gap:8px }
+    & .trail-level button strong { font-size:12px }
+    & .trail-level button .trail-art { height:36px; width:36px }
+  }
+}
+@media (min-width:950px), (max-height:520px) and (orientation:landscape) {
+  dialog.atlas-route-map {
+    width:max-content;
+    & .trail-graph {
+      flex-direction:row; width:max-content; justify-content:center; min-width:100%;
+      padding-inline:18px; gap:30px;
+    }
+    & .trail-level { flex-direction:column }
+    & .trail-level > [data-place] { width:clamp(115px,calc((100vw - 36px) / var(--levels) - 30px),150px) }
+  }
+}
+@media (max-height:520px) and (orientation:landscape) {
+  dialog.atlas-route-map {
+    & header { padding:3px 8px }
+    & header strong { font-size:18px }
+    & .trail-cost { padding:3px }
+    & .trail-graph { padding-block:10px 12px; --gap:9px }
+    & .trail-level > [data-place] { min-height:65px }
+    & .trail-level button { grid-template-rows:30px 1fr }
+    & .trail-level button strong { font-size:12px }
+    & .trail-level button .trail-art { height:30px; width:30px; border-radius:9px }
+    & footer { padding-block:6px; font-size:12px }
+  }
+}

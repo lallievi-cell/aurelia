@@ -1,0 +1,245 @@
+{
+  "width": 390,
+  "height": 844,
+  "errors": [],
+  "scaleup": {
+    "pan": {
+      "start": [
+        11,
+        11
+      ],
+      "tapped": [
+        580,
+        587
+      ],
+      "centre": [
+        0.5078636959370905,
+        0.5
+      ],
+      "dragged": [
+        1026,
+        587
+      ]
+    },
+    "route": {
+      "edges": [
+        [
+          "analitica-scaleup",
+          true
+        ],
+        [
+          "gmp-analitica",
+          false
+        ],
+        [
+          "gmp-reattore50",
+          true
+        ],
+        [
+          "reattore50-scaleup",
+          false
+        ]
+      ],
+      "order": [
+        "tech-node-gmp",
+        "tech-node-reattore50",
+        "tech-node-analitica",
+        "tech-node-scaleup"
+      ],
+      "budget": "Percorso · 348 mila € · 39 conoscenza"
+    },
+    "stops": [
+      {
+        "key": "gmp",
+        "state": "ready",
+        "label": "GMP di base 1",
+        "x": 122.5,
+        "y": 297.5,
+        "width": 145,
+        "height": 85,
+        "clipped": false
+      },
+      {
+        "key": "reattore50",
+        "state": "blocked",
+        "label": "Reattore 50 L 2",
+        "x": 45,
+        "y": 412.5,
+        "width": 145,
+        "height": 85,
+        "clipped": false
+      },
+      {
+        "key": "analitica",
+        "state": "blocked",
+        "label": "Analitica 3",
+        "x": 200,
+        "y": 412.5,
+        "width": 145,
+        "height": 85,
+        "clipped": false
+      },
+      {
+        "key": "scaleup",
+        "state": "blocked",
+        "label": "Scale-up 4",
+        "x": 122.5,
+        "y": 527.5,
+        "width": 145,
+        "height": 85,
+        "clipped": false
+      }
+    ],
+    "step": {
+      "selected": "tech-node-analitica",
+      "zoom": 1,
+      "reachable": true,
+      "drift": 0
+    },
+    "goal": {
+      "selected": "tech-node-scaleup",
+      "zoom": 1,
+      "reachable": true,
+      "drift": 0
+    },
+    "resources": {
+      "cash": 2152000,
+      "science": 80,
+      "tech": []
+    }
+  },
+  "asettico": {
+    "route": {
+      "edges": [
+        [
+          "acque-asettico",
+          true
+        ],
+        [
+          "classeC-asettico",
+          false
+        ],
+        [
+          "freddo-asettico",
+          true
+        ],
+        [
+          "gmp-freddo",
+          true
+        ],
+        [
+          "gmp-reattore50",
+          true
+        ],
+        [
+          "reattore50-classeC",
+          false
+        ],
+        [
+          "utilities-acque",
+          false
+        ]
+      ],
+      "order": [
+        "tech-node-reattore50",
+        "tech-node-classeC",
+        "tech-node-freddo",
+        "tech-node-utilities",
+        "tech-node-acque",
+        "tech-node-asettico"
+      ],
+      "budget": "Percorso · 670 mila € · 60 conoscenza"
+    },
+    "stops": [
+      {
+        "key": "gmp",
+        "state": "owned",
+        "label": "GMP di base",
+        "x": 141,
+        "y": 240,
+        "width": 107.984375,
+        "height": 85,
+        "clipped": false
+      },
+      {
+        "key": "reattore50",
+        "state": "ready",
+        "label": "Reattore 50 L 1",
+        "x": 23.015625,
+        "y": 355,
+        "width": 107.984375,
+        "height": 85,
+        "clipped": false
+      },
+      {
+        "key": "utilities",
+        "state": "ready",
+        "label": "Energia del campus 4",
+        "x": 258.984375,
+        "y": 355,
+        "width": 107.984375,
+        "height": 85,
+        "clipped": false
+      },
+      {
+        "key": "classeC",
+        "state": "blocked",
+        "label": "Classe C 2",
+        "x": 23.015625,
+        "y": 470,
+        "width": 107.984375,
+        "height": 85,
+        "clipped": false
+      },
+      {
+        "key": "freddo",
+        "state": "ready",
+        "label": "Catena del freddo 3",
+        "x": 141,
+        "y": 470,
+        "width": 107.984375,
+        "height": 85,
+        "clipped": false
+      },
+      {
+        "key": "acque",
+        "state": "blocked",
+        "label": "Acque 5",
+        "x": 258.984375,
+        "y": 470,
+        "width": 107.984375,
+        "height": 85,
+        "clipped": false
+      },
+      {
+        "key": "asettico",
+        "state": "blocked",
+        "label": "Processo asettico 6",
+        "x": 141,
+        "y": 585,
+        "width": 107.984375,
+        "height": 85,
+        "clipped": false
+      }
+    ],
+    "step": {
+      "selected": "tech-node-gmp",
+      "zoom": 1,
+      "reachable": true,
+      "drift": 0
+    },
+    "goal": {
+      "selected": "tech-node-asettico",
+      "zoom": 1,
+      "reachable": true,
+      "drift": 0
+    },
+    "resources": {
+      "cash": 2224000,
+      "science": 75,
+      "tech": [
+        "gmp"
+      ]
+    }
+  }
+}

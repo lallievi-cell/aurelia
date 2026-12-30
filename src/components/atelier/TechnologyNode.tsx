@@ -1,17 +1,11 @@
 import { useCallback } from "react";
-import { Check, Crown, Flag, FlaskConical, LockKeyhole, Zap } from "lucide-react";
+import { Flag, FlaskConical } from "lucide-react";
 import { euro, type Branch, type TechId } from "@/tycoon/model";
 import type { technologyAtlasLayout, technologyOverview } from "@/tycoon/engine/technologyOverview";
 import { TECHNOLOGY_PORTRAITS } from "@/tycoon/art/technologyPortraits";
 import { technologyThumbnail } from "./technologyThumbs";
 import { useStudyPortrait, type StudyArt } from "./useStudyPortrait";
-
-const states = {
-  ready: { label: "Disponibile", icon: Zap },
-  blocked: { label: "Bloccata", icon: LockKeyhole },
-  owned: { label: "Sbloccata", icon: Check },
-  mastered: { label: "Approfondita", icon: Crown },
-};
+import { technologyStates } from "./technologyStates";
 
 function upgradeLevel(id: TechId) {
   const { props } = TECHNOLOGY_PORTRAITS[id];
@@ -47,7 +41,7 @@ type NodeProps = {
 
 export function TechnologyNode({ node, row, selected, goal, step, related, fullArt, celebration, onSelect }: NodeProps) {
   const { tech, state } = row;
-  const { label, icon: Seal } = states[state];
+  const { label, icon: Seal } = technologyStates[state];
   const acquired = state === "owned" || state === "mastered";
   const level = upgradeLevel(node.id);
   const cost = acquired ? "" : euro(tech.cash) + (tech.sci ? ", " + tech.sci + " conoscenza" : "");
