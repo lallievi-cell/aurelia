@@ -1,8 +1,23 @@
 import { campusNavigation, doorRoute, type Cell } from "@/tycoon/engine/navigation";
-import { wellnessService, meetingService, prototypeService, devStudioService, serviceBlock, lessonDesk, classroomService, gearOn, gearOperational, qcRack, productionStatus, qcRoomCapacity, roomOnline, researchPlan, staffIn, labPace, type Game, type Room } from "@/tycoon/model";
+import { wellnessService, meetingService, prototypeService, devStudioService, serviceBlock, lessonDesk, classroomService, gearOn, gearOperational, qcRack, productionStatus, qcRoomCapacity, roomOnline, researchPlan, staffIn, labPace, type Game, type Room, type Staff } from "@/tycoon/model";
+import { welfareCapacity, type LoungeVisit } from "@/tycoon/engine/staffNeeds";
 import { roomIssue } from "@/tycoon/engine/guidance";
 export type Activity = {kind:"idle"|"making"|"checking"|"waiting"|"blocked";label:string;machineIds:string[];crewWorking:boolean};
 const productionRooms = ["pilot","plant","sterile"];
+// An accelerated course can finish on the very tick the student arrives.
+// Keep that last lesson visible for its own report, never for a later week.
+export function showLesson(g:Game,student:Staff){
+  const course=student.course;
+  if(!course||course.returning)return false;
+  return course.modules<2||(g.productionReport?.week===g.week&&(g.productionReport.staffWorkTime?.[student.id]??0)>0);
+}
+
+// A recorded visit may outlive a sold seat or a replacement with fewer places.
+export function validVisitSeat(room:Room,visit:LoungeVisit){
+  return visit.roomId===room.id&&Number.isInteger(visit.stationIndex)&&Number.isInteger(visit.seat)&&
+    visit.seat>=0&&visit.seat<welfareCapacity(room.slots[visit.stationIndex]?.item?.defId);
+}
+
 export function roomActivity(g:Game,room:Room):Activity|null{
   const idle:Activity={kind:"idle",label:"Pronta",machineIds:[],crewWorking:false};
   if(room.fault)return {...idle,kind:"blocked",label:"Guasto tecnico"};
@@ -86,6 +101,14 @@ export function roomActivity(g:Game,room:Room):Activity|null{
     if(guest.recovery?.returning)return {...idle,label:"Rientro in reparto"};
     return {kind:"making",label:"Recupero · sett. "+returnWeek,machineIds:["postazione-recupero","console-appuntamenti"],crewWorking:true};
   }
+  if(room.type==="canteen"||room.type==="lounge"){
+    if(!roomOnline(g,room)||room.halt>0)return {...idle,kind:"blocked",label:room.halt>0?"In pausa":"Stanza scollegata"};
+    const visits=g.productionReport?.week===g.week?Object.values(g.productionReport.staffLoungeVisits??{}):[];
+    if(!visits.some(v=>validVisitSeat(room,v)&&gearOn(g,room.id,v.stationIndex)))return idle;
+    const meal=room.type==="canteen",station=meal?"bancone-mensa":"caffe";
+    const on=room.slots.some((s,i)=>s.item?.defId===station&&gearOn(g,room.id,i));
+    return {kind:"making",label:meal?"Pausa pranzo":"In pausa",machineIds:on?[station]:[],crewWorking:false};
+  }
   if(room.type==="arcade"){
     if(!roomOnline(g,room)||room.halt>0)return {...idle,kind:"blocked",label:room.halt>0?"In pausa":"Stanza scollegata"};
     const activeIds=new Set<string>();
@@ -115,7 +138,7 @@ export function roomActivity(g:Game,room:Room):Activity|null{
     const {block,student,rate,mode,partner}=classroomService(g,room);
     if(block)return {...idle,kind:"blocked",label:"Aula non pronta"};
     if(!student)return {...idle,label:"Aula libera"};
-    if(student.course?.returning||student.course?.modules===2)return {...idle,label:"Rientro in reparto"};
+    if(!showLesson(g,student))return {...idle,label:"Rientro in reparto"};
     if(g.staffMotion?.[student.id]?.state!=="arrived"||partner&&g.staffMotion?.[partner.id]?.state!=="arrived")return {...idle,kind:"waiting",label:"In attesa"};
     return {kind:"making",label:"Lezione in corso",machineIds:["docente","lavagna-aula",...(student.course?.target?["banco-qualifiche"]:mode?[lessonDesk(mode)]:rate===2?["simulatore"]:[])],crewWorking:true};
   }

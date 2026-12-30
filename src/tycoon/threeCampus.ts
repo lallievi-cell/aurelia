@@ -2225,7 +2225,7 @@ export class ThreeCampus {
     const room=this.currentGame?.rooms.find(r=>r.id===row.roomId);
     if(!room)return null;
     // Studies and service calls use stations without a production job.
-    if(!row.jobId&&room.type!=="workshop"&&room.type!=="regulatory"&&room.type!=="hr"&&room.type!=="meeting"&&room.type!=="proto"&&room.type!=="devstudio"&&room.type!=="preclinical"&&room.type!=="phase1"&&room.type!=="phase23")return null;
+    if(!row.jobId&&room.type!=="classroom"&&room.type!=="workshop"&&room.type!=="regulatory"&&room.type!=="hr"&&room.type!=="meeting"&&room.type!=="proto"&&room.type!=="devstudio"&&room.type!=="preclinical"&&room.type!=="phase1"&&room.type!=="phase23")return null;
     return staffWorkMotion(pose,room.slots[row.stationIndex]?.item?.defId);
   }
   private seatAtLesson(agent:StaffAgent,row:StaffPresentation,time:number,reduced:boolean){
@@ -2453,7 +2453,8 @@ export class ThreeCampus {
       roomRoot.add(createStarterInterior(starter,furniture));
     }else if(fittedRoom){
       if(counter)roomRoot.add(counter.mesh);
-    }else{
+    }else if(room.type!=="canteen"&&room.type!=="lounge"&&room.type!=="classroom"){
+      // A decorative terminal can occupy the side approach to a chair.
       const terminal=benchConsole(decorOpts,bench,online,room.slots.flatMap(({item},i)=>{
         const pose=poses[i],size=item&&equipmentFootprint(item.defId,item.level);
         return pose&&size?[{pose,size}]:[];
@@ -3261,7 +3262,7 @@ export class ThreeCampus {
               agent.group.rotation.y=seatSpec.yaw+furniture.rotation.y;
               if(item.defId==="banco-rapido")poseStaffRig(agent.rig,"resting",reduced?0:time,agent.walkCycle);
               else if(item.defId==="cabinato")poseStaffRig(agent.rig,"working",reduced?0:time,agent.walkCycle);
-              else poseSeatedStaff(agent.rig,item.defId==="angolo-lettura"?"angolo-lettura":item.defId==="poltrona"?"poltrona":item.defId==="divano"?"divano":item.defId==="tavolo-gioco"?"tavolo-gioco":"tavolo-mensa",seat.y-approach.y,phase.sit,time,reduced);
+              else poseSeatedStaff(agent.rig,item.defId==="angolo-lettura"?"angolo-lettura":item.defId==="poltrona"?"poltrona":item.defId==="divano"?"divano":item.defId==="tavolo-gioco"?"tavolo-gioco":"tavolo-mensa",seat.y-approach.y,phase.sit,time,reduced,progress,(stop.visit.seat+this.currentGame.week)%2===0);
             }
             continue;
           }

@@ -291,7 +291,7 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
  rig.root.userData.workMotion=motion;
  if(resting){rig.head.rotation.x=.06+Math.sin(time*1.7+rig.seed)*.035;for(const arm of rig.arms){arm.pivot.rotation.x=-.12;arm.joint.rotation.x=-.24;}}
  rig.marker.position.y=1.28;
- rig.root.userData.seatedActivity=null;rig.root.userData.seatBlend=0;
+ rig.root.userData.seatedActivity=null;rig.root.userData.seatBlend=0;rig.root.userData.seatKind=null;
  rig.root.userData.pose=pose;
  rig.root.userData.ambientGesture=idle?ambient?.gesture??"rest":null;
  rig.root.userData.ambientActivity=idle&&!resting?ambient?.task?.activity??null:null;
@@ -302,12 +302,12 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
 }
 
 /** Contact pose layered on the ordinary rest rig, without changing simulation. */
-export function poseSeatedStaff(rig:StaffRig,kind:SeatKind,height:number,blend:number,time:number,reduced=false){
+export function poseSeatedStaff(rig:StaffRig,kind:SeatKind,height:number,blend:number,time:number,reduced=false,progress?:number,drink=false){
  poseStaffRig(rig,"resting",reduced?0:time,0);
  const b=Math.max(0,Math.min(1,blend)),legs=seatedLegs(height,b);
  rig.body.position.y=legs.bodyY;
  for(const leg of rig.legs){leg.pivot.rotation.x=legs.hip;leg.joint.rotation.x=legs.knee;leg.end.rotation.x=legs.ankle;}
- const a=seatedActivity(kind,reduced?0:time,rig.seed),eat=reduced?0:a.eat*b,sip=reduced?0:a.sip*b;
+ const a=seatedActivity(kind,reduced?0:time,rig.seed,progress,drink),eat=reduced?0:a.eat*b,sip=reduced?0:a.sip*b;
  const settle=reduced?0:a.settle*b,look=reduced?0:a.look*b;
  rig.arms[0].pivot.rotation.x=-.30*b-.36*eat;
  rig.arms[0].joint.rotation.x=-.48*b-1.10*eat;
@@ -323,8 +323,12 @@ export function poseSeatedStaff(rig:StaffRig,kind:SeatKind,height:number,blend:n
    rig.head.rotation.x=.18;
    for(const arm of rig.arms){arm.pivot.rotation.x=-.93;arm.joint.rotation.x=-.65;}
  }
- rig.root.userData.seatBlend=b;
- rig.root.userData.seatedActivity=b>.95?(kind==="lesson"?"study":reduced?"relax":a.gesture):null;
+ const data=rig.root.userData;
+ data.seatKind=kind;
+ data.seatBlend=b;
+ data.seatTime=reduced?0:time;
+ data.seatLift=sip+eat;
+ data.seatedActivity=b>.95?(kind==="lesson"?"study":kind==="angolo-lettura"?"read":kind==="tavolo-mensa"&&progress!==undefined?drink?"drink":"eat":reduced?"relax":a.gesture):null;
 }
 
 /** Small one-handed expressive beat; does not displace the body or a held prop. */

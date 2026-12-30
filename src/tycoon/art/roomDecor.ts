@@ -17,12 +17,12 @@ const FLOOR = 0.16;
 // authentic blue/teal adhesive tacky-mats at thresholds (no shedding fibers!).
 const ROOM_MAT_COLOR: Partial<Record<string, { base: string; stripe: string; tacky?: true }>> = {
   hq: { base: "#5f7d6e", stripe: "#c8a363" },
-  lounge: { base: "#b47353", stripe: "#f0e3c7" },
+  lounge: { base: "#165C68", stripe: "#FFDA77" },
   wellness: { base: "#4f8b7e", stripe: "#e5efea" },
   arcade: { base: "#3b7a8c", stripe: "#f2c16b" },
   meeting: { base: "#602547", stripe: "#F5C77C" },
-  classroom: { base: "#466a83", stripe: "#f0bc63" },
-  canteen: { base: "#4d827a", stripe: "#e7bf77" },
+  classroom: { base: "#204B73", stripe: "#FFBD4F" },
+  canteen: { base: "#A43B2A", stripe: "#FFF1C9" },
   regulatory: { base: "#173D5D", stripe: "#FBC156" },
   hr: { base: "#14525A", stripe: "#FF967A" },
   pilot: { base: "#6fa6ba", stripe: "#dceef4", tacky: true },
@@ -402,6 +402,12 @@ export function createRoomDecor(o: RoomDecorOptions): {
       }
     }else{
       box(mat,1.08,.011,.448,0,0,0,base,0);
+      if(o.roomType==="canteen"||o.roomType==="lounge"||o.roomType==="classroom"){
+        for(let i=-2;i<=2;i++){
+          const height=o.roomType==="classroom"?(i%2?.064:.168):o.roomType==="lounge"?.186-Math.abs(i)*.068:.078;
+          box(mat,.052,.002,height,i*.088,.006,o.roomType==="canteen"?(i%2?.04:-.04):0,trim,0);
+        }
+      }
       if(o.roomType==="regulatory"||o.roomType==="hr"||o.roomType==="meeting"){
         // A woven arch, in the same colour as the room's carpet binding.
         for(let i=-2;i<=2;i++){

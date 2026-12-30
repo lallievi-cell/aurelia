@@ -33,7 +33,13 @@ export function seatedLegs(height:number,blend:number){
  const b=clamp(blend),angle=Math.acos(clamp((height+.095-.27)/.19))*b;
  return {bodyY:.19*(Math.cos(angle)-1),hip:-angle,knee:angle,ankle:0};
 }
-export function seatedActivity(kind:SeatKind,time:number,seed:number){
+export function seatedActivity(kind:SeatKind,time:number,seed:number,progress?:number,drink=false){
+ // Actual visits can be much shorter than an idle cycle. Fit one gesture
+ // between sitting down and getting up, including at the fastest game speed.
+ if(kind==="tavolo-mensa"&&progress!==undefined){
+   const lift=ease((progress-.305)/.145)*ease((.695-progress)/.145);
+   return {sip:drink?lift:0,eat:drink?0:lift,settle:0,look:0,gesture:drink?"drink":"eat"};
+ }
  const period=7+seed*3,t=(Math.max(0,time)+seed*4)%period;
  const sip=kind==="tavolo-mensa"?ease((t-3.1)/.55)*ease((5.1-t)/.55):0;
  const eat=kind==="tavolo-mensa"?ease((t-.3)/.55)*ease((2.7-t)/.55):0;

@@ -19,8 +19,14 @@ for(const [id,meta] of Object.entries(PRODUCTION_ASSETS)){
     assert.ok(size.y>=minHeight&&size.y<=(furniture?.max[2]??2.15),id+" height "+size.y);
     assert.ok(Math.abs(b.min.y)<.06);
     assert.ok(b.min.x>=-.94&&b.max.x<=.94&&b.min.z>=-(id==="tavolo-mensa"||id==="tavolo-gioco"?.86:.8)&&b.max.z<=(id==="tavolo-mensa"||id==="tavolo-gioco"?.86:.8));
-    const gs=new Set(),ms=new Set();let meshes=0,tris=0;
-    a.root.traverse(m=>{if(m.isMesh){gs.add(m.geometry);ms.add(m.material);meshes++;tris+=(m.geometry.index?.count??m.geometry.attributes.position.count)/3;}});
+    const gs=new Set(),ms=new Set();let meshes=0,tris=0,painted=0;
+    a.root.traverse(m=>{
+      if(!m.isMesh)return;
+      gs.add(m.geometry);ms.add(m.material);meshes++;
+      const faces=(m.geometry.index?.count??m.geometry.attributes.position.count)/3;
+      tris+=faces;
+      if(m.geometry.getAttribute("color"))painted+=faces;
+    });
     // The archive and the patent press each bake their stationary detail
     // into one coloured mesh. Check its actual content instead of adding parts.
     if(id==="dossier"||id==="brevetti-desk"){
@@ -28,6 +34,10 @@ for(const [id,meta] of Object.entries(PRODUCTION_ASSETS)){
       assert.ok(body.geometry.getAttribute("color").count>=2000);
       assert.equal(meshes,19+(id==="dossier"?level-1:0));
       assert.ok(tris>=4000&&tris<6000);
+    }else if(["classroom","canteen","lounge"].includes(meta.room)){
+      // B9 bakes upholstery, cutlery and controls into vertex-coloured geometry.
+      assert.ok(painted>=2400&&tris<=7000,id+" painted triangles "+painted+" of "+tris);
+      assert.ok(meshes<=16&&ms.size<=5,id+" meshes "+meshes+" materials "+ms.size);
     }else assert.ok(meshes>=(furniture?8:20)&&meshes<=95);
     assert.ok(tris<=85000);assert.ok(ms.size<=9&&gs.size<meshes);
     a.pose("working",1.25);assert.equal([...ms].some(m=>m.emissiveIntensity>=.5),!passive);

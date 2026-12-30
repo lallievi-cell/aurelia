@@ -2,6 +2,9 @@ import * as THREE from "three";
 import { SHELL_SIDES, type RoomSide } from "../engine/wallPlan.ts";
 
 const stripes={
+  lounge:["#185960","#FFAC32","#FAF1D9"],
+  classroom:["#193655","#C4791D","#ECF7FB"],
+  canteen:["#1C634D","#C03E28","#FFF3D1"],
   regulatory:["#193C5C","#C94231","#FFEFAB"],
   hr:["#144B50","#EF5A44","#FFF4DE"],
   meeting:["#572545","#A8537D","#FFDF9F"],
@@ -39,6 +42,34 @@ export function finishingBorder(room:PrintedRoom,width:number,depth:number,door?
       point(right,near,tint);point(right+skew,far,tint);point(left+skew,far,tint);
     };
     stripe(-end,end,.284,.334,ink);
+    if(room==="canteen"||room==="lounge"||room==="classroom"){
+      const count=Math.max(2,Math.round(2*end/(room==="canteen"?.42:.8))),pitch=2*end/count;
+      for(let j=0;j<count;j++){
+        const x=-end+j*pitch;
+        if(room==="canteen"){
+          for(let k=0;k<2;k++){
+            const start=x+pitch*.5*k;
+            stripe(start,start+pitch*.5,.34,.448,k?edge:accent);
+            stripe(start,start+pitch*.5,.448,.556,k?accent:edge);
+          }
+        }else if(room==="classroom"){
+          stripe(x,x+pitch,.373,.415,accent);
+          for(let k=0;k<5;k++){
+            const a=x+k*pitch/5;
+            stripe(a,a+.04,.415,k===0?.602:.494,ink);
+          }
+        }else{
+          for(const d of [-1,1]){
+            const a=x+pitch*.5;
+            point(a,.358,edge);point(a+d*.117,.469,edge);point(a+d*.076,.493,edge);
+            point(a,.384,accent);point(a+d*.076,.499,accent);point(a,.588,accent);
+          }
+          stripe(x,x+pitch*.5-.16,.441,.475,ink);
+          stripe(x+pitch*.5+.16,x+pitch,.441,.475,ink);
+        }
+      }
+      continue;
+    }
     if(room==="regulatory"||room==="hr"||room==="meeting"){
       const count=Math.max(2,Math.round(2*end/.894)),pitch=end*2/count;
       const triangle=(x:number,y:number,u:number,v:number,a:number,b:number,color:THREE.Color)=>{
