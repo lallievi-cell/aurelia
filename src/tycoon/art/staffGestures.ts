@@ -2,9 +2,11 @@ import * as T from "three";
 import {bend,type SeatItems} from "./seatPerformance.ts";
 import type {AmbientActivity} from "./staffIdleActivities.ts";
 import type {StaffRig} from "./staffRig.ts";
+import type {SocialGesture} from "./staffSocial.ts";
 
 export type GestureName="point"|"nod"|"sleeves"|"jot"|"wrist"|"seek";
-type Cue={activity:GestureName;side:1|-1;phase:number;strength:number;flair:number};
+type Delivery={progress:number;lean:number;farewell:boolean};
+type Cue={activity:GestureName|"wave";side:1|-1;phase:number;strength:number;flair:number;delivery?:Delivery};
 type Arm={pivot:T.Object3D;joint:T.Object3D;end:T.Object3D;finger?:T.Bone};
 
 export function gestureCue(task:AmbientActivity|null|undefined,style:number):Cue|null{
@@ -13,6 +15,38 @@ export function gestureCue(task:AmbientActivity|null|undefined,style:number):Cue
  if(activity!=="point"&&activity!=="nod"&&activity!=="sleeves"&&activity!=="jot"&&activity!=="wrist"&&activity!=="seek")return null;
  return {activity,phase,side:task.side??1,strength:Math.min(1,task.strength),flair:style};
 }
+
+/** Add accents to a stationary conversation only. The social planner owns
+ * the turn clock. Motion style already includes personality, mood and energy. */
+export function socialActing(rig:StaffRig,gesture?:SocialGesture|null){
+ const data=rig.root.userData;
+ if(!gesture||data.socialGesture!==gesture.kind||!(gesture.strength>0))return;
+ if((data.pose!=="idle"&&data.pose!=="waiting")||data.workContact||data.seatKind||data.counterKind)return;
+ if(gesture.progress===undefined||!Number.isFinite(gesture.progress))return;
+ const wave=gesture.kind==="greet"||gesture.kind==="farewell";
+ const cue:Cue|null=data.gestureCue;
+ if(wave?!!cue:cue?.activity!=="nod"&&cue?.activity!=="point")return;
+ const progress=T.MathUtils.clamp(gesture.progress,0,1);
+ const style=rig.motionStyle;
+ const flair=T.MathUtils.clamp(.7*style.idle+.3*style.arm,.42,1.3);
+ // Shift the peak a little without moving either end of the turn.
+ const delay=(rig.seed-.5)*.11+(1-style.cadence)*.10;
+ const delivery:Delivery={
+  progress:progress-delay*4*progress*(1-progress),
+  lean:rig.seed<.5?-1:1, farewell:gesture.kind==="farewell",
+ };
+ if(cue){
+  cue.delivery=delivery;
+  cue.flair=flair;
+ }else{
+  data.gestureCue={activity:"wave",strength:Math.min(1,gesture.strength),phase:gesture.phase,
+   side:data.repairKit?1:-1,flair,delivery} satisfies Cue;
+ }
+}
+
+const pulse=(t:number,start:number,peak:number,end:number)=>
+ T.MathUtils.smoothstep(t,start,peak)*(1-T.MathUtils.smoothstep(t,peak,end));
+const fan=(t:number)=>pulse(t,.08,.28,.49)-.77*pulse(t,.34,.53,.74)+.42*pulse(t,.57,.72,.92);
 
 // Targets are in the actor's frame, not world space. Keep the elbow out
 // from the body, solve to wrist height, then direct the fingers separately.
@@ -50,10 +84,20 @@ export const callForHelp=(phase:number)=>T.MathUtils.smoothstep(-Math.cos(phase)
 
 const pen=new T.Vector3(),grip=new T.Vector3(),slope=new T.Euler(-.48,0,.61);
 function perform(c:Cue,frame:T.Object3D,head:T.Object3D,right:Arm,left:Arm,book?:T.Object3D,pencil?:T.Object3D){
- const {activity,phase:p,side:s,flair}=c;
+ const {activity,phase:p,side:s,flair,delivery}=c;
  const w=T.MathUtils.smoothstep(c.strength,0,.96);
  const emph=.6+.4*flair;
  if(activity==="nod"){
+  if(delivery){
+   // The Listen clip already shifts weight and nods. Catch the phrase,
+   // hold for a beat, then let the chin rebound as the speaker finishes.
+   const {progress:t,lean}=delivery;
+   const dip=pulse(t,.24,.49,.79),lift=pulse(t,.03,.20,.40)+.63*pulse(t,.64,.8,.99);
+   head.rotateX((.136*dip-.066*lift)*flair*w);
+   head.rotateY(-.057*lean*pulse(t,.07,.35,.89)*w);
+   head.rotateZ(.086*lean*pulse(t,0,.54,1)*emph*w);
+   return;
+  }
   // A short dip, slower recovery and a smaller follow-through.
   const beat=Math.sin(p*1.17);
   head.rotateX((.245*Math.max(0,beat)**2+.066*Math.min(0,beat))*emph*w);
@@ -61,6 +105,18 @@ function perform(c:Cue,frame:T.Object3D,head:T.Object3D,right:Arm,left:Arm,book?
   return;
  }
  const main=s===1?left:right,other=s===1?right:left;
+ if(activity==="wave"){
+  if(!delivery)return;
+  // Follow the authored Blender wave. Lag the free wrist behind the
+  // elbow, keep the carrying arm untouched and shorten the goodbye.
+  const {progress:t,farewell}=delivery;
+  const swing=flair*w*(farewell?.61:1);
+  main.joint.rotateZ(s*.108*fan(t)*swing);
+  main.end.rotateX(.148*fan(t-.048)*swing);
+  head.rotateZ(-s*.089*pulse(t,.07,.38,.91)*swing);
+  head.rotateX((farewell?.121:-.042)*pulse(t,.17,.56,.94)*flair*w);
+  return;
+ }
  frame.updateWorldMatrix(true,true);
  if(activity==="wrist"){
   // Lift the cuff into view, tap twice, glance back up for the missing item.
@@ -94,6 +150,19 @@ function perform(c:Cue,frame:T.Object3D,head:T.Object3D,right:Arm,left:Arm,book?
    }
   }
  }else if(activity==="point"){
+  if(delivery){
+   // Look towards the subject before the elbow opens. The index hand
+   // then settles lower, with a second smaller accent on the last word.
+   const t=delivery.progress;
+   const accent=pulse(t,.12,.43,.70)+.52*pulse(t,.58,.73,.96);
+   const follow=pulse(t,.19,.49,.78)+.47*pulse(t,.64,.79,1);
+   head.rotateY(s*(.055+.196*pulse(t,0,.30,.80))*emph*w);
+   head.rotateX((.042-.112*accent)*w);
+   reach(frame,main,s,w,s*(.184+.076*accent*flair),.668+.125*accent*flair,.174+.088*accent,
+    s*(.25+.19*follow),-.045+.29*follow,1);
+   if(main.finger)main.finger.rotation.z+=(-s*(.12+.19*follow)-main.finger.rotation.z)*w;
+   return;
+  }
   const beat=Math.sin(p*.95);
   head.rotateY(s*(.19+.078*beat)*emph*w);
   head.rotateX(-.055*w);
@@ -126,7 +195,7 @@ const axis=new T.Vector3(1,0,0),center=new T.Vector3(0,.666,.258);
 
 export function poseGesture(rig:StaffRig,c:Cue){
  const loaded=rig.root.userData.repairKit?0:1;
- if(c.activity!=="nod"&&(c.activity!=="point"||c.side===(loaded?1:-1)))for(const child of rig.arms[loaded].end.children){
+ if(c.activity!=="nod"&&c.activity!=="wave"&&(c.activity!=="point"||c.side===(loaded?1:-1)))for(const child of rig.arms[loaded].end.children){
   if(child.name.startsWith("staff-hand-"))continue;
   child.userData.restoreAfterContact=child.scale.clone();
   child.scale.setScalar(0);
@@ -160,7 +229,15 @@ export function gesturePerformance(clone:T.Group,skeleton:T.Skeleton,pool:SeatIt
   }
   if(c.activity==="seek")chest.rotateY(c.side*.125*glance(c.phase-.22)*w);
   if(c.activity==="wrist")chest.rotateX(.046*w);
-  if(c.activity==="point")chest.rotateY(-c.side*.095*w);
+  if(c.delivery){
+   const {progress:t,lean}=c.delivery;
+   if(c.activity==="nod"){
+    chest.rotateX(.062*pulse(t,.06,.37,.93)*c.flair*w);
+    chest.rotateZ(-lean*.034*pulse(t,.11,.44,.98)*w);
+   }
+   if(c.activity==="wave")chest.rotateZ(c.side*.056*pulse(t,.08,.32,.82)*c.flair*w);
+   if(c.activity==="point")chest.rotateY(-c.side*.121*pulse(t,.02,.34,.91)*c.flair*w);
+  }else if(c.activity==="point")chest.rotateY(-c.side*.095*w);
   if(c.activity==="jot"||c.activity==="sleeves")chest.rotateX(.062*w);
   perform(c,clone,head,right,left,book,pencil);
  }
