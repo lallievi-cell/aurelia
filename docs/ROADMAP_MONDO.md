@@ -205,4 +205,4 @@ Il [confronto in partita e le prove](implementation/G2.8.md) coprono la classica
 ## Lavori successivi
 
 1. **WG9, prova fisica aperta**. Misurare su dispositivo fisico la fluidità a regime, i consumi e la risposta ai gesti durante la costruzione, passando dalla panoramica ai reparti popolati. Confrontare i profili con attenzione al costo per pixel dell'acqua. Chiudere anche le prove fisiche UI7.
-2. **G2.9**. Confrontare materiali, ombre di contatto, vetri e riflessi fra esterni e reparti nelle stesse inquadrature, anche con effetti ridotti. Il [piano v3.1](PIANO_INTEGRAZIONE_V31.md) resta il riferimento per le modifiche di gioco.
+2. **G2.10**. Usare le inquadrature e i confronti di [G2.9](implementation/G2.9.md) per controllare zoom, rotazione e passaggi fra reparti. Verificare che un cambio di prospettiva mantenga la persona o lo strumento selezionati visibili anche in verticale. Il [piano v3.1](PIANO_INTEGRAZIONE_V31.md) resta il riferimento per le modifiche di gioco.

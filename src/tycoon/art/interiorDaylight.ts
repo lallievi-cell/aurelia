@@ -42,28 +42,39 @@ export function addInteriorDaylight(
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
     const x=((i+.5)/w-.5)*geometry.parameters.width;
     const z=(.5-(j+.5)/h)*geometry.parameters.depth;
-    let beam=0,spill=0;
+    let beam=0,spill=0,sky=0;
     for(const pane of sources){
       const north=pane.side==="N";
       const d=(north?depth/2+z:width/2-x)-WALL_THICKNESS/2;
       if(d<0||d>3.1)continue;
+      // Skylight falls almost straight down under an opening. It is
+      // broader than the projected sun and fades between neighbouring bays.
+      const axis=((north?x:z)-pane.center)/(pane.width*.57+.45);
+      const reach=Math.max(0,1-axis*axis-((d-.55)/1.8)**2);
+      sky=Math.max(sky,reach*reach);
       const along=(north?x+d*26/21:z-d*21/26)-pane.center;
       const edge=pane.width/2-Math.abs(along);
       if(edge<-.67)continue;
       const height=d/(north?RAY_Z:RAY_X);
       const vertical=Math.min(height-pane.sill,pane.head-height);
-      const bar=pane.mullion===undefined?1:feather(Math.abs(along-pane.mullion)-.06,softness);
-      const patch=feather(edge,softness)*feather(vertical,softness)*(.09+.91*bar);
+      // The penumbra widens towards the far edge. Keep the shadow of
+      // the thin centre bar sharper than the outer edge of the light.
+      const blur=softness+.084*d;
+      const bar=pane.mullion===undefined?1:feather(Math.abs(along-pane.mullion)-.057,softness+.018*d);
+      const patch=feather(edge,blur)*feather(vertical,blur*.82)*(.09+.91*bar);
       beam=Math.max(beam,patch);
       spill=Math.max(spill,feather(edge+.15,.52)*feather(vertical+.17,.52));
     }
-    let occlusion=1,under=0;
+    let occlusion=1,contact=0;
     if(footprint){
       const dx=Math.abs(x-footprint.x)-footprint.width/2;
       const dz=Math.abs(z-footprint.z)-footprint.depth/2;
-      const distance=Math.max(dx,dz);
-      occlusion=feather(distance-.12,.17);
-      under=(1-feather(distance-.15,.38))*feather(distance+.02,.08);
+      const distance=Math.sqrt(Math.max(dx,0)**2+Math.max(dz,0)**2);
+      occlusion=feather(distance-.16,.16);
+      // Reuse the fourth channel for the small shadow at the plinth.
+      // Rounded corners and a tight core keep the base grounded even
+      // when the directional shadow map is disabled.
+      contact=.30*(1-feather(distance-.076,.076))+.18*(1-feather(distance-.22,.22));
       if(beam>0){
         // The beam reaches this texel only if its path to the window misses
         // the counter. Bounds are already rotated by the furnishing plan.
@@ -75,15 +86,15 @@ export function addInteriorDaylight(
     }
     const offset=(j*w+i)*4;
     for(let k=0;k<3;k++){
-      // The window carries warm sunlight. Its broad, dimmer halo picks up
-      // the local trim colour and still reaches into the cabinet's shade.
-      const light=(beam*.78*sun[k]!+spill*.14*bounce[k]!)*occlusion+under*.14*bounce[k]!;
+      // The direct beam retains a warm core. Sky bounce takes a hint of
+      // the local trim colour, with a neutral component for pale floors.
+      const light=(beam*.80*sun[k]!+spill*.12*bounce[k]!+sky*(.08+.16*bounce[k]!))*occlusion;
       data[offset+k]=Math.round(255*Math.min(1,light));
     }
-    data[offset+3]=255;
+    data[offset+3]=Math.round(255*(1-contact));
   }
   // Map only the top face. The other five faces sample an unlit corner.
-  data.fill(0,0,3);
+  data.set([0,0,0,255],0);
   const uv=geometry.getAttribute("uv").clone(),normal=geometry.getAttribute("normal");
   for(let i=0;i<uv.count;i++)if(normal.getY(i)<.99)uv.setXY(i,0,0);
   geometry.setAttribute("uv1",uv);

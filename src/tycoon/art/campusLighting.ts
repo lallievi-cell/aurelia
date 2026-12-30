@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { shadeShoes, ShoePatches, type SolePair } from "./shoeContacts.ts";
 import type { QualityTier } from "./renderBudget";
 import {writeChangedInstance} from "./instanceUpdates.ts";
 
@@ -6,11 +7,11 @@ import {writeChangedInstance} from "./instanceUpdates.ts";
  * Keep the sum on white horizontal surfaces close to neutral, so pale coats
  * retain their colour when the four fixed lights are seen from any angle. */
 export const LIGHT_RIG = {
-  sky:"#9CCDFF", ground:"#FFDBB8", hemisphere:1.01,
-  sun:"#FFE7BA", sunIntensity:3.08,shadowIntensity:.885,
-  fill:"#AABEFF", fillIntensity:.66,
-  rim:"#BED4FF", rimIntensity:1.11,
-  exposure:.975,
+  sky:"#A3D8FF", ground:"#FFCEA5", hemisphere:1.19,
+  sun:"#FFE7C0", sunIntensity:3.13,shadowIntensity:.82,
+  fill:"#AED3FF", fillIntensity:.73,
+  rim:"#B8D7FF", rimIntensity:1.08,
+  exposure:.99,
 } as const;
 
 export const SHADOW_BUDGET = {
@@ -62,11 +63,17 @@ export function finishPanorama(){
     const window=ramp(v,.54,.58)*(1-ramp(v,.72,.76));
     const sky=ramp(v,.52,.92);
     const floor=1-ramp(v,.16,.49);
+    // A long skylight and a narrow porcelain kick give curved metal a
+    // bright edge, separated from the glazing by a dark horizontal strip.
+    const overhead=(1-ramp(Math.abs(v-.831),.014,.042))*
+      (1-ramp(Math.abs(u-.425),.125,.195));
+    const sill=(1-ramp(Math.abs(v-.485),.01,.028))*
+      (1-ramp(Math.abs(u-.66),.12,.28));
     const bounce=warm*(1-ramp(Math.abs(v-.36),0,.12));
     const i=4*(y*w+x);
-    rgba[i]=Math.min(255,10+sky*74+floor*46+bounce*88+window*(221*warm+139*cool));
-    rgba[i+1]=Math.min(255,19+sky*105+floor*29+bounce*52+window*(189*warm+188*cool));
-    rgba[i+2]=Math.min(255,29+sky*134+floor*14+bounce*23+window*(142*warm+221*cool));
+    rgba[i]=Math.min(255,8+sky*94+floor*52+bounce*92+overhead*176+sill*114+window*(221*warm+139*cool));
+    rgba[i+1]=Math.min(255,16+sky*119+floor*38+bounce*60+overhead*185+sill*133+window*(189*warm+188*cool));
+    rgba[i+2]=Math.min(255,26+sky*154+floor*26+bounce*29+overhead*195+sill*142+window*(142*warm+221*cool));
     rgba[i+3]=255;
   }
   const map=new THREE.DataTexture(rgba,w,h);
@@ -88,17 +95,24 @@ export function createCampusLighting(scene:THREE.Scene){
   const fill=new THREE.DirectionalLight(LIGHT_RIG.fill,LIGHT_RIG.fillIntensity);
   fill.position.set(-29,13,-21);
   const rim=new THREE.DirectionalLight(LIGHT_RIG.rim,LIGHT_RIG.rimIntensity);
-  rim.position.set(-9,15,32);
+  rim.position.set(-14,15,32);
   scene.add(hemisphere,sun,sun.target,fill,rim);
   let tier:QualityTier|null=null,dirty=true,lastShadow=-Infinity,posePending=false;
   let panorama:THREE.DataTexture|null=null;
   let reflections=false;
-  const polished=new Set<THREE.MeshStandardMaterial>();
+  const polished=new Map<THREE.MeshStandardMaterial,number>();
+  function releaseFinish(mat:THREE.MeshStandardMaterial,intensity:number){
+    if(panorama && mat.envMap===panorama){
+      mat.envMap=null;
+      mat.needsUpdate=true;
+    }
+    mat.envMapIntensity=intensity;
+  }
   function applyFinish(mat:THREE.MeshStandardMaterial){
     const map=reflections?(panorama??=finishPanorama()):null;
     if(mat.envMap===map)return;
     mat.envMap=map;
-    mat.envMapIntensity=mat.transparent ? .30 : .72;
+    mat.envMapIntensity=map?(mat.transparent ? .36 : .94):polished.get(mat)??1;
     mat.needsUpdate=true;
   }
   let region:ShadowRegion|null=null;
@@ -121,20 +135,34 @@ export function createCampusLighting(scene:THREE.Scene){
   }
   return {
     setEquipment(roots:readonly THREE.Object3D[]){
-      polished.clear();
+      // Only own the shared finish on eligible surfaces. A grouped mesh
+      // can contain glass, steel and matte paint in the same draw hierarchy.
+      const current=new Set<THREE.MeshStandardMaterial>();
+      const include=(mat:THREE.Material)=>{
+        if(!(mat instanceof THREE.MeshStandardMaterial))return;
+        if(mat.envMap && mat.envMap!==panorama)return;
+        if(mat.metalness>=.4 || (mat.transparent&&mat.roughness<.18))current.add(mat);
+      };
       for(const root of roots)root.traverse(o=>{
         if(!(o instanceof THREE.Mesh))return;
-        const mat=o.material;
-        if(mat instanceof THREE.MeshStandardMaterial&&(mat.metalness>=.4||(mat.transparent&&mat.roughness<.18)))polished.add(mat);
+        if(Array.isArray(o.material))o.material.forEach(include);
+        else include(o.material);
       });
-      polished.forEach(applyFinish);
+      for(const [mat,intensity] of polished)if(!current.has(mat)){
+        releaseFinish(mat,intensity);
+        polished.delete(mat);
+      }
+      for(const mat of current){
+        if(!polished.has(mat))polished.set(mat,mat.envMapIntensity);
+        applyFinish(mat);
+      }
     },
     configure(renderer:THREE.WebGLRenderer,next:QualityTier,force=false){
       const size=SHADOW_BUDGET[next].mapSize;
       if(tier===next&&!force)return;
       tier=next;dirty=true;posePending=false;currentFrame=null;
       reflections=next!=="low"&&!!renderer.extensions?.has("EXT_color_buffer_float");
-      polished.forEach(applyFinish);
+      for(const mat of polished.keys())applyFinish(mat);
       if(sun.shadow.mapSize.x!==size&&size>0){
         sun.shadow.map?.dispose();sun.shadow.map=null;
         sun.shadow.mapSize.set(size,size);
@@ -149,6 +177,9 @@ export function createCampusLighting(scene:THREE.Scene){
     setRegion(next:ShadowRegion){region=next;updateFrame();},
     getFrame(){return currentFrame;},
     invalidate(){dirty=true;},
+    // Simulation may advance more than once before a rendered frame.
+    // Mark the pose pending without bypassing the moving shadow budget.
+    poseChanged(){posePending=true;},
     beforeRender(renderer:THREE.WebGLRenderer,now:number,moving:boolean){
       if(!tier||!sun.castShadow)return;
       // A paused scene can sleep indefinitely. If the last moving pose fell
@@ -160,20 +191,21 @@ export function createCampusLighting(scene:THREE.Scene){
     },
     dispose(){
       sun.shadow.map?.dispose();sun.shadow.map=null;
+      for(const [mat,intensity] of polished)releaseFinish(mat,intensity);
       polished.clear();panorama?.dispose();panorama=null;
       scene.remove(hemisphere,sun,sun.target,fill,rim);
     },
   };
 }
 
-export type ContactFootprint={x:number;z:number;y:number;width:number;depth:number};
+export type ContactFootprint={x:number;z:number;y:number;width:number;depth:number;soles?:SolePair};
 /** Derive the soft fringe from actual rotated mesh bounds. Limit it
  * to the floor slab, including small props next to a cut-away wall. */
 export function floorContact(room:ShadowRegion,box:ShadowRegion,station:boolean):ContactFootprint{
   function axis(min:number,max:number,lo:number,hi:number){
     const center=(min+max)/2;
     const span=Math.max(.01,max-min);
-    const pad=station ? .47 : Math.min(.33,span*.52);
+    const pad=station ? THREE.MathUtils.clamp(span*.42,.23,.49) : Math.min(.31,span*.48);
     const margin=(hi-lo)*.01;
     const left=Math.max(lo+margin,min-pad),right=Math.min(hi-margin,max+pad);
     return right>left?{center:(left+right)/2,size:right-left}:{center,size:0};
@@ -210,12 +242,12 @@ export function baseShadowPixels(size=64){
   }
   for(let y=0;y<size;y++)for(let x=0;x<size;x++){
     const u=(x+.5)*2/size-1,v=(y+.5)*2/size-1;
-    const contact=field(u,v,.435,.285);
-    const diffuse=field(u+.19,v+.19*SUN_RATIO,.30,.48);
-    const fringe=field(u,v,.30,.63);
+    const contact=field(u,v,.43,.305);
+    const diffuse=field(u+.197,v+.197*SUN_RATIO,.26,.525);
+    const fringe=field(u,v,.255,.71);
     const i=4*(y*size+x);
     data[i]=data[i+1]=data[i+2]=255;
-    data[i+3]=Math.round(255*(.51*contact+.34*diffuse+.15*fringe));
+    data[i+3]=Math.round(255*(.43*contact+.38*diffuse+.19*fringe));
   }
   return data;
 }
@@ -231,13 +263,16 @@ export class ContactShadows {
   private geometry=new THREE.PlaneGeometry(1,1);
   private material:THREE.MeshBasicMaterial;
   private mesh:THREE.InstancedMesh|null=null;
+  private readonly shoes:boolean;
+  private patches?:ShoePatches;
   private capacity=0;
   private name:string;
   count=0;
   matrixWrites=0;
   private readonly matrix=new THREE.Matrix4();
   private parent:THREE.Object3D;
-  constructor(parent:THREE.Object3D,options:{name?:string;opacity?:number;falloff?:number;color?:string;base?:boolean}={}){
+  constructor(parent:THREE.Object3D,options:{name?:string;opacity?:number;falloff?:number;color?:string;base?:boolean;shoes?:boolean}={}){
+    this.shoes=!!options.shoes;
     this.parent=parent;this.name=options.name??"aurelia-contact-shadows";
     const size=options.base?64:32;
     const data=options.base?baseShadowPixels(size):contactShadowPixels(size,options.falloff??2);
@@ -246,6 +281,7 @@ export class ContactShadows {
     this.texture.needsUpdate=true;
     this.geometry.rotateX(-Math.PI/2);
     this.material=new THREE.MeshBasicMaterial({color:options.color??"#304640",map:this.texture,transparent:true,opacity:options.opacity??.38,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+    if(this.shoes)shadeShoes(this.material);
   }
   update(points:readonly ContactFootprint[]){
     // Staff footprints change every frame. Compact directly into the instance
@@ -257,6 +293,15 @@ export class ContactShadows {
     if(!this.mesh||this.capacity<required){
       if(this.mesh){this.mesh.removeFromParent();this.mesh.dispose();}
       this.capacity=Math.max(16,2**Math.ceil(Math.log2(Math.max(1,required))));
+      if(this.shoes){
+        // Release the two dynamic channels with the previous geometry when
+        // the population grows. The replacement reuses the contact material.
+        if(this.patches){
+          this.geometry.dispose();
+          this.geometry=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+        }
+        this.patches=new ShoePatches(this.geometry,this.capacity);
+      }
       this.mesh=new THREE.InstancedMesh(this.geometry,this.material,this.capacity);
       this.mesh.name=this.name;this.mesh.frustumCulled=false;
       this.mesh.castShadow=false;this.mesh.receiveShadow=false;this.mesh.renderOrder=1;
@@ -267,10 +312,12 @@ export class ContactShadows {
     for(let i=0;i<points.length;i++){
       const p=points[i];
       if(!validFootprint(p))continue;
+      this.patches?.write(this.count,p.soles);
       matrix.makeScale(p.width,1,p.depth);
       matrix.setPosition(p.x,p.y,p.z);
       if(writeChangedInstance(this.mesh,this.count++,matrix))this.matrixWrites++;
     }
+    this.patches?.flush();
     this.mesh.count=this.count;this.mesh.visible=this.count>0;
     if(this.matrixWrites>0)this.mesh.instanceMatrix.needsUpdate=true;
   }

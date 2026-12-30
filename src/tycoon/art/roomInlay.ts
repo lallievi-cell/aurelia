@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { ShellDoor } from "../engine/wallPlan.ts";
+import { DOOR_WIDTH, WALL_THICKNESS, type ShellDoor } from "../engine/wallPlan.ts";
 import { borderInk, borderUniforms, floorBorder, paintMedallion, roomFinishLevel } from "./floorProgression.ts";
 import type { RoomType } from "../model.ts";
 import { ROOM_ART } from "./direction.ts";
@@ -81,6 +81,43 @@ function paint(type:RoomType,level:1|2|3) {
 
 const active = new Map<string,ReturnType<typeof paint>>();
 
+// Orient the four distances in the doorway's frame. Z always measures
+// distance from the entrance wall. Keep the falloff in metres when a room
+// grows, independently of the tiled texture UVs and the inlay scale.
+function skirting(geometry:THREE.BoxGeometry,width:number,depth:number,door?:ShellDoor) {
+  const {position,normal}=geometry.attributes;
+  const crosswise=door?.side==="E"||door?.side==="W";
+  const dir=door?.side==="S"||door?.side==="E"?-1:1;
+  const span=((crosswise?depth:width)-WALL_THICKNESS)/2;
+  const reach=((crosswise?width:depth)-WALL_THICKNESS)/2;
+  const distances=new THREE.BufferAttribute(new Float32Array(position.count*4).fill(1),4);
+  for(let i=0;i<position.count;i++){
+    if(normal.getY(i)<.99)continue;
+    const across=crosswise?position.getZ(i):position.getX(i);
+    const along=dir*(crosswise?position.getX(i):position.getZ(i));
+    distances.setXYZW(i,span+across,span-across,reach+along,reach-along);
+  }
+  geometry.setAttribute("wallDistances",distances);
+  return door?span+door.offset:-DOOR_WIDTH;
+}
+
+// Shade the wall-to-floor junctions and the fitted cabinet without a
+// second plane, extra texture fetch or shadow caster in the cutaway.
+const contactLight=`
+{
+  float jamb = max(0., ${DOOR_WIDTH*.5} - abs(vWallDist.x - openingCenter));
+  float entrance = length(vec2(max(0.,vWallDist.z),jamb));
+  vec2 nearestWall = min(vWallDist.xw,vec2(vWallDist.y,entrance));
+  vec2 occlusion = 1.-smoothstep(0.,.61,nearestWall);
+  float contact = occlusion.x + occlusion.y - .68*occlusion.x*occlusion.y;
+  #if defined(USE_LIGHTMAP) && defined(RE_IndirectDiffuse)
+    contact = max(contact, (1.-lightMapTexel.a)*2.);
+  #endif
+  reflectedLight.directDiffuse *= 1.-contact*vec3(.39,.34,.26);
+  reflectedLight.indirectDiffuse *= 1.-contact*vec3(.20,.15,.09);
+}
+`;
+
 /** One untiled inlay in physical coordinates. No extra layer of geometry
  * over paths or floor props. Lighting and shadows apply to the entire finish. */
 export function applyRoomInlay(material:THREE.MeshStandardMaterial,geometry:THREE.BoxGeometry,type:RoomType,width:number,depth:number,requested=1,door?:ShellDoor) {
@@ -92,6 +129,7 @@ export function applyRoomInlay(material:THREE.MeshStandardMaterial,geometry:THRE
     if (normal.getY(i)>.99) uv.setXY(i,.5+position.getX(i)/size,.5-position.getZ(i)/size);
   }
   geometry.setAttribute("inlayUv",uv);
+  const opening=skirting(geometry,width,depth,door);
   const level=roomFinishLevel(type,requested);
   const key=type+":"+level;
   const slot = active.get(key) ?? paint(type,level);
@@ -106,19 +144,21 @@ export function applyRoomInlay(material:THREE.MeshStandardMaterial,geometry:THRE
   }
   material.addEventListener("dispose",release);
   const border=level===1?undefined:floorBorder(type,level,width,depth,door);
-  material.customProgramCacheKey=()=>border?"aurelia-room-border-1":"aurelia-room-inlay-1";
+  material.customProgramCacheKey=()=>border?"aurelia-room-border-2":"aurelia-room-inlay-2";
   material.onBeforeCompile = shader => {
     shader.uniforms.inlayMap = {value:slot.map};
+    shader.uniforms.openingCenter = {value:opening};
     if(border){
       Object.assign(shader.uniforms,border);
       shader.vertexShader="varying vec3 vFloorPoint;\n"+shader.vertexShader.replace(
         "#include <begin_vertex>", "$&\nvFloorPoint = vec3(position.xz,normal.y);");
       shader.fragmentShader=borderUniforms+shader.fragmentShader.replace("#include <color_fragment>","$&"+borderInk);
     }
-    shader.vertexShader = "attribute vec2 inlayUv; varying vec2 vInlayUv;\n" +
-      shader.vertexShader.replace("#include <uv_vertex>", "$&\nvInlayUv = inlayUv;");
-    shader.fragmentShader = "uniform sampler2D inlayMap; varying vec2 vInlayUv;\n" +
-      shader.fragmentShader.replace("#include <map_fragment>", `$&
+    const varyings="varying vec2 vInlayUv; varying vec4 vWallDist;\n";
+    shader.vertexShader = varyings+"attribute vec2 inlayUv; attribute vec4 wallDistances;\n" +
+      shader.vertexShader.replace("#include <uv_vertex>", "$&\nvInlayUv = inlayUv; vWallDist = wallDistances;");
+    shader.fragmentShader = varyings+"uniform sampler2D inlayMap; uniform float openingCenter;\n" +
+      shader.fragmentShader.replace("#include <aomap_fragment>","$&"+contactLight).replace("#include <map_fragment>", `$&
         vec4 inlayInk = texture2D(inlayMap, vInlayUv);
         diffuseColor.rgb = mix(diffuseColor.rgb, inlayInk.rgb, inlayInk.a);`);
   };

@@ -1,3 +1,4 @@
+import { clearFinish, glaze, steelFinish } from "./equipmentSurfaces.ts";
 import { addCampusFittings } from "./campusFittings.ts";
 import { welfareTable, welfareCounter, welfareArmchair, welfareSofa, welfareCoffee, readingCorner } from "./leisureAssets.ts";
 import { certificateDesk, sharedDesk, lectern, chalkboard, simulator } from "./classroomAssets.ts";
@@ -154,9 +155,9 @@ const finishes:Record<Finish,THREE.MeshStandardMaterialParameters>={
  studio:{vertexColors:true,roughness:.65},
  velvet:{color:"#D9743A",roughness:.86},
  wood:{color:"#BD8858",roughness:.66},
- ivory:{color:"#F2EFE4",roughness:.56},steel:{color:"#C2D3D6",roughness:.30,metalness:.62},
+ ivory:{color:"#F2EFE4",roughness:.56},steel:steelFinish,
  graphite:{color:"#32484C",roughness:.54,metalness:.18},teal:{color:"#258C84",roughness:.38,metalness:.16},
- bag:{color:"#A2E0D6",roughness:.26,metalness:.06},glass:{color:"#C6EEF0",roughness:.12,metalness:.14,transparent:true,opacity:.46,depthWrite:false},
+ bag:{color:"#A2E0D6",roughness:.26,metalness:.06},glass:clearFinish,
  gold:{color:"#DEB656",roughness:.34,metalness:.42},screen:{color:"#68E4D0",roughness:.20,metalness:.08,emissive:"#24B59E",emissiveIntensity:.18},
  lamp:{color:"#8DA49B",roughness:.30,metalness:.10,emissive:"#000000",emissiveIntensity:0},
 };
@@ -204,6 +205,7 @@ class ProductionKit{
   let m=this.mats.get(key);
   if(!m){
    m=new THREE.MeshStandardMaterial({emissiveIntensity:0,...finishes[key]});
+   if(key==="glass")glaze(m);
    if(key==="screen")this.screen=m;
    this.mats.set(key,m);
   }

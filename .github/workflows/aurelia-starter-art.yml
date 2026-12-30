@@ -35,6 +35,7 @@ on:
       - 'scripts/g26-*.mjs'
       - 'scripts/g27-*.mjs'
       - 'scripts/g28-*.mjs'
+      - 'scripts/g29-*.mjs'
       - 'scripts/g20-cast.mjs'
       - 'scripts/qc-catalog.mjs'
       - 'scripts/aurelia-decor-portraits.mjs'
@@ -68,6 +69,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Validate geometry, states and disposal
         run: node --experimental-strip-types --test scripts/aurelia-starter-art.test.mjs scripts/aurelia-interiors.test.mjs scripts/aurelia-production-art.test.mjs scripts/wg7-*.test.mjs scripts/wg8-*.test.mjs scripts/aurelia-staff-glb.test.mjs scripts/wg9-*.test.mjs scripts/b1-*.test.mjs scripts/b2-*.test.mjs scripts/b3-*.test.mjs scripts/b4-*.test.mjs scripts/b5-*.test.mjs scripts/b6-*.test.mjs scripts/b7-*.test.mjs scripts/b8-*.test.mjs scripts/b9-*.test.mjs scripts/b10-*.test.mjs scripts/b11-*.test.mjs scripts/b12-*.test.mjs scripts/b13-*.test.mjs scripts/b14-*.test.mjs scripts/b15-*.test.mjs scripts/b16-*.test.mjs scripts/b17-*.test.mjs scripts/b18-*.test.mjs scripts/b19-*.test.mjs
+      - name: Check G2.9 lighting, floor contacts, reflective surfaces and equipment states
+        run: node --experimental-strip-types --test scripts/g29-*.test.mjs
       - name: Check G2.8 shore routes, land clearance, traffic, camera and scenery budgets
         run: node --experimental-strip-types --test scripts/g28-*.test.mjs
       - name: Check G2.7 room levels, openings, material lifetimes and fitted equipment

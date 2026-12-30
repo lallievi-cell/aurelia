@@ -34,36 +34,51 @@ export function equipmentScreenTexture(id="",state:EquipmentState="ready"): THRE
     for(const [x,y] of points.slice(1))ctx.lineTo(x!,y!);
     ctx.stroke();
   };
-  const mint="#69ffda",white="#ebfffc",amber="#ffcf67",grid="#26616b";
-  box(0,0,128,96,"#0a283a");
+  const navy="#07233a",mint="#6bffca",white="#efffff",amber="#ffcb52";
+  box(0,0,128,96,navy);
   if(state==="unpowered"){
     box(0,0,128,96,"#0b151d");
   }else if(state==="blocked"){
-    path(amber,7,[64,10],[106,82],[22,82],[64,10]);
-    path(white,8,[64,37],[64,54]);box(60,63,8,8,white);
+    // Broad warning field with a dark mark. A thin outline disappears
+    // once the screen shrinks to a handful of pixels.
+    box(0,0,128,96,amber);
+    for(const x of [0,20,99,119]){
+      path(navy,9,[x-4,9],[x+8,0]);
+      path(navy,9,[x-4,96],[x+8,87]);
+    }
+    path(navy,10,[64,12],[108,82],[20,82],[64,12]);
+    path(navy,10,[64,37],[64,51]);box(59,60,10,10,navy);
   }else{
     const live=state==="working";
-    box(0,0,128,16,grid);box(8,5,45,6,white);
-    for(let i=0;i<3;i++)box(91+i*11,5,6,6,i===2&&!live?amber:mint);
-    if(kind==="gauge"){
-      for(let i=0;i<=12;i++){
-        const angle=Math.PI*i/12;
-        const x=64-45*Math.cos(angle),y=76-45*Math.sin(angle);
-        box(x-3,y-3,6,6,i>9?amber:mint);
-      }
-      path(white,6,[64,76],live?[87,48]:[38,53]);
-      box(55,71,18,11,mint);
-    }else if(kind==="load"){
-      for(let i=0;i<6;i++){
-        const h=[20,39,26,49,32,55][i]!*(live?1:.64);
-        box(10+i*19,84-h,12,h,i===5?amber:mint);
-      }
-      box(6,84,116,3,grid);
+    const accent=live?mint:"#92d0ff",grid=live?"#18645f":"#245476";
+    // The left key stays in the same place across families. The shape
+    // changes from a hollow ring to a filled forward arrow when running.
+    box(0,0,39,96,live?mint:"#164b79");
+    if(live){
+      for(let x=0;x<22;x++)box(10+x,28+x*.9,1,40-x*1.8,navy);
     }else{
-      for(let i=0;i<4;i++)box(8,27+14*i,112,2,grid);
-      if(kind==="trace")path(mint,5,[7,65],[26,65],[33,41],[40,65],[60,65],[69,live?22:34],[78,65],[98,65],[104,47],[111,65],[121,65]);
-      else path(mint,6,[8,61],[25,57],[45,39],[62,47],[81,37],[98,42],[120,live?22:37]);
-      box(8,79,112,7,grid);box(8,79,live?88:36,7,white);
+      path(accent,6,[8,40],[14,34],[24,34],[30,40],[30,56],[24,62],[14,62],[8,56],[8,40]);
+    }
+    box(44,8,76,6,grid);
+    box(44,8,live?58:21,6,accent);
+    if(kind==="gauge"){
+      for(let i=0;i<=8;i++){
+        const angle=Math.PI*i/8;
+        const x=83-33*Math.cos(angle),y=74-43*Math.sin(angle);
+        box(x-4,y-5,8,10,i>6?amber:accent);
+      }
+      path(white,8,[83,76],live?[100,48]:[66,54]);
+      box(74,70,18,12,accent);
+    }else if(kind==="load"){
+      for(let i=0;i<4;i++){
+        const h=[19,36,45,58][i]!*(live?1:.55);
+        box(47+i*19,26,14,57,grid);
+        box(47+i*19,84-h,14,h,i===3&&live?amber:accent);
+      }
+    }else{
+      for(let i=0;i<4;i++)box(47,27+18*i,72,3,grid);
+      if(kind==="trace")path(accent,8,[48,70],[58,70],[65,46],[72,70],[83,70],[94,live?26:43],[104,70],[118,70]);
+      else path(accent,8,[49,69],[68,47],[82,56],[113,live?28:42]);
     }
   }
   const tex=new THREE.CanvasTexture(canvas);
