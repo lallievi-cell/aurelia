@@ -1,5 +1,7 @@
 # Pharma Campus Tycoon · Audit gameplay e campagna
 
+**Aggiornamento dopo la pubblicazione di M6.0.** Questa è la fotografia precedente a M5b.1. Per i risultati aggiornati su interfaccia e comprensione vedere [UX8.0](implementation/UX8.0.md). Per la sequenza operativa seguire la [roadmap corrente](ROADMAP.md).
+
 30 dicembre 2026 · [Roadmap](ROADMAP.md) · [Regole v3.1](PIANO_INTEGRAZIONE_V31.md) · [Obiettivi](GDD.md#10-campaign-objectives-content) · [Catalogo](CONTENT_INVENTORY.md)
 
 ## Decisione

@@ -1,6 +1,6 @@
 # Aurelia · Piano di espansione del campus e della ricerca
 
-**Avanzamento del 30 dicembre 2026.** Seguire [ordine e consolidamenti v3.1](PIANO_INTEGRAZIONE_V31.md). [M5b.1](implementation/M5b.1.md) integra la gestione della riserva e le riparazioni abbinate. Per la parte giocabile degli scenari restano da collegare selettore, progressione di carriera e quattro salvataggi.
+**Avanzamento del 30 dicembre 2026.** Seguire [ordine e consolidamenti v3.1](PIANO_INTEGRAZIONE_V31.md). [M5b.1](implementation/M5b.1.md) integra la gestione della riserva e le riparazioni abbinate. [M6.0](implementation/M6.0.md) include selettore, progressione e quattro salvataggi. Il [ciclo UX8](ROADMAP_INTERFACCIA.md) precede M5b.2.
 
 **Revisione del 21 dicembre 2026.** La [matrice di campagna](CAMPAGNA_75.md) è il riferimento aggiornato per quantità, ordine dei rilasci, costi proposti e dipendenze. Le sezioni sotto conservano la motivazione e la cronologia delle scelte. In caso di differenze sul numero di stanze o sulle fasi, seguire la matrice. Il catalogo in gioco è riportato nell'[inventario](CONTENT_INVENTORY.md).
 
@@ -143,6 +143,8 @@ Prima di creare un nuovo ID, indicare in una scheda di implementazione la scelta
 - Registrare nel documento di stato il risultato della PR e della pubblicazione, con il prossimo passo. Se una verifica è già coperta dalla CI sul medesimo codice, concentrare le prove locali sui casi nuovi e sugli errori riproducibili.
 
 ## 8. Registro delle decisioni
+
+**30 dicembre 2026 · Priorità UX8.** [M6.0](implementation/M6.0.md) è pubblicata. Prima del Centro di automazione, risolvere la pausa di ricerca R1 e completare [UX8.1–7](ROADMAP_INTERFACCIA.md). L’[audit UX8.0](implementation/UX8.0.md) documenta anche il gioco avanzato. Restano 38 stanze e 75 tecnologie come obiettivi.
 
 **21 dicembre 2026 · Revisione prima della M3.4j.** [Campagna estesa](CAMPAGNA_75.md). I 31 nodi residui del primo piano sono conservati. Aggiunti 15 candidati e censiti gli acquisti. Prima consegna R2 Ideazione. I prezzi sono ipotesi e le stanze richiedono convalida attraverso il gioco.
 
