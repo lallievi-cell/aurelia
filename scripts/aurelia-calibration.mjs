@@ -147,6 +147,8 @@ for(const profile of strategyMod.STRATEGY_PROFILES){
  for(const seed of strategyMod.STRATEGY_SEEDS){
   const t=strategyMod.strategyTrial(profile,seed);
   assert.deepEqual(t.errors,[],profile+" "+seed);
+  assert.deepEqual(t.samples.map(s=>s.week),strategyMod.STRATEGY_HORIZONS,profile+" "+seed);
+  if(profile==="rd_products")assert.ok(t.samples.at(-1).licensesCompleted>=1,"missing license for seed "+seed);
   for(const s of t.samples){
    assert.equal(s.reconciliationErrors,0,`${profile} ${seed} w${s.week} reconciliation`);
    assert.equal(s.bankrupt,false,`${profile} ${seed} w${s.week} bankrupt`);
