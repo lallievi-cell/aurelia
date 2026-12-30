@@ -47,21 +47,6 @@
  & .aurelia-atlas-lane strong{font:1000 14px/1.1 var(--game-type);letter-spacing:.01em;text-transform:none}
  & .aurelia-tech-map-edges>path{stroke:#568eac;stroke-width:3px}
  & .aurelia-tech-map-edges>path[data-highlight=true]{stroke:#e08a12;stroke-width:5px}
- & .aurelia-tech-map-node{
-   --edge:#91adc6;--tint:#e1edf6;--text:#355776;
-   grid-template-columns:68px minmax(0,1fr);padding:6px;gap:7px;overflow:visible;
-   border-radius:18px;border:2px solid var(--edge);background:linear-gradient(135deg,white,var(--tint));box-shadow:inset 0 2px white,0 4px var(--edge),0 7px 10px #183a5721;
-   &[data-state=ready]{--edge:#e7a127;--tint:#ffe38a;--text:#764104}
-   &[data-state=owned]{--edge:#26a88a;--tint:#acfae5;--text:#105349}
-   &[data-state=mastered]{--edge:#9561cb;--tint:#e1c4ff;--text:#512784}
-   &[aria-pressed=true]{outline:3px solid #09649b;outline-offset:3px;box-shadow:0 4px var(--edge),0 7px 16px #10456652;opacity:1}
-   &[data-related=false]{opacity:.56}
-   & .aurelia-atlas-node-copy{gap:3px;align-content:center}
-   & .aurelia-atlas-node-copy strong{font:1000 14px/1.04 var(--game-type);color:#0e3551}
-   & .aurelia-atlas-node-copy small{font:850 10px/1.05 var(--game-type);color:var(--text)}
-   & .aurelia-atlas-node-copy span{background:#ffffffbd;padding:2px 6px;border-radius:10px;font:1000 11px/1.06 var(--game-type);color:var(--text);justify-self:start}
-   & .atlas-order{position:absolute;left:-9px;top:-9px;border:2px solid white;border-radius:50%;background:#105984;color:white;width:26px;height:26px;display:grid;place-items:center;box-shadow:0 2px 4px #08314348;font:1000 14px var(--game-type)}
- }
  & .aurelia-atlas-portrait .atlas-thumbnail,
  & .aurelia-atlas-portrait img{position:absolute;inset:0;pointer-events:none}
  & .aurelia-atlas-portrait{width:68px;height:68px;border:2px solid white;border-radius:15px;box-shadow:0 2px 4px #09385636;filter:none}
@@ -155,15 +140,6 @@
 }
 .campus-hud.aurelia-shell .aurelia-technology-workbench{
  & .aurelia-tech-branches[hidden]{display:none}
- & .aurelia-atlas-map[data-compact=true] .aurelia-tech-map-node{
-   display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
-   padding:4px;gap:4px;
-   & .aurelia-atlas-portrait{height:65px;width:65px;border-radius:17px}
-   & .aurelia-atlas-node-copy{max-width:100%;justify-items:center;gap:3px}
-   & .aurelia-atlas-node-copy strong{font-size:13px}
-   & .aurelia-atlas-node-copy span{justify-self:center}
-   & .aurelia-atlas-node-copy small{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
- }
  & .aurelia-atlas-map[data-compact=true] .aurelia-atlas-lane>span{gap:7px;left:8px}
  & .aurelia-atlas-map[data-compact=true] .aurelia-atlas-lane strong{font-size:13px}
 }
@@ -224,5 +200,32 @@
  & .aurelia-atlas-lane small{font:850 12px/1.1 var(--game-type);color:#345670}
  & .aurelia-tech-map-edges>path[data-cross=true]:not([data-highlight=true]){opacity:.33;stroke-width:2px;stroke-dasharray:6 6}
  & .aurelia-tech-map-edges>path[data-highlight=true]{stroke:#d5730a}
- & .aurelia-tech-map-node .aurelia-atlas-node-copy strong{overflow-wrap:normal;hyphens:auto;text-wrap:balance}
+}
+
+/* When the complete branch list does not fit, align the strip on whole
+   labels. Keep native swiping, tab order and the full branch picker. */
+.campus-hud.aurelia-shell .aurelia-technology-workbench .aurelia-atlas-tools {
+  & .map-choices[data-kind=tech] { container:branchPicker / inline-size }
+  & .aurelia-tech-map-branches:has(+ .map-choices-open) {
+    --slots:1;
+    scroll-snap-type:x mandatory;
+    & button {
+      flex:0 0 calc((100% + 5px) / var(--slots) - 5px);
+      scroll-snap-align:start; min-width:0; height:44px;
+      padding-inline:4px; white-space:normal; overflow-wrap:anywhere; line-height:1.04;
+    }
+    & button[data-area]::before { flex:none }
+    @container branchPicker (min-width:269px) { --slots:2 }
+    @container branchPicker (min-width:385px) { --slots:3 }
+    @container branchPicker (min-width:500px) { --slots:4 }
+    @container branchPicker (min-width:620px) { --slots:5 }
+    @container branchPicker (min-width:740px) { --slots:6 }
+  }
+}
+@media (max-height:520px) and (orientation:landscape) and (max-width:735px) {
+  .campus-hud.aurelia-shell .aurelia-technology-workbench .aurelia-atlas-tools {
+    & .atlas-ready { min-width:44px }
+    & .atlas-ready > span { display:none }
+    & .aurelia-tech-map-branches button { font-size:12px }
+  }
 }
