@@ -11,6 +11,8 @@ export type StaffPresentation = {
   loungeVisit?:LoungeVisit;
   pose:"walking"|"blocked"|"idle"|"waiting"|"ready"|"working"|"support"|"resting";
   stationIndex:number|null; jobId:string|null;
+  /** A visual cue for an actual delay, never persisted or used for scheduling. */
+  waitingFor?:"access"|"help"|"quality"|"orders"|"decision";
   /** Historical work for a bounded playback, never a current station reservation. */
   lastWork:Pick<ProductionWork,"roomId"|"stationIndex"|"jobId"|"lotId"|"phase"|"amount">|null;
 };
@@ -54,7 +56,11 @@ export function staffPresentation(g:Game):StaffPresentation[]{
       const destination=g.rooms.find(r=>r.id===visit.roomId);
       if(destination&&g.tiles[at.r]?.[at.c]?.roomId===visit.roomId&&presentVisit(g,destination,s.id,visit))row.loungeVisit={...visit};
     }
-    if(m?.state==="blocked"||t?.intent==="blocked"){row.pose="blocked";return row;}
+    if(m?.state==="blocked"||t?.intent==="blocked"){
+      row.pose="blocked";
+      if(s.roomId&&!s.leave&&!s.course&&!s.recovery)row.waitingFor=m?.state==="blocked"?"access":"help";
+      return row;
+    }
     if(m?.state==="walking"){row.pose="walking";return row;}
     if(!arrived(g,s))return row;
     if(s.course){
@@ -85,7 +91,11 @@ export function staffPresentation(g:Game):StaffPresentation[]{
       activities.set(room.id,activity);
       if(activity.kind==="waiting")row.pose="waiting";
       if(activity.kind==="blocked")row.pose="blocked";
-      if(!activity.crewWorking)return row;
+      if(!activity.crewWorking){
+        if(!s.leave&&row.pose==="waiting")row.waitingFor="decision";
+        if(!s.leave&&row.pose==="blocked")row.waitingFor="help";
+        return row;
+      }
       for(const id of places){
         if(!activity.machineIds.includes(id))continue;
         const index=room.slots.findIndex(slot=>slot.item?.defId===id);
@@ -127,7 +137,10 @@ export function staffPresentation(g:Game):StaffPresentation[]{
       }
     }
     if(t?.intent==="support"&&t.jobId&&g.jobs.some(j=>j.id===t.jobId&&j.status==="active"&&j.roomId===s.roomId&&j.step!=="rilascio")){row.pose="support";row.jobId=t.jobId;}
-    else if(t?.intent==="wait"||t?.intent==="check"||t?.intent==="produce")row.pose="waiting";
+    else if(t?.intent==="wait"||t?.intent==="check"||t?.intent==="produce"){
+      row.pose="waiting";
+      if(!s.leave)row.waitingFor=t.reason==="qc-queue"?"quality":"orders";
+    }
     return row;
   });
 }

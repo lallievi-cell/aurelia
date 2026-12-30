@@ -3,14 +3,14 @@ import {bend,type SeatItems} from "./seatPerformance.ts";
 import type {AmbientActivity} from "./staffIdleActivities.ts";
 import type {StaffRig} from "./staffRig.ts";
 
-export type GestureName="point"|"nod"|"sleeves"|"jot";
+export type GestureName="point"|"nod"|"sleeves"|"jot"|"wrist"|"seek";
 type Cue={activity:GestureName;side:1|-1;phase:number;strength:number;flair:number};
 type Arm={pivot:T.Object3D;joint:T.Object3D;end:T.Object3D;finger?:T.Bone};
 
 export function gestureCue(task:AmbientActivity|null|undefined,style:number):Cue|null{
  if(!task||!(task.strength>0)||!Number.isFinite(task.phase))return null;
  const {activity,phase}=task;
- if(activity!=="point"&&activity!=="nod"&&activity!=="sleeves"&&activity!=="jot")return null;
+ if(activity!=="point"&&activity!=="nod"&&activity!=="sleeves"&&activity!=="jot"&&activity!=="wrist"&&activity!=="seek")return null;
  return {activity,phase,side:task.side??1,strength:Math.min(1,task.strength),flair:style};
 }
 
@@ -31,6 +31,23 @@ function reach(root:T.Object3D,arm:Arm,sign:number,w:number,x:number,y:number,z:
  end.quaternion.premultiply(mix.identity().slerp(turn,w));
 }
 
+// Signed roll around a limb's own axis. Neither the wrist nor the fingers
+// change their reach when the palm turns up or a cuff turns toward the face.
+const normal=new T.Vector3(),wanted=new T.Vector3(),cross=new T.Vector3();
+function roll(frame:T.Object3D,node:T.Object3D,along:T.Vector3,side:number,w:number,cuff=false){
+ node.updateWorldMatrix(true,false);
+ dir.copy(along).normalize();
+ inv.copy(node.matrixWorld).invert();
+ wanted.set(0,1,cuff?.25:.14).transformDirection(frame.matrixWorld).transformDirection(inv).projectOnPlane(dir).normalize();
+ normal.set(cuff?.48*side:-side,0,cuff?1:0).projectOnPlane(dir).normalize();
+ const angle=Math.atan2(cross.crossVectors(normal,wanted).dot(dir),normal.dot(wanted));
+ node.rotateOnAxis(dir,w*angle);
+}
+
+export const checkCuff=(phase:number)=>T.MathUtils.smoothstep(-Math.cos(phase+.43),.01,.70);
+export const glance=(phase:number)=>Math.tanh(1.55*Math.sin(phase));
+export const callForHelp=(phase:number)=>T.MathUtils.smoothstep(-Math.cos(phase),.05,.78)*(.35+.65*Math.sin(phase*4)**2);
+
 const pen=new T.Vector3(),grip=new T.Vector3(),slope=new T.Euler(-.48,0,.61);
 function perform(c:Cue,frame:T.Object3D,head:T.Object3D,right:Arm,left:Arm,book?:T.Object3D,pencil?:T.Object3D){
  const {activity,phase:p,side:s,flair}=c;
@@ -45,7 +62,38 @@ function perform(c:Cue,frame:T.Object3D,head:T.Object3D,right:Arm,left:Arm,book?
  }
  const main=s===1?left:right,other=s===1?right:left;
  frame.updateWorldMatrix(true,true);
- if(activity==="point"){
+ if(activity==="wrist"){
+  // Lift the cuff into view, tap twice, glance back up for the missing item.
+  // The watch, when present, belongs to the uniform. No props are added.
+  const read=checkCuff(p);
+  const tap=read*Math.max(0,Math.cos(5*(p-2)))**2;
+  const height=.683+.036*read;
+  head.rotateX((.07+.34*read+.026*tap)*w);
+  head.rotateY(s*(.29-.22*read)*w);
+  head.rotateZ(s*.077*read*w);
+  reach(frame,main,s,w,.041*s,height,.213,-1*s,.08,.23);
+  roll(frame,main.joint,main.end.position,s,w,true);
+  reach(frame,other,-s,w*read,-.02*s,height+.14-.046*tap,.199,.8*s,-.79,.19);
+  if(other.finger)other.finger.rotation.z*=1-w*read;
+ }else if(activity==="seek"){
+  // Lead the search with the eyes, then spread both palms. A small delay
+  // on the trailing arm keeps the two sides from mirroring mechanically.
+  const scan=glance(p)*s;
+  const open=.5-.5*Math.cos(p);
+  head.rotateY(.54*scan*emph*w);
+  head.rotateX((.036-.101*open)*w);
+  head.rotateZ((.09*scan-.068*s*open)*w);
+  for(let i=0;i<2;i++){
+   const arm=i?other:main,sign=i?-s:s;
+   const lift=.5-.5*Math.cos(p+(i?-.34:.12));
+   const height=.581+.121*lift+.059*sign*scan+(i?-.025:.014)*open;
+   reach(frame,arm,sign,w,sign*(.242+.074*open),height,.164,.46*sign,.14+.41*lift,1);
+   if(arm.finger){
+    roll(frame,arm.end,arm.finger.position,sign,w);
+    arm.finger.rotation.z*=1-.88*w;
+   }
+  }
+ }else if(activity==="point"){
   const beat=Math.sin(p*.95);
   head.rotateY(s*(.19+.078*beat)*emph*w);
   head.rotateX(-.055*w);
@@ -83,7 +131,8 @@ export function poseGesture(rig:StaffRig,c:Cue){
   child.userData.restoreAfterContact=child.scale.clone();
   child.scale.setScalar(0);
  }
- perform(c,rig.body,rig.head,rig.arms[0],rig.arms[1],rig.notes?.book,rig.notes?.pencil);
+ const cue=c.activity==="wrist"&&rig.root.userData.wardrobeDetails?.accessory==="watch"?{...c,side:-1 as const}:c;
+ perform(cue,rig.body,rig.head,rig.arms[0],rig.arms[1],rig.notes?.book,rig.notes?.pencil);
 }
 
 export function gesturePerformance(clone:T.Group,skeleton:T.Skeleton,pool:SeatItems){
@@ -109,6 +158,8 @@ export function gesturePerformance(clone:T.Group,skeleton:T.Skeleton,pool:SeatIt
    pencil??=pool.get("pencil");pencil.name="gesture-pencil";
    clone.add(book,pencil);
   }
+  if(c.activity==="seek")chest.rotateY(c.side*.125*glance(c.phase-.22)*w);
+  if(c.activity==="wrist")chest.rotateX(.046*w);
   if(c.activity==="point")chest.rotateY(-c.side*.095*w);
   if(c.activity==="jot"||c.activity==="sleeves")chest.rotateX(.062*w);
   perform(c,clone,head,right,left,book,pencil);

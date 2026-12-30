@@ -89,6 +89,10 @@ jobs:
         run: node scripts/b12-studio.mjs test-results/aurelia-model-gallery/founding
       - name: Capture B13 hand contacts at the desk, balance and hood
         run: node scripts/b13-contact-studio.mjs test-results/aurelia-model-gallery/contacts
+      - name: Capture the workstations and waiting gestures
+        run: |
+          B132=1 node scripts/b13-contact-studio.mjs test-results/aurelia-model-gallery/contacts-2
+          node scripts/b13-wait-studio.mjs test-results/aurelia-model-gallery/wait
       - name: Render model gallery and capture state evidence
         run: |
           mkdir -p test-results/aurelia-model-gallery

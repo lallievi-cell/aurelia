@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { gesturePerformance } from "./staffGestures.ts";
+import { gesturePerformance,glance,checkCuff } from "./staffGestures.ts";
 import { workContactPerformance } from "./staffWorkContact.ts";
 import { SeatItems,seatPerformance,needsFreeHands } from "./seatPerformance.ts";
 import { staffFace } from "./staffFace.ts";
@@ -45,6 +45,7 @@ function freeHands(agent:StaffGlbAgentView){
 
 type Instance = {
   id: string;
+  visitor?: boolean;
   key: string;
   root: THREE.Group;
   clone: THREE.Group;
@@ -368,6 +369,11 @@ export class StaffGlbLayer {
       let inst = this.instances.get(agent.id);
       if (!inst || inst.key !== key) inst = this.buildInstance(agent, key, inst);
 
+      const visitor=data.visitor===true;
+      if(inst.visitor!==visitor){
+        inst.visitor=visitor;
+        inst.marker.visible=!visitor;
+      }
       const distance = inst.currentClip === null ? 0 : Math.hypot(
         agent.group.position.x - inst.root.position.x, agent.group.position.z - inst.root.position.z,
       );
@@ -463,8 +469,12 @@ export class StaffGlbLayer {
         const reading = choice.clip === "Work_Inspect" || choice.clip === "Sit_Work";
         const looking = choice.clip === "Idle" || choice.clip === "Listen";
         const turn = Math.sin(inst.blinkTime * 1.65 + agent.rig.seed * 5);
-        const x = cue?.activity==="point"?cue.side*.004*cue.strength:reading ? .003 : looking ? .004 * Math.tanh(3*turn) : 0;
-        const y = cue?.activity==="jot"||cue?.activity==="sleeves"?-.005*cue.strength:reading ? -.004 : choice.clip === "Work" ? -.0025 : 0;
+        let x=reading ? .003 : looking ? .004*Math.tanh(3*turn) : 0;
+        let y=reading ? -.004 : choice.clip==="Work" ? -.0025 : 0;
+        if(cue?.activity==="seek")x=cue.side*.005*glance(cue.phase+.24)*cue.strength;
+        if(cue?.activity==="point")x=cue.side*.004*cue.strength;
+        if(cue?.activity==="wrist")y=-.005*cue.strength*checkCuff(cue.phase);
+        if(cue?.activity==="jot"||cue?.activity==="sleeves")y=-.005*cue.strength;
         const k = dt ? 1 - Math.exp(-dt*18) : 1;
         const p = inst.gaze.position;
         p.x += ((reduced ? 0 : x) - p.x)*k;
@@ -475,8 +485,13 @@ export class StaffGlbLayer {
         inst.work.pose(data.workContact);
       }
       if (inst.face && (dt > 0 || reduced || changed)) {
-        const mood=cue?.activity==="nod"?"Listen":cue?.activity==="point"&&data.socialSpeech?"Talk":
-          cue?.activity==="jot"||cue?.activity==="sleeves"?"Work_Inspect":choice.clip;
+        let mood=choice.clip;
+        switch(cue?.activity){
+          case "seek": mood=data.socialSpeech?"Talk":"Listen"; break;
+          case "nod": mood="Listen"; break;
+          case "point": if(data.socialSpeech)mood="Talk"; break;
+          case "jot": case "sleeves": case "wrist": mood="Work_Inspect"; break;
+        }
         const speech = !reduced && mood === "Talk"
           ? data.socialSpeech ?? Math.abs(Math.sin(next.time * 12)) : 0;
         inst.face.pose(reduced ? "Idle" : mood, next.time, speech, dt);
@@ -508,7 +523,7 @@ export class StaffGlbLayer {
   pick(raycaster: THREE.Raycaster, maxDistance = Infinity): string | null {
     if (!this.isReady() || !this.instances.size) return null;
     const targets: THREE.Object3D[] = [];
-    for (const inst of this.instances.values()) targets.push(...inst.pickMeshes, inst.marker);
+    for (const inst of this.instances.values()) if(!inst.visitor)targets.push(...inst.pickMeshes, inst.marker);
     const hits = raycaster.intersectObjects(targets, false);
     for (const hit of hits) {
       if (hit.distance > maxDistance + 0.02) break;

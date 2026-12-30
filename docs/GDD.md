@@ -10,6 +10,14 @@ L'obiettivo di 41 stanze è subordinato alla verifica di attività distinte. Nes
 
 ## Cronologia delle regole
 
+### B13.2 · Interazioni e attese visibili, 30 dicembre 2026
+
+Quando tre o più persone sono libere nella stessa stanza, la mappa alterna le coppie che possono vedersi e raggiungersi. Prima di cambiare compagno ognuno finisce il giro individuale. Una nuova assegnazione ha la precedenza e la ripresa del lavoro interrompe la conversazione.
+
+Chi aspetta il controllo qualità può guardare il polso. Il vicino può voltarsi verso di lui e rispondere. Se mancano attrezzature o l’accesso è bloccato, la persona si guarda intorno e apre le mani. Il messaggio sulla stanza resta la fonte per capire come intervenire. In modalità con movimento ridotto questi gesti sono disattivati.
+
+Il Magazzino mantiene la gestione automatica. Solo nella settimana di uno scarico programmato riuscito può apparire un corriere esterno al banco di accettazione. Serve un percorso libero dalla porta ai comandi. Il corriere non è selezionabile, non occupa un posto in squadra e non modifica il risultato dello scarico.
+
 ### B13 · Vita del personale, 30 dicembre 2026
 
 Il giocatore mantiene il controllo delle assegnazioni. Una persona libera può aspettare in Direzione o raggiungere una sala comune per una breve visita. La scheda indica dove si trova e che è disponibile. La nuova assegnazione parte dalla posizione reale, con i consueti tempi di viaggio e le regole di accesso del reparto. La distanza dalle sale comuni può quindi incidere sulla rapidità di un richiamo.
