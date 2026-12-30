@@ -19,6 +19,7 @@ import { batchEquipment, type EquipmentBatchStats } from "@/tycoon/art/equipment
 import { StaffBatch } from "@/tycoon/art/staffBatch";
 import { StaffGlbLayer } from "@/tycoon/art/staffGlb";
 import { staffDetail } from "@/tycoon/art/staffDetail";
+import { createOfficeGuest } from "@/tycoon/art/officeGuest";
 import { createStaffRig,poseStaffRig,poseSeatedStaff,applyStaffExpression,applyStaffReaction,captureStaffPose,blendStaffPose,staffSeed,type StaffRig,type StaffPoseSnapshot } from "@/tycoon/art/staffRig";
 import { createRoomSelection, doorwayLabelBounds, placeRoomLabels, roomLabelAnchors, type LabelRect, visibleRoomHit } from "@/tycoon/art/roomReadability";
 import { packActivity } from "./art/packActivity";
@@ -209,6 +210,7 @@ export class ThreeCampus {
   private lastTime = performance.now();
   private startTime = performance.now();
   private workTime=0;
+  private readonly visitors:ReturnType<typeof createOfficeGuest>[]=[];
   private idleRoutes=new Map<string,IdleRoute>();
   private idleRoutines=new Map<string,{key:string;age:number}>();
   private breakVisitors=new Set<string>();
@@ -341,7 +343,7 @@ export class ThreeCampus {
   private animatedEmissives: AnimatedEmissive[] = [];
   // Detach owned prototype resources before legacy hierarchy disposal.
   private starterArt: {asset:StarterAsset;id:string;level:number;activity:AssetActivity;batch:EquipmentBatchStats}[]=[];
-  private disposeStarterArt(){for(const entry of this.starterArt)entry.asset.dispose();this.starterArt=[];}
+  private disposeStarterArt(){this.visitors.length=0;for(const entry of this.starterArt)entry.asset.dispose();this.starterArt=[];}
   private publishStarterArtEvidence(){this.renderer.domElement.dataset.starterAssets=JSON.stringify(this.starterArt.filter(e=>e.asset.root.parent).map(({id,level,activity})=>({id,level,activity})));}
 
   // Game state cache
@@ -2131,12 +2133,20 @@ export class ThreeCampus {
       const people=occupied.get(room.id)??[];
       const station=row.roomId===room.id&&row.stationIndex!==null&&["working","ready"].includes(row.pose)?this.staffStationBounds.get(room.id+":"+row.stationIndex):undefined;
       let point=planStaffStance(bounds,base,obstacles,people,station)??planStaffStance(bounds,base,obstacles,[],station);
-      if(checkedEquipmentLayout(room)){
+      const stationId=row.stationIndex===null?null:room.slots[row.stationIndex]?.item?.defId;
+      const visitorTable=stationId==="colloqui"||stationId==="tavolo-negoziale";
+      const manual=checkedEquipmentLayout(room);
+      if(manual||visitorTable){
         const door=campusNavigation(game).doors.get(room.id),entrance=door&&this.staffWorld(door.inside);
         const physical=obstacles.map((b,i)=>({id:String(i),bounds:b}));
-        const candidates=[...(point?[point]:[]),...(station?stationApproaches(station):[]),...(station?[]:entrance?[entrance]:[])];
+        const approaches=station?stationApproaches(station):[];
+        // The visitor occupies local +Z. Prefer the opposite side, then either
+        // flank, subject to the same reachability and clearance as any station.
+        const turn=station&&row.stationIndex!==null&&visitorTable?equipmentPose(room,row.stationIndex,door)?.turn:undefined;
+        const preferred=turn===undefined?[]:[2,1,3].map(side=>approaches[(side-turn+4)%4]!);
+        const candidates=[...preferred,...(point?[point]:[]),...approaches,...(!station&&entrance?[entrance]:[])];
         const graph=entrance&&interiorWalkGraph(bounds,physical,entrance,candidates);
-        point=candidates.find(p=>isStaffStanceClear(p,bounds,obstacles,people)&&!!graph&&!!graph.route(p))??candidates.find(p=>isStaffStanceClear(p,bounds,obstacles)&&!!graph&&!!graph.route(p))??null;
+        point=candidates.find(p=>isStaffStanceClear(p,bounds,obstacles,people)&&!!graph&&!!graph.route(p))??candidates.find(p=>isStaffStanceClear(p,bounds,obstacles)&&!!graph&&!!graph.route(p))??(manual?null:point);
       }
       if(!point)continue;
       people.push(point);occupied.set(room.id,people);
@@ -2215,7 +2225,7 @@ export class ThreeCampus {
     const room=this.currentGame?.rooms.find(r=>r.id===row.roomId);
     if(!room)return null;
     // Studies and service calls use stations without a production job.
-    if(!row.jobId&&room.type!=="workshop"&&room.type!=="proto"&&room.type!=="devstudio"&&room.type!=="preclinical"&&room.type!=="phase1"&&room.type!=="phase23")return null;
+    if(!row.jobId&&room.type!=="workshop"&&room.type!=="regulatory"&&room.type!=="hr"&&room.type!=="meeting"&&room.type!=="proto"&&room.type!=="devstudio"&&room.type!=="preclinical"&&room.type!=="phase1"&&room.type!=="phase23")return null;
     return staffWorkMotion(pose,room.slots[row.stationIndex]?.item?.defId);
   }
   private seatAtLesson(agent:StaffAgent,row:StaffPresentation,time:number,reduced:boolean){
@@ -2501,30 +2511,18 @@ export class ThreeCampus {
         );
         for(const object of roomRoot.children.slice(objectStart)){object.userData.equipmentSlot=index;object.rotation.y=-pose.turn*Math.PI/2; if(slot.item?.floorPose)object.userData.floorPose={...pose};}
         this.rememberStaffObstacle(room,roomRoot.children.slice(objectStart),index);
-        if(room.type==="hr"&&slot.item.defId==="colloqui"&&!isGearOff){
-          const visitor=game.candidates.find(c=>c.shortlist);
-          const desk=roomRoot.children[objectStart];
-          if(visitor&&desk){
-            const rig=createStaffRig(visitor.role,visitor.id,"campus",visitor.name);
-            poseSeatedStaff(rig,"lesson",.47*EQUIPMENT_WORLD_SCALE,1,0,true);
-            desk.updateMatrix();
-            rig.root.position.set(.17,0,.437).applyMatrix4(desk.matrix);
-            rig.root.rotation.y=desk.rotation.y+Math.PI;
-            rig.root.userData.interview=visitor.id;
-            roomRoot.add(rig.root);
-          }
-        }
-        if(room.type==="meeting"&&slot.item.defId==="tavolo-negoziale"&&!isGearOff){
-          const partner=game.partnership?.status==="active"&&game.partnership.roomId===room.id?game.partnership:null;
-          const desk=roomRoot.children[objectStart];
-          if(partner&&desk){
-            const rig=createStaffRig("commercial","partner-"+partner.clientId,"campus",partner.clientName);
-            poseSeatedStaff(rig,"lesson",.44*EQUIPMENT_WORLD_SCALE,1,0,true);
-            desk.updateMatrix();
-            rig.root.position.set(0,0,.48).applyMatrix4(desk.matrix);
-            rig.root.rotation.y=desk.rotation.y+Math.PI;
-            rig.root.userData.partner=partner.id;
-            roomRoot.add(rig.root);
+        const desk=roomRoot.children[objectStart];
+        if(desk&&activity?.crewWorking&&!isGearOff&&(slot.item.defId==="colloqui"||slot.item.defId==="tavolo-negoziale")){
+          const candidate=room.type==="hr"&&room.interviewWeek===game.week?game.candidates.find(c=>c.shortlist):undefined;
+          const client=room.type==="meeting"&&game.partnership?.status==="active"&&game.partnership.roomId===room.id?game.partnership:null;
+          const guest=candidate?createOfficeGuest(desk,"interview",candidate.role,candidate.id,candidate.name)
+            :client?createOfficeGuest(desk,"meeting","commercial","partner-"+client.clientId,client.clientName):null;
+          if(guest){
+            if(candidate)guest.root.userData.interview=candidate.id;
+            else if(client)guest.root.userData.partner=client.id;
+            guest.pose(this.workTime,window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+            roomRoot.add(guest.root);
+            this.visitors.push(guest);
           }
         }
       }
@@ -3169,6 +3167,7 @@ export class ThreeCampus {
     const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     this.avenue?.advance(delta>0&&!reduced ? realDelta : 0);
     if(delta===0)return;
+    for(const guest of this.visitors)guest.pose(time,reduced);
     this.riviera?.advance(realDelta,reduced);
     this.lake?.advance(realDelta,reduced);
     const socialReady=new Set<string>(),checkedPairs=new Set<string>();

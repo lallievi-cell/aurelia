@@ -1337,6 +1337,73 @@ def build_accessories_and_props(skull, mat):
 # Armature (22 bones) & Analytical Skinning
 # ---------------------------------------------------------------------------
 
+# Keep the palms, grip sockets and the entire load rigid. Take the length
+# out of the humerus and forearm, leaving the shoulder seam sewn in place.
+ELBOW_LIFT = .014
+WRIST_LIFT = .032
+
+
+def fit_sleeves(body, long, bare, props):
+    for obj in [body, long, bare, props["briefcase"], props["clipboard"], props["repair_kit"]]:
+        mw = obj.matrix_world.copy()
+        local_up = mw.to_3x3().inverted() @ Vector((0, 0, 1))
+        for v in obj.data.vertices:
+            p = mw @ v.co
+            if obj == body and not (abs(p.x) >= .173 and p.z >= .34):
+                continue
+            if obj in (long, bare):
+                # Full wrist offset through the cuff and watch. Taper it to
+                # zero before reaching the top of the deltoid.
+                rise = ELBOW_LIFT * smoothstep(.0, .142, .740-p.z)
+                rise += (WRIST_LIFT-ELBOW_LIFT) * smoothstep(.0, .108, .598-p.z)
+            else:
+                rise = WRIST_LIFT
+            v.co += local_up * rise
+        obj.data.update()
+
+
+def retarget_work(arm_obj, scene, end, clip):
+    """Two-bone solve in armature space, baked offline. No runtime IK cost."""
+    # The source curves already specify rotations about world-aligned axes.
+    # Recover the original contact with the two rest-length offsets, keeping
+    # the side of the bend, wrist orientation and every held object intact.
+    frames = []
+    worst = 0.0
+    for f in range(1, end+1):
+        scene.frame_set(f)
+        for side in ("L", "R"):
+            up, fore, hand = [arm_obj.pose.bones[k+"."+side] for k in ("UpperArm","Forearm","Hand")]
+            a, b, c = [pb.matrix.to_quaternion() for pb in (up, fore, hand)]
+            def removed(pb, delta):
+                r = pb.matrix.to_quaternion() @ pb.bone.matrix_local.to_quaternion().inverted()
+                return r @ Vector((0,0,delta))
+            start = up.head.copy()
+            old_bend = fore.head - removed(up, ELBOW_LIFT)
+            goal = hand.head - removed(fore, WRIST_LIFT-ELBOW_LIFT) - removed(up, ELBOW_LIFT)
+            axis = (goal-start).normalized()
+            l1, l2 = up.bone.length, fore.bone.length
+            span = min((goal-start).length, l1+l2-.001)
+            worst = max(worst, (goal-start).length-span)
+            pole = old_bend - start
+            pole -= axis * axis.dot(pole)
+            assert pole.length > 1e-5 and span > abs(l1-l2)
+            along = (span**2 + l1**2 - l2**2)/(2*span)
+            bend = axis * along + pole.normalized() * math.sqrt(max(0,l1**2-along**2))
+            r1 = (fore.head-start).rotation_difference(bend)
+            r2 = (hand.head-fore.head).rotation_difference(axis*span-bend)
+            # Convert global corrections to local deltas, undoing the
+            # inherited parent rotation at the next joint.
+            for pb, q, delta in [(up,a,r1), (fore,b,r1.inverted() @ r2), (hand,c,r2.inverted())]:
+                target = pb.rotation_quaternion @ q.inverted() @ delta @ q
+                frames.append((f,pb,target.normalized()))
+    assert worst < 0.00001, f"{clip}: wrist target out of reach by {worst:.6f}"
+    print(f"  CONTACT {clip}: max reach deficit {worst:.6f}")
+    for f,pb,q in frames:
+        pb.rotation_quaternion = q
+        pb.keyframe_insert(data_path="rotation_quaternion", frame=f)
+    scene.frame_set(1)
+
+
 def build_armature():
     arm_data = bpy.data.armatures.new("StaffArmatureData")
     arm_obj = bpy.data.objects.new("StaffArmature", arm_data)
@@ -1373,16 +1440,16 @@ def build_armature():
         add_bone(f"Corner.{lbl}",(side*.034,-.121,.955),(side*.034,-.128,.975),"Head")
         add_bone(f"Hem.{lbl}", (side*.074,0,.520), (side*.074,0,.555), "Hips")
         add_bone(f"Shoulder.{lbl}", (side * 0.045, 0, 0.785), (side * 0.164, 0.002, 0.740), "Chest")
-        add_bone(f"UpperArm.{lbl}", (side * 0.164, 0.002, 0.740), (side * 0.216, 0.006, 0.598), f"Shoulder.{lbl}", True)
-        add_bone(f"Forearm.{lbl}", (side * 0.216, 0.006, 0.598), (side * 0.246, -0.002, 0.456), f"UpperArm.{lbl}", True)
-        add_bone(f"Hand.{lbl}", (side * 0.246, -0.002, 0.456), (side * 0.256, -0.004, 0.375), f"Forearm.{lbl}", True)
+        add_bone(f"UpperArm.{lbl}", (side * 0.164, 0.002, 0.740), (side * 0.216, 0.006, 0.598+ELBOW_LIFT), f"Shoulder.{lbl}", True)
+        add_bone(f"Forearm.{lbl}", (side * 0.216, 0.006, 0.598+ELBOW_LIFT), (side * 0.246, -0.002, 0.456+WRIST_LIFT), f"UpperArm.{lbl}", True)
+        add_bone(f"Hand.{lbl}", (side * 0.246, -0.002, 0.456+WRIST_LIFT), (side * 0.256, -0.004, 0.375+WRIST_LIFT), f"Forearm.{lbl}", True)
 
         add_bone(f"Thigh.{lbl}", (side * 0.080, 0, 0.462), (side * 0.080, 0, 0.285), "Hips")
         add_bone(f"Shin.{lbl}", (side * 0.080, 0, 0.285), (side * 0.080, 0, 0.084), f"Thigh.{lbl}", True)
         add_bone(f"Foot.{lbl}", (side * 0.080, 0, 0.084), (side * 0.080, -0.090, 0.020), f"Shin.{lbl}", True)
 
-        add_bone(f"Fingers.{lbl}", (side*.258,-.004,.398), (side*.258,-.004,.437), f"Hand.{lbl}")
-        add_bone(f"Thumb.{lbl}", (side*.238,-.024,.421), (side*.238,-.024,.454), f"Hand.{lbl}")
+        add_bone(f"Fingers.{lbl}", (side*.258,-.004,.398+WRIST_LIFT), (side*.258,-.004,.437+WRIST_LIFT), f"Hand.{lbl}")
+        add_bone(f"Thumb.{lbl}", (side*.238,-.024,.421+WRIST_LIFT), (side*.238,-.024,.454+WRIST_LIFT), f"Hand.{lbl}")
 
     bpy.ops.object.mode_set(mode="OBJECT")
     return arm_obj
@@ -1537,7 +1604,7 @@ def evaluate_mesh_verts(obj):
 def build_and_verify_animations(arm_obj, body_obj, outfit_lab, prop_clipboard):
     arm_obj.animation_data_create()
     shoe_indices = [v.index for v in body_obj.data.vertices if v.co.z < 0.088]
-    hand_indices = [v.index for v in body_obj.data.vertices if abs(v.co.x) > 0.22 and 0.34 < v.co.z < 0.48]
+    hand_indices = [v.index for v in body_obj.data.vertices if abs(v.co.x) > 0.22 and 0.34+WRIST_LIFT < v.co.z < 0.48+WRIST_LIFT]
     scene = bpy.context.scene
 
     def make_clip(name, frame_end, keyframe_fn, is_sit=False, is_work=False):
@@ -1566,6 +1633,9 @@ def build_and_verify_animations(arm_obj, body_obj, outfit_lab, prop_clipboard):
                 kp.interpolation = "BEZIER"
                 kp.handle_left_type = "AUTO_CLAMPED"
                 kp.handle_right_type = "AUTO_CLAMPED"
+
+        if is_work:
+            retarget_work(arm_obj, scene, frame_end, name)
 
         # Automated per-frame floor-grounding post-pass: ensure soles NEVER sink below Z = +0.002!
         hips_pb = arm_obj.pose.bones["Hips"]
@@ -2116,6 +2186,7 @@ def main():
 
     arm_obj = build_armature()
     skin_all(arm_obj, body, sleeves_long, forearms_bare, head_exposed, outfits, styles, acc)
+    fit_sleeves(body, sleeves_long, forearms_bare, acc)
     build_and_verify_animations(arm_obj, body, outfits["lab"], acc["clipboard"])
     print_stats(arm_obj)
 

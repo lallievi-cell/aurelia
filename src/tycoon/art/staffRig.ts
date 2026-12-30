@@ -29,7 +29,7 @@ const palette:Record<Role,{coat:string;trousers:string;gloves:string;cover:strin
 };
 export function staffSeed(id:string){let h=2166136261;for(let i=0;i<id.length;i++)h=Math.imul(h^id.charCodeAt(i),16777619);return (h>>>0)/4294967296;}
 export const STAFF_RIG_VERSION=13;
-export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultStaffAttire(role),name="",repairKit=false,badge=""):StaffRig{
+export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultStaffAttire(role),name="",repairKit=false,badge="",carry=true):StaffRig{
  const seed=staffSeed(id),base=palette[role],root=new THREE.Group(),body=new THREE.Group();
  const gmp=attire==="gmp",office=attire==="campus";
  const identity=staffIdentity(id,name),hair=identity.hairColor,shape=staffSilhouette(identity,attire);
@@ -132,19 +132,19 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
  for(const side of [-1,1]){
   const pivot=new THREE.Group();pivot.position.set(side*.176*width,.778,0);body.add(pivot);
   // Extend the tapered sleeve through its hinge, then use a smaller rounded
-  // bridge at the joint. No joint length or grip coordinate is changed.
+  // bridge at the joint. The grip and accessories stay local to the wrist.
   sphere(pivot,coat,0,-.033,0,.061*shape.shoulder*cut.shoulder,.067,.066*shape.shoulder*cut.depth).name="staff-shoulder-volume";
-  tube(pivot,coat,0,-.083,0,.060*shape.sleeve,.250,.064*shape.sleeve).name="staff-upper-sleeve";
-  const joint=new THREE.Group();joint.position.y=-.19;pivot.add(joint);
+  tube(pivot,coat,0,-.071,0,.060*shape.sleeve,.210,.064*shape.sleeve).name="staff-upper-sleeve";
+  const joint=new THREE.Group();joint.position.y=-.158;pivot.add(joint);
   const bareForearm=outfit==="polo",forearmMaterial=bareForearm?skin:coat;
   sphere(joint,forearmMaterial,0,0,0,(bareForearm?.046:.051)*shape.sleeve,.052,.052*shape.sleeve).name="staff-elbow-volume";
-  tube(joint,forearmMaterial,0,-.076,0,(bareForearm?.046:.053)*shape.sleeve,.232,.055*shape.sleeve).name="staff-forearm-volume";
-  tube(joint,outfit==="polo"?skin:office?accent:gmp?trousers:coat,0,-.151,0,.049,.032,.051).name="staff-sleeve-cuff";
+  tube(joint,forearmMaterial,0,-.063,0,(bareForearm?.046:.053)*shape.sleeve,.197,.055*shape.sleeve).name="staff-forearm-volume";
+  tube(joint,outfit==="polo"?skin:office?accent:gmp?trousers:coat,0,-.124,0,.049,.032,.051).name="staff-sleeve-cuff";
   if(side===-1&&details.accessory==="watch"){
-   tube(joint,dark,0,-.139,0,.054,.023,.055).name="staff-watch-band";
-   cube(joint,paper,0,-.139,.058,.032,.029,.010).name="staff-watch-face";
+   tube(joint,dark,0,-.111,0,.054,.023,.055).name="staff-watch-band";
+   cube(joint,paper,0,-.111,.058,.032,.029,.010).name="staff-watch-face";
   }
-  const end=new THREE.Group();end.position.y=-.172;joint.add(end);
+  const end=new THREE.Group();end.position.y=-.144;joint.add(end);
   // Stylized mitten hand with a separate opposing thumb; preserve grip anchor.
   const palm=sphere(end,office?skin:gloves,0,-.021,.003,.038,.053,.031);palm.name="staff-hand-palm";palm.rotation.z=side*.09;
   const thumb=sphere(end,office?skin:gloves,-side*.029,-.006,.020,.018,.032,.021);thumb.name="staff-hand-thumb";thumb.rotation.z=-side*.43;
@@ -181,11 +181,11 @@ export function createStaffRig(role:Role,id:string,attire:StaffAttire=defaultSta
    for(const z of [-.034,.064])cube(kit,dark,.034,-.015,z,.018,.038,.015);
    cube(kit,dark,.034,.002,.015,.018,.016,.112);
  }
- if(!gmp&&(role==="scientist"||role==="clinical"||role==="qa"||role==="regulatory")){
+ if(carry&&!gmp&&(role==="scientist"||role==="clinical"||role==="qa"||role==="regulatory")){
   const prop=new THREE.Group();prop.position.set(0,-.045,.045);prop.rotation.x=-.24;hand.add(prop);
   cube(prop,role==="qa"||role==="regulatory"?paper:dark,0,0,0,.14,.18,.024);
   cube(prop,role==="qa"||role==="regulatory"?dark:accent,0,.046,.016,.11,.054,.009);
- }else if(!gmp&&role==="commercial"){
+ }else if(carry&&!gmp&&role==="commercial"){
   cube(hand,dark,.016,-.105,.015,.095,.15,.17);
   cube(hand,accent,.016,-.032,.015,.052,.045,.055);
  }
@@ -209,6 +209,7 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
   leg.pivot.rotation.set(hip,0,0);leg.joint.rotation.x=knee;leg.end.rotation.x=-hip-knee;
   lowest=Math.min(lowest,.46-.19*Math.cos(hip)-.20*Math.cos(hip+knee)-.07);
   const handheld=rig.role!=="operator"&&rig.role!=="commercial"&&i===1;
+  arm.pivot.position.z=0;
   arm.pivot.rotation.set(walking?(handheld?-.32:-sign*s*.33*style.arm):working?(i===0?-.44:-.57)+Math.sin(t+i)*.075:ready?-.17:0,0,(i===0?1:-1)*.075);
   arm.joint.rotation.x=walking?(handheld?-.52:-.12):working?-.64+(i===1?Math.sin(t*1.6)*.12:0):ready?-.3:0;
  }
@@ -277,6 +278,11 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
    const arm=rig.arms[i]!;
    arm.pivot.rotation.set(m.shoulder[i]!,0,m.spread[i]!);
    arm.joint.rotation.x=m.elbow[i]!;
+   // Procedural fallback only. Roll the shoulder forward by the depth lost
+   // along each shortened segment, keeping the wrist on the old control plane.
+   const s=arm.pivot.rotation.x,e=arm.joint.rotation.x,d=arm.pivot.rotation.z;
+   const upper=.19+arm.joint.position.y,lower=.172+arm.end.position.y;
+   arm.pivot.position.z=-Math.sin(s)*Math.cos(d)*(upper+lower*Math.cos(e))-Math.cos(s)*lower*Math.sin(e);
   }
   rig.head.rotation.x=m.headPitch;rig.head.rotation.y=m.headYaw;
   // Lean at the neck instead of rotating the grounded leg hierarchy.
@@ -352,7 +358,7 @@ export function applyStaffExpression(rig:StaffRig,expression:Expression,time:num
 
 export type StaffPoseSnapshot={rig:StaffRig;head:[number,number,number];arms:number[][];legs:number[][];seated:boolean;walking:boolean};
 export function captureStaffPose(rig:StaffRig):StaffPoseSnapshot{
- return {rig,head:[rig.head.rotation.x,rig.head.rotation.y,rig.head.rotation.z],arms:rig.arms.map(a=>[a.pivot.rotation.x,a.pivot.rotation.z,a.joint.rotation.x]),legs:rig.legs.map(l=>[l.pivot.rotation.x,l.joint.rotation.x]),seated:(rig.root.userData.seatBlend??0)>0,walking:rig.root.userData.pose==="walking"};
+ return {rig,head:[rig.head.rotation.x,rig.head.rotation.y,rig.head.rotation.z],arms:rig.arms.map(a=>[a.pivot.rotation.x,a.pivot.rotation.z,a.joint.rotation.x,a.pivot.position.z]),legs:rig.legs.map(l=>[l.pivot.rotation.x,l.joint.rotation.x]),seated:(rig.root.userData.seatBlend??0)>0,walking:rig.root.userData.pose==="walking"};
 }
 /** Blend actual joint angles, not positions, with grounded soles.
  * Explicit furniture poses retain their own contact choreography. */
@@ -363,6 +369,7 @@ export function blendStaffPose(rig:StaffRig,from:StaffPoseSnapshot,dt:number,red
  let lowest=Infinity;
  for(let i=0;i<2;i++){
   const arm=rig.arms[i]!,a=from.arms[i]!,leg=rig.legs[i]!,l=from.legs[i]!;
+  arm.pivot.position.z+=(a[3]!-arm.pivot.position.z)*(1-w);
   arm.pivot.rotation.x=blendAngle(a[0]!,arm.pivot.rotation.x,w);
   arm.pivot.rotation.z=blendAngle(a[1]!,arm.pivot.rotation.z,w);
   arm.joint.rotation.x=blendAngle(a[2]!,arm.joint.rotation.x,w);

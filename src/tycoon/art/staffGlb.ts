@@ -107,7 +107,7 @@ export function loadStaffGlbTemplate(): Promise<LoadedTemplate | null> {
   if (sharedLoading) return sharedLoading;
   if (typeof window === "undefined") return Promise.resolve(null);
   const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? "/";
-  const url = `${base}models/staff_character.glb?v=b1p3`;
+  const url = `${base}models/staff_character.glb?v=b8`;
   const loader = new GLTFLoader();
   sharedLoading = loader
     .loadAsync(url)
