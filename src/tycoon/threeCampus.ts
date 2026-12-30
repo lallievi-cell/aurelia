@@ -62,6 +62,7 @@ import { CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM, CAMERA_MOTION_MS, easeCamera, cameraO
 import { createCampusLighting, ContactShadows, floorContact, type ContactFootprint } from "@/tycoon/art/campusLighting";
 import { CampusTiles, campusTiles, tileAt } from "./art/campusTiles.ts";
 import { RenderBudget, campusAntialias, renderPixelRatio, terrainSignature } from "@/tycoon/art/renderBudget";
+import { equipmentStop, type StopReason } from "./art/equipmentFinish";
 import { createStarterAsset, hasStarterAsset, type StarterAsset, type AssetActivity } from "@/tycoon/art/starterAssets";
 import { createProductionAsset, hasProductionAsset } from "@/tycoon/art/productionAssets";
 import { ROOM_ART } from "@/tycoon/art/direction";
@@ -3001,9 +3002,15 @@ export class ThreeCampus {
       if (!slot.item) {
         this.createEmptySlotMarker(roomRoot, slotWorldX, 0.16, slotWorldZ,room.id,index);
       } else {
-        const isGearOff = !online || !!room.fault || room.halt > 0 || unpoweredList.some((h) => h.roomId === room.id && h.index === index);
+        const shed = unpoweredList.some((h) => h.roomId === room.id && h.index === index);
+        const isGearOff = !online || !!room.fault || room.halt > 0 || shed;
         const objectStart=roomRoot.children.length;
         const load=loads.get(slot.item);
+        const working=!isGearOff&&(slot.item.defId==="accumulatore"?reserve.flow!==0
+          :line!==undefined?line.includes(slot.item.defId)
+          :entry!==undefined?wardWorking(slot.item.defId,activity,entry)
+          :activity?activity.machineIds.includes(slot.item.defId):flow??true);
+        const stop=equipmentStop(online,shed,!!room.fault,room.halt>0,activity?.kind==="blocked",working);
         this.createDedicated3DProp(
           roomRoot,
           slot.item.defId,
@@ -3013,13 +3020,11 @@ export class ThreeCampus {
           0.16,
           slotWorldZ,
           !isGearOff,
-          !isGearOff&&(slot.item.defId==="accumulatore"?reserve.flow!==0
-            :line!==undefined?line.includes(slot.item.defId)
-            :entry!==undefined?wardWorking(slot.item.defId,activity,entry)
-            :activity?activity.machineIds.includes(slot.item.defId):flow??true),
+          working,
           slot.item.defId==="scaffale"?(load?load.units/load.capacity:0):undefined,
           slot.item.defId==="freezer"?coldStorageStatus(game,room):undefined,
-          slot.item.defId==="accumulatore"?reserve:undefined
+          slot.item.defId==="accumulatore"?reserve:undefined,
+          stop
         );
         for(const object of roomRoot.children.slice(objectStart)){object.userData.equipmentSlot=index;object.userData.unavailable=isGearOff;object.rotation.y=-pose.turn*Math.PI/2; if(slot.item?.floorPose)object.userData.floorPose={...pose};}
         this.rememberStaffObstacle(room,roomRoot.children.slice(objectStart),index);
@@ -3101,14 +3106,15 @@ export class ThreeCampus {
     working: boolean,
     fill?:number,
     cold?:ColdStorageStatus,
-    reserve?:ReserveDisplay
+    reserve?:ReserveDisplay,
+    stop?:StopReason
   ) {
     if(hasStarterAsset(defId)||hasProductionAsset(defId)){
       const {asset,stats:batch}=batchEquipment(hasStarterAsset(defId)?createStarterAsset(defId,level):createProductionAsset(defId,level,matKey,fill,cold,reserve));
       // Preserve actual slot center and legacy crew clearance; no new placement logic.
       asset.root.position.set(x,y,z);asset.root.scale.setScalar(EQUIPMENT_WORLD_SCALE);
-      const activity:AssetActivity=!isOnline?"offline":working?"working":"idle";
-      asset.pose(activity,window.matchMedia("(prefers-reduced-motion: reduce)").matches?0:this.workTime);parent.add(asset.root);
+      const activity:AssetActivity=stop||!isOnline?"offline":working?"working":"idle";
+      asset.pose(activity,window.matchMedia("(prefers-reduced-motion: reduce)").matches?0:this.workTime,stop);parent.add(asset.root);
       this.starterArt.push({asset,id:defId,level,activity,batch});
       return;
     }

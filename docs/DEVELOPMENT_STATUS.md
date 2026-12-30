@@ -1,3 +1,13 @@
+## 2026-12-30 — G2.4 · Strumenti, stati e anteprime
+
+**Base verificata** · [5c51cd3](https://github.com/lallievi-cell/aurelia/commit/5c51cd3e13c72bfeebddd0215ea557ad1b6291a1) su main. La cronologia sotto fotografa i passaggi precedenti.
+
+- **Pubblicazione** · [Pages 52799110752](https://github.com/lallievi-cell/aurelia/actions/runs/52799110752) ha pubblicato G2.2 e UX8 R1 insieme da 50e9a1b. [UX8.1 #311](https://github.com/lallievi-cell/aurelia/pull/311) integrata in 030c7b2, [Pages 52803481124](https://github.com/lallievi-cell/aurelia/actions/runs/52803481124) in corso alla preparazione di questo ramo.
+- **G2.3** · [#312](https://github.com/lallievi-cell/aurelia/pull/312) integrata in 5c51cd3 dopo esito positivo di Engine, Starter Art e Visual Baseline su 1e4a32a. La build cumulativa [Pages 52804406729](https://github.com/lallievi-cell/aurelia/actions/runs/52804406729) comprende anche UX8.1. In coda alla stesura, verificare il deploy di questo commit o di un suo successore.
+- **G2.4** · Ramo art/g2-4-strumenti. [Confronti e prove](implementation/G2.4.md) · [Quattro stati](art/g24/reattore-states.webp) · [Albero e sblocchi](art/g24/tecnologie.webp). Nuove finiture su 102 modelli, nove strumenti rivisti nelle forme e nei movimenti, due supporti a parete. Sette immagini QC e foglio dei 56 decori rigenerati. Nessun cambiamento a simulazione, salvataggi o economia.
+- **Verifiche locali** · 355 test motore e UX, build di sviluppo, produzione e Pages, tipi e lint mirato. Corretto lo schermo della scrivania spenta, ripetuti i 96 test interessati. 139 configurazioni senza variazioni di ingombro, 30 viste di catalogo e prova mobile in Chromium su Rete campus e Interventi coordinati. Resta la prova su dispositivo fisico. A zoom 26 la singola tacca della planimetria resta più stretta di un pixel CSS.
+- **Coordinamento** · Per G2.4 i file condivisi sono threeCampus.ts, productionAssets.ts, decor.webp e questo registro. Nessuna sovrapposizione con i 37 file della bozza [UX8.2 #313](https://github.com/lallievi-cell/aurelia/pull/313) a 744a3e7. Il ramo gameplay rimane di competenza della chat dedicata. Prima di [G2.5](ROADMAP_GRAFICA.md) riallinearsi a main e verificare la pubblicazione cumulativa. Seguiranno mani, sguardo e oggetti impugnati nei quattro orientamenti delle postazioni.
+
 ## 2026-12-30 — G2.3 · Architettura e anteprime delle stanze
 
 **Base verificata** · [50e9a1b](https://github.com/lallievi-cell/aurelia/commit/50e9a1b0dfe2ef78c81d2cb36588eddab9429dcc) su main. Allineati i 18 file di R1 prima della PR grafica. Rimangono sotto le voci precedenti per ricostruire gli interventi.

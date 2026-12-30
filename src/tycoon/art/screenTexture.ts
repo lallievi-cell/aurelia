@@ -1,127 +1,74 @@
 import * as THREE from "three";
+import type { EquipmentState } from "./equipmentFinish.ts";
 
-let cachedScreenTexture: THREE.CanvasTexture | null = null;
-
-/**
- * Shared procedural telemetry screen texture for 3D equipment consoles.
- * Module-cached and never disposed by individual equipment instances.
- * Returns null in headless Node environments without a DOM canvas.
- */
-export function equipmentScreenTexture(): THREE.CanvasTexture | null {
-  if (typeof document === "undefined") return null;
-  if (cachedScreenTexture) return cachedScreenTexture;
-
-  const w = 128;
-  const h = 96;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
-
-  // Deep ocean-teal background & subtle dark bezel
-  ctx.fillStyle = "#112F35";
-  ctx.fillRect(0, 0, w, h);
-
-  // Subtle telemetry grid
-  ctx.strokeStyle = "rgba(110, 230, 210, 0.14)";
-  ctx.lineWidth = 1;
-  for (let x = 16; x < w; x += 16) {
-    ctx.beginPath();
-    ctx.moveTo(x + 0.5, 16);
-    ctx.lineTo(x + 0.5, h - 6);
-    ctx.stroke();
+// The small set of displays is shared by the live scene and by the catalogue.
+// Never key by a save, an equipment instance or the animation clock.
+const screens = new Map<string,THREE.CanvasTexture>();
+function instrument(id:string){
+  switch(id){
+    case "console-rete":case "ripartitore":case "trasformatore":case "quadro-consumi":
+    case "generatore":case "accumulatore":case "terminale-manutenzioni":return "load";
+    case "reattore":case "reattore-gmp":case "bioreattore":case "filtro":case "cip":
+    case "bilancia":case "filtro-pilota":return "gauge";
+    case "hplc":case "lcms":case "ipc":case "saggi":case "analizzatore-rapido":return "trace";
+    default:return "dashboard";
   }
-  for (let y = 24; y < h - 6; y += 14) {
-    ctx.beginPath();
-    ctx.moveTo(6, y + 0.5);
-    ctx.lineTo(w - 6, y + 0.5);
+}
+
+export function equipmentScreenTexture(id="",state:EquipmentState="ready"): THREE.CanvasTexture|null {
+  if(typeof document==="undefined")return null;
+  const kind=instrument(id);
+  const key=state==="blocked"||state==="unpowered"?state:kind+"-"+state;
+  const cached=screens.get(key);
+  if(cached)return cached;
+  const canvas=document.createElement("canvas");
+  canvas.width=128;canvas.height=96;
+  const ctx=canvas.getContext("2d");
+  if(!ctx)return null;
+  const box=(x:number,y:number,w:number,h:number,color:string)=>{
+    ctx.fillStyle=color;ctx.fillRect(x,y,w,h);
+  };
+  const path=(color:string,width:number,...points:number[][])=>{
+    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineJoin=ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(points[0]![0]!,points[0]![1]!);
+    for(const [x,y] of points.slice(1))ctx.lineTo(x!,y!);
     ctx.stroke();
+  };
+  const mint="#69ffda",white="#ebfffc",amber="#ffcf67",grid="#26616b";
+  box(0,0,128,96,"#0a283a");
+  if(state==="unpowered"){
+    box(0,0,128,96,"#0b151d");
+  }else if(state==="blocked"){
+    path(amber,7,[64,10],[106,82],[22,82],[64,10]);
+    path(white,8,[64,37],[64,54]);box(60,63,8,8,white);
+  }else{
+    const live=state==="working";
+    box(0,0,128,16,grid);box(8,5,45,6,white);
+    for(let i=0;i<3;i++)box(91+i*11,5,6,6,i===2&&!live?amber:mint);
+    if(kind==="gauge"){
+      for(let i=0;i<=12;i++){
+        const angle=Math.PI*i/12;
+        const x=64-45*Math.cos(angle),y=76-45*Math.sin(angle);
+        box(x-3,y-3,6,6,i>9?amber:mint);
+      }
+      path(white,6,[64,76],live?[87,48]:[38,53]);
+      box(55,71,18,11,mint);
+    }else if(kind==="load"){
+      for(let i=0;i<6;i++){
+        const h=[20,39,26,49,32,55][i]!*(live?1:.64);
+        box(10+i*19,84-h,12,h,i===5?amber:mint);
+      }
+      box(6,84,116,3,grid);
+    }else{
+      for(let i=0;i<4;i++)box(8,27+14*i,112,2,grid);
+      if(kind==="trace")path(mint,5,[7,65],[26,65],[33,41],[40,65],[60,65],[69,live?22:34],[78,65],[98,65],[104,47],[111,65],[121,65]);
+      else path(mint,6,[8,61],[25,57],[45,39],[62,47],[81,37],[98,42],[120,live?22:37]);
+      box(8,79,112,7,grid);box(8,79,live?88:36,7,white);
+    }
   }
-
-  // Top header bar with 3 status dots and status readout bar
-  ctx.fillStyle = "#1A4850";
-  ctx.fillRect(0, 0, w, 15);
-  const dots = ["#4AE8A8", "#F4C458", "#6AD8F5"];
-  dots.forEach((color, idx) => {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(10 + idx * 10, 7.5, 2.8, 0, Math.PI * 2);
-    ctx.fill();
-  });
-  ctx.fillStyle = "rgba(182, 246, 236, 0.72)";
-  ctx.fillRect(w - 46, 5.5, 38, 4);
-
-  // Upper-mid glowing cyan-mint chromatogram / sinusoidal curve + translucent fill
-  const pts: Array<[number, number]> = [
-    [6, 54],
-    [16, 52],
-    [24, 42],
-    [32, 50],
-    [40, 26],
-    [48, 49],
-    [58, 52],
-    [68, 34],
-    [76, 48],
-    [88, 22],
-    [98, 47],
-    [110, 38],
-    [122, 51],
-  ];
-  ctx.beginPath();
-  ctx.moveTo(pts[0]![0], 56);
-  for (const [px, py] of pts) ctx.lineTo(px, py);
-  ctx.lineTo(pts[pts.length - 1]![0], 56);
-  ctx.closePath();
-  ctx.fillStyle = "rgba(107, 248, 224, 0.22)";
-  ctx.fill();
-
-  ctx.beginPath();
-  pts.forEach(([px, py], i) => {
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
-  });
-  ctx.strokeStyle = "#6BF8E0";
-  ctx.lineWidth = 2.5;
-  ctx.lineJoin = "round";
-  ctx.stroke();
-
-  // Lower-left horizontal readout bars
-  ctx.fillStyle = "rgba(107, 248, 224, 0.20)";
-  ctx.fillRect(8, 66, 52, 7);
-  ctx.fillStyle = "#48DCB8";
-  ctx.fillRect(8, 66, 38, 7);
-
-  ctx.fillStyle = "rgba(242, 201, 100, 0.20)";
-  ctx.fillRect(8, 78, 52, 7);
-  ctx.fillStyle = "#F2C964";
-  ctx.fillRect(8, 78, 29, 7);
-
-  // Lower-right 4 crisp vertical bar-chart columns
-  const bars = [
-    { color: "#48DCB8", bh: 18 },
-    { color: "#F2C964", bh: 24 },
-    { color: "#5CD6F5", bh: 14 },
-    { color: "#7BF29A", bh: 22 },
-  ];
-  bars.forEach((bar, i) => {
-    const bx = 74 + i * 12;
-    const by = 86 - bar.bh;
-    ctx.fillStyle = bar.color;
-    ctx.fillRect(bx, by, 8, bar.bh);
-  });
-
-  // Thin dark bezel border
-  ctx.strokeStyle = "#0A1F24";
-  ctx.lineWidth = 4;
-  ctx.strokeRect(2, 2, w - 4, h - 4);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.minFilter = THREE.LinearFilter;
-  tex.magFilter = THREE.LinearFilter;
-  tex.anisotropy = 2;
-  tex.needsUpdate = true;
-  cachedScreenTexture = tex;
+  const tex=new THREE.CanvasTexture(canvas);
+  tex.colorSpace=THREE.SRGBColorSpace;
+  tex.anisotropy=2;
+  screens.set(key,tex);
   return tex;
 }
