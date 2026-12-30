@@ -39,9 +39,9 @@ export const ART_MATERIALS = {
 type RoomArt = { readonly floor: string; readonly trim: string; readonly sign: string; readonly motif: string };
 /** Exhaustive on purpose: adding a RoomType requires an explicit visual family. */
 export const ROOM_ART = {
-  lounge: {floor:"#E4C79B",trim:"#4F9A76",sign:"#2B6248",motif:"Upholstered seating, timber and coffee station"},
-  classroom: {floor:"#E3C18E",trim:"#3E7CA6",sign:"#234F70",motif:"Oak lectern, green board and brass simulator"},
-  canteen: {floor:"#F0D9A8",trim:"#D67B3A",sign:"#8C4718",motif:"Dining tables, seats and serving counter"},
+  lounge: {floor:"#DAB688",trim:"#197B77",sign:"#144F56",motif:"Velvet cushions, golden crescent and oak parquet"},
+  classroom: {floor:"#F1CE95",trim:"#2E7397",sign:"#16385A",motif:"Open textbooks with a honey-coloured binding"},
+  canteen: {floor:"#F2DCB6",trim:"#BC472B",sign:"#7F3923",motif:"Trattoria tiles, mint glass and coral cloches"},
   hq:         {floor:"#D6B07B",trim:"#C96A42",sign:"#7A3A20",motif:"Reception, warm timber, contract board"},
   gown:       {floor:"#AEDCD3",trim:"#3E9990",sign:"#23635E",motif:"Lockers and entry bench"},
   warehouse:  {floor:"#D5BE8E",trim:"#C98A2C",sign:"#7C5214",motif:"Tall racks, crate silhouettes"},

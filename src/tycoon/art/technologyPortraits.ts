@@ -22,7 +22,7 @@ export const TECHNOLOGY_PORTRAITS:Record<TechId,PortraitSpec>={
  specializzazione:{props:[p("banco-qualifiche")],accent:"#76c3aa",motif:"Qualifica di reparto"},
  tutoraggio:{props:[p("postazione-tutor")],accent:"#edbb6a",motif:"Affiancamento"},
  didattica:{props:[p("banco-coppie")],accent:"#68bfb2",motif:"Esercizi in coppia"},
- formazione:{props:pair("scrivania","registro"),accent:"#e2c697",motif:"Postazione di formazione e registro"},
+ formazione:{props:pair("docente","lavagna-aula"),accent:"#e2c697",motif:"Cattedra e lavagna didattica"},
  ricevimento:{props:pair("pianificatore","accettazione"),accent:"#ffbb55",motif:"Scarico programmato"},
  rinnovi:{props:[p("agenda")],accent:"#ffbf60",motif:"Calendario clienti"},
  partnership:{props:pair("tavolo-negoziale","terminale-accordi"),accent:"#d9a95b",motif:"Accordi a obiettivi"},

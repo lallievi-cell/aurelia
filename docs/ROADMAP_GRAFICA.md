@@ -4,7 +4,7 @@
 
 **Decisione di Luca.** Riprendere la Cella frigo dopo WG9. Subito dopo la cella viene la revisione del personale **B1-P**, prima di Quarantena e Spedizioni. Dopo la prima revisione, Luca ha approvato **B1-P2** per distinguere meglio i dipendenti a colpo d’occhio, prima di B2. La revisione **B1-P3** approfondisce espressività e contatto delle mani. Le due foto del 29 dicembre restano il riferimento per i difetti da correggere. Per il lavoro sugli esterni vedere anche la [roadmap del mondo](ROADMAP_MONDO.md). Le attività [UI](ROADMAP_INTERFACCIA.md) e i test su telefono rimangono tracciati separatamente. Per versione giocabile, prove e prossimo intervento consultare lo [stato di sviluppo](DEVELOPMENT_STATUS.md).
 
-**Avanzamento B8 · 30 dicembre 2026.** Affari regolatori, Ufficio personale e Sala incontri portano il totale a **81 attrezzature su 99** con parti Blender. Restano 18 strumenti tra B9 e B10 e 19 decorazioni a parete in B11. [Confronti B8](#b8--uffici-sedute-e-proporzioni-del-personale) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
+**Avanzamento B9 · 30 dicembre 2026.** Mensa, Aula di formazione e Sala relax portano il totale a **93 attrezzature su 99** con parti Blender. Restano sei strumenti in B10 e 19 decorazioni a parete in B11. [Confronti B9](#b9--mensa-aula-di-formazione-e-sala-relax) · [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md)
 
 **Verifica a ogni tappa.** Oltre ai modelli, rivedere la stanza vuota e arredata. Confrontare mappa, negozio, collocamento, scheda dello strumento installato a ogni livello, ricerca, nodo e scheda dell’albero con i singoli sblocchi. Verificare anche la variante selezionata e i cambi di livello senza chiudere la scheda. Per il QC confrontare i sette PNG del negozio con i modelli correnti e rigenerarli con `scripts/qc-catalog.mjs` quando cambia la resa.
 
@@ -1124,3 +1124,51 @@ B8_REFERENCE_GLB=test-results/b7-staff.glb node --experimental-strip-types --tes
 ```
 
 **Prossimo passaggio.** B9, Mensa, Aula di formazione e Sala relax. Dodici arredi da rivedere con le sale e le anteprime, comprese le azioni di sedersi e rialzarsi, gli spazi di passaggio e la visibilità delle mani.
+
+## B9 · Mensa, Aula di formazione e Sala relax
+
+**Ambito e criteri.** Dodici arredi esistenti, tre sale anche vuote, gesti delle persone sedute e anteprime nel catalogo e nell’albero. Nessun costo, bonus, sblocco o dato del salvataggio da modificare. I pasti e il riposo seguono le visite effettive. Verificare che gli arredi ruotati rispettino sedute, porte e passaggi, che gli oggetti in mano spariscano al rientro e che pausa e movimento ridotto siano rispettati. Controllare anche i corsi a coppie e il caso senza partecipanti.
+
+[Locali vuoti](art/b9/empty.webp) · [Arredati](art/b9/furnished.webp) · [Dodici arredi](art/b9/working.webp) · [Mappa mobile](art/b9/mobile.webp) · [Tecnologie e schede](art/b9/technology.webp) · [Pose](art/b9/poses.webp)
+
+Nei confronti delle stanze la prima riga mostra B8, la seconda B9. Da sinistra si vedono Sala relax, Mensa e Aula di formazione.
+
+| Stanza | Ambiente e arredi | Interazione in partita |
+| --- | --- | --- |
+| Mensa | Vetri con campana da portata, bordo a scacchi, tavolo apparecchiato per quattro e bancone con tenda a righe | Il vassoio si muove durante il servizio. La persona porta la focaccia o la tazza alla bocca, secondo il posto e la settimana. |
+| Aula di formazione | Libri sui vetri, pavimento con tacche, postazione docente, lavagna, simulatore, banco qualifiche, postazione tutor e banco a coppie | Animazione della postazione in uso. L’ultima lezione resta visibile anche se il corso accelerato termina nella settimana di arrivo. Ai banchi la matita segue il foglio. |
+| Sala relax | Lune e stelle, legno con intarsi, distributore di caffè, poltrona, divano e angolo lettura | Due posti sul divano e libro aperto in poltrona. Il distributore segue le visite se in servizio. |
+
+**Personale e contatti.** B9 usa lo scheletro e le braccia di B8. La posa delle persone sedute corregge gomiti e ginocchia dopo il campionamento delle animazioni. I quattro accessori condividono geometrie e materiale. Cartellina e valigetta lasciano libere le mani e riappaiono alla ripresa del lavoro. Piani del tavolo e dei banchi abbassati nei sorgenti Blender. Rimosso un terminale di contorno che ostruiva l’accesso laterale alla quarta sedia in mensa.
+
+**Anteprime.** Il nodo Formazione mostra cattedra e lavagna. Il catalogo, i ritratti delle tecnologie e le attrezzature installate usano i modelli 3D del gioco. Le 12 attrezzature di B9 hanno un solo livello. La stanza arredata del catalogo illustra una disposizione d’esempio.
+
+**Verifica locale.**
+
+- 724 test superati. Inclusi 61 fotogrammi per ciascuna delle quattro pose con oggetto, 48 combinazioni di arredo e orientamento, tre livelli delle pareti in quattro orientamenti e 136 ingombri invariati.
+- In Chromium a 390 × 844, 26 sedute e rientri in quattro configurazioni con verifica di pausa, oggetti, selezione al tocco e stato delle postazioni. Alcuni muri vicini possono coprire i posti da un lato. Riprodurre il caso della Mensa a 180° con il laboratorio 4 × 2 adiacente nella revisione della visibilità dei muri.
+- 292 immagini del catalogo. Confronto delle miniature di tutte e 12 le attrezzature installate con le immagini del catalogo. Nell’albero verificati Formazione, Tutoraggio, Didattica pratica, Specializzazione e Benessere, le cinque schede e gli otto sblocchi di stanze e attrezzature.
+
+| Inquadratura di studio | Chiamate di disegno B8 → B9 | Triangoli B8 → B9 |
+| --- | ---: | ---: |
+| Tre sale arredate | 258 → 118 | 56.528 → 101.620 |
+| Dodici arredi in attività | 381 → 116 | 89.702 → 99.746 |
+
+Il maggior dettaglio aumenta il numero di triangoli. Misurare i tempi dei fotogrammi e la memoria su telefono fisico, anche con tutte le sedute occupate.
+
+Per ripetere la prova usare Blender 4.3.2 e Node 24. Per gli ultimi tre comandi avviare prima l’anteprima Pages con `AURELIA_TEST_URL` e `PAGES_DIST` riferiti alla stessa build.
+
+```sh
+for source in classroom leisure social_windows
+do
+  blender -b --factory-startup -t 2 --python-exit-code 1 --python "tools/blender/$source.py"
+done
+node --experimental-strip-types --test scripts/b5-walls.test.mjs scripts/b9-*.test.mjs
+node --experimental-strip-types scripts/aurelia-equipment-footprints.mjs
+node scripts/b5-studio.mjs test-results/b9 --social
+node --experimental-strip-types scripts/b9-browser.mjs
+node scripts/b6-catalog.mjs test-results/b9-catalog
+node scripts/b7-tree.mjs test-results/b9-catalog test-results/b9-tree --social
+```
+
+**Prossimo passaggio.** B10 completa le 99 attrezzature con Macchina espresso e Banco servizio rapido in Caffetteria, Postazione recupero e Console appuntamenti nel Centro benessere, Tavolo da gioco e Cabinato cooperativo in Sala giochi. Verificare anche la variante vuota delle stanze, la coppia di giocatori, i comandi e tutte le anteprime. Seguono le 19 decorazioni a parete di B11.

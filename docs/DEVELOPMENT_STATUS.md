@@ -1,3 +1,15 @@
+## 2026-12-30 — B9 · Mensa, Aula di formazione e Sala relax
+
+Base [700f83f](https://github.com/lallievi-cell/aurelia/commit/700f83f9e5b6df2d02387cddc6795ea4119d1129) su main. La [PR #287](https://github.com/lallievi-cell/aurelia/pull/287) integra B8 dopo quattro controlli positivi. [Pubblicazione di B8 su Pages](https://github.com/lallievi-cell/aurelia/actions/runs/52711540673).
+
+[Locali vuoti](art/b9/empty.webp) · [Arredati](art/b9/furnished.webp) · [Dodici arredi](art/b9/working.webp) · [Mappa mobile](art/b9/mobile.webp) · [Tecnologie e schede](art/b9/technology.webp) · [Pose](art/b9/poses.webp) · [Comandi e criteri](ROADMAP_GRAFICA.md#b9--mensa-aula-di-formazione-e-sala-relax)
+
+- **Risultato visibile.** Tre interni rivisti, dodici arredi con parti Blender e otto meccanismi animati. La mensa accoglie quattro persone al tavolo. L’aula mostra anche la lezione conclusa nella settimana di arrivo. La Sala relax distingue chi legge in poltrona da chi riposa sul divano.
+- **Personale.** Le braccia mantengono le proporzioni B8. In `seatPerformance.ts` le mani seguono tazza, focaccia, libro e matita. Le gambe compensano il movimento del busto per mantenere l’appoggio dei piedi. Nessuna modifica alle regole economiche o ai salvataggi.
+- **Verifiche locali.** Superati 724 test, TypeScript e le build di sviluppo, produzione e Pages. ESLint sui file modificati senza errori, con quattro avvisi preesistenti. Controllati 136 ingombri, 48 posizionamenti, 26 sedute e rientri. Rigenerate 292 anteprime. Verificate le 12 immagini degli arredi installati, cinque nodi, le rispettive schede e otto sblocchi.
+- **Limiti.** Prova Chromium con emulazione mobile. Da misurare la fluidità su telefono fisico, in particolare nelle stanze affollate. In certi angoli i muri delle stanze attigue coprono parte degli arredi. Verificare l’esito della PR e di Pages prima di dichiarare B9 online.
+- **Seguito.** B9 porta a 93 su 99 le attrezzature con componenti Blender. B10 riguarda Caffetteria, Centro benessere e Sala giochi con gli ultimi sei strumenti. B11 comprende 19 decorazioni a parete.
+
 ## 2026-12-30 — B8 · Uffici, sedute e proporzioni del personale
 
 Base [f6db6a9](https://github.com/lallievi-cell/aurelia/commit/f6db6a971e0c1b2b8cebb57986b695094c4cc6ed) su main. La [PR #286](https://github.com/lallievi-cell/aurelia/pull/286) integra B7 dopo i controlli positivi di Starter Art, Visual Evidence ed Engine. [Pubblicazione di B7](https://github.com/lallievi-cell/aurelia/actions/runs/52707317401).

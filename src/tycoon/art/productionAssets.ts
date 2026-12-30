@@ -1,3 +1,5 @@
+import { welfareTable, welfareCounter, welfareArmchair, welfareSofa, welfareCoffee, readingCorner } from "./leisureAssets.ts";
+import { certificateDesk, sharedDesk, lectern, chalkboard, simulator } from "./classroomAssets.ts";
 import { interviewDesk, candidateTerminal, negotiationTable, agreementsTerminal } from "./conversationAssets.ts";
 import { dossierArchive, patentDesk } from "./regulatoryAssets.ts";
 import { transformer, generator, switchboard, batteryReserve, type ReserveDisplay } from "./powerAssets.ts";
@@ -146,6 +148,7 @@ const finishes:Record<Finish,THREE.MeshStandardMaterialParameters>={
  gold:{color:"#DEB656",roughness:.34,metalness:.42},screen:{color:"#68E4D0",roughness:.20,metalness:.08,emissive:"#24B59E",emissiveIntensity:.18},
  lamp:{color:"#8DA49B",roughness:.30,metalness:.10,emissive:"#000000",emissiveIntensity:0},
 };
+type SocialId="caffe"|"bancone-mensa"|"banco-qualifiche"|"postazione-tutor"|"banco-coppie"|"docente"|"lavagna-aula"|"simulatore";
 type OfficeId="colloqui"|"candidature"|"tavolo-negoziale"|"terminale-accordi"|"dossier"|"brevetti-desk";
 type UtilityId="trasformatore"|"generatore"|"quadro-consumi"|"accumulatore"|"pw"|"wfi"|"banco-riparazioni"|"armadio-ricambi"|"carrello-diagnostico";
 type ClinicalId="monitor-1"|"letti"|"pharmacy"|"monitor-2"|"unitdose"|"biostat"|"pv"|"imp"|"tmf";
@@ -374,7 +377,7 @@ class ProductionKit{
   this.lamp=this.mat("lamp");
   this.activityMarks(id,front,.017,0,rearY,rearZ-.017,true);
  }
- dockSignals(id:OfficeId|UtilityId|ClinicalId|DesignId|PackingId|WardId|LogisticsId|"scaffale"|"accettazione"|"pianificatore"|"transpallet"|"carrello-compatto",x:number,y:number,z:number){
+ dockSignals(id:SocialId|OfficeId|UtilityId|ClinicalId|DesignId|PackingId|WardId|LogisticsId|"scaffale"|"accettazione"|"pianificatore"|"transpallet"|"carrello-compatto",x:number,y:number,z:number,rearZ=-z){
   // Paired front/rear plates. Share the same instanced reflectors at each corner.
   const cart=id==="carrello-compatto";
   // Other families carry their own corner trim in the Blender mesh.
@@ -392,9 +395,9 @@ class ProductionKit{
   }
   const front=this.box(.275,.024,.208,x,y,z,"lamp");
   front.rotation.x=Math.PI/2;
-  this.box(.275,.024,.208,x,y,-z,"lamp").rotation.x=Math.PI/2;
+  this.box(.275,.024,.208,x,y,rearZ,"lamp").rotation.x=Math.PI/2;
   this.lamp=this.mat("lamp");
-  this.activityMarks(id,front,.017,0,y,-z-.017,true);
+  this.activityMarks(id,front,.017,0,y,rearZ-.017,true);
  }
  studyTrim(id:string){
   const board=id==="lavagna-idee",library=id==="archivio-ricerca";
@@ -454,7 +457,7 @@ class ProductionKit{
   this.root.userData.assetId=id;
   // Upright signs receive less overhead light than the sloping consoles.
   const room=PRODUCTION_ASSETS[id].room;
-  const upright=room==="regulatory"||room==="hr"||room==="meeting"||room==="power"||room==="water"||room==="workshop"||room==="phase1"||room==="phase23"||room==="proto"||room==="devstudio"||room==="preclinical"||room==="pack"||room==="stability"||room==="gown"||room==="sterile"||room==="warehouse"||room==="shipping"||room==="quarantine"||id==="archivio-ricerca"||id==="riempimento"||id==="hvac"||id==="ipc";
+  const upright=room==="lounge"||room==="classroom"||room==="canteen"||room==="regulatory"||room==="hr"||room==="meeting"||room==="power"||room==="water"||room==="workshop"||room==="phase1"||room==="phase23"||room==="proto"||room==="devstudio"||room==="preclinical"||room==="pack"||room==="stability"||room==="gown"||room==="sterile"||room==="warehouse"||room==="shipping"||room==="quarantine"||id==="archivio-ricerca"||id==="riempimento"||id==="hvac"||id==="ipc";
   const pose=(activity:AssetActivity,t:number)=>{
    if(this.disposed)return;
    this.motion?.(activity,Number.isFinite(t)?t:0);
@@ -827,89 +830,6 @@ function analyticalBench(k:ProductionKit){
  k.box(.35,.222,.019,-.442,.881,-.037,"screen");
  k.studyTrim("banco");
 }
-function welfareArmchair(k:ProductionKit){
- // Curved wing chair with a channelled back, brass piping and tapered stance.
- for(const x of [-.38,.38])for(const z of [-.28,.28]){
-   const leg=k.box(.075,.20,.075,x,.105,z,"wood");
-   leg.rotation.z=Math.sign(x)*.13;
-   k.cyl(.044,.045,x*1.03,.024,z,"gold");
- }
- k.box(.99,.10,.80,0,.175,0,"wood");
- k.box(.78,.12,.67,0,WELFARE_SEAT_TOP-.06,.055,"gold");
- k.box(.88,.81,.14,0,.63,-.344,"velvet").rotation.x=-.11;
- for(let i=-2;i<=2;i++){
-   const x=i*.15;
-   k.box(.146,.64-.024*Math.abs(i),.13,x,.68,-.26,"velvet").rotation.x=-.11;
-   k.dome(.024,.024,x,.68,-.192,"gold");
- }
- for(const side of [-1,1]){
-   k.box(.15,.43,.84,.447*side,.415,0,"velvet");
-   k.box(.16,.065,.75,.447*side,.64,.04,"wood");
-   k.box(.14,.57,.29,.41*side,.73,-.235,"velvet").rotation.z=side*.09;
-   k.box(.016,.32,.018,.446*side,.413,.425,"gold");
- }
-}
-function readingCorner(k:ProductionKit){
- welfareArmchair(k);
- k.cyl(.16,.055,-.72,.03,-.21,"wood");
- k.cyl(.021,1.22,-.72,.65,-.21,"gold");
- k.cyl(.18,.22,-.72,1.24,-.21,"ivory");
- k.cyl(.185,.022,-.72,1.14,-.21,"gold");
- k.box(.37,.59,.56,.72,.30,0,"wood");
- for(let i=0;i<5;i++)k.box(.051,.28+i%3*.04,.07,.58+.068*i,.22,.29,i%2?"teal":"gold");
- k.box(.40,.05,.60,.72,.61,0,"gold");
- for(const side of [-1,1]){
-   const x=.72+.095*side;
-   k.box(.19,.035,.32,x,.666,.085,"teal").rotation.z=.22*side;
-   k.box(.18,.04,.30,x,.702,.085,"ivory").rotation.z=.22*side;
-   for(let j=0;j<4;j++)k.box(.12,.006,.009,x,.724,j*.045,"graphite").rotation.z=.22*side;
- }
- k.box(.03,.012,.20,.72,.716,.17,"velvet");
-}
-function welfareSofa(k:ProductionKit){
- k.box(1.70,.10,.80,0,.14,0,"wood");k.box(1.70,.44,.17,0,.59,-.34,"teal");
- for(const x of [-.77,.77]){k.box(.16,.33,.79,x,.43,0,"teal");for(const z of [-.28,.28])k.box(.09,.17,.09,x,.085,z,"graphite");}
- for(const x of [-.37,.37]){k.box(.67,.12,.60,x,WELFARE_SEAT_TOP-.06,.025,"bag");k.box(.60,.28,.16,x,.58,-.26,"teal");}
-}
-function welfareCoffee(k:ProductionKit){
- k.box(.80,.89,.62,0,.445,0,"graphite");k.box(.74,.26,.055,0,.73,.33,"teal");k.box(.39,.17,.04,0,.74,.37,"screen");
- for(const x of [-.16,0,.16])k.box(.065,.045,.02,x,.60,.37,"ivory");
- k.box(.58,.30,.055,0,.36,.33,"steel");k.box(.51,.035,.28,0,.22,.41,"graphite");k.cyl(.055,.11,0,.31,.43,"ivory");k.status(.28,.78,.37);
-}
-function lectern(k:ProductionKit){
- k.base();
- k.box(1.48,.10,.72,0,.73,-.12,"wood");
- for(const x of [-.61,.61])k.box(.12,.55,.62,x,.41,-.12,"teal");
- k.box(1.25,.36,.04,0,.49,-.41,"ivory");
- k.box(.1,.45,.12,0,.95,-.31,"steel");
- k.box(1.12,.64,.10,0,1.22,-.31,"graphite");
- k.box(1.01,.53,.025,0,1.22,-.25,"screen");
- for(let i=0;i<4;i++)k.box(.09,.08+.08*i,.016,-.38+i*.14,1.05+i*.04,-.23,i===3?"gold":"bag");
- for(let i=0;i<3;i++)k.box(.29-i*.04,.025,.02,.26,1.35-i*.09,-.23,"ivory");
- k.box(.49,.04,.18,0,.80,.07,"graphite");
- for(let i=0;i<3;i++)k.box(.3,.055,.22,-.51,.807+i*.055,.07,i===1?"gold":"bag");
- officeChair(k,0,.36,true);
- k.status(.45,.74,.25);
-}
-function chalkboard(k:ProductionKit){
- for(const x of [-.64,.64]){
-  k.box(.12,.08,1.03,x,.14,0,"steel");
-  for(const z of [-.4,.4])k.cyl(.078,.08,x,.078,z,"graphite").rotation.x=Math.PI/2;
-  k.box(.07,1.6,.07,x,.9,0,"steel");
- }
- k.box(1.73,1.02,.105,0,1.18,0,"wood");
- for(const side of [-1,1]){
-  k.box(1.62,.92,.026,0,1.18,side*.063,"teal");
-  for(let i=0;i<4;i++){
-   k.box(.07,.07,.012,-.64,1.46-.18*i,side*.083,i===1?"gold":"bag");
-   k.box(.49-.06*i,.024,.012,-.29,1.46-.18*i,side*.083,"ivory");
-   k.box(.08,.14+i*.11,.015,.15+i*.14,1.0+i*.055,side*.083,"bag");
-  }
- }
- k.box(1.56,.055,.22,0,.69,.08,"wood");
- k.box(.24,.065,.09,.43,.75,.115,"graphite");
- k.status(-.55,.69,.2);
-}
 function arrivalPlanner(k:ProductionKit){
  k.base();
  k.baked("dispatch",dispatch);
@@ -991,91 +911,6 @@ function shiftBoard(k:ProductionKit){
    }
  }
  k.box(1.63,.045,.27,0,.60,.085,"steel");k.status(.65,.60,.23);
-}
-function certificateDesk(k:ProductionKit){
- k.base();k.box(1.55,.09,.92,0,.79,0,"wood");
- for(const x of [-.55,.55]){
-   k.box(.34,.61,.77,x,.44,0,"teal");
-   for(let i=0;i<3;i++){
-     k.box(.31,.17,.04,x,.257+i*.18,.403,"wood");
-     k.box(.16,.029,.035,x,.26+i*.18,.438,"gold");
-   }
- }
- k.box(1.48,.67,.085,0,1.17,-.41,"teal");
- for(const x of [-.48,0,.48]){
-   k.box(.396,.48,.045,x,1.18,-.34,"gold");
-   k.box(.34,.425,.025,x,1.18,-.294,"ivory");
-   for(let j=0;j<3;j++)k.box(.22-j*.03,.019,.016,x,1.30-j*.056,-.27,"teal");
-   k.cyl(.052,.026,x,1.069,-.261,"gold").rotation.x=Math.PI/2;
- }
- k.box(.5,.022,.34,-.16,.85,.18,"ivory");
- k.cyl(.077,.058,.24,.87,.19,"graphite");k.cyl(.032,.16,.24,.966,.19,"wood");
- k.dome(.064,.046,.24,1.06,.19,"gold");
- k.console(.54,1.0,.03,.35);
-}
-function sharedDesk(k:ProductionKit,tutor:boolean){
- const finish=tutor?"wood":"teal";
- for(const x of [-.7,.7]){
-   k.box(.068,.68,.60,x,.35,-.28,"graphite");
-   k.box(.14,.055,.69,x,.03,-.28,"steel");
- }
- k.box(1.63,.085,.73,0,.70,-.27,finish);
- k.box(1.59,.05,.058,0,.65,.075,"gold");
- for(const x of [-.4,.4]){
-   k.box(.46,.095,.38,x,WELFARE_SEAT_TOP-.0475,.48,tutor&&x>0?"gold":"teal");
-   k.box(.46,.30,.065,x,.50,.65,finish);
-   for(const dx of [-.16,.16])for(const dz of [-.13,.13])k.box(.048,.25,.048,x+dx,.13,.48+dz,"graphite");
-   k.box(.43,.025,.32,x,.76,-.132,"ivory");
-   for(let j=0;j<4;j++)k.box(.18+.023*j,.008,.013,x,.775,-.212+.047*j,"teal");
- }
- if(tutor){
-   k.box(1.44,.69,.08,0,1.15,-.55,"wood");
-   k.box(1.37,.62,.03,0,1.15,-.49,"teal");
-   for(let j=0;j<3;j++){
-     k.box(.48-j*.07,.026,.018,-.27,1.32-j*.12,-.454,"ivory");
-     k.box(.09,.15+j*.1,.024,.15+j*.145,1.03+j*.05,-.454,"gold");
-   }
-   k.box(.38,.09,.16,.45,.805,-.395,"gold");
- }else{
-   for(const x of [-.4,.4]){
-     k.box(.075,.4,.06,x,.95,-.5,"steel");
-     k.box(.65,.39,.09,x,1.17,-.46,"graphite");
-     k.box(.58,.316,.025,x,1.17,-.397,"screen");
-     for(let j=0;j<5;j++)k.box(.073,.055,.016,x-.196+j*.098,1.17+.085*Math.cos(j+3*x),-.37,j%2?"teal":"gold");
-     k.cyl(.065,.067,x+.24,.775,-.24,"gold");
-   }
- }
- k.status(0,.70,.108);
-}
-function simulator(k:ProductionKit){
- k.base();
- k.box(1.48,.58,.84,0,.44,0,"teal");
- k.box(1.58,.12,.96,0,.78,0,"ivory");
- k.box(1.38,.73,.18,0,1.17,-.28,"graphite");
- for(const x of [-.33,.33]){
-  k.box(.58,.47,.045,x,1.22,-.18,"screen");
-  for(let i=0;i<5;i++)k.box(.073,.045,.02,x-.2+i*.1,1.21+.1*Math.sin(i+x*5),-.145,"gold");
-  k.cyl(.095,.065,x,.87,.27,"graphite");
-  k.cyl(.025,.18,x,.98,.27,"steel");
-  k.cyl(.065,.08,x,1.08,.27,"gold");
-  for(let i=0;i<3;i++)k.box(.06,.03,.075,x-.09+.09*i,.86,.06,"teal");
-  k.box(.42,.36,.035,x,.45,.43,"graphite");
-  for(let i=0;i<3;i++)k.box(.32,.021,.025,x,.36+i*.08,.46,"steel");
- }
- k.status(0,.78,.49);
-}
-function welfareTable(k:ProductionKit){
- k.box(1.40,.08,.66,0,.78,0,"wood");for(const x of [-.54,.54])for(const z of [-.23,.23])k.box(.075,.73,.075,x,.365,z,"graphite");
- for(const x of [-.36,.36])for(const z of [-.64,.64]){
-  k.box(.43,.09,.38,x,WELFARE_SEAT_TOP-.045,z,"teal");k.box(.43,.33,.065,x,.48,z+Math.sign(z)*.18,"teal");
-  for(const dx of [-.14,.14])for(const dz of [-.12,.12])k.box(.05,WELFARE_SEAT_TOP-.09,.05,x+dx,(WELFARE_SEAT_TOP-.09)/2,z+dz,"graphite");
-  k.box(.24,.025,.18,x,.835,Math.sign(z)*.18,"ivory");k.cyl(.04,.10,x+.12,.90,Math.sign(z)*.11,"bag");
- }
-}
-function welfareCounter(k:ProductionKit){
- k.box(1.65,.78,.67,0,.39,0,"teal");k.box(1.71,.075,.73,0,.82,0,"ivory");
- for(const x of [-.5,0,.5]){k.box(.45,.44,.035,x,.43,.35,"wood");k.box(.16,.026,.025,x,.60,.38,"steel");k.box(.37,.07,.39,x,.91,0,"steel");k.box(.28,.04,.30,x,.96,0,"gold");}
- k.box(1.58,.26,.045,0,1.08,-.30,"glass");k.status(.67,.94,.33);
 }
 function rapidAnalyzer(k:ProductionKit){
  k.base(1.62,1.12);
