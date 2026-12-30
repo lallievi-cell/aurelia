@@ -141,7 +141,7 @@ async function firstOrder() {
   await snap("menu");
   await tap("menu-new-game");
   await snap("setup");
-  await press(button("Apri il lotto"), "Apri il lotto");
+  await press(button("Inizia da L’officina"), "Inizia da L’officina");
   await id("campus-next-action").waitFor();
   await id("campus-scene").locator("canvas").waitFor();
   await snap("map");

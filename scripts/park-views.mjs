@@ -19,7 +19,7 @@ try {
   });
   await p.goto(process.env.AURELIA_TEST_URL||"http://127.0.0.1:4689/aurelia/",{waitUntil:"domcontentloaded"});
   await p.getByTestId("menu-new-game").click();
-  await p.getByRole("button",{name:"Apri il lotto",exact:true}).click();
+  await p.getByRole("button",{name:"Inizia da L’officina",exact:true}).click();
   const c=p.getByTestId("campus-scene").locator("canvas");
   await c.waitFor();
   await p.waitForFunction(()=>window.parkCamera?.renderedFrames>=3);

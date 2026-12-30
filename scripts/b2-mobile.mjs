@@ -36,6 +36,7 @@ async function check(width, height) {
     await page.route(/^https:\/\/fonts\.(?:googleapis|gstatic)\.com\//, route => route.fulfill({contentType:"text/css",body:""}));
     await page.goto(url, {waitUntil:"domcontentloaded"});
     await press(id("menu-new-game"));
+    await press(id("foundation-customize"));
     await id("foundation-campaign").waitFor();
     await page.evaluate(() => document.fonts.ready);
     await page.waitForFunction(() => [...document.querySelectorAll(".aurelia-foundation-route img")].every(i => i.naturalWidth));
@@ -53,7 +54,7 @@ async function check(width, height) {
       assert.ok(art.y-card.y <= 3, "no empty band above route art");
     }
 
-    await press(button("Apri il lotto"));
+    await press(button("Apri il campus"));
     await id("campus-scene").locator("canvas").waitFor();
     await press(button("Guida e risorse"));
     const resources = id("guide-resources");

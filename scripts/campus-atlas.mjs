@@ -149,7 +149,7 @@ try {
     await checkHelp("comfort", "Comfort della stanza");
   } else if (process.argv[4] !== "menu") {
     await tap("menu-new-game");
-    await button("Apri il lotto");
+    await button("Inizia da L’officina");
     await id("campus-scene").waitFor();
     await button("Guida e risorse");
     await tap("open-campus-glossary");

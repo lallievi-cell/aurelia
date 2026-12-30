@@ -47,7 +47,7 @@ async function check(width,height){
   await page.route("https://fonts.**/*",route=>route.abort());
   await page.goto(process.env.AURELIA_TEST_URL||"http://127.0.0.1:8080/aurelia/",{waitUntil:"domcontentloaded"});
   await press(item("menu-new-game"));
-  await press(button("Apri il lotto"));
+  await press(button("Inizia da L’officina"));
   const canvas=item("campus-scene").locator("canvas");
   await page.waitForFunction(()=>document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.guideSite);
   const saved=()=>page.evaluate(()=>{const g=JSON.parse(localStorage.getItem("aurelia-cdmo-v1"));return [g.week,g.cash,g.rooms.length]});

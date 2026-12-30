@@ -55,6 +55,12 @@ try{
    const foundation=page.getByTestId("foundation-campaign");
    await foundation.waitFor({state:"visible"});
    await page.waitForFunction(()=>[...document.querySelectorAll('[data-testid="foundation-campaign"] img')].every(img=>img.complete&&img.naturalWidth>0));
+   const quick=foundation.getByTestId("foundation-quick");
+   const quickRect=await quick.boundingBox();
+   assert.ok(quickRect.height>=44&&quickRect.y>=0&&quickRect.y+quickRect.height<=profile.viewport.height+1,"quick action clipped: "+JSON.stringify(quickRect));
+   await page.screenshot({path:dir+"/"+p.name+"-quick.png",animations:"disabled",timeout:60000});
+   await foundation.getByTestId("foundation-customize").click();
+   await page.waitForFunction(()=>[...document.querySelectorAll(".aurelia-foundation-route img")].every(i=>i.complete&&i.naturalWidth>0));
    const synth=foundation.getByTestId("foundation-focus-sintesi"),bio=foundation.getByTestId("foundation-focus-biologici");
    assert.equal(await synth.getAttribute("aria-pressed"),"true");
    await bio.click();
@@ -67,7 +73,7 @@ try{
      await btn.click();
      assert.equal(await btn.getAttribute("aria-pressed"),"true");
    }
-   const launch=foundation.getByRole("button",{name:"Apri il lotto",exact:true});
+   const launch=foundation.getByRole("button",{name:"Apri il campus",exact:true});
    const founding=await foundation.evaluate(el=>({width:el.clientWidth,scrollWidth:el.scrollWidth,height:el.clientHeight,scrollHeight:el.scrollHeight}));
    const launchRect=await launch.boundingBox();
    p.foundation={...founding,launch:launchRect};

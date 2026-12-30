@@ -2,17 +2,18 @@
 
 ## Priorità attiva · UX8 prima di M5b.2 · 30 dicembre 2026
 
-**Recupero [R1/U01](implementation/UX8-R1.md) implementato.** Verificare l'integrazione e la pubblicazione, poi avviare UX8.1. La prova di ingresso deve coprire un profilo vuoto e il rientro nello slot alla settimana 118. Salvaguardare la partita anche se il browser non riesce a scrivere.
+**[UX8.1 · Avvio e ritorno](implementation/UX8.1.md) implementato.** Il percorso consigliato apre L’officina in due tocchi e Personalizza conserva tutte le scelte. Prima di procedere controllare la pubblicazione, il recupero a settimana 118 e i casi con quattro slot pieni o scritture fallite. Il prossimo intervento di gioco è **UX8.2**, dalla proposta sul terreno alla scelta dopo il primo incasso.
 
 | Stato | Percorso |
 |---|---|
-| Pubblicato | [M5b.1](implementation/M5b.1.md), [stemma](implementation/Logo.md), G2.0 e [M6.0](implementation/M6.0.md) integrati fino a [0d37f7d](https://github.com/lallievi-cell/aurelia/commit/0d37f7db3f5e6ba570038a2783d352cedbd1bb35). [Pages riuscito](https://github.com/lallievi-cell/aurelia/actions/runs/52786199746). Tre campus sulla mappa di fondazione, nove stelle, quattro slot e Sandbox. Partita classica resta predefinita. |
+| Pubblicato | [M5b.1](implementation/M5b.1.md), [stemma](implementation/Logo.md), G2.0 e [M6.0](implementation/M6.0.md) integrati fino a [0d37f7d](https://github.com/lallievi-cell/aurelia/commit/0d37f7db3f5e6ba570038a2783d352cedbd1bb35). [Pages riuscito](https://github.com/lallievi-cell/aurelia/actions/runs/52786199746). Tre campus sulla mappa di fondazione, nove stelle, quattro slot e Sandbox. Nella versione M6.0 la prima scelta era Partita classica. |
 | Audit UX8.0 eseguito | [Risultati, immagini e 50 schede](implementation/UX8.0.md) · [62 misure](implementation/ux8/misure.csv). Il rapporto conserva la versione iniziale, prima di R1. |
-| Prossimi interventi | UX8.1 avvio e ritorno → UX8.2 primi dieci minuti → UX8.3 azioni ricorrenti → UX8.4 testi ed effetti affidabili → UX8.5 progressione → UX8.6 personalità → UX8.7 collaudo. [Consegne, criteri di uscita e prove con persone](ROADMAP_INTERFACCIA.md). |
+| [R1/U01](implementation/UX8-R1.md) integrato | [#309](https://github.com/lallievi-cell/aurelia/pull/309) con [G2.2](implementation/G2.2.md) in [50e9a1b](https://github.com/lallievi-cell/aurelia/commit/50e9a1b0dfe2ef78c81d2cb36588eddab9429dcc). [Pubblicazione cumulativa](https://github.com/lallievi-cell/aurelia/actions/runs/52799110752). |
+| Prossimi interventi | UX8.2 primi dieci minuti → UX8.3 azioni ricorrenti → UX8.4 testi ed effetti affidabili → UX8.5 progressione → UX8.6 personalità → UX8.7 collaudo. [Consegne, criteri di uscita e prove con persone](ROADMAP_INTERFACCIA.md). |
 | Dopo UX8 | M5b.2 Automazione e Linee flessibili → M5b.3–4 → M5c → M6a/M6b. Le 24 tecnologie e le 7 stanze ancora previste portano da 51 a 75 e da 31 a 38. [Dipendenze v3.1](PIANO_INTEGRAZIONE_V31.md). |
 | Fino al rilascio | Completare mappe, identità e progressione dei primi tre campus, poi i campus 4–6. M7 e G2 proseguono in parallelo su file distinti. M8 espande la campagna per singolo campus. M9 verifica bilanciamento, prestazioni e migrazione. [Audit gameplay](AUDIT_GAMEPLAY.md). |
 
-**Passaggio Multi-AI.** La [PR #307](https://github.com/lallievi-cell/aurelia/pull/307) della grafica tiene il registro esclusivo. Fino alla sua integrazione usare il [passaggio gameplay](PIANO_INTEGRAZIONE_V31.md) e controllare main e PR prima di scrivere. Le sequenze seguenti conservano lo storico e i criteri delle fasi.
+**Passaggio Multi-AI.** Sul ramo `feat/ux81-start-resume` tenere il menù, i salvataggi e `AureliaGame.tsx` separati dal lavoro su stanze e anteprime del ramo grafico `art/g2-3-architettura`. Verificare [consegna e responsabilità](PIANO_INTEGRAZIONE_V31.md) prima di intervenire sui file condivisi. Le sequenze seguenti conservano lo storico e i criteri delle fasi.
 
 ## Priorità storiche del 25 dicembre 2026 (v3.1)
 

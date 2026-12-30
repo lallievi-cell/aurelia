@@ -30,6 +30,7 @@ try{
    await shot("saves");await page.keyboard.press("Escape");
   }
   await tap("menu-new-game");
+  await tap("foundation-customize");
   await tap("foundation-focus-biologici");
   await tap("foundation-difficulty-sfida");
   await item("foundation-company-input").fill("Nova Laboratori Milano");
@@ -40,10 +41,11 @@ try{
  }
  await page.setViewportSize({width:390,height:844});
  await tap("menu-new-game");
+ await tap("foundation-customize");
  await item("foundation-company-input").fill("Nova Laboratori Milano");
  await tap("foundation-focus-biologici");
  await tap("foundation-difficulty-sfida");
- await page.getByRole("button",{name:"Apri il lotto",exact:true}).tap();
+ await page.getByRole("button",{name:"Apri il campus",exact:true}).tap();
  const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")));
  await item("campus-scene").waitFor();
  const state=await read();

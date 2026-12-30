@@ -1,4 +1,4 @@
-import {useLayoutEffect,useMemo,useRef,useState} from "react";
+import {type ReactNode,useLayoutEffect,useMemo,useRef,useState} from "react";
 import {ArrowLeft,ChevronLeft,ChevronRight,Coins,LockKeyhole,Pause,TriangleAlert,Trophy} from "lucide-react";
 import {currentDecisionChoices,decisionAffordable,type Game,type PendingDecisionState} from "@/tycoon/model";
 import {decisionPreview} from "@/tycoon/engine/decisionPreview";
@@ -71,7 +71,8 @@ function Settlement({plan,game}:{plan:Forecast;game:Game}){
  </div>;
 }
 
-export function DecisionModal({game,decision,onSelect,onDefer,deliveryWaiting}:{
+export function DecisionModal({game,decision,onSelect,onDefer,deliveryWaiting,recovery}:{
+ recovery?:ReactNode;
  deliveryWaiting?:boolean;
  game:Game;decision:PendingDecisionState;onSelect:(id:string)=>void;onDefer:()=>void;
 }){
@@ -126,6 +127,7 @@ export function DecisionModal({game,decision,onSelect,onDefer,deliveryWaiting}:{
    <header><CampusBadge name={badge}/><div><small>{category} · S{game.week} <Pause size={12} fill="currentColor"/> In pausa</small>
     <h2 id="decision-title" tabIndex={-1}>{decision.title}</h2></div></header>
    <div className="alert-content">
+     {recovery}
      {deliveryWaiting&&<div className="alert-next"><Trophy size={17}/> A seguire · Prima consegna</div>}
      {selection!==null&&choice&&plan?<div className="decision-review" data-selected={choice.id} aria-live="polite">
        <div className="decision-turn">

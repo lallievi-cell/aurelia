@@ -76,7 +76,7 @@ async function check(width,height){
   try{
     await page.goto(process.env.AURELIA_TEST_URL||"http://127.0.0.1:8080/",{waitUntil:"domcontentloaded"});
     await tap("menu-new-game");
-    await button("Apri il lotto");
+    await button("Inizia da L’officina");
     await canvas.waitFor();
     await catalog();
     const start=await read();
