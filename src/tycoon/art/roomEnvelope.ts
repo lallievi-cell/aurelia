@@ -10,6 +10,7 @@ import { plantWindow } from "./plantWindow.generated.ts";
 import { pilotWindow } from "./pilotWindow.generated.ts";
 import { emblem } from "./direzione.generated.ts";
 import { qcGlass } from "./qc.generated.ts";
+import { boltTile, dropTile, wrenchTile } from "./utilitySigns.generated.ts";
 import { pulseWindow, chartWindow } from "./clinicalWindows.generated.ts";
 import { draftPane, shopPane, safetyPane, designShield } from "./designWindows.generated.ts";
 import { cartonSign, timerSign, timeWindow } from "./finishingSigns.generated.ts";
@@ -35,6 +36,11 @@ const tunic=splitInsert(tunicPlaque),suiteGlass=splitInsert(wardGlass),spark=spl
 const fanCassette=splitInsert(coldVent);
 const carton=splitInsert(cartonSign),timer=splitInsert(timerSign),timePane=splitInsert(timeWindow);
 const shieldBadge=splitInsert(designShield);
+const utilityWalls={
+  power:{mark:splitInsert(boltTile),guard:wallFinish("#20314E"),panel:wallFinish("#FFEFCA"),kick:wallFinish("#C57922")},
+  water:{mark:splitInsert(dropTile),guard:wallFinish("#116378"),panel:wallFinish("#E2FFFA"),kick:wallFinish("#24BAB5")},
+  workshop:{mark:splitInsert(wrenchTile),guard:wallFinish("#173C44"),panel:wallFinish("#FBE9D3"),kick:wallFinish("#CB5123")},
+};
 const designWalls={
   phase1:{glass:splitInsert(pulseWindow),guard:wallFinish("#10586B"),panel:wallFinish("#FFFAE5"),kick:wallFinish("#169289")},
   phase23:{glass:splitInsert(chartWindow),guard:wallFinish("#33356A"),panel:wallFinish("#F5EFFF"),kick:wallFinish("#6459AB")},
@@ -84,7 +90,8 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
   const dock=o.roomType==="quarantine"||o.roomType==="shipping"?logisticsFinishes[o.roomType]:undefined;
   const finishing=o.roomType==="pack"||o.roomType==="stability"?finishingWalls[o.roomType]:undefined;
   const design=o.roomType==="proto"||o.roomType==="devstudio"||o.roomType==="preclinical"||o.roomType==="phase1"||o.roomType==="phase23"?designWalls[o.roomType]:undefined;
-  const signature=design??finishing??ward??dock;
+  const utility=o.roomType==="power"||o.roomType==="water"||o.roomType==="workshop"?utilityWalls[o.roomType]:undefined;
+  const signature=utility??design??finishing??ward??dock;
   const office=o.roomType==="hq",qc=o.roomType==="qc";
   const walnut=wallFinish("#81442D"),aqua=wallFinish("#8EDAD2"),reflection=wallFinish("#C4E9DE");
   const petrol=signature?.guard??(cold?ice.guard:wallFinish(depot?"#203953":lab?"#114E48":plant?"#1D3653":office?"#183E40":qc?"#1D385E":"#164851")),brass=wallFinish("#FFC161"),light=wallFinish("#E2FFF8");
@@ -124,7 +131,32 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
         const window=o.windows&&(profile?.windows??true)&&bw>=1.15&&H>=1.45;
         // One shield per uninterrupted north wall, well clear of doorway and clock.
         const shield=office&&side==="N"&&j===0&&offset===undefined&&bays>=2&&bw>=1.55&&H>=1.52;
-        if(design&&bw>=1.15){
+        if(utility&&bw>=1.15){
+          // Run conduits below the central 82 cm reserved for player wall art.
+          const wet=o.roomType==="water",shop=o.roomType==="workshop";
+          details.push({center:bx,inside,x:0,y:.492,w:bw-.19,h:.158,d:.023,color:petrol.color});
+          box(high,bw-.22,.031,.024,bx,.521,inside*.118,wet?reflection:brass,0);
+          if(wet)box(high,bw-.22,.03,.024,bx,.465,inside*.118,base,0);
+          for(const s of [-1,1]){
+            const x=bx+s*(bw/2-.233);
+            box(high,.096,.167,.046,x,.489,inside*.121,base,0);
+            if(shop)for(const y of [.48,.54])box(high,.037,.023,.013,x,y,inside*.15,light,0);
+          }
+          // Keep the enamel relief out of the doorway, lintel and sign band.
+          if(offset===undefined&&bw>=2.19&&H>=1.45&&bays>1){
+            if(j===0){
+              insert(high,panel.roughness,utility.mark,bx+bw/2-.394,.924,1,inside*T/2,inside);
+            }else{
+              const x=bx-bw/2+.319;
+              if(shop){
+                for(const y of [.76,.88,1])box(high,.244,.056,.03,x,y,inside*.097,petrol,0);
+              }else{
+                for(const s of [-1,1])box(high,.067,.71,.043,x+s*.062,.885,inside*.102,s<0?base:petrol,0);
+                for(const y of [.715,1.08])box(high,.232,.057,.028,x,y,inside*.133,wet?reflection:brass,0);
+              }
+            }
+          }
+        }else if(design&&bw>=1.15){
           // A low shelf leaves both window piers and the notice-board band clear.
           box(high,bw-.19,.147,.024,bx,.487,inside*.093,petrol,0);
           box(high,bw-.22,.028,.022,bx,.535,inside*.117,o.roomType==="proto"||o.roomType==="phase1"?brass:reflection,0);

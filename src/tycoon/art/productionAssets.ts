@@ -1,3 +1,6 @@
+import { transformer, generator, switchboard, batteryReserve, type ReserveDisplay } from "./powerAssets.ts";
+import { waterLoop } from "./waterAssets.ts";
+import { repairBench, spares, diagnosticCart } from "./workshopAssets.ts";
 import { patientMonitor, patientBed, wardPharmacy } from "./phase1Assets.ts";
 import { centralMonitor, biostatOffice, vigilanceStation } from "./clinicalHubAssets.ts";
 import { unitDose, impStore, tmfArchive } from "./clinicalStorageAssets.ts";
@@ -141,6 +144,7 @@ const finishes:Record<Finish,THREE.MeshStandardMaterialParameters>={
  gold:{color:"#DEB656",roughness:.34,metalness:.42},screen:{color:"#68E4D0",roughness:.20,metalness:.08,emissive:"#24B59E",emissiveIntensity:.18},
  lamp:{color:"#8DA49B",roughness:.30,metalness:.10,emissive:"#000000",emissiveIntensity:0},
 };
+type UtilityId="trasformatore"|"generatore"|"quadro-consumi"|"accumulatore"|"pw"|"wfi"|"banco-riparazioni"|"armadio-ricambi"|"carrello-diagnostico";
 type ClinicalId="monitor-1"|"letti"|"pharmacy"|"monitor-2"|"unitdose"|"biostat"|"pv"|"imp"|"tmf";
 type DesignId="banco-prototipi"|"comparatore"|"banco-prove"|"simulatore-mercato"|"armadio-campioni"|"saggi"|"toss"|"freezer-campioni";
 type PackingId="blister"|"astuccio"|"serial"|"climatica"|"archivio-stab";
@@ -367,7 +371,7 @@ class ProductionKit{
   this.lamp=this.mat("lamp");
   this.activityMarks(id,front,.017,0,rearY,rearZ-.017,true);
  }
- dockSignals(id:ClinicalId|DesignId|PackingId|WardId|LogisticsId|"scaffale"|"accettazione"|"pianificatore"|"transpallet"|"carrello-compatto",x:number,y:number,z:number){
+ dockSignals(id:UtilityId|ClinicalId|DesignId|PackingId|WardId|LogisticsId|"scaffale"|"accettazione"|"pianificatore"|"transpallet"|"carrello-compatto",x:number,y:number,z:number){
   // Paired front/rear plates. Share the same instanced reflectors at each corner.
   const cart=id==="carrello-compatto";
   // Other families carry their own corner trim in the Blender mesh.
@@ -447,7 +451,7 @@ class ProductionKit{
   this.root.userData.assetId=id;
   // Upright signs receive less overhead light than the sloping consoles.
   const room=PRODUCTION_ASSETS[id].room;
-  const upright=room==="phase1"||room==="phase23"||room==="proto"||room==="devstudio"||room==="preclinical"||room==="pack"||room==="stability"||room==="gown"||room==="sterile"||room==="warehouse"||room==="shipping"||room==="quarantine"||id==="archivio-ricerca"||id==="riempimento"||id==="hvac"||id==="ipc";
+  const upright=room==="power"||room==="water"||room==="workshop"||room==="phase1"||room==="phase23"||room==="proto"||room==="devstudio"||room==="preclinical"||room==="pack"||room==="stability"||room==="gown"||room==="sterile"||room==="warehouse"||room==="shipping"||room==="quarantine"||id==="archivio-ricerca"||id==="riempimento"||id==="hvac"||id==="ipc";
   const pose=(activity:AssetActivity,t:number)=>{
    if(this.disposed)return;
    this.motion?.(activity,Number.isFinite(t)?t:0);
@@ -764,109 +768,6 @@ function freezer(k:ProductionKit,level:number,cold?:ColdStorageStatus){
   k.box(.057,.357,.042,.130*side,.757,.549,"gold");
   k.inset(.187,.039,.020,x,top+.137,-.500,"lamp");
  }
-}
-function switchboard(k:ProductionKit){
- k.base();k.box(1.54,1.56,.68,0,.92,-.10,"teal");
- k.box(1.45,1.41,.055,0,.94,.26,"ivory");
- for(let i=0;i<3;i++){
-   const x=(i-1)*.46;
-   k.box(.39,.30,.05,x,1.37,.3,"graphite");
-   for(let j=0;j<4;j++){
-     const h=.05+.043*((i+j)%4);
-     k.box(.048,h,.025,x-.12+j*.08,1.26+h/2,.34,j===3?"gold":"teal");
-   }
-   for(let j=0;j<=i;j++)k.box(.04,.08,.04,x+(j-i/2)*.07,1.12,.315,"graphite");
-   for(const y of [.48,.87]){
-     k.box(.32,.28,.05,x,y,.32,"graphite");
-     k.box(.18,.13,.09,x,y+.04,.39,"gold").rotation.x=-.35;
-     k.status(x,y-.08,.37);
-   }
- }
- k.pipe([[-.67,1.68,-.1],[-.67,1.82,-.1],[.67,1.82,-.1],[.67,1.68,-.1]],.04,"steel");
-}
-function repairBench(k:ProductionKit){
- k.base();k.box(1.6,.105,.94,0,.79,0,"wood");
- k.box(1.55,.91,.095,0,1.2,-.4,"teal");
- for(const x of [-.54,.54]){
-   k.box(.42,.59,.78,x,.44,0,"graphite");
-   for(let j=0;j<3;j++){
-     k.box(.39,.165,.04,x,.255+j*.18,.41,"teal");
-     k.box(.23,.034,.045,x,.295+j*.18,.44,"steel");
-   }
- }
- for(let i=0;i<6;i++){
-   const x=.04+i*.115;
-   k.box(.038,.32,.045,x,1.26,-.32,"steel");
-   k.box(.06,.17,.06,x,1.15,-.31,i%2?"gold":"graphite");
-   k.cyl(.044,.045,x,1.45,-.32,"steel").rotation.x=Math.PI/2;
- }
- k.box(.3,.18,.27,.39,.94,.17,"graphite");
- for(const x of [.28,.50])k.box(.07,.12,.27,x,1.065,.17,"steel");
- k.console(-.42,1.025,.07,.45);
-}
-function spares(k:ProductionKit){
- k.base();k.box(1.55,1.58,.81,0,.93,-.09,"graphite");
- for(let row=0;row<4;row++)for(let col=0;col<4;col++){
-   const x=-.545+.365*col,y=.35+.369*row;
-   k.box(.34,.32,.16,x,y,.36,row===2?"gold":"teal");
-   k.box(.21,.08,.024,x,y+.06,.454,"ivory");
-   k.box(.17,.032,.072,x,y-.045,.47,"steel");
- }
- k.status(0,1.69,.325);
-}
-function diagnosticCart(k:ProductionKit){
- for(const x of [-.6,.6])for(const z of [-.42,.42]){
-   k.cyl(.107,.084,x,.11,z,"graphite").rotation.x=Math.PI/2;
-   k.cyl(.033,.86,x,.61,z,"steel");
- }
- for(const y of [.26,.98])k.box(1.51,.09,1.01,0,y,0,"teal");
- for(let i=0;i<3;i++){
-   k.box(.92,.165,.75,0,.43+i*.2,0,"gold");
-   k.box(.46,.036,.08,0,.45+i*.2,.39,"graphite");
- }
- k.pipe([[.67,.9,.4],[.67,1.17,.4],[.67,1.17,-.4],[.67,.9,-.4]],.032,"steel");
- k.console(-.28,1.19,.06,.65);
- k.box(.34,.21,.37,.31,1.13,0,"graphite");
- for(let j=0;j<3;j++)k.cyl(.034,.12,.22+j*.09,1.26,0,"gold");
-}
-function transformer(k:ProductionKit,level:number){
- k.base();const h=.90+.18*(level-1);
- k.box(.83,h,.72,-.21,.15+h/2,-.04,"teal");
- for(let i=0;i<8;i++)for(const x of [-.64,.22])k.box(.11,h*.78,.041,x,.15+h/2,-.34+i*.09,"steel");
- k.box(.94,.07,.82,-.21,.17+h,-.04,"graphite");
- for(const x of [-.48,-.21,.06]){
-  k.cyl(.058,.30,x,.35+h,-.03,"ivory");
-  for(const y of [.23,.31,.39,.47])k.cyl(.095,.035,x,h+y,-.03,"steel");
-  k.cyl(.045,.07,x,h+.53,-.03,"gold");
- }
- k.box(.38,.81,.56,.52,.56,.04,"ivory");
- k.console(.52,1.10+.07*(level-1),.05,.32);
-}
-function generator(k:ProductionKit,level:number){
- k.base();const h=.96+.13*(level-1);
- k.box(1.49,h,.88,0,.14+h/2,0,"teal");
- k.box(.96,h-.15,.05,-.18,.14+h/2,.46,"ivory");
- for(let i=0;i<7;i++)k.box(.54,.035,.025,-.18,.28+i*.085,.49,"graphite");
- k.box(.33,h-.15,.05,.51,.14+h/2,.46,"graphite");
- k.box(.23,.12,.026,.51,.14+h*.72,.50,"screen");k.status(.51,.14+h*.52,.50);
- k.pipe([[-.50,.14+h,-.12],[-.50,.28+h,-.12],[-.27,.28+h,-.12],[-.27,.38+h,-.12]],.055,"steel");
- k.box(.33,.085,.20,.25,.19+h,-.12,"gold");
- for(const x of [-.57,.57])k.box(.17,.075,.08,x,.13,.46,"steel");
- k.drive(.35,.28+h,-.19);
-}
-function waterLoop(k:ProductionKit,hot:boolean){
- k.base();
- for(const x of [-.69,.69])for(const z of [-.39,.39])k.box(.052,1.33,.052,x,.80,z,"steel");
- for(const z of [-.39,.39])k.box(1.43,.052,.052,0,1.45,z,"steel");
- k.cyl(.24,.83,-.39,.74,-.05,"steel");k.dome(.24,.10,-.39,1.16,-.05,"steel");k.dome(.24,.08,-.39,.32,-.05,"steel");
- for(const x of [-.49,-.29])k.cyl(.04,.18,x,.23,-.05,"steel");
- for(const x of [.06,.26]){k.cyl(.083,.78,x,.79,-.08,"ivory");for(const y of [.40,1.17])k.cyl(.10,.06,x,y,-.08,"teal");}
- k.pipe([[-.39,1.25,-.05],[-.39,1.36,-.05],[.26,1.36,-.05],[.26,1.17,-.05]],.023,"steel");
- k.pipe([[-.39,.32,-.05],[-.39,.26,.23],[.26,.26,.23],[.26,.40,-.08]],.023,"steel");
- k.box(.29,.22,.30,.17,.37,.31,"teal");k.cyl(.09,.12,.17,.38,.48,"steel").rotation.x=Math.PI/2;
- k.box(.28,.65,.39,.57,.60,-.07,"ivory");k.console(.57,1.09,-.05,.29);
- if(hot){for(const x of [-.47,-.31])k.box(.055,.48,.06,x,.76,.21,"gold");k.pipe([[.26,1.36,-.05],[.53,1.36,-.05],[.53,1.26,.31],[.05,1.26,.31]],.026,"gold");}
- else{k.box(.28,.12,.055,-.39,.74,.205,"teal");}
 }
 function synthesizer(k:ProductionKit){
  k.baked("study-base",studyBase);
@@ -1429,30 +1330,7 @@ function agreementsTerminal(k:ProductionKit){
  for(const x of [-.56,.56])k.box(.08,.56,.36,x,.75,-.06,"steel");
  k.status(-.48,1.68,.16);
 }
-function batteryReserve(k:ProductionKit){
- k.base(1.64,1.24);
- // Heavy industrial plinth & bolted frame.
- k.box(1.48,.16,1.02,0,.20,0,"graphite");
- k.box(1.36,1.26,.82,0,.90,-.04,"steel");
- // Side cooling fin stacks.
- for(const sx of [-.72,.72]){
-  for(let i=0;i<4;i++)k.box(.07,1.06,.12,sx,.90,-.32+i*.20,"graphite");
- }
- // Dual copper/brass vertical busbars flanking the charge bay.
- for(const bx of [-.52,.52])k.box(.08,1.10,.08,bx,.92,.40,"gold");
- // 6 segmented glowing emerald/teal charge cells behind protective window.
- k.box(.90,1.00,.06,0,.92,.38,"graphite");
- for(let i=0;i<6;i++){
-  const y=.54+i*.155;
-  k.box(.74,.105,.045,0,y,.415,i<4?"bag":"teal");
- }
- // Top crown conduit manifold & safety beacon.
- k.box(1.42,.12,.90,0,1.58,-.04,"graphite");
- k.box(.48,.09,.36,-.34,1.68,-.04,"gold");
- k.cyl(.08,.12,.36,1.70,-.04,"steel");
- k.status(.56,1.68,.38);
-}
-export function createProductionAsset(id:ProductionAssetId,level=1,matKey?:MatKey,fill?:number,cold?:ColdStorageStatus):StarterAsset{
+export function createProductionAsset(id:ProductionAssetId,level=1,matKey?:MatKey,fill?:number,cold?:ColdStorageStatus,reserve?:ReserveDisplay):StarterAsset{
  const k=new ProductionKit(),n=Number.isFinite(level)?Math.max(1,Math.min(PRODUCTION_ASSETS[id].maxLevel,Math.floor(level))):1;
  switch(id){
  case "monitor-1":patientMonitor(k,n);break;
@@ -1468,7 +1346,7 @@ export function createProductionAsset(id:ProductionAssetId,level=1,matKey?:MatKe
  case "armadio-ricambi":spares(k);break;
  case "carrello-diagnostico":diagnosticCart(k);break;
  case "quadro-consumi":switchboard(k);break;
- case "accumulatore":batteryReserve(k);break;
+ case "accumulatore":batteryReserve(k,reserve);break;
  case "banco-prototipi":prototypeBench(k);break;
  case "comparatore":projectComparator(k);break;
  case "banco-prove":trialDesk(k);break;

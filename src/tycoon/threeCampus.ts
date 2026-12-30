@@ -60,6 +60,7 @@ import { entranceAudit, ROOM_TILE_SIZE, EQUIPMENT_WORLD_SCALE } from "@/tycoon/e
 import { staffPresentation, type StaffPresentation } from "@/tycoon/engine/staffPresentation";
 import { planStaffStance,isStaffStanceClear,type BoundsXZ,type PointXZ } from "@/tycoon/art/staffStance";
 import { syncStaffPlayback, advanceStaffPlayback, displayedStaffPose, activeRestStop, type StaffPlayback } from "@/tycoon/engine/staffPlayback";
+import type { ReserveDisplay } from "./art/powerAssets";
 import { roomActivity, corridorRoute } from "@/tycoon/engine/activity";
 import {
   grassTexture,
@@ -2090,7 +2091,7 @@ export class ThreeCampus {
     const loads=rackStock(game,activeRacks(game));
     const power = powerReport(game);
     for (const room of game.rooms) {
-      this.buildSingleRoom(game, room, power.off, loads);
+      this.buildSingleRoom(game, room, power, loads);
     }
 
   }
@@ -2213,8 +2214,8 @@ export class ThreeCampus {
     if(!stance?.station||stance.roomId!==row.roomId||row.stationIndex===null)return null;
     const room=this.currentGame?.rooms.find(r=>r.id===row.roomId);
     if(!room)return null;
-    // A project uses a research station without creating a production job.
-    if(!row.jobId&&room.type!=="proto"&&room.type!=="devstudio"&&room.type!=="preclinical"&&room.type!=="phase1"&&room.type!=="phase23")return null;
+    // Studies and service calls use stations without a production job.
+    if(!row.jobId&&room.type!=="workshop"&&room.type!=="proto"&&room.type!=="devstudio"&&room.type!=="preclinical"&&room.type!=="phase1"&&room.type!=="phase23")return null;
     return staffWorkMotion(pose,room.slots[row.stationIndex]?.item?.defId);
   }
   private seatAtLesson(agent:StaffAgent,row:StaffPresentation,time:number,reduced:boolean){
@@ -2313,9 +2314,10 @@ export class ThreeCampus {
     this.frameDirty=true;
   }
 
-  private buildSingleRoom(game: Game, room: Room, unpoweredList: { roomId: string; index: number }[], loads:ReadonlyMap<Gear,RackLoad>) {
+  private buildSingleRoom(game: Game, room: Room, power: ReturnType<typeof powerReport>, loads:ReadonlyMap<Gear,RackLoad>) {
     const theme = ROOM_THEMES[room.type] || ROOM_THEMES.pilot;
     const online = roomOnline(game, room);
+    const unpoweredList=power.off;
     const activity=roomActivity(game,room);
     const line=room.type==="pack"||room.type==="stability"?packActivity(game,room):undefined;
     const entry=room.type==="gown"||room.type==="sterile"?wardEntry(game,room):undefined;
@@ -2333,6 +2335,10 @@ export class ThreeCampus {
 
     // Signs, floor inlays, furniture and the wall opening share one plan.
     const {options:decorOpts, starter, furniture, bench}=roomDecorLayout(game,room);
+    const reserve:ReserveDisplay={
+      ratio:decorOpts.reserveRatio??0,
+      flow:power.reserveUsed?-1:power.supply>power.demand&&(decorOpts.reserveRatio??0)<1?1:0,
+    };
     const doorSide=decorOpts.door?.side;
     if(decorOpts.door)this.labelObstacles.push(doorwayLabelBounds(posX,posZ,roomW,roomD,decorOpts.door));
 
@@ -2485,11 +2491,13 @@ export class ThreeCampus {
           0.16,
           slotWorldZ,
           !isGearOff,
-          !isGearOff&&(line!==undefined?line.includes(slot.item.defId)
+          !isGearOff&&(slot.item.defId==="accumulatore"?reserve.flow!==0
+            :line!==undefined?line.includes(slot.item.defId)
             :entry!==undefined?wardWorking(slot.item.defId,activity,entry)
             :activity?activity.machineIds.includes(slot.item.defId):flow??true),
           slot.item.defId==="scaffale"?(load?load.units/load.capacity:0):undefined,
-          slot.item.defId==="freezer"?coldStorageStatus(game,room):undefined
+          slot.item.defId==="freezer"?coldStorageStatus(game,room):undefined,
+          slot.item.defId==="accumulatore"?reserve:undefined
         );
         for(const object of roomRoot.children.slice(objectStart)){object.userData.equipmentSlot=index;object.rotation.y=-pose.turn*Math.PI/2; if(slot.item?.floorPose)object.userData.floorPose={...pose};}
         this.rememberStaffObstacle(room,roomRoot.children.slice(objectStart),index);
@@ -2595,10 +2603,11 @@ export class ThreeCampus {
     isOnline: boolean,
     working: boolean,
     fill?:number,
-    cold?:ColdStorageStatus
+    cold?:ColdStorageStatus,
+    reserve?:ReserveDisplay
   ) {
     if(hasStarterAsset(defId)||hasProductionAsset(defId)){
-      const {asset,stats:batch}=batchEquipment(hasStarterAsset(defId)?createStarterAsset(defId,level):createProductionAsset(defId,level,matKey,fill,cold));
+      const {asset,stats:batch}=batchEquipment(hasStarterAsset(defId)?createStarterAsset(defId,level):createProductionAsset(defId,level,matKey,fill,cold,reserve));
       // Preserve actual slot center and legacy crew clearance; no new placement logic.
       asset.root.position.set(x,y,z);asset.root.scale.setScalar(EQUIPMENT_WORLD_SCALE);
       const activity:AssetActivity=!isOnline?"offline":working?"working":"idle";

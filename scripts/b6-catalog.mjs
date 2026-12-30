@@ -17,13 +17,14 @@ try{
   await page.route("https://**",r=>r.abort());
   await page.goto(process.env.AURELIA_TEST_URL||"http://127.0.0.1:8080/aurelia/");
   await page.getByTestId("menu-new-game").waitFor();
+  const upgrades=GEAR.filter(g=>g.maxLevel>1);
   const jobs=[
     ...GEAR.flatMap(({id,maxLevel})=>Array.from({length:maxLevel},(_,n)=>["gear-"+id+"-"+(n+1),"catalogPreview",id,n+1])),
     ...["api","solvent","eccipient"].map(mat=>["rack-"+mat,"catalogPreview","scaffale",1,mat]),
     ...TECH.map(({id})=>["tech-"+id,"technologyPortrait",id]),
     ...ROOMS.flatMap(({type,w,h})=>[true,false].map(full=>[(full?"room-":"empty-")+type,"roomCatalogPreview",{type,w,h},full])),
     ...["phase1","phase2","phase3"].map(stage=>["research-"+stage,"researchStationPortrait",stage]),
-    ...["monitor-1","monitor-2"].flatMap(id=>[1,2,3].map(n=>["upgrade-"+id+"-"+n,"upgradePreview",id,n])),
+    ...upgrades.flatMap(({id,maxLevel})=>Array.from({length:maxLevel},(_,i)=>["upgrade-"+id+"-"+(i+1),"upgradePreview",id,i+1])),
   ];
   // Keep the entire batch in one queue to exercise the shared cache and GPU context.
   const rendered=await page.evaluate(async({jobs,chunk})=>{
@@ -53,13 +54,13 @@ try{
     await writeFile(out+"/"+name+".png",png);
   }
   for(const {type} of ROOMS)assert.notEqual(rendered["room-"+type],rendered["empty-"+type],type);
-  for(const id of ["monitor-1","monitor-2"])for(const kind of ["gear","upgrade"]){
-    assert.equal(new Set([1,2,3].map(n=>rendered[kind+"-"+id+"-"+n])).size,3,id);
+  for(const {id,maxLevel} of upgrades)for(const kind of ["gear","upgrade"]){
+    assert.equal(new Set(Array.from({length:maxLevel},(_,i)=>rendered[kind+"-"+id+"-"+(i+1)])).size,maxLevel,kind+" "+id);
   }
   for(const names of [["tech-clinica1","tech-clinica2","tech-clinica3"],["research-phase1","research-phase2","research-phase3"]]){
     assert.equal(new Set(names.map(id=>rendered[id])).size,3);
   }
   assert.equal(new Set(["api","solvent","eccipient"].map(mat=>rendered["rack-"+mat])).size,3);
   assert.deepEqual(errors,[]);
-  console.log("B6",jobs.length,"previews",GEAR.length,"items",TECH.length,"technologies",ROOMS.length,"rooms");
+  console.log("Catalog",jobs.length,"previews",GEAR.length,"items",TECH.length,"technologies",ROOMS.length,"rooms");
 }finally{await browser.close()}

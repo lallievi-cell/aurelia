@@ -7,6 +7,7 @@ import {resolve} from "node:path";
 // Use the shipping game factories, bump maps, room previews, lighting and camera
 // for repeatable comparisons. No test hooks in the production renderer.
 // B6 uses the identical studio with a wider table and a second monitor family.
+const utilities=process.argv.includes("--utilities");
 const wards=process.argv.includes("--clinical");
 const out=process.argv[2]||"test-results/b5";
 const entry=resolve("scripts/b5-virtual.mjs");
@@ -27,14 +28,15 @@ const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200).rotateX(-Math.PI/2),
 floor.receiveShadow=true;
 scene.add(floor);
 const clinical=${wards};
-const ids=clinical?["letti","monitor-1","pharmacy","monitor-2","biostat","pv","unitdose","imp","tmf"]:["banco-prototipi","comparatore","banco-prove","simulatore-mercato","armadio-campioni","saggi","freezer-campioni","toss"];
+const utilities=${utilities};
+const ids=utilities?["generatore","trasformatore","quadro-consumi","accumulatore","pw","wfi","armadio-ricambi","banco-riparazioni","carrello-diagnostico"]:clinical?["letti","monitor-1","pharmacy","monitor-2","biostat","pv","unitdose","imp","tmf"]:["banco-prototipi","comparatore","banco-prove","simulatore-mercato","armadio-campioni","saggi","freezer-campioni","toss"];
 const assets=ids.map((id,i)=>{
  const {asset}=batchEquipment(createProductionAsset(id));
  asset.root.position.x=(i-(ids.length-1)/2)*2.44;
  scene.add(asset.root);
  return asset;
 });
-const monitors=clinical?["monitor-1","monitor-2"]:["saggi"];
+const monitors=utilities?["generatore","trasformatore"]:clinical?["monitor-1","monitor-2"]:["saggi"];
 const upgrades=monitors.flatMap((id,i)=>[1,2,3].map(level=>{
  const {asset}=batchEquipment(createProductionAsset(id,level));
  asset.root.position.x=(level-2+3*i-1.5*(monitors.length-1))*2.4;
@@ -48,14 +50,14 @@ window.studio=(view,t)=>{
  const reverse=view==="reverse"||view==="back";
  const front=view==="front";
  const levels=view==="levels";
- const w=room?(clinical?2440:3000):levels?(clinical?2400:1200):400*ids.length,h=room?964:504;
- const span=room?(clinical?11.2:10.18):levels?3.024:3.0744,angle=reverse?Math.PI+.69:.69;
+ const w=room?(clinical?2440:3000):levels?(clinical||utilities?2400:1200):400*ids.length,h=room?964:504;
+ const span=room?(utilities?8.7:clinical?11.2:10.18):levels?3.024:3.0744,angle=reverse?Math.PI+.69:.69;
  renderer.setSize(w,h);
  light.setRegion({minX:-17,maxX:17,minZ:-8,maxZ:8});
  Object.assign(camera,{left:-span*w/(2*h),right:span*w/(2*h),top:span/2,bottom:-span/2});
- if(room&&!rooms.has(view))rooms.set(view,(clinical?["phase1","phase23"]:["proto","devstudio","preclinical"]).map((type,i)=>{
-   const a=createRoomPreviewAsset({type,w:type==="phase23"?4:3,h:i===2||type==="phase23"?3:2},view!=="empty");
-   a.root.position.x=clinical?(i===0?-7.16:5.86):(i-1)*10.33;
+ if(room&&!rooms.has(view))rooms.set(view,(utilities?["power","water","workshop"]:clinical?["phase1","phase23"]:["proto","devstudio","preclinical"]).map((type,i)=>{
+   const a=createRoomPreviewAsset({type,w:utilities&&i<2?2:type==="phase23"?4:3,h:utilities?2:i===2||type==="phase23"?3:2},view!=="empty");
+   a.root.position.x=utilities?[-9.14,-.96,8.25][i]:clinical?(i===0?-7.16:5.86):(i-1)*10.33;
    a.root.rotation.y=-angle;
    const shell=a.root.getObjectByName("aurelia-room-envelope");
    if(reverse)for(const wall of shell.children)wall.getObjectByName("upper").visible=!wall.getObjectByName("upper").visible;
@@ -88,7 +90,7 @@ const code=bundle[0].output.find(a=>a.isEntry).code;
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
 try{
- const page=await browser.newPage({viewport:{width:wards?3600:3200,height:976}});
+ const page=await browser.newPage({viewport:{width:wards||utilities?3600:3200,height:976}});
  const errors=[];
  page.on("pageerror",err=>errors.push(err.message));
  page.on("console",msg=>{if(msg.type()==="error")errors.push(msg.text().slice(0,320))});

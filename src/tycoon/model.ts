@@ -246,7 +246,7 @@ export type Room = {
   fault?:number;
   priorities?:string[];
   preventiveFirst?:boolean;
-  serviceLog?:{week:number;target:string;worker:string;cost:number;preventive:boolean;cart:boolean};
+  serviceLog?:{week:number;target:string;worker:string;cost:number;preventive:boolean;cart:boolean;spares?:boolean};
   readingIndex?: number;
   decor?: RoomDecorId[];
   decorPoses?: Record<number, DecorPose>;
@@ -5951,10 +5951,10 @@ export function toggleMaintenance(g:Game,id:string):Game|string{
 }
 export function workshopPlan(g:Game,shop:Room,dispatch=false){
   const installed=(id:string)=>shop.slots.some((s,i)=>s.item?.defId===id&&gearOn(g,shop.id,i));
-  const cost=installed("armadio-ricambi")?2000:4000,cart=installed("carrello-diagnostico");
+  const spares=installed("armadio-ricambi"),cost=spares?2000:4000,cart=installed("carrello-diagnostico");
   const steps=cart?4:8,threshold=hasMastery(g,"manutenzione")?16:SERVICE.prevent;
   const worker=staffIn(g,shop.id,"operator").find(s=>!s.course);
-  const base={cost,cart,threshold,steps};
+  const base={cost,cart,spares,threshold,steps};
   const idle=(status:string)=>({...base,status,trip:null});
   if(shop.type!=="workshop"||!installed("banco-riparazioni"))return idle("Collega e alimenta il Banco riparazioni.");
   if(!worker)return idle("Assegna un operatore come tecnico.");
@@ -5976,10 +5976,10 @@ function maintainLines(g:Game){
   const report=g.productionReport!;
   const shop=g.rooms.find(r=>r.type==="workshop");
   if(shop){
-    const {trip,cost,cart,steps}=workshopPlan(g,shop,true);
+    const {trip,cost,cart,spares,steps}=workshopPlan(g,shop,true);
     if(trip&&recordStaffRestTrip(g,trip.worker.id,trip.path)){
       const {worker,target}=trip;
-      shop.serviceLog={week:g.week,worker:worker.id,target:roomDef(target.type).name,cost,cart,preventive:!target.fault};
+      shop.serviceLog={week:g.week,worker:worker.id,target:roomDef(target.type).name,cost,cart,spares,preventive:!target.fault};
       postCash(g,"upkeep",-cost);
       report.staffWorkTime![worker.id]=steps/STEPS_PER_WEEK;
       delete target.fault;delete target.wear;

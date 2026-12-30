@@ -1,0 +1,141 @@
+import {chromium} from "playwright";
+import {mkdir,readFile,writeFile} from "node:fs/promises";
+import assert from "node:assert/strict";
+import {load} from "./aurelia-test-loader.mjs";
+// Run after b6-catalog against the same Pages build and Chromium binary.
+const catalog=process.argv[2]||"test-results/b6-catalog";
+const out=process.argv[3]||"test-results/b7-tree";
+await mkdir(out,{recursive:true});
+const model=load("src/tycoon/model.ts"),sim=load("src/tycoon/engine/simulator.ts");
+const {game}=sim.setupPilot(model.newGame("Aurora","sintesi",2));
+game.guideHidden=true;
+game.lastEventWeek=game.week;
+game.science=80;
+game.stats.batches=4;
+let browser,page;
+const errors=[];
+try{
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+ page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,reducedMotion:"reduce"});
+ page.setDefaultTimeout(90000);
+ page.on("pageerror",err=>errors.push(err.message));
+ await page.route("https://fonts.**/*",route=>route.abort());
+ await page.addInitScript(game=>{
+   localStorage.setItem("aurelia-cdmo-v1",JSON.stringify(game));
+   sessionStorage.setItem("pharma-campus-session-slot","slot-1");
+ },game);
+ const id=key=>page.getByTestId(key);
+ const capture=async (name)=>{
+   const issues=await page.evaluate(()=>[...document.querySelectorAll("body,.aurelia-technology-workbench,.aurelia-tech-card,.aurelia-tech-map-node,.atlas-compass,.aurelia-tech-search,.atlas-samples,.aurelia-atlas-tools,.aurelia-atlas-command,.aurelia-atlas-selection,.aurelia-atlas-inspector")].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>[e.className,e.scrollWidth,e.clientWidth]));
+   await page.screenshot({path:out+"/"+name+".png",animations:"disabled",timeout:60000});
+   console.log(name,issues);
+   assert.deepEqual(issues,[]);
+   assert.deepEqual(errors,[]);
+ };
+ const rendered=async(element)=>{
+   const img=element.locator('[data-portrait-state="ready"] img');
+   await img.waitFor();
+   const dimensions=await img.evaluate(async el=>{
+     await el.decode();
+     const rect=el.getBoundingClientRect();
+     return [el.naturalWidth,el.naturalHeight,Math.round(rect.width),Math.round(rect.height),!!el.parentElement.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2))];
+   });
+   assert.ok(dimensions.slice(0,4).every(n=>n>1));
+   console.log("image",dimensions);
+   return img.getAttribute("src");
+ };
+ console.log("Boot mobile session");
+ await page.goto(process.env.AURELIA_TEST_URL||"http://127.0.0.1:8080/aurelia/",{waitUntil:"domcontentloaded"});
+ await id("campus-command-dock").getByRole("button",{name:"Tecnologie",exact:true}).tap();
+ console.log("Opened atlas");
+ const map=id("technology-map-scroll");
+ await map.locator('[data-portrait-state="ready"]').first().waitFor();
+ assert.equal(await map.locator("[data-portrait]").count(),49);
+ const arts=new Set(),seen=new Set();
+ const verify=async(src,file)=>{
+   const bytes=await readFile(catalog+"/"+file+".png");
+   const actual=Buffer.from(src.split(",")[1],"base64");
+   if(!actual.equals(bytes)){
+     await writeFile(out+"/"+file+".png",actual);
+     // A room includes a canvas sign, floor maps and contact shadows. Compare
+     // decoded pixels across screens, allowing minor rasterization differences.
+     const diff=await page.evaluate(async urls=>{
+       const pixels=await Promise.all(urls.map(async url=>{
+         const img=new Image();
+         img.src=url;
+         await img.decode();
+         const canvas=document.createElement("canvas");
+         canvas.width=img.width;
+         canvas.height=img.height;
+         const ctx=canvas.getContext("2d");
+         ctx.drawImage(img,0,0);
+         return ctx.getImageData(0,0,img.width,img.height);
+       }));
+       const [a,b]=pixels;
+       if(a.width!==b.width||a.height!==b.height)throw Error("Mismatched preview size");
+       let total=0,bad=0;
+       for(let i=0;i<a.data.length;i+=4){
+         let delta=0;
+         for(let j=0;j<4;j++)delta=Math.max(delta,Math.abs(a.data[i+j]-b.data[i+j]));
+         total+=delta;
+         if(delta>12)bad++;
+       }
+       return {mean:total/(a.width*a.height),fraction:bad/(a.width*a.height)};
+     },[src,"data:image/png;base64,"+bytes.toString("base64")]);
+     console.log(file,diff);
+     assert.ok(diff.mean<1&&diff.fraction<.01,file+" differs from catalog");
+   }
+   seen.add(file);
+ };
+ for(const key of ["utilities","acque","manutenzione","monitoraggio","riserva"]){
+   console.log("Selecting", key);
+   const node=id("tech-node-"+key);
+   await node.scrollIntoViewIfNeeded();
+   await node.tap();
+   await id("tech-map-open-detail").waitFor();
+   assert.equal(await node.getAttribute("aria-pressed"),"true");
+   const art=await rendered(node);
+   assert.match(art,/^data:image/);
+   arts.add(art);
+   await verify(art,"tech-"+key);
+   assert.ok(await node.evaluate(el=>{
+     const r=el.getBoundingClientRect();
+     return el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+   }),key+" not reachable");
+   await capture(key+"-tree");
+   await id("tech-map-open-detail").tap();
+   const dossier=id("tech-"+key);
+   assert.ok(await rendered(dossier)===art,key+" unexpected art change");
+   await capture(key+"-detail");
+   const samples=dossier.locator(".atlas-samples");
+   await samples.scrollIntoViewIfNeeded();
+   await samples.locator("img").first().waitFor();
+   await capture(key+"-samples");
+   const list=dossier.getByTestId("tech-unlocks");
+   await list.locator("summary strong").first().tap();
+   await page.waitForFunction(()=>document.querySelector('[data-testid="tech-unlocks"]')?.open);
+   const unlocks=[...model.ROOMS.filter(r=>r.tech===key).map(r=>"room-"+r.type),
+     ...model.GEAR.filter(e=>e.tech===key).map(e=>"gear-"+e.id)];
+   for(const name of unlocks){
+     const card=list.getByTestId("tech-unlock-"+name);
+     await card.evaluate(e=>e.scrollIntoView({block:"center",behavior:"instant"}));
+     const img=card.locator('[data-preview-state="ready"] img');
+     await img.waitFor();
+     await verify(await img.getAttribute("src"),name.startsWith("gear-")?name+"-1":name);
+   }
+   console.log(key,unlocks);
+   await page.getByRole("button",{name:"Chiudi scheda tecnologia",exact:true}).tap();
+   await dossier.waitFor({state:"detached"});
+ }
+ assert.equal(arts.size,5);
+ assert.equal(seen.size,17);
+ assert.deepEqual(errors,[]);
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")));
+ assert.equal(saved.cash,game.cash);
+ assert.deepEqual(saved.tech,game.tech);
+ console.log("B7 mobile tree 390 x 844 passed");
+}catch(err){
+ console.error(errors,(await page?.locator("body").innerText())?.slice(-650));
+ await page?.screenshot({path:out+"/failure.png"});
+ throw err;
+}finally{await browser?.close();}
