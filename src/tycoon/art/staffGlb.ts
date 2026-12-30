@@ -4,6 +4,8 @@ import { gesturePerformance,glance,checkCuff } from "./staffGestures.ts";
 import { cafePerformance } from "./cafeGesture.ts";
 import { servicePerformance } from "./staffServiceGesture.ts";
 import { passingPerformance } from "./staffPassing.ts";
+import { workActing } from "./staffWorkActing.ts";
+import type { WorkSample } from "./staffWorkMotion.ts";
 import { workContactPerformance } from "./staffWorkContact.ts";
 import { SeatItems,seatPerformance,needsFreeHands } from "./seatPerformance.ts";
 import { staffFace } from "./staffFace.ts";
@@ -71,6 +73,7 @@ type Instance = {
   service?: ReturnType<typeof servicePerformance>;
   cafe?: ReturnType<typeof cafePerformance>;
   work?: ReturnType<typeof workContactPerformance>;
+  acting?: ReturnType<typeof workActing>;
   seat?: ReturnType<typeof seatPerformance>;
   poseHands: (curl: number) => void;
   releaseSkin: () => void;
@@ -418,6 +421,7 @@ export class StaffGlbLayer {
       inst?.cafe?.reset();
       inst?.service?.reset();
       inst?.passing?.reset();
+      inst?.acting?.reset();
       this.bounds.center.copy(agent.group.position).y += .66;
       const visible = !camera || this.frustum.intersectsSphere(this.bounds);
       if (visible && inst && !inst.root.parent) restored = true;
@@ -457,6 +461,12 @@ export class StaffGlbLayer {
         cadence: agent.rig.motionStyle?.cadence ?? 1,
       });
 
+      // Service, seated actions and measured contacts own the whole pose.
+      // Use the same family sample as the fallback rig, including its clock.
+      const acting: WorkSample | undefined = !reduced && !visitor && !cue && !data.workContact &&
+        !data.serviceGesture && !data.cafeGesture && !data.seatKind && !data.counterKind &&
+        (data.pose === "working" || data.pose === "support") && data.workSample?.kind === data.workMotion
+        ? data.workSample : undefined;
       const dt = reduced || playbackRate <= 0 ? 0 : Math.min(Math.max(0, deltaSec), .08);
       inst.work?.reset();
       inst.gesture?.reset();
@@ -486,7 +496,7 @@ export class StaffGlbLayer {
         next.time = (reduced ? .25 : inst.walkPhase) * next.getClip().duration;
         next.setEffectiveTimeScale(0);
       } else {
-        next.setEffectiveTimeScale(choice.speed * Math.max(0, playbackRate));
+        next.setEffectiveTimeScale(choice.speed * (acting?.speed ?? 1) * Math.max(0, playbackRate));
       }
 
       updateStride(inst.stride, dt, dx, dz, agent.group.rotation.y, advance, inst.stepLength,
@@ -529,7 +539,7 @@ export class StaffGlbLayer {
           inst.travel ??= stridePerformance(inst.skeleton);
           inst.travel.pose(inst.stride, inst.walkPhase, walkWeight);
         }
-        inst.poseHands(curl + next.weight * FINGER_CURL[choice.clip]);
+        inst.poseHands(curl + next.weight * (FINGER_CURL[choice.clip] + .24 * (acting?.press ?? 0)));
 
         if(!data.workContact&&needsFreeHands(data)&&!(data.cafeGesture&&data.counterKind==="banco-rapido")){
           inst.seat??=seatPerformance(inst.clone,inst.skeleton,this.seatItems);
@@ -548,6 +558,10 @@ export class StaffGlbLayer {
           inst.tails[1].rotation.set(.19*lag, -.05*lag, -.09*weight);
         }
       }
+      if (visible && acting) {
+        inst.acting ??= workActing(inst.skeleton);
+        inst.acting.pose(acting, next.weight, inst.occupiedHand);
+      }
       if (inst.gaze && (dt > 0 || changed || reduced)) {
         // Eye darts lead the head at rest. Look down at the clipboard and
         // back towards the speaker during a conversation. Local to the blink.
@@ -556,6 +570,10 @@ export class StaffGlbLayer {
         const turn = Math.sin(inst.blinkTime * 1.65 + agent.rig.seed * 5);
         let x=reading ? .003 : looking ? .004*Math.tanh(3*turn) : 0;
         let y=reading ? -.004 : choice.clip==="Work" ? -.0025 : 0;
+        if (acting) {
+          x += (.004 * acting.gaze - .0015) * next.weight;
+          y += (.002 * acting.gaze - .001 * acting.press) * next.weight;
+        }
         if (choice.clip === "Walk") x = .006 * inst.stride.look;
         if(cue?.activity==="seek")x=cue.side*.005*glance(cue.phase+.24)*cue.strength;
         if(cue?.activity==="point")x=cue.side*.004*cue.strength;
@@ -587,6 +605,7 @@ export class StaffGlbLayer {
       }
       if (inst.face && (dt > 0 || reduced || changed)) {
         let mood=choice.clip;
+        if ((acting?.kind === "consult" || acting?.kind === "support") && acting.gaze > .45) mood="Listen";
         switch(cue?.activity){
           case "seek": mood=data.socialSpeech?"Talk":"Listen"; break;
           case "nod": mood="Listen"; break;
