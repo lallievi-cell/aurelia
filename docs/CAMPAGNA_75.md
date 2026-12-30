@@ -1,5 +1,7 @@
 # Aurelia · Espansione della campagna
 
+**Ordine attivo.** [M6.0](implementation/M6.0.md) è già pubblicata. [UX8 e recupero R1](ROADMAP_INTERFACCIA.md) precedono M5b.2. I pacchetti di contenuto e i loro obiettivi restano nel [piano v3.1](PIANO_INTEGRAZIONE_V31.md).
+
 **Aggiornamento del 30 dicembre.** Per I4 e I5 fanno fede i [prezzi e vincoli integrati](implementation/M5b.1.md#prezzi-e-vincoli-della-versione-integrata). La campagna v3.1 consolida le stanze a 38 mantenendo le 75 tecnologie. Con M5b.1 il catalogo arriva rispettivamente a 31 e 51. Le cifre nelle schede iniziali restano proposte storiche.
 
 21 dicembre 2026 · Revisione prima della M3.4j · [GDD](GDD.md) · [Inventario giocabile](CONTENT_INVENTORY.md) · [Piano storico](PIANO_ESPANSIONE.md)

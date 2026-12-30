@@ -1,5 +1,47 @@
 # Aurelia · Interfaccia e comandi di gioco
 
+## UX8 · Decisioni leggibili dall'avvio al campus avanzato
+
+**30 dicembre 2026. Priorità attiva prima di M5b.2.** [Audit UX8.0](implementation/UX8.0.md) · [Misure](implementation/ux8/misure.csv) · [Stanze](implementation/UX8.0-campus.md) · [Ordini e bilancio](implementation/UX8.0-economia.md) · [Personale](implementation/UX8.0-persone.md) · [Ricerca](implementation/UX8.0-ricerca.md).
+
+La prima prova mostra cosa accade dopo un incasso. La guida chiede di investire, la bacheca offre tre ordini e la ricevuta resta nella testata. Un giocatore può preferire tenere liquidità per la prossima scadenza. Deve poter confrontare le conseguenze prima di scegliere. Nelle ore successive la stessa regola vale per l'analista che lascia la linea per un corso, per il progetto che assorbe tutti i punti e per una linea destinata a un prodotto proprio.
+
+### Consegne in ordine di lavoro
+
+Le fasi successive all'audit sono **da sviluppare**. Ogni riga può richiedere più PR. Consegnare un percorso giocabile per volta e pubblicarlo dopo le verifiche. La prima modifica sarà isolata e compatibile con le carriere esistenti.
+
+| Passo | Cosa cambia per chi gioca | Prova prima di chiuderlo |
+|---|---|---|
+| UX8.0 · audit eseguito | Punto di confronto su M6.0. 62 viste misurate, 50 schede, mappa di verifica delle 31 stanze | [Dati e limiti](implementation/UX8.0.md). I problemi restano aperti fino alle prove delle rispettive correzioni. |
+| **Correzione prioritaria R1/U01** | Rinviare una decisione scientifica senza bloccare il resto del campus. Far emergere il vero motivo della pausa anche a guida chiusa. | Riprendere il salvataggio S118. Produrre conoscenza, riaprire il dossier, depositare e partire verso licenza o sviluppo. Due progetti simultanei, comandare Spazio, avanzamento singolo, 4× e ricarica. Niente premi ripetuti né altre pause aggirate. |
+| UX8.1 · inizio e ritorno | Avvio consigliato in L’officina, accesso completo in Personalizza, ripresa con problema attuale. Proteggere slot, record, importazioni e uscita in caso di spazio esaurito. U02 e U07. | Da profilo vuoto arrivare al campus in due tocchi sul percorso rapido. Con quattro slot pieni verificare anteprima, conferma e annullamento senza modifiche. Ripetere da vecchio salvataggio, Campagna, Classica, Sfida e Sandbox. |
+| UX8.2 · primi dieci minuti | Una proposta sul terreno, prezzo veritiero, strumenti e personale dalla stanza. Primo ordine, ricompensa, scelta autonoma fra investimento e nuova commessa. U03–04, C01–03, E02, PE05. | Confrontare lo stesso percorso Classico con i 28 tocchi registrati. Obiettivo sperimentale ≤20, preservando annulla, personalizzazione e conferme di spesa. Misurare a parte il nuovo avvio. Il secondo ordine deve poter partire a guida chiusa. |
+| UX8.3 · operazioni ricorrenti | Prima correggere i collegamenti fuorvianti. Poi acquisti, accessi e spostamenti, turni, riordino minimo, linea, credito, ritorno dalla scheda alla causa. C04–09, E02–07, E09–11, PE03–06, R3–6, U04–06 e U11. | Usare due reparti simili e un collo di bottiglia. Dall'avviso raggiungere il comando pertinente in massimo due azioni dove il destinatario è univoco. Rientrare con stato, selezione, camera e posizione nell'elenco conservati. Confrontare i passaggi ripetuti in tre turni. |
+| UX8.4 · lingua e attendibilità | Prima riconciliare gli importi e gli effetti P1, poi semplificare i testi. Una fonte per penali, premi, morale, costo del credito, bonus veterani e prerequisiti. C08, E01–11, PE01–04 e 09–10, R2–6, U05–06 e U10. | In ogni difficoltà confrontare anteprima e consuntivo del medesimo ordine. Verificare anche la quota al tetto, lo scarto in partnership e i 12 riconoscimenti. Ogni ricerca del campione trova una voce pertinente o un'azione esplicita, senza perdere le sigle. |
+| UX8.5 · progressione | Rendere evidenti le scelte quando hanno effetto. Mostrare le due finestre di utile, i motivi di una pausa mancata, due linee e coda, poi il confronto licenza/prodotto e i rifornimenti. C07, E06–08 e 10, PE01–02 e 07–08, R2 e R4–6, U07–09. | Riprovare 1→3 stelle per campus, ripetizione, prosecuzione dopo 9/9, slot e Sandbox. Confrontare 2 indirizzi e più semi. In partita avanzata dimostrare almeno una licenza e un lancio con scorte prodotte e vendite vere. |
+| UX8.6 · personalità e ritmo | Usare persone, clienti e Radio per raccontare conseguenze già accadute. Distinguere urgenza, notizia e premio. PE09–12, U12. | Provare in un turno consegna, stella e guasto. Recuperare le informazioni anche dopo la ricarica. Ripetere in silenzio, con movimento ridotto e durante una costruzione, senza rumori o celebrazioni duplicati. |
+| UX8.7 · verifica e decisione | Ripetere le prove con persone nuove ed esperte su profili puliti e salvataggi avanzati. Correggere gli ostacoli residui prima di estendere il catalogo. | Confronto prima/dopo per le stesse attività. Registrare errori e incertezze separatamente dai tempi. Rendere espliciti gli aspetti ancora non misurati. |
+
+### Protocollo di collaudo con persone
+
+Proposta per il primo ciclo di osservazione, coerente con M9. Cercare almeno cinque persone nuove quando disponibili e coinvolgere anche chi ha già giocato. Raccogliere solo esiti anonimi. Nessuna registrazione o telemetria automatica. Se una persona ha visto la prima versione, indicarlo nel confronto per distinguere l'effetto dell'apprendimento.
+
+| Situazione e consegna al giocatore | Osservare senza suggerire la risposta |
+|---|---|
+| Partita vuota. «Ottieni il primo incasso e decidi tu come proseguire.» | Tempo dal primo tocco, esitazioni sulla configurazione e sul prezzo, primo errore, secondo ordine avviato senza aiuto. Obiettivo da provare, almeno 4 su 5 incassano in meno di 5 minuti senza suggerimenti esterni. |
+| Rientro a metà carriera. «Trova cosa si è fermato e rimetti il campus al lavoro.» | Causa identificata, primo comando scelto, ritorni inutili, assenza di spese accidentali. Ripetere su collo di bottiglia del controllo e sul caso S118 dopo la correzione. |
+| Due ordini e una persona da formare. «Scegli cosa fare e dimmi chi rischia di aspettare.» | Se distingue prenotazione, presenza e capacità. Confrontare previsione con quanto accade nel turno. Accettare strategie differenti. |
+| Ricerca e cassa stretta. «Scegli tra cedere e arrivare sul mercato. Mostrami il costo che ti preoccupa.» | Se trova prerequisiti, tempi, costo residuo e dipendenza dalle scorte. Chiedere di motivare l'eventuale prestito. |
+| Stella vicina. «Dimmi cosa manca, poi chiudi e ritrova il campus.» | Comprensione di obiettivo, periodo di calcolo e record. Provare due slot con lo stesso nome. Verificare anche importazione annullata. |
+
+Per ogni prova registrare revisione, scenario, dispositivo, orientamento, esperienza pregressa, durata, tocchi, passaggi ripetuti, prima azione sbagliata, aiuto, esito ed eventuale costo inatteso. Conservare mediana e intervallo con denominatore e fallimenti. Un gruppo piccolo guida il design, non dimostra l'efficacia sull'intera utenza.
+
+### Quando riaprire M5b.2
+
+Nessun P0 aperto. Per ogni P1, correzione verificata o decisione motivata e riportata nel registro. Ripetere le prove prima/dopo su smartphone e desktop, compresa la continuità dei salvataggi. Se mancano partecipanti, scrivere «collaudo umano pendente» e proseguire le verifiche indipendenti. Non dichiarare raggiunto un tempo umano sulla base di Playwright. La prima prova di automazione dovrà confrontare lavoro manuale e politica persistente nella Fabbrica, con costi leggibili e nessuna nuova conferma a ogni lotto.
+
+## Cronologia UI1–UI7
+
 Decisione del 27 dicembre 2026. Luca dà precedenza all'interfaccia, soprattutto su telefono, prima di riprendere la Cella frigo e gli altri modelli Blender. La sequenza qui sotto riguarda la presentazione del gioco e gli input. Per le regole della simulazione vale il GDD e per le dipendenze resta valido il [piano v3.1](PIANO_INTEGRAZIONE_V31.md). Alla ripresa controllare la voce più recente in [DEVELOPMENT_STATUS](DEVELOPMENT_STATUS.md), le PR aperte e Pages.
 
 ## Come deve giocarsi

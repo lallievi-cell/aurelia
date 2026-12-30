@@ -2,9 +2,11 @@
 
 ## Consegna tra gameplay e grafica · 30 dicembre 2026
 
-[B19 #302](https://github.com/lallievi-cell/aurelia/pull/302), [M5b.1 #303](https://github.com/lallievi-cell/aurelia/pull/303) e [stemma #305](https://github.com/lallievi-cell/aurelia/pull/305) integrati in main. Base M6.0 `739fcab`. La [PR gameplay #304](https://github.com/lallievi-cell/aurelia/pull/304), ramo `feat/m60-career-saves`, collega i primi tre scenari al gioco. Tra i file esclusivi cambia solo `AureliaGame.tsx`. La [PR grafica G2.0 #306](https://github.com/lallievi-cell/aurelia/pull/306) aggiorna il registro di sviluppo. Durante questa alternanza il resoconto gameplay è in [M6.0](implementation/M6.0.md). Riunire le due voci nel registro al rilascio del lock. I passi del 25 dicembre sotto sono il piano di partenza.
+**Gameplay · [M6.0 #304](https://github.com/lallievi-cell/aurelia/pull/304) integrata e pubblicata.** [Pages 52786199746](https://github.com/lallievi-cell/aurelia/actions/runs/52786199746), build e deploy riusciti su [0d37f7d](https://github.com/lallievi-cell/aurelia/commit/0d37f7db3f5e6ba570038a2783d352cedbd1bb35) dopo B19, M5b.1, stemma e G2.0. Tre scenari, record, quattro slot e Sandbox. I dati dei paragrafi del 25 dicembre sono storici.
 
-**Alternanza concordata.** Verificare main, PR e controlli prima del passaggio. Allineare il ramo successivo a main dopo il merge e conservare entrambe le voci di sviluppo. Durante una verifica CI si può lavorare sull'audit G2.0 o su logica e prove indipendenti. Riservare una finestra separata a menu, turni e salvataggi M6.0, poi a M5b.2. Per G2 mantenere geometrie, ingombri, percorsi e segnali di I4/I5. Per il gameplay mantenere gli ordini e le pause B19. Chi riprende controlla anche il deploy del commit cumulativo prima di dichiarare la versione online.
+**Cambio di ordine concordato.** [UX8.0](implementation/UX8.0.md) precede M5b.2. Prima correzione separata [R1](implementation/UX8.0-ricerca.md), poi [UX8.1–7](ROADMAP_INTERFACCIA.md). Automazione e Linee flessibili restano nel piano. Per la parte gestionale valuteremo le politiche confrontando il lavoro evitato e il costo effettivo sullo stesso campus.
+
+**File e responsabilità.** Il ramo `docs/ux8-0-audit` usa solo documenti, catture di prova e i due script UX8. Nessun file esclusivo. La [PR grafica G2.1 #307](https://github.com/lallievi-cell/aurelia/pull/307) contiene `docs/DEVELOPMENT_STATUS.md`. Il primo turno che ottiene il registro libero deve riunire le voci di M6.0, UX8.0 e G2.1 senza cancellare la storia. Prima della correzione R1 riallinearsi a main, verificare PR e stato di pubblicazione, riservare a gameplay `model.ts` e `AureliaGame.tsx` se necessari. G2.2 può lavorare su Blender, animazioni e test propri. Coordinare una finestra separata se una delle parti richiede lo stesso file. Verificare il deploy cumulativo entro il passaggio successivo.
 
 Data: **25 dicembre 2026** · Base precedente: `main` [`c605d31`](https://github.com/lallievi-cell/aurelia/commit/c605d31) ([PR #219](https://github.com/lallievi-cell/aurelia/pull/219) M5.3 + [PR #220](https://github.com/lallievi-cell/aurelia/pull/220) fix camera settle smoke CI, Pages `51833718795`). Pacchetto completato su branch `feat/m54-living-game`: **[M5.4](implementation/M5.4.md)**.  
 Complementa [AGENTS.project.md](../AGENTS.project.md), [GDD](GDD.md), [ROADMAP](ROADMAP.md), [CAMPAGNA_75](CAMPAGNA_75.md), [CONTENT_INVENTORY](CONTENT_INVENTORY.md) e [DEVELOPMENT_STATUS](DEVELOPMENT_STATUS.md).
@@ -142,7 +144,7 @@ Quando due AI lavorano in parallelo (o ci si passa il testimone tra sessioni), r
 - `src/tycoon/engine/equipmentFootprints.generated.ts`
 - `docs/DEVELOPMENT_STATUS.md`
 
-### Coppie di task 100% parallelizzabili subito (post-M5.4)
+### Coppie storiche post-M5.4 · superate dalla consegna UX8 in apertura
 1. **Coppia 1 (immediata, file disgiunti)**:
    - **AI-1**: **`M5b.1` (`I4 · Rete campus` + `I5 · Interventi coordinati`)** (lock esclusivo su `model.ts`, `AureliaGame.tsx`, `threeCampus.ts`, `productionAssets.ts`, `decor.webp`, `equipmentFootprints.generated.ts`).
    - **AI-2**: **`M6.0` modulo puro** (`src/tycoon/engine/scenarios.ts` + unit test dedicato, zero modifiche ai file a lock esclusivo).
@@ -173,9 +175,9 @@ Quando due AI lavorano in parallelo (o ci si passa il testimone tra sessioni), r
 
 ---
 
-## 6. Prompt pronti copia-incolla per un'altra AI
+## 6. Prompt storici del 25 dicembre · per la ripresa usare la consegna in apertura
 
-### Prompt A — `M5b.1 · I4 Rete campus e I5 Interventi coordinati` *(prossimo pacchetto consigliato)*
+### Prompt A — `M5b.1 · I4 Rete campus e I5 Interventi coordinati` *(integrato)*
 > Lavora sul repository `lallievi-cell/aurelia` (Pharma Campus Tycoon) a partire da `main`. Leggi `AGENTS.project.md`, `docs/PIANO_INTEGRAZIONE_V31.md`, `docs/CAMPAGNA_75.md` (`I4` e `I5`) e la voce più recente di `docs/DEVELOPMENT_STATUS.md`. Implementa **M5b.1 (`I4 · Rete campus` e `I5 · Interventi coordinati`)** su branch `feat/m5b1-rete-interventi`, applicando il principio v3.1 **politiche persistenti, zero micro-clic**: (1) `Centro gestione energetica` con politica di ripartizione automatica della riserva kW fra reparti collegati; (2) `Terminale manutenzioni` in `Officina` con politica di accorpamento automatico dei guasti vicini. Rispetta tutti gli invarianti CI della sezione 5 di `docs/PIANO_INTEGRAZIONE_V31.md`, esegui `typecheck`, ingombri, 6 suite test, audit visivo Chromium desktop/mobile, aggiorna docs e apri PR fino al deploy Pages verde. Rispondi in italiano.
 
 ### Prompt B — `M6.0 · Modulo puro scenari 1–3 stelle e Sandbox` *(100% parallelizzabile con M5b.1)*
