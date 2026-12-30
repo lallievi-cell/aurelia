@@ -2,6 +2,7 @@ import { roomExampleAsset } from "./roomExampleAsset";
 import * as THREE from "three";
 import type { RoomDef } from "@/tycoon/model";
 import { ROOM_ART, ART_SCALE } from "./direction";
+import { wardBorder } from "./ward";
 import { logisticsBorder } from "./logistics";
 import { pilotStripe, qualityBorder } from "./pilotStripe";
 import { createRoomEnvelope } from "./roomEnvelope";
@@ -17,6 +18,7 @@ export function createRoomPreviewAsset(def:RoomDef,furnished=true){
   const ao=roomPerimeterAoTexture().clone();ao.needsUpdate=true;
   const floor=new THREE.Mesh(new THREE.BoxGeometry(w*.98,.16,d*.98),new THREE.MeshStandardMaterial({map:tex,aoMap:ao,aoMapIntensity:.85,color:art.floor,roughness:finish.roughness,metalness:finish.metalness}));
   floor.position.y=.08;floor.receiveShadow=true;root.add(floor);
+  if(def.type==="sterile"||def.type==="gown")root.add(wardBorder(def.type,w,d));
   if(def.type==="shipping"||def.type==="quarantine")root.add(logisticsBorder(def.type,w,d));
   if(def.type==="qc")root.add(qualityBorder(w,d));
   if(def.type==="pilot")root.add(pilotStripe(w,d));

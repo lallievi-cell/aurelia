@@ -7,8 +7,8 @@ import { EQUIPMENT_WORLD_SCALE,rotatedFloorBounds,contains,ROOM_TILE_SIZE,ROOM_W
 
 // This is an offline asset measurement, not WebGL and not a gameplay action.
 // Retain a symmetric conservative envelope about the actual floor pivot.
-// All currently animated subgroups rotate around Y. Bound their complete swept
-// circle, not just a sampled pose. A new animation type must extend this audit.
+// Bound the whole circle for Y rotors and both endpoints for linear sliders.
+// Sampled poses alone could miss a fast part crossing a floor boundary.
 const catalog={...STARTER_ASSETS,...PRODUCTION_ASSETS};
 const measured={};
 const margin=.025,ceil=n=>Math.ceil(n*100)/100;
@@ -24,9 +24,30 @@ function measure(asset){
  root.updateMatrixWorld(true);
  const swept=original.clone().union(new THREE.Box3().setFromObject(root));
  let rotors=0;
+ const tracks=[];
+
  root.traverse(o=>{
   const before=transforms.get(o);
-  assert.ok(o.position.distanceTo(before.position)<1e-8&&o.scale.distanceTo(before.scale)<1e-8,"unsupported translating/scaling animation");
+  assert.ok(o.scale.distanceTo(before.scale)<1e-8,"unsupported scaling animation");
+  if(o.userData.slide){
+   assert.ok(o.isGroup&&o.parent===root,"slider must be a direct child of the asset");
+   const origin=new THREE.Vector3().fromArray(o.userData.slide.origin);
+   const delta=new THREE.Vector3().fromArray(o.userData.slide.delta);
+   assert.ok(delta.lengthSq()>0&&Number.isFinite(delta.lengthSq()));
+   const travel=new THREE.Line3(origin,origin.clone().add(delta));
+   const onTrack=position=>travel.closestPointToPoint(position,true,new THREE.Vector3()).distanceTo(position)<1e-7;
+   assert.ok(onTrack(before.position)&&onTrack(o.position));
+   assert.ok(1-Math.abs(o.quaternion.dot(before.quaternion))<1e-8,"rotating slide");
+   const box=new THREE.Box3().setFromObject(o);
+   const at=o.getWorldPosition(new THREE.Vector3());
+   for(const p of [travel.start,travel.end]){
+    const shift=p.clone().applyMatrix4(root.matrixWorld).sub(at);
+    swept.union(box.clone().translate(shift));
+   }
+   tracks.push({node:o,onTrack});
+   return;
+  }
+  assert.ok(o.position.distanceTo(before.position)<1e-8,"unsupported translating animation");
   if(1-Math.abs(o.quaternion.dot(before.quaternion))<1e-8)return;
   assert.ok(o.isGroup&&Math.abs(o.rotation.x-before.rotation.x)<1e-8&&Math.abs(o.rotation.z-before.rotation.z)<1e-8,"unsupported non-Y rotor");
   const pivot=o.getWorldPosition(new THREE.Vector3()),box=new THREE.Box3().setFromObject(o);
@@ -42,7 +63,9 @@ function measure(asset){
  assert.ok(bounds);
  for(let n=0;n<24;n++){
   asset.pose("working",n*.23);root.updateMatrixWorld(true);
+  for(const {node,onTrack} of tracks)assert.ok(onTrack(node.position),"travel outside the declared stroke");
   const a=new THREE.Box3().setFromObject(root);
+  assert.ok(a.max.y<=height+1e-7,"animated part exceeds height");
   assert.ok(contains(bounds,{minX:a.min.x,maxX:a.max.x,minZ:a.min.z,maxZ:a.max.z}),"swept footprint underestimates animated model");
  }
  return {width,depth,height,rotors};

@@ -1,3 +1,5 @@
+import { lockers, accessStation } from "./gownAssets.ts";
+import { isolator, sterileLine, sterileAir, gowningBench } from "./sterileAssets.ts";
 import { quarantineCage, materialLog } from "./quarantineAssets.ts";
 import { loadingBay, gdpLogger } from "./shippingAssets.ts";
 import { coldBody, coldShelf, coldCrown, coldImpeller, coldAlarm } from "./cold.generated.ts";
@@ -131,6 +133,7 @@ const finishes:Record<Finish,THREE.MeshStandardMaterialParameters>={
  gold:{color:"#DEB656",roughness:.34,metalness:.42},screen:{color:"#68E4D0",roughness:.20,metalness:.08,emissive:"#24B59E",emissiveIntensity:.18},
  lamp:{color:"#8DA49B",roughness:.30,metalness:.10,emissive:"#000000",emissiveIntensity:0},
 };
+type WardId="armadietti"|"badge"|"isolatore"|"fill-sterile"|"hvacb"|"vestizione";
 type LogisticsId="gabbia"|"registro"|"baia"|"gdp";
 export type { ProductionKit };
 class ProductionKit{
@@ -149,9 +152,18 @@ class ProductionKit{
   this.root.add(pivot);
   (this.fans??=[]).push(pivot);
  }
- private logisticsPose?:(state:AssetActivity,t:number)=>void;
- setLogisticsPose(pose:(state:AssetActivity,t:number)=>void){
-  this.logisticsPose=pose;
+ private motion?:(state:AssetActivity,t:number)=>void;
+ setMotion(pose:(state:AssetActivity,t:number)=>void){
+  this.motion=pose;
+ }
+ // Linear travel is kept in local space. The offline footprint check bounds
+ // both endpoints, including parts that move only briefly between stops.
+ slide(group:THREE.Group,dx:number,dy:number,dz:number){
+  const origin=group.position.clone(),delta=new THREE.Vector3(dx,dy,dz);
+  group.userData.slide={origin:origin.toArray(),delta:delta.toArray()};
+  return (fraction:number)=>{
+   group.position.copy(origin).addScaledVector(delta,THREE.MathUtils.clamp(fraction,0,1));
+  };
  }
  private indicators?:Record<AssetActivity,THREE.Group>;
  private mat(key:Finish){
@@ -344,10 +356,12 @@ class ProductionKit{
   this.lamp=this.mat("lamp");
   this.activityMarks(id,front,.017,0,rearY,rearZ-.017,true);
  }
- dockSignals(id:LogisticsId|"scaffale"|"accettazione"|"pianificatore"|"transpallet"|"carrello-compatto",x:number,y:number,z:number){
+ dockSignals(id:WardId|LogisticsId|"scaffale"|"accettazione"|"pianificatore"|"transpallet"|"carrello-compatto",x:number,y:number,z:number){
   // Paired front/rear plates. Share the same instanced reflectors at each corner.
   const cart=id==="carrello-compatto";
-  for(const sx of [-1,1])for(const sz of [-1,1]){
+  // Ward models already include their corner trim in the Blender mesh.
+  const room=PRODUCTION_ASSETS[id].room;
+  if(room!=="gown"&&room!=="sterile")for(const sx of [-1,1])for(const sz of [-1,1]){
    if(id==="gabbia"||id==="registro"||id==="baia"||id==="gdp"){
     const edge=sz*(id==="baia"?.594:.564);
     this.inset(.084,.035,.016,.69*sx,.09,edge,"gold");
@@ -422,10 +436,10 @@ class ProductionKit{
   this.root.userData.assetId=id;
   // Upright signs receive less overhead light than the sloping consoles.
   const room=PRODUCTION_ASSETS[id].room;
-  const upright=room==="warehouse"||room==="shipping"||room==="quarantine"||id==="archivio-ricerca"||id==="riempimento"||id==="hvac"||id==="ipc";
+  const upright=room==="gown"||room==="sterile"||room==="warehouse"||room==="shipping"||room==="quarantine"||id==="archivio-ricerca"||id==="riempimento"||id==="hvac"||id==="ipc";
   const pose=(activity:AssetActivity,t:number)=>{
    if(this.disposed)return;
-   this.logisticsPose?.(activity,Number.isFinite(t)?t:0);
+   this.motion?.(activity,Number.isFinite(t)?t:0);
    if(this.indicators){
     this.indicators.idle.visible=activity==="idle";
     this.indicators.working.visible=activity==="working";
@@ -451,7 +465,7 @@ class ProductionKit{
   return {root:this.root,pose,dispose:()=>{
    if(this.disposed)return;this.disposed=true;this.root.removeFromParent();this.root.clear();
    this.geos.forEach(g=>g.dispose());this.mats.forEach(m=>m.dispose());
-   this.geos.clear();this.mats.clear();this.logisticsPose=undefined;
+   this.geos.clear();this.mats.clear();this.motion=undefined;
   }};
  }
 }
@@ -523,30 +537,6 @@ function singleUse(k:ProductionKit,level:number){
  k.trimCurve("link",[[x+.26,.493,.16],[.159,.493,.16],[.159,.72,.16],[.324,.72,.16]],.034,"steel");
  k.bioControls(panelHeight);
 }
-function isolator(k:ProductionKit){
- k.base(1.70,1.12);
- for(const x of [-.59,.59]){
-  k.box(.38,.47,.86,x,.39,0,"ivory");
-  k.box(.28,.025,.025,x,.52,.45,"graphite");
- }
- k.box(1.64,.09,1.02,0,.66,0,"steel");
- k.box(1.59,.73,.08,0,1.05,-.46,"ivory");
- for(const x of [-.76,.76])k.box(.09,.73,.96,x,1.05,0,"ivory");
- k.box(1.65,.23,1.02,0,1.52,0,"teal");
- k.box(1.44,.59,.04,0,1.04,.47,"glass");
- for(const x of [-.39,.10]){
-  const frame=k.cyl(.125,.038,x,1.01,.50,"graphite");frame.rotation.x=Math.PI/2;
-  const glove=k.cyl(.082,.045,x,1.01,.525,"bag");glove.rotation.x=Math.PI/2;
- }
- for(const x of [-.72,.72])k.box(.045,.62,.045,x,1.05,.50,"steel");
- k.box(1.46,.045,.045,0,1.34,.50,"steel");
- k.box(1.46,.045,.045,0,.74,.50,"steel");
- k.box(.25,.25,.30,.51,.82,.02,"steel");
- k.box(.16,.06,.10,-.44,.76,-.10,"graphite");
- for(const x of [-.51,-.39])k.cyl(.035,.11,x,.845,-.10,"bag");
- k.console(.46,1.56,.39,.36);
- k.box(.28,.10,.32,-.51,1.69,-.20,"ivory");
-}
 function filterPress(k:ProductionKit){
  k.plantConsole("filtro");
  k.baked("press-frame",pressFrame);
@@ -579,34 +569,6 @@ function plantBench(k:ProductionKit){
  for(const x of [.158,.365,.572])k.baked("ipc-chip",ipcChip).position.set(x,.713,.146);
  k.box(.614,.255,.022,.36,1.136,-.154,"screen");
  k.plantTrim("ipc",-.423,1.211,.304,1.211,-.386);
-}
-function sterileLine(k:ProductionKit){
- k.base(1.70,1.12);
- for(const x of [-.59,.59])for(const z of [-.35,.35])k.box(.11,.49,.11,x,.38,z,"steel");
- k.box(1.58,.12,.86,0,.64,0,"ivory");
- k.box(1.52,.07,.36,0,.76,.10,"graphite");
- for(const z of [-.11,.31])k.box(1.58,.045,.045,0,.84,z,"steel");
- for(const x of [-.57,-.34,-.11,.12,.35,.58]){
-  k.cyl(.053,.15,x,.87,.10,"bag");k.cyl(.040,.035,x,.96,.10,"steel");
- }
- k.box(.59,.12,.52,-.14,1.23,.04,"teal");
- for(const x of [-.34,-.14,.06])k.cyl(.024,.23,x,1.06,.10,"steel");
- k.box(.075,.57,.075,-.45,1.01,-.20,"steel");
- k.box(.075,.57,.075,.22,1.01,-.20,"steel");
- k.pipe([[-.14,1.30,.04],[-.14,1.43,.04],[.46,1.43,.04],[.46,1.11,.04]],.023,"steel");
- k.cyl(.15,.26,.46,1.10,.04,"steel");
- k.console(.58,1.42,-.22,.30);
- k.box(1.65,.095,.99,0,1.66,0,"teal");
- k.box(1.60,.78,.045,0,1.24,-.46,"ivory");
- for(const x of [-.79,.79]){
-  k.box(.06,.79,.92,x,1.24,0,"ivory");
-  k.box(.035,.76,.035,x*.94,1.24,.47,"steel");
- }
- k.box(1.46,.65,.035,0,1.23,.47,"glass");
- for(const x of [-.35,.18]){
-  k.cyl(.105,.026,x,1.16,.495,"graphite").rotation.x=Math.PI/2;
-  k.cyl(.066,.032,x,1.16,.518,"bag").rotation.x=Math.PI/2;
- }
 }
 function labBench(k:ProductionKit){
  k.base();for(const x of [-.58,.58]){k.box(.35,.47,.79,x,.375,-.04,"ivory");for(const y of [.29,.46])k.box(.24,.035,.035,x,y,.375,"graphite");}
@@ -976,23 +938,6 @@ function serialization(k:ProductionKit){
  k.console(.55,1.42,-.19,.31);
  k.box(.21,.045,.18,-.56,.84,-.23,"gold");
 }
-function sterileAir(k:ProductionKit){
- k.base();const h=1.52;
- for(const x of [-.48,0,.48])k.box(.45,h-.12,.87,x,.14+(h-.12)/2,-.03,"ivory");
- k.box(1.48,.085,.93,0,.14+h-.07,-.03,"steel");
- for(const x of [-.48,0,.48]){
-  k.box(.39,.73,.043,x,.79,.43,"teal");
-  for(let j=0;j<7;j++)k.box(.30,.028,.023,x,.54+j*.075,.463,"graphite");
-  k.box(.044,.17,.055,x+.15,1.08,.46,"steel");
- }
- for(const x of [-.45,.45]){
-  k.cyl(.18,.12,x,h+.07,-.04,"steel");
-  k.cyl(.14,.13,x,h+.19,-.04,"graphite");
- }
- k.box(.43,.11,.32,0,h+.075,-.04,"steel");
- k.box(.24,.09,.028,0,1.13,.465,"screen");k.status(.14,1.13,.49);
- k.box(.37,.13,.048,-.48,1.25,.46,"gold");k.box(.37,.13,.048,.48,1.25,.46,"gold");
-}
 function synthesizer(k:ProductionKit){
  k.baked("study-base",studyBase);
  k.baked("arch",synthesisArch);
@@ -1067,28 +1012,6 @@ function meeting(k:ProductionKit){
  for(const x of [-.32,.32])for(const z of [-.14,.14]){k.box(.18,.024,.15,x,.758,z,"ivory");k.box(.11,.009,.10,x,.776,z,"gold");}
  k.box(.22,.045,.16,0,.768,0,"graphite");k.status(.0,.795,.05);
 }
-function lockers(k:ProductionKit){
- k.base();
- for(const x of [-.55,0,.55]){
-  k.box(.48,1.38,.49,x,.84,-.22,"ivory");
-  k.box(.44,1.26,.045,x,.84,.05,"teal");
-  for(let i=0;i<4;i++)k.box(.27,.025,.02,x,1.31-i*.045,.083,"graphite");
-  k.box(.055,.20,.035,x+.13,.78,.09,"steel");k.box(.14,.07,.022,x,1.17,.082,"ivory");
- }
- k.box(1.40,.07,.34,0,.45,.30,"wood");
- for(const x of [-.58,.58])k.box(.065,.30,.29,x,.27,.30,"steel");
- k.status(.69,1.42,.07);
-}
-function accessStation(k:ProductionKit){
- k.base();
- k.box(.52,1.28,.45,-.48,.78,-.18,"ivory");k.box(.43,.29,.035,-.48,1.19,.06,"graphite");
- k.box(.33,.19,.025,-.48,1.19,.085,"screen");k.box(.18,.10,.045,-.48,.83,.07,"teal");k.status(-.28,1.00,.085);
- for(const x of [.03,.66]){k.box(.12,.94,.18,x,.61,.03,"steel");k.box(.14,.065,.19,x,1.11,.03,"teal");}
- k.cyl(.028,.56,.35,.82,.03,"steel").rotation.z=Math.PI/2;
- k.box(.57,.30,.045,.35,.70,.03,"glass");
- for(const z of [-.38,.40])k.box(.64,.025,.06,.35,.15,z,"gold");
- for(const x of [-.65,-.31])k.box(.08,.08,.08,x,.22,-.18,"graphite");
-}
 function dossierArchive(k:ProductionKit,level:number){
  k.base();const h=1.27+.18*(level-1);
  for(const x of [-.49,0,.49]){
@@ -1136,17 +1059,6 @@ function analyticalBench(k:ProductionKit){
  k.baked("canopy",chemCanopy);
  k.box(.35,.222,.019,-.442,.881,-.037,"screen");
  k.studyTrim("banco");
-}
-function gowningBench(k:ProductionKit){
- k.base();k.box(1.48,.08,.42,0,.49,.10,"steel");
- for(const x of [-.59,.59])k.box(.09,.35,.37,x,.28,.10,"graphite");
- k.box(1.44,.97,.30,0,.68,-.35,"ivory");k.box(1.45,.07,.33,0,1.19,-.35,"teal");
- for(const x of [-.52,-.17,.17,.52]){
-  k.box(.25,.33,.23,x,.99,-.34,"teal");k.box(.20,.045,.02,x,1.04,-.205,"ivory");
-  k.box(.27,.13,.25,x,.68,-.30,"bag");k.box(.27,.035,.23,x,.76,-.28,"ivory");
- }
- for(const x of [-.55,0,.55])k.box(.25,.10,.28,x,.23,.10,"graphite");
- k.status(.65,1.15,-.16);
 }
 function sampleArchive(k:ProductionKit,kind:"stability"|"imp"|"tmf"){
  k.base();const paper=kind==="tmf";

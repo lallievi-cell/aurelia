@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { planIdleRoute,sampleIdleRoutine,sampleIdleRoute,idleRouteLength,type IdleRoute } from "@/tycoon/art/staffIdleRoutes";
 import { idleActivity } from "@/tycoon/art/staffIdleActivities";
 import { staffWorkMotion } from "@/tycoon/art/staffWorkMotion";
-import { staffAttire,type StaffAttire } from "@/tycoon/art/staffAttire";
+import { staffAttireAt,type StaffAttire } from "@/tycoon/art/staffAttire";
 import { staffExpression,staffPersonality,staffReaction } from "@/tycoon/art/staffPersonality";
 import { turnStaff,gaitEnvelope,localApproachDistance,staffMotionStyle,staffWalkPhase } from "@/tycoon/art/staffLocomotion";
 import { WELFARE_SEAT_TOP,welfareSeat,seatPhase,planSeatApproach } from "@/tycoon/art/staffSeat";
@@ -21,6 +21,7 @@ import { StaffGlbLayer } from "@/tycoon/art/staffGlb";
 import { staffDetail } from "@/tycoon/art/staffDetail";
 import { createStaffRig,poseStaffRig,poseSeatedStaff,applyStaffExpression,applyStaffReaction,captureStaffPose,blendStaffPose,staffSeed,type StaffRig,type StaffPoseSnapshot } from "@/tycoon/art/staffRig";
 import { createRoomSelection, doorwayLabelBounds, placeRoomLabels, roomLabelAnchors, type LabelRect, visibleRoomHit } from "@/tycoon/art/roomReadability";
+import { wardBorder, wardEntry, wardWorking } from "./art/ward";
 import { logisticsActive, logisticsBorder } from "./art/logistics";
 import { pilotStripe, qualityBorder } from "./art/pilotStripe";
 import { benchConsole } from "./art/benchConsole";
@@ -2192,9 +2193,7 @@ export class ThreeCampus {
   private updateStaffAttire(agent:StaffAgent){
     const game=this.currentGame;if(!game)return false;
     const c=Math.floor(agent.currentPos.x/TILE_SIZE+this.cols/2),r=Math.floor(agent.currentPos.z/TILE_SIZE+this.rows/2);
-    const roomId=game.tiles[r]?.[c]?.roomId;
-    const room=game.rooms.find(r=>r.id===roomId);
-    const attire=staffAttire(room?.type);
+    const attire=staffAttireAt(game,agent.id,{c,r},agent.routePlayback?.pending);
     const service=game.rooms.find(r=>r.type==="workshop"&&r.id===agent.roomId)?.serviceLog;
     const repairKit=service?.week===game.week&&service.worker===agent.id;
     const member=game.staff.find(s=>s.id===agent.id),badge=member?.qualification??"";
@@ -2313,6 +2312,7 @@ export class ThreeCampus {
     const theme = ROOM_THEMES[room.type] || ROOM_THEMES.pilot;
     const online = roomOnline(game, room);
     const activity=roomActivity(game,room);
+    const entry=room.type==="gown"||room.type==="sterile"?wardEntry(game,room):undefined;
     const flow=room.type==="quarantine"||room.type==="shipping"
       ? logisticsActive(game,room.type) : undefined;
 
@@ -2382,7 +2382,9 @@ export class ThreeCampus {
 
     if(this.overlayMode==="normal"){
       if(room.type==="qc")roomRoot.add(qualityBorder(roomW,roomD,doorSide));
-      if(room.type==="quarantine"||room.type==="shipping"){
+      if(room.type==="sterile"||room.type==="gown"){
+        roomRoot.add(wardBorder(room.type,roomW,roomD,doorSide));
+      }else if(room.type==="quarantine"||room.type==="shipping"){
         roomRoot.add(logisticsBorder(room.type,roomW,roomD,doorSide));
       }else if(room.type==="pilot"||theme.motif==="hazard"||theme.motif==="dock"){
         const border=pilotStripe(roomW,roomD,doorSide);
@@ -2475,7 +2477,8 @@ export class ThreeCampus {
           0.16,
           slotWorldZ,
           !isGearOff,
-          !isGearOff&&(activity?activity.machineIds.includes(slot.item.defId):flow??true),
+          !isGearOff&&(entry!==undefined?wardWorking(slot.item.defId,activity,entry)
+            :activity?activity.machineIds.includes(slot.item.defId):flow??true),
           slot.item.defId==="scaffale"?(load?load.units/load.capacity:0):undefined,
           slot.item.defId==="freezer"?coldStorageStatus(game,room):undefined
         );

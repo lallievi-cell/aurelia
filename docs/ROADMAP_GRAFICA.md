@@ -883,3 +883,38 @@ node scripts/b2-mobile.mjs
 ```
 
 **Prossimo passaggio.** B3, Suite sterile e Spogliatoio. Riprendere la stessa prova su ingressi e passaggi, soprattutto al cambio di divisa.
+
+## B3 · Suite sterile e Spogliatoio
+
+**Obiettivo di gioco.** Capire dalla mappa dove si cambiano gli addetti e dove stanno lavorando, anche a muri abbassati. Riconoscere le due sale prima dell'acquisto e i sei strumenti nuovi accanto al bioreattore già disponibile. Il cambio deve essere leggibile anche se un addetto attraversa il corridoio o riprende la partita a metà tragitto.
+
+**Ambito.** Solo rappresentazione. Restano invariati prezzi, ricette di gioco, percorsi, capienza, regole di accesso, posizionamento e salvataggi. Riutilizzare i dati di movimento e di attività delle stanze. Nessuna nuova azione da effettuare a mano. Conservare segnaletica, decorazioni acquistate, finestre della Suite e passaggi liberi.
+
+**Prove previste.** Confrontare sale vuote e piene, le quattro rotazioni, le anteprime e gli strumenti spenti, pronti e in movimento. Controllare le corse delle parti mobili e le dimensioni in ogni variante. Riprodurre una coda, l'uscita dallo Spogliatoio, il passaggio in corridoio e l'arrivo in divisa. Provare la selezione con tocco e mouse.
+
+[Prima e dopo, le due sale](art/b3/furnished.webp) · [Sei modelli in movimento](art/b3/working.webp) · [Quattro momenti del percorso](art/b3/attire.webp) · [Base B2](https://github.com/lallievi-cell/aurelia/commit/76fc50dda1ea44725b34a0c2cfc7185c307ce6a0)
+
+![Spogliatoio e Suite nelle anteprime del negozio. In alto B2, in basso B3](art/b3/furnished.webp)
+
+- **Spogliatoio.** Pannelli avorio, cuciture a pavimento, insegna con la casacca e gruccia sugli armadietti. Quando un dipendente ammesso attraversa la soglia, si apre la serrandina e scorre il varco. La sola coda, un comando o un caricamento non ripetono il gesto. Il movimento è una rappresentazione del turno, indipendente dall'istante esatto del singolo passo.
+- **Suite sterile.** Vetri azzurri con riflessi, battiscopa indaco e soglia con impronte. Il banco presenta il cambio quando entra un addetto. La ventola segue l'attività della sala. La giostra si muove insieme all'isolatore. Si conservano gli stati di riposo e arresto con indicatore leggibile su entrambe le facce. Le animazioni in studio mostrano tutti i movimenti insieme per confrontare i modelli.
+- **Divisa.** Il dipendente in coda resta in abiti del campus. Dopo il cambio conserva la tuta nel tragitto verso il reparto, anche se la settimana termina nel corridoio. Il ritratto usa la stessa regola. Restano distinti le uscite per la pausa, le riassegnazioni e gli spostamenti normali. Le prese specifiche degli strumenti e le interazioni puntuali restano in B13.
+- **Ingombri.** Verificati 99 strumenti e 136 varianti. Il controllo misura l'intera corsa delle quattro parti scorrevoli includendo entrambi i fine corsa. Il manifesto aggiunge i perni della giostra e della ventola. Invariate tutte le dimensioni. Provate le 28 rotazioni delle sette attrezzature installate, il ripristino della disposizione e gli aumenti di livello. La prova in browser usa una partita con un addetto in coda e il varco senza corrente per distinguere il movimento del personaggio da quello della macchina.
+- **Rendering.** A parità di vista e illuminazione, lo studio passa da 191 a 94 chiamate di disegno con i sei nuovi strumenti attivi, da 44.906 a 42.906 triangoli. Per le due anteprime arredate le chiamate scendono da 264 a 163 e i triangoli salgono da 59.466 a 61.614. Sono dati di scena. Verificare fluidità e leggibilità anche su telefono fisico.
+- **Inventario.** 44 tipi di attrezzatura con parti Blender su 99. Rimangono 55 tipi tra B4 e B10. Le 54 decorazioni acquistabili sono invariate.
+
+### Riprodurre B3
+
+Dalla radice del progetto con Blender 4.3.2, Node e Chromium di Playwright. Per il confronto con B2 copiare il solo script di studio sulla versione precedente e confrontare le stesse viste. L'ultimo comando richiede l'anteprima Pages su `http://127.0.0.1:8080/aurelia/` oppure `AURELIA_TEST_URL`.
+
+```sh
+for part in gown sterile ward_signs; do
+  blender -b --factory-startup --python-exit-code 1 --python "tools/blender/$part.py"
+done
+node --experimental-strip-types scripts/aurelia-equipment-footprints.mjs
+node --experimental-strip-types --test scripts/b3-*.test.mjs
+node scripts/b3-studio.mjs
+node --experimental-strip-types scripts/b3-attire-browser.mjs
+```
+
+**Prossimo passaggio.** B4, Confezionamento e Stabilità. Distinguere le cinque attrezzature da lontano e provare visibilità degli addetti, arresto e riavvio anche nelle sale minime.

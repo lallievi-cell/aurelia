@@ -10,6 +10,7 @@ import { plantWindow } from "./plantWindow.generated.ts";
 import { pilotWindow } from "./pilotWindow.generated.ts";
 import { emblem } from "./direzione.generated.ts";
 import { qcGlass } from "./qc.generated.ts";
+import { tunicPlaque, wardGlass, wardGlimmer } from "./wardSigns.generated.ts";
 import { holdingPlate, dispatchPlate } from "./logisticsSigns.generated.ts";
 import { coldVent } from "./coldVent.generated.ts";
 // Keep the entire HQ relief below the sign band, even on a level-one wall.
@@ -27,7 +28,12 @@ function splitInsert(data:typeof coldVent){
   return prepareInsert({...data,xyz:data.index.flatMap(i=>data.xyz.slice(3*i,3*i+3)),
     index:data.index.map((_,i)=>i)});
 }
+const tunic=splitInsert(tunicPlaque),suiteGlass=splitInsert(wardGlass),spark=splitInsert(wardGlimmer);
 const fanCassette=splitInsert(coldVent);
+const wards={
+  gown:{guard:wallFinish("#113E48"),panel:wallFinish("#FFF4D9"),kick:wallFinish("#368579")},
+  sterile:{guard:wallFinish("#24395A"),panel:wallFinish("#E2F3FB"),kick:wallFinish("#437FA8")}
+};
 const logisticsFinishes={
   quarantine:{badge:splitInsert(holdingPlate),panel:wallFinish("#FFF0CF"),guard:wallFinish("#293C56"),
     kick:wallFinish("#5D6A75"),stud:wallFinish("#FFBA39")},
@@ -58,13 +64,14 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
   const {box,insert,flush}=kit;
   const pilot=o.roomType==="pilot",plant=o.roomType==="plant";
   const lab=o.roomType==="discovery",depot=o.roomType==="warehouse",cold=o.roomType==="cold";
+  const ward=o.roomType==="sterile"||o.roomType==="gown"?wards[o.roomType]:undefined;
   const dock=o.roomType==="quarantine"||o.roomType==="shipping"?logisticsFinishes[o.roomType]:undefined;
   const office=o.roomType==="hq",qc=o.roomType==="qc";
   const walnut=wallFinish("#81442D"),aqua=wallFinish("#8EDAD2"),reflection=wallFinish("#C4E9DE");
-  const petrol=dock?.guard??(cold?ice.guard:wallFinish(depot?"#203953":lab?"#114E48":plant?"#1D3653":office?"#183E40":qc?"#1D385E":"#164851")),brass=wallFinish("#FFC161"),light=wallFinish("#E2FFF8");
+  const petrol=ward?.guard??dock?.guard??(cold?ice.guard:wallFinish(depot?"#203953":lab?"#114E48":plant?"#1D3653":office?"#183E40":qc?"#1D385E":"#164851")),brass=wallFinish("#FFC161"),light=wallFinish("#E2FFF8");
   const profile=roomCharacter(o.roomType??"");
-  const panel=dock?.panel??(cold?ice.panel:wallFinish(depot?"#F2EADC":plant?"#E8F0E9":qc?"#E2EDF5":profile?.panel??"#EAE7DA"));
-  const base=dock?.kick??(cold?ice.seal:wallFinish(depot?"#506A81":plant?"#426985":qc?"#527CAE":profile?.base??"#9DAEA5"));
+  const panel=ward?.panel??dock?.panel??(cold?ice.panel:wallFinish(depot?"#F2EADC":plant?"#E8F0E9":qc?"#E2EDF5":profile?.panel??"#EAE7DA"));
+  const base=ward?.kick??dock?.kick??(cold?ice.seal:wallFinish(depot?"#506A81":plant?"#426985":qc?"#527CAE":profile?.base??"#9DAEA5"));
   const trim=wallFinish(depot?"#E77A2D":lab?"#288876":plant?"#32748D":o.accent),frame=wallFinish(profile?.frame??"#526966",.48),glass=wallFinish(profile?.glass??"#84C5CE",.14),inner=wallFinish("#C3D7CD"),status=wallFinish(o.online?"#399278":"#B34B43");
   const level=o.level??1;
   const front=facade(kit,{ink:petrol,trim,stone:panel,gold:brass,light,status,family:profile?.family});
@@ -98,7 +105,32 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
         const window=o.windows&&(profile?.windows??true)&&bw>=1.15&&H>=1.45;
         // One shield per uninterrupted north wall, well clear of doorway and clock.
         const shield=office&&side==="N"&&j===0&&offset===undefined&&bays>=2&&bw>=1.55&&H>=1.52;
-        if(dock){
+        if(ward){
+          // A low rail and a single tunic on the edge of a solid bay. The
+          // 82 cm wide centre stays available for posters and notice boards.
+          if(bw>=1.15){
+            const gown=o.roomType==="gown";
+            if(gown){
+              // Like the changing-room signage, the rail details occupy one
+              // instanced group on each upper wall and follow its cutaway.
+              details.push({center:bx,inside,x:0,y:.484,w:bw-.18,h:.131,d:.024,color:"#113E48"});
+              details.push({center:bx,inside,x:0,y:.515,w:bw-.26,h:.036,d:.032,color:"#FFC161"});
+              for(const sign of [-1,1]){
+                details.push({center:bx,inside,x:sign*(bw/2-.229),y:.474,w:.108,h:.154,d:.042,color:"#368579"});
+              }
+              if(offset===undefined&&j===0&&bays>1&&bw>=2.19&&H>=1.45){
+                insert(high,panel.roughness,tunic,bx+bw/2-.38,1.005,1,inside*T/2,inside);
+              }
+            }else{
+              box(high,bw-.18,.131,.03,bx,.484,inside*.093,petrol,0);
+              box(high,bw-.26,.036,.014,bx,.515,inside*.112,aqua,0);
+              for(const sign of [-1,1]){
+                box(high,.108,.154,.02,bx+sign*(bw/2-.229),.474,inside*.131,base,0);
+              }
+              detailCount+=4;
+            }
+          }
+        }else if(dock){
           // Recessed bumper rail and stops. Stay under the picture mounts,
           // keeping the centre of every bay and the entire doorway free.
           if(bw>=1.15){
@@ -162,6 +194,15 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
           for(const k of [-1,1]){
             box(high,.042,.774,.036,bx+k*(shieldWidth/2-.021),.874,.098,brass,0);
           }
+        }else if(window&&o.roomType==="sterile"){
+          const pane=glazedWidth(bw),flank=(bw-pane)/2;
+          box(high,bw,.42,T,bx,.45,0,panel,0);
+          box(high,bw,H-1.26,T,bx,(H+1.26)/2,0,panel,0);
+          for(const k of [-1,1])box(high,flank,.6,T,bx+k*(bw-flank)/2,.96,0,panel,0);
+          glazing.push({side,center:bx,width:.93*pane,sill:.708,head:1.212,mullion:-.197*pane});
+          insert(high,frame.roughness,suiteGlass,bx,.96,pane);
+          // Keep the glint circular even on the narrow pane beside a door.
+          if(j%2===0&&pane>.91)insert(high,frame.roughness,spark,bx+.18*pane,.96,1,inside*.074,inside);
         }else if(window&&(plant||lab)){
           // The bevel sits inside the original bay reservation. Leave the
           // piers clear for clocks and the top band free for the GMP plaque.

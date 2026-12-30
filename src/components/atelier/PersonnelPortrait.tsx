@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from "react";
 import type {Game,Role} from "@/tycoon/model";
 import {staffIdentity} from "@/tycoon/art/staffIdentity";
-import {staffAttire,type StaffAttire} from "@/tycoon/art/staffAttire";
+import {staffAttireAt,type StaffAttire} from "@/tycoon/art/staffAttire";
 import {AtelierIcon} from "./Atelier";
 
 export const ROLE_INK: Record<Role, string> = {
@@ -20,9 +20,7 @@ function mono(name: string) {
 export function PersonnelPortrait({member,game,attireOverride}:{member:Pick<Game["staff"][number],"id"|"name"|"role">&{qualification?:string};game:Game;attireOverride?:StaffAttire}){
  const host=useRef<HTMLSpanElement>(null);
  const [image,setImage]=useState<{key:string;src:string}|null>(null);
- const cell=game.staffMotion?.[member.id]?.cell;
- const room=cell?game.rooms.find(r=>r.id===game.tiles[cell.r]?.[cell.c]?.roomId):undefined;
- const attire=attireOverride??staffAttire(room?.type);
+ const attire=attireOverride??staffAttireAt(game,member.id);
  const badge=member.qualification??"";
  const identity=staffIdentity(member.id,member.name);
  const key=JSON.stringify([member.id,member.role,attire,identity,badge]);

@@ -21,7 +21,7 @@ export function loadingBay(k: ProductionKit) {
 
   // Index a quarter turn, then dwell for the scanner. No per-frame
   // allocations, tween timers, motion at rest or invented shipment counts.
-  k.setLogisticsPose((state, t) => {
+  k.setMotion((state, t) => {
     if (state !== "working") return;
     const time = t / 1.8;
     const step = Math.floor(time);
