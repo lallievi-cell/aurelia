@@ -7,6 +7,7 @@ const profiles:Record<string,WorkMotion>={
  riempimento:"filling","fill-sterile":"filling",blister:"filling",astuccio:"filling",unitdose:"filling",serial:"console",
  bilancia:"weighing",hplc:"analysis",lcms:"analysis",saggi:"analysis",climatica:"analysis",
  "banco-prototipi":"bench",comparatore:"console","banco-prove":"analysis","simulatore-mercato":"console",
+ "console-rete":"console","terminale-manutenzioni":"console",
  "banco-riparazioni":"bench",banco:"bench",ipc:"bench",sintetizzatore:"bench",toss:"bench",pharmacy:"bench",
  docente:"console",simulatore:"console","banco-qualifiche":"bench",
  colloqui:"bench","tavolo-negoziale":"bench",candidature:"console","terminale-accordi":"console",

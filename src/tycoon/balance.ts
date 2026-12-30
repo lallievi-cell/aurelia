@@ -10,7 +10,9 @@ export const BALANCE = {
     socialBaseRecovery: 100, socialMasteryRecovery: 115,
     socialBaseMorale: 8, socialMasteryMorale: 12,
   },
+  coordinatedMaintenance: { transferSteps: 6, masteryTransferSteps: 7 },
   reserve: {
+    networkMasteryChargeBonus: 1,
     baseMaxCharge: 12, masteryMaxCharge: 18,
     baseChargeRate: 3, masteryChargeRate: 4,
     baseDrawCap: 6, masteryDrawCap: 9,

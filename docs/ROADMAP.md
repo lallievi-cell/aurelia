@@ -1,10 +1,12 @@
 # AURELIA — Master roadmap v3.1
 
-## Ripresa gameplay · 30 dicembre 2026
+## Gameplay · 30 dicembre 2026
 
-[Audit, lacune e percorso fino a M9](AUDIT_GAMEPLAY.md) · [M6.0, modulo scenari](implementation/M6.0.md). La logica dei tre campus e di Sandbox è separata dai menu e dai salvataggi. Il prossimo pacchetto di catalogo resta M5b.1. Integrare il selettore dopo M5b.1, verificando con la chat grafica i file condivisi.
+[Audit fino a M9](AUDIT_GAMEPLAY.md) · [M5b.1, rete e interventi coordinati](implementation/M5b.1.md) · [M6.0, scenari](implementation/M6.0.md). Il catalogo di M5b.1 raggiunge 31 stanze su 38 e 51 tecnologie su 75. L'integrazione dei due servizi segue B19. Stato di pubblicazione e consegne fra chat nel [registro](DEVELOPMENT_STATUS.md).
 
-## Priorità dal 25 dicembre 2026 (v3.1)
+Dopo il merge di M5b.1, collegare i tre campus e Sandbox al menu, ai turni manuali e automatici e ai quattro slot. Verificare la prima stella dal gioco e la ripresa senza duplicare i premi. Segue M5b.2 con Automazione e Linee flessibili. Alternare le modifiche ai file esclusivi con G2 a partire da main aggiornato.
+
+## Priorità storiche del 25 dicembre 2026 (v3.1)
 
 Ultima implementazione [M5.4](implementation/M5.4.md) (*Gioco Vivo*: calibrazione 3 strategie su 52/104/260 sett., 10 nuovi eventi contestuali M4–M5.3 = 29 totali con cooldown 7 sett., 22 annunci PA non modali, 5 cue WebAudio + musica lounge procedurale; base `main` `c605d31` dopo PR #219 e #220 / Pages `51833718795`). La revisione v3.1 è dettagliata nel **[Piano di integrazione v3.1](PIANO_INTEGRAZIONE_V31.md)** (politiche persistenti zero micro-clic, consolidamento **41 → 38 stanze** mantenendo **75/75 tecnologie**, protocollo multi-AI). Per le aggiunte di contenuto restano validi i dettagli delle schede in [CAMPAGNA_75.md](CAMPAGNA_75.md). Ogni fase è un insieme di consegne da verificare separatamente.
 

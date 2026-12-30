@@ -1,4 +1,4 @@
-# AURELIA — Master Game Design Document v3.0
+# AURELIA — Master Game Design Document v3.1
 
 ## Campagna estesa · revisione del 21 dicembre 2026
 
@@ -6,9 +6,17 @@
 
 I primi due percorsi aprono la scelta tra idee concorrenti e un nuovo tipo di pausa. Seguono energia e officina. In R&S la sequenza proposta è idea, confronto dei prototipi, sviluppo e scelta commerciale. Mantenere una via breve alla licenza. Il centro di simulazione, la collaborazione esterna e la gestione separata dei budget sono opzioni per chi vuole investire in un portafoglio.
 
-L'obiettivo di 41 stanze è subordinato alla verifica di attività distinte. Nessuna stanza nuova deve rendere impossibile continuare una partita precedente. L'elenco delle funzioni effettive rimane nell'[inventario](CONTENT_INVENTORY.md).
+Il [piano v3.1](PIANO_INTEGRAZIONE_V31.md) consolida la proposta iniziale di 41 stanze in 38, mantenendo 75 tecnologie. Nessuna stanza nuova deve rendere impossibile continuare una partita precedente. L'elenco delle funzioni effettive rimane nell'[inventario](CONTENT_INVENTORY.md).
 
 ## Cronologia delle regole
+
+### M5b.1 · Energia e manutenzione, 30 dicembre 2026
+
+**Rete campus.** Dal Centro il giocatore può distribuire la carica in ordine di priorità per proteggere più reparti durante i picchi. Concentrare la riserva su una sola utenza la conserva più a lungo. Il confronto nell'interfaccia usa la stessa domanda. Servono un tecnico presente, la Console alimentata dalla rete ordinaria, il Ripartitore e un Accumulatore collegato. Se il Centro si ferma, torna il bersaglio locale della Centralina. Dopo la prima erogazione a due reparti la padronanza consente un'unità extra di ricarica dalla sola eccedenza.
+
+**Interventi coordinati.** Dal Terminale dell'Officina si sceglie se preferire un giro di due riparazioni vicine anche quando un guasto isolato aspetta da più tempo. Restano validi la precedenza esplicita alla prevenzione, il viaggio di ritorno, il tempo di lavoro e il prezzo di entrambi i ricambi. Si accorpa solo se si risparmia strada e si può finire nel turno. Dopo il primo giro doppio la padronanza estende la ricerca da sei a sette passi. In mancanza di una coppia utile vale il servizio singolo.
+
+Entrambe le opzioni sono persistenti, reversibili e inizialmente spente nelle vecchie partite. La mappa mostra i percorsi e distingue le destinazioni. Le schede spiegano cause di arresto, previsioni e ultimo risultato. [Prezzi, modelli, migrazione e prove](implementation/M5b.1.md).
 
 ### B19 · Pausa in caffetteria, 30 dicembre 2026
 

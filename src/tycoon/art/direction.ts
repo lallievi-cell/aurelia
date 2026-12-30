@@ -66,6 +66,7 @@ export const ROOM_ART = {
   wellness:{floor:"#ECCA97",trim:"#2C927F",sign:"#17534F",motif:"Lotus petals, jade glass and a pale timber floor"},
   arcade:{floor:"#ABA1CC",trim:"#EF4971",sign:"#2C214A",motif:"Twin controls, cyan edging and a pixel track"},
   meeting:{floor:"#D6B6A1",trim:"#884675",sign:"#542448",motif:"Conversation bubbles, plum and walnut"},
+  energycenter:{floor:"#B1D7DF",trim:"#147C94",sign:"#21385E",motif:"Electric cyan branches and gold switching rails"},
   workshop:   {floor:"#EAC49C",trim:"#ED722E",sign:"#763B21",motif:"Wrench plaques and service chevrons"},
   power:      {floor:"#B5C4D0",trim:"#F7A525",sign:"#263858",motif:"Amber lightning and twin busbars"},
   water:      {floor:"#ADF2E9",trim:"#1EABA5",sign:"#145574",motif:"Enamel drop and twin pipes"},

@@ -15,6 +15,7 @@ import { boltTile, dropTile, wrenchTile } from "./utilitySigns.generated.ts";
 import { coffeePane, lotusPane, gamePane } from "./breakWindows.generated.ts";
 import { canteenPane, classPane, loungePane } from "./socialWindows.generated.ts";
 import { sealWindow, heartWindow, talkWindow } from "./officeWindows.generated.ts";
+import { networkTile } from "./campusNetwork.generated.ts";
 import { pulseWindow, chartWindow } from "./clinicalWindows.generated.ts";
 import { draftPane, shopPane, safetyPane, designShield } from "./designWindows.generated.ts";
 import { cartonSign, timerSign, timeWindow } from "./finishingSigns.generated.ts";
@@ -51,6 +52,7 @@ const fanCassette=splitInsert(coldVent);
 const carton=splitInsert(cartonSign),timer=splitInsert(timerSign),timePane=splitInsert(timeWindow);
 const shieldBadge=splitInsert(designShield);
 const utilityWalls={
+  energycenter:{mark:splitInsert(networkTile),guard:wallFinish("#203D64"),panel:wallFinish("#D8F4F2"),kick:wallFinish("#138895")},
   power:{mark:splitInsert(boltTile),guard:wallFinish("#20314E"),panel:wallFinish("#FFEFCA"),kick:wallFinish("#C57922")},
   water:{mark:splitInsert(dropTile),guard:wallFinish("#116378"),panel:wallFinish("#E2FFFA"),kick:wallFinish("#24BAB5")},
   workshop:{mark:splitInsert(wrenchTile),guard:wallFinish("#173C44"),panel:wallFinish("#FBE9D3"),kick:wallFinish("#CB5123")},
@@ -156,7 +158,7 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
   const design=o.roomType&&Object.hasOwn(designWalls,o.roomType)?designWalls[o.roomType as keyof typeof designWalls]:undefined;
   const social=o.roomType==="canteen"||o.roomType==="lounge"||o.roomType==="classroom";
   const bureau=o.roomType==="regulatory"||o.roomType==="hr"||o.roomType==="meeting";
-  const utility=o.roomType==="power"||o.roomType==="water"||o.roomType==="workshop"?utilityWalls[o.roomType]:undefined;
+  const utility=o.roomType==="energycenter"||o.roomType==="power"||o.roomType==="water"||o.roomType==="workshop"?utilityWalls[o.roomType]:undefined;
   const signature=utility??design??finishing??ward??dock;
   const office=o.roomType==="hq",qc=o.roomType==="qc";
   const wing=o.roomType&&Object.hasOwn(originalWings,o.roomType)?originalWings[o.roomType as keyof typeof originalWings]:undefined;

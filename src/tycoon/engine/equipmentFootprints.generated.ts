@@ -350,6 +350,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "rotors": 1
     }
   ],
+  "console-rete": [
+    {
+      "width": 1.41,
+      "depth": 0.99,
+      "height": 1.38,
+      "rotors": 0
+    }
+  ],
   "divano": [
     {
       "width": 1.45,
@@ -774,6 +782,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "rotors": 0
     }
   ],
+  "ripartitore": [
+    {
+      "width": 1.41,
+      "depth": 0.99,
+      "height": 1.44,
+      "rotors": 0
+    }
+  ],
   "saggi": [
     {
       "width": 1.41,
@@ -907,6 +923,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "width": 1.33,
       "depth": 0.99,
       "height": 1.44,
+      "rotors": 0
+    }
+  ],
+  "terminale-manutenzioni": [
+    {
+      "width": 1.41,
+      "depth": 1.22,
+      "height": 1.61,
       "rotors": 0
     }
   ],
