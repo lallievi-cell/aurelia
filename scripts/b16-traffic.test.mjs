@@ -170,6 +170,24 @@ test("B16 · a real scheduled break retains its rest interval and completes the 
  assert.equal(sampleTraffic(plan,plan.duration).waiting,false);
 });
 
+test("B19 · a shared break uses the door twice without reserving it for the entire visit",()=>{
+ const players=[1,2,3,4].map(steps=>{
+  const approach=Array.from({length:steps},(_,i)=>cell(i-steps,0));
+  const path=[...approach,cell(0,0,"arcade"),...reversed(approach)];
+  return {...trip("player-"+steps,path),stops:[{after:steps,duration:10}]};
+ });
+ const plans=planTraffic(players);
+ assert.deepEqual(plans,planTraffic(reversed(players)));
+ for(const [i,t] of players.entries()){
+  const p=plans.get(t.id);
+  assert.deepEqual(p.doors.map(d=>[d.t,d.exit]),[[i+.5,false],[i+11.5,true]]);
+  assert.deepEqual(p.holds,[]);
+  close(sampleTraffic(p,6).travel,6);
+  close(p.duration,12+2*i);
+  xy(sampleTraffic(p,p.duration),t.end);
+ }
+});
+
 test("B16 · replan inherits a fractional lane, and interior bends keep the playback clock stopped",()=>{
  const start=point(-.4*TILE,.31);
  const partial={...trip("continue",[cell(-.4,0),cell(0,0),cell(1,0)],start),offset:point(0,.31)};

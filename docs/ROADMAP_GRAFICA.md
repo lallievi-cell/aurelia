@@ -1589,3 +1589,39 @@ node scripts/b8-browser.mjs test-results/b18-uffici
 ## B19 · Pausa in caffetteria
 
 **Obiettivo.** Seguire un dipendente in pausa dal banco a un posto libero. Mostrare l'ordine, la preparazione, la consegna della tazza e la scelta del tavolo. Rispettare disponibilità dei posti, turni, tempo di rientro e precedenze in corridoio. Verificare anche la pausa interrotta e il banco già occupato.
+
+[La pausa di Chiara in sei immagini](art/b19/pausa.webp) · [La consegna e il sorso in verticale](art/b19/mobile.webp)
+
+**Cosa cambia in partita.** In una Caffetteria aperta, con operatore arrivato, macchina per espresso e Banco servizio rapido, il barista si volta verso chi ordina, prepara il caffè e porge la tazzina. Il cliente si sporge per riceverla, la porta al tavolino, si siede, beve e riparte. Si muove una sola tazzina per ordine, anche quando entrambe le mani la toccano. La presa si adatta alla corporatura senza cambiare la lunghezza delle braccia. In movimento ridotto si vede la posa di riposo.
+
+- **Precedenza.** La pausa breve usa la prenotazione e il tempo di rientro della simulazione. Solo in assenza di una prenotazione il banco può servire un dipendente libero già in visita. Due locali attivi possono lavorare contemporaneamente. Energia, morale, costo, capienza e salvataggi restano invariati.
+- **Spazio.** Un solo tavolino di scena con sedia per locale servito, collocato automaticamente se restano liberi accesso, percorso del barista, altri visitatori e spazio per sedersi e uscire. In assenza di spazio si beve in piedi. Se il barista non può aggirare il banco, si cerca il contatto vicino alla macchina o il ritiro al banco. Se manca un percorso utilizzabile rimane il comportamento ordinario. La sedia e il tavolo formano una sola mesh, con meno di 2.500 triangoli in totale.
+- **Porte.** Durante la sosta alla postazione, la cella di arrivo resta il riferimento della simulazione. Prima il calcolo del traffico la considerava occupata per tutta la pausa e poteva separare i due giocatori della Sala giochi. Ora si riservano ingresso e uscita effettivi. Le attese in coda continuano a occupare spazio.
+- **Interruzioni.** Verificare la vendita del banco durante la consegna, lo spostamento del barista durante il sorso e durante il trasporto, la perdita di corrente durante la preparazione. La scena deve liberare oggetti e gesti. Una selezione o una rotazione lasciano proseguire il turno. Ricaricando un salvataggio, un servizio già contabilizzato non riparte.
+
+### Verifiche del 30 dicembre 2026
+
+Nella prova Chromium a 390 × 844, il tempo avanza a passi simulati di 1/30 s. La pausa breve di Marco copre i passi 54–144, cioè 3 s. Chiara arriva in caffetteria al passo 83 della visita libera e termina al 286 su 300. A 2× e 4× termina al 143 e al 72. Provati anche cambio di velocità, pausa e ripresa.
+
+| Prova | Risultato osservato nella scena di riferimento |
+| --- | --- |
+| Consegna a Marco, passi 91 e 92 | Il possesso passa da Davide a Marco. Le dita dei due modelli GLB distano rispettivamente 0,074 e 0,082 unità dal centro della tazzina, di raggio 0,072. |
+| Consegna a Chiara, passi 169 e 170 | Distanze dal centro di 0,074 e 0,076 unità. Durante il sorso il modello resta seduto e la tazzina segue il viso. |
+| Una prenotazione e due visitatori | Un solo ordine, quello prenotato. Distanza minima tra le persone di 0,552 unità. |
+| Due visitatori liberi | Un solo servizio e distanza minima di 0,551 unità, con soglia 0,55. |
+| Due caffetterie | Due addetti e due ordini indipendenti. Entrambi i clienti completano la pausa e ripartono. |
+
+La prova B10 ripete i quattro orientamenti dei mobili. A ogni rotazione sette partecipanti tornano al proprio reparto. Le due coppie in Sala giochi condividono rispettivamente il cabinato e il tavolo. Il tocco sul cabinato seleziona la stanza. Nella Caffetteria, lo scarto fra bocca e bordo della tazzina al sorso è inferiore a 0,007 unità nelle quattro prove.
+
+### Riproduzione
+
+Preparare la build Pages con la configurazione del progetto e impostare `AURELIA_TEST_URL` sul relativo indirizzo locale, incluso il percorso `/aurelia/`. Se serve indicare l'eseguibile Chromium con `CHROMIUM_PATH`.
+
+```sh
+node --experimental-strip-types --test scripts/b19-*.test.mjs scripts/b16-traffic.test.mjs
+node --experimental-strip-types scripts/b19-campus.mjs test-results/b19-mobile --mobile
+node --experimental-strip-types scripts/b10-browser.mjs test-results/b19-servizi --audit
+node --experimental-strip-types scripts/b13-campus.mjs test-results/b19-routine --people --audit
+```
+
+**Limiti della prova.** La partita di riferimento assegna i punti ricerca necessari agli acquisti e imposta a 30 l'energia dell'addetto al controllo qualità prima che il gioco scelga la pausa. Le destinazioni e le prenotazioni provengono dal motore di gioco. Le immagini verticali sono ritagli dello schermo emulato. La ripresa ravvicinata usa una telecamera dedicata e precede la correzione delle precedenze alle porte. I tempi simulati non misurano la fluidità di un telefono fisico. Rimangono da provare le code più dense nei campus avanzati e il costo su dispositivo in G2.

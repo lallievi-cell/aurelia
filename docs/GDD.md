@@ -10,6 +10,14 @@ L'obiettivo di 41 stanze è subordinato alla verifica di attività distinte. Nes
 
 ## Cronologia delle regole
 
+### B19 · Pausa in caffetteria, 30 dicembre 2026
+
+**Il turno al banco.** Il dipendente in pausa breve raggiunge il banco, ordina e riceve una tazzina dal barista. Se l'arredamento lascia un posto libero con un percorso di andata e ritorno, compare un tavolino con una sedia. Il dipendente ci porta il caffè, si siede, beve e torna al lavoro. Se il tavolo o il passaggio non sono praticabili, la pausa può svolgersi in piedi. Se il barista non può aggirare il banco, il cliente può ritirare la tazzina senza una consegna diretta.
+
+**Chi ha la precedenza.** La pausa prenotata usa il tempo che la simulazione ha già riservato. A banco libero, una persona presente in Caffetteria nel proprio tempo libero può ordinare, con gesti più distesi. Ogni locale segue il proprio turno. Un visitatore libero non sottrae recupero al collega di turno, non guadagna energia extra e non conta come un secondo servizio settimanale.
+
+**Limiti.** Il tavolino è parte della scena, senza acquisto o posto aggiuntivo. Restano necessari l'espresso, il Banco servizio rapido e un operatore presente. Togliendo il banco o la corrente oppure riassegnando l'addetto, la scena di servizio si interrompe. Restano invariati prezzi, orari, energia, morale, regole dei percorsi e salvataggi.
+
 ### B18 · Il turno di colloquio, 30 dicembre 2026
 
 **Due candidati, una scrivania.** Con una selezione mirata, l'Ufficio personale riceve le due persone della rosa nello stesso turno. La prima saluta il selezionatore e si accomoda al banco. Quando il passaggio è libero, la seconda entra e aspetta il proprio turno. L'addetto la invita ad avvicinarsi quando la prima persona supera la soglia in uscita.
