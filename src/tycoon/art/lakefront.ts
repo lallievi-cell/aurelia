@@ -129,6 +129,30 @@ export function createLakefront(w: number, d: number): THREE.Group {
     };
     cut(1.42,side>0);
     cut(end,side<0);
+
+    // Compact stepped travertine end-curb + coastal limestone boulders nestling the quay into the sandy cove.
+    // Every vertex stays at x >= -2.40 so lakeReflections.ts (x <= -2.6 filter) adds zero mirror triangles.
+    block(1.86,-.055,side*(end+.16),3.72,walk+.01,.32,stone);
+    block(.22,.02,side*(end+.28),.44,.46,.56,stone);
+    block(.22,.48,side*(end+.28),.52,.09,.64,ivory);
+    // Stratified headland boulders rising cleanly beside the seaward corner + lower waterline rocks.
+    const boulders:readonly [number,number,number,number,number,number][]=[
+      [-.82,end+.55,.68,.62,.32,.14],
+      [-.05,end+.96,.58,.52,.16,.10],
+      [-1.38,end+1.05,.56,.52,.06,.12],
+      [-1.82,end+.62,.48,.46,-.78,.10],
+      [-1.12,end+1.66,.52,.48,-1.18,.08],
+      [-1.78,end+1.52,.44,.40,-1.42,.08],
+    ];
+    for(let b=0;b<boulders.length;b++){
+      const [bx,dz,rx,rz,topY,tilt]=boulders[b];
+      const bz=side*dz;
+      const base=ring(bx,-2.14,bz,rx*1.12,rz*1.12,6);
+      const rim=ring(bx+.08,topY,bz+.06*side,rx*.70,rz*.68,6);
+      rim.forEach((v,j)=>v[1]+=tilt*cos(j*1.7+b+side));
+      wall(base,rim,b%2?0xa4856a:0xb19376,0xbe9f82);
+      cap(rim,b<2?0xe0c8a8:0xc5ae94);
+    }
   }
 
   // Descend from the embankment onto the timber landing.
@@ -281,41 +305,109 @@ export function createLakefront(w: number, d: number): THREE.Group {
     wash(3.04,walk+.015,z,.79,1.25,.69);
   }
 
-  // Clipped cypresses, flowering borders and a pair of striped parasols.
-  function cypress(x: number, z: number, height: number) {
-    post(x,-.02,z,.14,.94,0x774838,.10);
-    let rim = ring(x,.52,z,.29,.29);
-    for (const [t,r,color] of [[.33,.58,0x176457],[.65,.45,0x358355],[.88,.24,0x4a9c62],[1,.035,0x70ae64]]) {
-      const next = ring(x,t*height,z,r,r);
-      wall(rim,next,color);
+  // Sculpted Tuscan cypresses, olive trees, lush Mediterranean borders and striped parasols.
+  function blossom(cx: number, cy: number, cz: number, r: number, color: number) {
+    const base = ring(cx, cy - .16*r, cz, r*.85, r*.85, 4);
+    const top = ring(cx, cy + .55*r, cz, r*.42, r*.42, 4);
+    wall(base, top, color);
+    cap(top, color);
+  }
+  function puff(cx: number, cy: number, cz: number, r: number, dark: number, lit: number, seed: number) {
+    const n = 5, rot = seed * .7;
+    const at = (yy: number, rad: number): Point[] =>
+      Array.from({length: n}, (_, i) => {
+        const a = 2*PI*i/n + rot;
+        const wob = 1 + .12*sin(i*2.3 + seed);
+        return [cx + rad*wob*sin(a), yy, cz + rad*wob*cos(a)];
+      });
+    const lo = at(cy - .18*r, r*.88), top = at(cy + .46*r, r*.52);
+    wall(lo, top, dark);
+    cap(top, lit);
+  }
+  function olivePuff(cx: number, cy: number, cz: number, r: number, dark: number, lit: number, seed: number) {
+    const n = 5, rot = seed * .7;
+    const at = (yy: number, rad: number): Point[] =>
+      Array.from({length: n}, (_, i) => {
+        const a = 2*PI*i/n + rot;
+        const wob = 1 + .12*sin(i*2.3 + seed);
+        return [cx + rad*wob*sin(a), yy, cz + rad*wob*cos(a)];
+      });
+    const lo = at(cy - .26*r, r*.74), mid = at(cy + .10*r, r), top = at(cy + .48*r, r*.48);
+    wall(lo, mid, dark);
+    wall(mid, top, lit);
+    cap(top, lit);
+  }
+  function sculptedCypress(x: number, z: number, height: number, seed: number) {
+    const bend = .14*sin(seed*2.1), bendZ = .08*cos(seed*1.7);
+    const tLow = ring(x, -.02, z, .11, .11, 5), tHi = ring(x, .72, z, .08, .08, 5);
+    wall(tLow, tHi, 0x6e4733);
+    const tier = (t: number, r: number): Point[] => {
+      const sway = t*t;
+      const cx = x + bend*sway, cz = z + bendZ*sway, yy = t*height;
+      return Array.from({length: 6}, (_, i) => {
+        const a = i*PI/3 + seed*.8 + t*1.1;
+        const flute = 1 + .12*cos(i*2 + seed);
+        return [cx + r*flute*sin(a), yy, cz + r*flute*cos(a)];
+      });
+    };
+    let rim = tier(.13, .20);
+    for (const [t, r, color] of [[.25, .34, 0x1c5947], [.52, .37, 0x2f7553], [.77, .23, 0x4b935d], [.97, .05, 0x70ad66]] as const) {
+      const next = tier(t, r);
+      wall(rim, next, color);
       rim = next;
     }
-    cap(rim,0x70ae64);
-    wash(x,.016,z,.56,.63,.58);
-    wash(x-.43,.016,z+.41,1.23,1.61,.64);
+    cap(rim, 0x7ab46a);
+    wash(x, .016, z, .52, .60, .54);
+    wash(x - .42, .016, z + .38, 1.08, 1.40, .58);
   }
-  function flowers(z: number, color: number) {
-    const x = 4.46;
-    block(x,0,z,1.16,.23,2.16,stone);
-    block(x,.23,z,1.23,.08,2.22,ivory);
-    const foliage = ring(x,.53,z,.57,1.02);
-    wall(ring(x,.31,z,.57,.99), foliage, 0x347756);
-    cap(foliage,0x75aa48);
-    for (let i=0; i<7; i++) {
-      const u=x+.26*sin(2.39*i), v=z-.78+.26*i;
-      const petals = ring(u,.65+.042*sin(3.75*i),v,.16,.17,5);
-      wall(ring(u,.49,v,.085,.085,5), petals, i%4 ? color : ivory);
-      cap(petals,i%4 ? color : ivory);
+  function medOlive(x: number, z: number, scale: number, seed: number) {
+    const leanX = .08*scale*sin(seed*1.5), leanZ = .06*scale*cos(seed*1.1);
+    const low = ring(x, -.02, z, .12*scale, .12*scale, 5);
+    const hi = ring(x + leanX, .88*scale, z + leanZ, .085*scale, .085*scale, 5);
+    wall(low, hi, 0x744f38);
+    const cx = x + leanX, cz = z + leanZ, cy = 1.00*scale;
+    const lobes: readonly [number, number, number, number, number, number][] = [
+      [-.24, .02, .15, .41, 0x3b764d, 0x5b9657],
+      [.25, .08, .08, .38, 0x3b764d, 0x649f5c],
+      [.01, .05, -.24, .39, 0x336846, 0x538d53],
+      [.02, .36, .02, .43, 0x4c8551, 0x87b86a],
+    ];
+    for (let i = 0; i < lobes.length; i++) {
+      const [dx, dy, dz, r, dark, lit] = lobes[i];
+      const ca = cos(seed), sa = sin(seed);
+      olivePuff(cx + (dx*ca - dz*sa)*scale, cy + dy*scale, cz + (dx*sa + dz*ca)*scale, r*scale, dark, lit, seed + i*1.9);
     }
-    wash(x,.018,z,1,1.82,.54);
+    wash(x - .28, .016, z + .22, 1.18*scale, 1.12*scale, .56);
   }
-  for (const sign of [-1,1]) {
-    const n = Math.max(2,Math.floor((end-1)/5.5));
-    for (let i=0; i<n; i++) {
-      const z=sign*(3.46+i*(end-7.5)/(n-1));
+  function medPlanter(z: number, color: number, seed: number) {
+    const x = 4.46, len = 1.98 + .26*sin(seed);
+    block(x, 0, z, 1.12, .22, len, stone);
+    block(x, .22, z, 1.20, .08, len + .08, ivory);
+    // Overlapping rounded foliage mounds instead of a single flat slab.
+    puff(x - .12, .46, z - .52, .40, 0x347552, 0x5f9954, seed + .2);
+    puff(x + .06, .50, z, .45, 0x3b7c54, 0x73a852, seed + 1.1);
+    puff(x - .08, .44, z + .54, .38, 0x2f6d4d, 0x599252, seed + 2.3);
+    // Clustered blossom tufts nestled inside the greenery.
+    for (let i = 0; i < 4; i++) {
+      const u = x + .24*sin(2.4*i + seed), v = z - .56 + .38*i;
+      blossom(u, .68 + .06*sin(seed + i), v, .15, i%3 ? color : ivory);
+    }
+    wash(x, .018, z, .96, len*.82, .52);
+  }
+  for (const sign of [-1, 1]) {
+    const n = Math.max(2, Math.floor((end - 1)/5.5));
+    for (let i = 0; i < n; i++) {
+      const z = sign*(3.46 + i*(end - 7.5)/(n - 1));
+      const seed = i*1.7 + (sign > 0 ? .5 : 2.8);
       bench(z);
-      cypress(4.79,z,3.2+.49*((i+1)%3));
-      if(i>0)flowers(sign*(Math.abs(z)-2.36), i%2 ? coral : gold);
+      // Break the metronomic 1-cypress-per-bench march with olives and varied cypress pairs.
+      if (i % 3 === 1) {
+        medOlive(4.94, z + sign*.22, 1.08 + (i%2)*.08, seed);
+      } else {
+        sculptedCypress(4.86 + .16*sin(seed), z + sign*.18*cos(seed), 3.40 + .45*((i + (sign > 0 ? 1 : 0))%3), seed);
+        if (i === 0 && sign > 0) sculptedCypress(5.42, z + 1.05, 2.85, seed + 1.9);
+      }
+      if (i > 0) medPlanter(sign*(Math.abs(z) - 2.36), i%2 ? coral : gold, seed + .7);
     }
     const z=sign*(end-1.36), x=4.24;
     post(x,0,z,.17,2.23,wood,.063);

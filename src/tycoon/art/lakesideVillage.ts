@@ -8,10 +8,18 @@ class Shade {
   rgba: number[] = [];
   indices: number[] = [];
 
-  pool(x:number,z:number,rx:number,rz:number,opacity=.34) {
-    const start=this.positions.length/3, n=10;
+  pool(x:number,z:number,rx:number,rz:number,opacity=.34,small=false) {
+    const start=this.positions.length/3, n=small?8:10;
     this.positions.push(x,.033,z);
     this.rgba.push(.02,.055,.085,opacity);
+    if(small){
+      for(const [dx,y,dz] of ring(0,.033,0,1,n)){
+        this.positions.push(x+rx*dx,y,z+rz*dz);
+        this.rgba.push(.02,.055,.085,0);
+      }
+      for(let i=0;i<n;i++)this.indices.push(start,start+1+i,start+1+(i+1)%n);
+      return;
+    }
     for (const scale of [.57,1]) {
       for (const [dx,y,dz] of ring(0,.033,0,scale,n)) {
         this.positions.push(x+rx*dx,y,z+rz*dz);
@@ -42,17 +50,25 @@ function facade(x:number,z:number,side:number) {
   return (u:number,y:number,out=0):Point => [x+u*dx-out*dz,y,z+u*dz+out*dx];
 }
 
-function house(m:Masonry,s:Shade,x:number,w:number,id:number) {
+interface HouseOpts {
+  front: number;
+  depth: number;
+  floors: number;
+  style: "gable" | "terrace" | "hip";
+  palette?: number;
+}
+
+function house(m:Masonry,s:Shade,x:number,w:number,id:number,opts:HouseOpts) {
   const [stucco,shutters,roof,cloth]=[
     [0xffc674,0x296963,0xcc674b,0x308e88],
     [0xf9997f,0x336271,0xaf5946,0xe55c48],
     [0x9bd5c5,0x275f5e,0xd66e46,0xeea735],
     [0xffdc9d,0x477965,0xc3573e,0xc7494b],
     [0xf3aa88,0x416682,0xa95645,0x498fa3],
-  ][id%5];
-  const floors=[2,3,2,2,3,2,3,3,2,2,3,2][id%12];
-  const h=floors*1.72+.44, front=[.4,1.1,.65,1.38][id%4];
-  const depth=4.5+id%3*.38, z=front-depth/2;
+  ][(opts.palette ?? id)%5];
+  const floors=opts.floors;
+  const h=floors*1.72+.44, front=opts.front;
+  const depth=opts.depth, z=front-depth/2;
   s.pool(x-.25,z+1.18,w*.613,depth*.83,.51);
   m.box(x,0,z,w,h,depth,stucco,.74);
   m.box(x,0,z,w+.08,.25,depth+.08,0xbca994);
@@ -63,7 +79,7 @@ function house(m:Masonry,s:Shade,x:number,w:number,id:number) {
   // Three silhouettes break the row. The open pergola and arched loggia
   // are intentionally large enough to identify from the campus overview.
   const a=w/2+.18,b=depth/2+.18;
-  const gable=id%4===0, terrace=id%4===2, pitch=gable?1.38:.97+(id%3)*.125;
+  const gable=opts.style==="gable", terrace=opts.style==="terrace", pitch=gable?1.38:.97+(id%3)*.125;
   if(terrace){
     const deck=h+.13;
     m.box(x,deck,z,w,.06,depth,0xecc195);
@@ -224,7 +240,7 @@ function campanile(m:Masonry,s:Shade) {
     bar(0,6.65,.15,.13,1.44,0xf09236);
     const dial=(a:number,r:number,out:number)=>p(Math.cos(a)*r,5.02+Math.sin(a)*r,out);
     for(const [r,out,tint] of [[1.14,1.53,clay],[1.04,1.54,slate],[.91,1.55,0xfff6d7]]){
-      for(let i=0;i<24;i++) m.face(tint,p(0,5.02,out),dial(i*Math.PI/12,r,out),dial((i+1)*Math.PI/12,r,out));
+      for(let i=0;i<16;i++) m.face(tint,p(0,5.02,out),dial(i*Math.PI/8,r,out),dial((i+1)*Math.PI/8,r,out));
     }
     for(let i=0;i<12;i++){
       const a=i*Math.PI/6;
@@ -262,26 +278,26 @@ function campanile(m:Masonry,s:Shade) {
 function piazza(m:Masonry,s:Shade){
   const x=.74,z=1.09;
   m.box(0,0,-.8,8.2,.015,8.6,0xd49871);
-  m.drum(x,.016,z,2.06,.008,0xb87e59,2.06,16);
-  m.drum(x,.024,z,1.94,.008,stone,1.94,16);
+  m.drum(x,.016,z,2.06,.008,0xb87e59,2.06,12);
+  m.drum(x,.024,z,1.94,.008,stone,1.94,12);
   s.pool(x-.2,z+.25,2.05,1.96,.5);
   // Fountain with two lips and a sheet of falling water.
-  const mosaic=(i:number,r:number):Point=>[x+r*Math.sin(i*Math.PI/16),.037,z+r*Math.cos(i*Math.PI/16)];
-  for(let i=0;i<32;i+=2){
+  const mosaic=(i:number,r:number):Point=>[x+r*Math.sin(i*Math.PI/12),.037,z+r*Math.cos(i*Math.PI/12)];
+  for(let i=0;i<24;i+=2){
     m.face(i%4?slate:copper,mosaic(i,1.53),mosaic(i+1,1.89),mosaic(i+2,1.53));
   }
-  m.drum(x,.032,z,1.53,.14,0xb6ac9c,1.53,16);
-  m.drum(x,.17,z,1.28,.27,stone,1.45,16);
-  m.drum(x,.44,z,1.26,.033,0x54b8bf,1.26,16);
-  m.drum(x,.473,z,.27,.787,0xe7d2ac,.41,12);
+  m.drum(x,.032,z,1.53,.14,0xb6ac9c,1.53,12);
+  m.drum(x,.17,z,1.28,.27,stone,1.45,12);
+  m.drum(x,.44,z,1.26,.033,0x54b8bf,1.26,12);
+  m.drum(x,.473,z,.27,.787,0xe7d2ac,.41,10);
   for(let i=0;i<8;i++){
     const a=2*Math.PI*i/8;
     const lip=(r:number,dy:number,edge:number):Point=>[x+r*Math.sin(a+edge),dy,z+r*Math.cos(a+edge)];
     m.face(0xa6e7ef,lip(1.05,.48,-.077),lip(1.05,.48,.077),lip(.86,1.14,.11),lip(.86,1.14,-.11));
     m.face(0xe4faf4,lip(.86,1.14,-.11),lip(.86,1.14,.11),lip(.72,1.35,.105),lip(.72,1.35,-.105));
   }
-  m.drum(x,1.26,z,.79,.078,stone,.79,16);
-  m.drum(x,1.338,z,.69,.01,0x62c5cf,.69,16);
+  m.drum(x,1.26,z,.79,.078,stone,.79,12);
+  m.drum(x,1.338,z,.69,.01,0x62c5cf,.69,12);
   m.drum(x,1.348,z,.19,.59,0xffe6bc,.09);
   m.drum(x,1.938,z,.19,.21,0xffb03a,.1);
   m.drum(x,2.148,z,.12,.17,0xffda73,.27,8);
@@ -298,6 +314,161 @@ function piazza(m:Masonry,s:Shade){
       m.box(cx-.21,.39,cz+dir*.68,.42,.065,.37,stone);
     }
   }
+}
+
+function blossom(m:Masonry,x:number,y:number,z:number,r:number,col:number){
+  const tip:Point=[x,y+r,z];
+  const base=ring(x,y-.2*r,z,r,4);
+  for(let i=0;i<4;i++)m.face(col,base[i],base[(i+1)%4],tip);
+}
+
+function foliagePuff(m:Masonry,x:number,y:number,z:number,r:number,dark:number,lit:number,seed:number) {
+  const n=6, turn=seed*.7;
+  const ringAt=(yy:number,rad:number):Point[]=>
+    Array.from({length:n},(_,i)=>{
+      const a=i*2*Math.PI/n+turn;
+      const wobble=1+.12*Math.sin(i*2.3+seed);
+      return [x+rad*wobble*Math.sin(a),yy,z+rad*wobble*Math.cos(a)];
+    });
+  const lo=ringAt(y-.28*r,r*.76);
+  const mid=ringAt(y+.12*r,r);
+  m.band(dark,lo,mid,.82);
+  const apex:Point=[x+.05*r*Math.sin(seed),y+.76*r,z+.05*r*Math.cos(seed)];
+  for(let i=0;i<n;i++)m.face(lit,mid[i],mid[(i+1)%n],apex);
+}
+
+// Compact sculpted Mediterranean olive/citrus tree (max horizontal reach <= 0.72 * scale).
+function medOlive(m:Masonry,s:Shade,x:number,z:number,scale:number,seed:number,potted:boolean,accent=0) {
+  let y0=0;
+  if(potted){
+    s.pool(x-.24,z+.14,1.02*scale,.78*scale,.40,true);
+    m.drum(x,0,z,.29*scale,.30*scale,clay,.38*scale,7);
+    m.drum(x,.30*scale,z,.41*scale,.09*scale,stone,.41*scale,7);
+    y0=.39*scale;
+  }else{
+    s.pool(x-.30,z+.18,1.25*scale,1.02*scale,.44,true);
+    m.drum(x,0,z,.48*scale,.05*scale,0x64503b,.38*scale,6);
+    y0=.03*scale;
+  }
+  const leanX=.09*scale*Math.sin(seed*1.7), leanZ=.07*scale*Math.cos(seed*1.3);
+  const trunkH=.90*scale;
+  const t0=ring(x,y0,z,.115*scale,5), t1=ring(x+leanX,y0+trunkH,z+leanZ,.08*scale,5);
+  m.band(0x744f38,t0,t1,.80);
+  const cy=y0+trunkH+.16*scale, cx=x+leanX, cz=z+leanZ;
+  const lobes:readonly [number,number,number,number,number,number][]=[
+    [-.21,.02,.13,.43,0x3b764d,0x5b9657],
+    [.22,.08,.08,.40,0x3b764d,0x649f5c],
+    [.01,.05,-.21,.41,0x336846,0x538d53],
+    [.02,.38,.02,.45,0x4c8551,0x87b86a],
+  ];
+  for(let i=0;i<lobes.length;i++){
+    const [dx,dy,dz,r,dark,lit]=lobes[i];
+    const ca=Math.cos(seed), sa=Math.sin(seed);
+    const lx=cx+(dx*ca-dz*sa)*scale, lz=cz+(dx*sa+dz*ca)*scale;
+    foliagePuff(m,lx,cy+dy*scale,lz,r*scale,dark,lit,seed+i*1.9);
+  }
+  if(accent){
+    for(let i=0;i<3;i++){
+      const a=seed+i*2.1;
+      blossom(m,cx+.32*scale*Math.sin(a),cy+.19*scale,cz+.28*scale*Math.cos(a),.085*scale,accent);
+    }
+  }
+}
+
+// Slender swaying Tuscan cypress matching the G3.3 Blender palette.
+function medCypress(m:Masonry,s:Shade,x:number,z:number,height:number,seed:number) {
+  s.pool(x-.24,z+.20,.96,.78,.46,true);
+  const bend=.14*Math.sin(seed*2.1), bendZ=.08*Math.cos(seed*1.7);
+  m.drum(x,0,z,.12,.68,0x6e4733,.085,5);
+  const tiers:readonly [number,number,number][]=[
+    [.20,.44,0x1c5947],
+    [.46,.47,0x2f7553],
+    [.73,.30,0x4b935d],
+  ];
+  const pts=(t:number,r:number):Point[]=>{
+    const sway=t*t;
+    const cx=x+bend*sway, cz=z+bendZ*sway, yy=t*height;
+    return Array.from({length:6},(_,i)=>{
+      const a=i*Math.PI/3+seed*.8+t*1.1;
+      const flute=1+.13*Math.cos(i*2+seed);
+      return [cx+r*flute*Math.sin(a),yy,cz+r*flute*Math.cos(a)];
+    });
+  };
+  let prev=pts(.13,.22);
+  for(const [t,r,col] of tiers){
+    const next=pts(t,r);
+    m.band(col,prev,next,.84);
+    prev=next;
+  }
+  const tip:Point=[x+bend,height,z+bendZ];
+  for(let i=0;i<6;i++)m.face(0x7ab46a,prev[i],prev[(i+1)%6],tip);
+}
+
+function villageBench(m:Masonry,s:Shade,x:number,z:number) {
+  s.pool(x-.14,z+.08,.96,.48,.40,true);
+  for(const dx of [-.62,.62]){
+    m.box(x+dx,0,z,.18,.39,.44,stone,.82);
+  }
+  m.box(x,.39,z,1.56,.085,.48,0xa96340);
+  m.box(x,.475,z+.16,1.52,.22,.07,0x8f5036);
+}
+
+function terracottaPot(m:Masonry,s:Shade,x:number,z:number,accent:number,seed:number) {
+  s.pool(x-.12,z+.08,.62,.52,.38,true);
+  m.drum(x,0,z,.24,.30,clay,.34,6);
+  m.drum(x,.30,z,.37,.08,stone,.37,6);
+  foliagePuff(m,x,.49,z,.32,0x356f49,0x6ea05a,seed);
+  for(let i=0;i<3;i++){
+    const a=seed+i*2.09;
+    blossom(m,x+.19*Math.sin(a),.61,z+.19*Math.cos(a),.085,accent);
+  }
+}
+
+// Sunlit cobblestone alley ("vicolo") between house blocks with a low stone archway and climbing bougainvillea.
+function vicolo(m:Masonry,s:Shade,cx:number,width:number,seed:number,arch:boolean) {
+  m.box(cx,.012,-1.40,width,.010,8.40,0xc9b498);
+  for(let z=-4.8;z<=2.0;z+=1.7){
+    m.box(cx,.020,z,width-.18,.006,.24,0xdfd0b4);
+  }
+  m.box(cx,.012,-5.68,width+.10,.46,.26,stone,.82);
+  m.box(cx,.472,-5.68,width+.16,.09,.32,0xe8d5b8);
+  if(arch){
+    const az=-.45, halfSpan=width/2;
+    for(const dir of [-1,1]){
+      const px=cx+dir*(halfSpan-.14);
+      m.box(px,0,az,.28,2.55,.42,0xf3dfc0,.80);
+      m.box(px,2.55,az,.34,.12,.48,stone);
+    }
+    const segs=4;
+    for(let i=0;i<segs;i++){
+      const t0=i/segs, t1=(i+1)/segs;
+      const x0=cx-halfSpan+.10+t0*(width-.20);
+      const x1=cx-halfSpan+.10+t1*(width-.20);
+      const y0=2.62+.42*Math.sin(t0*Math.PI);
+      const y1=2.62+.42*Math.sin(t1*Math.PI);
+      const h=.26;
+      const f0:Point=[x0,y0,az+.21], f1:Point=[x1,y1,az+.21];
+      const f2:Point=[x1,y1+h,az+.21], f3:Point=[x0,y0+h,az+.21];
+      const b0:Point=[x0,y0,az-.21], b1:Point=[x1,y1,az-.21];
+      const b2:Point=[x1,y1+h,az-.21], b3:Point=[x0,y0+h,az-.21];
+      const col=i===1||i===2?0xffdda1:stone;
+      m.face(col,f0,f1,f2,f3);
+      m.face(col,b1,b0,b3,b2);
+      m.face(col,f3,f2,b2,b3);
+      m.face(0xc3a884,b0,b1,f1,f0);
+    }
+    const vineSide=seed%2?1:-1;
+    foliagePuff(m,cx+vineSide*(halfSpan-.24),2.78,az+.28,.34,0x37724c,0x67a057,seed+.4);
+    foliagePuff(m,cx+vineSide*(halfSpan-.52),2.98,az+.32,.26,0xc73c68,0xef6a93,seed+1.3);
+    terracottaPot(m,s,cx-vineSide*(halfSpan-.36),az+.88,seed%2?0xf2b53c:0xe65b4a,seed+.8);
+  }
+  s.pool(cx,-.45,width*.46,.8,.22,true);
+}
+
+interface WingBlock extends HouseOpts {
+  width: number;
+  gapAfter: number;
+  alley?: boolean;
 }
 
 /** Visual landmark only. Two merged meshes, no collision, light or ticking state.
@@ -324,30 +495,97 @@ export function createLakesideVillage(w:number,d:number): THREE.Group {
   }
   m.box(0,-.14,5.77,3.2,.158,.3,stone);
 
-  // The two cadastral widths get different house counts, not scaled props.
-  const pitch=(half-4.55)/perSide;
+  // Staggered house clusters with sunlit pedestrian alleys ("vicoli").
+  // Every house satisfies front <= 1.50 (awning clear of z=3.65) and front - depth <= -3.35 (solidly crosses z=-2.87).
+  const expanded=perSide>=5;
+  const wingPlan=(sign:number): WingBlock[] => {
+    const east=sign===1;
+    if(!expanded){
+      return east ? [
+        {width:5.10,front:1.44,depth:4.95,floors:3,style:"hip",palette:0,gapAfter:.38},
+        {width:4.65,front:.26,depth:4.60,floors:2,style:"terrace",palette:2,gapAfter:2.04,alley:true},
+        {width:4.55,front:1.18,depth:4.85,floors:2,style:"gable",palette:3,gapAfter:0},
+      ] : [
+        {width:4.95,front:.42,depth:4.70,floors:2,style:"gable",palette:1,gapAfter:.40},
+        {width:4.80,front:1.40,depth:4.95,floors:3,style:"hip",palette:4,gapAfter:2.02,alley:true},
+        {width:4.55,front:.62,depth:4.70,floors:2,style:"terrace",palette:0,gapAfter:0},
+      ];
+    }
+    return east ? [
+      {width:5.20,front:1.46,depth:5.00,floors:3,style:"hip",palette:0,gapAfter:.36},
+      {width:4.70,front:.26,depth:4.62,floors:2,style:"terrace",palette:2,gapAfter:2.05,alley:true},
+      {width:4.80,front:1.28,depth:4.90,floors:3,style:"gable",palette:3,gapAfter:.38},
+      {width:5.05,front:.38,depth:4.68,floors:2,style:"hip",palette:1,gapAfter:1.92,alley:true},
+      {width:4.85,front:1.08,depth:4.85,floors:2,style:"terrace",palette:4,gapAfter:0},
+    ] : [
+      {width:5.05,front:.36,depth:4.68,floors:2,style:"gable",palette:2,gapAfter:.38},
+      {width:4.85,front:1.44,depth:5.02,floors:3,style:"hip",palette:1,gapAfter:2.04,alley:true},
+      {width:4.95,front:.46,depth:4.72,floors:2,style:"terrace",palette:4,gapAfter:.36},
+      {width:4.75,front:1.30,depth:4.90,floors:3,style:"gable",palette:0,gapAfter:1.96,alley:true},
+      {width:4.80,front:.54,depth:4.70,floors:2,style:"hip",palette:3,gapAfter:0},
+    ];
+  };
+
   for(const sign of [-1,1]){
-    for(let i=0;i<perSide;i++){
-      const id=sign===1?i:i+7, cx=sign*(4.1+pitch*(i+.5));
-      house(m,s,cx,pitch-.45,id);
-      if(id%3!==0){
-        const tx=cx-.27*pitch;
-        s.pool(tx,-5.36,.94,.62,.48);
-        m.drum(tx,0,-5.37,.11,.7,0x744938);
-        m.drum(tx,.57,-5.37,.32,1.15,0x275f51,.5,8);
-        m.drum(tx,1.72,-5.37,.5,2.1+(id%4)*.36,0x387d55,.1,8);
+    const blocks=wingPlan(sign);
+    let cursor=4.35;
+    for(let i=0;i<blocks.length;i++){
+      const b=blocks[i], id=(sign===1?i:i+7);
+      const cx=sign*(cursor+b.width/2);
+      house(m,s,cx,b.width,id,b);
+      // Rear seafront planting tucked behind houses without uniform rhythm.
+      if(i%2===0){
+        const rx=cx-sign*(b.width*.24);
+        medCypress(m,s,rx,-5.36,3.45+(id%3)*.42,id*1.3+.7);
+      }else if(i===1){
+        medOlive(m,s,cx+sign*.8,-5.35,1.04,id*2.1,false);
       }
-      const x=cx+sign*pitch*.26,z=4.83;
-      const a=1+(id%3)*.14;
-      s.pool(x-.42,z-.13,1.55,.97,.38);
-      m.box(x,0,z,.86,.27,.87,clay);
-      m.box(x,.27,z,.98,.12,.98,stone);
-      m.drum(x,.39,z,.105,.95,0x80563c);
-      m.drum(x,1.16,z,.31,.7*a,0x398657,.84,8);
-      m.drum(x,1.16+.7*a,z,.84,.64*a,0x5ca044,.65,8);
-      m.drum(x,1.16+1.34*a,z,.65,.38*a,0x8dbb4d,.27,8);
+      cursor+=b.width;
+      if(b.alley){
+        const alleyX=sign*(cursor+b.gapAfter/2);
+        vicolo(m,s,alleyX,b.gapAfter,id,true);
+        // Companion cypress framing the seafront corner of the alley overlook.
+        medCypress(m,s,alleyX+sign*(b.gapAfter/2+.22),-5.42,3.15+(id%2)*.55,id*.9+2.4);
+      }
+      cursor+=b.gapAfter;
+    }
+
+    // Organic promenade sequence along z = 4.95..5.08 (strictly clear of z = 3.65 AND east bridge mouth).
+    const maxSafeX=sign===1 ? half-2.75 : half-1.30;
+    const spots:readonly [number,"olive"|"bench"|"pot"|"citrus"][] = expanded
+      ? [
+          [6.1,"olive"],[9.2,"bench"],[12.3,"pot"],[15.6,"olive"],
+          [18.8,"bench"],[22.4,"citrus"],[25.6,"pot"],[29.2,"bench"],[32.1,"olive"],
+        ]
+      : [
+          [6.2,"olive"],[9.4,"bench"],[12.8,"pot"],[16.0,"citrus"],[18.6,"bench"],
+        ];
+    for(let i=0;i<spots.length;i++){
+      const [dist,kind]=spots[i];
+      if(dist>maxSafeX)continue;
+      const px=sign*dist, seed=i*1.7+(sign>0?.4:3.2);
+      if(kind==="olive")medOlive(m,s,px,4.98,1.04+(i%2)*.10,seed,true);
+      else if(kind==="citrus")medOlive(m,s,px,4.98,1.06,seed,true,i%2?0xffb52c:0xf26748);
+      else if(kind==="bench")villageBench(m,s,px,5.08);
+      else terracottaPot(m,s,px,4.95,i%2?0xe55d4a:0xf4ba3c,seed);
     }
   }
+
+  // Welcoming stone threshold linking the Borgo promenade seamlessly to avenue.ts's NE footpath bridge.
+  // Bridge deck in village local coords is y = -0.115 - (-0.18) = +0.065 (< 0.1) at local z = 4.40, width 1.86.
+  const bx0=half-.68, bx1=half+.06, bz0=3.47, bz1=5.33;
+  m.face(0xf0dfc2,[bx0,.013,bz1],[bx1,.065,bz1],[bx1,.065,bz0],[bx0,.013,bz0]);
+  for(const dz of [bz0+.08,bz1-.08]){
+    m.face(0x2f877f,[bx0,.015,dz+.06],[bx1,.067,dz+.06],[bx1,.067,dz-.06],[bx0,.015,dz-.06]);
+  }
+  terracottaPot(m,s,half-.56,2.86,0xe55d4a,4.1);
+  if(expanded){
+    // Frame the wider east terrace and north edge of the bridge mouth while leaving the arrival lane wide open.
+    terracottaPot(m,s,half-2.25,5.02,0xf4ba3c,5.3);
+    medOlive(m,s,half-1.35,-.85,1.02,7.3,false);
+    terracottaPot(m,s,half-1.05,-3.20,0xf26748,6.4);
+  }
+
   piazza(m,s);
   campanile(m,s);
   group.add(m.mesh(),s.mesh());

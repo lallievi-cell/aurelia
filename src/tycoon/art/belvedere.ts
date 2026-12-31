@@ -46,10 +46,10 @@ export function createBelvedere(w: number, d: number): THREE.Group {
     sides(rect(y), rect(y+h), tint);
     cap(rect(y+h), tint);
   }
-  function shadow(x: number, z: number, a: number, b: number, strength: number) {
-    const rim = circle(x,.028,z,1,16).map(([u,y,v]) => [x+(u-x)*a,y,z+(v-z)*b]);
+  function shadow(x: number, z: number, a: number, b: number, strength: number, y = .028) {
+    const rim = circle(x,y,z,1,16).map(([u,h,v]) => [x+(u-x)*a,h,z+(v-z)*b]);
     for (let i=0; i<rim.length; i++) {
-      shade.push(x,.028,z, ...rim[i], ...rim[(i+1)%rim.length]);
+      shade.push(x,y,z, ...rim[i], ...rim[(i+1)%rim.length]);
       for (const k of [strength,0,0]) alpha.push(.015,.043,.07,k);
     }
   }
@@ -90,7 +90,7 @@ export function createBelvedere(w: number, d: number): THREE.Group {
   // Two fountain tiers, a fluted stem and eight curved jets. The four
   // faces of each jet follow its local tangent throughout the arc.
   const fountain = (r: number, y: number, h: number, tint: number, top = r) =>
-    drum(12,y,12,r,h,tint,top,20);
+    drum(12,y,12,r,h,tint,top,16);
   shadow(11.62,12.27,2.52,2.44,.78);
   fountain(1.81,.015,.10,0xc79973);
   fountain(1.74,.115,.07,marble);
@@ -217,15 +217,88 @@ export function createBelvedere(w: number, d: number): THREE.Group {
     }
   }
   pergola(14.86,14.10);
-  for(const [x,z] of [[10.95,9.52],[9.55,13.50],[13.31,15.95],[12.41,16.01],[15.18,15.83]]) {
-    shadow(x-.09,z+.06,.57,.54,.56);
-    drum(x,.015,z,.24,.42,0xba5e43,.35);
-    drum(x,.435,z,.395,.10,sandstone);
-    drum(x,.535,z,.38,.27,0x549047,.26);
-    for(let i=0; i<5; i++) {
-      const a=i*2*PI/5;
-      drum(x+.22*sin(a),.743,z+.22*cos(a),.064,.14,i%2 ? saffron : coral,.11,5);
+
+  // Sculpted Mediterranean terracotta urns with asymmetric olive/citrus foliage puffs.
+  function blossom(cx:number,cy:number,cz:number,r:number,tint:number){
+    const base=circle(cx,cy-.16*r,cz,r*.85,4);
+    const top=circle(cx,cy+.55*r,cz,r*.42,4);
+    sides(base,top,tint);
+    cap(top,tint);
+  }
+  function puff(cx:number,cy:number,cz:number,r:number,dark:number,lit:number,seed:number){
+    const n=5, rot=seed*.7;
+    const at=(yy:number,rad:number):Point[]=>Array.from({length:n},(_,i)=>{
+      const a=2*PI*i/n+rot, wob=1+.12*sin(i*2.3+seed);
+      return [cx+rad*wob*sin(a),yy,cz+rad*wob*cos(a)];
+    });
+    const lo=at(cy-.16*r,r*.84), top=at(cy+.48*r,r*.48);
+    sides(lo,top,dark);
+    cap(top,lit);
+  }
+  function medUrn(ux:number,uz:number,y0:number,scale:number,seed:number,accent:number){
+    shadow(ux-.10,uz+.08,.58*scale,.54*scale,.48,y0+.018);
+    drum(ux,y0,uz,.23*scale,.40*scale,0xba5e43,.35*scale,6);
+    drum(ux,y0+.40*scale,uz,.39*scale,.095*scale,sandstone,.39*scale,6);
+    const top=y0+.57*scale;
+    puff(ux-.12*scale,top+.06*scale,uz+.08*scale,.28*scale,0x346f48,0x5f9954,seed);
+    puff(ux+.13*scale,top+.10*scale,uz-.07*scale,.26*scale,0x3f7b4f,0x73a858,seed+1.6);
+    puff(ux,top+.22*scale,uz+.02*scale,.23*scale,0x4f8a54,0x85b66c,seed+3.1);
+    for(let i=0;i<3;i++){
+      const a=seed+i*2.1;
+      blossom(ux+.20*scale*sin(a),top+.20*scale,uz+.20*scale*cos(a),.082*scale,i%2?accent:marble);
     }
+  }
+  const terraceUrns:readonly [number,number,number,number][]=[
+    [10.95,9.52,1.02,coral],
+    [9.55,13.50,.96,saffron],
+    [13.31,15.95,1.05,coral],
+    [12.41,16.01,.88,saffron],
+    [15.18,15.83,1.00,0xe7416e],
+  ];
+  for(let i=0;i<terraceUrns.length;i++){
+    const [ux,uz,sc,col]=terraceUrns[i];
+    medUrn(ux,uz,.015,sc,i*1.9+.5,col);
+  }
+  // Welcoming pair grounded in the lawn flanking the diagonal roundabout promenade.
+  medUrn(8.35,10.65,-.20,1.08,4.2,saffron);
+  medUrn(10.65,8.35,-.20,1.08,5.7,coral);
+
+  // Two panoramic travertine & timber benches framing the open inner terrace edges.
+  function stoneBench(bx:number,bz:number,alongX:boolean){
+    shadow(bx-.08,bz+.08,alongX?.98:.38,alongX?.38:.98,.46);
+    const len=1.68, dep=.48;
+    for(const t of [-.62,.62]){
+      block(bx+(alongX?t:0),.015,bz+(alongX?0:t),alongX?.18:dep,.34,alongX?dep:.18,sandstone);
+    }
+    block(bx,.355,bz,alongX?len:dep,.085,alongX?dep:len,marble);
+    block(bx,.44,bz,alongX?len-.12:dep-.14,.045,alongX?dep-.14:len-.12,0xc58355);
+  }
+  stoneBench(9.28,11.65,false);
+  stoneBench(12.95,9.28,true);
+
+  // Low sea-facing chamfered parapet coping along the diagonal lakefront overlook.
+  {
+    const a:Point=[14.84,-.02,16.46], b:Point=[16.46,-.02,14.84];
+    const ai:Point=[14.70,-.02,16.32], bi:Point=[16.32,-.02,14.70];
+    const bot:Point[]=[a,b,bi,ai];
+    const top:Point[]=bot.map(([u,,v]):Point=>[u,.24,v]);
+    sides(bot,top,sandstone);
+    cap(top,marble);
+  }
+
+  // Stratified warm limestone rocks anchoring the Belvedere plinth into the SE headland.
+  const rocks:readonly [number,number,number,number,number][]=[
+    [16.95,13.30,.64,.52,.04],
+    [16.72,15.55,.72,.60,.22],
+    [15.65,16.78,.68,.56,.14],
+    [13.10,16.95,.58,.48,-.03],
+  ];
+  for(let i=0;i<rocks.length;i++){
+    const [rx,rz,sx,sz,topY]=rocks[i];
+    const base=circle(rx,-.45,rz,1,6).map(([u,y,v]):Point=>[rx+(u-rx)*sx*1.2,y,rz+(v-rz)*sz*1.2]);
+    const rim=circle(rx-.08,topY,rz-.06,1,6).map(([u,y,v],j):Point=>[rx-.08+(u-rx)*sx*.74,y+.07*cos(j*2+i),rz-.06+(v-rz)*sz*.74]);
+    sides(base,rim,i%2?0x9f8368:0xb49679,0xc2a586);
+    cap(rim,i===1?0xdfcaaa:0xcab497);
   }
 
   function batch(name: string, xyz: number[], rgb: number[], contacts: boolean) {
