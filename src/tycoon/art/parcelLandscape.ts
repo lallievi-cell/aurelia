@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import type {ParcelDef,ParcelId} from "@/tycoon/model";
 
-/** Harmonious sunlit meadow differences between neighboring expansion fields. */
+/** Harmonious sunlit Mediterranean meadow tones distinguishing neighboring expansion lots. */
 const FIELD_TINT:Record<ParcelId,number>={
- fondazione:0xd9e8d4,logistica:0xe6eac0,produzione:0xc2dfdd,scienza:0xc7e9ef,
- clinica:0xf3edc5,servizi:0xdceabc,"espansione-ovest":0xc1dcd5,"espansione-est":0xcfe3cc
+ fondazione:0xd9e8c8,logistica:0xe3e8b8,produzione:0xcbe3be,scienza:0xd4e7c6,
+ clinica:0xece8bc,servizi:0xd8e8b6,"espansione-ovest":0xc8e0bc,"espansione-est":0xd2e4c2
 };
 export function parcelLandscapeTint(id:ParcelId){return FIELD_TINT[id];}
 
@@ -13,8 +13,8 @@ export function parcelLandscapeTint(id:ParcelId){return FIELD_TINT[id];}
  * The whole frame, ticks and corners stay in a single non-pickable batch. */
 export function createLandBoundary(x:number,z:number,w:number,d:number){
  const pos:number[]=[],colors:number[]=[],idx:number[]=[];
- const tape=new THREE.Color("#fff1bf"),brass=new THREE.Color("#ffd26b");
- const edge=new THREE.Color("#428469");
+ const tape=new THREE.Color("#f5e9bf"),brass=new THREE.Color("#e8be5a");
+ const edge=new THREE.Color("#3a7a5c");
  function strip(x0:number,z0:number,x1:number,z1:number,tint:THREE.Color){
   const first=pos.length/3;
   for(const [u,v] of [[x0,z0],[x0,z1],[x1,z1],[x1,z0]]){

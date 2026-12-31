@@ -306,34 +306,38 @@ export function fieldLayout(fields:readonly Field[]){
   for(const {x,z,width,depth} of fields){
     if(Math.min(width,depth)<12)continue;
     const side=seed(x+31,z-67)>.5?1:-1;
-    const palette=[["#b190f5","#ecd5ff"],["#ffbe39","#ffefac"],["#ff755c","#ffc4ab"]][Math.floor(seed(x+2,z-3)*3)];
+    // Harmonized Mediterranean wildflower palettes: lavender, golden broom, coral poppy.
+    const palette=[["#a88de8","#e8d6ff"],["#f2be3c","#fff0a8"],["#eb745b","#ffc4ac"]][Math.floor(seed(x+2,z-3)*3)];
     for(const dir of [-1,1]){
-      const u=x+dir*(width/2-3.1),v=z+dir*side*(depth/2-3);
+      const jitX=seed(x+dir*11,z-7), jitZ=seed(z+dir*13,x+5);
+      const inX=2.85+jitX*.75, inZ=2.75+jitZ*.68;
+      const u=x+dir*(width/2-inX),v=z+dir*side*(depth/2-inZ);
       const n=seed(u,v);
       const px=(i:number)=>u-dir*i,pz=(i:number)=>v-dir*side*i;
-      const bend=.26+seed(v,u)*.64;
-      l.add("shade","#48703b",px(.58),.003,pz(.56),4.16,1,3.28,-bend*side,false);
-      l.add("shade","#48703b",px(1.97),.004,pz(1.4),3.32,1,2.38,bend*side,false);
-      l.tree(u,.001,v,n<.42?"olive":n<.78?"cypress":"flower",.74+n*.24,true);
-      if(n>.4)l.tree(px(2),.001,pz(.6),"olive",.67,true);
+      const bend=.24+seed(v,u)*.62;
+      l.add("shade","#5a8244",px(.58),.003,pz(.56),4.05,1,3.18,-bend*side,false);
+      l.add("shade","#658e4c",px(1.92),.004,pz(1.36),3.18,1,2.28,bend*side,false);
+      const kind:TreeKind=n<.40?"olive":n<.74?"cypress":"flower";
+      const usePine=kind==="olive"&&Math.min(width,depth)>=19&&jitX>.58;
+      l.tree(u,.001,v,kind,.74+n*.22,true,false,usePine?true:undefined);
+      if(n>.42)l.tree(px(1.95),.001,pz(.65),"olive",.66+jitZ*.08,true);
       const flowers=(a:number,b:number,s:number,light:boolean)=>{
         const tx=px(a),tz=pz(b);
         const angle=seed(tx,tz)*Math.PI*2;
-        l.add("knoll",light?"#75b949":"#489352",tx,0,tz,1.13*s,.96*s,1.03*s,angle,false);
-        l.add("spires",palette[Number(light)],tx,.14*s,tz,.84*s,.71*s,.84*s,angle,false);
+        l.add("knoll",light?"#76b54f":"#4d9354",tx,0,tz,1.12*s,.94*s,1.02*s,angle,false);
+        l.add("spires",palette[Number(light)],tx,.14*s,tz,.84*s,.70*s,.84*s,angle,false);
       };
       for(let j=0;j<(n>.5?4:3);j++){
-        const a=.38+j*.91+seed(j,v)*.38;
-        flowers(a,1.17+bend*Math.sin(j)+.32*seed(j,u),1.25-.12*j,j===1);
+        const a=.38+j*.88+seed(j,v)*.36;
+        flowers(a,1.12+bend*Math.sin(j)+.30*seed(j,u),1.22-.12*j,j===1);
       }
-      flowers(-1.16,.22,.99,false);
-      flowers(-.76,1.13,.77,true);
+      flowers(-1.05,.24,.96,false);
+      flowers(-.68,1.08,.76,true);
       if(width>=20){
-        // A small satellite patch, offset along the long edge.
-        const at=4.6+seed(v,n)*2.44;
-        l.add("shade","#315438",px(at)+.22,.003,pz(.23)-.23,2.29,1,1.76,bend,false);
-        flowers(at-.26,.38,.82,false);
-        flowers(at+.51,.05,.59,true);
+        const at=4.5+seed(v,n)*2.4;
+        l.add("shade","#587d43",px(at)+.20,.003,pz(.22)-.22,2.22,1,1.72,bend,false);
+        flowers(at-.24,.36,.82,false);
+        flowers(at+.48,.06,.58,true);
       }
     }
   }
