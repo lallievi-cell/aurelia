@@ -19,6 +19,9 @@ on:
       - 'src/tycoon/engine/technologyLinks.ts'
       - 'src/tycoon/engine/technologyTrail.ts'
       - 'src/tycoon/engine/technologyAtlasFacts.ts'
+      - 'src/tycoon/engine/technologyCelebration.ts'
+      - 'src/tycoon/audio.ts'
+      - 'scripts/tech-confirm.mjs'
       - 'scripts/tech-thumbs.mjs'
       - 'src/components/atelier/**'
       - 'src/components/AureliaCatalog.tsx'
@@ -78,6 +81,8 @@ jobs:
           else
             node scripts/tech-dossier.mjs test-results/aurelia-hud/tech-dossier 320 --light
             node scripts/tech-dossier.mjs test-results/aurelia-hud/tech-dossier 390
+            node scripts/tech-confirm.mjs test-results/aurelia-hud/tech-confirm 320 --light
+            node scripts/tech-confirm.mjs test-results/aurelia-hud/tech-confirm 390
           fi
           node scripts/aurelia-hud.test.mjs --shard=${{ matrix.shard }}
       - uses: actions/upload-artifact@v4

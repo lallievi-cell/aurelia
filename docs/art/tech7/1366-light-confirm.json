@@ -1,0 +1,47 @@
+{
+  "width": 1366,
+  "height": 768,
+  "light": true,
+  "checks": {
+    "unlock": {
+      "activeState": {
+        "nodeCel": "unlock",
+        "nodeMotion": "active",
+        "sparks": 10,
+        "revealedNodes": 5,
+        "revealedEdges": 5,
+        "pulseEdges": 5,
+        "oscCount": 7,
+        "gmpTop": 357,
+        "gmpRight": 268,
+        "banBottom": 362,
+        "banLeft": 902,
+        "banHeight": 116
+      },
+      "settledState": {
+        "sparks": 0,
+        "pulses": 0,
+        "runningAnims": 0
+      },
+      "jumpedTo": "commerciale"
+    },
+    "muted": {
+      "oscDelta": 0
+    },
+    "volumeZero": {
+      "oscDelta": 0
+    },
+    "reduced": {
+      "sparks": 0,
+      "pulses": 0,
+      "runningAnims": 0
+    },
+    "mastery": {
+      "pulses": 0,
+      "nodeCel": "mastery",
+      "oscDelta": 7
+    },
+    "blockedSilent": true
+  },
+  "errors": []
+}

@@ -36,10 +36,11 @@ type NodeProps = {
   related: boolean;
   fullArt: boolean;
   celebration?: "unlock" | "mastery" | "revealed";
+  celebrationMotion?: "active" | "done" | "reduced";
   onSelect: (id: TechId) => void;
 };
 
-export function TechnologyNode({ node, row, selected, goal, step, related, fullArt, celebration, onSelect }: NodeProps) {
+export function TechnologyNode({ node, row, selected, goal, step, related, fullArt, celebration, celebrationMotion, onSelect }: NodeProps) {
   const { tech, state } = row;
   const { label, icon: Seal } = technologyStates[state];
   const acquired = state === "owned" || state === "mastered";
@@ -55,7 +56,8 @@ export function TechnologyNode({ node, row, selected, goal, step, related, fullA
     <button type="button" className="aurelia-tech-map-node"
       style={{ left: node.x, top: node.y, width: node.width, height: node.height }}
       data-testid={"tech-node-" + node.id} data-state={state} data-goal={goal}
-      data-celebration={celebration} data-related={related}
+      data-celebration={celebration} data-celebration-motion={celebration ? celebrationMotion : undefined}
+      data-related={related}
       aria-label={accessibleName} aria-pressed={selected} onClick={() => onSelect(node.id)}>
       <span className="atlas-stage-art" aria-hidden="true">
         <TechnologyPortrait id={node.id} branch={node.branch} enabled={fullArt}/>
@@ -73,8 +75,8 @@ export function TechnologyNode({ node, row, selected, goal, step, related, fullA
       </span>
       {goal && <b className="atlas-target" aria-hidden="true"><Flag fill="currentColor"/></b>}
       {step && <b className="atlas-order" aria-hidden="true">{step}</b>}
-      {celebration && celebration !== "revealed" && <span className="aurelia-atlas-sparks" aria-hidden="true">
-        {Array.from({ length: 8 }, (_, i) => <i key={i} style={{ transform: "rotate(" + (i * 45) + "deg)" }}/>)}
+      {celebration && celebration !== "revealed" && celebrationMotion === "active" && <span className="aurelia-atlas-sparks" aria-hidden="true">
+        {Array.from({ length: 10 }, (_, i) => <i key={i} style={{ transform: "rotate(" + (i * 36) + "deg)" }}/>)}
       </span>}
     </button>
   );
