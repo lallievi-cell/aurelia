@@ -1,5 +1,6 @@
 import { ScenicView } from "./scenicView.ts";
 import { treeGeometry, treeShade, umbrellaPine } from "./park.ts";
+import { islandElevation } from "./coastProfile.ts";
 import * as THREE from "three";
 
 /** Art-only site furniture: no tile ownership, route, collision, or utility effects. */
@@ -25,9 +26,9 @@ class Layout{
   add(part:Part,color:string,x:number,y:number,z:number,sx:number,sy:number,sz:number,angle=0,cast=true){
     this.pieces.push({part,color,x,y,z,sx,sy,sz,angle,cast});
   }
-  tree(x:number,y:number,z:number,kind:TreeKind,s=1,meadow=false){
+  tree(x:number,y:number,z:number,kind:TreeKind,s=1,meadow=false,mature=y<0){
     const a=seed(x,z)*Math.PI*2;
-    const field=y<0;
+    const field=mature;
     const spread=field?1.32:1;
     const umbrella=kind==="olive"&&seed(z,x)>.38;
     const shadow=(field?3.15:1.75)*s;
@@ -352,6 +353,12 @@ export function perimeterLayout(w:number,d:number){
     }
   }
 
+  // Helper so perimeter trees/shrubs follow coastal micro-relief without floating on convex hill chords.
+  const ground=(x:number,z:number)=>{
+    const y=islandElevation(w,d,x,z);
+    return y-Math.min(.06,Math.max(0,(y+.32)*.08));
+  };
+
   // 2. North multi-row parkland grove (rich background backdrop)
   for(const rowZ of [-d/2-5.8,-d/2-10.2]){
     for(let x=-w/2-13.5;x<=w/2+14.0;x+=5.8){
@@ -362,15 +369,16 @@ export function perimeterLayout(w:number,d:number){
       if(rowZ < -d/2-9 && Math.abs(tx)<w/2+1)continue;
       if(Math.abs(tx)<3.3)continue;
       if(tx>eRoadInner-1.6&&tx<eRoadOuter+1.6)continue;
-      l.tree(tx,-.32,tz,pick(tx,tz),.95+seed(tz,tx)*.38);
+      l.tree(tx,ground(tx,tz),tz,pick(tx,tz),.95+seed(tz,tx)*.38,false,true);
       const sx=tx+1.7,sz=tz+1.1;
-      if(seed(x+7,rowZ+3)>.48&&!(sx>eRoadInner-1.8&&sx<eRoadOuter+1.8))l.shrub(sx,-.32,sz,.85+seed(x,tz)*.35,seed(rowZ,tx)>.55);
+      if(seed(x+7,rowZ+3)>.48&&!(sx>eRoadInner-1.8&&sx<eRoadOuter+1.8))l.shrub(sx,ground(sx,sz),sz,.85+seed(x,tz)*.35,seed(rowZ,tx)>.55);
     }
   }
   for(let x=-w/2-14.0;x<=w/2+14.0;x+=6.2){
     const ox=(seed(x+3,-d/2-14.8)-.5)*1.6,oz=(seed(-d/2-14.8,x)-.5)*1.0;
-    if(Math.abs(x+ox)<w/2+1 || (x+ox>eRoadInner-1.8 && x+ox<eRoadOuter+1.8))continue;
-    l.tree(x+ox,-.32,-d/2-14.8+oz,pick(x,-d/2-14.8),1.05+seed(x,d)*.42);
+    const tx=x+ox,tz=-d/2-14.8+oz;
+    if(Math.abs(tx)<w/2+1 || (tx>eRoadInner-1.8 && tx<eRoadOuter+1.8))continue;
+    l.tree(tx,ground(tx,tz),tz,pick(x,-d/2-14.8),1.05+seed(x,d)*.42,false,true);
   }
 
   // Garden steps link the village square to the northern walk.
@@ -387,7 +395,8 @@ export function perimeterLayout(w:number,d:number){
     l.promenade(west,cz,len,1.65,false);
     l.add("box",P.curb,west-.88,-.14,cz,.14,.16,len,0,false);
     for(let z=z0+1.6;z<z1-1.2;z+=5.6){
-      l.tree(west-2.5,-.32,z,pick(west,z),.95+seed(z,west)*.28);
+      const tx=west-2.5;
+      l.tree(tx,ground(tx,z),z,pick(west,z),.95+seed(z,west)*.28,false,true);
       if(Math.abs(z)%11<5.6)l.lamp(west-.45,-.13,z,Math.PI/2);
       else l.hedge(west-1.30,-.32,z,2.0,false,.80,true);
     }
@@ -401,10 +410,10 @@ export function perimeterLayout(w:number,d:number){
       const besidePier=colX<-w/2-14&&Math.abs(tz)<3;
       const tx=colX+ox-(besideApron?2.2:0)+(besidePier?.72:0);
       if(tx>-w/2-13.2&&tz>roadInner-1.8&&tz<roadOuter+1.8)continue;
-      l.tree(tx,-.32,tz,pick(colX,z),1.0+seed(z+2,colX)*.35);
+      l.tree(tx,ground(tx,tz),tz,pick(colX,z),1.0+seed(z+2,colX)*.35,false,true);
       if(seed(z,colX+5)>.55){
         const sx=tx+1.2,sz=tz+1.4;
-        if(Math.hypot(sx+w/2+12,sz-(d/2+4.2))>3.5&&!(sx>-w/2-13.2&&sz>roadInner-1.8&&sz<roadOuter+1.8))l.shrub(sx,-.32,sz,.85,true);
+        if(Math.hypot(sx+w/2+12,sz-(d/2+4.2))>3.5&&!(sx>-w/2-13.2&&sz>roadInner-1.8&&sz<roadOuter+1.8))l.shrub(sx,ground(sx,sz),sz,.85,true);
       }
     }
   }
@@ -428,8 +437,8 @@ export function perimeterLayout(w:number,d:number){
     }
     // Outer south park trees strictly outside parking footprint x in [2.5, 14.5] and eastRoad
     const hitsParking=(tx:number)=>tx>-.3&&tx<17.3;
-    if(!hitsParking(x)&&!hitsEastRoad(x,1.8))l.tree(x,-.32,south+2.3,pick(x,south),.96+seed(x,south)*.28);
-    if(!hitsParking(x+2.4)&&!hitsEastRoad(x+2.4,1.8))l.tree(x+2.4,-.32,south+6.5,pick(x+2,south+6),1.05+seed(south,x)*.32);
+    if(!hitsParking(x)&&!hitsEastRoad(x,1.8))l.tree(x,ground(x,south+2.3),south+2.3,pick(x,south),.96+seed(x,south)*.28,false,true);
+    if(!hitsParking(x+2.4)&&!hitsEastRoad(x+2.4,1.8))l.tree(x+2.4,ground(x+2.4,south+6.5),south+6.5,pick(x+2,south+6),1.05+seed(south,x)*.32,false,true);
   }
 
   // 5. East outer promenade & park belt (clear of East road x in [eRoadInner, eRoadOuter] and southRoad z in [roadInner, roadOuter])
@@ -448,11 +457,12 @@ export function perimeterLayout(w:number,d:number){
         l.bench(east,-.13,z,-Math.PI/2,.95);
         if(!hitsSouthRoad(z+2.2,1.4))l.hedge(east+.52,-.13,z+2.2,2.0,false,.80,idx%4===1);
       }
-      l.tree(east+2.7,-.32,z,pick(east,z),.98+seed(east,z)*.28);
+      l.tree(east+2.7,ground(east+2.7,z),z,pick(east,z),.98+seed(east,z)*.28,false,true);
     }
     const beyondApron=z+2.6>d/2-.6?9.2:7;
-    l.tree(east+beyondApron,-.32,z+2.6,pick(east+7,z+2),1.06+seed(z,east+7)*.34);
-    if(idx%2===1&&!hitsSouthRoad(z-1.5,1.4))l.shrub(east+1.6,-.32,z-1.5,.82,true);
+    const tx=east+beyondApron,tz=z+2.6;
+    l.tree(tx,ground(tx,tz),tz,pick(east+7,z+2),1.06+seed(z,east+7)*.34,false,true);
+    if(idx%2===1&&!hitsSouthRoad(z-1.5,1.4))l.shrub(east+1.6,ground(east+1.6,z-1.5),z-1.5,.82,true);
   }
 
   // A staggered low understorey softens the regular roadside rows.
@@ -462,9 +472,10 @@ export function perimeterLayout(w:number,d:number){
     const westBand=x<-w/2-9.5&&x>-w/2-14&&Math.abs(z)<d/2-2;
     const eastBand=x>w/2+10&&Math.abs(z)<d/2-2;
     if(northBand||westBand||eastBand){
-      l.add("shade","#355f39",x-.06,-.31,z+.58,3.55,1,1.97,0,false);
-      l.shrub(x-.73,-.32,z+.64,1.35,true);
-      if(seed(x,z)>.3)l.shrub(x+.6,-.32,z+.78,.94,true);
+      const sy=ground(x-.06,z+.58);
+      l.add("shade","#355f39",x-.06,sy+.01,z+.58,3.55,1,1.97,0,false);
+      l.shrub(x-.73,ground(x-.73,z+.64),z+.64,1.35,true);
+      if(seed(x,z)>.3)l.shrub(x+.6,ground(x+.6,z+.78),z+.78,.94,true);
     }
   }
   return l.pieces;

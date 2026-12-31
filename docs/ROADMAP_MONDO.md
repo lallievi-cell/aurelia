@@ -206,3 +206,8 @@ Il [confronto in partita e le prove](implementation/G2.8.md) coprono la classica
 
 1. **WG9, prova fisica aperta**. Misurare su dispositivo fisico la fluidità a regime, i consumi e la risposta ai gesti durante la costruzione, passando dalla panoramica ai reparti popolati. Confrontare i profili con attenzione al costo per pixel dell'acqua. Chiudere anche le prove fisiche UI7.
 2. **[G2.12](implementation/G2.12.md), collaudo fisico da completare.** Il confronto sulle [106 viste](art/g212/G2.12-misure.csv) include la panoramica a −45°. In Chromium verificati primo accesso, riapertura, rilascio del contesto delle anteprime e ripresa del campus. Ripetere su desktop e telefono fisici a parità di partita, zoom e profilo, con sessione estesa e confronto fra avvio e regime. Il misuratore si attiva con ?prestazioni=1.
+
+## G3 · Riviera Naturale
+
+Avviato dopo la chiusura software di `TECH.1–TECH.8` (`e3a1153`). Il piano completo è in [ROADMAP_RIVIERA_G3.md](ROADMAP_RIVIERA_G3.md): costa organica e micro-rilievi (`G3.1`), eliminazione degli incroci artificiali con **piccola rotonda alberata percorribile** a Sud-Est (`G3.2`), boschi mediterranei naturali (`G3.3`), borgo/lungolago/Belvedere integrati (`G3.4`), isolotti scolpiti e prati dei lotti liberi (`G3.5`) e collaudo finale (`G3.6`). Budget invariato: `≤ 275` chiamate di disegno e `≤ 230.000` triangoli in panoramica `32×24`.
+

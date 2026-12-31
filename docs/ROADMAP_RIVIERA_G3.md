@@ -1,0 +1,58 @@
+# Roadmap G3 · Riviera Naturale
+
+31 dicembre 2026 · Base `main` `e3a1153` (ciclo `TECH.1–TECH.8` completato e online) · Approvata da Luca
+
+## Obiettivo
+
+Portare l'ambientazione esterna attorno al Campus da un'isola geometrica e regolare a una **Riviera mediterranea viva e naturale**, ispirata alla chiarezza di *Two Point Campus*, senza aumentare il carico grafico né rallentare il motore su mobile.
+
+## Audit di partenza (`G2.8` / `e3a1153`)
+
+Dall'analisi visiva in gioco (desktop e telefono reale) e del codice sorgente in `src/tycoon/art/` emergono otto criticità:
+
+1. **Isola a rettangolo smussato e piatta** (`park.ts`, `lakeWater.ts`): contorno costruito da un rettangolo arrotondato (`r = 20`) parallelo alla griglia con micro-ondulazione minima (`±0,35` u) solo sulla fascia sabbiosa; tutto il prato perimetrale resta piano a `y = -0,32`.
+2. **Incrocio stradale a X e quattro terminali ciechi** (`threeCampus.ts`, `avenue.ts`, `avenueMotion.ts`, `roadDetails.ts`): i due assi dritti sporgono di `12` u oltre il campus e chiudono in capsule a U nel prato; all'angolo Sud-Est l'incrocio forma due monconi corti attorno al Belvedere.
+3. **Alberi disposti a passo fisso e colori a pois** (`landscape.ts`, `park.ts`): sui lati Sud, Est e Ovest gli alberi seguono cicli a passo costante (`5,6–6,0` u) senza jitter X/Z; circa il 30–40% delle chiome è rosa/arancio distribuito uniformemente invece che concentrato in fioriture naturali.
+4. **Borgo allineato col righello** (`lakesideVillage.ts`): case in fila dritta sulla stessa quota e profondità, con alberelli conici ripetitivi in fioriere identiche.
+5. **Isolotti esterni ottagonali a tetto piatto** (`riviera.ts`, `shoreIslands.ts`): poligoni secchi a 13 facce con cima erbosa orizzontale e 3 alberi rigidi.
+6. **Acqua con trattini bianchi periodici** (`lakeWater.ts`): ripetizione visibile delle creste bianche in panoramica verticale e fascia turchese che disegna un rettangolo smussato uniforme.
+7. **Parcheggio, Area Tecnica e Lungolago rigidi** (`exteriorArchitecture.ts`, `lakefront.ts`): raccordi squadrati col prato e diga rettilinea a Ovest.
+8. **Prato esterno uniforme** (`park.ts`, `parcelLandscape.ts`): scarsa variazione cromatica naturale tra zone soleggiate vicino alla sabbia, ombra dei boschi e margini del campus.
+
+## Decisioni approvate da Luca
+
+- **Angolo Sud-Est (`G3.2`)**: **piccola rotonda alberata percorribile dai veicoli** (ulivo/aiuola centrale, anello d'asfalto dimensionato su `avenueMotion.ts` per furgone, auto e navetta, precedenze e raggi di sterzata verificati da test meccanici).
+- **Vegetazione (`G3.3`)**: filari ordinati *solo* lungo i viali formali; boschi e parco esterno organizzati in macchie mediterranee naturali (pini marittimi, ulivi, cipressi, arbusti e rocce) alternate a radure.
+- **Vincoli assoluti**: zero modifiche a regole di gioco, griglia edificabile (`20×16` e `32×24`), confini dei lotti acquistabili, navigazione interna o salvataggi.
+
+## Budget di prestazioni e qualità
+
+Baseline misurata con `scripts/g28-campus.mjs` su `e3a1153` (Chromium SwiftShader, `deviceScaleFactor: 1`, `balanced`, pausa):
+
+| Panoramica baseline (`G2.8`) | Chiamate | Triangoli | Budget massimo `G3` |
+| --- | ---: | ---: | --- |
+| `32×24`, `1280×800` | `269` | `217.260` | `≤ 275` chiamate · `≤ 230.000` tri |
+| `20×16`, `1280×800` | `241` | `171.013` | `≤ 248` chiamate · `≤ 185.000` tri |
+| `32×24`, `390×844` | `271` | `220.000` | `≤ 275` chiamate · `≤ 230.000` tri |
+| `20×16`, `390×844` | `243` | `173.753` | `≤ 248` chiamate · `≤ 185.000` tri |
+
+Ogni tappa mantiene **una sola shadow map**, nessuna passata GPU extra, culling attivo su costa/boschi/lago/distretti, supporto ai profili `low / balanced / high`, pausa e `reducedMotion`.
+
+## Tappe (`G3.0 → G3.6`)
+
+| Tappa | Stato | Ambito e file principali | Criteri di accettazione |
+| --- | --- | --- | --- |
+| **G3.0** | **Completata** | `ROADMAP_RIVIERA_G3.md`, `ROADMAP_MONDO.md`, `ROADMAP_GRAFICA.md` | Audit, decisioni di Luca, baseline `G2.8` salvata e budget bloccati. |
+| **G3.1** | **Completata** ([report](implementation/G3.1.md)) | `coastProfile.ts`, `park.ts`, `lakeWater.ts`, `landscape.ts` (quota appoggio alberi), `scripts/g31-coast.test.mjs` | Costa organica condivisa tra isola e shader acqua: calette sabbiose, capi rocciosi con strati/muretti a secco e affioramenti irregolari, banchina ovest protetta (`R = 20`), micro-rilievi fuori dal campus (`y ≤ +0,93`), sfumature prato naturali, acqua senza trattini periodici. **0 draw call in più** (`269` desktop / `271` mobile su `32×24`). |
+| **G3.2** | **Prossima** | `threeCampus.ts`, `avenue.ts`, `avenueMotion.ts`, `roadDetails.ts`, `exteriorArchitecture.ts`, `belvedere.ts` | Eliminati incrocio a X e 4 mozziconi ciechi; **piccola rotonda alberata percorribile** a Sud-Est raccordata al Belvedere, turnaround curato a Sud-Ovest e piazzetta d'arrivo Nord-Est verso il Borgo; parcheggio e area tecnica integrati nel verde. Veicoli, ruote, precedenze e strisce verificati. |
+| **G3.3** | Da fare | `landscape.ts`, `park.ts`, `grove.generated.ts` (+ generatore Blender `tools/blender/campus_grove.py`) | Macchie mediterranee organiche (pini marittimi, ulivi, cipressi, arbusti, massi) al posto dei cicli regolari; filari ordinati solo lungo i viali formali; palette verde naturale con fioriture concentrate; chiome rifinite. `≤ 11` batch e budget triangoli rispettato. |
+| **G3.4** | Da fare | `lakesideVillage.ts`, `lakefront.ts`, `belvedere.ts` | Case del borgo sfalsate in profondità con vicoli e raccordo alla strada Est; alberi naturali al posto dei coni in fioriera; lungolago ovest incassato nella baia; Belvedere raccordato alla nuova rotonda alberata. Invariate le 6 draw call dei distretti (`≤ 26k` tri). |
+| **G3.5** | Da fare | `riviera.ts`, `shoreIslands.ts`, `parcelLandscape.ts` | Isolotti esterni rimodellati con scogliere stratificate e cime erbose in pendenza (chiaro rispetto scia traghetto e gradini faro); prati dei lotti liberi più naturali e leggibili con pulizia totale all'acquisto. **0 draw call in più.** |
+| **G3.6** | Da fare | Suite `g28-*`, `wg8-*`, `g212-world`, `g31-*`, `?prestazioni=1` | Collaudo globale 4 rotazioni su `20×16` e `32×24`, verifica desktop + mobile, confronto finale `G2.8 → G3`, controllo compatibilità salvataggi e memoria. |
+
+## Continuità multi-AI
+
+- Lavorare su un ramo dedicato per tappa (`art/g3-1-costa`, `art/g3-2-strade`, ...).
+- Ad ogni pacchetto: catturare baseline prima e risultato dopo dalle stesse camere (`scripts/g28-campus.mjs`), salvare confronti leggibili in `docs/art/g3*/`, scrivere scheda in `docs/implementation/G3.*.md` e aggiornare in cima `docs/DEVELOPMENT_STATUS.md`.
+- Non toccare `package-lock.json` né inserire `test-results/` nei commit.
+- Dichiarare una versione online solo dopo PR con CI verde, merge su `main` e workflow GitHub Pages completata con `build` + `deploy` `success`.

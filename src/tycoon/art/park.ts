@@ -1,6 +1,13 @@
 import * as THREE from "three";
 import { softenShadowBorder } from "./campusLighting.ts";
 import { grove } from "./grove.generated.ts";
+import {
+  ISLAND_BASE_Y,
+  coastMetrics,
+  islandElevation,
+  clamp01,
+  smoothstep,
+} from "./coastProfile.ts";
 
 /** Shared template, fresh GPU resources per batch (owned by the campus). */
 export function treeGeometry(kind: keyof typeof grove){
@@ -100,76 +107,262 @@ export function treeShade(){
 
 export const WATER=0x377f9b;
 
-/** Rounded model landscape. A grass top, bevelled bank and sand.
- * Keep the whole playable site on flat ground, including the exterior roads. */
+// Match campusLighting.ts sun direction (26, 42, -21) normalized for baked coastal shading.
+const SUN_LEN=Math.hypot(26,42,-21);
+const SUN_X=26/SUN_LEN, SUN_Y=42/SUN_LEN, SUN_Z=-21/SUN_LEN;
+
+interface CoastSample{
+  bx:number;bz:number;
+  ux:number;uz:number;
+  ox:number;oz:number;
+  nx:number;nz:number;
+  lipY:number;
+  radius:number;
+  rockiness:number;
+  bankWidth:number;
+  quayMask:number;
+  theta:number;
+}
+
+function mixNum(a:number,b:number,t:number){return a+(b-a)*t;}
+function mixCol(out:THREE.Color,a:THREE.Color,b:THREE.Color,t:number){
+  out.setRGB(mixNum(a.r,b.r,t),mixNum(a.g,b.g,t),mixNum(a.b,b.b,t));
+  return out;
+}
+
+/** Organic Mediterranean Riviera island: sandy coves, stratified rocky headlands,
+ * gentle coastal hills, dry-stone terrace walls and clustered boulders.
+ * Preserves exactly two meshes (`lawn` and `bank`) and keeps all playable/road ground flat at -0.32. */
 export function parkIsland(w:number,d:number,grass:THREE.Texture){
   const group=new THREE.Group();
   group.name="campus-island";
-  // The straight edges carry the pier and promenades. Subdivide them too:
-  // a shoreline built from just four long edges looks like a picture frame.
-  const outline:THREE.Vector2[]=[],normals:THREE.Vector2[]=[];
-  for(let corner=0;corner<4;corner++){
-    const cx=(corner===0||corner===3?1:-1)*(w/2+3);
-    const cz=(corner<2?1:-1)*(d/2+3);
-    for(let i=0;i<=12;i++){
-      const a=(corner+i/12)*Math.PI/2;
-      const normal=new THREE.Vector2(Math.cos(a),Math.sin(a));
-      const start=new THREE.Vector2(cx,cz).addScaledVector(normal,20);
-      const straight=corner%2===0?w+6:d+6;
-      const samples=i===12?Math.ceil(straight/2):1;
-      for(let j=0;j<samples;j++){
-        outline.push(start.clone().addScaledVector(new THREE.Vector2(-normal.y,normal.x),straight*j/samples));
-        normals.push(normal);
-      }
+  const cx=w*.5+3, cz=d*.5+3;
+
+  // Build the rounded-rect inner base loop CCW in XZ (from +Y: +X -> -Z -> -X -> +Z)
+  // so straight edges align exactly with the inner flat grid.
+  const nxSeg=Math.max(12,Math.ceil((2*cx)/3.0));
+  const nzSeg=Math.max(10,Math.ceil((2*cz)/3.0));
+  const cornerSteps=20;
+  const raw:CoastSample[]=[];
+  const addPoint=(bx:number,bz:number,ux:number,uz:number)=>{
+    // One fixed-point step aligns theta with the shoreline pixels sampled in lakeWater.ts.
+    const m0=coastMetrics(w,d,bx+20*ux,bz+20*uz);
+    const m=coastMetrics(w,d,bx+m0.radius*ux,bz+m0.radius*uz);
+    const ox=bx+m.radius*ux, oz=bz+m.radius*uz;
+    const lipY=islandElevation(w,d,ox,oz)-.025;
+    raw.push({
+      bx,bz,ux,uz,ox,oz,nx:ux,nz:uz,lipY,
+      radius:m.radius,rockiness:m.rockiness,bankWidth:m.bankWidth,
+      quayMask:m.quayMask,theta:m.theta,
+    });
+  };
+  // East straight edge (z: +cz -> -cz, normal +X)
+  for(let j=0;j<nzSeg;j++)addPoint(cx,cz-2*cz*j/nzSeg,1,0);
+  // NE corner (angle: 0 -> -PI/2)
+  for(let k=0;k<cornerSteps;k++){
+    const a=-k*Math.PI/(2*cornerSteps);
+    addPoint(cx,-cz,Math.cos(a),Math.sin(a));
+  }
+  // North straight edge (x: +cx -> -cx, normal -Z)
+  for(let i=0;i<nxSeg;i++)addPoint(cx-2*cx*i/nxSeg,-cz,0,-1);
+  // NW corner (angle: -PI/2 -> -PI)
+  for(let k=0;k<cornerSteps;k++){
+    const a=-Math.PI/2-k*Math.PI/(2*cornerSteps);
+    addPoint(-cx,-cz,Math.cos(a),Math.sin(a));
+  }
+  // West straight edge (z: -cz -> +cz, normal -X)
+  for(let j=0;j<nzSeg;j++)addPoint(-cx,-cz+2*cz*j/nzSeg,-1,0);
+  // SW corner (angle: PI -> PI/2)
+  for(let k=0;k<cornerSteps;k++){
+    const a=Math.PI-k*Math.PI/(2*cornerSteps);
+    addPoint(-cx,cz,Math.cos(a),Math.sin(a));
+  }
+  // South straight edge (x: -cx -> +cx, normal +Z)
+  for(let i=0;i<nxSeg;i++)addPoint(-cx+2*cx*i/nxSeg,cz,0,1);
+  // SE corner (angle: PI/2 -> 0)
+  for(let k=0;k<cornerSteps;k++){
+    const a=Math.PI/2-k*Math.PI/(2*cornerSteps);
+    addPoint(cx,cz,Math.cos(a),Math.sin(a));
+  }
+
+  // Smooth outward shoreline normals from neighbor coastal points (prevents pinching in coves).
+  const n=raw.length;
+  for(let i=0;i<n;i++){
+    const prev=raw[(i-1+n)%n]!, next=raw[(i+1)%n]!, s=raw[i]!;
+    const tx=next.ox-prev.ox, tz=next.oz-prev.oz;
+    const len=Math.hypot(tx,tz)||1;
+    // Since loop goes +X -> -Z -> -X -> +Z, outward normal is (+tz, -tx)
+    let nx=tz/len, nz=-tx/len;
+    if(nx*s.ux+nz*s.uz<0){nx=-nx;nz=-nz;}
+    s.nx=nx;s.nz=nz;
+  }
+
+  // --- 1. LAWN (direct world coordinates, vertex colors, smooth micro-elevation) ---
+  const lPos:number[]=[], lUv:number[]=[], lCol:number[]=[], lIdx:number[]=[];
+  const pushUpTri=(a:number,b:number,c:number)=>{
+    const ax=lPos[a*3]!,az=lPos[a*3+2]!;
+    const bx=lPos[b*3]!,bz=lPos[b*3+2]!;
+    const ex=lPos[c*3]!,ez=lPos[c*3+2]!;
+    // For upward (+Y) normal in right-handed XZ: (b-a).z*(c-a).x - (b-a).x*(c-a).z > 0
+    const cross=(bz-az)*(ex-ax)-(bx-ax)*(ez-az);
+    if(cross>=0)lIdx.push(a,b,c);else lIdx.push(a,c,b);
+  };
+  const tintLawn=(x:number,y:number,z:number,t:number,rock:number)=>{
+    const patch=Math.sin(.095*x+.073*z)*Math.cos(.11*z-.06*x);
+    const fine=Math.sin(.27*x-.19*z)*.5+.5;
+    const rise=clamp01((y-ISLAND_BASE_Y)/1.05);
+    const warmBeach=(1-rock)*smoothstep(.58,1,t);
+    const edgeShade=smoothstep(0,.18,t);
+    // Natural Mediterranean olive/meadow tones multiplied onto grassTexture().
+    let r=.95+.07*patch+.09*rise+.075*warmBeach+.025*fine;
+    let g=.97+.055*patch+.045*rise+.025*warmBeach+.02*fine;
+    let b=.93+.035*patch-.03*rise-.05*warmBeach;
+    const plinthAO=mixNum(.91,1,edgeShade);
+    r*=plinthAO;g*=plinthAO;b*=plinthAO;
+    return [clamp01(r*1.08),clamp01(g*1.08),clamp01(b*1.04)] as const;
+  };
+  const addLawnVertex=(x:number,y:number,z:number,t:number,rock:number)=>{
+    const idx=lPos.length/3;
+    lPos.push(x,y,z);
+    lUv.push(x/12,-z/12);
+    const [r,g,b]=tintLawn(x,y,z,t,rock);
+    lCol.push(r,g,b);
+    return idx;
+  };
+
+  // Flat central rectangle [-cx, cx] x [-cz, cz] sharing vertices with outer radial rings.
+  const centerIdx=addLawnVertex(0,ISLAND_BASE_Y,0,0,0);
+  const ringT=[0,.12,.24,.36,.48,.60,.72,.86,1] as const;
+  const ringVerts:number[][]=ringT.map(()=>new Array<number>(n));
+  for(let r=0;r<ringT.length;r++){
+    const t=ringT[r]!;
+    for(let i=0;i<n;i++){
+      const s=raw[i]!;
+      const x=s.bx+s.ux*s.radius*t;
+      const z=s.bz+s.uz*s.radius*t;
+      const y=r===ringT.length-1?s.lipY:islandElevation(w,d,x,z);
+      ringVerts[r]![i]=addLawnVertex(x,y,z,t,s.rockiness);
     }
   }
-  const top=new THREE.ShapeGeometry(new THREE.Shape(outline));
-  const uv=top.getAttribute("uv");
-  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/12,uv.getY(i)/12);
-  const lawn=new THREE.Mesh(top,new THREE.MeshStandardMaterial({map:grass,roughness:.92}));
-  lawn.rotation.x=-Math.PI/2;
-  lawn.position.y=-.32;
+  // Connect flat interior as a fan from (0,0) to t=0 (all coplanar at y=-0.32 -> exact flat surface).
+  for(let i=0;i<n;i++){
+    pushUpTri(centerIdx,ringVerts[0]![i]!,ringVerts[0]![(i+1)%n]!);
+  }
+  // Connect outer radial rings out to the organic coastline lip.
+  for(let r=1;r<ringT.length;r++){
+    const prev=ringVerts[r-1]!,curr=ringVerts[r]!;
+    for(let i=0;i<n;i++){
+      const next=(i+1)%n;
+      pushUpTri(prev[i]!,curr[i]!,curr[next]!);
+      pushUpTri(prev[i]!,curr[next]!,prev[next]!);
+    }
+  }
+  const top=new THREE.BufferGeometry();
+  top.setAttribute("position",new THREE.Float32BufferAttribute(lPos,3));
+  top.setAttribute("uv",new THREE.Float32BufferAttribute(lUv,2));
+  top.setAttribute("color",new THREE.Float32BufferAttribute(lCol,3));
+  top.setIndex(lIdx);
+  top.computeVertexNormals();
+  const lawn=new THREE.Mesh(top,new THREE.MeshStandardMaterial({map:grass,vertexColors:true,roughness:.92}));
   lawn.receiveShadow=true;
   softenShadowBorder(lawn.material);
   group.add(lawn);
 
+  // --- 2. BANK, STRATIFIED CLIFFS, DRY-STONE WALLS & CLUSTERED BOULDERS ---
   const pos:number[]=[],colors:number[]=[],idx:number[]=[];
-  const rings=[
-    [0,-.32,0x93bd60],[.32,-.54,0x719643],[.52,-1.05,0x486642],
-    [.65,-1.12,0xcfac7e],[.92,-2,0xa88064],[1,-2.14,0x846650],
-    [1.25,-2.15,0xe9c999],[2.19,-2.22,0xffe6bc],[2.52,-2.27,0xe3c08e],
-    // Wet sand disappears below the moving foam near offset 2.65.
-    [2.78,-2.33,0xe8c98f]
-  ] as const;
-  const n=outline.length;
-  rings.forEach(([offset,y,color],k)=>{
-    const tint=new THREE.Color(color);
-    outline.forEach(({x,y:z},i)=>{
-      const swell=Math.sin(.23*x+.19*z)+.58*Math.cos(.47*z-.31*x)+.21*Math.sin(x+z);
-      // Keep the walk and the earthen bank fixed, vary sand and water only.
-      const distance=offset+Math.min(4,Math.max(0,offset-1.25))*.25*swell;
-      const shade=k<6?1+swell*.055:1+(.95-Math.abs(swell))*.09;
-      pos.push(x+distance*normals[i].x,y,-z-distance*normals[i].y);
-      colors.push(tint.r*shade,tint.g*shade,tint.b*shade);
-      if(k){
-        const p=k*n+i,q=k*n+(i+1)%n;
-        idx.push(p-n,p,q,p-n,q,q-n);
-      }
-    });
-  });
-  // Tide pools. Stagger outcrops along the beach, with pockets of clear
-  // sand. Keep the jetty and moorings clear. Bake the stones into the bank.
-  function stone(x:number,z:number,r:number,phase:number){
+  const tmp=new THREE.Color();
+  const turfSun=new THREE.Color(0x95bc60), turfEdge=new THREE.Color(0x6f9645);
+  const sandBank=new THREE.Color(0xcfad7e), sandTop=new THREE.Color(0xeac998);
+  const sandBright=new THREE.Color(0xffebc2), sandWet=new THREE.Color(0xd2ad79);
+  const sandSub=new THREE.Color(0x9d8663);
+  const rockLight=new THREE.Color(0xd8c6a6), rockMid=new THREE.Color(0xb09e86);
+  const rockDark=new THREE.Color(0x6c7d7c), rockWet=new THREE.Color(0x4c686e);
+
+  const ringCount=9;
+  const bankGrid:number[][]=Array.from({length:ringCount},()=>new Array<number>(n));
+
+  for(let i=0;i<n;i++){
+    const s=raw[i]!;
+    const rock=s.rockiness;
+    const bw=mixNum(s.bankWidth,2.78,s.quayMask);
+    const swell=Math.sin(.23*s.ox+.19*s.oz)+.58*Math.cos(.47*s.oz-.31*s.ox)+.21*Math.sin(s.ox+s.oz);
+    const bedWave=.08*Math.sin(i*1.9+s.theta*7)*rock;
+    // Quay straight margin stays flush so stairs, retaining wall and boats meet seamlessly.
+    const qOff=[0,.32,.52,.65,.92,1.0,1.25,2.19,2.78];
+    const qY=[ISLAND_BASE_Y,-.54,-1.05,-1.12,-2.0,-2.14,-2.15,-2.22,-2.35];
+    const sOff=[0,.09,.18,.26,.37,.63,.83,.97,1.10];
+    const sY=[s.lipY,s.lipY-.16,-.92,-1.50,-2.06,-2.14,-2.20,-2.28,-2.38];
+    const rOff=[0,.08,.18,.34,.55,.72,.86,.97,1.09];
+    const rY=[s.lipY,s.lipY-.09,mixNum(s.lipY,-.92,.55)+bedWave,-1.32+bedWave,-1.78-bedWave*.5,-2.08,-2.19,-2.27,-2.38];
+
+    const pts:[number,number,number][]=[];
+    for(let k=0;k<ringCount;k++){
+      const freeOff=mixNum(sOff[k]!,rOff[k]!,rock)*bw;
+      const dist=mixNum(freeOff,qOff[k]!,s.quayMask)+Math.min(.65,Math.max(0,(k-4)*.14))*swell*(1-s.quayMask);
+      const freeY=mixNum(sY[k]!,rY[k]!,rock);
+      const y=mixNum(freeY,qY[k]!,s.quayMask);
+      // Offset along smoothed shoreline normal to avoid self-intersection in concave coves.
+      pts.push([s.ox+dist*s.nx,y,s.oz+dist*s.nz]);
+    }
+
+    for(let k=0;k<ringCount;k++){
+      const [px,py,pz]=pts[k]!;
+      // Approximate slope normal along the profile for baked directional sunlight.
+      const prev=pts[Math.max(0,k-1)]!, next=pts[Math.min(ringCount-1,k+1)]!;
+      const dr=Math.hypot(next[0]-prev[0],next[2]-prev[2])||1;
+      const dy=prev[1]-next[1];
+      const inv=1/Math.hypot(dy,dr);
+      const vnx=s.nx*(dy*inv), vny=dr*inv, vnz=s.nz*(dy*inv);
+      const ndl=clamp01(vnx*SUN_X+vny*SUN_Y+vnz*SUN_Z);
+      const sun=.56+.52*ndl;
+      const strata=1+.085*Math.sin(k*2.4+s.theta*11)*rock;
+
+      if(k===0)mixCol(tmp,turfSun,turfEdge,rock*.45);
+      else if(k===1)mixCol(tmp,turfEdge,rockMid,rock*.62);
+      else if(k===2)mixCol(tmp,sandBank,rockLight,rock);
+      else if(k===3)mixCol(tmp,sandBank,rockDark,rock*.92);
+      else if(k===4)mixCol(tmp,sandTop,rockMid,rock*.9);
+      else if(k===5)mixCol(tmp,sandBright,rockLight,rock*.78);
+      else if(k===6)mixCol(tmp,sandBright,rockMid,rock*.72);
+      else if(k===7)mixCol(tmp,sandWet,rockWet,rock*.78);
+      else mixCol(tmp,sandSub,rockWet,rock*.85);
+
+      const shade=sun*strata*(k<4?1+swell*.035:1+(.85-Math.abs(swell))*.045);
+      // Cool sky bounce in shaded cliff shadows, warmer gleam on dry sand.
+      const cool=(1-ndl)*rock*.065;
+      bankGrid[k]![i]=pos.length/3;
+      pos.push(px,py,pz);
+      colors.push(clamp01(tmp.r*shade),clamp01(tmp.g*shade+cool*.4),clamp01(tmp.b*shade+cool));
+    }
+  }
+  for(let k=1;k<ringCount;k++){
+    for(let i=0;i<n;i++){
+      const next=(i+1)%n;
+      const p=bankGrid[k]![i]!, q=bankGrid[k]![next]!;
+      const pUp=bankGrid[k-1]![i]!, qUp=bankGrid[k-1]![next]!;
+      idx.push(pUp,p,q,pUp,q,qUp);
+    }
+  }
+
+  // Helper for baked sculpted boulders oriented by sunlight.
+  function boulder(x:number,yBase:number,z:number,r:number,phase:number,tall=1){
     const base=pos.length/3, sides=7;
-    const sun=new THREE.Color(phase%2<1?0xe8c69d:0xc9ae95);
+    const warm=phase%2<1?0xdec8a7:0xbda891;
+    const stoneCol=new THREE.Color(warm);
     for(let k=0;k<3;k++){
       for(let j=0;j<sides;j++){
         const a=j*2*Math.PI/sides+phase;
-        const rad=r*(1+.11*Math.cos(3*a+phase))*[1,.9,.51][k];
-        const rise=k===0?-.42:k===1?.37:.89+.11*Math.sin(2*a);
-        const f=k===0?.34:k===1?.67+.13*Math.cos(a+.47):.97;
-        pos.push(x+Math.cos(a)*rad,-2.27+r*rise,z-Math.sin(a)*rad*.82);
-        colors.push(sun.r*f,sun.g*f+(k===0?.08:0),sun.b*f+(k===0?.095:0));
+        const rad=r*(1+.14*Math.cos(3*a+phase))*[1,.88,.50][k]!;
+        const rise=k===0?-.36:k===1?.34*tall:(.82+.12*Math.sin(2*a))*tall;
+        const vx=x+Math.cos(a)*rad, vz=z-Math.sin(a)*rad*.84;
+        const ndl=clamp01(Math.cos(a)*SUN_X+SUN_Y*(k===2?.95:.35)-Math.sin(a)*SUN_Z);
+        const f=(k===0?.42:k===1?.64+.28*ndl:.84+.22*ndl);
+        pos.push(vx,yBase+r*rise,vz);
+        colors.push(
+          clamp01(stoneCol.r*f),
+          clamp01(stoneCol.g*f+(k===0?.05:0)),
+          clamp01(stoneCol.b*f+(k===0?.08:0))
+        );
         if(k){
           const p=base+k*sides+j,q=base+k*sides+(j+1)%sides;
           idx.push(p-sides,q-sides,q,p-sides,q,p);
@@ -179,18 +372,94 @@ export function parkIsland(w:number,d:number,grass:THREE.Texture){
     const p=base+2*sides;
     for(let j=1;j<sides-1;j++)idx.push(p,p+j,p+j+1);
   }
-  for(let i=3;i<n;i+=5+(i%3)){
-    const o=outline[i],u=normals[i];
-    if(u.x<-.55&&Math.abs(o.y)<d/2+2)continue;
-    const count=3+(i%4);
+
+  // Organic boulder outcrops concentrated on rocky headlands with clear gaps (no beaded ring).
+  const hash=(a:number,b:number)=>{
+    const x=Math.sin(a*12.9898+b*78.233)*43758.5453;
+    return x-Math.floor(x);
+  };
+  for(let i=0;i<n;i++){
+    const s=raw[i]!;
+    if(s.quayMask>.15)continue;
+    if(s.ox>w*.5+21.5&&Math.abs(s.oz)<d*.5+1.5)continue;
+    const isCape=s.rockiness>.36;
+    const isShoulder=s.rockiness>.16&&s.rockiness<=.36&&hash(i,3.1)>.86;
+    if(!isCape&&!isShoulder)continue;
+    // Leave irregular open rock shelves between dramatic clusters.
+    const cl=Math.sin(i*.47+s.theta*3.2);
+    if(isCape&&cl<-.15)continue;
+    const count=isCape?(cl>.45?3:2):1;
     for(let j=0;j<count;j++){
-      const along=(j-count/2)*1.03,phase=i*2.7+j*5.31;
-      const r=.34+.29*(1+Math.sin(phase));
-      const distance=2.12+.68*Math.cos(phase*.44);
-      stone(o.x+distance*u.x+along*u.y,-o.y-distance*u.y+along*u.x,r,phase);
+      const h1=hash(i,j*5.7+1.3),h2=hash(i*1.7,j*9.1+2.1);
+      const phase=h1*Math.PI*2;
+      const along=(h2-.5)*1.75;
+      // Vary dramatically from low pebbles to broad limestone slabs.
+      const big=j===0&&isCape&&cl>.35;
+      const r=big?.68+.34*h1:isCape?.30+.34*h1:.24+.18*h2;
+      const dist=s.bankWidth*(big?.74+.18*h2:.54+.42*h1);
+      const bx=s.ox+dist*s.nx-along*s.nz;
+      const bz=s.oz+dist*s.nz+along*s.nx;
+      if(bx>w*.5+24.6&&Math.abs(bz)<d*.5+2)continue;
+      const by=isCape?-2.10+.16*(h1-.5):-2.24;
+      boulder(bx,by,bz,r,phase,big?1.12:.85+.35*h2);
     }
   }
-  // Rounded turning aprons close the old square asphalt cut ends.
+
+  // Dry-stone terrace walls ("muretti a secco") baked into bank along the scenic capes.
+  const wallDeep=new THREE.Color(0xb69c7c), wallTop=new THREE.Color(0xefe0c3);
+  function terraceWall(pts:[number,number][],height=.56,thick=.46){
+    for(let i=0;i<pts.length-1;i++){
+      const [x0,z0]=pts[i]!,[x1,z1]=pts[i+1]!;
+      const dx=x1-x0,dz=z1-z0,len=Math.hypot(dx,dz);
+      if(len<.15)continue;
+      const nx=-dz/len*thick*.5,nz=dx/len*thick*.5;
+      const y0=islandElevation(w,d,x0,z0)-.22;
+      const y1=islandElevation(w,d,x1,z1)-.22;
+      const top0=y0+.22+height,top1=y1+.22+height;
+      const ndl=clamp01((-dz/len)*SUN_X+SUN_Y*.32+(dx/len)*SUN_Z);
+      const faceShade=.74+.32*ndl;
+      const base=pos.length/3;
+      const addV=(x:number,y:number,z:number,c:THREE.Color,f:number)=>{
+        pos.push(x,y,z);colors.push(clamp01(c.r*f),clamp01(c.g*f),clamp01(c.b*f));
+      };
+      addV(x0+nx,y0,z0+nz,wallDeep,faceShade*.84);
+      addV(x1+nx,y1,z1+nz,wallDeep,faceShade*.84);
+      addV(x1+nx,top1,z1+nz,wallTop,faceShade);
+      addV(x0+nx,top0,z0+nz,wallTop,faceShade);
+      addV(x0-nx,y0,z0-nz,wallDeep,.66);
+      addV(x1-nx,y1,z1-nz,wallDeep,.66);
+      addV(x1-nx,top1,z1-nz,wallTop,.92);
+      addV(x0-nx,top0,z0-nz,wallTop,.92);
+      idx.push(
+        base,base+1,base+2,base,base+2,base+3,
+        base+5,base+4,base+7,base+5,base+7,base+6,
+        base+3,base+6,base+2,base+3,base+7,base+6
+      );
+      if(i===0)idx.push(base+4,base+3,base,base+4,base+7,base+3);
+      if(i===pts.length-2)idx.push(base+1,base+5,base+6,base+1,base+6,base+2);
+    }
+  }
+  const addArcWall=(centerTheta:number,span:number,radialFrac:number,steps=14)=>{
+    const pts:[number,number][]=[];
+    for(let i=0;i<=steps;i++){
+      const target=centerTheta-span*.5+span*i/steps;
+      let best=raw[0]!,bestD=Infinity;
+      for(const s of raw){
+        const diff=Math.abs(Math.atan2(Math.sin(s.theta-target),Math.cos(s.theta-target)));
+        if(diff<bestD){bestD=diff;best=s;}
+      }
+      const px=best.bx+best.ux*best.radius*radialFrac;
+      const pz=best.bz+best.uz*best.radius*radialFrac;
+      if(!pts.length||Math.hypot(px-pts.at(-1)![0],pz-pts.at(-1)![1])>.2)pts.push([px,pz]);
+    }
+    terraceWall(pts,.52,.44);
+  };
+  // Scenic Mediterranean dry-stone walls right on the NW headland, SW light cape, and SE belvedere bluff.
+  addArcWall(-2.38,.36,.92,16);
+  addArcWall(2.48,.30,.92,14);
+  addArcWall(0.72,.26,.93,12);
+
+  // Rounded turning aprons close the old square asphalt cut ends (replaced in G3.2).
   for(const sign of [-1,1]){
     for(const east of [false,true]){
       const x=east?w/2+4.2:sign*(w/2+12);
@@ -218,3 +487,4 @@ export function parkIsland(w:number,d:number,grass:THREE.Texture){
   group.add(new THREE.Mesh(bank,new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false})));
   return group;
 }
+
