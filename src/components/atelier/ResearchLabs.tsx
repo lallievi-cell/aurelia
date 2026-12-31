@@ -139,11 +139,11 @@ function Priorities({ game, apply, v }: Action & { v: View }) {
         </div>
         <p aria-live="polite">
           {v.affected.length
-            ? effect + " " + v.affected.join(", ") + "."
+            ? `${effect} ${v.affected.join(", ")}. ${v.scienceSacrificed > 0 ? (v.priority === "projects" ? `Con Tecnologie recuperi ${number(v.scienceSacrificed)} punti di conoscenza/sett.` : `Con Progetti sacrifichi ${number(v.scienceSacrificed)} punti di conoscenza/sett.`) : ""}`.trim()
             : v.operational && v.rooms.filter((r) => r.state === "ideation").length === v.operational
               ? "Turno riservato alla Lavagna idee."
               : v.operational
-                ? "I laboratori liberi producono conoscenza."
+                ? "I laboratori liberi producono punti di conoscenza."
                 : "Serve un laboratorio operativo per iniziare."}
         </p>
       </div>
@@ -173,11 +173,21 @@ function Priorities({ game, apply, v }: Action & { v: View }) {
 
 function Queue({ game, apply, onProject, v }: Controls & { v: View }) {
   if (!v.studies.length && !v.preferred) return null;
+  const queueLabel = (kind: View["studies"][number]["queueKind"], index: number) =>
+    kind === "active"
+      ? "Lab " + (index + 1)
+      : kind === "paused_by_priority"
+        ? "In pausa (priorità Conoscenza)"
+        : kind === "ideation_turn"
+          ? "In attesa (Lavagna idee)"
+          : kind === "blocked_lab"
+            ? "Lab non operativo"
+            : "In coda automatica";
   return (
     <section className="lab-queue" aria-label="Ordine dei progetti">
       <div className="lab-title">
         <strong>Scoperta e lead</strong>
-        <span>{v.queued.length} in coda</span>
+        <span>{v.priority === "knowledge" ? `${v.studies.length} in pausa` : `${v.queued.length} in coda`}</span>
       </div>
       {v.preferred && (
         <button
@@ -199,7 +209,7 @@ function Queue({ game, apply, onProject, v }: Controls & { v: View }) {
           </span>
         </button>
       )}
-      {v.studies.map(({ program: p, pace, index, reason, displaced }, i) => {
+      {v.studies.map(({ program: p, pace, index, reason, displaced, queueKind }, i) => {
         const preferred = p.id === v.preferred?.id;
         const percent = Math.max(0, Math.min(100, Math.floor((p.progress / pace.need) * 100)));
         const content = (
@@ -207,7 +217,7 @@ function Queue({ game, apply, onProject, v }: Controls & { v: View }) {
             <ResearchArtwork code={p.code} modality={p.modality} glyph="research" />
             <span className="lab-meta">
               <small>
-                {index < 0 ? "In coda" : "Lab " + (index + 1)} · {STAGE_LABEL[p.stage]}
+                {queueLabel(queueKind, index)} · {STAGE_LABEL[p.stage]}
                 {preferred ? " · Prioritario" : ""}
               </small>
               <strong>
@@ -222,7 +232,7 @@ function Queue({ game, apply, onProject, v }: Controls & { v: View }) {
           </>
         );
         return (
-          <article className="lab-shell" key={p.id} data-testid={"study-order-" + p.id} data-active={index >= 0}>
+          <article className="lab-shell" key={p.id} data-testid={"study-order-" + p.id} data-active={index >= 0} data-queue-kind={queueKind}>
             {onProject ? (
               <button
                 type="button"
@@ -240,6 +250,20 @@ function Queue({ game, apply, onProject, v }: Controls & { v: View }) {
                 ? "Lab 1 · " + labels[v.rooms[0].state]
                 : (reason ?? "+" + number(pace.speed) + " unità/sett. · " + v.rooms[index].scientist)}
             </p>
+            {queueKind === "paused_by_priority" && (
+              <button
+                type="button"
+                data-testid={"resume-projects-" + p.id}
+                className="lab-gold min-h-11"
+                onClick={() => apply(setResearchPriority(game, "projects"))}
+              >
+                <ArrowUp size={18} />
+                <span>
+                  Torna a Progetti
+                  {v.scienceSacrificed > 0 && <small>−{number(v.scienceSacrificed)} punti di conoscenza/sett.</small>}
+                </span>
+              </button>
+            )}
             {!v.preferred && i > 0 && (
               <button
                 type="button"
@@ -483,7 +507,8 @@ export function ArchivedResearchProgram({
   program,
   outcome,
   apply,
-}: Action & { market:(id:string)=>void;program: Program; outcome?: ResearchOutcome }) {
+  onInspectOrder,
+}: Action & { market:(id:string)=>void;program: Program; outcome?: ResearchOutcome; onInspectOrder?: (jobId: string) => void }) {
   const product = game.products.find((p) => p.code === program.code);
   return (
     <section className="lab-command" data-testid="research-archived-dossier" data-stage={program.stage}>
@@ -506,7 +531,7 @@ export function ArchivedResearchProgram({
       {product&&<button className="lab-gold" data-testid={"visit-market-"+product.id} type="button" onClick={()=>market(product.id)}>
         <CampusBadge name="finance"/> Mercato · Regola prezzo <ChevronRight size={17}/>
       </button>}
-      {product && <ProductSupplyCard game={game} product={product} apply={apply} />}
+      {product && <ProductSupplyCard game={game} product={product} apply={apply} onInspectOrder={onInspectOrder} />}
     </section>
   );
 }
@@ -519,7 +544,8 @@ export function ResearchArchive({
   onProject,
   filter,
   setFilter,
-}: Action & { market:(id:string)=>void;programs: Program[]; onProject?: (id: string) => void; filter?: Stage; setFilter?: (stage?: Stage) => void }) {
+  onInspectOrder,
+}: Action & { market:(id:string)=>void;programs: Program[]; onProject?: (id: string) => void; filter?: Stage; setFilter?: (stage?: Stage) => void; onInspectOrder?: (jobId: string) => void }) {
   const stages = Array.from(new Set(programs.map((p) => p.stage)));
   const selected = filter && stages.includes(filter) ? filter : undefined;
   return (
@@ -552,7 +578,7 @@ export function ResearchArchive({
           if (!onProject)
             return (
               <div key={p.id} data-program-id={p.id} tabIndex={-1}>
-                <ArchivedResearchProgram market={market} game={game} program={p} apply={apply} />
+                <ArchivedResearchProgram market={market} game={game} program={p} apply={apply} onInspectOrder={onInspectOrder} />
               </div>
             );
           const product = game.products.find((d) => d.code === p.code);

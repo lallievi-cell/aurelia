@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ChevronRight, Check, LockKeyhole } from "lucide-react";
 import { advanceProgram, STAGE_LABEL, type Game, type Program } from "@/tycoon/model";
 import { researchDossier } from "@/tycoon/engine/researchDossier";
+import type { WorkReadiness } from "@/tycoon/engine/researchPath";
 import { PIPELINE_GROUPS, type researchOverview } from "@/tycoon/engine/researchOverview";
 import { ResearchArtwork } from "./ResearchLabs";
 import { soundSuccess } from "@/tycoon/audio";
@@ -89,12 +90,21 @@ export function StudyDecision({
   dossier: d,
   apply,
   prepare,
-}: { prepare?: string; apply: (g: Game | string) => void } & Input) {
+  workReady,
+}: { prepare?: string; workReady?: WorkReadiness | null; apply: (g: Game | string) => void } & Input) {
   const [chosen, setChosen] = useState<string>();
   if (!p.waiting || !d.step) return null;
   const authority = d.authorities.find((a) => a.id === chosen && !a.block);
   const submission = p.stage === "dossier";
   const blocked = !!d.gate || (submission && !authority);
+  const readinessReasons = workReady && !workReady.ready
+    ? [
+        workReady.missingRoom ? "stanza da costruire" : workReady.offline ? "stanza scollegata o ferma" : "",
+        workReady.missingItems.length ? `attrezzature mancanti: ${workReady.missingItems.join(", ")}` : "",
+        workReady.unpoweredItems.length ? `attrezzature spente: ${workReady.unpoweredItems.join(", ")}` : "",
+        workReady.missingStaffRole ? `manca personale: ${workReady.missingStaffRole}` : "",
+      ].filter(Boolean)
+    : [];
   function proceed() {
     if (blocked) return;
     const next = advanceProgram(game, p.id, authority?.id);
@@ -163,9 +173,15 @@ export function StudyDecision({
           ))}
         </div>
       )}
-      {prepare && !d.gate && (
+      {!d.gate && workReady ? (
+        <p className="rd-prepare" data-testid="rd-readiness" data-work-ready={workReady.ready}>
+          {workReady.ready
+            ? `Puoi entrare · Puoi lavorare subito (${workReady.roomName} operativo).`
+            : `Puoi entrare ora, ma ${workReady.roomName} non potrà ancora lavorare (${readinessReasons.join(" · ")}). Puoi comunque pagare in anticipo.`}
+        </p>
+      ) : prepare && !d.gate ? (
         <p className="rd-prepare">Per lavorare nella prossima fase servirà il reparto {prepare} attrezzato.</p>
-      )}
+      ) : null}
       {!d.gate && (
         <button type="button" data-testid="rd-advance" className="rd-go" disabled={blocked} onClick={proceed}>
           {submission ? (authority ? "Invia a " + authority.name : "Scegli l’autorità") : d.step.label}

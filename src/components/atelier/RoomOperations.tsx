@@ -151,13 +151,16 @@ function LineCare({game,room,apply,visit}:Props){
  const shop=game.rooms.find(r=>r.type==="workshop");
  const wear=room.wear??0,online=roomOnline(game,room);
  if(!wear&&!room.fault&&game.stats.batches<SERVICE.start)return null;
- const trip=shop?.coordinated&&room.fault?workshopPlan(game,shop).trip:null;
+ const plan=shop?workshopPlan(game,shop):null;
+ const trip=plan?.trip??null;
  const stop=trip?.secondTarget&&(room.id===trip.target.id?1:room.id===trip.secondTarget.id?2:0);
  return <section className="campus-course ops-module" data-testid="line-service">
   <ServiceTitle symbol="repair" title={room.fault?"Guasto":"Usura linea"} status={wear+"/"+SERVICE.limit+" turni"}/>
   <meter aria-label="Usura linea" max={SERVICE.limit} value={wear} high={SERVICE.prevent} optimum={0}/>
   {room.fault?<><p className="course-warning">Ripristino gratuito fra {room.fault} sett. Le ispezioni restano in vigore.</p>
-   {!!stop&&<small data-testid="service-planned-stop">Prossimo giro dell’Officina · tappa {stop} di 2</small>}
+   {!!stop&&trip&&plan?<small data-testid="service-planned-stop">Prossimo giro dell’Officina · tappa {stop} di 2 · {money(plan.cost)} (−{trip.savedSteps} passi)</small>
+    :trip&&trip.target.id===room.id&&plan?<small data-testid="service-planned-internal">Officina interna al prossimo turno · {money(plan.cost)} ({trip.path.length} passi A/R)</small>
+    :shop&&plan?<small data-testid="service-workshop-status">Officina: {plan.status}</small>:null}
    <button type="button" className="course-enrol" data-testid="external-repair" disabled={game.cash<SERVICE.external||!online}
     onClick={()=>confirm({title:"Riparare subito?",detail:roomDef(room.type).name+" · L’intervento esterno azzera usura e guasto.",purchase:true,icon:"campus",amount:SERVICE.external,balance:game.cash-SERVICE.external,action:"Ripara",commit:()=>apply(externalService(game,room.id))})}>Ripara subito · {money(SERVICE.external)}</button>
    {!online?<small>Ricollega la linea per ricevere assistenza.</small>:game.cash<SERVICE.external&&<small>Mancano {money(SERVICE.external-game.cash)}.</small>}</>

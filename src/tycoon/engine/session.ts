@@ -1,7 +1,7 @@
 import { BALANCE } from "@/tycoon/balance";
 import type { CampusGame } from "@/tycoon/engine/scenarioProgress";
 import { observedUpgrade } from "@/tycoon/engine/scenarios";
-import { canInstall, canUpgradeGear, gearDef, gearOperational, installGear, powerReport, roomOnline, upgradeGear, upgradeGearCost, waitingProgram, type Game } from "@/tycoon/model";
+import { canInstall, canUpgradeGear, difficultyProfile, gearDef, gearOperational, installGear, powerReport, roomOnline, upgradeGear, upgradeGearCost, waitingProgram, type Game } from "@/tycoon/model";
 export type Speed=1|2|4;
 export const weekDurationMs=(speed:Speed)=>BALANCE.session.weekMs/speed;
 export function canAdvance(g:Game|null|undefined):g is Game{
@@ -9,6 +9,12 @@ export function canAdvance(g:Game|null|undefined):g is Game{
 }
 export function shouldPauseForDelivery(previous:Game,next:Game){
   return !previous.guideHidden&&previous.stats.batches===0&&next.stats.batches>0;
+}
+export function shouldPauseForDistress(previous:Game,next:Game):boolean{
+  if(!difficultyProfile(next).allowBankruptcy||next.distress?.bankrupt)return false;
+  const prevWeeks=previous.distress?.negativeWeeks??0;
+  const nextWeeks=next.distress?.negativeWeeks??0;
+  return prevWeeks===0&&nextWeeks>=1;
 }
 export function setGuideHidden(g:Game,hidden:boolean):Game{return {...g,guideHidden:hidden};}
 export type IntroUpgrade={id:"speed"|"quality"; title:string;description:string;cost:number;roomId:string;index:number;blocked:string|null};

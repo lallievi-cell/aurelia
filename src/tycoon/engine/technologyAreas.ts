@@ -23,8 +23,50 @@ export const technologyArea: Record<TechId, TechnologyArea> = {
 type Row = ReturnType<typeof technologyOverview>["rows"][number];
 const normalize = (s:string) => s.normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase("it").trim();
 
+const TECH_KEYWORDS: Partial<Record<TechId, string[]>> = {
+  manutenzione: ["riparazione", "riparazioni", "guasto", "guasti", "officina", "usura", "fermo linea"],
+  "interventi-coordinati": ["riparazione", "riparazioni", "guasto", "guasti", "due guasti", "officina", "giro doppio"],
+  analitica: ["meno scarti", "scarti", "controllo qualita", "difetti", "hplc"],
+  affidabilita: ["meno scarti", "scarti", "affidabilita", "qualita", "errori"],
+  stabilita: ["meno scarti", "scarti", "qualita", "conservazione"],
+  rapida: ["controllo veloce", "coda qc", "rilascio rapido", "meno attesa"],
+  piattaforma: ["secondo progetto", "due progetti", "piu progetti", "parallelo", "pipeline"],
+  clinica1: ["farmacia", "farmacia clinica", "unita fase 1", "fase i", "primo farmaco", "brevetto"],
+  clinica2: ["fase ii", "trial clinici", "farmaco", "pazienti"],
+  clinica3: ["fase iii", "trial clinici", "farmaco", "approvazione"],
+  scoperta: ["primo farmaco", "laboratorio ricerca", "molecole", "conoscenza", "punti conoscenza"],
+  ideazione: ["nuove idee", "progetti", "lavagna", "molecole"],
+  licenze: ["vendere brevetto", "cedere progetto", "incassare ricerca", "licensing"],
+  lancio: ["vendere farmaco", "farmaco proprio", "fda", "serializzazione", "mercato"],
+  utilities: ["corrente", "blackout", "energia", "potenza", "trasformatore"],
+  riserva: ["corrente", "blackout", "energia", "batteria", "accumulatore"],
+  "rete-campus": ["corrente", "blackout", "energia", "riserva condivisa", "picchi"],
+  pause: ["stanchezza", "affaticamento", "morale", "riposo", "pausa", "stress"],
+  benessere: ["stanchezza", "affaticamento", "morale", "riposo", "pausa", "stress"],
+  recupero: ["stanchezza", "affaticamento", "morale", "riposo", "pausa", "stress"],
+  socialita: ["stanchezza", "affaticamento", "morale", "riposo", "pausa", "stress"],
+  formazione: ["competenze", "corso", "livello staff", "migliorare personale", "aula"],
+  didattica: ["competenze", "corso", "livello staff", "migliorare personale", "aula"],
+  tutoraggio: ["competenze", "corso", "livello staff", "migliorare personale", "aula"],
+  ricevimento: ["scorte", "magazzino", "materie prime", "arrivi", "flaconi", "catena del freddo"],
+  acquisti: ["scorte", "magazzino", "materie prime", "arrivi", "flaconi", "catena del freddo"],
+  freddo: ["scorte", "magazzino", "materie prime", "arrivi", "flaconi", "catena del freddo"],
+  movimentazione: ["scorte", "magazzino", "materie prime", "arrivi", "flaconi", "catena del freddo"],
+};
+
 export function matchesTechnology(row:Row, query:string) {
+  const q=normalize(query);
+  if(!q)return true;
   const {tech, opens}=row;
-  const text=[tech.name,tech.blurb,technologyArea[tech.id],BRANCH_LABEL[tech.branch],...opens].join(" ");
-  return normalize(text).includes(normalize(query));
+  const haystack=normalize([
+    tech.name,
+    tech.blurb,
+    technologyArea[tech.id],
+    BRANCH_LABEL[tech.branch],
+    ...opens,
+    ...(TECH_KEYWORDS[tech.id]??[]),
+  ].join(" "));
+  if(haystack.includes(q))return true;
+  const tokens=q.split(/\s+/).filter(Boolean);
+  return tokens.length>1&&tokens.every(t=>haystack.includes(t));
 }
