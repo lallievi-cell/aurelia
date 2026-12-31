@@ -162,7 +162,7 @@ async function journey(saved, target, step) {
       .sort((a, b) => Number(a.textContent) - Number(b.textContent)).map(n => n.closest("button").dataset.testid));
     assert.deepEqual(order, route.steps.map(s => "tech-node-" + s.id));
     const budget = await id("atlas-budget").textContent();
-    assert.ok(budget.includes(model.euro(route.cash)) && budget.includes(route.science + " conoscenza"), budget);
+    assert.ok(budget.includes(model.euro(route.cash)) && budget.includes(route.science + " punti di conoscenza"), budget);
     return { edges, order, budget };
   };
   try {
