@@ -2,7 +2,8 @@ import { ScenicView } from "./scenicView.ts";
 import * as THREE from "three";
 import { Masonry, ring, type Point } from "./scenicMesh.ts";
 import { createLakesideVillage } from "./lakesideVillage.ts";
-import { islandMill, islandPine, keeperLanding } from "./shoreIslands.ts";
+import { islandCypress, islandMill, islandPine, islandShrub, keeperLanding, stampIsletMesh, wildIsletTopY } from "./shoreIslands.ts";
+import { islets } from "./islets.generated.ts";
 import { createLakefront } from "./lakefront.ts";
 import { createBelvedere } from "./belvedere.ts";
 
@@ -10,66 +11,34 @@ const cream=0xffecc9, coral=0xd64b38, iron=0x284652, brass=0xffb636;
 const seaLevel=-2.23;
 const bendRadius=47, wakeLength=10;
 
-/** Cliff strata share an irregular outline. Each skerry has a pale tide line,
- * cooler vertical rock faces and sunlit turf above the spray line. */
-function headland(x:number,z:number,r:number,h:number,landmark?:"beacon"|"mill"){
+interface StackSpec { dx:number; dz:number; sx:number; sy:number; sz:number; yaw:number; }
+
+/** Sculpted Mediterranean coastal islet backed by Blender 4.0.2 assets (islets.generated.ts).
+ * Keeps every islet in a single static Masonry mesh with zero extra draw calls. */
+function headland(
+  x:number,z:number,r:number,h:number,
+  landmark?:"beacon"|"mill",yaw=0,stacks:readonly StackSpec[]=[]
+){
   const beacon=landmark==="beacon",mill=landmark==="mill";
   const m=new Masonry();
-  const rock=(cx:number,cz:number,radius:number,height:number,green:boolean)=>{
-    const phases=ring(cx,0,cz,1,13).map(([u,,v],i)=>{
-      const a=1+.088*Math.sin(i*12.98+cx)+.068*Math.cos(i*3.1+cz);
-      return [(u-cx)*a,(v-cz)*a*.88];
-    });
-    // Breakers wrap the same irregular silhouette as the rock. Keep the
-    // fringe narrow even on the large outer islands, with gaps between crests.
-    const fringe=Math.min(.39,1.28/radius);
-    const layers=[
-      [1+fringe,-.045,0x389da7],[1+.64*fringe,-.03,0x49b8b7],[1+.31*fringe,0,0x87d9cd],
-      [1,.02,0xc0ebe0],[.98,.12*height,0x637b7c],[.85,.57*height,0xa1917d],
-      [.74,.83*height,0xc0ad8e],[.7,.95*height,green?0x648756:0xc2b190],
-      [.61,height,green?0x91b965:0xd9c8a9]
-    ];
-    let prev:Point[]=[];
-    for(const [scale,y,color] of layers){
-      const current:Point[]=phases.map(([u,v],i)=>{
-        // Uneven bedding, with level tide and turf for the wave and tower.
-        const rough=y>.05*height&&y<height ? Math.min(.09,.5*(1-y/height)) : 0;
-        const tilt=rough*height*Math.sin(i*1.63+cx+scale*9);
-        return [cx+u*radius*scale,y+tilt,cz+v*radius*scale];
-      });
-      if(prev.length)m.band(color,prev,current,.86);
-      prev=current;
-    }
-    for(let i=1;i<prev.length-1;i++)m.face(green?0x8db352:0xd0bf9d,prev[0],prev[i],prev[i+1]);
-    const surf=(i:number,offset:number):Point=>{
-      const [u,v]=phases[i%phases.length],scale=radius*(1+fringe*offset);
-      return [cx+u*scale,.008+.0007*radius,cz+v*scale];
-    };
-    for(let i=Math.floor(radius)%3;i<phases.length-1;i+=3){
-      const tip=surf(i+1,.32);
-      m.face(0xe4fff6,surf(i,.74),surf(i+1,.58),tip);
-      m.face(0xa6ece1,tip,surf(i+1,.58),surf(i+2,.85));
-    }
-  };
-  rock(0,0,r,h,true);
-  rock(r*.79,r*.55,r*.33,h*.44,false);
-  rock(-r*.96,r*.25,r*.27,h*.32,false);
-  rock(r*.74,-r*.73,r*.44,h*.66,true);
-  const grove=beacon?[[-.47,-.02,1],[.39,-.28,.63]]:
-    mill?[[-.40,-.22,.84],[.41,-.16,.71]]:
-    r>10?[[-.36,.09,.65],[-.29,-.19,.79],[.25,-.27,.66]]:
-    r>4?[[-.06,.21,.79],[.35,.04,.45]]:[];
-  for(const [dx,dz,size] of grove){
-    const u=dx*r,v=dz*r,a=size*r*.18;
-    // Small evergreen shadow lying on the turf, away from the sun.
-    const shade=ring(u-a*.24,h+.009,v+a*.19,a*.67,8);
-    for(let i=0;i<8;i++)m.face(0x567d40,[u,h+.009,v],shade[i],shade[(i+1)%8]);
-    m.drum(u,h,v,.16*a,1.15*a,0x7f5741);
-    m.drum(u,h+.6*a,v,.49*a,1.43*a,0x236859,.79*a,8);
-    m.drum(u,h+2.03*a,v,.79*a,1.84*a,0x4f9651,.12*a,8);
+  if(beacon||mill){
+    // Level central plateau (y = h) + recessed +Z landing chute for the lighthouse stairs.
+    stampIsletMesh(m,islets.scoglioLandmark,0,0,0,r,h,r,yaw);
+  }else{
+    // Organic stratified cliff with rolling sloped grassy hilltop.
+    stampIsletMesh(m,islets.scoglioWild,0,0,0,r,h,r,yaw);
   }
+  for(const st of stacks){
+    stampIsletMesh(m,islets.seaStack,st.dx*r,0,st.dz*r,st.sx*r,st.sy*h,st.sz*r,st.yaw);
+  }
+
   if(beacon){
-    islandPine(m,2.48,h,.1,.79);
+    // Ground maritime pines, wind-bent cypresses, and maquis strictly clear of tower & +Z stairs.
+    islandPine(m,2.10,h,-.28,.78,0.6,true);
+    islandCypress(m,-2.18,h,-.55,2.45,1.4,true);
+    islandCypress(m,-1.95,h,.88,1.85,2.8,true);
+    islandShrub(m,1.42,h,1.25,.85,0.4);
+    islandShrub(m,-1.28,h,-1.65,.78,2.2);
     keeperLanding(m,h);
     // Stone landing and two steps to the keeper's front door.
     m.drum(-.21,h+.012,.14,2.14,.017,0x537543,2.14,16);
@@ -79,9 +48,7 @@ function headland(x:number,z:number,r:number,h:number,landmark?:"beacon"|"mill")
     m.box(0,h+.14,2.13,1.45,.14,.41,0xe5cc98);
     m.box(0,h+.28,1.95,1.38,.11,.45,cream);
     for(const [u,v,t] of [[-1.42,1.85,.54],[1.68,1.74,.44],[1.34,2,.30],[-1.95,1.48,.31]]){
-      m.drum(u,h,v,t,.52*t,0x428354,t*.87,7);
-      m.drum(u,h+.52*t,v,.87*t,.62*t,0x82b046,t*.37,7);
-      m.drum(u+.08,h+1.14*t,v,t*.22,t*.21,brass,t*.26,5);
+      islandShrub(m,u,h,v,t*1.45,u+v);
     }
     for(let i=0;i<5;i++){
       m.drum(0,h+.39+i*1.27,0,1.44-i*.1,1.27,i%2?coral:cream,1.34-i*.1,16);
@@ -109,12 +76,36 @@ function headland(x:number,z:number,r:number,h:number,landmark?:"beacon"|"mill")
       m.box(side*1.20,h+3.22,0,.33,.11,.56,0xb79267);
     }
   }
+  if(mill){
+    // Keep front rotor sweep (z > 1.2) completely clear of coastal trees.
+    islandPine(m,-2.25,h,-1.35,.88,1.9,true);
+    islandCypress(m,2.42,h,-.92,2.75,0.5,true);
+    islandCypress(m,1.92,h,-1.85,2.05,2.1,true);
+    islandShrub(m,-1.65,h,.42,.88,1.2);
+    islandShrub(m,2.12,h,.35,.76,3.4);
+  }
   if(!beacon&&!mill){
-    if(r>4){
-      islandPine(m,-.12*r,h,-.26*r,r*.24);
-      islandPine(m,.23*r,h,.03*r,r*.17);
+    const ground=(dx:number,dz:number)=>wildIsletTopY(dx*r,dz*r,r,h,yaw)-.05;
+    if(r>10){
+      // Broad outer Riviera islands: asymmetric coastal pine/cypress grove & maquis on sloped hills.
+      islandPine(m,-.14*r,ground(-.14,-.20),-.20*r,r*.21,yaw+.4,false);
+      islandPine(m,.22*r,ground(.22,.06),.06*r,r*.17,yaw+2.1,false);
+      islandPine(m,-.26*r,ground(-.26,.22),.22*r,r*.14,yaw+4.0,false);
+      islandCypress(m,.08*r,ground(.08,-.32),-.32*r,r*.36,yaw+1.1,false);
+      islandCypress(m,-.36*r,ground(-.36,-.08),-.08*r,r*.30,yaw+2.7,false);
+      islandCypress(m,.32*r,ground(.32,-.14),-.14*r,r*.28,yaw+0.3,false);
+      for(const [dx,dz,sc] of [[.04,.24,1.35],[-.08,.04,1.15],[.36,.22,1.10],[-.32,-.26,1.05],[.18,-.10,1.25]] as const){
+        islandShrub(m,dx*r,ground(dx,dz),dz*r,r*.08*sc,dx*9+yaw);
+      }
+    }else if(r>4){
+      islandPine(m,-.10*r,ground(-.10,-.16),-.16*r,r*.24,yaw+.8,false);
+      islandCypress(m,.22*r,ground(.22,.08),.08*r,r*.40,yaw+1.6,false);
+      islandShrub(m,-.24*r,ground(-.24,.18),.18*r,r*.14,yaw+2.4);
+      islandShrub(m,.06*r,ground(.06,.26),.26*r,r*.11,yaw+0.5);
     }else{
-      islandPine(m,.05,h,.03,r*.295);
+      // Tiny rocky skerry near the mill: one wind-swept pine & shrub on its sloped crest.
+      islandPine(m,.02*r,ground(.02,-.04),-.04*r,r*.30,yaw+.5,false);
+      islandShrub(m,-.18*r,ground(-.18,.14),.14*r,r*.22,yaw+1.9);
     }
   }
   const rotor=mill?islandMill(m,h):null;
@@ -225,15 +216,34 @@ export function createRiviera(w:number,d:number){
   const root=new THREE.Group();
   root.name="aurelia-riviera";
   const ship=ferry();
-  const mill=headland(w/2+28,-d/2-25,5.8,4.7,"mill");
+  const mill=headland(w/2+28,-d/2-25,5.8,4.7,"mill",0.25,[
+    {dx:-.82,dz:-.46,sx:.30,sy:.52,sz:.28,yaw:1.1},
+    {dx:.78,dz:.42,sx:.24,sy:.38,sz:.25,yaw:3.4},
+  ]);
   const districts=[
     createLakesideVillage(w,d),createLakefront(w,d),createBelvedere(w,d),
-    headland(-w/2-25,d/2+30,5.25,2.8,"beacon"),
+    headland(-w/2-25,d/2+30,5.25,2.8,"beacon",0,[
+      {dx:.78,dz:-.54,sx:.32,sy:.48,sz:.30,yaw:0.8},
+      {dx:-.82,dz:-.20,sx:.26,sy:.36,sz:.24,yaw:2.6},
+    ]),
     mill,
-    headland(w/2+23,-d/2-31,2.8,1.55),
-    headland(-w/2-43,-d/2-59,13,6.7),
-    headland(w/2+58,d/2+46,14,7.6),
-    headland(w/2+43,d/2+54,6,3.5),
+    headland(w/2+23,-d/2-31,2.8,1.55,undefined,1.4,[
+      {dx:.88,dz:.32,sx:.36,sy:.52,sz:.32,yaw:0.4},
+    ]),
+    headland(-w/2-43,-d/2-59,13,6.7,undefined,0.6,[
+      {dx:.88,dz:.38,sx:.26,sy:.52,sz:.24,yaw:1.7},
+      {dx:-.92,dz:-.22,sx:.22,sy:.40,sz:.21,yaw:3.9},
+      {dx:.32,dz:-.86,sx:.24,sy:.46,sz:.23,yaw:5.1},
+    ]),
+    headland(w/2+58,d/2+46,14,7.6,undefined,2.3,[
+      {dx:-.88,dz:.36,sx:.25,sy:.48,sz:.24,yaw:0.9},
+      {dx:.84,dz:-.42,sx:.28,sy:.54,sz:.25,yaw:2.8},
+      {dx:-.28,dz:-.86,sx:.22,sy:.38,sz:.20,yaw:4.7},
+    ]),
+    headland(w/2+43,d/2+54,6,3.5,undefined,4.2,[
+      {dx:.84,dz:.46,sx:.32,sy:.48,sz:.30,yaw:1.3},
+      {dx:-.82,dz:-.36,sx:.26,sy:.40,sz:.24,yaw:3.6},
+    ]),
   ];
   root.add(...districts,ship);
   // Long facades have loose bounding spheres. Test their actual boxes so

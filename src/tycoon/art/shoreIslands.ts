@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import {Masonry,ring,type Point} from "./scenicMesh.ts";
+import {ISLET_PALETTE,WILD_HILL_COEFFS,islets,type BakedIsletAsset} from "./islets.generated.ts";
 
 const cream=0xffecc8,dark=0x284454,ochre=0xffc15c,tiles=0xcb5032,tileLight=0xf0733b;
 function patch(m:Masonry,x:number,y:number,z:number,r:number,color:number,n=10){
@@ -7,19 +8,51 @@ function patch(m:Masonry,x:number,y:number,z:number,r:number,color:number,n=10){
   for(let i=0;i<n;i++)m.face(color,[x,y,z],edge[i],edge[(i+1)%n]);
 }
 
-/** A lopsided stone pine, using the same crown profile at two heights.
- * All the parts, including its dappled shadow, live in the island buffer. */
-export function islandPine(m:Masonry,x:number,y:number,z:number,r:number){
-  patch(m,x-.18*r,y+.02,z+.11*r,r*.69,0x597c3e);
-  m.drum(x,y,z,.135*r,1.58*r,0x72442c,.105*r,6);
-  for(const [u,v,size,h] of [[-.36,.1,.76,1.37],[.31,.27,.68,1.54],[.02,-.26,.78,1.71]]){
-    const lower=ring(x+u*r,y+h*r,z+v*r,.61*r*size,7);
-    const rim=ring(x+u*r,y+(h+.28)*r,z+v*r,r*size,7);
-    const upper=ring(x+u*r,y+(h+.69)*r,z+v*r,.56*r*size,7);
-    m.band(0x215c48,lower,rim);
-    m.band(h<1.6?0x438645:0x5c9848,rim,upper);
-    for(let i=0;i<7;i++)m.face(0x83a948,upper[i],upper[(i+1)%7],[x+u*r,y+(h+.85)*r,z+v*r]);
+/** Stamps a Blender-baked triangulated asset directly into the single islet Masonry buffer
+ * (preserving outward normals, NE sunlight shading and zero extra draw calls). */
+export function stampIsletMesh(
+  m:Masonry,asset:BakedIsletAsset,x:number,y:number,z:number,
+  sx:number,sy:number,sz:number,yaw=0
+){
+  const c=Math.cos(yaw),s=Math.sin(yaw);
+  const {xyz,index,mat}=asset;
+  const pt=(vi:number):Point=>{
+    const o=vi*3;
+    const ax=xyz[o]*.001*sx, ay=xyz[o+1]*.001*sy, az=xyz[o+2]*.001*sz;
+    return [x+ax*c+az*s, y+ay, z-ax*s+az*c];
+  };
+  for(let t=0;t<index.length;t+=3){
+    m.face(ISLET_PALETTE[mat[t/3]??6],pt(index[t]),pt(index[t+1]),pt(index[t+2]));
   }
+}
+
+/** Exact analytic ground height on scoglioWild matching tools/blender/riviera_islets.py. */
+export function wildIsletTopY(localX:number,localZ:number,r:number,h:number,yaw=0):number{
+  const c=Math.cos(yaw),s=Math.sin(yaw);
+  const lx=localX/r, lz=localZ/r;
+  // Inverse Y-rotation from world-local XZ back into asset normalized XZ.
+  const nx=lx*c-lz*s, nz=lx*s+lz*c;
+  const k=WILD_HILL_COEFFS;
+  const y=k.base+k.gx*nx+k.gz*nz+k.c1*Math.cos(3.1*nx+1.3*nz)+k.s1*Math.sin(2.5*nz-1.8*nx)-k.drop*(nx*nx+nz*nz);
+  return y*h;
+}
+
+/** Blender-sculpted Mediterranean maritime stone pine with optional flat-ground shadow patch. */
+export function islandPine(m:Masonry,x:number,y:number,z:number,r:number,yaw=0,flatShadow=true){
+  if(flatShadow)patch(m,x-.18*r,y+.02,z+.11*r,r*.78,0x527a40,8);
+  stampIsletMesh(m,islets.stonePine,x,y,z,r,r,r,yaw);
+}
+
+/** Blender-sculpted wind-bent Tuscan cypress matching G3.3 campus_grove.py. */
+export function islandCypress(m:Masonry,x:number,y:number,z:number,height:number,yaw=0,flatShadow=true){
+  const s=height/3.3;
+  if(flatShadow)patch(m,x-.18*s,y+.016,z+.14*s,s*.62,0x527a40,8);
+  stampIsletMesh(m,islets.coastalCypress,x,y,z,s,s,s,yaw);
+}
+
+/** Blender-sculpted 3-lobed Mediterranean maquis cushion. */
+export function islandShrub(m:Masonry,x:number,y:number,z:number,scale:number,yaw=0){
+  stampIsletMesh(m,islets.maquisShrub,x,y,z,scale,scale,scale,yaw);
 }
 
 export function keeperLanding(m:Masonry,h:number){
