@@ -26,12 +26,15 @@ type Route = ReturnType<typeof technologyRoute>;
 const onTrail = (trail: Atlas["trail"], edge: Board["edges"][number]) =>
   !!trail && trail.ids.has(edge.from) && trail.ids.has(edge.to);
 
-export function TechnologyEdges({ layout, links, trail, rows, revealFrom, revealed }: Atlas & {
-  revealFrom?: TechId; revealed: Set<TechId>;
+export function TechnologyEdges({ layout, links, trail, rows, revealFrom, revealed, celebrationMotion }: Atlas & {
+  revealFrom?: TechId; revealed: Set<TechId>; celebrationMotion?: "active" | "done" | "reduced";
 }) {
   // Paint active routes last. A narrow, solid underlay keeps the dashes
   // legible where multiple links share an aisle.
   const sorted = trail ? [...links].sort((a, b) => Number(onTrail(trail, a)) - Number(onTrail(trail, b))) : links;
+  const pulses = celebrationMotion === "active" && revealFrom && revealed.size > 0
+    ? sorted.filter(edge => edge.from === revealFrom && revealed.has(edge.to))
+    : [];
   return <svg width={layout.width} height={layout.height} className="aurelia-tech-map-edges" aria-hidden="true">
     <defs><marker id="aurelia-tech-arrow" markerWidth="14" markerHeight="12" refX="13" refY="6"
       orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 6 L0 12 Z" fill="context-stroke"/></marker></defs>
@@ -45,6 +48,9 @@ export function TechnologyEdges({ layout, links, trail, rows, revealFrom, reveal
         data-highlight={active} data-dim={!!trail && !active} data-met={state === "owned" || state === "mastered"}
         d={edge.path} markerEnd="url(#aurelia-tech-arrow)"/>;
     })}
+    {pulses.map(edge => (
+      <path key={"pulse-" + edge.from + edge.to} className="reveal-pulse" pathLength={100} d={edge.path}/>
+    ))}
   </svg>;
 }
 

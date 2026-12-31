@@ -60,7 +60,7 @@ import { CorridorPlanner,connectionChanges } from "./atelier/CorridorPlanner";
 import { ParcelDossier } from "./atelier/ParcelDossier";
 import { RoomDoorEditor } from "./atelier/RoomDoorEditor";
 import { Flag, LockKeyhole, Check, Gift, Wallet, Music2, Volume2, Waves, Radio, Settings, ArrowLeft, LocateFixed, Hourglass, Box, ChevronDown, ChevronUp, FastForward, GitBranch, Globe2, Info, Maximize2, Minus, Move, Plus, ScrollText, Sparkles, Trash2, TrendingUp, Users, X, Zap } from "lucide-react";
-import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, soundWarning, soundBuild, soundInstall, soundTransfer, soundPartnership, soundPrototype, soundLaunch, soundDecision, soundMilestone, readAudioSettings, setAudioSettings, setCampusAmbience, setCampusMusicActive, releaseCampusAudio, type AudioSettings } from "@/tycoon/audio";
+import { blip, unlockAudio, soundClick, soundCash, soundSuccess, soundLevelUp, soundWarning, soundBuild, soundInstall, soundTransfer, soundPartnership, soundPrototype, soundLaunch, soundDecision, soundMilestone, soundTechUnlock, soundTechMastery, readAudioSettings, setAudioSettings, setCampusAmbience, setCampusMusicActive, releaseCampusAudio, type AudioSettings } from "@/tycoon/audio";
 import { roomActivity } from "@/tycoon/engine/activity";
 import { roomMetrics } from "@/tycoon/engine/roomMetrics";
 import { staffOverview,type RosterFilter } from "@/tycoon/engine/staffOverview";
@@ -260,7 +260,8 @@ import { researchDossier } from "@/tycoon/engine/researchDossier";
 import { researchStrategy } from "@/tycoon/engine/researchStrategy";
 import { technologyAtlasFacts } from "@/tycoon/engine/technologyAtlasFacts";
 import { technologyOverview, technologyAtlasLayout } from "@/tycoon/engine/technologyOverview";
-import { technologyCelebration,type TechnologyCelebration } from "@/tycoon/engine/technologyCelebration";
+import { technologyCelebration, commitCelebrationOnce, reconcileCelebrationSeen, prefersReducedMotion, type TechnologyCelebration } from "@/tycoon/engine/technologyCelebration";
+import { TechnologyConfirmation, type CelebrationMotion } from "./atelier/TechnologyConfirmation";
 import { TechnologyNode } from "./atelier/TechnologyNode";
 import { technologyTrail, type TechnologyTrail } from "@/tycoon/engine/technologyTrail";
 import { technologyLinks } from "@/tycoon/engine/technologyLinks";
@@ -3323,7 +3324,7 @@ function AtlasFocusFacts({game,id}:{game:Game;id:TechId}){
  </div>;
 }
 
-function TechnologyMap({overview,selected,onSelect,onClear,route,celebration,trail,jumpRef}:{trail:TechnologyTrail|null;jumpRef:Ref<(id:TechId)=>void>;onClear:()=>void;route:ReturnType<typeof technologyRoute>|null;overview:ReturnType<typeof technologyOverview>;selected:TechId|null;onSelect:(id:TechId)=>void;celebration:TechnologyCelebration|null}){
+function TechnologyMap({overview,selected,onSelect,onClear,route,celebration,celebrationMotion,trail,jumpRef}:{trail:TechnologyTrail|null;jumpRef:Ref<(id:TechId)=>void>;onClear:()=>void;route:ReturnType<typeof technologyRoute>|null;overview:ReturnType<typeof technologyOverview>;selected:TechId|null;onSelect:(id:TechId)=>void;celebration:TechnologyCelebration|null;celebrationMotion:CelebrationMotion}){
  const [format,setFormat]=useState(technologyMapFormat);
  useEffect(()=>{
    const update=()=>setFormat(technologyMapFormat());
@@ -3376,10 +3377,11 @@ function TechnologyMap({overview,selected,onSelect,onClear,route,celebration,tra
             <AtlasLaneLabel area={lane.area} owned={owned} total={lane.nodes.length}/>
           </div>;
         })}
-        <TechnologyEdges layout={layout} links={links} trail={trail} rows={rowById} revealFrom={celebration?.id} revealed={revealed}/>
+        <TechnologyEdges layout={layout} links={links} trail={trail} rows={rowById} revealFrom={celebration?.id} revealed={revealed} celebrationMotion={celebrationMotion}/>
         {layout.nodes.map(node=><TechnologyNode key={node.id} node={node} row={rowById.get(node.id)!}
           selected={selected===node.id} goal={route?.target===node.id} step={positions.get(node.id)}
           celebration={node.id===celebration?.id?celebration.kind:revealed.has(node.id)?"revealed":undefined}
+          celebrationMotion={celebrationMotion}
           related={(selected===null||!!trail?.ids.has(node.id))&&(mapBranch==="all"||node.area===mapBranch||node.id===selected)}
           fullArt={camera.fullArt} onSelect={choose}/>)}
       </div></div>
@@ -3434,8 +3436,30 @@ function TechTree({ game, apply,onRoom,onGlossary,trip,resume }: {trip:StudyTrip
   const [area, setArea] = useState<TechnologyArea>(trip?technologyArea[trip.id]:"Produzione");
   const [view,setView]=useState<"atlas"|"catalogue">("atlas");
   const [inspect,setInspect]=useState(false);
+  const [reducedMotion,setReducedMotion]=useState(prefersReducedMotion);
+  useEffect(()=>{
+    if(typeof window==="undefined"||typeof window.matchMedia!=="function")return;
+    const mq=window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync=()=>setReducedMotion(mq.matches);
+    sync();
+    mq.addEventListener("change",sync);
+    return()=>mq.removeEventListener("change",sync);
+  },[]);
+  const seenCelebrationsRef=useRef<Set<string>>(new Set());
+  useEffect(()=>{
+    seenCelebrationsRef.current=reconcileCelebrationSeen(seenCelebrationsRef.current,game);
+  },[game]);
   const [celebration,setCelebration]=useState<TechnologyCelebration|null>(null);
-  useEffect(()=>{if(!celebration)return;const timeout=window.setTimeout(()=>setCelebration(null),5600);return()=>window.clearTimeout(timeout);},[celebration]);
+  const [celebrationMotion,setCelebrationMotion]=useState<CelebrationMotion>("done");
+  useEffect(()=>{
+    if(celebration&&reducedMotion)setCelebrationMotion("reduced");
+  },[celebration,reducedMotion]);
+  useEffect(()=>{
+    if(!celebration)return;
+    const dismiss=window.setTimeout(()=>setCelebration(null),15000);
+    const settle=reducedMotion?null:window.setTimeout(()=>setCelebrationMotion("done"),1650);
+    return()=>{window.clearTimeout(dismiss);if(settle!==null)window.clearTimeout(settle);};
+  },[celebration,reducedMotion]);
   const rate = scienceRate(game);
   const overview=useMemo(()=>technologyOverview(game),[game]);
 
@@ -3469,27 +3493,60 @@ function TechTree({ game, apply,onRoom,onGlossary,trip,resume }: {trip:StudyTrip
   const selectNode=(id:TechId)=>{const row=overview.rows.find(r=>r.tech.id===id);if(!row)return;setSelectedTech(id);setArea(technologyArea[row.tech.id]);setTechFilter("all");setQuery("");};
   // Keep the intended destination when inspecting or buying one of its prerequisites.
   const chooseNode=(id:TechId)=>{
+    setCelebration(null);
     setGoal(target!==id&&trail?.ids.has(id)?target:null);
     selectNode(id);
   };
   const follow=(id:TechId)=>{
+    setCelebration(null);
     if(view==="atlas")setGoal(id===target?null:target);
     selectNode(id);
     if(inspect||view==="catalogue")setTechTarget(id);
   };
   const returnToGoal=()=>{if(goal){follow(goal);jumpRef.current?.(goal);}};
-  const locate=(id:TechId)=>{setGoal(null);selectNode(id);setView("atlas");setInspect(false);};
-  const applyTech=(id:TechId,next:Game|string)=>{const event=technologyCelebration(game,next,id);apply(next);if(!event)return;selectNode(id);setCelebration(event);if(event.kind==="mastery")soundLevelUp();else soundSuccess();if(view==="atlas")setInspect(false);};
+  const locate=(id:TechId)=>{setCelebration(null);setGoal(null);selectNode(id);setView("atlas");setInspect(false);};
+  const jumpFromCelebration=(id:TechId)=>{
+    setCelebration(null);
+    setGoal(null);
+    selectNode(id);
+    if(view==="atlas"){
+      setInspect(false);
+      requestAnimationFrame(()=>jumpRef.current?.(id));
+    }else{
+      setTechTarget(id);
+    }
+  };
+  const applyTech=(id:TechId,next:Game|string)=>{
+    const raw=technologyCelebration(game,next,id);
+    apply(next);
+    if(!raw)return;
+    const {nextSeen,emit}=commitCelebrationOnce(seenCelebrationsRef.current,raw);
+    seenCelebrationsRef.current=nextSeen;
+    if(!emit)return;
+    selectNode(id);
+    setCelebration(emit);
+    setCelebrationMotion(prefersReducedMotion()||reducedMotion?"reduced":"active");
+    if(emit.kind==="mastery")soundTechMastery();
+    else soundTechUnlock(emit.newReady.length);
+    if(view==="atlas"){
+      setInspect(false);
+      requestAnimationFrame(()=>jumpRef.current?.(id));
+    }
+  };
   const showDetail=()=>{if(selectedTech){setCelebration(null);setInspect(true);setTechTarget(selectedTech);}};
   const closeDetail=()=>{setInspect(false);requestAnimationFrame(()=>{workspaceNodeFocus(selectedTech);});};
   const workspaceNodeFocus=(id:TechId|null)=>{if(id)document.querySelector<HTMLElement>(`[data-testid="tech-node-${id}"]`)?.focus({preventScroll:true});};
   useEffect(()=>{if(!inspect)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape"&&!document.querySelector('[data-testid="campus-guide"],dialog[open]')){e.preventDefault();e.stopImmediatePropagation();closeDetail();}};window.addEventListener("keydown",close,true);return()=>window.removeEventListener("keydown",close,true);},[inspect,selectedTech]);
+  useEffect(()=>{if(!celebration||inspect)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape"&&!document.querySelector('[data-testid="campus-guide"],dialog[open]')){e.preventDefault();e.stopImmediatePropagation();setCelebration(null);}};window.addEventListener("keydown",close,true);return()=>window.removeEventListener("keydown",close,true);},[celebration,inspect]);
+  const resolveName=(id:TechId)=>overview.rows.find(r=>r.tech.id===id)?.tech.name??id;
+  const confirmationNode=celebration?<TechnologyConfirmation celebration={celebration} motion={reducedMotion?"reduced":celebrationMotion} resolveName={resolveName} onJump={jumpFromCelebration} onClose={()=>setCelebration(null)}/>:null;
   const shown=view==="atlas"?(inspect&&selectedRow?[selectedRow]:[]):list;
   return (
     <div data-view={view} data-testid="technology-console" className="aurelia-science-console atelier-console atelier-technologies aurelia-technology-workbench mx-auto grid gap-3">
-      <div className="aurelia-atlas-command" data-trip={!!trip}>{trip?<button type="button" className="study-return" data-testid="study-return" onClick={resume}>‹ {trip.label}</button>:<div className="aurelia-atlas-title"><CampusBadge name="tech"/><div><strong>{overview.owned} / {overview.rows.length}</strong><small>Sbloccate</small></div></div>}<div className="aurelia-atlas-balance"><strong>{Math.floor(game.science)} <AtelierIcon name="research"/></strong><small>+{rate.toFixed(1)}/sett.</small></div><div role="group" aria-label="Vista tecnologie" className="aurelia-atlas-switch"><button type="button" aria-pressed={view==="atlas"} onClick={()=>{setView("atlas");setInspect(false);}}>Albero</button><button type="button" aria-pressed={view==="catalogue"} onClick={()=>{setView("catalogue");setGoal(null);setInspect(false);}}>Catalogo</button></div></div>
+      <div className="aurelia-atlas-command" data-trip={!!trip}>{trip?<button type="button" className="study-return" data-testid="study-return" onClick={resume}>‹ {trip.label}</button>:<div className="aurelia-atlas-title"><CampusBadge name="tech"/><div><strong>{overview.owned} / {overview.rows.length}</strong><small>Sbloccate</small></div></div>}<div className="aurelia-atlas-balance"><strong>{Math.floor(game.science)} <AtelierIcon name="research"/></strong><small>+{rate.toFixed(1)}/sett.</small></div><div role="group" aria-label="Vista tecnologie" className="aurelia-atlas-switch"><button type="button" aria-pressed={view==="atlas"} onClick={()=>{setCelebration(null);setView("atlas");setInspect(false);}}>Albero</button><button type="button" aria-pressed={view==="catalogue"} onClick={()=>{setCelebration(null);setView("catalogue");setGoal(null);setInspect(false);}}>Catalogo</button></div></div>
       {view==="atlas"&&<div className="aurelia-atlas-stage">
-       <TechnologyMap jumpRef={jumpRef} trail={trail} route={atlasRoute} onClear={()=>{setSelectedTech(null);setGoal(null)}} overview={overview} selected={selectedTech} onSelect={chooseNode} celebration={celebration}/>
+       <TechnologyMap jumpRef={jumpRef} trail={trail} route={atlasRoute} onClear={()=>{setCelebration(null);setSelectedTech(null);setGoal(null)}} overview={overview} selected={selectedTech} onSelect={chooseNode} celebration={celebration} celebrationMotion={reducedMotion?"reduced":celebrationMotion}/>
+       {confirmationNode}
        {selectedRow&&<div className="aurelia-atlas-selection" data-testid="technology-atlas-selection">
          <div className="atlas-choice">
           <strong className="atlas-choice-name">{selectedRow.tech.id===target&&<Flag size={14} fill="currentColor" aria-label="Obiettivo"/>}{selectedRow.tech.name}</strong>
@@ -3508,10 +3565,10 @@ function TechTree({ game, apply,onRoom,onGlossary,trip,resume }: {trip:StudyTrip
            </button>:null}
          </div>
          <button type="button" data-testid="tech-map-open-detail" onClick={showDetail}>Apri scheda</button>
-         <button type="button" aria-label="Deseleziona tecnologia" onClick={()=>{setSelectedTech(null);setGoal(null);setInspect(false);}}><X size={19}/></button>
+         <button type="button" aria-label="Deseleziona tecnologia" onClick={()=>{setCelebration(null);setSelectedTech(null);setGoal(null);setInspect(false);}}><X size={19}/></button>
        </div>}
       </div>}
-      {celebration&&<div className="aurelia-atlas-celebration" data-testid="technology-celebration" data-kind={celebration.kind} role="status"><div className="aurelia-atlas-celebration-seal"><AtelierIcon name={celebration.kind==="mastery"?"quality":"check"}/></div><div className="aurelia-atlas-celebration-copy"><small>{celebration.kind==="mastery"?"PADRONANZA ACQUISITA":"TECNOLOGIA SBLOCCATA"}</small><strong>{celebration.name}</strong><span>{celebration.benefit}</span>{celebration.newReady.length>0&&<em>{celebration.newReady.length} nuove tecnologie disponibili: {celebration.newReady.map(id=>overview.rows.find(r=>r.tech.id===id)?.tech.name).join(" · ")}</em>}{celebration.opens.length>0&&<span>{celebration.opens.slice(0,3).join(" · ")}{celebration.opens.length>3?" +"+(celebration.opens.length-3)+" altre":""}</span>}</div><button type="button" aria-label="Chiudi conferma tecnologia" onClick={()=>setCelebration(null)}><X size={17}/></button></div>}
+      {view==="catalogue"&&confirmationNode}
       {view==="catalogue"&&<>
       <div className="aurelia-tech-search"><label htmlFor="technology-search">Cerca in tutti i rami</label><div><input id="technology-search" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Nome, arredo o attrezzatura…" /><button type="button" disabled={!query} onClick={()=>setQuery("")}>Azzera</button></div>{term&&<small>{list.length} risultati in tutti i rami</small>}</div>
       <div hidden={!!term} className="aurelia-tech-branches campus-areas" role="group" aria-label="Rami tecnologici">

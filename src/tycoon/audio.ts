@@ -38,7 +38,7 @@ function updateMaster(){
 }
 export function setAudioSettings(next:AudioSettings){
  settings=normalizeAudioSettings(next);
- try{window.localStorage.setItem(KEY,JSON.stringify(settings));}catch{}
+ try{window.localStorage.setItem(KEY,JSON.stringify(settings));}catch{/* storage unavailable */}
  updateMaster();syncAmbient();syncMusic();
 }
 export function unlockAudio(){
@@ -97,6 +97,15 @@ export function soundPrototype(){cue("prototype",.35,(c,o,t)=>{tone(c,o,t,523.25
 export function soundLaunch(){cue("launch",.6,(c,o,t)=>{[392,493.88,587.33,783.99,987.77].forEach((f,i)=>tone(c,o,t+i*.065,f,f*1.003,.42,.048,"triangle"));texture(c,o,t+.15,2800,.14,.025);});}
 export function soundDecision(){cue("decision",.8,(c,o,t)=>{tone(c,o,t,440,440,.22,.045,"triangle");tone(c,o,t+.16,329.63,329.63,.3,.04,"sine");});}
 export function soundMilestone(){cue("milestone",.6,(c,o,t)=>{[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(c,o,t+i*.08,f,f,.44,.046,"sine"));});}
+// TECH.7 — Dedicated synthesized cues for confirmed technology unlocks and mastery.
+export function soundTechUnlock(revealedCount=0){cue("tech-unlock",.5,(c,o,t)=>{
+ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(c,o,t+i*.06,f,f*1.002,.32,.048,"triangle"));
+ if(revealedCount>0){tone(c,o,t+.24,1318.51,1318.51,.28,.028,"sine");texture(c,o,t+.22,2900,.1,.02);}
+});}
+export function soundTechMastery(){cue("tech-mastery",.6,(c,o,t)=>{
+ [440,554.37,659.25,880,1108.73].forEach((f,i)=>tone(c,o,t+i*.065,f,f*1.001,.44,i>=3?.032:.044,i%2?"triangle":"sine"));
+ texture(c,o,t+.18,2600,.12,.022);
+});}
 export function setCampusAmbience(active:boolean,workload:number){
  ambientLevel=active?Math.min(1,Math.max(0,Number.isFinite(workload)?workload:0)):0;
  syncAmbient();
@@ -171,6 +180,6 @@ export function releaseCampusAudio(){
  ambientLevel=0;
  musicAllowed=false;
  stopMusic();
- if(ambient){try{ambient.source.stop();}catch{}ambient.source.disconnect();ambient.filter.disconnect();ambient.gain.disconnect();ambient=null;}
+ if(ambient){try{ambient.source.stop();}catch{/* already stopped */}ambient.source.disconnect();ambient.filter.disconnect();ambient.gain.disconnect();ambient=null;}
  if(musicBus){musicBus.disconnect();musicBus=null;}
 }
