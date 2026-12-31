@@ -153,6 +153,7 @@ export function AtelierBuildCatalog({game,onSite,onExit,entries,suggested,initia
        <button disabled={target.c===origin.c&&target.r===origin.r} aria-label="Ripristina" onClick={()=>onTarget(origin)}><Undo2/></button>
       </div>}
      </div>}
+     {!compact&&<small data-testid="build-editability-note" className="text-xs font-medium text-[#e4f6f4] block px-1">{game.layoutVersion===2&&(entry.def.type==="pilot"||entry.def.type==="qc")?"Dimensioni e perimetro modificabili anche dopo la costruzione.":quote.flexible&&entry.def.expand?"Ridimensionabile ora; dopo la costruzione ampliabile di 1 fascia dalla scheda stanza.":quote.flexible?"Scegli ora le dimensioni: dopo la costruzione potrai spostarla o cambiare ingresso, non ridimensionarla.":entry.def.expand?"Misura fissa in costruzione; ampliabile di 1 fascia dalla scheda stanza.":"Misura fissa: dopo la costruzione potrai spostarla o cambiare ingresso, non ridimensionarla."}</small>}
      <div role="status" data-testid="build-connection" data-state={block?"blocked":quote.connected?"ready":"warning"}>{block||(quote.connected?"Collegata al corridoio":"Senza accesso · Servirà un corridoio")}</div>
     </div>
     {guided&&(block||!quote.connected)&&<button data-testid="reset-site" onClick={()=>{onSize(null);onTarget(origin);}}>Ripristina proposta</button>}

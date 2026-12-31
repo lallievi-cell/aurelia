@@ -176,7 +176,7 @@ export function EquipmentPlacementHud({
             {item&&<GearThumb placement id={item.defId} name={name} level={item.level} mat={item.mat}
               maxLevel={gearDef(item.defId).maxLevel} testId="gear-placement-preview"/>}
             <strong className="gear-placement-label" title={variant}>
-              <small>{draft.install ? "Posiziona" : "Sposta"}{item&&" · Liv. "+item.level}</small>
+              <small data-testid="placement-mode-badge" className="block text-[11px] font-semibold text-[#d7eef7]">{draft.install ? `Nuovo acquisto · ${price(gearDef(draft.install.defId).cost)}` : "Spostamento gratuito · Già acquistato"}{item&&" · Liv. "+item.level}</small>
               {variant}
             </strong>
           </div>
@@ -208,7 +208,7 @@ export function EquipmentPlacementHud({
                 dragPointer.current = event.pointerId;
                 try {
                   event.currentTarget.setPointerCapture(event.pointerId);
-                } catch {}
+                } catch { /* pointer capture optional */ }
                 pointToMove(event.currentTarget, event.clientX, event.clientY);
               }}
               onPointerMove={(event) => {
@@ -220,14 +220,14 @@ export function EquipmentPlacementHud({
                 dragPointer.current = null;
                 try {
                   event.currentTarget.releasePointerCapture(event.pointerId);
-                } catch {}
+                } catch { /* pointer capture optional */ }
               }}
               onPointerCancel={(event) => {
                 if (dragPointer.current !== event.pointerId) return;
                 dragPointer.current = null;
                 try {
                   event.currentTarget.releasePointerCapture(event.pointerId);
-                } catch {}
+                } catch { /* pointer capture optional */ }
               }}
             >
               <rect
@@ -372,6 +372,12 @@ export function EquipmentPlacementHud({
               {block ?? (showPlan?"Postazioni raggiungibili":"Trascina in 3D · Zoom con due dita")}
             </span>
           </p>
+          {block&&!showPlan&&(
+            <button type="button" className="aurelia-game-btn is-secondary aurelia-btn-compact w-full min-h-11 mt-1"
+              data-testid="placement-show-obstacle" onClick={()=>{soundClick();setShowPlan(true);}}>
+              Vedi ostacolo in piantina
+            </button>
+          )}
 
           <div className="aurelia-placement-controls">
             <div className="aurelia-nudge-strip" role="group" aria-label="Sposta di 0,3 unità">
@@ -437,7 +443,7 @@ export function EquipmentPlacementHud({
             >
               {draft.install
                 ? `Acquista · ${price(gearDef(draft.install.defId).cost)}`
-                : "Conferma"}
+                : "Conferma spostamento · 0 €"}
             </button>
           </div>
         </div>
@@ -573,7 +579,7 @@ export function DecorPlacementHud({
             <span className="decor-installed-thumb">
               <DecorPortrait id={draft.decorId} />
             </span>
-            <strong>{def.name}</strong>
+            <div><strong>{def.name}</strong><small data-testid="placement-mode-badge" className="block text-[11px] font-semibold text-[#d7eef7]">{draft.buy?`Nuovo acquisto · ${price(def.cost)}`:"Spostamento gratuito · Già acquistato"}</small></div>
           </div>
           <span data-testid="decor-pose-value" className="aurelia-placement-pose-badge">
             {isFloorDecorPose(draft.pose)
@@ -608,7 +614,7 @@ export function DecorPlacementHud({
                       dragPointer.current = event.pointerId;
                       try {
                         event.currentTarget.setPointerCapture(event.pointerId);
-                      } catch {}
+                      } catch { /* pointer capture optional */ }
                       pointToMove(event.currentTarget, event.clientX, event.clientY);
                     }
                   : undefined
@@ -628,7 +634,7 @@ export function DecorPlacementHud({
                       dragPointer.current = null;
                       try {
                         event.currentTarget.releasePointerCapture(event.pointerId);
-                      } catch {}
+                      } catch { /* pointer capture optional */ }
                     }
                   : undefined
               }
@@ -639,7 +645,7 @@ export function DecorPlacementHud({
                       dragPointer.current = null;
                       try {
                         event.currentTarget.releasePointerCapture(event.pointerId);
-                      } catch {}
+                      } catch { /* pointer capture optional */ }
                     }
                   : undefined
               }
@@ -872,6 +878,7 @@ export function DecorPlacementHud({
                   : (showPlan?"Scegli parete e posizione":"Tocca una parete in 3D o scegli qui sotto"))}
             </span>
           </p>
+          {block&&!showPlan&&<button type="button" data-testid="placement-show-obstacle" className="aurelia-game-btn is-secondary aurelia-btn-compact w-full min-h-11 mt-1" onClick={()=>{soundClick();setShowPlan(true);}}>Vedi ostacolo in piantina</button>}
 
           {isFloor && isFloorDecorPose(draft.pose) ? (
             <div className="aurelia-placement-controls">
@@ -989,7 +996,7 @@ export function DecorPlacementHud({
               disabled={!!block}
               onClick={confirm}
             >
-              {draft.buy ? `Acquista · ${price(def.cost)}` : "Conferma"}
+              {draft.buy ? `Acquista · ${price(def.cost)}` : "Conferma spostamento · 0 €"}
             </button>
           </div>
         </div>
@@ -1055,7 +1062,7 @@ export function RoomResizeHud({
                 ? quote.block
                 : changed
                   ? [quote.added ? "+"+quote.added : null, quote.removed ? "−"+quote.removed : null]
-                      .filter(Boolean).join(" / ")+" caselle · "+quote.stations+" postazioni · Base "+price(quote.upkeep)+"/sett."
+                      .filter(Boolean).join(" / ")+" caselle · "+quote.stations+" postazioni · Base "+price(quote.upkeep)+"/sett."+(quote.cost>0?" · Cassa dopo "+price(game.cash-quote.cost):"")
                   : "Trascina i bordi in 3D o regola un lato qui sotto"}
             </span>
           </p>
