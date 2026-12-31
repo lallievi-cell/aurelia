@@ -54,9 +54,10 @@ for(const [w,d] of [[48,38.4],[76.8,57.6]]){
       assert.ok(Math.abs(y-(.105-.1595*(step+1)))<1e-4);
     }
     assert.ok(top(plaza,14.86,15.2)>2.6,"pergola");
-    for(let i=0;i<16;i++){
-      const p=7.04+.2*i;
-      for(const y of [top(plaza,p,12),top(plaza,12,p)])assert.ok(y>-.01&&y<.04,"terrace access");
+    for(let i=0;i<=8;i++){
+      const s=8.45+i*.1625;
+      const y=top(plaza,s,s);
+      assert.ok(y>-.02&&y<.05,"diagonal terrace access at "+s);
     }
   });
 }

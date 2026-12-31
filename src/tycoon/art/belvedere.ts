@@ -64,20 +64,27 @@ export function createBelvedere(w: number, d: number): THREE.Group {
   cap(terrace(0,0), marble);
   cap(terrace(.007,.15), lagoon);
   cap(terrace(.014,.24), 0xead1aa);
-  // A narrower apron slips under each curved curb, below its top and
-  // outside the asphalt. Bollards stand on it rather than in a grass gap.
-  const accessStart=4.2+3.17, accessEnd=9.13;
-  const join=4.2+2.76;
-  block((join+accessStart)*.5,-.195,12,accessStart-join,.197,1.66,sandstone);
-  block(12,-.195,(join+accessStart)*.5,1.66,.197,accessStart-join,sandstone);
-  const centre=(accessStart+accessEnd)/2,depth=accessEnd-accessStart;
-  for (const offset of [-.54,.54]) {
-    block(centre,-.195,12+offset,depth,.2,1.08,marble);
-    block(12+offset,-.195,centre,1.08,.2,depth,marble);
-  }
-  for (const t of [7.6,8.15,8.7]) {
-    block(t,.005,12,.045,.009,2.12,sandstone);
-    block(12,.005,t,2.12,.009,.045,sandstone);
+  // Wide diagonal travertine promenade connecting the SE Belvedere roundabout
+  // outer curb directly to the inner corner of the terrace, framed by two low bollards.
+  const dQuad=(s0:number,s1:number,hw:number,y:number,h:number,tint:number,lat=0)=>{
+    const inv=Math.SQRT1_2, px=-inv, pz=inv;
+    const a=lat-hw, b=lat+hw;
+    const bot:Point[]=[
+      [s0+px*b,y,s0+pz*b],[s1+px*b,y,s1+pz*b],[s1+px*a,y,s1+pz*a],[s0+px*a,y,s0+pz*a]
+    ];
+    const top:Point[]=bot.map(([u,v,t]):Point=>[u,v+h,t]);
+    sides(bot,top,tint);
+    cap(top,tint);
+  };
+  dQuad(8.24,9.90,1.36,-.195,.197,sandstone);
+  dQuad(8.26,9.86,1.18,-.195,.202,marble);
+  for(const s of [8.62,9.02,9.42])dQuad(s,s+.06,1.18,.006,.008,sandstone);
+  for(const side of [-1,1]){
+    dQuad(8.42,9.66,.09,.006,.010,lagoon,side*1.12);
+    const off=side*1.12*Math.SQRT1_2;
+    const bx=8.92-off, bz=8.92+off;
+    drum(bx,-.02,bz,.16,.50,iron,.13,8);
+    drum(bx,.48,bz,.18,.09,saffron,.15,8);
   }
 
   // Two fountain tiers, a fluted stem and eight curved jets. The four
@@ -210,7 +217,7 @@ export function createBelvedere(w: number, d: number): THREE.Group {
     }
   }
   pergola(14.86,14.10);
-  for(const [x,z] of [[9.55,9.58],[9.55,13.50],[13.31,15.95],[12.41,16.01],[15.18,15.83]]) {
+  for(const [x,z] of [[10.95,9.52],[9.55,13.50],[13.31,15.95],[12.41,16.01],[15.18,15.83]]) {
     shadow(x-.09,z+.06,.57,.54,.56);
     drum(x,.015,z,.24,.42,0xba5e43,.35);
     drum(x,.435,z,.395,.10,sandstone);

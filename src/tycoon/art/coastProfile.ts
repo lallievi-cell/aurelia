@@ -1,3 +1,5 @@
+import { roadLayout } from "./roadNetwork.ts";
+
 /** Shared organic coastline, rockiness and exterior micro-elevation for G3.1.
  * Single source of truth consumed by parkIsland(), lakeWater.ts and perimeterLayout().
  * All coordinates are world-space metres (X east, Z south). Zero gameplay effects. */
@@ -135,25 +137,31 @@ export function islandElevation(w: number, d: number, x: number, z: number): num
   const hw = w * 0.5;
   const hd = d * 0.5;
 
-  // Keep every functional/built area flat at -0.32 with a gentle 5.0 u apron fade.
+  const net = roadLayout(w, d);
+  // Keep every functional/built area and all three roundabouts flat at -0.32 with a gentle 5.0 u apron fade.
   const fade = (dist: number) => smoothstep(0, 5.0, dist);
+  let rbDist = Infinity;
+  for (const rb of net.roundabouts) {
+    rbDist = Math.min(rbDist, Math.max(0, Math.hypot(x - rb.x, z - rb.z) - (rb.rCurb + 0.8)));
+  }
+  const southRoadDist = rectDist(x, z, -hw - 16.5, hw + 10.5, hd + 0.2, hd + 10.0);
+  const eastRoadDist = rectDist(x, z, hw + 0.2, hw + 10.2, -hd - 16.0, hd + 10.5);
+  const roadDist = Math.min(rbDist, southRoadDist, eastRoadDist);
   const flatMask =
     // Playable campus grid + podium + north/west/south/east immediate walks
     fade(rectDist(x, z, -hw - 3.6, hw + 3.6, -hd - 3.6, hd + 3.6)) *
-    // South road, curbs, aprons and outer promenade
-    fade(rectDist(x, z, -hw - 16.5, hw + 16.5, hd + 0.2, hd + 10.0)) *
+    // Unified south/east road decks and three roundabouts (single smooth apron, no double-fade kink)
+    fade(roadDist) *
     // Visitor parking + driveway
     fade(rectDist(x, z, 0.8, 16.2, hd + 6.5, hd + 19.8)) *
-    // East road, curbs, aprons and outer promenade
-    fade(rectDist(x, z, hw + 0.2, hw + 10.2, -hd - 16.5, hd + 16.5)) *
-    // Lakeside village north plaza and steps
-    fade(rectDist(x, z, -hw - 1.0, hw - 1.0, -hd - 22.5, -hd - 3.2)) *
-    // West utility yard
-    fade(rectDist(x, z, -hw - 9.0, -hw - 0.5, -9.8, 5.8)) *
+    // Lakeside village north plaza, steps and NE footpath bridge
+    fade(rectDist(x, z, -hw - 1.0, hw + 2.0, -hd - 22.5, -hd - 3.2)) *
+    // West utility yard (+ outer hedge planters)
+    fade(rectDist(x, z, -hw - 9.2, -hw - 0.5, -10.0, 6.0)) *
     // West lakefront promenade & quay
     fade(rectDist(x, z, -hw - 26.0, -hw - 17.5, -hd - 0.5, hd + 0.5)) *
-    // SE belvedere terrace and entrances
-    fade(rectDist(x, z, hw + 7.5, hw + 17.8, hd + 7.5, hd + 17.8));
+    // SE belvedere terrace and diagonal access walkway
+    fade(rectDist(x, z, hw + 6.8, hw + 17.8, hd + 6.8, hd + 17.8));
 
   if (flatMask <= 1e-4) return ISLAND_BASE_Y;
 

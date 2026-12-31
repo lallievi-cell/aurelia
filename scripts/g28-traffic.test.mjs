@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {Box3,Matrix4,Texture,Vector3} from "three";
 import {createAvenue} from "../src/tycoon/art/avenue.ts";
 import {createAvenueMotion,createAvenueSession} from "../src/tycoon/art/avenueMotion.ts";
+import {roadLayout} from "../src/tycoon/art/roadNetwork.ts";
 import {createEntrance,exteriorSitePlan} from "../src/tycoon/art/exteriorArchitecture.ts";
 
 const maps=[[48,38.4],[76.8,57.6]];
@@ -82,32 +83,28 @@ test("G2.8 · the three vehicles retain wheel transforms on pause, including whe
         const copies=m.isInstancedMesh?m.count:1;
         triangles+=copies*(m.geometry.index?.count??m.geometry.getAttribute("position").count)/3;
       });
-      assert.ok(calls<=26&&triangles<8600,calls+" calls, "+triangles+" triangles");
-      // UV continuity at each straight/turn seam in the real road texture.
+      assert.ok(calls<=26&&triangles<=10500,calls+" calls, "+triangles+" triangles");
+      // World-metre UV continuity across all three roundabout rings.
       const surface=view.root.getObjectByName("aurelia-apron-asphalt");
       assert.equal(surface.material.map,asphalt);
+      const repX=asphalt.repeat.x,repY=asphalt.repeat.y;
       const {normal,position,uv}=surface.geometry.attributes;
       for(let i=0;i<position.count;i++){
         const x=position.getX(i),z=position.getZ(i);
-        const east=Math.abs(x-w/2-4.2)<2.7;
-        const u=east?2*(.5+(x-w/2-4.2)/5.4):16*(.5+x/(w+24));
-        const v=east?16*(.5-z/(d+24)):2*(.5-(z-d/2-4.2)/5.4);
-        assert.ok(Math.abs(uv.getX(i)*16-u)<1e-5&&Math.abs(uv.getY(i)*2-v)<1e-5);
+        assert.ok(Math.abs(uv.getX(i)-x/(4.5*repX))<1e-5&&Math.abs(uv.getY(i)+z/(4.5*repY))<1e-5);
         assert.ok(normal.getY(i)>.999);
       }
       const apron=view.root.getObjectByName("aurelia-turning-aprons");
       const pos=apron.geometry.getAttribute("position");
-      const tips=new Set();
+      const net=roadLayout(w,d);
+      const hit=new Set();
       for(let i=0;i<pos.count;i++){
         const x=pos.getX(i),z=pos.getZ(i);
-        const a=Math.hypot(Math.abs(x)-w/2-12,z-d/2-4.2);
-        const b=Math.hypot(x-w/2-4.2,Math.abs(z)-d/2-12);
-        const r=Math.min(a,b);
-        tips.add(a<b?(x<0?"W":"E"):(z<0?"N":"S"));
-        assert.ok(r<3.15,"road return outside its reservation");
-        if(pos.getY(i)>-.15)assert.ok(r>2.66,"raised stone intruding on lane");
+        for(const rb of net.roundabouts){
+          if(Math.hypot(x-rb.x,z-rb.z)<rb.rCurb+.35)hit.add(rb.id);
+        }
       }
-      assert.equal(tips.size,4);
+      assert.deepEqual([...hit].sort(),["ne","se","sw"]);
     }finally{
       asphalt.dispose();
       const g=new Set(),m=new Set();

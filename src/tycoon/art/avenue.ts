@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { Masonry, ring, type Point } from "./scenicMesh.ts";
+import { roadLayout, ROAD_HALF, type RoundaboutSpec } from "./roadNetwork.ts";
 import type { AvenueSession } from "./avenueMotion.ts";
 import { createCampusVan, createRivieraCar, createBeachShuttle } from "./campusVan.ts";
 import { setEntranceService } from "./exteriorArchitecture.ts";
@@ -8,42 +9,144 @@ import { treeShade } from "./park.ts";
 const ink=0x203c51,ivory=0xffefcb,amber=0xf5a220,lagoon=0x098685;
 const roadLevel=-.16;
 
-// Close every cul-de-sac with a raised limestone return at the same
-// height as the straight curbs. The earlier unlit cap made a dark seam.
-function turningAprons(w:number,d:number,asphalt?:THREE.Texture){
+// Sculpted Mediterranean olive/shrub centerpiece baked right inside the roundabout buffer.
+function oliveTree(m:Masonry,cx:number,y:number,cz:number,scale=1){
+  const bark=0x6d4a34,darkLeaf=0x4f7852,midLeaf=0x6f9d64,sageLeaf=0x9fc28a;
+  m.drum(cx,y,cz,.16*scale,.56*scale,bark,.12*scale,7);
+  // Three gently splayed limbs hold an airy asymmetric canopy.
+  const crown:readonly [number,number,number,number,number][]=[
+    [-.34,.72,.20,.54,darkLeaf],
+    [.36,.78,.14,.50,midLeaf],
+    [.06,.75,-.35,.52,darkLeaf],
+    [-.14,1.02,-.06,.56,midLeaf],
+    [.20,1.06,.08,.48,sageLeaf],
+    [-.02,1.22,.02,.44,sageLeaf],
+  ];
+  for(const [dx,dy,dz,r,col] of crown){
+    const x=cx+dx*scale,yy=y+dy*scale,z=cz+dz*scale,rad=r*scale;
+    const base=ring(x,yy-.16*rad,z,rad*.72,7);
+    const mid=ring(x,yy+.08*rad,z,rad,7);
+    const top=ring(x,yy+.34*rad,z,rad*.54,7);
+    m.band(col===sageLeaf?midLeaf:darkLeaf,base,mid,.82);
+    m.band(col,mid,top,.92);
+    for(let i=0;i<7;i++)m.face(col,top[i],top[(i+1)%7],[x,yy+.46*rad,z]);
+  }
+}
+
+function lowCypress(m:Masonry,cx:number,y:number,cz:number,scale=1){
+  m.drum(cx,y,cz,.10*scale,.35*scale,0x6b4530,.08*scale,6);
+  const tiers:readonly [number,number,number,number][]=[
+    [.26,.36,.48,0x275f51],
+    [.68,.42,.56,0x347c55],
+    [1.18,.31,.58,0x499560],
+    [1.68,.15,.44,0x6cb06a],
+  ];
+  for(const [ty,r0,h,col] of tiers){
+    m.drum(cx,y+ty*scale,cz,r0*scale,h*scale,col,r0*.45*scale,7);
+  }
+}
+
+/** Three tree-lined driveable roundabouts (SW Faro, SE Belvedere olive island, NE Borgo plaza)
+ * plus a stone footpath connecting NE roundabout straight into the village promenade.
+ * Keeps exact 2 meshes: `aurelia-apron-asphalt` and `aurelia-turning-aprons`. */
+function roundabouts(w:number,d:number,asphalt?:THREE.Texture){
+  const net=roadLayout(w,d);
   const sections=new Masonry(),positions:number[]=[],uv:number[]=[];
-  // The straight decks use a 16 × 2 repeat south and 2 × 16 east.
-  // Match their BoxGeometry top-face coordinates across the seam with
-  // one paint texture. Keep the existing grain scale on both island sizes.
-  for(const east of [false,true])for(const side of [-1,1]){
-    const x=east?w/2+4.2:side*(w/2+12);
-    const z=east?side*(d/2+12):d/2+4.2;
+  const repX=asphalt?.repeat.x||1, repY=asphalt?.repeat.y||1;
+  const pushAsphalt=(p:Point)=>{
+    positions.push(...p);
+    // World-space tiling matches straight decks at every throat seam.
+    uv.push(p[0]/(4.5*repX),-p[2]/(4.5*repY));
+  };
+  const insideStraight=(mx:number,mz:number)=>{
+    if(mx>=net.sw.x&&mx<=net.se.x-1.2&&Math.abs(mz-net.roadZ)<ROAD_HALF-.06)return true;
+    if(mz>=net.ne.z&&mz<=net.se.z-1.2&&Math.abs(mx-net.roadX)<ROAD_HALF-.06)return true;
+    // Inner SE corner slip lane apron between campus corner and island.
+    if(mx>=net.hw+1.52&&mx<=net.roadX+ROAD_HALF-.06&&mz>=net.hd+1.52&&mz<=net.roadZ+ROAD_HALF-.06)return true;
+    return false;
+  };
+  const buildRing=(rb:RoundaboutSpec)=>{
+    const segs=rb.id==="se"?32:28;
     const at=(i:number,r:number,y:number):Point=>{
-      const a=i*Math.PI/16+(east?0:-Math.PI/2);
-      return [x+side*r*Math.cos(a),y,z+side*r*Math.sin(a)];
+      const a=i*Math.PI*2/segs;
+      return [rb.x+r*Math.cos(a),y,rb.z+r*Math.sin(a)];
     };
-    const paving=(p:Point)=>{
-      const [px,,pz]=p;
-      positions.push(...p);
-      if(east)uv.push((.5+(px-x)/5.4)/8,(.5-pz/(d+24))*8);
-      else uv.push(.5+px/(w+24),.5-(pz-z)/5.4);
-    };
-    for(let i=0;i<16;i++){
-      const lo=at(i,2.67,-.156),hi=at(i+1,2.67,-.156);
-      const a=at(i,2.67,-.12),b=at(i+1,2.67,-.12);
-      const u=at(i,2.94,-.12),v=at(i+1,2.94,-.12);
-      const cap=i%4===0||i%4===3?0xf3dbac:0xf8f2de;
-      paving([x,-.156,z]);paving(hi);paving(lo);
-      sections.face(0xa88961,hi,b,a,lo);
-      sections.face(cap,a,b,v,u);
-      sections.face(0xb39f7c,u,v,at(i+1,2.94,-.32),at(i,2.94,-.32));
-      if(i===2||i===7||i===13){
-        const [px,,pz]=at(i,3.015,0);
-        sections.box(px,-.32,pz,.16,.51,.16,ink);
-        sections.box(px,.19,pz,.165,.085,.165,amber);
+    for(let i=0;i<segs;i++){
+      const a0=at(i,rb.rIn,-.156), a1=at(i+1,rb.rIn,-.156);
+      const b0=at(i,rb.rOut,-.156), b1=at(i+1,rb.rOut,-.156);
+      // CCW winding when viewed from +Y gives exact upward normal (+Y).
+      pushAsphalt(a0);pushAsphalt(b1);pushAsphalt(b0);
+      pushAsphalt(a0);pushAsphalt(a1);pushAsphalt(b1);
+
+      // Inner central island curb (continuous raised travertine apron).
+      const ci0=at(i,rb.rIn,-.158), ci1=at(i+1,rb.rIn,-.158);
+      const ct0=at(i,rb.rIn,-.07), ct1=at(i+1,rb.rIn,-.07);
+      const cr0=at(i,rb.rIn-.24,-.06), cr1=at(i+1,rb.rIn-.24,-.06);
+      sections.face(0xa88961,ci1,ci0,ct0,ct1);
+      sections.face(i%3===0?0xf0d8ab:0xf7efd9,ct1,ct0,cr0,cr1);
+
+      // Outer curb stops cleanly at road throats so no stone crosses any lane.
+      const midA=(i+.5)*Math.PI*2/segs;
+      const mx=rb.x+(rb.rOut-.05)*Math.cos(midA);
+      const mz=rb.z+(rb.rOut-.05)*Math.sin(midA);
+      if(!insideStraight(mx,mz)){
+        const ol0=at(i,rb.rOut,-.158), ol1=at(i+1,rb.rOut,-.158);
+        const ot0=at(i,rb.rOut,-.11), ot1=at(i+1,rb.rOut,-.11);
+        const oc0=at(i,rb.rCurb,-.11), oc1=at(i+1,rb.rCurb,-.11);
+        const ob0=at(i,rb.rCurb,-.32), ob1=at(i+1,rb.rCurb,-.32);
+        sections.face(0xa88961,ol0,ol1,ot1,ot0);
+        sections.face(i%4===0?0xf1d7a8:0xf7efd9,ot0,ot1,oc1,oc0);
+        sections.face(0xb5a07d,oc0,oc1,ob1,ob0);
       }
     }
-  }
+
+    // Central landscaped island body.
+    const inner=Math.max(.4,rb.rIn-.24);
+    sections.drum(rb.x,-.08,rb.z,inner,.09,0x6a9d52,inner-.06,16);
+    sections.drum(rb.x,.01,rb.z,inner-.12,.06,0x82b45e,inner-.24,14);
+
+    if(rb.id==="se"){
+      // Terracotta rim accent + warm blossoms + focal Mediterranean olive tree.
+      for(let i=0;i<16;i++){
+        const a=i*Math.PI/8;
+        const p=rb.x+(inner-.04)*Math.cos(a), q=rb.z+(inner-.04)*Math.sin(a);
+        if(i%2===0)sections.drum(p,.01,q,.13,.11,i%4===0?0xf4a92c:0xe45a46,.08,5);
+      }
+      oliveTree(sections,rb.x,.06,rb.z,1.18);
+    }else if(rb.id==="sw"){
+      for(let i=0;i<6;i++){
+        const a=i*Math.PI/3+.3;
+        sections.drum(rb.x+.58*Math.cos(a),.01,rb.z+.58*Math.sin(a),.18,.12,i%2?0x4b8e55:0xf5b83c,.10,5);
+      }
+      lowCypress(sections,rb.x,.05,rb.z,.95);
+      for(const a of [Math.PI*.72,Math.PI,Math.PI*1.28]){
+        const bx=rb.x+(rb.rCurb+.08)*Math.cos(a), bz=rb.z+(rb.rCurb+.08)*Math.sin(a);
+        sections.box(bx,-.32,bz,.15,.48,.15,ink);
+        sections.box(bx,.16,bz,.16,.09,.16,amber);
+      }
+    }else{
+      for(let i=0;i<6;i++){
+        const a=i*Math.PI/3;
+        sections.drum(rb.x+.54*Math.cos(a),.01,rb.z+.54*Math.sin(a),.19,.14,i%2?0xe55d4a:0xf4d26a,.11,5);
+      }
+      oliveTree(sections,rb.x,.05,rb.z,.86);
+      // Stone footpath linking NE Piazzetta del Borgo directly to the east edge of lakesideVillage.
+      const xStart=net.hw-2.25, xEnd=net.ne.x-net.ne.rOut-.08;
+      const fx=(xStart+xEnd)*.5, fw=xEnd-xStart, fz=net.ne.z;
+      sections.box(fx,-.32,fz,fw,.185,1.86,0xd7c19e);
+      sections.box(fx,-.135,fz,fw,.020,1.62,0xf0dfc2);
+      for(const dz of [-.78,.78])sections.box(fx,-.134,fz+dz,fw,.021,.12,0x2f877f);
+    }
+  };
+
+  // Fill the small inner quadrant corner asphalt where the SE slip lane meets southDeck/eastDeck.
+  const c0=net.hw+1.52, c1=net.roadX+ROAD_HALF;
+  const d0=net.hd+1.52, d1=net.roadZ+ROAD_HALF;
+  pushAsphalt([c0,-.157,d0]);pushAsphalt([c0,-.157,d1]);pushAsphalt([c1,-.157,d1]);
+  pushAsphalt([c0,-.157,d0]);pushAsphalt([c1,-.157,d1]);pushAsphalt([c1,-.157,d0]);
+
+  for(const rb of net.roundabouts)buildRing(rb);
+
   const geo=new THREE.BufferGeometry();
   geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
   geo.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
@@ -164,7 +267,7 @@ export function createAvenue(w:number,d:number,entrance:THREE.Group,session:Aven
   root.name="aurelia-avenue";
   const motion=session.site(w,d),z=motion.road.roadZ;
   const van=createCampusVan(),car=createRivieraCar(),shuttle=createBeachShuttle(),person=visitor(),crossing=landing(z);
-  root.add(van.root,car.root,shuttle.root,person.root,crossing.base,crossing.signal,...turningAprons(w,d,asphalt));
+  root.add(van.root,car.root,shuttle.root,person.root,crossing.base,crossing.signal,...roundabouts(w,d,asphalt));
   function pose(){
     const frame=motion.snapshot();
     for(const vehicle of [van,car,shuttle]){

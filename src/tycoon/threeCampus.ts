@@ -56,6 +56,7 @@ import type { AvenueSession } from "./art/avenueMotion";
 import { createCampusPromenade } from "./art/campusPromenade";
 import { createAvenue } from "./art/avenue";
 import { createRoadDetails } from "./art/roadDetails";
+import { roadLayout } from "./art/roadNetwork";
 import { createLake } from "./art/lakeWater";
 import { createShoreLife } from "./art/shoreLife";
 import { createRiviera } from "./art/riviera";
@@ -2108,21 +2109,18 @@ export class ThreeCampus {
     const lineMat = new THREE.MeshBasicMaterial({ color: 0xF5F2E8 });
 
 
-    // Art-only site architecture plan (computed first so roadside curbs break cleanly at crosswalk and driveway)
+    // Art-only site architecture plan (computed first so roadside curbs break cleanly at crosswalk, driveway and roundabouts)
     const site=exteriorSitePlan(campusWidth,campusDepth);
-    const roadZ = campusDepth / 2 + 4.2;
-    const roadX = campusWidth / 2 + 4.2;
-    const roadWidth = 5.4;
-    const roadLength = campusWidth + 24;
-    const eastRoadLength = campusDepth + 24;
-    // One instance per uninterrupted run. Both roads leave a full gap at
-    // the junction, driveway and crossing even on the smaller site.
+    const net=roadLayout(campusWidth,campusDepth);
+    const roadZ=net.roadZ;
+    const roadX=net.roadX;
+    const roadWidth=5.4;
+    // One instance per uninterrupted curb run stopping cleanly at roundabout throats.
     const curbRuns:THREE.Matrix4[]=[];
-    const curb=(alongX:boolean,axis:number,cuts:readonly [number,number][])=>{
-      const end=(alongX?roadLength:eastRoadLength)/2;
-      let cursor=-end;
-      for(const [start,stop] of [...cuts,[end,end]].sort((a,b)=>a[0]-b[0])){
-        const length=Math.min(start,end)-cursor;
+    const curb=(alongX:boolean,axis:number,startAll:number,endAll:number,cuts:readonly [number,number][])=>{
+      let cursor=startAll;
+      for(const [start,stop] of [...cuts,[endAll,endAll]].sort((a,b)=>a[0]-b[0])){
+        const length=Math.min(start,endAll)-cursor;
         if(length>.2){
           const mid=cursor+length*.5;
           const segment=new THREE.Matrix4().makeScale(alongX?length:.24,.1,alongX?.24:length);
@@ -2132,30 +2130,27 @@ export class ThreeCampus {
       }
     };
 
-    // South Road + broken stone curbs
-    const southRoadTex = withRepeat(asphaltTexture(), 16, 2);
-    const southRoadMat = new THREE.MeshStandardMaterial({ map: southRoadTex, roughness: 0.84 });
-    const southRoad = new THREE.Mesh(new THREE.BoxGeometry(roadLength, 0.12, roadWidth), southRoadMat);
-    southRoad.position.set(0, -0.22, roadZ);
-    southRoad.receiveShadow = true;
+    // World-metre asphalt repeat so straight decks match roundabout rings seamlessly.
+    const southRoadTex=withRepeat(asphaltTexture(),net.southDeck.length/4.5,roadWidth/4.5);
+    const southRoadMat=new THREE.MeshStandardMaterial({map:southRoadTex,roughness:.84});
+    const southRoad=new THREE.Mesh(new THREE.BoxGeometry(net.southDeck.length,.12,roadWidth),southRoadMat);
+    southRoad.position.set(net.southDeck.centerX,-.22,roadZ);
+    southRoad.receiveShadow=true;
     this.environmentGroup.add(southRoad);
 
-    const driveCut: [number, number] = [site.driveway.x - site.driveway.width / 2 - 0.1, site.driveway.x + site.driveway.width / 2 + 0.1];
-    const eastRoadCut: [number, number] = [roadX - roadWidth / 2 - 0.24, roadX + roadWidth / 2 + 0.24];
-    const southRoadCut: [number, number] = [roadZ - roadWidth / 2 - 0.24, roadZ + roadWidth / 2 + 0.24];
-    curb(true,roadZ - roadWidth / 2 - 0.12, [[-2.9, 2.9], eastRoadCut]);
-    curb(true,roadZ + roadWidth / 2 + 0.12, [[-2.9,2.9], driveCut, eastRoadCut]);
+    const driveCut:[number,number]=[site.driveway.x-site.driveway.width/2-.1,site.driveway.x+site.driveway.width/2+.1];
+    curb(true,roadZ-roadWidth/2-.12,net.sw.xJoin-.30,campusWidth/2+1.6,[[-2.9,2.9]]);
+    curb(true,roadZ+roadWidth/2+.12,net.sw.xJoin-.30,net.se.x-4.05,[[-2.9,2.9],driveCut]);
 
-    // East Road + broken stone curbs
-    const eastRoadTex = withRepeat(asphaltTexture(), 2, 16);
-    const eastRoadMat = new THREE.MeshStandardMaterial({ map: eastRoadTex, roughness: 0.84 });
-    const eastRoad = new THREE.Mesh(new THREE.BoxGeometry(roadWidth, 0.12, eastRoadLength), eastRoadMat);
-    eastRoad.position.set(roadX, -0.222, 0); // Keep the crossing clear of coplanar asphalt.
-    eastRoad.receiveShadow = true;
+    const eastRoadTex=withRepeat(asphaltTexture(),roadWidth/4.5,net.eastDeck.length/4.5);
+    const eastRoadMat=new THREE.MeshStandardMaterial({map:eastRoadTex,roughness:.84});
+    const eastRoad=new THREE.Mesh(new THREE.BoxGeometry(roadWidth,.12,net.eastDeck.length),eastRoadMat);
+    eastRoad.position.set(roadX,-.222,net.eastDeck.centerZ); // Keep the corner clear of coplanar asphalt.
+    eastRoad.receiveShadow=true;
     this.environmentGroup.add(eastRoad);
 
-    curb(false,roadX - roadWidth / 2 - 0.12, [southRoadCut]);
-    curb(false,roadX + roadWidth / 2 + 0.12, [southRoadCut]);
+    curb(false,roadX-roadWidth/2-.12,net.ne.zJoin-.30,campusDepth/2+1.6,[]);
+    curb(false,roadX+roadWidth/2+.12,net.ne.zJoin-.30,net.se.z-4.05,[]);
 
     const edging=new THREE.InstancedMesh(new THREE.BoxGeometry(),curbMat,curbRuns.length);
     edging.name="aurelia-cordoli";

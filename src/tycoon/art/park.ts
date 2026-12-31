@@ -459,27 +459,6 @@ export function parkIsland(w:number,d:number,grass:THREE.Texture){
   addArcWall(2.48,.30,.92,14);
   addArcWall(0.72,.26,.93,12);
 
-  // Rounded turning aprons close the old square asphalt cut ends (replaced in G3.2).
-  for(const sign of [-1,1]){
-    for(const east of [false,true]){
-      const x=east?w/2+4.2:sign*(w/2+12);
-      const z=east?sign*(d/2+12):d/2+4.2;
-      const base=pos.length/3;
-      for(const [k,[radius,tint]] of ([[0,0x414849],[2.67,0x414849],[2.7,0xd3c6b3],[2.92,0xd3c6b3]] as const).entries()){
-        const col=new THREE.Color(tint);
-        for(let i=0;i<=16;i++){
-          const a=(east?0:-Math.PI/2)+i*Math.PI/16;
-          pos.push(x+sign*radius*Math.cos(a),-.16,z+sign*radius*Math.sin(a));
-          colors.push(col.r,col.g,col.b);
-          const p=base+k*17+i;
-          if(k&&i){
-            idx.push(p-18,p,p-1);
-            if(k>1)idx.push(p-18,p-17,p);
-          }
-        }
-      }
-    }
-  }
   const bank=new THREE.BufferGeometry();
   bank.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
   bank.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));

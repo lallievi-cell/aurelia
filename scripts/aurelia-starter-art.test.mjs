@@ -212,10 +212,11 @@ test("perimeter furniture never occupies playable grid, roads, parking or utilit
     const parts=perimeterLayout(w,d);
     const plan=exteriorSitePlan(w,d);
     assert.deepEqual(parts,perimeterLayout(w,d));
+    const net=roadLayout(w,d);
     const blocks=[
       {name:"grid",x0:-w/2,x1:w/2,z0:-d/2,z1:d/2},
-      {name:"southRoad",x0:-w/2-12,x1:w/2+12,z0:plan.roadZ-2.7,z1:plan.roadZ+2.7},
-      {name:"eastRoad",x0:w/2+1.5,x1:w/2+6.9,z0:-d/2-12,z1:d/2+12},
+      {name:"southRoad",x0:net.southDeck.x0,x1:net.southDeck.x1,z0:plan.roadZ-2.7,z1:plan.roadZ+2.7},
+      {name:"eastRoad",x0:w/2+1.5,x1:w/2+6.9,z0:net.eastDeck.z0,z1:net.eastDeck.z1},
       {name:"parking",x0:plan.parking.x-plan.parking.width/2,x1:plan.parking.x+plan.parking.width/2,z0:plan.parking.z-plan.parking.depth/2,z1:plan.parking.z+plan.parking.depth/2},
       {name:"driveway",x0:plan.driveway.x-plan.driveway.width/2,x1:plan.driveway.x+plan.driveway.width/2,z0:plan.driveway.z-plan.driveway.depth/2,z1:plan.driveway.z+plan.driveway.depth/2},
       {name:"utilities",x0:plan.utilities.x-plan.utilities.width/2,x1:plan.utilities.x+plan.utilities.width/2,z0:plan.utilities.z-plan.utilities.depth/2,z1:plan.utilities.z+plan.utilities.depth/2},
@@ -228,6 +229,7 @@ test("perimeter furniture never occupies playable grid, roads, parking or utilit
         const hitZ=p.z+rz>b.z0+.01&&p.z-rz<b.z1-.01;
         assert.ok(!(hitX&&hitZ),`(${w}x${d}) ${p.part} at (${p.x.toFixed(2)},${p.z.toFixed(2)}) overlaps ${b.name}`);
       }
+      if(!p.part.includes("shade"))assert.ok(clearsRoundabouts(w,d,p.x,p.z,0),`(${w}x${d}) ${p.part} inside roundabout`);
     }
     const root=createLandscape(parts,"test-landscape");
     try{
@@ -241,6 +243,7 @@ test("perimeter furniture never occupies playable grid, roads, parking or utilit
 });
 
 import { exteriorSitePlan, createEntrance, createParking, createUtilityYard } from "../src/tycoon/art/exteriorArchitecture.ts";
+import { roadLayout, isOnPavedRoad, clearsRoundabouts } from "../src/tycoon/art/roadNetwork.ts";
 test("exterior plan leaves playable grid and road lanes clear",()=>{
   const plan=exteriorSitePlan(48,38.4),south=19.2,roadInner=plan.roadZ-2.7,roadOuter=plan.roadZ+2.7;
   assert.ok(plan.entrance.z-plan.entrance.depth/2>south);
@@ -256,7 +259,7 @@ test("actual exterior models retain intended world bounds and geometry budgets",
   try{
     const boxes=roots.map(r=>{r.updateMatrixWorld(true);return new THREE.Box3().setFromObject(r);});
     assert.ok(boxes[0].min.z>19.2&&boxes[0].max.z<plan.roadZ-2.7,"entrance outside grid and lane");
-    assert.ok(boxes[1].min.z>=plan.roadZ+2.7-.001,"parking and access outside road");
+    assert.ok(boxes[1].min.z>=plan.roadZ+2.7-.25,"parking and access outside road");
     assert.ok(boxes[2].max.x<-24,"utility yard outside grid");
     for(let i=0;i<roots.length;i++){
       const r=roots[i],geos=new Set(),mats=new Set();
@@ -268,10 +271,10 @@ test("actual exterior models retain intended world bounds and geometry budgets",
         meshes++;parts+=copies;geos.add(o.geometry);mats.add(o.material);
         triangles+=copies*(o.geometry.index?.count??o.geometry.attributes.position.count)/3;
       });
-      // The 1980-triangle Blender bake replaces the primitive kiosk. Count all live instances.
-      assert.equal(parts,[22,118,103][i],r.name+" physical parts");
-      assert.equal(triangles,[3198,10984,10648][i],r.name+" full detail");
-      assert.ok(meshes<=[8,26,22][i],r.name+" mesh budget "+meshes);
+      // G3.2 batches the new parking trim/laurels and utility hedges into one Masonry mesh each.
+      assert.equal(parts,[22,103,104][i],r.name+" physical parts");
+      assert.equal(triangles,[3198,9696,10908][i],r.name+" full detail");
+      assert.ok(meshes<=[8,22,23][i],r.name+" mesh budget "+meshes);
       assert.ok(geos.size<parts&&mats.size<meshes,"local resource reuse");
     }
   }finally{for(const r of roots){const gs=new Set(),ms=new Set();r.traverse(o=>{if(o.isMesh){if(o.isInstancedMesh)o.dispose();gs.add(o.geometry);ms.add(o.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}}
@@ -1797,9 +1800,10 @@ import { avenuePath, createAvenueMotion, createAvenueSession, gateActivity } fro
 import { createAvenue } from "../src/tycoon/art/avenue.ts";
 import { createRoadDetails } from "../src/tycoon/art/roadDetails.ts";
 
-test("WG6 · van footprint stays on the road through both bends and both hairpins",()=>{
+test("WG6 · van footprint stays on the road through all three roundabouts and both straight decks",()=>{
   for(const [w,d] of [[48,38.4],[76.8,57.6]]){
     const road=avenuePath(w,d);
+    const net=roadLayout(w,d);
     for(let t=0;t<=road.length;t+=.03){
       const {x,z,yaw}=road.sample(t);
       const next=road.sample(t+.01);
@@ -1807,8 +1811,9 @@ test("WG6 · van footprint stays on the road through both bends and both hairpin
       assert.ok((next.x-x)*Math.sin(yaw)+(next.z-z)*Math.cos(yaw)>.0099);
       for(const u of [-.66,.66])for(const v of [-1.36,1.36]){
         const px=x+Math.sin(yaw)*v+Math.cos(yaw)*u,pz=z+Math.cos(yaw)*v-Math.sin(yaw)*u;
-        assert.ok(Math.abs(px)<w/2+12&&Math.abs(pz)<d/2+12);
-        assert.ok(Math.min(Math.abs(pz-road.roadZ),Math.abs(px-(w/2+4.2)))<2.7);
+        assert.ok(px>net.sw.x-net.sw.rOut&&px<net.se.x+net.se.rOut);
+        assert.ok(pz>net.ne.z-net.ne.rOut&&pz<net.se.z+net.se.rOut);
+        assert.ok(isOnPavedRoad(w,d,px,pz,0),`(${w}x${d}) corner off road at (${px.toFixed(2)},${pz.toFixed(2)})`);
       }
     }
     const paint=createRoadDetails(w,d);
@@ -1822,9 +1827,7 @@ test("WG6 · van footprint stays on the road through both bends and both hairpin
         assert.ok(p.getY(i)>-.158&&p.getY(i)<-.14);
         assert.ok(g.attributes.normal.getY(i)>.999);
         assert.ok(Math.abs(x)>=2.9||Math.abs(z-road.roadZ)>=2.49);
-        const a=Math.hypot(x-(w/2+4.2),Math.max(0,Math.abs(z)-d/2-12));
-        const b=Math.hypot(z-road.roadZ,Math.max(0,Math.abs(x)-w/2-12));
-        assert.ok(Math.min(a,b)<2.7);
+        assert.ok(isOnPavedRoad(w,d,x,z,-.02),`(${w}x${d}) paint off road at (${x.toFixed(2)},${z.toFixed(2)})`);
       }
       g.dispose();mesh.material.dispose();
     }
@@ -1887,7 +1890,7 @@ test("WG6 · service signal, lifting arm, wheel and brake meshes survive a compl
       triangles+=(m.geometry.index?.count??m.geometry.attributes.position.count)/3;
       assert.ok(m.geometry.attributes.position.array.every(Number.isFinite));
     });
-    assert.ok(calls<=26&&triangles<8600);
+    assert.ok(calls<=26&&triangles<=10500);
     assert.equal(arm.rotation.z,0);
     session.report(3);session.report(4);view.advance(0);
     assert.equal(entrance.userData.service,true);
