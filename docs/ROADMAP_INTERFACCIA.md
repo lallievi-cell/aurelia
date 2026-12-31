@@ -2,7 +2,7 @@
 
 ## Albero tecnologico · priorità prima di G3
 
-[Roadmap TECH completa e prove di accettazione](ROADMAP_TECH.md) · [TECH.1 e TECH.2](implementation/TECH.1-2.md) insieme. [TECH.3](implementation/TECH.3.md) distingue panoramica, percorso e dettaglio. [TECH.4](implementation/TECH.4.md) aggiorna cornici, modelli sullo sfondo del nodo e simboli di stato. [TECH.5](implementation/TECH.5.md) aggiunge i percorsi interattivi e il ritorno all’obiettivo. Seguono TECH.6 schede e sblocchi, TECH.7 effetti e audio, TECH.8 collaudo. Il percorso gestionale UX8 resta separato.
+[Roadmap TECH completa e prove di accettazione](ROADMAP_TECH.md) · [TECH.1 e TECH.2](implementation/TECH.1-2.md) insieme. [TECH.3](implementation/TECH.3.md) distingue panoramica, percorso e dettaglio. [TECH.4](implementation/TECH.4.md) aggiorna cornici, modelli sullo sfondo del nodo e simboli di stato. [TECH.5](implementation/TECH.5.md) aggiunge i percorsi interattivi e il ritorno all’obiettivo. [TECH.6](implementation/TECH.6.md) mostra le anteprime, gli effetti e il prezzo di ogni sblocco separato dalla ricerca. Seguono TECH.7 effetti e audio, TECH.8 collaudo. Il percorso gestionale UX8 resta separato.
 
 ## UX8 · Decisioni leggibili dall'avvio al campus avanzato
 

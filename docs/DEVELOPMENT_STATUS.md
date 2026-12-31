@@ -1,3 +1,10 @@
+## 2026-12-31 — TECH.6 · Schede e anteprime degli sblocchi
+
+- **Integrazione** · Dopo i controlli superati, [#324](https://github.com/lallievi-cell/aurelia/pull/324), [#325](https://github.com/lallievi-cell/aurelia/pull/325) e [#326](https://github.com/lallievi-cell/aurelia/pull/326) sono confluite in main, rispettivamente in 53e1ff2, 014a476 e cb87934. La pubblicazione in coda di TECH.4 è stata sostituita da [Pages per TECH.5](https://github.com/lallievi-cell/aurelia/actions/runs/52866353426), che comprende anche TECH.4. Verificare il job di deploy sul commit cumulativo.
+- **Consegna** · [TECH.6](implementation/TECH.6.md) sul ramo ui/tech-6-schede da a17d45f, con gli stessi file di cb87934 alla partenza. Anteprime del catalogo, confronto tra livelli e tra stanze vuote e arredate, prezzi separati e ritorno al progetto. Simulazione e salvataggi invariati.
+- **Verifiche locali** · 414 test superati. TypeScript e build di sviluppo, produzione senza database e Pages riuscite. Nessun nuovo rilievo ESLint. Galleria verificata in quattro formati emulati e con WebGL via SwiftShader a 390 px. Verificati 51 dossier e 177 voci a 320 px, oltre al rientro in AUR-140 e al percorso di acquisto. Resta il collaudo fisico.
+- **Prossima consegna** · Verificare i controlli sulla testa di TECH.6 prima del merge e verificare Pages sul commit risultante. [TECH.7](ROADMAP_TECH.md) riguarda il feedback alla conferma. Gameplay in pausa dopo UX8.2.
+
 ## 2026-12-31 — TECH.5 · Percorsi e minimappa
 
 - **Pubblicazione** · [Build e deploy Pages riusciti](https://github.com/lallievi-cell/aurelia/actions/runs/52859132500) per TECH.1 e TECH.2 in bc751bc. La verifica generale HUD ha raggiunto il limite di 18 minuti su [#324](https://github.com/lallievi-cell/aurelia/pull/324) e [#325](https://github.com/lallievi-cell/aurelia/pull/325). Stesse quattro prove su due gruppi paralleli, senza eliminare controlli. Riavvio su c572c29 per [TECH.3](https://github.com/lallievi-cell/aurelia/actions/runs/52862340830) e 82d146f per [TECH.4](https://github.com/lallievi-cell/aurelia/actions/runs/52863805640).

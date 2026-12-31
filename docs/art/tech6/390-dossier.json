@@ -1,0 +1,166 @@
+{
+  "width": 390,
+  "height": 844,
+  "light": false,
+  "errors": [],
+  "items": [
+    {
+      "key": "preclinica",
+      "itemId": "room-preclinical",
+      "price": "Spesa separata dalla ricerca Stanza vuota 160 mila €",
+      "benefit": "Saggi in vitro e tossicologia: stanza dedicata esclusivamente alla fase preclinica delle molecole.",
+      "kind": "room",
+      "inView": true,
+      "controls": [
+        {
+          "button": "tech-item-close",
+          "width": 44,
+          "height": 44
+        },
+        {
+          "button": "tech-show-before",
+          "width": 152,
+          "height": 44
+        },
+        {
+          "button": "tech-show-after",
+          "width": 152,
+          "height": 44
+        },
+        {
+          "button": "tech-item-previous",
+          "width": 44,
+          "height": 44
+        },
+        {
+          "button": "tech-item-next",
+          "width": 44,
+          "height": 44
+        }
+      ]
+    },
+    {
+      "key": "preclinica",
+      "itemId": "gear-saggi",
+      "price": "Spesa separata dalla ricerca Acquisto 180 mila €",
+      "benefit": "Avvia e accelera gli studi preclinici (2 kW): ogni livello aumenta del 20–25% la velocità del Lab preclinico.",
+      "kind": "equipment",
+      "inView": true,
+      "controls": [
+        {
+          "button": "tech-item-close",
+          "width": 44,
+          "height": 44
+        },
+        {
+          "button": "tech-item-previous",
+          "width": 44,
+          "height": 44
+        },
+        {
+          "button": "tech-item-next",
+          "width": 44,
+          "height": 44
+        }
+      ]
+    },
+    {
+      "key": "scaleup",
+      "itemId": "upgrade-reattore-3",
+      "price": "Spesa separata dalla ricerca Potenziamento L2 → L3 170 mila €",
+      "benefit": "Liv. 3 (200 L): velocità +20% · 5 kW (+1 kW) · manutenzione +3000 €/sett. · Richiede Scale-up.",
+      "kind": "upgrade",
+      "inView": true,
+      "controls": [
+        {
+          "button": "tech-item-close",
+          "width": 44,
+          "height": 44
+        },
+        {
+          "button": "tech-show-before",
+          "width": 152,
+          "height": 44
+        },
+        {
+          "button": "tech-show-after",
+          "width": 152,
+          "height": 44
+        },
+        {
+          "button": "tech-item-previous",
+          "width": 44,
+          "height": 44
+        },
+        {
+          "button": "tech-item-next",
+          "width": 44,
+          "height": 44
+        }
+      ]
+    },
+    {
+      "key": "formazione",
+      "itemId": "decor-jukebox-riviera",
+      "price": "Spesa separata dalla ricerca A pavimento 5600 €",
+      "benefit": "Comfort stanza · Classico da bar di Officine Riviera per alzare il tono delle pause.",
+      "kind": "decor",
+      "inView": true,
+      "controls": [
+        {
+          "button": "tech-item-close",
+          "width": 44,
+          "height": 44
+        },
+        {
+          "button": "tech-item-previous",
+          "width": 44,
+          "height": 44
+        },
+        {
+          "button": "tech-item-next",
+          "width": 44,
+          "height": 44
+        }
+      ]
+    },
+    {
+      "key": "classeC",
+      "itemId": "parcel-produzione",
+      "price": "Spesa separata dalla ricerca Acquisto lotto 280 mila €",
+      "benefit": "Aggiunge 84 caselle libere al campus.",
+      "kind": "parcel",
+      "inView": true,
+      "controls": [
+        {
+          "button": "tech-item-close",
+          "width": 44,
+          "height": 44
+        },
+        {
+          "button": "tech-item-previous",
+          "width": 44,
+          "height": 44
+        },
+        {
+          "button": "tech-item-next",
+          "width": 44,
+          "height": 44
+        }
+      ]
+    }
+  ],
+  "returned": {
+    "id": "r19",
+    "stage": "preclinical",
+    "waiting": false
+  },
+  "resources": {
+    "cash": 1888253,
+    "science": 60,
+    "tech": [
+      "scoperta",
+      "utilities"
+    ]
+  }
+}

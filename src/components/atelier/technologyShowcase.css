@@ -1,0 +1,229 @@
+/* TECH.6 · Research, catalogue prices and the model viewer share the
+   same portraits. Keep full renders over the matching offline tiles. */
+.aurelia-tech-unlock-preview {
+  position:relative; isolation:isolate;
+  & > .unlock-thumbnail, & > img { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+  &:has(> img[data-decoded]) > .unlock-thumbnail { visibility:hidden }
+}
+
+.campus-hud.aurelia-shell .aurelia-technology-workbench {
+  & .aurelia-atlas-inspector { width:min(440px,100%); background:linear-gradient(165deg,#bee5f7,#e3f6ff) }
+  & .aurelia-atlas-inspector > header .dossier-resume {
+    display:flex; align-items:center; gap:7px; color:#fff1b1; padding-inline:12px;
+    font:1000 15px/1.1 var(--game-type); min-width:0;
+  }
+  & .aurelia-tech-card {
+    --edge:#226997; --seal:#214e70; --halo:#aeeaff;
+    &[data-tech-state=ready] { --edge:#d2810a; --seal:#703b00; --halo:#ffda69 }
+    &[data-tech-state=owned] { --edge:#058773; --seal:#075343; --halo:#8bffdc }
+    &[data-tech-state=mastered] { --edge:#7846a7; --seal:#58377b; --halo:#e7ccff }
+    border-radius:21px; padding:9px; border:2px solid #76aaca; background:#fff;
+    & .aurelia-tech-dossier-title {
+      display:grid; grid-template-columns:clamp(74px,24vw,95px) minmax(0,1fr);
+      padding:10px; align-items:center; gap:5px 12px; color:white; border:1px solid #174b6d;
+      border-radius:16px; background:
+        radial-gradient(circle,#fff2 1.2px,transparent 1.5px) 2px 2px/13px 13px,
+        linear-gradient(125deg,#267ca0,#0e385c 74%); box-shadow:inset 0 2px #ffffff42,0 3px #a0cfdf;
+      & > div { min-width:0; align-self:end }
+      & .aurelia-atlas-portrait {
+        width:100%; height:auto; aspect-ratio:1; border-radius:20%;
+        background:radial-gradient(ellipse at 42% 31%,#fff 0%,var(--halo) 105%);
+        box-shadow:0 3px var(--edge),0 4px 8px #08264291; border:2px solid white;
+      }
+      & p { margin:0; color:#bafff7; font:900 12px/1.16 var(--game-type) }
+      & h3 { margin:3px 0 0; color:#fff; font:1000 clamp(20px,5.6vw,24px)/1.07 var(--game-type); text-wrap:balance }
+      & .aurelia-tech-state {
+        display:inline-flex; gap:4px; align-items:center; align-self:start; background:var(--halo);
+        color:var(--seal); padding:4px 9px; border-radius:14px; box-shadow:0 2px #042c4870;
+      }
+    }
+    & .tech-impact { margin:12px 2px 0; color:#173d5c; font:780 14px/1.29 var(--game-type) }
+    & .dossier-investment {
+      & > div {
+        grid-template-columns:auto minmax(0,1fr); align-items:center; gap:2px 7px;
+        border-color:#a1cadd; padding:8px; background:linear-gradient(#f8feff,#def4ff);
+        box-shadow:inset 0 1px white,0 2px #bbd9e8;
+      }
+      & svg { grid-row:1/3; width:25px; height:25px; color:#a35700; fill:#ffda66; stroke-width:2 }
+      & > div + div svg { color:#3067a4; fill:#98d9ff }
+      & small { color:#2f5974; font-weight:900 }
+      & strong { font-size:17px }
+    }
+    & .dossier-direct { padding:9px; border-radius:12px; margin-top:10px; color:#006359; background:#d8fff1; font-weight:900 }
+    & .dossier-gallery {
+      background:#e9f8ff; margin:11px 0 4px; padding:5px;
+      border:1px solid #75b2cd; border-radius:18px; box-shadow:0 2px #91b9ce;
+    }
+    & button.dossier-feature {
+      display:flex; align-items:center; text-align:left; gap:7px; width:100%; padding:6px 7px 6px 11px;
+      font:1000 15px/1.12 var(--game-type); background:linear-gradient(#197ca0,#105581); color:white;
+      border:1px solid #084971; border-radius:13px; box-shadow:inset 0 2px #ffffff38,0 2px #103d61;
+      & strong {
+        margin-left:auto; display:flex; align-items:center; background:#ffe180; color:#563204;
+        padding:6px 5px 6px 9px; border-radius:10px; font-size:13px; box-shadow:0 2px #c87a14;
+      }
+    }
+    & .aurelia-tech-unlocks {
+      margin:5px 0 0; border:0; background:none;
+      & > summary { background:none; padding:4px 2px; gap:7px }
+      & > summary > span:first-child { display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px }
+      & > summary > span:first-child strong { font-size:14px }
+      & > summary > span:first-child small { color:#166184 }
+      &[open] > summary > span:first-child small { display:none }
+      & .atlas-samples > span { border:1px solid #9dc5d7; gap:4px; box-shadow:0 2px #c6dce7 }
+      & .atlas-samples > span > small { color:#095c58; font-weight:1000; font-size:14px }
+      & .atlas-samples > span:only-child { grid-template-columns:42% 1fr; align-items:center; grid-template-rows:auto auto; grid-row:auto }
+      & .atlas-samples > span:only-child > :first-child { grid-row:span 2 }
+      & .atlas-samples > span:only-child strong { align-self:end }
+      & .atlas-samples > span:only-child small { align-self:start }
+      & .atlas-samples > span > :first-child { max-width:137px }
+      & .dossier-groups { display:grid; gap:12px; min-width:0; padding:0 1px 5px }
+      & h5 { margin:0 0 6px; color:#124464; font:1000 15px/1.1 var(--game-type) }
+      & p.atlas-note { margin:0 0 6px }
+      & .aurelia-tech-unlock-item {
+        position:relative; padding:6px; min-width:0; color:#133d5b; border-color:#8bbdd5;
+        box-shadow:0 2px #94b5cc;
+        &[data-match=true] { border-color:#009785; box-shadow:inset 0 0 0 1px #009785,0 2px #007267 }
+        & > button {
+          display:flex; align-items:center; justify-content:space-between; gap:5px;
+          color:#0d534e; background:#dbf8ed; border:1px solid #7db7b2; box-shadow:0 2px #7bb4ae;
+          min-width:0; font:1000 14px/1.07 var(--game-type); padding:5px 7px; border-radius:10px;
+          &::after { content:""; position:absolute; inset:0; cursor:pointer }
+          & svg { flex:none }
+        }
+        & > button:active:not(:disabled) { transform:none }
+      }
+    }
+  }
+}
+
+@media (max-width:365px) {
+  .campus-hud.aurelia-shell .aurelia-technology-workbench .aurelia-tech-card {
+    & .aurelia-tech-dossier-title { gap:4px 9px; padding:8px }
+    & .dossier-investment > div { gap:2px 4px; padding:6px }
+    & .dossier-investment svg { width:18px; height:18px }
+    & .dossier-investment strong { font-size:15px }
+    & .dossier-feature svg:first-child { display:none }
+  }
+}
+
+dialog.tech-showcase {
+  --ink:#123b59; --pool:#bceae7; --sky:#dcf6ff;
+  &[data-kind=room] { --pool:#b7dcbf; --sky:#ecf7d8 }
+  &[data-kind=decor] { --pool:#edd0a3; --sky:#fff1ce }
+  &[data-kind=upgrade] { --pool:#a8c9ef; --sky:#dfedff }
+  margin:auto; overflow:hidden; width:440px; padding:0;
+  max-width:calc(100vw - 18px); max-height:calc(100dvh - 24px);
+  border-radius:25px; border:3px solid #124361; background:#f6fcff; color:var(--ink);
+  box-shadow:0 6px #082d47,0 18px 56px #062d4499;
+  font:800 15px/1.26 NunitoCampus,system-ui,sans-serif; text-align:left; overflow-wrap:anywhere;
+  &[open] { display:flex; flex-direction:column }
+  &::backdrop { background:#062749b8 }
+  & button {
+    display:grid; place-items:center; font:inherit; cursor:pointer; padding:0;
+    min-height:44px; min-width:44px; flex:none; touch-action:manipulation; border-radius:15px;
+    background:linear-gradient(#4189af,#164c74); border:1px solid #6ac2db;
+    box-shadow:inset 0 2px #ffffff38,0 3px #072f48; color:white;
+    &:active { transform:translateY(2px); box-shadow:none }
+    &:focus-visible { outline:3px solid #ffc235; outline-offset:2px }
+  }
+  & header {
+    display:flex; align-items:center; flex:none; gap:11px; padding:12px;
+    background:linear-gradient(155deg,#1d7096,#0b3557 90%); border-bottom:3px solid #44cfd2; color:white;
+    & > span {
+      display:grid; place-items:center; flex:none; width:44px; height:44px; background:#092f50; color:#ffdf72;
+      border-radius:15px; box-shadow:inset 0 2px 3px #002740,0 1px #65aecc;
+    }
+    & > div { flex:1 }
+    & small { display:block; font-size:12px; color:#bcf9ff; font-weight:900 }
+    & strong { display:block; font-size:22px; line-height:1.04; color:#ffec96; font-weight:1000; margin-top:3px }
+  }
+  & .exhibit-view {
+    min-height:0; overflow:auto; overscroll-behavior:contain; touch-action:pan-y;
+    & section { padding:15px; align-self:center; min-width:0 }
+    & p { margin:8px 0 13px; text-wrap:pretty }
+  }
+  & .exhibit-location {
+    display:flex; align-items:center; gap:6px; font-size:14px; color:#04665e;
+    & svg { flex:none }
+  }
+  & .exhibit-price {
+    display:flex; align-items:center; flex-wrap:wrap; gap:6px; padding:10px 12px;
+    background:linear-gradient(#fff9e3,#ffebac); border:1px solid #f1bc49; border-radius:15px;
+    color:#643700; box-shadow:0 2px #da9b30;
+    & div { flex:1 1 124px }
+    & small { display:block; font-size:12px; font-weight:850 }
+    & strong { display:block; font-size:15px; font-weight:1000 }
+    & b { font-size:20px; font-weight:1000; font-variant-numeric:tabular-nums }
+  }
+  & .exhibit-note { display:block; padding:11px 1px 0; font-size:13px; color:#315672 }
+  & .exhibit-stage {
+    display:grid; align-content:center; justify-items:center; gap:11px; min-width:0;
+    padding:13px; background:radial-gradient(circle,#427d9630 1px,transparent 1.5px) 50% 50%/14px 14px,
+      radial-gradient(ellipse at 50% 35%,#fff,var(--sky) 55%,var(--pool)); border-bottom:1px solid #78aec4;
+  }
+  & .exhibit-art {
+    display:grid; align-items:center; justify-items:center; width:100%;
+    height:clamp(150px,26dvh,230px); user-select:none;
+    & > .aurelia-tech-unlock-preview, & > .atlas-decor-swatch, & > .atlas-plot {
+      max-height:100%; width:auto; height:100%; max-width:100%;
+    }
+    & > .aurelia-tech-unlock-preview {
+      aspect-ratio:4/3; border-radius:18px; box-shadow:0 0 0 3px #ffffffed,0 5px 10px #123b592b;
+      &[data-kind=upgrade] { aspect-ratio:1; background:transparent; box-shadow:none; filter:drop-shadow(0 6px 6px #05314a30) }
+    }
+    & .atlas-decor-swatch { display:block; aspect-ratio:1 }
+    & .decor-portrait { display:block; width:100%; height:100%; border-radius:18px }
+    & .atlas-plot { display:block; position:relative; border:2px solid #16618b; border-radius:10px; overflow:hidden }
+    & [data-plot-id] { position:absolute; display:grid; place-items:center; background:#87cabc; border:1px solid #fff; overflow:hidden }
+    & .plot-plan { position:absolute; inset:0; width:100%; height:100% }
+    & [data-plot-id][data-owned=false] { background:#bad6e6 }
+    & [data-plot-id][data-selected=true] { border:2px solid #a95009; background:#ffcb54; color:#643007 }
+    & [data-plot-id] svg { width:min(30px,95%); height:min(30px,95%) }
+  }
+  & .plot-legend {
+    display:flex; gap:14px; align-items:center; font-size:12px;
+    & span { display:flex; align-items:center; gap:5px }
+    & span::before { content:""; width:12px; height:12px; border-radius:4px; background:#87cabc; border:1px solid #22735c }
+    & span + span::before { background:#ffcb54; border-color:#a95009 }
+  }
+  & .exhibit-compare {
+    display:flex; width:100%; max-width:310px; padding:3px; border-radius:17px;
+    background:#124363; box-shadow:0 2px #fff9;
+    & button {
+      flex:1; background:none; border:none; font-size:14px; font-weight:950; box-shadow:none; border-radius:14px;
+      &[aria-pressed=true] { color:#103c51; background:linear-gradient(#fff,#e3f7ff); box-shadow:0 2px #78b9d1 }
+      &:focus-visible { outline-offset:-3px }
+    }
+  }
+  & footer {
+    display:flex; align-items:center; flex:none; justify-content:space-between;
+    padding:8px 14px 10px; gap:15px; background:#d9eef9; border-top:1px solid #9dc6d9;
+    & > div { display:grid; justify-items:center; gap:3px; width:125px }
+    & strong { font-weight:1000 }
+    & span { overflow:hidden; width:100%; height:8px; background:#95bfd1; border-radius:10px; box-shadow:0 1px white }
+    & i { display:block; height:100%; background:#00867c; border-radius:inherit }
+  }
+}
+@media (min-width:620px) {
+  dialog.tech-showcase {
+    width:760px;
+    & .exhibit-view { display:grid; grid-template-columns:46% minmax(0,1fr) }
+    & .exhibit-stage { border-bottom:0; border-right:1px solid #78aec4 }
+    & .exhibit-art { height:clamp(130px,28vw,224px) }
+  }
+}
+@media (max-height:520px), (max-width:365px) {
+  dialog.tech-showcase {
+    font-size:14px;
+    & header { padding:6px 9px; gap:7px }
+    & header strong { font-size:19px }
+    & .exhibit-view section { padding:9px 11px }
+    & .exhibit-stage { padding:9px; gap:7px }
+    & .exhibit-art { height:clamp(108px,calc(100dvh - 225px),165px) }
+    & .exhibit-price { padding:7px 9px }
+    & .exhibit-price b { font-size:17px }
+    & .exhibit-compare button { font-size:13px }
+    & footer { padding-block:5px 8px }
+  }
+}
