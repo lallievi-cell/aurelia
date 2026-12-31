@@ -4,9 +4,9 @@
 
 [Roadmap TECH completa e prove di accettazione](ROADMAP_TECH.md) · [TECH.1 e TECH.2](implementation/TECH.1-2.md) insieme. [TECH.3](implementation/TECH.3.md) distingue panoramica, percorso e dettaglio. [TECH.4](implementation/TECH.4.md) aggiorna cornici, modelli sullo sfondo del nodo e simboli di stato. [TECH.5](implementation/TECH.5.md) aggiunge i percorsi interattivi e il ritorno all’obiettivo. [TECH.6](implementation/TECH.6.md) (online in `c1c806e`) mostra le anteprime, gli effetti e il prezzo di ogni sblocco separato dalla ricerca. [TECH.7](implementation/TECH.7.md) (online in `4019ac8`) aggiunge animazioni una tantum, suoni e conferme compatte con pulsanti rapidi. [TECH.8](implementation/TECH.8.md) chiude prestazioni, scalabilità a 75 tecnologie, recupero e misuratore `?prestazioni=1` (collaudo fisico aperto). Il percorso gestionale UX8 resta separato.
 
-## Ciclo G3 · Riviera Naturale (attivo dopo `TECH.8`)
+## Ciclo G3 · Riviera Naturale (completato lato software — [collaudo G3.6](implementation/G3.6.md))
 
-Audit e piano completo `G3.0 → G3.6` in [ROADMAP_RIVIERA_G3.md](ROADMAP_RIVIERA_G3.md): costa organica, micro-rilievi e acqua senza trattini periodici (`G3.1`), nuova viabilità con **piccola rotonda alberata percorribile** a Sud-Est (`G3.2`), boschi mediterranei naturali (`G3.3`), borgo/lungolago/Belvedere (`G3.4`), isolotti scolpiti e lotti liberi (`G3.5`), collaudo finale (`G3.6`). Vincolo di budget: nessuna draw call extra in panoramica (`≤ 275` su `32×24`, `≤ 230k` triangoli).
+Audit e piano `G3.0 → G3.6` completati in [ROADMAP_RIVIERA_G3.md](ROADMAP_RIVIERA_G3.md): costa organica, micro-rilievi e acqua senza trattini periodici (`G3.1`), nuova viabilità con **3 rotonde alberate percorribili** (`G3.2`), boschi mediterranei scolpiti in Blender (`G3.3`), borgo sfalsato/lungolago/Belvedere (`G3.4`), isolotti scolpiti in Blender e prati mediterranei (`G3.5`), collaudo globale finale su 4 rotazioni, memoria e salvataggi (`G3.6`). Bilancio `G2.8 → G3`: **`266` call / `192.481` tri** (`−3` call / **`−24.779` tri, `−11,4%`**) su `32×24` desktop; resta aperto il solo test fisico via `?prestazioni=1`.
 
 
 ## Secondo ciclo grafico G2 · 30 dicembre 2026

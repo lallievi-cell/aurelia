@@ -1,3 +1,11 @@
+## 2026-12-31 — G3.6 · Collaudo globale finale G3 · Riviera Naturale (ciclo chiuso lato software)
+
+- **Base** · `G3.5` integrata in `main` in `7e16da9` ([PR #334](https://github.com/lallievi-cell/aurelia/pull/334), 5/5 controlli CI verdi; Pages `52964623017` avviata; `G3.4` Pages `52957925490` `success`).
+- **Consegna `G3.6`** · [Report e confronti](implementation/G3.6.md) sul ramo `art/g3-6-collaudo` (nessuna modifica a `src/`). Nuovo test di certificazione `scripts/g36-certification.test.mjs` collegato in `aurelia-starter-art.yml` (compatibilità salvataggi `layout 1/2`, budget combinati `G3.1–G3.5`, 3 cicli di build/dispose, visibilità sulle 4 rotazioni e landmark a panoramica larga). Aggiornate `ROADMAP_RIVIERA_G3.md`, `ROADMAP_GRAFICA.md` e `ROADMAP_MONDO.md` per chiudere **`G3.0 → G3.6`**.
+- **Verifiche locali** · **588/588** test verdi (`0` falliti, `0` saltati), `typecheck`, `build:dev` e build Pages riusciti. Tutte e **6** le suite su browser reale verdi su `dist-pages`: `g28-campus.mjs` (desktop + mobile, 4 rotazioni, acquisto lotto + ricarica), rotazioni mobile + profili `low/balanced/high` (`idleDraws = 0`), `g212-performance.mjs` (`15` stanze / `13` staff, zero leak su `c3/c6/c9`: `phone` `718/71/38`, `wide` `785/88/45`, `−8.557` / `−19.752` tri vs `G2.12`), `g212-meter.mjs` (`?prestazioni=1`), `campus-saves.mjs 390`.
+- **Bilancio totale `G2.8 → G3`** · Desktop `32×24`: `269/217.260 →` **`266/192.481`** (**`−3` call / `−24.779` tri, `−11,4%`**) · Desktop `20×16`: `241/171.013 →` **`237/153.877`** (**`−4` / `−17.136`, `−10,0%`**) · Mobile `32×24`: `271/220.000 →` **`268/194.557`** (**`−3` / `−25.443`, `−11,6%`**) · Mobile `20×16`: `243/173.753 →` **`240/157.316`** (**`−3` / `−16.437`, `−9,5%`**) · fino a **`−41.674` tri** sulle rotazioni. Confronti in `docs/art/g36/`.
+- **Prossimi passi** · Verifica CI sulla PR, merge su `main` e avvio deploy Pages. Ciclo **`G3 · Riviera Naturale`** completato lato software (resta aperto il solo test manuale su GPU fisica via `?prestazioni=1`).
+
 ## 2026-12-31 — G3.5 · Isolotti esterni scolpiti in Blender e prati dei lotti liberi
 
 - **Base** · `G3.4` integrata in `main` in `f32175e` ([PR #333](https://github.com/lallievi-cell/aurelia/pull/333), 5/5 controlli CI verdi; Pages `52957925490` avviata, non attesa per preferenza di Luca).
