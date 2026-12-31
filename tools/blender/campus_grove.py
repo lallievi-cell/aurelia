@@ -1,4 +1,4 @@
-"""Blender 4.3.2, from repo root: blender -b -t 1 -P tools/blender/campus_grove.py
+"""Blender 4.x, from repo root: blender -b -t 1 -P tools/blender/campus_grove.py
 Append -- --save to also write a local editable campus-grove.blend.
 Bake indexed meshes to TypeScript for synchronous instancing in Three.js.
 """
@@ -27,49 +27,86 @@ def export(name, bm):
     colors = mesh.color_attributes.new(name="Light", type='FLOAT_COLOR', domain='POINT')
     for v in mesh.vertices:
         x, y, z = v.co
+        # Map Blender Z-up to Three.js Y-up, keeping exact [-0.5, +0.5] cube bounds.
         xyz.extend(round(c * 1000) for c in (x, z, -y))
-        # Soft green bounce in the understorey, sun-warmed tips.
-        t = min(1, max(0, .56 + z * .86 + v.normal.z * .16))
+        # Deeper cool occlusion under the crown belly; warm sunlit top ridges.
+        underside = max(0.0, -v.normal.z)
+        t = min(1.0, max(0.0, 0.54 + z * 0.92 + v.normal.z * 0.22 - underside * 0.14))
         shade.append(round(t * 255))
-        colors.data[v.index].color = (.19 + .56*t, .39 + .55*t, .23 + .20*t, 1)
+        colors.data[v.index].color = (.16 + .60*t, .36 + .58*t, .22 + .21*t, 1)
     data[name] = dict(xyz=xyz, shade=shade, index=list(i for f in mesh.polygons for i in f.vertices))
 
 
-# Asymmetrical spreading crown. Each individual lobe keeps a rounded silhouette.
+# Airy multi-tiered Mediterranean olive / holm oak / oleander crown (7 sculpted flattened masses).
+# Subdivisions tuned so total stays cleanly in ~360-440 triangles (<= 480 budget in starter-art test).
 bm = bmesh.new()
-for j, (cx, cy, cz, rx, ry, rz) in enumerate([
-    (-.04, .01, -.09, .40, .40, .34),
-    (-.26, -.08, .01, .24, .26, .26),
-    (.20, -.16, -.01, .30, .30, .32),
-    (.14, .21, .03, .28, .29, .29),
-    (-.07, .01, .18, .32, .31, .32),
-    (-.20, .24, -.01, .21, .21, .22),
-]):
-    verts = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1)["verts"]
+lobes = [
+    # (cx, cy, cz, rx, ry, rz, subdivs, flat_under)
+    # Central lower anchor ensures lowest axis vertex sits at z <= -0.42 (clean trunk join).
+    (0.00,  0.00, -0.20, 0.30, 0.29, 0.26, 1, 0.04),
+    # Broad mid-tier asymmetrical spreading foliage domes (subdiv 2 = 80 tri each).
+    (-0.22, -0.08, -0.02, 0.28, 0.28, 0.26, 2, 0.22),
+    ( 0.21, -0.12,  0.02, 0.29, 0.28, 0.26, 2, 0.24),
+    ( 0.14,  0.20,  0.05, 0.27, 0.27, 0.25, 2, 0.22),
+    (-0.18,  0.20, -0.01, 0.25, 0.25, 0.23, 1, 0.22),
+    # Sunlit main upper dome and off-center crown cap.
+    (-0.04, -0.02,  0.19, 0.33, 0.31, 0.25, 2, 0.18),
+    ( 0.11,  0.06,  0.31, 0.22, 0.21, 0.19, 1, 0.16),
+]
+for j, (cx, cy, cz, rx, ry, rz, subdivs, flat_under) in enumerate(lobes):
+    verts = bmesh.ops.create_icosphere(bm, subdivisions=subdivs, radius=1.0)["verts"]
     for v in verts:
         x, y, z = v.co
-        r = 1 + .055*math.sin(5*x + 7*y + 2*z + j)
-        v.co = tuple(max(-.5, min(.5, p)) for p in (cx+rx*x*r, cy+ry*y*r, cz+rz*z*r))
+        # Gently flatten lower face of each lobe for stylized Two Point layering.
+        z_shaped = z * (1.0 - flat_under) if z < 0.0 else z
+        ridge = (
+            1.0
+            + 0.08 * math.sin(4.0 * x + 6.0 * y + 3.0 * z + j * 1.1)
+            + 0.04 * math.cos(7.0 * x - 5.0 * z + j * 0.7)
+        )
+        px = max(-0.5, min(0.5, cx + rx * x * ridge))
+        py = max(-0.5, min(0.5, cy + ry * y * ridge))
+        pz = max(-0.5, min(0.5, cz + rz * z_shaped * ridge))
+        v.co = (px, py, pz)
 export("canopy", bm)
 
-# Italian cypress, one continuous fluted silhouette with alternating tiers.
+# Tuscan cypress: 11-tier fluted silhouette with subtle organic S-curve sway and varied tufts.
 bm = bmesh.new()
 last = []
-for k, (z, r) in enumerate([(-.50,.08),(-.43,.39),(-.33,.49),(-.23,.37),
-                            (-.21,.46),(-.04,.35),(0,.39),(.19,.28),(.21,.30),(.40,.15),(.5,.015)]):
+tiers = [
+    (-0.50, 0.08),
+    (-0.43, 0.40),
+    (-0.32, 0.48),
+    (-0.21, 0.37),
+    (-0.18, 0.45),
+    (-0.03, 0.35),
+    ( 0.02, 0.39),
+    ( 0.19, 0.27),
+    ( 0.23, 0.29),
+    ( 0.40, 0.15),
+    ( 0.50, 0.02),
+]
+for k, (z, r) in enumerate(tiers):
+    ox = 0.038 * math.sin(z * 4.2 + 0.4)
+    oy = 0.022 * math.cos(z * 3.5)
     ring = []
     for i in range(10):
-        a = i * math.tau / 10 + k*.065
-        rad = r * (1 if i%2 else .86)
-        ring.append(bm.verts.new((rad*math.cos(a)+.045*z,rad*math.sin(a),max(-.5,min(.5,z+.025*r*math.cos(3*a))))))
+        a = i * math.tau / 10 + k * 0.11
+        tuft = 1.0 + (0.06 if i % 2 else -0.14) + 0.05 * math.sin(3.0 * a + k * 1.3)
+        rad = r * tuft
+        px = max(-0.5, min(0.5, ox + rad * math.cos(a)))
+        py = max(-0.5, min(0.5, oy + rad * math.sin(a)))
+        pz = max(-0.5, min(0.5, z + 0.026 * r * math.cos(3.0 * a + k * 0.5)))
+        ring.append(bm.verts.new((px, py, pz)))
     if last:
         for i in range(10):
-            bm.faces.new([last[i-1], last[i], ring[i], ring[i-1]])
+            bm.faces.new([last[i - 1], last[i], ring[i], ring[i - 1]])
     else:
         bm.faces.new(ring[::-1])
     last = ring
 bm.faces.new(last)
 export("cypress", bm)
+
 out.write_text("// Generated by tools/blender/campus_grove.py. Y up, milliscale positions.\nexport const grove = "
                + json.dumps(data, separators=(',', ':')) + ";\n")
 if "--save" in sys.argv:

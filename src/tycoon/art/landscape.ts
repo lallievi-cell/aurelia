@@ -1,6 +1,6 @@
 import { ScenicView } from "./scenicView.ts";
 import { treeGeometry, treeShade, umbrellaPine } from "./park.ts";
-import { islandElevation } from "./coastProfile.ts";
+import { islandElevation, coastMetrics } from "./coastProfile.ts";
 import { clearsRoundabouts, roadLayout } from "./roadNetwork.ts";
 import * as THREE from "three";
 
@@ -20,6 +20,11 @@ const P={
   marigold:"#F2BE42",lavender:"#9D8BD4",lampGlow:"#FFF4C4",
 };
 
+const CYPRESS_TINTS=["#489573","#52a37c","#3e8568"] as const;
+const PINE_TINTS=["#f5edd6","#e7f2d6","#d8ebd8"] as const;
+const OLIVE_TINTS=["#6ba353","#7eb55c","#588d4e","#8cc067"] as const;
+const FLOWER_TINTS=["#ee8f88","#f4a69b"] as const;
+
 function seed(x:number,z:number){const a=Math.sin(x*12.9898+z*78.233)*43758.5453;return a-Math.floor(a);}
 
 class Layout{
@@ -27,11 +32,12 @@ class Layout{
   add(part:Part,color:string,x:number,y:number,z:number,sx:number,sy:number,sz:number,angle=0,cast=true){
     this.pieces.push({part,color,x,y,z,sx,sy,sz,angle,cast});
   }
-  tree(x:number,y:number,z:number,kind:TreeKind,s=1,meadow=false,mature=y<0){
+  tree(x:number,y:number,z:number,kind:TreeKind,s=1,meadow=false,mature=y<0,forcePine?:boolean){
     const a=seed(x,z)*Math.PI*2;
+    const h=seed(x*2.1+7,z*1.7-3);
     const field=mature;
     const spread=field?1.32:1;
-    const umbrella=kind==="olive"&&seed(z,x)>.38;
+    const umbrella=forcePine===true?true:forcePine===false?false:kind==="olive"&&seed(z,x)>.38;
     const shadow=(field?3.15:1.75)*s;
     this.add("shade","#122f32",x-.13*shadow,y+.012,z-.10*shadow,shadow,1,shadow,0,false);
     if(field)this.add("bed",seed(x*3,z)>.5?"#fff0c8":"#effff4",x,y,z,1.58*s,.42*s,1.46*s,a,false);
@@ -39,24 +45,30 @@ class Layout{
     // A flatter broadleaf crown needs a taller trunk on the mature trees.
     const stem=field&&kind==="olive"&&!umbrella?1.54*s:1.30*s;
     this.add("trunk",P.bark,x,y+stem/2,z,.23*s,stem,.23*s,a);
-    if(kind==="cypress"){
-      this.add("cypress","#489b7d",x,y+1.98*s,z,.96*s,3.04*s,.96*s,a);
+    if(kind==="cypress"&&!umbrella){
+      const tint=CYPRESS_TINTS[Math.floor(h*CYPRESS_TINTS.length)]!;
+      this.add("cypress",tint,x,y+1.98*s,z,.96*s,3.04*s,.96*s,a);
     }else if(umbrella){
       const size=(field?2.36:meadow?1.97:1.75)*s;
-      this.add("pinus",seed(x*3,z)>.5?"#fff1c9":"#d4f1ef",x,y+1.86*s,z,size,1.92*s,size,a);
+      const tint=PINE_TINTS[Math.floor(h*PINE_TINTS.length)]!;
+      this.add("pinus",tint,x,y+1.86*s,z,size,1.92*s,size,a);
     }else{
-      const tint=kind==="flower"?"#ff8b89":kind==="amber"?"#efb03e":seed(x+31,z)>.45?"#a1ce6b":"#7bb560";
+      const tint=kind==="flower"
+        ?FLOWER_TINTS[Math.floor(h*FLOWER_TINTS.length)]!
+        :kind==="amber"
+        ?"#e8b347"
+        :OLIVE_TINTS[Math.floor(h*OLIVE_TINTS.length)]!;
       const size=spread*s;
       const height=(kind==="olive"?1.25:1.56)*size;
       const cy=y+1.54*size;
       this.add("canopy",tint,x,cy,z,1.64*size,height,1.58*size,a);
-      // Small clusters of blossom at the shoulders of the six sculpted
-      // lobes. Match the tree’s local frame, never add a meadow batch.
+      // Small clusters of blossom at the shoulders of the sculpted domes.
+      // Match the tree's local frame, never add a meadow batch.
       if(!meadow&&kind!=="olive"){
-        for(const [u,v,w] of [[-.36,.214,.17],[.225,.288,.23],[.19,.252,-.379],[-.18,.472,.04]]){
+        for(const [u,v,w] of [[-.34,.20,.16],[.23,.27,.22],[.18,.24,-.36],[-.16,.44,.05]]){
           const dx=1.64*u*size,dz=1.58*w*size;
-          const dot=kind==="amber"?"#fff1a0":"#ffe9d9";
-          this.add("bloom",dot,x+dx*Math.cos(a)+dz*Math.sin(a),cy+v*height,z-dx*Math.sin(a)+dz*Math.cos(a),.22*s,.175*s,.22*s,a,false);
+          const dot=kind==="amber"?"#fff1a6":"#ffe8dc";
+          this.add("bloom",dot,x+dx*Math.cos(a)+dz*Math.sin(a),cy+v*height,z-dx*Math.sin(a)+dz*Math.cos(a),.20*s,.16*s,.20*s,a,false);
         }
       }
     }
@@ -238,16 +250,20 @@ function herbGeometry(){
   return geo;
 }
 
-/** Low mounds of evergreen foliage, bright at the tips. */
+/** Low broad 3-lobed Mediterranean maquis cushions, deep cool green below and sunlit olive tips. */
 function shrubGeometry(){
   const geo=new THREE.SphereGeometry(.5,8,4);
   const pos=geo.getAttribute("position"),colors:number[]=[];
   for(let i=0;i<pos.count;i++){
     const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
-    const fold=Math.sin(9*x+2*z)*Math.cos(10*z-1);
-    pos.setXYZ(i,x*(.92+.065*fold),y*(.95+.1*fold),z*(.92+.065*fold));
-    const s=y+.5+.14*fold;
-    colors.push(.09+1.36*s,.37+.87*s,.55+.54*s);
+    const ang=Math.atan2(z,x);
+    const lobes=1+.14*Math.cos(3*ang+.4)+.07*Math.sin(2*ang-.8);
+    const flatY=y<0?y*.58:y*.84;
+    const ridge=Math.sin(8*x+3*z)*Math.cos(9*z-2);
+    const widen=y<0?1.12:0.96;
+    pos.setXYZ(i,x*lobes*widen*(.94+.05*ridge),flatY*(.96+.08*ridge),z*lobes*widen*(.94+.05*ridge));
+    const s=Math.max(0,Math.min(1,(y+.5)*.92+.12*ridge));
+    colors.push(.10+1.18*s,.36+.86*s,.46+.52*s);
   }
   geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
   geo.computeVertexNormals();
@@ -324,26 +340,24 @@ export function fieldLayout(fields:readonly Field[]){
   return l.pieces;
 }
 
-/** Outside the playable grid; strictly clear of south/east vehicle lanes, driveway, parking and west utility yard. */
+/** Outside the playable grid; formal boulevards along the promenades paired with organic
+ * Mediterranean groves (pines, olives, cypresses, maquis shrubs) and sunlit coastal clearings.
+ * Strictly clear of roads, roundabouts, parking, utility yard, Borgo, Belvedere and west quay. */
 export function perimeterLayout(w:number,d:number){
   const l=new Layout();
-  const north=-d/2-2.3,south=d/2+8.05,east=w/2+8.05,west=-w/2-2.3;
-  const roadInner=d/2+1.5,roadOuter=d/2+6.9;
-  const eRoadInner=w/2+1.5,eRoadOuter=w/2+6.9;
-  // Mostly evergreen with occasional blossom and citrus in small stands.
-  const pick=(x:number,z:number)=>{
-    const grove=seed(Math.floor(x/9),Math.floor(z/9));
-    const tree=seed(x*1.3,z*1.7);
-    return tree<.45?"olive":tree<.71?"cypress":grove<.58?"flower":"amber";
-  };
+  const hw=w/2,hd=d/2;
+  const north=-hd-2.3,south=hd+8.05,east=hw+8.05,west=-hw-2.3;
+  const roadInner=hd+1.5,roadOuter=hd+6.9;
+  const eRoadInner=hw+1.5,eRoadOuter=hw+6.9;
+  const net=roadLayout(w,d);
 
   // 1. North boulevard (stops west of the East road lane)
   const nLen=w+3.2,nCx=-.4;
   l.promenade(nCx,north,nLen,1.65,true);
   l.add("box",P.curb,nCx,-.14,north-.88,nLen,.16,.14,0,false);
   l.add("box",P.curb,nCx,-.14,north+.88,nLen,.14,.12,0,false);
-  for(let x=-w/2+1.2;x<=w/2-.8;x+=6){
-    const idx=Math.round((x+w/2)/6);
+  for(let x=-hw+1.2;x<=hw-.8;x+=6){
+    const idx=Math.round((x+hw)/6);
     if(x>-4.7&&x<2.1)continue;
     if(idx%2===0){
       l.bench(x,-.13,north+.28,Math.PI,.96);
@@ -359,74 +373,129 @@ export function perimeterLayout(w:number,d:number){
     const y=islandElevation(w,d,x,z);
     return y-Math.min(.06,Math.max(0,(y+.32)*.08));
   };
-  const net=roadLayout(w,d);
-  const clearRb=(x:number,z:number,pad=1.35)=>clearsRoundabouts(w,d,x,z,pad);
-  const hitsNeBridge=(x:number,z:number)=>x>w/2-2.6&&x<net.ne.x-net.ne.rCurb+.4&&Math.abs(z-net.ne.z)<1.95;
+  const clearRb=(x:number,z:number,pad=1.45)=>clearsRoundabouts(w,d,x,z,pad);
+  const hitsNeBridge=(x:number,z:number)=>x>hw-2.6&&x<net.ne.x-net.ne.rCurb+.4&&Math.abs(z-net.ne.z)<2.1;
   const hitsParkingWalk=(x:number,z:number)=>x>2.8&&x<5.3&&z>roadOuter-.5&&z<roadOuter+5.2;
-
-  // 2. North multi-row parkland grove (rich background backdrop)
-  for(const rowZ of [-d/2-5.8,-d/2-10.2]){
-    for(let x=-w/2-13.5;x<=w/2+14.0;x+=5.8){
-      if(x>eRoadInner-1.8&&x<eRoadOuter+1.8)continue;
-      const ox=(seed(x,rowZ)-.5)*1.5,oz=(seed(rowZ,x)-.5)*1.1;
-      const tx=x+ox,tz=rowZ+oz;
-      if(rowZ < -d/2-9 && Math.abs(tx)<w/2+1)continue;
-      if(Math.abs(tx)<3.3)continue;
-      if(tx>eRoadInner-1.6&&tx<eRoadOuter+1.6)continue;
-      if(!clearRb(tx,tz,1.4)||hitsNeBridge(tx,tz))continue;
-      l.tree(tx,ground(tx,tz),tz,pick(tx,tz),.95+seed(tz,tx)*.38,false,true);
-      const sx=tx+1.7,sz=tz+1.1;
-      if(seed(x+7,rowZ+3)>.48&&!(sx>eRoadInner-1.8&&sx<eRoadOuter+1.8)&&clearRb(sx,sz,1.0)&&!hitsNeBridge(sx,sz))l.shrub(sx,ground(sx,sz),sz,.85+seed(x,tz)*.35,seed(rowZ,tx)>.55);
+  const hitsEastRoad=(x:number,pad=1.6)=>x>eRoadInner-pad&&x<eRoadOuter+pad;
+  const hitsSouthRoad=(z:number,pad=1.6)=>z>roadInner-pad&&z<roadOuter+pad;
+  const insideIsland=(x:number,z:number,margin:number)=>{
+    const qx=Math.max(0,Math.abs(x)-(hw+3));
+    const qz=Math.max(0,Math.abs(z)-(hd+3));
+    const outer=Math.hypot(qx,qz);
+    if(outer<.1)return true;
+    return outer<=coastMetrics(w,d,x,z).radius-margin;
+  };
+  const isBlocked=(x:number,z:number,pad=1.0)=>{
+    // Playable campus grid + immediate walks
+    if(x>-hw-pad&&x<hw+pad&&z>-hd-pad&&z<hd+pad)return true;
+    // South & East road decks
+    if(x>=net.southDeck.x0-pad&&x<=net.southDeck.x1+pad&&Math.abs(z-net.roadZ)<2.7+pad)return true;
+    if(z>=net.eastDeck.z0-pad&&z<=net.eastDeck.z1+pad&&Math.abs(x-net.roadX)<2.7+pad)return true;
+    // Three roundabouts
+    if(!clearRb(x,z,Math.max(1.25,pad)))return true;
+    // Visitor parking + driveway + pedestrian walkway (actual bounds + safety margin)
+    if(x>1.6&&x<15.8&&z>roadOuter+3.2&&z<roadOuter+13.0)return true;
+    if(x>2.5&&x<8.0&&z>roadOuter-.6&&z<roadOuter+5.4)return true;
+    // West utility yard + outer hedge planters
+    if(x>-hw-9.6&&x<-hw-.4&&z>-10.4&&z<6.4)return true;
+    // Borgo village plaza, buildings, north steps & NE footpath bridge
+    if(x>-hw-1.2&&x<hw-1.2&&z<-hd-8.4&&z>-hd-22.8)return true;
+    if(Math.abs(x)<3.2&&z<-hd-1.8&&z>-hd-10.2)return true;
+    if(hitsNeBridge(x,z))return true;
+    // SE Belvedere terrace & diagonal promenade
+    if(x>hw+6.8&&z>hd+6.8)return true;
+    // West quay promenade & ferry pier opening
+    if(x<-hw-16.2&&Math.abs(z)<hd+1.4)return true;
+    if(x<-hw-15.4&&Math.abs(z)<2.8)return true;
+    return false;
+  };
+  const placedTrees:{x:number;z:number}[]=[];
+  const placedShrubs:{x:number;z:number}[]=[];
+  const canPlaceTree=(x:number,z:number,minGap=2.7,margin=2.9)=>{
+    if(!insideIsland(x,z,margin))return false;
+    if(isBlocked(x,z,1.3))return false;
+    for(const t of placedTrees)if(Math.hypot(t.x-x,t.z-z)<minGap)return false;
+    return true;
+  };
+  const canPlaceShrub=(x:number,z:number,margin=2.1)=>{
+    if(!insideIsland(x,z,margin))return false;
+    if(isBlocked(x,z,.85))return false;
+    for(const t of placedTrees)if(Math.hypot(t.x-x,t.z-z)<1.25)return false;
+    for(const s of placedShrubs)if(Math.hypot(s.x-x,s.z-z)<1.2)return false;
+    return true;
+  };
+  const placeTree=(x:number,z:number,kind:TreeKind,scale:number,minGap=2.7,forcePine?:boolean,margin=2.9)=>{
+    if(!canPlaceTree(x,z,minGap,margin))return false;
+    // Slight jitter inside the valid zone never hits roads or coasts.
+    placedTrees.push({x,z});
+    l.tree(x,ground(x,z),z,kind,scale,false,true,forcePine);
+    return true;
+  };
+  const placeShrub=(x:number,z:number,scale:number,blossom=false)=>{
+    if(!canPlaceShrub(x,z))return false;
+    placedShrubs.push({x,z});
+    l.shrub(x,ground(x,z)-.03,z,scale,blossom);
+    return true;
+  };
+  type GroveMember=readonly [dx:number,dz:number,kind:TreeKind,scale:number,forcePine?:boolean];
+  const addGrove=(cx:number,cz:number,members:readonly GroveMember[],shrubs=3,blossomShrubs=false)=>{
+    const placed:number[]=[];
+    for(const [dx,dz,kind,scale,forcePine] of members){
+      const px=cx+dx,pz=cz+dz;
+      if(placeTree(px,pz,kind,scale,2.65,forcePine)){
+        placed.push(px,pz);
+      }
     }
-  }
-  for(let x=-w/2-14.0;x<=w/2+14.0;x+=6.2){
-    const ox=(seed(x+3,-d/2-14.8)-.5)*1.6,oz=(seed(-d/2-14.8,x)-.5)*1.0;
-    const tx=x+ox,tz=-d/2-14.8+oz;
-    if(Math.abs(tx)<w/2+1 || (tx>eRoadInner-1.8 && tx<eRoadOuter+1.8))continue;
-    if(!clearRb(tx,tz,1.4)||hitsNeBridge(tx,tz))continue;
-    l.tree(tx,ground(tx,tz),tz,pick(x,-d/2-14.8),1.05+seed(x,d)*.42,false,true);
-  }
+    if(placed.length<2)return;
+    // Soft organic shade & fuller maquis shrubs nestled beneath the grove edge (not uniform roadside dots).
+    const sx=placed[0]!,sz=placed[1]!;
+    if(insideIsland(sx+.3,sz+.4,2.0)&&!isBlocked(sx+.3,sz+.4,.7)){
+      l.add("shade","#355f39",sx+.3,ground(sx+.3,sz+.4)+.012,sz+.4,4.6,1,2.9,seed(cx,cz)*Math.PI,false);
+    }
+    for(let i=0;i<shrubs;i++){
+      const ang=seed(cx+i*3.7,cz-i*2.1)*Math.PI*2;
+      const dist=1.8+seed(cz+i,cx)*2.2;
+      const gx=cx+Math.cos(ang)*dist,gz=cz+Math.sin(ang)*dist;
+      placeShrub(gx,gz,1.12+seed(gx,gz)*.44,blossomShrubs&&i===0);
+    }
+  };
 
   // Garden steps link the village square to the northern walk.
-  for(let i=0;i<6;i++)l.add("box",i%2?"#dfc8a9":"#f5dcbc",0,-.255,-d/2-3.68-i,3,.14,.98,0,false);
+  for(let i=0;i<6;i++)l.add("box",i%2?"#dfc8a9":"#f5dcbc",0,-.255,-hd-3.68-i,3,.14,.98,0,false);
   for(const sign of [-1,1]){
-    l.hedge(sign*1.92,-.32,-d/2-6.32,4.95,false,.94,true);
-    l.lamp(sign*1.93,-.32,-d/2-3.65,sign>0?Math.PI:0);
+    l.hedge(sign*1.92,-.32,-hd-6.32,4.95,false,.94,true);
+    l.lamp(sign*1.93,-.32,-hd-3.65,sign>0?Math.PI:0);
+  }
+
+  // 2. Formal North promenade planting (light rhythm + focal blossom pair flanking the Borgo stairs)
+  placeTree(-5.4,-hd-5.8,"flower",1.04,2.8,false);
+  placeTree(5.4,-hd-5.8,"flower",1.00,2.8,false);
+  for(let x=-hw+3.2;x<=hw-3.2;x+=9.2){
+    if(Math.abs(x)<8.2)continue;
+    const jx=(seed(x,-hd-5.8)-.5)*.6,jz=(seed(-hd-5.8,x)-.5)*.45;
+    const tx=x+jx,tz=-hd-5.8+jz;
+    const isPine=seed(x,11)>.55;
+    placeTree(tx,tz,"olive",.96+seed(tz,tx)*.18,3.2,isPine);
   }
 
   // 3. West border segments (strictly clear of utility yard z in [-8.4, 4.4])
-  for(const [z0,z1] of [[-d/2-1.4,-10.0],[6.4,d/2+1.2]] as const){
+  for(const [z0,z1] of [[-hd-1.4,-10.0],[6.4,hd+1.2]] as const){
     if(z1-z0<2.0)continue;
     const len=z1-z0,cz=(z0+z1)/2;
     l.promenade(west,cz,len,1.65,false);
     l.add("box",P.curb,west-.88,-.14,cz,.14,.16,len,0,false);
     for(let z=z0+1.6;z<z1-1.2;z+=5.6){
-      const tx=west-2.5;
-      if(clearRb(tx,z,1.3))l.tree(tx,ground(tx,z),z,pick(west,z),.95+seed(z,west)*.28,false,true);
       if(Math.abs(z)%11<5.6)l.lamp(west-.45,-.13,z,Math.PI/2);
-      else l.hedge(west-1.30,-.32,z,2.0,false,.80,true);
+      else l.hedge(west-1.30,-.32,z,2.0,false,.80,false);
     }
-  }
-  // Far-west woodland grove behind utility yard (strictly clear of SW roundabout)
-  for(const colX of [-w/2-10.8,-w/2-15.2]){
-    for(let z=-d/2-2.0;z<=d/2+8.0;z+=6.0){
-      const ox=(seed(colX,z)-.5)*1.2,oz=(seed(z,colX)-.5)*1.4;
-      const tz=z+oz;
-      const besideApron=colX<-w/2-14&&Math.abs(tz-d/2-4.2)<5;
-      const besidePier=colX<-w/2-14&&Math.abs(tz)<3;
-      const tx=colX+ox-(besideApron?2.2:0)+(besidePier?.72:0);
-      if(tx>-w/2-13.2&&tz>roadInner-1.8&&tz<roadOuter+1.8)continue;
-      if(!clearRb(tx,tz,1.4))continue;
-      l.tree(tx,ground(tx,tz),tz,pick(colX,z),1.0+seed(z+2,colX)*.35,false,true);
-      if(seed(z,colX+5)>.55){
-        const sx=tx+1.2,sz=tz+1.4;
-        if(clearRb(sx,sz,1.0)&&!(sx>-w/2-13.2&&sz>roadInner-1.8&&sz<roadOuter+1.8))l.shrub(sx,ground(sx,sz),sz,.85,true);
-      }
+    // Well-spaced formal trees framing the west boulevard (keeps sightlines open to the pier).
+    for(let z=z0+2.4;z<z1-1.8;z+=9.8){
+      const tx=west-2.55;
+      placeTree(tx,z,seed(z,west)>.70?"cypress":"olive",.94+seed(z,west)*.18,3.1,false);
     }
   }
 
-  // 4. South outer promenade (split cleanly around parking/walkway and terminating at SW/SE roundabouts)
-  const hitsEastRoad=(x:number,pad=1.6)=>x>eRoadInner-pad&&x<eRoadOuter+pad;
+  // 4. South formal boulevard (single neat avenue row; removes the old rigid double row)
   const swStopX=net.sw.xJoin-.1;
   const seStopX=net.se.xIn-.1;
   for(const [x0,x1] of [[swStopX,3.1],[7.1,seStopX]] as const){
@@ -444,13 +513,14 @@ export function perimeterLayout(w:number,d:number){
         if(!hitsEastRoad(x+1.9,1.2)&&clearRb(x+1.9,south+.12,.9)&&x+1.9<seStopX-.8)l.flowerbed(x+1.9,-.13,south+.12,.82);
       }
     }
-    const hitsParking=(tx:number)=>tx>-.3&&tx<17.3;
-    if(!hitsParking(x)&&clearRb(x,south+2.3,1.35))l.tree(x,ground(x,south+2.3),south+2.3,pick(x,south),.96+seed(x,south)*.28,false,true);
-    if(!hitsParking(x+2.4)&&clearRb(x+2.4,south+6.5,1.35))l.tree(x+2.4,ground(x+2.4,south+6.5),south+6.5,pick(x+2,south+6),1.05+seed(south,x)*.32,false,true);
+  }
+  for(let x=swStopX+3.2;x<=seStopX-2.8;x+=10.6){
+    if(Math.abs(x)<3.2)continue;
+    const isCypress=Math.round((x+hw)/10.6)%3===1;
+    placeTree(x,south+2.35,isCypress?"cypress":"olive",.95+seed(x,south)*.18,3.2,isCypress?false:seed(south,x)>.65);
   }
 
-  // 5. East outer promenade & park belt (terminating cleanly at NE/SE roundabouts)
-  const hitsSouthRoad=(z:number,pad=1.6)=>z>roadInner-pad&&z<roadOuter+pad;
+  // 5. East formal boulevard (single neat avenue row; removes the old rigid double row)
   const neStopZ=net.ne.zJoin-.1;
   const seStopZ=net.se.zOut-.1;
   if(seStopZ-neStopZ>1.0){
@@ -459,34 +529,140 @@ export function perimeterLayout(w:number,d:number){
     l.add("box",P.curb,east+.82,-.14,cz,.12,.14,len,0,false);
   }
   for(let z=neStopZ+1.6;z<=seStopZ-1.2;z+=6.0){
-    const idx=Math.round((z+d/2)/6);
+    const idx=Math.round((z+hd)/6);
     if(!hitsSouthRoad(z,1.4)&&clearRb(east,z,.9)){
       if(idx%2===0)l.lamp(east,-.13,z,-Math.PI/2);
       else{
         l.bench(east,-.13,z,-Math.PI/2,.95);
-        if(!hitsSouthRoad(z+2.2,1.4)&&clearRb(east+.52,z+2.2,.9)&&z+2.2<seStopZ-1.0)l.hedge(east+.52,-.13,z+2.2,2.0,false,.80,idx%4===1);
+        if(!hitsSouthRoad(z+2.2,1.4)&&clearRb(east+.52,z+2.2,.9)&&z+2.2<seStopZ-1.0)l.hedge(east+.52,-.13,z+2.2,2.0,false,.80,false);
       }
-      if(clearRb(east+2.7,z,1.35))l.tree(east+2.7,ground(east+2.7,z),z,pick(east,z),.98+seed(east,z)*.28,false,true);
     }
-    const tx=east+7,tz=z+2.6;
-    if(clearRb(tx,tz,1.45))l.tree(tx,ground(tx,tz),tz,pick(east+7,z+2),1.06+seed(z,east+7)*.34,false,true);
-    if(idx%2===1&&!hitsSouthRoad(z-1.5,1.4)&&clearRb(east+1.6,z-1.5,1.0))l.shrub(east+1.6,ground(east+1.6,z-1.5),z-1.5,.82,true);
+  }
+  for(let z=neStopZ+3.0;z<=seStopZ-2.8;z+=10.8){
+    if(hitsSouthRoad(z,1.8))continue;
+    const isCypress=Math.round((z+hd)/10.8)%3===0;
+    placeTree(east+2.65,z,isCypress?"cypress":"olive",.96+seed(east,z)*.18,3.2,isCypress?false:seed(z,east)>.60);
   }
 
-  // A staggered low understorey softens the regular roadside rows.
-  for(const tree of l.pieces.filter(p=>p.part==="pinus"||p.part==="canopy"||p.part==="cypress")){
-    const {x,z}=tree;
-    const northBand=z<-d/2-4.8&&z>-d/2-7&&Math.abs(x)>4&&Math.abs(x)<w/2-1;
-    const westBand=x<-w/2-9.5&&x>-w/2-14&&Math.abs(z)<d/2-2;
-    const eastBand=x>w/2+10&&Math.abs(z)<d/2-2;
-    if(northBand||westBand||eastBand){
-      if(!clearRb(x-.06,z+.58,1.0))continue;
-      const sy=ground(x-.06,z+.58);
-      l.add("shade","#355f39",x-.06,sy+.01,z+.58,3.55,1,1.97,0,false);
-      l.shrub(x-.73,ground(x-.73,z+.64),z+.64,1.35,true);
-      if(seed(x,z)>.3)l.shrub(x+.6,ground(x+.6,z+.78),z+.78,.94,true);
-    }
+  // 6. Six organic Mediterranean groves alternating with sunlit coastal meadows.
+  const large=w>60;
+
+  // Grove 1: Pineta del Capo Nord-Ovest (crowning the rocky headland hill)
+  addGrove(-hw-10.2,-hd-9.4,[
+    [0,0,"olive",1.32,true],
+    [-3.1,-2.2,"olive",1.18,true],
+    [2.8,-2.8,"cypress",1.08,false],
+    [-3.4,1.9,"olive",1.06,false],
+    [1.4,2.8,"cypress",.96,false],
+    [-0.9,-4.6,"olive",1.02,true],
+    [-5.8,-0.4,"cypress",.88,false],
+  ],5,false);
+  addGrove(-hw-15.4,-hd-13.2,[
+    [0,0,"olive",1.16,true],
+    [2.9,-1.8,"cypress",1.02,false],
+    [-2.4,2.2,"olive",.98,false],
+    [1.6,2.8,"olive",.92,true],
+  ],3,false);
+
+  // Grove 2: Boschetto del Capo Sud-Ovest (frames the Lighthouse & SW roundabout; includes a canopy olive)
+  addGrove(-hw-9.8,hd+12.2,[
+    [0,0,"olive",1.20,false],
+    [-3.2,-1.6,"olive",1.26,true],
+    [3.0,1.4,"cypress",1.02,false],
+    [-2.4,2.6,"olive",.94,true],
+    [2.2,-2.2,"olive",.88,false],
+  ],4,false);
+  // Outer SW headland shoulder behind the dry-stone terrace wall
+  addGrove(-hw-16.8,hd+9.2,[
+    [0,0,"cypress",1.02,false],
+    [2.4,-2.0,"olive",1.12,true],
+    [-1.8,-2.8,"olive",.92,false],
+  ],3,false);
+
+  // Grove 3: Macchie costiere Sud (loose clusters west & east of Parking with wide cove clearings)
+  addGrove(-hw*0.42,south+6.6,[
+    [0,0,"olive",1.18,true],
+    [2.9,1.2,"olive",1.00,false],
+    [-2.8,1.5,"amber",.96,false],
+    [1.2,-2.5,"cypress",.90,false],
+  ],3,true);
+  if(large){
+    addGrove(-4.8,south+7.4,[
+      [0,0,"olive",1.12,false],
+      [3.1,-0.6,"cypress",.96,false],
+      [-2.8,1.6,"flower",.94,false],
+    ],2,true);
   }
+  // Focal warm flowering/citrus cluster framing the SE Belvedere approach
+  addGrove(hw+0.8,south+6.6,[
+    [0,0,"flower",1.08,false],
+    [-2.9,1.1,"olive",1.16,false],
+    [2.8,-0.8,"amber",.96,false],
+    [-0.6,-2.7,"cypress",.90,false],
+  ],3,true);
+  // Soft corner accent just east of the Visitor Parking lawn
+  addGrove(19.0,south+5.8,[
+    [0,0,"olive",1.10,false],
+    [2.8,1.5,"flower",.92,false],
+    [-0.8,2.9,"cypress",.88,false],
+  ],2,true);
+
+  // Grove 4: Boschetto del Capo Nord-Est (behind Piazzetta del Borgo toward the Windmill)
+  addGrove(hw+11.2,-hd-9.8,[
+    [0,0,"olive",1.28,true],
+    [3.0,1.8,"olive",1.14,false],
+    [-2.8,-2.4,"cypress",1.06,false],
+    [2.6,-2.6,"olive",1.02,true],
+    [-1.4,3.1,"flower",.92,false],
+    [4.8,-0.4,"cypress",.86,false],
+  ],5,false);
+  addGrove(hw+14.8,-hd-3.4,[
+    [0,0,"olive",1.14,true],
+    [-2.4,2.0,"cypress",.96,false],
+    [2.2,2.2,"olive",.94,false],
+  ],3,false);
+
+  // Grove 5: Macchie della Costa Est (open central seaside clearing facing sails & ferry)
+  if(large){
+    addGrove(east+6.8,-hd*0.48,[
+      [0,0,"olive",1.24,true],
+      [-1.8,2.9,"cypress",1.02,false],
+      [2.6,1.6,"olive",1.04,false],
+      [-1.2,-3.0,"olive",.90,false],
+    ],3,false);
+    addGrove(east+6.6,hd*0.50,[
+      [0,0,"olive",1.18,false],
+      [2.5,-1.8,"olive",1.22,true],
+      [-1.8,-2.8,"cypress",.96,false],
+      [1.2,2.9,"amber",.92,false],
+    ],3,true);
+  }else{
+    addGrove(east+6.2,-hd*0.32,[
+      [0,0,"olive",1.20,true],
+      [2.0,2.4,"cypress",.98,false],
+      [-1.6,-2.8,"olive",.96,false],
+    ],3,false);
+    addGrove(east+6.2,hd*0.36,[
+      [0,0,"olive",1.12,false],
+      [1.8,-2.4,"amber",.92,false],
+      [-0.8,2.8,"cypress",.90,false],
+    ],2,false);
+  }
+
+  // Grove 6: Boschetti della fascia Ovest (north & south of West Pier behind Utility Yard; each has a canopy olive)
+  addGrove(-hw-11.8,-hd*0.48,[
+    [0,0,"olive",1.20,false],
+    [-2.8,1.8,"olive",1.22,true],
+    [1.8,-2.8,"cypress",1.00,false],
+    [-2.4,-2.6,"olive",.94,false],
+  ],3,false);
+  addGrove(-hw-11.8,hd*0.46,[
+    [0,0,"olive",1.18,false],
+    [-2.6,-1.8,"olive",1.14,true],
+    [2.2,2.4,"cypress",.96,false],
+    [-1.8,2.8,"olive",.92,false],
+  ],3,false);
+
   return l.pieces;
 }
 
