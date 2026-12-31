@@ -44,6 +44,7 @@ on:
       - 'scripts/g33-*.mjs'
       - 'scripts/g34-*.mjs'
       - 'scripts/g35-*.mjs'
+      - 'scripts/g36-*.mjs'
       - 'scripts/g20-cast.mjs'
       - 'scripts/qc-catalog.mjs'
       - 'scripts/aurelia-decor-portraits.mjs'
@@ -87,6 +88,8 @@ jobs:
         run: node --experimental-strip-types --test scripts/g34-*.test.mjs
       - name: Check G3.5 Blender sculpted islets and natural parcel meadows
         run: node --experimental-strip-types --test scripts/g35-*.test.mjs
+      - name: Check G3.6 global Riviera certification (20x16, 32x24, 4 rotations, save compatibility)
+        run: node --experimental-strip-types --test scripts/g36-*.test.mjs
       - name: Check G2.12 campus resources, scenery, staff and preview scheduling
         run: node --experimental-strip-types --test scripts/g212-*.test.mjs
       - name: Check G2.11 previews, visible models, variant framing and catalog consistency
