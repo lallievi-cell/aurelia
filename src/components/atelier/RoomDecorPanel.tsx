@@ -234,12 +234,17 @@ export function RoomDecorPanel({
           <span>Ripristina arredi</span>
         </button>
       )}
-      <p className="text-xs text-mist">
-        Alterna gli arredi per ottenere più comfort.
+      <p className="text-xs text-mist" data-testid="decor-diminishing-note">
+        Arredi della stessa categoria rendono meno se ripetuti (100%, 35%, 10%, poi 0%). Supporti e indicatori aggiungono funzioni alla stanza senza cambiare il comfort.
         {["lounge", "canteen"].includes(room.type) &&
           ` Bonus pausa potenziale +${comfort.moraleLift} su 4.`}
         {!!hasBoard && ` Lavagna attiva. Bonus qualità del campus +${quality} su 2.`}
       </p>
+      {!online && comfort.workMoraleLift > 0 && (
+        <p role="status" data-testid="decor-inactive-note" className="rounded-lg bg-amber/10 p-2 text-xs text-ink">
+          Stanza non operativa: il bonus comfort (+{comfort.workMoraleLift} morale/sett.) riprende quando il reparto torna attivo.
+        </p>
+      )}
       {onGlossary && (
         <div>
           <GlossaryLink term="comfort" note={"Comfort della stanza "+comfort.score+"/100"} label="Cos'è il comfort?" onOpen={onGlossary} />
@@ -265,7 +270,16 @@ export function RoomDecorPanel({
         </button>
       </div>
       <div className="decor-shelf">
-        {entries.map(({ item, block, zoneBlocked, delta, qualityGain, manualCandidate }) => (
+        {entries.map(({ item, block, zoneBlocked, delta, qualityGain, manualCandidate }) => {
+          const sameCatCount = item.weight > 0
+            ? decor.filter((dId) => {
+                const d = decorDef(dId);
+                return !!d && d.weight > 0 && d.category === item.category && !decorZoneBlock(room.type, d);
+              }).length
+            : 0;
+          const moraleGain = roomComfort({ type: room.type, decor: [...decor, item.id] }).workMoraleLift - comfort.workMoraleLift;
+          const isSupport = item.id === "leggio-riviste" || item.blurb.startsWith("Supporto");
+          return (
           <div key={item.id} className="decor-card">
             <button
               type="button"
@@ -291,15 +305,15 @@ export function RoomDecorPanel({
                 <span className="decor-action">
                   {block || (
                     <>
-                      {delta
-                        ? `+${delta} comfort`
+                      {delta > 0
+                        ? `+${delta} comfort${moraleGain > 0 ? ` (+${moraleGain} morale/sett.)` : ""}${sameCatCount > 0 ? ` · ${sameCatCount + 1}º ${item.category}` : ""}`
                         : item.weight === 0
-                          ? item.id === "leggio-riviste"
-                            ? "Supporto stanza"
+                          ? isSupport
+                            ? "Supporto stanza · +0 comfort"
                             : item.cost >= 1500
-                              ? "Indicatore stanza"
-                              : "Solo estetico"
-                          : "Categoria satura"}
+                              ? "Indicatore stanza · +0 comfort"
+                              : "Solo estetico · +0 comfort"
+                          : "Categoria satura (4º oggetto: +0 comfort)"}
                       {qualityGain && " · +1 qualità"}
                     </>
                   )}
@@ -327,7 +341,8 @@ export function RoomDecorPanel({
               </button>
             )}
           </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );

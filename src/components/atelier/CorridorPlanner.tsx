@@ -15,12 +15,12 @@ export function connectionChanges(before:Game,after:Game){
 }
 
 const money=(n:number)=>n.toLocaleString("it-IT")+" €";
-type Props={game:Game;start:Cell;apply:(g:Game|string)=>void;close:()=>void;remove:(at:Cell)=>void;back?:()=>void};
+type Props={game:Game;start:Cell;initialStroke?:Cell[];apply:(g:Game|string)=>void;close:()=>void;remove:(at:Cell)=>void;back?:()=>void};
 
 /** Fixed north, centred on the last tap. Only new cells are billable. */
-export function CorridorPlanner({game,start,apply,close,remove,back}:Props){
- const [anchor,setAnchor]=useState(start);
- const [stroke,setStroke]=useState<Cell[]>(()=>game.tiles[start.r]?.[start.c]?.corridor?[]:[start]);
+export function CorridorPlanner({game,start,initialStroke,apply,close,remove,back}:Props){
+ const [anchor,setAnchor]=useState(initialStroke?.at(-1)??start);
+ const [stroke,setStroke]=useState<Cell[]>(()=>initialStroke?.length?[...initialStroke]:game.tiles[start.r]?.[start.c]?.corridor?[]:[start]);
  const tip=stroke.at(-1)??anchor;
  const plan=useMemo(()=>stroke.length?previewCorridors(game,stroke):null,[game,stroke]);
  const valid=plan&&typeof plan!=="string"?plan:null;
@@ -28,6 +28,8 @@ export function CorridorPlanner({game,start,apply,close,remove,back}:Props){
  const connected=nav.reachable.has(cellKey(tip));
  const changes=valid?connectionChanges(game,valid.draft):null;
  const refund=corridorRefund(game,anchor.c,anchor.r);
+ const affordable=Math.floor(game.cash/corridorCost);
+ const partialFunds=stroke.length>1&&typeof plan==="string"&&affordable>0&&affordable<stroke.length;
  const hint=typeof plan==="string"?plan:changes?.lost.length?"Si isolano · "+changes.lost.join(", "):
    !connected?"Tratto isolato. Collegalo alla Direzione.":changes?.gained.length?"Colleghi · "+changes.gained.join(", "):
    "Collegato alla Direzione";
@@ -65,6 +67,7 @@ export function CorridorPlanner({game,start,apply,close,remove,back}:Props){
     <div className="path-summary">
      <p>{stroke.length?"Tocca + per proseguire.":"Tocca un tratto blu per selezionarlo o + per estendere."} {money(corridorCost)} a casella.</p>
      <strong role="status" data-testid="path-impact" data-warning={!connected||!!changes?.lost.length||typeof plan==="string"}>{hint}</strong>
+     {partialFunds&&<small data-testid="path-partial-funds">Fondi sufficienti per {affordable} di {stroke.length} tratti: usa Annulla ultimo tratto o riduci il percorso.</small>}
      {valid&&<div className="path-balance">Cassa dopo · {money(valid.balance)}{valid.reward>0&&<small className="site-award">Premi inclusi +{money(valid.reward)}</small>}</div>}
      {stroke.length?<AtelierCommand variant="primary" data-testid="path-build" disabled={!valid} onClick={commit}>
        <Check/>Posa · {money(corridorCost*stroke.length)}

@@ -32,7 +32,7 @@ import { manualEquipmentRoom,equipmentPose,snapEquipmentPose,type EquipmentMoveD
 import { isFloorDecorPose,isWallDecorPose,wallDecorCandidates } from "@/tycoon/engine/decorPlan";
 import { nearestWallCandidate,snapDecorPose,type DecorMoveDraft } from "@/tycoon/engine/decorPlacement";
 import { roomDecorLayout } from "@/tycoon/model";
-import { campusNavigation } from "@/tycoon/engine/navigation";
+import { campusNavigation, type Cell } from "@/tycoon/engine/navigation";
 import type { FloorPose } from "@/tycoon/engine/interiorGeometry";
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref, type CSSProperties, type ReactNode } from "react";
 import "./aureliaHud.css";
@@ -90,6 +90,7 @@ import {
   audit,
   buyParcel,
   buyTech,
+  corridorCost,
   placeCorridor,
   previewParcel,
   canExpand,
@@ -336,7 +337,7 @@ export function AureliaGame() {
   const [company, setCompany] = useState(DEFAULT_COMPANY_NAME);
   const [focus, setFocus] = useState<Focus>("sintesi");
   const [difficulty, setDifficulty] = useState<Difficulty>("standard");
-  const [cell, setCell] = useState<{ c: number; r: number; proposal?:"pilot"|"qc" } | null>(null);
+  const [cell, setCell] = useState<{ c: number; r: number; proposal?:"pilot"|"qc"; corridorPath?: Cell[] } | null>(null);
   const [setupRoom,setSetupRoom]=useState<string|null>(null);
   const [roomVisit, setRoomVisit] = useState(0);
   const [roomId, setRoomId] = useState<string | null>(null);
@@ -549,7 +550,7 @@ export function AureliaGame() {
       if (e.code === "Space") {
         e.preventDefault();
         unlockAudio();
-        if(!activeResize&&!placement&&canAdvance(gameRef.current))setPlaying((p) => !p);
+        if(!activeResize&&!placement&&!activeEquipmentMove&&!activeDecorMove&&!movingRoomId&&canAdvance(gameRef.current))setPlaying((p) => !p);
       } else if (e.key === "1") {
         setSpeed(1);
       } else if (e.key === "2") {
@@ -1285,8 +1286,9 @@ export function AureliaGame() {
 
         {tab === "map" && cell ? (
           <BuildSheet
-            key={`${cell.c}-${cell.r}-${cell.proposal??"site"}`}
+            key={`${cell.c}-${cell.r}-${cell.proposal??(cell.corridorPath?"path":"site")}`}
             proposal={cell.proposal}
+            corridorPath={cell.corridorPath}
             game={game}
             c={cell.c}
             r={cell.r}
@@ -1375,6 +1377,13 @@ export function AureliaGame() {
                 onStartMove={(targetId) => {
                   setPlaying(false);setSlotSelection(null);setMovingRoomId(targetId);
                   setRoomId(null);
+                }}
+                onPlanConnection={path=>{
+                  const first=path[0];
+                  if(!first)return;
+                  setSlotSelection(null);setEquipmentPreview(null);
+                  setRoomId(null);
+                  setCell({c:first.c,r:first.r,corridorPath:path});
                 }}
               />
             </Sheet>
@@ -1567,11 +1576,11 @@ function bindNavigationTap(button: HTMLButtonElement | null) {
   return () => controller.abort();
 }
 
-function BuildSheet({ proposal,projecting,game, c, r, apply, close, built, bought, suggestedRoom,onPreview,furnished,onFurnished,target,onTarget,size,onSize,onParcelSelect }: { proposal?:"pilot"|"qc"; projecting:boolean;game: Game; c: number; r: number; suggestedRoom?: RoomType; onPreview:(type:RoomType|null)=>void; furnished:boolean; onFurnished:(value:boolean)=>void; size?:RoomSize; onSize:(size:RoomSize|null)=>void; onParcelSelect:(id:ParcelId)=>void; target:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void; apply: (g: Game | string) => void; close: () => void; built:(id:string,guided:boolean)=>void; bought: () => void }) {
+function BuildSheet({ proposal,corridorPath,projecting,game, c, r, apply, close, built, bought, suggestedRoom,onPreview,furnished,onFurnished,target,onTarget,size,onSize,onParcelSelect }: { proposal?:"pilot"|"qc"; corridorPath?:Cell[]; projecting:boolean;game: Game; c: number; r: number; suggestedRoom?: RoomType; onPreview:(type:RoomType|null)=>void; furnished:boolean; onFurnished:(value:boolean)=>void; size?:RoomSize; onSize:(size:RoomSize|null)=>void; onParcelSelect:(id:ParcelId)=>void; target:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void; apply: (g: Game | string) => void; close: () => void; built:(id:string,guided:boolean)=>void; bought: () => void }) {
   const confirm=useCampusConfirm();
   const parcel = parcelAt(c, r,game);
   const tile = game.tiles[r]![c]!;
-  const [want, setWant] = useState<"path" | "room" | "suggestion" | null>(tile?.corridor ? "path" : proposal?"suggestion":null);
+  const [want, setWant] = useState<"path" | "room" | "suggestion" | null>(corridorPath?.length || tile?.corridor ? "path" : proposal?"suggestion":null);
   if (!parcel) return null;
   const space=parcelSpace(game,parcel.id);
   if (!game.owned.includes(parcel.id)) {
@@ -1593,7 +1602,7 @@ function BuildSheet({ proposal,projecting,game, c, r, apply, close, built, bough
     );
   }
   if(want==="path")return <Sheet key="path" expanded title="Corridoi" subtitle={parcel.name+" · Pianta del campus"} onClose={close}>
-    <CorridorPlanner game={game} start={{c,r}} apply={apply} close={close} back={tile.corridor?undefined:()=>setWant(null)}
+    <CorridorPlanner game={game} start={{c,r}} initialStroke={corridorPath} apply={apply} close={close} back={tile.corridor||corridorPath?.length?undefined:()=>setWant(null)}
       remove={at=>removal(game,removeCorridor(game,at.c,at.r),"il corridoio",confirm,apply,close)}/>
   </Sheet>;
   const options = ROOMS.filter((def) => def.type !== "hq" && roomAllowedOnLand(game,def,parcel.id)).map(def=>({def,block:roomBuildGate(game,def.type)}));
@@ -1825,6 +1834,7 @@ function RoomPanel({
   apply,
   close,
   onStartMove,
+  onPlanConnection,
   onShowRoutes,pick,onPick,sceneFocus,onEquipmentPreview,onStaff,onDiagnosticNavigate,equipmentMoveDraft,onEquipmentMoveDraft,decorMoveDraft,onDecorMoveDraft,onResizeDraft,onGlossary,initialTab,
 }: {
   game: Game;
@@ -1838,6 +1848,7 @@ function RoomPanel({
   apply: (g: Game | string) => void;
   close: () => void;
   onStartMove?: (id: string) => void;
+  onPlanConnection?: (path: Cell[]) => void;
   onShowRoutes?:(origin:"ops"|"info")=>void;
   pick:number|null;onPick:(index:number|null)=>void;sceneFocus:{roomId:string;index:number}|null;
   onEquipmentPreview:(preview:EquipmentPreview|null)=>void;
@@ -2085,7 +2096,7 @@ function RoomPanel({
 
       {activeTab==="ops" && (
         <div className="aurelia-tab-panel grid gap-2.5" role="tabpanel" aria-label="Operativa">
-          {!online&&<div data-testid="room-connection" className="aurelia-room-subcard text-sm">{connection?.length?<><p>Servono {connection.length} tratti di corridoio per raggiungere la direzione.</p><button data-testid="connect-room" type="button" disabled={game.cash<8000} className="aurelia-game-btn is-upgrade mt-2 w-full" onClick={()=>{const p=connection[0]!;apply(placeCorridor(game,p.c,p.r));}}>Costruisci prossimo tratto · 8.000 €</button></>:<p>Non c’è un percorso libero nel lotto. Ricolloca la stanza oppure libera spazio.</p>}</div>}
+          {!online&&<div data-testid="room-connection" className="aurelia-room-subcard grid gap-2 text-sm">{connection?.length?<><p>Servono {connection.length} tratti di corridoio per raggiungere la direzione (<strong>{euro(connection.length*corridorCost)}</strong> totali).</p>{connection.length>1&&game.cash<connection.length*corridorCost&&<small className="text-xs text-mist">Cassa sufficiente per {Math.floor(game.cash/corridorCost)} su {connection.length} tratti; puoi costruirli un tratto alla volta.</small>}<button data-testid="connect-room" type="button" disabled={game.cash<corridorCost} className="aurelia-game-btn is-upgrade w-full" onClick={()=>{const p=connection[0]!;apply(placeCorridor(game,p.c,p.r));}}>Costruisci prossimo tratto · {euro(corridorCost)}</button>{onPlanConnection&&<button data-testid="plan-room-connection" type="button" className="aurelia-game-btn is-secondary min-h-11 w-full" onClick={()=>onPlanConnection(connection)}>Pianifica l’intero percorso</button>}</>:<p>Non c’è un percorso libero nel lotto. Ricolloca la stanza oppure libera spazio.</p>}</div>}
           {onShowRoutes&&<AtelierCommand data-testid="show-line-routes" glyph="campus" className="min-h-11" onClick={()=>onShowRoutes("ops")}>Percorsi sulla mappa</AtelierCommand>}
           {room.type==="classroom"&&<Classroom key={id} game={game} room={room} apply={apply}/>}
           <RoomAccessPanel key={id+"-access"} game={game} room={room} apply={apply} visit={roomId=>onDiagnosticNavigate({kind:"room",roomId,label:"Apri stanza"})}/>
@@ -2260,12 +2271,13 @@ function RoomPanel({
           <div className="aurelia-room-subcard grid gap-2.5">
             <div className="flex items-center justify-between gap-2">
               <strong className="text-sm text-ink">Livello stanza</strong>
-              <span className="aurelia-room-level">{room.level}/3</span>
+              <span className="aurelia-room-level">{room.level < 3 ? `Livello ${room.level} → ${room.level + 1}` : `${room.level}/3`}</span>
             </div>
             <RoomLevelStrip key={room.id+":"+room.w+"x"+room.h} room={room} door={roomDecorLayout(game,room).options.door}/>
             {room.level < 3 ? (
               <>
                 <p className="text-xs text-mist">{roomLevelNote(room.type,room.level)}</p>
+                <small className="text-xs text-mist">Non modifica superficie né numero di postazioni.</small>
                 <button type="button" className="aurelia-game-btn is-gold w-full" onClick={() => { soundLevelUp(); apply(upgradeRoom(game, id)); }}>
                   Livello stanza {room.level + 1} · {euro(upgradeRoomCost(room))}
                 </button>
@@ -2277,8 +2289,8 @@ function RoomPanel({
           )}
           {def.expand && !room.expanded ? (
             <div className="aurelia-room-subcard grid gap-2">
-              <strong className="text-sm text-ink">Ampliamento rapido</strong>
-              <p className="text-xs text-mist">Aggiunge superficie e nuove postazioni attrezzabili mantenendo i macchinari già installati.</p>
+              <strong className="text-sm text-ink">Ampliamento rapido · {room.w}×{room.h} → {room.w+(def.expand==="e"?1:0)}×{room.h+(def.expand==="s"?1:0)}</strong>
+              <p className="text-xs text-mist">Porta le postazioni da {def.anchors} a {def.anchorsExpanded} mantenendo i macchinari già installati.</p>
               <button type="button" data-testid="expand-furnished-room" disabled={!!expansionBlock} className="aurelia-game-btn is-secondary w-full" onClick={() => { const result=expandRoom(game,id);apply(result);if(typeof result!=="string")soundClick(); }}>
                 Allarga · {euro(Math.round(def.shell * 0.7))}{expansionBlock ? ` · ${expansionBlock}` : ""}
               </button>
@@ -2309,6 +2321,7 @@ function RoomPanel({
               <Move aria-hidden/>Sposta stanza
             </button>
           </div>
+          {!roomResizeAvailable(game,room)&&room.type!=="hq"&&<small data-testid="room-resize-note" className="text-xs text-mist">{game.layoutVersion===2?"Perimetro modificabile solo per Pilota e QC; qui puoi spostare la stanza o cambiare ingresso.":"Perimetro fisso su questa mappa; qui puoi spostare la stanza o cambiare ingresso."}</small>}
           {room.type!=="hq"&&<>
             <RoomDoorEditor key={room.id} game={game} room={room} apply={apply}/>
             {removalBlock&&<div data-testid="removal-block" role="status" className="removal-block"><AtelierIcon name="blocked"/><span><strong>Smontaggio bloccato</strong>{removalBlock}</span></div>}

@@ -26,6 +26,9 @@ export function ParcelDossier({game,id,onSelect,onBuy}:{game:Game;id:ParcelId;on
   </div>
   <div className="land-order">
    <div className="land-yield"><strong data-testid="parcel-space">{space.free} / {space.total} edificabili</strong><span>{parcel.c1-parcel.c0} × {parcel.r1-parcel.r0}</span></div>
+   <small data-testid="parcel-comparison" className="block text-xs text-mist">
+    ~{Math.round(cost/Math.max(1,space.free)).toLocaleString("it-IT")} € / casella edificabile · {requirements.every(r=>r.ok)?"Collegabile subito ai tuoi terreni":"Requisiti da completare"}
+   </small>
    <div className="land-checks" aria-label="Requisiti di acquisto">
     {requirements.map(r=><span key={r.id} data-ready={r.ok}>{r.ok?<Check/>:<LockKeyhole/>}{r.label}</span>)}
    </div>
@@ -33,7 +36,9 @@ export function ParcelDossier({game,id,onSelect,onBuy}:{game:Game;id:ParcelId;on
     preview&&<><p className="land-balance">Cassa dopo l’acquisto <strong data-testid="land-balance">{money(preview.balance)}</strong></p>
       {preview.reward>0&&<small className="site-award">Premi inclusi +{money(preview.reward)}</small>}</>}
    <AtelierCommand variant="primary" glyph="build" data-testid="buy-parcel" disabled={!!block} onClick={onBuy}>Compra · {money(cost)}</AtelierCommand>
-   {game.layoutVersion!==2&&<small>Le stanze disponibili dipendono dalla destinazione del lotto.</small>}
+   <small data-testid="parcel-rules-note">{game.layoutVersion===2
+    ?"Campus esteso: puoi costruire qualsiasi stanza ordinaria su ogni terreno acquistato (il nome indica solo l’area sulla mappa)."
+    :"Mappa classica: le stanze disponibili dipendono dalla destinazione del lotto."}</small>
   </div>
  </section>;
 }
