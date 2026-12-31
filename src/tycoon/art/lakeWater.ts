@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { LAKE_LEVEL, lakeReflections } from "./lakeReflections.ts";
+import { COAST_SHADER_GLSL } from "./coastProfile.ts";
 import type { QualityTier } from "./renderBudget.ts";
 
 /** One tile of broad colour, wind ripples, and thin caustic lines. Periodic
@@ -57,61 +58,77 @@ const fragmentShader=`
   uniform sampler2D waves;
   uniform float clock;
   uniform bool detail;
+  uniform vec2 campus;
   uniform vec2 coast;
   uniform vec3 reefs[REEF_COUNT];
+  ${COAST_SHADER_GLSL}
 
   void main(){
     vec2 p=world;
-    // Same island profile and sand displacement as parkIsland (Z is flipped).
+    // Exact organic shoreline, rockiness and bank width mirrored from coastProfile.ts.
     vec2 q=max(abs(p)-coast,vec2(0.));
-    float swell=sin(.23*p.x-.19*p.y)+.58*cos(.47*p.y+.31*p.x)+.21*sin(p.x-p.y);
-    float edge=length(q)-22.65-.35*swell;
-    vec2 drift=clock*vec2(.002,-.006);
-    // Warp the long swells independently of the wind. No repeating
-    // diagonal bands when the portrait overview spans several tiles.
-    vec2 banks=sin(mat2(.019,.037,.048,-.022)*p);
-    vec4 depth=texture2D(waves,p/107.+drift*.22+banks*.12);
-    vec2 wind=mat2(.91,.42,-.42,.91)*p;
-    vec4 chop=texture2D(waves,wind/vec2(46.,12.)+drift+depth.ra*.08);
-    vec4 ripple=texture2D(waves,wind/vec2(23.,6.5)-drift.yx*1.65+chop.ra*.043);
-    float grain=.53*chop.g+.47*ripple.g;
+    vec3 cp=coastProfile(p,campus,coast);
+    float rock=cp.y;
+    float swell=sin(.23*p.x+.19*p.y)+.58*cos(.47*p.y-.31*p.x)+.21*sin(p.x+p.y);
+    float edge=length(q)-(cp.x+cp.z-.15)-.22*swell;
+
+    vec2 drift=clock*vec2(.0022,-.0052);
+    // Broad non-repeating current warp eliminates visible tiling across portrait overviews.
+    vec2 banks=sin(mat2(.017,.031,.043,-.019)*p)+.45*cos(mat2(.011,-.023,.014,.029)*p);
+    vec4 depth=texture2D(waves,p/134.+drift*.20+banks*.13);
+    vec4 swellBroad=texture2D(waves,p/211.-drift.yx*.11+vec2(depth.r,-depth.a)*.09);
+
+    // Two non-collinear coprime wind layers break up repetitive horizontal white dashes.
+    vec2 wind1=mat2(.91,.41,-.41,.91)*p;
+    vec2 wind2=mat2(.62,.78,-.78,.62)*p;
+    vec4 chop=texture2D(waves,wind1/vec2(58.,21.)+drift+depth.ra*.09);
+    vec4 ripple=texture2D(waves,wind2/vec2(31.,12.7)-drift.yx*1.35+chop.ra*.055);
+    float grain=.52*chop.g+.48*ripple.g;
+
     float shoal=edge;
     for(int i=0;i<REEF_COUNT;i++){
       vec3 r=reefs[i];
       shoal=min(shoal,1.7*(length(p-r.xy)-r.z)+1.);
     }
-    float shallows=1.-smoothstep(.2,17.,shoal+(depth.r-.5)*5.);
-    float shift=depth.r*.73+depth.a*.27;
-    vec3 basin=mix(vec3(.006,.078,.188),vec3(.014,.34,.45),shift);
-    vec3 water=mix(basin,vec3(.015,.55,.49),shallows);
-    water=mix(water,vec3(.28,.83,.62),1.-smoothstep(0.,5.,shoal));
-    water*=.83+.24*grain+.13*chop.a;
+    // Wide crystal-turquoise shallows in sandy coves; brisker drop into deep petrol off cliffs.
+    float coveSpan=mix(19.5,11.5,rock);
+    float shallows=1.-smoothstep(.1,coveSpan,shoal+(depth.r-.5)*5.2);
+    float shift=depth.r*.52+swellBroad.r*.30+depth.a*.18;
+    vec3 basin=mix(vec3(.006,.082,.192),vec3(.018,.33,.46),shift);
+    vec3 water=mix(basin,vec3(.018,.58,.52),shallows);
+    float innerTurq=1.-smoothstep(0.,mix(6.2,3.4,rock),shoal);
+    water=mix(water,vec3(.24,.84,.67),innerTurq*mix(1.,.72,rock));
+    water*=.87+.19*grain+.09*chop.a;
+
     if(detail){
-      vec4 sun=texture2D(waves,p/11.9+drift*1.5+vec2(ripple.r,chop.r)*.12);
+      vec4 sun=texture2D(waves,p/11.9+drift*1.4+vec2(ripple.r,chop.r)*.12);
       float rays=sun.b*(.09+.91*chop.a);
-      water+=vec3(.15,.23,.14)*rays*shallows;
+      water+=vec3(.14,.22,.14)*rays*shallows;
     }
-    // A broken receding line and a wash over wet sand, kept close to shore.
-    float tide=edge+.19*sin(1.7*clock+.53*swell+chop.r*4.)+.24*(chop.g-.5);
-    float line=1.-smoothstep(.06,.38,abs(tide-.98-depth.a*.6));
-    float surf=max(1.-smoothstep(.05,.65,tide),line*smoothstep(.35,.68,chop.a));
-    // A second, slower breaker curls around the rocky coves. Reuse the
-    // existing filtered depth and wind channels even in the low tier.
-    float curl=shoal-2.9-.94*depth.g-.31*sin(1.11*clock+swell*1.6);
-    float foamEdge=(1.-smoothstep(.04,.44,abs(curl)))*smoothstep(.44,.8,ripple.a);
-    surf=max(surf,foamEdge*.64);
-    water=mix(water,vec3(.89,1.,.91),.81*surf);
-    float footprint=fwidth(wind.y);
-    float distant=smoothstep(.1,.6,footprint);
-    float crest=mix(grain,chop.g,.56*distant);
-    float shine=smoothstep(.79-.125*distant,.918-.094*distant,crest)*smoothstep(.28,.65,depth.a);
-    // Fine broken lines near the viewer, filtered into a single highlight
-    // at a distance so that zooming out does not cause flicker.
-    float split=.5+.5*sin(29.*wind.y+13.*ripple.r+clock*1.4);
-    shine*=mix(.48+.52*split,1.,smoothstep(.03,.16,footprint));
+
+    // Receding surf line plus lively white spray around rocky headlands.
+    float tide=edge+.18*sin(1.65*clock+.53*swell+chop.r*3.8)+.24*(chop.g-.5);
+    float line=1.-smoothstep(.06,.38,abs(tide-.98-depth.a*.62));
+    float surfBoost=mix(.78,1.0,rock);
+    float surf=max(1.-smoothstep(.05,.62+rock*.14,tide),line*smoothstep(.34,.68,chop.a)*surfBoost);
+
+    float curl=shoal-2.8-.95*depth.g-.30*sin(1.11*clock+swell*1.6);
+    float foamEdge=(1.-smoothstep(.04,.44,abs(curl)))*smoothstep(.43,.79,ripple.a);
+    surf=max(surf,foamEdge*mix(.56,.78,rock));
+    water=mix(water,vec3(.90,1.,.93),.82*surf);
+
+    // Filtered sun sparkle: lively up close, softly blended into sun paths from overview.
+    float footprint=fwidth(wind1.y);
+    float distant=smoothstep(.08,.55,footprint);
+    float broadMask=smoothstep(.36,.78,depth.a*.6+swellBroad.a*.4);
+    float crest=mix(grain,chop.g*.55+ripple.g*.45,.52*distant);
+    float shine=smoothstep(.81,.95,crest)*broadMask*mix(.76,.28,distant);
+    float split=.5+.5*sin(23.*wind1.y+15.*ripple.r+clock*1.25);
+    shine*=mix(.52+.48*split,1.,smoothstep(.03,.16,footprint));
     float foam=max(shine,surf);
-    water+=vec3(.83,.82,.65)*shine;
-    float cover=detail?mix(.48,.91,smoothstep(.34,.72,grain)):1.;
+    water+=vec3(.86,.86,.70)*shine;
+
+    float cover=detail?mix(.50,.92,smoothstep(.34,.72,grain)):1.;
     gl_FragColor=vec4(water,mix(cover,1.,foam));
     #include <colorspace_fragment>
   }`;
@@ -123,7 +140,14 @@ export function createLake(w:number,d:number,riviera:THREE.Group,ship:THREE.Mesh
   const reflection=lakeReflections(riviera,ship,clock,sails);
   const map=lakeTile();
   const surface=new THREE.Mesh(new THREE.PlaneGeometry(4096,4096).rotateX(-Math.PI/2),new THREE.ShaderMaterial({
-    uniforms:{clock,detail,waves:{value:map},coast:{value:new THREE.Vector2(w/2+3,d/2+3)},reefs:{value:reflection.reefs}},
+    uniforms:{
+      clock,
+      detail,
+      waves:{value:map},
+      campus:{value:new THREE.Vector2(w,d)},
+      coast:{value:new THREE.Vector2(w/2+3,d/2+3)},
+      reefs:{value:reflection.reefs},
+    },
     defines:{REEF_COUNT:reflection.reefs.length},
     vertexShader,fragmentShader,transparent:true,depthWrite:true,toneMapped:false,precision:"highp"
   }));
@@ -150,7 +174,7 @@ export function createLake(w:number,d:number,riviera:THREE.Group,ship:THREE.Mesh
           point.set(i&1?1:-1,i&2?1:-1,-1).unproject(camera);
           point.addScaledVector(dir,(LAKE_LEVEL-point.y)/dir.y);
           const x=Math.max(0,Math.abs(point.x)-w/2-3),z=Math.max(0,Math.abs(point.z)-d/2-3);
-          if(x*x+z*z>=21*21){root.visible=true;break;}
+          if(x*x+z*z>=17.2*17.2){root.visible=true;break;}
         }
       }
       detail.value=reflection.mesh.visible=tier!=="low";
